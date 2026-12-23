@@ -1,0 +1,173 @@
+import { ANIMS, UNITS } from '../shared/constants.ts';
+import type {
+  InputFrame,
+  SimEvent,
+  Snapshot,
+  SoldierView,
+  UnitId,
+  Vec3,
+  VehicleState,
+  WeaponId,
+  WeatherId,
+} from '../shared/types.ts';
+import type { Engine } from './mission.ts';
+
+export const LIMIT = 3000,
+  ACTIVE = 800;
+export const engines: Engine[] = ['trebuchet', 'ballista', 'ram', 'siegeTower', 'mantlet'];
+export const anim = Object.fromEntries(ANIMS.map((a, i) => [a, i])) as Record<(typeof ANIMS)[number], number>;
+export const unit = Object.fromEntries(UNITS.map((u, i) => [u, i])) as Record<UnitId, number>;
+
+export function emptySoldiers(capacity: number) {
+  return {
+    count: 0,
+    id: new Uint16Array(capacity),
+    unit: new Uint8Array(capacity),
+    anim: new Uint8Array(capacity),
+    phase: new Float32Array(capacity),
+    x: new Float32Array(capacity),
+    y: new Float32Array(capacity),
+    z: new Float32Array(capacity),
+    yaw: new Float32Array(capacity),
+    look: new Uint16Array(capacity),
+    flags: new Uint8Array(capacity),
+    shield: new Uint8Array(capacity),
+    engine: new Uint8Array(capacity),
+  } satisfies SoldierView;
+}
+export function army(capacity: number) {
+  const f = () => new Float32Array(capacity),
+    u = () => new Uint16Array(capacity);
+  return {
+    view: emptySoldiers(capacity),
+    hp: f(),
+    max: f(),
+    vx: f(),
+    vz: f(),
+    vy: f(),
+    morale: f(),
+    wind: u(),
+    delay: u(),
+    stun: u(),
+    burn: u(),
+    group: u(),
+    rank: f(),
+    passive: u(),
+    panic: u(),
+    target: new Float64Array(capacity),
+    aimX: f(),
+    aimY: f(),
+    aimZ: f(),
+    climb: u(),
+    jam: u(),
+    rage: u(),
+    special: u(),
+    ally: new Int16Array(capacity).fill(-1),
+    loot: u(),
+    disabled: u(),
+    lastAction: u(),
+    coverX: f(),
+    coverZ: f(),
+    coverUntil: new Uint32Array(capacity),
+    deployed: new Uint8Array(capacity),
+    groups: [''],
+  };
+}
+export type Army = ReturnType<typeof army>;
+export type Cause = Extract<SimEvent, { type: 'soldierDeath' }>['cause'];
+export type Part = Extract<SimEvent, { type: 'soldierHit' }>['part'];
+export type Blast = Extract<SimEvent, { type: 'explosion' }>['kind'];
+export type Missile = Extract<SimEvent, { type: 'projectile' }>['kind'];
+export interface Projectile {
+  kind: Missile;
+  blast?: Blast;
+  position: Vec3;
+  velocity: Vec3;
+  gravity: number;
+  ticks: number;
+  damage: number;
+  radius: number;
+  enemy: boolean;
+  from: Vec3;
+  pierced: number;
+}
+export interface Inventory {
+  frame: InputFrame;
+  previous: number;
+  slot: number;
+  guns: WeaponId[];
+  clips: number[];
+  spare: number[];
+  cooldown: number;
+  reload: number;
+  stage: number;
+  streak: number;
+  since: number;
+  bleed: number;
+  rescue: number;
+  self: boolean;
+  grenades: number;
+  netSafe: number;
+}
+export interface Car extends VehicleState {
+  tag?: string;
+  yaw: number;
+  speed: number;
+}
+export function initial(seed: number, capacity: number, hp: Float32Array) {
+  return {
+    seed,
+    time: 0,
+    army: army(capacity),
+    hp,
+    players: [] as Snapshot['players'],
+    kit: [] as Inventory[],
+    vehicles: [] as Car[],
+    missiles: [] as Projectile[],
+    serial: 0,
+    duel: null as NonNullable<Snapshot['duel']> | null,
+    duelUntil: 0,
+    smoke: [] as NonNullable<Snapshot['smoke']>,
+    birds: [] as NonNullable<Snapshot['birds']>,
+    lightsOut: 0,
+    props: [] as NonNullable<Snapshot['props']>,
+    used: [] as string[],
+    phase: -1,
+    blockedAt: -1,
+    advancing: false,
+    director: {
+      enabled: true,
+      next: 0,
+      recent: [] as string[],
+      played: [] as string[],
+      waves: 0,
+      call: false,
+      lastContact: -1000,
+    },
+    counters: {} as Record<string, number>,
+    abilities: new Uint32Array(UNITS.length),
+    fires: [] as NonNullable<Snapshot['fires']>,
+    pickups: [] as NonNullable<Snapshot['pickups']>,
+    weather: undefined as WeatherId | undefined,
+    hour: undefined as number | undefined,
+    noise: 0,
+    kills: 0,
+    step: -1,
+    since: 0,
+    held: 0,
+    baseline: 0,
+    fired: [] as boolean[],
+    objective: null as Snapshot['objective'],
+    next: '',
+    checkpoint: false,
+    retry: false,
+  };
+}
+export type State = ReturnType<typeof initial>;
+export function dist(a: Vec3, b: Vec3) {
+  return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+}
+
+export function counter(s: State, name: string) {
+  s.counters[name] = (s.counters[name] ?? 0) + 1;
+}

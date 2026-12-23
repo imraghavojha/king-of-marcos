@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!src
+!content
+!server
+!assets/built/city
+!dist
+dist/*.zip
+dist/**/*.map

@@ -1,0 +1,129 @@
+import type { TierName } from '../../shared/types.ts';
+import type { AssetStore } from '../core/context.ts';
+
+/** Offset, bytes, seconds. */
+type Blob_ = [offset: number, bytes: number, seconds: number];
+export interface SoundEntry { loop: number; v: Blob_[] }
+export interface SpeechEntry { v: Blob_; text: string; group: string; lang: string }
+export interface SectionEntry { len: number; bar: number; full: Record<string, [number, number]>; low: Record<string, [number, number]> }
+export interface SoundManifest {
+  sfx: Record<string, SoundEntry>;
+  voice?: Record<string, SpeechEntry>;
+  music?: Record<string, SectionEntry[]>;
+}
+export interface Sound { loop: number; buffers: (AudioBuffer | null)[]; pending: Promise<void> | null; last: number; used: number; bytes: number }
+
+/**
+ * Holds every sound as Opus in memory (about 20 MB) and decodes only what a mission really uses.
+ * Decoded audio is ten times larger, so the oldest gives way once the limit is reached.
+ */
+export class Bank {
+  manifest: SoundManifest = { sfx: {} };
+  private readonly sounds = new Map<string, Sound>();
+  private sfx: ArrayBuffer | null = null;
+  private voice: ArrayBuffer | null = null;
+  private readonly scores = new Map<string, Promise<ArrayBuffer>>();
+  private held = 0;
+  private clock = 0;
+  private readonly ac: BaseAudioContext;
+  private readonly assets: AssetStore;
+  private readonly tier: TierName;
+  private readonly limit: number;
+
+  constructor(ac: BaseAudioContext, assets: AssetStore, tier: TierName) {
+    this.ac = ac;
+    this.assets = assets;
+    this.tier = tier;
+    this.limit = (tier === 'low' ? 110 : 220) * 1e6;
+  }
+
+  async open() {
+    await this.assets.ensure('audio');
+    this.manifest = await this.assets.json<SoundManifest>('audio/sounds.json');
+    [this.sfx, this.voice] = await Promise.all([
+      this.assets.buffer('audio/sfx.bin'),
+      Object.keys(this.manifest.voice ?? {}).length ? this.assets.buffer('audio/voice.bin') : null,
+    ]);
+  }
+
+  /** The next variant, never the same one twice running. Null while it is still being decoded. */
+  pick(id: string): AudioBuffer | null {
+    const sound = this.sound(id);
+    if (!sound) return null;
+    sound.used = ++this.clock;
+    const n = sound.buffers.length;
+    let i = Math.floor(Math.random() * n);
+    if (n > 1 && i === sound.last) i = (i + 1) % n;
+    const buffer = sound.buffers[i] ?? sound.buffers.find((b) => b) ?? null;
+    if (buffer) sound.last = i;
+    if (!sound.buffers[i] && !sound.pending) void this.decode(id);
+    return buffer;
+  }
+
+  /** Seconds of padding on both sides of a loop, 0 for a one-shot. */
+  loop(id: string) { return this.sound(id)?.loop ?? 0; }
+  has(id: string) { return this.sound(id) !== null; }
+
+  prepare(ids: Iterable<string>): Promise<void[]> {
+    const jobs: Promise<void>[] = [];
+    for (const id of ids) if (this.sound(id)) jobs.push(this.decode(id));
+    return Promise.all(jobs);
+  }
+
+  ids(prefix: string) { return Object.keys(this.manifest.sfx).filter((id) => id.startsWith(prefix)); }
+
+  decode(id: string): Promise<void> {
+    const sound = this.sound(id);
+    if (!sound) return Promise.resolve();
+    if (sound.pending) return sound.pending;
+    if (sound.buffers.every((b) => b)) return Promise.resolve();
+    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.manifest.sfx[id].v, store = speech ? this.voice : this.sfx;
+    if (!store) return Promise.resolve();
+    sound.pending = Promise.all(blobs.map(async ([at, bytes], i) => {
+      if (sound.buffers[i]) return;
+      const buffer = await this.ac.decodeAudioData(store.slice(at, at + bytes));
+      sound.buffers[i] = buffer;
+      const size = buffer.length * buffer.numberOfChannels * 4;
+      sound.bytes += size;
+      this.held += size;
+    })).then(() => { sound.pending = null; this.trim(); }, (error) => { sound.pending = null; console.warn(`Sound ${id} could not be decoded`, error); });
+    return sound.pending;
+  }
+
+  /** One stem of a music section, decoded. Not kept here: the player lets go of it when it has sounded. */
+  async stems(cue: string, index: number): Promise<Record<string, AudioBuffer>> {
+    const folder = this.tier === 'low' ? 'low' : 'full', section = this.manifest.music![cue][index];
+    let file = this.scores.get(cue);
+    if (!file) {
+      this.scores.set(cue, (file = this.assets.buffer(`audio/${folder}/${cue}.bin`)));
+      // Two cues in hand cover a transition. More would only fill memory.
+      if (this.scores.size > 4) for (const key of this.scores.keys()) if (key !== cue && key !== 'hits') { this.scores.delete(key); break; }
+    }
+    const data = await file, out: Record<string, AudioBuffer> = {};
+    await Promise.all(Object.entries(section[folder]).map(async ([stem, [at, bytes]]) => { out[stem] = await this.ac.decodeAudioData(data.slice(at, at + bytes)); }));
+    return out;
+  }
+
+  get decodedBytes() { return this.held; }
+
+  private sound(id: string): Sound | null {
+    let sound = this.sounds.get(id);
+    if (sound) return sound;
+    const entry = this.manifest.sfx[id], speech = this.manifest.voice?.[id];
+    if (!entry && !speech) return null;
+    sound = { loop: entry?.loop ?? 0, buffers: new Array(entry ? entry.v.length : 1).fill(null), pending: null, last: -1, used: this.clock, bytes: 0 };
+    this.sounds.set(id, sound);
+    return sound;
+  }
+
+  private trim() {
+    while (this.held > this.limit) {
+      let oldest: Sound | null = null;
+      for (const sound of this.sounds.values()) if (sound.bytes && !sound.pending && (!oldest || sound.used < oldest.used)) oldest = sound;
+      if (!oldest || oldest.used > this.clock - 40) return;
+      this.held -= oldest.bytes;
+      oldest.bytes = 0;
+      oldest.buffers.fill(null);
+    }
+  }
+}

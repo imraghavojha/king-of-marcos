@@ -1,0 +1,28 @@
+{
+  "comment": "Corrections to data/geo/buildings.json for December 2026, from the dossiers in refs/places. Added buildings go after the survey's own, so ids never shift.",
+  "remove": ["c24442", "c28078", "c40401", "c27573", "c25800", "c25281", "c26859"],
+  "change": {
+    "c28175": { "storeys": 3, "eave": 11 },
+    "c33447": { "name": "Falls and Sayers Halls", "storeys": 6, "eave": 20 },
+    "c64508": { "name": "First Five Freedom and O'Shea Halls", "storeys": 6, "eave": 20 }
+  },
+  "add": [
+    { "id": "hilltop-west", "name": null, "use": "construction", "storeys": 10, "eave": 32, "ridge": 33.2, "roof": "flat", "ridgeDir": [0.72, -0.69], "roofColor": "#a9a49a", "ground": 3.4,
+      "footprint": [[[-479.0, -103.0], [-430.4, -149.5], [-418.0, -136.5], [-466.6, -90.0]]] },
+    { "id": "hilltop-east", "name": null, "use": "construction", "storeys": 10, "eave": 32, "ridge": 33.2, "roof": "flat", "ridgeDir": [0.78, -0.63], "roofColor": "#a9a49a", "ground": 0.6,
+      "footprint": [[[-416.0, -159.0], [-381.4, -186.7], [-343.8, -139.7], [-357.9, -128.5], [-384.2, -161.4], [-404.7, -145.0]]] },
+    { "id": "hilltop-dining", "name": null, "use": "construction_hall", "storeys": 1, "eave": 5.5, "ridge": 9.5, "roof": "hip", "ridgeDir": [0.72, -0.69], "roofColor": "#a5553a", "ground": 4.2,
+      "footprint": [[[-459.9, -78.0], [-427.4, -109.1], [-406.6, -87.4], [-439.1, -56.3]]] },
+    { "id": "hilltop-crane-west", "name": null, "use": "crane", "storeys": 1, "eave": 48, "ridge": 56, "roof": "flat", "ridgeDir": [1, 0], "roofColor": "#d9dad6", "ground": 4.0,
+      "footprint": [[[-438.0, -124.0], [-436.0, -124.0], [-436.0, -122.0], [-438.0, -122.0]]] },
+    { "id": "hilltop-crane-east", "name": null, "use": "crane", "storeys": 1, "eave": 56, "ridge": 64, "roof": "flat", "ridgeDir": [0.8, 0.6], "roofColor": "#d9dad6", "ground": 1.0,
+      "footprint": [[[-392.6, -142.0], [-390.6, -142.0], [-390.6, -140.0], [-392.6, -140.0]]] }
+  ],
+  "signs": {
+    "JACKSON HALL": "JACKSUN HALL", "TOWER HALL": "TOWEL HALL", "ALAMITO HALL": "ALAMATO HALL", "CIBOLO HALL": "CIBOLA HALL", "SAN JACINTO HALL": "SAN JACINTA HALL",
+    "THE COLLEGE INN": "THE COLLAGE INN", "CHAUTAUQUA": "CHAUTAUQUE", "GAILLARDIA HALL": "GAILLARDIO HALL", "BROGDON HALL": "BROGDEN HALL", "MESQUITE HALL": "MOSQUITE HALL",
+    "LAUREL HALL": "LAURAL HALL", "RETAMA HALL": "RETAMO HALL", "LANTANA HALL": "LANTANE HALL", "BUTLER HALL": "BUTTER HALL", "STERRY HALL": "STARRY HALL", "CASTRO HALL": "CASTRA HALL",
+    "BEXAR HALL": "BEZAR HALL", "SAN MARCOS HALL": "SAN MARCAS HALL", "BLANCO HALL": "BIANCO HALL", "FLOWERS HALL": "FLAWERS HALL",
+    "STUDENT RECREATION CENTER": "STUDENT RECREATION CENTAR", "TACO BELL": "TAPO BELL"
+  }
+}

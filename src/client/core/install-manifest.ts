@@ -1,0 +1,33 @@
+import type { TierName } from '../../shared/types.ts';
+
+/** One asset: shard index, offset, stored bytes, and the unpacked size when it is gzipped. */
+export interface FileEntry { s: number; o: number; n: number; z?: number }
+/** One downloadable file. Its name is the start of the SHA-256 of its content. */
+export interface ShardEntry { id: string; size: number }
+export interface Manifest {
+  format: 1;
+  /** Set in the folder download. The files are already on this disk, so nothing is copied into the browser. It holds this tier only. */
+  local?: TierName;
+  /** Changes when anything in the game changes. */
+  build: string;
+  files: Record<string, FileEntry>;
+  shards: ShardEntry[];
+  packs: { name: string; tier: TierName | 'all'; shards: number[] }[];
+  /** The page's own files, kept for playing offline. */
+  shell: { path: string; hash: string }[];
+}
+
+export const MANIFEST_URL = '/packs/manifest.json';
+export const shardUrl = (id: string) => `/packs/${id}.pack`;
+
+/** Shards a tier needs from one pack, or from all of them. */
+export function shardsFor(manifest: Manifest, tier: TierName, pack?: string): number[] {
+  const out = new Set<number>();
+  for (const p of manifest.packs) if ((p.tier === 'all' || p.tier === tier) && (pack === undefined || p.name === pack)) for (const s of p.shards) out.add(s);
+  return [...out];
+}
+
+export async function sha256(data: BufferSource): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return Array.from(digest.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}

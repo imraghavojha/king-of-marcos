@@ -1,0 +1,282 @@
+import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type TimedInput } from '../../shared/codec.ts';
+import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport } from '../../shared/types.ts';
+import { Playout } from './net-playout.ts';
+import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
+
+/** Solo play: the simulation runs in a worker on this machine. */
+export function localTransport(config: SessionConfig): Transport {
+  const worker = new Worker(new URL('./sim-worker.ts', import.meta.url), { type: 'module' });
+  const playerId = config.players[0].id;
+  let snapshotListener = (_: Snapshot) => {};
+  let eventListener = (_: SimEvent[]) => {};
+  worker.onmessage = ({ data }: MessageEvent<{ snapshot: Snapshot; events: SimEvent[] }>) => {
+    snapshotListener(data.snapshot);
+    if (data.events.length) eventListener(data.events);
+  };
+  worker.onerror = (e) => console.error('Simulation worker failed:', e.message);
+  worker.postMessage({ type: 'start', config });
+  return {
+    playerId, latencyMs: 0,
+    send(frame) { worker.postMessage({ type: 'input', player: playerId, frame }); },
+    onSnapshot(listener) { snapshotListener = listener; },
+    onEvents(listener) { eventListener = listener; },
+    close() { worker.terminate(); },
+  };
+}
+
+// ---- Co-op ----
+
+export type NetStatus = 'connected' | 'reconnecting' | 'closed';
+export class NetError extends Error {
+  readonly reason: Refusal | 'unreachable';
+  constructor(reason: Refusal | 'unreachable') { super(`Could not join: ${reason}`); this.name = 'NetError'; this.reason = reason; }
+}
+
+export interface ConnectOptions {
+  /** `wss://host/ws`. Defaults to the server this page came from. */
+  url?: string;
+  /** Leave out to open a new room. */
+  code?: string;
+  name?: string;
+  character?: CharacterId;
+  mission?: string;
+  /** From lastRoom(), to come back as the same player after a reload. */
+  token?: string;
+}
+
+export interface NetTransport extends Transport {
+  readonly code: string;
+  readonly mission: string;
+  readonly seed: number;
+  readonly status: NetStatus;
+  readonly roster: RosterEntry[];
+  /** Newest state of this player from the server, before the display delay. Correct prediction against this. */
+  readonly self: PlayerState | null;
+  readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
+  onRoster(listener: (roster: RosterEntry[]) => void): void;
+  /**
+   * The mission began, or this player arrived in the middle of it. Panels in `broken` are already gone: remove them without
+   * effects. Anything built from the last mission should be reset.
+   */
+  onStart(listener: (start: { mission: string; seed: number; broken: Record<number, number[]> }) => void): void;
+  /** Only the player who has been in the room longest can do this. */
+  startMission(id: string): void;
+  /** Optional. Call at the top of each frame for the smoothest pacing. A timer does it otherwise. */
+  pump(now?: number): void;
+}
+
+const ROOM_KEY = 'kom-room';
+const GIVE_UP_MS = 115_000, SILENCE_MS = 5_000, SEND_EVERY_MS = 1000 / 30;
+
+/** The room this browser was last in, if the server may still be holding the player's place. */
+export function lastRoom(): { url: string; code: string; token: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROOM_KEY) ?? 'null');
+    return saved && Date.now() - saved.at < GIVE_UP_MS ? saved : null;
+  } catch { return null; }
+}
+const remember = (room: object | null) => { try { if (room) localStorage.setItem(ROOM_KEY, JSON.stringify({ ...room, at: Date.now() })); else localStorage.removeItem(ROOM_KEY); } catch { /* Private window, or not a browser. */ } };
+
+/** Accepts a room code, a link such as https://host/?join=ABCDE, or "host ABCDE". */
+export function parseInvite(text: string): { url?: string; code: string } | null {
+  const trimmed = text.trim(), code = normalizeCode(trimmed);
+  if (/^[A-Za-z0-9]{5}$/.test(trimmed)) return { code };
+  try {
+    const [address, extra] = trimmed.split(/\s+/);
+    const local = /^(localhost|[\d.]+|\[[\da-f:]+\]|[\w-]+\.local)(:\d+)?(\/|$)/i.test(address);
+    const link = new URL(/^[a-z]+:\/\//i.test(address) ? address : `${local ? 'http' : 'https'}://${address}`);
+    const found = normalizeCode(link.searchParams.get('join') ?? extra ?? '');
+    if (found.length !== 5 || !/^(https?|wss?):$/.test(link.protocol)) return null;
+    return { url: `${/^(https|wss):$/.test(link.protocol) ? 'wss' : 'ws'}://${link.host}/ws`, code: found };
+  } catch { return null; }
+}
+
+/** Joins or opens a room. Rejects with NetError when the server says no. Afterwards it reconnects by itself. */
+export async function connect(options: ConnectOptions = {}): Promise<NetTransport> {
+  const net = new NetClient(options);
+  await net.ready;
+  return net;
+}
+
+class NetClient implements NetTransport {
+  playerId: PlayerId = 0;
+  latencyMs = 0;
+  code = '';
+  mission = '';
+  seed = 0;
+  status: NetStatus = 'reconnecting';
+  roster: RosterEntry[] = [];
+  self: PlayerState | null = null;
+  readonly ready: Promise<void>;
+  private url: string;
+  private options: ConnectOptions;
+  private token = '';
+  private socket: WebSocket | null = null;
+  private decoder: SnapshotDecoder | null = null;
+  private playout = new Playout(0);
+  private frames: TimedInput[] = [];
+  private echo: { stamp: number; at: number } | null = null;
+  private heardAt = 0;
+  private sentAt = 0;
+  private lostAt = 0;
+  private tries = 0;
+  private counts = { bytesDown: 0, packets: 0, bytesUp: 0 };
+  private timer: ReturnType<typeof setInterval>;
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  private settle: { resolve(): void; reject(e: Error): void } | null = null;
+  private snapshotListener: ((s: Snapshot) => void) | null = null;
+  private eventListener: ((e: SimEvent[]) => void) | null = null;
+  private statusListener: ((s: NetStatus, r?: Refusal | 'unreachable') => void) | null = null;
+  private rosterListener: ((r: RosterEntry[]) => void) | null = null;
+  private startListener: ((s: { mission: string; seed: number; broken: Record<number, number[]> }) => void) | null = null;
+  private started: { mission: string; seed: number; broken: Record<number, number[]> } | null = null;
+
+  constructor(options: ConnectOptions) {
+    this.options = options;
+    this.url = options.url ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+    this.code = options.code ? normalizeCode(options.code) : '';
+    this.token = options.token ?? '';
+    this.ready = new Promise((resolve, reject) => { this.settle = { resolve, reject }; });
+    this.timer = setInterval(() => this.pump(), 4);
+    this.open();
+  }
+
+  get stats() { return { ...this.counts, delayTicks: this.playout.delay, viewTick: this.playout.viewTick(performance.now()) }; }
+
+  send(input: InputFrame) {
+    if (this.status === 'closed') return;
+    const now = performance.now();
+    this.frames.push({ ...input, view: this.playout.viewTick(now) });
+    if (this.frames.length > MAX_INPUT_FRAMES) this.frames.splice(0, this.frames.length - MAX_INPUT_FRAMES);
+    if (now - this.sentAt > SEND_EVERY_MS * 0.7) this.flush(now);
+  }
+  onSnapshot(listener: (s: Snapshot) => void) { this.snapshotListener = listener; }
+  onEvents(listener: (e: SimEvent[]) => void) { this.eventListener = listener; }
+  onStatus(listener: (s: NetStatus, r?: Refusal | 'unreachable') => void) { this.statusListener = listener; }
+  onRoster(listener: (r: RosterEntry[]) => void) { this.rosterListener = listener; listener(this.roster); }
+  onStart(listener: (s: { mission: string; seed: number; broken: Record<number, number[]> }) => void) { this.startListener = listener; if (this.started) listener(this.started); }
+  startMission(id: string) { this.text({ t: 'mission', id }); }
+
+  close() {
+    this.text({ t: 'leave' });
+    remember(null);
+    this.end();
+  }
+
+  pump(now = performance.now()) {
+    if (this.status === 'closed') return;
+    if (this.status === 'connected' && now - this.heardAt > SILENCE_MS) { this.lost(); return; }
+    if (!this.decoder) return;
+    for (const { snapshot, events } of this.playout.advance(now)) {
+      this.snapshotListener?.(snapshot);
+      if (events.length) this.eventListener?.(events);
+    }
+    if (now - this.sentAt > SEND_EVERY_MS * 1.3) this.flush(now);
+  }
+
+  private open() {
+    const hello: Hello = {
+      t: 'hello', protocol: PROTOCOL, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
+      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission,
+    };
+    let socket: WebSocket;
+    try { socket = new WebSocket(this.url); } catch { this.finish('unreachable'); return; }
+    socket.binaryType = 'arraybuffer';
+    this.socket = socket;
+    const slow = setTimeout(() => { if (this.socket === socket && socket.readyState !== WebSocket.OPEN) this.lost(); }, 6000);
+    socket.onopen = () => { if (this.socket === socket) socket.send(JSON.stringify(hello)); };
+    socket.onclose = ({ code, reason }) => {
+      clearTimeout(slow);
+      if (this.socket !== socket) return;
+      if (code === CLOSE_REFUSED) this.finish((reason || 'server-error') as Refusal); else this.lost();
+    };
+    socket.onmessage = ({ data }) => {
+      if (this.socket !== socket) return;
+      this.heardAt = performance.now();
+      if (typeof data === 'string') this.control(JSON.parse(data)); else this.state(new Uint8Array(data), this.heardAt);
+    };
+  }
+
+  private control(m: ServerText) {
+    if (m.t === 'refused') this.finish(m.reason);
+    else if (m.t === 'roster') { this.roster = m.roster; this.rosterListener?.(m.roster); }
+    else if (m.t === 'welcome') this.welcome(m);
+  }
+
+  private welcome(m: Welcome) {
+    this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.seed = m.seed; this.roster = m.roster;
+    this.decoder = new SnapshotDecoder(m.epoch);
+    this.playout = new Playout(m.playerId);
+    this.echo = null;
+    this.tries = 0;
+    this.frames.length = 0;
+    remember({ url: this.url, code: m.code, token: m.token });
+    this.started = { mission: m.mission, seed: m.seed, broken: m.broken };
+    this.setStatus('connected');
+    this.settle?.resolve();
+    this.settle = null;
+    this.rosterListener?.(m.roster);
+    this.startListener?.(this.started);
+  }
+
+  private state(data: Uint8Array, now: number) {
+    this.counts.bytesDown += data.length;
+    this.counts.packets++;
+    let packet;
+    try { packet = this.decoder?.decode(data); } catch (error) { console.error('Unreadable packet:', error); this.lost(); return; }
+    if (!packet) return;
+    this.echo = { stamp: packet.stamp, at: now };
+    if (packet.echo) {
+      const rtt = ((Math.round(now) - packet.echo.stamp) & 0xffff) - packet.echo.held;
+      if (rtt >= 0 && rtt < 5000) this.latencyMs += (rtt - this.latencyMs) * (this.latencyMs ? 0.1 : 1);
+    }
+    this.self = packet.players.find((p) => p.id === this.playerId) ?? null;
+    if (this.self) { const done = this.self.ackSeq; while (this.frames.length && this.frames[0].seq <= done) this.frames.shift(); }
+    this.playout.push(packet, now);
+    // Timers sleep in a hidden tab but messages do not, so confirm from here when the timer is late.
+    if (now - this.sentAt > SEND_EVERY_MS * 2) this.flush(now);
+  }
+
+  private flush(now: number) {
+    const socket = this.socket;
+    if (!this.decoder || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 16_384) return;
+    const data = encodeInput({
+      epoch: this.decoder.epoch, ack: this.decoder.ack, stamp: Math.round(now) & 0xffff,
+      echo: this.echo && { stamp: this.echo.stamp, held: Math.round(now - this.echo.at) }, frames: this.frames,
+    });
+    this.echo = null;
+    this.sentAt = now;
+    this.counts.bytesUp += data.length;
+    socket.send(data as Uint8Array<ArrayBuffer>);
+  }
+
+  private text(message: object) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
+
+  private drop() {
+    const socket = this.socket;
+    this.socket = null;
+    this.decoder = null;
+    socket?.close();
+  }
+
+  private lost() {
+    const now = performance.now();
+    this.drop();
+    if (this.settle) { this.finish('unreachable'); return; }
+    if (this.status !== 'reconnecting') { this.lostAt = now; this.setStatus('reconnecting'); }
+    if (now - this.lostAt > GIVE_UP_MS) { this.finish('unreachable'); return; }
+    clearTimeout(this.retry);
+    this.retry = setTimeout(() => this.open(), Math.min(4000, 200 * 2 ** this.tries++) * (0.75 + Math.random() * 0.5));
+  }
+
+  private finish(reason: Refusal | 'unreachable') {
+    if (reason !== 'unreachable') remember(null);
+    this.end();
+    this.statusListener?.('closed', reason);
+    this.settle?.reject(new NetError(reason));
+    this.settle = null;
+  }
+  private end() { this.status = 'closed'; clearInterval(this.timer); clearTimeout(this.retry); this.drop(); }
+  private setStatus(status: NetStatus) { if (this.status !== status) { this.status = status; this.statusListener?.(status); } }
+}

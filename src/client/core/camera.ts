@@ -1,0 +1,97 @@
+import type * as THREE from 'three/webgpu';
+import { eyeHeight } from '../../shared/movement.ts';
+import { WEAPON_STATS } from '../../shared/weapons.ts';
+import type { PlayerState, Vec3, WeaponId } from '../../shared/types.ts';
+import type { World } from '../../sim/world.ts';
+import { direction, solidRay } from './aim.ts';
+import { settings } from './settings.ts';
+
+const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
+const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
+
+/** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
+export class ChaseCamera {
+  yaw = 0;
+  pitch = 0;
+  shoulder: 1 | -1 = 1;
+  /** 0 at the hip, 1 fully aimed. */
+  zoom = 0;
+  readonly position: Vec3 = [0, 0, 0];
+  private side = 1;
+  private height = 1.6;
+  private floor: number | null = null;
+  private back = 2.4;
+  private pace = 0;
+  private kick = [0, 0];
+  private kickTarget = [0, 0];
+  private sinceShot = 1;
+  private streak = 0;
+  private trauma = 0;
+  private time = 0;
+
+  turn(yaw: number, pitch: number) {
+    this.yaw += yaw;
+    this.pitch = Math.max(-1.35, Math.min(1.3, this.pitch + pitch));
+  }
+
+  /** Follows the same climb the simulation gives the bullets, so the crosshair stays honest. */
+  shot(weapon: WeaponId, aiming: boolean) {
+    const w = WEAPON_STATS[weapon];
+    if (this.sinceShot > 0.3) this.streak = 0;
+    const next = w.recoil[(this.streak + 1) % w.recoil.length];
+    this.streak++;
+    const climb = Math.min(aiming ? (w.pellets > 1 ? 0.72 : 1.2) : 2.3, this.streak * 0.26);
+    this.kickTarget = [next[0] * climb, next[1] * climb];
+    this.kick[1] += w.recoil[0][1] * 0.35;
+    this.sinceShot = 0;
+    this.shake(Math.min(0.3, w.recoil[0][1] * 3));
+  }
+
+  shake(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
+
+  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera) {
+    this.time += dt;
+    this.sinceShot += dt;
+    const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
+    const speed = Math.hypot(player.velocity[0], player.velocity[2]);
+    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, 16, dt);
+    this.side = ease(this.side, this.shoulder, 11, dt);
+    this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
+    this.height = ease(this.height, driving ? 2.1 : eyeHeight(player) + 0.08, 12, dt);
+    // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
+    if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') this.floor = shown[1];
+    this.floor = ease(this.floor, shown[1], 18, dt);
+
+    if (this.sinceShot > 0.3) this.kickTarget = [0, 0];
+    const rate = this.sinceShot > 0.12 ? 9 : 34;
+    this.kick[0] = ease(this.kick[0], this.kickTarget[0], rate, dt);
+    this.kick[1] = ease(this.kick[1], this.kickTarget[1], rate, dt);
+    this.trauma = Math.max(0, this.trauma - dt * 1.7);
+    const jolt = this.trauma * this.trauma * settings.shake * 0.045, t = this.time * 31;
+    const yaw = this.yaw + this.kick[0] + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
+    const pitch = this.pitch + this.kick[1] + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
+
+    const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    const pivot: Vec3 = [shown[0], this.floor + this.height, shown[2]];
+    const wantSide = driving ? 0 : (0.5 - 0.1 * z) * this.side, sign = Math.sign(wantSide) || 1;
+    const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
+    const side = sign * Math.max(0, Math.min(Math.abs(wantSide), room));
+    const base: Vec3 = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side];
+    const want = driving ? 6.4 : 2.35 - 1.2 * z + 0.35 * this.pace;
+    const behind: Vec3 = [-look[0], -look[1], -look[2]];
+    // Three rays stand in for the width of the lens, so walls never cut into the picture.
+    let free = want;
+    for (const shift of [0, 0.16, -0.16])
+      free = Math.min(free, solidRay(world, [base[0] + right[0] * shift, base[1], base[2] + right[2] * shift], behind, want + 0.25) - 0.22);
+    free = Math.max(0.35, free);
+    this.back = free < this.back ? free : ease(this.back, free, 6, dt);
+    for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * this.back;
+
+    camera.position.fromArray(this.position);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    const scope = SCOPED[player.weapon] ?? 0.72;
+    const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + (driving ? Math.min(8, speed * 0.3) : 0);
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld();
+  }
+}

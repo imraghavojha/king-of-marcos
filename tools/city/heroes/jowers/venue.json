@@ -1,0 +1,272 @@
+{
+ "lamps": [
+  {
+   "position": [
+    594.696,
+    -31.55,
+    177.633
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    594.989,
+    -31.55,
+    185.628
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    595.282,
+    -31.55,
+    193.622
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    595.576,
+    -31.55,
+    201.617
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    595.869,
+    -31.55,
+    209.612
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    596.162,
+    -31.55,
+    217.606
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    596.455,
+    -31.55,
+    225.601
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    596.748,
+    -31.55,
+    233.596
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    597.041,
+    -31.55,
+    241.59
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    601.692,
+    -31.55,
+    177.377
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    601.985,
+    -31.55,
+    185.371
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    602.278,
+    -31.55,
+    193.366
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    602.571,
+    -31.55,
+    201.361
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    602.864,
+    -31.55,
+    209.355
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    603.157,
+    -31.55,
+    217.35
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    603.45,
+    -31.55,
+    225.345
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    603.743,
+    -31.55,
+    233.339
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    604.036,
+    -31.55,
+    241.334
+   ],
+   "candela": 1000,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  }
+ ],
+ "banks": [],
+ "screens": [],
+ "volumes": [
+  {
+   "name": "passage",
+   "low": [
+    590.406,
+    -36.55,
+    169.272
+   ],
+   "high": [
+    607.547,
+    -30.55,
+    255.727
+   ],
+   "spacing": 1.6,
+   "file": "passage.bin"
+  }
+ ],
+ "places": [
+  [
+   "Jowers door",
+   [
+    600.678,
+    -36.09,
+    257.779
+   ]
+  ],
+  [
+   "Jowers door",
+   [
+    604.884,
+    -36.09,
+    257.624
+   ]
+  ],
+  [
+   "Jowers door",
+   [
+    658.145,
+    -36.09,
+    208.945
+   ]
+  ],
+  [
+   "Jowers door",
+   [
+    599.317,
+    -36.09,
+    162.387
+   ]
+  ],
+  [
+   "Jowers door",
+   [
+    595.038,
+    -36.09,
+    162.545
+   ]
+  ],
+  [
+   "Jowers link",
+   [
+    598.584,
+    -36.11,
+    174.489
+   ]
+  ]
+ ],
+ "panels": 148
+}

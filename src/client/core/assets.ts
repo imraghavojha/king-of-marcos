@@ -1,0 +1,199 @@
+import type { TierName } from '../../shared/types.ts';
+import type { AssetStore } from './context.ts';
+import { MANIFEST_URL, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
+import { registerWorker, savedManifest, saveShell } from './install-shell.ts';
+import { openStore, type PackStore } from './install-store.ts';
+import type { FromInstaller, InstallProblem, ToInstaller } from './install-worker.ts';
+
+/** Development store: reads straight from assets/built. */
+export function devAssets(): AssetStore {
+  const get = async (path: string) => {
+    const response = await fetch(`/assets/built/${path}`);
+    if (!response.ok) throw new Error(`Missing asset ${path} (${response.status})`);
+    return response;
+  };
+  return {
+    async ensure() {},
+    async buffer(path) { return (await get(path)).arrayBuffer(); },
+    async json<T>(path: string) { return (await get(path)).json() as Promise<T>; },
+  };
+}
+
+export type Progress = (done: number, total: number) => void;
+export class InstallError extends Error {
+  readonly reason: InstallProblem;
+  /** Bytes to free up when the disk is full. */
+  readonly needed: number;
+  constructor(reason: InstallProblem, needed = 0) { super(`Could not install the game: ${reason}`); this.name = 'InstallError'; this.reason = reason; this.needed = needed; }
+}
+
+export interface InstalledAssets extends AssetStore {
+  /** `direct` reads from the server or the folder download as it goes. That happens when the browser offers no storage. */
+  readonly mode: 'installed' | 'direct';
+  readonly build: string;
+  /** The tier in use. The folder download has only one, whatever was asked for. */
+  readonly tier: TierName;
+  /** Bytes still to download for one pack, or for the whole tier. */
+  missing(pack?: string): Promise<number>;
+  /** Downloads the whole tier. Once it is complete the game also opens and plays with no connection. */
+  ensureAll(onProgress?: Progress): Promise<void>;
+  /** A newer version is on the server. This version keeps working until apply() has everything, then the page reloads. */
+  readonly update: { bytes: number; apply(onProgress?: Progress): Promise<void> } | null;
+}
+
+/** Opens the installed game, or starts installing it. In development it reads from assets/built unless the address has ?packs. */
+export async function openAssets(tier: TierName, params = new URLSearchParams(location.search)): Promise<AssetStore | InstalledAssets> {
+  if (import.meta.env.DEV && !params.has('packs')) return devAssets();
+  const [fresh, saved] = await Promise.all([fetchManifest(), savedManifest().catch(() => null)]);
+  // With a service worker in charge, this page came from the saved copy and must use the assets that belong to it.
+  const fromSaved = saved !== null && !!navigator.serviceWorker?.controller, manifest = fromSaved ? saved : fresh ?? saved;
+  if (!manifest) throw new InstallError('offline');
+  const installer = manifest.local ? null : await Installer.open(params.get('store'));
+  if (!installer) return direct(manifest, manifest.local ?? tier);
+
+  // Other tabs must not delete packs this one is reading.
+  void navigator.locks.request(`kom-run-${manifest.build}`, { mode: 'shared' }, () => new Promise(() => {}));
+  void navigator.storage?.persist?.().catch(() => false);
+  void registerWorker();
+
+  const reader = new Reader(manifest, tier, (id, at, n) => installer.store.read(id, at, n), (shard) => installer.ensure([manifest.shards[shard]], true));
+  const pick = (m: Manifest, pack?: string) => shardsFor(m, tier, pack).map((i) => m.shards[i]);
+  const missing = async (m: Manifest, pack?: string) => { const have = await installer.store.complete(); return pick(m, pack).reduce((n, s) => n + (have.get(s.id) === s.size ? 0 : s.size), 0); };
+  /** Once everything is here, make this the version that opens, and drop what no version needs. */
+  const settle = async (m: Manifest) => {
+    if (await missing(m) > 0) return;
+    await saveShell(m);
+    const { held = [] } = await navigator.locks.query();
+    if (held.every((l) => !l.name?.startsWith('kom-run-') || l.name === `kom-run-${m.build}`)) await installer.keep(m.shards.map((s) => s.id));
+  };
+  const install = async (m: Manifest, pack: string | undefined, first: boolean, onProgress?: Progress) => {
+    const shards = pick(m, pack);
+    if (pack !== undefined && !shards.length && !m.packs.some((p) => p.name === pack)) throw new Error(`No pack called ${pack}`);
+    try { await installer.ensure(shards, first, onProgress); } catch (error) {
+      if (!(error instanceof InstallError) || error.reason !== 'disk-full') throw error;
+      // Packs from other tiers and old versions are the first thing to go.
+      const keep = new Set([...pick(manifest), ...pick(m)].map((s) => s.id));
+      await installer.keep([...keep]);
+      await installer.ensure(shards, first, onProgress);
+    }
+    await settle(m).catch((e) => console.warn('Not ready for offline play yet:', e));
+  };
+  return {
+    mode: 'installed', build: manifest.build, tier,
+    ensure: (pack, onProgress) => install(manifest, pack, true, onProgress),
+    ensureAll: (onProgress) => install(manifest, undefined, false, onProgress),
+    missing: (pack) => missing(manifest, pack),
+    buffer: (path) => reader.buffer(path),
+    json: (path) => reader.json(path),
+    update: fresh && fresh.build !== manifest.build ? {
+      bytes: await missing(fresh),
+      async apply(onProgress) {
+        await install(fresh, undefined, true, onProgress);
+        await saveShell(fresh);
+        location.reload();
+      },
+    } : null,
+  };
+}
+
+async function fetchManifest(): Promise<Manifest | null> {
+  try {
+    const response = await fetch(MANIFEST_URL, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    if (!response.ok || !response.headers.get('content-type')?.includes('json')) return null;
+    const manifest = (await response.json()) as Manifest;
+    return manifest.format === 1 ? manifest : null;
+  } catch { return null; }
+}
+
+function direct(manifest: Manifest, tier: TierName): InstalledAssets {
+  const reader = new Reader(manifest, tier, async (id, at, n) => {
+    const response = await fetch(shardUrl(id), { headers: { Range: `bytes=${at}-${at + n - 1}` } });
+    if (!response.ok) throw new InstallError(response.status === 404 ? 'outdated' : 'offline');
+    const data = await response.arrayBuffer();
+    return response.status === 206 ? data : data.slice(at, at + n);
+  }, async () => {});
+  return {
+    mode: 'direct', build: manifest.build, tier, update: null,
+    async ensure() {}, async ensureAll() {}, async missing() { return 0; },
+    buffer: (path) => reader.buffer(path), json: (path) => reader.json(path),
+  };
+}
+
+class Reader {
+  private ready = new Map<number, Promise<void>>();
+  private manifest: Manifest;
+  private mine: Set<number>;
+  private read: (id: string, offset: number, length: number) => Promise<ArrayBuffer>;
+  private fetchShard: (shard: number) => Promise<void>;
+  constructor(manifest: Manifest, tier: TierName, read: Reader['read'], fetchShard: Reader['fetchShard']) {
+    this.manifest = manifest; this.mine = new Set(shardsFor(manifest, tier)); this.read = read; this.fetchShard = fetchShard;
+  }
+
+  async buffer(path: string): Promise<ArrayBuffer> {
+    const entry = this.manifest.files[path];
+    if (!entry) throw new Error(`Missing asset ${path}`);
+    if (!this.mine.has(entry.s)) console.warn(`${path} is not in this tier's download. Fix tools/pack/packs.json, or it will be missing offline.`);
+    const stored = await this.stored(entry.s, entry.o, entry.n);
+    if (entry.z === undefined) return stored;
+    return new Response(new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  async json<T>(path: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await this.buffer(path))); }
+
+  private async stored(shard: number, offset: number, length: number) {
+    const get = async () => {
+      let ready = this.ready.get(shard);
+      if (!ready) { this.ready.set(shard, (ready = this.fetchShard(shard))); ready.catch(() => this.ready.delete(shard)); }
+      await ready;
+      return this.read(this.manifest.shards[shard].id, offset, length);
+    };
+    // The browser may clear storage while we run. Fetch that pack again once.
+    return get().catch((error) => { if (error instanceof InstallError) throw error; this.ready.delete(shard); return get(); });
+  }
+}
+
+class Installer {
+  readonly store: PackStore;
+  private worker: Worker;
+  private next = 1;
+  private waiting = new Map<number, { resolve(): void; reject(e: Error): void; onProgress?: Progress }>();
+
+  private constructor(worker: Worker, store: PackStore) {
+    this.worker = worker; this.store = store;
+    worker.onmessage = ({ data }: MessageEvent<FromInstaller>) => {
+      if (data.type === 'opened') return;
+      const request = this.waiting.get(data.id);
+      if (!request) return;
+      if (data.type === 'progress') { request.onProgress?.(data.done, data.total); return; }
+      this.waiting.delete(data.id);
+      if (data.type === 'done') request.resolve(); else request.reject(new InstallError(data.reason, data.needed));
+    };
+    worker.onerror = (e) => { for (const r of this.waiting.values()) r.reject(new Error(`Installer failed: ${e.message}`)); this.waiting.clear(); };
+  }
+
+  /** Null when this browser has nowhere to keep the game. */
+  static async open(prefer: string | null): Promise<Installer | null> {
+    if (!isSecureContext || !navigator.locks) return null;
+    const worker = new Worker(new URL('./install-worker.ts', import.meta.url), { type: 'module' });
+    const kind = await new Promise<'opfs' | 'cache' | null>((resolve) => {
+      worker.onmessage = ({ data }: MessageEvent<FromInstaller>) => { if (data.type === 'opened') resolve(data.kind); };
+      worker.onerror = () => resolve(null);
+      worker.postMessage({ type: 'open', prefer } satisfies ToInstaller);
+    });
+    if (kind) return new Installer(worker, await openStore(kind));
+    worker.terminate();
+    return null;
+  }
+
+  ensure(shards: ShardEntry[], first: boolean, onProgress?: Progress) {
+    return this.ask((id) => ({ type: 'ensure', id, shards, first }), onProgress);
+  }
+  keep(shards: string[]) { return this.ask((id) => ({ type: 'keep', id, shards })); }
+
+  private ask(message: (id: number) => ToInstaller, onProgress?: Progress) {
+    return new Promise<void>((resolve, reject) => {
+      const id = this.next++;
+      this.waiting.set(id, { resolve, reject, onProgress });
+      this.worker.postMessage(message(id));
+    });
+  }
+}

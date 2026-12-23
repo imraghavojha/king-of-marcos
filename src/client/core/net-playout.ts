@@ -1,0 +1,174 @@
+import { TICK_DT, TICK_RATE } from '../../shared/constants.ts';
+import { Col, GONE, POS_SCALE, predictRow, ROW, RowTable, writeSoldier, yawDiff, type Channel, type StatePacket } from '../../shared/codec.ts';
+import type { PlayerId, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState, Vec3 } from '../../shared/types.ts';
+
+const TICK_MS = TICK_DT * 1000;
+/** Carry on by guesswork this long when nothing arrives, then freeze. */
+const MAX_AHEAD = 8;
+/** Corrections fade by this much each tick, so a late update never makes anyone jump. */
+const FADE = 0.72;
+const JUMP = 3;
+const SAMPLES = 90;
+
+type Body = { id: number; position: Vec3; velocity: Vec3 };
+
+function emptyView(capacity: number): SoldierView {
+  return {
+    count: 0, id: new Uint16Array(capacity), unit: new Uint8Array(capacity), anim: new Uint8Array(capacity), phase: new Float32Array(capacity),
+    x: new Float32Array(capacity), y: new Float32Array(capacity), z: new Float32Array(capacity), yaw: new Float32Array(capacity),
+    look: new Uint16Array(capacity), flags: new Uint8Array(capacity),
+  };
+}
+
+/**
+ * Turns packets that arrive unevenly into one snapshot per tick at an even pace. It stays far enough behind the server
+ * that most packets are early, and fills the gaps by moving everyone along at their last known speed.
+ */
+export class Playout {
+  /** Ticks we stay behind the fastest packet. Grows on a bad line. */
+  delay = 1.5;
+  /** Newest tick given out. */
+  tick = -1;
+  private self: PlayerId;
+  private clock = 0;
+  private clockAt = 0;
+  private releasedAt = 0;
+  private lateness: { base: number; at: number }[] = [];
+  private pending: StatePacket[] = [];
+  private history: StatePacket[] = [];
+  private table = new RowTable();
+  private offset = new Float32Array(0);
+  private channels: Channel[] = [];
+  private views: SoldierView[] = Array.from({ length: 4 }, () => emptyView(256));
+  private turn = 0;
+  private row = new Int32Array(ROW);
+  /** Where each player and vehicle was heading when last shown, and the correction still fading out. */
+  private bodies = new Map<string, { tick: number; guessing: boolean; next: Vec3; offset: Vec3 }>();
+
+  constructor(self: PlayerId) { this.self = self; }
+
+  get newest() { return this.history.at(-1)?.tick ?? this.pending.at(-1)?.tick ?? -1; }
+  /** Server tick on screen right now, given that the game blends the last two snapshots over one tick. */
+  viewTick(now: number) { return Math.max(0, this.tick - 1 + Math.min(1, (now - this.releasedAt) / TICK_MS)); }
+
+  push(packet: StatePacket, now: number) {
+    this.pending.push(packet);
+    this.lateness.push({ base: now - packet.tick * TICK_MS, at: now });
+    if (this.lateness.length > SAMPLES) this.lateness.shift();
+    const sorted = this.lateness.map((s) => s.base).sort((a, b) => a - b);
+    const fastest = sorted[0], typical = sorted[Math.floor(sorted.length * 0.8)];
+    const want = Math.min(7, Math.max(1, (typical - fastest) / TICK_MS + 0.75));
+    this.delay += (want - this.delay) * (want > this.delay ? 0.15 : 0.02);
+    if (this.tick < 0) { this.clock = packet.tick - this.delay; this.clockAt = now; this.tick = Math.floor(this.clock) - 1; }
+  }
+
+  /** Snapshots due by now, oldest first. Usually none or one. */
+  advance(now: number): { snapshot: Snapshot; events: SimEvent[] }[] {
+    if (!this.lateness.length) return [];
+    let fastest = Infinity;
+    for (const s of this.lateness) if (s.base < fastest) fastest = s.base;
+    const target = (now - fastest) / TICK_MS - this.delay, error = target - this.clock - (now - this.clockAt) / TICK_MS;
+    // Speed up or slow down a little to stay in step. Only a big gap is worth a jump.
+    const elapsed = (now - this.clockAt) / TICK_MS;
+    this.clock += Math.abs(error) > 12 ? elapsed + error : elapsed * (1 + Math.max(-0.08, Math.min(0.08, error * 0.06)));
+    this.clockAt = now;
+    this.clock = Math.min(this.clock, this.newestReceived() + MAX_AHEAD);
+    const due = Math.floor(this.clock), out = [];
+    if (due - this.tick > 3) this.tick = due - 2;
+    while (this.tick < due) out.push(this.release(++this.tick));
+    if (out.length) this.releasedAt = now;
+    return out;
+  }
+
+  private newestReceived() { return this.pending.at(-1)?.tick ?? this.history.at(-1)?.tick ?? 0; }
+
+  private release(tick: number) {
+    const events: SimEvent[] = [];
+    while (this.pending.length && this.pending[0].tick <= tick) {
+      const packet = this.pending.shift()!;
+      this.apply(packet, tick);
+      events.push(...packet.events);
+      this.history.push(packet);
+    }
+    if (this.history.length > 2) this.history.splice(0, this.history.length - 2);
+    const before = this.history.at(-1) ?? this.pending[0], after = this.pending[0] ?? null, latest = this.pending.at(-1) ?? before;
+    const mine = latest.players.find((p) => p.id === this.self);
+    const players = before.players.map((p): PlayerState => {
+      // The player's own state is never held back: prediction needs the newest one.
+      if (p.id === this.self) return mine ?? p;
+      return this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
+    });
+    const vehicles = before.vehicles.map((v): VehicleState => (
+      mine && mine.vehicle === v.id ? latest.vehicles.find((q) => q.id === v.id) ?? v : this.move('v', v, before.tick, after?.vehicles.find((q) => q.id === v.id), after?.tick ?? 0, tick)
+    ));
+    const snapshot: Snapshot = { ...before.world, tick, players, vehicles, objective: before.objective, soldiers: this.soldiers(tick) };
+    return { snapshot, events };
+  }
+
+  /** Between two packets, blend. Past the newest one, keep going at the same speed. */
+  private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch'>>>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
+    const key = kind + a.id, out = { ...a, position: [...a.position] as Vec3 };
+    const guessing = tick > aTick && !(b && bTick > aTick);
+    if (tick <= aTick) { /* exactly as sent */ } else if (b && bTick > aTick) {
+      const t = (tick - aTick) / (bTick - aTick);
+      for (let i = 0; i < 3; i++) out.position[i] += (b.position[i] - a.position[i]) * t;
+      if (a.yaw !== undefined && b.yaw !== undefined) out.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * t;
+      if (a.rotation && b.rotation) {
+        const sign = a.rotation.reduce((s, v, i) => s + v * b.rotation![i], 0) < 0 ? -1 : 1;
+        const q = a.rotation.map((v, i) => v + (b.rotation![i] * sign - v) * t), l = Math.hypot(...q) || 1;
+        out.rotation = q.map((v) => v / l) as VehicleState['rotation'];
+      }
+    } else for (let i = 0; i < 3; i++) out.position[i] += (a.velocity[i] * Math.min(tick - aTick, MAX_AHEAD)) / TICK_RATE;
+    const last = this.bodies.get(key), offset: Vec3 = [0, 0, 0];
+    if (last && last.tick === tick - 1) {
+      for (let i = 0; i < 3; i++) offset[i] = last.offset[i] * FADE + (last.guessing && !guessing ? last.next[i] - out.position[i] : 0);
+      if (Math.hypot(...offset) > JUMP) offset.fill(0);
+    }
+    this.bodies.set(key, { tick, guessing, offset, next: out.position.map((v, i) => v + a.velocity[i] / TICK_RATE) as Vec3 });
+    for (let i = 0; i < 3; i++) out.position[i] += offset[i];
+    return out;
+  }
+
+  private apply(packet: StatePacket, tick: number) {
+    this.channels = packet.channels;
+    const { table, row } = this;
+    packet.ids.forEach((id, i) => {
+      const o = i * ROW, k = id * 4;
+      if (packet.rows[o + Col.tick] === GONE || !table.has(id)) {
+        table.put(id, packet.rows, o);
+        if (this.offset.length < table.alive.length * 4) { const grown = new Float32Array(table.alive.length * 4); grown.set(this.offset); this.offset = grown; }
+        this.offset.fill(0, k, k + 4);
+        return;
+      }
+      // Keep showing them where they were, and let the difference fade.
+      predictRow(table.rows, id * ROW, tick, row, 0);
+      const [x, y, z] = row, yaw = row[Col.yaw], look = row[Col.look];
+      table.put(id, packet.rows, o);
+      predictRow(table.rows, id * ROW, tick, row, 0);
+      this.offset[k] += (x - row[0]) / POS_SCALE; this.offset[k + 1] += (y - row[1]) / POS_SCALE; this.offset[k + 2] += (z - row[2]) / POS_SCALE;
+      this.offset[k + 3] += (yawDiff(yaw, row[Col.yaw]) / 256) * Math.PI * 2;
+      if (look !== row[Col.look] || Math.hypot(this.offset[k], this.offset[k + 1], this.offset[k + 2]) > JUMP) this.offset.fill(0, k, k + 4);
+    });
+  }
+
+  private soldiers(tick: number): SoldierView {
+    const { table, row, offset } = this;
+    let alive = 0;
+    for (let id = 0; id < table.top; id++) alive += table.alive[id];
+    this.turn = (this.turn + 1) % this.views.length;
+    let view = this.views[this.turn];
+    if (view.id.length < alive) view = this.views[this.turn] = emptyView(alive * 2);
+    let i = 0;
+    for (let id = 0; id < table.top; id++) {
+      if (!table.alive[id]) continue;
+      const k = id * 4;
+      predictRow(table.rows, id * ROW, tick, row, 0);
+      writeSoldier(view, i, id, row, 0, this.channels);
+      view.x[i] += offset[k]; view.y[i] += offset[k + 1]; view.z[i] += offset[k + 2]; view.yaw[i] += offset[k + 3];
+      for (let n = k; n < k + 4; n++) offset[n] *= FADE;
+      i++;
+    }
+    view.count = i;
+    return view;
+  }
+}

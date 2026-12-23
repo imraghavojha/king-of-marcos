@@ -1,0 +1,12 @@
+{
+  "comment": "Every file under assets/built goes into the pack named after its first folder, for every tier. A path part or name part that is exactly low, medium or high limits it to that tier. Rules change that; the first match wins. Areas name a rectangle [minX, minZ, maxX, maxZ] in metres; city tiles that touch it go into a pack called area-<name>, so a mission can start before the rest of the city is here.",
+  "exclude": ["/raw/", "/sample\\.", "^vegetation/foliage_.*_256"],
+  "rules": [
+    { "match": "^vegetation/foliage_.*_1024\\.bin$", "tiers": ["high"] },
+    { "match": "^vegetation/foliage_normal_512\\.bin$", "tiers": ["medium"] },
+    { "match": "^vegetation/foliage_.*_512\\.bin$", "tiers": ["low", "medium"] },
+    { "match": "^vegetation/bark_.*_1024\\.bin$", "tiers": ["medium", "high"] },
+    { "match": "^vegetation/bark_.*_512\\.bin$", "tiers": ["low"] }
+  ],
+  "areas": {}
+}

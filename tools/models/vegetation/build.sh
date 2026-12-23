@@ -1,0 +1,19 @@
+#!/bin/zsh
+# Builds every plant asset from scratch: scans, cards, textures, meshes, placement. Takes about three minutes after the downloads.
+# tools/models/vegetation/build.sh [cards]   `cards` renders the leaf cards again even if they exist.
+set -e
+here=${0:A:h}; root=${here:h:h:h}; raw=$root/data/raw/vegetation; out=$root/assets/built/vegetation
+heavy=$root/tools/heavy.sh; py=($root/tools/geo/.venv/bin/python -I); blender=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
+$here/fetch.sh $raw
+[[ -s $raw/leafboxes.json ]] || $py $here/leafboxes.py $raw
+[[ $1 == cards ]] && rm -rf $raw/cards
+if [[ ! -s $raw/cards/liveoak_far_normal.png ]]; then
+  for some in liveoak_a,sabal,cane,redoak_a,grass_dry,grass_green liveoak_b,elm,litter,liveoak_far,mossball shrub,pecan,crepe,juniper_a,juniper_b,cypress; do
+    $heavy $blender -b --factory-startup --python $here/cards.py -- $raw $raw/cards 1024 $some > /dev/null &
+  done
+  wait
+fi
+$heavy $py $here/textures.py $raw $out &
+$heavy node $here/grow.mjs $out > /dev/null &
+wait
+$heavy $py $here/place.py $root/data/geo $out

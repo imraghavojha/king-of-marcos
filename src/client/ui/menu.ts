@@ -1,0 +1,100 @@
+import './style.css';
+import { CAMPAIGN } from '../../../content/missions/index.ts';
+import { TITLES } from '../../../content/missions/titles.ts';
+import { CHARACTERS } from '../../shared/constants.ts';
+import { isOpen, keep, save } from '../core/save.ts';
+import { saveSettings, settings, type Settings } from '../core/settings.ts';
+import { parseInvite } from '../core/transport.ts';
+import { el, pick } from './dom.ts';
+
+const go = (query: Record<string, string>) => { location.search = new URLSearchParams(query).toString(); };
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+function who(): HTMLElement {
+  const row = el('div', 'row');
+  const draw = () => row.replaceChildren(...CHARACTERS.map((c) => pick(cap(c), () => { keep({ character: c }); draw(); }, save.character === c)));
+  draw();
+  return row;
+}
+
+export function settingsPanel(back: () => void): HTMLElement {
+  const slide = (text: string, key: keyof Settings, min: number, max: number, step: number) => {
+    const input = el('input');
+    Object.assign(input, { type: 'range', min, max, step, value: String(settings[key]) });
+    input.oninput = () => saveSettings({ [key]: Number(input.value) });
+    return el('label', '', text, input);
+  };
+  const flip = el('input');
+  flip.type = 'checkbox';
+  flip.checked = settings.invertY;
+  flip.onchange = () => saveSettings({ invertY: flip.checked });
+  const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
+  const draw = () => tier.replaceChildren(...tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, settings.tier === t)));
+  draw();
+  return el('div', 'menu', el('label', '', 'Graphics', tier), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
+    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), el('label', '', 'Invert look', flip), pick('Back', back));
+}
+
+export function showMenu(ui: HTMLElement) {
+  const screen = el('div', 'screen shade');
+  const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
+  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); }));
+  const play = () => {
+    let chosen = CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
+    const list = el('div', 'days');
+    const draw = () => list.replaceChildren(...CAMPAIGN.filter(isOpen).map((id) => {
+      const row = pick('', () => { chosen = id; draw(); }, id === chosen);
+      row.append(el('span', '', TITLES[id].date), el('span', '', TITLES[id].place));
+      return row;
+    }));
+    draw();
+    show(list, who(), pick('Alone', () => go({ mission: chosen })), pick('With friends', () => go({ host: chosen })), pick('Back', home));
+  };
+  const join = () => {
+    const input = el('input'), bad = el('p', 'bad');
+    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Room code' });
+    const enter = () => {
+      const invite = parseInvite(input.value);
+      if (!invite) { bad.textContent = 'That code does not look right.'; return; }
+      go(invite.url ? { join: invite.code, server: invite.url } : { join: invite.code });
+    };
+    input.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
+    show(input, bad, who(), pick('Join', enter), pick('Back', home));
+  };
+  ui.append(screen);
+  home();
+}
+
+/** Covers loading, then waits for a click, which the browser needs before it allows sound and mouse capture. */
+export function titleCard(ui: HTMLElement, mission: string) {
+  const title = TITLES[mission], bar = el('div', 'bar'), text = el('div', '', title?.date ?? '', el('b', '', title?.place ?? '')), card = el('div', 'screen card', text, bar);
+  ui.append(card);
+  return {
+    progress(part: number) { bar.style.width = `${part * 100}%`; },
+    fail(message: string) { bar.remove(); text.replaceChildren(el('b', '', message), pick('Back', () => { location.search = ''; })); },
+    async open(wait: boolean) {
+      bar.style.width = '100%';
+      if (wait) { card.style.cursor = 'pointer'; bar.style.opacity = '0'; await new Promise((r) => { card.addEventListener('click', r, { once: true }); addEventListener('keydown', r, { once: true }); }); }
+      card.classList.add('off');
+      setTimeout(() => card.remove(), 1000);
+    },
+  };
+}
+
+export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null }) {
+  const screen = el('div', 'screen shade');
+  screen.hidden = true;
+  const draw = () => {
+    const code = options.code();
+    const link = code ? `${location.origin}/?join=${code}` : '';
+    const copy: HTMLButtonElement | null = code ? pick(code, () => { void navigator.clipboard.writeText(link).then(() => { copy!.textContent = 'Link copied'; setTimeout(() => { copy!.textContent = code; }, 1500); }, () => {}); }) : null;
+    screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => screen.replaceChildren(settingsPanel(draw))), pick('Leave', () => { location.search = ''; })));
+  };
+  ui.append(screen);
+  return { show(on: boolean) { if (on) draw(); screen.hidden = !on; }, get open() { return !screen.hidden; } };
+}
+
+export function endScreen(ui: HTMLElement, next: string | undefined, proceed: (() => void) | null) {
+  const title = next ? TITLES[next] : undefined;
+  ui.append(el('div', 'screen shade', el('div', 'menu', next && proceed ? pick(`${title!.date}, ${title!.place}`, proceed) : null, pick('Leave', () => { location.search = ''; }))));
+}

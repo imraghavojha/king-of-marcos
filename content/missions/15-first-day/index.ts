@@ -1,0 +1,79 @@
+import { Button } from "../../../src/shared/types.ts";
+import type { Action, Mission, Spawn } from '../../../src/sim/mission.ts';
+import type { Campaign } from '../campaign.ts';
+import { areas, start } from './places.ts';
+import { king, truce } from './roof.ts';
+import { lines } from './lines.ts';
+
+const guard = (unit: Spawn['unit'], at: keyof typeof areas, count = 1): Action => ({
+  spawn: { unit, at, count, fixed: unit === 'siphoneer' || unit === 'surgeon' },
+});
+export function firstDay(state: Campaign = {}): Mission {
+  return {
+    id: '15-first-day', day: 15, start, yaw: .37, areas, contingent: 'household',
+    weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
+    setup: [{ weather: 'clear', hour: 8.05 }, { vehicle: 'bus', at: 'booth', yaw: .14 },
+      { reward: 'heal', at: 'booth' }, { reward: 'ammo', at: 'foyer' },
+      ...(state.bus === 'relief' ? [] : [{ reward: 'fiftyCal', at: 'booth' } as const]),
+      ...(state.car === 'home' ? [{ vehicle: 'sedan', at: 'fork' } as const] : [])],
+    objectives: [
+      { id: 'Climb the hill', kind: 'reach', area: 'south',
+        start: [lines.bus, guard('falconer', 'fork'), guard('longbowman', 'ledge', 2)],
+        triggers: [
+          { enter: 'east', actions: [{ goto: 'Take the east stair' }] },
+          { enter: 'bend', actions: [{ goto: 'Take the east stair' }] },
+          { enter: 'fork', actions: [guard('spearman', 'south', 3), guard('dog', 'ledge', 2)] },
+        ], next: 'Break the stair guard' },
+      { id: 'Take the east stair', kind: 'reach', area: 'service',
+        start: [guard('pavise', 'service', 2), guard('climber', 'canopy', 2), guard('netter', 'bend')],
+        next: 'Enter under the canopy' },
+      { id: 'Enter under the canopy', kind: 'reach', area: 'canopy',
+        start: [guard('knight', 'eastStair')], next: 'Cross the display hall' },
+      { id: 'Break the stair guard', kind: 'reach', area: 'wall',
+        start: [guard('censer', 'cheek'), guard('manAtArms', 'wall', 3), guard('hookman', 'oak')],
+        triggers: [{ enter: 'cheek', actions: [guard('firePot', 'southDoors')] }] },
+      { id: 'Enter the three arches', kind: 'reach', area: 'southDoors',
+        start: [{ reward: 'heal', at: 'oak' }, guard('siphoneer', 'arch')],
+        triggers: [{ enter: 'west', actions: [{ goto: 'Cross the display hall' }] }] },
+      { id: 'Cross the display hall', kind: 'reach', area: 'foyer', checkpoint: true,
+        start: [guard('porter', 'arch'), guard('surgeon', 'eastStair'), guard('looter', 'hall', 2)],
+        finish: [{ signal: 'paper/rack-falls' }] },
+      { id: 'Find the split stair', kind: 'reach', area: 'eastStair',
+        start: [{ reward: 'heal', at: 'arch' }, { signal: 'sky/glass' }],
+        triggers: [{ enter: 'upper', actions: [{ goto: 'Follow the white ribs' }] }] },
+      { id: 'Clear the classroom passage', kind: 'reach', area: 'upper',
+        start: [guard('pavise', 'upper'), guard('hookman', 'classroom'), guard('knight', 'eastRoom')] },
+      { id: 'Follow the white ribs', kind: 'reach', area: 'ribs',
+        start: [{ signal: 'sky/chapel-light' }, { reward: 'ammo', at: 'upper' },
+          guard('lantern', 'dormer'), guard('penitent', 'loft', 2)] },
+      { id: 'Get through the dormer', kind: 'reach', area: 'dormer', checkpoint: true,
+        start: [guard('bearer', 'hatch'), guard('knight', 'hatch', 2), guard('netter', 'loft')] },
+      { id: 'Climb to the ridge', kind: 'reach', area: 'tile',
+        start: [{ signal: 'sky/updraft' }, { reward: 'heal', at: 'dormer' }],
+        finish: [{ alert: false }, { signal: 'sky/wind-stops' }] },
+      { id: 'Lower your weapon', kind: 'boss', checkpoint: true, area: 'crown', update: king,
+        start: [{ spawn: { unit: 'boss', boss: 'king', at: 'crown', passive: true } }, lines.king],
+        phases: [
+          { id: 'king/guard', blocked: [{ signal: 'king/parry' }] },
+          { id: 'king/rope', enter: [lines.hand, { goto: 'Hold the rope' }] },
+        ] },
+      { id: 'Hold the rope', kind: 'script', area: 'standard', update: king,
+        phases: [{ id: 'king/passage', blocked: [{ signal: 'king/parry' }] }] },
+      { id: 'Let go', kind: 'script', area: 'standard', update(c) {
+        truce(c);
+        if (c.players.some(p => p.health && ((p.motion?.buttons ?? 0) & Button.use))) return;
+        c.act({ signal: 'sky/closes' });
+        c.act({ goto: 'Go back downstairs' });
+      } },
+      { id: 'Go back downstairs', kind: 'reach', area: 'rack', update: truce,
+        start: [{ weather: 'clear', hour: 9.46 }, { signal: 'class/fluorescents' }],
+        triggers: [{ after: 8, actions: [{ signal: 'class/bus-brakes' }] }] },
+      { id: 'Pick up the papers', kind: 'interact', area: 'rack', update: truce,
+        finish: [{ signal: 'paper/rack-upright' }] },
+      { id: 'Make room', kind: 'interact', area: 'seat', update: truce,
+        start: [{ signal: 'class/chairs' }], triggers: [{ enter: 'classroom', actions: [lines.class] }],
+        finish: [lines.seat, { signal: 'class/bag-under-chair' }] },
+    ],
+  };
+}
+export default firstDay();

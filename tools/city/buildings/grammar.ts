@@ -1,0 +1,439 @@
+import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { OPENINGS, PARTS, PanelFlag, SKINS, skinOf, type BuildingLook, type Opening, type Part, type PartKind, type SkinId } from '../../../src/client/world/buildings/look.ts';
+import { makePanel } from './builds.ts';
+import { area, clip, makePlan, pieces, rectArea, type Plan, type Point, type Rect } from './footprint.ts';
+import { signText } from './names.ts';
+import { familyOf, hash, random, styleOf, type Place, type Source, type Style } from './style.ts';
+import { inferSupports } from './support.ts';
+
+export interface Site {
+  place: Place;
+  /** Nearest street point. */
+  road: Point;
+  /** Is there another building at this world point? */
+  occupied(x: number, z: number): boolean;
+}
+export interface Generated { building: CompiledBuilding; look: BuildingLook; meta: Uint8Array; floating: number }
+
+interface Wall { a: Point; b: Point; length: number; yaw: number; side: 'front' | 'side' | 'back'; party: boolean }
+type Hole = { style: Opening; w: number; h: number; sill: number };
+interface Extra { out?: SkinId; in?: SkinId; style?: Opening; flags?: number }
+
+const DOORS = new Set<Opening>(['panelDoor', 'glassDoor', 'metalDoor', 'garageDoor', 'rollDoor', 'patioDoor']);
+const clamp = (v: number, low: number, high: number) => Math.min(Math.max(v, low), high);
+
+class Builder {
+  readonly panels: Panel[] = [];
+  readonly meta: number[] = [];
+  readonly parts: Part[] = [];
+  readonly texts: string[] = [];
+  readonly plan: Plan;
+  readonly style: Style;
+  readonly r: () => number;
+  constructor(plan: Plan, style: Style, r: () => number) { this.plan = plan; this.style = style; this.r = r; }
+
+  /** Plan coordinates to world. */
+  at(u: number, y: number, v: number): Vec3 {
+    const c = Math.cos(this.plan.yaw), s = Math.sin(this.plan.yaw);
+    return [this.plan.origin[0] + u * c + v * s, y, this.plan.origin[1] - u * s + v * c];
+  }
+  /** `yaw` is in plan space here. */
+  add(p: Omit<Parameters<typeof makePanel>[0], 'center'> & { center: Vec3 }, extra: Extra = {}): number {
+    this.panels.push(makePanel({ ...p, center: this.at(p.center[0], p.center[1], p.center[2]), yaw: this.plan.yaw + (p.yaw ?? 0) }));
+    this.meta.push(skinOf(extra.out ?? 'wall'), skinOf(extra.in ?? 'inside'), OPENINGS.indexOf(extra.style ?? 'none'), extra.flags ?? 0);
+    return this.panels.length - 1;
+  }
+  part(kind: PartKind, panel: number, at: Vec3, size: Vec3, skin: SkinId = 'trim', text = '') {
+    let t = -1;
+    if (text) { t = this.texts.indexOf(text); if (t < 0) t = this.texts.push(text) - 1; }
+    const round = (n: number) => Math.round(n * 1000) / 1000;
+    this.parts.push([PARTS.indexOf(kind), panel, ...at.map(round), ...size.map(round), skinOf(skin), t] as unknown as Part);
+  }
+}
+
+/** Splits a length into bays near `want`, and says how wide each is. */
+const bays = (length: number, want: number) => { const n = Math.max(1, Math.round(length / want)); return Array.from({ length: n }, () => length / n); };
+
+export function generate(b: Source, id: number, site: Site): Generated {
+  const seed = hash(b.id), r = random(seed), plan = makePlan(b.footprint as Point[][]);
+  const family = familyOf(b, site.place, r), style = styleOf(family, b, site.place, r), k = new Builder(plan, style, r);
+  const { thickness: T } = style, plot = plan.rings.reduce((s, ring) => s + area(ring), 0);
+
+  // Heights. The survey's eave is a low percentile, so towers and stepped roofs need the storey count to correct it.
+  let storeys = Math.max(1, b.storeys ?? 1), eave = b.eave, ridge = Math.max(b.ridge, b.eave);
+  if (ridge > eave * 1.6 && storeys * 3 > eave) eave = Math.min(ridge, storeys * 3.4);
+  const tallest = { church: 9, warehouse: 9, bigBox: 9, canopy: 9, fuel: 5.5, shed: 5, strip: 5.4, deck: 3.6, campusStone: 4.6, campusBrick: 4.6, downtown: 5.2, office: 4.6, fastFood: 5.4 } as Record<string, number>;
+  if (eave / storeys > (tallest[family] ?? 3.9)) storeys = Math.max(1, Math.round(eave / Math.min(tallest[family] ?? 3.2, 4)));
+  if (eave / storeys < 2.35) storeys = Math.max(1, Math.round(eave / 2.75));
+  const floorY = Math.max(b.groundY + 0.08, Math.min(b.groundMax + 0.06, b.groundY + 0.9)) + (['bungalow', 'victorian', 'trailer'].includes(family) ? 0.35 : 0);
+  const eaveY = Math.max(b.groundY + eave, floorY + (family === 'shed' ? 2 : 2.45) * storeys), tall = (eaveY - floorY) / storeys;
+  const slabY = b.groundMin - 0.35;
+
+  if (family === 'crane') {
+    crane(k, b);
+    return finish(k, b, id, family, seed, true);
+  }
+
+  // Walls, and which way each faces.
+  const [ox, oz] = plan.origin, c = Math.cos(plan.yaw), s = Math.sin(plan.yaw);
+  const toRoad = Math.hypot(site.road[0] - ox, site.road[1] - oz) || 1, rx = (site.road[0] - ox) / toRoad, rz = (site.road[1] - oz) / toRoad;
+  const street: Point = [rx * c - rz * s, rx * s + rz * c];
+  const walls = plan.rings.flatMap((ring) => ring.map((a, i): Wall => {
+    const e = ring[(i + 1) % ring.length], length = Math.hypot(e[0] - a[0], e[1] - a[1]), du = (e[0] - a[0]) / length, dv = (e[1] - a[1]) / length;
+    const facing = dv * street[0] - du * street[1], probe = [0.2, 0.5, 0.8].filter((t) => {
+      const [x, , z] = k.at(a[0] + (e[0] - a[0]) * t + dv * 0.7, 0, a[1] + (e[1] - a[1]) * t - du * 0.7);
+      return site.occupied(x, z);
+    });
+    return { a, b: e, length, yaw: Math.atan2(-dv, du), side: facing > 0.6 ? 'front' : facing < -0.6 ? 'back' : 'side', party: probe.length >= 2 };
+  }));
+  const open = walls.filter((w) => !w.party);
+  // The best wall for the main door: long, facing the street, and near it.
+  const score = (w: Wall) => (w.side === 'front' ? 3 : w.side === 'side' ? 1 : 0.4) * Math.min(w.length, 12) + (w.b[0] - w.a[0] ? 0 : 0.01);
+  const main = open.slice().sort((p, q) => score(q) - score(p))[0] ?? walls[0];
+  const rear = open.filter((w) => w !== main && w.side === 'back').sort((p, q) => q.length - p.length)[0];
+
+  const place = (w: Wall, x: number, y: number, inset: number): Vec3 => {
+    const du = (w.b[0] - w.a[0]) / w.length, dv = (w.b[1] - w.a[1]) / w.length;
+    return [w.a[0] + du * x - dv * inset, y, w.a[1] + dv * x + du * inset];
+  };
+
+  const roofless = family === 'canopy';
+  // Ground slab and floors.
+  const cell = plot > 4000 ? 5.5 : 4, cut = pieces(plan, cell);
+  const stairAt = storeys > 1 && family !== 'deck' ? cut.map((p, i) => ({ i, p })).filter(({ p }) => !p.outline && Math.max(...p.half) >= 1.7 && Math.min(...p.half) >= 0.75).sort((p, q) => rectScore(q.p.half) - rectScore(p.p.half))[0]?.i ?? -1 : -1;
+  function rectScore(h: Point) { return Math.min(h[0], h[1]) + Math.max(h[0], h[1]) * 0.3; }
+  const floors = (y: number, storey: number, thick: number, build: Panel['build'], extra: Extra, hole: boolean) => cut.map((p, i) => {
+    const along = p.half[0] >= p.half[1], room = Math.min(Math.max(...p.half) - 0.12, 1.75);
+    const opening: Panel['opening'] = hole && i === stairAt ? (along ? [-room, -0.55, room, 0.55] : [-0.55, -room, 0.55, room]) : null;
+    return k.add({ kind: 'floor', build, center: [p.center[0], y - thick / 2, p.center[1]], half: [p.half[0], thick / 2, p.half[1]], storey, outline: p.outline?.flat() ?? null, opening }, extra);
+  });
+  if (!roofless) floors(floorY, 0, floorY - slabY, 'slab', { out: 'floor', in: 'base' }, false);
+  for (let n = 1; n < storeys; n++) {
+    floors(floorY + n * tall, n, style.floorBuild === 'slab' ? 0.3 : 0.28, style.floorBuild, { out: 'floor', in: 'ceiling' }, true);
+  }
+  if (stairAt >= 0) for (let n = 0; n + 1 < storeys; n++) {
+    const p = cut[stairAt], along = p.half[0] >= p.half[1], run = Math.min(Math.max(...p.half) - 0.12, 1.75);
+    k.add({ kind: 'stair', build: style.floorBuild, center: [p.center[0], floorY + (n + 0.5) * tall - 0.08, p.center[1]], half: [0.5, 0.08, Math.hypot(run, tall / 2)], yaw: along ? Math.PI / 2 : 0, pitch: Math.atan2(tall / 2, run), storey: n }, { out: 'floor', in: 'inside', flags: PanelFlag.indoors });
+  }
+
+  // Facade rules.
+  const homes = ['bungalow', 'victorian', 'ranch', 'suburban', 'trailer', 'duplex'].includes(family);
+  const windowFor = (w: Wall, bay: number, storey: number): Hole => {
+    const max = bay - 0.7, high = tall - 0.45;
+    const fit = (style: Opening, width: number, h: number, sill: number): Hole => {
+      const low = Math.min(sill, high - 0.7), top = Math.min(h, high - low);
+      return width > max || top < 0.45 ? (max > 0.7 && high > 1.5 ? { style: 'small', w: Math.min(0.7, max), h: 0.6, sill: Math.min(1.5, high - 0.7) } : { style: 'none', w: 0, h: 0, sill: 0 }) : { style, w: width, h: top, sill: low };
+    };
+    const quiet = w.side !== 'front' && r();
+    switch (style.window) {
+      case 'none': return { style: 'none', w: 0, h: 0, sill: 0 };
+      case 'storefront': return storey === 0 && w.side !== 'back' && (w.side === 'front' || r() < 0.4) ? fit('storefront', Math.min(max, 3), 2.3, 0.35) : r() < 0.35 ? fit('small', 0.9, 0.7, 1.7) : { style: 'none', w: 0, h: 0, sill: 0 };
+      case 'small': return r() < (family === 'shed' ? 0.3 : 0.2) ? fit('small', 0.9, 0.7, 1.4) : { style: 'none', w: 0, h: 0, sill: 0 };
+      case 'arched': return fit('arched', family === 'church' ? 1 : 0.95, family === 'church' ? 2.4 : 1.9, 0.75);
+      case 'ribbon': return fit('ribbon', max, 1.5, 0.9);
+      default:
+        if (quiet !== false && quiet < (homes ? 0.34 : 0.16)) return quiet < 0.12 && homes ? fit('small', 0.65, 0.65, 1.45) : { style: 'none', w: 0, h: 0, sill: 0 };
+        if (homes && w.side === 'front' && storey === 0 && w.length > 5 && r() < 0.3) return fit('picture', 2.1, 1.45, 0.7);
+        if (style.window === 'pair') return fit('pair', 1.75, 1.45, 0.85);
+        if (style.window === 'slider') return fit('slider', 1.5, 1.2, 1);
+        if (style.window === 'picture') return fit('picture', 1.9, 1.4, 0.75);
+        return family === 'victorian' ? fit('sash', 0.85, 1.8, 0.6) : fit('sash', 0.95, 1.45, 0.85);
+    }
+  };
+  const doorFor = (bay: number): Hole => {
+    const glass = ['strip', 'office', 'fastFood', 'bigBox', 'fuel', 'midrise', 'campusStone', 'campusBrick', 'downtown'].includes(family), h = Math.min(tall - 0.3, glass ? 2.3 : 2.08);
+    return { style: glass ? 'glassDoor' : family === 'shed' || family === 'warehouse' ? 'metalDoor' : 'panelDoor', w: Math.min(glass ? 1.9 : 0.95, bay - 0.5), h, sill: 0 };
+  };
+
+  const wallIds: { wall: Wall; storey: number; ids: number[]; widths: number[]; holes: Hole[] }[] = [];
+  const garage = (family === 'ranch' || family === 'suburban') && plot > 130 && r() < 0.6 ? open.filter((w) => w !== main && w.side !== 'back' && w.length > 5.6).concat(main.length > 11 ? [main] : [])[0] : undefined;
+  const deck = family === 'deck';
+  if (!roofless) for (const w of walls) {
+    if (w.length < 0.05) continue;
+    let widths = bays(w.length, style.bay * (0.92 + r() * 0.16));
+    if (w === garage) { const rest = w.length - 5.2; widths = rest > 0.6 ? [5.2, ...bays(rest, style.bay)] : [w.length]; }
+    const middle = main.length > 7 && homes ? Math.min(widths.length - 1, Math.round(widths.length * (0.3 + r() * 0.4))) : Math.floor(widths.length / 2);
+    const breeze = family === 'garden' && w.length > 14 && (w.side !== 'side');
+    // One choice per bay, so windows line up from storey to storey.
+    const column = widths.map((bay, i) => ({ hole: windowFor(w, bay, 1), breeze: breeze && i % 8 === 3, balcony: (family === 'garden' || family === 'midrise') && bay > 3 && !w.party && i % 4 === 1 }));
+    for (let n = 0; n < storeys; n++) {
+      if (family === 'site' && n >= storeys - 3) { openEdge(k, w, n, floorY + n * tall, place); continue; }
+      const ids: number[] = [], holes: Hole[] = [];
+      let x = 0;
+      widths.forEach((bay, i) => {
+        let hole: Hole = n === 0 ? windowFor(w, bay, 0) : column[i].hole, filler = true;
+        if (w.party) hole = { style: 'none', w: 0, h: 0, sill: 0 };
+        else if (deck) { hole = { style: 'none', w: Math.max(bay - 0.7, 0.3), h: Math.max(tall - 1.65, 0.5), sill: n === 0 && w === main && i === middle ? 0 : 1.1 }; filler = false; if (hole.sill === 0) hole.h = tall - 0.6; }
+        else if (n === 0 && w === garage && i === 0) hole = { style: 'garageDoor', w: Math.min(4.88, bay - 0.4), h: Math.min(2.14, tall - 0.3), sill: 0 };
+        else if (column[i].breeze) { hole = { style: 'none', w: Math.min(bay - 0.6, 2.6), h: tall - 0.35, sill: 0 }; filler = false; }
+        else if (n === 0 && w === main && i === middle && bay > 1.3) hole = doorFor(bay);
+        else if (n === 0 && w === rear && i === Math.floor(widths.length * 0.7) && bay > 1.3) hole = { ...doorFor(bay), style: homes ? 'patioDoor' : 'metalDoor', w: Math.min(homes ? 1.75 : 1, bay - 0.4) };
+        else if (n === 0 && family === 'motel' && (w.side === 'front' || w.side === 'back') && i % 2 === 0) hole = { style: 'panelDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 };
+        else if (family === 'motel' && n > 0 && (w.side === 'front' || w.side === 'back') && i % 2 === 0) hole = { style: 'panelDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 };
+        else if (family === 'warehouse' && n === 0 && w.side !== 'back' && bay > 3.4 && i % 3 === 1) hole = { style: 'rollDoor', w: bay - 0.8, h: Math.min(3.2, tall - 0.5), sill: 0 };
+        else if (column[i].balcony && n > 0) hole = { style: 'patioDoor', w: 1.8, h: Math.min(2.08, tall - 0.35), sill: 0 };
+        else if (family === 'downtown' && n === 0 && w.side === 'front') hole = i % 3 === 1 ? { style: 'glassDoor', w: Math.min(1.7, bay - 0.4), h: Math.min(2.4, tall - 0.6), sill: 0 } : { style: 'storefront', w: bay - 0.4, h: Math.min(tall - 1.1, 2.7), sill: 0.45 };
+        else if (family === 'bigBox' && n === 0 && w === main && Math.abs(i - middle) <= 1) hole = i === middle ? { style: 'glassDoor', w: 3, h: 2.4, sill: 0 } : { style: 'storefront', w: bay - 0.8, h: 2.6, sill: 0.2 };
+
+        const has = hole.w > 0.2 && hole.h > 0.2, top = -tall / 2 + hole.sill;
+        const accent = family === 'site' && n === 0 ? 'trim' : (style.accentOn === 'ground' && n === 0) || (style.accentOn === 'bays' && i % 4 === 1 && n > 0) ? 'accent' : 'wall';
+        const flags = (w.side === 'front' ? PanelFlag.front : 0) | (w.party ? PanelFlag.party : 0) | (n === storeys - 1 ? PanelFlag.eave : 0);
+        const wall = k.add({ kind: 'wall', build: style.build, center: place(w, x + bay / 2, floorY + (n + 0.5) * tall, T / 2), half: [bay / 2, tall / 2, T / 2], yaw: w.yaw, storey: n, opening: has ? [-hole.w / 2, top, hole.w / 2, top + hole.h] : null }, { out: accent, in: 'inside', style: has ? hole.style : 'none', flags });
+        ids.push(wall); holes.push(hole);
+        if (has && filler && hole.style !== 'none') {
+          const door = DOORS.has(hole.style), pane = ['glassDoor', 'patioDoor'].includes(hole.style);
+          k.add({
+            kind: door ? 'door' : 'window', build: !door ? (hole.style === 'storefront' || hole.style === 'ribbon' ? 'curtainWall' : 'glass') : pane ? 'curtainWall' : hole.style === 'panelDoor' ? 'woodDoor' : hole.style === 'metalDoor' ? 'metalDoor' : 'rollDoor',
+            center: place(w, x + bay / 2, floorY + n * tall + hole.sill + hole.h / 2, T / 2), half: [hole.w / 2, hole.h / 2, 0.035], yaw: w.yaw, storey: n,
+          }, { out: door && !pane ? 'door' : 'frame', in: 'frame', style: hole.style, flags });
+        }
+        // Balconies and galleries.
+        const gallery = family === 'motel' && n > 0 && (w.side === 'front' || w.side === 'back') && w.length > 6;
+        if (n > 0 && ((column[i].balcony && !w.party) || column[i].breeze || gallery)) {
+          const deep = gallery ? 1.5 : 1.35, wide = gallery ? bay : Math.min(bay - 0.1, 3), y = floorY + n * tall;
+          k.add({ kind: 'floor', build: 'slab', center: place(w, x + bay / 2, y - 0.09, -deep / 2 + 0.12), half: [wide / 2, 0.09, deep / 2 + 0.12], yaw: w.yaw, storey: n }, { out: 'base', in: 'trim' });
+          k.add({ kind: 'rail', build: 'railing', center: place(w, x + bay / 2, y + 0.53, -deep + 0.06), half: [wide / 2, 0.53, 0.025], yaw: w.yaw, storey: n }, { out: 'frame', in: 'frame' });
+          if (gallery) for (let level = n - 1; level < n + 1; level++) if (level === n - 1 || n === storeys - 1) {
+            k.add({ kind: 'column', build: 'steelColumn', center: place(w, x + 0.06, floorY + (level + 0.5) * tall - 0.09, -deep + 0.12), half: [0.05, tall / 2 - 0.09, 0.05], yaw: w.yaw, storey: level }, { out: 'trim', in: 'trim' });
+          }
+        }
+        x += bay;
+      });
+      wallIds.push({ wall: w, storey: n, ids, widths, holes });
+    }
+  }
+
+  // Rooms: walls across every wing, or columns where the space is open.
+  const openPlan = ['site', 'bigBox', 'warehouse', 'deck', 'church', 'fuel', 'canopy', 'shed', 'fastFood', 'strip', 'downtown'].includes(family);
+  const inner = plan.square ? plan.tiles.filter((t) => rectArea(t) > 14) : [];
+  for (const t of inner) for (let n = 0; n < storeys; n++) {
+    const wide = t.u1 - t.u0 >= t.v1 - t.v0, long = wide ? t.u1 - t.u0 : t.v1 - t.v0, across = wide ? t.v1 - t.v0 : t.u1 - t.u0;
+    const y = floorY + n * tall;
+    const point = (l: number, m: number): Point => (wide ? [t.u0 + l, t.v0 + m] : [t.u0 + m, t.v0 + l]);
+    if (openPlan) {
+      const step = deck ? 5.5 : family === 'site' ? 6 : 8, heavy = deck || family === 'site';
+      for (let l = step; l < long - 2.5; l += step) for (let m = across > step * 1.3 ? step : across; m < across - 2.5; m += step) {
+        const [u, v] = point(l, m);
+        k.add({ kind: 'column', build: heavy ? 'concrete' : 'steelColumn', center: [u, y + tall / 2 - 0.1, v], half: heavy ? [0.25, tall / 2 - 0.1, 0.25] : [0.09, tall / 2 - 0.1, 0.09], storey: n }, { out: 'ceiling', in: 'ceiling', flags: PanelFlag.indoors });
+      }
+      continue;
+    }
+    // Rooms line both sides of a corridor in deep buildings, otherwise they follow each other.
+    const corridor = across > 9.5, partition = (l0: number, m0: number, l1: number, m1: number, door: number) => {
+      const length = Math.hypot(l1 - l0, m1 - m0);
+      if (length < 0.5) return;
+      const [pu, pv] = point((l0 + l1) / 2, (m0 + m1) / 2), runsLong = Math.abs(l1 - l0) > Math.abs(m1 - m0), at = clamp(door, -length / 2 + 0.6, length / 2 - 0.6);
+      k.add({ kind: 'partition', build: 'drywall', center: [pu, y + tall / 2 - 0.14, pv], half: [length / 2, tall / 2 - 0.14, 0.06], yaw: runsLong === wide ? 0 : Math.PI / 2, storey: n, opening: length > 1.4 ? [at - 0.45, -tall / 2 + 0.14, at + 0.45, -tall / 2 + 0.14 + 2.05] : null }, { out: 'inside', in: 'inside', flags: PanelFlag.indoors });
+    };
+    const room = long / Math.max(1, Math.round(long / 4.3)), count = Math.round(long / room);
+    const sides = corridor ? [[T, across / 2 - 0.9], [across / 2 + 0.9, across - T]] : [[T, across - T]];
+    for (const [m0, m1] of sides) for (let i = 1; i < count; i++) {
+      const parts = Math.max(1, Math.round((m1 - m0) / 4));
+      for (let q = 0; q < parts; q++) partition(i * room, m0 + ((m1 - m0) * q) / parts, i * room, m0 + ((m1 - m0) * (q + 1)) / parts, corridor || q ? -9 : 0.4 - r() * 0.8);
+    }
+    if (corridor) for (const m of [across / 2 - 0.9, across / 2 + 0.9]) for (let i = 0; i < count; i++) partition(i * room, m, (i + 1) * room, m, r() * 1.6 - 0.8);
+  }
+
+  // Roof.
+  const rise = clamp(b.groundY + ridge - eaveY, 0.35, 12), top = storeys;
+  const cover = (y: number, build: Panel['build']) => floors(y, top, build === 'slab' ? 0.3 : 0.24, build, { out: 'roof', in: 'ceiling' }, false);
+  const roofIds: number[] = [];
+  const pitched = style.pitched !== 'flat' && plan.square && plan.wings.length > 0;
+  if (pitched) {
+    if (family !== 'canopy') floors(eaveY, top, 0.14, 'drywall', { out: 'floor', in: 'ceiling' }, false);
+    const broad = Math.max(...plan.wings.map((w) => Math.min(w.u1 - w.u0, w.v1 - w.v0)));
+    const slope = clamp(rise / (broad / 2), 0.12, family === 'church' ? 1.3 : 0.95), over = style.overhang, seen: Rect[] = [];
+    for (const wing of plan.wings) {
+      // A wing almost inside a bigger one adds nothing but overlapping roof.
+      const hidden = seen.some((w) => wing.u0 >= w.u0 - 0.6 && wing.u1 <= w.u1 + 0.6 && wing.v0 >= w.v0 - 0.6 && wing.v1 <= w.v1 + 0.6);
+      if (hidden || seen.length >= 14) continue;
+      seen.push(wing);
+      const wide = wing.u1 - wing.u0 >= wing.v1 - wing.v0, long = wide ? wing.u1 - wing.u0 : wing.v1 - wing.v0, half = (wide ? wing.v1 - wing.v0 : wing.u1 - wing.u0) / 2;
+      const mu = (wing.u0 + wing.u1) / 2, mv = (wing.v0 + wing.v1) / 2, hip = style.pitched === 'hip' && long > half * 1.2, angle = Math.atan(slope), peak = half * slope;
+      const outdoors = (u: number, v: number) => !plan.tiles.some((t) => u > t.u0 && u < t.u1 && v > t.v0 && v < t.v1);
+      /** One slope. `turn` faces its eave, `far` is the distance from the middle to that wall. Outline in eave and run metres. */
+      const face = (turn: number, far: number, outline: Point[]) => {
+        const xs = outline.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), run = Math.max(...outline.map((p) => p[1]));
+        const nx = Math.max(1, Math.round((x1 - x0) / 3.2)), ny = Math.max(1, Math.round((run + over) / 3.6));
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+          const cellRect: Rect = { u0: x0 + ((x1 - x0) * i) / nx, u1: x0 + ((x1 - x0) * (i + 1)) / nx, v0: -over + ((run + over) * j) / ny, v1: -over + ((run + over) * (j + 1)) / ny };
+          const cutout = clip(outline, cellRect);
+          if (cutout.length < 3 || Math.abs(area(cutout)) < 0.03) continue;
+          const u0 = Math.min(...cutout.map((p) => p[0])), u1 = Math.max(...cutout.map((p) => p[0])), v0 = Math.min(...cutout.map((p) => p[1])), v1 = Math.max(...cutout.map((p) => p[1]));
+          const x = (u0 + u1) / 2, m = (v0 + v1) / 2, stretch = 1 / Math.cos(angle), out = far - m;
+          // Local x runs along the eave, -z points down the slope to it.
+          const full = Math.abs(Math.abs(area(cutout)) - (u1 - u0) * (v1 - v0)) < 0.01;
+          const co = Math.cos(turn), si = Math.sin(turn), h = 0.09;
+          const du = x * co - out * si, dv = -x * si - out * co;
+          roofIds.push(k.add({
+            kind: 'roof', build: style.roofBuild, center: [mu + du, eaveY + m * slope + 0.12, mv + dv], half: [(u1 - u0) / 2, h, ((v1 - v0) / 2) * stretch], yaw: turn, pitch: -angle, storey: top,
+            outline: full ? null : cutout.flatMap(([px, pv]) => [px - x, (pv - m) * stretch]),
+          }, { out: 'roof', in: 'ceiling', flags: j === 0 ? PanelFlag.eave : 0 }));
+        }
+      };
+      const L = long / 2, e = hip ? 0 : over * 0.7, base = wide ? 0 : Math.PI / 2;
+      for (const flip of [0, Math.PI]) face(base + flip, half, hip ? [[-L - over, -over], [L + over, -over], [L - half, half], [half - L, half]] : [[-L - e, -over], [L + e, -over], [L + e, half], [-L - e, half]]);
+      if (hip) for (const flip of [Math.PI / 2, -Math.PI / 2]) face(base + flip, L, [[-half - over, -over], [half + over, -over], [0, half]]);
+      else for (const end of [-1, 1]) {
+        const eu = wide ? mu + end * (L + 0.3) : mu, ev = wide ? mv : mv + end * (L + 0.3);
+        if (!outdoors(eu, ev)) continue;
+        const n = Math.max(1, Math.round((half * 2) / 3.4));
+        for (let i = 0; i < n; i++) {
+          const x0 = -half + (2 * half * i) / n, x1 = -half + (2 * half * (i + 1)) / n, shape = clip([[-half, 0], [half, 0], [0, peak]], { u0: x0, u1: x1, v0: 0, v1: peak });
+          if (shape.length < 3 || Math.abs(area(shape)) < 0.04) continue;
+          const high = Math.max(...shape.map((p) => p[1])), x = (x0 + x1) / 2, yaw = wide ? (end < 0 ? Math.PI / 2 : -Math.PI / 2) : end < 0 ? 0 : Math.PI;
+          const along = yaw === 0 ? x : yaw === Math.PI ? -x : yaw > 0 ? -x : x;
+          const wall = k.add({ kind: 'wall', build: style.build, center: [wide ? mu + end * (L - T / 2) : mu + along, eaveY + high / 2, wide ? mv + along : mv + end * (L - T / 2)], half: [(x1 - x0) / 2, high / 2, T / 2], yaw, storey: top, outline: shape.flatMap(([px, py]) => [px - x, py - high / 2]) },
+            { out: style.accentOn === 'gable' ? 'accent' : 'wall', in: 'inside', flags: PanelFlag.eave });
+          if (n % 2 && i === (n - 1) / 2 && peak > 1.1) k.part('pipe', wall, [0, Math.min(high / 2 - 0.5, 0.1), -T / 2], [0.5, 0.6, 1], 'trim');
+        }
+      }
+    }
+  } else {
+    roofIds.push(...cover(eaveY + (style.roofBuild === 'slab' ? 0 : 0.02), style.roofBuild === 'trussShingle' || style.roofBuild === 'trussTile' || style.roofBuild === 'trussMetal' ? 'steelDeck' : style.roofBuild));
+    if (!roofless && family !== 'site') {
+      const extra = clamp(rise, 0.35, 1.2), front = family === 'downtown' ? extra + 0.4 + r() * 0.9 : ['strip', 'bigBox', 'fastFood'].includes(family) ? extra + 0.5 : extra;
+      for (const { wall: w, storey, widths } of wallIds) {
+        if (storey !== storeys - 1) continue;
+        const h = w.side === 'front' ? front : extra;
+        let x = 0;
+        for (const bay of widths) {
+          const p = k.add({ kind: 'parapet', build: style.build === 'glass' ? 'concrete' : style.build, center: place(w, x + bay / 2, eaveY + h / 2, T / 2), half: [bay / 2, h / 2, Math.min(T / 2, 0.15)], yaw: w.yaw, storey: top }, { out: 'wall', in: 'wall', flags: w.side === 'front' ? PanelFlag.front : 0 });
+          if (family === 'downtown' && w.side === 'front') k.part('cornice', p, [0, h / 2 - 0.25, -Math.min(T / 2, 0.15)], [bay, 0.45, 0.32], 'trim');
+          else k.part('band', p, [0, h / 2, 0], [bay, 0.06, Math.min(T, 0.3) + 0.08], 'trim');
+          x += bay;
+        }
+      }
+    }
+  }
+
+  // Posts under open roofs, on the outline.
+  if (roofless) for (const w of walls) {
+    const n = Math.max(1, Math.round(w.length / 5));
+    for (let i = 0; i < n; i++) k.add({ kind: 'column', build: 'steelColumn', center: place(w, (w.length * i) / n + 0.3, (slabY + eaveY) / 2 - 0.1, 0.3), half: [0.08, (eaveY - slabY) / 2 - 0.1, 0.08], yaw: w.yaw, storey: 0 }, { out: 'frame', in: 'frame' });
+  }
+
+  // Porch.
+  const mainRow = wallIds.find((row) => row.wall === main && row.storey === 0);
+  const doorBay = mainRow ? mainRow.holes.findIndex((h) => DOORS.has(h.style) && h.style !== 'garageDoor') : -1;
+  const porch = mainRow && doorBay >= 0 && ['bungalow', 'victorian', 'ranch', 'trailer', 'duplex', 'suburban'].includes(family) && r() < (family === 'bungalow' || family === 'victorian' ? 0.92 : 0.6);
+  if (mainRow && doorBay >= 0) {
+    const doorX = mainRow.widths.slice(0, doorBay).reduce((p, q) => p + q, 0) + mainRow.widths[doorBay] / 2, drop = floorY - b.groundY;
+    if (porch) {
+      const full = family === 'bungalow' || family === 'victorian', deep = full ? 2.2 + r() * 0.4 : 1.5, wide = Math.min(main.length, full ? 4 + r() * 5 : 2.4), from = clamp(doorX - wide / 2, 0, main.length - wide), low = Math.min(tall - 0.05, 2.75);
+      const clear = [0.1, 0.5, 0.9].every((t) => { const [x, , z] = k.at(...(place(main, from + wide * t, 0, -deep - 0.3) as Vec3)); return !site.occupied(x, z); });
+      if (clear) {
+        const n = Math.max(1, Math.round(wide / 3)), step = wide / n, h = low - 0.12;
+        for (let i = 0; i < n; i++) {
+          k.add({ kind: 'floor', build: 'slab', center: place(main, from + (i + 0.5) * step, (floorY - 0.04 + slabY) / 2, -deep / 2), half: [step / 2, (floorY - 0.04 - slabY) / 2, deep / 2], yaw: main.yaw, storey: 0 }, { out: 'base', in: 'base' });
+          const lift = 0.35, angle = Math.atan2(lift, deep + 0.3), top = k.add({ kind: 'roof', build: style.roofBuild, center: place(main, from + (i + 0.5) * step, floorY + low + lift / 2 - 0.02, -(deep + 0.3) / 2), half: [step / 2 + (n === 1 ? 0.15 : 0), 0.07, Math.hypot(deep + 0.3, lift) / 2], yaw: main.yaw, pitch: -angle, storey: 0 }, { out: 'roof', in: 'trim', flags: PanelFlag.eave });
+          k.part('gutter', top, [0, 0, -Math.hypot(deep + 0.3, lift) / 2], [step, 0.1, 0], 'trim');
+        }
+        const square = family === 'bungalow' ? 0.11 : 0.07;
+        for (let i = 0; i <= n; i++) k.add({ kind: 'column', build: 'woodPost', center: place(main, clamp(from + i * step, from + 0.15, from + wide - 0.15), floorY + h / 2 - 0.04, -deep + 0.18), half: [square, h / 2, square], yaw: main.yaw, storey: 0 }, { out: 'trim', in: 'trim' });
+        if (full && drop > 0.3) for (let i = 0; i < n; i++) { const mid = from + (i + 0.5) * step; if (Math.abs(mid - doorX) > step / 2 + 0.2) k.add({ kind: 'rail', build: 'railing', center: place(main, mid, floorY + 0.42, -deep + 0.18), half: [step / 2 - 0.12, 0.42, 0.03], yaw: main.yaw, storey: 0 }, { out: 'trim', in: 'trim' }); }
+        if (drop > 0.12) k.part('steps', mainRow.ids[doorBay], [0, -tall / 2, -T / 2 - deep], [1.5, drop, 0.3], 'base');
+      }
+    } else if (drop > 0.12) k.part('steps', mainRow.ids[doorBay], [0, -tall / 2, -T / 2], [1.6, drop, 0.3], 'base');
+    k.part('lamp', mainRow.ids[doorBay], [mainRow.holes[doorBay].w / 2 + 0.25, -tall / 2 + 1.9, -T / 2], [0.12, 0.25, 1], 'frame');
+  }
+
+  // Fittings on walls: gutters, pipes, meters, cooling, shutters, courses.
+  const residential = homes || ['garden', 'motel', 'midrise'].includes(family);
+  let metered = false;
+  for (const { wall: w, storey, ids, widths, holes } of wallIds) {
+    ids.forEach((panel, i) => {
+      const hole = holes[i], free = widths[i] / 2 - hole.w / 2, edge = -T / 2, out = w.side !== 'front';
+      if (w.party) return;
+      if (style.shutters && ['sash', 'pair', 'slider'].includes(hole.style)) k.part('shutters', panel, [0, -tall / 2 + hole.sill + hole.h / 2, edge], [hole.w, hole.h, 0.36], 'door');
+      if (style.accentOn === 'base' && storey === 0 && hole.sill === 0 && hole.w === 0) k.part('band', panel, [0, -tall / 2 + 0.9, edge], [widths[i], 0.08, 0.1], 'trim');
+      if (storey > 0 && ['victorian', 'garden', 'midrise', 'campusStone', 'campusBrick', 'downtown'].includes(family) && holes[i].sill >= 0) k.part('band', panel, [0, -tall / 2, edge], [widths[i], family === 'downtown' ? 0.22 : 0.16, 0.1], 'trim');
+      if (storey === storeys - 1 && pitched && (w.length > 2.5 || i === 0) && (i === 0 || (i === ids.length - 1 && w.length > 9)) && !['shed', 'campusStone'].includes(family) && r() < 0.8) {
+        k.part('downspout', panel, [(i === 0 ? -1 : 1) * (widths[i] / 2 - 0.12), 0, edge], [0.08, storeys * tall + (floorY - b.groundY), tall / 2], 'trim');
+      }
+      if (storey === 0 && out && !metered && free > 0.5) { metered = true; k.part('meter', panel, [widths[i] / 2 - 0.3, -tall / 2 + 1.5, edge], [0.3, 0.5, 0.2], 'frame'); }
+      if (storey === 0 && residential && out && family !== 'trailer' && r() < (homes ? 0.16 : 0.3)) k.part('condenser', panel, [-widths[i] / 2 + 0.6, b.groundY - floorY - tall / 2, edge - 0.55], [0.78, 0.85, 0.78], 'frame');
+      if (['bungalow', 'trailer', 'motel', 'duplex'].includes(family) && ['sash', 'pair', 'slider', 'picture'].includes(hole.style) && out && r() < (family === 'motel' ? 0.5 : 0.14)) k.part('windowUnit', panel, [0, -tall / 2 + hole.sill + 0.22, edge], [0.62, 0.42, 0.4], 'frame');
+      if (!homes && storey === 0 && out && r() < 0.18) k.part('lamp', panel, [0, tall / 2 - 0.5, edge], [0.28, 0.22, 2], 'frame');
+      if (['downtown', 'strip'].includes(family) && storey === 0 && w.side === 'front' && ['storefront', 'glassDoor'].includes(hole.style) && hash(`${b.id}${i >> 1}`) % 5 < 3) k.part('awning', panel, [0, -tall / 2 + hole.sill + hole.h + 0.28, edge], [widths[i], 0.7, 1.3], 'accent');
+      if (family === 'campusStone' && storey === 0) k.part('pilaster', panel, [-widths[i] / 2 + 0.25, 0, edge], [0.5, tall, 0.1], 'accent');
+    });
+  }
+  for (const id of roofIds) {
+    const p = k.panels[id], flat = p.pitch === 0, eaveEdge = k.meta[id * 4 + 3] & PanelFlag.eave;
+    if (!flat && eaveEdge && !p.outline && family !== 'shed') k.part('gutter', id, [0, 0, -p.half[2]], [p.half[0] * 2, 0.12, 0], 'trim');
+    if (!flat && eaveEdge && family === 'bungalow' && !p.outline) k.part('rafterTails', id, [0, -p.half[1], -p.half[2]], [p.half[0] * 2, 0.5, 0.6], 'trim');
+    if (p.outline) continue;
+    if (!flat && residential && r() < 0.13) k.part(r() < 0.7 ? 'pipe' : 'turbine', id, [(r() - 0.5) * p.half[0], p.half[1], 0], [0.08, 0.35, 0], 'frame');
+    if (flat && p.half[0] > 1.2 && p.half[2] > 1.2 && !['deck', 'shed', 'canopy'].includes(family)) {
+      const roll = r();
+      if (roll < (['garden', 'midrise', 'motel'].includes(family) ? 0.2 : 0.09)) k.part('rooftopUnit', id, [0, p.half[1], 0], [1.3 + r() * 0.9, 0.9 + r() * 0.4, 1 + r() * 0.5], 'frame');
+      else if (roll < 0.3) k.part('pipe', id, [(r() - 0.5) * p.half[0], p.half[1], (r() - 0.5) * p.half[2]], [0.06, 0.45, 0], 'frame');
+    }
+  }
+  const slopes = roofIds.filter((id) => k.panels[id].pitch && !k.panels[id].outline);
+  if (slopes.length && ['bungalow', 'victorian', 'ranch'].includes(family) && r() < 0.5) k.part('chimney', slopes[Math.floor(r() * slopes.length)], [0, 0, 0], [0.75, 1.5, 0.6], 'base');
+  if (slopes.length && homes && r() < 0.35) k.part('dish', slopes[Math.floor(r() * slopes.length)], [0.4, 0.1, -0.5], [0.5, 0, 0], 'frame');
+
+  // Signs.
+  const text = ['house', 'shed', 'garage', 'mobile_home'].includes(b.use) ? '' : signText(b.name);
+  if (text && mainRow) {
+    const row = wallIds.filter((w) => w.wall === main && w.storey === (family === 'downtown' ? 0 : storeys - 1))[0] ?? mainRow, mid = doorBay >= 0 ? doorBay : row.ids.length >> 1, shop = !residential && !family.startsWith('campus') && family !== 'church';
+    if (shop) k.part('sign', row.ids[Math.min(mid, row.ids.length - 1)], [0, tall / 2 - 0.35, -T / 2], [clamp(text.length * (family === 'bigBox' ? 0.75 : 0.3), 1.6, main.length * 0.8), family === 'bigBox' ? 1.4 : 0.6, 0.14], 'accent', text);
+    else if (family.startsWith('campus') || family === 'church') k.part('sign', mainRow.ids[Math.max(mid, 0)], [0, tall / 2 - 0.4, -T / 2], [clamp(text.length * 0.24, 1.5, main.length * 0.8), 0.36, 0.04], 'trim', text);
+    if (['fastFood', 'fuel', 'motel'].includes(family) && toRoad > 14) k.part('poleSign', mainRow.ids[Math.max(mid, 0)], [0, b.groundY - floorY - tall / 2, -Math.min(toRoad * 0.45, 12)], [2.6, family === 'motel' ? 7 : 8.5, 1.5], 'accent', text);
+  }
+
+  return finish(k, b, id, family, seed, !roofless);
+}
+
+function finish(k: Builder, b: Source, id: number, family: string, seed: number, enterable: boolean): Generated {
+  const { style } = k;
+  const floating = inferSupports(k.panels, b.groundY + 0.4);
+  // A piece with nothing near it would hang in the air. There are very few, and leaving them out is safer.
+  const drop = new Set(floating), keep = k.panels.map((_, i) => !drop.has(i)), to: number[] = [];
+  let count = 0;
+  keep.forEach((yes, i) => { to[i] = yes ? count++ : -1; });
+  const panels = k.panels.filter((_, i) => keep[i]);
+  for (const p of panels) p.supports = p.supports.filter((q) => to[q] >= 0).map((q) => to[q]);
+  const min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const p of panels) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * p.half[0], y = sy * p.half[1], z = sz * p.half[2], cp = Math.cos(p.pitch), sp = Math.sin(p.pitch), h = y * cp - z * sp, v = y * sp + z * cp, cy = Math.cos(p.yaw), sy2 = Math.sin(p.yaw);
+    [p.center[0] + x * cy + v * sy2, p.center[1] + h, p.center[2] - x * sy2 + v * cy].forEach((w, i) => { min[i] = Math.min(min[i], w); max[i] = Math.max(max[i], w); });
+  }
+  return {
+    building: { id, name: b.name, hero: false, enterable, min, max, panels },
+    look: { family, seed, skins: SKINS.map((id) => style.skins[id]), texts: k.texts, parts: k.parts.filter((p) => keep[p[1]]).map((p) => { const q = p.slice() as Part; q[1] = to[p[1]]; return q; }) },
+    meta: Uint8Array.from(k.meta.filter((_, i) => keep[i >> 2])), floating: floating.length,
+  };
+}
+
+/** Unfinished floors: posts at the slab edge and orange netting on a rail. */
+function openEdge(k: Builder, w: Wall, storey: number, y: number, place: (w: Wall, x: number, y: number, inset: number) => Vec3) {
+  const n = Math.max(1, Math.round(w.length / 5)), step = w.length / n;
+  for (let i = 0; i < n; i++) {
+    k.add({ kind: 'column', build: 'concrete', center: place(w, i * step + 0.4, y + 1.45, 0.4), half: [0.22, 1.45, 0.22], yaw: w.yaw, storey }, { out: 'ceiling', in: 'ceiling' });
+    const rail = k.add({ kind: 'rail', build: 'railing', center: place(w, (i + 0.5) * step, y + 0.55, 0.08), half: [step / 2, 0.55, 0.03], yaw: w.yaw, storey }, { out: 'frame', in: 'frame' });
+    k.part('netting', rail, [0, 0, 0], [step, 1.05, 0], 'frame');
+  }
+}
+
+/** A tower crane: 4 m lattice sections, a turntable with a cab, a jib and a counter-jib with its weights. */
+function crane(k: Builder, b: Source) {
+  const foot = b.groundY, sections = Math.round(b.eave / 4), base = k.add({ kind: 'floor', build: 'slab', center: [0, foot - 0.3, 0], half: [2.6, 0.7, 2.6], storey: 0 }, { out: 'wall', in: 'wall' });
+  let below = base;
+  const lattice = (at: Vec3, half: Vec3, on: number, long: number) => {
+    const id = k.add({ kind: long ? 'rail' : 'column', build: 'steelColumn', center: at, half, storey: 0, supports: [on], need: 1, health: 700, mass: 900 }, { out: 'frame', in: 'frame' });
+    k.part('lattice', id, [0, 0, 0], [half[0] * 2, half[1] * 2, half[2] * 2], 'frame');
+    return id;
+  };
+  for (let i = 0; i < sections; i++) below = lattice([0, foot + 0.4 + (i + 0.5) * 4, 0], [0.9, 2, 0.9], below, 0);
+  const top = foot + 0.4 + sections * 4, mast = below, peak = lattice([0, top + 3.5, 0], [0.7, 3.5, 0.7], mast, 0);
+  k.add({ kind: 'wall', build: 'metalSheet', center: [1.6, top + 0.9, 0], half: [0.8, 1.1, 0.8], storey: 0, supports: [mast], need: 1 }, { out: 'frame', in: 'frame' });
+  let hold = peak;
+  for (let i = 0; i < 11; i++) hold = lattice([3 + i * 5, top + 0.9, 0], [2.5, 0.75, 0.6], hold, 1);
+  hold = peak;
+  for (let i = 0; i < 3; i++) hold = lattice([-(3 + i * 5), top + 0.9, 0], [2.5, 0.75, 0.6], hold, 1);
+  k.add({ kind: 'wall', build: 'concrete', center: [-14.5, top - 0.6, 0], half: [1.4, 1.5, 0.8], storey: 0, supports: [hold], need: 1 }, { out: 'wall', in: 'wall' });
+}

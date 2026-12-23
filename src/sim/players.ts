@@ -1,0 +1,320 @@
+import { Button as B, type PlayerState, type Vec3, type WeaponId } from '../shared/types.ts';
+import { eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
+import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { blade, rage } from './specialists.ts';
+import { launch, melee, shoot } from './combat.ts';
+import { enter, exit, handling } from './vehicles.ts';
+import { counter, dist, type Inventory } from './state.ts';
+import type { Game } from './index.ts';
+
+export function inventory(guns: WeaponId[], yaw: number): Inventory {
+  const clips = guns.map((id) => WEAPON_STATS[id].magazine);
+  return {
+    frame: { seq: 0, moveX: 0, moveY: 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 },
+    previous: 0,
+    slot: 0,
+    guns,
+    clips,
+    spare: guns.map(startingReserve),
+    cooldown: 0,
+    reload: 0,
+    stage: 0,
+    streak: 0,
+    since: 0,
+    bleed: 0,
+    rescue: 0,
+    self: true,
+    grenades: 3,
+    netSafe: 0,
+  };
+}
+function equip(p: PlayerState, k: Inventory, slot: number) {
+  if (k.slot === slot || !k.guns[slot] || k.clips[slot] < 0) return;
+  k.clips[k.slot] = p.ammo;
+  k.spare[k.slot] = p.reserve;
+  k.slot = slot;
+  p.weapon = k.guns[slot];
+  p.ammo = k.clips[slot];
+  p.reserve = k.spare[slot];
+  k.reload = 0;
+  k.streak = 0;
+  p.reloading = false;
+}
+function interact(g: Game, p: PlayerState, k: Inventory) {
+  if (p.vehicle !== null) {
+    exit(g, p);
+    return;
+  }
+  for (const other of g.s.players)
+    if (
+      other !== p &&
+      other.netTicks &&
+      dist(other.position, p.position) < 5 &&
+      !g.world.covered(
+        p.position[0],
+        p.position[1] + 1,
+        p.position[2],
+        other.position[0],
+        other.position[1] + 1,
+        other.position[2],
+      )
+    ) {
+      other.netTicks = 0;
+      counter(g.s, 'cutNet');
+      return;
+    }
+  if (g.runtime.interact(p.position, 'use')) return;
+  for (let i = 0; i < g.s.pickups.length; i++) {
+    const pick = g.s.pickups[i],
+      r = pick.reward;
+    if (
+      dist(pick.position, p.position) > 4 ||
+      g.world.covered(
+        p.position[0],
+        p.position[1] + 1,
+        p.position[2],
+        pick.position[0],
+        pick.position[1] + 0.16,
+        pick.position[2],
+      )
+    )
+      continue;
+    if (r === 'heal') p.health = 100;
+    else if (r === 'repair') {
+      for (const v of g.s.vehicles) if (dist(p.position, v.position) < 36) v.health = handling[v.kind].hp;
+    } else if (r === 'ammo') p.reserve += WEAPON_STATS[p.weapon].magazine * 3;
+    else {
+      const n = WEAPON_STATS[r].magazine;
+      if (!k.guns.includes(r)) {
+        k.guns.push(r);
+        k.clips.push(n);
+        k.spare.push(startingReserve(r));
+      } else if (k.clips[k.guns.indexOf(r)] < 0) k.clips[k.guns.indexOf(r)] = n;
+      else if (p.weapon === r) p.reserve += n;
+      else k.spare[k.guns.indexOf(r)] += n;
+      g.events.push({ type: 'pickup', player: p.id, weapon: r });
+    }
+    g.s.pickups.splice(i, 1);
+    return;
+  }
+  // A captured trebuchet fires along the operator's current bearing.
+  const a = g.s.army,
+    b = a.view;
+  for (let i = 0; i < b.count; i++) {
+    if (
+      !a.hp[i] ||
+      b.engine[i] !== 1 ||
+      (b.x[i] - p.position[0]) ** 2 + (b.z[i] - p.position[2]) ** 2 > 9 ||
+      Math.abs(b.y[i] - p.position[1]) > 2
+    )
+      continue;
+    if (!(b.flags[i] & 16)) {
+      b.flags[i] |= 16;
+      a.wind[i] = 0;
+      a.delay[i] = 0;
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'captured' });
+    }
+    if (!a.delay[i]) {
+      const speed = 25,
+        angle = Math.max(0.2, Math.min(1.28, p.pitch + 0.59)),
+        v = speed * Math.cos(angle);
+      b.yaw[i] = p.yaw;
+      a.delay[i] = 110;
+      g.s.noise = 100;
+      launch(
+        g,
+        'boulder',
+        [b.x[i], b.y[i] + 2.9, b.z[i]],
+        [-Math.sin(p.yaw) * v, speed * Math.sin(angle), -Math.cos(p.yaw) * v],
+        false,
+        325,
+        9.81,
+        'boulder',
+        7.5,
+      );
+    }
+    return;
+  }
+  enter(g, p);
+}
+function revive(g: Game, i: number) {
+  const { players, kit } = g.s,
+    p = players[i],
+    k = kit[i];
+  let by: number | null = null;
+  for (let j = 0; j < players.length; j++) {
+    const q = players[j];
+    if (
+      q.health > 0 &&
+      kit[j].frame.buttons & B.use &&
+      dist(p.position, q.position) < 5 &&
+      !g.world.covered(
+        p.position[0],
+        p.position[1] + 0.6,
+        p.position[2],
+        q.position[0],
+        q.position[1] + 1,
+        q.position[2],
+      )
+    ) {
+      by = q.id;
+      break;
+    }
+  }
+  if (by !== null || (players.length === 1 && k.self && k.frame.buttons & B.use)) {
+    if (++k.rescue >= (by === null ? 60 : 42)) {
+      if (by === null) k.self = false;
+      p.health = 57;
+      p.stance = 'crouch';
+      p.motion = newMotion();
+      k.rescue = 0;
+      g.events.push({ type: 'playerRevived', player: p.id, by });
+    }
+  } else k.rescue = 0;
+  if (!--k.bleed && p.health === 0) p.stance = 'dead';
+}
+function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
+  const w = WEAPON_STATS[id],
+    o: Vec3 = [p.position[0], p.position[1] + eyeHeight(p) - 0.09, p.position[2]];
+  const seed = g.random(),
+    pattern = w.recoil[k.streak % w.recoil.length];
+  const climb = Math.min(p.aiming ? (w.pellets > 1 ? 0.72 : 1.2) : 2.3, k.streak * 0.26);
+  const yaw = p.yaw + pattern[0] * climb,
+    pitch = p.pitch + pattern[1] * climb;
+  const d: Vec3 = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+  g.s.noise = Math.max(g.s.noise, w.noise);
+  g.events.push({ type: 'shot', shooter: p.id, weapon: id, origin: o, direction: d, seed });
+  k.cooldown += 1800 / w.rpm;
+  k.streak++;
+  k.since = 0;
+  const ring = g.s.duel;
+  if (ring?.accepted && ((id !== 'knife' && id !== 'poleaxe') || ring.player !== p.id)) rage(g, ring.soldier - 1);
+  if (p.netTicks) {
+    if (blade(p)) {
+      p.netTicks = 0;
+      counter(g.s, 'bladeNet');
+    } else {
+      p.netTicks = Math.max(0, p.netTicks - 56);
+      if (!p.netTicks) counter(g.s, 'shotNet');
+    }
+    return;
+  }
+  if (id === 'knife' || id === 'poleaxe') {
+    melee(g, p, false, id);
+    return;
+  }
+  if (id === 'grenadeLauncher' || id === 'grenade' || id === 'propane' || id === 'dynamite' || id === 'firework') {
+    const speed = id === 'grenadeLauncher' ? 41 : id === 'firework' ? 36 : id === 'propane' ? 9 : 17;
+    const v: Vec3 = [d[0] * speed, d[1] * speed + (speed < 20 ? 4.4 : 1.6), d[2] * speed];
+    launch(
+      g,
+      id === 'firework' ? 'rocket' : 'grenade',
+      o,
+      v,
+      false,
+      w.damage,
+      id === 'firework' ? 1 : 9.81,
+      id === 'grenadeLauncher' ? 'grenade' : id,
+      id === 'dynamite' ? 8 : id === 'firework' ? 3.6 : 5.4,
+    );
+    return;
+  }
+  let obscured = false;
+  for (const cloud of g.s.smoke) {
+    const q = cloud.position,
+      t = (q[0] - o[0]) * d[0] + (q[1] - o[1]) * d[1] + (q[2] - o[2]) * d[2];
+    if (t >= 0 && t < 35 && dist(q, o) - t * t < cloud.radius ** 2) {
+      obscured = true;
+      break;
+    }
+  }
+  const cone =
+    (p.blindTicks ? 0.12 : obscured ? 0.068 : 0) +
+    w.spread * (p.aiming ? (w.pellets > 1 ? 0.78 : 0.17) : 1) * (p.stance === 'crouch' ? 0.73 : 1);
+  for (let i = 0; i < w.pellets; i++) {
+    const a = g.random() * 1.46291808e-9,
+      r = cone * Math.sqrt(g.random() / 4294967296);
+    const h = yaw + r * Math.sin(a),
+      v = pitch + r * Math.cos(a);
+    shoot(g, id, o, [-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v)], p.id);
+  }
+}
+export function playerTick(g: Game, i: number) {
+  const p = g.s.players[i],
+    k = g.s.kit[i],
+    f = k.frame,
+    b = f.buttons,
+    pressed = b & ~k.previous;
+  k.previous = b;
+  if (p.stance === 'dead') return;
+  if (p.stance === 'downed') revive(g, i);
+  const world = g.world;
+  stepMovement(p, f, !world.boxes.length && !world.ground && !world.ladders?.length ? flatWorld : world, p);
+  if (!p.health && !k.bleed) return;
+  const down = p.health <= 0;
+  if (!down && pressed & B.use) {
+    let helping = false;
+    for (const other of g.s.players)
+      if (other.stance === 'downed' && dist(other.position, p.position) < 5) helping = true;
+    if (!helping) interact(g, p, k);
+  }
+  if (p.vehicle !== null && g.s.vehicles[p.vehicle].occupants[0] === p.id) return;
+  if (down) {
+    let side = k.guns.indexOf('pistol');
+    if (side < 0) side = k.guns.indexOf('revolver');
+    if (side < 0) {
+      side = k.guns.push('pistol') - 1;
+      k.clips.push(15);
+      k.spare.push(0);
+    }
+    equip(p, k, side);
+  } else equip(p, k, f.weaponSlot);
+  if (++k.since > 9) k.streak = 0;
+  if (k.cooldown > 0) k.cooldown -= 1;
+  else k.cooldown = 0;
+  const w = WEAPON_STATS[p.weapon],
+    armed = !!w.reload.length;
+  if (!down && pressed & B.melee && k.cooldown <= 0) {
+    const kick = !!(b & B.sprint);
+    melee(g, p, kick);
+    k.cooldown = kick ? 21 : 13;
+    return;
+  }
+  if (!down && pressed & B.throwItem && k.grenades && k.cooldown <= 0) {
+    k.grenades--;
+    fire(g, p, k, 'grenade');
+    return;
+  }
+  if (p.reloading && w.perShell && p.ammo && b & B.fire) {
+    p.reloading = false;
+    k.reload = 0;
+  }
+  if (p.reloading) {
+    if (--k.reload > 0) return;
+    const step = w.reload[k.stage];
+    if (step.action === 'insert') {
+      const n = Math.min(p.reserve, w.perShell ? 1 : w.magazine - p.ammo);
+      p.reserve -= n;
+      p.ammo += n;
+      if (w.perShell && p.ammo < w.magazine && p.reserve) {
+        k.reload = step.ticks;
+        return;
+      }
+    }
+    if (++k.stage < w.reload.length) {
+      k.reload = w.reload[k.stage].ticks;
+      return;
+    }
+    p.reloading = false;
+  }
+  if (armed && p.reserve > 0 && p.ammo < w.magazine && (pressed & B.reload || !p.ammo)) {
+    p.reloading = true;
+    k.stage = 0;
+    k.reload = w.reload[0].ticks;
+    return;
+  }
+  if (b & B.fire && k.cooldown <= 0 && (!armed || p.ammo > 0)) {
+    if (armed) --p.ammo;
+    fire(g, p, k, p.weapon);
+  }
+}

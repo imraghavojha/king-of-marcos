@@ -1,0 +1,79 @@
+import type * as THREE from 'three/webgpu';
+import type { Hit, PlayerState, SimEvent, Snapshot, TierName, Transport, Vec3, WeatherId } from '../../shared/types.ts';
+import type { Level } from './level.ts';
+
+export interface Environment {
+  weather: WeatherId;
+  /** Local solar time in hours, 0 to 24. */
+  hour: number;
+  /** Day of year, for sun height. Dec 29 is 363. */
+  day: number;
+  /** 0 dry to 1 soaked. */
+  wetness: number;
+  /** 0 bare to 1 covered. */
+  snow: number;
+  wind: Vec3;
+}
+
+export interface AssetStore {
+  /** Resolves once every file in the pack is on this machine. */
+  ensure(pack: string, onProgress?: (done: number, total: number) => void): Promise<void>;
+  buffer(path: string): Promise<ArrayBuffer>;
+  json<T>(path: string): Promise<T>;
+}
+
+export interface WorldQuery {
+  groundHeight(x: number, z: number): number;
+  raycast(origin: Vec3, direction: Vec3, maxDistance: number): Hit | null;
+}
+
+/** This machine's own player, predicted ahead of the snapshot. Draw this one from here, everyone else from the snapshot. */
+export interface LocalPlayer {
+  state: PlayerState;
+  /** Smoothed foot position for this frame. */
+  position: Vec3;
+  /** Where the camera looks. */
+  yaw: number;
+  pitch: number;
+  /** The point under the crosshair. Guns and arms aim here. */
+  aim: Vec3;
+  /** 0 at the hip, 1 fully aimed. */
+  zoom: number;
+  shoulder: 1 | -1;
+  shake(amount: number): void;
+}
+
+export interface ClientContext {
+  renderer: THREE.WebGPURenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  tier: TierName;
+  environment: Environment;
+  assets: AssetStore;
+  transport: Transport;
+  ui: HTMLElement;
+  /** Set by the world module during init. Flat ground until then. */
+  world: WorldQuery;
+  /** Set by the render module to take over drawing. */
+  draw: (() => void) | null;
+  /** Newest snapshot, and the one before it for interpolation. */
+  snapshot: Snapshot | null;
+  previous: Snapshot | null;
+  /** 0..1 between previous and snapshot at this frame. */
+  alpha: number;
+  params: URLSearchParams;
+  /** Null in test pages opened with ?only= and without &play. The camera is free there. */
+  local: LocalPlayer | null;
+  level: Level | null;
+}
+
+export interface ClientModule {
+  name: string;
+  init(ctx: ClientContext): Promise<void> | void;
+  /** Runs every frame in the order modules are listed in core/modules.ts. */
+  update?(dt: number, ctx: ClientContext): void;
+  events?(events: SimEvent[], ctx: ClientContext): void;
+  /** Back to a checkpoint or into a running mission. Every wall stands except the panels listed by building id. Drop bodies, debris and marks. */
+  reset?(broken: Record<number, number[]>, ctx: ClientContext): void;
+  resize?(width: number, height: number, ctx: ClientContext): void;
+}

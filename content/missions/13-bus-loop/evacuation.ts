@@ -1,0 +1,60 @@
+import { Button } from '../../../src/shared/types.ts';
+import type { MissionContext, Objective } from '../../../src/sim/mission.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { wound } from '../../../src/sim/combat.ts';
+import { areas } from './places.ts';
+
+type Place = keyof typeof areas;
+const routes: Partial<Record<Place, Place[]>> = {
+  link: ['desk', 'vault', 'gallery', 'link'],
+  ramp: ['ballroom', 'dock', 'awning', 'stop', 'box', 'ramp'],
+  terrace: ['switchback', 'pit', 'ramp', 'north', 'terrace'],
+};
+
+// Each end of the line calls for an escort before turning a blind corner.
+// Nobody has to stand in a circle while the others board.
+export function shepherd(c: MissionContext, destination: Place, seconds: number, next: string) {
+  const path = routes[destination]!;
+  const g = host(c), key = 'queue/' + destination, state = g.s.counters;
+  const n = state[key] ?? 0, place = path[n], status = g.s.objective!;
+  status.target = g.point(place);
+  status.progress = n / path.length;
+  if (!c.inside(place) || c.elapsed < n * seconds / (path.length-1)) return;
+  c.act({ signal: 'queue/past-' + place });
+  if (n + 1 === path.length) c.act({ goto: next });
+  else state[key] = n + 1;
+}
+
+// Unlike ordinary mobile siege AI this one has a destination, even if
+// everyone is hiding. Its approach clock and bridge survive checkpoints.
+export function approach(o: Objective): Objective {
+  return { ...o, update(c) {
+    const g = host(c), a = g.s.army, v = a.view;
+    const i = v.engine.subarray(0,v.count).indexOf(4);
+    if (i >= 0 && a.hp[i]) {
+      mark(c, 'tower/moving');
+      const t = Math.min(1, since(c, 'tower/moving') / 104);
+      const route = ['wheels', 'bend', 'breach'] as const;
+      const segment = t < .57 ? 0 : 1;
+      const from = g.point(route[segment]), to = g.point(route[segment + 1]);
+      const f = segment ? (t-.57)/.43 : t/.57;
+      const x = from[0] + (to[0]-from[0])*f, z = from[2] + (to[2]-from[2])*f;
+      v.x[i] = x; v.z[i] = z; v.y[i] = g.world.groundHeight(x,z,to[1]+1);
+      v.yaw[i] = Math.atan2(from[0]-to[0],from[2]-to[2]);
+      a.passive[i] = 1;
+      a.wind[i] = 0;
+      if (c.id === 'Drop the fire shutter' && c.inside('switchback') &&
+        c.players.some(p => p.health && ((p.motion?.buttons ?? 0) & Button.use))) {
+        mark(c, 'garage/shut');
+        c.act({ signal: 'garage/shut' });
+      }
+      if (t === 1 && since(c, 'garage/shut') < 0 && mark(c, 'tower/alongside')) {
+        c.act({ signal: 'tower/alongside' });
+        c.act({ setProp: 'wheel-stop', active: true });
+        c.act({ spawn: { unit: 'climber', at: 'high', count: 2 } });
+      }
+      if (c.used('wheel-stop')) wound(g, i, a.hp[i], [0, -5, 0], 'crush');
+    }
+    o.update?.(c);
+  }};
+}

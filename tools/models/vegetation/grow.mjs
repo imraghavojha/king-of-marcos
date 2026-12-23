@@ -1,0 +1,306 @@
+// Grows every plant variant and writes their meshes. node grow.mjs OUT_DIR
+// Branches come from space colonisation: buds grow towards free space inside a crown shape, which gives real forks, bends and gaps.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+
+const OUT = process.argv[2];
+const BARK = { liveoak: 0, juniper: 1, cypress: 2, pecan: 3, elm: 4, crepe: 5, palm: 6, succulent: 7 };
+const CARD = { liveoak_a: 0, liveoak_b: 1, juniper_a: 2, juniper_b: 3, redoak: 4, pecan: 5, elm: 6, cypress: 7, mossball: 8, crepe: 9, sabal: 10, shrub: 11, cane: 12, grass_dry: 13, grass_green: 14, litter: 15, liveoak_far: 16 };
+
+let seed = 1;
+const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const range = (a, b) => a + (b - a) * rnd();
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.28318 * rnd());
+const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const perp = (d) => norm(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+
+class Mesh {
+  constructor() { this.v = []; this.i = []; }
+  vert(p, n, flex, u, v, layer, limb, ao, phase, radius) { this.v.push([p, n, flex, u, v, layer, limb, ao, phase, radius]); return this.v.length - 1; }
+  tri(a, b, c) { this.i.push(a, b, c); }
+}
+
+/** Skeleton nodes: position, parent index. */
+function colonise({ seeds, attractors, step, reach, kill, up = 0, wobble = 0.1, floor = 0.35, maxNodes = 6000 }) {
+  const nodes = seeds.map((s) => ({ p: s.p, parent: s.parent, dir: s.dir ?? [0, 1, 0], kids: 0 }));
+  const near = attractors.map(() => ({ d: Infinity, n: -1 })); const alive = attractors.map(() => true);
+  let fresh = nodes.map((_, i) => i);
+  for (let iter = 0; iter < 400 && nodes.length < maxNodes; iter++) {
+    for (let a = 0; a < attractors.length; a++) if (alive[a]) for (const n of fresh) {
+      const d = len(sub(attractors[a], nodes[n].p)); if (d < near[a].d) near[a] = { d, n };
+    }
+    const pull = new Map();
+    for (let a = 0; a < attractors.length; a++) {
+      if (!alive[a]) continue;
+      if (near[a].d < kill) { alive[a] = false; continue; }
+      if (near[a].d > reach && iter > 6) continue;
+      const { n } = near[a]; const s = pull.get(n) ?? [0, 0, 0]; pull.set(n, add(s, norm(sub(attractors[a], nodes[n].p))));
+    }
+    fresh = [];
+    for (const [n, s] of pull) {
+      if (nodes[n].kids > 3) continue;
+      const parent = nodes[n];
+      const d = norm(add(add(norm(s), parent.dir, 0.55), [gauss() * wobble, up + gauss() * wobble, gauss() * wobble]));
+      const p = add(parent.p, d, step);
+      if (p[1] < floor) continue;
+      parent.kids++; fresh.push(nodes.length); nodes.push({ p, parent: n, dir: d, kids: 0 });
+    }
+    if (!fresh.length) break;
+  }
+  return nodes;
+}
+
+/** Turns nodes into chains with thickness from the pipe model: a branch is as thick as everything it feeds. */
+function chainsOf(nodes, { trunkRadius, tipRadius, smoothing = 2 }) {
+  const kids = nodes.map(() => []); nodes.forEach((n, i) => { if (n.parent >= 0) kids[n.parent].push(i); });
+  const tips = new Float64Array(nodes.length);
+  for (let i = nodes.length - 1; i >= 0; i--) { if (!kids[i].length) tips[i] = 1; if (nodes[i].parent >= 0) tips[nodes[i].parent] += tips[i]; }
+  const roots = nodes.map((n, i) => (n.parent < 0 ? i : -1)).filter((i) => i >= 0);
+  const most = Math.max(...roots.map((r) => tips[r]));
+  const e = Math.log(Math.max(most, 2)) / Math.log(trunkRadius / tipRadius);
+  const radius = (i) => tipRadius * tips[i] ** (1 / e);
+  const chains = []; let limbs = 0;
+  const walk = (start, from, depth, limb) => {
+    const chain = { pts: [], r: [], depth, limb, tips: tips[start] };
+    if (from >= 0) { chain.pts.push(nodes[from].p); chain.r.push(Math.min(radius(start) * 1.25, radius(from) * 0.92)); }
+    const pending = [];
+    for (let i = start; ;) {
+      chain.pts.push(nodes[i].p); chain.r.push(radius(i));
+      if (!kids[i].length) break;
+      const order = kids[i].slice().sort((a, b) => tips[b] - tips[a]); for (const k of order.slice(1)) pending.push([k, i]);
+      i = order[0];
+    }
+    chains.push(chain);
+    for (const [k, i] of pending) walk(k, i, depth + 1, depth === 0 ? (limbs++ % 31) + 1 : limb);
+  };
+  for (const r of roots) walk(r, -1, 0, roots.length > 1 ? (limbs++ % 31) + 1 : 0);
+  for (const c of chains) for (let s = 0; s < smoothing; s++) { const q = c.pts.map((p) => p.slice()); for (let i = 1; i < q.length - 1; i++) c.pts[i] = add(mix(q[i - 1], q[i + 1], 0.5).map((x) => x * 0.5), q[i], 0.5); }
+  return chains;
+}
+
+function simplify(chain, tolerance) {
+  const { pts } = chain; const keep = new Set([0, pts.length - 1]);
+  const split = (a, b) => {
+    if (b - a < 2) return; let worst = 0, at = -1; const d = sub(pts[b], pts[a]), l = dot(d, d) || 1;
+    for (let i = a + 1; i < b; i++) { const t = clamp(dot(sub(pts[i], pts[a]), d) / l); const e = len(sub(pts[i], add(pts[a], d, t))) / (1 + chain.r[i] * 2); if (e > worst) { worst = e; at = i; } }
+    if (worst > tolerance) { keep.add(at); split(a, at); split(at, b); }
+  };
+  split(0, pts.length - 1); return [...keep].sort((a, b) => a - b);
+}
+
+function tube(mesh, chain, { layer, sides, picks, tile, flex, ao, shape, twist = 0 }) {
+  const phase = rnd(); let side = null, v = rnd(); const rings = [];
+  const around = Math.max(1, Math.round((chain.r[0] * 6.283) / tile));
+  picks.forEach((k, i) => {
+    const p = chain.pts[k], a = chain.pts[picks[Math.max(i - 1, 0)]], b = chain.pts[picks[Math.min(i + 1, picks.length - 1)]];
+    const d = norm(sub(b, a)); side = side ? norm(sub(side, d.map((x) => x * dot(side, d)))) : perp(d); const other = cross(d, side);
+    if (i) v += len(sub(p, a)) / (tile * 1.4);
+    const ring = [];
+    for (let s = 0; s <= sides; s++) {
+      const t = (s / sides) * 6.28318 + twist * v; const n = add(side.map((x) => x * Math.cos(t)), other, Math.sin(t));
+      const r = chain.r[k] * (shape ? shape(p, t, i) : 1);
+      ring.push(mesh.vert(add(p, n, r), n, flex(p, chain.r[k]), (s / sides) * around, v % 1 + Math.floor(v), layer, chain.limb, ao(p), phase, r));
+    }
+    rings.push(ring);
+  });
+  for (let i = 0; i < rings.length - 1; i++) for (let s = 0; s < sides; s++) { const [a, b, c, d] = [rings[i][s], rings[i][s + 1], rings[i + 1][s + 1], rings[i + 1][s]]; mesh.tri(a, b, c); mesh.tri(a, c, d); }
+}
+
+/** A leaf or twig card that starts at p and grows along d. */
+function card(mesh, { p, d, roll, size, width = 1, layer, limb, ao, centre, flex, bend = 0, rows = 1, uv = [0, 0, 1, 1], puff = 0.6, squash = 1 }) {
+  const s0 = perp(d), f0 = cross(d, s0); const side = add(s0.map((x) => x * Math.cos(roll)), f0, Math.sin(roll)), face = cross(side, d);
+  const phase = rnd(), start = mesh.v.length, flip = rnd() < 0.5;
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows, mid = add(add(p, d, t * size), [0, -1, 0], bend * t * t * size);
+    for (const s of [-0.5, 0.5]) {
+      const q = add(mid, side, s * size * width); const away = norm([q[0] - centre[0], (q[1] - centre[1]) * squash, q[2] - centre[2]]);
+      const n = norm(add(away.map((x) => x * puff), dot(face, away) < 0 ? face.map((x) => -x) : face, 1 - puff));
+      mesh.vert(q, n, flex + (1 - flex) * t * 0.35, uv[0] + (uv[2] - uv[0]) * (flip ? 0.5 - s : s + 0.5), uv[3] + (uv[1] - uv[3]) * t, 16 + layer, limb, ao, phase, 0);
+    }
+  }
+  for (let r = 0; r < rows; r++) { const a = start + r * 2; mesh.tri(a, a + 1, a + 3); mesh.tri(a, a + 3, a + 2); }
+}
+
+const LODS = [
+  { cards: 1, sides: (r) => (r > 0.16 ? 14 : r > 0.07 ? 9 : r > 0.03 ? 6 : r > 0.012 ? 4 : 3), min: 0, tolerance: 0.012, rows: 1 },
+  { cards: 0.48, sides: (r) => (r > 0.16 ? 8 : r > 0.06 ? 5 : 3), min: 0.012, tolerance: 0.05, rows: 1 },
+  { cards: 0.15, sides: (r) => (r > 0.14 ? 5 : 3), min: 0.030, tolerance: 0.14, rows: 1 },
+];
+
+function tree(spec, s) {
+  seed = s * 7919 + 13; const { H, R } = spec;
+  const attractors = []; let guard = 0;
+  while (attractors.length < spec.points && guard++ < 4e5) {
+    const p = [range(-R, R), range(0, H), range(-R, R)]; const w = spec.crown(p[0], p[1], p[2]);
+    if (w > 0 && rnd() < w) attractors.push(p);
+  }
+  const seeds = []; const stems = spec.stems ?? 1;
+  for (let k = 0; k < stems; k++) {
+    const lean = stems > 1 ? [Math.cos((k / stems) * 6.28 + s) * spec.splay, 1, Math.sin((k / stems) * 6.28 + s) * spec.splay] : [gauss() * (spec.lean ?? 0.05), 1, gauss() * (spec.lean ?? 0.05)];
+    let p = [stems > 1 ? lean[0] * 0.25 : 0, -0.45, stems > 1 ? lean[2] * 0.25 : 0], parent = -1, d = norm(lean);
+    const n = Math.max(2, Math.ceil((spec.bole + 0.45) / spec.step));
+    for (let i = 0; i <= n; i++) {
+      seeds.push({ p, parent, dir: d }); parent = seeds.length - 1; const w = i > 1 ? spec.boleWobble ?? 0.05 : 0;
+      d = norm([d[0] + gauss() * w, d[1], d[2] + gauss() * w]); p = add(p, d, (spec.bole + 0.45) / n);
+    }
+  }
+  const nodes = colonise({ seeds, attractors, step: spec.step, reach: spec.reach, kill: spec.kill, up: spec.up, wobble: spec.wobble, floor: Math.min(0.35, H * 0.06) });
+  const chains = chainsOf(nodes, spec);
+  // Yearly hard pruning leaves swollen fists where the thin shoots start.
+  if (spec.knuckles) for (const c of chains) c.pts.forEach((p, i) => { if (c.r[i] > 0.012) c.r[i] *= 1 + 0.9 * Math.exp(-(((p[1] - spec.knuckles) / (spec.step * 0.55)) ** 2)); });
+  const centre = [0, spec.centre * H, 0]; const reachAt = new Float32Array(8 * 16);
+  const bin = (p) => { const d = norm(sub(p, centre)); return Math.min(7, ((d[1] + 1) / 2 * 8) | 0) * 16 + ((((Math.atan2(d[2], d[0]) / 6.28318 + 1) % 1) * 16) | 0); };
+  for (const n of nodes) { const b = bin(n.p); reachAt[b] = Math.max(reachAt[b], len(sub(n.p, centre))); }
+  const aoAt = (p) => { const t = len(sub(p, centre)) / Math.max(reachAt[bin(p)] + spec.card.size * 0.5, 1); return clamp((spec.leafy ? 0.22 : 0.62) + (spec.leafy ? 0.78 : 0.38) * smooth(0.25, 1, t)) * (0.82 + 0.18 * clamp(p[1] / H)); };
+  const flexAt = (p, r) => clamp(0.9 * (1 - Math.min(r / 0.09, 1)) * clamp(len(sub(p, [0, p[1], 0])) / R + p[1] / H * 0.35));
+
+  // Twig positions are fixed once, then each distance level keeps a subset and grows it to cover the same area.
+  const spots = [];
+  for (const c of chains) {
+    let since = rnd() * spec.card.every;
+    for (let i = 1; i < c.pts.length; i++) {
+      const tip = i === c.pts.length - 1, step = sub(c.pts[i], c.pts[i - 1]), l = len(step), along = norm(step), at = [];
+      if (c.r[i] <= spec.card.maxRadius) for (since += l; since >= spec.card.every; since -= spec.card.every) at.push(add(c.pts[i], along, -Math.min(since - spec.card.every, l)));
+      if (tip) for (let q = 0; q < (spec.card.tip ?? 1); q++) at.push(c.pts[i]);
+      at.forEach((p, q) => {
+        const end = tip && q === at.length - 1, out = norm(sub(p, centre)), a = rnd() * 6.283, s0 = perp(along), s1 = cross(along, s0), spread = end ? 0.12 : spec.card.spread;
+        const d = norm(add(add(add(along, s0, Math.cos(a) * spread), s1, Math.sin(a) * spread), add([0, spec.card.lift ?? 0, 0], out, spec.card.out ?? 0.25)));
+        spots.push({ p, d, limb: c.limb, rank: end ? rnd() * 0.75 : rnd(), roll: rnd() * 6.283, size: spec.card.size * range(0.75, 1.25), layer: spec.card.layers[(rnd() * spec.card.layers.length) | 0], ao: aoAt(add(p, d, spec.card.size * 0.5)) });
+      });
+    }
+  }
+  spots.sort((a, b) => a.rank - b.rank);
+  const lods = LODS.map((lod, level) => {
+    const bark = new Mesh(), leaf = new Mesh();
+    for (const c of chains) {
+      const r0 = c.r[Math.min(1, c.r.length - 1)]; if (r0 < lod.min) continue;
+      let end = c.r.length; while (end > 2 && c.r[end - 1] < lod.min * 0.8) end--;
+      const part = { ...c, pts: c.pts.slice(0, end), r: c.r.slice(0, end) };
+      tube(bark, part, { layer: BARK[spec.bark], sides: lod.sides(r0), picks: simplify(part, lod.tolerance * (0.4 + r0 * 4)), tile: spec.tile ?? 0.9, flex: flexAt, ao: aoAt, twist: spec.twist ?? 0,
+        shape: c.depth === 0 && stems === 1 ? (p, t) => { const f = Math.exp(-Math.max(p[1] + 0.1, 0) / spec.flareHeight); return 1 + spec.flare * f * (1 + (spec.flute ?? 0.2) * Math.cos(t * (spec.lobes ?? 5) + s)); } : null });
+    }
+    const n = Math.max(6, Math.round(spots.length * lod.cards)), grow = Math.min(lod.cards ** -0.5 * (spec.leafy ? 0.94 : 0.86), 2.9);
+    // Outermost first: they hide the rest, which then costs nothing to shade.
+    for (const k of spots.slice(0, n).sort((a, b) => b.ao - a.ao)) card(leaf, { p: k.p, d: k.d, roll: k.roll, size: k.size * grow, width: spec.card.width ?? 1, layer: level && spec.card.far !== undefined ? spec.card.far : k.layer, limb: k.limb, ao: k.ao, centre, flex: 0.65, bend: spec.card.bend ?? 0, rows: lod.rows, puff: spec.leafy ? 0.72 : 0.5 });
+    if (spec.moss && level < 2) for (let m = 0; m < spec.moss; m++) {
+      seed = s * 31 + m; const c = chains[(rnd() * Math.min(chains.length, 60)) | 0], i = 1 + ((rnd() * (c.pts.length - 1)) | 0); if (c.r[i] > 0.11 || c.pts[i][1] < 2) continue;
+      const size = range(0.14, 0.30), p = add(c.pts[i], [0, c.r[i] - size * 0.5, 0]); for (const roll of level ? [0.4] : [0.4, 1.97]) card(leaf, { p, d: [0, 1, 0], roll: roll + m, size, layer: CARD.mossball, limb: c.limb, ao: 0.9, centre: add(p, [0, size / 2, 0]), flex: 0.3, puff: 0.6 });
+    }
+    return { bark, leaf };
+  });
+  return { name: spec.name, H, R, trunk: spec.trunkRadius, tree: true, lods };
+}
+
+const dome = (R, y0, H, hollow) => (x, y, z) => { const t = (y - y0) / (H - y0); if (t < 0 || t > 1) return 0; const w = Math.hypot(x, z) / R, e = Math.hypot(w, t); return e < 1 && e > hollow ? 0.35 + 0.65 * e : 0; };
+const egg = (R, y0, H, peak, hollow = 0) => (x, y, z) => { const t = (y - y0) / (H - y0); if (t < 0 || t > 1) return 0; const w = t < peak ? Math.sqrt(1 - ((peak - t) / peak) ** 2 * 0.85) : Math.sqrt(Math.max(0, 1 - ((t - peak) / (1 - peak)) ** 2)); const e = Math.hypot(x, z) / (R * w + 1e-3); return e < 1 && e >= hollow ? 0.3 + 0.7 * e : 0; };
+const lumpy = (f, s, size, cut) => (x, y, z) => { const n = Math.sin(x * size + s) * Math.sin(y * size * 1.3 + s * 2.1) * Math.sin(z * size + s * 1.7) + 0.5 * Math.sin(x * size * 2.3 + s * 3) * Math.sin(z * size * 1.9 + s); return n > cut ? f(x, y, z) : 0; };
+
+const liveoak = (s, H, R, bole) => tree({ name: 'liveoak', H, R, bole, leafy: true, bark: 'liveoak', crown: lumpy(dome(R, bole * 0.62, H, 0.42), s, 1.15, -0.42), points: 1700, step: 0.34, reach: 4.5, kill: 0.70, up: 0.03, wobble: 0.24, boleWobble: 0.1, lean: 0.14, trunkRadius: 0.055 * R + 0.03, tipRadius: 0.0075, flare: 0.42, flareHeight: 0.42, lobes: 5, flute: 0.35, centre: 0.42, moss: 26, tile: 0.8,
+  card: { size: 0.74, every: 0.17, maxRadius: 0.036, spread: 1.0, tip: 3, out: 0.25, lift: 0.12, layers: [CARD.liveoak_a, CARD.liveoak_b], bend: 0.10, far: CARD.liveoak_far } }, s);
+const juniper = (s, H, R, stems) => tree({ name: 'juniper', H, R, bole: stems > 1 ? 0.8 : 1.1, stems, splay: 0.35, leafy: true, bark: 'juniper', crown: lumpy(egg(R, 0.55, H, 0.30, 0.35), s, 1.7, -0.4), points: 1300, step: 0.25, reach: 3, kill: 0.52, up: 0.10, wobble: 0.13, trunkRadius: stems > 1 ? 0.10 : 0.17, tipRadius: 0.0065, flare: 0.3, flareHeight: 0.25, lobes: 6, flute: 0.5, centre: 0.36, tile: 0.7, twist: 0.6,
+  card: { size: 0.62, every: 0.14, maxRadius: 0.036, spread: 0.85, tip: 3, out: 0.45, lift: 0.35, layers: [CARD.juniper_a, CARD.juniper_b], width: 0.95 } }, s);
+const cypress = (s, H, R) => tree({ name: 'cypress', H, R, bole: H * 0.93, bark: 'cypress', crown: lumpy(egg(R, H * 0.22, H, 0.34), s, 0.9, -0.5), points: 1300, step: 0.42, reach: 4, kill: 0.85, up: 0.04, wobble: 0.13, boleWobble: 0.018, lean: 0.02, trunkRadius: 0.36, tipRadius: 0.0075, flare: 1.35, flareHeight: 0.95, lobes: 7, flute: 0.38, centre: 0.5, tile: 1.1,
+  card: { size: 0.85, every: 0.26, maxRadius: 0.034, spread: 0.85, tip: 2, out: 0.2, lift: 0.05, layers: [CARD.cypress] } }, s);
+const pecan = (s, H, R) => tree({ name: 'pecan', H, R, bole: H * 0.24, bark: 'pecan', crown: lumpy(egg(R, H * 0.26, H, 0.52, 0.12), s, 0.85, -0.45), points: 1150, step: 0.46, reach: 5.5, kill: 1.0, up: 0.10, wobble: 0.15, trunkRadius: 0.30, tipRadius: 0.0085, flare: 0.4, flareHeight: 0.5, centre: 0.5, tile: 0.95,
+  card: { size: 1.0, every: 0.23, maxRadius: 0.034, spread: 0.85, tip: 2, out: 0.25, lift: 0.18, layers: [CARD.pecan, CARD.pecan, CARD.elm] } }, s);
+const elm = (s, H, R) => tree({ name: 'elm', H, R, bole: H * 0.22, bark: 'elm', crown: lumpy(egg(R, H * 0.22, H, 0.45), s, 1.25, -0.45), points: 1150, step: 0.34, reach: 4, kill: 0.72, up: 0.05, wobble: 0.19, lean: 0.1, trunkRadius: 0.19, tipRadius: 0.007, flare: 0.35, flareHeight: 0.35, centre: 0.48, moss: 24, tile: 0.8,
+  card: { size: 0.78, every: 0.18, maxRadius: 0.028, spread: 0.9, tip: 2, out: 0.2, lift: 0.0, layers: [CARD.elm], bend: 0.06 } }, s);
+const redoak = (s, H, R) => tree({ name: 'redoak', H, R, bole: H * 0.2, bark: 'elm', crown: lumpy(egg(R, H * 0.2, H, 0.42), s, 1.1, -0.4), points: 1050, step: 0.36, reach: 4, kill: 0.78, up: 0.06, wobble: 0.17, trunkRadius: 0.20, tipRadius: 0.0075, flare: 0.35, flareHeight: 0.35, centre: 0.48, tile: 0.8,
+  card: { size: 0.8, every: 0.21, maxRadius: 0.030, spread: 0.9, tip: 2, out: 0.25, lift: 0.05, layers: [CARD.redoak, CARD.elm, CARD.elm] } }, s);
+const crepe = (s, H, R, stems) => tree({ name: 'crepe', H, R, bole: H * 0.42, stems, splay: 0.26, bark: 'crepe', crown: egg(R, H * 0.42, H, 0.6), points: 420, step: 0.2, reach: 2.4, kill: 0.36, up: 0.3, wobble: 0.08, boleWobble: 0.03, trunkRadius: 0.052, tipRadius: 0.0055, flare: 0, flareHeight: 0.2, centre: 0.45, tile: 0.55, knuckles: H * 0.56,
+  card: { size: 0.62, every: 0.3, maxRadius: 0.018, spread: 0.45, tip: 2, out: 0.15, lift: 0.5, layers: [CARD.crepe] } }, s);
+const shrubLeaf = (s, H, R) => tree({ name: 'shrub', H, R, bole: 0.1, stems: 4, splay: 0.5, leafy: true, bark: 'elm', crown: lumpy(egg(R, 0.12, H, 0.45, 0.3), s, 3, -0.45), points: 260, step: 0.13, reach: 1.6, kill: 0.27, up: 0.05, wobble: 0.15, trunkRadius: 0.022, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
+  card: { size: 0.36, every: 0.12, maxRadius: 0.02, spread: 0.9, tip: 1, out: 0.4, lift: 0.2, layers: [CARD.shrub] } }, s);
+const shrubBare = (s, H, R) => tree({ name: 'thicket', H, R, bole: 0.15, stems: 5, splay: 0.45, bark: 'elm', crown: egg(R, 0.2, H, 0.6), points: 240, step: 0.17, reach: 1.8, kill: 0.36, up: 0.12, wobble: 0.18, trunkRadius: 0.02, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
+  card: { size: 0.5, every: 0.18, maxRadius: 0.02, spread: 0.8, tip: 1, out: 0.3, lift: 0.2, layers: [CARD.elm] } }, s);
+
+const custom = (name, H, R, trunk, build, isTree = false) => ({ name, H, R, trunk, tree: isTree, lods: [0, 1, 2].map((level) => { const bark = new Mesh(), leaf = new Mesh(); build(bark, leaf, level); return { bark, leaf }; }) });
+const noAo = () => 1;
+
+const sabal = (s, H) => custom('sabal', H, 2.0, 0.19, (bark, leaf, level) => {
+  seed = s; const top = H - 1.15, lean = gauss() * 0.03; const pts = [], r = [];
+  for (let i = 0; i <= 12; i++) { const y = -0.4 + (top + 0.4) * i / 12; pts.push([lean * y * y * 0.12, y, 0]); r.push(0.165 + 0.05 * Math.exp(-Math.max(y, 0) * 2) + (i > 10 ? 0.05 : 0)); }
+  const chain = { pts, r, limb: 0 }; tube(bark, chain, { layer: BARK.palm, sides: [14, 8, 5][level], picks: level ? [0, 4, 8, 11, 12] : pts.map((_, i) => i), tile: 0.9, flex: (p) => 0.05 * p[1] / H, ao: (p) => 0.7 + 0.3 * smooth(top, top - 1.2, p[1]) });
+  const hub = pts[12], n = [38, 24, 14][level], centre = add(hub, [0, 0.2, 0]);
+  for (let k = 0; k < n; k++) {
+    const t = k / n, a = k * 2.39996, el = 1.35 - 2.35 * t ** 0.85; const d = norm([Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)]);
+    card(leaf, { p: add(hub, [0, range(-0.1, 0.15), 0]), d, roll: 1.5708 + gauss() * 0.4, size: range(1.35, 1.65) * [1, 1.12, 1.3][level], layer: CARD.sabal, limb: 1 + (k % 31), ao: 0.55 + 0.45 * (1 - t), centre, flex: 0.45, bend: 0.12 + 0.1 * t, rows: [3, 1, 1][level], puff: 0.5 });
+  }
+}, true);
+
+function blade(mesh, p, d, length, w, { thick = 0, droop = 0, segs = 5, ao = 1, limb = 0, flex = 0.2, uv = [0.55, 0.95] }) {
+  const side = perp(d), start = mesh.v.length, phase = rnd(); let q = p, dir = d;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs, width = w * (t < 0.35 ? 0.72 + 0.8 * t : 1) * Math.sqrt(Math.max(1 - t ** 2.2, 0.0004)), up = cross(side, dir), nn = up[1] < 0 ? up.map((x) => -x) : up;
+    for (const s of [-1, 0, 1]) mesh.vert(add(add(q, side, s * width), nn, s ? thick * (1 - t) : -thick * 0.6 * (1 - t)), norm(add(nn, side, s * 0.35)), flex * t, uv[0] + (uv[1] - uv[0]) * (s * 0.5 + 0.5), t, BARK.succulent, limb, ao * (0.45 + 0.55 * t), phase, 0);
+    dir = norm(add(dir, [0, -droop, 0])); q = add(q, dir, length / segs);
+  }
+  for (let i = 0; i < segs; i++) for (let s = 0; s < 2; s++) { const a = start + i * 3 + s; mesh.tri(a, a + 1, a + 4); mesh.tri(a, a + 4, a + 3); mesh.tri(a, a + 4, a + 1); mesh.tri(a, a + 3, a + 4); }
+}
+const agave = custom('agave', 0.95, 0.95, 0.2, (bark, _, level) => { seed = 5; const n = [32, 20, 12][level]; for (let k = 0; k < n; k++) { const t = k / n, el = 0.22 + 1.2 * t; blade(bark, [0, 0.05 + 0.1 * t, 0], [Math.cos(k * 2.4) * Math.cos(el), Math.sin(el), Math.sin(k * 2.4) * Math.cos(el)], range(0.8, 0.95) * (1 - 0.25 * t), 0.085, { thick: 0.03, droop: -0.05, segs: [6, 3, 2][level], ao: 0.7 + 0.3 * t }); } });
+const yucca = (s, stem) => custom('yucca', 0.75 + stem, 0.7, 0.08, (bark, _, level) => {
+  seed = s; const n = [95, 48, 22][level]; if (stem) tube(bark, { pts: [[0, -0.2, 0], [0.03, stem, 0.02]], r: [0.085, 0.07], limb: 0 }, { layer: BARK.palm, sides: 6, picks: [0, 1], tile: 0.4, flex: () => 0, ao: noAo });
+  for (let k = 0; k < n; k++) { const t = k / n, el = (stem ? -0.5 : 0.1) + 1.7 * t; blade(bark, [0.03 * (stem > 0), stem + 0.03, 0], [Math.cos(k * 2.4) * Math.cos(el), Math.sin(el), Math.sin(k * 2.4) * Math.cos(el)], range(0.55, 0.72), [0.011, 0.02, 0.036][level], { droop: 0.04, segs: [3, 2, 1][level], ao: 0.6 + 0.4 * t, flex: 0.3 }); }
+});
+const pear = (s) => custom('pear', 0.95, 0.9, 0.3, (bark, _, level) => {
+  seed = s; const pads = []; for (let k = 0; k < 7; k++) { const a = k * 2.4 + s; pads.push({ p: [Math.cos(a) * 0.38 * rnd(), -0.03, Math.sin(a) * 0.38 * rnd()], d: norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55]), size: range(0.24, 0.31), roll: rnd() * 3.14, g: 0 }); }
+  for (let i = 0; i < pads.length && pads.length < 27; i++) { const q = pads[i]; if (q.g > 2) continue; for (let c = 0; c < 1 + (rnd() < 0.7); c++) pads.push({ p: add(add(q.p, q.d, q.size * 0.93), perp(q.d), gauss() * 0.05), d: norm(add(q.d, [gauss() * 0.45, 0.15, gauss() * 0.45])), size: range(0.18, 0.26), roll: rnd() * 3.14, g: q.g + 1 }); }
+  const sides = [14, 9, 6][level];
+  for (const { p, d, size, roll } of pads) {
+    const s0 = perp(d), f0 = cross(d, s0), side = add(s0.map((x) => x * Math.cos(roll)), f0, Math.sin(roll)), face = cross(side, d), c = add(p, d, size * 0.52), ph = rnd();
+    for (const f of [-1, 1]) {
+      const ao = 0.5 + 0.5 * clamp(p[1] / 0.4), uo = rnd() * 0.05, hub = bark.vert(add(c, face, f * 0.022), face.map((x) => x * f), 0.05, 0.25 + uo, 0.5, BARK.succulent, 0, ao, ph, 0), ring = [];
+      for (let k = 0; k <= sides; k++) { const t = (k / sides) * 6.28318, x = Math.sin(t) * 0.38 * (1 + 0.12 * Math.cos(t)), y = Math.cos(t) * 0.5; const e = add(side.map((q) => q * Math.sin(t)), d, Math.cos(t)); ring.push(bark.vert(add(add(c, side, x * size), d, y * size), norm(add(e, face, f * 0.6)), 0.05, 0.25 + uo + x * 0.45, 0.5 - y * 0.8, BARK.succulent, 0, ao, ph, 0)); }
+      for (let k = 0; k < sides; k++) if (f > 0) bark.tri(hub, ring[k + 1], ring[k]); else bark.tri(hub, ring[k], ring[k + 1]);
+    }
+  }
+});
+const cane = (s) => custom('cane', 3.4, 1.5, 0.3, (_, leaf, level) => { seed = s; const n = [22, 13, 7][level]; for (let k = 0; k < n; k++) { const a = rnd() * 6.28, q = Math.sqrt(rnd()) * 0.85, p = [Math.cos(a) * q, -0.1, Math.sin(a) * q], h = range(2.3, 3.4); for (const roll of level ? [rnd() * 3] : [0.2, 1.77]) card(leaf, { p, d: norm([gauss() * 0.1 + p[0] * 0.12, 1, gauss() * 0.1 + p[2] * 0.12]), roll: roll + a, size: h, width: [0.42, 0.5, 0.75][level], layer: CARD.cane, limb: 0, ao: 0.85, centre: [0, 0.8, 0], flex: 0.35, bend: 0.06, rows: level ? 1 : 3, puff: 0.5 }); } });
+const bunch = (s, H, green) => custom('bunchgrass', H, H * 0.8, 0.1, (_, leaf, level) => { seed = s; for (let k = 0; k < [6, 4, 2][level]; k++) card(leaf, { p: [gauss() * 0.05, -0.04, gauss() * 0.05], d: norm([gauss() * 0.16, 1, gauss() * 0.16]), roll: k * 1.1 + s, size: H * range(0.9, 1.1), width: 1.35, layer: green ? CARD.grass_green : CARD.grass_dry, limb: 0, ao: 0.95, centre: [0, -0.2, 0], flex: 0.45, rows: level ? 1 : 2, puff: 0.7 }); });
+const knees = custom('knees', 0.7, 0.9, 0.3, (bark, _, level) => { seed = 8; for (let k = 0; k < 9; k++) { const a = rnd() * 6.28, q = 0.15 + rnd() * 0.75, h = range(0.22, 0.7), x = Math.cos(a) * q, z = Math.sin(a) * q; const c = { pts: [0, 0.25, 0.6, 0.9, 1].map((t) => [x + gauss() * 0.01, -0.2 + (h + 0.2) * t, z]), r: [0.13, 0.085, 0.055, 0.035, 0.004].map((r) => r * (0.6 + h)), limb: 0 }; tube(bark, c, { layer: BARK.cypress, sides: [8, 5, 4][level], picks: level ? [0, 2, 4] : [0, 1, 2, 3, 4], tile: 0.5, flex: () => 0, ao: (p) => 0.5 + clamp(p[1]) }); } });
+
+const VARIANTS = [
+  liveoak(1, 9.5, 6.4, 2.1), liveoak(2, 11, 6.0, 2.6), liveoak(3, 8.2, 6.6, 1.8), liveoak(4, 12.5, 5.6, 3.4), liveoak(5, 6.5, 3.2, 2.0),
+  juniper(1, 6.5, 2.8, 1), juniper(2, 7.8, 2.9, 3), juniper(3, 5.2, 2.6, 4), juniper(4, 9, 3.0, 1),
+  cypress(1, 21, 5.0), cypress(2, 25, 5.6), cypress(3, 17, 4.6),
+  pecan(1, 16, 6.4), pecan(2, 19, 6.8), pecan(3, 14, 5.8),
+  elm(1, 10, 4.2), elm(2, 12, 4.2), elm(3, 8.5, 3.6), elm(4, 6, 2.5),
+  redoak(1, 10, 4.4), redoak(2, 11.5, 4.6), redoak(3, 7.5, 3.4),
+  crepe(1, 4.2, 1.7, 5), crepe(2, 3.6, 1.5, 4), sabal(1, 6), sabal(2, 9),
+  shrubLeaf(1, 1.3, 0.85), shrubLeaf(2, 1.9, 1.1), shrubBare(1, 1.8, 1.1), shrubBare(2, 2.5, 1.3),
+  cane(1), cane(2), agave, yucca(1, 0), yucca(2, 0.7), pear(1), pear(2), bunch(1, 0.85, false), bunch(2, 0.6, false), bunch(3, 0.7, true), knees,
+];
+
+function pack(kind) {
+  const total = VARIANTS.reduce((n, v) => n + v.lods.reduce((m, l) => m + l[kind].v.length, 0), 0), tris = VARIANTS.reduce((n, v) => n + v.lods.reduce((m, l) => m + l[kind].i.length, 0), 0);
+  const pos = new Float32Array(total * 3), nor = new Int8Array(total * 4), uv = new Uint16Array(total * 2), dat = new Uint8Array(total * 4), rad = new Float32Array(total), idx = new Uint32Array(tris);
+  let v = 0, i = 0;
+  VARIANTS.forEach((variant) => variant.lods.forEach((lod) => {
+    const m = lod[kind], base = v; lod[`${kind}Range`] = [i, m.i.length];
+    for (const [p, n, flex, s, t, layer, limb, ao, phase, r] of m.v) {
+      pos.set(p, v * 3); nor.set([n[0] * 127, n[1] * 127, n[2] * 127, clamp(flex) * 127], v * 4); uv.set([clamp(s / 16) * 65535, clamp(t / 16) * 65535], v * 2); dat.set([layer, limb, clamp(ao) * 255, phase * 255], v * 4); rad[v] = r; v++;
+    }
+    for (const q of m.i) idx[i++] = base + q;
+  }));
+  return { total, tris, parts: [pos, nor, uv, dat, rad, idx] };
+}
+const kinds = { bark: pack('bark'), leaf: pack('leaf') };
+const header = { bark: { vertices: kinds.bark.total, indices: kinds.bark.tris }, leaf: { vertices: kinds.leaf.total, indices: kinds.leaf.tris },
+  variants: VARIANTS.map((v) => {
+    let r = 0, h = 0; for (const m of [v.lods[0].bark, v.lods[0].leaf]) for (const [p] of m.v) { r = Math.max(r, Math.hypot(p[0], p[2])); h = Math.max(h, p[1]); }
+    return { name: v.name, height: v.H, radius: v.R, trunk: v.trunk, tree: v.tree, boundRadius: +r.toFixed(2), boundHeight: +h.toFixed(2), lods: v.lods.map((l) => ({ bark: l.barkRange, leaf: l.leafRange })) };
+  }) };
+mkdirSync(OUT, { recursive: true });
+writeFileSync(`${OUT}/plants.json`, JSON.stringify(header));
+const body = Buffer.concat([kinds.bark, kinds.leaf].flatMap((k) => k.parts.map((a) => Buffer.from(a.buffer))));
+writeFileSync(`${OUT}/plants.bin`, gzipSync(body, { level: 7 }));
+console.table(header.variants.map((v, i) => ({ i, name: v.name, H: v.boundHeight, R: v.boundRadius, ...Object.fromEntries(v.lods.map((l, k) => [`L${k}`, `${l.bark[1] / 3}+${l.leaf[1] / 3}`])) })));
+console.log((body.length / 1e6).toFixed(1), 'MB in memory');

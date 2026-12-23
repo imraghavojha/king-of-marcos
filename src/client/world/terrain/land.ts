@@ -1,0 +1,201 @@
+import * as T from 'three/webgpu';
+import { tsl } from '../../render/tsl.ts';
+import { Mask } from './mask.ts';
+import { asClass,finish,fixed,perturb,sampleGround,type Scans } from './finish.ts';
+const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
+import type { HeightField } from '../../../shared/height.ts';
+import type { ClientContext } from '../../core/context.ts';
+
+// Winter turf, rye, oak duff, caliche, alluvium, verge, red cut, shelf,
+// asphalt, poured walk, campus aggregate, ballast, wood, steel, water, tile.
+const colours = [0xab995e,0x648041,0x75603e,0xb79c75,0x67533d,0x959051,0xa76443,0xbcae92,
+  0x52514e,0xb7afa2,0xb7896d,0x796e68,0x736454,0x666563,0x467972,0xb8a691];
+const farPalette=colours.map(c=>new T.Color(c));
+const palette = Uint32Array.from(colours,c=>0xff000000|((c&255)<<16)|(c&0xff00)|(c>>16));
+export const span=(ctx:ClientContext)=>ctx.tier==='low'?32:ctx.tier==='medium'?48:64;
+
+export class Land {
+  private h:HeightField;
+  private mask:Mask;
+  private lows:Uint8Array;
+  private cache = new Map<string,{mesh:T.Mesh,stamp:number,local?:T.CanvasTexture}>();
+  private group=new T.Group();
+  private tick=0;
+  private lastX=Infinity;
+  private lastZ=Infinity;
+  private global:T.DataTexture;
+  private tone:Uint8Array;
+  private detail:Scans;
+  private far:T.MeshStandardNodeMaterial;
+  private near:T.MeshStandardNodeMaterial;
+  private ppm:number;
+  private tile:number;
+
+  constructor(ctx:ClientContext,h:HeightField,mask:Mask,tone:ArrayBuffer,detail:Scans,lows:Uint8Array){
+    this.h=h; this.mask=mask; this.detail=detail;this.lows=lows;
+    this.tile=span(ctx);
+    this.ppm=ctx.tier==='high'?20:16;
+    const g=h.fine;
+    const base=Uint32Array.from(h.cover,i=>palette[i]);
+    this.global=new T.DataTexture(new Uint8Array(base.buffer),g.width,g.height);
+    this.global.colorSpace=T.SRGBColorSpace;
+    this.global.generateMipmaps=true;
+    this.global.minFilter=T.LinearMipmapLinearFilter;
+    this.global.magFilter=T.LinearFilter;
+    this.global.needsUpdate=true;
+    this.tone=new Uint8Array(tone);
+    this.far=this.material(false);
+    this.near=this.material(true);
+    this.group.name='Survey and pavement';
+    ctx.scene.add(this.group);
+  }
+  private material(local:boolean){
+    const mat=new T.MeshStandardNodeMaterial();
+    const morph=attribute('morph','vec2');
+    const d=positionLocal.xz.sub(cameraPosition.xz).length().div(morph.y);
+    mat.positionNode=positionLocal.add(vec3(0,morph.x.mul(d.smoothstep(3.15,3.37)),0));
+    const p=positionWorld.xz;
+    const g=this.h.fine;
+    const st=p.sub(vec2(g.x,g.z)).div(vec2((g.width-1)*g.step,(g.height-1)*g.step));
+    // Keep two fragment bindings free for the deferred renderer. Close
+    // tiles only use the coarse survey for their LOD fade.
+    const broad=local?attribute('distant','vec3'):texture(this.global,st).rgb;
+    const climate=attribute('climate','vec2');
+    const macro=climate.y.mul(.46).add(.83);
+    const dist=p.sub(cameraPosition.xz).length();
+    if(!local){
+      mat.colorNode=broad.mul(macro).clamp(.02,.85);
+      mat.roughnessNode=float(.86);
+      return finish(mat,float(.6),.78,0);
+    }
+    const mask=materialColor.rgb;
+    const hard=mask.r.greaterThan(.5);
+    const paint=mask.b.smoothstep(.36,.69);
+    const yellow=mask.g.mul(paint).smoothstep(.008,.021);
+    const code=mask.g.mul(255/42).round();
+    const terrainId=code.min(4);
+    const hardId=mix(code.min(5).add(5),float(11),code.greaterThan(4.5).select(1,0));
+    const wetBed=hardId.equal(11).and(hard).select(1,0);
+    const baseId=hard.select(paint.greaterThan(.1).select(5,hardId),terrainId);
+    const brick=asClass(baseId,7);
+    const walk=asClass(baseId,6);
+    const asphalt=asClass(baseId,5);
+    const stain=texture(this.detail.macro,p.mul(.052));
+    const wear=texture(this.detail.macro,p.mul(.311));
+    const rotated=vec2(p.x.sub(p.y.mul(.14)),p.y.add(p.x.mul(.14)));
+    const band=rotated.x.div(7.2).fract().sub(.5).abs().smoothstep(.455,.46);
+    const inlay=brick.mul(band);
+    const layer=mix(baseId,float(9),brick.mul(float(1).sub(band)).round());
+    const seam=mask.r.sub(.5).abs();
+    const tex=sampleGround(this.detail,rotated,layer,inlay.add(walk).clamp(),seam.lessThan(.43));
+    const soil=float(1).sub(seam.smoothstep(.08,.43));
+    const ground=tex.ground;
+    const overhang=ground.c.a.sub(tex.c.a).mul(.24).add(wear.b.sub(.5).mul(.21));
+    const turf=float(1).sub(mask.r.sub(overhang).smoothstep(.3,.64));
+    const fringe=soil.mul(turf);
+    const relief=mix(tex.n,ground.n,fringe);
+    const albedo=mix(tex.c.rgb,ground.c.rgb,fringe);
+    const rye=hard.select(0,code.equal(5).select(1,0));
+    const palette=mix(vec3(1),vec3(.4,1.13,.47),rye)
+      .mul(mix(vec3(1),vec3(1.12,.81,.665),brick.mul(float(1).sub(band))));
+    const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
+    const wheel=mask.b.mul(4.1).clamp().mul(float(1).sub(paint)).mul(asphalt);
+    const mottling=stain.a.sub(.5).mul(.67).add(wear.a.sub(.5).mul(.24)).add(1);
+    const grit=tex.c.a.sub(.5).mul(.41).add(1);
+    const slab=rotated.div(2.25).fract().sub(.5).abs();
+    const joint=slab.x.max(slab.y).add(wear.b.sub(.5).mul(.006)).smoothstep(.494,.499)
+      .mul(walk.add(brick).clamp()).mul(float(1).sub(dist.smoothstep(6,25)));
+    const gum=walk.add(brick).mul(hard.select(1,0)).mul(float(1).sub(mask.r.smoothstep(.66,.904)));
+    const shoulder=gum.mul(.28).add(soil.mul(.45)).add(joint.mul(.65)).add(tar.mul(.39)).clamp(0,.7);
+    const road=albedo.mul(palette).mul(grit).mul(mottling).mul(float(1).sub(shoulder))
+      .mul(float(1).sub(wheel.mul(.17))).mul(mix(vec3(1),vec3(.57,1.08,.88),wetBed));
+    const abrasion=wear.b.mul(.47).add(stain.a.mul(.42)).add(tex.c.a.mul(.28)).sub(wheel.mul(.08));
+    const enamel=paint.mul(abrasion.smoothstep(.35,.55));
+    const paintTone=mix(vec3(.72,.69,.596),vec3(.86,.51,.045),yellow).mul(wear.a.mul(.35).add(.79));
+    const fade=dist.smoothstep(this.tile*1.67,this.tile*3.14);
+    mat.colorNode=mix(mix(road,paintTone,enamel),broad,fade).mul(macro).clamp(.02,.85);
+    const gloss=relief.b.sub(tar.mul(.19)).sub(wheel.mul(.226)).sub(enamel.mul(.105));
+    mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
+    mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
+    const height=tex.c.a.add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
+    const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095);
+    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel),float(1).sub(fade).mul(1.23));
+    return finish(mat,height,.81,1);
+  }
+
+  private build(x:number,z:number,size:number) {
+    const g=new T.BufferGeometry(), a=[],index=[],morph=[],uvs=[],basin=[],distant=[];
+    const tile=this.tile,N=tile/2,s=size/N,h=this.h;
+    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+      const u=x+i*s,v=z+j*s;
+      const y=h.terrainHeight(u,v);
+      const dx=(i&1)*s,dz=(j&1)*s;
+      const coarse=(h.terrainHeight(u-dx,v+dz)+h.terrainHeight(u+dx,v-dz))*.5;
+      const g0=h.fine;
+      const ax=Math.min(g0.width-1,Math.max(0,Math.round((u-g0.x)*.5)));
+      const az=Math.min(g0.height-1,Math.max(0,Math.round((v-g0.z)*.5)));
+      const idx=ax+az*g0.width,tone=Math.min((g0.width>>2)-1,ax>>2)+Math.min((g0.height>>2)-1,az>>2)*(g0.width>>2);
+      const rgb=farPalette[h.cover[idx]];
+      distant.push(rgb.r,rgb.g,rgb.b);
+      basin.push(this.lows[idx]/255,this.tone[tone]/255);
+      a.push(u,y,v); morph.push(coarse-y,size);
+      uvs.push((i*s+1)/(tile+2),(j*s+1)/(tile+2));
+      const k=j*(N+1)+i;
+      if(i<N&&j<N) index.push(k,k+N+1,k+1,k+1,k+N+1,k+N+2);
+    }
+    g.setAttribute('position',new T.Float32BufferAttribute(a,3));
+    g.setAttribute('morph',new T.Float32BufferAttribute(morph,2));
+    g.setAttribute('climate',new T.Float32BufferAttribute(basin,2));
+    g.setAttribute('distant',new T.Float32BufferAttribute(distant,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+    g.setIndex(index); g.computeVertexNormals(); g.computeBoundingSphere();
+    const local=size===tile?this.mask.page(x,z,Math.hypot(x+tile*.5-this.lastX,z+tile*.5-this.lastZ)<tile*1.92?this.ppm:6):undefined;
+    // Share the TSL graph and pipelines. Changing a page only changes
+    // the bound map instead of compiling another material graph.
+    const mat=local?this.near.clone():this.far;
+    if(local)mat.map=local;
+    const mesh=new T.Mesh(g,mat);
+    mesh.receiveShadow=true;
+    fixed(mesh);this.group.add(mesh);
+    return {mesh,local,stamp:this.tick};
+  }
+
+  update(ctx:ClientContext){
+
+    const {x,z}=ctx.camera.position;
+    if(Math.hypot(x-this.lastX,z-this.lastZ)<1.4)return;
+    this.tick++;this.lastX=x;this.lastZ=z;
+    const tile=this.tile;
+    const visit=(u:number,v:number,s:number)=>{
+      const d=Math.hypot(Math.max(0,u-x,x-u-s),Math.max(0,v-z,z-v-s));
+      if(d>ctx.camera.far+100)return;
+      if(s>tile&&d<s*1.7){
+        const r=s/2;
+        visit(u,v,r);visit(u+r,v,r);visit(u,v+r,r);visit(u+r,v+r,r);
+        return;
+      }
+      const key=u+','+v+','+s;
+      let t=this.cache.get(key);
+      if(!t) this.cache.set(key,t=this.build(u,v,s));
+      if(t.local&&d<tile*.86&&t.local.image.width<(tile+2)*this.ppm){
+        // A tile first seen at the horizon must gain near detail on approach.
+        const full=this.mask.page(u,v,this.ppm);
+        t.local.dispose();
+        t.local=full;
+        (t.mesh.material as T.MeshStandardNodeMaterial).map=full;
+      }
+      t.stamp=this.tick;t.mesh.visible=true;
+    };
+    const root=tile*(tile===32?128:64);
+    for(let j=-3;j<4;j++)for(let i=-3;i<4;i++) visit(i*root,j*root,root);
+    for(const [k,t] of this.cache){
+      if(t.stamp===this.tick)continue;
+      t.mesh.visible=false;
+      if(this.tick-t.stamp>4||Math.hypot(x-t.mesh.geometry.boundingSphere!.center.x,z-t.mesh.geometry.boundingSphere!.center.z)>8500){
+        this.group.remove(t.mesh); t.mesh.geometry.dispose();
+        if(t.local){t.local.dispose();(t.mesh.material as T.Material).dispose();}
+        this.cache.delete(k);
+      }
+    }
+  }
+}

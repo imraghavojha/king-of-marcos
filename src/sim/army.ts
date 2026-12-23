@@ -1,0 +1,594 @@
+import { BOSSES, HOUSES_OF, packLook, stageForDay } from '../shared/look.ts';
+import { teams, utility, tactics, specialStrike } from './specialists.ts';
+import { TICK_DT as dt, UNITS } from '../shared/constants.ts';
+import type { PlayerState, Vec3 } from '../shared/types.ts';
+import { anim as A, unit as U, ACTIVE, engines } from './state.ts';
+import type { Spawn } from './mission.ts';
+import type { Game } from './index.ts';
+import { explode, hurt, launch, wound } from './combat.ts';
+
+// HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
+const profiles: Record<(typeof UNITS)[number], [number, number, number, number, number]> = {
+  levy: [80, 3.65, 1.68, 19, 17],
+  manAtArms: [100, 2.35, 1.87, 21, 21],
+  spearman: [90, 3.1, 3.45, 18, 25],
+  crossbowman: [80, 2.7, 55, 29, 34],
+  longbowman: [75, 2.6, 68, 36, 21],
+  knight: [112, 3.05, 2.18, 25, 34],
+  penitent: [92, 5.55, 1.9, 13, 18],
+  cavalry: [145, 9.4, 4, 15, 40],
+  sapper: [88, 3.5, 2.2, 43, 82],
+  firePot: [78, 3, 21, 28, 38],
+  dog: [48, 6.35, 1.45, 12, 12],
+  drummer: [78, 2.35, 1.4, 24, 12],
+  priest: [76, 2.2, 1.6, 26, 10],
+  bearer: [84, 2.6, 1.6, 23, 14],
+  sergeant: [105, 3.25, 2, 18, 23],
+  engineer: [82, 2.5, 1.7, 22, 16],
+  boss: [340, 3.8, 2.5, 22, 36],
+  pavise: [85, 2.4, 50, 33, 34],
+  hookman: [89, 3.45, 12, 23, 11],
+  netter: [72, 3.9, 14, 22, 0],
+  falconer: [71, 3.6, 1.6, 16, 12],
+  siphoneer: [82, 2.85, 8, 29, 17],
+  climber: [76, 4.4, 2.1, 15, 19],
+  hornblower: [72, 3.4, 1.5, 16, 12],
+  censer: [76, 3.6, 1.5, 18, 11],
+  duelist: [106, 4, 2.4, 17, 27],
+  lantern: [73, 3.8, 14, 23, 10],
+  porter: [109, 1.95, 17, 34, 38],
+  surgeon: [70, 3.6, 1.6, 18, 10],
+  looter: [70, 5, 1.6, 21, 13],
+};
+const column = (k: number) => UNITS.map((id) => profiles[id][k]);
+const hp = column(0),
+  speed = column(1),
+  reach = column(2),
+  wind = column(3),
+  damage = column(4);
+function range(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    u = b.unit[i];
+  if (b.engine[i]) return engineReach[b.engine[i]];
+  if (u === U.looter && a.loot[i] && (g.mission.armedLooters ?? (g.mission.day ?? 0) >= 8)) return 38;
+  if (u === U.porter && !b.shield[i]) return 2.4;
+  if (u === U.lantern && a.deployed[i]) return 1.9;
+  if (u === U.siphoneer && a.disabled[i]) return 1.7;
+  return reach[u];
+}
+const engineReach = [0, 125, 92, 3.2, 2, 2],
+  engineHealth = [0, 310, 235, 360, 520, 260];
+
+export function spawn(g: Game, spec: Spawn) {
+  const s = g.s,
+    a = s.army,
+    v = a.view,
+    engine = engines.indexOf(spec.unit as (typeof engines)[number]) + 1;
+  const u = engine ? U.engineer : U[spec.unit as keyof typeof U];
+  const count = Math.round(
+    (spec.count ?? 1) * (spec.fixed || engine || u === U.boss ? 1 : 1 + 0.55 * Math.max(0, s.players.length - 1)),
+  );
+  const [x, y, z] = g.point(spec.at),
+    yaw = spec.yaw ?? 0;
+  const spacing = engine ? 3 : u === U.cavalry ? 1.9 : 0.98;
+  let group = a.groups.indexOf(spec.group ?? '');
+  if (group < 0) group = a.groups.push(spec.group!) - 1;
+  const contingent = spec.contingent ?? g.mission.contingent;
+  const houses = contingent ? HOUSES_OF[contingent] : null;
+  const house = houses ? houses[(group || s.seed) % houses.length] : 0;
+  const width = Math.min(32, Math.ceil(Math.sqrt(count * 2)));
+  for (let n = 0; n < count && v.count < v.id.length; n++) {
+    const i = v.count++,
+      side = ((n % width) - (Math.min(width, count) - 1) * 0.5) * spacing,
+      row = Math.floor(n / width) * spacing;
+    v.id[i] = i + 1;
+    v.unit[i] = u;
+    v.engine[i] = engine;
+    v.yaw[i] = yaw;
+    const seed = g.random() & 65535;
+    v.look[i] =
+      contingent || spec.boss || g.mission.day !== undefined
+        ? packLook(stageForDay(g.mission.day ?? 0), house, spec.boss ? BOSSES.indexOf(spec.boss) : seed)
+        : seed;
+    v.x[i] = x + side * Math.cos(yaw) + row * Math.sin(yaw);
+    v.z[i] = z + row * Math.cos(yaw) - side * Math.sin(yaw);
+    v.y[i] = Math.max(y, g.world.groundHeight(v.x[i], v.z[i], y + 0.4));
+    v.shield[i] = u === U.manAtArms || u === U.porter || engine === 5 ? 15 : 0;
+    v.flags[i] =
+      (v.shield[i] ? 1 : 0) |
+      (u === U.knight || u === U.boss || u === U.manAtArms || v.look[i] % 5 === 0 ? 2 : 0) |
+      (u === U.cavalry ? 8 : 0) |
+      (teams.indexOf(spec.contingent ?? g.mission.contingent ?? '') << 5);
+    a.group[i] = group;
+    a.rank[i] = side;
+    a.passive[i] = spec.passive ? 1 : 0;
+    a.hp[i] = a.max[i] = engine ? engineHealth[engine] : hp[u];
+    a.morale[i] = u === U.levy ? 38 : u === U.knight ? 90 : 62;
+    a.delay[i] = v.look[i] % 12;
+  }
+}
+
+function select(g: Game) {
+  const s = g.s,
+    a = s.army,
+    v = a.view,
+    c = g.crowd;
+  c.bins.fill(0);
+  if (v.count > ACTIVE) c.density.fill(0);
+  c.buckets.fill(-1);
+  c.attacks.fill(0);
+  c.arrows.fill(0);
+  c.count = 0;
+  for (let i = 0; i < v.count; i++) {
+    if (!a.hp[i]) {
+      v.phase[i] = Math.min(1, v.phase[i] + dt);
+      continue;
+    }
+    let d = Infinity,
+      id = 0;
+    for (let k = 0; k < s.players.length; k++) {
+      const p = s.players[k];
+      if (p.health <= 0) continue;
+      const q = p.position,
+        r = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2 + (v.y[i] - q[1]) ** 2;
+      if (r < d) {
+        d = r;
+        id = k;
+      }
+    }
+    if (s.duel?.accepted && s.duel.soldier === v.id[i]) {
+      const challenged = g.playerIndex(s.duel.player);
+      if (challenged >= 0) {
+        id = challenged;
+        const q = s.players[id].position;
+        d = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2 + (v.y[i] - q[1]) ** 2;
+      }
+    }
+    c.near[i] = id;
+    c.distance[i] = Math.sqrt(d);
+    const bin = Math.min(511, Math.floor(c.distance[i] * 2));
+    c.bins[bin]++;
+    if (a.wind[i]) {
+      const k = g.playerIndex(a.target[i]);
+      if (k >= 0) (range(g, i) >= 8 ? c.arrows : c.attacks)[k]++;
+    }
+  }
+  let sum = 0;
+  for (let i = 0; i < c.bins.length; i++) {
+    const n = c.bins[i];
+    c.bins[i] = sum;
+    sum += n;
+  }
+  for (let i = 0; i < v.count; i++)
+    if (a.hp[i]) {
+      const slot = c.bins[Math.min(511, Math.floor(c.distance[i] * 2))]++;
+      c.index[slot] = i;
+      if (v.count > ACTIVE) c.density[c.cell(v.x[i], v.z[i])]++;
+      if (slot < ACTIVE) c.insert(i, v.x[i], v.z[i]);
+    }
+  c.count = Math.min(ACTIVE, sum);
+  return sum;
+}
+
+function strike(g: Game, i: number, p: PlayerState) {
+  const a = g.s.army,
+    b = a.view,
+    u = b.unit[i],
+    e = b.engine[i],
+    x = b.x[i],
+    y = b.y[i],
+    z = b.z[i];
+  const o: Vec3 = [x, y + 1.42, z],
+    dx = a.aimX[i] - x,
+    dz = a.aimZ[i] - z;
+  const d = Math.sqrt(dx * dx + dz * dz);
+  if (u >= U.pavise && specialStrike(g, i, p, o)) return;
+  if (e === 1 || e === 2 || range(g, i) >= 8) {
+    const arc = u === U.longbowman || e === 1 || u === U.firePot;
+    const t = arc ? Math.max(0.95, d / 23) : Math.max(0.12, d / 47);
+    const vy = (a.aimY[i] - o[1]) / t + 4.905 * t;
+    launch(
+      g,
+      e === 1 ? 'boulder' : u === U.firePot ? 'firePot' : arc ? 'arrow' : 'bolt',
+      o,
+      [dx / t, vy, dz / t],
+      true,
+      e === 1 ? 245 : e === 2 ? 72 : damage[u],
+      9.81,
+      e === 1 ? 'boulder' : u === U.firePot ? 'firePot' : undefined,
+      e === 1 ? 6 : 3.8,
+    );
+  } else if (e === 3 || e === 4) {
+    const j = g.world.ray(x, y + 1, z, dx / Math.max(0.01, d), 0, dz / Math.max(0.01, d), 3.5);
+    if (j >= 0) g.world.damage(g, j, e === 3 ? 330 : 140, [dx, 1, dz], g.world.boxes[j].panel.center);
+    else if (d < 3) hurt(g, p, 28, o);
+  } else if (u === U.sapper) {
+    explode(g, o, 4, 'dynamite', 145);
+  } else {
+    const q = p.position;
+    const r = range(g, i);
+    if (
+      (q[0] - x) ** 2 + (q[2] - z) ** 2 > (r + 0.22) ** 2 ||
+      Math.abs(y - q[1]) > 1.8 ||
+      (q[0] - x) * dx + (q[2] - z) * dz < 0
+    )
+      return;
+    if (g.world.covered(...o, q[0], q[1] + 1, q[2])) return;
+    hurt(g, p, e ? 28 : damage[u], o, u === U.cavalry);
+    if (u === U.spearman || u === U.dog) {
+      p.velocity[0] = p.velocity[2] = 0;
+      if (p.motion) p.motion.ticks = 0;
+    }
+  }
+}
+
+function rally(g: Game, i: number) {
+  const a = g.s.army,
+    v = a.view;
+  for (let j = 0; j < v.count; j++)
+    if (a.hp[j] && (v.x[i] - v.x[j]) ** 2 + (v.z[i] - v.z[j]) ** 2 < 144) {
+      a.morale[j] = Math.min(90, a.morale[j] + (v.unit[i] === U.priest ? 22 : 11));
+      if (a.morale[j] > 38) a.panic[j] = 0;
+    }
+}
+
+export function armyTick(g: Game) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    c = g.crowd,
+    w = g.world;
+  const total = select(g);
+  const flat = !w.ground && !w.boxes.length;
+  if (!s.players.length) return;
+  for (let slot = 0; slot < total; slot++) {
+    const i = c.index[slot],
+      k = c.near[i],
+      p = s.players[k],
+      q = p.position;
+    if (!a.hp[i]) continue;
+    const u = b.unit[i],
+      e = b.engine[i],
+      x = b.x[i],
+      y = b.y[i],
+      z = b.z[i],
+      d = c.distance[i];
+    if (a.burn[i]) {
+      if (!--a.burn[i]) b.flags[i] &= ~4;
+      if (s.time % 10 === 0) wound(g, i, 14, [0, 0, 0], 'fire');
+      if (!a.hp[i]) continue;
+    }
+    if (b.flags[i] & 16) {
+      if (a.delay[i]) a.delay[i]--;
+      b.anim[i] = A.operate;
+      b.phase[i] = 1 - a.delay[i] / 110;
+      continue;
+    }
+    if (s.duel?.accepted) a.passive[i] = 0;
+    if (a.passive[i]) {
+      if (p.markedTicks || d < Math.max(b.flags[i] >> 5 === 5 ? 1.5 : 3, s.noise) || a.hp[i] < a.max[i])
+        a.passive[i] = 0;
+      else continue;
+    }
+    if (!Number.isFinite(d)) {
+      b.anim[i] = A.idle;
+      continue;
+    }
+    if (slot >= ACTIVE) {
+      if (s.duel?.accepted) continue;
+      a.wind[i] = 0;
+      if ((s.time + i) % 8 !== 0 || d < 12) continue;
+      const advance = Math.min(0.78, speed[u] * 8 * dt) / d;
+      const X = x + (q[0] - x) * advance,
+        Z = z + (q[2] - z) * advance;
+      if ((flat || !w.blocked(X, y, Z, 0.29, 1.7)) && c.reserve(x, z, X, Z)) {
+        b.x[i] = X;
+        b.z[i] = Z;
+        b.y[i] = flat ? 0 : w.groundHeight(X, Z, y + 0.4);
+        b.yaw[i] = Math.atan2(x - X, z - Z);
+        b.anim[i] = A.walk;
+        b.phase[i] = (b.phase[i] + 0.4) % 1;
+      }
+      continue;
+    }
+    if (a.rage[i]) a.rage[i]--;
+    if (a.delay[i]) --a.delay[i];
+    if (a.stun[i]) {
+      a.special[i] = 0;
+      a.climb[i] = 0;
+      b.anim[i] = a.stun[i] > 8 ? A.knockdown : A.stagger;
+      b.phase[i] = 1 - a.stun[i] / 15;
+      a.stun[i]--;
+      const X = x + a.vx[i] * dt,
+        Z = z + a.vz[i] * dt;
+      if (!w.blocked(X, y, Z, 0.28, 1.65)) {
+        b.x[i] = X;
+        b.z[i] = Z;
+      }
+      a.vx[i] *= 0.79;
+      a.vz[i] *= 0.79;
+      a.vy[i] -= 0.6;
+      b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
+      continue;
+    }
+    if (a.climb[i]) {
+      const ticks = a.climb[i]--;
+      b.anim[i] = A.climb;
+      b.phase[i] = 1 - ticks / 18;
+      if (ticks > 7) b.y[i] += (a.aimY[i] - y) / (ticks - 7);
+      else {
+        const nx = x + (a.aimX[i] - x) / ticks,
+          nz = z + (a.aimZ[i] - z) / ticks;
+        if (w.blocked(nx, y, nz, 0.28, 1.66)) a.climb[i] = 0;
+        else {
+          b.x[i] = nx;
+          b.z[i] = nz;
+        }
+      }
+      continue;
+    }
+    if ((u === U.drummer || u === U.bearer || u === U.priest || u === U.sergeant) && (s.time + i) % 30 === 0)
+      rally(g, i);
+    const watching = s.duel?.accepted && s.duel.soldier !== i + 1;
+    if (!watching && u >= U.pavise && utility(g, i, p, d)) continue;
+    const courage = watching || a.rage[i] || e || u === U.penitent || u === U.boss || u === U.dog;
+    if (!courage && a.morale[i] < (b.flags[i] >> 5 === 1 ? 25 : 16) && !a.panic[i]) {
+      a.panic[i] = 100 + (b.look[i] % 70);
+      a.wind[i] = 0;
+    }
+    if (a.panic[i] && !--a.panic[i]) a.morale[i] = 42;
+    const panic = a.panic[i] > 0;
+    if (panic && a.panic[i] > 94 && b.look[i] % 3 === 1) {
+      b.anim[i] = A.kneel;
+      continue;
+    }
+    const r = range(g, i),
+      ranged = r >= 8;
+    const prep = e ? (e <= 2 ? 54 : 32) : wind[u];
+    if (watching) a.wind[i] = 0;
+    if (a.wind[i]) {
+      b.phase[i] = 1 - a.wind[i] / prep;
+      const target = g.playerIndex(a.target[i]);
+      if (target < 0) {
+        a.wind[i] = 0;
+        continue;
+      }
+      if (!--a.wind[i]) {
+        strike(g, i, s.players[target]);
+        if (u === U.lantern) a.deployed[i] = 1;
+        if (u === U.pavise) s.abilities[u]++;
+        a.delay[i] = e
+          ? 130
+          : u === U.netter
+            ? 150
+            : u === U.crossbowman
+              ? 93
+              : ranged
+                ? 67
+                : u === U.penitent
+                  ? 15
+                  : 29 + (b.look[i] % 14);
+      }
+      continue;
+    }
+    const attacks = ranged ? c.arrows : c.attacks;
+    const can =
+      !watching &&
+      !panic &&
+      !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
+      !a.delay[i] &&
+      d <= r &&
+      attacks[k] < (ranged ? 5 : 3) &&
+      e !== 5 &&
+      (u !== U.longbowman || s.time % 108 < 10);
+    const blocked = can && u !== U.longbowman && e !== 1 && w.covered(x, y + 1.45, z, q[0], q[1] + 1, q[2]);
+    const guild = b.flags[i] >> 5 === 4;
+    const breach = u === U.sapper || e === 3 || e === 4 || (guild && (u === U.engineer || u === U.siphoneer));
+    let thinCover = false;
+    if (blocked && (u === U.crossbowman || e === 2)) {
+      const j = w.ray(x, y + 1.45, z, (q[0] - x) / d, (q[1] - y - 0.45) / d, (q[2] - z) / d, d);
+      const surface = w.boxes[j]?.panel.surface;
+      thinCover = surface === 'wood' || surface === 'glass' || surface === 'drywall';
+    }
+    if (can && (!blocked || (breach && u !== U.siphoneer && u !== U.engineer) || thinCover)) {
+      attacks[k]++;
+      a.wind[i] = prep;
+      a.target[i] = p.id;
+      const error = u === U.longbowman ? ((b.look[i] % 7) - 3) * 0.3 : 0;
+      a.aimX[i] = q[0] + error;
+      a.aimY[i] = q[1] + 1;
+      a.aimZ[i] = q[2] - error;
+      b.yaw[i] = Math.atan2(x - q[0], z - q[2]);
+      b.anim[i] = e
+        ? A.operate
+        : u === U.firePot
+          ? A.throw
+          : ranged
+            ? A.shoot
+            : u === U.spearman || u === U.cavalry
+              ? A.thrust
+              : u === U.dog
+                ? A.attackLow
+                : A.attackHigh;
+      if (u === U.hookman) b.anim[i] = A.thrust;
+      if (u === U.netter || u === U.porter) b.anim[i] = A.throw;
+      if (u === U.lantern || u === U.siphoneer) b.anim[i] = A.operate;
+      b.phase[i] = 0;
+      continue;
+    }
+    const shield = b.shield[i] !== 0,
+      support = u === U.priest || u === U.bearer || u === U.drummer;
+    let pace = e ? (e === 4 ? 0.93 : 1.36) : speed[u];
+    let dx = q[0] - x,
+      dz = q[2] - z;
+    const facing = Math.atan2(-dx, -dz);
+    const flank = (u === U.dog || u === U.cavalry || u === U.penitent || b.look[i] % 7 === 0) && d > 5 && d < 30;
+    const offset = flank
+      ? Math.min(8, d * 0.55) * (i % 2 ? 1 : -1)
+      : shield || u === U.spearman
+        ? Math.max(-5, Math.min(5, a.rank[i])) * Math.min(1, d / 10)
+        : 0;
+    dx += offset * Math.cos(facing);
+    dz -= offset * Math.sin(facing);
+    if (panic) {
+      dx = -dx;
+      dz = -dz;
+      pace = 4.8;
+    } else if (
+      !blocked &&
+      (d < (support ? 8 : ranged ? r * 0.71 : r * 0.79) || (!ranged && d < 2.3 && attacks[k] >= 3))
+    )
+      pace = 0;
+    if (u === U.cavalry && a.delay[i] > 18) {
+      dx = -dx;
+      dz = -dz;
+      pace = 7;
+    }
+    if (shield && d < 12) pace *= 0.76;
+    if (!panic && (u >= U.pavise || watching || a.rage[i] || b.flags[i] >= 32)) {
+      const steer = g.steering;
+      steer.x = dx;
+      steer.z = dz;
+      steer.pace = pace;
+      tactics(g, i, p, d, steer);
+      dx = steer.x;
+      dz = steer.z;
+      pace = steer.pace;
+    }
+    if (u === U.climber && q[1] - y > 1.8 && q[1] - y < 10 && d < 14 && !watching && !panic) {
+      const h = Math.max(0.01, Math.hypot(q[0] - x, q[2] - z));
+      if (h < 3.5) {
+        const tx = x + (q[0] - x) * Math.min(1, 1.5 / h),
+          tz = z + (q[2] - z) * Math.min(1, 1.5 / h);
+        const top = w.groundHeight(tx, tz, q[1] + 0.43);
+        if (top > y + 1.8 && !w.blocked(tx, top, tz, 0.28, 1.66)) {
+          a.climb[i] = 18;
+          a.aimX[i] = tx;
+          a.aimZ[i] = tz;
+          a.aimY[i] = top;
+          b.anim[i] = A.climb;
+          b.phase[i] = 0;
+          s.abilities[u]++;
+          continue;
+        }
+      }
+    }
+    const route = c.flows[k];
+    if (
+      !breach &&
+      u !== U.climber &&
+      !watching &&
+      !panic &&
+      pace &&
+      w.boxes.length &&
+      d < 31 &&
+      (a.jam[i] || w.covered(x, y + 1, z, q[0], q[1] + 1, q[2]))
+    ) {
+      route.update(w, ...q);
+      const m = route.next(x, z, w, y);
+      if (m >= 0) {
+        dx = route.tx(m) - x;
+        dz = route.tz(m) - z;
+      }
+    }
+    const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
+    c.avoid(a, i, x, z);
+    const anchored = u === U.pavise && a.deployed[i] && b.shield[i] && !watching && !panic;
+    const vx = anchored ? 0 : (dx * pace) / length + Math.max(-3, Math.min(3, c.dx * 5));
+    const vz = anchored ? 0 : (dz * pace) / length + Math.max(-3, Math.min(3, c.dz * 5));
+    let X = x + vx * dt,
+      Z = z + vz * dt;
+    b.yaw[i] = pace ? Math.atan2(-dx, -dz) : facing;
+    b.anim[i] = panic
+      ? A.flee
+      : e
+        ? A.operate
+        : u === U.cavalry
+          ? pace > 7
+            ? A.mountedCharge
+            : A.mounted
+          : shield && d < 12
+            ? A.shieldWall
+            : u === U.spearman && d < 6
+              ? A.brace
+              : pace > 3
+                ? A.run
+                : pace
+                  ? A.walk
+                  : ranged && a.delay[i]
+                    ? A.reload
+                    : support
+                      ? A.cheer
+                      : A.idle;
+    if (watching && !pace) b.anim[i] = A.brace;
+    if (u === U.looter && a.loot[i] && pace) b.anim[i] = A.carry;
+    b.phase[i] = (b.phase[i] + dt * (pace ? 0.65 + pace * 0.22 : 0.8)) % 1;
+    let floor = flat ? 0 : w.groundHeight(X, Z, y + 0.42);
+    if (!flat && (w.blocked(X, Math.max(y, floor), Z, 0.28, 1.66) || floor > y + 0.42)) {
+      a.jam[i]++;
+      if (!e && u !== U.cavalry && !breach) {
+        // The actor's centre is still a capsule radius away from the obstacle.
+        const tx = x + (dx / length) * 0.84,
+          tz = z + (dz / length) * 0.84;
+        let top = y;
+        for (let step = 3; step <= 8; step++) {
+          const t = step * 0.125;
+          top = Math.max(top, w.groundHeight(x + (tx - x) * t, z + (tz - z) * t, y + 1.65));
+        }
+        if (
+          top > y + 0.39 &&
+          top <= y + 1.65 &&
+          !w.blocked(tx, top, tz, 0.28, 1.66) &&
+          !w.blocked(x, top, z, 0.28, 1.66)
+        ) {
+          a.climb[i] = 18;
+          a.aimX[i] = tx;
+          a.aimY[i] = top;
+          a.aimZ[i] = tz;
+          b.anim[i] = A.climb;
+          b.phase[i] = 0;
+          continue;
+        }
+      }
+      if ((breach || u === U.engineer) && a.jam[i] % 30 === 0) {
+        if (e === 4) {
+          // Unload the tower onto the nearest accessible upper floor.
+          const tx = x + (dx / length) * 2,
+            tz = z + (dz / length) * 2;
+          const deck = w.groundHeight(tx, tz, y + 6.5);
+          if (deck > y + 1.8 && !w.blocked(tx, deck, tz, 0.34, 1.72) && !a.deployed[i]) {
+            spawn(g, { unit: 'manAtArms', at: [tx, deck, tz], count: 4, fixed: true, yaw: b.yaw[i] });
+            a.deployed[i] = 1;
+          }
+        }
+        const j = w.ray(x, y + 1, z, dx / length, 0, dz / length, 2.5);
+        if (j >= 0) {
+          const point = w.boxes[j].panel.center;
+          w.damage(g, j, e === 3 ? 330 : 115, [dx / length, 0, dz / length], point);
+          if (u === U.sapper) explode(g, [x, y + 1, z], 3.6, 'dynamite', 130);
+        }
+      }
+      if (!w.blocked(X, y, z, 0.28, 1.66)) Z = z;
+      else if (!w.blocked(x, y, Z, 0.28, 1.66)) X = x;
+      else continue;
+      floor = w.groundHeight(X, Z, y + 0.42);
+    } else a.jam[i] = 0;
+    if (total > ACTIVE && !c.reserve(x, z, X, Z)) {
+      X = x;
+      Z = z;
+      floor = flat ? 0 : w.groundHeight(x, z, y + 0.42);
+      if (!panic) b.anim[i] = shield ? A.shieldWall : A.brace;
+    }
+    b.x[i] = X;
+    b.z[i] = Z;
+    if (floor < y - 0.42) {
+      a.vy[i] -= 0.6;
+      b.y[i] = Math.max(floor, y + a.vy[i] * dt);
+    } else {
+      if (a.vy[i] < -12) wound(g, i, 150, [0, -4, 0], 'fall');
+      b.y[i] = floor;
+      a.vy[i] = 0;
+    }
+  }
+}

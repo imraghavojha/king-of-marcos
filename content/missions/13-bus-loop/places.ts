@@ -1,0 +1,22 @@
+import type { Vec3 } from '../../../src/shared/types.ts';
+
+const at = (center: Vec3, radius = 4) => ({ center, radius, height: 2.25 });
+export const start: Vec3 = [-502.01, 5.5, 56.51];
+export const busYaw = .63;
+// c25155 level numbers follow the doors on the slope. The coach follows
+// the returning (north) half of the loop, never through the garage.
+export const areas = {
+  porch: at([-520,8.25,34.2], 7), bowl: at([-518.53,5.12,8.74], 6), gallery: at([-552.4,14.27,43.11]),
+  desk: at([-543.36,9.78,5.27]), market: at([-488.78,9.56,-13.82]), vault: at([-547.61,9.56,8.17]),
+  ballroom: at([-536.86,14.27,-12.51], 7), link: at([-524.87,14.27,-1.88]), office: at([-517.02,14.27,-33.68]),
+  dock: at([-535.15,14.27,-39.84]), stop: at([-569.2,13.9,-23.8], 6), awning: at([-566.24,13.96,-40.15]),
+  ramp: at([-599.93,13.54,-44.64], 5), cone: at([-610.13,13.13,-60.47]), high: at([-608.91,24.91,-42.60], 7),
+  top: at([-648.19,24.91,-70.42]), switchback: at([-614.23,21.29,-25.24], 5),
+  jack: at([-649.83,14.05,-68.8], 5), pit: at([-614.23,14.05,-25.24], 6),
+  feet: at([-604.97,14.05,-38.62]), service: at([-668, 10, -83]), wheels: at([-704,10,-66]),
+  breach: at([-590,13.6,-63.3]), north: at([-585, 14, -59], 5), terrace: at([-558,13.9,-55], 6),
+  doors: at([-592.92,13.4,-44.93], 4), box: at([-575.62,13.99,-38.13], 3),
+  bend: at([-636, 10, -102], 12), west: at([-735, 11, -53], 17), flank: at([-777, 12, -37]),
+  pullout: at([-789, 12, -32], 16), junction: at([-849, 13, -112], 20),
+  safe: at([-966, 18, -76], 20), relief: at([-645, 10, -97], 9),
+};

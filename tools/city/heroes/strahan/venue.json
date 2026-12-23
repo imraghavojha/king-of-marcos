@@ -1,0 +1,920 @@
+{
+ "lamps": [
+  {
+   "position": [
+    645.39,
+    -35.43,
+    71.759
+   ],
+   "candela": 320,
+   "radius": 4,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    639.284,
+    -35.43,
+    76.547
+   ],
+   "candela": 320,
+   "radius": 4,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    641.951,
+    -35.43,
+    83.833
+   ],
+   "candela": 320,
+   "radius": 4,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    649.704,
+    -35.43,
+    83.548
+   ],
+   "candela": 320,
+   "radius": 4,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    651.83,
+    -35.43,
+    76.086
+   ],
+   "candela": 320,
+   "radius": 4,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    645.639,
+    -31.43,
+    78.555
+   ],
+   "candela": 1900,
+   "radius": 13,
+   "color": 16748221,
+   "group": "house"
+  },
+  {
+   "position": [
+    628.357,
+    -32.13,
+    71.184
+   ],
+   "candela": 5800,
+   "radius": 11,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    628.651,
+    -32.13,
+    79.179
+   ],
+   "candela": 5800,
+   "radius": 11,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    628.944,
+    -32.13,
+    87.173
+   ],
+   "candela": 5800,
+   "radius": 11,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    586.768,
+    -23.78,
+    55.9
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    597.761,
+    -23.78,
+    55.496
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    608.753,
+    -23.78,
+    55.093
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    587.241,
+    -23.78,
+    68.791
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    598.234,
+    -23.78,
+    68.388
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    609.227,
+    -23.78,
+    67.984
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    587.715,
+    -23.78,
+    81.683
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    598.707,
+    -23.78,
+    81.279
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    609.7,
+    -23.78,
+    80.875
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    588.188,
+    -23.78,
+    94.574
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    599.181,
+    -23.78,
+    94.17
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    610.173,
+    -23.78,
+    93.767
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    588.662,
+    -23.78,
+    107.465
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    599.654,
+    -23.78,
+    107.062
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    610.647,
+    -23.78,
+    106.658
+   ],
+   "candela": 68000,
+   "radius": 25,
+   "color": 16773852,
+   "group": "house"
+  },
+  {
+   "position": [
+    589.256,
+    -31.86,
+    123.654
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    597.251,
+    -31.86,
+    123.361
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    607.244,
+    -31.86,
+    122.994
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    617.237,
+    -31.86,
+    122.627
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    630.229,
+    -31.86,
+    122.15
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    640.222,
+    -31.86,
+    121.783
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    589.807,
+    -31.86,
+    138.644
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    597.801,
+    -31.86,
+    138.351
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    607.795,
+    -31.86,
+    137.984
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    617.788,
+    -31.86,
+    137.617
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    630.779,
+    -31.86,
+    137.139
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    640.772,
+    -31.86,
+    136.772
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    590.321,
+    -31.86,
+    152.635
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    598.315,
+    -31.86,
+    152.341
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    608.309,
+    -31.86,
+    151.974
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    618.302,
+    -31.86,
+    151.607
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    631.293,
+    -31.86,
+    151.13
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    641.286,
+    -31.86,
+    150.763
+   ],
+   "candela": 4100,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    572.107,
+    -33.11,
+    57.239
+   ],
+   "candela": 500,
+   "radius": 6,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    571.807,
+    -31.43,
+    57.25
+   ],
+   "candela": 1300,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    573.979,
+    -33.11,
+    108.205
+   ],
+   "candela": 500,
+   "radius": 6,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    573.679,
+    -31.43,
+    108.216
+   ],
+   "candela": 1300,
+   "radius": 10,
+   "color": 16768936,
+   "group": "house"
+  }
+ ],
+ "banks": [],
+ "screens": [
+  {
+   "panel": 265,
+   "position": [
+    598.8,
+    -25.58,
+    83.807
+   ],
+   "yaw": 0.036709222663810166,
+   "width": 4.85,
+   "height": 3.08
+  },
+  {
+   "panel": 265,
+   "position": [
+    601.236,
+    -25.58,
+    81.186
+   ],
+   "yaw": 1.6075055494587067,
+   "width": 4.85,
+   "height": 3.08
+  },
+  {
+   "panel": 265,
+   "position": [
+    598.615,
+    -25.58,
+    78.751
+   ],
+   "yaw": 3.1783018762536033,
+   "width": 4.85,
+   "height": 3.08
+  },
+  {
+   "panel": 265,
+   "position": [
+    596.179,
+    -25.58,
+    81.372
+   ],
+   "yaw": 4.7490982030485,
+   "width": 4.85,
+   "height": 3.08
+  }
+ ],
+ "volumes": [
+  {
+   "name": "entry",
+   "low": [
+    624.213,
+    -36.43,
+    66.966
+   ],
+   "high": [
+    635.087,
+    -28.43,
+    91.317
+   ],
+   "spacing": 1.6,
+   "file": "entry.bin"
+  },
+  {
+   "name": "bowl",
+   "low": [
+    568.406,
+    -36.43,
+    44.312
+   ],
+   "high": [
+    626.974,
+    -20.43,
+    117.32
+   ],
+   "spacing": 1.8,
+   "file": "bowl.bin"
+  },
+  {
+   "name": "link",
+   "low": [
+    583.003,
+    -36.43,
+    114.641
+   ],
+   "high": [
+    645.614,
+    -29.43,
+    161.849
+   ],
+   "spacing": 1.8,
+   "file": "link.bin"
+  }
+ ],
+ "places": [
+  [
+   "Service gate",
+   [
+    645.993,
+    -36.11,
+    129.885
+   ]
+  ],
+  [
+   "Service gate",
+   [
+    599.583,
+    -36.11,
+    41.312
+   ]
+  ],
+  [
+   "Loading dock",
+   [
+    566.975,
+    -36.11,
+    81.23
+   ]
+  ],
+  [
+   "Service gate",
+   [
+    568.66,
+    -36.11,
+    105.87
+   ]
+  ],
+  [
+   "Service gate",
+   [
+    569.518,
+    -36.11,
+    107.971
+   ]
+  ],
+  [
+   "Service gate",
+   [
+    596.558,
+    -36.11,
+    162.487
+   ]
+  ],
+  [
+   "Service gate",
+   [
+    602.507,
+    -36.11,
+    162.268
+   ]
+  ],
+  [
+   "Lobby door",
+   [
+    630.943,
+    -36.11,
+    71.289
+   ]
+  ],
+  [
+   "Lobby door",
+   [
+    631.221,
+    -36.11,
+    78.884
+   ]
+  ],
+  [
+   "Lobby door",
+   [
+    631.5,
+    -36.11,
+    86.479
+   ]
+  ],
+  [
+   "Rising star",
+   [
+    645.632,
+    -36.17,
+    78.355
+   ]
+  ],
+  [
+   "Lobby",
+   [
+    627.951,
+    -36.11,
+    79.204
+   ]
+  ],
+  [
+   "Lobby stair foot",
+   [
+    629.554,
+    -36.11,
+    90.153
+   ]
+  ],
+  [
+   "Lobby stair head",
+   [
+    629.242,
+    -30.58,
+    81.659
+   ]
+  ],
+  [
+   "Court",
+   [
+    598.707,
+    -36.05,
+    81.279
+   ]
+  ],
+  [
+   "Bleacher aisle foot",
+   [
+    587.703,
+    -36.11,
+    73.177
+   ]
+  ],
+  [
+   "Bleacher aisle head",
+   [
+    572.113,
+    -27.96,
+    73.75
+   ]
+  ],
+  [
+   "Bleacher aisle foot",
+   [
+    588.327,
+    -36.11,
+    90.166
+   ]
+  ],
+  [
+   "Bleacher aisle head",
+   [
+    572.737,
+    -27.96,
+    90.738
+   ]
+  ],
+  [
+   "Bleacher aisle foot",
+   [
+    609.712,
+    -36.11,
+    89.381
+   ]
+  ],
+  [
+   "Bleacher aisle head",
+   [
+    625.302,
+    -27.96,
+    88.808
+   ]
+  ],
+  [
+   "Bleacher aisle foot",
+   [
+    609.088,
+    -36.11,
+    72.392
+   ]
+  ],
+  [
+   "Bleacher aisle head",
+   [
+    624.678,
+    -27.96,
+    71.819
+   ]
+  ],
+  [
+   "Team lockers",
+   [
+    589.256,
+    -36.06,
+    123.654
+   ]
+  ],
+  [
+   "Team lockers",
+   [
+    610.793,
+    -36.06,
+    137.874
+   ]
+  ],
+  [
+   "Weight room",
+   [
+    607.244,
+    -36.11,
+    122.994
+   ]
+  ],
+  [
+   "West concourse",
+   [
+    570.021,
+    -36.11,
+    90.338
+   ]
+  ],
+  [
+   "Jowers passage",
+   [
+    598.279,
+    -36.11,
+    151.342
+   ]
+  ],
+  [
+   "Cell",
+   [
+    593.828,
+    -36.055,
+    73.753
+   ]
+  ],
+  [
+   "Cell",
+   [
+    594.393,
+    -36.055,
+    89.143
+   ]
+  ],
+  [
+   "Cell",
+   [
+    603.022,
+    -36.055,
+    73.415
+   ]
+  ],
+  [
+   "Cell",
+   [
+    603.587,
+    -36.055,
+    88.805
+   ]
+  ],
+  [
+   "Guard stair foot",
+   [
+    599.235,
+    -36.055,
+    94.268
+   ]
+  ],
+  [
+   "Guard stair head",
+   [
+    595.037,
+    -33.555,
+    94.422
+   ]
+  ],
+  [
+   "Guard platform",
+   [
+    593.438,
+    -33.555,
+    94.481
+   ]
+  ],
+  [
+   "Guard stair foot",
+   [
+    598.18,
+    -36.055,
+    68.29
+   ]
+  ],
+  [
+   "Guard stair head",
+   [
+    602.378,
+    -33.555,
+    68.135
+   ]
+  ],
+  [
+   "Guard platform",
+   [
+    603.976,
+    -33.555,
+    68.077
+   ]
+  ],
+  [
+   "Mess table",
+   [
+    598.707,
+    -35.145,
+    81.279
+   ]
+  ]
+ ],
+ "firstSet": 472,
+ "panels": 511
+}

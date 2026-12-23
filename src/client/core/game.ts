@@ -1,0 +1,193 @@
+import * as THREE from 'three/webgpu';
+import { quantizeInput } from '../../shared/codec.ts';
+import { ANIMS, TICK_DT, TIERS } from '../../shared/constants.ts';
+import { eyeHeight, flatWorld } from '../../shared/movement.ts';
+import { Button, type SimEvent, type TierName, type Transport, type Vec3 } from '../../shared/types.ts';
+import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
+import { aimPoint, anglesTo, direction, steer } from './aim.ts';
+import { InstallError, openAssets } from './assets.ts';
+import { ChaseCamera } from './camera.ts';
+import type { ClientContext } from './context.ts';
+import { debugBodies } from './debug.ts';
+import { Input } from './input.ts';
+import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
+import { createModules } from './modules.ts';
+import { Predictor, Stepper } from './predict.ts';
+import { after, finish, save } from './save.ts';
+import { settings } from './settings.ts';
+import { soloTransport, type SoloTransport } from './solo.ts';
+import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
+
+const DEATH = ANIMS.indexOf('death');
+const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
+
+function pickTier(params: URLSearchParams): TierName {
+  const asked = (params.get('tier') ?? settings.tier) as TierName;
+  if (TIERS.includes(asked)) return asked;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  return cores >= 10 ? 'high' : cores > 8 ? 'medium' : 'low';
+}
+
+const reasons: Partial<Record<string, string>> = {
+  full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Reload to update the game.',
+  'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.',
+};
+const explain = (error: unknown) => (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
+
+export async function run(params: URLSearchParams) {
+  const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+  const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
+  const online = params.has('host') || params.has('join');
+  let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
+  let card = testing ? null : titleCard(ui, params.has('join') ? '' : missionId);
+  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
+
+  async function start() {
+    const tier = pickTier(params);
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    const [assets] = await Promise.all([openAssets(tier, params), renderer.init()]);
+
+    let net: NetTransport | null = null, solo: SoloTransport | null = null;
+    if (online) {
+      const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
+      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, character: save.character, name: save.name, token: room && room.code === code ? room.token : undefined });
+      missionId = net.mission;
+      // From here a reload comes back to the same place in the same room.
+      history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
+      if (params.has('join')) { card?.open(false); card = titleCard(ui, missionId); }
+    }
+    if (playing) await assets.ensure(missionId, (done, total) => card?.progress((done / Math.max(1, total)) * 0.8));
+    const level = playing ? await loadLevel(missionId, assets) : null;
+    if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
+    const transport: Transport = net ?? solo!;
+
+    const ctx: ClientContext = {
+      renderer, tier, transport, params, assets, level, ui,
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(60, 1, 0.08, 6000),
+      environment: { weather: 'clear', hour: 8, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] },
+      world: level ? worldQuery(level.world) : { groundHeight: () => 0, raycast: () => null },
+      draw: null, snapshot: null, previous: null, alpha: 0, local: null,
+    };
+    ctx.camera.position.set(0, 1.7, 4);
+
+    const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
+    const predictor = new Predictor(level && (level.ground || level.tiles.length) ? level.world : flatWorld);
+    view.yaw = level?.mission.yaw ?? 0;
+    const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
+    input.slots = guns.length;
+
+    let snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
+    let pending: SimEvent[] = [];
+    transport.onSnapshot((snapshot) => {
+      ctx.previous = ctx.snapshot ?? snapshot;
+      ctx.snapshot = snapshot;
+      snapshotTime = performance.now();
+      const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
+      if (me) predictor.answer(me);
+      if (snapshot.weather) ctx.environment.weather = snapshot.weather;
+      if (snapshot.hour !== undefined) ctx.environment.hour = snapshot.hour;
+    });
+    transport.onEvents((events) => { pending.push(...events); });
+
+    const modules = await createModules(params);
+    for (const [i, module] of modules.entries()) { await module.init(ctx); card?.progress(0.8 + (0.2 * (i + 1)) / modules.length); }
+    const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
+    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; for (const module of modules) module.reset?.(broken, ctx); };
+    solo?.onReset(reset);
+    // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
+    net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
+    net?.onStatus((status, reason) => { if (status === 'closed') { over = true; titleCard(ui, '').fail(reasons[reason ?? 'unreachable'] ?? 'Disconnected.'); document.exitPointerLock(); } });
+
+    const resize = () => {
+      const { innerWidth: w, innerHeight: h } = window;
+      ctx.camera.aspect = w / h;
+      ctx.camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      for (const module of modules) module.resize?.(w, h, ctx);
+    };
+    window.addEventListener('resize', resize);
+    resize();
+
+    const pause = testing ? null : pauseScreen(ui, { resume: () => { void input.capture(); }, code: () => net?.code ?? null });
+    if (pause) document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === canvas;
+      if (over || waiting) return;
+      pause.show(!locked);
+      // Friends keep playing while one of them is in the menu.
+      paused = !locked && !net;
+    });
+
+    function step() {
+      const buttons = input.take(), me = predictor.current;
+      let yaw = view.yaw, pitch = view.pitch, moveX = input.moveX, moveY = input.moveY;
+      if (me && ctx.local) {
+        const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
+        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch), eye);
+        ctx.local.aim = aim;
+        if (me.vehicle === null) {
+          [yaw, pitch] = anglesTo(eye, aim);
+          [moveX, moveY] = steer(moveX, moveY, view.yaw, yaw);
+        }
+      }
+      let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons, weaponSlot: input.slot };
+      if (net) frame = quantizeInput(frame);
+      predictor.step(frame);
+      transport.send(frame);
+    }
+
+    function complete() {
+      over = true;
+      finish(missionId);
+      document.exitPointerLock();
+      const next = after(missionId);
+      const proceed = next && (net ? (net.playerId === Math.min(...net.roster.map((r) => r.id)) ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
+      setTimeout(() => endScreen(ui, next, proceed || null), 2500);
+    }
+
+    function react(events: SimEvent[]) {
+      if (level) applyDamage(level.world, events);
+      const me = predictor.current;
+      for (const e of events) {
+        if (e.type === 'shot' && e.shooter === transport.playerId) view.shot(e.weapon, me?.aiming ?? false);
+        else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
+        else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
+        else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
+        else if (e.type === 'mission' && e.phase === 'complete' && !over && !testing) complete();
+      }
+    }
+
+    let last = performance.now(), wasSwapping = false;
+    renderer.setAnimationLoop(() => {
+      const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (net) {
+        net.pump(now);
+        const self = net.self;
+        if (self && self.ackSeq !== confirmed) { confirmed = self.ackSeq; predictor.answer(self); }
+      }
+      if (playing) view.turn(...input.poll(dt, view.zoom));
+      const swapping = input.isHeld(Button.swapShoulder);
+      if (swapping && !wasSwapping) view.shoulder = view.shoulder === 1 ? -1 : 1;
+      wasSwapping = swapping;
+      // Solo time stands still behind the title card and the pause menu, except for the first step that fills the picture.
+      if ((!paused && !waiting) || !ctx.snapshot) for (let n = stepper.advance(dt); n > 0; n--) step();
+      ctx.alpha = Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
+      if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
+      const me = predictor.current;
+      if (playing && me) {
+        const position = predictor.show(dt, stepper.alpha);
+        view.update(dt, me, position, level?.world ?? null, ctx.camera);
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
+        local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
+      }
+      drawBodies?.();
+      for (const module of modules) module.update?.(dt, ctx);
+      if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
+    });
+
+    // Read by the bench and by automated checks.
+    Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
+    if (card) { await card.open(true); void input.capture(); waiting = false; }
+  }
+}

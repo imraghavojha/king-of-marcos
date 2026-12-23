@@ -1,0 +1,215 @@
+import { TICK_DT as dt } from './constants.ts';
+import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
+
+export interface MovementWorld {
+  groundHeight(x: number, z: number, maxY: number): number;
+  blocked?(x: number, y: number, z: number, radius: number, height: number): boolean;
+  waterHeight?(x: number, z: number): number;
+  ladder?(x: number, y: number, z: number): boolean;
+}
+export interface Motion {
+  buttons: number;
+  ticks: number;
+  cooldown: number;
+  grace: number;
+  buffered: number;
+  action: 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
+  x: number;
+  y: number;
+  z: number;
+}
+export const flatWorld: MovementWorld = { groundHeight: () => 0 };
+export const newMotion = (): Motion => ({
+  buttons: 0,
+  ticks: 0,
+  cooldown: 0,
+  grace: 0,
+  buffered: 0,
+  action: '',
+  x: 0,
+  y: 0,
+  z: 0,
+});
+
+export function eyeHeight(p: PlayerState) {
+  switch (p.stance) {
+    case 'slide':
+    case 'dive':
+    case 'downed':
+      return 0.72;
+    case 'crouch':
+      return 1.13;
+    case 'dead':
+      return 0.22;
+    default:
+      return 1.59;
+  }
+}
+
+/** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
+export function stepMovement(
+  state: PlayerState,
+  input: InputFrame,
+  world: MovementWorld = flatWorld,
+  out?: PlayerState,
+): PlayerState {
+  const p = out ?? { ...state, position: [...state.position] as Vec3, velocity: [...state.velocity] as Vec3 };
+  if (p !== state) {
+    const position = p.position,
+      velocity = p.velocity,
+      motion = out?.motion ?? newMotion();
+    Object.assign(p, state);
+    p.position = position;
+    p.velocity = velocity;
+    for (let i = 0; i < 3; i++) {
+      position[i] = state.position[i];
+      velocity[i] = state.velocity[i];
+    }
+    p.motion = Object.assign(motion, state.motion ?? newMotion());
+  }
+  const m = (p.motion ??= newMotion());
+  if (p.netTicks) p.netTicks--;
+  if (p.markedTicks) p.markedTicks--;
+  if (p.blindTicks) p.blindTicks--;
+  const trapped = !!p.netTicks;
+  const b = trapped ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
+    pressed = b & ~m.buttons;
+  m.buttons = input.buttons;
+  p.ackSeq = input.seq;
+  p.yaw = input.yaw;
+  p.pitch = input.pitch;
+  p.aiming = !!(b & B.aim);
+  if (p.stance === 'dead' || p.vehicle !== null) return p;
+  const pos = p.position,
+    v = p.velocity;
+  const x = pos[0],
+    y = pos[1],
+    z = pos[2];
+  const down = p.stance === 'downed',
+    low = !!(b & B.crouch);
+  const ground = world.groundHeight(x, z, y + 0.39);
+  const wet = (world.waterHeight?.(x, z) ?? -Infinity) - y;
+  const grounded = y <= ground + 0.055 && v[1] <= 0;
+  const sin = Math.sin(p.yaw),
+    cos = Math.cos(p.yaw);
+  const len = Math.sqrt(input.moveX ** 2 + input.moveY ** 2);
+  const dx = (input.moveX * cos - input.moveY * sin) / Math.max(1, len);
+  const dz = (-input.moveX * sin - input.moveY * cos) / Math.max(1, len);
+  const sprint = !!(b & B.sprint) && !p.aiming && input.moveY > 0.2 && wet < 0.32;
+  m.grace = grounded ? 3 : Math.max(0, m.grace - 1);
+  m.buffered = pressed & B.jump ? 4 : Math.max(0, m.buffered - 1);
+  if (m.cooldown) --m.cooldown;
+  if (down || trapped) {
+    m.ticks = m.buffered = 0;
+    m.action = '';
+  }
+  if (!down && !trapped && world.ladder?.(x, y, z) && !(b & B.jump) && (input.moveY || m.action === 'ladder')) {
+    p.stance = 'mantle';
+    m.action = 'ladder';
+    m.ticks = 0;
+    v[0] = v[2] = 0;
+    v[1] = input.moveY * 3.3;
+    pos[1] = Math.max(ground, y + v[1] * dt);
+    return p;
+  }
+  const radius = 0.31;
+  if (!m.ticks) {
+    if (m.action === 'ladder') m.grace = 2;
+    m.action = '';
+    if (m.buffered && m.grace) {
+      const tx = x - sin * 0.86,
+        tz = z - cos * 0.86;
+      let top = world.groundHeight(tx, tz, y + 1.94);
+      // Probe the intervening span too, so a narrow rail can be vaulted.
+      for (let d = 0.3; d < 0.86; d += 0.09)
+        top = Math.max(top, world.groundHeight(x - sin * d, z - cos * d, y + 1.94));
+      m.grace = m.buffered = 0;
+      if (
+        top > y + 0.39 &&
+        top <= y + 1.94 &&
+        !world.blocked?.(tx, top, tz, radius, 1.75) &&
+        !world.blocked?.(x, top, z, radius, 1.75)
+      ) {
+        m.action = top - y < 1.1 ? 'vault' : 'climb';
+        m.ticks = m.action === 'vault' ? 9 : 16;
+        m.x = tx;
+        m.z = tz;
+        m.y = top;
+      } else v[1] = wet > 0.4 ? 4.1 : 6.05;
+    } else if (
+      !down &&
+      grounded &&
+      !m.cooldown &&
+      wet < 0.45 &&
+      (pressed & B.dive || (pressed & B.crouch && (sprint || v[0] ** 2 + v[2] ** 2 > 31)))
+    ) {
+      const dive = !!(pressed & B.dive);
+      m.action = dive ? 'dive' : 'slide';
+      m.ticks = dive ? 14 : 18;
+      m.cooldown = 30;
+      const speed = dive ? 9 : 10.2;
+      v[0] = (len > 0.1 ? dx : -sin) * speed;
+      v[2] = (len > 0.1 ? dz : -cos) * speed;
+      v[1] = dive ? 3.8 : 0;
+    }
+  }
+  if (m.ticks && (m.action === 'vault' || m.action === 'climb')) {
+    const lift = m.ticks > (m.action === 'vault' ? 5 : 8);
+    const vy = lift ? Math.min(0.24, m.y - y) : m.y - y;
+    const vx = lift ? 0 : (m.x - x) / m.ticks,
+      vz = lift ? 0 : (m.z - z) / m.ticks;
+    if (world.blocked?.(x + vx, y + vy, z + vz, radius, 1.75)) m.ticks = 0;
+    else {
+      v[0] = vx / dt;
+      v[1] = vy / dt;
+      v[2] = vz / dt;
+      pos[0] += vx;
+      pos[1] += vy;
+      pos[2] += vz;
+      p.stance = --m.ticks ? 'mantle' : 'stand';
+      return p;
+    }
+  }
+  const crouch = low || world.blocked?.(x, y, z, radius, 1.75);
+  const height = down || m.ticks ? 0.89 : crouch ? 1.29 : 1.75;
+  if (m.ticks) {
+    const drag = m.action === 'dive' ? 0.994 : 0.953;
+    v[0] *= drag;
+    v[2] *= drag;
+    p.stance = m.action === 'slide' ? 'slide' : 'dive';
+    --m.ticks;
+  } else {
+    const speed =
+      (trapped ? 0.32 : down ? 1.3 : crouch ? 2.65 : p.aiming ? 3.1 : sprint ? 7.65 : 4.8) *
+      (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
+    const a = grounded ? (len ? 0.49 : 0.64) : 0.091;
+    v[0] += (dx * speed - v[0]) * a;
+    v[2] += (dz * speed - v[2]) * a;
+    p.stance = down ? 'downed' : crouch ? 'crouch' : 'stand';
+  }
+  // Split axes let the capsule slide along a wall without catching door jambs.
+  for (let axis = 0; axis <= 2; axis += 2) {
+    const nx = pos[0] + (axis === 0 ? v[0] * dt : 0),
+      nz = pos[2] + (axis === 2 ? v[2] * dt : 0);
+    const floor = world.groundHeight(nx, nz, y + 0.39);
+    if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) v[axis] = 0;
+    else pos[axis] += v[axis] * dt;
+  }
+  v[1] -= 18 * dt;
+  const floor = world.groundHeight(pos[0], pos[2], y + 0.39);
+  const ny = y + v[1] * dt;
+  if (ny <= floor || (grounded && v[1] <= 0 && y - floor < 0.4)) {
+    if (!down && (v[1] < -10 || (m.action === 'dive' && v[1] < -2))) {
+      m.action = 'roll';
+      m.ticks = 8;
+      p.stance = 'dive';
+    }
+    pos[1] = floor;
+    v[1] = 0;
+  } else {
+    if (v[1] > 0 && world.blocked?.(pos[0], ny, pos[2], radius, height)) v[1] = 0;
+    else pos[1] = ny;
+    if (!down && !m.ticks) p.stance = 'air';
+  }
+  return p;
+}

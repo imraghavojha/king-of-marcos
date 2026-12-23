@@ -1,0 +1,272 @@
+import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
+import { MAX_PLAYERS } from '../shared/constants.ts';
+import { newMotion } from '../shared/movement.ts';
+import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { loadCityTile } from '../shared/city-load.ts';
+import { loadHeight, type HeightField } from '../shared/height.ts';
+import type { CompiledBuilding, Panel } from '../shared/city.ts';
+import { direct } from './director.ts';
+import { specialistTick } from './specialists.ts';
+import { armyTick } from './army.ts';
+import { hazards, hurt, wound } from './combat.ts';
+import type { Mission } from './mission.ts';
+import { Crowd } from './navigation.ts';
+import { inventory, playerTick } from './players.ts';
+import { Runtime } from './runtime.ts';
+import { initial, LIMIT, type State } from './state.ts';
+import { drive, exit } from './vehicles.ts';
+import { World } from './world.ts';
+export { emptySoldiers } from './state.ts';
+export type {
+  Mission,
+  Action,
+  MissionContext,
+  Spawn,
+  Objective,
+  Contingent,
+  Director,
+  Encounter,
+  Prop,
+  BossPhase,
+} from './mission.ts';
+
+type Member = SessionConfig['players'][number];
+export interface SimOptions {
+  mission?: Mission;
+  buildings?: readonly CompiledBuilding[];
+  tiles?: readonly ArrayBuffer[];
+  ground?: HeightField | ArrayBuffer;
+  capacity?: number;
+}
+export interface Checkpoint {
+  mission: string;
+  state: State;
+}
+export interface Sim {
+  input(player: PlayerId, frame: InputFrame): void;
+  /** Borrowed until next tick. Copy before storing or queueing asynchronously. */
+  tick(): { snapshot: Snapshot; events: SimEvent[] };
+  join(member: Member): boolean;
+  leave(id: PlayerId): void;
+  save(): Checkpoint;
+  restore(checkpoint?: Checkpoint): void;
+}
+const missions = new Map<string, Mission>();
+export function registerMission(mission: Mission) {
+  missions.set(mission.id, mission);
+}
+
+export class Game implements Sim {
+  lag: { rewind(player: number, id: number, out: Float32Array): boolean } | null = null;
+  past = new Float32Array(4);
+  get viewDistance() {
+    return this.s.weather === 'fog' ? 95 : 500;
+  }
+  addPlayer(member: Member) {
+    this.join(member);
+  }
+  removePlayer(id: number) {
+    this.leave(id);
+  }
+  s: State;
+  mission: Mission;
+  world: World;
+  crowd = new Crowd();
+  steering = { x: 0, z: 0, pace: 0 };
+  runtime: Runtime;
+  events: SimEvent[] = [];
+  private checkpoint?: Checkpoint;
+  private restored = false;
+  private output: { snapshot: Snapshot; events: SimEvent[] };
+  private roster = new Map<number, Member>();
+  constructor(config: SessionConfig, opts: SimOptions = {}) {
+    this.mission = opts.mission ??
+      missions.get(config.mission) ?? {
+        id: config.mission,
+        start: [0, 0, 0],
+        areas: {},
+        objectives: [],
+      };
+    const buildings = [...(opts.buildings ?? [])];
+    if (opts.tiles) for (const tile of opts.tiles) buildings.push(...loadCityTile(tile).buildings);
+    this.world = new World(
+      buildings,
+      opts.ground instanceof ArrayBuffer ? loadHeight(opts.ground) : opts.ground,
+      this.mission.ladders,
+    );
+    this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
+    for (const member of config.players) this.join(member);
+    this.runtime = new Runtime(this);
+    this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
+    for (const prop of this.mission.props ?? [])
+      this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
+    this.runtime.run(this.mission.setup);
+    if (this.mission.objectives.length) this.runtime.begin(0);
+    this.s.checkpoint = false;
+    if (this.mission.objectives.length) this.checkpoint = this.save();
+    this.output = {
+      snapshot: {
+        tick: 0,
+        players: this.s.players,
+        vehicles: this.s.vehicles,
+        soldiers: this.s.army.view,
+        objective: this.s.objective,
+      },
+      events: this.events,
+    };
+  }
+  point(at: string | Vec3) {
+    return typeof at === 'string' ? this.mission.areas[at].center : at;
+  }
+  random() {
+    let x = this.s.seed | 0;
+    x = Math.imul(x, 1664525) + 1013904223;
+    return (this.s.seed = x >>> 0);
+  }
+  playerIndex(id: number) {
+    const ps = this.s.players;
+    for (let i = 0; i < ps.length; i++) if (ps[i].id === id) return i;
+    return -1;
+  }
+  join(member: Member) {
+    const s = this.s,
+      i = s.players.length;
+    if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
+    this.roster.set(member.id, member);
+    const [x, y, z] = s.time && s.players.length ? s.players[0].position : this.mission.start;
+    const yaw = this.mission.yaw ?? 0,
+      side = i % 2 ? 1 : -1;
+    let X = x + side * Math.ceil(i / 2) * 1.22;
+    if (this.world.blocked(X, y, z, 0.31, 1.75)) X = x;
+    const guns = this.mission.weapons?.length
+      ? [...this.mission.weapons]
+      : (['pistol', 'pumpShotgun', 'huntingRifle', 'knife'] as const);
+    const weapon = guns[0],
+      ammo = WEAPON_STATS[weapon].magazine;
+    s.players.push({
+      id: member.id,
+      character: member.character,
+      position: [X, Math.max(y, this.world.groundHeight(X, z, y + 0.4)), z],
+      velocity: [0, 0, 0],
+      yaw,
+      pitch: 0,
+      stance: 'stand',
+      health: 100,
+      weapon,
+      ammo,
+      reserve: startingReserve(weapon),
+      reloading: false,
+      aiming: false,
+      vehicle: null,
+      ackSeq: 0,
+      motion: newMotion(),
+    });
+    s.kit.push(inventory([...guns], yaw));
+    return true;
+  }
+  leave(id: number) {
+    this.roster.delete(id);
+    const i = this.playerIndex(id);
+    if (i < 0) return;
+    exit(this, this.s.players[i]);
+    this.s.players.splice(i, 1);
+    this.s.kit.splice(i, 1);
+  }
+  input(id: number, frame: InputFrame) {
+    const i = this.playerIndex(id);
+    if (i < 0) return;
+    const f = this.s.kit[i].frame;
+    f.seq = frame.seq;
+    f.buttons = frame.buttons | 0;
+    f.weaponSlot = frame.weaponSlot | 0;
+    f.moveX = Math.min(1, Math.max(-1, frame.moveX || 0));
+    f.moveY = Math.min(1, Math.max(-1, frame.moveY || 0));
+    f.pitch = Math.max(-1.56, Math.min(1.56, frame.pitch || 0));
+    f.yaw = Number.isFinite(frame.yaw) ? frame.yaw : 0;
+  }
+  save() {
+    return { mission: this.mission.id, state: structuredClone(this.s) };
+  }
+  restore(checkpoint = this.checkpoint) {
+    if (!checkpoint) return;
+    if (checkpoint.mission !== this.mission.id || checkpoint.state.hp.length !== this.world.hp.length)
+      throw new Error('Checkpoint level mismatch');
+    this.s = structuredClone(checkpoint.state);
+    this.world.hp = this.s.hp;
+    this.world.revision++;
+    for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
+    for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
+    this.events.length = 0;
+    this.restored = true;
+  }
+  crush(p: Panel) {
+    const s = this.s,
+      a = s.army,
+      b = a.view;
+    const [x, y, z] = p.center,
+      c = Math.cos(p.yaw),
+      sin = Math.sin(p.yaw);
+    const under = (u: number, h: number, v: number) =>
+      h < y &&
+      y - h < 12 &&
+      Math.abs((u - x) * c - (v - z) * sin) < p.half[0] + 0.36 &&
+      Math.abs((v - z) * c + (u - x) * sin) < p.half[2] + 0.36;
+    for (let i = 0; i < b.count; i++)
+      if (a.hp[i] > 0 && under(b.x[i], b.y[i], b.z[i])) wound(this, i, Math.max(115, p.mass), [0, -9, 0], 'crush');
+    for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
+  }
+  tick() {
+    if (this.output.snapshot.tick !== 0) this.events.length = 0;
+    if (this.s.retry) this.restore();
+    if (this.restored) {
+      this.restored = false;
+      this.events.push({ type: 'mission', id: this.mission.id, phase: 'restore' });
+    }
+    const s = this.s;
+    s.time++;
+    s.noise = 0;
+    for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    drive(this);
+    if (s.props.length)
+      for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
+    hazards(this);
+    specialistTick(this);
+    armyTick(this);
+    direct(this);
+    if (s.objective) this.runtime.advance();
+    if (this.checkpoint && s.players.length) {
+      let dead = true;
+      for (let i = 0; i < s.players.length; i++)
+        if (s.players[i].stance !== 'dead') {
+          dead = false;
+          break;
+        }
+      if (dead) s.retry = true;
+    }
+    if (s.checkpoint) {
+      s.checkpoint = false;
+      for (const k of s.kit) k.self = true;
+      this.checkpoint = this.save();
+    }
+    const snap = this.output.snapshot;
+    snap.tick = s.time;
+    snap.players = s.players;
+    snap.soldiers = s.army.view;
+    snap.vehicles = s.vehicles;
+    snap.objective = s.objective;
+    snap.pickups = s.pickups;
+    snap.fires = s.fires;
+    snap.weather = s.weather;
+    snap.hour = s.hour;
+    snap.duel = s.duel;
+    snap.props = s.props;
+    snap.bossPhase = this.runtime.phase;
+    snap.smoke = s.smoke;
+    snap.birds = s.birds;
+    snap.lightsOut = s.lightsOut;
+    return this.output;
+  }
+}
+export async function createSim(config: SessionConfig, options?: SimOptions): Promise<Game> {
+  return new Game(config, options);
+}

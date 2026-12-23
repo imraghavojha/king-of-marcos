@@ -1,0 +1,71 @@
+import * as THREE from 'three/webgpu';
+import type { SimEvent, Vec3 } from '../../../shared/types.ts';
+import type { ClientContext, ClientModule } from '../../core/context.ts';
+import { PlantBatch } from './batch.ts';
+import { Damage } from './damage.ts';
+import { loadCover, loadInstances, loadPlants, loadTextureArray } from './data.ts';
+import { Grass } from './grass.ts';
+import { Impostors, bakeImpostors } from './impostors.ts';
+import { plantMaterial, renderApi, shared, type Node } from './materials.ts';
+import { Particles } from './particles.ts';
+import { standIn, type StandIn } from './standin.ts';
+import { TIERS } from './tiers.ts';
+import { readTrunks, type Trunks } from './trunks.ts';
+
+const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [1500, 0.9], suburban: [2600, 1.05], golfCart: [450, 0.65], dirtBike: [230, 0.4], bus: [12000, 1.3], glassBoat: [6000, 1.6], horse: [560, 0.4] };
+
+export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; report(): Record<string, number> }
+
+export function create(): Vegetation {
+  let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; const group = new THREE.Group(); group.name = 'vegetation';
+  const steps = new Float32Array(65536 * 2);
+  const self: Vegetation = {
+    name: 'vegetation', group, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
+    async init(ctx) {
+      const tier = TIERS[ctx.tier], started = performance.now();
+      const [plants, instances, cover, trunkFile, foliage, bark, foliageNormal, barkNormal] = await Promise.all([loadPlants(ctx), loadInstances(ctx), loadCover(ctx), ctx.assets.buffer('vegetation/trunks.bin'), loadTextureArray(ctx, `foliage_colour_${tier.foliage}`, true), loadTextureArray(ctx, `bark_colour_${tier.bark}`, true),
+        tier.normals ? loadTextureArray(ctx, `foliage_normal_${tier.foliage}`, false) : null, tier.normals ? loadTextureArray(ctx, `bark_normal_${tier.bark}`, false) : null]);
+      if (ctx.params.get('only') === 'vegetation') standin = await standIn(ctx, cover);
+      const ground = (x: number, z: number) => ctx.world.groundHeight(x, z), webgpu = (ctx.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true, textures = { foliage, foliageNormal, bark, barkNormal };
+      trunks = readTrunks(trunkFile); particles = new Particles(tier.leaves, foliage, 15, ground); damage = new Damage(plants, instances, trunks, particles, ground);
+      batch = new PlantBatch(plants, instances, tier, damage, { bark: plantMaterial('bark', textures, damage.texture), leaf: plantMaterial('leaf', textures, damage.texture) }, webgpu);
+      const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
+      grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); batch.mainCamera = far.mainCamera = ctx.camera;
+      group.add(...batch.meshes, far.mesh, ...grass.meshes, particles.solid, particles.glow); ctx.scene.add(group);
+      if (ctx.params.get('only')?.split(',').includes('render') !== false) {
+        const api = await renderApi; api?.markStatic?.(far.mesh); for (const m of batch.meshes) api?.markStatic?.(m);
+        const redraw = (x: number, y: number, z: number, r: number) => { try { api?.render?.staticChanged?.(new THREE.Box3(new THREE.Vector3(x - r, y - 3, z - r), new THREE.Vector3(x + r, y + r * 1.5, z + r))); } catch { /* the renderer may not be up yet */ } }; damage.onMoved = redraw; damage.lamp = (o: Node) => api?.render?.lights?.add(o) ?? null;
+      }
+      memory = plants.bytes + instances.data.byteLength + cover.cells.byteLength + atlas.bytes + [foliage, bark, foliageNormal, barkNormal].reduce((n, t) => n + ((t?.userData.bytes as number) ?? 0), 0); void started;
+    },
+    update(dt, ctx) {
+      const env = ctx.environment, cam = ctx.camera; cam.updateMatrixWorld(); standin?.follow();
+      shared.eye.value.setFromMatrixPosition(cam.matrixWorld); shared.wind.value.set(...env.wind); shared.wet.value = env.wetness; shared.snow.value = env.snow; shared.clockBefore.value = shared.clock.value; shared.clock.value += dt; shared.pixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (cam.zoom * ctx.renderer.domElement.height);
+      shared.jitter.value = ctx.draw ? (batch.frame % 32) * 5.588238 : 0; batch.frame++; movers(ctx); damage.update(dt, env.wetness, Math.min(Math.hypot(...env.wind) / 10, 1)); particles.update(dt, env.wind); grass.update(dt, cam, env.wind);
+      // A leaf or two comes down on its own, more in a gust.
+      if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }
+    },
+    events(list, ctx) { for (const e of list) handle(e, ctx); },
+    report: () => ({ near: batch.stats.instances, nearTriangles: batch.stats.triangles, far: far.visible, grassPatches: grass.patches, grassTriangles: grass.triangles, megabytes: Math.round(memory / 1e5) / 10 }),
+  };
+
+  function particlesNear(x: number, z: number): void { let found = false; for (const i of trunks.cells.get((Math.floor(x / 16) + 4096) * 16384 + Math.floor(z / 16) + 4096) ?? []) if (!found) { found = true; damage.shake(i, 2); } }
+
+  function handle(e: SimEvent, _ctx: ClientContext): void {
+    if (e.type === 'impact' && (e.surface === 'wood' || e.surface === 'foliage')) damage.impact(e.position, e.normal, e.energy, e.surface === 'wood');
+    else if (e.type === 'explosion') damage.explosion(e.position, e.radius, e.kind === 'firePot' || e.kind === 'propane');
+  }
+
+  /** People, horses and vehicles bend the grass; vehicles also push trees over. */
+  function movers(ctx: ClientContext): void {
+    const s = ctx.snapshot; if (!s) return; const eye = shared.eye.value as THREE.Vector3, near: { x: number; z: number; radius: number; d: number }[] = [], see = (x: number, z: number, radius: number) => { const d = Math.hypot(x - eye.x, z - eye.z); if (d < 28) near.push({ x, z, radius, d }); };
+    for (const p of s.players) see(p.position[0], p.position[2], 0.55);
+    for (const v of s.vehicles) see(v.position[0], v.position[2], (MASS[v.kind]?.[1] ?? 1) + 0.6);
+    for (let i = 0; i < s.soldiers.count; i++) see(s.soldiers.x[i], s.soldiers.z[i], 0.5);
+    near.sort((a, b) => a.d - b.d); grass.setMovers(near); if (s.tick === tick) return; tick = s.tick;
+    const step = (slot: number, x: number, z: number, radius: number, weight: number) => { const dx = x - steps[slot * 2], dz = z - steps[slot * 2 + 1], l = Math.hypot(dx, dz); if (l < 0.35) return; steps[slot * 2] = x; steps[slot * 2 + 1] = z; if (l < 6) grass.press(x, z, dx, dz, radius, weight); };
+    for (const p of s.players) step(65000 + p.id, p.position[0], p.position[2], 0.32, 0.10); for (let i = 0; i < s.soldiers.count; i++) step(s.soldiers.id[i] % 60000, s.soldiers.x[i], s.soldiers.z[i], s.soldiers.flags[i] & 8 ? 0.5 : 0.34, s.soldiers.flags[i] & 8 ? 0.3 : 0.12);
+    for (const v of s.vehicles) { const [mass, half] = MASS[v.kind] ?? [1500, 1]; step(60000 + (v.id % 5000), v.position[0], v.position[2], half, 0.55); const speed = Math.hypot(v.velocity[0], v.velocity[2]), ahead = speed > 0.1 ? half * 1.7 / speed : 0; damage.ram(v.id, [v.position[0] + v.velocity[0] * ahead, v.position[1], v.position[2] + v.velocity[2] * ahead] as Vec3, v.velocity, mass, half); }
+  }
+  return self;
+}

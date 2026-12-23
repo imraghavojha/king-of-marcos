@@ -1,0 +1,121 @@
+// The mix, in one table. Every recording is stored at a level that suits its kind (a gun near -10 dB, a footstep
+// near -22), so `gain` is only a trim. The first rule whose prefix matches a sound id wins.
+
+export type Bus = 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
+
+export interface Spec {
+  /** Decibels added at the reference distance. */
+  gain: number;
+  /** Metres inside which it does not get louder. */
+  ref: number;
+  /** 1 halves with each doubling of distance. Lower carries further. */
+  roll: number;
+  bus: Bus;
+  /** 0 to 10. Low ones give way first when voices run out. */
+  priority: number;
+  /** Most copies at once. */
+  max: number;
+  /** Share sent to the reverb. */
+  send: number;
+  /** Random pitch spread, as a share. */
+  vary: number;
+}
+
+const rule = (prefix: string, gain: number, ref: number, roll: number, bus: Bus, priority: number, max: number, send = 0.25, vary = 0.04): [string, Spec] =>
+  [prefix, { gain, ref, roll, bus, priority, max, send, vary }];
+
+const RULES: [string, Spec][] = [
+  rule('gun.suppressed', -4, 3, 1, 'loud', 9, 6, 0.3),
+  rule('gun.', 0, 5, 0.72, 'loud', 9, 14, 0.12, 0.025),
+  rule('tail.', -9, 14, 0.55, 'loud', 6, 7, 0, 0.03),
+  rule('mech.', -8, 1.2, 1.2, 'world', 6, 6, 0.2, 0.02),
+  rule('shell.', -15, 1.5, 1.2, 'world', 1, 6, 0.15, 0.1),
+  rule('blast.far', -4, 60, 0.6, 'loud', 7, 4, 0),
+  rule('blast.', 2, 11, 0.72, 'loud', 10, 7, 0.4, 0.06),
+  rule('firework.', -4, 25, 0.6, 'loud', 4, 8, 0.3, 0.1),
+  rule('tinnitus', -6, 1, 1, 'ui', 5, 1, 0, 0),
+  rule('imp.flesh', -5, 3, 0.95, 'world', 5, 6, 0.1, 0.08),
+  rule('imp.plate', -4, 3.5, 0.85, 'world', 6, 6, 0.25, 0.08),
+  rule('imp.', -7, 3, 0.95, 'world', 3, 10, 0.25, 0.08),
+  rule('ricochet', -10, 4, 0.9, 'world', 2, 4, 0.3, 0.1),
+  rule('bullet.', -8, 2, 1, 'world', 5, 5, 0.1, 0.06),
+  rule('blade.', -6, 2.5, 1, 'world', 5, 8, 0.25, 0.07),
+  rule('pole.', -7, 2.5, 1, 'world', 4, 4, 0.2, 0.07),
+  rule('shield.', -4, 3.5, 0.9, 'world', 5, 8, 0.25, 0.08),
+  rule('plate.move', -10, 1.5, 1.1, 'world', 1, 4, 0.1, 0.1),
+  rule('mail.move', -10, 1.5, 1.1, 'world', 1, 4, 0.1, 0.1),
+  rule('plate.', -5, 3, 0.95, 'world', 4, 6, 0.25, 0.08),
+  rule('body.', -7, 2.5, 1, 'world', 3, 6, 0.15, 0.08),
+  rule('volley.', -2, 24, 0.7, 'world', 8, 5, 0.2),
+  rule('arrow.pass', -4, 2.5, 1, 'world', 7, 5, 0.1),
+  rule('bolt.pass', -4, 2.5, 1, 'world', 7, 4, 0.1),
+  rule('arrow.', -8, 2.5, 1, 'world', 2, 8, 0.2, 0.1),
+  rule('crossbow.wind', -5, 3, 1, 'world', 5, 3, 0.2),
+  rule('bow.', -8, 3, 1, 'world', 3, 8, 0.15, 0.1),
+  rule('crossbow.', -4, 4, 0.9, 'world', 6, 6, 0.25),
+  rule('foot.', -7, 1.4, 1.15, 'world', 2, 14, 0.18, 0.08),
+  rule('drum.', -5, 14, 0.75, 'world', 7, 2, 0.35, 0),
+  rule('horn.', 2, 26, 0.6, 'world', 9, 3, 0.35, 0),
+  rule('move.host', -5, 40, 0.5, 'world', 4, 1, 0.05, 0),
+  rule('move.', -3, 7, 0.85, 'world', 5, 7, 0.15, 0),
+  rule('warn.porter', 2, 6, 0.8, 'world', 8, 3, 0.2, 0.05),
+  rule('warn.falconer', 2, 14, 0.7, 'world', 8, 2, 0.35),
+  rule('warn.lantern', 4, 4, 0.9, 'world', 8, 2, 0.35, 0.05),
+  rule('warn.', 2, 7, 0.8, 'world', 8, 3, 0.3, 0.04),
+  rule('siphon.', 0, 7, 0.8, 'world', 8, 2, 0.2, 0),
+  rule('boss.', 4, 12, 0.7, 'world', 9, 2, 0.4, 0),
+  rule('horse.charge', 1, 14, 0.7, 'world', 8, 1, 0.1, 0),
+  rule('horse.herd', -2, 40, 0.5, 'world', 6, 1, 0, 0),
+  rule('horse.', -3, 5, 0.85, 'world', 6, 6, 0.15, 0.05),
+  rule('dog.', -2, 5, 0.85, 'world', 6, 5, 0.3, 0.08),
+  rule('falcon.', -2, 6, 0.9, 'world', 6, 3, 0.2),
+  rule('crowd.', -5, 24, 0.55, 'world', 5, 4, 0.2, 0),
+  rule('collapse.', 3, 28, 0.55, 'loud', 10, 4, 0.35, 0.03),
+  rule('break.', -1, 8, 0.8, 'loud', 7, 7, 0.35, 0.07),
+  rule('ram.', 2, 14, 0.65, 'loud', 9, 2, 0.4),
+  rule('treb.crank', -3, 9, 0.8, 'world', 6, 2, 0.2),
+  rule('treb.', 2, 20, 0.6, 'loud', 9, 3, 0.35),
+  rule('boulder.', 3, 14, 0.6, 'world', 9, 2, 0.1),
+  rule('ballista', 0, 14, 0.7, 'loud', 8, 2, 0.35),
+  rule('tower.', -1, 14, 0.7, 'world', 7, 2, 0.2),
+  rule('fire.', -4, 4, 0.9, 'world', 4, 4, 0.1, 0),
+  rule('rain.', -2, 1, 1, 'bed', 6, 3, 0, 0),
+  rule('thunder.', 0, 1, 1, 'loud', 9, 2, 0, 0.05),
+  rule('wind.', -3, 1, 1, 'bed', 4, 3, 0, 0),
+  rule('tone.', 0, 1, 1, 'bed', 3, 2, 0, 0),
+  rule('birds.', -4, 1, 1, 'bed', 2, 1, 0, 0),
+  rule('night.', -4, 1, 1, 'bed', 2, 1, 0, 0),
+  rule('scriptorium', 0, 6, 0.8, 'bed', 4, 1, 0, 0),
+  rule('river', -3, 12, 0.7, 'bed', 5, 1, 0, 0),
+  rule('lake', 0, 10, 0.7, 'bed', 4, 1, 0, 0),
+  rule('torrent', -1, 22, 0.6, 'bed', 7, 1, 0, 0),
+  rule('neon', -2, 2, 1.1, 'world', 2, 2, 0.05, 0),
+  rule('engine.', -1, 5, 0.8, 'world', 7, 8, 0.12, 0),
+  rule('tire.', -3, 4, 0.9, 'world', 5, 4, 0.1, 0),
+  rule('car.crash', 2, 12, 0.7, 'loud', 9, 2, 0.4),
+  rule('car.', -1, 7, 0.8, 'world', 7, 6, 0.25, 0.06),
+  rule('train.', 0, 60, 0.6, 'world', 5, 1, 0.2, 0),
+  rule('bell.', 2, 40, 0.5, 'world', 9, 2, 0.3, 0),
+  rule('buzzer', -2, 30, 0.6, 'world', 7, 1, 0, 0),
+  rule('heart', 0, 1, 1, 'ui', 9, 1, 0, 0),
+  rule('player.', -2, 2, 1, 'ui', 9, 3, 0.05, 0.04),
+  rule('ui.', 0, 1, 1, 'ui', 10, 3, 0, 0),
+  rule('pickup.', -2, 1.5, 1, 'ui', 7, 2, 0.05, 0.02),
+  rule('line.', 0, 5, 0.6, 'voice', 10, 2, 0.12, 0),
+  rule('player:', 0, 5, 0.7, 'voice', 9, 2, 0.12, 0),
+  rule('v:', 0, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),
+];
+
+const fallback: Spec = { gain: -4, ref: 4, roll: 0.9, bus: 'world', priority: 4, max: 6, send: 0.2, vary: 0.05 };
+const known = new Map<string, Spec>();
+export function specOf(id: string): Spec {
+  let spec = known.get(id);
+  if (!spec) known.set(id, (spec = RULES.find(([prefix]) => id.startsWith(prefix))?.[1] ?? fallback));
+  return spec;
+}
+
+export const toGain = (db: number) => 10 ** (db / 20);
+/** Linear gain at a distance, before occlusion. */
+export const falloff = (spec: Spec, metres: number) => (metres <= spec.ref ? 1 : (spec.ref / metres) ** spec.roll);
+/** Air takes the top off first: about 16 kHz up close, 6 kHz at 100 m, 1.5 kHz at 500 m. */
+export const airCutoff = (metres: number) => Math.max(600, 19000 / (1 + metres / 45) ** 1.02);

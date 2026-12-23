@@ -1,0 +1,10 @@
+
+data/raw/
+.venv/
+__pycache__/
+node_modules/
+dist/
+refs/
+assets/built/
+*.log
+.DS_Store

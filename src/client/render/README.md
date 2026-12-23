@@ -1,0 +1,189 @@
+# Rendering conventions
+
+Everything here is imported from one place:
+
+```ts
+import { render, surface, markStatic, nits } from '../render/api.ts';
+```
+
+`render` exists as soon as the file is imported. Lights, decals and passes registered before the render module starts are kept and used later. Always include `render` in `?only=`.
+
+## The short version
+
+1. Use `MeshStandardNodeMaterial` (or `MeshPhysicalNodeMaterial`). Sun, sky, local lights, shadows, probes, exposure and fog are added for you. Do not add your own sun, ambient light, environment map, fog, tone mapping or shadow settings when `render` is loaded.
+2. Call `markStatic(object)` on everything that never moves. It is what makes shadows cheap.
+3. Lamps, fires and flashes go through `render.lights`, never through a new kind of three.js light.
+4. Emissive colour is in nits. A value of 2 is a candle-lit wall, not a glow.
+5. Wrap world and character materials in `surface()` so they get wet, snowy, dirty and bloody.
+6. If your vertex shader moves things, tell us where they were last frame (see Motion).
+
+## Units
+
+World units are metres. Light is physical:
+
+| Thing | Unit | Typical values |
+|---|---|---|
+| Sun | lux | noon 100,000; low sun 5,000 to 30,000. Set by the sky, not by you |
+| Local lights | candela | candle 1; torch 60; campfire 300; burning car 4,000; street light 2,500; stadium bank 400,000; muzzle flash 30,000; grenade 800,000 |
+| `emissive` × `emissiveIntensity` | nits | lit window at night 60 to 200; phone or TV 300; neon tube 3,000; lamp globe 8,000; flame 5,000 to 15,000; headlight lens 50,000 |
+
+`nits(color, value)` returns an emissive node. A lamp needs both: an emissive globe you can see, and a light that lights the ground.
+
+**Unlit materials** (`MeshBasicNodeMaterial`) are the exception. They are display-referred: 1 is paper white at any time of day, because that is how sprites are authored. Values above 1 bloom. For something that should look dim by day and blinding at night, wrap its colour in `nits(color, value)`.
+
+## Exposure
+
+You never touch it. Exposure follows the sun, the weather and the light around the camera, and adapts over about a second. Do not brighten textures to fix a dark scene, tell the render owner instead.
+
+## Albedo
+
+Linear reflectance (after sRGB decoding) must stay between 0.02 and 0.85. In sRGB bytes:
+
+| Material | sRGB grey |
+|---|---|
+| Fresh asphalt, coal | 45 to 60 |
+| Worn asphalt, wet soil | 80 to 105 |
+| Dry soil, bark, brick | 100 to 140 |
+| Concrete, limestone | 150 to 190 |
+| White paint, clean stucco | 200 to 235 |
+| Snow | do not author it, `surface()` adds it |
+
+No lighting, shadows or occlusion painted into albedo. Metals use `metalness` 1 and a base colour between 170 and 255.
+
+## Textures
+
+- Colour: sRGB, alpha is cutout opacity. Use `alphaTest` or `alphaHash`, not `transparent`, for leaves, chain link and hair.
+- **ORM**: linear. R occlusion, G roughness, B metalness. Same layout as glTF, so `aoMap`, `roughnessMap` and `metalnessMap` can be one texture.
+- **Normal**: linear, OpenGL direction (green up). RG is enough. Rebuild Z in the shader if you pack height in B.
+- **Height**: linear, 0 low to 1 high. Give it to `surface()`; it decides where water and snow settle.
+- Mipmaps always. Block compressed (KTX2 or raw BC7/ASTC) for anything above 512. Use arrays or atlases to share one material across many meshes.
+- Budgets: ground and walls about 512 texels per metre up close, props 256, distant buildings 64.
+
+## Materials: `surface()`
+
+```ts
+const material = surface(new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap }), {
+  porosity: 0.8,   // 0 metal, glass, glazed tile; 0.4 painted; 0.8 concrete, brick, asphalt; 1 soil, cloth
+  height,          // optional node, 0..1, from your height map
+  puddles: 1,      // 0..1, flat ground only
+  snow: 1,         // 0..1, how much falls here; 0 for interiors
+  dirt: 0.3,       // 0..1 or a node
+  soot: 0,         // 0..1 or a node
+  blood: 0,        // 0..1 or a node
+  sheltered: false // true for interiors: no rain, no snow, whatever the sky does
+});
+```
+
+It wraps the colour, roughness, metalness and normal the material already has, so call it last. Rain and snow only land where the sky can see: roofs, awnings and porches keep the ground below dry without any work from you. Characters pass their own per-instance nodes for `dirt`, `blood` and `soot`.
+
+Do not add your own wetness or snow on top. If you need the raw values: `environment.wetness`, `environment.snow`, `environment.rain`, `environment.wind`, `environment.time`, `environment.sunDirection` are uniform nodes, and `skyOpen(positionWorld)` is 1 under open sky and 0 under cover.
+
+## Layers
+
+| Layer | Call | For |
+|---|---|---|
+| 0 | nothing | Everything that can move. Its shadow is redrawn every frame |
+| 1 | `markStatic(root)` | Terrain, roads, intact buildings, tree trunks, parked cars. Shadow is cached |
+| 2 | `markShadowOnly(mesh)` | Cheap stand-ins that only cast shadows, such as low-poly soldiers |
+
+When static geometry changes (a wall breaks, a tree falls) call `render.staticChanged(box)` with the affected `THREE.Box3`. Only the shadow maps that see the box are redrawn. Moving a marked object without calling this leaves its old shadow behind.
+
+Leave `castShadow` off for anything under about 15 cm, for flat ground, and for interiors that no sun reaches. If the detailed mesh is heavy, turn its `castShadow` off and add a shadow-only stand-in.
+
+## Render order
+
+1. Shadows
+2. Opaque (`transparent: false`), front to back
+3. Decals
+4. Ambient occlusion, bounce light, reflections, sky, fog
+5. Transparent (`transparent: true`), back to front, then `renderOrder`
+6. Antialiasing and upscaling, motion blur, depth of field, bloom, tone mapping, grading
+7. UI (DOM, above the canvas)
+
+`renderOrder` for transparent things: 0 water, 10 glass, 20 smoke and dust, 30 fire and sparks, 40 rain and snow.
+
+Transparent things get fog automatically but no ambient occlusion and no motion vectors. Keep them few and small on screen. Smoke that fills the view is the most expensive thing in the game.
+
+## Motion
+
+Antialiasing and motion blur need to know where each point was last frame. This is automatic for moving `Object3D`s, `InstancedMesh`, `BatchedMesh` and `SkinnedMesh`. If you set `positionNode` yourself:
+
+- Fixed displacement (terrain, camera-facing cards): nothing to do.
+- Animation in the vertex shader (crowds, wind): use `material.positionNode = moving(current, previous)`, both local positions. `previous` is the same calculation with last frame's inputs. `environment.timePrevious` helps.
+
+If you get this wrong the object smears or ghosts when it moves.
+
+## Lights
+
+```ts
+const lamp = render.lights.add({ position: [x, y, z], color: 0xffb46b, candela: 2500, radius: 22 });
+lamp.set({ candela: 0 });
+lamp.remove();
+
+render.lights.flash({ position, color: 0xffc27a, candela: 30000, radius: 14, seconds: 0.05 });
+render.lights.add({ position, color, candela, radius, direction: [0, -1, 0], angle: 0.9, softness: 0.5 }); // spot
+render.lights.add({ position, color, candela, radius, flicker: 0.4 });  // fire
+```
+
+- Hundreds are fine. The cost is how many overlap one pixel, so keep `radius` honest: the distance where you stop noticing the light. Aim for at most 8 overlapping.
+- Local lights cast no shadows. Put a lamp near the ceiling of its own room and keep the radius inside the walls, or set `room: box` (a `THREE.Box3`) and it will not leak out of it.
+- `three.js` `PointLight` and `SpotLight` objects in the scene are picked up automatically with their intensity as candela and `distance` as radius. `DirectionalLight`, `HemisphereLight` and `AmbientLight` are ignored.
+- Stadium floodlights: `render.lights.floodlight({ position, target, candela, angle })`. These reach far, light the haze, and one bank may cast shadows.
+
+## Decals
+
+```ts
+render.decals.add({ kind: 'bullet', position, normal, size: 0.06, owner: panelKey });
+render.decals.add({ kind: 'blood', position, normal, size: 0.8, seed, amount: 0.9 });
+render.decals.removeOwner(panelKey);   // when that wall breaks
+```
+
+Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting and the wetness, and never land on people. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
+
+## Particles
+
+```ts
+material.colorNode = particleLight(color, { thickness: 0.6 });  // sun, shadow, sky and nearby lights, soft
+material.opacityNode = opacity.mul(softEdge(0.5));              // fades over 0.5 m where it meets a surface
+```
+
+Use both on an unlit transparent material. `particleLight` is evaluated per vertex, so it is cheap on big sprites.
+
+## Indirect light
+
+Outdoors, light from the sky is automatic, including darkness under roofs and awnings. Real interiors need a baked probe volume:
+
+```ts
+import { bakeProbes } from '../render/bake.ts';      // browser, worker or Node, no DOM
+const bytes = await bakeProbes({ triangles, albedo, bounds, spacing: 1.5, sun, lights });
+
+render.probes.add('arba-stairwell', bytes);          // at load time
+render.probes.remove('arba-stairwell');
+```
+
+Or from the shell: `node tools/bench/bake-probes.mjs --mesh room.json --out assets/built/probes/room.bin --spacing 1.5`. Spacing of 1 to 2 m indoors and 3 to 4 m for streets is right. Up to 4 volumes light one frame, nearest first.
+
+## Custom passes
+
+```ts
+render.addPass({
+  name: 'heat haze',              // shows up in the bench
+  stage: 'afterTransparent',      // 'beforeOpaque' | 'afterOpaque' | 'afterTransparent' | 'afterTonemap'
+  render({ renderer, camera, color, depth, dt }) { /* draw into `color` */ },
+});
+```
+
+`sceneColor(uv)` and `sceneDistance(uv)` read the opaque image and its distance in metres. Use them in water, glass and heat haze instead of `viewportSharedTexture` and `viewportDepthTexture`.
+
+## Weather and time
+
+Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
+
+## Measuring
+
+```sh
+node tools/bench/shot.mjs --query "only=render,terrain&tier=low" --out refs/shots/you/a.png
+npm run bench -- --query "only=render,terrain" --tiers low,high
+```
+
+The first is quick and unchanged. The second reports real GPU time per pass, main-thread time per module, memory and a fixed flythrough. Quote the second one in reports.

@@ -1,0 +1,83 @@
+// Shared by the bench tools: one Chrome page showing the game, and a turn on the GPU.
+import { readdirSync, rmdirSync, rmSync } from 'node:fs';
+import { mkdir, readdir, rm, rmdir, stat, utimes, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\u0000').split('--').filter(Boolean).map((part) => {
+  const [key, ...rest] = part.split('\u0000');
+  return [key, rest.filter(Boolean).join(' ') || 'true'];
+}));
+
+const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
+const PICTURES_AT_ONCE = 2;
+
+/** Names in a folder whose owner is still alive, oldest first. Clears out the dead. */
+async function living(folder) {
+  const names = (await readdir(folder).catch(() => [])).sort(), alive = [];
+  for (const name of names) {
+    const pid = Number(name.split('_')[1]);
+    try { process.kill(pid, 0); alive.push(name); } catch { await rm(join(folder, name), { force: true }); }
+  }
+  return alive;
+}
+
+/**
+ * One GPU, many agents. First come, first served. Timings get the GPU to themselves; two pictures may share it.
+ * Returns a function that ends the turn.
+ */
+export async function takeTurn(kind = 'timing', patience = 900_000) {
+  await mkdir(LINE, { recursive: true }); await mkdir(INSIDE, { recursive: true });
+  const name = `${Date.now()}_${process.pid}_${kind}`, started = Date.now();
+  await writeFile(join(LINE, name), '');
+  // A killed run must not make everyone else wait.
+  const leave = () => {
+    for (const folder of [LINE, INSIDE]) rmSync(join(folder, name), { force: true });
+    if (!readdirSync(INSIDE).length) try { rmdirSync(LOCK); } catch { /* already gone */ }
+  };
+  const quit = () => { leave(); process.exit(1); };
+  process.once('SIGTERM', quit); process.once('SIGINT', quit);
+  for (;;) {
+    if ((await living(LINE))[0] === name) {
+      const inside = await living(INSIDE);
+      if (kind === 'picture' && inside.length && inside.length < PICTURES_AT_ONCE && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
+      if (!inside.length) {
+        // The folder is what older copies of these tools look at.
+        const age = await stat(LOCK).then((s) => Date.now() - s.mtimeMs, () => 0);
+        if (age > 180_000) await rmdir(LOCK).catch(() => {});
+        if (await mkdir(LOCK).then(() => true, () => false)) { await writeFile(join(INSIDE, name), ''); break; }
+      }
+    }
+    if (Date.now() - started > patience) { leave(); throw new Error('Gave up waiting for the GPU'); }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await rm(join(LINE, name), { force: true });
+  const beat = setInterval(() => { const now = new Date(); utimes(LOCK, now, now).catch(() => {}); }, 20_000);
+  return async () => { clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit); leave(); };
+}
+
+/** GAME_ROOT and GAME_CACHE let an owner test a private copy before replacing the shared one. */
+const copy = process.env.GAME_ROOT ? { root: process.env.GAME_ROOT, cacheDir: process.env.GAME_CACHE, configFile: `${process.env.GAME_ROOT}/vite.config.ts` } : {};
+
+/** Loads the game. Everything that does not need the GPU happens before taking a turn. */
+export async function open({ query, size, flags = [], ready = 60_000, kind = 'picture' }) {
+  const [width, height] = size.split('x').map(Number);
+  let server, browser, end;
+  const close = async () => { await browser?.close(); await server?.close(); await end?.(); };
+  try {
+    server = await createServer({ ...copy, logLevel: 'error', server: { ...(copy.root ? { fs: { strict: false } } : {}), port: 5200 + Math.floor(Math.random() * 700), strictPort: false, hmr: false, forwardConsole: false } });
+    await server.listen();
+    await server.warmupRequest('/src/client/core/main.ts').catch(() => {});
+    end = await takeTurn(kind);
+    browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
+    const page = await browser.newPage({ viewport: { width, height } });
+    const seen = new Map();
+    const note = (text) => seen.set(text, (seen.get(text) ?? 0) + 1);
+    page.on('console', (m) => { if (m.type() === 'error') note(m.text()); else if (m.text().startsWith('PLAY')) console.log(m.text()); });
+    page.on('pageerror', (e) => note(String(e)));
+    await page.goto(`http://localhost:${server.config.server.port}/?${query}`);
+    await page.waitForFunction(() => window.__game?.ready, null, { timeout: ready }).catch(() => note('Game never became ready'));
+    return { page, close, errors: () => [...seen].map(([text, count]) => (count > 1 ? `${text} (${count} times)` : text)) };
+  } catch (error) { await close(); throw error; }
+}

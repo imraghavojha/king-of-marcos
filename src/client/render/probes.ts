@@ -1,0 +1,104 @@
+import * as THREE from 'three/webgpu';
+import { tsl, type Node } from './tsl.ts';
+
+const { Fn, If, uniform, renderGroup, texture3D, vec3, vec4 } = tsl;
+
+/**
+ * File layout, little endian: 'KMPB', version, counts x y z (uint32), origin x y z, spacing x y z (float32), then per probe
+ * 12 half floats: irradiance as three RGB-weighted direction vectors, see `bakeProbes`.
+ */
+export const PROBE_MAGIC = 0x42504d4b;
+export const PROBE_HEADER = 11 * 4;
+/** All volumes share one 3D texture stacked in height. */
+const SIZE_XZ = 64, SIZE_Y = 128, SLOTS = 4;
+
+interface Volume { name: string; counts: [number, number, number]; origin: THREE.Vector3; spacing: THREE.Vector3; data: Uint16Array; row: number }
+
+const layer = (name: string): THREE.Data3DTexture => {
+  const t = new THREE.Data3DTexture(new Uint16Array(SIZE_XZ * SIZE_Y * SIZE_XZ * 4), SIZE_XZ, SIZE_Y, SIZE_XZ);
+  t.type = THREE.HalfFloatType; t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.name = name; t.needsUpdate = true;
+  return t;
+};
+
+export class Probes {
+  private readonly volumes = new Map<string, Volume>();
+  private readonly layers = [layer('Probes red'), layer('Probes green'), layer('Probes blue')];
+  private readonly low: Node[] = []; private readonly scale: Node[] = []; private readonly rows: Node[] = [];
+  private shown: (Volume | null)[] = Array(SLOTS).fill(null); private dirty = true;
+  /** Scales baked light, so a power cut or a new dawn does not need another bake. */
+  readonly power: Node = uniform(1).setGroup(renderGroup);
+
+  constructor() {
+    for (let i = 0; i < SLOTS; i++) {
+      this.low.push(uniform(new THREE.Vector3(1e6, 1e6, 1e6)).setGroup(renderGroup));
+      this.scale.push(uniform(new THREE.Vector3(1, 1, 1)).setGroup(renderGroup));
+      this.rows.push(uniform(new THREE.Vector4(1, 1, 1, 0)).setGroup(renderGroup));
+    }
+  }
+
+  add(name: string, bytes: ArrayBuffer): void {
+    const head = new DataView(bytes);
+    if (head.getUint32(0, true) !== PROBE_MAGIC) throw new Error(`${name} is not a probe volume`);
+    const counts: [number, number, number] = [head.getUint32(8, true), head.getUint32(12, true), head.getUint32(16, true)];
+    const f = (i: number): number => head.getFloat32(20 + i * 4, true);
+    if (counts[0] > SIZE_XZ || counts[2] > SIZE_XZ || counts[1] > SIZE_Y / 2) throw new Error(`${name} is too large: ${counts.join(' x ')}`);
+    this.volumes.set(name, { name, counts, origin: new THREE.Vector3(f(0), f(1), f(2)), spacing: new THREE.Vector3(f(3), f(4), f(5)), data: new Uint16Array(bytes.slice(PROBE_HEADER)), row: 0 });
+    this.dirty = true;
+  }
+  remove(name: string): void { if (this.volumes.delete(name)) this.dirty = true; }
+
+  /** Keeps the nearest volumes loaded. */
+  update(eye: THREE.Vector3): void {
+    if (!this.volumes.size && !this.dirty) return;
+    const distance = (v: Volume): number => {
+      const far = (p: number, low: number, size: number): number => Math.max(low - p, 0, p - low - size);
+      return Math.hypot(far(eye.x, v.origin.x, v.spacing.x * (v.counts[0] - 1)), far(eye.y, v.origin.y, v.spacing.y * (v.counts[1] - 1)), far(eye.z, v.origin.z, v.spacing.z * (v.counts[2] - 1)));
+    };
+    const near = [...this.volumes.values()].sort((a, b) => distance(a) - distance(b));
+    const next: Volume[] = [];
+    let row = 0;
+    for (const v of near) { if (next.length < SLOTS && row + v.counts[1] <= SIZE_Y) { next.push(v); row += v.counts[1]; } }
+    if (!this.dirty && next.length === this.shown.filter(Boolean).length && next.every((v) => this.shown.includes(v))) return;
+    this.dirty = false;
+    row = 0;
+    for (let s = 0; s < SLOTS; s++) {
+      const v = next[s];
+      this.shown[s] = v ?? null;
+      if (!v) { this.low[s].value.set(1e6, 1e6, 1e6); continue; }
+      v.row = row;
+      const [nx, ny, nz] = v.counts;
+      this.layers.forEach((texture, channel) => {
+        const out = texture.image.data as unknown as Uint16Array;
+        for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) {
+          const from = ((z * ny + y) * nx) * 12, to = ((z * SIZE_Y + y + row) * SIZE_XZ) * 4;
+          for (let x = 0; x < nx; x++) for (let k = 0; k < 4; k++) out[to + x * 4 + k] = v.data[from + x * 12 + channel * 4 + k];
+        }
+        texture.needsUpdate = true;
+      });
+      this.low[s].value.copy(v.origin);
+      this.scale[s].value.set(1 / v.spacing.x, 1 / v.spacing.y, 1 / v.spacing.z);
+      this.rows[s].value.set(nx, ny, nz, row);
+      row += ny;
+    }
+  }
+
+  /** rgb: light arriving at the surface in lux. a: how much of it the volume is responsible for, 0 outside all volumes. */
+  readonly light = Fn(([position, normal]: Node[]) => {
+    const result = vec4(0).toVar();
+    for (let s = 0; s < SLOTS; s++) {
+      const local = position.add(normal.mul(0.25)).sub(this.low[s]).mul(this.scale[s]).toConst(), size = this.rows[s];
+      const room = local.min(size.xyz.sub(1).sub(local)).toConst(), edge = room.x.min(room.y).min(room.z).add(0.5).toConst();
+      If(result.a.lessThan(0.99).and(edge.greaterThan(0)), () => {
+        const at = local.clamp(vec3(0), size.xyz.sub(1)).add(vec3(0.5, size.w.add(0.5), 0.5)).div(vec3(SIZE_XZ, SIZE_Y, SIZE_XZ)).toConst();
+        const channel = this.layers.map((t) => {
+          const c = texture3D(t, at, 0).toConst();
+          // Two-sided response keeps walls that face away from the light from going black.
+          return c.w.add(c.xyz.dot(normal)).max(c.w.mul(0.12));
+        });
+        const share = edge.mul(2).clamp().mul(result.a.oneMinus()).toConst();
+        result.addAssign(vec4(vec3(...channel).mul(this.power).mul(share), share));
+      });
+    }
+    return result;
+  }, { position: 'vec3', normal: 'vec3', return: 'vec4' });
+}

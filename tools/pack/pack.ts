@@ -1,0 +1,122 @@
+// node tools/pack/pack.ts        Packs assets/built into dist/packs and writes dist/shell.json and dist/sw.js.
+// Run after `vite build`, or use `node tools/pack/build.mjs`, which does both.
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { TIERS } from '../../src/shared/constants.ts';
+import type { TierName } from '../../src/shared/types.ts';
+import type { FileEntry, Manifest, ShardEntry } from '../../src/client/core/install-manifest.ts';
+
+/** Shards average about 6 MB. Small enough that a change costs little, large enough to keep requests few. */
+const MIN = 2 << 20, SPREAD = 4 << 20, MAX = 16 << 20;
+/**
+ * Whether a shard ends after this file. It depends on the file's own path and size only, so when files come, go or change,
+ * the cuts further along stay where they were and those shards keep their names.
+ */
+const cutsAfter = (path: string, size: number) => parseInt(hash(path).slice(0, 8), 16) / 2 ** 32 < size / SPREAD;
+
+interface Rules { exclude: string[]; rules: { match: string; pack?: string; tiers?: TierName[] }[]; areas: Record<string, [number, number, number, number]> }
+export interface PackOptions { built: string; dist: string; rules: Rules; log?: (line: string) => void }
+
+const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex').slice(0, 32);
+
+async function list(dir: string, root = dir): Promise<string[]> {
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const item of await readdir(dir, { withFileTypes: true })) {
+    if (item.name.startsWith('.')) continue;
+    if (item.isDirectory()) out.push(...(await list(join(dir, item.name), root)));
+    else if (item.isFile()) out.push(relative(root, join(dir, item.name)).split(sep).join('/'));
+  }
+  return out.sort();
+}
+
+/** Which pack and tiers a file belongs to. */
+export function assign(path: string, rules: Rules, areaOf: (path: string) => string | null): { pack: string; tier: TierName | 'all' }[] {
+  const rule = rules.rules.find((r) => new RegExp(r.match).test(path));
+  const named = TIERS.filter((t) => path.split(/[/._-]/).includes(t));
+  const tiers = rule?.tiers ?? (named.length ? named : null), pack = rule?.pack ?? areaOf(path) ?? path.split('/')[0].replace(/\..*$/, '');
+  return !tiers || tiers.length === TIERS.length ? [{ pack, tier: 'all' }] : tiers.map((tier) => ({ pack, tier }));
+}
+
+async function cityAreas(built: string, areas: Rules['areas']): Promise<(path: string) => string | null> {
+  const file = join(built, 'city/buildings/index.json'), byTile = new Map<string, string>();
+  if (existsSync(file)) {
+    const index = JSON.parse(await readFile(file, 'utf8')) as { buildings: { tile: string; min: number[]; max: number[] }[] };
+    for (const [name, [x0, z0, x1, z1]] of Object.entries(areas)) {
+      for (const b of index.buildings) if (!byTile.has(b.tile) && b.max[0] >= x0 && b.min[0] <= x1 && b.max[2] >= z0 && b.min[2] <= z1) byTile.set(b.tile, `area-${name}`);
+    }
+  }
+  return (path) => byTile.get(/^city\/buildings\/tiles\/(.+)\.bin$/.exec(path)?.[1] ?? '') ?? null;
+}
+
+export async function pack({ built, dist, rules, log = console.log }: PackOptions): Promise<Manifest> {
+  const out = join(dist, 'packs'), next = `${out}.new`;
+  await rm(next, { recursive: true, force: true });
+  await mkdir(next, { recursive: true });
+  const skip = rules.exclude.map((r) => new RegExp(r)), areaOf = await cityAreas(built, rules.areas);
+  const paths = (await list(built)).filter((p) => !skip.some((r) => r.test(`/${p}`)));
+
+  // A file wanted by two of the three tiers is stored once and listed under both.
+  const groups = new Map<string, { pack: string; tiers: (TierName | 'all')[]; paths: string[] }>();
+  for (const path of paths) {
+    const places = assign(path, rules, areaOf), tiers = places.map((p) => p.tier), key = `${places[0].pack}|${tiers}`;
+    if (!groups.has(key)) groups.set(key, { pack: places[0].pack, tiers, paths: [] });
+    groups.get(key)!.paths.push(path);
+  }
+
+  const files: Record<string, FileEntry> = {}, shards: ShardEntry[] = [], packs: Manifest['packs'] = [];
+  for (const group of groups.values()) {
+    const indexes: number[] = [];
+    let parts: Uint8Array[] = [], names: [string, FileEntry][] = [], size = 0;
+    const flush = async () => {
+      if (!parts.length) return;
+      const data = Buffer.concat(parts), id = hash(data);
+      let at = shards.findIndex((s) => s.id === id);
+      if (at < 0) { at = shards.push({ id, size }) - 1; await writeFile(join(next, `${id}.pack`), data); }
+      for (const [name, entry] of names) files[name] = { ...entry, s: at };
+      indexes.push(at);
+      parts = []; names = []; size = 0;
+    };
+    for (const path of group.paths) {
+      const raw = await readFile(join(built, path));
+      // Textures and meshes are already compressed. Keep gzip only where it helps enough to pay for unpacking.
+      const small = raw.length > 512 ? gzipSync(raw, { level: 7 }) : raw, use = small.length < raw.length * 0.85 ? small : raw;
+      if (size && size + use.length > MAX) await flush();
+      names.push([path, { s: 0, o: size, n: use.length, ...(use === small && small !== raw ? { z: raw.length } : {}) }]);
+      parts.push(use);
+      size += use.length;
+      if (size >= MIN && cutsAfter(path, use.length)) await flush();
+    }
+    await flush();
+    for (const tier of group.tiers) packs.push({ name: group.pack, tier, shards: indexes });
+  }
+
+  // Everything the page itself needs, so it opens with no connection.
+  const shell = (await list(dist)).filter((p) => !p.startsWith('packs') && !/\.(map|zip)$/.test(p) && !['sw.js', 'shell.json', 'launcher.json'].includes(p));
+  const shellFiles = await Promise.all(shell.map(async (path) => ({ path: `/${path}`, hash: hash(await readFile(join(dist, path))) })));
+  const body = { files, shards, packs, shell: shellFiles };
+  const manifest: Manifest = { format: 1, build: hash(JSON.stringify(body)).slice(0, 16), ...body };
+  await writeFile(join(next, 'manifest.json'), JSON.stringify(manifest));
+  await rm(out, { recursive: true, force: true });
+  await rename(next, out);
+  await cp(new URL('./sw.js', import.meta.url), join(dist, 'sw.js'));
+
+  for (const tier of TIERS) {
+    const used = new Set(packs.filter((p) => p.tier === 'all' || p.tier === tier).flatMap((p) => p.shards));
+    log(`${tier}: ${([...used].reduce((n, i) => n + shards[i].size, 0) / 1e6).toFixed(1)} MB in ${used.size} files`);
+  }
+  log(`build ${manifest.build}: ${paths.length} assets, ${shell.length} page files`);
+  return manifest;
+}
+
+export const loadRules = async () => JSON.parse(await readFile(new URL('./packs.json', import.meta.url), 'utf8')) as Rules;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  if (!existsSync(join(root, 'dist/index.html'))) { console.error('Run `vite build` first, or use `node tools/pack/build.mjs`.'); process.exit(1); }
+  await pack({ built: join(root, 'assets/built'), dist: join(root, 'dist'), rules: await loadRules() });
+}

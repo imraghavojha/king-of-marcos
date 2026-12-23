@@ -1,0 +1,305 @@
+import * as THREE from 'three/webgpu';
+import { Pass, distanceFromDepth, internalUv, isLit, noiseAt, octDecode, octEncode, pixelNoise, target, viewPositionAt, worldDirection, worldFromView, type Gpu } from './gpu.ts';
+import { farGlow, fogAt, fogDepth, fogGlow } from './fog.ts';
+import { indirectShare } from './lighting.ts';
+import { eachLight } from './lights.ts';
+import type { Quality } from './quality.ts';
+import { Layer, type Cover, type Shadows } from './shadows.ts';
+import { skyMirror, type Sky } from './sky.ts';
+import { tsl, type Node } from './tsl.ts';
+import { environment, frame } from './uniforms.ts';
+
+const { Fn, If, Loop, Break, int, ivec2, vec2, vec3, vec4, float, uv, texture, textureLoad, mrt, output, diffuseColor, metalness, normalWorld, roughness, mix, smoothstep, uniform, screenCoordinate, positionLocal, positionPrevious, modelWorldMatrix } = tsl;
+
+/** Screen motion since last frame, 0..1 across the picture. */
+class Motion extends THREE.VelocityNode {
+  static get type(): string { return 'SceneMotion'; }
+  override setup(builder: Node): Node {
+    const node = builder.material.positionNode;
+    const before = node && !node.isMoving ? positionLocal : positionPrevious;
+    const now = frame.viewProjection.mul(modelWorldMatrix.mul(vec4(positionLocal, 1))).toVarying();
+    const last = frame.previousViewProjection.mul((this as Node).previousModelWorldMatrix.mul(vec4(before, 1))).toVarying();
+    return now.xy.div(now.w).sub(last.xy.div(last.w)).mul(vec2(0.5, -0.5));
+  }
+}
+
+const onFixedLayer = (): Node => uniform(0).onObjectUpdate(({ object }: { object: THREE.Object3D }) => (object.layers.mask & 1 << Layer.fixed ? 1 : 0));
+
+/** Everything that happens on screen between the opaque scene and the antialiasing. */
+export class Screen {
+  readonly width: number; readonly height: number;
+  /** The opaque scene. color: light, with the indirect share in alpha. normal: direction, roughness, 1 if fixed. */
+  readonly opaque: THREE.RenderTarget; readonly opaqueColor: THREE.RenderTarget;
+  readonly color: THREE.Texture; readonly normal: THREE.Texture; readonly motion: THREE.Texture; readonly base: THREE.Texture | null;
+  readonly depth: THREE.DepthTexture;
+  readonly outputs: Node;
+  /** The lit picture with fog, then with transparent things on top. */
+  readonly lit: THREE.RenderTarget; readonly over: THREE.RenderTarget; readonly behind: THREE.RenderTarget;
+  /** Distance in metres at half size. */
+  readonly far: THREE.RenderTarget;
+  private readonly occlusion: THREE.RenderTarget; private occlusionOld: THREE.RenderTarget; private occlusionNew: THREE.RenderTarget;
+  private readonly occlusionOldNode: Node; private readonly occlusionNode: Node;
+  private readonly mirror: THREE.RenderTarget | null; private readonly shafts: THREE.RenderTarget;
+  private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly composePass: Pass;
+  private readonly gpu: Gpu; private readonly shaftDivide: number;
+
+  constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover) {
+    this.gpu = gpu; this.width = width; this.height = height;
+    const rt = this.opaque = target('output', width, height, { depth: true });
+    const add = (name: string, format: THREE.PixelFormat, type: THREE.TextureDataType): THREE.Texture => {
+      const t = rt.texture.clone();
+      t.name = name; t.format = format; t.type = type;
+      rt.textures.push(t);
+      return t;
+    };
+    this.color = rt.texture;
+    this.normal = add('normal', THREE.RGBAFormat, THREE.HalfFloatType);
+    this.motion = add('velocity', THREE.RGFormat, THREE.HalfFloatType);
+    this.base = quality.reflectionSteps > 0 ? add('base', THREE.RGBAFormat, THREE.UnsignedByteType) : null;
+    this.depth = new THREE.DepthTexture(width, height, THREE.FloatType);
+    this.depth.name = 'Scene depth';
+    rt.depthTexture = this.depth;
+    const lightFrom = Fn((_: Node, { material }: Node) => {
+      if (!isLit(material)) return vec4(output.rgb.min(400), 0);
+      return vec4(output.rgb.mul(frame.exposure).min(400), indirectShare);
+    });
+    const outputs: Record<string, Node> = {
+      output: lightFrom(),
+      normal: Fn(() => vec4(octEncode(normalWorld), roughness, onFixedLayer()))(),
+      velocity: new Motion() as Node,
+    };
+    if (this.base) outputs.base = Fn((_: Node, { material }: Node) => isLit(material) ? vec4(diffuseColor.rgb, metalness) : vec4(0))();
+    this.outputs = mrt(outputs);
+
+    const shared = (name: string, texture0: THREE.Texture, depth: THREE.DepthTexture | null): THREE.RenderTarget => {
+      const t = new THREE.RenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: !!depth, generateMipmaps: false, ...(depth ? { depthTexture: depth } : {}) });
+      t.texture.dispose(); t.textures[0] = texture0; t.texture.name ||= name;
+      return t;
+    };
+    this.opaqueColor = shared('Decals', this.color, null);
+    this.lit = target('Lit', width, height);
+    this.over = shared('Transparent', this.lit.texture, this.depth);
+    this.behind = target('Behind', width, height);
+    // Targets that share a texture have to exist before the first draw, or each one would replace it.
+    for (const t of [this.over, this.opaqueColor, this.lit, this.opaque]) gpu.renderer.initRenderTarget(t);
+    const w2 = width >> 1, h2 = height >> 1;
+    this.far = target('Distance', w2, h2, { type: THREE.FloatType, format: THREE.RedFormat, filter: THREE.NearestFilter });
+    this.occlusion = target('Occlusion', w2, h2); this.occlusionOld = target('Occlusion A', w2, h2); this.occlusionNew = target('Occlusion B', w2, h2);
+    this.occlusionOldNode = texture(this.occlusionOld.texture); this.occlusionNode = texture(this.occlusionNew.texture);
+    this.mirror = quality.reflectionSteps > 0 ? target('Reflections', w2, h2) : null;
+    this.shaftDivide = quality.bounce ? 2 : 4;
+    this.shafts = target('Shafts', Math.ceil(width / this.shaftDivide), Math.ceil(height / this.shaftDivide));
+
+    const farAt = (view: Node): Node => texture(this.far.texture, internalUv(view)).level(0).r;
+    const viewNormalAt = (view: Node): Node => frame.view.mul(vec4(octDecode(texture(this.normal, internalUv(view)).level(0).xy), 0)).xyz;
+
+    // Half-size distance. Alternating nearest and farthest keeps both sides of an edge represented.
+    this.farPass = new Pass('Distance', Fn(() => {
+      const at = ivec2(screenCoordinate.xy).mul(2).toConst();
+      const d = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => distanceFromDepth(textureLoad(this.depth, at.add(ivec2(x, y))).r));
+      const least = d[0].min(d[1]).min(d[2]).min(d[3]), most = d[0].max(d[1]).max(d[2]).max(d[3]);
+      const odd = int(screenCoordinate.x).add(int(screenCoordinate.y)).mod(2).equal(0);
+      return vec4(odd.select(least, most.greaterThan(least.mul(1.6)).select(least, most)), 0, 0, 1);
+    })());
+
+    // Occlusion from the horizon in a few directions, and on High the light those occluders send back.
+    this.occlusionPass = new Pass('Occlusion', Fn(() => {
+      const at = uv().toConst(), distance = farAt(at).toConst();
+      const result = vec4(0, 0, 0, 1).toVar();
+      If(distance.lessThan(260), () => {
+        const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), n = viewNormalAt(at).toConst(), v = p.negate().normalize().toConst();
+        const noise = pixelNoise().toConst(), other = noiseAt(screenCoordinate.xy.add(vec2(37, 17)), frame.index).toConst();
+        const reach = distance.mul(0.02).add(1.15).toConst();
+        const pixels = reach.mul(frame.lens.y).mul(0.5).div(distance).min(0.22).toConst();
+        const seen = float(0).toVar(), light = vec3(0).toVar();
+        for (let s = 0; s < quality.aoSlices; s++) {
+          const angle = noise.add(s).mul(Math.PI / quality.aoSlices).toConst();
+          const way = vec2(angle.cos(), angle.sin()).toConst();
+          const flat = vec3(way, 0).sub(v.mul(vec3(way, 0).dot(v))).toConst();
+          const axis = flat.cross(v).normalize().toConst();
+          const inPlane = n.sub(axis.mul(n.dot(axis))).toConst(), length = inPlane.length().max(1e-4).toConst();
+          const cosN = inPlane.dot(v).div(length).clamp().toConst();
+          const tilt = flat.dot(inPlane).greaterThanEqual(0).select(1, -1).mul(cosN.acos()).toConst();
+          const horizons = [1, -1].map((side) => {
+            const least = tilt.add(side * Math.PI / 2).cos().toConst();
+            const horizon = least.toVar();
+            for (let i = 0; i < quality.aoSteps; i++) {
+              const t = float(i).add(other).add(0.15).div(quality.aoSteps).toConst();
+              const spot = at.add(way.mul(vec2(frame.size.y.div(frame.size.x), -1)).mul(t.mul(t).mul(pixels).add(0.0016)).mul(side)).toConst();
+              const there = viewPositionAt(spot, farAt(spot)).sub(p).toConst(), gap = there.length().max(1e-4).toConst();
+              const weight = gap.div(reach).oneMinus().clamp().toConst();
+              const rise = mix(least, there.div(gap).dot(v), smoothstep(0, 0.6, weight)).toConst();
+              const inside = spot.x.min(spot.y).greaterThan(0).and(spot.x.max(spot.y).lessThan(1));
+              If(inside.and(rise.greaterThan(horizon)), () => {
+                if (quality.bounce) {
+                  const source = texture(this.color, internalUv(spot)).level(0).rgb.min(8);
+                  light.addAssign(source.mul(rise.sub(horizon)).mul(n.dot(there.div(gap)).max(0)).mul(1.25));
+                }
+                horizon.assign(rise);
+              });
+            }
+            return horizon.clamp(-1, 1).acos().mul(side);
+          });
+          const arc = (h: Node): Node => cosN.add(h.mul(2).mul(tilt.sin())).sub(h.mul(2).sub(tilt).cos()).mul(0.25);
+          seen.addAssign(length.mul(arc(horizons[0]).add(arc(horizons[1]))));
+        }
+        const open = seen.div(quality.aoSlices).clamp().pow(1.25);
+        result.assign(vec4(light.div(quality.aoSlices), mix(open, 1, smoothstep(180, 260, distance))));
+      });
+      return result;
+    })());
+
+    // Averages occlusion over time so that two directions per pixel are enough.
+    this.settlePass = new Pass('Occlusion settle', Fn(() => {
+      const at = uv().toConst(), here = internalUv(at).toConst(), texel = vec2(1).div(vec2(w2, h2));
+      const now = texture(this.occlusion.texture, here).level(0).toConst();
+      const least = now.toVar(), most = now.toVar(), sum = now.toVar();
+      for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const c = texture(this.occlusion.texture, here.add(texel.mul(vec2(x, y)))).level(0).toConst();
+        least.assign(least.min(c)); most.assign(most.max(c)); sum.addAssign(c);
+      }
+      const mean = sum.div(9).toConst();
+      const then = at.sub(texture(this.motion, here).level(0).xy).toConst();
+      const old = texture(this.occlusionOld.texture, internalUv(then)).level(0);
+      this.settleOld = old;
+      const known = then.x.min(then.y).greaterThan(0).and(then.x.max(then.y).lessThan(1));
+      const kept = old.clamp(mix(mean, least, 0.9), mix(mean, most, 0.9));
+      return known.select(mix(kept, mean, 0.12), mean);
+    })());
+
+    this.mirrorPass = this.mirror && this.base ? new Pass('Reflections', Fn(() => {
+      const at = uv().toConst(), n4 = texture(this.normal, internalUv(at)).level(0).toConst(), distance = farAt(at).toConst();
+      const result = vec4(0).toVar();
+      If(n4.z.lessThan(0.5).and(distance.lessThan(200)).and(n4.z.greaterThan(0)), () => {
+        const p = viewPositionAt(at, distance).toConst(), n = frame.view.mul(vec4(octDecode(n4.xy), 0)).xyz.toConst(), v = p.normalize().toConst();
+        const ray = v.reflect(n).toConst(), noise = pixelNoise().toConst();
+        const step = distance.mul(0.035).add(0.12).toVar(), t = step.mul(noise.add(0.3)).toVar(), hit = float(0).toVar(), before = float(0).toVar();
+        const project = (q: Node): Node => {
+          const ndc = q.xy.mul(frame.lens.xy).div(q.z.negate()).sub(frame.lens.zw);
+          return vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5)));
+        };
+        const spot = vec2(0).toVar();
+        Loop(quality.reflectionSteps, () => {
+          const q = p.add(ray.mul(t)).toConst();
+          If(q.z.greaterThan(-0.1), () => { Break(); });
+          spot.assign(project(q));
+          If(spot.x.min(spot.y).lessThan(0).or(spot.x.max(spot.y).greaterThan(1)), () => { Break(); });
+          const gap = q.z.negate().sub(farAt(spot)).toConst();
+          If(gap.greaterThan(0).and(gap.lessThan(step.mul(1.6).add(0.25))), () => { hit.assign(1); Break(); });
+          before.assign(t); step.mulAssign(1.28); t.addAssign(step);
+        });
+        If(hit.greaterThan(0.5), () => {
+          for (let i = 0; i < 4; i++) {
+            const mid = before.add(t).mul(0.5).toConst(), q = p.add(ray.mul(mid)).toConst();
+            const under = q.z.negate().greaterThan(farAt(project(q)));
+            t.assign(under.select(mid, t)); before.assign(under.select(before, mid));
+          }
+          spot.assign(project(p.add(ray.mul(t))));
+          const edge = spot.min(spot.oneMinus()).toConst();
+          const sure = smoothstep(0, 0.08, edge.x).mul(smoothstep(0, 0.08, edge.y)).mul(smoothstep(0.5, 0.25, n4.z));
+          result.assign(vec4(texture(this.color, internalUv(spot)).level(0).rgb.min(60), sure));
+        });
+      });
+      return result;
+    })()) : null;
+
+    // Light caught by the fog on the way to each pixel: sun between the buildings, lamps with halos.
+    const REACH = 170;
+    this.shaftPass = new Pass('Shafts', Fn(() => {
+      const at = uv().toConst(), dir = worldDirection(at).toConst(), along = dir.length().toConst(), unit = dir.div(along).toConst();
+      const end = farAt(at).mul(along).min(REACH).toConst();
+      const noise = pixelNoise().toConst(), light = vec3(0).toVar(), left = float(1).toVar(), last = float(0).toVar();
+      Loop(quality.shaftSteps, ({ i }: Node) => {
+        const share = float(i).add(noise).div(quality.shaftSteps).toConst(), t = share.mul(share).mul(end).toConst(), step = t.sub(last).toConst();
+        last.assign(t);
+        const p = frame.cameraPosition.add(unit.mul(t)).toConst(), thick = fogAt(p.y).toConst();
+        const sun = shadows.sunAtPoint(p), open = cover.open(p).mul(0.85).add(0.15);
+        const source = fogGlow(unit, sun, open).toVar();
+        eachLight(p, ({ direction, lux }) => { source.addAssign(lux.mul(unit.dot(direction).mul(0.5).add(0.6)).mul(0.09)); });
+        const thin = thick.mul(step).negate().exp().toConst();
+        light.addAssign(source.mul(left).mul(thin.oneMinus()));
+        left.mulAssign(thin);
+      });
+      return vec4(light.mul(frame.exposure).min(200), left);
+    })());
+
+    this.composePass = new Pass('Compose', Fn(() => {
+      const at = uv().toConst(), here = internalUv(at).toConst(), pixel = ivec2(screenCoordinate.xy).toConst();
+      const raw = textureLoad(this.depth, pixel).r.toConst(), dir = worldDirection(at).toConst(), along = dir.length().toConst(), unit = dir.div(along).toConst();
+      const nothing = gpu.renderer.reversedDepthBuffer ? raw.lessThanEqual(0) : raw.greaterThanEqual(1);
+      const distance = distanceFromDepth(raw).toConst(), color = vec3(0).toVar(), length = float(24_000).toVar();
+      If(nothing, () => {
+        color.assign(sky.background(unit).mul(frame.exposure).min(300));
+      }).Else(() => {
+        length.assign(distance.mul(along));
+        const scene = textureLoad(this.color, pixel).toConst(), n4 = textureLoad(this.normal, pixel).toConst();
+        const world = octDecode(n4.xy).toConst();
+        // Nearest matches among the four half-size neighbours, so occlusion does not leak over edges.
+        const texel = vec2(1).div(vec2(w2, h2)), corner = here.div(texel).sub(0.5).floor().add(0.5).mul(texel).toConst();
+        const occlusion = vec4(0).toVar(), glint = vec4(0).toVar(), total = float(1e-4).toVar();
+        for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          const spot = corner.add(texel.mul(vec2(x, y))).toConst();
+          const near = texture(this.far.texture, spot).level(0).r.sub(distance).abs().div(distance).mul(28).negate().exp().add(1e-3).toConst();
+          occlusion.addAssign(this.occlusionNode.sample(spot).level(0).mul(near));
+          if (this.mirror) glint.addAssign(texture(this.mirror.texture, spot).level(0).mul(near));
+          total.addAssign(near);
+        }
+        occlusion.divAssign(total); glint.divAssign(total);
+        const contact = float(1).toVar();
+        if (quality.contactShadows) If(distance.lessThan(45).and(world.dot(environment.sunDirection).greaterThan(0)).and(environment.sunDirection.y.greaterThan(0.01)), () => {
+          const p = viewPositionAt(at, distance).toConst(), toSun = frame.view.mul(vec4(environment.sunDirection, 0)).xyz.toConst(), noise = pixelNoise().toConst();
+          const reach = distance.mul(0.012).add(0.16).toConst();
+          Loop(8, ({ i }: Node) => {
+            const q = p.add(toSun.mul(float(i).add(noise).add(0.4).mul(reach.div(8)))).toConst();
+            const ndc = q.xy.mul(frame.lens.xy).div(q.z.negate()).sub(frame.lens.zw);
+            const spot = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5))).toConst();
+            const gap = q.z.negate().sub(distanceFromDepth(textureLoad(this.depth, ivec2(spot.clamp(0, 0.9999).mul(frame.size))).r)).toConst();
+            If(gap.greaterThan(distance.mul(0.0012).add(0.006)).and(gap.lessThan(0.22)), () => { contact.assign(0.12); Break(); });
+          });
+        });
+        color.assign(scene.rgb.mul(mix(contact, occlusion.a, scene.a)));
+        if (this.base) {
+          const base = textureLoad(this.base, pixel).toConst();
+          if (quality.bounce) color.addAssign(occlusion.rgb.mul(base.rgb).mul(base.a.oneMinus()));
+          const mirrored = unit.reflect(world).toConst(), f0 = mix(vec3(0.04), base.rgb, base.a);
+          const edge = float(1).sub(unit.negate().dot(world).clamp()).pow(5).mul(n4.z.oneMinus());
+          const instead = glint.rgb.sub(skyMirror(mirrored, n4.z).mul(frame.exposure)).mul(f0.add(vec3(1).sub(f0).mul(edge))).mul(glint.a);
+          color.assign(color.add(instead).max(color.mul(0.06)));
+        }
+      });
+      const clear = fogDepth(unit, length).negate().exp().toConst(), nearClear = fogDepth(unit, length.min(REACH)).negate().exp().toConst();
+      const beam = texture(this.shafts.texture, here).level(0).toConst();
+      const beyond = farGlow(unit, float(1)).mul(frame.exposure).mul(nearClear.sub(clear).max(0));
+      // Bright sky already contains its own haze, so only ground fog is laid over it.
+      const share = nothing.select(environment.fogSky.oneMinus().mul(0.85).add(0.15), float(1));
+      color.assign(color.mul(mix(1, clear, share)).add(beyond.add(beam.rgb).mul(share)));
+      return vec4(color.max(0).min(400), 1);
+    })());
+  }
+  private settleOld: Node = null;
+
+  /** Runs after the opaque scene and decals. */
+  draw(): void {
+    const { gpu } = this, w = frame.size.value.x, h = frame.size.value.y, half = [Math.ceil(w / 2), Math.ceil(h / 2)] as const;
+    this.farPass.render(gpu, this.far, ...half);
+    this.occlusionPass.render(gpu, this.occlusion, ...half);
+    [this.occlusionOld, this.occlusionNew] = [this.occlusionNew, this.occlusionOld];
+    if (this.settleOld) this.settleOld.value = this.occlusionOld.texture;
+    this.occlusionNode.value = this.occlusionNew.texture;
+    this.settlePass.render(gpu, this.occlusionNew, ...half);
+    if (this.mirrorPass && this.mirror) this.mirrorPass.render(gpu, this.mirror, ...half);
+    this.shaftPass.render(gpu, this.shafts, Math.ceil(w / this.shaftDivide), Math.ceil(h / this.shaftDivide));
+    this.composePass.render(gpu, this.lit, w, h);
+  }
+
+  /** Distance in metres and world position for a pixel, for decals. */
+  readonly worldAt = (view: Node): { position: Node; distance: Node } => {
+    const distance = distanceFromDepth(texture(this.depth, internalUv(view)).level(0).r).toConst();
+    return { distance, position: worldFromView(viewPositionAt(view, distance)) };
+  };
+
+  dispose(): void {
+    for (const t of [this.opaque, this.lit, this.behind, this.far, this.occlusion, this.occlusionOld, this.occlusionNew, this.mirror, this.shafts]) t?.dispose();
+    for (const p of [this.farPass, this.occlusionPass, this.settlePass, this.mirrorPass, this.shaftPass, this.composePass]) p?.dispose();
+  }
+}

@@ -1,0 +1,351 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { CHARACTERS, MAX_PLAYERS, TICK_RATE } from '../src/shared/constants.ts';
+import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
+import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
+import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
+import { isMissionId, parseText, RateLimit } from './guard.ts';
+import { eventSize, eventWorth, Interest } from './interest.ts';
+import { LagHistory } from './lag.ts';
+import type { HostedSim, SimFactory } from './sim-contract.ts';
+
+/** Payload plus 44 bytes of TCP, IP and WebSocket framing per packet stays under 40 KB/s. */
+const BYTES_PER_TICK = 38_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 24_000, MAX_PACKET = 6_000;
+/** A dropped player's body waits this long for them. */
+const HOLD_SECONDS = 120;
+/** After this long, a new player may take their place in a full room. */
+const SPARE_SECONDS = 10;
+/** Repeat the last input this long when none arrive, then stand still. */
+const COAST_TICKS = 12;
+const QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
+const MAX_WAITING_EVENTS = 3000, COSMETIC_TICKS = 10;
+const EDGES = Button.fire | Button.jump | Button.reload | Button.melee | Button.use | Button.throwItem | Button.swapShoulder | Button.dive;
+const STILL: Omit<TimedInput, 'seq' | 'yaw' | 'pitch' | 'weaponSlot' | 'view'> = { moveX: 0, moveY: 0, buttons: 0 };
+
+export interface Outbox {
+  send(connection: number, data: string | Uint8Array): void;
+  close(connection: number, code: number, reason: string): void;
+}
+interface Link {
+  connection: number;
+  encoder: SnapshotEncoder;
+  interest: Interest;
+  events: { event: SimEvent; tick: number; needed: boolean }[];
+  bytes: number;
+  rtt: number;
+  echo: { stamp: number; at: number } | null;
+  packets: RateLimit;
+  texts: RateLimit;
+  mistakes: number;
+  resync: boolean;
+}
+interface Slot {
+  id: number;
+  name: string;
+  character: CharacterId;
+  token: string;
+  link: Link | null;
+  lostAt: number;
+  queue: TimedInput[];
+  last: TimedInput;
+  lastSeq: number;
+  /** Ticks we ran on repeated input. That many late frames are folded together, so the player ends where they predicted. */
+  owed: number;
+  idle: number;
+}
+export interface RoomStats { tick: number; players: number; connected: number; soldiers: number; tickMs: number; tickMaxMs: number; bytesPerPlayer: number }
+
+const sameToken = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+
+export class Room {
+  readonly code: string;
+  mission: string;
+  emptySince: number;
+  closed = false;
+  private seed = 1;
+  private sim: HostedSim | null = null;
+  private slots: (Slot | null)[] = Array(MAX_PLAYERS).fill(null);
+  private tick = 0;
+  private epoch = 0;
+  private frame = new WorldFrame();
+  private lag = new LagHistory();
+  private broken = new Map<number, Set<number>>();
+  private latest: Snapshot | null = null;
+  private starting = false;
+  private startAgain = false;
+  private createSim: SimFactory;
+  private missions: ReadonlySet<string> | null;
+  private out: Outbox;
+  private now: () => number;
+  private stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: 0 };
+
+  constructor(options: { code: string; mission: string; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number }) {
+    this.code = options.code; this.mission = options.mission; this.createSim = options.createSim; this.out = options.out;
+    this.missions = options.missions ?? null;
+    this.now = options.now ?? (() => performance.now());
+    this.emptySince = this.now();
+  }
+
+  get connected() { return this.slots.filter((s) => s?.link).length; }
+  get hostedSim() { return this.sim; }
+
+  async join(connection: number, hello: Hello) {
+    const now = this.now();
+    if (hello.action === 'resume') {
+      const slot = this.slots.find((s) => s && sameToken(s.token, hello.token!));
+      if (!slot) return this.refuse(connection, 'not-found');
+      if (slot.link) this.refuse(slot.link.connection, 'replaced');
+      this.connect(slot, connection);
+      if (this.sim) this.welcome(slot);
+      this.roster();
+      return;
+    }
+    let id = this.slots.indexOf(null);
+    if (id < 0) {
+      // Someone new gets the place of whoever has been gone longest.
+      const gone = this.slots.filter((s) => s !== null && !s.link && now - s.lostAt > SPARE_SECONDS * 1000).sort((a, b) => a!.lostAt - b!.lostAt)[0];
+      if (gone) { id = gone.id; this.remove(gone); }
+    }
+    if (id < 0) return this.refuse(connection, 'full');
+    const taken = new Set(this.slots.map((s) => s?.character));
+    const character = hello.character && !taken.has(hello.character) ? hello.character : CHARACTERS.find((c) => !taken.has(c))!;
+    const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
+    const slot: Slot = {
+      id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
+      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, idle: 0,
+    };
+    this.slots[id] = slot;
+    this.connect(slot, connection);
+    if (this.sim && !this.starting) {
+      this.sim.join({ id, character, name: slot.name });
+      this.welcome(slot);
+    } else await this.restart();
+    this.roster();
+  }
+
+  /** The connection is gone. The body stays for a while. */
+  drop(connection: number) {
+    const slot = this.find(connection);
+    if (!slot) return;
+    slot.link = null;
+    slot.lostAt = this.now();
+    slot.queue.length = 0;
+    this.lag.forget(slot.id);
+    if (this.connected === 0) this.emptySince = this.now();
+    this.roster();
+  }
+
+  message(connection: number, data: string | Uint8Array) {
+    const slot = this.find(connection);
+    if (!slot?.link) return;
+    const link = slot.link, now = this.now();
+    if (typeof data === 'string') {
+      const m = link.texts.take(now) ? parseText(data) : null;
+      if (m?.t === 'leave') { this.remove(slot); this.out.close(connection, 1000, 'left'); return; }
+      // Only the longest-present player may change the mission.
+      if (m?.t === 'mission') { if (slot === this.slots.find((s) => s?.link) && this.has(m.id)) { this.mission = m.id; void this.restart(); } return; }
+      this.mistake(slot);
+      return;
+    }
+    if (!link.packets.take(now)) { this.mistake(slot); return; }
+    let packet;
+    try { packet = decodeInput(data); } catch { this.mistake(slot); return; }
+    if (packet.epoch !== link.encoder.epoch) return;
+    link.echo = { stamp: packet.stamp, at: now };
+    if (packet.echo) {
+      const rtt = ((Math.round(now) - packet.echo.stamp) & 0xffff) - packet.echo.held;
+      if (rtt >= 0 && rtt < 5000) link.rtt += (rtt - link.rtt) * (link.rtt === 0 ? 1 : 0.1);
+    }
+    if (packet.ack) for (const event of link.encoder.acknowledge(packet.ack)) link.events.unshift({ event, tick: this.latest?.tick ?? 0, needed: true });
+    for (const frame of packet.frames) {
+      // A jump of more than a few minutes of play is not a real client.
+      if (frame.seq <= slot.lastSeq || (slot.lastSeq >= 0 && frame.seq - slot.lastSeq > 20_000)) continue;
+      slot.lastSeq = frame.seq;
+      slot.queue.push(frame);
+    }
+    if (slot.queue.length > 60) slot.queue.splice(0, slot.queue.length - 60);
+  }
+
+  /** One tick for everyone. */
+  step() {
+    const sim = this.sim, started = performance.now();
+    if (!sim || this.starting || this.connected === 0) return;
+    const now = this.now();
+    for (const slot of this.slots) {
+      if (!slot) continue;
+      if (!slot.link && now - slot.lostAt > HOLD_SECONDS * 1000) { this.remove(slot); continue; }
+      const frame = this.nextInput(slot);
+      if (slot.link) this.lag.look(slot.id, frame.view, (slot.link.rtt / 1000) * TICK_RATE + 6);
+      const { view: _, ...input } = frame;
+      sim.input(slot.id, input);
+    }
+    const result = sim.tick();
+    // The sim's own clock goes back when a checkpoint is restored. Players need one that never does. It also reuses its
+    // event objects, and ours may wait in a queue.
+    const snapshot = { ...result.snapshot, tick: ++this.tick }, events = structuredClone(result.events);
+    this.latest = snapshot;
+    this.lag.record(snapshot.tick, snapshot.soldiers);
+    this.remember(events);
+    this.frame.update(snapshot);
+    if (events.some((e) => e.type === 'mission' && e.phase === 'restore')) {
+      // Walls are standing again and the dead are back, so everyone starts from a clean picture.
+      if (sim.broken) this.broken = new Map(Object.entries(sim.broken()).map(([building, panels]) => [Number(building), new Set(panels)]));
+      for (const slot of this.slots) if (slot?.link) { this.connect(slot, slot.link.connection); this.welcome(slot); }
+    }
+    for (const slot of this.slots) if (slot?.link) this.sendState(slot, slot.link, snapshot, events, now);
+    const ms = performance.now() - started, stat = this.stat;
+    stat.ticks++; stat.total += ms; stat.max = Math.max(stat.max, ms);
+  }
+
+  stats(): RoomStats {
+    const s = this.stat, now = this.now(), seconds = Math.max(0.001, (now - s.since) / 1000), connected = this.connected;
+    const out = {
+      tick: this.latest?.tick ?? 0, players: this.slots.filter(Boolean).length, connected, soldiers: this.latest?.soldiers.count ?? 0,
+      tickMs: s.ticks ? s.total / s.ticks : 0, tickMaxMs: s.max, bytesPerPlayer: connected ? s.bytes / seconds / connected : 0,
+    };
+    this.stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: now };
+    return out;
+  }
+
+  get expired() { return this.connected === 0 && this.now() - this.emptySince > HOLD_SECONDS * 1000; }
+
+  close(reason: Refusal) {
+    this.closed = true;
+    for (const slot of this.slots) if (slot?.link) this.refuse(slot.link.connection, reason);
+    this.slots.fill(null);
+  }
+
+  private has(mission: string) { return isMissionId(mission) && (!this.missions?.size || this.missions.has(mission)); }
+  private find(connection: number) { return this.slots.find((s) => s?.link?.connection === connection) ?? null; }
+
+  /** Builds the mission from the beginning with whoever is here. */
+  private async start() {
+    if (this.starting) { this.startAgain = true; return; }
+    this.starting = true;
+    try {
+      do {
+        this.startAgain = false;
+        this.seed = randomBytes(4).readUInt32LE() >>> 1;
+        const players = this.slots.filter((s) => s !== null).map(({ id, character, name }) => ({ id, character, name }));
+        const sim = await this.createSim({ mission: this.mission, seed: this.seed, players });
+        if (this.closed) return;
+        this.sim = sim;
+        sim.lag = this.lag = new LagHistory();
+      } while (this.startAgain);
+      this.broken.clear();
+      this.frame = new WorldFrame();
+      this.latest = null;
+    } finally { this.starting = false; }
+    for (const slot of this.slots) if (slot?.link) { this.connect(slot, slot.link.connection); this.welcome(slot); }
+  }
+
+  private async restart() {
+    try { await this.start(); } catch (error) { console.error(`room ${this.code}: could not start ${this.mission}:`, error); this.close('server-error'); }
+  }
+
+  private connect(slot: Slot, connection: number) {
+    const now = this.now(), before = slot.link?.connection === connection ? slot.link : null;
+    this.epoch = (this.epoch + 1) & 255;
+    slot.link = {
+      connection, encoder: new SnapshotEncoder(this.epoch), interest: new Interest(), events: [], bytes: SAVED_BYTES, rtt: before?.rtt ?? 0, echo: null,
+      // Inputs come 30 times a second, but a stalled line delivers several seconds of them at once.
+      packets: before?.packets ?? new RateLimit(70, 400, now), texts: before?.texts ?? new RateLimit(1, 5, now), mistakes: before?.mistakes ?? 0, resync: false,
+    };
+    if (!before) slot.lastSeq = -1;
+    slot.queue.length = 0;
+    slot.owed = slot.idle = 0;
+  }
+
+  private welcome(slot: Slot) {
+    const broken = Object.fromEntries([...this.broken].map(([building, panels]) => [building, [...panels]]));
+    this.text(slot.link!.connection, {
+      t: 'welcome', code: this.code, token: slot.token, playerId: slot.id, epoch: slot.link!.encoder.epoch, tick: this.tick,
+      mission: this.mission, seed: this.seed, roster: this.entries(), broken,
+    });
+  }
+  private entries(): RosterEntry[] { return this.slots.filter((s) => s !== null).map((s) => ({ id: s.id, name: s.name, character: s.character, connected: s.link !== null })); }
+  private roster() { for (const s of this.slots) if (s?.link) this.text(s.link.connection, { t: 'roster', roster: this.entries() }); }
+  private text(connection: number, message: ServerText) { this.out.send(connection, JSON.stringify(message)); }
+  private refuse(connection: number, reason: Refusal) { this.text(connection, { t: 'refused', reason }); this.out.close(connection, CLOSE_REFUSED, reason); }
+
+  private remove(slot: Slot) {
+    this.slots[slot.id] = null;
+    this.lag.forget(slot.id);
+    this.sim?.leave(slot.id);
+    if (this.connected === 0) this.emptySince = this.now();
+    this.roster();
+  }
+
+  private mistake(slot: Slot) {
+    if (++slot.link!.mistakes < 20) return;
+    const { connection } = slot.link!;
+    this.refuse(connection, 'bad-request');
+    this.drop(connection);
+  }
+
+  private nextInput(slot: Slot): TimedInput {
+    const { queue } = slot;
+    if (!queue.length) {
+      slot.idle++;
+      if (slot.idle <= COAST_TICKS && slot.link) { slot.owed++; return slot.last; }
+      return (slot.last = { ...slot.last, ...STILL });
+    }
+    let folds = Math.min(slot.owed, queue.length - 1);
+    if (queue.length - folds > QUEUE_LIMIT) folds = queue.length - QUEUE_TARGET;
+    slot.owed = slot.idle = 0;
+    let frame = queue.shift()!;
+    for (; folds > 0; folds--) frame = fold(frame, queue.shift()!);
+    return (slot.last = frame);
+  }
+
+  private remember(events: SimEvent[]) {
+    for (const e of events) {
+      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      let panels = this.broken.get(e.building);
+      if (!panels) this.broken.set(e.building, (panels = new Set()));
+      if (e.type === 'panelBreak') panels.add(e.panel); else for (const p of e.panels) panels.add(p);
+    }
+  }
+
+  private sendState(slot: Slot, link: Link, snapshot: Snapshot, events: SimEvent[], now: number) {
+    const me = snapshot.players.find((p) => p.id === slot.id) ?? snapshot.players[0];
+    if (!me) return;
+    const tick = snapshot.tick;
+    for (const event of events) {
+      const worth = eventWorth(event, me.position);
+      if (worth) link.events.push({ event, tick, needed: worth === 2 });
+    }
+    link.bytes = Math.min(SAVED_BYTES, link.bytes + BYTES_PER_TICK);
+    if (link.encoder.blocked) {
+      link.events = link.events.filter((e) => e.needed || tick - e.tick <= COSMETIC_TICKS);
+      if (link.events.length > MAX_WAITING_EVENTS) { link.events = []; link.resync = true; }
+      return;
+    }
+    if (link.resync) { this.connect(slot, link.connection); this.welcome(slot); return; }
+
+    const budget = Math.max(300, Math.min(MAX_PACKET, link.bytes) - OVERHEAD);
+    const chosen: SimEvent[] = [], waiting: Link['events'] = [];
+    let used = 0;
+    for (const e of link.events) {
+      const size = eventSize(e.event);
+      if (used + size <= budget * (e.needed ? 0.8 : 0.5) || chosen.length === 0) { chosen.push(e.event); used += size; }
+      else if (e.needed || tick - e.tick <= COSMETIC_TICKS) waiting.push(e);
+    }
+    link.events = waiting;
+    const echo: Echo | null = link.echo && { stamp: link.echo.stamp, held: Math.round(now - link.echo.at) };
+    link.echo = null;
+    const data = link.encoder.encode(this.frame, {
+      tolerance: link.interest.update(me, snapshot.soldiers, this.sim!.viewDistance), budget, events: chosen,
+      ref: me.position.map((v) => (Number.isFinite(v) ? Math.round(v) : 0)), stamp: Math.round(now) & 0xffff, echo,
+    });
+    link.bytes -= data.length + OVERHEAD;
+    this.stat.bytes += data.length + OVERHEAD;
+    this.out.send(link.connection, data);
+  }
+}
+
+/** Two frames in one tick: newest movement, and no button press or shot direction lost. */
+function fold(a: TimedInput, b: TimedInput): TimedInput {
+  const pressed = a.buttons & EDGES;
+  const shot = a.buttons & Button.fire && !(b.buttons & Button.fire);
+  return { ...b, buttons: b.buttons | pressed, ...(shot ? { yaw: a.yaw, pitch: a.pitch, view: a.view } : {}) };
+}

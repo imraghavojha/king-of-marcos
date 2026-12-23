@@ -1,0 +1,106 @@
+import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
+import { areas, busYaw, start } from './places.ts';
+import { approach, shepherd } from './evacuation.ts';
+import { lines } from './lines.ts';
+
+type Place = keyof typeof areas;
+const send = (unit: Spawn['unit'], at: Place, count = 1, group?: string): Action => ({
+  spawn: { unit, at, count, group, fixed: unit === 'sapper' || unit === 'hookman' },
+});
+const at = (after: number, ...actions: Action[]): Trigger => ({ after, actions });
+// The passengers keep moving if the party ranges ahead. Catch them at the
+// next shelter to release the next stretch. A head start buys time to flank.
+function crossing(id: string, area: Place, seconds: number, triggers: Trigger[], signal: string): Objective {
+  return {
+    id, area, kind: 'script', start: [{ signal: 'queue/' + signal }],
+    triggers: [...triggers, at(seconds, { signal: 'queue/knock' })],
+    update(c) {
+      shepherd(c, area, seconds, nextStop[area]!);
+    },
+  };
+}
+const nextStop: Partial<Record<Place, string>> = {
+  link: 'Release the ballroom doors', ramp: 'Stop the sappers', terrace: 'Find the missing student',
+};
+const departure: Trigger[] = [
+  { enter: 'bend', actions: [{ signal: 'bus/wipers' }, send('netter', 'service')] },
+  { enter: 'west', actions: [send('manAtArms', 'flank', 4), send('hookman', 'flank')] },
+  { enter: 'junction', actions: [{ signal: 'bus/seats-fold' }] },
+];
+export default {
+  id: '13-bus-loop', day: 12, contingent: 'guild', start, yaw: .74, areas,
+  weapons: ['battleRifle', 'doubleBarrel', 'knife'],
+  setup: [{ weather: 'storm', hour: 15.3 }, { vehicle: 'bus', at: 'doors', yaw: busYaw, tag: 'coach' },
+    { reward: 'heal', at: 'desk' }, { reward: 'grenadeLauncher', at: 'high' },
+    { setProp: 'sprinkler', active: false }, { setProp: 'wheel-stop', active: false }],
+  props: [
+    { id: 'short-ramp', via: 'use', at: 'bowl', radius: 4, actions: [{ signal: 'queue/side-ramp' }] },
+    { id: 'sprinkler', via: 'use', at: 'pit', radius: 4, actions: [{ signal: 'garage/fuses-soaked' }] },
+    { id: 'wheel-stop', via: 'shot', at: 'breach', radius: 1.3, actions: [
+      { blast: 'breach', radius: 6 }, { signal: 'garage/axle' },
+    ] },
+  ],
+  objectives: ([
+    { id: 'Open a way upstairs', kind: 'interact', area: 'desk',
+      start: [lines.split, send('climber', 'gallery', 2), send('looter', 'market')],
+      triggers: [{ used: 'short-ramp', actions: [{ goto: 'Bring chairs up the ramp' }] }],
+      next: 'Cover the main stair' },
+    { id: 'Bring chairs up the ramp', kind: 'reach', area: 'awning',
+      start: [send('hookman', 'dock'), send('climber', 'gallery', 2)],
+      finish: [{ signal: 'queue/chairs-board' }], next: 'Release the ballroom doors' },
+    crossing('Cover the main stair', 'link', 53, [
+      at(6, send('porter', 'vault'), send('looter', 'market')),
+      at(28, send('climber', 'office', 2), send('hookman', 'gallery')),
+    ], 'main-stair'),
+    { id: 'Release the ballroom doors', kind: 'interact', area: 'ballroom', checkpoint: true,
+      start: [{ signal: 'ballroom/chairs-fold' }, { reward: 'heal', at: 'ballroom' }, { reward: 'ammo', at: 'ballroom' }] },
+    crossing('Shepherd them past the bays', 'ramp', 68, [
+      at(7, send('crossbowman', 'dock'), send('climber', 'stop', 1)),
+      at(25, { signal: 'garage/creak' }, send('siegeTower', 'wheels', 1, 'tower')),
+      at(39, send('hookman', 'service'), send('manAtArms', 'dock', 2)),
+      at(58, lines.below, { signal: 'garage/picks' }),
+    ], 'bays'),
+    { id: 'Stop the sappers', kind: 'script', area: 'pit', checkpoint: true,
+      start: [{ reward: 'heal', at: 'pit' }, send('sapper', 'feet', 2, 'miners'), send('sapper', 'jack', 1, 'miners'),
+        send('engineer', 'switchback', 2), { setProp: 'sprinkler', active: true }],
+      triggers: [at(16, { signal: 'garage/fuse' }), at(29, send('climber', 'ramp', 2))],
+      update(c) {
+        if (c.used('sprinkler') || (c.inside('pit') && !c.remaining('miners'))) {
+          c.act({ signal: 'garage/clear' });
+          c.act({ goto: 'Climb above the tower' });
+        } else if (c.elapsed >= 45) c.act({ goto: 'Divert the boarding line' });
+      } },
+    { id: 'Divert the boarding line', kind: 'interact', area: 'stop',
+      start: [{ signal: 'garage/ramp-lost' }, { blast: 'jack', radius: 5 }, send('siphoneer', 'cone'),
+        { reward: 'heal', at: 'awning' }], finish: [{ signal: 'queue/walk-around' }] },
+    { id: 'Climb above the tower', kind: 'reach', area: 'high',
+      start: [{ setProp: 'sprinkler', active: false }, send('climber', 'top', 3), { signal: 'garage/ladders' }] },
+    { id: 'Break the siege tower', kind: 'clear', group: 'tower',
+      timeout: 61, failTo: 'Drop the fire shutter', next: 'Cover the last crossing',
+      triggers: [
+        { used: 'wheel-stop', actions: [{ goto: 'Cover the last crossing' }] },
+        at(12, send('climber', 'switchback', 2)), at(40, send('hookman', 'top')),
+      ], finish: [{ signal: 'tower/falls' }] },
+    { id: 'Drop the fire shutter', kind: 'interact', area: 'switchback',
+      start: [{ signal: 'tower/bridge-down' }, send('knight', 'high'), send('climber', 'top', 2)] },
+    { ...crossing('Cover the last crossing', 'terrace', 76, [
+      at(10, send('sapper', 'service'), send('crossbowman', 'ramp')),
+      at(28, send('climber', 'cone', 2), send('hookman', 'office')),
+      at(53, send('porter', 'stop'), send('looter', 'stop', 1)),
+    ], 'jackson'), checkpoint: true, start: [{ signal: 'queue/jackson' }, { reward: 'heal', at: 'ramp' }, { reward: 'battleRifle', at: 'switchback' },
+      { reward: 'ammo', at: 'terrace' }] },
+    { id: 'Find the missing student', kind: 'reach', area: 'bowl',
+      start: [lines.count, { signal: 'queue/empty-chair' }], finish: [lines.last] },
+    { id: 'Bring her to the bus', kind: 'reach', area: 'box',
+      start: [send('netter', 'market'), send('manAtArms', 'link', 3)],
+      finish: [{ signal: 'queue/ramp-folds' }, { reward: 'repair', at: 'doors' }] },
+    { id: 'Drive out of the loop', kind: 'chase', area: 'safe', checkpoint: true,
+      vehicle: 'coach', failTo: 'Transfer at the bend', next: 'complete',
+      triggers: departure, finish: [{ signal: 'bus/loop' }] },
+    { id: 'Transfer at the bend', kind: 'reach', area: 'relief',
+      start: [lines.spare, { vehicle: 'bus', at: 'relief', yaw: 1.98, tag: 'second' },
+        { signal: 'queue/transfer' }, { reward: 'heal', at: 'bend' }] },
+    { id: 'Take the relief bus', kind: 'chase', area: 'safe', vehicle: 'second',
+      checkpoint: true, triggers: departure, finish: [{ signal: 'bus/relief' }] },
+  ] satisfies Objective[]).map(approach),
+} satisfies Mission;

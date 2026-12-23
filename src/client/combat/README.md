@@ -1,0 +1,94 @@
+# Combat integration
+
+Import `SOCKETS[weapon]` from `./sockets.ts`. All positions are Three local metres, +Y up, -Z aim, +X shooter's right. The weapon origin is the right palm **grip centre**, not the wrist. Align that point to the right hand and solve left palm IK to `left` (null on one-handed props). `muzzle`, `sight`, `port`, `magazine` are also local triples. The stock extends about 0.32 m back toward the shoulder. `sockets.json` is the Blender source of truth (forward length, bore height, support reach, support height).
+
+Combat draws the gun. For precise player poses register a Three Object3D named `weaponMount:<playerId>` in the scene at the grip with -Z pointing downrange. Combat follows it, or falls back to player pose. The active model is named `weapon:<playerId>`. Its child sockets `right`, `left`, `muzzle`, `port`, `magazine`, `sight` reflect mechanical movement.
+
+## Hooks
+
+Use `combatFor(ctx)` after combat initializes. It returns undefined when that module is excluded. Consumers that initialize earlier can look it up during their first update.
+
+- Audio can register `combat.cues.add(listener)` and remove it with `combat.cues.delete(listener)`. The synchronous listener receives a borrowed `soldierHit` event following the local player's shot. The simulation does not supply a shooter on hits, so co-op attribution depends on event order. No audio plays in this module.
+- The character module owns the hit reaction and IK. The simulation already supplies stagger, impulse and armor. The range animates its own plate targets.
+- Buildings can set `combat.panel = (building, panel) => ({ center, surface })` using compiled panels. Return undefined for missing panels. This supplies the surface for a panel break and positions for collapse debris. Combat never changes the simulation's collision geometry.
+- Call `combat.fx.debris.burst(position, impulse, surface, seed, count, size)` for cosmetic fragments. Impulse is a velocity in metres per second, size in metres. The pools hold 96, 180 or 320 pieces. They sample a floor for cheap bounces. Split persistent chunks belong to the building owner.
+- For a nearby loose object, preload `const pool = await combat.props()` once, then call `pool.release(object, halfExtents, velocity, angularVelocity, floorSurface, seconds)`. The object's pivot is its centre, its parent must be the scene. Returns false beyond 42 m. Rapier uses pooled boxes, a floor plane per slot, prop-to-prop contact and 60 Hz substeps. The last transform stays on the object after it sleeps, times out or its slot is reused. There are 6, 10 or 15 slots. This path is optional and does not affect gameplay.
+- Call `combat.fx.ignite(position, radius, seconds, seed)` for a cart or other burning prop. Vehicle wrecks, burning soldiers and snapshot fires update automatically. Flames, smoke and lights are cosmetic. The sim owns fire spread.
+- Particle capacities are 720, 1260 and 2100. Marks use a separate ring of the same capacity. Arrow and missile slots number 384 on Low, 1152 otherwise. The oldest slots are recycled first. Pool meshes reuse buffers across shots. High adds viewport distortion over the muzzle. When available, the renderer API supplies a pool of local lights, projected decals, particle lighting, depth fades and heat-haze sampling. The standalone fixture falls back to its own pools.
+
+## Specialist actions
+
+The local simulation supplies smoke volumes, birds, blindness, nets, lights-out timers and per-quadrant shield state on snapshots. The specialist presenter consumes these plus attack animation and phase. It uses the nearest player's position for windups without an explicit aim point. A canceled windup can leave a short-lived visual miss. A caught net follows the actual player. Mirror blindness uses the local player's timer only. World lamp owners can subscribe with `combat.specialists.blackout.add(off => ...)` to extinguish and restore their light and globe together.
+
+Porters and looters reuse boulder and bolt events. Combat matches the origin to a nearby soldier of the corresponding unit before replacing the visual. Door versus cover and the stolen gun's appearance use the soldier look seed because the wire omits the item. The simulated projectile velocity determines the throw and bad aim. Tank rupture follows the sim's propane event at the siphoneer's back. Sapper excavation follows the attack pose, and panel damage stays authoritative. The sim owns player movement, impairment and visibility rules. Clients that receive only the basic soldier arrays cannot reconstruct omitted optional status fields.
+
+Audio can subscribe to `combat.fx.reports.add((shot, signature, looted) => ...)` for unique report IDs. Events are borrowed for that callback. Avoid also playing the raw shot. The combat module never plays audio. `signatures.ts` defines per-weapon flash geometry, smoke count, recoil return curve, roll, case timing, colour, size and ejection speed. Immediate hit effects use the most recent shot's response factor for 75 ms. Balance and ammunition costs remain in the shared simulation.
+
+## Firing range
+
+Use `?only=combat&range=action&light=day&tier=high`. Set light to `rain` or `night`, mode to `range=heavy` or `range=inspect&weapon=huntingRifle`. Add `&pause` for manual firing. Space fires, left/right switch weapons, R toggles reload, B triggers a blast, V sends a volley, X breaks the wall and P toggles automatic events. The range has independent lighting, a floor, a rack of the 21 surface samples, three armored dummies and a destructible wall. Its purpose is to isolate combat and it has no geographic meaning.
+
+Use `?only=combat&range=army&pause` and press E to step through the 14 specialist demonstrations, or omit pause for autoplay. The sheet in the private review folder reads left to right, top to bottom.
+
+| Row | First | Second | Third | Fourth |
+| --- | --- | --- | --- | --- |
+| 1 | Liquid fire | Tank rupture | Censer | Weighted net |
+| 2 | Hook | Grapple | Pavise planted | Broken quadrant |
+| 3 | Topple | Mirror | Lamp out | Falcon dive |
+| 4 | Sapper dust | Car door | Manhole cover | Looted gun |
+
+## Smoke bake
+
+The original 96³ finite difference solver advects velocity, smoke and temperature over 96 substeps. A Jacobi pressure projection reduces divergence. Buoyancy and a moving multiscale vector field add turbulent detail. Ray integration yields 48 frames with left/right sun transmittance, heat, density and two components of projected motion. The shader warps both adjacent frames along the flow before blending, then relights the result for the view and solar angle. Volumes are layered billboards, so large camera rotations and overlapping sources can still expose flat intersections.
+
+```sh
+mkdir -p refs/shots/combat
+clang++ -O3 -std=c++17 src/client/combat/bake/plume.cpp -o refs/shots/combat/plume
+refs/shots/combat/plume | python3 src/client/combat/bake/pack.py
+node tools/bench/shot.mjs --query 'only=combat,&tier=high' --eval src/client/combat/bake/snapshot.js --wait 10
+node tools/bench/shot.mjs --query 'only=combat&range=army&pause' --size 2560x1440 --eval src/client/combat/bake/review.js --out refs/shots/combat/army-day.png --wait 10
+node tools/bench/shot.mjs --query 'only=render,terrain,combat&scene=blast&t=.29' --size 1280x720 --eval src/client/combat/bake/terrain.js --out refs/shots/combat/integration.png --wait 10
+```
+
+## Rebuild and verification
+
+From the project root, run Blender with `-b --factory-startup -P tools/models/weapons/build.py`, then `python3 tools/models/weapons/atlas.py` with NumPy and Pillow. The generated gzip payload uses the suffix `.bin` to avoid automatic server decompression. Each part starts with a 24-byte weapon name, a 16-byte part name, then uint32 vertex and index counts. Each vertex stores three int16 coordinates at 20,000 units/metre, three signed normalized bytes of normal, three sRGB bytes and one material id. Indices are uint16. All multi-byte values are little-endian. Vite fingerprints both the mesh payload and the atlas.
+
+The following commands use the shared muted browser runner. The check sheet keeps five samples per sequence in weapon order, surface order, then grenade, dynamite, propane, fire pot, boulder and firework. It also checks Rapier and socket transforms. Capture uses 72 frames at 24 fps with no audio.
+
+```sh
+sh tools/models/weapons/capture.sh
+node tools/bench/shot.mjs --query 'only=combat&range=inspect&pause&light=rain' --size 2560x3312 --eval tools/models/weapons/check.js --wait 10 --out refs/shots/combat/sequences-rain.png
+node tools/bench/shot.mjs --query 'only=combat&range=action&pause&light=night' --size 1600x900 --eval tools/models/weapons/still.js --wait 10 --out refs/shots/combat/night.png
+node tools/bench/shot.mjs --query 'only=combat&range=heavy&tier=high&shadows' --size 1920x1200 --eval tools/models/weapons/timing.js --wait 10 --out refs/shots/combat/bench-high.png
+```
+
+Timing uses WebGPU timestamps on paired half-float targets with identical range geometry and alternating draw order. It samples 180 pairs after 50 warm-up frames. GPU cost is the difference between drawing the scene with and without combat meshes and lights. CPU cost measures the combat update including fake event generation, excluding renderer submission, network decoding and other modules. The statistics are printed on the captured image. The runner's later animation-frame sampling is idle after these controlled captures.
+
+## Asset credits
+
+| Asset | Creator and source | Licence |
+| --- | --- | --- |
+| All 19 weapon meshes and finishes | Original project work, Blender script and procedural finish in this folder | Project-owned |
+| Smoke, flame, sparks, splashes, stains and blast atlas | Original project work, procedural atlas script | Project-owned |
+| Plume maps, motion vectors, nets, hooks, shields, falcon and thrown props | Original project solver and procedural geometry | Project-owned |
+| Projectiles, debris, armor dummies and range | Original procedural geometry | Project-owned |
+
+No external art, audio, branding or video frames are included in the game. The two supplied videos are private visual references only. Existing dependencies include Three.js (MIT) and Rapier (Apache-2.0).
+
+## Range report
+
+The muted Chrome WebGPU run on the development M1 Max measured the following in milliseconds with shadows enabled. Low is an estimate for the M2 Air. The test ran at a simulated 60 Hz with 14 shots per second, a 144-projectile volley every two seconds, repeated blasts, a wall break and two established smoke columns. A separate WebGL2 Low run completed without browser errors.
+
+| Tier | Internal size | Combat update median / p95 | Added GPU median / p95 |
+| --- | --- | --- | --- |
+| Low | 1280 × 800 | 0.160 / 0.230 | 0.399 / 0.509 |
+| High | 1920 × 1200 | 0.240 / 0.305 | 1.378 / 2.295 |
+
+The optional Rapier pool was checked separately. The update numbers include the range's fake events. Rerun with the full city, characters and post stack before using the estimates as a shipping budget. Weapon event code reuses its pools and scratch data. The tests verify pool identity and capacity but do not measure allocations in the browser, world query or renderer.
+
+Private evidence is in `refs/shots/combat/`. The day, rain and night PNGs and MP4s show the action. The models and sequences sheets show the isolated review. The comparison image places reference frames from the supplied videos alongside the range. The final-low and final-high PNGs contain the paired measurements after dirt jet tuning. The specialist gallery is a separate stress case. The controls and integration path were tested separately with `tools/models/weapons/events.js` via the runner's `--eval`, using `?only=combat,&tier=high` to omit the synthetic scene.
+
+The close view still shows angular transitions and repeated detailing. Smoke and flames use layered sprites which can intersect surfaces and brighten through intervening smoke. Projectile endpoints are inferred from terrain, raycasts and proximity because terminal events do not carry projectile IDs. Small cases and chips use sampled ground, so they can miss a step or moving prop. Stuck shafts and marks are world-space and oldest-first evicted. Actor attachment, actual hit sound playback, full-scene light integration and real mission weather depend on the corresponding modules. The range is an isolated fixture and does not demonstrate final character animation or the stadium.
+
+The full-renderer smoke test uses `node tools/bench/shot.mjs --query 'only=render,terrain,combat&tier=low&hour=15&res=1280x720' --size 2560x1440 --eval src/client/combat/bake/integrated.js --wait 10 --out refs/shots/combat/real.png`. It requires an active draw loop and the renderer API. Check browser errors before accepting a capture. The latest private review, lighting qualifications and matched reference timestamps are in `refs/shots/combat/REVIEW.md`. The 4-second specialist clip has 96 frames and no audio stream.

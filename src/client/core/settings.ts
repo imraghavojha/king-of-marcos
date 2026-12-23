@@ -1,0 +1,28 @@
+import type { TierName } from '../../shared/types.ts';
+
+export interface Settings {
+  /** Null until the player chooses. The game picks one from the hardware. */
+  tier: TierName | null;
+  volume: number;
+  music: number;
+  sensitivity: number;
+  aimSensitivity: number;
+  invertY: boolean;
+  /** Vertical field of view in degrees. */
+  fov: number;
+  shake: number;
+}
+
+const KEY = 'kom-settings';
+const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1 };
+
+function load(): Settings {
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }
+}
+
+export const settings = load();
+
+export function saveSettings(change: Partial<Settings>) {
+  Object.assign(settings, change);
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* Private window: keep them for this visit. */ }
+}

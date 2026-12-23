@@ -1,0 +1,41 @@
+import type { CharacterId, PlayerId } from '../../shared/types.ts';
+
+/** Control messages are JSON text. Everything sent every tick is binary, see src/shared/codec.ts. */
+export interface Hello {
+  t: 'hello';
+  protocol: string;
+  action: 'create' | 'join' | 'resume';
+  code?: string;
+  /** Proves this is the same player after a drop. */
+  token?: string;
+  name?: string;
+  character?: CharacterId;
+  mission?: string;
+}
+export type ClientText = Hello | { t: 'mission'; id: string } | { t: 'leave' };
+
+export interface RosterEntry { id: PlayerId; name: string; character: CharacterId; connected: boolean }
+export interface Welcome {
+  t: 'welcome';
+  code: string;
+  token: string;
+  playerId: PlayerId;
+  epoch: number;
+  tick: number;
+  mission: string;
+  seed: number;
+  roster: RosterEntry[];
+  /** Panels already gone, by building id, for someone who arrives late. */
+  broken: Record<number, number[]>;
+}
+export type ServerText = Welcome | { t: 'roster'; roster: RosterEntry[] } | { t: 'refused'; reason: Refusal };
+
+export type Refusal = 'version' | 'full' | 'not-found' | 'busy' | 'too-many-tries' | 'bad-request' | 'replaced' | 'room-closed' | 'server-error';
+
+export const CODE_LENGTH = 5;
+/** No 0/O or 1/I/L. */
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Close codes: 4000 means do not reconnect. */
+export const CLOSE_REFUSED = 4000;

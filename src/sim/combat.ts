@@ -1,0 +1,582 @@
+import { UNITS, WEAPONS } from '../shared/constants.ts';
+import { eyeHeight } from '../shared/movement.ts';
+import { damageAt, WEAPON_STATS } from '../shared/weapons.ts';
+import type { PlayerState, Vec3, WeaponId } from '../shared/types.ts';
+import type { Game } from './index.ts';
+import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, type Part } from './state.ts';
+import { rage, isGun } from './specialists.ts';
+import { exit } from './vehicles.ts';
+
+export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false) {
+  if (p.health <= 0) return;
+  if (p.vehicle !== null) {
+    const car = g.s.vehicles[p.vehicle];
+    car.health = Math.max(0, car.health - amount * 2);
+    if (car.health === 0) exit(g, p);
+    else if (!pierce && car.kind !== 'horse' && car.kind !== 'dirtBike') return;
+  }
+  amount = Math.min(p.health, Math.ceil(amount));
+  p.health -= amount;
+  g.events.push({ type: 'playerHurt', player: p.id, from, amount });
+  if (!p.health) {
+    const k = g.s.kit[g.s.players.indexOf(p)];
+    if (isGun(p.weapon) && p.weapon !== 'pistol' && p.weapon !== 'revolver') {
+      g.s.pickups.push({ position: [...p.position], reward: p.weapon });
+      // Preserve the host's slot numbers until the dropped gun is recovered.
+      k.clips[k.slot] = -1;
+      k.spare[k.slot] = p.reserve;
+      let side = k.guns.findIndex((id) => id === 'pistol' || id === 'revolver');
+      if (side < 0) {
+        side = k.guns.push('pistol') - 1;
+        k.clips.push(15);
+        k.spare.push(0);
+      }
+      k.slot = side;
+      p.weapon = k.guns[side];
+      p.ammo = k.clips[side];
+      p.reserve = k.spare[side];
+      p.reloading = false;
+      k.reload = k.stage = 0;
+    }
+    exit(g, p);
+    p.stance = 'downed';
+    k.bleed = 600;
+    k.rescue = 0;
+    g.events.push({ type: 'playerDowned', player: p.id });
+  }
+}
+export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: Cause) {
+  const a = g.s.army,
+    v = a.view;
+  if (a.hp[i] <= 0) return;
+  const kind = v.unit[i],
+    s = g.s;
+  if (kind === U.boss && g.runtime.guardBoss()) return;
+  if (kind === U.duelist && (cause === 'bullet' || cause === 'blast' || cause === 'vehicle')) rage(g, i);
+  if (kind === U.hornblower && a.special[i]) {
+    a.disabled[i] = 1;
+    counter(s, 'hornStopped');
+  }
+  if (kind === U.climber && a.climb[i]) {
+    a.climb[i] = 0;
+    a.vy[i] = -3;
+    counter(s, 'climberFall');
+  }
+  if (kind >= U.pavise && (a.wind[i] || a.special[i]) && !(kind === U.porter && v.shield[i] && cause === 'bullet'))
+    counter(s, UNITS[kind] + 'Interrupted');
+  if (kind === U.surgeon && a.special[i]) counter(s, 'rescueStopped');
+  a.special[i] = 0;
+  if ((kind === U.pavise || kind === U.porter) && (cause === 'blast' || cause === 'vehicle')) {
+    if (v.shield[i]) counter(s, 'shieldBlasted');
+    v.shield[i] = 0;
+    v.flags[i] &= ~1;
+    a.disabled[i] = 1;
+  }
+  if (kind === U.looter && a.loot[i]) {
+    s.pickups.push({ position: [v.x[i], v.y[i], v.z[i]], reward: WEAPONS[a.loot[i] - 1] });
+    a.loot[i] = 0;
+    a.disabled[i] = 1;
+    counter(s, 'gunRecovered');
+  }
+  a.hp[i] -= amount;
+  if (a.hp[i] > 0) {
+    if (cause !== 'fire' && !v.engine[i] && !(kind === U.porter && v.shield[i])) {
+      a.vx[i] += impulse[0];
+      a.vz[i] += impulse[2];
+      a.vy[i] = Math.max(0, impulse[1]);
+      a.stun[i] = Math.max(a.stun[i], amount > 50 || cause === 'vehicle' ? 14 : 6);
+      a.morale[i] -= amount * 0.22;
+      a.wind[i] = 0;
+    }
+    return;
+  }
+  a.hp[i] = 0;
+  if (kind === U.duelist && s.duel?.soldier === i + 1) {
+    if (s.duel.accepted) counter(s, 'duelWon');
+    s.duel = null;
+  }
+  if (kind === U.falconer) counter(s, 'handlerStopped');
+  v.anim[i] = anim.death;
+  v.phase[i] = 0;
+  g.s.kills++;
+  g.events.push({
+    type: 'soldierDeath',
+    soldier: v.id[i],
+    unit: UNITS[v.unit[i]],
+    look: v.look[i],
+    position: [v.x[i], v.y[i], v.z[i]],
+    yaw: v.yaw[i],
+    impulse,
+    cause,
+  });
+  const u = v.unit[i],
+    shock = u === U.bearer || u === U.sergeant || u === U.boss ? 59 : u === U.cavalry ? 32 : cause === 'blast' ? 18 : 8;
+  for (let j = 0; j < v.count; j++) {
+    if (a.hp[j] > 0 && (v.x[i] - v.x[j]) ** 2 + (v.z[i] - v.z[j]) ** 2 < 169)
+      a.morale[j] = Math.max(-20, a.morale[j] - shock);
+  }
+}
+
+function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: number, pen: number, damage: number) {
+  const v = g.s.army.view,
+    u = v.unit[i],
+    yaw = v.yaw[i];
+  const facing = d[0] * Math.sin(yaw) + d[2] * Math.cos(yaw);
+  const h = point[1] - v.y[i];
+  const heavy = u === U.pavise || u === U.porter;
+  if (heavy && v.shield[i] && facing < 0.25) counter(g.s, 'flankedShield');
+  const quadrant = 1 << ((side > 0 ? 1 : 0) + (h > 1 ? 2 : 0));
+  if (
+    v.shield[i] & quadrant &&
+    facing > 0.25 &&
+    h > (heavy ? 0.08 : 0.32) &&
+    h < (heavy ? 1.96 : v.engine[i] === 5 ? 2.2 : 1.54)
+  ) {
+    if (heavy && pen < 2.2) {
+      g.events.push({
+        type: 'impact',
+        surface: 'metal',
+        position: point,
+        normal: [-d[0], 0, -d[2]],
+        energy: damage,
+        seed: g.random(),
+      });
+      return -1;
+    }
+    v.shield[i] &= ~quadrant;
+    if (!v.shield[i]) v.flags[i] &= ~1;
+    g.events.push({
+      type: 'impact',
+      surface: 'wood',
+      position: point,
+      normal: [-d[0], 0, -d[2]],
+      energy: damage,
+      seed: g.random(),
+    });
+    pen -= heavy ? 2 : v.engine[i] === 5 ? 3 : 1.05;
+    if (pen <= 0) return -1;
+  }
+  const visor = part === 'head' && h < 1.68 && facing > 0.55;
+  const plate = (u === U.knight || u === U.boss || u === U.cavalry) && part === 'torso' && h > 0.86;
+  const helmet = v.flags[i] & 2 && part === 'head' && !visor;
+  const mail = part === 'torso' && (u === U.manAtArms || u === U.sergeant);
+  if (!plate && !helmet && !mail) return pen;
+  const angle = Math.abs(facing);
+  const resistance = (mail ? 0.48 : 1.25) / Math.max(0.19, angle);
+  g.events.push({
+    type: 'impact',
+    surface: mail ? 'mail' : 'plate',
+    position: point,
+    normal: [-Math.sin(yaw), 0, -Math.cos(yaw)],
+    energy: damage,
+    seed: g.random(),
+  });
+  return pen <= resistance ? -1 : pen - resistance;
+}
+
+/** Walk intersections in increasing depth, spending energy once per body or panel. */
+export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1) {
+  const w = WEAPON_STATS[weapon],
+    a = g.s.army,
+    v = a.view,
+    world = g.world;
+  const ground = world.terrainRay(o, d, w.range);
+  const horizontal = Math.max(0.001, Math.sqrt(d[0] ** 2 + d[2] ** 2));
+  let pen = w.penetration,
+    start = 0,
+    ignore = -1,
+    scale = 1;
+  for (let pass = 0; pass < 14 && pen > 0 && start < w.range; pass++) {
+    const panel = world.ray(
+      o[0] + d[0] * start,
+      o[1] + d[1] * start,
+      o[2] + d[2] * start,
+      ...d,
+      w.range - start,
+      ignore,
+    );
+    let nearest = Math.min(start + world.distance, ground),
+      id = -1,
+      side = 0,
+      part: Part = 'torso';
+    for (let i = 0; i < v.count; i++) {
+      if (a.hp[i] <= 0) continue;
+      const past = g.lag?.rewind(shooter, v.id[i], g.past);
+      const x = (past ? g.past[0] : v.x[i]) - o[0],
+        z = (past ? g.past[2] : v.z[i]) - o[2];
+      const t = (x * d[0] + z * d[2]) / Math.max(0.001, d[0] ** 2 + d[2] ** 2);
+      if (t < start || t >= nearest) continue;
+      const off = (x * d[2] - z * d[0]) / horizontal,
+        r = Math.abs(off),
+        dog = v.unit[i] === U.dog;
+      const h = o[1] + t * d[1] - (past ? g.past[1] : v.y[i]),
+        engine = v.engine[i];
+      if (engine ? r > 1.25 || h < 0 || h > (engine === 4 ? 5 : 2.3) : r > 0.41 || h < 0 || h > (dog ? 0.83 : 1.88))
+        continue;
+      let body: Part = 'torso';
+      if (!engine && !dog) {
+        if (h > 1.52) {
+          if (r > 0.19) continue;
+          body = 'head';
+        } else if (h < 0.78) {
+          if (r > 0.26) continue;
+          body = 'leg';
+        } else if (r > 0.255) body = 'arm';
+      }
+      nearest = t;
+      id = i;
+      side = off;
+      part = body;
+    }
+    // Resolve prop and bird hits at their true depth so opaque cover still wins.
+    let prop = -1,
+      bird = -1;
+    for (let j = 0; j < g.s.props.length; j++) {
+      const def = g.mission.props![j],
+        p = g.s.props[j];
+      if (!p.active || def.via !== 'shot') continue;
+      const t = raySphere(o, d, p.position, def.radius ?? 0.5);
+      if (t >= start && t < nearest) {
+        prop = j;
+        nearest = t;
+      }
+    }
+    for (let j = 0; j < g.s.birds.length; j++) {
+      const t = raySphere(o, d, g.s.birds[j].position, 0.45);
+      if (t >= start && t < nearest) {
+        bird = j;
+        nearest = t;
+      }
+    }
+    if (bird >= 0) {
+      a.disabled[g.s.birds[bird].soldier - 1] = 1;
+      g.s.birds.splice(bird, 1);
+      counter(g.s, 'birdShot');
+      return;
+    }
+    if (prop >= 0) {
+      g.runtime.activate(prop);
+      return;
+    }
+    const point: Vec3 = [o[0] + nearest * d[0], o[1] + nearest * d[1], o[2] + nearest * d[2]];
+    const impulse: Vec3 = [d[0] * w.knockback, d[1] * w.knockback, d[2] * w.knockback];
+    const base = damageAt(w, nearest) * scale;
+    if (id >= 0) {
+      const h = point[1] - v.y[id],
+        u = v.unit[id];
+      if (u === U.falconer && !a.disabled[id] && h > 1 && h < 1.55 && Math.abs(side) > 0.25) {
+        a.disabled[id] = 1;
+        a.special[id] = 0;
+        counter(g.s, 'lureShot');
+        return;
+      }
+      if (
+        u === U.siphoneer &&
+        h > 0.92 &&
+        h < 1.58 &&
+        (Math.abs(side) > 0.26 || d[0] * Math.sin(v.yaw[id]) + d[2] * Math.cos(v.yaw[id]) < -0.3)
+      ) {
+        counter(g.s, 'tankShot');
+        explode(g, point, 4, 'propane', 190);
+        return;
+      }
+      if (u === U.lantern && part === 'arm' && !a.deployed[id]) {
+        a.deployed[id] = 1;
+        a.wind[id] = 0;
+        counter(g.s, 'lampShot');
+      }
+      const remaining = armor(g, id, part, point, d, side, pen, base);
+      g.events.push({
+        type: 'soldierHit',
+        soldier: v.id[id],
+        position: point,
+        impulse,
+        part,
+        armor: remaining < 0 ? 'deflect' : remaining < pen ? 'pierce' : 'none',
+      });
+      if (remaining < 0) return;
+      wound(
+        g,
+        id,
+        base * (part === 'head' ? 2.55 : part === 'torso' ? 1 : part === 'leg' ? 0.72 : 0.6),
+        impulse,
+        'bullet',
+      );
+      pen = remaining - 1;
+      scale *= 0.75;
+    } else if (nearest === ground) {
+      const surface = world.ground?.surfaceAt(point[0], point[2], 'terrain') ?? 'dirt';
+      g.events.push({ type: 'impact', position: point, normal: [0, 1, 0], surface, energy: base, seed: g.random() });
+      return;
+    } else if (panel >= 0) {
+      const p = world.boxes[panel].panel,
+        s = p.surface;
+      const cost = s === 'glass' ? 0.09 : s === 'drywall' ? 0.32 : s === 'wood' ? 0.73 : s === 'metal' ? 1.85 : 4;
+      g.events.push({
+        type: 'impact',
+        position: point,
+        normal: [...world.normal],
+        surface: s,
+        energy: base,
+        seed: g.random(),
+      });
+      world.damage(g, panel, base, impulse, point);
+      pen -= cost * Math.max(0.6, Math.min(...p.half) * 10);
+      scale *= 0.82;
+      ignore = panel;
+    } else return;
+    start = nearest + 0.01;
+  }
+}
+
+export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId) {
+  const v = g.s.army.view,
+    w = weapon && WEAPON_STATS[weapon],
+    r = w ? w.range : kick ? 2.2 : 1.7;
+  const [x, y, z] = p.position,
+    dx = -Math.sin(p.yaw),
+    dz = -Math.cos(p.yaw);
+  let best = -1,
+    min = r * r;
+  for (let i = 0; i < v.count; i++) {
+    if (g.s.army.hp[i] <= 0) continue;
+    const past = g.lag?.rewind(p.id, v.id[i], g.past);
+    const a = (past ? g.past[0] : v.x[i]) - x,
+      b = (past ? g.past[2] : v.z[i]) - z,
+      d = a * a + b * b;
+    if (
+      d > min ||
+      Math.abs((past ? g.past[1] : v.y[i]) - y) > 1.7 ||
+      a * dx + b * dz < 0.45 * Math.sqrt(d) ||
+      g.world.covered(x, y + 1, z, v.x[i], v.y[i] + 1, v.z[i])
+    )
+      continue;
+    best = i;
+    min = d;
+  }
+  if (best < 0) return;
+  const duel = g.s.duel;
+  if (duel?.accepted && (duel.player !== p.id || duel.soldier !== v.id[best])) rage(g, duel.soldier - 1);
+  if (weapon === 'poleaxe') {
+    for (let j = 0; j < v.count; j++) {
+      if (j === best || g.s.army.hp[j] <= 0 || g.s.duel?.accepted) continue;
+      const a = v.x[j] - x,
+        b = v.z[j] - z;
+      if (
+        a * a + b * b <= r * r &&
+        Math.abs(v.y[j] - y) < 1.7 &&
+        a * dx + b * dz > 0 &&
+        !g.world.covered(x, y + 1, z, v.x[j], v.y[j] + 1, v.z[j])
+      )
+        wound(g, j, 96, [dx * 7, 2, dz * 7], 'melee');
+    }
+  }
+  if (kick) {
+    if (v.shield[best]) counter(g.s, 'shieldKicked');
+    if (v.unit[best] === U.pavise) g.s.army.disabled[best] = 1;
+    v.shield[best] = 0;
+    v.flags[best] &= ~1;
+  }
+  const f = w ? w.knockback : kick ? 12 : 8;
+  wound(g, best, w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
+}
+export function ignite(g: Game, p: Vec3, r = 2) {
+  if (g.s.fires.length >= 64 || g.s.fires.some((f) => dist(f.position, p) < 1)) return;
+  g.s.fires.push({ position: p, radius: r, ticks: 220 });
+}
+export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210) {
+  const [x, y, z] = o,
+    s = g.s,
+    a = s.army,
+    v = a.view,
+    W = g.world;
+  g.events.push({ type: 'explosion', position: o, radius: r, kind, seed: g.random() });
+  s.noise = Math.max(s.noise, 145);
+  for (let j = s.smoke.length - 1; j >= 0; j--)
+    if (dist(o, s.smoke[j].position) < r * r) {
+      s.smoke.splice(j, 1);
+      counter(s, 'smokeCleared');
+    }
+  if (kind === 'firePot' || kind === 'firework' || kind === 'propane') ignite(g, o, r * 0.7);
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0) continue;
+    const dx = v.x[i] - x,
+      dy = v.y[i] + 1 - y,
+      dz = v.z[i] - z,
+      d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d >= r || W.covered(x, y, z, v.x[i], v.y[i] + 1, v.z[i])) continue;
+    const k = 1 - d / r,
+      t = (k * 18) / Math.max(0.3, d);
+    wound(g, i, damage * k, [dx * t, 8 * k, dz * t], 'blast');
+  }
+  for (const p of s.players) {
+    const d = Math.sqrt(dist(o, p.position));
+    if (d < r && !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2]))
+      hurt(g, p, damage * 0.52 * (1 - d / r), o);
+  }
+  for (const car of s.vehicles) {
+    const d = Math.sqrt(dist(o, car.position));
+    if (d < r && !W.covered(x, y, z, ...car.position)) car.health = Math.max(0, car.health - damage * (1 - d / r));
+  }
+  // Resolve cover against the pre-blast geometry before breaking any panels.
+  const hits = W.around(x, z, r);
+  let count = 0;
+  for (const i of hits) {
+    const c = W.boxes[i].panel.center;
+    if (W.hp[i] > 0 && dist(o, c) < r * r && !W.covered(x, y, z, ...c, i)) hits[count++] = i;
+  }
+  hits.length = count;
+  for (const i of hits) {
+    const p = W.boxes[i].panel,
+      d = Math.sqrt(dist(o, p.center));
+    W.damage(g, i, damage * 2 * (1 - d / r), [p.center[0] - x, 4, p.center[2] - z], p.center);
+    if (p.surface === 'wood' && kind === 'firePot') ignite(g, p.center);
+  }
+}
+export function launch(
+  g: Game,
+  kind: Missile,
+  origin: Vec3,
+  velocity: Vec3,
+  enemy: boolean,
+  damage: number,
+  gravity: number,
+  blast?: Blast,
+  radius = 0,
+  ticks = 210,
+) {
+  g.events.push({ type: 'projectile', id: ++g.s.serial, kind, origin, velocity });
+  g.s.missiles.push({
+    kind,
+    position: [...origin],
+    velocity: [...velocity],
+    from: origin,
+    enemy,
+    damage,
+    gravity,
+    ticks,
+    blast,
+    radius,
+    pierced: -1,
+  });
+}
+export function hazards(g: Game) {
+  const s = g.s,
+    w = g.world;
+  for (let i = s.missiles.length - 1; i >= 0; i--) {
+    const m = s.missiles[i],
+      p = m.position,
+      v = m.velocity;
+    v[1] -= m.gravity / 30;
+    const speed = Math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2);
+    const panel = speed ? w.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30, m.pierced) : -1;
+    let body = false;
+    let hit = --m.ticks <= 0;
+    const steps = Math.max(1, Math.ceil(speed / 8));
+    for (let j = 0; j < steps && !hit; j++) {
+      if (panel >= 0 && m.pierced !== panel && (speed * (j + 1)) / (30 * steps) >= w.distance) {
+        const wall = w.boxes[panel].panel;
+        const pierce =
+          m.pierced < 0 &&
+          m.kind === 'bolt' &&
+          (wall.surface === 'wood' || wall.surface === 'glass' || wall.surface === 'drywall');
+        w.damage(g, panel, m.damage * 2, [...v], [...p]);
+        if (!pierce) {
+          hit = true;
+          break;
+        }
+        m.pierced = panel;
+        m.damage *= 0.68;
+      }
+      for (let k = 0; k < 3; k++) p[k] += v[k] / (30 * steps);
+      if (p[1] <= w.groundHeight(p[0], p[2], p[1] + 0.12)) {
+        hit = true;
+        break;
+      }
+      if (m.enemy) {
+        for (const player of s.players) {
+          const [x, y, z] = player.position;
+          if (
+            player.health > 0 &&
+            (x - p[0]) ** 2 + (z - p[2]) ** 2 < 0.2 &&
+            p[1] >= y &&
+            p[1] < y + eyeHeight(player) + 0.23
+          ) {
+            body = true;
+            if (!m.blast) hurt(g, player, m.damage, m.from, m.kind === 'bolt');
+            hit = true;
+            break;
+          }
+        }
+      } else if (m.blast) {
+        const a = s.army,
+          b = a.view;
+        for (let h = 0; h < b.count; h++)
+          if (
+            a.hp[h] > 0 &&
+            (p[0] - b.x[h]) ** 2 + (p[2] - b.z[h]) ** 2 < 0.18 &&
+            p[1] >= b.y[h] &&
+            p[1] < b.y[h] + 1.85
+          ) {
+            hit = true;
+            break;
+          }
+      }
+    }
+    if (hit) {
+      if (m.blast) explode(g, p, m.radius, m.blast, m.damage);
+      else
+        g.events.push({
+          type: 'impact',
+          position: p,
+          normal: [0, 1, 0],
+          surface: body ? 'flesh' : panel < 0 || m.pierced === panel ? 'dirt' : w.boxes[panel].panel.surface,
+          energy: m.damage,
+          seed: g.random(),
+        });
+      s.missiles[i] = s.missiles[s.missiles.length - 1];
+      s.missiles.pop();
+    }
+  }
+  for (let j = s.fires.length - 1; j >= 0; j--) {
+    const f = s.fires[j],
+      o = f.position,
+      r = f.radius;
+    if (--f.ticks <= 0) {
+      s.fires[j] = s.fires[s.fires.length - 1];
+      s.fires.pop();
+      continue;
+    }
+    if (s.time % 10) continue;
+    const a = s.army,
+      b = a.view;
+    for (let i = 0; i < b.count; i++)
+      if (
+        a.hp[i] > 0 &&
+        (b.x[i] - o[0]) ** 2 + (b.z[i] - o[2]) ** 2 < r * r &&
+        Math.abs(b.y[i] - o[1]) < 2.3 &&
+        !w.covered(...o, b.x[i], b.y[i] + 1, b.z[i])
+      ) {
+        a.burn[i] = 75;
+        b.flags[i] |= 4;
+      }
+    for (const p of s.players) if (dist(o, p.position) < r * r && !w.covered(...o, ...p.position)) hurt(g, p, 9, o);
+    if (s.time % 30 === 0)
+      for (const i of w.around(o[0], o[2], r + 1.8)) {
+        const b = w.boxes[i].panel;
+        if (w.hp[i] > 0 && b.surface === 'wood' && dist(o, b.center) < (r + 1.8) ** 2) {
+          w.damage(g, i, 38, [0, 1, 0], b.center);
+          ignite(g, b.center);
+        }
+      }
+  }
+}
+
+function raySphere(o: Vec3, d: Vec3, p: Vec3, r: number) {
+  const x = p[0] - o[0],
+    y = p[1] - o[1],
+    z = p[2] - o[2];
+  const t = x * d[0] + y * d[1] + z * d[2],
+    delta = r * r - (x * x + y * y + z * z - t * t);
+  return delta < 0 ? -1 : t - Math.sqrt(delta);
+}

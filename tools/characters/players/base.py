@@ -1,0 +1,247 @@
+"""The CC0 MakeHuman base mesh, its shape sliders, accessories and skin weights, in the game's frame (metres, y up, facing -z)."""
+import gzip
+import json
+import os
+import sys
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path[:0] = [str(HERE), str(HERE.parent / "army")]
+from skeleton import FROM_RIG  # noqa: E402
+import skeleton as ARMY  # noqa: E402
+
+WORK = Path(os.environ.get("PLAYERS_WORK", "/tmp/players"))
+DATA = Path(os.environ.get("MPFB_DATA", "/tmp/army/dl/mpfb/x/src/mpfb/data"))
+ASSETS = Path(os.environ.get("MH_ASSETS", "/tmp/army/dl/mhassets/x"))
+REFS = ROOT / "refs/faces"
+OUT = ROOT / "assets/built/characters/players"
+
+# The army's bones first, in their order. Ours are appended: trigger fingers, twist bones and things that swing.
+EXTRA = [
+    ("indexAL", "handL"), ("indexBL", "indexAL"), ("thumb2L", "thumbL"), ("indexAR", "handR"), ("indexBR", "indexAR"), ("thumb2R", "thumbR"),
+    ("twistL", "forearmL"), ("twistR", "forearmR"), ("pack", "chest"), ("hood", "chest"),
+]
+BONES = ARMY.BONES + EXTRA
+NAMES = [b[0] for b in BONES]
+INDEX = {n: i for i, n in enumerate(NAMES)}
+PARENT = [-1 if p is None else INDEX[p] for _, p in BONES]
+RIG = dict(FROM_RIG)
+for s, S in (("l", "L"), ("r", "R")):
+    RIG |= {f"index_01_{s}": f"indexA{S}", f"index_02_{s}": f"indexB{S}", f"index_03_{s}": f"indexB{S}", f"thumb_02_{s}": f"thumb2{S}", f"thumb_03_{s}": f"thumb2{S}"}
+
+
+def read_obj(path):
+    v, vt, f, ft, groups, g = [], [], [], [], [], ""
+    for line in open(path):
+        p = line.split()
+        if not p:
+            continue
+        if p[0] == "v":
+            v.append([float(x) for x in p[1:4]])
+        elif p[0] == "vt":
+            vt.append([float(x) for x in p[1:3]])
+        elif p[0] == "g":
+            g = p[1]
+        elif p[0] == "f":
+            c = [q.split("/") for q in p[1:]]
+            f.append([int(q[0]) - 1 for q in c])
+            ft.append([int(q[1]) - 1 if len(q) > 1 and q[1] else 0 for q in c])
+            groups.append(g)
+    pad = lambda a: np.array([q if len(q) == 4 else q + [-1] for q in a])
+    return np.array(v), np.array(vt), pad(f), pad(ft), np.array(groups)
+
+
+BASE, VT, FACES, FTEX, FGROUPS = read_obj(DATA / "3dobjs/base.obj")
+GROUPS = json.load(open(DATA / "mesh_metadata/basemesh_vertex_groups.json"))
+ids = lambda name: np.concatenate([np.arange(a, b + 1) for a, b in GROUPS[name]])
+cube = lambda v, name: v[ids(name)].mean(0)
+
+
+@lru_cache(None)
+def target(name):
+    d = np.zeros_like(BASE)
+    with gzip.open(DATA / "targets" / f"{name}.target.gz", "rt") as fh:
+        for line in fh:
+            p = line.split()
+            if len(p) == 4 and p[0][0] != "#":
+                d[int(p[0])] = [float(x) for x in p[1:]]
+    return d
+
+
+def macro(age=0.5, muscle=0.5, weight=0.5, race=(1, 1, 1)):
+    out, old = np.zeros_like(BASE), max(0.0, (age - 0.5) * 2)
+    three = lambda x, a, b, c: {a: max(0, 1 - 2 * x), b: 1 - abs(2 * x - 1), c: max(0, 2 * x - 1)}
+    m, w = three(muscle, "minmuscle", "averagemuscle", "maxmuscle"), three(weight, "minweight", "averageweight", "maxweight")
+    for ag, b in (("young", 1 - old), ("old", old)):
+        if not b:
+            continue
+        for r, c in zip(("caucasian", "african", "asian"), race):
+            if c:
+                out += b * c / sum(race) * target(f"macrodetails/{r}-male-{ag}")
+        for mm, c in m.items():
+            for ww, d in w.items():
+                if c * d:
+                    out += b * c * d * target(f"macrodetails/universal-male-{ag}-{mm}-{ww}")
+    return out
+
+
+# Face sliders the photo fit may move. Each is (name, negative end, positive end).
+def _pair(name, lo="decr", hi="incr"):
+    return name, f"{name}-{lo}", f"{name}-{hi}"
+
+
+SLIDERS = [_pair(n) for n in (
+    "head-scale-horiz", "head-scale-vert", "head-fat", "chin-height", "chin-width", "chin-bones", "chin-prominent", "chin-jaw-drop", "chin-prognathism",
+    "forehead-scale-vert", "forehead-temple", "nose-scale-vert", "nose-scale-horiz", "nose-scale-depth", "nose-width1", "nose-width2", "nose-width3", "nose-point-width", "nose-flaring", "nose-hump", "nose-greek", "nose-volume",
+    "mouth-scale-horiz", "mouth-scale-vert", "mouth-lowerlip-height", "mouth-upperlip-height", "mouth-lowerlip-volume", "mouth-upperlip-volume", "mouth-cupidsbow",
+    "cheek-bones", "cheek-volume", "cheek-inner", "eye-height1", "eye-height2", "eye-height3", "eye-scale")]
+SLIDERS += [_pair("nose-trans", "down", "up"), _pair("nose-base", "down", "up"), _pair("nose-point", "down", "up"), _pair("mouth-trans", "down", "up"), _pair("mouth-angles", "down", "up"), _pair("eye-trans", "down", "up"),
+            ("eye-apart", "eye-trans-in", "eye-trans-out"), _pair("eye-corner1", "down", "up"), _pair("eye-corner2", "down", "up"), _pair("eyebrows-trans", "down", "up"), _pair("eyebrows-angle", "down", "up")]
+SLIDERS += [("head-oval", None, "head-oval"), ("head-square", None, "head-square"), ("head-round", None, "head-round"), ("head-rectangular", None, "head-rectangular"), ("head-triangular", None, "head-triangular"), ("head-invertedtriangular", None, "head-invertedtriangular")]
+SIDES = {n: (lo, hi) for n, lo, hi in SLIDERS}
+
+
+@lru_cache(None)
+def detail(name):
+    folder = {"measure": "neck"}.get(name.split("-")[0], name.split("-")[0])
+    if folder in ("eye", "ear", "cheek"):
+        folder = {"eye": "eyes", "ear": "ears"}.get(folder, folder)
+        return target(f"{folder}/l-{name}") + target(f"{folder}/r-{name}")
+    return target(f"{folder}/{name}")
+
+
+def sliders(amounts):
+    out = np.zeros_like(BASE)
+    for n, a in amounts.items():
+        if n.startswith("type-"):
+            out += a * (macro(0.5, 0.5, 0.45, [int(n[-1] == str(j)) for j in range(3)]) - macro(0.5, 0.5, 0.45, (1, 1, 1)))
+            continue
+        lo, hi = SIDES.get(n, (None, n))
+        t = hi if a >= 0 else lo
+        if t:
+            out += abs(a) * detail(t)
+    return out
+
+
+def units(spec):
+    return sum(a * target(f"expression/units/caucasian/{n}") for n, a in spec.items())
+
+
+EXPR = {
+    "blink": {"eye-left-closure": 1, "eye-right-closure": 1},
+    "effort": {"eyebrows-left-down": 1, "eyebrows-right-down": 1, "nose-compression": 0.6, "eye-left-slit": 0.5, "eye-right-slit": 0.5, "mouth-retraction": 0.5, "mouth-upward-retraction": 0.4, "mouth-parling": 0.4},
+    "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.5, "eyebrows-right-down": 0.5, "eye-left-slit": 0.9, "eye-right-slit": 0.9, "mouth-open": 0.4, "mouth-upward-retraction": 0.9, "mouth-corner-puller": 0.4},
+    "shout": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7, "mouth-open": 1.0, "nose-left-elevation": 0.5, "nose-right-elevation": 0.5, "neck-platysma": 0.7},
+}
+
+
+class Clo:
+    """A MakeHuman accessory: every vertex rides on three base vertices plus a scaled offset."""
+
+    def __init__(self, folder, name):
+        path = ASSETS / folder / name
+        scale, idx, w, off, mode, obj = {}, [], [], [], "", None
+        for line in open(next(path.glob("*.mhclo")), errors="replace"):
+            p = line.split()
+            if not p or p[0][0] == "#":
+                continue
+            if p[0] in ("x_scale", "y_scale", "z_scale"):
+                scale["xyz".index(p[0][0])] = (int(p[1]), int(p[2]), float(p[3]))
+            elif p[0] == "obj_file":
+                obj = p[1]
+            elif p[0] == "verts":
+                mode = "v"
+            elif p[0] in ("weights", "delete_verts", "z_depth", "max_pole"):
+                mode = ""
+            elif mode == "v" and p[0].isdigit():
+                full = len(p) >= 9
+                idx.append([int(x) for x in p[:3]] if full else [int(p[0])] * 3)
+                w.append([float(x) for x in p[3:6]] if full else [1, 0, 0]); off.append([float(x) for x in p[6:9]] if full else [0, 0, 0])
+        self.scale, self.idx, self.w, self.off = scale, np.array(idx), np.array(w), np.array(off)
+        v, self.vt, self.f, self.ft, _ = read_obj(path / obj)
+        self.path = path
+
+    def fit(self, base):
+        s = np.array([abs(base[self.scale[k][0], k] - base[self.scale[k][1], k]) / self.scale[k][2] if k in self.scale else 1 for k in range(3)])
+        return (base[self.idx] * self.w[:, :, None]).sum(1) + self.off * s
+
+
+# One reference body for all four, so every clip and garment fits everyone; heads differ, builds are bone scales in the game.
+HEIGHT = 1.78
+_ref = BASE + macro(age=0.5, muscle=0.62, weight=0.47)
+_b = _ref[ids("body")]
+SCALE = HEIGHT / np.ptp(_b[:, 1])
+FLOOR = _b[:, 1].min() * SCALE
+
+
+def to_world(v):
+    out = v * SCALE
+    out[:, 1] -= FLOOR
+    out[:, 0] *= -1
+    out[:, 2] *= -1
+    return out
+
+
+REF = to_world(_ref)
+
+
+def joints(W):
+    J = {}
+    for s, S in (("l", "L"), ("r", "R")):
+        f = lambda n, k: cube(W, f"joint-{s}-finger-{n}-{k}")
+        J |= {f"clav{S}": cube(W, f"joint-{s}-clavicle"), f"upperarm{S}": cube(W, f"joint-{s}-shoulder"), f"forearm{S}": cube(W, f"joint-{s}-elbow"), f"hand{S}": cube(W, f"joint-{s}-hand"),
+              f"thigh{S}": cube(W, f"joint-{s}-upper-leg"), f"calf{S}": cube(W, f"joint-{s}-knee"), f"foot{S}": cube(W, f"joint-{s}-ankle"), f"toe{S}": cube(W, f"joint-{s}-foot-1"), f"eye{S}": cube(W, f"joint-{s}-eye"),
+              f"thumb{S}": f(1, 1), f"thumb2{S}": f(1, 2), f"thumbTip{S}": f(1, 4), f"indexA{S}": f(2, 1), f"indexB{S}": f(2, 2), f"indexTip{S}": f(2, 4),
+              f"fingA{S}": np.mean([f(n, 1) for n in (3, 4, 5)], 0), f"fingB{S}": np.mean([f(n, 2) for n in (3, 4, 5)], 0), f"tip{S}": np.mean([f(n, 4) for n in (3, 4, 5)], 0), f"pinky{S}": f(5, 1), f"middle{S}": f(3, 1)}
+        J[f"twist{S}"] = J[f"forearm{S}"] * 0.45 + J[f"hand{S}"] * 0.55
+    J |= {"pelvis": cube(W, "joint-pelvis"), "spine1": cube(W, "joint-spine-4"), "spine2": cube(W, "joint-spine-3"), "chest": cube(W, "joint-spine-2"), "neck": cube(W, "joint-neck"), "head": cube(W, "joint-head"), "top": cube(W, "joint-head-2")}
+    hip, chest = J["pelvis"], J["chest"]
+    J |= {"propR": J["handR"] * 0.35 + J["fingAR"] * 0.65, "propL": J["forearmL"] * 0.5 + J["handL"] * 0.5,
+          "skirtF": hip + [0, 0.08, -0.12], "skirtB": hip + [0, 0.08, 0.12], "skirtL": hip + [-0.15, 0.08, 0], "skirtR": hip + [0.15, 0.08, 0],
+          "cloak1": chest + [0, 0.16, 0.12], "cloak2": chest + [0, -0.22, 0.2], "cloak3": chest + [0, -0.62, 0.24], "loose": chest + [0, 0, 0.15], "pack": chest + [0, 0.05, 0.14], "hood": J["neck"] + [0, 0, 0.05]}
+    return J
+
+
+J = joints(REF)
+
+
+def rig_weights():
+    rig = json.load(open(DATA / "rigs/standard/weights.game_engine.json"))
+    rig = rig.get("weights", rig)
+    w = np.zeros((len(BASE), len(NAMES)), np.float32)
+    for bone, pairs in rig.items():
+        if bone in RIG:
+            for vi, a in pairs:
+                w[vi, INDEX[RIG[bone]]] += a
+    ok = w.sum(1) > 1e-4
+    w[ok] /= w[ok].sum(1, keepdims=True)
+    # Spread the turn of the hand along the forearm instead of wringing the wrist.
+    for S in "LR":
+        a, b = J[f"forearm{S}"], J[f"hand{S}"]
+        t = np.clip((REF - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+        fa = w[:, INDEX[f"forearm{S}"]].copy()
+        w[:, INDEX[f"twist{S}"]] = fa * np.clip((t - 0.25) / 0.6, 0, 1)
+        w[:, INDEX[f"forearm{S}"]] = fa * (1 - np.clip((t - 0.25) / 0.6, 0, 1))
+    return w
+
+
+WEIGHTS = rig_weights()
+
+
+def head_shape(cfg):
+    """Base vertices with this person's face on the shared body. Works in MakeHuman units."""
+    full = BASE + macro(cfg.get("age", 0.5), cfg.get("muscle", 0.55), cfg.get("weight", 0.45), cfg.get("race", (1, 1, 1))) + sliders(cfg.get("face", {}))
+    b = ids("body")
+    size = lambda v: v[b][:, 1].max() - cube(v, "joint-neck")[1]
+    k = size(_ref) / size(full) * cfg.get("head", 1.0)
+    moved = (full - cube(full, "joint-head")) * k + cube(_ref, "joint-head")
+    neck = WEIGHTS[:, [INDEX["neck"], INDEX["head"]]].sum(1)
+    y0 = cube(_ref, "joint-neck")[1]
+    t = np.clip((_ref[:, 1] - (y0 - 0.25)) / 0.7, 0, 1)
+    t = (t * t * (3 - 2 * t))[:, None]
+    t = np.where((neck > 0.02)[:, None] | (np.arange(len(_ref)) >= 13380)[:, None], t, 0)
+    return _ref * (1 - t) + moved * t, t * k

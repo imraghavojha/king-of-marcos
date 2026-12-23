@@ -1,0 +1,208 @@
+// Installs a made-up game in real Chrome over a server that misbehaves on request.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer, request, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pipeline, Transform } from 'node:stream';
+import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium, type Browser, type Page } from 'playwright';
+import { build } from 'vite';
+import { startServer } from '../../server/main.ts';
+import { pack, type PackOptions } from '../../tools/pack/pack.ts';
+
+const work = await mkdtemp(join(tmpdir(), 'kom-install-')), root = fileURLToPath(new URL('../../', import.meta.url));
+const rules: PackOptions['rules'] = { exclude: [], rules: [{ match: '^plants/.*_big', tiers: ['high'] }], areas: {} };
+const sums = new Map<string, string>();
+let browser: Browser | null = null, page0 = '';
+
+/** Repeatable bytes that do not compress. */
+function noise(seed: number, size: number) {
+  const out = new Uint32Array(size >> 2);
+  let x = seed | 1;
+  for (let i = 0; i < out.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; out[i] = x; }
+  return Buffer.from(out.buffer);
+}
+const put = async (dir: string, path: string, data: Buffer) => { await mkdir(join(dir, path, '..'), { recursive: true }); await writeFile(join(dir, path), data); return createHash('sha256').update(data).digest('hex'); };
+
+before(async () => {
+  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] }).catch(() => null);
+  if (!browser) return;
+  const built = join(work, 'built');
+  for (let i = 0; i < 24; i++) sums.set(`city/tiles/${i}.bin`, await put(built, `city/tiles/${i}.bin`, noise(i + 1, 1.5e6)));
+  sums.set('plants/list.json', await put(built, 'plants/list.json', Buffer.from(JSON.stringify(Array(20000).fill('oak')))));
+  sums.set('plants/leaf_big.bin', await put(built, 'plants/leaf_big.bin', noise(99, 2e6)));
+  page0 = join(work, 'page');
+  await build({ root: join(root, 'tests/net/install-page'), configFile: false, logLevel: 'error', build: { outDir: page0, target: 'es2023' }, worker: { format: 'es' } });
+});
+// Also closes what a failed test left open.
+const sites: { close(): Promise<void> }[] = [];
+after(async () => { for (const s of sites) await s.close(); await browser?.close(); await rm(work, { recursive: true, force: true }); });
+
+/** A server with a faulty line in front of it. */
+async function site(name: string) {
+  const dist = join(work, name);
+  await cp(page0, dist, { recursive: true });
+  const manifest = await pack({ built: join(work, 'built'), dist, rules, log: () => {} });
+  let real = await startServer({ port: 0, host: '127.0.0.1', site: dist, log: () => {} });
+  const state = { packBytes: 0, ranges: 0, bytesPerSecond: 0, cutEvery: 0, corrupt: 0, requests: 0 };
+  const front: Server = createServer((req, res) => {
+    const isPack = req.url!.includes('.pack');
+    if (isPack) { state.requests++; if (req.headers.range) state.ranges++; }
+    const ask = request({ port: real.port, host: '127.0.0.1', path: req.url, headers: req.headers }, (answer) => {
+      res.writeHead(answer.statusCode!, answer.headers);
+      const cut = isPack && state.cutEvery && state.requests % state.cutEvery === 0 ? 3e6 : Infinity;
+      if (!isPack) { answer.pipe(res); return; }
+      let sent = 0;
+      const line = new Transform({
+        transform(chunk: Buffer, _, done) {
+          if (state.corrupt > 0) { state.corrupt--; chunk[0] ^= 1; }
+          state.packBytes += chunk.length;
+          if ((sent += chunk.length) > cut) { done(new Error('cut')); return; }
+          if (state.bytesPerSecond) setTimeout(() => done(null, chunk), (chunk.length / state.bytesPerSecond) * 1000); else done(null, chunk);
+        },
+      });
+      pipeline(answer, line, res, () => {});
+    });
+    ask.on('error', () => res.destroy());
+    ask.end();
+    res.on('close', () => ask.destroy());
+  });
+  await new Promise<void>((r) => front.listen(0, '127.0.0.1', r));
+  const port = (front.address() as AddressInfo).port, context = await browser!.newContext();
+  context.setDefaultTimeout(20_000);
+  const visit = async (query = '') => { const p = await context.newPage(); if (process.env.VERBOSE) { p.on('console', (m) => console.log(name, m.text())); p.on('pageerror', (e) => console.log(name, String(e))); } await p.goto(`http://localhost:${port}/${query}`); await p.waitForFunction(() => 'api' in window); return p; };
+  const out = {
+    dist, manifest, state, context, visit, origin: `http://localhost:${port}`,
+    total: manifest.shards.filter((_, i) => manifest.packs.some((p) => p.tier === 'all' && p.shards.includes(i))).reduce((n, s) => n + s.size, 0),
+    async stopServer() { front.closeAllConnections(); await new Promise((r) => front.close(r)); await real.close(); },
+    /** Publishes a changed game at the same address. */
+    async publish(change: (built: string, dist: string) => Promise<void>) {
+      const built = join(work, `${name}-built`);
+      await cp(join(work, 'built'), built, { recursive: true });
+      await change(built, dist);
+      const next = await pack({ built, dist, rules, log: () => {} });
+      await real.close();
+      real = await startServer({ port: 0, host: '127.0.0.1', site: dist, log: () => {} });
+      return next;
+    },
+    async close() { await context.close(); if (front.listening) await out.stopServer(); },
+  };
+  sites.push(out);
+  return out;
+}
+type Api = { api: any };
+const open = (p: Page, tier = 'medium') => p.evaluate((t) => (window as unknown as Api).api.open(t), tier);
+const install = (p: Page): Promise<string> => p.evaluate(() => (window as unknown as Api).api.install());
+const check = async (p: Page, paths = [...sums.keys()].filter((k) => !k.includes('big'))) => {
+  for (const path of paths) assert.equal((await p.evaluate((x) => (window as unknown as Api).api.sum(x), path))[1], sums.get(path), path);
+};
+const offlineReload = async (s: Awaited<ReturnType<typeof site>>, p: Page) => {
+  await s.stopServer();
+  await s.context.setOffline(true);
+  await p.reload();
+  await p.waitForFunction(() => 'api' in window);
+  const opened = await open(p);
+  assert.equal(opened.missing, 0);
+  assert.equal(opened.mode, 'installed');
+  await check(p);
+  assert.ok(await p.evaluate(() => (window as unknown as Api).api.solo()) >= 10, 'solo play runs');
+};
+
+describe('install', { concurrency: 3 }, () => {
+  test('a broken line and a corrupted copy still end in a verified install that opens offline', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('faults');
+    Object.assign(s.state, { cutEvery: 3, corrupt: 1, bytesPerSecond: 3e7 });
+    const p = await s.visit(), opened = await open(p);
+    assert.deepEqual([opened.mode, opened.missing, opened.update], ['installed', s.total, null]);
+    assert.equal(await install(p), 'ok');
+    assert.ok(s.state.ranges > 0, 'cut downloads continued where they stopped');
+    const [done, total] = await p.evaluate(() => (window as unknown as Api).api.progress);
+    assert.deepEqual([done, total], [s.total, s.total]);
+    await check(p);
+    await offlineReload(s, p);
+    await s.close();
+  });
+
+  test('closing the tab keeps what arrived, and two tabs share the work', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('tabs');
+    s.state.bytesPerSecond = 4e6;
+    const first = await s.visit();
+    await open(first);
+    void install(first).catch(() => {});
+    await first.waitForFunction(() => (window as unknown as Api).api.progress[0] > 12e6);
+    await first.close();
+    await new Promise((r) => setTimeout(r, 500));
+    const early = s.state.packBytes;
+    s.state.bytesPerSecond = 0;
+    const [a, b] = await Promise.all([s.visit(), s.visit()]);
+    await Promise.all([open(a), open(b)]);
+    assert.ok(early > 12e6);
+    assert.deepEqual(await Promise.all([install(a), install(b)]), ['ok', 'ok']);
+    // Some bytes were on their way when the tab closed. Anything near double would mean a tab ignored the other.
+    assert.ok(s.state.packBytes < s.total * 1.15, `${s.state.packBytes} bytes for ${s.total}, ${early} before closing`);
+    await Promise.all([check(a), check(b)]);
+    await s.close();
+  });
+
+  test('an update downloads only what changed and swaps in one step', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('update'), p = await s.visit();
+    await open(p);
+    assert.equal(await install(p), 'ok');
+    let changed = '';
+    const next = await s.publish(async (built, dist) => {
+      changed = await put(built, 'city/tiles/7.bin', noise(1234, 1.5e6));
+      const [script] = (await readdir(join(dist, 'assets'))).filter((f) => f.startsWith('index-') && f.endsWith('.js'));
+      await writeFile(join(dist, 'assets', script.replace('index-', 'index-2')), (await readFile(join(dist, 'assets', script), 'utf8')).replace('VERSION', 'NEXT'));
+      await writeFile(join(dist, 'index.html'), (await readFile(join(dist, 'index.html'), 'utf8')).replace(script, script.replace('index-', 'index-2')));
+      await rm(join(dist, 'assets', script));
+    });
+    await p.reload();
+    await p.waitForFunction(() => 'api' in window);
+    const opened = await open(p);
+    assert.equal(opened.build, s.manifest.build, 'the old version still opens');
+    assert.equal(await p.evaluate(() => (window as unknown as Api).api.version), 'VERSION');
+    await check(p);
+    assert.ok(opened.update > 1.4e6 && opened.update < s.total / 2, `${opened.update} of ${s.total} bytes`);
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => { void (window as unknown as Api).api.assets.update.apply(); })]);
+    await p.waitForFunction(() => 'api' in window);
+    assert.equal(await p.evaluate(() => (window as unknown as Api).api.version), 'NEXT');
+    const after = await open(p);
+    assert.deepEqual([after.build, after.missing, after.update], [next.build, 0, null]);
+    assert.equal((await p.evaluate(() => (window as unknown as Api).api.sum('city/tiles/7.bin')))[1], changed);
+    assert.equal(await install(p), 'ok');
+    const kept = await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('packs'); const out = []; for await (const k of (d as any).keys()) if (k.endsWith('.ok')) out.push(k.split('.')[0]); return out; });
+    assert.deepEqual(kept.filter((id) => !next.shards.some((x) => x.id === id)), [], 'old packs were deleted');
+    await s.close();
+  });
+
+  test('a full disk is reported, and freeing space lets the install finish', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('full'), p = await s.visit(), devtools = await s.context.newCDPSession(p);
+    await open(p);
+    await devtools.send('Storage.overrideQuotaForOrigin', { origin: s.origin, quotaSize: 20e6 });
+    assert.equal(await install(p), 'disk-full:true');
+    await devtools.send('Storage.overrideQuotaForOrigin', { origin: s.origin });
+    assert.equal(await install(p), 'ok');
+    await check(p);
+    await s.close();
+  });
+
+  test('without file storage the packs go into cache storage', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('cache');
+    s.state.cutEvery = 2;
+    const p = await s.visit('?store=cache');
+    await open(p);
+    assert.equal(await install(p), 'ok');
+    assert.ok(await p.evaluate(async () => (await (await caches.open('kom-packs')).keys()).length) > 5);
+    await offlineReload(s, p);
+    await s.close();
+  });
+});

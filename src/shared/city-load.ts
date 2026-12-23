@@ -1,0 +1,171 @@
+import { BUILDS, CITY_ROOT, CITY_VERSION, PANEL_KINDS, isFlat, type CityIndex, type CompiledBuilding, type Panel } from './city.ts';
+import { SURFACES } from './constants.ts';
+import type { Vec3 } from './types.ts';
+
+// Tile file, little-endian, every block 4-byte aligned:
+//   header     16 u32: magic, bytes, version, buildings, panels, supports, floats, extraOffset, extraBytes
+//   buildings  12 words each: id u32, flags u32, firstPanel u32, panelCount u32, min 3 f32, max 3 f32, nameOffset u32, nameBytes u32
+//   panels     PANEL_BYTES each, see readPanel
+//   supports   u16 each, panel ids inside the same building, padded to 4 bytes
+//   floats     f32 pool for outlines, then openings
+//   names      utf-8
+//   extra      opaque bytes for the client only: looks and dressing
+export const TILE_MAGIC = 0x31424d4b;
+export const HEADER_WORDS = 16;
+export const BUILDING_WORDS = 12;
+export const PANEL_BYTES = 52;
+
+export const INDEX_PATH = `${CITY_ROOT}/index.json`;
+export const tilePath = (tile: string) => `${CITY_ROOT}/tiles/${tile}.bin`;
+
+export interface CityTile {
+  buildings: CompiledBuilding[];
+  /** Client-only bytes. The sim ignores them. */
+  extra: Uint8Array;
+}
+
+export function loadCityTile(data: ArrayBuffer): CityTile {
+  if (data.byteLength < HEADER_WORDS * 4) throw new Error('Truncated city tile');
+  const header = new Uint32Array(data, 0, HEADER_WORDS);
+  if (header[0] !== TILE_MAGIC || header[1] !== data.byteLength) throw new Error('Invalid city tile');
+  if (header[2] !== CITY_VERSION) throw new Error(`City tile version ${header[2]}, expected ${CITY_VERSION}`);
+  const [, , , buildingCount, panelCount, supportCount, floatCount, extraOffset, extraBytes] = header;
+  const table = HEADER_WORDS * 4;
+  const panels = table + buildingCount * BUILDING_WORDS * 4;
+  const supportsAt = panels + panelCount * PANEL_BYTES;
+  const floatsAt = supportsAt + Math.ceil(supportCount / 2) * 4;
+  const u8 = new Uint8Array(data);
+  const u16 = new Uint16Array(data, 0, data.byteLength >> 1);
+  const u32 = new Uint32Array(data, 0, data.byteLength >> 2);
+  const f32 = new Float32Array(data, 0, data.byteLength >> 2);
+  const supports = new Uint16Array(data, supportsAt, supportCount);
+  const floats = new Float32Array(data, floatsAt, floatCount);
+  const text = new TextDecoder();
+
+  const readPanel = (at: number): Panel => {
+    const w = at >> 2;
+    const supportStart = u32[w + 11], floatStart = u32[w + 12];
+    const supportTotal = u8[at + 41], outlineTotal = u8[at + 42], hasOpening = u8[at + 43];
+    const outlineEnd = floatStart + outlineTotal;
+    return {
+      kind: PANEL_KINDS[u8[at]], surface: SURFACES[u8[at + 1]], build: BUILDS[u8[at + 2]], storey: u8[at + 3],
+      center: [f32[w + 1], f32[w + 2], f32[w + 3]],
+      half: [f32[w + 4], f32[w + 5], f32[w + 6]],
+      yaw: f32[w + 7], pitch: f32[w + 8],
+      health: u16[(at >> 1) + 18], mass: u16[(at >> 1) + 19],
+      need: u8[at + 40] / 255,
+      supports: Array.from(supports.subarray(supportStart, supportStart + supportTotal)),
+      outline: outlineTotal ? Array.from(floats.subarray(floatStart, outlineEnd)) : null,
+      opening: hasOpening ? [floats[outlineEnd], floats[outlineEnd + 1], floats[outlineEnd + 2], floats[outlineEnd + 3]] : null,
+    };
+  };
+
+  const buildings: CompiledBuilding[] = [];
+  for (let b = 0; b < buildingCount; b++) {
+    const w = (table >> 2) + b * BUILDING_WORDS;
+    const first = u32[w + 2], count = u32[w + 3];
+    buildings.push({
+      id: u32[w], hero: (u32[w + 1] & 1) !== 0, enterable: (u32[w + 1] & 2) !== 0,
+      min: [f32[w + 4], f32[w + 5], f32[w + 6]], max: [f32[w + 7], f32[w + 8], f32[w + 9]],
+      name: u32[w + 11] ? text.decode(u8.subarray(u32[w + 10], u32[w + 10] + u32[w + 11])) : null,
+      panels: Array.from({ length: count }, (_, i) => readPanel(panels + (first + i) * PANEL_BYTES)),
+    });
+  }
+  return { buildings, extra: u8.subarray(extraOffset, extraOffset + extraBytes) };
+}
+
+export function loadCityIndex(index: CityIndex): CityIndex {
+  if (index.version !== CITY_VERSION) throw new Error(`City index version ${index.version}, expected ${CITY_VERSION}`);
+  return index;
+}
+
+/** Tiles holding any building whose bounds come within `radius` of a point. */
+export function tilesNear(index: CityIndex, x: number, z: number, radius: number): string[] {
+  const tiles = new Set<string>();
+  for (const b of index.buildings) {
+    const dx = Math.max(b.min[0] - x, 0, x - b.max[0]), dz = Math.max(b.min[2] - z, 0, z - b.max[2]);
+    if (dx * dx + dz * dz <= radius * radius) tiles.add(b.tile);
+  }
+  return [...tiles];
+}
+
+/** World to panel-local, as a direction (no translation). Inverse of Ry(yaw) * Rx(pitch). */
+function toLocal(panel: Panel, x: number, y: number, z: number): Vec3 {
+  const cy = Math.cos(panel.yaw), sy = Math.sin(panel.yaw), cp = Math.cos(panel.pitch), sp = Math.sin(panel.pitch);
+  const u = x * cy - z * sy, v = x * sy + z * cy;
+  return [u, y * cp + v * sp, v * cp - y * sp];
+}
+export function toWorld(panel: Panel, x: number, y: number, z: number): Vec3 {
+  const cy = Math.cos(panel.yaw), sy = Math.sin(panel.yaw), cp = Math.cos(panel.pitch), sp = Math.sin(panel.pitch);
+  const h = y * cp - z * sp, v = y * sp + z * cp;
+  return [panel.center[0] + x * cy + v * sy, panel.center[1] + h, panel.center[2] - x * sy + v * cy];
+}
+
+/** Is a point on the panel's face solid? `a` is local x; `b` is local y for upright panels and local z for flat ones. */
+export function panelCovers(panel: Panel, a: number, b: number): boolean {
+  const { opening, outline } = panel;
+  if (Math.abs(a) > panel.half[0] || Math.abs(b) > panel.half[isFlat(panel.kind) ? 2 : 1]) return false;
+  if (opening && a > opening[0] && a < opening[2] && b > opening[1] && b < opening[3]) return false;
+  if (!outline) return true;
+  let sign = 0;
+  for (let i = 0, j = outline.length - 2; i < outline.length; j = i, i += 2) {
+    const cross = (outline[i] - outline[j]) * (b - outline[j + 1]) - (outline[i + 1] - outline[j + 1]) * (a - outline[j]);
+    if (Math.abs(cross) < 1e-9) continue;
+    if (sign && Math.sign(cross) !== sign) return false;
+    sign = Math.sign(cross);
+  }
+  return true;
+}
+
+/**
+ * Distance along a unit ray to a panel, or -1. Respects openings and outlines on the two broad faces and ignores
+ * the thin edges, which neighbouring panels cover. Writes the world normal into `normal` when given.
+ */
+export function rayPanel(panel: Panel, origin: Vec3, direction: Vec3, maxDistance: number, normal?: Vec3): number {
+  const o = toLocal(panel, origin[0] - panel.center[0], origin[1] - panel.center[1], origin[2] - panel.center[2]);
+  const d = toLocal(panel, direction[0], direction[1], direction[2]);
+  const flat = isFlat(panel.kind), n = flat ? 1 : 2, v = flat ? 2 : 1;
+  if (Math.abs(d[n]) < 1e-7) return -1;
+  const side = d[n] > 0 ? -1 : 1;
+  const t = (side * panel.half[n] - o[n]) / d[n];
+  if (t < 0 || t > maxDistance || !panelCovers(panel, o[0] + d[0] * t, o[v] + d[v] * t)) return -1;
+  if (normal) {
+    const w = toWorld(panel, 0, flat ? side : 0, flat ? 0 : side);
+    for (let i = 0; i < 3; i++) normal[i] = w[i] - panel.center[i];
+  }
+  return t;
+}
+
+/** Which panels of one building still stand. The sim owns it; the client keeps a copy to draw from. */
+export class Structure {
+  readonly building: CompiledBuilding;
+  readonly standing: Uint8Array;
+  private readonly held: number[][];
+
+  constructor(building: CompiledBuilding) {
+    this.building = building;
+    this.standing = new Uint8Array(building.panels.length).fill(1);
+    this.held = building.panels.map(() => []);
+    building.panels.forEach((p, i) => { for (const s of p.supports) this.held[s].push(i); });
+  }
+
+  /** Removes panels and returns every other panel that then falls, lowest first, in a fixed order. */
+  remove(ids: readonly number[]): number[] {
+    const { panels } = this.building;
+    const queue: number[] = [], fallen: number[] = [];
+    for (const id of ids) if (this.standing[id]) { this.standing[id] = 0; queue.push(id); }
+    for (let q = 0; q < queue.length; q++) {
+      for (const id of this.held[queue[q]]) {
+        if (!this.standing[id]) continue;
+        const { supports, need } = panels[id];
+        let left = 0;
+        for (const s of supports) left += this.standing[s];
+        if (left > 0 && left >= need * supports.length - 1e-3) continue;
+        this.standing[id] = 0;
+        queue.push(id);
+        fallen.push(id);
+      }
+    }
+    return fallen.sort((a, b) => panels[a].center[1] - panels[b].center[1] || a - b);
+  }
+}

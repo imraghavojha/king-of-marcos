@@ -1,0 +1,47 @@
+@import '@fontsource-variable/overpass';
+:root { --paper: #eee9dd; --dim: rgb(238 233 221 / .62); --rust: #c4452d; }
+#ui { font: 500 17px/1.35 'Overpass Variable', 'Avenir Next', sans-serif; color: var(--paper); user-select: none; -webkit-font-smoothing: antialiased; }
+#ui button, #ui input { font: inherit; color: inherit; }
+.hud { position: absolute; inset: 0; text-shadow: 0 1px 3px rgb(0 0 0 / .75); }
+.cross { position: absolute; left: 50%; top: 50%; transition: opacity .12s; }
+.cross i { position: absolute; background: rgb(255 255 255 / .92); box-shadow: 0 0 2px rgb(0 0 0 / .9); }
+.cross i:nth-child(-n+2) { width: 8px; height: 2px; top: -1px; }
+.cross i:nth-child(n+3) { width: 2px; height: 8px; left: -1px; }
+.ammo { position: absolute; right: 36px; bottom: 30px; font-size: 40px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; transition: opacity .4s; }
+.ammo small { font-size: 20px; font-weight: 500; color: var(--dim); margin-left: 9px; }
+.ammo.low { color: #ff9a7d; }
+.hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 42%, rgb(96 8 4 / .8) 118%); }
+.goal { position: absolute; top: 9%; width: 100%; text-align: center; font-size: 25px; font-weight: 600; opacity: 0; transition: opacity .7s; }
+.goal.on { opacity: 1; }
+.mark { position: absolute; width: 9px; height: 9px; margin: -5px; background: var(--paper); transform: rotate(45deg); box-shadow: 0 0 4px rgb(0 0 0 / .8); }
+.line { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); max-width: 34em; text-align: center; font-size: 21px; opacity: 0; transition: opacity .2s; }
+.line.on { opacity: 1; }
+.key { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); min-width: 34px; padding: 5px 9px 2px; text-align: center; font-weight: 700; border: 2px solid var(--paper); border-radius: 6px; background: rgb(0 0 0 / .35); opacity: 0; transition: opacity .2s; }
+.key.on { opacity: 1; }
+.friend { position: absolute; transform: translate(-50%, -100%); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.friend.down { color: #ff9a7d; }
+.screen { position: absolute; inset: 0; display: flex; pointer-events: auto; }
+.screen[hidden] { display: none; }
+.menu { width: min(560px, 100%); padding: 0 clamp(28px, 7vw, 110px); display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: content-box; }
+.menu h1 { margin: 0 0 34px; font-size: clamp(40px, 6.2vw, 84px); line-height: .92; font-weight: 800; letter-spacing: -.015em; }
+.pick { all: unset; cursor: pointer; padding: 7px 0; font-size: 27px; font-weight: 600; color: var(--dim); }
+.pick:hover, .pick:focus-visible, .pick.on { color: var(--paper); }
+.pick:focus-visible { outline: 2px solid var(--paper); outline-offset: 5px; }
+.pick[disabled] { opacity: .35; pointer-events: none; }
+.days { overflow: auto; max-height: 58vh; display: grid; margin-bottom: 20px; }
+.days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
+.row { display: flex; gap: 26px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 18px; }
+.row .pick { font-size: 20px; }
+.menu input[type=text] { width: 9em; padding: 8px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid var(--dim); outline: 0; }
+.menu input[type=text]:focus { border-color: var(--paper); }
+.menu label { display: grid; grid-template-columns: 10em 1fr; align-items: center; gap: 16px; font-size: 19px; padding: 7px 0; }
+.menu input[type=range] { accent-color: var(--paper); }
+.menu p { margin: 8px 0; color: var(--dim); }
+.menu .bad { color: #ff9a7d; }
+.shade { background: linear-gradient(90deg, rgb(9 10 12 / .88), rgb(9 10 12 / .35)); }
+.card { justify-content: flex-start; align-items: flex-end; background: #0b0c0e; transition: opacity .9s; }
+.card div { padding: 0 0 9vh clamp(28px, 7vw, 110px); font-size: 20px; color: var(--dim); }
+.card b { display: block; font-size: clamp(34px, 5vw, 64px); line-height: 1; font-weight: 750; color: var(--paper); }
+.card.off { opacity: 0; pointer-events: none; }
+.bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--paper); width: 0; transition: width .2s; }
+@media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }

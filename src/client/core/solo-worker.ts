@@ -1,0 +1,38 @@
+import { loadMission } from '../../../content/missions/index.ts';
+import { createSim, type Game } from '../../sim/index.ts';
+import type { InputFrame, SessionConfig, SoldierView } from '../../shared/types.ts';
+
+export type ToSolo = { type: 'start'; config: SessionConfig; ground: ArrayBuffer | null; tiles: ArrayBuffer[] } | { type: 'input'; player: number; frame: InputFrame };
+
+let sim: Game | null = null;
+
+/** Copies only the soldiers that exist, and hands the memory over instead of copying it twice. */
+function trim(view: SoldierView, transfer: ArrayBuffer[]): SoldierView {
+  const out: Record<string, unknown> = { count: view.count };
+  for (const [key, value] of Object.entries(view)) if (ArrayBuffer.isView(value)) {
+    const part = (value as Uint8Array).slice(0, view.count);
+    out[key] = part;
+    transfer.push(part.buffer);
+  }
+  return out as unknown as SoldierView;
+}
+
+self.onmessage = async ({ data }: MessageEvent<ToSolo>) => {
+  if (data.type === 'start') {
+    const mission = await loadMission(data.config.mission);
+    sim = await createSim(data.config, { mission, ground: data.ground ?? undefined, tiles: data.tiles });
+    postMessage({ type: 'ready' });
+    return;
+  }
+  if (!sim) return;
+  // One step per input: the simulation and the screen can never drift apart, and pausing is just not sending.
+  sim.input(data.player, data.frame);
+  const { snapshot, events } = sim.tick(), transfer: ArrayBuffer[] = [];
+  let broken: Record<number, number[]> | undefined;
+  // Back at a checkpoint: say which walls are down now, so the screen can put the others back.
+  if (events.some((e) => e.type === 'mission' && e.phase === 'restore')) {
+    broken = {};
+    for (const [i, box] of sim.world.boxes.entries()) if (sim.world.hp[i] <= 0) (broken[box.b] ??= []).push(box.id);
+  }
+  postMessage({ type: 'tick', snapshot: { ...snapshot, soldiers: trim(snapshot.soldiers, transfer) }, events, broken }, { transfer });
+};
