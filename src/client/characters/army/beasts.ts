@@ -1,5 +1,6 @@
 import type { Man } from './march.ts';
-import type { ArmyData } from './data.ts';
+import { Quaternion, Vector3 } from 'three/webgpu';
+import type { ArmyData, Clip } from './data.ts';
 import { bits, half2, unorm2, type Crowd } from './crowd.ts';
 import { COMMAND_WORDS } from './compute.ts';
 import { PartFlag, type Outfit } from './outfit.ts';
@@ -39,52 +40,102 @@ function kit(source: Outfit, data: ArmyData, dog: boolean): Outfit {
   const l = source.look;
   const names = dog
     ? ['dog_body', l.dog?.collar === 'none' ? '' : 'dog_collar', l.dog?.collar === 'coat' ? 'dog_coat' : '']
-    : ['horse_body', 'horse_mane', 'horse_tack', 'horse_barding_' + (l.mount?.barding ?? 'cloth')];
+    : [
+        'horse_body',
+        l.mount?.barding === 'none' ? 'horse_mane' : 'horse_tail',
+        'horse_tack',
+        'horse_barding_' + (l.mount?.barding ?? 'cloth'),
+      ];
   const parts = names.flatMap((n) => data.part.get(n) ?? []),
     dress = source.dress.slice();
   dress.fill(0, 0, 32);
   dress.fill(0, 45);
+  const flags = parts.map((p) => PartFlag.worn | (/horse_(mane|tail)/.test(p.name) ? PartFlag.cards : 0));
   parts.forEach((p, i) => {
-    dress[i] = p.id | PartFlag.worn;
+    dress[i] = p.id | flags[i];
   });
+  const count = (cards: boolean) =>
+    [0, 1, 2, 3].map((k) => parts.reduce((sum, p, i) => sum + (!!(flags[i] & PartFlag.cards) === cards ? p.lods[k][1] : 0), 0));
   return {
     ...source,
     parts,
     dress,
-    flags: parts.map(() => PartFlag.worn),
+    flags,
     helmet: -1,
     heldAt: -1,
     shieldAt: -1,
-    solid: [0, 1, 2, 3].map((k) => parts.reduce((sum, p) => sum + p.lods[k][1], 0)),
-    cards: [0, 0, 0, 0],
+    solid: count(false),
+    cards: count(true),
   };
+}
+
+// The seat chain is croup -> loin -> saddle. Cache its track once per clip,
+// avoiding both a GPU readback and per-rider forward kinematics.
+const seats = new WeakMap<Clip, Float32Array>();
+function seatTrack(data: ArmyData, clip: Clip) {
+  let track = seats.get(clip);
+  if (track) return track;
+  const rest = data.skeletons[1].rest,
+    base = new Vector3().fromArray(rest, 0);
+  const loin = new Vector3().fromArray(rest, 3),
+    saddle = new Vector3().fromArray(rest, 90).sub(loin);
+  loin.sub(base);
+  const q = new Quaternion(),
+    r = new Quaternion(),
+    point = new Vector3(),
+    offset = new Vector3();
+  const raw = new Int16Array(data.frames.buffer, data.frames.byteOffset, data.frames.length * 2);
+  const root = new Float32Array(data.frames.buffer, data.frames.byteOffset, data.frames.length);
+  track = new Float32Array(clip.count * 3);
+  for (let i = 0; i < clip.count; i++) {
+    const f = i + clip.start;
+    q.fromArray(raw, f * 128).normalize();
+    r.fromArray(raw, f * 128 + 4).normalize();
+    point
+      .copy(saddle)
+      .applyQuaternion(r)
+      .add(loin)
+      .applyQuaternion(q)
+      .add(base)
+      .add(offset.fromArray(root, f * 64 + 60));
+    point.y -= 0.86;
+    point.toArray(track, i * 3);
+  }
+  seats.set(clip, track);
+  return track;
 }
 
 /** Both species share the human index and pose dispatches, with their own inverse binds. */
 export class Beast {
   slot: number;
   outfit: Outfit;
-  cycle = 0;
+  cycle: number;
   frame = -1;
-  idle;
-  walk;
-  run;
-  fall;
+  riding = false;
+  private idle?: Clip;
+  private walk?: Clip;
+  private trot?: Clip;
+  private run?: Clip;
+  private fall?: Clip;
+  private attacks: (Clip | undefined)[];
   constructor(c: Crowd, m: Man, dog: boolean) {
     this.outfit = kit(m.outfit, c.data, dog);
     this.slot = c.alloc(this.outfit);
     this.cycle = m.offset;
-    const clips = c.data.clips.filter((x) => x.skeleton === (dog ? 2 : 1) || x.name.startsWith(dog ? 'dog_' : 'horse_'));
-    this.idle = clips.find((x) => /idle|stand/.test(x.name));
-    this.walk = clips.find((x) => /walk|trot/.test(x.name));
-    this.run = clips.find((x) => /run|gallop|charge/.test(x.name));
-    this.fall = clips.find((x) => /death|fall/.test(x.name));
+    const get = (s: string) => c.data.clip.get((dog ? 'dog_' : 'horse_') + s);
+    this.idle = get('idle');
+    this.walk = get('walk');
+    this.trot = get('trot');
+    this.run = dog ? get('run') : get(m.seed & 1 ? 'gallop_b' : 'gallop');
+    this.fall = get(!dog && m.id % 2 ? 'death_b' : 'death');
+    this.attacks = dog ? [get('leap'), get('leap_attackLow'), get('leap_thrust')] : [];
   }
   draw(c: Crowd, m: Man, dog: boolean, frame: number, dt: number) {
+    this.riding = false;
     if (this.slot < 0 || c.commandCount >= c.budget.live - (dog ? 0 : 1)) return false;
-    const lod = m.distance < 7 ? 0 : m.distance < 17 ? 1 : m.distance < 42 ? 2 : 3;
-    const n = this.outfit.solid[lod];
-    if (!c.solid.add(this.slot, lod, n)) return false;
+    const lod = m.distance < 6 ? 0 : m.distance < 16 ? 1 : m.distance < 39 ? 2 : 3;
+    if (!c.solid.add(this.slot, lod, this.outfit.solid[lod])) return false;
+    c.cards.add(this.slot, lod, this.outfit.cards[lod]);
     if (m.distance < 44) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
     const o = c.command(),
       a = c.commands;
@@ -94,19 +145,40 @@ export class Beast {
     a[o + 1] = bits(p[1]);
     a[o + 2] = bits(p[2]);
     a[o + 3] = bits(m.yaw);
-    const clip = !m.alive ? this.fall : m.speed < 0.2 ? this.idle : m.speed > 3 ? this.run : this.walk;
-    this.cycle += m.speed < 0.2 ? dt / (clip?.seconds ?? 2) : m.travel / (clip?.stride || (dog ? 1.42 : 3.65));
+    const attack = dog
+      ? (this.attacks[m.anim - 5] ?? (m.anim === 3 ? c.data.clip.get('dog_growl') : undefined))
+      : m.anim === 11
+        ? c.data.clip.get('horse_rear')
+        : undefined;
+    const clip = !m.alive
+      ? this.fall
+      : (attack ?? (m.speed < 0.18 ? this.idle : m.speed < (dog ? 1.8 : 2.4) ? this.walk : !dog && m.speed < 5.5 ? this.trot : this.run));
+    this.cycle = (this.cycle + (clip?.stride ? m.travel / clip.stride : dt / (clip?.seconds ?? 2))) % 1;
     if (clip) {
-      const f = clip.loop ? (this.cycle % 1) * clip.count : Math.min(1, m.elapsed / clip.seconds) * (clip.count - 1);
+      const f = clip.loop
+        ? this.cycle * clip.count
+        : Math.min(1, clip.hit ? m.phase * clip.hit : m.elapsed / clip.seconds) * (clip.count - 1);
       const i = Math.floor(f),
         j = i + 1 < clip.count ? i + 1 : clip.loop ? 0 : i;
       a[o + 4] = (clip.start + i) | ((clip.start + j) << 16);
       a[o + 8] = unorm2(f - i, 0);
+      if (!dog && m.alive) {
+        const tr = seatTrack(c.data, clip),
+          t = f - i;
+        const x = tr[i * 3] * (1 - t) + tr[j * 3] * t,
+          z = tr[i * 3 + 2] * (1 - t) + tr[j * 3 + 2] * t;
+        const sn = Math.sin(m.yaw),
+          cs = Math.cos(m.yaw);
+        m.seatX += x * cs + z * sn;
+        m.seatZ += z * cs - x * sn;
+        m.seatY = tr[i * 3 + 1] * (1 - t) + tr[j * 3 + 1] * t;
+        this.riding = true;
+      }
     }
     a[o + 17] = this.slot | (this.frame === frame - 1 ? 0 : 8192) | ((dog ? 2 : 1) << 16);
     a[o + 18] = half2(1, 1);
     a[o + 19] = half2(Math.min(1, m.speed * 0.52), m.alive ? 0 : Math.min(1, m.elapsed * 1.3));
-    a[o + 31] = bits(this.cycle % 1);
+    a[o + 31] = bits(this.cycle);
     a[o + 32] = clip ? 0 : 1;
     this.frame = frame;
     return true;

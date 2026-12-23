@@ -104,7 +104,8 @@ export class Stepper {
   alpha = 0;
   private rest = 0;
   advance(dt: number): number {
-    this.rest = Math.min(this.rest + dt, TICK_DT * 4);
+    // Down to about four frames a second the fight keeps its pace. Below that it slows instead of jumping.
+    this.rest = Math.min(this.rest + dt, TICK_DT * 8);
     const steps = Math.floor(this.rest / TICK_DT + 1e-9);
     this.rest -= steps * TICK_DT;
     this.alpha = Math.max(0, this.rest / TICK_DT);

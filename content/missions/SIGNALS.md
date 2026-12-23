@@ -352,6 +352,7 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | wave/after | The river runs at its usual height, full of shields floating face up. |
 | rope/caught | A man in mail has one arm over a branch. The thrown line lands across it. |
 | rope/bank | He is pulled out on his knees and unbuckles his own sword. |
+| stage/drum | A drummer under the bandstand roof keeps the beat for the men who were cut off. |
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 
@@ -381,6 +382,10 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | house/restless | Feet drum on the seating overhead. |
 | actors/coats | Four neighbours sit roped together under the coat rail. |
 | actors/rope | The rope drops and one of them takes off the borrowed jacket. |
+| part/coats | The party pulls the borrowed jackets back on and slings its weapons. |
+| part/lights | The house lights go down and one lamp picks out the lectern. |
+| part/hit | The house laughs in the right place and the Herald turns his page without looking up. |
+| part/miss | He stops reading for a moment and tilts his head at the light. |
 | pit/footsteps | Boots cross the boards directly above the pit. |
 | pit/dust | Dust falls in a line that follows the footsteps. |
 | act/one | The Herald walks his marks between the lectern and the west wing, under the first flat. |
@@ -427,6 +432,8 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | hill/door | Daylight shows under the bridge door on the third floor. |
 | hill/fog | The far end of the bridge comes out of the cloud and goes back in. |
 | hill/wave | The guard lifts one hand from the hill side. |
+| two/saws | A two-man saw stands in the first of the second-floor columns. |
+| two/crack | A cut column shifts on its base and the ceiling tiles drop. |
 | lobby/pillars | Tiles burst from a lobby pillar at head height. |
 | ranks/look-up | The ranks on the lawn look up, then run. |
 | dust/over | A wall of dust rolls over the party and past them. |
@@ -460,6 +467,11 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | pub/lamp | She reaches up and turns a loose bulb until it lights. |
 | square/empty | Snow is filling the footprints around the empty table. |
 | trial/record | Forty names are written on the page, most of them not yet called. |
+| court/lamps | Lamps burn behind the courthouse's ground-floor windows. |
+| court/book | A ledger the size of a door lies open on the rotunda floor. |
+| court/voices | Low voices stop behind the waiting room door. |
+| court/door | Ten people stand up from the benches at once. |
+| court/steps | The freed people come out of the north door in ones and twos and stop at the snow. |
 | freed/square | Shop lights come on around the Square one at a time. |
 
 ## 11 · Last Mile

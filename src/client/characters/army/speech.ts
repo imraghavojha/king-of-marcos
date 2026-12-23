@@ -1,0 +1,146 @@
+import { onStageLine, type Speech } from '../../stage/lines.ts';
+import type { ClientContext, AssetStore } from '../../core/context.ts';
+import type { SoundManifest } from '../../audio/bank.ts';
+import { BOSSES } from '../../../shared/look.ts';
+
+const RATE = 60;
+const commanders = new Set<string>(BOSSES);
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+
+/** Rectified short-time energy of the dry line. A silence between words must close the jaw. */
+export function envelope(samples: Float32Array, rate: number) {
+  const block = Math.round(rate / RATE);
+  const out = new Float32Array(Math.ceil(samples.length / block) + 1);
+  let peak = 0.008;
+  for (let j = 0; j < out.length - 1; j++) {
+    const start = j * block,
+      end = Math.min(samples.length, start + block);
+    let sum = 0;
+    for (let i = start; i < end; i++) sum += samples[i] * samples[i];
+    peak = Math.max(peak, (out[j] = Math.sqrt(sum / (end - start))));
+  }
+  let jaw = 0;
+  for (let j = 0; j < out.length - 1; j++) {
+    const pressure = Math.min(1, Math.sqrt(Math.max(0, out[j] / peak - 0.024)) * 1.35);
+    jaw += (pressure - jaw) * (pressure > jaw ? 0.65 : 0.35);
+    out[j] = jaw;
+  }
+  return out;
+}
+
+interface Line {
+  speaker: string;
+  entity?: number;
+  start: number;
+  end: number;
+  levels?: Float32Array;
+}
+
+/** Shared by the combat army and the staging company's cast in the same scene. */
+export class Dialogue {
+  private lines: Line[] = [];
+  private levels = new Map<string, Promise<Float32Array>>();
+  private manifest?: SoundManifest;
+  private bank?: Promise<ArrayBuffer>;
+  private decoder?: OfflineAudioContext;
+  private assets: AssetStore;
+  private busy = 0;
+  private mission: string;
+  constructor(ctx: ClientContext) {
+    this.assets = ctx.assets;
+    this.mission = ctx.level?.mission.id ?? '';
+    // Stage metadata names the speaker but doesn't expose the mixer's playback nodes.
+    // Decode only requested dialogue, once. No source node or output device is created.
+    const ref = new WeakRef(this);
+    const stop = onStageLine((cue) => {
+      const d = ref.deref();
+      if (!d) {
+        stop();
+        return;
+      }
+      if (!cue) d.reset();
+      else if (!d.mission || d.mission === cue.mission) d.queue(cue);
+    });
+    if (ctx.level) void this.load();
+  }
+  private loading?: Promise<void>;
+  private load() {
+    return (this.loading ??= this.assets
+      .json<SoundManifest>('audio/sounds.json')
+      .then((v) => {
+        this.manifest = v;
+      })
+      .catch(() => {}));
+  }
+  reset() {
+    this.lines.length = 0;
+    this.busy = 0;
+  }
+  private async decode(meta: [number, number, number]) {
+    const data = await (this.bank ??= this.assets.buffer('audio/voice.bin'));
+    const decoder = (this.decoder ??= new OfflineAudioContext(1, 1, 24000));
+    const pcm = await decoder.decodeAudioData(data.slice(meta[0], meta[0] + meta[1]));
+    return envelope(pcm.getChannelData(0), pcm.sampleRate);
+  }
+  private queue(cue: Speech) {
+    const now = performance.now() * 0.001;
+    if (!this.manifest && !this.loading) void this.load();
+    const key = 'line.' + cue.speaker + '.' + slug(cue.id);
+    const entry = this.manifest?.voice?.[key];
+    const start = Math.max(this.busy, now),
+      end = start + (entry?.v[2] ?? cue.duration);
+    if (entry) this.busy = end + 0.15;
+    if (!commanders.has(cue.speaker)) return;
+    const line: Line = {
+      speaker: cue.speaker,
+      entity: cue.source === 'soldier' && typeof cue.entity === 'number' ? cue.entity : undefined,
+      start,
+      end,
+    };
+    this.lines.push(line);
+    void this.load()
+      .then(() => {
+        const meta = this.manifest?.voice?.[key]?.v;
+        if (!meta || !this.lines.includes(line)) return;
+        let samples = this.levels.get(key);
+        if (!samples) {
+          samples = this.decode(meta);
+          this.levels.set(key, samples);
+        }
+        return samples.then((levels) => {
+          line.levels = levels;
+          line.end = line.start + levels.length / RATE;
+        });
+      })
+      .catch(() => {
+        /* A missing recording uses the stage's reading time. */
+      });
+  }
+  sample(speaker: string, id: number, now: number) {
+    while (this.lines.length && this.lines[0].end <= now) this.lines.shift();
+    for (const line of this.lines) {
+      if (line.speaker !== speaker || (line.entity !== undefined && id !== line.entity) || line.start > now || line.end <= now) continue;
+      const t = now - line.start;
+      if (!line.levels) return 0.18 + 0.38 * Math.abs(Math.sin(15 * t) * Math.sin(9 * t));
+      const f = t * RATE,
+        i = f | 0;
+      return line.levels[i] + ((line.levels[i + 1] ?? 0) - line.levels[i]) * (f - i);
+    }
+    return 0;
+  }
+}
+const shared = new WeakMap<ClientContext['scene'], Dialogue>();
+export function dialogue(ctx: ClientContext) {
+  let d = shared.get(ctx.scene);
+  if (!d) {
+    d = new Dialogue(ctx);
+    shared.set(ctx.scene, d);
+  }
+  return d;
+}

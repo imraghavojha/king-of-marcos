@@ -86,6 +86,7 @@ export interface CityEntry {
 /** Ground lowered under a hero building: inside the outline, in world x and z, it may not rise above `top`. */
 export interface GroundCut { outline: [x: number, z: number][]; top: number; hero?: string }
 
+export type HeroSets = Record<string, Record<string, boolean>>;
 export interface CityIndex {
   version: number;
   tileSize: number;

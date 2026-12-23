@@ -64,14 +64,18 @@ export default {
       triggers: [after(3, lines.run), after(4.5, { group: 'column', pose: 'flee' }, cue('wave/front')), after(22, { goto: 'Throw him a line' })],
       update: release,
     },
-    passage('Throw him a line', 'eastSteps', 40, 'Finish the bridgehead', [
+    passage('Throw him a line', 'eastSteps', 40, 'Take the bandstand', [
       { flood: { frontZ: 270, drawdown: 0, crest: 0 } }, lines.rope, cue('wave/after'), { reward: 'ammo', at: 'eastSteps' }, { reward: 'heal', at: 'eastSteps' }, { person: 'swimmer', kind: 'wounded', at: 'eastSteps', hideAt: 'bank' },
     ], [after(16, cue('rope/caught')), after(28, { person: 'swimmer', mode: 'hide' }, cue('rope/bank'))], { checkpoint: true }),
+    // Their drum still calls from the bandstand, and as long as it does the cut-off men will not give up.
+    passage('Take the bandstand', 'stage', 40, 'Finish the bridgehead', [cue('stage/drum'), men('stage', 'drummer'), men('stage', 'manAtArms', 1, false), { reward: 'ammo', at: 'eastSteps' }, { reward: 'heal', at: 'eastSteps' }], [
+      after(10, men('lawn', 'levy', 3, false)), after(24, men('lawn', 'spearman', 1, false), { reward: 'ammo', at: 'stage' }),
+    ], { checkpoint: true }),
     passage('Finish the bridgehead', 'bank', 70, 'Walk to the water', [{ reward: 'heal', at: 'bank' }, { reward: 'ammo', at: 'bank' }, men('stage', 'manAtArms', 3, false), men('stage', 'priest')], [
       after(14, men('lawn', 'pavise', 2, false), men('lawn', 'crossbowman')), after(32, men('lawn', 'knight', 2)), after(46, men('lawn', 'levy', 7, false)),
     ]),
     // It ends at the water, not at a door. The men left on the far bank have stopped fighting too.
-    { id: 'Walk to the water', kind: 'reach', area: 'waterside', start: [cue('storm/eases'), { weather: 'overcast' }, { group: 'column', pose: 'guard' }, { alert: false }] },
-    { id: 'Watch the river', kind: 'survive', area: 'waterside', seconds: 14, start: [cue('river/sound')] },
+    { id: 'Walk to the water', kind: 'reach', area: 'eastSteps', start: [cue('storm/eases'), { weather: 'overcast' }, { group: 'column', pose: 'guard' }, { alert: false }] },
+    { id: 'Watch the river', kind: 'survive', seconds: 14, start: [cue('river/sound')] },
   ],
 } satisfies Mission;

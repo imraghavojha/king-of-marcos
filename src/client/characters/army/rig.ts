@@ -63,11 +63,11 @@ export class Rig {
     const { a, b, u, v, q, p, rest, rot, pos } = this,
       t = m.blend * m.blend * (3 - 2 * m.blend),
       h = m.outfit.look.height;
-    const ready = m.anim === 4 ? m.wall : m.ready;
+    const ready = m.recovery ?? (m.anim === 4 ? m.wall : m.ready);
     a.set(m.body, m.cycle);
     b.set(m.old, m.oldCycle);
     u.set(m.arms, m.offset + time / m.arms.seconds);
-    v.set(ready, m.offset + time / ready.seconds);
+    v.set(ready, m.recovery ? m.recoveryPhase : m.offset + time / ready.seconds);
     const overlay = (m.body.layer === 'body' ? t : 0) + (m.old.layer === 'body' ? 1 - t : 0);
     a.hips(root, pos)
       .lerp(b.hips(second, pos), 1 - t)
@@ -81,7 +81,7 @@ export class Rig {
       a.joint(local, rot, i);
       if (t < 1) local.slerp(b.joint(other, rot, i), 1 - t);
       if (overlay && ((i >= 6 && i <= 19) || i === 30 || i === 31)) {
-        u.joint(arm, rot, i).slerp(v.joint(other, rot, i), m.guard);
+        u.joint(arm, rot, i).slerp(v.joint(other, rot, i), m.armMix);
         local.slerp(arm, overlay);
       }
       if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, m.gaze * 0.4)).multiply(other.setFromAxisAngle(x, m.pitch * 0.4));

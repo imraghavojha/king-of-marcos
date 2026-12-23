@@ -3,6 +3,7 @@ import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
+import { reach } from './reach.ts';
 import { shoulderPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
@@ -66,11 +67,13 @@ export function create(): ClientModule {
   const speech = new Map<string, number>();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
   let openTrunk: number | undefined;
-  function trunk(id?: number) {
-    if (openTrunk === id) return;
-    if (openTrunk !== undefined) vehicles.openDoor(openTrunk, 'trunk', false);
+  let hatch='trunk';
+  function trunk(id?: number, door='trunk') {
+    if (openTrunk===id && hatch===door)return;
+    if (openTrunk !== undefined) vehicles.openDoor(openTrunk, hatch, false);
     openTrunk = id;
-    if (id !== undefined) vehicles.openDoor(id, 'trunk', true);
+    hatch=door;
+    if (id !== undefined) vehicles.openDoor(id, hatch, true);
   }
   let pending: SimEvent[] = [],
     serial = 0,
@@ -135,6 +138,8 @@ export function create(): ClientModule {
       n.carrier !== undefined,
       n.fall,
     );
+    if (item.actor && n.leftHand) reach(item.actor.mesh, -1, n.leftHand);
+    if (item.actor && n.rightHand) reach(item.actor.mesh, 1, n.rightHand);
   }
   return {
     name: 'stage',
@@ -170,17 +175,10 @@ export function create(): ClientModule {
       if (!ctx.level || !ctx.snapshot) return;
       const f = timeline.read(ctx.level.mission, ctx.snapshot, pending);
       if (f.m.id === '05-still-water') canopy.update(ctx);
-      if (f.m.id === '11-last-mile') {
-        const sedan = f.s.vehicles.find((v) => v.kind === 'sedan');
-        trunk(
-          f.is('Load the fuel', 'Open the trunk') || f.recent('car/jerrycans', 0.71) || f.is('complete')
-            ? sedan?.id
-            : undefined,
-        );
-      }
-      f.courtHeight = venues.courtHeight;
+      venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       scores[f.m.id]?.(f);
+      if(f.m.id==='11-last-mile')trunk(f.cargo?.id,f.cargo?.kind==='sedan'?'trunk':'tailgate');
       for (const e of pending)
         if (e.type === 'line') {
           const line = locate(e, f);

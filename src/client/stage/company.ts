@@ -2,7 +2,7 @@ import type { ClientContext } from '../core/context.ts';
 import type { Army, CrowdPose } from '../characters/army/index.ts';
 import type { SoldierView } from '../../shared/types.ts';
 import { ANIMS, UNITS } from '../../shared/constants.ts';
-import { BOSSES, HOUSES_OF, stageForDay, packLook } from '../../shared/look.ts';
+import { BOSSES, HOUSES_OF, stageForDay, packLook, bossLook } from '../../shared/look.ts';
 import { direction } from './blocking.ts';
 import { boss } from './lines.ts';
 import type { Frame, Note } from './score.ts';
@@ -64,6 +64,7 @@ export class Company {
     const directing =
       phase === 'trial' ||
       phase === 'play' ||
+      f.is('Play the part') ||
       phase === 'act/two' ||
       phase === 'act/three' ||
       phase === 'king/guard' ||
@@ -101,11 +102,12 @@ export class Company {
     v.id[i] = id;
     v.unit[i] = UNITS.indexOf(which >= 0 ? 'boss' : role === 'survivor' ? 'manAtArms' : 'lantern');
     const house = HOUSES_OF[f.m.contingent ?? 'household'][0];
-    v.look[i] = packLook(stageForDay(f.m.day ?? 0), house, which >= 0 ? which : id * 31);
+    const era = stageForDay(f.m.day ?? 0);
+    v.look[i] = which >= 0 ? bossLook(era, BOSSES[which]) : packLook(era, house, id * 31);
     v.x[i] = n.position[0];
     v.y[i] = n.position[1] + (role === 'sleeper' ? 0.009 * Math.sin(f.t * 1.8 + id) : 0);
     v.z[i] = n.position[2];
-    v.yaw[i] = n.yaw + (role === 'quartermaster' ? 0.088 * Math.sin(f.t * 0.76) : 0);
+    v.yaw[i] = n.yaw;
     v.phase[i] = (f.t + id * 0.19) % 1;
     v.anim[i] = n.pose === 'run' ? ANIMS.indexOf('run') : 0;
     const gesture: Pose =
@@ -118,7 +120,7 @@ export class Company {
             : n.pose === 'run'
               ? 'flee'
               : role === 'quartermaster'
-                ? n.pose === 'eat'
+                ? n.pose === 'eat' || n.pose === 'wrap' || n.pose === 'write'
                   ? 'eat'
                   : 'sit'
                 : n.pose === 'wave'

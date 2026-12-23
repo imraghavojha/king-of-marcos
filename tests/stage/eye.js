@@ -21,6 +21,8 @@ window.beat = ({
   seconds = 0,
   pitch,
   carry = false,
+  freed = false,
+  lowered = false,
   drop = false,
   active = [],
   cues = [],
@@ -32,6 +34,12 @@ window.beat = ({
   pickups = [],
 }) => {
   const s = structuredClone(base);
+  if (freed && s.heroSets?.courthouse) {
+    for (const name of Object.keys(s.heroSets.courthouse)) s.heroSets.courthouse[name] = false;
+    if (s.heroSets['square-east']) s.heroSets['square-east'].forge = false;
+    s.soldiers.count = 0;
+  }
+  if (lowered) s.weaponsLowered = true;
   const resolve = ([name, x = 0, y = 0, z = 0]) => {
     const p = name === 'start' ? m.start : m.areas[name].center;
     return [p[0] + x, p[1] + y, p[2] + z];

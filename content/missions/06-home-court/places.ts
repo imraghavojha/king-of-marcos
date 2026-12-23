@@ -28,7 +28,7 @@ export const areas = {
   viewNW: mark([579.9, -32, 73.5], 3), viewSW: mark([580.5, -32, 90.45], 3), viewSE: mark([617.5, -32, 89.1], 3), viewNE: mark([616.9, -32, 72.1], 3),
   /** All three pairs of lobby doors. */
   anyDoor: mark([627, -36.11, 79], 11),
-  shelter: mark([611.5, -36.11, 84.5], 3),
+  shelter: mark([612.5, -36.11, 80], 3),
   footNW: mark([587.703, -36.11, 73.177]),
   footSW: mark([588.327, -36.11, 90.166]),
   footSE: mark([609.712, -36.11, 89.381]),
@@ -52,3 +52,14 @@ export const areas = {
 export const gates = { NW: 499, SW: 504, NE: 509, SE: 514 };
 export const scoreboard = 276;
 export const westSeats = [279, 285, 290];
+
+const y = -36.05, floor = -36.11, hub: Vec3 = [610.3, floor, 80.1];
+/** From each pen to its own place by the east stand, in legs a walker can take in a straight line. */
+export const toShelter: Record<string, Vec3[]> = {
+  coach: [[600.83, y, 77.25], hub, [610.4, floor, 80.3]], NW0: [hub, [611.35, floor, 80.3]],
+  nurse: [[609.89, floor, 80.14], [612.3, floor, 80.3]], SW0: [[606.59, y, 81.54], hub, [613.25, floor, 80.3]],
+  janitor: [[599.6, y, 76.5], [600.1, y, 78.4], hub, [610.4, floor, 81.25]], NE0: [[599.6, y, 76.5], [600.1, y, 78.4], hub, [611.35, floor, 81.25]],
+  student: [[600.6, y, 86.4], [600.4, y, 84.6], hub, [612.3, floor, 81.25]], SE0: [[600.6, y, 86.4], [600.4, y, 84.6], hub, [613.25, floor, 81.25]],
+};
+/** And out through the lobby to the star when it is over. */
+export const toStar: Record<string, Vec3[]> = Object.fromEntries(Object.keys(toShelter).map((id, i) => [id, [[630.4, -36.09, 79.5], [631, -36.09, 79], [643.6 + (i % 4) * 1.1, -36.17, 76.4 + Math.floor(i / 4) * 2.6]] as Vec3[]]));

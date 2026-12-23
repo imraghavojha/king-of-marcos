@@ -67,39 +67,81 @@ export const performance: Score = (f) => {
   const play = f.s.bossPhase === 'play';
   if (play || f.s.bossPhase === 'terms') {
     f.actor('herald', 'herald', centre, 'read', yaw);
-    f.put('script', 'paper', stage(0, 1.28, -0.47), { yaw, pitch: -0.52 });
-    f.light('key', stage(0.93, 2.21, -1.31), 345, 4, 0xffbf78);
+    f.put('readerStand', 'lecternStand', centre, { yaw });
+    f.put('script', 'paper', stage(0, 1.135, -0.49), { yaw, pitch: -1.23 });
+    f.light('key', stage(0.93, 2.21, -1.31), 900, 4.5, 0xffbf78);
     f.light('audienceBounce', stage(0, 3.33, -2.4), 962, 8, 0xffd597);
     if (play) {
       const end = f.age('play/deaths'),
         truck = f.age('play/truck'),
         last = end >= 0 || f.elapsed >= 23;
       const travel = truck >= 0 && truck < 6 ? clamp(truck / 6) : 0;
-      const truckX = 5.5 - 11 * travel;
+      const truckX = 5.3 - 10.6 * travel;
+      const truckPos = stage(truckX, 0.86 + 0.036 * Math.sin(11 * f.t), -2.56);
+      const carrying = travel > 0;
+      if (carrying) f.light('paint', f.at(truckPos, 0, 1.84), 570, 4, 0xffcf87);
+      // The four cross to the west wing, kneel down front and fall by the east trap. The party has to repeat these
+      // three places later, so each one is held in its own pool of light.
+      const west = f.at('wingL'),
+        front = f.at('apron'),
+        east = f.at('trapEast');
+      const spot =
+        f.elapsed < 13
+          ? mix(f.at('wingR'), west, clamp((f.elapsed - 3) / 5))
+          : f.elapsed < 27
+            ? mix(west, front, clamp((f.elapsed - 14.5) / 3))
+            : mix(front, east, clamp((f.elapsed - 27) / 2.4));
+      const moving =
+        (f.elapsed > 3 && f.elapsed < 8) ||
+        (f.elapsed > 14.5 && f.elapsed < 17.5) ||
+        (f.elapsed > 27 && f.elapsed < 29.4);
+      const heading =
+        f.elapsed < 13 ? face(f.at('wingR'), west) : f.elapsed < 27 ? face(west, front) : face(front, east);
+      f.light('cast', f.at(spot, 0, 2.7), 1500, 5.5, 0xfff0d8);
+      f.light('castFloor', f.at(spot, 0, 0.9), 220, 3, 0xffe2b8);
       for (let i = 0; i < 4; i++) {
-        const side = i < 2 ? -1 : 1,
-          drop = clamp((end - i * 1.23) / 0.84);
-        const carrying = travel > 0 && i < 2;
-        const x = carrying ? truckX + (i - 0.5) * 1.21 : side * (1.33 + (i % 2) * 1.69);
-        const run = f.elapsed < 10 ? Math.cos(f.elapsed * 0.91 + i) * 0.49 : 0;
-        // Buckle the knees, throw an arm and let the shoulder land before the head.
-        const sink = Math.sin(drop * Math.PI);
-        const p = stage(
-          x + run,
-          0.035 + 0.12 * drop - 0.15 * sink,
-          carrying ? -1.61 : -0.38 - (i % 2) * 0.98 + 0.09 * sink,
-        );
-        const pose = drop ? 'wait' : carrying || f.elapsed < 10 ? 'run' : truck >= 6 ? 'hide' : 'wave';
-        f.actor('player' + (i < 2 ? i - 2 : i - 1), cast[i], p, pose, carrying ? yaw + 1.57 : yaw, {
+        const side = i % 2 ? 1 : -1,
+          drop = clamp((end - i * 1.23) / 0.84),
+          sink = Math.sin(drop * Math.PI);
+        // Stage the fall downstage of the suspended flat. Leave the
+        // east trap under their feet for the later repetition.
+        const carry = carrying && i < 2;
+        const depth = clamp((f.elapsed - 27) / 2.4);
+        const p = carry
+          ? stage(truckX + side * 0.61, 0.02, -2.56)
+          : f.at(
+              spot,
+              side * (0.62 + 0.17 * depth) + (i < 2 ? -0.42 : 0.42) * depth,
+              0.035 + 0.12 * drop - 0.15 * sink,
+              (i < 2 ? -0.55 : 0.55) + 0.09 * sink - depth * 1.04,
+              moving ? heading : yaw,
+            );
+        const pose = drop ? 'wait' : moving || carry ? 'run' : f.elapsed > 17 ? 'hide' : 'wave';
+        f.actor('player' + (i < 2 ? i - 2 : i - 1), cast[i], p, pose, carry ? yaw + 1.57 : moving ? heading : yaw, {
+          leftHand: carry ? f.at(truckPos, side * 0.61, 0.19, 0.48, yaw) : undefined,
+          rightHand: carry ? f.at(truckPos, side * 0.61, 0.19, -0.48, yaw) : undefined,
           pitch: 1.56 * drop * drop,
           roll: side * (0.07 + 0.15 * sink),
           fall: drop,
         });
       }
-      if (travel > 0) f.put('truck', 'comedy', stage(truckX, 0.74, -1.61), { yaw, roll: 0.04 * Math.sin(10 * f.t) });
+      if (carrying) f.put('truck', 'comedy', truckPos, { yaw });
       for (const side of [-1, 1])
         f.light('wings' + side, stage(2.8 * side, 2.48, -1.86), last ? 670 : 510, 5, side === 1 ? 0x8dbbff : 0xff8b57);
+      if (end >= 0) {
+        f.light('lastVerse', stage(-3.73, 2.9, -2.17), 1550, 5.7, 0xdcedff);
+        f.light('apronFoot', stage(-3.17, 1.42, -3.2), 525, 4.3, 0xffd895);
+      }
       if (last) f.light('rim', stage(0, 1.8, 1.68), 230, 4, 0xffcd83);
+    }
+  }
+  if (f.is('Play the part')) {
+    const mark = f.s.objective?.target;
+    f.light('reader', stage(0.93, 2.21, -1.31), 700, 4.5, 0xffbf78);
+    if (mark) {
+      f.light('mark', f.at(mark, 0, 2.6), 1300, 4.5, 0xfff0d8);
+      f.put('chalk', 'stripe', f.at(mark, 0, 0.02), { size: 0.5, yaw });
+      f.put('chalk2', 'stripe', f.at(mark, 0, 0.022), { size: 0.5, yaw: yaw + 1.57 });
     }
   }
   if (f.is('Climb above the stage')) f.put('drum', 'spool', f.at('gantryWest', 0, 0.32), { size: 1.53 });
@@ -177,10 +219,20 @@ export const performance: Score = (f) => {
   for (const n of [1, 2]) {
     if (!f.has('deck/jam' + n) || f.s.bossPhase === 'act/one') continue;
     // The broken weight stays wedged against the rim.
-    f.put('wedge' + n, 'crate', stage(n === 1 ? 1.9 : -1.6, 0.05, 1.5), { size: 1.35, yaw: n * 0.8, roll: 0.5, pitch: 0.2 });
+    f.put('wedge' + n, 'crate', stage(n === 1 ? 1.9 : -1.6, 0.05, 1.5), {
+      size: 1.35,
+      yaw: n * 0.8,
+      roll: 0.5,
+      pitch: 0.2,
+    });
     if (f.recent('deck/jam' + n, 2.4))
       for (let k = 0; k < 4; k++)
-        f.put('spark' + n + k, 'flash', stage((n === 1 ? 1.9 : -1.6) + Math.sin(k * 7 + f.t * 9) * 0.5, 0.25 + 0.3 * k, 1.5), { yaw: k, size: 0.16 });
+        f.put(
+          'spark' + n + k,
+          'flash',
+          stage((n === 1 ? 1.9 : -1.6) + Math.sin(k * 7 + f.t * 9) * 0.5, 0.25 + 0.3 * k, 1.5),
+          { yaw: k, size: 0.16 },
+        );
   }
   if (f.recent('deck/throw', 2)) f.put('thrown', 'dust', stage(0, 0.6, 0), { size: 2 });
   if (f.s.bossPhase === 'act/three') f.light('house', 'house', 860, 9, 0xffbf86);

@@ -232,8 +232,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let effort=half2(commands[c+28u]);
     attackGrip(gripMode,effort.x,bend.y,effort.y,(size.y-1.0)*.34);
   }
-  // Offset the shield face from the hand and rolled sleeve.
-  if(skeleton==0u){P[31] += qrot(G[3],vec3f(0.0,0.0,-0.105));}
   let planted = bitcast<f32>(commands[c+33u]);
   if(planted>0.0) {
     // kit_gear's pavise has a 28 cm strap drop and a 62 cm half-height.
@@ -263,7 +261,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   // Cloth bones are pendulums with weight and drag. Tips live in the world, so they lag behind on their own.
-  if (skeleton == 0u) {
+  if (skeleton == 0u && near) {
     for (var i = 0u; i < 8u; i++) {
       let b = 32u + i; let p = u32(parentOf(b)); let o = (slot * 8u + i) * 2u; let down = select(0.36, 0.42, i < 4u) * tall; let anchor = P[p] + qrot(G[p], restAt(b) - restAt(p)) * tall; P[b] = anchor;
       var hang = vec3f(0.0, -1.0, 0.0); if (i >= 4u && i < 7u) { hang = normalize(vec3f(0.0, -1.0, 0.16)); } if (i == 7u) { hang = vec3f(0.0, -1.0, 0.0); }

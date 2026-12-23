@@ -1,7 +1,7 @@
 import { stairLights as stairs, floorLevels as floors } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Score } from '../score.ts';
 export const quietFloor: Score = (f) => {
-  if (!f.from('Get the monks out')) {
+  if (f.shown('alkek', 'monks') && !f.from('Get the monks out')) {
     const point = (x: number, y: number, z: number) => f.at([-407.49, 0, 43.915], x, y, z, 0.13859016089834197);
     for (const x of [-14, 11.5])
       for (const z of [21, 26, 32, 37]) {
@@ -52,7 +52,7 @@ export const quietFloor: Score = (f) => {
   // The 'bell' area is the hand pull on the landing. The fixed crossbeam
   // over the stairwell and the shot pin on its rope are several metres away.
   const cut = f.has('alkek/clapper') || f.s.props?.some((p) => p.id === 'silence' && !p.active);
-  if (!f.is('complete')) {
+  if (f.shown('alkek', 'monks') && !f.is('complete')) {
     const strike = f.age('alkek/bell'),
       sway = strike < 0 || cut ? 0 : Math.exp(-strike * 0.32) * Math.sin(strike * 6);
     const roll = sway * 0.49;
@@ -115,7 +115,7 @@ export const quietFloor: Score = (f) => {
   if (f.active('cart'))
     f.put('trolley', 'trolley', 'cart', { roll: f.recent('cart/squeal', 1) ? 0.041 * Math.sin(36 * f.t) : 0 });
   if (f.active('wax')) f.put('wax', 'parcel', f.at('lab', 0.39), { size: 0.43 });
-  if (f.active('silence') && !cut) {
+  if (f.shown('alkek', 'monks') && f.active('silence') && !cut) {
     f.put('pin', 'pin', f.at('silence', 0, 0.16), { size: 0.63, roll: 1.51 });
     f.put('pullLine', 'bellLead', 'bell');
     f.light('pullGlow', f.at('silence', 0, 0.6), 66, 2.7);

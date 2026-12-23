@@ -5,5 +5,7 @@ export const lines = {
   now: { speaker: 'raghav', line: 'We do.' },
   shut: { speaker: 'dhruv', line: 'Street’s closed. Use the shops.' },
   wall: { speaker: 'mohit', line: 'They left a charge in the wall.' },
+  rest: { speaker: 'neighbour', line: 'Is it over? Is she alive?' },
+  yes: { speaker: 'raghav', line: 'She’s outside. Come on.' },
   list: { speaker: 'aadin', line: 'There are forty names on this.' },
 };

@@ -46,7 +46,7 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
         goal = [deck[0] + Math.cos(a) * 2.1, deck[1], deck[2] + Math.sin(a) * 2.1];
       }
     }
-    const kit = s.pickups?.filter((q) => Math.abs(q.position[1] - pos[1]) < 2.5 && !k.skip.includes(q.position.join()) && ((q.reward === 'heal' && p.health < 60) || (q.reward === 'ammo' && p.weapon !== 'knife' && p.reserve < 12)))
+    const kit = s.pickups?.filter((q) => Math.abs(q.position[1] - pos[1]) < 2.5 && !k.skip.includes(q.position.join()) && ((q.reward === 'heal' && p.health < 60) || (q.reward === 'ammo' && p.reserve < 12)))
       .sort((a, b) => flat(pos, a.position) - flat(pos, b.position))[0];
     if (kit && !flee && flat(pos, kit.position) < 22) {
       goal = kit.position;
@@ -89,6 +89,8 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
     // Both hands and eyes on the climb.
     if (!there && (rung || (rise > 0.42 && flat(pos, next) < 1.3))) return f;
     if (kit?.reward === 'ammo' && p.weapon === 'knife') { k.slot = 2; f.weaponSlot = 2; }
+    // On stage with weapons down there is only the walking and the kneeling to do.
+    if (s.weaponsLowered) { f.buttons = id === 'Play the part' && there ? B.crouch : f.buttons & B.use; return f; }
     if (friend && there) { f.buttons = B.use; f.moveY = 0; return f; }
     if (use && flat(pos, goal) < 2.2 && tap) f.buttons |= B.use;
     if (stuck > 25 && !there) {

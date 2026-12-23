@@ -342,7 +342,9 @@ test('dam warning, thermos, collapsed tower and north-facing trial use authored 
     square = missions[9];
   assert.ok(keys(read(new Timeline(), river, snapshot(river, 'Get off the riverbed'))).includes('flock0'));
   assert.ok(keys(read(new Timeline(), tower, snapshot(tower, 'Wait for his keys'))).includes('flask'));
-  const ruin = read(new Timeline(), tower, snapshot(tower, 'Look back'));
+  // The building still stands on entry. The last collapse now happens 2.5 s later.
+  assert.ok(!keys(read(new Timeline(), tower, snapshot(tower, 'Look back'))).includes('mound0'));
+  const ruin = read(new Timeline(), tower, snapshot(tower, 'Look back', '', 0.5));
   assert.equal(ruin.notes.filter((n) => n.model === 'scree').length, 4);
   assert.ok(!keys(ruin).includes('guild'));
   const trial = read(new Timeline(), square, snapshot(square, 'Hear the trial', 'trial'));
@@ -533,4 +535,102 @@ test('the dressing room restores the released jacket on the floor', () => {
   assert.ok(jacket.position[1] - m.areas.dressingB.center[1] < 0.3);
   assert.equal(f.notes.filter((n) => n.key.startsWith('captive')).length, 3);
   assert.ok(!keys(f).includes('binding'));
+});
+
+test('set visibility follows wire edits and survives a reused map, omitted packet and checkpoint', async () => {
+  const { SetState } = await import('../../src/client/stage/sets.ts');
+  const state = new SetState(),
+    calls: string[] = [];
+  const host = {
+    showSet: (slug: string, name: string) => calls.push('+' + slug + '/' + name),
+    hideSet: (slug: string, name: string) => calls.push('-' + slug + '/' + name),
+  };
+  const map = { strahan: { prison: false, bleachers: true }, alkek: { monks: false }, other: { newSet: true } };
+  state.applySets(map, host);
+  assert.deepEqual(calls, ['-strahan/prison', '+strahan/bleachers', '-alkek/monks', '+other/newSet']);
+  calls.length = 0;
+  state.applySets(structuredClone(map), host);
+  assert.equal(state.applySets(undefined, host).alkek.monks, false);
+  assert.deepEqual(calls, []);
+  map.strahan.prison = true;
+  map.strahan.bleachers = false;
+  state.applySets(map, host);
+  assert.deepEqual(calls, ['+strahan/prison', '-strahan/bleachers']);
+  state.reset();
+  calls.length = 0;
+  state.applySets(undefined, host);
+  assert.deepEqual(calls, []);
+  state.applySets(map, host);
+  assert.deepEqual(calls, ['+strahan/prison', '-strahan/bleachers', '-alkek/monks', '+other/newSet']);
+});
+
+test('dressing is removed and restored by the same set booleans as the architecture', () => {
+  for (const [index, id, phase, slug, set, key] of [
+    [3, 'Keep the flag upright', '', 'stadium', 'tournament', 'standard'],
+    [5, 'Watch the roll call', '', 'strahan', 'prison', 'soup0'],
+    [6, 'Look at the dam', '', 'river-center', 'span-2', 'pin2'],
+    [9, 'Hear the trial', 'trial', 'courthouse', 'trial', 'bench'],
+    [9, 'Hear the trial', 'trial', 'courthouse', 'awning', 'stay'],
+    [11, 'Slip past the bell', '', 'alkek', 'monks', 'scribe-14-21'],
+    [13, 'Turn the trebuchets', '', 'quad-grounds', 'wall', 'wallwest0'],
+  ] as const) {
+    const m = missions[index],
+      s = snapshot(m, id, phase);
+    for (const visible of [true, false, true]) {
+      s.heroSets = { [slug]: { [set]: visible } };
+      assert.equal(keys(read(new Timeline(), m, s)).includes(key), visible, key);
+    }
+  }
+});
+
+test('late joins reacquire an in-progress script from dialogue or a timed signal without replaying speech', () => {
+  const [theatre, square] = [missions[7], missions[9]];
+  for (const [m, id, phase, second, signal] of [
+    [theatre, 'Watch the play', 'play', 30, 'play/deaths'],
+    [square, 'Hear the trial', 'trial', 19, 'trial/lamp'],
+  ] as const) {
+    const s = snapshot(m, id, phase),
+      clock = new Timeline();
+    read(clock, m, s);
+    s.tick += 30;
+    const action = m.objectives
+      .find((o) => o.id === id)!
+      .triggers!.find((t) => t.after === second)!
+      .actions.find((a) => 'line' in a)!;
+    assert.ok('line' in action);
+    const aligned = read(clock, m, s, [{ type: 'line', speaker: action.speaker, id: action.line }]);
+    assert.equal(aligned.elapsed, second);
+    assert.equal(aligned.age(signal), second - (phase === 'play' ? 30 : 12));
+    assert.ok(!keys(aligned).includes('truck'));
+    s.tick += 45;
+    assert.equal(read(clock, m, s).elapsed, second + 1.5);
+    clock.reset();
+    assert.ok(!read(clock, m, s, [cue(m, 'restore')]).has(signal));
+  }
+});
+
+test('the civilian wrist solves for a world grip on a rotated character without stretching', async () => {
+  const { reach } = await import('../../src/client/stage/reach.ts');
+  const T = await import('three/webgpu');
+  await wardrobe(
+    Uint8Array.from(readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url))).buffer,
+  );
+  const a = performer('owner'),
+    mesh = a.mesh;
+  mesh.position.set(136, -3.73, 67);
+  mesh.rotation.y = -1.16;
+  a.animate('read', 4.61, false);
+  for (const side of [-1, 1] as const) {
+    const target = mesh.localToWorld(new T.Vector3(side * 0.21, 1.29, -0.397));
+    reach(mesh, side, target.toArray());
+    const wrist = mesh.skeleton.bones[side === 1 ? 16 : 9],
+      finger = wrist.children[0];
+    const grip = wrist.localToWorld(finger.position.clone().setLength(0.07));
+    assert.ok(grip.distanceTo(target) < 0.005, grip.distanceTo(target).toFixed(3));
+    const before = wrist.position.length();
+    reach(mesh, side, [1000, 1000, 1000]);
+    assert.equal(wrist.position.length(), before);
+    assert.ok(wrist.quaternion.toArray().every(Number.isFinite));
+  }
+  mesh.skeleton.dispose();
 });

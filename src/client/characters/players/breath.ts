@@ -5,7 +5,7 @@ import { tsl, type Node } from '../../render/tsl.ts';
 import type { Body } from './index.ts';
 
 const { uv, attribute, smoothstep, vec3, mx_noise_float, positionWorld } = tsl;
-const COUNT = 16, LIFE = 1.5;
+const COUNT = 36, LIFE = 1.7;
 const at = new THREE.Vector3(), ahead = new THREE.Vector3(), matrix = new THREE.Matrix4(), size = new THREE.Vector3();
 
 /** Breath that shows on cold mornings and nights. One small pool for everyone. */
@@ -20,13 +20,19 @@ export class Breath {
   }
   add(dt: number, body: Body, ctx: ClientContext) {
     const { hour, snow, weather } = ctx.environment, cold = hour < 9.5 || hour > 18.5 || snow > 0.1 || weather === 'lightSnow'; if (!body.exhales(dt, at) || !cold) return;
-    const i = this.next++ % COUNT, s = body.shown; this.ages[i] = 0; this.places[i].copy(at); ahead.set(-Math.sin(s.yaw), 0.12, -Math.cos(s.yaw)); this.drift[i].copy(ahead).multiplyScalar(0.42).add(size.fromArray(s.state.velocity).multiplyScalar(0.55));
+    // Three soft puffs, one behind the other, make a cloud that holds up from any side.
+    const s = body.shown;
+    for (let n = 0; n < 3; n++) {
+      const i = this.next++ % COUNT, wide = (Math.random() - 0.5) * 0.16; this.ages[i] = -n * 0.1; this.places[i].copy(at);
+      ahead.set(-Math.sin(s.yaw + wide), 0.1 + n * 0.06, -Math.cos(s.yaw + wide)); this.drift[i].copy(ahead).multiplyScalar(0.62 - n * 0.14).add(size.fromArray(s.state.velocity).multiplyScalar(0.8));
+    }
   }
   update(dt: number) {
     const mesh = this.mesh; if (!mesh || !this.camera) return; let any = false;
     for (let i = 0; i < COUNT; i++) {
-      const t = (this.ages[i] += dt) / LIFE; if (t < 1) { any = true; this.drift[i].multiplyScalar(Math.exp(-2.6 * dt)); this.places[i].addScaledVector(this.drift[i], dt); this.places[i].y += dt * 0.05; }
-      this.strength.array[i] = t < 1 ? 0.3 * Math.min(1, t * 9) * (1 - t) ** 1.6 : 0; const k = t < 1 ? 0.05 + 0.30 * Math.sqrt(t) : 0; mesh.setMatrixAt(i, matrix.compose(this.places[i], this.camera.quaternion, size.setScalar(k)));
+      const t = (this.ages[i] += dt) / LIFE; if (t < 0) { any = true; this.strength.array[i] = 0; continue; }
+      if (t < 1) { any = true; this.drift[i].multiplyScalar(Math.exp(-1.7 * dt)); this.places[i].addScaledVector(this.drift[i], dt); this.places[i].y += dt * 0.05; }
+      this.strength.array[i] = t < 1 ? 0.42 * Math.min(1, t * 9) * (1 - t) ** 1.6 : 0; const k = t < 1 ? 0.05 + 0.24 * Math.sqrt(t) : 0; mesh.setMatrixAt(i, matrix.compose(this.places[i], this.camera.quaternion, size.setScalar(k)));
     }
     mesh.visible = any; if (any) { mesh.instanceMatrix.needsUpdate = true; this.strength.needsUpdate = true; }
   }

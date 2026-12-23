@@ -7,13 +7,31 @@ from kit import add, cross, mul, sub, unit
 BRONZE, STALLION, MANE = "steel#3e3228@0.35", "paint#33312a@0.35", "paint#26241f@0.35"
 
 
+SMOOTH = 3
+
+
+def curve(points, radii, squash):
+    """Rounds a line of control points, with their radii, into a smooth one."""
+    rows = [(*p, r, q) for p, r, q in zip(points, radii, squash)]; out = []
+    for i in range(len(rows) - 1):
+        a, b, c, d = rows[max(i - 1, 0)], rows[i], rows[i + 1], rows[min(i + 2, len(rows) - 1)]
+        for k in range(SMOOTH):
+            t = k / SMOOTH; out.append(tuple(0.5 * (2 * w1 + (w2 - w0) * t + (2 * w0 - 5 * w1 + 4 * w2 - w3) * t * t + (3 * w1 - w0 - 3 * w2 + w3) * t ** 3) for w0, w1, w2, w3 in zip(a, b, c, d)))
+    out.append(rows[-1])
+    return [v[:3] for v in out], [max(v[3], 0.004) for v in out], [v[4] for v in out]
+
+
 def loft(m, points, radii, material, sides=8, squash=None, cap=True):
     """A tube through points with a radius at each. `squash` narrows it across, for heads and hooves."""
-    n = len(points); rows = []; up = (0.0, 0.0, 1.0)
+    if len(points) > 2 and SMOOTH > 1: points, radii, squash = curve(points, radii, squash or [1.0] * len(points))
+    n = len(points); rows = []; side = None
     for i, p in enumerate(points):
-        d = unit(sub(points[min(i + 1, n - 1)], points[max(i - 1, 0)])); side = cross(d, up)
-        if math.sqrt(sum(v * v for v in side)) < 0.2: side = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
-        side = unit(side); top = unit(cross(side, d)); r = radii[i]; q = squash[i] if squash else 1.0
+        d = unit(sub(points[min(i + 1, n - 1)], points[max(i - 1, 0)]))
+        if side is None:
+            side = cross(d, (0.0, 0.0, 1.0))
+            if math.sqrt(sum(v * v for v in side)) < 0.2: side = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+        side = unit(sub(side, mul(d, sum(a * b for a, b in zip(side, d)))))  # carried along, so the tube never twists
+        top = unit(cross(side, d)); r = radii[i]; q = squash[i] if squash else 1.0
         rows.append([add(p, add(mul(side, r * q * math.cos(2 * math.pi * k / sides)), mul(top, r * math.sin(2 * math.pi * k / sides)))) for k in range(sides + 1)])
     for a, b, p, q in zip(rows, rows[1:], points, points[1:]):
         d = unit(sub(q, p))
@@ -76,14 +94,14 @@ def person(m, pose, skin, coat=None, legs=None, arms=None, lean=0.0, seat=None, 
 
 def stallions(m, z):
     """Two rearing horses chest to chest with forelegs crossed, one rider up and one thrown. About 5.2 tall."""
-    s = 1.92; a, b = Pose((-1.95, 0.25, z), 0.0, s), Pose((1.95, -0.25, z), math.pi, s)
+    s = 1.92; a, b = Pose((-1.42, 0.22, z), 0.0, s), Pose((1.42, -0.22, z), math.pi, s)
     horse(m, a, STALLION, STALLION, rear=1.02, sides=12); horse(m, b, STALLION, STALLION, rear=0.92, sides=12)
-    q = Pose((-1.95 - 1.25, 0.25, z + 2.75), 0.0, 1.55); person(m, q, STALLION, seat=0.25, lean=0.32, arms=[((0.35, 0.25, 0.52), (0.62, 0.12, 0.62)), ((0.1, 0.42, 0.62), (0.32, 0.5, 0.95))], sides=10)
+    q = Pose((-1.42 - 1.52, 0.22, z + 2.95), 0.0, 1.6); person(m, q, STALLION, seat=0.25, lean=0.32, arms=[((0.35, 0.25, 0.52), (0.62, 0.12, 0.62)), ((0.1, 0.42, 0.62), (0.32, 0.5, 0.95))], sides=10)
     g = lambda x, y, zz: (x, y - 0.95, z + zz)  # the thrown rider, on his back with an arm up
     loft(m, [g(-0.75, 0, 0.26), g(-0.35, 0, 0.30), g(0.05, 0.05, 0.36), g(0.32, 0.08, 0.44)], [0.24, 0.24, 0.27, 0.12], STALLION, 10); loft(m, [g(0.35, 0.08, 0.46), g(0.55, 0.1, 0.55), g(0.75, 0.12, 0.58)], [0.09, 0.16, 0.08], STALLION, 10)
     for y, up in ((-0.15, 0.55), (0.2, 0.25)): loft(m, [g(-0.75, y, 0.26), g(-1.15, y * 1.4, up + 0.25), g(-1.55, y * 1.5, 0.10)], [0.17, 0.12, 0.07], STALLION, 8)
     loft(m, [g(0.2, -0.2, 0.42), g(0.1, -0.55, 0.75), g(0.35, -0.6, 1.15)], [0.11, 0.085, 0.06], STALLION, 8); loft(m, [g(0.2, 0.3, 0.38), g(-0.1, 0.65, 0.18), g(0.25, 0.85, 0.10)], [0.11, 0.08, 0.06], STALLION, 8)
-    for x in (-2.6, 2.6): loft(m, [(x * 0.95, 0, z), (x * 0.9, 0, z + 0.25)], [0.75, 0.45], STALLION, 9)
+    for x in (-1.9, 1.9): loft(m, [(x, 0, z), (x * 0.95, 0, z + 0.22)], [0.7, 0.4], STALLION, 9)
 
 
 def bobcat(m, z, s=1.35):

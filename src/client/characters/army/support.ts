@@ -1,6 +1,8 @@
 import * as T from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SIEGE } from '../../vehicles/siege-specs.ts';
+import { vehicles, type SiegeState } from '../../vehicles/api.ts';
+import { ANIMS } from '../../../shared/constants.ts';
 import { surface } from '../../render/api.ts';
 import type { ClientContext } from '../../core/context.ts';
 import type { ArmyData } from './data.ts';
@@ -285,7 +287,8 @@ export class Support {
       this.horse.add(m);
     }
     if (engine > 0 && engine <= 5) {
-      if (!this.loading) {
+      // The vehicles module draws moving engines. These still copies are for pages that run without it.
+      if (!this.loading && !vehicles.ready) {
         this.loading = true;
         void machines(ctx)
           .then((list) => {
@@ -296,14 +299,44 @@ export class Support {
       }
       const p = m.position;
       matrix.makeRotationY(m.yaw).setPosition(p[0], p[1], p[2]);
-      if (this.engines) add(this.engines[engine - 1], matrix, m.alive ? 0xffffff : 0x352b28);
+      if (this.engines && !vehicles.ready) add(this.engines[engine - 1], matrix, m.alive ? 0xffffff : 0x352b28);
       positions.fromArray(SIEGE[kinds[engine - 1]].crew[0]).applyMatrix4(matrix);
       m.seatX = positions.x - p[0];
       m.seatY = positions.y - p[1];
       m.seatZ = positions.z - p[2];
     }
   }
+  /** Hands every engine in the snapshot to the vehicles module, seen or not, so that a wreck stays a wreck. */
+  private siege(ctx: ClientContext) {
+    const now = ctx.snapshot?.soldiers,
+      then = ctx.previous?.soldiers;
+    if (!vehicles.ready || !now?.engine) return;
+    const list: SiegeState[] = [];
+    for (let i = 0; i < now.count; i++) {
+      const engine = now.engine[i];
+      if (!engine || engine > kinds.length) continue;
+      let j = then ? (then.id[i] === now.id[i] ? i : then.id.subarray(0, then.count).indexOf(now.id[i])) : -1;
+      const old = j < 0 ? now : then!,
+        t = ctx.alpha;
+      if (j < 0) j = i;
+      const turn = now.yaw[i] - old.yaw[j],
+        yaw = old.yaw[j] + (turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) * t;
+      const anim = ANIMS[now.anim[i]];
+      list.push({
+        id: now.id[i],
+        kind: kinds[engine - 1],
+        position: [old.x[j] + (now.x[i] - old.x[j]) * t, old.y[j] + (now.y[i] - old.y[j]) * t, old.z[j] + (now.z[i] - old.z[j]) * t],
+        rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)],
+        health: anim === 'death' ? 0 : 1,
+        // A captured engine is worked by a player. Its shot shows as a projectile.
+        windup: anim === 'operate' && !(now.flags[i] & 16) ? now.phase[i] : undefined,
+        pushing: anim === 'walk',
+      });
+    }
+    vehicles.setSiege(list);
+  }
   finish(ctx: ClientContext, time: number) {
+    this.siege(ctx);
     // Combat animates the hunt in the main game. Keep it visible in character-only previews too.
     const birds = ctx.snapshot?.birds;
     if (!this.combat && birds?.length) {

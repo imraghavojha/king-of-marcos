@@ -35,6 +35,8 @@ export const areas = {
   fly0: mark([142.607, -33.67, 259.468], 2),
   fly1: mark([150.191, -33.67, 256.037], 2),
   fly2: mark([145.901, -33.67, 254.339], 2),
+  /** Down front, where the four begged. */
+  apron: mark([146.95, -33.67, 261.5], 1.6),
   wingL: mark([140.751, -33.67, 253.676], 2),
   wingR: mark([150.6, -33.67, 258.2], 2),
   /** Wide enough that he can be led under a flat without standing on its exact mark. */

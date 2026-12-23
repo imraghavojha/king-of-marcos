@@ -1,6 +1,6 @@
 # The courthouse square
 
-Seven models stand on the real footprints of 45 survey lots. Coordinates and counts are in [PLACES.md](../courthouse/PLACES.md).
+Seven models stand on the real footprints of 39 survey lots. Coordinates and counts are in [PLACES.md](../courthouse/PLACES.md).
 
 ## Confirmed and guessed
 

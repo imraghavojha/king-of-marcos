@@ -154,3 +154,37 @@ tools/heavy.sh node --experimental-strip-types tests/sim/bots.ts 1 --parked
 tools/heavy.sh node --experimental-strip-types tests/sim/first-minute.ts
 tools/heavy.sh node --experimental-strip-types tests/sim/river-balance.ts base pin
 ```
+
+## Seventh pass
+
+Both solo pilots played each mission with seed 1, the published city index, mission tiles, terrain cuts, parking, authored hooks and set visibility. Each run used normal input frames. The runner stops after four retries, 240 seconds on one objective, 1,650 seconds in a mission or 45 wall seconds. The table shows elapsed game seconds including retries.
+
+| Mission | Regular seconds | Regular downs | Novice seconds | Novice downs |
+|---|---:|---:|---:|---:|
+| 1 | 281 | 0 | 280 | 0 |
+| 2 | 323 | 0 | 327 | 0 |
+| 3 | 317 | 1 | 317 | 2 |
+| 4 | 427 | 1 | 427 | 1 |
+| 5 | 332 | 0 | 332 | 0 |
+| 6 | 422 | 0 | 416 | 2 |
+| 7 | 375 | 0 | 671 | 6 |
+| 8 | 340 | 0 | 331 | 1 |
+| 9 | 425 | 1 | 418 | 3 |
+| 10 | 463 | 3 | 356 | 2 |
+| 11 | 586 | 0 | 724 | 0 |
+| 12 | 449 | 0 | 454 | 0 |
+| 13 | 507 | 0 | 511 | 0 |
+| 14 | 623 | 0 | 685 | 1 |
+| 15 | 652 | 0 | 781 | 4 |
+
+**30 of 30 clears.** Regular pilots went down 6 times in total and novices 22 times. Mission 9 initially stalled on both settings with or without the new furniture. The roof under the original marker fell at 18 seconds, before its 34-second check. Both pilots completed a rerun after the mission owner refitted the opening with the marker at `[153.2, 8.15, 68]`. The table uses the published mission data, with no in-memory area edits.
+
+The initial mission 11 and 13 stalls also occurred without furniture. They cleared with parking disabled. Drivers can now push a wreck in low gear without taking collision damage every tick, and a glancing impact moves it aside. Both pilots cleared with parking restored. In 14, a direct line to the moving sheet ran into a wall and a raised slab. The solo route marker can now indicate the first reachable turn during a lowered-weapon escort. The real destination and movement inputs stay under mission and player control.
+
+The safe-swap compiler checked 914 tiles and 244 heroes. Across 37 venues the compiled data identifies 997 existing furniture panels and 1,905 additional attached collision boxes. A capsule at the middle of each additional box was obstructed in all 1,905 probes. Meshes created only by client code cannot be discovered by the compiler. Lifted-car handling was verified with an elevated test mesh. See [the authoring format](../../tools/city/buildings/HERO.md#furniture-collision) and [set synchronization](../../src/sim/MISSIONS.md#hero-sets).
+
+```sh
+tools/heavy.sh node --experimental-strip-types tests/sim/campaign.ts 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+tools/heavy.sh node --experimental-strip-types tests/sim/campaign.ts 9 --control
+tools/heavy.sh node --experimental-strip-types tools/city/buildings/compile.ts --check
+```

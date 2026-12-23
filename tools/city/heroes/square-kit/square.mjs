@@ -31,7 +31,7 @@ function glass() {
 }
 
 /** The renderer's light grid is finite, so only the lamps that matter from here are lit: nearest first, this many of each kind. */
-const MOST = { shops: [14, 26], courthouse: [12, 30], street: [12, 75], string: [6, 30], fire: [6, 60] };
+const MOST = { shops: [10, 26], courthouse: [8, 30], street: [12, 75], string: [6, 30], fire: [6, 60] };
 
 export async function mountSquare(ctx, index, { power = true, occupied = true, slugs = SLUGS } = {}) {
   const zero = new T.Matrix4().makeScale(0, 0, 0), place = new T.Object3D();

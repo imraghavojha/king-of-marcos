@@ -95,7 +95,7 @@ export class Rig {
     const { p } = pose, a = upper * 3, l1 = this.length[(name === 'arm' ? 'upper' : 'thigh') + S], l2 = this.length[(name === 'arm' ? 'fore' : 'calf') + S];
     let dx = x - p[a], dy = y - p[a + 1], dz = z - p[a + 2]; const d = Math.hypot(dx, dy, dz) || 1e-6, full = l1 + l2;
     // The last few centimetres of a straight limb are eased, so knees and elbows never snap.
-    const soft = full * 0.965, room = full * 0.998 - soft, L = clamp(d > soft ? soft + room * (1 - Math.exp(-(d - soft) / room)) : d, Math.abs(l1 - l2) + 0.02, full);
+    const soft = full * (name === 'leg' ? 0.984 : 0.965), room = full * 0.998 - soft, L = clamp(d > soft ? soft + room * (1 - Math.exp(-(d - soft) / room)) : d, Math.abs(l1 - l2) + 0.02, full);
     dx /= d; dy /= d; dz /= d;
     const k = (l1 * l1 + L * L - l2 * l2) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)), s = px * dx + py * dy + pz * dz; px -= dx * s; py -= dy * s; pz -= dz * s; const n = 1 / (Math.hypot(px, py, pz) || 1); px *= n; py *= n; pz *= n;
     const ux = dx * k + px * h, uy = dy * k + py * h, uz = dz * k + pz * h, fx = dx * L - ux, fy = dy * L - uy, fz = dz * L - uz;

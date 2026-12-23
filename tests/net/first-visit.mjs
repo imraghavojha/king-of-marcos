@@ -17,7 +17,7 @@ const until = async (page, what, test, limit) => {
 const visit = async (name) => {
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text().slice(0, 300)}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !(name === 'offline' && m.text().includes('ERR_INTERNET_DISCONNECTED'))) errors.push(`${name}: ${m.text().slice(0, 300)}`); });
   await page.goto(address);
   await page.waitForSelector('text=Settings');
   await page.evaluate((t) => localStorage.setItem('kom-settings', JSON.stringify({ tier: t })), tier);
@@ -27,10 +27,10 @@ const visit = async (name) => {
   log(`${name}: clicked Alone`);
   await until(page, 'the game to load', () => window.__game?.ready === true, 90_000);
   log(`${name}: loaded`);
-  await until(page, 'the title card', () => document.querySelector('.card')?.style.cursor === 'pointer', 40_000);
+  await until(page, 'the title card', () => [...document.querySelectorAll('.card .pick')].some((b) => b.textContent === 'Start'), 40_000);
   log(`${name}: title card ready`);
   await page.screenshot({ path: join(out, `visit-${name}-card.png`) });
-  await page.click('.card');
+  await page.click('text=Start');
   await page.waitForTimeout(2500);
   await page.screenshot({ path: join(out, `visit-${name}-play.png`) });
   log(`${name}: ${JSON.stringify(await page.evaluate(() => ({ tick: window.__game.ctx.snapshot.tick, tier: window.__game.ctx.tier, goal: window.__game.ctx.snapshot.objective?.id })))}`);

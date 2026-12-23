@@ -4,7 +4,7 @@ const yaw = -2.3466918522558746;
 export const dineIn: Score = (f) => {
   const supper = f.is('Stay for supper'),
     truce = !f.from('Get past the guards');
-  if (f.is('Follow the soup cart', 'Walk with the escort', 'Pass under the neon')) {
+  if (f.shown('strip-tapo', 'camp') && f.is('Follow the soup cart', 'Walk with the escort', 'Pass under the neon')) {
     // Leave a walking lane through both stops. The cook never parks in
     // the player's use cylinder or pushes the cart into the cobbler.
     const a = f.at(f.is('Follow the soup cart') ? f.m.start : 'cook', 0, 0, 3.2),
@@ -39,15 +39,16 @@ export const dineIn: Score = (f) => {
   if (truce) {
     const time = f.elapsed,
       writing = supper && time >= 5 && time < 12;
+    const turn = writing ? -0.21 : wrap >= 0 && wrap < 4 ? 0.35 : supper && time > 12 ? -0.28 : 0.05;
     f.actor(
       'quartermaster',
       'quartermaster',
       spot(-0.17, -0.69, -1.49),
       writing ? 'write' : supper && time >= 24 && time < 32 ? 'wrap' : !f.active('bread') && supper ? 'eat' : 'sit',
-      yaw + Math.PI,
+      yaw + Math.PI + turn,
     );
 
-    f.light('supper', spot(-0.24, 1.12, -0.67), 124, 4, 0xffc786);
+    f.light('supper', spot(-0.19, 0.94, -0.86), 248, 4, 0xffc786);
     const pause = supper && time >= 12 && time < 18;
     // Light the face from the candle side, leaving the held question still.
     f.light('candles', spot(0.55, 0.68, -0.94), pause ? 29 : 26 + 2 * Math.sin(f.t * 5.82), 1.85, 0xffaf64);
@@ -62,7 +63,7 @@ export const dineIn: Score = (f) => {
     f.put('knife', 'knife', spot(0.27, 0.031, -0.52), { yaw: yaw + 0.87 });
     if (f.recent('guards/eat', 1.4))
       f.put('share', 'meal', spot(-0.49 + 0.72 * clamp(f.age('guards/eat')), 0.06, -0.51), { yaw, size: 0.69 });
-    if (!supper || f.active('bread')) f.put('loaf', 'meal', spot(-0.61, 0.029, -0.84), { yaw });
+    if (!supper || (f.active('bread') && wrap < 0)) f.put('loaf', 'meal', spot(-0.61, 0.029, -0.84), { yaw });
     if (wrap >= 0)
       f.put('wrapped', 'parcel', spot(-0.59, 0.042, -0.85 + 0.29 * fold), {
         yaw,
@@ -87,6 +88,10 @@ export const dineIn: Score = (f) => {
     f.actor('hatchGuide', 'cook', f.at('hatchTurn', 0.94, 0, 0, yaw), 'wave', yaw + Math.PI);
   }
   if (f.is('Free the cook')) f.light('frost', f.at('ice', 0, 1.2), 210, 3, 0x90ccff);
+  if (f.is('Cover the loading door', 'Kill the drive-through lights') && !f.has('sign/blackout')) {
+    f.lamp('hatchLamp', f.at('roofTurn', 0.32, 0.04, 0, yaw), true, 165);
+    f.light('loadingLight', f.at('back', 0, 2.85), 675, 7, 0xffc888);
+  }
   if (f.is('Drop into the lane')) f.light('windowSpill', f.at('window', 0, 0.95), 410, 6, 0xba7bff);
   if (f.is('Take the side door')) f.actor('cobbler', 'owner', 'side', 'wave', yaw);
   if (f.has('sign/blackout'))

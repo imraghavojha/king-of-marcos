@@ -17,7 +17,7 @@ L = [-0.3, 4.6, 9.0]; ROOF = 13.4
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 ribbon = dict(w=2.9, h=1.45, sill=1.45, cols=2, rows=1, frame="paint#3b3a38@0.1", deep=0.22, shelf=BASE)
 
-wells = [well(0.5, 2.0, L[0], L[1], (0, 1)), well(-13.4, 2.0, L[0], L[1], (0, 1))]
+wells = [well(0.5, 2.15, L[0], L[1], (0, 1)), well(-13.4, 2.15, L[0], L[1], (0, 1))]
 # The east half has a ground floor; further west the hill has risen to the second.
 A = h.block("A", [(-16, -25.8), (-16, 11.8), (18.7, 11.8), (18.7, -25.8)], L, ROOF, BRICK, -1.6, pitch=3.5, wells=wells, skip={0: ROOF - 0.0}, band=(0.06, 0.28, SOFFIT), plinth=BASE,
             style=lambda e, k, i, n, s0, s1: (dict(at=27.6, w=4.0, h=2.6, cols=4, rows=1, door=True, open=True) if k == 0 and s0 <= 27.6 < s1 else ribbon if (k or s0 > 9 and s1 < 22) and 0 < i < n - 1 or k else None) if e == 1
@@ -96,9 +96,9 @@ for x in (26, 33, 40, 48):
 for x in (23, 32, 41, 50): b.lamp(x, 13.8, 11.0, circuit="evans0", candela=2200, radius=13)
 # Stairs, stacked, and upper corridors.
 for k in (0, 1):
-    for i, x in enumerate((0.5, -13.4)): switchback(h, f"stair{i}.{k}", x, 2.0, L[k], L[k + 1], k, (0, 1))
+    for i, x in enumerate((0.5, -13.4)): switchback(h, f"stair{i}.{k}", x, 2.15, L[k], L[k + 1], k, (0, 1))
 for i, x in enumerate((0.5, -13.4)):
-    r = wells[i]; b.rail(f"wr{i}a", (r[0] - 0.05, 2.0), (r[0] - 0.05, r[3]), L[2], 2, 1.05, {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True}); b.rail(f"wr{i}b", (r[2] + 0.05, 2.0), (r[2] + 0.05, r[3]), L[2], 2, 1.05, {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True})
+    r = wells[i]; b.rail(f"wr{i}a", (r[0] - 0.05, 2.15), (r[0] - 0.05, r[3]), L[2], 2, 1.05, {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True}); b.rail(f"wr{i}b", (r[2] + 0.05, 2.15), (r[2] + 0.05, r[3]), L[2], 2, 1.05, {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True})
 for k in (1, 2):
     z, t = L[k], (L[k + 1] if k == 1 else ROOF) - 0.3
     P(f"u{k}n", (-57.8, 1.6), (18.3, 1.6), z, t, k, [D(5), D(14), D(24), D(33), wide(44.4, 3.1), D(49.5), wide(58.3, 3.1), D(66), D(73)]); P(f"u{k}s", (-57.8, -1.2), (18.3, -1.2), z, t, k, [D(5), D(15), D(24), D(33), D(42), D(50), D(59), D(67)])

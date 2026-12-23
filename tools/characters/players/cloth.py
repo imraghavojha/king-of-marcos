@@ -113,14 +113,14 @@ def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=
     return out, f, w
 
 
-def trousers(lo, hi, low=0.035, high=1.03, grow=0.09, sub=2, flare=0.012, stiff=7, bend=0.4, frames=22):
+def trousers(lo, hi, low=0.035, high=1.03, grow=0.03, sub=2, flare=0.012, stiff=12, bend=1.6, frames=22):
     v, f, w = cut_tights(lambda q, w: (q[:, 1] < high + 0.05) & (q[:, 1] > low - 0.02) & (w[:, ARM_W].sum(1) < 0.05) & (w[:, [INDEX[b + S] for b in ('foot', 'toe') for S in 'LR']].sum(1) < 0.75), sub)
     b = relax(v, f, 5, 0.5); n = unit(relax(normals(b, f), f, 5, 0.5)); y = b[:, 1]
     # Straight legs: the cloth hangs from the calf muscle instead of following the ankle in. It stacks a little on the shoe.
     loose = flare * smooth(0.48, 0.12, y) + 0.012 * smooth(0.2, 0.07, y); L = np.full(len(b), lo) + loose; H_ = hi + loose + 0.01 * np.exp(-((y - 0.1) / 0.05) ** 2) + 0.006 * np.exp(-((y - 0.48) / 0.08) ** 2)
     pin = np.maximum(smooth(high - 0.12, high - 0.03, y), smooth(low + 0.03, low, y))
     out = drape(b + n * ((L + H_) / 2)[:, None], f, pin=pin, grow=grow, frames=frames, gap=0.004, stiff=stiff, bend=bend, mass=0.35)
-    out = relax(clamp_normal(out, b, n, L, H_), f, 1, 0.25); remember(out, f, w, "BENT", "legs", grow=grow * 0.8, stiff=stiff, bend=bend, mass=0.35)
+    out = relax(clamp_normal(out, b, n, L, H_), f, 1, 0.25); out = relax(out, f, 3, 0.4); remember(out, f, w, "BENT", "legs", grow=0.07, stiff=8, bend=0.6, mass=0.35)
     out, f, w = cut(out, f, w, lambda p: high - p[:, 1])
     return cut(out, f, w, lambda p: p[:, 1] - low)
 
@@ -148,6 +148,15 @@ def covered(under, over, margin=0.045, keep=None):
         h = over.tree.ray_cast(Vector(p - d * 0.004), Vector(d), margin); hid[i] = h[0] is not None
     if keep is not None:
         hid &= ~keep(under.v)
+    # Keep a wide border, because the two layers slide over each other when he moves.
+    _, same = welded(under); ring = [set() for _ in range(same.max() + 1)]
+    for q in under.f:
+        for a, b in zip(q, q[1:] + q[:1]):
+            ring[same[a]].add(same[b]); ring[same[b]].add(same[a])
+    h = np.zeros(len(ring), bool); h[same] = hid
+    for _ in range(3):
+        h = np.array([h[i] and all(h[j] for j in r) for i, r in enumerate(ring)])
+    hid = h[same]
     under.f = [q for q in under.f if not all(hid[i] for i in q)]; return under  # corners stay so nothing shows at the edge
 
 
@@ -290,7 +299,7 @@ def ring(centre_fn, rows, seg=32):
     return np.array([[centre_fn(t, q) for q in a] for t in rows])
 
 
-def turn_down_collar(surf, y=1.485, stand=0.03, fall=0.055, color=(60, 60, 60), layer="denim", open_deg=16, spread=0.02, point=0.02, body=None):
+def turn_down_collar(surf, y=1.485, stand=0.03, fall=0.055, color=(60, 60, 60), layer="denim", open_deg=16, spread=0.02, point=0.02):
     """A shirt or jacket collar: rises round the neck, folds over and lies on the shoulders, with points in front."""
     a = np.radians(np.linspace(open_deg, 360 - open_deg, 49)); rows, base = [], []
     neck = lambda t, r, h: np.array([np.sin(t) * (0.071 + r), h, -0.020 - np.cos(t) * (0.075 + r)])
@@ -309,8 +318,6 @@ def turn_down_collar(surf, y=1.485, stand=0.03, fall=0.055, color=(60, 60, 60), 
         rows.append(prof)
     P = np.transpose(np.array(rows), (1, 0, 2)); c = grid(P, mat=layer, slot=color, sharp=80)
     c = outward(c, (0, y - 0.05, -0.02)); fall = np.repeat(smooth(4, 7, np.arange(P.shape[0]))[:, None], P.shape[1], 1).reshape(-1, 1); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]) * (1 - fall) + surf.weights(c.v) * fall; c.fold = 0.3
-    if body is not None:
-        covered(body, Surface(c.v, c.f, c.w), 0.05)
     return lip(c, 0.0035)
 
 

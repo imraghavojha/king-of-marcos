@@ -30,7 +30,7 @@ def banner(m, at, wide, tall, right=(1, 0, 0), out=(0, 1, 0), tails=True, rows=6
             low = [cut(u0), cut(u1)]
             if tails and j == rows - 1: low = [v1 - tall * 0.12 * (1 - abs(u) / (wide / 2)) for u in (u0, u1)]
             for side in (1, -1): m.quad(pos(u0, v0), pos(u1, v0), pos(u1, low[1]), pos(u0, low[0]), EDGE if i in (0, cols - 1) or j == 0 else FIELD, mul(out, side))
-    for side in (1, -1): device(m, add(pos(0, tall * 0.44), mul(out, 0.05 * side)), min(wide * 0.95, tall * 0.5), mul(right, side), (0, 0, 1), 0.02)
+    for side in (1, -1): device(m, add(pos(0, tall * 0.44), mul(out, (0.03 + 0.05 * wide) * side)), min(wide * 0.95, tall * 0.5), mul(right, side), (0, 0, 1), 0.02)
 
 
 def standard(kit, street, foot, high, set_, support=None, ground=False):

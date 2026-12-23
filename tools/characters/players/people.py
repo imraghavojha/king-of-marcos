@@ -40,7 +40,7 @@ def faded(c, amount, legs=False):
 
 def felled(s, points, layer, color, thread, width=0.011):
     """A flat-felled seam: a raised strip of the same cloth with two rows of stitching."""
-    p = np.asarray(points, float); out = [s.band(p, width, layer, tuple(int(c * 0.96) for c in color), 0.0006, 0.0018)]; q, n = s.path(p, 0.003); d = unit(np.gradient(q, axis=0)); side = unit(np.cross(n, d)); return out + [s.band(q, 0.0018, "stitch", thread, line=(q + side * e, n)) for e in (-width * 0.3, width * 0.3)]
+    p = np.asarray(points, float); out = [s.band(p, width, layer, tuple(min(255, int(c * 1.22 + 3)) for c in color), 0.0006, 0.0022)]; q, n = s.path(p, 0.003); d = unit(np.gradient(q, axis=0)); side = unit(np.cross(n, d)); return out + [s.band(q, 0.0018, "stitch", thread, line=(q + side * e, n)) for e in (-width * 0.3, width * 0.3)]
 
 
 def rigid_to(c, bone):
@@ -96,11 +96,11 @@ def cuffs(k, s, t, color, layer, thread=None, width=0.045, thickness=0.0035):
 
 def denim_jacket(k, color=(54, 73, 98), under=None):
     """A washed trucker jacket worn open over a T-shirt."""
-    thread = tuple(int(c * 1.18) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3
+    thread = tuple(int(c * 1.65 + 8) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3
     loose = lambda p, w: np.where(trunk(w), 0.017 + 0.005 * smooth(1.2, 1.02, p[:, 1]), 0.011); high = lambda p, w: np.where(trunk(w), 0.036 + 0.010 * smooth(1.25, 1.02, p[:, 1]), 0.027)
-    v, f, w = shell(loose, high, low=0.955, neck=1.488, to=0.97, grow=0.10, stiff=8, bend=0.7, mass=0.4); v = gather(v, w, 0.955, 0.06, 0.002, arms=0.95)
+    v, f, w = shell(loose, high, low=0.955, neck=1.535, to=0.97, grow=0.10, stiff=8, bend=0.7, mass=0.4); v, f, w = neckline(v, f, w, 0.082); v = gather(v, w, 0.955, 0.06, 0.002, arms=0.95)
     v, f, w = open_front(v, f, w, 0.050, 0.05, 0.96); s = Surface(v, f, w); shell_ = faded(lip(cloth_chunk(v, f, w, "denim", color), 0.004), 0.35); k.add("body", shell_); dark = tuple(int(c * 0.95) for c in color); edge_x = lambda y: 0.060 + 0.05 * (y - 0.96)
-    k.add("body", turn_down_collar(s, 1.484, 0.030, 0.054, dark, "denim", 27, 0.012, 0.024, shell_)); waistband(k, s, 0.977, 0.050, dark, "denim", thread); cuffs(k, s, 0.935, dark, "denim", thread)
+    k.add("body", turn_down_collar(s, 1.484, 0.030, 0.054, dark, "denim", 27, 0.012, 0.024)); waistband(k, s, 0.977, 0.050, dark, "denim", thread); cuffs(k, s, 0.935, dark, "denim", thread)
     for S in (-1, 1):
         edge = [s.drop(S * edge_x(y), y) for y in np.linspace(0.998, 1.44, 16)]; k.add("body", s.band(edge, 0.028, "denim", color, 0.001, 0.003)); k.add("body", *[s.stitch([p + [S * d, 0, 0] for p in edge], thread, lift=0.0048) for d in (-0.011, 0.011)])
         for y in (1.03, 1.11, 1.19, 1.27, 1.35, 1.425):
@@ -109,7 +109,7 @@ def denim_jacket(k, color=(54, 73, 98), under=None):
             line = [s.drop(S * (x0 + (x1 - x0) * t), 1.0 + 0.23 * t) for t in np.linspace(0, 1, 14)]; k.add("body", *felled(s, line, "denim", color, thread, 0.009))
         c = s.drop(S * 0.118, 1.268); k.add("body", s.patch(c, (0.056, 0.030), "denim", color, thickness=0.0055, point=0.014, n=(9, 7), puff=0.002)); k.add("body", s.button(c + [0, -0.024, 0], SILVER, 0.008, h=0.009))
         k.add("body", s.stitch([s.drop(S * x, y) for x, y in ((0.066, 1.300), (0.12, 1.301), (0.172, 1.304))], thread)); line = [s.drop(S * x, y, False) for x, y in ((0.052, 1.0), (0.062, 1.1), (0.076, 1.2), (0.088, 1.305))]; k.add("body", *felled(s, line, "denim", color, thread), armhole(s, S, thread))
-    yoke = [s.drop(x, 1.315 + 0.01 * abs(x) / 0.17, False) for x in np.linspace(-0.165, 0.165, 24)]; k.add("body", s.stitch(yoke, thread), s.stitch([p + [0, 0.007, 0] for p in yoke], thread)); return s
+    yoke = [s.drop(x, 1.315 + 0.01 * abs(x) / 0.17, False) for x in np.linspace(-0.165, 0.165, 24)]; k.add("body", *felled(s, yoke, "denim", color, thread)); return s
 
 
 def hoodie(k, color=(118, 118, 117), hem=0.94):
@@ -137,8 +137,8 @@ def hood_down(k, over, color, layer="jersey"):
 def work_jacket(k, color=(128, 94, 56)):
     """Duck canvas, blanket-lined, worn open."""
     thread = tuple(min(255, int(c * 1.22)) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; lo = lambda p, w: np.where(trunk(w), 0.027 + 0.007 * smooth(1.2, 1.0, p[:, 1]), 0.019); hi = lambda p, w: np.where(trunk(w), 0.050 + 0.014 * smooth(1.2, 1.0, p[:, 1]), 0.036)
-    v, f, w = shell(lo, hi, low=0.875, neck=1.488, to=0.95, grow=0.085, stiff=14, bend=1.6, mass=0.5); v = gather(v, w, 0.875, 0.03, 0.008, arms=0.93); v, f, w = open_front(v, f, w, 0.058, 0.03, 0.9); s = Surface(v, f, w); c = lip(cloth_chunk(v, f, w, "canvas", color), 0.006); c.fold = 0.8; k.add("body", c); dark = tuple(int(c * 0.96) for c in color)
-    k.add("body", turn_down_collar(s, 1.484, 0.022, 0.052, (74, 50, 34), "rib", 30, 0.018, 0.022, c)); cuffs(k, s, 0.915, dark, "canvas", thread, 0.04, 0.003); h = hoop(s, 0.888, 60, 0.058); k.add("body", band_stitch(s, h, thread), band_stitch(s, h + [0, 0.012, 0], thread))
+    v, f, w = shell(lo, hi, low=0.875, neck=1.535, to=0.95, grow=0.085, stiff=14, bend=1.6, mass=0.5); v, f, w = neckline(v, f, w, 0.086); v = gather(v, w, 0.875, 0.03, 0.008, arms=0.93); v, f, w = open_front(v, f, w, 0.058, 0.03, 0.9); s = Surface(v, f, w); c = lip(cloth_chunk(v, f, w, "canvas", color), 0.006); c.fold = 0.8; k.add("body", c); dark = tuple(int(c * 0.96) for c in color)
+    k.add("body", turn_down_collar(s, 1.484, 0.022, 0.052, (74, 50, 34), "rib", 30, 0.018, 0.022)); cuffs(k, s, 0.915, dark, "canvas", thread, 0.04, 0.003); h = hoop(s, 0.888, 60, 0.058); k.add("body", band_stitch(s, h, thread), band_stitch(s, h + [0, 0.012, 0], thread))
     for S in (-1, 1):
         x = lambda y: 0.070 + 0.03 * (y - 0.9); edge = [s.drop(S * x(y), y) for y in np.linspace(0.885, 1.44, 18)]; k.add("body", s.band(edge, 0.032, "canvas", dark, 0.001, 0.003)); k.add("body", *[s.stitch([p + [S * d, 0, 0] for p in edge], thread, lift=0.0048) for d in (-0.013, 0.013)])
         for y in np.linspace(0.93, 1.42, 7):
@@ -148,8 +148,8 @@ def work_jacket(k, color=(128, 94, 56)):
 
 
 def flannel(k, color=(132, 34, 30)):
-    v, f, w = shell(0.008, 0.021, low=0.90, neck=1.488, to=0.965, grow=0.10, stiff=5); v = gather(v, w, 0.90, 0.02, 0.006, arms=0.945); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "flannel", color), 0.003); body.fold = 0.9; k.add("body", body); cuffs(k, s, 0.935, tuple(int(c * 0.94) for c in color), "flannel", width=0.055, thickness=0.003)
-    k.add("body", turn_down_collar(s, 1.486, 0.028, 0.05, color, "flannel", 18, 0.018, 0.024, body)); edge = [s.drop(0.0, y) for y in np.linspace(0.905, 1.455, 18)]; k.add("body", s.band(edge, 0.03, "flannel", color, 0.001, 0.0025)); [k.add("body", s.button(s.drop(0, y), (232, 226, 212), 0.0055, "plastic", h=0.0055)) for y in np.linspace(0.96, 1.42, 6)]; return s, body
+    v, f, w = shell(0.008, 0.021, low=0.90, neck=1.535, to=0.965, grow=0.10, stiff=5); v, f, w = neckline(v, f, w, 0.076); v = gather(v, w, 0.90, 0.02, 0.006, arms=0.945); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "flannel", color), 0.003); body.fold = 0.9; k.add("body", body); cuffs(k, s, 0.935, tuple(int(c * 0.94) for c in color), "flannel", width=0.055, thickness=0.003)
+    k.add("body", turn_down_collar(s, 1.486, 0.028, 0.05, color, "flannel", 18, 0.018, 0.024)); edge = [s.drop(0.0, y) for y in np.linspace(0.905, 1.455, 18)]; k.add("body", s.band(edge, 0.03, "flannel", color, 0.001, 0.0025)); [k.add("body", s.button(s.drop(0, y), (232, 226, 212), 0.0055, "plastic", h=0.0055)) for y in np.linspace(0.96, 1.42, 6)]; return s, body
 
 
 def puffer(k, color=(38, 58, 52), lining=(20, 24, 24)):

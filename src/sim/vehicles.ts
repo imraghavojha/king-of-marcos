@@ -157,7 +157,14 @@ export function drive(g: Game) {
           }
         }
       },
-      (id, vx, vz, speed) => bumpParked(g, id, vx, vz, speed),
+      (id, vx, vz, speed) => {
+        // A glancing hit pushes the wreck off the road instead of dragging it
+        // indefinitely straight ahead of the bumper.
+        const car = W.lot!.bodies.get(id)!.state;
+        const side = ((car.z - p[2]) * vx - (car.x - p[0]) * vz) / Math.max(0.1, Math.hypot(vx, vz));
+        const push = Math.max(-0.85, Math.min(0.85, side * 0.75));
+        bumpParked(g, id, vx - vz * push, vz + vx * push, speed);
+      },
     );
     const dx = -Math.sin(v.yaw),
       dz = -Math.cos(v.yaw);

@@ -4,30 +4,34 @@ import { moving, surface } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { BONES, type ArmyData, type MotionData } from './data.ts';
 import { bone, Rig } from './rig.ts';
+import { PartFlag, type Outfit } from './outfit.ts';
 import { pose, type Man } from './march.ts';
 import { simple, type Model } from './standin.ts';
 const { Fn, vec3, vec4, attribute, positionGeometry, normalGeometry, normalLocal, dot, ivec2, int, textureLoad, select } = tsl;
 const stride = BONES * 12;
 
 /** One representative mesh per stance on GL. The same per-man clip matrices drive the stand-ins. */
-function model(data: MotionData, kit: number) {
+function model(data: MotionData, kit: number, outfit?: Outfit) {
+  const speech: number[] = [];
   const dst: Model = { p: [], n: [], i: [], j: [], t: [] };
   if ('vertices' in data) {
     const pack = data as ArmyData,
       words = pack.vertices,
       indices = new Uint16Array(pack.indices.buffer, pack.indices.byteOffset);
-    const names = [
-      'head_0' + kit,
-      'body_mail',
-      'arms_mail',
-      'hands_leather',
-      'legs_hose',
-      'feet_boots',
-      'over_surcoat',
-      'helmet_' + ['nasal', 'kettle', 'sallet', 'skullcap'][kit],
-      ['held_sword', 'held_sword', 'held_spear', 'held_crossbow'][kit],
-    ];
-    if (kit === 1) names.push('shield_heater');
+    const names = outfit
+      ? outfit.parts.filter((_, i) => !(outfit.flags[i] & PartFlag.cards)).map((p) => p.name)
+      : [
+          'head_0' + kit,
+          'body_mail',
+          'arms_mail',
+          'hands_leather',
+          'legs_hose',
+          'feet_boots',
+          'over_surcoat',
+          'helmet_' + ['nasal', 'kettle', 'sallet', 'skullcap'][kit],
+          ['held_sword', 'held_sword', 'held_spear', 'held_crossbow'][kit],
+        ];
+    if (!outfit && kit === 1) names.push('shield_heater');
     for (const name of names) {
       const p = data.part.get(name);
       if (!p) continue;
@@ -44,6 +48,10 @@ function model(data: MotionData, kit: number) {
           const z = 1 - Math.abs(x) - Math.abs(y);
           if (z < 0) [x, y] = [(1 - Math.abs(y)) * Math.sign(x), (1 - Math.abs(x)) * Math.sign(y)];
           dst.n.push(x, y, z);
+          if (outfit?.look.boss && p.morphBase >= 0) {
+            const delta = pack.morphs[(p.morphBase + k) * 6 + 5];
+            for (let j = 0; j < 3; j++) speech.push((((delta >>> (j * 10)) & 1023) / 511.5 - 1) * 0.04);
+          } else speech.push(0, 0, 0);
           dst.j.push(words[v + 3] & 255);
           dst.t.push((words[v + 5] >>> 21) & 31);
         }
@@ -56,6 +64,7 @@ function model(data: MotionData, kit: number) {
   g.setAttribute('position', new T.Float32BufferAttribute(dst.p, 3));
   g.setAttribute('normal', new T.Float32BufferAttribute(dst.n, 3));
   g.setAttribute('joint', new T.Float32BufferAttribute(dst.j, 1));
+  g.setAttribute('jawOffset', new T.Float32BufferAttribute(speech.length ? speech : new Float32Array(dst.p.length), 3));
   g.setAttribute('dye', new T.Float32BufferAttribute(dst.t, 1));
   return g;
 }
@@ -65,8 +74,15 @@ class Kit {
   readonly tint: T.InstancedBufferAttribute;
   readonly face: T.InstancedBufferAttribute;
   count = 0;
-  constructor(ctx: ClientContext, data: MotionData, kit: number, capacity: number, material: T.MeshStandardNodeMaterial) {
-    const g = model(data, kit);
+  constructor(
+    ctx: ClientContext,
+    data: MotionData,
+    kit: number,
+    capacity: number,
+    material: T.MeshStandardNodeMaterial,
+    outfit?: Outfit
+  ) {
+    const g = model(data, kit, outfit);
     this.tint = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
     this.face = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
     g.setAttribute('livery', this.tint);
@@ -82,6 +98,8 @@ class Kit {
 
 export class TextureCrowd {
   private kits: Kit[] = [];
+  private unique = new Map<number, Kit>();
+  private rows: number;
   private raw: Float32Array<ArrayBuffer>;
   private texture: T.DataTexture;
   private rig: Rig;
@@ -93,9 +111,10 @@ export class TextureCrowd {
   constructor(ctx: ClientContext, data: MotionData) {
     this.data = data;
     this.capacity = ctx.tier === 'low' ? 60 : ctx.tier === 'medium' ? 120 : 220;
+    this.rows = this.capacity + 48;
     this.rig = new Rig(data);
-    this.raw = new Float32Array(stride * 2 * this.capacity);
-    const tex = (this.texture = new T.DataTexture(this.raw, BONES * 6, this.capacity, T.RGBAFormat, T.FloatType));
+    this.raw = new Float32Array(stride * 2 * this.rows);
+    const tex = (this.texture = new T.DataTexture(this.raw, BONES * 6, this.rows, T.RGBAFormat, T.FloatType));
     tex.needsUpdate = true;
     const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide });
     const tint = attribute('livery', 'vec4'),
@@ -111,7 +130,7 @@ export class TextureCrowd {
         const a = row(0),
           b = row(1),
           c = row(2),
-          p = vec4(positionGeometry, 1);
+          p = vec4(positionGeometry.add(attribute('jawOffset', 'vec3').mul(face.w)), 1);
         if (!old)
           normalLocal.assign(vec3(dot(a.xyz, normalGeometry), dot(b.xyz, normalGeometry), dot(c.xyz, normalGeometry)).normalize());
         return vec3(dot(a, p), dot(b, p), dot(c, p));
@@ -128,16 +147,29 @@ export class TextureCrowd {
     surface(m, { puddles: 0, snow: 0.6 });
     for (let i = 0; i < 4; i++) this.kits.push(new Kit(ctx, data, i, this.capacity, m));
   }
+  available(m: Man) {
+    return this.count < (m.unit >= 16 ? this.rows : this.capacity);
+  }
   add(m: Man, ctx: ClientContext, dt: number, time: number, fresh: boolean, seat: number) {
-    const l = m.outfit.look,
-      k = this.kits[l.shield !== 'none' && m.shield ? 1 : l.held === 'spear' ? 2 : l.held === 'crossbow' ? 3 : 0];
+    const l = m.outfit.look;
+    let k: Kit;
+    if (m.unit >= 16 && 'vertices' in this.data) {
+      const key = m.unit === 16 ? 100 + (m.seed & 1023) : m.unit;
+      let cached = this.unique.get(key);
+      if (!cached) {
+        cached = new Kit(ctx, this.data, 4 + this.unique.size, this.rows, this.kits[0].mesh.material, m.outfit);
+        this.unique.set(key, cached);
+        this.kits.push(cached);
+      }
+      k = cached;
+    } else k = this.kits[l.shield !== 'none' && m.shield ? 1 : l.held === 'spear' ? 2 : l.held === 'crossbow' ? 3 : 0];
     const j = k.count++,
       row = this.count++,
       o = row * stride * 2;
     const tint = this.color.setHex(l.house.field);
     k.tint.setXYZW(j, tint.r, tint.g, tint.b, row);
     tint.setHex(l.skin);
-    k.face.setXYZW(j, tint.r, tint.g, tint.b, 0);
+    k.face.setXYZW(j, tint.r, tint.g, tint.b, m.speech);
     pose(this, m, 0, ctx, dt, time, fresh, true, seat);
     const rig = this.rig;
     rig.sample(m, time);

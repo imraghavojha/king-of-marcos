@@ -3,7 +3,7 @@ import type { ClientContext } from '../core/context.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { Layer } from '../render/api.ts';
 
-// The vehicle pack currently merges canopy, wheelhouse and hull into "body".
+// Legacy packs merge canopy, wheelhouse and hull into "body".
 // Keep the driver's view into the glass well open while looking down. The
 // alternate draw shares all live attributes, including suspension and motion.
 // Never modify a vehicle's buffers, shadow, physics or another boat's draw.
@@ -40,7 +40,7 @@ export class Canopy {
       id = me?.state.vehicle ?? me?.state.deck;
     if (id == null || !me || me.pitch > -0.06) return;
     const boat = vehicles.cars.get(id);
-    if (boat?.kind !== 'glassBoat') return;
+    if (boat?.kind !== 'glassBoat'||typeof boat.cutaway==='number') return;
     const group = ctx.scene.getObjectByName('Vehicles');
     if (!group) return;
     for (const object of group.children) {

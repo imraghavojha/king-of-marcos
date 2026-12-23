@@ -19,6 +19,7 @@ export interface Effects {
   warnFall?(building: number, panels: number[], position: Vec3, seed: number): void;
 }
 interface Box {
+  owner: number;
   b: number;
   id: number;
   panel: Panel;
@@ -40,6 +41,10 @@ export class World implements MovementWorld {
   columns?: Columns;
   hp: Float32Array;
   revision = 0;
+  hiddenHp = new Map<number, number>();
+  broken(i: number) {
+    return (this.hiddenHp.get(i) ?? this.hp[i]) <= 0;
+  }
   ground?: HeightField;
   ladders: Mission['ladders'];
   ladderState: number[] = [];
@@ -82,68 +87,102 @@ export class World implements MovementWorld {
     for (const b of buildings) {
       const base = this.boxes.length;
       this.offsets.set(b.id, base);
-      b.panels.forEach((p, id) => {
-        const c = Math.cos(p.yaw),
-          s = Math.sin(p.yaw),
-          cp = Math.cos(p.pitch),
-          sp = Math.sin(p.pitch);
-        const vertical = Math.abs(cp) * p.half[1] + Math.abs(sp) * p.half[2];
-        const i =
-          this.boxes.push({
-            b: b.id,
-            id,
-            panel: p,
-            base,
-            c,
-            s,
-            cp,
-            sp,
-            above: [],
-            minY: p.center[1] - vertical,
-            maxY: p.center[1] + vertical,
-          }) - 1;
-        const [x, , z] = p.center,
-          [w, h, d] = p.half;
-        const depth = Math.abs(cp) * d + Math.abs(sp) * h;
-        const dx = Math.abs(c) * w + Math.abs(s) * depth + 2,
-          dz = Math.abs(s) * w + Math.abs(c) * depth + 2;
-        // Walking and nav probes need neither ray padding nor an entire
-        // street block. Expand by a rotated .4 m capsule on both axes.
-        const rx = dx - 1.4,
-          rz = dz - 1.4;
-        for (let u = Math.floor((x - rx) / 2); u <= Math.floor((x + rx) / 2); u++)
-          for (let v = Math.floor((z - rz) / 2); v <= Math.floor((z + rz) / 2); v++) {
-            const key = u + v * 65536;
-            let list = this.feet.get(key);
-            if (!list) this.feet.set(key, (list = []));
-            list.push(i);
-          }
-        for (let u = Math.floor((x - dx) / 8); u <= Math.floor((x + dx) / 8); u++)
-          for (let v = Math.floor((z - dz) / 8); v <= Math.floor((z + dz) / 8); v++) {
-            const key = u + v * 65536;
-            // Low door sills often meet a lowered terrain cut at the
-            // outside wall. Blend the last stride up to the surveyed sill.
-            if (
-              p.opening &&
-              p.opening[1] + p.half[1] < 0.35 &&
-              p.opening[3] - p.opening[1] > 1.8 &&
-              p.opening[2] - p.opening[0] > 1.05
-            ) {
-              let doors = this.entries.get(key);
-              if (!doors) this.entries.set(key, (doors = []));
-              doors.push(i);
-            }
-            let list = this.buckets.get(key);
-            if (!list) this.buckets.set(key, (list = []));
-            list.push(i);
-          }
-      });
+      b.panels.forEach((p, id) => this.insertBox(p, b.id, base, id));
       b.panels.forEach((p, id) => {
         for (const j of p.supports) this.boxes[base + j]?.above.push(base + id);
       });
     }
+    // Keep all real panel indices stable. A child volume participates in
+    // the same broad phase, but reads its owner's life and has no HP of its own.
+    const panelCount = this.boxes.length;
+    for (let i = 0; i < panelCount; i++) {
+      const box = this.boxes[i],
+        panel = box.panel;
+      if (!panel.furniture) continue;
+      for (const piece of panel.furniture) {
+        this.insertBox(
+          {
+            ...piece,
+            kind: 'partition',
+            furnishing: true,
+            build: piece.surface === 'metal' ? 'metalSheet' : 'woodPost',
+            pitch: 0,
+            storey: panel.storey,
+            health: Infinity,
+            mass: 0,
+            supports: [],
+            need: 0,
+            outline: null,
+            opening: null,
+          },
+          box.b,
+          box.base,
+          box.id,
+        );
+      }
+    }
     if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
+  }
+  active(i: number) {
+    return this.hp[this.boxes[i].owner] > 0;
+  }
+  private insertBox(p: Panel, building: number, base: number, id: number) {
+    const c = Math.cos(p.yaw),
+      s = Math.sin(p.yaw),
+      cp = Math.cos(p.pitch),
+      sp = Math.sin(p.pitch);
+    const vertical = Math.abs(cp) * p.half[1] + Math.abs(sp) * p.half[2];
+    const i =
+      this.boxes.push({
+        b: building,
+        owner: base + id,
+        id,
+        panel: p,
+        base,
+        c,
+        s,
+        cp,
+        sp,
+        above: [],
+        minY: p.center[1] - vertical,
+        maxY: p.center[1] + vertical,
+      }) - 1;
+    const [x, , z] = p.center,
+      [w, h, d] = p.half;
+    const depth = Math.abs(cp) * d + Math.abs(sp) * h;
+    const dx = Math.abs(c) * w + Math.abs(s) * depth + 2,
+      dz = Math.abs(s) * w + Math.abs(c) * depth + 2;
+    // Walking and nav probes need neither ray padding nor an entire
+    // street block. Expand by a rotated .4 m capsule on both axes.
+    const rx = dx - 1.4,
+      rz = dz - 1.4;
+    for (let u = Math.floor((x - rx) / 2); u <= Math.floor((x + rx) / 2); u++)
+      for (let v = Math.floor((z - rz) / 2); v <= Math.floor((z + rz) / 2); v++) {
+        const key = u + v * 65536;
+        let list = this.feet.get(key);
+        if (!list) this.feet.set(key, (list = []));
+        list.push(i);
+      }
+    for (let u = Math.floor((x - dx) / 8); u <= Math.floor((x + dx) / 8); u++)
+      for (let v = Math.floor((z - dz) / 8); v <= Math.floor((z + dz) / 8); v++) {
+        const key = u + v * 65536;
+        // Low door sills often meet a lowered terrain cut at the
+        // outside wall. Blend the last stride up to the surveyed sill.
+        if (
+          p.opening &&
+          p.opening[1] + p.half[1] < 0.35 &&
+          p.opening[3] - p.opening[1] > 1.8 &&
+          p.opening[2] - p.opening[0] > 1.05
+        ) {
+          let doors = this.entries.get(key);
+          if (!doors) this.entries.set(key, (doors = []));
+          doors.push(i);
+        }
+        let list = this.buckets.get(key);
+        if (!list) this.buckets.set(key, (list = []));
+        list.push(i);
+      }
   }
   lot?: Parking;
   installParked(file: ParkedFile, mission: ParkingArea) {
@@ -293,7 +332,7 @@ export class World implements MovementWorld {
     const list = this.underfoot(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
-      if (this.hp[i] <= 0 || this.boxes[i].minY > maxY + 0.01 || this.boxes[i].maxY < interior - 0.01) continue;
+      if (!this.active(i) || this.boxes[i].minY > maxY + 0.01 || this.boxes[i].maxY < interior - 0.01) continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       const dx = x - p.center[0],
         dz = z - p.center[2],
@@ -319,7 +358,7 @@ export class World implements MovementWorld {
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
-      if (this.hp[i] <= 0 || this.boxes[i].minY > y + h || this.boxes[i].maxY < y) continue;
+      if (!this.active(i) || this.boxes[i].minY > y + h || this.boxes[i].maxY < y) continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       const dx = x - p.center[0],
         dz = z - p.center[2],
@@ -376,7 +415,7 @@ export class World implements MovementWorld {
       if (!list) continue;
       for (let j = 0; j < list.length; j++) {
         const i = list[j];
-        if (i === ignore || i === hit || this.hp[i] <= 0) continue;
+        if (i === ignore || i === hit || !this.active(i)) continue;
         const endY = y + dy * this.distance;
         if (this.boxes[i].minY > Math.max(y, endY) || this.boxes[i].maxY < Math.min(y, endY)) continue;
         const { panel: p, c, s, cp, sp } = this.boxes[i];
@@ -456,7 +495,7 @@ export class World implements MovementWorld {
   collapse(fx: Effects, b: number, ids?: number[]) {
     const base = this.offsets.get(b);
     if (base === undefined) return;
-    for (let i = base; i < this.boxes.length && this.boxes[i].b === b; i++)
+    for (let i = base; i < this.boxes.length && this.boxes[i].b === b && this.boxes[i].owner === i; i++)
       if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center);
   }
   /** Stop a vertical fall at the first solid floor, stair or roof. */
@@ -488,13 +527,19 @@ export class World implements MovementWorld {
     for (const id of panels) {
       const i = base + id;
       this.pending.delete(i);
+      if (this.hiddenHp.has(i)) this.hiddenHp.set(i, 0);
       this.hp[i] = 0;
       this.columns?.invalidate(this, i);
     }
-    for (const id of panels) fx.crush(this.boxes[base + id].panel);
+    for (const id of panels) if (!this.hiddenHp.has(base + id)) fx.crush(this.boxes[base + id].panel);
     fx.events.push({ type: 'collapse', building, panels, seed });
   }
   damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3) {
+    if (this.boxes[i].owner !== i) {
+      const owner = this.boxes[i].owner;
+      if (!this.boxes[owner].panel.furnishing) return false;
+      i = owner;
+    }
     if (this.pending.has(i) || this.hp[i] <= 0 || (this.hp[i] -= amount) > 0) return false;
     this.hp[i] = 0;
     this.revision++;

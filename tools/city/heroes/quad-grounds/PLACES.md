@@ -2,6 +2,20 @@
 
 World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
+## The walk
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Top of the west flights | -326.98 | -5.37 | 43.7 | Alkek's own broad flight starts here |
+| Middle of the Quad, low point | -215.66 | -10.54 | 15.93 | flat, 12 wide |
+| Stallions plaza | -300.14 | -8.39 | 33.11 |  |
+| Foot of the west flights | -314.39 | -7.39 | 43.56 | two flights up, then Alkek's |
+| Foot of the student circle steps | -156.09 | -9.54 | 8.69 |  |
+| Between the twin flights and Old Main | -116.51 | -5.98 | 2.88 |  |
+| Head of the walk, Old Main plaza | -60.99 | -0.85 | -4.43 |  |
+| Lane between History and Comal | -212.06 | -11.26 | -2.7 | way north |
+| Gap between Evans and Flowers | -194.94 | -10.26 | 35.39 | way south to the Bobcat Trail |
+
 ## Statues
 
 | Place | x | y | z | Note |
@@ -21,8 +35,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Gate, east side | -315.29 | -7.22 | 43.67 | 3.8 wide between the posts, leaves stand open |
-| Fighting step, south | -318.34 | -5.62 | 49.62 | ladder or vault from the back |
+| Gate, east side | -315.52 | -7.26 | 41.89 | 3.8 wide between the posts, leaves stand open |
+| Fighting step, south | -318.36 | -5.66 | 49.42 | log steps at the back |
 
 ## Occupation: set `camp`
 
@@ -39,20 +53,6 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Firing bed 1 | -205.72 | -10.28 | 14.82 | trebuchet, throws west toward Alkek |
 | Firing bed 2 | -267.18 | -9.77 | 22.92 | trebuchet, throws east toward Old Main |
 | Firing bed 3 | -144.35 | -8.54 | 2.11 | ballista on the student circle, down the Quad |
-
-## The walk
-
-| Place | x | y | z | Note |
-|---|---|---|---|---|
-| Middle of the Quad, low point | -215.66 | -10.54 | 15.93 | flat, 12 wide |
-| Stallions plaza | -300.14 | -8.39 | 33.11 |  |
-| Foot of the west flights | -314.39 | -7.39 | 43.56 | three flights up to the terrace before Alkek |
-| Top of the west flights | -335.71 | -5.94 | 46.36 |  |
-| Foot of the student circle steps | -156.09 | -9.54 | 8.69 |  |
-| Between the twin flights and Old Main | -116.51 | -5.98 | 2.88 |  |
-| Head of the walk, Old Main plaza | -60.99 | -0.85 | -4.43 |  |
-| Lane between History and Comal | -212.06 | -11.26 | -2.7 | way north |
-| Gap between Evans and Flowers | -194.94 | -10.26 | 35.39 | way south to the Bobcat Trail |
 
 ## Light circuits
 

@@ -1,4 +1,5 @@
 import { Beast, prepareBeasts } from './beasts.ts';
+import { dialogue, type Dialogue } from './speech.ts';
 import { Contact } from './contact.ts';
 import { Breath } from './details.ts';
 import { Support } from './support.ts';
@@ -55,6 +56,7 @@ export class Army implements ClientModule {
   private gl?: TextureCrowd;
   private falls!: Falls;
   private heavy = false;
+  private speech!: Dialogue;
   private contact = new Contact();
   private overrides = new Uint8Array(65536);
   stage(id: number, pose: number) {
@@ -69,6 +71,7 @@ export class Army implements ClientModule {
   private bands = [12, 24, 40, 55].map((far) => ({ far, end: 0 }));
   async init(ctx: ClientContext) {
     active.set(ctx, this);
+    this.speech = dialogue(ctx);
     this.support = new Support(ctx);
     this.breath = new Breath(ctx);
     this.limit = ctx.tier === 'low' ? 600 : ctx.tier === 'medium' ? 1500 : 3000;
@@ -97,6 +100,7 @@ export class Army implements ClientModule {
       for (let i = 0; i < c.outfits.length; i++) c.release(i);
       c.group.visible = false;
     }
+    this.speech.reset();
     this.breath.flush();
     this.support.reset();
     this.gl?.flush();
@@ -213,6 +217,7 @@ export class Army implements ClientModule {
       cam = ctx.camera,
       eye = cam.position;
     this.frame++;
+    const now = performance.now() * 0.001;
     this.time += dt;
     cam.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(
@@ -223,7 +228,8 @@ export class Army implements ClientModule {
     this.first.fill(-1);
     this.contact.begin(eye.x, eye.z);
     for (let i = 0; i < prev.count; i++) this.previous[prev.id[i]] = i;
-    let closeCount = 0;
+    let closeCount = 0,
+      priority = 0;
     for (let i = 0; i < v.count; i++) {
       const id = v.id[i],
         j = this.previous[id];
@@ -245,6 +251,7 @@ export class Army implements ClientModule {
       this.sphere.center.set(p[0], p[1] + 1, p[2]);
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
+      if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
       m.staging = this.overrides[id] || v.pose?.[i] || 0;
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
@@ -273,6 +280,9 @@ export class Army implements ClientModule {
           mask = v.shield?.[i] ?? 15;
         const engine = v.engine?.[i] ?? 0;
         i = m.next;
+        // Keep a distant specialist visible even if nearer passive ranks fill this tier.
+        if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority--;
+        else if (count + priority >= this.limit && k >= 12) continue;
         m.seatX = m.shiftX;
         m.seatY = 0;
         m.seatZ = m.shiftZ;
@@ -290,17 +300,18 @@ export class Army implements ClientModule {
             count++;
             continue;
           }
-          if (m.alive && (m.flags & 8 || outfit.look.mount)) m.seatY = 1.61 - 0.948 * outfit.look.height;
+          if (!m.beast?.riding && m.alive && (m.flags & 8 || outfit.look.mount)) m.seatY = 1.61 - 0.948 * outfit.look.height;
         }
         const fresh = m.drawn !== this.frame - 1;
-        const far = (ctx.tier === 'low' ? 36 : ctx.tier === 'medium' ? 45 : 54) + m.offset * 12;
+        const far = m.unit >= 16 && m.unit <= 29 ? 123 : (ctx.tier === 'low' ? 36 : ctx.tier === 'medium' ? 45 : 54) + m.offset * 12;
         if (m.distance >= far) {
           this.ranks.add(m);
           count++;
           continue;
         }
+        if (outfit.look.boss) m.speech = m.alive ? this.speech.sample(outfit.look.boss, m.id, now) : 0;
         if (!c) {
-          if (count < this.gl!.capacity) {
+          if (this.gl!.available(m)) {
             if (outfit.look.unit === 'manAtArms' || outfit.look.unit === 'porter') m.shield = mask;
             this.gl!.add(m, ctx, dt, this.time, fresh, seat);
             m.drawn = this.frame;
@@ -310,7 +321,8 @@ export class Army implements ClientModule {
         }
         if (m.slot < 0) m.slot = c.alloc(outfit);
         if (m.slot < 0) continue;
-        const near = count < c.budget.near;
+        const near = count < c.budget.near || (!!outfit.look.boss && k < 14);
+
         let level = near && k < 5 ? 0 : near && k < 14 ? 1 : k < 30 ? 2 : 3;
         if (dense) {
           // Keep detailed faces in the front row, with a dead band at both edges.
@@ -328,10 +340,8 @@ export class Army implements ClientModule {
         m.transition = Math.min(1, m.transition + dt * 6);
         const distant = m.alive && m.distance > far - 3;
         // Opaque front-to-back drawing lets early depth rejection skip most of the rear ranks.
-        // Fade and broken shield instances alone join the cutout pass on Low.
-        const cutout =
-          ctx.tier === 'low' &&
-          (distant || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0))));
+        // Fading meshes and damaged shields join the cutout pass.
+        const cutout = distant || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0)));
         const list = cutout ? c.cards : c.solid;
         const tag = m.slot | (cutout ? 32768 : 0);
         if (!list.add(tag, level, outfit.solid[level])) {

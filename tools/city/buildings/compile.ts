@@ -166,6 +166,8 @@ async function filesIn(folder: string): Promise<string[]> {
 export async function checkCity(folder: string): Promise<string> {
   const index = JSON.parse(await readFile(`${folder}index.json`, 'utf8')) as CityIndex, wrong: string[] = [], files = new Set(await filesIn(folder)), expected = new Set(['index.json']);
   const members = new Map<string, number[]>(), slugOf = index.heroes ?? {};
+  const furnishings = new Map<string,string>();
+  const shape = (b:CompiledBuilding) => JSON.stringify(b.panels.flatMap((p,i) => p.furniture || p.furnishing ? [[i,p.furnishing,p.furniture]] : []));
   index.buildings.forEach((b, i) => { if (!b.panels) return; const list = members.get(b.tile); if (list) list.push(i); else members.set(b.tile, [i]); });
   for (const [tile, ids] of members) {
     const name = `tiles/${tile}.bin`;
@@ -177,6 +179,7 @@ export async function checkCity(folder: string): Promise<string> {
       for (const id of ids) {
         const i = at.get(id), entry = index.buildings[id], slug = slugOf[entry.source];
         if (i === undefined || data.buildings[i].panels.length !== entry.panels) { wrong.push(`${name}: building ${entry.source} does not match the index`); continue; }
+        if (slug) furnishings.set(slug,shape(data.buildings[i]));
         if (entry.hero !== Boolean(slug) || looks[i].hero !== slug || (slug && looks[i].build !== index.builds?.[slug])) wrong.push(`${name}: walls of ${slug ?? entry.source} are from another build`);
       }
     } catch (error) { wrong.push(`${name}: ${(error as Error).message}`); }
@@ -186,7 +189,9 @@ export async function checkCity(folder: string): Promise<string> {
     expected.add(`heroes/${slug}.mesh`); expected.add(`heroes/${slug}.panels`);
     if (!files.has(`heroes/${slug}.mesh`) || !files.has(`heroes/${slug}.panels`)) { wrong.push(`${slug} has no mesh or panels`); continue; }
     if (fingerprint(await readFile(`${folder}heroes/${slug}.mesh`)) !== index.builds?.[slug]) wrong.push(`the mesh of ${slug} is from another build than its walls`);
-    if (loadCityTile(await bufferOf(`${folder}heroes/${slug}.panels`)).buildings[0].panels.length !== entry?.panels) wrong.push(`the panels file of ${slug} is from another build`);
+    const hero = loadCityTile(await bufferOf(`${folder}heroes/${slug}.panels`)).buildings[0];
+    if (furnishings.has(slug) && furnishings.get(slug)!==shape(hero)) wrong.push(`the furniture of ${slug} differs between the tile and the panels file`);
+    if (hero.panels.length !== entry?.panels) wrong.push(`the panels file of ${slug} is from another build`);
   }
   const strays = [...files].filter((f) => OURS.test(f) && !expected.has(f)), others = [...files].filter((f) => !OURS.test(f));
   for (const f of strays) wrong.push(`${f} is left over`);
@@ -247,6 +252,10 @@ export async function publish(slugs?: string[]): Promise<void> {
       for (const tile of new Set(buildings.filter((b) => b.panels && !rebuilt.has(b.tile)).map((b) => b.tile))) await link(`${LIVE}tiles/${tile}.bin`, `${NEXT}tiles/${tile}.bin`);
       const fresh = new Set(shares.flatMap((s) => Object.keys(s.builds)));
       for (const slug of Object.values(index.heroes!)) if (!fresh.has(slug)) for (const ext of ['mesh', 'panels']) await link(`${LIVE}heroes/${slug}.${ext}`, `${NEXT}heroes/${slug}.${ext}`);
+    }
+    if (live && slugs) {
+      const absent = slugs.filter(slug => !index.builds?.[slug]);
+      if (absent.length) throw Error(`Requested heroes failed to compile: ${absent.join(', ')}\n${shares.flatMap(s => s.notes).join('\n')}`);
     }
     await writeFile(`${NEXT}index.json`, JSON.stringify(index));
     // Textures and whatever other people keep here move along, as late as possible so nothing they just wrote is missed.

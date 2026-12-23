@@ -68,3 +68,20 @@ test('a house stands with one wall gone and falls without its ground floor', () 
   all.remove(ground);
   assert.equal(all.standing.reduce((a, b) => a + b, 0), 0);
 });
+
+test('furniture belongs to the correct panel across buildings without changing client bytes',()=>{
+ const a=sampleHouse(41),b=sampleHouse(88,40,2,-10);
+ b.panels[1].furniture=[{center:[42,1,7],half:[1,.75,.5],yaw:.23,surface:'wood'}];
+ b.panels[3].furnishing=true;
+ const bytes=packTile([a,b],new Uint8Array([9,8,7]));
+ const tile=loadCityTile(bytes);
+ assert.equal(tile.buildings[0].panels[1].furniture,undefined);
+ assert.deepEqual(tile.buildings[1].panels[1].furniture?.[0].center,[42,1,7]);
+ assert.ok(tile.buildings[1].panels[3].furnishing);
+ assert.deepEqual([...tile.extra],[9,8,7]);
+ const words=new Uint32Array(bytes);
+ words[words[9]/4]=0xffffffff;
+ assert.throws(()=>loadCityTile(bytes),/furniture owner/);
+ words[10]=0xffffffff;
+ assert.throws(()=>loadCityTile(bytes),/furniture table/);
+});

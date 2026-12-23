@@ -26,7 +26,7 @@ def style(e, k, i, n, s0, s1):
     return {**win, "blind": 0.35 if (i + k) % 5 == 2 else 0} if k == 0 or (i * 3 + e) % 4 else {**win, "sill": 0.1, "h": 2.35, "rows": 3}
 R = [(-17.2, -17.1), (-17.2, -5.1), (-18.4, -5.1), (-18.4, 5.1), (-17.2, 5.1), (-17.2, 16.7), (-4.9, 16.7), (-4.9, 15.6), (5.0, 15.6), (5.0, 17.1), (17.1, 17.1), (17.1, -17.1)]
 def bays(e, k, i, n, s0, s1): return style({2: 1, 6: 3, 10: 5, 11: 7}.get(e, 0 if e in (0, 4) else 9), k, i, n, s0, s1)
-T = h.block("T", R, L, EAVE, WHITE, -2.6, pitch=3.4, thick=0.45, parapet=0.02, coping=None, rooftop=None, plinth=WHITE, build="brick", style=bays, holes={0: [court], 1: [court]}, over="tileFloor#b9ad98@0.2")
+T = h.block("T", R, L, EAVE, WHITE, -2.6, pitch=3.4, thick=0.45, parapet=0.02, coping=None, rooftop=None, plinth=WHITE, build="brick", style=bays, holes={0: [court], 1: [court, (0.3, CY + 5.5, CX + 2.0, CY + 6.87)]}, over="tileFloor#b9ad98@0.2")
 # Hipped roof on the south and east ranges, a lower one round the court, flat to the north-west.
 o, r = 0.75, 6.0; q = kit
 S = lambda *c, **k: tiled(kit, c[0], list(c[1:]), 3, **k); x0, x1, y0, y1 = -17.2, 17.1, -17.1, 16.9
@@ -97,6 +97,7 @@ for k in (0, 1):
 for i, (x0, y0, x1, y1) in enumerate(((-16.6, -8.8, -5.8, -1.6), (-16.6, 1.6, -5.8, 9.6), (9.0, -8.8, 16.5, 9.6))): b.classroom(f"t10{i}", x0, y0, x1, y1, L[0], 0, "x-" if i < 2 else "x+", rows=5, wide=5, circuit="taylor0", ceiling=L[1] - 0.3)
 s.totem(-22.0, 6.4, 0.2, math.pi / 2, "TIYLOR-MURPHY", ("HISTORY",)); s.steps((-20.0, 0, 0.18), (-18.4, 0, L[0]), 3.2, 2)
 kit.slab("sill", -18.45, -1.2, -17.0, 1.2, L[0], 0.4, "slab", 0, "tileFloor#8f3a2c@0.2", None, inside=False)
+for k, q in enumerate((((0.3, CY + 5.47), (CX + 2.0, CY + 5.47)), ((0.28, CY + 5.5), (0.28, CY + 6.85)))): b.rail(f"well{k}", *q, L[1], 1, 1.0, {"top": IRON, "bars": IRON, "steel": True})
 p = kit.place
 for n, q, note in (("Quad door", (-17.6, 0, L[0]), "leads straight to the court"), ("Court, south side", (CX - 5.6, CY, L[0]), "confirmed by photo; open to the sky"), ("Court, by the fountain", (CX - 1.8, CY, L[0] - 0.12), ""), ("Gallery above the court", (CX, CY + 5.6, L[1]), "stair in the west arcade"), ("East door", (2, -15.6, L[0]), "to the History and Comal passage"), ("West rooms", (2, 12, L[0]), ""), ("North room", (13, 0, L[0]), ""), ("South rooms, upper", (-11, 5, L[1]), "windows on the Quad")): p("Taylor-Murphy", n, q, note)
 h.finish()

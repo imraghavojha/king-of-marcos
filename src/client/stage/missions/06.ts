@@ -6,7 +6,8 @@ const gateYaw = 1.6075;
 export const homeCourt: Score = (f) => {
   if (f.is('Cut through the weights'))
     f.light('doorway', f.at('passage', 0, 1.74), f.elapsed > 4 ? 690 : 31, 8, 0xcbdfff);
-  if (f.is('Watch the roll call')) {
+  const prison = f.shown('strahan', 'prison');
+  if (prison && f.is('Watch the roll call')) {
     // Two rows of four, seated on the 98 cm formation grid at centre court.
     for (let i = 0; i < 2; i++) f.put('soup' + i, 'mess', f.at('court', 0, 0, i * 0.98 - 0.5));
     f.put('lectern', 'table', f.at('scorer', 0, 0, -0.56), { size: 1.14 });
@@ -45,9 +46,9 @@ export const homeCourt: Score = (f) => {
         f.actor('freed' + i, role, f.at('star', i - 1), 'work', i === 1 ? 3.14 : (i - 1) * 1.57);
     }
   }
-  f.light('courtTable', f.at('scorer', 0, 2.45, 1.86), 260, 5, 0xffdebb);
+  if (prison) f.light('courtTable', f.at('scorer', 0, 2.45, 1.86), 260, 5, 0xffdebb);
   for (const p of f.s.props ?? [])
-    if (p.active && p.id.startsWith('cell/')) {
+    if (prison && p.active && p.id.startsWith('cell/')) {
       const sign = p.id.endsWith('W') ? 1 : -1;
       const yaw = gateYaw + (sign === 1 ? 0 : Math.PI);
       const catchAt = f.at(p.position, -1.08 * sign, 1.13, 0.036 * sign);
@@ -63,7 +64,7 @@ export const homeCourt: Score = (f) => {
     f.put('breadCart', 'cart', pos, { yaw });
     f.put('basket', 'meal', f.at(pos, 0, 1.45, 0, yaw), { yaw, size: 1.42 });
   }
-  if (f.is('Watch the roll call', 'Open the pens')) {
+  if (prison && f.is('Watch the roll call', 'Open the pens')) {
     const paper = f.at('scorer', 0, 0.923, -0.56);
     if (f.is('Open the pens')) f.put('lectern', 'table', f.at('scorer', 0, 0, -0.56), { size: 1.14 });
     f.put('list', 'ledger', paper);
@@ -75,7 +76,7 @@ export const homeCourt: Score = (f) => {
     for (const side of [-1, 1])
       f.put('shattered' + side, 'plank', f.at('dock', 0, 0.111, side * 1.47), { yaw: side * 0.31 });
   }
-  if (f.is('Lead them out west', 'Bar the loading door', 'Make the place ready')) {
+  if (f.is('Try the loading door', 'Bar the loading door', 'Make the place ready')) {
     f.light('dockLight', f.at('dock', 0, 2.31), 410, 8, 0xffe0b3);
     const closed = f.from('Make the place ready') || f.has('dock/barred');
     if (f.is('Bar the loading door'))
@@ -108,7 +109,7 @@ export const homeCourt: Score = (f) => {
     for (let i = 0; i < 4; i++)
       f.light('boardGlow' + i, f.at(pos, i - 1.5, 0.45, 1), 490 * (1 - clamp((t - 1.2 - 0.16 * i) * 6)), 4, 0xff5b3a);
   }
-  if (f.active('pins')) {
+  if (f.shown('strahan', 'bleachers') && f.active('pins')) {
     for (const side of [-1, 1])
       f.put('peg' + side, 'pin', f.at('pins', -0.37, 0.45, side * 0.42), { yaw: gateYaw, roll: 1.38 });
   }

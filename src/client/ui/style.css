@@ -22,8 +22,8 @@
 .friend.down { color: #ff9a7d; }
 .screen { position: absolute; inset: 0; display: flex; pointer-events: auto; }
 .screen[hidden] { display: none; }
-.screen > .menu { overflow-y: auto; scrollbar-width: none; justify-content: safe center; max-height: 100%; box-sizing: border-box; }
-.menu { flex: none; width: min(560px, 100%); padding: 0 clamp(28px, 7vw, 110px); display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: content-box; }
+.screen > .menu { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; justify-content: safe center; max-height: 100%; box-sizing: border-box; }
+.menu { flex: none; width: min(760px, 100%); padding: 0 clamp(28px, 7vw, 110px); display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: content-box; }
 .menu h1 { margin: 0 0 34px; font-size: clamp(40px, 6.2vw, 84px); line-height: .92; font-weight: 800; letter-spacing: -.015em; }
 .pick { all: unset; cursor: pointer; padding: 7px 0; font-size: 27px; font-weight: 600; color: var(--dim); }
 .pick:hover, .pick:focus-visible, .pick.on { color: var(--paper); }
@@ -36,12 +36,15 @@
 .row .pick { font-size: 20px; }
 .menu input[type=text] { width: 9em; padding: 8px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid var(--dim); outline: 0; }
 .menu input[type=text]:focus { border-color: var(--paper); }
-.menu label { display: grid; grid-template-columns: 10em 1fr; align-items: center; gap: 16px; font-size: 19px; padding: 7px 0; }
+.menu label, .menu .field { display: grid; grid-template-columns: minmax(6em, 10em) minmax(0, 1fr) 2.6em; align-items: center; gap: 16px; font-size: 19px; padding: 7px 0; }
 .menu input[type=range] { accent-color: var(--paper); }
 .menu input[type=checkbox] { appearance: none; justify-self: start; width: 22px; height: 22px; margin: 0; border: 2px solid var(--dim); border-radius: 4px; }
 .menu input[type=checkbox]:checked { background: var(--paper); border-color: var(--paper); }
 .menu input:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
-.menu label .row { margin: 0; }
+.menu .field .row { margin: 0; grid-column: 2 / -1; }
+.menu output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+.menu input[type=range] { width: 100%; min-width: 0; margin: 0; }
+.card .pick { display: block; margin-top: 18px; }
 .menu p { margin: 8px 0; color: var(--dim); }
 .menu .bad { color: #ff9a7d; }
 .shade { background: linear-gradient(90deg, rgb(9 10 12 / .88), rgb(9 10 12 / .35)); }
@@ -51,6 +54,7 @@
 .card.off { opacity: 0; pointer-events: none; }
 #ui.offline::after { content: 'Reconnecting'; position: absolute; top: 28px; right: 36px; font-weight: 600; text-shadow: 0 1px 3px rgb(0 0 0 / .75); animation: wait 1.2s ease-in-out infinite alternate; }
 @keyframes wait { to { opacity: .35; } }
+.card .bar { padding: 0; }
 .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--paper); width: 0; transition: width .2s; }
 @media (max-height: 640px) { .menu label { padding: 3px 0; font-size: 16px; } .menu h1 { margin-bottom: 16px; } .pick { font-size: 21px; padding: 4px 0; } }
-@media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #ui, #ui *, #ui.offline::after { transition: none !important; animation: none !important; } }

@@ -77,7 +77,7 @@ class Head:
     def eyes(self):
         e = B.to_world(B.Clo("eyes", "high-poly").fit(self.raw)); out = []; self.eye = {}
         for s, S in ((-1, "L"), (1, "R")):
-            q = e[np.sign(e[:, 0]) == s]; fit = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q ** 2).sum(1), rcond=None)[0]; c0 = fit[:3]; r = float(np.sqrt(fit[3] + c0 @ c0)) * 0.985; self.eye[S] = (c0, r); rows = []
+            q = e[np.sign(e[:, 0]) == s]; fit = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q ** 2).sum(1), rcond=None)[0]; c0 = fit[:3]; r = float(np.sqrt(fit[3] + c0 @ c0)) * 0.972; c0 = c0 + [0, 0, 0.0007]; self.eye[S] = (c0, r); rows = []
             for th in np.radians([0.5, 7, 13, 19, 24, 29, 36, 48, 64, 84]):
                 a = np.linspace(0, 2 * np.pi, 24, endpoint=False); rows.append(np.stack([np.cos(a) * np.sin(th), np.sin(a) * np.sin(th), np.full(24, -np.cos(th))], 1))
             d = np.array(rows); bulge = 1 + 0.045 * smooth(-0.86, -0.97, d[:, :, 2]); g = outward(grid(c0 + d * (r * bulge)[:, :, None], close=True, mat="eye", slot=self.cfg.get("iris", (74, 46, 28)), sharp=180), c0); g.uv = ((g.v - c0) / r)[:, :2]; g.w = np.zeros((len(g.v), len(B.NAMES))); g.w[:, B.INDEX["eye" + S]] = 1; out.append(g)
@@ -109,7 +109,10 @@ class Head:
         ears = R.copy()
         for _ in range(5):
             P = np.pad(R, ((1, 1), (0, 0)), "edge"); R = (np.roll(R, 1, 1) + np.roll(R, -1, 1) + P[:-2] + P[2:] + 2 * R) / 6
-        R = np.where(np.asarray(rows)[:, None] < 1.22, np.maximum(R, ears + 0.0015), R); R = np.minimum(R, np.median(ears, 1)[:, None] * 1.35)
+        top = np.asarray(rows)[:, None] < 1.22
+        for _ in range(6):
+            R = np.where(top, np.maximum(R, ears + 0.002), R); P = np.pad(R, ((1, 1), (0, 0)), "edge"); R = (np.roll(R, 1, 1) + np.roll(R, -1, 1) + P[:-2] + P[2:] + 2 * R) / 6
+        R = np.minimum(R, np.median(ears, 1)[:, None] * 1.35)
         return o + D * (R + np.array([[offset(t, q) for q in a] for t in rows]))[:, :, None], a
 
 

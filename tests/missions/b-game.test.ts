@@ -7,7 +7,8 @@ import type { Action, Mission } from '../../src/sim/mission.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { readFileSync } from 'node:fs';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
-import { lookout, walls } from '../../content/missions/10-epiphany/places.ts';
+import { lookout, toSnow, walls } from '../../content/missions/10-epiphany/places.ts';
+import { toShelter } from '../../content/missions/06-home-court/places.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { areas as river, ladders } from '../../content/missions/07-high-water/places.ts';
 
@@ -163,4 +164,18 @@ test('10 a player who lights a wall and steps back is not hurt by it', () => {
     assert.ok(g.runtime.id !== id, id + ' did not finish');
     assert.equal(p.health, 100, id + ' hurt the player');
   }
+});
+
+test('06 and 10 everyone who is freed reaches safety', () => {
+  const run = (n: number, from: string, ids: string[], ends: Vec3[], seconds: number, before?: (g: Game) => void) => {
+    const m = at(n), g = play(m, [...ends, ...m.areas[n === 6 ? 'court' : 'waiting'] ? [m.areas[n === 6 ? 'court' : 'waiting'].center] : []], 60), a = g.s.army;
+    before?.(g);
+    begin(g, from);
+    if (n === 6) for (const s of ['NW', 'SW', 'NE', 'SE']) g.runtime.activate(m.props!.findIndex((q) => q.id === 'cell/' + s));
+    else for (const id of ids) g.runtime.act({ person: id, mode: 'hide' });
+    for (let i = 0; i < 30 * seconds; i++) { a.hp.fill(0); for (const p of g.s.players) p.health = 100; step(g, 1); }
+    ids.forEach((id, i) => { const p = g.runtime.person(id)!.position; assert.ok(Math.hypot(p[0] - ends[i][0], p[2] - ends[i][2]) < 0.8, id + ' stopped at ' + p.map((v) => v.toFixed(1))); });
+  };
+  run(6, 'Open the pens', Object.keys(toShelter), Object.values(toShelter).map((r) => r.at(-1)!), 14);
+  run(10, 'Walk them out', Object.keys(toSnow), Object.values(toSnow).map((r) => r.at(-1)!), 24, (g) => g.runtime.run(at(10).objectives.find((o) => o.id === 'Go in for the rest')!.start));
 });

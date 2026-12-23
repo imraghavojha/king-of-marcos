@@ -156,6 +156,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
   return {
     seed,
     time: 0,
+    heroSets: {} as import('../shared/city.ts').HeroSets,
+    hiddenHp: new Map<number, number>(),
     openingHold: false,
     approach: {
       ladder: false,

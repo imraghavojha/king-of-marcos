@@ -1,6 +1,7 @@
 import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, building, gates, scoreboard, start, westSeats } from './places.ts';
+import { areas, building, gates, scoreboard, start, toShelter, toStar, westSeats } from './places.ts';
+import { walk } from './walkers.ts';
 import { lines } from './lines.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from './host.ts';
@@ -8,8 +9,8 @@ import { mark, since } from './host.ts';
 type Side = keyof typeof gates;
 const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
 const held = { NW: 'coach', SW: 'nurse', NE: 'janitor', SE: 'student' } as const;
-/** Two more in every pen. They run for the foot of the east stand when it opens and stay with the party after that. */
-const others = sides.flatMap((s, i) => [0, 1].map((k) => ({ id: s + k, pen: s, at: [areas[('cell' + s) as 'cellNW'].center[0] - 0.8 + k * 1.6, areas.cellNW.center[1], areas[('cell' + s) as 'cellNW'].center[2] + 0.9 - k * 0.5] as Vec3, to: [areas.shelter.center[0] + (i % 2) * 0.9, areas.shelter.center[1], areas.shelter.center[2] - 3 + i * 1.7 + k * 0.8] as Vec3 })));
+/** One more in every pen. */
+const others = sides.map((s) => ({ id: s + '0', pen: s, at: [areas[('cell' + s) as 'cellNW'].center[0] - 0.8, areas.cellNW.center[1], areas[('cell' + s) as 'cellNW'].center[2] + 0.9] as Vec3 }));
 const opened = (c: MissionContext) => sides.filter((s) => c.used('cell/' + s)).length;
 /** Each pen answers with a different fight, so the order is a decision. */
 const answer: Record<Side, Action[]> = {
@@ -35,8 +36,8 @@ export default {
     { spawn: { at: 'court', unit: 'levy', count: 8, pose: 'eat', group: 'mess', fixed: true } },
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true } },
     { spawn: { at: 'yard', unit: 'levy', count: 320, yaw: -Math.PI / 2, pose: 'guard', group: 'host', fixed: true } },
-    ...sides.map((s): Action => ({ person: held[s], kind: s === 'SW' ? 'wounded' : 'prisoner', at: ('cell' + s) as keyof typeof areas, hideAt: 'lockers' })),
-    ...others.map((o): Action => ({ person: o.id, kind: 'prisoner', at: o.at, hideAt: o.to })),
+    ...sides.map((s): Action => ({ person: held[s], kind: s === 'SW' ? 'wounded' : 'prisoner', at: ('cell' + s) as keyof typeof areas, hideAt: 'shelter' })),
+    ...others.map((o): Action => ({ person: o.id, kind: 'prisoner', at: o.at, hideAt: 'shelter' })),
     ...sides.map((s) => enable('cell/' + s, false)),
     enable('pins', false), enable('winch', false),
   ],
@@ -48,7 +49,7 @@ export default {
     { id: 'pins', at: 'footSW', via: 'use', radius: 3, actions: [{ collapse: building, panels: westSeats }, cue('seats/drop')] },
     { id: 'winch', at: 'display', via: 'shot', radius: 2.6, actions: [{ collapse: building, panels: [scoreboard] }, cue('board/fall')] },
   ],
-  objectives: [
+  objectives: ([
     {
       id: 'Get inside', kind: 'script', area: 'front',
       triggers: [
@@ -78,11 +79,11 @@ export default {
       update(c) {
         if (opened(c) < 4) return;
         mark(c, 'pens/open');
-        if (c.remaining() < 3 || since(c, 'pens/open') > 22) c.act({ goto: 'Lead them out west' });
+        if (c.remaining() < 3 || since(c, 'pens/open') > 22) c.act({ goto: 'Try the loading door' });
       },
     },
-    { id: 'Lead them out west', kind: 'reach', area: 'dock', start: [lines.thanks, { person: 'student', mode: 'follow' }, cue('dock/light')] },
-    passage('Bar the loading door', 'dock', 32, 'Make the place ready', [cue('host/turn'), lines.shut, { reward: 'heal', at: 'dock' }, { person: 'student', mode: 'hide' }], [
+    { id: 'Try the loading door', kind: 'reach', area: 'dock', start: [lines.thanks, cue('dock/light')] },
+    passage('Bar the loading door', 'dock', 32, 'Make the place ready', [cue('host/turn'), lines.shut, { reward: 'heal', at: 'dock' }], [
       after(7, men('concourse', 'levy', 3, false)), after(20, men('concourse', 'hookman')), after(28, cue('dock/barred')),
     ], { checkpoint: true }),
     passage('Make the place ready', 'court', 48, 'Hold the west side', [cue('court/sweep'), enable('pins'), enable('winch'), { reward: 'ammo', at: 'scorer' }, { reward: 'heal', at: 'footSE' }], [
@@ -97,8 +98,8 @@ export default {
       after(10, cue('court/ball')), after(28, cue('lobby/glass')),
     ]),
     // East: the threat comes from above and below at once, with hooks to pull anyone off the seats.
-    passage('Hold the lobby side', 'court', 80, 'Carry him to the lockers', [{ reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'scorer' }, men('aisleNE', 'climber', 3), men('aisleSE', 'crossbowman', 2)], [
-      after(18, men('lobby', 'levy', 5, false)), after(36, men('footSE', 'hookman', 2), men('footNE', 'netter')), after(54, men('lobby', 'knight', 2)),
+    passage('Hold the lobby side', 'court', 80, 'Carry him to the lockers', [{ reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'scorer' }, men('aisleNE', 'climber', 3, false)], [
+      after(18, men('lobby', 'levy', 5, false)), after(36, men('footSE', 'hookman', 2), men('footNE', 'netter'), { reward: 'ammo', at: 'footSW' }), after(54, men('lobby', 'knight', 1, false), { reward: 'heal', at: 'footSE' }),
       after(66, men('aisleNE', 'penitent', 3)),
     ], { checkpoint: true }),
     {
@@ -114,6 +115,13 @@ export default {
     passage('Hold down the buzzer', 'scorer', 26, 'Walk out the front', [cue('buzzer/on'), lines.buzzer], [
       after(6, men('footSW', 'levy', 5)), after(14, cue('host/listens')), after(22, { group: 'host', pose: 'flee' }, { alert: false }, cue('host/leaves')),
     ]),
-    { id: 'Walk out the front', kind: 'reach', area: 'star', start: [{ person: 'student', mode: 'follow' }, cue('front/open')], finish: [cue('front/coats')] },
-  ],
+    { id: 'Walk out the front', kind: 'reach', area: 'star', start: [cue('front/open')], finish: [cue('front/coats')] },
+  ] satisfies Objective[]).map((o): Objective => ({
+    ...o,
+    update(c) {
+      if (o.id === 'Walk out the front') walk(c, 'star', toStar, 0.5);
+      else walk(c, 'shelter', toShelter);
+      if ('update' in o) o.update?.(c);
+    },
+  })),
 } satisfies Mission;

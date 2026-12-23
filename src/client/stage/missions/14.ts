@@ -1,21 +1,22 @@
 import { batteries, clothAt, clothProgress } from '../../../../content/missions/14-office-hours/places.ts';
 import { clamp, face, type Score } from '../score.ts';
 export const officeHours: Score = (f) => {
-  for (const battery of batteries) {
-    const { name, wall, yaw } = battery;
-    const age = f.age('wall/' + name);
-    const broken = age >= 0 || f.from('Face the remaining captains');
-    for (let j = -2; j <= 2; j++) {
-      const fall = broken ? (age < 0 ? 1 : clamp((age - Math.abs(j) * 0.11) / 0.8)) : 0;
-      const side = j % 2 ? -1 : 1;
-      const point = f.at(wall, j * 3, -fall * 0.22, side * fall * 0.63, yaw);
-      f.put('wall' + name + j, 'stockade', point, { yaw: yaw + 0.09 * j * fall, pitch: side * fall * fall * 1.52 });
+  if (f.shown('quad-grounds', 'wall'))
+    for (const battery of batteries) {
+      const { name, wall, yaw } = battery;
+      const age = f.age('wall/' + name);
+      const broken = age >= 0 || f.from('Face the remaining captains');
+      for (let j = -2; j <= 2; j++) {
+        const fall = broken ? (age < 0 ? 1 : clamp((age - Math.abs(j) * 0.11) / 0.8)) : 0;
+        const side = j % 2 ? -1 : 1;
+        const point = f.at(wall, j * 3, -fall * 0.22, side * fall * 0.63, yaw);
+        f.put('wall' + name + j, 'stockade', point, { yaw: yaw + 0.09 * j * fall, pitch: side * fall * fall * 1.52 });
+      }
+      if (!broken) {
+        f.put('colours' + name, 'flag', f.at(wall, 0, 3.74), { yaw: yaw + 0.2 * Math.sin(f.t) });
+        for (const s of [-1, 1]) f.lamp('brazier' + name + s, f.at(wall, s * 5.25, 3.72, 0, yaw), true, 144);
+      }
     }
-    if (!broken) {
-      f.put('colours' + name, 'flag', f.at(wall, 0, 3.74), { yaw: yaw + 0.2 * Math.sin(f.t) });
-      for (const s of [-1, 1]) f.lamp('brazier' + name + s, f.at(wall, s * 5.25, 3.72, 0, yaw), true, 144);
-    }
-  }
   const target = f.s.objective?.target;
   if (target && f.is('Bring the tower around', 'Push into the breach')) {
     const army = f.s.soldiers,
@@ -94,7 +95,7 @@ export const officeHours: Score = (f) => {
       }
     }
   }
-  if (f.is('Turn the trebuchets'))
+  if (f.shown('quad-grounds', 'engines') && f.is('Turn the trebuchets'))
     for (const aim of ['west', 'north', 'east']) {
       const wall = aim + 'Wall',
         cast = aim + 'Cast',
@@ -112,7 +113,7 @@ export const officeHours: Score = (f) => {
           });
     }
   const bare = f.has('quad/four-empty-poles') || f.is('complete');
-  if (f.from('Face the remaining captains'))
+  if (f.shown('quad-grounds', 'camp') && f.from('Face the remaining captains'))
     for (let i = 0; i < 4; i++)
       f.put('standard' + i, bare ? 'pole' : 'flag', f.at('upper', i * 2 - 3, 0, -1.6), {
         yaw: 0.14 * Math.sin(f.t + i),

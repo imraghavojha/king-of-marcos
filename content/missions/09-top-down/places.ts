@@ -16,7 +16,7 @@ export const areas = {
   plantEast: mark([147.953, 8.15, 69.629]),
   plantWest: mark([135.399, 8.15, 60.436]),
   /** Back from the pond corner. Once it falls, the gap looks down on two engines and the ranks. */
-  gap: mark([153.5, 8.15, 68.5], 2.4),
+  gap: mark([153.2, 8.15, 68], 2),
   /** Anywhere on the eleventh floor. The corner can cut the hall off from the stairs. */
   eleven: mark(crossover(11), 18),
   banquet: mark([140.317, 3.59, 66.888], 4),
@@ -33,7 +33,7 @@ export const areas = {
   eight: mark(crossover(8), 4), eightA: mark(coreA(8)), eightB: mark(coreB(8)),
   seven: mark(crossover(7), 4), sevenWest: mark([134, levels[6], 67.5], 3), sevenEast: mark([153.638, levels[6], 53.775], 3),
   six: mark(crossover(6), 4), sixWindow: mark([134, levels[5], 67.5], 3), sixEast: mark([153.638, levels[5], 53.775], 3),
-  five: mark(crossover(5), 4), four: mark(crossover(4), 4), three: mark(crossover(3), 4), two: mark(crossover(2), 4),
+  five: mark(crossover(5), 4), four: mark(crossover(4), 4), three: mark(crossover(3), 4), two: mark(crossover(2), 5), twoEast: mark([153.638, levels[1], 53.775], 3), twoWest: mark([134, levels[1], 67.5], 3),
   lobbyStair: mark(coreA(1), 3),
   /** The engines stand off to the south-west. The ranks wait between them and the front steps. */
   engineWest: mark([84, -34.49, 116], 4, 8), engineSouth: mark([104, -35.66, 130], 4, 8), engineHill: mark([71.5, -33.17, 91.5], 4, 8),

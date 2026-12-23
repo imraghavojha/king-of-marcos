@@ -17,6 +17,8 @@ export interface Clip {
   anim: string;
   layer: 'body' | 'arms' | 'full';
   cls?: string;
+  unit?: string;
+  stance?: string;
   mood?: string;
   way?: string;
   start: number;
@@ -43,7 +45,13 @@ export interface ArmyData {
   clips: Clip[];
   clip: Map<string, Clip>;
   skeletons: { parents: number[]; rest: Float32Array }[];
-  textures: { detail: THREE.DataArrayTexture; skin: THREE.DataArrayTexture; hair: THREE.DataTexture; charges: THREE.DataArrayTexture };
+  textures: {
+    hide: THREE.DataArrayTexture;
+    detail: THREE.DataArrayTexture;
+    skin: THREE.DataArrayTexture;
+    hair: THREE.DataTexture;
+    charges: THREE.DataArrayTexture;
+  };
 }
 
 export type MotionData = Pick<ArmyData, 'frames' | 'clip' | 'clips' | 'skeletons' | 'part'>;
@@ -105,7 +113,7 @@ async function layered(assets: AssetStore, path: string, name: string, layers: n
 export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyData> {
   const path = 'characters/army';
   await assets.ensure('characters');
-  const [info, motion, blob, frames, detail, skin, hairImage, chargeImage] = await Promise.all([
+  const [info, motion, blob, frames, detail, skin, hide, hairImage, chargeImage] = await Promise.all([
     assets.json<{
       range: number;
       vertexWords: number;
@@ -121,6 +129,7 @@ export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyDa
     assets.buffer(`${path}/motion.bin`),
     layered(assets, path, 'detail', 20),
     layered(assets, path, 'skin', 8, low ? 2 : 1),
+    layered(assets, path, 'hide', 1, low ? 2 : 1),
     pixels(assets, `${path}/hair.webp`),
     pixels(assets, `${path}/charges.webp`),
   ]);
@@ -161,6 +170,6 @@ export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyDa
     clips: motion.clips,
     clip: new Map(motion.clips.map((c) => [c.name, c])),
     skeletons,
-    textures: { detail, skin, hair, charges },
+    textures: { detail, skin, hide, hair, charges },
   };
 }

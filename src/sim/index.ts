@@ -1,3 +1,4 @@
+import { initialSets, applyHeroSets } from './hero-sets.ts';
 import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
@@ -44,6 +45,7 @@ export type {
 
 type Member = SessionConfig['players'][number];
 export interface SimOptions {
+  cityIndex?: import('../shared/city.ts').CityIndex;
   parked?: import('../shared/parked.ts').ParkedFile;
   mission?: Mission;
   buildings?: readonly CompiledBuilding[];
@@ -83,6 +85,7 @@ export class Game implements Sim {
   }
   s: State;
   mission: Mission;
+  cityIndex?: import('../shared/city.ts').CityIndex;
   world: World;
   crowd = new Crowd();
   autoDrive: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
@@ -110,6 +113,11 @@ export class Game implements Sim {
     );
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
+    this.world.hiddenHp = this.s.hiddenHp;
+    this.cityIndex = opts.cityIndex;
+    if (opts.cityIndex)
+      applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, initialSets(opts.cityIndex, this.mission.id));
+    if (this.mission.heroSets) applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, this.mission.heroSets);
     const opening = this.mission.objectives[0];
     this.s.openingHold =
       opening?.holdForInput ??
@@ -224,6 +232,7 @@ export class Game implements Sim {
       throw new Error('Checkpoint level mismatch');
     this.s = structuredClone(checkpoint.state);
     this.world.hp = this.s.hp;
+    this.world.hiddenHp = this.s.hiddenHp;
     this.world.restoreFalls(this.s.falls);
     this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
@@ -353,6 +362,7 @@ export class Game implements Sim {
     }
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
+    if (this.cityIndex) snap.heroSets = s.heroSets;
     snap.tick = s.time;
     snap.players = s.players;
     snap.soldiers = s.army.view;

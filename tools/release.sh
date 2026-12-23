@@ -15,7 +15,16 @@ ln -s "$PWD/node_modules" "$copy/node_modules"
 old=$(cat "$releases/server.pid" 2>/dev/null || true)
 [ -n "$old" ] && kill "$old" 2>/dev/null || true
 cd "$copy"
-PORT=$port HOST=127.0.0.1 TRUST_PROXY=1 nohup node --experimental-strip-types --no-warnings server/main.ts > "$copy/server.log" 2>&1 &
+cat > serve.sh <<'KEEP'
+#!/bin/sh
+# Starts the server again if it ever stops, and says so in the log.
+trap 'kill "$child" 2>/dev/null; exit 0' TERM INT
+while :; do
+  node --experimental-strip-types --no-warnings server/main.ts & child=$!
+  wait "$child"; echo "$(date '+%F %T') the server stopped with code $?, starting again"; sleep 1
+done
+KEEP
+PORT=$port HOST=127.0.0.1 TRUST_PROXY=1 nohup sh serve.sh > "$copy/server.log" 2>&1 &
 echo $! > "$releases/server.pid"
 sleep 2
 curl -sf -o /dev/null "http://127.0.0.1:$port/" && echo "Serving $copy on port $port"

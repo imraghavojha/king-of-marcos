@@ -1,6 +1,7 @@
 export const lines = {
   one: { speaker: 'herald', line: 'Here the four of them ran.' },
   two: { speaker: 'herald', line: 'Here they begged for the bridge.' },
+  three: { speaker: 'herald', line: 'And here they fell.' },
   us: { speaker: 'mohit', line: 'That’s supposed to be us.' },
   begin: { speaker: 'herald', line: 'They are here. Light them.' },
   scene: { speaker: 'herald', line: 'Bring down the house.' },
@@ -8,5 +9,8 @@ export const lines = {
   again: { speaker: 'aadin', line: 'It’s jammed. Do that again.' },
   bars: { speaker: 'aadin', line: 'Those flats hang on one bar.' },
   actors: { speaker: 'neighbour', line: 'They made us learn the parts.' },
+  coats: { speaker: 'raghav', line: 'Give us the coats back.' },
+  now: { speaker: 'dhruv', line: 'That’s our cue.' },
+  caught: { speaker: 'herald', line: 'Those are not my players.' },
   last: { speaker: 'raghav', line: 'The last page is blank.' },
 };

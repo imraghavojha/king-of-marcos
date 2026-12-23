@@ -98,7 +98,7 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
 
 async function fetchManifest(): Promise<Manifest | null> {
   try {
-    const response = await fetch(MANIFEST_URL, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    const response = await fetch(MANIFEST_URL, { cache: 'no-store', signal: AbortSignal.timeout(20_000) });
     if (!response.ok || !response.headers.get('content-type')?.includes('json')) return null;
     const manifest = (await response.json()) as Manifest;
     return manifest.format === 1 ? manifest : null;

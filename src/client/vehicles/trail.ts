@@ -46,10 +46,10 @@ export class Trail {
   private lamps(car: Car, around: Surroundings): void {
     const on = car.engine && around.night > 0.4; let b = this.beams.get(car);
     if (!on) { if (b) { b.front.set({ candela: 0 }); b.back.set({ candela: 0 }); } return; }
-    if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 55, direction: [0, 0, -1], angle: 0.62, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
+    if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 80, direction: [0, 0, -1], angle: 0.7, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
     const { points } = car.spec, l = points.headL ?? [0, 1, -1], t = points.tailL ?? [0, 1, 1];
-    p.set(0, l[1], l[2] - 0.25).applyMatrix4(car.body); way.set(0, -0.085, -1).transformDirection(car.body);
-    b.front.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.kind === 'glassBoat' ? 2600 : car.kind === 'dirtBike' || car.kind === 'golfCart' ? 5000 : 15000 });
-    p.set(0, t[1], t[2] + 0.3).applyMatrix4(car.body); way.set(0, -0.25, 1).transformDirection(car.body); b.back.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.braking ? 40 : 9 });
+    p.set(0, l[1], l[2] - 0.25).applyMatrix4(car.body); way.set(0, -0.075, -1).transformDirection(car.body);
+    b.front.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.kind === 'glassBoat' ? 5200 : car.kind === 'dirtBike' || car.kind === 'golfCart' ? 12000 : 38000 });
+    p.set(0, t[1], t[2] + 0.3).applyMatrix4(car.body); way.set(0, -0.25, 1).transformDirection(car.body); b.back.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.braking ? 130 : 28 });
   }
 }

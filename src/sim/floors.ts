@@ -22,6 +22,11 @@ export class Columns {
     if (this.rev !== w.revision - 1 && this.rev !== w.revision) return;
     this.rev = w.revision;
     const { panel: p, c, s, cp, sp } = w.boxes[i];
+    // Child furniture can extend beyond a supporting floor's bounds.
+    if (p.furniture) {
+      this.tags.fill(0);
+      return;
+    }
     const depth = Math.abs(cp) * p.half[2] + Math.abs(sp) * p.half[1];
     const rx = Math.abs(c) * p.half[0] + Math.abs(s) * depth + 0.6;
     const rz = Math.abs(s) * p.half[0] + Math.abs(c) * depth + 0.6;
@@ -47,7 +52,7 @@ export class Columns {
       base = Infinity;
     for (let j = 0; j < near.length; j++) {
       const i = near[j];
-      if (!w.hp[i]) continue;
+      if (!w.active(i)) continue;
       const { panel: p, c, s, cp, sp } = w.boxes[i],
         h = p.half;
       const dx = x - p.center[0],

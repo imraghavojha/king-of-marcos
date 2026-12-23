@@ -33,7 +33,7 @@ export const createHostedSim: SimFactory = async (config) => {
   const found = await Promise.all(names.map((name) => built(tilePath(name)))), gone = names.filter((_, i) => !found[i]);
   if (gone.length) throw new Error(`City tiles are missing from assets/built: ${gone.slice(0, 5).join(', ')}`);
   const tiles = found.filter((t) => t !== null);
-  const game = await createSim(config, { mission, tiles, ground, parked });
+  const game = await createSim(config, { mission, tiles, ground, parked, cityIndex: index ?? undefined });
 
   return {
     input: (id, frame) => game.input(id, frame),
@@ -49,7 +49,7 @@ export const createHostedSim: SimFactory = async (config) => {
     get viewDistance() { return game.viewDistance; },
     broken() {
       const out: Record<number, number[]> = {};
-      game.world.boxes.forEach((box, i) => { if (game.world.hp[i] <= 0) (out[box.b] ??= []).push(box.id); });
+      game.world.boxes.forEach((box, i) => { if (game.world.broken(i)) (out[box.b] ??= []).push(box.id); });
       return out;
     },
   };

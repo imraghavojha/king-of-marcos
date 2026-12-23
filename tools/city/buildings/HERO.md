@@ -17,14 +17,14 @@ city.light('strahan', 0);                 // share of rooms with a light on, 0 t
 city.occupy('hopkins', { center: [-700, 760], radius: 250, level: 2, contingent: 'redBoar' });   // ordinary buildings; level 0 frees them
 ```
 
-These also change this machine's own prediction. The simulation must make the same change itself, with the functions both sides share in `src/shared/city-load.ts`:
+The simulation owns the set state. See [mission setup, actions and stage synchronization](../../../src/sim/MISSIONS.md#hero-sets). A client follows the complete `snapshot.heroSets` map, including resets and late joins. The shared helpers in `src/shared/city-load.ts` handle individual sets:
 
 ```ts
 const id = heroId(index, 'stadium');
 placePanels(world, id, setPanels(index, 'stadium', 'tournament'), false);   // world is the sim's World
 ```
 
-- Every set starts out shown. An unknown name throws and lists the real ones.
+- Sets start shown unless the campaign schedule or mission setup says otherwise. An unknown name throws and lists the real ones.
 - **Naming a set:** give a panel object, or any parent above it, the custom property `set`. The compiler refuses a permanent panel that rests only on a set, because hiding the set would leave it floating.
 - **Ground cuts:** where the surveyed hill runs through your rooms, add `"cuts": [{ "outline": [[x, y], ...], "top": 4.83 }]` to `hero.json`. Outlines use the Blender axes below, `top` is a world height. They end up in `index.json`, and `cutGround(field, index.cuts)` applies them. It must run once on the decoded height field, before the terrain mesh or a World is made from it, on the client and in the simulation alike.
 
@@ -84,6 +84,14 @@ Any object without `panel` must be a child of a panel, at any depth: trim, corni
 Add `inside = 1` to whatever only shows from indoors. It loads when someone gets close or a wall opens, and children inherit it. Walls between rooms are panels of kind `partition`, normally with `inside = 1` as well.
 
 An object named exactly `far`, with its children, is an optional simple model for distances beyond about 300 m. Leave it out and one is made from the panels. Towers and other landmark shapes are worth doing by hand.
+
+## Furniture collision
+
+A large furnishing can be a breakable panel in its own right. Use a `partition` and give it the full solid size. A loose child may instead set the integer custom property `furniture = 1` on its mesh. Give each piece its own node and parent it to the panel that holds it. The compiler fits an upright oriented box to its transformed bounds. The bottom stays where it was modeled, including for a car raised on a lift. A child box disappears with its parent and has no separate damage pool. Set `furniture = 0` to opt out on a mesh or the owning panel.
+
+The compiler recognizes the existing named desks, counters, lockers, shelves, tables, sofas and similar large pieces. It keeps existing structural panels and adds a hull where a narrow pedestal alone would miss a tabletop. For batched `inside` floor meshes, paired horizontal right triangles sharing a diagonal can supply a separate rectangular table volume. Tops must be 0.5–1.23 m above the floor, 0.85–5 m long and 0.4–1.85 m deep. This keeps aisles open and excludes scattered books and small props. Use explicit nodes for irregular furniture. Client-only dressing created after compilation needs a corresponding authored mesh to become solid.
+
+**Tile format.** Version 1 reserves 16 little-endian 32-bit header words. Words 9 and 10 (zero-based) give the byte offset and row count of an optional table following the four-byte-aligned client payload. Zero rows are valid for an older tile. Each row is nine words (36 bytes). Word 0 is the owner's tile-wide panel index, word 1 is a surface enum index, words 2–4 are the world centre, words 5–7 are the half sizes and word 8 is yaw in radians. The last seven words are float32. Bit 8 of word 1 marks a panel that already supplies the solid itself and the remaining words are unused. This extension preserves the panel array, support ids, named sets, mesh ranges and client payload. Both the hero's standalone panels and its published tile carry the same table. The safe-swap checker compares them.
 
 ## Materials
 

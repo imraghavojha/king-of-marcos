@@ -1,3 +1,4 @@
+import { applyHeroSets } from './hero-sets.ts';
 import { pose, changeRole, bossIndex, nearest } from './roles.ts';
 import type { Boss } from '../shared/look.ts';
 import type { Posture } from './mission.ts';
@@ -225,7 +226,8 @@ export class Runtime implements MissionContext {
   act(action: Action) {
     const g = this.g,
       s = g.s;
-    if ('weaponsLowered' in action) {
+    if ('heroSets' in action) applyHeroSets(g.world, g.cityIndex, s.heroSets, action.heroSets);
+    else if ('weaponsLowered' in action) {
       s.weaponsLowered = action.weaponsLowered;
       s.allowRaise = action.allowRaise ?? true;
     } else if ('throttle' in action) {

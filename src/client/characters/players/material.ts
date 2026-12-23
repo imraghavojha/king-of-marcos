@@ -78,7 +78,7 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
     // Stubble is dots close up and a blue-grey shade from further off.
     c.assign(mix(c, c.mul(vec3(0.42, 0.43, 0.46)), beard.mul(0.55))); c.assign(mix(c, vec3(0.018, 0.014, 0.013), beard.mul(dots).mul(0.6)));
     // Hollows go red before they go dark, and skin is never one even colour.
-    c.assign(c.mul(mix(vec3(1.0, 0.74, 0.64), vec3(1), smoothstep(0.3, 0.95, tint.a)))); c.assign(c.mul(mix(vec3(1.05, 0.95, 0.93), vec3(0.97, 1.01, 1.0), pores.b.mul(0.5).add(folds.a.mul(0.5)))));
+    c.assign(c.mul(mix(vec3(1.0, 0.84, 0.76), vec3(1), smoothstep(0.3, 0.95, tint.a)))); c.assign(c.mul(mix(vec3(1.05, 0.95, 0.93), vec3(0.97, 1.01, 1.0), pores.b.mul(0.5).add(folds.a.mul(0.5)))));
     return mix(c, iris(), eye);
   });
   skin.colorNode = Fn(() => { thin(); return flesh(); })();

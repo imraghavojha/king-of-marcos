@@ -12,6 +12,7 @@ import type { AssetStore, WorldQuery } from './context.ts';
 
 export interface Level {
   mission: Mission;
+  cityIndex: CityIndex | null;
   ground: ArrayBuffer | null;
   tiles: ArrayBuffer[];
   parked: ParkedFile | null;
@@ -39,7 +40,7 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
   undamaged.set(world, world.hp.slice());
-  return { mission, ground, tiles, parked, cuts, world };
+  return { mission, cityIndex: index, ground, tiles, parked, cuts, world };
 }
 
 /** Keeps the client's copy of the walls in step with the simulation. */
@@ -73,6 +74,7 @@ export function worldQuery(world: World): WorldQuery {
 }
 
 export function resetWorld(world: World, broken: Record<number, number[]>) {
+  world.hiddenHp.clear();
   const initial = undamaged.get(world);
   if (initial) world.hp.set(initial);
   else world.boxes.forEach((box, i) => { world.hp[i] = box.panel.health; });

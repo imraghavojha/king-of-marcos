@@ -25,6 +25,8 @@ export class Input {
   private latched = 0;
   private padHeld = 0;
   private keys = new Set<string>();
+  /** Keys pressed since the last frame. A quick sidestep must count even when it is over before anyone looks. */
+  private tapped = new Set<string>();
   private lookX = 0;
   private lookY = 0;
   private canvas: HTMLCanvasElement;
@@ -36,6 +38,7 @@ export class Input {
       if (e.code in KEYS || e.code === 'Tab') e.preventDefault();
       this.usingPad = false;
       this.keys.add(e.code);
+      this.tapped.add(e.code);
       if (e.code in KEYS) this.press(KEYS[e.code]);
       if (/^Digit[1-9]$/.test(e.code)) this.select(Number(e.code[5]) - 1);
     });
@@ -63,7 +66,7 @@ export class Input {
   select(slot: number) { if (slot >= 0 && slot < this.slots) this.slot = slot; }
   press(button: number) { this.held |= button; this.latched |= button; }
   release(button: number) { this.held &= ~button; }
-  clear() { this.held = 0; this.keys.clear(); }
+  clear() { this.held = 0; this.keys.clear(); this.tapped.clear(); }
 
   /** Once per frame, before the camera. Returns the turn in radians. */
   poll(dt: number, zoom: number): [yaw: number, pitch: number] {
@@ -72,9 +75,10 @@ export class Input {
       this.moveX = moveX; this.moveY = moveY; this.scripted.yaw = this.scripted.pitch = 0;
       return [yaw, pitch];
     }
-    const down = (code: string) => (this.keys.has(code) ? 1 : 0);
+    const down = (code: string) => (this.keys.has(code) || this.tapped.has(code) ? 1 : 0);
     this.moveX = down('KeyD') + down('ArrowRight') - down('KeyA') - down('ArrowLeft');
     this.moveY = down('KeyW') + down('ArrowUp') - down('KeyS') - down('ArrowDown');
+    this.tapped.clear();
     const scale = settings.sensitivity * (1 + (settings.aimSensitivity - 1) * zoom), flip = settings.invertY ? -1 : 1;
     let yaw = -this.lookX * RADIANS_PER_PIXEL * scale, pitch = -this.lookY * RADIANS_PER_PIXEL * scale * flip;
     this.lookX = this.lookY = 0;

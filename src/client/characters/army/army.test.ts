@@ -171,3 +171,182 @@ test('the cue for a high attack reaches the apex before the release tick', () =>
   assert.ok(a > 0.59 && b - a < 0.1);
   assert.ok(update(0.99) > 0.97);
 });
+
+test('a unit-specific clip wins over a common stance and never leaks to other units', () => {
+  const d = backup();
+  const generic = { ...d.clips[0], name: 'pole_thrust', cls: 'pole', anim: 'thrust' };
+  d.clips.push(generic, { ...generic, name: 'hook_pull', unit: 'hookman', cls: 'hookman' });
+  const ordinary = man();
+  ordinary.outfit.stance = 'pole';
+  const hook = new Man(d, dressUp(d, lookOf('hookman', 0)), 9, 18, 0);
+  assert.equal(hook.clips[7].name, 'hook_pull');
+  assert.equal(new Man(d, ordinary.outfit, 10, 0, 0).clips[7].name, 'pole_thrust');
+});
+
+test('RMS speech curves open on voiced samples and close between words', async () => {
+  const { envelope } = await import('./speech.ts');
+  const pcm = new Float32Array(24000);
+  for (let i = 4000; i < 10000; i++) pcm[i] = i % 2 ? 0.4 : -0.4;
+  const curve = envelope(pcm, 24000);
+  assert.equal(curve[9], 0);
+  assert.ok(curve[14] > 0.85);
+  assert.ok(curve[40] < 0.01);
+  assert.equal(curve[60], 0);
+});
+
+test('changing only a pose can reuse the triangle stream, a different slot or fade cannot', async () => {
+  const { DrawList } = await import('./crowd.ts');
+  const list = new DrawList(100, 5, false);
+  list.add(3, 1, 12);
+  list.add(9, 1, 15);
+  list.uploaded();
+  list.clear();
+  list.add(3, 1, 12);
+  assert.equal(list.dirty, false);
+  list.add(9, 1, 15);
+  assert.equal(list.dirty, false);
+  list.clear();
+  list.add(3 | 4096, 1, 12);
+  assert.equal(list.dirty, true);
+  list.uploaded();
+  list.clear();
+  list.add(9, 1, 12);
+  assert.equal(list.dirty, true);
+});
+
+test('the published specialist clips are selected for the snapshot actions in use', async (t) => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const path = new URL('../../../../assets/built/characters/army/motion.json', import.meta.url);
+  if (!existsSync(path)) return t.skip('No built army pack');
+  const { UNITS } = await import('../../../shared/constants.ts');
+  const d = backup();
+  d.clips = JSON.parse(readFileSync(path, 'utf8')).clips;
+  d.clip = new Map(d.clips.map((c) => [c.name, c]));
+  const actions = [
+    ['hookman', 7, 'hook_pull'],
+    ['siphoneer', 18, 'siphon_spray'],
+    ['duelist', 3, 'duel_guard'],
+    ['duelist', 5, 'duel_lunge'],
+    ['duelist', 22, 'duel_salute'],
+    ['surgeon', 17, 'drag_body'],
+    ['surgeon', 18, 'surgeon_treat'],
+    ['looter', 14, 'loot_grab'],
+    ['netter', 10, 'net_throw'],
+    ['lantern', 18, 'lamp_flash'],
+    ['falconer', 10, 'falcon_loose'],
+    ['porter', 10, 'porter_hurl'],
+    ['censer', 18, 'censer_swing'],
+    ['hornblower', 22, 'horn_blow'],
+  ] as const;
+  for (const [unit, anim, expected] of actions) {
+    const m = new Man(d, dressUp(d, lookOf(unit, 43)), 1, UNITS.indexOf(unit), 43);
+    m.anim = anim;
+    m.speed = 1;
+    pose({ data: d, commands: new Uint32Array(COMMAND_WORDS) }, m, 0, {} as ClientContext, 0.016, 0, true, false, 0);
+    assert.equal(m.body.name, expected);
+  }
+});
+
+test('a staged voice drives only the paired combat id and cancels on reset', async () => {
+  const { Dialogue } = await import('./speech.ts'),
+    { publish } = await import('../../stage/lines.ts');
+  const ctx = { assets: { json: async () => ({ voice: {} }) } } as unknown as ClientContext;
+  const d = new Dialogue(ctx);
+  publish({
+    mission: 'test',
+    id: 'Test line',
+    speaker: 'king',
+    source: 'soldier',
+    entity: 71,
+    position: [0, 0, 0],
+    tick: 0,
+    duration: 1,
+  });
+  const t = performance.now() * 0.001 + 0.05;
+  assert.ok(d.sample('king', 71, t) > 0);
+  assert.equal(d.sample('king', 72, t), 0);
+  assert.equal(d.sample('herald', 71, t), 0);
+  publish(null);
+  assert.equal(d.sample('king', 71, t), 0);
+});
+
+test('horse meshes use the matching hair, gallop and animated saddle track', async (t) => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const dir = new URL('../../../../assets/built/characters/army/', import.meta.url);
+  if (!existsSync(new URL('army.json', dir))) return t.skip('No built army pack');
+  const { Beast } = await import('./beasts.ts');
+  const { bossLook } = await import('../../../shared/look.ts');
+  const motion = JSON.parse(readFileSync(new URL('motion.json', dir), 'utf8'));
+  const info = JSON.parse(readFileSync(new URL('army.json', dir), 'utf8'));
+  const frames = readFileSync(new URL('motion.bin', dir));
+  const d = {
+    ...backup(),
+    clips: motion.clips,
+    frames: new Uint32Array(frames.buffer, frames.byteOffset, frames.byteLength / 4),
+    skeletons: motion.skeletons.map((s: { parents: number[]; rest: number[][] }) => ({
+      parents: s.parents,
+      rest: Float32Array.from(s.rest.flat()),
+    })),
+  };
+  d.clip = new Map(d.clips.map((c: import('./data.ts').Clip) => [c.name, c]));
+  d.part = new Map(info.parts.map((p: import('./data.ts').Part, id: number) => [p.name, { ...p, id }]));
+  const c = {
+    data: d,
+    alloc: () => 1,
+    commands: new Uint32Array(COMMAND_WORDS),
+    command: () => 0,
+    commandCount: 0,
+    budget: { live: 4 },
+    solid: { add: () => true },
+    shadow: { add: () => true },
+    cards: { add: () => true },
+  } as unknown as import('./crowd.ts').Crowd;
+  const seed = bossLook(1, 'champion'),
+    m = new Man(d, dressUp(d, lookOf('boss', seed)), 42, 16, seed);
+  const beast = (m.beast = new Beast(c, m, false));
+  assert.ok(beast.outfit.parts.some((p) => p.name === 'horse_tail'));
+  assert.ok(!beast.outfit.parts.some((p) => p.name === 'horse_mane'));
+  m.speed = 7;
+  m.travel = 0.18;
+  m.anim = 20;
+  const positions = new Set<number>();
+  for (let n = 0; n < 32; n++) {
+    m.seatX = m.seatY = m.seatZ = 0;
+    assert.equal(beast.draw(c, m, false, n, 1 / 30), true);
+    assert.ok(m.seatY > 0.5 && m.seatY < 1);
+    positions.add(m.seatY);
+    pose({ data: d, commands: new Uint32Array(COMMAND_WORDS) }, m, 0, {} as ClientContext, 0.033, n / 30, n === 0, false, 0);
+    assert.equal(m.cycle, beast.cycle);
+  }
+  assert.ok(positions.size > 20);
+});
+
+test('the siphon sweep finishes on the arms after contact and yields to stagger', () => {
+  const d = backup();
+  d.clip.get('walk_a')!.layer = 'body';
+  const spray = {
+    ...d.clips[0],
+    unit: 'siphoneer',
+    anim: 'shoot',
+    layer: 'full' as const,
+    name: 'siphon_spray',
+    loop: false,
+    hit: 0.15,
+    seconds: 2.4,
+  };
+  d.clips.push(spray);
+  const m = new Man(d, dressUp(d, lookOf('siphoneer', 1)), 1, 21, 1),
+    c = { data: d, commands: new Uint32Array(COMMAND_WORDS) };
+  m.anim = 18;
+  m.phase = 0.98;
+  pose(c, m, 0, {} as ClientContext, 0.016, 0, true, false, 0);
+  m.anim = 1;
+  m.travel = 0.04;
+  for (let i = 0; i < 60; i++) pose(c, m, 0, {} as ClientContext, 1 / 60, i / 60, false, false, 0);
+  assert.equal(m.body.anim, 'walk');
+  assert.equal(m.recovery?.name, 'siphon_spray');
+  assert.ok(m.recoveryPhase > 0.54 && m.armMix === 1);
+  m.anim = 11;
+  pose(c, m, 0, {} as ClientContext, 0.016, 1, false, false, 0);
+  assert.equal(m.recovery, undefined);
+});

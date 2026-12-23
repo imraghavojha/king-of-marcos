@@ -23,8 +23,8 @@ export default {
   objectives: ([
     // The parapets are too high to see over. The first stone takes the corner, and the gap shows who threw it.
     passage('Cross the roof', 'gap', 34, 'Get off the roof', [cue('roof/flags')], [after(2, cue('stone/loose')), ...strike(5, 0), after(21, lines.see), after(26, cue('stone/loose'))]),
-    passage('Get off the roof', 'eleven', 26, 'Cross the banquet hall', [{ target: 'roofB' }, men('roofB', 'climber', 2, false), { reward: 'heal', at: 'roofA' }], [
-      { enter: 'roofB', actions: [{ target: 'banquet' }] }, after(6, lines.stairs), ...strike(9, 1), { enter: 'ten', actions: [{ goto: 'Clear the tenth floor' }] },
+    passage('Get off the roof', 'eleven', 26, 'Cross the banquet hall', [{ target: 'roofA' }, men('roofB', 'climber', 2, false), { reward: 'heal', at: 'roofA' }], [
+      { enter: 'roofA', actions: [{ target: 'banquet' }] }, after(6, lines.stairs), ...strike(9, 1), { enter: 'ten', actions: [{ goto: 'Clear the tenth floor' }] },
     ], { checkpoint: true, readyEarly: undefined }),
     passage('Cross the banquet hall', 'conference', 46, 'Go down one floor', [cue('banquet/set'), men('viewing', 'climber', 2, false), { reward: 'ammo', at: 'conference' }], [
       after(12, men('viewing', 'hookman', 1, false)), after(26, cue('stone/hit'), men('banquet', 'manAtArms', 2, false)), { enter: 'ten', actions: [{ goto: 'Clear the tenth floor' }] }, after(66, { goto: 'Go down one floor' }),
@@ -43,7 +43,11 @@ export default {
     ], { checkpoint: true }),
     { id: 'Fight down the stairs', kind: 'reach', area: 'three', start: [enable('sling', false), men('five', 'manAtArms', 1, false), men('four', 'spearman', 1, false), men('three', 'levy', 3, false), { reward: 'ammo', at: 'five' }, { reward: 'heal', at: 'four' }] },
     // The bridge to the hill gets the guard out. It is too open for anyone the army is looking for.
-    passage('Send him over the bridge', 'hillDoor', 34, 'Clear the lobby', [cue('hill/door'), { person: 'guard', mode: 'hide' }, { reward: 'heal', at: 'three' }, { reward: 'ammo', at: 'hillDoor' }], [after(10, cue('hill/fog')), after(22, cue('hill/wave'))], { checkpoint: true }),
+    passage('Send him over the bridge', 'hillDoor', 34, 'Stop them cutting the columns', [cue('hill/door'), { person: 'guard', mode: 'hide' }, { reward: 'heal', at: 'three' }, { reward: 'ammo', at: 'hillDoor' }], [after(10, cue('hill/fog')), after(22, cue('hill/wave'))], { checkpoint: true }),
+    // The Guild is not waiting for the stones. Its crew has the second-floor columns half cut.
+    passage('Stop them cutting the columns', 'two', 42, 'Clear the lobby', [cue('two/saws'), { reward: 'ammo', at: 'two' }, { spawn: { at: 'two', unit: 'engineer', count: 3, fixed: true } }, men('twoEast', 'manAtArms', 1, false)], [
+      after(9, men('twoWest', 'sapper')), after(22, men('twoEast', 'levy', 4, false), cue('two/crack')),
+    ], { checkpoint: true }),
     passage('Clear the lobby', 'screen', 56, 'Get out from under it', [{ group: 'mess', pose: 'join' }, men('screen', 'manAtArms', 1, false), { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'lobbyStair' }], [
       after(16, men('canopy', 'manAtArms', 2, false)), after(32, men('counter', 'penitent', 2, false), { reward: 'ammo', at: 'screen' }), after(46, cue('lobby/pillars'), warn(6)),
     ], { checkpoint: true }),
@@ -52,6 +56,7 @@ export default {
       // It waits for the last of them to get clear and turn round. Anyone who stays inside gets half a minute.
       triggers: [after(30, ...fall(6)), { enter: 'clear', actions: [{ goto: 'Look back' }] }],
     },
-    { id: 'Look back', kind: 'survive', area: 'counter', seconds: 18, start: [cue('stone/loose')], triggers: [after(2.5, ...fall(6)), after(5, cue('dust/over'))], finish: [cue('dust/paper')] },
+    // No marker. One on the tower would send people back into it.
+    { id: 'Look back', kind: 'survive', seconds: 18, start: [cue('stone/loose')], triggers: [after(2.5, ...fall(6)), after(5, cue('dust/over'))], finish: [cue('dust/paper')] },
   ] satisfies Mission['objectives']).map((o) => ({ ...o, update: follow })),
 } satisfies Mission;

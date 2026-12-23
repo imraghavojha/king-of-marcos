@@ -5,18 +5,50 @@ export const tollRoad: Score = (f) => {
     const final = f.from('Wave the ambulance through');
     // The casualty and use point are beside the driver's door. Keep the lane
     // clear of the chase camera and the front edge of the bridge.
-    const start = final ? f.at('cart') : f.at('glass', -1, -0.18, -4.5),
-      end = final ? f.at('open', 4, 0, 3) : f.at('cover', -2, 0, -4.5);
-    const t = final ? clamp(f.age('siren/through') / 15) : f.is('Shadow the ambulance') ? clamp(f.elapsed / 31) : 0;
+    const start = final ? f.at('cart', 2, 0, 0, yaw) : f.at('glass', -1, -0.18, -4.5),
+      end = final ? f.at('open', 3.8, 0, -5, yaw) : f.at('cover', -2, 0, -4.5);
+    // Keep moving through the cleared lane and past the party, even on
+    // a late arrival at the end. Never jump back to the tollbooth.
+    const depart = f.age('siren/through');
+    const t = final
+      ? f.is('complete')
+        ? 1
+        : clamp(depart / 12)
+      : f.is('Shadow the ambulance')
+        ? clamp(f.elapsed / 31)
+        : 0;
     const at = mix(start, end, t);
     const bearing = face(start, end) + (final ? 0 : Math.PI);
     f.put('van', 'siren', at, { yaw: bearing });
     f.put('back', 'vanRear', f.at(at, 0, 0, 2.8, bearing), { yaw: bearing });
     if (f.recent('traffic/north', 6)) f.light('tail', f.at('cart', 0, 0.88), 4600, 16, 0xffebcf);
-    f.light('beacon', f.at(at, 0, 2.99), Math.sin(f.t * 14) > 0 ? 3600 : 80, 10, 0xff3932);
+    for (const side of [-1, 1]) {
+      const flash = side * Math.sin(f.t * 10.5) > 0.26;
+      const lens = f.at(at, side * 0.63, 2.84, -1.39, bearing);
+      if (flash) f.put('strobe' + side, 'strobe', lens, { yaw: bearing });
+      f.light('beacon' + side, lens, flash ? 6700 : 56, 10, 0xff2621);
+      f.light('beam' + side, f.at(at, 0.81 * side, 0.88, -3.36, bearing), 840, 6, 0xffefce);
+    }
     if (f.is('Get the driver out'))
       f.put('pry', 'door', f.at(at, -1.16, 0.3, -1.6, bearing), { yaw: f.has('glass/give') ? 1.3 : 0, size: 0.74 });
-    if (final) f.actor('marshal', 'student', f.at('nurse', 2), 'wave', yaw + Math.PI);
+    if (final) {
+      const crossing = f.at('open', -3.4, 0, -7, yaw);
+      const move = f.is('complete') ? 1 : clamp((depart - 10) / 4);
+      const marshal = f.at(crossing, move * 3, 0, 0, yaw);
+      f.actor(
+        'marshal',
+        'student',
+        marshal,
+        move > 0 && move < 1 ? 'walk' : 'wave',
+        move > 0 && move < 1 ? yaw - 1.57 : face(marshal, at),
+        { ground: true },
+      );
+      for (const side of [-1, 1]) {
+        const lane = f.at(crossing, side * 3.65, 0, -3.8, yaw);
+        f.put('torch' + side, 'flame', lane, { size: 0.61, ground: true });
+        f.light('guide' + side, f.at(lane, 0, 0.31), 365, 4, 0xff4835);
+      }
+    }
   }
   if (f.recent('bolts/brace', 6) || f.recent('bolts/bonnet', 3)) {
     const shoulder = f.is('Use the dry shoulder');
@@ -63,6 +95,7 @@ export const tollRoad: Score = (f) => {
     if (f.has('engine/catch')) f.light('cab', f.at('driverDoor', 0, 1.25), 82, 3, 0xffc67c);
     if (f.has('engine/lights')) f.light('headlights', f.at('truck', 0, 1, -3, yaw), 4500, 13, 0xffe6ca);
   }
+  if (!f.shown('strip-tapo', 'toll')) return;
   if (f.active('shieldCrash')) {
     f.put('pike', 'rail', 'shieldCrash', { yaw, size: 1.17 });
     if (f.is('Break the toll line')) {

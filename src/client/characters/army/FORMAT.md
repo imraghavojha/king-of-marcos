@@ -1,9 +1,9 @@
 # Army asset handoff
 
-The runtime now uses the characters pack at `characters/army/`. The duplicate `army/` tree can be retired by the pack owner. No binary change is required for the current human parts or clips.
+The renderer reads the [published layout](../../../../tools/characters/army/PACK.md) from the characters pack. No new binary fields are required. The asset order is significant for the six expression channels, 40 joints, 256-byte frames, material slots and local indices below 16,384.
 
-Please keep the current 40-joint order, 256-byte motion frames, material slots and local indices below 16,384. Please document animal joints, saddle offsets, bind orientations and new clip names in PACK.md as they become available. A seated hip reference and shield strap clearance would help with crew seating and sleeve intersections. The current human shader moves the shield outward by 10.5 cm in chest space to reduce clipping.
+The coat shader samples hide and coverage separately from the 20 detail layers. The coat multiplier uses linear RGB, and the fur layer supplies close surface detail. Mane and tail coverage uses the cutout pass. A barded horse wears the tail alone. The rider follows the cached track of horse joint 30 through its parent chain, with the origin 86 cm below the saddle. The extra shield offset has been removed.
 
-## Animals and second pass
+Animation selection checks the unit tag first, then the common stance. Animal clips never enter the human lookup. The runtime also maps the simulation's operate, kneel, carry, attackHigh and cheer actions to the relevant signature clips. The Champion's dismounted appearance still requires the on-foot seed from the simulation.
 
-Mail normals and reflectance are present. The runtime is prepared for horse_body, horse_mane, horse_tack, horse_barding_{cloth,mail,plate}, dog_body, dog_collar and dog_coat with the joint indices in beasts.py. Please append horse and dog to motion.json skeletons after the human (indices 1 and 2 respectively), use clip.skeleton and include a gait or idle in each clip name. The shader can also use a procedural gait with the published rest frame. Please document the hide texture name and channels when ready.
+The stage supplies dialogue metadata and cancellation through onStageLine. The runtime decodes the corresponding voice clip offline and samples a 60 Hz amplitude envelope. No audio device or new sound asset is required. The cue starts the visual clock, so a stalled audio decoder or a change to the audio module's queue timing can affect synchronization.

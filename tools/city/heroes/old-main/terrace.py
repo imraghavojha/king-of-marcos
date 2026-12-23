@@ -47,8 +47,8 @@ def south(kit, s):
     s.lamp(-4.75, 20.75, 0.30, circuit="walk")
     # Low pale wall round the lawn, where the hill starts to fall. The gap is the head of the hill stair.
     inv = lambda x, z: _local(kit, x, z)
-    ring = [inv(*p) for p in ((-29.5, 13.4), (-24.5, 17.2), (-18.0, 19.4), (-11.0, 19.6), (-6.2, 19.0))], [inv(*p) for p in ((-2.6, 18.2), (3.5, 16.8), (9.0, 14.6), (13.6, 11.6), (17.2, 7.4), (19.6, 2.2))]
-    for line, tops, feet in ((ring[0], [-0.05, -0.02, 0.05, 0.05, 0.0], [-1.6] * 5), (ring[1], [0.0, -0.10, -0.25, -0.40, -0.62, -0.80], [-1.9] * 6)):
+    ring = [inv(*p) for p in ((-18.5, 19.2), (-15.5, 19.5), (-11.0, 19.6), (-6.2, 19.0))], [inv(*p) for p in ((-2.6, 18.2), (3.5, 16.8), (9.0, 14.6), (13.6, 11.6), (17.2, 7.4), (19.6, 2.2))]
+    for line, tops, feet in ((ring[0], [-0.10, 0.02, 0.05, 0.0], [-1.6] * 4), (ring[1], [0.0, -0.10, -0.25, -0.40, -0.62, -0.80], [-1.9] * 6)):
         s.wall(line, feet, tops, 0.42, "stucco#c4baa6@0.6", "concrete#c9c0ae@0.6", step=3.2)
     kit.place("Outside", "South terrace, before the three doors", (0, 19, 0.12)); kit.place("Outside", "South lawn", (0, 25, -0.3), "ends at the low wall, head of the hill stair at the gap")
     kit.place("Outside", "Head of the south hill stair", (*inv(-4.4, 18.6), -0.4))

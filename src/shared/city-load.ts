@@ -201,13 +201,28 @@ export function setPanels(index: CityIndex, slug: string, set: string): number[]
 }
 
 /** The part of the sim's World that sets touch. */
-export interface PanelStore { boxes: readonly { b: number; base: number; panel: Panel }[]; hp: Float32Array; revision: number }
+export interface PanelStore { hiddenHp?: Map<number,number>; boxes: readonly { b: number; base: number; panel: Panel }[]; hp: Float32Array; revision: number }
 /** Puts panels in place or takes them away without breaking anything. Used by the sim and by client prediction. */
 export function placePanels(world: PanelStore, building: number, panels: readonly number[], present: boolean): void {
   const base = world.boxes.find((box) => box.b === building)?.base;
   if (base === undefined) return;
-  for (const p of panels) world.hp[base + p] = present ? world.boxes[base + p].panel.health : 0;
-  world.revision++;
+  let changed = false;
+  for (const p of panels) {
+    const i = base + p;
+    if (world.boxes[i]?.b !== building) throw Error('Panel outside building '+building);
+    if (!world.hiddenHp) world.hp[i] = present ? world.boxes[i].panel.health : 0;
+    else if (!present) {
+      if (!world.hiddenHp.has(i)) world.hiddenHp.set(i,world.hp[i]);
+      world.hp[i] = 0;
+    } else {
+      const hp=world.hiddenHp.get(i);
+      if (hp===undefined) continue;
+      world.hp[i]=hp;
+      world.hiddenHp.delete(i);
+    }
+    changed=true;
+  }
+  if(changed)world.revision++;
 }
 
 /** Lowers the ground under hero buildings. Call once on the decoded HeightField, before meshes, chunks or a World use it. */

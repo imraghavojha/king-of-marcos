@@ -58,6 +58,7 @@ export interface Spawn {
   group?: string;
 }
 export type Action =
+  | { heroSets: import('../shared/city.ts').HeroSets }
   | { weaponsLowered: boolean; allowRaise?: boolean }
   | { throttle: string; enabled: boolean }
   | { patrol: string; route: (Vec3 | string)[]; speed?: number }
@@ -152,6 +153,7 @@ export interface Objective {
   update?(ctx: MissionContext): void;
 }
 export interface Mission {
+  heroSets?: import('../shared/city.ts').HeroSets;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;

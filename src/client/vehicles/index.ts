@@ -9,14 +9,12 @@ import { loadLibrary, type Library } from './library.ts';
 import { Demo } from './demo.ts';
 import { Impacts } from './impacts.ts';
 import { Marks } from './marks.ts';
-import { loadParked, Parked, type ParkedFile } from './parked.ts';
+import type { ParkedFile } from '../../shared/parked.ts';
+import { loadParked, Parked } from './parked.ts';
 import { Pool } from './pool.ts';
 import { Puffs } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
 import { Trail } from './trail.ts';
-
-/** Share of the town's parked cars on each tier. */
-const CROWD = { low: 0.45, medium: 0.7, high: 1 } as const;
 
 export interface VehiclesModule extends ClientModule { readonly cars: Map<number, Car>; report(): Record<string, number> }
 
@@ -52,7 +50,8 @@ export function create(): VehiclesModule {
       if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
       const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
       car.update(dt, last, state, alpha, around);
-      if (car.kind === 'glassBoat') { well(car); const aboard = ctx.local?.state.vehicle === state.id && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
+      if (demo && ctx.params.get('cars') === 'hurt' && car.kind === 'bus') { car.puncture(0); car.puncture(2); }
+      if (car.kind === 'glassBoat') { well(car); const aboard = (ctx.local?.state.vehicle === state.id || ctx.local?.state.deck === state.id) && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
       trail.update(car, dt, around, ctx.environment.wetness, ctx.camera.position);
       const quick = Math.abs(car.speed) * dt; car.mud = Math.min(0.85, car.mud + quick * (ctx.environment.wetness > 0.3 ? 0.0005 : 0.00004)); car.dust = Math.min(0.9, car.dust + quick * 0.00006); if (around.rain) car.dust = Math.max(0.12, car.dust - dt * 0.004);
     }
@@ -65,28 +64,28 @@ export function create(): VehiclesModule {
     async init(ctx) {
       try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
       const low = ctx.tier === 'low'; pool = new Pool(library, 64, true, ctx.tier); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
-      still = new Pool(library, Math.max(1, Math.ceil((file?.cars.length ?? 0) * CROWD[ctx.tier])), false, ctx.tier);
+      still = new Pool(library, Math.max(1, file?.cars.length ?? 0), false, ctx.tier);
       marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs);
       pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);
       const world = ctx.level?.world;
-      around.height = world ? (x, z, from) => world.groundHeight(x, z, from) : (x, z) => ctx.world.groundHeight(x, z);
+      around.height = world ? (x, z, from) => world.groundHeight(x, z, from, true) : (x, z) => ctx.world.groundHeight(x, z);
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
-      fill = () => { parked = new Parked(still, pool, stillMarks, marks, ground); if (file) parked.fill(library!, file, CROWD[ctx.tier], () => true); impacts = new Impacts(cars, parked, marks); };
+      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
       const mode = ctx.params.get('cars');
       if (mode) { demo = new Demo(mode, ctx.params.get('at'), ground); const real = around.height; around.height = (x, z, from) => real(x, z, from) + demo!.bump(x, z); }
       render.addPass({ name: 'Vehicles, choosing', stage: 'beforeOpaque', render: ({ camera }) => cull(camera, false) });
-      train = new SiegeTrain(library, pool); fill(); vehicles.onHit = (report) => impacts.report(report);
+      train = new SiegeTrain(library, pool); fill(); vehicles.onHit = (report) => impacts.report(report); vehicles.ready = true;
     },
     update(dt, ctx) {
       if (!library || !ctx.snapshot) return;
       const { weather } = ctx.environment, sun = (environment.solarDirection.value as THREE.Vector3).y;
       around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
-      demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground);
-      impacts.update(dt, ground); parked.update(dt); puffs.update(dt, ctx.environment.wind);
+      demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground, puffs);
+      parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind);
       pool.texture.needsUpdate = cars.size > 0 || parked.busy || train.busy;
       cull(ctx.camera, true);
     },
-    events(events: SimEvent[], ctx) { if (library) impacts.events(events, (origin, way) => ctx.world.raycast(origin, way, 120)?.distance ?? 120); },
-    reset() { if (!library) return; for (const car of cars.values()) drop(car); cars.clear(); train.clear(); pool.clear(); still.clear(); marks.clear(); stillMarks.clear(); puffs.clear(); fill(); },
+    events(events: SimEvent[], ctx) { if (!library) return; for (const e of events) if (e.type === 'projectile' && (e.kind === 'boulder' || e.kind === 'bolt')) train.shot(e.origin, e.kind); else if (e.type === 'soldierHit') train.hit(e.soldier, 0.05); impacts.events(events, (origin, way) => ctx.world.raycast(origin, way, 120)?.distance ?? 120); },
+    reset() { if (!library) return; for (const car of cars.values()) drop(car); cars.clear(); parked.clear(); train.clear(); pool.clear(); still.clear(); marks.clear(); stillMarks.clear(); puffs.clear(); fill(); },
   };
 }

@@ -41,11 +41,20 @@ export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.Mes
   return m;
 }
 
+/**
+ * Reflections keep their full strength on clear glass: colour is added and only the background is dimmed.
+ * The renderer thins the fog on it to match, as long as the material says that its colour is already multiplied.
+ */
+function seeThrough(m: THREE.MeshStandardNodeMaterial): THREE.MeshStandardNodeMaterial {
+  m.blending = THREE.CustomBlending; m.blendSrc = m.blendSrcAlpha = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  m.premultipliedAlpha = true; (m as unknown as { setupPremultipliedAlpha(builder: Node, output: Node): Node }).setupPremultipliedAlpha = (_, output) => output;
+  return m;
+}
+
 /** Riverbed seen through the floor of the glass-bottom boat. Drawn before the water, it keeps the lake out of the well. */
 export function wellMaterial(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: true, roughness: 0.03, color: 0x02110f, opacity: 0.24 });
-  m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
-  return m;
+  return seeThrough(m);
 }
 
 export interface Look { open: THREE.MeshStandardNodeMaterial; /** The same car without textures, for a distance. */ far: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
@@ -128,9 +137,9 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   const lamps = (): Node => Fn(() => {
     const on = head(3).toConst(), out = vec3(0).toVar(), left = vRest.x.lessThan(0).toConst(), front = vRest.z.lessThan(0).toConst(), turn = select(left, on.z, on.w).toConst();
     const reverse = live ? cell(5, row).y : float(0);
-    If(is('bulbHead').or(is('lensClear').and(front)), () => { out.assign(vec3(1, 0.86, 0.66).mul(on.x).mul(select(is('bulbHead'), 42000, 1100))); })
-      .ElseIf(is('bulbTail').or(is('lensRed')), () => { out.assign(vec3(1, 0.035, 0.02).mul(on.y).mul(select(is('bulbTail'), 1500, 420))); })
-      .ElseIf(is('bulbTurn').or(is('lensAmber')), () => { out.assign(vec3(1, 0.36, 0.04).mul(turn.mul(4).add(select(front, on.x, 0).mul(0.25))).mul(select(is('bulbTurn'), 1500, 420))); })
+    If(is('bulbHead').or(is('lensClear').and(front)), () => { out.assign(vec3(1, 0.86, 0.66).mul(on.x).mul(select(is('bulbHead'), 60000, 1700))); })
+      .ElseIf(is('bulbTail').or(is('lensRed')), () => { out.assign(vec3(1, 0.035, 0.02).mul(on.y).mul(select(is('bulbTail'), 9000, 2600))); })
+      .ElseIf(is('bulbTurn').or(is('lensAmber')), () => { out.assign(vec3(1, 0.36, 0.04).mul(turn.mul(4).add(select(front, on.x, 0).mul(0.25))).mul(select(is('bulbTurn'), 6000, 1700))); })
       .ElseIf(is('bulbReverse'), () => { out.assign(vec3(1, 0.93, 0.8).mul(reverse).mul(4000)); });
     return out;
   })();
@@ -230,9 +239,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   const far = new THREE.MeshStandardNodeMaterial(); far.name = `${open.name}, far`;
   far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y;
 
-  const clear = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false }); clear.name = live ? 'Vehicle glass' : 'Parked glass';
-  // Reflections keep their full strength on clear glass, so colour is added and only the background is dimmed.
-  clear.blending = THREE.CustomBlending; clear.blendSrc = THREE.OneFactor; clear.blendDst = THREE.OneMinusSrcAlphaFactor; clear.blendSrcAlpha = THREE.OneFactor; clear.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  const clear = seeThrough(new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false })); clear.name = live ? 'Vehicle glass' : 'Parked glass';
   clear.positionNode = position(true, false);
   clear.colorNode = Fn(() => {
     const grime = head(2).toConst(), misc = head(4).toConst(), plane = flatUV().toConst(), pane = is('glass').or(is('water')).toConst(), n = vNormal.normalize().toConst();
@@ -252,7 +259,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     tint.assign(mix(tint, vec3(0.72, 0.76, 0.8), lying.mul(0.95))); alpha.assign(max(alpha, lying));
     const gore = smoothstep(0, 0.06, grime.z.mul(0.8).sub(near.r.mul(0.55).add(wide.r.mul(0.45))).sub(0.08)).mul(select(vRest.z.lessThan(0), 1, 0)).toConst();
     tint.assign(mix(tint, vec3(0.12, 0.005, 0.004), gore)); alpha.assign(max(alpha, gore.mul(0.85)));
-    glow.assign(lamps().mul(0.6));
+    glow.assign(lamps().mul(0.75));
     look.assign(vec4(mix(0.045, 0.6, max(film, lying)).add(lines.mul(0.25)), 0, 0, 0));
     alpha.assign(mix(alpha, 1, rim.mul(0.75)));
     return vec4(tint.mul(alpha), alpha.clamp());

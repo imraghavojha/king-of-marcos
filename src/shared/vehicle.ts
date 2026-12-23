@@ -130,12 +130,15 @@ export function integrateVehicle<T extends DrivingState>(
     const id = W.parkedAt(x + dx * front, p[1], z + dz * front, h.width);
     if (id >= 0) {
       const speed = Math.abs(v.speed);
-      if (speed < 3.5 || v.kind === 'dirtBike' || v.kind === 'horse') blocked = true;
+      if (v.kind === 'dirtBike' || v.kind === 'horse' || v.kind === 'golfCart') blocked = true;
       else {
         const force = v.kind === 'bus' ? 0.91 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.76 : 0.54;
-        bump?.(id, vx * force, vz * force, speed);
-        v.speed *= force;
-        v.health = Math.max(0, v.health - speed * 0.85);
+        // In low gear a driver can keep nudging a wreck aside. A contact
+        // at walking speed is sustained pressure, not 30 crashes per second.
+        const nudge = Math.max(force, Math.min(2.5, 2.8 / speed));
+        bump?.(id, vx * nudge, vz * nudge, Math.max(0, speed - 3.5));
+        v.speed *= speed < 3.5 ? 0.93 : force;
+        v.health = Math.max(0, v.health - Math.max(0, speed - 4) * 0.85);
       }
     }
   }

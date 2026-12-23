@@ -1,3 +1,5 @@
+import { SetState } from './sets.ts';
+import type { TheSquare } from '../../../tools/city/heroes/square-kit/square.mjs';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
 import type { CityIndex } from '../../shared/city.ts';
@@ -62,38 +64,31 @@ async function library(ctx: ClientContext, building: number) {
     return lib;
   };
 }
-const sets: [string, string, number][] = [
-  ['river-center', 'span-1', 7],
-  ['river-center', 'span-2', 7],
-  ['river-center', 'span-3', 7],
-  ['river-center', 'ramps', 7],
-  ['strip-tapo', 'toll', 2],
-  ['strip-tapo', 'camp', 3],
-  ['stadium', 'tournament', 4],
-  ['strahan', 'prison', 6],
-  ...['trial', 'awning', 'banners', 'market', 'braziers', 'barricades'].map((set): [string, string, number] => [
-    'courthouse',
-    set,
-    10,
-  ]),
-  ['square-east', 'forge', 10],
-];
-/** city.hideSet also changes prediction. Never remove a live collision panel
- * until the host has taken it out. Unloaded sets are visual only. */
-export function applySets(ctx: ClientContext, index: CityIndex, day: number) {
-  for (const [slug, set, last] of sets) {
-    if (day <= last || !index.sets?.[slug]?.[set]) continue;
-    const id = heroId(index, slug),
-      world = ctx.level?.world;
-    const base = world?.boxes.find((b) => b.b === id)?.base;
-    if (world && base !== undefined && setPanels(index, slug, set).some((i) => world.hp[base + i] > 0)) continue;
-    city.hideSet(slug, set);
-  }
-}
-
 /** Controllers are imported only for missions which use them. */
 export class Venues {
+  private readonly sets = new SetState();
+  private square: TheSquare[] = [];
+  private squareState = '';
   private venue: Venue | null = null;
+  private venueSet = true;
+  private mounting = false;
+  private mountVenue?: (set: boolean) => Promise<Venue | null>;
+  prepare(f: Frame) {
+    f.sets = this.sets.applySets(f.s.heroSets);
+    f.courtHeight = this.courtHeight;
+  }
+  private async changeVenue(set: boolean) {
+    this.mounting = true;
+    this.venue?.dispose();
+    this.venue = null;
+    try {
+      this.venue = await this.mountVenue!(set);
+      this.venueSet = set;
+      this.last = '';
+    } finally {
+      this.mounting = false;
+    }
+  }
   private windows?: ReturnType<typeof import('../../../tools/city/heroes/landmark-kit/client.mjs').install>;
   private windowsOn?: boolean;
   private apartments?: {
@@ -106,7 +101,7 @@ export class Venues {
   private workLights: LocalLight[] = [];
   private mountBus?: () => Promise<BusLoop>;
   private generation = 0;
-  private oldMain: { light: LocalLight; cd: number }[] = [];
+  private campusLights?: Awaited<ReturnType<typeof import('./campus.ts').campus>>;
   private async resetBus() {
     if (!this.mountBus) return;
     const version = ++this.generation;
@@ -151,7 +146,15 @@ export class Venues {
     const zone = m.areas.court ?? m.areas.wall ?? m.areas.kitchen ?? m.areas.gauntlet ?? m.areas.desk ?? m.areas.crown;
     if (zone && m.contingent)
       this.zone = { center: zone.center, radius: 115, contingent: m.contingent, level: this.day > 12 ? 3 : 2 };
-    applySets(ctx, index, this.day);
+    if (this.day >= 10 && heroId(index, 'courthouse') >= 0) {
+      const { mountSquare, SLUGS } = await import('../../../tools/city/heroes/square-kit/square.mjs');
+      // Fires in the forge and the court have independent host switches.
+      this.square = await Promise.all(
+        [SLUGS.filter((slug) => slug !== 'square-east'), ['square-east']].map((slugs) =>
+          mountSquare(ctx, index, { slugs, occupied: false, power: false }),
+        ),
+      );
+    }
     // Early bakes have the trial on the south side. Only use the built
     // awning if its named panels really cover the mission's north dock.
     if (this.day === 10 && index.sets?.courthouse?.awning && ctx.level) {
@@ -220,22 +223,17 @@ export class Venues {
       this.mountBus = () => mountBusLoop(ctx, index);
       await this.resetBus();
     }
-    if (this.day === 15 && heroId(index, 'old-main') >= 0) {
-      const { default: fixtures } = await import('../../../tools/city/heroes/old-main/lights.json');
-      for (const lamp of fixtures.lights) {
-        if (lamp.circuit !== 'north10' && lamp.circuit !== 'foyer' && lamp.circuit !== 'hall1') continue;
-        this.oldMain.push({
-          light: render.lights.add({ ...lamp, position: lamp.position as Vec3, candela: 0 }),
-          cd: lamp.candela,
-        });
-      }
+    if (this.day === 14 || this.day === 15) {
+      const { campus } = await import('./campus.ts');
+      this.campusLights = await campus(ctx, index, this.day);
     }
     const slug = this.day === 4 ? 'stadium' : this.day === 6 ? 'strahan' : '';
     if (!slug) return;
     const id = heroId(index, slug);
     if (id < 0) return;
     const { mountVenue } = await import('../../../tools/city/heroes/stadium/client.mjs');
-    this.venue = await mountVenue(ctx, slug, id, true);
+    this.mountVenue = (set) => mountVenue(ctx, slug, id, set);
+    await this.changeVenue(this.venueSet);
     if (this.day === 4) {
       const { default: data } = await import('../../../tools/city/heroes/stadium/venue.json');
       this.base = ctx.level?.world.boxes.find((b) => b.b === id)?.base;
@@ -256,6 +254,7 @@ export class Venues {
     this.broken = broken;
     this.apartments?.reset(broken);
     this.campus?.reset(broken);
+    this.campusLights?.reset();
     this.windows?.reset?.(broken, this.ctx!);
     this.windowsOn = undefined;
     this.district?.reset(broken);
@@ -273,19 +272,67 @@ export class Venues {
       this.venue?.update(12);
     }
     for (const b of this.warm) b.light.candela = 0;
-    if (this.ctx && this.index) applySets(this.ctx, this.index, this.day);
+    this.sets.reset();
+    this.squareState = '';
+    for (const square of this.square) square.reset(broken);
   }
   receive(events: SimEvent[]) {
-    if (this.apartments || this.mountBus || this.district || this.campus || this.venue || this.createLibrary)
+    if (
+      this.square.length ||
+      this.apartments ||
+      this.mountBus ||
+      this.district ||
+      this.campus ||
+      this.mountVenue ||
+      this.createLibrary
+    )
       for (const e of events)
         if (e.type === 'mission' || e.type === 'panelBreak' || e.type === 'collapse') this.events.push(e);
   }
   update(f: Frame, dt: number) {
     const events = this.events;
-    const occupied = !f.is('complete'),
-      blackout = !!f.s.lightsOut;
+    const playing = !f.is('complete');
+    const occupied =
+      this.day === 4
+        ? f.shown('stadium', 'tournament', playing)
+        : this.day === 6
+          ? f.shown('strahan', 'prison', playing)
+          : this.day === 12
+            ? f.shown('alkek', 'monks', playing)
+            : this.day === 3
+              ? f.shown('strip-tapo', 'camp', playing)
+              : this.day === 2
+                ? f.shown('strip-tapo', 'toll', playing)
+                : this.day === 10
+                  ? f.shown('courthouse', 'trial', playing)
+                  : this.day === 14
+                    ? f.shown('quad-grounds', 'camp', playing)
+                    : this.day === 15
+                      ? f.shown('old-main', 'occupation', playing)
+                      : playing;
+    const blackout = !!f.s.lightsOut;
+    if (this.square.length) {
+      const lit = !blackout && (this.day > 10 || !playing || f.has('freed/square'));
+      const fires = f.shown('courthouse', 'braziers', this.day === 10 && playing);
+      const forge = f.shown('square-east', 'forge', fires);
+      const state = [lit, blackout, fires, forge, f.from('Go in for the rest')].join();
+      for (const [i, square] of this.square.entries()) {
+        if (this.squareState !== state) {
+          square.power({
+            shops: lit,
+            courthouse: !blackout && (this.day > 10 || f.from('Go in for the rest')),
+            street: !blackout,
+            string: lit,
+          });
+          square.occupied(i === 0 ? fires : forge);
+        }
+        if (events.length) square.events(events);
+        square.update(dt);
+      }
+      this.squareState = state;
+    }
     if (this.windows && this.ctx) {
-      const lit = !blackout && (this.day !== 10 || f.has('freed/square') || !occupied);
+      const lit = !blackout && (this.day !== 10 || f.has('freed/square') || !playing);
       if (lit !== this.windowsOn) {
         this.windows.power(lit);
         this.windowsOn = lit;
@@ -308,14 +355,7 @@ export class Venues {
       }
       this.bus.update(dt);
     }
-    if (this.oldMain.length) {
-      const lit = f.from('Go back downstairs') && !blackout,
-        age = f.age('class/fluorescents');
-      for (let i = 0; i < this.oldMain.length; i++) {
-        const { light, cd } = this.oldMain[i];
-        light.candela = lit && (age < 0 || age > 0.084 * (i >> 1)) ? cd : 0;
-      }
-    }
+    this.campusLights?.update(f);
     if (this.apartments) {
       if (events.length) this.apartments.events(events);
       const mode = blackout ? 'off' : f.from('Help next door') ? 'on' : 'night';
@@ -335,7 +375,7 @@ export class Venues {
     }
     if (this.campus) {
       if (events.length) this.campus.events(events);
-      const fell = this.day === 9 && (f.has('kellam/fall/6') || f.is('Look back', 'complete'));
+      const fell = this.day === 9 && (f.has('kellam/fall/6') || f.is('complete'));
       this.campus.occupied(occupied && !fell);
       this.campus.power(!blackout && !fell);
       // The turntable carries the Herald in his second act until a weight jams it.
@@ -364,6 +404,13 @@ export class Venues {
       if (events.length) this.library.events(events);
       this.library.update(dt);
     }
+    if (this.mountVenue && this.venueSet !== occupied && !this.mounting) {
+      void this.changeVenue(occupied).catch((e) => {
+        this.mountVenue = undefined;
+        console.warn('Stage venue', e);
+      });
+    }
+    if (this.mounting) return;
     const v = this.venue;
     if (v) {
       const stadium = this.day === 4;
@@ -373,19 +420,19 @@ export class Venues {
           ? f.from('Keep the relay closed') || f.has('stadium/relay')
           : !f.has('strahan/dark') || f.has('strahan/power'));
       const field = power && stadium && (f.from('Enter the ring') || f.has('stadium/floodlights'));
-      const state = [power, field, occupied].join();
+      const state = [power, field, playing].join();
       if (events.length) v.events(events);
       if (state !== this.last) {
         city.light(stadium ? 'stadium' : 'strahan', power ? 1 : 0);
         v.power(power);
         v.floodlights(field);
         if (field) {
-          if (!this.last && occupied) v.update(8);
+          if (!this.last && playing) v.update(8);
           v.score(
             0,
             0,
-            !occupied || f.s.bossPhase === 'midnight' ? '00:00' : '23:59',
-            occupied ? undefined : 'HAPPY NEW YEAR',
+            !playing || f.s.bossPhase === 'midnight' ? '00:00' : '23:59',
+            playing ? undefined : 'HAPPY NEW YEAR',
           );
         }
         this.last = state;

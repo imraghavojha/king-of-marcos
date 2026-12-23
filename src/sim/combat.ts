@@ -366,6 +366,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         seed: g.random(),
       });
       world.damage(g, panel, base, impulse, point);
+      if (p.furnishing) return;
       pen -= cost * Math.max(0.6, Math.min(...p.half) * 10);
       scale *= 0.82;
       ignore = panel;
@@ -476,7 +477,8 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
   let count = 0;
   for (const i of hits) {
     const c = W.boxes[i].panel.center;
-    if (W.hp[i] > 0 && dist(o, c) < r * r && !W.covered(x, y, z, ...c, i, source)) hits[count++] = i;
+    if (W.boxes[i].owner === i && W.hp[i] > 0 && dist(o, c) < r * r && !W.covered(x, y, z, ...c, i, source))
+      hits[count++] = i;
   }
   hits.length = count;
   for (const i of hits) {
@@ -567,6 +569,7 @@ export function hazards(g: Game) {
         const pierce =
           m.pierced < 0 &&
           m.kind === 'bolt' &&
+          !wall.furnishing &&
           (wall.surface === 'wood' || wall.surface === 'glass' || wall.surface === 'drywall');
         w.damage(g, panel, m.damage * 2, [...v], [...p]);
         if (!pierce) {
@@ -658,7 +661,7 @@ export function hazards(g: Game) {
     if (s.time % 30 === 0)
       for (const i of w.around(o[0], o[2], r + 1.8)) {
         const b = w.boxes[i].panel;
-        if (w.hp[i] > 0 && b.surface === 'wood' && dist(o, b.center) < (r + 1.8) ** 2) {
+        if (w.boxes[i].owner === i && w.hp[i] > 0 && b.surface === 'wood' && dist(o, b.center) < (r + 1.8) ** 2) {
           w.damage(g, i, 38, [0, 1, 0], b.center);
           ignite(g, b.center);
         }

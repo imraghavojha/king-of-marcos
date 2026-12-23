@@ -11,8 +11,8 @@ World metres at foot level: x east, y up, z south. Written by `square-kit/finish
 - **Fighting indoors.** Every shop has a street door and a back door, and every party wall has boarded-up doorways, listed below with their panel numbers. They break after about 70 damage and are then 1.7 m wide. Each is one panel of kind `wall`, so a search by position finds it at x, *middle y*, z, and one point per wall is enough.
 - **Opening on the roofs.** North side: climb the alley stairs behind Central Texas Ballot or Jimmy Joins, or the stairs inside Ran. All roofs from Ballot to Cyclo connect. Across the alley, Black Robbit to Root Collar connect over the Harvers roof bar. Both rows look down on the court.
 - **Trial.** The court sits before the *north* door, not on the south steps, because only there can the north roofs see it. The stage is laid out around the mission's own judge and witness marks. The dock is railed on three sides. The cloth over it is a set of its own, `awning`: hide it, or break its poles, to drop it on the guards. The seats are walkable tiers.
-- **Marks that still need moving** in mission 10, tested with `run.sh mission`: *taproom* and *taproomBack* to y -25.39, *pub* off the table to the Harvers room mark below, *wall2* to a Black Robbit doorway and *wall3* to a Toproom doorway. Roof marks, ladders, lookout and *wall1* fit as they are.
-- **Ground cuts.** Six shops and the museum sit into the hill. The game must call `cutGround(field, index.cuts)` once on the height field, on the client and in the simulation, or the hill shows through their floors.
+- **Mission 10's marks, ladders, lookout and party walls all fit.** Test again after any change with `run.sh mission`.
+- **Ground cuts.** Nine lots sit into the hill: two on the north side, five on the east and two on the west. The game must call `cutGround(field, index.cuts)` once on the height field, on the client and in the simulation, or the hill shows through their floors.
 
 ## courthouse
 

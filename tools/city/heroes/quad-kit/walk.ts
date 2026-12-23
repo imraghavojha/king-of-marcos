@@ -15,7 +15,8 @@ const near = index.buildings.filter((b) => b.panels && b.min[0] < x1 && b.max[0]
 const buildings = (await Promise.all(tiles.map(async (t) => loadCityTile(await load(`city/buildings/tiles/${t}.bin`)).buildings))).flat().filter((b) => ids.has(b.id));
 const world = new World(buildings, loadHeight(await load('city/ground/height.bin')));
 for (const name of value('--without').split(',').filter(Boolean)) for (const [slug, sets] of Object.entries(index.sets ?? {})) if (sets[name]) {
-  const id = index.buildings.findIndex((b) => b.source === Object.entries(index.heroes!).find(([, s]) => s === slug)![0]), base = world.boxes.find((b) => b.b === id)!.base;
+  const id = index.buildings.findIndex((b) => b.source === Object.entries(index.heroes!).find(([, s]) => s === slug)![0]), base = world.boxes.find((b) => b.b === id)?.base;
+  if (base === undefined) continue;
   for (const p of setPanels(index, slug, name)) world.hp[base + p] = 0;
 }
 if (!flag('--shut')) world.boxes.forEach((b, i) => { if (b.panel.kind === 'door') world.hp[i] = 0; });

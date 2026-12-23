@@ -135,8 +135,9 @@ export function armyMaterial(
       TINT.map((v) => new THREE.Vector4(...v, 0)),
       'vec4'
     );
-  const { detail, skin, hair, charges } = data.textures;
+  const { detail, skin, hide, hair, charges } = data.textures;
 
+  const vDelta: Node = varyingProperty('vec3', 'faceDelta');
   const vUv: Node = varyingProperty('vec2', 'aUv'),
     vBind: Node = varyingProperty('vec3', 'aBind'),
     vShade: Node = varyingProperty('vec4', 'aShade'),
@@ -196,7 +197,7 @@ export function armyMaterial(
         );
       });
       n.assign(n.normalize());
-      const bind = p.toVar(),
+      const bind = p.mul(1).toVar(),
         about = dress.element(at.add(uint(43))).toVar(),
         head = word(about, 17, 6).toVar();
       if (full) {
@@ -273,6 +274,10 @@ export function armyMaterial(
         world = vec3(dot(x, q), dot(y, q), dot(z, q)).toVar();
 
       const normal = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)).normalize().toVar();
+      if (full) {
+        const delta = p.sub(bind);
+        vDelta.assign(vec3(dot(x.xyz, delta), dot(y.xyz, delta), dot(z.xyz, delta)));
+      }
       normalLocal.assign(normal);
       vNormal.assign(normal);
       vBind.assign(bind);
@@ -367,11 +372,10 @@ export function armyMaterial(
         bind = vBind.toVar();
       const isSkin = mat.equal(uint(M.skin)),
         isEye = mat.equal(uint(M.eye));
-      const uvMetric = select(isSkin, vUv.mul(vec2(0.375, 0.52)), vUv)
-        .mul(look.x)
-        .toVar();
+      const coat = mat.equal(uint(M.hide));
+      const uvMetric = select(coat, vUv.mul(16), select(isSkin, vUv.mul(vec2(0.375, 0.52)), vUv).mul(look.x)).toVar();
       const d = texture(detail, uvMetric)
-          .depth(mat.min(uint(detail.image.depth - 1)))
+          .depth(select(coat, uint(M.fur), mat))
           .toVar(),
         grime = texture(
           detail,
@@ -444,6 +448,13 @@ export function armyMaterial(
       const n2 = d.rg.mul(2).sub(1).mul(look.w).toVar(),
         light = vec3(0).toVar(),
         covered = float(1).toVar();
+      If(coat, () => {
+        const hairMask = texture(hide, vUv).depth(0).grad(vUv.dFdx(), vUv.dFdy()).toVar();
+        base.mulAssign(hairMask.rgb.pow(2.2).mul(4));
+        If(uint(kind.w).bitAnd(uint(1)).notEqual(uint(0)), () => {
+          covered.assign(hairMask.a);
+        });
+      });
       If(isSkin, () => {
         const dx = vUv.dFdx(),
           dy = vUv.dFdy(),
@@ -704,6 +715,15 @@ export function armyMaterial(
         tx = q1.mul(u1.x).add(q2.mul(u2.x)).toVar(),
         ty = q1.mul(u1.y).add(q2.mul(u2.y)).toVar(),
         k = tx.dot(tx).max(ty.dot(ty)).max(1e-20).inverseSqrt();
+      // Compare the deformed and neutral triangle planes only for a moving face.
+      // This retains the smooth base normal and needs no per-expression normal atlas.
+      If(isSkin.and(positionView.z.greaterThan(-8)).and(own(45).bitOr(own(46)).notEqual(uint(0))), () => {
+        const turned = cross(p1, p2).toVar(),
+          rest = cross(p1.sub(vDelta.dFdx()), p2.sub(vDelta.dFdy())).toVar();
+        const sign = dot(turned, n).lessThan(0).select(-1, 1);
+        const adjust = turned.div(turned.length().max(0.000000001)).sub(rest.div(rest.length().max(0.000000001)));
+        n.assign(n.add(adjust.mul(sign).mul(0.8)).normalize());
+      });
       bump.assign(tx.mul(k).mul(n2.x).add(ty.mul(k).mul(n2.y)).add(n).normalize());
       rough.assign(r.clamp(0.06, 1));
       metal.assign(metalness.clamp());
@@ -726,7 +746,7 @@ export function armyMaterial(
     m.aoNode = occlusion as never;
     m.emissiveNode = glow as never;
     m.normalNode = Fn(() => cameraViewMatrix.transformDirection(bump))() as never;
-    m.alphaTest = cards || tier !== 'low' ? 0.42 : 0;
+    m.alphaTest = cards ? 0.4 : 0;
     return surface(m, { porosity: 0.7, puddles: 0, snow: 0.55 });
   };
   const shadow = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });

@@ -136,3 +136,22 @@ An opening objective can set `holdForInput: true`. Its entry actions run immedia
 For an obstructed solo approach to the first marker, three seconds of sustained movement with little progress can temporarily show a walkable turn or the foot of a suitable enabled ladder. Mission triggers still check the real area. No player moves automatically. A different objective, successful approach or expiry clears the intermediate target.
 
 Use stable geometry and named sets when supplying a collapse action. The simulation accepts panel indices from the current mission and city data and follows the compiled supports. It has no fixed panel numbers for particular buildings. Parked cars use a different identity space, the original placement row.
+
+## Hero sets
+
+Pass the parsed city index as `SimOptions.cityIndex`. The solo worker and hosted simulation receive the same index as the level. A mission can override initial visibility before players spawn, or change several groups together in any action list or hook.
+
+```ts
+const initial = {
+  heroSets: { strahan: { prison: true, bleachers: false } },
+  setup: [{ heroSets: { stadium: { tournament: false } } }],
+} satisfies Pick<Mission, 'heroSets' | 'setup'>;
+
+function release(ctx: MissionContext) {
+  ctx.act({ heroSets: { strahan: { prison: false, bleachers: true } } });
+}
+```
+
+The outer keys are hero slugs, the inner keys set names in the loaded index. Edits only change the specified names. The whole edit is validated first. Unknown names throw. Hiding is reversible and never emits a break. Showing preserves previous damage, including destroyed panels. A checkpoint holds visibility and damage separately. Late joiners receive the complete map in `Snapshot.heroSets`, even for distant venues. The default campaign schedule in [hero-sets.ts](hero-sets.ts) supersedes the stage's chapter table. The library set is `alkek.monks`, comprising the eight copyists' desks.
+
+**Stage integration.** Replace chapter-based calls in `applySets` with a comparison of the last applied map and the incoming authoritative map. On the first snapshot, after a level change, on reconnect and on every reset, clear the comparison cache and apply every entry. Apply the broken-panel reset first. For each changed boolean call `city.showSet(slug, name)` or `city.hideSet(slug, name)`. A simultaneous off/on pair for the same building can use `city.swapSet(slug, off, on)`. The city API also updates local prediction. Do not gate hiding on the previous prediction's panel health. A still-visible panel is exactly what the incoming hide request must remove. Follow the same booleans for separate dressing such as seated figures, table props and lights. Keep consuming actual break events separately. If an older snapshot omits the map, leave the current state alone.

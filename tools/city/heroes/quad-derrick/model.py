@@ -26,7 +26,7 @@ def rows(doors=(), low=True, solid=()):
         return {**square, "blind": 0.4 if (i * 7 + k * 5) % 9 == 0 else 0}
     return style
 
-W0 = [well(4.6, 6.0, L[0], L[1], (0, 1)), ]; W1 = [well(-9.9, -11.6, L[0], L[1], (0, -1))]
+W0 = [well(4.6, 6.45, L[0], L[1], (0, 1)), ]; W1 = [well(-9.9, -11.6, L[0], L[1], (0, -1))]
 M = h.block("M", [(-23.6, -3.1), (-23.6, 7.5), (-19.0, 7.5), (-19.0, 9.9), (-23.6, 9.9), (-23.6, 12.4), (27.9, 12.4), (27.9, 9.7), (23.2, 9.7), (23.2, 7.2), (27.9, 7.2), (27.9, -3.1), (-7.7, -3.1), (-20.9, -3.1)], L, ROOF, BRICK, -3.2, pitch=2.15, wells=W0,
             skip={5: 99, 12: 99}, plinth=BASE, style=rows([(11, 0, 17.0), (11, 0, 19.0)], solid=(1, 2, 3, 4, 6, 7, 8, 9, 13)))
 N = h.block("N", [(-23.6, 12.4), (-23.6, 35.4), (27.9, 35.4), (27.9, 25.0), (23.2, 25.0), (23.2, 22.7), (27.9, 22.7), (27.9, 12.4)], L[1:], ROOF, BRICK, -1.0, pitch=2.15, first=1, skip={7: 99}, plinth=BASE, style=rows([(1, 0, 25.0), (6, 0, 5.2)], solid=(3, 4, 5)))
@@ -70,7 +70,7 @@ for k in range(4):
         b.classroom("d104", -12.9, -2.5, -1.0, 2.9, z, 0, "x-", rows=5, wide=4, circuit=tag, ceiling=t); b.classroom("d105", 11.9, -2.5, 27.3, 2.9, z, 0, "x+", rows=7, wide=4, circuit=tag, ceiling=t)
     if k == 1:
         b.classroom("d201", -23.0, 15.2, -1.6, 25.0, z, 1, "x-", rows=7, wide=7, circuit=tag, ceiling=t); b.classroom("d202", 1.6, 25.4, 22.8, 34.8, z, 1, "x+", rows=7, wide=7, circuit=tag, ceiling=t); b.classroom("d203", -23.0, 25.4, -1.6, 34.8, z, 1, "x-", rows=6, wide=7, circuit=tag, ceiling=t)
-    if k < 3: switchback(h, f"stairN.{k}", 4.6, 6.0, z, L[k + 1], k, (0, 1), slope=33.5); switchback(h, f"stairS.{k}", -9.9, -11.6, z, L[k + 1], k, (0, -1), slope=33.5)
+    if k < 3: switchback(h, f"stairN.{k}", 4.6, 6.45, z, L[k + 1], k, (0, 1), slope=33.5); switchback(h, f"stairS.{k}", -9.9, -11.6, z, L[k + 1], k, (0, -1), slope=33.5)
 for r, tag in ((W0[0], "N"), (W1[0], "S")):
     for x in (r[0] - 0.05, r[2] + 0.05): b.rail(f"top{tag}{x:.1f}", (x, r[1]), (x, r[3]), L[3], 3, 1.05, PIPE)
 p = kit.place

@@ -40,6 +40,7 @@ export const newYear: Score = (f) => {
       7,
       0xd1dfeb,
     );
+  if (!f.shown('stadium', 'tournament')) return;
   // The press box backlights the crowd. Put warm, low points on the
   // aisle edges so the rush reads in silhouette from the east switch.
   if (f.is('Watch the west stand') && f.has('bank/westLow')) {
@@ -70,8 +71,13 @@ export const newYear: Score = (f) => {
   if (f.from('Enter the ring') && !f.from('Open the horse line')) {
     const a = f.at('dais'),
       turn = face(a, f.at('gauntlet'));
-    f.actor('herald', 'herald', a, 'read', turn);
-    f.put('terms', 'paper', f.at(a, 0, 1.28, -0.47, turn), { yaw: turn, pitch: -0.49 });
+    const offer = f.is('Enter the ring', 'Keep the flag upright');
+    const address = turn + 0.25 * Math.sin(f.t * 0.86);
+    f.actor('herald', 'herald', a, offer ? 'read' : 'wave', address);
+    if (offer) {
+      f.put('readingStand', 'lecternStand', a, { yaw: turn });
+      f.put('terms', 'paper', f.at(a, 0, 1.135, -0.49, turn), { yaw: turn, pitch: -1.23 });
+    }
     f.light('dais', f.at(a, 0, 2, -0.87, turn), 186);
     f.put('standard', 'flag', f.at(a, 3.34, 0, 1.14, turn), {
       yaw: turn,

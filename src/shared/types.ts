@@ -102,6 +102,7 @@ export interface VehicleState {
 }
 
 export interface Snapshot {
+  heroSets?: import('./city.ts').HeroSets;
   /** Absolute state for every changed parked row. Omitted rows use their original placement. */
   parked?: import('./parked.ts').ParkedChange[];
   weaponsLowered?: boolean;

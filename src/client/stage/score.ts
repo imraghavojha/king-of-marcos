@@ -35,6 +35,8 @@ export interface Note {
   ground?: boolean;
   carrier?: number;
   fall?: number;
+  leftHand?: Vec3;
+  rightHand?: Vec3;
   cd?: number;
   color?: number;
   radius?: number;
@@ -52,12 +54,40 @@ export const mix = (p: Vec3, q: Vec3, t: number): Vec3 => [
 ];
 export const face = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
 
+// A late spectator can recover the clock from the next unambiguous scripted
+// line or signal. A conditional or repeated event never identifies a time.
+function anchor(triggers: NonNullable<Mission['objectives'][number]['triggers']>, events: SimEvent[], mission: string) {
+  let latest = -1;
+  for (const e of events) {
+    if (e.type !== 'line' && (e.type !== 'mission' || e.id !== mission)) continue;
+    let found = -1;
+    for (const tr of triggers) {
+      if (
+        !tr.actions.some((a) =>
+          e.type === 'line'
+            ? 'line' in a && a.speaker === e.speaker && a.line === e.id
+            : 'signal' in a && a.signal === e.phase,
+        )
+      )
+        continue;
+      if (found >= 0 || tr.after === undefined || Object.keys(tr).some((k) => k !== 'after' && k !== 'actions')) {
+        found = -1;
+        break;
+      }
+      found = tr.after;
+    }
+    latest = Math.max(latest, found);
+  }
+  return latest;
+}
+
 /** Only observed signals are latched. At a join we can also restore the
  * current start actions, phase and unconditional time triggers with a clock. */
 export class Timeline {
   readonly cues = new Map<string, number>();
   private objective = '';
   private since = 0;
+  private joining = false;
   private last = -1;
   reset() {
     this.cues.clear();
@@ -77,6 +107,11 @@ export class Timeline {
     const o = m.objectives.find((o) => o.id === id);
     if (id !== this.objective) {
       this.objective = id;
+      this.joining =
+        initial &&
+        o?.kind === 'script' &&
+        o !== m.objectives[0] &&
+        !events.some((e) => e.type === 'mission' && e.id === m.id && e.phase === id);
       this.since = tick - Math.round((o?.seconds ?? 0) * (s.objective?.progress ?? 0) * 30);
       if (o && o === m.objectives[0]) this.since = 0;
       add(o?.start, this.since);
@@ -87,6 +122,16 @@ export class Timeline {
     if (o?.kind === 'survive' && o.seconds && s.objective) {
       this.since = tick - Math.round(o.seconds * s.objective.progress * 30);
     }
+    let aligned = false;
+    if (this.joining && events.length && o?.triggers) {
+      const time = anchor(o.triggers, events, m.id);
+      if (time >= 0) {
+        this.since = Math.min(this.since, tick - Math.round(time * 30));
+        this.joining = false;
+        aligned = true;
+        for (const a of o.start ?? []) if ('signal' in a) this.cues.set(a.signal, this.since);
+      }
+    }
     const elapsed = Math.max(0, (tick - this.since) / 30);
     for (const e of events)
       if (e.type === 'mission' && e.id === m.id && e.phase !== 'restore') this.cues.set(e.phase, tick);
@@ -94,7 +139,7 @@ export class Timeline {
       if (t.after === undefined || t.after > elapsed || Object.keys(t).some((k) => k !== 'actions' && k !== 'after'))
         continue;
       const at = this.since + Math.round(t.after * 30);
-      if (o?.kind === 'survive') {
+      if (o?.kind === 'survive' || aligned) {
         for (const action of t.actions) if ('signal' in action) this.cues.set(action.signal, at);
       } else add(t.actions, at);
     }
@@ -105,6 +150,11 @@ export class Timeline {
 export class Frame {
   notes: Note[] = [];
   courtHeight?: number;
+  cargo?: Snapshot['vehicles'][number];
+  sets: Snapshot['heroSets'];
+  shown(slug: string, name: string, fallback = true) {
+    return this.sets?.[slug]?.[name] ?? fallback;
+  }
   m: Mission;
   s: Snapshot;
   id: string;
@@ -115,6 +165,7 @@ export class Frame {
   constructor(m: Mission, s: Snapshot, cues: ReadonlyMap<string, number>, id: string, elapsed: number) {
     this.m = m;
     this.s = s;
+    this.sets = s.heroSets;
     this.cues = cues;
     this.id = id;
     this.elapsed = elapsed;

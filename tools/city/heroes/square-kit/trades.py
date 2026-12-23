@@ -395,9 +395,9 @@ def theatre(g, l, deep):
     zc = l.levels[-1] - .26
     for i in range(4):
         for q in (.2, .8):
-            x, y = l.at(l.w * q, 9.5 + i * (st - 10.5) / 3); g.pend(x, y, l.zc if hasattr(l, "zc") else zc, 3.4, "globe", "#ffd0a0", 1900, 12, .24)
+            x, y = l.at(l.w * q, 9.5 + i * (st - 10.5) / 3); g.pend(x, y, l.zc if hasattr(l, "zc") else zc, 3.4, "globe", "#ffd0a0", 620, 9, .24)
     for i, c in enumerate(("#ffd0a0", "#ff9a6a", "#a0b8ff")):
-        g.pend(cx - 3 + 3 * i, y1 - .5, l.zc if hasattr(l, "zc") else zc, 2.2, "cone", c, 2000, 11, .12)
+        g.pend(cx - 3 + 3 * i, y1 - .5, l.zc if hasattr(l, "zc") else zc, 2.2, "cone", c, 900, 9, .12)
     g.place(f"{l.title}, stage", cx, y1 - 1.6, z, "room")
 
 

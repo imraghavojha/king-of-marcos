@@ -17,8 +17,8 @@ export interface Budget {
 }
 const BUDGETS: Record<TierName, Budget> = {
   low: { slots: 3900, live: 1200, triangles: 700_000, cards: 225_000, shadowTriangles: 260_000, near: 60 },
-  medium: { slots: 4096, live: 2550, triangles: 1_600_000, cards: 120_000, shadowTriangles: 600_000, near: 120 },
-  high: { slots: 4096, live: 4096, triangles: 3_000_000, cards: 200_000, shadowTriangles: 1_100_000, near: 220 },
+  medium: { slots: 4096, live: 2550, triangles: 1_600_000, cards: 280_000, shadowTriangles: 600_000, near: 120 },
+  high: { slots: 4096, live: 4096, triangles: 3_000_000, cards: 420_000, shadowTriangles: 1_100_000, near: 220 },
 };
 
 const f32 = new Float32Array(1),
@@ -32,7 +32,15 @@ export const unorm2 = (a: number, b: number): number =>
   (Math.round(Math.min(1, Math.max(0, a)) * 65535) | (Math.round(Math.min(1, Math.max(0, b)) * 65535) << 16)) >>> 0;
 
 /** One list of triangles rebuilt on the GPU every frame. */
-class DrawList {
+export class DrawList {
+  // The index stream depends on kit, visibility and detail level, never the pose.
+  // Keep it resident across camera holds. Shrinking a prefix needs only a new draw range.
+  dirty = true;
+  private retained = 0;
+  uploaded() {
+    this.retained = this.count;
+    this.dirty = false;
+  }
   readonly index: THREE.StorageBufferAttribute;
   readonly geometry = new THREE.BufferGeometry();
   readonly entries: Uint32Array<ArrayBuffer>;
@@ -56,7 +64,10 @@ class DrawList {
   }
   add(slot: number, level: number, indices: number): boolean {
     if (indices === 0 || this.written + indices > this.capacity || this.count * 2 >= this.entries.length) return false;
-    this.entries[this.count * 2] = slot | (level << 13);
+    const entry = slot | (level << 13);
+    if (this.count >= this.retained || this.entries[this.count * 2] !== entry || this.entries[this.count * 2 + 1] !== this.written)
+      this.dirty = true;
+    this.entries[this.count * 2] = entry;
     this.entries[this.count * 2 + 1] = this.written;
     this.count++;
     this.written += indices;
@@ -245,6 +256,7 @@ export class Crowd {
   alloc(outfit: Outfit): number {
     const slot = this.free.pop();
     if (slot === undefined) return -1;
+    this.solid.dirty = this.cards.dirty = this.shadow.dirty = true;
     this.outfits[slot] = outfit;
     this.write(this.buffers.dress, slot * DRESS_WORDS, outfit.dress as Uint32Array<ArrayBuffer>);
     return slot;
@@ -261,6 +273,7 @@ export class Crowd {
 
   /** Sends changed dress words of a slot: hidden parts, wounds, soot. */
   redress(slot: number, from = 0, to = DRESS_WORDS): void {
+    if (from < 32 || to > 63) this.solid.dirty = this.cards.dirty = this.shadow.dirty = true;
     const o = this.outfits[slot];
     if (o) this.write(this.buffers.dress, slot * DRESS_WORDS + from, o.dress.subarray(from, to) as Uint32Array<ArrayBuffer>);
   }
@@ -314,6 +327,10 @@ export class Crowd {
       floats = this.floats,
       ints = this.ints,
       header = this.header;
+    if (!this.commandCount && !this.attachCount && !this.solid.written && !this.shadow.written && !this.cards.written) {
+      for (const m of this.group.children) m.visible = false;
+      return;
+    }
     floats[0] = dt;
     floats[1] = time;
     ints[2] = this.commandCount;
@@ -350,7 +367,7 @@ export class Crowd {
     pass.setPipeline(this.pipelines.index);
     for (let i = 0; i < 3; i++) {
       const list = i === 0 ? this.solid : i === 1 ? this.cards : this.shadow;
-      if (list.count) {
+      if (list.count && list.dirty) {
         header[0] = first;
         header[1] = list.count;
         header[2] = list.cards ? 1 : 0;
@@ -359,6 +376,7 @@ export class Crowd {
         pass.setBindGroup(0, this.groups.index[i]);
         pass.dispatchWorkgroups(Math.min(list.count, 32768), Math.ceil(list.count / 32768));
         first += list.count;
+        list.uploaded();
       }
       list.geometry.setDrawRange(0, list.written);
       this.group.children[i].visible = list.written > 0;

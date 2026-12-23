@@ -60,11 +60,43 @@ function lights(c: MissionContext) {
   c.act({ signal: 'weight/call' });
 }
 
+/**
+ * The second half. The party goes on in the actors' coats, weapons down, in front of sixty men. The Herald reads the same
+ * lines as before, and anyone who watched the play knows where each one is said: they ran, they begged on their knees,
+ * they fell. Hit the marks and he never looks up. Miss two, or raise a gun, and he has the guard out first.
+ */
+const part: { at: Mark; line: (typeof lines)[keyof typeof lines]; kneel?: boolean; seconds: number }[] = [
+  { at: 'wingL', line: lines.one, seconds: 11 }, { at: 'apron', line: lines.two, kneel: true, seconds: 12 }, { at: 'trapEast', line: lines.three, kneel: true, seconds: 11 },
+];
+export function act(c: MissionContext) {
+  const m = c.counters, go = (caught: boolean) => { if (caught) m['part/caught'] = 1; c.act({ weaponsLowered: false }); c.act(caught ? lines.caught : lines.now); c.act({ goto: 'Bring him under the scenery' }); };
+  if (!host(c).s.weaponsLowered) return go(true);
+  const n = m['part/n'] ?? -1;
+  if (n < 0) { if (c.elapsed < 3) return; }
+  else {
+    const cue = part[n];
+    if (!cue) { if (since(c, 'part/since') > 3.2) go((m['part/miss'] ?? 0) > 1); return; }
+    const hit = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - areas[cue.at].center[0], p.position[2] - areas[cue.at].center[2]) < 1.7 && (!cue.kneel || p.stance === 'crouch'));
+    // Being early is fine. He still finishes the line.
+    if (!(hit && since(c, 'part/since') > 5.5) && since(c, 'part/since') < cue.seconds) return;
+    if (!hit) m['part/miss'] = (m['part/miss'] ?? 0) + 1;
+    c.act({ signal: hit ? 'part/hit' : 'part/miss' });
+    if ((m['part/miss'] ?? 0) > 1) return go(true);
+  }
+  m['part/n'] = n + 1;
+  m['part/since'] = c.tick;
+  const next = part[n + 1];
+  c.act({ target: next ? next.at : null });
+  if (next) c.act(next.line);
+}
+
 /** Where he stands is a function of the time since the act began, so a restored checkpoint plays on correctly. */
 export function perform(c: MissionContext) {
   const act = blocking[c.phase], boss = c.boss('herald'), riding = c.phase === 'act/two';
   if ((!act && !riding) || !boss?.health) return;
   mark(c, 'herald/' + c.phase);
+  // Seen through, the party meets the household drawn up on both sides.
+  if (c.counters['part/caught'] && mark(c, 'part/guard')) for (const at of ['wingL', 'wingR']) c.act({ spawn: { at, unit: 'manAtArms', count: 2 } });
   const g = host(c), a = g.s.army, v = a.view, i = v.id.indexOf(boss.id);
   const place = (x: number, z: number, yaw: number, walking: boolean) => {
     v.x[i] = x;

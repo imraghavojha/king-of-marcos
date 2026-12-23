@@ -1,6 +1,7 @@
-import type { Action, Mission, Objective } from '../../../src/sim/mission.ts';
+import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, ladders, lookout, start, walls } from './places.ts';
+import { areas, held, ladders, lookout, start, toSnow, walls } from './places.ts';
+import { walk } from '../06-home-court/walkers.ts';
 import { breach } from './breach.ts';
 import { lines } from './lines.ts';
 import { mark, since } from '../06-home-court/host.ts';
@@ -17,6 +18,7 @@ const burst = (id: string, n: number, away: string, next: string, begin: Action[
     c.act({ goto: next });
   },
 });
+const out = (c: MissionContext) => walk(c, 'snow', toSnow, 0.8);
 const crowd = (at: string, count: number): Action => ({ spawn: { at, unit: 'levy', count, yaw: Math.PI, pose: 'spectate', group: 'crowd', fixed: true } });
 
 export default {
@@ -31,7 +33,7 @@ export default {
     ...['awning', 'wall/1', 'wall/2', 'wall/3'].map((id) => enable(id, false)),
   ],
   props: [
-    { id: 'awning', at: 'awning', via: 'shot', radius: 2, actions: [cue('awning/fall'), { blast: 'witness', radius: 3.4, kind: 'firework', damage: 120 }] },
+    { id: 'awning', at: 'awning', via: 'shot', radius: 2, actions: [cue('awning/fall'), { blast: 'witness', radius: 3.4, kind: 'boulder', damage: 120 }] },
     ...[1, 2, 3].map((n) => ({ id: 'wall/' + n, at: 'wall' + n, via: 'use' as const, radius: 2.6, actions: [cue('wall/fuse')] })),
   ],
   objectives: [
@@ -69,7 +71,16 @@ export default {
     passage('Hold the last room', 'pub', 64, 'Let the snow settle', [{ reward: 'heal', at: 'pub' }, { reward: 'ammo', at: 'pub' }, men('streetEast', 'manAtArms', 2, false)], [
       after(14, men('pubBack', 'penitent', 3, false)), after(32, men('streetEast', 'knight', 1, false), men('streetEast', 'priest')), after(50, men('pubBack', 'levy', 5, false)),
     ], { checkpoint: true }),
-    passage('Let the snow settle', 'pubBack', 32, 'Walk to the bench', [{ person: 'witness', mode: 'hide' }, cue('pub/blanket')], [after(16, cue('pub/lamp'))]),
-    { id: 'Walk to the bench', kind: 'interact', area: 'bench', start: [{ alert: false }, cue('square/empty')], finish: [lines.list, cue('trial/record'), cue('freed/square')] },
+    passage('Let the snow settle', 'pubBack', 32, 'Read the charges', [{ person: 'witness', mode: 'hide' }, cue('pub/blanket')], [after(16, cue('pub/lamp'))]),
+    { id: 'Read the charges', kind: 'interact', area: 'bench', start: [cue('square/empty')], finish: [lines.list, cue('trial/record')] },
+    // Forty names, and the rest of them are inside, waiting their turn.
+    { id: 'Go in for the rest', kind: 'reach', area: 'hall', checkpoint: true, start: [cue('court/lamps'), { reward: 'ammo', at: 'northDoor' }, { reward: 'heal', at: 'northDoor' }, ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at }))] },
+    passage('Clear the rotunda', 'rotunda', 46, 'Open the waiting room', [men('southHall', 'manAtArms', 2, false), men('gallery', 'crossbowman', 1, false)], [
+      after(12, men('mapRoom', 'penitent', 3, false)), after(26, men('southHall', 'knight'), cue('court/book')),
+    ], { checkpoint: true }),
+    { id: 'Open the waiting room', kind: 'interact', area: 'waiting', start: [cue('court/voices')], finish: [lines.rest, cue('court/door'), ...held.map((_, i): Action => ({ person: 'held' + i, mode: 'hide' }))] },
+    { id: 'Walk them out', kind: 'reach', area: 'northWalk', start: [lines.yes, { alert: false }], update: out },
+    // Turn round and count them out. The shops light up behind the last one.
+    { id: 'Wait for the last one', kind: 'survive', seconds: 18, start: [cue('court/steps'), { group: 'crowd', pose: 'guard' }], triggers: [after(11, cue('freed/square'))], update: out },
   ],
 } satisfies Mission;

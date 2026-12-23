@@ -5,11 +5,12 @@ export const highWater: Score = (f) => {
   if (f.is('Go down to the river', 'Search the rental shed'))
     for (let i = 0; i < 3; i++)
       f.put('gutter' + i, 'spray', f.at('breezeway', 1.26 * i, 2.1 - (f.t % 1.2)), { size: 1.05 });
-  if (f.has('dam/leak') && !f.from('Hold the west bank'))
+  if (f.shown('river-center', 'span-1') && f.has('dam/leak') && !f.from('Hold the west bank'))
     f.put('leak', 'spray', f.at('crib1', 0, 0.08, -0.05), { pitch: 1.26, roll: 0.12 * Math.sin(23 * f.t) });
   if (f.is('Look at the dam')) {
     f.put('drum', 'spool', f.at('westLawn', 1.82, 0.32), { size: 1.55, pitch: f.t });
-    for (let i = 1; i <= 3; i++) f.put('pin' + i, 'pin', f.at('pin' + i, 0, 0.54), { size: 1.54 });
+    for (let i = 1; i <= 3; i++)
+      if (f.shown('river-center', 'span-' + i)) f.put('pin' + i, 'pin', f.at('pin' + i, 0, 0.54), { size: 1.54 });
   }
   if (f.is('Walk the riverbed', 'Pull the middle pin')) {
     const gravel = f.at(f.m.ladders?.[1].foot ?? f.at('bedBend'), -0.47, 0.04, -0.43);
@@ -47,7 +48,7 @@ export const highWater: Score = (f) => {
   if (f.is('Clear the upper bridge')) f.put('planks', 'plank', 'northBridge', { yaw: 0.4 });
   if (f.is('Look at the dam') && f.has('bed/tubes')) f.put('rental', 'tube', f.at('bedBend', 0, 0.15), { pitch: 1.57 });
   for (const p of f.s.props ?? [])
-    if (p.active && p.id.startsWith('dam/')) {
+    if (p.active && p.id.startsWith('dam/') && f.shown('river-center', 'span-' + p.id.slice(4))) {
       const pos = f.at(p.position, 0, 0.84);
       f.put(p.id, 'pin', pos, { size: 1.45, roll: f.has('dam/groan') ? Math.sin(13 * f.t) * 0.09 : 0 });
       f.put(p.id + '-rag', 'band', f.at(pos, 0, 0.36), { yaw: f.t * 0.41, roll: 0.086 * Math.sin(11 * f.t) });

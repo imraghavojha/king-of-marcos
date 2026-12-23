@@ -16,6 +16,7 @@ import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { makePanel } from './builds.ts';
 import overrides from './overrides.json' with { type: 'json' };
 import { checkBuilding } from './pack.ts';
+import { furnitureFor } from './furniture.ts';
 import { inferSupports } from './support.ts';
 
 const root = new URL('../../../', import.meta.url);
@@ -215,6 +216,16 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
   const floating = inferSupports(panels, info.origin[1]);
   if (floating.length) throw new Error(`${slug}: these panels touch nothing below them: ${floating.map(label).join(', ')}`);
 
+  const local = new Frame(info.origin,info.yaw);
+  for (const [i,f] of found.entries()) {
+    furnitureFor(f.node,f.parts,panels[i],local);
+    // The eight reading desks under the static monks in the Alkek stacks.
+    if(slug==='alkek'&&f.props.storey===4&&/^Table[.]/.test(label(i))){
+      const m=f.node.getWorldMatrix();
+      if((Math.abs(m[12]+14)<.05||Math.abs(m[12]-11.5)<.05)&&[21,26,32,37].some(z=>Math.abs(m[14]-z)<.05)&&!f.props.set)
+        f.node.setExtras({...f.props,set:'monks'});
+    }
+  }
   const solid = { solid: new MeshSink(), glass: new MeshSink() }, inner = { solid: new MeshSink(), glass: solid.glass };
   found.forEach((f, i) => {
     solid.solid.panel(i); solid.glass.panel(i); inner.solid.panel(i);

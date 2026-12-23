@@ -25,7 +25,7 @@ def style(south, doors=()):
         if n < 3 and k == 0: return None
         return ({**ribbon} if k == 0 else {**big, "blind": 0.45 if (i * 5 + k) % 4 == 0 else 0}) if i % 3 != 2 or n < 6 else dict(big, w=0.95, cols=1) if k else None
     return pick
-wells = [well(-0.7, -6.0, L0, L1, (0, 1)), well(-0.7, -6.0, L1, L2, (0, 1))]; w2 = [well(36.0, -6.0, L0, L1, (0, 1)), well(36.0, -6.0, L1, L2, (0, 1))]
+wells = [well(-0.7, -5.65, L0, L1, (0, 1)), well(-0.7, -5.65, L1, L2, (0, 1))]; w2 = [well(36.0, -5.65, L0, L1, (0, 1)), well(36.0, -5.65, L1, L2, (0, 1))]
 # The hill buries the east half's lowest storey, so rooms down there exist only in the middle and west.
 E = h.block("E", [(-44.1, 2.5), (-8.1, 2.5), (-8.1, -18.4), (-44.1, -18.4)], [L1, L2], EAVE, CREAM, -0.6, pitch=3.6, first=1, parapet=0.05, coping=None, rooftop=None, skip={1: 99}, plinth=BASE, build="brick", style=lambda e, k, i, n, s0, s1: style(0)(e, k + 1, i, n, s0, s1))
 C = h.block("C", [(-8.1, 8.2), (6.7, 8.2), (6.7, -20.6), (-8.1, -20.6)], [L0, L1, L2], EAVE, CREAM, -3.6, pitch=3.7, parapet=0.05, coping=None, rooftop=None, plinth=BASE, build="brick",
@@ -79,7 +79,7 @@ for k, y in (("s", -6.2), ("n", -8.9)): P(f"c2{k}", (-43.7, y), (41.9, y), z, t,
 for x in range(-40, 42, 8): b.lamp(x, -7.55, t, 1.2, 0.6, "flowers2", 1000, 8)
 for x in (-30.0, -18.0, -8.1, 6.7, 18.0, 28.0): P(f"c2{x}n", (x, -16.9 if x > 0 else -18.0), (x, -8.9), z, t, 2, [D(4.0, None)]); P(f"c2{x}s", (x, -6.2), (x, 2.1), z, t, 2, [D(6.4 if x in (-8.1, 6.7) else 4.0, None)])
 for i in range(23): b.floors.append((-44.1 + i * 3.75, -18.4, -40.35 + i * 3.75, 3.0, EAVE, kit.slab(f"ceil.{i}", -44.1 + i * 3.75, -18.4, min(-44.1 + (i + 1) * 3.75, 42.3), 3.0, EAVE + 0.02, 0.12, "steelDeck", 3, "lumber#a07c50@0.5", "ceilingTile#e4e1da@0.1", kind="roof")))
-for k, (z0, z1) in enumerate(((L0, L1), (L1, L2))): switchback(h, f"stairC.{k}", -0.7, -6.0, z0, z1, k, (0, 1)); switchback(h, f"stairW.{k}", 36.0, -6.0, z0, z1, k, (0, 1))
+for k, (z0, z1) in enumerate(((L0, L1), (L1, L2))): switchback(h, f"stairC.{k}", -0.7, -5.65, z0, z1, k, (0, 1)); switchback(h, f"stairW.{k}", 36.0, -5.65, z0, z1, k, (0, 1))
 for r, n in ((wells[1], "C"), (w2[1], "W")): [b.rail(f"top{n}{x:.1f}", (x, r[1]), (x, r[3]), L2, 2, 1.05, PIPE) for x in (r[0] - 0.05, r[2] + 0.05)]
 # Down into the wing: two broad flights from the lowest corridor.
 P("w.back", (-24.1, 3.4), (22.2, 3.4), W, L0 - 0.45, 0, [wide(20.4, 2.9), wide(38.6, 2.9)]); 

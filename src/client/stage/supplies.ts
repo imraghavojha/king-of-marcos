@@ -118,12 +118,32 @@ export const supplies = {
       );
     }
   },
+  strobe(p: Part) {
+    p.box(0xff2117, [0, 0, 0], [0.83, 0.136, 0.32], undefined, 0.025, 78000);
+  },
   siren(p: Part) {
     p.box(paper, [0, 0.93, 0], [2.18, 1.27, 5.53], undefined, 0.108);
     p.box(paper, [0, 1.96, 0.635], [2.29, 1.64, 4.29], undefined, 0.097);
     p.box(blue, [0, 1.71, -1.61], [2, 0.88, 1.53], undefined, 0.16);
     p.box(paper, [0, 2.18, -1.67], [2.076, 0.121, 1.54], undefined, 0.064);
-    p.box(tar, [0, 0.839, -2.771], [1.3, 0.38, 0.042]);
+    p.box(tar, [0, 0.384, -2.77], [2.22, 0.19, 0.21], undefined, 0.041);
+    p.box(steel, [0, 0.839, -2.771], [1.37, 0.438, 0.052], undefined, 0.021);
+    for (let j = -3; j <= 3; j++) p.box(tar, [0, 0.839 + 0.051 * j, -2.803], [1.27, 0.035, 0.016]);
+    p.box(0x263941, [0, 1.823, -2.392], [1.95, 0.62, 0.052], [0.26, 0, 0], 0.024);
+    for (const side of sides) {
+      p.box(0xf7f3d9, [0.86 * side, 0.93, -2.763], [0.31, 0.192, 0.051], undefined, 0.026, 19000);
+      p.box(yellow, [0.91 * side, 0.716, -2.763], [0.207, 0.069, 0.047], undefined, 0.012, 3100);
+      p.rod(tar, [0.93 * side, 1.56, -2.32], [1.32 * side, 1.68, -2.25], 0.034);
+      p.box(tar, [1.32 * side, 1.76, -2.25], [0.16, 0.26, 0.108], undefined, 0.029);
+      p.rod(tar, [0.94 * side, 1.49, -2.43], [0.94 * side, 2.12, -2.31], 0.056);
+      p.rod(tar, [0.18 * side, 1.59, -2.503], [0.76 * side, 1.69, -2.486], 0.021);
+      for (let j = 0; j < 3; j++) {
+        p.box(steel, [1.154 * side, 0.68, j * 0.67 - 0.46], [0.026, 0.68, 0.62]);
+        p.box(paper, [1.17 * side, 0.68, j * 0.67 - 0.46], [0.012, 0.64, 0.575]);
+        p.box(tar, [1.18 * side, 0.91, j * 0.67 - 0.46], [0.023, 0.058, 0.16]);
+      }
+      for (let j = 0; j < 5; j++) p.box(steel, [1.16 * side, 2.39, 0.21 + j * 0.102], [0.025, 0.226, 0.046]);
+    }
     for (const s of sides) {
       p.box(red, [s * 1.15, 1.22, 0.635], [0.018, 0.32, 4.29]);
       p.box(red, [s * 1.15, 2, 0.6], [0.021, 0.17, 0.735]);
@@ -152,6 +172,25 @@ export const supplies = {
           0.02,
           1370,
         );
+    }
+  },
+  springBoil(p: Part) {
+    // Upwelling breaks into foam and patches of unbroken blue water.
+    for (let j = 0; j < 4; j++) {
+      const x = 0.32 * Math.sin(j * 5),
+        z = 0.57 * j;
+      p.ring(0xdef3f1, [x, 0.015, z], 0.61 + 0.16 * j, 0.53 + 0.17 * j, [1.57, 0, 0]);
+      for (let i = 0; i < 11; i++) {
+        const angle = 4 * i + j,
+          r = 0.45 * Math.sin(13 * i + 5 * j),
+          w = 0.045 + 0.083 * Math.abs(Math.sin(i + j));
+        p.fragment(
+          i % 3 ? 0xd7e9e8 : 0x61a7a5,
+          [x + r * Math.sin(angle), 0.042 + 0.077 * Math.sin(i * 11 + j), z + r * Math.cos(angle)],
+          [w, 0.12, w],
+          [i, j, 0.16],
+        );
+      }
     }
   },
   bubbles(p: Part) {

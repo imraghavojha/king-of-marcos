@@ -15,19 +15,26 @@ const clamp = (a: number, max: number) => Math.max(-max, Math.min(max, a));
 const choices = new WeakMap<MotionData, Map<string, Clip[]>>();
 
 /** The animation table depends on the kit, with a few per-man gait overrides. */
-function byStance(data: MotionData, stance: string) {
+function byStance(data: MotionData, stance: string, unit: string) {
+  const key = unit + '/' + stance;
   let cache = choices.get(data);
   if (!cache) choices.set(data, (cache = new Map()));
-  let clips = cache.get(stance);
+  let clips = cache.get(key);
   if (!clips) {
     clips = ANIMS.map(
       (a) =>
-        data.clips.find((c) => c.anim === a && c.cls === stance) ??
-        data.clips.find((c) => c.anim === a && !c.cls) ??
-        data.clips.find((c) => c.anim === a) ??
+        data.clips.find((c) => c.anim === a && c.unit === unit && !c.skeleton) ??
+        data.clips.find((c) => c.anim === a && !c.unit && !c.skeleton && c.cls === stance) ??
+        data.clips.find((c) => c.anim === a && !c.unit && !c.skeleton && !c.cls) ??
+        data.clips.find((c) => c.anim === a && !c.unit && !c.skeleton) ??
         data.clip.get('idle_a')!
     );
-    cache.set(stance, clips);
+    // Some wire actions describe what the sim is doing rather than the pose's name.
+    if ((unit === 'siphoneer' || unit === 'lantern') && clips[8].unit === unit) clips[18] = clips[8];
+    if (unit === 'looter' && clips[18].unit === unit) clips[14] = clips[18];
+    if (unit === 'duelist' && clips[7].unit === unit) clips[5] = clips[7];
+    if (unit === 'hornblower' && clips[18].cls === 'horn') clips[22] = clips[18];
+    cache.set(key, clips);
   }
   return clips.slice();
 }
@@ -111,6 +118,10 @@ export class Man implements SoldierPose {
   blend = 1;
   guard = 0;
   drive = 0;
+  recovery?: Clip;
+  recoveryPhase = 0;
+  armMix = 0;
+  speech = 0;
   clips: Clip[];
   outfit: Outfit;
   offset: number;
@@ -125,7 +136,7 @@ export class Man implements SoldierPose {
     const stance = outfit.stance,
       look = outfit.look,
       get = (name: string) => data.clip.get(name) ?? data.clip.get('idle_a')!;
-    this.clips = byStance(data, stance);
+    this.clips = byStance(data, stance, look.unit);
     this.body = this.old = this.clips[0] = get(['idle_a', 'idle_b', 'idle_tired', 'idle_watch'][k % 4]);
     this.clips[1] = get(look.limp ? 'walk_limp' : ['walk_a', 'walk_b', 'walk_c', 'walk_d', 'walk_e', 'march', 'march_b'][k % 7]);
     this.clips[2] = get(['run_a', 'run_b', 'run_c', 'run_d', 'run_e'][k % 5]);
@@ -212,8 +223,7 @@ export function pose(
   if (!m.alive) clip = c.data.clip.get(m.fall)!;
   else if (m.flags & 8 || l.mount) clip = m.clips[anim === 20 || m.speed > 3 ? 20 : 19];
   else if (hurry) clip = m.clips[15];
-  else if (l.unit === 'hornblower' && anim === 22) clip = c.data.clip.get('horn_blow') ?? clip;
-  else if (l.unit === 'hookman' && anim === 7) clip = c.data.clip.get('pole_thrust') ?? clip;
+  else if (l.unit === 'surgeon' && anim === 17 && m.speed < 0.18) clip = m.clips[18];
   else if (wall) clip = m.speed > 0.12 ? m.clips[1] : m.wall;
   else if (anim === 11) clip = c.data.clip.get(m.reaction)!;
   else if (seat === 1 || seat === 2 || seat === 5 || seat === 10) clip = m.clips[0];
@@ -221,6 +231,17 @@ export function pose(
   else if (seat === 9 || seat === 6) clip = seat === 9 || m.offset > 0.68 ? m.clips[22] : m.clips[0];
   else if (seat === 4) clip = m.clips[18];
   else if (seat === 3) clip = m.clips[3];
+  // The wire phase stops at contact. Finish the specialist's arm motion while
+  // returning the lower body to locomotion. An interruption cancels the sweep.
+  if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
+  else if (clip !== m.body && m.body.unit && m.body.hit !== undefined && m.cycle >= m.body.hit * 0.75) {
+    m.recovery = m.body;
+    m.recoveryPhase = m.body.hit;
+  }
+  if (m.recovery) {
+    m.recoveryPhase += dt / m.recovery.seconds;
+    if (m.recoveryPhase >= 1) m.recovery = undefined;
+  }
   if (clip !== m.body || fresh) {
     m.old = fresh ? clip : m.body;
     m.oldCycle = m.cycle;
@@ -228,7 +249,9 @@ export function pose(
     m.body = clip;
     m.cycle = clip.loop ? m.offset + m.phase : 0;
   }
-  if (clip.stride) m.cycle += m.travel / (clip.stride * l.height);
+  if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
+  else if (clip.stride) m.cycle += m.travel / (Math.abs(clip.stride) * l.height);
+  else if (clip.unit && clip.hit !== undefined && !clip.loop) m.cycle = m.phase * clip.hit;
   else if (clip.loop) {
     if (!m.freeze) m.cycle += dt / clip.seconds;
   } else if (action) {
@@ -247,7 +270,7 @@ export function pose(
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
   m.blend = Math.min(1, m.blend + dt * (action || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
   const t = m.blend * m.blend * (3 - 2 * m.blend),
-    arm = wall ? m.wall : m.ready;
+    arm = m.recovery ?? (wall ? m.wall : m.ready);
   const arms = m.body.layer === 'body' ? 1 : 0,
     was = m.old.layer === 'body' ? 1 : 0;
   const stance = m.outfit.stance;
@@ -256,15 +279,17 @@ export function pose(
   const charge = style !== 0 && !seat && !hurry && (anim === 2 || (anim === 1 && m.speed > 1.3) || (wall && m.speed > 0.35));
   const target = wall || anim === 3 || charge || (m.distance < 12 && !seat) ? 1 : 0;
   m.guard = fresh ? target : m.guard + clamp(target - m.guard, dt * 5);
-  const drive = charge ? 1 : 0;
+  m.armMix = m.recovery ? Math.min(1, ((1 - m.recoveryPhase) * m.recovery.seconds) / 0.18) : m.guard;
+  const drive = charge && !m.recovery ? 1 : 0;
   m.drive = fresh ? drive : m.drive + clamp(drive - m.drive, dt * (action ? 10 : 5));
   const high = anim === 5 && m.phase < 0.94 ? Math.sin(Math.min(1, m.phase / 0.94) * Math.PI) : 0;
-  a[o + 27] = m.alive && !seat && !hurry && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
+  a[o + 27] =
+    m.alive && !clip.unit && !m.recovery && !seat && !hurry && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
   a[o + 28] = half2(m.drive, high * high * 0.86);
   const fa = key(a, o + 4, m.body, m.cycle),
     fb = key(a, o + 5, m.old, m.oldCycle);
   const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
-    ub = key(a, o + 7, arm, m.offset + time / arm.seconds);
+    ub = key(a, o + 7, arm, m.recovery ? m.recoveryPhase : m.offset + time / arm.seconds);
   const cs = Math.cos(m.yaw),
     sn = Math.sin(m.yaw);
   if (near && m.alive) {
@@ -309,7 +334,7 @@ export function pose(
   a[o + 8] = unorm2(fa, fb);
   a[o + 9] = unorm2(ua, ub);
   a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
-  a[o + 11] = half2(m.guard, m.offset);
+  a[o + 11] = half2(m.armMix, m.offset);
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
   a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31, m.turn) : 0;
   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
@@ -341,7 +366,7 @@ export function pose(
     : 0;
   a[o + 26] = near
     ? (action ? 227 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
-      (seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) << 8 : 0)
+      ((l.boss ? Math.round(m.speech * 255) : seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) : 0) << 8)
     : 0;
   a[o + 21] = 0;
   if (!m.alive && m.cycle === 1 && m.blend === 1) {

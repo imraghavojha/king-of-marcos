@@ -2,7 +2,7 @@ import type { Action, Mission } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, bars, building, seats, start, traps } from './places.ts';
 import { lines } from './lines.ts';
-import { perform } from './staging.ts';
+import { act, perform } from './staging.ts';
 
 const drop = (n: number): Action[] => [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)];
 const herald = (at: string): Action => ({ boss: 'herald', role: 'foot', at });
@@ -44,17 +44,18 @@ export default {
     {
       id: 'Watch the play', kind: 'script', checkpoint: true, phases: [{ id: 'play' }], start: [cue('house/hush')],
       triggers: [
-        after(4, lines.one), after(12, cue('play/truck')), after(18, lines.two), after(24, lines.us), after(30, cue('play/deaths')), after(37, cue('house/laugh')),
+        after(4, lines.one), after(12, cue('play/truck')), after(18, lines.two), after(24, lines.us), after(30, cue('play/deaths'), lines.three), after(37, cue('house/laugh')),
         after(46, { goto: 'Survive the first act' }), { noise: 30, actions: [{ goto: 'Survive the first act' }] },
       ],
     },
-    passage('Survive the first act', 'lectern', 70, 'Clear the scene dock', [
+    passage('Survive the first act', 'lectern', 70, 'Search under the stage', [
       lines.begin, cue('lamps/find'), herald('booth'), { group: 'herald', pose: 'guard' }, men('wingL', 'manAtArms', 2, false), men('wingR', 'sergeant'),
       // Whoever was working by the doors the party did not use comes running now.
       ...['ushers', 'carpenters', 'players'].map((group): Action => ({ group, pose: 'join' })), { reward: 'ammo', at: 'wingL' }, enable('fly/2'),
     ], [
       after(12, men('dockWest', 'levy', 4, false), men('dockEast', 'drummer')), after(18, lines.bars), after(28, men('catwalkEast', 'crossbowman', 1, false)), after(42, men('dockEast', 'spearman', 3, false)), after(58, men('wingR', 'levy', 3, false)),
     ], { checkpoint: true }),
+    passage('Search under the stage', 'pit', 54, 'Clear the scene dock', [cue('pit/footsteps'), { reward: 'heal', at: 'pit' }], [after(12, cue('pit/dust')), after(20, men('dockWest', 'hookman', 1, false), men('dockEast', 'levy', 3, false))]),
     passage('Clear the scene dock', 'shop', 52, 'Sit out the interval', [cue('dock/doors'), { reward: 'heal', at: 'shop' }, men('shop', 'hornblower'), men('northDoor', 'manAtArms', 2, false)], [
       after(18, men('dockWest', 'penitent', 3, false)), after(36, men('northDoor', 'crossbowman', 1, false)),
     ]),
@@ -62,14 +63,13 @@ export default {
       after(12, cue('interval/masks')), after(24, cue('house/restless')), after(33, lines.scene),
     ], { checkpoint: true }),
     // The four on stage were never soldiers. Neighbours were given our coats and told to lose.
-    { id: 'Cut the actors loose', kind: 'interact', area: 'dressingB', start: [{ person: 'actor', kind: 'neighbour', at: 'dressingB', hideAt: 'dressingA' }, cue('actors/coats')], finish: [lines.actors, cue('actors/rope')] },
-    passage('Hold the dressing rooms', 'dressingB', 62, 'Search under the stage', [{ person: 'actor', mode: 'hide' }, men('studio', 'manAtArms', 2, false), { reward: 'ammo', at: 'dressingB' }], [
-      after(16, men('studio', 'netter'), men('southDoor', 'levy', 4, false)), after(36, men('dressingA', 'penitent', 2, false)),
-    ], { checkpoint: true }),
-    passage('Search under the stage', 'pit', 54, 'Bring him under the scenery', [cue('pit/footsteps'), { reward: 'heal', at: 'pit' }], [after(12, cue('pit/dust')), after(20, men('dockWest', 'hookman', 1, false), men('dockEast', 'levy', 3, false))]),
+    { id: 'Cut the actors loose', kind: 'interact', area: 'dressingB', start: [{ person: 'actor', kind: 'neighbour', at: 'dressingB', hideAt: 'dressingA' }, cue('actors/coats')], finish: [lines.actors, cue('actors/rope'), { person: 'actor', mode: 'hide' }] },
+    // The house is waiting for its second half. Go on in the actors' place and play the marks from the first one.
+    { id: 'Go on for them', kind: 'reach', area: 'wingR', checkpoint: true, start: [lines.coats, { weaponsLowered: true }, cue('part/coats'), { reward: 'ammo', at: 'wingR' }, { spawn: { at: 'dockWest', unit: 'manAtArms', pose: 'guard', group: 'stagehands', fixed: true } }] },
+    { id: 'Play the part', kind: 'script', area: 'wingL', update: act, start: [cue('part/lights'), { target: null }, herald('lectern'), { group: 'herald', pose: 'talk' }] },
     {
       id: 'Bring him under the scenery', kind: 'boss', area: 'lectern', checkpoint: true,
-      start: [herald('lectern'), { group: 'herald', pose: 'talk' }, { reward: 'heal', at: 'dockWest' }],
+      start: [{ weaponsLowered: false }, { group: 'stagehands', pose: 'join' }, herald('lectern'), { group: 'herald', pose: 'talk' }, { reward: 'heal', at: 'dockWest' }],
       update: perform,
       phases: [
         { id: 'act/one', enter: [men('dockEast', 'manAtArms', 2, false)], blocked: [cue('herald/parry')], finish: [cue('trap/exit')] },
@@ -78,6 +78,10 @@ export default {
       ],
     },
     { id: 'Read the last page', kind: 'interact', area: 'lectern', start: [cue('house/empty'), { alert: false }], finish: [lines.last, cue('script/page')] },
+    // They come for the four witnesses last.
+    passage('Hold the dressing rooms', 'dressingB', 62, 'See the actors out', [{ person: 'actor', mode: 'hide' }, { reward: 'heal', at: 'dressingB' }, men('studio', 'manAtArms', 2, false), { reward: 'ammo', at: 'dressingB' }], [
+      after(16, men('studio', 'netter'), men('southDoor', 'levy', 4, false)), after(36, men('dressingA', 'penitent', 2, false)),
+    ], { checkpoint: true }),
     passage('See the actors out', 'westDoor', 30, 'complete', [cue('bridge/capes'), { person: 'actor', mode: 'follow' }], [after(18, cue('bridge/coats'))]),
   ],
 } satisfies Mission;

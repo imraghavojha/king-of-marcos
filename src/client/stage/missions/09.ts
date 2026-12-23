@@ -1,7 +1,7 @@
 import { clamp, face, mix, type Score } from '../score.ts';
 export const topDown: Score = (f) => {
   const top = f.at('roofA'),
-    gone = f.is('Look back', 'complete') || f.has('kellam/fall/6');
+    gone = f.is('complete') || f.has('kellam/fall/6');
   if (gone) {
     // Separate low mounds leave the walk out and the camera unobstructed.
     for (const [i, p] of ['lobbyStair', 'screen', 'counter', 'canopy'].entries()) {
@@ -46,35 +46,50 @@ export const topDown: Score = (f) => {
     });
   }
   if (f.is('Find who is knocking', 'Wait for his keys')) {
-    const guard = f.s.people?.find((p) => p.id === 'guard')?.position ?? f.at('nineWest');
-    const yaw = face(guard, f.at('nine'));
+    // The guard's wait area is also where the party stops. He steps
+    // towards the desk, turns, and offers the cup back across the aisle.
+    const mark = f.s.people?.find((p) => p.id === 'guard')?.position ?? f.at('nineWest');
+    const hall = face(mark, f.at('nine'));
+    const guard = f.at(mark, 0.22, 0, -1.56, hall);
+    const yaw = hall + Math.PI;
     const at = (x: number, y: number, z: number) => f.at(guard, x, y, z, yaw);
     const wait = f.is('Wait for his keys'),
       keys = f.has('guard/keys'),
       pour = wait ? clamp((f.elapsed - 1) / 3) - clamp((f.elapsed - 5) / 1.4) : 0;
-    f.actor('guard', 'owner', guard, keys ? 'work' : wait ? 'read' : 'wait', keys ? yaw + 0.83 : yaw);
+    const bottle = at(keys ? 0.42 : -0.26 - 0.087 * pour, keys ? 0.77 : 1.14 + 0.172 * pour, -0.384);
+    const lid = at(0.18 - 0.209 * pour, keys ? 0.77 : 1.106, -0.384);
+    const attempt = Math.min(4, Math.max(0, f.age('guard/keys')) / 4);
+    const turn = Math.sin((attempt % 1) * Math.PI);
+    const ring = at(-0.14 - 0.39 * turn, 0.976 + 0.064 * turn, -0.31 - 0.23 * turn);
+    const roll = -1.64 * pour;
+    f.actor(
+      'guard',
+      'owner',
+      guard,
+      keys ? 'work' : wait ? 'read' : 'wait',
+      keys ? yaw + 0.83 : yaw,
+      !wait
+        ? {}
+        : keys
+          ? { leftHand: ring }
+          : {
+              leftHand: f.at(bottle, -0.06 * Math.sin(roll), 0.06 * Math.cos(roll), 0.035, yaw),
+              rightHand: f.at(lid, 0.053, 0.051, 0.021, yaw),
+            },
+    );
     f.put('stop', 'door', at(-1.46, 0, -0.64), {
       yaw: yaw + (keys ? clamp((f.age('guard/keys') - 16) / 2) * 1.46 : 0.016 * Math.sin(f.t * 12)),
     });
     if (wait) {
-      f.put('flask', 'flask', at(keys ? 0.42 : -0.26 - 0.14 * pour, keys ? 0.77 : 1.19 + 0.14 * pour, -0.49), {
-        yaw,
-        roll: -1.67 * pour,
-      });
-      f.put('lid', 'cup', at(0.18 - 0.242 * pour, keys ? 0.77 : 1.119, -0.5), { yaw });
-      if (pour > 0.94) f.put('stream', 'stream', at(-0.092, 1.34, -0.49), { yaw });
+      f.put('flask', 'flask', bottle, { yaw, roll });
+      f.put('lid', 'cup', lid, { yaw });
+      if (pour > 0.97) f.put('stream', 'stream', f.at(bottle, 0.316, -0.02, 0, yaw), { yaw });
       if (keys) {
         f.put('stool', 'crate', at(0.31, 0.26, -0.53));
-        const attempt = Math.min(4, f.age('guard/keys') / 4);
-        const reach = Math.sin((attempt % 1) * Math.PI);
-        f.put('ring', 'keys', at(-0.14 - 0.44 * reach, 0.898 + 0.094 * reach, -0.41 - 0.23 * reach), {
-          yaw,
-          roll: Math.sin(attempt * 6.28) * 0.7,
-          size: 1.51,
-        });
+        f.put('ring', 'keys', ring, { yaw, roll: Math.sin(attempt * 6.28) * 0.7, size: 1.51 });
       }
     }
-    f.light('guardLight', at(0.63, 1.91, -0.74), 162, 4, 0xffd69a);
+    f.light('guardLight', at(0.63, 1.91, -0.74), 378, 4, 0xffd69a);
   }
   if (f.is('Send him over the bridge')) {
     const u = clamp(f.elapsed / 22);

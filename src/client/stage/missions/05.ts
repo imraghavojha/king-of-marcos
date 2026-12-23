@@ -50,6 +50,13 @@ export const stillWater: Score = (f) => {
         if (f.recent('diver/knock', 1.3)) f.put('fist', 'glove', local(0.27, 0.119, 0.12), { pitch: 1.57, yaw });
       }
     }
+    if (f.is('Wait for the last bubbles') && !f.has('vent/silence')) {
+      for (const side of [-1, 1])
+        f.put('vent' + side, 'springBoil', local(2.6 * side, 0.083, -1.3), {
+          yaw,
+          size: 1.2 + 0.25 * Math.sin(5 * f.t + side),
+        });
+    }
     if (f.is('Coast into the fog', 'Clear the propeller') && !f.has('rope/free'))
       f.put('jam', 'rope', local(0, 0.14, 4.29), { yaw, roll: 1.45 + Math.sin(f.t * 4) * 0.16 });
     if (
@@ -77,16 +84,21 @@ export const stillWater: Score = (f) => {
       length = Math.hypot(dx, dz);
     for (let i = 0; i < 4; i++) {
       const d = 5 + ((i * 4 + f.t * 1.45) % 16);
-      if (d > length) break;
+      if (d > length) continue;
       // The canopy masks the centre of the wake from the helm. Break
       // the surface alongside the gunwale, converging on the spring.
       const side = 3.6 * clamp((length - d) / 6);
       f.put(
         'bubbleLine' + i,
-        'bubbles',
-        f.at(hull.position, (dx * d - dz * side) / length, 0.077, (dz * d + dx * side) / length),
+        'springBoil',
+        [
+          hull.position[0] + (dx * d - dz * side) / length,
+          f.at('boat')[1] + 0.081,
+          hull.position[2] + (dz * d + dx * side) / length,
+        ],
         {
-          size: 0.91 + 0.17 * Math.sin(4 * f.t + i),
+          yaw: Math.atan2(dx, dz) + 0.09 * Math.sin(i),
+          size: 1.14 + 0.19 * Math.sin(4 * f.t + i),
         },
       );
     }

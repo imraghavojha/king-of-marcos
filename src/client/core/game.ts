@@ -25,9 +25,9 @@ const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 
 const reasons: Partial<Record<string, string>> = {
   full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Reload to update the game.',
-  'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.',
+  'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
 };
-const explain = (error: unknown) => (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
+const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
 
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -54,9 +54,15 @@ export async function run(params: URLSearchParams) {
     }
     // Overlapping missions can share every tile with earlier areas. The reader
     // prioritises any shared shards as the level asks for them.
-    const area = `area-${missionId}`;
-    if (playing && 'missing' in assets && await assets.missing(area)) {
-      await assets.ensure(area, (done, total) => card?.progress((done / total) * 0.8));
+    if (playing && 'missing' in assets) {
+      const wanted = [`area-${missionId}`, 'starter', 'city', 'characters', 'landmarks', 'vegetation', 'vehicles', 'probes', 'audio'], sizes: number[] = [];
+      for (const pack of wanted) sizes.push(await assets.missing(pack).catch(() => 0));
+      const total = sizes.reduce((a, b) => a + b, 0);
+      let before = 0;
+      for (const [i, pack] of wanted.entries()) if (sizes[i]) {
+        await assets.ensure(pack, (done, size) => card?.progress(((before + sizes[i] * (done / Math.max(1, size))) / total) * 0.8));
+        before += sizes[i];
+      }
     }
     const level = playing ? await loadLevel(missionId, assets, net ? undefined : save.campaign) : null;
     if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
@@ -117,7 +123,7 @@ export async function run(params: URLSearchParams) {
     window.addEventListener('resize', resize);
     resize();
 
-    const pause = testing ? null : pauseScreen(ui, { resume: () => { void input.capture(); }, code: () => net?.code ?? null });
+    const pause = testing ? null : pauseScreen(ui, { resume: () => { void input.capture(); },  code: () => net?.code ?? null });
     if (pause) document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;
       if (over || waiting) return;
@@ -175,7 +181,7 @@ export async function run(params: URLSearchParams) {
     let warmed!: () => void;
     const firstView = new Promise<void>((resolve) => { warmed = resolve; });
     renderer.setAnimationLoop(() => {
-      const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1);
+      const now = performance.now(), passed = (now - last) / 1000, dt = Math.min(passed, 0.1);
       last = now;
       // Keep the last view under solo menus. Test cameras can still move with a paused sim.
       if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
@@ -189,7 +195,7 @@ export async function run(params: URLSearchParams) {
       if (swapping && !wasSwapping) view.shoulder = view.shoulder === 1 ? -1 : 1;
       wasSwapping = swapping;
       // Solo time stands still behind the title card and the pause menu, except for the first step that fills the picture.
-      if ((!paused && !waiting) || !ctx.snapshot) for (let n = stepper.advance(dt); n > 0; n--) step();
+      if ((!paused && !waiting) || !ctx.snapshot) for (let n = stepper.advance(passed); n > 0; n--) { if (!net || net.status === 'connected') step(); }
       // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
       const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
       ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);

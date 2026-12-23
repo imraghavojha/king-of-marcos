@@ -3,6 +3,7 @@ import type { Snapshot } from '../../shared/types.ts';
 import type { Pose } from './people.ts';
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
+    if (f.m.id === '07-high-water' && !f.shown('river-center', 'ramps')) return;
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
     const age = Math.max(
       i === 0 ? f.age('ladder/fall') : -1,
@@ -28,6 +29,13 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       );
       continue;
     }
+    if (
+      f.m.id === '06-home-court' &&
+      !f.shown('strahan', 'prison') &&
+      p.mode === 'wait' &&
+      ['coach', 'nurse', 'janitor', 'student'].includes(p.id)
+    )
+      continue;
     if (p.id === 'actor' && f.is('Cut the actors loose')) continue;
     if (p.id === 'witness' && (f.s.bossPhase === 'trial' || f.is('Let the snow settle'))) continue;
     if (
@@ -78,6 +86,18 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
                 ? 'hide'
                 : 'wait';
     const pos = mix(before, p.position, alpha);
+    if (p.id.startsWith('held') && f.m.id === '10-epiphany') {
+      const k = Number(p.id.slice(4));
+      const listening = f.is('Open the waiting room') && k % 3 === 0;
+      f.actor(
+        'person:' + p.id,
+        ['student', 'owner', 'neighbour', 'prisoner', 'roommate', 'mechanic'][k % 6],
+        pos,
+        walk ? 'walk' : listening ? 'wave' : p.mode === 'wait' ? 'hide' : 'wait',
+        walk ? face(before, p.position) : face(pos, f.at('waiting')),
+      );
+      continue;
+    }
     if (p.id === 'resident' && f.is('Help next door')) continue;
     if (p.id === 'resident' && !walk && p.mode === 'wait' && f.active('door')) pos[1] -= 0.8;
     f.actor(

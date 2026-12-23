@@ -19,8 +19,13 @@ export const firstDay: Score = (f) => {
   // the bearer reaches the stop. The same orderly is here after class.
   if (f.is('Walk with the standard', 'Give him water') || f.recent('host/cup', 6)) {
     const t = clamp(f.age('host/cup') / 1.2);
-    f.put('water', 'bottle', f.at('drink', 1.67 - t * 1.46, 0.77 + t * 0.54), { roll: -t * 0.7 });
-    f.actor('orderly', 'neighbour', f.at('drink', 1.87), t > 0 ? 'wave' : 'work', 1.54, { ground: true });
+    const at = f.at('drink', 1.87 - t * 1.05);
+    const water = f.at('drink', 1.52 - t * 1.23, 0.83 + t * 0.41, 0.12);
+    f.put('water', 'bottle', water, { roll: -t * 0.7 });
+    f.actor('orderly', 'neighbour', at, t > 0.01 && t < 1 ? 'walk' : 'work', 1.54, {
+      ground: true,
+      leftHand: f.at(water, 0.05, 0.12),
+    });
   }
   if (f.is('Pass the drawn bows', 'Stand between them')) {
     const raised = clamp(f.age('host/one-bow') / 1.6);
@@ -59,13 +64,13 @@ export const firstDay: Score = (f) => {
     f.light('westSpill', f.at('westDoor', 0.28, 1.92), 1420, 6, 0xffde9c);
   if (f.is('Find the lecture room')) f.put('lectern', 'rope', f.at('lecture', 0, 0.32), { roll: 1.16 });
   if (f.has('sky/chapel-light')) f.light('ribs', f.at('ribs', 0, 2.43), 2100, 8, 0xe6efff);
-  if (f.active('roof/anchor')) {
+  if (f.shown('old-main', 'occupation') && f.active('roof/anchor')) {
     f.put('brassPin', 'pin', 'guyFoot', { size: 1.58 });
     f.light('lowAnchor', f.at('guyFoot', 0.32, 0.41, 0.06), 720, 4, 0xffb651);
     for (let j = 0; j < 2; j++)
       f.put('line' + j, 'rope', f.at('guyFoot', 0.02, 0.64 + j * 1.34, 0.22 + j * 0.38), { pitch: 0.27 });
   }
-  if (f.is('Loose the southeast line'))
+  if (f.shown('old-main', 'occupation') && f.is('Loose the southeast line'))
     f.put('guy', 'rope', f.at('southeast', 0, 0.48), { roll: 0.16 * Math.sin(f.t * 6) });
   if (f.is('Take the attic stair', 'Follow the white ribs')) {
     f.light('stairTop', f.at('atticStair', 0, 2.21), 1370, 6, 0xffcf96);
