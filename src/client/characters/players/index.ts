@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
@@ -102,7 +103,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
   return {
     name: 'players', bodies,
     async init(ctx) {
-      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion); await person(ctx, ctx.snapshot?.players[0]?.character ?? 'raghav'); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
+      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion); await person(ctx, ctx.snapshot?.players[0]?.character ?? save.character); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
     events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
     update(dt, ctx) {

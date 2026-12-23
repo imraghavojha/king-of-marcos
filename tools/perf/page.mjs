@@ -20,7 +20,7 @@ export function install() {
   loop(ready);
 }
 
-export async function measure({ frames, warm, source, name }) {
+export async function measure({ frames, warm, source, name, profile }) {
   const clip = JSON.parse(source);
   const game = window.__game, { ctx, modules, predictor, view } = game;
   const r = window.__render, { renderer } = ctx, { gpu } = r;
@@ -29,7 +29,19 @@ export async function measure({ frames, warm, source, name }) {
     for (const [k, v] of Object.entries(s.soldiers)) if (Array.isArray(v) && template[k]) s.soldiers[k] = new template[k].constructor(v);
   }
   const timings = {}, samples = [], draw = ctx.draw, loop = renderer.getAnimationLoop();
-  const undo = [], walls = [], calls = [], tris = [], scales = [];
+  const undo = [], walls = [], calls = [], tris = [], scales = [], materials = {};
+  if (profile) {
+    const backend = renderer.backend, send = backend.draw;
+    undo.push(() => backend.draw = send);
+    backend.draw = function (obj, info) {
+      if (on) {
+        const mat = obj.material, mesh = obj.object;
+        const key = (mat.name || mat.type) + '/' + (mesh.parent?.name || mesh.name || mesh.type);
+        materials[key] = (materials[key] ?? 0) + 1;
+      }
+      return send.call(this, obj, info);
+    };
+  }
   let on = false, frame = -warm, previous, start, stopped, warmStart = performance.now();
   const note = (key, ms) => { (timings[key] ??= []).push(ms); };
   for (const mod of modules) for (const key of ['update', 'events']) {
@@ -116,7 +128,7 @@ export async function measure({ frames, warm, source, name }) {
     frames, ticks: clip.map(f => f.ms), warmMs: start - warmStart, elapsed: stopped - start,
     settled: settled(), size: r.frame.size.value.toArray(), scales, calls, tris, walls,
     gpu: Object.fromEntries(gpu.timings), main: { ...timings, all: samples },
-    shaders, startupShaders: window.compiles.filter(s => s.t < start).length,
+    shaders, materials, startupShaders: window.compiles.filter(s => s.t < start).length,
     gpuMemory: { ...renderer.info.memory }, loadMs: window.loadMs, mode: ctx.assets.mode,
     backend: gpu.webgpu ? 'webgpu' : 'webgl2', tier: ctx.tier, build: ctx.assets.build,
   };

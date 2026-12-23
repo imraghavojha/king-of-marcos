@@ -16,6 +16,10 @@ export interface Environment {
 }
 
 export interface AssetStore {
+  /** Optional files generated only for installed builds. */
+  has?(path: string): boolean;
+  /** On the first visit only, wait for play before reading optional detail. */
+  afterStart?: Promise<void>;
   /** Resolves once every file in the pack is on this machine. */
   ensure(pack: string, onProgress?: (done: number, total: number) => void): Promise<void>;
   buffer(path: string): Promise<ArrayBuffer>;

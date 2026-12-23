@@ -89,7 +89,7 @@ for (const id of ids) {
       else if (level === 2) {
         // Small loose pieces such as buttons and straps defeat a plain collapse, so take whichever method lands nearest the budget.
         const tries = [[0.03, ['Prune']], [0.08, ['Prune']], [0.2, ['Prune']], [0.5, []]].map(([error, flags]) => MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, flags)[0]);
-        tries.push(MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1)[0]); index = tries.reduce((a, b) => (Math.abs(Math.log(Math.max(b.length, 3) / want)) + (b === tries[4] ? 0.7 : 0) < Math.abs(Math.log(Math.max(a.length, 3) / want)) ? b : a));
+        tries.push(MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1)[0]); index = tries.reduce((a, b) => (Math.abs(Math.log(Math.max(b.length, 3) / want)) + (b === tries[4] ? 0.45 : 0) < Math.abs(Math.log(Math.max(a.length, 3) / want)) ? b : a));
       } else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05][level], []);
       return [put(index), index.length];
     }));

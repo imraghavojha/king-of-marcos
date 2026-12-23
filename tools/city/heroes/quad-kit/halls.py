@@ -56,8 +56,25 @@ class Hall:
         self.blocks[name] = b = Block(self, name, ring, levels, roof, wall, base, **more)
         return b
 
-    def finish(self, cut=None):
-        self.kit.write()
+    def finish(self):
+        self.kit.far.append(self.far); self.kit.write()
+
+    def far(self, m):
+        """Plain volumes with window bands and the tiled sheets, for anyone more than 300 m away."""
+        for b in self.blocks.values():
+            wall = b.wall if isinstance(b.wall, (list, tuple)) else [b.wall]; top = b.roof + b.parapet
+            for e, f in enumerate(b.facades):
+                free = b.skip.get(e, -99)
+                if free == 99 or f.length < 1.5: continue
+                at = lambda s, d, z: f.point(s, d, z); out = (-f.dir[1], f.dir[0], 0); lo = max(b.base, free)
+                tiers = [(lo, top, wall[-1])] if len(set(wall)) == 1 else [(max(lo, b.base if k == 0 else z), (b.levels + [top])[k + 1] if k < len(b.levels) - 1 else top, wall[min(k, len(wall) - 1)]) for k, z in enumerate(b.levels)]
+                for z0, z1, mat in tiers:
+                    if z1 > z0: m.quad(at(0, 0, z0), at(f.length, 0, z0), at(f.length, 0, z1), at(0, 0, z1), mat, out)
+                for k, z in enumerate(b.levels):
+                    if f.length > 9 and z >= free and any(q.name.startswith(f"{f.name}.{k}.") and q.kind == "window" for q in self.kit.panels): m.quad(at(1.2, 0.04, z + 1.35), at(f.length - 1.2, 0.04, z + 1.35), at(f.length - 1.2, 0.04, z + 2.45), at(1.2, 0.04, z + 2.45), "paint#5a5c5e@0.2", out)
+            if b.rooftop:
+                for piece in cells(b.ring, 60): m.face([(x, y, b.roof + 0.05) for x, y in piece], b.rooftop, (0, 0, 1))
+        for corners, over, n in self.kit.sheets: m.face(corners, over, n)
 
 
 class Block:
@@ -68,7 +85,7 @@ class Block:
                  plinth=None, floors=True, holes=None, rooftop=MEMBRANE, coping=COPING, rooms=True, over=VCT, under=GRID, band=None, soffit=None, wells=()):
         if area2(ring) > 0: raise ValueError(f"{name}: outline must run clockwise")
         self.hall, self.kit, self.name, self.ring, self.levels, self.roof, self.wall, self.thick, self.build = hall, hall.kit, name, ring, levels, roof, wall, thick, build
-        skip = skip or {}; self.facades, self.first = [], first
+        skip = skip or {}; self.facades, self.first = [], first; self.skip, self.base, self.parapet, self.rooftop = skip, base, parapet, rooftop
         tops = levels[1:] + [roof + parapet]
         for e, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):
             turn = lambda p, q, r: (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])

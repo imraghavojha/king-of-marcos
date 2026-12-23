@@ -10,18 +10,20 @@ import { Demo } from './demo.ts';
 import { Impacts } from './impacts.ts';
 import { Marks } from './marks.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
-import { loadParked, Parked } from './parked.ts';
+import { loadParked, Parked, type Spot } from './parked.ts';
 import { Pool } from './pool.ts';
-import { Puffs } from './puffs.ts';
+import { Puffs, type Blaze } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
 import { Trail } from './trail.ts';
 
-export interface VehiclesModule extends ClientModule { readonly cars: Map<number, Car>; report(): Record<string, number> }
+export interface VehiclesModule extends ClientModule { readonly cars: Map<number, Car>; /** A parked car by its row in parked.json. */ spot(id: number): Spot | undefined; report(): Record<string, number> }
 
 export function create(): VehiclesModule {
   let library: Library | null = null, pool: Pool, still: Pool, parked: Parked, impacts: Impacts, marks: Marks, stillMarks: Marks, puffs: Puffs, trail: Trail, file: ParkedFile | null = null, demo: Demo | null = null, train: SiegeTrain;
   const ground = (x: number, z: number): number => land(x, z); let land: (x: number, z: number) => number = () => 0, fill = (): void => {};
   const cars = vehicles.cars, around: Surroundings = { height: () => 0, night: 0, rain: 0, time: 0, cold: false };
+
+  let fires: Blaze = () => false; const blaze: Blaze = (at, size, seed) => fires(at, size, seed);
 
   /** Chooses what to draw. Runs again just before drawing when something moved the camera in between. */
   const seen = new THREE.Matrix4(); let lens = 0;
@@ -59,18 +61,19 @@ export function create(): VehiclesModule {
   }
 
   return {
-    name: 'vehicles', cars,
+    name: 'vehicles', cars, spot: (id) => parked?.byId.get(id),
     report: () => ({ live: pool?.shown ?? 0, liveTriangles: pool?.triangles ?? 0, parked: still?.shown ?? 0, parkedTriangles: still?.triangles ?? 0, town: parked?.spots.length ?? 0, megabytes: Math.round((library?.bytes ?? 0) / 1e5) / 10 }),
     async init(ctx) {
       try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
       const low = ctx.tier === 'low'; pool = new Pool(library, 64, true, ctx.tier); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
       still = new Pool(library, Math.max(1, file?.cars.length ?? 0), false, ctx.tier);
-      marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs);
+      marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze);
+      const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });
       pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);
       const world = ctx.level?.world;
       around.height = world ? (x, z, from) => world.groundHeight(x, z, from, true) : (x, z) => ctx.world.groundHeight(x, z);
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
-      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
+      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
       const mode = ctx.params.get('cars');
       if (mode) { demo = new Demo(mode, ctx.params.get('at'), ground); const real = around.height; around.height = (x, z, from) => real(x, z, from) + demo!.bump(x, z); }
       render.addPass({ name: 'Vehicles, choosing', stage: 'beforeOpaque', render: ({ camera }) => cull(camera, false) });

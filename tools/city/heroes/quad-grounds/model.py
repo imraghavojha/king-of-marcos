@@ -265,7 +265,7 @@ def engines():
 
 def horses():
     coats = ("canvas#6a4530@0.3", "canvas#3a2a20@0.3", "canvas#8f8578@0.3", "canvas#7b5238@0.3", "canvas#b9a88f@0.3")
-    for i, (x, y, t, sad) in enumerate(((25.0, -18.6, -1.62, "canvas#7a1f2a@0.3"), (26.7, -18.7, -1.5, None), (28.3, -18.5, -1.6, "canvas#2f4a63@0.3"), (-65.4, -22.6, -1.55, "canvas#7a1f2a@0.3"), (-63.2, -22.7, -1.66, None))):
+    for i, (x, y, t, sad) in enumerate(((25.0, -18.6, -1.62, "canvas#5c1c23@0.35"), (26.7, -18.7, -1.5, None), (28.3, -18.5, -1.6, "canvas#2f4a63@0.3"), (-65.4, -22.6, -1.55, "canvas#5c1c23@0.35"), (-63.2, -22.7, -1.66, None))):
         z = H(x, y); g = min(z + 0.3, 0.4); p = kit.panel(f"horse.{i}", "parapet", "woodPost", (x, y, (g + z + 1.6) / 2), t, 0, (1.9, z + 1.6 - g, 0.6), 0, set="horses", surface="flesh", health=260); m = p.mesh((x, y, z))
         horse(m, Pose((0, 0, 0), 0, 1.0), coats[i], sides=9, saddle=sad, look=0.35 if i % 2 else -0.25); m.tube((1.45, 0, 1.55), (1.75, 0, 0.75), 0.012, ROPE, 4, caps=False)
 

@@ -20,7 +20,7 @@
 .key.on { opacity: 1; }
 .friend { position: absolute; transform: translate(-50%, -100%); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .friend.down { color: #ff9a7d; }
-.screen { position: absolute; inset: 0; display: flex; pointer-events: auto; }
+.screen { position: absolute; z-index: 2; inset: 0; display: flex; pointer-events: auto; }
 .screen[hidden] { display: none; }
 .screen > .menu { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; justify-content: safe center; max-height: 100%; box-sizing: border-box; }
 .menu { flex: none; width: min(760px, 100%); padding: 0 clamp(28px, 7vw, 110px); display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: content-box; }

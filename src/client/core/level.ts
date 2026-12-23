@@ -13,8 +13,8 @@ import type { AssetStore, WorldQuery } from './context.ts';
 export interface Level {
   mission: Mission;
   cityIndex: CityIndex | null;
-  ground: ArrayBuffer | null;
-  tiles: ArrayBuffer[];
+  ground: ArrayBufferLike | null;
+  tiles: ArrayBufferLike[];
   parked: ParkedFile | null;
   /** Hills lowered to make room for hero interiors. */
   cuts: GroundCut[];
@@ -25,15 +25,23 @@ const optional = async <T>(what: string, load: Promise<T>): Promise<T | null> =>
 // Four bytes per panel avoids walking up to a quarter million objects on a checkpoint reset.
 const undamaged = new WeakMap<World, Float32Array>();
 
+/** The isolated solo worker only reads these bytes. Keep scratch state and damage private. */
+function shared(bytes: ArrayBuffer): ArrayBufferLike {
+  if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') return bytes;
+  const copy = new Uint8Array(new SharedArrayBuffer(bytes.byteLength));
+  copy.set(new Uint8Array(bytes));
+  return copy.buffer;
+}
+
 /** Everything the simulation and the local prediction both need to agree on. */
 export async function loadLevel(id: string, assets: AssetStore, campaign?: Campaign): Promise<Level> {
   const mission = await missionFor(id, campaign);
   const [ground, index, parked] = await Promise.all([
-    optional('terrain', assets.buffer(GROUND_PATH)),
+    optional('terrain', assets.buffer(GROUND_PATH).then(shared)),
     optional('buildings', assets.json<CityIndex>(INDEX_PATH)),
     optional('parked cars', assets.json<ParkedFile>(PARKED_PATH)),
   ]);
-  const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name))));
+  const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name)).then(shared)));
   const buildings: CompiledBuilding[] = tiles.flatMap((tile) => loadCityTile(tile).buildings);
   const field = ground ? loadHeight(ground) : undefined, cuts = index?.cuts ?? [];
   if (field) cutGround(field, cuts);

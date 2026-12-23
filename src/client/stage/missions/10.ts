@@ -86,10 +86,16 @@ export const epiphany: Score = (f) => {
       for (let i = 0; i < 5; i++)
         f.put('glass' + i, 'cup', f.at('saloon', 0.17 * i, 2.09), { pitch: 3.14, roll: 0.26 * Math.sin(f.t * 9 + i) });
   }
-  if (f.is('Let the snow settle')) {
+  // The final timed cue can also release the objective on this same
+  // tick. Keep the lit shade and the witness as the player heads out.
+  if (f.from('Let the snow settle')) {
     const p = f.at('pubBack', -0.84, 0, 1.97),
-      on = f.has('pub/lamp');
-    const reach = on ? clamp(1 - (f.age('pub/lamp') - 2) * 0.66) : clamp((f.elapsed - 14.5) / 1.5);
+      on = f.has('pub/lamp') || f.from('Read the charges');
+    const reach = on
+      ? f.has('pub/lamp')
+        ? clamp(1 - (f.age('pub/lamp') - 2) * 0.66)
+        : 0
+      : clamp((f.elapsed - 14.5) / 1.5);
     f.actor('witness', 'roommate', p, 'wait', 0, {
       rightHand: reach > 0 ? f.at(p, 0.32, 0.79 + 1.078 * reach, -0.19) : undefined,
     });

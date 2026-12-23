@@ -27,7 +27,7 @@ export interface CityTile {
   extra: Uint8Array;
 }
 
-export function loadCityTile(data: ArrayBuffer): CityTile {
+export function loadCityTile(data: ArrayBufferLike): CityTile {
   if (data.byteLength < HEADER_WORDS * 4) throw new Error('Truncated city tile');
   const header = new Uint32Array(data, 0, HEADER_WORDS);
   if (header[0] !== TILE_MAGIC || header[1] !== data.byteLength) throw new Error('Invalid city tile');
@@ -73,7 +73,7 @@ export function loadCityTile(data: ArrayBuffer): CityTile {
     buildings.push({
       id: u32[w], hero: (u32[w + 1] & 1) !== 0, enterable: (u32[w + 1] & 2) !== 0,
       min: [f32[w + 4], f32[w + 5], f32[w + 6]], max: [f32[w + 7], f32[w + 8], f32[w + 9]],
-      name: u32[w + 11] ? text.decode(u8.subarray(u32[w + 10], u32[w + 10] + u32[w + 11])) : null,
+      name: u32[w + 11] ? text.decode(u8.slice(u32[w + 10], u32[w + 10] + u32[w + 11])) : null,
       panels: Array.from({ length: count }, (_, i) => readPanel(panels + (first + i) * PANEL_BYTES)),
     });
   }

@@ -24,7 +24,8 @@ Glasses, hats, hair and brows are chosen per person in `people.py`.
 | `base.py` | CC0 base body and head, its sliders, joints and skin weights |
 | `fit.py`, `landmarks.swift` | Face from photos |
 | `head.py` | Skin, eyes, hair, hats, glasses, hands |
-| `cloth.py` | Simulated garments, clean cuts, seams, pockets, straps |
+| `cloth.py` | Simulated garments, clean cuts, seams, pockets, zips, straps |
+| `posed.py` | Simulates each garment again with arms or knees bent, for folds that follow the pose |
 | `people.py` | What each of the four wears, and the gear |
 | `crumple.py`, `textures.py` | Folds from a simulated sheet, weaves, plaid, lettering, skin, hair |
 | `clips.py` | Motion clips |
@@ -36,13 +37,17 @@ Cloth simulations are kept in `$PLAYERS_WORK/cloth` by their inputs, so a rebuil
 
 ## Skeleton
 
-The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `indexA`, `indexB`, `thumb2` and `twist` for each arm, `pack` and `hood`. Any army clip plays on a player. `fingA` and `fingB` carry three fingers here, because the trigger finger moves alone.
+The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `indexA`, `indexB`, `thumb2` and `twist` for each arm, `pack`, `hood`, `holster` and `tail` (strap ends). Pack, hood, holster, strap ends and jacket hem (`skirt*`) swing on springs. Any army clip plays on a player. `fingA` and `fingB` carry three fingers here, because the trigger finger moves alone.
 
 ## In the game
 
 `src/client/characters/players/` draws everyone in the snapshot. This machine's own player comes from `ctx.local`.
 
 - `animator.ts` picks and blends clips, locks the toes that carry weight, bends the spine to the aim, places the gun, then solves both arms onto it. Any change of clip is faded from the pose that was on screen.
+- Morphs: blink, effort, pain, shout and relief on faces; bent arms, left knee and right knee on clothes. `animator.ts` sets both.
+- Standing still and safe, they shift their weight, look at a friend within 4 m, nod back, check a magazine, or stamp their feet when it is cold.
+- `snapshot.weaponsLowered` slings long guns, holsters small ones and lets the arms hang.
+- In a vehicle a passenger who aims leans out of the window. `weaponMount:<id>.userData.armed` tells combat to draw the gun.
 - `holds.ts` says where each weapon sits when aimed, ready, at rest and while running.
 - The gun follows `weaponMount:<playerId>`. Hands follow the recoil and reload movement that the combat module gives `weapon:<playerId>`, one frame behind.
 - Gear appears by mission number: holster from 1, pack from 2, chest rig from 5, bandolier and radio from 9. `?gear=0` to `?gear=4` overrides it.
@@ -53,7 +58,8 @@ The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `
 |---|---|---|
 | Base mesh, shape targets, skin weights | MakeHuman / MPFB | CC0 |
 | Skin, hair, brow and lash cards, eye shape | MakeHuman system assets | CC0 |
+| Denim, canvas, jersey, nylon, fleece, corduroy, leather and poplin scans | Poly Haven: `denmin_fabric_02`, `denim_fabric_03`, `terlenka`, `jogging_melange`, `bi_stretch`, `polar_fleece`, `ribbed_corduroy`, `brown_leather`, `stretch_poplin` | CC0 |
 | Walks, runs, roll, falls | Carnegie Mellon University motion capture database, mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217 | Free to use, also in products; the captures themselves may not be resold |
-| Clothes, gear, weaves, folds, lettering, keyed clips | Made here | Project |
+| Clothes, gear, hair strands, folds, lettering, keyed clips | Made here | Project |
 
-The scripts expect the MPFB data in `MPFB_DATA`, the MakeHuman assets in `MH_ASSETS`, the CMU `.bvh` files in `CMU_BVH` and the army's `ARMY_CACHE`.
+The scripts expect the MPFB data in `MPFB_DATA`, the MakeHuman assets in `MH_ASSETS`, the cloth scans in `CLOTH_SCANS`, the CMU `.bvh` files in `CMU_BVH` and the army's `ARMY_CACHE`.

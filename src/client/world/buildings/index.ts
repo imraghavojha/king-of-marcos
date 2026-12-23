@@ -10,12 +10,13 @@ import type { Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
+import { readSky, skyBlock, skyPath } from './skyline.ts';
 import type { Ask, Reply, Sent } from './worker.ts';
 
 type Built = Extract<Reply, { solid: Sent }>;
 /** Metres: full detail, and the middle level. The skyline covers everything beyond. */
 const RANGE: Record<TierName, { near: number; mid: number }> = { low: { near: 48, mid: 210 }, medium: { near: 70, mid: 300 }, high: { near: 95, mid: 420 } };
-const BLOCK = 4, FADE = 0.35, INSIDE = 7;
+const FADE = 0.35, INSIDE = 7;
 
 interface Piece { solid: THREE.Mesh; glass: THREE.Mesh; inside: THREE.Mesh | null }
 interface Spot { holes: Vec3[]; piece: Piece | null; asked: boolean; around: Vec3 | null; broken: Set<number>; stale: boolean; fade: number }
@@ -48,7 +49,7 @@ class Buildings implements ClientModule, CityHost {
   async init(ctx: ClientContext) {
     this.ctx = ctx;
     ctx.scene.add(this.root);
-    const [index, materials] = await Promise.all([ctx.assets.json<CityIndex & { heroes?: Record<string, string> }>(INDEX_PATH), createMaterials(ctx.assets, ctx.tier, ctx.renderer)]);
+    const [index, materials] = await Promise.all([ctx.level?.cityIndex ?? ctx.assets.json<CityIndex>(INDEX_PATH), createMaterials(ctx.assets, ctx.tier, ctx.renderer)]);
     this.index = loadCityIndex(index); this.materials = materials;
     for (const [id, slug] of Object.entries(index.heroes ?? {})) this.heroes.set(id, slug);
     this.index.buildings.forEach((b, id) => {
@@ -118,14 +119,21 @@ class Buildings implements ClientModule, CityHost {
   /** Every building in the city as a plain shape, in blocks of tiles, nearest first. */
   private async skyline() {
     const blocks = new Map<string, Tile[]>();
-    for (const t of this.tiles.values()) { const [x, z] = t.name.split('_').map(Number), key = `${Math.floor(x / BLOCK)}_${Math.floor(z / BLOCK)}`, list = blocks.get(key); if (list) list.push(t); else blocks.set(key, [t]); }
-    const eye = this.ctx.camera.position, order = [...blocks.values()].map((list) => ({ list, d: Math.min(...list.map((t) => gap(t.min, t.max, eye))) })).sort((a, b) => a.d - b.d);
+    for (const t of this.tiles.values()) { const key = skyBlock(t.name), list = blocks.get(key); if (list) list.push(t); else blocks.set(key, [t]); }
+    const eye = this.ctx.level ? new THREE.Vector3(...this.ctx.level.mission.start) : this.ctx.camera.position, order = [...blocks.values()].map((list) => ({ list, d: Math.min(...list.map((t) => gap(t.min, t.max, eye))) })).sort((a, b) => a.d - b.d);
     // The far edge of town may still be arriving when a mission starts.
     this.skylineLeft = order.filter((b) => b.d < 900).length;
     const next = async (): Promise<void> => {
       const block = order.shift();
       if (!block) return;
+      if (block.d >= 900 && this.ctx.assets.afterStart) await this.ctx.assets.afterStart;
       const { list } = block, origin: Vec3 = [list[0].min[0], 0, list[0].min[2]].map(Math.round) as Vec3;
+      const path = skyPath(skyBlock(list[0].name));
+      if (this.ctx.assets.has?.(path)) {
+        this.show(readSky(await this.ctx.assets.buffer(path)), true);
+        if (block.d < 900) this.skylineLeft--;
+        return next();
+      }
       const [tiles, heroes] = await Promise.all([Promise.all(list.map(async (t): Promise<[string, ArrayBuffer]> => [t.name, await this.ctx.assets.buffer(tilePath(t.name))])), this.heroFiles(list.flatMap((t) => t.ids))]);
       const made = await this.build({ kind: 'far', tiles, heroes, origin });
       if (made) this.show(made, true);
@@ -158,7 +166,7 @@ class Buildings implements ClientModule, CityHost {
     if (shadow) this.changed.union(g.boundingBox!.clone().translate(mesh.position));
     return mesh;
   }
-  private show(made: Built, far = false): Piece {
+  private show(made: Omit<Built, 'ask'>, far = false): Piece {
     const { solidFading, glassFading } = this.materials;
     return { solid: this.mesh(made.solid, made.origin, solidFading, !far), glass: this.mesh(made.glass, made.origin, glassFading, false), inside: made.inside && this.mesh(made.inside, made.origin, this.materials.solid, false) };
   }

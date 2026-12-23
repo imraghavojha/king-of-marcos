@@ -5,7 +5,7 @@ import { LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts'
 
 export interface Reach { /** Metres at which each level gives way to the next, for a 60 degree lens. The last is where cars stop. */ parked: number[]; hero: number[]; /** First level that uses the plain surface. */ plain: number }
 export const REACH: Record<'low' | 'medium' | 'high', Reach> = {
-  low: { parked: [0, 9, 26, 75, 420], hero: [0, 16, 40, 110, 600], plain: 2 },
+  low: { parked: [0, 6.5, 18, 48, 260], hero: [0, 16, 40, 110, 600], plain: 2 },
   medium: { parked: [0, 14, 38, 110, 650], hero: [0, 24, 60, 160, 900], plain: 3 },
   high: { parked: [5.5, 19, 52, 140, 900], hero: [13, 32, 80, 200, 1200], plain: 3 },
 };

@@ -40,7 +40,7 @@ export class Canopy {
       id = me?.state.vehicle ?? me?.state.deck;
     if (id == null || !me || me.pitch > -0.06) return;
     const boat = vehicles.cars.get(id);
-    if (boat?.kind !== 'glassBoat'||typeof boat.cutaway==='number') return;
+    if (boat?.kind !== 'glassBoat' || typeof boat.cutaway === 'number') return;
     const group = ctx.scene.getObjectByName('Vehicles');
     if (!group) return;
     for (const object of group.children) {

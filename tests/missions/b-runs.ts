@@ -27,7 +27,7 @@ for (const team of pick(4, [1, 4])) for (const skill of pick(5, [0, 1, 2])) {
         name = s.objective.id; since = t;
         if (trace) console.log(String(Math.round(t / 30)).padStart(4), name, s.players[0].position.map(Math.round).join(), 'hp', s.players[0].health, 'foes', g.runtime.remaining());
       }
-      if (trace && t > since && (t - since) % 900 === 0) console.log('     still', s.players[0].position.map((v) => +v.toFixed(1)).join(), 'foes', g.runtime.remaining(), s.players[0].stance, 'hp', s.players[0].health, s.players[0].weapon, drive.note(0));
+      if (trace && t > since && (t - since) % 900 === 0) console.log('     still', s.players[0].position.map((v) => +v.toFixed(1)).join(), 'foes', g.runtime.remaining(), s.bossPhase ?? '', s.players[0].stance, 'hp', s.players[0].health, s.players[0].weapon, drive.note(0));
       if (t - since > 30 * 200) break;
       // One playthrough is worth about a second. Past half a minute something is wrong, so say so and move on.
       if (t % 300 === 0 && performance.now() - began > 30000) { slow = true; break; }

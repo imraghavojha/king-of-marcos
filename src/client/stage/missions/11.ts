@@ -30,8 +30,8 @@ export const lastMile: Score = (f) => {
     f.from('Open the trunk') &&
     f.s.vehicles.find((v) => v.health && Math.hypot(v.position[0] - catchAt[0], v.position[2] - catchAt[2]) < 3.4);
   const active = delivery || f.s.vehicles.find((v) => v.occupants.length && v.health) || sedan;
-  if (f.is('Load the fuel')||f.recent('car/jerrycans',.71))f.cargo=sedan;
-  if(delivery)f.cargo=delivery;
+  if (f.is('Load the fuel') || f.recent('car/jerrycans', 0.71)) f.cargo = sedan;
+  if (delivery) f.cargo = delivery;
   const car = active?.position ?? f.at('keys'),
     [x, y, z, w] = active?.rotation ?? [0, 0, 0, 1];
   const yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)),

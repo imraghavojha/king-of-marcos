@@ -6,7 +6,8 @@ import { loadRules, pack } from './pack.ts';
 import { makeZip } from './zip.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
-await build({ root, logLevel: 'warn' });
+// Never let a previous build's hashed chunks enter the new offline shell.
+await build({ root, logLevel: 'warn', build: { emptyOutDir: true } });
 await pack({ built: `${root}assets/built`, dist: `${root}dist`, rules: await loadRules() });
 if (args.includes('--zip')) {
   const at = args.indexOf('--tier'), tier = at < 0 ? 'medium' : args[at + 1];

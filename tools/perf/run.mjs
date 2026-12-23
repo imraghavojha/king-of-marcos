@@ -55,9 +55,18 @@ async function run(page, cdp, browserCDP, url, tier, id, data) {
   });
   await cdp.send('Tracing.start', { categories: 'devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' });
   const rows = [];
+  if (args.profile) {
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+  }
   try {
     for (const [name, clip] of Object.entries(data.clips)) {
-      const row = await page.evaluate(measure, { name, source: JSON.stringify(clip.slice(0, Math.ceil(frames / 2))), frames, warm });
+      if (args.profile) await cdp.send('Profiler.start');
+      const row = await page.evaluate(measure, { name, source: JSON.stringify(clip.slice(0, Math.ceil(frames / 2))), frames, warm, profile: !!args.profile });
+      if (args.profile) {
+        const { profile } = await cdp.send('Profiler.stop');
+        await writeFile(out + '/' + id + '-' + tier + '-' + name + '.cpuprofile', JSON.stringify(profile));
+      }
       row.memory = await heaps(browserCDP, cdp);
       rows.push(row);
       if (!args.noShots) await page.screenshot({ path: out + '/' + id + '-' + tier + '-' + name + '.png', timeout: 15000 });
@@ -69,6 +78,7 @@ async function run(page, cdp, browserCDP, url, tier, id, data) {
   }
   for (const row of rows) {
     const a = trace.find(e => e.name === row.name + '-start'), b = trace.find(e => e.name === row.name + '-end');
+    if (args.profile && a && b) row.sampleWindow = [a.ts,b.ts];
     row.gc = a && b ? trace.filter(e => e.pid === a.pid && e.tid === a.tid && e.ts >= a.ts && e.ts < b.ts && e.name.endsWith('GC')).map(e => ({ name: e.name, ms: e.dur / 1000 })) : null;
   }
   return { id, tier, done: data.done, last: data.last, ticks: data.ticks.length, seed: data.seed, players: data.players, errors: [...errors], rows };

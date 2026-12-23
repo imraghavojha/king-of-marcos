@@ -288,9 +288,9 @@ def load(who):
 
 # Until there is a photo: plain South Asian faces that are nobody's, each with his own skin, build and hair. A fitted face replaces the shape.
 NEUTRAL = {
-    "aadin": dict(race=(1, 0.22, 0.24), age=0.5, weight=0.60, tone=(222, 226, 226), beard=0.85, face={"head-fat": 0.28, "head-round": 0.3, "chin-width": 0.22, "nose-width2": 0.25, "nose-scale-horiz": 0.18, "eye-scale": 0.12, "mouth-scale-horiz": 0.15, "mouth-lowerlip-volume": 0.25, "cheek-volume": 0.25}),
-    "dhruv": dict(race=(1, 0.30, 0.10), age=0.5, weight=0.38, tone=(180, 176, 172), beard=0.35, face={"head-oval": 0.5, "chin-height": 0.12, "nose-scale-vert": 0.2, "nose-hump": 0.18, "nose-width1": -0.1, "cheek-bones": 0.3, "eye-scale": 0.18, "eyebrows-trans": 0.1, "mouth-upperlip-volume": 0.15}),
-    "mohit": dict(race=(1, 0.42, 0.12), age=0.5, weight=0.50, tone=(158, 150, 144), beard=1.0, face={"head-rectangular": 0.35, "chin-bones": 0.3, "chin-prominent": 0.15, "nose-scale-depth": 0.15, "nose-width3": 0.2, "eye-scale": 0.08, "mouth-scale-vert": 0.12, "head-scale-vert": 0.1}),
+    "aadin": dict(race=(1, 0.22, 0.24), age=0.5, weight=0.60, tone=(194, 184, 176), beard=0.85, face={"head-fat": 0.28, "head-round": 0.3, "chin-width": 0.22, "nose-width2": 0.25, "nose-scale-horiz": 0.18, "eye-scale": 0.12, "mouth-scale-horiz": 0.15, "mouth-lowerlip-volume": 0.25, "cheek-volume": 0.25}),
+    "dhruv": dict(race=(1, 0.30, 0.10), age=0.5, weight=0.38, tone=(170, 160, 152), beard=0.35, face={"head-oval": 0.5, "chin-height": 0.12, "nose-scale-vert": 0.2, "nose-hump": 0.18, "nose-width1": -0.1, "cheek-bones": 0.3, "eye-scale": 0.18, "eyebrows-trans": 0.1, "mouth-upperlip-volume": 0.15}),
+    "mohit": dict(race=(1, 0.42, 0.12), age=0.5, weight=0.50, tone=(146, 136, 128), beard=1.0, face={"head-rectangular": 0.35, "chin-bones": 0.3, "chin-prominent": 0.15, "nose-scale-depth": 0.15, "nose-width3": 0.2, "eye-scale": 0.08, "mouth-scale-vert": 0.12, "head-scale-vert": 0.1}),
 }
 
 
@@ -313,7 +313,7 @@ def raghav(k):
 
 
 def aadin(k):
-    person(k, "aadin", "eyebrow003", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (62, 59, 52), (92, 88, 78), "canvas"); shoes(k, (104, 70, 42), (58, 48, 40), high=0.17, lace=(60, 46, 34), puff=0.0055); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: SEEN(p) & (p[:, 1] < 1.45)); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
+    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (62, 59, 52), (92, 88, 78), "canvas"); shoes(k, (104, 70, 42), (58, 48, 40), high=0.17, lace=(60, 46, 34), puff=0.0055); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: SEEN(p) & (p[:, 1] < 1.45)); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
 
 
 def dhruv(k):

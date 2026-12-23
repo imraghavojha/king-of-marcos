@@ -64,7 +64,9 @@ function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
   return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
 }
 
-function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
+export function clearCache() { tiles.clear(); heroes.clear(); }
+
+export function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
@@ -98,7 +100,7 @@ function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Reply, { so
   return { origin: ask.origin, solid: join(parts.map((p) => ({ id: p.id, ...p.solid })), ask.origin, level), glass: join(parts.map((p) => ({ id: p.id, ...p.glass })), ask.origin, level), inside: null };
 }
 
-self.onmessage = ({ data: { ask, body } }: MessageEvent<{ ask: number; body: Ask }>) => {
+if (typeof self !== 'undefined') self.onmessage = ({ data: { ask, body } }: MessageEvent<{ ask: number; body: Ask }>) => {
   try {
     if (body.kind === 'panels') { const found = specs(body); postMessage((found ? { ask, specs: found } : { ask, missing: true }) satisfies Reply); return; }
     const made = answer(body);

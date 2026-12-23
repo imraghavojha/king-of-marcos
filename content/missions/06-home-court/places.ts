@@ -28,6 +28,8 @@ export const areas = {
   viewNW: mark([579.9, -32, 73.5], 3), viewSW: mark([580.5, -32, 90.45], 3), viewSE: mark([617.5, -32, 89.1], 3), viewNE: mark([616.9, -32, 72.1], 3),
   /** All three pairs of lobby doors. */
   anyDoor: mark([627, -36.11, 79], 11),
+  /** Between the freed people and the lobby, clear of where the scoreboard comes down. */
+  eastLine: mark([606, -36.05, 81], 5),
   shelter: mark([612.5, -36.11, 80], 3),
   footNW: mark([587.703, -36.11, 73.177]),
   footSW: mark([588.327, -36.11, 90.166]),

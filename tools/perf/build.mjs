@@ -7,6 +7,6 @@ import { readFile } from 'node:fs/promises';
 
 const args = arguments_(), dist = resolve(args.dist ?? 'refs/perf/dist');
 if (!dist.startsWith(resolve('refs/perf') + '/')) throw Error('Use a dedicated folder below refs/perf');
-await build({ root: args.src, logLevel: 'warn', build: { outDir: dist, sourcemap: false, emptyOutDir: true } });
+await build({ root: args.src, logLevel: 'warn', build: { outDir: dist, sourcemap: false, emptyOutDir: true, ...(args.profile ? { minify: false } : {}) } });
 const rules = args.rules ? JSON.parse(await readFile(args.rules)) : await loadRules();
 await pack({ built: args.assets ?? 'assets/built', dist, rules });

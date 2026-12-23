@@ -37,7 +37,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
     )
       continue;
     if (p.id === 'actor' && f.is('Cut the actors loose')) continue;
-    if (p.id === 'witness' && (f.s.bossPhase === 'trial' || f.is('Let the snow settle'))) continue;
+    if (p.id === 'witness' && (f.s.bossPhase === 'trial' || f.from('Let the snow settle'))) continue;
     if (
       p.id === 'guard' &&
       f.is(

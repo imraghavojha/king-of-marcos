@@ -13,7 +13,7 @@ import base as B
 
 OUT = B.WORK / "built"
 OUT.mkdir(parents=True, exist_ok=True)
-HAIR = {"raghav": ("short02", "eyebrow001", "eyelashes01"), "aadin": ("short04", "eyebrow003", "eyelashes01"), "dhruv": ("short02", "eyebrow001", "eyelashes01"), "mohit": ("short04", "eyebrow008", "eyelashes01")}
+HAIR = {"raghav": ("short02", "eyebrow001", "eyelashes01"), "aadin": ("short04", "eyebrow001", "eyelashes01"), "dhruv": ("short02", "eyebrow001", "eyelashes01"), "mohit": ("short04", "eyebrow008", "eyelashes01")}
 
 
 def skin():

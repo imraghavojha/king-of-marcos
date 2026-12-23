@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { render, type LocalLight } from '../render/api.ts';
 import type { Car, Surroundings } from './car.ts';
-import type { Puffs } from './puffs.ts';
+import type { Blaze, Puffs } from './puffs.ts';
 
 const p = new THREE.Vector3(), v = new THREE.Vector3(), way = new THREE.Vector3();
 const jitter = (n: number): number => (Math.random() - 0.5) * n;
@@ -9,8 +9,8 @@ interface Beams { front: LocalLight; back: LocalLight }
 
 /** What a running, skidding or burning vehicle gives off, and the light of its lamps. */
 export class Trail {
-  private readonly beams = new Map<Car, Beams>(); private readonly due = new WeakMap<Car, number[]>(); private readonly puffs: Puffs;
-  constructor(puffs: Puffs) { this.puffs = puffs; }
+  private readonly beams = new Map<Car, Beams>(); private readonly due = new WeakMap<Car, number[]>(); private readonly puffs: Puffs; private readonly blaze: Blaze;
+  constructor(puffs: Puffs, blaze: Blaze) { this.puffs = puffs; this.blaze = blaze; }
   drop(car: Car): void { const b = this.beams.get(car); if (b) { b.front.remove(); b.back.remove(); this.beams.delete(car); } }
 
   update(car: Car, dt: number, around: Surroundings, wet: number, eye: THREE.Vector3): void {
@@ -30,12 +30,16 @@ export class Trail {
       puffs.add(wet > 0.3 ? { at: p, velocity: v.copy(car.velocity).multiplyScalar(0.45).add(way.set(jitter(1.2), 0.9 + heavy, jitter(1.2))).clone(), size: 0.3, grow: 1.5 * heavy + 0.4, life: 0.55, color: 0xb9c0c4, alpha: 0.13 + heavy * 0.12, lift: -2.5 }
         : { at: p, velocity: v.copy(car.velocity).multiplyScalar(0.3).add(way.set(jitter(0.9), 0.35, jitter(0.9))).clone(), size: 0.35, grow: 1.6, life: 1.1, color: slide > 3 ? 0xc9c7c4 : 0xa28e6e, alpha: slide > 3 ? 0.24 : 0.09, lift: 0.1 });
     }
-    // Steam, then smoke, then flames. After that the combat module burns the wreck.
-    if (car.health < 0.7 && now(2, car.wrecked ? 5 : car.health < 0.4 ? 13 : 7) && car.point('engine', p)) {
-      const dark = car.health < 0.4 || car.wrecked; p.x += jitter(0.6); p.z += jitter(0.6);
-      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.7).add(way.set(jitter(0.4), 1.1, jitter(0.4))).clone(), size: 0.3, grow: dark ? 1.9 : 1.1, life: dark ? 2.4 : 1.2, color: dark ? 0x2a2725 : 0xd5d6d6, alpha: dark ? 0.42 * (1.15 - car.health) : 0.24, lift: 0.7 });
+    // Steam, then smoke, then flames. After that the combat module burns the wreck. Smoke keeps most of the car's own speed at first,
+    // so that it pours over the bonnet and trails behind instead of appearing where the car used to be.
+    if (car.health < 0.7 && now(2, car.wrecked ? 6 : car.health < 0.4 ? 24 : 12) && car.point('engine', p)) {
+      const dark = car.health < 0.4 || car.wrecked; p.x += jitter(0.7); p.z += jitter(0.7);
+      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.93).add(way.set(jitter(0.5), dark ? 1.5 : 1.2, jitter(0.5))).clone(), size: 0.45, grow: dark ? 2.6 : 1.5, life: dark ? 2.2 : 1.1, color: dark ? 0x211e1c : 0xd9dadb, alpha: dark ? 0.62 : 0.34, lift: 0.9 });
     }
-    if (car.health < 0.15 && !car.wrecked && now(3, 16) && car.point('engine', p)) { p.x += jitter(0.7); p.z += jitter(0.7); puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.85).add(way.set(0, 1.4, 0)).clone(), size: 0.38, grow: 0.25, life: 0.45, color: 0xffa040, alpha: 0.7, lift: 1.5, fire: true }); }
+    if (car.health < 0.15 && !car.wrecked && car.point('engine', p)) {
+      // Combat's flames burn where they were lit. Fine for a car that stands; a moving one takes its own along.
+      if (speed > 3 || !this.blaze(p, 0.75, 60000 + car.id)) while (now(3, 34)) { car.point('engine', p); p.x += jitter(0.8); p.z += jitter(0.8); puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.95).add(way.set(0, 1.7, 0)).clone(), size: 0.5, grow: 0.4, life: 0.42, color: 0xffa040, alpha: 0.85, lift: 1.5, fire: true }); }
+    }
   }
   private wash(car: Car, now: (i: number, rate: number) => boolean, speed: number): void {
     if (speed < 0.4 || car.wrecked) return;
@@ -46,7 +50,7 @@ export class Trail {
   private lamps(car: Car, around: Surroundings): void {
     const on = car.engine && around.night > 0.4; let b = this.beams.get(car);
     if (!on) { if (b) { b.front.set({ candela: 0 }); b.back.set({ candela: 0 }); } return; }
-    if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 80, direction: [0, 0, -1], angle: 0.7, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
+    if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 60, direction: [0, 0, -1], angle: 0.7, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
     const { points } = car.spec, l = points.headL ?? [0, 1, -1], t = points.tailL ?? [0, 1, 1];
     p.set(0, l[1], l[2] - 0.25).applyMatrix4(car.body); way.set(0, -0.075, -1).transformDirection(car.body);
     b.front.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.kind === 'glassBoat' ? 5200 : car.kind === 'dirtBike' || car.kind === 'golfCart' ? 12000 : 38000 });

@@ -140,7 +140,7 @@ EXPR = {
     "relief": {"eyebrows-left-inner-up": 0.35, "eyebrows-right-inner-up": 0.35, "eye-left-slit": 0.25, "eye-right-slit": 0.25, "mouth-corner-puller": 0.75, "mouth-parling": 0.35, "mouth-open": 0.12},
 }
 # What a face does when nothing is wrong. The base head frowns a little, so it is lifted.
-CALM = {"eyebrows-left-up": 0.22, "eyebrows-right-up": 0.22, "mouth-corner-puller": 0.12}
+CALM = {"eyebrows-left-up": 0.3, "eyebrows-right-up": 0.3, "mouth-corner-puller": 0.16}
 
 
 class Clo:

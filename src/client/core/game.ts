@@ -52,18 +52,26 @@ export async function run(params: URLSearchParams) {
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
       if (params.has('join')) { card?.open(false); card = titleCard(ui, missionId); }
     }
-    // Overlapping missions can share every tile with earlier areas. The reader
-    // prioritises any shared shards as the level asks for them.
-    if (playing && 'missing' in assets) {
-      const wanted = [`area-${missionId}`, 'starter', 'city', 'characters', 'landmarks', 'vegetation', 'vehicles', 'probes', 'audio'], sizes: number[] = [];
-      for (const pack of wanted) sizes.push(await assets.missing(pack).catch(() => 0));
-      const total = sizes.reduce((a, b) => a + b, 0);
-      let before = 0;
-      for (const [i, pack] of wanted.entries()) if (sizes[i]) {
-        await assets.ensure(pack, (done, size) => card?.progress(((before + sizes[i] * (done / Math.max(1, size))) / total) * 0.8));
-        before += sizes[i];
-      }
+    // Overlap the download with level construction, worker startup and shader work.
+    // Only count missing bytes. The final 30% represents initialization and warm-up.
+    let installed = 1, initialized = 0, startDetail: (() => void) | undefined;
+    const progress = () => card?.progress(installed * 0.7 + initialized * 0.2);
+    let foreground: Promise<void> | undefined;
+    if (playing && 'prepare' in assets && assets.prepare) {
+      const opening = missionId === '01-quiet-hours';
+      const cold = opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
+        && (await assets.missing('ground-detail') > 0 || await assets.missing('wall-detail') > 0);
+      if (cold) assets.afterStart = new Promise<void>(resolve => { startDetail = resolve; });
+      const wanted = [`area-${missionId}`, 'height', 'vehicles', 'ground', ...(cold ? ['preview'] : ['ground-detail','wall-detail']),
+        'vegetation', 'characters', 'player-' + save.character, 'equipped', 'audio'];
+      if (opening) wanted.push('skyline-east', 'east');
+      installed = 0;
+      foreground = assets.prepare(wanted, (done, total) => { installed = Math.max(installed, done / Math.max(total, 1)); progress(); });
+      // An early rejection must still reach the title card if another module is loading.
+      void foreground.catch(() => {});
     }
+    const loading = createModules(params);
+    void loading.catch(() => {});
     const level = playing ? await loadLevel(missionId, assets, net ? undefined : save.campaign) : null;
     if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
     const transport: Transport = net ?? solo!;
@@ -76,7 +84,7 @@ export async function run(params: URLSearchParams) {
       world: level ? worldQuery(level.world) : { groundHeight: () => 0, raycast: () => null },
       draw: null, snapshot: null, previous: null, alpha: 0, local: null,
     };
-    ctx.camera.position.set(0, 1.7, 4);
+    if (level) ctx.camera.position.fromArray(level.mission.start); else ctx.camera.position.set(0, 1.7, 4);
 
     const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
     const predictor = new Predictor(level && (level.ground || level.tiles.length) ? level.world : flatWorld);
@@ -103,9 +111,9 @@ export async function run(params: URLSearchParams) {
     // Online, this player's own shots were already shown when they fired.
     transport.onEvents((events) => { pending.push(...(net ? filterLocalEchoes(ctx, events) : events)); });
 
-    const modules = await createModules(params);
-    for (const [i, module] of modules.entries()) { await module.init(ctx); card?.progress(0.8 + (0.2 * (i + 1)) / modules.length); }
-    if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));
+    const modules = await loading;
+    for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
+    await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
     const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
@@ -215,6 +223,7 @@ export async function run(params: URLSearchParams) {
       if (!testing && document.hidden) return;
       for (const module of modules) module.update?.(dt, ctx);
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
+      if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
       // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
       if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (warmFrames > 1500 || modules.every((module) => {
         const settled = module.settled;
@@ -225,5 +234,7 @@ export async function run(params: URLSearchParams) {
     // Read by the bench and by automated checks.
     Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
     if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; }
+    startDetail?.();
+    if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));
   }
 }

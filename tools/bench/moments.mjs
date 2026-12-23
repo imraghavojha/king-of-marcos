@@ -1,6 +1,7 @@
 // Pictures of real missions. Plays each one with its own pilot to a few chosen moments, stops time there and photographs what the
 // player would see, with all ten modules loaded.
 // node tools/bench/moments.mjs --missions 1,4,12 --tier high --out refs/shots/render/missions [--size 1600x900] [--seed 1] [--only start]
+//   --ask "expression"  Prints its value at every picture. `game`, `render` (window.__render) and `ctx` are in scope.
 //   --vary list.json   [{ "name": "a", "eval": "...", "undo": "..." }]  Extra pictures of the same instant with something changed.
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -72,6 +73,7 @@ for (const id of chosen) {
   const shoot = async (label, settle = 1.5) => {
     await page.waitForTimeout(settle * 1000);
     await page.screenshot({ path: join(out, `${id}-${label}-${tier}.jpg`), type: 'jpeg', quality: 90 });
+    if (args.ask) console.log(`${id}-${label}`, JSON.stringify(await page.evaluate(`(() => { const game = window.__game, ctx = game.ctx, render = window.__render; return (${args.ask}); })()`)));
     for (const v of vary) {
       await page.evaluate(`(async () => { const game = window.__game; ${v.eval} })()`);
       await page.waitForTimeout(900);

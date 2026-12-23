@@ -67,12 +67,12 @@ export function create(): ClientModule {
   const speech = new Map<string, number>();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
   let openTrunk: number | undefined;
-  let hatch='trunk';
-  function trunk(id?: number, door='trunk') {
-    if (openTrunk===id && hatch===door)return;
+  let hatch = 'trunk';
+  function trunk(id?: number, door = 'trunk') {
+    if (openTrunk === id && hatch === door) return;
     if (openTrunk !== undefined) vehicles.openDoor(openTrunk, hatch, false);
     openTrunk = id;
-    hatch=door;
+    hatch = door;
     if (id !== undefined) vehicles.openDoor(id, hatch, true);
   }
   let pending: SimEvent[] = [],
@@ -178,7 +178,7 @@ export function create(): ClientModule {
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       scores[f.m.id]?.(f);
-      if(f.m.id==='11-last-mile')trunk(f.cargo?.id,f.cargo?.kind==='sedan'?'trunk':'tailgate');
+      if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       for (const e of pending)
         if (e.type === 'line') {
           const line = locate(e, f);

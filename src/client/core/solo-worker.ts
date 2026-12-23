@@ -6,7 +6,7 @@ import { loadHeight } from '../../shared/height.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import type { InputFrame, SessionConfig, SoldierView } from '../../shared/types.ts';
 
-export type ToSolo = { type: 'start'; config: SessionConfig; ground: ArrayBuffer | null; tiles: ArrayBuffer[]; parked: ParkedFile | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
+export type ToSolo = { type: 'start'; config: SessionConfig; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
 
 let sim: Game | null = null;
 
@@ -25,7 +25,8 @@ self.onmessage = async ({ data }: MessageEvent<ToSolo>) => {
   if (data.type === 'start') {
     const mission = await missionFor(data.config.mission, data.config.campaign);
     const ground = data.ground ? loadHeight(data.ground) : undefined;
-    if (ground) cutGround(ground, data.cuts);
+    // Shared height bytes already contain the cuts applied before postMessage.
+    if (ground && data.ground instanceof ArrayBuffer) cutGround(ground, data.cuts);
     sim = await createSim(data.config, { mission, ground, cityIndex: data.cityIndex ?? undefined, tiles: data.tiles, parked: data.parked ?? undefined });
     postMessage({ type: 'ready' });
     return;

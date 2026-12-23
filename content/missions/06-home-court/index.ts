@@ -91,15 +91,15 @@ export default {
     ]),
     // West: a smoke screen walks a shield wall under the scoreboard, then onto seats that fold.
     passage('Hold the west side', 'court', 84, 'Catch your breath', [cue('dock/breaks'), { reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'footSW' }, men('concourse', 'censer'), men('concourse', 'manAtArms', 2, false)], [
-      after(18, men('aisleNW', 'crossbowman', 1, false)), after(32, men('aisleSW', 'levy', 3), men('aisleNW', 'levy', 3)), after(52, men('concourse', 'spearman', 2, false), men('concourse', 'priest'), { reward: 'ammo', at: 'scorer' }),
+      after(18, men('aisleNW', 'crossbowman', 1, false)), after(34, { reward: 'ammo', at: 'scorer' }), after(32, men('aisleSW', 'levy', 3), men('aisleNW', 'levy', 3)), after(52, men('concourse', 'spearman', 2, false), men('concourse', 'priest'), { reward: 'ammo', at: 'scorer' }),
       after(68, men('footNW', 'penitent', 2, false)),
     ], { checkpoint: true }),
-    passage('Catch your breath', 'scorer', 34, 'Hold the lobby side', [cue('court/quiet'), { reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }], [
+    passage('Catch your breath', 'scorer', 34, 'Hold the lobby side', [cue('court/quiet'), { reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'scorer' }], [
       after(10, cue('court/ball')), after(28, cue('lobby/glass')),
     ]),
     // East: the threat comes from above and below at once, with hooks to pull anyone off the seats.
-    passage('Hold the lobby side', 'court', 80, 'Carry him to the lockers', [{ reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'scorer' }, men('aisleNE', 'climber', 3, false)], [
-      after(18, men('lobby', 'levy', 5, false)), after(36, men('footSE', 'hookman', 2), men('footNE', 'netter'), { reward: 'ammo', at: 'footSW' }), after(54, men('lobby', 'knight', 1, false), { reward: 'heal', at: 'footSE' }),
+    passage('Hold the lobby side', 'eastLine', 80, 'Carry him to the lockers', [{ reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'scorer' }, men('aisleNE', 'climber', 3, false)], [
+      after(18, men('lobby', 'levy', 5, false)), after(36, men('footSE', 'hookman', 2), men('footNE', 'netter'), { reward: 'ammo', at: 'scorer' }), after(54, men('lobby', 'knight', 1, false), { reward: 'heal', at: 'footSE' }),
       after(66, men('aisleNE', 'penitent', 3)),
     ], { checkpoint: true }),
     {

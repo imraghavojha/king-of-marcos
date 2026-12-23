@@ -30,6 +30,8 @@ export class InstallError extends Error {
 export interface InstalledAssets extends AssetStore {
   /** `direct` reads from the server or the folder download as it goes. That happens when the browser offers no storage. */
   readonly mode: 'installed' | 'direct';
+  /** Schedule the first view in dependency order, excluding already stored bytes. */
+  prepare?(packs: string[], onProgress: Progress): Promise<void>;
   readonly build: string;
   /** The tier in use. The folder download has only one, whatever was asked for. */
   readonly tier: TierName;
@@ -79,7 +81,15 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
     await settle(m).catch((e) => console.warn('Not ready for offline play yet:', e));
   };
   return {
+    has: path => !!manifest.files[path],
     mode: 'installed', build: manifest.build, tier,
+    async prepare(packs, onProgress) {
+      const have = await installer.store.complete();
+      const ids = new Set(packs.flatMap(name => shardsFor(manifest, tier, name)));
+      const needed = [...ids].map(i => manifest.shards[i]).filter(s => have.get(s.id) !== s.size);
+      if (needed.length) await installer.ensure(needed, false, onProgress);
+      onProgress(1, 1);
+    },
     ensure: (pack, onProgress) => install(manifest, pack, true, onProgress),
     ensureAll: (onProgress) => install(manifest, undefined, false, onProgress),
     missing: (pack) => missing(manifest, pack),
@@ -113,6 +123,7 @@ function direct(manifest: Manifest, tier: TierName): InstalledAssets {
     return response.status === 206 ? data : data.slice(at, at + n);
   }, async () => {});
   return {
+    has: path => !!manifest.files[path],
     mode: 'direct', build: manifest.build, tier, update: null,
     async ensure() {}, async ensureAll() {}, async missing() { return 0; },
     buffer: (path) => reader.buffer(path), json: (path) => reader.json(path),

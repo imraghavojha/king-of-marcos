@@ -6,6 +6,9 @@ const { Fn, attribute, cameraViewMatrix, mix, positionGeometry, select, smoothst
 
 export interface Puff { at: THREE.Vector3; velocity: THREE.Vector3; size: number; grow: number; life: number; color: number; alpha: number; /** Rises on its own, m/s². */ lift?: number; /** Lies on the water. */ flat?: boolean; /** Glows. */ fire?: boolean }
 
+/** Lets the combat module draw a fire here this frame. False when it is not there, and the puffs have to do. */
+export type Blaze = (at: THREE.Vector3, size: number, seed: number) => boolean;
+
 /** Exhaust, steam, engine smoke, dust, spray and wash. One draw call. */
 export class Puffs {
   readonly mesh: THREE.Mesh; private readonly most: number; private next = 0; private alive = 0;
@@ -23,7 +26,7 @@ export class Puffs {
       return place.xyz.add(select(raw.y.greaterThan(0.5), vec3(q.x, 0, q.y), right.mul(q.x).add(up.mul(q.y))));
     })();
     const at: Node = uv().sub(0.5).mul(2), noise: Node = surfaceNoise(uv().mul(0.23).add(kind.x.mul(7)).add(environment.time.mul(0.012)));
-    const hot: Node = nits(mix(vec3(1, 0.22, 0.03), vec3(1, 0.7, 0.3), noise.r), 7000);
+    const hot: Node = nits(mix(vec3(1, 0.2, 0.02), vec3(1, 0.62, 0.22), noise.r), 26000);
     m.colorNode = mix(particleLight(tint.rgb, { thickness: 0.55 }), hot, kind.z);
     m.opacityNode = smoothstep(1, 0.15, at.length().add(noise.r.sub(0.5).mul(0.9))).mul(smoothstep(0.15, 0.65, noise.g.add(0.25))).mul(tint.a).mul(select(kind.y.greaterThan(0.5), 1, softEdge(0.35)));
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.visible = false; this.mesh.name = 'Vehicle smoke';

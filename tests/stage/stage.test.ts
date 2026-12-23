@@ -634,3 +634,26 @@ test('the civilian wrist solves for a world grip on a rotated character without 
   }
   mesh.skeleton.dispose();
 });
+
+test('leaving the pub on the lamp tick keeps the lit bulb, then restores it with the hand lowered', () => {
+  const m = missions[9],
+    t = new Timeline(),
+    s = snapshot(m, 'Read the charges');
+  const exit = read(t, m, s, [cue(m, 'pub/lamp')]);
+  assert.ok(exit.notes.find((n) => n.key === 'witness')?.rightHand);
+  assert.equal(exit.notes.find((n) => n.key === 'bulb')?.model, 'headlamp');
+  const join = read(new Timeline(), m, s);
+  assert.equal(join.notes.find((n) => n.key === 'bulb')?.model, 'headlamp');
+  assert.equal(join.notes.find((n) => n.key === 'witness')?.rightHand, undefined);
+});
+
+test('delivery opens the hatch on the replacement vehicle at the live catch', () => {
+  const m = missions[10],
+    s = snapshot(m, 'Open the trunk');
+  const point = s.props!.find((p) => p.id === 'latch')!.position;
+  s.vehicles = [
+    { id: 7, kind: 'sedan', position: [0, 0, 0], health: 0, occupants: [] },
+    { id: 8, kind: 'suburban', position: point, rotation: [0, 0, 0, 1], health: 100, occupants: [] },
+  ] as unknown as Snapshot['vehicles'];
+  assert.equal(read(new Timeline(), m, s).cargo?.id, 8);
+});

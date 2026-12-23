@@ -87,7 +87,7 @@ export const stillWater: Score = (f) => {
       if (d > length) continue;
       // The canopy masks the centre of the wake from the helm. Break
       // the surface alongside the gunwale, converging on the spring.
-      const side = 3.6 * clamp((length - d) / 6);
+      const side = (5.7 + 0.39 * Math.sin(d * 0.36)) * clamp((length - d) / 7);
       f.put(
         'bubbleLine' + i,
         'springBoil',

@@ -1,5 +1,7 @@
 {
   "comment": "First match wins. Exclusions see a leading slash. Rules do not. Mission bounds come from node tools/perf/areas.mjs. Local missions claim shared tiles before Last Mile. Keep the opening landmarks together with their tiles.",
+  "skyline": true,
+  "opening": true,
   "exclude": [
     "^/city/buildings\\.(next|old)/",
     "/raw/", "/sample\\.", "^/army/", "^/city/buildings/heroes/example\\.mesh$", "^/city/buildings/heroes/.*\\.panels$",
@@ -7,6 +9,22 @@
     "^/weapons/[^/]+/(huntingRifleSling|leverActionTaped|revolverOld|rounds)\\.glb$"
   ],
   "rules": [
+    { "match": "^city/buildings/skyline/[4-9]_-?[0-3][.]bin$", "pack": "skyline-east" },
+    { "match": "^city/ground/(colour|relief)[.]bc7$", "pack": "ground-detail" },
+    { "match": "^city/buildings/textures/low/", "pack": "wall-detail" },
+    { "match": "^city/(ground|buildings/textures)/preview/", "pack": "preview", "tiers": ["low"] },
+    { "match": "^city/ground/height[.]bin$", "pack": "height" },
+    { "match": "^city/buildings/index[.]json$", "pack": "height" },
+    { "match": "^city/ground/", "pack": "ground" },
+    { "match": "^city/buildings/heroes/landmark-(heights|zone|oaks|villa|country)-", "pack": "east" },
+    { "match": "^audio/extra[.]bin$", "pack": "sound-rest" },
+    { "match": "^characters/army/siege/", "pack": "siege" },
+    { "match": "^characters/players/(hair_)?aadin[.]", "pack": "player-aadin" },
+    { "match": "^characters/players/(hair_)?dhruv[.]", "pack": "player-dhruv" },
+    { "match": "^characters/players/(hair_)?mohit[.]", "pack": "player-mohit" },
+    { "match": "^characters/players/(hair_)?raghav[.]", "pack": "player-raghav" },
+    { "match": "^weapons/[^/]+/(pistol|dynamite|propane)[.]glb$", "pack": "equipped" },
+    { "match": "^city/buildings/skyline/", "pack": "skyline" },
     { "match": "^city/buildings/heroes/arba(-[^/]+)?\\.mesh$", "pack": "area-01-quiet-hours" },
     { "match": "^city/buildings/heroes/", "pack": "landmarks" },
     { "match": "^audio/(low|medium-high)/", "pack": "music" },

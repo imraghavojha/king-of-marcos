@@ -32,7 +32,7 @@ def occupation(kit, fronts):
             for i in range(n):
                 a, b = i / n, (i + 1) / n
                 for side in (1, -1): m.quad(pt(a, -1), pt(b, -1), pt(b, 1), pt(a, 1), EDGE if i == 0 else FIELD, (0, side, 0))
-            for side in (1, -1): device(m, (0.75, 0.12 * side + 0.02, 0.02), 0.62, (side, 0, 0), (0, 0, 1), 0.01)
+            for side in (1, -1): device(m, (0.75, 0.12 * side + 0.02, 0.02), 0.62, (-side, 0, 0), (0, 0, 1), 0.01)
     # Iron braziers either side of the Quad steps and the south doors, and a barricade of desks behind the west door.
     s = Street(kit); s.count = 5000
     for x, y, z in ((26.9, 2.35, F0 - 0.02), (26.9, -2.35, F0 - 0.02), (4.6, 19.6, 0.12), (-4.6, 19.0, 0.12)):

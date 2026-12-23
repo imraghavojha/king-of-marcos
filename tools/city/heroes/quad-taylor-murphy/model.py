@@ -81,6 +81,10 @@ def fountain(m, w, d, hh):
     m.face(ring(0.78, 0.1), "tileFloor#587a6a@0.1", (0, 0, 1)); m.lathe([(0.05, 0.0), (0.05, 0.35), (0.12, 0.40), (0.0, 0.44)], (0, 0, 0), IRON, 8)
 s.block(CX - 1.0, CY - 1.0, CX + 1.0, CY + 1.0, L[0] - 0.12, L[0] + 0.45, BLUE, draw=fountain)
 for dx, dy in ((-1, -1), (-1, 1), (1, -1), (1, 1)): s.block(*sorted((CX + dx * 2.2, CX + dx * 3.6))[:1], *sorted((CY + dy * 2.2, CY + dy * 3.6))[:1], sorted((CX + dx * 2.2, CX + dx * 3.6))[1], sorted((CY + dy * 2.2, CY + dy * 3.6))[1], L[0] - 0.12, L[0] + 0.22, "stucco#d9d0bc@0.3", top="gravelRoof#4b3a2b@0.6")
+for dx, dy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):  # nandina and ivy, green through the winter
+    p = next(q for q in kit.panels if q.name == "court.0" if dx < 0) if dx < 0 else next(q for q in kit.panels if q.name == "court.1"); m = p.mesh((0, 0, 0), False, "beds")
+    for i in range(6):
+        a = i * 2.4; r = 0.18 + 0.42 * (i % 3) / 2; h_ = 0.45 + 0.13 * (i * 5 % 4); m.lathe([(0.10, 0), (0.30, h_ * 0.35), (0.27, h_ * 0.75), (0.0, h_)], (CX + dx * 2.9 + r * math.cos(a), CY + dy * 2.9 + r * math.sin(a), L[0] + 0.2), ("gravelRoof#4a5a30@0.3", "gravelRoof#5d5a2c@0.3", "gravelRoof#6d4030@0.3")[i % 3], 7)
 for x, y, t in ((CX, CY - 5.9, math.pi), (CX, CY + 5.9, 0), (CX + 5.9, CY - 2.0, -math.pi / 2)): s.bench(x, y, L[0], t)
 b.stairs("court.stair", (CX - 3.0, CY + 6.2, L[0]), (CX + 2.0, CY + 6.2, L[1]), 1.3, 0, "tileFloor#8f3a2c@0.2", BLUE, steps=22, open_sides=(-1,), under=WHITE, build="slab", rail={"top": IRON, "bars": IRON, "steel": True})
 # Rooms round the arcade, on both floors, with red doors.

@@ -6,11 +6,15 @@ The module is a presentation consumer. It never sends input, sets objectives, mo
 
 Each mission has a score under [missions](missions). A score reads the current [Frame](score.ts) and describes visible objects by stable key. The client reconciles that list each frame. An absent item is removed, including its local light or skeleton. Keys describe props, never network entities. A string placement resolves a snapshot prop first, then an authored mission area. A missing mark produces no object. Use explicit props for moving targets. A shot prop's position is its aim point, whereas a use area is often a standing position.
 
-The timeline owns a per-mission map of observed phase names to simulation ticks. The clock uses 30 Hz simulation time, so pausing does not advance a performance. A reset clears the map, characters, transient props and speech. The next snapshot reconstitutes current objective start actions, boss phase entry, prop state, people, ladder state, duel and pickups. A survive objective's replicated progress reconstructs its exact clock, including a batch that delivers multiple cues at once. Script objectives with no elapsed time and optional past branches cannot be reconstructed exactly from those fields. See [the handoff](../../../tests/stage/REPORT.md).
+The timeline uses the 30 Hz simulation tick. A reset clears the previous cues, actors, local lights and speech. A new frame reads the objective, props, people, vehicle pose, boss phase, ladders, duel and pickups. Survival progress gives an absolute clock. At a mid-script join the next unique timed line or mission signal recovers the missing start tick. This correction backdates earlier unconditional signals without republishing old dialogue. A conditional trigger or repeated signal cannot identify the clock. When no script age is replicated there can be an interval of incorrect staging before that first unambiguous cue.
 
-Hero controllers are loaded lazily in [venues.ts](venues.ts). The building API also edits prediction when it changes a set. Until a set is absent from the loaded collision data or its panels have been removed by the host, staging leaves it alone. The theatre and Kellam companion receives its own copy of the Kellam panel centres for the lean. The stage also mounts the stadium, Strahan, Alkek, LBJ, Arba, district and storefront controllers. A collapse, panel break, blackout or reset is delivered to the relevant controller. With the current courthouse bake the deck and striped roof are already on the north side. The controller checks the named awning panels against the bench mark before using that deck. Older packs get a freestanding cloth at the north mark.
+## Buildings and controllers
 
-The glass boat cutaway substitutes a canopy-free index list on the local occupied hull at pitches of −0.06 radians or lower. The hull, a shared draw with another boat, collision and shadow draw stay intact. For a carried person [carry.ts](carry.ts) reads the current shoulder matrix of the render rig. A player without a loaded rig uses the carrier's stance and heading until that socket becomes available.
+[SetState](sets.ts) copies the booleans in snapshot.heroSets. On the first snapshot and after the buildings module restores broken panels, every entry reaches city.showSet or city.hideSet. Subsequent updates send only changes, including distant buildings and new set names. A packet without heroSets leaves the last state intact. These city API calls also update local prediction. Staging makes no independent decisions about collision panels or when an area is cleared.
+
+[Venues](venues.ts) applies the same switches to portable equipment, actors, occupation lights and controller power. The stadium companion takes its tournament or prison option at installation, so a change replaces that controller while retaining incoming damage events. The theatre and Kellam companion receives a private copy of the relevant panel centres for the lean. The courthouse and east block have separate controllers so the forge and courtyard fires can go out independently. Both receive the same power and broken-pane events. The [campus host](campus.ts) reads the Quad and Old Main light lists, culls distant lamps and registers each on/off probe volume only within its room footprint and storey. The animated casting replaces the library’s static bell under its fixed beam.
+
+The vehicle renderer now fades the local glass boat roof. Legacy boats without that controller can still substitute a canopy-free index list at downward pitches of at least 0.06 radians. A shared draw with another boat stays intact. For a carried person [carry.ts](carry.ts) reads the current shoulder matrix of the render rig. A player without a loaded rig uses the carrier's stance and heading until that socket becomes available. [Reach](reach.ts) solves upper arm and forearm rotations for civilian grips in the actor’s local frame, subject to actual arm lengths.
 
 ## Lines
 
@@ -49,6 +53,8 @@ node_modules/.bin/tsc --noEmit -p tests/stage/tsconfig.json
 node --test --experimental-strip-types tests/stage/stage.test.ts
 node tests/stage/shots.mjs 01 02 03 04 05
 node tests/stage/review.mjs 01 03 04 05 06 07 08 09 10 12 15
+tools/heavy.sh node --experimental-strip-types tests/stage/play.mjs 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+TAG=-after tools/heavy.sh node --experimental-strip-types tests/stage/play.mjs 9 8 10 5 2
 node tests/stage/bench.mjs final
 ```
 

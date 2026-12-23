@@ -322,7 +322,7 @@ class Kit:
     def __init__(self, folder):
         self.folder = Path(folder).resolve()
         self.info = json.loads((self.folder / "hero.json").read_text())
-        self.panels, self.names, self.far, self.lights, self.places = [], set(), [], [], []
+        self.panels, self.names, self.far, self.lights, self.places, self.sheets = [], set(), [], [], [], []
         self._ok = set()
 
     def check(self, material):
@@ -370,6 +370,7 @@ class Kit:
         Mesh coordinates are (along, down the slope, out) from the first corner. `drop` names cells to leave open."""
         n = unit(newell(list(corners)))
         if n[2] < 0: n = mul(n, -1)
+        self.sheets.append((list(corners), over, n))
         flat = math.hypot(n[0], n[1])
         down = (n[0] / flat, n[1] / flat)  # the way it falls, seen from above
         yaw = math.atan2(down[1], down[0]) - math.pi / 2

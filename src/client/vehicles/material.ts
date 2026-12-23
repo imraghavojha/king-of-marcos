@@ -36,7 +36,8 @@ export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.Mes
     at.assign(q.mul(reach));
     return vec3(dot(row(0), p), dot(row(1), p), dot(row(2), p));
   })();
-  m.colorNode = vec3(0);
+  // It only takes light away. Its own colour must not count, or fog would turn it into a pale patch.
+  m.colorNode = vec3(0); m.blending = THREE.CustomBlending; m.blendSrc = m.blendSrcAlpha = THREE.ZeroFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendDstAlpha = THREE.OneFactor;
   m.opacityNode = Fn(() => { const d = at.abs().sub(size.xy.sub(0.3)).max(0).length(); return smoothstep(0.75, 0, d).pow(1.4).mul(0.78).mul(size.w); })();
   return m;
 }

@@ -7,7 +7,7 @@ import { GONE, LIVE, STILL } from './material.ts';
 import type { Marks } from './marks.ts';
 import { linear, random } from './paint.ts';
 import type { Pool } from './pool.ts';
-import type { Puffs } from './puffs.ts';
+import type { Blaze, Puffs } from './puffs.ts';
 import { outline, paneAt } from './shape.ts';
 import { Spring } from './spring.ts';
 
@@ -38,8 +38,8 @@ export class Parked {
   readonly spots: Spot[] = []; readonly byId = new Map<number, Spot>(); private readonly cells = new Map<number, Spot[]>();
   private readonly sliding = new Set<Spot>(); private readonly burning = new Set<Spot>(); private changed = new Set<Spot>(); private before: readonly ParkedChange[] | null = null; private readonly old = new Map<number, ParkedChange>();
   private readonly still: Pool; private readonly live: Pool; private readonly stillMarks: Marks; private readonly liveMarks: Marks; private dirty = true; private time = 0;
-  private readonly height: (x: number, z: number) => number; private readonly puffs: Puffs;
-  constructor(still: Pool, live: Pool, stillMarks: Marks, liveMarks: Marks, puffs: Puffs, height: (x: number, z: number) => number) { this.still = still; this.live = live; this.stillMarks = stillMarks; this.liveMarks = liveMarks; this.puffs = puffs; this.height = height; }
+  private readonly height: (x: number, z: number) => number; private readonly puffs: Puffs; private readonly blaze: Blaze;
+  constructor(still: Pool, live: Pool, stillMarks: Marks, liveMarks: Marks, puffs: Puffs, blaze: Blaze, height: (x: number, z: number) => number) { this.still = still; this.live = live; this.stillMarks = stillMarks; this.liveMarks = liveMarks; this.puffs = puffs; this.blaze = blaze; this.height = height; }
 
   /** `mission` null shows the whole town as scenery, for test pages. */
   fill(library: Library, file: ParkedFile, mission: ParkingArea | null): void {
@@ -195,13 +195,14 @@ export class Parked {
     const strong = lit ? 1 - spot.burn / 90 : Math.max(0, 1 - spot.blown / 26);
     if (!lit && spot.blown > 26) { this.quench(spot); return; }
     if (near) {
+      const drawn = lit && this.blaze(v.set(0, model.max.y * 0.6, model.min.z + 0.75).applyMatrix4(spot.body), 0.5 + strong * 0.7, 70000 + spot.id);
       spot.fire ??= render.lights.add({ position: [0, 0, 0], color: 0xff8a3a, candela: 0, radius: 16, flicker: 0.45 });
       v.set(0, model.max.y * 0.62, model.min.z + 0.7).applyMatrix4(spot.body); spot.fire.set({ position: [v.x, v.y + 0.5, v.z], candela: lit ? 500 + strong * 2600 : strong * 900 });
       spot.due += dt * (lit ? 15 + strong * 22 : 5 + strong * 9);
       while (spot.due > 1) {
-        spot.due -= 1; const fire = Math.random() < (lit ? 0.6 : strong * 0.4), wide = lit ? 0.4 + strong * 0.5 : 0.8;
+        spot.due -= 1; const fire = !drawn && Math.random() < (lit ? 0.6 : strong * 0.4), wide = lit ? 0.4 + strong * 0.5 : 0.8;
         const at = new THREE.Vector3((Math.random() - 0.5) * 2 * wide, model.max.y * (0.5 + Math.random() * 0.14), model.min.z + 0.5 + Math.random() * (0.7 + strong * 1.2)).applyMatrix4(spot.body), velocity = new THREE.Vector3((Math.random() - 0.5) * 0.4, fire ? 1.7 : 1.3, (Math.random() - 0.5) * 0.4);
-        puffs.add(fire ? { at, velocity, size: 0.3 + strong * 0.4, grow: 0.35, life: 0.5, color: 0xffa040, alpha: 0.75, lift: 1.6, fire: true } : { at, velocity, size: 0.4, grow: 1.7 + strong, life: 2.6, color: 0x24211f, alpha: 0.3 + strong * 0.2, lift: 0.8 });
+        puffs.add(fire ? { at, velocity, size: 0.3 + strong * 0.4, grow: 0.35, life: 0.5, color: 0xffa040, alpha: 0.75, lift: 1.6, fire: true } : { at, velocity, size: 0.4, grow: 1.7 + strong, life: 2.6, color: 0x24211f, alpha: 0.42 + strong * 0.25, lift: 0.8 });
       }
     } else if (spot.fire) { spot.fire.remove(); spot.fire = null; }
   }

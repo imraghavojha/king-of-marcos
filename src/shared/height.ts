@@ -76,7 +76,7 @@ export class HeightField {
   private readonly rows: Uint32Array;
   private readonly spans: Uint32Array;
 
-  constructor(data: ArrayBuffer) {
+  constructor(data: ArrayBufferLike) {
     const h = new Int32Array(data, 0, 16);
     if (h[0] !== 0x31444d53 || h[1] !== data.byteLength) throw new Error('Invalid ground file');
     let offset = 64;
@@ -256,4 +256,4 @@ export class HeightField {
   }
 }
 const empty: readonly number[] = [];
-export function loadHeight(data: ArrayBuffer) { return new HeightField(data); }
+export function loadHeight(data: ArrayBufferLike) { return new HeightField(data); }

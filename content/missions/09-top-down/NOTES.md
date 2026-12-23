@@ -10,7 +10,7 @@ Start on the roof of the tower and go down while three engines take it apart abo
 - **6–9** Hold the crossing between the two stairwells on eight, attacked from both.
 - **9–11** Shoot the sling of the hill engine from the west window on six. It buys time on every collapse after it.
 - **11–14** Down the stairs to three. Send the guard over the hill bridge. It is too open for you.
-- **14–17** Clear the lobby and get out from under the tower before the last of it comes down. Look back.
+- **14–18** Stop the crew sawing through the second-floor columns, clear the lobby and get to the open car park. The last of the tower falls once you have turned round.
 
 **New** · Trebuchets as the clock. Floors that go once the last person has left them, with the ceiling dust as the only warning.
 
@@ -20,4 +20,4 @@ Start on the roof of the tower and go down while three engines take it apart abo
 
 **Quiet** · The last of a thermos, in the lid. **Memory** · The ranks look up, then run.
 
-**Fit** · Panel ranges in `stages.ts` are generated from the tower's `collapse.json` and a test checks they still match. Falling masonry only hits people with no standing floor in between.
+**Fit** · Panel ranges in `stages.ts` are generated from the tower's `collapse.json` and a test checks they still match. The simulation shields anyone with a standing floor above them.

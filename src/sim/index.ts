@@ -49,8 +49,8 @@ export interface SimOptions {
   parked?: import('../shared/parked.ts').ParkedFile;
   mission?: Mission;
   buildings?: readonly CompiledBuilding[];
-  tiles?: readonly ArrayBuffer[];
-  ground?: HeightField | ArrayBuffer;
+  tiles?: readonly ArrayBufferLike[];
+  ground?: HeightField | ArrayBufferLike;
   capacity?: number;
 }
 export interface Checkpoint {
@@ -108,7 +108,7 @@ export class Game implements Sim {
     if (opts.tiles) for (const tile of opts.tiles) buildings.push(...loadCityTile(tile).buildings);
     this.world = new World(
       appendStructures(buildings, this.mission),
-      opts.ground instanceof ArrayBuffer ? loadHeight(opts.ground) : opts.ground,
+      opts.ground && 'byteLength' in opts.ground ? loadHeight(opts.ground) : opts.ground,
       this.mission.ladders,
     );
     if (opts.parked) this.world.installParked(opts.parked, this.mission);

@@ -64,6 +64,19 @@ async function library(ctx: ClientContext, building: number) {
     return lib;
   };
 }
+// Select the local controller's switch. These names never decide when a
+// building is cleared. The host supplies the value for every named set.
+const occupationSwitch: Record<number, [string, string]> = {
+  2: ['strip-tapo', 'toll'],
+  3: ['strip-tapo', 'camp'],
+  4: ['stadium', 'tournament'],
+  6: ['strahan', 'prison'],
+  10: ['courthouse', 'trial'],
+  12: ['alkek', 'monks'],
+  14: ['quad-grounds', 'camp'],
+  15: ['old-main', 'occupation'],
+};
+
 /** Controllers are imported only for missions which use them. */
 export class Venues {
   private readonly sets = new SetState();
@@ -139,6 +152,7 @@ export class Venues {
   async init(ctx: ClientContext) {
     const m = ctx.level?.mission;
     if (!m) return;
+    this.sets.reset();
     this.day = Number(m.id.slice(0, 2));
     if (!this.day) return;
     this.ctx = ctx;
@@ -292,24 +306,8 @@ export class Venues {
   update(f: Frame, dt: number) {
     const events = this.events;
     const playing = !f.is('complete');
-    const occupied =
-      this.day === 4
-        ? f.shown('stadium', 'tournament', playing)
-        : this.day === 6
-          ? f.shown('strahan', 'prison', playing)
-          : this.day === 12
-            ? f.shown('alkek', 'monks', playing)
-            : this.day === 3
-              ? f.shown('strip-tapo', 'camp', playing)
-              : this.day === 2
-                ? f.shown('strip-tapo', 'toll', playing)
-                : this.day === 10
-                  ? f.shown('courthouse', 'trial', playing)
-                  : this.day === 14
-                    ? f.shown('quad-grounds', 'camp', playing)
-                    : this.day === 15
-                      ? f.shown('old-main', 'occupation', playing)
-                      : playing;
+    const local = occupationSwitch[this.day];
+    const occupied = local ? f.shown(...local, playing) : playing;
     const blackout = !!f.s.lightsOut;
     if (this.square.length) {
       const lit = !blackout && (this.day > 10 || !playing || f.has('freed/square'));

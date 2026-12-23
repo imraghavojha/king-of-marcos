@@ -151,7 +151,7 @@ CROWN = A3(0.012, 1.775, 0.018)
 def cropped_hair(h, style, color, count=1500, seed=3, hat=False):
     """A short cut: clipped at the neck and round the ears, longer on top."""
     side = lambda p: smooth(1.755, 1.68, p[1]); o = np.array([0, 1.675, -0.045]); front = lambda p: smooth(-0.02, -0.10, p[2])
-    top = {"crop": 0.026, "wave": 0.044, "swept": 0.050}[style]
+    top = {"crop": 0.026, "wave": 0.038, "swept": 0.046}[style]
     def flow(p, n):
         d = (p - CROWN) * [1.0, 0.6, 1.0] + [0, -0.012, 0]
         if style == "swept":
@@ -163,7 +163,7 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False):
     keep = None
     if hat and getattr(h, "rim", None) is not None:
         rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.012
-    high = {"crop": 0.26, "wave": 0.42, "swept": 0.34}[style]; lift = lambda p: lerp(high, 0.10, side(p)) * (0.25 if hat else 1); parts = [locks(h, field, int(count * (2.2 if hat else 1)), seed, flow, length, width, lift=lift, press=1.3, gravity=0.30, color=color, keep=keep, curl=0.9 if style == "wave" else 0.12, columns=(0, 6)), locks(h, field, int(count * (0.9 if hat else 0.45)), seed + 1, flow, lambda p, k: length(p, k) * 0.7, width, lift=0.05, gravity=0.3, steps=2, color=tuple(int(c * 0.8) for c in color), keep=keep, columns=(0, 6))]
+    high = {"crop": 0.22, "wave": 0.24, "swept": 0.18}[style]; lift = lambda p: lerp(high, 0.10, side(p)) * (0.25 if hat else 1); parts = [locks(h, field, int(count * (2.2 if hat else 1)), seed, flow, length, width, lift=lift, press=1.3, gravity=0.30, color=color, keep=keep, curl=0.9 if style == "wave" else 0.12, columns=(0, 6)), locks(h, field, int(count * (0.9 if hat else 0.45)), seed + 1, flow, lambda p, k: length(p, k) * 0.7, width, lift=0.05, gravity=0.3, steps=2, color=tuple(int(c * 0.8) for c in color), keep=keep, columns=(0, 6))]
     # Loose ends along the neck and in front of the ears.
     edge = lambda v: np.exp(-((scalp_mask(v) - 0.35) / 0.28) ** 2) * smooth(-0.085, -0.06, v[:, 2]); parts.append(locks(h, edge, int(count * 0.35), seed + 2, flow, lambda p, k: 0.008, lambda p: 0.008, lift=0.12, gravity=0.35, steps=2, color=color, keep=keep, columns=(6, 8), least=0.25)); return parts
 

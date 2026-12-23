@@ -302,7 +302,8 @@ export class Animator {
     const { rig, pose, base } = this, y = s.position[1], hips = wrap(this.angle - wrap(this.yaw - s.yaw)), turn = hips * this.legs, ct = Math.cos(turn), st = Math.sin(turn);
     // Where the clip has its feet, before anything moved the hips.
     v1[0] = pose.root[0]; rig.solve(pose, B.thighL, B.toeR + 1); void base;
-    let down = 0; const target = TARGETS;
+    // The hips follow the lower foot, down or up.
+    let down = 0.42; const target = TARGETS;
     for (let n = 0; n < 2; n++) {
       const f = this.feet[n], foot = f.S === 'L' ? B.footL : B.footR, side = f.S === 'L' ? -1 : 1, o = (foot + 1) * 3, w = this.legs, wide = 0.095 + this.low * 0.03;
       let fx = pose.p[o], fz = pose.p[o + 2]; const height = pose.p[foot * 3 + 1], hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;

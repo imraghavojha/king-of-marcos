@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { ClientContext } from '../../core/context.ts';
-import { expand512 } from './fallback.ts';
+import { loadArray, releasePixels } from '../texture-array.ts';
 import type { DecalSink } from './scars.ts';
 
 const {texture,mix,vec2,vec3,float,int,normalView,cameraViewMatrix,uniform}=tsl;
@@ -11,21 +11,7 @@ export async function loadScans(ctx:ClientContext):Promise<Scans>{
   const bc=ctx.renderer.hasFeature('texture-compression-bc')&&!ctx.params.has('rawGround');
   const read=(path:string)=>ctx.assets.buffer('city/ground/'+path);
   const array=async (name:string)=>{
-    const bytes=await read(name+'.bc7');
-    let map:T.Texture;
-    if(bc){
-      const levels=[];
-      let offset=0;
-      for(let n=1024;n>=1;n>>=1){
-        const length=Math.max(n,4)**2*count;
-        levels.push({width:n,height:n,depth:count,data:new Uint8Array(bytes,offset,length)});
-        offset+=length;
-      }
-      map=new T.CompressedArrayTexture(levels,1024,1024,count,T.RGBA_BPTC_Format);
-    }else{
-      map=new T.DataArrayTexture(expand512(bytes,count),512,512,count);
-      map.generateMipmaps=true;
-    }
+    const map=await loadArray(ctx.assets,'city/ground/'+name+'.bc7','city/ground/preview/'+name+'.bc7',1024,count,bc);
     map.wrapS=map.wrapT=T.RepeatWrapping;
     if(name==='colour') map.colorSpace=T.SRGBColorSpace;
     map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
@@ -34,6 +20,7 @@ export async function loadScans(ctx:ClientContext):Promise<Scans>{
   };
   const [colour,relief,data]=await Promise.all([array('colour'),array('relief'),read('macro.bin')]);
   const macro=new T.DataTexture(new Uint8Array(data),512,512);
+  releasePixels(macro);
   macro.wrapS=macro.wrapT=T.RepeatWrapping;
   macro.magFilter=T.LinearFilter;macro.minFilter=T.LinearMipmapLinearFilter;
   macro.generateMipmaps=true;macro.needsUpdate=true;

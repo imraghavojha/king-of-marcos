@@ -3,7 +3,7 @@ import type { AssetStore } from '../core/context.ts';
 
 /** Offset, bytes, seconds. */
 type Blob_ = [offset: number, bytes: number, seconds: number];
-export interface SoundEntry { loop: number; v: Blob_[] }
+export interface SoundEntry { extra?: boolean; loop: number; v: Blob_[] }
 export interface SpeechEntry { v: Blob_; text: string; group: string; lang: string }
 export interface SectionEntry { len: number; bar: number; full: Record<string, [number, number]>; low: Record<string, [number, number]> }
 export interface SoundManifest {
@@ -22,6 +22,7 @@ export class Bank {
   private readonly sounds = new Map<string, Sound>();
   private sfx: ArrayBuffer | null = null;
   private voice: ArrayBuffer | null = null;
+  private more?: Promise<ArrayBuffer>;
   private readonly scores = new Map<string, Promise<ArrayBuffer>>();
   private held = 0;
   private clock = 0;
@@ -78,11 +79,14 @@ export class Bank {
     if (!sound) return Promise.resolve();
     if (sound.pending) return sound.pending;
     if (sound.buffers.every((b) => b)) return Promise.resolve();
-    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.manifest.sfx[id].v, store = speech ? this.voice : this.sfx;
+    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.manifest.sfx[id].v;
+    const store = speech ? this.voice : this.manifest.sfx[id].extra
+      ? (this.more ??= Promise.resolve(this.assets.afterStart).then(() => this.assets.buffer('audio/extra.bin')).catch(e => { this.more = undefined; throw e; }))
+      : this.sfx;
     if (!store) return Promise.resolve();
     sound.pending = Promise.all(blobs.map(async ([at, bytes], i) => {
       if (sound.buffers[i]) return;
-      const buffer = await this.ac.decodeAudioData(store.slice(at, at + bytes));
+      const buffer = await this.ac.decodeAudioData((await store).slice(at, at + bytes));
       sound.buffers[i] = buffer;
       const size = buffer.length * buffer.numberOfChannels * 4;
       sound.bytes += size;

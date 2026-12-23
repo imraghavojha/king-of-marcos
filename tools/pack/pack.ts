@@ -18,7 +18,7 @@ const MIN = 2 << 20, SPREAD = 4 << 20, MAX = 16 << 20;
  */
 const cutsAfter = (path: string, size: number) => parseInt(hash(path).slice(0, 8), 16) / 2 ** 32 < size / SPREAD;
 
-interface Rules { exclude: string[]; rules: { match: string; pack?: string; tiers?: TierName[] }[]; areas: Record<string, [number, number, number, number]> }
+interface Rules { opening?: boolean; skyline?: boolean; exclude: string[]; rules: { match: string; pack?: string; tiers?: TierName[] }[]; areas: Record<string, [number, number, number, number]> }
 export interface PackOptions { built: string; dist: string; rules: Rules; log?: (line: string) => void }
 
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex').slice(0, 32);
@@ -60,6 +60,19 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
   const skip = rules.exclude.map((r) => new RegExp(r)), areaOf = await cityAreas(built, rules.areas);
   const paths = (await list(built)).filter((p) => !skip.some((r) => r.test(`/${p}`)));
 
+  const generated = new Map<string, Buffer>();
+  if (rules.skyline && paths.includes('city/buildings/index.json')) {
+    const { bakeSkyline } = await import('./skyline.ts');
+    await bakeSkyline(built, generated);
+  }
+  if (rules.opening) {
+    const { openingAssets } = await import('./opening.ts');
+    await openingAssets(built, paths, generated);
+  }
+  const existing = new Set(paths);
+  for (const path of generated.keys()) if (!existing.has(path)) paths.push(path);
+  paths.sort();
+
   // A file wanted by two of the three tiers is stored once and listed under both.
   const groups = new Map<string, { pack: string; tiers: (TierName | 'all')[]; paths: string[] }>();
   for (const path of paths) {
@@ -82,7 +95,7 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
       parts = []; names = []; size = 0;
     };
     for (const path of group.paths) {
-      const raw = await readFile(join(built, path));
+      const raw = generated.get(path) ?? await readFile(join(built, path));
       // Textures and meshes are already compressed. Keep gzip only where it helps enough to pay for unpacking.
       const small = raw.length > 512 ? gzipSync(raw, { level: 7 }) : raw, use = small.length < raw.length * 0.85 ? small : raw;
       if (size && size + use.length > MAX) await flush();

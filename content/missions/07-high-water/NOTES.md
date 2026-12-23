@@ -10,9 +10,9 @@ The army drained the river to march down it, so the way to stop the march is to 
 - **6–8** Hold the west bank. The men in the channel cannot climb to you. Their archers can reach you, so keep moving.
 - **8–11** Cross the riverbed past what people dropped in it, climb the last plate, pull the middle pin and stop the engineers bracing the rest.
 - **11–13** Pull the last pin and get off the riverbed. There is no clock. Birds leave the trees upstream, and then it comes.
-- **13–16** Throw a line to a man in the water, finish the men cut off on the east bank and walk back up to the sound of the river.
+- **13–16** Throw a line to a man in the water, take the bandstand where a drum still holds the cut-off men together, finish the bridgehead and stand at the water while it settles.
 
-**New** · Sappers, siphoneers, fire pots, engineers, pavises and longbows. A drained reach, and one wave.
+**New** · Hookmen on the dam, sappers, siphoneers, fire pots, engineers, pavises and longbows. A drained reach, and one wave.
 
 **Optional** · Two crossings with different fights. The pins can be pulled from the deck or from the bed.
 

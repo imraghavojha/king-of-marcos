@@ -170,10 +170,12 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
     for (const geometry of old) geometry.dispose();
   }
 
-  const mission = ctx.level?.mission, first = new Set([...(mission ? wanted(mission) : DETAILED), ...INSTANCED]);
+  const mission = ctx.level?.mission, first = new Set<WeaponId>(ctx.assets.afterStart
+    ? [mission?.weapons?.[0] ?? 'pistol', ...INSTANCED] : [...(mission ? wanted(mission) : DETAILED), ...INSTANCED]);
   await Promise.all(DETAILED.filter((id) => first.has(id)).map(load));
   void (async () => {
     // One at a time, so that play stays smooth. A weapon that fails to arrive keeps its simple model.
+    if (ctx.assets.afterStart) await ctx.assets.afterStart;
     for (const id of DETAILED) if (!first.has(id)) await load(id).catch((error) => console.error(`Weapon ${id}`, error));
     textures.dispose();
   })();
