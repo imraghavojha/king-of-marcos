@@ -3,9 +3,10 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { missionFor } from '../../content/missions/campaign.ts';
-import { INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
+import { INDEX_PATH, tilePath, cutGround } from '../../src/shared/city-load.ts';
 import { missionTiles } from '../../src/shared/mission-tiles.ts';
-import { GROUND_PATH } from '../../src/shared/height.ts';
+import { GROUND_PATH, loadHeight } from '../../src/shared/height.ts';
+import { PARKED_PATH } from '../../src/shared/parked.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { Game } from '../../src/sim/index.ts';
 import { pilot as opening } from '../../tests/missions/opening-pilot.ts';
@@ -17,8 +18,10 @@ import { arguments_ } from '../bench/page.mjs';
 
 const args = arguments_(), out = args.out ?? 'refs/perf/clips';
 mkdirSync(out, { recursive: true });
-const bytes = path => new Uint8Array(readFileSync('assets/built/' + path)).buffer;
-const ground = bytes(GROUND_PATH), index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH));
+const root = (args.assets ?? 'assets/built') + '/';
+const bytes = path => new Uint8Array(readFileSync(root + path)).buffer;
+const height = bytes(GROUND_PATH), index = JSON.parse(readFileSync(root + INDEX_PATH));
+const parked = JSON.parse(readFileSync(root + PARKED_PATH));
 const skill = Number(args.skill ?? 1), seed = Number(args.seed ?? 1), players = CHARACTERS.slice(0, Number(args.players ?? 4)).map((character, id) => ({ character, id, name: character }));
 const length = Math.ceil(Number(args.frames ?? 120) / 2);
 function weight(e) {
@@ -34,7 +37,9 @@ for (const id of CAMPAIGN) {
   const n = Number(id.slice(0, 2));
   if (args.missions && !args.missions.split(',').map(Number).includes(n)) continue;
   const mission = await missionFor(id), tiles = missionTiles(index, mission).map(t => bytes(tilePath(t)));
-  const game = new Game({ mission: id, seed, players }, { mission, ground, tiles });
+  const ground = loadHeight(height);
+  cutGround(ground, index.cuts);
+  const game = new Game({ mission: id, seed, players }, { mission, ground, tiles, cityIndex: index, parked });
   const bot = n <= 5 ? { input: opening(mission, skill, seed, game.world) }
     : n <= 10 ? { input: middle(mission, plans[n] ?? {}, skill, seed, game.world) }
     : end(mission, skill, seed, true, game.world, navigator(game.world));

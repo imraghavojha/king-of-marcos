@@ -4,12 +4,12 @@
  "slug": "landmark-ella",
  "panels": 92,
  "triangles": {
-  "near": 22838,
-  "glass": 8,
+  "near": 26444,
+  "glass": 290,
   "inside": 0,
   "far": 46
  },
- "raw": 1568376,
- "gzip": 300456,
+ "raw": 1827397,
+ "gzip": 84285,
  "notes": []
 }

@@ -1,7 +1,7 @@
 import { pitched } from './ridge.mjs';
 import { sides, PI, max, min, bronze, bone } from '../theatre-center/kit.mjs';
 import { stone, slate, glass, pane, stoneArch, letters, red, cream, gable, doorPair } from './parts.mjs';
-export function river({ s, v, e, q, cap, H, height, m, top, dz, level }) {
+export function river({ s, v, e, q, cap, H, height, m, top, dz, level, passage }) {
   const { type, sign } = v,
     small = v.info.storeys === 1;
   const xs = s.footprints[0].map((p) => p[0]),
@@ -49,7 +49,7 @@ export function river({ s, v, e, q, cap, H, height, m, top, dz, level }) {
       for (let t of sides) p.box(2.3 * t, 0.74, height * 0.49, 0.36, 0.41, height, type === 'zone' ? 'paint#607b8c' : red);
     }
   }
-  doorPair(q.at(0, 0.11), 2.21, bronze);
+  if (!passage) doorPair(q.at(0, 0.11), 2.21, bronze);
   if (sign) {
     const f = q.at(4.9, 3.8);
     f.box(0, 0, 0.87, 4.84, 0.41, 1.95, stone);

@@ -28,8 +28,10 @@ export const areas = {
   viewNW: mark([579.9, -32, 73.5], 3), viewSW: mark([580.5, -32, 90.45], 3), viewSE: mark([617.5, -32, 89.1], 3), viewNE: mark([616.9, -32, 72.1], 3),
   /** All three pairs of lobby doors. */
   anyDoor: mark([627, -36.11, 79], 11),
-  /** Between the freed people and the lobby, clear of where the scoreboard comes down. */
-  eastLine: mark([606, -36.05, 81], 5),
+  /** Behind the fallen scoreboard, between the two eastern pens. */
+  fort: mark([602.4, -36.05, 81.2], 3.4), fortNorth: mark([603.4, -36.05, 78.6], 2), fortSouth: mark([603.4, -36.05, 84], 2),
+  /** Upper west seats. The tunnel, the court and the clock are all below. The rows in front of it fold. */
+  perch: mark([577, -30.6, 87], 4.5, 3),
   shelter: mark([612.5, -36.11, 80], 3),
   footNW: mark([587.703, -36.11, 73.177]),
   footSW: mark([588.327, -36.11, 90.166]),
@@ -41,7 +43,9 @@ export const areas = {
   northGate: mark([599.583, -36.11, 41.312], 3),
   /** West of the loading dock, where the army stands in view. */
   yard: mark([546, -37.44, 81.5], 6, 8),
-  scorer: mark([598.71, -36.05, 79.3], 2),
+  /** On the sideline, by the freed people. The table stands between this mark and the seats. */
+  scorer: mark([605.9, -36.05, 83.2], 2),
+  pins: mark([580.4, -31.95, 90.4], 2),
   gateNW: mark([597.4, -36.05, 74.7], 2.2),
   gateSW: mark([597.9, -36.05, 88], 2.2),
   gateNE: mark([599.5, -36.05, 72.5], 2.2),
@@ -53,7 +57,10 @@ export const areas = {
 /** Panels of the prison and the hall that the mission breaks. */
 export const gates = { NW: 499, SW: 504, NE: 509, SE: 514 };
 export const scoreboard = 276;
+/** The lower rows. The upper ones and both aisles stay. */
 export const westSeats = [279, 285, 290];
+/** The soldiers' table, under the scoreboard. */
+export const mess = [531, 532, 533];
 
 const y = -36.05, floor = -36.11, hub: Vec3 = [610.3, floor, 80.1];
 /** From each pen to its own place by the east stand, in legs a walker can take in a straight line. */

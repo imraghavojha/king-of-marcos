@@ -32,10 +32,7 @@ for (const v of survey) {
     const { building, meshes, notes } = await buildHero(slug, v.i);
     const bytes = writeMeshes(meshes),
       panels = new Uint8Array(packTile([building]));
-    const target = 'assets/built/city/buildings/heroes/' + slug;
-    fs.writeFileSync(target + '.mesh.tmp', bytes);
-    fs.renameSync(target + '.mesh.tmp', target + '.mesh');
-    fs.writeFileSync(target + '.panels', panels);
+    // Only the city publisher may swap shared tile, panel and mesh files.
     const row = {
       key,
       group,
@@ -58,3 +55,8 @@ console.log(
   'Total bytes',
   records.reduce((s, r) => s + r.gzip, 0),
 );
+
+if (records.length && !process.exitCode && !process.env.MODEL_ONLY) {
+  const { publish } = await import('../../buildings/compile.ts');
+  await publish(records.map((r) => r.slug));
+}

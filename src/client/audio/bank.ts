@@ -97,6 +97,9 @@ export class Bank {
 
   /** One stem of a music section, decoded. Not kept here: the player lets go of it when it has sounded. */
   async stems(cue: string, index: number): Promise<Record<string, AudioBuffer>> {
+    // Title warm-up can run long enough to trigger a gameplay cue. On a
+    // fresh install keep its music shard out of the critical download.
+    if (this.assets.afterStart) await this.assets.afterStart;
     const low = this.tier === 'low', folder = low ? 'low' : 'medium-high', section = this.manifest.music![cue][index];
     let file = this.scores.get(cue);
     if (!file) {

@@ -4,12 +4,12 @@
  "slug": "landmark-tree-c28954",
  "panels": 21,
  "triangles": {
-  "near": 3086,
+  "near": 3568,
   "glass": 8,
   "inside": 0,
   "far": 16
  },
- "raw": 212544,
- "gzip": 44008,
+ "raw": 243529,
+ "gzip": 18429,
  "notes": []
 }

@@ -9,6 +9,7 @@ const ROW: Record<string, number> = { liveoak: 0, redoak: 1, pecan: 2, elm: 2, c
 /** Loose leaves, bark chips, bullet scars, dust and flames that belong to plants. All pooled, no allocation while running. */
 export class Particles {
   readonly solid: THREE.Mesh; readonly glow: THREE.Mesh;
+  private cold = true;
   private readonly count: number; private next = 0; private live = 0;
   private readonly a: THREE.InstancedBufferAttribute; private readonly b: THREE.InstancedBufferAttribute; private readonly c: THREE.InstancedBufferAttribute;
   private readonly velocity: Float32Array; private readonly life: Float32Array; private readonly floor: Float32Array;
@@ -56,7 +57,13 @@ export class Particles {
     if (this.fires) {
       this.fires = 0; for (let i = 0; i < 96; i++) if (this.flife[i] > 0) { const o = i * 4, age = (this.fb.array[o + 1] += dt / this.flife[i]), smoke = this.fb.array[o] > 0; if (age >= 1) { this.flife[i] = 0; this.fa.array[o + 3] = 0; } else { this.fa.array[o] += wind[0] * dt * 0.4; this.fa.array[o + 2] += wind[2] * dt * 0.4; this.fa.array[o + 1] += dt * (smoke ? 0.6 : 0.9); if (smoke) this.fa.array[o + 3] += dt * 1.2; this.fires = 1; } } this.fa.needsUpdate = this.fb.needsUpdate = true;
     }
-    this.glow.visible = this.fires > 0; if (!this.live) return; this.live = 0; let moving = false;
+    // The first leaf used to compile a new pipeline during play. Empty
+    // instances have zero size, so both pools can visit the title frame.
+    const warm = this.cold;
+    this.cold = false;
+    this.glow.visible = warm || this.fires > 0;
+    if (!this.live) { this.solid.visible = warm; return; }
+    this.live = 0; let moving = false;
     for (let i = 0; i < this.count; i++) {
       if (this.life[i] <= 0) continue; this.live = 1; const o = i * 4, q = i * 3, kind = this.c.array[o]; if (kind === 2) continue; this.life[i] -= dt; if (this.life[i] <= 0) { this.a.array[o + 3] = 0; moving = true; continue; }
       if (this.a.array[o + 1] <= this.floor[i]) continue; moving = true; const v = this.velocity;

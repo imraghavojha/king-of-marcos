@@ -13,7 +13,7 @@ from hero_kit import Hero, ROOT
 cream = "stucco#e2d6b7"
 white = "paint#e5e3dd"
 black = "paint#333239"
-steel = "steel#bcc2c4"
+steel = "steel#b9bfc1@0.008"
 wood = "planks#836042"
 oak = "woodFloor#b57943"
 stone = "concreteWorn#bcb4a4"
@@ -44,6 +44,7 @@ class Site(Hero):
         self.groups = {}
         self.windows = []
         self.actors = []
+        self.metal = []
         self.detail = {}
         self.base = self.info["groundMin"] - self.info["origin"][1] - 0.24
 
@@ -161,7 +162,7 @@ class Site(Hero):
         top=2.75,
         bars=(1, 0),
         width=None,
-        back="plaster#e2dace",
+        back="paint#dbcdb3@0.018",
         th=0.24,
     ):
         x, y = [(u + v) / 2 for u, v in zip(A, B)]
@@ -221,6 +222,10 @@ class Site(Hero):
         return p
 
     def save(self):
+        if self.folder.name[6:] in {"tapo", "burger", "coffee", "exxen", "stripes", "drive", "chicken"}:
+            from access import build
+
+            build(self)
         for (p, inside), parts in self.detail.items():
             bm = bmesh.new()
             slots = {}
@@ -287,6 +292,7 @@ class Site(Hero):
                     routes=self.routes,
                     windows=[[ids[k], *v] for k, *v in self.windows],
                     actors=[[ids[k], *v] for k, *v in self.actors],
+                    metal=[[ids[k], *v] for k, *v in self.metal],
                 ),
                 indent=1,
             )

@@ -1,10 +1,11 @@
-import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
+import type { Action, Mission, MissionContext, Objective, Spawn } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, building, gates, scoreboard, start, toShelter, toStar, westSeats } from './places.ts';
+import { areas, building, gates, mess, scoreboard, start, toShelter, toStar, westSeats } from './places.ts';
+import { board, settle } from './board.ts';
 import { walk } from './walkers.ts';
 import { lines } from './lines.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { mark, since } from './host.ts';
+import { host, mark, since } from './host.ts';
 
 type Side = keyof typeof gates;
 const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
@@ -21,13 +22,22 @@ const answer: Record<Side, Action[]> = {
 };
 const upstairs = (c: MissionContext) => ['viewNW', 'viewSW', 'viewNE', 'viewSE'].some((a) => c.inside(a));
 
+/** The board lands a moment after its cable goes, and from then on it is the only solid thing on the court. */
+function drop(c: MissionContext) {
+  if (c.used('winch')) mark(c, 'board/drop');
+  if (since(c, 'board/drop') > 1.4 && !c.prop('board')?.active) c.act({ setProp: 'board', active: true });
+  settle(host(c).world, !!c.prop('board')?.active);
+}
+/** Whoever comes through the lobby in the dark. They leave together when the horn goes. */
+const night = (at: string, unit: Spawn['unit'], count: number): Action => ({ spawn: { at, unit, count, group: 'night' } });
+
 const climb = (id: string, begin: Action[]): Objective => ({
   id, kind: 'script', area: id === 'Cross the lobby' ? 'viewNE' : 'viewSW', next: 'Watch the roll call', start: begin,
   update(c) { if (upstairs(c)) c.act({ goto: 'Watch the roll call' }); },
 });
 
 export default {
-  id: '06-home-court', day: 4, contingent: 'pilgrims', start, yaw: Math.PI / 2, areas,
+  id: '06-home-court', day: 4, contingent: 'pilgrims', start, yaw: Math.PI / 2, areas, structures: [board],
   setup: [
     { weather: 'overcast', hour: 15.2 },
     { spawn: { at: 'front', unit: 'levy', count: 3, pose: 'guard', group: 'porch' } },
@@ -36,18 +46,20 @@ export default {
     { spawn: { at: 'court', unit: 'levy', count: 8, pose: 'eat', group: 'mess', fixed: true } },
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true } },
     { spawn: { at: 'yard', unit: 'levy', count: 320, yaw: -Math.PI / 2, pose: 'guard', group: 'host', fixed: true } },
-    ...sides.map((s): Action => ({ person: held[s], kind: s === 'SW' ? 'wounded' : 'prisoner', at: ('cell' + s) as keyof typeof areas, hideAt: 'shelter' })),
+    ...sides.map((s): Action => ({ person: held[s], kind: 'prisoner', at: ('cell' + s) as keyof typeof areas, hideAt: 'shelter' })),
     ...others.map((o): Action => ({ person: o.id, kind: 'prisoner', at: o.at, hideAt: 'shelter' })),
     ...sides.map((s) => enable('cell/' + s, false)),
-    enable('pins', false), enable('winch', false),
+    enable('pins', false), enable('winch', false), enable('board', false),
   ],
   props: [
     ...sides.map((s) => ({
       id: 'cell/' + s, at: 'gate' + s, via: 'use' as const, radius: 2.4,
       actions: [{ collapse: building, panels: [gates[s]] }, { person: held[s], mode: 'hide' as const }, ...others.filter((o) => o.pen === s).map((o): Action => ({ person: o.id, mode: 'hide' })), ...answer[s]],
     })),
-    { id: 'pins', at: 'footSW', via: 'use', radius: 3, actions: [{ collapse: building, panels: westSeats }, cue('seats/drop')] },
-    { id: 'winch', at: 'display', via: 'shot', radius: 2.6, actions: [{ collapse: building, panels: [scoreboard] }, cue('board/fall')] },
+    { id: 'pins', at: 'pins', via: 'use', radius: 3, actions: [{ collapse: building, panels: westSeats }, cue('seats/drop')] },
+    { id: 'winch', at: 'display', via: 'shot', radius: 2.6, actions: [{ collapse: building, panels: [scoreboard, ...mess] }, cue('board/fall')] },
+    // Not a target. It says that the board is down, to the client as well.
+    { id: 'board', at: 'court', via: 'shot', radius: 0.001, repeat: true, actions: [] },
   ],
   objectives: ([
     {
@@ -86,25 +98,38 @@ export default {
     passage('Bar the loading door', 'dock', 32, 'Make the place ready', [cue('host/turn'), lines.shut, { reward: 'heal', at: 'dock' }], [
       after(7, men('concourse', 'levy', 3, false)), after(20, men('concourse', 'hookman')), after(28, cue('dock/barred')),
     ], { checkpoint: true }),
-    passage('Make the place ready', 'court', 48, 'Hold the west side', [cue('court/sweep'), enable('pins'), enable('winch'), { reward: 'ammo', at: 'scorer' }, { reward: 'heal', at: 'footSE' }], [
-      after(12, lines.pins), after(26, cue('court/water')), after(40, cue('dock/ram')),
-    ]),
-    // West: a smoke screen walks a shield wall under the scoreboard, then onto seats that fold.
-    passage('Hold the west side', 'court', 84, 'Catch your breath', [cue('dock/breaks'), { reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'footSW' }, men('concourse', 'censer'), men('concourse', 'manAtArms', 2, false)], [
-      after(18, men('aisleNW', 'crossbowman', 1, false)), after(34, { reward: 'ammo', at: 'scorer' }), after(32, men('aisleSW', 'levy', 3), men('aisleNW', 'levy', 3)), after(52, men('concourse', 'spearman', 2, false), men('concourse', 'priest'), { reward: 'ammo', at: 'scorer' }),
-      after(68, men('footNW', 'penitent', 2, false)),
+    passage('Make the place ready', 'fort', 28, 'Shoot the scoreboard down', [cue('court/sweep'), { reward: 'ammo', at: 'fortNorth' }, { reward: 'heal', at: 'fortSouth' }], [after(12, cue('court/water')), after(22, cue('dock/ram'))]),
+    {
+      id: 'Shoot the scoreboard down', kind: 'script', area: 'fort', start: [enable('winch'), lines.cable],
+      triggers: [after(16, cue('dock/ram'))],
+      update(c) {
+        // Nobody waits for a party that will not shoot. The door goes and takes the cable with it.
+        if (c.elapsed > 26 && !c.used('winch')) host(c).runtime.activate(host(c).mission.props!.findIndex((q) => q.id === 'winch'));
+        if (since(c, 'board/drop') > 3) c.act({ goto: 'Hold behind the scoreboard' });
+      },
+    },
+    // A fixed line. Everything comes from the west, straight at the board, first behind smoke and then behind shields.
+    passage('Hold behind the scoreboard', 'fort', 100, 'Catch your breath', [cue('dock/breaks'), { reward: 'heal', at: 'fortNorth' }, men('concourse', 'censer'), men('concourse', 'manAtArms', 2, false)], [
+      after(16, men('aisleNW', 'crossbowman', 1, false)), after(28, men('concourse', 'pavise', 2, false), men('concourse', 'levy', 3, false), { reward: 'ammo', at: 'fortSouth' }), after(48, men('concourse', 'spearman', 2, false), men('concourse', 'priest')),
+      after(62, men('footNW', 'penitent', 3, false), { reward: 'ammo', at: 'fortNorth' }), after(80, men('concourse', 'knight', 1, false), men('aisleSW', 'levy', 4, false)),
     ], { checkpoint: true }),
-    passage('Catch your breath', 'scorer', 34, 'Hold the lobby side', [cue('court/quiet'), { reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'scorer' }], [
-      after(10, cue('court/ball')), after(28, cue('lobby/glass')),
+    // The hall goes dark one bank at a time, until the only light left is the clock on the board they shot down.
+    passage('Catch your breath', 'fort', 30, 'Get up in the seats', [cue('court/quiet'), { reward: 'ammo', at: 'fortNorth' }], [
+      after(8, cue('court/ball')), after(16, cue('strahan/dark')), after(20, cue('clock/start')), after(24, cue('lobby/glass'), lines.seats),
     ]),
-    // East: the threat comes from above and below at once, with hooks to pull anyone off the seats.
-    passage('Hold the lobby side', 'eastLine', 80, 'Carry him to the lockers', [{ reward: 'heal', at: 'footSW' }, { reward: 'ammo', at: 'scorer' }, men('aisleNE', 'climber', 3, false)], [
-      after(18, men('lobby', 'levy', 5, false)), after(36, men('footSE', 'hookman', 2), men('footNE', 'netter'), { reward: 'ammo', at: 'scorer' }), after(54, men('lobby', 'knight', 1, false), { reward: 'heal', at: 'footSE' }),
-      after(66, men('aisleNE', 'penitent', 3)),
-    ], { checkpoint: true }),
+    { id: 'Get up in the seats', kind: 'reach', area: 'perch', checkpoint: true, start: [cue('strahan/dark'), cue('clock/start'), enable('pins'), { reward: 'ammo', at: 'perch' }, { reward: 'heal', at: 'viewSW' }, night('lobby', 'levy', 4)] },
+    // From above and in the dark. They cross the light of the clock to reach the aisles, and the rows below fold under them.
+    {
+      id: 'Fight from the seats', kind: 'survive', area: 'perch', seconds: 80, checkpoint: true, start: [cue('strahan/dark'), cue('clock/run'), night('lobby', 'levy', 3)],
+      triggers: [
+        after(14, night('lobby', 'levy', 4), night('lobby', 'crossbowman', 1)), after(28, night('footSE', 'hookman', 1), night('lobby', 'spearman', 2), { reward: 'ammo', at: 'perch' }), after(44, night('lobby', 'knight', 1), night('lobby', 'levy', 4)), after(58, night('footNE', 'penitent', 3)), after(66, night('lobby', 'levy', 5)),
+      ],
+      finish: [cue('strahan/power'), cue('clock/zero'), { group: 'night', pose: 'flee' }, enable('pins', false)],
+    },
     {
       id: 'Carry him to the lockers', kind: 'script', area: 'lockers', checkpoint: true,
-      start: [lines.lockers, { person: 'hurt', kind: 'wounded', at: 'gateSW', hideAt: 'lockers' }, { reward: 'ammo', at: 'lockers' }],
+      start: [lines.same, { person: 'hurt', kind: 'wounded', at: 'gateSW', hideAt: 'lockers' }, { reward: 'ammo', at: 'lockers' }],
+      triggers: [after(5, lines.lockers)],
       update(c) {
         const p = c.nearest('gateSW');
         if (p && !p.carrying && !c.used('hurt') && c.inside('gateSW')) c.act({ person: 'hurt', mode: 'carry', player: p.id });
@@ -119,6 +144,7 @@ export default {
   ] satisfies Objective[]).map((o): Objective => ({
     ...o,
     update(c) {
+      drop(c);
       if (o.id === 'Walk out the front') walk(c, 'star', toStar, 0.5);
       else walk(c, 'shelter', toShelter);
       if ('update' in o) o.update?.(c);

@@ -48,7 +48,7 @@ export const reversal: Objective[] = [
     start: [{ signal: 'hall/lock' }, { reward: 'ammo', at: 'west' }],
   },
   {
-    id: 'Clear the lower hall',
+    id: 'Enter the west foyer',
     kind: 'reach',
     area: 'arch',
     start: [

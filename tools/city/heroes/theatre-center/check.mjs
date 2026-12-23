@@ -34,7 +34,7 @@ for (const slug of process.argv.slice(2)) {
               .nearby(x, z)
               .filter((k) => {
                 const b = world.boxes[k].panel;
-                return world.hp[k] && Math.hypot(b.center[0] - x, b.center[2] - z) < 3 && Math.abs(b.center[1] - y) < 2;
+                return world.active(k) && Math.hypot(b.center[0] - x, b.center[2] - z) < 3 && Math.abs(b.center[1] - y) < 2;
               })
               .slice(0, 8),
           );
@@ -97,15 +97,15 @@ for (const slug of process.argv.slice(2)) {
     const fx = { random: () => 0.5, events: [], crush() {} };
     const stages = [];
     for (const { name, ids } of site.stages) {
-      const pre = world.hp.slice();
+      const pre = world.hp.slice(0, b.panels.length);
       applyStage(world, fx, b.id, site, stages.length);
       const gone = Array.from(pre.keys()).filter((i) => pre[i] && !world.hp[i]);
-      console.log(name, gone.length, 'removed', world.hp.filter((v) => v > 0).length, 'standing');
+      console.log(name, gone.length, 'removed', world.hp.slice(0, b.panels.length).filter((v) => v > 0).length, 'standing');
       stages.push({ name, ids, fallen: gone });
       if (name !== 'final') {
         for (const i of gone) if (b.panels[i].storey < 5 || site.protected.includes(i)) throw Error('premature collapse ' + i);
         site.routes.filter((r) => r.name.startsWith('Core')).forEach((r) => check(r, true));
-      } else if (world.hp.some((v) => v > 0)) throw Error('final failed');
+      } else if (world.boxes.some((_, i) => world.active(i))) throw Error('final failed');
     }
     fs.writeFileSync(dir + 'collapse.json', JSON.stringify(stages, null, 1) + '\n');
   }

@@ -1,10 +1,11 @@
 // Full solo-worker run in the muted bench browser. Retain every input tick,
 // pace delivery against rendered frames and encode only the browser picture.
 // node tests/missions/c-film.mjs 15 1 1 8
-import { open } from '../../tools/bench/page.mjs';
+
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import {record} from '../../content/missions/campaign.ts';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 const [num = '15', skill = '1', seed = '1', batch = '8', tag = ''] = process.argv.slice(2);
 const mission = CAMPAIGN[Number(num) - 1];
@@ -12,6 +13,9 @@ const dir = 'tests/missions/c-footage';
 mkdirSync(dir, { recursive: true });
 const base = dir + '/' + mission + tag;
 const query = 'play&mission=' + mission + '&tier=high&seed=' + seed;
+process.env.GAME_ROOT=process.cwd();
+process.env.GAME_CACHE='/tmp/c-film-cache-'+num;
+const {open}=await import('../../tools/bench/page.mjs');
 const session = await open({ query, size: '960x540' });
 const { page } = session;
 const t0 = Date.now();
@@ -25,7 +29,18 @@ function note(s) {
 }
 try {
   if (!(await page.evaluate(() => !!window.__game?.ready))) throw Error('client did not initialize');
+  if(num==='15'&&process.env.HOMECOMING){
+    // Seed only this temporary bench profile. No gameplay state is
+    // edited after the new client's first input.
+    const decisions=process.env.HOMECOMING.split(',');
+    const campaign=decisions.reduce(record,{});
+    note('campaign '+JSON.stringify(campaign));
+    await page.evaluate(campaign=>localStorage.setItem('kom-save',JSON.stringify({campaign})),campaign);
+    await page.reload();
+    await page.waitForFunction(()=>window.__game?.ready,null,{timeout:100000});
+  }
   await page.evaluate(() => window.__game.pause(true));
+  await page.waitForFunction(()=>window.__game.modules.find(m=>m.name==='buildings')?.settled??true,null,{timeout:60000}).catch(()=>note('building wait timed out'));
   await page.waitForTimeout(900);
   page.on('console', (m) => {
     if (m.text().startsWith('PLAY ')) appendFileSync(base + '.log', count + ' ' + m.text() + '\n');
@@ -97,7 +112,7 @@ try {
         was = 0,
         stalled = 0,
         last = [],
-        retries = 0;
+        retries = 0, downs=0;
       const answer = predictor.answer.bind(predictor);
       let next;
       predictor.answer = (p) => {
@@ -109,7 +124,7 @@ try {
       modules.push({
         name: 'review-events',
         events(events) {
-          for (const e of events)
+          for (const e of events)if(e.type==='playerDowned') downs++;else
             if (e.type === 'mission') {
               bot.signal(e.phase);
               if (e.phase === 'restore') retries++;
@@ -173,7 +188,7 @@ try {
         if (id === 'Hold the rope' && s.objective.progress > 0.75) yaw = -1.43;
         if (id === 'Let go') yaw = -1.43;
         if (id === 'Make room' && Math.abs(p.position[1] - 5) < 0.6 && p.position[2] < -13) {
-          const seat = mission.areas.seat201.center;
+          const seat = mission.areas.windowSeat.center;
           yaw = Math.atan2(p.position[0] - seat[0], p.position[2] - seat[2]);
         }
         const pitch = aiming ? f.pitch : p.vehicle !== null ? -0.14 : id === 'Make room' ? -0.3 : -0.085;
@@ -205,11 +220,12 @@ try {
         ctx.transport.send(frame);
         await answered;
         next = null;
-        if (++run % batch === 0 || ctx.snapshot.objective?.id !== id) await raf();
+        const pace=id==='Hold the rope'||id==='Let go'||id==='Make room'?2:batch;
+        if (++run % pace === 0 || ctx.snapshot.objective?.id !== id) await raf();
       }
       // Keep the client ticking through the bag sliding under the chair
       // and the student sitting down before the ordinary end screen.
-      if (status === 'complete' && mission.id === '15-first-day') {
+      if (status === 'complete') {
         input.release(was);
         input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 };
         for (let n = 0; n < 55; n++) {
@@ -233,7 +249,7 @@ try {
         }
       }
       await new Promise((r) => setTimeout(r, 900));
-      return { status, run, retries, goal: ctx.snapshot.objective?.id };
+      return { status, run, retries, downs, goal: ctx.snapshot.objective?.id };
     },
     { skill: +skill, seed: +seed, batch: +batch, through: process.env.THROUGH },
   );

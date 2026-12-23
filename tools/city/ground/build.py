@@ -1,6 +1,7 @@
-"""Run from the repo root with tools/geo/.venv/bin/python tools/city/ground/build.py."""
+"""Run from the repo root with tools/heavy.sh tools/geo/.venv/bin/python tools/city/ground/build.py."""
 import json
 import math
+import os
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -10,7 +11,7 @@ from scipy import ndimage as nd
 import shapely as sh
 
 geo = Path('data/geo')
-out = Path('assets/built/city/ground')
+out = Path(os.environ.get('GROUND_OUT','assets/built/city/ground'))
 out.mkdir(parents=True, exist_ok=True)
 
 
@@ -199,6 +200,16 @@ def surfaces(paths):
     slope = np.hypot(*np.gradient(terrain,step))
     land[(slope>.39)&(land==0)] = 7
     land[(slope>.24)&(slope<=.39)&(land==0)] = 3
+    from cover import source,contours
+    from downtown import frontage,connections,forecourts
+    naip=source()
+    cols=np.minimum((np.arange(W)*step/.6).astype(int),naip.shape[1]-1)
+    rows=np.minimum((np.arange(H)*step/.6).astype(int),naip.shape[0]-1)
+    natural=naip[rows[:,None],cols]
+    # Material IDs for pavement come exclusively from the same cleaned
+    # contours consumed by the renderer. Never turn a roof into a patio.
+    outside=(land==0)&(natural<8)
+    land[outside]=natural[outside]
     trees = read('trees')
     x,z,r = np.array([(t['x'],t['z'],t['radius']*.86) for t in trees if t['evergreen']]).T
     burn([(p,2) for p in sh.buffer(sh.points(x,z),r,quad_segs=2)])
@@ -208,10 +219,77 @@ def surfaces(paths):
     # Material resolution near feet independent of terrain resolution.
     dense = np.empty(((H-1)*8+1,(W-1)*8+1), "u1")
     dense[:] = land[((np.arange(len(dense))+4)//8)[:,None],(np.arange(dense.shape[1])+4)//8]
-    marks = parcels+paths
+    # NAIP sees the elevated slab. Exclude its projection and rely on
+    # surveyed routes for the independent lower layer at the interchange.
+    decks=sh.union_all([r['line'].buffer(r['half']+2.5) for r in roads
+                        if r['bridge'] and r['class'] in ('motorway','motorway_link','primary','secondary')])
+    sh.prepare(decks)
+    classified=[]
+    for p,m in contours(naip):
+        if decks.intersects(p):p=p.difference(decks)
+        if not p.is_empty:classified.append((p,m))
+    # Resolved land, continuous aprons, then precise mapped rights of way.
+    drive=[]
+    for r in roads:
+        if r['class']!='service' or r['bridge'] or r['tunnel'] or r['mat']!=8:continue
+        pts=np.asarray(r['points'])
+        y=np.clip(((pts[:,2]-Z)/.6).astype(int),0,naip.shape[0]-1)
+        x=np.clip(((pts[:,0]-X)/.6).astype(int),0,naip.shape[1]-1)
+        labels=naip[y,x]
+        light=np.sum(labels==9)>np.sum(labels==8)
+        drive.append((r['line'].simplify(.045).buffer(r['half'],quad_segs=5),9 if light else 8))
+    others=[p for p in paths if p[1]!=8]
+    apron=list(connections(roads))
+    main=[(r['line'].simplify(.04).buffer(r['half'],quad_segs=5),r['mat']) for r in roads
+          if r['mat']==8 and r['class']!='service' and not r['bridge'] and not r['tunnel']]
+    # One material per surveyed parking face. A row of parked white cars
+    # on dark asphalt must not become a string of concrete islands.
+    faces=[p for p,m in parcels if m==8]
+    ids=rasterize([(p,i+1) for i,p in enumerate(faces)],out_shape=(H,W),transform=transform,dtype='int32')
+    pale=np.bincount(ids[natural==9],minlength=len(faces)+1)
+    dark=np.bincount(ids[natural==8],minlength=len(faces)+1)
+    lots=[(p,9 if pale[i]>dark[i] else 8) for i,p in enumerate(faces,1)]
+    plaza=[p for p in parcels if p[1]==9]
+    marks=classified+drive+lots+plaza+list(forecourts())+apron+frontage(roads)+others+main
+    # The first and last aerial rows of the planted breaks are obscured
+    # by canopies. Place the openings outside the painted parking row.
+    for x in [-229.8,-184.5,-135.5]:
+        z=693-.146*(x+246)-10.3
+        well=sh.Point(x,z).buffer(1.31,quad_segs=6)
+        marks.append((well,2))
+    # In the downtown concrete aprons keep a square of mulch around
+    # mapped trunks. Do not carve into the surveyed traffic corridor.
+    from cover import centre
+    roadsides=sh.STRtree([p for p,_ in main+others+drive])
+    for tree in trees:
+        x,z=tree['x'],tree['z']
+        if math.hypot(x-centre.x,z-centre.y)>400 or tree['height']<5:continue
+        if len(roadsides.query(sh.Point(x,z),predicate='dwithin',distance=1.16)):continue
+        if naip[int((z-Z)/.6),int((x-X)/.6)] not in (8,9):continue
+        u=min(1.04,.55+tree['radius']*.07)
+        hole=sh.Polygon([(x+a+.146*b,z-.146*a+b) for a,b in [(-u,-u),(u,-u),(u,u),(-u,u)]])
+        marks.append((hole,2))
+    # Sloped, non-drivable approach faces carry jointed concrete. Never
+    # override a road, plaza or the channel with this treatment.
+    approach=[r['line'].buffer(r['half']+10) for r in roads if r['elevationSource']=='approach'
+              and r['class'] in ('motorway','secondary','primary','motorway_link')]
+    smoothed=np.maximum(slope,nd.gaussian_filter(slope,1.15))
+    embankment=mask(sh.union_all(approach)) & (smoothed>.145) & (lake==-32768)
+    from rasterio.features import shapes
+    protection=sh.STRtree([p for p,_ in main+others])
+    for geom,_ in shapes(embankment.astype('u1'),mask=embankment,transform=transform):
+        bank=sh.geometry.shape(geom).buffer(3.7).buffer(-3.05).simplify(1.45)
+        if bank.area<6:continue
+        near=protection.query(bank)
+        bank=bank.difference(sh.union_all(protection.geometries[near]))
+        for part in sh.get_parts(bank):
+            if isinstance(part,sh.Polygon) and part.area>2:marks.append((part,15))
+
+    print('Cover polygons',len(classified),'combined marks',len(marks),flush=True)
     from finish import finish
     finish(out, marks, roads, water, terrain)
-    rasterize(marks,out=dense,transform=Affine(.25,0,X-.125,0,.25,Z-.125))
+    # 15 selects a vertical finish on the bank. The walking surface is concrete.
+    rasterize([(p,9 if m==15 else m) for p,m in marks],out=dense,transform=Affine(.25,0,X-.125,0,.25,Z-.125))
     land[:] = dense[::8,::8]
     spans = []
     offsets = [0]
@@ -258,7 +336,8 @@ if __name__ == '__main__':
     print('surfaces',len(spans))
     terrain[:] = np.rint(terrain*100)/100
     from structures import populate
-    populate(roads,transport,water,read,solids,paint,furniture,height)
+    populate(roads,transport,water,read,solids,paint,furniture,height,out)
     save(rows,spans)
-    from texture import bake
-    bake(out)
+    if not os.environ.get('GROUND_MAP_ONLY'):
+        from texture import bake
+        bake(out)

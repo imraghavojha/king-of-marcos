@@ -12,9 +12,13 @@ import { lines } from './lines.ts';
 const guard = (unit: Spawn['unit'], at: keyof typeof areas, count = 1): Action => ({
   spawn: { unit, at, count, fixed: unit === 'siphoneer' || unit === 'surgeon' },
 });
-export function firstDay(state: Campaign = {}): Mission {
+export type FirstDay = Mission & { homecoming:Campaign };
+export function firstDay(state: Campaign = {}): FirstDay {
   return {
     id: '15-first-day',
+    // Stage the same saved decisions on entry and on a checkpoint restore.
+    // A replay makes its own decision at the seam.
+    homecoming:{freed:{...state.freed},captains:{...state.captains},bus:state.bus,car:state.car},
     day: 15,
     structures: [ridgeBoards],
     start,
@@ -109,12 +113,19 @@ export function firstDay(state: Campaign = {}): Mission {
           start: [guard('porter', 'arch'), guard('surgeon', 'eastStair'), guard('looter', 'hall', 2)],
           finish: [{ signal: 'paper/rack-falls' }],
         },
-        ...reversal,
+        ...reversal.map(o=>o.id==='Take him down alive'&&state.freed?.court?{
+          ...o,
+          // A freed Strahan crew meets the litter halfway down the hill.
+          // Leave the main approach together instead of running the same
+          // whole stretch down and up again.
+          area:'south',
+          finish:[{person:'boy',mode:'hide'},{signal:'bus/blanket'},{signal:'hill/relief'},{reward:'heal',at:'south'}] as Action[],
+        }:o),
         {
           id: 'Find the split stair',
           kind: 'reach',
           area: 'eastStair',
-          start: [{ reward: 'heal', at: 'arch' }, { signal: 'sky/glass' }],
+          start: [{ signal: 'sky/glass' }],
           triggers: [{ enter: 'upper', actions: [{ goto: 'Follow the white ribs' }] }],
           update(c) {
             const w = host(c).world,
@@ -124,7 +135,7 @@ export function firstDay(state: Campaign = {}): Mission {
           },
         },
         {
-          id: 'Clear the classroom passage',
+          id: 'Cross the upper hall',
           kind: 'reach',
           area: 'upper',
           start: [guard('pavise', 'upper'), guard('hookman', 'classroom'), guard('knight', 'eastRoom')],
@@ -187,7 +198,7 @@ export function firstDay(state: Campaign = {}): Mission {
           id: 'Bring the standard east',
           kind: 'script',
           area: 'westRail',
-          update: reef,
+          update(c){reef(c,state.captains?.orsola==='paroled');},
           start: [{ signal: 'sky/crosswind' }],
         },
         {
@@ -196,7 +207,7 @@ export function firstDay(state: Campaign = {}): Mission {
           checkpoint: true,
           area: 'crown',
           update: king,
-          start: [{ spawn: { unit: 'boss', boss: 'king', at: 'crown', passive: true } }, lines.king],
+          start: [{weaponsLowered:true},{ spawn: { unit: 'boss', boss: 'king', at: 'crown', passive: true } }, lines.king],
           phases: [
             { id: 'king/guard', blocked: [{ signal: 'king/parry' }] },
             { id: 'king/rope', enter: [lines.hand, { goto: 'Hold the rope' }] },
@@ -206,6 +217,7 @@ export function firstDay(state: Campaign = {}): Mission {
           id: 'Hold the rope',
           kind: 'script',
           area: 'westRail',
+          start:[{weaponsLowered:true}],
           update: king,
           phases: [{ id: 'king/passage', blocked: [{ signal: 'king/parry' }] }],
         },

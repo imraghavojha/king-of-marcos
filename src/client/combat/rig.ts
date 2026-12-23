@@ -127,7 +127,7 @@ export class Rig {
     const lift=open-chamber, removal=open-insert;
     const feel=SIGNATURES[w];
     const phase=t/feel.recovery;
-    const kick=(1-Math.exp(-20*(phase+.04)))*Math.exp(-3.4*phase)*Math.cos(phase*2.4);
+    const kick=(1-Math.exp(-20*(phase+.04)))*Math.exp(-3.4*phase)*Math.max(0,Math.cos(Math.min(Math.PI/2,phase*2.4)));
     const travel=Math.sin(Math.PI*unit(t/.107));
     const handCycle=Math.sin(Math.PI*unit((t-.11)/Math.min(.59,46/spec.rpm)));
     const rack=Math.sin(Math.PI*chamber);

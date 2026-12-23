@@ -1,4 +1,4 @@
-# Shipley’s Donots
+# SHIPLEY DO-NOTS
 
 Survey footprint. Unseen elevations, interiors, sign height, lighting and equipment positions are estimated.
 The mapped doughnut shop is used for coffee service. The adjacent therapy tenant is not partitioned.
@@ -14,3 +14,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Till | 2026.187 | -26.046 | -336.633 |
 | Order here | 2041.087 | -26.132 | -351.275 |
 | Bins | 2021.395 | -26.132 | -324.112 |
+| Access 1 | 2064.0 | -26.44 | -389.0 |
+| Access 2 | 1998.0 | -26.78 | -346.0 |

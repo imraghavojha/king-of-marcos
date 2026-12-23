@@ -41,7 +41,10 @@ try{
   for(const id of CAMPAIGN) {
     if(args.missions&&!args.missions.split(',').map(Number).includes(+id.slice(0,2)))continue;
     const file=out+'/'+id+'.json';
-    if(args.resume&&existsSync(file))continue;
+    if(args.resume&&existsSync(file)){
+      const previous=JSON.parse(readFileSync(file));
+      if(previous.build===manifest.build && !previous.errors.length && previous.seconds>=seconds && previous.ticks.length)continue;
+    }
     leave=await takeTurn('timing',Number(args.waitSeconds ?? 3600)*1000);
     try{
       browser??=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-unsafe-webgpu','--ignore-gpu-blocklist','--enable-webgpu-developer-features',...(process.platform==='darwin'?['--use-angle=metal']:[])]});
@@ -90,14 +93,17 @@ try{
             return v;
           };
         }
-        const loop=renderer.getAnimationLoop();
-        let last=0;
+        const loop=renderer.getAnimationLoop(),draw=ctx.draw;
+        let last=0,drawn=false;
+        ctx.draw=()=>{drawn=true;return draw();};
+        log.skipped=0;
         renderer.setAnimationLoop((...a)=>{
-          const t=performance.now();loop(...a);
+          const t=performance.now();drawn=false;loop(...a);
+          if(!drawn){if(log.started)log.skipped++;return;}
           if(log.started)log.ticks.push([t,last?t-last:0,performance.now()-t,ctx.snapshot?.tick,window.__render.scale,window.__render.gpu.total]);
           last=t;
         });
-        document.querySelector('.card button').addEventListener('click',()=>{log.started=performance.now();last=0;},{once:true});
+        document.querySelector('.card button').addEventListener('click',()=>{log.started=performance.now();last=log.started;},{once:true});
       });
       await start.click();
       await page.waitForTimeout(seconds*1000);

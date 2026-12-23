@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 // Revolved west-campus water tower. The circle in the survey is the bowl's projection.
 import { seq, PI, sin, cos, max } from '../theatre-center/kit.mjs';
 import { white, doorPair } from './parts.mjs';
@@ -43,7 +44,7 @@ export function tank(s) {
       p.face('paint#d1cec1', pt(1, r, z), pt(-1, r, z), pt(-1, R, Z), pt(1, R, Z));
       if (i === 0 && k === 0) doorPair(p.at(0, 0.27, -A[2]), 1.67);
       if (i === 9) {
-        const text = 'TEXAS SLATE',
+        const text = NAMES["TEXAS STATE"],
           start = (k + 1) % 10;
         if (start < 3) {
           const word = [text.slice(0, 3), text.slice(3, 8), text.slice(8)][start];

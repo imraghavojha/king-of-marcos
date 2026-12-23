@@ -18,17 +18,22 @@ test('the restaurant loses just the struck pane, clears the poultry and restores
   const set = fixtures(ctx),
     data = site('strip-tapo');
   const apply = set.add(data),
-    [pane, flock] = ctx.scene.children;
+    [pane, flock, steel] = ctx.scene.children;
   try {
     apply(new Set());
     visit(data.places.Poultry);
     assert.equal(pane.count, data.windows.length);
     assert.equal(flock.count, 3);
+    assert.equal(steel.count, data.metal.length);
+    const worn = Array.from(pane.geometry.attributes.impact.array);
+    assert(worn.includes(1) && worn.filter(Boolean).length < worn.length / 3);
     assert(flock.visible && pane.visible);
-    apply(new Set([data.windows[0][0], data.actors[0][0]]));
+    apply(new Set([data.windows[0][0], data.actors[0][0], data.metal[0][0]]));
     visit(data.places.Poultry);
     assert.equal(pane.count, data.windows.length - 1);
     assert(!flock.visible);
+    assert.deepEqual(Array.from(pane.geometry.attributes.impact.array).slice(0, pane.count), worn.slice(1));
+    assert.equal(steel.count, data.metal.filter(([owner]) => owner !== data.metal[0][0]).length);
     apply(new Set());
     visit(data.places.Poultry);
     assert.equal(pane.count, data.windows.length);
@@ -81,4 +86,31 @@ test('all spring stations share buffers, follow the bed and leave no simulation 
   }
   assert.equal(ctx.scene.children.length, 0);
   assert.equal(render.passes.length, 0);
+});
+
+test('close animal profiles have normalized normals, closed index ranges and distinct pigmentation', async () => {
+  const { swimmer } = await import('../lake-landing/fauna.js');
+  for (const turtle of [false, true]) {
+    const geo = swimmer(turtle),
+      { normal, color, position } = geo.attributes;
+    const colours = new Set();
+    for (let i = 0; i < normal.count; i++) {
+      assert(Math.abs(new T.Vector3().fromBufferAttribute(normal, i).length() - 1) < 0.001);
+      colours.add(new T.Color().fromBufferAttribute(color, i).getHex());
+    }
+    for (const i of geo.index.array) assert(i < position.count);
+    assert(colours.size > 20);
+    geo.dispose();
+  }
+});
+test('the shared finish channels contain sparse, repeatable marks', async () => {
+  const { wearSheet } = await import('./finishes.js');
+  const a = wearSheet(),
+    b = wearSheet();
+  assert.deepEqual(a.image.data, b.image.data);
+  const used = [0, 0, 0, 0];
+  for (const [i, x] of a.image.data.entries()) if (x) used[i % 4]++;
+  assert(used.every((n) => n > 500 && n < a.image.width * a.image.height * 0.14));
+  a.dispose();
+  b.dispose();
 });

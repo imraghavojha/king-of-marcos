@@ -4,12 +4,12 @@
  "slug": "landmark-masjid",
  "panels": 31,
  "triangles": {
-  "near": 2855,
+  "near": 2882,
   "glass": 0,
   "inside": 0,
   "far": 34
  },
- "raw": 250920,
- "gzip": 54301,
+ "raw": 253512,
+ "gzip": 25896,
  "notes": []
 }

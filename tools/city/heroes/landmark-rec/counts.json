@@ -4,12 +4,12 @@
  "slug": "landmark-rec",
  "panels": 147,
  "triangles": {
-  "near": 16261,
+  "near": 16255,
   "glass": 14,
   "inside": 0,
   "far": 121
  },
- "raw": 1213292,
- "gzip": 273412,
+ "raw": 1212713,
+ "gzip": 110808,
  "notes": []
 }

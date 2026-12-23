@@ -4,12 +4,12 @@
  "slug": "landmark-jail",
  "panels": 237,
  "triangles": {
-  "near": 14412,
+  "near": 14472,
   "glass": 0,
   "inside": 0,
   "far": 166
  },
- "raw": 1023176,
- "gzip": 205016,
+ "raw": 1028936,
+ "gzip": 55157,
  "notes": []
 }

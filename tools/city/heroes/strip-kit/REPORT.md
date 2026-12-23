@@ -1,36 +1,36 @@
 # Aquarena strip, Spring Lake and Sewell Park
 
-Fifteen compiled heroes claim twenty survey footprints. Follow the name in each row for the world coordinates of entrances, play areas and props. The counts are from the packed meshes. The last order-lane update added six shielded service lights after the street benchmark. Near and glass are separate. Indoor pieces load on approach. The glass column counts glass triangles in the building mesh. The 275 clear shop and motel panes are instanced separately. The cloud and spring cuts, wildlife, animated sand and vehicle team’s boat are also separate draws.
+Fifteen compiled heroes claim twenty survey footprints. Follow the name in each row for the world coordinates of entrances, play areas and props. The counts are from the packed meshes. Near and glass are separate. Indoor pieces load on approach. The glass column counts glass triangles in the building mesh. The 284 clear shop and motel panes are instanced separately. The cloud and spring cuts, wildlife, animated sand and vehicle team’s boat are also separate draws.
 
 | Places | Building ID | Panels | Near | Glass | Inside | Far | Tested routes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [lake-hall](../lake-hall/PLACES.md) | 436 | 479 | 43,680 | 828 | 8,160 | 36 | 2 |
-| [lake-landing](../lake-landing/PLACES.md) | 3,488 | 134 | 18,895 | 96 | 112 | 12 | 3 |
-| [lake-ticket](../lake-ticket/PLACES.md) | 3,910 | 61 | 3,144 | 168 | 136 | 12 | 1 |
-| [river-center](../river-center/PLACES.md) | 505 | 453 | 29,314 | 108 | 6,240 | 36 | 5 |
-| [river-hire](../river-hire/PLACES.md) | 4,911 | 36 | 1,896 | 48 | 4,032 | 12 | 1 |
-| [strip-burger](../strip-burger/PLACES.md) | 1,053 | 103 | 19,792 | 0 | 1,752 | 156 | 2 |
-| [strip-chicken](../strip-chicken/PLACES.md) | 529 | 151 | 14,444 | 0 | 1,752 | 288 | 2 |
-| [strip-coffee](../strip-coffee/PLACES.md) | 992 | 79 | 10,976 | 0 | 2,400 | 84 | 2 |
-| [strip-drive](../strip-drive/PLACES.md) | 632 | 97 | 17,556 | 0 | 360 | 48 | 2 |
-| [strip-exxen](../strip-exxen/PLACES.md) | 976 | 76 | 13,320 | 0 | 1,836 | 48 | 2 |
-| [strip-quality](../strip-quality/PLACES.md) | 119 | 612 | 41,813 | 0 | 12,440 | 24 | 3 |
-| [strip-quinta](../strip-quinta/PLACES.md) | 93 | 777 | 54,305 | 0 | 13,416 | 48 | 3 |
-| [strip-stripes](../strip-stripes/PLACES.md) | 1,013 | 85 | 13,260 | 0 | 1,836 | 96 | 2 |
-| [strip-tapo](../strip-tapo/PLACES.md) | 1,965 | 261 | 16,316 | 24 | 33,402 | 48 | 8 |
+| [lake-hall](../lake-hall/PLACES.md) | 436 | 479 | 43,628 | 828 | 8,160 | 36 | 2 |
+| [lake-landing](../lake-landing/PLACES.md) | 3488 | 134 | 18,908 | 96 | 112 | 12 | 3 |
+| [lake-ticket](../lake-ticket/PLACES.md) | 3910 | 61 | 3,144 | 168 | 136 | 12 | 1 |
+| [river-center](../river-center/PLACES.md) | 505 | 453 | 29,302 | 108 | 6,240 | 36 | 5 |
+| [river-hire](../river-hire/PLACES.md) | 4911 | 36 | 1,896 | 48 | 4,032 | 12 | 1 |
+| [strip-burger](../strip-burger/PLACES.md) | 1053 | 105 | 28,719 | 0 | 4,176 | 156 | 2 |
+| [strip-chicken](../strip-chicken/PLACES.md) | 529 | 153 | 22,021 | 0 | 4,176 | 288 | 2 |
+| [strip-coffee](../strip-coffee/PLACES.md) | 992 | 81 | 17,047 | 0 | 4,824 | 84 | 2 |
+| [strip-drive](../strip-drive/PLACES.md) | 632 | 97 | 25,134 | 0 | 360 | 48 | 2 |
+| [strip-exxen](../strip-exxen/PLACES.md) | 976 | 78 | 21,065 | 0 | 1,836 | 48 | 2 |
+| [strip-quality](../strip-quality/PLACES.md) | 119 | 612 | 41,189 | 0 | 12,440 | 24 | 3 |
+| [strip-quinta](../strip-quinta/PLACES.md) | 93 | 777 | 53,577 | 0 | 13,416 | 48 | 3 |
+| [strip-stripes](../strip-stripes/PLACES.md) | 1013 | 86 | 20,904 | 0 | 1,836 | 96 | 2 |
+| [strip-tapo](../strip-tapo/PLACES.md) | 1965 | 261 | 25,777 | 24 | 36,354 | 48 | 8 |
 | [strip-university](../strip-university/PLACES.md) | 56 | 577 | 29,345 | 0 | 7,196 | 48 | 1 |
-| Total | | 3,981 | 328,056 | 1,272 | 95,070 | 996 | 39 |
+| Total | | 3,990 | 381,656 | 1,272 | 105,294 | 996 | 39 |
 
 ## Mission connections
 
 - **Toll Road.** The bridge has no building footprint. Its two independent named sets belong to building 1965, `strip-tapo`. Use `toll` and `camp`. The truck gap is at (2575.7, −25.51, −424). The deck remains terrain. Removing either set leaves the other standing. The gap, flag and ranks follow the mission axis. The toll cart remains a mission prop.
-- **Dine In.** The store opens to the northwest. Its floor is at −32.29. The storefront leaves are 72 and 73, the rear pair 44 and 45, cooler release 174 and 249, strapped cases 224 and suspended rack 75. The side entrance allows a second approach. The leaves stand open at the edges of the openings, so removing them does not remove the lintels. The hatch has a 1.6 m opening. The mission registers the ladder. The booth, menu tallies, throne, supper and cooking fixtures are geometry. Decorations and small props fall with their parent panels. They have no separate rigid bodies.
+- **Dine In.** The store opens to the northwest. Its floor is at −32.29. The storefront leaves are 72 and 73, the rear pair 44 and 45, cooler release 174 and 249, strapped cases 224 plus the carried-along seat and table panels 74, 11 and 22 and suspended rack 75. The side entrance allows a second approach. The leaves stand open at the edges of the openings, so removing them does not remove the lintels. The hatch has a 1.6 m opening. The mission registers the ladder. The booth, menu tallies, throne, supper and cooking fixtures are geometry. Decorations and small props fall with their parent panels. They have no separate rigid bodies.
 - **Still Water.** The paired landings, boathouse and submerged shelves belong to `lake-landing`. The physical cut in the bed and sky is a pair of narrow irregular surfaces with the same inverted skyline and a low-intensity light. Empty stirrups hang in rows beneath the cut. The fountain grains run in reverse at the central spring. Two boats are stationary at the hotel. The moving boat belongs to the vehicle and mission modules. The review rig uses the installed vehicle renderer and its glass floor, positioning the boat at the fourth vent. It does not play the entire chase.
 - **High Water.** The three crib roots are panels 108, 109 and 110 on building 505, `river-center`. Each drops two plates and two floats. For resets or undamaged variants use `span-1`, `span-2`, `span-3` and `ramps`. Call the public city set API on the client and keep the same panel set on the host. The mission controls water drawdown through the terrain API. The mission now references the crib roots directly. The comparison uses a hidden centre span to show the gap. The structural test destroys all three cribs in sequence.
 
 ## Lighting and integration
 
-The city compiler discovers the GLBs. The shared stage loader now mounts the district controller in missions 03, 05 and 07. The shot rig mounts it explicitly in walk mode. These installations activate the extra lights, four probe files, clear window surfaces and animated details. The example below mounts only the lake.
+The city compiler discovers the GLBs. The shared stage loader now mounts the district controller in missions 02, 03, 05 and 07. The shot rig mounts it explicitly in walk mode. These installations activate the extra lights, four probe files, clear window surfaces and animated details. The example below mounts only the lake.
 
 ```ts
 import { city } from '../world/buildings/api.ts';
@@ -49,18 +49,32 @@ Run from the repository root. Pass any desired list of hero slugs to `make.sh`. 
 kit=tools/city/heroes/strip-kit
 node "$kit/survey.mjs"
 sh "$kit/make.sh" --city
-node --experimental-strip-types --test "$kit/detail.test.mjs"
+node --experimental-strip-types --test "$kit/detail.test.mjs" "$kit/access.test.mjs"
 tools/heavy.sh node --experimental-strip-types "$kit/routes.mjs"
+node "$kit/critic.mjs" final
+tools/geo/.venv/bin/python "$kit/critic-sheets.py" final
 node "$kit/review.mjs" review strip lake sewell
 tools/geo/.venv/bin/python "$kit/sheets.py" review strip lake sewell
 BENCH_OUT=bench-detail sh "$kit/bench.sh" strip lake sewell
 ```
 
-The survey check transforms all 19 local rings back to the stored world coordinates within 2 mm. This tests the coordinate systems. Models simplify minor wall offsets. The route check uses packed city tiles including neighbouring buildings, terrain and both capsule sizes. It samples 9,870 positions in each size, over 39 routes walked in both directions. It also checks the mission's trap IDs, ladder clearance, single-wall stability, named sets, three independent crib failures and triangle budgets. This is a collision test. It does not exercise squad decisions, a full boss fight or a full boat crossing.
+The survey check transforms all 20 local rings back to the stored world coordinates within 2 mm. This tests the coordinate systems. Models simplify minor wall offsets. The route check uses packed city tiles including neighbouring buildings, terrain and both capsule sizes. It samples 10,042 positions in each size, over 39 routes walked in both directions. It also checks the mission's trap IDs, ladder clearance, single-wall stability, named sets, three independent crib failures and triangle budgets. This is a collision test. It does not exercise squad decisions, a full boss fight or a full boat crossing.
+
+## Third pass
+
+The working captures and comparisons are under `refs/shots/strip/critic`. The route uses the review team’s High settings, day 5 at 14:00, clear weather, 1600 × 900 and 60° lens. I05 keeps the recorded 0.65 internal scale. The walk rig mounts the district controller to show mission glass and metal finishes. The camera files also include S01 and S07 as context. Their models are owned by the apartment and stadium teams. B01, B02 and B03 in `water-views.json` are new fixed views. The local frozen scripts under `refs/shots/lake/old` reproduce the previous underwater meshes in the same renderer. The moving wildlife and light patterns vary by frame. The daylight rig is paused on a walk snapshot and mounts the authored district companion explicitly. It adds C01 and C02 for the supper table and coffee-shop interior. Those supplementary views do not have original critic frames.
+
+**Glass and steel.** S05 showed the actual opaque rear wall through the clear window opening. The repeated damage came from the default `plaster#e2dace` interior skin, which resolves to PaintedPlaster016. The steel array is generated separately by `made_steel`; the building shader also applies common streak, splash and dirt terms. The strip uses a clean painted interior, a tiled base, shelving and selected openings through the opposite side. Clear panes have a perimeter film, bottom-edge residue, rain streaks and occasional chip fractures that stay on the same owner after other panes break. On High a depth-tested reflection samples the opaque scene. One of every thirteen panes receives a stable crack pattern. A first daylight retake showed the night probe suppressing exterior light at the restaurant. The district now removes each probe outside its bake hours and restores it at the relevant time, including after a checkpoint. Outside the screen, the lighting model supplies its sky mirror. The kitchen has separate brushed skins and hand-oil, abrasion and drip masks at the hoods, splashbacks and drawer fronts.
+
+**Access.** The forecourt outlines and routes follow the NAIP overview and mapped service roads. The taco footprint appears unoccupied in the 2024 aerial. The connecting paving there is inferred. The ground owner added the seven traces to `tools/city/ground/forecourts.json` and uses them in the terrain mask and collision build. That file is now the single source for my approach geometry as well. The mesh builder samples `surfaceAt` and ground elevation before filling any remaining holes. The latest mask already carried pavement at all 54,434 lane samples. Only 266 one-metre edge cells around the lots needed surface infill. Rebuild these stores after changing the ground mask. The helper also resolves the shop and motel aliases registered in `content/names.ts`. The shared sign table takes precedence over previous local spellings.
+
+The access test follows two approaches at each of seven stores, sampling across 3.2 m at 20 cm intervals, with at most 25 cm between stations. It checks the packed infill triangles where the ground surface is unpaved and tests a 1.07 m radius, 1.83 m high envelope at each centre station. This verifies surface coverage and clearance. It does not simulate wheel steering or parked vehicles. A separate ray test checks that mullions, walls and furnishings leave at least one deep view into each unit.
+
+**Water.** Fish now use a tapered continuous body with a dark lateral line, paired fins and forked tail. Turtles have a ribbed shell with radial scutes, a neck, articulated swimming feet, claws and narrow facial stripes. Current-driven leaves are longer and narrower. The sand lips around the boils are uneven, with depth-dependent colour and travelling light. Their local origin still changes between spring stations.
 
 ## Second pass
 
-Run `compare.py` with the project geo Python after all named rounds to assemble the chronology sheets. The six chronology sheets are in the local `second-pass` folders under `refs/shots/strip`, `refs/shots/lake` and `refs/shots/sewell`. The individual comparison sheets are under `refs/shots/{strip,lake,sewell}/detailN/comparison.jpg`. Each row places a dossier study or a labeled earlier build alongside two game views. The daytime reference collection has no verified restaurant interior, kitchen, motel room or vehicle glass from this exact position. Those rows compare the available materials, proportions and light, or the earlier in-game view. The restaurant used a walk in night rain, the lake used January dawn fog and the river used a storm. Camera positions are in each round’s `views.json`.
+Run `compare.py` with the project geo Python after all named rounds to assemble the chronology sheets. The six second-pass chronology sheets are in the local `second-pass` folders under `refs/shots/strip`, `refs/shots/lake` and `refs/shots/sewell`. The individual comparison sheets are under `refs/shots/{strip,lake,sewell}/detailN/comparison.jpg`. Each row places a dossier study or a labeled earlier build alongside two game views. The daytime reference collection has no verified restaurant interior, kitchen, motel room or vehicle glass from this exact position. Those rows compare the available materials, proportions and light, or the earlier in-game view. The restaurant used a walk in night rain, the lake used January dawn fog and the river used a storm. Camera positions are in each round’s `views.json`.
 
 | Round | Strip and motel | Lake | River |
 |---|---|---|---|
@@ -88,9 +102,9 @@ Geometry and staging were authored for the project. The existing project palette
 
 ## Verification
 
-The city compiled after the initial support-loop error was resolved in the shared build. All 15 district entries loaded as heroes. The standalone and packed route checks both passed, including the exact mission 02 and 03 collapse lists, the hatch and the three mission 07 triggers. Both focused fixture tests passed. They check break and reset behaviour, shared geometry, the eight spring positions, underwater bounds, draw culling and disposal. The shared type check passed. The full suite passed 224 of 225 tests. The theatre and courthouse fixture in `tests/stage/stage.test.ts` failed while looking up an undefined area's centre. That fixture and its missions are outside these model folders.
+The city compiled after the initial support-loop error was resolved in the shared build. All 15 district entries loaded as heroes. The standalone and packed route checks both passed, including the exact mission 02 and 03 collapse lists, the hatch and the three mission 07 triggers. The focused fixture tests passed. They check break and reset behaviour, shared geometry, the eight spring positions, underwater bounds, draw culling and disposal. The shared type check and 312 project tests passed. All 19 focused access and material tests passed.
 
-## Measurement
+## Second-pass measurement
 
 The bench flies the camera through each area for 90 frames per tier in the mission weather. These figures cover render, terrain, buildings and vegetation together. The bench does not load the shot rig's companion, stage cues, actors or combat. GPU times are from the shared M1 Max. Low is a proxy for M2 Air, with a 5 ms GPU and 6 ms main-thread target. High targets 14 ms GPU and 8 ms main thread. Frame timings are not isolated costs of these assets.
 

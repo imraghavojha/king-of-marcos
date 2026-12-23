@@ -1,28 +1,29 @@
-import { loadCityTile, tilesNear, tilePath, INDEX_PATH } from '../../src/shared/city-load.ts';
+import { missionTiles } from '../../src/shared/mission-tiles.ts';
+import {PARKED_PATH} from '../../src/shared/parked.ts';
+import { loadCityTile, cutGround, tilePath, INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Game } from '../../src/sim/index.ts';
 import { CHARACTERS, UNITS } from '../../src/shared/constants.ts';
 import { navigator } from './c-path.ts';
-import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
+import {missionFor,record} from '../../content/missions/campaign.ts';
+import { CAMPAIGN } from '../../content/missions/index.ts';
 import { pilot } from './c-pilot.ts';
 import { readFileSync } from 'node:fs';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
-import { fortifications } from '../../content/missions/14-office-hours/places.ts';
+import type { CompiledBuilding } from '../../src/shared/city.ts';
 
 const raw = readFileSync('assets/built/' + GROUND_PATH);
 const ground = loadHeight(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+const index=JSON.parse(readFileSync('assets/built/' + INDEX_PATH,'utf8'));
+cutGround(ground,index.cuts??[]);
+const parked=JSON.parse(readFileSync('assets/built/'+PARKED_PATH,'utf8'));
 const trials = Number(process.argv[2] ?? 1);
 const trace = process.argv.includes('trace');
 for (const id of CAMPAIGN.slice(10)) {
   if (process.argv[3] && !process.argv[3].includes(id.slice(0, 2))) continue;
-  const m = await loadMission(id);
-  const quad = id.startsWith('14');
-  const mission = m;
-  const buildings = quad ? [...fortifications] : [];
+  const mission=await missionFor(id,(process.env.HOMECOMING??'').split(',').reduce(record,{}));
+  const buildings:CompiledBuilding[]=[];
   {
-    const index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8'));
-    const names = new Set(
-      Object.values(m.areas).flatMap((a) => tilesNear(index, a.center[0], a.center[2], a.radius + 120)),
-    );
+    const names=missionTiles(index,mission);
     for (const key of names) {
       const b = readFileSync('assets/built/' + tilePath(key));
       buildings.push(...loadCityTile(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)).buildings);
@@ -35,19 +36,20 @@ for (const id of CAMPAIGN.slice(10)) {
         quiet: number[] = [],
         failed: string[] = [];
       const start = performance.now();
+      const supplies:Record<string,number>={};
       let downs = 0,
         restores = 0,
         dry = 0,
         jams = 0;
       const blocked = new Set<string>();
-      for (let seed = 1; seed <= trials; seed++) {
+      for (let seed = +(process.env.FIRST??1); seed < +(process.env.FIRST??1)+trials; seed++) {
         const g = new Game(
           {
             seed,
             mission: id,
             players: CHARACTERS.slice(0, size).map((character, id) => ({ character, id, name: character })),
           },
-          { mission, capacity: 3000, ground, buildings },
+          { mission, capacity: 3000, ground, parked, buildings:[...buildings] },
         );
         const startAt = process.env.CHAPTER;
         if (startAt) {
@@ -114,9 +116,9 @@ for (const id of CAMPAIGN.slice(10)) {
               } else longestRoad = Math.max(longestRoad, ++blind);
             }
           }
-          if (trace && previous !== s.objective.id) {
+          if (previous !== s.objective.id) {
             previous = s.objective.id;
-            console.log(Math.round(ticks / 30), previous, s.players[0].position.map(Math.round).join(','));
+            if(trace)console.log(Math.round(ticks / 30), previous, s.players[0].position.map(Math.round).join(','));
           }
           if (trace && s.objective.id === 'Bring the standard east' && ticks % 450 === 0)
             console.log('sail', g.s.counters.tack, s.players[0].position, s.players[0].stance);
@@ -144,6 +146,10 @@ for (const id of CAMPAIGN.slice(10)) {
                   s.players[0].reserve,
                   g.s.counters,
                 );
+            }
+            if(e.type==='supply'){
+              const k=previous+'/'+e.reward;
+              supplies[k]=(supplies[k]??0)+1;
             }
             if (e.type === 'shot') fire++;
             if (e.type === 'shot' || e.type === 'playerHurt' || e.type === 'explosion') lull = 0;
@@ -195,6 +201,7 @@ for (const id of CAMPAIGN.slice(10)) {
           quiet.push(Math.round(longest / 30));
         }
       }
+      console.log('supplies',id,JSON.stringify(supplies));
       const mean = (ns: number[]) => (ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) / ns.length) : null);
       console.log(
         id,

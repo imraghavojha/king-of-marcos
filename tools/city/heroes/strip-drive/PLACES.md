@@ -1,4 +1,4 @@
-# Sonik
+# SONIK
 
 Survey footprint. Unseen elevations, interiors, sign height, lighting and equipment positions are estimated.
 
@@ -16,3 +16,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Till | 2298.8 | -27.616 | -361.475 |
 | Order here | 2315.927 | -27.644 | -354.342 |
 | Bins | 2303.77 | -27.644 | -341.9 |
+| Access 1 | 2310.0 | -28.11 | -403.0 |
+| Access 2 | 2277.0 | -27.76 | -399.0 |

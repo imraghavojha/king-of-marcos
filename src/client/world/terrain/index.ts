@@ -6,6 +6,7 @@ import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { Land,span } from './land.ts';
 import { Mask } from './mask.ts';
 import { configure,shared,loadScans,previewWet,previewSnow,decal } from './finish.ts';
+import { streetBlades,type Junction } from './blades.ts';
 import { Streets } from './geometry.ts';
 
 let active:HeightField|undefined;
@@ -24,10 +25,10 @@ export function create():ClientModule {
     name:'terrain',
     async init(ctx:ClientContext){
       configure(ctx);
-      const [h,[paint,props,tone,edges,polish,lows],scans]=await Promise.all([
+      const [h,[paint,props,tone,edges,polish,lows],scans,blades]=await Promise.all([
         ctx.level?.world.ground??ctx.assets.buffer(GROUND_PATH).then(loadHeight),
         Promise.all(['paint','props','tone','edges','polish','lows'].map(p=>ctx.assets.buffer('city/ground/'+p+'.bin'))),
-        loadScans(ctx)
+        loadScans(ctx),ctx.assets.json<Junction[]>('city/ground/blades.json')
       ]);
       active=h;
       const detail=scans.macro;
@@ -41,7 +42,9 @@ export function create():ClientModule {
       scars=new Scars(ctx,h);
       if(sink||shared)scars.use(sink??decal);
       springs=new Springs(ctx,h,detail);
-      streets=new Streets(ctx,h,new Float32Array(props),scans);
+      const furniture=new Float32Array(props);
+      streets=new Streets(ctx,h,furniture,scans);
+      ctx.scene.add(streetBlades(blades,furniture));
     },
     events(events){scars?.events(events);},
     update(_dt,ctx){

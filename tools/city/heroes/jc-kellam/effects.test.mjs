@@ -64,3 +64,25 @@ test('visual-only host can warn both landings, spray on breach, and reset withou
   fx.dispose();
   group.traverse((o) => o.geometry?.dispose());
 });
+
+test('solar film follows intact panes during lean and disappears when glass is broken', async () => {
+  const { banquetGlazing } = await import('./effects.mjs');
+  const g = new T.Group(),
+    broken = new Set(),
+    a = banquetGlazing(g, site, broken),
+    m = g.children[0];
+  const eye = new T.Vector3(...site.places.Banquet);
+  a.update(eye, 0);
+  assert.equal(m.count, 9);
+  const before = m.instanceMatrix.array[12];
+  a.update(eye, 0.01);
+  assert.ok(m.instanceMatrix.array[12] > before);
+  for (const gl of site.glazing) broken.add(gl.panel);
+  a.update(eye, 0.01);
+  assert.equal(m.count, 0);
+  broken.clear();
+  a.update(eye, 0);
+  assert.equal(m.count, 9);
+  a.dispose();
+  assert.equal(g.children.length, 0);
+});

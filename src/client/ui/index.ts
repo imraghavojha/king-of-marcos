@@ -74,12 +74,9 @@ export function create(): ClientModule {
       mark.style.opacity = now < goalUntil + 3000 ? '.95' : '.35';
       if (now > lineUntil) line.classList.remove('on');
 
-      let use = me.stance === 'downed' && snapshot.players.length === 1;
-      if (alive && me.vehicle === null && me.health > 0) {
-        const near = (p: readonly number[], r: number) => (p[0] - me.position[0]) ** 2 + (p[2] - me.position[2]) ** 2 < r * r && Math.abs(p[1] - me.position[1]) < 2.5;
-        use ||= !!snapshot.pickups?.some((p) => near(p.position, 2)) || snapshot.vehicles.some((v) => v.health > 0 && !v.occupants.length && near(v.position, 3.2))
-          || !!snapshot.props?.some((p) => p.active && near(p.position, 2.5)) || snapshot.players.some((p) => p.id !== me.id && p.stance === 'downed' && near(p.position, 2.2));
-      }
+      // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
+      const own = snapshot.players.find((p) => p.id === me.id);
+      const use = !!own?.use || (me.stance === 'downed' && snapshot.players.length === 1);
       key.classList.toggle('on', use);
 
       for (const p of snapshot.players) {

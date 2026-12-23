@@ -4,12 +4,12 @@
  "slug": "landmark-kitchen",
  "panels": 30,
  "triangles": {
-  "near": 1979,
+  "near": 2425,
   "glass": 4,
   "inside": 0,
   "far": 34
  },
- "raw": 146164,
- "gzip": 34441,
+ "raw": 174699,
+ "gzip": 21029,
  "notes": []
 }

@@ -20,8 +20,10 @@ export async function boat(game) {
       },
     ],
   };
+  const params = new URLSearchParams(ctx.params);
+  params.set('parked', '0');
   const module = create(),
-    test = { ...ctx, scene: group, previous: snap, snapshot: snap, alpha: 1 };
+    test = { ...ctx, params, scene: group, previous: snap, snapshot: snap, alpha: 1 };
   await module.init(test);
   modules.push({
     name: 'inspection',

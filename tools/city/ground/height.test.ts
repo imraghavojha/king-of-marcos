@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { cutGround } from '../../../src/shared/city-load.ts';
 import { GROUND_PATH, STRIDE, loadHeight, solidKinds } from '../../../src/shared/height.ts';
 
 const bytes=readFileSync('assets/built/'+GROUND_PATH);
@@ -10,7 +11,13 @@ test('ground binary validates its length',()=>{
   assert.throws(()=>loadHeight(bytes.buffer.slice(0,128)),/Invalid/);
 });
 test('the survey origin is Old Main and the skirt returns finite heights',()=>{
-  assert.ok(Math.abs(h.heightAt(0,0))<.1);
+  // The interior build can cut below the Old Main floor after ground
+  // compilation. Accept precisely that cut or the original survey datum.
+  const index='assets/built/city/buildings/index.json';
+  const fine={x:0,z:0,width:1,height:1,step:2,values:new Int16Array(1)};
+  if(existsSync(index))cutGround({fine},JSON.parse(readFileSync(index,'utf8')).cuts);
+  const origin=h.heightAt(0,0);
+  assert.ok(Math.abs(origin)<.01||origin===fine.values[0]/100);
   for(const [x,z] of [[-5560,3400],[7234,100],[0,-9100],[0,4528]])
     assert.ok(Number.isFinite(h.terrainHeight(x,z)));
 });
@@ -89,4 +96,28 @@ test('vegetation can reject paving on both sides of the widened Quad',()=>{
   assert.equal(h.surfaceAt(-261,21,'ground'),'brick');
   assert.equal(h.surfaceAt(-187,684,'ground'),'asphalt');
   assert.equal(h.surfaceAt(-188,697,'ground'),'concrete');
+});
+
+test('north, west and south shopfronts and the traced drive-through are paved',()=>{
+  for(const [x,z] of [[-159,663],[-253,722],[-155,789]])
+    assert.equal(h.surfaceAt(x,z,'ground'),'concrete');
+  assert.equal(h.surfaceAt(2641,-357,'ground'),'asphalt');
+  assert.equal(h.surfaceAt(-184.5,673.72,'ground'),'foliage');
+});
+
+test('blades reference real masts and unit road directions',()=>{
+  const props=new Float32Array(readFileSync('assets/built/city/ground/props.bin').buffer);
+  const signs=JSON.parse(readFileSync('assets/built/city/ground/blades.json','utf8'));
+  assert.equal(signs.length,props.filter((v,i)=>i%8===5&&v===0).length);
+  const labels=new Set<string>();
+  for(const {prop,roads,id} of signs){
+    assert.equal(props[prop*8+5],0);
+    assert.ok(roads.length>0&&roads.length<=2);
+    for(const [name,u,v] of roads){
+      assert.ok(name.length&&Math.abs(Math.hypot(u,v)-1)<1e-5);
+      labels.add(name);
+    }
+    if(id==='n151490615')assert.deepEqual(roads.map(([name]:[string])=>name),['Aquarena Springs Drive','Eastwood Street']);
+  }
+  assert.ok(Math.ceil(labels.size/3)*48<=4096);
 });

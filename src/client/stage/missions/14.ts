@@ -114,8 +114,10 @@ export const officeHours: Score = (f) => {
     }
   const bare = f.has('quad/four-empty-poles') || f.is('complete');
   if (f.shown('quad-grounds', 'camp') && f.from('Face the remaining captains'))
-    for (let i = 0; i < 4; i++)
-      f.put('standard' + i, bare ? 'pole' : 'flag', f.at('upper', i * 2 - 3, 0, -1.6), {
-        yaw: 0.14 * Math.sin(f.t + i),
-      });
+    for (const [i,house] of ['orsola','pilgrims','guild','redBoar'].entries()){
+      const lowered=f.has(house+'/paroled')||f.has(house+'/dead')||f.has('empty/'+house);
+      f.put('standard'+i,bare||lowered?'pole':'flag',f.at('upper',i*2-3,0,-1.6),{yaw:.14*Math.sin(f.t+i)});
+      if(f.has(house+'/dead'))f.put('dropped'+i,'flag',f.at('upper',i*2-3,.22,-1.6),{pitch:1.56});
+      if(f.has(house+'/paroled'))f.put('rolled'+i,'band',f.at('upper',i*2-3,1.04,-1.6),{size:.7});
+    }
 };

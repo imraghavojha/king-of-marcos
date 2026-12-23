@@ -13,18 +13,18 @@ export const areas = {
   crossing: at([-205, -11, 74]),
   oaks: at([-211, -10, 17], 12),
   court: at([-245, -10.4, -10], 6),
-  cat: at([-213, -11.1, -10]),
+  cat: at([-214, -11.6, -9]),
   north: at([-216, -12.7, -46]),
   // The three engines stand in the low section. Use the length of the
   // Quad twice and the short service lane between Comal and History once.
-  westCast: at([-247, -10.2, 22], 3),
+  westCast: at([-247, -10.1, 23], 3),
   westWall: at([-304, -8.4, 35], 6),
   northCast: at([-212, -10.2, 14], 3),
   northWall: at([-217, -12.2, -42], 6),
   eastCast: at([-189, -10.2, 15], 3),
-  eastWall: at([-133, -7.7, 4], 6),
-  westEnd: at([-328, -6.7, 46]),
-  eastEnd: at([-103, -4.4, -1]),
+  eastWall: at([-132, -7.1, 4], 6),
+  westEnd: at([-309,-8.25,36.4]),
+  eastEnd: at([-102, -3.8, -1]),
   upper: at([-74, -2, -5], 7),
   porch: at([-51, -0.8, -8], 8),
 };

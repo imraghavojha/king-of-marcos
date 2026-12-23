@@ -1,4 +1,4 @@
-# Exxen
+# EXXEN
 
 Survey footprint. Unseen elevations, interiors, sign height, lighting and equipment positions are estimated.
 
@@ -14,3 +14,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Till | 2125.749 | -25.556 | -349.765 |
 | Order here | 2139.639 | -25.642 | -336.615 |
 | Bins | 2111.525 | -25.642 | -349.39 |
+| Access 1 | 2134.0 | -26.565 | -395.0 |
+| Access 2 | 2162.0 | -26.825 | -393.0 |

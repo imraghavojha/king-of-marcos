@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'alkek'))
 from campus import *
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'buildings'))
+from sign_names import NAMES
 g=Campus(__file__)
 Z=[14.05,17.67,21.29,24.91]
 blue='paint#385774'
@@ -138,7 +140,7 @@ for x,y,z,angle in [(27,3,13.08,.21),(23.1,-15.3,13.49,.04),(35.8,-37,13.94,0),(
         s.face(bronze,point(t,-4.65),point(t+.5,-4.65),point(t+.5,4.65),point(t,4.65))
         s.face(cream,point(t,4.65),point(t+.5,4.65),point(t+.5,-4.65),point(t,-4.65))
     s.box(*xy(x,y,angle,1.87,0),z+2.57,.18,9.32,.47,maroon,angle)
-    s.text(*xy(x,y,angle,1.98,0),z+2.68,'TEXAS SLATE',.242,paper,angle+pi/2)
+    s.text(*xy(x,y,angle,1.98,0),z+2.68,NAMES['TEXAS STATE'],.242,paper,angle+pi/2)
     g.lights.append([*g.world(x,y,z+2.68),435,6])
     g.spot('Shelter',*xy(x,y,angle,.72,0),z+.05)
 g.spot('Boarding',29,-20,13.4)

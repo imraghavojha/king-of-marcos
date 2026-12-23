@@ -4,12 +4,12 @@
  "slug": "landmark-vista",
  "panels": 685,
  "triangles": {
-  "near": 54290,
-  "glass": 8,
+  "near": 58500,
+  "glass": 612,
   "inside": 0,
   "far": 919
  },
- "raw": 3857780,
- "gzip": 813690,
+ "raw": 4184807,
+ "gzip": 281677,
  "notes": []
 }

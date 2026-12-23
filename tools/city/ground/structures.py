@@ -1,6 +1,9 @@
 """Generate swept solid quads shared between renderer and Rapier, and paint strokes."""
 from math import hypot,ceil
 import numpy as np
+import json
+from junctions import Clearance
+from downtown import bay,street_details,returns,driveways
 import shapely as sh
 
 paths = {'footway','cycleway','path','steps','pedestrian'}
@@ -8,7 +11,7 @@ paths = {'footway','cycleway','path','steps','pedestrian'}
 cement, steel, dark, white, yellow, timber, stone, rust = range(8)
 
 
-def populate(roads,transport,water,read,solids,paint,props,height):
+def populate(roads,transport,water,read,solids,paint,props,height,out):
     def solid(a,b,c,d,depth,kind,mat=9,tint=cement):
         solids.append((*a,*b,*c,*d,depth,kind,mat,tint))
 
@@ -27,6 +30,9 @@ def populate(roads,transport,water,read,solids,paint,props,height):
         paint.append((a[0],a[-1],b[0],b[-1],width,t))
 
     auto = [r for r in roads if r['class'] not in paths|{'rail'} and not r['bridge']]
+    placement=Clearance(roads)
+    signs=[]
+    placed=[]
     road_tree = sh.STRtree([r['line'] for r in auto])
     surfaces = sh.STRtree([r['line'].buffer(r['half']+.23,quad_segs=3) for r in auto])
     clearance = sh.STRtree([r['line'].buffer(r['half'],quad_segs=3) for r in roads if not r['bridge']])
@@ -181,6 +187,9 @@ def populate(roads,transport,water,read,solids,paint,props,height):
                     centre = lane*2==r['lanes'] and not r['oneway']
                     if outer and k=='residential': continue
                     if not centre and not outer and int(d/3)%4: continue
+                    if outer and not bridge:
+                        verge=sh.LineString([(q[0],q[2]) for q in (at(i,s),at(i+1,s))])
+                        if any(a!=idx and auto[a]['name']!=r['name'] for a in surfaces.query(verge,predicate='dwithin',distance=1.65)): continue
                     color = int(centre or (outer and r['oneway'] and lane==(0 if r['oneway']==1 else r['lanes'])))
                     for off in ((-.11,.11) if centre else (0,)):
                         if bridge:
@@ -188,12 +197,15 @@ def populate(roads,transport,water,read,solids,paint,props,height):
                             strip(i,s+off-.067,s+off+.067,y,y,.015,6,9,yellow if color else white)
                         else: stripe(at(i,s+off),at(i+1,s+off),.135,color)
                 if w>6.7 and not r['oneway'] and not bridge and 'link' not in k:
-                    for side in [-1,1]: stripe(at(i,side*(w-1.53)),at(i+1,side*(w-1.53)),.115)
+                    for side in [-1,1]:
+                        if any(a!=idx and auto[a]['name']!=r['name'] for a in surfaces.query(point,predicate='dwithin',distance=w+1)): continue
+                        stripe(at(i,side*(w-1.53)),at(i+1,side*(w-1.53)),.115)
             if bridge or elev or k.startswith('motorway') or k.endswith('link'): continue
             for sign in (-1,1):
                 s = sign*(w+.1)
                 p0,p1 = at(i,s),at(i+1,s)
                 edge = sh.LineString([(p0[0],p0[2]),(p1[0],p1[2])])
+                if bay(p0[0],p0[2]) and r['id']=='w30881934':continue
                 if any(a!=idx for a in surfaces.query(edge,predicate='intersects')): continue
                 if len(blocked.query(edge,predicate='intersects')): continue
                 # Lower the kerb and walk together at mapped pedestrian crossings.
@@ -202,7 +214,6 @@ def populate(roads,transport,water,read,solids,paint,props,height):
                     q = sh.Point(*xyz[j,[0,2]])
                     ramp.append(.018 if len(cross.query(q,predicate='dwithin',distance=2.2)) else .145)
                 strip(i,sign*w,sign*(w+.19),*ramp,.31,2,snap=True)
-                stripe(at(i,sign*(w-.17)),at(i+1,sign*(w-.17)),.32,2)
                 if r['sidewalk'] in ('both','right' if sign>0 else 'left') or (
                     r['sidewalk']=='unknown' and k in ('primary','secondary','tertiary') and
                     not len(blocked.query(edge,predicate='dwithin',distance=1.9))):
@@ -229,7 +240,9 @@ def populate(roads,transport,water,read,solids,paint,props,height):
                 x,z = q.x+u*along-v*s,q.y+v*along+u*s
                 return x,height(x,z),z
             if signal:
-                props.append((*cp(0,w+.65),u,v,0,w,0))
+                mast=placement.place(q,u,v,w,blocked,height,placed)
+                signs.append(dict(id=n['id'],prop=len(props),roads=placement.crossing(q),original=[n['x'],n['z']]))
+                props.append(mast)
                 stripe(cp(-3,.2),cp(-3,w-.46),.43)
                 if w>4:
                     stripe(cp(-14,1.66),cp(-10,1.66),.18)
@@ -239,6 +252,23 @@ def populate(roads,transport,water,read,solids,paint,props,height):
                 props.append((*cp(-5,w+.6),u,v,4,w,0))
             elif n['kind']!='unmarked':
                 for s in np.arange(-w+.5,w-.2,.87): stripe(cp(-1.47,s),cp(1.47,s),.42)
+    street_details(height,props,stripe)
+    (out/'blades.json').write_text(json.dumps(signs,separators=(',',':')))
+    # No secondary light or utility pole may masquerade as a signal
+    # obstruction. Move those whose initial verge intersects another road.
+    for i,p in enumerate(props):
+        x,y,z,u,v,kind,w,a=p
+        if kind not in (1,2,3,4):continue
+        delta=np.arange(0,16,.65)
+        xx,zz=x-v*delta,z+u*delta
+        yy=np.array([height(x0,z0) for x0,z0 in zip(xx,zz)])
+        points=sh.points(xx,zz)
+        clear=placement.clear(points,yy,.47)
+        bad,_=blocked.query(points,predicate='dwithin',distance=.32)
+        clear[bad]=False
+        free=np.flatnonzero(clear)
+        if len(free):
+            j=free[0];props[i]=(xx[j],yy[j],zz[j],u,v,kind,w,a)
     # Cable runs end on another crossarm. Leave isolated poles bare.
     poles = [(i,p) for i,p in enumerate(props) if p[5]==1]
     for i,p in poles:
@@ -255,7 +285,19 @@ def populate(roads,transport,water,read,solids,paint,props,height):
     faces = sh.polygons(records[offsets,:12].reshape(-1,4,3)[:,:,[0,2]])
     hits = clear.query(faces,predicate='dwithin',distance=.28)[0]
     remove = set(offsets[hits])
+    # Mapped service roads are incomplete at the new strip parcels. Open
+    # the traced entries through the entire raised walk before turning it.
+    from pathlib import Path
+    plans=json.loads(Path(__file__).with_name('forecourts.json').read_text())
+    entries=sh.STRtree([sh.LineString(path) for site in plans.values() for path in site['roads']])
+    remove.update(offsets[entries.query(faces,predicate='dwithin',distance=2.04)[0]])
+    # Open narrow breaks in otherwise planted verges, with the return
+    # lip following the swept kerb at both sides of the inferred entry.
+    inferred=sh.STRtree(driveways(records))
+    kerbs=records[offsets,13]!=9
+    remove.update(offsets[kerbs][inferred.query(faces[kerbs],predicate='dwithin',distance=1.5)[0]])
     solids[:] = [s for i,s in enumerate(solids) if i not in remove]
+    returns(solids,paint,height)
     barriers(read('barriers'),height,beam,post)
     river(water,height,beam,post,solid)
     clip_stairs(solids,roads)

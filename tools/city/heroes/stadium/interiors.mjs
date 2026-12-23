@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 // Fixtures belong to the deck overhead. Each 600 x 1200 diffuser is about
 // 4000 lm. Group direct lighting in pairs, leaving individual lenses visible.
 import {white,red,iron,steel,gold,black,oak,wood,trim,range,sides,turn} from './kit.mjs';
@@ -160,7 +161,7 @@ export function furnish(m){
       g.box('paint#40754b!0.016',0,1.98,-5.678,2.65,1.36,.016);
       for(const x of range(11))g.box(white,(x-5)*.22,1.98,-5.66,.012,1.16,.012);
       g.box(red,0,1.98,-5.64,.76,.35,.014);
-      g.text('TXSR',white,0,1.98,-5.61,.62,.21);
+      g.text(NAMES.TXST,white,0,1.98,-5.61,.62,.21);
       g.box(wood,2.82,.74,-2.64,1.12,.097,1.12);
       g.box(iron,2.82,.24,-2.64,.11,1,.11);
       g.box(iron,2.82,-.186,-2.64,.51,.093,.51);

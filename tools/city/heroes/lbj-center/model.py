@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'alkek'))
 from campus import *
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'buildings'))
+from sign_names import NAMES
 g=Campus(__file__)
 Z=[5.12,9.56,14.27,18.78,23.22,27.65]
 wall=g.wall
@@ -143,7 +145,7 @@ for x in (29.6,39.7,48.8):
 p=g.block('Star fin',0,32.42,-21.38,4.6,.73,5.65,19.16,'paint#591d2b','wall','metalSheet',inside=False)
 p.star(32.84,-22.75,18.9,1.39,gold,pi/2)
 p.box(31.1,-25.05,13.39,3.55,12.81,1.42,'paint#591d2b')
-p.text(32.92,-25.8,13.82,'LBK STUDENT CENTER',.46,paper,pi/2)
+p.text(32.92,-25.8,13.82,'LBJ STUDENT CENTER',.46,paper,pi/2)
 p.box(31.1,-25.05,13.25,3.61,12.92,.18,bronze)
 g.floor(1,28.63,-30.86,36,-21.46,9.56,cement,inside=False,support=p)
 g.slope(1,(43,-26.2),(36,-26.2),8.25,9.56,9.2,cement,True,False,p)
@@ -187,7 +189,7 @@ drum(-6,-49,18.78,24.67,15.8,3)
 for u,v in [(-21.8,-6),(-6,9.8)]:
     p=wall(3,(u,-49),(v,-49),18.78,24.67,cherry,.3,'block',door=3.2)
     p.attrs['supports']=g.nearest(3,(u+v)/2,-49).name
-p.text(-6,-49.2,22.85,'TEXAS   SLATE',.59,paper)
+p.text(-6,-49.2,22.85,NAMES['TEXAS STATE'].replace(' ', '   '),.59,paper)
 p.star(-6,-49.23,23.15,.46)
 for j in range(8):
     r=6+j*1.13
@@ -217,7 +219,7 @@ p=partition(1,(13.8,-31.25),(28.6,-31.25),9.56,14.27)
 for x in [16,20,24]:
     p.box(x,-31.106,10.04,1.86,.07,2.7,paper)
     p.star(x,-31.061,11.76,.63,gold,pi)
-    p.text(x,-31.06,10.63,'TEXAS SLATE',.143,paper,pi)
+    p.text(x,-31.06,10.63,NAMES['TEXAS STATE'],.143,paper,pi)
 # Luminous strips are flush with the suspended ceiling over the arrival hall.
 p.box(19.4,-26.28,13.19,18.4,9.84,.11,ceiling)
 for x in [11,15,19,23,27]:
@@ -272,12 +274,12 @@ p=g.block('Information',1,-6,-29.2,9.56,5.8,2.8,1.09,cherry)
 p.tube(-6,-29.2,9.56,2.17,1.14,cherry,24)
 p.tube(-6,-29.2,10.7,2.22,.069,iron,24)
 p.tube(-6,-29.2,12.55,2.39,1.46,iron,24)
-p.text(-6,-26.77,13.06,'Informatian',.27,paper,pi)
+p.text(-6,-26.77,13.06,'Information',.27,paper,pi)
 g.spot('Information',-6,-25,9.56)
 g.route('Desk from main doors',(26,-28.2,9.56),(10,-28.2,9.56),(-1.8,-28.2,9.56),(-4,-25,9.56))
 g.route('Vault landing to ballroom',(7.725,-27.2,14.27),(14,-27.2,14.27),(14,-5,14.27),(9,-5,14.27))
 # Market and concessions
-for i,(x,label) in enumerate([(-16,'GLOBUL'),(-7,'Mede'),(2,'BURGLR 512')]):
+for i,(x,label) in enumerate([(-16,NAMES['GLOBAL']),(-7,NAMES['MADE'].title()),(2,NAMES['BURGER 512'])]):
     p=g.block('Concession',1,x,-12,9.56,6.8,1.28,1.17,cherry)
     p.box(x,-12,10.73,7,1.42,.085,paper)
     sign(p,x,-12,12.33,7,1.22,label)
@@ -286,7 +288,7 @@ for x in [29,33,37,41]:
     for k in range(4):
         p.box(x,34,9.78+k*.33,1.37,5,.052,paper)
         for j in range(8):p.box(x,31.91+j*.59,9.84+k*.33,1.26,.46,.21,[gold,red,oak,'paint#397e78'][(j+k)%4])
-    sign(p,x,31.45,11.09,1.66,.48,'CANDY' if x==29 else 'CRANCH',maroon)
+    sign(p,x,31.45,11.09,1.66,.48,'CANDY' if x==29 else NAMES['CRUNCH'],maroon)
 p=g.nearest(1,32,35)
 for x in range(26,44):
     for y in range(29,39):
@@ -327,7 +329,7 @@ for y in [-15,-10,-5,0]:
 g.spot('Georgy lounge',-4,0,5.12)
 tables(0,24,10,5.12,5,3)
 p=g.block('Chicken counter',0,34,38,5.12,18,1.45,1.13,cherry)
-sign(p,34,38,8.04,18,1.04,'Chick-fil-O','paint#b23946!0.4')
+sign(p,34,38,8.04,18,1.04,NAMES['CHICK-FIL-A'][:-1].capitalize()+NAMES['CHICK-FIL-A'][-1],'paint#b23946!0.4')
 g.spot('Food court',33,30,5.12)
 g.floor(0,22.18,-21.46,33,4.45,5.12,'woodFloor#615650',inside=False)
 g.floor(0,33,1.2,38.4,4.45,5.12,cement,inside=False)

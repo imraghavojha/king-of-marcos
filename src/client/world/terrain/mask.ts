@@ -8,7 +8,7 @@ const key=(x:number,z:number)=>x+z*65536;
 const grass=[0,5,1,2,3,0,2,4,0,0,0,0,0,0,0,0];
 const palette=Uint32Array.from(grass,i=>0xff000000|(i*42<<8)|(i?64:0));
 const tint:Record<number,string>={
-  8:'#ff0000',9:'#ff2a00',10:'#ff5400',11:'#ff7e00',14:'#ffd200',15:'#ffa800'
+  2:'#402a00',8:'#ff0000',9:'#ff2a00',10:'#ff5400',11:'#ff7e00',14:'#ffd200',15:'#ffa800'
 };
 interface Shape {path:Path2D;style:string}
 
@@ -130,7 +130,15 @@ export class Mask {
     for(const p of this.strokes.get(k)??[]){
       const type=a[p+5];
       if(type===4)continue;
-      if(type===5)this.damage(c,p);
+      // Clear the tyre channel at patch repairs. Paint is the last layer.
+      if(type!==5)continue;
+      c.strokeStyle='#ff001e';c.lineCap='round';c.lineWidth=.39;
+      c.beginPath();c.moveTo(a[p],a[p+1]);c.lineTo(a[p+2],a[p+3]);c.stroke();
+    }
+    for(const p of this.strokes.get(k)??[]){
+      const type=a[p+5];
+      if(type===4)continue;
+      if(type===5){this.damage(c,p);continue;}
       if(type===0 && a[p+4]>.4){
         // The queue leaves drips of oil behind the stop bar.
         const u=(a[p]+a[p+2])*.5,v=(a[p+1]+a[p+3])*.5;
@@ -145,9 +153,7 @@ export class Mask {
       c.lineWidth=a[p+4];c.strokeStyle=inks[type];
       c.lineCap=type===5?'round':'butt';
       c.beginPath();c.moveTo(a[p],a[p+1]);c.lineTo(a[p+2],a[p+3]);c.stroke();
-      if(type===5){
-        c.lineWidth=.19;c.strokeStyle='#ff0041';c.stroke();
-      }
+
     }
     const tex=new T.CanvasTexture(canvas);
     tex.flipY=false;tex.anisotropy=4;tex.needsUpdate=true;

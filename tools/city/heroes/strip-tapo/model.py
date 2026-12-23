@@ -120,7 +120,7 @@ for q in [-1, 1]:
                 blade = g.block("blade", 0, -9.49, H, 4.36, 0.58, 3.39, violet, "studStucco", "wall", 1)
                 D(blade, 0, -9.52, 7.06, 4.52, 0.74, 0.1, black)
                 g.light(0, -10.46, 4, "b954ff", 182, 7, 0.07, blade)
-                g.label(blade, "TAPO BELL", 0, -9.83, 4.46, 3.97, 0.54, letters)
+                g.label(blade, g.info["name"], 0, -9.83, 4.46, 3.97, 0.54, letters)
                 stores.emblem(g, blade)
         if q > 0 and i != 2:
             for z in range(9):
@@ -168,8 +168,22 @@ for i in range(4):
         seat = prop("booth", x, y, 0.53, 1.24, 0.43, walnut)
         D(seat, x, y, 0.74, 0.56, 1.23, 0.15, vinyl, bevel=0.057)
         D(seat, x + side * 0.23, y, 1.02, 0.13, 1.24, 0.65, vinyl, bevel=0.045)
+        D(seat, x + side * 0.169, y, 1.298, 0.012, 1.174, 0.014, "paint#d29863")
+        D(seat, x - side * 0.276, y, 0.768, 0.012, 1.146, 0.014, "paint#d29863")
+        for k in range(5):
+            D(seat, x + side * 0.167, y + (k - 2) * 0.23, 1.04, 0.014, 0.01, 0.408, "paint#50252c")
+            D(
+                seat,
+                x - side * 0.28,
+                y + 0.32 * sin(k * 7 + i),
+                0.741 + 0.014 * cos(k),
+                0.012,
+                0.069,
+                0.013,
+                "paint#a05241",
+            )
     for j in range(2):
-        x = -1.87 + j * 0.64
+        x = -1.87 + j * 0.64 + 0.057 * sin(i * 3 + j * 9)
         g.rod(p, (x, y - 0.29, 1.08), (x, y - 0.29, 1.112), 0.152, paper, 14)
         g.rod(p, (x, y - 0.29, 1.11), (x, y - 0.29, 1.16), 0.118, "paint#b6793b", 14, 0.112)
         g.rod(p, (x, y - 0.29, 1.16), (x, y - 0.29, 1.19), 0.112, "paint#d6964b", 14, 0.066)
@@ -200,7 +214,7 @@ for y in [-7.7, -5.2, -2.7]:
 
 
 # Restrooms face the clear aisle. Office and cold storage have independent openings.
-def room(n, x0, y0, x1, y1, facing, m="drywall#dfd5ba"):
+def room(n, x0, y0, x1, y1, facing, m="paint#ded3bc@0.02"):
     for i, (a, b) in enumerate([((x0, y1), (x1, y1)), ((x1, y1), (x1, y0)), ((x1, y0), (x0, y0)), ((x0, y0), (x0, y1))]):
         if abs(a[0]) > 6.18 and a[0] == b[0] or abs(a[1]) > 9.26 and a[1] == b[1]:
             continue
@@ -294,15 +308,24 @@ for i, (x, y, col) in enumerate([(-3.61, -1.27, paper), (5.72, 1.13, "paint#8085
     for s in [-1, 1]:
         D(p, x + s * 0.32, y - 0.51, 1.46, 0.066, 0.055, 2.11, vinyl)
     if i == 0:
-        g.groups["Cases"] = [p.name]
+        g.groups["Cases"] = [p.name, "high seat", "banquet pedestal.003", "booth.005"]
 # Stainless cook line, hood and pass. A separate, destructible rack carries the weight.
 for i in range(3):
     y = 2.12 + i * 1.59
     p = prop("prep line", -3.5, y, 0.93, 1.54, 0.9, steel, "metalSheet")
+
+    # Brushed steel appliance skins face +X. The controller removes them with the owner.
+    def front(x, y, z, w, h):
+        g.metal.append((p.name, g.xyz(x, y, z), g.info["yaw"] + pi / 2, w, h))
+
+    front(-2.771, y, 3.152, 1.48, 0.616)
+    front(-3.777, y, 1.72, 1.416, 0.488)
     D(p, -3.5, y, 1.21, 1, 1.58, 0.08, steel, bevel=0.025)
     for j in range(4):
-        D(p, -3.012, y, 0.44 + 0.19 * j, 0.05, 1.42, 0.17, steel)
-        D(p, -2.964, y, 0.47 + 0.19 * j, 0.04, 0.86, 0.023, black)
+        pull = 0.03 if i == 1 and j == 2 else 0.002
+        D(p, -3.012 + pull, y, 0.44 + 0.19 * j, 0.05 + pull, 1.42, 0.17, steel, bevel=0.013)
+        front(-2.982 + pull * 1.5, y, 0.44 + 0.19 * j, 1.383, 0.14)
+        D(p, -2.964 + pull * 1.5, y, 0.47 + 0.19 * j, 0.05, 0.86, 0.031, black, bevel=0.012)
     for j in range(3):
         D(p, -3.51, y - 0.47 + j * 0.47, 1.29, 0.71, 0.4, 0.08, black, bevel=0.02)
         for t in range(5):
@@ -361,7 +384,7 @@ for s in [-1, 1]:
         D(p, s * 7.53, y, 1, 0.17, 0.17, 0.1, black)
 g.rect("loading apron", 0, 10.32, F, 4.1, 1.69, 0.48, stone)
 g.rect("front apron", 0, -10.35, F, 15.65, 1.7, 0.45, stone)
-p = g.sign(-12.9, -18, "TAPO BELL", letters, 10.1, 0, violet, "b163ff")
+p = g.sign(-12.9, -18, g.info["name"], letters, 10.1, 0, violet, "b163ff")
 D(p, -12.9, -18, 8.36, 4.35, 0.52, 0.69, neon)
 g.label(p, "DRIVE THRO", -12.9, -18.3, 8.36, 3.94, 0.44, black)
 for x in [-14.9, 14.9]:
@@ -375,8 +398,8 @@ for i in range(3):
     D(p, -12.27 + 0.67 * i, 9.355, 2.11, 0.58, 0.05, 1.47, letters)
     for j in range(6):
         D(p, -12.27 + 0.67 * i, 9.394, 1.62 + 0.18 * j, 0.47, 0.022, 0.058, walnut)
-g.route((1.9, -5, F), (2.3, -4.85, F), (4.64, -4.85, F))
-g.route((1.9, -5, F), (2.3, -7.56, F), (4.64, -7.56, F))
+g.route((0.6, -2.78, F), (2.88, -2.78, F), (2.88, -4.85, F), (4.64, -4.85, F))
+g.route((0.6, -2.78, F), (2.88, -2.78, F), (2.88, -7.56, F), (4.64, -7.56, F))
 g.route((0.8, 5.69, F), (4.62, 5.69, F), (4.62, 8.12, F))
 g.route((-0.15, 5.71, F), (-2.29, 5.71, F), (-2.29, 7.78, F))
 g.route((-4.92, 3.61, F), (-4.92, 7.78, F))
@@ -396,4 +419,16 @@ gate(g)
 g.slots.update({174: "prep line.002", 249: "Walk-in cooler", 75: "hoard", 224: "stock 0"})
 g.groups["Cooler release"] = ["prep line.002", "Walk-in cooler"]
 stores.dress(g)
+from lot import garden
+
+for q in [-1, 1]:
+    garden(g, slab, q * 13.64, -19.66, 0.21)
+    for k in range(4):
+        D(slab, q * 15.71, -17.8 + k * 3.82, 0.173, 0.25, 3.79, 0.209, stone, bevel=0.043)
+for k in range(4):
+    v = 8.73 - k * 4.64
+    D(slab, -10.25, v, 0.139, 0.142, 1.33, 0.016, white)
+    for q in [-1, 1]:
+        D(slab, -10.25 + q * 0.253, v - 0.424, 0.142, 0.127, 0.72, 0.016, white, -q * 0.81)
+
 g.save()

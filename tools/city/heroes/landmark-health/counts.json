@@ -4,12 +4,12 @@
  "slug": "landmark-health",
  "panels": 63,
  "triangles": {
-  "near": 8482,
+  "near": 8476,
   "glass": 8,
   "inside": 0,
   "far": 46
  },
- "raw": 652104,
- "gzip": 143317,
+ "raw": 651527,
+ "gzip": 59053,
  "notes": []
 }

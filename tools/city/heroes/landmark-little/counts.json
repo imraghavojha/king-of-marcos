@@ -4,12 +4,12 @@
  "slug": "landmark-little",
  "panels": 57,
  "triangles": {
-  "near": 5560,
+  "near": 5600,
   "glass": 8,
   "inside": 0,
   "far": 40
  },
- "raw": 406244,
- "gzip": 87896,
+ "raw": 410083,
+ "gzip": 31492,
  "notes": []
 }

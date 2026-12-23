@@ -12,6 +12,7 @@ if [ "$#" -eq 0 ]; then
         strip-quinta strip-quality strip-university lake-hall lake-landing lake-ticket river-center river-hire
 fi
 mkdir -p refs/shots/strip
+node --experimental-strip-types tools/city/heroes/strip-kit/forecourts.mjs
 for name in "$@"; do
     case "$name" in
         strip-*|lake-*|river-*) ;;

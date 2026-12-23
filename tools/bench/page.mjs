@@ -11,7 +11,7 @@ export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\
 }));
 
 const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
-const PICTURES_AT_ONCE = 3;
+const PICTURES_AT_ONCE = 3, OVERTAKE = 12 * 60_000;
 
 /** Names in a folder whose owner is still alive, oldest first. Clears out the dead. */
 async function living(folder) {
@@ -24,7 +24,8 @@ async function living(folder) {
 }
 
 /**
- * One GPU, many agents. First come, first served. Timings get the GPU to themselves; two pictures may share it.
+ * One GPU, many agents. First come, first served. Timings get the GPU to themselves; pictures may share it.
+ * While pictures are being taken, a picture may pass the timings ahead of it, until one of those has waited twelve minutes.
  * Returns a function that ends the turn.
  */
 export async function takeTurn(kind = 'timing', patience = 3_600_000) {
@@ -39,7 +40,13 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000) {
   const quit = () => { leave(); process.exit(1); };
   process.once('SIGTERM', quit); process.once('SIGINT', quit);
   for (;;) {
-    if ((await living(LINE))[0] === name) {
+    const line = await living(LINE), ahead = line.slice(0, line.indexOf(name));
+    const pass = kind === 'picture' && ahead.length > 0 && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
+    if (pass) {
+      const inside = await living(INSIDE);
+      if (inside.length && inside.length < PICTURES_AT_ONCE && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
+    }
+    if (line[0] === name) {
       const inside = await living(INSIDE);
       if (kind === 'picture' && inside.length && inside.length < PICTURES_AT_ONCE && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
       if (!inside.length) {

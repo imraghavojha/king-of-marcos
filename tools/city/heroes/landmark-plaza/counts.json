@@ -4,12 +4,12 @@
  "slug": "landmark-plaza",
  "panels": 38,
  "triangles": {
-  "near": 3241,
+  "near": 3687,
   "glass": 8,
   "inside": 0,
   "far": 28
  },
- "raw": 233404,
- "gzip": 51640,
+ "raw": 261938,
+ "gzip": 23970,
  "notes": []
 }

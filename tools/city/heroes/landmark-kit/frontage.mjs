@@ -58,16 +58,16 @@ export function frontage(s, v, g, grade, level, width) {
     const x = shift + 3.13;
     const q = g.at(x, range + 0.25, grade(x, range + 0.25));
     const short = {
-      ingram: 'Ingrum Hall',
-      mccoy: 'McCay Hall',
-      rec: 'Student/Recreation/Centar',
-      harris: 'Harris/Dining Hill',
-      blanco: 'Blanco Hill',
-      roy: 'Roy F/Mitta',
-      joann: 'Joann Cole/Mitta',
-      falls: 'Falls and/Sayars Halls',
-      freedom: "First Five/Freedom and/O'Shee",
-      health: 'Student/Health Centar',
+      ingram: 'Ingram Hall',
+      mccoy: 'McCoy Hall',
+      rec: 'Student/Recreation/Center',
+      harris: 'Harris/Dining Hall',
+      blanco: 'Blanco Hall',
+      roy: 'Roy F/Mitte',
+      joann: 'Joann Cole/Mitte',
+      falls: 'Falls and/Sayers Halls',
+      freedom: "First Five/Freedom and/O'Shea",
+      health: 'Student/Health Center',
     };
     q.sign(short[key] || sign.split(' ').join('/'));
   }

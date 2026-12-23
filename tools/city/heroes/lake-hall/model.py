@@ -157,7 +157,7 @@ for s in [0, 1]:
                 for k in range(3):
                     D(cap, x + (0.31 if i == 8 else -0.31) * k, front, 8.47 + k * 0.29, 3.21 - 0.59 * k, 0.49, 0.31, sand)
                 if i == 8:
-                    g.label(cap, "SPRING LOKE HALL", 0.14, front + 0.32, 8.42, 5.67, 0.39, navy, pi)
+                    g.label(cap, "SPRING LAKE HALL", 0.14, front + 0.32, 8.42, 5.67, 0.39, navy, pi)
     for x0, x1, y0, y1, side in [(-34.11, -28.66, -2.39, 5.31, -1), (32.14, 34.56, -4.8, -2.08, 1)]:
         x = x0 if side == -1 else x1
         g.rect("wing", (x0 + x1) / 2, (y0 + y1) / 2, Z, x1 - x0, y1 - y0, 1.29 if not s else 0.23, tile, s=s)

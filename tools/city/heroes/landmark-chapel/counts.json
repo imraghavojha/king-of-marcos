@@ -4,12 +4,12 @@
  "slug": "landmark-chapel",
  "panels": 38,
  "triangles": {
-  "near": 9797,
+  "near": 9794,
   "glass": 0,
   "inside": 0,
   "far": 16
  },
- "raw": 733684,
- "gzip": 138620,
+ "raw": 733396,
+ "gzip": 39213,
  "notes": []
 }

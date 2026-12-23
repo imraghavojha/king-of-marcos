@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import {Model,range,turn,pi,sides,offset,bank,kiosk,lockers,racks,C,steel,red,gold,trim,glass,oak,wood,iron,white,black,tan,roof,tile,turf,rubber,light} from './kit.mjs';
 import {northArcade,bleacherDetails,eastDeck} from './finish.mjs';
 import {wildcat,number} from './field.mjs';
@@ -31,7 +32,7 @@ for(let i=-12;i<12;i++){
 for(const s of sides){
   const g=m.slab('run-off',0,.14,mid+s*56.5,76,3.272,turf,{surface:'grass'});
   g.mark(white,0,.14,-s*1.4,51,.52);
-  const t=s<0?'TEXAS STARE':'BOBCADS';
+  const t=s<0?NAMES['TEXAS STATE']:NAMES.BOBCATS;
   g.text(t,gold,0,.149,-s*6.2,40,5.55,s<0?0:pi,true);
   g.text(t,white,0,.151,-s*6.2,39.82,5.18,s<0?0:pi,true);
   const p=m.post(0,mid+s*56,3,.33,red);
@@ -87,7 +88,7 @@ const crown=m.wall('north loggia',0,-71,14,-1,18,null,0,{opening:[-5,-9.5,5,1]})
 crown.box(trim,0,8,0,14,3,1.2);
 crown.arc(trim,0,1.5,.7,4.7,1.4,0,pi,24,true);
 for(const s of sides)crown.box(tan,5.8*s,-4,0,2.45,11,1);
-crown.text('TXSR',red,0,8,.62,6,1.7);
+crown.text(NAMES.TXST,red,0,8,.62,6,1.7);
 m.far.box(trim,0,7,-69,72,14,12);
 function stands(front,a,n,pitch,side){
   const loc=(x,y,z)=>offset(front,a,x,y,z);
@@ -168,7 +169,7 @@ for(const z of [-8,7,46,65]){
   const g=m.slab('west lip',-67.58,top,z,1.02,4,C,{support:m.panels.filter(p=>p.name.startsWith('concourse')&&p.at[0]<0)});
 }
 const east=m.wall('letter band',74,27,45,17.5,20.54,trim,turn,{support:m.panels.filter(g=>g.name.startsWith('pier')&&g.at[0]===74)});
-east.text('TEXAS STARE BOBCADS',red,0,0,.158,40,1.78);
+east.text(NAMES['TEXAS STATE']+' '+NAMES.BOBCATS,red,0,0,.158,40,1.78);
 m.place('North access',3,.17,-77);
 m.place('East concourse',59.3,.58,39);
 m.place('West concourse',-62,.3,15);
@@ -230,7 +231,7 @@ for(let j=0;j<10;j++){
   for(let k=0;k<3;k++)cap.box(gold,8.18,.11+k*.17,0,.04,.068,6.63);
   if(j===5){
     cap.box(trim,8.2,.16,0,.12,1.48,16);
-    cap.text('UFCO STADIUM',iron,8.28,.21,0,13.53,1.1,turn);
+    cap.text(NAMES.UFCU+' STADIUM',iron,8.28,.21,0,13.53,1.1,turn);
   }
   if(j%2===0)cap.box(iron,-3,1.23,0,2.45,2.1,4);
 }
@@ -301,7 +302,7 @@ for(const s of sides){
     for(const x of [6,13,20,27])racks(m,x,91,.18,7);
     const strip=m.slab('lifting strip',16.78,.21,101,3,24,black,{},.04);
     for(const k of range(16))for(const t of sides)strip.mark(white,t*1.26,.028,k*1.5-11,.47,.07);
-    strip.text('TXSR',white,0,.03,0,7,1.65,turn,true);
+    strip.text(NAMES.TXST,white,0,.03,0,7,1.65,turn,true);
   }else{
     for(const z of [88,100,102,114])lockers(m,-16.5,z,.18,z===88||z===102?0:pi,14);
     for(const z of [94,108])m.wall('bench',-16.5,z,10,.18,.65,oak,0,{build:'woodDoor'},.68);

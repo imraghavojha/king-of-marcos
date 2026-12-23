@@ -1,9 +1,16 @@
 // Submerged life is visual only. One shared patch follows the closest point on
 // the voyage. Sample the actual bed for the spaces between mapped vents.
 import * as T from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { swimmer } from './fauna.js';
 import { attribute, float, vec3, positionLocal, positionWorld, instanceIndex, normalWorld } from 'three/tsl';
-import { moving, environment, render, nits } from '../../../../src/client/render/api.ts';
+import {
+  moving,
+  environment,
+  render,
+  nits,
+  surfaceNoise,
+  sceneDistance,
+} from '../../../../src/client/render/api.ts';
 
 function mottled(properties) {
   const mat = new T.MeshStandardNodeMaterial({ roughness: 0.83, ...properties });
@@ -16,8 +23,15 @@ function mottled(properties) {
     .sin()
     .add(p.z.mul(7.4).sub(p.x.mul(3.83)).add(time.mul(0.95)).cos())
     .add(p.z.mul(13.6).add(p.x.mul(9.11)).sub(time.mul(2.21)).sin().mul(0.42));
-  const light = wave.abs().smoothstep(0.015, 0.2).oneMinus().mul(normalWorld.y.max(0.1));
-  mat.emissiveNode = nits(vec3(0.58, 0.98, 0.72), light.mul(790).add(9));
+  const drift = surfaceNoise(p.xz.mul(0.125).add(time.mul(0.014)));
+  const depth = float(-38.72).sub(p.y).max(0);
+  const caustic = wave.add(drift.b.mul(0.54)).abs().smoothstep(0.021, 0.166).oneMinus();
+  const light = caustic.mul(normalWorld.y.max(0.08)).mul(drift.r.mul(0.67).add(0.56));
+  const attenuation = depth.mul(vec3(-0.27, -0.092, -0.076)).exp();
+  mat.colorNode = properties.vertexColors
+    ? attenuation
+    : vec3(0.65, 0.56, 0.4).mul(attenuation).mul(drift.g.mul(0.74).add(0.54));
+  mat.emissiveNode = nits(vec3(0.52, 0.96, 0.79), light.mul(1310).add(depth.mul(4)));
   return mat;
 }
 
@@ -30,20 +44,20 @@ function eelgrass() {
   for (let j = 0; j < 7; j++) {
     const a = j * 2.4,
       phase = j * 0.934,
-      len = 1.36 + 0.38 * Math.sin(phase);
+      len = 2.45 + 0.81 * Math.sin(phase);
     let start = points.length / 3;
     for (let i = 0; i <= 8; i++) {
       const t = i / 8,
-        s = 0.037 * (1 - t * t) + 0.002;
-      const cx = Math.cos(a) * t * 0.37 - t * t * len * 0.67,
-        cz = Math.sin(a) * t * 0.36 + 0.11 * Math.sin(t * 6 + a) * t + t * 0.49;
-      const y = len * (1.34 * t - 0.67 * t * t) + 0.04 * Math.sin(a + t * 10);
+        s = 0.013 * (1 - t * t) + 0.001;
+      const cx = Math.cos(a) * t * 0.31 - t * t * len * 0.93,
+        cz = Math.sin(a) * t * 0.36 + 0.11 * Math.sin(t * 6 + a) * t + t * 0.81;
+      const y = len * (1.12 * t - 0.76 * t * t) + 0.04 * Math.sin(a + t * 10);
       const twist = a + t * 3;
       for (const q of [-1, 0, 1]) {
-        points.push(cx + Math.cos(twist) * s * q, y + (q ? 0 : 0.014), cz + Math.sin(twist) * s * q);
+        points.push(cx + Math.cos(twist) * s * q, y + (q ? 0 : 0.004), cz + Math.sin(twist) * s * q);
         flex.push(t, phase);
         const c = (q === 0 ? 1.33 : 0.83) * (0.35 + 0.61 * t);
-        colors.push(c * 0.089, c * 0.353, c * 0.049);
+        colors.push(c * 0.068, c * 0.231, c * 0.032);
       }
       if (!i) continue;
       for (let k = 0; k < 2; k++) {
@@ -64,7 +78,7 @@ function eelgrass() {
   const mat = mottled({ vertexColors: true, side: T.DoubleSide }),
     f = attribute('flex', 'vec2');
   const sway = (time) => {
-    const phase = f.x.mul(5).sub(time.mul(2.59)).add(f.y).add(float(instanceIndex).mul(0.67));
+    const phase = f.x.mul(5).sub(time.mul(1.92)).add(f.y).add(float(instanceIndex).mul(0.67));
     return positionLocal.add(
       vec3(phase.sin().mul(0.14), phase.mul(1.41).cos().mul(0.091), phase.mul(0.7).sin().mul(0.16)).mul(
         f.x.mul(f.x),
@@ -75,90 +89,21 @@ function eelgrass() {
   return [g, mat];
 }
 function animal(turtle) {
-  const pieces = [];
-  function ellipsoid(x, y, z, w, h, d, colour, a = 0, roll = 0, n = 8) {
-    const part = new T.SphereGeometry(1, n, 5);
-    part.scale(w, h, d);
-    part.rotateY(a);
-    part.rotateZ(roll);
-    part.translate(x, y, z);
-    const count = part.attributes.position.count,
-      colors = new Float32Array(3 * count),
-      c = new T.Color(colour);
-    for (let i = 0; i < count; i++) c.toArray(colors, i * 3);
-    part.setAttribute('color', new T.BufferAttribute(colors, 3));
-    pieces.push(part);
-  }
-  if (turtle) {
-    ellipsoid(0, 0, 0, 0.284, 0.112, 0.219, 0x383e21, 0, 0, 14);
-    ellipsoid(0, -0.033, 0, 0.293, 0.055, 0.223, 0xb8a459, 0, 0, 14);
-    for (let k = -1; k <= 1; k++)
-      for (let j = -1; j <= 1; j++) {
-        ellipsoid(
-          j * 0.128,
-          0.092 - 0.017 * Math.abs(j) - 0.021 * Math.abs(k),
-          k * 0.116,
-          0.084,
-          0.033,
-          0.078,
-          0x706a37 + j * 0x0a0603,
-          0,
-          -j * 0.27,
-          7,
-        );
-      }
-    for (const q of [-1, 1]) {
-      for (let k = -2; k <= 2; k++)
-        ellipsoid(
-          0.083 * k,
-          0.025,
-          q * (0.187 - 0.012 * k * k),
-          0.045,
-          0.026,
-          0.029,
-          0x957d45,
-          q * k * 0.24,
-          0,
-          6,
-        );
-    }
-    ellipsoid(0.259, 0.008, 0, 0.147, 0.05, 0.057, 0x626734);
-    ellipsoid(0.365, 0.041, 0, 0.083, 0.056, 0.069, 0x858847);
-    for (const q of [-1, 1]) {
-      ellipsoid(0.398, 0.063, q * 0.053, 0.016, 0.014, 0.011, 0x151811);
-      ellipsoid(0.347, 0.045, q * 0.062, 0.026, 0.012, 0.008, 0xca5627);
-      for (const s of [-1, 1]) ellipsoid(s * 0.173, -0.047, q * 0.22, 0.144, 0.029, 0.048, 0x676335, s * q * 0.92);
-    }
-  } else {
-    ellipsoid(0.13, -0.013, 0, 0.039, 0.008, 0.032, 0x464e39);
-    for (let j = 0; j < 4; j++) ellipsoid(0.061 - j * 0.042, 0.051, 0, 0.013, 0.009, 0.017, 0x59604b, 0, 0, 6);
-    ellipsoid(0, 0, 0, 0.167, 0.059, 0.043, 0x729785, 0, 0, 12);
-    ellipsoid(0.024, -0.021, 0, 0.124, 0.04, 0.045, 0xb5b697);
-    ellipsoid(-0.04, 0.055, 0, 0.066, 0.023, 0.004, 0x467355, 0, -0.31);
-    for (const q of [-1, 1]) {
-      ellipsoid(-0.18, 0.027 * q, 0, 0.062, 0.018, 0.009, 0xa5894a, 0, -q * 0.48);
-      ellipsoid(0.109, 0.016, 0.031 * q, 0.013, 0.013, 0.009, 0x18191a);
-      ellipsoid(0.111, 0.018, 0.041 * q, 0.005, 0.006, 0.002, 0xe9db9d);
-      ellipsoid(0.042, -0.014, 0.047 * q, 0.048, 0.008, 0.014, 0x876238, q * 0.51);
-      ellipsoid(0, 0.016, q * 0.039, 0.119, 0.008, 0.005, 0x405443);
-    }
-  }
-  const geometry = mergeGeometries(pieces);
-  for (const p of pieces) p.dispose();
+  const geometry = swimmer(turtle);
   const mat = mottled({ vertexColors: true });
   const drift = (time) => {
     const centre = attribute('swimOrigin', 'vec3');
-    const phase = time.mul(turtle ? 0.57 : 1.04).add(float(instanceIndex).mul(1.67)),
+    const phase = time.mul(turtle ? 0.38 : 0.78).add(float(instanceIndex).mul(1.67)),
       p = positionLocal.sub(centre);
     const tail = p.x
       .negate()
       .smoothstep(0, 0.21)
-      .mul(0.073)
-      .mul(phase.mul(9).add(p.x.mul(15)).sin());
+      .mul(0.044)
+      .mul(phase.mul(9).add(p.x.mul(22)).sin());
     const fin = p.z
       .abs()
-      .smoothstep(0.157, 0.33)
-      .mul(0.113)
+      .smoothstep(0.119, 0.215)
+      .mul(0.064)
       .mul(phase.mul(5).add(p.x.mul(8)).sin());
     const t = phase.mul(0.49),
       swing = t.sin(),
@@ -175,6 +120,37 @@ function animal(turtle) {
   return [geometry, mat];
 }
 
+// Scoured runnel around three vents. The sand lip is shallower on the
+// downstream side and the exposed mineral stratum changes with the current.
+function sandRill(low) {
+  const g = new T.PlaneGeometry(8, 5, low ? 42 : 84, low ? 28 : 52);
+  g.rotateX(-Math.PI / 2);
+  const vertices = g.attributes.position,
+    colors = new Float32Array(vertices.count * 3);
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = vertices.getZ(i);
+    const r = Math.hypot(x * 0.245, z * 0.389);
+    let d = 10;
+    for (let k = 0; k < 3; k++)
+      d = Math.min(d, Math.hypot(x - (k - 1) * 0.82, 1.29 * (z - Math.cos(k * 4) * 0.41)));
+    const lip = 0.082 * Math.exp(-((d - 0.345) ** 2) / 0.022);
+    const corrugation = 0.015 * Math.sin(22 * x + 3 * Math.cos(5 * z)) + 0.009 * Math.cos(x * 13 + z * 17);
+    vertices.setY(
+      i,
+      -0.066 - r ** 3 * 0.24 + lip + corrugation - 0.14 * Math.exp(-21 * d * d) - 0.37 * Math.max(0, r - 0.75),
+    );
+    const value =
+      (0.65 + 0.24 * Math.cos(1.62 * r) + 0.066 * Math.sin(x * 6 + z * 9)) * (0.63 + 0.37 * Math.min(1, d * 3));
+    colors.set([value, value * 0.97, value * 0.786], i * 3);
+  }
+  g.setAttribute('color', new T.BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  const m = mottled({ vertexColors: true });
+  const silt = surfaceNoise(positionWorld.xz.mul(1.8));
+  m.colorNode = m.colorNode.mul(silt.b.mul(0.38).add(0.81));
+  return new T.Mesh(g, m);
+}
 export function underwater(ctx, root, vents) {
   const low = ctx.tier === 'low';
   const geo = new T.SphereGeometry(1, low ? 10 : 14, low ? 6 : 9),
@@ -189,6 +165,22 @@ export function underwater(ctx, root, vents) {
   geo.computeVertexNormals();
   const rocks = mottled({ color: 0xd0c4a6 });
 
+  const bed = sandRill(low);
+  root.add(bed);
+  // Only submerged cameras see the scattering along the line of sight.
+  // The overhead glass already gets absorption from the water renderer.
+  const scatter = new T.MeshBasicNodeMaterial({
+    transparent: true,
+    side: T.BackSide,
+    depthWrite: false,
+    depthTest: false,
+  });
+  scatter.colorNode = nits(environment.groundRadiance.mul(vec3(0.056, 0.31, 0.34)), 1);
+  scatter.opacityNode = sceneDistance().max(0).mul(-0.115).exp().oneMinus().mul(0.94);
+  const volume = new T.Mesh(new T.SphereGeometry(4, 10, 6), scatter);
+  volume.renderOrder = 6;
+  volume.frustumCulled = false;
+  root.add(volume);
   const objects = [];
   const mesh = ([g, m], count) => {
     const o = new T.InstancedMesh(g, m, count);
@@ -230,7 +222,7 @@ export function underwater(ctx, root, vents) {
     const wet = (x, z) => !ground || ground.waterDepth(x, z) > 1.23;
     for (let i = 0; i < density; i++) {
       const a = i * 2.39996,
-        r = 1.67 + random() ** 1.3 * 5.58;
+        r = 1.47 + random() ** 1.4 * 5.12;
       const u = r * Math.cos(a),
         v = r * Math.sin(a) * 0.69,
         x = X + u,
@@ -238,7 +230,19 @@ export function underwater(ctx, root, vents) {
       const h = height(x, z),
         sc = 0.43 + random() * 0.87;
       if (!wet(x, z)) continue;
-      set(weeds, x, h - 0.048, z, sc, sc * 1.15, sc, 0.55 * (random() - 0.5), 0.47 + random() * 0.59);
+      // Sand scour prevents long rooted strands crossing the centre of a boil.
+      const length = vent && u > -0.65 && u < 3.6 && Math.abs(v) < 2.28 ? 0.28 : 1;
+      set(
+        weeds,
+        x,
+        h - 0.048,
+        z,
+        sc * length,
+        sc * 1.15 * length,
+        sc * length,
+        0.36 * (random() - 0.5),
+        0.47 + random() * 0.59,
+      );
       if (i < (low ? 31 : 58)) {
         const span = 0.13 + random() * 0.6;
         set(
@@ -289,7 +293,7 @@ export function underwater(ctx, root, vents) {
         const s = 0.64 + 0.77 * random();
         set(fish, X + (random() - 0.5) * 2.2, Y + 0.94 + random() * 0.57, Z + (random() - 0.5) * 2.2, s, s, s, 0);
       }
-    if (vent) set(turtles, X + 0.31, Y + 0.94, Z - 0.22, 1.11, 1.11, 1.11, 0);
+    if (vent) set(turtles, X + 0.31, Y + 0.94, Z - 0.22, 0.89, 0.89, 0.89, 0);
     if (vent && !low) set(turtles, X - 1.8, Y + 0.47, Z + 1.14, 0.64, 0.64, 0.64, 0);
     for (const mesh of objects) {
       mesh.instanceMatrix.needsUpdate = true;
@@ -317,7 +321,11 @@ export function underwater(ctx, root, vents) {
       const active = y < -28 && z < -98 && x > 480 && x < 895 && (vent || (ground?.waterDepth(x, z) ?? 0) > 1.85);
       if (active !== live || !previous) for (const o of objects) o.visible = active;
       live = active;
+      volume.visible = active && y < -38.84;
+      if (volume.visible) volume.position.copy(camera.position);
+      bed.visible = vent && active;
       if (!active) return;
+      if (vent) bed.position.fromArray(vents[nearest]);
       let u = Math.round(x / 7) * 7,
         v = Math.round(z / 7) * 7;
       if (!vent && ground.waterDepth(u, v) < 1.85) {
@@ -334,6 +342,9 @@ export function underwater(ctx, root, vents) {
   });
   return () => {
     off();
+    scatter.dispose();
+    bed.material.dispose();
+    for (const material of new Set(objects.map((o) => o.material))) material.dispose();
     for (const o of objects) o.dispose();
   };
 }

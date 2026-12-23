@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import * as T from 'three/webgpu';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -240,7 +241,7 @@ function frieze(root){
   return mat;
 }
 function posters(root,slug){
-  const titles=['POETRY','DESIGN','TEXAS SLATE','JAZZ','FILM NIGHT','FIELD NOTES','VOICES','STUDY GROUP'];
+  const titles=['POETRY','DESIGN',NAMES['TEXAS STATE'],'JAZZ','FILM NIGHT','FIELD NOTES','VOICES','STUDY GROUP'];
   const map=canvasTexture(512,512,g=>{
     for(let i=0;i<16;i++){
       g.save();g.translate(i%4*128,Math.floor(i/4)*128);
@@ -369,7 +370,7 @@ function signs(root,info,fixtures){
   if(lib){
     const name=canvasTexture(512,128,g=>{
       g.shadowBlur=8;g.shadowColor='#ffe5a1';g.fillStyle='#2c2724';g.font='bold 96px Arial';g.textAlign='center';
-      for(let j=0;j<2;j++)g.fillText('Ask Altek',256,99,467);
+      for(let j=0;j<2;j++)g.fillText('Ask Alkek',256,99,467);
     });
     add(name,-2,21.706,3.736,2.72,.644,0,68);
     const label=canvasTexture(256,128,g=>{
@@ -395,12 +396,12 @@ function signs(root,info,fixtures){
   if(center){
     const shop=canvasTexture(512,80,g=>{
       g.lineWidth=4;g.strokeStyle='#fff7df';g.fillStyle='#8a213e';g.font='bold 56px Arial';
-      g.strokeText('THE BOBCOT STORE',10,62,492);g.fillText('THE BOBCOT STORE',10,62,492);
+      g.strokeText('THE '+NAMES.BOBCAT+' STORE',10,62,492);g.fillText('THE '+NAMES.BOBCAT+' STORE',10,62,492);
     });
     add(shop,6,-31.071,13.11,8.29,.79,Math.PI,87);
     const menu=canvasTexture(512,240,g=>{
       g.fillStyle='#273338';g.fillRect(0,0,512,240);
-      g.fillStyle='#eadbad';g.font='bold 36px Arial';g.fillText('BURGLR 512',26,52);
+      g.fillStyle='#eadbad';g.font='bold 36px Arial';g.fillText(NAMES['BURGER 512'],26,52);
       g.fillStyle='#fffaef';g.font='23px Arial';
       for(const [i,t] of ['Classic   5.95','Crispy onion   6.95','Pepper jack   6.45','Fries   2.15'].entries())g.fillText(t,26,98+i*32);
       g.fillStyle='#bb6745';g.beginPath();g.arc(374,134,84,0,Math.PI*2);g.fill();
@@ -409,7 +410,7 @@ function signs(root,info,fixtures){
     add(menu,35,38.63,11.38,2.54,1.16,0,74);
     const wall=canvasTexture(512,256,g=>{
       g.fillStyle='#204460';g.fillRect(0,0,512,256);g.fillStyle='#295d65';g.fillRect(0,158,512,98);
-      g.fillStyle='#cadcbe';g.font='bold 47px Arial';g.fillText('TEXAS SLATE',88,96);
+      g.fillStyle='#cadcbe';g.font='bold 47px Arial';g.fillText(NAMES['TEXAS STATE'],88,96);
       g.font='bold 28px Arial';g.fillText('WINTER LEAGUE',132,143);
       for(let x=0;x<512;x+=40)g.fillRect(x,181,2,72);
     });

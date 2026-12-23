@@ -4,12 +4,12 @@
  "slug": "landmark-heb",
  "panels": 114,
  "triangles": {
-  "near": 7292,
+  "near": 7332,
   "glass": 8,
   "inside": 0,
   "far": 106
  },
- "raw": 520780,
- "gzip": 110464,
+ "raw": 524620,
+ "gzip": 39833,
  "notes": []
 }

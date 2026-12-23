@@ -76,8 +76,14 @@ export class Debris {
   private readonly ctx: ClientContext;
 
   private take(pos: Vec3, kind: number, tint: number, life: number) {
-    const p=this.pool[this.cursor];
-    this.cursor=(this.cursor+1)%this.pool.length;
+    let candidate=this.cursor;
+    for(let i=0;i<this.pool.length;i++){
+      const j=(this.cursor+i)%this.pool.length,slot=this.pool[j];
+      if(slot.life<=0){candidate=j;break;}
+      if(slot.asleep || (!this.pool[candidate].asleep && slot.life<this.pool[candidate].life))candidate=j;
+    }
+    const p=this.pool[candidate];
+    this.cursor=(candidate+1)%this.pool.length;
     const r=this.random;
     p.kind=kind;
     p.pos.fromArray(pos);
@@ -94,7 +100,7 @@ export class Debris {
     const o=this.origin;
     o[0]=p.pos.x;o[1]=p.pos.y+.065;o[2]=p.pos.z;
     const hit=this.ctx.world.raycast(o,down,32);
-    p.floor=hit?.point[1]??(this.ctx.level?-Infinity:0);
+    p.floor=hit?.point[1]??(this.ctx.world.floorBelow?.(o[0],o[2],o[1])??(this.ctx.level?-Infinity:0));
     p.sample=p.kind===2?.044:.21;
     p.surface=hit?.surface ?? 'concrete';
   }
@@ -150,6 +156,11 @@ export class Debris {
       const p=this.pool[i];
       if (p.life<=0) continue;
       p.life-=dt;
+      if(p.asleep && (p.sample-=dt)<=0 && queries>0){
+        this.ground(p);queries--;
+        p.sample=.48+i%8*.06;
+        if(p.pos.y-p.floor>Math.max(.075,p.size.y*.62))p.asleep=false;
+      }
       if (!p.asleep) {
         p.sample-=dt;
         if(queries>0 && p.sample<=0 && (p.kind===2 || p.vel.y<0 && p.pos.y-p.floor<1.2)) {

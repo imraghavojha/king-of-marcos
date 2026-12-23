@@ -179,6 +179,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     vehicles: [] as Car[],
     missiles: [] as Projectile[],
     people: [] as NonNullable<Snapshot['people']>,
+    climbs:new Map<string,{to:Vec3;ticks:number}>(),
     ladders: [] as number[],
     tanks: [] as NonNullable<Snapshot['tanks']>,
     flood: undefined as Snapshot['flood'],

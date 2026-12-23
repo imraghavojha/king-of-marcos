@@ -4,12 +4,12 @@
  "slug": "landmark-center",
  "panels": 111,
  "triangles": {
-  "near": 8191,
+  "near": 8637,
   "glass": 8,
   "inside": 0,
   "far": 28
  },
- "raw": 605236,
- "gzip": 127578,
+ "raw": 633771,
+ "gzip": 43276,
  "notes": []
 }

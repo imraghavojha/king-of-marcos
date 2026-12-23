@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import { workstation, office, windowDetails } from './offices.mjs';
 import {
   Site,
@@ -33,8 +34,8 @@ const tan = 'concrete#bea880@0.43',
   brick = 'brickRed#8d5141',
   red = 'seamMetal#bf877a',
   dark = 'paint#37383c';
-const rug = 'carpet#c2ac96',
-  slats = 'lumber#50392e',
+const rug = 'carpet#beb9b2',
+  slats = 'lumber#44363a',
   inner = { inside: 1 };
 const levels = [1.02, 4.96, 8.27, 11.93, 15.59, 19.25, 22.91, 26.57, 30.23, 33.89, 37.55, 42.11];
 const at = (x, y, h) => [cx + x, cy + y, h],
@@ -69,14 +70,14 @@ for (let k of sides) {
 }
 const sign = entry.at(6, 4.84, 1.12);
 sign.box(0, 0, 0, 4.55, 0.22, 1.83, 'ashlar#d3c8b5');
-sign.text('TEXAS   SLATE', 0, 0.116, 0.34, 3.97, 0.36, bronze, true);
+sign.text(NAMES['TEXAS STATE'].replace(' ', '   '), 0, 0.116, 0.34, 3.97, 0.36, bronze, true);
 sign.text('UNIVERSITY', 0, 0.116, -0.35, 3.08, 0.31, bronze, true);
 for (let i of seq(5)) {
   const p = (j) => [sin((j * PI) / 5) * (j % 2 ? 0.12 : 0.36), 0.12, 0.35 + cos((j * PI) / 5) * (j % 2 ? 0.12 : 0.36)];
   sign.face(bronze, [0, 0.12, 0.35], p(i * 2), p(i * 2 + 1));
   sign.face(bronze, [0, 0.12, 0.35], p(i * 2 + 1), p(i * 2 + 2));
 }
-entry.at(-11, 3, 0.1).sign('J.C. Kellum/Administration/Building');
+entry.at(-11, 3, 0.1).sign('J.C. Kellam/Administration/Building');
 for (const i of seq(podium.length)) {
   const a = podium[(i + 1) % podium.length],
     b = podium[i],
@@ -265,7 +266,17 @@ for (let i = 0; i <= 11; i++) {
     if (board) {
       for (let j = 0; j < 9; j++) {
         const q = edge((j - 4.5) * 3, 13.5, (j - 3.5) * 3, 13.5, [-1.46, 0.1, 1.46, 4.13]);
-        s.glass(q, black, 'glass#3f555d', 1);
+        const lite = s.glass(q, black, 'glass#3f555d', 1);
+        // Attach the interior frame to the actual glazing so a hit opens the entire bay.
+        if (k === 0) {
+          const metal = 'paint#272d36';
+          lite.box(0, -0.104, 1.44, 2.933, 0.16, 0.94, metal, 4);
+          lite.box(0, -0.211, 1.44, 2.82, 0.071, 0.78, 'paint#334958', 4);
+          for (let t of [-1, 0, 1]) lite.box(t * 1.431, -0.129, -0.51, 0.097, 0.211, 3.06, metal);
+          for (let z of [-1.967, 0.91]) lite.box(0, -0.132, z, 2.91, 0.214, 0.124, metal);
+          lite.box(0, -0.189, 0.63, 2.91, 0.07, 0.423, 'canvas#647887', 4);
+          lite.box(0, -0.233, 0.411, 2.91, 0.046, 0.041, metal);
+        }
       }
     } else {
       for (let j = 0; j < 8; j++) {
@@ -367,7 +378,7 @@ for (let i = 0; i < 6; i++) {
 const screen = lobby.at(4.66, 22.49, ground, 0.18);
 screen.box(0, 0, 1.92, 2.93, 0.3, 1.78, black);
 screen.box(0, 0.17, 1.92, 2.75, 0.08, 1.59, 'paint#793356!0.4');
-screen.text('TEXAS SLATE', 0, 0.215, 1.97, 2.26, 0.32, bone, true);
+screen.text(NAMES['TEXAS STATE'], 0, 0.215, 1.97, 2.26, 0.32, bone, true);
 for (let t of sides) {
   const q = lobby.at(-3.3 + t * 6.62, 23.69, ground);
   q.box(0, 0, 0.009, 6.86, 9.47, 0.017, rug);
@@ -474,7 +485,11 @@ for (let i = 0; i < 11; i++) {
     } else for (let j = 0; j < 7; j++) desk(-11 + j * 2.68, -13, PI);
     if (mode === 2) {
       room([cx + k * 9.1, -9], [cx + k * 9.1, 4], 2);
-      for (let j = 0; j < 4; j++) desk(cx + k * 11.58, -7 + j * 3, (-k * PI) / 2);
+      for (let j = 0; j < 4; j++) {
+        // Keep the hill entrance and adjacent landing clear of collidable desks.
+        if (i === 2 && k === 1 && j === 2) continue;
+        desk(cx + k * 11.58, -7 + j * 3, (-k * PI) / 2);
+      }
     } else {
       for (let j = 0; j < (mode === 0 ? 2 : 5); j++) desk(cx + k * 11.38, -7 + j * (mode === 0 ? 8.1 : 2.44), (k * PI) / 2);
       if (mode === 0) room([cx + k * 9.22, -4.21], [cx + k * 13.51, -4.21], 1.61);
@@ -486,28 +501,35 @@ for (let i = 0; i < 11; i++) {
 }
 // 2024 event level. Bronze folding screens, ribbed ceiling, banquet rounds, board table.
 const banquet = slabRows[10].at(-2).global.at(cx, 0, stage);
-banquet.box(0, 6.44, 4.11, 23.85, 9.41, 0.36, white);
+banquet.box(0, 6.44, 4.11, 23.85, 9.41, 0.36, 'paint#343339');
+for (let x of [-11.21, -4.5, 2.1]) {
+  banquet.box(x, 6.39, 3.762, 0.221, 9.51, 0.186, 'steel#343134');
+}
+for (let x of [-9, -5, -1, 3, 7]) {
+  banquet.box(x, 10.99, 2.83, 0.87, 0.33, 0.13, 'paint#e8f1fc!0.34');
+  banquet.box(x, 10.98, 2.97, 1.15, 0.46, 0.14, 'steel#414451');
+}
 for (let j = 0; j < 116; j++) banquet.box(-11.44 + j * 0.199, 6.44, 3.9, 0.147, 9.36, 0.14, slats);
 for (let i = 0; i < 7; i++)
-  for (let j = 0; j < 3; j++) banquet.box(-10 + i * 3.31, 3.66 + j * 2.67, 3.82, 2.76, 0.072, 0.081, light);
+  for (let j = 0; j < 3; j++) banquet.box(-10 + i * 3.31, 3.66 + j * 2.67, 3.82, 2.91, 0.095, 0.104, 'paint#f7fbff!2.2');
 for (let j of seq(300))
   banquet.box(
     -12 + s.random() * 23.5,
     2 + s.random() * 9,
     0.009,
-    0.19 + s.random() * 1.4,
-    0.36,
+    0.33 + s.random() * 1.94,
+    0.143,
     0.017,
-    j % 3 ? 'carpet#b19984' : 'carpet#764233',
+    j % 3 ? 'carpet#aca4a0' : 'carpet#895951',
     2,
   );
 for (let x of [-9, -4.5, 0, 4.5])
   for (let y of [4.42, 8.98]) {
     const q = banquet.at(x, y);
-    q.rod([0, 0, 0.71], [0, 0, 0.79], 0.93, bone, 20);
+    q.rod([0, 0, 0.71], [0, 0, 0.79], 0.935, 'paint#e7e6df', 28);
     q.rod([0, 0, 0], [0, 0, 0.72], 0.11, steel);
     for (let i of seq(7)) q.at(0, 0, 0, (2 * PI * i) / 7).chair(0, 1.21, 0, 0, black);
-    s.lamp(x + cx, y, stage + 3.56, 440, 6);
+    s.lamp(x + cx, y, stage + 3.56, 730, 6, 0xdce8ff);
   }
 s.room('folding wall', [4.2, 1], [4.2, 11.68], stage, 41.78, slats, 10, 2.21);
 s.room('viewing room', [4.2, 4.88], [10.47, 4.88], stage, 41.78, bronze, 10, 2);
@@ -520,7 +542,7 @@ for (let k of sides) {
   const x = 10.5 + k * 1.42;
   banquet.rod([x, 8.2, 0], [x, 8.2, 0.63], 0.05, bronze);
   banquet.rod([x, 8.2, 0.63], [x, 8.2, 0.7], 0.42, oak, 12);
-  s.lamp(cx + x, 8.2, stage + 3.2, 320, 5, 0xffbc79);
+  s.lamp(cx + x, 8.2, stage + 3.2, 340, 5, 0xf7f5ee);
 }
 for (let j of seq(9)) {
   for (let k of sides) {
@@ -589,7 +611,7 @@ for (let j = 0; j < 9; j++) {
 }
 for (let i of seq(9)) {
   const q = banquet.at(-10.31 + i * 2.38, 10.93, 3.11);
-  q.box(0, 0, 0, 2.41, 0.43, 0.51, white);
+  q.box(0, 0, 0, 2.41, 0.71, 0.52, white);
   q.box(0, 0, -0.26, 1.58, 0.071, 0.032, light);
 }
 
@@ -638,6 +660,9 @@ stageList('eight and seven', (i) => i >= 6);
 stageList('six', (i) => i === 5);
 stages.push({ name: 'final', ids: s.panels.filter((p) => !p.used).map((p) => p.id) });
 s.extra = {
+  glazing: towerFacades[10]
+    .slice(0, 9)
+    .map((p) => ({ panel: p.id + 1, center: s.world([p.p[0], p.p[1] - 0.054, stage + 1.28]), yaw: s.info.yaw + p.a })),
   breachPoints: Object.fromEntries(
     s.panels.filter((p) => p.props.storey >= 2 && ['wall', 'window'].includes(p.props.panel)).map((p) => [p.id, s.world(p.p)]),
   ),

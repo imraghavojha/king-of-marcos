@@ -3,7 +3,9 @@ export const lines = {
   horn: { speaker: 'aadin', line: 'That horn sends them home.' },
   thanks: { speaker: 'neighbour', line: 'There are more of us.' },
   shut: { speaker: 'mohit', line: 'Not that way. Back inside.' },
-  pins: { speaker: 'neighbour', line: 'Those seats fold. Pull the pins.' },
+  cable: { speaker: 'dhruv', line: 'One cable holds that up.' },
+  seats: { speaker: 'neighbour', line: 'Get up in the seats. They fold.' },
+  same: { speaker: 'aadin', line: 'Same horn. Look at them.' },
   lockers: { speaker: 'neighbour', line: 'He can’t walk.' },
   buzzer: { speaker: 'raghav', line: 'Listen to it. Hold it down.' },
 };

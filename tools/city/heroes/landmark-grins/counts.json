@@ -4,12 +4,12 @@
  "slug": "landmark-grins",
  "panels": 51,
  "triangles": {
-  "near": 2932,
+  "near": 3378,
   "glass": 4,
   "inside": 0,
   "far": 52
  },
- "raw": 214412,
- "gzip": 50047,
+ "raw": 242950,
+ "gzip": 28141,
  "notes": []
 }

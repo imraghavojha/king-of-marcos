@@ -4,12 +4,12 @@
  "slug": "dorm-san-marcos",
  "panels": 343,
  "triangles": {
-  "near": 19428,
+  "near": 19482,
   "glass": 8,
   "inside": 0,
   "far": 354
  },
- "raw": 1450684,
- "gzip": 309006,
+ "raw": 1455866,
+ "gzip": 119374,
  "notes": []
 }

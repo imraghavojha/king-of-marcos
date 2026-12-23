@@ -4,12 +4,12 @@
  "slug": "landmark-visitor",
  "panels": 29,
  "triangles": {
-  "near": 4200,
+  "near": 4227,
   "glass": 8,
   "inside": 0,
   "far": 22
  },
- "raw": 307160,
- "gzip": 72659,
+ "raw": 309751,
+ "gzip": 31289,
  "notes": []
 }

@@ -63,7 +63,7 @@ def landscape(g):
                     for side in [-1]:
                         mount = 1.24 if side == 1 else 0.802
                         add(p, *pt(0.5, 0.65, mount), 1.07, 0.066, 0.573, "paint#7c303a", a)
-                        for j, text in enumerate(["PLEESE", "NO JUMPING", "FROM BRIDGE"]):
+                        for j, text in enumerate(["PLEASE", "NO JUMPING", "FROM BRIDGE"]):
                             g.label(
                                 p,
                                 text,
@@ -90,7 +90,7 @@ def landscape(g):
     for q in [-1, 1]:
         g.label(
             board,
-            "SEWELT PARK",
+            "SEWELL PARK",
             *pos(434.45, 116 + q * 0.09, -40.23),
             2.48,
             0.32,

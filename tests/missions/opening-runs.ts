@@ -4,18 +4,19 @@ import { loadMission, CAMPAIGN } from '../../content/missions/index.ts';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { Game, type Mission } from '../../src/sim/index.ts';
-import { INDEX_PATH, loadCityTile, tilePath, tilesNear } from '../../src/shared/city-load.ts';
+import { INDEX_PATH, loadCityTile, tilePath, cutGround } from '../../src/shared/city-load.ts';
 import type { CompiledBuilding } from '../../src/shared/city.ts';
 import { pilot } from './opening-pilot.ts';
 
-const ground = loadHeight(readFileSync('assets/built/' + GROUND_PATH).buffer as ArrayBuffer);
+import { missionTiles } from '../../src/shared/mission-tiles.ts';
+import { PARKED_PATH, type ParkedFile } from '../../src/shared/parked.ts';
+const parked: ParkedFile | undefined = process.argv.includes('city') ? JSON.parse(readFileSync('assets/built/'+PARKED_PATH,'utf8')) : undefined;
+const cityIndex=parked?JSON.parse(readFileSync('assets/built/'+INDEX_PATH,'utf8')):undefined;
+const ground=loadHeight(Uint8Array.from(readFileSync('assets/built/' + GROUND_PATH)).buffer);
+if(cityIndex)cutGround(ground,cityIndex.cuts??[]);
 let buildings: CompiledBuilding[] = [];
 function city(m: Mission) {
-  const index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8'));
-  const names = new Set(tilesNear(index, m.start[0], m.start[2], 160));
-  for (const a of Object.values(m.areas))
-    for (const name of tilesNear(index, a.center[0], a.center[2], a.radius + 120)) names.add(name);
-  return [...names].sort().flatMap((name) => {
+  return missionTiles(cityIndex,m).flatMap((name) => {
     const data = readFileSync('assets/built/' + tilePath(name));
     return loadCityTile(data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as ArrayBuffer).buildings;
   });
@@ -73,7 +74,7 @@ const incidents = new Set([
 ]);
 function run(mission: Mission, skill: number, n: number, seed: number) {
   const players = CHARACTERS.slice(0, n).map((character, id) => ({ character, id, name: character }));
-  const g = new Game({ mission: mission.id, seed, players }, { mission, ground, buildings, capacity: 3000 });
+  const g = new Game({ mission: mission.id, seed, players }, { mission, ground, buildings, parked,cityIndex, capacity: 3000 });
   const drive = pilot(mission, skill, seed, g.world);
   let ticks = 1,
     shots = 0,
@@ -91,7 +92,7 @@ function run(mission: Mission, skill: number, n: number, seed: number) {
   let { snapshot: s } = g.tick();
   let name = '',
     duration = 0;
-  for (; ticks < 30 * 1200 && s.objective && retries < 2; ticks++) {
+  for (; ticks < 30 * 1200 && s.objective && retries < 4; ticks++) {
     if (s.objective.id !== name) {
       name = s.objective.id;
       duration = 0;

@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 // Small procedural GLB authoring kit. Right handed, Y up, Z towards the south end.
 import {furnish} from './interiors.mjs';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -221,7 +222,7 @@ export function kiosk(m,x,z,y,yaw,support=[],width=6){
   p.box(iron,0,2.62,0,width,.88,.63);
   for(let i=0;i<6;i++)p.box(steel,0,2.23+i*.105,.33,width,.08,.06);
   p.box(red,0,3.14,0,width,.56,.69);
-  p.text('BOBCADS',gold,0,3.13,.36,3.6,.36);
+  p.text(NAMES.BOBCATS,gold,0,3.13,.36,3.6,.36);
   for(const s of sides){
     p.box(black,s*1.3,.76,0,.42,.35,.18);
     p.front('paint#83bfbf',s*1.3,.76,.1,.35,.25);

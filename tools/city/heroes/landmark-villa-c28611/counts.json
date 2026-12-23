@@ -4,12 +4,12 @@
  "slug": "landmark-villa-c28611",
  "panels": 113,
  "triangles": {
-  "near": 5156,
-  "glass": 0,
+  "near": 10599,
+  "glass": 112,
   "inside": 0,
   "far": 228
  },
- "raw": 384392,
- "gzip": 87166,
+ "raw": 757411,
+ "gzip": 91248,
  "notes": []
 }

@@ -1,5 +1,5 @@
 import { dressHouse, beam } from './house.mjs';
-import { floorVisibility, failureEffects } from '../jc-kellam/effects.mjs';
+import { floorVisibility, failureEffects, banquetGlazing } from '../jc-kellam/effects.mjs';
 import { city } from '../../../../src/client/world/buildings/api.ts';
 // Optional client dressing for all five sites. Install once on mission entry.
 // The mission owns World.collapse and passes panel events to events(). No independent game timer.
@@ -134,6 +134,7 @@ export async function install(ctx, slug, buildings = city) {
   const box = (q, x, y, z, w, h, d, c) => obj(q, new T.BoxGeometry(w, h, d), c, x, y, z);
   root.add(banners);
   ctx.scene.add(root);
+  const glass = site.glazing ? banquetGlazing(root, site, broken) : null;
   for (const { position, yaw } of site.flags) {
     const f = new T.Group();
     f.position.fromArray(position);
@@ -278,6 +279,7 @@ export async function install(ctx, slug, buildings = city) {
     aim = { direction: vector };
   function tick(dt, snapshot = ctx.snapshot) {
     house?.tick(snapshot, on);
+    glass?.update(ctx.camera.position, lean);
     time += dt;
     selectLights();
     visibility?.update(dt);
@@ -342,6 +344,7 @@ export async function install(ctx, slug, buildings = city) {
     },
     dispose() {
       house?.dispose();
+      glass?.dispose();
       for (const spot of spots) spot.material.dispose();
       power(false);
       visibility?.dispose();

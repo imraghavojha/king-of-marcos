@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import {Model,range,turn,pi,sides,offset,bank,kiosk,lockers,racks,C,steel,red,gold,trim,glass,oak,wood,iron,white,black,tan,brick,roof,tile,rubber,light} from '../stadium/kit.mjs';
 import {prison} from './prison.mjs';
 const m=new Model(new URL('./',import.meta.url));
@@ -93,7 +94,7 @@ for(let j=-1;j<=1;j++){
     const a=p(k),b=p(k+1);
     g.face(brick,[a[0],a[1]+window.at[1]-cy,.3],[a[0],h-cy-1,.3],[b[0],h-cy-1,.3],[b[0],b[1]+window.at[1]-cy,.3]);
   }
-  if(j===0)g.text('UNIVERSITY EVENTS CENTAR',iron,0,h-cy-.77,.47,7.26,.43);
+  if(j===0)g.text('UNIVERSITY EVENTS CENTER',iron,0,h-cy-.77,.47,7.26,.43);
   m.place('Lobby door',-3.42,Y,z);
 }
 function star(g,x,y,z,r,m1,m2){
@@ -172,7 +173,7 @@ for(const [x,z,w,d] of [[-32,-5,70,77],[-22,40,63,14],[-29.4,62,77,30]]){
 const lobby=m.slab('inlay',-6.6,Y+.018,-5,6.1,21,tile,{},.04);
 star(lobby,0,.032,0,2.86,iron,'granite#888485');
 const sign=m.wall('lobby sign',-8.71,-5,12,6,7.33,red,turn,{support:facade});
-sign.text('STRAHAN ARONA',gold,0,0,.16,10,.83);
+sign.text('STRAHAN ARENA',gold,0,0,.16,10,.83);
 for(const z of [-13,-5,3])m.lamp(-6,4.3,z,1550,7);
 const upper=m.slab('lobby gallery',-7,5.85,-4,6.6,3,tile,{support:facade,storey:1});
 upper.rail(0,.12,-1.4,6.5,1.08,0,gold);
@@ -237,7 +238,7 @@ for(const s of sides){
         folded.box(iron,0,k*.389-1.85,-.121,pitch-2.35,.086,.08);
         for(const t of sides)folded.box(steel,t*(pitch/2-1.53),k*.389-1.86,-.18,.225,.11,.18);
       }
-      folded.text('TXSR',gold,0,.14,-.21,3.41,1.32,pi);
+      folded.text(NAMES.TXST,gold,0,.14,-.21,3.41,1.32,pi);
       bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet);
       if(j===n-1||j===n/2-1)continue;
       m.ramp('Bleacher aisle',loc(u+pitch/2,0,0),loc(u+pitch/2,8.15,15.6),2.18,feet);
@@ -249,7 +250,7 @@ for(const s of sides){
       banner.box(gold,0,1.34,.052,2.55,.07,.028);
       banner.box(gold,0,-1.55,0,2.69,.14,.09);
       banner.box('paint#efdca0',0,.023,.062,1.97,.043,.026);
-      banner.text('TXSR',j%3?gold:red,0,.64,.055,2,.78);
+      banner.text(NAMES.TXST,j%3?gold:red,0,.64,.055,2,.78);
       banner.text(String(1981+j*3),j%3?white:red,0,-.62,.055,2,.57);
     }
   }
@@ -260,7 +261,7 @@ for(const s of sides){
     bank(m,'corner fan',f,a,2.25,20,.4075,.78,'paint#bf934d',[p],{flare:20.4});
   }
   const strip=m.wall('scorer',X+s*9.63,Z+4.6,7,.34,1.22,black,-s*turn,{build:'metalSheet'},.33);
-  strip.front(red,0,0,.19,6.83,.74);strip.text('HOME OF THE BOBCADS',gold,0,0,.21,6.5,.46);
+  strip.front(red,0,0,.19,6.83,.74);strip.text('HOME OF THE '+NAMES.BOBCATS,gold,0,0,.21,6.5,.46);
   const g=m.wall('goal',X,Z+s*16.7,1.22,.32,2.2,red,s===1?pi:0,{build:'steelColumn'},1.82);
   g.beam(iron,[0,.12,0],[0,2.65,3.42],.32,.31);
   g.box(white,0,2.62,3.45,1.83,1.07,.082);
@@ -296,7 +297,7 @@ for(const s of sides){
   }
 }
 court.mark(gold,0,.058,0,3.53,6.34);court.mark(red,0,.06,0,3.24,6.08);
-court.text('TXSR',white,0,.063,0,5.65,2.37,turn,true);
+court.text(NAMES.TXST,white,0,.063,0,5.65,2.37,turn,true);
 // Link hall, team suites and paired openings. Service circulation stays clear down X=-39.
 for(const z of [31,45,60,74]){
   for(const [a,b] of [[-53,-50],[-47,-42],[-36,-23],[-20,-10],[-7,9]]){

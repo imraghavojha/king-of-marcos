@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import {turn,C,trim,tan,iron,steel,white,red,gold,range,pi,sides} from './kit.mjs';
 
 // Field-facing precast loggia, raised above the top walkway, in three bays.
@@ -24,14 +25,14 @@ export function northArcade(m,level){
     }
     for(const s of sides)g.box(trim,s*(r-.17),spring-1.56,0,.64,3.14,.91);
     if(!x){
-      g.box(red,0,spring+4.7,.54,3.7,1.92,.22);g.text('TXSR',gold,0,spring+4.7,.69,3.21,1.19);
+      g.box(red,0,spring+4.7,.54,3.7,1.92,.22);g.text(NAMES.TXST,gold,0,spring+4.7,.69,3.21,1.19);
     }
   }
   // Southern face of the old tower and a flagstaff above the arch.
   for(const s of sides){
     const p=m.post(14*s,-70,24,.14,steel);
     p.box(red,1.5,11.48,0,3,1.78,.04);
-    p.text('TXSR',white,1.5,11.48,.04,2.39,.93);
+    p.text(NAMES.TXST,white,1.5,11.48,.04,2.39,.93);
   }
   m.far.box(trim,0,18,-66,34,9,2);
 }

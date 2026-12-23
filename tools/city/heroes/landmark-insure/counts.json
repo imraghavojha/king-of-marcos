@@ -4,12 +4,12 @@
  "slug": "landmark-insure",
  "panels": 36,
  "triangles": {
-  "near": 1390,
+  "near": 1836,
   "glass": 0,
   "inside": 0,
   "far": 46
  },
- "raw": 107400,
- "gzip": 26768,
+ "raw": 135936,
+ "gzip": 19565,
  "notes": []
 }

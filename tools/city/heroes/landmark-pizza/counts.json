@@ -4,12 +4,12 @@
  "slug": "landmark-pizza",
  "panels": 20,
  "triangles": {
-  "near": 2295,
+  "near": 2741,
   "glass": 4,
   "inside": 0,
   "far": 10
  },
- "raw": 170260,
- "gzip": 38864,
+ "raw": 198795,
+ "gzip": 19704,
  "notes": []
 }

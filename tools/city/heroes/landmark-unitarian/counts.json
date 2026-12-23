@@ -4,12 +4,12 @@
  "slug": "landmark-unitarian",
  "panels": 61,
  "triangles": {
-  "near": 10978,
+  "near": 10967,
   "glass": 0,
   "inside": 0,
   "far": 80
  },
- "raw": 833748,
- "gzip": 161838,
+ "raw": 832689,
+ "gzip": 56904,
  "notes": []
 }

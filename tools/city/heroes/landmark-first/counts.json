@@ -4,12 +4,12 @@
  "slug": "landmark-first",
  "panels": 47,
  "triangles": {
-  "near": 12277,
+  "near": 12292,
   "glass": 0,
   "inside": 0,
   "far": 52
  },
- "raw": 917620,
- "gzip": 191124,
+ "raw": 919057,
+ "gzip": 82024,
  "notes": []
 }

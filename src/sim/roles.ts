@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { TrucePose, BossRole } from './mission.ts';
 import type { Vec3, PlayerState } from '../shared/types.ts';
-import { BOSSES, type Boss } from '../shared/look.ts';
+import { BOSSES, bossLook, stageForDay, type Boss } from '../shared/look.ts';
 import { anim, dist } from './state.ts';
 export const poses = ['', 'sit', 'eat', 'guard', 'work', 'talk', 'spectate', 'flee'] as const;
 const idle = [anim.idle, anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle, anim.cheer, anim.flee];
@@ -36,6 +36,7 @@ export function changeRole(g: Game, i: number, role: BossRole, at?: Vec3 | strin
     b = a.view;
   if (i < 0 || !a.hp[i]) return;
   a.orders[i] = 0;
+  if(BOSSES[a.boss[i]-1]==='champion')b.look[i]=bossLook(stageForDay(g.mission.day??0),'champion',role==='foot');
   if (role === 'mounted') b.flags[i] |= 8;
   else b.flags[i] &= ~8;
   if (at !== undefined) {
@@ -61,12 +62,19 @@ export function nearest(g: Game, at: Vec3) {
   }
   return chosen;
 }
+// Flow cells are centred on a metre grid. Just before a corner a
+// capsule may need a sideways step to reach the next cell safely.
+const tangent=Array.from({length:12},(_,i)=>{
+ const a=(i%2?1:-1)*(1+(i>>1))*Math.PI/12;
+ return [Math.cos(a),Math.sin(a)];
+});
 export function peopleTick(g: Game) {
   const s = g.s,
     w = g.world;
   for (const h of s.people) {
     const pos = h.position,
       p = h.player === undefined ? undefined : s.players[g.playerIndex(h.player)];
+    if(h.mode==='carry'||h.mode==='wait')s.climbs.delete(h.id);
     if (h.mode === 'carry') {
       if (!p?.health || p.carrying !== h.id) {
         h.mode = 'wait';
@@ -81,14 +89,30 @@ export function peopleTick(g: Game) {
     }
     if (h.mode === 'wait') continue;
     const player = p?.health ? p : nearest(g, pos);
+    // A closed flow cell at the bottom of a trap can make all players
+    // unreachable. A companion can climb first and choose a route above.
+    const climbing=s.climbs.get(h.id);
+    if(climbing){
+      const {ticks,to}=climbing;
+      if(w.blocked(...to,.25,1.6)||Math.abs(w.groundHeight(to[0],to[2],to[1]+.15)-to[1])>.18)s.climbs.delete(h.id);
+      else {
+        if(ticks>7)pos[1]+=(to[1]-pos[1])/(ticks-7);
+        else {pos[0]+=(to[0]-pos[0])/ticks;pos[2]+=(to[2]-pos[2])/ticks}
+        if(!--climbing.ticks)s.climbs.delete(h.id);
+        continue;
+      }
+    }
     const hiding = h.mode === 'hide' || (s.noise > 20 && !!h.hideAt);
     const dest = hiding ? h.hideAt : player?.position;
+    const lip=w.climbExit(...pos,dest?dest[0]-pos[0]:0,dest?dest[2]-pos[2]:0);
+    if(lip){s.climbs.set(h.id,{to:[...lip],ticks:18});continue}
     if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) continue;
     let dx = dest[0] - pos[0],
       dz = dest[2] - pos[2];
     if (
-      w.boxes.length &&
-      (Math.abs(dest[1] - pos[1]) > 0.75 || w.covered(pos[0], pos[1] + 1, pos[2], dest[0], dest[1] + 1, dest[2]))
+      (w.boxes.length||w.lot||s.vehicles.length) &&
+      (Math.abs(dest[1] - pos[1]) > 0.75 || w.covered(pos[0], pos[1] + 1, pos[2], dest[0], dest[1] + 1, dest[2]) ||
+        w.covered(pos[0], pos[1]+.41,pos[2],dest[0],dest[1]+.41,dest[2]))
     ) {
       const f = hiding ? g.crowd.refuge : g.crowd.flows[g.playerIndex(player!.id)];
       f.update(w, ...dest);
@@ -99,13 +123,13 @@ export function peopleTick(g: Game) {
       }
     }
     const step = Math.min(1, (hiding ? 0.145 : 0.112) / Math.max(0.001, Math.hypot(dx, dz)));
-    const x = pos[0] + dx * step,
-      z = pos[2] + dz * step,
-      y = w.groundHeight(x, z, pos[1] + 0.4);
-    if (Math.abs(y - pos[1]) < 0.6 && !w.blocked(x, y, z, 0.25, 1.6)) {
-      pos[0] = x;
-      pos[1] = y;
-      pos[2] = z;
+    for(let i=-1;i<tangent.length;i++){
+     const c=i<0?1:tangent[i][0],sin=i<0?0:tangent[i][1];
+     const x=pos[0]+(dx*c-dz*sin)*step,z=pos[2]+(dx*sin+dz*c)*step,
+       y=w.groundHeight(x,z,pos[1]+.4);
+     if(Math.abs(y-pos[1])>=.6||w.blocked(x,y,z,.25,1.6))continue;
+     pos[0]=x;pos[1]=y;pos[2]=z;
+     break;
     }
   }
 }

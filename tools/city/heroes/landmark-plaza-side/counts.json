@@ -4,12 +4,12 @@
  "slug": "landmark-plaza-side",
  "panels": 17,
  "triangles": {
-  "near": 1674,
+  "near": 2120,
   "glass": 4,
   "inside": 0,
   "far": 13
  },
- "raw": 116532,
- "gzip": 27580,
+ "raw": 145067,
+ "gzip": 15498,
  "notes": []
 }

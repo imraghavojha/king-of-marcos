@@ -15,6 +15,10 @@ export const look = yaw + Math.PI;
 export const start = home(-15.95, 13, 6.5);
 export const areas = {
   wall: { center: home(-15.95, 21.05, 7.75), radius: 2 },
+  strand: { center: [3520.34,-25.36,-296.52] as Vec3, radius:1.55,height:1.35 },
+  couchEnd: { center: [3522.16,-25.36,-295.54] as Vec3, radius:1.4 },
+  sofaGap: { center: [3523.34,-25.36,-294.95] as Vec3, radius:1.2 },
+  sill: { center: [3517.58,-25.36,-300.01] as Vec3, radius:1.5 },
   stone: { center: home(-15.2, 17.6, 6.9), radius: 0.65 },
   threshold: { center: home(-17.1, 12.15, 6.5), radius: 0.45 },
   front: { center: home(-17.1, 10.8, 6.5), radius: 0.5 },

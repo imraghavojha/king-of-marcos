@@ -4,12 +4,12 @@
  "slug": "landmark-parlor-west",
  "panels": 60,
  "triangles": {
-  "near": 20472,
-  "glass": 8,
+  "near": 22848,
+  "glass": 256,
   "inside": 0,
   "far": 10
  },
- "raw": 1411980,
- "gzip": 272800,
+ "raw": 1585717,
+ "gzip": 77421,
  "notes": []
 }

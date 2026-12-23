@@ -4,12 +4,12 @@
  "slug": "landmark-roy",
  "panels": 66,
  "triangles": {
-  "near": 10462,
+  "near": 10456,
   "glass": 8,
   "inside": 0,
   "far": 28
  },
- "raw": 773876,
- "gzip": 164430,
+ "raw": 773298,
+ "gzip": 54622,
  "notes": []
 }

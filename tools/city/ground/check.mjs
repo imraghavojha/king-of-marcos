@@ -4,9 +4,9 @@ import { PerspectiveCamera } from 'three';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { loadHeight, GROUND_PATH } from '../../../src/shared/height.ts';
 
-const h=loadHeight(readFileSync('assets/built/'+GROUND_PATH).buffer);
+const h=loadHeight(readFileSync(process.argv[2]??'assets/built/'+GROUND_PATH).buffer);
 const {roads}=JSON.parse(readFileSync('data/geo/roads.json'));
-const out='refs/shots/terrain';
+const out=process.argv[3]??'refs/shots/terrain';
 mkdirSync(out,{recursive:true});
 const camera=new PerspectiveCamera(60,16/10,.08,6000);
 const counts={}, issues=[], worst={}, byClass={};

@@ -5,37 +5,41 @@ from refine import *
 
 def garden(g, p, x, y, z, palm=False):
     D = g.add
-    D(p, x, y, z, 3.6, 1.82, 0.23, stone, bevel=0.1)
-    D(p, x, y, z + 0.12, 3.29, 1.53, 0.062, "woodFloor#69513a")
+    # Radiused concrete ends and a recessed mulch bed.
+    D(p, x, y, z, 2.41, 1.83, 0.204, stone, bevel=0.074)
+    D(p, x, y, z + 0.116, 2.41, 1.53, 0.071, "woodFloor#523b2e")
+    for q in [-1, 1]:
+        g.rod(p, (x + q * 1.16, y, z - 0.125), (x + q * 1.16, y, z + 0.103), 0.916, stone, 18)
+        g.rod(p, (x + q * 1.16, y, z + 0.104), (x + q * 1.16, y, z + 0.148), 0.756, "woodFloor#573d2d", 18)
     rng = random.Random(int(x * 123 + y))
-    for k in range(8):
-        oval(
-            g,
-            p,
-            x + rng.uniform(-1.3, 1.3),
-            y + rng.uniform(-0.52, 0.52),
-            z + 0.36,
-            0.49,
-            0.42,
-            rng.uniform(0.29, 0.62),
-            ["canvas#506135", "canvas#445337", "canvas#627345"][k % 3],
-            k,
-            False,
-            7,
-        )
-    for i in range(29):
-        u = x + rng.uniform(-1.44, 1.44)
-        v = y + rng.uniform(-0.64, 0.64)
-        h = z + 0.31 + 0.29 * rng.random()
-        g.rod(
-            p,
-            (u, v, h - 0.21),
-            (u + 0.21 * cos(i), v + 0.16 * sin(i), h + 0.27 * rng.random()),
-            0.128,
-            "canvas#597139" if i % 2 else "canvas#758042",
-            4,
-            0.015,
-        )
+    # Tufts have broad, arched outer leaves and narrow upright centre shoots.
+    for i in range(18):
+        u = x + rng.uniform(-1.29, 1.29)
+        v = y + rng.uniform(-0.534, 0.534)
+        vs = []
+        fs = []
+        for j in range(15):
+            angle = j * 2.39996 + rng.random() * 0.7
+            length = rng.uniform(0.25, 0.828)
+            radius = rng.uniform(0.16, 0.465)
+            width = rng.uniform(0.015, 0.041)
+            first = len(vs)
+            for k in range(4):
+                t = k / 3
+                for q in [-1, 1]:
+                    r = radius * t**1.27
+                    w = width * (1 - 0.938 * t * t) * q
+                    vs.append(
+                        (
+                            u + cos(angle) * r - sin(angle) * w,
+                            v + sin(angle) * r + cos(angle) * w,
+                            z + 0.14 + length * (t - 0.59 * t * t) + 0.13 * t,
+                        )
+                    )
+                if k:
+                    a = first + k * 2
+                    fs.extend([(a - 2, a - 1, a + 1, a), (a, a + 1, a - 1, a - 2)])
+        patch(g, p, vs, fs, ["canvas#43552c", "canvas#657939", "canvas#8c8646", "canvas#465f31"][i % 4])
     if not palm:
         return
     for q in [-1, 1]:

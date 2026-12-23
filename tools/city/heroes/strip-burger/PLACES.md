@@ -14,3 +14,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Order here | 2394.195 | -28.192 | -363.368 |
 | Bins | 2373.091 | -28.192 | -346.038 |
 | Wash tunnel | 2351.28 | -28.34 | -369.685 |
+| Access 1 | 2357.0 | -28.845 | -401.0 |
+| Access 2 | 2410.0 | -28.86 | -362.0 |

@@ -5,8 +5,8 @@ export const plans: Record<number, Plan> = {
   6: {
     'Get inside': { go: ['front', 'dock', 'passage'] },
     'Open the pens': { props: ['cell/NW', 'cell/SW', 'cell/NE', 'cell/SE'] },
-    'Hold the west side': { shoot: 'winch' },
-    'Carry him to the lockers': {},
+    'Shoot the scoreboard down': { shoot: 'winch' },
+    'Fight from the seats': { props: ['pins'] },
   },
   7: {
     'Pick a crossing': { go: ['northBridge', 'southBridge'] },
@@ -28,7 +28,7 @@ export const plans: Record<number, Plan> = {
 
 /** What a person would turn to look at when there is nothing to do with their hands. Used by b-film.mjs. */
 export const looks: Record<string, string> = {
-  'Watch the roll call': 'court', 'Bar the loading door': 'yard', 'Make the place ready': 'concourse', 'Hold the west side': 'concourse', 'Catch your breath': 'footSW', 'Hold the lobby side': 'lobby', 'Hold down the buzzer': 'footSW',
+  'Watch the roll call': 'court', 'Bar the loading door': 'yard', 'Make the place ready': 'concourse', 'Hold behind the scoreboard': 'concourse', 'Catch your breath': 'lobby', 'Fight from the seats': 'lobby', 'Hold down the buzzer': 'footSW',
   'Search the rental shed': 'yard', 'Look at the dam': 'bedBend', 'Walk the riverbed': 'bedBend', 'Get off the riverbed': 'bedBend', 'Throw him a line': 'bedSouth', 'Stop them bracing it': 'stage', 'Watch the river': 'bedBend', 'Finish the bridgehead': 'lawn', 'Hold the west bank': 'courts',
   'Watch the play': 'lectern', 'Survive the first act': 'house', 'Sit out the interval': 'dressingB', 'Hold the dressing rooms': 'studio', 'Search under the stage': 'dockWest', 'Bring him under the scenery': 'lectern', 'Read the last page': 'house', 'Clear the scene dock': 'northDoor',
   'Cross the roof': 'ranks', 'Cross the banquet hall': 'viewing', 'Wait for his keys': 'nine', 'Hold the crossing': 'eightA', 'Shoot the trebuchet’s sling': 'engineHill', 'Send him over the bridge': 'hillStair', 'Clear the lobby': 'canopy', 'Get out from under it': 'screen', 'Look back': 'five',

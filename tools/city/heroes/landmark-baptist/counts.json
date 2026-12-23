@@ -4,12 +4,12 @@
  "slug": "landmark-baptist",
  "panels": 23,
  "triangles": {
-  "near": 5041,
+  "near": 5038,
   "glass": 0,
   "inside": 0,
   "far": 42
  },
- "raw": 407124,
- "gzip": 82567,
+ "raw": 406834,
+ "gzip": 37723,
  "notes": []
 }

@@ -5,6 +5,7 @@ import { SIGNATURES, type Signature } from './signatures.ts';
 import { Debris, TINT } from './debris.ts';
 import { lighting, type Lamp } from './lighting.ts';
 import { frame } from '../render/uniforms.ts';
+import { soldierPose } from '../characters/index.ts';
 import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
 import { Particles } from './particles.ts';
@@ -180,14 +181,25 @@ export class Effects {
     }
   }
 
-  impact(e: EventOf<'impact'>) {
+  impact(e: EventOf<'impact'>,contact?:EventOf<'soldierHit'>) {
     // Reproject the quantized contact onto the actual panel without skipping through a thin wall.
     // Armor is animated, and is not part of the static world query.
-    const gear=e.surface==='plate'||e.surface==='mail'||e.surface==='flesh'||e.surface==='cloth';
+    const gear=!!contact||e.surface==='plate'||e.surface==='mail'||e.surface==='flesh'||e.surface==='cloth';
     const o=this.position,d=this.direction;
     for(let i=0;i<3;i++){o[i]=e.position[i]+e.normal[i]*.115;d[i]=-e.normal[i];}
     const h=gear?null:this.ctx.world.raycast(o,d,.27);
-    const pos=h?.point??e.position,n=h?.normal??e.normal,s=h?.surface??e.surface;
+    const n=h?.normal??e.normal,s=h?.surface??e.surface;
+    let pos=h?.point??e.position;
+    // Hit tests use the soldier's centre plane. Put the strike on the visible
+    // face of the moving equipment, rather than behind the first layer of depth.
+    if(gear && s!=='flesh' && s!=='cloth'){
+      const pose=contact&&soldierPose(this.ctx,contact.soldier);
+      const anchor=contact?.part==='head'?pose?.head:pose?.chest;
+      const reach=s==='wood'?.43:contact?.part==='head'?.155:.236;
+      for(let i=0;i<3;i++)o[i]=e.position[i]+n[i]*reach;
+      if(anchor)o[1]+=(anchor[1]-e.position[1])*(contact?.part==='head'?.62:.21);
+      pos=o;
+    }
     const fx=this.particles,r=fx.random,seed=eventSeed(e.seed);
     r.seed=seed;
     const color=TINT[s], scale=Math.max(.45,Math.min(1.6,Math.sqrt(e.energy/80)*this.targetScale()));
@@ -200,10 +212,16 @@ export class Effects {
     const wet=s==='water'||s==='mud';
     const soft=s==='cloth'||s==='carpet'||s==='foliage'||s==='grass';
     if (hard) {
-      this.spray(pos,n,0xffc363,Math.ceil((this.low?7:15)*scale),5.4*scale,5);
+      const glance=contact?.armor==='deflect';
+      this.spray(pos,n,glance?0xffe2ae:0xffb45a,Math.ceil((this.low?7:14)*scale),glance?7.3:4.7*scale,5);
+      if(glance) {
+        const skid=fx.emit(9,pos,0xffe2b4,.024,.107,.95,5.4);
+        skid.vel.set(n[2],.19,-n[0]).multiplyScalar(seed%2?7:-7);
+        skid.stretch=.04;skid.gravity=8;
+      }
       fx.emit(8,pos,0xff9c48,.52,.095,1,4);
       if(s==='plate'||s==='mail')this.light(pos,0xffb55d,1.4,1.35,.05);
-      if (s==='plate') {
+      if (s==='plate' && contact?.armor!=='pierce') {
         const streak=fx.emit(9,pos,0xffdb85,.021,.118,1,6);
         streak.vel.copy(this.lastDirection).reflect(this.vector.fromArray(n).normalize());
         if (streak.vel.lengthSq()<.1) streak.vel.fromArray(n);
@@ -226,7 +244,12 @@ export class Effects {
     if(h && !wet && !soft && s!=='glass' && s!=='plate' && s!=='mail')
       fx.mark(pos,n,14,hard?0x292422:0x271a11,.047*scale,.92,h);
     if(s==='wood'&&!h) {
-      this.debris.burst(pos,n,'wood',seed^197,14,.128);
+      this.debris.burst(pos,n,'wood',seed^197,12,.143);
+      if(contact){
+        const fragment=this.vector.fromArray(n).multiplyScalar(1.23);
+        fragment.x+=r.signed()*1.55;fragment.y+=.87;
+        this.debris.burst(pos,fragment.toArray(this.direction),'wood',seed,3,.28);
+      }
       const chips=fx.emit(2,pos,0xb68c58,.21,.86,.64);
       chips.vel.fromArray(n).multiplyScalar(.86); chips.growth=.85;
     }
@@ -246,14 +269,21 @@ export class Effects {
 
   breakPanel(pos:Vec3,impulse:Vec3,surface:EventOf<'impact'>['surface'],seed:number) {
     const wood=surface==='wood';
-    this.debris.burst(pos,impulse,surface,seed,wood?(this.low?36:72):28,wood?.172:.18);
+    const glass=surface==='glass', plaster=surface==='stucco'||surface==='drywall';
+    this.debris.burst(pos,impulse,surface,seed,wood?(this.low?23:46):glass?17:21,wood?.156:glass?.068:.123);
     const fx=this.particles,r=fx.random;
     r.seed=seed;
-    for (let i=0;i<(this.low?5:10);i++) {
-      const dust=fx.emit(i%4,pos,wood?0xc7a77a:TINT[surface],.51,1.21+r.next()*.58,.65);
-      dust.vel.fromArray(impulse).multiplyScalar(.41);
-      dust.vel.x+=r.signed()*3;dust.vel.y+=r.signed()*1.4;dust.vel.z+=r.signed()*2;
-      dust.drag=2.1;dust.growth=3.21;
+    const count=glass?2:this.low?5:8;
+    const strength=Math.min(1,4/Math.max(4,this.vector.fromArray(pos).distanceTo(this.ctx.camera.position)));
+    for(let i=0;i<count;i++) {
+      const tint=i%3===0?TINT[surface]:glass?0xb1c2ca:wood?(i%2?0xb78958:0xd5bf98):
+        plaster?(i%2?0xbcb7ac:0xe1d8c8):surface==='brick'?(i%2?0xc28a65:0xc2ad98):(i%2?0x89887f:0xc3bbac);
+      const dust=fx.emit(i%4,pos,tint,.097+r.next()*.165,glass?.41:1.1+r.next()*1.16,
+        glass?.16:(.19+r.next()*.24)*(1-.27*strength),0,i===0?0:r.next()*.099);
+      dust.vel.fromArray(impulse).clampLength(0,7).multiplyScalar(.31);
+      dust.vel.x+=r.signed()*2.68;dust.vel.y+=r.signed()*1.25;dust.vel.z+=r.signed()*1.98;
+      dust.drag=1.95;dust.gravity=.46+r.next();dust.wind=.21;
+      dust.growth=glass?.44:1.28+r.next()*1.55;
     }
   }
 
@@ -294,12 +324,14 @@ export class Effects {
     base[0]=pos[0];base[2]=pos[2];base[1]=pos[1]+.15;
     const floor=this.ctx.world.raycast(base,down,radius+1);
     base[1]=(floor?.point[1]??pos[1])+.035;
-    const ash=stone?0xb39b7d:gas?0x49433f:stick?0x40382f:0x4c463e;
+    const ground=floor?.surface??'concrete';
+    const dirt=ground==='dirt'||ground==='mud'||ground==='grass';
+    const ash=stone?0x968f85:gas?0x49433f:stick?0x403c37:0x484749;
     const width=radius*(gas?1.82:pot?1.05:stick?2.05:1.68);
     this.plumes.spawn(pos,width,gas?3.4:2.48,ash,stone?0:gas?.93:pot?.83:.31,e.seed);
     for (let i=0;i<(this.low?2:4);i++) {
       const lob=this.plumes.spawn(pos,width*(.41+.45*r.next()),1.7+r.next()*1.3,
-        i%2===0?ash:0x97795a,stone?0:gas?.49:.13,e.seed+i,.46,2+i);
+        i%2===0?ash:dirt?0x97795a:0x84817e,stone?0:gas?.49:.13,e.seed+i,.46,2+i);
       lob.pos.x+=r.signed()*radius*.37;
       lob.pos.z+=r.signed()*radius*.33;
     }
@@ -337,7 +369,7 @@ export class Effects {
     for (let i=0;i<(this.low?8:14);i++) {
       const a=i*2.39996;
       const dust=i%2===0 || stone;
-      const p=fx.emit(i%4,pos,dust?0x998367:gas?0x413b36:0x6e675d,size*.4,dust?1.58:4.7,.58,0,.081+r.next()*.21);
+      const p=fx.emit(i%4,pos,dust?(dirt?0x998367:i%3?0x898681:0xb1aca2):gas?0x413b36:0x625f5c,size*.4,dust?1.58:4.7,.58,0,.081+r.next()*.21);
       const speed=radius*(dust?1.41:.59);
       p.vel.set(Math.sin(a)*speed,(stick?13:4)*r.next(),Math.cos(a)*speed);
       p.drag=2.65; p.growth=size*(dust?1.2:2.5); p.gravity=dust?.44:-1.16;

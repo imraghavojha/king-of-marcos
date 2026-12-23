@@ -4,12 +4,12 @@
  "slug": "landmark-education",
  "panels": 60,
  "triangles": {
-  "near": 7750,
+  "near": 7804,
   "glass": 8,
   "inside": 0,
   "far": 40
  },
- "raw": 590252,
- "gzip": 131406,
+ "raw": 595435,
+ "gzip": 53469,
  "notes": []
 }

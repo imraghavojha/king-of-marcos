@@ -33,7 +33,7 @@ const DOG = {
 };
 /** Straight spans between the leather rings cut into the curved hide.
  * Move the control points clear once at load, including the lower detail
- * meshes. The bridle, bit, rein grips and stirrups keep their anchor points. */
+ * meshes. The final ring sits between the two gripping hands. */
 function fitLeather(pack: ArmyData) {
   const tack = pack.part.get('horse_tack');
   if (!tack) return;
@@ -46,16 +46,26 @@ function fitLeather(pack: ArmyData) {
     const y = ((words[at] >>> 16) - 32767.5) * scale;
     const z = ((words[at + 1] & 65535) - 32767.5) * scale;
     let dx = 0,
+      dy = 0,
       dz = 0;
     if (z < -0.32 && y > 1.15 && y < 1.26) {
       // Breast collar. The chest broadens towards the shoulder.
       dx = x * 0.092;
-      dz = (z + 0.34) * 0.09;
+      dz = z > -0.4 ? 0.15 : (z + 0.34) * 0.05;
     } else if (z < -0.67 && z > -1.28 && y > 1.4 && y < 1.55 && Math.abs(x) < 0.161) {
       // Reins along the cheek and neck, between the bit and the hands.
       dx = Math.sign(x) * (z < -1.04 ? 0.054 : 0.106);
+    } else if (z > -0.47 && z < -0.43 && y > 1.7 && y < 1.74 && Math.abs(x) < 0.08) {
+      // Bend around the crest before the reins meet at the rider's grip.
+      dx = Math.sign(x) * 0.135;
+      dz = -0.07;
+      dy = 0.034;
+    } else if (z > -0.36 && z < -0.32 && y > 1.76 && y < 1.8 && Math.abs(x) < 0.08) {
+      dx = 0.04;
+      dy = -0.046;
+      dz = -0.068;
     } else continue;
-    words[at] = (words[at] & 0xffff0000) | Math.round((x + dx) / scale + 32767.5);
+    words[at] = (Math.round((y + dy) / scale + 32767.5) << 16) | Math.round((x + dx) / scale + 32767.5);
     words[at + 1] = (words[at + 1] & 0xffff0000) | Math.round((z + dz) / scale + 32767.5);
   }
 }

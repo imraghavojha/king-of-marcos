@@ -4,12 +4,12 @@
  "slug": "landmark-lofts",
  "panels": 547,
  "triangles": {
-  "near": 45518,
-  "glass": 8,
+  "near": 48838,
+  "glass": 578,
   "inside": 0,
   "far": 681
  },
- "raw": 3229192,
- "gzip": 677642,
+ "raw": 3492379,
+ "gzip": 228556,
  "notes": []
 }

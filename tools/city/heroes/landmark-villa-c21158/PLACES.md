@@ -7,3 +7,5 @@ World metres, east / up / south. Foot positions unless specified.
 | Place | X | Y | Z |
 |---|---:|---:|---:|
 | Approach | 2974.68 | -31.785 | -125.764 |
+| Stored car 1 | 2975.318 | -31.489 | -118.245 |
+| Stored car 2 | 2985.941 | -31.491 | -108.026 |

@@ -46,10 +46,10 @@ export class Scene {
   get me() { return this.ctx.transport.playerId; }
   enemies() { return this.host.strength > 0; }
 
-  async open(destination: AudioNode) {
+  async open(destination: AudioNode, meter?: (levels: Float32Array) => void) {
     const { ac, ctx } = this;
     await this.bank.open();
-    this.master = await createMaster(ac);
+    this.master = await createMaster(ac, meter);
     this.out = new GainNode(ac, { gain: 0 });
     // After a blast at your feet the world goes dull for a moment.
     this.hearing = new BiquadFilterNode(ac, { type: 'lowpass', frequency: 22000, Q: 0.2 });

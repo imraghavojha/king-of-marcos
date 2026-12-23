@@ -2,14 +2,14 @@
  "key": "oaks-c39535",
  "group": "river",
  "slug": "landmark-oaks-c39535",
- "panels": 41,
+ "panels": 48,
  "triangles": {
-  "near": 2830,
-  "glass": 0,
+  "near": 6029,
+  "glass": 30,
   "inside": 0,
   "far": 76
  },
- "raw": 202400,
- "gzip": 47486,
+ "raw": 422157,
+ "gzip": 55087,
  "notes": []
 }

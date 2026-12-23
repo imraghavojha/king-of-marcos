@@ -92,7 +92,12 @@ export class Land {
     const inlay=brick.mul(band);
     const layer=mix(baseId,float(9),brick.mul(float(1).sub(band)).round());
     const seam=hard.select(mask.r.sub(.5).abs(),float(.5));
-    const tex=sampleGround(this.detail,rotated,layer,inlay.add(walk).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))));
+    // Project abutment paving up the grade. A horizontal scan stretches
+    // into streaks where the deck rises several metres in one DEM cell.
+    const bank=asClass(baseId,9);
+    const panel=vec2(p.x.add(p.y.mul(.58)),positionWorld.y.sub(p.y.mul(.18)));
+    const finishUV=mix(rotated,panel,bank);
+    const tex=sampleGround(this.detail,finishUV,layer,inlay.add(walk).add(bank).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))));
     const soil=float(1).sub(seam.smoothstep(.08,.43));
     const ground=tex.ground;
     const meadow=soft.mul(terrainId.equal(0).select(1,0));
@@ -114,24 +119,24 @@ export class Land {
     const palette=mix(vec3(1),vec3(.4,1.13,.47),rye)
       .mul(mix(vec3(1),vec3(1.12,.81,.665),brick.mul(float(1).sub(band))));
     const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
-    const wheel=mask.b.mul(4.1).clamp().mul(float(1).sub(paint)).mul(asphalt);
+    const wheel=mask.b.mul(8).clamp().mul(float(1).sub(paint)).mul(asphalt).mul(stain.a.smoothstep(.12,.5)).mul(tar.oneMinus());
     const mottling=stain.a.sub(.5).mul(.67).add(wear.a.sub(.5).mul(.24)).add(1);
     const grit=tex.c.a.sub(.5).mul(.41).add(1);
-    const slab=rotated.div(2.25).fract().sub(.5).abs();
+    const slab=finishUV.div(2.25).fract().sub(.5).abs();
     const joint=slab.x.max(slab.y).add(wear.b.sub(.5).mul(.006)).smoothstep(.494,.499)
-      .mul(walk.add(brick).clamp()).mul(float(1).sub(dist.smoothstep(6,25)));
+      .mul(walk.add(brick).add(bank).clamp()).mul(float(1).sub(dist.sub(bank.mul(29)).smoothstep(6,25)));
     const gum=walk.add(brick).mul(hard.select(1,0)).mul(float(1).sub(mask.r.smoothstep(.66,.904)));
     const shoulder=gum.mul(.28).add(soil.mul(.45)).add(joint.mul(.65)).add(tar.mul(.39)).clamp(0,.7);
     const mottled=albedo.mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
     const worn=mix(mottled,vec3(.28,.19,.108),sunken.mul(.57));
     const road=mix(worn,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
-      .mul(float(1).sub(wheel.mul(.17))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
+      .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
     const abrasion=wear.b.mul(.47).add(stain.a.mul(.42)).add(tex.c.a.mul(.28)).sub(wheel.mul(.08));
     const enamel=paint.mul(abrasion.smoothstep(.35,.55));
     const paintTone=mix(vec3(.72,.69,.596),vec3(.86,.51,.045),yellow).mul(wear.a.mul(.35).add(.79));
     const fade=dist.smoothstep(this.tile*1.67,this.tile*3.14);
     mat.colorNode=mix(mix(road,paintTone,enamel),broad,fade).mul(macro).clamp(.02,.85);
-    const gloss=relief.b.sub(tar.mul(.19)).sub(wheel.mul(.226)).sub(enamel.mul(.105));
+    const gloss=relief.b.max(asphalt.mul(.69)).sub(tar.mul(.14)).sub(wheel.mul(.024)).sub(enamel.mul(.105));
     mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
     mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
     const height=tex.c.a.add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();

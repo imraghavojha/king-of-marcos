@@ -4,12 +4,12 @@
  "slug": "landmark-zone-c29196",
  "panels": 111,
  "triangles": {
-  "near": 5368,
-  "glass": 0,
+  "near": 9708,
+  "glass": 108,
   "inside": 0,
   "far": 226
  },
- "raw": 398504,
- "gzip": 90767,
+ "raw": 694763,
+ "gzip": 82861,
  "notes": []
 }

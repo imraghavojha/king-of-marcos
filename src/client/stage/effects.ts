@@ -1,6 +1,13 @@
 import { Part, oak, paper, steel, tar, red, brass, wood, blue, yellow } from './kit.ts';
 const sides = [-1, 1];
 export const effects = {
+  // A 50 cm piece of the living-room light string. Hanging and pulled
+  // strands share the same geometry, with the bulb on the lower end.
+  festive(p: Part) {
+    p.rod(0x254234,[0,0,0],[0,0,-.51],.019);
+    p.rod(0x2f3529,[0,0,-.26],[0,-.072,-.26],.034);
+    p.egg(0xffc274,[0,-.093,-.26],[.054,.094,.054],undefined,5);
+  },
   // A flattened underwater silhouette, seen foreshortened through the
   // narrow well in Still Water. The hands and bubbles have separate timing.
   lakeShadow(p: Part) {

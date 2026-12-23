@@ -4,12 +4,12 @@
  "slug": "landmark-barber",
  "panels": 38,
  "triangles": {
-  "near": 3867,
+  "near": 4313,
   "glass": 8,
   "inside": 0,
   "far": 19
  },
- "raw": 286212,
- "gzip": 62782,
+ "raw": 314746,
+ "gzip": 26490,
  "notes": []
 }

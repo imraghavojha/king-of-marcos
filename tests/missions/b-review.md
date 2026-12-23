@@ -18,7 +18,7 @@ Missions 6, 7 and 8 are under the seven-minute standard for the bot. `readyEarly
 
 **Fixed.** Freed prisoners never left their pens, so they now follow tested routes. Any lobby door leads into the lobby fight. The east hold moved clear of the fallen scoreboard. Mid-fight ammunition lands inside the holds. The safety net against walls is gone.
 
-**Remains.** The two holds need a stronger difference. Two of sixteen regular runs still fail there.
+**Remains.** By the scorer's table, in the west hold and at the buzzer, a large block can fill the lower half of the view and hide the player. The two holds need a stronger difference. Two of sixteen regular runs still fail there.
 
 ## 07 High Water
 

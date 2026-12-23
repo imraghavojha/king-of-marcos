@@ -6,4 +6,6 @@ World metres, east / up / south. Foot positions unless specified.
 
 | Place | X | Y | Z |
 |---|---:|---:|---:|
+| Stair landing | 3253.104 | -28.133 | -273.458 |
 | Approach | 3258.881 | -31.32 | -267.898 |
+| Stored car 1 | 3264.057 | -31.351 | -296.058 |

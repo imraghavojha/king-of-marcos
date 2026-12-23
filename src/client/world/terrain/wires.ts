@@ -41,7 +41,9 @@ export function cables(data:Float32Array,h:HeightField){
   geo.setAttribute('across',new T.Float32BufferAttribute(side,1));
   geo.setAttribute('axis',new T.Float32BufferAttribute(tangents,3));
   const all=Uint32Array.from(indices);
-  const visible=new T.BufferAttribute(new Uint32Array(all.length),1).setUsage(T.DynamicDrawUsage);
+  // The visible list changes only when crossing a cell. Upload its marked
+  // range on that version change instead of resending every wire per frame.
+  const visible=new T.BufferAttribute(new Uint32Array(all.length),1);
   geo.setIndex(visible);
   const {attribute,cameraPosition,cameraProjectionMatrix,screenSize,positionLocal,positionWorld,float}=tsl;
   const mat=new T.MeshBasicNodeMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,color:0x211e1a});

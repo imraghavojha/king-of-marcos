@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import {venueEffects} from './effects.mjs';
 // Use from both the client and the host before the World and intact draw ranges are constructed.
 // Set panels are appended so persistent ids and every permanent support reference survive.
@@ -59,11 +60,11 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
       else render.probes.add(name,bytes);
     }
   }
-  function score(home,away,time,title='TEXAS STARE'){
+  function score(home,away,time,title=NAMES['TEXAS STATE']){
     paint.fillStyle='#4b0e22';paint.fillRect(0,0,1024,576);
     paint.fillStyle='#eacf91';paint.fillRect(0,0,1024,12);paint.fillRect(0,564,1024,12);
     paint.textAlign='center';paint.font='900 90px sans-serif';paint.fillText(title,512,122,964);
-    paint.font='bold 42px sans-serif';paint.fillText('BOBCADS',226,213);paint.fillText('GUEST',798,213);
+    paint.font='bold 42px sans-serif';paint.fillText(NAMES.BOBCATS,226,213);paint.fillText('GUEST',798,213);
     paint.fillStyle='#fff9da';paint.font='bold 216px monospace';paint.fillText(String(home),226,420,396);paint.fillText(String(away),798,420,396);
     paint.fillStyle='#ffca5c';paint.font='bold 86px monospace';paint.fillText(time,512,531,980);map.needsUpdate=true;
   }

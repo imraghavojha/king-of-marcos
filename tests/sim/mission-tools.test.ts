@@ -43,7 +43,7 @@ test('a truce needs authored release, 2000 spectators do not starve the active r
   g.tick();
   assert.equal(g.crowd.count, 800);
 });
-test('champion keeps health and look while dismounting and respawning by name', () => {
+test('champion keeps health and changes look while dismounting and respawning by name', () => {
   const g = new Game(config(), {
     mission: arena({ setup: [{ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: [0, 0, -10] } }] }),
   });
@@ -55,7 +55,7 @@ test('champion keeps health and look while dismounting and respawning by name', 
   assert.equal(v.flags[0] & 8, 0);
   g.runtime.act({ spawn: { unit: 'boss', boss: 'champion', at: [0, 0, -7] } });
   assert.equal(v.count, 1);
-  assert.equal(seed, v.look[0]);
+  assert.notEqual(seed, v.look[0]);
   assert.deepEqual(g.runtime.boss('champion'), { id: 1, health: 297, role: 'foot' });
 });
 test('solid walls and stacked floors change the closest player for hooks and soldiers', () => {

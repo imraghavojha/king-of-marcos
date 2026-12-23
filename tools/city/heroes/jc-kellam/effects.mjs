@@ -247,3 +247,48 @@ export function failureEffects(parent, site, world, id, camera) {
     },
   };
 }
+
+// The city pane is front-facing. Its clear reverse used to expose unattenuated
+// daylight to a camera metering for the banquet floor. Apply a blue-grey solar
+// transmission filter inside, following the nine real glazing panels.
+export function banquetGlazing(root, site, broken) {
+  const material = new T.MeshBasicNodeMaterial({
+    color: 0x587994,
+    transparent: true,
+    depthWrite: false,
+    blending: T.CustomBlending,
+    blendSrc: T.ZeroFactor,
+    blendDst: T.SrcColorFactor,
+    blendSrcAlpha: T.ZeroFactor,
+    blendDstAlpha: T.OneFactor,
+  });
+  const panes = new T.InstancedMesh(new T.PlaneGeometry(2.884, 2.42), material, site.glazing.length);
+  panes.frustumCulled = false;
+  panes.visible = false;
+  panes.name = 'Kellam interior solar glass';
+  root.add(panes);
+  const temp = new T.Object3D(),
+    origin = new T.Vector3().fromArray(site.places.Banquet);
+  return {
+    update(eye, lean) {
+      panes.visible = Math.abs(eye.y - origin.y) < 4.8 && eye.distanceToSquared(origin) < 32 * 32;
+      if (!panes.visible) return;
+      panes.count = 0;
+      for (const { panel, center, yaw } of site.glazing) {
+        if (broken.has(panel)) continue;
+        temp.position.fromArray(center);
+        temp.position.x += lean * (center[1] - site.pivot[1]);
+        temp.rotation.y = yaw;
+        temp.updateMatrix();
+        panes.setMatrixAt(panes.count++, temp.matrix);
+      }
+      panes.instanceMatrix.needsUpdate = true;
+    },
+    dispose() {
+      panes.removeFromParent();
+      panes.dispose();
+      panes.geometry.dispose();
+      material.dispose();
+    },
+  };
+}

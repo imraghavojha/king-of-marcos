@@ -1,18 +1,8 @@
 import * as T from 'three/webgpu';
-import {
-  attribute,
-  instanceIndex,
-  positionLocal,
-  vec2,
-  vec3,
-  float,
-  mix,
-  normalWorld,
-  positionWorld,
-  cameraPosition,
-} from 'three/tsl';
+import { attribute, instanceIndex, positionLocal, vec3, float } from 'three/tsl';
+import { finishes } from './finishes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { environment, moving, render, surfaceNoise } from '../../../../src/client/render/api.ts';
+import { environment, moving, render } from '../../../../src/client/render/api.ts';
 
 // A single articulated mesh, repeated with different plumage and head timing.
 export function flockGeometry() {
@@ -66,24 +56,7 @@ export function flockGeometry() {
 export function fixtures(ctx) {
   const frame = new T.Object3D(),
     flat = new T.PlaneGeometry(1, 1);
-  const glass = new T.MeshStandardNodeMaterial({
-    color: 0x7f9aa1,
-    roughness: 0.085,
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  glass.forceSinglePass = true;
-  const face = normalWorld.dot(cameraPosition.sub(positionWorld).normalize()).abs();
-  const runoff = surfaceNoise(
-    vec2(
-      positionWorld.x.add(positionWorld.z.mul(0.71)).mul(0.57),
-      positionWorld.y.mul(0.13).add(environment.time.mul(0.016)),
-    ),
-  ).a;
-  const wet = runoff.smoothstep(0.69, 0.92).mul(environment.rain);
-  glass.opacityNode = mix(0.34, 0.075, face.smoothstep(0.02, 0.83)).add(wet.mul(0.23));
-  glass.roughnessNode = wet.mul(0.14).add(0.065);
+  const materials = finishes(ctx.tier);
   let hens;
   const meshes = [],
     batches = [];
@@ -92,7 +65,8 @@ export function fixtures(ctx) {
     stage: 'beforeOpaque',
     render({ camera }) {
       for (const group of batches) {
-        const { panes, flock } = group;
+        const { panes, flock, steel } = group;
+        if (steel) steel.visible = steel.count > 0 && steel.boundingSphere.distanceToPoint(camera.position) < 23;
         if (flock) flock.visible = group.present && camera.position.distanceToSquared(flock.position) < 42 ** 2;
         if (panes)
           panes.visible =
@@ -106,7 +80,11 @@ export function fixtures(ctx) {
       actors = site.actors ?? [];
     let panes, flock;
     if (windows.length) {
-      panes = new T.InstancedMesh(flat, glass, windows.length);
+      // Damage compacts the matrix buffer. Keep the impact pattern tied
+      // to the original owner's slot, independent of other broken panes.
+      const geo = flat.clone();
+      geo.setAttribute('impact', new T.InstancedBufferAttribute(new Float32Array(windows.length), 1));
+      panes = new T.InstancedMesh(geo, materials.glass, windows.length);
       panes.renderOrder = 10;
       ctx.scene.add(panes);
       meshes.push(panes);
@@ -128,21 +106,43 @@ export function fixtures(ctx) {
       ctx.scene.add(flock);
       meshes.push(flock);
     }
-    const batch = { panes, flock, present: true };
-    if (panes || flock) batches.push(batch);
+    const steel = site.metal?.length ? new T.InstancedMesh(flat, materials.metal, site.metal.length) : null;
+    if (steel) {
+      ctx.scene.add(steel);
+      meshes.push(steel);
+    }
+    const batch = { panes, flock, steel, present: true };
+    if (panes || flock || steel) batches.push(batch);
     return (broken) => {
       if (flock) batch.present = !broken.has(actors[0][0]);
+      if (steel) {
+        steel.count = 0;
+        for (const [owner, pos, yaw, w, h] of site.metal) {
+          if (broken.has(owner)) continue;
+          frame.position.fromArray(pos);
+          frame.rotation.set(0, yaw, 0);
+          frame.scale.set(w, h, 1);
+          frame.updateMatrix();
+          steel.setMatrixAt(steel.count++, frame.matrix);
+        }
+        steel.instanceMatrix.needsUpdate = true;
+        steel.computeBoundingSphere();
+      }
       if (!panes) return;
       frame.rotation.set(0, 0, 0);
       panes.count = 0;
+      let order = 0;
       for (const [owner, pos, yaw, w, h] of windows) {
+        const damaged = order++ % 13 === 3;
         if (broken.has(owner)) continue;
         frame.position.fromArray(pos);
         frame.rotation.y = yaw;
         frame.scale.set(w, h, 1);
         frame.updateMatrix();
+        panes.geometry.attributes.impact.setX(panes.count, +damaged);
         panes.setMatrixAt(panes.count++, frame.matrix);
       }
+      panes.geometry.attributes.impact.needsUpdate = true;
       panes.instanceMatrix.needsUpdate = true;
       panes.computeBoundingSphere();
     };
@@ -152,11 +152,12 @@ export function fixtures(ctx) {
     dispose() {
       off();
       for (const o of meshes) {
+        if (o.geometry.attributes.impact) o.geometry.dispose();
         o.removeFromParent();
         o.dispose();
       }
       flat.dispose();
-      glass.dispose();
+      materials.dispose();
       hens?.geo.dispose();
       hens?.material.dispose();
     },

@@ -4,12 +4,12 @@
  "slug": "landmark-jones",
  "panels": 87,
  "triangles": {
-  "near": 9922,
+  "near": 9916,
   "glass": 8,
   "inside": 0,
   "far": 52
  },
- "raw": 751788,
- "gzip": 163428,
+ "raw": 751211,
+ "gzip": 65697,
  "notes": []
 }

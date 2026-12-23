@@ -19,7 +19,7 @@ import { armyTick } from './army.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
-import { inventory, playerTick } from './players.ts';
+import { interact, inventory, playerTick } from './players.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { drive, exit, parkedFootprints } from './vehicles.ts';
@@ -191,6 +191,7 @@ export class Game implements Sim {
       pitch: 0,
       stance: 'stand',
       health: 100,
+      use: null,
       weapon,
       ammo,
       reserve: startingReserve(weapon),
@@ -360,6 +361,7 @@ export class Game implements Sim {
       for (const k of s.kit) k.self = true;
       this.checkpoint = this.save();
     }
+    for(let i=0;i<s.players.length;i++)s.players[i].use=interact(this,s.players[i],s.kit[i]);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;
@@ -369,6 +371,7 @@ export class Game implements Sim {
     snap.vehicles = s.vehicles;
     if (this.world.lot) snap.parked = s.parked;
     snap.objective = approach(this);
+    if(snap.objective)snap.objective.startTick=s.since;
     snap.pickups = s.pickups;
     snap.fires = s.fires;
     snap.weather = s.weather;

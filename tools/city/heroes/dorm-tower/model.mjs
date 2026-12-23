@@ -1,3 +1,4 @@
+import {vanity} from '../dorm-kit/wash.mjs'
 import { notices, striped } from '../dorm-kit/interiors.mjs';
 import { cart } from '../dorm-kit/interiors.mjs';
 import { ceiling } from '../theatre-center/lighting.mjs';
@@ -117,7 +118,7 @@ for (let t of sides) {
   }
   for (let j of seq(6)) g.chair(6 * t, -9 + j * 1.5, 0, (-t * PI) / 2, bronze);
 }
-g.at(4.2, 16.52, 0).sign('Towel Hall');
+g.at(4.2, 16.52, 0).sign('Tower Hall');
 const u = upper.at(-1).global.at(0, 0, h);
 u.box(0, 7.6, 3.28, 30, 6, 0.14, 'ceilingTile#dddad1');
 for (let x of [-13, -8, 0, 8, 13]) s.lamp(x, 7, h + 3.04, 540, 7);
@@ -133,10 +134,12 @@ for (let i of seq(4)) {
     q.box(0, 1.6, 1.5, 3.75, 0.13, 3, cream);
     s.lamp(x + 3.25, 13.1, h + 2.56, 310, 3.2);
     q.box(0, 0, 0.035, 3.74, 3.34, 0.07, 'tileFloor#5b7e97');
-    q.box(0, 1, 0.8, 2.8, 0.59, 0.13, bone);
-    for (let j of sides) {
-      q.box(j * 0.69, 1.37, 1.65, 0.97, 0.07, 1.21, 'steel#b6c7c7');
-      q.box(j * 0.69, 0.89, 0.91, 0.65, 0.39, 0.05, tile);
+    vanity(q.at(0,1.11),'tower')
+    q.box(0,-1.45,1.61,3.71,.14,3.22,cream)
+    for(let t of sides){
+      q.box(t*.67,-1.33,1.69,.054,.13,.135,bronze)
+      q.box(t*.67,-1.276,1.25,.431,.093,.77,t>0?'canvas#973e51':'canvas#476a8e')
+      q.box(t*.67,-1.217,1,.443,.025,.036,bone)
     }
     s.place('Suite bath ' + i, x + 3.25, 13.5, h);
     s.shot('bath' + i, [x + 3.25, 12, h + 1.6], [x + 3.25, 14.64, h + 1.24], 68);

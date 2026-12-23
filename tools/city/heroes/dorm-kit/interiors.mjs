@@ -1,3 +1,5 @@
+import { NAMES } from '../../../../content/names.ts';
+import { bedding, blinds, hurry, packing, suitcase } from './cloth.mjs';
 // Plan dimensions from the housing sheets. Local +y points to the bedroom window.
 import { seq, sides, turn, PI, sin, cos, black, steel, bone, oak, bronze, light, wine, tile } from '../theatre-center/kit.mjs';
 export const cream = 'drywall#e7dcbf',
@@ -8,7 +10,7 @@ export const cream = 'drywall#e7dcbf',
   mat = 'carpet#73353a';
 export function bedroom(s, floor, kind, n, x, y, z, a) {
   const jackson = kind === 'Jackson',
-    suite = kind === 'Jacinta';
+    suite = kind === 'Jacinto';
   const w = jackson ? 3.7 : 2.7,
     d = jackson ? 4.3 : 3.7,
     base = [x, y, z];
@@ -32,12 +34,7 @@ export function bedroom(s, floor, kind, n, x, y, z, a) {
       for (let j = 0; j < 5; j++) b.box(0, t * 0.98, 0.36 + j * 0.29, 0.86, 0.065, 0.085, frame);
       b.box(0.421 * t, 0, loft - 0.1, 0.066, 1.95, 0.176, frame);
     }
-    b.box(0, 0, loft + 0.079, 0.89, 2.03, 0.15, navy);
-    if (n % 3 === 1 || k === 1) {
-      b.box(0, 0.77, loft + 0.22, 0.66, 0.38, 0.14, 'canvas#d9d3bd');
-      b.box(0.015, -0.52, loft + 0.205, 0.93, 0.86, 0.095, n % 2 ? mat : 'canvas#909d99');
-      for (let j of seq(6)) b.box(0.015, -0.88 + j * 0.09, loft + 0.261, 0.93, 0.022, 0.023, bone);
-    }
+    bedding(b, k, n, loft, kind);
   };
   bed(1, suite ? 1.25 : 0.78);
   if (!suite) bed(-1, jackson ? 0.78 : 1.46);
@@ -82,7 +79,7 @@ export function bedroom(s, floor, kind, n, x, y, z, a) {
     q.box(0, 3.54, 1.43, 2.59, 0.047, 2.94, cream);
     q.box(0, 3.493, 1.64, 0.952, 0.038, 1.053, bronze);
     q.box(0, 3.469, 1.64, 0.82, 0.02, 0.94, 'paint#b3caeb!0.03');
-    for (let j = 0; j < 12; j++) q.box(0, 3.45, 1.22 + j * 0.076, 0.83, 0.043, 0.021, bone);
+    blinds(q.at(0, 3.414, 1.17), 0.845, 0.964, n);
     q.box(0, 3.386, 1.11, 1.09, 0.24, 0.073, cream);
   }
   if (jackson) {
@@ -96,6 +93,8 @@ export function bedroom(s, floor, kind, n, x, y, z, a) {
   }
   // Packed computer bag on the study desk.
   const study = q.at(jackson ? 0.88 : suite ? -0.96 : 1, jackson ? 3.83 : suite ? 2.89 : 0.61, 0.806, jackson ? 0 : PI / 2);
+  packing(q, kind, n, w, d);
+  hurry(q, study, n, kind);
   study.box(0, 0, 0, 0.412, 0.261, 0.029, steel);
   study.box(0, 0.126, 0.165, 0.41, 0.028, 0.31, black);
   study.box(0, 0.104, 0.165, 0.38, 0.018, 0.28, 'paint#546779');
@@ -128,6 +127,7 @@ export function bedroom(s, floor, kind, n, x, y, z, a) {
   // The room is halfway through packing. Handful of paper, a key and the lid of a carry-on.
   if (n % 2 === 0) {
     const b = q.at(0.13, 2.03, 0.05, 0.21);
+    suitcase(b, n, kind);
     b.box(0, 0, 0.079, 0.5, 0.66, 0.16, 'canvas#4d6657');
     b.box(0, 0, 0.176, 0.42, 0.59, 0.04, mat);
     for (let k of sides) {
@@ -152,7 +152,7 @@ export function bedroom(s, floor, kind, n, x, y, z, a) {
 export function reception(s, q, kind) {
   const jackson = kind === 'Jackson',
     tower = kind === 'Tower';
-  const sign = tower ? 'TOWEL HALL' : jackson ? 'JACKSUN HALL' : 'SAN JACINTA HALL';
+  const sign = tower ? 'TOWER HALL' : jackson ? 'JACKSON HALL' : 'SAN JACINTO HALL';
   q.box(0, 0, 0.56, 4.8, 0.83, 1.12, jackson ? walnut : wine);
   q.box(0, 0, 1.15, 4.92, 0.94, 0.084, jackson ? 'granite#436553' : 'granite#bdb5aa');
   q.box(0, 1.53, 1.61, 5.48, 0.27, 3.22, cream);
@@ -171,7 +171,7 @@ export function reception(s, q, kind) {
   q.box(0, -0.29, 1.42, 0.63, 0.063, 0.39, bone);
   q.at(0, -0.331, 1.428, PI).text('CLOSED', 0, 0.008, 0, 0.53, 0.186, wine);
   if (jackson) for (let j of seq(18)) q.box(0, 1.32, 1.24 + j * 0.055, 4.63, 0.06, 0.052, steel);
-  if (tower) q.at(0, 0, 0, PI).text('TXSL', 0, 0.422, 0.64, 2.86, 0.65, bone, true);
+  if (tower) q.at(0, 0, 0, PI).text(NAMES.TXST, 0, 0.422, 0.64, 2.86, 0.65, bone, true);
   for (let i of seq(4)) q.rod([-1.96 + i * 1.31, 0.82, 3.31], [-1.96 + i * 1.31, 0.82, 3.43], 0.102, light, 9);
 }
 export function lifts(q) {
@@ -231,24 +231,11 @@ function life(q, k, n, w, d, loft, jackson) {
   const shelf = q.at(k * (w / 2 - 0.16), 2.1, 2.18, (PI * k) / 2);
   shelf.box(0, 0, 0, 1.47, 0.089, 0.64, 'canvas#bc946d');
   for (let i of seq(8)) {
-    const note = shelf.at(-0.56 + (i % 4) * 0.35, 0.068, i < 4 ? 0.13 : -0.144);
+    if ((n + 3 * i + k + 1) % 7 === 0) continue;
+    const note = shelf.at(-0.56 + (i % 4) * 0.35 + 0.066 * sin(i * 7 + k), 0.068, (i < 4 ? 0.13 : -0.144) + 0.031 * cos(i + n));
     note.box(0, 0, 0, 0.21, 0.017, 0.233, bone);
     note.box(0, 0.014, 0.018, 0.177, 0.021, 0.17, hues[(i + n + (k + 1)) % 5]);
     note.box(0, 0.029, 0.102, 0.024, 0.02, 0.021, wine);
-  }
-  const pillow = q.at(k * (w / 2 - 0.55), jackson ? 2.59 : 3.1, loft + 0.32);
-  pillow.box(0, 0, 0, 0.66, 0.33, 0.21, fabric);
-  for (let y of [-0.111, 0.111]) pillow.box(0, y, 0.005, 0.67, 0.033, 0.22, bone);
-  if (k > 0) {
-    const p = q.at(w * 0.5 - 0.51, jackson ? 1.74 : 2.27, loft + 0.29, 0.23);
-    for (let j of seq(4)) p.box(0.02 * j, 0.01 * j, j * 0.058, 0.47, 0.37, 0.066, [bone, navy, fabric, wine][j]);
-    p.box(0, 0.031, 0.229, 0.061, 0.29, 0.016, cream);
-  } else {
-    const b = q.at(k * (w / 2 - 0.49), jackson ? 1.27 : 1.91, loft + 0.261, 0.08);
-    b.box(0, 0, 0, 0.54, 0.51, 0.143, fabric);
-    b.box(0, 0.22, 0.13, 0.49, 0.064, 0.3, fabric);
-    for (let i of sides) b.box(i * 0.18, -0.07, 0.09, 0.058, 0.41, 0.028, bronze);
-    b.box(0, -0.16, 0.092, 0.156, 0.09, 0.022, bone);
   }
   const frame = q.at(k * (w / 2 - 0.32), -0.097, 1.65, PI);
   frame.box(0, 0, 0, 0.412, 0.048, 0.68, fabric);

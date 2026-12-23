@@ -67,7 +67,31 @@ export const quietHours: Score = (f) => {
       }
     }
   }
-  if (f.is('Get out')) {
+  // The first hand up the invading ladder belongs to a resident.
+  // The broken wall lets the Christmas lights snag on the top rung.
+  if(hit>0 && !f.from('Take the stairs')){
+    const coming=clamp((hit-.85)/1.45);
+    const pull=f.age('Back away from the window');
+    const t=pull>=0?clamp(pull/2.5):f.from('Help next door')?1:0;
+    const lip=f.at('sill',0,0,-.35,yaw);
+    const top=f.at(lip,.46, -.97+coming*.75+Math.sin(f.t*3)*.04,.18,yaw);
+    const safe=f.at('strand',.39,0,.72,yaw);
+    const p=mix(top,safe,t);
+    p[1]+=.28*Math.sin(t*Math.PI);
+    if(t<1)f.actor('upstairs','roommate',p,t>0?'vault':'wave',yaw);
+    else f.actor('upstairs','roommate',safe,'hide',yaw);
+    const drop=clamp(hit/.78);
+    for(let i=0;i<9;i++){
+      const u=i/9;
+      const sag=Math.sin(Math.PI*u);
+      const cord=f.at(lip,.46+.22*Math.sin(hit*4+u*2)*sag*(1-t),
+        2.56-drop*(.97+.64*u+(.84-.72*t)*sag),-i*.48,yaw);
+      f.put('bulb'+i,'festive',cord,{yaw,pitch:drop*(-.15-(.56-.48*t)*Math.cos(Math.PI*u))});
+      if(i===0||i===6)f.light('snag'+i,cord,46+18*Math.cos(5*hit),2.4,0xffbc57);
+    }
+    if(f.is('Catch her hand'))f.light('help',f.at(top,-.15,1.92,-.6,yaw),154,3,0xffe2b2);
+  }
+  if (f.is('Get out','Catch her hand','Back away from the window')) {
     f.light('softWindow', f.at('wall', 0, 0.28, -0.63, yaw), hit < 0 ? 95 : 310, 6, 0x92b6f8);
     f.light('exit', f.at('front', 0, 1.74, -0.5, yaw), hit < 0 ? 24 : 180, 4, 0xffcb83);
   }
@@ -81,10 +105,6 @@ export const quietHours: Score = (f) => {
     f.actor('helper', 'student', f.at('door', 0.68, -0.8, 0, yaw), f.has('door/free') ? 'wave' : 'work', yaw);
     if (f.has('door/wedge')) f.put('wedge', 'boot', f.at(door, 0.1, 0.013, -0.76, yaw), { yaw: yaw + 0.73 });
   }
-  if (f.has('neighbours/window'))
-    f.put('sheet', 'sheet', f.at('wall', 0, -1.31, 0.16, yaw), { yaw, roll: 0.08 * Math.sin(f.t * 3) });
-  if (f.has('neighbours/window'))
-    f.actor('lookout', 'roommate', f.at('wall', 0, -1.2, -0.55, yaw), 'wave', yaw + Math.PI);
   if (f.recent('stone/window', 0.24)) f.light('impact', 'wall', 520, 6, 0xffcf91);
   if (f.active('unhook')) f.put('hook', 'latch', 'unhook', { yaw: yaw + Math.PI });
   if (f.is('Take the stairs', 'Get downstairs', 'Watch the balconies')) {

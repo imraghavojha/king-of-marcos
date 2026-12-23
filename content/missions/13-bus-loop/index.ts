@@ -144,7 +144,6 @@ export default {
         area: 'pit',
         checkpoint: true,
         start: [
-          { reward: 'heal', at: 'pit' },
           send('sapper', 'feet', 2, 'miners'),
           send('sapper', 'jack', 1, 'miners'),
           send('engineer', 'switchback', 2),
@@ -216,6 +215,7 @@ export default {
         kind: 'interact',
         area: 'pit',
         start: [{ signal: 'garage/grille' }, send('netter', 'feet')],
+        update(c){if(c.inside('pit'))c.counters['pit/empty']=1;},
         finish: [{ signal: 'garage/surge' }],
         next: 'Bring up the wheelchair',
       },
@@ -231,8 +231,12 @@ export default {
         kind: 'script',
         area: 'winch',
         start: [{ signal: 'garage/stranded' }, { reward: 'ammo', at: 'counterweight' }],
+        triggers:[at(12,send('crossbowman','upperRamp')),at(34,send('hookman','top'))],
         update(c) {
-          shepherd(c, 'winch', 88, 'Cover the last crossing');
+          // Pulling the grille at the bottom restores the lift. Bypassing
+          // it leaves the rescuers winding by hand on the upper deck.
+          const drained=c.counters['pit/empty']===1;
+          shepherd(c,'winch',drained?56:82,'Cover the last crossing');
         },
       },
       {
@@ -251,7 +255,6 @@ export default {
         start: [
           { signal: 'queue/jackson' },
           { reward: 'heal', at: 'ramp' },
-          { reward: 'battleRifle', at: 'switchback' },
           { reward: 'ammo', at: 'terrace' },
         ],
       },

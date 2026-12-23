@@ -4,12 +4,12 @@
  "slug": "landmark-local",
  "panels": 64,
  "triangles": {
-  "near": 16958,
-  "glass": 8,
+  "near": 19106,
+  "glass": 196,
   "inside": 0,
   "far": 16
  },
- "raw": 1171688,
- "gzip": 232004,
+ "raw": 1327859,
+ "gzip": 71655,
  "notes": []
 }

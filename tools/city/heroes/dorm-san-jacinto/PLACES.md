@@ -10,10 +10,10 @@ World metres, east / up / south. Foot positions unless specified.
 | Court stair -1 landing | -460.156 | 2.63 | 265.942 |
 | Court stair 1 foot | -504.808 | -1.39 | 265.452 |
 | Court stair 1 landing | -503.591 | 2.63 | 272.975 |
-| Jacinta bedroom 1 | -491.884 | 2.63 | 259.683 |
-| Jacinta bedroom 2 | -488.824 | 2.63 | 259.187 |
-| Jacinta bedroom 3 | -478.518 | 2.63 | 257.519 |
-| Jacinta bedroom 4 | -475.458 | 2.63 | 257.023 |
+| Jacinto bedroom 1 | -491.884 | 2.63 | 259.683 |
+| Jacinto bedroom 2 | -488.824 | 2.63 | 259.187 |
+| Jacinto bedroom 3 | -478.518 | 2.63 | 257.519 |
+| Jacinto bedroom 4 | -475.458 | 2.63 | 257.023 |
 | Suite living -1 | -479.24 | 2.63 | 260.067 |
 | Suite bath -1 | -474.58 | 2.63 | 259.819 |
 | Suite living 1 | -487.335 | 2.63 | 261.377 |

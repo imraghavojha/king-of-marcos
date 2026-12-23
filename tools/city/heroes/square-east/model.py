@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'buildings'))
+from sign_names import NAMES
 sys.path.insert(0, str(HERE.parent / "square-kit"))
 import furnish as F  # noqa: E402
 import trades as T  # noqa: E402
@@ -47,7 +49,7 @@ l = L["K"]; two(l, 2.0, 2.8, 4.9, 1.5, 7.5, 2.8, "paint#3b2a22@0.3", ("TOFFEE", 
 # Maylou's, white porch.
 l = L["M"]; two(l, 1.55, 2.2, 3.6, 1.3, 5.4, 1.9, "paint#e9e6da@0.3", ("CHICKEN", "PIES"), "paint#b3312a", "sans"); g.canopy(l, .1, 6.5, l.z + 3.35, 2.2, "paint#e9e6da@0.35", .24, posts=4, rods=False, post="paint#e9e6da@0.35", fall=.25); g.sign(l, 3.3, l.z + 4.35, 3.6, .55, "MAYLOU'S", "paint#e9e6da@0.2", "paint#b3312a", "fat", "paint#b3312a"); g.cap(l)
 # Cafe on the Squire: dark fascia, cream serif.
-l = L["S"]; two(l, 1.6, 2.4, 3.8, 1.4, 5.6, 1.7, "paint#41352a@0.3", ("BREAKFAST", "PIE"), "paint#efe3c4", "script"); g.sign(l, 3.38, l.z + 3.75, 6.0, .6, "CAFE ON THE SQUIRE", "paint#2c2420@0.2", "paint#efe3c4", "serif", "paint#8a6a35"); g.awning(l, .2, 6.5, l.z + 3.45, .7, 1.3, ("canvas#7d2b28@0.2",), .22); g.band(l, l.top + .3, [(0, 0), (.08, 0), (.08, .16), (0, .16)], "ashlar#d3c6a6@0.4"); g.cornice(l, "ashlar#d3c6a6@0.4", big=.7)
+l = L["S"]; two(l, 1.6, 2.4, 3.8, 1.4, 5.6, 1.7, "paint#41352a@0.3", ("BREAKFAST", "PIE"), "paint#efe3c4", "script"); g.sign(l, 3.38, l.z + 3.75, 6.0, .6, NAMES['CAFE ON THE SQUARE'], "paint#2c2420@0.2", "paint#efe3c4", "serif", "paint#8a6a35"); g.awning(l, .2, 6.5, l.z + 3.45, .7, 1.3, ("canvas#7d2b28@0.2",), .22); g.band(l, l.top + .3, [(0, 0), (.08, 0), (.08, .16), (0, .16)], "ashlar#d3c6a6@0.4"); g.cornice(l, "ashlar#d3c6a6@0.4", big=.7)
 # Green Carrot: tan brick, arches, a carved rider in the wall.
 l = L["P"]; w = g.front(l, ((1.7, 1.9, .55, 3.0, "win"), (3.7, 1.2, 0, 3.0, "one"), (5.6, 1.7, .55, 3.0, "win")))
 for i, r in ((0, .95), (2, .85)):
@@ -95,7 +97,7 @@ for i in range(6):
     m.grid([[(x + .078 * F.math.cos(a / 6 * pi + i * pi / 3 + k * .5), y + .078 * F.math.sin(a / 6 * pi + i * pi / 3 + k * .5), l.z + 1.5 + .7 * k / 6) for a in range(2)] for k in range(7)], "paint#b3312a" if i % 2 else "paint#2f4f9a", False) if i % 2 == 0 or i == 3 else None
 m.lathe((x, y, l.z + 2.2), [(.1, 0), (.1, .05), (.06, .1), (0, .14)], F.STEEL, 10).lathe((x, y, l.z + 1.4), [(.05, 0), (.1, .05), (.1, .1)], F.STEEL, 10).box((x - .02, l.yf + .17, l.z + 1.8), (x + .02, y, l.z + 1.86), F.STEEL); g.add(m, "pole", g.on(l, 5.7))
 # Insurance, pizza, pawn.
-l = L["I"]; two(l, 1.9, 2.6, 4.4, 1.4, 7.0, 2.6, "paint#e2ddcf@0.3", ("AUTO  HOME", "LIFE"), "paint#e9e4d4", "sans"); g.canopy(l, .1, 8.8, l.z + 3.4, 2.0, "paint#e9e6da@0.35", .22, posts=4, rods=False, post="paint#e9e6da@0.35", fall=.2); g.sign(l, 4.4, l.z + 4.3, 6.6, .42, "INSURANCE AGENCY OF SUN MARCOS", "paint#e9e6da@0.2", "paint#26406b", "serif"); g.cap(l)
+l = L["I"]; two(l, 1.9, 2.6, 4.4, 1.4, 7.0, 2.6, "paint#e2ddcf@0.3", ("AUTO  HOME", "LIFE"), "paint#e9e4d4", "sans"); g.canopy(l, .1, 8.8, l.z + 3.4, 2.0, "paint#e9e6da@0.35", .22, posts=4, rods=False, post="paint#e9e6da@0.35", fall=.2); g.sign(l, 4.4, l.z + 4.3, 6.6, .42, NAMES['INSURANCE AGENCY OF SAN MARCOS'], "paint#e9e6da@0.2", "paint#26406b", "serif"); g.cap(l)
 l = L["V"]; two(l, 1.5, 2.1, 3.5, 1.3, 5.4, 2.0, "paint#5a2a22@0.3", ("PIZZA", "SLICES"), "paint#efe3c4", "script"); g.awning(l, .2, 6.6, l.z + 3.75, .9, 1.5, ("canvas#a32b26@0.2", "canvas#e6e0cf@0.2", "canvas#2f6a45@0.2", "canvas#e6e0cf@0.2"), .26); g.sign(l, 3.4, l.z + 4.3, 4.2, .6, "Valentina's", "paint#5a2a22@0.2", "paint#efe3c4", "script"); g.cornice(l, "stucco#d9b48c@0.4", big=.6)
 l = L["W"]; fr = "paint#8d9088@0.35"
 w = g.front(l, ((1.7, 2.2, .6, 3.0, "win"), (4.6, 2.2, .6, 3.0, "win"), (6.9, 1.5, 0, 3.0, "pair"), (9.0, 1.7, .6, 3.0, "win"), (11.6, 2.0, .6, 3.0, "win")))
@@ -104,7 +106,7 @@ for i, t in ((0, "GOLD"), (1, "GUNS"), (3, "CASH"), (4, "LOANS")):
     for k in range(int(W_ * 2 / .16)):
         x = -W_ + .1 + .16 * k; m.box((x - .008, -.12, -H_ + .06), (x + .008, -.1, H_ - .06), F.IRON, "zZ")
     m.at = None; g.add(m, "bars", p)
-g.entrance(l, w[2], fr); g.sign(l, 6.6, l.z + 3.95, 8.6, .95, [("SUN MARCOS PAWN", .52, .56, "paint#e6b12f", "slab"), ("WE BUY  -  WE SELL  -  WE LOAN", .14, .16, "paint#e9e4d4", "sans")], "paint#23385f@0.25", frame="paint#e6b12f@0.2"); g.cap(l)
+g.entrance(l, w[2], fr); g.sign(l, 6.6, l.z + 3.95, 8.6, .95, [(NAMES['SAN MARCOS PAWN'], .52, .56, "paint#e6b12f", "slab"), ("WE BUY  -  WE SELL  -  WE LOAN", .14, .16, "paint#e9e4d4", "sans")], "paint#23385f@0.25", frame="paint#e6b12f@0.2"); g.cap(l)
 m = M(); x, y = l.x1 - 12.4, l.yf + .75
 for dx, dz in ((-.2, 0), (.2, 0), (0, -.28)):
     m.lathe((x + dx, y, l.z + 3.1 + dz), [(.001, -.14), (.1, -.1), (.14, 0), (.1, .1), (.001, .14)], "paint#d9a93a", 9)
@@ -116,7 +118,7 @@ for i in (0, 1, 3, 4):
 g.entrance(l, w[2], fr); keep = l.fronts
 for s in (1, 2):
     g.upstairs(l, (1.6, 3.8, 6.35, 8.9, 11.1), s, style="flat", w=1.3, lo=.9, hi=2.7, trim="stucco#e0d8c4@0.35", frame=fr); g.band(l, l.levels[s] - .06, [(0, 0), (.06, 0), (.06, .22), (0, .22)], "stucco#e0d8c4@0.35", 1)
-g.cornice(l, "stucco#e0d8c4@0.35", big=.7, brackets=False); g.sign(l, 6.35, l.z + 3.5, 5.4, .42, "HAYS COUNTY ANNAX", None, "steel#54524b", "serif", out=0, depth=.0)
+g.cornice(l, "stucco#e0d8c4@0.35", big=.7, brackets=False); g.sign(l, 6.35, l.z + 3.5, 5.4, .42, "HAYS COUNTY ANNEX", None, "steel#54524b", "serif", out=0, depth=.0)
 for key, us in (("K", (1.6, 7.8)), ("S", (1.0, 5.8)), ("P", (3.7,)), ("I", (2.0, 7.0)), ("V", (1.2, 5.6)), ("W", (3.2, 10.0)), ("X", (5.4, 8.0))):
     for u in us:
         g.sconce(L[key], u, L[key].z + (4.75 if key in "KW" else 4.3 if key != "S" else 4.2))
@@ -158,7 +160,7 @@ for x in (dx0 + .5, -49.3, dx1 - .5):
     for y in (-9.2, dy + .6):
         h = gz + 3.9 - g.ground(x, y); g.stand("lanepost", lambda m, h: m.box((-.2, -.2, 0), (.2, .2, h), "brickTan#a89a80@0.5", "zZ").box((-.28, -.28, 0), (.28, .28, .5), "concrete#a39d90", "z"), x, y, 0, (.4, .4, h), "brick", "column", h=h)
 g.floors("lanes", dx0, dy, dx1, -8.2, gz + 4.2, "steelDeck", "membrane#c4c0b4@0.5", storey=1, kind="roof", under="boardBatten#d3cfc2@0.4", thickness=.4, edge="paint#24476b@0.35")
-m = M(); g.text(m, "SUN MARCOS SAVINGS", (dx0 + dx1) / 2, dy - .02, gz + 4.0, .24, "paint#e9e4d4", "serif", face=pi, width=6.0); g.add(m, "lanesign", g.objects["lanes_1_0"])
+m = M(); g.text(m, NAMES['SAN MARCOS SAVINGS'], (dx0 + dx1) / 2, dy - .02, gz + 4.0, .24, "paint#e9e4d4", "serif", face=pi, width=6.0); g.add(m, "lanesign", g.objects["lanes_1_0"])
 for x in (-51.9, -46.7):
     g.stand("island", lambda m: [m.box((-.45, -1.6, 0), (.45, 1.6, .18), "concrete#a8a498"), m.box((-.3, -.4, .18), (.3, .4, 1.5), "steel#9a9c98"), m.box((-.31, -.25, .9), (-.3, .25, 1.3), "paint#22303a")], x, -11.4, 0, (.9, 3.2, 1.5), "metalSheet")
 g.power = "shops"; g.lamp(-49.3, -10.4, gz + 3.7, "strip", "#fff2dc", 900, 9, 1.2); g.lamp(-49.3, -15.4, gz + 3.7, "strip", "#fff2dc", 900, 9, 1.2)

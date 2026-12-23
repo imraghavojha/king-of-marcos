@@ -4,12 +4,12 @@
  "slug": "landmark-country-c30711",
  "panels": 35,
  "triangles": {
-  "near": 1954,
-  "glass": 0,
+  "near": 5352,
+  "glass": 4,
   "inside": 0,
   "far": 54
  },
- "raw": 140176,
- "gzip": 33145,
+ "raw": 371188,
+ "gzip": 54645,
  "notes": []
 }

@@ -14,13 +14,13 @@ import { readTrunks, type Trunks } from './trunks.ts';
 
 const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [1500, 0.9], suburban: [2600, 1.05], golfCart: [450, 0.65], dirtBike: [230, 0.4], bus: [12000, 1.3], glassBoat: [6000, 1.6], horse: [560, 0.4] };
 
-export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; report(): Record<string, number> }
+export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; atlas: ReturnType<typeof bakeImpostors> | null; report(): Record<string, number> }
 
 export function create(): Vegetation {
   let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; const group = new THREE.Group(); group.name = 'vegetation';
   const steps = new Float32Array(65536 * 2);
   const self: Vegetation = {
-    name: 'vegetation', group, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
+    name: 'vegetation', group, atlas: null, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
     async init(ctx) {
       const tier = TIERS[ctx.tier], started = performance.now();
       const [plants, instances, cover, trunkFile, foliage, bark, foliageNormal, barkNormal] = await Promise.all([loadPlants(ctx), loadInstances(ctx), loadCover(ctx), ctx.assets.buffer('vegetation/trunks.bin'), loadTextureArray(ctx, `foliage_colour_${tier.foliage}`, true), loadTextureArray(ctx, `bark_colour_${tier.bark}`, true),
@@ -29,7 +29,7 @@ export function create(): Vegetation {
       const ground = (x: number, z: number) => ctx.world.groundHeight(x, z), webgpu = (ctx.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true, textures = { foliage, foliageNormal, bark, barkNormal };
       trunks = readTrunks(trunkFile); particles = new Particles(tier.leaves, foliage, 15, ground); damage = new Damage(plants, instances, trunks, particles, ground);
       batch = new PlantBatch(plants, instances, tier, damage, { bark: plantMaterial('bark', textures, damage.texture), leaf: plantMaterial('leaf', textures, damage.texture) }, webgpu);
-      const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
+      const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); self.atlas = atlas; far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
       grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); void terrainApi.then((api) => { const at = (ctx.level?.world.ground ?? api?.ground?.()) as { surfaceAt(x: number, z: number, layer: string): string; heightAt(x: number, z: number, layer: string): number; materialAt(x: number, z: number): number } | undefined; if (at && (!ctx.params.has('only') || ctx.params.get('only')!.includes('terrain'))) grass.useSoil((x, z) => { const s = at.surfaceAt(x, z, 'ground'); return s === 'grass' ? (at.materialAt(x, z) === 5 ? 1 : 0) : s === 'foliage' ? 2 : s === 'dirt' || s === 'mud' ? 3 : 4; }, (x, z) => at.heightAt(x, z, 'ground')); }); batch.mainCamera = far.mainCamera = ctx.camera;
       group.add(...batch.meshes, far.mesh, ...grass.meshes, particles.solid, particles.glow); ctx.scene.add(group);
       if (ctx.params.get('only')?.split(',').includes('render') !== false) {

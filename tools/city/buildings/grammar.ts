@@ -4,7 +4,11 @@ import { OPENINGS, PARTS, PanelFlag, SKINS, skinOf, type BuildingLook, type Open
 import { makePanel } from './builds.ts';
 import { area, clip, makePlan, pieces, rectArea, type Plan, type Point, type Rect } from './footprint.ts';
 import { signText } from './names.ts';
-import { familyOf, hash, random, styleOf, type Place, type Source, type Style } from './style.ts';
+import { addLot } from './lots.ts';
+import type { Profile } from './places.ts';
+import { dressSides } from './sides.ts';
+import { hash, random, styleFor, type Place, type Source, type Style } from './style.ts';
+import type { SurfaceId } from '../../../src/shared/types.ts';
 import { inferSupports } from './support.ts';
 
 export interface Site {
@@ -13,6 +17,18 @@ export interface Site {
   road: Point;
   /** Is there another building at this world point? */
   occupied(x: number, z: number): boolean;
+  profile: Profile;
+  /** Which roll of the style keeps it unlike its neighbours. */
+  salt: number;
+  /** Index of the building at a world point, or -1. */
+  owner(x: number, z: number): number;
+  /** Metres to the nearest carriageway edge. Negative on the road. */
+  roadGap(x: number, z: number): number;
+  ground(x: number, z: number): number;
+  surface(x: number, z: number): SurfaceId;
+  hasLot(building: number): boolean;
+  /** Is this where a mission needs open ground? */
+  keepClear(x: number, z: number): boolean;
 }
 export interface Generated { building: CompiledBuilding; look: BuildingLook; meta: Uint8Array; floating: number }
 
@@ -57,7 +73,7 @@ const bays = (length: number, want: number) => { const n = Math.max(1, Math.roun
 
 export function generate(b: Source, id: number, site: Site): Generated {
   const seed = hash(b.id), r = random(seed), plan = makePlan(b.footprint as Point[][]);
-  const family = familyOf(b, site.place, r), style = styleOf(family, b, site.place, r), k = new Builder(plan, style, r);
+  const { family, style } = styleFor(b, site.place, site.profile, site.salt), k = new Builder(plan, style, r);
   const { thickness: T } = style, plot = plan.rings.reduce((s, ring) => s + area(ring), 0);
 
   // Heights. The survey's eave is a low percentile, so towers and stepped roofs need the storey count to correct it.
@@ -125,7 +141,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
       const low = Math.min(sill, high - 0.7), top = Math.min(h, high - low);
       return width > max || top < 0.45 ? (max > 0.7 && high > 1.5 ? { style: 'small', w: Math.min(0.7, max), h: 0.6, sill: Math.min(1.5, high - 0.7) } : { style: 'none', w: 0, h: 0, sill: 0 }) : { style, w: width, h: top, sill: low };
     };
-    const quiet = w.side !== 'front' && r();
+    const [gw, gh, gs] = style.grid, size = (kind: Opening, wide: number, h: number, sill: number) => fit(kind, wide * gw, h * gh, Math.max(sill + gs, 0.25));
     switch (style.window) {
       case 'none': return { style: 'none', w: 0, h: 0, sill: 0 };
       case 'storefront': return storey === 0 && w.side !== 'back' && (w.side === 'front' || r() < 0.4) ? fit('storefront', Math.min(max, 3), 2.3, 0.35) : r() < 0.35 ? fit('small', 0.9, 0.7, 1.7) : { style: 'none', w: 0, h: 0, sill: 0 };
@@ -133,12 +149,12 @@ export function generate(b: Source, id: number, site: Site): Generated {
       case 'arched': return fit('arched', family === 'church' ? 1 : 0.95, family === 'church' ? 2.4 : 1.9, 0.75);
       case 'ribbon': return fit('ribbon', max, 1.5, 0.9);
       default:
-        if (quiet !== false && quiet < (homes ? 0.34 : 0.16)) return quiet < 0.12 && homes ? fit('small', 0.65, 0.65, 1.45) : { style: 'none', w: 0, h: 0, sill: 0 };
-        if (homes && w.side === 'front' && storey === 0 && w.length > 5 && r() < 0.3) return fit('picture', 2.1, 1.45, 0.7);
-        if (style.window === 'pair') return fit('pair', 1.75, 1.45, 0.85);
-        if (style.window === 'slider') return fit('slider', 1.5, 1.2, 1);
-        if (style.window === 'picture') return fit('picture', 1.9, 1.4, 0.75);
-        return family === 'victorian' ? fit('sash', 0.85, 1.8, 0.6) : fit('sash', 0.95, 1.45, 0.85);
+        if (homes && w.side === 'front' && storey === 0 && w.length > 5 && r() < 0.3) return size('picture', 2.1, 1.45, 0.7);
+        if (style.window === 'pair') return size('pair', 1.75, 1.45, 0.85);
+        if (style.window === 'slider') return size('slider', 1.5, 1.2, 1);
+        if (style.window === 'picture') return size('picture', 1.9, 1.4, 0.75);
+        if (style.window === 'ribbon') return size('ribbon', max, 0.9, 1.35);
+        return family === 'victorian' ? size('sash', 0.85, 1.8, 0.6) : size('sash', 0.95, 1.45, 0.85);
     }
   };
   const doorFor = (bay: number): Hole => {
@@ -146,6 +162,30 @@ export function generate(b: Source, id: number, site: Site): Generated {
     return { style: glass ? 'glassDoor' : family === 'shed' || family === 'warehouse' ? 'metalDoor' : 'panelDoor', w: Math.min(glass ? 1.9 : 0.95, bay - 0.5), h, sill: 0 };
   };
 
+  const NO: Hole = { style: 'none', w: 0, h: 0, sill: 0 };
+  /**
+   * Windows on a side or rear wall: fewer, smaller and out of step, as rooms and stairs need them. `blank` counts the
+   * bays without one so far, so a wall never runs on empty.
+   */
+  const sideHole = (w: Wall, bay: number, n: number, i: number, blank: number, door: boolean): Hole => {
+    const usual = windowFor(w, bay, Math.max(n, 1)), roll = r(), shrink = (h: Hole, by: number): Hole => ({ ...h, w: h.w * by, h: h.h * (0.85 + r() * 0.15) });
+    const high = (width: number, h: number, sill: number): Hole => (bay - 0.6 > width && tall - 0.45 > sill + h ? { style: 'small', w: width, h, sill } : NO);
+    if (homes) {
+      if (roll < 0.2 && blank < 1) return NO;
+      if (roll < 0.36) return high(0.55 + r() * 0.2, 0.55 + r() * 0.25, 1.4);
+      if (roll < 0.54) return high(0.95 + r() * 0.35, 0.8, 1.1);
+      return usual.w ? shrink(usual, 0.72 + r() * 0.28) : high(0.8, 0.9, 1.05);
+    }
+    if (['bigBox', 'warehouse', 'shed', 'deck', 'site', 'canopy'].includes(family)) return n === 0 && door && bay > 2 ? { style: 'metalDoor', w: 1, h: 2.1, sill: 0 } : roll < (blank > 1 ? 0.4 : 0.14) ? high(1.1, 0.6, Math.min(tall - 1.3, 2.4)) : NO;
+    if (['campusStone', 'campusBrick', 'midrise', 'garden', 'motel', 'church'].includes(family)) return roll < 0.16 && blank < 1 ? NO : usual;
+    // Shops and offices: a service door, then stair lights, washrooms, a stockroom window.
+    if (n === 0 && door && bay > 1.7) return { style: 'metalDoor', w: 0.95, h: Math.min(2.1, tall - 0.3), sill: 0 };
+    if (blank < 2 && roll < (n ? 0.3 : 0.5)) return NO;
+    if (roll < 0.72) return high(0.6 + r() * 0.3, 0.55 + r() * 0.4, n ? 1.3 : 1.7);
+    return high(1.05 + r() * 0.5, Math.min(1.3, tall - 1.6), n ? 0.9 : 1.15);
+  };
+  // A second way out: an iron or timber stair up the back.
+  const climb = tall * 1.12, stairs = storeys > 1 && rear && ['downtown', 'strip', 'office', 'duplex', 'garden', 'bungalow', 'victorian'].includes(family) && rear.length > climb + 3.4 && r() < 0.72 ? { wall: rear, up: r() < 0.5 ? 1 : -1 } : null;
   const wallIds: { wall: Wall; storey: number; ids: number[]; widths: number[]; holes: Hole[] }[] = [];
   const garage = (family === 'ranch' || family === 'suburban') && plot > 130 && r() < 0.6 ? open.filter((w) => w !== main && w.side !== 'back' && w.length > 5.6).concat(main.length > 11 ? [main] : [])[0] : undefined;
   const deck = family === 'deck';
@@ -160,10 +200,16 @@ export function generate(b: Source, id: number, site: Site): Generated {
     for (let n = 0; n < storeys; n++) {
       if (family === 'site' && n >= storeys - 3) { openEdge(k, w, n, floorY + n * tall, place); continue; }
       const ids: number[] = [], holes: Hole[] = [];
-      let x = 0;
+      let x = 0, blank = 0, toDoor = 4 + r() * 6;
+      // The bay whose upper door the outside stair leads to: the last one that leaves room for the flight.
+      const landing = stairs?.wall === w ? (stairs.up > 0 ? widths.length - 1 - Math.floor(1.2 / widths[0]) : Math.floor(1.2 / widths[0])) : -1;
       widths.forEach((bay, i) => {
-        let hole: Hole = n === 0 ? windowFor(w, bay, 0) : column[i].hole, filler = true;
-        if (w.party) hole = { style: 'none', w: 0, h: 0, sill: 0 };
+        toDoor -= bay;
+        let hole: Hole = w.side === 'front' || w.party || deck ? (n === 0 ? windowFor(w, bay, 0) : column[i].hole) : sideHole(w, bay, n, i, blank, n === 0 && toDoor < 0 && !homes), filler = true;
+        if (hole.style === 'metalDoor') toDoor = 11 + r() * 8;
+        blank = hole.w ? 0 : blank + 1;
+        if (i === landing && n === 1 && bay > 1.5) hole = { style: homes ? 'panelDoor' : 'metalDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 };
+        else if (w.party) hole = { style: 'none', w: 0, h: 0, sill: 0 };
         else if (deck) { hole = { style: 'none', w: Math.max(bay - 0.7, 0.3), h: Math.max(tall - 1.65, 0.5), sill: n === 0 && w === main && i === middle ? 0 : 1.1 }; filler = false; if (hole.sill === 0) hole.h = tall - 0.6; }
         else if (n === 0 && w === garage && i === 0) hole = { style: 'garageDoor', w: Math.min(4.88, bay - 0.4), h: Math.min(2.14, tall - 0.3), sill: 0 };
         else if (column[i].breeze) { hole = { style: 'none', w: Math.min(bay - 0.6, 2.6), h: tall - 0.35, sill: 0 }; filler = false; }
@@ -201,6 +247,16 @@ export function generate(b: Source, id: number, site: Site): Generated {
         x += bay;
       });
       wallIds.push({ wall: w, storey: n, ids, widths, holes });
+    }
+    if (stairs?.wall === w) {
+      const at = stairs.up > 0 ? w.length - w.length / widths.length * (Math.floor(1.2 / widths[0]) + 0.5) : w.length / widths.length * (Math.floor(1.2 / widths[0]) + 0.5), run = climb, mid = at - stairs.up * (0.62 + run / 2);
+      const [cx, , cz] = k.at(...(place(w, mid, 0, -1.2) as Vec3)), du = ((w.b[0] - w.a[0]) / w.length) * stairs.up, dv = ((w.b[1] - w.a[1]) / w.length) * stairs.up, y = floorY + tall, build: Panel['build'] = homes ? 'woodFloor' : 'steelDeck';
+      if (!site.occupied(cx, cz)) {
+        k.add({ kind: 'floor', build, center: place(w, at, y - 0.07, -0.5), half: [0.62, 0.07, 0.62], yaw: w.yaw, storey: 1 }, { out: 'base', in: 'frame' });
+        k.add({ kind: 'stair', build, center: place(w, mid, floorY + tall / 2 - 0.1, -0.55), half: [0.45, 0.06, Math.hypot(run, tall) / 2], yaw: Math.atan2(-du, -dv), pitch: Math.atan2(tall, run), storey: 0 }, { out: 'frame', in: 'frame' });
+        k.add({ kind: 'rail', build: 'railing', center: place(w, at, y + 0.5, -1.08), half: [0.62, 0.5, 0.025], yaw: w.yaw, storey: 1 }, { out: 'frame', in: 'frame' });
+        for (const e of [-0.55, 0.55]) k.add({ kind: 'column', build: homes ? 'woodPost' : 'steelColumn', center: place(w, at + e, (floorY + y + slabY) / 2 - (floorY - slabY) / 2 + (floorY - slabY) / 2 - 0.1, -1.05), half: [0.05, (y - slabY) / 2 - 0.1, 0.05], yaw: w.yaw, storey: 0 }, { out: 'frame', in: 'frame' });
+      }
     }
   }
 
@@ -319,7 +375,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
   // Porch.
   const mainRow = wallIds.find((row) => row.wall === main && row.storey === 0);
   const doorBay = mainRow ? mainRow.holes.findIndex((h) => DOORS.has(h.style) && h.style !== 'garageDoor') : -1;
-  const porch = mainRow && doorBay >= 0 && ['bungalow', 'victorian', 'ranch', 'trailer', 'duplex', 'suburban'].includes(family) && r() < (family === 'bungalow' || family === 'victorian' ? 0.92 : 0.6);
+  const porch = mainRow && doorBay >= 0 && ['bungalow', 'victorian', 'ranch', 'trailer', 'duplex', 'suburban'].includes(family) && r() < (family === 'trailer' ? 0.6 : site.profile.porch);
   if (mainRow && doorBay >= 0) {
     const doorX = mainRow.widths.slice(0, doorBay).reduce((p, q) => p + q, 0) + mainRow.widths[doorBay] / 2, drop = floorY - b.groundY;
     if (porch) {
@@ -378,6 +434,25 @@ export function generate(b: Source, id: number, site: Site): Generated {
   if (slopes.length && ['bungalow', 'victorian', 'ranch'].includes(family) && r() < 0.5) k.part('chimney', slopes[Math.floor(r() * slopes.length)], [0, 0, 0], [0.75, 1.5, 0.6], 'base');
   if (slopes.length && homes && r() < 0.35) k.part('dish', slopes[Math.floor(r() * slopes.length)], [0.4, 0.1, -0.5], [0.5, 0, 0], 'frame');
 
+  // Lights along the eaves, left up since before Christmas.
+  if (homes && family !== 'trailer' && r() < site.profile.strings) {
+    const seed = Math.floor(r() * 200);
+    for (const id of roofIds) { const p = k.panels[id]; if (p.pitch && !p.outline && k.meta[id * 4 + 3] & PanelFlag.eave && Math.cos(p.yaw - plan.yaw - main.yaw) > 0.9) k.part('strings', id, [0, 0.02, -p.half[2]], [p.half[0] * 2, 0, seed], 'trim'); }
+  }
+  // A roof on posts for the car, where there is no garage and the side yard is wide enough.
+  if (homes && !garage && family !== 'duplex' && r() < site.profile.carport) for (const w of open.filter((q) => q.side === 'side' && q.length > 5)) {
+    const along = Math.min(w.length / 2, 3), fits = [[0.2, 3.4], [along * 2 - 0.2, 3.4], [along, 3.6], [along, 1.6]].every(([x, out]) => { const [px, , pz] = k.at(...(place(w, x, 0, -out) as Vec3)); return site.owner(px, pz) < 0 && site.roadGap(px, pz) > 1 && !site.keepClear(px, pz); });
+    if (!fits) continue;
+    for (const [x, out] of [[0.25, 3.15], [along * 2 - 0.25, 3.15], [0.25, 0.3], [along * 2 - 0.25, 0.3]]) k.add({ kind: 'column', build: 'woodPost', center: place(w, x, (floorY + 2.25 + slabY) / 2, -out), half: [0.06, (floorY + 2.25 - slabY) / 2, 0.06], yaw: w.yaw, storey: 0 }, { out: 'trim', in: 'trim' });
+    k.add({ kind: 'roof', build: 'trussMetal', center: place(w, along, floorY + 2.36, -1.72), half: [along, 0.06, 1.72], yaw: w.yaw, pitch: -0.05, storey: 0 }, { out: 'roof', in: 'trim', flags: PanelFlag.eave });
+    break;
+  }
+  dressSides((kind, panel, at, size, skin, text) => k.part(kind, panel, at, size, skin, text), {
+    family, storeys, tall, thick: T, ground: floorY - b.groundY, home: homes, street: site.place.street, flat: !pitched, render: style.build === 'studStucco',
+    masonry: ['brick', 'limestone', 'block', 'tiltUp', 'studBrick', 'studStone', 'concrete'].includes(style.build), art: site.place.square < 700 ? 0.5 : ['lbjNorth', 'guadalupe', 'hutchison'].includes(site.profile.id) ? 0.34 : 0.1,
+    rows: wallIds.map(({ wall: w, storey, ids, widths, holes }) => ({ side: w.side, party: w.party, length: w.length, storey, ids, widths, holes })),
+  }, r);
+
   // Signs.
   const text = ['house', 'shed', 'garage', 'mobile_home'].includes(b.use) ? '' : signText(b.name);
   if (text && mainRow) {
@@ -387,7 +462,21 @@ export function generate(b: Source, id: number, site: Site): Generated {
     if (['fastFood', 'fuel', 'motel'].includes(family) && toRoad > 14) k.part('poleSign', mainRow.ids[Math.max(mid, 0)], [0, b.groundY - floorY - tall / 2, -Math.min(toRoad * 0.45, 12)], [2.6, family === 'motel' ? 7 : 8.5, 1.5], 'accent', text);
   }
 
-  return finish(k, b, id, family, seed, !roofless);
+  const made = finish(k, b, id, family, seed, !roofless);
+  const doorAt = (row: (typeof wallIds)[number] | undefined, bay: number) => {
+    if (!row || bay < 0) return null;
+    const w = row.wall, [u, , v] = place(w, row.widths.slice(0, bay).reduce((p, q) => p + q, 0) + row.widths[bay] / 2, 0, 0);
+    return { u, v, du: (w.b[0] - w.a[0]) / w.length, dv: (w.b[1] - w.a[1]) / w.length };
+  };
+  const extra: number[] = [];
+  // Everything on the lot stands on its own feet, so it joins after the building's supports are worked out.
+  const lot = random(seed ^ 0x51ed270b);
+  addLot({
+    add: (panel, skin) => { made.building.panels.push(panel); extra.push(skinOf(skin), skinOf(skin), 0, 0); return made.building.panels.length - 1; },
+    part: (kind, panel, at, size, skin) => { made.look.parts.push([PARTS.indexOf(kind), panel, ...at, ...size, skinOf(skin), -1] as unknown as Part); },
+  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep: porch ? 1.5 : 0 }, lot);
+  made.meta = Uint8Array.from([...made.meta, ...extra]);
+  return made;
 }
 
 function finish(k: Builder, b: Source, id: number, family: string, seed: number, enterable: boolean): Generated {

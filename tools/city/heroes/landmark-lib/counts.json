@@ -4,12 +4,12 @@
  "slug": "landmark-lib",
  "panels": 125,
  "triangles": {
-  "near": 8363,
+  "near": 8390,
   "glass": 8,
   "inside": 0,
   "far": 136
  },
- "raw": 619676,
- "gzip": 145960,
+ "raw": 622267,
+ "gzip": 70580,
  "notes": []
 }

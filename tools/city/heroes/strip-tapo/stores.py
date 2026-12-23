@@ -6,7 +6,7 @@ import random
 ink = "paint#343033"
 wax = "paint#ead49f"
 berry = "paint#823448"
-iron = "steel#ababa7"
+iron = "steel#b6b7b2@0.01"
 wheat = "canvas#bc935e"
 cord = "lumber#79512e"
 
@@ -198,12 +198,17 @@ def dress(g):
         D(p, -3.45, y, 1.4, 0.91, 1.52, 0.1, iron, bevel=0.026)
         D(p, -3.44, y, 2.38, 0.069, 1.43, 0.069, black)
         for k in range(5):
-            v = y - 0.54 + k * 0.27
-            D(p, -3.41, v, 2.24, 0.012, 0.162, 0.28, cream)
+            v = y - 0.54 + k * 0.27 + 0.021 * sin(k * 1.41 + j * 7)
+            ticketHeight = 2.222 + 0.024 * sin(j + k * 7)
+            D(p, -3.41, v, ticketHeight, 0.012, 0.162, 0.28 + (2.24 - ticketHeight) * 2, cream)
+            D(p, -3.41, v, 2.376, 0.045, 0.034, 0.082, brass)
+            D(p, -3.401, v, 2.192, 0.006, 0.097, 0.015, berry)
             for t in range(4):
-                D(p, -3.4, v, 2.24 + t * 0.028, 0.014, 0.105, 0.009, black)
+                D(p, -3.4, v, 2.24 + t * 0.028, 0.014, 0.096 + 0.027 * sin(t + k), 0.009, black)
             g.rod(p, (-3.032, v, 1.09), (-2.93, v, 1.09), 0.052, black, 10)
-            D(p, -2.922, v, 1.1, 0.018, 0.014, 0.061, brass)
+            D(p, -2.922, v + 0.024 * cos(k + j), 1.103 + 0.011 * sin(j), 0.018, 0.014, 0.04, brass)
+            g.rod(p, (-2.955, v, 1.09), (-2.936, v, 1.09), 0.056, iron, 14)
+            D(p, -2.975, v, 1.167, 0.015, 0.08, 0.014, berry if j != 1 or k else "paint#f7aa33!0.01")
         if not j:
             for k in range(3):
                 v = y - 0.48 + k * 0.48

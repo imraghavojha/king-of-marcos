@@ -1,6 +1,7 @@
 import { layerOf } from '../../../src/client/world/buildings/mesh.ts';
 import type { Opening, Skin } from '../../../src/client/world/buildings/look.ts';
 import type { BuildId } from '../../../src/shared/city.ts';
+import { choose, type Profile } from './places.ts';
 
 export interface Source {
   id: string; name: string | null; use: string; footprint: [number, number][][];
@@ -27,6 +28,8 @@ export interface Style {
   pitched: 'gable' | 'hip' | 'flat';
   overhang: number;
   shutters: boolean;
+  /** Width, height and sill of its windows against the usual ones. */
+  grid: [number, number, number];
 }
 
 /** Small seeded generator, the same everywhere. */
@@ -42,7 +45,7 @@ export function vary(color: string, r: () => number, amount = 0.06): string {
   return `#${[n >> 16, n >> 8 & 255, n & 255].map((c) => Math.round(Math.min(Math.max(c * all * (1 + (r() - 0.5) * amount * 0.6), 8), 238)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-export interface Place { square: number; historic: boolean; dunbar: boolean; campus: boolean; highway: boolean; area: number }
+export interface Place { street: string; square: number; historic: boolean; dunbar: boolean; campus: boolean; highway: boolean; area: number }
 
 const HOUSE = new Set(['house', 'residential', 'clubhouse', 'day_care_facility', 'barn', 'rental_hall']);
 
@@ -104,7 +107,7 @@ export function styleOf(family: Family, b: Source, p: Place, r: () => number): S
       frame: skin('paint', white), door: skin('paint', c(DOORS)), base: skin('concreteWorn', '#a49d90', 0.6), inside: skin('drywall', c(ROOMS)),
       floor: skin(r() < 0.55 ? 'woodFloor' : 'carpet', c(['#8f6a47', '#7a5a40', '#a5835c', '#9a8f80'])), ceiling: skin('drywall', '#dcd9d2'),
     },
-    accentOn: 'none', window: 'sash', pitched: b.roof === 'hip' ? 'hip' : b.roof === 'gable' ? 'gable' : r() < 0.6 ? 'gable' : 'hip', overhang: 0.45, shutters: false,
+    accentOn: 'none', window: 'sash', pitched: b.roof === 'hip' ? 'hip' : b.roof === 'gable' ? 'gable' : r() < 0.6 ? 'gable' : 'hip', overhang: 0.45, shutters: false, grid: [1, 1, 0],
   };
   const s = base.skins, steep = b.ridge - b.eave;
   const masonry = (build: BuildId, thickness: number, layer: string, color: string) => { base.build = build; base.thickness = thickness; s.wall = skin(layer, color); };
@@ -205,4 +208,43 @@ export function styleOf(family: Family, b: Source, p: Place, r: () => number): S
       break;
   }
   return base;
+}
+
+const HOMES = new Set<Family>(['bungalow', 'victorian', 'ranch', 'suburban', 'duplex']);
+
+/** A building's family and style: what the survey says, then what its street is made of. `salt` picks another roll. */
+export function styleFor(b: Source, p: Place, profile: Profile, salt: number): { family: Family; style: Style } {
+  const seed = hash(b.id), family = familyOf(b, p, random(seed)), r = random(seed ^ Math.imul(salt + 1, 0x9e3779b1)), style = styleOf(family, b, p, r), s = style.skins;
+  const c = (list: readonly string[]) => vary(list[Math.floor(r() * list.length)], r), skin = (layer: string, color: string, dirt = 0.25 + r() * 0.35): Skin => [layerOf(layer), color, Math.round(dirt * 100) / 100];
+  style.grid = [0.84 + r() * 0.3, 0.86 + r() * 0.3, (r() - 0.5) * 0.24];
+  const small = ['office', 'strip', 'garden'].includes(family) && p.area < 700;
+  if (HOMES.has(family) || small) {
+    const wall = choose(r, profile.walls), trim = c(profile.trim);
+    style.build = wall.build; style.thickness = wall.thickness; s.wall = skin(wall.layer, c(wall.colors));
+    s.trim = skin('paint', trim); s.frame = small && family !== 'garden' ? s.frame : skin('paint', r() < 0.75 ? trim : c(profile.trim)); s.door = skin('paint', c(profile.doors));
+    style.accentOn = profile.accent; style.shutters = r() < profile.shutters; style.overhang = profile.overhang * (0.8 + r() * 0.4);
+    // Gables and lower walls take a second material from the same street.
+    const other = choose(r, profile.walls);
+    s.accent = other.layer === wall.layer ? skin(wall.build === 'studSiding' ? 'shake' : 'lapSiding', c(wall.build === 'studSiding' ? wall.colors : profile.trim)) : skin(other.layer, c(other.colors));
+    if (!small) style.window = profile.windows[Math.floor(r() * profile.windows.length)];
+    if (style.pitched !== 'flat') {
+      const roof = choose(r, profile.roofs);
+      if (roof.colors) { style.roofBuild = roof.build; s.roof = skin(roof.layer, c(roof.colors), 0.3 + r() * 0.4); }
+    }
+  }
+  // Sheet metal belongs to yards and industry. In the old streets a shed is boards and a workshop is block.
+  const old = ['belvin', 'hopkinsWest', 'sanAntonio', 'hutchison', 'holland', 'sessom'].includes(profile.id);
+  if (family === 'shed' && style.build === 'metalSheet' && r() < (old ? 0.85 : 0.5)) { style.build = 'studSiding'; s.wall = skin(r() < 0.6 ? 'boardBatten' : 'planks', c(['#8b7762', '#6f5a45', '#a3a69c', '#b9ae98'])); }
+  if (family === 'warehouse' && style.build === 'metalSheet' && (old || p.square < 500 || !['warehouse', 'service', 'transportation', 'garage'].includes(b.use))) { style.build = 'block'; style.thickness = 0.22; s.wall = skin(r() < 0.6 ? 'block' : 'stucco', c(['#b8b2a5', '#c9c3b4', '#c9a878', '#a8b0a4'])); s.inside = skin('block', '#b4b1a8'); }
+  return { family, style };
+}
+
+/** Window grid, wall colour and roof, coarse enough to say whether two houses look alike. */
+export function likeness(style: Style): [string, string, string] {
+  const tone = ([layer, color]: Skin) => {
+    const n = parseInt(color.slice(1), 16), [a, b, c] = [n >> 16, n >> 8 & 255, n & 255], high = Math.max(a, b, c), low = Math.min(a, b, c), d = high - low;
+    const hue = d < high * 0.14 ? 'grey' : Math.floor((((high === a ? (b - c) / d : high === b ? 2 + (c - a) / d : 4 + (a - b) / d) + 6) % 6) / 0.75);
+    return `${layer}/${hue}/${Math.floor(high / 44)}`;
+  };
+  return [`${style.window}/${Math.round(style.grid[0] * 5)}`, tone(style.skins.wall), tone(style.skins.roof)];
 }

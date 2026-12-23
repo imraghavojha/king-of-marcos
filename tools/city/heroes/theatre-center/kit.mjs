@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 // Small retained mesh builder in hero_kit axes (metres, Z up). One glTF node per breakable part.
 // Run each model with tools/heavy.sh node --experimental-strip-types <folder>/model.mjs
 import fs from 'node:fs';
@@ -159,7 +160,7 @@ class Draw {
     this.box(0, 0, 1.35, 1.18, 0.09, 2, 'paint#49313b');
     for (let s of sides) this.box(s * 0.64, 0, 1.19, 0.07, 0.12, 2.42, black);
     this.box(0, 0.055, 2.16, 1.08, 0.03, 0.29, bone);
-    this.text('TEXAS SLATE', 0, 0.073, 2.21, 0.91, 0.095, black, true);
+    this.text(NAMES['TEXAS STATE'], 0, 0.073, 2.21, 0.91, 0.095, black, true);
     this.text('UNIVERSITY', 0, 0.073, 2.09, 0.69, 0.063, black, true);
     name.split('/').forEach((l, i) => this.text(l, 0, 0.05, 1.65 - i * 0.23, min(0.95, 0.113 * l.length), 0.17));
   }

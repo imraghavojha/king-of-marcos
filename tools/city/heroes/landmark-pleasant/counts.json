@@ -4,12 +4,12 @@
  "slug": "landmark-pleasant",
  "panels": 108,
  "triangles": {
-  "near": 10112,
+  "near": 10120,
   "glass": 0,
   "inside": 0,
   "far": 24
  },
- "raw": 697032,
- "gzip": 132491,
+ "raw": 697797,
+ "gzip": 29872,
  "notes": []
 }

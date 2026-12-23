@@ -2,14 +2,14 @@
  "key": "zone-c29343",
  "group": "river",
  "slug": "landmark-zone-c29343",
- "panels": 105,
+ "panels": 112,
  "triangles": {
-  "near": 5370,
-  "glass": 0,
+  "near": 12135,
+  "glass": 130,
   "inside": 0,
   "far": 182
  },
- "raw": 393816,
- "gzip": 88974,
+ "raw": 859445,
+ "gzip": 99566,
  "notes": []
 }

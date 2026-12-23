@@ -233,7 +233,7 @@ export function campus({ s, v, q, g, cap, height: H0, H, m, top, dz, level, e })
     doorPair(q.at(0, 0.99), 2.94, 'paint#853d32');
     for (let j of [-1, 1]) q.box(j * 0.14, 1.174, 1.82, 0.24, 0.08, 0.43, black);
     q.box(0, 1.15, 8.47, 15.21, 2.41, 0.27, terra);
-    q.at(5.67, 3.18).sign('Commans/Dining Hall');
+    q.at(5.67, 3.18).sign('Commons/Dining Hall');
     hip(cap.at(-2.5, 0, H0), 34.4, 48, H - H0, terra);
     return;
   }

@@ -13,9 +13,11 @@ const death = ANIMS.indexOf('death');
 export function pilot(m: Mission, skill: number, seed: number, world?: import('../../src/sim/world.ts').World) {
   const progressByPlayer = [0, 0, 0, 0];
   const routes: Record<string, string[]> = {
-    'Get out': ['threshold', 'front'],
+    'Catch her hand':['sofaGap','couchEnd'],
+    'Back away from the window':['couchEnd','sofaGap','threshold'],
+    'Help next door': ['hall','mat'],
     'Use the covered walk': ['carportIn', 'carportAcross', 'carportTurn'],
-    'Help next door': ['mat'],
+
     'Take the stairs': ['mat', 'stairDoor'],
     'Open the pool gate': ['gateApproach'],
     'Draw them off': ['gateApproach', 'gateIn'],
@@ -135,7 +137,9 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
     }
 
     if (number === 1) {
-      if (id === 'Get out' && age < 102) return f;
+      if (id === 'Get out') return f;
+      if(id==='Catch her hand' && age<40){ f.yaw=bearing(pos,at('sill'));return f; }
+      if(id==='Back away from the window' && age<68){ f.yaw=bearing(pos,at('sill')); f.pitch=-.12;return f; }
       if (id === 'Brace the frame') target = at('mat');
       const down = ['Get downstairs', 'Watch the balconies'].includes(id);
       const path = down
@@ -161,7 +165,7 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
       if (distance(pos, target) < 0.45) f.buttons |= pulse;
       if (!s.props?.find((p) => p.id === 'gateLatch')?.active) target = at('gateIn');
     }
-    if (id === 'Help next door' && risk) target = at('stairDoor');
+    if (id === 'Help next door' && risk && progressByPlayer[i]) target = at('stairDoor');
     if (id === 'Help next door' && risk && age > 145) target = at('stair');
     const winding = s.props?.some((p) => p.id === 'rack/swing' && p.active);
     if (id === 'Bury him under supplies' && s.bossPhase === 'rack' && !winding && progressByPlayer[i] < 6)
@@ -247,14 +251,6 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
     )
       f.buttons |= pulse;
 
-    if (
-      !boarding &&
-      !truce &&
-      s.pickups?.some(
-        (q) => distance(pos, q.position) < 1.8 && (q.reward === 'ammo' || (q.reward === 'heal' && player.health < 75)),
-      )
-    )
-      f.buttons |= pulse;
     const v = s.soldiers;
     let best = Infinity,
       foe = -1;

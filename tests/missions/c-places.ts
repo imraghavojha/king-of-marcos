@@ -1,7 +1,8 @@
+import {PARKED_PATH} from '../../src/shared/parked.ts';
 // Inspect only compiled local tiles, including the terrain sampled by movement.
 import { readFileSync } from 'node:fs';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
-import { loadCityTile, tilesNear, INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
+import { loadCityTile, cutGround, tilesNear, INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
 import { spurs } from '../../content/missions/11-last-mile/places.ts';
 import { appendStructures } from '../../src/sim/structures.ts';
 import { World } from '../../src/sim/world.ts';
@@ -14,6 +15,8 @@ const bytes = (path: string) => {
 };
 const ground = loadHeight(bytes(GROUND_PATH)),
   index = JSON.parse(file(INDEX_PATH).toString());
+cutGround(ground,index.cuts??[]);
+const parked=JSON.parse(file(PARKED_PATH).toString());
 // Compare with a future terrain pack that excavates the interiors.
 if (process.argv.includes('--graded')) {
   const path = '../../tools/city/heroes/alkek/grade.mjs';
@@ -36,6 +39,7 @@ for (const id of CAMPAIGN.slice(10)) {
     ),
     ground,
   );
+  world.installParked(parked,m);
   console.log(id, 'blocked / missing floors');
   if (id === '13-bus-loop') {
     const [x, y, z] = m.areas.high.center,

@@ -4,12 +4,12 @@
  "slug": "landmark-joann",
  "panels": 71,
  "triangles": {
-  "near": 10446,
+  "near": 10440,
   "glass": 4,
   "inside": 0,
   "far": 40
  },
- "raw": 779196,
- "gzip": 163140,
+ "raw": 778619,
+ "gzip": 55805,
  "notes": []
 }

@@ -4,12 +4,12 @@
  "slug": "landmark-fire",
  "panels": 29,
  "triangles": {
-  "near": 1568,
+  "near": 1595,
   "glass": 0,
   "inside": 0,
   "far": 28
  },
- "raw": 118452,
- "gzip": 29030,
+ "raw": 121042,
+ "gzip": 14365,
  "notes": []
 }

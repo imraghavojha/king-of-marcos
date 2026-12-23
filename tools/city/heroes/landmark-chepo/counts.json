@@ -4,12 +4,12 @@
  "slug": "landmark-chepo",
  "panels": 43,
  "triangles": {
-  "near": 2383,
+  "near": 2829,
   "glass": 4,
   "inside": 0,
   "far": 52
  },
- "raw": 176012,
- "gzip": 41999,
+ "raw": 204549,
+ "gzip": 24588,
  "notes": []
 }

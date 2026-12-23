@@ -120,6 +120,7 @@ test('ammo on a blade goes to the last gun, or the lowest available supply', () 
   };
   pickup();
   assert.equal(k.spare[2], 3 * WEAPON_STATS.carbine.magazine);
+  k.spare[1] = 0;
   g.input(0, { ...frame, weaponSlot: 1 });
   g.tick();
   g.input(0, frame);

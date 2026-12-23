@@ -4,12 +4,12 @@
  "slug": "landmark-beacon",
  "panels": 213,
  "triangles": {
-  "near": 59397,
-  "glass": 8,
+  "near": 58709,
+  "glass": 936,
   "inside": 0,
   "far": 259
  },
- "raw": 4087076,
- "gzip": 782628,
+ "raw": 4096687,
+ "gzip": 147447,
  "notes": []
 }

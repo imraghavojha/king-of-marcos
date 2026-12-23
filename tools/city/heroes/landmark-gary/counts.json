@@ -4,12 +4,12 @@
  "slug": "landmark-gary",
  "panels": 264,
  "triangles": {
-  "near": 17140,
+  "near": 17148,
   "glass": 0,
   "inside": 0,
   "far": 84
  },
- "raw": 1205608,
- "gzip": 218947,
+ "raw": 1206373,
+ "gzip": 48417,
  "notes": []
 }

@@ -2,14 +2,14 @@
  "key": "cypress-c31840",
  "group": "river",
  "slug": "landmark-cypress-c31840",
- "panels": 32,
+ "panels": 39,
  "triangles": {
-  "near": 1684,
-  "glass": 0,
+  "near": 5057,
+  "glass": 30,
   "inside": 0,
   "far": 56
  },
- "raw": 123328,
- "gzip": 29396,
+ "raw": 353297,
+ "gzip": 48122,
  "notes": []
 }

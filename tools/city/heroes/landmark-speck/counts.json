@@ -4,12 +4,12 @@
  "slug": "landmark-speck",
  "panels": 332,
  "triangles": {
-  "near": 21708,
+  "near": 21716,
   "glass": 0,
   "inside": 0,
   "far": 148
  },
- "raw": 1511796,
- "gzip": 280529,
+ "raw": 1512563,
+ "gzip": 71733,
  "notes": []
 }

@@ -117,13 +117,16 @@ export class Combat implements ClientModule {
   events(batch:SimEvent[]) {
     if(this.range)return;
     const state=prediction(this.ctx);
-    for(const e of batch){
+    for(let i=0;i<batch.length;i++){
+      const e=batch[i],next=batch[i+1];
       if(!state.driven&&e.type==='shot'&&state.consume(this.ctx,e))continue;
-      this.handle(e);
+      const contact=e.type==='impact' && next?.type==='soldierHit' && next.position[0]===e.position[0]
+        && next.position[1]===e.position[1] && next.position[2]===e.position[2] ? next : undefined;
+      this.handle(e,contact);
     }
   }
 
-  handle(e:SimEvent) {
+  handle(e:SimEvent,contact?:EventOf<'soldierHit'>) {
     const ctx=this.ctx;
     switch(e.type) {
       case 'rangedWarning':this.hazards.warn(e);break;
@@ -150,10 +153,10 @@ export class Combat implements ClientModule {
       }
       case 'impact':
         this.flights.land(e.position,false);
-        this.fx.impact(e);
+        this.fx.impact(e,contact);
         break;
       case 'explosion':
-        this.flights.land(e.position,true);
+        this.flights.land(e.position,true,e.kind);
         this.specialists.explosion(e);
         this.fx.explosion(e);
         break;
@@ -183,7 +186,7 @@ export class Combat implements ClientModule {
             if(!part || remaining<=0 || this.toward.fromArray(part.center).distanceToSquared(ctx.camera.position)>6400)continue;
             remaining--;
             this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,9,.26);
-            const p=this.fx.particles.emit(i%4,part.center,0xac9980,1.21,3.15,.77,0,(i%5)*.046);
+            const p=this.fx.particles.emit(i%4,part.center,i%2?0x968d81:0xcabda6,.38,2.75,.36,0,(i%5)*.046);
             p.growth=4.5;p.vel.y=-1.69;p.gravity=.87;
           }
         }

@@ -4,12 +4,12 @@
  "slug": "landmark-shell",
  "panels": 22,
  "triangles": {
-  "near": 2774,
+  "near": 3586,
   "glass": 8,
   "inside": 0,
   "far": 10
  },
- "raw": 195300,
- "gzip": 42111,
+ "raw": 249565,
+ "gzip": 20796,
  "notes": []
 }

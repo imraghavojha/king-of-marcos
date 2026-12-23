@@ -23,11 +23,29 @@ def matrices(pose):
     P, G = pose.positions(), pose.G; out = np.zeros((len(G), 4, 4)); out[:, :3, :3] = G; out[:, :3, 3] = P - np.einsum("nij,nj->ni", G, M.REST); out[:, 3, 3] = 1; return out
 
 
+def around(R, axis):
+    """Angle of the turn about an axis contained in a rotation."""
+    q = M.quat(R); return 2 * np.arctan2(q[:3] @ axis, q[3])
+
+
+def full(m, G):
+    """Matrices for our own bones as well: forearm twist and the top of the upper arm, moved as the game moves them."""
+    out = np.repeat(np.eye(4)[None], len(B.NAMES), 0); out[: len(m)] = m
+    for i in range(len(m), len(B.NAMES)):
+        out[i] = out[B.PARENT[i]]
+    I = B.INDEX
+    for S in "LR":
+        fore, up = M.unit(B.J["hand" + S] - B.J["forearm" + S]), M.unit(B.J["forearm" + S] - B.J["upperarm" + S]); g = G[I["forearm" + S]]; T = g @ M.axis_angle(fore, np.degrees(around(g.T @ G[I["hand" + S]], fore)) * 0.75); c = G[I["clav" + S]]; rel = c.T @ G[I["upperarm" + S]]; R = c @ rel @ M.axis_angle(up, -np.degrees(around(rel, up)))
+        for bone, rot in (("twist" + S, T), ("rootarm" + S, R)):
+            j = B.J[bone]; at = (out[B.PARENT[I[bone]]] @ np.append(j, 1))[:3]; out[I[bone], :3, :3] = rot; out[I[bone], :3, 3] = at - rot @ j
+    return out
+
+
 def path(target):
     """The way from the rest pose to the target, as skinning matrices."""
     a, b = M.Pose(), M.build(target); A, C = a.local(), b.local(); out = []
     for t in np.linspace(0, 1, STEPS):
-        t = t * t * (3 - 2 * t); L = np.array([M.mat(M.slerp(M.quat(A[i]), M.quat(C[i]), t)) for i in range(M.NB)]); out.append(matrices(M.Pose.from_local(L, a.root + (b.root - a.root) * t)))
+        t = t * t * (3 - 2 * t); L = np.array([M.mat(M.slerp(M.quat(A[i]), M.quat(C[i]), t)) for i in range(M.NB)]); p = M.Pose.from_local(L, a.root + (b.root - a.root) * t); out.append(full(matrices(p), p.G))
     return out
 
 
@@ -45,13 +63,18 @@ def _keyed(name, faces, shapes):
     return ob
 
 
+# Cheek on the stock, elbows out: the pose that opens the shoulder most.
+AIM = {**HOLD, "spine": (-14, 4, 0), "rp": (0.09, 0.07, -0.28), "rd": (-0.05, 0.93, -0.38), "lp": (0.0, 0.09, -0.52), "ld": (0.6, 0.2, -0.8), "re": (0.95, -0.35, 0.2), "le": (-0.55, -0.85, 0.05)}
+
+
 def folds(v, faces, w, target, pin, grow=0.06, stiff=7, bend=0.4, mass=0.3, limit=0.045):
     """Offsets from the rest garment to its folds in the pose, in the rest frame, with the change of normals."""
-    h = hashlib.sha1(np.round(v, 6).tobytes()); h.update(repr((len(faces), sorted(target.items()), grow, stiff, bend, mass, limit, STEPS, MOVE, REST, 3)).encode()); h.update(np.round(pin, 5).tobytes()); at = B.WORK / "cloth" / f"p{h.hexdigest()[:20]}.npy"
+    from cloth import twist, widen
+    w = twist(v, widen(w)); h = hashlib.sha1(np.round(v, 6).tobytes()); h.update(repr((len(faces), sorted(target.items()), grow, stiff, bend, mass, limit, STEPS, MOVE, REST, 5)).encode()); h.update(np.round(pin, 5).tobytes()); at = B.WORK / "cloth" / f"p{h.hexdigest()[:20]}.npy"
     if at.exists():
         d = np.load(at)
     else:
-        ways = path(target); s = bpy.context.scene; s.gravity = (0, -9.81, 0); body = K.body_faces(); solid = _keyed("body", body, [skin(K.REF, K.WEIGHTS, m) for m in ways]); solid.modifiers.new("c", "COLLISION"); solid.collision.thickness_outer = 0.003; solid.collision.cloth_friction = 14
+        ways = path(target); s = bpy.context.scene; s.gravity = (0, -9.81, 0); body = K.body_faces(); solid = _keyed("body", body, [skin(K.REF, B.WEIGHTS, m) for m in ways]); solid.modifiers.new("c", "COLLISION"); solid.collision.thickness_outer = 0.003; solid.collision.cloth_friction = 14
         ob = _keyed("cloth", faces, [skin(v, w, m) for m in ways]); m = ob.modifiers.new("cloth", "CLOTH"); st, cs = m.settings, m.collision_settings; st.quality = 7; st.mass = mass; st.tension_stiffness = st.compression_stiffness = stiff; st.shear_stiffness = stiff * 0.5; st.bending_stiffness = bend; st.air_damping = 2; st.shrink_min = -grow; g = ob.vertex_groups.new(name="pin"); [g.add([int(i)], float(pin[i]), "REPLACE") for i in np.flatnonzero(pin > 0.001)]; st.vertex_group_mass = "pin"; st.pin_stiffness = 1.0; cs.distance_min = 0.005; cs.collision_quality = 3; cs.use_self_collision = False; m.point_cache.frame_start, m.point_cache.frame_end = 1, MOVE + REST
         for f in range(1, MOVE + REST + 1):
             s.frame_set(f)

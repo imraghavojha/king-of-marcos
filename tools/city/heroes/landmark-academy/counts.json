@@ -4,12 +4,12 @@
  "slug": "landmark-academy",
  "panels": 144,
  "triangles": {
-  "near": 12596,
+  "near": 12604,
   "glass": 0,
   "inside": 0,
   "far": 16
  },
- "raw": 867004,
- "gzip": 158393,
+ "raw": 867772,
+ "gzip": 29101,
  "notes": []
 }

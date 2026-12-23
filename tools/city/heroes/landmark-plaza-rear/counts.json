@@ -4,12 +4,12 @@
  "slug": "landmark-plaza-rear",
  "panels": 24,
  "triangles": {
-  "near": 1822,
+  "near": 2268,
   "glass": 4,
   "inside": 0,
   "far": 16
  },
- "raw": 127476,
- "gzip": 29051,
+ "raw": 156013,
+ "gzip": 15621,
  "notes": []
 }

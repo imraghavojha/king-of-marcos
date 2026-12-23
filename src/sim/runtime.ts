@@ -144,7 +144,7 @@ export class Runtime implements MissionContext {
     }
     s.advancing = false;
   }
-  activate(index: number) {
+  activate(index: number, apply=true) {
     const g = this.g,
       s = g.s,
       prop = s.props[index],
@@ -158,13 +158,14 @@ export class Runtime implements MissionContext {
         if (b.unit[j] === unit.boss && s.army.hp[j] > 0 && inside(area, b.x[j], b.y[j], b.z[j])) valid = true;
       if (!valid) return false;
     }
+    if (!apply)return true;
     if (!def.repeat) prop.active = false;
     if (!this.used(prop.id)) s.used.push(prop.id);
     this.act({ signal: prop.id });
     this.run(def.actions);
     return true;
   }
-  interact(pos: Vec3, via: 'use' | 'vehicle') {
+  interact(pos: Vec3, via: 'use' | 'vehicle',apply=true) {
     const { s, mission, world } = this.g;
     for (let i = 0; i < s.props.length; i++) {
       const def = mission.props![i],
@@ -174,7 +175,7 @@ export class Runtime implements MissionContext {
         def.via === via &&
         dist(p.position, pos) < (def.radius ?? 2) ** 2 &&
         !world.covered(pos[0], pos[1] + 1, pos[2], ...p.position) &&
-        this.activate(i)
+        this.activate(i,apply)
       )
         return true;
     }
@@ -201,6 +202,14 @@ export class Runtime implements MissionContext {
     )
       return false;
     return true;
+  }
+  canWork(p:import('../shared/types.ts').PlayerState){
+    const g=this.g, o=g.mission.objectives[g.s.step];
+    return !!o?.area&&o.kind==='interact'&&this.present(p,g.mission.areas[o.area]);
+  }
+  canCarry(p:import('../shared/types.ts').PlayerState,at:Vec3){
+    return p.health>0&&!p.carrying&&dist(at,p.position)<=6.25&&!this.g.world.covered(
+      p.position[0],p.position[1]+1,p.position[2],at[0],at[1]+.6,at[2]);
   }
   inside(area: string) {
     const a = this.g.mission.areas[area];
@@ -284,21 +293,7 @@ export class Runtime implements MissionContext {
         const h = this.person(action.person);
         if (!h) return;
         const p = action.player === undefined ? this.nearest(h.position) : s.players[g.playerIndex(action.player)];
-        if (
-          action.mode === 'carry' &&
-          (!p?.health ||
-            p.carrying ||
-            dist(h.position, p.position) > 6.25 ||
-            g.world.covered(
-              p.position[0],
-              p.position[1] + 1,
-              p.position[2],
-              h.position[0],
-              h.position[1] + 0.6,
-              h.position[2],
-            ))
-        )
-          return;
+        if(action.mode==='carry'&&(!p||!this.canCarry(p,h.position)))return;
         for (const q of s.players)
           if (q.carrying === h.id) {
             delete q.carrying;
@@ -411,7 +406,7 @@ export class Runtime implements MissionContext {
         success = here;
         break;
       case 'interact':
-        success = !!area && s.players.some((p, j) => this.present(p, area) && s.kit[j].frame.buttons & Button.use);
+        success = s.players.some((p, j) => this.canWork(p) && s.kit[j].frame.buttons & Button.use);
         break;
       case 'survive':
         status.progress = Math.min(1, this.elapsed / duration);

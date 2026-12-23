@@ -36,6 +36,8 @@ export class Mixer {
   now = 0;
   /** Trims set by the player, as linear gains. */
   readonly trim: Record<Bus, number> = { loud: 1, world: 1, bed: 1, voice: 1, music: 1, ui: 1 };
+  /** Tests listen in here. Null in the game. */
+  heard: ((kind: 'play' | 'loop' | 'cut' | 'full', id: string, buffer: AudioBuffer | null, at: number, level: number, bus: Bus, flags: number, left: number) => void) | null = null;
   played = 0;
   dropped = 0;
   private readonly ac: BaseAudioContext;
@@ -156,6 +158,7 @@ export class Mixer {
 
   private stop(c: Channel, fade: number) {
     const t = this.now;
+    if (this.heard && c.source?.buffer) this.heard('cut', c.loop?.id ?? '', c.source.buffer, t, c.level, c.spec!.bus, c.flags, c.end - t);
     c.gain.gain.cancelScheduledValues(t);
     c.gain.gain.setTargetAtTime(0, t, fade / 3);
     try { c.source?.stop(t + fade * 2); } catch { /* It never started. */ }
@@ -183,7 +186,7 @@ export class Mixer {
     const buffer = this.bank.pick(id);
     if (!buffer) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay); return 0; }
     const c = this.claim(this.poolFor(spec, flags, d), score);
-    if (!c) { this.dropped++; return 0; }
+    if (!c) { this.dropped++; this.heard?.('full', id, buffer, this.now, 0, spec.bus, flags, d); return 0; }
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
     const at = this.now + delay + (flat || flags & NOW || d < 10 ? 0 : d / SOUND_SPEED);
     this.load(c, spec, buffer, x, y, z, db, flags, null, at, at + buffer.duration / speed, score);
@@ -191,6 +194,7 @@ export class Mixer {
     s.playbackRate.value = speed;
     s.start(at);
     this.played++;
+    this.heard?.('play', id, buffer, at, c.level, spec.bus, flags, d);
     return buffer.duration / speed + (at - this.now);
   }
 
@@ -261,6 +265,7 @@ export class Mixer {
     if (!c) return;
     this.load(c, spec, buffer, l.x, l.y, l.z, l.db, l.flags, l, this.now, Infinity, score);
     l.channel = c;
+    this.heard?.('loop', l.id, buffer, this.now, c.level, spec.bus, l.flags, d);
     const target = c.level;
     c.gain.gain.value = 0;
     c.gain.gain.setTargetAtTime(target, this.now, 0.14);

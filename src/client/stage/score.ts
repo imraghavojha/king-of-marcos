@@ -107,12 +107,14 @@ export class Timeline {
     const o = m.objectives.find((o) => o.id === id);
     if (id !== this.objective) {
       this.objective = id;
+      const start = s.objective?.startTick;
       this.joining =
         initial &&
+        start === undefined &&
         o?.kind === 'script' &&
         o !== m.objectives[0] &&
         !events.some((e) => e.type === 'mission' && e.id === m.id && e.phase === id);
-      this.since = tick - Math.round((o?.seconds ?? 0) * (s.objective?.progress ?? 0) * 30);
+      this.since = start ?? tick - Math.round((o?.seconds ?? 0) * (s.objective?.progress ?? 0) * 30);
       if (o && o === m.objectives[0]) this.since = 0;
       add(o?.start, this.since);
       if (initial && o && o === m.objectives[0]) add(m.setup, 0);

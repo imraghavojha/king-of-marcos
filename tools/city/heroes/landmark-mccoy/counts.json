@@ -4,12 +4,12 @@
  "slug": "landmark-mccoy",
  "panels": 74,
  "triangles": {
-  "near": 14357,
+  "near": 14411,
   "glass": 8,
   "inside": 0,
   "far": 61
  },
- "raw": 1046288,
- "gzip": 216608,
+ "raw": 1051469,
+ "gzip": 71376,
  "notes": []
 }

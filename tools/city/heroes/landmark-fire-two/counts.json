@@ -4,12 +4,12 @@
  "slug": "landmark-fire-two",
  "panels": 25,
  "triangles": {
-  "near": 1704,
+  "near": 1731,
   "glass": 0,
   "inside": 0,
   "far": 22
  },
- "raw": 127820,
- "gzip": 31494,
+ "raw": 130411,
+ "gzip": 16190,
  "notes": []
 }

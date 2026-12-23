@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from campus import *
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'buildings'))
+from sign_names import NAMES
 from random import Random
 rng=Random(125)
 g=Campus(__file__)
@@ -60,7 +62,7 @@ def portal(y,s):
     for l,r in [(-8.5,-5.5),(-5.5,-3.25),(-3.25,.25),(.25,2.5),(2.5,5.5)]:
         p=g.wall(1,(l,y),(r,y),3.18,8.6,trav,door=r-l-.26 if l not in (2.5,-8.5) else 0,window=(.07,2.8,.05) if l in (2.5,-8.5) else None)
     a=0 if s>0 else pi
-    p.text(-1.5,y-.17*s,6.87,'ALBERT B. ALTEK LIBRARY' if s>0 else 'PEACHING THEATER',.38,dark,a)
+    p.text(-1.5,y-.17*s,6.87,'ALBERT B. ALKEK LIBRARY' if s>0 else 'TEACHING THEATER',.38,dark,a)
     g.exit(p,-1.5,y+.24*s,6.3,a+pi)
     if s>0:
         p.tube(-1.5,y,5.93,1.71,.19,iron,28)
@@ -125,7 +127,7 @@ for f,z in enumerate(Z):
                 if f==1:
                     col.tube(x,y,5.36,.995,3.2,maroon,24,caps=False)
                     for a in [0,pi]:
-                        col.text(x+cos(a)*1.025,y,6.37,'TXSL',.25,gold,a+pi/2)
+                        col.text(x+cos(a)*1.025,y,6.37,NAMES['TXST'],.25,gold,a+pi/2)
                         col.text(x+cos(a)*1.025,y,6.03,'125',.23,gold,a+pi/2)
                         col.star(x+cos(a)*1.025,y,7.35,.38,gold,a+pi/2)
     if f==1:
@@ -222,7 +224,7 @@ g.wall(0,(R,52.15),(31.65,52.15),-3.9,8.46,stone)
 g.floor(2,R,10.4,31.65,52.15,8.6,'seamMetal#8f4438',inside=False,kind='roof')
 p=g.nearest(2,27,30)
 p.box(27,31,8.6,2.7,32,.28,ink)
-p.text(31.84,30,6.14,'ALBERT B. ALTEK LIBRARY',.47,dark,pi/2)
+p.text(31.84,30,6.14,'ALBERT B. ALKEK LIBRARY',.47,dark,pi/2)
 p.box(31.86,31,2.9,.14,35,1.32,ink)
 for i in range(24):p.box(31.94,14+i*1.46,2.92,.075,.057,1.28,'paint#576172')
 p.box(31.82,31,7.89,.54,42,.54,stone)
@@ -345,7 +347,7 @@ p=g.block('Coffee slats',1,-13,16,3.18,4.7,.35,3.52,oak)
 for i in range(25):p.box(-15.28+i*.19,15.79,3.18,.08,.12,3.52,cherry)
 p.box(-15,16,6.7,11.8,1.55,.23,dark)
 p.box(-10.69,15.63,3.18,.69,.28,3.52,oak)
-for i,c in enumerate('STARDUCKS'):p.text(-10.69,15.478,6.27-i*.316,c,.238,iron)
+for i,c in enumerate(NAMES['STARBUCKS']):p.text(-10.69,15.478,6.27-i*.316,c,.238,iron)
 g.block('Bar',1,-16,23,3.18,1.33,10,1.13,cherry).box(-16,23,4.31,1.47,10.2,.07,paper)
 for y in range(19,29,2):
     p.tube(-14.7,y,3.18,.07,.73,chrome,8)
@@ -384,7 +386,7 @@ for f,z in [(0,-3),(3,13)]:
     p=g.block('Help',f,-5,10,z,9,1,1,cherry)
     p.box(-5,10,z+1,9.16,1.17,.07,paper)
     p.box(-5,10,z+3.1,10,.35,.78,maroon)
-    p.text(-5,9.81,z+3.26,'Altek One' if f==0 else 'THE STUDS',.41,paper)
+    p.text(-5,9.81,z+3.26,'Alkek One' if f==0 else 'THE STUDS',.41,paper)
     g.spot('Workstations',-3,2,z)
 # Teaching theatre, low stage and paired banks
 for x in [-13,10]:

@@ -32,7 +32,10 @@ export interface InputFrame {
   weaponSlot: number;
 }
 
+export type UseAction = 'take' | 'help' | 'carry' | 'drive' | 'work';
 export interface PlayerState {
+  /** Current action on the use key, null when there is none. */
+  use?: UseAction | null;
   /** Local parked obstacles for replay when only player inputs are predicted. */
   parked?: Pick<VehicleState,'kind'|'position'|'rotation'>[];
   swimming?: boolean;
@@ -124,7 +127,7 @@ export interface Snapshot {
   players: PlayerState[];
   soldiers: SoldierView;
   vehicles: VehicleState[];
-  objective: { id: string; target: Vec3 | null; progress: number } | null;
+  objective: { id: string; target: Vec3 | null; progress: number; startTick?: number } | null;
 }
 
 export type SimEvent =
@@ -142,6 +145,7 @@ export type SimEvent =
   | { type: 'playerDowned'; player: PlayerId }
   | { type: 'playerRevived'; player: PlayerId; by: PlayerId | null }
   | { type: 'pickup'; player: PlayerId; weapon: WeaponId }
+  | { type: 'supply'; player: PlayerId; reward: 'heal' | 'ammo' | 'repair'; amount: number; weapon?: WeaponId }
   | { type: 'line'; speaker: string; id: string }
   | { type: 'mission'; id: string; phase: string };
 

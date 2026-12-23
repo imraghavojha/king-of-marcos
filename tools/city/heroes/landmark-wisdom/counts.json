@@ -4,12 +4,12 @@
  "slug": "landmark-wisdom",
  "panels": 60,
  "triangles": {
-  "near": 9777,
+  "near": 9804,
   "glass": 0,
   "inside": 0,
   "far": 110
  },
- "raw": 745608,
- "gzip": 153271,
+ "raw": 748200,
+ "gzip": 65351,
  "notes": []
 }

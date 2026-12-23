@@ -53,17 +53,42 @@ export class Batch {
     if(type===0){
       cylinder(0,0,7.76,.119,7.92,1);
       cylinder(0,0,.6,.23,.75,6);
-      box(0,-w*.62,7.34,.16,w*1.3,.17,1);
+      const inset=Math.max(.42,data[p+7]-w);
+      const arm=inset+w+.47;
+      box(0,-arm*.5,7.34,.16,arm+.12,.17,1);
       for(let i=0;i<Math.max(1,Math.round(w/3.4));i++){
-        const s=-2.04-i*3.27;
+        const s=-inset-(i+.5)*w/Math.max(1,Math.round(w/3.4));
         box(0,s,7.21,.26,.51,1.26,8);
         for(let k=0;k<3;k++){
           box(-.16,s,7.09-k*.385,.14,.292,.29,k===(u>.45?0:2)?(k===0?11:10):2);
           box(-.24,s,7.13-k*.385,.28,.335,.05,8);
         }
       }
-      box(0,-1.03,5.74,.095,2.21,.53,10);
-      box(-.06,-1.03,5.72,.02,2.18,.027,3);
+      for(const r of [4.92,5.61])cylinder(0,0,r+.081,.137,.163,2);
+    }else if(type===6){
+      // Double-head meter, galvanized foot and coin slot.
+      cylinder(0,0,1.13,.044,1.28,1);
+      cylinder(0,0,.19,.115,.29,2);
+      for(const s of [-.114,.114]){
+        box(s,0,1.35,.21,.17,.327,15);
+        cylinder(s,0,1.4,.106,.084,15);
+        box(s,-.089,1.322,.146,.016,.102,12);
+        box(s,-.1,1.194,.093,.026,.026,8);
+      }
+    }else if(type===7){
+      // Tree well with stone coping, recessed mulch and iron grate.
+      cylinder(0,0,.029,1.23,.23,5);
+      for(const s of [-1,1]){
+        box(0,s*1.08,.23,2.36,.185,.41,6);
+        box(s*1.08,0,.23,.185,2,.41,6);
+        box(0,s*1.08,.276,2.37,.208,.05,0);
+        box(s*1.08,0,.276,.208,1.99,.05,0);
+        for(let j=-5;j<=5;j++)box(j*.167,s*.715,.087,.035,.5,.054,8);
+      }
+      for(let j=0;j<18;j++){
+        const a=j*2.4,t=.28+.16*(j%4);
+        cylinder(Math.cos(a)*t,Math.sin(a)*t,.33+.12*Math.sin(a*5),.17,.38,15);
+      }
     }else if(type===1){
       cylinder(0,0,8.62,.142,8.94,5);
       box(0,0,8.18,.13,2.2,.16,5);

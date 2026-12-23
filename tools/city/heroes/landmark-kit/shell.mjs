@@ -1,3 +1,4 @@
+import { balcony, edgeDetails, breezeway, storage, apartmentWall } from './porches.mjs';
 import { frontage } from './frontage.mjs';
 // Facade grammar follows the surveyed segments including setbacks, stepped ends and courts.
 // Separate entry bays supply the building-specific profiles and the occupied rooms behind glass.
@@ -111,7 +112,11 @@ function floorWindow(g, s, v, w, z, h, j, k, n, front) {
   }
   if (residential) {
     const garden = group === 'river' || ['tree', 'hill'].includes(type);
-    const wide = min(w - 0.41, garden ? 1.32 : type === 'beacon' ? 1.63 : 2.03),
+    const seed = (v.i * 97 + j * 43 + n * 13 + k * 23 + Math.round(g.point([0, 0, 0])[0] * 71)) >>> 0;
+    const wide = min(
+        w - 0.41,
+        garden ? (seed % 5 === 0 ? 1.84 : seed % 7 === 1 ? 1.04 : 1.32) : type === 'beacon' ? 1.63 : 2.03,
+      ),
       tall = min(h - 0.62, garden ? 1.44 : 1.75);
     if (type === 'country' && !k) t.box(0, 0.009, 0, w, 0.075, h, red, 16);
     if (type === 'view' || type === 'beacon' || type === 'midrise') {
@@ -120,19 +125,53 @@ function floorWindow(g, s, v, w, z, h, j, k, n, front) {
     }
     const p = t.at(0, 0.068);
     if (wide < 0.56) return;
-    pane(p, wide, tall, wide > 1.6 ? 2 : 1, (j * 19 + k * 7) % 59 === 1 ? 'paint#ecb77e!0.07' : cyan, garden ? bone : bronze);
+    const colors = ['paint#2f444e', 'paint#415058', 'paint#556369', 'paint#514945', 'paint#3a4b55'];
+    const glazed = seed % 7 < 2;
+    pane(
+      p,
+      wide,
+      tall,
+      wide > 1.6 ? 2 : 1,
+      seed % 47 === 0 ? 'paint#e6bf88!0.08' : glazed ? 'glass#506370' : colors[seed % 5],
+      garden ? bone : bronze,
+    );
+    if (seed % 4 < 2 && (type !== 'beacon' || k < 5)) {
+      const drop = tall * (0.16 + (seed % 9) * 0.069);
+      p.box(0, 0.117, (tall - drop) / 2, wide - 0.075, 0.038, drop, seed % 3 ? 'canvas#ccc4b0' : 'canvas#878886', 16);
+      p.box(0, 0.141, tall / 2 - drop, wide - 0.051, 0.043, 0.046, bronze, 16);
+    } else if (seed % 3 === 2 && type !== 'beacon')
+      for (let side of sides) p.box(side * wide * 0.376, 0.124, 0, wide * 0.16, 0.038, tall - 0.11, 'canvas#b2a695', 16);
+    if (garden && seed % 3 === 0) p.box(0, 0.122, tall * 0.11, wide, 0.13, 0.05, bone, 18);
     if (w > 2.3) {
       p.box(0, 0.138, -tall / 2 - 0.08, wide + 0.29, 0.32, 0.094, garden ? bone : stone, 18);
-      if ((j + k) % 4 === 1) p.box(0, 0.121, tall * 0.33, wide - 0.11, 0.02, 0.26, 'canvas#897d6b', 16);
+      if (garden && seed % 7 === 1) p.box(0, 0.16, tall * 0.5 + 0.09, wide + 0.24, 0.41, 0.072, bone, 26);
       if (!garden) p.box(0, 0.11, tall / 2 + 0.104, wide + 0.37, 0.41, 0.135, stone, 26);
     }
     if (type === 'oaks' && w > 2.4) {
       for (let r of sides) p.box(r * (wide * 0.5 + 0.23), 0.115, 0, 0.35, 0.106, tall + 0.11, 'paint#37363a', 16);
     }
-    if (k > 0 && w > 2.94 && ((j % 4 === 1 && !garden) || (j % 5 === 2 && garden))) {
+    if (k > 0 && w > 2.94 && ((j % 4 === 1 && !garden) || (((j + v.i) % 5 === 2 || (front && j % 3 === 1)) && garden))) {
       const z = -h * 0.49 + 0.09;
+      if (garden) {
+        for (let side of sides) {
+          p.box(side * 0.847, 0.15, z + 1.243, 0.083, 0.208, 2.361, bone, 58);
+          p.box(
+            side * 0.422,
+            0.127,
+            z + 1.267,
+            0.751,
+            0.025,
+            2.176,
+            side > 0 ? 'glass#3f5062' : seed % 5 ? 'canvas#b0a895' : 'paint#5e625a',
+            16,
+          );
+        }
+        p.box(0, 0.153, z + 1.214, 0.059, 0.182, 2.197, bone, 58);
+        p.box(0.097, 0.24, z + 1.18, 0.036, 0.044, 0.264, black, 26);
+      }
       p.box(0, 0.59, z, w - 0.25, 1.45, 0.18, cast, 31);
-      const rails = type === 'beacon' ? 8 : 12;
+      if ((seed % 5 < 2 || (garden && front)) && (type !== 'beacon' || k < 3)) balcony(p.at(0, 0, z + 0.089), seed, w);
+      const rails = type === 'beacon' ? 5 : 12;
       for (let j = 0; j < rails; j++)
         p.box((w - 0.36) * (j / (rails - 1) - 0.5), 1.24, z + 0.63, 0.034, 0.049, 0.93, bronze, 16);
       p.box(0, 1.26, z + 0.21, w - 0.32, 0.041, 0.061, black, 16);
@@ -186,6 +225,13 @@ export async function shell(s, v, e) {
     plinth = -s.base - 0.52;
   let entrance;
   const facade = turn([e.x, e.y], 0);
+  const point = (x, y, z) => turn([x, y, z], e.angle, facade);
+  const grade = (x, y) => {
+    const [a, , b] = s.world(point(x, y, 0));
+    return field.terrainHeight(a, b) - info.origin[1];
+  };
+  const level = Math.max(0.14, Math.min(height - 3.12, grade(0, 1) + 0.15));
+  let passage = false;
   rings(s, (a, b, L, i, court) => {
     const face = !court && e.i === i;
     const bays = max(1, round(L / pitch)),
@@ -208,7 +254,26 @@ export async function shell(s, v, e) {
         !['first', 'parish', 'meeting', 'fire', 'jail', 'blanco', 'construction'].includes(type);
       const pool = type === 'rec' && i === 14 && j > 5 && j < 11;
       const high = pool ? 8.27 : min(dz - 0.16, 4.35);
-      const hole = room || pool ? [-w / 2 + 0.171, 0.22 - plinth, w / 2 - 0.171, high - plinth] : null;
+      const stairBay =
+        river &&
+        entry &&
+        w > 2.48 &&
+        height - level - dz > 2.68 &&
+        dz < 3.78 &&
+        dz > 2.7 &&
+        level < 0.63 &&
+        [0, 1, 2, 3, 4, 5, 6].every((u) => {
+          const [x, y] = point(0, -u, 0);
+          return info.footprints[0].reduce((odd, [a, b], i, r) => {
+            const [c, d] = r[(i + 1) % r.length];
+            return u === 0 || odd !== (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a);
+          }, false);
+        });
+      const hole = stairBay
+        ? [-w / 2 + 0.175, level - plinth, w / 2 - 0.175, height - 0.37 - plinth]
+        : room || pool
+          ? [-w / 2 + 0.171, 0.22 - plinth, w / 2 - 0.171, high - plinth]
+          : null;
       const q = bay(s, a, b, j, n, plinth, height, mat, 0, {
         build: river ? 'studSiding' : type === 'first' ? 'studSiding' : 'brick',
         hole,
@@ -216,7 +281,14 @@ export async function shell(s, v, e) {
       perimeter.push(q);
       if (entry) entrance = q;
       const g = q.foot.at(0, 0, -plinth);
-      if (hole) {
+      if (river && !entry && w > 1.95) {
+        const [X, , Z] = s.world(turn([0, 0.73, 0], q.a, q.p));
+        apartmentWall(g, w, height, v.i * 13 + i * 7 + j * 3, type, field.terrainHeight(X, Z) - info.origin[1]);
+      }
+      if (stairBay) {
+        passage = true;
+        breezeway(s, q, e, w, level, dz, height);
+      } else if (hole) {
         const f = s.panel(
           'entrance lights',
           turn([0, 0, (0.22 + high) / 2], q.a, [q.p[0], q.p[1]]),
@@ -251,18 +323,25 @@ export async function shell(s, v, e) {
   if (!entrance) throw Error('No entrance at ' + key);
   const caps = plate(s, height - 0.04, top, 1, perimeter);
   const g = entrance.global.at(e.x, e.y, 0, e.angle);
-  const point = (x, y, z) => turn([x, y, z], e.angle, facade);
-  const grade = (x, y) => {
-    const [a, , b] = s.world(point(x, y, 0));
-    return field.terrainHeight(a, b) - info.origin[1];
-  };
-  const level = Math.max(0.14, Math.min(height - 3.12, grade(0, 1) + 0.15));
   const q = g.at(0, 0.24, level);
   const rise = max(0.045, level - grade(0, 4.4)),
     run = max(2.31, 1.51 * rise);
-  stair(q, 4.26, run, rise);
+  if (passage) {
+    const base = grade(0, run + 0.28);
+    // The capsule reaches the jamb before its centre reaches the first tread.
+    // Carry it up to sill height 60 cm before the edge of the opening.
+    s.ramp('entry apron', point(0, run + 0.28, base), point(0, 0.61, level), 2.09, cast, 0, { t: 0.119, supports: [entrance] });
+    const [x, y] = point(0, 0.29, level);
+    s.floor('threshold', x - 1.05, y - 0.387, x + 1.05, y + 0.387, level, cast, 0, {
+      a: e.angle,
+      t: 0.122,
+      supports: [entrance],
+    });
+  } else stair(q, 4.26, run, rise);
   s.place('Approach', ...point(0, run + 0.62, grade(0, run + 0.62)));
-  const args = { s, v, e, q, g, cap: caps[0].global, height, H, m, top, dz, level, grade };
+  const args = { s, v, e, q, g, passage, cap: caps[0].global, height, H, m, top, dz, level, grade };
+  if (river) storage(s, v, field);
+  if (river || ['tree', 'hill', 'shop'].includes(type)) edgeDetails(args);
   if (!river && !['tree', 'hill'].includes(type)) frontage(s, v, g, grade, level, e.len);
   if (key === 'center') {
     const plant = caps[0].global.at(22, -9, height);

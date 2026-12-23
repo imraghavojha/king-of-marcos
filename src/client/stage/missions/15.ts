@@ -1,7 +1,9 @@
+import { homecoming } from './homecoming.ts';
 import { clamp, face, type Score } from '../score.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 export const firstDay: Score = (f) => {
+  homecoming(f);
   for (let i = -7; i <= 7; i++) {
     if (Math.abs(i) < 2) continue;
     f.put('ridge' + i, 'ridgeDeck', f.at('walk', i * 2, 6.125, 0, 0.133), { yaw: 0.133 });
@@ -44,7 +46,7 @@ export const firstDay: Score = (f) => {
     f.put('fallen-cloth', 'sheet', f.at('foyer', 0, 0.14), { pitch: 1.56, size: 0.78 });
     f.light('wound', f.at('foyer', 0, 1.6), 154, 4, 0xffddae);
   }
-  if (f.is('Find the split stair', 'Clear the classroom passage')) {
+  if (f.is('Find the split stair', 'Cross the upper hall')) {
     f.put('torn', 'sheet', f.at('eastFoot', 0.62, 1.3), { yaw: 1.45, roll: 1.1, size: 0.62 });
     f.light('split', f.at('eastFoot', 0, 1.97), 225, 6, 0xffcf96);
   }
@@ -58,9 +60,9 @@ export const firstDay: Score = (f) => {
     f.light('steel', f.at('walk', 0, 1.4), 2120, 7, 0xa5dbff);
   }
   if (f.has('bus/blanket')) f.put('blanket', 'sheet', f.at('shelter', 0, 0.45), { pitch: 1.41 });
-  if (f.has('hall/turn-back') && !f.from('Clear the lower hall')) f.put('south', 'door', 'southDoors', { yaw: 1.48 });
+  if (f.has('hall/turn-back') && !f.from('Enter the west foyer')) f.put('south', 'door', 'southDoors', { yaw: 1.48 });
   if (f.is('Open the west entrance')) f.put('lock', 'latch', f.at('westDoor', 0, 1.06));
-  if (f.is('Open the west entrance', 'Clear the lower hall'))
+  if (f.is('Open the west entrance', 'Enter the west foyer'))
     f.light('westSpill', f.at('westDoor', 0.28, 1.92), 1420, 6, 0xffde9c);
   if (f.is('Find the lecture room')) f.put('lectern', 'rope', f.at('lecture', 0, 0.32), { roll: 1.16 });
   if (f.has('sky/chapel-light')) f.light('ribs', f.at('ribs', 0, 2.43), 2100, 8, 0xe6efff);
@@ -239,7 +241,7 @@ export const firstDay: Score = (f) => {
       down = f.is('complete') ? (age < 0 ? 1 : clamp(age * 1.32)) : 0;
     // The finished classroom already has chairs. Move the bag across
     // the tablet edge instead of stacking another chair in the aisle.
-    const yaw = 1.704;
+    const yaw = -1.438;
     f.put(
       'bag',
       'bag',
@@ -249,7 +251,7 @@ export const firstDay: Score = (f) => {
     f.actor(
       'student',
       'roommate',
-      f.at(seat, 0.69 * (1 - down), 0, -0.12 * (1 - down), yaw),
+      f.at(seat, -0.69 * (1 - down), 0, -0.12 * (1 - down), yaw),
       down === 1 ? 'sit' : down ? 'walk' : 'wait',
       yaw,
     );

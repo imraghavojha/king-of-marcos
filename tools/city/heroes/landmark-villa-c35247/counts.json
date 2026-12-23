@@ -2,14 +2,14 @@
  "key": "villa-c35247",
  "group": "river",
  "slug": "landmark-villa-c35247",
- "panels": 48,
+ "panels": 55,
  "triangles": {
-  "near": 2624,
-  "glass": 0,
+  "near": 5870,
+  "glass": 54,
   "inside": 0,
   "far": 92
  },
- "raw": 192336,
- "gzip": 44460,
+ "raw": 413873,
+ "gzip": 51159,
  "notes": []
 }

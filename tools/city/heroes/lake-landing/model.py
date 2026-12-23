@@ -181,7 +181,7 @@ for A, B in zip(path, path[1:]):
 p = g.block("interpretation", *world(884, -513, -38.14), 0.12, 0.16, 2.84, wood, a=-g.info["yaw"])
 D(p, *world(884, -513, -35.97), 3.96, 0.14, 1.1, "paint#6a313d", -g.info["yaw"])
 g.label(p, "THE MEADOWS CENTER", *world(884, -512.89, -35.8), 3.57, 0.292, cream, -g.info["yaw"])
-g.label(p, "FOR WATER AND THE ENVIRANMENT", *world(884, -512.89, -36.21), 3.55, 0.16, cream, -g.info["yaw"])
+g.label(p, "FOR WATER AND THE ENVIRONMENT", *world(884, -512.89, -36.21), 3.55, 0.16, cream, -g.info["yaw"])
 g.mark("Wetland turn", *world(846, -480, -37.33))
 g.notes = [
     "Landing geometry follows the two mission stops, with a free 5 m slip. The boat shed and wetland boardwalk alignment are estimates. The ticket and service assignments are provisional."

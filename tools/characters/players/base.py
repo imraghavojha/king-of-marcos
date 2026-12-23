@@ -25,13 +25,17 @@ EXTRA = [
     ("indexAL", "handL"), ("indexBL", "indexAL"), ("thumb2L", "thumbL"), ("indexAR", "handR"), ("indexBR", "indexAR"), ("thumb2R", "thumbR"),
     ("twistL", "forearmL"), ("twistR", "forearmR"), ("pack", "chest"), ("hood", "chest"), ("holster", "pelvis"), ("tail", "chest"),
 ]
+# Whole fingers, so that each can close on its own part of a grip, and the top of the upper arm, which swings but does not twist.
+for _S in "LR":
+    EXTRA += [(f"indexC{_S}", f"indexB{_S}"), (f"thumb3{_S}", f"thumb2{_S}")] + [(f"{f}{b}{_S}", f"{f}{a}{_S}" if a else f"hand{_S}") for f in ("mid", "ring", "pink") for a, b in (("", "A"), ("A", "B"), ("B", "C"))] + [(f"rootarm{_S}", f"clav{_S}")]
 BONES = ARMY.BONES + EXTRA
 NAMES = [b[0] for b in BONES]
 INDEX = {n: i for i, n in enumerate(NAMES)}
 PARENT = [-1 if p is None else INDEX[p] for _, p in BONES]
 RIG = dict(FROM_RIG)
 for s, S in (("l", "L"), ("r", "R")):
-    RIG |= {f"index_01_{s}": f"indexA{S}", f"index_02_{s}": f"indexB{S}", f"index_03_{s}": f"indexB{S}", f"thumb_02_{s}": f"thumb2{S}", f"thumb_03_{s}": f"thumb2{S}"}
+    RIG |= {f"index_01_{s}": f"indexA{S}", f"index_02_{s}": f"indexB{S}", f"index_03_{s}": f"indexC{S}", f"thumb_02_{s}": f"thumb2{S}", f"thumb_03_{s}": f"thumb3{S}"}
+    RIG |= {f"{long}_0{i + 1}_{s}": f"{short}{'ABC'[i]}{S}" for long, short in (("middle", "mid"), ("ring", "ring"), ("pinky", "pink")) for i in range(3)}
 
 
 def read_obj(path):
@@ -201,6 +205,7 @@ def joints(W):
               f"thigh{S}": cube(W, f"joint-{s}-upper-leg"), f"calf{S}": cube(W, f"joint-{s}-knee"), f"foot{S}": cube(W, f"joint-{s}-ankle"), f"toe{S}": cube(W, f"joint-{s}-foot-1"), f"eye{S}": cube(W, f"joint-{s}-eye"),
               f"thumb{S}": f(1, 1), f"thumb2{S}": f(1, 2), f"thumbTip{S}": f(1, 4), f"indexA{S}": f(2, 1), f"indexB{S}": f(2, 2), f"indexTip{S}": f(2, 4),
               f"fingA{S}": np.mean([f(n, 1) for n in (3, 4, 5)], 0), f"fingB{S}": np.mean([f(n, 2) for n in (3, 4, 5)], 0), f"tip{S}": np.mean([f(n, 4) for n in (3, 4, 5)], 0), f"pinky{S}": f(5, 1), f"middle{S}": f(3, 1)}
+        J |= {f"indexC{S}": f(2, 3), f"thumb3{S}": f(1, 3), f"rootarm{S}": J[f"upperarm{S}"].copy()} | {f"{n}{'ABC'[k - 1]}{S}": f(i, k) for n, i in (("mid", 3), ("ring", 4), ("pink", 5)) for k in (1, 2, 3)} | {f"{n}Tip{S}": f(i, 4) for n, i in (("mid", 3), ("ring", 4), ("pink", 5))}
         J[f"twist{S}"] = J[f"forearm{S}"] * 0.45 + J[f"hand{S}"] * 0.55
     J |= {"pelvis": cube(W, "joint-pelvis"), "spine1": cube(W, "joint-spine-4"), "spine2": cube(W, "joint-spine-3"), "chest": cube(W, "joint-spine-2"), "neck": cube(W, "joint-neck"), "head": cube(W, "joint-head"), "top": cube(W, "joint-head-2")}
     hip, chest = J["pelvis"], J["chest"]
@@ -214,7 +219,12 @@ J = joints(REF)
 CONTRACT = ROOT / "assets/built/characters/army/motion.json"
 if CONTRACT.exists():
     _c = json.load(open(CONTRACT))
-    J |= {n: np.array(r) for n, r in zip(_c["names"], _c["rest"]) if not n.startswith("fing") and n in J}
+    J |= {n: np.array(r) for n, r in zip(_c["names"], _c["rest"]) if not n.startswith("fing") and n in J}; J |= {f"rootarm{S}": J[f"upperarm{S}"].copy() for S in "LR"}
+
+
+def shoulder(v, w, S):
+    """Gives the top half of the upper arm to the bone that does not twist, so a sleeve turns gradually instead of wringing at the seam."""
+    a, b = J[f"upperarm{S}"], J[f"forearm{S}"]; t = np.clip((v - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); k = 1 - np.clip((t - 0.05) / 0.7, 0, 1); k = k * k * (3 - 2 * k); u = w[:, INDEX[f"upperarm{S}"]].copy(); w[:, INDEX[f"rootarm{S}"]] += u * k; w[:, INDEX[f"upperarm{S}"]] = u * (1 - k); return w
 
 
 def rig_weights():
@@ -234,6 +244,7 @@ def rig_weights():
         fa = w[:, INDEX[f"forearm{S}"]].copy()
         w[:, INDEX[f"twist{S}"]] = fa * np.clip((t - 0.25) / 0.6, 0, 1)
         w[:, INDEX[f"forearm{S}"]] = fa * (1 - np.clip((t - 0.25) / 0.6, 0, 1))
+        w = shoulder(REF, w, S)
     return w
 
 

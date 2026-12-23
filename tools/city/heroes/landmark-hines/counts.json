@@ -4,12 +4,12 @@
  "slug": "landmark-hines",
  "panels": 66,
  "triangles": {
-  "near": 8988,
+  "near": 8982,
   "glass": 8,
   "inside": 0,
   "far": 40
  },
- "raw": 689704,
- "gzip": 149374,
+ "raw": 689127,
+ "gzip": 60466,
  "notes": []
 }

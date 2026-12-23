@@ -2,14 +2,14 @@
  "key": "heights-c36347",
  "group": "river",
  "slug": "landmark-heights-c36347",
- "panels": 111,
+ "panels": 118,
  "triangles": {
-  "near": 5400,
-  "glass": 0,
+  "near": 12491,
+  "glass": 132,
   "inside": 0,
   "far": 232
  },
- "raw": 401104,
- "gzip": 91355,
+ "raw": 890717,
+ "gzip": 106482,
  "notes": []
 }

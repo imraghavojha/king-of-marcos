@@ -2,14 +2,14 @@
  "key": "thorpe-c28005",
  "group": "river",
  "slug": "landmark-thorpe-c28005",
- "panels": 77,
+ "panels": 84,
  "triangles": {
-  "near": 5011,
-  "glass": 0,
+  "near": 10854,
+  "glass": 96,
   "inside": 0,
   "far": 134
  },
- "raw": 361368,
- "gzip": 82037,
+ "raw": 763444,
+ "gzip": 98215,
  "notes": []
 }

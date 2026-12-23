@@ -2,14 +2,14 @@
  "key": "villa-c30695",
  "group": "river",
  "slug": "landmark-villa-c30695",
- "panels": 49,
+ "panels": 56,
  "triangles": {
-  "near": 2560,
-  "glass": 0,
+  "near": 9731,
+  "glass": 114,
   "inside": 0,
   "far": 92
  },
- "raw": 188064,
- "gzip": 43039,
+ "raw": 678033,
+ "gzip": 74984,
  "notes": []
 }

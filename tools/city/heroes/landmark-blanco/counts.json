@@ -4,12 +4,12 @@
  "slug": "landmark-blanco",
  "panels": 195,
  "triangles": {
-  "near": 19726,
+  "near": 19748,
   "glass": 0,
   "inside": 0,
   "far": 133
  },
- "raw": 1427576,
- "gzip": 279627,
+ "raw": 1429685,
+ "gzip": 81705,
  "notes": []
 }

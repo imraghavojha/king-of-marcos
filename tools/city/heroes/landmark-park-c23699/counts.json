@@ -4,12 +4,12 @@
  "slug": "landmark-park-c23699",
  "panels": 51,
  "triangles": {
-  "near": 1780,
-  "glass": 0,
+  "near": 3928,
+  "glass": 40,
   "inside": 0,
   "far": 110
  },
- "raw": 137084,
- "gzip": 33753,
+ "raw": 284315,
+ "gzip": 43339,
  "notes": []
 }

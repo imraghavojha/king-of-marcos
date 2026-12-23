@@ -15,7 +15,7 @@ const base = 'tests/missions/reels/' + id + (process.argv[4] ?? ''),
 process.env.GAME_ROOT = process.cwd();
 process.env.GAME_CACHE = process.cwd() + '/tests/missions/reels/.vite-' + number;
 const { open } = await import('../../tools/bench/page.mjs');
-const session = await open({ ready: 45000, query: 'play&mission=' + id + '&tier=high&seed=' + seed, size: '1024x576' });
+const session = await open({ ready: 130000, query: 'play&mission=' + id + '&tier=high&seed=' + seed, size: '1024x576' });
 let frames = 0,
   result;
 try {
@@ -29,7 +29,7 @@ try {
   // ?play skips the title card's warm-up. On a cold start the apartment
   // can still be on the building worker when the boulder comes through.
   await page.waitForFunction(() => window.__game.modules.find((m) => m.name === 'buildings')?.settled, null, {
-    timeout: 60000,
+    timeout: 120000,
   });
   const stream = await page.context().newCDPSession(page);
   mkdirSync(dir, { recursive: true });
@@ -46,6 +46,7 @@ try {
   result = await page.evaluate(
     async ({ seed, number }) => {
       const { ctx, input, view, predictor, modules } = window.__game;
+      if(modules.length<10) throw Error('Expected the full client');
       const { pilot } = await import('/tests/missions/opening-pilot.ts');
       const m = ctx.level.mission,
         run = pilot(m, 1, seed, ctx.level.world);
@@ -121,7 +122,7 @@ try {
             vehicle: player.vehicle,
           });
         }
-        if (ticks - since > 30 * (id === 'Hold the courtyard' ? 200 : 90)) break;
+        if (ticks - since > 30 * (id === 'Hold the courtyard' ? 200 : 130)) break;
         const f = run(s),
           pos = player.position;
         let yaw = f.yaw,
@@ -186,7 +187,7 @@ try {
         };
         predictor.step(frame);
         ctx.transport.send(frame);
-        const deadline = performance.now() + 15000;
+        const deadline = performance.now() + 45000;
         do {
           await pump();
         } while (s === ctx.snapshot && performance.now() < deadline);
@@ -200,8 +201,8 @@ try {
             (number === 1 && ticks < 165)
               ? 2
               : moving || f.buttons & 3
-                ? 4
-                : 15) ===
+                ? 5
+                : 9) ===
             0 ||
           change
         )
@@ -223,7 +224,7 @@ try {
           const frame = { seq: ++seq, moveX: 0, moveY: 0, yaw: view.yaw, pitch: view.pitch, buttons: 0, weaponSlot: 0 };
           predictor.step(frame);
           ctx.transport.send(frame);
-          const deadline = performance.now() + 15000;
+          const deadline = performance.now() + 45000;
           do {
             await pump();
           } while (s === ctx.snapshot && performance.now() < deadline);

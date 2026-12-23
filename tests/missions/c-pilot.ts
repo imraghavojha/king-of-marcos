@@ -225,7 +225,7 @@ export function pilot(
       let target = s.objective?.target ?? pos;
       // Aim for the clear half of the narrow west door before turning
       // into the foyer. A swing leaf occupies part of the centreline.
-      if (id === 'Clear the lower hall' && pos[0] < -27.5 && age < 240) {
+      if (id === 'Enter the west foyer' && pos[0] < -27.5 && age < 240) {
         const approachPoint = at('westThreshold');
         const door = (approach[id + i] ??= { began: 0 });
         if (distance(pos, approachPoint) < 0.14) door.began = 1;
@@ -503,15 +503,8 @@ export function pilot(
         f.buttons = B.aim | B.fire;
         return f;
       }
-      const usable = s.pickups?.find(
-        (x) =>
-          distance(pos, x.position) < 1.85 &&
-          ((x.reward === 'heal' && p.health < 85) ||
-            x.reward === 'ammo' ||
-            x.reward === 'repair' ||
-            x.reward === m.weapons?.[0]),
-      );
-      if (usable) f.buttons |= pulse;
+      // Supplies are collected in passing. Only a new gun needs a press.
+      if(s.pickups?.some(x=>x.reward===m.weapons?.[0]&&distance(pos,x.position)<1.85))f.buttons|=pulse;
       if (number === 13 && id === 'Shepherd them past the bays' && d < 1.5 && age < 1750) {
         f.moveX = Math.sin(age / 28);
         f.moveY = Math.cos(age / 28);

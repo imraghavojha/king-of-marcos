@@ -4,12 +4,12 @@
  "slug": "landmark-parlor",
  "panels": 67,
  "triangles": {
-  "near": 15136,
-  "glass": 8,
+  "near": 17110,
+  "glass": 152,
   "inside": 0,
   "far": 22
  },
- "raw": 1050960,
- "gzip": 213093,
+ "raw": 1192978,
+ "gzip": 73056,
  "notes": []
 }

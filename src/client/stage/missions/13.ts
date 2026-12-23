@@ -116,7 +116,7 @@ export const busLoop: Score = (f) => {
         next = path[leg] ?? 'switchback';
       const start = f.at(prev),
         end = f.at(next);
-      const u = clamp(f.age('queue/past-' + prev) / (88 / 3));
+      const u = clamp(f.age('queue/past-' + prev) / ((f.has('garage/surge')?56:82) / 3));
       const at = mix(start, end, u);
       const heading = face(start, end);
       f.put('stranded', 'wheelchair', at, { yaw: heading, ground: true });

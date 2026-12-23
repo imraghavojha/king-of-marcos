@@ -646,6 +646,14 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | empty/pilgrims | A bare standard leans against the stair rail. |
 | quad/flags-turn | Standards turn toward the first breach. |
 | captains/stand-down | Remaining commanders reverse their blades. |
+| orsola/dead | The orsola standard lies beside its pole. |
+| orsola/paroled | The orsola standard is rolled up for the walk home. |
+| pilgrims/dead | The pilgrims standard lies beside its pole. |
+| pilgrims/paroled | The pilgrims standard is rolled up for the walk home. |
+| guild/dead | The guild standard lies beside its pole. |
+| guild/paroled | The guild standard is rolled up for the walk home. |
+| redBoar/dead | The redBoar standard lies beside its pole. |
+| redBoar/paroled | The redBoar standard is rolled up for the walk home. |
 | cloth/offer | A white sheet rises from the Stallions gap. |
 | sheet | Follow its leading edge at the moving prop position. |
 | cloth/turn | The sheet turns around the oak trunks. |
@@ -670,6 +678,7 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | paper/rack-falls | The newspaper rack falls over at the west door and drops its papers. |
 | hall/red-hand | A red palm print appears beside the wounded bearer. |
 | hall/turn-back | Someone inside throws the door wide for the retreat. |
+| hill/relief | Two people freed from the arena meet the wounded bearer halfway down the hill. |
 | bus/blanket | A bus passenger unfolds a blanket over the wounded man. |
 | hill/south-closed | The south doors disappear behind a bank of smoke. |
 | hill/fallen-lances | Dropped lances roll down the east stair. |

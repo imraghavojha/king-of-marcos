@@ -9,8 +9,10 @@ class Master extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [{ name: 'night', defaultValue: 0, automationRate: 'k-rate' }, { name: 'mono', defaultValue: 0, automationRate: 'k-rate' }];
   }
-  constructor() {
+  constructor(options) {
     super();
+    // Tests ask for the level of every input after ducking, in three bands, ten times a second.
+    this.meter = options?.processorOptions?.meter ? new Float32Array(16) : null; this.lp = new Float32Array(20); this.count = 0;
     this.loud = 0; this.voice = 0; this.world = 1; this.music = 1; this.talk = 1; this.slow = 0; this.long = 0; this.night = 1;
     this.dl = new Float32Array(L); this.dr = new Float32Array(L); this.g = new Float32Array(L).fill(1); this.sum = L; this.at = 0;
     this.min = 1; this.wants = new Float32Array(L + 4).fill(1); this.wat = 0; this.floor = 1; this.hl = new Float32Array(7); this.hr = new Float32Array(7);
@@ -21,6 +23,19 @@ class Master extends AudioWorkletProcessor {
     const a = input[0], b = input[1] || a; let s = 0;
     for (let i = 0; i < a.length; i += 2) s += a[i] * a[i] + b[i] * b[i];
     return s / a.length;
+  }
+  measure(inputs, n, gains) {
+    const m = this.meter, lp = this.lp;
+    for (let q = 0; q < 5; q++) {
+      const input = inputs[q]; if (!input.length) continue;
+      const a = input[0], b = input[1] || a, g = gains[q];
+      for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) {
+        const x = (c ? b[i] : a[i]) * g, k = q * 4 + c * 2;
+        lp[k] += (x - lp[k]) * 0.0385; lp[k + 1] += (x - lp[k + 1]) * 0.408;
+        m[q * 3] += lp[k] * lp[k]; m[q * 3 + 1] += (lp[k + 1] - lp[k]) ** 2; m[q * 3 + 2] += (x - lp[k + 1]) ** 2;
+      }
+    }
+    if ((this.count += n) >= 4800) { for (let i = 0; i < 15; i++) m[i] /= this.count; m[15] = currentTime; this.port.postMessage(m); this.meter = new Float32Array(16); this.count = 0; }
   }
   // Rounds off the first millisecond of a shot, which the ear reads as punch, so that it does not push everything else down.
   shave(x) { const a = Math.abs(x); if (a <= 0.3) return x; const y = 0.3 + 0.42 * Math.tanh((a - 0.3) / 0.42); return x < 0 ? -y : y; }
@@ -44,6 +59,7 @@ class Master extends AudioWorkletProcessor {
       else if (q === 0) for (let i = 0; i < n; i++) { l[i] += this.shave(a[i]); r[i] += this.shave(b[i]); }
       else for (let i = 0; i < n; i++) { l[i] += a[i]; r[i] += b[i]; }
     }
+    if (this.meter) this.measure(inputs, n, [1, world, music, talk, 1]);
     this.world = world; this.music = music; this.talk = talk;
     // Slow levelling. Gentle by default. Night mode pulls quiet and loud together.
     let s = 0; for (let i = 0; i < n; i += 2) s += l[i] * l[i] + r[i] * r[i]; s /= n;
@@ -84,13 +100,15 @@ export interface Master {
   mono(on: boolean): void;
 }
 
-export async function createMaster(ac: BaseAudioContext): Promise<Master> {
+/** `meter` receives, ten times a second, the mean power of the five inputs in three bands and the time. Used by tools/audio only. */
+export async function createMaster(ac: BaseAudioContext, meter?: (levels: Float32Array) => void): Promise<Master> {
   const make = () => new GainNode(ac, { channelCount: 2, channelCountMode: 'explicit' });
   const inputs = [make(), make(), make(), make(), make()], [loud, world, music, voice, ui] = inputs;
   try {
     const url = URL.createObjectURL(new Blob([PROCESSOR], { type: 'text/javascript' }));
     try { await ac.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
-    const node = new AudioWorkletNode(ac, 'kom-master', { numberOfInputs: 5, numberOfOutputs: 1, outputChannelCount: [2] });
+    const node = new AudioWorkletNode(ac, 'kom-master', { numberOfInputs: 5, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { meter: !!meter } });
+    if (meter) node.port.onmessage = (e) => meter(e.data);
     inputs.forEach((input, i) => input.connect(node, 0, i));
     const set = (name: string, on: boolean) => { node.parameters.get(name)!.value = on ? 1 : 0; };
     return { loud, world, music, voice, ui, output: node, night: (on) => set('night', on), mono: (on) => set('mono', on) };

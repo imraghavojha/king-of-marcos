@@ -93,7 +93,7 @@ def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=
         pick = lambda p, w: (p[:, 1] > low - 0.05) & (p[:, 1] < neck + 0.06) & (w[:, ARM_W].sum(1) < arms) & (w[:, HEAD_W].sum(1) < 0.8)
     else:
         pick = lambda p, w: (((p[:, 1] > low - 0.05) & (w[:, ARM_W].sum(1) < 0.3)) | (w[:, ARM_W].sum(1) >= 0.05)) & (w[:, HAND_W].sum(1) < 0.7) & (p[:, 1] < neck + 0.06) & (w[:, HEAD_W].sum(1) < 0.8)
-    v, f, w = cut_tights(pick, sub)
+    v, f, w = cut_tights(pick, sub); w = np.maximum(relax(w, f, 14, 0.5), 0); w /= w.sum(1, keepdims=True)
     b = relax(v, f, ease, 0.5); b = np.where((np.linalg.norm(b - v, axis=1) < 0.03)[:, None], b, v); n = normals(b, f)
     n = unit(relax(n, f, 6, 0.5))
     f_ = lambda q: np.broadcast_to(q(b, w) if callable(q) else q, len(b)).astype(float)
@@ -114,7 +114,7 @@ def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=
 
 
 def trousers(lo, hi, low=0.035, high=1.03, grow=0.03, sub=2, flare=0.012, stiff=12, bend=1.6, frames=22):
-    v, f, w = cut_tights(lambda q, w: (q[:, 1] < high + 0.05) & (q[:, 1] > low - 0.02) & (w[:, ARM_W].sum(1) < 0.05) & (w[:, [INDEX[b + S] for b in ('foot', 'toe') for S in 'LR']].sum(1) < 0.75), sub)
+    v, f, w = cut_tights(lambda q, w: (q[:, 1] < high + 0.05) & (q[:, 1] > low - 0.02) & (w[:, ARM_W].sum(1) < 0.05) & (w[:, [INDEX[b + S] for b in ('foot', 'toe') for S in 'LR']].sum(1) < 0.75), sub); w = np.maximum(relax(w, f, 8, 0.5), 0); w /= w.sum(1, keepdims=True)
     b = relax(v, f, 5, 0.5); n = unit(relax(normals(b, f), f, 5, 0.5)); y = b[:, 1]
     # Straight legs: the cloth hangs from the calf muscle instead of following the ankle in. It stacks a little on the shoe.
     loose = flare * smooth(0.48, 0.12, y) + 0.012 * smooth(0.2, 0.07, y); L = np.full(len(b), lo) + loose; H_ = hi + loose + 0.01 * np.exp(-((y - 0.1) / 0.05) ** 2) + 0.006 * np.exp(-((y - 0.48) / 0.08) ** 2)
@@ -371,7 +371,7 @@ def widen(w):
 def twist(v, w):
     for S in "LR":
         t = np.clip((along(v, S) - 0.25) / 0.6, 0, 1); f = w[:, B.INDEX["forearm" + S]].copy()
-        w[:, B.INDEX["twist" + S]] += f * t; w[:, B.INDEX["forearm" + S]] = f * (1 - t)
+        w[:, B.INDEX["twist" + S]] += f * t; w[:, B.INDEX["forearm" + S]] = f * (1 - t); w = B.shoulder(v, w, S)
     return w
 
 

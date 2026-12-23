@@ -4,12 +4,12 @@
  "slug": "landmark-villa-c40432",
  "panels": 107,
  "triangles": {
-  "near": 4816,
-  "glass": 0,
+  "near": 9386,
+  "glass": 24,
   "inside": 0,
   "far": 220
  },
- "raw": 359912,
- "gzip": 81724,
+ "raw": 668113,
+ "gzip": 81616,
  "notes": []
 }

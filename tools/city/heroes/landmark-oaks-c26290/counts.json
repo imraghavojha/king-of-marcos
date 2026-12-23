@@ -2,14 +2,14 @@
  "key": "oaks-c26290",
  "group": "river",
  "slug": "landmark-oaks-c26290",
- "panels": 41,
+ "panels": 48,
  "triangles": {
-  "near": 2836,
-  "glass": 0,
+  "near": 6153,
+  "glass": 34,
   "inside": 0,
   "far": 78
  },
- "raw": 202944,
- "gzip": 47431,
+ "raw": 430270,
+ "gzip": 55690,
  "notes": []
 }

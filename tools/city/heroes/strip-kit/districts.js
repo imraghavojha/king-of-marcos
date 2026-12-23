@@ -41,16 +41,33 @@ export async function install(ctx, city, area = '') {
     places.set(id, { slug, site, lamps, power, broken, refresh });
   }
   let live;
+  // The time arrives in the first simulation snapshot and can change on
+  // checkpoint restore. An out-of-season bake blocks the brighter sky.
+  const rooms = [...places.values()].filter((p) => p.power.length === 2);
+  const syncRooms = () => {
+    const h = ctx.environment.hour;
+    for (const p of rooms) {
+      const active = p.slug === 'strip-tapo' ? h > 17.8 || h < 6.5 : h >= 6.5 && h < 8.6;
+      const state = active ? Number(live) : -1;
+      if (p.state === state) continue;
+      if (active) render.probes.add(p.slug, p.power[state]);
+      else render.probes.remove(p.slug);
+      p.state = state;
+    }
+  };
+  const stop = rooms.length
+    ? render.addPass({ name: 'District probes', stage: 'beforeOpaque', render: syncRooms })
+    : null;
   function setPower(on) {
-    for (const [id, { lamps, site, broken, slug, power }] of places) {
+    for (const [id, { lamps, site, broken }] of places) {
       city.light(id, +on);
       lamps.forEach((lamp, i) => {
         const l = site.lights[i];
         lamp.set({ candela: broken.has(l.panel) || (!on && l.grid) ? 0 : l.candela });
       });
-      if (live !== on && power.length === 2) render.probes.add(slug, power[+on]);
     }
     live = on;
+    syncRooms();
   }
   setPower(true);
   return {
@@ -78,6 +95,7 @@ export async function install(ctx, city, area = '') {
         p.lamps.forEach((l) => l.remove());
         if (p.power.length) render.probes.remove(p.slug);
       }
+      stop?.();
       fittings.dispose();
       clearSeam?.();
     },

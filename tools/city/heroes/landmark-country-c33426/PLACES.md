@@ -6,4 +6,5 @@ World metres, east / up / south. Foot positions unless specified.
 
 | Place | X | Y | Z |
 |---|---:|---:|---:|
+| Stair landing | 3295.159 | -28.26 | -378.147 |
 | Approach | 3300.862 | -31.536 | -372.585 |

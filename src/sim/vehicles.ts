@@ -51,9 +51,9 @@ function clearFootprint(g: Game, v: Game['s']['vehicles'][number]) {
     }
   }
 }
-export function enter(g: Game, p: PlayerState) {
-  if (p.vehicle !== null || !p.health) return;
-  let best = Infinity;
+export function enter(g: Game, p: PlayerState, apply=true) {
+  if (p.vehicle !== null || !p.health) return false;
+  let best = Infinity, selected=-1;
   for (const v of g.s.vehicles) {
     const h = handling[v.kind],
       d = dist(p.position, v.position);
@@ -65,11 +65,13 @@ export function enter(g: Game, p: PlayerState) {
       d < best &&
       !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], v.position[0], v.position[1] + 1, v.position[2])
     ) {
-      p.vehicle = v.id;
+      selected = v.id;
       best = d;
     }
   }
-  if (p.vehicle !== null) {
+  if (selected<0)return false;
+  if (apply) {
+    p.vehicle=selected;
     g.s.vehicles[p.vehicle].occupants.push(p.id);
     // A vault target is in world space. It cannot survive boarding or the
     // last step of a climb would snap a departing passenger back across town.
@@ -83,6 +85,7 @@ export function enter(g: Game, p: PlayerState) {
     delete p.deck;
     p.swimming = false;
   }
+  return true;
 }
 export function exit(g: Game, p: PlayerState) {
   if (p.vehicle === null) return;

@@ -4,12 +4,12 @@ from kit import *
 from mathutils.geometry import tessellate_polygon
 
 shop = {
-    "burger": ("IN-N-OUT BIRGER", "paint#dd352e!0.12", white, "ff4531", (-14, 17)),
-    "chicken": ("Chick-fil-E", "paint#c62c35!0.1", "brickRed#934c3b", "f44338", (11, 21)),
-    "coffee": ("SHIPLEY'S DONOTS", "paint#f36831!0.14", "brickTan#bd9376", "ff9831", (-11, 14)),
-    "drive": ("SONIK", "paint#f6c64a!0.12", "seamMetal#ced2d1", "ffb934", (-9, 18)),
-    "exxen": ("Exxen", "paint#e53432!0.11", cream, "ff6050", (-12, 19)),
-    "stripes": ("7-ELevan".upper(), "paint#39a973!0.12", "brickTan#bf946e", "79ff9d", (-16, 19)),
+    "burger": ("paint#dd352e!0.12", white, "ff4531", (-14, 17)),
+    "chicken": ("paint#c62c35!0.1", "brickRed#934c3b", "f44338", (11, 21)),
+    "coffee": ("paint#f36831!0.14", "brickTan#bd9376", "ff9831", (-11, 14)),
+    "drive": ("paint#f6c64a!0.12", "seamMetal#ced2d1", "ffb934", (-9, 18)),
+    "exxen": ("paint#e53432!0.11", cream, "ff6050", (-12, 19)),
+    "stripes": ("paint#39a973!0.12", "brickTan#bf946e", "79ff9d", (-16, 19)),
 }
 
 
@@ -54,6 +54,12 @@ def canopy(g, ring, color, gas):
         x, y = at(u, 0)
         p = g.block("island post", x, y, g.base - 0.4, 0.29, 0.29, top - g.base, white, "steelColumn", a=ang)
         cap = g.rect("pump canopy", x, y, top, r - l, w, 0.49, white, "roof", 1, "steelDeck", ang)
+        if g.folder.name == "strip-stripes" and l <= 0 < r:
+            name = json.loads((ROOT / "refs/shots/strip/critic/signs.json").read_text())["canopy"]
+            for q in [-1, 1]:
+                g.label(
+                    cap, name, *at(u, q * (w / 2 + 0.062)), top - 0.26, 2.26, 0.24, white, ang + (pi if q == 1 else 0)
+                )
         for v in [-1, 1]:
             g.add(cap, *at(u, v * w / 2), top - 0.28, r - l, 0.063, 0.27, color, ang)
             g.add(cap, *at(u, v * w * 0.33), top - 0.52, 1.7, 0.29, 0.055, cool, ang)
@@ -64,13 +70,20 @@ def canopy(g, ring, color, gas):
                 for j in range(4):
                     g.add(p, *at(u + v * 0.95 + (j - 1.5) * 0.135, s * 0.27), 1, 0.11, 0.02, 0.075, brass, ang)
             if gas:
+                X, Y = at(u + v * 1.68, 0)
+                g.rod(p, (X, Y, 0.11), (X, Y, 1.0), 0.091, brass, 10)
+                g.rod(p, (X, Y, 0.769), (X, Y, 0.848), 0.093, black, 10)
+
                 for j in range(10):
 
                     def tube(i):
                         return (*at(u + v * (1.32 + 0.5 * sin(i * pi / 10)), 0), 1.27 - i * 0.08)
 
                     g.rod(p, tube(j), tube(j + 1), 0.027, black, 5)
-        g.add(p, x, y, 0.04, 3.68, 1.11, 0.27, stone, ang, 0.07)
+        g.add(p, x, y, -0.067, 3.49, 1.11, 0.48, stone, ang, 0.07)
+        for q in [-1, 1]:
+            X, Y = at(u + q * 1.68, 0)
+            g.rod(p, (X, Y, -0.56), (X, Y, 0.17), 0.548, stone, 14)
         g.light(x, y, top - 0.68, "d5edff", 355, 9, 0.02, cap)
     g.mark("Canopy " + str(len(g.places)), *center)
 
@@ -78,7 +91,8 @@ def canopy(g, ring, color, gas):
 def build(folder):
     g = Site(folder)
     code = folder.name[6:]
-    brand, color, mat, light, post = shop[code]
+    color, mat, light, post = shop[code]
+    brand = g.info["name"]
     gas = code in ("exxen", "stripes")
     ring = g.footprints[0]
     z = 0.144
@@ -103,7 +117,9 @@ def build(folder):
             P, Q = [tuple(u + (v - u) * k / count for u, v in zip(A, B)) for k in [i, i + 1]]
             x, y = [(u + v) / 2 for u, v in zip(P, Q)]
             door = j in door_edges and i == count // 2
-            window = L / count > 1.3 and (cos(a) > 0.12 or abs(cos(a)) < 0.2 and i % 3 != 2)
+            window = L / count > 1.3 and (
+                cos(a) > 0.12 or abs(cos(a)) < 0.2 and i % 3 != 2 or (cos(a) < -0.93 and i % 3 == 1)
+            )
             p = g.bay(
                 "Entrance" if door else "bay",
                 P,
@@ -128,6 +144,31 @@ def build(folder):
                 if j == door_edges[0]:
                     g.add(p, x, y, h + 0.94, 5.88, 0.36, 1.43, navy, a, 0.06)
                     g.label(p, brand, x - sin(a) * 0.22, y + cos(a) * 0.22, h + 0.98, 5.39, 0.69, color, a + pi)
+            if not door:
+                # Two-tone tiled dado, trim rail and recessed rear display shelving
+                # break up the service wall seen through the front windows.
+                def inset(t):
+                    return x + t * sin(a), y - t * cos(a)
+
+                g.add(p, *inset(0.134), z + 0.242, L / count, 0.039, 0.48, "woodFloor#75452f@0.04", a)
+                g.add(p, *inset(0.156), z + 0.495, L / count, 0.031, 0.056, steel, a)
+                if not window and L / count > 2:
+                    g.add(p, *inset(0.135), z + 1.68, L / count * 0.78, 0.047, 1.48, "paint#453c35@0.02", a)
+                    for k in range(3):
+                        g.add(p, *inset(0.298), z + 1.07 + 0.426 * k, L / count * 0.812, 0.38, 0.059, oak, a, 0.012)
+                        for l in range(6):
+                            u = (l - 2.5) * 0.105 * L / count
+                            g.add(
+                                p,
+                                x + u * cos(a) + 0.28 * sin(a),
+                                y + u * sin(a) - 0.28 * cos(a),
+                                z + 1.235 + 0.426 * k,
+                                0.092 * L / count,
+                                0.182,
+                                0.261,
+                                [cream, red, brass, navy][(k * 6 + l) % 4],
+                                a + 0.025 * sin(l),
+                            )
             if not door and i % 2 == 0 and window:
                 g.add(
                     p,
@@ -209,14 +250,33 @@ def build(folder):
                 )
         if not gas and code != "drive":
             for k in [0, 1]:
-                u, v = x + 8.25, y + 2.3 + 2.61 * k
+                u, v = x + 8.25 + 0.076 * cos(3 * j + k), y + 2.3 + 2.61 * k + 0.05 * sin(j - k)
+                turn = 0.075 * sin(j * 5 + k * 3)
                 if code == "chicken" and u > 9:
                     continue
                 t = g.block("table", u, v, z, 0.29, 0.29, 0.75, steel, "woodPost", "partition", inside=1)
-                g.add(t, u, v, 0.93, 1.38, 0.9, 0.08, oak, bevel=0.03)
+                g.add(t, u, v, 0.93, 1.38, 0.9, 0.08, oak, turn, 0.031)
+                g.add(t, u, v, 0.899, 1.381, 0.901, 0.014, steel, turn)
+                g.add(t, u + 0.39, v + 0.16, 0.994, 0.23, 0.191, 0.05, navy, turn, 0.019)
+                g.add(t, u + 0.39, v + 0.16, 1.08, 0.192, 0.051, 0.126, cream, turn, 0.018)
                 for s in [-1, 1]:
                     g.add(t, u, v + 0.81 * s, 0.46, 1.4, 0.47, 0.61, navy, bevel=0.035)
                     g.add(t, u, v + 1.01 * s, 0.85, 1.4, 0.12, 0.79, red, bevel=0.04)
+                    g.add(t, u, v + 0.773 * s, 0.765, 1.386, 0.404, 0.119, "paint#963d39", bevel=0.046)
+                    g.add(t, u, v + 0.954 * s, 1.193, 1.35, 0.022, 0.014, cream)
+                    for seam in [-0.45, 0, 0.45]:
+                        g.add(t, u + seam, v + 0.946 * s, 0.997, 0.013, 0.012, 0.353, "paint#792e27")
+                    for n in range(5):
+                        g.add(
+                            t,
+                            u + 0.42 * cos(9 * n + j),
+                            v + 0.574 * s,
+                            0.775 + n * 0.003,
+                            0.045 + 0.011 * n,
+                            0.005,
+                            0.011,
+                            "paint#c17a5a",
+                        )
         if gas:
             u = 3.54
             p = g.block("cold case", u, j * 2.07 - 2, z, 1.07, 1.99, 1.86, black, "metalSheet", "partition", inside=1)

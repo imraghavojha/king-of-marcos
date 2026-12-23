@@ -31,9 +31,27 @@ class Flight {
   stuck=false;
   id=0;
   trail=0;
+  angle=0; spin=0; yaw=0; contact=0;
 }
 
-const axis=new T.Vector3(0,1,0);
+const axis=new T.Vector3(0,1,0), forward=new T.Vector3(0,0,-1);
+const thrown=['grenade','dynamite','propane','rocket'] as const;
+type Thrown=typeof thrown[number];
+const massMotion:Record<Thrown,{radius:number;spin:number;rebound:number}>={
+  grenade:{radius:.034,spin:10.4,rebound:.39},
+  dynamite:{radius:.046,spin:6.6,rebound:.21},
+  propane:{radius:.26,spin:2.35,rebound:.12},
+  rocket:{radius:.033,spin:4.8,rebound:0},
+};
+
+// The weapon loader can install the final LODs after the first frame. The
+// instance batch borrows the hand model's geometry and already-uploaded maps.
+function bodyOf(models:Armory,kind:Thrown):T.Mesh {
+  const part=models[kind==='rocket'?'firework':kind].getObjectByName('body')!;
+  if(part instanceof T.Mesh)return part;
+  const lod=part.children.find(o=>o instanceof T.LOD) as T.LOD;
+  return lod.levels[0].object as T.Mesh;
+}
 
 export class Flights {
   private readonly slots: Flight[];
@@ -44,9 +62,13 @@ export class Flights {
   private readonly pos: Vec3=[0,0,0];
   private readonly dir: Vec3=[0,0,0];
   private readonly ctx: ClientContext;
+  private readonly models:Armory;
+  private readonly normal=new T.Vector3();
+  private readonly tankSpin=new Float32Array(64);
+  private readonly lastTank=Array.from({length:64},()=>new T.Vector3());
 
   constructor(ctx: ClientContext, models:Armory) {
-    this.ctx=ctx;
+    this.ctx=ctx;this.models=models;
     const n=ctx.tier==='low'?384:1152;
     this.slots=Array.from({length:n},()=>new Flight());
     const make=(geometry:T.BufferGeometry,color:number,vertexColors=false)=>{
@@ -56,8 +78,8 @@ export class Flights {
       ctx.scene.add(mesh);
       return mesh;
     };
-    const carried=(id:'propane'|'dynamite')=>{
-      const body=models[id].getObjectByName('body') as T.Mesh;
+    const carried=(id:Thrown)=>{
+      const body=bodyOf(models,id);
       const mesh=new T.InstancedMesh(body.geometry,body.material,n);
       mesh.frustumCulled=false;mesh.count=0;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -75,12 +97,11 @@ export class Flights {
     this.meshes={arrow:dart,bolt:dart,propane:carried('propane'),dynamite:carried('dynamite'),boulder:make(stone,0x817669),
       firePot:make(new T.LatheGeometry([new T.Vector2(0,-.14),new T.Vector2(.105,-.11),new T.Vector2(.14,.03),
         new T.Vector2(.055,.111),new T.Vector2(.061,.14)],12),0xa54c25),
-      grenade:make(new T.IcosahedronGeometry(.052,1),0x565631),
-      rocket:make(new T.CylinderGeometry(.029,.042,.41,9),0xc44b32)};
+      grenade:carried('grenade'),rocket:carried('rocket')};
   }
 
   reset(){
-    this.cursor=0;
+    this.cursor=0;this.tankSpin.fill(0);
     for(const f of this.slots)f.age=-1;
     for(const mesh of Object.values(this.meshes)){mesh.count=0;mesh.visible=false;}
   }
@@ -92,14 +113,18 @@ export class Flights {
     f.pos.fromArray(e.origin); f.vel.fromArray(e.velocity);
     f.stuck=false; f.age=f.trail=0;
     f.kind=e.kind==='grenade' && (released==='propane'||released==='dynamite')?released:e.kind;
+    f.yaw=Math.atan2(-f.vel.x,-f.vel.z);f.angle=f.contact=0;
+    const profile=massMotion[f.kind as Thrown];
+    f.spin=(profile?.spin??4)*(.94+((e.id*17)%11)*.012);
   }
 
   // The wire has no terminal projectile id. Snap only a close, matching trajectory.
-  land(pos: Vec3, exploded: boolean) {
+  land(pos: Vec3, exploded: boolean, kind?:EventOf<'explosion'>['kind']) {
     let best: Flight | undefined;
     let distance=exploded?6.25:1.44;
     for (const f of this.slots) {
       if (f.age<0 || f.stuck || exploded===(f.kind==='arrow'||f.kind==='bolt')) continue;
+      if(kind && f.kind!==(kind==='firework'?'rocket':kind))continue;
       const d=this.unit.fromArray(pos).distanceToSquared(f.pos);
       if (d<distance) { distance=d; best=f; }
     }
@@ -124,10 +149,23 @@ export class Flights {
         this.unit.copy(f.vel).normalize().toArray(this.dir);
         f.pos.toArray(this.pos);
         const hit=this.ctx.world.raycast(this.pos,this.dir,f.vel.length()*dt);
-        if (hit) { f.pos.fromArray(hit.point); f.stuck=true; }
+        if (hit) {f.pos.fromArray(hit.point);f.stuck=true;}
         else f.pos.addScaledVector(f.vel,dt);
-        const ground=0;
-        if (!this.ctx.level && f.pos.y<=ground) { f.stuck=true; f.pos.y=ground; }
+        if (!this.ctx.level && f.pos.y<=0) { f.stuck=true; f.pos.y=0; }
+        const profile=massMotion[f.kind as Thrown];
+        if (f.stuck && profile?.rebound) {
+          // A visual contact can precede its authoritative explosion by a tick.
+          // Never delay the blast or produce an extra gameplay impact.
+          const normal=hit?this.normal.fromArray(hit.normal).normalize():this.normal.set(0,1,0);
+          if(normal.dot(f.vel)>0)normal.negate();
+          const approach=f.vel.dot(normal);
+          f.pos.addScaledVector(normal,profile.radius);
+          f.vel.addScaledVector(normal,-approach).multiplyScalar(.58).addScaledVector(normal,-approach*profile.rebound);
+          f.spin*=-.45;f.stuck=false;
+          if(!f.contact)f.contact=f.age;
+        }
+        if(f.contact && f.age-f.contact>.26){f.age=-1;continue;}
+        f.angle+=f.spin*dt;
         if (f.stuck && !dart) { f.age=-1; continue; }
         if (f.kind==='dynamite' && (f.trail-=dt)<=0) {
           f.trail+=.039;
@@ -144,22 +182,42 @@ export class Flights {
         }
       }
       d.position.copy(f.pos);
-      d.quaternion.setFromUnitVectors(axis,this.unit.copy(f.vel).normalize());
-      if (!dart && f.kind!=='rocket') d.rotateX(f.age*(f.kind==='propane'?2.3:f.kind==='dynamite'?7:4));
-      if (f.kind==='propane') d.translateY(.26);
+      if (f.kind==='rocket') {
+        d.quaternion.setFromUnitVectors(forward,this.unit.copy(f.vel).normalize());
+        d.rotateZ(f.angle);
+      } else if (dart) d.quaternion.setFromUnitVectors(axis,this.unit.copy(f.vel).normalize());
+      else d.rotation.set(-f.angle,f.yaw,.23*Math.sin(f.angle*.7),'YXZ');
+      if (f.kind==='propane') {d.translateY(.265);d.translateZ(-.1);}
+      if (f.kind==='grenade')d.translateY(-.01);
       d.scale.set(1,f.kind==='bolt'?.56:1,1);
       d.updateMatrix();
       const mesh=this.meshes[f.kind];
       mesh.setMatrixAt(mesh.count++,d.matrix);
     }
     const tanks=this.ctx.snapshot?.tanks;
-    if(tanks) for(const tank of tanks) {
+    if(tanks) for(let i=0;i<tanks.length&&i<this.tankSpin.length;i++) {
+      const tank=tanks[i];
       const mesh=this.meshes.propane;
       if(mesh.count===mesh.instanceMatrix.count)break;
       d.position.fromArray(tank.position);
-      d.position.y+=.26;d.scale.setScalar(1);
-      d.rotation.set(0,Math.atan2(tank.velocity[0],tank.velocity[2]),0);d.updateMatrix();
+      const last=this.lastTank[i],moved=d.position.distanceTo(last);
+      const previous=this.ctx.previous?.tanks?.[i];
+      if(previous&&moved<1.2)d.position.lerp(this.unit.fromArray(previous.position),1-this.ctx.alpha);
+      if(moved>1.2)this.tankSpin[i]=0;
+      else this.tankSpin[i]+=Math.hypot(d.position.x-last.x,d.position.z-last.z)*2.05;
+      last.copy(d.position);
+      d.scale.setScalar(1);
+      const speed=Math.hypot(tank.velocity[0],tank.velocity[2]);
+      const tilt=tank.velocity[1]!==0?.48*Math.sin(this.tankSpin[i]):.08*Math.min(1,speed)*Math.sin(this.tankSpin[i]);
+      d.rotation.set(tilt,this.tankSpin[i]*.4,0,'YXZ');
+      d.translateY(.265);d.translateZ(-.1);d.updateMatrix();
       mesh.setMatrixAt(mesh.count++,d.matrix);
+    }
+    for(const kind of thrown){
+      const mesh=this.meshes[kind];
+      if(!mesh.count)continue;
+      const body=bodyOf(this.models,kind);
+      if(mesh.geometry!==body.geometry){mesh.geometry=body.geometry;mesh.material=body.material;}
     }
     for (const k in this.meshes) {
       const mesh=this.meshes[k as Kind];

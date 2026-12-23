@@ -120,7 +120,7 @@ export function hatch(c: MissionContext) {
 
 // The household standard has become a sail. Pull against the wind in a
 // crouch, run to catch it in a lull or have a partner brace it up ahead.
-export function reef(c: MissionContext) {
+export function reef(c: MissionContext, belayed=false) {
   truce(c);
   const g = host(c),
     mem = g.s.counters,
@@ -143,6 +143,9 @@ export function reef(c: MissionContext) {
   const pulling = hands.some((p) => (p.motion?.buttons ?? 0) & Button.use);
   const braced = hands.length > 1 || hands.some((p) => p.stance === 'crouch');
   const metres = cycle < 180 ? 0.88 : braced ? 0.27 : -0.18;
+  // The rider cut loose at the courthouse holds the tail line during
+  // gusts. You still have to haul, but can let go to reach a partner.
+  if (belayed&&!pulling&&cycle>=180) return;
   if (pulling || (cycle >= 180 && !braced)) mem.tack = Math.max(0, t + metres / (30 * 28));
   if (t >= 1) {
     c.act({ setProp: 'sail', active: false });

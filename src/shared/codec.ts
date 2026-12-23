@@ -11,7 +11,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 1;
+export const CODEC_VERSION = 2;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -297,13 +297,13 @@ const PLAYER: Keys<PlayerState> = [
   ['id', uint(3)], ['character', oneOf(CHARACTERS)], ['position', position(512, 7)], ['velocity', vector(256, 6)],
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
-  ['motion', optional(motion)],
+  ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work']))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
   ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)],
 ];
-const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)]];
+const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)], ['startTick', optional(uint(8))]];
 
 /** World-wide values. Fires carry the tick they end on, so a burning fire is not a change. */
 const WORLD: Schema = [
@@ -330,6 +330,7 @@ const EVENT_KINDS: [type: string, schema: Schema][] = [
   ['pickup', [['player', player], ['weapon', oneOf(WEAPONS)]]],
   ['line', [['speaker', text], ['id', text]]],
   ['mission', [['id', text], ['phase', text]]],
+  ['supply', [['player', player], ['reward', oneOf(['heal', 'ammo', 'repair'])], ['amount', float], ['weapon', optional(oneOf(WEAPONS))]]],
 ];
 const EVENT_BITS = 6, EVENT_OTHER = 63;
 const EVENT_INDEX = new Map(EVENT_KINDS.map(([type], i) => [type, i]));

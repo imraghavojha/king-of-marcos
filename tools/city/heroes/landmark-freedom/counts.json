@@ -4,12 +4,12 @@
  "slug": "landmark-freedom",
  "panels": 286,
  "triangles": {
-  "near": 26205,
+  "near": 26211,
   "glass": 8,
   "inside": 0,
   "far": 247
  },
- "raw": 1945512,
- "gzip": 388403,
+ "raw": 1946088,
+ "gzip": 128860,
  "notes": []
 }

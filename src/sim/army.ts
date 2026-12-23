@@ -2,7 +2,7 @@ import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
 import { recover, separate } from './recovery.ts';
 import { pose, changeRole, bossIndex } from './roles.ts';
-import { BOSSES, HOUSES_OF, packLook, stageForDay } from '../shared/look.ts';
+import { BOSSES, HOUSES_OF, bossLook, packLook, stageForDay } from '../shared/look.ts';
 import { teams, utility, tactics, specialStrike } from './specialists.ts';
 import { TICK_DT as dt, UNITS } from '../shared/constants.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
@@ -104,7 +104,7 @@ export function spawn(g: Game, spec: Spawn) {
     v.engine[i] = engine;
     v.yaw[i] = yaw;
     const seed = g.random() & 65535;
-    v.look[i] =
+    v.look[i] = spec.boss==='champion'?bossLook(stageForDay(g.mission.day??0),'champion',spec.role!=='mounted'):
       contingent || spec.boss || g.mission.day !== undefined
         ? packLook(stageForDay(g.mission.day ?? 0), house, spec.boss ? BOSSES.indexOf(spec.boss) : seed)
         : seed;
@@ -468,6 +468,13 @@ export function armyTick(g: Game) {
       a.vy[i] -= 0.6;
       b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
       continue;
+    }
+    if(!a.climb[i]&&!e&&u!==U.cavalry&&w.columns&&a.vy[i]===0){
+      const lip=w.climbExit(x,y,z,q[0]-x,q[2]-z);
+      if(lip){
+        a.wind[i]=a.special[i]=a.detour[i]=a.jam[i]=0;a.paths.delete(i);a.climb[i]=18;
+        a.aimX[i]=lip[0];a.aimY[i]=lip[1];a.aimZ[i]=lip[2];
+      }
     }
     if (a.climb[i]) {
       const ticks = a.climb[i]--;

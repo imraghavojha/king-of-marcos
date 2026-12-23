@@ -4,12 +4,12 @@
  "slug": "landmark-thorpe-c32601",
  "panels": 45,
  "triangles": {
-  "near": 2620,
-  "glass": 0,
+  "near": 6878,
+  "glass": 32,
   "inside": 0,
   "far": 48
  },
- "raw": 187488,
- "gzip": 43285,
+ "raw": 475749,
+ "gzip": 61147,
  "notes": []
 }

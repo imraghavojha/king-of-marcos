@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import { workroom, stageDressing, wardrobe, brush, studio as studioKit } from './workroom.mjs';
 import {
   Site,
@@ -198,8 +199,8 @@ for (let i = 0; i < 4; i++) {
     }
     if (i === 3 && !j) {
       const sign = b.top.at(2.82, -L / 2, 0, PI);
-      sign.sign('Theatre/Canter');
-      sign.text('430 Noon', 0, 0.052, 0.5, 0.71, 0.105);
+      sign.sign('Theatre/Center');
+      sign.text('430 MOON', 0, 0.052, 0.5, 0.71, 0.105);
       s.shot('west-sign', [-68, -0.28, 2.36], [-32, -2.15, 4.3], 44);
     }
   }
@@ -261,8 +262,8 @@ const gate = s.wall('campus wall', [-12, -66], [12, -66], -2.22, 1.26, 'brickTan
 gate.box(0, 0, 1.71, 24.4, 0.97, 0.18, cream);
 const ins = gate.at(0, 0, 0, PI);
 ins.box(0, 0.36, 0.92, 9.15, 0.23, 1.9, 'ashlar#e3daca');
-ins.text('TEXAS SLATE UNIVERSITY', 0, 0.48, 1.18, 8, 0.54, bronze, true);
-ins.text('SAN MARCAS', 0, 0.48, 0.6, 3.15, 0.27, bronze, true);
+ins.text(NAMES['TEXAS STATE UNIVERSITY'], 0, 0.48, 1.18, 8, 0.54, bronze, true);
+ins.text('SAN MARCOS', 0, 0.48, 0.6, 3.15, 0.27, bronze, true);
 s.shot('west', [-60, -0.14, 2.23], [-24, 0, 5.8], 51);
 s.shot('pano060', [-54, 0, 2.14], [-26, 12, 6], 63);
 s.shot('pano120', [-54, 0, 2.14], [-26, -14, 5], 63);
@@ -421,7 +422,7 @@ s.room('booth glass', [-6, -9], [6, -9], gallery, 10.4, black, 1, 0, { hole: [-4
 for (const k of sides) s.room('booth side', [6 * k, -15], [6 * k, -9], gallery, 10.4, black, 1, [1.9, 1.92]);
 slab('projection walkway', -9, -11, 9, -9, gallery, black, 1, inner);
 for (let i = 0; i < 4; i++) {
-  let q = booth.top.at(-4.2 + 2.8 * i, 1.35);
+  let q = booth.top.at(-4.2 + 2.8 * i, 0.82);
   q.box(0, 0, 0.7, 2.55, 0.8, 0.12, bronze);
   q.box(0, 0.24, 1.14, 0.9, 0.09, 0.64, black);
   q.box(0, 0.18, 1.14, 0.83, 0.04, 0.55, 'paint#213349!0.006');
@@ -588,7 +589,7 @@ for (let j = 0; j < 3; j++) {
   for (let i of seq(3)) for (let k of sides) a.box(1.07 * k, 0.071, 0.66 + i * 1.03, 0.97, 0.025, 0.67, 'paint#374e61');
   a.box(0, 0.08, 1.01, 0.71, 0.065, 2.02, wine);
   a.box(0, 0.086, 3.4, 3.93, 0.04, 0.46, bone);
-  a.text(j === 2 ? 'TEXAS SLATE' : 'ARBO', 0, 0.119, 3.4, 3, 0.31, wine, true);
+  a.text(j === 2 ? NAMES['TEXAS STATE'] : NAMES.ARBA, 0, 0.119, 3.4, 3, 0.31, wine, true);
   if (j === 2) for (let i of seq(7)) a.box(-1.8 + i * 0.6, 0.076, 4.51, 0.16, 0.05, 1.67, door);
   brush(a, j, s);
   s.place('Fly ' + j + ' impact', x, y, stage);

@@ -1,4 +1,4 @@
-# 7-Elevan
+# 7-ELEVAN
 
 Survey footprint. Unseen elevations, interiors, sign height, lighting and equipment positions are estimated.
 
@@ -14,3 +14,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Till | 2727.175 | -31.396 | -353.704 |
 | Order here | 2728.6 | -31.424 | -339.148 |
 | Bins | 2741.349 | -31.424 | -352.651 |
+| Access 1 | 2709.0 | -32.22 | -401.0 |
+| Access 2 | 2749.0 | -31.81 | -370.0 |

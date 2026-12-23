@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import { pitched } from './ridge.mjs';
 import { seq, sides, PI, sin, max, min, black, bronze, steel, bone, oak, wine } from '../theatre-center/kit.mjs';
 import {
@@ -67,7 +68,7 @@ export function town({ s, v, q, g, cap, height: H0, H, m, top, dz, level, e }) {
     for (let j of seq(21)) p.box(-11.4 + j * 1.13, 1.34, z - 0.33, 0.059, 3.37, 0.144, steel);
     p.box(6.46, -1.28, 4.47, 7.71, 2.82, 8.94, buff);
     for (let i = 0; i < 9; i++) p.box(10.67 - i * 0.42, 0.6, 4.48, 0.137, 0.83, 8.94, bone);
-    for (let [i, t] of ['SAN', 'MARCAS', 'PUBLIC', 'LIBRARY'].entries())
+    for (let [i, t] of ['SAN', 'MARCOS', 'PUBLIC', 'LIBRARY'].entries())
       p.text(t, 5.2, 0.22, 7.74 - 0.86 * i, t.length * 0.49, 0.64, black);
     pane(p.at(-3.5, -0.69, 4.41), 10.94, 8.22, 7, glass, steel);
     for (let t of [-1, 1]) p.box(-3.46, -0.44, 4.21 + t * 1.69, 10.7, 0.24, 0.217, bone);
@@ -151,7 +152,7 @@ export function town({ s, v, q, g, cap, height: H0, H, m, top, dz, level, e }) {
     g.rod([0, 0.28, 8.75], [0, 1.34, 8.75], 1.13, bone, 20);
     g.rod([0, 1.34, 8.75], [0, 1.46, 8.75], 0.854, slate, 18);
     cross(g.at(0, 1.51, 8.78), 0.66);
-    g.at(8.63, 4).sign('First United/Methodist/Charch');
+    g.at(8.63, 4).sign('First United/Methodist/Church');
     return;
   }
   if (type === 'parish' || type === 'meeting') {
@@ -217,13 +218,34 @@ export function town({ s, v, q, g, cap, height: H0, H, m, top, dz, level, e }) {
     return;
   }
   if (type === 'shop') {
+    if (key === 'shell' || key === 'hollandShop') {
+      const fascia = min(e.len * 0.49, 10.28);
+      for (let k of sides) {
+        const x = k * (fascia - 1.18);
+        q.box(x, 1.52, 1.37, 0.184, 0.25, 2.73, steel);
+        q.box(x, 1.53, 0.53, 0.255, 0.296, 1.07, signal);
+        q.box(k * 2.86, 0.69, 2.711, 1.17, 0.47, 0.069, 'paint#f8eed7!0.23');
+        q.box(k * 1.69, 0.31, 1.51, 0.58, 0.071, 0.842, 'paint#f0ede2');
+        for (let j of seq(4)) q.box(k * 1.69, 0.351, 1.784 - j * 0.114, 0.42, 0.022, 0.043, j % 2 ? slate : signal);
+      }
+      const ice = q.at(-fascia + 2.42, 0.87);
+      ice.box(0, 0, 0.72, 1.55, 0.814, 1.45, 'steel#d6d5cf');
+      ice.box(0, 0.421, 0.63, 1.41, 0.079, 1.071, slate);
+      for (let k of sides) {
+        ice.box(k * 0.342, 0.49, 0.64, 0.646, 0.072, 0.956, 'steel#b6bdc2');
+        ice.box(k * 0.064, 0.548, 0.667, 0.037, 0.044, 0.193, black);
+      }
+      letters(ice, 'ICE', 0.441, 1.31, 0.69, signal);
+      for (let u of [-0.78, 0.78]) q.box(u, 0.324, 1.95, 0.285, 0.043, 0.146, 'paint#edba39');
+      for (let j of seq(4)) q.box(-1.133 + j * 0.751, 0.209, 2.549, 0.653, 0.052, 0.114, j % 2 ? signal : bone);
+    }
     if (key === 'center') {
       for (const [x, word] of [
-        [-24, 'TORO RAMAN'],
-        [-12, 'SHAI YO THAI'.replace('YO', 'YE')],
-        [0, "ZEN'S PIZZO"],
-        [12, 'UMAMI SUSHU'],
-        [24, 'MOCHAS & JAVOS'],
+        [-24, NAMES['TORO RAMEN']],
+        [-12, NAMES['SHAI YO THAI']],
+        [0, NAMES["ZEN'S PIZZA"]],
+        [12, NAMES['UMAMI SUSHI']],
+        [24, NAMES['MOCHAS & JAVAS']],
       ]) {
         const p = q.at(x, 0);
         p.box(0, 0.45, 3.66, 11.86, 1.58, 1.12, 'paint#593b3a');

@@ -4,12 +4,12 @@
  "slug": "landmark-pointe",
  "panels": 107,
  "triangles": {
-  "near": 19339,
-  "glass": 8,
+  "near": 21373,
+  "glass": 228,
   "inside": 0,
   "far": 82
  },
- "raw": 1343316,
- "gzip": 269828,
+ "raw": 1493911,
+ "gzip": 88490,
  "notes": []
 }

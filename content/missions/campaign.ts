@@ -9,14 +9,22 @@
  */
 export type Captain = 'pilgrims' | 'redBoar' | 'orsola' | 'guild';
 export interface Campaign {
-  freed?: Partial<Record<'kitchen' | 'stadium' | 'square', boolean>>;
+  freed?: Partial<Record<'kitchen' | 'stadium' | 'square' | 'court' | 'theatre' | 'river' | 'binder', boolean>>;
   captains?: Partial<Record<Captain, 'fighting' | 'dead' | 'paroled'>>;
   bus?: 'loop' | 'relief';
   car?: 'home' | 'lost';
   sky?: 'closed' | 'thread';
 }
 
+// Record the cues the earlier missions actually send. See their finish
+// actions. These flags are set on the winning timeline only.
+const returns: Partial<Record<string,keyof NonNullable<Campaign['freed']>>>={
+  'meal/load':'kitchen','stadium/encore':'stadium','front/coats':'court',
+  'rope/bank':'river','actors/rope':'theatre','stacks/safe':'binder',
+};
 export function record(state: Campaign, signal: string): Campaign {
+  const place=Object.hasOwn(returns,signal)?returns[signal]:undefined;
+  if(place)return {...state,freed:{...state.freed,[place]:true}};
   const [subject, result] = signal.split('/');
   if (
     (subject === 'pilgrims' || subject === 'redBoar' || subject === 'orsola' || subject === 'guild') &&

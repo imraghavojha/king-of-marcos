@@ -4,12 +4,12 @@
  "slug": "landmark-woods",
  "panels": 144,
  "triangles": {
-  "near": 11024,
+  "near": 11032,
   "glass": 0,
   "inside": 0,
   "far": 44
  },
- "raw": 769672,
- "gzip": 144071,
+ "raw": 770438,
+ "gzip": 37589,
  "notes": []
 }

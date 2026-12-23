@@ -18,13 +18,16 @@ import { generate, type Site } from './grammar.ts';
 import overrides from './overrides.json' with { type: 'json' };
 import { buildHero, heroSlugs } from './hero.ts';
 import { checkBuilding, packTile } from './pack.ts';
-import type { Source } from './style.ts';
+import { profileOf } from './places.ts';
+import { likeness, styleFor, type Place, type Source } from './style.ts';
+import { loadHeight } from '../../../src/shared/height.ts';
 
 const root = new URL('../../../', import.meta.url), path = (p: string) => fileURLToPath(new URL(p, root));
 const json = async <T>(p: string) => JSON.parse(await readFile(path(p), 'utf8')) as T;
 
-export async function loadCity() {
-  const [survey, { roads }] = await Promise.all([json<Source[]>('data/geo/buildings.json'), json<{ roads: { name: string | null; class: string; points: Vec3[] }[] }>('data/geo/roads.json')]);
+/** `heroes` are the ids that authored models replace: they bring their own surroundings. */
+export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
+  const [survey, { roads }] = await Promise.all([json<Source[]>('data/geo/buildings.json'), json<{ roads: { name: string | null; class: string; width: number; tunnel: boolean; points: Vec3[] }[] }>('data/geo/roads.json')]);
   const gone = new Set(overrides.remove), change = overrides.change as Record<string, Partial<Source>>;
   const buildings: Source[] = [
     ...survey.map((b) => ({ ...b, ...change[b.id], underground: b.underground || gone.has(b.id) })),
@@ -57,25 +60,78 @@ export async function loadCity() {
     return odd;
   };
   const court = middles[buildings.findIndex((b) => b.id === 'c33203')];
-  const site = (i: number): Site => {
+  const owner = (px: number, pz: number) => (near.get(key(px, pz)) ?? []).find((j) => !buildings[j].underground && contains(buildings[j].footprint[0], px, pz)) ?? -1;
+
+  // The street edge: distance to the nearest carriageway, less half its width.
+  const lanes = new Map<number, [number, number, number, number, number][]>();
+  for (const road of roads) {
+    if (['footway', 'steps', 'cycleway', 'path', 'service', 'rail'].includes(road.class) || road.tunnel) continue;
+    for (let i = 1; i < road.points.length; i++) {
+      const [p, q] = [road.points[i - 1], road.points[i]], lane: [number, number, number, number, number] = [p[0], p[2], q[0], q[2], road.width / 2];
+      for (let x = Math.floor((Math.min(p[0], q[0]) - 18) / CELL); x <= Math.floor((Math.max(p[0], q[0]) + 18) / CELL); x++) for (let z = Math.floor((Math.min(p[2], q[2]) - 18) / CELL); z <= Math.floor((Math.max(p[2], q[2]) + 18) / CELL); z++) { const at = x + z * 4096, list = lanes.get(at); if (list) list.push(lane); else lanes.set(at, [lane]); }
+    }
+  }
+  const roadGap = (x: number, z: number) => {
+    let least = 99;
+    for (const [ax, az, bx, bz, half] of lanes.get(key(x, z)) ?? []) { const dx = bx - ax, dz = bz - az, t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0), 1); least = Math.min(least, Math.hypot(ax + dx * t - x, az + dz * t - z) - half); }
+    return least;
+  };
+  const field = existsSync(path('assets/built/city/ground/height.bin')) ? loadHeight(await bufferOf(path('assets/built/city/ground/height.bin'))) : null, clear = await missionPoints();
+
+  const facts = (i: number) => {
     const [x, z] = middles[i];
     let best = Infinity, road: Point = [x, z - 1], name = '', highway = false;
     for (let reach = 1; reach < 6 && best > reach * CELL; reach++) for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) for (const s of streets.get(key(x + a * CELL, z + b * CELL)) ?? []) {
       const d = Math.hypot(s.x - x, s.z - z);
       if (d < best) { best = d; road = [s.x, s.z]; name = s.name; highway = s.big; }
     }
-    const square = Math.hypot(x - court[0], z - court[1]);
-    return {
-      road,
-      place: {
-        square, highway, campus: false, area: Math.abs(area(buildings[i].footprint[0] as Point[])),
-        historic: square < 1300 && /Belvin|Hopkins|Burleson|Lindsey|Rogers|San Antonio|MLK|Martin Luther|Scott|Blanco|Moore|North Street|Comanche|Fredericksburg|Guadalupe|LBJ|Pat Garrison|Hutchison|Endicott|Travis|Mitchell/i.test(name),
-        dunbar: /Martin Luther|MLK|Centre|Comal|Valley|Jackman|Herndon/i.test(name),
-      },
-      occupied: (px, pz) => (near.get(key(px, pz)) ?? []).some((j) => j !== i && !buildings[j].underground && contains(buildings[j].footprint[0], px, pz)),
+    const square = Math.hypot(x - court[0], z - court[1]), place: Place = {
+      street: name, square, highway, campus: false, area: Math.abs(area(buildings[i].footprint[0] as Point[])),
+      historic: square < 1300 && /Belvin|Hopkins|Burleson|Lindsey|Rogers|San Antonio|MLK|Martin Luther|Scott|Blanco|Moore|North Street|Comanche|Fredericksburg|Guadalupe|LBJ|Pat Garrison|Hutchison|Endicott|Travis|Mitchell/i.test(name),
+      dunbar: /Martin Luther|MLK|Centre|Comal|Valley|Jackman|Herndon/i.test(name),
     };
+    return { road, place, profile: profileOf(name) };
   };
+  const known = buildings.map((_, i) => facts(i));
+
+  // Neighbours never share window grid, colour and roof all at once. Each house rolls again until it differs.
+  const salts = new Uint8Array(buildings.length), done: ([string, string, string] | null)[] = buildings.map(() => null), beside = new Map<number, number[]>();
+  middles.forEach(([x, z], i) => { const at = key(x, z), list = beside.get(at); if (list) list.push(i); else beside.set(at, [i]); });
+  buildings.forEach((b, i) => {
+    if (b.underground || heroes.has(b.id)) return;
+    const [x, z] = middles[i], others: [string, string, string][] = [];
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const j of beside.get(key(x + a * CELL, z + c * CELL)) ?? []) if (done[j] && Math.hypot(middles[j][0] - x, middles[j][1] - z) < 48) others.push(done[j]!);
+    let least = Infinity;
+    for (let salt = 0; salt < 10 && least > 0; salt++) {
+      const look = likeness(styleFor(b, known[i].place, known[i].profile, salt).style), alike = others.map((o) => o.filter((v, k) => v === look[k]).length), cost = alike.reduce((n, a) => n + (a === 3 ? 100 : a === 2 ? 1 : 0), 0);
+      if (cost < least) { least = cost; salts[i] = salt; done[i] = look; }
+    }
+  });
+
+  const site = (i: number): Site => ({
+    ...known[i], salt: salts[i], owner, roadGap,
+    ground: (x, z) => field?.heightAt(x, z, 'ground') ?? buildings[i].groundY, surface: (x, z) => field?.surfaceAt(x, z, 'ground') ?? 'grass',
+    hasLot: (j) => !heroes.has(buildings[j].id) && known[j].place.area > 38,
+    keepClear: (x, z) => (clear.get(key(x, z)) ?? []).some(([a, b, r]) => Math.hypot(a - x, b - z) < r),
+    occupied: (px, pz) => (near.get(key(px, pz)) ?? []).some((j) => j !== i && !buildings[j].underground && contains(buildings[j].footprint[0], px, pz)),
+  });
   return { buildings, middles, site };
+}
+
+/** Every place a mission puts something, by cell. Fences and yard things stay away from them. */
+async function missionPoints() {
+  const points = new Map<number, [number, number, number][]>(), folder = path('content/missions/');
+  const add = (x: number, z: number, r: number) => { for (let a = Math.floor((x - r) / 40); a <= Math.floor((x + r) / 40); a++) for (let b = Math.floor((z - r) / 40); b <= Math.floor((z + r) / 40); b++) { const at = a + b * 4096, list = points.get(at); if (list) list.push([x, z, r]); else points.set(at, [[x, z, r]]); } };
+  const seen = new Set<unknown>(), walk = (v: unknown, depth: number): void => {
+    if (!v || typeof v !== 'object' || seen.has(v) || depth > 14) return;
+    seen.add(v);
+    if (Array.isArray(v)) { if (v.length === 3 && v.every((n) => typeof n === 'number') && Math.abs(v[0]) > 5) { add(v[0], v[2], 3.2); return; } for (const x of v) walk(x, depth + 1); return; }
+    const o = v as { center?: number[]; radius?: number };
+    if (Array.isArray(o.center) && typeof o.radius === 'number' && o.center.length === 3) add(o.center[0], o.center[2], Math.min(o.radius, 14) + 1.5);
+    for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  for (const name of (await readdir(folder)).filter((n) => /^\d\d-/.test(n))) try { walk(await import(`${folder}${name}/index.ts`), 0); } catch (error) { console.log(`Mission ${name} could not be read, so nothing is kept clear for it: ${(error as Error).message.split('\n')[0]}`); }
+  return points;
 }
 
 const tileOf = ([x, z]: Point) => `${Math.floor(x / CITY_TILE)}_${Math.floor(z / CITY_TILE)}`;
@@ -102,7 +158,7 @@ async function heroMap() {
 
 /** Builds and writes the tiles that fall to this worker, dealt out so each gets a like amount of work. */
 async function build({ part, parts, out, tiles }: Job): Promise<Share> {
-  const { buildings, middles, site } = await loadCity(), heroes = await heroMap();
+  const { buildings, middles, site } = await loadCity(new Set((await heroMap()).keys())), heroes = await heroMap();
   const members = new Map<string, number[]>(), work = new Map<string, number>();
   buildings.forEach((b, i) => {
     const tile = tileOf(middles[i]);

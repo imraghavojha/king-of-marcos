@@ -132,11 +132,30 @@ export default {
       update: outside,
       triggers: [
         { after: 1.2, actions: [{ signal: 'stone/window' }, { blast: 'wall', radius: 3.7 }] },
-        { after: 4, actions: [lines.wake] },
-        { after: 6, enter: 'hall', actions: [{ goto: 'Help next door' }] },
-        { after: 6, enter: 'landingLight', actions: [{ goto: 'Help next door' }] },
-        { after: 8, enter: 'neighbour', actions: [{ goto: 'Help next door' }] },
-        { after: 8, enter: 'stair', actions: [{ goto: 'Take the stairs' }] },
+        {after:3.4,actions:[{goto:'Catch her hand'}]},
+      ],
+    },
+    // The first person up the siege ladder lives downstairs. There is a
+    // second way out through the front door if someone else takes her hand.
+    {
+      id:'Catch her hand',kind:'interact',area:'strand',
+      start:[lines.wake, cue('neighbours/window')],
+      update:outside,
+      triggers:[
+        {enter:'front',actions:[{goto:'Help next door'}]},
+        {enter:'hall',actions:[{goto:'Help next door'}]},
+        {enter:'stairDoor',actions:[{goto:'Take the stairs'}]},
+        {after:22,actions:[{goto:'Back away from the window'}]},
+      ],
+    },
+    {
+      id:'Back away from the window',kind:'script',area:'front',update:outside,
+      triggers:[
+        {after:3,enter:'front',actions:[{goto:'Help next door'}]},
+        {after:3,enter:'hall',actions:[{goto:'Help next door'}]},
+        {enter:'stairDoor',actions:[{goto:'Take the stairs'}]},
+        {after:5,actions:[{spawn:{at:'farLadder',unit:'climber',fixed:true,group:'rungs'}}]},
+        {after:7,actions:[{goto:'Help next door'}]},
       ],
     },
     {
@@ -146,6 +165,7 @@ export default {
       update: outside,
       start: [
         lines.knock,
+        {spawn:{unit:'climber',at:'farLadder',contingent:'guild',fixed:true,group:'rungs'}},
         { person: 'resident', kind: 'neighbour', at: 'tenant', hideAt: 'mat' },
         { spawn: { unit: 'levy', at: 'upperTurn', fixed: true } },
       ],
@@ -153,7 +173,7 @@ export default {
         { used: 'door', actions: [{ goto: 'Brace the frame' }] },
         { enter: 'stair', actions: [{ goto: 'Take the stairs' }] },
         { enter: 'out', actions: [{ goto: 'Silence the car alarm' }] },
-        { after: 45, actions: [{ signal: 'neighbours/window' }, { goto: 'Take the stairs' }] },
+        { after: 45, actions: [{ goto: 'Take the stairs' }] },
       ],
     },
     passage(
@@ -178,7 +198,7 @@ export default {
       update: outside,
       start: [
         enable('door/wedge', false),
-        { spawn: { unit: 'climber', contingent: 'guild', at: 'farLadder', fixed: true } },
+        { ladder: 'kitchen',state:'topple' },
         { setProp: 'unhook', active: true },
       ],
       triggers: [

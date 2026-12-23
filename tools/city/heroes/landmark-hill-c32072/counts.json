@@ -4,12 +4,12 @@
  "slug": "landmark-hill-c32072",
  "panels": 48,
  "triangles": {
-  "near": 3812,
-  "glass": 4,
+  "near": 4200,
+  "glass": 16,
   "inside": 0,
   "far": 94
  },
- "raw": 272672,
- "gzip": 62442,
+ "raw": 298083,
+ "gzip": 33715,
  "notes": []
 }

@@ -4,12 +4,12 @@
  "slug": "landmark-tower-deck",
  "panels": 184,
  "triangles": {
-  "near": 11927,
+  "near": 11982,
   "glass": 0,
   "inside": 0,
   "far": 76
  },
- "raw": 834576,
- "gzip": 153878,
+ "raw": 839854,
+ "gzip": 39821,
  "notes": []
 }

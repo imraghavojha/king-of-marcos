@@ -11,7 +11,7 @@
    "radius": 7,
    "flicker": 0.065,
    "grid": true,
-   "panel": 37
+   "panel": 39
   },
   {
    "position": [
@@ -24,7 +24,7 @@
    "radius": 7,
    "flicker": 0.065,
    "grid": true,
-   "panel": 38
+   "panel": 40
   },
   {
    "position": [
@@ -37,7 +37,7 @@
    "radius": 18,
    "flicker": 0.03,
    "grid": true,
-   "panel": 47
+   "panel": 49
   },
   {
    "position": [
@@ -50,7 +50,7 @@
    "radius": 18,
    "flicker": 0.03,
    "grid": true,
-   "panel": 48
+   "panel": 50
   },
   {
    "position": [
@@ -63,7 +63,7 @@
    "radius": 13,
    "flicker": 0.19,
    "grid": true,
-   "panel": 61
+   "panel": 63
   },
   {
    "position": [
@@ -76,7 +76,7 @@
    "radius": 7,
    "flicker": 0.019,
    "grid": true,
-   "panel": 39
+   "panel": 41
   },
   {
    "position": [
@@ -89,7 +89,7 @@
    "radius": 7,
    "flicker": 0.019,
    "grid": true,
-   "panel": 39
+   "panel": 41
   },
   {
    "position": [
@@ -102,7 +102,7 @@
    "radius": 7,
    "flicker": 0.019,
    "grid": true,
-   "panel": 40
+   "panel": 42
   },
   {
    "position": [
@@ -115,7 +115,7 @@
    "radius": 7,
    "flicker": 0.019,
    "grid": true,
-   "panel": 40
+   "panel": 42
   },
   {
    "position": [
@@ -128,7 +128,7 @@
    "radius": 14,
    "flicker": 0.02,
    "grid": true,
-   "panel": 46
+   "panel": 48
   },
   {
    "position": [
@@ -141,7 +141,7 @@
    "radius": 4,
    "flicker": 0,
    "grid": true,
-   "panel": 60
+   "panel": 62
   },
   {
    "position": [
@@ -154,7 +154,7 @@
    "radius": 6,
    "flicker": 0.024,
    "grid": true,
-   "panel": 62
+   "panel": 64
   }
  ],
  "groups": {},
@@ -193,6 +193,16 @@
    2021.395,
    -26.132,
    -324.112
+  ],
+  "Access 1": [
+   2064.0,
+   -26.44,
+   -389.0
+  ],
+  "Access 2": [
+   1998.0,
+   -26.78,
+   -346.0
   ]
  },
  "routes": [
@@ -375,7 +385,30 @@
    -0.7934073715361897,
    3.8230001146000436,
    2.9600000000000004
+  ],
+  [
+   15,
+   [
+    2037.5,
+    -23.936,
+    -343.007
+   ],
+   -2.36397450257867,
+   2.8935555555555554,
+   2.9600000000000004
+  ],
+  [
+   16,
+   [
+    2022.82,
+    -23.936,
+    -328.553
+   ],
+   -2.36397450257867,
+   2.8935555555555537,
+   2.9600000000000004
   ]
  ],
- "actors": []
+ "actors": [],
+ "metal": []
 }

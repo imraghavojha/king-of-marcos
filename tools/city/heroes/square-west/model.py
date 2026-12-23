@@ -1,8 +1,10 @@
-"""West side, south to north: Nephow's, Dragon's Hair, Cardinal Frame & Ant, Hays Finance, the LBJ Museam, the grey panel building."""
+"""West side, south to north: Nephow's, Dragon's Hair, Cardinal Frame & Ant, Hays Finance, the LBJ Museum, the grey panel building."""
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'buildings'))
+from sign_names import NAMES
 sys.path.insert(0, str(HERE.parent / "square-kit"))
 import furnish as F  # noqa: E402
 import trades as T  # noqa: E402
@@ -15,7 +17,7 @@ g = Block(HERE, [
     Lot("G", 26.55, 33.3, -6.6, 21.15, -1.35, (4.3, 3.9), par=1.0, skin="brickTan#b59a74@0.4", goods=("boxes", "books"), title="Dragon's Hair", wall="paint#6b5a72@0.15", floor="carpet#4b4a52@0.25"),
     Lot("C", 13.6, 26.55, -6.6, 21.2, -.7, (4.2, 3.9), par=1.2, skin=CREAM, goods=("boxes", "books"), title="Cardinal Frame & Ant", wall="paint#e3decf@0.05", floor="woodFloor#9a7146@0.2", escape=True, backdoors=[1.4, 11.4]),
     Lot("H", 4.3, 13.6, -21.3, 21.3, -.15, (4.1, 3.9), par=1.25, skin=RED, goods="tables", title="Hays Finance Corporatian", wall="drywall#d9d2bf@0.1", floor="tileFloor#b5aa98@0.25"),
-    Lot("L", -5.1, 4.3, -21.3, 21.35, .45, (4.0, 3.9), par=1.3, skin=PINK, goods="books", title="LBJ Museam", wall="drywall#e4dfd2@0.03", floor="woodFloor#a77c4f@0.12", cut=.1, escape=True, backdoors=[1.2]),
+    Lot("L", -5.1, 4.3, -21.3, 21.35, .45, (4.0, 3.9), par=1.3, skin=PINK, goods="books", title="LBJ Museum", wall="drywall#e4dfd2@0.03", floor="woodFloor#a77c4f@0.12", cut=.1, escape=True, backdoors=[1.2]),
     Lot("V", -17.9, -5.1, -13.5, 18.5, 1.3, (4.2, 3.6), par=.6, skin=PANEL, title="The Vacant Block", wall="drywall#cfcabd@0.2", floor="concrete#9d988c@0.4", cut=.95, backdoors=[3.0, 10.0], sidewin=[(0, y, 2.4, .5, 3.1) for y in (15, 11, 7)]),
 ])
 L = g.lots
@@ -24,7 +26,7 @@ g.shell({("N", "G"): [7.0, 17.0], ("G", "C"): [5.0, 14.6], ("C", "H"): [7.0, 16.
 for l in L.values():
     g.climb(l)
 g.escape(L["C"], 1); g.escape(L["L"], 1)
-# LBJ Museam: pink brick, four segmental lights, stone cheeks round a deep entrance.
+# LBJ Museum: pink brick, four segmental lights, stone cheeks round a deep entrance.
 l = L["L"]; fr = "paint#2a2724@0.3"
 w = g.front(l, ((1.5, 1.3, .7, 2.9, "win"), (4.6, 1.9, 0, 2.9, "pair"), (7.8, 1.3, .7, 2.9, "win")), skin=[(l.z + 3.05, STONE), (99, "paint#dccbc8@0.35")])
 for i in (0, 2):
@@ -32,8 +34,8 @@ for i in (0, 2):
 g.entrance(l, w[1], fr); g.canopy(l, .2, 9.2, l.z + 3.15, 1.8, "paint#2b2927@0.3", .24)
 g.upstairs(l, (1.75, 3.95, 5.5, 7.6), style="segment", w=1.0, lo=.75, hi=2.75, trim="brickTan#9a8259@0.4", frame="paint#33312f@0.3", hood=.28)
 g.band(l, l.z1 + 1.45, [(0, 0), (.06, 0), (.06, .14), (0, .14)], "ashlar#ded6c8@0.4", 1); g.band(l, l.z1 + .5, [(0, 0), (.06, 0), (.06, .12), (0, .12)], "ashlar#ded6c8@0.4", 1); g.cap(l, "paint#8f8580@0.4")
-g.sign(l, 4.5, l.top + .42, 3.5, 1.1, [("LBJ Museam", .34, .72, "paint#e9e6da", "serif"), ("of", .12, .46, "paint#e9e6da", "serif"), ("San Marcos", .26, .2, "paint#e9e6da", "serif")], "paint#3b3d38@0.2", frame="paint#22231f@0.2", s=1)
-m = M(); g.text(m, "LBJ", l.cx - .1, l.yf + 1.9, l.z + 4.1, .95, "paint#c9a45a@0.2", "slab", extrude=.05); g.text(m, "MUSEAM", l.cx - .6, l.yf + 2.0, l.z + 3.32, .22, "paint#e9e6da", "sans", width=3.6); g.add(m, "gold", g.on(l, 4.6))
+g.sign(l, 4.5, l.top + .42, 3.5, 1.1, [("LBJ Museum", .34, .72, "paint#e9e6da", "serif"), ("of", .12, .46, "paint#e9e6da", "serif"), ("San Marcos", .26, .2, "paint#e9e6da", "serif")], "paint#3b3d38@0.2", frame="paint#22231f@0.2", s=1)
+m = M(); g.text(m, "LBJ", l.cx - .1, l.yf + 1.9, l.z + 4.1, .95, "paint#c9a45a@0.2", "slab", extrude=.05); g.text(m, "MUSEUM", l.cx - .6, l.yf + 2.0, l.z + 3.32, .22, "paint#e9e6da", "sans", width=3.6); g.add(m, "gold", g.on(l, 4.6))
 # Hays Finance: red brick, four white-eared windows, a flat tin shade.
 l = L["H"]; fr = "paint#e9e4d4@0.3"; WH = "ashlar#ddd6c6@0.35"
 w = g.front(l, ((1.6, 2.5, .45, 3.1, "win"), (4.6, 1.7, 0, 3.1, "pair"), (7.6, 2.5, .45, 3.1, "win")), skin="paint#8d3527@0.35")
@@ -63,12 +65,12 @@ g.awning(l, .1, 6.6, l.z + 3.85, .85, 1.4, ("canvas#4b3a66@0.2",), .24); g.sign(
 # Nephow's: long, low, orange stucco with red shades on two faces.
 l = L["N"]; fr = "paint#3a2620@0.3"
 w = g.front(l, ((2.2, 2.8, .55, 3.0, "win"), (6.0, 2.8, .55, 3.0, "win"), (9.4, 1.6, 0, 3.0, "pair"), (12.8, 2.8, .55, 3.0, "win"), (16.6, 2.8, .55, 3.0, "win"), (20.0, 1.6, 0, 3.0, "pair"), (24.0, 2.8, .55, 3.0, "win")))
-for i, t in ((0, "DANCING"), (1, "NEPHOW'S"), (3, "COLD BEER"), (4, "POOL"), (6, "NO COVER")):
+for i, t in ((0, "DANCING"), (1, NAMES["NEPHEW'S"]), (3, "COLD BEER"), (4, "POOL"), (6, "NO COVER")):
     g.lettering(g.shopwindow(w[i], fr, 2, .5, 4, .4), t, .1, .2, "paint#e9b04a", "sans")
 g.entrance(l, w[2], fr); g.entrance(l, w[5], fr, title="Nephow's, second")
 for a, b in ((.5, 4.0), (4.4, 7.8), (11.0, 14.6), (14.9, 18.4), (22.2, 25.8)):
     g.awning(l, a, b, l.z + 3.75, .8, 1.4, ("canvas#a8382a@0.25",), .22)
-g.sign(l, 13.8, l.z + 4.6, 7.4, .85, "NEPHOW'S", "paint#3a2620@0.2", "paint#e9b04a", "fat", "paint#e9b04a"); g.band(l, l.top + .25, [(0, 0), (.1, 0), (.1, .2), (0, .2)], "stucco#d9a07a@0.4"); g.cap(l, "clayTile#a65a3a@0.4")
+g.sign(l, 13.8, l.z + 4.6, 7.4, .85, NAMES["NEPHEW'S"], "paint#3a2620@0.2", "paint#e9b04a", "fat", "paint#e9b04a"); g.band(l, l.top + .25, [(0, 0), (.1, 0), (.1, .2), (0, .2)], "stucco#d9a07a@0.4"); g.cap(l, "clayTile#a65a3a@0.4")
 # The grey panel building beside Hopkins Street: glass below, steel ribs above.
 l = L["V"]; fr = "steel#33322f@0.2"; w = g.front(l, ((2.0, 3.2, .15, 3.1, "win"), (5.1, 1.7, 0, 3.1, "pair"), (8.0, 3.0, .15, 3.1, "win"), (11.2, 2.4, .15, 3.1, "win")), skin="paint#3d3a35@0.3")
 for i in (0, 2, 3):

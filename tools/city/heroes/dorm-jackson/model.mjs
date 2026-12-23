@@ -1,3 +1,4 @@
+import { NAMES } from '../../../../content/names.ts';
 import { notices, striped } from '../dorm-kit/interiors.mjs';
 import { cart } from '../dorm-kit/interiors.mjs';
 import { ceiling } from '../theatre-center/lighting.mjs';
@@ -129,7 +130,7 @@ for (let j = 0; j < 3; j++) {
     for (let v of seq(8)) q.box((u - 3.5) * 0.124, (v - 3.5) * 0.124, 0.84, 0.124, 0.124, 0.025, (u + v) % 2 ? bone : black);
 }
 g.box(10.11, 18.8, 2, 6.91, 0.12, 3.91, 'paint#c9ab6b');
-g.at(10, 18.72, 2, PI).text('TEXAS SLATE', 0, 0.01, 0, 4.9, 0.52, bronze, true);
+g.at(10, 18.72, 2, PI).text(NAMES['TEXAS STATE'], 0, 0.01, 0, 4.9, 0.52, bronze, true);
 for (let x of [-6, 0, 5, 12]) for (let y of [-14, -4, 4, 13]) s.lamp(x, y, z + 3.49, 135, 5);
 for (let j = 0; j < 5; j++) bedroom(s, slabs.at(-1), 'Jackson', j, -5.31, 1.74 + j * 3.65, h, PI / 2);
 for (let j = 0; j < 6; j++) s.lamp(-3.9, -1 + j * 3.7, h + 2.89, 300, 5);
@@ -139,7 +140,7 @@ for (let j = 0; j < 16; j++) {
   wing.face(band, [16.15, -1, 4.23], pt(j), pt(j + 1));
   wing.rod(pt(j), pt(j + 1), 0.19, brick, 5, 0.19, false);
 }
-wing.at(18, 2.61, 0, -PI / 2).sign('Jacksun Hall');
+wing.at(18, 2.61, 0, -PI / 2).sign('Jackson Hall');
 for (let j = 0; j < 3; j++) {
   const q = wing.at(19.81, 4.05 + j * 4.52, -0.71);
   q.rod([0, 0, 0], [0, 0, 1.32], 1.86, buff, 16, 1.88);

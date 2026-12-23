@@ -4,12 +4,12 @@
  "slug": "landmark-supple",
  "panels": 103,
  "triangles": {
-  "near": 11019,
+  "near": 11013,
   "glass": 8,
   "inside": 0,
   "far": 88
  },
- "raw": 832964,
- "gzip": 180962,
+ "raw": 832388,
+ "gzip": 70350,
  "notes": []
 }

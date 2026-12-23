@@ -32,7 +32,7 @@ for j in range(8):
             D(p, x, 6.89, 1.19, 2.89, 0.8, 0.12, stone, bevel=0.025)
         if j == 4:
             D(p, x, 6.948, 2.605, 3.36, 0.065, 0.47, cream)
-            g.label(p, "OUTDOOR CENDER", x, 7.01, 2.605, 3.15, 0.29, black, pi)
+            g.label(p, "OUTDOOR CENTER", x, 7.01, 2.605, 3.15, 0.29, black, pi)
     p = g.block("arcade", l, 10.26, 0.16, 0.48, 0.48, 3.02, brick, "brick")
     D(p, l, 10.26, 3, 0.59, 0.59, 0.24, cream)
     D(p, x, 10.26, 3.06, 3.54, 0.41, 0.24, cream)

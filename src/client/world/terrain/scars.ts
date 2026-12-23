@@ -26,8 +26,9 @@ export class Scars {
   constructor(ctx:ClientContext,h:HeightField){
     this.h=h;
     this.cap=ctx.tier==='low'?512:1536;
-    this.pos=new T.BufferAttribute(new Float32Array(this.cap*per*3),3).setUsage(T.DynamicDrawUsage);
-    this.rgba=new T.BufferAttribute(new Float32Array(this.cap*per*4),4).setUsage(T.DynamicDrawUsage);
+    // add() dirties just the new patch. The rest of the pool stays on the GPU.
+    this.pos=new T.BufferAttribute(new Float32Array(this.cap*per*3),3);
+    this.rgba=new T.BufferAttribute(new Float32Array(this.cap*per*4),4);
     this.geometry.setAttribute('position',this.pos);
     this.geometry.setAttribute('color',this.rgba);
     const indices=[];

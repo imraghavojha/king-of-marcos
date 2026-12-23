@@ -4,12 +4,12 @@
  "slug": "landmark-train",
  "panels": 74,
  "triangles": {
-  "near": 5932,
+  "near": 5959,
   "glass": 8,
   "inside": 0,
   "far": 70
  },
- "raw": 433620,
- "gzip": 99536,
+ "raw": 436211,
+ "gzip": 44668,
  "notes": []
 }

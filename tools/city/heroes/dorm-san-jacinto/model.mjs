@@ -1,3 +1,5 @@
+import {blinds} from '../dorm-kit/cloth.mjs'
+import {vanity} from '../dorm-kit/wash.mjs'
 import { notices, striped } from '../dorm-kit/interiors.mjs';
 import { cart } from '../dorm-kit/interiors.mjs';
 import { ceiling } from '../theatre-center/lighting.mjs';
@@ -154,19 +156,19 @@ pyramid(0, -34, 4.53, 4.33, 1.91);
 b.rod([0, -30, 19.47], [0, -30, 20.17], 0.74, 'corrugated#bab2a9', 8);
 b.rod([0, -30, 20.17], [0, -30, 20.39], 1.03, steel, 8, 0.23);
 s.far.box(0, -30, 9.57, 7, 7, 19.14, stone);
-reception(s, g.at(-6, -17, 0, PI / 2), 'Jacinta');
+reception(s, g.at(-6, -17, 0, PI / 2), 'Jacinto');
 lifts(g.at(6, -17, 0, -PI / 2));
-g.at(-5.6, -35, 0, PI).sign('San Jacinta/Hall');
+g.at(-5.6, -35, 0, PI).sign('San Jacinto/Hall');
 for (let j of seq(4)) {
   const x = [8.32, 5.22, -5.22, -8.32][j];
-  bedroom(s, main, 'Jacinta', j, x, -23.97, h, PI);
+  bedroom(s, main, 'Jacinto', j, x, -23.97, h, PI);
 }
 const u = main.global.at(0, 0, h);
 for (let x of [8.32, 5.22, -5.22, -8.32]) {
   const w = u.at(x, -27.57);
   w.box(0, 0, 1.53, 1.27, 0.14, 1.95, bone);
   w.box(0, 0.08, 1.53, 0.95, 0.1, 1.55, 'paint#6b8396!0.23');
-  for (let j of seq(13)) w.box(0, 0.154, 0.87 + j * 0.116, 0.95, 0.067, 0.041, cream);
+  blinds(w.at(0,.164,.798,PI),.961,1.49,Math.round(Math.abs(x)))
 }
 for (let k of sides) {
   const v = u.at(10.51 * k, -22.01);
@@ -186,8 +188,7 @@ for (let k of sides) {
   for (let i of seq(7))
     for (let j of seq(7))
       bath.box(-1.29 + 0.43 * i, -1.29 + 0.43 * j, 0.017, 0.427, 0.427, 0.034, (i + j) % 2 ? 'tileFloor#692f36' : tile);
-  bath.box(0, -1.16, 0.78, 2.5, 0.53, 0.13, bone);
-  bath.box(0, -1.33, 1.58, 2.1, 0.11, 1.22, 'steel#adb4b1');
+  vanity(bath.at(k*1.345,.078,0,-k*PI/2),'san-jacinto')
   s.place('Suite living ' + k, k * 4.1, -22.73, h);
   s.place('Suite bath ' + k, k * 8.74, -22.23, h);
 }

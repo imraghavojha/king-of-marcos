@@ -1,3 +1,4 @@
+import {inPool,poolLevel} from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
 import type { VehicleState } from '../shared/types.ts';
@@ -218,7 +219,11 @@ export class World implements MovementWorld {
     return this.ground?.wavePush(x, y, z) ?? 0;
   }
   waterHeight(x: number, z: number) {
-    return this.ground?.waterLevel(x, z) ?? -Infinity;
+    return inPool(x,z)?poolLevel:(this.ground?.waterLevel(x, z) ?? -Infinity);
+  }
+  swimDepth(x:number,z:number){
+    // The level portion is 1.10 m deep. The sloping beach stays walkable.
+    return inPool(x,z)?1.05:1.35;
   }
   ladder(x: number, y: number, z: number) {
     return !!this.ladderAt(x, y, z);
@@ -292,6 +297,37 @@ export class World implements MovementWorld {
       }
     }
     return Infinity;
+  }
+  private climbPoint:Vec3=[0,0,0];
+  /** A missing square of a raised deck leaves four possible handholds.
+   * Check the current collision mask for support and headroom. The returned
+   * vector is scratch space and must be copied before the next lookup. */
+  climbExit(x:number,y:number,z:number,dx:number,dz:number){
+    if(!this.columns)return;
+    let best=-Infinity;
+    for(const i of this.underfoot(x,z)){
+      if(this.hp[i]>0||this.hiddenHp.has(i))continue;
+      const {panel:p,c,s}=this.boxes[i];
+      if(p.kind!=='floor'||p.pitch!==0||p.half[1]<.35||p.half[0]>1.6||p.half[2]>1.6)continue;
+      const height=p.center[1]+p.half[1];
+      if(height-y<.6||height-y>1.94)continue;
+      const ux=(x-p.center[0])*c-(z-p.center[2])*s,uz=(x-p.center[0])*s+(z-p.center[2])*c;
+      if(Math.abs(ux)>p.half[0]+.03||Math.abs(uz)>p.half[2]+.03)continue;
+      for(let j=0;j<4;j++){
+        const u=j<2?(j===0?1:-1)*c:(j===2?1:-1)*s,v=j<2?(j===0?-1:1)*s:(j===2?1:-1)*c;
+        const span=(j<2?p.half[0]:p.half[2])+.42-(x-p.center[0])*u-(z-p.center[2])*v;
+        const score=dx*u+dz*v-.2*span;
+        if(span>1.95||score<=best)continue;
+        const X=x+u*span,Z=z+v*span,Y=this.groundHeight(X,Z,height+.16);
+        if(Math.abs(Y-height)>.16||this.blocked(X,Y,Z,.33,1.75)||this.blocked(x,Y,z,.33,1.75))continue;
+        let clear=true;
+        for(let k=1;k<6;k++)if(this.blocked(x+(X-x)*k/6,Y,z+(Z-z)*k/6,.31,1.75)||
+              this.blocked(x,y+(Y-y)*k/6,z,.31,1.75)){clear=false;break}
+        if(!clear)continue;
+        best=score;this.climbPoint[0]=X;this.climbPoint[1]=Y;this.climbPoint[2]=Z;
+      }
+    }
+    if(best!==-Infinity)return this.climbPoint;
   }
   missingRoof(x: number, y: number, z: number) {
     for (const i of this.underfoot(x, z)) {

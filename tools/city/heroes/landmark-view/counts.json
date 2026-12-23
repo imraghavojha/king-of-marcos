@@ -4,12 +4,12 @@
  "slug": "landmark-view",
  "panels": 444,
  "triangles": {
-  "near": 38999,
-  "glass": 8,
+  "near": 41113,
+  "glass": 660,
   "inside": 0,
   "far": 613
  },
- "raw": 2762104,
- "gzip": 558702,
+ "raw": 2949531,
+ "gzip": 177812,
  "notes": []
 }

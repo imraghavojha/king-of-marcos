@@ -2,12 +2,14 @@
 
 ## Build and verification
 
-Run from the repository root after the geo build. The scripts use its pinned Python dependencies. The ten generated files go to `assets/built/city/ground/` and must ship together.
+Run from the repository root after the geo build. Retain the four-band mosaic at `data/raw/naip.npy` as well as `data/geo/`. The scripts use the geo environment. The eleven generated files go to `assets/built/city/ground/` and must ship together.
 
 ```sh
-tools/geo/.venv/bin/python tools/city/ground/build.py
+tools/heavy.sh tools/geo/.venv/bin/python tools/city/ground/build.py
 node --test --experimental-strip-types tools/city/ground/height.test.ts
 node --experimental-strip-types tools/city/ground/check.mjs
+node tools/city/ground/access.mjs
+node tools/city/ground/normals.mjs
 node tools/city/ground/shots.mjs
 node tools/bench/shot.mjs --query 'only=render,terrain,vegetation&tier=low&res=1280x800&hour=14' --size 1280x800 --shots refs/shots/terrain/v2/views.json
 npm run bench -- --query 'only=render,terrain&hour=13&weather=rain&wetness=1' --tiers low,high --frames 120 --path tools/city/ground/sewell.json --out refs/shots/terrain/v2/bench
@@ -19,6 +21,24 @@ The eye rig also accepts `stream`, `concrete`, `asphalt`, `i35`, `deck`, `aquare
 The first texture build downloads only the 1K diffuse, OpenGL normal, packed ARM and displacement JPEGs from Poly Haven. Metadata and verified source images are cached outside the project scripts in `refs/shots/terrain/raw/`. Builds can run offline once these are present. The ground compiler reuses the BC7 encoder in `tools/city/buildings/textures.py`. The 12-layer colour and relief arrays include all 11 mip levels. The fallback expands the 512-pixel mip of the same file in memory. Use `&rawGround` to test this path on hardware that supports BC7.
 
 The street and terrain materials use the renderer's `surface` hook for weather, and the water samples its opaque picture for refraction. When testing terrain in isolation the comparison rig supplies lights and a simple wetness preview. Packed masks and scan data are never fetched from third parties at runtime.
+
+## Street review
+
+The classifier uses visible colour and near-infrared reflectance at 0.6 m, excludes building footprints, fills tree shade from nearby unshadowed ground, and restores surveyed water. The material contours are simplified together to preserve shared edges. Mapped road widths, courtyards, access lanes, walks and planted breaks take precedence. The height file contains 25 cm material runs and a two-metre far field. Near tiles draw the same vector outlines. The street atlas uses the names in `blades.json` and their mast offsets in `props.bin`. Keep those files from the same build.
+
+`forecourts.json` is a data-only export of the seven local `layout` traces in the strip kit. That kit imports an already compiled elevation field, so the clean ground build cannot import it. Refresh the export if those parcels change. Use `access.mjs` to test the lane widths against simulation surfaces and kerb heights.
+
+For a cover-only iteration, `sh tools/city/ground/rebuild.sh` stages the map under the private review directory. Check that directory's height file with `check.mjs` and `access.mjs` before running `tools/geo/.venv/bin/python tools/city/ground/publish.py`. This path preserves existing building floor cuts and both texture arrays. Use the full build whenever the terrain survey, grading or scans change.
+
+The following comparison requires the private critic route, the original reference stills, and the geo mosaic. It writes paired views and two survey sheets to `refs/shots/terrain/v4/`.
+
+```sh
+tools/geo/.venv/bin/python tools/city/ground/audit.py
+node tools/city/ground/review.mjs
+node tools/bench/shot.mjs --query 'play&mission=walk:0,0,0&tier=high&hour=14' --size 1600x900 --shots refs/shots/terrain/v4/shots.json
+tools/geo/.venv/bin/python tools/city/ground/sheets.py
+npm run bench -- --query 'only=render,terrain&hour=14&weather=clear' --tiers low,high --frames 100 --path tools/city/ground/hopkins.json --out refs/shots/terrain/v4/bench
+```
 
 ## Simulation and mission hooks
 
@@ -36,7 +56,7 @@ Pass `await assets.buffer(GROUND_PATH)` to `loadHeight` from `src/shared/height.
 | --- | --- | --- |
 | Ground network, land use, water, crossings, signals and barriers | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the geo dataset | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Retain credit and share applicable derived data under ODbL |
 | Local elevations and horizon | USGS 3DEP, TX Central B1 2017 lidar and 1/3 arc-second DEM | US federal public domain |
-| Large-scale luminance | USDA NAIP 2024, downsampled and blurred to remove photographic detail | US federal public domain |
+| Land cover, access plans and large-scale luminance | [USDA NAIP](https://www.fpacbc.usda.gov/geospatial-services/customer-services) 2024 RGB and near infrared. Only interpreted outlines and blurred colour reach the game | US federal public domain |
 | Loop 82 profile | U.S. DOT BTS and FHWA, National Bridge Inventory, structure 141060001609442 | Federal work, unrestricted use |
 | Building clearance checks | City of San Marcos GIS building outlines via the geo dataset | Open data as-is. Confirm redistribution compatibility before release |
 | Meshes, road wear, noise fields, water shading and marks | Original project work | Project-owned |

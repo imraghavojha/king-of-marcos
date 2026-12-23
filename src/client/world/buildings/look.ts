@@ -13,6 +13,7 @@ export type Opening = (typeof OPENINGS)[number];
 export const PARTS = [
   'gutter', 'downspout', 'condenser', 'windowUnit', 'meter', 'lamp', 'pipe', 'turbine', 'chimney', 'rooftopUnit', 'dish',
   'awning', 'cornice', 'pilaster', 'steps', 'sign', 'shutters', 'hatch', 'band', 'rafterTails', 'bracket', 'poleSign', 'lattice', 'netting',
+  'blocked', 'louvre', 'conduit', 'gasMeters', 'splitUnit', 'ghost', 'mural', 'patch', 'stain', 'hood', 'bars', 'fence', 'yard', 'strings',
 ] as const;
 export type PartKind = (typeof PARTS)[number];
 

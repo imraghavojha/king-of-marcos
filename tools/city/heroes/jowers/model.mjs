@@ -18,7 +18,7 @@ for(let i=0;i<ring.length;i++){
         g.box(steel,s*w*.36,1.48-y,.28,.057,.61,.12);
         g.box('paint#fff1dc!0.35',s*.81,3.47-y,0,1.12,.08,1.6);
       }
-      g.text('JOWARS',red,0,4.4-y,.26,w*.83,.61);
+      g.text('JOWERS',red,0,4.4-y,.26,w*.83,.61);
       m.place('Jowers door',a,.46,b);
     }else{
       g.box(tan,0,-y,0,w,2.1,.49);

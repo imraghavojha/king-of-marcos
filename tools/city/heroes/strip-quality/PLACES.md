@@ -1,4 +1,4 @@
-# Qualify Inn
+# QUALITY INK
 
 Survey wing extents with squared minor offsets. Exterior gallery room rhythms, room furnishings, brow pitch and signs are estimates. Open bays connect to the opposite gallery.
 

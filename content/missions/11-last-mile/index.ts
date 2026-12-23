@@ -1,3 +1,4 @@
+import {host} from '../06-home-court/host.ts';
 import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
 import { areas, start, west, spurs } from './places.ts';
@@ -225,7 +226,9 @@ export function lastMile(state: Campaign = {}): Mission {
           area: 'ambulance',
           checkpoint: true,
           start: [
-            { person: 'medic', kind: 'wounded', at: 'ambulance', hideAt: 'latch' },
+            // The medic walks with the stretcher. A second carry action
+            // here would intercept every attempt to open a car door.
+            { person: 'medic', kind: 'neighbour', at: 'ambulance', hideAt: 'latch' },
             { reward: 'heal', at: 'ambulance' },
             { vehicle: 'pickup', at: 'cortege', yaw: 1.98 },
           ],
@@ -235,7 +238,19 @@ export function lastMile(state: Campaign = {}): Mission {
           id: 'Clamp the radiator hose',
           kind: 'interact',
           area: 'hose',
-          start: [{ reward: 'repair', at: 'infirmary' }],
+          update(c){
+            if(c.elapsed>1/30)return;
+            const parked=c.players.find(p=>p.vehicle!==null);
+            if(parked)return;
+            // Leave the clamp kit on the passenger side of the actual
+            // delivery vehicle, including the spare if the sedan was lost.
+            const [x,,z]=areas.ambulance.center;
+            const car=host(c).s.vehicles.filter(v=>v.health>0).sort((a,b)=>Math.hypot(a.position[0]-x,a.position[2]-z)-Math.hypot(b.position[0]-x,b.position[2]-z))[0];
+            if(car&&Math.hypot(car.position[0]-x,car.position[2]-z)<38){
+              const [u,y,w]=car.position;
+              c.act({reward:'repair',at:[u+1.52*Math.cos(car.yaw),y,w-1.52*Math.sin(car.yaw)]});
+            }
+          },
           finish: [{ signal: 'car/wire' }, rider('southCut'), rider('ridgeCut'), rider('busCut')],
         },
         {

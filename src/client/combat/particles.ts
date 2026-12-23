@@ -203,7 +203,9 @@ export class Particles {
       } else {
         const batch=p.glow ? this.hot : this.smoke;
         const fade = p.tile<4 ? Math.min(1,(1-t)*2.1) : 1-t*t;
-        const cooling=p.glow && p.tile<4 ? 1-t*.91 : 1;
+        // Keep windblown particles from turning the shoulder camera into a full-screen wash.
+        const near=p.tile<4&&!p.glow?Math.min(1,pos.distanceToSquared(camera.position)/(1.5+rad*rad*1.6)):1;
+        const cooling=p.glow && p.tile<4 ? 1-t*.91 : near;
         batch.quad(p.tile,x,y,z,u,v,p.color,p.glow || daylight,p.opacity*fade*cooling,p.anchored?.1:1);
       }
       pos.addScaledVector(vel,dt);

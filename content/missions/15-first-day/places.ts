@@ -90,6 +90,11 @@ export const rooms = {
   // the aisle so the player's back does not cover the seats.
   windowSeat: room(10.7, -4.46, 5.45),
   nextSeat: room(10.7, -3.61, 5.45),
+  libraryDesk:room(11.7,-7.36,5.45),
+  actorDesk:room(12.7,-8.21,5.45),
+  courtDesk:room(13.7,-7.36,5.45),
+  riverDesk:room(11.7,-8.21,5.45),
+  pressDesk:room(10.7,-7.36,5.45),
   seat201: room(11.75, -6.335, 5.45, 1.08),
   shelter: at([48, -33.4, 133], 6),
   drink: at([32, -27.1, 108], 5),

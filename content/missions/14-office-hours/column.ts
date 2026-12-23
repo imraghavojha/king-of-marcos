@@ -172,6 +172,12 @@ export const flag: Objective[] = [
       // The captains have surrendered. Their escorts must honour the
       // offer as well, including men waiting on a side street.
       if (!mark(c, 'parole')) return;
+      // An absent commander may already have been released in town.
+      // Record only officers who actually took the field here.
+      for(const [house,id] of [['orsola','orsolaCaptain'],['pilgrims','pilgrimCaptain'],['guild','guildCaptain'],['redBoar','boarCaptain']] as const){
+        const officer=c.boss(id);
+        if(officer)c.act({signal:house+(officer.health>0?'/paroled':'/dead')});
+      }
       const g = host(c),
         a = g.s.army,
         v = a.view;
