@@ -9,6 +9,8 @@ const DUCT = OPEN | NOW;
 
 /** What a staged moment sounds like. The first rule that matches the signal wins. See content/missions/SIGNALS.md. */
 const RULES: [RegExp, ...Hit[]][] = [
+  // What the stage hears in its own small moments
+  [/^march\/halt/, ['shield.clack', 6, 0, OPEN], ['shield.clack', 4, 0.06, OPEN], ['brace.wall', 6, 0.03, OPEN]], [/^power\/dip/, ['light.clunk', 0], ['spark', -8, 0.05]], [/^bus\/horn/, ['car.horn', 3, 0, OPEN], ['car.horn', 3, 1.3, OPEN]],
   // 1
   [/^stone\/window/, ['break.glass', 3], ['break.drywall', 2, 0.06], ['boulder.pass', -6], ['rubble.trickle', 0, 0.7]],
   [/^door$|door\/wedge|door\/brace/, ['shelf.creak', 2], ['shove', 0, 0.2]], [/door\/free/, ['break.wood', -5], ['car.door', -8, 0.1]],
@@ -80,17 +82,47 @@ export class Cues {
   private lines: Extract<SimEvent, { type: 'line' }>[] = [];
   private busy = 0;
   private speakFrom = 0; private speakUntil = 0;
+  private horn: Vec3 | 'somewhere' | null = null; private first = false; private calledUntil = 0;
   private hushFrom = 0; private hushUntil = 0;
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = 0; }
+  reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
-  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t >= this.speakFrom && t < this.speakUntil ? 7 : 0; }
+  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t >= this.speakFrom && t < this.speakUntil ? 7 : t < this.calledUntil ? 6 : 0; }
   /** The place holds its breath, so what comes next is heard. */
   hush(seconds: number, wait = 0) { this.hushFrom = this.scene.mixer.now + wait; this.hushUntil = this.hushFrom + seconds; }
 
-  signal(name: string) { CHANGES[name]?.(this.scene); const hits = this.find(name); if (hits) this.ring(hits, this.where(name)); }
+  /** `place` comes with signals that belong to one spot. */
+  signal(name: string, place?: Vec3) {
+    CHANGES[name]?.(this.scene);
+    if (name === 'horn') { this.horn = place ?? 'somewhere'; return; }
+    if (name.startsWith('special/')) { this.announce(name.slice(8), place); return; }
+    const hits = this.find(name);
+    if (hits) this.ring(hits, place ?? this.where(name));
+  }
+
+  /** Special enemies on their way. One clear call from the right direction, and everything else steps back to let it through. */
+  private announce(id: string, place?: Vec3) {
+    const { mixer, bank } = this.scene, clip = `special.${id}`;
+    if (!bank.has(clip)) return;
+    if (place) mixer.play(clip, place[0], place[1] + 1.6, place[2], 0, URGENT | NOW); else mixer.play(clip, 0, 0, 0, -10, FLAT);
+    this.calledUntil = mixer.now + 1.7;
+  }
+
+  /** Riders in two and a half seconds. The stage may know where the horn is; without a place it comes from nowhere in particular, never from a wrong side. */
+  private blow() {
+    const { mixer } = this.scene, at = this.horn;
+    if (!at) return;
+    this.horn = null;
+    this.calledUntil = mixer.now + 1.4;
+    if (at === 'somewhere') mixer.play('horn.orsola', 0, 0, 0, -9, FLAT); else mixer.play(this.first ? 'horn.household' : 'horn.orsola', at[0], at[1] + 1.6, at[2], 3, OPEN | URGENT | NOW);
+    this.first = false;
+  }
   /** The same table for something whose place is already known. */
-  at(name: string, position: Vec3) { const hits = this.find(name); if (hits) this.ring(hits, position); }
+  at(name: string, position: Vec3) {
+    // The first horn of the war. The simulation's own signal for it, sent in the same moment, must not blow a second one.
+    if (name === 'horn/first') { this.horn = position; this.first = true; return; }
+    const hits = this.find(name); if (hits) this.ring(hits, position);
+  }
   private find(name: string) {
     let hits = this.known.get(name);
     if (hits === undefined) { const rule = RULES.find(([test]) => test.test(name)); this.known.set(name, (hits = rule ? (rule.slice(1) as Hit[]) : null)); }
@@ -121,6 +153,7 @@ export class Cues {
   line(e: Extract<SimEvent, { type: 'line' }>) { this.lines.push(e); }
 
   update() {
+    this.blow();
     const { mixer, ctx, bank } = this.scene;
     for (const e of this.lines) {
       const at = this.speech.find((s) => s.id === e.id && s.speaker === e.speaker);

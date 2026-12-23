@@ -6,6 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rooms  # noqa: E402
+import ways  # noqa: E402
 from block import COR, PITCH, Block, snap  # noqa: E402
 from lib import M  # noqa: E402
 
@@ -14,6 +15,14 @@ NORTH, SOUTH = (3.4, 10.05), (-9.74, -3.27)
 
 
 class Home(Block):
+    def fill_panel(self, name, wall, style="sash", blind=0.0, **kw):
+        # The roommates' windows get blinds and curtains of their own. Glass is drawn with an invented room behind it, which is wrong from inside.
+        mine = ".2." in name and self.panels[wall]["centre"].x < -5.6 and self.panels[wall]["centre"].y < -20
+        return super().fill_panel(name, wall, style, blind=0.0 if mine else blind, glass=not mine, **kw)
+
+    def balcony_things(self, name):
+        return name != "w29.2.11"
+
     def slider(self, name, k, a, b, s, n):
         x = (a[0] + b[0]) / 2
         if s == 2 and n[1] < 0 and x < 0:
@@ -37,14 +46,6 @@ b.bands = {
 def corridor_things():
     # Corridor: things people leave outside their doors
     for s in range(4):
-        for i, (x, y, turn) in enumerate(((-20.2, -10.75, 0), (12.6, -10.75, 0), (-7.2, -8.6, 3.14159), (6.2, 8.6, 0), (-14.6, 10.75, 3.14159))):
-            k = (s * 5 + i) % 4 if s in (1, 2) else 9
-            if k == 0:
-                rooms.put(b, f"left {s}.{i}", rooms.boxes, x, y, s, turn)
-            elif k == 1:
-                rooms.put(b, f"left {s}.{i}", rooms.shoes, x, y + (0.02 if turn == 0 else -0.05), s, turn, pairs=3, seed=i + s)
-            elif k == 2:
-                rooms.put(b, f"left {s}.{i}", rooms.plant, x, y, s, turn, seed=i)
         m = M()
         for x in (-23.9, 23.6):
             m.at = b.exit_sign((x, -9.7), s * PITCH + 2.55, 1.5708).at
@@ -89,4 +90,4 @@ def carports():
 
 
 b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps,
-      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, carports, b.finish)
+      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, b.finish)

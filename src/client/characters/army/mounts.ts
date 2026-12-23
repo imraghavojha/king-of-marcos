@@ -33,9 +33,45 @@ export interface Rider {
   mount: Object3D;
 }
 
-function tack(data: MotionData, seed: number) {
+type Barding = 'none' | 'cloth' | 'mail' | 'plate';
+/** A riderless horse that only this machine draws. Nobody can ride it or shoot it. */
+export interface StagedHorse {
+  position: Vec3;
+  yaw: number;
+  /** Metres per second forward. The gait follows. */
+  speed: number;
+  /** 0 head up, 1 pulling at something about 80 cm off the ground. */
+  graze: number;
+  barding?: Barding;
+}
+const staged = new WeakMap<object, Map<number, VehicleState & { staged: StagedHorse }>>();
+/** Call it every frame, or with null to take the horse away. Ids are the caller's own. */
+export function stageHorse(ctx: ClientContext, id: number, horse: StagedHorse | null) {
+  let all = staged.get(ctx.scene);
+  if (!all) staged.set(ctx.scene, (all = new Map()));
+  if (!horse) {
+    all.delete(id);
+    return;
+  }
+  const { position, yaw, speed } = horse;
+  all.set(id, {
+    id: -1000 - id,
+    kind: 'horse',
+    position,
+    rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)],
+    velocity: [-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed],
+    steer: 0,
+    wheelSpin: 0,
+    health: maxHealth,
+    occupants: [],
+    staged: horse,
+  });
+}
+export const stagedHorses = (ctx: ClientContext) => staged.get(ctx.scene)?.size ?? 0;
+
+function tack(data: MotionData, seed: number, barding: Barding = 'none') {
   const look = lookOf('cavalry', seed);
-  look.mount!.barding = 'none';
+  look.mount!.barding = barding;
   return beastKit(dressUp(data, look), data, false);
 }
 
@@ -79,10 +115,12 @@ export class MountHorse {
   alive = true;
   gait = 'idle';
   readonly id: number;
-  constructor(data: MotionData, seed: number, id = -1) {
+  /** 0 to 1, only for staged horses. */
+  graze = 0;
+  constructor(data: MotionData, seed: number, id = -1, barding: Barding = 'none') {
     this.id = id;
     this.data = data;
-    this.outfit = tack(data, seed);
+    this.outfit = tack(data, seed, barding);
     this.offset = (Math.imul(seed, 0x9e3779b1) >>> 0) / 4294967296;
     this.phase = this.offset;
     for (let b = 0; b < BONES; b++) this.rest[b].fromArray(data.skeletons[1].rest, 3 * b);
@@ -211,6 +249,25 @@ export class MountHorse {
     this.solve(vy);
   }
 
+  /** Down to the leaves, a pull, up a little to chew, and an ear that listens. */
+  private feeding(b: number) {
+    const t = this.clock + this.offset * 9,
+      cycle = (t / 5.2) % 1,
+      chews = cycle > 0.42 ? 1 : 0,
+      pull = cycle > 0.3 && cycle < 0.42 ? Math.sin(((cycle - 0.3) / 0.12) * Math.PI) : 0;
+    const bend =
+      b === 3
+        ? -0.86 + 0.13 * chews + 0.1 * pull
+        : b === 4
+          ? -0.34 + 0.07 * chews + 0.12 * pull
+          : b === 5
+            ? 0.3 - 0.24 * pull + 0.03 * Math.sin(t * 7) * chews
+            : b === 6
+              ? -0.1 * (0.5 + 0.5 * Math.sin(t * 9)) * chews
+              : 0.3 * Math.max(0, Math.sin(t * (b === 18 ? 0.9 : 0.61) + b)) ** 8;
+    return bend * this.graze;
+  }
+
   private solve(vy: number) {
     const p = this.positions,
       g = this.rotations,
@@ -234,6 +291,7 @@ export class MountHorse {
         g[b].premultiply(this.rotation);
       } else {
         if (b === 3 || b === 4) g[b].premultiply(r.setFromAxisAngle(Y, look));
+        if (this.graze > 0.001 && b > 2 && (b < 7 || b === 18 || b === 19)) g[b].premultiply(r.setFromAxisAngle(X, this.feeding(b)));
         if (jump > 0.001) {
           const bend =
             b === 7 || b === 14
@@ -363,6 +421,13 @@ export class Mounts {
             break;
           }
       horse.vehicle(v, old, ctx.alpha, dt, frame, ctx);
+      horse.draw(this.gpu, this.gl, ctx, this.support);
+    }
+    for (const v of staged.get(ctx.scene)?.values() ?? []) {
+      let horse = this.byId.get(v.id);
+      if (!horse) this.byId.set(v.id, (horse = new MountHorse(this.data, 0x51c3 ^ (v.id & 255), v.id, v.staged.barding ?? 'cloth')));
+      horse.graze = v.staged.graze;
+      horse.vehicle(v, v, 1, dt, frame, ctx);
       horse.draw(this.gpu, this.gl, ctx, this.support);
     }
     if (this.byId.size)

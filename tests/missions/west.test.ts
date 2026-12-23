@@ -96,6 +96,16 @@ test('a tower destroyed early does not send anybody away without the others', ()
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
 });
+test('bullets do nothing to the tower, explosives do', () => {
+  const g = start();
+  run(g, 10, LOOP);
+  const i = g.s.army.view.engine.indexOf(4), full = g.s.army.hp[i];
+  for (let k = 0; k < 40; k++) { g.s.army.hp[i] -= 44; run(g, 1 / 30, LOOP); }
+  assert.equal(g.s.army.hp[i], full);
+  g.s.army.hp[i] -= 175;
+  run(g, 0.1, LOOP);
+  assert.equal(g.s.army.hp[i], full - 175);
+});
 test('each announcement is made once, however many acts it could belong to', () => {
   const g = start();
   run(g, 1, LOOP);
@@ -114,8 +124,17 @@ test('a wrecked bus is replaced, and the empty one drives home by itself', () =>
   g.runtime.vehicle('coach')!.health = 0;
   run(g, 1.5, [-690, 10, 70]);
   assert.equal(coach(g.runtime)?.tag, 'second');
-  for (let s = 0; s < 150 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
+  for (let s = 0; s < 240 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
   assert.equal(act(g), 'counted');
   run(g, 20);
   assert.equal(g.s.objective, null);
+});
+test('the empty bus waits for people on foot, but not for ever', () => {
+  const g = start();
+  run(g, 0.2, [-690, 10, 70]);
+  const from = [...coach(g.runtime)!.position], moved = () => Math.hypot(coach(g.runtime)!.position[0] - from[0], coach(g.runtime)!.position[2] - from[2]);
+  run(g, 35, [-690, 10, 70]);
+  assert.ok(moved() < 3, String(moved()));
+  run(g, 20, [-690, 10, 70]);
+  assert.ok(moved() > 40);
 });

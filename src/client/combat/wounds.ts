@@ -26,6 +26,9 @@ export class Wounds {
   private readonly landing:Vec3=[0,0,0];
   private readonly dir:Vec3=[0,0,0];
   private readonly v=new T.Vector3();
+  /** Blood in the air on its way to a surface. It marks it when it gets there. */
+  private readonly flying=Array.from({length:48},()=>({due:0,size:0,seed:0,amount:0,hit:{point:[0,0,0] as Vec3,normal:[0,1,0] as Vec3,distance:0,surface:'concrete',building:-1,panel:-1} as Hit}));
+  private nextFlying=0;
   private readonly decals;
   private readonly hitTime=new Float32Array(65536);
   private clock=1;
@@ -40,6 +43,7 @@ export class Wounds {
   reset(){
     this.hitTime.fill(0);
     for(const p of this.slots)p.life=0;
+    for(const f of this.flying)f.due=0;
     this.clock=1;this.cursor=0;
   }
 
@@ -72,7 +76,7 @@ export class Wounds {
     const incoming=this.v.fromArray(e.impulse).normalize();
     this.fx.random.seed=seed;
     // Towards the shooter: a short splash out of the hole, which is what the player sees first.
-    const entry=this.fx.emit(TILE.spray+(seed&3),pos,0xb01a14,.42,.2,1);
+    const entry=this.fx.emit(TILE.spray+(seed&3),pos,0x8e1511,.42,.2,1);
     entry.pos.addScaledVector(incoming,-radius);
     entry.along.copy(incoming).multiplyScalar(-1);entry.along.y+=.35;entry.along.normalize();
     entry.long=.62*Math.min(scale,1.5);entry.growth=.5;entry.gravity=3;entry.nearer=.3;
@@ -89,11 +93,11 @@ export class Wounds {
     // Dark mist, a metre and a half across at once and gone in half a second. It means the round went in.
     for(let i=0;i<(low?2:3);i++) {
       // The first hangs where he was hit. The others go with the round and spread to both sides of him.
-      const mist=fx.emit(TILE.smoke,pos,i?0x9a1512:0xb8241b,(i?.75:.6)*(.85+r.next()*.3)*scale,.4+r.next()*.2,.92-i*.1);
+      const mist=fx.emit(TILE.smoke,pos,i?0x6b0f0d:0x7d1510,(i?1.15:.9)*(.85+r.next()*.3)*scale,.36+r.next()*.16,.86-i*.12);
       mist.pos.addScaledVector(this.v,i*.3*scale);mist.nearer=.38;
       mist.vel.copy(this.v).multiplyScalar((.8+i*2.4)*scale);mist.vel.y+=.35;
       mist.vel.x+=this.v.z*r.signed()*1.6;mist.vel.z-=this.v.x*r.signed()*1.6;
-      mist.growth=(.75+r.next()*.4)*scale;mist.drag=5;mist.gravity=1.4;mist.wind=.25;
+      mist.growth=(.55+r.next()*.4)*scale;mist.drag=5;mist.gravity=1.4;mist.wind=.25;
     }
     // Out of the back: threads that fly with the round.
     const exit=fx.emit(TILE.spray+(seed>>2&3),pos,0x7d0c0a,.5*scale,.22,1);
@@ -115,7 +119,7 @@ export class Wounds {
       this.take(chest,target,seed,1.35,0,true);
       fx.emit(12,chest,0x600608,.32,.27,.83).pos.addScaledVector(this.v.fromArray(d),-.18);
     } else if(wall) {
-      this.mark(wall,.62*scale,seed,.85);
+      this.land(wall,.62*scale,seed,.85,.04+wall.distance/9);
       if(Math.abs(wall.normal[1])<.5) {
         const run=this.take(wall.point,-1,seed,.8,0);
         this.v.fromArray(wall.normal).toArray(run.normal);
@@ -125,7 +129,10 @@ export class Wounds {
       const far=.5+r.next()*1.5,off=r.signed()*.55;
       at[0]=pos[0]+d[0]*far+d[2]*off;at[1]=pos[1];at[2]=pos[2]+d[2]*far-d[0]*off;
       const floor=this.ctx.world.raycast(at,down,3.1);
-      if(floor)this.mark(floor,(.28+r.next()*.5)*scale,seed,.8);
+      // Several drops of different size, each when it comes down.
+      if(floor)this.land(floor,(.28+r.next()*.4)*scale,seed,.8,.24+far*.1);
+      const more=this.ctx.world.raycast([at[0]+r.signed()*.5,at[1],at[2]+r.signed()*.5],down,3.1);
+      if(more)this.land(more,(.1+r.next()*.2)*scale,seed^91,.75,.34+far*.1);
     }
     if(source>=0)this.take(soldierPose(this.ctx,source)?.chest??pos,source,seed,1.16,0);
   }
@@ -153,6 +160,15 @@ export class Wounds {
     p.next=.88;
   }
 
+  private land(h:Hit,size:number,seed:number,amount:number,seconds:number) {
+    const f=this.flying[this.nextFlying];
+    this.nextFlying=(this.nextFlying+1)%this.flying.length;
+    f.due=this.clock+seconds;f.size=size;f.seed=seed;f.amount=amount;
+    // The world lends its answer until the next question.
+    for(let i=0;i<3;i++){f.hit.point[i]=h.point[i];f.hit.normal[i]=h.normal[i];}
+    f.hit.distance=h.distance;f.hit.surface=h.surface;f.hit.building=h.building;f.hit.panel=h.panel;
+  }
+
   private mark(h:Hit,size:number,seed:number,amount:number) {
     if (h.surface==='water')return;
     this.fx.random.seed=seed;
@@ -161,6 +177,7 @@ export class Wounds {
 
   update(dt:number) {
     this.clock+=dt;
+    for(const f of this.flying)if(f.due&&this.clock>=f.due){f.due=0;this.mark(f.hit,f.size,f.seed,f.amount);}
     for(const p of this.slots) {
       if(p.age>=p.life)continue;
       p.age+=dt;

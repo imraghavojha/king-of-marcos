@@ -4,6 +4,7 @@ import type { Snapshot, Vec3, UnitId } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Effects, EventOf } from './effects.ts';
 import { Ordnance } from './ordnance.ts';
+import { soldierPose } from '../characters/index.ts';
 import { Random } from './particles.ts';
 import { SIGNATURES } from './signatures.ts';
 
@@ -42,6 +43,8 @@ export class Specialists {
   private readonly random=new Random();
   private readonly tmp=new T.Vector3();
   private readonly axis=new T.Vector3();
+  private readonly ropeFrom=new T.Vector3();
+  private readonly ropeTo=new T.Vector3();
   private readonly stolen:EventOf<'shot'>={type:'shot',weapon:'pistol',direction:[0,0,0],origin:[0,0,0],shooter:-1,seed:0};
   private readonly glare=document.createElement('div');
   private blind=0;
@@ -396,6 +399,20 @@ export class Specialists {
           break;
         }
       }
+    }
+    // Somebody hangs on the hook. The rope is there as long as it holds, see src/sim/hook.ts.
+    if(s)for(const p of s.players) {
+      if(p.hooked===undefined)continue;
+      const man=soldierPose(this.ctx,p.hooked)?.position;
+      if(!man)continue;
+      this.ropeFrom.set(man[0],man[1]+1.15,man[2]);
+      this.ropeTo.fromArray(p.position);
+      const before=this.ctx.previous?.players.find(q=>q.id===p.id);
+      if(before)this.ropeTo.lerp(this.axis.fromArray(before.position),1-this.ctx.alpha);
+      this.ropeTo.y+=1.2;
+      this.axis.subVectors(this.ropeFrom,this.ropeTo).normalize();
+      this.ropeFrom.addScaledVector(this.axis,-.45);this.ropeTo.addScaledVector(this.axis,.22);
+      draw.hook(this.ropeFrom,this.ropeTo,.04,false);
     }
     draw.finish();
   }

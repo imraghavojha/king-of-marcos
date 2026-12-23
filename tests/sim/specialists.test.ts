@@ -37,15 +37,17 @@ test('pavise deploys before firing, stops a centre shot and can be flanked or ki
 test('hook locks aim before pulling riders and can be dodged', () => {
   const g = foe('hookman', 7, 1, { setup: [{ vehicle: 'pickup', at: [0, 0, 0] }] });
   g.s.kit[0].frame.buttons = B.use;
-  run(g, 23);
+  // 0.8 s of warning. Alone he is held on to, see hook.test.ts.
+  run(g, 25);
   assert.equal(g.s.players[0].vehicle, 0);
   g.tick();
   assert.equal(g.s.players[0].vehicle, null);
+  run(g, 45);
   assert.ok(g.s.players[0].position[2] < -2);
   const h = foe('hookman');
   h.tick();
   h.s.kit[0].frame.moveX = 1;
-  run(h, 23);
+  run(h, 25);
   assert.equal(h.s.counters.hookEvaded, 1);
 });
 test('net pins sprint and jump, two rounds free the player or a friend can cut them out', () => {

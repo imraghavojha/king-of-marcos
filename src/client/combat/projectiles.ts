@@ -23,6 +23,23 @@ function arrow() {
   return mergeGeometries(parts);
 }
 
+// Off the street: a green bottle, a brick, three sticks with a telephone taped on. Simple shapes, a few pixels wide in flight.
+function painted(parts:[T.BufferGeometry,number][]) {
+  return mergeGeometries(parts.map(([geometry,color])=>{
+    const g=geometry.index?geometry.toNonIndexed():geometry,c=new T.Color(color);
+    const a=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
+    for(let i=0;i<a.count;i++)a.setXYZ(i,c.r,c.g,c.b);
+    g.setAttribute('color',a);
+    return g;
+  }));
+}
+const junk={
+  bottle:()=>painted([[new T.LatheGeometry([[0,-.13],[.037,-.125],[.037,.03],[.014,.085],[.014,.14],[0,.14]].map(([x,y])=>new T.Vector2(x,y)),10),0x3f6b34]]),
+  brick:()=>painted([[new T.BoxGeometry(.21,.07,.1),0x9a4a33]]),
+  phone:()=>painted([...[-.034,0,.034].map((x):[T.BufferGeometry,number]=>[new T.CylinderGeometry(.018,.018,.21,8).translate(x,0,0),0xa8322b]),
+    [new T.BoxGeometry(.11,.025,.044),0x2b2b2b],[new T.BoxGeometry(.068,.14,.012).translate(0,0,.026),0x17191d],[new T.BoxGeometry(.058,.118,.003).translate(0,0,.034),0xbfe4ff]]),
+};
+
 class Flight {
   pos=new T.Vector3();
   vel=new T.Vector3();
@@ -97,6 +114,7 @@ export class Flights {
     this.meshes={arrow:dart,bolt:dart,propane:carried('propane'),dynamite:carried('dynamite'),boulder:make(stone,0x817669),
       firePot:make(new T.LatheGeometry([new T.Vector2(0,-.14),new T.Vector2(.105,-.11),new T.Vector2(.14,.03),
         new T.Vector2(.055,.111),new T.Vector2(.061,.14)],12),0xa54c25),
+      bottle:make(junk.bottle(),0xffffff,true),brick:make(junk.brick(),0xffffff,true),phone:make(junk.phone(),0xffffff,true),
       grenade:carried('grenade'),rocket:carried('rocket')};
   }
 

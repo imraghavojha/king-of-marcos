@@ -11,8 +11,15 @@ import type { Spawn } from './mission.ts';
 import type { Game } from './index.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
 import { nerveTick, standing } from './nerve.ts';
-import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station } from './pressure.ts';
+import { flying, shy } from './kick.ts';
+import { dazed } from './toss.ts';
+import { lureTick } from './lure.ts';
+import { called, phoneTick } from './phone.ts';
+import { aside } from './truck.ts';
+import { hauling, hookTick } from './hook.ts';
+import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack } from './pressure.ts';
 import { wallTick } from './walls.ts';
+import { frontTick, holdBack, inFront, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
@@ -35,7 +42,7 @@ const profiles: Record<(typeof UNITS)[number], [number, number, number, number, 
   engineer: [82, 2.5, 1.7, 22, 16],
   boss: [340, 3.8, 2.5, 22, 36],
   pavise: [85, 2.4, 50, 33, 34],
-  hookman: [89, 3.45, 12, 23, 11],
+  hookman: [89, 3.45, 12, 25, 11],
   netter: [72, 3.9, 14, 22, 0],
   falconer: [71, 3.6, 1.6, 16, 12],
   siphoneer: [82, 2.85, 8, 29, 17],
@@ -117,31 +124,31 @@ export function spawn(g: Game, spec: Spawn) {
     v.x[i] = x + side * Math.cos(yaw) + row * Math.sin(yaw);
     v.z[i] = z + row * Math.cos(yaw) - side * Math.sin(yaw);
     v.y[i] = Math.max(y, g.world.groundHeight(v.x[i], v.z[i], y + 0.4));
-    if (
-      !spec.pose &&
-      !engine &&
-      !spec.deck &&
-      !spec.diver &&
-      !spec.boss &&
-      g.world.blocked(v.x[i], v.y[i], v.z[i], 0.28, 1.66)
-    ) {
-      // Rows can straddle a wall even when their authored centre is clear.
-      // Resolve only on admission, before an actor has been seen.
+    if (!engine && !spec.deck && !spec.diver && !spec.boss) {
+      // Rows can straddle a wall even when their authored centre is clear, and two groups can
+      // be given the same place. Resolve only on admission, before an actor has been seen.
       const ox = v.x[i],
         oz = v.z[i],
-        oy = v.y[i];
-      for (let n = 0; n < 32; n++) {
-        const radius = 0.48 * (1 + (n >> 3)),
-          angle = ((n % 8) * Math.PI) / 4;
-        const nx = ox + radius * Math.sin(angle),
-          nz = oz + radius * Math.cos(angle),
-          ny = g.world.groundHeight(nx, nz, oy + 0.4);
-        if (Math.abs(ny - oy) > 0.65 || g.world.blocked(nx, ny, nz, 0.28, 1.66)) continue;
-        v.x[i] = nx;
-        v.z[i] = nz;
-        v.y[i] = ny;
-        break;
-      }
+        oy = v.y[i],
+        free = (x: number, y: number, z: number) => {
+          for (let j = i - 1; j >= 0; j--)
+            if ((v.x[j] - x) ** 2 + (v.z[j] - z) ** 2 < 0.3 && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.2) return false;
+          return true;
+        },
+        walled = !spec.pose && g.world.blocked(ox, oy, oz, 0.28, 1.66);
+      if (walled || !free(ox, oy, oz))
+        for (let n = 0; n < 40; n++) {
+          const radius = 0.48 * (1 + (n >> 3)),
+            angle = ((n % 8) * Math.PI) / 4;
+          const nx = ox + radius * Math.sin(angle),
+            nz = oz + radius * Math.cos(angle),
+            ny = g.world.groundHeight(nx, nz, oy + 0.4);
+          if (Math.abs(ny - oy) > 0.65 || g.world.blocked(nx, ny, nz, 0.28, 1.66) || !free(nx, ny, nz)) continue;
+          v.x[i] = nx;
+          v.z[i] = nz;
+          v.y[i] = ny;
+          break;
+        }
     }
     v.shield[i] = u === U.manAtArms || u === U.porter || engine === 5 ? 15 : 0;
     v.flags[i] =
@@ -356,8 +363,12 @@ export function armyTick(g: Game) {
     c = g.crowd,
     w = g.world;
   nerveTick(g);
+  if (g.s.lures.length) lureTick(g);
+  if (g.s.phones.length) phoneTick(g);
+  if (g.s.hook) hookTick(g);
   const total = select(g);
   crowdTick(g);
+  frontTick(g);
   wallTick(g);
   waysTick(g);
   c.probes = 0;
@@ -397,6 +408,7 @@ export function armyTick(g: Game) {
       if (s.time % 10 === 0) wound(g, i, 14, [0, 0, 0], 'fire');
       if (!a.hp[i]) continue;
     }
+    if (flying(g, i) || dazed(g, i)) continue;
     if (b.flags[i] & 16) {
       if (a.delay[i]) a.delay[i]--;
       b.anim[i] = A.operate;
@@ -517,6 +529,9 @@ export function armyTick(g: Game) {
       }
       continue;
     }
+    if (s.hook && hauling(g, i)) continue;
+    if (s.vehicles.length && aside(g, i)) continue;
+    if (a.call[i] && called(g, i)) continue;
     if (a.hold[i] && standing(g, i, d)) continue;
     if (a.pressKind[i] && pressing(g, i)) continue;
     if ((u === U.drummer || u === U.bearer || u === U.priest || u === U.sergeant) && (s.time + i) % 30 === 0)
@@ -619,7 +634,7 @@ export function armyTick(g: Game) {
       !a.delay[i] &&
       d <= r &&
       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
-      (ranged || e > 0 || s.time >= guard.strike) &&
+      (e > 0 || s.time >= (ranged ? guard.shot : guard.strike)) &&
       e !== 5 &&
       (u !== U.longbowman || s.time % 108 < 10);
     const blocked = can && u !== U.longbowman && e !== 1 && w.covered(x, y + 1.45, z, q[0], q[1] + 1, q[2]);
@@ -638,6 +653,7 @@ export function armyTick(g: Game) {
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
       if (!ranged) guard.strike = s.time + rule.gap;
+      else if (!e) guard.shot = s.time + rule.shots;
       if (ranged || cry)
         g.events.push({
           type: 'rangedWarning',
@@ -691,7 +707,9 @@ export function armyTick(g: Game) {
         v = dz - offset * Math.sin(facing),
         far = Math.max(0.1, Math.hypot(u, v)) / Math.min(4, d);
       // Curve only over open ground. Round anything solid the flow field knows better.
-      if (flat || !(a.jam[i] || w.covered(x, y + 0.6, z, x + u / far, y + 0.6, z + v / far) || w.covered(x, y + 0.6, z, q[0], q[1] + 0.6, q[2]))) {
+      if (!flat && (s.time + i) % 4 === 2)
+        a.curve[i] = w.covered(x, y + 0.6, z, x + u / far, y + 0.6, z + v / far) ? 1 : 0;
+      if (flat || !(a.jam[i] || a.curve[i] || a.glance[i] & 2)) {
         dx = u;
         dz = v;
       }
@@ -726,6 +744,15 @@ export function armyTick(g: Game) {
       pace = steer.pace;
     }
     const sheltering = !panic && !watching && !a.rage[i] && a.coverUntil[i] > s.time;
+    // He looks four ticks apart. Only the moment of an attack asks again.
+    if (w.boxes.length || w.lot) {
+      if (!a.glance[i] || (s.time + i) % 4 === 0)
+        a.glance[i] =
+          8 |
+          (w.covered(x, y + 1.6, z, q[0], q[1] + 1.4, q[2]) ? 1 : 0) |
+          (d > 1.5 && d < 31 && w.covered(x, y + 0.5, z, q[0], q[1] + 0.5, q[2]) ? 2 : 0);
+    } else a.glance[i] = 8;
+    const unseen = (a.glance[i] & 1) > 0;
     // Level ground, no wall between them, and not his turn: he is part of the ring.
     const waiting =
       !sheltering &&
@@ -742,10 +769,29 @@ export function armyTick(g: Game) {
       u !== U.surgeon &&
       u !== U.censer &&
       d < 6.5 &&
+      // Men of a wall that has fallen back go with it.
+      (a.cast[i] > 0 || s.time - a.slotUntil[i] > 200 || a.slotUntil[i] === 0) &&
       p.vehicle === null &&
       Math.abs(y - q[1]) < 1 &&
       (a.delay[i] > 0 || circle || attacks[k] >= (regroup ? 1 : rule.melee) || s.time < guard.strike) &&
-      !(w.boxes.length && w.covered(x, y + 1, z, q[0], q[1] + 1, q[2]));
+      !unseen;
+    // Not one of those who have come out to fight, and the player is not among them.
+    const front =
+      !a.cast[i] &&
+      !sheltering &&
+      !waiting &&
+      !watching &&
+      !panic &&
+      !a.rage[i] &&
+      !a.orders[i] &&
+      !a.boss[i] &&
+      !a.deck[i] &&
+      !e &&
+      inFront(u) &&
+      (d > 5 || (a.slotUntil[i] > 0 && s.time - a.slotUntil[i] < 200)) &&
+      d < 60 &&
+      p.vehicle === null &&
+      p.health > 0;
     const lined = !sheltering && a.slotUntil[i] > s.time && !panic && !watching && !a.rage[i] && !e;
     if (waiting && !lined && !circle) {
       const steer = g.steering;
@@ -755,6 +801,7 @@ export function armyTick(g: Game) {
       pace = steer.pace;
     }
     if (waiting && crowdIn(g, i, p, d)) continue;
+    let mood = -1;
     if (lined) {
       dx = a.slotX[i] - x;
       dz = a.slotZ[i] - z;
@@ -804,7 +851,15 @@ export function armyTick(g: Game) {
       dz = tz;
       pace = speed[u];
     }
-    if (circle && !a.orders[i] && !lined) {
+    // Round a corner or on another floor he comes on by the ordinary way, until he is near enough.
+    if (front && !lined && Math.abs(y - q[1]) < 3 && !narrow(g, i) && ((d < 13 && s.casts[p.id].indoors) || !unseen)) {
+      const steer = g.steering;
+      mood = holdBack(g, i, k, q, d, steer);
+      dx = steer.x;
+      dz = steer.z;
+      pace = steer.pace;
+    }
+    if (circle && !a.orders[i] && !lined && mood < 0) {
       const side = Math.min(1.7, r * 0.9);
       dx = q[0] + side * flankX - x;
       dz = q[2] + side * flankZ - z;
@@ -835,7 +890,7 @@ export function armyTick(g: Game) {
       if (dx * dx + dz * dz < 0.055) continue;
       pace = 3.6;
     }
-    if (!pace && !sheltering && !lined && Math.abs(y - q[1]) > 1.7 && w.columns && !ranged) pace = speed[u];
+    if (!pace && !sheltering && !lined && mood < 0 && Math.abs(y - q[1]) > 1.7 && w.columns && !ranged) pace = speed[u];
     if (
       !breach &&
       !charge &&
@@ -843,6 +898,7 @@ export function armyTick(g: Game) {
       !sheltering &&
       !lined &&
       !waiting &&
+      (mood < 0 || mood === Mood.come) &&
       u !== U.climber &&
       !watching &&
       !panic &&
@@ -851,9 +907,8 @@ export function armyTick(g: Game) {
       d < 31 &&
       (Math.abs(y - q[1]) > 0.9 ||
         a.jam[i] ||
-        w.covered(x, y + 1, z, q[0], q[1] + 1, q[2]) ||
         // He can see over a bonnet or a fence and still not walk through it.
-        (d > 1.5 && w.covered(x, y + 0.5, z, q[0], q[1] + 0.5, q[2])))
+        (a.glance[i] & 3) > 0)
     ) {
       route.update(w, ...q);
       const cost = route.distance(x, y, z),
@@ -863,7 +918,7 @@ export function armyTick(g: Game) {
         (cost < 0 || cost > d + 5) &&
         a.jam[i] < 20 &&
         Math.abs(y - q[1]) < 0.9 &&
-        !w.covered(x, y + 1.62, z, q[0], q[1] + 1.62, q[2]);
+        !unseen;
       if (over) a.gap[i] = 0;
       else if (!ranged && !support && u !== U.cavalry && !a.boss[i] && (!a.jam[i] || a.gap[i]) && breakIn(g, i, p, cost, steer)) {
         if (!steer.pace) continue;
@@ -881,7 +936,7 @@ export function armyTick(g: Game) {
       }
     } else a.gap[i] = 0;
     const anchored = u === U.pavise && a.deployed[i] && b.shield[i] && !watching && !panic;
-    if (!hiding && !sheltering && !lined && !waiting && !a.gap[i] && !watching && !panic && !e && !a.deck[i] && (d > 2.5 || a.jam[i] > 15 || a.detour[i])) {
+    if (!hiding && !sheltering && !lined && !waiting && !a.gap[i] && (mood < 0 || mood === Mood.come) && !watching && !panic && !e && !a.deck[i] && (d > 2.5 || a.jam[i] > 15 || a.detour[i])) {
       const stranded = !pace && d > r && !support;
       const pursuing = pace > 0 || stranded || a.jam[i] > 18 || a.detour[i] > 0;
       if ((!anchored || blocked) && recover(g, i, q, pursuing)) {
@@ -890,8 +945,15 @@ export function armyTick(g: Game) {
         pace = Math.max(2.8, pace);
       }
     }
+    if (g.land && a.jam[i] > 24 && (waiting || (mood >= 0 && mood !== Mood.come))) {
+      // He is only waiting for his turn. If he cannot get to his spot, this one will do.
+      a.sentry[i] = 60 + (b.look[i] % 60);
+      a.jam[i] = 0;
+      b.anim[i] = A.brace;
+      continue;
+    }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
-    c.avoid(a, i, x, z);
+    c.avoid(a, i, x, z, mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.
     const avoid = a.detour[i] && a.jam[i] > 15 ? 0.15 : 1;
@@ -899,12 +961,17 @@ export function armyTick(g: Game) {
     const vz = anchored && !a.detour[i] ? 0 : (dz * pace) / length + avoid * Math.max(-3, Math.min(3, c.dz * 5));
     let X = x + vx * dt,
       Z = z + vz * dt;
+    if (a.wary[i]) {
+      const back = shy(g, i, x, z, X, Z);
+      X -= back * Math.sin(a.lipYaw[i]);
+      Z -= back * Math.cos(a.lipYaw[i]);
+    }
     // In the ring, in the line and stepping behind something, his eyes stay on the danger.
     b.yaw[i] = lined
       ? d < 2.6
         ? facing
         : a.slotYaw[i]
-      : pace && !waiting && !(sheltering && dx * dx + dz * dz < 12)
+      : pace && !waiting && (mood < 0 || (mood === Mood.come && pace > 2)) && !(sheltering && dx * dx + dz * dz < 12)
         ? Math.atan2(-dx, -dz)
         : facing;
     b.anim[i] = panic
@@ -929,6 +996,8 @@ export function armyTick(g: Game) {
                       ? A.cheer
                       : A.idle;
     if (watching && !pace) b.anim[i] = A.brace;
+    if (mood === Mood.shout && u !== U.cavalry && u !== U.dog) b.anim[i] = A.cheer;
+    else if (mood >= 0 && mood !== Mood.come && shield) b.anim[i] = A.shieldWall;
     if (u === U.looter && a.loot[i] && pace) b.anim[i] = A.carry;
     b.phase[i] = (b.phase[i] + dt * (pace ? 0.65 + pace * 0.22 : 0.8)) % 1;
     let floor = flat ? 0 : w.groundHeight(X, Z, y + 0.42);
@@ -1014,5 +1083,6 @@ export function armyTick(g: Game) {
       a.vy[i] = 0;
     }
   }
+  unstack(g);
   separate(g);
 }

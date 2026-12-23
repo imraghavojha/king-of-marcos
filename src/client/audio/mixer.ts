@@ -36,14 +36,14 @@ export class Mixer {
   muffle: Muffle = () => 0;
   now = 0;
   /** Trims set by the player, as linear gains. */
-  readonly trim: Record<Bus, number> = { loud: 1, world: 1, bed: 1, voice: 1, music: 1, ui: 1 };
+  readonly trim: Record<Bus, number> = { call: 1, loud: 1, world: 1, bed: 1, voice: 1, music: 1, ui: 1 };
   /** Tests listen in here. Null in the game. */
   heard: ((kind: 'play' | 'loop' | 'cut' | 'full', id: string, buffer: AudioBuffer | null, at: number, level: number, bus: Bus, flags: number, left: number) => void) | null = null;
   played = 0;
   dropped = 0;
   private readonly ac: BaseAudioContext;
   private readonly bank: Bank;
-  private readonly pools: Record<'loud' | 'loudFlat' | 'world' | 'near' | 'flat' | 'voice' | 'voiceFlat' | 'ui', Pool>;
+  private readonly pools: Record<'loud' | 'loudFlat' | 'world' | 'near' | 'flat' | 'voice' | 'voiceFlat' | 'call' | 'ui', Pool>;
   private readonly all: Channel[] = [];
   private readonly loops = new Map<string, Loop>();
   private readonly waiting = new Set<string>();
@@ -67,6 +67,7 @@ export class Mixer {
       flat: pool(14, 2, master.world, 'flat'),
       voice: pool(low ? 6 : 10, 1, master.voice, 'pan'),
       voiceFlat: pool(2, 1, master.voice, 'flat'),
+      call: pool(3, 1, master.ui, 'hrtf'),
       ui: pool(5, 1, master.ui, 'flat'),
     };
   }
@@ -139,6 +140,7 @@ export class Mixer {
   private poolFor(spec: Spec, flags: number, d: number): Pool {
     const p = this.pools;
     if (spec.bus === 'ui') return p.ui;
+    if (spec.bus === 'call') return flags & FLAT ? p.ui : p.call;
     if (flags & FLAT && spec.bus === 'voice') return p.voiceFlat;
     if (flags & FLAT || spec.bus === 'bed' && !(flags & OPEN)) return spec.bus === 'loud' ? p.loudFlat : p.flat;
     if (spec.bus === 'loud') return p.loud;

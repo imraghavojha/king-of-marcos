@@ -180,6 +180,7 @@ function boredom(ctx: MissionContext) {
 function trespass(ctx: MissionContext) {
   const c = ctx.counters;
   // Whoever strikes the line, or walks up to it, has that file to deal with and no other.
+  // Spawn's wakes: 'hurt' will do the first half of this once it survives a restart.
   const g = host(ctx),
     { army } = g.s;
   for (const e of g.events) {

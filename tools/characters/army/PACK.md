@@ -121,12 +121,9 @@ A signature clip carries `unit`, the unit it was made for, and `stance`, the arm
 
 Every grip and swing is checked by `clash.py` against the wearer's body with a mail coat on.
 
-## Open requests
+## Runtime notes
 
-1. **Runtime, idle soldiers:** when a man is standing and not alarmed, pick one of the `stand_` clips whose `cls` is his stance (by his id, so neighbours differ) and run it at his own offset. Today every idle man plays one of `idle_a`, `idle_b`, `idle_tired`, `idle_watch`.
-2. **Runtime, near the camera:** arms change from `carry` to `ready` for everyone within 12 m of the player. That is what lines up the same bent elbow in a row. Let a man come to `ready` when he is alarmed, not when he is near.
-3. **Runtime, skirts:** cloth now has its own deep folds and hangs closer. The extra pleats in the vertex shader (`PartFlag.drape`) push the hem out by up to 3 cm on top and can go.
-4. **Runtime, eyes:** choose the iris by skin. Blue and grey irises on dark skin look wrong; brown for anyone darker than about sRGB 0xb67f5b.
+The runtime plays the `stand_` clips for men at ease, raises arms only on alarm, no longer adds pleats of its own to skirts, and gives dark skin brown eyes. `stand_pole_c`, the pole across both shoulders, is left out for hooks and lances because they sweep through the neighbours.
 
 ## Shields
 

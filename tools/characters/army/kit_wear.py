@@ -242,8 +242,9 @@ def helmet_bandage(p):
 def helmet_pilgrimHat(p):
     a = np.linspace(0, 2 * np.pi, 44, endpoint=False); rows = []
     for t in np.linspace(0, 1, 8):
-        c, s = np.cos(a), np.sin(a); w = 0.094 + 0.125 * t; f = np.where(c > 0, 0.124, 0.12) + 0.125 * t
-        y = 1.705 - 0.035 * t + 0.022 * np.sin(a * 2 + 0.7) * t ** 2 - 0.02 * t ** 2 * (c > 0) * c + 0.01 * np.sin(a * 5) * t ** 2
+        c, s = np.cos(a), np.sin(a); w = 0.094 + 0.125 * t; f = np.where(c > 0, 0.124 + 0.1 * t, 0.12 + 0.14 * t)
+        # Pushed back on the head: the brim turns up over the eyes, or nobody would ever see this man's face.
+        y = 1.712 - 0.035 * t + 0.022 * np.sin(a * 2 + 0.7) * t ** 2 + 0.055 * t ** 1.5 * np.clip(c, 0, 1) ** 1.5 - 0.02 * t ** 2 * np.clip(-c, 0, 1) + 0.01 * np.sin(a * 5) * t ** 2
         rows.append(np.stack([s * w, y, SKULL[2] - c * f], 1))
     brim = thick(outward(grid(rows, close=True, mat="straw", slot="rope", sharp=70), (0, 1.4, SKULL[2])), 0.005)
     crown = soft_head(dome(1.7, 1.806, 0.095, 0.125, 0.121, 2.6, 10), 0.0015, mat="straw", slot="rope")

@@ -74,6 +74,23 @@ export const supplies = {
     );
     for (let i = 0; i < 2; i++) p.rod(paper, [0.27, 0.05, -0.1 + i * 0.104], [0.27, 0.05, -0.011 + i * 0.104], 0.097);
   },
+  // Off the street, see src/sim/toss.ts. A little larger than life, or nobody finds them.
+  junkBottle(p: Part) {
+    p.rod(0x3f6b34, [0, 0, 0], [0, 0.2, 0], 0.088);
+    p.rod(0x3f6b34, [0, 0.19, 0], [0, 0.32, 0], 0.036);
+    p.rod(paper, [0, 0.06, 0], [0, 0.14, 0], 0.091);
+    p.rod(brass, [0, 0.31, 0], [0, 0.33, 0], 0.041);
+  },
+  junkBrick(p: Part) {
+    p.box(0x9a4a33, [0, 0.04, 0], [0.25, 0.08, 0.12], [0, 0.4, 0], 0.008);
+    p.box(0x8a3f2c, [0.09, 0.035, 0.19], [0.14, 0.07, 0.115], [0, -0.7, 0], 0.008);
+  },
+  junkPhone(p: Part) {
+    for (let i = -1; i < 2; i++) p.rod(red, [i * 0.045, 0.026, -0.13], [i * 0.045, 0.026, 0.13], 0.046);
+    for (const s of sides) p.box(tar, [0, 0.026, s * 0.07], [0.15, 0.056, 0.027]);
+    p.box(tar, [0, 0.062, 0], [0.082, 0.014, 0.17], undefined, 0.006);
+    p.box(0xbfe4ff, [0, 0.07, 0], [0.068, 0.004, 0.142]);
+  },
   ammo(p: Part) {
     p.box(0x596046, [0, 0.13, 0], [0.411, 0.26, 0.222], undefined, 0.017);
     p.box(0x474e39, [0, 0.268, 0], [0.424, 0.044, 0.235], undefined, 0.009);

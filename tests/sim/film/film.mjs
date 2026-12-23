@@ -10,11 +10,13 @@ const root = process.cwd(), copy = mkdtempSync('/tmp/kom-film-'), id = place ===
 for (const name of ['src', 'content']) cpSync(`${root}/${name}`, `${copy}/${name}`, { recursive: true });
 for (const name of readdirSync(root)) if (!['src', 'content', 'vite.config.ts', '.git'].includes(name)) symlinkSync(`${root}/${name}`, `${copy}/${name}`);
 writeFileSync(`${copy}/vite.config.ts`, `import { defineConfig } from 'vite';
-export default defineConfig({ define: { __SIM_BUILD__: '"film"' }, server: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }, watch: null }, build: { target: 'es2023' }, worker: { format: 'es' } });`);
+export default defineConfig({ define: { __SIM_BUILD__: '"film"' }, server: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }, watch: null }, build: { target: 'es2023' }, worker: { format: 'es' },
+  // Found late, these would be bundled a second time, and two copies of three draw a black picture.
+  optimizeDeps: { include: ['three', 'three/webgpu', 'three/tsl', 'three-mesh-bvh', 'meshoptimizer', '@dimforge/rapier3d-compat'], noDiscovery: false } });`);
 const scenes = readFileSync(`${root}/tests/sim/film/scenes.ts`, 'utf8').replaceAll('../../../src/', '../../../src/');
 writeFileSync(`${copy}/content/missions/${id}/index.ts`, `${scenes}\nexport default scene('${place}', ${readFileSync(`/tmp/kom-spots-${place}.json`, 'utf8')});\n`);
 process.env.GAME_ROOT = copy;
-process.env.GAME_CACHE = `${copy}/.cache`;
+process.env.GAME_CACHE = `/tmp/kom-film-cache-${place}`;
 const { open } = await import('../../../tools/bench/page.mjs');
 const session = await open({ query: `play&mission=${id}&tier=${tier}&seed=5`, size: '1280x720' });
 try {

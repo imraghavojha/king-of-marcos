@@ -17,7 +17,7 @@ export type Ask =
   | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[]; army?: Dress }
   | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] };
 /** `slots` gives building and level for every vertex. `signs` lists the first vertex of each sign and its words. */
-export interface Sent extends MeshData { slots: Uint16Array; signs: [number, string][] }
+export interface Sent extends MeshData { slots: Uint16Array; signs: [number, string][]; /** Per building of a tile: where each of its panels lies in the index. */ parts?: Map<number, Uint32Array> }
 export type Reply = { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null } | { ask: number; specs: PanelSpec[] } | { ask: number; missing: true } | { ask: number; error: string };
 
 const tiles = new Map<string, Map<number, Context>>();
@@ -42,10 +42,10 @@ const empty = (): MeshData => ({ position: new Float32Array(), normal: new Int8A
 
 /** A hero's middle level: the large pieces of each standing panel. Vertices nobody uses are dropped. */
 function coarse(from: { mesh: MeshData; origin: Vec3 }, gone: number[] = []): { mesh: MeshData; origin: Vec3 } {
-  const { mesh } = from, lost = new Set(gone), index: number[] = [], map = new Map<number, number>();
-  for (let p = 0; p < mesh.ranges.length / 2; p++) if (!lost.has(p)) { const at = mesh.ranges[p * 2], n = mesh.coarse?.[p] ?? mesh.ranges[p * 2 + 1]; for (let i = at; i < at + n; i++) { const v = mesh.index[i]; let to = map.get(v); if (to === undefined) map.set(v, (to = map.size)); index.push(to); } }
+  const { mesh } = from, lost = new Set(gone), index: number[] = [], map = new Map<number, number>(), ranges = new Uint32Array(mesh.ranges.length);
+  for (let p = 0; p < mesh.ranges.length / 2; p++) if (!lost.has(p)) { const first = index.length; const at = mesh.ranges[p * 2], n = mesh.coarse?.[p] ?? mesh.ranges[p * 2 + 1]; for (let i = at; i < at + n; i++) { const v = mesh.index[i]; let to = map.get(v); if (to === undefined) map.set(v, (to = map.size)); index.push(to); } ranges[p * 2] = first; ranges[p * 2 + 1] = index.length - first; }
   const pick = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array>(a: T, n: number): T => { const b = new (a.constructor as new (n: number) => T)(map.size * n); for (const [v, to] of map) for (let k = 0; k < n; k++) b[to * n + k] = a[v * n + k]; return b; };
-  return { origin: from.origin, mesh: { position: pick(mesh.position, 3), normal: pick(mesh.normal, 4), uv: pick(mesh.uv, 2), tint: pick(mesh.tint, 4), info: pick(mesh.info, 4), index: Uint32Array.from(index), ranges: new Uint32Array() } };
+  return { origin: from.origin, mesh: { position: pick(mesh.position, 3), normal: pick(mesh.normal, 4), uv: pick(mesh.uv, 2), tint: pick(mesh.tint, 4), info: pick(mesh.info, 4), index: Uint32Array.from(index), ranges } };
 }
 
 function join(list: { id: number; mesh: MeshData; origin: Vec3 }[], origin: Vec3, level: number): Sent {
@@ -54,7 +54,9 @@ function join(list: { id: number; mesh: MeshData; origin: Vec3 }[], origin: Vec3
   list.forEach((l, i) => { const end = i + 1 < starts.length ? starts[i + 1].vertex : slots.length / 2; for (let v = starts[i].vertex; v < end; v++) { slots[v * 2] = l.id; slots[v * 2 + 1] = level; } });
   const signs: [number, string][] = [];
   for (let v = 0; v < slots.length / 2; v += 4) if (data.tint[v * 4 + 3] === LETTER_LAYER) signs.push([v, signRows[data.info[v * 4 + 3]]]);
-  return { ...data, ranges: list.length === 1 ? list[0].mesh.ranges : data.ranges, slots, signs };
+  // The middle level is one mesh per tile. A break has to find its panel in there without waiting for a new mesh.
+  const parts = level === 1 ? new Map(list.map((l, i) => [l.id, l.mesh.ranges.map((v, k) => (k % 2 ? v : v + starts[i].index))])) : undefined;
+  return { ...data, ranges: list.length === 1 ? list[0].mesh.ranges : data.ranges, slots, signs, parts };
 }
 
 function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {

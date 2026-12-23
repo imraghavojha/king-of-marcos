@@ -10,12 +10,13 @@ The whole island, the water and all four banks are open from the first second to
 
 ## Acts
 
-| | Act | Goal, as a thing | True when |
-|---|---|---|---|
-| 1 | The queue | The theatre: every window lit, a drum, laughter across the water | Somebody is inside |
-| 2 | The play | The four on the stage, in your coats. The play repeats until something stops it | None of the four is on the stage any more |
-| 3 | The Herald | His voice, over everything. He is still talking | He has stopped |
-| 4 | The bridge | A bus on the south bank with its lights on and its door open | Everyone who is left of the four is aboard with one of you |
+| | Act | Goal, as a thing | True when | Recreates |
+|---|---|---|---|---|
+| 1 | The queue | The theatre: every window lit, a drum, laughter across the water | Somebody is inside | **Hitman, "The Showstopper".** A big evening that runs without you, with an open front door, staff doors, and nobody who minds you yet |
+| 2 | The play | The four on the stage, in your coats. The play repeats until something stops it | None of the four is on the stage any more | **Inglourious Basterds, the cinema**, and Hitman's rehearsal: the target is on a stage in front of a full house, and the way to him is to be part of the show |
+| 3 | The Herald | His voice, over everything. He is still talking | He has stopped | **BioShock, Fort Frolic**, for the man and the lights. **Zelda's bosses**, for the rule: the room has shown you its tools before he turns round |
+| 4 | The bus | A bus on the south bank with its lights on, and its horn | All four are in it, and one of you is there | **Children of Men, the way out of the farm.** People who can not fight, a vehicle that will not wait well, everybody gets counted |
+| 5 | The last page | none | Fourteen seconds | See the film |
 
 **Routes in.** The front with the crowd; the workshop; the dressing rooms; the east doors behind the carts; the water, to any landing. Inside: lobby and gallery, scene dock and ramps, under the stage, booth and catwalks.
 
@@ -36,22 +37,26 @@ The four can be got off the stage in any way that would work in life:
 
 The Herald cannot be shot. His staff is always in the way, he is good, and he is enjoying it. His own theatre can hurt him. Flats on ropes, the hanging bridge, the turntable and the weights, the trap, the curtain: each works in any order, from the moment you arrive, for or against anybody. Four hits and he is quiet.
 
+Each machine hits him once. After that he has seen it, says so, and steps aside. Only when too few are left, or nothing has worked for a minute, does he fall for one again. A gold lamp and a gold rag hang on everything that he has not seen yet. He goes to whichever of his marks is nearest to somebody on the stage, so he can be led.
+
 **Film moment.** The lights find you. Wherever you are when the play stops, the follow spots swing off the stage, cross the house and settle on you, and sixty heads turn after them.
 
-**Opens.** A torn playbill on the bridge rail: four painted faces, yours, with your names spelled wrong. Then the drum. **Closes.** On the bus one of the four opens the script to see how it ends. The last page is blank. Nobody says anything. She folds it up and keeps it.
+**Opens, 13 s.** A torn playbill on the bridge rail: four painted faces, yours, and behind them the theatre on the water. Then from behind the footlights: four people in your clothes run down and kneel, and sixty men laugh. Then you, on the bank, hearing it. **Closes, 14 s, one take.** In the bus. The theatre burns in the window. Somebody has the script on their knees and turns to see how it ends. The last page has lines on it and nothing else.
 
 ## When they do the opposite
 
 | They | Then |
 |---|---|
-| Shoot from the bank at once | The doors open and the audience comes out over four bridges. The house is empty, the four hide in the dressing rooms, and the Herald reads on to nobody |
-| Never go in | The guests go home over the west bridge, in line, past them. The play can be heard ending and beginning again |
-| Kill the Herald first | The play stops. The four untie themselves. Act 4 |
-| Take the four and leave him talking | He follows to the doors. The bus is as good an end without him |
-| Leave the bus and take a bridge on foot | Any bank works. The bus drives round to where they are |
-| Go home without the four | They are heard from the stage. A roommate says a name |
-| Sit in the audience | They may. The man beside them passes a bottle |
+| Shoot outside | The drum and the laughter cover it. The men outside hear it, the house does not |
+| Shoot in the hall | The house applauds. It thinks that this is part of it. The second shot ends the play |
+| Never go in | Late guests go past them to the door. The play ends and begins again, and can be heard |
+| Kill the Herald first | The play stops, the four run to the dressing room. Act 4 |
+| Use every machine before he is angry | They work on him just as well during the play |
+| Never fetch the four | They come out by themselves after half a minute and run for the bus. Fear stops them, longer without a friend beside them |
+| Drive the bus away, or into the pond | They run to wherever it is. If it is wrecked there is another round the corner |
+| Bring the four onto the stage during the fight | They turn round and go back to their room |
+| Sit in the audience | They may |
 
 ## What stays, what goes
 
-Stays: the play, the coats, kneeling on the mark, the spotlight and the weights, the blank page. Goes: the interval, the search under the stage, the last hold in the studio, every timer and every caption.
+Stays: the play, the coats, kneeling on the mark, the follow spot and its weights, the blank page. Goes: the interval, the search under the stage, the last hold in the studio, every timer and every caption.

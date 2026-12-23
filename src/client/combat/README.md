@@ -30,6 +30,34 @@ The network input path can call `predictLocalShot(ctx, frame, emit)` from `predi
 
 The wire carries no shot input sequence, so local reports are paired FIFO by shooter and weapon with a latency-dependent expiry. The server's acknowledged ammo and pending local rounds bound the prediction. A rejected shot can leave a brief visual flash. It cannot damage anything.
 
+## A shot, frame by frame
+
+Frame 0 is the frame in which the `shot` event is handed out. The kick of gun, hands and camera, the flash and its light all belong to that frame. Nothing eases in. `signatures.ts` holds the numbers for each gun, with `view` for the camera.
+
+| When | What | For sound |
+| --- | --- | --- |
+| frame 0 | Flash, light, kick, slide or bolt back, impact, mist or sparks | the `shot` and `soldierHit` events, `moments`: `steel`, `flesh`, `shield` |
+| 40 to 68 ms | Flash gone. It changes shape in every frame until then | |
+| 70 to 85 ms | Its light gone | |
+| `eject` seconds | Case leaves the port. 0 on self-loading guns | |
+| 110 ms | The hand starts on pump, bolt or lever | `cycle` |
+| when it lands | Case on the ground for the first time, about 0.8 s | `case`, strength 0 to 1, with the weapon |
+| reload | Gun opens, each round or magazine is home, action closes | `open`, `insert` (once per round), `chamber` |
+
+Subscribe with `combat.fx.moments.add((moment, position, strength, weapon) => ...)`. The listener runs in the frame the thing is first drawn. The position is borrowed.
+
+**Mist or sparks.** One rule for every gun and every armour. Mist: the round went in. A star, white sparks that skip over the ground and pale dust: it did not. Several pellets on one man in one frame make one clang. Blood marks the ground when the drops would land, 0.25 s or more later.
+
+`fx.png` is 8 x 8 tiles, named in `TILE` in `particles.ts` and drawn by `bake/atlas.py`. Tiles 0 to 3 are the old round clouds. Asking for one gives torn smoke.
+
+Weapons are announced to the renderer with `render.prepare()`, which draws one of every kind behind the title card. All sheets are decoded and uploaded in `init`. The films and the check for late GPU work go through the real game loop at exactly 60 pictures a second:
+
+```sh
+python3 src/client/combat/bake/feel.py refs/shots/combat/feel all 'tier=high&seconds=2.8'
+python3 src/client/combat/bake/feel.py refs/shots/combat/feel/hitch all 'tier=high&seconds=1&count'
+node --experimental-strip-types --test src/client/combat/bake/feel.test.mjs
+```
+
 ## Specialist actions
 
 The local simulation supplies smoke volumes, birds, blindness, nets, lights-out timers and per-quadrant shield state on snapshots. The specialist presenter consumes these plus attack animation and phase. It uses the nearest player's position for windups without an explicit aim point. A canceled windup can leave a short-lived visual miss. A caught net follows the actual player. Mirror blindness uses the local player's timer only. World lamp owners can subscribe with `combat.specialists.blackout.add(off => ...)` to extinguish and restore their light and globe together.

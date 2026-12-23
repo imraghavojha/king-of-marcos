@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Contact, Recoil } from './contact.ts';
 import { COMMAND_WORDS } from './compute.ts';
-import { Man, death, pose } from './march.ts';
+import { Man, death, pose, seatOf } from './march.ts';
 import { Rig, bone } from './rig.ts';
 import { backup } from './standin.ts';
 import { dressUp } from './outfit.ts';
@@ -349,4 +349,54 @@ test('the siphon sweep finishes on the arms after contact and yields to stagger'
   m.anim = 11;
   pose(c, m, 0, {} as ClientContext, 0.016, 1, false, false, 0);
   assert.equal(m.recovery, undefined);
+});
+
+test('men left in peace each find their own way to stand, and stop when a shot is fired', () => {
+  const rest = (name: string) => ({ ...data.clip.get('idle_a')!, name, mood: 'rest', cls: 'pole' });
+  const clips = ['stand_pole_a', 'stand_pole_b', 'stand_pole_c', 'stand_pole_d'].map(rest);
+  const pack = { ...data, clips: [...data.clips, ...clips] };
+  const outfit = { ...dressUp(data, lookOf('levy', 0)), stance: 'pole' as const };
+  const men = Array.from({ length: 24 }, (_, i) => new Man(pack, outfit, i + 1, 0, 0));
+  assert.ok(new Set(men.map((m) => m.rest(0.1)?.name)).size >= 3);
+  const m = men[0],
+    seen = new Set<string>();
+  for (let i = 0; i < 400; i++) seen.add(m.rest(1)!.name);
+  assert.equal(seen.size, 4);
+  m.unease = 1;
+  assert.equal(m.rest(0.1), undefined);
+  const hook = new Man(pack, { ...outfit, look: { ...outfit.look, held: 'hook' as const } }, 3, 0, 0);
+  for (let i = 0; i < 400; i++) assert.notEqual(hook.rest(1)!.name, 'stand_pole_c');
+});
+test('a guard relaxes although the simulation has him braced, and a fighter does not', () => {
+  const v = view(),
+    m = man();
+  v.anim[0] = 3;
+  m.staging = 3;
+  m.sample(v, 0, v, 0, 1, 0.016, true);
+  assert.equal(m.unease, 0);
+  m.staging = 0;
+  m.sample(v, 0, v, 0, 1, 0.016, false);
+  assert.equal(m.unease, 1);
+});
+test('a man on patrol walks, he does not slide along on his knees', () => {
+  assert.equal(seatOf(8), 0);
+  for (let i = 0; i < 8; i++) assert.equal(seatOf(i), i);
+});
+test('every contingent has its own outline far away', async () => {
+  const { outline } = await import('./ranks.ts');
+  const { CONTINGENTS, HOUSES_OF, packLook } = await import('../../../shared/look.ts');
+  const common = CONTINGENTS.map((c) => {
+    const seen = new Map<number, number>();
+    for (const unit of ['levy', 'manAtArms', 'spearman', 'sergeant'] as const)
+      for (const house of HOUSES_OF[c])
+        for (let i = 0; i < 120; i++) {
+          const { body } = outline(lookOf(unit, packLook(1, house, i * 8)), true);
+          seen.set(body, (seen.get(body) ?? 0) + 1);
+        }
+    const [body, n] = [...seen].sort((a, b) => b[1] - a[1])[0];
+    return { c, body, share: n / [...seen.values()].reduce((a, b) => a + b) };
+  });
+  const five = common.slice(0, 5);
+  assert.equal(new Set(five.map((x) => x.body)).size, 5);
+  for (const x of five) assert.ok(x.share > 0.4, `${x.c} ${x.share}`);
 });

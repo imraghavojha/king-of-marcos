@@ -101,6 +101,9 @@ export class Session {
   freeze = false;
   private held: Float32Array | null = null;
 
+  /** Steps between two fingerprints. */
+  every = MARK_EVERY;
+
   constructor(recipe: Recipe, level: SimOptions & { mission: Mission }) {
     this.recipe = recipe;
     // The clock and the soldiers belong to one game. Ground can carry a flood from the last one.
@@ -143,7 +146,7 @@ export class Session {
     this.dress();
     out.snapshot.weather = game.s.weather; out.snapshot.hour = game.s.hour;
     this.tick++;
-    if (this.tick % MARK_EVERY === 0) this.marks.push([this.tick, fingerprint(game)]);
+    if (this.tick % this.every === 0) this.marks.push([this.tick, fingerprint(game)]);
     return out;
   }
 

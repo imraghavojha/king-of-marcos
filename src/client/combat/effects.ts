@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
-import type { SimEvent, Vec3 } from '../../shared/types.ts';
+import type { SimEvent, Vec3, WeaponId } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
-import { SIGNATURES, type Signature } from './signatures.ts';
+import { SIGNATURES, type Moment, type MomentListener, type Signature } from './signatures.ts';
 import { Debris, TINT } from './debris.ts';
 import { lighting, type Lamp } from './lighting.ts';
 import { frame } from '../render/uniforms.ts';
@@ -63,6 +63,7 @@ export class Effects {
     this.particles=new Particles(ctx);
     this.ready=Promise.all([this.plumes.ready,this.particles.ready]);
     this.debris=new Debris(ctx);
+    this.debris.landed=(at,speed,weapon)=>this.tell('case',at,Math.min(1,speed/4),weapon);
     this.wounds=new Wounds(ctx,this.particles);
     this.fires=Array.from({length:this.low?8:22},()=>new Fire());
     this.lamps=Array.from({length:this.low?5:9},()=>new Pulse());
@@ -105,6 +106,9 @@ export class Effects {
   }
 
   readonly reports=new Set<(shot:EventOf<'shot'>, signature:Signature, looted:boolean)=>void>();
+  /** For sound: called in the frame the thing is first drawn. The position is borrowed. */
+  readonly moments=new Set<MomentListener>();
+  tell(moment:Moment,position:Vec3,strength:number,weapon?:WeaponId){for(const listener of this.moments)listener(moment,position,strength,weapon);}
   private impactTime=0;
   private response=1;
   private readonly lateral=new T.Vector3();
@@ -161,7 +165,7 @@ export class Effects {
     tongue.along.copy(dir);tongue.long=size*feel.flame;
     lit(TILE.glow,size*2.3,life*1.4,.3,2.2).pos.addScaledVector(dir,size*.2);
     for(let i=0;i<feel.jets;i++) {
-      const jet=lit(TILE.jet+(r.next()*4|0),size*.34,life,1,6);
+      const jet=lit(TILE.jet+(r.next()*4|0),size*.26,life,1,6);
       jet.pos.addScaledVector(dir,w==='revolver'?-.153:-.05);
       jet.along.copy(side).multiplyScalar(i%2?-1:1).addScaledVector(dir,w==='revolver'?.15:-.3);
       jet.along.y+=.16+r.next()*.2;jet.along.normalize();
@@ -169,10 +173,10 @@ export class Effects {
     }
     // Burning grains of powder, flung out in a cone and dropping.
     for(let i=0,n=Math.round((this.low?2:3)+feel.flash*(quick?3:9));i<n;i++) {
-      const grain=fx.emit(TILE.streak,pos,0xffd080,.012+r.next()*.012,.06+r.next()*r.next()*.34,1,6);
+      const grain=fx.emit(TILE.streak,pos,0xffa94a,.004+r.next()*.005,.05+r.next()*r.next()*.26,1,5);
       const speed=6+r.next()*12;
       grain.vel.copy(dir).multiplyScalar(speed).addScaledVector(side,r.signed()*speed*.4);
-      grain.vel.y+=r.signed()*speed*.34;grain.stretch=.014;grain.drag=5;grain.gravity=7;
+      grain.vel.y+=r.signed()*speed*.34;grain.stretch=.007;grain.pos.addScaledVector(dir,.15+r.next()*.3);grain.drag=5;grain.gravity=7;
     }
     // A little above the barrel and towards the shooter: hands, sleeves and cheek catch it, not only what is down range.
     const at=this.position;
@@ -274,19 +278,22 @@ export class Effects {
     if (hard) {
       // Sparks say that it did not go through. Mist says that it did. The player must never have to guess.
       const armour=s==='plate'||s==='mail',held=armour&&contact?.armor!=='pierce';
-      this.clang(pos,n,held?1:armour?.3:.55*scale,s==='mail'?0xffb35c:0xffd9a0);
+      // Ten pellets on one breastplate are one clang. The rest only add their sparks.
+      const first=!contact||this.lastClang!==contact.soldier;
+      if(contact)this.lastClang=contact.soldier;
+      this.clang(pos,n,held?1:armour?.3:.55*scale,s==='mail'?0xffa04a:0xffbe78,first);
       if(s==='mail')for(let i=0;i<(this.low?3:7);i++) {
         // Broken rings.
         const ring=fx.emit(TILE.flake,pos,0x9a9c9c,.05+r.next()*.04,.5+r.next()*.3,1);
         ring.vel.set(n[0]*2+r.signed()*2.4,1+r.next()*2,n[2]*2+r.signed()*2.4);ring.gravity=9.81;ring.spin=r.signed()*20;
       }
-      if (held) {
-        const streak=fx.emit(TILE.streak,pos,0xffdb85,.034,.13,1,7);
+      if (held&&first) {
+        const streak=fx.emit(TILE.streak,pos,0xffc470,.012,.1,1,6);
         streak.vel.copy(this.lastDirection).reflect(this.vector.fromArray(n).normalize());
         if (streak.vel.lengthSq()<.1) streak.vel.fromArray(n);
         streak.vel.y+=.32;
-        streak.vel.multiplyScalar(46);
-        streak.stretch=.03;
+        streak.vel.multiplyScalar(34);
+        streak.stretch=.018;
       }
     } else if (wet) {
       this.spray(pos,up,color,this.low?10:24,3.7);
@@ -307,6 +314,7 @@ export class Effects {
     if(h && !wet && !soft && s!=='glass' && s!=='plate' && s!=='mail')
       fx.mark(pos,n,14,hard?0x292422:0x271a11,.047*scale,.92,h);
     if(s==='wood'&&!h) {
+      this.tell('shield',pos,scale);
       // A shield: splinters in the grain, a burst of paint, dust out of the leather.
       this.debris.burst(pos,n,'wood',seed^197,this.low?6:12,.143);
       const crack=fx.emit(TILE.splinter+(seed&1),pos,0xc99a63,.35,.24,1);
@@ -339,15 +347,20 @@ export class Effects {
   }
 
   private sparks=0;
+  private lastClang=-1;
   /** Steel that holds: a white star, a ring, a half ball of sparks that skip over the ground, and pale dust. `force` 1 is a full stop. */
-  private clang(pos:Vec3,n:Vec3,force:number,tint:number) {
+  private clang(pos:Vec3,n:Vec3,force:number,tint:number,first=true) {
     const fx=this.particles,r=fx.random;
+    if(first) {
+    this.tell('steel',pos,force);
     const flash=fx.emit(TILE.burst,pos,0xffffff,.5+.6*force,.05,1,7);
     flash.pos.addScaledVector(this.vector.fromArray(n),.05);
     const glint=fx.emit(TILE.glint,pos,0xffffff,.9*force,.066,1,6);glint.angle=r.signed()*.3;
-    const ring=fx.emit(TILE.ring,pos,0xffe9c4,.12,.12,.55*force,2.4);ring.growth=1.3*force;
+    // One faint ring of air. It is felt more than seen.
+    if(force>.9){const ring=fx.emit(TILE.ring,pos,0xffe9c4,.12,.09,.16*force,1.4);ring.growth=.95*force;}
+    }
     // A load of shot strikes in one frame. Its pellets share one budget.
-    const n1=Math.min(this.sparks,Math.round((this.low?22:62)*force));
+    const n1=Math.min(this.sparks,Math.round((this.low?22:62)*force*(first?1:.16)));
     this.sparks-=n1;
     const floor=this.ctx.world.floorBelow?.(pos[0],pos[2],pos[1])??this.ctx.world.groundHeight(pos[0],pos[2]);
     for(let i=0;i<n1;i++) {
@@ -356,6 +369,7 @@ export class Effects {
       p.vel.set(n[0]*.75+r.signed(),n[1]+r.signed()*.8+.3,n[2]*.75+r.signed()).normalize().multiplyScalar(speed);
       p.stretch=.016;p.gravity=9.81;p.drag=1.5;p.floor=floor+.012;
     }
+    if(!first)return;
     const dust=fx.emit(TILE.smoke,pos,0xc9c2b4,.14,.5,.42*force);
     dust.vel.fromArray(n).multiplyScalar(1.3);dust.vel.y+=.3;dust.growth=.9;dust.drag=3;
     this.light(pos,0xffc987,14*force,3.4,.07,true);
@@ -488,7 +502,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.impactTime-=dt;this.sparks=this.low?44:150;
+    this.impactTime-=dt;this.sparks=this.low?44:150;this.lastClang=-1;
     const ctx=this.ctx, snap=ctx.snapshot, fx=this.particles,r=fx.random;
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;

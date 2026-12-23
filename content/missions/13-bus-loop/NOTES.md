@@ -1,21 +1,23 @@
-# Bus Loop · January 10
+# Bus Loop: how it is built
 
-The boarding line has to keep moving while a siege bridge advances above it and a fuse burns below.
+PLAN.md says what it is. This says where things are.
 
-The boarding line uses the curb behind the coach. Once every passenger turn and scheduled encounter has played, gathering the whole team at a clear shelter can save the last nine seconds.
+| File | What |
+|---|---|
+| `places.ts` | Ground of the acts, marks, the ways people, tower and bus take. The people's ways come from a search over the real floor |
+| `crowd.ts` | The three groups, the arrows on the queue, the tower, the bus. All memory is in saved counters |
+| `index.ts` | The five acts |
+| `lines.ts` | What is said |
+| `map.py` | Draws plan.png, and those of 14 and 15 |
+| `src/client/stage/missions/13.ts` | Everybody in the line, cable, lamps, passengers |
+| `src/client/stage/film/scenes/bus-loop.ts` | Opening and closing scene |
+| `tests/missions/west.test.ts` | One test for each way the mission can be played wrongly |
+| `tests/missions/west-film.mjs` | Records a whole run, silently |
 
-## First solo pass · 16 minutes planned
-
-- **0–3** Open the vaulted stair and take the first student through the ballroom link, or carry a wounded passenger up from the amphitheatre. Different entrances give different views of the same siege.
-- **3–6** Unlock the folding doors. Take the line through the dock, awning and shelters. At each blind turn the closest player can take over. A solo player can run ahead to flank and meet the line farther along.
-- **6–9** Go down to the garage ramp. Stop the miners or soak the fuses. Look up through the decks to find the moving tower. Climb above it with the launcher. Shoot the exposed brake pin when the tower comes alongside or let the bridge land and drop the shutter.
-- **9–12** The lift motor is under water. Release the cable, then pull the grille out below or reverse the drum on the second deck. Take the stranded wheelchair past the counterweight, cable and switchback. The lift runs faster if drained. Walk beside the chair or help at a pulley to speed the crew up. The last group comes down under the bridge.
-- **12–16** The driver is one short. Go back through the building to the empty bowl. Return with the last student and drive west past the last shields.
-
-**New** · A tower with a destination, wheelchair lift, city bus and boarding turns that can change escort and elevation.
-
-**Recovery** · Losing the ramp sends the line around the bend. Losing the coach triggers a transfer and a fresh checkpoint for the relief driver.
-
-**Remember** · The player runs against the flow of the evacuating crowd. **Quiet** · One voice at the bottom of the amphitheatre.
-
-**Fit** · Both LBJ hero plans supply exact doors, deck heights, landings and stops. The simulation tracks individual passengers until boarding. Staging owns the seated crowd and the cable art.
+**Rules that are easy to break**
+- `tower` has only the tower's foot as its region. With the loop as region, everybody who walks onto the loop would skip `queue`.
+- `out` must not contain the loop, for the same reason.
+- The opening act is quiet until somebody is seen, is loud, or has gone 45 m. The film needs 12.6 s.
+- People are moved along `groups[].way` by `crowd.ts`, not by the engine's follow mode, whose map ends after 32 m.
+- An empty bus drives itself. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
+- No porters indoors: they are too wide for the doors and walk on the spot.

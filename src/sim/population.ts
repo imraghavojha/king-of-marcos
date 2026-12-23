@@ -8,6 +8,7 @@ import { pose, poses } from './roles.ts';
 import { anim, type State } from './state.ts';
 import type { Ground } from './land.ts';
 import { newMotion } from '../shared/movement.ts';
+import { handling } from './vehicles.ts';
 import { startingReserve } from '../shared/weapons.ts';
 
 /** Men who belong together, until the first of them notices something. */
@@ -18,6 +19,8 @@ export interface Squad {
   count: number;
   awake: boolean;
   calm: boolean;
+  /** They were calm at first, and are again after a restart. */
+  wary: boolean;
   /** Looks in a row at a player in the open. */
   notice: number;
   /** walk: a round with stops. march: straight to the players. Omitted: they stay where they are. */
@@ -34,6 +37,8 @@ export interface Squad {
   lost: number;
   /** What life they have between them. Less than this means that somebody has hurt them since. */
   life: number;
+  /** Where each man stood at first: x, y, z. */
+  posts: number[];
   /** The pose of each man before anything happened, for { group, pose: 'resume' }. */
   usual: number[];
   /** Until this tick they know that there is a fight and wait for their turn to join it. */
@@ -117,11 +122,13 @@ const life = (s: State, q: Squad) => {
 };
 export function enlist(g: Game, first: number, act: number, more: Partial<Squad> = {}) {
   const q: Squad = {
-    act,
+    // What the mission sets up before its first act belongs to that act.
+    act: Math.max(0, act),
     first,
     count: g.s.army.view.count - first,
     awake: false,
     calm: false,
+    wary: !!more.calm,
     notice: 0,
     way: [],
     done: 0,
@@ -131,22 +138,25 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
     lost: g.s.time,
     alert: 0,
     usual: [],
+    posts: [],
     life: 0,
     hired: false,
     ...more,
   };
   q.usual = [...g.s.army.view.pose.subarray(first, first + q.count)];
   q.life = life(g.s, q);
+  const v = g.s.army.view;
+  for (let i = first; i < first + q.count; i++) q.posts.push(v.x[i], v.y[i], v.z[i]);
   g.s.acts.squads.push(q);
   return q;
 }
-/** Brings in a group that already hunts the players. All of them out of sight, or nobody. */
+/** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
 export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent) {
   const v = g.s.army.view,
     spots = ranks(g, square, units.length, false, true);
-  if (spots.length < units.length || v.count + units.length > v.id.length) return false;
+  if (spots.length < units.length * 0.7 || v.count + units.length > v.id.length) return false;
   const first = v.count;
-  units.forEach((unit, i) => spawn(g, { unit, contingent, group, at: spots[i], fixed: true, pose: 'patrol' }));
+  units.slice(0, spots.length).forEach((unit, i) => spawn(g, { unit, contingent, group, at: spots[i], fixed: true, pose: 'patrol' }));
   enlist(g, first, g.s.step, { going: 'march', hired: true });
   return true;
 }
@@ -286,7 +296,7 @@ function fill(g: Game, act: number) {
     chosen: number[] = [];
   let taken = 0;
   for (let k = g.s.step; k < act; k++) taken |= 1 << k;
-  for (let k = Math.floor(chance(g) * 31); k < list.length && chosen.length < 70; k += 31) {
+  for (let k = Math.floor(chance(g) * 31); k < list.length && chosen.length < Math.max(70, list.length / 900); k += 31) {
     const i = list[k];
     if (land.acts[i] & taken || crowded(g, i, AIR)) continue;
     if (chosen.some((j) => (land.x[i] - land.x[j]) ** 2 + (land.z[i] - land.z[j]) ** 2 + 9 * (land.y[i] - land.y[j]) ** 2 < AIR * AIR))
@@ -368,8 +378,16 @@ function plan(g: Game, q: Squad, from: number) {
   let goal = -1;
   if (q.going === 'march') {
     const p = g.runtime.players.find((p) => p.health > 0 && away(g, v.x[from], v.z[from]) >= Math.hypot(p.position[0] - v.x[from], p.position[2] - v.z[from]) - 0.01);
-    goal = p ? land.near(p.position, 6) : -1;
-    if (goal >= 0) land.spread(start, 450, goal);
+    if (p) {
+      const k = s.players.indexOf(p),
+        steps = g.crowd.far(land, k, s.acts.wide[k] ?? -1).way(start, 260);
+      if (steps.length > 1) q.way = land.corners(steps);
+      else {
+        // Further away than the field reaches. Rare, so he may ask for himself.
+        goal = land.near(p.position, 6);
+        if (goal >= 0) land.spread(start, 450, goal);
+      }
+    }
   } else if (q.stops.length) {
     goal = q.stops[q.stop++ % q.stops.length];
     land.spread(start, 400, goal);
@@ -396,7 +414,7 @@ function plan(g: Game, q: Squad, from: number) {
       }
     }
   }
-  const route = goal >= 0 && goal !== start && land.route(goal);
+  const route = q.way.length ? q.way : goal >= 0 && goal !== start && land.route(goal);
   if (!route) return;
   if (old.length) {
     // From where the first man really stands.
@@ -420,9 +438,9 @@ function cut(way: number[], done: number, metres: number) {
   if (along(way, done)) out.push(...spot);
   return out;
 }
-const spot: [number, number, number] = [0, 0, 0];
-/** The point so many metres down the way. False past its end. */
-function along(way: number[], metres: number) {
+export const spot: [number, number, number] = [0, 0, 0];
+/** Puts the point so many metres down the way into `spot`. False past its end. */
+export function along(way: number[], metres: number) {
   for (let k = 3; k < way.length; k += 3) {
     const dx = way[k] - way[k - 3],
       dz = way[k + 2] - way[k - 1],
@@ -546,7 +564,12 @@ export function resume(g: Game, group: string) {
   for (const q of g.s.acts.squads) {
     if (a.group[q.first] !== code) continue;
     Object.assign(q, { awake: false, notice: 0, way: [], done: 0, life: life(g.s, q) });
-    for (let i = 0; i < q.count; i++) if (a.hp[q.first + i] > 0) pose(g, q.first + i, poses[q.usual[i] || 3] as TrucePose);
+    for (let i = q.first; i < q.first + q.count; i++) {
+      if (a.hp[i] <= 0) continue;
+      a.hp[i] = a.max[i];
+      pose(g, i, poses[q.usual[i - q.first] || 3] as TrucePose);
+    }
+    q.life = life(g.s, q);
   }
 }
 /** One group at a time leaves its fire and goes to the fight, the closest first, as long as there is room for it. */
@@ -554,7 +577,7 @@ function summon(g: Game) {
   const s = g.s,
     v = s.army.view;
   // Relief is for everybody. What they have heard they do not forget meanwhile.
-  if (s.director.enabled && s.acts.mood !== 'build') {
+  if ((s.director.enabled && s.acts.mood !== 'build') || s.time < s.acts.calmUntil) {
     for (const q of s.acts.squads) if (q.alert > s.time) q.alert += 20;
     return;
   }
@@ -590,7 +613,21 @@ export function regroup(g: Game) {
     { land } = g;
   const leaderOf = s.players.find((p) => p.health > 0 && p.vehicle === null) ?? s.players[0];
   if (!leaderOf) return;
-  const home = land.near(leaderOf.position, 30);
+  let home = land.near(leaderOf.position, 30);
+  if (home < 0) {
+    // He was saved far outside. The closest ground of this act has to do.
+    let near = Infinity;
+    for (const j of land.of[Math.min(s.step, land.of.length - 1)]) {
+      const d = (land.x[j] - leaderOf.position[0]) ** 2 + (land.z[j] - leaderOf.position[2]) ** 2;
+      if (d < near) {
+        near = d;
+        home = j;
+      }
+    }
+    if (home >= 0 && leaderOf.vehicle === null) leaderOf.position = land.point(home);
+  }
+  // A wreck is no way to go on.
+  for (const car of s.vehicles) if (car.tag) car.health = Math.max(car.health, handling[car.kind].hp * 0.6);
   s.players.forEach((p, i) => {
     const k = s.kit[i],
       lost = p.health <= 0;
@@ -598,6 +635,9 @@ export function regroup(g: Game) {
     k.self = true;
     k.bleed = k.rescue = 0;
     delete p.netTicks;
+    delete p.hooked;
+    delete p.hookedAt;
+    s.hook = null;
     delete p.blindTicks;
     if (lost) {
       p.stance = 'stand';
@@ -647,6 +687,22 @@ export function regroup(g: Game) {
 }
 /** Puts a group back to where the players cannot see it, as it was before it noticed them. */
 function standDown(g: Game, q: Squad) {
+  if (q.usual[0] !== WALKING) {
+    // Men with a post go back to it.
+    const { army } = g.s;
+    for (let i = 0; i < q.count; i++) {
+      const j = q.first + i;
+      if (army.hp[j] <= 0) continue;
+      // A wounded man would get up again at once.
+      army.hp[j] = army.max[j];
+      [army.view.x[j], army.view.y[j], army.view.z[j]] = q.posts.slice(i * 3, i * 3 + 3);
+      army.alarm[j] = 0;
+      army.calm[j] = q.wary ? 1 : 0;
+      pose(g, j, poses[q.usual[i] || 3] as TrucePose);
+    }
+    Object.assign(q, { awake: false, calm: q.wary, notice: 0, going: undefined, way: [], done: 0, lost: g.s.time, life: life(g.s, q) });
+    return true;
+  }
   const { land, s } = g,
     list = land.of[q.act];
   for (let t = 0; t < 24 && list.length; t++) {

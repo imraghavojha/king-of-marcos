@@ -2,6 +2,14 @@ import type { Mission } from '../../src/sim/mission.ts';
 
 const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard': () => import('./yard/index.ts'),
+  // One thing to try each, right where you stand. ?mission=yard-kick
+  'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
+  'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),
+  'yard-bottle': () => import('./yard/stations.ts').then((m) => ({ default: m.bottle })),
+  'yard-phone': () => import('./yard/stations.ts').then((m) => ({ default: m.phone })),
+  'yard-truck': () => import('./yard/stations.ts').then((m) => ({ default: m.truck })),
+  'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
+  'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
   '02-toll-road': () => import('./02-toll-road/index.ts'),
   '03-dine-in': () => import('./03-dine-in/index.ts'),
@@ -21,7 +29,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
 
 /** Campaign order. The yard is for testing only. 14-office-hours and 15-open-gym go before 16-quad as soon as they can be played.
  * 16-quad is the old siege. It leaves this list when First Day has taken it in. */
-export const CAMPAIGN = Object.keys(missions).filter((id) => id !== 'yard');
+export const CAMPAIGN = Object.keys(missions).filter((id) => !id.startsWith('yard'));
 
 /** `walk:x,y,z` drops the player anywhere with nobody around, for looking at places and testing doors and stairs. */
 export async function loadMission(id: string): Promise<Mission> {

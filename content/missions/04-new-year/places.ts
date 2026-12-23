@@ -74,6 +74,7 @@ export const areas = {
   southOut: mark(0, 146, 5, -0.2),
   northOut: mark(3, -83, 5, -0.1),
   eastOut: mark(86, 14, 5, 0.3),
+  westOut: mark(-91, 7, 5, 0.3),
   // Ground of the acts
   under: ground([[41, -20], [80, -20], [80, 74], [41, 74]], -2, 5.2),
   bowl: ground([[41, -33], [41, 87], [-70, 87], [-70, -33]]),

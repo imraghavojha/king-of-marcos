@@ -61,12 +61,14 @@ def convert(name):
     want = SPECIAL.get(name, {})
     source = SCANS / name / f"{name}.gltf"
     out = CACHE / f"scan-{name}.npz"
-    stamp = "2" + json.dumps(want, sort_keys=True)
+    stamp = "3" + json.dumps(want, sort_keys=True)
     if out.exists() and str(np.load(out)["stamp"]) == stamp:
         return
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source), merge_vertices=True)
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    if "only" in want:
+        meshes = [o for o in meshes if any(w in o.name for w in want["only"])]
     if "nodes" in want:
         meshes = [o for i, o in enumerate(sorted(meshes, key=lambda o: o.name)) if i in want["nodes"]]
     keep = set(meshes)
@@ -91,6 +93,16 @@ def convert(name):
     tris = len(o.data.loop_triangles)
     near = want.get("near") or int(min(3200, max(260, 1500 * size ** 0.7)))
     far = want.get("far") or max(40, near // 6)
+    # Clear glass would be drawn as a solid sheet, hiding what lies behind it.
+    clear = {m["name"] for m in json.loads(source.read_text()).get("materials", []) if m.get("alphaMode") == "BLEND"} | set(want.get("drop", ()))
+    gone = {i for i, m in enumerate(o.data.materials) if m and m.name in clear}
+    if gone:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in gone], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
     # Merge the seams first, or the cut tears the model open.
     data = {"stamp": stamp, "size": (hi - lo).astype(np.float32)}
     for lod, count in enumerate((near, far)):
@@ -98,7 +110,7 @@ def convert(name):
     slots = []
     for m in o.data.materials:
         b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m and m.node_tree else None
-        flat = [round(float(v), 4) for v in b.inputs["Base Color"].default_value[:3]] if b else [0.5] * 3
+        flat = want["flat"] if want.get("flat") and "glass" in m.name else [round(float(v), 4) for v in b.inputs["Base Color"].default_value[:3]] if b else [0.5] * 3
         slots.append(dict(color=image(b, "Base Color") if b else "", normal=image(b, "Normal") if b else "", arm=image(b, "Roughness") if b else "", alpha=image(b, "Alpha") if b else "", flat=flat))
     np.savez_compressed(out, slots=json.dumps(slots), **data)
     print(f"SCAN {name} {tris} -> {len(data['m0'])} / {len(data['m1'])}, {len(slots)} materials", flush=True)

@@ -4,50 +4,30 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 
 ## 01 · Quiet Hours
 
+Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged around whoever is there. Everything lasting is drawn from the act and the snapshot, not from a signal.
+
 | Signal or prop | What the player sees |
 |---|---|
-| stone/window | A single stone takes out the exterior wall, skids through plaster and stops at the couch. |
-| door | A trapped hand pulls away from the neighbour's door as the player pushes. |
-| neighbours/stairs | The neighbour leans into the jamb with both hands. |
-| neighbours/window | A bedsheet drops from the neighbouring balcony if the door was missed. |
-| door/brace | A shoulder goes under the tilted frame. |
-| door/wedge | A shoe wedges into the widening crack. |
-| door/free | The jamb springs back, leaving room for the neighbour. |
-| ladder/rail | Two hooks bite the balcony rail and a helmet rises into view. |
-| unhook | The near hook jumps clear. |
-| ladder/rail/topple | Tip the rail ladder outwards from its foot. |
-| ladder/fall | Rattle the loose rungs and throw dust where the ladder lands. |
-| car/alarm | A parked sedan flashes both indicators through the breezeway. |
-| car/flash | A hand pounds the fogged rear window between flashes. |
-| car/trapped | A passenger strains against the jammed diagonal belt. |
-| belt/jammed | Expose the taut webbing beside the bonnet interaction. |
-| belt | The player saws the webbing with the kitchen knife. |
-| car/cut | Loose webbing retracts into the pillar. |
-| car/drag | The passenger comes over the player's shoulder. |
-| car/smoke | Steam leaks from the crumpled front end. |
-| crossing/fork | A resident points to the shaded walk while brake lights illuminate the parking cut. |
-| cars/horns | A row of parked cars flashes in sequence toward the gap. |
-| cars/roll | One empty car rolls back across the cut before the blast. |
-| stairs/dust | Dust pours down through the upper treads on the covered route. |
-| crossing/shade | A neighbour holds up a blanket to screen the exposed side. |
-| stretcher/unfold | Open a folded canvas litter by the fence. |
-| stretcher/lift | Two residents take the handles and raise the litter. |
-| stretcher/turn | The foot end swings around the grill first. |
-| shutters/open | A slat opens and a strip of warm light falls on the paving. |
-| host/crossing | Let the entire occupied court read in one view, standards moving across the ranks. |
-| gate/padlock | A chain strains from the pool gate to the hose post. |
-| gateLatch | A bullet snaps the bright lock on the post. |
-| gate/burst | The chain whips free and the two leaves rebound. |
-| host/turn | The front file sees the opening and lowers weapons. |
-| sail/tear | A blue shade sail tears away from the clubhouse end. |
-| host/standards | The rear standards dip toward the opposite entrance. |
-| stretcher/run | The litter breaks cover behind the distracted file. |
-| clubhouse/glass | Someone props a glass door open with a chair. |
-| clinic/treat | A resident kneels beside the passenger and presses down a towel. |
-| evacuation/signal | A phone light blinks twice from the doorway. |
-| evacuation/start | The sheltered line of residents begins crossing under the sail. |
-| evacuation/carry | The last pair cross together supporting one another. |
-| clubhouse/latched | The chair is pulled away and the latch catches in sunlight. |
+| film/wake | The phone, the call that breaks off, the dogs. Then control. |
+| moment/tv | The picture on the television goes dead. |
+| moment/glow | The same explosion, for real, far down Aquarena. |
+| moment/dogs | Every dog barks, then all of them stop at once. |
+| moment/power | The lights drop out a few times. |
+| moment/horse | The horse at the hedge lifts its head. |
+| moment/neighbour | She films it from the next balcony. |
+| moment/arrow | The arrow in the steel door is still trembling. |
+| moment/dryer | The man in mail turns round, on his knees. |
+| moment/lights | The rows of lanterns stop walking. |
+| horn | The world has changed, for good. |
+| moment/horn | Everybody hears it. The horse bolts. |
+| moment/stone | A stone flies in and takes the corner off building 1. |
+| moment/run | Neighbours run for the truck. |
+| truck/cranks | The starter drags, the headlights go yellow. |
+| truck/coughs | It nearly catches. |
+| cables | Someone has held the cables long enough. |
+| truck/charged | The battery holds. |
+| moment/truck | The engine catches, horn stuck on, high beams. Horses shy. |
+| film/title | The engine dies. One rider. The host. The title. |
 
 ## 02 · Toll Road
 
@@ -422,74 +402,65 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 | Signal or prop | What the player sees |
 |---|---|
-| bridge/torches | Torches line the west bridge and a painted cloth hangs over the door. |
-| shop/saw | A saw stops halfway through a painted plank. |
-| dressing/costumes | Hooded sweatshirts and jeans hang on a rail beside mail shirts. |
-| play/drum | A drum rolls below the catwalk. |
-| house/hush | Sixty soldiers in the raked seats go quiet. |
-| play | The Herald reads at the lectern while four figures in our clothes stand in the light. |
-| play/truck | Two men trot across the stage inside a painted cardboard truck. |
-| play/deaths | The four fall down one after another, a little too early. |
-| house/laugh | The house laughs and stamps. |
-| lamps/find | Both follow spots leave the stage and climb the catwalk until they find the party. |
-| fly/0 | A steel bar holds each painted flat above the stage by two ropes. |
-| fly/1 | A steel bar holds each painted flat above the stage by two ropes. |
-| fly/2 | A steel bar holds each painted flat above the stage by two ropes. |
+| film/playbill | The opening scene: a torn bill with four painted faces on the bridge rail, the four kneeling at the footlights with sixty men laughing, the party on the bank. |
+| film/page | The closing scene, one take in the bus: the burning theatre in the window, the script on a neighbour's knees, a last page with nothing on it. |
+| moment/playbill | Nothing by itself. Somebody has come up to the bill on the bridge. |
+| moment/play | Nothing by itself. Somebody has seen who is on the stage. |
+| moment/lights | Both follow spots leave the play and go to whoever stopped it. |
+| moment/fire | The theatre burns, inside first, then through the roof. |
+| play/drum | A drum rolls inside the theatre. |
+| play/beat0 | The four have run to the left wing in our clothes. |
+| play/beat1 | They kneel at the footlights. |
+| play/beat2 | They fall by the east trap one after another, one of them too early, and lie there for seventeen seconds. |
+| play/stops | The play is over. The four run for the dressing room and the Herald leaves his lectern. |
+| cast/leaves | One of the four walks off into the wings. |
+| house/laugh | The house laughs, a wave through the rows. |
+| house/applause | The first shot in the hall. The whole house claps, because it thinks that this is part of it. |
+| house/torches | The torches at the sides of the stage fall over and the drapes catch. |
+| part/coats | The party puts on its own jackets and lowers its weapons. |
+| booth/dark | Every lamp in the theatre goes out for half a minute. |
+| herald/staff | The staff sweeps a full circle around him. |
+| herald/parry | A shot rings off his staff. |
+| herald/dodge | He steps out of the way of something that has hit him before. |
+| herald/hit1 | He is down for four seconds, in dust. |
+| herald/hit2 | He is down for four seconds, in dust. |
+| herald/hit3 | He is down for four seconds, in dust. |
+| herald/by/swing | The hanging bridge has hit him. Its gold lamp goes out. |
+| herald/by/deck | The turntable has thrown him. The lamp at the crank goes out. |
+| herald/by/trap | The floor has opened under him. The lamp at the lever goes out. |
+| herald/by/flats | A flat has come down on him. The lamps on the other bars go out. |
+| herald/by/weight | His own weight has hit him. The lamp at that rope goes out. |
+| herald/by/curtain | The house curtain has come down on him. |
+| herald/silent | He lies still, and for the first time tonight nobody is talking. |
+| fly/0 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
+| fly/1 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
+| fly/2 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
 | fly/fall0 | The castle flat drops at stage left and stands for a moment before it tips. |
 | fly/fall1 | The forest flat comes down at stage right. |
 | fly/fall2 | The sky drop falls across the back of the stage. |
-| dock/doors | The scene dock doors roll open on the workshop. |
-| interval/bell | A hand bell rings in the lobby. |
-| interval/masks | Four plain masks lie face up on the dressing table. |
-| house/restless | Feet drum on the seating overhead. |
-| actors/coats | Four neighbours sit roped together under the coat rail. |
-| actors/rope | The rope drops and one of them takes off the borrowed jacket. |
-| part/coats | The party pulls the borrowed jackets back on and slings its weapons. |
-| part/lights | The house lights go down and one lamp picks out the lectern. |
-| part/hit | The house laughs in the right place and the Herald turns his page without looking up. |
-| part/miss | He stops reading for a moment and tilts his head at the light. |
-| pit/footsteps | Boots cross the boards directly above the pit. |
-| pit/dust | Dust falls in a line that follows the footsteps. |
-| act/one | The Herald walks his marks between the lectern and the west wing, under the first flat. |
-| act/two | He rides the turntable while both follow spots leave the ceiling and hunt whoever is on the stage. |
-| spot | The white pool of light, at the moving prop position. |
-| weight | A stage weight hangs over its landing mark in a red work light, then drops. |
-| weight/call | The light stops, turns hard, and a rope runs overhead. |
-| weight/land | The weight goes through a board in a burst of dust. |
-| deck/turn | The turntable speeds up under him. |
-| deck/jam1 | The weight wedges in the rim. The table stops dead and he drops to one knee. |
-| deck/jam2 | The second weight lands beside the first and the table bucks. |
-| deck/throw | He is thrown off the turntable into the flats. |
-| act/three | He plays the whole stage, crossing the east trap and pausing under the forest flat. |
-| herald/parry | A shot rings off his staff. He bows to the seats. |
-| herald/staff | The staff sweeps a full circle around him. |
-| trap/exit | The boards open beneath him and close again. |
-| house/stand | The audience gets to its feet. |
-| lever | A brass lever stands in the floor by the east wing. |
+| rig/swing | The rope of the hanging bridge, with a gold rag and lamp while it is ready. |
+| rig/swung | The painted bridge lets go of the left wing, sweeps low across the back of the stage and is hauled back. |
+| rig/deck | The crank of the turntable, with a gold rag and lamp while it is ready. |
+| rig/turned | The turntable runs up to full speed for five seconds. |
+| rig/weight | The rope of the weight over the follow spot, with a gold rag and lamp while it is ready. |
+| lever | A brass lever stands in the floor by the east wing. The cracks of the trap it opens glow. |
 | trap/open | The east trap drops open. |
-| curtain/fall | The house curtain comes down on its own weight. |
-| house/empty | The seats are empty and one cushion is still rocking. |
-| script/page | The last page of the script is ruled for lines and has none. |
-| bridge/capes | The neighbours cross the west bridge in borrowed capes. |
-| bridge/coats | One of them hangs a cape on the rail and goes on in shirtsleeves. |
-| trap/nailed | Four planks are nailed over the west trap. The lamp crew keeps its light on the party. |
-| trap/crack | A sandbag lands on the planks and one of them splits. |
-| trap/broken | The planks go through and the way under the stage is open. |
-| rig/swing | The painted bridge lets go of the left wing, sweeps low across the back of the stage and is hauled back. |
-| rig/deck | The turntable runs up to full speed for five seconds. |
-| rig/weight | The weight that hangs over the follow spot drops. |
-| act/bridge | The Herald crosses and recrosses on a rolling painted bridge, reading. |
-| bridge/rolls | The bridge truck rolls out of the wing with the Herald on it. |
-| bridge/hitn | The hanging bridge hits the rolling one. |
-| bridge/over | The rolling bridge tips him onto the turntable. |
-| act/curtain | The Herald walks down front to finish the play himself. The curtain hangs over him on three lit ties. |
 | tie/0 | One tie of the curtain, lit, with a rag on it. |
 | tie/1 | One tie of the curtain, lit, with a rag on it. |
 | tie/2 | One tie of the curtain, lit, with a rag on it. |
 | tie/cut | A third of the curtain sags. |
-| house/gasp | The house draws its breath as he climbs back out of the trap. |
-| truck | Nothing by itself. It marks the rolling bridge. |
-| patch | Fresh planks lie over the broken trap. Active while they carry weight. |
+| curtain/fall | The house curtain comes down on its own weight. |
+| board | The dimmer board in the booth, under a small lamp. |
+| coats | A rail with our own jackets on it. |
+| spot | The white pool of the follow spot, at the moving prop position. |
+| weight | A stage weight hangs over its landing mark in a red work light, then drops. |
+| weight/call | The light stops, turns red, and a rope runs overhead. |
+| weight/land | The weight goes through a board in a burst of dust. |
+| bus/horn | The bus on the south bank sounds its horn and puts its lights on. |
+| bus/aboard1 | The first of the four sits down in the bus. |
+| bus/aboard2 | The second sits down. |
+| bus/aboard3 | The third sits down. |
+| bus/aboard4 | All four are in. |
 
 ## 09 · Top Down
 

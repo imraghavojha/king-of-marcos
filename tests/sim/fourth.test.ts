@@ -135,7 +135,8 @@ test('stuck distant ranks find space around a barricade instead of walking in pl
     buildings: [building(wall([0, 1.5, -40], [4, 1.5, 0.1]))],
   });
   for (let i = 0; i < 360; i++) g.tick();
-  assert.ok(g.s.counters['sim/flank'] > 0);
+  // Along the wall, or by a way worked out in advance.
+  assert.ok((g.s.counters['sim/flank'] ?? 0) + (g.s.counters['sim/replan'] ?? 0) > 0);
   assert.ok(g.s.army.view.z.slice(0, 4).every((z) => z > -40));
 });
 test('formation orders and stationary support units do not trigger the watchdog', () => {

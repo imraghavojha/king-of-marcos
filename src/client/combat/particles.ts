@@ -248,7 +248,9 @@ export class Particles {
         // Keep windblown particles from turning the shoulder camera into a full-screen wash.
         const near=soft&&!p.glow?Math.min(1,pos.distanceToSquared(camera.position)/(1.5+rad*rad*1.6)):1;
         const cooling=p.glow && soft ? 1-t*.91 : near;
-        batch.quad(p.tile,x,y,z,u,v,p.color,p.glow || daylight,p.opacity*fade*cooling,p.anchored?.1:1);
+        // Sparks leave white and cool to orange.
+        const heat=p.glow && p.tile===TILE.streak ? p.glow*Math.max(.12,1-t*1.5) : p.glow;
+        batch.quad(p.tile,x,y,z,u,v,p.color,heat || daylight,p.opacity*fade*cooling,p.anchored?.1:1);
       }
       pos.addScaledVector(vel,dt);
       pos.x+=env.wind[0]*dt*p.wind;

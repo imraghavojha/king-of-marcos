@@ -117,7 +117,7 @@ export function inside(g: Game): Inside {
 }
 
 /** True where waiting is meant: a quiet act, or an opening that waits for the first step. */
-export const isQuiet = (g: Game): boolean => g.s.openingHold || !!g.mission.acts?.[g.s.step]?.quiet;
+export const isQuiet = (g: Game): boolean => g.s.openingHold || !g.s.objective || !!g.mission.acts?.[g.s.step]?.quiet;
 
 /** Rule 4. The later act whose ground this player stands on although an earlier one is still running, or null. */
 export function trespass(g: Game, at: Vec3): string | null {

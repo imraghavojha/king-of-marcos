@@ -66,15 +66,15 @@ function looking(shot, depth, on) {
     const reach = float(depth).div(d.dot(n).max(.03)).min(tsl.select(along.greaterThan(0), float(span[1]), float(span[0])).sub(from.dot(side)).div(tsl.select(along.abs().lessThan(1e-3), float(1e-3), along)).max(.2));
     const q = lookUp(shot, from.add(d.mul(reach)));
     // The rooms were photographed with their lamps on.
-    return mix(vec3(.18), q.color, q.seen.mul(.9).add(.1)).mul(vec3(.94, .98, .96)).mul(on.mul(270).add(daylight().mul(.02)).add(1.5));
+    return mix(vec3(.18), q.color, q.seen.mul(.9).add(.1)).mul(vec3(.94, .98, .96)).mul(on.mul(180).add(daylight().mul(1.3)).add(.03));
   })();
   return m;
 }
 
 /** The renderer's light grid is finite, so only the lamps that matter from here are lit: nearest first, this many of each kind. */
-const MOST = { shops: [10, 26], courthouse: [8, 30], street: [12, 75], string: [6, 30], fire: [6, 60] };
+const MOST = { shops: [12, 30], courthouse: [10, 30], street: [12, 75], string: [6, 30], fire: [6, 60] };
 
-export async function mountSquare(ctx, index, { power = true, occupied = true, slugs = SLUGS } = {}) {
+export async function mountSquare(ctx, index, { power = true, occupied = true, slugs = SLUGS, volumes: baked = false } = {}) {
   const zero = new T.Matrix4().makeScale(0, 0, 0), place = new T.Object3D();
   function setPanes(unit) {
     for (const mesh of [...unit.shades ?? [], ...unit.mirrors ?? []]) {
@@ -95,7 +95,7 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     const c = Math.cos(info.yaw), s = Math.sin(info.yaw), unit = { id, slug, info, bins, c, s, shown: '', broken: new Set(), lamps: [], groups: new Map(), wires: null };
     const byShape = new Map(), at = new T.Object3D();
     for (const l of list.lights) {
-      unit.lamps.push({ l, now: 0, want: 0, light: render.lights.add({ ...l, radius: l.circuit === 'shops' || l.circuit === 'courthouse' ? Math.min(l.radius, 6.4) : l.radius, candela: 0 }) });
+      unit.lamps.push({ l, now: 0, want: 0, light: render.lights.add({ ...l, radius: l.circuit === 'shops' || l.circuit === 'courthouse' ? Math.min(l.radius, 7.6) : l.radius, candela: 0 }) });
       if (!shapes[l.shape]) continue;
       const key = `${l.shape}|${l.circuit}|${l.size}|${l.color}`; if (!byShape.has(key)) byShape.set(key, []);
       byShape.get(key).push(l);
@@ -150,11 +150,13 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     }
   }
   function choose(eye) {
-    const kinds = {};
+    // The room somebody stands in comes first, whatever burns next door or upstairs.
+    const kinds = {}; let here = '', close = 5.5;
+    for (const u of units) for (const { l } of u.lamps) if (l.room) { const p = l.position, d = Math.hypot(p[0] - eye.x, (p[1] - eye.y - 1.2) * 1.8, p[2] - eye.z); if (d < close) { close = d; here = u.slug + l.room; } }
     for (const u of units) for (const lamp of u.lamps) {
       lamp.want = 0; if (!lamp.can) continue;
       const p = lamp.l.position, up = (p[1] - eye.y) * 2.2;            // the floor above matters less than the next room
-      lamp.far = Math.hypot(p[0] - eye.x, up, p[2] - eye.z); (kinds[lamp.l.circuit] ??= []).push(lamp);
+      lamp.far = Math.hypot(p[0] - eye.x, up, p[2] - eye.z) * (here && here === u.slug + lamp.l.room ? .3 : 1); (kinds[lamp.l.circuit] ??= []).push(lamp);
     }
     for (const [kind, lamps] of Object.entries(kinds)) { const [most, reach] = MOST[kind] ?? MOST.shops; lamps.filter((q) => q.far < reach).sort((a, b) => a.far - b.far).slice(0, most).forEach((q) => { q.want = q.l.candela; }); }
   }
@@ -165,7 +167,10 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     }
   }
   /** A probe box is square to the world and would dim the street, so it is only in use while the camera is inside that block. */
+  // Off for now: inside any volume, even a perfectly even one, walls come out blotched and lamps draw rings, while the
+  // renderer's own lamp bounce lights these rooms well. `volumes: true` brings the baked rooms back for a test.
   function rooms(eye) {
+    if (!baked) return;
     for (const u of units) {
       const dx = eye.x - u.info.origin[0], dz = eye.z - u.info.origin[2], x = dx * u.c - dz * u.s, y = -dx * u.s - dz * u.c;
       let inside = false;

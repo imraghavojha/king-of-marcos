@@ -3,7 +3,8 @@ import { NAMES } from '../../../../content/names.ts';
 export const groups = {
   west: {
     waterTower: ['c31735', 'tank', NAMES['TEXAS STATE']],
-    rec: ['c28120', 'rec', 'STUDENT RECREATION CENTER'],
+    // Modelled by hand in ../landmark-rec, inside and out. The kit must not overwrite it.
+    rec: ['c28120', 'existing', 'STUDENT RECREATION CENTER'],
     harris: ['c37106', 'cafe', 'RIVERBEND AT HARRIS DINING HALL'],
     blanco: ['c31604', 'blanco', 'BLANCO HALL'],
     falls: ['c33447', 'falls', 'FALLS AND SAYERS HALLS'],

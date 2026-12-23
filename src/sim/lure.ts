@@ -1,0 +1,239 @@
+import type { Game } from './index.ts';
+import type { Vec3 } from '../shared/types.ts';
+import { anim as A, unit as U, counter } from './state.ts';
+import { Flow } from './navigation.ts';
+
+// Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
+// and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
+// Until he is back in his place such a man belongs to this file. If anything else wakes him he leaves it at once.
+
+const SPECTATOR = 6,
+  FLEEING = 7,
+  WALKING = 8,
+  GUARD = 3,
+  PACE = 1.5 / 30,
+  LOOK = 150,
+  /** A man who has not arrived after this many ticks looks from where he stands. */
+  PATIENCE = 420;
+
+export interface Lured {
+  slot: number;
+  id: number;
+  stage: 'hear' | 'stare' | 'go' | 'look' | 'back';
+  /** When this stage ends. */
+  until: number;
+  goes: boolean;
+  to: Vec3;
+  /** How close he goes. The second man stops a step behind the first. */
+  near: number;
+  /** The way he came: x, y, z of every half metre. */
+  trail: number[];
+  home: { yaw: number; pose: number; anim: number };
+}
+
+function temper(g: Game, i: number) {
+  let h = Math.imul(g.s.army.view.look[i] + 1, 0x9e3779b1) ^ Math.imul(i + 7, 0x85ebca6b) ^ Math.imul(g.s.time, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+
+/** Has he not noticed that there is anybody? */
+function unaware(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    pose = b.pose[i];
+  if (!a.hp[i] || b.engine[i] || a.boss[i] || a.deck[i] || a.diver[i] === 2 || b.flags[i] & 8 || b.unit[i] === U.dog) return false;
+  if (a.startle[i] || a.flinch[i] || pose === SPECTATOR || pose === FLEEING) return false;
+  return pose > 0 || a.passive[i] > 0;
+}
+
+/** A noise that means nothing yet. */
+export function lure(g: Game, at: Vec3, reach: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    heard: { i: number; d: number }[] = [];
+  for (let i = 0; i < b.count; i++) {
+    const d = Math.hypot(b.x[i] - at[0], b.z[i] - at[2]);
+    if (d < reach && Math.abs(b.y[i] - at[1]) < 4 && unaware(g, i)) heard.push({ i, d });
+  }
+  heard.sort((p, q) => p.d - q.d || p.i - q.i);
+  const sent = new Map<number, number>();
+  for (const { i } of heard) {
+    const group = a.group[i],
+      before = sent.get(group) ?? 0,
+      company = heard.reduce((n, h) => n + (a.group[h.i] === group ? 1 : 0), 0),
+      goes = !a.calm[i] && before < (company > 3 ? 2 : 1);
+    if (goes) sent.set(group, before + 1);
+    const old = s.lures.find((l) => l.slot === i),
+      delay = 9 + (temper(g, i) % 16);
+    const l: Lured = {
+      slot: i,
+      id: b.id[i],
+      stage: 'hear',
+      until: s.time + delay,
+      goes,
+      to: [...at],
+      near: before ? 2.4 : 1.1,
+      // Called away a second time he still knows the way home.
+      trail: old?.trail ?? [b.x[i], b.y[i], b.z[i]],
+      home: old?.home ?? { yaw: b.yaw[i], pose: b.pose[i], anim: b.anim[i] },
+    };
+    if (old) s.lures[s.lures.indexOf(old)] = l;
+    else s.lures.push(l);
+    g.events.push({ type: 'heard', soldier: b.id[i], position: [...at], goes, ticks: delay });
+    counter(s, goes ? 'lure/goes' : 'lure/turns');
+  }
+}
+
+const flows = new WeakMap<Game, Flow[]>();
+const tangent = Array.from({ length: 10 }, (_, i) => {
+  const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 11;
+  return [Math.cos(a), Math.sin(a)];
+});
+/**
+ * One step towards a place, round corners and other men. Returns the metres still to go in a straight line.
+ * `lane` picks one of four remembered ways, so that two places at once do not make each other start again.
+ */
+export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number) {
+  const b = g.s.army.view,
+    w = g.world,
+    x = b.x[i],
+    y = b.y[i],
+    z = b.z[i];
+  let dx = to[0] - x,
+    dz = to[2] - z;
+  const far = Math.hypot(dx, dz);
+  if ((w.boxes.length || w.lot) && (Math.abs(to[1] - y) > 0.9 || w.covered(x, y + 0.5, z, to[0], to[1] + 0.5, to[2]))) {
+    let own = flows.get(g);
+    if (!own) flows.set(g, (own = Array.from({ length: 4 }, () => new Flow())));
+    const f = own[lane & 3];
+    f.update(w, ...to);
+    const j = f.next(x, z, w, y);
+    if (j >= 0) {
+      dx = f.tx(j) - x;
+      dz = f.tz(j) - z;
+    }
+  }
+  const step = Math.min(1, pace / Math.max(0.001, Math.hypot(dx, dz)));
+  for (let k = -1; k < tangent.length; k++) {
+    const c = k < 0 ? 1 : tangent[k][0],
+      s = k < 0 ? 0 : tangent[k][1],
+      X = x + (dx * c - dz * s) * step,
+      Z = z + (dx * s + dz * c) * step,
+      Y = w.groundHeight(X, Z, y + 0.42);
+    if (Math.abs(Y - y) > 0.55 || w.blocked(X, Y, Z, 0.28, 1.6) || !roomFor(g, i, X, Z)) continue;
+    b.x[i] = X;
+    b.y[i] = Y;
+    b.z[i] = Z;
+    turnTo(g, i, Math.atan2(x - X, z - Z), 0.22);
+    return far;
+  }
+  return far;
+}
+/** Nobody walks into somebody else. Two who overlap already may part. */
+function roomFor(g: Game, i: number, X: number, Z: number) {
+  const a = g.s.army,
+    b = a.view;
+  for (let j = 0; j < b.count; j++) {
+    if (j === i || !a.hp[j] || Math.abs(b.y[j] - b.y[i]) > 1.2) continue;
+    const d = (b.x[j] - X) ** 2 + (b.z[j] - Z) ** 2;
+    if (d < 0.36 && d < (b.x[j] - b.x[i]) ** 2 + (b.z[j] - b.z[i]) ** 2) return false;
+  }
+  return true;
+}
+export function turnTo(g: Game, i: number, yaw: number, share: number) {
+  const b = g.s.army.view,
+    turn = Math.atan2(Math.sin(yaw - b.yaw[i]), Math.cos(yaw - b.yaw[i]));
+  b.yaw[i] += turn * share;
+}
+
+/** Before the army moves. */
+export function lureTick(g: Game) {
+  const s = g.s,
+    a = s.army,
+    b = a.view;
+  for (let n = 0; n < s.lures.length; n++) {
+    const l = s.lures[n],
+      i = l.slot;
+    // Dead, woken, or somebody else by now.
+    if (!a.hp[i] || b.id[i] !== l.id || (l.stage !== 'hear' && !b.pose[i]) || a.thrown[i] || a.dazed[i]) {
+      s.lures.splice(n--, 1);
+      continue;
+    }
+    // Something worse. If it does not wake him, he goes back to his friends.
+    if (a.startle[i] || a.flinch[i]) {
+      l.stage = 'back';
+      continue;
+    }
+    // His squad waits for him.
+    for (const q of s.acts.squads) if (i >= q.first && i < q.first + q.count) q.pause = Math.max(q.pause, s.time + 30);
+    const facing = Math.atan2(b.x[i] - l.to[0], b.z[i] - l.to[2]),
+      over = s.time >= l.until;
+    if (l.stage === 'hear') {
+      if (!over) continue;
+      b.pose[i] = GUARD;
+      a.passive[i] = 1;
+      b.anim[i] = A.brace;
+      l.stage = 'stare';
+      l.until = s.time + (l.goes ? 24 : 100 + (temper(g, i) % 60));
+    } else if (l.stage === 'stare') {
+      turnTo(g, i, facing, 0.25);
+      if (!over) continue;
+      if (l.goes) {
+        b.pose[i] = WALKING;
+        l.stage = 'go';
+        l.until = s.time + PATIENCE;
+      } else {
+        l.stage = 'back';
+      }
+    } else if (l.stage === 'go') {
+      const x = b.x[i],
+        z = b.z[i],
+        far = stepTo(g, i, l.to, PACE, n);
+      b.anim[i] = A.walk;
+      b.phase[i] = (b.phase[i] + 0.025) % 1;
+      const t = l.trail.length - 3;
+      if (Math.hypot(b.x[i] - l.trail[t], b.z[i] - l.trail[t + 2]) > 0.5) l.trail.push(b.x[i], b.y[i], b.z[i]);
+      if (far > l.near && !over && Math.hypot(b.x[i] - x, b.z[i] - z) > 0.004) continue;
+      l.stage = 'look';
+      l.until = s.time + LOOK;
+      b.pose[i] = GUARD;
+      b.anim[i] = A.brace;
+      if (far <= l.near + 0.1) counter(s, 'lure/there');
+    } else if (l.stage === 'look') {
+      // Down at the pieces first, then left and right into the dark.
+      const left = l.until - s.time;
+      turnTo(g, i, facing + (left < LOOK - 40 ? Math.sin((LOOK - 40 - left) * 0.055) * 1.2 : 0), 0.12);
+      if (over) {
+        l.stage = 'back';
+        b.pose[i] = WALKING;
+      }
+    } else {
+      const t = l.trail.length - 3;
+      if (t > 0 || Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > 0.08) {
+        const to: Vec3 = [l.trail[t], l.trail[t + 1], l.trail[t + 2]],
+          x = b.x[i],
+          z = b.z[i],
+          far = stepTo(g, i, to, PACE, n);
+        b.pose[i] = WALKING;
+        b.anim[i] = A.walk;
+        b.phase[i] = (b.phase[i] + 0.025) % 1;
+        // Somebody stands in his way, or the floor has gone. Here is as good as there.
+        const stuck = far > 0.3 && Math.hypot(b.x[i] - x, b.z[i] - z) < 0.004;
+        if (stuck) l.near++;
+        if (t > 0 && (far < 0.4 || stuck)) l.trail.length = t;
+        if (!stuck || l.near < 60) continue;
+      }
+      turnTo(g, i, l.home.yaw, 0.18);
+      b.pose[i] = GUARD;
+      b.anim[i] = l.home.anim === A.walk ? A.idle : l.home.anim;
+      if (Math.abs(Math.sin((l.home.yaw - b.yaw[i]) / 2)) > 0.03) continue;
+      b.yaw[i] = l.home.yaw;
+      b.pose[i] = l.home.pose;
+      b.anim[i] = l.home.anim;
+      counter(s, 'lure/home');
+      s.lures.splice(n--, 1);
+    }
+  }
+}

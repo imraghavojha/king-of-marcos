@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, busWay, groups, ids, towerWay, type GroupId } from './places.ts';
+import { areas, busWay, groups, ids, towerWay, towerYaw, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
 
 // Everything with a mind of its own: the three groups, the tower and the bus. All memory is in the saved counters.
@@ -90,6 +90,8 @@ export function volley(c: C) {
 }
 
 // ---- The tower
+/** Less than this in one step was a bullet. */
+const BLAST = 100;
 const LONG = towerWay.slice(1).reduce((n, p, i) => n + flat(towerWay[i], p), 0);
 function engine(c: C) {
   const a = host(c).s.army, v = a.view;
@@ -105,6 +107,13 @@ export function towerAt(c: C): Vec3 | null {
 export function tower(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = engine(c);
   if (i < 0 || down(c)) return;
+  // Wet hides over green oak. Bullets do nothing, a grenade does, three or four of them are enough.
+  const { counters } = c, hurt = (counters['tower/hp'] ?? a.max[i]) - a.hp[i];
+  if (hurt > 0 && hurt < BLAST) {
+    a.hp[i] += hurt;
+    counters['tower/shots'] = (counters['tower/shots'] ?? 0) + 1;
+  }
+  counters['tower/hp'] = a.hp[i];
   if (a.hp[i] <= 0) return fell(c);
   // It takes three minutes, and hurries once the queue is full.
   const pace = c.id === 'tower' ? 2.2 : 0.95;
@@ -116,11 +125,17 @@ export function tower(c: C) {
   v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]);
   a.passive[i] = 1;
   a.wind[i] = 0;
+  // The driver keeps his bus alive until it leaves. After that it can burn.
+  const own = coach(c);
+  if (own) own.health = Math.max(own.health, 900);
   if (!arrived(c)) return;
+  // It turns its bridge to the garage, slowly.
+  const turned = Math.min(1, since(c, 'tower/here') / 5), turn = Math.atan2(Math.sin(towerYaw - v.yaw[i]), Math.cos(towerYaw - v.yaw[i]));
+  v.yaw[i] += turn * Math.max(0, turned);
   if (mark(c, 'tower/here')) {
     c.act({ signal: 'tower/bridge' });
     c.act({ setProp: 'pin', active: true });
-    c.act({ moveProp: 'pin', at: [at[0] - 0.6, v.y[i] + 8.2, at[2] + 2.1] });
+    c.act({ moveProp: 'pin', at: [at[0] - 1.2, v.y[i] + 8.2, at[2] + 2.3] });
     c.act({ moveProp: 'leg', at: [at[0], v.y[i] + 0.6, at[2]] });
   }
   if (c.used('hook') && !c.used('leg') && !c.prop('leg')?.active) c.act({ setProp: 'leg', active: true });
@@ -144,8 +159,8 @@ export function tower(c: C) {
   }
   // Anybody at the wheel may do it. If nobody is, the driver does.
   const pulled = bus ? Math.hypot(bus.position[0] - c.counters['hook/x'], bus.position[2] - c.counters['hook/z']) : 0;
-  if (bus && !bus.occupants.length && since(c, 'hooked') > 2.5) steer(c, 2.4);
-  if (pulled > 7 || since(c, 'hooked') > 16) fell(c);
+  if (bus && !bus.occupants.length && since(c, 'hooked') > 1.5) steer(c, 3.2);
+  if ((pulled > 5 && since(c, 'hooked') > 1.5) || since(c, 'hooked') > 10) fell(c);
 }
 function fell(c: C) {
   const g = host(c), i = engine(c), a = g.s.army;
@@ -189,13 +204,12 @@ export function ride(c: C) {
     return;
   }
   if (counters['bus/home'] !== undefined) return;
-  const chased = c.near(bus.position, 26);
-  // It waits for ten seconds for whoever is close. After that the people in it decide.
-  if (chased && c.elapsed < 10) {
-    steer(c, 0);
-    return;
-  }
-  steer(c, chased ? 5.5 : 8.5);
+  // Nobody in it leaves without the people who came for them: it stands for ten seconds, then rolls no faster than
+  // somebody can run beside it, and stops when they fall behind. After 40 s without anybody it goes home.
+  const far = Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - bus.position[0], p.position[2] - bus.position[2])));
+  const lost = far > 40;
+  if (lost) counters.lost = (counters.lost ?? 0) + 1;
+  steer(c, (lost && counters.lost < 1200) || (!lost && c.elapsed < 10) ? 0 : lost ? 8.5 : far < 9 ? 3 : 4.6);
   const x = counters.busX ?? 0, z = counters.busZ ?? 0;
   if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
     counters.busX = bus.position[0];
@@ -215,6 +229,11 @@ export function ahead(at: Vec3): Vec3 {
   let i = best + 1;
   while (i < busWay.length - 1 && flat(busWay[i], at) < 24) i++;
   return busWay[Math.min(i, busWay.length - 1)];
+}
+/** It is over: whoever is still after them gives up. Nobody dies during the last scene. */
+export function calm(c: C) {
+  for (const group of new Set(host(c).s.army.groups)) if (group) c.act({ group, pose: 'flee' });
+  host(c).s.missiles.length = 0;
 }
 /** They sit in the bus now. */
 export function board(c: C) {

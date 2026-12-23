@@ -154,7 +154,7 @@ test('help, carry, boarding, cooldowns, and objective use have no speculative si
   g.input(0, press);
   g.tick();
   assert.equal(p.carrying, 'Sam');
-  assert.equal(p.use, 'carry');
+  assert.equal(p.use, 'drop');
   const car = new Game(config(), { mission: arena({ setup: [{ vehicle: 'pickup', at: [2, 0, 0] }] }) });
   car.tick();
   assert.equal(car.s.players[0].use, 'drive');

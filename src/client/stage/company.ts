@@ -63,10 +63,7 @@ export class Company {
     const phase = f.s.bossPhase;
     const directing =
       phase === 'trial' ||
-      phase === 'play' ||
-      f.is('Play the part') ||
-      phase === 'act/two' ||
-      phase === 'act/three' ||
+      (f.m.id === '08-command-performance' && f.is('queue', 'play', 'herald')) ||
       phase === 'king/guard' ||
       phase === 'king/passage' ||
       phase === 'supper' ||
@@ -74,7 +71,6 @@ export class Company {
         'Watch the roll call',
         'Hold down the buzzer',
         'Watch the west stand',
-        'Sit out the interval',
         'Look at the dam',
         'Bar the loading door',
         'Break up the trial',

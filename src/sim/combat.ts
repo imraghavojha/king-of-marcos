@@ -9,6 +9,11 @@ import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, t
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
 import { spare } from './pressure.ts';
+import { kickAway } from './kick.ts';
+import { jolt } from './burden.ts';
+import { landed } from './toss.ts';
+import { isJunk } from '../shared/toss.ts';
+import { burst, chargeOnPath } from './charges.ts';
 
 // Sliding one-second window, including ricochets into another player's path.
 export function rangedHit(g: Game, p: PlayerState) {
@@ -32,6 +37,7 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
   amount = Math.min(p.health, Math.ceil(amount));
   p.health -= amount;
   g.events.push({ type: 'playerHurt', player: p.id, from, amount });
+  jolt(g, p, amount, from);
   if (!p.health) {
     const k = g.s.kit[g.s.players.indexOf(p)];
     if (isGun(p.weapon) && p.weapon !== 'pistol' && p.weapon !== 'revolver' && g.mission.sidearm !== false) {
@@ -55,8 +61,8 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     exit(g, p);
     p.stance = 'downed';
     if (g.s.players.length === 1) withdrawReserves(g);
-    // Alone with no rescue left, nobody is coming. Two seconds, then the checkpoint.
-    k.bleed = g.s.players.length === 1 && !k.self ? 60 : 600;
+    // Alone he can help himself once, if he is quick. After that it is two seconds to the checkpoint.
+    k.bleed = g.s.players.length > 1 ? 600 : k.self ? 240 : 60;
     k.rescue = 0;
     g.events.push({ type: 'playerDowned', player: p.id });
   }
@@ -274,6 +280,17 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         nearest = t;
       }
     }
+    // What he holds up is beside his head or behind it. The arm around it does not protect it, the head does.
+    let charge = -1;
+    for (let i = 0; i < v.count; i++) {
+      if (!a.wind[i] || a.hp[i] <= 0) continue;
+      const past = g.lag?.rewind(shooter, v.id[i], g.past);
+      const t = chargeOnPath(g, i, o, d, past ? g.past : null);
+      if (t >= start && (t < nearest || (i === id && part === 'arm' && prop < 0 && bird < 0))) {
+        charge = i;
+        nearest = t;
+      }
+    }
     let tank = -1;
     for (let j = 0; j < g.s.tanks.length; j++) {
       const t = raySphere(o, d, g.s.tanks[j].position, 0.36);
@@ -285,6 +302,10 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
     if (tank >= 0) {
       const hit = g.s.tanks.splice(tank, 1)[0];
       explode(g, hit.position, 6.5, 'propane', WEAPON_STATS.propane.damage);
+      return;
+    }
+    if (charge >= 0) {
+      burst(g, charge, shooter);
       return;
     }
     if (bird >= 0) {
@@ -361,7 +382,9 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
     } else if (panel >= 0) {
       const p = world.boxes[panel].panel,
         s = p.surface;
-      const cost = s === 'glass' ? 0.09 : s === 'drywall' ? 0.32 : s === 'wood' ? 0.73 : s === 'metal' ? 1.85 : 4;
+      // Railings and wire fences are mostly air. A round goes through and leaves them standing.
+      const air = p.kind === 'rail' && s === 'metal';
+      const cost = air ? 0.1 : s === 'glass' ? 0.09 : s === 'drywall' ? 0.32 : s === 'wood' ? 0.73 : s === 'metal' ? 1.85 : 4;
       g.events.push({
         type: 'impact',
         position: point,
@@ -370,10 +393,10 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         energy: base,
         seed: g.random(),
       });
-      world.damage(g, panel, base, impulse, point);
+      world.damage(g, panel, air ? base * 0.1 : base, impulse, point);
       if (p.furnishing) return;
-      pen -= cost * Math.max(0.6, Math.min(...p.half) * 10);
-      scale *= 0.82;
+      pen -= air ? cost : cost * Math.max(0.6, Math.min(...p.half) * 10);
+      scale *= air ? 0.97 : 0.82;
       ignore = panel;
     } else return;
     start = nearest + 0.01;
@@ -428,9 +451,12 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     v.shield[best] = 0;
     v.flags[best] &= ~1;
   }
+  if (kick && kickAway(g, p, best, dx, dz)) return;
   const f = w ? w.knockback : kick ? 12 : 8;
   const back = (x - v.x[best]) * Math.sin(v.yaw[best]) + (z - v.z[best]) * Math.cos(v.yaw[best]) > 0.3;
-  const finish = weapon === 'knife' && !v.engine[best] && (back || g.s.army.stun[best]);
+  const stars = g.s.army.dazed[best] > 0;
+  if (stars) counter(g.s, 'toss/finish');
+  const finish = !v.engine[best] && (stars || (weapon === 'knife' && (back || g.s.army.stun[best])));
   wound(g, best, finish ? g.s.army.hp[best] : w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
 }
 export function ignite(g: Game, p: Vec3, r = 2) {
@@ -527,6 +553,7 @@ export function hazards(g: Game) {
   const s = g.s,
     w = g.world;
   for (const tank of s.tanks) {
+    if (tank.on !== undefined) continue;
     const p = tank.position,
       v = tank.velocity;
     const x = p[0] + v[0] / 30,
@@ -557,6 +584,7 @@ export function hazards(g: Game) {
     const obstacle = speed ? w.lot?.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30) : undefined;
     let metal = false;
     let body = false;
+    let struck = -1;
     let hit = --m.ticks <= 0;
     const steps = Math.max(1, Math.ceil(speed / 8));
     for (let j = 0; j < steps && !hit; j++) {
@@ -604,7 +632,7 @@ export function hazards(g: Game) {
             break;
           }
         }
-      } else if (m.blast) {
+      } else if (m.blast || isJunk(m.kind)) {
         const a = s.army,
           b = a.view;
         for (let h = 0; h < b.count; h++)
@@ -614,6 +642,8 @@ export function hazards(g: Game) {
             p[1] >= b.y[h] &&
             p[1] < b.y[h] + 1.85
           ) {
+            struck = h;
+            body = true;
             hit = true;
             break;
           }
@@ -638,6 +668,7 @@ export function hazards(g: Game) {
         });
       s.missiles[i] = s.missiles[s.missiles.length - 1];
       s.missiles.pop();
+      landed(g, m, struck);
     }
   }
   for (let j = s.fires.length - 1; j >= 0; j--) {

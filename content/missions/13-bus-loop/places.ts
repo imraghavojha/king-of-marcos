@@ -1,3 +1,4 @@
+import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
 
@@ -9,22 +10,26 @@ export const busYaw = 0.63;
 
 export const areas = {
   // Ground of the acts
-  mall: polygon([[-446, 36], [-446, 74], [-560, 84], [-622, 92], [-630, 62], [-598, 52], [-530, 52], [-500, 32]], 9, 9),
+  // West over the steps to Comanche, south past Elliott and McCoy to the same street.
+  mall: polygon([[-446, 36], [-446, 74], [-560, 84], [-622, 96], [-676, 98], [-676, 74], [-630, 62], [-598, 52], [-530, 52], [-500, 32]], 9, 9),
+  south: polygon([[-566, 78], [-500, 72], [-494, 130], [-520, 176], [-556, 190], [-600, 142]], 2, 9),
   centre: polygon([[-516, -61], [-463, -9], [-498, 30], [-528, 53], [-590, 52], [-598, 13], [-566, -13], [-551, -26], [-535, -41]], 13, 9.5),
+  // Levels 1 and 2 reach further under the hill than level 3 does. Below 12 m nobody is on the loop yet.
+  under: polygon([[-516, -68], [-456, -8], [-496, 36], [-528, 56], [-596, 56], [-610, 12], [-570, -24], [-540, -48]], 8, 3.9),
   back: polygon([[-516, -62], [-463, -9], [-444, -18], [-506, -88], [-540, -112], [-575, -118], [-560, -100], [-530, -72]], 9, 7),
   loop: polygon([[-600, 14], [-566, -12], [-535, -40], [-516, -60], [-528, -70], [-552, -51], [-577, -66], [-600, -92], [-612, -114], [-690, -86], [-762, -58], [-754, -36], [-648, -84], [-582, -21], [-612, 8]], 12.5, 4.2),
   garage: polygon([[-645, -87], [-582, -21], [-612, 7], [-676, -58]], 19.5, 7.5),
   jackson: polygon([[-545, -99], [-525, -72], [-552, -51], [-578, -67]], 17, 5),
-  road: polygon([[-724, 18], [-700, 26], [-556, 172], [-528, 220], [-424, 204], [-388, 206], [-388, 280], [-432, 280], [-432, 238], [-520, 246], [-560, 256], [-578, 200], [-724, 62]], 3, 14),
+  road: polygon([[-802, -40], [-776, -52], [-752, -34], [-724, 0], [-700, 26], [-556, 172], [-528, 220], [-424, 204], [-388, 206], [-388, 280], [-432, 280], [-432, 238], [-520, 246], [-560, 256], [-578, 200], [-724, 62], [-802, -20]], 3, 14),
   lobby: spot([-409.56, -6.86, 261.69], 11, 2.4),
 
   // Things in it
   bus: spot([-592.92, 13.4, -44.93], 8),
   queue: spot([-575.6, 13.99, -38.1], 5),
-  hook: spot([-600.5, 13.35, -55.5], 2),
-  pin: spot([-606, 21.4, -47], 1, 3),
-  leg: spot([-606, 13.3, -49], 3),
-  towerFoot: spot([-606, 13.3, -49], 4),
+  hook: spot([-597.2, 13.4, -50.8], 2),
+  pin: spot([-604.6, 21.4, -50.7], 1, 3),
+  leg: spot([-603.4, 13.2, -53], 3),
+  towerFoot: spot([-603.4, 13.2, -53], 4),
   fall: spot([-597, 13.4, -61], 5),
   bridge: spot([-609.5, 24.91, -42.6], 3),
   porch: spot([-520, 8.25, 34.2], 7),
@@ -77,11 +82,24 @@ export const groups = {
 export type GroupId = keyof typeof groups;
 export const ids = Object.keys(groups) as GroupId[];
 
-/** The road the siege tower takes, and where it stops: beside the garage, its bridge on the top deck. */
-export const towerWay: Vec3[] = [[-742, 11, -51], [-700, 10, -67], [-660, 10, -88], [-637, 10, -101], [-629, 10, -92], [-616, 12, -75], [-606, 13.3, -60], [-606, 13.3, -49]];
+/** The road the siege tower takes, and where it stops: on the loop, just near enough for its bridge to reach the top deck. */
+export const towerWay: Vec3[] = [[-742, 11, -51], [-700, 10, -67], [-660, 10, -88], [-637, 10, -101], [-629, 10, -92], [-616, 12, -75], [-607, 13, -65], [-603.4, 13.2, -53]];
+/** Where its bridge points once it stands: at the garage. */
+export const towerYaw = 2.38;
 
 /** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
 export const busWay: Vec3[] = [
   [-599.5, 13.2, -56], [-606, 13, -66], [-617, 12, -76], [-629, 10, -91], [-640, 10, -99], [-659, 10, -89], [-687, 10, -74], [-722, 10, -58], [-751, 11, -48], [-776, 12, -36],
   [-778, 13, -21], [-764, 13, -4], [-742, 13, 18], [-716, 12, 45], [-690, 10, 70], [-660, 8, 94], [-630, 5, 120], [-601, 2, 149], [-575, 0, 175], [-556, -1, 195], [-547, -2, 214], [-544, -2, 231], [-532, -1, 236], [-508, -1, 232], [-478, -1, 228], [-449, -2, 223], [-430, -4, 221], [-420, -5, 219],
+];
+
+// The ground behind the student centre was cut away for its lower floors, wider than the building is: a trench of nine metres
+// along the whole back wall. Until the ground is mended this pavement closes it. Two stretches, because the wall steps back.
+const pavement = (x: number, y: number, z: number, long: number, pieces: number): Panel[] =>
+  Array.from({ length: pieces }, (_, i): Panel => {
+    const d = (i - (pieces - 1) / 2) * long * Math.SQRT1_2;
+    return { kind: 'floor', surface: 'concrete', build: 'slab', storey: 0, center: [x + d, y, z - d], half: [long / 2, 0.14, 1.75], yaw: Math.PI / 4, pitch: 0, health: 9000, mass: 4000, need: 0, supports: [], outline: null, opening: null };
+  });
+export const structures: CompiledBuilding[] = [
+  { id: 130001, name: 'Back pavement', hero: false, enterable: false, min: [-574, 13, -44], max: [-533, 15, -6], panels: [...pavement(-565.4, 14.02, -14.6, 5.4, 3), ...pavement(-545.9, 13.68, -29.9, 5.6, 5)] },
 ];

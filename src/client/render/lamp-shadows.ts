@@ -7,7 +7,7 @@ import { tsl, type Node } from './tsl.ts';
 
 const { Fn, If, texture, vec2, float, int } = tsl;
 
-interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number }
+interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number; /** Where it looks, the view its kept map was drawn with, the view of the last frame. */ readonly look: THREE.Vector3; readonly kept: THREE.Matrix4; readonly last: THREE.Matrix4; stale: boolean; aged: boolean }
 
 /**
  * Shadows for the few lamps that matter right now. A light earns a place by how much it lights what the player looks at, compared
@@ -16,6 +16,8 @@ interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCam
  */
 export class LampShadows {
   readonly slots: Slot[]; private readonly target: THREE.RenderTarget | null = null; private readonly depth: THREE.DepthTexture | null = null;
+  /** What never moves, one layer per lamp. */
+  private readonly still: THREE.RenderTarget | null = null; private readonly region = new THREE.Box3();
   private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private turn = 0;
   private readonly at = new THREE.Vector3(); private readonly way = new THREE.Vector3(); private readonly caster: ReturnType<typeof casterPass> | null = null;
   private readonly ranked: { light: LocalLight; score: number }[] = [];
@@ -24,13 +26,19 @@ export class LampShadows {
     this.gpu = gpu; this.scene = scene;
     const { count, size } = gpu.webgpu ? quality.lampShadows : { count: 0, size: 1 };
     this.size = size;
-    this.slots = Array.from({ length: count }, () => ({ light: null, camera: new THREE.PerspectiveCamera(90, 1, 0.12, 50), matrix: new THREE.Matrix4(), score: 0, age: 0 }));
+    this.slots = Array.from({ length: count }, () => ({ light: null, camera: new THREE.PerspectiveCamera(90, 1, 0.12, 50), matrix: new THREE.Matrix4(), score: 0, age: 0, look: new THREE.Vector3(), kept: new THREE.Matrix4(), last: new THREE.Matrix4(), stale: true, aged: true }));
     if (!count) return;
-    const depth = this.depth = new THREE.DepthTexture(size, size, THREE.FloatType, undefined, undefined, undefined, undefined, undefined, undefined, undefined, count);
-    depth.name = 'Lamp shadows'; depth.compareFunction = gpu.renderer.reversedDepthBuffer ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
-    this.target = new THREE.RenderTarget(size, size, { count: 0, depth: count, depthTexture: depth, generateMipmaps: false });
+    const make = (name: string): THREE.RenderTarget => {
+      const depth = new THREE.DepthTexture(size, size, THREE.FloatType, undefined, undefined, undefined, undefined, undefined, undefined, undefined, count);
+      depth.name = name; depth.compareFunction = gpu.renderer.reversedDepthBuffer ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
+      return new THREE.RenderTarget(size, size, { count: 0, depth: count, depthTexture: depth, generateMipmaps: false });
+    };
+    this.target = make('Lamp shadows'); this.still = make('Lamp shadows, still'); this.depth = this.target.depthTexture!;
     this.caster = casterPass(gpu.renderer);
   }
+
+  /** Something that never moves has changed near here. */
+  changed(box?: THREE.Box3): void { for (const slot of this.slots) if (!box || !slot.light || box.distanceToPoint(slot.light.position) < slot.light.radius) slot.stale = true; }
 
   /** `seen` is how much light the eye is used to, in lux. A lamp far below that cannot be seen to cast anything. */
   update(lights: readonly LocalLight[], eye: THREE.Vector3, forward: THREE.Vector3, seen: number): void {
@@ -56,7 +64,7 @@ export class LampShadows {
     for (const { light } of ranked) {
       if (slots.some((s) => s.light === light)) continue;
       const free = slots.find((s) => !s.light)!;
-      free.light = light; free.age = 1e6;
+      free.light = light; free.age = 1e6; free.aged = free.stale = true;
     }
     const { renderer } = this.gpu;
     this.turn++;
@@ -69,7 +77,13 @@ export class LampShadows {
       if (still && (this.turn + index) % 2) return;
       slot.age = 0;
       camera.position.copy(light.position); camera.near = Math.min(0.14, light.radius * 0.05); camera.far = light.radius;
-      if (light.spot) { camera.fov = Math.min(THREE.MathUtils.radToDeg(light.angle) * 2 + 3, 150); this.at.copy(light.position).add(light.direction); } else { camera.fov = 128; this.at.copy(eye).addScaledVector(forward, Math.min(light.radius * 0.6, 5)); this.at.y -= 0.9; }
+      if (light.spot) { camera.fov = Math.min(THREE.MathUtils.radToDeg(light.angle) * 2 + 3, 150); this.at.copy(light.position).add(light.direction); } else {
+        camera.fov = 128; this.at.copy(eye).addScaledVector(forward, Math.min(light.radius * 0.6, 5)); this.at.y -= 0.9;
+        // The view is wide, so it can stay where it is until the player looks well away from it. Then the still part need not be drawn again.
+        this.way.subVectors(this.at, light.position).normalize();
+        if (slot.look.dot(this.way) < 0.94 || slot.aged) slot.look.copy(this.way);
+        this.at.copy(light.position).add(slot.look);
+      }
       camera.up.set(0, 1, 0); this.way.subVectors(this.at, light.position).normalize();
       if (Math.abs(this.way.y) > 0.98) camera.up.set(1, 0, 0);
       camera.lookAt(this.at); camera.updateMatrixWorld(); camera.coordinateSystem = renderer.coordinateSystem;
@@ -77,13 +91,21 @@ export class LampShadows {
       camera.updateProjectionMatrix();
       slot.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       light.layer = index + 1; light.matrix = slot.matrix;
-      camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.fixed | 1 << Layer.shadowOnly;
+      // Lamps that stand still keep the still part of their map. One that is carried is drawn whole.
+      const same = !slot.aged && slot.kept.equals(slot.matrix), held = !slot.aged && slot.last.equals(slot.matrix);
+      slot.last.copy(slot.matrix); slot.aged = false;
+      const layer = this.region;
       restore ??= this.caster!.begin(this.scene);
-      renderer.autoClear = true;
-      this.gpu.begin('Lamp shadows');
-      renderer.setRenderTarget(this.target, index);
-      renderer.render(this.scene, camera);
-      this.gpu.end();
+      const show = (target: THREE.RenderTarget, mask: number, clear: boolean, name: string): void => { camera.layers.mask = mask; renderer.autoClear = clear; this.gpu.begin(name); renderer.setRenderTarget(target, index); renderer.render(this.scene, camera); this.gpu.end(); };
+      const moving = 1 << Layer.dynamic | 1 << Layer.shadowOnly;
+      if (!same || slot.stale) {
+        if (!held) { slot.kept.identity(); show(this.target!, moving | 1 << Layer.fixed, true, 'Lamp shadows'); return; }
+        slot.kept.copy(slot.matrix); slot.stale = false;
+        show(this.still!, 1 << Layer.fixed, true, 'Lamp shadows, still');
+      }
+      layer.min.set(0, 0, index); layer.max.set(this.size, this.size, index + 1);
+      renderer.copyTextureToTexture(this.still!.depthTexture!, this.depth!, layer, layer.min);
+      show(this.target!, moving, false, 'Lamp shadows');
     });
     (restore as (() => void) | null)?.();
   }

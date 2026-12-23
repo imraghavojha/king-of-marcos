@@ -21,6 +21,7 @@ export const lines = {
   full: say('driver', 'Eighteen. That’s everybody. And that’s our way out.'),
   hook: say('driver', 'There’s a tow cable by my front wheel. Hang it on something it needs!'),
   hooked: say('driver', 'Hold on to something!'),
+  wet: say('mohit', 'It’s soaked. We’re just putting holes in it.'),
   bridge: say('aadin', 'They’re coming across on the top deck!'),
   idleTower: say('driver', 'Hook, leg, gas. In that order.'),
   // Out

@@ -17,7 +17,7 @@ test('a column with its back to the gun starts within 0.3 s and has turned after
           name = JSON.stringify({ contingent, ...way, seed, r });
         assert.ok(r.near >= 12, name);
         assert.ok(r.slowest <= 0.3, name);
-        assert.ok(r.median > 0, 'not all in the same instant ' + name);
+        assert.ok(r.slowest > 0, 'not all in the same instant ' + name);
         assert.ok(r.facingAfterOneSecond >= 0.7, name);
       }
 });

@@ -60,7 +60,8 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
   const player = s.players.find((p) => p.character === speaker);
   if (player) return { ...line, position: shift(player.position, 0, 1.6), source: 'player', entity: player.id };
   const speakingPerson: Record<string, string> = {
-    neighbour: m.id === '06-home-court' ? 'nurse' : 'resident',
+    neighbour: m.id === '06-home-court' ? 'nurse' : m.id === '08-command-performance' ? 'cast0' : 'resident',
+    driver: 'driver',
     student: m.id === '13-bus-loop' ? (e.id.startsWith('Is it') ? 'ballroom' : e.id.startsWith('We') ? 'jackson' : 'deck') : 'classmate',
   };
   const lead = boss(s, speaker);
@@ -74,7 +75,6 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
     };
   }
   const cast: Record<string, string> = {
-    '08-command-performance': 'captive0',
     '09-top-down': 'guard',
     '10-epiphany': 'witness',
   };

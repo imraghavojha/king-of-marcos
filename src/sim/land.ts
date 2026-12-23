@@ -1,10 +1,12 @@
-import type { Mission } from './mission.ts';
+import type { Area, Mission } from './mission.ts';
 import type { World } from './world.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { Columns } from './floors.ts';
 import { inside } from './region.ts';
 
 export type Ground = 'street' | 'yard' | 'room' | 'roof';
+/** Height of a square that no longer exists. */
+const GONE = 1e6;
 const dirs = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
 const LINKS = 8,
   // Paths may cut a corner outside the regions by this much.
@@ -33,11 +35,14 @@ export class Land {
   private cells = new Map<number, number>();
   private kinds: Uint8Array;
   private world: World;
-  private columns = new Columns();
+  readonly columns = new Columns();
   private mission: Mission;
   constructor(world: World, mission: Mission) {
     this.world = world;
     this.mission = mission;
+    const names = new Map<string, number>();
+    mission.acts!.forEach((act, k) => act.region.forEach((name) => names.set(name, (names.get(name) ?? 0) | (1 << k))));
+    this.areas = [...names].map(([name, bits]) => ({ area: mission.areas[name], acts: bits }));
     const acts = mission.acts!;
     let part = 0;
     const seed = (at: Vec3) => {
@@ -60,18 +65,17 @@ export class Land {
       return Int32Array.from(list);
     });
   }
+  /** Each area once, with a bit for every act that uses it. */
+  private areas: { area: Area; acts: number }[];
   private open(x: number, z: number) {
-    for (const act of this.mission.acts!)
-      for (const name of act.region) {
-        const a = this.mission.areas[name];
-        if (!a.points) {
-          if ((a.center[0] - x) ** 2 + (a.center[2] - z) ** 2 < (a.radius + MARGIN) ** 2) return true;
-        } else {
-          const y = a.center[1];
-          if (inside(a, x, y, z)) return true;
-          for (let k = 0; k < 8; k += 2) if (inside(a, x + dirs[k] * MARGIN, y, z + dirs[k + 1] * MARGIN)) return true;
-        }
-      }
+    for (const { area: a } of this.areas) {
+      const d = (a.center[0] - x) ** 2 + (a.center[2] - z) ** 2;
+      if (d > (a.radius + MARGIN) ** 2) continue;
+      if (!a.points) return true;
+      const y = a.center[1];
+      if (inside(a, x, y, z)) return true;
+      for (let k = 0; k < 8; k += 2) if (inside(a, x + dirs[k] * MARGIN, y, z + dirs[k + 1] * MARGIN)) return true;
+    }
     return false;
   }
   private add(x: number, y: number, z: number, key: number, part: number) {
@@ -97,9 +101,8 @@ export class Land {
     this.part[i] = part;
     this.below[i] = this.cells.get(key) ?? -1;
     this.cells.set(key, i);
-    this.mission.acts!.forEach((act, k) => {
-      if (act.region.some((name) => inside(this.mission.areas[name], x, y, z))) this.acts[i] |= 1 << k;
-    });
+    this.acts[i] = 0;
+    for (const a of this.areas) if ((this.acts[i] & a.acts) !== a.acts && inside(a.area, x, y, z)) this.acts[i] |= a.acts;
     return i;
   }
   private flood(at: Vec3, part: number) {
@@ -120,34 +123,134 @@ export class Land {
       if (!w.blocked(x, y, z, 0.29, 1.7) && this.open(x, z)) this.add(x, y, z, key(x, z), part);
     }
     if (this.count === first) return false;
-    for (let i = first; i < this.count; i++) {
-      const x = this.x[i],
+    this.grow(Int32Array.of(first));
+    return true;
+  }
+  /** Connects these squares with what is around them, and goes on into whatever ground is new. */
+  private grow(todo: Int32Array) {
+    const w = this.world,
+      cols = this.columns;
+    let fresh = this.count;
+    for (let n = 0; n < todo.length + this.count - fresh; n++) {
+      const i = n < todo.length ? todo[n] : fresh + n - todo.length,
+        x = this.x[i],
         y = this.y[i],
-        z = this.z[i];
-      const n = cols.hasRamp(w, x, z) ? 8 : 4;
-      for (let d = 0; d < n; d++) {
+        z = this.z[i],
+        ramp = cols.hasRamp(w, x, z);
+      let walled = false;
+      for (let d = 0; d < 8; d++) {
+        // Doors in houses that stand at an angle can only be walked through diagonally.
+        if (d === 4 && !walled && !ramp) break;
         const u = x + dirs[d * 2],
           v = z + dirs[d * 2 + 1];
-        const mk = cols.get(w, u, v),
-          l = cols.match(mk, y, 0.86);
-        if (l < 0) continue;
-        const h = cols.height(mk, l);
-        const ek = cols.get(w, (x + u) / 2, (z + v) / 2),
-          e = cols.match(ek, (y + h) / 2, 0.44);
-        if (e < 0 || Math.max(Math.abs(cols.height(ek, e) - y), Math.abs(cols.height(ek, e) - h)) > 0.47) continue;
-        const cell = key(u, v);
-        let j = this.cells.get(cell) ?? -1;
-        while (j >= 0 && Math.abs(this.y[j] - h) > 0.4) j = this.below[j];
-        if (j < 0) {
-          if (!this.open(u, v) || w.waterHeight(u, v) > h + 0.7) continue;
-          // The columns know panels and parked cars. Low walls and kerbs of the terrain are only known here.
-          if (w.ground?.nearby(u, v).length && w.blocked(u, h, v, 0.29, 1.7)) continue;
-          j = this.add(u, h, v, cell, part);
+        const j = this.reach(i, u, v);
+        if (j < 0) walled = true;
+        else {
+          this.links[i * LINKS + d] = j;
         }
-        this.links[i * LINKS + d] = j;
+      }
+      for (let d = 0; d < 8; d++) {
+        const o = i * LINKS + d,
+          j = this.links[o];
+        if (j < 0) continue;
+        // Half a metre between samples is enough for a chair leg. Next to walls a real step is tried.
+        if (walled && !this.passes(i, j)) this.links[o] = -1;
+        else if (this.part[j] !== this.part[i]) this.merge(this.part[j], this.part[i]);
       }
     }
+  }
+  /** The square a man gets to with one step, made if it is new. */
+  private reach(i: number, u: number, v: number) {
+    const w = this.world,
+      cols = this.columns,
+      x = this.x[i],
+      y = this.y[i],
+      z = this.z[i],
+      mk = cols.get(w, u, v),
+      l = cols.match(mk, y, 0.86);
+    if (l < 0) return -1;
+    const h = cols.height(mk, l),
+      ek = cols.get(w, (x + u) / 2, (z + v) / 2),
+      e = cols.match(ek, (y + h) / 2, 0.44);
+    if (e < 0 || Math.max(Math.abs(cols.height(ek, e) - y), Math.abs(cols.height(ek, e) - h)) > 0.47) return -1;
+    const cell = key(u, v);
+    let j = this.cells.get(cell) ?? -1;
+    while (j >= 0 && Math.abs(this.y[j] - h) > 0.4) j = this.below[j];
+    if (j >= 0) return j;
+    if (!this.open(u, v) || w.waterHeight(u, v) > h + 0.7) return -1;
+    // The columns know panels and parked cars. Low walls and kerbs of the terrain are only known here.
+    if (w.ground?.nearby(u, v).length && w.blocked(u, h, v, 0.29, 1.7)) return -1;
+    return this.add(u, h, v, cell, this.part[i]);
+  }
+  private passes(i: number, j: number) {
+    const w = this.world;
+    for (let k = 1; k < 4; k++) {
+      const t = k / 4,
+        x = this.x[i] + (this.x[j] - this.x[i]) * t,
+        z = this.z[i] + (this.z[j] - this.z[i]) * t,
+        y = this.y[i] + (this.y[j] - this.y[i]) * t,
+        // Feet find the step. Only what stands above it can stop him.
+        h = w.groundHeight(x, z, y + 0.42);
+      if (Math.abs(h - y) > 0.6 || w.blocked(x, h, z, 0.13, 1.6)) return false;
+    }
     return true;
+  }
+  private merge(from: number, into: number) {
+    for (let i = 0; i < this.count; i++) if (this.part[i] === from) this.part[i] = into;
+  }
+
+  // ---- A town in a war does not stay as it was ----
+
+  /** Goes up with every change, so that ways can be worked out again. */
+  revision = 0;
+  /** The time of the game, for work that is spread over several ticks. */
+  tick = 0;
+  private log: [revision: number, x: number, z: number][] = [];
+  /** Has anything changed within this distance since then? */
+  touched(x: number, z: number, reach: number, since: number) {
+    const { log } = this;
+    if (!log.length || log[0][0] > since + 1) return true;
+    return log.some((c) => c[0] > since && Math.abs(c[1] - x) < reach && Math.abs(c[2] - z) < reach);
+  }
+  private original?: Pick<Land, 'count' | 'y' | 'links' | 'part'> & { cells: Map<number, number> };
+  /** Something fell or was moved between these corners. Looks at that piece of ground again. */
+  refresh(x0: number, z0: number, x1: number, z1: number) {
+    this.original ??= {
+      count: this.count,
+      y: this.y.slice(0, this.count),
+      links: this.links.slice(0, this.count * LINKS),
+      part: this.part.slice(0, this.count),
+      cells: new Map(this.cells),
+    };
+    this.log.push([++this.revision, (x0 + x1) / 2, (z0 + z1) / 2]);
+    if (this.log.length > 64) this.log.shift();
+    const w = this.world,
+      cols = this.columns,
+      todo: number[] = [];
+    for (let u = Math.floor(x0) - 1; u <= Math.floor(x1) + 1; u++)
+      for (let v = Math.floor(z0) - 1; v <= Math.floor(z1) + 1; v++)
+        for (let j = this.cells.get(key(u, v)) ?? -1; j >= 0; j = this.below[j]) {
+          if (this.y[j] === GONE) continue;
+          const k = cols.get(w, this.x[j], this.z[j]),
+            l = cols.match(k, this.y[j], 0.3);
+          this.links.fill(-1, j * LINKS, j * LINKS + LINKS);
+          // His floor is gone, or something lies on it now.
+          if (l < 0) this.y[j] = GONE;
+          else todo.push(j);
+        }
+    this.grow(Int32Array.from(todo));
+  }
+  /** Back to the undamaged town, for a restart. */
+  reset() {
+    const o = this.original;
+    if (!o) return;
+    this.count = o.count;
+    this.y.set(o.y);
+    this.links.set(o.links);
+    this.part.set(o.part);
+    this.cells = new Map(o.cells);
+    this.revision++;
+    this.log.length = 0;
   }
   /** The square under a point, or -1. */
   at(x: number, y: number, z: number, reach = 1.1) {
@@ -195,7 +298,7 @@ export class Land {
       this.kinds[i] =
         w.ray(x, y + 1, z, 0, 1, 0, 30) >= 0 ? 3 : y > terrain + 2 ? 4 : surface === 'asphalt' || surface === 'concrete' ? 1 : 2;
     }
-    return (['street', 'yard', 'room', 'roof'] as const)[this.kinds[i] - 1];
+    return (['street', 'yard', 'room', 'roof'] as const)[(this.kinds[i] || 1) - 1];
   }
 
   // Breadth first from one square. Results are borrowed until the next call.
@@ -207,10 +310,12 @@ export class Land {
   /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. */
   spread(start: number, limit: number, goal = -1) {
     if (this.mark.length < this.count) {
-      this.steps = new Uint16Array(this.count);
-      this.reached = new Int32Array(this.count);
-      this.from = new Int32Array(this.count);
-      this.mark = new Uint32Array(this.count);
+      const room = this.x.length;
+      this.steps = new Uint16Array(room);
+      this.reached = new Int32Array(room);
+      this.from = new Int32Array(room);
+      this.mark = new Uint32Array(room);
+      this.stamp = 0;
     }
     const stamp = ++this.stamp;
     this.mark[start] = stamp;
@@ -224,7 +329,7 @@ export class Land {
       if (this.steps[i] >= limit) break;
       for (let d = 0; d < LINKS; d++) {
         const j = this.links[i * LINKS + d];
-        if (j < 0 || this.mark[j] === stamp) continue;
+        if (j < 0 || this.mark[j] === stamp || this.y[j] === GONE) continue;
         this.mark[j] = stamp;
         this.steps[j] = this.steps[i] + 1;
         this.from[j] = i;
@@ -280,7 +385,10 @@ export class Land {
     if (this.cost(to) < 0) return;
     const steps: number[] = [];
     for (let i = to; i >= 0; i = this.from[i]) steps.push(i);
-    steps.reverse();
+    return this.corners(steps.reverse());
+  }
+  /** Only the points where a way turns: x, y, z of each. */
+  corners(steps: ArrayLike<number>) {
     const out: number[] = [...this.point(steps[0])];
     for (let i = 0; i < steps.length - 1; ) {
       let j = i + 1;
@@ -292,4 +400,72 @@ export class Land {
     return out;
   }
 }
+/** How far every square around a player is from him, and which way leads there. One per player. */
+export class Field {
+  cost = new Int16Array(0);
+  parent = new Int32Array(0);
+  /** The squares it reaches, nearest first. */
+  seen = new Int32Array(0);
+  count = 0;
+  /** Starts from the player's square. Squares inside the closed disc are left out. */
+  fill(land: Land, start: number, x: number, z: number, shutX: number, shutZ: number, shut: number, reach = NEAR, most = Infinity) {
+    if (this.cost.length < land.x.length) {
+      this.cost = new Int16Array(land.x.length).fill(-1);
+      this.parent = new Int32Array(land.x.length);
+      this.seen = new Int32Array(land.x.length);
+      this.count = 0;
+    }
+    const { cost, parent, seen } = this;
+    for (let k = 0; k < this.count; k++) cost[seen[k]] = -1;
+    this.count = this.head = 0;
+    if (start < 0) return;
+    cost[start] = 0;
+    parent[start] = start;
+    seen[0] = start;
+    this.count = 1;
+    this.area = [x, z, shutX, shutZ, shut, reach];
+    this.go(land, most);
+  }
+  private head = 0;
+  private area = [0, 0, 0, 0, 0, 0];
+  /** Goes on for at most so many squares, so that a large field can be spread over several ticks. */
+  go(land: Land, most = Infinity) {
+    const { cost, parent, seen } = this,
+      { links } = land,
+      [x, z, shutX, shutZ, shut, reach] = this.area,
+      r2 = shut * shut,
+      end = this.head + most;
+    let n = this.count,
+      h = this.head;
+    for (; h < n && h < end; h++) {
+      const i = seen[h],
+        next = cost[i] + 1;
+      if (next > reach * 3) break;
+      for (let o = i * LINKS, e = o + LINKS; o < e; o++) {
+        const j = links[o];
+        if (j < 0 || cost[j] >= 0) continue;
+        const u = land.x[j],
+          v = land.z[j];
+        if (Math.abs(u - x) > reach || Math.abs(v - z) > reach || land.y[j] === GONE) continue;
+        if (shut && (u - shutX) ** 2 + (v - shutZ) ** 2 < r2) continue;
+        cost[j] = next;
+        parent[j] = i;
+        seen[n++] = j;
+      }
+    }
+    this.count = n;
+    this.head = h;
+  }
+  /** The squares from here to the player, this one first. Empty if there is no way. */
+  way(from: number, most: number) {
+    const out: number[] = [];
+    if (from < 0 || !(this.cost[from] >= 0)) return out;
+    for (let i = from; out.length < most; i = this.parent[i]) {
+      out.push(i);
+      if (!this.cost[i]) break;
+    }
+    return out;
+  }
+}
+const NEAR = 32;
 const key = (x: number, z: number) => Math.floor(x) + 32768 + (Math.floor(z) + 32768) * 65536;

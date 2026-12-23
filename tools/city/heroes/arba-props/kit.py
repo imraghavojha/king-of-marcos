@@ -133,8 +133,8 @@ class K:
         self.raw(verts, faces, mat, uvs, m)
 
     def flat(self, w, d, mat, m=None, seg=1):
-        """The same lying on its back, its lower edge towards +y."""
-        self.sheet(w, d, mat, (m or Matrix()) @ T((0, d / 2, 0.001)) @ turn(90, 0, 0), seg=seg)
+        """The same lying on its back from y = 0 to d, its lower edge towards +y."""
+        self.sheet(w, d, mat, (m or Matrix()) @ T((0, d, 0.001)) @ turn(90, 0, 0), seg=seg)
 
     def cushion(self, lo, hi, mat, puff=0.35, sag=0.0, seed=0, n=(12, 10, 4), wrinkle=0.006, piping=None, m=None, sags=((0, 0, 0.35),)):
         """Stuffed and sat on: a box whose sides belly out and whose top sinks where people sit."""
@@ -243,11 +243,11 @@ def save(name, k, far=None, ao=True):
             hit = 0
             for d in rays:
                 d = q @ d
-                t = tree.ray_cast(p + n * 0.002, d, 0.35)[3]
-                if t is None and d.z < -1e-3 and lo > -0.02 and (p.z - lo) / -d.z < 0.35:
+                t = tree.ray_cast(p + n * 0.002, d, 0.2)[3]
+                if t is None and d.z < -1e-3 and lo > -0.02 and (p.z - lo) / -d.z < 0.2:
                     t = (p.z - lo) / -d.z  # the floor it stands on
-                hit += 1 - t / 0.35 if t is not None else 0
-            seen[key] = max(0.12, 1 - hit / len(rays) * 1.15)
+                hit += 1 - t / 0.2 if t is not None else 0
+            seen[key] = max(0.2, 1 - hit / len(rays) * 1.05)
         return seen[key]
     data = {}
     for lod, ratio in enumerate((1, min(1, far / max(tris, 1)))):
@@ -387,6 +387,13 @@ def garment(kind="hoodie", step=0.03):
             edge[(a, b)] = 1
     rim = [(a, b) for a, b in edge if (b, a) not in edge]
     on_rim = {v for e in rim for v in e}
+    # The pattern is cut along grid cells, so its edge is a staircase until it is smoothed.
+    near = {}
+    for a, b in rim:
+        near.setdefault(a, []).append(b)
+        near.setdefault(b, []).append(a)
+    for _ in range(4):
+        front = [tuple((p[q] * 2 + sum(front[j][q] for j in near[i])) / (2 + len(near[i])) for q in range(3)) if i in near else p for i, p in enumerate(front)]
     verts = [(x, y, 0.004 if i in on_rim else 0.022) for i, (x, y, _) in enumerate(front)] + [(x, y, -0.004 if i in on_rim else -0.022) for i, (x, y, _) in enumerate(front)]
     all_ = list(faces) + [tuple(v + n for v in f[::-1]) for f in faces] + [(b, a, a + n, b + n) for a, b in rim]
     neck = [i for i, (x, y, _) in enumerate(verts) if abs(x) < 0.1 and y > length / 2 - 0.07]

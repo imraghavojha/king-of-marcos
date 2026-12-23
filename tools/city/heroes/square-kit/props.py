@@ -15,10 +15,10 @@ BRICK, CAP = "brickRed#9a5a42@0.45", "brickRed#8a4c38@0.4"
 
 def shrub(m, x, y, z, r=.4, h=.6, n=110, tones=LEAVES, bloom=None):
     """A rounded evergreen: a dark heart and leaves standing off it, each folded along its rib."""
-    m.lathe((x, y, z), [(r * .45, 0), (r * .8, h * .3), (r * .78, h * .62), (r * .4, h * .88), (0, h * .92)], "paint#2c3a24@0.2", 7)
+    m.lathe((x, y, z), [(r * .3, 0), (r * .6, h * .3), (r * .56, h * .58), (0, h * .74)], tones[2], 6)
     for i in range(n):
-        u, a = rng.random(), i * 2.39996; v = .1 + .9 * u; s = math.sqrt(max(0, 1 - (2 * v - 1.05) ** 2)); R = r * (.72 + .34 * rng.random()) * max(.35, s); cx, cy, cz = x + R * math.cos(a), y + R * math.sin(a), z + h * v
-        t = a + rng.uniform(-.9, .9); L = rng.uniform(.1, .17) * (1 + r); w = L * .42; up = rng.uniform(.1, .75) * L
+        u, a = rng.random(), i * 2.39996; v = .1 + .9 * u; s = math.sqrt(max(0, 1 - (2 * v - 1.05) ** 2)); R = r * (.5 + .5 * rng.random()) * max(.35, s); cx, cy, cz = x + R * math.cos(a), y + R * math.sin(a), z + h * v
+        t = a + rng.uniform(-.9, .9); L = rng.uniform(.13, .21) * (1 + r); w = L * .4; up = rng.uniform(.1, .75) * L
         d, e = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t)); c = rng.choice(tones)
         tip = (cx + d[0] * L, cy + d[1] * L, cz + up); mid = (cx + d[0] * L * .45, cy + d[1] * L * .45, cz + up * .75)
         for k in (-1, 1):
@@ -54,9 +54,9 @@ def bed(m, w=3.0, d=1.0, h=.45, wall=BRICK, cap=CAP):
     for i in range(n):
         x = -w / 2 + w * (i + .5) / n + rng.uniform(-.08, .08); y = rng.uniform(-.12, .12) * d; k = rng.random()
         if k < .42:
-            shrub(m, x, y, h - .07, rng.uniform(.3, .44), rng.uniform(.45, .8), 46, bloom=("paint#7a4f9a", 7) if rng.random() < .3 else None)
+            shrub(m, x, y, h - .07, rng.uniform(.3, .44), rng.uniform(.45, .8), 74, bloom=("paint#7a4f9a", 7) if rng.random() < .3 else None)
         elif k < .62:
-            shrub(m, x, y, h - .07, rng.uniform(.24, .34), rng.uniform(.35, .55), 36, SAGE)
+            shrub(m, x, y, h - .07, rng.uniform(.24, .34), rng.uniform(.35, .55), 54, SAGE)
         else:
             tussock(m, x, y, h - .06, rng.uniform(.45, .75))
             if rng.random() < .5:
@@ -94,10 +94,10 @@ def loops(m, n=3, mat="paint#a32620@0.35"):
 def bagbin(m, mat="paint#23333f@0.35"):
     """The square's slatted bin with its domed lid; full, of course."""
     m.lathe((0, 0, .05), [(.24, 0), (.24, .8)], "paint#15181a", 12)
-    for i in range(16):
-        a = TAU * i / 16; x, y = .275 * math.cos(a), .275 * math.sin(a); keep = m.at; t = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, "Z"); m.at = keep @ t if keep is not None else t; m.box((-.012, -.03, .06), (.012, .03, .86), mat, "zx"); m.at = keep
+    for i in range(11):
+        a = TAU * i / 11; x, y = .275 * math.cos(a), .275 * math.sin(a); keep = m.at; t = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, "Z"); m.at = keep @ t if keep is not None else t; m.box((-.012, -.03, .06), (.012, .03, .86), mat, "zx"); m.at = keep
     for z in (.1, .46, .84):
-        m.lathe((0, 0, z), [(.285, 0), (.295, .0), (.295, .035), (.285, .035)], mat, 16)
+        m.lathe((0, 0, z), [(.285, 0), (.295, .0), (.295, .035), (.285, .035)], mat, 11)
     m.lathe((0, 0, .9), [(.3, 0), (.3, .03), (.24, .16), (.13, .22), (.13, .19), (.0, .15)], mat, 14)
     for _ in range(3):
         rbox(m, rng.uniform(-.5, .5), rng.uniform(.32, .55), 0, .09, .09, rng.uniform(.03, .13), rng.choice(["paint#d8d2c0", "paint#b3312a", "paint#8a6a45"]), rng.random() * 6)
@@ -148,9 +148,9 @@ def window_life(m, W, H, kind=None):
     if k == "lamp":
         m.lathe((rng.uniform(-.15, .15), y - .2, -H), [(.06, 0), (.07, .1), (.03, .22), (.02, .34), (.15, .36), (.1, .58)], "paint#e3d3a8", 8)
     if k in ("blinds", "half"):
-        top, low = H, H - 2 * H * rng.choice([.45, .7, .95, 1.0]); n = max(4, round((top - low) / .085)); tilt = rng.uniform(.012, .03); sag = rng.choice([0, 0, 0, .12])
+        top, low = H, H - 2 * H * rng.choice([.45, .7, .95, 1.0]); n = max(4, round((top - low) / .115)); tilt = rng.uniform(.012, .03); sag = rng.choice([0, 0, 0, .12])
         for i in range(n):
-            z = low + (top - low) * i / n; a = [(-W + .01, y - tilt, z + .05 + 0), (W - .01, y - tilt, z + .05 - sag * (1 - i / n)), (W - .01, y + tilt, z - sag * (1 - i / n)), (-W + .01, y + tilt, z)]; mt = "paint#d6cfbc@0.25"; m.poly(a, mt).poly(a[::-1], mt)
+            z = low + (top - low) * i / n; a = [(-W + .01, y - tilt, z + .07), (W - .01, y - tilt, z + .07 - sag * (1 - i / n)), (W - .01, y + tilt, z - sag * (1 - i / n)), (-W + .01, y + tilt, z)]; mt = "paint#d6cfbc@0.25"; m.poly(a, mt).poly(a[::-1], mt)
         m.box((-W, y - .025, H - .05), (W, y + .025, H), "paint#d6cfbc@0.25", "Zy")
     if k == "roller":
         low = H - 2 * H * rng.uniform(.3, .85); mt = rng.choice(["canvas#d9cfae@0.2", "canvas#c7c0ac@0.25", "canvas#a9a48f@0.3"]); q = [(W - .02, y, low), (-W + .02, y, low), (-W + .02, y, H), (W - .02, y, H)]; m.poly(q, mt).poly(q[::-1], mt); m.box((-W + .02, y - .012, low - .025), (W - .02, y + .012, low), "paint#8a7d64", ""); m.tube([(0, y + .01, low - .02), (0, y + .01, low - .16)], .006, CREAM, 3)

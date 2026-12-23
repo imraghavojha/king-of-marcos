@@ -43,13 +43,13 @@ export const SIGNATURES: Record<WeaponId, Signature> = {
   // Drives forward, a piston rather than a slap.
   autoShotgun:     feel('auto-bark',      [1, .9, 0, 0xffdc9e, 3],      [.19, .085, -.035, .075],[.052, .012, -.008, .17], [0, 0x3f8a5c, .019, .068, 3.4], .68),
   // One hard, clean blow with a long way back.
-  huntingRifle:    feel('hunting-clap',   [.8, 1.3, 0, 0xfff3d8, 2],    [.36, .125, .045, .1],  [.066, .021, .009, .32],  [.372, brass, .012, .063, 1.3], 1.32),
+  huntingRifle:    feel('hunting-clap',   [.62, 1.3, 0, 0xfff3d8, 2],    [.36, .125, .045, .1],  [.066, .021, .009, .32],  [.372, brass, .012, .063, 1.3], 1.32),
   leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.27, .125, -.05, .072],[.045, .015, -.01, .24],  [.167, 0xf0ab4c, .012, .051, 3.1], 1.17),
   // Buzzes in the shoulder. The picture hardly moves.
   carbine:         feel('carbine-pop',    [.48, .8, 0, 0xfff0c8, 1],    [.09, .03, .02, .03],   [.016, .0035, .003, .08], [0, brass, .01, .045, 4.2], .89),
-  battleRifle:     feel('battle-crack',   [.85, .8, 2, 0xffdba0, 2],    [.155, .06, -.03, .055],[.032, .008, -.006, .14], [0, 0xd0a95c, .012, .051, 3.7], 1.19),
+  battleRifle:     feel('battle-crack',   [.7, .8, 2, 0xffdba0, 2],    [.155, .06, -.03, .055],[.032, .008, -.006, .14], [0, 0xd0a95c, .012, .051, 3.7], 1.19),
   // The brake throws fire to both sides and the whole body goes back.
-  fiftyCal:        feel('brake-blast',    [1.7, .9, 2, 0xffedcf, 7],    [.62, .13, .03, .165],  [.15, .042, .014, .52],   [.424, brass, .021, .099, 1.57], 1.85),
+  fiftyCal:        feel('brake-blast',    [1.3, .85, 2, 0xffedcf, 7],    [.62, .13, .03, .165],  [.15, .042, .014, .52],   [.424, brass, .021, .099, 1.57], 1.85),
   // Climbs into a steady hammering, twisting left and right.
   beltFed:         feel('belt-rattle',    [.78, .7, 0, 0xffce85, 1],    [.085, .028, .035, .036],[.022, .004, .006, .085],[0, 0xd8b168, .012, .051, 3.9], .94),
   grenadeLauncher: feel('launcher-thump', [.55, .6, 0, 0xffa866, 5],    [.42, .17, -.05, .085], [.055, .02, -.009, .34],  [-1, 0xd8b168, .041, .046, .81], 1.42),
@@ -61,6 +61,10 @@ export const SIGNATURES: Record<WeaponId, Signature> = {
   knife:           feel('knife-slice',    quiet, [.19, 0, 0, 0], still, none, .58),
   poleaxe:         feel('axe-sweep',      quiet, [.61, 0, 0, 0], still, none, 1.56),
 };
+
+/** Things that make a sound at an exact frame and have no event of their own. */
+export type Moment = 'case' | 'steel' | 'flesh' | 'shield' | 'open' | 'insert' | 'chamber' | 'cycle';
+export type MomentListener = (moment: Moment, position: readonly [number, number, number], strength: number, weapon?: WeaponId) => void;
 
 /**
  * How far a kick is out `t` seconds after the shot, 0 to 1. Full at the very first frame, then a quick return that swings a little

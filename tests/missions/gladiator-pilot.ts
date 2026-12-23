@@ -7,7 +7,7 @@ import { route } from './b-path.ts';
 const dead = ANIMS.indexOf('death'),
   U = (u: (typeof UNITS)[number]) => UNITS.indexOf(u);
 /** Ways to spend the evening. Only `fighter` and `driver` do what they are asked. */
-export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman'] as const;
+export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman', 'lurker'] as const;
 export type Habit = (typeof HABITS)[number];
 
 /** Real input frames only. It sees what the snapshot shows and nothing else. */
@@ -38,6 +38,7 @@ export function gladiator(habit: Habit, seed: number, w: World) {
       else if (!prop('bars')) go('light', bowl(30, 44));
     } else {
       if (habit === 'refuses') go('stand', bowl(20, 34));
+      if (habit === 'lurker') go('lurk', bowl(-54.8, 46.8, 1.2));
       if (habit === 'climber') go('seats', bowl(-52, 46, 5.6));
       if (habit === 'regicide') go('king', bowl(-43.6, 27, 5.2));
       if (habit === 'hider') go('hide', t - first < 8 ? bowl(30, 44) : bowl(52, 46));

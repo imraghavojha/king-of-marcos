@@ -45,7 +45,7 @@ await page.evaluate(async () => {
   });
 });
 const settle = async (place) => {
-  await page.evaluate(async (p) => { window.__place = p; if (p.hour !== undefined || p.weather) await window.__render.jump({ hour: p.hour, weather: p.weather, wetness: p.wetness ?? 0, snow: p.snow ?? 0 }); }, place);
+  await page.evaluate(async (p) => { window.__place = p; if (p.hour !== undefined || p.weather) await window.__render.jump({ ...(p.hour === undefined ? {} : { hour: p.hour }), ...(p.weather ? { weather: p.weather } : {}), wetness: p.wetness ?? 0, snow: p.snow ?? 0 }); }, place);
   await page.waitForTimeout(1200);
   await page.waitForFunction(() => window.__game.modules.find((m) => m.name === 'buildings')?.settled ?? true, null, { timeout: 30_000 }).catch(() => {});
   await page.waitForTimeout(1800);

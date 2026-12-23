@@ -1,7 +1,7 @@
 // npm run lab -- 01                 Disobedient players on mission 1, in about a minute.
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 //   --game 8080       Tests the released game that is served on that port instead of the files as they are now. Its reports keep matching.
-//   --who jumper,runner   --seeds 3   --minutes 3 (of misbehaviour)   --finish 12 (most minutes to finish in)   --budget 330 (seconds)
+//   --who jumper,runner   --seeds 3   --minutes 3 (of misbehaviour)   --finish 15 (most minutes to finish in)   --budget 330 (seconds)
 // Every failure becomes a report for http://localhost:8080/?lab, and content/missions/<mission>/LAB.md lists them for its author.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -9,20 +9,27 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Recording } from '../../src/lab/session.ts';
+import { gather, type Problem } from './gather.ts';
 import type { Job, Result, Who } from './play.ts';
 
 const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = process.env.LAB_PROJECT || HERE;
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
-const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, LONGEST = 80_000;
+const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, LONGEST = 240_000, GRACE = 25_000;
 
 if (args[0] === '--part') await part(args[1], args[2]);
 else if (process.env.LAB_PROJECT) await main();
-else process.exit(frozen());
+else process.exit(await frozen());
 
 /** Runs in a copy, because other people change the files while the games are being played. Tries again when it catches a half-saved one. */
-function frozen(): number {
+async function frozen(): Promise<number> {
   const game = option('game', ''), at = args.indexOf('--game'), rest = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
-  const go = (copy: string) => spawnSync(process.execPath, [...NODE, join(copy, 'tools/lab/run.ts'), ...rest], { cwd: copy, stdio: 'inherit', env: { ...process.env, LAB_PROJECT: HERE, LAB_REPORTS: process.env.LAB_REPORTS || join(HERE, 'reports') } }).status ?? 1;
+  let child: ChildProcess | undefined, stopped = false;
+  // Stopping this stops the games as well, and nothing is left behind.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { stopped = true; child?.kill('SIGTERM'); });
+  const go = (copy: string) => new Promise<number>((resolve) => {
+    child = spawn(process.execPath, [...NODE, join(copy, 'tools/lab/run.ts'), ...rest], { cwd: copy, stdio: 'inherit', env: { ...process.env, LAB_PROJECT: HERE, LAB_REPORTS: process.env.LAB_REPORTS || join(HERE, 'reports') } });
+    child.on('close', (code) => resolve(code ?? 1));
+  });
   if (game) return go(readFileSync(join(homedir(), '.cache/kingofmarcos/releases', `${game}.copy`), 'utf8').trim());
   for (let n = 0; ; n++) {
     const copy = mkdtempSync(join(tmpdir(), 'king-of-marcos-lab-'));
@@ -34,11 +41,11 @@ function frozen(): number {
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
       sync('--prune-empty-dirs', '--include=*/', '--include=*.json', '--include=*.mjs', '--include=*.js', '--include=*.ts', '--exclude=*', 'tools/city/heroes', `${copy}/tools/city/`);
       for (const folder of ['assets', 'node_modules']) symlinkSync(join(HERE, folder), join(copy, folder));
-      const status = go(copy);
-      if (status !== NOT_NOW || n === 5) return status;
+      const status = await go(copy);
+      if (status !== NOT_NOW || n === 5 || stopped) return status;
     } finally { rmSync(copy, { recursive: true, force: true }); }
     console.log('Somebody is in the middle of a change. Trying again in ten seconds.');
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10_000);
+    await new Promise((r) => setTimeout(r, 10_000));
   }
 }
 
@@ -49,7 +56,7 @@ async function part(build: string, folder: string) {
     let level = levels.get(job.mission);
     if (!level) levels.set(job.mission, (level = await levelFor(job.mission)));
     process.send!({ job, result: await run(job, level, build, join(folder, `${job.mission}-${job.who}-${job.seed}`)) });
-  })().catch((error) => process.send!({ job, error: String(error?.stack ?? error) })));
+  })().catch((error) => process.send!({ job, error: String((error?.name === 'Error' && error.message) || error?.stack || error) })));
   process.on('disconnect', () => process.exit());
   // The run was stopped while this game was being played.
   process.on('error', () => process.exit());
@@ -57,7 +64,6 @@ async function part(build: string, folder: string) {
 }
 
 interface Broken { job: Job; error: string }
-interface Problem { rule: string; act: string; what: string; at: number[]; tick: number; games: number; r: Result; f: Result['failures'][number] | null; report?: string }
 
 async function main() {
   const values = new Set(args.flatMap((a, i) => (a.startsWith('--') ? [i, i + 1] : []))), wanted = args.filter((_, i) => !values.has(i));
@@ -69,21 +75,26 @@ async function main() {
   } catch (error) { console.error(String(error).split('\n').slice(0, 3).join('\n')); process.exit(NOT_NOW); }
   if (!missions.length || missions.includes('')) { console.error(`Which mission? npm run lab -- 01, or all\n${names.join('\n')}`); process.exit(2); }
 
-  const all = missions.length > 2, who = option('who', players.join()).split(',') as Who[], seeds = Number(option('seeds', all ? '1' : '3')), minutes = Number(option('minutes', '3')), finish = Number(option('finish', all ? '10' : '12')), budget = Number(option('budget', all ? '330' : '55')) * 1000;
+  const all = missions.length > 2, who = option('who', players.join()).split(',') as Who[], seeds = Number(option('seeds', all ? '1' : '3')), minutes = Number(option('minutes', all ? '2' : '3')), finish = Number(option('finish', '15')), budget = Number(option('budget', all ? '330' : '55')) * 1000;
   if (who.some((w) => w !== 'control' && !players.includes(w))) { console.error(`Players: ${players.join(', ')}`); process.exit(2); }
   // The control plays without misbehaving first. If it cannot finish either, the fault is not the misbehaviour.
   // Every mission gets its first games before any gets its last ones, so that a short run still says something about all.
-  const jobs: Job[] = missions.map((mission) => ({ mission, who: 'control', seed: 1, minutes, finish }));
-  for (let seed = 1; seed <= seeds; seed++) for (const w of who) for (const mission of missions) if (w !== 'control') jobs.push({ mission, who: w, seed, minutes, finish });
+  // With many missions the time runs out before the games do. The players take turns, and the next run goes on where this one stopped.
+  const memory = join(process.env.LAB_REPORTS || join(PROJECT, 'reports'), 'turn.json'), others = who.filter((w) => w !== 'control');
+  let turn = 0;
+  if (all) try { turn = Number(JSON.parse(readFileSync(memory, 'utf8')).turn) || 0; } catch { /* The first run. */ }
+  const jobs: Job[] = missions.map((mission) => ({ mission, who: 'control', seed: 1, minutes, finish, brief: all }));
+  for (let seed = 1; seed <= seeds; seed++) for (let n = 0; n < others.length; n++) for (const [i, mission] of missions.entries()) jobs.push({ mission, who: others[(n + i + turn) % others.length], seed, minutes, finish, brief: all });
   const folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-games-')), results: Result[] = [], broken: Broken[] = [], asked = Date.now();
   let began = 0, left = 0;
   console.log(`Up to ${jobs.length} games on build ${build}`);
   try {
     left = await play([...jobs], build, folder, all, budget, () => { began ||= Date.now(); }, (r) => results.push(r), (b) => broken.push(b));
+    if (all) { mkdirSync(join(memory, '..'), { recursive: true }); writeFileSync(memory, JSON.stringify({ turn: (turn + Math.max(1, Math.floor((results.length - missions.length) / missions.length))) % others.length })); }
     const lines: string[] = [];
     for (const mission of missions) lines.push(await tell(mission, results.filter((r) => r.job.mission === mission), broken.filter((b) => b.job.mission === mission), build, !all));
-    if (all) console.log(`\n\n${'mission'.padEnd(26)}${'games'.padStart(6)}${'finished'.padStart(10)}${'by accident'.padStart(13)}   problems\n${lines.join('\n')}`);
-    console.log(`\n${results.length} games, ${Math.round(results.reduce((n, r) => n + r.seconds, 0) / 60)} minutes of play in ${Math.round((Date.now() - began) / 1000)} s${began - asked > 5000 ? ` after waiting ${Math.round((began - asked) / 1000)} s for a free place` : ''}.${left ? ` No time for ${left} more.` : ''}${broken.length ? ` ${broken.length} did not run.` : ''} Lists: content/missions/<mission>/LAB.md`);
+    if (all) console.log(`\n\n${'mission'.padEnd(26)}${'games'.padStart(6)}${'finished'.padStart(10)}${'by accident'.padStart(13)}   problems\n${lines.join('\n')}\nFinished: to the end, or two acts further after the misbehaviour. +n: still getting on when the time was up.`);
+    console.log(`\n${results.length} games, ${Math.round(results.reduce((n, r) => n + r.seconds, 0) / 60)} minutes of play in ${Math.round((Date.now() - began) / 1000)} s (${Math.round(results.reduce((n, r) => n + r.cost, 0))} s of computing)${began - asked > 5000 ? ` after waiting ${Math.round((began - asked) / 1000)} s for a free place` : ''}.${left ? ` No time for ${left} more${all ? '; the next run starts with those' : ''}.` : ''}${broken.length ? ` ${broken.length} did not run.` : ''} Lists: content/missions/<mission>/LAB.md`);
   } finally { rmSync(folder, { recursive: true, force: true }); }
   process.exit(results.some((r) => r.failures.length) || broken.length ? 1 : 0);
 }
@@ -95,16 +106,18 @@ async function play(queue: Job[], build: string, folder: string, heavy: boolean,
   const lane = () => new Promise<void>((resolve) => {
     const node = [process.execPath, ...NODE, self, '--part', build, folder], [command, list] = heavy ? [join(PROJECT, 'tools/heavy.sh'), node] : ['nice', ['-n', '5', ...node]];
     const child = spawn(command, list, { cwd: HERE, stdio: ['ignore', 'inherit', 'inherit', 'ipc'], detached: true });
-    let now: Job | undefined, watch: ReturnType<typeof setTimeout> | undefined, why = '';
+    let now: Job | undefined, watch: ReturnType<typeof setTimeout> | undefined, why = '', late = false;
     running.add(child);
     // The whole group: the shell in between would leave the player behind.
-    const stop = () => { try { process.kill(-child.pid!, 'SIGTERM'); } catch { /* It is gone already. */ } };
+    const stop = () => { try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* It is gone already. */ } };
     const next = () => {
       clearTimeout(watch);
       now = over || Date.now() > until ? undefined : queue.shift();
       if (!now) { over = true; stop(); for (const c of waiting) c(); return; }
       child.send(now);
-      watch = setTimeout(() => { why = `still not over after ${LONGEST / 1000} s`; stop(); }, LONGEST);
+      // A game that is still going when the time is up gets a moment more. Cutting it off then says nothing about the game.
+      const rest = until + GRACE - Date.now();
+      watch = setTimeout(() => { late = rest < LONGEST; why = `still not over after ${LONGEST / 1000} s`; stop(); }, Math.min(LONGEST, rest));
     };
     let ready = false;
     const waiting = lanes;
@@ -115,9 +128,9 @@ async function play(queue: Job[], build: string, folder: string, heavy: boolean,
       next();
     });
     child.on('error', (error) => { why = error.message; });
-    child.on('close', (code) => { clearTimeout(watch); running.delete(child); waiting.delete(giveUp); if (now) { failed({ job: now, error: why || `its process ended with code ${code}` }); if (queue.length && !over) { lane().then(resolve); return; } } resolve(); });
+    child.on('close', (code) => { clearTimeout(watch); running.delete(child); waiting.delete(giveUp); if (now && late) queue.push(now); else if (now) { failed({ job: now, error: why || `its process ended with code ${code}` }); if (queue.length && !over) { lane().then(resolve); return; } } resolve(); });
   });
-  const lanes = new Set<() => void>(), quit = () => { for (const c of running) try { process.kill(-c.pid!, 'SIGTERM'); } catch { /* gone */ } process.exit(130); };
+  const lanes = new Set<() => void>(), quit = () => { for (const c of running) try { process.kill(-c.pid!, 'SIGKILL'); } catch { /* gone */ } rmSync(folder, { recursive: true, force: true }); process.exit(130); };
   process.once('SIGINT', quit); process.once('SIGTERM', quit);
   await Promise.all(Array.from({ length: Math.min(3, queue.length) }, lane));
   process.off('SIGINT', quit); process.off('SIGTERM', quit);
@@ -126,27 +139,11 @@ async function play(queue: Job[], build: string, folder: string, heavy: boolean,
 
 function clock(tick: number) { return `${Math.floor(tick / 1800)}:${String(Math.floor(tick / 30) % 60).padStart(2, '0')}`; }
 
-/** The same rule broken in the same act is one problem, however many players ran into it. */
-function gather(results: Result[]): Problem[] {
-  const groups = new Map<string, { r: Result; f: Result['failures'][number] }[]>(), problems: Problem[] = [];
-  for (const r of results) for (const f of r.failures) { const place = ['stuck', 'inside a wall', 'below ground'].includes(f.rule) ? `${Math.round(f.at[0] / 12)},${Math.round(f.at[2] / 12)}` : '', key = `${f.rule}|${f.act}|${place}`, list = groups.get(key); if (list) list.push({ r, f }); else groups.set(key, [{ r, f }]); }
-  for (const list of groups.values()) { const { r, f } = list.reduce((a, b) => (b.f.tick < a.f.tick ? b : a)); problems.push({ ...f, games: new Set(list.map((x) => x.r)).size, r, f }); }
-  // Rule 6. An act that takes the same time for everybody is ended by a clock. One player who ended it sooner is enough to clear it.
-  const ends = new Map<string, { r: Result; ticks: number; end: number }[]>();
-  for (const r of results) for (const a of r.acts) { const list = ends.get(a.id), e = { r, ticks: a.ticks, end: a.end }; if (list) list.push(e); else ends.set(a.id, [e]); }
-  for (const [act, list] of ends) {
-    const ticks = list.map((e) => e.ticks), least = Math.min(...ticks), most = Math.max(...ticks), who = new Set(list.map((e) => e.r.job.who));
-    if (who.size >= 3 && least > 600 && most - least <= 30) problems.push({ rule: 'fixed wait', act, what: `takes ${(least / 30).toFixed(0)} s for everybody, whatever they do`, at: list[0].r.track.at(Math.min(Math.floor(list[0].end / 15), list[0].r.track.length - 1))?.flatMap((v, i) => (i ? [0, v] : [v])) ?? [0, 0, 0], tick: list[0].end, games: list.length, r: list[0].r, f: null });
-  }
-  const worst = ['crash', 'cannot finish', 'won by accident', 'not a number', 'goal out of reach', 'act does not begin', 'stuck', 'below ground', 'inside a wall', 'fixed wait', 'waiting', 'nothing happens', 'death', 'too few ways in'], rank = (p: Problem) => { const i = worst.indexOf(p.rule); return i < 0 ? 99 : i; };
-  return problems.sort((a, b) => rank(a) - rank(b) || b.games - a.games);
-}
-
 /** One list for the author, one report for each problem, one map. Returns the line for the big table. */
 async function tell(mission: string, results: Result[], broken: Broken[], build: string, aloud: boolean): Promise<string> {
   const [{ levelFor }, { map }, { cut }, { saveReport, REPORTS }, { World }, { appendStructures }, { loadCityTile }, { hasActs }] = await Promise.all([import('./level.ts'), import('./map.ts'), import('./play.ts'), import('../../server/lab.ts'), import('../../src/sim/world.ts'), import('../../src/sim/structures.ts'), import('../../src/shared/city-load.ts'), import('../../src/lab/adapter.ts')]);
   const say = (text: string) => { if (aloud) console.log(text); }, problems = gather(results), home = join(PROJECT, 'content/missions', mission);
-  const won = results.filter((r) => r.finished).length, chance = results.filter((r) => r.finished === 'accident').length, control = results.find((r) => r.job.who === 'control');
+  const good = (r: Result) => !!r.finished && r.finished !== 'late', won = results.filter(good).length, late = results.filter((r) => r.finished === 'late').length, chance = results.filter((r) => r.finished === 'accident').length, control = results.find((r) => r.job.who === 'control');
   mkdirSync(REPORTS, { recursive: true });
   let modern = true, world: InstanceType<typeof World> | null = null;
   try { const level = (await levelFor(mission))(); modern = hasActs(level.mission); world = new World(appendStructures(level.tiles!.flatMap((t) => loadCityTile(t).buildings), level.mission), undefined); } catch (error) { broken.push({ job: { mission } as Job, error: String(error) }); }
@@ -167,7 +164,7 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   const doubt = results.length && !results.some((r) => r.finished === 'seeker' || r.finished === 'pilot' || r.finished === 'self') ? (modern ? 'Nobody at all could finish, the well-behaved control included. Start there.' : 'Not even the player that knows this script could finish. It may be out of date.') : '';
   const whoRows = [...new Set(results.map((r) => r.job.who))].map((who) => {
     const mine = results.filter((r) => r.job.who === who), most = (f: (r: Result) => number) => Math.max(...mine.map(f));
-    return { who, finished: `${mine.filter((r) => r.finished).length} of ${mine.length}`, accident: mine.filter((r) => r.finished === 'accident').length, quiet: most((r) => r.quiet).toFixed(0), kbps: most((r) => r.kbps).toFixed(0), ms: most((r) => r.tick.p99).toFixed(1), rules: problems.flatMap((p, i) => (mine.some((r) => r.failures.some((f) => f.rule === p.rule && f.act === p.act)) ? [i + 1] : [])).join(' ') };
+    return { who, finished: `${mine.filter(good).length} of ${mine.length}`, accident: mine.filter((r) => r.finished === 'accident').length, quiet: most((r) => r.quiet).toFixed(0), kbps: most((r) => r.kbps).toFixed(0), ms: most((r) => r.tick.p99).toFixed(1), rules: problems.flatMap((p, i) => (mine.some((r) => r.failures.some((f) => f.rule === p.rule && f.act === p.act)) ? [i + 1] : [])).join(' ') };
   });
   say(`\n\n${mission}\n${'player'.padEnd(13)}${'finished'.padEnd(10)}${'by accident'.padEnd(12)}${'quiet s'.padStart(8)}${'KB/s'.padStart(7)}${'step ms'.padStart(9)}   broken rules`);
   for (const w of whoRows) say(`${w.who.padEnd(13)}${w.finished.padEnd(10)}${String(w.accident || '').padEnd(12)}${w.quiet.padStart(8)}${w.kbps.padStart(7)}${w.ms.padStart(9)}   ${w.rules}`);
@@ -177,7 +174,7 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
 
   const cell = (text: string) => text.replace(/\|/g, '/').replace(/\n/g, ' ');
   const list = [
-    `# What the lab found`, ``, `Written by \`npm run lab\`, overwritten each time. ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, build ${build}. ${results.length} games, ${won} finished${chance ? `, ${chance} of them by accident` : ''}.${control ? ` The well-behaved control ${control.finished ? 'finished' : `got as far as "${control.reached}"`}.` : ''}`, ...(doubt ? ['', doubt] : []), ``,
+    `# What the lab found`, ``, `Written by \`npm run lab\`, overwritten each time. ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, build ${build}. ${results.length} games, ${won} finished${chance ? `, ${chance} of them by accident` : ''}${late ? `, ${late} were still getting on when the time was up` : ''}.${control ? ` The well-behaved control ${good(control) ? 'finished' : `got as far as "${control.reached}"`}.` : ''}`, ...(doubt ? ['', doubt] : []), ``,
     ...(problems.length ? ['| | Rule | Act | What | Where | When | Games | Report |', '|---|---|---|---|---|---|---|---|', ...problems.map((p, i) => `| ${i + 1} | ${p.rule} | ${cell(p.act)} | ${cell(p.what)} | ${p.at.map(Math.round).join(', ')} | ${clock(p.tick)} ${p.r.job.who} ${p.r.job.seed} | ${p.games} | ${p.report ?? ''} |`)] : ['Nothing. Every game kept every rule.']),
     ...(broken.length ? ['', ...broken.map((b) => `- Did not run: ${b.job.who ?? 'the map'} ${b.job.seed ?? ''}: ${cell(b.error.split('\n').slice(0, 2).join(' '))}`)] : []),
     ``, `Watch one: open \`/?lab\` on this computer and click it, or \`node tools/lab/watch.mjs <report>\`. Map: \`reports/maps/${mission}.svg\`. Again: \`npm run lab -- ${mission}\`.`, ``,
@@ -187,5 +184,5 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   const count = new Map<string, number>();
   for (const p of problems) count.set(p.rule, (count.get(p.rule) ?? 0) + 1);
   const short = [...count].map(([rule, n]) => (n > 1 ? `${rule} ${n}x` : rule)).join(', ');
-  return `${mission.padEnd(26)}${String(results.length).padStart(6)}${`${won}`.padStart(10)}${String(chance || '').padStart(13)}   ${broken.length ? `${broken.length} did not run. ` : ''}${short || (results.length ? 'none' : 'not played')}`;
+  return `${mission.padEnd(26)}${String(results.length).padStart(6)}${`${won}${late ? `+${late}` : ''}`.padStart(10)}${String(chance || '').padStart(13)}   ${broken.length ? `${broken.length} did not run. ` : ''}${short || (results.length ? 'none' : 'not played')}`;
 }

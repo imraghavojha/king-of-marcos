@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { WeatherId } from '../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
-import { render, screenTextures, type Stage } from './api.ts';
+import { render, screenTextures, type LocalLight, type Stage } from './api.ts';
 import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
@@ -40,6 +40,7 @@ export function create(): ClientModule {
   let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
+  let parade: Parade, lantern: LocalLight | null = null, quiet = 0;
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
   let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4;
@@ -197,7 +198,28 @@ export function create(): ClientModule {
     }
   };
 
+  /**
+   * One frame. If something in it fails, only that frame is lost: the camera, the layers and the clock go back to how they were, and the
+   * lamp that lights the stand-ins goes out. Left burning next to the lens it blinds the eye and turns the whole picture white and black.
+   */
   const draw = (): void => {
+    const { renderer, scene, camera } = ctx;
+    if (!screen || !post) return;
+    const mask = camera.layers.mask, autoUpdate = scene.matrixWorldAutoUpdate, auto = renderer.autoClear, over = scene.overrideMaterial, each = renderer.getRenderObjectFunction();
+    clean.copy(camera.projectionMatrix);
+    try { paint(); } catch (error) {
+      parade.leave(); lantern?.remove(); lantern = null; shadows.always = false;
+      camera.layers.mask = mask; camera.projectionMatrix.copy(clean); camera.projectionMatrixInverse.copy(clean).invert();
+      scene.matrixWorldAutoUpdate = autoUpdate; renderer.autoClear = auto; renderer.opaque = renderer.transparent = true;
+      // A shadow pass that failed would leave its own material on everything.
+      scene.overrideMaterial = over; renderer.setRenderObjectFunction(each as Parameters<typeof renderer.setRenderObjectFunction>[0]);
+      renderer.setMRT(null); renderer.setRenderTarget(null);
+      gpu.dropFrame();
+      throw error;
+    }
+  };
+
+  const paint = (): void => {
     const { renderer, scene, camera } = ctx, s = screen, p = post;
     if (!s || !p) return;
     gpu.beginFrame();
@@ -209,8 +231,11 @@ export function create(): ClientModule {
     settle(); place(camera);
     if (render.expected.length) for (const thing of render.expected.splice(0)) parade.scan(thing);
     const parading = parade.enter();
+    // The title card says when it opens. Tests have none, so there it ends after four quiet seconds.
+    if (parade.active && (render.playing || (parading ? (quiet = 0) : ++quiet) > 240)) parade.active = false;
     // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
-    if (parading) { shadows.changed(); cover.changed(); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0xffffff, candela: 1e7, radius: 6, shadow: true }); }
+    // The lantern is there for its shadow map only. It is strong, to be picked, and black, so that no picture taken meanwhile shows it.
+    if (parading) { shadows.changed(); cover.changed(); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0x000000, candela: 1e7, radius: 6, shadow: true }); }
     lantern?.set({ position: [camera.matrixWorld.elements[12], camera.matrixWorld.elements[13] + 1, camera.matrixWorld.elements[14]] });
     if (cuts !== render.cuts) { cuts = render.cuts; p.cut(); frame.previousViewProjection.value.copy(frame.viewProjection.value); }
     eye.copy(frame.cameraPosition.value); camera.getWorldDirection(forward);
@@ -305,7 +330,7 @@ export function create(): ClientModule {
       mark('noise');
       shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); lamps = new LampShadows(gpu, scene, quality);
       render.sun = shadows; useCover(cover);
-      render.staticListener = (box) => { shadows.changed(box); cover.changed(box); };
+      render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
       marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(scene, cover, quality);
       renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights, lamps });
@@ -339,15 +364,17 @@ export function create(): ClientModule {
       follow(0);
       await sky.draw(true);
       mark('sky twice');
+      parade = new Parade(scene);
       ctx.draw = draw;
       /** For tests: change the time or weather and wait until the sky has caught up. */
       const jump = async (change: Partial<ClientContext['environment']>): Promise<void> => {
         forced = { ...forced, ...change };
         render.snap = true; follow(0); await sky.draw(true); follow(0); await sky.draw(true); post?.reset();
       };
-      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
+      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
       if (params.has('stage')) await (await import('./stage.ts')).build(ctx, params.get('stage')!);
     },
+    get settled() { return !!parade && !parade.waiting && quiet > 8 && gpu.backlog < 3; },
     update(dt) { step = dt || 1 / 60; time += dt; frame.timePrevious.value = frame.time.value; frame.time.value = time; },
     resize(width, height) { build(width, height); },
     reset() {

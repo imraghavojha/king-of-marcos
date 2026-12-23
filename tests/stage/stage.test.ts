@@ -27,6 +27,15 @@ function snapshot(m: Mission, id: string, phase = '', progress = 0): Snapshot {
     ladders: m.ladders?.map(() => 0),
   };
 }
+/** A mission of the old kind for behaviour that every mission shares. The real ones are being rewritten. */
+const plain: Mission = {
+  id: 'plain',
+  start: [0, 0, 0],
+  yaw: 0,
+  areas: { home: { center: [0, 0, 0], radius: 3 }, ladder: { center: [2, 0, 0], radius: 1 } },
+  ladders: [{ id: 'rail', foot: [2, 0, 0], height: 4.2 }],
+  objectives: [{ id: 'Get downstairs', kind: 'reach', area: 'home' }],
+};
 function cue(m: Mission, phase: string): SimEvent {
   return { type: 'mission', id: m.id, phase };
 }
@@ -104,7 +113,7 @@ test('supper can be joined halfway or interrupted before the parcel appears', ()
 });
 test('blackout, toppling, active shot points, repeated signals and moving props', () => {
   const t = new Timeline(),
-    m = missions[0],
+    m = plain,
     s = snapshot(m, 'Get downstairs');
   s.ladders![0] = 2;
   s.lightsOut = 15;
@@ -225,7 +234,7 @@ test('line cancellation, disposal and rewinds exercise the registered module', a
     import('three/webgpu'),
     import('../../src/client/render/api.ts'),
   ]);
-  const m = missions[0],
+  const m = plain,
     s = snapshot(m, 'Get downstairs'),
     stage = create();
   const ctx = {
@@ -402,7 +411,7 @@ test('the downward view removes only the packed canopy and restores the same dra
   }
 });
 
-test('court and theatre performances progress from the objective clock and stop on player action', () => {
+test('court performances progress from the objective clock and stop on player action', () => {
   for (const [index, id, phase, pairs] of [
     [
       5,
@@ -411,16 +420,6 @@ test('court and theatre performances progress from the objective clock and stop 
       [
         [0, 'soup0'],
         [28, 'westDoor'],
-      ],
-    ],
-    [
-      7,
-      'Watch the play',
-      'play',
-      [
-        [0, 'script'],
-        [15, 'truck'],
-        [32, 'rim'],
       ],
     ],
     [
@@ -451,10 +450,6 @@ test('court and theatre performances progress from the objective clock and stop 
       s.tick = before + seconds * 30;
       const f = read(t, m, s);
       assert.ok(keys(f).includes(key), id + ' ' + key);
-      if (key === 'rim') {
-        assert.ok(!keys(f).includes('truck'));
-        assert.equal(f.notes.filter((n) => n.fall).length, 2);
-      }
       if (key === 'ring') assert.ok(!keys(f).includes('stream'));
     }
     const next = snapshot(m, m.objectives[m.objectives.findIndex((o) => o.id === id) + 1].id);
@@ -576,9 +571,8 @@ test('dressing is removed and restored by the same set booleans as the architect
 });
 
 test('late joins reacquire an in-progress script from dialogue or a timed signal without replaying speech', () => {
-  const [theatre, square] = [missions[7], missions[9]];
+  const square = missions[9];
   for (const [m, id, phase, second, signal] of [
-    [theatre, 'Watch the play', 'play', 30, 'play/deaths'],
     [square, 'Hear the trial', 'trial', 19, 'trial/lamp'],
   ] as const) {
     const s = snapshot(m, id, phase),
@@ -592,8 +586,7 @@ test('late joins reacquire an in-progress script from dialogue or a timed signal
     assert.ok('line' in action);
     const aligned = read(clock, m, s, [{ type: 'line', speaker: action.speaker, id: action.line }]);
     assert.equal(aligned.elapsed, second);
-    assert.equal(aligned.age(signal), second - (phase === 'play' ? 30 : 12));
-    assert.ok(!keys(aligned).includes('truck'));
+    assert.equal(aligned.age(signal), second - 12);
     s.tick += 45;
     assert.equal(read(clock, m, s).elapsed, second + 1.5);
     clock.reset();

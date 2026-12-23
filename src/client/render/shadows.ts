@@ -43,9 +43,30 @@ class Slice {
 }
 
 
+/** three.js cannot copy one layer of a depth map on WebGL2. The browser can. */
+export class LayerCopy {
+  private from: WebGLFramebuffer | null = null; private to: WebGLFramebuffer | null = null;
+  private readonly renderer: THREE.WebGPURenderer; private readonly size: number;
+  constructor(renderer: THREE.WebGPURenderer, size: number) { this.renderer = renderer; this.size = size; }
+  /** The map exists only once something has been drawn into it. */
+  ready(target: THREE.RenderTarget): boolean { return !!(this.renderer.backend as unknown as { get(o: object): { textureGPU?: unknown } }).get(target.depthTexture!).textureGPU; }
+  run(source: THREE.RenderTarget, target: THREE.RenderTarget, layer: number): void {
+    const { gl, state, get } = this.renderer.backend as unknown as { gl: WebGL2RenderingContext; state: { bindFramebuffer(target: number, buffer: WebGLFramebuffer | null): void; disable(what: number): void }; get(o: object): { textureGPU?: WebGLTexture } };
+    const a = get.call(this.renderer.backend, source.depthTexture!).textureGPU, b = get.call(this.renderer.backend, target.depthTexture!).textureGPU;
+    if (!a || !b) return;
+    this.from ??= gl.createFramebuffer(); this.to ??= gl.createFramebuffer();
+    state.bindFramebuffer(gl.READ_FRAMEBUFFER, this.from); gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.DEPTH_ATTACHMENT, a, 0, layer);
+    state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.to); gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.DEPTH_ATTACHMENT, b, 0, layer);
+    // A scissor left over from the last pass would cut the copy.
+    state.disable(gl.SCISSOR_TEST);
+    gl.blitFramebuffer(0, 0, this.size, this.size, 0, 0, this.size, this.size, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    state.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+}
+
 export class Shadows {
   private readonly slices: Slice[];
-  private readonly map: THREE.RenderTarget; private readonly still: THREE.RenderTarget | null;
+  private readonly map: THREE.RenderTarget; private readonly still: THREE.RenderTarget; private readonly copy: LayerCopy | null;
   private readonly depth: THREE.DepthTexture;
   private readonly toLight: Node = uniform(new THREE.Matrix4()).setGroup(renderGroup);
   private readonly strength: Node = uniform(1).setGroup(renderGroup);
@@ -53,6 +74,8 @@ export class Shadows {
   private readonly direction = new THREE.Vector3();
   private readonly caster: ReturnType<typeof casterPass>;
   private count = 0;
+  /** Draws even without a sun, so that a sunrise finds its shaders ready. */
+  always = false;
   private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly quality: Quality;
   private readonly spot = new THREE.Vector3(); private readonly box = new THREE.Box3();
 
@@ -71,8 +94,8 @@ export class Shadows {
       return rt;
     };
     this.map = make('Shadows');
-    // The WebGL2 fallback cannot copy depth layers, so it redraws everything.
-    this.still = gpu.webgpu ? make('Shadows, still') : null;
+    this.still = make('Shadows, still');
+    this.copy = gpu.webgpu ? null : new LayerCopy(gpu.renderer, quality.shadowSize);
     this.depth = this.map.depthTexture!;
     this.caster = casterPass(gpu.renderer);
   }
@@ -99,7 +122,7 @@ export class Shadows {
       for (const slice of this.slices) { slice.stale = true; slice.region.value.x = Infinity; }
     }
     this.strength.value = light.y > 0.005 && environment.sunColor.value.length() > 0 ? 1 : 0;
-    if (!this.strength.value) return;
+    if (!this.strength.value && !this.always) return;
     this.count++;
     let redrawn = 0;
     const restore = this.caster.begin(this.scene);
@@ -119,22 +142,21 @@ export class Shadows {
         slice.camera.matrixWorldInverse.copy(slice.camera.matrixWorld).invert();
       }
       const due = lost || (this.count + index) % slice.every === 0;
-      if (!this.still) {
-        if (!due && !slice.stale) return;
-        slice.camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.fixed | 1 << Layer.shadowOnly;
-        this.draw(this.map, index, slice, true, 'Shadows');
-        slice.stale = false;
-        return;
-      }
       // One big redraw per frame, unless the old map would be wrong.
       if (slice.stale && (lost || redrawn === 0)) {
         slice.stale = false; redrawn++;
         slice.camera.layers.mask = 1 << Layer.fixed;
         this.draw(this.still, index, slice, true, 'Shadows, still');
       } else if (!due) return;
-      const layer = this.box;
-      layer.min.set(0, 0, index); layer.max.set(this.quality.shadowSize, this.quality.shadowSize, index + 1);
-      renderer.copyTextureToTexture(this.still.depthTexture!, this.depth, layer, layer.min);
+      if (this.copy) {
+        if (!this.copy.ready(this.map)) { slice.camera.layers.mask = 0; this.draw(this.map, index, slice, true, 'Shadows, moving'); }
+        this.copy.run(this.still, this.map, index);
+      }
+      else {
+        const layer = this.box;
+        layer.min.set(0, 0, index); layer.max.set(this.quality.shadowSize, this.quality.shadowSize, index + 1);
+        renderer.copyTextureToTexture(this.still.depthTexture!, this.depth, layer, layer.min);
+      }
       slice.camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.shadowOnly;
       this.draw(this.map, index, slice, false, 'Shadows, moving');
     });

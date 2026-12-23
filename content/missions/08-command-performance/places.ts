@@ -1,5 +1,4 @@
 import type { Area } from '../../../src/sim/mission.ts';
-import { solid } from '../06-home-court/solid.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // c25905. Foot marks from tools/city/heroes/theatre-center/PLACES.md.
@@ -17,10 +16,13 @@ export const areas = {
   westBridge: mark([103, -34.6, 266.5], 3, 3), northBridge: mark([140.5, -35.4, 213], 3, 3), eastBridge: mark([191, -35.4, 253.5], 3, 3), southBridge: mark([154.4, -35.4, 305], 3, 3),
   wings: mark([146.4, -33.67, 257.9], 9, 2.5),
   busStop: mark([163, -36.2, 325], 7, 4),
+  spare: mark([182, -36.4, 330], 5, 4),
   westDoor: mark([121.036, -35.315, 263.861]),
   northDoor: mark([143.684, -35.315, 230.994]),
   eastDoor: mark([172.419, -35.315, 256.348]),
   southDoor: mark([152.322, -35.315, 288.762]),
+  /** Where the guests wait to be let in, clear of the two men at the door. */
+  forecourt: mark([117.2, -35.3, 264.6], 2.5),
   boxOffice: mark([131.448, -35.29, 259.178]),
   lobby: mark([130.878, -35.29, 262.192]),
   gantryWest: mark([133.557, -35.29, 259.779]),
@@ -73,5 +75,6 @@ export const seats: Vec3[] = [-33.67, -33.37, -33.07, -32.77, -32.47].flatMap((y
   return [x + u * Math.cos(0.145) + v * Math.sin(0.145), y, z - u * Math.sin(0.145) + v * Math.cos(0.145)] as Vec3;
 }));
 
-/** The actors board the broken trap over before the second half, so nobody walks into it on his own mark. */
-export const patch = solid(30008, 'patch', 'wood', [{ at: [142.463, -33.79, 258.479], half: [1.06, 0.06, 1.06], yaw: 0.145 }], 'floor');
+/** One place each in the second dressing room, so that nobody stands in somebody else. */
+export const rooms: Vec3[] = [[141.2, -35.29, 274], [142.5, -35.29, 274.2], [141.1, -35.29, 275.4], [142.4, -35.29, 275.6]];
+

@@ -20,6 +20,8 @@ The Guild has found the machine shop, the printers and the chemistry store. In f
 
 **The set piece you start.** The gun is loaded. Turn it with the hoist (it only needs its own chain) and light it. What it points at is up to you: Mitte's end wall, the powder wagons, the empty Science lot. The recoil takes it through the wall behind it.
 
+**Verb of the big moment:** *hold, with walls broken in* (docs/references/left-4-dead-flow.md). The gun needs 50 s on its chain hoist. After ten of them Mitte's side walls come in, panel by panel, from both sides.
+
 **What the workshops do.** Forge still running: plates on the men in act 4. Printers running: crossbows with sights. Store intact: fire-pots with yellow smoke in act 5. Each is one thing you can break in ten seconds or walk past.
 
 **Film.** Opening, 12 s: a printer in the dark finishes a small part. A hand in a mail glove picks it up, holds it against the window, and is delighted. Closing, 20 s: McCoy, the door shut. The technician empties her pockets on a table: every firing pin they made. One is missing.
@@ -36,5 +38,7 @@ Smiths and apprentices in shifts, a master who draws on the whiteboards, carters
 | shoot into the store from outside | that is the set piece of act 3, from outside. It counts |
 | fire the gun at McCoy | McCoy has a hole. The way in is wider |
 | leave by the Quad | riders, then a wall of carts |
+
+**New mechanics, at most two** (docs/references/mechanics.md): *Drop it!* (10), because these are craftsmen and not soldiers, and *their shield* (9), first lying on a bench in Ingram.
 
 **Waits for buildings:** Ingram's atrium and makerspace, Supple's outer wall, Mitte's bay, McCoy's lobby. I asked their builder for doors, panels and a `workshop` set on December 23.

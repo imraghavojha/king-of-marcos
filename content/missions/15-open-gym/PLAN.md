@@ -20,6 +20,8 @@ The king's horse is stabled on the basketball courts: two hundred animals on map
 
 **The set piece you start.** Open the big doors, or put a shot through the scoreboard horn, or let the fire alarm go. The herd takes the way that is open. If you opened the field side, there is no cavalry on the field in act 3, only men running after horses. If you did not, there is.
 
+**Verb of the big moment:** *ride.* The other two missions fetch and hold.
+
 **On the field** you may use what is there: goals on wheels, the sprinklers, the groundsman's cart, a horse.
 
 **Film.** Opening, 14 s: a groom in an old coat sweeps the free-throw line and hangs the broom on the hook where it belongs. Closing, 22 s: Holland Street in the last sun. The four look down the hill: the red roof of Old Main, and everybody who is left, facing them. No music. Tomorrow is the first day of class.
@@ -36,5 +38,7 @@ Grooms, farriers in the weight room, washing on the climbing ropes, a chaplain i
 | ride away | they may. Horn, dogs, other riders |
 | climb Blanco from outside by the garage | they start on the roof, at the banner, and have to come down |
 | go straight up to Holland | the officers ride after them. Same view at the top, with company |
+
+**New mechanics, at most two** (docs/references/mechanics.md): *a leg up* (13) onto the track and the roofs, and *the driverless truck* (7) with the groundsman's cart, against the line of riders.
 
 **Waits for buildings:** a level way for horses out of the courts, a full loop of track, Blanco's corridors and roof. I asked their builder for doors, panels and a `cavalry` set on December 23.

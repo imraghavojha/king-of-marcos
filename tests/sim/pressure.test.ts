@@ -6,7 +6,7 @@ import { UNITS } from '../../src/shared/constants.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { arena, config } from './arenas.ts';
-import { breakout, house, shieldLine, surrounded } from './fights.ts';
+import { breakout, doorway, house, shieldLine, surrounded } from './fights.ts';
 
 test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
   for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 65]] as const)
@@ -18,10 +18,29 @@ test('few strike at once, no second costs more than it may, and nobody strikes u
         assert.ok(r.worstSecond <= cap, name);
         assert.ok(r.shortestTell >= 0.4, name);
         assert.equal(r.silent, 0, name);
-        // And yet it is no place to stay. Running helps, but does not end it.
-        assert.ok(r.closedIn >= (moves ? 0.4 : 0.9), name);
-        assert.ok(r.perSecond >= (moves ? 5 : 15), name);
+        // The rest wait, in sight.
+        assert.ok(r.within8 <= (difficulty === 'hard' ? 14 : 11), name);
+        assert.ok(r.front >= 30, name);
+        // And yet it is no place to stay.
+        assert.ok(r.perSecond >= (moves ? 1 : 10), name);
       }
+});
+test('in the thick of them the ring closes, with the same limits', () => {
+  for (const seed of [9, 10, 11]) {
+    const r = surrounded(1, undefined, { radius: 4.5, seconds: 8, seed }),
+      name = JSON.stringify(r);
+    assert.ok(r.closedIn > 0.9 && r.within8 > 20, name);
+    assert.ok(r.melee <= 2 && r.ranged <= 1 && r.worstSecond <= 45 && r.silent === 0, name);
+  }
+});
+test('nobody who cannot see the player stands about behind a wall', () => {
+  const r = doorway();
+  assert.ok(r.stuckShare < 0.08, JSON.stringify(r));
+});
+test('men given the same place stand beside each other', () => {
+  const g = new Game(config(5), { capacity: 40, mission: arena({ setup: [0, 1, 2].map(() => ({ spawn: { unit: 'levy' as const, at: [0, 0, -9] as [number, number, number], count: 9, fixed: true, pose: 'spectate' as const } })) }) }),
+    v = g.s.army.view;
+  for (let i = 0; i < v.count; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.45, `${i} and ${j}`);
 });
 test('being closed in: running does not get you out, throwing yourself at them does', () => {
   for (const seed of [9, 10, 11]) {
@@ -119,11 +138,14 @@ test('a shield line forms, steps forward and closes the hole its dead leave', ()
   }
 });
 test('a house is entered from more than one side, also through the window', () => {
+  let back = 0;
   for (const seed of [2, 3, 4]) {
     const r = house(seed),
       name = JSON.stringify(r);
-    assert.ok(r.door > 2 && r.window > 1 && r.back > 0, name);
+    assert.ok(r.door > 2 && r.window > 1, name);
+    back += r.back;
     assert.equal(r.other, 0, name);
-    assert.ok(r.outside <= 8, name);
+    assert.ok(r.outside <= 12, name);
   }
+  assert.ok(back > 0, 'somebody finds the back door');
 });

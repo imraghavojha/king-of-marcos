@@ -42,7 +42,7 @@ export function create(): Vegetation {
     update(dt, ctx) {
       const env = ctx.environment, cam = ctx.camera; cam.updateMatrixWorld(); standin?.follow();
       shared.eye.value.setFromMatrixPosition(cam.matrixWorld); shared.wind.value.set(...env.wind); shared.wet.value = env.wetness; shared.snow.value = env.snow; shared.clockBefore.value = shared.clock.value; shared.clock.value += dt; shared.pixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (cam.zoom * ctx.renderer.domElement.height);
-      shared.jitter.value = ctx.draw ? (batch.frame % 32) * 5.588238 : 0; batch.frame++; movers(ctx); damage.update(dt, env.wetness, Math.min(Math.hypot(...env.wind) / 10, 1)); particles.update(dt, env.wind); grass.update(dt, cam, env.wind);
+      shared.jitter.value = ctx.draw ? (batch.frame % 32) * 5.588238 : 0; batch.frame++; batch.sift(); movers(ctx); damage.update(dt, env.wetness, Math.min(Math.hypot(...env.wind) / 10, 1)); particles.update(dt, env.wind); grass.update(dt, cam, env.wind);
       // A leaf or two comes down on its own, more in a gust.
       if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }
     },

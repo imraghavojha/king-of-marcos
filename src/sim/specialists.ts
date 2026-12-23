@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { WEAPONS } from '../shared/constants.ts';
 import { anim as A, unit as U, dist, counter } from './state.ts';
 import { exit } from './vehicles.ts';
+import { holds, hookOn } from './hook.ts';
 import { hurt, ignite, launch, rangedHit } from './combat.ts';
 
 export const teams = ['', 'pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const;
@@ -298,6 +299,11 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
       if (!clear || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
         counter(s, 'hookEvaded');
         return true;
+      }
+      if (holds(g, p)) {
+        hurt(g, p, 11, o, false, true);
+        if (p.health > 0) hookOn(g, i, p);
+        break;
       }
       exit(g, p);
       hurt(g, p, 11, o, false, true);

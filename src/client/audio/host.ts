@@ -107,7 +107,8 @@ export class Host {
       if (d2 < 19600) {
         ax += x * w; ay += y * w; az += z * w; aw += w;
         if (anim === A.flee || pose === 7) flee++;
-        else if (pose >= 1 && pose <= 5) calm++;
+        // A patrol that walks is at peace. One that runs has heard you.
+        else if ((pose >= 1 && pose <= 5) || (pose === 8 && (anim === A.walk || anim === A.idle))) calm++;
         else if (anim !== A.idle) {
           fighting++;
           if (anim !== A.walk && anim !== A.kneel && anim !== A.carry && anim !== A.operate && anim !== A.climb && anim !== A.mounted && anim !== A.cheer) hostile++;
@@ -227,7 +228,7 @@ export class Voices {
   consider(i: number, unit: number, c: number, anim: number, d2: number, s: SoldierView) {
     if (c === 4 || unit === U.dog || d2 > 6400) return;
     const pose = s.pose?.[i] ?? 0;
-    const kind = anim === A.flee ? 0 : unit === U.sergeant || unit === U.bearer || unit === U.priest || unit === U.drummer ? 1 : anim === A.run || anim === A.mountedCharge || anim === A.attackHigh ? 2 : pose !== 6 && pose !== 7 ? 3 : -1;
+    const kind = anim === A.flee ? 0 : unit === U.sergeant || unit === U.bearer || unit === U.priest || unit === U.drummer ? 1 : anim === A.run || anim === A.mountedCharge || anim === A.attackHigh ? 2 : pose === 0 ? 3 : -1;
     // Slot 4: anyone close enough for a low voice to carry.
     if (d2 < 480 && pose !== 7 && anim !== A.flee && Math.random() * ++this.seen[4] < 1) { this.picked[4] = i; this.pickedC[4] = c; }
     if (kind < 0) return;

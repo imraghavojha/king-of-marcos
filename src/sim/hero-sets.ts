@@ -42,6 +42,9 @@ export function applyHeroSets(world: World, index: CityIndex | undefined, state:
   }
   for (const { slug, id, name, shown, panels } of changes) {
     (state[slug] ??= {})[name] = shown;
-    if (world.panelBase(id) !== undefined && (!shown || world.hiddenHp.size)) placePanels(world, id, panels, shown);
+    const base = world.panelBase(id);
+    if (base === undefined || (shown && !world.hiddenHp.size)) continue;
+    placePanels(world, id, panels, shown);
+    if (world.land) for (const p of panels) world.markStale(base + p);
   }
 }

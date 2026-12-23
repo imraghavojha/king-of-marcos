@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../../../shared/types.ts';
 import { TICK_RATE } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
-import { B, BONES, FINGERS, type Clip } from './data.ts';
+import { B, BONES, FINGERS, STORED, type Clip } from './data.ts';
 import { HOLDS, type Carry, type Hold } from './holds.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qinvmul, qmul, qmulinv, qturn, rotate, smooth, wrap, type Flat } from './maths.ts';
 import { Pose, type Rig } from './skeleton.ts';
@@ -33,11 +33,13 @@ export const SEATED: Vec3 = [0, 0.508, 0.013];
 export interface GunMotion { position: Flat; quaternion: Flat }
 
 type Side = 'L' | 'R';
-interface Foot { S: Side; x: number; z: number; yaw: number; planted: boolean; ox: number; oz: number; oyaw: number; step: number; ground: number; lift: number; /** Where it was drawn last frame, in the world. */ fx: number; fz: number; fyaw: number; /** Pulled off the ground early; stays up until its next contact. */ loose: boolean; up: number; flat: number }
-const newFoot = (S: Side): Foot => ({ S, x: 0, z: 0, yaw: 0, planted: false, ox: 0, oz: 0, oyaw: 0, step: 1, ground: 0, lift: 0, fx: 0, fz: 0, fyaw: 0, loose: false, up: 0, flat: 0 });
+interface Foot { S: Side; x: number; z: number; yaw: number; planted: boolean; ox: number; oz: number; oyaw: number; step: number; ground: number; lift: number; /** Where it was drawn last frame, in the world. */ fx: number; fz: number; fyaw: number; /** Pulled off the ground early; stays up until its next contact. */ loose: boolean; up: number; flat: number; /** How far the sole tips with the ground, radians. */ tilt: number; slope: number; front: number; set: boolean; /** Speed it had when it began its last step, and how long that step takes. */ vx: number; vz: number; took: number; sx: number; sz: number; syaw: number }
+const newFoot = (S: Side): Foot => ({ S, x: 0, z: 0, yaw: 0, planted: false, ox: 0, oz: 0, oyaw: 0, step: 1, ground: 0, lift: 0, fx: 0, fz: 0, fyaw: 0, loose: false, up: 0, flat: 0, tilt: 0, slope: 0, front: 0, set: false, vx: 0, vz: 0, took: 0.27, sx: 0, sz: 0, syaw: 0 });
 
 const q0 = new Float32Array(4), q1 = new Float32Array(4), q2 = new Float32Array(4), q3 = new Float32Array(4), aimQ = new Float32Array(4), gunQ = new Float32Array(4), chestQ = new Float32Array(4), handQ = { L: new Float32Array(4), R: new Float32Array(4) };
 const v0 = new Float32Array(3), v1 = new Float32Array(3), gun = new Float32Array(3), centre = new Float32Array(3), handP = { L: new Float32Array(3), R: new Float32Array(3) }, elbow = { L: new Float32Array(3), R: new Float32Array(3) };
+/** The turn that takes one rotation to another, as an axis times an angle. */
+function turnOf(A: Flat, a: number, C: Flat, c: number, out: Flat) { qmulinv(q0, 0, A, a, C, c); const s = q0[3] < 0 ? -1 : 1, l = Math.hypot(q0[0], q0[1], q0[2]), k = l < 1e-6 ? 2 * s : (2 * Math.atan2(l, q0[3] * s) * s) / l; out[0] = q0[0] * k; out[1] = q0[1] * k; out[2] = q0[2] * k; }
 const ONE = Float32Array.of(0, 0, 0, 1), before = new Float32Array(BONES * 4);
 
 /** Seconds for one full cycle of two steps at a speed. Faster means longer strides first, then quicker feet. */
@@ -81,10 +83,12 @@ export class Animator {
   private mode = ''; private clip: Clip | null = null; private clock = 0; private full = 0; private handsFull = 0; private pace = 0; private net = 0; private dazzle = 0; private load = 0; private stow = 0; private bare = 0; private headAt = 0; private headUp = 0; private out = 0; private hurt = 0; private hurtYaw = 0;
   private carry = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   /** Difference between the pose that was showing and the one that took over, faded out. Stops every pop. */
-  private inertia = new Float32Array(BONES * 4); private inertiaRoot = new Float32Array(3); private settle = 1; private fresh = true;
+  private inertia = new Float32Array(STORED * 3); private inertiaV = new Float32Array(STORED * 3); private inertiaRoot = new Float32Array(3); private inertiaRootV = new Float32Array(3); private settle = 9; private fresh = true;
+  /** The pose of the frame before the last one: together they say how fast every joint was turning. */
+  private earlier = new Float32Array(STORED * 4); private earlierRoot = new Float32Array(3); private lastDt = 1 / 60;
   private act: { clip: Clip; t: number } | null = null;
 
-  constructor(rig: Rig) { this.rig = rig; for (let i = 0; i < BONES; i++) this.inertia[i * 4 + 3] = 1; }
+  constructor(rig: Rig) { this.rig = rig; }
 
   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
   shot(kick: number) { this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
@@ -105,7 +109,7 @@ export class Animator {
     // ---- how the body is really travelling
     const inv = 1 / Math.max(dt, 1e-3), ovx = this.vx, ovz = this.vz;
     this.vx = ease(this.vx, (s.position[0] - this.last[0]) * inv, 16, dt); this.vz = ease(this.vz, (s.position[2] - this.last[2]) * inv, 16, dt);
-    const moved = Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]); for (let i = 0; i < 3; i++) this.last[i] = s.position[i];
+    const moved = Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]); const climbed = s.position[1] - this.last[1]; for (let i = 0; i < 3; i++) this.last[i] = s.position[i];
     this.ax = ease(this.ax, (this.vx - ovx) * inv, 8, dt); this.az = ease(this.az, (this.vz - ovz) * inv, 8, dt);
     const speed = this.pace = Math.hypot(this.vx, this.vz), driving = s.seat !== null;
     const mode = driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
@@ -117,6 +121,8 @@ export class Animator {
       if (mode === 'ground' && was === 'air') this.dipV -= clamp(this.clock * 3.2, 0.6, 3); for (const f of this.feet) { f.planted = false; f.step = 1; }
       this.clock = 0;
     }
+    // The simulation goes up stairs in jumps. The feet stay where they are in the world and the hips follow smoothly.
+    if (mode === 'ground' && Math.abs(climbed) < 0.45) { const jump = Math.sign(climbed) * Math.max(0, Math.abs(climbed) - (0.55 * speed * dt + 0.004)); if (jump) { for (const f of this.feet) f.ground -= jump; this.sink = clamp(this.sink - jump, -0.5, 0.4); } }
     this.clock += dt; this.calm = ease(this.calm, s.lowered && !driving && stance !== 'downed' && stance !== 'dead' ? 1 : 0, 7, dt); this.idle(dt, s, speed);
     const ground = mode === 'ground'; this.net = ease(this.net, p.netTicks ? 1 : 0, 9, dt); this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt); this.load = ease(this.load, p.carrying ? 1 : 0, 6, dt);
     this.low = ease(this.low, stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, 10, dt);
@@ -175,19 +181,27 @@ export class Animator {
 
     // ---- fade out whatever jump the change of clip caused
     if (this.fresh && this.shown) {
-      for (let i = 0; i < 112; i += 4) { qmulinv(q0, 0, before, i, base.local, i); this.inertia.set(q0, i); }
-      this.inertiaRoot[0] = oldRoot0 - base.root[0]; this.inertiaRoot[1] = oldRoot1 - base.root[1]; this.inertiaRoot[2] = oldRoot2 - base.root[2]; this.settle = 0;
+      // The difference between the old movement and the new one, and how fast it was changing. Both die away together, so nothing jerks.
+      const inv0 = 1 / Math.max(this.lastDt, 1e-3);
+      for (let i = 0; i < STORED; i++) { turnOf(before, i * 4, base.local, i * 4, v0); turnOf(this.earlier, i * 4, base.local, i * 4, v1); for (let c = 0; c < 3; c++) { this.inertia[i * 3 + c] = v0[c]; this.inertiaV[i * 3 + c] = clamp((v0[c] - v1[c]) * inv0, -9, 9); } }
+      const old = [oldRoot0, oldRoot1, oldRoot2]; for (let c = 0; c < 3; c++) { this.inertiaRoot[c] = old[c] - base.root[c]; this.inertiaRootV[c] = clamp((old[c] - this.earlierRoot[c]) * inv0, -2.2, 2.2); }
+      this.settle = 0;
     }
-    this.fresh = false; this.shown = true;
+    this.fresh = false; this.shown = true; this.earlier.set(before.subarray(0, STORED * 4)); this.earlierRoot[0] = oldRoot0; this.earlierRoot[1] = oldRoot1; this.earlierRoot[2] = oldRoot2; this.lastDt = dt;
     pose.local.set(base.local); pose.root.set(base.root);
-    if (this.settle < 1) { this.settle = Math.min(1, this.settle + dt / this.span); const k = this.fade(); for (let i = 0; i < 28; i++) { qblend(q0, 0, ONE, 0, this.inertia, i * 4, k); qmul(pose.local, i * 4, q0, 0, pose.local, i * 4); } for (let c = 0; c < 3; c++) pose.root[c] += this.inertiaRoot[c] * k; }
+    if (this.settle < 2.2) {
+      this.settle += dt / this.span; const y = 4.2, t = this.settle, fall = Math.exp(-y * t), T = t * this.span, w = y / this.span;
+      for (let i = 0; i < STORED; i++) { const o = i * 3, at = (c: number) => (this.inertia[o + c] + (this.inertiaV[o + c] + w * this.inertia[o + c]) * T) * fall, x = at(0), y_ = at(1), z = at(2), l = Math.hypot(x, y_, z); if (l < 1e-4) continue; qaxis(q0, 0, x / l, y_ / l, z / l, l); qmul(pose.local, i * 4, q0, 0, pose.local, i * 4); }
+      for (let c = 0; c < 3; c++) pose.root[c] += (this.inertiaRoot[c] + (this.inertiaRootV[c] + w * this.inertiaRoot[c]) * T) * fall;
+    }
 
     // ---- lean into starts, stops and turns
     toBody(this.ax, this.az, v0); const forward = -v0[2], sideways = v0[0], moving = ground ? 1 : 0;
-    this.lean = ease(this.lean, clamp(forward * 0.016, -0.16, 0.2) * moving, 9, dt); this.roll = ease(this.roll, clamp(-sideways * 0.014 + this.turnRate * speed * 0.011, -0.22, 0.22) * moving, 8, dt);
+    // A runner in a bend leans until his weight falls through his feet. We show a bit more than half of that, and less while he aims.
+    const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving, 9, dt); this.roll = ease(this.roll, clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5), 7, dt);
     if (this.hurt > 0) this.hurt = Math.max(0, this.hurt - dt * 2.8);
     this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; if (moving && !whole) pose.root[1] += clamp(this.dip, -0.26, 0.05);
-    if (moving) { qeuler(q0, 0, 0, -this.lean * 0.6, this.roll * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= this.roll * 0.35; }
+    if (moving) { qeuler(q0, 0, 0, -this.lean * 0.6, this.roll * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= this.roll * 0.42; pose.root[2] -= Math.max(0, this.lean) * 0.12; }
     rig.solve(pose, 0, 1);
 
     // ---- feet
@@ -212,6 +226,9 @@ export class Animator {
     if (Math.abs(this.out) > 0.01) { qeuler(q1, 0, 0, 0, -this.out * 0.62); qmul(q0, 0, q1, 0, q0, 0); }
     if (this.load > 0.01) { qeuler(q1, 0, 0, -0.24 * this.load, 0.1 * this.load); qmul(q0, 0, q0, 0, q1, 0); }
     if (this.dazzle > 0.01) { qeuler(q1, 0, 0.35 * this.dazzle, -0.14 * this.dazzle, 0); qmul(q0, 0, q0, 0, q1, 0); }
+    // Shoulders turn against the hips and tip towards the leg that carries the weight.
+    const run = this.legs * (1 - s.zoom * 0.75) * (this.back ? 0.5 : 1), beat = this.phase * Math.PI * 2, wind = run * mix(0.05, 0.19, clamp((speed - 1) / 6.5)); this.wind = wind * Math.cos(beat);
+    if (run > 0.01) { qeuler(q1, 0, this.wind, -run * mix(0.008, 0.035, clamp(speed / 7)) * Math.cos(beat * 2 - 0.9), run * mix(0.02, 0.05, clamp(speed / 7)) * Math.sin(beat)); qmul(q0, 0, q0, 0, q1, 0); }
     qblend(q1, 0, ONE, 0, pose.q, B.chest * 4, 0.45); qmul(chestQ, 0, q0, 0, q1, 0);
     if (this.follow > 0.001) for (const [i, k] of SPINE) { qblend(q2, 0, pose.q, 0, chestQ, 0, k); qblend(q3, 0, pose.q, i * 4, q2, 0, this.follow); q3save(i); }
     for (const [i] of SPINE) { rig.place(pose, i, SAVED, i * 4); rig.joint(pose, i); }
@@ -286,8 +303,7 @@ export class Animator {
   get armed() { return this.stow < 0.6; }
   private headYaw() { rotate(v0, 0, this.pose.q, B.head * 4, 0, 0, -1); return Math.atan2(-v0[0], -v0[2]); }
 
-  private follow = 1; private shown = false; private fall: Clip | null = null;
-  private fade() { const t = 1 - this.settle; return t * t * (3 - 2 * t); }
+  private follow = 1; private even = false; private rough = false; private wind = 0; private shown = false; private fall: Clip | null = null;
 
   private pick(mode: string, p: PlayerState): Clip {
     if (mode === 'dead') return this.fall ?? this.find('dive'); if (mode === 'downed') return this.find('crawl', 'crouch'); if (mode === 'swim') return this.pace > 0.6 ? this.find('swim', 'fall') : this.find('tread', 'fall'); if (mode === 'ladder') return this.find('ladder', 'mantle');
@@ -295,8 +311,8 @@ export class Animator {
   }
 
   private begin(s: Shown) {
-    this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 1; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = 0; f.ground = s.position[1]; }
-    this.fresh = false; this.inertia.fill(0); for (let i = 0; i < BONES; i++) this.inertia[i * 4 + 3] = 1; this.inertiaRoot.fill(0);
+    this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
+    this.fresh = false; this.inertia.fill(0); this.inertiaV.fill(0); this.inertiaRoot.fill(0); this.inertiaRootV.fill(0);
   }
 
   /** Feet: stretched and turned to the real direction of travel, locked where they land, resting on the real ground. */
@@ -308,7 +324,7 @@ export class Animator {
     let down = 0.42; const target = TARGETS;
     for (let n = 0; n < 2; n++) {
       const f = this.feet[n], foot = f.S === 'L' ? B.footL : B.footR, side = f.S === 'L' ? -1 : 1, o = (foot + 1) * 3, w = this.legs, wide = 0.095 + this.low * 0.03;
-      let fx = pose.p[o], fz = pose.p[o + 2]; const height = pose.p[foot * 3 + 1], hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;
+      let fx = pose.p[o], fz = pose.p[o + 2]; const height = pose.p[foot * 3 + 1], ball = pose.p[o + 1], hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;
       // Turn and lengthen the swing of the foot, not its distance from the middle.
       const bx = side * wide, dx = (fx - bx) * mix(1, 0.8, w), fast = smooth(3.8, 7.2, this.pace) * w * (this.back ? 0 : 1), reach = (fz - 0.13 * fast) * mix(1, stretch, w), dz = reach > 0.5 ? 0.5 + 0.24 * (1 - Math.exp(-(reach - 0.5) / 0.24)) : reach; fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct;
       // Body to world.
@@ -317,32 +333,50 @@ export class Animator {
       // After a change of clip or direction the foot carries on from where it was drawn.
       if (this.absorb) { f.ox = clamp(f.fx - wx, -0.9, 0.9); f.oz = clamp(f.fz - wz, -0.9, 0.9); f.oyaw = wrap(f.fyaw - wyaw); f.planted = false; }
       // Coming to a stop, a foot in the air finishes its step to where it will stand.
-      else if (this.strode && !stepping && !f.planted) { f.ox = f.fx - wx; f.oz = f.fz - wz; f.oyaw = wrap(f.fyaw - wyaw); f.step = 0; }
+      else if (this.strode && !stepping && !f.planted) { f.ox = f.fx - wx; f.oz = f.fz - wz; f.oyaw = wrap(f.fyaw - wyaw); f.step = 0; f.sx = f.ox; f.sz = f.oz; f.syaw = f.oyaw; f.took = 0.27; }
       if (!grounded) { f.planted = false; f.ox = ease(f.ox, 0, 10, dt); f.oz = ease(f.oz, 0, 10, dt); f.oyaw = ease(f.oyaw, 0, 10, dt); f.step = 1; }
       else if (plant) {
         if (!f.planted) { f.planted = true; f.x = wx + f.ox; f.z = wz + f.oz; f.yaw = wyaw + f.oyaw; }
         f.ox = f.x - wx; f.oz = f.z - wz; f.oyaw = wrap(f.yaw - wyaw);
         const far = Math.hypot(f.ox, f.oz), room = stepping ? 0.3 : 0.4; if (stepping && far > 0.36) { f.loose = true; f.planted = false; this.since = Math.min(this.since, 0.08); } else if (far > room) { const k = 1 - (1 - room / far) * (1 - Math.exp(-22 * dt)); f.ox *= k; f.oz *= k; f.x = wx + f.ox; f.z = wz + f.oz; }
-        if (!stepping) { const other = this.feet[1 - n]; if ((far > 0.1 || Math.abs(f.oyaw) > 0.42) && other.step >= 1) { f.step = 0; f.planted = false; } }
+        if (!stepping) { const other = this.feet[1 - n]; const urgent = far > 0.24 || Math.abs(f.oyaw) > 0.95; if ((far > 0.1 || Math.abs(f.oyaw) > 0.42) && (other.step >= 1 || (urgent && other.step > 0.55))) { f.step = 0; f.planted = false; f.vx = f.vz = 0; f.sx = f.ox; f.sz = f.oz; f.syaw = f.oyaw; f.took = urgent ? 0.17 : 0.25; } }
       } else {
         if (f.planted) f.planted = false;
         const rate = stepping ? 13 * smooth(0, 0.16, this.since) : 0; if (stepping) { f.ox = ease(f.ox, 0, rate, dt); f.oz = ease(f.oz, 0, rate, dt); f.oyaw = ease(f.oyaw, 0, rate, dt); f.step = 1; }
-        else { const old = f.step; f.step = Math.min(1, f.step + dt / 0.27); const a = 1 - smooth(0, 1, old), b = 1 - smooth(0, 1, f.step), k = a > 1e-4 ? b / a : 0; f.ox *= k; f.oz *= k; f.oyaw *= k; }
+        else if (f.step < 1) { f.step = Math.min(1, f.step + dt / f.took); const t = f.step, a = (1 + 2 * t) * (1 - t) * (1 - t), b = t * (1 - t) * (1 - t) * f.took; f.ox = f.sx * a + f.vx * b; f.oz = f.sz * a + f.vz * b; f.oyaw = f.syaw * a; } else f.ox = f.oz = f.oyaw = 0;
       }
       f.up = ease(f.up, f.loose ? 0.09 : 0, 16, dt); const cold = this.gesture?.kind === 'stamp' && !stepping ? Math.max(0, Math.sin(this.gesture.t * 9.2 + (n ? Math.PI : 0))) * smooth(0, 0.3, this.gesture.t) * smooth(2.4, 2.1, this.gesture.t) * 0.055 : 0;
       f.lift = f.up + cold + (!stepping && f.step < 1 ? Math.sin(Math.PI * f.step) * 0.075 : 0);
-      const gx = wx + f.ox, gz = wz + f.oz; f.fx = gx; f.fz = gz; f.fyaw = wyaw + f.oyaw; const h = grounded && world ? world.groundHeight(gx, gz, y + 0.45) : y; f.ground = ease(f.ground, clamp(h - y, -0.42, 0.42), 20, dt); if (!grounded) f.ground = 0;
-      toBody(gx - s.position[0], gz - s.position[2], v0); const spin = turn * 0.45 + f.oyaw, cs = Math.cos(spin), ss = Math.sin(spin); target[n * 5] = v0[0] + hx * cs + hz * ss; target[n * 5 + 1] = height + f.ground + f.lift; target[n * 5 + 2] = v0[2] - hx * ss + hz * cs; target[n * 5 + 3] = spin; target[n * 5 + 4] = foot; down = Math.min(down, f.ground);
+      if (plant && !f.set && world) {
+        // Not with the toes in the next riser: the whole shoe goes on the tread.
+        f.set = true; const ax = -Math.sin(f.yaw) * 0.1, az = -Math.cos(f.yaw) * 0.1, here = world.groundHeight(f.x, f.z, y + 0.45); if (world.groundHeight(f.x + ax, f.z + az, y + 0.45) - here > 0.07) { f.x -= ax; f.z -= az; f.ox -= ax; f.oz -= az; }
+      } else if (!plant) f.set = false;
+      const gx = wx + f.ox, gz = wz + f.oz, still = 1 / Math.max(dt, 1e-3); if (f.planted || f.step >= 1) { f.vx = clamp((gx - f.fx) * still, -5, 5); f.vz = clamp((gz - f.fz) * still, -5, 5); } f.fx = gx; f.fz = gz; f.fyaw = wyaw + f.oyaw;
+      if (grounded && world) {
+        // A foot in the air already clears the step it is coming to. On a slope the sole lies flat on it.
+        const h = world.groundHeight(gx, gz, y + 0.45), ax = -Math.sin(f.fyaw), az = -Math.cos(f.fyaw); let want = h;
+        if (this.even === (n === 0) || this.rough) { const ahead = f.planted ? 0.07 : 0.17, front = world.groundHeight(gx + ax * ahead, gz + az * ahead, y + 0.45), rear = f.planted ? world.groundHeight(gx - ax * 0.15, gz - az * 0.15, y + 0.45) : h, rise = f.planted ? (front - rear) / 0.22 : (front - h) / ahead; f.slope = Math.abs(rise) < 0.55 && Math.abs(h - (f.planted ? (front + rear) / 2 : h)) < 0.05 ? Math.atan(rise) : 0; f.front = front; this.rough = Math.abs(front - y) > 0.03 || Math.abs(h - y) > 0.03; }
+        if (!f.planted && f.front - h > 0.05) want = Math.max(h, f.front);
+        f.ground = ease(f.ground, clamp(want - y, -0.45, 0.45), want - y > f.ground ? 34 : f.planted ? 30 : 15, dt);
+      } else f.ground = 0;
+      f.tilt = ease(f.tilt, grounded ? f.slope : 0, 16, dt);
+      toBody(gx - s.position[0], gz - s.position[2], v0); const spin = turn * 0.45 + f.oyaw, cs = Math.cos(spin), ss = Math.sin(spin); target[n * 5] = v0[0] + hx * cs + hz * ss; target[n * 5 + 1] = height + f.ground + f.lift; target[n * 5 + 2] = v0[2] - hx * ss + hz * cs;
+      if (Math.abs(f.tilt) > 0.004) { const bx_ = target[n * 5] - v0[0], bz_ = target[n * 5 + 2] - v0[2], l = Math.hypot(bx_, bz_) || 1, e = height - ball, ct_ = Math.cos(f.tilt), st_ = Math.sin(f.tilt), k = (l * ct_ + e * st_) / l; target[n * 5] = v0[0] + bx_ * k; target[n * 5 + 2] = v0[2] + bz_ * k; target[n * 5 + 1] += e * (ct_ - 1) - l * st_; } target[n * 5 + 3] = spin; target[n * 5 + 4] = foot; // The hips follow the foot that carries them; one that is only being pulled up behind counts for little.
+      down = Math.min(down, f.planted || !this.strode ? f.ground : f.ground * 0.3 + (f.ground > 0 ? 0 : -0.02));
     }
-    this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5; this.sink = ease(this.sink, down * grounded, 12, dt);
+    this.even = !this.even; this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5; this.sink = ease(this.sink, down * grounded, 12, dt);
     pose.root[1] += this.sink - this.legs * Math.max(0, stretch - 1) * 0.07; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', foot = target[n * 5 + 4], toe = foot + 1, yaw = target[n * 5 + 3]; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4)); qaxis(q0, 0, 0, 1, 0, yaw); qmul(q1, 0, q0, 0, q1, 0); qmul(q2, 0, q0, 0, q2, 0);
       // Knees point where the shin of the clip pointed, turned with the foot.
-      rotate(v0, 0, pose.q, (foot - 1) * 4, 0, 0, -1); const kx = v0[0] * Math.cos(yaw) + v0[2] * Math.sin(yaw) + (n ? 0.055 : -0.055) * (1 + this.low * 2.2), kz = -v0[0] * Math.sin(yaw) + v0[2] * Math.cos(yaw);
+      // Shin and thigh together: one of them alone can point along the leg when it is folded, and then the knee would flip.
+      rotate(v0, 0, pose.q, (foot - 1) * 4, 0, 0, -1); rotate(v1, 0, pose.q, (foot - 2) * 4, 0, 0, -1); for (let k = 0; k < 3; k++) v0[k] += v1[k]; const kx = v0[0] * Math.cos(yaw) + v0[2] * Math.sin(yaw) + (n ? 0.055 : -0.055) * (1 + this.low * 2.2), kz = -v0[0] * Math.sin(yaw) + v0[2] * Math.cos(yaw);
       rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, target[n * 5], target[n * 5 + 1], target[n * 5 + 2], kx, v0[1], kz);
       // While it carries weight the toe stays flat and the shoe bends at the ball.
       const f = this.feet[n]; f.flat = ease(f.flat, f.planted ? 1 : 0, f.planted ? 26 : 12, dt); if (f.flat > 0.01) { rotate(v0, 0, q1, 0, 0, 0, -1); if (v0[1] < -0.02) { qaxis(q0, 0, 0, 1, 0, Math.atan2(-v0[0], -v0[2])); qblend(q2, 0, q2, 0, q0, 0, f.flat); } }
+      if (Math.abs(f.tilt) > 0.004) { rotate(v0, 0, q1, 0, 0, 0, -1); const l = Math.hypot(v0[0], v0[2]) || 1; qaxis(q0, 0, -v0[2] / l, 0, v0[0] / l, f.tilt); qmul(q1, 0, q0, 0, q1, 0); qmul(q2, 0, q0, 0, q2, 0); }
+      // A leg that cannot reach its foothold lets go of it instead of dragging the shoe.
+      const missed = Math.hypot(target[n * 5] - pose.p[foot * 3], target[n * 5 + 2] - pose.p[foot * 3 + 2]); if (missed > 0.012 && f.planted && this.legs > 0.5) { const dx = pose.p[foot * 3] - target[n * 5], dz = pose.p[foot * 3 + 2] - target[n * 5 + 2]; f.ox += dx * cy + dz * sy; f.oz += dz * cy - dx * sy; f.fx += dx * cy + dz * sy; f.fz += dz * cy - dx * sy; f.loose = true; f.planted = false; this.since = Math.min(this.since, 0.05); }
       rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
     }
   }
@@ -366,9 +400,9 @@ export class Animator {
     // Weight of the gun: it swings a little behind the body and bobs with each step.
     const step = this.phase * Math.PI * 4, bob = this.legs * mix(0.006, 0.02, clamp(speed / 7)) * (1 - zoom * 0.7), draw = 1 - smooth(0, 1, this.swap);
     const lag = clamp(this.turnRate * 0.012, -0.09, 0.09) * (1 - zoom * 0.6);
-    qeuler(aimQ, 0, relYaw - lag, s.pitch, 0); qeuler(q0, 0, c.yaw * side, c.pitch - draw * 0.9, c.roll * side + this.roll * 0.4); qmul(gunQ, 0, aimQ, 0, q0, 0);
+    qeuler(aimQ, 0, relYaw - lag + this.wind * 0.55, s.pitch, 0); qeuler(q0, 0, c.yaw * side, c.pitch - draw * 0.9, c.roll * side + this.roll * 0.4); qmul(gunQ, 0, aimQ, 0, q0, 0);
     // At rest the gun hangs from the chest and stops following the pitch of the eyes.
-    if (eased + runs > 0.001) { qeuler(q1, 0, relYaw * (1 - runs), s.pitch * 0.25, 0); qblend(q1, 0, aimQ, 0, q1, 0, clamp(eased + runs)); } else q1.set(aimQ);
+    if (eased + runs > 0.001) { qeuler(q1, 0, relYaw * (1 - runs) + this.wind * 0.8, s.pitch * 0.25, 0); qblend(q1, 0, aimQ, 0, q1, 0, clamp(eased + runs)); } else q1.set(aimQ);
     if (eased + runs > 0.001) qmul(gunQ, 0, q1, 0, q0, 0);
     rotate(v0, 0, q1, 0, c.x * side + Math.sin(step / 2) * bob * 0.8, c.y + Math.cos(step) * bob - draw * 0.24 + this.breath * 0.003 * (1 - zoom * 0.5), c.z + draw * 0.06 + this.push * 0.02); for (let k = 0; k < 3; k++) gun[k] = centre[k] + v0[k];
 

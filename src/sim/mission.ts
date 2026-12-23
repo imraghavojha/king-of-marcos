@@ -79,18 +79,22 @@ export type Action =
   | { ladder: string | number; state: 'disable' | 'topple' | 'enable' }
   | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string }
   | { person: string; mode: 'follow' | 'hide' | 'wait' | 'carry' | 'drop'; player?: number }
+  /** Sends somebody to a place on foot, however far, by a real way. He waits there. Acts only. */
+  | { person: string; to: Vec3 | string; pace?: 'walk' | 'run' }
   | { divers: string; submerged: boolean }
   | { flood: Partial<import('../shared/height.ts').Flood> }
   | { advanceBoss: true }
   | { setProp: string; active: boolean }
   | { director: boolean }
+  /** Acts: how people move when they do not sprint. */
+  | { pace: 'walk' | 'run' }
   | { spawn: Spawn }
   | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string }
   | { weather: WeatherId; hour?: number }
   | { line: string; speaker: string }
   | { collapse: number; panels?: number[] }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
-  | { reward: WeaponId | 'heal' | 'repair' | 'ammo'; at: Vec3 | string }
+  | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
@@ -230,6 +234,10 @@ export interface Act {
   population?: Group[];
   /** No director and no filling up of empty streets until { director: true }. */
   quiet?: boolean;
+  /** Everybody walks, unless he holds sprint. { pace: 'run' } ends it. */
+  pace?: 'walk';
+  /** Seconds of silence when the act begins, after the big moment of the one before: nobody comes at all. */
+  breath?: number;
   pressure?: Pressure;
   beats?: Beat[];
   /** Called after 45 s without progress, and every 45 s after that. */

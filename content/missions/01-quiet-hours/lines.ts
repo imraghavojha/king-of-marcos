@@ -23,7 +23,7 @@ export const lines = {
   mateHorn1: say('mate', 'Shut the door. Shut it!'),
   mateHorn2: say('mate', 'They’ve got swords. Why do they have swords?'),
   mateHorn3: say('mate', 'Somebody’s cranking a truck. Behind building four. Hear it?'),
-  mateRun: say('mate', 'Go, go, I’m right behind you.'),
+  mateRun: say('mate', 'Come on. This way, come on!'),
   runner: say('student', 'My keys. I don’t have my keys!'),
   // Guns
   rifle: say('player', 'Sorry, Dad.'),

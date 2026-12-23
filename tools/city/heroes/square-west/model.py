@@ -115,8 +115,8 @@ for k, l in L.items():
 # ---- the pavement: terraced beds and green rails up to the museum, as on the street today
 g.beds(((56.6, 4.2, 3.0), (20.6, 3.4, 2.2), (1.7, 4.4, 2.0), (-6.9, 2.9, 2.3), (-14.6, 3.2, 4.4), (-14.2, 5.4, 4.8)))
 for x in (-12.8, -15.2, -5.8):
-    g.edge(P.railpost, x, 4.3, 0, (2.2, .1, 1.05), "railing", front=21.0)
-g.twinlamp(22.0, 3.4); g.twinlamp(.3, 4.9); g.twinlamp(51.2, 4.0)
+    g.edge(P.railpost, x, 4.25, 0, (2.2, .1, 1.05), "railing", front=21.0)
+g.twinlamp(22.0, 3.4); g.twinlamp(-5.2, 5.0); g.twinlamp(51.2, 4.0)
 g.edge(P.bagbin, 52.4, 4.0, 0, (.6, .6, 1.1), mat="paint#27457a@0.35"); g.edge(P.bagbin, 53.1, 4.0, 0, (.6, .6, 1.1)); g.edge(F.bench, -1.6, 5.0, pi, (1.8, .55, .95)); g.edge(F.bench, 59.4, 4.0, pi, (1.8, .55, .95)); g.edge(P.newsbox, -3.0, 4.9, pi, (.46, .42, 1.2)); g.edge(P.newsbox, -3.6, 4.9, pi, (.46, .42, 1.2), body="paint#c9a227@0.4"); g.edge(P.loops, 54.3, 6.4, 0, (2.2, .8, .85), "railing"); g.edge(P.parking_sign, 21.9, 4.1, 0, (.1, .1, 2.35), "steelColumn"); g.edge(P.parking_sign, 2.9, 4.3, 0, (.1, .1, 2.35), "steelColumn")
 g.street_boards((("C", 5.8, ("Framing", "WHILE", "U WAIT")), ("N", 10.8, ("Nephow", "DANCE", "FRIDAY"))))
 g.hanging("C", 5.6, "FRAMES", "paint#26263a@0.3"); g.hanging("G", 4.75, "GAMES", "paint#2a2238@0.3", "paint#d9b45a"); g.hanging("H", 5.9, "FINANCE", "paint#4a1f2a@0.3", "paint#e9e4d4", "serif", 2.7)

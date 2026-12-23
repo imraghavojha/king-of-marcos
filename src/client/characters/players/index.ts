@@ -73,7 +73,7 @@ export class Body {
   update(dt: number, ctx: ClientContext) {
     const s = this.shown, p = s.state, a = this.animator;
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
-    if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play(Math.random() < 0.5 ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed') a.play('throw');
+    if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed') a.play('throw');
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;

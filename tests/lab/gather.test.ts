@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { gather } from '../../tools/lab/gather.ts';
+import type { Result } from '../../tools/lab/play.ts';
+
+const game = (who: string, seconds: number, more: Partial<Result> = {}) => ({ job: { who, seed: 1 }, failures: [], acts: [{ id: 'cell', ticks: seconds * 30, end: seconds * 30, quiet: false }], track: [[1, 2]], ...more }) as unknown as Result;
+const rules = (list: Result[]) => gather(list).map((p) => `${p.rule} ${p.act}`);
+
+test('rule 6: an act that lasts the same for everybody is ended by a clock', () => {
+  assert.deepEqual(rules([game('runner', 52), game('sitter', 52), game('vandal', 52)]), ['fixed wait cell']);
+  assert.deepEqual(rules([game('runner', 52), game('sitter', 52), game('vandal', 31)]), [], 'somebody could end it sooner');
+  assert.deepEqual(rules([game('runner', 52), game('runner', 52), game('runner', 52)]), [], 'one kind of player proves nothing');
+  assert.deepEqual(rules([game('runner', 8), game('sitter', 8), game('vandal', 8)]), [], 'a short pause is no wait');
+});
+test('the same failure in the same act is one problem, told by the earliest game, and the worst come first', () => {
+  const fail = (rule: string, tick: number, at = [0, 0, 0]) => ({ rule, act: 'cell', what: '', at, tick });
+  const found = gather([game('runner', 1, { failures: [fail('soldiers stacked', 10), fail('cannot finish', 900)] as never }), game('sitter', 2, { failures: [fail('cannot finish', 300)] as never }), game('jumper', 3, { failures: [fail('stuck', 5, [0, 0, 0]), fail('stuck', 5, [90, 0, 0])] as never })]);
+  assert.deepEqual(found.map((p) => [p.rule, p.games, p.tick]), [['cannot finish', 2, 300], ['stuck', 1, 5], ['stuck', 1, 5], ['soldiers stacked', 1, 10]]);
+});

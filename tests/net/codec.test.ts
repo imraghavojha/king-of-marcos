@@ -182,3 +182,22 @@ test('truncated and random packets throw RangeError and nothing else', () => {
     } catch (e) { assert.ok(e instanceof RangeError, String(e)); }
   }
 });
+
+test('people and parked cars cost only what changed, and trembling costs nothing', () => {
+  const s = stream(), person = (n: number, x: number) => ({ id: 'runner' + n, kind: 'neighbour' as const, position: [x, -32.12345678, n] as [number, number, number], mode: 'wait' as const });
+  const crowd = Array.from({ length: 8 }, (_, n) => person(n, n));
+  s.round(world({ people: crowd }));
+  let bytes = 0;
+  for (let t = 2; t < 32; t++) {
+    crowd.forEach((h, n) => { h.position = [n + t * 0.1433333333, -32.12345678 + t * 1e-7, n]; });
+    const data = s.send(world({ tick: t, people: crowd })), out = s.decoder.decode(data)!;
+    s.encoder.acknowledge(s.decoder.ack!);
+    out.world.people!.forEach((h, n) => { assert.equal(h.id, 'runner' + n); nearAll(h.position, crowd[n].position, 0.001); });
+    bytes += data.length;
+  }
+  assert.ok(bytes < 6000, `${bytes} bytes for a second of eight people running`);
+  // Joining, leaving, a field that goes away.
+  assert.equal(s.round(world({ tick: 40, people: [...crowd, { ...person(8, 1), hideAt: [1, 2, 3] }] })).world.people!.length, 9);
+  assert.deepEqual(s.round(world({ tick: 41, people: [...crowd, person(8, 1)] })).world.people![8].hideAt, undefined);
+  assert.equal(s.round(world({ tick: 42, people: crowd.slice(1) })).world.people![0].id, 'runner1');
+});

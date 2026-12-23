@@ -1,7 +1,8 @@
 // The mix, in one table. Every recording is stored at a level that suits its kind (a gun near -10 dB, a footstep
 // near -22), so `gain` is only a trim. The first rule whose prefix matches a sound id wins.
 
-export type Bus = 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
+/** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. */
+export type Bus = 'call' | 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
 
 export interface Spec {
   /** Decibels added at the reference distance. */
@@ -55,7 +56,7 @@ const RULES: [string, Spec][] = [
   rule('crossbow.', -4, 4, 0.9, 'world', 6, 6, 0.25),
   rule('foot.', -8.5, 1.4, 1.15, 'world', 2, 14, 0.18, 0.11),
   rule('drum.', -5, 14, 0.75, 'world', 7, 2, 0.35, 0),
-  rule('horn.', 2, 26, 0.6, 'world', 9, 3, 0.35, 0),
+  rule('horn.', 0, 26, 0.6, 'call', 9, 2, 0.35, 0),
   rule('move.host', -15, 40, 0.5, 'world', 4, 1, 0.05, 0),
   rule('move.', -3, 7, 0.85, 'world', 5, 7, 0.15, 0),
   rule('warn.porter', 2, 6, 0.8, 'world', 8, 3, 0.2, 0.05),
@@ -112,6 +113,8 @@ const RULES: [string, Spec][] = [
   rule('land', -6, 2, 1, 'world', 4, 3, 0.15), rule('slide', -8, 2, 1, 'world', 4, 2, 0.15), rule('shove', -6, 2.5, 1, 'world', 4, 4, 0.15),
   rule('shutter', 0, 7, 0.8, 'world', 6, 2, 0.35), rule('light.', -2, 8, 0.7, 'world', 6, 3, 0.4), rule('splash.big', -2, 8, 0.8, 'world', 5, 3, 0.15), rule('shelf.creak', -3, 7, 0.8, 'world', 5, 3, 0.3),
   rule('rubble.trickle', -6, 5, 0.9, 'world', 3, 2, 0.2),
+  // Who is coming, and from where. Carries a hundred metres.
+  rule('special.drum', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.falcon', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.', 2, 45, 0.45, 'call', 10, 2, 0.04, 0),
   // Scenes: close to the camera, level set by the recording.
   rule('film.call', 4, 1.2, 0.5, 'voice', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),

@@ -234,7 +234,7 @@ class Place(Hero):
         turn = math.atan2(b[1] - a[1], b[0] - a[0])
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, mid), turn, kind, build, storey, [L, z1 - z0, th], **props)
 
-    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", **props):
+    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", glass=True, **props):
         """Glass or a door in a wall's opening."""
         p = self.panels[wall]
         x0, y0, x1, y1 = p["obj"]["opening"]
@@ -257,7 +257,7 @@ class Place(Hero):
                     "grid": [(-w / 3, -h, -w / 3, h), (w / 3, -h, w / 3, h), (-w, h * 0.45, w, h * 0.45)], "plain": []}[style]
             for a, b, c, d in bars:
                 m.box((a - (0.025 if a == c else 0), -0.025, b - (0.025 if b == d else 0)), (c + (0.025 if a == c else 0), 0.025, d + (0.025 if b == d else 0)), frame, skip="tb" if a == c else "we")
-            for y, s in ((0.004, 1), (-0.004, -1)):
+            for y, s in ((0.004, 1), (-0.004, -1)) if glass else ():
                 pts = [(w - f, y, -h + f), (-w + f, y, -h + f), (-w + f, y, h - f), (w - f, y, h - f)]
                 m.poly(pts if s > 0 else pts[::-1], "glass#dfe8ea")
             if blind > 0:

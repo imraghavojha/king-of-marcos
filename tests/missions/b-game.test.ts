@@ -194,8 +194,8 @@ test('06 the scoreboard is cover once it has landed, and only then', () => {
   assert.ok(solid(), 'not solid after it lands');
 });
 
-test('06 and 08 a timed scene waits for somebody to stand up', () => {
-  for (const [n, id, area, seconds] of [[6, 'Fight from the seats', 'perch', 84], [8, 'Set the second half', 'wingR', 90]] as const) {
+test('06 a timed scene waits for somebody to stand up', () => {
+  for (const [n, id, area, seconds] of [[6, 'Fight from the seats', 'perch', 84]] as const) {
     const m = at(n), g = play(m, [m.areas[area].center], 50), p = g.s.players[0];
     p.position = [...m.areas[area].center];
     begin(g, id);
@@ -215,16 +215,6 @@ test('07 the square walks to the drum and comes apart when it stops', () => {
   a.hp[[...v.unit.subarray(0, v.count)].indexOf(UNITS.indexOf('drummer'))] = 0;
   step(g, 3);
   assert.ok(men().length > 15 && men().every((i) => v.pose[i] !== 3 && !v.shield[i]), 'the wall still stands');
-});
-
-test('08 a new floor lies over the broken trap', () => {
-  const m = at(8), g = play(m, [m.areas.trapWest.center], 40), [x, y, z] = m.areas.trapWest.center;
-  g.runtime.act({ collapse: 106, panels: [487] });
-  step(g, 3);
-  assert.ok(g.world.groundHeight(x, z, y + 0.4) < y - 1, 'the trap did not open');
-  begin(g, 'Set the second half');
-  step(g, 3);
-  assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.4) - y) < 0.05, 'nothing to stand on');
 });
 
 test('09 every dressed floor of the tower stands where the stage expects it', () => {

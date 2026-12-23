@@ -73,8 +73,8 @@ export function guard(s, label, A, B, z, st, { support, h = 1.07, m = white, mos
   const L = hypot(B[0] - A[0], B[1] - A[1]), n = ceil(L / most), out = [];
   for (let i = 0; i < n; i++) {
     const q = s.wall(label, between(A, B, i / n), between(A, B, (i + 1) / n), z, z + h, null, st, { t: 0.1, kind: 'rail', build: 'railing', inside: ins, ...(support && { supports: [].concat(support) }), ...opt }), w = L / n, f = q.foot;
-    f.rod([-w / 2, 0, h], [w / 2, 0, h], 0.036, steel, 7, 0.036, false);
-    for (const u of [0.13, 0.29, 0.45, 0.61, 0.77, 0.92]) f.rod([-w / 2, 0, u], [w / 2, 0, u], 0.013, m, 4, 0.013, false);
+    f.rod([-w / 2, 0, h], [w / 2, 0, h], 0.036, steel, 6, 0.036, false);
+    for (const u of [0.15, 0.34, 0.53, 0.72, 0.91]) if (u < h - 0.08) f.rod([-w / 2, 0, u], [w / 2, 0, u], 0.014, m, 3, 0.014, false);
     for (const t of [-0.5, 0]) f.box(t * w + (t ? 0.03 : 0), 0, h / 2, 0.05, 0.05, h, m, 60);
     out.push(q);
   }

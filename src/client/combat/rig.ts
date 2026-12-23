@@ -30,6 +30,8 @@ export class Rig {
   /** What is left of earlier kicks when the next one lands. */
   private carried=0;
   private lift=0;
+  /** The hand has begun to work the bolt, pump or lever of the last shot. */
+  private cycled=true;
   /** Barrel heat, 0 to 1. A hot barrel smokes after the last shot. */
   private heat=0;
   private wisp=0;
@@ -68,6 +70,7 @@ export class Rig {
     ++this.rounds;
     const w=e.weapon;
     this.eject=SIGNATURES[w].eject;
+    this.cycled=w!=='huntingRifle'&&w!=='fiftyCal'&&w!=='pumpShotgun'&&w!=='leverAction';
     if(feel.flash)this.heat=Math.min(1,this.heat+.045+feel.flash*.13);
     fx.report(e);
     this.fired.push(e);
@@ -101,6 +104,11 @@ export class Rig {
     for(const e of fired)if(e.weapon===w)fx.blaze(e,this.pos,false,p.velocity);
     fired.length=0;
     if(smoking){this.wisp=.07;fx.wisp(this.pos,this.heat,p.velocity);}
+  }
+
+  private tell(fx:Effects,moment:'open'|'insert'|'chamber'|'cycle') {
+    this.models[this.weapon].getObjectByName('port')!.getWorldPosition(this.v).toArray(this.pos);
+    fx.tell(moment,this.pos,1,this.weapon);
   }
 
   private case(fx:Effects, offset:number) {
@@ -151,6 +159,7 @@ export class Rig {
     const thrown=isThrown(w);
     model.visible=!thrown || t>.48;
     this.age+=dt;
+    if(!this.cycled&&this.age>=.11){this.cycled=true;this.tell(fx,'cycle');}
     if (this.eject>=0 && this.age>=this.eject) { this.case(fx,0); this.eject=-1; }
     let open=0,insert=0,chamber=0;
     if (p.reloading && spec.reload.length) {
@@ -159,6 +168,11 @@ export class Rig {
       const end=a.ticks+b.ticks*this.insertions;
       const old=this.reload;
       this.reload+=dt*TICK_RATE;
+      if(old===0)this.tell(fx,'open');
+      const before=Math.floor((old-a.ticks)/b.ticks),after=Math.floor((this.reload-a.ticks)/b.ticks);
+      // A round or a magazine is home when its stroke ends.
+      if(after>before&&after>=1&&after<=this.insertions)this.tell(fx,'insert');
+      if(old<end&&this.reload>=end)this.tell(fx,'chamber');
       open=unit(this.reload/a.ticks);
       insert=this.reload>=end?1:unit(((this.reload-a.ticks)%b.ticks)/b.ticks);
       chamber=unit((this.reload-end)/c.ticks);

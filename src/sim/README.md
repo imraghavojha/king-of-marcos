@@ -2,7 +2,7 @@
 
 A host calls `createSim(config, {mission, ground, tiles})`, forwards each player's most recent frame with `input(id, frame)`, then calls `tick()` 30 times per second. The step borrows the same snapshot and event array each time. Post them to a worker port immediately or clone them before retaining history. No wall clock, filesystem, package loader, DOM or graphics runtime is needed inside the simulation.
 
-* [Mission authoring](MISSIONS.md) covers registration, objectives, actions and hooks. An unregistered id with no supplied mission produces an empty practice plane. Pass both city buffers and mission data in solo and hosted sessions.
+* [Mission authoring](MISSIONS.md) covers acts, population and director, [the reference](MISSIONS-REFERENCE.md) single actions and the old objectives. An unregistered id with no supplied mission produces an empty practice plane. Pass both city buffers and mission data in solo and hosted sessions.
 * [Movement](../shared/movement.ts) exports `stepMovement(player, frame, query)`. Use the same panel mask and terrain on the client. The function returns a fresh state by default. The fourth argument permits recycled output storage. Preserve `motion` and `parked` through prediction corrections. A predictor with no live vehicle list uses the nearby parked footprints sent with the player. Boats use their deck collision. The same overlap recovery runs on the host and predictor.
 * [Weapon profiles](../shared/weapons.ts) use metres, radians and ticks, except for rpm. Slots start at zero. Default order is pistol, pump shotgun, hunting rifle, knife. Pickups append new weapons. Walking within 2 m collects useful supplies with clear sight. Use takes a weapon, boards or exits a vehicle, works a trebuchet or revives a teammate. Hold use while down for the solo rescue. Sprint plus melee kicks. Throw uses a separately tracked grenade pouch.
 * [Army](army.ts) reserves 3,000 slots for a mission including deaths. Dead entries retain their final pose index. Render corpses from seeded death events. The nearest 800 living units update in full. Other units advance every eighth tick and never initiate strikes. Enemies lock their aim before striking. Three close attacks and two ranged attacks per player can be winding up at once. An advancing ram within 40 m or a falcon mark limits ranged wind-ups to one. A rolling 30-tick window accepts at most two ranged impacts per player. The audio client must play the spatial rangedWarning event at the beginning of the wind-up. The event gives soldier, target player, unit, position and ticks until release.
@@ -26,14 +26,16 @@ The performance run uses four continuously firing players with health refreshed,
 
 ## Specialist integration
 
-Play a mission with a director or author individual spawns. [Mission authoring](MISSIONS.md) includes the prop and phase APIs. The ten default combinations are defined in [director.ts](director.ts). Each eligible group appears once per rotation. The last three are excluded when a new rotation starts. After every third scheduled encounter the director also waits for three seconds without a loud noise or damage to a player. A completed horn call can interrupt that lull. A blocked entrance defers the entire formation.
+Play a mission with a director or author individual spawns. [The reference](MISSIONS-REFERENCE.md) includes the prop and phase APIs. The ten default combinations are defined in [director.ts](director.ts). Each eligible group appears once per rotation. The last three are excluded when a new rotation starts. After every third scheduled encounter the director also waits for three seconds without a loud noise or damage to a player. A completed horn call can interrupt that lull. A blocked entrance defers the entire formation.
 
 For a falling group of at least three panels or 800 kg, `collapseWarning` names the building, panel indices, position, seed and remaining ticks. A simultaneous downward `impact` cues dust and sound on the existing effects paths. The group remains solid for 30 ticks. Intact floors shield anyone beneath.
 
 The renderer can use the following optional snapshot values. Times are remaining simulation ticks at 30 Hz.
 
-* `weaponsLowered` applies to the whole party. See [truces](MISSIONS.md#truces-spectators-and-people) for how player input can end it.
+* `weaponsLowered` applies to the whole party. See [truces](MISSIONS-REFERENCE.md#truces-spectators-and-people) for how player input can end it.
 * Player netTicks, blindTicks and markedTicks indicate restraint, a lamp flash and falcon detection. Restraint is also applied in the shared predictor. Smoke and flashes affect aim on the host.
+* Player dragging is the id of the friend (a number) or wounded person (a string) being dragged, and draggedBy the id of whoever drags this player. Both are absent otherwise. The shared predictor caps the pace, and a dragged player's velocity comes from the host. A wounded person being dragged has mode `drag`.
+* A thrown man (`kick`, `tumble`) plays knockdown while he flies and lies, then getUp. [charges.ts](../shared/charges.ts) gives the place of a raised fire pot, lamp or powder charge for a soldier's unit and phase. The host shoots at the same point, so light exactly that one.
 * Smoke volumes carry the source soldier id, center, radius and ticks. Birds carry the handler id, world position, player target and ticks. Shooting the bird and hitting the lure are separate hit tests.
 * Duel carries both participants, center, radius and acceptance. Props carry the authored id, position and activation state. bossPhase names the current protected phase. lightsOut is the remaining local blackout timer.
 * The top three bits of soldier flags encode the contingent. Values 1 through 6 follow CONTINGENTS in the shared look table. Zero preserves legacy unassigned behavior. Named bosses and contingents use the same packed appearance seed as the character renderer. Bits 0 through 4 retain their previous meanings.
@@ -113,10 +115,11 @@ Rules in [pressure.ts](pressure.ts), set by `state.difficulty` ('regular' unless
 
 Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
 
-* **Ring.** Men without a turn close around the player, move to where the ring is thinnest and step into the way of someone who runs. Bodies slow a player to a half. Diving or sliding into them knocks them over.
+* **Front** ([front.ts](front.ts)). By default the mass keeps 12 to 25 m away, shuffles, shouts, lifts shields and steps back when somebody falls. Only 3 men (hard: 5) come within 8 m, one more for every friend within 14 m. The next leaves the front 0.8 to 1.5 s after one falls. A player who has lost no health for 11 s gets three more at once, for ten seconds or until he bleeds. `army.cast[i]` marks those who have come out. Nobody waits in a doorway or a passage, or where he cannot see the player. Around a player under a roof the front stays outside.
+* **Ring.** A player who goes in among them is closed in. Men without a turn close around him, move to where the ring is thinnest and step into the way of someone who runs. Bodies slow a player to a half. Diving or sliding into them knocks them over.
 * **Shove and grab.** 14 ticks of warning, no real damage. A grab lasts 42 ticks and ends when that man is hurt or the player dives.
 * **Behind.** An attack that starts outside the player's view begins with 11 ticks of shouting and sends `rangedWarning` with the soldier's own unit. The event is therefore no longer only for marksmen.
-* **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. The front takes a step every 24 ticks, turns slowly and closes gaps.
+* **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. It takes a step every 24 ticks, turns slowly and closes gaps, stands with the front for about 13 s, then pushes to contact for about 13 s and withdraws.
 * **Ways** ([ways.ts](ways.ts)). One man in three, and dogs and riders, takes a route that avoids the others' last six metres. If the way round is long, men break a closed window or door within 9 m of the player and come through it. They climb what they can see over.
 * **Riders** pass through and come round again.
 
@@ -135,6 +138,8 @@ For renderers. 30 ticks are a second. `yaw` always already points the right way.
 | Behind cover | run, then brace, or kneel behind a car | 0 | runs | 34 to 120 |
 | Running away | flee, shield flag gone | 0 | runs | 80 to 200 |
 | Charging | run, pace up to 6 m/s | 0 | runs | 60 to 120 |
+| Waiting in the front | idle, walk, shieldWall, or cheer for up to 42 ticks, always facing the player | 0 | runs | until he is called |
+| Stepping back when one falls | walk backwards | 0 | runs | 12 to 29 |
 | In the ring | walk or run sideways, facing the player; idle | 0 | runs | until his turn |
 | In a shield wall | shieldWall, spears run or brace | 0 | runs | while it stands |
 | Shout before an attack from behind | cheer | 0 | 0 to 1 | 11 |

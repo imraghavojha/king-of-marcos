@@ -32,7 +32,8 @@ export interface InputFrame {
   weaponSlot: number;
 }
 
-export type UseAction = 'take' | 'help' | 'carry' | 'drive' | 'work';
+/** drag: he has a friend or a wounded man by the collar. free: cuts somebody loose. jam: sticks something on a pedal. */
+export type UseAction = 'take' | 'help' | 'carry' | 'drive' | 'work' | 'drag' | 'free' | 'jam' | 'drop' | 'pull';
 export interface PlayerState {
   /** Current action on the use key, null when there is none. */
   use?: UseAction | null;
@@ -41,6 +42,19 @@ export interface PlayerState {
   swimming?: boolean;
   deck?: number;
   carrying?: string;
+  /** The player id or person he is dragging along backwards. Pistol only, and slow. */
+  dragging?: PlayerId | string;
+  /** The friend who is dragging him. He moves with his `velocity`, not with his own keys. */
+  draggedBy?: PlayerId;
+  /** Knocked off his feet. Counts down to 0, on every machine alike. */
+  floored?: number;
+  /** The hookman who has him on the rope, and since which tick. After 180 he is in their line. He turns, but the rope moves him. */
+  hooked?: EntityId;
+  hookedAt?: number;
+  /** One thing off the street. The throwing key throws it before any grenade. */
+  holding?: import('./toss.ts').Junk;
+  /** The throwing key is down and his arm is back. He throws when it is let go. */
+  arming?: boolean;
   netTicks?: number;
   blindTicks?: number;
   markedTicks?: number;
@@ -54,6 +68,8 @@ export interface PlayerState {
   stance: 'stand' | 'crouch' | 'slide' | 'air' | 'mantle' | 'dive' | 'downed' | 'driving' | 'dead';
   health: number;
   weapon: WeaponId;
+  /** A quiet scene: he walks unless he sprints. Set by the host, obeyed by stepMovement on both sides. */
+  stroll?: boolean;
   /** Empty hands. `weapon` means nothing while this is set. */
   unarmed?: boolean;
   ammo: number;
@@ -95,6 +111,8 @@ export interface VehicleState {
   driveSpeed?: number;
   slip?: number;
   throttleLocked?: boolean;
+  /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */
+  runaway?: number;
   id: EntityId;
   kind: VehicleId;
   position: Vec3;
@@ -111,9 +129,14 @@ export interface Snapshot {
   /** Absolute state for every changed parked row. Omitted rows use their original placement. */
   parked?: import('./parked.ts').ParkedChange[];
   weaponsLowered?: boolean;
-  people?: {id:string;kind:'neighbour'|'prisoner'|'student'|'wounded';position:Vec3;mode:'wait'|'follow'|'hide'|'carry';player?:number;hideAt?:Vec3}[];
+  people?: {id:string;kind:'neighbour'|'prisoner'|'student'|'wounded';position:Vec3;mode:'wait'|'follow'|'hide'|'carry'|'drag';player?:number;hideAt?:Vec3;
+    /** Of somebody wounded. 0: passed out, cannot be moved until somebody holds use beside him. */
+    health?:number}[];
   ladders?: number[];
-  tanks?: {position:Vec3;velocity:Vec3}[];
+  /** `on`: the vehicle in whose bed it stands. */
+  tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
+  /** Telephones that are ringing. Each bursts at tick `until`. */
+  phones?: { id: number; position: Vec3; until: number; owner?: PlayerId }[];
   flood?: {startZ:number;endZ:number;frontZ:number;drawdown:number;crest:number};
   duel?: { soldier: number; player: number; center: Vec3; radius: number; accepted: boolean } | null;
   props?: { id: string; position: Vec3; active: boolean }[];
@@ -123,7 +146,7 @@ export interface Snapshot {
   lightsOut?: number;
   weather?: WeatherId;
   hour?: number;
-  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" }[];
+  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
   tick: number;
   players: PlayerState[];
@@ -141,7 +164,7 @@ export type SimEvent =
   | { type: 'impact'; position: Vec3; normal: Vec3; surface: SurfaceId; energy: number; seed: number }
   | { type: 'soldierHit'; soldier: number; position: Vec3; impulse: Vec3; part: 'head' | 'torso' | 'arm' | 'leg'; armor: 'none' | 'deflect' | 'pierce' }
   | { type: 'soldierDeath'; soldier: number; unit: UnitId; look: number; position: Vec3; yaw: number; impulse: Vec3; cause: 'bullet' | 'blast' | 'vehicle' | 'melee' | 'fall' | 'fire' | 'crush' }
-  | { type: 'projectile'; kind: 'arrow' | 'bolt' | 'firePot' | 'boulder' | 'grenade' | 'rocket'; id: number; origin: Vec3; velocity: Vec3 }
+  | { type: 'projectile'; kind: 'arrow' | 'bolt' | 'firePot' | 'boulder' | 'grenade' | 'rocket' | import('./toss.ts').Junk; id: number; origin: Vec3; velocity: Vec3 }
   | { type: 'explosion'; position: Vec3; radius: number; kind: 'grenade' | 'dynamite' | 'propane' | 'firework' | 'firePot' | 'boulder'; seed: number }
   | { type: 'panelBreak'; building: number; panel: number; impulse: Vec3; point: Vec3; seed: number }
   | { type: 'collapse'; building: number; panels: number[]; seed: number }
@@ -150,6 +173,38 @@ export type SimEvent =
   | { type: 'playerRevived'; player: PlayerId; by: PlayerId | null }
   | { type: 'pickup'; player: PlayerId; weapon: WeaponId }
   | { type: 'supply'; player: PlayerId; reward: 'heal' | 'ammo' | 'repair'; amount: number; weapon?: WeaponId }
+  /** Boot meets man. `edge`: something to fall down is close, so he flies further. */
+  | { type: 'kick'; player: PlayerId; soldier: number; position: Vec3; direction: Vec3; push: number; edge: boolean }
+  /** What becomes of him and of those he hits. `by` is the man the boot met. */
+  | { type: 'tumble'; soldier: number; what: 'struck' | 'through' | 'over' | 'landed'; position: Vec3; velocity: Vec3; by: number }
+  /** Somebody is dragged out, a player by id or a wounded person by name. */
+  | { type: 'drag'; player: PlayerId; who: PlayerId | string; on: boolean }
+  /** Somebody hit the fire pot, lamp or charge a man was about to use. The explosion comes as its own event. */
+  | { type: 'chargeShot'; soldier: number; unit: UnitId; position: Vec3; by: PlayerId }
+  /** Struck down with somebody on his shoulders. `from`: where the blow came from. */
+  | { type: 'felled'; player: PlayerId; from: Vec3; who: string }
+  /** Somebody wounded passes out, or comes round. */
+  | { type: 'faint'; who: string; position: Vec3; on: boolean }
+  /** Something off the street goes into the free hand. */
+  | { type: 'pocket'; player: PlayerId; what: import('./toss.ts').Junk }
+  /** A thrown bottle or brick arrives. `reach`: how far it is heard. `soldier`: the man it hit, who now sees stars. */
+  | { type: 'clatter'; kind: 'bottle' | 'brick'; position: Vec3; reach: number; soldier?: number }
+  /** A thrown telephone lies there and rings for so many ticks. The explosion comes as its own event. */
+  | { type: 'ring'; id: number; position: Vec3; ticks: number; reach: number }
+  /** The hook holds, and he is dragged off. In so many ticks he is in their line. Without `hook` it was only a short pull. */
+  | { type: 'hook'; player: PlayerId; soldier: number; position: Vec3; ticks: number }
+  /** And how it ends. hit: somebody struck the hookman. cut: the rope. freed: a friend's hand. torn: by himself. over: anything else. */
+  | { type: 'unhook'; player: PlayerId; soldier: number; how: 'hit' | 'cut' | 'freed' | 'torn' | 'over'; position: Vec3; by?: PlayerId }
+  /** Alone, he tears at it. So many more in time and he is off. */
+  | { type: 'tug'; player: PlayerId; left: number }
+  /** A brick on the pedal. The engine howls for so many ticks, then it drives off by itself. */
+  | { type: 'jam'; player: PlayerId; vehicle: EntityId; position: Vec3; ticks: number }
+  /** A gas tank stands in the bed of a pickup. */
+  | { type: 'loaded'; vehicle: EntityId; position: Vec3 }
+  /** The driverless car has hit something it cannot go through. With tanks in the bed the explosion comes as its own event. */
+  | { type: 'crash'; vehicle: EntityId; position: Vec3; speed: number; load: number }
+  /** Somebody who suspects nothing hears it, and turns after so many ticks. `goes`: he is the one who walks over. */
+  | { type: 'heard'; soldier: number; position: Vec3; goes: boolean; ticks: number }
   | { type: 'line'; speaker: string; id: string }
   | { type: 'mission'; id: string; phase: string; at?: Vec3 };
 

@@ -14,7 +14,48 @@ export interface Route {
 }
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
-export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6): Route {
+/** Where one can go from each spot. The same for every plan until something changes, so it is worked out once and forgotten now and then. */
+class Grid {
+  revision = -1;
+  plans = 0;
+  readonly moves = new Map<number, number[]>();
+}
+const grids = new WeakMap<World, Grid>();
+const spot = (x: number, y: number, z: number) => (Math.round(x * 2) + 16384) * 67108864 + (Math.round(z * 2) + 16384) * 1024 + (Math.round(y * 2) & 1023);
+
+/** Steps, climbs and drops from a spot, as x, y, z and cost. */
+function moves(w: World, x: number, y: number, z: number): number[] {
+  const out: number[] = [], shut = (X: number, Y: number, Z: number) => w.blocked(X, Y, Z, 0.32, 1.72);
+  for (const [a, b] of DIRS) {
+    let foot = y, open = true;
+    for (const k of [0.25, 0.5]) {
+      const h = w.groundHeight(x + a * k, z + b * k, foot + 0.39);
+      if (h < foot - 0.65 || shut(x + a * k, h, z + b * k)) { open = false; break; }
+      foot = h;
+    }
+    if (open) {
+      const X = x + a / 2, Z = z + b / 2, depth = w.waterHeight(X, Z) - foot;
+      // Swimming is slow but it is a way.
+      out.push(X, foot, Z, (a && b ? 0.707 : 0.5) * (depth > 1.05 ? 4 : 1 + Math.max(0, depth) * 2));
+      continue;
+    }
+    const X = x + a, Z = z + b, up = w.groundHeight(X, Z, y + 1.85);
+    // A rail or a low wall in between has to be vaulted, and that needs standing room on top of it.
+    let rail = y;
+    for (const k of [0.3, 0.5, 0.7]) rail = Math.max(rail, w.groundHeight(x + a * k, z + b * k, y + 1.94));
+    if (rail > y + 0.39 && (rail > y + 1.9 || shut(x + a * 0.6, rail, z + b * 0.6) || shut(x, rail, z))) continue;
+    if (rail < y + 0.39 && shut(x + a / 2, y, z + b / 2)) continue;
+    if (up > y + 0.39) { if (!shut(X, up, Z) && !shut(x, up, z)) out.push(X, up, Z, 8 + (up - y) * 2); }
+    else if (up < y - 0.6 && !shut(X, y, Z) && !shut(X, up, Z)) out.push(X, up, Z, 4 + Math.min(8, y - up));
+  }
+  return out;
+}
+
+export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number) => boolean): Route {
+  let grid = grids.get(w);
+  // Cars move and walls fall. Legs that run into something new find another way, so a plan may be a little out of date. A verdict may not.
+  if (!grid || fresh || (grid.revision !== w.revision && ++grid.plans > 10) || grid.plans > 60) { grid = new Grid(); grid.revision = w.revision; grids.set(w, grid); }
+  grid.plans++;
   const heap: Node[] = [], seen = new Set<number>();
   const left = (p: Vec3) => Math.hypot(p[0] - to[0], p[2] - to[2], (p[1] - to[1]) * 1.5);
   const push = (p: Vec3, cost: number, before?: Node) => {
@@ -39,10 +80,14 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
     const x = from[0] + Math.cos(k * 0.524) * r, z = from[2] + Math.sin(k * 0.524) * r, y = w.groundHeight(x, z, from[1] + 0.5);
     if (Math.abs(y - from[1]) < 0.9 && !shut(x, y, z)) { from = [x, y, z]; break search; }
   }
+  // On the lattice, or no two plans would share a spot.
+  const near0: Vec3 = [Math.round(from[0] * 2) / 2, from[1], Math.round(from[2] * 2) / 2];
+  near0[1] = w.groundHeight(near0[0], near0[2], from[1] + 0.5);
+  if (Math.abs(near0[1] - from[1]) < 0.6 && !shut(...near0)) from = near0;
   push([...from], 0);
   let best: Node = heap[0], reached = false;
   while (heap.length && seen.size < limit) {
-    const n = pop(), [x, y, z] = n.p, key = (Math.round(x * 2) + 16384) * 67108864 + (Math.round(z * 2) + 16384) * 1024 + (Math.round(y * 2) & 1023);
+    const n = pop(), [x, y, z] = n.p, key = spot(x, y, z);
     if (seen.has(key)) continue;
     seen.add(key);
     if (left(n.p) < left(best.p)) best = n;
@@ -54,28 +99,9 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
       if (side > 0.6 || Math.abs(y - l.foot[1]) > 0.6) continue;
       for (const r of [0.9, 1.4, 1.7]) for (let j = 0; j < 12; j++) { const X = l.foot[0] + Math.cos(j * 0.524) * r, Z = l.foot[2] + Math.sin(j * 0.524) * r, h = w.groundHeight(X, Z, top + 0.5); if (h > top - 1.6 && !shut(X, h, Z)) push([X, h, Z], n.cost + l.height * 1.5, n); }
     }
-    for (const [a, b] of DIRS) {
-      let foot = y, open = true;
-      for (const k of [0.25, 0.5]) {
-        const h = w.groundHeight(x + a * k, z + b * k, foot + 0.39);
-        if (h < foot - 0.65 || shut(x + a * k, h, z + b * k)) { open = false; break; }
-        foot = h;
-      }
-      if (open) {
-        const X = x + a / 2, Z = z + b / 2, depth = w.waterHeight(X, Z) - foot;
-        // Swimming is slow but it is a way.
-        push([X, foot, Z], n.cost + (a && b ? 0.707 : 0.5) * (depth > 1.05 ? 4 : 1 + Math.max(0, depth) * 2), n);
-        continue;
-      }
-      const X = x + a, Z = z + b, up = w.groundHeight(X, Z, y + 1.85);
-      // A rail or a low wall in between has to be vaulted, and that needs standing room on top of it.
-      let rail = y;
-      for (const k of [0.3, 0.5, 0.7]) rail = Math.max(rail, w.groundHeight(x + a * k, z + b * k, y + 1.94));
-      if (rail > y + 0.39 && (rail > y + 1.9 || shut(x + a * 0.6, rail, z + b * 0.6) || shut(x, rail, z))) continue;
-      if (rail < y + 0.39 && shut(x + a / 2, y, z + b / 2)) continue;
-      if (up > y + 0.39) { if (!shut(X, up, Z) && !shut(x, up, z)) push([X, up, Z], n.cost + 8 + (up - y) * 2, n); }
-      else if (up < y - 0.6 && !shut(X, y, Z) && !shut(X, up, Z)) push([X, up, Z], n.cost + 4 + Math.min(8, y - up), n);
-    }
+    let ways = grid.moves.get(key);
+    if (!ways) grid.moves.set(key, (ways = moves(w, x, y, z)));
+    for (let k = 0; k < ways.length; k += 4) if (!shunned?.(ways[k], ways[k + 2])) push([ways[k], ways[k + 1], ways[k + 2]], n.cost + ways[k + 3], n);
   }
   const points: Vec3[] = [];
   for (let n: Node | undefined = best; n; n = n.from) points.push(n.p);

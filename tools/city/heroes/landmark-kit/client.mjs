@@ -5,14 +5,26 @@ import suite from '../dorm-kit/san-jacinto.jpg?inline';
 // The base .mesh also includes emissive fixtures and detailed storefront interiors.
 import { render } from '../../../../src/client/render/api.ts';
 import lamps from './lights.json';
+import { install as recreation } from '../landmark-rec/client.mjs';
 export function install(ctx) {
   let lastX,
     lastZ,
     enabled = true;
   const lit = new Map();
+  // The recreation center brings its own lamps, panes, pools and baked light once the player is within sight of it.
+  let hall = null, asked = false, closed = false;
   const vanities = mirrors(ctx, { tower, 'san-jacinto': suite });
   function update() {
     vanities.update();
+    hall?.update();
+    if (!asked && Math.hypot(ctx.camera.position.x + 1136, ctx.camera.position.z - 72) < 320) {
+      asked = true;
+      recreation(ctx).then((made) => {
+        if (closed) return made.dispose();
+        hall = made;
+        hall.power(enabled);
+      }, (error) => console.warn('Recreation center dressing', error));
+    }
     const { x, z } = ctx.camera.position,
       cx = Math.round(x / 5),
       cz = Math.round(z / 5);
@@ -41,6 +53,7 @@ export function install(ctx) {
   function power(on) {
     enabled = on;
     vanities.power(on);
+    hall?.power(on);
     lastX = undefined;
     update();
   }
@@ -51,6 +64,8 @@ export function install(ctx) {
     update,
     power,
     dispose() {
+      closed = true;
+      hall?.dispose();
       power(false);
       vanities.dispose();
     },

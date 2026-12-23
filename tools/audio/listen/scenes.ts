@@ -106,6 +106,17 @@ export const SCENES: Record<string, Script> = {
     if (k === 13 && s.t > 13 * 3.5 + 1.8 && s.men[0]) s.men[0].anim = A('idle');
     (['crossbowman', 'longbowman', 'firePot', 'netter'] as const).forEach((unit, i) => { if (at(s, 50 + i * 4)) s.events.push({ type: 'rangedWarning', soldier: 1, player: 0, unit, position: [-14, 1.4, 16], ticks: 45 }); });
   } },
+  // Special enemies announced in the middle of a fight, 60 m away, left and right in turn, then behind. Then the horn with no place.
+  specials: { seconds: 50, mission: 'yard', place: 'street', indoors: 0, music: true, step(s, dt, every) {
+    SCENES.fight.step(s, dt, every);
+    ['horn', 'dogs', 'falcon', 'drum', 'bell', 'fuse'].forEach((id, i) => { if (at(s, 6 + i * 6)) s.events.push({ type: 'mission', id: s.scene.mission, phase: `special/${id}`, at: [i % 2 ? 60 : -60, 0, s.at[2]] }); });
+    if (at(s, 43)) s.signal('horn');
+  } },
+  // The same six in a quiet street.
+  announced: { seconds: 40, mission: 'yard', place: 'street', indoors: 0, step(s) {
+    ['horn', 'dogs', 'falcon', 'drum', 'bell', 'fuse'].forEach((id, i) => { if (at(s, 2 + i * 6)) s.events.push({ type: 'mission', id: s.scene.mission, phase: `special/${id}`, at: [i % 2 ? 60 : -60, 0, s.at[2]] }); });
+  } },
+  mob: { seconds: 14, mission: 'yard', place: 'street', indoors: 0, step(s) { if (at(s, 2)) s.events.push({ type: 'mission', id: s.scene.mission, phase: 'special/mob', at: [40, 0, s.at[2]] }); if (at(s, 8)) s.events.push({ type: 'mission', id: s.scene.mission, phase: 'special/drum', at: [12, 0, s.at[2] + 14] }); } },
   // The opening scene from its own file: cues, camera and all. Then the player stands, and takes a few steps. `skip` holds the key at 6.8 s.
   wake: { seconds: 24, mission: '01-quiet-hours', place: 'room', indoors: 1, hour: 6.7, music: true, step: film(Infinity) },
   skip: { seconds: 12, mission: '01-quiet-hours', place: 'room', indoors: 1, hour: 6.7, music: true, step: film(6.8) },

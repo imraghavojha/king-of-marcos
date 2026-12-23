@@ -5,4 +5,4 @@ export type Power = boolean | { shops?: boolean; courthouse?: boolean; street?: 
 export interface TheSquare { power(on: Power): void; occupied(on: boolean): void; update(dt?: number): void; events(events: SimEvent[]): void; reset(broken?: Record<number, number[]>): void; dispose(): void }
 export const SLUGS: string[];
 export const OCCUPATION: Record<string, string[]>;
-export function mountSquare(ctx: ClientContext, index: CityIndex, options?: { power?: Power; occupied?: boolean; slugs?: string[] }): Promise<TheSquare>;
+export function mountSquare(ctx: ClientContext, index: CityIndex, options?: { power?: Power; occupied?: boolean; slugs?: string[]; volumes?: boolean }): Promise<TheSquare>;

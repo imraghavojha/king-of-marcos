@@ -69,6 +69,7 @@ export class Scene {
     for (const place of ['room', 'street', 'open', 'stair']) for (const kind of ['small', 'rifle', 'shotgun']) first.push(`tail.${kind}.${place}`);
     // A scene is timed to the frame, so none of it may still be decoding.
     if (this.mission.startsWith('01')) first.push(...this.bank.ids('film.'));
+    first.push(...this.bank.ids('special.'), 'horn.orsola', 'horn.household');
     await this.bank.prepare(first.filter((id) => this.bank.has(id)));
     // Shouts are short and must not miss their moment either. They load while the game starts.
     void this.bank.prepare(Object.keys(this.bank.manifest.voice ?? {}).filter((id) => id.startsWith('v:') || id.startsWith('calm:')));
@@ -100,7 +101,8 @@ export class Scene {
         if (e.phase === 'restore') this.reset();
         else if (e.phase === 'complete') this.music.won(true);
         else if (goals?.some((o) => o.id === e.phase)) this.music.won(false);
-        else this.cues.signal(e.phase);
+        else if (e.phase.startsWith('director/')) this.music.mood = e.phase.slice(9);
+        else this.cues.signal(e.phase, e.at);
       }
     }
   }
@@ -147,7 +149,7 @@ export class Scene {
     this.out.gain.setTargetAtTime(curve(s.volume), t, 0.04);
     // The music slider is balanced so that its default, 0.7, is the intended mix.
     this.music.volume = Math.min(1.7, curve(s.music) / curve(0.7)) * (this.asleep ? 0.5 : 1);
-    trim.loud = trim.world = trim.bed = fx; trim.voice = curve(s.voices);
+    trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = curve(s.voices);
     this.master.night(s.night);
     this.master.mono(s.mono);
   }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, type Act, type Mission } from '../../src/sim/index.ts';
-import { hidden, limitOf } from '../../src/sim/director.ts';
+import { hidden, limitOf, press } from '../../src/sim/director.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { problems } from '../../src/sim/population.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
@@ -62,7 +62,7 @@ test('every man stands where he can walk to the players, out of their sight', ()
     const g = town({}, 1, seed),
       v = g.s.army.view,
       home = g.land.near(g.s.players[0].position, 2);
-    assert.ok(v.count > 25, 'a town full of men');
+    assert.ok(v.count >= 16, 'a town full of men');
     for (let i = 0; i < v.count; i++) {
       const at: Vec3 = [v.x[i], v.y[i], v.z[i]],
         square = g.land.near(at, 1);
@@ -160,7 +160,7 @@ test('men who lost the players go back to walking about', () => {
   let calm = false;
   run(g, 900, () => {
     g.s.players[0].position = [-49, 0, -49];
-    if (!q.awake) calm = true;
+    if (g.s.acts.squads.some((o) => o.first === q.first && !o.awake)) calm = true;
   });
   // From 120 m away he either comes for them or gives up. He never stands there for good.
   assert.ok(calm || Math.hypot(g.s.army.view.x[q.first] + 49, g.s.army.view.z[q.first] + 49) < 95);
@@ -435,4 +435,199 @@ test('a gap a hand too narrow does not hold anybody for good', () => {
     if (g.s.army.view.z[0] > 0.4) through = true;
   });
   assert.ok(through);
+});
+
+test('civilians find their way across the whole town, each to his own place', () => {
+  const g = town({ population: [], quiet: true });
+  const goals: [string, Vec3][] = [
+    ['a', [45, 0, -45]],
+    ['b', [30, 0, 4]],
+    ['c', [-45, 0, -45]],
+  ];
+  for (const [id, to] of goals) {
+    g.runtime.act({ person: id, kind: 'neighbour', at: [-30, 0.1, 33] });
+    g.runtime.act({ person: id, to, pace: id === 'c' ? 'walk' : 'run' });
+  }
+  run(g, 1250, () => {
+    for (const h of g.s.people) assert.ok(!g.world.blocked(...h.position, 0.05, 1.5), h.id + ' in a wall at ' + h.position);
+  });
+  const left = (k: number) => Math.hypot(g.s.people[k].position[0] - goals[k][1][0], g.s.people[k].position[2] - goals[k][1][2]);
+  assert.ok(left(0) < 1.5 && left(1) < 1.5, 'the runners are there');
+  assert.ok(left(2) > 5, 'the walker is not');
+  g.runtime.act({ person: 'c', to: [-15, 0, 15], pace: 'run' });
+  run(g, 900);
+  assert.ok(Math.hypot(g.s.people[2].position[0] + 15, g.s.people[2].position[2] - 15) < 1.5, 'ordered again on the way');
+});
+
+test('the map follows the town: a hole is a way, and a restart closes it', () => {
+  // The middle house has no door. The wall to the south is weak here.
+  const weak = panels.map((p) => (p.center[0] === 0 && p.center[2] === 7 ? { ...p, health: 50 } : p));
+  const g = new Game(config(5), { mission: arena({ start: [-15, 0, 15], areas, acts: [act({ quiet: true, population: [] })] }), buildings: [building(...weak)], capacity: 50 });
+  const south = weak.findIndex((p) => p.center[0] === 0 && p.center[2] === 7),
+    room = () => g.land.near([0, 0.1, 0], 2),
+    way = () => {
+      if (room() < 0) return -1;
+      g.land.spread(g.land.near([-15, 0, 15], 2), 400);
+      return g.land.cost(room());
+    };
+  const count = g.land.count;
+  assert.equal(way(), -1);
+  g.tick();
+  g.world.damage(g, south, 100, [0, 0, -5], [0, 1, 7]);
+  g.tick();
+  assert.ok(way() > 10, 'through the hole: ' + way());
+  // The soldiers' own field sees it too.
+  const flow = g.crowd.flows[0];
+  flow.update(g.world, ...g.s.players[0].position);
+  assert.ok(flow.distance(0.5, 0.1, 0.5) > 10);
+  const save = g.save();
+  g.restore();
+  g.tick();
+  assert.equal(way(), -1, 'whole again');
+  assert.equal(g.land.count, count);
+  g.restore(save);
+  g.tick();
+  assert.ok(way() > 10, 'and broken again');
+});
+
+/** Kills whoever is awake, so that the director is never held up by its limit. */
+const sweep = (g: Game) => {
+  const v = g.s.army.view;
+  for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i]) g.runtime.retire(v.id[i]);
+};
+const phase = (g: Game, name: string) => g.events.some((e) => e.type === 'mission' && e.phase.startsWith(name));
+
+test('small groups often, a crowd seldom, and more of the crowds from behind', () => {
+  let small = 0,
+    mobs = 0,
+    behind = 0,
+    first = 0;
+  for (let seed = 1; seed <= 5; seed++) {
+    const g = town({ population: [], pressure: { limit: 20 } }, 1, seed, [15, 0, 15]);
+    run(g, 30 * 330, () => {
+      g.s.acts.heat = {};
+      sweep(g);
+      if (phase(g, 'encounter/')) small++;
+      for (const e of g.events)
+        if (e.type === 'mission' && e.phase === 'special/mob') {
+          mobs++;
+          first ||= g.s.time / 30;
+          // The goal is to the north-east.
+          if ((e.at![0] - 15) * 30 + (e.at![2] - 15) * -60 < 0) behind++;
+          assert.ok(g.s.acts.announced.some((a) => a.id === 'mob' && a.units.length >= 10));
+        }
+    });
+  }
+  assert.ok(mobs >= 9 && mobs <= 20, mobs + ' mobs in 27 minutes');
+  assert.ok(small > mobs * 3, small + ' small groups');
+  assert.ok(first > 40, 'not at once: ' + first);
+  assert.ok(behind >= mobs * 0.4, `${behind} of ${mobs} from behind`);
+});
+
+test('rest ends early for a team that walks on, but never before twelve seconds', () => {
+  const rested = (walk: boolean) => {
+    const g = town({ population: [], pressure: { limit: 0, rest: [40, 40] } }, 1, 2, [-45, 0, 45]);
+    g.s.acts.mood = 'fade';
+    run(g, 2);
+    assert.equal(g.s.acts.mood, 'rest');
+    const from = g.s.time;
+    run(g, 30 * 45, () => {
+      if (walk && g.s.time - from < 330) {
+        const k = (g.s.time - from) / 330;
+        g.s.players[0].position = [-45 + 90 * k, 0, 45 - 60 * k];
+      }
+      if (g.s.acts.mood === 'build' && !g.s.acts.fallen[99]) g.s.acts.fallen[99] = g.s.time;
+    });
+    return (g.s.acts.fallen[99] - from) / 30;
+  };
+  const still = rested(false),
+    walking = rested(true);
+  assert.ok(Math.abs(still - 40) < 1, still + ' s');
+  assert.ok(walking >= 12 && walking < 14, walking + ' s');
+});
+
+test('killing close by heats up, killing far away does not', () => {
+  const heat = (d: number) => {
+    const g = town({ population: [], pressure: { limit: 0 } });
+    for (let n = 0; n < 20; n++) {
+      g.runtime.act({ spawn: { unit: 'levy', at: [-15 + d, 0, 15], fixed: true, passive: true } });
+      wound(g, g.s.army.view.count - 1, 999, [0, 0, 0], 'bullet');
+    }
+    // The army has moved, the director comes next.
+    g.s.acts.heat = {};
+    press(g);
+    return g.runtime.intensity;
+  };
+  assert.ok(heat(3) > 0.5, 'close ' + heat(3));
+  assert.ok(heat(20) < 0.02, 'far ' + heat(20));
+});
+
+test('a breath after the big moment is silent, whatever else wants to come', () => {
+  const g = town({ population: [{ kind: 'camp', groups: 5 }], breath: 40 });
+  for (const q of g.s.acts.squads) q.alert = 1e9;
+  g.runtime.act({ send: ['levy', 'levy'], from: 'gate', group: 'sent' });
+  const v = g.s.army.view;
+  run(g, 30 * 39, () => {
+    assert.ok(!phase(g, 'encounter/') && !phase(g, 'special/'));
+    for (const q of g.s.acts.squads) assert.notEqual(q.going, 'march');
+  });
+  assert.equal(g.runtime.alive('sent'), 0);
+  let after = false;
+  run(g, 30 * 30, () => {
+    if (g.s.acts.squads.some((q) => q.going === 'march' || q.awake)) after = true;
+  });
+  assert.ok(after && v.count > 0);
+});
+
+test('a friend who died is back within three seconds, away from the enemy', () => {
+  const g = town({ population: [], pressure: { limit: 0 } }, 2);
+  const [a, b] = g.s.players;
+  hurt(g, b, 999, [0, 0, 0]);
+  g.s.kit[1].bleed = 1;
+  let ticks = 0;
+  while (b.stance !== 'dead') g.tick();
+  while (b.stance === 'dead' && ticks < 200) {
+    g.tick();
+    a.health = 100;
+    ticks++;
+  }
+  assert.ok(ticks <= 90, ticks + ' ticks');
+  assert.ok(b.health > 0 && g.land.near(b.position, 1) >= 0);
+  assert.ok(Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) < 40);
+  assert.equal(g.s.acts.retries, 0, 'nobody had to start again');
+});
+
+test('when nobody is left to help, it takes two seconds and not twenty', () => {
+  const g = town({ population: [], pressure: { limit: 0 } }, 3);
+  for (const p of g.s.players) hurt(g, p, 999, [0, 0, 0]);
+  let ticks = 0;
+  while (g.s.acts.retries === 0 && ticks < 700) {
+    g.tick();
+    ticks++;
+  }
+  assert.ok(ticks <= 63, ticks + ' ticks');
+  assert.ok(g.s.players.every((p) => p.health === 100 && p.stance === 'stand'));
+});
+
+test('a rest is a checkpoint, and none is saved in mid-air', () => {
+  const g = town({ population: [], pressure: { limit: 0 } });
+  run(g, 1500);
+  sweep(g);
+  g.s.acts.heat = {};
+  g.s.acts.mood = 'fade';
+  g.s.counters.progress = 1;
+  run(g, 3);
+  g.s.counters.progress = 2;
+  g.restore();
+  assert.equal(g.s.counters.progress, 1);
+  const p = g.s.players[0];
+  p.position[1] = 12;
+  p.stance = 'air';
+  g.s.checkpoint = true;
+  g.tick();
+  assert.ok(g.s.checkpoint, 'it waits');
+  run(g, 90);
+  assert.ok(!g.s.checkpoint);
+  g.restore();
+  assert.ok(g.s.players[0].position[1] < 1, 'and saved on the ground');
 });

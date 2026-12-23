@@ -4,6 +4,8 @@ if (!game) return;
 const { ctx, input, view, modules } = game, { renderer, params } = ctx, combat = modules.find((m) => m.name === 'combat');
 const wanted = (params.get('guns') ?? 'pistol').split(','), all = params.get('weapons').split(','), units = params.get('units')?.split(',') ?? null;
 const seconds = Number(params.get('seconds') ?? 3.2), near = Number(params.get('near') ?? 10), W = Number(params.get('w') ?? 960), H = Math.round(W * 9 / 16);
+/** `count`: no pictures, only the question whether anything had to be made on the GPU while playing. */
+const counting = params.has('count');
 const hip = params.has('hip'), still = params.has('still');
 const tick = renderer.getAnimationLoop();
 await renderer.setAnimationLoop(null);
@@ -16,14 +18,22 @@ const rest = () => new Promise((r) => { const c = new MessageChannel(); c.port1.
 // Anything created on the GPU from here on is a hitch in somebody's game.
 const made = [], stacks = new Set(), device = renderer.backend.device;
 let where = 'start';
+const upload = renderer.backend.createTexture.bind(renderer.backend);
+renderer.backend.createTexture = (t, o) => { if (where !== 'start') stacks.add(`uploaded ${t.name || t.constructor.name} ${String(t.image?.src ?? t.source?.data?.constructor?.name).slice(-90)}`); return upload(t, o); };
+const create = renderer.backend.createRenderPipeline.bind(renderer.backend);
+renderer.backend.createRenderPipeline = (o, ...more) => { if (where !== 'start') { const up = []; for (let p = o.object; p; p = p.parent) up.push(p.name || p.type); stacks.add(`drawn ${o.material.name || o.material.type} on ${up.join(' in ')}`); } return create(o, ...more); };
 if (device) for (const name of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createShaderModule', 'createTexture']) {
   const old = device[name].bind(device);
-  device[name] = (d) => { made.push(`${name.slice(6)} ${where} ${d.label ?? ''}${d.size ? ' ' + [d.size.width ?? d.size[0], d.size.height ?? d.size[1]].join('x') : ''}`); if (where !== 'start') stacks.add(`${name.slice(6)} ${d.label ?? ''} < ` + new Error().stack.split('\n').filter((l) => l.includes('/src/')).slice(0, 4).map((l) => l.trim().replace(/^at |https?:\/\/[^/]*|\?[^:]*/g, '')).join(' < ')); return old(d); };
+  device[name] = (d) => { if (name === 'createTexture' && where !== 'start') console.log('PLAY texture ' + where + ' ' + JSON.stringify({ label: d.label, size: d.size, format: d.format, usage: d.usage })); made.push(`${name.slice(6)} ${where} ${d.label ?? ''}${d.size ? ' ' + [d.size.width ?? d.size[0], d.size.height ?? d.size[1]].join('x') : ''}`); if (where !== 'start') stacks.add(`${name.slice(6)} ${d.label ?? ''} < ` + new Error().stack.split('\n').filter((l) => d.label || l.includes('/src/') || /three/.test(l)).slice(0, 4).map((l) => l.trim().replace(/^at |https?:\/\/[^/]*|\?[^:]*/g, '')).join(' < ')); return old(d); };
 }
 
+let drew = 0, waited = 0;
 const frame = async (show = true) => {
-  now += 1000 / 60;
+  // Too soon after the last picture the browser hands out an empty canvas.
+  if (show && !counting) for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+  now += 1000 / 60; drew = 0;
   const draw = ctx.draw;
+  if (show) ctx.draw = () => { drew++; draw(); };
   if (!show) ctx.draw = () => {};
   renderer._animation?.updateFrame?.(1 / 60);
   tick(now);
@@ -32,10 +42,13 @@ const frame = async (show = true) => {
   for (let i = 0; i < 3000 && !answered(); i++) await (i < 60 ? rest() : new Promise((r) => setTimeout(r, 2)));
   if (!answered()) throw Error('The simulation stopped answering at ' + where);
 };
-const canvas = new OffscreenCanvas(W, H), pen = canvas.getContext('2d');
 let saving = Promise.resolve();
-const keep = (gun, i, mark) => {
+let blank = 0;
+const keep = async (gun, i, mark) => {
+  // A canvas for each picture: it is encoded later, when the next one has long been drawn.
+  const canvas = new OffscreenCanvas(W, H), pen = canvas.getContext('2d');
   pen.drawImage(renderer.domElement, 0, 0, W, H);
+  for (let k = 0; k < 5 && !pen.getImageData(W >> 1, H >> 1, 1, 1).data[3]; k++) { blank++; await new Promise(requestAnimationFrame); ctx.draw(); pen.drawImage(renderer.domElement, 0, 0, W, H); }
   const picture = canvas.convertToBlob({ type: 'image/jpeg', quality: .92 });
   saving = saving.then(async () => {
     const bytes = new Uint8Array(await (await picture).arrayBuffer());
@@ -61,6 +74,8 @@ const aim = (rate = 9) => {
 };
 input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 };
 for (let i = 0; i < 20; i++) await frame();
+// The title card of a real game waits for this too.
+for (let i = 0; i < 600 && modules.some((m) => (typeof m.settled === 'function' ? m.settled(ctx) : m.settled) === false); i++) { await frame(); await device?.queue.onSubmittedWorkDone(); if (i === 599) console.log('PLAY never settled: ' + modules.filter((m) => (typeof m.settled === 'function' ? m.settled(ctx) : m.settled) === false).map((m) => m.name)); }
 const start = [...ctx.level.mission.start], recipe = { mission: params.get('mission'), seed: 5, players: [{ id: 0, character: params.get('character') ?? 'raghav', name: '' }], weapons: all, soldiers: units ? 0 : Number(params.get('soldiers') ?? 10), ...(params.has('hour') && { hour: Number(params.get('hour')) }), ...(params.has('weather') && { weather: params.get('weather') }) };
 const at = params.get('at')?.split(',').map(Number) ?? [start[0], start[1], start[2] - Number(params.get('ahead') ?? 38)];
 const report = [];
@@ -85,6 +100,7 @@ for (const gun of wanted) {
   combat.events = (batch, c) => { for (const e of batch) if (['shot', 'soldierHit', 'soldierDeath', 'explosion'].includes(e.type)) { marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
   where = gun; const from = made.length;
   let shots = 0;
+  const trace = [];
   for (let i = 0; i < seconds * 60; i++) {
     marks = '';
     if (!still) aim();
@@ -92,12 +108,26 @@ for (const gun of wanted) {
     if (i === Math.round((seconds - .9) * 60)) input.release(1);
     await frame();
     if (marks.includes('s')) { shots++; events.push(i); }
-    keep(gun, i, marks);
+    trace.push([drew, ctx.snapshot.tick, +ctx.alpha.toFixed(2), +(ctx.camera.position.x * 1000 % 1000).toFixed(1)].join('/'));
+    if (!counting) await keep(gun, i, marks);
     if (i % 8 === 7) { await saving; await device?.queue.onSubmittedWorkDone(); }
   }
   combat.events = old; input.release(3); await saving;
+  if (trace.some((t) => t[0] !== '1')) console.log(`PLAY undrawn ${gun} ${trace.filter((t) => t[0] !== '1').length} of ${trace.length}: ${trace.slice(0, 14).join('  ')}`);
   report.push({ gun, shots, first: events[0], made: made.length - from });
-  console.log('PLAY gun ' + JSON.stringify({ gun, shots, at: events.slice(0, 12), made: made.length - from, exposure: window.__render?.frame.exposure.value, alive: alive().length }));
+  console.log('PLAY gun ' + JSON.stringify({ gun, blank, shots, at: events.slice(0, 12), made: made.length - from, exposure: window.__render?.frame.exposure.value, alive: alive().length }));
+}
+if (counting) {
+  // Everything a fight can throw at the screen, once, in front of the player.
+  where = 'everything';
+  const [x, y, z] = ctx.local.position, at = (i) => [x + (i % 7 - 3) * 1.3, y + 1, z - 8 - Math.floor(i / 7)], look = { seed: 7 };
+  const surfaces = ['asphalt', 'concrete', 'limestone', 'brick', 'stucco', 'drywall', 'wood', 'metal', 'glass', 'plate', 'mail', 'flesh', 'cloth', 'grass', 'dirt', 'mud', 'water', 'snow', 'tile', 'carpet', 'foliage'];
+  for (const [i, surface] of surfaces.entries()) { combat.handle({ type: 'impact', position: at(i), normal: [0, 0, 1], surface, energy: 90, seed: 11 * i }); combat.fx.breakPanel(at(i), [0, 1, -3], surface, 13 * i); await frame(); }
+  for (const [i, kind] of ['grenade', 'dynamite', 'propane', 'firePot', 'boulder', 'firework'].entries()) { combat.handle({ type: 'explosion', position: at(i), radius: 5, kind, seed: 17 * i + 1 }); for (let k = 0; k < 6; k++) await frame(); }
+  for (const [i, kind] of ['arrow', 'bolt', 'grenade', 'boulder', 'firePot'].entries()) { combat.handle({ type: 'projectile', id: 9000 + i, kind, origin: at(i), velocity: [0, 4, -6] }); await frame(); }
+  for (let k = 0; k < 30; k++) await frame();
+  const late = made.filter((m) => !/^\w+ (start|load) /.test(m) && !/^\w+ (start|load)/.test(m));
+  console.log(`PLAY hitches ${late.length} ${JSON.stringify([...new Set(late)].slice(0, 12))}`);
 }
 console.log('PLAY made ' + JSON.stringify([...new Set(made.filter((m) => !/^Texture load|^Texture start/.test(m)))].slice(0, 80)));
 for (const s of stacks) console.log('PLAY late ' + s);

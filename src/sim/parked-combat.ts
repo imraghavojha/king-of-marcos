@@ -67,6 +67,7 @@ export function parkingTick(g: Game) {
     if (stopped || velocity[0] ** 2 + velocity[2] ** 2 < 0.04) {
       s.shoves.delete(id);
       w.revision++;
+      for (const at of [body.home, b]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
     }
   }
   if (s.time % 10 === 0)

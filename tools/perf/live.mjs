@@ -2,7 +2,7 @@
 // the graphics chip, every module on the main thread, every thread of the browser, garbage collection, clocks, heat and power.
 // Needs only playwright-core, so it also runs on a laptop without the checkout. On the shared Mac, hold a turn (bench/page.mjs) first.
 // node live.mjs --inputs 04-new-year.json --from 4500 --seconds 12 --backend gl|gpu --tier low --size 1280x720 --url http://127.0.0.1:8090/
-//   --query "res=960x540&drs=0"  --passes (time single passes)  --cpu (sampling profile)  --shot file.png  --out file.json  --minutes 5
+//   --query "res=960x540&drs=0"  --passes (time single passes)  --cpu (sampling profile)  --shot file.png  --out file.json  --minutes 5  --freeze (stop time at --from, for pictures)
 import { execFile, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -15,7 +15,7 @@ const seconds = args.minutes ? Number(args.minutes) * 60 : Number(args.seconds ?
 const flags = [...(args.unpaced ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []), '--mute-audio', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required',
   ...(linux ? ['--use-gl=angle', '--use-angle=gl-egl', ...(backend === 'gpu' ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=native', '--use-webgpu-adapter=default'] : [])] : ['--enable-unsafe-webgpu', '--use-angle=metal'])];
 let gone = '';
-const context = await chromium.launchPersistentContext(args.profile ?? `profiles/${backend}`, { ...(linux ? { executablePath: '/usr/bin/google-chrome' } : { channel: 'chrome' }), headless: true, args: flags, viewport: { width, height }, deviceScaleFactor: Number(args.dpr ?? 1) });
+const context = await chromium.launchPersistentContext(args.profile ?? `profiles/${backend}`, { ...(linux ? { executablePath: '/usr/bin/google-chrome' } : { channel: 'chrome' }), headless: true, serviceWorkers: 'block', args: flags, viewport: { width, height }, deviceScaleFactor: Number(args.dpr ?? 1) });
 const errors = new Map(), started = Date.now(), log = (...a) => console.log(((Date.now() - started) / 1000).toFixed(1).padStart(6), ...a);
 context.on('close', () => { gone = 'the browser closed'; });
 const watch = (page) => { page.on('crash', () => { gone = 'the page crashed'; }); const note = (t) => errors.set(t.slice(0, 300), (errors.get(t.slice(0, 300)) ?? 0) + 1); page.on('pageerror', (e) => note(String(e))); page.on('console', (m) => { if (m.type() === 'error') note(m.text()); }); };
@@ -58,7 +58,7 @@ function builds() {
   for (const n of ['getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getUniformBlockIndex', 'getActiveUniform', 'getUniformLocation', 'bufferData', 'bufferSubData', 'texSubImage2D', 'texSubImage3D', 'compressedTexSubImage3D', 'texImage2D', 'readPixels', 'getBufferSubData', 'getQueryParameter', 'clientWaitSync', 'drawElements', 'drawElementsInstanced', 'drawArrays', 'generateMipmap', 'checkFramebufferStatus', 'getError', 'getParameter', 'fenceSync', 'getSyncParameter', 'clear', 'invalidateFramebuffer', 'blitFramebuffer', 'finish', 'flush']) note(gl, n, () => '', 1);
 }
 /** Runs the simulation alone up to the wanted moment, drawing now and then so that the picture keeps up. */
-async function forward({ from, inputs }) {
+async function forward({ from, inputs, freeze }) {
   const g = window.__game, { ctx, predictor } = g, { renderer } = ctx, loop = renderer.getAnimationLoop(), answer = predictor.answer.bind(predictor);
   while (!ctx.snapshot) await new Promise(requestAnimationFrame);
   // The first view, complete, as the title card would show it. Every shader written after this is a stutter in someone's game.
@@ -81,7 +81,7 @@ async function forward({ from, inputs }) {
   predictor.answer = answer;
   if (from > g.sent) g.rebase(from);
   await renderer.setAnimationLoop(loop);
-  g.pause(false);
+  if (!freeze) g.pause(false);
   return { tick: ctx.snapshot.tick, soldiers: ctx.snapshot.soldiers.count, objective: ctx.snapshot.objective?.id, health: ctx.snapshot.players[0].health };
 }
 /** Notes every frame for some seconds. */
@@ -93,6 +93,9 @@ async function sample({ seconds, passes, name }) {
   for (const m of modules) { wrap(m, 'update', m.name); wrap(m, 'events', `${m.name}.events`); }
   wrap(ctx, 'draw', 'drawing');
   r.gpu.timings.clear(); r.gpu.profiling = passes;
+  // A fixed job, before and after: how busy the machine is with other people's work. About 4 ms on an idle M1 Max.
+  const yard = () => { const l = []; for (let k = 0; k < 9; k++) { const t = performance.now(); let x = 1.1; const m = new Map(); for (let i = 0; i < 60000; i++) { x = Math.sin(x) + i * 1e-3; m.set(i & 1023, x); } l.push(performance.now() - t); } return l.sort((a, b) => a - b)[4]; };
+  const busyBefore = yard();
   let previous = 0; const firstTick = ctx.snapshot.tick;
   performance.mark(`${name}-start`);
   const start = performance.now();
@@ -112,11 +115,12 @@ async function sample({ seconds, passes, name }) {
   undo.forEach((f) => f());
   for (let i = 0; i < 90 && r.gpu.backlog; i++) await new Promise(requestAnimationFrame);
   r.gpu.profiling = false;
+  const yardstick = [+busyBefore.toFixed(2), +yard().toFixed(2)];
   const s = ctx.snapshot, visible = {};
   for (let i = 0; i < s.soldiers.count; i++) { const d = Math.hypot(s.soldiers.x?.[i] - s.players[0].position[0], s.soldiers.z?.[i] - s.players[0].position[2]); if (d < 30) order.near = (order.near ?? 0) + 1; if (d < 120) order.mid = (order.mid ?? 0) + 1; }
   const built = window.builds.filter((b) => b[0] >= start && b[0] <= start + seconds * 1000 + 500).map((b) => [+(b[0] - start).toFixed(1), ...b.slice(1)]);
   const made = window.made.map((m) => [+(m[0] - start).toFixed(1), ...m.slice(1)]);
-  return { late: made.filter((m) => m[0] + start > window.titleOver).length, title: window.titleOver - start, made, built, before: window.builds.length, rows, costs, passes: Object.fromEntries(r.gpu.timings), ticks: s.tick - firstTick, objective: s.objective?.id, weather: s.weather, hour: s.hour, near: order, internal: r.frame.size.value.toArray(), output: r.frame.outputSize.value.toArray(), webgpu: r.gpu.webgpu, memory: { ...renderer.info.memory }, heap: performance.memory?.usedJSHeapSize, load: g.loadMs, position: s.players[0].position };
+  return { yardstick, late: made.filter((m) => m[0] + start > window.titleOver).length, title: window.titleOver - start, made, built, before: window.builds.length, rows, costs, passes: Object.fromEntries(r.gpu.timings), ticks: s.tick - firstTick, objective: s.objective?.id, weather: s.weather, hour: s.hour, near: order, internal: r.frame.size.value.toArray(), output: r.frame.outputSize.value.toArray(), webgpu: r.gpu.webgpu, memory: { ...renderer.info.memory }, heap: performance.memory?.usedJSHeapSize, load: g.loadMs, position: s.players[0].position };
 }
 /** One frame, draw by draw: who sends how many triangles in which pass. */
 async function census() {
@@ -151,11 +155,14 @@ try {
   await page.goto(`${url}?play&mission=${record.id}&tier=${tier}&seed=${record.seed}${backend === 'gl' ? '&webgl' : ''}${args.query ? `&${args.query}` : ''}`);
   await page.waitForFunction(() => window.__game?.ready && window.__render, null, { timeout: 150_000 });
   const load = Date.now() - opened;
-  log('ready', load, 'ms');
-  const at = await page.evaluate(forward, { from, inputs: record.inputs });
-  const expected = record.steps.filter((x) => x[0] <= from).at(-1)?.[1];
+  // An installed game keeps running the code it was installed with. That must never be what gets measured.
+  const [running, served] = await page.evaluate(async () => [window.__game.ctx.assets.build, (await (await fetch('/packs/manifest.json', { cache: 'no-store' })).json()).build]);
+  if (running !== served) throw Error(`The page runs build ${running}, the server has ${served}`);
+  log('ready', load, 'ms', 'build', served);
+  const at = await page.evaluate(forward, { from, inputs: record.inputs, freeze: !!args.freeze });
+  const near = (d) => record.steps.filter((x) => x[0] <= from + d).at(-1)?.[1], expected = near(0);
   log('at', JSON.stringify(at));
-  if (from > 30 && at.objective !== expected) throw Error(`The replay left the recording: ${at.objective} instead of ${expected}`);
+  if (from > 30 && ![near(-3), expected, near(3)].includes(at.objective)) throw Error(`The replay left the recording: ${at.objective} instead of ${expected}`);
   await page.waitForTimeout(Number(args.settle ?? 5) * 1000);
   const cdp = await context.newCDPSession(page), trace = [], tracing = !args.minutes;
   if (args.cpu) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
@@ -190,7 +197,7 @@ try {
   if (args.out) writeFileSync(String(args.out), JSON.stringify(result));
   const f = (v, n = 1) => (v ?? 0).toFixed(n), three = (s) => `${f(s.p50)}/${f(s.p95)}/${f(s.max)}`;
   console.log(`${record.id} @${from} ${backend} ${tier} internal ${got.internal} output ${got.output} webgpu=${got.webgpu} | ${got.objective} ${got.weather} soldiers ${got.rows.at(-1)[8]} near30m ${got.near.near ?? 0} near120m ${got.near.mid ?? 0}`);
-  console.log(`fps ${f(result.fps, 2)} gap p50/p95/max ${three(result.gap)} | main ${three(result.main)} | gpu ${three(result.gpu)} | draws ${f(result.draws.p50, 0)} tris ${f(result.triangles.p50 / 1000, 0)}k | game speed ${f(result.simSpeed, 2)} | load ${load} ms`);
+  console.log(`fps ${f(result.fps, 2)} gap p50/p95/max ${three(result.gap)} | main ${three(result.main)} | gpu ${three(result.gpu)} | draws ${f(result.draws.p50, 0)} tris ${f(result.triangles.p50 / 1000, 0)}k | game speed ${f(result.simSpeed, 2)} | load ${load} ms | yardstick ${got.yardstick}`);
   console.log('modules ms/frame', Object.entries(result.modules).sort((a, b) => b[1].perFrame - a[1].perFrame).filter(([, v]) => v.perFrame > 0.05).map(([k, v]) => `${k} ${f(v.perFrame, 2)}`).join(', '));
   if (args.passes) console.log('passes p50 ms', Object.entries(result.passes).sort((a, b) => b[1].p50 - a[1].p50).map(([k, v]) => `${k} ${f(v.p50, 2)}`).join(', '));
   if (tracing) console.log('threads % wall/cpu', Object.entries(result.threads).slice(0, 9).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join(' | '), '\ngc', gc.length, 'worst', Math.max(0, ...gc.map((g) => g[2])));

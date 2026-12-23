@@ -30,6 +30,10 @@ export interface Motion {
   y: number;
   z: number;
 }
+/** Metres per second of somebody who has no reason to hurry. */
+export const STROLL = 1.5;
+/** Metres per second backwards with a friend by the collar. */
+export const HAUL = 1.6;
 export const flatWorld: MovementWorld = { groundHeight: () => 0 };
 export const newMotion = (): Motion => ({
   buttons: 0,
@@ -160,19 +164,33 @@ export function stepMovement(
       velocity[i] = state.velocity[i];
     }
     p.motion = Object.assign(motion, state.motion ?? newMotion());
+    if (state.stroll === undefined) delete p.stroll;
+    if (state.dragging === undefined) delete p.dragging;
+    if (state.draggedBy === undefined) delete p.draggedBy;
+    if (state.floored === undefined) delete p.floored;
+    if (state.hooked === undefined) delete p.hooked;
+    if (state.holding === undefined) delete p.holding;
+    if (state.arming === undefined) delete p.arming;
   }
   const m = (p.motion ??= newMotion());
   if (p.netTicks) p.netTicks--;
+  const floored = !!p.floored;
+  if (floored && !--p.floored!) delete p.floored;
   if (p.markedTicks) p.markedTicks--;
   if (p.blindTicks) p.blindTicks--;
   const trapped = !!p.netTicks;
-  const b = trapped ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
+  const walking = p.stroll ? STROLL : 4.8,
+    creeping = p.stroll ? 1.1 : 2.65;
+  const hauling = p.dragging !== undefined,
+    hooked = p.hooked !== undefined,
+    hauled = p.draggedBy !== undefined || hooked;
+  const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
     pressed = b & ~m.buttons;
   m.buttons = input.buttons;
   p.ackSeq = input.seq;
   p.yaw = input.yaw;
   p.pitch = input.pitch;
-  p.aiming = !!(b & B.aim);
+  p.aiming = !!(b & B.aim) && !floored && !p.carrying;
   if (p.stance === 'dead' || p.vehicle !== null) {
     delete p.deck;
     p.swimming = false;
@@ -210,7 +228,7 @@ export function stepMovement(
   m.grace = grounded ? 3 : Math.max(0, m.grace - 1);
   m.buffered = pressed & B.jump ? 4 : Math.max(0, m.buffered - 1);
   if (m.cooldown) --m.cooldown;
-  if (down || trapped || swimming) {
+  if (down || trapped || swimming || floored || hooked) {
     m.ticks = m.buffered = 0;
     m.action = '';
   }
@@ -319,7 +337,7 @@ export function stepMovement(
     }
   }
   const crouch = low || world.blocked?.(x, y, z, radius, 1.75);
-  const height = down || (m.ticks && m.action !== 'gap') ? 0.89 : crouch ? 1.29 : 1.75;
+  const height = down || floored || (m.ticks && m.action !== 'gap') ? 0.89 : crouch ? 1.29 : 1.75;
   if (m.ticks) {
     const drag = m.action === 'dive' ? 0.994 : 0.953;
     v[0] *= drag;
@@ -331,12 +349,16 @@ export function stepMovement(
   } else {
     const speed =
       (p.carrying ? 0.6 : 1) *
-      (trapped ? 0.32 : down ? 1.3 : crouch ? 2.65 : p.aiming ? 3.1 : sprint ? 7.65 : 4.8) *
+      (trapped ? 0.32 : down ? 1.3 : crouch ? creeping : p.aiming ? Math.min(3.1, walking) : sprint ? 7.65 : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
     const a = grounded ? (len ? 0.49 : 0.64) : 0.091;
-    v[0] += (dx * speed - v[0]) * a;
-    v[2] += (dz * speed - v[2]) * a;
-    p.stance = down ? 'downed' : crouch ? 'crouch' : 'stand';
+    // Somebody else's arms move him, at the velocity the host gave him.
+    if (!hauled) {
+      const pace = floored ? 0 : hauling ? Math.min(speed, HAUL) : speed;
+      v[0] += (dx * pace - v[0]) * a;
+      v[2] += (dz * pace - v[2]) * a;
+    }
+    p.stance = down ? 'downed' : floored ? 'dive' : crouch ? 'crouch' : 'stand';
   }
   // A running approach to a missing roof section can carry across a
   // short gap. Require both a supported landing and clearance along the
@@ -414,7 +436,7 @@ export function stepMovement(
   else if (m.pressing) delete m.pressing;
   if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
     const stride =
-      dt * (trapped ? 0.32 : crouch ? 2.65 : p.aiming ? 3.1 : sprint ? 7.65 : 4.8) * (p.carrying ? 0.6 : 1);
+      dt * (trapped ? 0.32 : crouch ? creeping : p.aiming ? Math.min(3.1, walking) : sprint ? 7.65 : walking) * (p.carrying ? 0.6 : 1);
     for (let j = 1; j <= 14; j++) {
       const [c, s] = spokes[((j % 2 ? 1 : -1) * Math.ceil(j / 2) + 32) & 31];
       const u = (dx * c - dz * s) * stride * c,

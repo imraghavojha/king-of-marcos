@@ -92,7 +92,7 @@ export class ChaseCamera {
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     const side = sign * Math.max(0, Math.min(Math.abs(wantSide), room));
     const base: Vec3 = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side];
-    const far = 2.35 + 0.95 * this.open, want = driving ? seat[0] : far + (1.15 - far) * z + 0.38 * this.pace * (1 - z);
+    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 - far) * z + 0.38 * this.pace * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;

@@ -9,8 +9,6 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 const [mission = '13-bus-loop', seed = '1', batch = '3', tag = '', stop = '1200'] = process.argv.slice(2);
 const dir = 'refs/shots/missions', base = dir + '/' + mission + tag;
 mkdirSync(base + '-stills', { recursive: true });
-process.env.GAME_ROOT = process.cwd();
-process.env.GAME_CACHE = '/tmp/west-film-cache-' + mission + tag;
 const { open } = await import('../../tools/bench/page.mjs');
 const session = await open({ query: `play&mission=${mission}&tier=high&seed=${seed}`, size: '1280x720' }), { page } = session, t0 = Date.now();
 let ff, cdp, count = 0;
@@ -23,8 +21,13 @@ try {
   let still = '';
   page.on('console', (m) => { const t = m.text(); if (t.startsWith('PLAY ')) { appendFileSync(base + '.log', count + ' ' + t + '\n'); still = t.split('|')[1]?.trim() ?? ''; } });
   cdp = await page.context().newCDPSession(page);
-  ff = spawn('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(Math.round(30 / Number(batch))), '-vcodec', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', base + '.mp4'], { stdio: ['pipe', 'ignore', 'inherit'] });
+  ff = spawn('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(Math.round(30 / Number(batch))), '-vcodec', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '29', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p', '-movflags', '+frag_keyframe+empty_moov', base + '.mp4'], { stdio: ['pipe', 'ignore', 'inherit'] });
+  // Scenes run at the speed of the clock, play runs as fast as it can. Only a tenth of a second of either makes a frame.
+  let filming = false, kept = 0;
+  page.on('console', (m) => { if (m.text() === 'PLAY film on') filming = true; if (m.text() === 'PLAY film off') filming = false; });
   cdp.on('Page.screencastFrame', async ({ data, sessionId }) => {
+    if (filming && Date.now() - kept < 92) { await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); return; }
+    kept = Date.now();
     count++;
     const jpg = Buffer.from(data, 'base64');
     if (count % 40 === 1) writeFileSync(base + '-stills/' + String(count).padStart(5, '0') + '.jpg', jpg);
@@ -32,7 +35,11 @@ try {
     await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 86, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
-  const end = await page.evaluate(async ({ seed, batch, stop }) => {
+  // A page that stops answering ends the take. What has been filmed until then is kept.
+  let heard = Date.now(), stalled;
+  page.on('console', () => { heard = Date.now(); });
+  const stall = new Promise((r) => { stalled = setInterval(() => { if (Date.now() - heard > 40_000) r({ status: 'stalled', goal: still }); }, 2000); });
+  const end = await Promise.race([stall, page.evaluate(async ({ seed, batch, stop }) => {
     const { ctx, view, predictor, input, modules } = window.__game;
     const { seeker } = await import('/tools/lab/players.ts');
     const { mission: m, world } = ctx.level, brain = seeker({ world }, seed), bot = (s, i) => brain.play(s, i);
@@ -43,11 +50,14 @@ try {
     let seq = ctx.snapshot.players[0].ackSeq, run = 0, old = '', was = 0, still = 0, last = [0, 0, 0], retries = 0, downs = 0, next;
     const answer = predictor.answer.bind(predictor);
     predictor.answer = (p) => { answer(p); next?.(); };
-    modules.push({ name: 'film', events(events) { for (const e of events) { if (e.type === 'mission' && e.phase === 'restore') { retries++; console.log('PLAY restore'); } if (e.type === 'playerDowned') { downs++; console.log('PLAY down'); } } } });
+    modules.push({ name: 'film', events(events) { for (const e of events) { if (e.type === 'mission' && !/^(encounter|director|special)|^horn$|bus.horn/.test(e.phase)) console.log('PLAY cue', (run / 30).toFixed(0) + 's', e.phase); if (e.type === 'mission' && e.phase === 'restore') { retries++; console.log('PLAY restore'); } if (e.type === 'playerDowned') { downs++; console.log('PLAY down'); } } } });
     const trace = () => { const p = ctx.snapshot.players[0]; console.log('PLAY', (run / 30).toFixed(0) + 's', '|', ctx.snapshot.objective?.id ?? 'COMPLETE', '|', 'hp', p.health, p.position.map((n) => n.toFixed(1)).join(), 'cam', view.position.map((n) => n.toFixed(1)).join(), view.yaw.toFixed(2), view.pitch.toFixed(2)); };
     const send = async (frame) => { const done = new Promise((r) => { next = r; }); predictor.step(frame); ctx.transport.send(frame); await done; next = null; };
-    let status = 'timeout';
+    let status = 'timeout', showing = false;
     while (run < 30 * 1100) {
+      // The game takes the keys away while a scene plays. So does this, at the speed of the clock.
+      const scene = !!ctx.film?.holds; if (scene !== showing) { showing = scene; console.log('PLAY film ' + (scene ? 'on' : 'off')); }
+      if (scene) { input.release(was); was = 0; await send({ seq: ++seq, moveX: 0, moveY: 0, yaw: view.yaw, pitch: view.pitch, weaponSlot: input.slot, buttons: 0 }); run++; await new Promise((r) => setTimeout(r, 1000 / 30)); if (run % 90 === 0) console.log('PLAY', (run / 30).toFixed(0) + 's', '|', ctx.snapshot.objective?.id ?? 'COMPLETE', '| film'); if (ctx.snapshot.objective) continue; }
       const s = ctx.snapshot, p = s.players[0], id = s.objective?.id;
       if (!id) { status = 'complete'; trace(); break; }
       if (id !== old || run % 150 === 0) trace();
@@ -71,7 +81,17 @@ try {
     for (let n = 0; n < 90 && status === 'complete'; n++) { await send({ seq: ++seq, moveX: 0, moveY: 0, yaw: view.yaw, pitch: view.pitch, weaponSlot: input.slot, buttons: 0 }); if (n % 2 === 0) await raf(); }
     await new Promise((r) => setTimeout(r, 600));
     return { status, seconds: Math.round(run / 30), retries, downs, goal: ctx.snapshot.objective?.id };
-  }, { seed: Number(seed), batch: Number(batch), stop: Number(stop) });
+  }, { seed: Number(seed), batch: Number(batch), stop: Number(stop) })]);
+  clearInterval(stalled);
+  if (end.status === 'stalled') {
+    // Is the page dead, or only its frames? And where does it stand?
+    const alive = await Promise.race([page.evaluate(() => ({ tick: window.__game.ctx.snapshot?.tick, hidden: document.hidden })), new Promise((r) => setTimeout(() => r('no answer'), 4000))]);
+    note('stall: ' + JSON.stringify(alive));
+    const paused = new Promise((r) => { cdp.once('Debugger.paused', (e) => r(e.callFrames.slice(0, 12).map((f) => `${f.functionName} ${f.url.split('/').slice(-2).join('/')}:${f.location.lineNumber}`))); setTimeout(() => r(['never paused']), 5000); });
+    await cdp.send('Debugger.enable').catch(() => {}); await cdp.send('Debugger.pause').catch(() => {});
+    note('stack: ' + (await paused).join(' < '));
+    await cdp.send('Debugger.disable').catch(() => {});
+  }
   note(JSON.stringify({ ...end, frames: count, wall: Math.round((Date.now() - t0) / 1000) }));
   if (end.status !== 'complete') process.exitCode = 1;
 } finally {

@@ -146,7 +146,7 @@ class Square:
         self.objects = {}
         self.lights, self.bulbs, self.places, self.routes, self.panes, self.shades, self.mirrors = [], [], [], [], [], [], []
         self.fonts, self.glyphs, self.n, self.power, self.flats, self.set = {}, {}, 0, "shops", [], None
-        self.keep, self.furn = [], {}
+        self.keep, self.furn, self.room = [], {}, None
         self.oy = self.info["origin"][1]
 
     # ---- basics
@@ -189,7 +189,7 @@ class Square:
         if (circuit or self.power) in ("shops", "courthouse"):
             candela *= 2.5               # brings rooms to about 400 lux once the light has bounced
         self.lights.append({"position": self.world(x, y, z), "color": c, "candela": candela, "radius": radius,
-                            "circuit": circuit or self.power, "panel": owner.name if owner else None, **more})
+                            "circuit": circuit or self.power, "panel": owner.name if owner else None, **({"room": self.room} if self.room and (circuit or self.power) in ("shops", "courthouse") else {}), **more})
 
     # ---- panels
     def wall(self, name, a, b, z0, z1, build, outside, inside="drywall#d9d0bd", thickness=0.32, storey=0, opening=None, kind="wall", reveal=None, **props):

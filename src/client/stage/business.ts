@@ -2,6 +2,22 @@ import { Part, brass, oak, wood, tar, steel, red, paper, blue, yellow } from './
 
 const sides = [-1, 1];
 export const business = {
+  /** Four badly painted faces under a red title, one corner torn off. */
+  playbill(p: Part) {
+    p.box(paper, [0, 0.03, 0], [0.5, 0.64, 0.008]);
+    p.box(paper, [-0.07, -0.32, 0], [0.36, 0.09, 0.008], [0, 0, 0.12]);
+    p.box(red, [0, 0.29, 0.006], [0.44, 0.075, 0.004]);
+    p.box(tar, [0, 0.225, 0.006], [0.36, 0.018, 0.004]);
+    for (let i = 0; i < 4; i++) {
+      const x = (i % 2 ? 1 : -1) * 0.112, y = i < 2 ? 0.1 : -0.13;
+      p.egg([blue, 0x95372e, 0x758289, 0x39443e][i], [x, y - 0.085, 0.005], [0.15, 0.07, 0.01]);
+      p.egg([0xb07857, 0x8a5a3e, 0xbf8562, 0x9d6b4a][i], [x, y, 0.006], [0.09, 0.125, 0.012]);
+      p.egg(tar, [x, y + 0.05, 0.007], [0.1, 0.05, 0.012]);
+      for (const s of sides) p.egg(tar, [x + 0.019 * s, y + 0.008 * s, 0.013], [0.014, 0.018, 0.004]);
+      p.box(red, [x, y - 0.034, 0.013], [0.036, 0.008, 0.003], [0, 0, 0.3 - 0.2 * i]);
+    }
+    for (const s of sides) p.egg(steel, [0.22 * s, 0.33, 0.008], [0.016, 0.016, 0.01]);
+  },
   lecternStand(p: Part) {
     p.box(wood, [0, 0.07, -0.49], [0.46, 0.12, 0.35]);
     p.box(oak, [0, 0.56, -0.49], [0.106, 1, 0.106]);

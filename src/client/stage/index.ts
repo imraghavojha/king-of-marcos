@@ -114,7 +114,10 @@ export function create(): ClientModule & { film(id: string): void } {
     const eye = ctx.camera.position,
       [x, y, z] = n.position;
     const range =
-      n.model === 'light'
+      // Thirty-eight metres of falling steel is seen from the other end of the field.
+      n.model === 'lampMast' || n.model === 'lampStump'
+        ? 260
+        : n.model === 'light'
         ? (n.key.startsWith('rake') ? 102 : 68) + (n.radius ?? 0)
         : n.model === 'actor' && ctx.tier === 'low'
           ? 38
@@ -170,7 +173,7 @@ export function create(): ClientModule & { film(id: string): void } {
       army = !!ctx.scene.getObjectByName('Army') || !!ctx.scene.getObjectByName('Army hair');
       if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
       film.init(ctx);
-      film.me = ctx.transport.playerId;
+      film.me = ctx.transport?.playerId ?? 0;
       film.touch = touch;
       if (ctx.level.mission.id === '01-quiet-hours') {
         morning = new Morning(ctx);

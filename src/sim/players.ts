@@ -3,6 +3,12 @@ import { eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movemen
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
+import { canReach, haul } from './drag.ts';
+import { fainted, tend } from './burden.ts';
+import { pocket, tossing } from './toss.ts';
+import { alone, canFree } from './hook.ts';
+import { jamming, pedal } from './truck.ts';
+import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
@@ -24,6 +30,11 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     since: 0,
     bleed: 0,
     rescue: 0,
+    still: 0,
+    lifted: -100,
+    sure: 0,
+    tend: 0,
+    jam: 0,
     self: true,
     grenades: guns.length ? 3 : 0,
     netSafe: 0,
@@ -143,7 +154,13 @@ function canRevive(g: Game, p: PlayerState, other: PlayerState) {
 // A hold-to-revive is advanced by the downed player, never by a preview.
 export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): UseAction | null {
   if (!p.health) return p.stance === 'downed' && g.s.players.length === 1 && k.self ? 'help' : null;
-  for (const other of g.s.players) if (canRevive(g, p, other)) return 'help';
+  if (p.dragging !== undefined) return 'drag';
+  // Use and melee both tear at the hook. With a friend about, only he can help.
+  if (p.hooked !== undefined) return alone(g, p) ? 'pull' : null;
+  if (canFree(g, p)) return 'free';
+  // The word says what the key does for somebody moving the way he moves now.
+  const back = k.frame.moveY < -0.3;
+  for (const other of g.s.players) if (canRevive(g, p, other)) return back && canReach(g, p, other.position) ? 'drag' : 'help';
   if (p.vehicle !== null) {
     if (apply) exit(g, p);
     return 'drive';
@@ -169,24 +186,34 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
     }
   if (p.carrying) {
     if (apply) g.runtime.act({ person: p.carrying, mode: 'drop' });
-    return 'carry';
+    return 'drop';
   }
+  if (fainted(g, p)) return 'help';
   for (const h of g.s.people)
     if (
       h.kind === 'wounded' &&
+      h.health !== 0 &&
       h.mode !== 'carry' &&
+      h.mode !== 'drag' &&
       dist(h.position, p.position) < 5 &&
       g.runtime.canCarry(p, h.position)
     ) {
-      if (apply) g.runtime.act({ person: h.id, mode: 'carry', player: p.id });
-      return 'carry';
+      if (apply) {
+        g.runtime.act({ person: h.id, mode: 'carry', player: p.id });
+        k.lifted = g.s.time;
+      }
+      return back ? 'drag' : 'carry';
     }
   if (g.runtime.interact(p.position, 'use', apply)) return 'work';
   for (let i = 0; i < g.s.pickups.length; i++) {
     const pick = g.s.pickups[i],
       r = pick.reward;
-    if (r === 'heal' || r === 'repair' || r === 'ammo' || !reachable(g, p, pick.position)) continue;
+    if (r === 'heal' || r === 'repair' || r === 'ammo' || r === p.holding || !reachable(g, p, pick.position)) continue;
     if (!apply) return 'take';
+    if (isJunk(r)) {
+      pocket(g, p, i);
+      return 'take';
+    }
     {
       const n = WEAPON_STATS[r].magazine;
       if (!k.guns.includes(r)) {
@@ -243,6 +270,8 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
     }
     return 'work';
   }
+  // Held, not pressed. See jamming().
+  if (pedal(g, p)) return 'jam';
   if (enter(g, p, apply)) return 'drive';
   return g.runtime.canWork(p) ? 'work' : null;
 }
@@ -253,7 +282,7 @@ function revive(g: Game, i: number) {
   let by: number | null = null;
   for (let j = 0; j < players.length; j++) {
     const q = players[j];
-    if (kit[j].frame.buttons & B.use && canRevive(g, q, p)) {
+    if (p.draggedBy === undefined && kit[j].frame.buttons & B.use && canRevive(g, q, p)) {
       by = q.id;
       break;
     }
@@ -269,7 +298,7 @@ function revive(g: Game, i: number) {
     }
   } else k.rescue = 0;
   // Nobody dies in the arms of the friend who is helping.
-  if (by === null && !--k.bleed && p.health === 0) p.stance = 'dead';
+  if (by === null && p.draggedBy === undefined && !--k.bleed && p.health === 0) p.stance = 'dead';
 }
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],
@@ -344,6 +373,7 @@ function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
     }
   }
   const cone =
+    (p.hooked !== undefined ? 0.06 : 0) +
     (p.blindTicks ? 0.12 : obscured ? 0.068 : 0) +
     w.spread * (p.aiming ? (w.pellets > 1 ? 0.78 : 0.17) : 1) * (p.stance === 'crouch' ? 0.73 : 1);
   for (let i = 0; i < w.pellets; i++) {
@@ -363,6 +393,8 @@ export function playerTick(g: Game, i: number) {
   k.previous = b;
   if (p.stance === 'dead') return;
   if (p.stance === 'downed') revive(g, i);
+  if (g.s.stroll) p.stroll = true;
+  else if (p.stroll) delete p.stroll;
   const world = g.world;
   stepMovement(
     p,
@@ -372,10 +404,21 @@ export function playerTick(g: Game, i: number) {
       : world,
     p,
   );
+  haul(g, p, k);
+  if (g.s.people.length) tend(g, p, k);
+  if (g.s.vehicles.length) jamming(g, p, k);
   if (!p.health && !k.bleed) return;
   const down = p.health <= 0;
+  if (p.arming && (down || p.hooked !== undefined || p.floored || p.carrying || p.vehicle !== null || p.dragging !== undefined)) delete p.arming;
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
   if (!down && pressed & B.use) interact(g, p, k, true);
+  // On his back, or with somebody across his shoulders, he has no hand free.
+  if (p.floored || p.carrying) {
+    p.aiming = p.reloading = false;
+    k.reload = k.stage = 0;
+    if (k.cooldown > 0) k.cooldown--;
+    return;
+  }
   if (g.s.weaponsLowered) {
     if (g.s.allowRaise && b & (B.fire | B.aim | B.melee | B.throwItem)) g.s.weaponsLowered = false;
     else {
@@ -384,10 +427,12 @@ export function playerTick(g: Game, i: number) {
     }
   }
   if (p.vehicle !== null && g.s.vehicles[p.vehicle].occupants[0] === p.id) return;
-  if (down && k.guns.length) {
+  if ((down || p.dragging !== undefined || p.hooked !== undefined) && k.guns.length) {
     let side = k.guns.indexOf('pistol');
     if (side < 0) side = k.guns.indexOf('revolver');
-    if (side < 0 && g.mission.sidearm === false) side = k.slot;
+    if (side < 0 && down && g.mission.sidearm === false) side = k.slot;
+    // One hand is on his collar. Without a sidearm there is nothing to fire.
+    if (side < 0 && !down) return;
     if (side < 0) {
       side = k.guns.push('pistol') - 1;
       k.clips.push(15);
@@ -396,6 +441,7 @@ export function playerTick(g: Game, i: number) {
     equip(p, k, side);
   } else equip(p, k, f.weaponSlot);
   if (k.slot < 0) {
+    if (p.hooked !== undefined) return;
     // Bare hands can shove and kick.
     if (k.cooldown > 0) k.cooldown--;
     else if (!down && pressed & (B.melee | B.fire)) {
@@ -411,14 +457,15 @@ export function playerTick(g: Game, i: number) {
   else k.cooldown = 0;
   const w = WEAPON_STATS[p.weapon],
     armed = !!w.reload.length;
-  if (!down && pressed & B.melee && k.cooldown <= 0) {
+  if (!down && p.dragging === undefined && p.hooked === undefined && pressed & B.melee && k.cooldown <= 0) {
     k.meleeTick = g.s.time;
     const kick = !!(b & B.sprint);
     melee(g, p, kick);
     k.cooldown = kick ? 21 : 13;
     return;
   }
-  if (!down && pressed & B.throwItem && k.grenades && k.cooldown <= 0) {
+  if (!down && p.dragging === undefined && p.hooked === undefined && k.cooldown <= 0 && tossing(g, p, k)) return;
+  if (!down && p.dragging === undefined && p.hooked === undefined && pressed & B.throwItem && k.grenades && k.cooldown <= 0) {
     k.grenades--;
     fire(g, p, k, 'grenade');
     return;

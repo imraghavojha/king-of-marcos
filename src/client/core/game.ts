@@ -260,7 +260,7 @@ export async function run(params: URLSearchParams) {
     // Read by the bench and by automated checks.
     Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
     lab?.start({ ctx, modules, input, view });
-    if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; }
+    if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; render.playing = true; }
     startDetail?.();
     if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));
   }

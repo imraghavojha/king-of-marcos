@@ -18,6 +18,8 @@ const BOSS_CUE: Record<string, string> = { quartermaster: 'quarter', champion: '
  */
 export class Music {
   volume = 1;
+  /** What the director is doing in missions made of acts: build, peak, fade, rest. Empty elsewhere. */
+  mood = '';
   /** For tests and the settings page: what plays now. */
   get playing() { return this.now ? `${this.now.cue}/${this.now.index}` : ''; }
   private readonly ac: BaseAudioContext;
@@ -49,7 +51,7 @@ export class Music {
     this.out.connect(out);
   }
 
-  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
+  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.mood = ''; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** A goal reached after a real fight earns its music. */
   won(final: boolean) { if (final) this.ended = true; else if (this.fought > 25) { this.wonUntil = this.ac.currentTime + 18; this.hopeUntil = this.ac.currentTime + 140; this.fought = 0; } }
 
@@ -71,8 +73,10 @@ export class Music {
 
   private choose(t: number, dt: number): string {
     const { host, fight, ctx, mission, me } = this.scene, own = ctx.snapshot?.players.find((p) => p.id === me);
-    const press = Math.min(1, host.threat / 3.2) * 0.6 + fight.heat * 0.65 + Math.min(0.25, host.strength / 90);
-    this.tension += (Math.min(1, press) - this.tension) * Math.min(1, dt / (press > this.tension ? 0.9 : 6));
+    // The director knows a second or two before the ear does. It leans on the score, it does not play it.
+    const lean = this.mood === 'peak' ? 0.22 : this.mood === 'build' ? 0.05 : this.mood === 'rest' ? -0.25 : 0;
+    const press = lean + Math.min(1, host.threat / 3.2) * 0.6 + fight.heat * 0.65 + Math.min(0.25, host.strength / 90);
+    this.tension += (Math.max(0, Math.min(1, press)) - this.tension) * Math.min(1, dt / (press > this.tension ? 0.9 : this.mood === 'rest' ? 3 : 6));
     if (this.tension > 0.42) { this.calmSince = t; this.fought += dt; }
     if (this.ended) return mission.startsWith('16') ? 'finale' : 'victory';
     if (own && (own.stance === 'downed' || own.stance === 'dead')) return 'defeat';

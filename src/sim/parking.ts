@@ -55,7 +55,8 @@ const empty: ParkedBody[] = [];
 export class Parking {
   readonly bodies = new Map<number, ParkedBody>();
   private cells = new Map<number, ParkedBody[]>();
-  private changed = new Set<ParkedBody>();
+  /** Cars that are not where or how they were at first. */
+  readonly changed = new Set<ParkedBody>();
   private stamp = 0;
   distance = Infinity;
   normal: Vec3 = [0, 1, 0];

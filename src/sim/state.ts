@@ -11,10 +11,11 @@ import type {
   WeatherId,
 } from '../shared/types.ts';
 import type { Engine } from './mission.ts';
-import { crowdings, nerves, routes } from './fields.ts';
+import { crowdings, nerves, routes, throws } from './fields.ts';
 import type { Difficulty, Guard } from './pressure.ts';
 import type { Ways } from './ways.ts';
 import type { Wall } from './walls.ts';
+import type { Cast } from './front.ts';
 
 export const LIMIT = 3000,
   ACTIVE = 800;
@@ -105,6 +106,7 @@ export function army(capacity: number) {
     ...nerves(capacity),
     ...crowdings(capacity),
     ...routes(capacity),
+    ...throws(capacity),
     groups: [''],
   };
 }
@@ -142,6 +144,14 @@ export interface Inventory {
   since: number;
   bleed: number;
   rescue: number;
+  /** Ticks he has stood still with a friend by the collar, and the tick he lifted somebody. */
+  still: number;
+  lifted: number;
+  /** Nobody can knock him over before this tick. Ticks spent on somebody who passed out. */
+  sure: number;
+  tend: number;
+  /** Ticks for which he has held a brick to somebody's pedal. */
+  jam: number;
   self: boolean;
   grenades: number;
   netSafe: number;
@@ -182,6 +192,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     // By player id.
     guards: {} as Record<number, Guard>,
     walls: {} as Record<number, Wall>,
+    casts: {} as Record<number, Cast>,
     ways: {} as Record<number, Ways>,
     hp,
     players: [] as Snapshot['players'],
@@ -190,6 +201,12 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     shoves: new Map<number, Vec3>(),
     vehicles: [] as Car[],
     missiles: [] as Projectile[],
+    /** Whoever hangs on a hook, and when the next one may. See hook.ts. */
+    hook: null as import('./hook.ts').Hooked | null,
+    hookAfter: 0,
+    phones: [] as NonNullable<Snapshot['phones']>,
+    /** Men on their way to a noise. See lure.ts. */
+    lures: [] as import('./lure.ts').Lured[],
     people: [] as NonNullable<Snapshot['people']>,
     climbs: new Map<string, { to: Vec3; ticks: number }>(),
     ladders: [] as number[],
@@ -251,11 +268,22 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       outside: {} as Record<number, number>,
       hunts: 0,
       nextHunt: 0,
+      /** By player: the square he was on when the wide field around him was last worked out. */
+      wide: [] as number[],
+      /** The next one, while it is still being worked out. */
+      soon: [] as number[],
       /** After a restart nobody at all is sent before this tick. */
       calmUntil: 0,
+      /** The next large group, and how far the goal was when the players began to rest. */
+      nextMob: 0,
+      restFrom: 0,
+      /** By player: since when he is dead. */
+      fallen: {} as Record<number, number>,
+      lastSave: 0,
       /** Restarts since this act began. */
       retries: 0,
     },
+    errands: {} as Record<string, import('./errands.ts').Errand>,
     counters: {} as Record<string, number>,
     abilities: new Uint32Array(UNITS.length),
     fires: [] as NonNullable<Snapshot['fires']>,
@@ -273,6 +301,9 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     next: '',
     checkpoint: false,
     retry: false,
+    /** Ticks in which nobody at all could stand up again. */
+    wiped: 0,
+    stroll: false,
   };
 }
 export type State = ReturnType<typeof initial>;

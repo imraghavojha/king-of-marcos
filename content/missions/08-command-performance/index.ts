@@ -1,6 +1,6 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, bars, building, seats, start, traps } from './places.ts';
-import { along, cast, evening, freed, hits, rigs, stopped, ties } from './show.ts';
+import { areas, bars, building, rooms, seats, start, traps } from './places.ts';
+import { along, bus, cast, depart, evening, everybody, freed, hint, hits, next, rigs, stopped, target, ties } from './show.ts';
 import { stagePoint } from './machines.ts';
 import { lines } from './lines.ts';
 
@@ -12,16 +12,6 @@ const enable = (setProp: string, active = true): Action => ({ setProp, active })
 /** Runs the evening in whatever act this is. A beat's condition is asked every tick, so this one never comes true. */
 const always = { id: 'evening', when: (c: C) => (evening(c), false), actions: [] };
 const outOfDoors = (c: C) => c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
-/** Off the island, by any bridge or by water, with the last of the four close by. */
-const across = (c: C) => {
-  const four = along(c).filter((h) => h.mode === 'follow' || h.mode === 'carry');
-  return four.length === cast.length && four.every((h) => Math.hypot(h.position[0] - 147, h.position[2] - 259.5) > 50 && c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - h.position[0], p.position[2] - h.position[2]) < 16));
-};
-const aboard = (c: C) => {
-  const bus = c.vehicle('bus');
-  return !!bus && across(c) && along(c).every((h) => Math.hypot(h.position[0] - bus.position[0], h.position[2] - bus.position[2]) < 11);
-};
-
 const household: Encounter[] = [
   { id: 'ushers', contingent: 'household', units: ['manAtArms', 'levy', 'levy', 'spearman'] },
   { id: 'watch', contingent: 'household', units: ['sergeant', 'spearman', 'spearman', 'crossbowman'] },
@@ -42,7 +32,7 @@ export default {
     { vehicle: 'bus', at: [163, -36.2, 325.5], yaw: 1.7, tag: 'bus' },
     ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
-    ...cast.map((person): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: 'dressingB' })),
+    ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
     { person: 'driver', kind: 'neighbour', at: [161.5, -36.2, 322.8] },
     enable('weight', false), enable('spot', false),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
@@ -51,8 +41,8 @@ export default {
   props: [
     // Everything that hangs, turns, drops or opens. All of it works from the first minute.
     ...[0, 1, 2].map((n) => ({ id: 'fly/' + n, at: 'bar' + n, via: 'shot' as const, radius: 1.2, actions: [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)] })),
-    { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/swing', false)] },
-    { id: 'rig/deck', at: 'crank', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/deck', false)] },
+    { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/swing', false), cue('rig/swung')] },
+    { id: 'rig/deck', at: 'crank', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/deck', false), cue('rig/turned')] },
     { id: 'rig/weight', at: 'weightRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/weight', false)] },
     { id: 'lever', at: 'lever', via: 'use', radius: 2.6, actions: [{ collapse: building, panels: [traps[1]] }, cue('trap/open')] },
     ...ties.map((id, i) => ({ id, at: stagePoint(4 * (i - 1), 3, 5), via: 'shot' as const, radius: 0.55, actions: [cue('tie/cut')] })),
@@ -67,7 +57,8 @@ export default {
       id: 'queue', goal: 'The theatre', region: ['pond'], beacon: 'wings', quiet: true,
       arrive: [cue('film/playbill'), cue('play/drum')],
       population: [
-        { id: 'guests', kind: 'patrol', groups: 2, at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'westDoor'] },
+        { id: 'guests', kind: 'patrol', at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'forecourt'] },
+        { id: 'late', kind: 'stragglers', at: 'forecourt', count: [2, 3, 3, 4], units: ['levy'], pose: 'talk' },
         { id: 'ushersWest', kind: 'guard', at: areas.westDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: 1.4 },
         { id: 'ushersNorth', kind: 'guard', at: areas.northDoor.center, count: 2, units: ['levy', 'spearman'], yaw: 0 },
         { id: 'ushersSouth', kind: 'stragglers', at: areas.southDoor.center, count: 2, units: ['levy'], yaw: Math.PI },
@@ -76,7 +67,9 @@ export default {
         { id: 'mounts', kind: 'horses', at: [126, -35.8, 192], count: 2 },
         { id: 'carters', kind: 'camp', at: 'eastBank', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'porter', 'levy'], pose: 'work' },
         { id: 'fishers', kind: 'stragglers', at: [118, -35.7, 316], count: 2, units: ['levy'] },
-        { id: 'round', kind: 'patrol', groups: 2, count: [3, 4, 4, 5], route: ['southBank', 'eastBank', 'northBank', 'westBank'], units: ['sergeant', 'spearman', 'levy'] },
+        // The same way round, half a lap apart, so that they never meet.
+        { id: 'round', kind: 'patrol', at: 'southBank', count: [3, 4, 4, 5], route: ['southBank', 'eastBank', 'northBank', 'westBank'], units: ['sergeant', 'spearman', 'levy'] },
+        { id: 'roundNorth', kind: 'patrol', at: 'northBank', count: [3, 4, 4, 5], route: ['northBank', 'westBank', 'southBank', 'eastBank'], units: ['sergeant', 'spearman', 'levy'] },
       ],
       beats: [
         always,
@@ -111,7 +104,7 @@ export default {
     },
     {
       id: 'herald', goal: 'Silence the Herald', region: ['pond'],
-      beacon: (c) => { const g = c.boss('herald'); return g?.health ? 'wings' : null; },
+      beacon: target,
       arrive: [{ reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
       beats: [
         always,
@@ -119,22 +112,32 @@ export default {
         { id: 'bus', gap: 4, when: (c) => outOfDoors(c), actions: [cue('bus/horn'), lines.bus] },
       ],
       pressure: { limit: 13, rest: [18, 30], mix: household },
-      nudge: () => [lines.idleHerald],
+      nudge: (c) => [hint(c)],
       done: (c) => !c.boss('herald')?.health,
     },
     {
-      id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: (c) => c.vehicle('bus')?.position ?? 'busStop',
+      id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next,
       arrive: [cue('bus/horn'), lines.bus, cue('moment/fire'), { director: true }],
-      pressure: { limit: 15, rest: [12, 22], mix: chase },
+      pressure: { limit: 13, rest: [12, 22], mix: chase },
       beats: [
         always,
+        { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters['called'] === undefined, actions: [lines.inside] },
         { id: 'riders', when: (c) => outOfDoors(c), actions: [{ send: ['cavalry', 'cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
-        { id: 'wait', when: (c) => { c.counters['bank/wait'] = across(c) ? (c.counters['bank/wait'] ?? 0) + 1 : 0; return false; }, actions: [] },
-        // The bus comes to whichever bank they reach.
-        { id: 'round', once: false, gap: 8, when: (c) => across(c) && !aboard(c), actions: [cue('bus/comes')] },
+        { id: 'horn', once: false, when: (c) => c.elapsed % 17 > 15, actions: [cue('bus/horn')] },
+        { id: 'spare', when: (c) => c.elapsed > 1 && !bus(c), actions: [{ vehicle: 'bus', at: 'spare', yaw: 1.7, tag: 'second' }, lines.spare] },
       ],
-      nudge: () => [cue('bus/horn'), lines.idleBridge],
-      done: (c) => aboard(c) || (c.counters['bank/wait'] ?? 0) > 30 * 14,
+      nudge: (c) => (c.counters['called'] === undefined ? [lines.inside] : [cue('bus/horn'), lines.idleBridge]),
+      // All four sit in it, and somebody who came for them is there too.
+      done: (c) => { const b = bus(c); return !!b && everybody(c) && !!c.near(b.position, 14); },
+    },
+    {
+      id: 'page', region: ['pond'], beacon: () => null, quiet: true,
+      arrive: [{ director: false }, cue('film/page')],
+      beats: [
+        { id: 'goes', when: (c) => (depart(c), false), actions: [] },
+        { id: 'last', when: (c) => c.elapsed > 8.5, actions: [lines.last] },
+      ],
+      done: (c) => c.id === 'page' && c.elapsed > 14,
     },
   ],
 } satisfies Mission;

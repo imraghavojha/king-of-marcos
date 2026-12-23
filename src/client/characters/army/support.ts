@@ -270,20 +270,21 @@ export class Support {
       mesh.visible = false;
     }
   }
-  horseFallback(ctx: ClientContext, m: Parameters<Animal['add']>[0]) {
-    if (!this.horse) {
-      this.horse = new Animal(ctx, false);
-      this.shown.push(this.horse.body, this.horse.tack, this.horse.legs, this.horse.shins);
+  /** Makes the simple horses and hounds before play, so that the first one to ride in does not stop the game for its shaders. */
+  expect(ctx: ClientContext) {
+    for (const kind of ['horse', 'dog'] as const) if (!this[kind]) {
+      const a = (this[kind] = new Animal(ctx, kind === 'dog'));
+      for (const mesh of [a.body, a.tack, a.legs, a.shins]) { mesh.count = 0; mesh.visible = false; this.shown.push(mesh); }
     }
-    this.horse.add(m);
+  }
+  horseFallback(ctx: ClientContext, m: Parameters<Animal['add']>[0]) {
+    if (!this.horse) this.expect(ctx);
+    this.horse!.add(m);
   }
   add(ctx: ClientContext, m: Man, engine: number) {
     if (m.unit === 10) {
-      if (!this.dog) {
-        this.dog = new Animal(ctx, true);
-        this.shown.push(this.dog.body, this.dog.tack, this.dog.legs, this.dog.shins);
-      }
-      this.dog.add(m);
+      if (!this.dog) this.expect(ctx);
+      this.dog!.add(m);
       return;
     }
     if (m.flags & 8 || m.outfit.look.mount) {

@@ -1,6 +1,48 @@
 # Client staging
 
-The module is a presentation consumer. It never sends input, sets objectives, moves the camera, edits simulation snapshots, plays sound or draws prompts. The game owns the lifetime of the scene and reloads it on mission change.
+The module is a presentation consumer. It never sends input, sets objectives, edits simulation snapshots or plays sound. Only a scene in [film](film) may move the camera, and only on the machine that plays it. Read docs/PLAYBOOK.md first. The game owns the lifetime of the scene and reloads it on mission change.
+
+## Film
+
+A mission starts things with ordinary signals. The simulation runs on and never learns whether anybody watched.
+
+| Signal | What happens |
+|---|---|
+| `film/<id>` | The scene of that name in [film/index.ts](film/index.ts), with its own camera. Only when the signal arrives live, never after a restore or a late join |
+| `moment/<id>` | Something staged around the player, who keeps control. [moments.ts](film/moments.ts) picks the place they are most likely to look at |
+
+**Never wait for a film by counting seconds.** It can be skipped from the first frame by holding Space, E, Enter or the pad's first button, it is refused when somebody dangerous is within 12 m, and it ends when its player is hurt. Wait for a fact instead.
+
+### A scene
+
+One file with the shots, and one with the acting if a player performs in it. See [wake.ts](film/scenes/wake.ts) and [wake-acting.ts](film/scenes/wake-acting.ts).
+
+- `place` is the scene's own frame. Everything else is in metres from there, with y up from the floor.
+- `shots` start at a time in the scene, not in the shot, so a cut can fall in the middle of an action. `lens` is the height of the picture in degrees: 38 is 35 mm, 27 is 50 mm, 16 is 85 mm. `focus` is a point, `range` what stays sharp around it, `spread` how soft the rest is, `hand` how unsteady the operator.
+- `control` is when the player's keys work again. `home` is how long the camera takes to become the player's own. It may start earlier and end later, so there is no visible cut.
+- `star` is a performance by the player's own body. Keys say where hips, head, hands and feet are and which way they point. Arms and legs are solved, and breathing, drifting and eye movements are added. `weight` hands the body back to the game's animation at the end.
+- `noises` and `lines` go to `onStageSound` in [lines.ts](lines.ts), with a world position. A null means that the scene was skipped and its sounds should stop.
+- `grade` is the picture's look during the scene.
+
+### Moments
+
+`spots` are the places where it can happen. Before it starts it may move to a better one, and it starts as soon as somebody looks. After `patience` seconds it plays for the corner of the eye, or with `unseen: 'drop'` not at all. `draw` gets the frame of the scores below, so it uses the same actors, props and lights.
+
+### Quiet scenes
+
+While nobody is armed and nothing is wrong, people walk at half the stick unless they sprint, and [touch.ts](film/touch.ts) lets a hand trail along a wall or rest on a railing. `HOLDS` lists places worth touching.
+
+### Recording
+
+```sh
+node tests/stage/film.mjs --scene wake --live --walk wake --seconds 54 --out refs/shots/stage/film/opening
+tests/stage/film-stills.sh wake 0.6,3.1,8.4 --tier low
+node --test --experimental-strip-types tests/stage/film/film.test.ts
+node tests/stage/film/run.mjs scenes.test.ts
+node --experimental-strip-types tests/stage/film/route.mjs wake
+```
+
+The recorder steps the page's clock one frame at a time, so the result has its real speed however busy the machine is. `--live` uses the real mission. `route.mjs` walks the recorder's route through the real collision first.
 
 ## Cue flow
 

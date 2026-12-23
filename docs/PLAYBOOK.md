@@ -110,6 +110,10 @@ The war moves through all of it:
 
 Besides the campaign there is **Explore**: the whole town and campus, any time of day, with the army living in it.
 
+## Then the quality pass
+
+When everything stands, every part is worked on until it holds up next to The Last of Us and Kingmakers: see [QUALITY.md](QUALITY.md). Its table of looks applies from now on.
+
 ## Done means
 
 - A person who has never seen it can play it without being told anything, and would show it to a friend.

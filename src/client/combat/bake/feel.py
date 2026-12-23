@@ -1,5 +1,7 @@
 """Silent recordings of every gun against advancing men, and a strip of the frames around the first shot.
-python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'"""
+python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'
+With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
+python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
 import base64, json, subprocess as sp, sys
 from pathlib import Path
 import io
@@ -10,20 +12,25 @@ out.mkdir(parents=True, exist_ok=True)
 guns = ALL if guns == 'all' else guns
 only = '' if 'only=' in extra else 'only=render,terrain,buildings,vegetation,characters,vehicles,combat&'
 mission = '' if 'mission=' in extra else '&mission=yard'
-proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL}&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
-films, frames, log = {}, {}, (out / 'log.txt').open('w')
-for line in proc.stdout:
-    if line.startswith('PLAY frame '):
-        _, _, gun, i, mark, data = line.split()
-        data = base64.b64decode(data)
-        if gun not in films:
-            films[gun] = sp.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '60', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-i', '-', '-an', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-movflags', '+faststart', str(out / f'{gun}.mp4')], stdin=sp.PIPE)
-            print(gun, flush=True)
-        films[gun].stdin.write(data)
-        frames.setdefault(gun, []).append((mark, data))
-    else:
-        log.write(line); log.flush()
-        if line.startswith('PLAY '): print(line[:900].rstrip(), flush=True)
+for attempt in range(3):
+    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL}&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+    films, frames, log = {}, {}, (out / 'log.txt').open('w')
+    for line in proc.stdout:
+        if line.startswith('PLAY frame '):
+            _, _, gun, i, mark, data = line.split()
+            data = base64.b64decode(data)
+            if gun not in films:
+                films[gun] = sp.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '60', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-i', '-', '-an', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-movflags', '+faststart', str(out / f'{gun}.mp4')], stdin=sp.PIPE)
+                print(gun, flush=True)
+            films[gun].stdin.write(data)
+            frames.setdefault(gun, []).append((mark, data))
+        else:
+            log.write(line); log.flush()
+            if line.startswith('PLAY '): print(line[:900].rstrip(), flush=True)
+    code = proc.wait(); log.close()
+    # Several dev servers starting together can rebuild the shared module cache under each other. That says nothing about the game.
+    if films or 'PLAY gun' in (out / 'log.txt').read_text() or 'Outdated Optimize Dep' not in (out / 'log.txt').read_text(): break
+hitches = [l for l in (out / 'log.txt').read_text().splitlines() if l.startswith('PLAY hitches ')]
 for gun, film in films.items():
     film.stdin.close(); film.wait()
     shot = next((i for i, (m, _) in enumerate(frames[gun]) if 's' in m), 12)
@@ -35,6 +42,6 @@ for gun, film in films.items():
         ImageDraw.Draw(im).text((8, 6), f'{k:+d}  {k * 16.7:.0f} ms  {mark}', fill='white', stroke_width=2, stroke_fill='black')
         sheet.paste(im, (n % 4 * 640, n // 4 * 360))
     sheet.save(out / f'{gun}.jpg', quality=88)
-code = proc.wait()
 print('exit', code)
+if hitches and not hitches[0].startswith('PLAY hitches 0 '): sys.exit('Something was compiled or uploaded in the middle of a fight. See ' + str(out / 'log.txt'))
 if code: print((out / 'log.txt').read_text()[-1500:])

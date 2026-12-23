@@ -6,8 +6,7 @@ import math
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quad-kit"))
 import halls  # noqa: E402
 from halls import Block, Hall, cells  # noqa: E402,F401
 from kit import Arch, Facade, add, area2, mul  # noqa: E402,F401
@@ -24,7 +23,9 @@ def glaze(m, arch, sill, y, cols, rows, frame, pane, door=False, blind=0.0, soli
     for a, b in ((c - w, c - w + f), (c + w - f, c + w)): m.box((a, y - 0.09, sill), (b, y, top), frame, "z- z+" + (" x-" if a < c - w + 0.01 else " x+"))
     m.box((c - w + f, y - 0.09, top - f), (c + w - f, y, top), frame, "x- x+ z+"); m.box((c - w + f, y - 0.09, sill), (c + w - f, y, sill + f), frame, "x- x+ z-")
     inner = [(c - w + f, sill + f), (c + w - f, sill + f), (c + w - f, top - f), (c - w + f, top - f)]
-    m.upright(inner, y - 0.045, solid or pane); m.upright(inner, y - 0.047, solid or pane, -1)
+    if pane == "clear" and not solid:  # nothing to see but the frame and a frosted band at eye height; the panel is still glass
+        if top - sill > 2.2 and not door: [m.upright([(c - w + f, sill + 1.0), (c + w - f, sill + 1.0), (c + w - f, sill + 1.12), (c - w + f, sill + 1.12)], y - 0.045, "paint#c3d0cc@0.05", o) for o in (1, -1)]
+    else: m.upright(inner, y - 0.045, solid or pane); m.upright(inner, y - 0.047, solid or pane, -1)
     for i in range(1, cols):
         x = c - w + 2 * w * i / cols; b = 0.05 if door else 0.026
         m.box((x - b, y - 0.08, sill + f), (x + b, y - 0.01, top - f), frame, "z- z+")
@@ -36,7 +37,7 @@ def glaze(m, arch, sill, y, cols, rows, frame, pane, door=False, blind=0.0, soli
             a, b = c - w + 2 * w * i / cols + 0.08, c - w + 2 * w * (i + 1) / cols - 0.08
             m.box((a, y - 0.07, sill + 0.05), (b, y - 0.02, sill + 0.28), frame, "z- x- x+")
             for o in (0.0, -0.13): m.box((a, y - 0.02 + o, sill + 1.0), (b, y + 0.04 + o, sill + 1.06), STEEL, "x- x+")
-    if blind: m.upright([(c - w + f, top - (top - sill) * blind), (c + w - f, top - (top - sill) * blind), (c + w - f, top - f), (c - w + f, top - f)], y - 0.1, "canvas#cfd3cc@0.1")
+    if blind: m.upright([(c - w + f, top - (top - sill) * blind), (c + w - f, top - (top - sill) * blind), (c + w - f, top - f), (c - w + f, top - f)], y - 0.043, "paint#97a59f@0.05")
 
 
 _old, halls.glaze = halls.glaze, glaze
@@ -104,11 +105,11 @@ def pieces(kit, inside, name, ring, z, thick, build, storey, over, under, kind="
     return made
 
 
-def slab4(kit, inside, name, corners, z, thick, build, storey, over, under, edge, **more):
+def slab4(kit, room, name, corners, z, thick, build, storey, over, under, edge, **more):
     """One panel over four corners in any direction."""
     xs, ys = [p[0] for p in corners], [p[1] for p in corners]; box = (min(xs), min(ys), max(xs), max(ys))
     if area2(corners) < 0: corners = corners[::-1]
-    p = kit.slab(name, *box, z, thick, build, storey, over, under, outline=corners, edge=edge, **more); inside.floors.append((*box, z, p))
+    p = kit.slab(name, *box, z, thick, build, storey, over, under, outline=corners, edge=edge, **more); room.floors.append((*box, z, p))
     return p
 
 
@@ -121,12 +122,12 @@ def switchback(hall, name, F, u, v, z0, z1, storey, turn=1, wide=1.5, landing=1.
     b = hall.inside; rise = (z1 - z0) / 2; run = rise / math.tan(math.radians(slope)); off = wide / 2 + 0.06; zm = z0 + rise
     look = {"tread": tread, "riser": side, "build": "steelDeck", "rail": rail}
     b.stairs(f"{name}.a", F(u - off * turn, v, z0), F(u - off * turn, v + run, zm), wide, storey, under=side, open_sides=(-turn,), **look)
-    posts = []
+    posts, key = [], (round(F.angle, 3), round(u, 2), round(v, 2)); stack = hall.__dict__.setdefault("landings", {}); below = stack.get(key); foot = below[0] if below and below[0] < z0 else z0  # posts of an upper flight stand on the landing under it
     for i, (x, y) in enumerate(((u - off - wide / 2 + 0.1, v + run + 0.12), (u + off + wide / 2 - 0.1, v + run + 0.12), (u - off - wide / 2 + 0.1, v + run + landing - 0.12), (u + off + wide / 2 - 0.1, v + run + landing - 0.12))):
-        p = F(x, y); q = hall.kit.panel(f"{name}.p{i}", "column", "steelColumn", (*p, (z0 + zm - 0.2) / 2), F.angle, 0, (0.12, zm - 0.2 - z0, 0.12), storey); posts.append(q.name)
-        q.mesh(None, True).box((-0.06, -0.06, -(zm - 0.2 - z0) / 2), (0.06, 0.06, (zm - 0.2 - z0) / 2), DARKSTEEL, "z- z+")
+        p = F(x, y); q = hall.kit.panel(f"{name}.p{i}", "column", "steelColumn", (*p, (foot + zm - 0.2) / 2), F.angle, 0, (0.12, zm - 0.2 - foot, 0.12), storey, supports=below[1] if below and foot == below[0] else None); posts.append(q.name)
+        q.mesh(None, True).box((-0.06, -0.06, -(zm - 0.2 - foot) / 2), (0.06, 0.06, (zm - 0.2 - foot) / 2), DARKSTEEL, "z- z+")
     a, c, e, g = F(u - off - wide / 2, v + run), F(u + off + wide / 2, v + run), F(u + off + wide / 2, v + run + landing), F(u - off - wide / 2, v + run + landing)
-    p = slab4(hall.kit, b, f"{name}.land", [a, c, e, g], zm, 0.2, "slab", storey + 1, tread, side, side, supports=",".join(posts))
+    p = slab4(hall.kit, b, f"{name}.land", [a, c, e, g], zm, 0.2, "slab", storey + 1, tread, side, side, supports=",".join(posts)); stack[key] = (zm, p.name)
     b.stairs(f"{name}.b", F(u + off * turn, v + run, zm), F(u + off * turn, v, z1), wide, storey + 1, under=side, open_sides=(-turn,), supports=p.name, **look)
     return zm, F(u, v + run + landing / 2, zm)
 
@@ -136,13 +137,13 @@ def well(u, v, z0, z1, wide=1.5, landing=1.6, slope=34.0):
     run = (z1 - z0) / 2 / math.tan(math.radians(slope)); return (u - wide - 0.08, v, u + wide + 0.08, v + run + landing + 0.02)
 
 
-def flight(hall, name, foot, head, wide, storey, glass=(1, -1), landing=1.2, tread="granite#bdb9ae@0.1", supports=None):
+def flight(hall, name, foot, head, wide, storey, glass=(1, -1), landing=1.2, tread="granite#bdb9ae@0.1", supports=None, base=None):
     """A straight stair with a landing halfway, open risers, glass sides and an oak handrail: the one in Ingram's lobby."""
     b = hall.inside; d = (head[0] - foot[0], head[1] - foot[1]); l = math.hypot(*d); d = (d[0] / l, d[1] / l); zm = (foot[2] + head[2]) / 2; run = (l - landing) / 2; n = (-d[1], d[0])
     p1, p2 = (foot[0] + d[0] * run, foot[1] + d[1] * run, zm), (foot[0] + d[0] * (run + landing), foot[1] + d[1] * (run + landing), zm); w = wide / 2; posts = []
     for i, (p, o) in enumerate(((p1, 1), (p1, -1), (p2, 1), (p2, -1))):
-        s = 0.25 if i < 2 else -0.25; x, y = p[0] + d[0] * s + n[0] * o * (w - 0.2), p[1] + d[1] * s + n[1] * o * (w - 0.2); h = zm - 0.25 - foot[2]
-        q = hall.kit.panel(f"{name}.p{i}", "column", "steelColumn", (x, y, foot[2] + h / 2), 0, 0, (0.14, h, 0.14), storey, supports=supports); posts.append(q.name); q.mesh((x, y, foot[2]), True).tube((0, 0, 0), (0, 0, h), 0.07, STEEL, 10, caps=False)
+        s = 0.25 if i < 2 else -0.25; x, y = p[0] + d[0] * s + n[0] * o * (w - 0.2), p[1] + d[1] * s + n[1] * o * (w - 0.2); z0 = foot[2] if base is None else base; h = zm - 0.25 - z0
+        q = hall.kit.panel(f"{name}.p{i}", "column", "steelColumn", (x, y, z0 + h / 2), 0, 0, (0.14, h, 0.14), storey if base is None else 0, supports=supports); posts.append(q.name); q.mesh((x, y, z0), True).tube((0, 0, 0), (0, 0, h), 0.07, STEEL, 10, caps=False)
     c = [(p1[0] + n[0] * w, p1[1] + n[1] * w), (p1[0] - n[0] * w, p1[1] - n[1] * w), (p2[0] - n[0] * w, p2[1] - n[1] * w), (p2[0] + n[0] * w, p2[1] + n[1] * w)]
     land = slab4(hall.kit, b, f"{name}.land", c, zm, 0.25, "slab", storey + 1, tread, "paint#cfccc4@0.1", DARKSTEEL, supports=",".join(posts))
     for tag, a, e, st, sup in (("a", foot, p1, storey, supports), ("b", p2, head, storey + 1, land.name)):
@@ -216,7 +217,7 @@ def arches(shell, name, a, b, spots, half, spring, lo, hi, foot, thick, wall, st
 
 def tables(F, m, u, v, z, w=1.5, d=0.62, h=0.74, top=TOPS):
     F.box(m, (u - w / 2, v - d / 2, z + h - 0.035), (u + w / 2, v + d / 2, z + h), top)
-    for s in (-1, 1): F.box(m, (u + s * (w / 2 - 0.16) - 0.025, v - 0.03, z + 0.04), (u + s * (w / 2 - 0.16) + 0.025, v + 0.03, z + h - 0.035), GREY, "z- z+"); F.box(m, (u + s * (w / 2 - 0.16) - 0.03, v - d / 2 + 0.03, z), (u + s * (w / 2 - 0.16) + 0.03, v + d / 2 - 0.03, z + 0.045), GREY, "z-")
+    for s in (-1, 1): F.box(m, (u + s * (w / 2 - 0.16) - 0.012, v - 0.04, z + 0.04), (u + s * (w / 2 - 0.16) + 0.012, v + 0.04, z + h - 0.035), GREY, "z- z+ y- y+"); F.box(m, (u + s * (w / 2 - 0.16) - 0.03, v - d / 2 + 0.03, z), (u + s * (w / 2 - 0.16) + 0.03, v + d / 2 - 0.03, z + 0.045), GREY, "z- y- y+")
 
 
 def chair(F, m, u, v, z, turn=0.0, shell="paint#50565c@0.1", pad="canvas#77694a@0.2"):
@@ -224,7 +225,8 @@ def chair(F, m, u, v, z, turn=0.0, shell="paint#50565c@0.1", pad="canvas#77694a@
     G = Frame(*F(u, v), F.angle + turn)
     G.box(m, (-0.22, -0.2, z + 0.42), (0.22, 0.22, z + 0.46), pad, "z-"); m.face([G(-0.21, 0.2, z + 0.5), G(0.21, 0.2, z + 0.5), G(0.19, 0.29, z + 0.86), G(-0.19, 0.29, z + 0.86)], shell, G.way(0, -1, 0.2)); m.face([G(-0.21, 0.21, z + 0.5), G(0.21, 0.21, z + 0.5), G(0.19, 0.3, z + 0.86), G(-0.19, 0.3, z + 0.86)], shell, G.way(0, 1, -0.2))
     for s in (-0.2, 0.2):
-        for a, b in ((-0.2, -0.24), (0.2, 0.27)): m.beam(G(s, a, z + 0.42), G(s, b, z), 0.022, 0.022, GREY, up=(1, 0, 0), caps=False)
+        for a, b in ((-0.2, -0.24), (0.2, 0.27)):
+            for o in (1, -1): m.face([G(s, a - 0.014, z + 0.42), G(s, a + 0.014, z + 0.42), G(s, b + 0.014, z), G(s, b - 0.014, z)], GREY, G.way(o, 0))
 
 
 def round_table(F, m, u, v, z, r=0.9, top="planks#8a817a@0.1", seats=6):
@@ -262,10 +264,10 @@ def workbench(hall, name, F, u0, v0, u1, v1, z, storey, top="planks#a5835c@0.2",
     c = F((u0 + u1) / 2, (v0 + v1) / 2); w, d = abs(u1 - u0), abs(v1 - v0)
     p = hall.kit.panel(name, "parapet", build, (*c, z + h / 2), F.angle, 0, (w, h, d), storey, set=set_); m = p.mesh(None, True)
     m.box((-w / 2, -d / 2, h / 2 - 0.05), (w / 2, d / 2, h / 2), top); m.box((-w / 2 + 0.04, -d / 2 + 0.05, -h / 2 + 0.08), (w / 2 - 0.04, d / 2 - 0.05, h / 2 - 0.05), body, "z+ z-")
-    n = max(1, round(w / 0.8))
+    n = max(1, round(w / 1.3))
     for o in (1, -1):
         for i in range(1, n): x = -w / 2 + w * i / n; m.upright([(x - 0.008, -h / 2 + 0.1), (x + 0.008, -h / 2 + 0.1), (x + 0.008, h / 2 - 0.07), (x - 0.008, h / 2 - 0.07)], (d / 2 - 0.046) * o, "paint#222326@0.1", o)
-        for i in range(n): x = -w / 2 + w * (i + 0.5) / n; m.box((x - 0.1, min((d / 2 - 0.05) * o, (d / 2 - 0.02) * o), h / 2 - 0.16), (x + 0.1, max((d / 2 - 0.05) * o, (d / 2 - 0.02) * o), h / 2 - 0.13), STEEL)
+        for i in range(n): x = -w / 2 + w * (i + 0.5) / n; m.upright([(x - 0.12, h / 2 - 0.17), (x + 0.12, h / 2 - 0.17), (x + 0.12, h / 2 - 0.14), (x - 0.12, h / 2 - 0.14)], (d / 2 - 0.04) * o, STEEL, o)
     if stuff: stuff(m, w, d, h / 2)
     return p
 

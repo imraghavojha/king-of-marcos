@@ -18,7 +18,7 @@ Eighteen people are still inside the student centre. One bus runs. A siege tower
 
 **Three ways to the loop.** Through: main doors, information desk, vault stair, level 3 doors. Under: amphitheatre, Georgy's, the back door to Matthews Street, round Jackson. Around: up the Mall, into the garage, out over any deck. The covered gallery joins the first and the third.
 
-**The set piece you start.** The bus has a recovery hook on a cable. Take it to the foot of the tower, hang it in, and somebody drives. Or climb above it: from the top deck the brake pin is in plain view. Or the launcher on the top deck. It never starts by itself, but every minute it stands there more climbers come off it.
+**The set piece you start.** The bus has a recovery hook on a cable. Take it to the foot of the tower, hang it in, and somebody drives. Or climb above it: from the top deck the brake pin is in plain view. Or the launcher on the top deck. The rope tightens for a second and a half, the tower leans, and it goes over into its own men, in view of the whole queue (numbers from docs/references/war-films.md, 2). Bullets do nothing: its hide is soaked. The driver starts the pull if nobody sits at the wheel. While it stands, more climbers come off it every 24 seconds.
 
 **Film.** Opening, 14 s: rain on the Mall, four people under the breezeway, one counts the seconds between three horn blasts. Ends in the walk, without a cut. Closing, 18 s: the bus stops, the engine is switched off, and you hear the rain for the first time. The driver counts people down the steps with one finger. One seat has a bag on it.
 
@@ -38,4 +38,4 @@ Looters with a cart system in the food court and the shop. A cooking fire under 
 | walk to Tower Hall | riders. The bus follows by itself |
 
 ## Four players
-Three groups, three directions: split up. The hook needs one on the ground and one at the wheel; alone, the driver does it when you wave.
+Three groups, three directions: split up. The hook needs one on the ground and one at the wheel; alone, the driver does it.

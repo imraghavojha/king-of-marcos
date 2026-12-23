@@ -1,5 +1,6 @@
 import { Detour } from './detour.ts';
 import { Storeys } from './floors.ts';
+import { Field, type Land } from './land.ts';
 import type { World } from './world.ts';
 import type { Army } from './state.ts';
 import { LIMIT } from './state.ts';
@@ -15,9 +16,9 @@ export class Flow {
   z = 0;
   y = 0;
   revision = -1;
-  cost = new Int16Array(N * N);
+  cost: Int16Array = new Int16Array(N * N);
   queue = new Uint16Array(N * N);
-  parent = new Uint16Array(N * N);
+  parent: Uint16Array | Int32Array = new Uint16Array(N * N);
   private shutX = 0;
   private shutZ = 0;
   private shut = 0;
@@ -30,7 +31,50 @@ export class Flow {
     this.revision = -1;
   }
   private half = 0;
+  private land?: Land;
+  /** Which of eight ticks is his to look at what broke. */
+  turn = 0;
+  field?: Field;
+  private at: [number, number, number] = [0, 0, 0];
+  /** On the ground of a mission with a map the ways are already known. Only the distances are new. */
+  private onLand(world: World, land: Land, x: number, y: number, z: number) {
+    const at = this.at,
+      u = Math.floor(x),
+      v = Math.floor(z),
+      h = Math.round(y * 2) / 2;
+    if (this.land === land && at[0] === u && at[1] === h && at[2] === v) {
+      if (this.revision === land.revision) return;
+      // Something broke, but the player stands still. In a shoot-out that is every tick, so the fields take turns.
+      if (land.tick % 8 !== this.turn && this.revision >= 0) return;
+      if (!land.touched(x, z, 34, this.revision)) {
+        this.revision = land.revision;
+        return;
+      }
+    }
+    this.land = land;
+    this.at = [u, h, v];
+    this.revision = land.revision;
+    let start = land.at(x, y, z, 0.91);
+    if (start < 0) {
+      // His square lies in a wall or on a table. Take the closest one on his side of it.
+      let best = 9;
+      for (let a = -2; a <= 2; a++)
+        for (let b = -2; b <= 2; b++) {
+          const j = land.at(u + a + 0.5, y, v + b + 0.5, 1.3);
+          if (j < 0) continue;
+          const d = (land.x[j] - x) ** 2 + (land.z[j] - z) ** 2;
+          if (d >= best || world.covered(x, y + 1.2, z, land.x[j], land.y[j] + 1.2, land.z[j])) continue;
+          best = d;
+          start = j;
+        }
+    }
+    this.field ??= new Field();
+    this.field.fill(land, start, x, z, this.shutX, this.shutZ, this.shut);
+    this.cost = this.field.cost;
+    this.parent = this.field.parent;
+  }
   update(world: World, x: number, y: number, z: number) {
+    if (world.land) return this.onLand(world, world.land, x, y, z);
     const px = (Math.floor(x * 2) + 0.5) / 2,
       pz = (Math.floor(z * 2) + 0.5) / 2,
       half = px * 4096 + pz;
@@ -83,6 +127,10 @@ export class Flow {
     }
   }
   distance(x: number, y: number, z: number) {
+    if (this.land) {
+      const m = this.land.at(x, y, z, 0.91);
+      return m < 0 ? -1 : this.cost[m];
+    }
     const u = Math.floor(x) - this.x,
       v = Math.floor(z) - this.z;
     if (u < 1 || u >= N - 1 || v < 1 || v >= N - 1) return -1;
@@ -91,6 +139,19 @@ export class Flow {
     return m < 0 ? -1 : this.cost[m];
   }
   next(x: number, z: number, world?: World, y = 0) {
+    if (this.land) {
+      const { land, cost } = this,
+        m = land.at(x, y, z, 0.91);
+      if (m >= 0 && cost[m] >= 0) return cost[m] ? this.parent[m] : -1;
+      // He straddles the edge of something. Any square he can step to will do.
+      let best = -1;
+      for (let k = 0; k < 4; k++) {
+        const c = land.at(x + (k < 2 ? 1 - k * 2 : 0), y, z + (k > 1 ? 5 - k * 2 : 0), 0.91);
+        if (c < 0 || cost[c] < 0 || (best >= 0 && cost[c] >= cost[best])) continue;
+        if (!world?.covered(x, y + 1, z, land.x[c], y + 1, land.z[c])) best = c;
+      }
+      return best;
+    }
     const u = Math.floor(x) - this.x,
       v = Math.floor(z) - this.z;
     if (u < 1 || u >= N - 1 || v < 1 || v >= N - 1) return -1;
@@ -124,16 +185,57 @@ export class Flow {
     return best;
   }
   tx(i: number) {
+    if (this.land) return this.land.x[i];
     return this.x + (i % N) + 0.5;
   }
   tz(i: number) {
+    if (this.land) return this.land.z[i];
     return this.z + Math.floor((i % (N * N)) / N) + 0.5;
   }
 }
+const flow = (turn: number) => Object.assign(new Flow(), { turn });
+const WIDE = 120;
+interface Wide {
+  field: Field;
+  square: number;
+  land?: Land;
+}
 export class Crowd {
+  private wide: Wide[] = [];
+  private coming: Wide[] = [];
+  private spread(slot: Wide, land: Land, square: number, most: number) {
+    // A wall that falls meanwhile is only seen by the next one, four seconds later at most.
+    if (slot.square !== square || slot.land !== land) {
+      slot.square = square;
+      slot.land = land;
+      slot.field.fill(land, square, square < 0 ? 0 : land.x[square], square < 0 ? 0 : land.z[square], 0, 0, 0, WIDE, most);
+    } else slot.field.go(land, most);
+  }
+  private slot = (): Wide => ({ field: new Field(), square: -2 });
+  /** The ways from everywhere within 120 m to where a player was a few seconds ago. */
+  far(land: Land, k: number, square: number) {
+    const w = (this.wide[k] ??= this.slot());
+    this.spread(w, land, square, Infinity);
+    return w.field;
+  }
+  /** Works on the next wide field, a slice per tick. The old one stays in use meanwhile. */
+  prepare(land: Land, k: number, square: number) {
+    this.spread((this.coming[k] ??= this.slot()), land, square, 1500);
+  }
+  swap(k: number) {
+    [this.wide[k], this.coming[k]] = [this.coming[k] ?? this.slot(), this.wide[k] ?? this.slot()];
+  }
   refuge = new Flow();
   routeCost(w: World, k: number, p: readonly number[], x: number, y: number, z: number) {
     const d = Math.sqrt((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2);
+    if (w.land) {
+      // Steps go along the grid and are longer than the way of a man who cuts across.
+      if (d > 31) return d + 12;
+      const f = this.flows[k];
+      f.update(w, p[0], p[1], p[2]);
+      const cost = f.distance(x, y, z);
+      return cost < 0 ? Infinity : Math.max(d, cost * 0.8);
+    }
     if (
       (!w.boxes.length && !w.lot) ||
       (Math.abs(p[1] - y) < Math.max(0.9, d * 0.45) && !w.covered(x, y + 1, z, p[0], p[1] + 1, p[2]))
@@ -145,8 +247,8 @@ export class Crowd {
     const cost = f.distance(x, y, z);
     return cost < 0 ? Infinity : Math.max(d, cost);
   }
-  flows = [new Flow(), new Flow(), new Flow(), new Flow()];
-  flanks = [new Flow(), new Flow(), new Flow(), new Flow()];
+  flows = [0, 1, 2, 3].map(flow);
+  flanks = [4, 5, 6, 7].map(flow);
   buckets = new Int16Array(65536);
   links = new Int16Array(LIMIT);
   density = new Uint16Array(65536);
@@ -185,7 +287,8 @@ export class Crowd {
     this.links[i] = this.buckets[cell];
     this.buckets[cell] = i;
   }
-  avoid(a: Army, i: number, x: number, z: number) {
+  /** apart: the distance men like to keep. 0.86 in a press, more in a loose mass. */
+  avoid(a: Army, i: number, x: number, z: number, apart = 0.86) {
     const b = a.view,
       u = Math.floor(x),
       v = Math.floor(z);
@@ -199,8 +302,8 @@ export class Crowd {
           const du = x - b.x[j],
             dv = z - b.z[j],
             d = du * du + dv * dv;
-          if (d >= 0.73) continue;
-          const f = Math.min(8, 0.86 / Math.sqrt(d + 0.001) - 1);
+          if (d >= apart * apart) continue;
+          const f = Math.min(8, apart / Math.sqrt(d + 0.001) - 1);
           dx += du * f;
           dz += dv * f;
           if (!d) dx += i < j ? -0.35 : 0.35;

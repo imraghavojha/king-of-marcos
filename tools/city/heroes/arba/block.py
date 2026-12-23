@@ -290,6 +290,10 @@ class Block(Place):
     def slider(self, name, k, a, b, s, n):
         self.fill_panel(name + "g", name, "slider", blind=[0.0, 1.0, 0.0][k % 3])
 
+    def balcony_things(self, name):
+        """False where a flat brings its own."""
+        return True
+
     def balcony(self, name, a, b, n, s):
         """Dark steel balcony on brackets, or the little metal canopy over the ground-floor patio."""
         L = math.dist(a, b)
@@ -320,6 +324,8 @@ class Block(Place):
         self.rail(name + "q", at(W, D - 0.06), at(W, 0.03), z, s, supports=deck)
         k = self.count
         m = M().place(mid[0], mid[1], z, turn)
+        if not self.balcony_things(name):
+            return
         if k % 3 == 0:
             for x in (-0.8, 0.7):
                 m.box((x - 0.22, -0.3, 0.38), (x + 0.22, 0.15, 0.42), "paint#3d3a37")
@@ -804,6 +810,8 @@ class Block(Place):
         for lamp in self.lights:
             lamp["panel"] = ids[lamp.pop("owner")]
         (self.folder / "names.json").write_text(json.dumps(ids, separators=(",", ":")) + "\n")
+        import dress
+        dress.write(self, ids)
         info = self.info
         data = dict(slug=info["slug"], origin=info["origin"], yaw=info["yaw"], volumes=getattr(self, "volumes", {}), zones=getattr(self, "zones", {}), lights=self.lights)
         (self.folder / "fixtures.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")

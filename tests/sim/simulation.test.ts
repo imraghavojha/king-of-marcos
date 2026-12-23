@@ -271,7 +271,10 @@ test('thin walls route a squad to an end of the barricade without clipping', () 
     const b = g.s.army.view;
     for (let i = 0; i < 8; i++) assert.ok(!g.world.blocked(b.x[i], b.y[i], b.z[i], 0.25, 1.6));
   }
-  assert.ok(g.s.army.view.z.every((z) => z > -3.4));
+  // Round it, or far enough out to one side to see over to the player.
+  const v = g.s.army.view,
+    q = g.s.players[0].position;
+  for (let i = 0; i < 8; i++) assert.ok(v.z[i] > -3.4 || !g.world.covered(v.x[i], 1.6, v.z[i], q[0], 1.4, q[2]), `man ${i}`);
 });
 test('a spent checkpoint restores geometry, guns and weather without losing the restore event', () => {
   const g = new Game(config(), {

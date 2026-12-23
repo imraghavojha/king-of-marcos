@@ -344,17 +344,18 @@ const KITS: Record<UnitId, Kit> = {
 };
 
 /** How a contingent changes the ordinary units. An entry replaces the unit's own choice with the given chance. */
-interface Habit { chance: number; helmet: Weighted<Helmet>; over?: Weighted<Over>; body?: Weighted<BodyArmor>; crest: number; cloak: number; barefoot: number; lamp: number; rough: number }
+interface Habit { chance: number; helmet: Weighted<Helmet>; over?: Weighted<Over>; body?: Weighted<BodyArmor>; /** For men whose unit leaves the back free. */ pack?: Weighted<Pack>; crest: number; cloak: number; barefoot: number; lamp: number; rough: number }
 const HABITS: Record<Contingent, Habit> = {
-  pilgrims: { chance: 0.65, helmet: [['pilgrimHat', 5], ['none', 4], ['hood', 3], ['bandage', 2]], over: [['none', 4], ['mattress', 1]], body: [['tunic', 7], ['gambeson', 2]], crest: 0, cloak: 0.12, barefoot: 0.75, lamp: 0, rough: 0.15 },
-  redBoar: { chance: 0.6, helmet: [['kettle', 5], ['sallet', 5], ['none', 1]], body: [['coatOfPlates', 5], ['gambeson', 4]], crest: 0.25, cloak: 0, barefoot: 0, lamp: 0, rough: 0.05 },
-  orsola: { chance: 0.5, helmet: [['openBascinet', 5], ['nasal', 4]], over: [['surcoat', 1]], crest: 0.8, cloak: 0.45, barefoot: 0, lamp: 0, rough: -0.1 },
-  guild: { chance: 0.6, helmet: [['leatherHood', 5], ['cap', 3], ['skullcap', 3]], over: [['apron', 1]], crest: 0, cloak: 0, barefoot: 0, lamp: 0.15, rough: 0.12 },
-  lantern: { chance: 0.9, helmet: [['hood', 1]], over: [['scapular', 1]], body: [['mail', 5], ['robe', 4]], crest: 0, cloak: 0.25, barefoot: 0, lamp: 0.7, rough: -0.1 },
-  household: { chance: 0.4, helmet: [['openBascinet', 5], ['bascinet', 2], ['great', 1]], over: [['surcoat', 1]], crest: 0.6, cloak: 0.5, barefoot: 0, lamp: 0, rough: -0.2 },
+  // Read from the skyline: straw brims and bedrolls, red coats under kettle brims, tall crests and cloaks, ladders and aprons, hoods and lamps.
+  pilgrims: { chance: 0.85, helmet: [['pilgrimHat', 8], ['none', 3], ['hood', 3], ['bandage', 2]], over: [['none', 4], ['mattress', 1]], body: [['tunic', 7], ['gambeson', 2]], pack: [['bedroll', 5], ['none', 5]], crest: 0, cloak: 0.12, barefoot: 0.8, lamp: 0, rough: 0.15 },
+  redBoar: { chance: 0.75, helmet: [['kettle', 8], ['sallet', 3], ['none', 1]], over: [['tabard', 7], ['none', 2]], body: [['coatOfPlates', 5], ['gambeson', 4]], crest: 0.25, cloak: 0, barefoot: 0, lamp: 0, rough: 0.05 },
+  orsola: { chance: 0.75, helmet: [['openBascinet', 6], ['nasal', 3]], over: [['surcoat', 1]], crest: 1, cloak: 0.8, barefoot: 0, lamp: 0, rough: -0.1 },
+  guild: { chance: 0.85, helmet: [['leatherHood', 7], ['cap', 2], ['skullcap', 2]], over: [['apron', 1]], pack: [['ladder', 3], ['rope', 3], ['potSack', 2], ['none', 3]], crest: 0, cloak: 0, barefoot: 0, lamp: 0.15, rough: 0.12 },
+  lantern: { chance: 0.95, helmet: [['hood', 1]], over: [['scapular', 1]], body: [['mail', 5], ['robe', 4]], pack: [['lanternPole', 4], ['none', 5]], crest: 0, cloak: 0.25, barefoot: 0, lamp: 0.7, rough: -0.1 },
+  household: { chance: 0.7, helmet: [['openBascinet', 5], ['bascinet', 2], ['great', 1]], over: [['surcoat', 1]], crest: 0.6, cloak: 0.5, barefoot: 0, lamp: 0, rough: -0.2 },
 };
 const CREST_FOR: Record<Contingent, Weighted<Crest>> = {
-  pilgrims: [['none', 1]], redBoar: [['horns', 1], ['feather', 3]], orsola: [['plume', 4], ['horsehair', 6]], guild: [['none', 1]], lantern: [['none', 1]], household: [['plume', 3], ['fan', 3]],
+  pilgrims: [['none', 1]], redBoar: [['horns', 1], ['feather', 3]], orsola: [['plume', 4], ['horsehair', 6]], guild: [['none', 1]], lantern: [['none', 1]], household: [['plume', 1], ['fan', 5]],
 };
 const METAL_HATS = new Set<Helmet>(['kettle', 'sallet', 'nasal', 'openBascinet', 'bascinet', 'great', 'skullcap']);
 
@@ -453,7 +454,8 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
   const grey = clamp01((age - 0.45) * 1.7) * (0.6 + r(48) * 0.4);
   const crested = METAL_HATS.has(helmet) && helmet !== 'skullcap' && (armored || name === 'sergeant' || name === 'manAtArms') && r(49) < habit.crest * (armored || name === 'sergeant' ? 1 : 0.35);
   const [tall, wide] = kit.size ?? [0, 0];
-  const pack = kit.pack ? pick(kit.pack, r(50)) : 'none';
+  let pack = kit.pack ? pick(kit.pack, r(50)) : 'none';
+  if (footman && pack === 'none' && habit.pack && held !== 'banner' && r(61) < habit.chance) pack = pick(habit.pack, r(62));
   const look: Look = {
     unit: name, boss: null, contingent: house.contingent, stage, houseIndex, house,
     helmet, crest: crested ? pick(CREST_FOR[house.contingent], r(51)) : 'none', body, over, pads,

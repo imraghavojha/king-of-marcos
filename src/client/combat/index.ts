@@ -29,7 +29,6 @@ export class Combat implements ClientModule {
   private ctx!:ClientContext;
   private models!:Armory;
   fx!:Effects;
-  private coldEffects?: T.Mesh[];
   flights!:Flights;
   hazards!:Hazards;
   private readonly input={seq:0,buttons:0,moveX:0,moveY:0,yaw:0,pitch:0,weaponSlot:0};
@@ -67,9 +66,7 @@ export class Combat implements ClientModule {
       };
     }
     await initLighting(ctx);
-    const first = ctx.scene.children.length;
     this.fx=new Effects(ctx);
-    if (ctx.level && ctx.draw) this.coldEffects = ctx.scene.children.slice(first).filter((o): o is T.Mesh => o instanceof T.Mesh);
     this.hazards=new Hazards(ctx,this.fx);
     prediction(ctx).echo=e=>this.confirm(e);
 
@@ -77,6 +74,8 @@ export class Combat implements ClientModule {
     this.models=await loadModels(ctx);
     await this.fx.ready;
     this.flights=new Flights(ctx,this.models);
+    // The pools are in the scene already. Weapons only enter it in somebody's hands, so the renderer is told about them.
+    lighting(ctx)?.render.prepare(...Object.values(this.models));
     services.set(ctx,this);
     if(ctx.params.has('only') && ctx.params.has('combatLoad')) {
       this.benchmark=(await import('./bake/load.ts')).load(this,ctx);
@@ -165,6 +164,7 @@ export class Combat implements ClientModule {
         if(e.kind==='grenade')this.released=undefined;
         break;
       case 'soldierHit':
+        if (e.armor!=='deflect') this.fx.tell('flesh',e.position,this.fx.targetScale());
         if (e.armor!=='deflect') this.fx.wounds.hit(e,this.shotSeed+e.soldier,this.fx.targetScale());
         this.range?.react(e.soldier,this.fx.targetScale());
         if (this.shooter===ctx.transport.playerId && this.shotAge<.075) {
@@ -245,17 +245,6 @@ export class Combat implements ClientModule {
     this.specialists.update(dt,!this.range);
     this.flights.update(dt,this.fx.particles);
     this.fx.update(dt);
-    // Visit the real opaque and transparent pipelines before the first blast.
-    // Empty draw ranges compile the materials without showing any pool contents.
-    if (this.coldEffects) {
-      for (const mesh of this.coldEffects) if (!mesh.visible) {
-        const { start, count } = mesh.geometry.drawRange;
-        mesh.geometry.setDrawRange(0, 0);
-        mesh.visible = true;
-        queueMicrotask(() => { mesh.visible = false; mesh.geometry.setDrawRange(start, count); });
-      }
-      this.coldEffects = undefined;
-    }
     this.loose?.update(dt);
   }
 }

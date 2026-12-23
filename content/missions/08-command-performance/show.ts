@@ -4,7 +4,7 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, follow, land, lit, spin, SPIN, stagePoint, STAGE, swing, SWING, wander, X, Z } from './machines.ts';
-import { areas, traps } from './places.ts';
+import { areas, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 
 // The whole evening runs from here, every tick, in every act. Nothing in it asks what the party did before, only what is
@@ -25,6 +25,15 @@ export const minute = (c: C) => (c.counters['play/stopped'] === undefined ? ((c.
 export const stopped = (c: C) => c.counters['play/stopped'] !== undefined;
 const off = (c: C, i: number) => c.counters['off/' + i] !== undefined;
 export const freed = (c: C) => cast.every((_, i) => off(c, i));
+/** On the stage, in the seats or on the galleries above them. The drum and the laughter cover everything else. */
+export const inHall = (p: { health: number; position: Vec3 }) => {
+  const [u, v] = across(p.position[0], p.position[2]);
+  return p.health > 0 && Math.abs(u) < 10 && v > -6 && v < 13 && p.position[1] > STAGE - 0.9;
+};
+const onBoards = (p: { health: number; position: Vec3 }) => {
+  const [u, v] = across(p.position[0], p.position[2]);
+  return p.health > 0 && Math.abs(u) < 5.4 && v > -4 && v < 5.5 && Math.abs(p.position[1] - STAGE) < 0.9;
+};
 /** In the actors' coats with empty hands. Nobody in the house looks twice. */
 export const disguised = (c: C) => c.counters['cast/coats'] !== undefined && host(c).s.weaponsLowered && !stopped(c);
 
@@ -48,7 +57,8 @@ export function stop(c: C, quietly = false) {
 
 function perform(c: C) {
   const g = host(c), t = minute(c);
-  mark(c, 'play/began');
+  // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
+  if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 13.5 * 30; c.counters['play/line'] = 0; }
   let at = areas.wingR.center as Vec3, last = at, k = 0, beat = 0;
   scene.forEach((s, n) => { if (t >= s.from) { last = n ? (areas[scene[n - 1].at].center as Vec3) : (areas.wingR.center as Vec3); at = areas[s.at].center as Vec3; k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
   if (scene[beat].line && t >= scene[beat].to && c.counters['play/line'] !== beat) { c.counters['play/line'] = beat; c.act(scene[beat].line!); c.act({ signal: 'play/beat' + beat }); }
@@ -86,18 +96,59 @@ function trapdoors(c: C) {
   }
 }
 
-/** He is beaten by his own theatre. Any machine counts, twice at most, and four make an end of him. */
+/**
+ * He is beaten by his own theatre, and he learns. A machine that has hit him once does not hit him again, unless too few
+ * others are left to finish it: flats, trap and curtain only fall once, and somebody may have wasted them.
+ */
 const ENOUGH = 4, FULL = 5000;
 export const hits = (c: C) => c.counters['herald/hits'] ?? 0;
+/** What can still fall, turn or swing, with the place on the stage that belongs to it, and what a friend would shout. */
+const works = (c: C): { by: string; at: Vec3; say: Action }[] => {
+  const w = host(c).world, base = w.panelBase(106), bar = [0, 1, 2].find((n) => !c.used('fly/' + n)), tie = ties.find((id) => !c.used(id));
+  return [
+    { by: 'swing', at: areas.swingRope.center, say: lines.hintSwing },
+    { by: 'deck', at: areas.crank.center, say: lines.hintDeck },
+    ...(base !== undefined && w.hp[base + traps[1]] > 0 ? [{ by: 'trap', at: areas.lever.center, say: lines.trapdoor }] : []),
+    ...(bar !== undefined ? [{ by: 'flats', at: areas[(['fly0', 'fly1', 'fly2'] as const)[bar]].center, say: lines.hintFlats }] : []),
+    { by: 'weight', at: areas.weightRope.center, say: lines.hintWeight },
+    ...(tie ? [{ by: 'curtain', at: areas.apron.center, say: lines.hintCurtain }] : []),
+  ];
+};
+const known = (c: C, by: string) => c.counters['by/' + by] ?? 0;
+/** After a minute without a hit he is tired, and falls for the same thing again. */
+const tired = (c: C) => since(c, 'herald/hurt') > 60 || (since(c, 'herald/hurt') < 0 && since(c, 'play/stopped') > 60);
+const allowed = (c: C) => (tired(c) || works(c).filter((k) => !known(c, k.by)).length + hits(c) < ENOUGH ? 2 : 1);
+const fresh = (c: C) => works(c).filter((k) => known(c, k.by) < allowed(c));
+/** One idea after the other, never the same one twice in a row. */
+export const hint = (c: C): Action => {
+  const n = (c.counters['hints'] = (c.counters['hints'] ?? -1) + 1), list = fresh(c);
+  return n && list.length ? list[(n - 1) % list.length].say : lines.idleHerald;
+};
+/** Him, until somebody has seen that bullets are no use. Then something that is. */
+export const target = (c: C): Vec3 | null => {
+  if (!c.boss('herald')?.health) return null;
+  const list = fresh(c), late = Math.floor(Math.max(0, since(c, 'herald/hurt')) / 50);
+  if (!list.length || !(since(c, 'herald/challenged') > 6 || c.elapsed > 25)) return areas.lectern.center as Vec3;
+  // It stays the same one until it has worked, or until nothing has for a while.
+  return list[(hits(c) + late) % list.length].at;
+};
+/** Seconds he stays down after a hit. Nothing else touches him in that time. */
+const DOWN = 4;
 function hit(c: C, by: string, x: number, z: number, radius: number) {
   const g = host(c), boss = c.boss('herald');
   if (!boss?.health) return;
   const v = g.s.army.view, i = v.id.indexOf(boss.id), key = 'by/' + by;
-  if (Math.hypot(v.x[i] - x, v.z[i] - z) > radius || (c.counters[key] ?? 0) > 1 || (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < 1.5)) return;
+  if (Math.hypot(v.x[i] - x, v.z[i] - z) > radius || (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN)) return;
+  if ((c.counters[key] ?? 0) >= allowed(c)) {
+    // He has seen that one. He steps aside and says so.
+    if (since(c, 'herald/dodge') < 0 || since(c, 'herald/dodge') > 3) { c.counters['herald/dodge'] = c.tick; c.act({ signal: 'herald/dodge' }); if (mark(c, 'said/dodge')) c.act(lines.dodge); }
+    return;
+  }
   c.counters[key] = (c.counters[key] ?? 0) + 1;
   c.counters['herald/hits'] = hits(c) + 1;
   c.counters['herald/hurt'] = c.tick;
   stop(c);
+  c.act({ signal: 'herald/by/' + by });
   c.act({ signal: 'herald/hit' + hits(c) });
   if (hits(c) < ENOUGH) return c.act([lines.hurt1, lines.hurt2, lines.hurt3][hits(c) - 1]);
   g.s.army.hp[i] = 1;
@@ -110,28 +161,36 @@ function herald(c: C) {
   if (!boss?.health) return;
   const a = g.s.army, v = a.view, i = v.id.indexOf(boss.id);
   // Steel and lead stop at his staff.
-  if (a.hp[i] < FULL) { if (since(c, 'parry') < 0 || since(c, 'parry') > 0.6) { c.counters.parry = c.tick; c.act({ signal: 'herald/parry' }); } if (c.elapsed > 0.2) mark(c, 'herald/challenged'); }
+  if (a.hp[i] < FULL && c.tick > 5) { if (since(c, 'parry') < 0 || since(c, 'parry') > 0.6) { c.counters.parry = c.tick; c.act({ signal: 'herald/parry' }); } mark(c, 'herald/challenged'); }
   a.hp[i] = FULL;
   const house = Math.atan2(X - areas.house.center[0], Z - areas.house.center[2]);
   let to = areas.lectern.center as Vec3, yaw = house, walking = false;
   if (stopped(c)) {
-    // He walks his marks and talks, from one thing that can fall on him to the next.
-    const hold = 2.4, pace = 1.6, t0 = since(c, 'play/stopped'), legs = rounds.map((r, k) => { const p = areas[r].center, q = areas[rounds[(k + 1) % rounds.length]].center; return Math.hypot(q[0] - p[0], q[2] - p[2]) / pace; });
-    let t = t0 % legs.reduce((n, l) => n + l + hold, 0), k = 0;
-    while (t > hold + legs[k]) { t -= hold + legs[k]; k++; }
-    const p = areas[rounds[k]].center as Vec3, q = areas[rounds[(k + 1) % rounds.length]].center as Vec3, f = clamp((t - hold) / (legs[k] || 1));
-    to = between(p, q, f);
-    walking = f > 0;
-    if (walking) yaw = Math.atan2(p[0] - q[0], p[2] - q[2]);
+    // He goes from mark to mark, and to whichever is nearest to somebody on his stage. So he can be led: across the
+    // turntable, along the back, down to the footlights. Every third time he follows his script instead.
+    const m = c.counters, k = m['h/to'] ?? 0, mark_ = areas[rounds[k]].center, x = m['h/x'] ?? X, z = m['h/z'] ?? Z, d = Math.hypot(mark_[0] - x, mark_[2] - z), pace = (hits(c) > 1 ? 2.5 : 2) / 30;
+    if (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN) { to = [x, STAGE, z]; m['h/there'] = c.tick; }
+    else if (d > pace) { to = [x + ((mark_[0] - x) / d) * pace, STAGE, z + ((mark_[2] - z) / d) * pace]; walking = true; yaw = Math.atan2(x - mark_[0], z - mark_[2]); m['h/there'] = c.tick; }
+    else {
+      to = [x, STAGE, z];
+      if (since(c, 'h/there') > 2.1) {
+        const turn = (m['h/turn'] = (m['h/turn'] ?? 0) + 1), guest = c.players.filter(onBoards).sort((p, q) => Math.hypot(p.position[0] - x, p.position[2] - z) - Math.hypot(q.position[0] - x, q.position[2] - z))[0];
+        let next = (k + 1) % rounds.length, best = Infinity;
+        if (guest && turn % 3) rounds.forEach((r, n) => { const at = areas[r].center, e = Math.hypot(at[0] - guest.position[0], at[2] - guest.position[2]); if (areas[rounds[k]] !== areas[r] && e < best) { best = e; next = n; } });
+        m['h/to'] = next;
+        m['h/there'] = c.tick;
+      }
+    }
+    m['h/x'] = to[0]; m['h/z'] = to[2];
   }
-  if (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < 1.4) walking = false;
-  else { v.x[i] = to[0]; v.z[i] = to[2]; }
+  v.x[i] = to[0];
+  v.z[i] = to[2];
   v.y[i] = g.world.groundHeight(v.x[i], v.z[i], STAGE + 0.45);
   v.yaw[i] = yaw;
   v.anim[i] = ANIMS.indexOf(walking ? 'walk' : 'idle');
   for (const p of g.s.players) {
     const [x, y, z] = p.position;
-    if (p.health <= 0 || disguised(c) || Math.hypot(x - v.x[i], z - v.z[i]) > 1.9 || Math.abs(y - v.y[i]) > 1.5) continue;
+    if (p.health <= 0 || disguised(c) || (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN) || Math.hypot(x - v.x[i], z - v.z[i]) > 1.9 || Math.abs(y - v.y[i]) > 1.5) continue;
     const key = 'staff/' + p.id, before = since(c, key);
     if (before >= 0 && before < 1.6) continue;
     c.counters[key] = c.tick;
@@ -189,38 +248,159 @@ function disguise(c: C) {
 /** The four, once they are off. They wait in the dressing rooms, and go with the first of the party who comes for them. */
 function witnesses(c: C) {
   const g = host(c);
+  if (c.id === 'page') return;
+  if (c.id === 'bridge') return escape(c);
   for (const h of g.s.people) {
     const i = cast.indexOf(h.id as (typeof cast)[number]);
-    if (i < 0 || !off(c, i) || h.mode !== 'hide' || since(c, 'off/' + i) < 3) continue;
+    if (i < 0 || !off(c, i)) continue;
+    // Not onto that stage again. They go back to their room while somebody has it out with him.
+    const lead = h.mode === 'follow' && c.players.find((p) => p.id === h.player);
+    if (lead && inHall(lead) && c.boss('herald')?.health) { c.act({ person: h.id, mode: 'hide' }); h.hideAt = rooms[i]; }
+    if (h.mode !== 'hide' || since(c, 'off/' + i) < 3) continue;
     const p = c.near(h.position, 3.2);
-    if (!p) continue;
+    if (!p || (inHall(p) && c.boss('herald')?.health)) continue;
     h.mode = 'follow'; h.player = p.id; h.hideAt = undefined;
     if (mark(c, 'met')) c.act(lines.met);
   }
 }
 export const along = (c: C) => cast.map((id) => c.person(id)!).filter(Boolean);
+export const aboard = (c: C, i: number) => c.counters['aboard/' + i] !== undefined;
+export const everybody = (c: C) => cast.every((_, i) => aboard(c, i));
+export const bus = (c: C) => [c.vehicle('second'), c.vehicle('bus')].find((v) => v && v.health > 0);
+const door = (c: C): Vec3 => { const b = bus(c); return b ? [b.position[0], b.position[1], b.position[2]] : (areas.busStop.center as Vec3); };
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** Where the last act points: at whoever has not started yet, and then at the bus. */
+export const next = (c: C): Vec3 => {
+  const waiting = c.person(cast.find((_, i) => !aboard(c, i) && c.counters['out/' + i] === undefined) ?? '');
+  return waiting ? waiting.position : door(c);
+};
+/** Somebody awake close to them. They make themselves small. */
+function threatened(c: C, at: Vec3) {
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && Math.abs(v.y[i] - at[1]) < 2 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 5) return true;
+  return false;
+}
+/**
+ * The way out. They leave their room when one of the party comes for them, or by themselves after a while, and run for
+ * the bus wherever it stands. Fear stops them for eight seconds at most, less with a friend beside them.
+ */
+function escape(c: C) {
+  const g = host(c), m = c.counters, to = door(c);
+  const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > 28;
+  if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
+  for (const [i, id] of cast.entries()) {
+    const h = c.person(id);
+    if (!h || !called || aboard(c, i)) continue;
+    if (since(c, 'called') < i * 1.7) continue;
+    if (flat(h.position, to) < 8.5) {
+      mark(c, 'aboard/' + i); mark(c, 'out/' + i);
+      c.act({ person: id, mode: 'wait' });
+      const n = cast.filter((_, k) => aboard(c, k)).length;
+      c.act({ signal: 'bus/aboard' + n });
+      c.act([lines.count1, lines.count2, lines.count3, lines.count4][n - 1]);
+      continue;
+    }
+    // A new way when there is none, or when somebody has moved the bus.
+    const moved = Math.hypot(to[0] - (m['way/x' + i] ?? 1e9), to[2] - (m['way/z' + i] ?? 1e9)) > 6;
+    if ((!g.s.errands[id] || moved) && since(c, 'way/' + i) !== 0 && (since(c, 'way/' + i) < 0 || since(c, 'way/' + i) > 1)) {
+      m['way/' + i] = c.tick; m['way/x' + i] = to[0]; m['way/z' + i] = to[2];
+      mark(c, 'out/' + i);
+      c.act({ person: id, to, pace: 'run' });
+    }
+    // Somebody has blown the stairs away under them. They find another way down while nobody is looking.
+    if (Math.hypot(h.position[0] - (m['last/x' + i] ?? 1e9), h.position[2] - (m['last/z' + i] ?? 1e9)) > 1.2) { m['last/x' + i] = h.position[0]; m['last/z' + i] = h.position[2]; m['last/' + i] = c.tick; }
+    else if (since(c, 'last/' + i) > 11) {
+      const [x, y, z] = h.position, seen = c.players.some((p) => p.health > 0 && !g.world.covered(p.position[0], p.position[1] + 1.5, p.position[2], x, y + 1.2, z));
+      if (!seen || since(c, 'last/' + i) > 20) {
+        const steps = [areas.southDoor.center, areas.southBridge.center, areas.busStop.center], n = (m['hop/' + i] = (m['hop/' + i] ?? -1) + 1), [a, b, d] = steps[Math.min(n, 2)];
+        h.position = [a + (i % 2 ? 0.5 : -0.5), g.world.groundHeight(a, d, b + 0.8), d + (i < 2 ? 0.5 : -0.5)];
+        h.mode = 'wait';
+        delete g.s.errands[id];
+        m['last/' + i] = c.tick;
+      }
+    }
+    const friend = !!c.near(h.position, 9), fear = 'fear/' + i;
+    if (g.s.errands[id] && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; g.s.errands[id].done -= 4.3 / 30; }
+    else if (m[fear] && c.tick % 6 === 0) m[fear]--;
+  }
+}
 
-/** Sixty in the seats. When it stops being a play some of them reach for something and the rest reach for the door. */
+/** The last minute. Whoever is close is in the bus, behind its driver, and it goes. Nobody is hurt from here on. */
+const HOME: Vec3[] = [[128, -36, 326], [98, -35.6, 318], [70, -35, 300], [40, -34, 280]];
+export function depart(c: C) {
+  const g = host(c), b = bus(c), a = g.s.army, v = a.view;
+  if (!mark(c, 'departed')) {
+    if (b && c.tick % 15 === 0) for (const [i] of cast.entries()) { const h = c.person(cast[i]); if (h) h.position = [...b.position]; }
+    return;
+  }
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i]) { const d = b ? flat([v.x[i], 0, v.z[i]], b.position) : 99; if (d < 30) c.retire(v.id[i]); }
+  for (const group of new Set(a.groups)) if (group) c.act({ group, pose: 'flee' });
+  g.s.missiles.length = 0;
+  if (!b) return;
+  for (const p of g.s.players) if (p.health > 0 && p.vehicle === null) { p.vehicle = b.id; p.stance = 'driving'; delete p.carrying; }
+  // Somebody who is not a player sits at the wheel, so that the bus follows its route.
+  b.occupants = [DRIVER, ...g.s.players.filter((p) => p.vehicle === b.id).map((p) => p.id)];
+  b.route = HOME.map((p) => [...p] as Vec3);
+  b.waypoint = 0;
+  b.cruise = 5;
+}
+const DRIVER = 99;
+
+/**
+ * Sixty in the seats. When it stops being a play some of them reach for something, and the rest go along their row, off
+ * the end of the seating and out by the side doors, one behind the other, as people leave a theatre.
+ */
+const WALKING_OUT = 8, OUT_V = 11.05;
 function audience(c: C) {
   if (!stopped(c)) return;
-  const t = since(c, 'play/stopped');
-  for (const [n, at] of [1.2, 7, 15].entries()) if (t > at && mark(c, 'seats/' + n)) c.act({ group: 'seats' + n, pose: n === 1 ? 'flee' : 'join' });
-  if (t > 3 && mark(c, 'seats/3')) c.act({ group: 'seats3', pose: 'flee' });
-  // Those who ran are gone once nobody is looking.
-  if (c.tick % 30 || t < 12) return;
-  const g = host(c), a = g.s.army, v = a.view, out = [a.groups.indexOf('seats1'), a.groups.indexOf('seats3')];
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === 7 && out.includes(a.group[i]) && !c.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 9 || !g.world.covered(p.position[0], p.position[1] + 1.5, p.position[2], v.x[i], v.y[i] + 1.2, v.z[i]))) c.retire(v.id[i]);
+  const t = since(c, 'play/stopped'), g = host(c), a = g.s.army, v = a.view, dt = 1 / 30;
+  for (const [n, at] of [1.2, 7, 15].entries()) if (n !== 1 && t > at && mark(c, 'seats/' + n)) c.act({ group: 'seats' + n, pose: 'join' });
+  if (t > 95) return;
+  const rows = [0, 1, 2, 3].map((n) => a.groups.indexOf('seats' + n)), out: [i: number, u: number, w: number, left: number][] = [];
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || !v.pose[i]) continue;
+    const row = rows.indexOf(a.group[i]);
+    if (row < 0) continue;
+    // Two of the four groups go by themselves. Anybody else goes when the simulation has frightened him out of his seat.
+    if (v.pose[i] === 7 || v.pose[i] === 3 || (v.pose[i] !== WALKING_OUT && (row === 1 && t > 5 || row === 3 && t > 2.4) && t * 30 > (v.id[i] % 9) * 9 + (row === 1 ? 150 : 72))) { v.pose[i] = WALKING_OUT; a.passive[i] = 1; a.calm[i] = 1; a.startle[i] = 0; }
+    if (v.pose[i] !== WALKING_OUT) continue;
+    const [u, w] = across(v.x[i], v.z[i]), side = u < 0 ? -1 : 1, off = Math.abs(u);
+    out.push([i, u, w, off < 8 && Math.abs(w - OUT_V) > 0.3 ? 8 - off + Math.abs(w - OUT_V) + 4.6 : Math.max(0, 12.6 - side * u)]);
+  }
+  // Whoever is nearest the door goes first, and nobody walks into the back of the man in front.
+  out.sort((p, q) => p[3] - q[3]);
+  for (const [n, [i, u, w, left]] of out.entries()) {
+    const side = u < 0 ? -1 : 1, off = Math.abs(u);
+    if (left < 0.4) { c.retire(v.id[i]); continue; }
+    const down = off < 7.9 && !(Math.abs(w - OUT_V) < 0.3 && v.y[i] < STAGE - 1), across_ = !down && Math.abs(w - OUT_V) > 0.15;
+    const du = down ? side : across_ ? 0 : side, dw = across_ ? Math.sign(OUT_V - w) : 0, step = 3.1 * dt, to = stagePoint(u + du * step, w + dw * step);
+    let wait = false;
+    for (let k = 0; k < n && !wait; k++) { const j = out[k][0]; wait = a.hp[j] > 0 && Math.abs(v.y[j] - v.y[i]) < 1 && Math.hypot(v.x[j] - to[0], v.z[j] - to[2]) < 0.62; }
+    v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
+    v.anim[i] = ANIMS.indexOf(wait ? 'brace' : 'flee');
+    if (wait) continue;
+    v.x[i] = to[0]; v.z[i] = to[2];
+    const floor = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4);
+    // Off the edge he drops, he does not glide.
+    v.y[i] = floor < v.y[i] - 0.35 ? Math.max(floor, v.y[i] - 5.5 * dt) : floor;
+  }
 }
 
 export function evening(c: C) {
   disguise(c);
   if (!stopped(c)) {
     perform(c);
-    // Anything loud inside or out, or a fight anywhere in the house, ends the play.
-    if (c.noise > 30 || (c.id !== 'queue' && c.seen && !disguised(c))) stop(c);
+    // Only what happens in the hall can end the play. The first shot there gets applause: they think it is part of it.
+    if (c.noise > 30 && c.players.some(inHall)) {
+      if (mark(c, 'house/first')) { c.act({ signal: 'house/applause' }); c.act(lines.thunder); }
+      else if (since(c, 'house/first') > 2.2) stop(c);
+    }
+    const seen = c.players.some(onBoards) && !disguised(c);
+    c.counters['boards'] = seen ? (c.counters['boards'] ?? 0) + 1 : 0;
+    if (c.counters['boards'] > 24) stop(c);
     if (c.used('board')) { host(c).s.lightsOut = 900; stop(c, true); }
     // A later act means that the evening has moved on without this.
-    if (c.id === 'herald' || c.id === 'bridge') stop(c, true);
+    if (c.id === 'herald' || c.id === 'bridge' || c.id === 'page') stop(c, true);
   }
   machines(c);
   trapdoors(c);

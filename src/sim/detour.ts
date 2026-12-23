@@ -14,7 +14,8 @@ export class Detour {
   private floor = new Float32Array(M);
   private depth = new Uint8Array(M);
 
-  find(w: World, x: number, y: number, z: number, q: Vec3) {
+  /** reach: how many squares to look at. With a map only what lies in the way right here matters. */
+  find(w: World, x: number, y: number, z: number, q: Vec3, reach = 900) {
     const start = H + H * N,
       prev = this.prev,
       queue = this.queue,
@@ -28,7 +29,7 @@ export class Detour {
     let size = 1,
       best = start,
       score = Math.hypot(x - q[0], z - q[2], y - q[1]) - 0.75;
-    for (let head = 0; head < size && head < 900; head++) {
+    for (let head = 0; head < size && head < reach; head++) {
       const from = queue[head],
         c = from % N,
         r = Math.floor(from / N);

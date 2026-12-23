@@ -2,6 +2,9 @@ import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { soldierPose } from '../characters/index.ts';
+import { tossArc } from '../../shared/toss.ts';
+import { chargeAt, charging } from '../../shared/charges.ts';
+import { ANIMS, UNITS } from '../../shared/constants.ts';
 import type { Effects, EventOf } from './effects.ts';
 
 const up:Vec3=[0,1,0],down:Vec3=[0,-1,0],fall:Vec3=[0,-2.6,0];
@@ -40,6 +43,10 @@ export class Hazards {
   private readonly fx:Effects;
   private readonly point:Vec3=[0,0,0];
   private readonly axis=new T.Vector3();
+  private shine=0;
+  private dots=0;
+  private readonly arc=new Float32Array(3*60);
+  private readonly look=new T.Vector3();
   private shedding=0;
   private next=0;
   private waveTick=-1;
@@ -79,8 +86,50 @@ export class Hazards {
     if(phase.startsWith('kellam/fall/'))this.shedding=0;
   }
 
+  /** A pot, lamp or powder charge about to be used burns brighter by the moment, exactly where a bullet can hit it. */
+  private charges(dt:number) {
+    const ctx=this.ctx,b=ctx.snapshot?.soldiers,cam=ctx.camera.position,p=this.point,fx=this.fx.particles;
+    if(!b||(this.shine-=dt)>0)return;
+    this.shine=.045;
+    for(let i=0;i<b.count;i++) {
+      const unit=UNITS[b.unit[i]],k=b.phase[i];
+      if(!charging(unit,ANIMS[b.anim[i]],k)||(b.x[i]-cam.x)**2+(b.z[i]-cam.z)**2>60*60)continue;
+      const pose=soldierPose(ctx,b.id[i]),at=pose?.position;
+      if(!chargeAt(unit,pose?.phase??k,at?at[0]:b.x[i],at?at[1]:b.y[i],at?at[2]:b.z[i],pose?.yaw??b.yaw[i],p))continue;
+      const hot=unit==='lantern'?0xffe9b8:0xff8a2c;
+      fx.emit(8,p,hot,.34+.42*k,.1,.9,2.2+2.4*k);
+      p[1]+=.1;
+      const flame=fx.emit(4,p,0xffb452,.2+.16*k,.17,.95,2.6);flame.vel.y=.7;flame.growth=.3;
+      this.fx.light(p,hot,5+9*k,3,.08);
+    }
+  }
+
+  /** Where the thing in his raised hand will land. */
+  private toss(dt:number) {
+    const ctx=this.ctx,me=ctx.snapshot?.players.find(p=>p.id===ctx.transport.playerId),fx=this.fx.particles,p=this.point;
+    if(!me?.arming||(this.dots-=dt)>0)return;
+    this.dots=.03;
+    const look=this.look,d=look.set(0,0,-1).applyQuaternion(ctx.camera.quaternion),arc=this.arc,step:Vec3=[0,0,0];
+    let x=0,y=0,z=0;
+    const n=tossArc({...me,yaw:Math.atan2(-d.x,-d.z),pitch:Math.asin(d.y)},arc,(X,Y,Z)=>{
+      const k=Math.hypot(X-x,Y-y,Z-z);
+      p[0]=x;p[1]=y;p[2]=z;step[0]=(X-x)/k;step[1]=(Y-y)/k;step[2]=(Z-z)/k;
+      const wall=x||y||z?ctx.world.raycast(p,step,k):null;
+      if(wall)return true;
+      x=X;y=Y;z=Z;return false;
+    });
+    for(let i=2;i<n;i++) {
+      p[0]=arc[i*3];p[1]=arc[i*3+1];p[2]=arc[i*3+2];
+      // Equally large to the eye along the whole arc.
+      const away=ctx.camera.position.distanceTo(look.fromArray(p));
+      fx.emit(8,p,0xfff2cf,i===n-1?.3+.04*away:.05+.012*away,.09,.95,i===n-1?4:2.6);
+    }
+  }
+
   update(dt:number) {
     const ctx=this.ctx,s=ctx.snapshot,cam=ctx.camera.position;
+    this.charges(dt);
+    this.toss(dt);
     for(const warning of this.warnings)warning.update(dt,ctx);
     const fx=this.fx.particles,r=fx.random,p=this.point;
     if(this.shedding>0 && (this.next-=dt)<=0){

@@ -9,6 +9,7 @@ import { nits, render } from '../../../../src/client/render/api.ts';
 import { sunDirection } from '../../../../src/client/render/astronomy.ts';
 import { WEATHER } from '../../../../src/client/render/weather.ts';
 import { heroId } from '../../../../src/shared/city-load.ts';
+import { installProps } from '../arba-props/client.mjs';
 const sites = import.meta.glob('../arba*/fixtures.json', { eager: true, import: 'default' });
 const files = import.meta.glob('../arba*/*.bin', { query: '?url', eager: true, import: 'default' });
 const HEADER = 44, SHARES = ['sky', 'small', 'lamps'], REACH = 17, BUDGET = 27000, half = THREE.DataUtils.fromHalfFloat, pack = THREE.DataUtils.toHalfFloat;
@@ -69,6 +70,7 @@ export async function install(ctx, city) {
     mesh.setMatrixAt(l.at, on ? pose.matrix : NIL); mesh.instanceMatrix.needsUpdate = true;
   }
   const pools = water(ctx, places.flatMap((p) => p.site.waters ?? []));
+  const props = await installProps(ctx, Object.fromEntries(places.map((p) => [p.site.slug, index.buildings[p.id].panels])));
   let mode = 'on', mixed = '', cell = '', clock = 0;
   const power = () => ({ small: mode === 'off' ? 0 : 1, lamps: mode === 'on' ? 1 : 0 });
   function mix() {
@@ -115,19 +117,20 @@ export async function install(ctx, city) {
     mode = next;
     for (const p of places) city?.light(p.id, mode === 'on' ? 1 : mode === 'night' ? 0.16 : 0);
     pools.lit.value = mode === 'on' ? 1 : 0;
+    props.power(power().small, power().lamps);
     mix(); choose();
   }
   change(mode);
   return {
-    change, setPower: (on) => change(on ? 'on' : 'off'),
-    update(dt) { clock += dt; if (clock > 0.25) { clock = 0; mix(); } choose(); },
+    change, props, setPower: (on) => change(on ? 'on' : 'off'),
+    update(dt) { clock += dt; if (clock > 0.25) { clock = 0; mix(); } choose(); props.update(dt); },
     events(events) {
       for (const e of events) {
         const p = (e.type === 'panelBreak' || e.type === 'collapse') && places.find((q) => q.id === e.building);
-        if (p) for (const i of e.type === 'panelBreak' ? [e.panel] : e.panels) p.broken.add(i);
+        if (p) for (const i of e.type === 'panelBreak' ? [e.panel] : e.panels) { p.broken.add(i); props.break(p.site.slug, i); }
       }
     },
-    reset(broken) { for (const p of places) p.broken = new Set(broken[p.id] ?? []); cell = ''; choose(); },
-    dispose() { pools.dispose(); for (const m of [discs, tubes]) { ctx.scene.remove(m); m.geometry.dispose(); } glowing.dispose(); for (const p of places) for (const l of p.live.values()) l.remove(); for (const v of volumes) render.probes.remove(v.name); },
+    reset(broken) { props.reset(); for (const p of places) p.broken = new Set(broken[p.id] ?? []); for (const p of places) for (const i of p.broken) props.break(p.site.slug, i); cell = ''; choose(); },
+    dispose() { props.dispose(); pools.dispose(); for (const m of [discs, tubes]) { ctx.scene.remove(m); m.geometry.dispose(); } glowing.dispose(); for (const p of places) for (const l of p.live.values()) l.remove(); for (const v of volumes) render.probes.remove(v.name); },
   };
 }

@@ -111,8 +111,8 @@ function circleOf(players: number, units: UnitId[], seed = 9, r = 16) {
   });
 }
 /** Sixty around a player who stands still or runs in circles. Health is topped up so the pressure can be read. */
-export function surrounded(players = 1, units = crowd, { seconds = 20, difficulty = 'regular' as 'regular' | 'hard', moves = false, seed = 9 } = {}) {
-  const g = circleOf(players, units, seed),
+export function surrounded(players = 1, units = crowd, { seconds = 20, difficulty = 'regular' as 'regular' | 'hard', moves = false, seed = 9, radius = 16 } = {}) {
+  const g = circleOf(players, units, seed, radius),
     a = g.s.army,
     v = a.view;
   g.s.difficulty = difficulty;
@@ -127,7 +127,9 @@ export function surrounded(players = 1, units = crowd, { seconds = 20, difficult
     fromBehind = 0,
     closed = 0,
     ticks = 0,
-    blows = 0;
+    blows = 0,
+    close = 0,
+    front = 0;
   for (let t = 0; t < seconds * 30; t++) {
     for (const [k, p] of g.s.players.entries()) {
       p.health = 100;
@@ -175,7 +177,10 @@ export function surrounded(players = 1, units = crowd, { seconds = 20, difficult
       for (let i = 0; i < v.count; i++) {
         const dx = v.x[i] - p.position[0],
           dz = v.z[i] - p.position[2];
-        if (a.hp[i] > 0 && Math.hypot(dx, dz) < 3.6) sector.add(Math.floor((Math.atan2(dx, dz) / (Math.PI * 2) + 1) * 8) % 8);
+        const d = Math.hypot(dx, dz);
+        if (d < 8 && v.unit[i] !== 3) close++;
+        else if (d > 10 && d < 26) front++;
+        if (a.hp[i] > 0 && d < 3.6) sector.add(Math.floor((Math.atan2(dx, dz) / (Math.PI * 2) + 1) * 8) % 8);
       }
       ticks++;
       if (sector.size >= 6) closed++;
@@ -198,17 +203,19 @@ export function surrounded(players = 1, units = crowd, { seconds = 20, difficult
     shortestTell: +shortest.toFixed(2),
     fromBehind,
     silent,
+    within8: +(close / Math.max(1, ticks)).toFixed(1),
+    front: +(front / Math.max(1, ticks)).toFixed(1),
     closedIn: +(closed / Math.max(1, ticks)).toFixed(2),
     shoves: g.s.counters['press/shove'] ?? 0,
     grabs: g.s.counters['press/grab'] ?? 0,
   };
 }
-/** Someone who stands in the middle for six seconds and then runs for it, sprinting or diving. */
+/** Someone who stands in the thick of them for a moment and then runs for it, sprinting or diving. */
 export function breakout(dive: boolean, seed = 9) {
-  const g = circleOf(1, ['levy', 'manAtArms', 'spearman', 'levy', 'penitent', 'knight'], seed),
+  const g = circleOf(1, ['levy', 'manAtArms', 'spearman', 'levy', 'penitent', 'knight'], seed, 4.5),
     p = g.s.players[0],
     f = g.s.kit[0].frame;
-  for (let t = 0; t < 180; t++) {
+  for (let t = 0; t < 45; t++) {
     p.health = 100;
     g.tick();
   }
@@ -296,7 +303,9 @@ export function house(seed = 2) {
     by = { door: 0, back: 0, window: 0, other: 0 };
   let first = -1,
     waiting = 0;
-  for (let t = 0; t < 600; t++) {
+  const fallen: [number, number][] = [];
+  for (let t = 0; t < 900; t++) {
+    for (const [at, i] of fallen) if (at === t) a.hp[i] = 0;
     const p = g.s.players[0];
     p.health = 100;
     p.position[0] = p.position[2] = 0;
@@ -306,6 +315,9 @@ export function house(seed = 2) {
       if (inside[i] || Math.abs(x) > 4 || Math.abs(z) > 3.8) continue;
       inside[i] = 1;
       if (first < 0) first = t / 30;
+      // He defends himself, or only the first few would ever come.
+      a.stun[i] = 0;
+      fallen.push([t + 45, i]);
       by[z > 3 ? 'door' : z < -3 ? 'back' : x > 3 ? 'window' : 'other']++;
     }
   }
@@ -335,7 +347,8 @@ export function doorway(seconds = 24) {
     if (t % 120) continue;
     const q = g.s.players[0].position;
     for (let i = 0; i < v.count; i++) {
-      if (!a.hp[i] || Math.hypot(v.x[i] - q[0], v.z[i] - q[2]) < 5) continue;
+      // Waiting in the front where he can see the player is a decision, not a fault.
+      if (!a.hp[i] || Math.hypot(v.x[i] - q[0], v.z[i] - q[2]) < 5 || !g.world.covered(v.x[i], v.y[i] + 1.6, v.z[i], q[0], q[1] + 1.4, q[2])) continue;
       windows++;
       if (Math.hypot(v.x[i] - X[i], v.z[i] - Z[i]) < 0.5) stuck++;
     }
@@ -350,6 +363,7 @@ if (process.argv[1]?.endsWith('fights.ts')) {
   console.log('column, passive', backTurned({ passive: true }));
   for (const contingent of ['pilgrims', 'redBoar', 'lantern'] as const) console.log('column,', contingent, backTurned({ pose: 'guard', contingent }));
   for (const n of [1, 2, 4]) console.log('surrounded, players', n, surrounded(n));
+  console.log('in the thick of it', surrounded(1, undefined, { radius: 4.5, seconds: 8 }));
   console.log('surrounded, hard', surrounded(1, undefined, { difficulty: 'hard' }));
   console.log('surrounded, running', surrounded(1, undefined, { moves: true }));
   console.log('breaking out, metres after 1, 2, 3 s: sprint', breakout(false), 'dive', breakout(true));

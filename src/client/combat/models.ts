@@ -175,8 +175,10 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
     for (const geometry of old) geometry.dispose();
   }
 
+  // Everything already on this computer is ready before play, so no weapon is ever uploaded in the middle of a fight. Only a first
+  // visit that is still downloading leaves the ones nobody carries for later.
   const mission = ctx.level?.mission, first = new Set<WeaponId>(ctx.assets.afterStart
-    ? [mission?.weapons?.[0] ?? 'pistol', ...INSTANCED] : [...(mission ? wanted(mission) : DETAILED), ...INSTANCED]);
+    ? [mission?.weapons?.[0] ?? 'pistol', ...INSTANCED] : [...(mission ? wanted(mission) : DETAILED), ...INSTANCED, ...DETAILED.filter((id) => ctx.assets.has?.(`weapons/${ctx.tier}/${id}.glb`) ?? true)]);
   await Promise.all(DETAILED.filter((id) => first.has(id)).map(load));
   void (async () => {
     // One at a time, so that play stays smooth. A weapon that fails to arrive keeps its simple model.

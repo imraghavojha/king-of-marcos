@@ -401,16 +401,6 @@
 ],
 [
 "Flats",
-"flat north 3, floor 1",
-[
-3513.89,
--31.86,
--282.77
-],
-""
-],
-[
-"Flats",
 "flat north 5, floor 1",
 [
 3503.23,
@@ -960,6 +950,36 @@
 ""
 ],
 [
+"Mission",
+"Closet with the rifle case",
+[
+3517.85,
+-25.36,
+-288.2
+],
+"bedroom 4; the case stands at the left end, at the back"
+],
+[
+"Mission",
+"Television: middle of the picture",
+[
+3518.95,
+-24.54,
+-295.49
+],
+"1.21 x 0.68 m, faces the sofa; the balcony door is 100 degrees to its left"
+],
+[
+"Mission",
+"Bedside crate, top",
+[
+3518.0,
+-24.86,
+-293.57
+],
+"clear patch 0.15 x 0.2 m towards the bed"
+],
+[
 "Home",
 "Bath 1 door",
 [
@@ -1448,6 +1468,26 @@
 -300.66
 ],
 "balcony 6.5 m above, use height 7.6"
+],
+[
+"Mission",
+"Arrow door: middle of the steel leaf, 1.4 m up",
+[
+3504.39,
+-30.46,
+-280.98
+],
+"shut, faces the car park; the wall behind it stays"
+],
+[
+"Mission",
+"Laundry: before the running dryer",
+[
+3512.88,
+-31.86,
+-283.48
+],
+"kneeling place, 1.5 m clear, facing the dryer"
 ],
 [
 "Outside",

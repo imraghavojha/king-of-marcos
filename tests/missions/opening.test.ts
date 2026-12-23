@@ -28,6 +28,11 @@ function actions(m: Mission): Action[] {
   return [
     ...(m.setup ?? []),
     ...(m.props ?? []).flatMap((p) => p.actions),
+    ...(m.acts ?? []).flatMap((a) => [
+      ...(a.arrive ?? []),
+      ...(a.settle ?? []),
+      ...(a.beats ?? []).flatMap((b) => b.actions),
+    ]),
     ...m.objectives.flatMap((o) => [
       ...(o.start ?? []),
       ...(o.finish ?? []),
@@ -77,44 +82,6 @@ for (const [i, m] of missions.entries())
       if ('line' in a) assert.ok(a.speaker && a.line);
     }
   });
-
-test('the first stone precedes the first soldier', () => {
-  const g = game(1);
-  let hit = false;
-  for (let i = 0; i < 150; i++) {
-    const { snapshot, events } = g.tick();
-    if (events.some((e) => e.type === 'explosion' && e.kind === 'boulder')) hit = true;
-    assert.equal(snapshot.soldiers.count, 0);
-  }
-  assert.ok(hit);
-});
-
-test('silencing the alarm exposes the belt early and a missed alarm still gives a rescue', () => {
-  for (const fast of [false, true]) {
-    const g = game(1);
-    begin(g, 'Silence the car alarm');
-    g.s.players[0].position = [...g.point('sedan')];
-    assert.equal(use(g, 'belt'), false);
-    if (fast) assert.ok(use(g, 'car/trapped'));
-    else g.s.time += 40 * 30;
-    g.runtime.advance();
-    assert.equal(g.runtime.id, 'Get him clear');
-    assert.equal(use(g, 'car/trapped'), false);
-    assert.ok(use(g, 'belt'));
-  }
-});
-
-test('a neighbour opens a faster evacuation and the decision survives a save', () => {
-  const g = game(1);
-  assert.ok(use(g, 'door'));
-  const save = g.save();
-  g.restore(save);
-  begin(g, 'Get them across');
-  g.s.time += 118 * 30;
-  g.s.players[0].position = [...g.point('court')];
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Get everyone inside');
-});
 
 test('a wreck on the deck leads to the foot route', () => {
   const g = game(2);
@@ -195,28 +162,6 @@ test('stage directions cover every action, prop and protected phase', () => {
   }
 });
 
-test('the court opens on more than 300 soldiers, without an early mass attack', () => {
-  const g = game(1);
-  begin(g, 'Reach the courtyard');
-  assert.ok(g.s.army.view.count >= 300);
-  assert.equal(g.runtime.remaining(), 0);
-  begin(g, 'Open the pool gate');
-  assert.equal(g.runtime.remaining('files'), 7);
-  assert.equal(g.runtime.remaining('column'), 0);
-});
-
-test('either gate release opens the path immediately and excludes the other release', () => {
-  for (const id of ['gateLatch', 'gate/burst']) {
-    const g = game(1);
-    begin(g, 'Open the pool gate');
-    assert.ok(use(g, id));
-    assert.equal(use(g, id === 'gateLatch' ? 'gate/burst' : 'gateLatch'), false);
-    g.s.players[0].position = [...g.point('gateIn')];
-    g.runtime.advance();
-    assert.equal(g.runtime.id, 'Draw them off');
-  }
-});
-
 test('the 60-file front has two reserve ranks and breaks on impact', () => {
   const g = game(2);
   begin(g, 'Take the pickup');
@@ -241,19 +186,6 @@ test('a hard wake breaks the patrol stealth route and the boat remains usable', 
   g.s.players[0].position = [...g.point('shallows')];
   g.runtime.advance();
   assert.equal(g.runtime.id, 'Cross the sounding line');
-});
-
-test('a toppled rail ladder stays down across a checkpoint', () => {
-  const g = game(1);
-  begin(g, 'Take the stairs');
-  assert.ok(use(g, 'unhook'));
-  const before = g.runtime.remaining();
-  const save = g.save();
-  g.restore(save);
-  begin(g, 'Watch the balconies');
-  g.tick();
-  assert.equal(g.runtime.remaining(), before);
-  assert.equal(g.s.ladders[0], 2);
 });
 
 test('cover at the pier screens the first archer before the next gets a shot', () => {
@@ -332,7 +264,7 @@ test('the cook and the staged supper have no duplicate combat Quartermaster', ()
 });
 
 test('every opening has a shortcut, but outstanding action still protects the beat', () => {
-  for (const m of missions)
+  for (const m of missions.filter((m) => !m.acts))
     assert.ok(
       m.objectives.some((o) => o.readyEarly),
       m.id,
@@ -347,26 +279,8 @@ test('every opening has a shortcut, but outstanding action still protects the be
   g.runtime.advance();
   assert.equal(g.runtime.id, 'Get the driver out');
 });
-test('a second shove wedges the frame, even if the neighbour is still talking', () => {
-  const g = game(1);
-  begin(g, 'Brace the frame');
-  assert.ok(use(g, 'door/wedge'));
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Take the stairs');
-});
-test('a player can take the first hand or head straight for the hall', () => {
-  for (const help of [true, false]) {
-    const g = game(1);
-    begin(g, 'Catch her hand');
-    g.s.players[0].position = [...g.point(help ? 'strand' : 'hall')];
-    if (help) g.s.kit[0].frame.buttons = Button.use;
-    g.runtime.advance();
-    assert.equal(g.runtime.id, help ? 'Back away from the window' : 'Help next door');
-  }
-});
-
 test('nearby supplies are collected without using the ladder or a door', () => {
-  const g = game(1);
+  const g = game(2);
   g.s.players[0].health = 42;
   g.s.players[0].reserve = 0;
   for (const reward of ['heal', 'ammo'] as const) g.runtime.act({ reward, at: g.s.players[0].position });
@@ -408,16 +322,3 @@ test('the searchlight passes above a crouched player in the hall', () => {
   }
 });
 
-test('the last visitor can be helped through the gate without rescuing the neighbour upstairs', () => {
-  const g = game(1);
-  begin(g, 'Get them across');
-  assert.equal(use(g, 'evacuation/carry'), false);
-  g.s.players[0].position = [...g.point('gateIn')];
-  g.s.time += 56 * 30;
-  g.runtime.advance();
-  assert.ok(use(g, 'evacuation/carry'));
-  assert.equal(g.runtime.person('straggler')?.mode, 'follow');
-  g.s.time += 40 * 30;
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Get everyone inside');
-});

@@ -1,0 +1,832 @@
+"""Everything printed or shown on a screen, drawn here. Names and products are invented. draw() gives {name: RGBA image}."""
+import math
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+S = 3  # drawn larger, then reduced
+F = "/System/Library/Fonts/"
+FONTS = dict(bold=(F + "Supplemental/Arial Bold.ttf", 0), sans=(F + "Supplemental/Arial.ttf", 0), black=(F + "Supplemental/Arial Black.ttf", 0), impact=(F + "Supplemental/Impact.ttf", 0),
+             din=(F + "Supplemental/DIN Condensed Bold.ttf", 0), hand=(F + "Noteworthy.ttc", 1), marker=(F + "MarkerFelt.ttc", 0), serif=(F + "Supplemental/Georgia Bold.ttf", 0),
+             mono=(F + "Menlo.ttc", 0), round=(F + "Supplemental/Arial Rounded Bold.ttf", 0), rock=(F + "Supplemental/Rockwell.ttc", 0), futura=(F + "Supplemental/Futura.ttc", 0), body=(F + "Supplemental/Georgia.ttf", 0))
+CARDS = {}
+
+
+def card(w, h):
+    def wrap(f):
+        CARDS[f.__name__] = (w, h, f)
+        return f
+    return wrap
+
+
+class C:
+    """A canvas in final pixels, y down."""
+
+    def __init__(self, w, h, bg="#f2efe6"):
+        self.w, self.h = w, h
+        self.im = Image.new("RGBA", (w * S, h * S), bg)
+        self.d = ImageDraw.Draw(self.im)
+
+    def box(self, x, y, w, h, fill, r=0, line=None, lw=1):
+        self.d.rounded_rectangle([x * S, y * S, (x + w) * S, (y + h) * S], r * S, fill, line, round(lw * S))
+
+    def oval(self, x, y, rx, ry, fill, line=None, lw=1):
+        self.d.ellipse([(x - rx) * S, (y - ry) * S, (x + rx) * S, (y + ry) * S], fill, line, round(lw * S))
+
+    def poly(self, pts, fill):
+        self.d.polygon([(x * S, y * S) for x, y in pts], fill)
+
+    def line(self, pts, fill, w=1):
+        self.d.line([(x * S, y * S) for x, y in pts], fill, max(1, round(w * S)), joint="curve")
+
+    def text(self, s, x, y, size, fill="#1a1a1a", font="bold", anchor="mm", fit=None):
+        path, i = FONTS[font]
+        f = ImageFont.truetype(path, round(size * S), index=i)
+        if fit:
+            n = f.getlength(s)
+            if n > fit * S:
+                f = ImageFont.truetype(path, max(6, round(size * S * fit * S / n)), index=i)
+        self.d.text((x * S, y * S), s, fill, f, anchor)
+
+    def lines(self, text, x, y, size, fill="#1a1a1a", font="sans", gap=1.35, anchor="lm", fit=None):
+        for i, s in enumerate(text):
+            self.text(s, x, y + i * size * gap, size, fill, font, anchor, fit)
+
+    def fade(self, x, y, w, h, a, b):
+        a, b = (Image.new("RGB", (1, 1), c).getpixel((0, 0)) for c in (a, b))
+        for j in range(h * S):
+            t = j / (h * S)
+            self.d.line([x * S, y * S + j, (x + w) * S, y * S + j], tuple(int(p + (q - p) * t) for p, q in zip(a, b)))
+
+    def scribble(self, x, y, w, n, fill, size=3, seed=0, lw=1):
+        """Handwriting too small to read."""
+        r = random.Random(seed)
+        for i in range(n):
+            px, pts = x, []
+            end = x + w * r.uniform(0.55, 1)
+            while px < end:
+                pts.append((px, y + i * size * 2.6 + r.uniform(-size, size) * 0.6))
+                px += size * r.uniform(0.25, 0.6)
+            self.line(pts, fill, lw)
+
+    def out(self, wear=0.0, seed=1):
+        im = self.im.resize((self.w, self.h), Image.LANCZOS)
+        if wear:
+            r = random.Random(seed)
+            veil = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            d = ImageDraw.Draw(veil)
+            for _ in range(int(14 * wear) + 2):
+                x, y = r.uniform(0, self.w), r.uniform(0, self.h)
+                q = r.uniform(4, self.w * 0.3)
+                d.ellipse([x - q, y - q, x + q, y + q], (90, 70, 40, int(16 * wear)))
+            for _ in range(3):
+                x = r.uniform(0, self.w)
+                d.line([x, 0, x + r.uniform(-12, 12), self.h], (255, 255, 255, int(40 * wear)))
+            im = Image.alpha_composite(im, veil.filter(ImageFilter.GaussianBlur(3)))
+        return im
+
+
+# Appliances
+@card(420, 62)
+def range_panel(c):
+    c.box(0, 0, 420, 62, "#1a1b1e")
+    for x in (42, 104, 316, 378):
+        c.oval(x, 31, 19, 19, "#0a0a0b", "#8c8c8c", 1)
+        c.line([(x, 31), (x, 15)], "#e8e8e8", 2)
+    c.box(150, 12, 120, 38, "#050607", 4)
+    c.text("6:41", 210, 32, 30, "#4df0b0", "din")
+
+
+@card(96, 226)
+def microwave_panel(c):
+    c.box(0, 0, 96, 226, "#1b1c1f")
+    c.box(10, 10, 76, 34, "#050607", 3)
+    c.text("6:41", 48, 29, 25, "#4df0b0", "din")
+    for j in range(5):
+        for i in range(3):
+            c.box(11 + i * 26, 56 + j * 26, 22, 20, "#2c2e32", 3)
+            c.text(str((j * 3 + i + 1)) if j < 3 else "", 22 + i * 26, 66 + j * 26, 11, "#d8d8d8")
+    c.box(11, 190, 48, 26, "#345c3e", 3)
+    c.text("START", 35, 203, 11, "#f0f0f0")
+
+
+@card(80, 58)
+def cooker_panel(c):
+    c.box(0, 0, 80, 58, "#dedbd2")
+    c.box(20, 8, 40, 20, "#22301f", 3)
+    c.text("WARM", 40, 18, 11, "#a6ff7a", "din")
+    c.box(16, 36, 20, 13, "#c96a2a", 4)
+    c.box(44, 36, 20, 13, "#8c8c88", 4)
+
+
+@card(380, 74)
+def washer_panel(c):
+    c.box(0, 0, 380, 74, "#343a42")
+    c.oval(60, 37, 25, 25, "#d6d8da", "#8f9398", 2)
+    c.line([(60, 37), (75, 20)], "#2a2c30", 4)
+    for i, s in enumerate(("HOT", "WARM", "COLD", "DELICATE")):
+        c.box(112, 9 + i * 15, 9, 9, "#ff8a3a" if i == 1 else "#5b626b", 2)
+        c.text(s, 128, 14 + i * 15, 10, "#e6e8ea", "sans", "lm")
+    c.box(230, 14, 92, 46, "#0c0f12", 4)
+    c.text("$ 1.50", 276, 38, 24, "#ff6a3a", "din")
+    c.box(336, 20, 30, 34, "#151719", 3)
+
+
+@card(380, 74)
+def dryer_panel(c):
+    c.box(0, 0, 380, 74, "#343a42")
+    for i, s in enumerate(("HIGH", "MEDIUM", "LOW")):
+        c.box(30, 14 + i * 18, 12, 11, "#ff8a3a" if i == 0 else "#5b626b", 2)
+        c.text(s, 50, 20 + i * 18, 11, "#e6e8ea", "sans", "lm")
+    c.box(200, 14, 122, 46, "#0c0f12", 4)
+    c.text("38 MIN", 261, 38, 26, "#ff6a3a", "din")
+    c.box(336, 20, 30, 34, "#151719", 3)
+
+
+@card(70, 42)
+def thermostat(c):
+    c.box(0, 0, 70, 42, "#9fb08c")
+    c.text("68°", 36, 23, 30, "#1c241a", "din")
+
+
+@card(200, 512)
+def vending(c):
+    c.fade(0, 0, 200, 512, "#dff2ff", "#a9cfe6")
+    r = random.Random(3)
+    tones = ["#c0282c", "#2a6fb0", "#e08a1e", "#3d8f4f", "#6b3f94", "#e9e4d6", "#23262b"]
+    for j in range(7):
+        y = 62 + j * 62
+        c.box(0, y, 200, 5, "#5b6872")
+        for i in range(7):
+            t = r.choice(tones)
+            x = 8 + i * 27
+            c.box(x, y - 46, 20, 45, t, 4)
+            c.box(x, y - 33, 20, 14, "#f6f3ea" if t != "#e9e4d6" else "#2a6fb0")
+            c.box(x + 3, y - 46, 3, 45, "#ffffff40", 1)
+        c.box(0, y + 5, 200, 7, "#20262c")
+        for i in range(7):
+            c.text(f"{'ABCDEFG'[j]}{i + 1}", 18 + i * 27, y + 9, 7, "#ffffff")
+
+
+@card(70, 148)
+def vending_keys(c):
+    c.box(0, 0, 70, 148, "#1e2024")
+    c.box(6, 6, 58, 22, "#04130a", 2)
+    c.text("$ 1.75", 35, 18, 17, "#54ff9a", "din")
+    for j in range(5):
+        for i in range(3):
+            c.box(7 + i * 20, 36 + j * 20, 16, 16, "#c8ccd0", 2)
+            c.text("ABCDEF123456789"[j * 3 + i], 15 + i * 20, 44 + j * 20, 10)
+
+
+# Food
+def product(name, bg, ink, title, sub, art, w=130, h=198):
+    def f(c):
+        c.fade(0, 0, w, h, *bg)
+        art(c)
+        c.text(title, w / 2, h * 0.17, h * 0.15, ink, "impact", fit=w * 0.9)
+        c.text(sub, w / 2, h * 0.29, h * 0.05, ink, "bold", fit=w * 0.86)
+        c.text("NET WT 14 OZ", w / 2, h * 0.955, h * 0.036, ink, "sans")
+    CARDS[name] = (w, h, f)
+
+
+def loops(c):
+    r = random.Random(1)
+    c.oval(65, 150, 52, 30, "#f4f0e6")
+    for _ in range(34):
+        x, y = 65 + r.gauss(0, 20), 143 + r.gauss(0, 8)
+        c.oval(x, y, 7, 6, None, r.choice(["#e2a13a", "#d2642c", "#b8842f"]), 3)
+
+
+def flakes(c):
+    r = random.Random(2)
+    c.oval(65, 152, 54, 30, "#dfe8ee")
+    for _ in range(40):
+        x, y = 65 + r.gauss(0, 21), 144 + r.gauss(0, 9)
+        c.poly([(x + 7 * math.cos(a) * r.uniform(.6, 1), y + 5 * math.sin(a) * r.uniform(.6, 1)) for a in range(6)], r.choice(["#e0a94e", "#cf8c34", "#edc06a"]))
+
+
+product("cereal_0", ("#c93a2a", "#8f1f1c"), "#fff2d0", "HOOPS!", "HONEY OAT RINGS", loops)
+product("cereal_1", ("#3b78a8", "#1f4a72"), "#ffffff", "MORNING", "BRAN FLAKES", flakes)
+product("cereal_2", ("#e6b13a", "#c5832a"), "#5a2410", "CRUNCHERS", "PEANUT BUTTER", loops)
+product("cereal_3", ("#7fa06a", "#41683d"), "#fffbe8", "OATS", "OLD FASHIONED", flakes)
+
+
+def wrap_label(name, w, h, bg, ink, title, sub, stripe):
+    def f(c):
+        c.box(0, 0, w, h, bg)
+        for x in (w * 0.25, w * 0.75):
+            c.poly([(x - w * .22, h * 0.78), (x + w * .22, h * 0.52), (x + w * .22, h * 0.70), (x - w * .22, h * 0.96)], stripe)
+            c.text(title, x, h * 0.36, h * 0.34, ink, "impact", fit=w * 0.42)
+            c.text(sub, x, h * 0.62, h * 0.10, ink, "bold", fit=w * 0.36)
+    CARDS[name] = (w, h, f)
+
+
+wrap_label("can_0", 256, 112, "#b3202a", "#fff6e2", "RIO COLA", "SINCE 1934", "#e9d9b0")
+wrap_label("can_1", 256, 112, "#15171b", "#a6ff2e", "WATTAGE", "NIGHT ENERGY", "#4a7a10")
+wrap_label("can_2", 256, 112, "#dfe6e8", "#1d5c86", "SPRING", "LIME SELTZER", "#8fc45a")
+wrap_label("can_3", 256, 112, "#e08a1e", "#40170a", "ORANGEADE", "REAL PEEL", "#fbe0a0")
+wrap_label("tin_0", 256, 110, "#a42a20", "#fff4d8", "CHILI", "WITH BEANS", "#e0a030")
+wrap_label("tin_1", 256, 110, "#2f6a3c", "#fdfbe8", "PEAS", "GARDEN SWEET", "#c8d870")
+wrap_label("tin_2", 256, 110, "#e8dfc2", "#8a2a20", "TOMATO", "DICED", "#c23a28")
+wrap_label("ramen", 300, 108, "#f2e6c8", "#b3201c", "NOODLE CUP", "SPICY BEEF", "#d8502a")
+wrap_label("water", 200, 50, "#2a6fae", "#ffffff", "AQUIFER", "SPRING WATER", "#5aa0d0")
+wrap_label("beer", 200, 82, "#e6d3a0", "#3a1c0c", "LIVE OAK", "AMBER LAGER", "#a4622a")
+
+
+@card(256, 256)
+def pizza_lid(c):
+    c.box(0, 0, 256, 256, "#c99f6c")
+    c.oval(128, 128, 92, 92, "#a3251c")
+    c.oval(128, 128, 82, 82, "#c99f6c")
+    c.poly([(128, 200), (84, 82), (172, 82)], "#a3251c")
+    for x, y in ((118, 104), (142, 118), (126, 146)):
+        c.oval(x, y, 9, 9, "#c99f6c")
+    c.text("RIVER ROAD PIZZA", 128, 24, 21, "#a3251c", "impact")
+    c.text("HOT · LATE · CLOSE", 128, 236, 14, "#a3251c")
+
+
+@card(160, 160)
+def pizza(c):
+    c.box(0, 0, 160, 160, "#d99a3c")
+    r = random.Random(4)
+    for _ in range(240):
+        x, y = r.uniform(0, 160), r.uniform(0, 160)
+        q = r.uniform(2, 8)
+        c.oval(x, y, q, q * 0.8, r.choice(["#e8b757", "#d88a30", "#c4541f", "#edc873"]))
+    for a in (20, 50, 78, 100, 130, 44, 115):
+        q = r.uniform(26, 62)
+        x, y = 80 + q * math.cos(math.radians(a)), 80 - q * math.sin(math.radians(a))
+        c.oval(x, y, 10, 10, "#8a2417", "#6a180f", 1)
+        c.oval(x - 2, y - 2, 5, 5, "#a5392a")
+
+
+def simple(name, w, h, bg, ink, rows, font="impact"):
+    def f(c):
+        c.box(0, 0, w, h, bg)
+        for i, (s, q) in enumerate(rows):
+            c.text(s, w / 2, h * (0.25 + 0.5 * i / max(1, len(rows) - 1)) if len(rows) > 1 else h / 2, h * q, ink, font, fit=w * 0.88)
+    CARDS[name] = (w, h, f)
+
+
+simple("milk", 120, 98, "#2f6db0", "#ffffff", (("HILL", 0.34), ("COUNTRY", 0.26), ("WHOLE MILK", 0.16)))
+simple("eggs", 180, 26, "#3f6b3a", "#fff8dc", (("TWELVE LARGE EGGS", 0.7),))
+simple("sauce_0", 60, 76, "#f2ede0", "#a42318", (("PICO", 0.3), ("ROJO", 0.3), ("EXTRA HOT", 0.12)))
+simple("sauce_1", 60, 76, "#d8c79a", "#2a1208", (("SOY", 0.34), ("SAUCE", 0.22)))
+simple("sauce_2", 60, 76, "#a2281c", "#ffe58a", (("YELLOW", 0.2), ("MUSTARD", 0.2)))
+simple("sauce_3", 60, 76, "#f6f2e6", "#7b1d14", (("KETCH", 0.26), ("UP", 0.34)))
+simple("dishsoap", 60, 84, "#f0f4e4", "#1f6a42", (("LEMON", 0.2), ("LIFT", 0.3), ("DISH SOAP", 0.1)))
+simple("bath_0", 60, 110, "#dfe9ee", "#23566e", (("COAST", 0.2), ("SHAMPOO", 0.13), ("MEN", 0.12)))
+simple("bath_1", 60, 100, "#8a6a3c", "#f8efd8", (("OAT", 0.24), ("BODY WASH", 0.12)))
+simple("bath_2", 60, 114, "#f2dfe6", "#6a2340", (("CURL", 0.24), ("CONDITIONER", 0.12)))
+simple("bath_3", 60, 84, "#3d8a6a", "#ffffff", (("ALOE", 0.24), ("LOTION", 0.16)))
+simple("toothpaste", 130, 34, "#d8322c", "#ffffff", (("MINT FRONT", 0.6),))
+simple("detergent", 150, 130, "#f4d23a", "#1f4c8c", (("BLAST", 0.36), ("LAUNDRY", 0.16), ("96 LOADS", 0.13)))
+simple("crate", 130, 80, "#c98a35", "#5a200f", (("RUBY RED", 0.3), ("TEXAS GRAPEFRUIT", 0.15)))
+
+
+wrap_label("powder", 256, 70, "#17181b", "#f2f2f2", "MASS", "CHOCOLATE", "#b3202a")
+simple("fragile", 180, 98, "#a97f50", "#7a1a14", (("FRAGILE", 0.42), ("THIS SIDE UP", 0.2)))
+
+
+@card(100, 68)
+def parcel(c):
+    c.box(0, 0, 100, 68, "#f6f5f0")
+    r = random.Random(4)
+    x = 8
+    while x < 92:
+        w = r.choice((1, 1, 2, 3))
+        c.box(x, 36, w, 24, "#111111")
+        x += w + r.choice((1, 2, 3))
+    c.scribble(8, 10, 50, 2, "#333333", 2, 2)
+    c.text("2-DAY", 78, 14, 13, "#111111", "black")
+
+
+@card(64, 108)
+def deer_tag(c):
+    c.box(0, 0, 64, 108, "#e0672a")
+    c.oval(32, 10, 5, 5, "#5a2a12")
+    c.text("DEER", 32, 32, 20, "#1a1a1a", "impact")
+    c.text("BUCK", 32, 52, 12)
+    c.scribble(8, 70, 46, 3, "#22304a", 3, 4)
+
+
+# Screens
+@card(512, 298)
+def screen_game(c):
+    """A game left on its menu: hills, a fort, a party waiting."""
+    c.fade(0, 0, 512, 190, "#1b2a55", "#e0834a")
+    c.oval(350, 170, 34, 34, "#ffe0a0")
+    for k, (y, col) in enumerate(((150, "#5a3d5c"), (180, "#3c2d4c"), (214, "#221d38"))):
+        r = random.Random(k)
+        p = [(0, 298)] + [(x, y + 18 * math.sin(x * 0.02 + k * 2) + r.uniform(-5, 5)) for x in range(0, 540, 20)] + [(512, 298)]
+        c.poly(p, col)
+    for x, h in ((96, 60), (120, 84), (146, 52)):
+        c.box(x, 214 - h, 22, h + 20, "#171428")
+        for i in range(3):
+            c.box(x + i * 8, 208 - h, 5, 8, "#171428")
+    c.text("HOLLOW KEEP", 40, 54, 40, "#fff0d2", "futura", "lm")
+    for i, s in enumerate(("CONTINUE", "HOST CO-OP", "OPTIONS", "QUIT")):
+        if i == 1:
+            c.box(34, 104 + i * 28 - 13, 150, 25, "#ffffff30", 3)
+        c.text(s, 44, 104 + i * 28, 16, "#ffffff", "bold", "lm")
+    c.box(372, 236, 126, 50, "#0b0c16c0", 5)
+    c.text("4 friends asleep", 435, 252, 12, "#cfd6ff", "sans")
+    c.text("last online 3:52", 435, 270, 12, "#8f97c8", "sans")
+
+
+@card(512, 298)
+def screen_code(c):
+    c.box(0, 0, 512, 298, "#1c1f27")
+    c.box(0, 0, 90, 298, "#15171e")
+    r = random.Random(5)
+    for i in range(20):
+        c.box(10, 14 + i * 14, r.uniform(30, 70), 5, "#3f4656", 2)
+        c.text(str(i + 41), 106, 18 + i * 14, 9, "#4d5568", "mono")
+        x = 124 + 14 * [0, 1, 1, 2, 2, 3, 2, 1, 0, 0, 1, 1, 2, 3, 3, 2, 1, 1, 0, 0][i]
+        for _ in range(r.randrange(1, 6)):
+            w = r.uniform(16, 74)
+            if x + w > 500:
+                break
+            c.box(x, 14 + i * 14, w, 7, r.choice(["#7aa2f7", "#c0caf5", "#9ece6a", "#e0af68", "#bb9af7", "#565f89"]), 2)
+            x += w + 7
+    c.box(90, 262, 422, 36, "#101218")
+    c.text("3 tests failed. Due 01/04, 11:59 pm", 104, 280, 13, "#f7768e", "mono", "lm")
+
+
+@card(512, 298)
+def screen_chat(c):
+    c.box(0, 0, 512, 298, "#2a2d34")
+    c.box(0, 0, 128, 298, "#202329")
+    for i, s in enumerate(("general", "ride home", "rent", "intramurals", "memes", "lost cat")):
+        c.text("# " + s, 14, 30 + i * 24, 13, "#ffffff" if i == 1 else "#8b919c", "sans", "lm")
+    talk = (("mia", "#e59866", "anyone else hear that horn"), ("dev", "#7fb3d5", "it's a truck go back to sleep"), ("mia", "#e59866", "that was not a truck"), ("jo", "#82c99a", "why is there fog INSIDE the lot"),
+            ("dev", "#7fb3d5", "traffic cam on 35 is just people"), ("dev", "#7fb3d5", "walking"), ("jo", "#82c99a", "lol what"))
+    for i, (n, t, s) in enumerate(talk):
+        c.oval(152, 30 + i * 35, 11, 11, t)
+        c.text(n, 172, 23 + i * 35, 12, t, "bold", "lm")
+        c.text(s, 172, 38 + i * 35, 13, "#dcdfe4", "sans", "lm")
+    c.box(142, 270, 356, 20, "#383c45", 5)
+
+
+@card(512, 298)
+def screen_cad(c):
+    c.fade(0, 0, 512, 298, "#59646f", "#2b323a")
+    c.box(0, 0, 512, 22, "#22272d")
+    c.box(0, 22, 96, 276, "#2a3037")
+    for i in range(11):
+        c.box(10, 34 + i * 18, 60 - i % 3 * 12, 6, "#77828e", 2)
+    p = lambda x, y, z: (310 + (x - y) * 0.86, 190 + (x + y) * 0.42 - z)
+    for z0, z1, s, t in ((0, 26, 92, "#c8743a"), (26, 74, 54, "#d98a4c"), (74, 92, 70, "#c8743a")):
+        c.poly([p(-s, s, z0), p(s, s, z0), p(s, s, z1), p(-s, s, z1)], t)
+        c.poly([p(s, -s, z0), p(s, s, z0), p(s, s, z1), p(s, -s, z1)], "#9a5426")
+        c.poly([p(-s, -s, z1), p(s, -s, z1), p(s, s, z1), p(-s, s, z1)], "#f0ab72")
+    c.oval(*p(0, 0, 92), 24, 12, "#4a2a16")
+    c.text("trebuchet_v7_FINAL2", 304, 11, 11, "#c5ccd4", "sans")
+
+
+@card(64, 40)
+def screen_off(c):
+    c.fade(0, 0, 64, 40, "#0b0c0e", "#131519")
+
+
+@card(512, 288)
+def tv_news(c):
+    """A traffic camera on the interstate. Headlights that do not move, and something between them."""
+    c.fade(0, 0, 512, 288, "#2a3140", "#5b5f63")
+    c.poly([(0, 288), (190, 118), (322, 118), (512, 288)], "#2c2f33")
+    for s in (-1, 0, 1):
+        c.line([(256 + s * 8, 118), (256 + s * 150, 288)], "#8d8f86", 2)
+    r = random.Random(7)
+    for i in range(34):
+        t = r.random() ** 1.7
+        y = 122 + t * 150
+        x = 256 + r.choice([-1.5, -0.5, 0.5, 1.5]) * (10 + t * 120)
+        q = 1 + t * 7
+        for d in (-1, 1):
+            c.oval(x + d * q * 1.6, y, q, q * 0.8, "#fff3c4" if x < 256 else "#e0402a")
+    for i in range(60):
+        x, y = 170 + r.uniform(0, 172), 112 + r.uniform(0, 14)
+        c.line([(x, y), (x, y - 8)], "#1a1d22", 1.5)
+    c.im = Image.alpha_composite(c.im.filter(ImageFilter.GaussianBlur(3.4)), Image.new("RGBA", c.im.size, (150, 160, 172, 58)))
+    c.d = ImageDraw.Draw(c.im)
+    c.box(0, 226, 512, 62, "#101a30")
+    c.box(0, 226, 116, 62, "#a51f24")
+    c.text("LIVE", 58, 257, 32, "#ffffff", "black")
+    c.text("I-35 CLOSED BOTH WAYS", 130, 246, 27, "#ffffff", "din", "lm")
+    c.text("DRIVERS TOLD TO STAY IN THEIR CARS", 130, 272, 17, "#c6d0e6", "din", "lm")
+    c.box(420, 12, 80, 24, "#101a30c0", 3)
+    c.text("6:41  44°F", 460, 25, 14, "#ffffff")
+
+
+# Paper
+def paper(c, tone="#f4f1e6"):
+    c.box(0, 0, c.w, c.h, tone)
+
+
+@card(180, 240)
+def notice_0(c):
+    paper(c, "#f3e36a")
+    c.lines(["ROOMMATE", "WANTED"], 90, 40, 32, "#1a1a1a", "impact", 1.1, "mm")
+    c.lines(["1 of 4 rooms, Building 3", "$545 + electric", "no smokers", "cat is not optional"], 90, 110, 13, "#222", "sans", 1.5, "mm")
+    for i in range(8):
+        c.box(4 + i * 22, 196, 20, 44, "#f8ec92", 0, "#a89a30", 0.5)
+        c.line([(14 + i * 22, 202), (14 + i * 22, 236)], "#333", 1.5)
+
+
+@card(180, 240)
+def notice_1(c):
+    paper(c)
+    c.text("LOST CAT", 90, 28, 34, "#b3201c", "impact")
+    c.box(28, 50, 124, 110, "#8d9a86")
+    c.oval(90, 118, 34, 30, "#c98a3c")
+    for s in (-1, 1):
+        c.poly([(90 + s * 32, 104), (90 + s * 28, 74), (90 + s * 8, 92)], "#c98a3c")
+        c.oval(90 + s * 13, 112, 5, 6, "#1b2a14")
+    c.poly([(86, 124), (94, 124), (90, 129)], "#7a3a2a")
+    c.text("BISCUIT", 90, 178, 22, "#1a1a1a", "black")
+    c.lines(["last seen by the pool fence", "answers to nothing"], 90, 200, 12, "#222", "sans", 1.4, "mm")
+
+
+@card(240, 180)
+def notice_2(c):
+    paper(c, "#ffffff")
+    c.box(0, 0, 240, 40, "#20262a")
+    c.text("QUIET HOURS", 120, 21, 25, "#ffffff", "futura")
+    c.text("10 PM – 8 AM", 120, 70, 32, "#20262a", "futura")
+    c.lines(["Your neighbors have finals too.", "First notice is free. The second is $50.", "ARBO SAN MARCOS · Management"], 120, 108, 12, "#333", "sans", 1.6, "mm")
+
+
+@card(180, 240)
+def notice_3(c):
+    paper(c, "#dfeaf2")
+    c.fade(0, 0, 180, 90, "#20406a", "#5a86ac")
+    c.text("RIVER", 90, 34, 40, "#ffffff", "impact")
+    c.text("CLEANUP", 90, 68, 30, "#ffffff", "impact")
+    c.lines(["Saturday, January 9", "8:30 am, river steps", "gloves and bags are here", "tacos after"], 90, 118, 14, "#20304a", "sans", 1.6, "mm")
+
+
+@card(180, 240)
+def notice_4(c):
+    paper(c, "#f2c7a8")
+    c.text("MOVING SALE", 90, 30, 29, "#6a1c10", "marker")
+    c.lines(["desk $20", "mini fridge $40", "futon $15 (haunted)", "bike, no seat $25"], 24, 74, 17, "#3a1a10", "hand", 1.55)
+    c.text("bldg 1, third floor", 90, 214, 15, "#6a1c10", "hand")
+
+
+@card(180, 240)
+def notice_5(c):
+    paper(c, "#ffffff")
+    c.box(8, 8, 164, 224, None, 0, "#b3201c", 3)
+    c.text("PEST CONTROL", 90, 34, 18, "#b3201c", "bold")
+    c.lines(["Buildings 2 and 4", "Tuesday, December 29", "9 am to noon", "Please move items", "away from walls and", "secure your pets."], 90, 72, 14, "#222", "sans", 1.6, "mm")
+
+
+@card(240, 162)
+def notice_door(c):
+    paper(c, "#ffffff")
+    c.box(0, 0, 240, 34, "#b3201c")
+    c.text("KEEP THIS DOOR SHUT", 120, 18, 20, "#ffffff")
+    c.lines(["Do not prop it open.", "Do not lend your fob.", "Raccoons can read this sign", "and they do not care."], 120, 58, 14, "#222", "sans", 1.6, "mm")
+
+
+def note(i, tone, rows):
+    def f(c):
+        c.fade(0, 0, 100, 100, tone, tone)
+        c.lines(rows, 50, 20, 15, "#22304a", "hand", 1.35, "mm", 90)
+    CARDS[f"note_{i}"] = (100, 100, f)
+
+
+note(0, "#f6e46a", ["RENT", "is due", "FRIDAY", "(yes, you)"])
+note(1, "#f2a4b4", ["whose", "turn is", "TRASH ???"])
+note(2, "#9ed3e6", ["do NOT eat", "the blue", "container"])
+
+
+@card(150, 196)
+def bill(c):
+    paper(c)
+    c.box(0, 0, 150, 26, "#2c5a7a")
+    c.text("CITY UTILITIES", 75, 14, 14, "#ffffff")
+    c.scribble(12, 44, 120, 9, "#8a8f94", 2, 3)
+    c.box(12, 104, 126, 30, "#e8edf0")
+    c.text("DUE  $ 184.20", 75, 120, 15)
+    c.text("PAST DUE", 75, 166, 23, "#c23028", "impact")
+
+
+@card(100, 200)
+def menu(c):
+    paper(c, "#f6d98c")
+    c.box(0, 0, 100, 40, "#8a1f18")
+    c.text("GOLDEN WOK", 50, 21, 17, "#ffe9a8", "impact")
+    r = random.Random(2)
+    for i in range(12):
+        c.box(8, 52 + i * 12, r.uniform(36, 58), 4, "#5a3a1c", 1)
+        c.box(80, 52 + i * 12, 12, 4, "#8a1f18", 1)
+
+
+@card(160, 204)
+def exam(c):
+    paper(c, "#ffffff")
+    c.text("CALC II  Final", 14, 18, 13, "#222", "body", "lm")
+    c.scribble(14, 42, 130, 13, "#3a4460", 2.4, 9)
+    c.oval(122, 30, 24, 18, None, "#c62a22", 2)
+    c.text("61", 122, 31, 25, "#c62a22", "hand")
+    c.text("see me", 118, 62, 15, "#c62a22", "hand")
+
+
+@card(400, 262)
+def whiteboard(c):
+    paper(c, "#f4f5f2")
+    r = random.Random(3)
+    for _ in range(16):
+        x, y = r.uniform(0, 400), r.uniform(0, 262)
+        c.line([(x, y), (x + r.uniform(-90, 90), y + r.uniform(-14, 14))], "#e2e6ea", r.uniform(5, 14))
+    c.text("CHORES", 76, 26, 28, "#2447a8", "marker")
+    for i, (a, b) in enumerate((("dishes", "NOT ME"), ("trash", "see dishes"), ("bathroom", "2 votes for fire"), ("rent", "$2180 / 4"))):
+        c.text(a, 22, 62 + i * 25, 18, "#222831", "hand", "lm")
+        c.text(b, 112, 62 + i * 25, 18, "#c5302c", "hand", "lm")
+    c.line([(250, 12), (250, 172)], "#2447a8", 1.5)
+    c.text("∫ x e² dx", 318, 34, 24, "#2e7a44", "hand")
+    c.lines(["u = x", "dv = e² dx", "= ?????"], 272, 70, 18, "#2e7a44", "hand", 1.4)
+    c.text("4 DAYS TILL NEW YEAR", 200, 196, 24, "#2447a8", "marker")
+    c.text("whoever has the truck keys: PUT THEM BACK", 200, 232, 18, "#c5302c", "hand")
+
+
+@card(280, 200)
+def pages(c):
+    paper(c, "#f0ebdd")
+    for x in (16, 156):
+        r = random.Random(x)
+        for i in range(19):
+            c.box(x, 18 + i * 9, 108 * (1 if i % 6 else 0.6), 3, "#6b665c", 1)
+    c.box(156, 60, 108, 62, "#f0ebdd")
+    c.line([(164, 116), (164, 66)], "#333", 1)
+    c.line([(164, 116), (258, 116)], "#333", 1)
+    c.line([(164 + i, 114 - 44 * math.exp(-((i - 46) / 18) ** 2)) for i in range(0, 92, 3)], "#b3402a", 1.6)
+    c.fade(136, 0, 4, 200, "#c4bca8", "#c4bca8")
+
+
+@card(170, 230)
+def textbook(c):
+    c.fade(0, 0, 170, 230, "#d8992f", "#a8571c")
+    for i in range(7):
+        c.oval(85, 150, 70 - i * 10, 46 - i * 6.5, None, "#ffe2a4", 1.5)
+    c.lines(["ENGINEERING", "STATICS"], 85, 38, 24, "#ffffff", "futura", 1.25, "mm", 150)
+    c.text("NINTH EDITION", 85, 214, 11, "#ffe9c4")
+
+
+@card(512, 384)
+def spines(c):
+    """24 backs of books, 8 by 3, each standing upright."""
+    names = ["ORGANIC CHEMISTRY", "THERMO", "A LONG WAY HOME", "CALCULUS", "TEXAS BIRDS", "STATICS", "THE SALT KING", "FIELD GUIDE", "MACBETH", "MICRO 101", "NIGHT FERRY", "WELDING", "SPANISH II", "DUST", "SOILS", "COOKING FOR ONE",
+             "HISTORY VOL. 3", "THE LAST WELL", "PYTHON", "JAZZ", "MAPS", "ANATOMY", "RIVERS", "HOW TO PASS"]
+    tones = [("#7d2b2a", "#f0dca8"), ("#23415c", "#ffffff"), ("#c7b48a", "#3a2414"), ("#2f5a44", "#e9e2c4"), ("#1f1f23", "#d8b13a"), ("#b56a2b", "#fff4dc"), ("#ddd8cc", "#7d2b2a"), ("#54406a", "#f2e6ff")]
+    for i, n in enumerate(names):
+        x, y = i % 8 * 64, i // 8 * 128
+        a, b = tones[i % 8]
+        tile = C(128, 64, a)
+        tile.box(6, 0, 3, 64, b)
+        tile.box(119, 0, 3, 64, b)
+        tile.text(n, 64, 33, 24, b, ["serif", "bold", "futura", "din"][i % 4], fit=100)
+        c.im.paste(tile.im.rotate(-90, expand=True), (x * S, y * S))
+
+
+@card(200, 307)
+def calendar(c):
+    paper(c, "#ffffff")
+    c.fade(0, 0, 200, 140, "#7fb0cc", "#cfe0d8")
+    c.poly([(0, 140), (0, 96), (60, 70), (120, 98), (200, 62), (200, 140)], "#4d6d4a")
+    c.poly([(70, 140), (100, 96), (118, 96), (150, 140)], "#5c97ad")
+    c.text("DECEMBER 2026", 100, 158, 18, "#b3201c", "futura")
+    for i, s in enumerate("SMTWTFS"):
+        c.text(s, 16 + i * 28, 178, 11, "#777")
+    for d in range(1, 32):
+        i = d + 1  # the 1st is a Tuesday
+        x, y = 16 + i % 7 * 28, 197 + i // 7 * 21
+        c.text(str(d), x, y, 14, "#222", "sans")
+        if d < 29:
+            c.line([(x - 8, y + 6), (x + 8, y - 6)], "#c5302c", 1.4)
+        if d == 31:
+            c.oval(x, y, 11, 10, None, "#2447a8", 1.8)
+
+
+def photo(i, sky, ground, art):
+    def f(c):
+        paper(c, "#f7f5ee")
+        c.fade(8, 8, 112, 100, *sky)
+        c.box(8, 76, 112, 32, ground)
+        art(c)
+        c.scribble(28, 132, 72, 1, "#33405a", 5, i, 1.4)
+    CARDS[f"photo_{i}"] = (128, 156, f)
+
+
+def people(c, xs, tones, y=104, s=1.0):
+    for x, t in zip(xs, tones):
+        c.poly([(x - 13 * s, y), (x - 9 * s, y - 26 * s), (x + 9 * s, y - 26 * s), (x + 13 * s, y)], t[0])
+        c.oval(x, y - 34 * s, 7.5 * s, 9 * s, t[1])
+        c.poly([(x - 8 * s, y - 36 * s), (x - 7 * s, y - 45 * s), (x + 7 * s, y - 45 * s), (x + 8 * s, y - 36 * s)], t[2])
+
+
+A, B, D, E_ = ("#b3402a", "#c98f68", "#2a1a10"), ("#2f5a7a", "#8a5a3a", "#17110c"), ("#d8b13a", "#e2b48e", "#7a4a22"), ("#3d6a4a", "#5e3c26", "#0f0b08")
+photo(0, ("#f2b36a", "#d86a4a"), "#5a4632", lambda c: people(c, (30, 52, 76, 98), (A, B, D, E_)))
+photo(1, ("#8fc4dc", "#cfe6e6"), "#3f8a94", lambda c: (c.oval(64, 90, 40, 10, "#e2c23a"), people(c, (54, 74), (B, D), 92, 0.8)))
+photo(2, ("#2a2a4a", "#50406a"), "#2a2430", lambda c: (people(c, (44, 82), (D, A)), [c.oval(14 + i * 13, 18 + 5 * math.sin(i), 2.4, 2.4, "#ffd98a") for i in range(8)]))
+photo(3, ("#a8d0e2", "#e4ecd8"), "#7d9a52", lambda c: (c.oval(66, 84, 26, 16, "#b9793a"), c.oval(92, 72, 12, 11, "#b9793a"), c.oval(96, 70, 2, 2, "#111")))
+photo(4, ("#d8dde2", "#f2f2ee"), "#8a8d90", lambda c: (c.box(28, 62, 72, 24, "#a02a24", 6), c.box(42, 48, 40, 18, "#7fa0b4", 5), c.oval(44, 88, 8, 8, "#1b1b1b"), c.oval(84, 88, 8, 8, "#1b1b1b")))
+photo(5, ("#5a92c0", "#bcd8e8"), "#c9ab78", lambda c: people(c, (38, 64, 90), (E_, A, B)))
+photo(6, ("#22304a", "#6a4a5a"), "#1a1a22", lambda c: [c.line([(64, 50), (64 + 34 * math.cos(a * 0.52), 50 + 30 * math.sin(a * 0.52))], ("#ffd05a", "#ff7a4a", "#8ac0ff")[a % 3], 2) for a in range(12)])
+photo(7, ("#e8e2d2", "#d2c6ae"), "#8a6a48", lambda c: people(c, (64,), (("#4a3a6a", "#d8b090", "#b8b4ac"),), 108, 1.5))
+
+
+@card(330, 495)
+def poster_concert(c):
+    c.fade(0, 0, 330, 495, "#1a1330", "#5a1f4a")
+    for i in range(24):
+        a = math.tau * i / 24
+        c.poly([(165, 230), (165 + 420 * math.cos(a), 230 + 420 * math.sin(a)), (165 + 420 * math.cos(a + 0.13), 230 + 420 * math.sin(a + 0.13))], "#7a2a5a" if i % 2 else "#321a48")
+    c.oval(165, 230, 88, 88, "#f2a03a")
+    c.oval(165, 230, 60, 60, "#1a1330")
+    c.poly([(135, 330), (152, 190), (178, 190), (195, 330)], "#f6e2b8")
+    c.oval(165, 178, 25, 31, "#f6e2b8")
+    c.text("THE GULF", 165, 60, 56, "#f6e2b8", "impact")
+    c.text("STATIC", 165, 112, 56, "#f2a03a", "impact")
+    c.text("WITH NIGHT HERONS · DOORS AT 8", 165, 412, 17, "#f6e2b8")
+    c.text("OCT 17 · RIVERSIDE BARN", 165, 444, 20, "#f2a03a")
+
+
+@card(340, 482)
+def poster_space(c):
+    c.fade(0, 0, 340, 482, "#0a1024", "#22345c")
+    r = random.Random(1)
+    for _ in range(130):
+        c.oval(r.uniform(0, 340), r.uniform(0, 400), r.uniform(0.4, 1.5), r.uniform(0.4, 1.5), "#ffffff")
+    c.oval(250, 120, 52, 52, "#d2603a")
+    c.oval(236, 108, 44, 44, "#e07c4c")
+    c.d.arc([170 * S, 96 * S, 330 * S, 146 * S], 160, 380, "#f0d2a0", 3 * S)
+    c.oval(110, 520, 260, 190, "#3c78a0")
+    c.oval(60, 500, 150, 120, "#4d9a72")
+    c.poly([(140, 300), (150, 230), (165, 200), (180, 230), (190, 300)], "#f0ece0")
+    c.poly([(140, 300), (122, 326), (142, 316)], "#c23a28")
+    c.poly([(190, 300), (208, 326), (188, 316)], "#c23a28")
+    c.oval(165, 248, 8, 8, "#4a90b4")
+    c.poly([(150, 304), (165, 356), (180, 304)], "#ffb03a")
+    c.text("SOMEWHERE ELSE", 170, 446, 33, "#f0ece0", "futura", fit=300)
+
+
+@card(400, 280)
+def poster_river(c):
+    c.fade(0, 0, 400, 150, "#f0b878", "#f4dcb4")
+    for k, (y, t) in enumerate(((118, "#7a9a8a"), (142, "#4d7a64"), (166, "#2f5a48"))):
+        c.poly([(0, 280)] + [(x, y + 14 * math.sin(x * 0.018 + k * 1.7)) for x in range(0, 420, 20)] + [(400, 280)], t)
+    c.poly([(120, 280), (190, 176), (226, 176), (330, 280)], "#5aa6b4")
+    for i in range(7):
+        y = 190 + i * 13
+        c.line([(180 - i * 8, y), (230 + i * 12, y)], "#a4d6d8", 1.6)
+    c.oval(300, 62, 24, 24, "#fff0c4")
+    c.text("KEEP THE RIVER COLD", 200, 32, 27, "#2f4a3c", "futura")
+
+
+@card(330, 495)
+def poster_film(c):
+    c.box(0, 0, 330, 495, "#d6402a")
+    c.poly([(0, 495), (120, 180), (210, 180), (330, 495)], "#1b1b1f")
+    c.line([(165, 190), (165, 495)], "#f0c040", 5)
+    c.box(138, 108, 54, 76, "#1b1b1f", 6)
+    for x in (150, 180):
+        c.oval(x, 170, 6, 5, "#fff2b0")
+    c.text("LAST BUS", 165, 40, 52, "#f8e8c8", "impact")
+    c.text("HOME", 165, 84, 42, "#f8e8c8", "impact")
+    c.text("IT DOES NOT STOP", 165, 468, 18, "#f8e8c8")
+
+
+@card(400, 280)
+def poster_circuit(c):
+    c.box(0, 0, 400, 280, "#123a5c")
+    for x in range(0, 401, 20):
+        c.line([(x, 0), (x, 280)], "#1f4d74", 0.6)
+    for y in range(0, 281, 20):
+        c.line([(0, y), (400, y)], "#1f4d74", 0.6)
+    w = "#e6f0f8"
+    c.line([(60, 230), (150, 230), (150, 120), (300, 70)], w, 2.4)
+    c.line([(110, 230), (150, 150), (190, 230)], w, 2.4)
+    c.box(286, 84, 34, 34, None, 0, w, 2)
+    c.line([(300, 70), (303, 84)], w, 2)
+    c.line([(150, 150), (70, 178), (62, 214)], w, 1.6)
+    c.oval(60, 218, 7, 7, None, w, 2)
+    c.d.arc([60 * S, 20 * S, 300 * S, 260 * S], 200, 320, w, S)
+    c.text("COUNTERWEIGHT TREBUCHET", 200, 24, 21, w, "din")
+    c.text("RANGE = 2 (M / m) h", 278, 250, 17, w, "mono")
+
+
+@card(300, 428)
+def poster_plants(c):
+    paper(c, "#ece4d0")
+    for i in range(6):
+        x, y = 80 + i % 2 * 140, 90 + i // 2 * 115
+        for a in range(-3, 4):
+            q = math.radians(a * 22 - 90)
+            L = 52 - abs(a) * 4
+            e = (x + L * math.cos(q), y + 32 + L * math.sin(q))
+            m = (x + L * 0.5 * math.cos(q) + 7, y + 32 + L * 0.5 * math.sin(q))
+            n = (x + L * 0.5 * math.cos(q) - 7, y + 32 + L * 0.5 * math.sin(q))
+            c.poly([(x, y + 34), m, e, n], ["#3f6b46", "#5a8a52", "#7a9a4a", "#2f5a4a", "#6a7f3a", "#4a7a6a"][i])
+        c.text(["FERN", "OAK", "SAGE", "YUCCA", "CANE", "PECAN"][i], x, y + 48, 12, "#4a3a26", "body")
+    c.text("HILL COUNTRY GREENS", 150, 26, 20, "#4a3a26", "rock")
+
+
+@card(320, 448)
+def poster_lift(c):
+    c.box(0, 0, 320, 448, "#141416")
+    c.box(24, 196, 272, 8, "#c8c8c8")
+    for x, h in ((40, 104), (58, 84), (74, 60), (232, 60), (248, 84), (266, 104)):
+        c.box(x, 200 - h / 2, 13, h, "#d63a28", 3)
+    c.lines(["NOBODY", "IS COMING"], 160, 292, 50, "#f2f2f2", "impact", 1.1, "mm", 280)
+    c.text("GET UP", 160, 396, 34, "#d63a28", "impact")
+
+
+@card(352, 506)
+def rug(c):
+    c.box(0, 0, 352, 506, "#74312c")
+    c.box(14, 14, 324, 478, "#d9c9a4")
+    c.box(24, 24, 304, 458, "#2c3f52")
+    for y in range(60, 470, 78):
+        for x in range(64, 330, 76):
+            for q, t in ((32, "#c08a3e"), (24, "#74312c"), (13, "#d9c9a4"), (6, "#2c3f52")):
+                c.poly([(x, y - q), (x + q, y), (x, y + q), (x - q, y)], t)
+    r = random.Random(1)
+    for _ in range(2600):
+        x, y = r.uniform(0, 352), r.uniform(0, 506)
+        c.line([(x, y), (x + 3, y)], r.choice(["#00000022", "#ffffff18"]), 1)
+
+
+@card(320, 186)
+def doormat(c):
+    c.box(0, 0, 320, 186, "#7a603e")
+    r = random.Random(1)
+    for _ in range(5200):
+        x, y = r.uniform(0, 320), r.uniform(0, 186)
+        c.line([(x, y), (x + r.uniform(-2, 2), y + 4)], r.choice(["#6a5032", "#8c7048", "#5c4429"]), 1)
+    c.text("OH GOOD,", 160, 66, 44, "#2a1d12", "rock")
+    c.text("YOU AGAIN", 160, 122, 44, "#2a1d12", "rock")
+
+
+@card(96, 256)
+def fir(c):
+    """A flat twig of needles, base at the bottom, see-through around them."""
+    c.im = Image.new("RGBA", c.im.size, (38, 66, 34, 0))
+    c.d = ImageDraw.Draw(c.im)
+    r = random.Random(1)
+    def twig(x, y, a, L, w):
+        n = int(L / 2.1)
+        c.line([(x, y), (x + L * math.sin(a), y - L * math.cos(a))], "#4a3a22", 1.6)
+        for i in range(n):
+            t = i / n
+            px, py = x + L * t * math.sin(a), y - L * t * math.cos(a)
+            for s in (-1, 1):
+                b = a + s * r.uniform(0.7, 1.05)
+                q = w * (1 - 0.5 * t) * r.uniform(0.75, 1.1)
+                c.line([(px, py), (px + q * math.sin(b), py - q * math.cos(b))], r.choice(["#27482a", "#33592f", "#1e3a24", "#416b38"]), 1.7)
+    twig(48, 254, 0, 246, 15)
+    for i in range(6):
+        y = 232 - i * 34
+        for s in (-1, 1):
+            twig(48, y, s * 0.75, 58 - i * 6, 12)
+
+
+for i in range(8):
+    def plate(c, i=i):
+        c.box(0, 0, 90, 70, "#33363a")
+        c.text("ABCDEFGH"[i], 45, 37, 54, "#e9e7df", "futura")
+    CARDS[f"door_{i}"] = (90, 70, plate)
+
+
+@card(160, 210)
+def mirror(c):
+    c.fade(0, 0, 160, 210, "#7f8a8c", "#a3aaa6")
+    r = random.Random(3)
+    for _ in range(50):
+        x, y = r.uniform(0, 160), 210 - r.expovariate(0.03)
+        c.oval(x, y, 1.2, 1.2, "#d2d8d6")
+
+
+def draw():
+    out = {}
+    for name, (w, h, f) in CARDS.items():
+        c = C(w, h)
+        f(c)
+        worn = name.startswith(("poster", "notice", "note", "menu", "bill", "exam", "doormat", "pizza_lid", "calendar"))
+        out[name] = c.out(0.8 if worn else 0, len(name))
+    return out
+
+
+if __name__ == "__main__":
+    cards = draw()
+    x = y = row = 0
+    sheet = Image.new("RGB", (2000, 2300), "#444")
+    for im in sorted(cards.values(), key=lambda i: -i.height):
+        if x + im.width > 2000:
+            x, y, row = 0, y + row + 6, 0
+        sheet.paste(im, (x, y), im)
+        x, row = x + im.width + 6, max(row, im.height)
+    sheet.crop((0, 0, 2000, y + row)).save("/tmp/arba/cards.png")
+    print(len(cards), "cards")

@@ -1,7 +1,8 @@
 import { prepareWater } from './land.ts';
 import { DeathMotion, type Strike } from './impact.ts';
 export { onFallContact, type FallSound } from './land.ts';
-import { Mounts, stadiumLoose, stadiumLook } from './mounts.ts';
+import { Mounts, stadiumLoose, stadiumLook, stagedHorses } from './mounts.ts';
+export { stageHorse, type StagedHorse } from './mounts.ts';
 import { Beast, prepareBeasts } from './beasts.ts';
 import { dialogue, type Dialogue } from './speech.ts';
 import { Contact } from './contact.ts';
@@ -18,7 +19,7 @@ import { lookOf } from '../../../shared/look.ts';
 import { loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
-import { Man, pose, type SoldierPose } from './march.ts';
+import { Man, pose, seatOf, type SoldierPose } from './march.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -33,8 +34,6 @@ export const CrowdPose = {
   cheer: 9,
   sleep: 10,
 } as const;
-/** SoldierView.pose for someone walking a round. */
-const PATROL = 8;
 export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
   active.get(ctx)?.stage(id, CrowdPose[pose]);
 }
@@ -102,6 +101,7 @@ export class Army implements ClientModule {
     prepareBeasts(motion);
     if (!data || !('device' in ctx.renderer.backend)) {
       this.gl = new TextureCrowd(ctx, motion);
+      this.support.expect(ctx);
       if (this.main) this.mounts = new Mounts(motion, undefined, this.gl, this.support);
       return;
     }
@@ -252,7 +252,7 @@ export class Army implements ClientModule {
     const data = c?.data ?? this.gl!.data;
     const stadium = this.main && ctx.level?.mission.id === '04-new-year';
     const vehicles = this.drill?.mounts ?? ctx.snapshot?.vehicles;
-    const hasVehicles = !!this.mounts && !!vehicles && (vehicles.length > 0 || this.mounts.byId.size > 0);
+    const hasVehicles = !!this.mounts && !!vehicles && (vehicles.length > 0 || this.mounts.byId.size > 0 || stagedHorses(ctx) > 0);
     // All three draw lists begin with zero indices. Submit their pipelines
     // behind the title even when the first squad arrives later.
     if (c) c.group.visible = this.cold || !!v?.count || hasVehicles;
@@ -314,9 +314,7 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
-      // The simulation's 8 is a man on patrol with his ordinary walk. Ours is a man on his knees.
-      const told = v.pose?.[i] ?? 0;
-      m.staging = this.overrides[id] || (told === PATROL ? 0 : told);
+      m.staging = this.overrides[id] || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
       const k = m.distance | 0;

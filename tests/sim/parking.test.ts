@@ -238,7 +238,10 @@ test('joining and resyncing transmit the moved pose, including after a dropped p
     const received = decoder.decode(bytes)!;
     encoder.acknowledge(decoder.ack!);
     mirror.syncParked(received.world.parked ?? []);
-    assert.deepEqual(mirror.lot!.bodies.get(0)!.state, g.world.lot!.bodies.get(0)!.state);
+    // The wire carries millimetres.
+    const there = mirror.lot!.bodies.get(0)!.state,
+      here = g.world.lot!.bodies.get(0)!.state;
+    for (const key of ['x', 'y', 'z', 'yaw', 'health', 'burn'] as const) assert.ok(Math.abs(there[key] - here[key]) <= 0.0006, key);
     if (t === 16) g.restore(save);
   }
 });

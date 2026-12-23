@@ -163,16 +163,16 @@ function ending(f: Frame) {
       const after = t - 2.4;
       for (const [i, [x, z, y]] of ([[-60, 62.5, 10.6], [-50, 58, 5.6], [-39, 53.4, 1.5]] as const).entries()) {
         if (after < 5) for (let j = 0; j < 4; j++) f.put('fallDust' + i + j, 'dust', bowl(x + (some(i * 4 + j) - 0.5) * 5, z + (some(j + 7) - 0.5) * 6, y + 1 + after * (0.6 + some(j))), { size: 1.4 + after * 0.6, yaw: j });
-        f.light('arcing' + i, bowl(x, z, y + 1), after < 9 && Math.sin(f.t * 31 + i * 9) > 0.55 ? 2600 : 0, 14, 0xa9ccff);
+        f.light('arcing' + i, bowl(x, z, y + 1), after < 14 && Math.sin(f.t * 31 + i * 9) > 0.55 ? 2600 : 0, 14, 0xa9ccff);
       }
     }
   }
   if (!f.has('stadium/salvo')) return;
   // Somebody has knocked over every brazier in the building. It shows the ways out.
-  for (const [i, [x, z]] of ([[-4.4, 82], [4.4, 82], [-2.6, 104], [2.6, 124], [2.4, 141], [9, -30], [-4, -62], [6, -73], [36, 46], [36, -6]] as const).entries()) {
+  for (const [i, [x, z]] of ([[-4.4, 82], [4.4, 82], [-2.6, 104], [2.6, 124], [2.4, 141], [9, -30], [-4, -62], [6, -73], [36, 46], [36, -6], [0.6, 8], [-0.6, 40], [0.4, 60], [-24, 30], [20, 24]] as const).entries()) {
     const p = bowl(x, z, 0.3);
     f.put('spill' + i, 'flame', p, { size: 1.5 + 0.3 * Math.sin(f.t * 7 + i) });
-    f.light('spillLight' + i, f.at(p, 0, 1), 900 + 200 * Math.sin(f.t * 11 + i * 3), 14, 0xff8f42);
+    f.light('spillLight' + i, f.at(p, 0, 1.6), 2600 + 500 * Math.sin(f.t * 11 + i * 3), 24, 0xff8f42);
   }
   for (let i = 0; i < 6; i++) {
     const t = f.age('stadium/salvo') - 0.2 * i;

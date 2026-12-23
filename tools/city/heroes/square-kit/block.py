@@ -167,7 +167,7 @@ class Block(Square):
             self.rail(f"{l.key}_landrail{s}", (a, y - 2.58), (b, y - 2.58), z1, s, wall); xx = b if sg > 0 else a; self.rail(f"{l.key}_landside{s}", (xx, y - 2.58), (xx, y - .1), z1, s, wall)
         self.place(f"{l.title}, alley stairs", l.cx - side * (l.levels[1] - self.ground(l.cx, y - .8)) / math.tan(math.radians(36)) / 2 - side * .8, y - .75, self.ground(l.cx, y - .8), "stair")
 
-    def rail(self, name, a, b, z, s, holds=None, mat="steel#33342f", h=1.02, build="railing", step=.16, inside=False):
+    def rail(self, name, a, b, z, s, holds=None, mat="steel#33342f", h=1.02, build="railing", step=.21, inside=False):
         L = math.hypot(b[0] - a[0], b[1] - a[1]); m = M(); n = max(2, round(L / step))
         m.box((-L / 2, -.03, h / 2 - .05), (L / 2, .03, h / 2), mat).box((-L / 2, -.012, -h / 2 + .08), (L / 2, .012, -h / 2 + .11), mat)
         for i in range(n + 1):
@@ -318,7 +318,7 @@ class Block(Square):
             rise = {"arch": r, "segment": r * .38}.get(style, 0)
             m.box((o[0] - .13, t - .01, o[1] - .16), (o[2] + .13, t + deep + .05, o[1]), trim, "y")
             if rise:
-                m.spandrel(o[0], o[2], o[3] - rise, o[3], -t, t, skin or l.skin, 8).arch(c, o[3] - rise, r, k.get("hood", .17), t, t + deep, trim, 10, rise=rise / r)
+                m.spandrel(o[0], o[2], o[3] - rise, o[3], -t, t, skin or l.skin, 7).arch(c, o[3] - rise, r, k.get("hood", .17), t, t + deep, trim, 7, rise=rise / r)
                 m.box((c - .1, t, o[3] - .02), (c + .1, t + deep + .05, o[3] + .3), trim, "y")
                 if k.get("ears"):
                     for sx in (-1, 1):
@@ -398,7 +398,7 @@ class Block(Square):
         if ends:
             for x in (x0, x1):
                 f = [(x, y0, z), (x, y1, z - drop), (x, y1, z - drop - valance), (x, y0, z - drop - valance * .2)]; m.poly(f, cloth[0]).poly(f[::-1], cloth[0])
-        for x in (x0 + .03, x1 - .03, *([(x0 + x1) / 2] if x1 - x0 > 3 else [])):
+        for x in (x0 + .03, x1 - .03):
             m.tube([(x, y0, z - drop - .05), (x, y1 - .03, z - drop - .02)], .016, "steel#2e2f31", 4)
         if words:
             self.text(m, words, (x0 + x1) / 2, y1 + .024, z - drop - valance * .52, valance * .55, ink, font, width=(x1 - x0) * .9, res=1)
@@ -577,6 +577,7 @@ class Block(Square):
 
     def hang(self, l, v0, v1, n, s=0, shape="cone", c=850, drop=1.1, u=(.5,), **k):
         """Rows of lamps along a shop."""
+        self.room = f"{l.key}{s}"
         z = l.levels[s + 1] - (.3 if s + 1 < len(l.h) else .26)
         for i in range(n):
             for q in u:
@@ -584,6 +585,7 @@ class Block(Square):
 
     def tubes(self, l, v0, v1, n, s=0, c=1150, u=(.5,), color="#f2f4ea"):
         """Fluorescent battens on the ceiling."""
+        self.room = f"{l.key}{s}"
         z = l.levels[s + 1] - (.3 if s + 1 < len(l.h) else .26)
         for i in range(n):
             for q in u:

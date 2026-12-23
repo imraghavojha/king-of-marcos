@@ -17,7 +17,7 @@ city.light('strahan', 0);                 // share of rooms with a light on, 0 t
 city.occupy('hopkins', { center: [-700, 760], radius: 250, level: 2, contingent: 'redBoar' });   // ordinary buildings; level 0 frees them
 ```
 
-The simulation owns the set state. See [mission setup, actions and stage synchronization](../../../src/sim/MISSIONS.md#hero-sets). A client follows the complete `snapshot.heroSets` map, including resets and late joins. The shared helpers in `src/shared/city-load.ts` handle individual sets:
+The simulation owns the set state. See [mission setup, actions and stage synchronization](../../../src/sim/MISSIONS-REFERENCE.md#hero-sets). A client follows the complete `snapshot.heroSets` map, including resets and late joins. The shared helpers in `src/shared/city-load.ts` handle individual sets:
 
 ```ts
 const id = heroId(index, 'stadium');

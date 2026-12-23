@@ -73,7 +73,7 @@ export const areas: Record<string, Area> = {
   arrow: { center: [3503.1, -30.6, -284.4], radius: 1.4 },
   laundry: { center: [3513.8, -31.86, -282.9], radius: 4.5, height: 1.6 },
   dryer: { center: [3513.8, -31.86, -282.9], radius: 1, height: 1.6 },
-  hedge: { center: [3497, -32.78, -312], radius: 3 },
+  hedge: { center: [3502.3, -32.7, -317], radius: 3 },
   riverLights: { center: [3640, -31.5, -203], radius: 12 },
   frontLights: { center: [3460, -31, -411], radius: 12 },
   glovebox: { center: [3461.85, -32.53, -296.75], radius: 1.5 },
@@ -82,6 +82,7 @@ export const areas: Record<string, Area> = {
   tv: { center: [3520.2, -25.36, -295.6], radius: 3.2, height: 1.4 },
   // Far down Aquarena, where the interstate crosses it.
   glow: { center: [2700, -24, -404], radius: 30 },
+  corner1: { center: [3528.7, -31.9, -323.2], radius: 2 },
   mate: { center: [3523.4, -25.36, -292.4], radius: 1, height: 1.4 },
   lantern: { center: [2566, -25.5, -412], radius: 2, height: 3 },
   frontEntry: { center: [3488, -32, -390], radius: 7 },
@@ -126,9 +127,13 @@ export function leg(from: Vec3): number {
 export function ahead(from: Vec3, reached: number): Vec3 {
   // Still at home: down the east lane to the back gate. The front and the
   // grass to Aquarena work as well, and then the road takes over from there.
-  if (reached < 0 || (reached === 0 && Math.hypot(from[0] - road[0][0], from[2] - road[0][2]) > 30 && inside(areas.complex, ...from)))
+  if (reached < 0)
     return from[2] < -285 && from[0] > 3570 ? [3658, -32.8, -262] : road[0];
-  const next = Math.min(road.length - 1, reached + 1);
-  const close = Math.hypot(road[next][0] - from[0], road[next][2] - from[2]) < 24;
-  return road[Math.min(road.length - 1, close ? next + 1 : next)];
+  return road[Math.min(road.length - 1, reached + 1)];
+}
+/** The next `reached`: the stretch somebody is on, or one more when they are about to finish it. */
+export function progress(from: Vec3, reached: number): number {
+  const next = road[Math.min(road.length - 1, reached + 1)];
+  if (reached >= 0 && Math.hypot(next[0] - from[0], next[2] - from[2]) < 24) return reached + 1;
+  return Math.max(reached, leg(from));
 }

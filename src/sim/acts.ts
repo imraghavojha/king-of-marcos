@@ -1,5 +1,6 @@
 import type { Game } from './index.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
+import { newMotion } from '../shared/movement.ts';
 import { dist } from './state.ts';
 import { muster, regroup, populate, queuePopulation, regionOf, chance, watch, within } from './population.ts';
 import { Land } from './land.ts';
@@ -23,7 +24,8 @@ function check(g: Game) {
 }
 export function startActs(g: Game) {
   check(g);
-  g.land = new Land(g.world, g.mission);
+  g.land = g.world.land = new Land(g.world, g.mission);
+  g.world.stale.length = 0;
   queuePopulation(g);
   enterAct(g, 0);
 }
@@ -49,6 +51,9 @@ export function enterAct(g: Game, index: number, finished = false) {
   g.events.push({ type: 'mission', id: g.mission.id, phase: act?.id ?? 'complete' });
   if (!act) return;
   s.director.enabled = !act.quiet;
+  s.stroll = act.pace === 'walk';
+  if (act.breath) s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + act.breath * 30);
+  s.acts.nextMob = s.time + 1500;
   s.director.next = s.time + 180;
   s.acts.nextSpecial = s.time + 900;
   s.acts.anchorAt = s.time;
@@ -68,8 +73,67 @@ export function retryAct(g: Game, retries: number) {
   s.acts.moodAt = s.acts.anchorAt = s.acts.progressAt = s.time;
   s.acts.restUntil = s.time + 270;
   s.director.next = s.time + 270;
+  s.acts.nextMob = s.time + 1500;
   s.acts.calmUntil = s.time + 270;
   regroup(g);
+}
+/** Is this a moment to come back to? Somebody stands on firm ground, and nobody is about to die. */
+export function sound(g: Game) {
+  const s = g.s;
+  return (
+    s.time === 0 ||
+    (s.players.some((p) => p.health > 0) &&
+      s.players.every((p) => p.health <= 0 || (p.stance !== 'air' && p.stance !== 'dive' && p.stance !== 'mantle' && p.position[1] > -500)) &&
+      !s.missiles.some((m) => m.enemy))
+  );
+}
+/** While somebody still stands, nobody stays dead. He catches up from where no enemy is. */
+function comeBack(g: Game) {
+  const s = g.s,
+    { fallen } = s.acts,
+    { land } = g,
+    friend = s.players.find((p) => p.health > 0);
+  s.players.forEach((p, i) => {
+    if (p.stance !== 'dead' || !friend) {
+      delete fallen[p.id];
+      return;
+    }
+    fallen[p.id] ??= s.time;
+    if (s.time - fallen[p.id] < 60) return;
+    const from = land.near(friend.position, 8);
+    if (from < 0) {
+      stand(g, i, friend.position);
+      return;
+    }
+    const n = land.spread(from, 28),
+      a = s.army,
+      v = a.view;
+    let best = from,
+      score = -Infinity;
+    for (let t = 0; t < 14; t++) {
+      const j = land.reached[Math.floor(chance(g) * n)];
+      let enemy = 25;
+      for (let k = 0; k < v.count; k++)
+        if (a.hp[k] > 0 && !v.pose[k]) enemy = Math.min(enemy, Math.hypot(v.x[k] - land.x[j], v.z[k] - land.z[j]));
+      const mark = enemy - land.cost(j) * 0.2;
+      if (mark > score) {
+        score = mark;
+        best = j;
+      }
+    }
+    stand(g, i, land.point(best));
+  });
+}
+function stand(g: Game, i: number, at: Vec3) {
+  const p = g.s.players[i],
+    k = g.s.kit[i];
+  p.position = [...at];
+  p.velocity = [0, 0, 0];
+  p.motion = newMotion();
+  p.stance = 'stand';
+  p.health = 55;
+  k.bleed = k.rescue = 0;
+  g.events.push({ type: 'playerRevived', player: p.id, by: null });
 }
 function work(g: Game) {
   const s = g.s;
@@ -120,6 +184,38 @@ function arrivals(g: Game) {
     if (best >= 0 && muster(g, units, best, group, contingent)) list.splice(i--, 1);
   }
 }
+/** Lets the map catch up with what fell or was pushed aside during this tick. */
+export function mapTick(g: Game) {
+  const { stale } = g.world,
+    s = g.s;
+  if (!g.land) return;
+  g.land.tick = s.time;
+  const { wide, soon } = s.acts;
+  for (let k = 0; k < s.players.length; k++) {
+    // Every four seconds a new wide field, prepared over the 25 ticks before.
+    const phase = (s.time + k * 30) % 120;
+    if (wide[k] === undefined) wide[k] = g.land.near(s.players[k].position, 4);
+    if (phase === 0) soon[k] = g.land.near(s.players[k].position, 4);
+    if (soon[k] === undefined || phase > 25) continue;
+    if (phase < 25) g.crowd.prepare(g.land, k, soon[k]);
+    else {
+      wide[k] = soon[k];
+      g.crowd.swap(k);
+    }
+  }
+  for (const r of stale) g.land.refresh(...r);
+  stale.length = 0;
+}
+/** After a checkpoint: the undamaged town, and then everything that was broken by then. */
+export function remap(g: Game) {
+  const w = g.world;
+  if (!g.land) return;
+  g.land.reset();
+  w.stale.length = 0;
+  for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
+  for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
+  mapTick(g);
+}
 export function actTick(g: Game) {
   const s = g.s,
     ctx = g.runtime,
@@ -127,6 +223,7 @@ export function actTick(g: Game) {
     act = acts[s.step];
   if (!act || !s.objective) return;
   watch(g);
+  comeBack(g);
   work(g);
   arrivals(g);
   // A fixed beacon is set once, so that a { target } action can still move it.

@@ -50,6 +50,7 @@ export class Gpu {
   /** Milliseconds per pass in recent frames. */
   readonly timings = new Map<string, number[]>();
   total = 0;
+  private timing = false;
   private readonly timer: THREE.GPUTimer;
   private readonly idle: THREE.GPUTimer[] = [];
   private current: { name: string; timer: THREE.GPUTimer } | null = null;
@@ -78,8 +79,14 @@ export class Gpu {
     list.push(ms);
     if (list.length > 600) list.shift();
   }
-  beginFrame(): void { this.timer.begin(); }
+  beginFrame(): void { this.timing = true; this.timer.begin(); }
+  /** Ends the measurements of a frame that failed halfway. Their results are of no use. */
+  dropFrame(): void {
+    if (this.current) { const { timer } = this.current; this.current = null; void timer.end(); }
+    if (this.timing) { this.timing = false; void this.timer.end(); }
+  }
   endFrame(): void {
+    this.timing = false;
     this.pending++;
     void this.timer.end().then((result) => {
       this.pending--;

@@ -23,7 +23,8 @@ const prop = (id: string, x: number, z: number, y: number, signal: string, more:
 /** Things in the air. They can only be looked at until they have landed. */
 const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
 
-const exits = ['southOut', 'northOut', 'eastOut'] as const;
+/** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
+const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
 function nearestExit(ctx: MissionContext) {
   // First the people, then the door.
@@ -91,6 +92,8 @@ export default {
   start,
   yaw: west,
   weapons: [],
+  // Nobody in there has a gun, and falling over does not give him one.
+  sidearm: false,
   areas,
   structures: doors,
   acts,
@@ -111,7 +114,7 @@ export default {
     { spawn: { unit: 'levy', at: bowl(61.6, -2.6), group: 'escort', yaw: south, pose: 'sit', fixed: true } },
     ...[...PRISONERS, ...OTHERS].map(([person, x, z]): Action => ({ person, kind: 'prisoner', at: bowl(x, z, 0.26) })),
     // Three frightened men and nobody has told them why either.
-    { spawn: { unit: 'levy', at: bowl(33.4, 45.9), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
+    { spawn: { unit: 'levy', at: bowl(30.6, 44.2), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),

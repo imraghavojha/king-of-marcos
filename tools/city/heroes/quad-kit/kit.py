@@ -252,6 +252,7 @@ class Mesh:
     def text(self, words, at, height, material, depth=0.01, right=(1, 0, 0), up=(0, 0, 1), centre=True, fit=None, font="sans", solid=0.0):
         """Flat capitals of true letter shape. `at` is the baseline, its middle when centred. `fit` is the width of the face
         they stand on: they shrink to leave 5% free at each end, and a sign that cannot hold its words is an error."""
+        depth = abs(depth)  # always in front of the face, whichever way it looks: letters level with it flicker
         if fit is None: raise ValueError(f"say how wide the face under '{words}' is")
         words = words.upper()
         for real, game in NAMES.items():

@@ -1,5 +1,5 @@
 import type { Vec3, WeaponId } from '../../shared/types.ts';
-import dimensions from './sockets.json';
+import dimensions from './sockets.json' with { type: 'json' };
 
 export interface WeaponSockets {
   right: Vec3;

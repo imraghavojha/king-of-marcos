@@ -10,7 +10,7 @@ import { isBurnt, type Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
-import { discardUploaded } from '../immutable.ts';
+import { Arena, type Field, type Lane, type Piece as ArenaPiece } from '../arena.ts';
 import { readSky, skyBlock, skyPath } from './skyline.ts';
 import type { Ask, Reply, Sent } from './worker.ts';
 
@@ -19,7 +19,9 @@ type Built = Extract<Reply, { solid: Sent }>;
 const RANGE: Record<TierName, { near: number; mid: number }> = { low: { near: 48, mid: 210 }, medium: { near: 70, mid: 300 }, high: { near: 95, mid: 420 } };
 const FADE = 0.35, INSIDE = 7;
 
-interface Piece { solid: THREE.Mesh; glass: THREE.Mesh; inside: THREE.Mesh | null }
+interface Piece { solid: ArenaPiece | null; glass: ArenaPiece | null; inside: ArenaPiece | null; far: boolean; rooms: boolean; signs: string[]; ranges: (Uint32Array | undefined)[]; parts: (Map<number, Uint32Array> | undefined)[] }
+/** Must match the names in material.ts. */
+const FIELDS: Field[] = [{ name: 'position', type: Float32Array, size: 3 }, { name: 'normal', type: Int8Array, size: 4, normalized: true }, { name: 'uv', type: Uint16Array, size: 2, normalized: true }, { name: 'tint', type: Uint8Array, size: 4, normalized: true }, { name: 'info', type: Uint8Array, size: 4, normalized: true }, { name: 'slot', type: Uint16Array, size: 2, normalized: true }];
 interface Spot { holes: Vec3[]; piece: Piece | null; asked: boolean; around: Vec3 | null; broken: Set<number>; stale: boolean; fade: number }
 interface Skyline { piece: Piece; tiles: Tile[] }
 interface Tile { skyline?: Skyline; stale: number; name: string; ids: number[]; min: Vec3; max: Vec3; piece: Piece | null; asked: boolean; fade: number }
@@ -34,6 +36,8 @@ class Buildings implements ClientModule, CityHost {
   private readonly root = new THREE.Group();
   private index!: CityIndex;
   private materials!: Materials;
+  /** Every building's meshes, drawn together. */
+  private arena!: Arena; private lanes!: Record<'solid' | 'solidFading' | 'inside' | 'glass' | 'glassFading' | 'sky' | 'skyFading' | 'skyGlass' | 'skyGlassFading', Lane>;
   private readonly tiles = new Map<string, Tile>();
   private readonly nearby: Tile[] = [];
   private readonly centre = new THREE.Vector3(Infinity, 0, Infinity);
@@ -56,6 +60,13 @@ class Buildings implements ClientModule, CityHost {
     ctx.scene.add(this.root);
     const [index, materials] = await Promise.all([ctx.level?.cityIndex ?? ctx.assets.json<CityIndex>(INDEX_PATH), createMaterials(ctx.assets, ctx.tier, ctx.renderer)]);
     this.index = loadCityIndex(index); this.materials = materials;
+    const { solid, solidFading, glass, glassFading } = materials, layer = Layer.fixed;
+    this.arena = new Arena(ctx.renderer, FIELDS, 'Buildings'); this.root.add(this.arena.group);
+    this.lanes = {
+      solid: this.arena.lane({ material: solid, casts: true, layer, name: 'Walls' }), solidFading: this.arena.lane({ material: solidFading, casts: true, layer, name: 'Walls, changing' }), inside: this.arena.lane({ material: solid, layer, name: 'Rooms' }),
+      glass: this.arena.lane({ material: glass, layer, name: 'Windows' }), glassFading: this.arena.lane({ material: glassFading, layer, name: 'Windows, changing' }),
+      sky: this.arena.lane({ material: solid, layer, order: 1, name: 'Skyline' }), skyFading: this.arena.lane({ material: solidFading, layer, order: 1, name: 'Skyline, changing' }), skyGlass: this.arena.lane({ material: glass, layer, order: 1, name: 'Far windows' }), skyGlassFading: this.arena.lane({ material: glassFading, layer, order: 1, name: 'Far windows, changing' }),
+    };
     for (const [id, slug] of Object.entries(index.heroes ?? {})) this.heroes.set(id, slug);
     this.index.buildings.forEach((b, id) => {
       if (!b.panels) return;
@@ -98,7 +109,7 @@ class Buildings implements ClientModule, CityHost {
         const spot = this.spots.get(id);
         if (!spot?.piece || spot.fade < 1 || spot.stale) return false;
         // Close enough for rooms: the ones on show must be the ones around this spot, not where the camera was before.
-        if (away < INSIDE && (!spot.piece.inside || spot.asked || !spot.around || spot.around.some((v, i) => v !== roomSpot(eye)[i]))) return false;
+        if (away < INSIDE && (!spot.piece.rooms || spot.asked || !spot.around || spot.around.some((v, i) => v !== roomSpot(eye)[i]))) return false;
       }
     }
     return true;
@@ -165,45 +176,33 @@ class Buildings implements ClientModule, CityHost {
     this.changedSky.add(skyline);
   }
 
-  private mesh(data: Sent, origin: Vec3, material: THREE.Material, shadow: boolean, far = false): THREE.Mesh {
-    const g = new THREE.BufferGeometry();
+  private mesh(data: Sent, origin: Vec3, lane: Lane): ArenaPiece | null {
     for (const [v, text] of data.signs) { const row = this.materials.signs.take(text); for (let i = 0; i < 4; i++) data.info[(v + i) * 4 + 3] = row; }
-    g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(data.normal, 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(data.uv, 2, true));
-    g.setAttribute('tint', new THREE.BufferAttribute(data.tint, 4, true));
-    g.setAttribute('info', new THREE.BufferAttribute(data.info, 4, true));
-    g.setAttribute('slot', new THREE.BufferAttribute(data.slots, 2, true));
-    g.setIndex(new THREE.BufferAttribute(data.index, 1));
-    g.computeBoundingSphere(); g.computeBoundingBox();
-    g.userData.ranges = data.ranges; g.userData.signs = data.signs.map(([, text]) => text);
-    const mesh = new THREE.Mesh(g, material);
-    mesh.position.set(...origin);
-    mesh.visible = data.index.length > 0;
-    mesh.castShadow = shadow; mesh.receiveShadow = true;
-    if (far) mesh.renderOrder = 1;
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    mesh.layers.set(Layer.fixed);
-    // Near pieces still edit their index when a panel breaks.
-    discardUploaded(mesh, !far);
-    this.root.add(mesh);
-    if (shadow) this.changed.union(g.boundingBox!.clone().translate(mesh.position));
-    return mesh;
+    const { position, normal, uv, tint, info, slots, index } = data;
+    const piece = this.arena.add(lane, { position, normal, uv, tint, info, slot: slots, index }, { x: origin[0], y: origin[1], z: origin[2] });
+    if (piece && lane.options.casts) this.changed.union(this.arena.bounds(piece));
+    return piece;
   }
   private show(made: Omit<Built, 'ask'>, far = false): Piece {
-    const { solidFading, glassFading } = this.materials;
-    return { solid: this.mesh(made.solid, made.origin, solidFading, !far, far), glass: this.mesh(made.glass, made.origin, glassFading, false, far), inside: made.inside && this.mesh(made.inside, made.origin, this.materials.solid, false) };
+    const { lanes } = this, all = [made.solid, made.glass, made.inside].filter((d) => d !== null);
+    return {
+      far, rooms: !!made.inside, signs: all.flatMap((d) => d.signs.map(([, text]) => text)),
+      solid: this.mesh(made.solid, made.origin, far ? lanes.skyFading : lanes.solidFading), glass: this.mesh(made.glass, made.origin, far ? lanes.skyGlassFading : lanes.glassFading), inside: made.inside && this.mesh(made.inside, made.origin, lanes.inside),
+      ranges: [made.solid.ranges, made.glass.ranges, made.inside?.ranges], parts: [made.solid.parts, made.glass.parts],
+    };
   }
   private drop(piece: Piece | null) {
-    for (const m of piece ? [piece.solid, piece.glass, piece.inside] : []) if (m) { for (const text of m.geometry.userData.signs as string[]) this.materials.signs.release(text); this.root.remove(m); m.geometry.dispose(); }
+    if (!piece) return;
+    for (const text of piece.signs) this.materials.signs.release(text);
+    for (const m of [piece.solid, piece.glass, piece.inside]) this.arena.remove(m);
   }
 
   private async loadMid(t: Tile) {
     t.asked = true; t.stale = 0;
     const [data, heroes] = await Promise.all([this.ctx.assets.buffer(tilePath(t.name)), this.heroFiles(t.ids, this.lane(t.name))]);
     const made = await this.build({ kind: 'mid', tile: t.name, data, heroes, origin: [t.min[0], t.min[1], t.min[2]].map(Math.round) as Vec3, gone: t.ids.flatMap((id): [number, number[]][] => { const gone = this.gone(id); return gone.length ? [[id, gone]] : []; }), army: t.ids.flatMap((id): [number, Dress][] => { const a = this.army.get(id); return a ? [[id, a]] : []; }) }, this.lane(t.name));
-    if (made) { this.drop(t.piece); t.piece = this.show(made); }
+    // Whatever broke while the worker was busy is not in its answer.
+    if (made) { this.drop(t.piece); t.piece = this.show(made); for (const id of t.ids) this.blankFar(t, id, this.gone(id)); }
     t.asked = false;
   }
   private async loadNear(id: number, spot: Spot, around: Vec3 | null) {
@@ -218,11 +217,16 @@ class Buildings implements ClientModule, CityHost {
 
   /** Removes panels at once by emptying their triangles, before the worker has the finished wound ready. */
   private blank(spot: Spot, panels: readonly number[]) {
-    for (const m of spot.piece ? [spot.piece.solid, spot.piece.glass, spot.piece.inside] : []) {
-      if (!m) continue;
-      const index = m.geometry.index!, ranges = m.geometry.userData.ranges as Uint32Array;
-      for (const p of panels) { const at = ranges[p * 2], n = ranges[p * 2 + 1]; if (n) { (index.array as Uint32Array).fill(0, at, at + n); index.addUpdateRange(at, n); index.needsUpdate = true; } }
-    }
+    const { piece } = spot;
+    if (!piece) return;
+    [piece.solid, piece.glass, piece.inside].forEach((m, i) => { const ranges = piece.ranges[i]; if (m && ranges) for (const p of panels) this.arena.blank(m, ranges[p * 2], ranges[p * 2 + 1]); });
+  }
+
+  /** The same for the middle level, which is what stands there from about 50 to 100 m on, depending on the tier. */
+  private blankFar(t: Tile | undefined, id: number, panels: readonly number[]) {
+    const { piece } = t ?? {};
+    if (!piece || !panels.length) return;
+    [piece.solid, piece.glass].forEach((m, i) => { const ranges = piece.parts[i]?.get(id); if (m && ranges) for (const p of panels) this.arena.blank(m, ranges[p * 2], ranges[p * 2 + 1]); });
   }
 
   update(dt: number, ctx: ClientContext) {
@@ -264,7 +268,7 @@ class Buildings implements ClientModule, CityHost {
     wanted.sort((a, b) => a.d - b.d);
     for (const w of wanted) { if (budget-- <= 0) break; w.run(); }
     this.debris.update(dt);
-    this.swapMaterials();
+    this.swapMaterials(); this.arena.update();
     if (!this.changed.isEmpty()) { render.staticChanged(this.changed.clone()); this.changed.makeEmpty(); }
   }
   private leave(id: number, dt: number) {
@@ -277,7 +281,10 @@ class Buildings implements ClientModule, CityHost {
   }
   /** Dissolving costs early depth rejection, so only pieces in transition use that material. */
   private swapMaterials() {
-    const { solid, solidFading, glass, glassFading } = this.materials, set = (p: Piece, fading: boolean) => { p.solid.material = fading ? solidFading : solid; p.glass.material = fading ? glassFading : glass; };
+    const { lanes, arena } = this, set = (p: Piece, fading: boolean) => {
+      arena.move(p.solid, p.far ? fading ? lanes.skyFading : lanes.sky : fading ? lanes.solidFading : lanes.solid);
+      arena.move(p.glass, p.far ? fading ? lanes.skyGlassFading : lanes.skyGlass : fading ? lanes.glassFading : lanes.glass);
+    };
     // Avoid a permanent fragment discard on every far building. At either
     // endpoint the vertex stage already hides the inactive detail level.
     for (const sky of this.changedSky) set(sky.piece, sky.tiles.some(t => t.fade > 0 && t.fade < 1));
@@ -299,6 +306,7 @@ class Buildings implements ClientModule, CityHost {
     if (this.ctx.level) placePanels(this.ctx.level.world, id, panels.filter((p) => !broken?.has(p)), shown);
     const spot = this.spots.get(id);
     if (spot && !shown) this.blank(spot, panels);
+    if (!shown) this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels);
     this.touch(id);
   }
   light(building: string | number, share: number) { this.materials.states.set(typeof building === 'string' ? heroId(this.index, building) : building, 2, share); }
@@ -351,7 +359,7 @@ class Buildings implements ClientModule, CityHost {
       const fresh = panels.filter((p) => !spot!.broken.has(p));
       for (const p of fresh) spot.broken.add(p);
       void this.shatter(id, spot, fresh, e);
-      this.blank(spot, panels);
+      this.blank(spot, panels); this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels);
       this.touch(id);
       const b = this.index.buildings[id];
       this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)));

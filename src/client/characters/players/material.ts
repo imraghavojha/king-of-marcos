@@ -10,7 +10,7 @@ const { Fn, If, Discard, float, vec2, vec3, vec4, attribute, uniform, uniformArr
 export const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print', 'indigo'] as const;
 /** Repeats per metre, roughness, metalness, strength of the weave's relief. */
 const LOOK: [number, number, number, number][] = [
-  [3.3, 0.86, 0, 1.1], [3.8, 0.88, 0, 1.2], [3.7, 0.93, 0, 1], [3.7, 0.4, 0, 0.5], [3.7, 0.94, 0, 1], [2.5, 0.5, 0, 1], [14, 0.78, 0, 0.6], [20, 0.75, 0, 1], [6, 0.32, 1, 0.3], [8, 0.45, 0, 0.3],
+  [3.3, 0.86, 0, 1.1], [3.8, 0.88, 0, 1.2], [3.7, 0.93, 0, 1], [3.7, 0.6, 0, 0.5], [3.7, 0.94, 0, 1], [2.5, 0.5, 0, 1], [14, 0.78, 0, 0.6], [20, 0.75, 0, 1], [6, 0.32, 1, 0.3], [8, 0.45, 0, 0.3],
   [1.7, 0.92, 0, 1.3], [60, 0.7, 0, 1], [3.7, 0.96, 0, 1.2], [30, 0.44, 0, 0.35], [1, 0.05, 0, 0], [1, 0.5, 0, 0], [1, 0.03, 0, 0], [1, 0.8, 0, 0], [3.7, 0.85, 0, 1.1],
 ];
 

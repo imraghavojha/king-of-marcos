@@ -70,6 +70,14 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
         continue;
       }
     }
+    // On his back, his collar in the hand of whoever drags him, his heels in the grass.
+    const holder = p.mode === 'drag' ? f.s.players.find((actor) => actor.dragging === p.id) : undefined;
+    if (holder) {
+      const at = mix(before, p.position, alpha),
+        away = face(holder.position, at);
+      f.actor('person:' + p.id, p.kind === 'wounded' ? 'prisoner' : p.kind, [at[0] - Math.sin(away) * 0.75, at[1] + 0.08, at[2] - Math.cos(away) * 0.75], 'wait', away, { pitch: 1.2 });
+      continue;
+    }
     const pose: Pose =
       p.id === 'incoming' && f.recent('class/crossing', 4)
         ? 'wave'
@@ -140,7 +148,13 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
               ? 'rockets'
               : reward === 'propane'
                 ? 'bottle'
-                : null;
+                : reward === 'bottle'
+                  ? 'junkBottle'
+                  : reward === 'brick'
+                    ? 'junkBrick'
+                    : reward === 'phone'
+                      ? 'junkPhone'
+                      : null;
     if (simple) f.put(id, simple, at, { ground: true });
     else {
       const distance = Math.min(
@@ -165,6 +179,13 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       f.put(id + 'gun', weapon, f.at(at, 0, 0.208), { size: reward === 'crossbow' ? 0.69 : 1 });
     }
     f.light(id + 'work', f.at(at, 0, 0.64), 12, 1.55, 0xffe2a6);
+  }
+  // It rings: twice a second the picture lights up, and in the last second it does not stop.
+  for (const p of f.s.phones ?? []) {
+    const left = p.until - f.s.tick,
+      on = left < 30 || left % 15 < 8;
+    f.put('phone' + p.id, 'junkPhone', f.at(p.position, 0, on ? 0.02 : 0), { yaw: on ? left * 0.9 : 0 });
+    if (on) f.light('phone' + p.id, f.at(p.position, 0, 0.35), left < 30 ? 160 : 80, 9, left < 30 ? 0xff5540 : 0x9fd4ff);
   }
   const d = f.s.duel;
   if (d) {

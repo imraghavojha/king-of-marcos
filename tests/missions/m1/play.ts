@@ -40,6 +40,7 @@ export function play(name: string, seed: number) {
       if (e.type === 'playerHurt' && hurtAt < 0) hurtAt = Math.round(t / 30);
       if (e.type === 'playerDowned') { downs++; if (trace) log.push(`${at()} -- down (${act}) at ${snap.players[0].position.map(Math.round)}`); }
     }
+    if (trace && t % 150 === 0 && act === 'overpass') { const a = g.s.army, who: Record<string, number> = {}; for (let k = 0; k < a.view.count; k++) if (a.hp[k] > 0 && !a.view.pose[k]) { const n = a.groups[a.group[k]]; who[n] = (who[n] ?? 0) + 1; } log.push(`${at()} .. awake ${JSON.stringify(who)}`); }
     if (trace && t % 300 === 0 && act === 'run') log.push(`${at()} .. runners ${g.s.people.filter((h) => /runner|mate/.test(h.id)).map((h) => h.id.replace('runner', '') + ':' + h.position.map(Math.round)).join(' ')}`);
     if (dull > dullest) { dullest = dull; dullAt = Math.round(t / 30); }
     if (trace && t % 900 === 0) log.push(`${at()} .  ${snap.players.map((p) => p.position.map(Math.round) + ' hp' + Math.round(p.health) + (p.vehicle !== null ? ' drives' : '')).join(' | ')}  awake ${g.runtime.remaining()} intensity ${g.runtime.intensity.toFixed(2)} charge ${((g.s.counters.charge ?? 0) + g.runtime.work('cables')).toFixed(2)}`);

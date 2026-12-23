@@ -1,6 +1,6 @@
 // Puts every plant on the terrain's final ground: right height, right slope, off roads and paths. Run after place.py.
 // node --experimental-strip-types settle.mjs BUILT_ASSETS_DIR SURVEY_DIR
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { GROUND_PATH, loadHeight } from '../../../src/shared/height.ts';
 
@@ -11,15 +11,29 @@ const SOFT = new Set(['grass', 'foliage', 'dirt', 'mud']), PATCH = new Set(['dri
 const at = (x, z) => land.surfaceAt(x, z, 'ground'), soft = (x, z) => SOFT.has(at(x, z)), high = (x, z) => land.heightAt(x, z, 'ground'), depth = (x, z) => land.waterLevel(x, z) - land.terrainHeight(x, z);
 /** Room for a trunk: its whole foot is on soil. */
 const roomy = (x, z, r) => soft(x, z) && soft(x + r, z) && soft(x - r, z) && soft(x, z + r) && soft(x, z - r);
-const round = (x, k) => Math.round(x * k) / k, said = { trees: 0, moved: 0, 'kept in paving': 0, 'dropped from roads': 0, low: 0, 'low dropped': 0, roofs: 0 }, rows = [], poles = [], roofs = [];
+// Hero buildings stand on their own outlines, some metres off the survey's, and place.py only knows the survey's. Nothing grows inside them.
+const HEROES = new URL('../../city/heroes/', import.meta.url), halls = new Map(), CELL = 32;
+for (const slug of readdirSync(HEROES)) {
+  if (!existsSync(new URL(`${slug}/model.glb`, HEROES)) || !existsSync(new URL(`${slug}/hero.json`, HEROES))) continue;
+  const h = JSON.parse(readFileSync(new URL(`${slug}/hero.json`, HEROES), 'utf8')), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  for (const f of h.footprints ?? []) {
+    const rings = (typeof f[0][0] === 'number' ? [f] : f).map((ring) => ring.map(([u, v]) => [h.origin[0] + u * c - v * s, h.origin[2] - u * s - v * c])), xs = rings[0].map((p) => p[0]), zs = rings[0].map((p) => p[1]);
+    for (let i = Math.floor(Math.min(...xs) / CELL); i <= Math.max(...xs) / CELL; i++) for (let j = Math.floor(Math.min(...zs) / CELL); j <= Math.max(...zs) / CELL; j++) { const k = `${i},${j}`; halls.set(k, [...(halls.get(k) ?? []), rings]); }
+  }
+}
+const within = (x, z, ring) => { let odd = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [p, q] = ring[j]; if (b > z !== q > z && x < ((p - a) * (z - b)) / (q - b) + a) odd = !odd; } return odd; };
+/** Under a hero's roof. A second ring is a courtyard, where plants may stay. */
+const indoors = (x, z) => (halls.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some((rings) => within(x, z, rings[0]) && !rings.slice(1).some((r) => within(x, z, r)));
+const round = (x, k) => Math.round(x * k) / k, said = { trees: 0, moved: 0, 'kept in paving': 0, 'dropped from roads': 0, low: 0, 'low dropped': 0, indoors: 0, roofs: 0 }, rows = [], poles = [], roofs = [];
 /** Six bits each way: how far a crown leans, or how a patch of leaves lies on a slope. Kept in the whole part of the seed. */
 const pack = (seed, a, b) => { const q = (x) => Math.min(Math.max(Math.round(x * 32) + 32, 0), 63); return Math.min(Math.floor(seed * 256), 255) / 256 + q(a) + 64 * q(b); };
 for (let i = 0; i < count; i++) {
   const o = i * C, name = names[d[o + 7]], flag = d[o + 10]; let [x, y, z] = [d[o], d[o + 1], d[o + 2]], a = d[o + 8], b = d[o + 9], keep = true;
+  if (d[o + 11] < 0 && indoors(x, z)) { said.indoors++; continue; }
   if (i < trees) {
     const r = Math.min(trunk[i * 6 + 3] + 0.12, 0.5), wet = name === 'cypress' && at(x, z) === 'water' && depth(x, z) < 0.7;
     if (!wet && !roomy(x, z, r)) {
-      let best = null; for (let q = 0.4; q <= 3 && !best; q += 0.4) for (let k = 0; k < 16; k++) { const w = (k / 16) * 6.2832, u = x + Math.cos(w) * q, v = z + Math.sin(w) * q; if (roomy(u, v, r)) { best = [u, v]; break; } }
+      let best = null; for (let q = 0.4; q <= 3 && !best; q += 0.4) for (let k = 0; k < 16; k++) { const w = (k / 16) * 6.2832, u = x + Math.cos(w) * q, v = z + Math.sin(w) * q; if (roomy(u, v, r) && !indoors(u, v)) { best = [u, v]; break; } }
       if (best) { [x, z] = best; said.moved++; }
       else { const s = at(x, z); if (s === 'brick' || s === 'concrete' || s === 'limestone') said['kept in paving']++; else { keep = false; said['dropped from roads']++; } } // street trees do stand in wells cut into brick and concrete
     }

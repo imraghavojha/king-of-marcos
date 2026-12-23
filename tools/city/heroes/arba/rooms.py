@@ -783,9 +783,6 @@ R = {"up": 0.0, "down": math.pi, "right": -math.pi / 2, "left": math.pi / 2}  # 
 def plain(b, s, sign, span, i):
     """An ordinary flat: living room by the corridor, bedrooms by the windows."""
     x0, x1 = span
-    full = (s, sign, i) in b.rich
-    BED, DESK, CHAIR, SOFA, LOW, KITCHEN, FRIDGE, POSTER, WASH = (bed, desk, chair, couch, coffee, counter, fridge, poster, laundry) if full else (
-        box_bed, box_desk, box_chair, box_couch, box_coffee, box_kitchen, box_fridge, simple_poster, heap)
     key = f"u{s}.{'n' if sign < 0 else 'p'}{i}"
     r = random.Random(f"{b.info['slug']}{key}")
     z0, z1 = s * PITCH, s * PITCH + CLEAR
@@ -802,32 +799,40 @@ def plain(b, s, sign, span, i):
     out = lambda x: sign * (abs(b.face(x, 0, 1, sign)) - 0.14)
     if W > 7:
         b.part(key + "d", (split, mid + sign * 0.06), (split, sign * (min(abs(out(split - 0.06)), abs(out(split + 0.06))))), z0, z1, s)
-    covers = (TEAL, NAVY, MAROON, MUSTARD, GREY, "canvas#7c8f6a")
+    import flats as F
+    who = F.tenant(b, key)
+    d = F.Dress(b, key, s).room(near=0.42)
     rooms_ = [(X0, split - 0.06), (split + 0.06, X1)] if W > 7 else [(X0, X1)]
     for j, (p, q) in enumerate(rooms_):
-        k = f"{key}b{j}"
         c2 = (p + q) / 2
-        side = p + 0.62 if r.random() < 0.5 else q - 0.62
-        put(b, k + "bed", BED, side, mid + sign * 0.1, s, R[far], cover=r.choice(covers), made=r.random() < 0.6, seed=j)
-        other = q - 0.8 if side < c2 else p + 0.8
-        put(b, k + "desk", DESK, other, out(other) , s, R[near], screens=r.choice((1, 1, 2)), art=r.randrange(4), tower=False, seed=j + s)
-        put(b, k + "chair", CHAIR, other, out(other) - sign * 0.95, s, R[far], gaming=r.random() < 0.5)
-        if r.random() < 0.6:
-            hang(b, k + "art", POSTER, p + 0.01, mid + sign * 2.4, s, R["right"], k=r.randrange(7))
-        light(b, k + "l", c2, mid + sign * 2.3, s, 700)
-        if r.random() < 0.5:
-            put(b, k + "wash", WASH, c2, mid + sign * 1.6, s, seed=r.randrange(99), n=5, r0=0.3)
+        left = r.random() < 0.5
+        side = p + 0.62 if left else q - 0.62
+        other = q - 0.8 if left else p + 0.8
+        art = (p + 0.01, mid + sign * 2.4, R["right"], j) if not left else (q - 0.01, mid + sign * 2.4, R["left"], j)
+        F.bedroom(b, d, r, who, (side, mid + sign * 0.1, R[far]), (other, out(other), R[near]), art, j == 0)
+        light(b, f"{key}b{j}l", c2, mid + sign * 2.3, s, 700)
+    for n, p in list(b.panels.items()):
+        o = p["obj"].get("opening")
+        if p["storey"] == s and p["kind"] == "wall" and n.startswith("w") and o and o[2] - o[0] < 1.05 and o[3] - o[1] > 1.4 and X0 < p["centre"].x < X1 and abs(p["centre"].y - out(p["centre"].x)) < 0.6 and s:
+            F.frame_window(d, p["centre"].x, out(p["centre"].x), R[near], who["curtain"], r)
     # Living side
     lx0, lx1 = max(X0, -24.0) if wing0 else X0, min(X1, 24.0) if wing1 else X1
     c1 = sign * (b.cor[sign] + 0.09)
     door = b.doors.get((s, sign, span), (lx0 + 1, 0))[0]
     left = door < (lx0 + lx1) / 2
-    kx = lx1 - 1.5 if left else lx0 + 1.5
-    put(b, key + "kit", KITCHEN, kx, c1, s, R[far], sink=-0.7, stove=0.7, uppers=((-1.4, 0.3), (1.1, 1.4)), w=2.8, front=r.choice(("paint#5a4638", "paint#d9d5ca", "paint#6b5a48")))
-    put(b, key + "fr", FRIDGE, kx + (-1.9 if left else 1.9), c1, s, R[far])
+    kx = lx1 - 1.15 if left else lx0 + 1.15
+    k = F.kitchen(d, r, kx, c1, R[far], (1 if left else -1) * sign * 1)
     sx = (lx0 + 0.02, "right") if left else (lx1 - 0.02, "left")
-    put(b, key + "sofa", SOFA, sx[0], sign * (b.cor[sign] + 2.95), s, R[sx[1]], w=1.9, cloth=r.choice((GREY, NAVY, MAROON, "canvas#8a7a66")), seed=i)
-    put(b, key + "ct", LOW, sx[0] + (1.25 if left else -1.25), sign * (b.cor[sign] + 2.95), s, R[sx[1]])
+    sy = sign * (b.cor[sign] + 2.95)
+    sofa_ = F.sofa(d, r, who, sx[0], sy, R[sx[1]])
+    q = 1 if left else -1
+    t = F.table(d, r, sx[0] + q * 1.4, sy, 0.0)
+    d.put("rug", sx[0] + q * 1.75, sy, 0.0)
+    m2 = (lx0 + lx1) / 2
+    F.scatter(d, r, who, [(sx[0] + q * 2.3, sy + 0.9), (sx[0] + q * 2.5, sy - 0.8), (m2 + q * 0.6, sy + sign * 0.5), (m2 + q * 1.4, sy - sign * 0.3), (m2 + q * 0.2, sy + sign * 1.0)], t, k, sofa_,
+              [(sx[0] + q * 0.3, mid - sign * 0.45, R[near]), (m2 + 0.3, mid - sign * 0.4, R[near]), (sx[0] + q * 0.35, c1 + sign * 0.4, R[far]), (m2 - 0.9, mid - sign * 0.35, R[near])])
+    if who["art"]:
+        d.wall(who["art"][0], sx[0] - q * 0.01, sy + 0.5, R[sx[1]], F.hang_height(who["art"][0]))
     light(b, key + "l0", (lx0 + lx1) / 2 - 1.6, sign * (b.cor[sign] + 2.3), s, 850)
     light(b, key + "l1", (lx0 + lx1) / 2 + 1.6, sign * (b.cor[sign] + 2.3), s, 850)
     b.mark("Flats", f"flat {'north' if sign < 0 else 'south'} {i + 1}, floor {s + 1}", (lx0 + lx1) / 2, sign * (b.cor[sign] + 2.0), z0)
@@ -835,9 +840,6 @@ def plain(b, s, sign, span, i):
 
 def side(b, s, q, y0, y1, i):
     """Flats at the two ends, between the wings."""
-    full = False
-    BED, DESK, CHAIR, SOFA, LOW, KITCHEN, FRIDGE, POSTER, WASH = (bed, desk, chair, couch, coffee, counter, fridge, poster, laundry) if full else (
-        box_bed, box_desk, box_chair, box_couch, box_coffee, box_kitchen, box_fridge, simple_poster, heap)
     key = f"v{s}.{'e' if q > 0 else 'w'}{i}"
     r = random.Random(f"{b.info['slug']}{key}")
     z0, z1 = s * PITCH, s * PITCH + CLEAR
@@ -845,14 +847,16 @@ def side(b, s, q, y0, y1, i):
     x = b.line(q * 18.2, 0)
     a, c = (x, y0 + 0.08), (x, y1 - 0.08)
     b.part(key + "m", a, c, z0, z1, s, [(b.door_spot(a, c, w, 1.05, 0.12), 1.05, 2.1) for w in ((y1 - y0) * 0.5,)])
-    face_in, face_out = ("left", "right") if q > 0 else ("right", "left")
-    put(b, key + "bed", BED, x + q * 1.4, y0 + 0.1, s, R["up"], cover=r.choice((TEAL, NAVY, MAROON, GREY)), made=r.random() < 0.5, w=1.4, seed=i)
-    put(b, key + "bed2", BED, x + q * 1.4, y1 - 0.1, s, R["down"], cover=r.choice((TEAL, NAVY, MUSTARD, GREY)), seed=i + 3)
-    put(b, key + "desk", DESK, q * (out - 1.2), y1 - 0.1, s, R["down"], screens=2, art=i + s, seed=s)
-    put(b, key + "chair", CHAIR, q * (out - 1.2), y1 - 1.05, s, R["up"])
-    put(b, key + "sofa", SOFA, q * 15.4, y0 + 0.1, s, R["up"], cloth=r.choice((GREY, NAVY, MAROON)), seed=i)
-    put(b, key + "ct", LOW, q * 15.4, y0 + 1.4, s, R["up"])
-    put(b, key + "kit", KITCHEN, q * 15.6, y1 - 0.1, s, R["down"], sink=-0.7, stove=0.7, uppers=((-1.4, 0.3), (1.1, 1.4)), w=2.8)
+    import flats as F
+    who = F.tenant(b, key)
+    d = F.Dress(b, key, s).room(near=0.42)
+    F.bedroom(b, d, r, who, (x + q * 1.4, y0 + 0.1, R["up"]), (q * (out - 1.2), y1 - 0.1, R["down"]), None)
+    sofa_ = F.sofa(d, r, who, q * 15.4, y0 + 0.1, R["up"])
+    t = F.table(d, r, q * 15.4, y0 + 1.5, math.pi / 2)
+    k = F.kitchen(d, r, q * 15.3, y1 - 0.1, R["down"], 1)
+    F.scatter(d, r, who, [(q * 14.0, y0 + 2.6), (q * 16.6, y0 + 2.4), (q * 15.2, y0 + 3.0), (q * 17.2, y0 + 3.6), (q * 13.6, y0 + 3.4)], t, k, sofa_, [(q * 13.2, y0 + 0.4, R["up"]), (q * 17.4, y0 + 0.4, R["up"]), (q * 17.5, y1 - 0.4, R["down"])])
+    if who["art"]:
+        d.wall(who["art"][0], q * 15.4, y0 + 0.09, R["up"], F.hang_height(who["art"][0]))
     for k, px in enumerate((14.2, 16.9, 20.4)):
         light(b, f"{key}l{k}", q * px, (y0 + y1) / 2, s, 850)
     b.mark("Flats", f"flat {'east' if q > 0 else 'west'} {i + 1}, floor {s + 1}", q * 15.2, (y0 + y1) / 2, z0)
@@ -869,14 +873,14 @@ def home(b, s=2):
     L, A, B, E = H["live"], b.line(H["bath0"], 0), b.line(H["bath1"], 0), H["x1"]
     Y0, Y1, Y2, Y3 = -20.99, b.line(H["hall0"], 1), b.line(H["hall1"], 1), -b.cor[-1] + 0.08
     Y0b = -20.74
-    D, P = 1.12, "drywall#e2e0d9@0"
+    D, P = 1.12, "paint#dcd8ce@0.02"
 
     def wall(name, a, c, doors=(), mat=P, **k):
         spots = [(b.door_spot(a, c, w, d, 0.12, 0.6), d, 2.1) for w, d in doors]
         b.part("home." + name, a, c, z0, z1, s, spots, mat, **k)
         n = math.dist(a, c)
         return [(a[0] + (c[0] - a[0]) * w / n, a[1] + (c[1] - a[1]) * w / n) for w, _, _ in spots]
-    ACCENT = "drywall#5a7f88@0"
+    ACCENT = "paint#4f6f78@0.02"
     # Living side: from the window to the corridor, open where the hall meets it
     b.part("home.tv", (L, Y0 - 0.02), (L, Y1 + 0.06), z0, z1, s, (), ACCENT, P, 0.12, caps=True)
     b.part("home.kit", (L, Y2 - 0.06), (L, Y3), z0, z1, s, (), P, P, 0.12, caps=True)
@@ -900,16 +904,6 @@ def home(b, s=2):
         m.poly([(A + .06, y0 + .06, z0 + 0.008), (B - .06, y0 + .06, z0 + 0.008), (B - .06, y1 - .06, z0 + 0.008), (A + .06, y1 - .06, z0 + 0.008)], "tileFloor#c2bcae@0.3")
         b.attach(n + " tiles", m, b.floor_at((A + B) / 2, (y0 + y1) / 2, s))
         light(b, n + " light", (A + B) / 2, (y0 + y1) / 2, s, 500, radius=3.0)
-        west = n in ("Bath 1", "Bath 3")  # door on the west wall
-        low = n in ("Bath 1", "Bath 3")
-        # Tub along the wall away from the door, sink and toilet beside it.
-        ty, face = (y0 + 0.08, "up") if n in ("Bath 1",) else (y1 - 0.08, "down") if n in ("Bath 4", "Bath 2") else (y1 - 0.08, "down")
-        put(b, n + " tub", tub, (A + B) / 2, ty, s, R[face], (1.44, 0.72, 0.45), w=1.44)
-        wx, wf = (B - 0.07, "left") if west else (A + 0.07, "right")
-        span = (ty + 0.8, y1) if face == "up" else (y0, ty - 0.8)
-        put(b, n + " sink", vanity, wx, span[0] + 0.42, s, R[wf], w=0.6)
-        put(b, n + " toilet", toilet, wx, span[1] - 0.3, s, R[wf])
-    b.lamp((A + B) / 2, -19.6, z0 + 1.9, 25, 0xffe0b0, 2.0, b.floor_at(-9.5, -19.5, s), False)
 
     # Posts in the corners of the bay carry the floor above once the stone has taken the wall
     for i, x in enumerate((H["x0"] + 0.2, L - 0.16)):
@@ -919,117 +913,15 @@ def home(b, s=2):
     for name, p in b.panels.items():
         if name.startswith(f"f{s + 1}.n") and H["x0"] - 0.1 < p["centre"].x < L + 0.1 and p["centre"].y < -18:
             p["obj"]["need"] = 0.12
-    # Living room
-    cx = (H["x0"] + L) / 2
-    lx = H["x0"] + 0.1
-    put(b, "rug", rug, cx + 0.05, -20.6, s, 0, w=2.7, d=2.5)
-    put(b, "couch", couch, lx, -19.1, s, R["right"], (2.5, 0.92, 0.6), health=1500, w=2.5, cloth="canvas#4a4c50@0.3", seed=2)
-    put(b, "couch end", couch, lx + 1.72, -17.0, s, R["down"], (1.5, 0.92, 0.6), health=1500, w=1.5, cloth="canvas#4a4c50@0.3", seed=5)
-    put(b, "throw", throw, lx + 1.9, -17.0, s, R["down"], w=0.6)
-    put(b, "low table", coffee, cx - 0.1, -18.95, s, R["right"], (1.1, 0.55, 0.42))
-    put(b, "tv", tv, L - 0.07, -19.0, s, R["left"], (1.9, 0.42, 0.55))
-    b.lamp(L - 0.45, -19.0, z0 + 1.05, 34, 0x9fb4ff, 5.5, b.floor_at(L - 0.5, -19, s), False)
-    hang(b, "whiteboard", whiteboard, H["x0"] + 0.095, -14.2, s, R["right"])
-    hang(b, "poster cricket", poster, H["x0"] + 0.095, -19.75, s, R["right"], k=0, z=1.25)
-    hang(b, "poster band", poster, H["x0"] + 0.095, -18.9, s, R["right"], k=1, z=1.3)
-    hang(b, "poster road", poster, H["x0"] + 0.095, -18.05, s, R["right"], k=2, z=1.22)
-    m = M()
-    x0, x1 = H["x0"] + 0.12, L - 0.1
-    string_lights(m, [(x1, -16.7, z0 + 2.5), (x1, -18.6, z0 + 2.55), (x1, -20.6, z0 + 2.62), (x1 - 0.3, -21.38, z0 + 2.6), (-15.9, -21.4, z0 + 2.58), (x0 + 0.2, -21.38, z0 + 2.6), (x0, -20.4, z0 + 2.6), (x0, -18.4, z0 + 2.5), (x0, -16.4, z0 + 2.55)])
-    party = min((n for n in b.panels if n.startswith(f"p{s}.-1.-184.")), key=lambda n: abs(b.panels[n]["centre"].y + 14))
-    b.attach("string lights", m, party)
-    for x, y in ((x1 - 0.2, -18.6), (x1 - 0.3, -20.9), (x0 + 0.3, -20.9), (x0 + 0.2, -18.2)):
-        b.lamp(x, y, z0 + 2.4, 17, 0xffb35c, 5.0, party, False)
-    put(b, "floor lamp", lamp, lx + 0.25, -20.95, s, 0)
-    b.lamp(lx + 0.25, -20.7, z0 + 1.6, 80, 0xffcf94, 5.0, b.floor_at(lx + .3, -20.7, s))
-    put(b, "plant", plant, L - 0.35, -20.95, s, 0, seed=3, s=1.1)
-    put(b, "table", table, lx + 0.55, -15.35, s, 0, None, w=0.85)
-    b.low("table solid", (lx + 0.1, -15.8), (lx + 1.0, -14.9), z0, s, 0.75, supports=b.floor_at(lx + .5, -15.3, s))
-    m = M().place(lx + 0.55, -15.35, z0 + 0.75, 0.2)
-    m.box((-0.18, -0.13, 0), (0.18, 0.13, 0.015), "steel#8f9294")  # laptop
-    m.box((-0.18, 0.12, 0.012), (0.18, 0.135, 0.24), "steel#8f9294")
-    m.box((-0.165, 0.118, 0.03), (0.165, 0.12, 0.225), "paint#dfe8f0!0.05")
-    for i in range(6):
-        m.box((-0.36 + 0.01 * i, -0.3, 0.002 * i), (-0.12 + 0.01 * i, -0.02 - 0.01 * i, 0.002 * i + 0.002), "paint#f0ede2")
-    ramen(m, 0.3, -0.2, 0, 1)
-    ramen(m, 0.32, 0.1, 0, 2)
-    mug(m, -0.3, 0.25, 0, "paint#2f5a7a")
-    can(m, 0.1, -0.3, 0, 0)
-    b.attach("homework", m, b.floor_at(lx + .5, -15.3, s))
-    for i, (dx, dy, t) in enumerate(((1.12, 0.05, 1.75), (0.1, -0.98, 0.1), (0.05, 0.95, 3.0))):
-        put(b, f"dining chair {i}", stool, lx + 0.5 + dx * (0.9 if i == 0 else 1), -15.35 + dy, s, t)
-
-    # Kitchen
-    put(b, "counter", counter, L - 0.07, -13.2, s, R["left"], (2.1, 0.62, 0.92), w=2.1, stove=-0.1, uppers=((-1.05, -0.48), (0.28, 1.05)))
-    put(b, "worktop things", lambda m: groceries(m, 0.6, 0.92, 4), L - 0.07, -13.95, s, R["left"])
-    put(b, "peninsula", counter, L - 1.16, -14.72, s, R["up"], (1.95, 0.64, 0.92), w=1.95, sink=0.1)
-    put(b, "worktop food", lambda m: groceries(m, 1.7, 0.92, 9), L - 1.16, -14.72, s, R["up"])
-    put(b, "fridge", fridge, L - 0.07, -11.62, s, R["left"], (0.84, 0.66, 1.78), opened=True)
-    b.lamp(L - 0.95, -11.62, z0 + 0.95, 22, 0xe8f4ff, 3.6, b.floor_at(L - 1, -11.6, s), False)
-    b.lamp(L - 0.55, -13.25, z0 + 1.42, 9, 0xffc98a, 4.2, b.floor_at(L - 1, -13, s), False, direction=(0, 0, -1), angle=1.35, softness=0.6)  # the hood light someone always leaves on
-    put(b, "bin", lambda m: (m.rod((0, 0.2, 0), (0, 0.2, 0.62), 0.17, STEEL, 12, 0.19), m.ball((0, 0.2, 0.62), 0.2, "paint#e9e9e4", 8, (1, 1, 0.5), 0.5, 3)), L - 2.0, Y3 - 0.02, s, R["down"])
-    put(b, "bottles", lambda m: [m.rod((i * 0.09, 0.1, 0), (i * 0.09, 0.1, 0.3), 0.035, ("paint#2e6a44", "paint#8fb8c8", "paint#6a3a1c")[i % 3], 7, 0.03) for i in range(5)], L - 1.7, Y3 - 0.02, s, R["down"])
-    # Door side
     dx = b.doors[(s, -1, (H["x0"], E))][0]
-    put(b, "mat", lambda m: m.box((-0.42, 0.1, 0), (0.42, 0.65, 0.012), "canvas#5b4a3a"), dx, Y3, s, R["down"])
-    put(b, "shoes", shoes, dx + 0.75, Y3 - 0.32, s, 0, pairs=5, seed=1)
-    put(b, "shoe rack", lambda m: [m.box((-0.55, 0, 0.1 + i * 0.2), (0.55, 0.28, 0.12 + i * 0.2), WALNUT) for i in range(2)] + [m.box((x - 0.012, 0, 0), (x + 0.012, 0.28, 0.42), WALNUT) for x in (-0.55, 0.55)], lx, -12.3, s, R["right"])
-    m = M().place(lx + 0.02, -12.8, z0 + 0.12, 0)
-    m.at = m.at @ _turn(-math.pi / 2)
-    shoes(m, 4, 3)
-    b.attach("shoes on rack", m, b.floor_at(lx, -12.3, s))
-    put(b, "bat", bat, lx, -13.25, s, R["right"])
-    put(b, "bag", backpack, lx, -11.55, s, R["right"])
-    hang(b, "hooks", lambda m: (m.box((-0.4, 0, 1.62), (0.4, 0.02, 1.7), WALNUT), m.rbox((-0.36, 0.03, 0.95), (-0.06, 0.15, 1.62), 0.05, MAROON), m.rbox((0.02, 0.03, 1.0), (0.3, 0.13, 1.62), 0.05, "canvas#3c4a3a")), H["x0"] + 0.09, -12.3, s, R["right"])
-    swing(b, "front door", dx - 0.53, Y3 - 0.06, s, -math.pi / 2 - 0.12)
+    import home as flat
+    flat.furnish(b, light)
+    flat.lamps(b, light)
+    cx = (H["x0"] + L) / 2
     for x, y in ((cx, -19.2), (cx, -16.0), (cx - 0.6, -12.7), (L - 1.4, -12.7)):
         light(b, f"ceiling {y}{x:.0f}", x, y, s, 950, radius=5.5)
-    hall_y = (Y1 + Y2) / 2
     for x in (-11.9, -7.6):
-        light(b, f"hall {x}", x, hall_y, s, 600, radius=4.5)
-    hang(b, "poster hall", poster, -9.5, Y1 + 0.065, s, R["up"], k=4)
-    put(b, "hall wash", laundry, -6.15, hall_y - 0.1, s, seed=11, n=8, r0=0.32)
-
-    # Bedroom 1: the streamer
-    put(b, "bed 1", bed, A - 0.62, Y1 - 0.08, s, R["down"], (1.05, 2.0, 0.6), cover=NAVY, made=False, seed=1)
-    put(b, "desk 1", desk, L + 0.07, -19.75, s, R["right"], (1.75, 0.64, 0.75), w=1.75, screens=3, art=0, top=BLACK, seed=1)
-    put(b, "chair 1", chair, L + 1.15, -19.55, s, R["right"] + 0.4)
-    b.lamp(L + 0.6, -19.75, z0 + 1.15, 30, 0x86a8ff, 4.2, b.floor_at(L + 1, -19.7, s), False)
-    b.lamp(L + 0.75, -20.3, z0 + 0.35, 7, 0xd04cff, 2.6, b.floor_at(L + 1, -19.7, s), False)
-    hang(b, "poster 1", poster, L + 0.065, -18.2, s, R["right"], k=3)
-    hang(b, "poster 1b", poster, A - 0.065, -17.6, s, R["left"], k=6, z=1.2)
-    hang(b, "curtain 1", curtain, -11.8, -21.0, s, R["up"], share=0.28)
-    put(b, "wash 1", laundry, L + 1.7, -17.9, s, seed=2, n=10)
-    put(b, "cans 1", lambda m: [can(m, 0.1 * i, 0.05 * (i % 3), 0, i, i == 2) for i in range(5)], L + 1.0, -20.75, s)
-    put(b, "led 1", lambda m: m.box((-1.2, 0.0, 2.62), (1.2, 0.012, 2.64), "paint#8a4cff!0.25"), L + 0.062, -19.4, s, R["right"])
-    # Bedroom 2: the engineer
-    put(b, "bed 2", bed, E - 0.72, Y0b + 0.1, s, R["up"], (1.05, 2.0, 0.6), cover=MUSTARD, seed=2)
-    put(b, "desk 2", desk, B + 0.07, -19.7, s, R["right"], (1.4, 0.64, 0.75), w=1.4, screens=2, art=1, glow="paint#4dd8ff!0.1", seed=2)
-    put(b, "chair 2", chair, B + 1.05, -19.6, s, R["right"] - 0.5, colour="paint#3a6fd0")
-    b.lamp(B + 0.6, -19.7, z0 + 1.1, 18, 0x9fc4ff, 3.8, b.floor_at(B + 1, -19.7, s), False)
-    hang(b, "board 2", lambda m: whiteboard(m, 1.1, 0.7, 1.15), E - 0.1, -17.8, s, R["left"])
-    put(b, "books 2", shelf, E - 0.55, Y1 - 0.08, s, R["down"], (0.8, 0.3, 1.8), seed=4)
-    hang(b, "curtain 2", curtain, -7.1, Y0b + 0.0, s, R["up"], mat=GREY)
-    put(b, "bag 2", backpack, B + 1.5, Y0b + 0.05, s, 0, c=MAROON)
-    # Bedroom 3: the one who lifts
-    put(b, "bed 3", bed, L + 0.65, Y3 - 0.05, s, R["down"], (1.05, 2.0, 0.6), cover=MAROON, made=False, seed=7)
-    put(b, "desk 3", desk, A - 0.07, -11.8, s, R["left"], (1.2, 0.64, 0.75), w=1.2, screens=1, art=3, tower=False, seed=6)
-    put(b, "chair 3", chair, A - 1.0, -11.9, s, R["left"] + 0.7, gaming=False, colour="canvas#3f5a6a")
-    b.lamp(A - 0.6, -11.8, z0 + 1.1, 14, 0xcfe0ff, 3.6, b.floor_at(A - 1, -11.8, s), False)
-    put(b, "wash 3", laundry, L + 1.9, -13.1, s, seed=5, n=14, r0=0.5)
-    put(b, "basket 3", basket, L + 0.45, Y2 + 0.45, s, seed=6)
-    put(b, "weights", lambda m: [(m.rod((i * 0.3, 0.1, 0.08), (i * 0.3, 0.36, 0.08), 0.015, CHROME, 6), m.rod((i * 0.3, 0.06, 0.08), (i * 0.3, 0.14, 0.08), 0.08, BLACK, 6), m.rod((i * 0.3, 0.32, 0.08), (i * 0.3, 0.4, 0.08), 0.08, BLACK, 6)) for i in range(3)], L + 0.2, -13.6, s, 0)
-    hang(b, "poster 3", poster, L + 0.065, -14.2, s, R["right"], k=5)
-    # Bedroom 4: plants and noodles
-    put(b, "bed 4", bed, E - 0.72, Y3 - 0.05, s, R["down"], (1.05, 2.0, 0.6), cover="canvas#7c8f6a", seed=8)
-    put(b, "desk 4", desk, B + 1.3, Y2 + 0.08 - 0.0, s, R["up"], None, w=1.1, screens=1, art=2, tower=False, seed=3) if False else None
-    put(b, "desk 4", desk, E - 0.1, -14.2, s, R["left"], (1.15, 0.64, 0.75), w=1.15, screens=1, art=2, tower=False, seed=3)
-    put(b, "chair 4", chair, E - 1.05, -14.3, s, R["left"] - 0.4, gaming=False, colour="canvas#6a5a3f")
-    b.lamp(E - 0.6, -14.2, z0 + 1.1, 14, 0xb8a0ff, 3.6, b.floor_at(E - 1, -14.2, s), False)
-    put(b, "crate", lambda m: (m.box((-0.3, 0, 0), (0.3, 0.4, 0.3), "paint#b08a58"), [ramen(m, -0.2 + (i % 4) * 0.13, 0.12 + (i // 4) * 0.14, 0.3, i) for i in range(8)]), B + 0.45, Y3 - 0.05, s, R["down"])
-    put(b, "plants 4", plant, B + 1.3, Y3 - 0.05, s, R["down"], seed=8, s=0.8)
-    hang(b, "poster 4", poster, E - 0.1, -12.5, s, R["left"], k=2, z=1.2)
-    put(b, "boxes 4", boxes, B + 0.42, Y2 + 0.1, s, R["up"])
+        light(b, f"hall {x}", x, (Y1 + Y2) / 2, s, 600, radius=4.5)
     for n, (x, y) in dict(d1=d1[0], d2=d2[0], d3=d3[0], d4=d4[0]).items():
         b.mark("Home", f"Bath {n[1]} door", x, y, z0)
     for spec in b.lights[first:]:
@@ -1041,7 +933,7 @@ def home(b, s=2):
     b.mark("Home", "Wall: blast here", cx, -21.05, z0 + 1.25, "0.4 m inside the wall, radius 3.7")
     b.mark("Home", "Stone comes to rest", cx + 0.75, -17.6, z0, "beside the end of the couch")
     b.mark("Home", "Kitchen", L - 1.5, -12.6, z0)
-    b.mark("Home", "Hall", -9.5, hall_y, z0)
+    b.mark("Home", "Hall", -9.5, (Y1 + Y2) / 2, z0)
     b.mark("Home", "Balcony", cx, -22.35, z0)
 
 

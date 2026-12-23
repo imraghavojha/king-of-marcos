@@ -14,8 +14,9 @@ import { waterTick } from './water.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
-import { actTick, retryAct, startActs } from './acts.ts';
+import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
 import type { Land } from './land.ts';
+import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { hazards, hurt, wound } from './combat.ts';
@@ -24,6 +25,7 @@ import { Crowd } from './navigation.ts';
 import { interact, inventory, playerTick } from './players.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
+import { letGo } from './drag.ts';
 import { drive, exit, parkedFootprints } from './vehicles.ts';
 import { World } from './world.ts';
 export { emptySoldiers } from './state.ts';
@@ -82,7 +84,7 @@ export class Game implements Sim {
   lag: { rewind(player: number, id: number, out: Float32Array): boolean } | null = null;
   past = new Float32Array(4);
   get viewDistance() {
-    return this.s.weather === 'fog' ? 95 : 500;
+    return this.s.weather === 'fog' ? 95 : this.s.weather === 'mist' ? 180 : 500;
   }
   addPlayer(member: Member) {
     this.join(member);
@@ -224,6 +226,10 @@ export class Game implements Sim {
     const i = this.playerIndex(id);
     if (i < 0) return;
     exit(this, this.s.players[i]);
+    letGo(this, this.s.players[i]);
+    if (this.s.hook?.player === id) this.s.hook = null;
+    const holder = this.s.players.find((q) => q.dragging === id);
+    if (holder) letGo(this, holder);
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
   }
@@ -255,6 +261,7 @@ export class Game implements Sim {
     this.world.ladderState = this.s.ladders;
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
+    remap(this);
     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
     this.events.length = 0;
@@ -344,9 +351,11 @@ export class Game implements Sim {
     drive(this);
     if (this.world.lot) parkingTick(this);
     peopleTick(this);
+    errandTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
     hazards(this);
+    mapTick(this);
     if (!s.openingHold) {
       specialistTick(this);
       armyTick(this);
@@ -375,10 +384,14 @@ export class Game implements Sim {
           dead = false;
           break;
         }
-      if (dead) s.retry = true;
+      // Friends on the ground cannot help each other.
+      const helpless = s.players.length > 1 && s.players.every((p) => p.health <= 0);
+      s.wiped = helpless ? s.wiped + 1 : 0;
+      if (dead || s.wiped >= 60) s.retry = true;
     }
-    if (s.checkpoint) {
+    if (s.checkpoint && (!this.mission.acts || sound(this))) {
       s.checkpoint = false;
+      s.acts.lastSave = s.time;
       // One retry affects a single checkpoint. Multiple wipes keep the
       // remaining solo mission on a slower volley cadence.
       if (s.director.recovering < 2) s.director.recovering = 0;
@@ -402,6 +415,7 @@ export class Game implements Sim {
     snap.hour = s.hour;
     snap.people = s.people;
     snap.tanks = s.tanks;
+    snap.phones = s.phones;
     snap.ladders = s.ladders;
     snap.flood = s.flood;
     snap.duel = s.duel;

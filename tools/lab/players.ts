@@ -320,6 +320,9 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false } = {
           if (plan.shoot && fight && left < 14 && body.sees(p.position, ...plan.at)) body.shootAt(f, s, i, plan.at);
         }
       }
+      // Somebody was left behind. Pick them up, bring them, put them down at the goal.
+      if (p.carrying) { plan = null; if (target && body.go(f, s, i, target, 3, false) < 3.5) f.buttons |= body.tap(s, i, 10); return f; }
+      if (p.use === 'carry' && plan?.key.startsWith('person')) f.buttons |= body.tap(s, i, 10);
       if (p.use && p.use !== 'drive' && p.use !== 'carry') f.buttons |= body.tap(s, i, 10);
       else if (p.use === 'drive' && (plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
       // Work that wants the key held.
@@ -334,7 +337,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false } = {
     if (target) add('goal', target);
     for (const q of s.props ?? []) if (q.active) { const y = g.world.groundHeight(q.position[0], q.position[2], q.position[1] + 0.3); add(`prop ${q.id}`, [q.position[0], Math.max(y, q.position[1] - 1.7), q.position[2]]); add(`shoot ${q.id}`, q.position, true, 15); }
     for (const c of s.vehicles) if (c.health > 0) add(`car ${c.id}`, c.position, false, 10);
-    for (const h of s.people ?? []) add(`person ${h.id}`, h.position, false, 5);
+    for (const h of s.people ?? []) if (h.mode !== 'follow' || flat(h.position, p) > 16) add(`person ${h.id}`, h.position, false, target && flat(h.position, target) > 14 ? -20 : 5);
     for (let j = 0, n = 0; j < v.count && n < 12; j++) if (v.anim[j] !== DEATH && !v.pose?.[j]) { n++; add(`man ${v.id[j]}`, [v.x[j], v.y[j], v.z[j]], false, 8); }
     for (let n = 0; n < 3; n++) { const a = bodies[0].rnd() * TURN, r = 5 + bodies[0].rnd() * 20, at: Vec3 = [p[0] + Math.cos(a) * r, 0, p[2] + Math.sin(a) * r]; at[1] = g.world.groundHeight(at[0], at[2], p[1] + 3); add('look around', at, false, 30); }
     list.sort((a, b) => a.far - b.far);

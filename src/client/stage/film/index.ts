@@ -4,10 +4,11 @@ import type { Scene } from './film.ts';
 import type { Moment, Watcher } from './moments.ts';
 import { MORNING } from './morning.ts';
 import { counted, rain } from './scenes/bus-loop.ts';
+import { page, playbill } from './scenes/command-performance.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { wake, rain, counted };
+export const SCENES: Record<string, Scene> = { wake, rain, counted, playbill, page };
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */
 export const MOMENTS: Record<string, Record<string, Moment>> = { '01-quiet-hours': MORNING };
 export { Film } from './film.ts';
@@ -28,7 +29,7 @@ export function watcher(ctx: ClientContext): Watcher {
 }
 /** Nobody has a weapon out and nobody is coming. */
 export function quiet(ctx: ClientContext, f: Frame): boolean {
-  const me = f.s.players.find((p) => p.id === ctx.transport.playerId), s = f.s.soldiers;
+  const me = f.s.players.find((p) => p.id === ctx.transport?.playerId), s = f.s.soldiers;
   if (!me || !(me.unarmed || f.s.weaponsLowered) || f.has('horn') || me.health < 60) return false;
   for (let i = 0; i < s.count; i++) if (!s.pose?.[i] && (s.x[i] - me.position[0]) ** 2 + (s.z[i] - me.position[2]) ** 2 < 900) return false;
   return true;

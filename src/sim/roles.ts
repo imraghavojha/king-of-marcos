@@ -90,7 +90,8 @@ export function peopleTick(g: Game) {
         continue;
       }
     }
-    if (h.mode === 'wait') continue;
+    // drag.ts moves him.
+    if (h.mode === 'wait' || h.mode === 'drag') continue;
     const player = p?.health ? p : nearest(g, pos);
     // A closed flow cell at the bottom of a trap can make all players
     // unreachable. A companion can climb first and choose a route above.

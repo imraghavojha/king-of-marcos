@@ -67,6 +67,8 @@ export class Film implements FilmControl {
   private lens: { distance: number; range: number; spread: number } | null = null;
 
   init(ctx: ClientContext) {
+    // No page, no scenes: tests run the rest of the stage without one.
+    if (typeof document === 'undefined') return;
     ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);

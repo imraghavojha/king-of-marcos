@@ -49,7 +49,9 @@ export const busLoop: Score = (f) => {
 
   // ---- What shows the way: a lit thing behind every dark one
   f.light('porchFire', f.at('porch', 0, 0.9), 1500 + Math.sin(f.t * 9) * 260, 11, 0xff9440);
-  for (const [i, at] of ([[-545.4, 11.4, 8.7], [-545.4, 15.9, 8.7], [-553.9, 11.6, -1.2], [-534.7, 7.3, -17.4], [-549, 16.4, -29]] as Vec3[]).entries()) f.light('way' + i, at, 1500, 8, 0xffdca6);
+  // Stair, desk, store, food court, booths, landing, back door: one lamp at each decision, the next always in sight of the last.
+  for (const [i, at] of ([[-545.4, 11.4, 8.7], [-545.4, 15.9, 8.7], [-553.9, 11.6, -1.2], [-533, 11.8, 20], [-552.5, 11.8, 14], [-487.4, 7.4, -12.4], [-534.7, 7.3, -17.4], [-509, 7.2, -48], [-518.5, 7.6, 10], [-549, 16.4, -26], [-524.9, 16.4, -1.9], [-512.5, 16.8, 12]] as Vec3[]).entries()) f.light('way' + i, at, i === 11 ? 2600 : 1900, 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
+  for (const [i, at] of ([[-548.6, 9.56, 6], [-533.4, 9.56, 19.2], [-509.6, 5.12, -47], [-549.6, 14.27, -24.4]] as Vec3[]).entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), true, 520);
   for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, 1900, 9, 0xdfe6ea);
   f.lamp('deskWick', f.at('desk', 0.45, 1.08), true, 700);
   if (!gone) {
@@ -84,6 +86,14 @@ export const busLoop: Score = (f) => {
     f.light('towerFoot', f.at(tower, 0, 1.6), 700, 7, 0xff9b55);
     if (f.active('pin')) { f.put('pinHead', 'pin', 'pin', { size: 2.4, roll: 0.67 }); f.put('pinBand', 'band', f.at('pin', 0, -0.2), { size: 0.7 }); f.light('pinLight', 'pin', 360, 4, 0xffd27a); }
   }
+  // The lobby at the end: whoever was in the bus, and a towel for the next one.
+  if (f.is('counted', 'complete')) {
+    const poses = ['wait', 'hide', 'wave', 'hide', 'wait', 'hide', 'wait', 'wait'] as const;
+    for (const [k, [px, pz, turn]] of ([[-408.2, 262.4, 0.4], [-406.9, 259.6, 2.2], [-411.8, 260.4, -1], [-409.4, 258.2, 0.9], [-413.6, 264, -2.2], [-407.4, 264.6, 1.4], [-412.6, 257.4, -0.6], [-410.4, 266, 3]] as const).entries())
+      f.actor('safe' + k, ROLES[k], [px, -6.86, pz], poses[k], turn, { ground: true });
+    // They get down on the hall's side, one every two seconds.
+    for (let k = 0; k < 6; k++) { const t = (f.elapsed - 5 - k * 1.7) / 4; if (t > 0 && t < 1) f.actor('down' + k, ROLES[(k + 3) % ROLES.length], mix(bay(-2.1, 0, -4.6 + k * 0.2), [-414.5, -5.2, 236], t), 'walk', face(bay(-2.1, 0, -4.6), [-414.5, -5.2, 236]), { ground: true }); }
+  }
   // Tower Hall is awake.
-  if (gone) for (const [k, at] of ([[-409.6, -4.7, 261.7], [-412.5, -0.5, 262.2], [-411.4, -4.4, 243]] as Vec3[]).entries()) f.light('hall' + k, at, 2600, 11, 0xffd9a0);
+  if (gone) for (const [k, at] of ([[-409.6, -4.7, 261.7], [-412.5, -0.5, 262.2], [-411.4, -4.4, 243], [-406.6, -4.6, 257], [-411.8, -4.6, 264.6]] as Vec3[]).entries()) f.light('hall' + k, at, k === 1 ? 2600 : 6500, 13, 0xffd9a0);
 };

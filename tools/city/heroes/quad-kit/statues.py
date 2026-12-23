@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-BRONZE, STALLION, STONE = "paint#3b2f25@0.25", "paint#382d27@0.2", "concreteWorn#bfae95@0.55"
+BRONZE, STALLION, STONE = "steel#5e4a38@0.35", "steel#4b4642@0.3", "concreteWorn#bfae95@0.55"
 PAVERS = ("concreteWorn#86604f@0.4", "concreteWorn#7a5546@0.45", "concreteWorn#94695a@0.35", "concreteWorn#8c5443@0.4", "concreteWorn#6f4d41@0.5")
 
 
@@ -45,9 +45,9 @@ def stallions(kit):
     b = octagon(kit, "stallions.slab", (x, y), 3.13, z + 0.40, z + 0.84, "stallions.seat"); m = b.mesh((x, y, z))
     m.lathe([(2.86, 0.48), (2.86, 0.54), (3.00, 0.54), (3.03, 0.58), (3.03, 0.80), (2.99, 0.84)], (0, 0, 0), STONE, 40); disc(m, 0, 0, 0.84, 2.99, STONE, 40)
     p = kit.panel("stallions", "column", "steelColumn", (x, y, z + 0.84 + 0.45), t, 0.0, (4.1, 0.95, 2.3), 0, supports="stallions.slab", health=60000)
-    p.mesh((x, y, z + 0.83)).figure("stallions", (0, 0, 0), 0.0, STALLION)
+    p.mesh((x, y, z + 0.83)).figure("stallions", (0, 0, 0), 0.0, STALLION, size=0.97)
     kit.panel("stallions.bodies", "column", "steelColumn", (x, y, z + 0.84 + 3.0), t, 0.0, (3.0, 3.6, 1.1), 0, supports="stallions", health=60000)
-    kit.far.append(lambda m: (m.figure("stallions", (x, y, z + 0.83), t, STALLION, 1), m.lathe([(3.93, 0), (3.93, 0.48), (3.03, 0.48), (3.03, 0.84), (0, 0.84)], (x, y, z), STONE, 14)))
+    kit.far.append(lambda m: (m.figure("stallions", (x, y, z + 0.83), t, STALLION, 1, 0.97), m.lathe([(3.93, 0), (3.93, 0.48), (3.03, 0.48), (3.03, 0.84), (0, 0.84)], (x, y, z), STONE, 14)))
     kit.light((x + 3.2, y + 3.2, z + 0.7), "#ffdcae", 1900, 13, "statues"); kit.place("Statues", "Fighting Stallions, east side", (x + 5.0, y, z), "the seats are 0.48 and 0.36 high; the ridden horse is the southern one")
 
 
@@ -55,11 +55,11 @@ def student(kit):
     """A young man in a suit on a red granite block. The face is invented."""
     (x, y, z), turn = local(kit, "student"); t = turn + math.pi; low = min(z, 0.4)
     p = kit.panel("student.block", "parapet", "limestone", (x, y, (low + z + 1.05) / 2), t, 0.0, (1.24, z + 1.05 - low, 1.10), 0); m = p.mesh((x, y, z)); c = 0.03; r, w = 0.62, 0.55
-    m.box((-r - 0.05, -w - 0.05, -0.05), (r + 0.05, w + 0.05, 0.07), "granite#5f362d@0.3", "z-"); m.box((-r, -w, 0.07), (r, w, 1.05 - c), "granite#7a4438@0.25", "z- z+")
-    for (ax, ay), (bx, by) in zip(((-r, -w), (r, -w), (r, w), (-r, w)), ((r, -w), (r, w), (-r, w), (-r, -w))): k = lambda u, v: (u * (r - c) / r, v * (w - c) / w, 1.05); m.quad((ax, ay, 1.05 - c), (bx, by, 1.05 - c), k(bx, by), k(ax, ay), "granite#7a4438@0.25", (ax + bx, ay + by, 0.6))
-    m.quad((-r + c, -w + c, 1.05), (r - c, -w + c, 1.05), (r - c, w - c, 1.05), (-r + c, w - c, 1.05), "granite#7a4438@0.25", (0, 0, 1)); m.quad((r + 0.006, -0.32, 0.42), (r + 0.006, 0.32, 0.42), (r + 0.006, 0.32, 0.78), (r + 0.006, -0.32, 0.78), "steel#4a3a24@0.3", (1, 0, 0))
+    m.box((-r - 0.05, -w - 0.05, -0.05), (r + 0.05, w + 0.05, 0.07), "granite#523b34@0.35", "z-"); m.box((-r, -w, 0.07), (r, w, 1.05 - c), "granite#64483f@0.3", "z- z+")
+    for (ax, ay), (bx, by) in zip(((-r, -w), (r, -w), (r, w), (-r, w)), ((r, -w), (r, w), (-r, w), (-r, -w))): k = lambda u, v: (u * (r - c) / r, v * (w - c) / w, 1.05); m.quad((ax, ay, 1.05 - c), (bx, by, 1.05 - c), k(bx, by), k(ax, ay), "granite#64483f@0.3", (ax + bx, ay + by, 0.6))
+    m.quad((-r + c, -w + c, 1.05), (r - c, -w + c, 1.05), (r - c, w - c, 1.05), (-r + c, w - c, 1.05), "granite#64483f@0.3", (0, 0, 1)); m.quad((r + 0.006, -0.32, 0.42), (r + 0.006, 0.32, 0.42), (r + 0.006, 0.32, 0.78), (r + 0.006, -0.32, 0.78), "steel#4a3a24@0.3", (1, 0, 0))
     q = kit.panel("student", "column", "steelColumn", (x, y, z + 2.0), t, 0.0, (0.5, 1.9, 0.5), 0, supports="student.block", health=9000); q.mesh((x, y, z + 1.07)).figure("student", (0, 0, 0), 0.0, BRONZE, size=1.06)
-    kit.far.append(lambda m: (m.figure("student", (x, y, z + 1.07), t, BRONZE, 1, 1.06), m.box((x - 0.6, y - 0.55, z), (x + 0.6, y + 0.55, z + 1.05), "granite#7a4438@0.25", "z-"))); kit.place("Statues", "Student statue, brick circle", (x + 2.6 * math.cos(t), y + 2.6 * math.sin(t), z))
+    kit.far.append(lambda m: (m.figure("student", (x, y, z + 1.07), t, BRONZE, 1, 1.06), m.box((x - 0.6, y - 0.55, z), (x + 0.6, y + 0.55, z + 1.05), "granite#64483f@0.3", "z-"))); kit.place("Statues", "Student statue, brick circle", (x + 2.6 * math.cos(t), y + 2.6 * math.sin(t), z))
 
 
 def bobcat(kit):

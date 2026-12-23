@@ -7,6 +7,7 @@ import { unit, dist } from './state.ts';
 import type { Game } from './index.ts';
 import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
+import { rolled, runaway } from './truck.ts';
 
 export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
   g.s.vehicles.push({
@@ -74,6 +75,10 @@ export function enter(g: Game, p: PlayerState, apply = true) {
   if (apply) {
     p.vehicle = selected;
     g.s.vehicles[p.vehicle].occupants.push(p.id);
+    if (g.s.vehicles[p.vehicle].runaway) {
+      delete g.s.vehicles[p.vehicle].runaway;
+      p.holding ??= 'brick';
+    }
     // A vault target is in world space. It cannot survive boarding or the
     // last step of a climb would snap a departing passenger back across town.
     if (p.motion) {
@@ -141,7 +146,8 @@ export function drive(g: Game) {
       oldZ = p[2],
       oldYaw = v.yaw;
     const driver = g.playerIndex(v.occupants[0]),
-      f = driver < 0 ? patrol(g, v) : s.kit[driver].frame;
+      f = runaway(g, v) ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame),
+      before = v.speed;
     integrateVehicle(
       v,
       f,
@@ -230,6 +236,7 @@ export function drive(g: Game) {
         if (Math.abs(v.speed) < 3) break;
       }
     }
+    if (v.runaway || s.tanks.length) rolled(g, v, before);
     v.driveSpeed = v.speed;
     for (let j = v.occupants.length - 1; j >= 0; j--) {
       const rider = s.players[g.playerIndex(v.occupants[j])];

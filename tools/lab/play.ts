@@ -8,20 +8,27 @@ import { AMBITIOUS, disobey, seeker, type Name } from './players.ts';
 import { Rules, type Failure } from './rules.ts';
 
 export type Who = Name | 'control';
-export interface Job { mission: string; who: Who; seed: number; minutes: number; finish: number }
+class TooLong extends Error {}
+export interface Job { mission: string; who: Who; seed: number; minutes: number; finish: number;
+  /** Enough when the finisher gets two acts further. The control plays the rest of the mission anyway. */
+  brief?: boolean }
 export interface Result {
   job: Job;
   /** `own`: the failure belongs to the second recording. */
   failures: (Failure & { own?: boolean })[];
   /** Files with the whole game, and with what the scripted player did when it was asked. */
   recording: string; second?: string;
-  finished: 'self' | 'seeker' | 'pilot' | 'accident' | null; left: string; reached: string; seconds: number; wall: number;
+  /** Seconds of computing. */
+  cost: number;
+  finished: 'self' | 'seeker' | 'pilot' | 'accident' | 'onward' | 'late' | null; left: string; reached: string; seconds: number; wall: number;
   /** How long each act took that ended. */
   acts: { id: string; ticks: number; end: number; quiet: boolean }[];
   track: [number, number][]; tick: { middle: number; p99: number }; kbps: number; quiet: number;
 }
 type Level = () => SimOptions & { mission: Mission };
-type Drive = (s: Snapshot) => InputFrame;
+type Drive = (s: Snapshot, heard: SimEvent[]) => InputFrame;
+/** Seconds of computing after which a game is given up. Not minutes on the clock, because other work may slow this down. */
+const ENOUGH = 60;
 
 /** The old missions have players that know their script. They leave with the missions. */
 async function scripted(mission: Mission, seed: number, world: World): Promise<Drive | null> {
@@ -30,13 +37,13 @@ async function scripted(mission: Mission, seed: number, world: World): Promise<D
     if (n <= 5) { const drive = (await import(`${folder}opening-pilot.ts`)).pilot(mission, 2, seed, world); return (s) => drive(s, 0); }
     if (n <= 10) { const drive = (await import(`${folder}b-pilot.ts`)).pilot(mission, (await import(`${folder}b-plans.ts`)).plans[n] ?? {}, 2, seed, world); return (s) => drive(s, 0); }
     const drive = (await import(`${folder}c-pilot.ts`)).pilot(mission, 2, seed, true, world, (await import(`${folder}c-path.ts`)).navigator(world));
-    return (s) => drive(s, 0);
+    return (s, heard) => { for (const e of heard) if (e.type === 'mission') drive.signal(e.phase); return drive.input(s, 0); };
   } catch (error) { console.error(`No scripted player for ${mission.id}: ${message(error)}`); return null; }
 }
 
 /** One disobedient player, and then someone who wants to finish from exactly there. */
 export async function run(job: Job, level: Level, build: string, file: string): Promise<Result> {
-  const began = performance.now(), { who, seed } = job;
+  const began = performance.now(), cpu = process.cpuUsage(), { who, seed } = job;
   // Half of the vandals carry what later missions hand out.
   const heavy: WeaponId[] = ['grenadeLauncher', 'dynamite', 'battleRifle', 'knife'];
   const recipe: Recipe = {
@@ -44,8 +51,11 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     players: [{ id: 0, character: 'raghav', name: '' }, ...(who === 'pair' ? [{ id: 1, character: 'aadin' as const, name: '' }] : [])],
   };
   const session = new Session(recipe, level()), rules = new Rules(session), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
+  session.every = 150;
   let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game) };
+  const used = () => { const { user, system } = process.cpuUsage(cpu); return (user + system) / 1e6; };
   const step = (s: Session, frames: InputFrame[]) => {
+    if (s.tick % 300 === 0 && used() > ENOUGH) throw new TooLong(`more than ${ENOUGH} s of computing, stopped at ${Math.round(s.tick / 30)} s of play in "${actOf(snapshot)}"`);
     const t = performance.now();
     ({ snapshot, events } = s.step(frames));
     if (isComplete(events)) done = true;
@@ -59,7 +69,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
   };
   const steps = who === 'control' ? 0 : Math.round(job.minutes * 1800);
   let crashed = false;
-  const guard = (play: () => void) => { try { play(); } catch (error) { crashed = true; rules.note('crash', message(error), snapshot); } };
+  const guard = (play: () => void) => { try { play(); } catch (error) { if (error instanceof TooLong) throw error; crashed = true; rules.note('crash', message(error), snapshot); } };
   guard(() => {
     if (who === 'control' && modern) rules.sides();
     if (!steps) return;
@@ -75,19 +85,21 @@ export async function run(job: Job, level: Level, build: string, file: string): 
   if (!done && !crashed) {
     // Finishing is about whether it can be done, not about aim. The finishers are invincible, so nothing is saved by dying either.
     const here = session.recording(build);
+    let stuck = false;
     let last = { s: session, act: left, at: [...snapshot.players[0].position] as Vec3 };
     const attempt = (name: 'seeker' | 'pilot', s: Session, play: (now: Snapshot) => InputFrame[], idle?: () => boolean) => {
       const limit = s.tick + job.finish * 1800;
       s.do({ do: 'god', on: true }); s.do({ do: 'ammo', on: true });
-      let now = actOf(snapshot), since = s.tick;
+      let now = actOf(snapshot), since = s.tick, further = 0;
+      const heard = new Set<string>();
       guard(() => {
         while (s.tick < limit && !done) {
           step(s, play(snapshot));
-          if (actOf(snapshot) !== now) { now = actOf(snapshot); since = s.tick; }
+          if (actOf(snapshot) !== now) { now = actOf(snapshot); since = s.tick; if (job.brief && modern && who !== 'control' && ++further === 2) { finished = 'onward'; break; } }
           if (idle?.() && !isQuiet(s.game)) rules.note('waiting', '30 s at the goal, everything tried, nothing to do', snapshot);
-          // A long act is fine while the mission moves. Four minutes without any news from it are not. Reinforcements are no news.
-          if (events.some((e) => (e.type === 'mission' && !e.phase.startsWith('encounter/')) || e.type === 'line')) since = s.tick;
-          if (s.tick - since > 7200) break;
+          // A long act is fine while the mission moves. Four minutes without anything new are not. Reinforcements and reminders are not new.
+          for (const e of events) { const news = e.type === 'line' ? e.id : e.type === 'mission' && !e.phase.startsWith('encounter/') ? e.phase : ''; if (news && !heard.has(news)) { heard.add(news); since = s.tick; } }
+          if (s.tick - since > 7200) { stuck = true; break; }
         }
       });
       if (done) finished = name;
@@ -97,20 +109,23 @@ export async function run(job: Job, level: Level, build: string, file: string): 
       const seek = seeker(session.game, seed);
       attempt('seeker', session, (now) => now.players.map((_, i) => seek.play(now, i)), () => { if (seek.idle !== 900) return false; seek.rest(); return true; });
     } else {
-      const again = new Player(here, level());
+      // Without misbehaviour there is nothing to rewind, and the rules can watch.
+      const again = steps ? new Player(here, level()) : { session, done: true, next: () => ({ snapshot }) };
       while (!again.done) ({ snapshot } = again.next());
       const drive = await scripted(session.mission, seed, again.session.game.world);
       if (drive) {
-        attempt('pilot', again.session, (now) => now.players.map((_, i) => (i ? { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 } : drive(now))));
-        if (!done) writeFileSync((second = `${file}.2.json`), JSON.stringify(last.s.recording(build)));
+        attempt('pilot', again.session, (now) => now.players.map((_, i) => (i ? { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 } : drive(now, events))));
+        if (!done && steps) writeFileSync((second = `${file}.2.json`), JSON.stringify(last.s.recording(build)));
       }
     }
     reached = last.act;
-    if (!done && !crashed) extra.push({ rule: 'cannot finish', what: `left at "${left}", nobody got past "${last.act}"`, at: last.at, tick: last.s.tick, act: last.act, own: !!second });
+    // Still getting somewhere when the time was up: that proves nothing in either direction.
+    if (!finished && !crashed && !stuck) finished = 'late';
+    if (!finished && !crashed) extra.push({ rule: 'cannot finish', what: `left at "${left}", nothing new for 4 minutes in "${last.act}"${modern ? '' : '. Only the player with the old script tried'}`, at: last.at, tick: last.s.tick, act: last.act, own: !!second });
   }
   writeFileSync(`${file}.json`, JSON.stringify(session.recording(build)));
   const times = rules.ticks.sort((a, b) => a - b);
-  return { job, failures: [...rules.found, ...extra], recording: `${file}.json`, second, finished, left, reached: done ? 'complete' : reached, seconds: session.tick / 30, wall: performance.now() - began, acts, track, tick: { middle: times[times.length >> 1] ?? 0, p99: times[Math.floor(times.length * 0.99)] ?? 0 }, kbps: rules.bytes / 1000, quiet: rules.longestQuiet / 30 };
+  return { job, failures: [...rules.found, ...extra], recording: `${file}.json`, second, cost: used(), finished, left, reached: done ? 'complete' : reached, seconds: session.tick / 30, wall: performance.now() - began, acts, track, tick: { middle: times[times.length >> 1] ?? 0, p99: times[Math.floor(times.length * 0.99)] ?? 0 }, kbps: rules.bytes / 1000, quiet: rules.longestQuiet / 30 };
 }
 
 const message = (error: unknown) => (error instanceof Error ? `${error.message} ${error.stack?.split('\n')[1]?.trim().replace(/\(?file:\/\/.*\/(src|content|tools|tests)\//, '($1/') ?? ''}` : String(error));

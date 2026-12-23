@@ -85,8 +85,11 @@ export function wallTick(g: Game) {
     wall.yaw = wrap(wall.yaw + Math.max(-0.11, Math.min(0.11, turn)));
     const fx = -Math.sin(wall.yaw),
       fz = -Math.cos(wall.yaw);
-    if (s.time % BEAT === 0 && d > 1.9) {
-      const step = Math.min(STEP, d - 1.8);
+    // Most of the time it stands with the front. Then it comes, all of it.
+    const stop = s.time % 780 > 400 ? 1.9 : 11;
+    if (s.time % BEAT === 0 && (d > stop || d < stop - 1)) {
+      // After a push it goes back the way it came, step by step, faces to the enemy.
+      const step = d > stop ? Math.min(STEP, d - 1.8) : -0.9;
       wall.x += fx * step;
       wall.z += fz * step;
     }

@@ -7,10 +7,10 @@ import { hurt } from './combat.ts';
 // of how fast health disappears. A few men strike. The rest close the ring, take
 // the way out, shove, grab and shout.
 
-/** melee and ranged: men winding up at one player at once. gap: ticks between two melee starts. */
+/** melee and ranged: men winding up at one player at once. gap and shots: ticks between two starts. */
 export const RULES = {
-  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27 },
-  hard: { melee: 3, ranged: 1, perSecond: 65, gap: 16 },
+  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70 },
+  hard: { melee: 3, ranged: 1, perSecond: 65, gap: 16, shots: 42 },
 } as const;
 export type Difficulty = keyof typeof RULES;
 export const rules = (g: Game) => RULES[g.s.difficulty];
@@ -20,6 +20,7 @@ export interface Guard {
   log: number[];
   /** No melee start, shove or grab before these ticks. */
   strike: number;
+  shot: number;
   shove: number;
   grab: number;
   /** Soldier index + 1 of the man who has hold of the player. */
@@ -32,7 +33,7 @@ export interface Guard {
   vz: number;
 }
 export function guardOf(g: Game, p: PlayerState): Guard {
-  return (g.s.guards[p.id] ??= { log: [], strike: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0, vx: 0, vz: 0 });
+  return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0, vx: 0, vz: 0 });
 }
 const SHOVE = 1,
   GRAB = 2,
@@ -295,4 +296,50 @@ export function pressing(g: Game, i: number) {
     counter(s, 'press/shove');
   }
   return true;
+}
+
+const ROOM = 0.46;
+/** Two men never share one place, whatever they are doing. Eases them apart, never through a wall. */
+export function unstack(g: Game) {
+  const a = g.s.army,
+    b = a.view,
+    c = g.crowd,
+    w = g.world;
+  for (let n = 0; n < c.count; n++) {
+    const i = c.index[n];
+    if (c.distance[i] > 45) break;
+    if (!a.hp[i] || a.climb[i] || b.engine[i] || a.deck[i]) continue;
+    const u = Math.floor(b.x[i]),
+      v = Math.floor(b.z[i]);
+    for (let m = u - 1; m <= u + 1; m++)
+      for (let o = v - 1; o <= v + 1; o++) {
+        let limit = 10;
+        for (let j = c.buckets[c.hash(m, o)]; j >= 0 && limit--; j = c.links[j]) {
+          if (j <= i || !a.hp[j] || a.climb[j] || b.engine[j] || Math.abs(b.y[i] - b.y[j]) > 1.2) continue;
+          let dx = b.x[i] - b.x[j],
+            dz = b.z[i] - b.z[j];
+          const wide = ROOM + (b.flags[i] & 8 ? 0.35 : 0) + (b.flags[j] & 8 ? 0.35 : 0),
+            d2 = dx * dx + dz * dz;
+          if (d2 >= wide * wide) continue;
+          const d = Math.sqrt(d2);
+          if (d < 0.01) {
+            // Exactly the same spot. Any direction will do, as long as it is always the same.
+            dx = Math.sin(i * 2.4);
+            dz = Math.cos(i * 2.4);
+          }
+          const step = Math.min(0.06, (wide - d) * 0.35) / Math.max(0.01, Math.hypot(dx, dz));
+          for (const [k, s] of [[i, step], [j, -step]]) {
+            const x = b.x[k] + dx * s,
+              z = b.z[k] + dz * s;
+            if (w.boxes.length || w.ground || w.lot) {
+              const y = w.groundHeight(x, z, b.y[k] + 0.4);
+              if (Math.abs(y - b.y[k]) > 0.4 || w.blocked(x, y, z, 0.28, 1.66)) continue;
+              b.y[k] = y;
+            }
+            b.x[k] = x;
+            b.z[k] = z;
+          }
+        }
+      }
+  }
 }

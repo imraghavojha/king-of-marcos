@@ -1,4 +1,5 @@
 import { ANIMS, CHARACTERS, SURFACES, UNITS, VEHICLES, WEAPONS, WEATHERS } from './constants.ts';
+import { JUNK } from './toss.ts';
 import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState } from './types.ts';
 
 /*
@@ -11,7 +12,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 2;
+export const CODEC_VERSION = 3;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -110,6 +111,11 @@ const fromSmallFloat = (v: number) => { u32[0] = (v << 15) >>> 0; return f32[0];
 
 // ---- Self-describing values, for anything without a table entry ----
 
+// Order is part of the wire format. Append only.
+const NAMES = ['id', 'position', 'mode', 'kind', 'x', 'y', 'z', 'yaw', 'health', 'burn', 'hideAt', 'player', 'active', 'velocity', 'radius', 'ticks', 'slip', 'driveSpeed', 'throttleLocked', '~', 'people', 'parked', 'props', 'smoke', 'birds', 'tanks', 'rotation', 'goal', 'act', 'pose', 'soldier', 'target'];
+const writeName = (w: BitWriter, name: string) => { const i = NAMES.indexOf(name); if (w.bool(i >= 0)) w.bits(i, 5); else w.string(name); };
+const readName = (r: BitReader) => (r.bool() ? NAMES[r.bits(5)] : r.string());
+
 function writeAny(w: BitWriter, v: unknown, depth = 0) {
   if (depth > 6) throw new Error('Value nested too deeply to send');
   if (v === undefined || typeof v === 'function') w.bits(0, 3);
@@ -117,7 +123,13 @@ function writeAny(w: BitWriter, v: unknown, depth = 0) {
   else if (typeof v === 'boolean') { w.bits(2, 3); w.bool(v); }
   else if (typeof v === 'number') {
     if (Number.isInteger(v) && Math.abs(v) < LIMIT && !Object.is(v, -0)) { w.bits(3, 3); w.int(v, 5); }
-    else { w.bits(4, 3); f64[0] = v; w.bits(f64Bytes[0], 32); w.bits(f64Bytes[1], 32); }
+    else {
+      // Nearly every fraction in a snapshot is a rounded one, see tidy().
+      const milli = Math.round(v * 1000);
+      w.bits(4, 3);
+      if (w.bool(milli / 1000 === v && Math.abs(milli) < LIMIT)) w.int(milli, 6);
+      else { f64[0] = v; w.bits(f64Bytes[0], 32); w.bits(f64Bytes[1], 32); }
+    }
   } else if (typeof v === 'string') { w.bits(5, 3); w.string(v); }
   else if (Array.isArray(v) || ArrayBuffer.isView(v)) {
     const list = Array.from(v as ArrayLike<unknown>);
@@ -126,7 +138,7 @@ function writeAny(w: BitWriter, v: unknown, depth = 0) {
   } else {
     const entries = Object.entries(v as object);
     w.bits(7, 3); w.uint(entries.length, 3);
-    for (const [key, item] of entries) { w.string(key); writeAny(w, item, depth + 1); }
+    for (const [key, item] of entries) { writeName(w, key); writeAny(w, item, depth + 1); }
   }
 }
 
@@ -137,7 +149,7 @@ function readAny(r: BitReader, depth = 0): unknown {
     case 1: return null;
     case 2: return r.bool();
     case 3: return r.int(5);
-    case 4: f64Bytes[0] = r.bits(32); f64Bytes[1] = r.bits(32); return f64[0];
+    case 4: if (r.bool()) return r.int(6) / 1000; f64Bytes[0] = r.bits(32); f64Bytes[1] = r.bits(32); return f64[0];
     case 5: return r.string();
     case 6: {
       const length = r.uint(4);
@@ -146,7 +158,7 @@ function readAny(r: BitReader, depth = 0): unknown {
     }
     default: {
       const out: Record<string, unknown> = {};
-      for (let n = r.uint(3); n > 0; n--) { const key = r.string(); if (key === '__proto__') readAny(r, depth + 1); else out[key] = readAny(r, depth + 1); }
+      for (let n = r.uint(3); n > 0; n--) { const key = readName(r); if (key === '__proto__') readAny(r, depth + 1); else out[key] = readAny(r, depth + 1); }
       return out;
     }
   }
@@ -297,7 +309,7 @@ const PLAYER: Keys<PlayerState> = [
   ['id', uint(3)], ['character', oneOf(CHARACTERS)], ['position', position(512, 7)], ['velocity', vector(256, 6)],
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
-  ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work']))],
+  ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
@@ -308,7 +320,7 @@ const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['p
 /** World-wide values. Fires carry the tick they end on, so a burning fire is not a change. */
 const WORLD: Schema = [
   ['weather', optional(oneOf(WEATHERS))], ['hour', optional(scaled(1024, 8))],
-  ['pickups', optional(records([['position', position(16, 7)], ['reward', oneOf([...WEAPONS, 'heal', 'repair', 'ammo'])]]))],
+  ['pickups', optional(records([['position', position(16, 7)], ['reward', oneOf([...WEAPONS, 'heal', 'repair', 'ammo', ...JUNK])]]))],
   ['fires', optional(records([['position', position(16, 7)], ['radius', scaled(16, 6)], ['until', uint(10)]]))],
 ];
 
@@ -320,7 +332,7 @@ const EVENT_KINDS: [type: string, schema: Schema][] = [
   ['soldierHit', [['soldier', uint(10)], ['position', at], ['impulse', vectorF], ['part', oneOf(['head', 'torso', 'arm', 'leg'])], ['armor', oneOf(['none', 'deflect', 'pierce'])]]],
   ['soldierDeath', [['soldier', uint(10)], ['unit', oneOf(UNITS)], ['look', uint(16)], ['position', at], ['yaw', angle(8)], ['impulse', vectorF],
     ['cause', oneOf(['bullet', 'blast', 'vehicle', 'melee', 'fall', 'fire', 'crush'])]]],
-  ['projectile', [['kind', oneOf(['arrow', 'bolt', 'firePot', 'boulder', 'grenade', 'rocket'])], ['id', uint(8)], ['origin', at], ['velocity', vector(32, 7)]]],
+  ['projectile', [['kind', oneOf(['arrow', 'bolt', 'firePot', 'boulder', 'grenade', 'rocket', ...JUNK])], ['id', uint(8)], ['origin', at], ['velocity', vector(32, 7)]]],
   ['explosion', [['position', at], ['radius', scaled(16, 7)], ['kind', oneOf(['grenade', 'dynamite', 'propane', 'firework', 'firePot', 'boulder'])], ['seed', seed]]],
   ['panelBreak', [['building', uint(8)], ['panel', panelId], ['impulse', vectorF], ['point', at], ['seed', seed]]],
   ['collapse', [['building', uint(8)], ['panels', uints(3)], ['seed', seed]]],
@@ -331,6 +343,9 @@ const EVENT_KINDS: [type: string, schema: Schema][] = [
   ['line', [['speaker', text], ['id', text]]],
   ['mission', [['id', text], ['phase', text]]],
   ['supply', [['player', player], ['reward', oneOf(['heal', 'ammo', 'repair'])], ['amount', float], ['weapon', optional(oneOf(WEAPONS))]]],
+  ['kick', [['player', player], ['soldier', uint(10)], ['position', at], ['direction', direction(8)], ['push', scaled(16, 7)], ['edge', bool]]],
+  ['tumble', [['soldier', uint(10)], ['what', oneOf(['struck', 'through', 'over', 'landed'])], ['position', at], ['velocity', vectorF], ['by', uint(10)]]],
+  ['chargeShot', [['soldier', uint(10)], ['unit', oneOf(UNITS)], ['position', at], ['by', player]]],
 ];
 const EVENT_BITS = 6, EVENT_OTHER = 63;
 const EVENT_INDEX = new Map(EVENT_KINDS.map(([type], i) => [type, i]));
@@ -340,8 +355,45 @@ type Extra = Map<string, { value: unknown; json: string }>;
 const NONE: Extra = new Map();
 interface CanonObject { fields: Canon[]; extra: Extra }
 
+/** A millimetre is as exact as anybody can see. It also puts an end to things that tremble by a millionth. */
+function tidy(v: unknown): unknown {
+  if (typeof v === 'number') return Number.isInteger(v) || !Number.isFinite(v) ? v : Math.round(v * 1000) / 1000 + 0;
+  if (Array.isArray(v)) return v.map(tidy);
+  if (v && typeof v === 'object' && !ArrayBuffer.isView(v)) return Object.fromEntries(Object.entries(v).map(([key, item]) => [key, tidy(item)]));
+  return v;
+}
+type Item = Record<string, unknown>;
+const itemsWithId = (v: unknown): v is Item[] => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === 'object' && 'id' in x);
+const PATCH = '~';
+/** Of a list of things with an id, such as people or parked cars, only what changed in each of them. */
+function difference(old: unknown, now: unknown): unknown {
+  if (!itemsWithId(old) || !itemsWithId(now) || now.length < old.length || old.some((x, i) => x.id !== now[i].id)) return now;
+  const patch: unknown[] = [];
+  now.forEach((item, i) => {
+    const was = old[i] ?? {}, part: Item = {};
+    for (const key in item) if (JSON.stringify(item[key]) !== JSON.stringify(was[key])) part[key] = item[key];
+    for (const key in was) if (!(key in item)) part[key] = undefined;
+    if (Object.keys(part).length) patch.push(i, part);
+  });
+  return { [PATCH]: patch };
+}
+function combine(old: unknown, value: unknown): unknown {
+  const patch = (value as Item | null)?.[PATCH];
+  if (!Array.isArray(patch)) return value;
+  if (!Array.isArray(old)) throw new RangeError('Nothing to patch');
+  const out = [...old];
+  for (let k = 0; k + 1 < patch.length; k += 2) {
+    const i = patch[k] as number, part = patch[k + 1] as Item;
+    if (!Number.isInteger(i) || i < 0 || i > out.length || !part || typeof part !== 'object') throw new RangeError('Bad patch');
+    const item = { ...(out[i] as Item | undefined), ...part };
+    for (const key in part) if (part[key] === undefined) delete item[key];
+    out[i] = item;
+  }
+  return out;
+}
+
 function addExtra(extra: Extra, key: string, value: unknown): Extra {
-  const plain = ArrayBuffer.isView(value) ? Array.from(value as unknown as ArrayLike<number>) : value;
+  const plain = tidy(ArrayBuffer.isView(value) ? Array.from(value as unknown as ArrayLike<number>) : value);
   const json = JSON.stringify(plain);
   if (json === undefined) return extra;
   return (extra === NONE ? new Map() : extra).set(key, { value: plain, json });
@@ -350,7 +402,7 @@ function addExtra(extra: Extra, key: string, value: unknown): Extra {
 function writeExtra(w: BitWriter, extra: Extra, base: Extra) {
   const changed: Record<string, unknown> = {};
   if (extra !== base) {
-    for (const [key, item] of extra) if (base.get(key)?.json !== item.json) changed[key] = item.value;
+    for (const [key, item] of extra) if (base.get(key)?.json !== item.json) changed[key] = difference(base.get(key)?.value, item.value);
     for (const key of base.keys()) if (!extra.has(key)) changed[key] = undefined;
   }
   if (w.bool(Object.keys(changed).length > 0)) writeAny(w, changed);
@@ -358,7 +410,7 @@ function writeExtra(w: BitWriter, extra: Extra, base: Extra) {
 function readExtra(r: BitReader, base: Extra): Extra {
   if (!r.bool()) return base;
   let out: Extra = new Map(base);
-  for (const [key, value] of Object.entries(readAny(r) as object)) if (value === undefined) out.delete(key); else out = addExtra(out, key, value);
+  for (const [key, value] of Object.entries(readAny(r) as object)) if (value === undefined) out.delete(key); else out = addExtra(out, key, combine(base.get(key)?.value, value));
   return out;
 }
 const assignExtra = <T extends object>(out: T, extra: Extra): T => { for (const [key, item] of extra) (out as Record<string, unknown>)[key] = item.value; return out; };

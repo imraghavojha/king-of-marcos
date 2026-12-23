@@ -6,7 +6,7 @@ import { bakeProbes } from '../../../../src/client/render/bake.ts';
 import { readMeshes } from '../../../../src/client/world/buildings/mesh-file.ts';
 const [slug, name, share] = process.argv.slice(2), dir = new URL(`../${slug}/`, import.meta.url), t0 = performance.now();
 const site = JSON.parse(readFileSync(new URL('fixtures.json', dir))), volume = site.volumes[name];
-const file = readFileSync(new URL(`../../../../assets/built/city/buildings/heroes/${slug}.mesh`, import.meta.url));
+const file = readFileSync(new URL(`${process.env.GAME_ROOT ? `file://${process.env.GAME_ROOT}` : "../../../.."}/assets/built/city/buildings/heroes/${slug}.mesh`, import.meta.url));
 const { near, inside } = readMeshes(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
 const triangles = [], albedo = [], glow = [], reach = 6;
 for (const m of [near, inside]) for (let i = 0; i < m.index.length; i += 3) {

@@ -30,7 +30,7 @@ const svg = out.replace(/png$/, 'svg'), W = Math.round((x1 - x0) * k), H = Math.
 writeFileSync(svg, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`);
 const html = svg.replace(/svg$/, 'html');
 writeFileSync(html, `<meta charset="utf-8"><body style="margin:0">${readFileSync(svg, 'utf8')}</body>`);
-const { chromium } = await import('playwright'), b = await chromium.launch({ channel: 'chrome' }), page = await b.newPage({ viewport: { width: W, height: H } });
+const { chromium } = await import('playwright'), b = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] }), page = await b.newPage({ viewport: { width: W, height: H } });
 await page.goto('file://' + html); await page.screenshot({ path: out }); await b.close();
 execFileSync('rm', [svg, html]);
 console.log(out, W + 'x' + H);

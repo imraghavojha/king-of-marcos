@@ -97,6 +97,26 @@ export class PlantBatch {
     g.instanceCount = n; if (n) { (f.buffer.array as Float32Array).set((this.buffer.array as Float32Array).subarray(from, from + n * FLOATS)); f.buffer.needsUpdate = true; }
   }
 
+  /**
+   * WebGL2 needs one mesh per plant and level, some 300, and three.js spends time on each in every pass even if it is empty. This hides
+   * those that no camera near here can want. Ranges are generous, because it runs only now and then. Call it before drawing.
+   */
+  sift(): void {
+    if (!this.fallback.length || this.frame % 12) return;
+    const { data } = this.instances, { variants } = this.plants, eye = shared.eye.value as THREE.Vector3, [l0, l1, l2] = this.tier.lod, [s0, s1] = this.tier.shadowLod, wanted = this.wanted ??= new Uint8Array(variants.length * 3), zoomed = 3;
+    wanted.fill(0);
+    for (const [cells, tree, range] of [[this.trees, true, l2 * zoomed], [this.low, false, this.tier.undergrowth * 1.6]] as const) for (const c of cells.within(eye.x, eye.z, range + 12)) for (let i = cells.start[c]; i < cells.end[c]; i++) {
+      const r = i * 8, vi = data[r + 7], d = Math.hypot(data[r] - eye.x, data[r + 2] - eye.z); if (d > range + 12) continue;
+      if (!tree) { wanted.fill(1, vi * 3, vi * 3 + 3); continue; }
+      // Aiming brings a detail level up to three times farther, and big trees keep theirs longer.
+      const near = (d - 12) / 1.35 / zoomed, far = (d + 12) / 0.7;
+      if (near < l0 || d - 12 < s0) wanted[vi * 3] = 1; if ((near < l1 && far > l0) || (d - 12 < s1 && d + 12 > s0)) wanted[vi * 3 + 1] = 1; if (far > l1 || d + 12 > s1) wanted[vi * 3 + 2] = 1;
+    }
+    this.damage.forEachDrawn((i) => { const b = data[i * 8 + 7] * 3; wanted.fill(1, b, b + 3); });
+    for (const f of this.fallback) f.mesh.visible = wanted[f.bucket] === 1;
+  }
+  private wanted: Uint8Array | null = null;
+
   private view(camera: THREE.Camera): View {
     let view = this.views.find((q) => q.camera === camera);
     if (!view) {

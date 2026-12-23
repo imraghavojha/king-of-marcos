@@ -35,6 +35,16 @@ export function crowdings(n: number) {
     slotZ: new Float32Array(n),
     slotYaw: new Float32Array(n),
     slotUntil: new Uint32Array(n),
+    /** Player id + 1 of the player he has left the front to fight. */
+    cast: new Uint8Array(n),
+    /** Ticks for which he steps back, because somebody fell. */
+    recoil: new Uint8Array(n),
+    /** Ticks for which he has to move on, because he was standing in a doorway. */
+    narrow: new Uint8Array(n),
+    /** What stands between him and the player. 1 at eye level, 2 at the knee, 8 once he has looked. */
+    glance: new Uint8Array(n),
+    /** Something solid stands where his way round would begin. */
+    curve: new Uint8Array(n),
   };
 }
 
@@ -43,5 +53,36 @@ export function routes(n: number) {
     /** Panel index + 1 of the window he is taking, negative when he goes through it against its normal. */
     gap: new Int32Array(n),
     gapTicks: new Uint8Array(n),
+  };
+}
+
+/** Men who have been kicked. See kick.ts. */
+export function throws(n: number) {
+  return {
+    /** 1 in the air or sliding, 2 on the ground. */
+    thrown: new Uint8Array(n),
+    thrownTicks: new Uint8Array(n),
+    /** Index + 1 of the man the boot met, who counts how many went down after him. */
+    thrownRoot: new Uint16Array(n),
+    thrownLinks: new Uint8Array(n),
+    thrownPush: new Float32Array(n),
+    /** Where his fall began. */
+    thrownTop: new Float32Array(n),
+    falling: new Uint8Array(n),
+    /** The kick has killed him. He dies when he comes to rest. */
+    doomed: new Uint8Array(n),
+    /** Ticks for which he sees stars after a bottle or a brick, and how many it were. See toss.ts. */
+    dazed: new Uint8Array(n),
+    dazedFor: new Uint8Array(n),
+    /** The telephone he hears, and the tick from which it is all he thinks of. See phone.ts. */
+    call: new Uint32Array(n),
+    callAt: new Uint32Array(n),
+    /** When he last jumped out of the way of a car nobody drives. */
+    dodged: new Uint32Array(n),
+    /** Until this tick he keeps away from the edge he saw somebody go over. */
+    wary: new Uint32Array(n),
+    lipX: new Float32Array(n),
+    lipZ: new Float32Array(n),
+    lipYaw: new Float32Array(n),
   };
 }

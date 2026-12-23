@@ -39,7 +39,7 @@ class RenderApi {
   grade: Grade = NEUTRAL;
   snap = true;
   /** Set by the render module. */
-  staticListener: ((box?: THREE.Box3) => void) | null = null;
+  staticListener: ((box: THREE.Box3 | undefined, casts: boolean) => void) | null = null;
   sun: Shadows | null = null;
   /** Aiming: blurs what is far from `distance` metres. 0 turns it off, 1 is strong. */
   focus = { distance: 10, amount: 0 };
@@ -57,9 +57,13 @@ class RenderApi {
   addPass(pass: CustomPass): () => void { this.passes.push(pass); return () => { this.passes.splice(this.passes.indexOf(pass), 1); }; }
   /** Things that will appear later in a mission. Their shaders are then ready before the title card opens, or are made one per frame. */
   readonly expected: THREE.Object3D[] = [];
+  /** Set when the title card opens. From here on every frame counts. */
+  playing = false;
   prepare(...things: THREE.Object3D[]): void { this.expected.push(...things); }
   /** Call when something marked static appears, moves or breaks. */
-  staticChanged(box?: THREE.Box3): void { this.staticListener?.(box); }
+  staticChanged(box?: THREE.Box3): void { this.staticListener?.(box, true); }
+  /** The same for ground, which casts no shadow: only the map of heights has to be drawn again. */
+  groundChanged(box?: THREE.Box3): void { this.staticListener?.(box, false); }
   snapWeather(): void { this.snap = true; }
   setGrade(grade: string | Partial<Grade>): void { this.grade = typeof grade === 'string' ? GRADES[grade] ?? GRADES[grade.slice(0, 2)] ?? NEUTRAL : { ...this.grade, ...grade }; }
 }

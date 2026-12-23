@@ -1,6 +1,7 @@
 import { batteries } from '../../content/missions/16-quad/places.ts';
 import { applyHeroSets } from './hero-sets.ts';
 import { inside } from './region.ts';
+import { sendPerson } from './errands.ts';
 import { alarm, enlist, resume } from './population.ts';
 import { pose, changeRole, bossIndex, nearest } from './roles.ts';
 import type { Boss } from '../shared/look.ts';
@@ -370,7 +371,8 @@ export class Runtime implements MissionContext {
         this.act({ signal: 'ladder/' + key + '/' + action.state });
       }
     } else if ('person' in action) {
-      if ('kind' in action) {
+      if ('to' in action) sendPerson(g, action.person, g.point(action.to), action.pace !== 'walk');
+      else if ('kind' in action) {
         if (!this.person(action.person))
           s.people.push({
             id: action.person,
@@ -382,6 +384,7 @@ export class Runtime implements MissionContext {
       } else {
         const h = this.person(action.person);
         if (!h) return;
+        delete s.errands[h.id];
         const p = action.player === undefined ? this.nearest(h.position) : s.players[g.playerIndex(action.player)];
         if (action.mode === 'carry' && (!p || !this.canCarry(p, h.position))) return;
         for (const q of s.players)
@@ -400,6 +403,7 @@ export class Runtime implements MissionContext {
       if (s.flood) Object.assign(s.flood, action.flood);
     } else if ('advanceBoss' in action) this.advancePhase();
     else if ('director' in action) s.director.enabled = action.director;
+    else if ('pace' in action) s.stroll = action.pace === 'walk';
     else if ('setProp' in action) {
       for (const p of s.props) if (p.id === action.setProp) p.active = action.active;
     } else if ('spawn' in action) {

@@ -1,4 +1,4 @@
-// node tools/lab/hands.mjs [play|panel|report] [--port 8080] [--out /tmp/hands]
+// node tools/lab/hands.mjs [play|panel|report|machine --report <id>] [--port 8080] [--out /tmp/hands]
 // Uses the lab the way a person does, with keys, clicks and a captured mouse, and checks that every control does what it says. Silent.
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -36,7 +36,7 @@ const parts = {
     await page.goto(`${origin}/`);
     await page.locator('.pick', { hasText: /^Lab$/ }).click(); await page.waitForSelector('.lab .acts .pick');
     check('the menu leads to the lab', new URL(page.url()).search === '?lab');
-    for (const t of ['Low', 'Night', 'Rain', '200']) await page.locator('.options .pick', { hasText: new RegExp(`^${t}$`) }).first().click();
+    for (const t of ['High', 'Night', 'Rain', '200']) await page.locator('.options .pick', { hasText: new RegExp(`^${t}$`) }).first().click();
     await page.locator('.options .pick', { hasText: /^Pump shotgun$/ }).click();
     await page.locator('.lab .days .pick').nth(0).click(); await wait(400); await shot('lab');
     await page.locator('.lab .acts .pick').nth(2).click(); await ready();
@@ -56,7 +56,7 @@ const parts = {
     await page.keyboard.press('KeyP'); await wait(600); check('P goes on', (await now()).tick > h.tick + 8); await shot('end');
   },
   async panel() {
-    await page.goto(`${origin}/?lab&play&mission=01-quiet-hours&act=armed&tier=low`); await ready();
+    await page.goto(`${origin}/?lab&play&mission=01-quiet-hours&act=armed&tier=${args.tier ?? 'high'}`); await ready();
     await page.mouse.click(600, 400); await wait(500); await page.keyboard.press('KeyL'); await wait(200);
     check('L opens the panel and frees the mouse', await page.locator('.panel').isVisible() && await page.evaluate(() => !document.pointerLockElement));
     await press('Invincible'); await press('Endless ammunition'); await turn(0, 0);
@@ -84,8 +84,17 @@ const parts = {
     await press('Next act'); await wait(900); const m = await now(); check('Next act', m.act === 'truck' && m.tick < 60, `${m.act} ${m.tick}`);
     await press('Next act'); await wait(900); const n = await now(); check('and the next', n.act === 'drive' && n.tick < 60, `${n.act} ${n.tick}`); await shot('drive');
   },
+  /** A failure that a machine player found, opened with one click. */
+  async machine() {
+    await page.goto(`${origin}/?lab`); await page.waitForSelector('.reports .pick');
+    const note = await page.evaluate((id) => fetch(`/lab/reports/${id}/meta.json`).then((r) => r.json()).then((m) => m.note), args.report);
+    await shot('list'); await page.locator('.reports .pick', { hasText: note }).first().click(); await ready();
+    check('it says how far it is', /of \d+:\d\d/.test(await page.locator('.lab-watch span').textContent()));
+    await page.waitForFunction(() => /Identical|Different|stopped/.test(document.querySelector('.lab-say')?.textContent ?? ''), null, { timeout: 90_000 });
+    check('a machine report replays with one click', /Identical/.test(await said()), `${note}: ${await said()}`); await shot('moment');
+  },
   async report() {
-    await page.goto(`${origin}/?lab&play&mission=01-quiet-hours&act=armed&tier=low`); await ready();
+    await page.goto(`${origin}/?lab&play&mission=01-quiet-hours&act=armed&tier=${args.tier ?? 'high'}`); await ready();
     await page.mouse.click(600, 400); await page.keyboard.down('KeyW'); await wait(900); await page.mouse.down(); await wait(500); await page.mouse.up(); await turn(400); await wait(900); await page.keyboard.up('KeyW');
     const a = await now(); await page.keyboard.press('F8'); await wait(500); const b = await now(); await wait(300);
     check('F8 stops time and asks one thing', (await now()).tick === b.tick && await page.locator('.lab-line input').evaluate((x) => x === document.activeElement));

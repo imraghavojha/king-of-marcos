@@ -15,16 +15,20 @@ function reset(a: Army, i: number, t: number) {
 
 const directions = Array.from({ length: 12 }, (_, j) => [Math.sin((j * Math.PI) / 6), Math.cos((j * Math.PI) / 6)]);
 /** The next stretch of the real way, in the reversed form Detour uses. */
-function mapped(g: Game, x: number, y: number, z: number, q: Vec3) {
+function mapped(g: Game, i: number, x: number, y: number, z: number, q: Vec3) {
   const { land } = g;
   if (!land) return;
   const from = land.near([x, y, z], 2),
-    to = land.near(q, 3);
-  if (from < 0 || to < 0 || from === to) return;
-  land.spread(from, 90, to);
-  const way = land.route(to);
-  if (!way) return;
-  const n = Math.min(way.length / 3, 12),
+    k = g.crowd.near[i],
+    flow = g.crowd.flows[k];
+  if (from < 0) return;
+  // The field around the player serves everybody. Nobody searches for himself.
+  flow.update(g.world, ...q);
+  let steps = flow.field!.way(from, 26);
+  if (!steps.length) steps = g.crowd.far(land, k, g.s.acts.wide[k] ?? -1).way(from, 26);
+  if (steps.length < 2) return;
+  const way = land.corners(steps),
+    n = Math.min(way.length / 3, 12),
     path = new Float32Array(n * 2 + 1);
   path[0] = path.length - 2;
   for (let k = 0; k < n; k++) {
@@ -46,14 +50,16 @@ function squeeze(g: Game, i: number, q: Vec3) {
     y = b.y[i],
     z = b.z[i];
   if (a.jam[i] % 24 === 17 || !a.detour[i]) {
-    const path = mapped(g, x, y, z, q);
-    if (!path) return false;
-    // The square he stands on is no progress.
-    let k = path[0];
-    while (k > 2 && (path[k] - x) ** 2 + (path[k + 1] - z) ** 2 < 0.4) k -= 2;
+    const path = mapped(g, i, x, y, z, q);
+    if (!path || path[0] < 3) return false;
+    // One good step along the way. From where he stands the next corner may be behind a wall.
+    const k = path[0],
+      u = path[k - 2] - path[k],
+      v = path[k - 1] - path[k + 1],
+      step = Math.min(1, 1.3 / Math.max(0.01, Math.hypot(u, v)));
     a.paths.delete(i);
-    a.wayX[i] = path[k];
-    a.wayZ[i] = path[k + 1];
+    a.wayX[i] = path[k] + u * step;
+    a.wayZ[i] = path[k + 1] + v * step;
     a.detour[i] = 40;
   }
   const dx = a.wayX[i] - x,
@@ -86,7 +92,37 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     return false;
   }
   const t = s.time;
-  if (g.land && a.jam[i] > 16 && !(b.flags[i] & 8) && squeeze(g, i, q)) return true;
+  if (g.land && Math.abs(q[1] - y) > 2.2 && a.jam[i] < 17) {
+    // Another storey and further away than the near field reaches: down the stairs, not towards the wall he is behind.
+    const k = g.crowd.near[i],
+      sq = g.land.at(x, y, z, 0.91);
+    if (sq >= 0 && !(g.crowd.flows[k].field && g.crowd.flows[k].cost[sq] >= 0)) {
+      const wide = g.crowd.far(g.land, k, s.acts.wide[k] ?? -1);
+      if (wide.cost[sq] > 1) {
+        // Sliding along a door frame looks like walking. Only ground he has covered counts.
+        if (!a.progress[i] || (a.anchorX[i] - x) ** 2 + (a.anchorZ[i] - z) ** 2 + (a.anchorY[i] - y) ** 2 > 0.8) reset(a, i, t);
+        if (t - a.progress[i] > 30) {
+          a.jam[i] = 17;
+          if (squeeze(g, i, q)) return true;
+        }
+        const next = wide.parent[sq];
+        a.wayX[i] = g.land.x[next];
+        a.wayZ[i] = g.land.z[next];
+        a.detour[i] = 0;
+        return true;
+      }
+    }
+  }
+  if (g.land && a.jam[i] > 16 && !(b.flags[i] & 8)) {
+    // In turns with the search below, which knows about cars and wreckage that no map shows.
+    if (a.jam[i] % 64 < 32) {
+      if (squeeze(g, i, q)) return true;
+    } else if (a.jam[i] % 64 === 32) {
+      a.detour[i] = 0;
+      a.paths.delete(i);
+      a.attempt[i] = Math.max(1, a.attempt[i]);
+    }
+  }
   if (a.paths.size && a.paths.has(i)) {
     const path = a.paths.get(i)!;
     if (a.jam[i] >= 24 || !a.detour[i]) a.paths.delete(i);
@@ -112,21 +148,23 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     return false;
   }
   if ((t + i) % 9 !== 0) return false;
-  if ((a.anchorX[i] - x) ** 2 + (a.anchorY[i] - y) ** 2 + (a.anchorZ[i] - z) ** 2 > 0.64) {
+  // Beyond the flow field a man can pace to and fro past a corner for ever. There only real ground counts.
+  const far = (q[0] - x) ** 2 + (q[2] - z) ** 2 > 961;
+  if ((a.anchorX[i] - x) ** 2 + (a.anchorY[i] - y) ** 2 + (a.anchorZ[i] - z) ** 2 > (far ? 6.8 : 0.64)) {
     reset(a, i, t);
     a.attempt[i] = 0;
     return false;
   }
-  if (t - a.progress[i] < 37 || g.crowd.probes >= 4) return false;
+  if (t - a.progress[i] < (far ? 48 : 37) || g.crowd.probes >= 4) return false;
   g.crowd.probes++;
   reset(a, i, t);
   const dx = q[0] - x,
     dz = q[2] - z,
     d = Math.max(0.1, Math.hypot(dx, dz));
-  if (!g.crowd.replanned && w.boxes.length && (a.boss[i] || a.attempt[i] >= 1) && d > 4) {
+  if (!g.crowd.replanned && w.boxes.length && (a.boss[i] || far || a.attempt[i] >= 1) && d > 4) {
     g.crowd.replanned = true;
     // The map of the level knows the way at once. What has changed since is only found by feeling along the walls.
-    const path = g.land && a.attempt[i] % 4 ? mapped(g, x, y, z, q) : g.crowd.detour.find(w, x, y, z, q);
+    const path = g.land && (far || a.attempt[i] % 4) && a.jam[i] < 32 ? mapped(g, i, x, y, z, q) : g.crowd.detour.find(w, x, y, z, q, g.land ? 260 : 900);
     if (path) {
       a.paths.set(i, path);
       a.detour[i] = path.length * 9;

@@ -33,6 +33,9 @@ interface Box {
   minY: number;
   maxY: number;
 }
+/** Side of the cells rays are traced through, and numbers kept per box. */
+const CELL = 4,
+  STRIDE = 10;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
 
@@ -40,6 +43,23 @@ const empty: number[] = [];
 export class World implements MovementWorld {
   boxes: Box[] = [];
   columns?: Columns;
+  /** The map of a mission made of acts. It is told about everything that breaks or moves. */
+  land?: import('./land.ts').Land;
+  private changed(i: number) {
+    this.columns?.invalidate(this, i);
+    if (!this.land) return;
+    this.land.columns.invalidate(this, i);
+    this.markStale(i);
+  }
+  markStale(i: number) {
+    const { panel: p, c, s, cp, sp } = this.boxes[i],
+      depth = Math.abs(cp) * p.half[2] + Math.abs(sp) * p.half[1],
+      rx = Math.abs(c) * p.half[0] + Math.abs(s) * depth + (p.furniture ? 1.5 : 0.4),
+      rz = Math.abs(s) * p.half[0] + Math.abs(c) * depth + (p.furniture ? 1.5 : 0.4);
+    this.stale.push([p.center[0] - rx, p.center[2] - rz, p.center[0] + rx, p.center[2] + rz]);
+  }
+  /** Pieces of ground the map has to look at again. */
+  stale: [number, number, number, number][] = [];
   hp: Float32Array;
   revision = 0;
   hiddenHp = new Map<number, number>();
@@ -81,7 +101,9 @@ export class World implements MovementWorld {
   private candidates: number[] = [];
   private seen = new Uint32Array(0);
   private stamp = 0;
-  /** Per box: centre x and z, squared reach seen from above, lowest and highest point. Side by side, for ray(). */
+  private tight = new Map<number, number[]>();
+  /** Per box: centre x and z, squared reach seen from above, lowest and highest point, cosine and sine, half width,
+   * depth of its top (-1 for walls that lean over), depth if it stands upright. Side by side, so that most can be passed over quickly. */
   private bounds: Float64Array;
   distance = 0;
   normal: Vec3 = [0, 0, 0];
@@ -127,10 +149,25 @@ export class World implements MovementWorld {
     }
     if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
-    this.bounds = new Float64Array(this.boxes.length * 5);
-    this.boxes.forEach(({ panel: p, cp, sp, minY, maxY }, i) => {
-      const depth = Math.abs(cp) * p.half[2] + Math.abs(sp) * p.half[1];
-      this.bounds.set([p.center[0], p.center[2], p.half[0] ** 2 + depth ** 2 + 1e-4, minY, maxY], i * 5);
+    this.bounds = new Float64Array(this.boxes.length * STRIDE);
+    this.boxes.forEach(({ panel: p, c, s, cp, sp, minY, maxY }, i) => {
+      const depth = Math.abs(cp) * p.half[2] + Math.abs(sp) * p.half[1],
+        [x, , z] = p.center;
+      this.bounds.set(
+        // prettier-ignore
+        [x, z, p.half[0] ** 2 + depth ** 2 + 1e-4, minY, maxY, c, s, p.half[0], cp < 0.1 ? -1 : depth + 0.03, sp === 0 ? p.half[2] : Infinity],
+        i * STRIDE,
+      );
+      // For rays every box goes only into the cells it really touches.
+      const u = Math.abs(c) * p.half[0] + Math.abs(s) * depth + 0.01,
+        v = Math.abs(s) * p.half[0] + Math.abs(c) * depth + 0.01;
+      for (let a = Math.floor((x - u) / CELL); a <= Math.floor((x + u) / CELL); a++)
+        for (let b = Math.floor((z - v) / CELL); b <= Math.floor((z + v) / CELL); b++) {
+          const key = a + b * 65536,
+            list = this.tight.get(key);
+          if (list) list.push(i);
+          else this.tight.set(key, [i]);
+        }
     });
   }
   active(i: number) {
@@ -391,13 +428,23 @@ export class World implements MovementWorld {
     return ground;
   }
   groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false) {
-    const terrain = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0;
+    const terrain = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0,
+      { bounds } = this;
     let best = -Infinity,
       interior = -Infinity;
     const list = this.underfoot(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
-      if (!this.active(i) || this.boxes[i].minY > maxY + 0.01 || this.boxes[i].maxY < interior - 0.01) continue;
+      const o = i * STRIDE;
+      if (bounds[o + 3] > maxY + 0.01 || bounds[o + 4] < interior - 0.01) continue;
+      const du = x - bounds[o],
+        dv = z - bounds[o + 1];
+      if (
+        Math.abs(du * bounds[o + 5] - dv * bounds[o + 6]) > bounds[o + 7] + 0.01 ||
+        Math.abs(du * bounds[o + 6] + dv * bounds[o + 5]) > bounds[o + 8] ||
+        !this.active(i)
+      )
+        continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       const dx = x - p.center[0],
         dz = z - p.center[2],
@@ -420,10 +467,20 @@ export class World implements MovementWorld {
         if (v.occupants.length || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
         if (withinVehicle(v, x, z, r)) return true;
       }
-    const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z);
+    const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z),
+      { bounds } = this;
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
-      if (!this.active(i) || this.boxes[i].minY > y + h || this.boxes[i].maxY < y) continue;
+      const o = i * STRIDE;
+      if (bounds[o + 3] > y + h || bounds[o + 4] < y) continue;
+      const du = x - bounds[o],
+        dv = z - bounds[o + 1];
+      if (
+        Math.abs(du * bounds[o + 5] - dv * bounds[o + 6]) >= bounds[o + 7] + r + 0.02 ||
+        Math.abs(du * bounds[o + 6] + dv * bounds[o + 5]) >= bounds[o + 9] + r + 0.02 ||
+        !this.active(i)
+      )
+        continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       const dx = x - p.center[0],
         dz = z - p.center[2],
@@ -470,20 +527,33 @@ export class World implements MovementWorld {
     this.distance = limit;
     let hit = -1;
     if (!this.boxes.length) return hit;
-    // Bucket padding is 2 m, hence a sample every 4 m cannot skip a thin panel.
-    let last = NaN;
     const across = dx * dx + dz * dz,
-      bounds = this.bounds;
-    for (let t = 0; t <= this.distance + 2; t += 4) {
-      const key = cell(x + t * dx, z + t * dz);
-      if (key === last) continue;
-      last = key;
-      const list = this.buckets.get(key);
+      { bounds, tight } = this,
+      // Cell by cell along the ray, nearest first.
+      right = dx > 0 ? 1 : -1,
+      down = dz > 0 ? 1 : -1,
+      stepX = Math.abs(dx) > 1e-9 ? CELL / Math.abs(dx) : Infinity,
+      stepZ = Math.abs(dz) > 1e-9 ? CELL / Math.abs(dz) : Infinity;
+    let u = Math.floor(x / CELL),
+      v = Math.floor(z / CELL),
+      nextX = stepX === Infinity ? Infinity : ((dx > 0 ? u + 1 : u) * CELL - x) / dx,
+      nextZ = stepZ === Infinity ? Infinity : ((dz > 0 ? v + 1 : v) * CELL - z) / dz;
+    for (let t = 0; t <= this.distance; ) {
+      const list = tight.get(u + v * 65536);
+      if (nextX < nextZ) {
+        t = nextX;
+        nextX += stepX;
+        u += right;
+      } else {
+        t = nextZ;
+        nextZ += stepZ;
+        v += down;
+      }
       if (!list) continue;
       for (let j = 0; j < list.length; j++) {
         const i = list[j];
         // Most panels in a cell are nowhere near the line. Say so before any real work.
-        const o = i * 5,
+        const o = i * STRIDE,
           cross = (x - bounds[o]) * dz - (z - bounds[o + 1]) * dx;
         if (cross * cross > bounds[o + 2] * across) continue;
         const endY = y + dy * this.distance;
@@ -600,7 +670,7 @@ export class World implements MovementWorld {
       this.pending.delete(i);
       if (this.hiddenHp.has(i)) this.hiddenHp.set(i, 0);
       this.hp[i] = 0;
-      this.columns?.invalidate(this, i);
+      this.changed(i);
     }
     for (const id of panels) if (!this.hiddenHp.has(base + id)) fx.crush(this.boxes[base + id].panel);
     fx.events.push({ type: 'collapse', building, panels, seed });
@@ -635,7 +705,7 @@ export class World implements MovementWorld {
         panels.push(upper.id);
       }
     }
-    this.columns?.invalidate(this, i);
+    this.changed(i);
     if (panels.length) {
       const seed = fx.random();
       if ((panels.length >= 3 || mass >= 800) && fx.warnFall)

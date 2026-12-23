@@ -1,5 +1,6 @@
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
+import type { Far } from './ranks.ts';
 import { Recoil } from './contact.ts';
 import type { ClientContext } from '../../core/context.ts';
 import type { SoldierView, Vec3 } from '../../../shared/types.ts';
@@ -134,10 +135,13 @@ export class Man implements SoldierPose {
   offset: number;
   /** 1 when something frightening has just happened, 0 when he has been left in peace for a quarter of a minute. */
   unease = 0;
+  /** His outline in the far ranks. */
+  far?: Far;
   /** Whole-body scenes for a man with nothing to do: leaning, squatting, tightening a strap. */
   private rests: Clip[];
   private restAt = 0;
   private restLeft = 0;
+  private restSeed = 1;
 
   constructor(data: MotionData, outfit: Outfit, id: number, unit: number, seed: number) {
     this.outfit = outfit;
@@ -159,7 +163,9 @@ export class Man implements SoldierPose {
     this.arms = get('arms_' + stance + '_carry');
     this.ready = get('arms_' + stance + '_ready');
     // Units whose tool only fits their own arm pose keep it.
-    this.rests = data.clips.filter((c) => c.mood === 'rest' && c.cls === stance);
+    // Nobody lays three metres of shaft across his shoulders with friends on both sides.
+    const long = look.held === 'hook' || look.held === 'lance';
+    this.rests = data.clips.filter((c) => c.mood === 'rest' && c.cls === stance && !(long && c.name === YOKE));
     this.restAt = k % Math.max(1, this.rests.length);
     // Neighbours must not change their stance on the same beat.
     this.restLeft = 9 + this.offset * 40;
@@ -171,7 +177,9 @@ export class Man implements SoldierPose {
     if (!n || this.unease > 0.12) return undefined;
     this.restLeft -= dt;
     if (this.restLeft < 0) {
-      this.restAt = (this.restAt + 1 + ((this.id * 7) % Math.max(1, n - 1))) % n;
+      // Any other one, never the same again.
+      this.restSeed = (Math.imul(this.restSeed ^ this.id, 1664525) + 1013904223) >>> 0;
+      this.restAt = (this.restAt + 1 + ((this.restSeed >>> 16) % Math.max(1, n - 1))) % n;
       this.restLeft = 24 + this.offset * 38;
     }
     return this.rests[this.restAt];
@@ -235,7 +243,7 @@ export class Man implements SoldierPose {
       this.chest[1] = y + 1.29 * h;
     }
     this.recoil.advance(dt);
-    this.unease = fighting(anim) || this.flinch > 0.2 ? 1 : Math.max(0, this.unease - dt / 16);
+    this.unease = (fighting(anim) && this.staging !== 3) || this.flinch > 0.2 ? 1 : Math.max(0, this.unease - dt / 16);
     this.duck = Math.max(0, this.duck - dt);
     this.freeze = Math.max(0, this.freeze - dt);
     this.trip = Math.max(0, this.trip - dt);
@@ -243,6 +251,10 @@ export class Man implements SoldierPose {
   }
 }
 
+/** SoldierView.pose to CrowdPose. The simulation's 8 is a man on patrol with his ordinary walk, while ours is a man on his knees. */
+export const seatOf = (told: number) => (told > 7 ? 0 : told);
+/** The pole across both shoulders, arms hung over it. */
+const YOKE = 'stand_pole_c';
 /** Everything a man only does when he knows there is an enemy. */
 const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15;
 
@@ -286,8 +298,8 @@ export function pose(
   else if (seat === 9 || seat === 6) clip = seat === 9 || m.offset > 0.68 ? m.clips[22] : m.clips[0];
   else if (seat === 4) clip = m.clips[18];
   else if ((anim === 0 || anim === 3) && (!seat || seat === 3) && m.speed < 0.15) {
-    const calm = seat === 3 && anim === 3 ? undefined : m.rest(dt);
-    clip = calm ?? (seat === 3 ? m.clips[3] : clip);
+    // A guard arrives braced. Until something happens he is a man on a long watch.
+    clip = m.rest(dt) ?? (seat === 3 ? m.clips[3] : clip);
   } else if (seat === 3) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
@@ -372,6 +384,8 @@ export function pose(
         yaw = angle(Math.atan2(-x, -z) - m.yaw);
         pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
       }
+    // The front that waits for its turn stands idle and faces the player. That is no rest.
+    if (!seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
     const watching = m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
     m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
@@ -422,9 +436,13 @@ export function pose(
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
+  // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened.
+  const heavy = (0.2 + l.age * 0.12 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
+    timid = l.contingent === 'pilgrims' || l.unit === 'levy' || l.unit === 'looter' ? 1 : l.contingent === 'lantern' || l.boss ? 0.25 : 0.55,
+    fear = hurry || anim === 14 ? 200 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
   a[o + 25] = near
-    ? Math.round((seat === 10 ? 1 : blink) * 255) |
-      ((hurry || anim === 14 ? 180 : 0) << 8) |
+    ? Math.round((seat === 10 ? 1 : Math.max(heavy, blink)) * 255) |
+      (fear << 8) |
       (Math.round(Math.min(m.speed * 31, 160)) << 16) |
       (Math.round(f * 235) << 24)
     : 0;

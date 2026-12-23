@@ -34,6 +34,8 @@ class Piece {
   surface: SurfaceId = 'concrete';
   kind = 0;
   asleep = false;
+  /** Set on a case until it first touches the ground. */
+  weapon: WeaponId | null = null;
 }
 
 const down: Vec3 = [0,-1,0];
@@ -45,6 +47,8 @@ export class Debris {
   private readonly origin: Vec3 = [0,0,0];
   private readonly random = new Random();
   private cursor = 0;
+  /** A case touches the ground for the first time. */
+  landed?: (at: Vec3, speed: number, weapon: WeaponId) => void;
   private cold = true;
   constructor(privateContext: ClientContext) {
     this.ctx = privateContext;
@@ -91,7 +95,7 @@ export class Debris {
     p.tint.setHex(tint).multiplyScalar(.8+.35*r.next());
     p.rotation.set(r.next()*6,r.next()*6,r.next()*6);
     p.spin.set(r.signed()*15,r.signed()*15,r.signed()*15);
-    p.asleep=false;
+    p.asleep=false;p.weapon=null;
     p.floor=-Infinity;p.sample=0;
     p.life=life;
     return p;
@@ -117,10 +121,11 @@ export class Debris {
     p.vel.y+=weapon==='leverAction'?3.45:spec.eject<0?.33:1.29+this.random.next();
     if (weapon==='leverAction') { p.vel.x*=.18; p.vel.z*=.18; }
     // Larger than life, thrown high enough to cross the picture. Nobody sees a true nine millimetre case.
-    p.size.set(spec.diameter,spec.length,spec.diameter).multiplyScalar(spec.diameter>.015?1.3:1.6);
+    p.size.set(spec.diameter,spec.length,spec.diameter).multiplyScalar(spec.length>.04?1.25:1.6);
     p.vel.y+=.8;
     // Forward as much as sideways: the lens is at the shooter's right shoulder and must not be hit by them.
     if (ahead) p.vel.multiplyScalar(.62).addScaledVector(ahead,1.5+this.random.next()*.8).setY(p.vel.y/.62);
+    p.weapon=weapon;
     this.ground(p);
     if (weapon==='beltFed') {
       const link=this.take(pos,1,0x373b3f,6);
@@ -181,6 +186,7 @@ export class Debris {
         const y=p.floor+(p.kind===2?p.size.x:p.size.y)*.5;
         if (p.pos.y<=y && p.vel.y<0) {
           p.pos.y=y;
+          if(p.weapon) {this.landed?.(p.pos.toArray(this.origin),-p.vel.y,p.weapon);p.weapon=null;}
           p.vel.y*=-restitution(p.surface);
           const friction=p.kind===2?.79:.59;
           p.vel.x*=friction;p.vel.z*=friction;

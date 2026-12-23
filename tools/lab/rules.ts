@@ -152,7 +152,7 @@ export class Rules {
     const p = snapshot.players[0], goal = goalOf(snapshot)?.target;
     if (!goal || p.health <= 0 || p.vehicle !== null) return null;
     // A goal may hang on a wall or sit on a car, so within reach is near enough.
-    const r = route(this.s.game.world, p.position, goal, 2.4, 90_000);
+    const r = route(this.s.game.world, p.position, goal, 2.4, 60_000, 1.6, true);
     if (r.reached) return true;
     if (!r.exhausted) return null;
     // A tiny patch is a spot the search does not understand, such as a table. Ask again from where the legs get to.
@@ -164,26 +164,42 @@ export class Rules {
   }
   note(rule: string, what: string, snapshot: Snapshot, at: Vec3 = snapshot.players[0].position) { this.found.push({ rule, what, at: [...at], tick: this.s.tick, act: actOf(snapshot) }); }
 
-  /** Rule 4, from the outside: from how many of twelve sides can each later act be walked into? */
+  /** Rule 4 and the first principle of an act: three real ways between it and the rest. Finds a way, closes it off, finds another. */
   sides() {
-    const { game } = this.s, { world } = game;
+    const { game } = this.s, { world } = game, done = new Set<string>();
     for (const place of placesAhead(game)) {
-      let open = 0, unknown = 0, asked = 0;
-      const middle: Vec3 = [place.at[0], world.groundHeight(place.at[0], place.at[2], place.at[1] + 1.2), place.at[2]];
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        let from: Vec3 | null = null;
-        for (let r = 2; r < 400 && !from; r += 3) {
+      const name = place.at.join();
+      if (done.has(name)) continue;
+      done.add(name);
+      // The centre of a place can be a locked shed or a roof. Start from a spot inside that leads somewhere, if there is one.
+      let middle: Vec3 | null = null;
+      for (let n = 0; n < 40 && !middle; n++) {
+        const r = Math.sqrt(n / 40) * place.radius * 0.9, at: Vec3 = [place.at[0] + Math.cos(n * 2.4) * r, 0, place.at[2] + Math.sin(n * 2.4) * r];
+        at[1] = world.groundHeight(at[0], at[2], place.at[1] + 1.2);
+        if (!place.inside(at) || world.blocked(at[0], at[1], at[2], 0.35, 1.75)) continue;
+        if (n === 39 || !route(world, at, [at[0] + 4000, at[1], at[2]], 1, 1500).exhausted) middle = at;
+      }
+      if (!middle) { this.found.push({ rule: 'too few ways in', what: `no spot in "${place.act}" leads out of it`, at: place.at, tick: this.s.tick, act: place.act }); continue; }
+      const closed = new Set<number>(), cell = (x: number, z: number) => Math.floor(x / 2) * 65536 + Math.floor(z / 2);
+      let ways = 0, sealed = false;
+      for (let k = 0; k < 9 && ways < 3 && !sealed; k++) {
+        const a = k * 2.0944 + Math.floor(k / 3) * 0.7;
+        let out: Vec3 | null = null;
+        for (let r = 3; r < 400 && !out; r += 3) {
           const at: Vec3 = [middle[0] + Math.cos(a) * r, 0, middle[2] + Math.sin(a) * r];
           at[1] = world.groundHeight(at[0], at[2]);
-          if (!place.inside(at) && !world.blocked(at[0], at[1], at[2], 0.35, 1.75)) from = at;
+          // Well outside, or standing in the gate would count as being through it.
+          if (r > 9 && !place.inside(at) && !place.inside([at[0] - Math.cos(a) * 6, at[1], at[2] - Math.sin(a) * 6]) && !world.blocked(at[0], at[1], at[2], 0.35, 1.75)) out = at;
         }
-        if (!from) continue;
-        asked++;
-        const r = route(world, from, middle, 3, 25_000);
-        if (r.reached) open++; else if (!r.exhausted || r.size < 60) unknown++;
+        if (!out) continue;
+        const r = route(world, middle, out, 1.2, 30_000, 1.6, false, (x, z) => closed.has(cell(x, z)));
+        if (r.reached) {
+          ways++;
+          // Both ends are shared by all ways. In between, another way has to be somewhere else.
+          for (const p of r.points) if (flat(p, middle) > 5 && flat(p, out) > 5) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) closed.add(cell(p[0] + i * 1.5, p[2] + j * 1.5));
+        } else sealed = r.exhausted && r.size > 60;
       }
-      if (asked >= 6 && open + unknown < 3) this.found.push({ rule: 'too few ways in', what: `"${place.act}" can be walked into from ${open} of ${asked} sides, three are needed`, at: middle, tick: this.s.tick, act: place.act });
+      if (sealed && ways < 3) this.found.push({ rule: 'too few ways in', what: `${ways} separate way${ways === 1 ? '' : 's'} between "${place.act}" and the rest, three are needed`, at: middle, tick: this.s.tick, act: place.act });
     }
   }
 }

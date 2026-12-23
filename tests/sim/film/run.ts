@@ -41,7 +41,7 @@ for (const place of Object.keys(places) as (keyof typeof places)[]) {
   const g = build(spots), a = g.s.army, v = a.view, p = g.s.players[0], bot = makeBot();
   let yaw = p.yaw, pitch = 0, X = Float32Array.from(v.x), Z = Float32Array.from(v.z), hits = 0, taken = 0, ignored = 0, melee = 0, worst = 0, ms = 0, path = 0;
   const log: number[][] = [], stuck: Record<string, number> = {}, ways: Record<string, number> = {}, near = new Uint16Array(v.count), was = [...p.position];
-  let windows = 0, closed = 0, most = 0;
+  let inView = 0, windows = 0, closed = 0, most = 0, within8 = 0, waits = 0, stacked = 0, pairs = 0;
   const line: string[] = [];
   for (let t = 0; t < seconds * 30; t++) {
     const o = bot(p, v, { sprint: B.sprint, dive: B.dive, aim: B.aim, fire: t < 75 ? 0 : B.fire, melee: B.melee });
@@ -60,6 +60,13 @@ for (const place of Object.keys(places) as (keyof typeof places)[]) {
       const facing = Math.abs(Math.atan2(Math.sin(v.yaw[i] - Math.atan2(dx, dz)), Math.cos(v.yaw[i] - Math.atan2(dx, dz)))) < 1;
       near[i] = d < 2.2 && Math.abs(v.y[i] - p.position[1]) < 1 && !facing && !a.panic[i] && !a.stun[i] ? near[i] + 1 : 0;
       if (near[i] === 30) ignored++;
+    }
+    for (let i = 0; i < v.count; i++) {
+      if (!(a.hp[i] > 0)) continue;
+      const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+      if (d < 40 && Math.abs(Math.atan2(Math.sin(p.yaw - Math.atan2(p.position[0] - v.x[i], p.position[2] - v.z[i])), Math.cos(p.yaw - Math.atan2(p.position[0] - v.x[i], p.position[2] - v.z[i])))) < 0.75) inView++;
+      if (d < 8) within8++; else if (d > 10 && d < 26) waits++;
+      if (d < 30 && t % 10 === 0) for (let j = 0; j < i; j++) if (a.hp[j] > 0 && Math.abs(v.y[i] - v.y[j]) < 1) { const r = Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]); if (r < 1) pairs++; if (r < 0.35) stacked++; }
     }
     melee = Math.max(melee, m); most = Math.max(most, around.size); if (around.size >= 6) closed++;
     if (t % 90 === 89) { let c = 0, f = 0, up = 0; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) { const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]); if (d < 4) c++; else if (d < 12) f++; if (!v.pose[i]) up++; } line.push(`${c}/${f}/${up}`); }
@@ -89,5 +96,5 @@ for (const place of Object.keys(places) as (keyof typeof places)[]) {
   for (const [t] of log) worst = Math.max(worst, log.filter(([u]) => u >= t && u < t + 30).reduce((n, e) => n + e[1], 0));
   for (const [k, n] of Object.entries(g.s.counters)) if (/press|wall|ways|nerve/.test(k)) ways[k] = n;
   const still = Object.values(stuck).reduce((x, y) => x + y, 0);
-  console.log(place, { kills: g.s.kills, left: g.runtime.remaining(), hits, perSecond: +(taken / seconds).toFixed(1), worstSecond: worst, melee, closedIn: +(closed / seconds / 30).toFixed(2), walked: Math.round(path), ignoredAt2m: ignored, stuckShare: +(still / Math.max(1, windows)).toFixed(3), stuck, ways, worstTickMs: +ms.toFixed(1), 'every 3 s: within 4 m / 12 m / awake': line.join(' ') });
+  console.log(place, { kills: g.s.kills, left: g.runtime.remaining(), hits, perSecond: +(taken / seconds).toFixed(1), worstSecond: worst, melee, closedIn: +(closed / seconds / 30).toFixed(2), walked: Math.round(path), inView: +(inView / seconds / 30).toFixed(1), within8: +(within8 / seconds / 30).toFixed(1), at10to25: +(waits / seconds / 30).toFixed(1), stacked: +(stacked / Math.max(1, pairs)).toFixed(3), ignoredAt2m: ignored, stuckShare: +(still / Math.max(1, windows)).toFixed(3), stuck, ways, worstTickMs: +ms.toFixed(1), 'every 3 s: within 4 m / 12 m / awake': line.join(' ') });
 }

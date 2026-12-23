@@ -375,6 +375,7 @@ export function nerveTick(g: Game) {
     if (--a.flinch[i]) continue;
     const first = !a.alarm[i];
     a.alarm[i] = 1;
+    if (!a.cast[i]) a.recoil[i] = 12 + (temper(g, i, 3) % 18);
     if (b.pose[i]) {
       b.anim[i] = A.brace;
       // He would still answer the next shot if it came closer.

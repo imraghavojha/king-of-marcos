@@ -138,5 +138,103 @@
    -6.2,
    6.6
   ]
+ },
+ "OM-advising": {
+  "from": [
+   -24.5,
+   1.65,
+   3.4
+  ],
+  "to": [
+   -16.0,
+   0.6,
+   0.2
+  ],
+  "scale": 0.65,
+  "title": "Advising Center, where hedges grew"
+ },
+ "OM-south-hall": {
+  "from": [
+   2.4,
+   1.65,
+   2.6
+  ],
+  "to": [
+   -3.0,
+   0.5,
+   -1.6
+  ],
+  "scale": 0.65,
+  "title": "South entrance hall, where hedges grew"
+ },
+ "OM-sign": {
+  "from": [
+   -22.6,
+   1.62,
+   -9.3
+  ],
+  "to": [
+   -22.9,
+   1.45,
+   -10.9
+  ],
+  "scale": 0.65,
+  "title": "Foyer sign"
+ },
+ "ST-banner-back": {
+  "from": [
+   -303.5,
+   -5.6,
+   47.0
+  ],
+  "to": [
+   -309.0,
+   -5.0,
+   43.0
+  ],
+  "fov": 45,
+  "title": "Lamp banners, both faces"
+ },
+ "LBJ-front": {
+  "from": [
+   -134.6,
+   -6.9,
+   6.9
+  ],
+  "to": [
+   -140.5,
+   -6.2,
+   6.6
+  ],
+  "fov": 50,
+  "title": "Student statue from its front"
+ },
+ "ST-photo": {
+  "from": [
+   -297.2,
+   -6.0,
+   35.0
+  ],
+  "to": [
+   -305.0,
+   -4.0,
+   35.0
+  ],
+  "fov": 48,
+  "title": "Same view as the university's photograph"
+ },
+ "BC-front": {
+  "from": [
+   -213.6,
+   -9.95,
+   -13.6
+  ],
+  "to": [
+   -213.2,
+   -10.1,
+   -10.0
+  ],
+  "fov": 60,
+  "title": "Bobcat, from the front"
  }
 }

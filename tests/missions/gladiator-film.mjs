@@ -8,14 +8,17 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 const [habit = 'fighter', seed = '1', batch = '3', tag = '', stop = '1200'] = process.argv.slice(2);
 const mission = '04-new-year', dir = 'tests/missions/b-footage', base = dir + '/gladiator-' + habit + tag;
 mkdirSync(base + '-stills', { recursive: true });
-process.env.GAME_ROOT = process.cwd();
-process.env.GAME_CACHE = '/tmp/gladiator-film-cache' + tag;
 const { open } = await import('../../tools/bench/page.mjs');
 const session = await open({ query: `play&mission=${mission}&tier=high&seed=${seed}`, size: '1280x720' }), { page } = session, t0 = Date.now();
 let ff, cdp, count = 0;
 writeFileSync(base + '.log', '');
 const note = (s) => { console.log(s); appendFileSync(base + '.log', s + '\n'); };
 try {
+  // Somebody else's server can rebuild the shared libraries while this page loads. Loading it again is enough.
+  for (let n = 0; n < 3 && !(await page.evaluate(() => !!window.__game?.ready)); n++) {
+    await page.reload();
+    await page.waitForFunction(() => window.__game?.ready, null, { timeout: 60000 }).catch(() => {});
+  }
   if (!(await page.evaluate(() => !!window.__game?.ready))) throw Error('client did not start ' + JSON.stringify(session.errors().slice(0, 3)));
   await page.evaluate(() => window.__game.pause(true));
   await page.waitForFunction(() => window.__game.modules.find((m) => m.name === 'buildings')?.settled ?? true, null, { timeout: 60000 }).catch(() => note('buildings not settled'));

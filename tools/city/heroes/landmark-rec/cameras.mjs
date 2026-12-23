@@ -1,6 +1,6 @@
 // Fixed cameras for before and after pictures. Local metres: eye, target, vertical field of view.
 export const cameras = {
-  front: [[-3, 88, 1.6], [-0.5, 40, 9.6], 34],
+  front: [[-1, 71, 1.6], [-1.5, 40, 9.4], 46],
   street: [[-46, 70, 1.4], [-10, 38, 8], 52],
   arcade: [[52, 60, 1.5], [18, 38, 5], 52],
   gate: [[40, 58, 1.6], [37, 38, 3], 48],

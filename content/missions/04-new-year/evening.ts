@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
@@ -220,6 +221,8 @@ function trapdoors(ctx: MissionContext) {
       if (d <= CHAIN) continue;
       v.x[i] = X + (dx / d) * CHAIN;
       v.z[i] = Z + (dz / d) * CHAIN;
+      // At the end of it he stands and shouts.
+      if (v.anim[i] !== anim.attackLow && !a.stun[i]) v.anim[i] = anim.brace;
     }
   });
   if (c.round !== 4 || c.broken !== undefined || c.yield !== undefined || c['champion/dead'] !== undefined) return;
@@ -634,8 +637,6 @@ export function evening(ctx: MissionContext) {
     }
     if (c.flicker && ctx.tick >= c.flicker) {
       c.flicker = 0;
-      // The engine keeps the work that was done on it, and would pull it again by itself.
-      delete c['work/breaker'];
       ctx.act({ setProp: 'breaker', active: true });
       for (const on of ['stadium/relay', 'stadium/floodlights']) cue(ctx, on);
     }

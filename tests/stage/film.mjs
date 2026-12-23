@@ -28,6 +28,7 @@ const session = await open({ query: `play&mission=${STAND_IN?.file ?? args.missi
 } });
 try {
   const { page } = session; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  if (!(await page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more', session.errors().slice(0, 3)); await page.reload(); await page.waitForFunction(() => window.__game?.ready, null, { timeout: 90_000 }); }
   if (args.live) await page.evaluate(() => window.__game?.pause(true));
   await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => console.log('buildings still loading'));
   await page.waitForTimeout(Number(args.settle ?? 4000));

@@ -3,7 +3,8 @@ import { releasePixels } from '../texture-array.ts';
 import { discardUploaded } from '../immutable.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
-import { asClass,finish,fixed,perturb,sampleGround,type Scans } from './finish.ts';
+import { api,asClass,finish,perturb,sampleGround,shared,type Scans } from './finish.ts';
+import { Arena,type Lane,type Piece } from '../arena.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
 import type { HeightField } from '../../../shared/height.ts';
 import type { ClientContext } from '../../core/context.ts';
@@ -20,7 +21,9 @@ export class Land {
   private h:HeightField;
   private mask:Mask;
   private lows:Uint8Array;
-  private cache = new Map<string,{mesh:T.Mesh,stamp:number,local?:T.CanvasTexture}>();
+  private cache = new Map<string,{mesh?:T.Mesh,piece?:Piece|null,centre:T.Vector3,stamp:number,local?:T.CanvasTexture}>();
+  // Everything beyond the near ring has one material and is drawn together.
+  private arena:Arena;private lane:Lane;
   private group=new T.Group();
   private tick=0;
   private lastX=Infinity;
@@ -50,6 +53,9 @@ export class Land {
     this.far=this.material(false);
     this.near=this.material(true);
     this.group.name='Survey and pavement';
+    this.arena=new Arena(ctx.renderer,[['position',3],['normal',3],['morph',2],['climate',2],['distant',3]].map(([name,size])=>({name:name as string,size:size as number,type:Float32Array})),'Far ground');
+    this.lane=this.arena.lane({material:this.far,layer:shared?api.Layer.fixed:0,name:'Far ground'});
+    this.group.add(this.arena.group);
     ctx.scene.add(this.group);
   }
   private material(local:boolean){
@@ -200,18 +206,30 @@ export class Land {
     const local=size===tile?this.mask.page(x,z,Math.hypot(x+tile*.5-this.lastX,z+tile*.5-this.lastZ)<tile*1.92?this.ppm:6):undefined;
     // Share the TSL graph and pipelines. Changing a page only changes
     // the bound map instead of compiling another material graph.
-    const mat=local?this.near.clone():this.far;
-    if(local){releasePixels(local);mat.map=local;}
+    g.computeBoundingBox();
+    // Ground casts no shadow. Only the map of heights around the player has to know, and only if it can see this tile.
+    if(shared)api.render.groundChanged(g.boundingBox!);
+    const centre=g.boundingSphere!.center.clone();
+    if(!local){
+      const a=(name:string)=>(g.getAttribute(name) as T.BufferAttribute).array as Float32Array;
+      const piece=this.arena.add(this.lane,{position:a('position'),normal:a('normal'),morph:a('morph'),climate:a('climate'),distant:a('distant'),index:Uint32Array.from(index)},{x:0,y:0,z:0});
+      return {piece,centre,stamp:this.tick};
+    }
+    const mat=this.near.clone();
+    releasePixels(local);mat.map=local;
     const mesh=new T.Mesh(g,mat);
     mesh.receiveShadow=true;
     discardUploaded(mesh);
-    fixed(mesh);this.group.add(mesh);
-    return {mesh,local,stamp:this.tick};
+    if(shared)mesh.layers.set(api.Layer.fixed);
+    this.group.add(mesh);
+    return {mesh,centre,local,stamp:this.tick};
   }
 
   update(ctx:ClientContext){
 
     const {x,z}=ctx.camera.position;
+    // Also while standing still: new buffers let go of their copies here.
+    this.arena.update();
     if(Math.hypot(x-this.lastX,z-this.lastZ)<1.4)return;
     this.tick++;this.lastX=x;this.lastZ=z;
     const tile=this.tile;
@@ -233,20 +251,21 @@ export class Land {
         t.local.dispose();
         releasePixels(full);
         t.local=full;
-        (t.mesh.material as T.MeshStandardNodeMaterial).map=full;
+        (t.mesh!.material as T.MeshStandardNodeMaterial).map=full;
       }
-      t.stamp=this.tick;t.mesh.visible=true;
+      t.stamp=this.tick;if(t.mesh)t.mesh.visible=true;else this.arena.show(t.piece??null,true);
     };
     const root=tile*(tile===32?128:64);
     for(let j=-3;j<4;j++)for(let i=-3;i<4;i++) visit(i*root,j*root,root);
     for(const [k,t] of this.cache){
       if(t.stamp===this.tick)continue;
-      t.mesh.visible=false;
-      if(this.tick-t.stamp>4||Math.hypot(x-t.mesh.geometry.boundingSphere!.center.x,z-t.mesh.geometry.boundingSphere!.center.z)>8500){
-        this.group.remove(t.mesh); t.mesh.geometry.dispose();
-        if(t.local){t.local.dispose();(t.mesh.material as T.Material).dispose();}
+      if(t.mesh)t.mesh.visible=false;else this.arena.show(t.piece??null,false);
+      if(this.tick-t.stamp>4||Math.hypot(x-t.centre.x,z-t.centre.z)>8500){
+        this.arena.remove(t.piece??null);
+        if(t.mesh){this.group.remove(t.mesh); t.mesh.geometry.dispose();t.local?.dispose();(t.mesh.material as T.Material).dispose();}
         this.cache.delete(k);
       }
     }
+    this.arena.update();
   }
 }

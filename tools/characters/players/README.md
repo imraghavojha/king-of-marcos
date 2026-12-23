@@ -32,6 +32,10 @@ Glasses, hats, hair and brows are chosen per person in `people.py`.
 | `pack.mjs` | Four levels of detail, baked occlusion, one compressed file per person |
 | `measure.mjs` | Foot slip, jumps between poses and cost, without a browser |
 | `film.mjs` | Plays scripted moves in the real game and records silent clips |
+| `whole.mjs`, `whole.ts` | Fails when a player is not whole: a part missing at any level of detail, a triangle torn across the body in a pose of play, code and pack for different skeletons. Runs in 2 s, also from `npm test` |
+| `publish.sh` | Copies finished files into the game, all together and only if `whole.mjs` passes. `build.sh` builds in `$PLAYERS_WORK/next` and ends with it |
+| `tiers.mjs` | Pictures of all four on one tier: `low`, `medium`, `high` or `webgl` |
+| `course.mjs`, `course.ts` | Films one player on a training course of stairs, a ramp and boxes, seen by the game's own chase camera (`--view play`) or from beside |
 
 Cloth simulations are kept in `$PLAYERS_WORK/cloth` by their inputs, so a rebuild only simulates what changed.
 
@@ -44,6 +48,10 @@ The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `
 `src/client/characters/players/` draws everyone in the snapshot. This machine's own player comes from `ctx.local`.
 
 - `animator.ts` picks and blends clips, locks the toes that carry weight, bends the spine to the aim, places the gun, then solves both arms onto it. Any change of clip is faded from the pose that was on screen.
+- A change of clip keeps the speed every joint had and lets it die away, so nothing jerks. Feet in the air when he stops finish their step the same way.
+- On stairs the simulation climbs in jumps. The feet keep their height in the world, the hips follow smoothly, a foot in the air lifts before the next step and lands with the whole shoe on the tread. On a slope the sole tips with the ground.
+- A leg that cannot reach its foothold lets go of it instead of dragging the shoe. In a bend he leans a bit more than half of what physics asks for, less while aiming.
+- Each `<id>.json` carries `bones` and `bytes`. The loader refuses files that do not fit the code or each other, and says so in the console.
 - Morphs: blink, effort, pain, shout and relief on faces; bent arms, left knee and right knee on clothes. `animator.ts` sets both.
 - Standing still and safe, they shift their weight, look at a friend within 4 m, nod back, check a magazine, or stamp their feet when it is cold.
 - `snapshot.weaponsLowered` slings long guns, holsters small ones and lets the arms hang.

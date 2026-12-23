@@ -11,6 +11,8 @@ from kit import Kit, add, mul
 STEEL, DARK = "steel#6d6e70@0.2", "paint#1d1d1f@0.2"
 
 
+BOOKS = ("canvas#4a2b28@0.35", "canvas#2e3a47@0.35", "canvas#5e5440@0.35", "canvas#39443a@0.35", "canvas#8f8671@0.35", "canvas#2b2826@0.35", "canvas#6e4a36@0.35", "canvas#a39c8c@0.35")
+
 class Looks:
     """Finishes of one building."""
 
@@ -283,11 +285,13 @@ class Inside:
                 zb = -h / 2 + 0.08 + r * (h - 0.1) / rows; u = -(w if along_x else d) / 2 + 0.05; end = -u
                 m_ = lambda a, b, lo, hi, mat: m.box((a, d / 2 * fy, lo) if along_x else (w / 2 * fx, a, lo), (b, (d / 2 + 0.012) * fy, hi) if along_x else ((w / 2 + 0.012) * fx, b, hi), mat)
                 m_(u, end, zb, zb + (h - 0.1) / rows - 0.05, "paint#241d18@0.2")
-                while u < end - 0.12:
-                    n = (n * 1103515245 + 12345) % 2147483648; wide = 0.12 + (n >> 8) % 20 / 100; tall = 0.20 + (n >> 14) % 8 / 100
-                    m.box((u, min((d / 2 + 0.012) * fy, (d / 2 + 0.03) * fy), zb) if along_x else (min((w / 2 + 0.012) * fx, (w / 2 + 0.03) * fx), u, zb), (min(u + wide, end), max((d / 2 + 0.012) * fy, (d / 2 + 0.03) * fy), zb + tall) if along_x else (max((w / 2 + 0.012) * fx, (w / 2 + 0.03) * fx), min(u + wide, end), zb + tall),
-                          ("canvas#6b2a2a@0.2", "canvas#2f4a63@0.2", "canvas#7a6a45@0.2", "canvas#3f5a3c@0.2", "canvas#c7bda5@0.2")[(n >> 20) % 5])
-                    u += wide + (0.0 if (n >> 5) % 5 else 0.15)
+                g0, g1 = ((d if along_x else w) / 2 + 0.013) * (fy if along_x else fx), ((d if along_x else w) / 2 + 0.034) * (fy if along_x else fx)
+                put = lambda s, o, v: (s, o, v) if along_x else (o, s, v)
+                while u < end - 0.05:  # only the spine and the top edge: nobody sees the rest
+                    n = (n * 1103515245 + 12345) % 2147483648; wide = min(0.045 + (n >> 8) % 11 / 100, end - u); tall = 0.19 + (n >> 14) % 9 / 100; o = g1 - (g1 - g0) * ((n >> 11) % 4) / 5
+                    look = BOOKS[(n >> 20) % len(BOOKS)]; s0, s1 = u + 0.002, u + wide - 0.002
+                    m.quad(put(s0, o, zb), put(s1, o, zb), put(s1, o, zb + tall), put(s0, o, zb + tall), look, (*face, 0)); m.quad(put(s0, g0, zb + tall), put(s1, g0, zb + tall), put(s1, o, zb + tall), put(s0, o, zb + tall), "canvas#b5ab95@0.3", (0, 0, 1))
+                    u += wide + (0.0 if (n >> 5) % 11 else 0.14)
         return self.solid(name, x0, y0, x1, y1, z, z + high, storey, material, fill=fill)
 
     def board(self, m_at, a, b, z0, z1, material="paint#f0f1ee@0.05", frame="paint#8a8c8e@0.1"):

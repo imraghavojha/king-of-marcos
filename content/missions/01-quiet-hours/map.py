@@ -99,18 +99,18 @@ for x, z in ((3533.4, -298.2), (3547, -284.6), (3497.6, -261.5), (3511.3, -248),
     top.plot(x, z, marker="o", ms=7, mfc="white", mec=INK, zorder=8)
 
 # Three ways from the flat to the truck.
-way(top, [(3517.4, -300), (3516, -304), (3535, -308), (3560, -262), (3578, -244), (3587, -245)], RUN)
-way(top, [(3524, -293), (3520, -285), (3510.7, -275), (3503, -285), (3493, -262), (3505, -240), (3535, -215), (3565, -228), (3587, -243)], RUN, style=(0, (6, 2)))
-way(top, [(3524, -293), (3531, -279), (3536, -270), (3541.5, -260.6), (3560, -250), (3587, -247)], RUN, style=(0, (1, 1.4)))
-tag(top, 3548, -307, "over: balcony", RUN, 11)
-tag(top, 3492, -236, "around: north stairs", RUN, 11)
-tag(top, 3560, -268, "through: south stairs", RUN, 11, 22, 8)
+way(top, [(3517.4, -300), (3516, -304), (3528, -321), (3541, -333), (3556, -337), (3585, -344), (3603, -362), (3617, -374)], RUN)
+way(top, [(3524, -293), (3531, -279), (3536, -270), (3541.5, -260.6), (3562, -262), (3590, -268), (3615, -300), (3630, -340), (3624, -369)], RUN, style=(0, (1, 1.4)))
+way(top, [(3524, -293), (3520, -285), (3508, -279), (3503, -287), (3492, -318), (3497, -350), (3492, -380), (3532, -392), (3570, -420), (3606, -394), (3618, -381)], RUN, style=(0, (6, 2)))
+tag(top, 3585, -334, "over: balcony, pool deck", RUN, 11)
+tag(top, 3632, -312, "through: south stairs, east lot", RUN, 11)
+tag(top, 3548, -424, "around: north stairs, front", RUN, 11)
 # Office and glovebox.
 way(top, [(3503, -286), (3499, -318), (3506, -342), (3513, -350), (3514, -368)], GUN, 2)
 way(top, [(3503, -286), (3488, -298), (3465, -297)], GUN, 2)
 
 # What is wrong, and where it is seen from.
-wrong = {"1": (3497, -312), "2": (3509.5, -292), "3": (3500, -283), "4": (3526, -291), "5": (3668, -240), "6": (3448, -402)}
+wrong = {"1": (3502.3, -317), "2": (3509.5, -292), "3": (3500, -283), "4": (3513.8, -283), "5": (3668, -240), "6": (3448, -402)}
 for n, p in wrong.items():
     mark(top, *p, n, WRONG)
 balcony, gallery, south = (3517.4, -300.9), (3501.8, -281.8), (3542.6, -263.9)
@@ -119,22 +119,22 @@ for a, b in ((balcony, "1"), (gallery, "1"), (balcony, "2"), ((3502, -286), "2")
 mark(top, 3518.3, -287, "R", GUN)
 mark(top, 3461, -296.6, "P", GUN)
 mark(top, 3514, -372, "S", GUN)
-mark(top, 3590, -245, "T", GOAL)
-top.add_patch(Circle((3590, -245), 22, fc="none", ec=GOAL, lw=2.5, ls="--", zorder=7))
+mark(top, 3622, -376, "T", GOAL)
+top.add_patch(Circle((3622, -376), 22, fc="none", ec=GOAL, lw=2.5, ls="--", zorder=7))
 
 # Fights.
-for x, z, r in ((3496, -316, 17), (3536, -345, 17), (3553, -243, 15), (3508, -279, 8)):
+for x, z, r in ((3496, -316, 17), (3536, -345, 17), (3622, -300, 20), (3508, -279, 8)):
     top.add_patch(Circle((x, z), r, fc=FOE, alpha=0.13, ec=FOE, lw=1.5, zorder=4))
 way(top, [(3476, -432), (3486, -398), (3488, -372), (3494, -336)], FOE, 4)
-way(top, [(3660, -218), (3630, -235), (3606, -243)], FOE, 4)
-way(top, [(3568, -140), (3577, -165), (3578, -205)], FOE, 4)
+way(top, [(3660, -218), (3646, -262), (3638, -330)], FOE, 4)
+way(top, [(3652, -452), (3640, -425), (3630, -396)], FOE, 4)
 tag(top, 3470, -442, "riders through the front", FOE, 12)
 tag(top, 3664, -206, "foot from the river", FOE, 12)
-tag(top, 3548, -145, "riders from the back gate", FOE, 12)
+tag(top, 3672, -440, "riders over the grass", FOE, 12)
 top.plot(3489, -338, marker="X", ms=20, mfc=FOE, mec="white", zorder=10)
 tag(top, 3489, -338, "the stone takes\nthis corner", FOE, 11, -46, -34)
 # Out.
-way(top, [(3590, -240), (3594, -222), (3580, -175), (3582, -152), (3609, -168), (3640, -203), (3668, -240), (3693, -280), (3711, -320), (3722, -365), (3720, -408), (3706, -452)], GOAL, 5)
+way(top, [(3626, -372), (3651, -347), (3658, -300), (3656, -262), (3630, -215), (3592, -215), (3580, -156), (3609, -168), (3640, -203), (3668, -240), (3693, -280), (3711, -320), (3722, -365), (3720, -408), (3706, -452)], GOAL, 5)
 top.set_title("QUIET HOURS: the level", loc="left", fontsize=26, weight="bold", color=INK, pad=12)
 top.plot([3392, 3442], [-141, -141], color=INK, lw=4)
 top.text(3417, -145, "50 m", ha="center", fontsize=12)
@@ -142,7 +142,7 @@ top.annotate("N", (3735, -462), (3735, -445), ha="center", fontsize=16, weight="
 
 # ---- The way out
 base(low, 2180, 3790, -575, -120)
-drive = [(3590, -245), (3580, -155), (3609, -168), (3640, -203), (3668, -240), (3693, -280), (3711, -320), (3722, -365), (3720, -408), (3700, -470), (3641, -464), (3595, -452), (3550, -440), (3505, -427), (3460, -411), (3421, -389), (3385, -362), (3353, -330), (3320, -297), (3287, -264), (3255, -231), (3222, -198), (3187, -171), (3146, -158), (3105, -162), (3065, -179), (3025, -199), (2984, -220), (2944, -241), (2906, -265), (2871, -289), (2837, -317), (2804, -347), (2769, -375), (2731, -393), (2700, -405), (2672, -450), (2680, -480), (2672, -512), (2655, -524), (2640, -505), (2600, -456), (2578, -428)]
+drive = [(3622, -376), (3656, -262), (3580, -155), (3609, -168), (3640, -203), (3668, -240), (3693, -280), (3711, -320), (3722, -365), (3720, -408), (3700, -470), (3641, -464), (3595, -452), (3550, -440), (3505, -427), (3460, -411), (3421, -389), (3385, -362), (3353, -330), (3320, -297), (3287, -264), (3255, -231), (3222, -198), (3187, -171), (3146, -158), (3105, -162), (3065, -179), (3025, -199), (2984, -220), (2944, -241), (2906, -265), (2871, -289), (2837, -317), (2804, -347), (2769, -375), (2731, -393), (2700, -405), (2672, -450), (2680, -480), (2672, -512), (2655, -524), (2640, -505), (2600, -456), (2578, -428)]
 way(low, drive, GOAL, 4)
 low.text(3530, -300, "ARBA", fontsize=15, weight="bold", ha="center", zorder=9)
 for x, z, t, dx, dz in ((3715, -430, "riders on both sides", 0, 60), (3255, -231, "cart block: ram it,\ngo round, or shoot it", 90, 70), (2906, -265, "camp in the road", 60, -100), (2655, -515, "up the grass bank", 150, -20)):
@@ -158,10 +158,10 @@ key.set_xlim(0, 100)
 key.set_ylim(0, 10)
 cols = [
     (WRONG, "WRONG, in any order", "1  the horse at the hedge\n2  the neighbour on the next balcony\n3  the arrow in the steel door\n4  the man at the dryer, ground floor\n5  rows of lights by the river\n6  rows of lights on Aquarena"),
-    (GUN, "GUNS, found", "R  hunting rifle, closet in bedroom 4\nP  pistol, glovebox under carport 1\nS  shotgun, maintenance locker in the office\nNo gun is needed to reach the truck."),
-    (GOAL, "GOAL, seen and heard", "T  the truck: headlights in the fog, a dead\n    battery cranking, one hour late for work\n    Ring: within 22 m it charges by itself,\n    hands on the cables make it faster\nThen the back gate or straight out the front"),
-    (RUN, "WAYS from the flat to the truck", "over      balcony, or drop floor by floor\nthrough  south stairs, straight out\naround   north stairs, garden door, service road\nEvery other pair of places has at least three too:\nwhite dots are ground exits and gates, S are stairs"),
-    (FOE, "WAR", "red rings   where fights form: carports, pool deck,\n                back lot, the north stairwell\narrows       where the army comes from\nX              the first stone"),
+    (GUN, "GUNS, found", "R  hunting rifle, closet in bedroom 4\nP  pistol, glovebox under carport 1\nS  shotgun, maintenance locker in the office\nT  old double barrel, behind the truck's seat"),
+    (GOAL, "GOAL, seen and heard", "T  the truck: headlights in the fog, a dead\n    battery cranking, an amber light that sweeps\n    the walls. Ring: within 22 m it charges by itself,\n    hands on the cables make it faster\nThen the back gate, the front, or over the grass"),
+    (RUN, "WAYS from the flat to the truck", "over      balcony, court gate, pool deck\nthrough  south stairs, between the buildings, east lot\naround   north stairs, clubhouse, behind building 4\nEvery other pair of places has at least three too:\nwhite dots are ground exits and gates, S are stairs"),
+    (FOE, "WAR", "red rings   where fights form: carports, pool deck,\n                east lot, the north stairwell\narrows       where the army comes from\nX              the first stone"),
 ]
 for i, (c, head, body) in enumerate(cols):
     key.text(i * 20 + 0.5, 9.4, head, color=c, fontsize=14.5, weight="bold", va="top")

@@ -9,7 +9,7 @@ fs.mkdirSync(folder, { recursive: true });
 const list = names.length ? names : Object.keys(cameras), { HOUR = 14.5, TIER = 'high', SETS = '', SIZE = '1440x900', ONLY = 'render,terrain,buildings,vegetation' } = process.env;
 const shots = list.map((name, i) => {
   const [eye, to, fov] = cameras[name];
-  return { eval: `await game.take(${JSON.stringify([s.world(eye), s.world(to), fov])})`, wait: i ? 1500 : 4500, out: `${folder}/${name}.png` };
+  return { eval: `await game.take(${JSON.stringify([s.world(eye), s.world(to), fov])})`, wait: i ? 2600 : 9000, out: `${folder}/${name}.png` };
 });
 fs.writeFileSync(folder + '/batch.json', JSON.stringify(shots));
 const query = `only=${ONLY}&play&mission=walk:${s.world([-1, 48, 1]).join(',')}&hour=${HOUR}&weather=clear&day=5&tier=${TIER}${SETS && '&sets=' + SETS}`;

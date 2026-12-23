@@ -17,7 +17,7 @@ export class Parade {
   private readonly queue: THREE.Object3D[] = [];
   private readonly group = new THREE.Group();
   private readonly scene: THREE.Scene;
-  private rest = 0; private pace = 6; private started = 0;
+  private rest = 0; private pace = 16; private started = 0;
 
   constructor(scene: THREE.Scene) { this.scene = scene; this.group.name = 'Parade'; this.group.matrixAutoUpdate = false; }
 
@@ -46,7 +46,8 @@ export class Parade {
   }
   leave(): void {
     const ms = performance.now() - this.started;
-    this.pace = Math.min(48, Math.max(2, Math.round(this.pace * (ms > 60 ? 0.6 : ms < 30 ? 1.6 : 1))));
+    // A slow machine draws every frame slowly, whatever is in it. Few and full frames get it to the game sooner than many small ones.
+    this.pace = Math.min(64, Math.max(12, Math.round(this.pace * (ms > 500 ? 0.6 : ms < 250 ? 1.6 : 1))));
     this.scene.remove(this.group); this.group.clear();
   }
   get waiting(): boolean { return this.queue.length > 0; }
@@ -72,8 +73,14 @@ function standIn(o: THREE.Mesh): THREE.Object3D | null {
     twin.instanceMatrix = any.instanceMatrix; twin.instanceColor = any.instanceColor; twin.morphTexture = any.morphTexture; twin.count = 1;
   } else if (any.isSkinnedMesh) { twin = new THREE.SkinnedMesh(o.geometry, m); if (any.skeleton) twin.bind(any.skeleton, any.bindMatrix); }
   else if (any.isSprite) twin = new THREE.Sprite(m as unknown as THREE.SpriteMaterial);
-  else if (any.isMesh || any.isLine || any.isPoints) twin = new (o.constructor === THREE.Object3D ? THREE.Mesh : any.isLineSegments ? THREE.LineSegments : any.isLine ? THREE.Line : any.isPoints ? THREE.Points : THREE.Mesh)(o.geometry, m);
+  else if (any.isLineSegments) twin = new THREE.LineSegments(o.geometry, m);
+  else if (any.isLine) twin = new THREE.Line(o.geometry, m);
+  else if (any.isPoints) twin = new THREE.Points(o.geometry, m);
+  else if (any.isMesh) twin = new THREE.Mesh(o.geometry, m);
   else return null;
+  // Its owner has not said yet how many there are. The shader is made all the same, only nothing is drawn.
+  const g = o.geometry as THREE.InstancedBufferGeometry | undefined;
+  if (g?.isInstancedBufferGeometry && !Number.isFinite(g.instanceCount)) g.instanceCount = 0;
   if (any.morphTargetInfluences) { twin.morphTargetInfluences = any.morphTargetInfluences; twin.morphTargetDictionary = any.morphTargetDictionary; }
   twin.name = o.name; twin.userData = o.userData; twin.customDepthMaterial = any.customDepthMaterial;
   twin.castShadow = o.castShadow; twin.receiveShadow = o.receiveShadow; twin.layers.mask = o.layers.mask; twin.renderOrder = o.renderOrder;

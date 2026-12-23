@@ -261,19 +261,24 @@ def caparison(p, mat, slot, arms, hem, grow, stiff):
     end = smooth(0.12, 0.3, np.abs(ch.v[:, 2] - 0.05))[:, None]; ch.w = w * (1 - low) + (body * (1 - 0.3 * end) + swing * 0.3 * end) * low; ch.w /= ch.w.sum(1, keepdims=True); p.add(ch)
     if mat != "mail":
         line = np.arange((len(P) - 1) * (n + 1), len(P) * (n + 1) - 1); trim = tube(ch.v[line] - [0, 0.004, 0], 0.011, 4, squash=0.3, closed=True, mat=mat, slot="gold", sharp=80); trim.w = np.repeat(np.concatenate([ch.w[line], ch.w[line[:1]]]), 1, 0)[np.repeat(np.arange(n + 1), 5)][: len(trim.v)]; p.add(trim)
-    # A bib closes the front between neck and chest.
-    ys, an = np.linspace(1.44, 0.98, 14), np.radians(np.linspace(-74, 74, 41)); R = []
+    # The neck cloth falls over the chest and lies on top of the body cloth, open at the sides, so no hide shows between the two.
+    under = BVHTree.FromPolygons([Vector(x) for x in ch.v], [list(map(int, q)) for q in ch.f]); rows_ = 14
+    ys, an = np.linspace(1.44, max(hem + 0.3, 0.8), rows_), np.radians(np.linspace(-74, 74, 41)); R = []
     for y in ys:
         r = []
         for t in an:
-            d = np.array([np.sin(t), 0, -np.cos(t)]); c = np.array([0, max(y, 0.95), -0.42]); h = H.bvh.ray_cast(Vector(c + d), Vector(-d), 1); r.append(1 - h[3] if h[0] is not None else np.nan)
-        r = np.array(r); ok = ~np.isnan(r); r = np.interp(np.arange(41), np.flatnonzero(ok), r[ok])
+            d = np.array([np.sin(t), 0, -np.cos(t)]); best = np.nan
+            for tree, yy in ((H.bvh, max(y, 0.95)), (under, y)):
+                h = tree.ray_cast(Vector(np.array([0, yy, -0.42]) + d * 1.2), Vector(-d), 1.2)
+                if h[0] is not None:
+                    best = np.nanmax([best, 1.2 - h[3]])
+            r.append(best)
+        r = np.array(r); ok = ~np.isnan(r); r = np.interp(np.arange(41), np.flatnonzero(ok), r[ok]); peak = r.copy()
         for _ in range(3):
             r = np.convolve(np.pad(r, 1, "edge"), [0.25, 0.5, 0.25], "valid")
-        R.append(r)
-    # It ends inside the curtain in front, so there is no second hem.
-    tuck = np.clip(1 - np.abs(np.degrees(an) / 74) ** 5, 0, 1)[None]; fall = np.linspace(0, 1, 14)[:, None]
-    R = np.maximum.accumulate(np.array(R), 0) + (0.026 - 0.05 * np.clip((fall - 0.45) / 0.55, 0, 1)) * tuck - 0.04 * (1 - tuck); bib = np.array([[(np.sin(t) * r, y, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
+        R.append(np.maximum(r, peak - 0.004))
+    fall = np.linspace(0, 1, rows_)[:, None]; R = np.maximum.accumulate(np.array(R), 0) + 0.02 + 0.014 * fall + 0.012 * fall * np.abs(np.sin(an * 5))[None]
+    drop = 0.10 * np.cos(an)[None] * fall ** 2; bib = np.array([[(np.sin(t) * r, y - e, -0.42 - np.cos(t) * r) for t, r, e in zip(an, row, dr)] for y, row, dr in zip(ys, R, np.broadcast_to(drop, R.shape))])
     c = outward(grid(bib, mat=mat, slot=slot, sharp=80), (0, 1.2, -0.3)); k = smooth(1.1, 0.55, c.v[:, 1])[:, None]; sw = np.zeros((len(c.v), 40)); lf = smooth(0.08, -0.08, c.v[:, 0]); sw[:, 8] = lf * 0.4; sw[:, 15] = (1 - lf) * 0.4; sw[:, 2] = 0.6; c.w = H.weights(c.v, range(7, 28)) * (1 - k) + sw * k; p.add(c)
     def even(q):
         for _ in range(3):

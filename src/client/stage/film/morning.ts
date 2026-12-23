@@ -4,10 +4,10 @@ import { sound } from '../lines.ts';
 import { clamp, face, mix, type Frame } from '../score.ts';
 import type { Moment } from './moments.ts';
 import { Lanterns } from './lanterns.ts';
+import { stageHorse } from '../../characters/army/mounts.ts';
 import type { Handhold } from './touch.ts';
 
 // Quiet Hours, everything that happens once and around the player. What stays is in ../missions/01.ts.
-const HEDGE: Vec3 = [3497, -32.78, -312];
 /** The lights go twice. The first time could be a loose plug. */
 const DIP: [number, number][] = [[0, 0.14], [0.5, 0.62], [0.74, 2.05], [2.2, 2.27]];
 export const dark = (age: number) => DIP.some(([a, b]) => age >= a && age < b);
@@ -20,7 +20,7 @@ export const MORNING: Record<string, Moment> = {
       // She sees him, points down at the hedge without lowering the phone, and goes back to filming.
       const me = f.s.players[0]?.position, look = t < 1.6 || t > 4.8;
       f.notes = f.notes.filter((n) => n.key !== 'person:neighbour');
-      f.actor('person:neighbour', 'neighbour', spot.at, t > 1.2 && t < 4.4 ? 'wave' : 'read', look && me ? face(spot.at, me) : face(spot.at, HEDGE));
+      f.actor('person:neighbour', 'neighbour', spot.at, t > 1.2 && t < 4.4 ? 'wave' : 'read', look && me ? face(spot.at, me) : face(spot.at, f.at('hedge')));
       f.light('neighbourPhone', f.at(spot.at, 0, 1.35), 9, 1.6, 0xbfd8ff);
     },
   },
@@ -41,13 +41,26 @@ export const MORNING: Record<string, Moment> = {
 
 /** The parts of the morning that stand in the world from the start: men with lanterns on two roads. */
 export class Morning {
-  private river: Lanterns; private front: Lanterns;
+  private river: Lanterns; private front: Lanterns; private head = 1;
   constructor(ctx: ClientContext) {
     this.river = new Lanterns(ctx, [3668, -32, -240], [3577, -31.4, -135], 66); this.front = new Lanterns(ctx, [3520, -31.4, -446], [3400, -31, -376], 60);
   }
   update(f: Frame, ctx: ClientContext, dt: number) {
     const home = f.id === 'home', halted = f.has('moment/lights'), gone = !home && f.age('horn') > 6;
     this.river.update(f.t, dt, ctx, !halted, !gone); this.front.update(f.t, dt, ctx, !halted, !gone);
+    this.horse(f, ctx, dt, home);
+  }
+  /** A warhorse with nobody on it, eating the hedge. It hears the horn before anyone understands it, and goes. */
+  private horse(f: Frame, ctx: ClientContext, dt: number, home: boolean) {
+    const horn = f.age('horn'), away: Vec3 = [3488, -32, -384], HEDGE = f.at('hedge');
+    if ((!home && horn < 0) || horn > 13) { stageHorse(ctx, 1, null); return; }
+    // Somebody comes close: the head comes up and it looks, then it goes on eating.
+    const me = f.s.players[0]?.position, near = me && Math.hypot(me[0] - HEDGE[0], me[2] - HEDGE[2]) < 7 && f.t % 9 < 4, up = horn >= 0 || near;
+    this.head += ((up ? 0 : 1) - this.head) * (1 - Math.exp(-dt * (horn >= 0 ? 7 : 2.2)));
+    const run = Math.max(0, horn - 1.1), speed = Math.min(11, run * 7), gone = run < 11 / 7 ? 3.5 * run * run : 5.5 * 11 / 7 + 11 * (run - 11 / 7), far = Math.hypot(away[0] - HEDGE[0], away[2] - HEDGE[2]), toward = face(HEDGE, away);
+    const p = mix(HEDGE, away, gone / far); p[1] = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.8) ?? p[1];
+    const turn = clamp(run * 1.6), start = toward + 1.9, yaw = start + (toward - start) * turn;
+    stageHorse(ctx, 1, { position: p, yaw, speed, graze: this.head, barding: 'cloth' });
   }
   dispose() { this.river.dispose(); this.front.dispose(); }
 }

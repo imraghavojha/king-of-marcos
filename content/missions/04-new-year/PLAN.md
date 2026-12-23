@@ -27,8 +27,8 @@ Local metres of the stadium model: x across the field, z towards the south end, 
 
 West is the full stand and the king. The player comes out of the east side, so the first thing in the light is the whole of it.
 
-**Routes from the cells to the field:** tunnel B (escorted), tunnel A (past the breaker), up the east aisle and down over the seats, round the outside and in by the north gate or the south tunnel.
-**Routes out:** south tunnel, north gate, the open fence on the east side, and any hole the evening has made.
+**Routes from the cells to the field:** tunnel B (escorted), tunnel A (past the breaker), up the east aisle and down over the seats, round the outside and in by the south tunnel or a west tunnel.
+**Routes out:** south tunnel, both east tunnels, both west tunnels, and any hole the evening has made. The north gate is behind the north stand. It leads outside, never to the grass.
 
 **Sight lines.** From tunnel B the royal box is 85 m away, dead ahead and a little right. From midfield both goalposts, both boards and all four masts are in view. The stands hide the breaker, the cells and the firing box from everybody on the field, which is why two people below are worth more than two more on the grass.
 
@@ -70,11 +70,11 @@ Anything here starts it, in any order, at any minute. Rounds not yet fought are 
 | prisoners let out | either cell | they come up tunnel B behind you |
 | crowd won | anywhere | marshals go under |
 | the Champion | field | countdown, midnight |
-| walked off | outside the walls | riders sent out, and the crowd notices |
 
 Then, always: ten seconds of clock, midnight, the rockets take the foot of the south-west mast, it comes down across the pilgrims' empty seats, everybody runs, the prisoners go with them.
 
-### Out, about 90 seconds
+### Out, two to three minutes
+It is won by getting people out, not by crossing a line: four of the ten who were locked up have to be outside with you. They follow whoever comes for them.
 Smoke, one bank of lights left, thousands going the same way as you. Riders who no longer have orders. Out through the south tunnel, the north gate, or the hole.
 
 ## A bad player
@@ -82,7 +82,7 @@ Smoke, one bank of lights left, thousands going the same way as you. Riders who 
 - **Climbs the west stand at once.** That block gets out of his way, its marshals do not. The top of the stairs is the king's box.
 - **Attacks the king.** The king stands up, looks at him, and leaves by the aisle. Household men stay. Break-out in 12 s.
 - **Hides in the tunnel.** Dogs, every 25 s, from the end he came from.
-- **Leaves.** Riders. The break-out starts without him and comes out of the gates towards him.
+- **Leaves.** Riders with nets, more every time. Caught, he is dropped at the tunnel mouth and the evening goes on. Getting away alone never wins it.
 - **Dies.** Back at the start of the round.
 
 ## Co-op

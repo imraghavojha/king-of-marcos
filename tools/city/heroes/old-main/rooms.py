@@ -162,7 +162,11 @@ def foyer(kit, b):
                 for d in (0.05, 0.35): q.tube((s, y + d, z), (s, y + d, z + 0.95 if d < 0.1 else z + 0.6), 0.008, IRON, 5)
             for h in (0.25, 0.5): q.box((20.6, y + 0.05, z + h), (21.2, y + 0.35, z + h + 0.012), IRON); q.box((20.65, y + 0.08, z + h + 0.012), (21.15, y + 0.33, z + h + 0.10), "paint#d9d4c6@0.1")
             q.box((20.6, y + 0.04, z + 0.85), (21.2, y + 0.06, z + 1.0), IRON); q.text("UNIVERSITY STAB", (20.9, y + 0.061, z + 0.90), 0.06, WHITEWOOD, 0.002, right=(-1, 0, 0), fit=0.60)
-            q.tube((19.0, y + 0.55, z), (19.0, y + 0.55, z + 1.35), 0.018, IRON, 6); q.box((18.85, y + 0.53, z + 1.35), (19.15, y + 0.57, z + 1.75), WHITEWOOD); q.box((18.6, y + 0.15, z), (19.5, y + 0.95, z + 0.012), "carpet#3b2a26@0.2")
+            q.tube((19.0, y + 0.55, z), (19.0, y + 0.55, z + 1.35), 0.018, IRON, 6); q.box((18.85, y + 0.53, z + 1.35), (19.15, y + 0.57, z + 1.75), WHITEWOOD);
+            for i, (line, high) in enumerate((("OFFICES CLOSED", 0.034), ("WINTER BREAK", 0.034), ("DEC 19 - JAN 4", 0.026), ("ADVISING CENTER", 0.022), ("OPENS JAN 5", 0.022))):
+                for o in (1, -1) if i < 2 else (1,): q.text(line, (19.0, y + 0.55 + 0.02 * o, z + 1.67 - i * 0.062), high, IRON, 0.003, right=(-o, 0, 0), fit=0.30)
+            for o in (1, -1): q.face([(18.85, y + 0.55 + 0.022 * o, z + 1.725), (19.15, y + 0.55 + 0.022 * o, z + 1.725), (19.15, y + 0.55 + 0.022 * o, z + 1.75), (18.85, y + 0.55 + 0.022 * o, z + 1.75)], "paint#501214@0.1", (0, o, 0))
+            q.box((18.6, y + 0.15, z), (19.5, y + 0.95, z + 0.012), "carpet#3b2a26@0.2")
     m.box((22.9, -0.95, z), (24.2, 0.95, z + 0.012), "carpet#29272a@0.4")
     # Lettering on the first door on the right.
     d = next(p for p in kit.panels if p.name.startswith("foyS") and p.kind == "door").mesh(None, True)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, type Act, type Mission } from '../../src/sim/index.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
+import { stepMovement } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
@@ -355,4 +356,56 @@ test('a mission can do without the pistol on the ground', () => {
     run(g, 3);
     assert.equal(g.s.kit[0].guns.includes('pistol'), sidearm !== false);
   }
+});
+
+test('men set up before the first act go back to their posts after a restart', () => {
+  const g = game(
+    mission(undefined, {
+      setup: [{ spawn: { unit: 'levy', at: [2, 3.1, -3], count: 3, fixed: true, pose: 'sit', group: 'row', wakes: 'hurt' } }],
+    }),
+  );
+  const v = g.s.army.view,
+    q = g.s.acts.squads.find((q) => g.s.army.groups[g.s.army.group[q.first]] === 'row')!,
+    at = () => [...v.x.subarray(q.first, q.first + 3)].map((x, i) => [x, v.z[q.first + i], v.pose[q.first + i]]);
+  const before = at();
+  wound(g, q.first, 5, [0, 0, 0], 'bullet');
+  run(g, 60);
+  assert.equal(g.runtime.remaining('row'), 3);
+  g.s.checkpoint = true;
+  g.tick();
+  g.s.retry = true;
+  g.tick();
+  const again = g.s.army.view;
+  assert.deepEqual([0, 1, 2].map((i) => [again.x[q.first + i], again.z[q.first + i], again.pose[q.first + i]]), before);
+  assert.equal(g.runtime.remaining('row'), 0);
+});
+
+test('a quiet scene is walked, and the client predicts exactly the same steps', () => {
+  const g = game(mission([{ ...home, region: ['flat', 'yard'], pace: 'walk', done: () => false }, yard]));
+  const p = g.s.players[0];
+  p.position = [0, 0, -20];
+  run(g, 2);
+  let mine = structuredClone(p),
+    seq = 10;
+  const go = (buttons: number, ticks: number) => {
+    const from = p.position[2];
+    for (let t = 0; t < ticks; t++) {
+      const frame = { seq: seq++, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons, weaponSlot: 0 };
+      g.input(0, frame);
+      g.tick();
+      mine = stepMovement(mine, frame, g.world);
+      assert.deepEqual(mine.position, p.position, 'tick ' + t);
+    }
+    return ((from - p.position[2]) / ticks) * 30;
+  };
+  go(0, 20);
+  const walk = go(0, 60);
+  assert.ok(walk > 1.4 && walk < 1.6, walk + ' m/s');
+  go(Button.sprint, 20);
+  assert.ok(go(Button.sprint, 60) > 7, 'sprinting is always possible');
+  g.runtime.act({ pace: 'run' });
+  g.tick();
+  mine = structuredClone(p);
+  go(0, 25);
+  assert.ok(go(0, 60) > 4.5, 'and it ends');
 });

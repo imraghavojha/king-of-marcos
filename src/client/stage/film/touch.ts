@@ -10,7 +10,8 @@ export interface Handhold { at: Vec3; normal: Vec3; along: Vec3; reach?: number 
 type Side = 'L' | 'R';
 interface Arm { S: Side; k: number; at: Vec3; normal: Vec3; along: Vec3; held: boolean; rest: number }
 const arm = (S: Side): Arm => ({ S, k: 0, at: [0, 0, 0], normal: [0, 0, 1], along: [0, 1, 0], held: false, rest: 0 });
-const WALK = 0.52;
+/** Of 4.8 m/s, which makes 1.45: somebody who has just got up. */
+const WALK = 0.3;
 
 /**
  * Quiet scenes only: nobody armed, nobody near. A hand trails along a wall, takes a door frame on the way through, rests on a

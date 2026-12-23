@@ -344,11 +344,12 @@ export class Venues {
       this.campus?.occupied(occupied);
       if (this.zone) city.occupy(f.m.id, occupied ? this.zone : { ...this.zone, level: 0 });
     }
-    for (const light of this.workLights) light.candela = !blackout && f.is('Release the ballroom doors') ? 2400 : 0;
+    for (const light of this.workLights) light.candela = !blackout && f.is('rain', 'queue') && !f.has('found/ballroom') ? 2400 : 0;
     if (this.mountBus) {
       if (!this.bus) return; // Keep any new panel events until the replacement has arrived.
       if (events.length) this.bus.events(events);
-      const mains = !blackout && !f.is('Release the ballroom doors');
+      // The student centre is dark. The lamps that burn are the mission's own and stand where somebody has to choose.
+      const mains = !blackout && !f.m.acts;
       if (this.last !== String(mains)) {
         this.bus.change(mains);
         this.last = String(mains);
@@ -378,8 +379,8 @@ export class Venues {
       const fell = this.day === 9 && (f.has('kellam/fall/6') || f.is('complete'));
       this.campus.occupied(occupied && !fell);
       this.campus.power(!blackout && !fell);
-      // The turntable carries the Herald in his second act until a weight jams it.
-      if (this.day === 8) this.campus.revolve(f.has('deck/jam1') ? 0 : f.recent('rig/deck', 5) ? 4.2 : f.s.bossPhase === 'act/two' ? 0.62 : 0.19);
+      // The turntable creeps round under the Herald until somebody takes the crank.
+      if (this.day === 8) this.campus.revolve(f.recent('rig/turned', 5) ? 4.2 : f.has('play/stops') ? 0.62 : 0.19);
       this.campus.tick(dt, f.s);
     }
     if (this.createLibrary) {

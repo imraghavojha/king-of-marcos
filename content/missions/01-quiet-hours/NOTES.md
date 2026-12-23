@@ -1,20 +1,55 @@
 # Quiet Hours
 
-A stone opens the roommates' home to the street, and the way out becomes the route for moving a wounded passenger to shelter.
+December 29, 6:41 in the morning. You wake up at home and find out by looking. The level is drawn in [plan.png](plan.png), made by `map.py` from the survey.
 
-## First solo plan · 12–15 minutes
+## The idea
 
-- **0–2 min.** The stone brings the balcony wall and a live string of lights into the living room. Pull a neighbour over the sill at the top of a siege ladder or take the front door. A climber follows her. A neighbour's knocking competes with the noise from the balcony. A second shove wedges the jamb. Let the neighbour finish or make straight for the stairs.
-- **2–4 min.** A climber gets a ladder onto the gallery. Drop it from the rail, outrun the second hook or fight your way down. Follow the car alarm. Use the keys before the noise draws another climber. When the flashers stop, the cabin light picks out the trapped passenger.
-- **4–7 min.** Cut the webbing and shoulder the passenger. Take the parking cut or the covered walk. A burning truck in the carport changes the exposed route. Dust from the stairs hides the approach on the sheltered one. Hand the passenger off at the fence.
-- **7–10 min.** Turn a litter through the breezeway. The pool gate is chained. The first look into the courtyard reveals two columns totalling 312 waiting soldiers, with seven more in the file at the gate. Shoot the latch, open it by hand or buy time for the residents to force it. Draw the front file off the path and bring the litter to the clubhouse.
-- **10–13 min.** Carry the litter through the games room. Find the trainer in the gym. The next stone breaks the front glass. Draw the residents back through the pool doors by the blue lamps.
-- **13–15 min.** Cover the residents crossing the court at sunrise. The main body breaks away while the bearer and a closer group stay in the fight. The neighbour helps get the last residents out ahead of the reserve. Latch the glass door.
+Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armour eats the hedge. Everything wrong can be found in any order, from anywhere, or missed. Then the horn goes and it is all true at once.
 
-**New.** Pistol, shotgun, hunting rifle and kitchen knife. Levies, climbers and a bearer. Releasing a ladder topples it in the simulation. A wounded person can be carried and set down.
+## Acts
 
-**If it goes wrong.** Missing the outstretched hand leaves a roommate to help. A fall can skip the gallery. The litter team can handle the passenger if nobody cuts him loose. The hold has its own rescue checkpoint.
+| Act | You are | It ends when | Goal on screen |
+|---|---|---|---|
+| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s | none |
+| run | unarmed, with neighbours running the same way | somebody has a gun, or is at the truck, or after 95 s | Get out |
+| armed | crossing the whole complex against the director | somebody is at the truck | Reach the truck |
+| truck | holding a car park while a dead battery charges | the battery holds | Get it running |
+| drive | on River Road and Aquarena, riders on both sides | somebody is up on the interstate | The overpass |
+| overpass | looking at the host | you have looked at it for 9 s, or after 32 s | none |
 
-**Quiet.** A shoe holds the door while its owner squeezes out. **Memory.** The first hand up the invaders’ ladder belongs to a neighbour.
+Any later act can begin early. Whoever skips one still gets the world it leaves behind.
 
-**Fit.** The opening uses the furnished third-floor apartment in Building 2. Its front door and the neighbour’s door lead to the north corridor. The guide takes two half-turn flights and the ground passage. The latch releases the overlapping fence panels between the sport court and the pool deck. The litter moves through that breach to the games room entrance. Named court and pool rails follow the builder’s current panel map. The city regression checks the wall bay and gate by position.
+## Wrong things, from far to near
+
+1. **The glow.** The television goes dead. Five seconds later the same explosion stands over the interstate, seen through the window beside it.
+2. **The lights.** Rows of lanterns by the river (south galleries) and on Aquarena (home balcony). They stop when you have watched them for a moment.
+3. **The horse** at the hedge, from the balcony, from under it, from the north exit.
+4. **The neighbour** on the next balcony, on the phone about it.
+5. **The arrow** in the steel door by the north exit.
+6. **The man at the dryer**, ground floor. A real soldier who does not want to fight.
+
+The dogs, the power and the starter motor behind building 4 come to you wherever you are.
+
+## How you learn where to go
+
+By people first: your roommate (solo) has heard the truck and runs ahead, waits at the court gate, runs on. Eight neighbours run there from every exit. By light and sound: an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
+
+## Guns
+
+None at first. Hunting rifle in the closet of bedroom 4, pistol by the parked midsize under carport 1, shotgun in the clubhouse office, an old double barrel at the maintenance truck so that nobody has to hold the lot with bare hands.
+
+## Three ways everywhere
+
+- Flat to ground: balcony, north stairs, south stairs.
+- Home to truck: over the pool deck, through or around building 3, around the front past the clubhouse.
+- Out: the back gate and River Road, the front entry, or straight over the grass to Aquarena.
+- No truck: three abandoned cars along the road, one by the front, or on foot.
+
+## Testing
+
+- `tests/missions/m1/run.sh "jumper 1 trace" "good 2"` plays misbehaving players on the real level, a few seconds each. Who they are: `brain.ts`.
+- `tests/missions/m1/film.sh <name> --who good` records a whole playthrough in the real client, silently, to `refs/review/m1/`.
+- `tests/missions/m1/spots.ts` checks what can be reached and seen, `walk.ts` a single way.
+- `npm run lab -- 01` plays people who have never seen the mission.
+
+`passage.ts` is not used here any more. Missions 2 to 10 still import it.

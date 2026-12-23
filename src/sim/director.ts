@@ -148,35 +148,46 @@ export const specials: Special[] = [
   { id: 'bell', units: ['censer', 'penitent', 'penitent'], of: ['pilgrims', 'lantern'] },
   { id: 'fuse', units: ['sapper', 'engineer'], of: ['guild', 'redBoar'] },
 ];
-const WARNING = 105;
+const WARNING = 105,
+  /** Men in a mob for one player. */
+  MOB = 14;
+const toGoal = (g: Game) => {
+  const at = g.s.objective?.target;
+  return at ? Math.min(...g.s.players.map((p) => (p.health > 0 ? Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) : Infinity))) : 0;
+};
 
 /**
  * Where a group should come from: a square nobody can see, with a real way to a player.
- * Mostly ahead of the team, and not from where the last ones came.
+ * ahead: 1 from where they are going, -1 from behind. Never from where the last ones came.
  */
-function approach(g: Game, near = 26, far = 72) {
+function approach(g: Game, near = 26, far = 72, ahead = 0.45) {
   const s = g.s,
     { land } = g,
     alive = s.players.filter((p) => p.health > 0),
     p = alive[Math.floor(chance(g) * alive.length)];
-  const here = p ? land.near(p.position, 6) : -1;
-  if (here < 0) return -1;
-  const n = land.spread(here, far),
+  if (!p) return -1;
+  const k = s.players.indexOf(p),
+    { seen, cost, count } = g.crowd.far(land, k, s.acts.wide[k] ?? -1);
+  if (!count) return -1;
+  // Nearest first, so everything within reach is at the front.
+  let n = count;
+  while (n > 1 && cost[seen[n - 1]] > far) n -= Math.max(1, (n / 50) | 0);
+  const
     target = s.objective?.target,
     tries: [score: number, square: number, side: number][] = [];
   // In a small place they come from as far away as it allows.
-  near = Math.min(near, land.cost(land.reached[n - 1]) * 0.6);
-  for (let k = 0; k < 48; k++) {
-    const i = land.reached[Math.floor(chance(g) * n)];
-    if (land.cost(i) < near) continue;
+  near = Math.min(near, cost[seen[n - 1]] * 0.6);
+  for (let t = 0; t < 48; t++) {
+    const i = seen[Math.floor(chance(g) * n)];
+    if (cost[i] < near) continue;
     const dx = land.x[i] - p.position[0],
       dz = land.z[i] - p.position[2],
       d = Math.max(1, Math.hypot(dx, dz)),
       side = Math.round((Math.atan2(dx, dz) * 4) / Math.PI) & 7;
-    let score = chance(g) - land.cost(i) / 160;
+    let score = chance(g) - cost[i] / 160;
     if (target) {
       const t = Math.max(1, Math.hypot(target[0] - p.position[0], target[2] - p.position[2]));
-      score += (0.45 * (dx * (target[0] - p.position[0]) + dz * (target[2] - p.position[2]))) / (d * t);
+      score += (ahead * (dx * (target[0] - p.position[0]) + dz * (target[2] - p.position[2]))) / (d * t);
     }
     if (s.acts.sides.includes(side)) score -= 0.8;
     tries.push([score, i, side]);
@@ -199,6 +210,12 @@ function feel(g: Game) {
   for (const e of g.events) {
     if (e.type === 'playerHurt') heat[e.player] = Math.min(1, (heat[e.player] ?? 0) + e.amount / 110);
     if (e.type === 'playerDowned') heat[e.player] = 1;
+    // Whoever kills well is under pressure too, and has earned a rest.
+    if (e.type === 'soldierDeath')
+      for (const p of s.players) {
+        const d = Math.hypot(e.position[0] - p.position[0], e.position[2] - p.position[2]);
+        heat[p.id] = Math.min(1, (heat[p.id] ?? 0) + 0.03 * Math.max(0, Math.min(1, (15 - d) / 10)));
+      }
   }
   if (s.time % 6) return;
   for (const p of s.players) {
@@ -305,7 +322,7 @@ export function press(g: Game) {
     return;
   }
   const { rest = [25, 45], mix } = act.pressure ?? {},
-    crew = 1 + 0.55 * (s.players.length - 1),
+    crew = s.players.length,
     intensity = g.runtime.intensity,
     lasted = s.time - m.moodAt;
   const turn = (mood: typeof m.mood) => {
@@ -323,10 +340,14 @@ export function press(g: Game) {
     bored = m.mood === 'build' && lasted > 750 && intensity < 0.3;
   if (m.mood === 'build' && intensity > 0.75) turn('peak');
   else if (m.mood === 'peak' && lasted > 120) turn('fade');
-  else if (m.mood === 'fade' && ((intensity < 0.35 && hunters(g) <= 3 * crew) || lasted > 1050)) {
+  else if (m.mood === 'fade' && ((intensity < 0.35 && hunters(g) <= 3 + crew) || lasted > 1050)) {
     m.restUntil = s.time + Math.round(30 * (rest[0] + (rest[1] - rest[0]) * chance(g)));
     turn('rest');
-  } else if (m.mood === 'rest' && s.time >= m.restUntil) {
+    m.restFrom = toGoal(g);
+    // The best moment there is to come back to, should it go wrong later.
+    if (s.time - m.lastSave > 1350 && s.players.every((p) => p.health > 0)) s.checkpoint = true;
+  } else if (m.mood === 'rest' && (s.time >= m.restUntil || (lasted > 360 && m.restFrom - toGoal(g) > 60))) {
+    // A team that is on its way again has rested enough.
     d.next = Math.min(d.next, s.time);
     turn('build');
   }
@@ -337,7 +358,7 @@ export function press(g: Game) {
   }
   for (let i = m.announced.length - 1; i >= 0; i--) {
     const special = m.announced[i];
-    if (s.time < special.at) continue;
+    if (s.time < special.at || s.time < m.calmUntil) continue;
     if (!muster(g, special.units, special.square, 'director', special.contingent)) {
       // Somebody is looking there now. They take another way in, for at most a few seconds.
       const other = s.time % 6 ? -1 : approach(g);
@@ -346,7 +367,7 @@ export function press(g: Game) {
     }
     m.announced.splice(i, 1);
   }
-  if (m.mood !== 'build' && !d.call) return;
+  if ((m.mood !== 'build' && !d.call) || s.time < m.calmUntil) return;
   const room = limitOf(g) - hunters(g);
   if (room < 3 || (s.time < d.next && !d.call)) return;
   // One search per half second at most, when every way in is being watched.
@@ -370,17 +391,28 @@ export function press(g: Game) {
     d.next = s.time + 240;
     return;
   }
-  // The longer it goes well for them, the more come at once.
-  const square = approach(g);
-  if (square < 0) return;
   const combo = draw(g, mix),
-    size = Math.min(room, Math.round((combo.units.length + Math.min(4, lasted / 750) + (idle ? 2 : 0)) * (0.7 + 0.3 * crew))),
-    units = Array.from({ length: size }, (_, i) => combo.units[i % combo.units.length]);
-  if (!muster(g, units, square, 'director', combo.contingent)) return;
+    crowd = MOB + 6 * (crew - 1),
+    pack = (n: number) => Array.from({ length: n }, (_, i) => combo.units[i % combo.units.length]);
+  // Many at once and seldom, with time in between: that is what makes a crowd.
+  const due = s.time >= m.nextMob || (idle && s.time >= m.nextMob - 900);
+  if (due && room >= Math.min(crowd, limitOf(g)) * 0.7) {
+    // The front is full of men already, so most of them come from behind and from the side.
+    const square = approach(g, 30, 85, chance(g) < 0.6 ? -0.5 : 0.45);
+    if (square < 0) return;
+    m.nextMob = s.time + 2700 + Math.floor(1800 * chance(g));
+    m.announced.push({ at: s.time + 90, id: 'mob', units: pack(Math.round(Math.min(crowd, room))), contingent: combo.contingent, square });
+    g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/mob', at: g.land.point(square) });
+    d.waves++;
+    d.next = s.time + 600;
+    return;
+  }
+  const square = approach(g, 26, 72, 0.1);
+  if (square < 0 || !muster(g, pack(Math.min(room, 3 + Math.round(chance(g) * crew) + (idle ? 2 : 0))), square, 'director', combo.contingent)) return;
   if (d.call) counter(s, 'reinforcements');
   d.call = false;
   d.waves++;
-  d.next = s.time + Math.round(30 * (12 + 8 * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
+  d.next = s.time + Math.round(30 * (15 + 10 * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
   g.runtime.act({ signal: 'encounter/' + combo.id });
 }
 
