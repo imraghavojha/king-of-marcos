@@ -101,9 +101,9 @@ export class Rig {
       if (parent < 0) {
         q[0].setFromAxisAngle(up, m.yaw);
         p[0].copy(root).multiplyScalar(h).applyQuaternion(q[0]).add(temp.fromArray(m.position));
-        p[0].x += m.seatX;
+        p[0].x += m.seatX + m.staggerX;
         p[0].y += m.seatY;
-        p[0].z += m.seatZ;
+        p[0].z += m.seatZ + m.staggerZ;
         q[0].multiply(local);
       } else {
         p[i].subVectors(rest[i], rest[parent]).multiplyScalar(h).applyQuaternion(q[parent]).add(p[parent]);

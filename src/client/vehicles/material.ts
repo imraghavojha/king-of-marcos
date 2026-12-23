@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { environment, surface } from '../render/api.ts';
+import { fogDepth } from '../render/fog.ts';
 import { tsl, type Node } from '../render/tsl.ts';
 import { MOST_PARTS, type Library } from './library.ts';
 
@@ -16,6 +17,8 @@ export const LIVE = { width: 16 + MOST_PARTS * 7, parts: 16, stride: 7, dents: 8
 export const STILL = { width: 22, parts: 12, dents: 4 } as const;
 /** Part numbers in a still row. Below 10: swing in radians, or for glass how cracked, 0 to 1. */
 export const GONE = 100;
+/** A pane's number also says how far it is wound down: whole steps of 2 cm up to its upper edge, plus the cracks. */
+export const WOUND = 0.02;
 const SCALE = 16;
 
 /** Linear colour, roughness, metalness. */
@@ -38,7 +41,15 @@ export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.Mes
   })();
   // It only takes light away. Its own colour must not count, or fog would turn it into a pale patch.
   m.colorNode = vec3(0); m.blending = THREE.CustomBlending; m.blendSrc = m.blendSrcAlpha = THREE.ZeroFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendDstAlpha = THREE.OneFactor;
-  m.opacityNode = Fn(() => { const d = at.abs().sub(size.xy.sub(0.3)).max(0).length(); return smoothstep(0.75, 0, d).pow(1.4).mul(0.78).mul(size.w); })();
+  // This pass darkens the already fogged ground. Fade its contrast too, or
+  // dark rectangles show through the mist after the vehicles have vanished.
+  m.opacityNode = Fn(() => {
+    const ray = tsl.positionWorld.sub(tsl.cameraPosition).toConst();
+    const distance = ray.length().max(.001).toConst();
+    const visibility = fogDepth(ray.div(distance), distance).mul(-2.5).exp();
+    const d = at.abs().sub(size.xy.sub(.3)).max(0).length();
+    return smoothstep(.75, 0, d).pow(1.4).mul(.68).mul(size.w).mul(visibility);
+  })();
   return m;
 }
 
@@ -247,7 +258,9 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const wide = texture(library.detail, plane.mul(0.6)).toConst(), near = texture(library.detail, plane.mul(2.1)).toConst();
     const hit = live ? select(vState.x.greaterThan(0), vState.yzw, vec3(0)) : vec3(0, 1.1, -0.9);
     const across = select(n.x.abs().greaterThan(0.6), vRest.zy.sub(hit.zy), vRest.xy.sub(hit.xy)).toConst();
-    const web = texture(library.crack, across.div(1.25).add(0.5).clamp(0.002, 0.998)).r.toConst(), crumbs = texture(library.crack, across.mul(2.6)).toConst(), broken = vState.x.clamp().toConst();
+    const web = texture(library.crack, across.div(1.25).add(0.5).clamp(0.002, 0.998)).r.toConst(), crumbs = texture(library.crack, across.mul(2.6)).toConst(), broken = vState.x.fract().toConst();
+    // Winding down looks the same as cutting the pane at a falling height, and nothing can poke out of the door.
+    const edgeAt = vState.x.floor().mul(WOUND).toConst(); Discard(edgeAt.greaterThan(0).and(vRest.y.greaterThan(edgeAt)));
     const facing = normalViewGeometry.dot(positionViewDirection).abs().toConst(), rim = facing.oneMinus().pow(4).toConst();
     const tint = select(pane, vec3(0.012, 0.017, 0.016), select(is('lensRed'), vec3(0.42, 0.012, 0.01), select(is('lensAmber'), vec3(0.55, 0.17, 0.01), vec3(0.03)))).toVar();
     const alpha = select(pane, misc.w.mod(4).mul(0.55).mul(smoothstep(-0.2, 0.5, vRest.z).mul(0.7).add(0.3)).add(0.2), select(is('lensClear'), 0.16, 0.8)).toVar();

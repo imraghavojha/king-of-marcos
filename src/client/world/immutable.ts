@@ -1,11 +1,6 @@
 import type * as T from 'three/webgpu';
 
-/** Return the memory of a single-owner upload immediately when supported. */
-export function releaseBytes(bytes?: ArrayBufferLike) {
-  if (bytes instanceof ArrayBuffer && bytes.byteLength >= 65536) {
-    (bytes as ArrayBuffer & { transfer?(size: number): ArrayBuffer }).transfer?.(0);
-  }
-}
+import { releaseBytes } from '../core/bytes.ts';
 
 /** Only for immutable, non-raycast geometry with precomputed bounds. The
  * WebGPU renderer keeps the count and element type on the BufferAttribute.

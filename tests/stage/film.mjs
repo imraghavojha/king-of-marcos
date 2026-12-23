@@ -1,0 +1,55 @@
+// node tests/stage/film.mjs --scene wake --seconds 16 --out refs/shots/stage/film/wake [--tier high] [--size 1280x720] [--fps 30] [--live] [--walk wake] [--stills 1,2.5,4]
+// Records a scene without sound, one drawn frame at a time on a clock of our own, so it plays at its real speed however busy the machine is.
+// Without --live the mission is a quiet stand-in that only puts the player where the scene ends.
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { arguments_ } from '../../tools/bench/page.mjs';
+import { walker, walks } from './film/walks.mjs';
+const args = arguments_(), scene = args.scene ?? 'wake', fps = Number(args.fps ?? (args.stills ? 15 : 30)), out = args.out ?? `refs/shots/stage/film/${scene}`, dir = `${out}.frames`;
+process.env.GAME_ROOT = process.cwd();
+process.env.GAME_CACHE = `${process.cwd()}/refs/shots/stage/film/.vite`;
+const { open } = await import('../../tools/bench/page.mjs');
+const STAND_IN = {
+  wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'fog', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
+}[scene];
+const clock = () => {
+  const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
+  performance.now = () => (on ? at : real());
+  window.requestAnimationFrame = (f) => { if (!on) return native((t) => { if (on) { queue.set(++next, f); } else f(t); }); queue.set(++next, f); return next; };
+  window.cancelAnimationFrame = (n) => { queue.delete(n); };
+  window.__clock = {
+    start() { at = real(); on = true; },
+    step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); return now.length; },
+  };
+};
+const session = await open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
+  await page.addInitScript(clock);
+  if (STAND_IN && !args.live) await page.route(new RegExp(`content/missions/${STAND_IN.file}/index\\.ts`), (r) => r.fulfill({ contentType: 'text/javascript', body: `export default ${STAND_IN.mission};` }));
+} });
+try {
+  const { page } = session; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  if (args.live) await page.evaluate(() => window.__game?.pause(true));
+  await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => console.log('buildings still loading'));
+  await page.waitForTimeout(Number(args.settle ?? 4000));
+  await page.evaluate(async () => { window.__clock.start(); window.__game.pause(false); });
+  const step = (ms, extra) => page.evaluate(async ({ ms, extra }) => {
+    const g = window.__game, was = g.ctx.snapshot; const at = extra ? new Function(`return (${extra.walker})(${extra.steps})`)() : undefined;
+    window.__clock.step(ms); const until = Date.now() + 250; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 2));
+    return { t: g.ctx.film?.time ?? 0, on: g.ctx.film?.active, walk: at, act: g.ctx.snapshot.objective?.id, at: g.ctx.local?.position.map((v) => +v.toFixed(2)) };
+  }, { ms, extra });
+  const walk = args.walk && { walker: walker.toString(), steps: JSON.stringify(walks[args.walk]) };
+  if (!args.live) { for (let i = 0; i < 20; i++) await step(1000 / fps); await page.evaluate((id) => window.__game.modules.find((m) => m.name === 'stage').film(id), scene); }
+  const stills = args.stills?.split(',').map(Number), total = Math.round(Number(args.seconds ?? 16) * fps); let n = 0, last = 0, info;
+  for (let i = 0; i < total; i++) {
+    info = await step(1000 / fps, walk && !info?.on && i > 30 ? walk : null);
+    if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` }); continue; }
+    await page.screenshot({ path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 });
+  }
+  console.log(JSON.stringify({ frames: n, info, errors: session.errors().slice(0, 8) }));
+  if (n) {
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(fps), '-i', `${dir}/%05d.jpg`, '-an', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`]);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', `${out}.mp4`, '-vf', `fps=2,scale=480:-1,tile=6x${Math.ceil((Number(args.seconds ?? 16) * 2) / 6)}`, '-frames:v', '1', `${out}-sheet.jpg`]);
+  }
+  rmSync(dir, { recursive: true, force: true });
+} finally { await session.close(); }
+void writeFileSync;

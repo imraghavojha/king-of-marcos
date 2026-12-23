@@ -1,85 +1,134 @@
+import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { inside, polygon } from '../../../src/sim/region.ts';
 
-import fence from '../../../tools/city/heroes/arba-club/names.json' with { type: 'json' };
-
-// c36334, Building 2. Local +z faces the clubhouse. The floor three opening and two half-turn flights follow the compiled Arba survey.
-const yaw = -2.343226412426047;
-function home(x: number, z: number, up = 0): Vec3 {
-  return [
-    3522.29 + x * Math.cos(yaw) + z * Math.sin(yaw),
-    -31.86 + up,
-    -273.05 - x * Math.sin(yaw) + z * Math.cos(yaw),
-  ];
-}
-export const look = yaw + Math.PI;
-export const start = home(-15.95, 13, 6.5);
-export const areas = {
-  wall: { center: home(-15.95, 21.05, 7.75), radius: 2 },
-  strand: { center: [3520.34,-25.36,-296.52] as Vec3, radius:1.55,height:1.35 },
-  couchEnd: { center: [3522.16,-25.36,-295.54] as Vec3, radius:1.4 },
-  sofaGap: { center: [3523.34,-25.36,-294.95] as Vec3, radius:1.2 },
-  sill: { center: [3517.58,-25.36,-300.01] as Vec3, radius:1.5 },
-  stone: { center: home(-15.2, 17.6, 6.9), radius: 0.65 },
-  threshold: { center: home(-17.1, 12.15, 6.5), radius: 0.45 },
-  front: { center: home(-17.1, 10.8, 6.5), radius: 0.5 },
-  hall: { center: home(-17.1, 9.68, 6.5), radius: 1.05 },
-  landingLight: { center: home(-7, 9.7, 6.5), radius: 2.5 },
-  neighbour: { center: home(-1.5, 10.8, 7.3), radius: 2.1 },
-  tenant: { center: home(-1.5, 11.7, 6.5), radius: 1 },
-  mat: { center: home(-1.5, 9.75, 6.5), radius: 1 },
-  stairDoor: { center: home(6.74, 9.7, 6.5), radius: 1 },
-  stair: { center: home(6.74, 11.85, 6.5), radius: 1.1, height: 1.2 },
-  upperTurn: { center: home(6.74, 17.22, 4.875), radius: 0.8 },
-  upperReturn: { center: home(8.95, 17.22, 4.875), radius: 0.8 },
-  landing: { center: home(8.95, 11.85, 3.25), radius: 1.2, height: 1 },
-  middle: { center: home(6.74, 11.85, 3.25), radius: 0.8 },
-  lowerTurn: { center: home(6.74, 17.22, 1.625), radius: 0.8 },
-  lowerReturn: { center: home(8.95, 17.22, 1.625), radius: 0.8 },
-  bottom: { center: home(8.95, 11.85), radius: 0.85 },
-  corridor: { center: home(4.55, 11.85), radius: 0.8 },
-  passage: { center: home(4.55, 15.79), radius: 1.2 },
-  impact: { center: [3503, -23.86, -282.49] as Vec3, radius: 1 },
-  rail: { center: [3502.93, -27.61, -282.56] as Vec3, radius: 2 },
-  out: { center: home(4.6, 22.6, -0.31), radius: 2, height: 1.6 },
-  ladder: { center: home(6.7, 21.35, -0.26), radius: 1.5 },
-  farLadder: { center: home(-15.95, 23.2, -0.36), radius: 1.5 },
-  southExit: { center: [3541.62, -32.11, -260.5] as Vec3, radius: 3, height: 1.5 },
-  sedan: { center: [3475, -32.63, -295] as Vec3, radius: 5 },
-  bonnet: { center: [3476, -31.83, -295] as Vec3, radius: 2 },
-  gap: { center: [3493, -32.66, -307] as Vec3, radius: 6 },
-  fence: { center: [3508, -32.37, -314] as Vec3, radius: 5 },
-  hose: { center: [3529.6, -31.24, -322.4] as Vec3, radius: 5 },
-  // The post is solid. Put both releases on the near face of the chain.
-  clasp: { center: [3529.46, -31.24, -322.16] as Vec3, radius: 0.8 },
-  paving: { center: [3510, -32.51, -325] as Vec3, radius: 6 },
-  turn: { center: [3527.1, -31.88, -331.94] as Vec3, radius: 6 },
-  flagstones: { center: [3533.36, -31.91, -340.45] as Vec3, radius: 6 },
-  rear: { center: [3490, -32.8, -309] as Vec3, radius: 5 },
-  carport: { center: [3484.4, -32.56, -319.3] as Vec3, radius: 4 },
-  carportIn: { center: [3497.2, -32.5, -300.2] as Vec3, radius: 1 },
-  carportAcross: { center: [3500.25, -32.6, -300.2] as Vec3, radius: 1 },
-  carportTurn: { center: [3500.25, -32.6, -310.7] as Vec3, radius: 1.1 },
-  breezeway: { center: [3499.85, -32.48, -303.3] as Vec3, radius: 4 },
-  grill: { center: [3525, -32, -320] as Vec3, radius: 4 },
-  court: { center: [3526, -32, -332] as Vec3, radius: 14 },
-  // Leave the south gate clear. A rout from the far edge drives the
-  // file into the narrow return behind the building-four pool fence.
-  east: { center: [3534.2, -31.92, -341.8] as Vec3, radius: 6 },
-  sideStreet: { center: [3502, -32.48, -329] as Vec3, radius: 4 },
-  street: { center: [3501, -32.54, -313] as Vec3, radius: 4 },
-  west: { center: [3501, -32.74, -317] as Vec3, radius: 6 },
-  road: { center: [3498, -32.79, -328] as Vec3, radius: 7 },
-  gateApproach: { center: [3528.94, -32.04, -321.21] as Vec3, radius: 0.7 },
-  gateIn: { center: [3528.65, -31.88, -323.48] as Vec3, radius: 0.8 },
-  gateOut: { center: [3532.06, -31.88, -336.56] as Vec3, radius: 0.9 },
-  gateDeck: { center: [3533.36, -31.91, -340.45] as Vec3, radius: 0.8 },
-  deck: { center: [3528.11, -31.9, -344.45] as Vec3, radius: 1.6 },
-  clubDoor: { center: [3522.52, -31.9, -346.05] as Vec3, radius: 1.3 },
-  clinic: { center: [3524, -31.91, -344] as Vec3, radius: 3.5 },
-};
-// Adjacent sports and pool fences meet at the survey's second gate.
-export const breachGate = { collapse: 355, panels: [fence['cf.11'], fence['cf.12'], fence['pf.3'], fence['pf.4']] };
-export const ladders = [
-  { id: 'rail', foot: areas.ladder.center, height: 4.4 },
-  { id: 'kitchen', foot: areas.farLadder.center, height: 7.6 },
+// The plan is plan.png. Every point a player has to reach was walked to in
+// the real level by tests/missions/m1/spots.ts.
+export const look = 0.7984;
+export const starts: Vec3[] = [
+  [3517.84, -25.36, -294.47],
+  [3514.08, -25.36, -291.65],
+  [3521.08, -25.36, -290.45],
+  [3518.43, -25.36, -287.41],
 ];
+/** Behind building 4: every way there crosses the clubhouse, the pool or the east lot. */
+export const truckAt: Vec3 = [3622, -32.8, -376];
+/** Nose along the east lane, which leads to the back gate. */
+export const truckYaw = -2.33;
+
+/** From the back gate along River Road and Aquarena to the grass bank, then up. */
+export const road: Vec3[] = [
+  [3580, -32.9, -156],
+  [3640, -33.4, -203],
+  [3693, -35.1, -280],
+  [3722, -37, -365],
+  [3706, -38, -452],
+  [3641, -36.7, -464],
+  [3550, -33.3, -440],
+  [3460, -32.7, -411],
+  [3385, -32.4, -362],
+  [3320, -32.8, -297],
+  [3255, -32.6, -231],
+  [3187, -32.3, -171],
+  [3105, -31.7, -162],
+  [3025, -30.2, -199],
+  [2944, -29.6, -241],
+  [2871, -30.6, -289],
+  [2804, -31.2, -347],
+  [2731, -32.3, -393],
+  [2672, -32, -450],
+  [2675, -32, -505],
+  [2645, -26.4, -512],
+  [2578, -25.5, -428],
+];
+const stretch = Object.fromEntries(
+  road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
+);
+/** Parts of the road that lie well away from home. Standing there means having left. */
+export const away = ['road3', 'road4', ...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
+
+export const areas: Record<string, Area> = {
+  complex: polygon(
+    [
+      [3408, -350],
+      [3440, -390],
+      [3488, -404],
+      [3545, -430],
+      [3602, -427],
+      [3642, -376],
+      [3666, -252],
+      [3614, -202],
+      [3586, -152],
+      [3545, -178],
+      [3484, -248],
+      [3410, -316],
+    ],
+    -27,
+    12,
+  ),
+  flat: { center: [3519, -25.36, -292], radius: 11, height: 1.5 },
+  closet: { center: [3518.73, -25.36, -287.11], radius: 1.4, height: 1.2 },
+  balcony: { center: [3517.41, -25.36, -300.07], radius: 2.2, height: 1.4 },
+  nextDoor: { center: [3509.5, -25.36, -291.8], radius: 1.5, height: 1.4 },
+  arrow: { center: [3503.1, -30.6, -284.4], radius: 1.4 },
+  laundry: { center: [3513.8, -31.86, -282.9], radius: 4.5, height: 1.6 },
+  dryer: { center: [3513.8, -31.86, -282.9], radius: 1, height: 1.6 },
+  hedge: { center: [3497, -32.78, -312], radius: 3 },
+  riverLights: { center: [3640, -31.5, -203], radius: 12 },
+  frontLights: { center: [3460, -31, -411], radius: 12 },
+  glovebox: { center: [3461.85, -32.53, -296.75], radius: 1.5 },
+  office: { center: [3514.41, -31.9, -371.88], radius: 3.5, height: 1.6 },
+  corner: { center: [3487.4, -23.3, -346.7], radius: 2 },
+  tv: { center: [3520.2, -25.36, -295.6], radius: 3.2, height: 1.4 },
+  // Far down Aquarena, where the interstate crosses it.
+  glow: { center: [2700, -24, -404], radius: 30 },
+  mate: { center: [3523.4, -25.36, -292.4], radius: 1, height: 1.4 },
+  lantern: { center: [2566, -25.5, -412], radius: 2, height: 3 },
+  frontEntry: { center: [3488, -32, -390], radius: 7 },
+  front: { center: [3482, -32.3, -420], radius: 10 },
+  backGate: { center: [3579, -32.93, -160], radius: 8 },
+  river: { center: [3655, -33, -222], radius: 14 },
+  carports: { center: [3490, -32.7, -314], radius: 17 },
+  pool: { center: [3536, -31.9, -347], radius: 13 },
+  backLot: { center: [3553, -32.5, -238], radius: 16 },
+  eastLot: { center: [3622, -32.6, -300], radius: 26 },
+  shelter: { center: [3566, -31.6, -372], radius: 2 },
+  gym: { center: [3500.76, -31.9, -356.27], radius: 2 },
+  hood: { center: [3624.4, -32.8, -373.7], radius: 1.6 },
+  verge: { center: [3650, -36, -452], radius: 12 },
+  lot: { center: truckAt, radius: 24 },
+  block: { center: [3255, -32.6, -231], radius: 8 },
+  camp: { center: [2906, -30.3, -262], radius: 12 },
+  underpass: { center: [2660, -32.3, -410], radius: 12 },
+  deck: { center: [2577, -25.5, -426], radius: 26, height: 3 },
+  hostRoad: { center: [2420, -30, -418], radius: 20 },
+  ...stretch,
+};
+
+/** The stretch of road somebody is on, or -1 away from it. */
+export function leg(from: Vec3): number {
+  let best = -1,
+    least = 34;
+  for (let i = 0; i + 1 < road.length; i++) {
+    const [ax, , az] = road[i],
+      dx = road[i + 1][0] - ax,
+      dz = road[i + 1][2] - az;
+    const t = Math.max(0, Math.min(1, ((from[0] - ax) * dx + (from[2] - az) * dz) / (dx * dx + dz * dz)));
+    const d = Math.hypot(ax + dx * t - from[0], az + dz * t - from[2]);
+    if (d < least) {
+      least = d;
+      best = i;
+    }
+  }
+  return best;
+}
+/** Where the way out goes on. `reached` only ever grows, so the direction never turns round. */
+export function ahead(from: Vec3, reached: number): Vec3 {
+  // Still at home: down the east lane to the back gate. The front and the
+  // grass to Aquarena work as well, and then the road takes over from there.
+  if (reached < 0 || (reached === 0 && Math.hypot(from[0] - road[0][0], from[2] - road[0][2]) > 30 && inside(areas.complex, ...from)))
+    return from[2] < -285 && from[0] > 3570 ? [3658, -32.8, -262] : road[0];
+  const next = Math.min(road.length - 1, reached + 1);
+  const close = Math.hypot(road[next][0] - from[0], road[next][2] - from[2]) < 24;
+  return road[Math.min(road.length - 1, close ? next + 1 : next)];
+}

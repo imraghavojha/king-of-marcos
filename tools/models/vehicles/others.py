@@ -180,7 +180,7 @@ def cart(spec):
     sl = s.side([(-1.02, yn)]); hc = sc.fwd(np.linspace(sc.inv(sl)[0], sc.inv(sh[:1])[0], 8)); hood = np.vstack([a, lk2[:-1], hc, sh[1:]]); tpl = np.vstack([hood, mir(hood[::-1])]); m.part('hood', (0, .84, -.55), (1, 0, 0)); m.panel(tp, tpl, 'paint', 'hood', gap=.001, grid=.05)
     from carbody import Car
     h = type('X', (), {})(); h.m, h.s = m, s; Car.lamp(h, cf, lp, 'body', 'lensClear', [(.5, .5, .035, 'bulbHead')], .05)
-    a_ = atlas.badge('4X4'); q = s.front([(0, .46)])[0]; m.quad(q + [0, 0, -.004], [-.1525, 0, 0], [0, .0762, 0], atlas.sticker('BOBKAT'), detail=1)
+    a_ = atlas.badge('4X4'); q = s.front([(0, .46)])[0]; m.quad(q + [0, 0, -.004], [-.1525, 0, 0], [0, .0762, 0], atlas.sticker('BOBCAD'), detail=1)
     m.box([0, .3, -1.2], [.42, .045, .05], 'rubber', m.part('bumperF', (0, .3, -1.2)), r=.03, seg=2)
     # floor, seat pod, rear body and flip seat
     m.box([0, .37, -.24], [.54, .02, .36], 'rubber', r=.01); m.box([0, .42, -.545], [.5, .06, .012], 'rubber', r=.006, rot=(-.6, 0, 0), detail=1)

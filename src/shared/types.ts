@@ -54,6 +54,8 @@ export interface PlayerState {
   stance: 'stand' | 'crouch' | 'slide' | 'air' | 'mantle' | 'dive' | 'downed' | 'driving' | 'dead';
   health: number;
   weapon: WeaponId;
+  /** Empty hands. `weapon` means nothing while this is set. */
+  unarmed?: boolean;
   ammo: number;
   reserve: number;
   reloading: boolean;
@@ -65,7 +67,7 @@ export interface PlayerState {
 
 /** Structure of arrays. Only the first `count` entries are valid. */
 export interface SoldierView {
-  /** 0 normal, 1 sit, 2 eat, 3 guard, 4 work, 5 talk, 6 spectate, 7 flee. */
+  /** 0 normal, 1 sit, 2 eat, 3 guard, 4 work, 5 talk, 6 spectate, 7 flee, 8 on patrol, with his ordinary walk. */
   pose?: Uint8Array;
   /** Water state 1 swimming, 2 submerged, 3 sinking, 4 on deck. */
   water?: Uint8Array;
@@ -127,7 +129,9 @@ export interface Snapshot {
   players: PlayerState[];
   soldiers: SoldierView;
   vehicles: VehicleState[];
-  objective: { id: string; target: Vec3 | null; progress: number; startTick?: number } | null;
+  objective: { id: string; target: Vec3 | null; progress: number; startTick?: number;
+    /** Missions made of acts. id is then the act, target the beacon, and only goal is meant to be read. */
+    act?: number; goal?: string } | null;
 }
 
 export type SimEvent =
@@ -147,7 +151,7 @@ export type SimEvent =
   | { type: 'pickup'; player: PlayerId; weapon: WeaponId }
   | { type: 'supply'; player: PlayerId; reward: 'heal' | 'ammo' | 'repair'; amount: number; weapon?: WeaponId }
   | { type: 'line'; speaker: string; id: string }
-  | { type: 'mission'; id: string; phase: string };
+  | { type: 'mission'; id: string; phase: string; at?: Vec3 };
 
 export interface Hit {
   point: Vec3;

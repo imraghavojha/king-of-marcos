@@ -6,6 +6,7 @@ import { cutGround, loadCityTile } from '../../../../src/shared/city-load.ts';
 import { writeLooks } from '../../../../src/client/world/buildings/look.ts';
 import { packTile } from '../../buildings/pack.ts';
 import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
+import { writeMeshes } from '../../../../src/client/world/buildings/mesh-file.ts';
 import { buildHero } from '../../buildings/hero.ts';
 import { SLUGS } from './slugs.mjs';
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : SLUGS;
@@ -14,11 +15,14 @@ fs.mkdirSync(city + 'tiles', { recursive: true });
 for (const item of ['index.html', 'vite.config.ts', 'src', 'content', 'tools', 'node_modules', 'package.json', 'tsconfig.json', 'data', 'public'])
   if (fs.existsSync(item) && !fs.existsSync(join(root, item))) fs.symlinkSync(resolve(item), join(root, item));
 for (const dir of ['assets', 'assets/built', 'assets/built/city', 'assets/built/city/buildings']) for (const name of fs.readdirSync(dir))
-  if (!['built', 'city', 'buildings', 'tiles', 'index.json'].includes(name) && !fs.existsSync(join(root, dir, name))) fs.symlinkSync(resolve(dir, name), join(root, dir, name));
+  if (!['built', 'city', 'buildings', 'tiles', 'heroes', 'index.json'].includes(name) && !fs.existsSync(join(root, dir, name))) fs.symlinkSync(resolve(dir, name), join(root, dir, name));
+if (fs.lstatSync(city + 'heroes', { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(city + 'heroes');
+fs.mkdirSync(city + 'heroes', { recursive: true });
 const index = { version: 1, tileSize: 128, heroes: {}, buildings: [], sets: {}, cuts: [] };
 for (const slug of slugs) {
   if (!fs.existsSync(`tools/city/heroes/${slug}/model.glb`)) continue;
-  const { info, building: b, sets, cuts } = await buildHero(slug, index.buildings.length), tile = `${b.id}_0`;
+  const { info, building: b, meshes, sets, cuts } = await buildHero(slug, index.buildings.length), tile = `${b.id}_0`;
+  fs.writeFileSync(`${city}heroes/${slug}.mesh`, writeMeshes(meshes));
   index.heroes[info.replaces[0]] = slug; index.sets[slug] = sets; index.cuts.push(...cuts);
   index.buildings.push({ source: info.replaces[0], tile, min: b.min, max: b.max, panels: b.panels.length, hero: true });
   const looks = [{ family: 'hero', seed: b.id, skins: [], parts: [], texts: [], hero: slug, origin: info.origin }];

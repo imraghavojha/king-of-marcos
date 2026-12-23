@@ -8,7 +8,7 @@ interface Section { cue: string; index: number; start: number; end: number; bar:
 interface Next { cue: string; index: number; buffers: Record<string, AudioBuffer> | null; bar: number; length: number }
 
 /** Keeps the score under the shooting. */
-const TRIM = 0.72;
+const TRIM = 0.75;
 const QUIET = new Set(['dread', 'library', 'water', 'theme']);
 const BOSS_CUE: Record<string, string> = { quartermaster: 'quarter', champion: 'champion', herald: 'herald', archivist: 'archivist', king: 'king' };
 
@@ -56,6 +56,8 @@ export class Music {
   update(dt: number) {
     const t = this.ac.currentTime;
     this.out.gain.setTargetAtTime(this.volume * TRIM, t, 0.08);
+    // Scenes carry themselves, and the silence after one belongs to nobody. The score returns well after it.
+    if (this.scene.film.clear) { if (this.now || this.next) this.stopAll(0.5); this.want = this.wanted = ''; this.restUntil = t + 3; this.fading = this.fading.filter((s) => { if (s.end + 4 > t) return true; s.out.disconnect(); return false; }); return; }
     const cue = this.choose(t, dt);
     if (cue !== this.want) { this.want = cue; this.since = t; }
     // Hold a new idea for a moment. Going up is quick, coming down takes patience.
@@ -72,7 +74,7 @@ export class Music {
     const press = Math.min(1, host.threat / 3.2) * 0.6 + fight.heat * 0.65 + Math.min(0.25, host.strength / 90);
     this.tension += (Math.min(1, press) - this.tension) * Math.min(1, dt / (press > this.tension ? 0.9 : 6));
     if (this.tension > 0.42) { this.calmSince = t; this.fought += dt; }
-    if (this.ended) return mission.startsWith('15') ? 'finale' : 'victory';
+    if (this.ended) return mission.startsWith('16') ? 'finale' : 'victory';
     if (own && (own.stance === 'downed' || own.stance === 'dead')) return 'defeat';
     if (host.boss && host.bossDistance < 60 && (this.tension > 0.2 || this.bossUntil > t)) { this.bossUntil = t + 12; this.bossCue = BOSS_CUE[host.boss] ?? 'captains'; }
     if (this.bossUntil > t) return this.bossCue;
@@ -81,7 +83,7 @@ export class Music {
     if (busy) {
       if (mission.startsWith('11')) return 'chase';
       if (mission.startsWith('04')) return 'stadium';
-      if (mission.startsWith('15')) return this.tension > 0.6 ? 'finale' : 'combat';
+      if (mission.startsWith('16')) return this.tension > 0.6 ? 'finale' : 'combat';
       if (this.wanted === 'combat' || this.wanted === 'seven') return this.played > 5 ? (this.alternate ? 'combat' : 'seven') : this.wanted;
       return this.alternate ? 'seven' : 'combat';
     }

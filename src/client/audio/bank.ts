@@ -11,7 +11,7 @@ export interface SoundManifest {
   voice?: Record<string, SpeechEntry>;
   music?: Record<string, SectionEntry[]>;
 }
-export interface Sound { loop: number; buffers: (AudioBuffer | null)[]; pending: Promise<void> | null; last: number; used: number; bytes: number }
+export interface Sound { loop: number; buffers: (AudioBuffer | null)[]; pending: Promise<void> | null; last: number; when: Float64Array; used: number; bytes: number }
 
 /**
  * Holds every sound as Opus in memory (about 20 MB) and decodes only what a mission really uses.
@@ -52,9 +52,12 @@ export class Bank {
     const sound = this.sound(id);
     if (!sound) return null;
     sound.used = ++this.clock;
-    const n = sound.buffers.length;
+    const n = sound.buffers.length, when = sound.when;
+    // Of a few takes drawn at random, the one not heard for longest. A set of 16 rarely repeats within 10.
     let i = Math.floor(Math.random() * n);
+    for (let k = 0; k < Math.min(6, n + 1); k++) { const j = Math.floor(Math.random() * n); if (when[j] < when[i]) i = j; }
     if (n > 1 && i === sound.last) i = (i + 1) % n;
+    when[i] = this.clock;
     const buffer = sound.buffers[i] ?? sound.buffers.find((b) => b) ?? null;
     if (buffer) sound.last = i;
     if (!sound.buffers[i] && !sound.pending) void this.decode(id);
@@ -63,6 +66,8 @@ export class Bank {
 
   /** Seconds of padding on both sides of a loop, 0 for a one-shot. */
   loop(id: string) { return this.sound(id)?.loop ?? 0; }
+  /** Length of the first take, known before it is decoded. */
+  seconds(id: string) { return (this.manifest.voice?.[id]?.v ?? this.manifest.sfx[id]?.v[0])?.[2] ?? 0; }
   ready(id: string) { return this.sound(id)?.buffers.some((b) => b) ?? false; }
   has(id: string) { return this.sound(id) !== null; }
 
@@ -119,7 +124,7 @@ export class Bank {
     if (sound) return sound;
     const entry = this.manifest.sfx[id], speech = this.manifest.voice?.[id];
     if (!entry && !speech) return null;
-    sound = { loop: entry?.loop ?? 0, buffers: new Array(entry ? entry.v.length : 1).fill(null), pending: null, last: -1, used: this.clock, bytes: 0 };
+    sound = { loop: entry?.loop ?? 0, buffers: new Array(entry ? entry.v.length : 1).fill(null), pending: null, last: -1, when: new Float64Array(entry ? entry.v.length : 1), used: this.clock, bytes: 0 };
     this.sounds.set(id, sound);
     return sound;
   }

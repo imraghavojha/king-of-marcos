@@ -1,7 +1,7 @@
 import type { TierName } from '../../shared/types.ts';
 
 /** One asset: shard index, offset, stored bytes, and the unpacked size when it is gzipped. */
-export interface FileEntry { s: number; o: number; n: number; z?: number; heightDelta?: true }
+export interface FileEntry { s: number; o: number; n: number; z?: number; heightDelta?: true; stride?: 4 | 32 }
 /** One downloadable file. Its name is the start of the SHA-256 of its content. */
 export interface ShardEntry { id: string; size: number }
 export interface Manifest {
@@ -19,6 +19,15 @@ export interface Manifest {
 
 export const MANIFEST_URL = '/packs/manifest.json';
 export const shardUrl = (id: string) => `/packs/${id}.pack`;
+
+/** Foreground work on an empty install. The offline build also uses this
+ * list to report the transfer before the title can yield to the player. */
+export function firstPacks(mission: string, character: string, preview: boolean) {
+  const packs = [`area-${mission}`, 'height', 'vehicles', 'ground', ...(preview ? ['preview'] : ['ground-detail','wall-detail']),
+    'vegetation', 'characters', 'player-' + character, 'equipped', 'audio'];
+  if (mission === '01-quiet-hours') packs.push('skyline-east', 'east');
+  return packs;
+}
 
 /** Shards a tier needs from one pack, or from all of them. */
 export function shardsFor(manifest: Manifest, tier: TierName, pack?: string): number[] {

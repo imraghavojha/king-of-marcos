@@ -1,4 +1,4 @@
-"""Derrick Hall, called DEFRICK in the game. python3 tools/city/heroes/quad-derrick/model.py
+"""Derrick Hall. python3 tools/city/heroes/quad-derrick/model.py
 
 y points north. The Quad is to the south, where the ground is a storey lower, so people walk through it from one level
 to the other. Outline and roof heights are surveyed; floors and rooms are guessed from the window rows.
@@ -10,18 +10,21 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall, switchback, well  # noqa: E402
+from statues import stallions  # noqa: E402
 
 BRICK, PIER, BASE = "brickTan#c4ab85@0.4", "brickTan#bba27c@0.45", "concrete#a89c88@0.5"
 L = [-1.9, 1.75, 5.4, 9.1]; ROOF = 12.8
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
-square = dict(w=1.05, h=1.15, sill=1.35, cols=1, rows=1, frame="paint#2a2826@0.1", deep=0.24, shelf=BASE)
+square = dict(w=1.10, h=1.15, sill=1.30, cols=1, rows=2, frame="paint#3a3633@0.1", deep=0.32, splay=(0.24, 0.22))  # deep splayed brick, as behind the statue in the university's pictures
+arcade = dict(w=1.80, h=2.75, sill=0.0, round=True, cols=2, rows=3, frame="paint#2a2826@0.1", deep=0.3)
 glass = dict(w=2.0, h=2.4, door=True, cols=2, rows=1)
 
-def rows(doors=(), low=True, solid=()):
+def rows(doors=(), low=True, solid=(), arches=()):
     """Pairs of square windows between solid piers, on every floor."""
     def style(e, k, i, n, s0, s1):
         for de, dk, at in doors:
             if (e, k) == (de, dk) and s0 <= at < s1: return {**glass, "at": min(max(at, s0 + 1.05), s1 - 1.05), "w": min(1.9, s1 - s0 - 0.1)}
+        if arches and e in arches and k == 0: return arcade if i % 2 == 0 and n - 1 > i > 0 else None
         if e in solid or (k == 0 and not low) or i % 3 == 0 or n < 3: return None
         return {**square, "blind": 0.4 if (i * 7 + k * 5) % 9 == 0 else 0}
     return style
@@ -30,7 +33,7 @@ W0 = [well(4.6, 6.45, L[0], L[1], (0, 1)), ]; W1 = [well(-9.9, -11.6, L[0], L[1]
 M = h.block("M", [(-23.6, -3.1), (-23.6, 7.5), (-19.0, 7.5), (-19.0, 9.9), (-23.6, 9.9), (-23.6, 12.4), (27.9, 12.4), (27.9, 9.7), (23.2, 9.7), (23.2, 7.2), (27.9, 7.2), (27.9, -3.1), (-7.7, -3.1), (-20.9, -3.1)], L, ROOF, BRICK, -3.2, pitch=2.15, wells=W0,
             skip={5: 99, 12: 99}, plinth=BASE, style=rows([(11, 0, 17.0), (11, 0, 19.0)], solid=(1, 2, 3, 4, 6, 7, 8, 9, 13)))
 N = h.block("N", [(-23.6, 12.4), (-23.6, 35.4), (27.9, 35.4), (27.9, 25.0), (23.2, 25.0), (23.2, 22.7), (27.9, 22.7), (27.9, 12.4)], L[1:], ROOF, BRICK, -1.0, pitch=2.15, first=1, skip={7: 99}, plinth=BASE, style=rows([(1, 0, 25.0), (6, 0, 5.2)], solid=(3, 4, 5)))
-S = h.block("S", [(-23.4, -36.0), (-23.4, -9.2), (-20.9, -9.2), (-20.9, -3.1), (-7.7, -3.1), (-7.7, -9.2), (-6.3, -9.2), (-6.3, -36.0)], L, ROOF, BRICK, -3.4, pitch=2.15, wells=W1, skip={3: 99}, plinth=BASE, style=rows([(7, 0, 8.7), (6, 0, 6.5)], solid=(1, 2, 4, 5)))
+S = h.block("S", [(-23.4, -36.0), (-23.4, -9.2), (-20.9, -9.2), (-20.9, -3.1), (-7.7, -3.1), (-7.7, -9.2), (-6.3, -9.2), (-6.3, -36.0)], L, ROOF, BRICK, -3.4, pitch=2.15, wells=W1, skip={3: 99}, plinth=BASE, style=rows([(7, 0, 8.7), (6, 0, 6.5)], solid=(1, 2, 4, 5), arches=(6,)))
 h.block("P", [(-23.4, -36.0), (-23.4, -16.5), (-12.8, -16.5), (-12.8, -36.0)], [ROOF], 16.6, BRICK, ROOF, pitch=3.6, first=4, coping="stucco#d9d2c4@0.35", floors=False, plinth=BRICK)
 # Brick piers run the full height between the pairs of windows, and a pale band closes the top.
 for block in (M, N, S):
@@ -42,7 +45,7 @@ for block in (M, N, S):
         for q in [q for q in kit.panels if q.name.startswith(f"{f.name}.{len(block.levels) - 1}.") and q.kind == "wall"]:
             c = (q.center[0] - f.a[0]) * f.dir[0] + (q.center[1] - f.a[1]) * f.dir[1]; w = q.props["size"][0] / 2
             f.mesh(q).box((c - w, 0, ROOF - 0.35), (c + w, 0.18, ROOF + 0.38), "stucco#cfc2aa@0.4", "y- x- x+")
-s.totem(14.6, -6.0, -2.0, 0.0, "DEFRICK HALL", ("MATHEMATICS LAB", "FOREIGN LANGUAGES"))
+s.totem(14.6, -6.0, -2.0, 0.0, "DERRICK HALL", ("MATHEMATICS LAB", "FOREIGN LANGUAGES"))
 s.steps((10.0, -4.7, -2.25), (10.0, -3.1, L[0]), 4.6, 3); s.pad(26.0 + 1.9, 15.3, 30.4, 19.1, L[1] - 0.02, 0.9); s.pad(-0.4, 35.4, 3.2, 38.0, L[1] - 0.02, 0.9)
 for x in (-1.2, 4.0): s.bench(x, 39.4, 1.3, math.pi)
 # Inside.
@@ -76,4 +79,5 @@ for r, tag in ((W0[0], "N"), (W1[0], "S")):
 p = kit.place
 for n, q, note in (("South door", (10.0, -1.6, L[0]), "from the Quad"), ("Lower corridor", (6, 4.5, L[0]), "2.8 wide"), ("South wing corridor", (-14.6, -25, L[0]), "doors at the far end and on the east side"), ("Classroom 101", (-9, -18.5, L[0]), ""), ("Classroom 104", (-3, 1, L[0]), "")): p("Derrick, lower floor", n, q, note)
 for n, q, note in (("North door", (1.4, 34.0, L[1]), "level with the lane behind"), ("Entrance corridor", (0, 20, L[1]), "2.8 wide"), ("East door", (26.5, 17.6, L[1]), ""), ("Classroom 201", (-6, 17, L[1]), ""), ("Classroom 202", (4, 30, L[1]), ""), ("North stair, foot", (3.8, 5.4, L[0]), "climbs to the fourth floor"), ("South stair, foot", (-10.6, -11.2, L[0]), "climbs to the fourth floor"), ("Fourth floor corridor", (6, 4.5, L[3]), "looks over the stallions")): p("Derrick, upper floors and stairs", n, q, note)
+stallions(kit)
 h.finish()

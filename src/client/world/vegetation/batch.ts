@@ -51,13 +51,16 @@ export class PlantBatch {
   private readonly buffer: THREE.InstancedInterleavedBuffer; private readonly views: View[] = []; private readonly trees: Cells; private readonly low: Cells;
   private readonly capacity: number; private readonly picked: Int32Array; private readonly bucketOf: Int32Array; private readonly fades: Float32Array; private readonly modes: Uint8Array; private readonly fill: Int32Array;
   private readonly frustum = new THREE.Frustum(); private readonly m = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere(); private readonly bounds = new THREE.Box3();
+  /** Share of the full range at which small plants still show. */
+  private readonly sight: Float32Array;
   private clock = 0; private keys = new Float64Array(1024); private readonly sorted = new Uint32Array(16384);
   private readonly plants: PlantData; private readonly instances: Instances; private readonly tier: Tier; private readonly damage: Damage;
 
   constructor(plants: PlantData, instances: Instances, tier: Tier, damage: Damage, materials: { bark: Node; leaf: Node }, webgpu: boolean) {
     this.plants = plants; this.instances = instances; this.tier = tier; this.damage = damage;
+    this.sight = Float32Array.from(plants.variants, (v) => Math.min(1, v.boundHeight < 0.2 ? 0.75 : 0.42 + v.boundHeight * 0.55));
     this.trees = new Cells(instances.data, 0, instances.trees); this.low = new Cells(instances.data, instances.trees, instances.count);
-    this.capacity = 9000; this.buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(this.capacity * VIEWS * FLOATS), FLOATS); // Version and ranges are set by build(). Dynamic usage would upload the whole buffer again for the second mesh.
+    this.capacity = 14000; this.buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(this.capacity * VIEWS * FLOATS), FLOATS); // Version and ranges are set by build(). Dynamic usage would upload the whole buffer again for the second mesh.
     this.picked = new Int32Array(this.capacity); this.bucketOf = new Int32Array(this.capacity); this.fades = new Float32Array(this.capacity); this.modes = new Uint8Array(this.capacity); this.fill = new Int32Array(plants.variants.length * 3 + 1);
     for (const kind of ['bark', 'leaf'] as const) {
       if (webgpu) {
@@ -127,17 +130,17 @@ export class PlantBatch {
         for (let i = cells.start[c]; i < cells.end[c]; i++) {
           const r = i * 8, vi = data[r + 7], variant: Variant = variants[vi], h = variant.boundHeight * data[r + 5]; if (tree && this.damage.slotOf[i]) continue;
           const d = Math.hypot(data[r] - eye.x, data[r + 1] + h * 0.4 - eye.y, data[r + 2] - eye.z); if (d > reach) continue;
-          this.sphere.center.set(data[r], data[r + 1] + h * 0.5, data[r + 2]); this.sphere.radius = Math.hypot(h * 0.5, variant.boundRadius * data[r + 4]) + 0.5; if (!this.frustum.intersectsSphere(this.sphere)) continue;
-          const b = vi * 3;
+          this.sphere.center.set(data[r], data[r + 1] + h * 0.5, data[r + 2]); this.sphere.radius = Math.hypot(h * 0.5, variant.boundRadius * data[r + 4]) + (tree ? 3 : 0.5); if (!this.frustum.intersectsSphere(this.sphere)) continue;
+          const b = vi * 3; if (!tree && d > range * this.sight[vi]) continue;
           if (tree) {
             // Big trees hold their detail for longer than small ones.
-            const e = d / Math.min(Math.max(h / 11, 0.7), 1.35);
+            const e = d / Math.min(Math.max(h / 11, (variant.boundRadius * data[r + 4]) / 8, 0.7), 1.35);
             if (shadow) { if (d < l2 * 0.98) put(i, b + (e < s0 ? 0 : e < s1 ? 1 : 2), 1); continue; }
             const w0 = band(e, l0), w1 = band(e, l1), w2 = band(d, l2);
             if (w0 > 0) put(i, b, w0); if (w0 < 1 && w1 > 0) put(i, b + 1, w0 > 0 ? -w0 : w1); if (w1 < 1 && w2 > 0) put(i, b + 2, w1 > 0 ? -w1 : w2);
           } else {
-            if (shadow) { if (d < range * 0.55) put(i, b + (d < range * 0.2 ? 1 : 2), 1); continue; }
-            const near = band(d, range * 0.2), mid = band(d, range * 0.5), last = Math.min(Math.max((range - d) / (range * 0.22), 0), 1);
+            if (shadow) { if (variant.boundHeight > 0.3 && d < range * 0.55) put(i, b + (d < range * 0.2 ? 1 : 2), 1); continue; }
+            const reach_ = range * this.sight[vi], near = band(d, reach_ * 0.2), mid = band(d, reach_ * 0.5), last = Math.min(Math.max((reach_ - d) / (reach_ * 0.22), 0), 1);
             if (near > 0) put(i, b, near); if (near < 1 && mid > 0) put(i, b + 1, near > 0 ? -near : mid); if (mid < 1 && last > 0) put(i, b + 2, mid > 0 ? -mid : last);
           }
         }

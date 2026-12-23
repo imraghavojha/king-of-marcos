@@ -114,10 +114,10 @@ export class Parked {
   /** Puts every car where the room has it, between the last two snapshots. */
   follow(dt: number, now: readonly ParkedChange[] | undefined, before: readonly ParkedChange[] | undefined, alpha: number, eye: THREE.Vector3): void {
     this.time += dt;
-    if (now) {
+    if (now || this.changed.size) {
       if (before !== this.before) { this.before = before ?? null; this.old.clear(); for (const c of before ?? []) this.old.set(c.id, c); }
       const listed = new Set<Spot>();
-      for (const c of now) {
+      for (const c of now ?? []) {
         const spot = this.byId.get(c.id); if (!spot?.hosted) continue;
         listed.add(spot); const from: Pose = this.old.get(c.id) ?? spot.home; let turn = c.yaw - from.yaw; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
         this.move(spot, from.x + (c.x - from.x) * alpha, from.y + (c.y - from.y) * alpha, from.z + (c.z - from.z) * alpha, from.yaw + turn * alpha, dt); this.condition(spot, c.health, c.burn, this.changed.has(spot));
@@ -140,6 +140,8 @@ export class Parked {
     const s = spot.slide;
     if (s) { v.set((x - at.x) / Math.max(dt, 1 / 240), 0, (z - at.z) / Math.max(dt, 1 / 240)); const sin = Math.sin(yaw), cos = Math.cos(yaw), gx = v.x - s.speed.x, gz = v.z - s.speed.z; s.pitch.speed += (gx * sin + gz * cos) * -0.045; s.roll.speed += (gx * cos - gz * sin) * 0.07; s.speed.lerp(v, 0.5); s.quiet = 0; }
     Object.assign(at, { x, y, z, yaw }); this.index(spot);
+    // A pile-up can exhaust the shared moving pool. Still draw the host pose.
+    if (!s) { this.redrawn(spot); this.stand(spot, 0, 0, 0); this.place(spot); this.redrawn(spot); }
   }
   private wake(spot: Spot): void {
     const row = this.live.take(spot.model.name); if (row < 0) return;

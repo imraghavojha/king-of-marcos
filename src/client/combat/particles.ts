@@ -1,10 +1,25 @@
 import * as T from 'three/webgpu';
-import { materialColor, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
+import { attribute, materialColor, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3, Hit } from '../../shared/types.ts';
 import { lighting } from './lighting.ts';
 import type { DecalOptions } from '../render/api.ts';
 import atlasUrl from './fx.png';
+
+/** Tiles of fx.png, 8 x 8. bake/atlas.py draws them and lists what is where. */
+export const TILE = { flame:4, glow:8, streak:9, ripple:10, wave:11, blood:12, scorch:13, hole:14, clod:15,
+  star:16, tongue:24, jet:28, smoke:32, spray:40, drops:44, thread:46, burst:48, ring:49, skirt:50, splinter:52, glint:54, flake:55 } as const;
+/** Bent air. Not in the sheet: it redraws what is behind it. */
+export const HEAT = -1;
+const isSmoke = (tile: number) => tile >= TILE.smoke && tile < TILE.spray;
+
+/** Loads a sheet and hands it to the GPU, so that nothing is decoded or uploaded at the first shot. */
+export function loadSheet(ctx: ClientContext, url: string): { map: T.Texture; ready: Promise<void> } {
+  let done!: () => void, failed!: (error: unknown) => void;
+  const ready = new Promise<void>((resolve, reject) => { done = resolve; failed = reject; });
+  const map = new T.TextureLoader().load(url, (loaded) => { ctx.renderer.initTexture(loaded); done(); }, undefined, failed);
+  return { map, ready };
+}
 
 export class Random {
   seed = 1;
@@ -47,11 +62,11 @@ class Batch {
     this.positions.setXYZ(i+1,x+taper*u.x-v.x,y+taper*u.y-v.y,z+taper*u.z-v.z);
     this.positions.setXYZ(i+2,x+u.x+v.x,y+u.y+v.y,z+u.z+v.z);
     this.positions.setXYZ(i+3,x-u.x+v.x,y-u.y+v.y,z-u.z+v.z);
-    const s=(tile%4)*.25+.002, t=.752-(tile>>2)*.25;
+    const s=(tile%8)*.125+.001, t=.876-(tile>>3)*.125;
     this.uvs.setXY(i,s,t);
-    this.uvs.setXY(i+1,s+.246,t);
-    this.uvs.setXY(i+2,s+.246,t+.246);
-    this.uvs.setXY(i+3,s,t+.246);
+    this.uvs.setXY(i+1,s+.123,t);
+    this.uvs.setXY(i+2,s+.123,t+.123);
+    this.uvs.setXY(i+3,s,t+.123);
     for (let j = i; j < i+4; j++) this.colors.setXYZW(j,color.r*power,color.g*power,color.b*power,alpha);
   }
 
@@ -69,6 +84,13 @@ class Puff {
   age = 0; life = 0; tile = 0; size = 0; growth = 0; opacity = 0; spin = 0; angle = 0;
   wind = 0; gravity = 0; drag = 0; stretch = 0; glow = 0; flat = false;
   censer=-1;
+  /** Metres it is drawn nearer to the camera than it is, so that a body does not hide what comes out of it. */
+  nearer=0;
+  /** Height it skips off, for sparks. */
+  floor=-Infinity;
+  /** Metres it reaches from `pos` along `along`, with the bottom of the tile at `pos`. 0 faces the camera. */
+  long=0;
+  along=new T.Vector3();
   anchored=false;
   source=new T.Vector3();
   pos = new T.Vector3();
@@ -89,29 +111,36 @@ export class Particles {
   private readonly u = new T.Vector3();
   private readonly v = new T.Vector3();
   readonly random = new Random();
-  readonly atlas = new T.TextureLoader().load(atlasUrl);
+  readonly atlas: T.Texture;
+  readonly ready: Promise<void>;
 
   constructor(ctx: ClientContext) {
     const n = ctx.tier === 'low' ? 720 : ctx.tier === 'medium' ? 1260 : 2100;
+    const sheet = loadSheet(ctx, atlasUrl);
+    this.atlas = sheet.map; this.ready = sheet.ready;
     this.pool = Array.from({length:n},()=>new Puff());
     const options = { map:this.atlas, vertexColors:true, transparent:true, depthWrite:false };
     const api=this.api=lighting(ctx);
     const smoke=new T.MeshBasicNodeMaterial(options);
     // MeshBasicNodeMaterial defaults to lights=true. The scene pass would apply
     // exposure a second time to particleLight and to display-referred sparks.
-    smoke.lights=false;
+    smoke.name="particles"; smoke.lights=false;
     if (api) {
       smoke.colorNode=materialColor.mul(vec4(api.particleLight(vec3(1),{thickness:.61}),1));
-      smoke.opacityNode=api.softEdge(.37);
     }
+    // It tears open as it thins, thin parts first. Fading evenly is what makes smoke look like a disc.
+    const gone=attribute<'vec4'>('color','vec4').a.oneMinus().mul(.42);
+    const torn=smoothstep(gone,gone.add(.55),texture(this.atlas).a);
+    smoke.opacityNode=api?api.softEdge(.37).mul(torn):torn;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
     const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
-    hot.lights=false;
+    hot.name="hot particles"; hot.lights=false;
     if(api)hot.opacityNode=api.softEdge(.095);
     this.hot=new Batch(ctx.scene,n,hot,30);
     this.heat = null;
     if (ctx.tier === 'high') {
       const mat = new T.MeshBasicNodeMaterial({transparent:true, depthWrite:false, vertexColors:true});
+      mat.name="bent air";
       mat.lights=false;
       const wobble = sin(uv().y.mul(49).add(time.mul(28))).mul(.0015);
       const st=screenUV.add(vec2(wobble,0));
@@ -126,6 +155,8 @@ export class Particles {
     this.next = (this.next+1) % this.pool.length;
     p.pos.fromArray(pos);
     p.vel.setScalar(0);
+    // The first four tiles were round clouds. Whoever still asks for one gets torn smoke.
+    if (tile>=0 && tile<4) tile=TILE.smoke+(this.random.next()*8|0);
     p.tile=tile;
     p.color.setHex(color);
     p.size=size;
@@ -133,11 +164,11 @@ export class Particles {
     p.life=life;
     p.opacity=alpha;
     p.glow=glow;
-    p.growth=p.gravity=p.drag=p.stretch=0;
-    p.wind=tile<4 ? .68 : 0;
-    p.spin=tile<4 ? this.random.signed()*.37 : 0;
+    p.growth=p.gravity=p.drag=p.stretch=p.long=p.nearer=0;
+    p.wind=isSmoke(tile) ? .68 : 0;
+    p.spin=isSmoke(tile) ? this.random.signed()*.37 : 0;
     p.angle=tile===4 || tile===5 ? this.random.signed()*.24 : this.random.next()*6.283;
-    p.flat=p.anchored=false;p.censer=-1;
+    p.flat=p.anchored=false;p.censer=-1;p.floor=-Infinity;
     return p;
   }
 
@@ -177,7 +208,11 @@ export class Particles {
       const drag=1/(1+dt*p.drag);
       const {pos,vel}=p;
       let x=pos.x,y=pos.y,z=pos.z;
-      if(p.anchored) {
+      if(p.long) {
+        v.copy(p.along).multiplyScalar(p.long*.5);
+        x+=v.x;y+=v.y;z+=v.z;
+        u.subVectors(pos,camera.position).cross(v).normalize().multiplyScalar(rad);
+      } else if(p.anchored) {
         v.subVectors(pos,p.source);
         x-=v.x*.39;y-=v.y*.39;z-=v.z*.39;
         v.multiplyScalar(.66);
@@ -193,7 +228,13 @@ export class Particles {
         u.copy(right).multiplyScalar(c).addScaledVector(up,s);
         v.copy(up).multiplyScalar(c).addScaledVector(right,-s);
       }
-      if (p.tile===16) {
+      if (p.nearer) {
+        const dx=camera.position.x-x,dy=camera.position.y-y,dz=camera.position.z-z,k=Math.min(.3,p.nearer/Math.max(.1,Math.hypot(dx,dy,dz)));
+        x+=dx*k;y+=dy*k;z+=dz*k;
+      }
+      // Burning gas is a different shape in every picture.
+      if (age>0&&p.tile>=TILE.star&&p.tile<TILE.tongue) { p.tile=TILE.star+(p.tile-TILE.star+3)%8; p.angle+=1.3; }
+      if (p.tile===HEAT) {
         if (this.heat && this.heat.cursor<16) {
           const b=this.heat;
           b.quad(0,pos.x,pos.y,pos.z,u,v,p.color,1,1-t);
@@ -202,10 +243,11 @@ export class Particles {
         }
       } else {
         const batch=p.glow ? this.hot : this.smoke;
-        const fade = p.tile<4 ? Math.min(1,(1-t)*2.1) : 1-t*t;
+        const soft=isSmoke(p.tile);
+        const fade = soft ? Math.min(1,(1-t)*2.1) : 1-t*t;
         // Keep windblown particles from turning the shoulder camera into a full-screen wash.
-        const near=p.tile<4&&!p.glow?Math.min(1,pos.distanceToSquared(camera.position)/(1.5+rad*rad*1.6)):1;
-        const cooling=p.glow && p.tile<4 ? 1-t*.91 : near;
+        const near=soft&&!p.glow?Math.min(1,pos.distanceToSquared(camera.position)/(1.5+rad*rad*1.6)):1;
+        const cooling=p.glow && soft ? 1-t*.91 : near;
         batch.quad(p.tile,x,y,z,u,v,p.color,p.glow || daylight,p.opacity*fade*cooling,p.anchored?.1:1);
       }
       pos.addScaledVector(vel,dt);
@@ -213,6 +255,7 @@ export class Particles {
       pos.z+=env.wind[2]*dt*p.wind;
       vel.multiplyScalar(drag);
       vel.y-=p.gravity*dt;
+      if(pos.y<p.floor&&vel.y<0){pos.y=p.floor;vel.y*=-.45;vel.x*=.7;vel.z*=.7;}
       p.angle+=p.spin*dt;
     }
     this.smoke.flush();

@@ -28,9 +28,12 @@ export class Post {
   measured: { nits: number; open: number; id: number } | null = null;
   private readonly carry = own(1); private lastExposure = 0;
   private readonly finalPass: Pass; private readonly finalIn: Node;
-  private readonly shutter = own(0.5);
-  readonly focus = { distance: own(10), amount: own(0), range: own(4) };
-  private readonly look = { gain: own(new THREE.Vector3(1, 1, 1)), contrast: own(1), saturation: own(1), shadows: own(new THREE.Vector3()), highlights: own(new THREE.Vector3()), bloom: own(1), vignette: own(0), grain: own(0), sharp: own(0.35) };
+  private readonly shutter = own(0.2);
+  /** Motion blur: 0 none, 1 the usual. `near` is the distance in metres up to which nothing blurs, so the player and the gun stay sharp. */
+  readonly blur = { amount: 1, near: own(3) };
+  /** `near` blurs what is in front of the target too, `spread` widens the blur. Both are for scenes. */
+  readonly focus = { distance: own(10), amount: own(0), range: own(4), near: own(0), spread: own(1) };
+  private readonly look = { gain: own(new THREE.Vector3(1, 1, 1)), contrast: own(1), saturation: own(1), shadows: own(new THREE.Vector3()), highlights: own(new THREE.Vector3()), bloom: own(1), clarity: own(0.08), vignette: own(0), grain: own(0), sharp: own(0.35) };
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
   constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, width: number, height: number) {
@@ -86,10 +89,15 @@ export class Post {
 
     // Largest motion in each 16 pixel block.
     this.tiles = target('Motion tiles', Math.ceil(screen.width / 16), Math.ceil(screen.height / 16), { format: THREE.RGFormat, filter: THREE.NearestFilter });
+    // Turning the head moves everything on the screen at once, and eyes follow it. Only part of that motion may smear.
+    const smear = (at: Node, motion: Node): Node => {
+      const turn = frame.previousViewProjection.mul(vec4(frame.cameraPosition.add(worldDirection(at).mul(30_000)), 1)).toConst();
+      return motion.sub(at.sub(turn.xy.div(turn.w).mul(vec2(0.5, -0.5)).add(0.5)).mul(0.65));
+    };
     this.tilePass = new Pass('Motion tiles', Fn(() => {
       const best = vec2(0).toVar(), from = ivec2(screenCoordinate.xy).mul(16).toConst();
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-        const v = textureLoad(screen.motion, from.add(ivec2(x * 4 + 2, y * 4 + 2))).xy.toConst();
+        const p = from.add(ivec2(x * 4 + 2, y * 4 + 2)).toConst(), v = smear(vec2(p).add(0.5).div(frame.size), textureLoad(screen.motion, p).xy).toConst();
         If(v.dot(v).greaterThan(best.dot(best)), () => { best.assign(v); });
       }
       return vec4(best, 0, 1);
@@ -107,15 +115,16 @@ export class Post {
       }
       const streak = best.mul(this.shutter).toVar(), pixels = streak.mul(outSize).length().toConst();
       If(pixels.greaterThan(1.2), () => {
-        streak.mulAssign(float(width * 0.045).div(pixels).min(1));
-        const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own2 = texture(screen.motion, internalUv(at)).level(0).xy.mul(this.shutter).mul(outSize).length().toConst();
+        streak.mulAssign(float(width * 0.012).div(pixels).min(1));
+        const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own2 = smear(at, texture(screen.motion, internalUv(at)).level(0).xy).mul(this.shutter).mul(outSize).length().toConst();
+        const { near } = this.blur, free = (d: Node): Node => smoothstep(near, near.mul(1.35), d), still = free(mine).toConst();
         const total = float(1).toVar();
         for (let i = 0; i < quality.motionBlurTaps; i++) {
           const t = float(i).add(0.5).add(noise).div(quality.motionBlurTaps).sub(0.5);
           const spot = at.add(streak.mul(t)).clamp(0.001, 0.999).toConst(), inner = internalUv(spot).toConst();
-          const depth = texture(screen.far.texture, inner).level(0).r, speed = texture(screen.motion, inner).level(0).xy.mul(this.shutter).mul(outSize).length();
+          const depth = texture(screen.far.texture, inner).level(0).r.toConst(), speed = texture(screen.motion, inner).level(0).xy.mul(this.shutter).mul(outSize).length();
           // A sample counts if it is a moving thing in front of us, or if we are the moving thing.
-          const front = smoothstep(1.06, 0.98, depth.div(mine)), w = front.mul(smoothstep(0.5, 4, speed)).add(front.oneMinus().mul(smoothstep(0.5, 4, own2))).toConst();
+          const front = smoothstep(1.06, 0.98, depth.div(mine)), w = front.mul(smoothstep(0.5, 4, speed)).add(front.oneMinus().mul(smoothstep(0.5, 4, own2))).mul(free(depth)).mul(still).toConst();
           result.addAssign(this.blurIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
         }
         result.divAssign(total);
@@ -125,16 +134,17 @@ export class Post {
 
     this.focused = target('Focus', width, height);
     this.focusIn = texture(this.fresh.texture);
+    // Only what lies behind the target blurs. The gun, the hands and the player stay sharp.
     this.focusPass = new Pass('Focus', Fn(() => {
       const at = uv().toConst(), blurOf = (d: Node): Node => {
         const off = d.sub(this.focus.distance);
-        return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(1.4, 0.7)).mul(this.focus.amount).clamp();
+        return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(this.focus.near, 0.75)).mul(this.focus.amount).clamp();
       };
       const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own3 = blurOf(mine).toConst(), turn = pixelNoise().mul(6.2831853).toConst();
-      const sum = this.focusIn.sample(at).level(0).rgb.toVar(), total = float(1).toVar(), most = height * 0.009;
+      const sum = this.focusIn.sample(at).level(0).rgb.toVar(), total = float(1).toVar(), most: Node = this.focus.spread.mul(height * 0.0065);
       for (let i = 0; i < 14; i++) {
         const r = Math.sqrt((i + 0.5) / 14), a = turn.add(i * 2.39996);
-        const spot = at.add(vec2(a.cos(), a.sin()).mul(r * most).div(outSize)).toConst(), d = texture(screen.far.texture, internalUv(spot)).level(0).r.toConst();
+        const spot = at.add(vec2(a.cos(), a.sin()).mul(most.mul(r)).div(outSize)).toConst(), d = texture(screen.far.texture, internalUv(spot)).level(0).r.toConst();
         const reach = blurOf(d), w = smoothstep(r - 0.25, r + 0.25, d.greaterThan(mine).select(own3.min(reach), reach.max(own3))).toConst();
         sum.addAssign(this.focusIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
       }
@@ -185,11 +195,17 @@ export class Post {
       };
       const rough = average(values);
       const fine = average(values.map(({ level, weight }) => ({ level, weight: weight.mul(level.greaterThan(rough.add(2.2)).select(0.2, 1)) })));
-      return vec4(fine, frame.exposure.log2(), cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)), 1);
+      // Someone under a spotlight in a dark hall must keep their colours, even though most of the picture is black.
+      const hot = values.map(({ level, weight }, i) => ({ level, weight: weight.mul(level.greaterThan(fine.add(3.2)).select(1, 0)).mul(spots[i].w > 0.55 ? 1 : 0.15) })), peak = average(hot);
+      const much = hot.reduce((sum: Node, h) => sum.add(h.weight), float(0)).div(spots.reduce((sum, p) => sum + p.w, 0));
+      const spared = peak.sub(fine).sub(3.6).max(0).mul(0.6).min(2.6).mul(smoothstep(0.015, 0.09, much));
+      return vec4(fine.add(spared), frame.exposure.log2(), cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)), 1);
     })());
 
     this.finalIn = texture(this.fresh.texture);
     const glow = texture(this.ups[0].texture);
+    // Brightness of the wider surroundings, for the way an eye adjusts to each part of a scene by itself.
+    const around = texture(this.ups[Math.min(2, this.ups.length - 1)].texture);
     this.finalPass = new Pass('Tone', Fn(() => {
       const at = uv().toConst(), texel = vec2(1).div(outSize);
       const s = (x: number, y: number): Node => this.finalIn.sample(at.add(texel.mul(vec2(x, y)))).level(0).rgb.max(0);
@@ -201,6 +217,10 @@ export class Post {
       const corner = at.sub(0.5).mul(vec2(1, 0.8)).length();
       light.mulAssign(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus());
       light.assign(light.mul(this.look.gain));
+      const near = luma(around.sample(at).level(0).rgb.mul(this.look.gain)).max(0.0015).toConst(), detail = luma(light).max(1e-4).div(near).clamp(0.2, 5);
+      // Bright skies and windows come down a little so they keep their drawing, and small differences are pushed apart.
+      // Deep shade comes up a little, as it does for an eye that rests on it.
+      light.mulAssign(near.div(0.42).max(1).pow(-0.3).mul(near.div(0.06).min(1).pow(-0.2)).mul(detail.pow(this.look.clarity)));
       const shown = filmic(light, this.look.contrast, this.look.saturation).toVar();
       const bright = luma(shown).toConst();
       shown.addAssign(this.look.shadows.mul(bright.oneMinus().pow(3))).addAssign(this.look.highlights.mul(bright.mul(bright)));
@@ -219,8 +239,10 @@ export class Post {
     if (balance) look.gain.value.multiply(balance);
     look.contrast.value = grade.contrast * contrast; look.saturation.value = grade.saturation * saturation;
     look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
-    look.bloom.value = grade.bloom; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
+    look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
+  /** A new camera position in the same place and light: no history, but the eye stays adapted. */
+  cut(): void { this.ready = false; }
   /** Forget the past after a cut. */
   reset(): void { this.ready = false; this.measured = null; this.count = 0; this.era++; }
 
@@ -241,12 +263,12 @@ export class Post {
     this.carry.value = this.ready && this.lastExposure ? exposure / this.lastExposure : 1;
     this.lastExposure = exposure;
     // Half the frame time at 60 fps, whatever the real frame rate is.
-    this.shutter.value = Math.min(0.5 * (1 / 60) / Math.max(dt, 1 / 240), 1);
+    this.shutter.value = Math.min(0.24 * (1 / 60) / Math.max(dt, 1 / 240), 0.5) * this.blur.amount;
     [this.old, this.fresh] = [this.fresh, this.old];
     this.oldNode.value = this.old.texture;
     this.resolve.render(gpu, this.fresh);
     let last = this.fresh;
-    if (this.blurPass) {
+    if (this.blurPass && this.blur.amount > 0.02) {
       this.tilePass.render(gpu, this.tiles, Math.ceil(frame.size.value.x / 16), Math.ceil(frame.size.value.y / 16));
       this.blurIn.value = last.texture;
       this.blurPass.render(gpu, this.blurred); last = this.blurred;

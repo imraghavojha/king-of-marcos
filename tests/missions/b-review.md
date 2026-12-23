@@ -1,65 +1,76 @@
-# Missions 6 to 10, second pass
+# Missions 6 to 10, third pass
 
-Judged from bot runs and from stills of full bot-played films in the real client. No person has played these missions, and nobody has judged the sound. Films are in `tests/missions/b-footage/`, which git ignores. Remake one with `node tests/missions/b-film.mjs <6-10> 1 3 -final`.
+Judged from bot runs and from my own bot-played films in the real client, watched as start-to-finish sheets of stills. No person has played these missions, and nobody has judged the sound. Films are in `tests/missions/b-footage/`, which git ignores. Remake one with `node tests/missions/b-film.mjs <6-10> 1 3 -final`, or photograph single places with `tests/missions/b-look.mjs`.
 
-| Mission | Novice solo | Regular solo | Regular time | Regular downs | Skilled solo | Teams |
-| --- | --- | --- | --- | --- | --- | --- |
-| 06 Home Court | 8/8 | 14/16 | 6:49 | 1.1 | 8/8 | 24/24 before the last ammunition change, 4/4 regular after |
-| 07 High Water | 8/8 | 8/8 | 6:26 | 0 | 7/8 | 23/24 |
-| 08 Command Performance | 8/8 | 8/8 | 5:30 | 0.8 | 8/8 | 20/24 |
-| 09 Top Down | 8/8 | 8/8 | 7:42 | 2.0 | 7/8 | 24/24 |
-| 10 Epiphany | 7/8 | 8/8 | 7:06 | 1.1 | 8/8 | 24/24 |
+Eight seeds for every solo group, four for every team group unless it says otherwise. Teams are four regular players. Runs use the published city, terrain, parked cars and walk-over supplies.
 
-Missions 6, 7 and 8 are under the seven-minute standard for the bot. `readyEarly` took out waiting that used to count.
+| Mission | Novice solo | Regular solo | Regular time | Regular downs | Longest quiet | Skilled solo | Teams |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 06 Home Court | 8/8 | 8/8 | 6:57 | 0.6 | 43 s | 8/8 | 4/4 |
+| 07 High Water | 8/8 | 8/8 | 6:48 | 0.5 | 34 s | 8/8 | 2/2 |
+| 08 Command Performance | 8/8 | 8/8 | 6:12 | 1.2 | 50 s | 8/8 | 4/4, novices 4/4 |
+| 09 Top Down | 8/8 | 8/8 | 7:30 | 1.8 | 52 s | 7/8 | 4/4 |
+| 10 Epiphany | 7/8 | 8/8 | 7:06 | 1.0 | 42 s | 8/8 | 4/4 |
+
+The two solo stops are the bot wedging itself, once on a kitchen counter in 10 and once between two routes on the eleventh floor in 9. Command Performance is still under seven minutes for a bot that never hesitates over a machine.
+
+`nerve.ts` is new and shared by 6, 7, 8 and 10. It sends the hardest reinforcements only to a party that has not been knocked down there, and it remembers that across a checkpoint. That is how High Water got harder for regular players while novices went from 4.3 downs to 3.8.
 
 ## 06 Home Court
 
-**Review.** The best idea is the building itself: a basketball arena turned prison, with a scoreboard to drop and a buzzer that turns an army round. The loading door opening on three hundred men is a real reversal, and walking everyone out of the front is a good ending. The middle is less inventive. Two holds on the same floor, one facing west and one east, are close relatives, and the arena is large enough to feel empty between waves.
+**Review.** The middle is now the best part. You shoot the scoreboard down and it becomes the wall you fight behind. Then the lights die bank by bank until the only light in the hall is the clock on that same broken board, counting down from 1:20, and you fight the second hold from the seats in the dark with torches coming up out of the tunnel. When it reaches zero its horn goes and they simply stop, which makes the buzzer at the end feel earned. The pens before it are still an ordinary room-clearing.
 
-**Fixed.** Freed prisoners never left their pens, so they now follow tested routes. Any lobby door leads into the lobby fight. The east hold moved clear of the fallen scoreboard. Mid-fight ammunition lands inside the holds. The safety net against walls is gone.
+**Fixed.** Two holds of different kinds. An event between waves. The block that filled the view was my own scoreboard, drawn but not solid, with the player standing inside it. It is solid cover now, and the scorer's table has moved to the sideline. A nurse marked as wounded could be picked up instead of opening a gate. A timer that ran out while a solo player was down saved a checkpoint nobody could leave.
 
-**Remains.** By the scorer's table, in the west hold and at the buzzer, a large block can fill the lower half of the view and hide the player. The two holds need a stronger difference. Two of sixteen regular runs still fail there.
+**Remains.** A tree now stands outside the loading door and hides the three hundred men. The scoreboard breaks into white chunks that do not look like it.
 
 ## 07 High Water
 
-**Review.** A mission with a clear physical goal: pull the pins, let the river go. The dam, the wave and the dry riverbed give it a shape no other mission has. After the wave it struggles to top itself, and the bandstand fight is competent rather than memorable. A regular player is never in real danger.
+**Review.** It no longer runs out of ideas after the wave. The cut-off men close into a square of tall shields round their drum and walk it at you one pace to a beat, and the wall opens on the beat. Stop the drum and it comes apart: shields down in a ring, some kneeling, the rest running. The last hold is the crown of a bridge two metres wide with the river on both sides and, if you are doing well, fire on it. It ends with the dam going under your feet in pieces.
 
-**Fixed.** The first pin has a hookman in place of the crossbowman. The bandstand is a new objective with a drum holding the cut-off men together. The ending is a quiet stand at the water with no marker.
+**Fixed.** All of the above. The dam's timber washes up as solid cover. Pressure after the wave for parties that can take it.
 
-**Remains.** Too gentle for regular players (no downs in eight runs) while novices go down 4.3 times. The closing view shows bodies and plaza as much as water, and the last hold faces a brick house.
+**Remains.** No parked cars within 75 metres of Sewell Park yet, so nothing here uses them. A bot kills the drummer in about ten seconds. I expect people to need thirty.
 
 ## 08 Command Performance
 
-**Review.** The strangest and most distinctive of the five. You watch a play about the massacre, then take the actors' places and perform it, weapons lowered, kneeling on your mark. The Herald's second act now has an idea: his spotlight hunts you, a weight falls where it settles, and you lead it onto the turntable. It is also the shortest, and the rule of that fight is taught by one near miss, which some players will not read.
+**Review.** The machinery is now the mission. A lamp crew teaches you the one rule of the house with sandbags that only sting, and pays you for learning it by opening the way under the stage. You reset the stage by fighting with it. Then the Herald takes five acts and every one is a machine you have already worked. It is the most playful thing in the campaign and still has a kneeling scene in the middle that is not playful at all.
 
-**Fixed.** The theatre is no longer free: about one down a run. Second act rebuilt around turntable, spotlight and falling weights. Playing the part is new. The audience sits on the raked seats, and the balcony sees past the curtain.
+**Fixed.** The rule is taught once, safely. "Set the second half" replaces the scene dock with the same men and three machines. Two new acts: the swinging bridge and the curtain. The actors moved from a cramped dressing room to the studio, which has eleven metres of clear floor. Longest quiet stretch 54 seconds in any run. All eight four-player runs finish.
 
-**Remains.** Five and a half minutes, and its longest quiet stretch averages 65 seconds against a standard of 60. Four of twenty-four team runs stop in the boss fight, where the bots cannot find a way out of the trap holes. With real input a player climbs out in 0.6 seconds.
+**Remains.** 6:12 for the regular bot. The fallen painted house flat can stand between a player and the Herald.
 
 ## 09 Top Down
 
-**Review.** The strongest pace of the five. You fight down a tower that is coming down above you, and the last of it falls after you have turned to look. The descent changes often enough to stay tense. The interior is dark and smoky, and some floors are hard to tell apart.
+**Review.** You can tell where you are now. Ten is where they slept, nine was never touched, eight is barricaded, seven is racks and torn cables, six took the stones, five is all red cloth, four is stores, three is a hospital, two is half sawn through. The fights are the same as before and did not need to change.
 
-**Fixed.** Shorter roof. No soft lock when the corner falls. A new stop at the sawn columns. The final fall waits until the player is clear, in full view. The workaround for debris through intact floors is gone.
+**Fixed.** One use, one kind of damage and one direction of daylight per floor, with no lamps added and three taken away. Windows on one side are really gone, and the others are covered.
 
-**Remains.** The tower leaves no rubble pile of its own, so the stage adds mounds. Interior light needs a pass.
+**Remains.** Every crossing still has the same garland, cooler, sign and plant from the tower model. I cover the whiteboard, but the model should vary them.
 
 ## 10 Epiphany
 
-**Review.** Rooftops, shops, snow and a courthouse, ending with a list of names and the people on it walking out. It has the best ending of the five. The road there is busy, with many short objectives, and the breaches blur together by the third.
+**Review.** Two breaches, and they are opposites. You light the first and run from it. The second is not yours: you are holding a bar when something hits the wall from the other side, three times, and then it comes in on you. Going out through the hole they made is a small satisfaction. The ending is unchanged and still the best of the five.
 
-**Fixed.** Refitted to the finished Square. Breaches find walls by position, so a rebuild cannot break them. The awning no longer sets off fireworks. After the page, the player goes back in, opens the waiting room and counts everyone out.
+**Fixed.** The middle wall is already knocked through behind a blanket. The third is theirs. Two objectives fewer.
 
-**Remains.** Three breaches could be two. One novice run in eight fails.
+**Remains.** One novice run in eight stops where the bot jumps on a counter.
+
+## Supplies
+
+Loot that only existed to be pressed is gone: a poleaxe, a hunting rifle, one stick of dynamite and six medkits. With walk-over supplies a solo bot is nearly out of ammunition for 0 to 3% of a run.
 
 ## Requests
 
-- Simulation: people walking to a goal stop at low furniture they can see over. Tested routes work around it here, but every mission with freed people will meet it.
-- Vehicles: `assets/built/vehicles/parked.json` has no parked row within 75 m of the Square or Sewell Park, so neither mission uses parked cars yet.
-- City: a rubble pile for JC Kellam after the collapse, and more interior light.
+- Vegetation: keep a strip 12 m wide clear from the loading door at 567, 81 west to 546, 81.
+- Tower model: `office()` in `offices.mjs` draws the same whiteboard, garland, cooler, sign and plants on floors 2 to 10. Only floor 9, which nobody used, should have all of them.
+- Buildings: debris from the Strahan scoreboard, panel 276, is large and white. The theatre's flats break into pink chunks.
+- Simulation: never save a checkpoint while the whole party is down. I guard my own missions, but any timed objective can do it.
+- Sound: lights failing on `strahan/dark`, a drum on `stage/drum` and `drum/beat`, the ram on `ram/blow1` to `ram/through`, ropes and crank on `rig/*`. Ten new spoken lines have no recording yet.
+- Vehicles: rows near Sewell Park. The eight new cars by the Square are west of the trial, away from any fight.
 
 ## Changed outside `content/missions/06..10` and `tests/missions/b-*`
 
-- `src/client/stage/missions/06.ts`, `08.ts`, `09.ts`, `src/client/stage/venues.ts`, `src/client/stage/blocking.ts`
-- `tools/city/heroes/theatre-center/show.mjs`: both spotlights aim at the prop `spot` while it is active
-- `content/missions/SIGNALS.md`: sections 06 to 10
+- `src/client/stage`: `missions/06.ts` to `10.ts`, `missions/09-floors.ts` and `.json`, `venues.ts`, `blocking.ts`, `business.ts`
+- `content/missions/SIGNALS.md`, sections 06 to 10
+- `tests/stage/stage.test.ts`, one renamed objective, and `tools/bench/moments.mjs`, two

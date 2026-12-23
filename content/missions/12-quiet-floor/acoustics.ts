@@ -23,6 +23,9 @@ export function footsteps(c: MissionContext) {
     const speed = Math.hypot(p.velocity[0], p.velocity[2]);
     if (speed < 0.5) continue;
     const [x, y, z] = p.position;
+    // The east approach is open air. A partner running up the outside
+    // steps cannot ring a bell for someone already inside. Gunfire carries.
+    if (x > areas.gallery.center[0] && y < areas.commons.center[1]) continue;
     const tile =
       y <= 4.5 &&
       ['seal', 'mats', 'coffee', 'lift', 'desk'].some((key) => {

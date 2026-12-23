@@ -18,13 +18,17 @@ export interface Campaign {
 
 // Record the cues the earlier missions actually send. See their finish
 // actions. These flags are set on the winning timeline only.
-const returns: Partial<Record<string,keyof NonNullable<Campaign['freed']>>>={
-  'meal/load':'kitchen','stadium/encore':'stadium','front/coats':'court',
-  'rope/bank':'river','actors/rope':'theatre','stacks/safe':'binder',
+const returns: Partial<Record<string, keyof NonNullable<Campaign['freed']>>> = {
+  'meal/load': 'kitchen',
+  'stadium/encore': 'stadium',
+  'front/coats': 'court',
+  'rope/bank': 'river',
+  'actors/rope': 'theatre',
+  'stacks/safe': 'binder',
 };
 export function record(state: Campaign, signal: string): Campaign {
-  const place=Object.hasOwn(returns,signal)?returns[signal]:undefined;
-  if(place)return {...state,freed:{...state.freed,[place]:true}};
+  const place = Object.hasOwn(returns, signal) ? returns[signal] : undefined;
+  if (place) return { ...state, freed: { ...state.freed, [place]: true } };
   const [subject, result] = signal.split('/');
   if (
     (subject === 'pilgrims' || subject === 'redBoar' || subject === 'orsola' || subject === 'guild') &&
@@ -61,10 +65,10 @@ export async function missionFor(
   switch (id) {
     case '11-last-mile':
       return (await import('./11-last-mile/index.ts')).lastMile(campaign);
-    case '14-office-hours':
-      return (await import('./14-office-hours/index.ts')).officeHours(campaign);
-    case '15-first-day':
-      return (await import('./15-first-day/index.ts')).firstDay(campaign);
+    case '16-quad':
+      return (await import('./16-quad/index.ts')).officeHours(campaign);
+    case '16-first-day':
+      return (await import('./16-first-day/index.ts')).firstDay(campaign);
     default:
       return (await import('./index.ts')).loadMission(id);
   }

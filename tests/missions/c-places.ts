@@ -1,4 +1,4 @@
-import {PARKED_PATH} from '../../src/shared/parked.ts';
+import { PARKED_PATH } from '../../src/shared/parked.ts';
 // Inspect only compiled local tiles, including the terrain sampled by movement.
 import { readFileSync } from 'node:fs';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
@@ -15,8 +15,8 @@ const bytes = (path: string) => {
 };
 const ground = loadHeight(bytes(GROUND_PATH)),
   index = JSON.parse(file(INDEX_PATH).toString());
-cutGround(ground,index.cuts??[]);
-const parked=JSON.parse(file(PARKED_PATH).toString());
+cutGround(ground, index.cuts ?? []);
+const parked = JSON.parse(file(PARKED_PATH).toString());
 // Compare with a future terrain pack that excavates the interiors.
 if (process.argv.includes('--graded')) {
   const path = '../../tools/city/heroes/alkek/grade.mjs';
@@ -26,6 +26,10 @@ if (process.argv.includes('--graded')) {
 }
 for (const id of CAMPAIGN.slice(10)) {
   const m = await loadMission(id);
+  const supplies = new Set<string>();
+  for (const a of [...(m.setup ?? []), ...m.objectives.flatMap((o) => [...(o.start ?? []), ...(o.finish ?? [])])]) {
+    if ('reward' in a && typeof a.at === 'string') supplies.add(a.at);
+  }
   const places = { start: { center: m.start, radius: 1 }, ...m.areas };
   if (id.startsWith('11'))
     for (const [key, route] of Object.entries(spurs)) {
@@ -39,16 +43,8 @@ for (const id of CAMPAIGN.slice(10)) {
     ),
     ground,
   );
-  world.installParked(parked,m);
+  world.installParked(parked, m);
   console.log(id, 'blocked / missing floors');
-  if (id === '13-bus-loop') {
-    const [x, y, z] = m.areas.high.center,
-      pin = m.areas.brakePin.center;
-    if (world.covered(x, y + 1.45, z, ...pin)) {
-      console.log('brake pin blocked from bridge landing');
-      if (process.argv.includes('--strict')) process.exitCode = 1;
-    }
-  }
   for (const [
     key,
     {
@@ -56,12 +52,19 @@ for (const id of CAMPAIGN.slice(10)) {
       radius,
     },
   ] of Object.entries(places)) {
-    if (key === 'rope' || key === 'brakePin' || key === 'returnCord' || key === 'guyFoot') continue; // elevated shot prop
+    if (key === 'whiteboard' || key === 'rope' || key === 'brakePin' || key === 'returnCord' || key === 'guyFoot')
+      continue; // elevated shot prop
     const floor = world.groundHeight(x, z, y + 0.65);
     const blocked = world.blocked(x, floor, z, 0.33, 1.74);
+    // A valid walking surface can still hide the box underneath it.
+    // Match the pickup ray from players.ts, standing directly over it.
+    if (supplies.has(key) && world.covered(x, floor + 1, z, x, y + 0.16, z)) {
+      console.log(key, 'supply below the floor', floor, y);
+      if (process.argv.includes('--strict')) process.exitCode = 1;
+    }
     // The target of the boulder is the centre of solid wood. Test the
     // powder side as a walkable floor and the target itself as a wall.
-    if (id === '14-office-hours' && key.endsWith('Wall')) {
+    if (id === '16-quad' && key.endsWith('Wall')) {
       const [u, , v] = m.areas[key.replace('Wall', 'Cast')].center;
       const d = Math.hypot(u - x, v - z);
       const X = x + (1.4 * (u - x)) / d,

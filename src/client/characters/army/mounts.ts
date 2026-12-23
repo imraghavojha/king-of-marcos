@@ -1,3 +1,4 @@
+import { fitRider, reinTravel } from './rider.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Object3D } from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
@@ -8,7 +9,7 @@ import { bossLook, BOSSES, lookOf } from '../../../shared/look.ts';
 import { BONES, type MotionData } from './data.ts';
 import { Sample, bone, vectors, quaternions } from './rig.ts';
 import { beastKit } from './beasts.ts';
-import { dressUp, PartFlag, type Outfit } from './outfit.ts';
+import { dressUp, type Outfit } from './outfit.ts';
 import { bits, type Crowd } from './crowd.ts';
 import type { TextureCrowd } from './webgl.ts';
 import type { Support } from './support.ts';
@@ -27,6 +28,7 @@ const clamp = (n: number, limit = 1) => Math.max(-limit, Math.min(limit, n));
 const maxHealth = handling.horse.hp;
 const fullTurn = 2 * Math.PI;
 export interface Rider {
+  animator?: { pose: { p: Float32Array; q: Float32Array } };
   group: Object3D;
   mount: Object3D;
 }
@@ -34,10 +36,7 @@ export interface Rider {
 function tack(data: MotionData, seed: number) {
   const look = lookOf('cavalry', seed);
   look.mount!.barding = 'none';
-  const outfit = beastKit(dressUp(data, look), data, false);
-  const strap = outfit.parts.findIndex((p) => p.name === 'horse_tack');
-  if (strap >= 0) outfit.dress[strap] |= PartFlag.riderTack;
-  return outfit;
+  return beastKit(dressUp(data, look), data, false);
 }
 
 /** Sample a small number of player mounts on the CPU so the rider and tack use
@@ -45,6 +44,7 @@ function tack(data: MotionData, seed: number) {
 export class MountHorse {
   readonly position: Vec3 = [0, 0, 0];
   readonly rotation = new Quaternion();
+  readonly rider = { rise: 0, lean: 0.1, open: 0 };
   readonly correction = new Matrix4();
   readonly rows = new Float32Array(BONES * 12);
   readonly outfit: Outfit;
@@ -143,10 +143,10 @@ export class MountHorse {
       const w = this.damage++ % 3,
         at = 47 + w * 4,
         d = this.outfit.dress;
-      d[at] = bits(w % 2 ? 0.26 : -0.26);
-      d[at + 1] = bits(1.14 + w * 0.028);
-      d[at + 2] = bits(0.43 - w * 0.43);
-      d[at + 3] = bits(Math.min(0.35, 0.17 + (this.lastHealth - health) * 0.002));
+      d[at] = bits(w % 2 ? 0.34 : -0.344);
+      d[at + 1] = bits(1.22 + w * 0.03);
+      d[at + 2] = bits(0.56 - w * 0.51);
+      d[at + 3] = bits(Math.min(0.119, 0.072 + (this.lastHealth - health) * 0.00048));
       d[62] |= 1 << w;
       this.dirty = true;
     }
@@ -160,8 +160,8 @@ export class MountHorse {
     this.rear = speed > 3 || !this.alive ? 0 : Math.max(0, this.rear - dt);
     const gait = !this.alive
       ? this.offset > 0.5
-        ? 'death'
-        : 'death_b'
+        ? 'death_b'
+        : 'death'
       : this.rear
         ? 'rear'
         : this.speed < 0.16
@@ -201,6 +201,13 @@ export class MountHorse {
         this.dirty = true;
       }
     }
+    const running = Math.max(0, Math.min(1, (this.speed - 2) / 6));
+    const beat = 0.5 + 0.5 * Math.sin(fullTurn * (this.phase + 0.33));
+    const up = this.rear ? Math.min(1, cycle / 0.31, Math.max(0, (0.87 - cycle) / 0.31)) : 0;
+    const settle = Math.min(1, dt * 13);
+    this.rider.rise += ((0.016 + 0.044 * beat) * running - this.rider.rise) * settle;
+    this.rider.lean += (0.1 + (0.29 + 0.07 * beat) * running + up * 0.955 + 0.19 * this.air - this.rider.lean) * settle;
+    this.rider.open += (up - this.rider.open) * settle;
     this.solve(vy);
   }
 
@@ -247,11 +254,20 @@ export class MountHorse {
       }
       bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
     }
+    // The hands separate as the rider leans over the rising neck.
+    for (let i = 0; i < 2; i++) {
+      reinTravel(point, i ? 1 : -1, this.rider.open)
+        .applyQuaternion(g[30])
+        .add(p[30]);
+      bone(this.rows, (32 + i) * 12, g[30], point, rest[30], 1);
+    }
     // The player solver defines the static seat at (0,1.5,.06). Carry its
     // entire solved frame, including the weapon mount, with saddle joint 30.
     point.set(0, 1.5, 0.06).applyQuaternion(this.rotation).add(root.fromArray(this.position));
     base.compose(point, this.rotation, one).invert();
-    this.correction.compose(p[30], g[30], one).multiply(base);
+    // Seat above the leather, leaving room for the pelvis and the cantle.
+    point.set(0, 0.135, 0).applyQuaternion(g[30]).add(p[30]);
+    this.correction.compose(point, g[30], one).multiply(base);
   }
 
   draw(c: Crowd | undefined, gl: TextureCrowd | undefined, ctx: ClientContext, support: Support) {
@@ -373,6 +389,7 @@ export class Mounts {
       const horse = this.byId.get(state.vehicle),
         body = bodies.get(p.id);
       if (!horse || !body) continue;
+      fitRider(body, horse.rider.rise, horse.rider.lean, state.aiming, horse.rider.open);
       body.group.applyMatrix4(horse.correction);
       body.mount.applyMatrix4(horse.correction);
     }

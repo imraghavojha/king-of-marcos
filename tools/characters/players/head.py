@@ -181,13 +181,13 @@ def head_rigid(c):
     c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["head"]] = 1; return c
 
 
-def cap(h, color=(34, 42, 66), layer="indigo", tilt=7):
+def cap(h, color=(34, 42, 66), layer="indigo", tilt=1):
     """A soft washed baseball cap with a curved peak."""
-    seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 63, 71, 78, 84]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.15 + 6) for c in color)
+    seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 62, 69, 75, 80]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.15 + 6) for c in color)
 
     def off(t, q):
         front = max(0, np.cos(q)) ** 1.5; seam = (q * 6 / (2 * np.pi)) % 1; seam = min(seam, 1 - seam); slump = 0.0018 * np.sin(q * 5 + t * 6) * np.sin(t * 5 + 1) * np.sin(t)
-        return 0.0075 + 0.010 * front * np.exp(-((t - 0.95) / 0.42) ** 2) + 0.003 * np.sin(t) - 0.0015 * np.exp(-(seam / 0.03) ** 2) + slump - 0.0075 * smooth(1.0, 1.42, t)
+        return 0.0075 + 0.010 * front * np.exp(-((t - 0.95) / 0.42) ** 2) + 0.003 * np.sin(t) - 0.0015 * np.exp(-(seam / 0.03) ** 2) + slump - 0.0075 * smooth(1.0, 1.38, t)
     P, a = h.hood_of(rows, seg, off, o); P = (P - o) @ lean.T + o; c = outward(grid(P, close=True, mat=layer, slot=color, sharp=180), o); c.fold = 0.3; out.append(c); rim = P[-1]
     out.append(grid([rim, rim + (o - rim) * [0.035, 0, 0.035] + [0, 0.004, 0], rim + (o - rim) * [0.05, 0, 0.05] + [0, 0.022, 0]], close=True, mat="canvas", slot=(30, 32, 38), sharp=80))
     for k in range(6):
@@ -202,7 +202,7 @@ def cap(h, color=(34, 42, 66), layer="indigo", tilt=7):
     for u in (-0.10, 0.0, 0.08, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92, 1.0):
         row = []
         for q in ang:
-            p = at(rim, q); x = np.sin(q) / np.sin(ang[-1]); reach = 0.072 * np.sqrt(max(0, 1 - abs(x) ** 2.8)); k = max(u, 0); row.append(p + (o - p) * [1, 0, 1] * (0.06 if u < 0 else 0) + np.array([x * 0.003 * k, 0.003 + (0.004 if u < 0 else 0) - 0.014 * k - 0.017 * x * x * k ** 0.7, -reach * k]))
+            p = at(rim, q); x = np.sin(q) / np.sin(ang[-1]); reach = 0.066 * np.sqrt(max(0, 1 - abs(x) ** 2.8)); k = max(u, 0); row.append(p + (o - p) * [1, 0, 1] * (0.06 if u < 0 else 0) + np.array([x * 0.003 * k, 0.003 + (0.004 if u < 0 else 0) - -0.002 * k + 0.008 * k * k - 0.017 * x * x * k ** 0.7, -reach * k]))
         L.append(row)
     L = np.array(L); g = outward(grid(L, mat=layer, slot=color, sharp=60), L.mean((0, 1)) - [0, 0.2, 0]); out.append(thick(g, 0.003))
     for r in (3, 4, 5, 6, 7, 8):

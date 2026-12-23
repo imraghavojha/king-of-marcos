@@ -20,4 +20,6 @@ Start on the roof of the tower and go down while three engines take it apart abo
 
 **Quiet** · The last of a thermos, in the lid. **Memory** · The ranks look up, then run.
 
+**Floors** · Ten is where the Guild slept. Nine was never used. Eight is barricaded, with light only from the east. Seven is server racks and torn cables. Six took the stones: rubble, paper and open windows to the west. Five is where the standards are sewn, all red. Four is stores. Three is their hospital. Two is shored up and half sawn through. The things are in `09-floors.ts` on the stage side, their places come from `tests/missions/b-floors.ts`, and `floors.ts` opens the windows.
+
 **Fit** · Panel ranges in `stages.ts` are generated from the tower's `collapse.json` and a test checks they still match. The simulation shields anyone with a standing floor above them.

@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "square-kit"))
 import furnish as F  # noqa: E402
+import props as P  # noqa: E402
 import trades as T  # noqa: E402
 from block import Block, Lot, M, pi  # noqa: E402
 
@@ -83,6 +84,12 @@ g.roofstep("K", "T", 13.0)
 for k, l in L.items():
     g.place(l.title, *l.at(l.w * .5, 5.4 if k == "S" else 2.4), l.z, "room")
 g.place("Law office upstairs", *L["S"].at(7.8, 5.2), L["S"].z1, "room"); g.place("Counselling rooms, upstairs", *L["P"].at(4.9, 5.4), L["P"].z1, "room"); g.place("Loans, upstairs", *L["K"].at(3.6, 5.6), L["K"].z1, "room"); g.place("The Mark, stalls", *L["T"].at(8.0, 20.0), L["T"].z, "room")
-g.stand("planter", F.planter, 25.6, 15.4, 0, (2.6, .9, .5), "brick", w=2.6, d=.9); g.stand("bench", F.bench, 8.2, 15.2, 0, (1.8, .55, .95)); g.stand("bin", F.bin_, .4, 15.4, 0, (.6, .6, 1.0), "metalSheet")
+
 g.route("street to the law office upstairs", (20.85, 16.2, g.ground(20.85, 16.2)), (20.85, 10.0, .55), (20.6, 6.45, .55), (17.7, 6.45, .55), (17.7, -.6, .55), (16.4, -1.2, .55), (16.4, -11.0, .55), (13.9, -11.0, .55), (13.9, -3.2, 4.95), (13.9, -2.6, 4.95), (17.4, -2.6, 4.95), (17.4, 1.6, 4.95))
+# ---- the pavement
+g.beds(((25.4, 7.4, 3.0), (15.0, 7.5, 3.0), (3.9, 4.2, 2.6), (-6.9, 3.5, 2.2), (-17.4, 7.2, 2.2)))
+g.twinlamp(18.4, 7.6); g.twinlamp(-1.8, 7.6)
+g.edge(F.bench, 11.2, 7.2, pi, (1.8, .55, .95)); g.edge(P.bagbin, 9.9, 4.2, 0, (.6, .6, 1.1)); g.edge(P.newsbox, 1.7, 4.2, pi, (.46, .42, 1.2), body="paint#2f4a6a@0.4"); g.edge(P.newsbox, 1.1, 4.2, pi, (.46, .42, 1.2)); g.edge(P.loops, 21.6, 7.2, 0, (2.2, .8, .85), "railing"); g.edge(P.parking_sign, 6.0, 4.6, 0, (.1, .1, 2.35), "steelColumn"); g.edge(P.parking_sign, -3.4, 3.7, 0, (.1, .1, 2.35), "steelColumn")
+g.street_boards((("K", 4.9, ("Cash", "TODAY", "ASK US")), ("T", 8.2, ("Tonight", "THE", "TRIAL"))))
+g.hanging("S", 9.2, "ATTORNEYS", "paint#26302a@0.3", "paint#d9b45a", "serif"); g.hanging("P", 6.2, "COUNSELINK", "paint#3a5a52@0.3", "paint#e9e4d4", "serif", 2.72)
 g.save()

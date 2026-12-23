@@ -31,7 +31,7 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^cases\/rattle|^rack\/(creak|swing)|^cart\/squeal/, ['shelf.creak', 4]], [/^pullChain|^shootLatch/, ['chain', 1]], [/^rack\/fall/, ['shelf.fall', 7], ['plate.fall', 4, 0.15], ['break.wood', 3, 0.05]], [/^lane\/(roll|cart)|^camp\/cart|^rack\/roll|^quad\/wheels|^garage\/roll/, ['cart.pass', 0]],
   // 4
   [/^stadium\/dark/, ['light.clunk', 6, 0, FLAT]], [/^shutter\/|^market\/shutters|^shutters$/, ['shutter', 2]], [/^breaker$|^switch\/clack|^banks$|^stadium\/relay|^relay\/settle/, ['light.clunk', 2]],
-  [/^bank\/(west|north|south|east)/, ['floodlight', 0, 0, OPEN]], [/^stadium\/floodlights/, ['floodlight', 5, 0, FLAT], ['crowd.gasp', 0, 0.7, DUCT], ['crowd.roar', 0, 2.4, DUCT]],
+  [/^bank\/(west|north|south|east)/, ['floodlight', 3, 0.12, OPEN], ['crowd.gasp', -4, 0.7, DUCT]], [/^stadium\/floodlights/, ['floodlight', 6, 0.35, FLAT], ['floodlight', 3, 0.75, OPEN], ['floodlight', 4, 1.05, OPEN], ['floodlight', 6, 1.5, FLAT], ['crowd.gasp', 5, 2.0, DUCT], ['crowd.roar', 4, 3.4, DUCT]],
   [/^stadium\/panic/, ['crowd.break', 3, 0, DUCT]], [/^stadium\/(cheer|countdown)|^ring\/kneel/, ['crowd.roar', 1, 0, DUCT]], [/^stadium\/colour/, ['pa.feedback', -3, 0, DUCT], ['horn.household', 2, 0.8, DUCT]],
   [/^lists\/(break|split)|^lists$/, ['break.wood', 4], ['crowd.gasp', -2, 0.3, DUCT]], [/^lance\/sparks|^shield\/sparks|^king\/(guard|parry)/, ['blade.clash', 5]], [/^tilt\/(one|two|three|four|foul)/, ['horn.orsola', -2, 0, DUCT]],
   [/^horse\/|^horses\/|^tether\//, ['horse.neigh', 3]], [/^keys\/toss/, ['coins', 0]], [/^midnight/, ['buzzer', 2, 0, DUCT], ['crowd.roar', 3, 0.6, DUCT]], [/^touchOff|^lightFuse|^rack\/sparks|^garage\/fuse$|^powder\/hiss/, ['fuse', 3]],
@@ -45,6 +45,11 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^wick\/|^alkek\/dark/, ['lantern.snuff', 2]], [/^alkek\/bell/, ['bell.alarm', 6, 0, DUCT | URGENT]], [/^alkek\/(clapper|chain)|^silence/, ['chain', 0]], [/^alkek\/pen$|^alkek\/false/, ['quill', 6, 0, URGENT]], [/^alkek\/chair/, ['chair.roll', 5, 0, URGENT]], [/^alkek\/cough/, ['cough', 5, 0, URGENT]], [/^alkek\/pen-drops/, ['pen.drop', 6, 0, URGENT]],
   [/^alkek\/(pages|door-shuts)|^stacks\/pass/, ['page', 4]], [/^stacks\/domino/, ['shelf.fall', 3], ['book.fall', 3, 0.3], ['shelf.fall', 5, 0.6], ['book.fall', 4, 0.9], ['shelf.fall', 6, 1.3]], [/^stacks\/embers/, ['fire.catch', 0]],
   // 6 to 10
+  [/^bed\/drum|^stage\/drum|^play\/drum/, ['drum.household', 3, 0, OPEN]], [/^drum\/stops|^crowd\/scatter|^square\/scatter/, ['crowd.break', 1, 0, OPEN], ['shield.clack', 3, 0.3], ['shield.clack', 1, 0.8]], [/^square\/bell/, ['bell.church', 2, 0, DUCT], ['bell.church', 2, 2.6, DUCT], ['bell.church', 2, 5.2, DUCT], ['bell.church', 2, 7.8, DUCT]],
+  [/^interval\/bell/, ['coins', 0], ['bell.church', -18, 0.1]], [/^house\/restless/, ['crowd.murmur.large', -4]], [/^play\/deaths/, ['body.fall', -2], ['body.fall', -3, 0.6], ['body.fall', -2, 1.3], ['body.fall', -4, 1.7]], [/^fly\/fall/, ['cloth.snap', 2], ['shelf.fall', 4, 0.35]],
+  [/^weight\/land|^rig\/weight/, ['shelf.fall', 7], ['plate.fall', 4, 0.04], ['rubble.trickle', 0, 0.5]], [/^deck\/jam/, ['break.metal', 2], ['shelf.creak', 4, 0.3]], [/^trap\//, ['shelf.fall', 1]], [/^herald\/parry/, ['blade.clash', 5]], [/^pit\/dust|^kellam\/warn/, ['rubble.trickle', 2], ['shelf.creak', 5, 0.4]],
+  [/^stone\/loose|^sling$/, ['treb.release', -2, 0, OPEN]], [/^stone\/hit/, ['blast.boulder', 0, 0, OPEN], ['light.break', -4, 0.3]], [/^kellam\/fall/, ['collapse.start', 3, 0, OPEN], ['collapse.fall', 5, 0.7, OPEN], ['collapse.settle', 2, 4, OPEN]], [/^nine\/knock/, ['knock', 5, 0, URGENT], ['knock', 5, 0.5, URGENT], ['knock', 5, 1, URGENT]],
+  [/\/crack$|^lobby\/pillars/, ['break.masonry', 0], ['rubble.trickle', 2, 0.4]], [/^sling\/cut/, ['hook.bite', 3], ['break.wood', 2, 0.2]], [/^saloon\/glass/, ['supper', -2]], [/^ram\/blow/, ['ram.hit', 5], ['break.drywall', 2, 0.05], ['break.glass', -3, 0.3]], [/^ladder\/.*topple/, ['ladder.set', 4], ['splash.big', -8, 0.5]],
   [/^dam\/(groan|creak)/, ['collapse.start', 3, 0, OPEN]], [/^dam\/(leak|brace)/, ['break.wood', 0], ['splash.big', -4, 0.3]], [/^dam\/|^wave\/front/, ['dam.break', 6, 0, DUCT], ['break.wood', 6, 0.1], ['collapse.fall', 3, 0.5, OPEN]], [/^wave\/after|^court\/water/, ['splash.big', -3]],
   [/^wave\/birds/, ['crow', 6], ['crow', 4, 0.7]], [/^river\/sound/, ['collapse.far', -4, 0, OPEN]], [/^storm\/gutters/, ['splash.big', -12]], [/tower.*(fall|collapse|down|lean)|collapse/, ['collapse.start', 4, 0, OPEN], ['collapse.fall', 5, 1.6, OPEN], ['collapse.settle', 2, 5.5, OPEN]],
   [/^buzzer\//, ['buzzer', 2, 0, DUCT]], [/^board\/|^seats\/drop/, ['shelf.fall', 4], ['chairs', 2, 0.1]], [/^rollcall\/start|^host\/recall/, ['horn.household', 0, 0, OPEN]], [/^column\/|^bed\/column|^host\/(enters|leaves|turn|part|crossing)/, ['shield.clack', 2]],
@@ -60,7 +65,8 @@ const RULES: [RegExp, ...Hit[]][] = [
 ];
 /** Signals that change the place for good. */
 const CHANGES: Record<string, (s: Scene) => void> = {
-  'stadium/floodlights': (s) => { s.around.floodlights = true; },
+  'stadium/floodlights': (s) => { s.around.floodlights = true; s.cues.hush(1.9); },
+  'bank/westLow': (s) => s.cues.hush(0.5), 'bank/westHigh': (s) => s.cues.hush(0.5), 'bank/north': (s) => s.cues.hush(0.5), 'bank/south': (s) => s.cues.hush(0.5), 'bank/eastLow': (s) => s.cues.hush(0.5), 'bank/eastHigh': (s) => s.cues.hush(0.5),
   'sign/blackout': (s) => { s.around.neon = null; },
 };
 
@@ -73,17 +79,24 @@ export class Cues {
   private speech: Speech[] = [];
   private lines: Extract<SimEvent, { type: 'line' }>[] = [];
   private busy = 0;
+  private speakFrom = 0; private speakUntil = 0;
+  private hushFrom = 0; private hushUntil = 0;
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.speech = []; this.lines = []; this.busy = 0; }
+  reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = 0; }
+  /** How far everything else steps back right now, in decibels. */
+  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t >= this.speakFrom && t < this.speakUntil ? 7 : 0; }
+  /** The place holds its breath, so what comes next is heard. */
+  hush(seconds: number, wait = 0) { this.hushFrom = this.scene.mixer.now + wait; this.hushUntil = this.hushFrom + seconds; }
 
-  signal(name: string) {
-    CHANGES[name]?.(this.scene);
+  signal(name: string) { CHANGES[name]?.(this.scene); const hits = this.find(name); if (hits) this.ring(hits, this.where(name)); }
+  /** The same table for something whose place is already known. */
+  at(name: string, position: Vec3) { const hits = this.find(name); if (hits) this.ring(hits, position); }
+  private find(name: string) {
     let hits = this.known.get(name);
     if (hits === undefined) { const rule = RULES.find(([test]) => test.test(name)); this.known.set(name, (hits = rule ? (rule.slice(1) as Hit[]) : null)); }
-    if (!hits) return;
-    const [x, y, z] = this.where(name);
-    for (const [id, db = 0, wait = 0, flags = 0] of hits) this.scene.mixer.play(id, x, y, z, db, flags, 1, wait);
+    return hits;
   }
+  private ring(hits: Hit[], [x, y, z]: Vec3) { for (const [id, db = 0, wait = 0, flags = 0] of hits) this.scene.mixer.play(id, x, y, z, db, flags, 1, wait); }
 
   /** Where a signal happens: its prop, an area with the same name, the current goal, or beside the player. */
   private where(name: string): Vec3 {
@@ -115,12 +128,12 @@ export class Cues {
       const key = `line.${e.speaker}.${slug(e.id)}`;
       if (!bank.has(key)) continue;
       const [x, y, z] = at?.position ?? speaker?.position ?? [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
-      // Two people never talk over each other.
-      const wait = Math.max(0, this.busy - mixer.now);
-      const play = () => mixer.play(key, x, y, z, own ? -2 : 0, own ? FLAT : URGENT | NOW, 1, wait);
-      const length = play();
-      if (length) this.busy = mixer.now + length + 0.15;
-      else { this.busy = mixer.now + 0.3; void bank.decode(key).then(play); }
+      // Two people never talk over each other. The mixer waits for a line that is still being decoded.
+      const wait = Math.max(0, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
+      mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);
+      this.busy = mixer.now + wait + length + 0.15;
+      if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;
+      this.speakUntil = this.busy;
     }
     this.lines.length = 0;
     this.speech.length = 0;

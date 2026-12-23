@@ -2,6 +2,7 @@
 // tools/heavy.sh node --experimental-strip-types tools/city/heroes/square-kit/bake.mjs <slug> [on|off]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Color } from 'three';
+import { soften } from './soften.mjs';
 import { bakeProbes, conditions } from '../../../../src/client/render/bake.ts';
 import { buildHero } from '../../buildings/hero.ts';
 const [slug, only] = process.argv.slice(2), folder = new URL(`../${slug}/`, import.meta.url), t0 = Date.now();
@@ -21,6 +22,7 @@ const lights = JSON.parse(readFileSync(new URL('fixtures.json', folder))).lights
 for (const state of only ? [only] : ['off', 'on']) {
   const bytes = await bakeProbes({ triangles: new Float32Array(tri), albedo: new Float32Array(alb), bounds, ...conditions(6, 15.5, 'lightSnow'), spacing: [1.9, 1.75, 1.9], rays: 56, bounces: 4,
     lights: state === 'on' ? lights.map((l) => ({ position: l.position, candela: l.candela, radius: l.radius, direction: l.direction, angle: l.angle, color: new Color(l.color).toArray() })) : [] });
+  soften(bytes);
   writeFileSync(new URL(`${state}.bin`, folder), new Uint8Array(bytes));
   console.log(slug, state, tri.length / 9, 'triangles', lights.length, 'lights', Array.from(new Uint32Array(bytes, 8, 3)).join('x'), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

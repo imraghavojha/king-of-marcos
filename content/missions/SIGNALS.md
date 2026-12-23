@@ -156,76 +156,128 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | shootLatch | A shot shears the brass latch across the line. |
 | rack/fall | The overhead stock comes down over the Quartermaster. |
 | meal/load | Someone picks up the same paper parcel wrapped at supper. |
+| camp/silence | Nobody at the fires is talking. Then nobody is at the fires. |
+| horn | One horn, close, from behind. |
+| film/caught | The net, the ground, boots, dark. The players cannot act from here on. |
 
-## 04 · New Year
+## 04 · Gladiator
+
+Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the map. Signals can come in almost any order. After a checkpoint the mission repeats the ones that are still true.
 
 | Signal or prop | What the player sees |
 |---|---|
-| stadium/dark | Kill house and field lighting. Only the fires remain. |
-| shutter/lift | A concession shutter lifts to shin height. |
-| shadow/patrol | Shadows of boots cross the light below it. |
-| shutter/drop | The shutter drops after the last pair pass. |
-| fence/search | A moving lamp traces the outer fence. |
-| fence/gap | Draw the lamp away from a gap beside electrical. |
-| breaker | Pull the main handle in the electrical room. |
-| switch/hum | A small amber indicator comes on. |
-| stadium/relay | House fixtures light the empty tunnel in sequence. |
-| relay/arc | The contact bounces, throwing sparks against the cabinet. |
-| relay/settle | The amber indicator goes steady. |
-| banks | Turn the sideline switch towards the field. |
-| switch/clack | Six dark indicators appear beside the relay. |
-| bank/warm | A few white filaments come up over the pitch. |
-| bank/westLow | The west lower rake resolves into seated soldiers. |
-| bank/westHigh | The upper west bank catches the rising crowd. |
-| stadium/panic | The standing rows break for the exits. Sim poses drive the people. |
-| bank/north | Light the north entrance, the first rider's lane and the dogs. |
-| bank/south | Pick out the judges and their standards at the far end. |
-| bank/eastLow | Reveal the tether rail and the grooms. |
-| bank/eastHigh | Bring up the last tower and both displays. |
-| stadium/floodlights | Settle all six banks at full white and show 23:59. |
-| stadium/colour | Wash the turf maroon for the herald's call. |
-| ring/kneel | The witnesses kneel around the duel. |
-| flag/plant | The tournament standard goes into the near socket. |
-| flag/lean | A hook draws the cloth down towards the turf. |
-| flag/return | The standard springs upright and the witnesses part. |
-| keys/toss | A ring of keys lands just inside the lists. |
-| lists/close | Attendants close the side gap behind the competitors. |
-| tilt/one | The Champion lowers his lance for the southbound pass. |
-| tilt/two | The same rider turns to meet the return pass. |
-| tilt/three | A second horse enters as the Champion switches hands. |
-| tilt/four | Present the final lance alongside the driver's door. |
-| tilt/foul | The rider wheels towards the dismounted player. |
-| lists | The bumper catches a loose rail at midfield. |
-| lists/break | A rail snaps outwards and its pennon trails behind the truck. |
-| stadium/cheer | Standards rise over the boxes. |
-| pennant | A low flag runs along the windscreen on the return pass. |
-| flag/caught | The torn cloth hooks round a mirror. |
-| lists/split | A gap opens in the striped boards. |
-| lance/lower | The tip drops to door height. |
-| lance/sparks | A glancing hit scores a spark across the rider's shield. |
-| lists/foul | One more mounted escort cuts across the escape route. |
-| horse/loose | The Champion comes off his mount and the grooms run. |
-| tether/snap | The horse line parts starting at the end post. |
-| horses/turn | Loose horses turn towards the southern opening. |
-| horse/cut | The trailing strap is cut clear. |
-| wire/trail | A red lead snakes out of the crates towards the stand. |
-| aisle/flare | A red flare marks the foot of the east aisle. |
-| box/locked | The wire terminates at a latched firing box on the concourse. |
-| wire | Open the metal lid and bridge the contacts. |
-| wire/live | A small test lamp glows through the cover. |
-| box/open | The sprung cover snaps upright. |
-| wire/spool | The spool starts to unwind down the aisle. |
-| wire/snag | The line catches briefly on a seat. |
-| wire/free | The free end drops across the sideline. |
-| rack/roll | Roll the mortar bank out from the NYE crates. |
-| stadium/countdown | Start the ten-second clock on both boards. |
-| midnight | The Champion takes the field on foot, with the same face. |
-| rack/sparks | The exposed fuse spits red sparks beside the crates. |
-| shield/sparks | Strikes on the shield throw sparks towards the fuse. |
-| touchOff | Depress the field firing handle. |
-| lightFuse | A bullet lights the fuse at the case. |
-| stadium/salvo | Fire the low rack across the trap and bloom the first shells over the bowl. |
-| stadium/encore | Carry the maroon and gold bursts into the sky beyond the video boards. |
+| film/below | The room, the light through the seats, the tied hands. First tick only. |
+| film/tunnel | A player enters the tunnel after the gate has opened. |
+| moment/yield | The Champion kneels. The whole bowl goes quiet and looks at the king. |
+| moment/water | A boy with a bucket between rounds. |
+| below/roar | Dust jumps out of the ceiling. Somebody else's evening has ended. |
+| cut | The torn corner of a partition, bright from use. |
+| hands/free | The rope parts on the edge. |
+| hands/cut | The escort cuts it in the tunnel instead. |
+| bars | The cage door over the restroom. |
+| bars/rattle | It shakes on its chain. Three of these bring the guard. |
+| gate/opens | The cage door is taken away. |
+| back | Planks over the other door. |
+| back/open | They come off. |
+| farBars | The second cell. |
+| farBack | Its other door. It never opens. |
+| far/open | The people in it look out, and stay where they are. |
+| breaker | The stadium's main switch. |
+| breaker/pulled | The lever goes down. |
+| wire | The firing box at the top of the east aisle. |
+| wire/live | The midnight show is armed early. |
+| mastWinch | A drum and chain on a guy of the south-west mast. |
+| mast/loose | The ratchet lets go. |
+| valveA | The north sprinkler valve. |
+| valveB | The south sprinkler valve. |
+| sprinkler/a | Five heads come up out of the grass at the north end. |
+| sprinkler/b | And at the south end. |
+| striper | The line machine. |
+| striper/burst | It goes over in a cloud of white. |
+| cannon | The T-shirt cannon. |
+| cannon/fire | Three rolled shirts go over the lists into the west stand. |
+| horses/balk | The riders' horses refuse. |
+| gift0 | The first thing thrown in, while it is in the air. |
+| gift1 | The second. |
+| gift2 | The third. |
+| gift3 | The fourth. |
+| stadium/relay | House power on. |
+| stadium/floodlights | All four banks and both boards. |
+| stadium/dark | Everything off. |
+| stadium/cheer | Most of the stand on its feet at once. |
+| stadium/countdown | Ten seconds on the boards. |
+| stadium/salvo | The show, and midnight. |
+| stadium/encore | Somebody is out and the people are with them. |
+| crowd/roar | The players step into the light. |
+| crowd/cheer | One block likes what it saw. |
+| crowd/boo | Bread. |
+| crowd/bottles | Bottles. |
+| crowd/count | He is down. Everybody counts. |
+| crowd/turns | Three blocks stand up and look at their own marshals. |
+| marshal/0 | Two marshals of that block, north to south from 0 to 6, go under. |
+| stand/breach | Somebody has climbed into the seats. |
+| round/1 | Three men are pushed forward. |
+| round/2 | Horse, from the south tunnel. |
+| round/3 | The tower starts to roll. |
+| round/4 | The Champion. |
+| round/over | The stand sits down again. |
+| gate/west | More men from the west doors. |
+| hounds/loose | Dogs are sent into the passage where somebody is hiding. |
+| tower/rolls | The sheet comes off. |
+| tower/falls | It leans, then goes over to its right. |
+| tower/lands | Dust, planks, a hole in whatever was there. |
+| goalpost/north | The north post goes down. |
+| goalpost/south | The south post goes down. |
+| champion/enters | He rides in. |
+| champion/foot | He gets off and sends the horse away. |
+| champion/dead | Nobody makes a sound. |
+| champion/spared | He stands up again. |
+| cover/0 | A drain cover grinds aside behind somebody. |
+| dog/0 | A dog comes up on six metres of chain. |
+| cover/1 | The same for cover 1. |
+| dog/1 | A dog comes up on six metres of chain. |
+| cover/2 | The same for cover 2. |
+| dog/2 | A dog comes up on six metres of chain. |
+| cover/3 | The same for cover 3. |
+| dog/3 | A dog comes up on six metres of chain. |
+| cover/4 | The same for cover 4. |
+| dog/4 | A dog comes up on six metres of chain. |
+| cover/5 | The same for cover 5. |
+| dog/5 | A dog comes up on six metres of chain. |
+| door/0 | A rider out of the dark: south tunnel. |
+| door/1 | A rider out of the dark: west door north. |
+| door/2 | A rider out of the dark: west door south. |
+| door/3 | A rider out of the dark: north end. |
+| mood0 | Not a thing. Its x is the mood of block 0. |
+| mood1 | Not a thing. Its x is the mood of block 1. |
+| mood2 | Not a thing. Its x is the mood of block 2. |
+| mood3 | Not a thing. Its x is the mood of block 3. |
+| mood4 | Not a thing. Its x is the mood of block 4. |
+| mood5 | Not a thing. Its x is the mood of block 5. |
+| mood6 | Not a thing. Its x is the mood of block 6. |
+| moment/dragged | Somebody who had left is dropped at the tunnel mouth. |
+| king/leaves | The king gets up, looks at them, and goes up the aisle. |
+| king/press | He watches from behind the glass instead. |
+| king/gone | He has left already. Sent after a checkpoint. |
+| evening/breaks | It has stopped being a show. |
+| mast/falls | Thirty-eight metres of steel make up their mind. |
+| mast/lands | It lies down across the seats with its lamps on the grass. |
+| mast/down | It is down already. Sent after a checkpoint. |
+| marshal/1 | The same for block 1. |
+| marshal/2 | The same for block 2. |
+| marshal/3 | The same for block 3. |
+| marshal/4 | The same for block 4. |
+| marshal/5 | The same for block 5. |
+| marshal/6 | The same for block 6. |
+| break/breaker | It was the lights. |
+| break/show | It was an early show. |
+| break/box | It was the king's box. |
+| break/prisoners | It was the other prisoners. |
+| break/crowd | It was the crowd. |
+| break/champion | It was the end of the last fight. |
+| break/left | It was somebody walking out. |
+| break/mast | It was the mast. |
+| break/clock | It was midnight, with nobody having won. |
 
 ## 05 · Still Water
 
@@ -306,10 +358,16 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | court/sweep | A janitor pushes a wide broom through the straw, clearing the painted centre of the court. |
 | court/water | Paper cups go hand to hand along the front row. |
 | dock/ram | The barred door jumps in its frame and dust drops from the lintel. |
-| pins | Yellow pull pins hang from the folded western seats. |
-| seats/drop | Three sections of the western seating fold flat with everyone who was on them. |
+| pins | Yellow pull pins hang from the lower western rows, in reach of the aisle. |
+| seats/drop | The lower rows of the western seating fold flat with everyone who was on them. The upper rows stay. |
 | winch | The hanging scoreboard sways on one bright cable. |
-| board/fall | The scoreboard drops face down on centre court and its lamps go out one side at a time. |
+| board/fall | The scoreboard drops across centre court, crushes the soldiers' table and goes through the boards. |
+| board | Nothing by itself. Active while the fallen board is solid cover. |
+| strahan/dark | The arena lights go out one bank at a time. |
+| strahan/power | The arena lights come back. |
+| clock/start | The clock on the broken board blinks on at 1:20. It is the only light in the hall. |
+| clock/run | The clock starts to count down. |
+| buzzer/zero | The clock reaches zero and its horn sounds. The men on the court stop, look up and leave. |
 | dock/breaks | The goal post snaps and grey smoke rolls in at knee height. |
 | court/quiet | A nurse kneels between two rows of seats. Nobody speaks. |
 | court/ball | A ball rolls out from under the stand and stops against a shield. |
@@ -352,7 +410,11 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | wave/after | The river runs at its usual height, full of shields floating face up. |
 | rope/caught | A man in mail has one arm over a branch. The thrown line lands across it. |
 | rope/bank | He is pulled out on his knees and unbuckles his own sword. |
-| stage/drum | A drummer under the bandstand roof keeps the beat for the men who were cut off. |
+| stage/drum | A drum starts on the bandstand. Twenty-four tall shields close into a square round it. |
+| drum/beat | The whole square takes one pace toward the party, and opens for half a second as it does. |
+| drum/stops | The square comes apart. Shields drop in a ring, a third of the men kneel and the rest run. |
+| square | Nothing by itself. It marks the middle of the square. |
+| drift | The dam's timber lies along the east steps. Active while it is solid cover. |
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 
@@ -410,6 +472,24 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | script/page | The last page of the script is ruled for lines and has none. |
 | bridge/capes | The neighbours cross the west bridge in borrowed capes. |
 | bridge/coats | One of them hangs a cape on the rail and goes on in shirtsleeves. |
+| trap/nailed | Four planks are nailed over the west trap. The lamp crew keeps its light on the party. |
+| trap/crack | A sandbag lands on the planks and one of them splits. |
+| trap/broken | The planks go through and the way under the stage is open. |
+| rig/swing | The painted bridge lets go of the left wing, sweeps low across the back of the stage and is hauled back. |
+| rig/deck | The turntable runs up to full speed for five seconds. |
+| rig/weight | The weight that hangs over the follow spot drops. |
+| act/bridge | The Herald crosses and recrosses on a rolling painted bridge, reading. |
+| bridge/rolls | The bridge truck rolls out of the wing with the Herald on it. |
+| bridge/hitn | The hanging bridge hits the rolling one. |
+| bridge/over | The rolling bridge tips him onto the turntable. |
+| act/curtain | The Herald walks down front to finish the play himself. The curtain hangs over him on three lit ties. |
+| tie/0 | One tie of the curtain, lit, with a rag on it. |
+| tie/1 | One tie of the curtain, lit, with a rag on it. |
+| tie/2 | One tie of the curtain, lit, with a rag on it. |
+| tie/cut | A third of the curtain sags. |
+| house/gasp | The house draws its breath as he climbs back out of the trap. |
+| truck | Nothing by itself. It marks the rolling bridge. |
+| patch | Fresh planks lie over the broken trap. Active while they carry weight. |
 
 ## 09 · Top Down
 
@@ -422,7 +502,7 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | kellam/warn/n | Dust falls from the ceiling of the floor that goes next, for stages 0 to 6. |
 | kellam/fall/n | That part of the tower drops past the windows. Both stairwells stay. |
 | banquet/set | Forty places are laid for a dinner that was not held. |
-| ten/lamps | Desk lamps are still on across the tenth floor. |
+| ten/lamps | The tenth floor is where the Guild slept: cots, boots and coats, sheets over the windows, daylight from the west. |
 | nine/knock | Someone knocks three times on the other side of a door. |
 | guard/thermos | The night guard pours the last of a thermos into its lid and offers it. |
 | guard/keys | He tries four keys before the right one. |
@@ -455,12 +535,8 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | ladder/alley/topple | The ladder slides away down the alley wall behind the last person. |
 | street/mantlets | Timber screens roll across both ends of the street. |
 | wall/1 | A powder charge is packed into a gap in the party wall, its fuse hanging loose. |
-| wall/2 | A second charge sits behind the saloon's fallen shelves. |
-| wall/3 | The last charge is wedged under the taproom's back shelf. |
 | wall/fuse | The fuse spits and burns toward the wall. |
 | wall/dust1 | Brick spills into the saloon. |
-| wall/dust2 | Bottles fall from the taproom shelves as the wall opens. |
-| wall/dust3 | Plaster drops in one sheet and shows the pub beyond. |
 | saloon/jukebox | A jukebox lights up with nobody near it. |
 | saloon/glass | A row of hanging glasses rings. |
 | pub/blanket | Someone puts a tablecloth round the woman's shoulders. |
@@ -473,6 +549,10 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | court/door | Ten people stand up from the benches at once. |
 | court/steps | The freed people come out of the north door in ones and twos and stop at the snow. |
 | freed/square | Shop lights come on around the Square one at a time. |
+| ram/blow1 | Something hits the party wall from the next room. Plaster jumps off it and a crack opens. |
+| ram/blow2 | A second blow, and bottles fall. The crack climbs. |
+| ram/blow3 | A third. Light shows through. |
+| ram/through | The wall comes in on the player's side with men behind it. |
 
 ## 11 · Last Mile
 
@@ -560,64 +640,33 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 
 | Signal or prop | What the player sees |
 |---|---|
-| short-ramp | The outside ramp latch lifts. |
-| queue/side-ramp | A folded wheelchair opens at the ramp. |
-| queue/chairs-board | The chair wheels lock in the bus bay. |
-| queue/main-stair | A student points up the vaulted stair. |
-| queue/past-desk | A row leaves the counter. |
-| queue/past-vault | The first hands catch the stair rail. |
-| queue/past-link | People file into the space between the ballrooms. |
-| queue/knock | A passenger taps on the glass of the next shelter. |
-| ballroom/chairs-fold | Rows of red chairs fold in succession. |
-| queue/bays | The ballroom party takes the road side of the hall. |
-| queue/past-ballroom | A chair wedges the ballroom door open. |
-| queue/past-dock | Umbrellas go up at the garage entrance. |
-| queue/past-awning | The first umbrella folds under the shelter. |
-| queue/past-stop | The line curves around the stop sign. |
-| queue/past-box | A driver removes the last orange cone. |
-| queue/past-curb | The last pair reaches the volunteer behind the coach. |
-| queue/past-ramp | Passenger hands pass a chair up the ramp. |
-| garage/creak | A siege tower leans heavily into its first turn. |
-| garage/picks | Chips jump from a concrete pier below the deck. |
-| garage/fuse | A low spark races toward a powder keg. |
-| sprinkler | A red sprinkler valve turns. |
-| garage/fuses-soaked | Sprinklers swamp the powder. |
-| garage/clear | The smoke clears under the first ramp. |
-| garage/ramp-lost | A shutter buckles over the failed route. |
-| queue/walk-around | The driver redirects the line to the bend. |
-| garage/ladders | Ladder hooks rake the upper parapet. |
-| tower/alongside | A timber bridge unfolds toward the top landing. |
-| wheel-stop | A bolt on the tower's top rail releases the brake cable running to the axle. |
-| garage/axle | The leading axle drops sideways. |
-| tower/falls | The timber box lists away from the garage. |
-| tower/bridge-down | The assault bridge lands hard across the gap. |
-| garage/shut | The steel fire shutter falls across the landing. |
-| garage/flood-line | Brown water creeps over the bottom of the lift cage. |
-| garage/cable | A steel line goes slack near the switchback. |
-| garage/trickle | Water runs down the concrete ramp. |
-| garage/grille | Branches block a floor drain. |
-| garage/surge | The blockage clears and the water recedes. |
-| garage/winch | A geared drum turns in reverse. |
-| garage/roll-back | The counterweight settles beside the second landing. |
-| garage/stranded | A chair waits by the broken platform lift. |
-| queue/past-winch | The wheelchair clears the drum. |
-| queue/past-counterweight | A passenger ducks the cable. |
-| queue/past-cable | The chair rolls under the raised cable. |
-| queue/past-switchback | The chair turns on the landing. |
-| queue/jackson | The last line emerges opposite the residence hall. |
-| queue/past-pit | A hand tests the lower railing. |
-| queue/past-north | A driver waves the passengers across the bus lane. |
-| queue/past-terrace | The last umbrella vanishes inside. |
-| queue/empty-chair | One empty seat remains by the front. |
-| queue/aboard | The last heads settle below the windows as the coach doors close. |
-| queue/ramp-folds | The ramp folds back under the doors. |
-| queue/transfer | The relief coach flashes its lights. |
-| bus/wipers | Wipers sweep the rain aside on the bend. |
-| bus/seats-fold | The front seats click upright. |
-| bus/loop | A hand wipes a clear spot in the rear window of the first coach. |
-| bus/relief | Passengers settle into the relief coach. |
+| film/rain | The Mall in the rain, the bus with its hazards on, four people from behind. |
+| film/counted | The bus under Tower Hall, lit floors, the lobby through the door. |
+| bus/horn | Three short blasts from the loop, heard from anywhere on the Mall. |
+| bus/lamps | Hazard lamps and the driver waving beside the front door. |
+| found/ballroom | Nine people get up from the ballroom floor. |
+| found/jackson | Five people leave the room on the second floor of Jackson. |
+| found/deck | Four people leave a car on the top deck. |
+| queue/ballroom | They join the line along the kerb. |
+| queue/jackson | They join the line along the kerb. |
+| queue/deck | They join the line along the kerb. |
+| queue/down | Everybody in the line drops. A second later the arrows land around it. |
+| tower/creak | The siege tower turns onto Student Center Drive. |
+| tower/bridge | Its bridge falls on the top deck. |
+| hook | The bus's tow hook lies on the road in front of it. |
+| hook/taken | Somebody picks it up. |
+| leg | The tower's front leg, once the hook is in hand. |
+| hook/on | The hook hangs in the timber. |
+| hook/taut | The cable lifts off the road. |
+| pin | The iron pin that holds the bridge, in plain view from the top deck. |
+| pin/out | It flies out. |
+| tower/falls | The tower leans away from the garage and does not stop. |
+| tower/lands | Timber and dust across the loop. |
+| bus/go | Lamps off, engine, everybody inside. |
+| bus/doors | The doors fold shut. |
+| bus/loop | The bus stands at Tower Hall. |
 
-## 14 · Office Hours
+## 16-quad · The Quad
 
 | Signal or prop | What the player sees |
 |---|---|
@@ -662,7 +711,7 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | cloth/opens | The two files part for prisoners. |
 | quad/four-empty-poles | Four poles stand above the last flight without colours. |
 
-## 15 · First Day of Class
+## 16-first-day · First Day of Class
 
 | Signal or prop | What the player sees |
 |---|---|
@@ -726,5 +775,5 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | class/backpack | A new student catches a strap on the folding door. |
 | class/crossing | She looks back down the hill and waves to the driver. |
 | class/door | The door swings inward and a hand holds it there. |
-| class/chairs | People make space in the back row of classroom 201. |
+| class/chairs | People make space in the front row of classroom 201. The roofline from the crossing is drawn on the whiteboard. |
 | class/bag-under-chair | A bag slides under the chair and someone takes the empty seat. |

@@ -5,7 +5,10 @@ export type Engine = 'trebuchet' | 'ballista' | 'ram' | 'siegeTower' | 'mantlet'
 export interface Area {
   center: Vec3;
   radius: number;
+  /** Half the height range around center y. Omitted: every storey. */
   height?: number;
+  /** Outline as [x, z] corners. Center and radius must then enclose it. Use polygon() from region.ts. */
+  points?: readonly (readonly [number, number])[];
 }
 export type { Contingent } from '../shared/look.ts';
 export interface Encounter {
@@ -29,6 +32,8 @@ export interface Prop {
   phase?: string;
   bossIn?: string;
   repeat?: boolean;
+  /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
+  work?: number;
   actions: Action[];
 }
 export interface BossPhase {
@@ -37,7 +42,7 @@ export interface BossPhase {
   blocked?: Action[];
   finish?: Action[];
 }
-export type TrucePose = 'sit' | 'eat' | 'guard' | 'work' | 'talk' | 'spectate' | 'flee';
+export type TrucePose = 'sit' | 'eat' | 'guard' | 'work' | 'talk' | 'spectate' | 'flee' | 'patrol';
 export type Posture = 'lowered' | 'aim' | 'fire' | 'melee' | 'reload';
 export type BossRole = 'mounted' | 'foot';
 export type PersonKind = 'neighbour' | 'prisoner' | 'student' | 'wounded';
@@ -56,6 +61,8 @@ export interface Spawn {
   fixed?: boolean;
   passive?: boolean;
   group?: string;
+  /** Acts, for men with a pose: all of them join in when one is hurt, or also when they see or hear a player. */
+  wakes?: 'hurt' | 'seen';
 }
 export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
@@ -66,7 +73,8 @@ export type Action =
   | { moveProp: string; at: Vec3 | string }
   | { target: Vec3 | string | null }
   | { retire: number }
-  | { group: string; pose: TrucePose | 'join' }
+  /** join: up and into the fight. resume (acts): back to what the population was doing before. */
+  | { group: string; pose: TrucePose | 'join' | 'resume' }
   | { boss: Boss; role: BossRole; at?: Vec3 | string }
   | { ladder: string | number; state: 'disable' | 'topple' | 'enable' }
   | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string }
@@ -85,6 +93,8 @@ export type Action =
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo'; at: Vec3 | string }
   | { alert: boolean }
   | { signal: string }
+  /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
   | { checkpoint: true }
   | { goto: string };
 export interface Trigger {
@@ -119,6 +129,18 @@ export interface MissionContext {
   noise: number;
   bossHealth: number;
   phase: string;
+  /** Living men of a group, awake or not. Use this in acts. remaining() leaves out everybody who is posed. */
+  alive(group?: string): number;
+  /** Somebody in the population has noticed a player during this act. */
+  readonly seen: boolean;
+  /** 0 calm to 1 overwhelmed, for the player who has it worst. */
+  readonly intensity: number;
+  /** A living player within this many metres, on the same storey. */
+  near(at: string | Vec3, radius: number): PlayerState | undefined;
+  /** A living player who looks at a place with a clear line to it. */
+  looks(at: string | Vec3, distance: number): PlayerState | undefined;
+  /** Progress of a prop with `work`, 0 to 1. */
+  work(prop: string): number;
   used(id: string): boolean;
   inside(area: string): boolean;
   remaining(group?: string): number;
@@ -152,16 +174,85 @@ export interface Objective {
   phases?: BossPhase[];
   update?(ctx: MissionContext): void;
 }
+type Place = Vec3 | string;
+/** Men who live in an act's region and do something before they notice anybody. */
+export interface Group {
+  /** Name for ctx.alive(id) and { group: id, pose: 'join' }. */
+  id?: string;
+  kind: 'patrol' | 'camp' | 'guard' | 'looters' | 'stragglers' | 'prisoners' | 'horses';
+  /** An area to be somewhere in, or an exact point. Omitted: anywhere in the region. */
+  at?: Place;
+  /** How many such groups. Default 1. */
+  groups?: number;
+  /** Men in each group: for one player, or a list for one to four players. */
+  count?: number | readonly number[];
+  units?: UnitId[];
+  contingent?: Contingent;
+  /** What they do. Each kind has its own default. */
+  pose?: TrucePose;
+  /** Patrols only. Omitted: a round trip nearby. */
+  route?: Place[];
+  yaw?: number;
+  /** Fights only when hurt, alerted, or told to join. */
+  calm?: boolean;
+}
+/** Settings for the director. All of them have defaults. */
+export interface Pressure {
+  /** Most men awake at once for one player. Default 14. */
+  limit?: number;
+  /** Seconds of rest after a peak. Default [25, 45]. */
+  rest?: [number, number];
+  /** Groups to draw from. Default: all combinations, the mission's contingent first. */
+  mix?: Encounter[];
+}
+/** Something that can happen in an act. Beats know nothing of each other. */
+export interface Beat {
+  id: string;
+  when(ctx: MissionContext): boolean;
+  actions: Action[];
+  /** False: runs again each time the condition becomes true again. */
+  once?: boolean;
+  /** Seconds that must have passed since any other beat. */
+  gap?: number;
+}
+export interface Act {
+  id: string;
+  /** At most four words, shown once. */
+  goal?: string;
+  /** Names from Mission.areas. Together they are all the ground of this act. */
+  region: string[];
+  /** The thing in the world that is the goal. It may move. */
+  beacon: Place | ((ctx: MissionContext) => Place | null);
+  /** Runs once when the act becomes current. Must be safe from any state. */
+  arrive?: Action[];
+  /** The state this act would have left behind. Runs instead when players skip the rest of it. */
+  settle?: Action[];
+  population?: Group[];
+  /** No director and no filling up of empty streets until { director: true }. */
+  quiet?: boolean;
+  pressure?: Pressure;
+  beats?: Beat[];
+  /** Called after 45 s without progress, and every 45 s after that. */
+  nudge?(ctx: MissionContext): Action[] | undefined;
+  /** A fact about the world, never about what happened before. */
+  done(ctx: MissionContext): boolean;
+}
 export interface Mission {
+  /** Replaces objectives, which must then be empty. */
+  acts?: Act[];
   heroSets?: import('../shared/city.ts').HeroSets;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;
+  /** A place of their own for each player, in joining order. Others use start. */
+  starts?: Vec3[];
   yaw?: number;
   areas: Record<string, Area>;
   setup?: Action[];
   objectives: Objective[];
   weapons?: WeaponId[];
+  /** False: whoever goes down has only what he carried, no pistol out of nowhere. */
+  sidearm?: boolean;
   props?: Prop[];
   director?: Director;
   contingent?: Contingent;

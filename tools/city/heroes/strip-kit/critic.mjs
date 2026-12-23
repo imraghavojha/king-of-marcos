@@ -5,7 +5,7 @@ const root = 'tools/city/heroes/strip-kit';
 const lens = JSON.parse(readFileSync('refs/review/art/CAMERAS.json'));
 const water = JSON.parse(readFileSync(root + '/water-views.json'));
 const campaign = ['S01', 'S02', 'I05', 'R09', 'S03', 'S04', 'S05', 'R15', 'S06', 'S07', 'S08'];
-const pass = process.argv[2] || 'final';
+const pass = process.argv[2] || 'daylight';
 const folder = 'refs/shots/strip/critic/' + pass;
 mkdirSync(folder, { recursive: true });
 const views = [];

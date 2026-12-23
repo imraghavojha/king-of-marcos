@@ -10,7 +10,7 @@ import type { ClientContext } from '../../core/context.ts';
 
 // Winter turf, rye, oak duff, caliche, alluvium, verge, red cut, shelf,
 // asphalt, poured walk, campus aggregate, ballast, wood, steel, water, tile.
-const colours = [0xab995e,0x648041,0x75603e,0xb79c75,0x67533d,0x959051,0xa76443,0xbcae92,
+const colours = [0xab995e,0x65723f,0x75603e,0xb79c75,0x67533d,0x959051,0xa76443,0xbcae92,
   0x52514e,0xb7afa2,0xb7896d,0x796e68,0x736454,0x666563,0x467972,0xb8a691];
 const farPalette=colours.map(c=>new T.Color(c));
 const palette = Uint32Array.from(colours,c=>0xff000000|((c&255)<<16)|(c&0xff00)|(c>>16));
@@ -76,17 +76,24 @@ export class Land {
     const paint=mask.b.smoothstep(.36,.69).mul(hard.select(1,0));
     const yellow=mask.g.mul(paint).smoothstep(.008,.021);
     const coverage=mask.r.mul(255/64).clamp();
-    const code=mask.g.mul(255/42).div(hard.select(1,coverage.max(.05))).round();
+    const code=mask.g.mul(255/42).round();
     const soft=hard.select(0,1);
-    const terrainId=code.equal(5).select(0,code.min(4));
+    const stain=texture(this.detail.macro,p.mul(.052));
+    const wear=texture(this.detail.macro,p.mul(.311));
+    // Blend weights rather than layer numbers. Only classes present on
+    // this triangle can win. Break up ties at the scale of loose stones.
+    const weights=attribute('soilWeights','vec4').mul(wear.mul(.5).add(.75));
+    const lo=weights.x.max(weights.y),hi=weights.z.max(weights.w);
+    const soilId=lo.greaterThanEqual(hi).select(
+      weights.x.greaterThanEqual(weights.y).select(1,2),
+      weights.z.greaterThanEqual(weights.w).select(3,4));
+    const terrainId=coverage.greaterThan(.02).select(soilId,0);
     const hardId=mix(code.min(5).add(5),float(11),code.greaterThan(4.5).select(1,0));
     const wetBed=hardId.equal(11).and(hard).select(1,0);
     const baseId=hard.select(paint.greaterThan(.1).select(5,hardId),terrainId);
     const brick=asClass(baseId,7);
     const walk=asClass(baseId,6);
     const asphalt=asClass(baseId,5);
-    const stain=texture(this.detail.macro,p.mul(.052));
-    const wear=texture(this.detail.macro,p.mul(.311));
     const rotated=vec2(p.x.sub(p.y.mul(.14)),p.y.add(p.x.mul(.14)));
     const band=rotated.x.div(7.2).fract().sub(.5).abs().smoothstep(.455,.46);
     const inlay=brick.mul(band);
@@ -115,8 +122,12 @@ export class Land {
     const fringe=soil.mul(turf).max(soft.mul(blended.oneMinus()).mul(terrainId.greaterThan(.5).select(1,0)));
     const relief=mix(tex.n,ground.n,fringe);
     const albedo=mix(tex.c.rgb,ground.c.rgb,fringe);
-    const rye=hard.select(0,code.equal(5).select(blended,0));
-    const palette=mix(vec3(1),vec3(.4,1.13,.47),rye)
+    // At the scan midpoint (0.337, 0.242, 0.091) this produces the
+    // olive midpoint of the grass blades, about (0.13, 0.17, 0.05).
+    // The coverage ramp spans 1.6 m of a two-metre survey cell.
+    const rye=soft.mul(mask.g.add(overhang).smoothstep(.10,.90));
+    const olive=mix(vec3(.42,.65,.53),vec3(.35,.75,.57),stain.a);
+    const palette=mix(vec3(1),olive,rye)
       .mul(mix(vec3(1),vec3(1.12,.81,.665),brick.mul(float(1).sub(band))));
     const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
     const wheel=mask.b.mul(8).clamp().mul(float(1).sub(paint)).mul(asphalt).mul(stain.a.smoothstep(.12,.5)).mul(tar.oneMinus());
@@ -147,7 +158,7 @@ export class Land {
   }
 
   private build(x:number,z:number,size:number,quad=false) {
-    const g=new T.BufferGeometry(), a=[],index=[],morph=[],uvs=[],basin=[],distant=[];
+    const g=new T.BufferGeometry(), a=[],index=[],morph=[],uvs=[],basin=[],distant=[],weights=[];
     const tile=this.tile,N=tile/2,s=size/N,h=this.h;
     // Sub-kerb amplitude. Only lift points surrounded by turf. Sample
     // the same relief for the coarse diagonal to avoid LOD cracks.
@@ -169,7 +180,9 @@ export class Land {
       const ax=Math.min(g0.width-1,Math.max(0,Math.round((u-g0.x)*.5)));
       const az=Math.min(g0.height-1,Math.max(0,Math.round((v-g0.z)*.5)));
       const idx=ax+az*g0.width,tone=Math.min((g0.width>>2)-1,ax>>2)+Math.min((g0.height>>2)-1,az>>2)*(g0.width>>2);
-      const rgb=farPalette[h.cover[idx]];
+      const id=h.cover[idx];
+      const rgb=farPalette[id];
+      if(size===tile)weights.push(id===2?255:0,id===3||id===6?255:0,id===4?255:0,id===7?255:0);
       distant.push(rgb.r,rgb.g,rgb.b);
       basin.push(this.lows[idx]/255,this.tone[tone]/255);
       a.push(u,y,v); morph.push(coarse-y,size);
@@ -180,6 +193,7 @@ export class Land {
     g.setAttribute('position',new T.Float32BufferAttribute(a,3));
     g.setAttribute('morph',new T.Float32BufferAttribute(morph,2));
     g.setAttribute('climate',new T.Float32BufferAttribute(basin,2));
+    if(size===tile)g.setAttribute('soilWeights',new T.Uint8BufferAttribute(weights,4,true));
     g.setAttribute('distant',new T.Float32BufferAttribute(distant,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
     g.setIndex(index); g.computeVertexNormals(); g.computeBoundingSphere();

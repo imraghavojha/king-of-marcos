@@ -1,6 +1,7 @@
 // Pictures of real missions. Plays each one with its own pilot to a few chosen moments, stops time there and photographs what the
 // player would see, with all ten modules loaded.
 // node tools/bench/moments.mjs --missions 1,4,12 --tier high --out refs/shots/render/missions [--size 1600x900] [--seed 1] [--only start]
+//   --set rooms        The dark rooms of missions 9 and 10 instead of the usual moments.
 //   --ask "expression"  Prints its value at every picture. `game`, `render` (window.__render) and `ctx` are in scope.
 //   --vary list.json   [{ "name": "a", "eval": "...", "undo": "..." }]  Extra pictures of the same instant with something changed.
 import { mkdir, readFile } from 'node:fs/promises';
@@ -14,18 +15,23 @@ const MOMENTS = {
   '03-dine-in': [['Pass under the neon', 9], ['Stay for supper', 12]],
   '04-new-year': [['Watch the west stand', 16, 9], ['Ride the lists', 4, 9]],
   '05-still-water': [['Pass the reeds', 12], ['Drift past the patrol', 16]],
-  '06-home-court': [['Watch the roll call', 14], ['Hold the west side', 22]],
+  '06-home-court': [['Watch the roll call', 14], ['Hold behind the scoreboard', 22]],
   '07-high-water': [['Clear the lower bridge', 8], ['Hold the west bank', 24]],
   '08-command-performance': [['Watch the play', 18], ['Survive the first act', 16]],
   '09-top-down': [['Cross the banquet hall', 8], ['Hold the crossing', 18]],
   '10-epiphany': [['Hear the trial', 10], ['Break up the trial', 22]],
   '11-last-mile': [['Drive to the kitchens', 22], ['Reach the Square', 20]],
-  '12-quiet-floor': [['Save the last binder', 4], ['Get the monks out', 8]],
-  '13-bus-loop': [['Release the ballroom doors', 2], ['Break the siege tower', 12]],
-  '14-office-hours': [['Bring the tower around', 40], ['Face the remaining captains', 8]],
-  '15-first-day': [['Pass the drawn bows', 22], ['Finish the climb', 6]],
+  '12-quiet-floor': [['Cross the third floor', 4], ['Cross the study', 5]],
+  '13-bus-loop': [['queue', 20], ['tower', 12]],
+  '16-quad': [['Bring the tower around', 40], ['Face the remaining captains', 8]],
+  '16-first-day': [['Pass the drawn bows', 22], ['Finish the climb', 6]],
 };
 
+/** Rooms that were too dark once. `--set rooms` photographs these instead. */
+const ROOMS = {
+  '09-top-down': [['Cross the banquet hall', 36], ['Clear the tenth floor', 3], ['Hold the crossing', 7]],
+  '10-epiphany': [['Search the saloon', 1], ['Search the saloon', 21], ['Fight across the bar', 4], ['Hold the last room', 3]],
+};
 const args = arguments_(), ids = Object.keys(MOMENTS);
 const chosen = args.missions ? args.missions.split(',').map((n) => ids[Number(n) - 1]) : ids;
 const tier = args.tier ?? 'high', out = args.out ?? 'refs/shots/render/missions', vary = args.vary ? JSON.parse(await readFile(args.vary, 'utf8')) : [];
@@ -93,7 +99,7 @@ for (const [turn, id] of chosen.entries()) {
     const notes = [];
     if (args.only !== 'start') {
       await page.evaluate(prepare, { id, seed: Number(args.seed ?? (id.startsWith('02') ? 2 : 1)) });
-      for (const [index, [objective, seconds, settle]] of MOMENTS[id].entries()) {
+      for (const [index, [objective, seconds, settle]] of (args.set === 'rooms' ? ROOMS : MOMENTS)[id].entries()) {
         const at = await page.evaluate(([o, s]) => window.__play(o, s), [objective, seconds]);
         if (!at.ok) { failed = true; notes.push(`${objective}: ${at.why}`); break; }
         notes.push(`${objective} ${(at.ticks / 30).toFixed(0)}s ${at.weather} ${at.hour?.toFixed?.(2)} at ${at.camera} yaw ${at.yaw}, ${at.soldiers} soldiers`);

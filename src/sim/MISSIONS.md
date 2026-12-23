@@ -1,4 +1,84 @@
-# Authoring a mission
+# Missions made of acts
+
+New missions are written this way. The older chapters below describe `objectives` and stay until the last mission is converted. Actions, props, people and vehicles are the same in both.
+
+```ts
+import type { Mission } from '../../../src/sim/mission.ts';
+import { polygon } from '../../../src/sim/region.ts';
+
+export default {
+  id: 'example', start: [0, 3, 0], objectives: [],
+  weapons: [], // Empty hands. Guns are { reward: 'huntingRifle', at } in the world.
+  areas: {
+    flat: { center: [0, 4, 0], radius: 8, height: 1.4 },
+    yard: polygon([[-40, -90], [40, -90], [40, -9], [-40, -9]], 0, 3),
+    stairs: { center: [0, 3, -5], radius: 1 },
+    cab: { center: [6, 0, -30], radius: 2 },
+    gate: { center: [0, 0, -80], radius: 5 },
+  },
+  setup: [{ vehicle: 'pickup', at: [6, 0, -32], tag: 'truck' }],
+  props: [{ id: 'engine', at: 'cab', via: 'use', radius: 3, work: 20, actions: [{ signal: 'truck/runs' }] }],
+  acts: [
+    {
+      id: 'home', region: ['flat'], beacon: 'stairs', quiet: true,
+      settle: [{ weather: 'fog', hour: 7 }],
+      beats: [
+        { id: 'riders', when: (c) => !!c.looks('gate', 90), actions: [{ signal: 'riders' }] },
+        { id: 'horn', gap: 3, when: (c) => c.seen || c.noise > 20 || c.elapsed > 180, actions: [{ alert: true }, { director: true }] },
+      ],
+      done: (c) => c.inside('stairs'),
+    },
+    {
+      id: 'yard', goal: 'Get the truck running', region: ['yard'],
+      beacon: (c) => c.vehicle('truck')?.position ?? 'gate',
+      population: [
+        { id: 'fire', kind: 'camp', count: [5, 7, 9, 11] },
+        { kind: 'patrol', groups: 3 },
+        { kind: 'guard', at: 'gate' },
+      ],
+      done: (c) => c.used('engine') || c.inside('gate'),
+    },
+  ],
+} satisfies Mission;
+```
+
+**Start.** `start`, or `starts` with one place per player. Players have joined before the first `arrive` runs.
+
+**Region.** Names from `areas`; together they are all the ground of the act. `height` is half the height range around center y. Use it wherever floors lie above each other.
+
+**Moving on.** The act ends when `done` is true. A living player who stands in a later act's region and not in the current one takes the mission there. So does a later `done` that turns true. Shared ground belongs to the current act. The mission never goes back.
+
+**arrive, settle.** `arrive` runs when an act becomes current, from any state. `settle` runs once for the current act and every act in between when players skip ahead. It never runs after a normal end, so put lasting changes in `arrive` of the next act or in both.
+
+**done** is a fact about the world. In acts count men with `c.alive('fire')`. `c.remaining()` leaves out everybody who has not noticed a player yet.
+
+**Beats** run once, in any order. `once: false` runs again when the condition turns true again. `gap` is the number of seconds since any other beat. A beat belongs to its act and stops with it. `when` is called once per tick, also in quiet acts, until the beat has run. It may write `c.counters`. `done` must not: it is also called for acts ahead.
+
+**Population.** Kinds: patrol, camp, guard, looters, stragglers, prisoners, horses. `at` is an exact point, an area to be somewhere in, or nothing for anywhere in the region.
+
+- Everybody stands on ground that can be walked to, and out of sight. Only an exact `at` may be in view, and only at load. `problems(game)` from population.ts lists places nobody can walk to.
+- All acts are filled at load, except on ground an earlier act also uses. That part follows when its act begins, one group per tick. `alive(id)` already counts men who still wait for a place.
+- Patrols walk: along `route` in a circle, or on rounds of their own that like to cross the way between the players and the beacon. Any other `pose` than `patrol` makes them stand.
+- Where you put nobody, the engine does, so that no spot is more than about 30 m from somebody. A `quiet` act stays as empty as you made it until `{ director: true }`.
+- Some camps have ammunition or a first-aid kit at the fire.
+- Men join in when they see a player, are hurt, or a shot falls within 14 m. A shot within 60 m alerts the others. They come one group at a time, the nearest first, while there is room under `pressure.limit`.
+- `{ alert: true }` alerts the whole act in the same way. `calm` men fight only when hurt, on that alert, or on `{ group: id, pose: 'join' }`.
+
+**Director.** On by default, off in a `quiet` act until `{ director: true }`. It needs no places from you. `intensity` rises with wounds and with blades within reach. While the players can take it, groups come every 12 to 20 s (build). Over 0.75 it holds on for 4 s (peak), then sends nobody until they are free (fade), and then leaves them alone for `rest` seconds. Groups come from a different side each time, more often from ahead, on real ways. Standing still for 30 s brings more of them. Hurt players and those short of ammunition find something on their way.
+
+`pressure`: `limit` is how many may hunt one player at once (default 14, more for a crew, a third less after every restart of the act). `rest` is a range in seconds. `mix` lists the groups to draw from.
+
+`{ send: ['cavalry', 'cavalry'], from: 'gate', horn: true }` calls one group from a direction, whatever the mood. Every `send` counts towards the limit, so many of them leave the director nothing to do.
+
+**Signals from the engine:** `director/<mood>`, `encounter/<id>`, `horn`, and `special/horn|dogs|falcon|drum|bell|fuse` 3.5 s before a special arrives. The mission event of a special has `at`, the place to hear it from.
+
+**Reading the world:** `seen`, `intensity`, `noise`, `elapsed`, `near(at, r)`, `looks(at, d)`, `inside(area)`, `work(prop)`, `used(prop)`, `alive(group)`, `vehicle(tag)`, `person(id)`, `counters`. Hooks stay deterministic: no clocks, no random numbers, no module state.
+
+**Snapshot.** `objective` is `{ id: act id, act: number, goal, target: beacon, progress }`. Show `goal`, never `id`, when `act` is set. It is null at the end.
+
+A checkpoint is saved when an act begins. A restart puts everybody on his feet, sends the pursuers out of sight and waits 9 s. Mistakes such as an unknown area throw when the mission loads.
+
+# Older missions: objectives
 
 Write `content/missions/<id>/index.ts`. Default export a `Mission` from [mission.ts](mission.ts). Register it by passing the object to `createSim(config, { mission })` in tests. The game can register definitions with `registerMission(mission)` before calling `createSim` in **both** worker and server. No filesystem discovery. Keep the folder id, mission id and session mission identical.
 

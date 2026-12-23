@@ -113,14 +113,20 @@ A signature clip carries `unit`, the unit it was made for, and `stance`, the arm
 
 `lookOf('boss', seed)` gives the whole kit, including `pack`, so nothing extra is needed to draw one. Heads 16 to 25 have the six expressions like every other head. `bossLook(stage, boss, onFoot)` in `look.ts` makes the seed. The Champion and the captain of Saint Orsola ride; with `onFoot` it is the same person without the horse, and the Champion has lost his helm.
 
+## Standing and carrying
+
+`arms_<stance>_carry` and `_ready` are long loops, 14 to 42 seconds, that wander through every sensible grip for that kit. They need nothing new: start each man at his own point, as now, and no two hold the same thing the same way.
+
+`stand_<stance>_<letter>` are whole-body scenes for men who are not fighting: weight on one leg, leaning on a pole, kneeling, squatting, tightening a strap, shading the eyes, a word with the next man. `layer` is `full`, `anim` is `idle`, `mood` is `rest`, `cls` is the stance. There are 9 for poles, 7 for sword and shield, 6 for spear and shield, 5 for one-handed weapons, 5 for crossbows and guns, 5 for empty hands, 4 for bows and 3 for greatswords. Frames are 10 a second, so blend between them as usual.
+
+Every grip and swing is checked by `clash.py` against the wearer's body with a mail coat on.
+
 ## Open requests
 
-1. **Runtime, horses:** wear `horse_tail` instead of `horse_mane` when `barding` is not `none`.
-2. **Runtime, horses and dogs:** use `hide.webp` for material 20 (see Coat colour). Until then coats are one flat colour.
-3. **Runtime, specialists:** before the stance lookup, take a clip whose `unit` matches the soldier's.
-4. **Runtime, shields:** drop the 10.5 cm offset (see Shields).
-5. **Runtime, distance:** past the mesh range every unit becomes one of four silhouettes, so the 13 specialists and the commanders can no longer be told apart at 60 m. There are never many of them: keep units 16 to 29 as meshes to about 120 m (level 3 is under 700 triangles), or give each its own picture.
-6. **Simulation, Champion:** use `bossLook(stage, 'champion', true)` for the spawn with role `foot`. Without it he is still drawn on his horse.
+1. **Runtime, idle soldiers:** when a man is standing and not alarmed, pick one of the `stand_` clips whose `cls` is his stance (by his id, so neighbours differ) and run it at his own offset. Today every idle man plays one of `idle_a`, `idle_b`, `idle_tired`, `idle_watch`.
+2. **Runtime, near the camera:** arms change from `carry` to `ready` for everyone within 12 m of the player. That is what lines up the same bent elbow in a row. Let a man come to `ready` when he is alarmed, not when he is near.
+3. **Runtime, skirts:** cloth now has its own deep folds and hangs closer. The extra pleats in the vertex shader (`PartFlag.drape`) push the hem out by up to 3 cm on top and can go.
+4. **Runtime, eyes:** choose the iris by skin. Blue and grey irises on dark skin look wrong; brown for anyone darker than about sRGB 0xb67f5b.
 
 ## Shields
 
@@ -238,6 +244,7 @@ python human.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # body, joints, 
 python heads.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # 26 heads with expressions
 tools/heavy.sh blender -b --factory-startup --python run.py -- wear|gear|heads|beasts|boss|siege [part names]
 python motion.py <CMU .bvh folder> <output>                     # clips
+python clash.py <clips.pkl>                                     # weapons through bodies, in centimetres
 python textures.py <ambientCG folder> <MakeHuman assets> <output>
 ./publish.sh                                                    # packs what changed and swaps it in
 ```

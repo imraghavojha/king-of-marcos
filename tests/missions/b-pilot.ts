@@ -9,12 +9,12 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const face = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
 
 /** What a beat asks for beyond walking to its marker. Seeds pick among the options, so runs take different routes. */
-export interface Hint { go?: string[]; props?: string[]; shoot?: string; stand?: Vec3; bait?: string }
+export interface Hint { go?: string[]; props?: string[]; shoot?: string; stand?: Vec3; bait?: string; lure?: string; timed?: { prop: string; seconds: number; middle: string } }
 export type Plan = Record<string, Hint>;
 
 /** Ordinary input frames only. Never writes health, ammunition, positions or the clock. */
 export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: World) {
-  const mind = [0, 1, 2, 3].map(() => ({ key: '', points: [] as Vec3[], spot: [0, 0, 0] as Vec3, since: 0, aim: 0, slot: 0, tries: 0, health: 100, hit: -999, planned: -999, wait: 0, want: '', asked: 0, skip: [] as string[], note: '' }));
+  const mind = [0, 1, 2, 3].map(() => ({ key: '', points: [] as Vec3[], spot: [0, 0, 0] as Vec3, since: 0, aim: 0, slot: 0, tries: 0, health: 100, hit: -999, planned: -999, wait: 0, want: '', asked: 0, skip: [] as string[], last: undefined as Vec3 | undefined, note: '' }));
   const drive = (s: Snapshot, i: number): InputFrame => {
     const p = s.players[i], pos = p.position, k = mind[i], id = s.objective?.id ?? '', hint = { ...plan[id], ...plan[s.bossPhase ?? ''] };
     const f = { seq: s.tick + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: k.slot };
@@ -33,7 +33,7 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
       use = true;
     }
     // Bait: circle on the rim across from the boss until the weight is called, then get well clear of where it lands.
-    let flee = false;
+    let flee = false, ready = false;
     const deck = hint.bait ? m.areas[hint.bait].center : undefined;
     if (deck) {
       const weight = s.props?.find((q) => q.id === 'weight' && q.active)?.position, v = s.soldiers, h = [...v.unit.subarray(0, v.count)].findIndex((u, j) => u === UNITS.indexOf('boss') && v.anim[j] !== dead);
@@ -44,6 +44,24 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
       } else if (h >= 0) {
         const a = Math.atan2(v.z[h] - deck[2], v.x[h] - deck[0]) + Math.PI;
         goal = [deck[0] + Math.cos(a) * 2.1, deck[1], deck[2] + Math.sin(a) * 2.1];
+      }
+    }
+    // Lure: stand on the mark until something hangs over it, then get off it.
+    if (hint.lure) {
+      const at = m.areas[hint.lure].center, over = s.props?.find((q) => q.id === 'weight' && q.active)?.position;
+      goal = over && flat(at, over) < 4 ? [at[0] + 3.4, at[1], at[2] - 1.6] : [...at];
+      flee = !!over;
+    }
+    // Timed: wait at the rope and let go when he will be in the middle by the time it gets there.
+    if (hint.timed) {
+      const prop = s.props?.find((q) => q.id === hint.timed!.prop), v = s.soldiers, h = [...v.unit.subarray(0, v.count)].findIndex((u, j) => u === UNITS.indexOf('boss') && v.anim[j] !== dead), mid = m.areas[hint.timed.middle].center;
+      if (prop) goal = [prop.position[0], prop.position[1], prop.position[2]];
+      if (h >= 0) {
+        const now: Vec3 = [v.x[h], 0, v.z[h]], was = k.last ?? now, dx = (now[0] - was[0]) * 30, dz = (now[2] - was[2]) * 30;
+        k.last = now;
+        // The aim is as good as the player: a novice is up to half a second out.
+        const lead = hint.timed.seconds + Math.sin(s.tick * 0.37 + seed) * [0.5, 0.25, 0.1][skill];
+        ready = !!prop?.active && Math.hypot(dx, dz) > 0.5 && Math.abs(now[0] + dx * lead - mid[0]) < 0.55 && flat(pos, goal) < 2;
       }
     }
     const kit = s.pickups?.filter((q) => Math.abs(q.position[1] - pos[1]) < 2.5 && !k.skip.includes(q.position.join()) && ((q.reward === 'heal' && p.health < 60) || (q.reward === 'ammo' && p.reserve < 12)))
@@ -93,6 +111,7 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
     if (s.weaponsLowered) { f.buttons = id === 'Play the part' && there ? B.crouch : f.buttons & B.use; return f; }
     if (friend && there) { f.buttons = B.use; f.moveY = 0; return f; }
     if (use && flat(pos, goal) < 2.2 && tap) f.buttons |= B.use;
+    if (ready) { f.buttons |= B.use; return f; }
     if (stuck > 25 && !there) {
       if (s.tick % 30 === 5) f.buttons |= B.jump;
       f.moveX = Math.sin(stuck / 9);
@@ -106,7 +125,7 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
       const d = Math.hypot(v.x[j] - pos[0], v.z[j] - pos[2]);
       if (d < best && !w.covered(pos[0], pos[1] + 1.45, pos[2], v.x[j], v.y[j] + 1.1, v.z[j])) { best = d; foe = j; }
     }
-    const mark = hint.shoot ? s.props?.find((q) => q.id === hint.shoot && q.active) : undefined;
+    const mark = hint.shoot ? s.props?.find((q) => (q.id === hint.shoot || (hint.shoot!.endsWith('/') && q.id.startsWith(hint.shoot!))) && q.active) : undefined;
     // The target can be part of the building, so only what stands well short of it is in the way.
     const clear = (q: Vec3) => {
       const d = [q[0] - pos[0], q[1] - pos[1] - 1.45, q[2] - pos[2]], far = Math.hypot(...d);

@@ -93,6 +93,9 @@ export function push(c: MissionContext) {
     if (at > 0.74 && mark(c, 'cart/last')) {
       if (mem.alarm && !mem.pad) {
         topple(c);
+        // The crash exposes both ends of the aisle. Letting the binder
+        // lay down the felt beforehand keeps this exit quiet.
+        c.act({ spawn: { unit: 'crossbowman', at: 'bridge', fixed: true } });
         c.act({ spawn: { unit: 'hookman', at: 'end', fixed: true } });
       } else if (!mem.pad) c.act({ signal: 'cart/blankets' });
     }
@@ -113,7 +116,6 @@ export const salvage: Objective[] = [
     start: [
       { signal: 'stacks/embers' },
       { spawn: { unit: 'lantern', at: 'southDoor', group: 'binders', pose: 'work', count: 3, fixed: true } },
-      { reward: 'heal', at: 'tutoring' },
     ],
     finish: [{ signal: 'stacks/passing-books' }, { group: 'binders', pose: 'flee' }],
   },

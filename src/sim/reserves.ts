@@ -36,14 +36,14 @@ const plans: Record<string, ResponsePlan> = {
   '11-last-mile': { waves: [smoke, screen] },
   '12-quiet-floor': { waves: [screen, hunt] },
   '13-bus-loop': { waves: [hunt, hook] },
-  // Office Hours already has a complete siege line and an authored retreat.
-  '15-first-day': { waves: [household, screen], interior: true, maxHeight: 5, maxFoes: 16, loss: 1 },
+  // The Quad already has a complete siege line and an authored retreat.
+  '16-first-day': { waves: [household, screen], interior: true, maxHeight: 5, maxFoes: 16, loss: 1 },
 };
 export function reserves(g: Game) {
   const s = g.s,
     m = g.mission,
     d = s.director;
-  if (m.director || !d.enabled || d.recovering || s.players.length !== 1 || !s.objective || s.duel || s.weaponsLowered)
+  if (m.acts || m.director || !d.enabled || d.recovering || s.players.length !== 1 || !s.objective || s.duel || s.weaponsLowered)
     return;
   const plan = plans[m.id],
     drill = plan?.waves[d.responses];

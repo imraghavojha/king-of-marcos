@@ -19,12 +19,13 @@ export function direction(f: Frame, i: number): keyof typeof CrowdPose | undefin
       if (f.elapsed > 32.6 && f.elapsed < 37) return 'guard';
       return 'talk';
     }
-    if (phase === 'act/two' && name === 'herald') return 'guard';
+    if ((phase === 'act/two' || phase === 'act/bridge') && name === 'herald') return phase === 'act/two' ? 'guard' : 'talk';
     if (phase === 'king/passage' && name === 'king' && (f.s.objective?.progress ?? 0) < 1) return 'work';
     if (phase === 'king/guard' && name === 'king')
       return f.s.weaponsLowered && !f.recent('king/parry', 2) ? 'talk' : 'guard';
     if (phase === 'supper' && name === 'quartermaster') return f.has('guards/eat') ? 'eat' : 'sit';
-  } else if (phase === 'play' && pose === 6) {
+  } else if (phase === 'act/curtain' && pose === 6) return id % 3 ? 'guard' : 'talk';
+  else if (phase === 'play' && pose === 6) {
     const reaction = f.age('house/laugh') - (id % 12) * 0.092;
     return reaction > 0 && reaction < 1.9 + (id % 4) * 0.42 ? 'cheer' : 'sit';
   } else if (phase === 'trial' && pose === 6) {

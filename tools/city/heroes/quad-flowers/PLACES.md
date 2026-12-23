@@ -19,6 +19,12 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Upper corridor | -136.99 | -3.1 | 33.83 |  |
 | Flight to the reading room | -132.11 | -11.9 | 43.21 |  |
 
+## Statues
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Student statue, brick circle | -143.08 | -8.68 | 6.94 |  |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.

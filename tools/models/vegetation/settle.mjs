@@ -1,31 +1,44 @@
-// Puts every plant on the terrain's final ground: right height, off roads and paths. Run after place.py.
-// node --experimental-strip-types settle.mjs BUILT_ASSETS_DIR
+// Puts every plant on the terrain's final ground: right height, right slope, off roads and paths. Run after place.py.
+// node --experimental-strip-types settle.mjs BUILT_ASSETS_DIR SURVEY_DIR
 import { readFileSync, writeFileSync } from 'node:fs';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 import { GROUND_PATH, loadHeight } from '../../../src/shared/height.ts';
 
-const dir = process.argv[2], out = `${dir}/vegetation`, f = readFileSync(`${dir}/${GROUND_PATH}`), land = loadHeight(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
-const b = gunzipSync(readFileSync(`${out}/instances.bin`)), [magic, count, trees] = new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 16)), d = new Float32Array(b.buffer.slice(b.byteOffset + 16, b.byteOffset + b.length));
+const [dir, survey] = process.argv.slice(2), out = `${dir}/vegetation`, bytes = (p) => { const f = readFileSync(p); return f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength); };
+const land = loadHeight(bytes(`${dir}/${GROUND_PATH}`)), C = 13, d = new Float32Array(bytes(`${survey}/plants.f32`)), count = d.length / C, { trees } = JSON.parse(readFileSync(`${survey}/plants.json`, 'utf8'));
 const t = readFileSync(`${out}/trunks.bin`), trunk = new Float32Array(t.buffer.slice(t.byteOffset + 16, t.byteOffset + t.length)), names = JSON.parse(readFileSync(`${out}/plants.json`, 'utf8')).variants.map((v) => v.name);
-const SOFT = new Set(['grass', 'foliage', 'dirt', 'mud']), WET = new Set(['cane', 'cypress', 'knees']);
-const at = (x, z) => land.surfaceAt(x, z, 'ground'), soft = (x, z) => SOFT.has(at(x, z));
+const SOFT = new Set(['grass', 'foliage', 'dirt', 'mud']), PATCH = new Set(['drift', 'mulch', 'soil']), [NONE, HARD, FIXED, WATER, BED] = [0, 1, 2, 3, 4];
+const at = (x, z) => land.surfaceAt(x, z, 'ground'), soft = (x, z) => SOFT.has(at(x, z)), high = (x, z) => land.heightAt(x, z, 'ground'), depth = (x, z) => land.waterLevel(x, z) - land.terrainHeight(x, z);
 /** Room for a trunk: its whole foot is on soil. */
 const roomy = (x, z, r) => soft(x, z) && soft(x + r, z) && soft(x - r, z) && soft(x, z + r) && soft(x, z - r);
-const said = { trees, moved: 0, 'kept in paving': 0, 'dropped from roads': 0, 'undergrowth dropped': 0 }, rows = [], poles = []; let left = 0;
+const round = (x, k) => Math.round(x * k) / k, said = { trees: 0, moved: 0, 'kept in paving': 0, 'dropped from roads': 0, low: 0, 'low dropped': 0, roofs: 0 }, rows = [], poles = [], roofs = [];
+/** Six bits each way: how far a crown leans, or how a patch of leaves lies on a slope. Kept in the whole part of the seed. */
+const pack = (seed, a, b) => { const q = (x) => Math.min(Math.max(Math.round(x * 32) + 32, 0), 63); return Math.min(Math.floor(seed * 256), 255) / 256 + q(a) + 64 * q(b); };
 for (let i = 0; i < count; i++) {
-  const p = d.slice(i * 8, i * 8 + 8), name = names[p[7]], tree = i < trees; let keep = true;
-  if (tree) {
-    const r = Math.min(trunk[i * 6 + 3] + 0.12, 0.5), wet = WET.has(name) && at(p[0], p[2]) === 'water' && land.waterDepth(p[0], p[2]) < 0.7;
-    if (!wet && !roomy(p[0], p[2], r)) {
-      let best = null; for (let q = 0.4; q <= 4 && !best; q += 0.4) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.2832, x = p[0] + Math.cos(a) * q, z = p[2] + Math.sin(a) * q; if (roomy(x, z, r)) { best = [x, z]; break; } }
-      if (best) { [p[0], p[2]] = best; said.moved++; }
-      else { const s = at(p[0], p[2]); if (s === 'asphalt' || s === 'water' || s === 'metal' || s === 'wood') { keep = false; said['dropped from roads']++; } else said['kept in paving']++; } // street trees do stand in wells cut into brick and concrete
+  const o = i * C, name = names[d[o + 7]], flag = d[o + 10]; let [x, y, z] = [d[o], d[o + 1], d[o + 2]], a = d[o + 8], b = d[o + 9], keep = true;
+  if (i < trees) {
+    const r = Math.min(trunk[i * 6 + 3] + 0.12, 0.5), wet = name === 'cypress' && at(x, z) === 'water' && depth(x, z) < 0.7;
+    if (!wet && !roomy(x, z, r)) {
+      let best = null; for (let q = 0.4; q <= 3 && !best; q += 0.4) for (let k = 0; k < 16; k++) { const w = (k / 16) * 6.2832, u = x + Math.cos(w) * q, v = z + Math.sin(w) * q; if (roomy(u, v, r)) { best = [u, v]; break; } }
+      if (best) { [x, z] = best; said.moved++; }
+      else { const s = at(x, z); if (s === 'brick' || s === 'concrete' || s === 'limestone') said['kept in paving']++; else { keep = false; said['dropped from roads']++; } } // street trees do stand in wells cut into brick and concrete
     }
-  } else if (!soft(p[0], p[2]) && !(WET.has(name) && land.waterDepth(p[0], p[2]) < 0.5)) { keep = false; said['undergrowth dropped']++; }
-  if (!keep) continue; p[1] = land.heightAt(p[0], p[2], 'ground'); rows.push(p);
-  if (tree) { const c = trunk.slice(i * 6, i * 6 + 6); c[0] = p[0]; c[1] = p[1]; c[2] = p[2]; poles.push(c); left++; }
+    if (!keep) continue; y = high(x, z); poles.push([x, y, z, trunk[i * 6 + 3], trunk[i * 6 + 4], trunk[i * 6 + 5]]); said.trees++;
+  } else {
+    if (flag === WATER) { const q = depth(x, z); keep = name === 'rice' ? q > 0.32 && q < 2 : q > -0.1 && q < 0.65; y = land.terrainHeight(x, z); }
+    else if (flag === BED) y = high(x, z) + 0.31;
+    else if (flag !== FIXED) { const s = at(x, z); keep = SOFT.has(s) || (flag === HARD && s !== 'water'); y = high(x, z); }
+    if (keep && PATCH.has(name) && flag !== FIXED) {
+      const e = 0.35, l = high(x - e, z), r = high(x + e, z), u = high(x, z - e), v = high(x, z + e); a = (r - l) / (2 * e); b = (v - u) / (2 * e);
+      if (Math.abs(a) > 0.55 || Math.abs(b) > 0.55 || Math.abs(l + r - 2 * y) > 0.11 || Math.abs(u + v - 2 * y) > 0.11) { a = b = 0; if (name !== 'drift') keep = false; } // it would hang over a step
+    }
+    if (!keep) { said['low dropped']++; continue; } said.low++;
+  }
+  if (d[o + 11] >= 0) { roofs.push(rows.length, d[o + 11], d[o + 12]); said.roofs++; }
+  rows.push([round(x, 64), round(y, 128), round(z, 64), round(d[o + 3], 64), round(d[o + 4], 128), round(d[o + 5], 128), pack(d[o + 6], a, b), d[o + 7]]);
 }
-const pack = (list, n) => { const a = new Float32Array(list.length * n); list.forEach((q, i) => a.set(q, i * n)); return Buffer.from(a.buffer); };
-writeFileSync(`${out}/instances.bin`, gzipSync(Buffer.concat([Buffer.from(new Uint32Array([magic, rows.length, left, 8]).buffer), pack(rows, 8)]), { level: 6 }));
-writeFileSync(`${out}/trunks.bin`, Buffer.concat([Buffer.from(new Uint32Array([new Uint32Array(t.buffer.slice(t.byteOffset, t.byteOffset + 4))[0], left, 6, 0]).buffer), pack(poles, 6)]));
+const flat = (list, n) => { const q = new Float32Array(list.length * n); list.forEach((row, i) => q.set(row, i * n)); return Buffer.from(q.buffer); }, head = (...n) => Buffer.from(new Uint32Array(n).buffer);
+writeFileSync(`${out}/instances.bin`, gzipSync(Buffer.concat([head(0x50474556, rows.length, said.trees, 8), flat(rows, 8)]), { level: 6 }));
+writeFileSync(`${out}/trunks.bin`, Buffer.concat([head(0x54474556, said.trees, 6, 0), flat(poles, 6)]));
+writeFileSync(`${out}/roofs.bin`, Buffer.from(new Int32Array(roofs).buffer));
 const file = `${out}/placement.json`; writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), settled: said }, null, 1)); console.log(said);

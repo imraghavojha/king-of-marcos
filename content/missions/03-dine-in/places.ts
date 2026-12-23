@@ -18,6 +18,8 @@ export const campYaw = 1.52;
 export const areas = {
   cook: lot(2696, -408),
   kettle: lot(2698, -400),
+  // Open asphalt between the truck and the way home, with nothing to stand behind.
+  homeward: lot(2684, -398, 5),
   queue: lot(2650, -397),
   cobbler: lot(2611, -390, 2.4),
   awl: lot(2615, -385),
@@ -71,7 +73,7 @@ export const areas = {
   turn: mark(0, -14, 2),
   side: mark(9, -1.42, 0.48),
   sign: mark(-12.9, -18, 1, 6),
-  truck: lot(2667, -389),
+  truck: { center: [2667, -32.95, -389], radius: 4 },
   stores: lot(2638, -383),
   gate: lot(2605, -371),
 } satisfies Record<string, Area>;
@@ -80,6 +82,7 @@ export const coldLine = { collapse: 1965, panels: [174, 249] };
 export const serviceBreach = { collapse: 1965, panels: [172, 173, 204, 214, 215] };
 // The falling stock takes the throne, the nearest table and the
 // aisle-side seat with it. Leaving that seat traps the boss on its back.
+export const boothSeats = { collapse: 1965, panels: [8, 9, 10, 17, 18, 19, 20, 74, 11, 22] };
 export const cases = { collapse: 1965, panels: [224, 74, 11, 22] };
 export const rack = { collapse: 1965, panels: [75] };
 

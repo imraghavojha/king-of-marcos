@@ -3,6 +3,8 @@ import { devAssets } from '../../../src/client/core/assets.ts';
 import type { ClientContext } from '../../../src/client/core/context.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { Scene } from '../../../src/client/audio/engine.ts';
+import { wake } from '../../../src/client/stage/film/scenes/wake.ts';
+import { point } from '../../../src/client/stage/film/tracks.ts';
 import type { Place } from '../../../src/client/audio/space.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import type { SimEvent, SurfaceId, UnitId, Vec3, WeaponId } from '../../../src/shared/types.ts';
@@ -14,6 +16,7 @@ interface Man { unit: number; anim: number; x: number; y: number; z: number; vx:
 
 class Stage {
   men: Man[] = []; events: SimEvent[] = []; t = 0; tick = 0; health = 100; ammo = 15; weapon: WeaponId = 'pistol'; reloading = false; at: Vec3 = [0, 0, 0]; speed = 0; heading = 0;
+  keepCamera = false;
   scene!: Scene; serial = 1; place: Place = 'street'; indoors = 0; vehicles: any[] = [];
   add(unit: UnitId, side: Side, x: number, z: number, anim: (typeof ANIMS)[number] = 'idle', vx = 0, vz = 0, y = 0, pose = 0) { const m = { unit: U(unit), anim: A(anim), x, y, z, vx, vz, look: (HOUSE[side] << 10) | Math.floor(Math.random() * 1023), id: this.serial++, pose }; this.men.push(m); return m; }
   shoot(weapon: WeaponId = this.weapon) { this.weapon = weapon; this.ammo--; this.events.push({ type: 'shot', shooter: 0, weapon, origin: [...this.at], direction: [0, 0, -1], seed: 1 }); }
@@ -27,6 +30,23 @@ const at = (s: Stage, time: number) => s.t >= time && s.t - 1 / 30 < time;
 const rush = (s: Stage, n: number, x: number, z: number, wide: number, side: Side, units: UnitId[]) => { for (let i = 0; i < n; i++) { const m = s.add(units[i % units.length], side, x + (Math.random() - 0.5) * wide, z - Math.random() * wide * 0.4, 'run'); const d = Math.hypot(m.x, m.z), v = 3 + Math.random(); m.vx = (-m.x / d) * v; m.vz = (-m.z / d) * v; } };
 const meet = (s: Stage, stop = 2.2) => { for (const m of s.men) if (m.anim === A('run') && Math.hypot(m.x - s.at[0], m.z - s.at[2]) < stop) { m.vx = m.vz = 0; m.anim = A('attackHigh'); } };
 
+function film(skipAt: number): Script['step'] {
+  const START = 0.5, { origin, yaw } = wake.place, c = Math.cos(yaw), q = Math.sin(yaw), world = (p: Vec3): Vec3 => [origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c];
+  let noise = 0, line = 0, over = false;
+  return (s) => {
+    const t = s.t - START, scene = s.scene, ctx = scene.ctx as any;
+    if (t < 0) { noise = line = 0; over = false; return; }
+    ctx.film ??= {}; Object.assign(ctx.film, { active: !over && t < Math.max(wake.home[1], wake.control), holds: !over && t < wake.control });
+    if (!over && t >= skipAt) { over = true; scene.film.hear(null); }
+    if (over) return;
+    for (const n = wake.noises!; noise < n.length && t >= n[noise].at; noise++) scene.film.hear({ id: n[noise].id, position: world(n[noise].position), scene: true });
+    for (const l = wake.lines!; line < l.length && t >= l[line].at; line++) scene.film.hear({ id: `voice/${l[line].speaker}/${line + 1}`, position: origin, scene: true, seconds: l[line].seconds, text: l[line].text });
+    const shot = [...wake.shots].reverse().find((k) => t >= k.at)!, eye = world(point(shot.eye, t)), to = world(point(shot.look, t)), d = Math.hypot(to[0] - eye[0], to[1] - eye[1], to[2] - eye[2]), m = ctx.camera.matrixWorld.elements;
+    Object.assign(ctx.camera.position, { x: eye[0], y: eye[1], z: eye[2] }); m[8] = (eye[0] - to[0]) / d; m[9] = (eye[1] - to[1]) / d; m[10] = (eye[2] - to[2]) / d; s.keepCamera = true;
+    if (t < wake.control) { s.at[0] = eye[0]; s.at[1] = eye[1] - 1.5; s.at[2] = eye[2]; }
+    s.speed = t > wake.control + 1.6 && t < wake.control + 3 ? 1.6 : 0;
+  };
+}
 export const SCENES: Record<string, Script> = {
   stairwell: { seconds: 26, mission: '01-quiet-hours', place: 'stair', indoors: 1, hour: 6, step(s, _dt, every) {
     if (at(s, 1.5)) rush(s, 5, 2, -9, 4, 'pilgrims', ['levy', 'levy', 'penitent']);
@@ -86,6 +106,9 @@ export const SCENES: Record<string, Script> = {
     if (k === 13 && s.t > 13 * 3.5 + 1.8 && s.men[0]) s.men[0].anim = A('idle');
     (['crossbowman', 'longbowman', 'firePot', 'netter'] as const).forEach((unit, i) => { if (at(s, 50 + i * 4)) s.events.push({ type: 'rangedWarning', soldier: 1, player: 0, unit, position: [-14, 1.4, 16], ticks: 45 }); });
   } },
+  // The opening scene from its own file: cues, camera and all. Then the player stands, and takes a few steps. `skip` holds the key at 6.8 s.
+  wake: { seconds: 24, mission: '01-quiet-hours', place: 'room', indoors: 1, hour: 6.7, music: true, step: film(Infinity) },
+  skip: { seconds: 12, mission: '01-quiet-hours', place: 'room', indoors: 1, hour: 6.7, music: true, step: film(6.8) },
   // The worst case asked for: sixty shots and blasts a second, for the load test.
   storm: { seconds: 20, mission: 'yard', place: 'street', indoors: 0, music: true, start(s) { rush(s, 400, 0, -60, 80, 'household', ['levy', 'manAtArms', 'knight', 'cavalry']); }, step(s) {
     meet(s);
@@ -116,7 +139,7 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
     const every = (s: number, o = 0) => Math.floor((stage.t - o) / s) !== Math.floor((stage.t - dt - o) / s) && stage.t >= o;
     script.step(stage, dt, every);
     // The player walks on the spot of a treadmill: position moves and the world moves with it.
-    stage.at[2] -= stage.speed * dt; position.z = stage.at[2] + 3;
+    stage.at[2] -= stage.speed * dt; if (!stage.keepCamera) position.z = stage.at[2] + 3;
     for (const m of stage.men) { m.x += m.vx * dt; m.z += m.vz * dt - (stage.speed * dt); }
     me.health = stage.health; me.weapon = stage.weapon; me.ammo = stage.ammo; me.reloading = stage.reloading; me.velocity[2] = -stage.speed;
     view.count = Math.min(N, stage.men.length);

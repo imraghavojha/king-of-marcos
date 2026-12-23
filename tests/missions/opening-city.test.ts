@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { heroId, INDEX_PATH, loadCityTile, tilePath } from '../../src/shared/city-load.ts';
+import { PARKED_PATH, type ParkedFile } from '../../src/shared/parked.ts';
+import { cutGround, heroId, INDEX_PATH, loadCityTile, tilePath } from '../../src/shared/city-load.ts';
 import type { CityIndex } from '../../src/shared/city.ts';
 import { GROUND_PATH, loadHeight } from '../../src/shared/height.ts';
 import { Game } from '../../src/sim/index.ts';
@@ -22,11 +23,17 @@ function apartments() {
   assert.equal(breachGate.collapse, club);
   const tiles = new Set([building, club].map((id) => city!.buildings[id].tile));
   const buildings = [...tiles].flatMap((k) => loadCityTile(bytes(tilePath(k))).buildings);
-  const createGame = () =>
-    new Game(
+  const parked: ParkedFile | undefined = existsSync(folder + PARKED_PATH)
+    ? JSON.parse(readFileSync(folder + PARKED_PATH, 'utf8'))
+    : undefined;
+  const createGame = () => {
+    const ground = loadHeight(bytes(GROUND_PATH));
+    cutGround(ground, city!.cuts ?? []);
+    return new Game(
       { mission: quiet.id, players: [{ id: 0, character: 'raghav', name: '' }], seed: 1 },
-      { mission: quiet, ground: loadHeight(bytes(GROUND_PATH)), buildings },
+      { mission: quiet, ground, buildings, parked, cityIndex: city },
     );
+  };
   return { buildings, building, club, createGame };
 }
 test('the near face of the latch releases the rails at the surveyed pool crossing', { skip: !installed }, () => {
@@ -61,11 +68,17 @@ test('the compiled apartment has a walkable path from the stone to the shelter',
   const g = createGame();
   const player = pilot(quiet, 1, 1, g.world);
   const turns = ['upperTurn', 'landing', 'lowerTurn', 'bottom'] as const;
+  const visits = new Set<string>();
+  if (g.world.lot) {
+    assert.ok(g.world.parkedAt(...g.point('parked'), 0.28) >= 0, 'the rescue sedan is solid');
+    assert.ok(g.world.parkedAt(...g.point('truckRow'), 0.28) >= 0, 'the carport blast can hit the truck');
+  }
   const crossed = new Set<string>();
   let { snapshot } = g.tick(),
     breaks = 0,
     seen = 0;
   for (let i = 0; i < 30 * 600 && snapshot.objective; i++) {
+    visits.add(snapshot.objective.id);
     g.input(0, player(snapshot));
     const step = g.tick();
     snapshot = step.snapshot;
@@ -84,6 +97,15 @@ test('the compiled apartment has a walkable path from the stone to the shelter',
   }
   assert.ok(breaks > 0, 'the stone broke the living room wall');
   assert.deepEqual([...crossed], turns);
+  for (const id of [
+    'Catch her hand',
+    'Back away from the window',
+    'Make room for the litter',
+    'Find the missing neighbours',
+    'Pull them through',
+    'Get them across',
+  ])
+    assert.ok(visits.has(id), id);
   for (const step of ['door', 'car/trapped', 'belt', 'gate/burst']) assert.ok(g.runtime.used(step), step);
   assert.ok(seen >= 300, 'courtyard sight lines to ' + seen + ' soldiers');
   assert.equal(snapshot.objective, null);

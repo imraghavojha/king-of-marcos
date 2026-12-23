@@ -16,10 +16,11 @@ const SOUND_SPEED = 343, PAD = 0.12;
 
 interface Channel {
   filter: BiquadFilterNode; gain: GainNode; pan: PannerNode | null; send: GainNode | null; hrtf: boolean;
-  source: AudioBufferSourceNode | null; spec: Spec | null;
+  id: string; source: AudioBufferSourceNode | null; spec: Spec | null;
   start: number; end: number; level: number; score: number;
   x: number; y: number; z: number; db: number; flags: number; loop: Loop | null;
 }
+type Mode = 'flat' | 'room' | 'pan' | 'hrtf';
 interface Pool { channels: Channel[]; spare: number }
 export interface Loop { id: string; channel: Channel | null; x: number; y: number; z: number; db: number; rate: number; flags: number; seen: number; muffle: number }
 
@@ -42,7 +43,7 @@ export class Mixer {
   dropped = 0;
   private readonly ac: BaseAudioContext;
   private readonly bank: Bank;
-  private readonly pools: Record<'loud' | 'loudFlat' | 'world' | 'near' | 'flat' | 'voice' | 'ui', Pool>;
+  private readonly pools: Record<'loud' | 'loudFlat' | 'world' | 'near' | 'flat' | 'voice' | 'voiceFlat' | 'ui', Pool>;
   private readonly all: Channel[] = [];
   private readonly loops = new Map<string, Loop>();
   private readonly waiting = new Set<string>();
@@ -53,35 +54,39 @@ export class Mixer {
     this.ac = ac;
     this.bank = bank;
     const low = tier === 'low';
-    const pool = (n: number, spare: number, out: AudioNode, mode: 'flat' | 'pan' | 'hrtf'): Pool => {
+    const pool = (n: number, spare: number, out: AudioNode, mode: Mode): Pool => {
       const channels = Array.from({ length: n + spare }, () => this.channel(out, mode, reverb));
       this.all.push(...channels);
       return { channels, spare };
     };
     this.pools = {
       loud: pool(low ? 12 : 18, 3, master.loud, 'pan'),
-      loudFlat: pool(8, 2, master.loud, 'flat'),
+      loudFlat: pool(8, 2, master.loud, 'room'),
       world: pool(low ? 24 : 38, 4, master.world, 'pan'),
       near: pool(low ? 4 : 9, 1, master.world, 'hrtf'),
       flat: pool(14, 2, master.world, 'flat'),
       voice: pool(low ? 6 : 10, 1, master.voice, 'pan'),
+      voiceFlat: pool(2, 1, master.voice, 'flat'),
       ui: pool(5, 1, master.ui, 'flat'),
     };
   }
 
-  private channel(out: AudioNode, mode: 'flat' | 'pan' | 'hrtf', reverb: AudioNode): Channel {
+  private channel(out: AudioNode, mode: Mode, reverb: AudioNode): Channel {
     const { ac } = this;
     const filter = new BiquadFilterNode(ac, { type: 'lowpass', frequency: 20000, Q: 0.3 }), gain = new GainNode(ac, { gain: 0 });
     filter.connect(gain);
     let pan: PannerNode | null = null, send: GainNode | null = null;
-    if (mode === 'flat') gain.connect(out);
-    else {
+    if (mode === 'flat' || mode === 'room') {
+      gain.connect(out);
+      // Your own gun has no position, but it still fills the room you stand in.
+      if (mode === 'room') { send = new GainNode(ac, { gain: 0 }); gain.connect(send).connect(reverb); }
+    } else {
       pan = new PannerNode(ac, { panningModel: mode === 'hrtf' ? 'HRTF' : 'equalpower', distanceModel: 'inverse', rolloffFactor: 0 });
       send = new GainNode(ac, { gain: 0 });
       gain.connect(pan).connect(out);
       gain.connect(send).connect(reverb);
     }
-    return { filter, gain, pan, send, hrtf: mode === 'hrtf', source: null, spec: null, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null };
+    return { filter, gain, pan, send, hrtf: mode === 'hrtf', id: '', source: null, spec: null, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null };
   }
 
   /** Call once a frame, before anything plays. */
@@ -123,7 +128,7 @@ export class Mixer {
       c.filter.frequency.setTargetAtTime(cut, t, glide);
       c.send!.gain.setTargetAtTime(send, t, glide);
     } else {
-      c.gain.gain.value = level; c.filter.frequency.value = cut;
+      c.gain.gain.value = level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1); c.filter.frequency.value = this.dull(spec, cut);
       c.send!.gain.value = send;
       c.pan!.positionX.value = c.x; c.pan!.positionY.value = c.y; c.pan!.positionZ.value = c.z;
     }
@@ -134,6 +139,7 @@ export class Mixer {
   private poolFor(spec: Spec, flags: number, d: number): Pool {
     const p = this.pools;
     if (spec.bus === 'ui') return p.ui;
+    if (flags & FLAT && spec.bus === 'voice') return p.voiceFlat;
     if (flags & FLAT || spec.bus === 'bed' && !(flags & OPEN)) return spec.bus === 'loud' ? p.loudFlat : p.flat;
     if (spec.bus === 'loud') return p.loud;
     if (spec.bus === 'voice') return p.voice;
@@ -190,6 +196,7 @@ export class Mixer {
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
     const at = this.now + delay + (flat || flags & NOW || d < 10 ? 0 : d / SOUND_SPEED);
     this.load(c, spec, buffer, x, y, z, db, flags, null, at, at + buffer.duration / speed, score);
+    c.id = id;
     const s = c.source!;
     s.playbackRate.value = speed;
     s.start(at);
@@ -219,8 +226,11 @@ export class Mixer {
     c.gain.gain.cancelScheduledValues(t); c.filter.frequency.cancelScheduledValues(t); c.send?.gain.cancelScheduledValues(t);
     if (c.pan) { c.pan.positionX.cancelScheduledValues(t); c.pan.positionY.cancelScheduledValues(t); c.pan.positionZ.cancelScheduledValues(t); }
     if (c.pan) this.place(c, 0);
-    else { c.level = toGain(spec.gain + db) * this.trim[spec.bus]; c.gain.gain.value = c.level; c.filter.frequency.value = 20000; }
+    else { c.level = toGain(spec.gain + db) * this.trim[spec.bus]; c.gain.gain.value = c.level; c.filter.frequency.value = this.dull(spec, 20000); if (c.send) c.send.gain.value = spec.send; }
   }
+
+  /** No two steps or hits have quite the same edge. */
+  private dull(spec: Spec, cut: number) { return spec.vary > 0.05 ? cut * (0.55 + 0.45 * Math.random()) : cut; }
 
   /**
    * Keeps a loop going. Call it on every scan for as long as it should be heard, then sweep() fades out the rest.
@@ -264,6 +274,7 @@ export class Mixer {
     const score = spec.priority * 0.1 + Math.min(1, level) + 0.15, c = this.claim(this.poolFor(spec, l.flags, d), score);
     if (!c) return;
     this.load(c, spec, buffer, l.x, l.y, l.z, l.db, l.flags, l, this.now, Infinity, score);
+    c.id = l.id;
     l.channel = c;
     this.heard?.('loop', l.id, buffer, this.now, c.level, spec.bus, l.flags, d);
     const target = c.level;
@@ -274,6 +285,11 @@ export class Mixer {
     s.playbackRate.value = l.rate;
     // Two loops of the same recording must not run in step.
     s.start(this.now, PAD + Math.random() * Math.max(0, end - PAD - 0.05));
+  }
+
+  /** Ends every sound whose name starts like this, including those still waiting to start. */
+  cut(prefix: string, fade: number) {
+    for (const c of this.all) if (c.end > this.now && c.id.startsWith(prefix)) this.stop(c, fade);
   }
 
   /** Everything stops: a checkpoint, a new mission, or the pause menu. */

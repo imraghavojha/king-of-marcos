@@ -5,7 +5,7 @@ import type { Hit, Vec3 } from '../../shared/types.ts';
 import { DECAL_PARTS } from '../render/decals.ts';
 import { lighting } from './lighting.ts';
 import type { EventOf } from './effects.ts';
-import type { Particles } from './particles.ts';
+import { TILE, type Particles } from './particles.ts';
 
 const down:Vec3=[0,-1,0];
 
@@ -66,6 +66,18 @@ export class Wounds {
       this.v.z+=blend*(center[2]-this.v.z);
     }
     this.v.toArray(pos);
+    // The exit mist is frequently occluded from over the shooter's shoulder.
+    // A small puff on the entrance face shows the actual point of contact.
+    const radius=e.part==='head'?.16:e.part==='arm'||e.part==='leg'?.11:.215;
+    const incoming=this.v.fromArray(e.impulse).normalize();
+    this.fx.random.seed=seed;
+    // Towards the shooter: a short splash out of the hole, which is what the player sees first.
+    const entry=this.fx.emit(TILE.spray+(seed&3),pos,0xb01a14,.42,.2,1);
+    entry.pos.addScaledVector(incoming,-radius);
+    entry.along.copy(incoming).multiplyScalar(-1);entry.along.y+=.35;entry.along.normalize();
+    entry.long=.62*Math.min(scale,1.5);entry.growth=.5;entry.gravity=3;entry.nearer=.3;
+    if(e.part!=='head'){const tuft=this.fx.emit(TILE.thread+(seed&1),pos,0x8d7a5e,.1,.42,.9);
+      tuft.pos.addScaledVector(incoming,-radius);tuft.vel.copy(incoming).multiplyScalar(-1.2);tuft.growth=.4;tuft.gravity=1.6;tuft.drag=3;}
     this.spray(pos,e.impulse,seed,scale,e.soldier);
   }
 
@@ -73,15 +85,28 @@ export class Wounds {
     const d=this.v.fromArray(impulse).normalize().toArray(this.dir);
     const fx=this.fx,r=fx.random;
     r.seed=seed;
-    const mist=fx.emit(1,pos,0x74090b,.17,.24,.74);
-    mist.vel.fromArray(d).multiplyScalar(1.46);
-    mist.growth=.41*scale;mist.gravity=1.62;mist.wind=.14;
-    const count=Math.round((this.ctx.tier==='low'?5:9)*scale);
+    const low=this.ctx.tier==='low';
+    // Dark mist, a metre and a half across at once and gone in half a second. It means the round went in.
+    for(let i=0;i<(low?2:3);i++) {
+      // The first hangs where he was hit. The others go with the round and spread to both sides of him.
+      const mist=fx.emit(TILE.smoke,pos,i?0x9a1512:0xb8241b,(i?.75:.6)*(.85+r.next()*.3)*scale,.4+r.next()*.2,.92-i*.1);
+      mist.pos.addScaledVector(this.v,i*.3*scale);mist.nearer=.38;
+      mist.vel.copy(this.v).multiplyScalar((.8+i*2.4)*scale);mist.vel.y+=.35;
+      mist.vel.x+=this.v.z*r.signed()*1.6;mist.vel.z-=this.v.x*r.signed()*1.6;
+      mist.growth=(.75+r.next()*.4)*scale;mist.drag=5;mist.gravity=1.4;mist.wind=.25;
+    }
+    // Out of the back: threads that fly with the round.
+    const exit=fx.emit(TILE.spray+(seed>>2&3),pos,0x7d0c0a,.5*scale,.22,1);
+    exit.pos.addScaledVector(this.v,.1);exit.along.copy(this.v);exit.along.y+=.12;exit.along.normalize();
+    exit.long=1.15*scale;exit.vel.copy(this.v).multiplyScalar(2.4*scale);exit.growth=.4;exit.gravity=4;exit.nearer=.2;
+    const spatter=fx.emit(TILE.drops+(seed&1),pos,0x7a0b09,.3*scale,.34,1);
+    spatter.vel.copy(this.v).multiplyScalar(3*scale);spatter.vel.y+=.5;spatter.growth=1.1*scale;spatter.gravity=6;spatter.drag=2;spatter.nearer=.3;
+    const count=Math.round((low?6:14)*scale);
     for(let i=0;i<count;i++) {
-      const drop=fx.emit(9,pos,i%2?0x700808:0x490709,.009+r.next()*.017,.16+r.next()*.21,.91);
-      drop.vel.set(d[0]+r.signed()*.28,d[1]+r.signed()*.23,d[2]+r.signed()*.28)
-        .multiplyScalar((2.2+r.next()*3.5)*scale);
-      drop.stretch=.013;drop.gravity=9.81;drop.drag=.54;
+      const drop=fx.emit(TILE.streak,pos,i%2?0x8c0d0b:0x5c090a,.014+r.next()*.022,.25+r.next()*.4,1);
+      drop.vel.set(d[0]+r.signed()*.45,d[1]+r.signed()*.4+.25,d[2]+r.signed()*.45)
+        .multiplyScalar((2.4+r.next()*4.5)*scale);
+      drop.stretch=.02;drop.gravity=9.81;drop.drag=.54;
     }
     const wall=this.ctx.world.raycast(pos,d,3.8);
     const target=this.intercept(pos,d,source,wall?.distance??3.8);
@@ -90,16 +115,17 @@ export class Wounds {
       this.take(chest,target,seed,1.35,0,true);
       fx.emit(12,chest,0x600608,.32,.27,.83).pos.addScaledVector(this.v.fromArray(d),-.18);
     } else if(wall) {
-      this.mark(wall,.33*scale,seed,.53);
+      this.mark(wall,.62*scale,seed,.85);
       if(Math.abs(wall.normal[1])<.5) {
         const run=this.take(wall.point,-1,seed,.8,0);
         this.v.fromArray(wall.normal).toArray(run.normal);
       }
     } else {
       const at=this.landing;
-      at[0]=pos[0]+d[0]*1.12;at[1]=pos[1];at[2]=pos[2]+d[2]*1.12;
+      const far=.5+r.next()*1.5,off=r.signed()*.55;
+      at[0]=pos[0]+d[0]*far+d[2]*off;at[1]=pos[1];at[2]=pos[2]+d[2]*far-d[0]*off;
       const floor=this.ctx.world.raycast(at,down,3.1);
-      if(floor)this.mark(floor,.21*scale,seed,.44);
+      if(floor)this.mark(floor,(.28+r.next()*.5)*scale,seed,.8);
     }
     if(source>=0)this.take(soldierPose(this.ctx,source)?.chest??pos,source,seed,1.16,0);
   }

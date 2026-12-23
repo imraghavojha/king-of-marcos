@@ -81,7 +81,10 @@ export function trim(batch:Batch,h:HeightField,p:number,a:Vec3,b:Vec3,c:Vec3,d:V
 export function gutter(batch:Batch,h:HeightField,p:number,a:Vec3,b:Vec3,d:Vec3){
   const len=Math.hypot(b[0]-a[0],b[2]-a[2]);
   if(len<.8||Math.abs(h.solids[p+12]-.31)>.001)return;
-  let seed=(p>>4)^0x109beda;
+  // Neighbouring records have consecutive IDs. An unwhitened first
+  // random draw put the same rusty drain along a whole run of kerb.
+  let seed=Math.imul((p>>4)^0x109beda,0x9e3779b1);
+  seed=Math.imul(seed^(seed>>>16),0x85ebca6b);
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
   const u=(b[0]-a[0])/len,v=(b[2]-a[2])/len;
   const side=Math.sign((d[0]-a[0])*v-(d[2]-a[2])*u);
@@ -96,12 +99,12 @@ export function gutter(batch:Batch,h:HeightField,p:number,a:Vec3,b:Vec3,d:Vec3){
   // Bias inlets toward downhill runs. Streaks extend onto the apron.
   const basin=at(mid,.3)[1]<Math.max(at(-2,.3)[1],at(len+2,.3)[1]);
   const selector=rand();
-  if(selector<.065&&basin){
-    plate(mid,.193,.35,1.15,7);
+  if(selector<.029&&basin&&len>1.4){
+    plate(mid,.193,.35,1.15,2);
     plate(mid,.193,.286,1.06,8,.018);
     for(let i=-7;i<=7;i++)plate(mid+i*.068,.193,.29,.026,2,.023);
     for(let i=0;i<9;i++)plate(mid+rand()-.5,.427+rand()*.06,.28*rand(),.052,18,.01);
-  }else if(selector<.101){
+  }else if(selector>.029&&selector<.052&&len>1.2){
     // Cast ring, centre disc, traction ribs and lift holes.
     const r=1.24;
     const centre=at(mid,r,.017);
@@ -113,8 +116,8 @@ export function gutter(batch:Batch,h:HeightField,p:number,a:Vec3,b:Vec3,d:Vec3){
     }
     for(let i=-4;i<=4;i++)plate(mid+i*.055,r,.53-.014*i*i,.012,8,.027);
     plate(mid,r-.219,.046,.092,8,.031);plate(mid,r+.219,.046,.092,8,.031);
-  }else if(selector<.17) {
-    plate(mid,.215,.274,.48,7);
+  }else if(selector>.052&&selector<.074) {
+    plate(mid,.215,.274,.48,2);
     plate(mid,.215,.235,.44,2,.016);
     for(let i=-2;i<=2;i++)plate(mid,.215+i*.04,.013,.37,8,.021);
   }

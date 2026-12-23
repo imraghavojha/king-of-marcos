@@ -128,10 +128,19 @@ export class Storeys {
   private masks = new Uint16Array(cells);
   private head = 0;
   private size = 0;
+  /** The flood ran dry in a small pocket, so narrow diagonal steps count as well. */
+  private fine = false;
+  /** The middle of the goal's square is inside something, though the player beside it is not. */
+  lost = false;
   private world!: World;
   private ox = 0;
   private oz = 0;
-  update(w: World, ox: number, y: number, oz: number) {
+  /** Cells within shut metres of this place are closed. Zero opens them. */
+  shutX = 0;
+  shutZ = 0;
+  shut = 0;
+  /** px, pz: the half-metre square the player is in, which decides on which side of a wall he is. */
+  update(w: World, ox: number, y: number, oz: number, px = ox + 32.5, pz = oz + 32.5) {
     this.world = w;
     this.ox = ox;
     this.oz = oz;
@@ -150,6 +159,26 @@ export class Storeys {
     q[0] = start;
     this.head = 0;
     this.size = 1;
+    this.fine = false;
+    this.lost = layer < 0;
+    if (!this.lost) return;
+    const sx = Math.sign(px - ox - 32.5),
+      sz = Math.sign(pz - oz - 32.5);
+    if (!sx || !sz) return;
+    for (const [dx, dz] of [[sx, 0], [0, sz], [sx, sz]]) {
+      const X = ox + 32.5 + dx,
+        Z = oz + 32.5 + dz,
+        key = cols.get(w, X, Z),
+        l = cols.match(key, y, 0.86);
+      if (l < 0 || w.covered(px, y + 1, pz, X, cols.height(key, l) + 1, Z)) continue;
+      const cell = goal + dx + dz * N,
+        next = cell + l * cells;
+      this.masks[cell] |= 1 << l;
+      this.height[next] = cols.height(key, l);
+      this.cost[next] = 1;
+      this.parent[next] = start;
+      q[this.size++] = next;
+    }
   }
   // Continue breadth-first expansion only as far as the next requesting
   // actor. Finishing each visited node preserves tie order across queries.
@@ -159,7 +188,13 @@ export class Storeys {
       ox = this.ox,
       oz = this.oz,
       q = this.queue;
-    for (; this.head < this.size;) {
+    for (;;) {
+      if (this.head === this.size) {
+        // Aisles between shelves can be passable and still miss every whole metre.
+        if (this.fine || this.size > 400) return;
+        this.fine = true;
+        this.head = 0;
+      }
       const h = this.head++;
       const j = q[h],
         flat = j % cells,
@@ -170,12 +205,13 @@ export class Storeys {
         foot = this.height[j];
       // Oblique stair flights can leave only diagonal links across
       // the turn. Keep ordinary street floods four-connected.
-      const directions = c > 0 && c < 63 && r > 0 && r < 63 && cols.hasRamp(w, x, z) ? 8 : 4;
+      const directions = c > 0 && c < 63 && r > 0 && r < 63 && (this.fine || cols.hasRamp(w, x, z)) ? 8 : 4;
       for (let dir = 0; dir < directions; dir++) {
         if ((!c && dir === 1) || (c === 63 && dir === 0) || (!r && dir === 3) || (r === 63 && dir === 2)) continue;
         const m = flat + delta[dir],
           X = ox + (m & 63) + 0.5,
           Z = oz + (m >> 6) + 0.5;
+        if (this.shut && (X - this.shutX) ** 2 + (Z - this.shutZ) ** 2 < this.shut ** 2) continue;
         const key = cols.get(w, X, Z),
           l = cols.match(key, foot, 0.86);
         if (l < 0 || this.masks[m] & (1 << l)) continue;
@@ -196,7 +232,7 @@ export class Storeys {
   }
   node(cell: number, y: number) {
     if (cell < 0 || cell >= cells) return -1;
-    if (this.head < this.size) {
+    if (this.head < this.size || (!this.fine && this.size <= 400)) {
       const cols = this.world.columns!;
       const key = cols.get(this.world, this.ox + (cell & 63) + 0.5, this.oz + (cell >> 6) + 0.5);
       const layer = cols.match(key, y, 0.91);

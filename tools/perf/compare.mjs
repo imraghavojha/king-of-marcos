@@ -8,7 +8,7 @@ import { arguments_ } from '../bench/page.mjs';
 const args = arguments_(), out = args.out ?? 'refs/perf/current', previous = args.previous ?? 'refs/perf/previous';
 sharp.concurrency(2);
 const results = [], pairs = [];
-for (const name of readdirSync(out).filter(f => /^\d.*-(start|crowd|effects)\.png$/.test(f)).sort()) {
+for (const name of readdirSync(out).filter(f => args.visits ? /^\d.*\.png$/.test(f) : /^\d.*-(start|crowd|effects)\.png$/.test(f)).sort()) {
   const src = [join(previous, name), join(out, name)];
   if (!existsSync(src[0])) continue;
   const [a,b] = await Promise.all(src.map(file => sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })));

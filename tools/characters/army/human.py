@@ -152,6 +152,13 @@ for bone, pairs in rig.items():
     if bone in FROM_RIG:
         for vi, w in pairs:
             weights[vi, INDEX[FROM_RIG[bone]]] += w
+finger = np.zeros(len(base), np.int8); own = np.zeros(len(base), np.float32)
+for bone, pairs in rig.items():
+    for k, f in enumerate(("index", "middle", "ring", "pinky"), 1):
+        if bone.startswith(f):
+            for vi, w in pairs:
+                if w > own[vi]:
+                    own[vi], finger[vi] = w, k
 missing = weights.sum(1) < 1e-4
 weights[~missing] /= weights[~missing].sum(1, keepdims=True)
 print("vertices without weights:", {k: int(missing[ids(k)].sum()) for k in ("body", "helper-tights", "helper-skirt", "helper-hair")})
@@ -165,6 +172,8 @@ print("expression units:", " ".join(EXPRESSIONS))
 np.savez_compressed(
     CACHE / "human.npz", ref=ref_w, vt=vt, weights=weights, scale=scale, floor=floor,
     faces=np.array([f if len(f) == 4 else f + [-1] for f in faces]), ftex=np.array([f if len(f) == 4 else f + [-1] for f in ftex]), fgroups=np.array(fgroups),
+    finger=finger, knuckles=np.array([[[cube(W, f"joint-{s}-finger-{n}-{j}") for j in (1, 2)] for n in (2, 3, 4, 5)] for s in "lr"]),
+    thumbs=np.array([[cube(W, f"joint-{s}-finger-1-{j}") for j in (1, 2, 3, 4)] for s in "lr"]),
     joint_names=np.array(list(J)), joints=np.array(list(J.values())),
 )
 json.dump({k: [round(float(x), 4) for x in v] for k, v in J.items()}, open(CACHE / "joints.json", "w"), indent=0)

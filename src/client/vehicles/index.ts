@@ -14,12 +14,13 @@ import { loadParked, Parked, type Spot } from './parked.ts';
 import { Pool } from './pool.ts';
 import { Puffs, type Blaze } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
+import { Belongings } from './belongings.ts';
 import { Trail } from './trail.ts';
 
 export interface VehiclesModule extends ClientModule { readonly cars: Map<number, Car>; /** A parked car by its row in parked.json. */ spot(id: number): Spot | undefined; report(): Record<string, number> }
 
 export function create(): VehiclesModule {
-  let library: Library | null = null, pool: Pool, still: Pool, parked: Parked, impacts: Impacts, marks: Marks, stillMarks: Marks, puffs: Puffs, trail: Trail, file: ParkedFile | null = null, demo: Demo | null = null, train: SiegeTrain;
+  let belongings: Belongings, library: Library | null = null, pool: Pool, still: Pool, parked: Parked, impacts: Impacts, marks: Marks, stillMarks: Marks, puffs: Puffs, trail: Trail, file: ParkedFile | null = null, demo: Demo | null = null, train: SiegeTrain;
   const ground = (x: number, z: number): number => land(x, z); let land: (x: number, z: number) => number = () => 0, fill = (): void => {};
   const cars = vehicles.cars, around: Surroundings = { height: () => 0, night: 0, rain: 0, time: 0, cold: false };
 
@@ -30,6 +31,7 @@ export function create(): VehiclesModule {
   function cull(camera: THREE.PerspectiveCamera, always: boolean): void {
     if (!library) return; camera.updateMatrixWorld();
     if (!always && lens === camera.fov && seen.equals(camera.matrixWorld)) return;
+    belongings.update(parked, camera.position);
     seen.copy(camera.matrixWorld); lens = camera.fov; pool.cull(camera); still.cull(camera);
   }
 
@@ -54,6 +56,7 @@ export function create(): VehiclesModule {
       car.update(dt, last, state, alpha, around);
       if (demo && ctx.params.get('cars') === 'hurt' && car.kind === 'bus') { car.puncture(0); car.puncture(2); }
       if (car.kind === 'glassBoat') { well(car); const aboard = (ctx.local?.state.vehicle === state.id || ctx.local?.state.deck === state.id) && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
+      for (const p of ctx.snapshot!.players) if (p.vehicle === state.id && p.aiming) car.lower(p.id);
       trail.update(car, dt, around, ctx.environment.wetness, ctx.camera.position);
       const quick = Math.abs(car.speed) * dt; car.mud = Math.min(0.85, car.mud + quick * (ctx.environment.wetness > 0.3 ? 0.0005 : 0.00004)); car.dust = Math.min(0.9, car.dust + quick * 0.00006); if (around.rain) car.dust = Math.max(0.12, car.dust - dt * 0.004);
     }
@@ -67,6 +70,7 @@ export function create(): VehiclesModule {
       try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
       const low = ctx.tier === 'low'; pool = new Pool(library, 64, true, ctx.tier); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
       still = new Pool(library, Math.max(1, file?.cars.length ?? 0), false, ctx.tier);
+      belongings = new Belongings(still.group, low);
       marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze);
       const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });
       pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);

@@ -188,3 +188,39 @@ tools/heavy.sh node --experimental-strip-types tests/sim/campaign.ts 1,2,3,4,5,6
 tools/heavy.sh node --experimental-strip-types tests/sim/campaign.ts 9 --control
 tools/heavy.sh node --experimental-strip-types tools/city/buildings/compile.ts --check
 ```
+
+
+## Eighth pass
+
+The pickup comparison ran one solo seed per skill per mission, first with the original manual pickups and then immediately after adding automatic supplies. These are paired observations, not estimates across seeds. All thirty runs reached the end in each pass. Total time fell from 13,460 to 13,336 seconds, downs from 26 to 24 and checkpoint restores from five to four. Missions 6, 7, 9, 10 and 15 crossed 10% in novice time. No regular time moved by 10%. Mission 8 had a change in downs on both settings despite a smaller time change.
+
+| Mission | Regular seconds | Regular downs | Novice seconds | Novice change | Novice downs | Novice restores |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 281 | 0 | 280 | +0.0% | 0 | 0 |
+| 2 | 323 → 339 | 0 | 327 → 344 | +5.2% | 0 | 0 |
+| 3 | 317 | 1 | 317 → 319 | +0.6% | 2 | 0 |
+| 4 | 427 | 1 | 427 | +0.0% | 1 | 0 |
+| 5 | 332 | 0 | 332 | +0.0% | 0 | 0 |
+| 6 | 416 → 409 | 0 | 429 → 370 | -13.8% | 2 → 1 | 1 → 0 |
+| 7 | 394 → 389 | 0 → 1 | 476 → 372 | -21.8% | 3 → 1 | 1 → 0 |
+| 8 | 346 → 325 | 1 → 0 | 348 → 362 | +4.0% | 2 → 3 | 0 → 1 |
+| 9 | 423 → 424 | 1 | 418 → 596 | +42.6% | 2 → 5 | 0 → 2 |
+| 10 | 405 → 403 | 1 | 478 → 421 | -11.9% | 5 → 3 | 2 → 1 |
+| 11 | 586 | 0 | 724 → 725 | +0.1% | 0 | 0 |
+| 12 | 449 | 0 | 454 | +0.0% | 0 | 0 |
+| 13 | 507 | 0 | 511 | +0.0% | 0 | 0 |
+| 14 | 623 | 0 | 685 | +0.0% | 1 | 0 |
+| 15 | 652 | 0 | 773 → 675 | -12.7% | 3 → 2 | 1 → 0 |
+
+The later full-feature check is separate. Other authors were changing mission content and pilots in the shared checkout. In the follow-up the regular pilot finished 15/15. The novice initially exhausted four restores during the Herald fight in mission 8. Disabling the climb in a diagnostic replay restored the clear. A trace showed a mantle starting as the player walked across the open side of a damaged stage. Requiring a jump or contact with the lip let the same novice complete in 365 seconds with three downs and one retry. That brought the novice results to 15/15 with the rerun. The pickup comparison above is from the earlier isolated run. No mission settings were retuned for these tests.
+
+The original theatre report had 20/24 four-player completions. The local pre-climb check with automatic pickups finished 23/24, with one wall-time cutoff. With the first climb implementation, eight four-player seeds on each of novice, regular and skilled finished 24/24 with no reported six-second jams. The refined trigger also cleared all 24 team seeds. Regular and skilled both finished 8/8 in the standard runner. Three novice runs hit its 30-second wall-time cutoff on the busy host. Replaying all eight novice seeds with the same game-time limits and retry budget, without that wall-time limit, gave 8/8 clears. Separate tests open both actual traps and exercise the same climb for a player, a companion and a soldier. Input prediction is compared at each step.
+
+```sh
+tools/heavy.sh node --experimental-strip-types tests/sim/campaign.ts
+tools/heavy.sh node --experimental-strip-types tests/missions/b-runs.ts 8 8 4 0 trace
+tools/heavy.sh node --experimental-strip-types tests/missions/b-runs.ts 8 8 4 1 trace
+tools/heavy.sh node --experimental-strip-types tests/missions/b-runs.ts 8 8 4 2 trace
+tools/heavy.sh node --experimental-strip-types tests/sim/theatre.ts 0
+node --test --experimental-strip-types tests/sim/interactions.test.ts tests/sim/water-and-traps.test.ts
+```

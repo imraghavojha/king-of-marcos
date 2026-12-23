@@ -1,0 +1,358 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, type Act, type Mission } from '../../src/sim/index.ts';
+import { polygon } from '../../src/sim/region.ts';
+import { hurt, wound } from '../../src/sim/combat.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
+import { arena, building, config, wall } from './arenas.ts';
+
+const phases: string[] = [];
+function run(g: Game, ticks: number, until?: () => boolean) {
+  while (ticks-- && !until?.()) for (const e of g.tick().events) if (e.type === 'mission') phases.push(e.phase);
+}
+/** Walks with real input, as a person would. */
+function walk(g: Game, to: Vec3, ticks = 900, id = 0) {
+  const p = g.s.players[g.playerIndex(id)];
+  let seq = 0;
+  run(g, ticks, () => {
+    const dx = to[0] - p.position[0],
+      dz = to[2] - p.position[2];
+    const there = Math.hypot(dx, dz) < 0.6;
+    g.input(id, {
+      seq: seq++,
+      moveX: 0,
+      moveY: there ? 0 : 1,
+      yaw: Math.atan2(-dx, -dz),
+      pitch: 0,
+      buttons: Button.sprint,
+      weaponSlot: 0,
+    });
+    return there;
+  });
+}
+const flat = building(wall([0, 3, 0], [5, 0.1, 5], { kind: 'floor' }));
+const areas: Mission['areas'] = {
+  flat: { center: [0, 4, 0], radius: 7, height: 1.4 },
+  // The planned way out, at the north side.
+  stairs: { center: [0, 3, -4.5], radius: 1, height: 1 },
+  yard: polygon([[-40, -90], [40, -90], [40, -9], [-40, -9]], 0, 2),
+  gate: { center: [0, 0, -80], radius: 4 },
+};
+const home: Act = {
+  id: 'home',
+  goal: 'Get out',
+  region: ['flat'],
+  beacon: 'stairs',
+  quiet: true,
+  settle: [{ weather: 'fog', hour: 7 }],
+  done: (ctx) => ctx.inside('stairs'),
+};
+const yard: Act = {
+  id: 'yard',
+  goal: 'Reach the gate',
+  region: ['yard'],
+  beacon: 'gate',
+  arrive: [{ signal: 'bell' }],
+  population: [
+    { id: 'fire', kind: 'camp', count: 5 },
+    { id: 'post', kind: 'guard', at: [20, 0, -60] },
+  ],
+  done: (ctx) => ctx.inside('gate'),
+};
+const mission = (acts: Act[] = [home, yard], more: Partial<Mission> = {}) =>
+  arena({ start: [0, 3.1, 0], areas, acts, ...more });
+const game = (m = mission(), players = 1, seed = 5) =>
+  new Game(config(seed, players), { mission: m, buildings: [flat], capacity: 400 });
+
+test('the reported case: over the balcony instead of down the stairs', () => {
+  const g = game();
+  phases.length = 0;
+  assert.equal(g.s.objective?.id, 'home');
+  // West, where nothing was planned. This spot is in no act at all.
+  walk(g, [-12, 0, 4]);
+  assert.ok(g.s.players[0].position[1] < 0.5, 'on the ground');
+  assert.equal(g.s.objective?.id, 'home');
+  walk(g, [-12, 0, -14]);
+  assert.equal(g.s.objective?.id, 'yard', 'the mission followed the player');
+  assert.equal(g.s.weather, 'fog', 'the skipped act left its state behind');
+  assert.equal(phases.filter((p) => p === 'bell').length, 1);
+  assert.equal(g.runtime.alive('fire'), 5);
+  g.s.director.enabled = false;
+  for (let i = 0; i < g.s.army.view.count; i++) wound(g, i, 999, [0, 0, 0], 'bullet');
+  walk(g, [0, 0, -80]);
+  run(g, 2);
+  assert.equal(g.s.objective, null, 'and it can be finished');
+  assert.ok(phases.includes('complete'));
+});
+
+test('the planned way does not run the settle list', () => {
+  const g = game();
+  walk(g, [0, 3, -4.6]);
+  run(g, 2);
+  assert.equal(g.s.objective?.id, 'yard');
+  assert.equal(g.s.weather, undefined);
+});
+
+test('skipping two acts settles both, in order, once', () => {
+  const step = (id: string, area: string): Act => ({
+    id,
+    region: [area],
+    beacon: area,
+    arrive: [{ signal: 'arrive/' + id }],
+    settle: [{ signal: 'settle/' + id }],
+    done: () => false,
+  });
+  const g = game(mission([step('a', 'flat'), step('b', 'stairs'), step('c', 'yard')]));
+  phases.length = 0;
+  g.s.players[0].position = [0, 0, -30];
+  run(g, 40);
+  assert.deepEqual(
+    phases.filter((p) => !p.startsWith('encounter')),
+    ['a', 'arrive/a', 'settle/a', 'settle/b', 'c', 'arrive/c'],
+  );
+});
+
+test('a later act that is already done carries the mission along, an empty one does not', () => {
+  const last: Act = { id: 'last', region: ['gate'], beacon: 'gate', done: (ctx) => ctx.alive('nobody') === 0 };
+  const lever: Act = { ...yard, population: [], done: (ctx) => !!ctx.counters.lever };
+  const g = game(mission([home, lever, last]));
+  run(g, 5);
+  assert.equal(g.s.objective?.id, 'home', 'nobody left is not a victory before anybody came');
+  g.s.counters.lever = 1;
+  run(g, 1);
+  assert.equal(g.s.objective?.id, 'yard');
+  run(g, 1);
+  assert.equal(g.s.objective?.id, 'last');
+});
+
+test('one player who leaves takes the mission along and leaves the others in peace', () => {
+  const g = game(mission(), 3);
+  const at = [...g.s.players[1].position];
+  g.s.players[2].position = [0, 0, -30];
+  run(g, 3);
+  assert.equal(g.s.objective?.id, 'yard');
+  assert.deepEqual(g.s.players[1].position, at);
+});
+
+test('ground shared by two acts belongs to the current one', () => {
+  const g = game(mission([{ ...home, region: ['flat', 'yard'], done: () => false }, yard]));
+  g.s.players[0].position = [0, 0, -30];
+  run(g, 60);
+  assert.equal(g.s.objective?.id, 'home');
+  assert.equal(g.s.army.view.count, 0, 'its army waits, so nobody sees it early');
+});
+
+test('beats ignore order, run once, repeat on request and keep their distance', () => {
+  const g = game(
+    mission([
+      {
+        ...home,
+        beats: [
+          { id: 'late', when: (c) => !!c.counters.late, actions: [{ signal: 'late' }] },
+          { id: 'early', when: (c) => !!c.counters.early, actions: [{ signal: 'early' }] },
+          { id: 'again', once: false, when: (c) => !!c.counters.again, actions: [{ signal: 'again' }] },
+          { id: 'apart', gap: 2, when: () => true, actions: [{ signal: 'apart' }] },
+        ],
+      },
+      yard,
+    ]),
+  );
+  phases.length = 0;
+  g.s.counters.late = 1;
+  run(g, 5);
+  g.s.counters.early = 1;
+  run(g, 5);
+  for (let i = 0; i < 2; i++) {
+    g.s.counters.again = 1;
+    run(g, 5);
+    g.s.counters.again = 0;
+    run(g, 5);
+  }
+  assert.deepEqual(phases.slice(1), ['late', 'early', 'again', 'again']);
+  run(g, 61);
+  assert.equal(phases.at(-1), 'apart');
+});
+
+test('the population is asleep until it sees, hears or feels a player', () => {
+  const g = game();
+  run(g, 30);
+  assert.equal(g.runtime.alive('post'), 2);
+  assert.equal(g.runtime.remaining(), 0);
+  const q = g.s.acts.squads.find((q) => g.s.army.groups[g.s.army.group[q.first]] === 'post')!;
+  wound(g, q.first, 5, [0, 0, 0], 'bullet');
+  run(g, 11);
+  assert.ok(q.awake);
+  assert.equal(g.runtime.remaining('post'), 2);
+});
+
+test('calm men stay calm next to a player, until the alarm', () => {
+  const g = game(
+    mission([{ ...home, population: [{ id: 'kneeler', kind: 'stragglers', count: 1, at: [2, 3.1, 0], calm: true }] }, yard]),
+  );
+  run(g, 90);
+  assert.equal(g.runtime.remaining('kneeler'), 0);
+  g.runtime.act({ alert: true });
+  assert.equal(g.runtime.remaining('kneeler'), 1);
+});
+
+test('empty hands, then a gun from the floor', () => {
+  const g = game(mission(undefined, { weapons: [], setup: [{ reward: 'huntingRifle', at: [0, 3.1, 0] }] }));
+  const p = g.s.players[0];
+  assert.ok(p.unarmed);
+  const press = (buttons: number) => {
+    g.input(0, { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons, weaponSlot: 0 });
+    g.tick();
+  };
+  press(Button.fire);
+  press(Button.throwItem);
+  assert.equal(g.s.missiles.length, 0);
+  assert.ok(p.unarmed);
+  press(Button.use);
+  press(0);
+  assert.equal(p.weapon, 'huntingRifle');
+  assert.ok(!p.unarmed && p.ammo > 0);
+});
+
+test('work can be interrupted and keeps its progress', () => {
+  const g = game(
+    mission(undefined, {
+      props: [{ id: 'truck', at: [0, 3.1, -1], via: 'use', work: 2, actions: [{ signal: 'started' }] }],
+    }),
+  );
+  phases.length = 0;
+  const hold = (buttons: number, ticks: number) => {
+    g.input(0, { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons, weaponSlot: 0 });
+    run(g, ticks);
+  };
+  hold(Button.use, 30);
+  hold(0, 30);
+  assert.equal(g.runtime.work('truck'), 0.5);
+  assert.ok(!phases.includes('started'));
+  hold(Button.use, 31);
+  assert.ok(phases.includes('started'));
+});
+
+test('every act begins at a checkpoint and the same seed gives the same game', () => {
+  const play = () => {
+    const g = game();
+    walk(g, [-12, 0, 4]);
+    walk(g, [-12, 0, -14]);
+    run(g, 600);
+    return g;
+  };
+  const g = play(),
+    twin = play();
+  assert.deepEqual(g.s.players, twin.s.players);
+  assert.deepEqual(g.s.army.view, twin.s.army.view);
+  g.restore();
+  assert.equal(g.s.objective?.id, 'yard');
+  assert.equal(g.s.time, g.s.since);
+});
+
+test('mistakes in a mission are named when it loads', () => {
+  const bad = (act: Partial<Act>, name: RegExp) => assert.throws(() => game(mission([{ ...home, ...act }])), name);
+  bad({ region: ['nowhere'] }, /nowhere/);
+  bad({ goal: 'one two three four five' }, /four words/);
+  bad({ beacon: 'moon' }, /moon/);
+});
+
+test('a group that is sent for, and the director, only ever arrive out of sight', () => {
+  const g = game(mission([{ ...yard, population: [], pressure: { limit: 12 } }]));
+  const p = g.s.players[0],
+    v = g.s.army.view;
+  p.position = [0, 0, -40];
+  const look = (yaw: number) =>
+    g.input(0, { seq: 0, moveX: 0, moveY: 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 });
+  phases.length = 0;
+  look(Math.PI);
+  g.runtime.act({ send: ['cavalry', 'cavalry'], from: 'gate', horn: true });
+  run(g, 60);
+  assert.ok(phases.includes('horn'));
+  assert.equal(g.runtime.alive('sent'), 0, 'the horn comes first');
+  // Those who were there from the start are not arrivals.
+  let count = v.count;
+  for (let t = 0; t < 1800; t++) {
+    p.health = 100;
+    if (t === 300) for (let i = 0; i < v.count; i++) wound(g, i, 999, [0, 0, 0], 'bullet');
+    const yaw = t < 200 ? Math.PI : t * 0.02;
+    look(yaw);
+    run(g, 1);
+    for (; count < v.count; count++) {
+      const dx = v.x[count] - p.position[0],
+        dz = v.z[count] - p.position[2];
+      const ahead = (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / Math.hypot(dx, dz);
+      assert.ok(ahead < 0.1, `man ${count} appeared in view at ${t}`);
+    }
+  }
+  assert.equal(g.s.army.group.slice(0, v.count).filter((i) => g.s.army.groups[i] === 'sent').length, 2);
+  assert.ok(g.s.director.waves > 0);
+});
+
+test('players can wake up in places of their own', () => {
+  const starts: Vec3[] = [
+    [-3, 3.1, 1],
+    [3, 3.1, 2],
+  ];
+  const g = game(mission(undefined, { starts }), 3);
+  for (const i of [0, 1]) assert.deepEqual([0, 2].map((k) => g.s.players[i].position[k]), [starts[i][0], starts[i][2]]);
+  assert.ok(Math.abs(g.s.players[2].position[0]) < 1.3, 'the third uses start');
+});
+
+test('going down for good alone means the checkpoint after two seconds', () => {
+  const g = game();
+  g.s.kit[0].self = false;
+  g.s.time = 100;
+  hurt(g, g.s.players[0], 999, [1, 0, 0]);
+  let ticks = 0;
+  while (g.s.players[0].health < 100 && ticks < 700) {
+    g.tick();
+    ticks++;
+  }
+  assert.ok(ticks <= 63, `${ticks} ticks`);
+});
+
+test('work that is switched on again starts from nothing', () => {
+  const g = game(
+    mission(undefined, { props: [{ id: 'bar', at: [0, 3.1, -1], via: 'use', work: 1, actions: [{ signal: 'pulled' }] }] }),
+  );
+  phases.length = 0;
+  g.input(0, { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: Button.use, weaponSlot: 0 });
+  run(g, 31);
+  assert.equal(g.runtime.work('bar'), 1);
+  g.input(0, { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 });
+  g.runtime.act({ setProp: 'bar', active: true });
+  run(g, 60);
+  assert.equal(g.runtime.work('bar'), 0);
+  assert.equal(phases.filter((p) => p === 'pulled').length, 1);
+});
+
+test('no act ends while everybody is on the ground', () => {
+  const g = game(mission([{ ...home, done: (c) => !!c.counters.over }, yard]));
+  hurt(g, g.s.players[0], 999, [1, 0, 0]);
+  g.s.counters.over = 1;
+  run(g, 5);
+  assert.equal(g.s.objective?.id, 'home');
+  g.s.players[0].health = 50;
+  g.s.players[0].stance = 'stand';
+  run(g, 1);
+  assert.equal(g.s.objective?.id, 'yard');
+});
+
+test('spawned men can wake like the population, all when one is hurt', () => {
+  const g = game();
+  g.runtime.act({ spawn: { unit: 'levy', at: [0, 3.1, -3], count: 3, fixed: true, pose: 'sit', group: 'row', wakes: 'hurt' } });
+  run(g, 60);
+  assert.equal(g.runtime.remaining('row'), 0, 'the sight of a player is not enough');
+  wound(g, g.s.army.view.count - 1, 5, [0, 0, 0], 'bullet');
+  run(g, 12);
+  assert.equal(g.runtime.remaining('row'), 3);
+});
+
+test('a mission can do without the pistol on the ground', () => {
+  for (const sidearm of [undefined, false]) {
+    const g = game(mission(undefined, { weapons: ['knife'], sidearm }));
+    hurt(g, g.s.players[0], 999, [1, 0, 0]);
+    run(g, 3);
+    assert.equal(g.s.kit[0].guns.includes('pistol'), sidearm !== false);
+  }
+});

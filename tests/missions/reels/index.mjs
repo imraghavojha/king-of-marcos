@@ -4,13 +4,21 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const dir = fileURLToPath(new URL('.', import.meta.url));
+const current = process.argv.includes('--current');
 const fourth = process.argv.includes('--fourth');
 const entries = ['01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '05-still-water'];
 const rows = [
   'mission,recording,objective,video_seconds,simulated_seconds,player_x,player_y,player_z,camera_x,camera_y,camera_z,yaw_radians,pitch_radians,health',
 ];
 for (const id of entries) {
-  const file = fourth ? id + '-fourth' : existsSync(dir + id + '-review.mp4') ? id + '-review' : id;
+  const file = current
+    ? (['-ladder', '-lights', '-rescue', '-current'].map((tag) => id + tag).find((f) => existsSync(dir + f + '.mp4')) ??
+      id + '-current')
+    : fourth
+      ? id + '-fourth'
+      : existsSync(dir + id + '-review.mp4')
+        ? id + '-review'
+        : id;
   if (!existsSync(dir + file + '.mp4')) continue;
   const { streams } = JSON.parse(
     execFileSync('ffprobe', [
@@ -40,4 +48,7 @@ for (const id of entries) {
     );
   }
 }
-writeFileSync(dir + (fourth ? 'fourth-cameras.csv' : 'cameras.csv'), rows.join('\n') + '\n');
+writeFileSync(
+  dir + (current ? 'current-cameras.csv' : fourth ? 'fourth-cameras.csv' : 'cameras.csv'),
+  rows.join('\n') + '\n',
+);

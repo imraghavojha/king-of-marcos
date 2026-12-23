@@ -21,17 +21,20 @@ async function setup(id: string, seed: number, skill: number) {
   const level = await loadLevel(id, devAssets()), n = Number(id.slice(0, 2)), m = level.mission;
   const make = () => {
     const game = new Game({ mission: id, seed, players: [{ id: 0, character: CHARACTERS[0], name: '' }] }, { mission: m, tiles: level.tiles as ArrayBuffer[], ground: level.ground as ArrayBuffer, parked: level.parked ?? undefined, cityIndex: level.cityIndex ?? undefined, capacity: 3000 });
-    const bot: any = n <= 5 ? opening(m, skill, seed, game.world) : n <= 10 ? middle(m, plans[n] ?? {}, skill, seed, game.world) : late(m, skill, seed, true, game.world, paths(game.world));
+    const bot: any = n <= 5 ? opening(m, skill, seed, game.world) : n <= 10 ? middle(m, plans[n] ?? {}, skill, seed, game.world) : wrap(late(m, skill, seed, true, game.world, paths(game.world)));
     return { game, bot };
   };
   return { level, make };
 }
 
+/** The bot of missions 11 to 15 also listens to signals. */
+const wrap = (b: any) => Object.assign((s: Snapshot, i: number) => b.input(s, i), { signal: b.signal });
+
 /** First pass without sound: how long does this run last? */
 function length(make: () => { game: Game; bot: any }, cap: number) {
   const { game, bot } = make();
   let { snapshot: s } = game.tick(), t = 1, retries = 0;
-  for (; s.objective && t < cap * HZ && retries < 4; t++) { game.input(0, bot(s, 0)); const r = game.tick(); s = r.snapshot; for (const e of r.events) if (e.type === 'mission' && e.phase === 'restore') retries++; }
+  for (; s.objective && t < cap * HZ && retries < 4; t++) { game.input(0, bot(s, 0)); const r = game.tick(); s = r.snapshot; for (const e of r.events) if (e.type === 'mission') { bot.signal?.(e.phase); if (e.phase === 'restore') retries++; } }
   return { ticks: t, won: !s.objective, at: s.objective?.id ?? 'complete', retries };
 }
 
@@ -52,13 +55,13 @@ function loudness(b: AudioBuffer) {
   return v;
 }
 
-async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, tier = 'high', from = 0 } = {}) {
+async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, tier = 'high', from = 0, audio = '' } = {}) {
   const { level, make } = await setup(id, seed, skill), run = length(make, cap), seconds = run.ticks / HZ - from + 5, { game, bot } = make();
-  const ac = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE), assets = devAssets();
+  const ac = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE), assets = audio ? { ...devAssets(), buffer: async (p: string) => (await fetch(p.startsWith('audio/') ? audio + p.slice(6) : `/assets/built/${p}`)).arrayBuffer(), json: async (p: string) => (await fetch(p.startsWith('audio/') ? audio + p.slice(6) : `/assets/built/${p}`)).json() } : devAssets();
   let r = 12345; Math.random = () => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return r / 0x7fffffff; };
   Object.assign(settings, { volume, music: 0.7, effects: 1, voices: 1, night: false, mono: false });
   let { snapshot } = game.tick(), events: SimEvent[] = [], tick = 1;
-  while (tick < from * HZ) { game.input(0, bot(snapshot, 0)); const s = game.tick(); snapshot = s.snapshot; applyDamage(level.world, s.events); tick++; }
+  while (tick < from * HZ) { game.input(0, bot(snapshot, 0)); const s = game.tick(); snapshot = s.snapshot; applyDamage(level.world, s.events); for (const e of s.events) if (e.type === 'mission') bot.signal?.(e.phase); tick++; }
   const camera = { position: { x: 0, y: 0, z: 0 }, matrixWorld: { elements: new Float32Array(16) } }, at: [number, number, number] = [0, 0, 0];
   const ctx = {
     tier, assets, transport: { playerId: 0 }, camera, params: new URLSearchParams(), level, world: null, snapshot, previous: snapshot, alpha: 0,
@@ -67,9 +70,12 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
   const scene = new Scene(ac, ctx), any = scene as any, meter: number[][] = [], log: any[] = [], marks: any[] = [], errors = new Set<string>(), ids = new WeakMap<AudioBuffer, string>();
   await scene.open(ac.destination, (m) => meter.push([...m].map((v, i) => (i < 15 ? +(10 * Math.log10(v + 1e-12)).toFixed(1) : +v.toFixed(2)))));
   let serial = 0;
+  let logging = 0;
   scene.mixer.heard = (kind, name, buffer, when, gain, bus, flags, left) => {
+    const t0 = performance.now();
     if (buffer && !ids.has(buffer)) ids.set(buffer, `${name}#${++serial}`);
     log.push([kind, +when.toFixed(3), kind === 'cut' ? ids.get(buffer!) : name, buffer ? ids.get(buffer)!.split('#')[1] : '', +(20 * Math.log10(gain + 1e-6)).toFixed(1), bus, flags, +Math.min(999, left).toFixed(2), buffer && kind !== 'cut' ? loudness(buffer) : 0, buffer ? +buffer.duration.toFixed(2) : 0]);
+    logging += performance.now() - t0;
   };
   const look = (s: Snapshot) => {
     const p = s.players[0], back = p.vehicle === null ? 2.6 : 6.5, cp = Math.cos(p.pitch), f = [-Math.sin(p.yaw) * cp, Math.sin(p.pitch), -Math.cos(p.yaw) * cp], e = camera.matrixWorld.elements;
@@ -85,6 +91,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
       game.input(0, bot(snapshot, 0));
       const s = game.tick();
       (ctx as any).previous = snapshot; snapshot = s.snapshot; events = s.events; tick++;
+      for (const e of events) if (e.type === 'mission') bot.signal?.(e.phase);
     } else events = [];
     applyDamage(level.world, events);
     (ctx as any).snapshot = snapshot; (ctx.local as any).state = snapshot.players[0];
@@ -96,12 +103,15 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
     if ((snapshot.objective?.id ?? 'complete') !== goal) marks.push([now, 'goal', (goal = snapshot.objective?.id ?? 'complete')]);
     for (const e of events) if (e.type === 'line') marks.push([now, 'line', `${e.speaker}: ${e.id}`]); else if (e.type === 'mission') marks.push([now, 'signal', e.phase]); else if (e.type === 'explosion' || e.type === 'collapse' || e.type === 'playerDowned' || (e.type as string) === 'supply') marks.push([now, e.type, (e as any).kind ?? (e as any).reward ?? '']);
     if (snapshot.players[0].reloading !== (frame as any).loading) { (frame as any).loading = snapshot.players[0].reloading; if (snapshot.players[0].reloading) marks.push([now, 'reload', snapshot.players[0].weapon]); }
-    const t = performance.now();
+    const t = performance.now(); logging = 0;
     if (events.length) scene.events(events);
     scene.update(1 / HZ);
-    const d = performance.now() - t; spent += d; frames++; worst = Math.max(worst, d);
+    const d = performance.now() - t - logging; spent += d; frames++; worst = Math.max(worst, d);
     if (scene.space.place !== place) marks.push([now, 'place', (place = scene.space.place)]);
     if (scene.music.playing !== cue) marks.push([now, 'music', (cue = scene.music.playing) || 'silence']);
+    // What is being held right now, once a second.
+    if (frames % HZ === 0) for (const c of any.mixer.all) if (c.loop?.channel === c && c.source?.buffer) log.push(['held', now, c.loop.id, '', +(20 * Math.log10(c.level + 1e-6)).toFixed(1), c.spec.bus, c.flags, 0, loudness(c.source.buffer), 1]);
+    if (d > 3) marks.push([now, 'slow frame', d.toFixed(1)]);
     await settle();
   };
   const total = Math.floor(seconds * HZ) - 2;

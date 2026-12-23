@@ -132,10 +132,12 @@ export const clearSky = (dir: Node): Node => {
   const around = dir.z.atan(dir.x).div(2 * Math.PI);
   const c = texture(domeTarget.texture, vec2(around, dir.y.clamp(0, 1).asin().div(Math.PI / 2).sqrt().clamp(0.004, 0.997))).level(0).rgb.div(STORE).toConst();
   // Under a closed deck the air is lit by grey cloud, not by blue sky.
-  return mix(c, luma(c).mul(vec3(0.97, 1, 1.05)), greyAir).add(nightGlow(dir));
+  const calm = mix(c, luma(c).mul(vec3(0.97, 1, 1.05)), greyAir);
+  // Three channels turn the ozone blue of twilight into violet. Away from the glow it should be plain deep blue.
+  return mix(calm, luma(calm).mul(vec3(0.62, 0.98, 1.62)), twilight.mul(smoothstep(-0.02, 0.4, dir.y).mul(0.55).add(0.25))).add(nightGlow(dir));
 };
 /** Starlight and the glow of towns beyond the hills. More than the real thing, so that night stays playable. */
-const nightLevel = own(0), greyAir = own(0);
+const nightLevel = own(0), greyAir = own(0), twilight = own(0);
 const nightGlow = (dir: Node): Node => {
   const low = dir.y.clamp(0, 1).oneMinus().pow(6);
   return vec3(0.015, 0.021, 0.034).add(vec3(0.05, 0.04, 0.034).mul(low)).mul(nightLevel);
@@ -146,6 +148,8 @@ const nightGlow = (dir: Node): Node => {
 const cloud = {
   cover: own(0.3), density: own(1), base: own(1.1), top: own(2.3), cirrus: own(0.4),
   drift: own(new THREE.Vector2()), light: own(new THREE.Vector3()), direction: own(new THREE.Vector3()), tile: own(new THREE.Vector4()),
+  /** How much of the light under a closed cover varies from place to place. */
+  deck: own(1),
   blend: own(0), round: own(0), color: own(0.42), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
 };
 const TILES = 16;
@@ -162,22 +166,24 @@ const domeDecode = (at: Node): Node => {
 
 const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pass => {
   const shape = Fn(([p, fine]: Node[]) => {
-    const h = p.y.sub(cloud.base).div(cloud.top.sub(cloud.base)).toConst();
     const plan = p.xz.add(cloud.drift);
+    // A closed deck is never even: thick rolls hang lower and darker, thin places let light through.
+    const rolls = volumeNoise(shapes, vec3(plan.mul(vec2(0.034, 0.052)), 0.63)).r.toConst();
+    const h = p.y.sub(cloud.base).add(rolls.sub(0.5).mul(greyAir).mul(0.5)).div(cloud.top.sub(cloud.base)).toConst();
     const map = volumeNoise(shapes, vec3(plan.mul(0.031), 0.37)).r.mul(0.55).add(volumeNoise(shapes, vec3(plan.mul(0.088), 0.81)).r.mul(0.45)).toConst();
     // Flat bases, round tops. Full cover fills in the gaps instead of growing taller clouds.
     const amount = map.sub(float(0.9).sub(cloud.cover.mul(0.86))).mul(2.6).clamp();
     const profile = smoothstep(0, 0.09, h).mul(smoothstep(amount.mul(0.75).add(0.25), amount.mul(0.35), h));
-    const body = volumeNoise(shapes, vec3(plan, p.y).xzy.mul(0.19)).toConst();
+    const body = volumeNoise(shapes, vec3(plan, p.y).xzy.mul(0.165)).toConst();
     const billow = body.r.mul(0.7).add(body.g.mul(0.3));
     const solid = billow.sub(float(1).sub(amount.mul(profile))).toVar();
     If(fine.greaterThan(0.5).and(solid.greaterThan(0)), () => {
       const detail = volumeNoise(shapes, vec3(plan, p.y.sub(cloud.drift.x.mul(0.1))).xzy.mul(0.92)).toConst();
       const ragged = detail.g.mul(0.5).add(detail.b.mul(0.3)).add(detail.a.mul(0.2));
-      solid.subAssign(mix(ragged, ragged.oneMinus(), h.mul(4).clamp()).mul(0.36).mul(solid.oneMinus().clamp()));
+      solid.subAssign(mix(ragged, ragged.oneMinus(), h.mul(4).clamp()).mul(0.44).mul(solid.oneMinus().clamp()));
     });
     // Real clouds have edges: they go from nothing to solid within metres.
-    return smoothstep(0, 0.34, solid).mul(solid.max(0).mul(0.8).add(0.5)).mul(cloud.density).mul(h.mul(0.7).add(0.55));
+    return smoothstep(0, 0.3, solid).mul(solid.max(0).mul(0.9).add(0.5)).mul(cloud.density).mul(h.mul(0.7).add(0.55)).mul(mix(1, smoothstep(0.3, 0.75, rolls).mul(1.35).add(0.12), greyAir));
   }, { p: 'vec3', fine: 'float', return: 'float' });
 
   return new Pass('Clouds', Fn(() => {
@@ -212,11 +218,13 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
         const h = p.y.sub(cloud.base).div(cloud.top.sub(cloud.base)).clamp().toConst();
         const thick = shade.mul(26).toConst();
         // Three rounds of scattering: each one reaches deeper and forgets more of the direction.
-        const glow = phaseM(cosine, 0.72).mul(0.75).add(phaseM(cosine, -0.2).mul(0.35)).mul(thick.negate().exp())
+        // The narrow first lobe is the bright rim on the side toward the sun.
+        const glow = phaseM(cosine, 0.9).mul(0.3).mul(thick.mul(-2.2).exp()).add(phaseM(cosine, 0.72).mul(0.75)).add(phaseM(cosine, -0.2).mul(0.35)).mul(thick.negate().exp())
           .add(phaseM(cosine, 0.35).mul(0.62).mul(thick.mul(-0.32).exp()))
           .add(float(0.38 / (4 * Math.PI)).mul(thick.mul(-0.085).exp()));
         const powder = float(1).sub(solid.mul(-9).exp()).mul(0.55).add(0.45);
-        const ambient = mix(below.mul(0.5).add(overhead.mul(0.22)), overhead, h.mul(0.75).add(0.25)).mul(0.24);
+        const buried = mix(1, h.oneMinus().mul(solid).mul(-2.6).exp(), greyAir.mul(0.85).add(0.15));
+        const ambient = mix(below.mul(0.5).add(overhead.mul(0.22)), overhead, h.mul(0.75).add(0.25)).mul(0.26).mul(buried);
         const source = cloud.light.mul(glow).mul(powder).mul(4.2).add(ambient);
         const thin = solid.mul(step).mul(-30).exp().toConst();
         const share = left.mul(thin.oneMinus()).toConst();
@@ -226,6 +234,11 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
       });
       If(left.lessThan(0.01), () => { Break(); });
     });
+    // From below, a closed deck is a ceiling of bellies and gaps. The light has come through all of it, so what one sees is how thick
+    // it is at each place, not how thick it is where the ray enters.
+    const flat = dir.xz.mul(near).add(cloud.drift).toConst();
+    const belly = volumeNoise(shapes, vec3(flat.mul(vec2(0.1, 0.13)), 0.21)).r.mul(0.46).add(volumeNoise(shapes, vec3(flat.mul(vec2(0.27, 0.36)), 0.47)).r.mul(0.34)).add(volumeNoise(shapes, vec3(flat.mul(0.85), 0.73)).g.mul(0.2)).toConst();
+    light.mulAssign(mix(1, belly.sub(0.5).mul(-7.5).exp().clamp(0.34, 2.6), greyAir.sub(0.3).max(0).div(0.58).min(1).mul(cloud.deck)));
     const cover = left.oneMinus().toConst();
     // Distance washes clouds into the sky behind them.
     const away = depth.div(weight.max(1e-3)).toConst();
@@ -308,8 +321,26 @@ export const skyIrradiance = Fn(([n]: Node[]) => {
   return mix(even, sum, 1.3).max(even.mul(0.12)).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.4).add(0.6)));
 }, { n: 'vec3', return: 'vec3' });
 
+/** The channel of a lightning stroke below the clouds: a line that jumps from side to side at three sizes, with one branch. */
+const boltAt = (dir: Node): Node => {
+  const b = environment.bolt, flat = b.xz.normalize().toConst(), ahead = dir.xz.dot(flat).max(1e-3).toConst(), side = dir.xz.dot(vec2(flat.y.negate(), flat.x)).div(ahead).toConst(), up = dir.y.div(ahead).toConst();
+  const jag = (h: Node, seed: Node): Node => {
+    let path: Node = float(0);
+    for (const [often, far] of [[6.3, 0.05], [17.7, 0.021], [51, 0.0075]] as const) {
+      const at = h.mul(often).add(seed.mul(often)).toConst(), cell = at.floor(), knot = (n: Node): Node => n.mul(12.9898).add(seed).sin().mul(43758.5453).fract().sub(0.5);
+      path = path.add(mix(knot(cell), knot(cell.add(1)), at.fract()).mul(far * 2));
+    }
+    return path;
+  };
+  const main = jag(up, b.w), off = side.sub(main).abs().toConst(), fork = b.w.fract().mul(0.2).add(0.12).toConst();
+  const twig = side.sub(jag(fork, b.w)).sub(fork.sub(up).mul(0.55)).sub(jag(up, b.w.add(7)).sub(jag(fork, b.w.add(7)))).abs().add(up.greaterThan(fork).select(1, 0)).toConst();
+  const line = (d: Node, thin: number): Node => d.div(thin).pow(2).negate().exp();
+  const reach = smoothstep(0.62, 0.3, up).mul(dir.xz.dot(flat).greaterThan(0).select(1, 0));
+  return environment.flash.rgb.mul(environment.flash.w).mul(line(off, 0.0016).mul(34).add(line(twig, 0.001).mul(12)).add(off.mul(-46).exp().mul(0.5))).mul(reach);
+};
+
 const PROBE = 16;
-const GREY = new THREE.Vector3(0.2126, 0.7152, 0.0722);
+const GREY = new THREE.Vector3(0.2126, 0.7152, 0.0722), KEY_SHARE = 0.42;
 
 export class Sky {
   private readonly thin = thinPass(); private readonly scatter = spreadPass(); private readonly dome = domePass();
@@ -321,7 +352,7 @@ export class Sky {
   private step = 0; private turn = 0; private reading = false; private hazeDrawn = -1; private readonly drawn = new THREE.Vector3();
   private readonly goal = Array.from({ length: 9 }, () => new THREE.Vector3());
   /** Sky light on level ground and sun light on ground facing the sun, both in lux. */
-  skyLux = 10_000; sunLux = 0;
+  skyLux = 10_000; sunLux = 0; private cloudy = 0;
   readonly skyColor = new THREE.Vector3(1, 1, 1);
   /** Full view of the sky for a direction, in nits, without exposure. */
   readonly background: (dir: Node) => Node;
@@ -343,7 +374,7 @@ export class Sky {
     };
     const withClouds = (dir: Node, behind: Node, soft?: Node): Node => {
       const c = cloudAt(dir, soft).toConst();
-      const flash = environment.flash.rgb.mul(environment.flash.w).mul(c.a.oneMinus()).mul(0.4);
+      const flash = environment.flash.rgb.mul(environment.flash.w).mul(c.a.oneMinus()).mul(dir.dot(environment.bolt.xyz).sub(1).mul(7).exp().mul(2.4).add(0.3)).mul(0.4);
       return behind.mul(c.a).add(c.rgb.div(STORE)).add(flash);
     };
     this.background = (dir) => {
@@ -351,7 +382,11 @@ export class Sky {
       const disc = environment.solarColor.mul(smoothstep(0.999986, 0.9999905, sun)).mul(14_000);
       const space = stars(dir).mul(0.055).mul(smoothstep(0, 0.12, dir.y)).mul(nightLevel).add(moonDisc(dir));
       const a = pixelNoise().mul(6.2831853), r = pixelNoise().mul(7.13).fract().sqrt().mul(1.5 / size);
-      return withClouds(dir, clearSky(dir).add(disc).add(space), vec2(a.cos(), a.sin()).mul(r));
+      // The disc is so bright that even a hundredth of it would show through a solid deck.
+      const veil = smoothstep(0.15, 0.6, cloudAt(dir).a);
+      const seen = withClouds(dir, clearSky(dir).add(disc.mul(veil)).add(space.mul(veil)), vec2(a.cos(), a.sin()).mul(r)).toVar();
+      If(environment.flash.w.greaterThan(5), () => { seen.addAssign(boltAt(dir)); });
+      return seen;
     };
     const ambientSky = (dir: Node): Node => {
       const up = vec3(dir.x, dir.y.abs(), dir.z).normalize();
@@ -396,11 +431,22 @@ export class Sky {
     environment.sunDirection.value.copy(byDay ? environment.solarDirection.value : environment.moonDirection.value);
     const color = environment.sunColor.value.copy(byDay ? environment.solarColor.value : environment.moonColor.value).multiplyScalar(weather.sun);
     if (!byDay) color.multiply(new THREE.Vector3(0.82, 0.92, 1.15));
+    // Under cloud most light still comes from above and from where the sun stands. Taking part of the sky's light as one soft key
+    // gives people and trees the wide shadows that hold them to the ground. In steps, so that a blend does not redraw the city.
+    this.cloudy = byDay && solar[1] > -0.02 ? Math.round((1 - weather.sun) * 2) / 2 : 0;
+    environment.blur.value = this.cloudy * 0.3;
+    if (this.cloudy) {
+      const d = environment.sunDirection.value as THREE.Vector3;
+      d.lerp(this.tint.set(solar[0] * 0.45, 1, solar[2] * 0.45), this.cloudy).normalize();
+      const key = this.skyLux / (1 - KEY_SHARE * this.cloudy) * KEY_SHARE * this.cloudy / Math.max(d.y, 0.3);
+      color.multiplyScalar(1 - this.cloudy * 0.5).add(this.tint.set(key * 0.98, key, key * 1.04));
+    }
     this.sunLux = color.x * 0.2126 + color.y * 0.7152 + color.z * 0.0722;
     nightLevel.value = THREE.MathUtils.smoothstep(-solar[1], 0.02, 0.24);
     haze.value = weather.haze;
     // Sunset colours belong on the clouds. At noon the same maths only makes them dirty.
     cloud.color.value = THREE.MathUtils.lerp(0.68, 0.42, THREE.MathUtils.smoothstep(Math.abs(solar[1] - 0.05), 0.08, 0.32));
+    twilight.value = THREE.MathUtils.smoothstep(solar[1], -0.3, -0.12) * (1 - THREE.MathUtils.smoothstep(solar[1], -0.02, 0.09));
     greyAir.value = Math.max(THREE.MathUtils.smoothstep(weather.cover, 0.55, 0.92) * 0.88, 0.24 * THREE.MathUtils.smoothstep(solar[1], 0.05, 0.35));
     // Clouds high up still see the sun after it has set for us.
     const high = transmittance(Math.max(solar[1] + 0.025, 0.004), weather.haze * 0.45);
@@ -514,7 +560,7 @@ export class Sky {
 
   private settle(share: number): void {
     // Skylight is less blue than three colour channels make it, and eyes discount part of the rest. Without this, shade turns navy.
-    skyLight.forEach((node, i) => { const g = this.goal[i], even = g.dot(GREY); node.value.lerp(this.tint.set(even, even, even).lerp(g, 0.42), share); });
+    skyLight.forEach((node, i) => { const g = this.goal[i], even = g.dot(GREY); node.value.lerp(this.tint.set(even, even, even).lerp(g, 0.42).multiplyScalar(1 - KEY_SHARE * this.cloudy), share); });
     const c = skyLight.map((node) => node.value as THREE.Vector3);
     const up = (axis: 'x' | 'y' | 'z'): number => Math.max(0, c[0][axis] * 0.886227 + c[1][axis] * 1.023328 - c[6][axis] * 0.247708 - c[8][axis] * 0.429043);
     this.skyColor.set(up('x'), up('y'), up('z'));

@@ -1,4 +1,4 @@
-"""Lampasas, called LAMPASES in the game. python3 tools/city/heroes/quad-lampasas/model.py
+"""Lampasas. python3 tools/city/heroes/quad-lampasas/model.py
 y points south, downhill. Brown stucco, clay tile, arches at the plaza and big windows between white columns above. Exterior only."""
 import sys
 from pathlib import Path
@@ -25,5 +25,5 @@ for f in (A.facades[2],):  # white columns between the upper windows
         for j in range(4): u = c - w + (j + 0.5) * w / 2; m.box((u - 0.06, 0, EAVE - 0.28), (u + 0.06, 0.8, EAVE - 0.1), "planks#4f382a@0.3", "y-")
 h.block("B", [(-15.9, -5.1), (-15.9, 4.5), (-18.0, 4.5), (-18.0, 11.3), (-2.2, 11.3), (-2.2, 5.0), (-8.5, 5.0), (-8.5, -5.1)], [-2.0, 1.6, 5.2], 9.0, STUCCO, -6.0, pitch=3.6, skip={5: 99, 6: 99}, plinth="stucco#97785a@0.45", style=lambda e, k, i, n, s0, s1: small if e in (0, 3) and k and 0 < i < n - 1 or n < 4 and k == 2 and i else None)
 h.block("C", [(4.6, 5.0), (4.6, 15.0), (8.3, 15.0), (8.3, 5.0)], [-2.0, 1.6, 5.2], 10.0, STUCCO, -6.0, skip={3: 99}, plinth=STUCCO, style=lambda e, k, i, n, s0, s1: dict(small, w=1.0) if k and e != 1 and i == 1 else None)
-s.totem(-10.0, -18.0, 5.2, 0.0, "LAMPASES", ("BUILDING",)); kit.place("Lampasas", "Plaza side, under the arches", (4, -16.5, 5.3), "exterior only")
+s.totem(-10.0, -18.0, 5.2, 0.0, "LAMPASAS", ("BUILDING",)); kit.place("Lampasas", "Plaza side, under the arches", (4, -16.5, 5.3), "exterior only")
 h.finish()

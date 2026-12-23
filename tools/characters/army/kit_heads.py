@@ -21,13 +21,13 @@ ATLAS = np.array([1024, 1408.0])
 
 def skin_uv(uv):
     """MakeHuman's full-body layout to our atlas: head on the left, hands and feet in the right column, plain skin elsewhere."""
-    px = np.asarray(uv) * 2048; x, y = px[:, 0], 2048 - px[:, 1]; out = np.tile([896.0, 330.0], (len(px), 1))
+    px = np.asarray(uv) * 2048; x, y = px[:, 0], 2048 - px[:, 1]; out = np.tile([896.0, 1270.0], (len(px), 1))
     head = (x >= 1280) & (y >= 360) & (y <= 1760) & ~((y > 1628) & (x < 1575) & (y > 1628))
     out[head] = np.stack([x[head] - 1280, y[head] - 360], 1)
     hand = (x >= 778) & (x < 1562) & (y >= 1628) & ~head
-    out[hand] = np.stack([768 + (x[hand] - 778) * 256 / 784, (y[hand] - 1628) * 137 / 420], 1)
+    out[hand] = np.stack([768 + (y[hand] - 1628) * 256 / 420, (x[hand] - 778) * 478 / 784], 1)
     foot = (x < 742) & (y >= 1756)
-    out[foot] = np.stack([768 + (x[foot] - 40) * 256 / 702, 150 + (y[foot] - 1756) * 104 / 284], 1)
+    out[foot] = np.stack([768 + (y[foot] - 1756) * 256 / 284, 490 + (x[foot] - 40) * 633 / 702], 1)
     return out / ATLAS
 
 
@@ -75,7 +75,11 @@ def make_head(i):
             near = np.array([np.argmin(((v - x) ** 2).sum(1)) for x in vv]); c = Chunk(vv, ff, vv[:, :2], mat=mat, slot=slot, sharp=60).bind("head"); c.morph = np.stack([HD[f"{n}/{acc}/{x}"][near] for x in EXPR], 1); p.add(c)
         brow = "brow3" if i in (1, 5, 7, 16, 17, 22, 24, 25) else "brow2" if i in (13, 14, 23) else "brow1"
         for acc, box_ in (("lashes", (1792, 1024, 256)), (brow, {"brow1": (1024, 1024, 256), "brow2": (1280, 1024, 256), "brow3": (1536, 1024, 256)}[brow])):
-            p.add(card_mesh(HD[f"{n}/{acc}"], acc, box_, [HD[f"{n}/{acc}/{x}"] for x in EXPR]))
+            v = HD[f"{n}/{acc}"].astype(float)
+            if acc == "lashes":
+                # Full-length lashes merge into a black line at any distance. Most of a man's are not seen at all.
+                skin_ = make_bvh(base, _bf[sel]); near = np.array([np.array(skin_.find_nearest(Vector(x))[0]) for x in v]); v = near + (v - near) * 0.42
+            p.add(card_mesh(v, acc, box_, [HD[f"{n}/{acc}/{x}"] for x in EXPR]))
     return build
 
 
@@ -199,22 +203,22 @@ BEARD = lambda q, n: np.array([q[0] * 1.5, -1.0, -0.35])
 
 @part
 def beard_moustache(p):
-    a, n = roots(lambda v: beard_mask(v) * smooth(0.036, 0.03, np.abs(v[:, 0])) * smooth(1.587, 1.592, v[:, 1]), 60, 31, 0.15); strands(p, a, n, lambda q, n: np.array([np.sign(q[0]) * (0.7 + abs(q[0]) * 30), -0.75, 0.0]), lambda q: 0.028, 0.0085, 32, 0.35, 0.002, 0.5, 4, 0.4, bind=follow_jaw)
+    a, n = roots(lambda v: beard_mask(v) * smooth(0.036, 0.03, np.abs(v[:, 0])) * smooth(1.587, 1.592, v[:, 1]), 110, 31, 0.15); strands(p, a, n, lambda q, n: np.array([np.sign(q[0]) * (0.7 + abs(q[0]) * 30), -0.75, 0.0]), lambda q: 0.026, 0.0052, 32, 0.35, 0.002, 0.5, 4, 0.4, bind=follow_jaw)
 
 
 @part
 def beard_short(p):
-    beard_moustache(p); a, n = roots(beard_mask, 240, 41); strands(p, a, n, BEARD, lambda q: 0.021, 0.0105, 42, 0.5, 0.002, 0.4, 3, 0.3, bind=lambda c, s: follow_jaw3(c, s, 8))
+    beard_moustache(p); a, n = roots(beard_mask, 420, 41); strands(p, a, n, BEARD, lambda q: 0.02, 0.0068, 42, 0.5, 0.002, 0.4, 3, 0.3, bind=lambda c, s: follow_jaw3(c, s, 8))
 
 
 @part
 def beard_full(p):
-    beard_moustache(p); a, n = roots(beard_mask, 270, 51); strands(p, a, n, BEARD, lambda q: 0.038 + 0.05 * smooth(1.6, 1.545, q[1]), 0.0135, 52, 0.55, 0.003, 0.55, 5, 0.35, 0.006, 0.06, bind=lambda c, s: follow_jaw3(c, s, 12))
+    beard_moustache(p); a, n = roots(beard_mask, 400, 51); strands(p, a, n, BEARD, lambda q: 0.036 + 0.048 * smooth(1.6, 1.545, q[1]), 0.0088, 52, 0.55, 0.003, 0.55, 5, 0.35, 0.006, 0.06, bind=lambda c, s: follow_jaw3(c, s, 12))
 
 
 @part
 def beard_long(p):
-    beard_moustache(p); a, n = roots(beard_mask, 270, 61); strands(p, a, n, BEARD, lambda q: 0.045 + 0.17 * smooth(1.605, 1.545, q[1]) * smooth(0.075, 0.02, abs(q[0])), 0.015, 62, 0.5, 0.003, 0.8, 7, 0.55, 0.008, 0.08, bind=lambda c, s: follow_jaw3(c, s, 16))
+    beard_moustache(p); a, n = roots(beard_mask, 340, 61); strands(p, a, n, BEARD, lambda q: 0.045 + 0.17 * smooth(1.605, 1.545, q[1]) * smooth(0.075, 0.02, abs(q[0])), 0.0105, 62, 0.5, 0.003, 0.8, 7, 0.55, 0.008, 0.08, bind=lambda c, s: follow_jaw3(c, s, 16))
 
 
 def follow_jaw3(c, src, per):

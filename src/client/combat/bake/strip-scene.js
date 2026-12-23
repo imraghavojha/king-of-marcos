@@ -88,7 +88,7 @@ export async function run(game){
     dst.getContext('2d').drawImage(r.domElement,0,0,r.domElement.width,r.domElement.height,x,y,w,h);
   };
   const tools={cam,r,ctx,modules,T,combat,reset,draw,lens,stamp,dt,canvas,note,image,start,command,guns,ChaseCamera};
-  if(tag==='extra'||tag.startsWith('break')||tag==='throws'||tag==='recoil')return (await import('./strip-extra.js')).extra(tag,tools);
+  if(tag==='car'||tag==='extra'||tag.startsWith('break')||tag==='throws'||tag==='recoil')return (await import('./strip-extra.js')).extra(tag,tools);
   const list=tag==='all'?guns:tag==='pilot'?['pistol','pumpShotgun','grenadeLauncher']:guns.slice(+tag*4,+tag*4+4);
   for(const weapon of list)for(const d of (tag==='pilot'?[5]:[5,20,60]))for(const [row,unit] of units.entries()){
     const trial=contact(weapon,unit,d);
@@ -102,6 +102,8 @@ export async function run(game){
     const startFrame=event-11,finish=event+48;
     const select=[startFrame,event,event+2,event+6,event+12,event+22,event+34,event+48];
     const strip=canvas(2560,180), raw=canvas(3200,1080);
+    const initial=first>=0&&first<kill?canvas(2560,180):null;
+    const firstFrames=[-2,0,1,2,3,5,8,10];
     let index=0;
     for(let frame=Math.min(-12,startFrame);frame<=finish;frame++){
       const tr=frame<0?null:trace[Math.min(trace.length-1,frame>>1)];
@@ -110,11 +112,13 @@ export async function run(game){
       a.anim[0]=tr?.anim??0;a.phase[0]=kill>=0&&frame>=kill?Math.min(1,(frame-kill)/60):0;
       draw(frame>=0&&frame%2===0&&frame/2<trace.length?tr.events:[],false);
       cam.quaternion.copy(reference);combat.applied=0;
-      if(frame>=startFrame-2){r.updateFrame(dt);ctx.draw();}
+      if(frame>=startFrame-2 || (initial&&frame>=first-5&&frame<=first+10)){r.updateFrame(dt);ctx.draw();}
+      if(initial&&firstFrames.includes(frame-first))stamp(initial,firstFrames.indexOf(frame-first));
       if(frame>=startFrame)stamp(raw,frame-startFrame);
       if(frame===select[index])stamp(strip,index++);
       if(frame%20===0)await r.backend.device.queue.onSubmittedWorkDone();
     }
+    if(initial)image('first-'+weapon+'-'+d+'-'+names[row],initial);
     image(weapon+'-'+d+'-'+names[row],strip);
     image('raw-'+weapon+'-'+d+'-'+names[row],raw);
     note({weapon,unit,d,shots,kill,first,hit,armor,out,frames:select,contacts:trace.flatMap(t=>t.events.filter(e=>e.type==='impact').map(e=>e.surface))});

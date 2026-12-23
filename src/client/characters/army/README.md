@@ -28,11 +28,28 @@ The available names are `sit`, `eat`, `guard`, `work`, `talk`, `spectate`, `flee
 
 ## Player mounts and loose horses
 
-The gameplay army owns horse vehicles. Stage companies leave them to the gameplay army. The vehicles module skips them. Vehicle ids have a separate map from soldiers, so id 0 and coincident soldier and vehicle ids work. The local co-op vehicle may already be predicted in both snapshots. Interpolate it once, like the rider. After player animation, carry the player and weapon groups from the nominal seat at (0, 1.50, 0.06) to the transform of saddle joint 30. Leave the player solver's hand and foot offsets intact.
+The gameplay army owns horse vehicles. Stage companies leave them to the gameplay army. The vehicles module skips them. Vehicle ids have a separate map from soldiers, so id 0 and coincident soldier and vehicle ids work. The local co-op vehicle may already be predicted in both snapshots. Interpolate it once, like the rider. After player animation, carry the player and weapon groups from the nominal seat at (0, 1.50, 0.06) to 13.5 cm above saddle joint 30. A short two-bone solve bends knees forward, seats the ball of the foot on each iron and follows the reins while the rider leans and rises. The correction runs on the shared skinning matrices after the player update and leaves the animator’s own pose unchanged. The 52 and 76 bone player rigs share a correction table. New fingertip bones follow their hand. Shoulder caps follow their upper arm.
 
-The renderer samples a small palette per mount on the CPU, using the packed idle, walk, trot, gallop, rear and death clips. Ground speed controls stride. Airborne height and vertical velocity drive the pitch and tucked legs. The renderer does not add a jump command. A sharp stop or a stationary hit can trigger a rear. Vehicle health changes supply approximate flank wounds on WebGPU. Vehicle snapshots do not include hit coordinates. Current and previous poses go into the existing crowd buffers. WebGL2 has the same motion with simpler shading.
+The renderer samples a small palette per mount on the CPU, using the packed idle, walk, trot, gallop, rear and death clips. Ground speed controls stride. Airborne height and vertical velocity drive the pitch and tucked legs. The renderer does not add a jump command. A sharp stop or a stationary hit can trigger a rear. Vehicle health changes supply approximate flank wounds on WebGPU. Vehicle snapshots do not include hit coordinates. The hide shader transforms gravity into bind space using the animated skin matrix, with separate streaks and a wet centre on a hit. Final fall poses are baked into the in-memory horse clips at load time. Both the CPU and GPU use the same settled joints. Current and previous poses go into the existing crowd buffers. WebGL2 has the same motion with simpler shading.
 
 In mission 4 the simulation sends the loose herd as five consecutive cavalry ids with flee or guard poses. Network views omit pose and carry the corresponding animation. The renderer recognises that group separately from the squire. The herd's motion spreads each passive step across four simulation ticks. If the simulation changes the group size or assigns nonconsecutive ids this rule will need updating.
+
+## Hits, falls and contacts
+
+The death renderer consumes the ordered shot, soldierHit, explosion and soldierDeath events. A matching shot supplies the weapon and range. When local prediction has filtered that echo, the current local aim line and the impulse magnitude identify the weapon family. Equal knockback values can be ambiguous if several players shoot in the same update. Nothing in this module changes hit tests, health or kill timing.
+
+The render pose tracks incoming velocity. Close bodies inherit it, including velocity over a ledge or from a saddle. The hit adds translation, a push at the struck joint and a turn about the centre of mass. The three shotguns retain their close throw through 8 m. Shove, lift and rotation then taper together through 21 m. A distant hit can buckle the knees without launching the body. Armour reduces displacement. The combat material response already supplies plate sparks. Word 59 in the dress buffer stores the location and side of the most recent chest dent.
+
+The nearest eligible deaths in each batch take free physics slots up to 24 m. Active bodies keep their slots through landing, even if the camera moves. Overflow deaths and distant ranks use a prepared pose on a moving root. Belt-fed hits can end prone, on one shoulder or on the back, including after an immediate head collapse. Nearby prepared bodies use the same pile heights as the joint solver. One in eight eligible isolated torso hits beyond 8 m gets a slower seated reach. An active articulated body samples the local floor, nearby solid panels and water. It can catch a rail, push another body or make someone running through the pile stumble. Collisions are visual only. Resting bodies do not wake when scenery is later destroyed.
+
+Contact sounds are emitted locally at the first landing of a weapon, shield or body, when a loose helmet bounces and when a body splashes. The callback receives the kind, world coordinates in metres and speed in metres per second. It returns no data. Save the unsubscribe function. The army never opens an audio device.
+
+```ts
+import { onFallContact } from '../characters/index.ts';
+const unsubscribe = onFallContact(ctx, (kind, x, y, z, speed) => {
+  // kind is 'helmet', 'shield', 'weapon', 'body' or 'splash'.
+});
+```
 
 ## Dialogue
 
@@ -55,6 +72,9 @@ From the repository root, run the focused checks and the game with the shared GP
 
 ```sh
 node --experimental-strip-types --test src/client/characters/army/*.test.ts
+node refs/shots/army/force/build.mjs
+node refs/shots/army/force/capture.mjs all
+node refs/shots/army/force/capture.mjs volley
 sh refs/shots/army/mounts/record.sh
 npm run bench -- --query 'only=render,characters&army=ride&armyProfile&hour=11' --still --tiers low,high --frames 128 --out refs/shots/army/mounts/cost
 node tools/bench/shot.mjs --query 'only=render,terrain,characters,combat,ui&play&mission=yard&tier=low' --out refs/shots/army/yard.png

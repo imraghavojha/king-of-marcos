@@ -7,6 +7,7 @@ import type { business } from './business.ts';
 import type { effects } from './effects.ts';
 import type { street } from './street.ts';
 import type { supplies } from './supplies.ts';
+import type { arena } from './arena.ts';
 
 export type Model =
   | keyof typeof models
@@ -15,6 +16,7 @@ export type Model =
   | keyof typeof effects
   | keyof typeof street
   | keyof typeof supplies
+  | keyof typeof arena
   | 'ladder'
   | 'actor'
   | 'light'

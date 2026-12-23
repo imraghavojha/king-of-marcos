@@ -6,6 +6,9 @@ export const lines = {
   cold: { speaker: 'dhruv', line: 'Try it again.' },
   wheels: { speaker: 'mohit', line: 'Those wheels are turning.' },
   keys: { speaker: 'aadin', line: 'Keys are in it.' },
+  beacon: { speaker: 'mohit', line: 'That’s our light. Who moved it?' },
+  red: { speaker: 'dhruv', line: 'They’re waving her into the spears.' },
+  turn: { speaker: 'aadin', line: 'She sees us. Go.' },
   brake: { speaker: 'dhruv', line: 'Brake. Spears.' },
   wreck: { speaker: 'mohit', line: 'Leave it. Across on foot.' },
 };

@@ -1,0 +1,298 @@
+import type { Game } from './index.ts';
+import type { PlayerState, Vec3 } from '../shared/types.ts';
+import { anim as A, unit as U, counter } from './state.ts';
+import { hurt } from './combat.ts';
+
+// Being surrounded is frightening because of what the others do, not because
+// of how fast health disappears. A few men strike. The rest close the ring, take
+// the way out, shove, grab and shout.
+
+/** melee and ranged: men winding up at one player at once. gap: ticks between two melee starts. */
+export const RULES = {
+  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27 },
+  hard: { melee: 3, ranged: 1, perSecond: 65, gap: 16 },
+} as const;
+export type Difficulty = keyof typeof RULES;
+export const rules = (g: Game) => RULES[g.s.difficulty];
+
+export interface Guard {
+  /** Tick and amount of every counted wound of the last second. */
+  log: number[];
+  /** No melee start, shove or grab before these ticks. */
+  strike: number;
+  shove: number;
+  grab: number;
+  /** Soldier index + 1 of the man who has hold of the player. */
+  held: number;
+  until: number;
+  /** No new shield wall against him before this tick. */
+  wall: number;
+  /** The velocity the crowd left him with in the last tick. */
+  vx: number;
+  vz: number;
+}
+export function guardOf(g: Game, p: PlayerState): Guard {
+  return (g.s.guards[p.id] ??= { log: [], strike: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0, vx: 0, vz: 0 });
+}
+const SHOVE = 1,
+  GRAB = 2,
+  TELL = 14,
+  LEGS = 0.49,
+  // The cry of a man behind you, before his ordinary wind-up starts.
+  CRY = 11;
+export { CRY };
+
+/** How much of a wound counts. The rest was a glancing blow. Falls, blasts and vehicles do not ask. */
+export function spare(g: Game, p: PlayerState, amount: number) {
+  const log = guardOf(g, p).log,
+    now = g.s.time;
+  let sum = 0;
+  while (log.length && log[0] <= now - 30) log.splice(0, 2);
+  for (let i = 1; i < log.length; i += 2) sum += log[i];
+  amount = Math.max(0, Math.min(amount, rules(g).perSecond - sum));
+  if (amount) log.push(now, amount);
+  return amount;
+}
+
+/** Throws a player's body about. Walls still stop it. */
+export function knock(p: PlayerState, dx: number, dz: number, speed: number, lift = 0) {
+  if (p.vehicle !== null || p.health <= 0) return;
+  const d = Math.max(0.01, Math.hypot(dx, dz));
+  p.velocity[0] += (dx / d) * speed;
+  p.velocity[2] += (dz / d) * speed;
+  if (lift && !p.swimming) p.velocity[1] = Math.max(p.velocity[1], lift);
+}
+
+/** Is this place outside what the player can see? */
+export function behind(p: PlayerState, x: number, z: number) {
+  const dx = x - p.position[0],
+    dz = z - p.position[2];
+  return -dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) < 0.2 * Math.hypot(dx, dz);
+}
+
+const SECTORS = 12,
+  WEDGE = (Math.PI * 2) / SECTORS;
+const ring = new Uint8Array(4 * SECTORS),
+  rank = new Uint8Array(4),
+  exit = new Int8Array(4),
+  // Where a player's feet want to take him, or zero.
+  goalX = new Float32Array(4),
+  goalZ = new Float32Array(4);
+const sectorOf = (x: number, z: number) => Math.floor((Math.atan2(x, z) / (Math.PI * 2) + 1) * SECTORS) % SECTORS;
+const at = (k: number, s: number) => ring[k * SECTORS + ((s + SECTORS) % SECTORS)];
+
+/** After select: who stands where around each player, and what their bodies do to him. */
+export function crowdTick(g: Game) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    c = g.crowd;
+  ring.fill(0);
+  rank.fill(0);
+  const block = [0, 0, 0, 0];
+  for (let k = 0; k < s.players.length; k++) {
+    const f = s.kit[k].frame,
+      yaw = s.players[k].yaw,
+      x = f.moveX * Math.cos(yaw) - f.moveY * Math.sin(yaw),
+      z = -f.moveX * Math.sin(yaw) - f.moveY * Math.cos(yaw),
+      l = Math.hypot(x, z);
+    goalX[k] = l > 0.2 ? x / l : 0;
+    goalZ[k] = l > 0.2 ? z / l : 0;
+  }
+  for (let n = 0; n < c.count; n++) {
+    const i = c.index[n],
+      d = c.distance[i];
+    // Nearest first, in half-metre bins.
+    if (d > 6.5) break;
+    if (!a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i]) continue;
+    const k = c.near[i],
+      p = s.players[k],
+      dx = b.x[i] - p.position[0],
+      dz = b.z[i] - p.position[2];
+    if (Math.abs(b.y[i] - p.position[1]) > 1.2) continue;
+    if (d < 4.5) ring[k * SECTORS + sectorOf(dx, dz)]++;
+    const v = p.velocity,
+      speed = Math.hypot(v[0], v[2]);
+    if (d > 1.05 || p.vehicle !== null || dx * goalX[k] + dz * goalZ[k] < 0.25 * d + 0.01) continue;
+    const action = p.motion?.action;
+    if ((action === 'dive' || action === 'slide') && speed > 5) {
+      // Throwing yourself at them is the answer to being closed in.
+      if (a.stun[i] || b.unit[i] === U.porter || b.unit[i] === U.boss || b.flags[i] & 8) continue;
+      a.stun[i] = 13;
+      a.wind[i] = a.press[i] = 0;
+      a.vx[i] = v[0] * 0.55;
+      a.vz[i] = v[2] * 0.55;
+      counter(s, 'press/bowled');
+    } else if (!a.stun[i]) block[k] += b.unit[i] === U.porter || b.unit[i] === U.knight || b.shield[i] ? 0.55 : b.unit[i] === U.dog ? 0.1 : 0.4;
+  }
+  for (let k = 0; k < s.players.length; k++) {
+    const p = s.players[k],
+      m = guardOf(g, p),
+      v = p.velocity;
+    let drag = Math.min(1, block[k]);
+    if (m.held) {
+      const i = m.held - 1,
+        action = p.motion?.action;
+      const free =
+        s.time >= m.until ||
+        !a.hp[i] ||
+        a.stun[i] ||
+        a.panic[i] ||
+        p.health <= 0 ||
+        p.vehicle !== null ||
+        action === 'dive' ||
+        Math.hypot(b.x[i] - p.position[0], b.z[i] - p.position[2]) > 1.7;
+      if (free) {
+        m.held = 0;
+        m.grab = s.time + 165;
+        a.delay[i] = Math.max(a.delay[i], 30);
+      } else drag = 1;
+    }
+    const speed = Math.hypot(v[0], v[2]),
+      f = s.kit[k].frame;
+    if (drag && (f.moveX || f.moveY) && !p.motion?.ticks && p.vehicle === null && p.health > 0 && !p.swimming && v[1] === 0) {
+      // Only the velocity, which clients have and predict from. His legs win back
+      // LEGS of the difference to the pace he wants in every tick. Work out that pace,
+      // then leave him the velocity from which the next step gives what the crowd allows.
+      const wantX = (v[0] - m.vx * (1 - LEGS)) / LEGS,
+        wantZ = (v[2] - m.vz * (1 - LEGS)) / LEGS,
+        want = Math.hypot(wantX, wantZ),
+        real = Math.min(1, 7.65 / Math.max(0.1, want)),
+        left = (Math.max(0.22, 1 - drag) - LEGS) / (1 - LEGS);
+      v[0] = wantX * real * left;
+      v[2] = wantZ * real * left;
+    }
+    m.vx = v[0];
+    m.vz = v[2];
+    // The way he is going, or else the widest gap.
+    exit[k] = 0;
+    if (goalX[k] || goalZ[k]) exit[k] = sectorOf(goalX[k], goalZ[k]);
+    else {
+      let least = 99;
+      for (let j = 0; j < SECTORS; j++) {
+        const sum = at(k, j - 1) + at(k, j) * 2 + at(k, j + 1);
+        if (sum < least) {
+          least = sum;
+          exit[k] = j;
+        }
+      }
+    }
+  }
+}
+
+/** Where a man without his turn stands: in the ring, moving to where it is thinnest. */
+export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number; z: number; pace: number }) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    x = b.x[i] - q[0],
+    z = b.z[i] - q[2],
+    look = b.look[i],
+    here = sectorOf(x, z),
+    place = rank[k]++,
+    long = b.unit[i] === U.spearman;
+  // Shortest way round to the gap, in sectors.
+  let way = ((exit[k] - here + SECTORS + SECTORS / 2) % SECTORS) - SECTORS / 2,
+    turn = 0;
+  if (at(k, exit[k]) < 3 && way && at(k, here) > 1 && (look + i) % 3) turn = Math.sign(way);
+  else if (at(k, here) > 1) {
+    const l = at(k, here - 1),
+      r = at(k, here + 1);
+    if (Math.min(l, r) + 1 < at(k, here)) turn = l < r ? -1 : r < l ? 1 : i & 1 ? 1 : -1;
+  }
+  // He makes a run for it. Those in front step into his way, shoulder to shoulder.
+  const gx = goalX[k],
+    gz = goalZ[k],
+    far = Math.hypot(x, z);
+  if ((gx || gz) && x * gx + z * gz > far * 0.3 && far < 4.2) {
+    const across = -x * gz + z * gx,
+      width = Math.max(-1.1, Math.min(1.1, across * 0.45)),
+      depth = 0.8 + (place >> 3) * 0.55;
+    out.x = gx * depth - gz * width - x;
+    out.z = gz * depth + gx * width - z;
+    out.pace = Math.min(5.2, 1 + Math.hypot(out.x, out.z) * 4);
+    return;
+  }
+  let radius = (long ? 2.7 : 1.75) + (place >> 3) * 0.8 + ((look >> 3) % 4) * 0.12;
+  // Somebody always leans in and back out again.
+  if ((s.time + look) % 96 < 13) radius -= 0.55;
+  const angle = Math.atan2(x, z) + (turn * WEDGE * 0.8);
+  out.x = Math.sin(angle) * radius - x;
+  out.z = Math.cos(angle) * radius - z;
+  const off = Math.hypot(out.x, out.z);
+  out.pace = off < 0.2 ? 0 : turn ? 3.5 : Math.min(3.4, 1.3 + off * 1.6);
+}
+
+/** Starts a shove or a grab if the moment is right. */
+export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    u = b.unit[i];
+  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
+  const m = guardOf(g, p);
+  let kind = 0;
+  if (s.time >= m.grab && !m.held && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
+    kind = GRAB;
+    m.grab = s.time + 120;
+  } else if (s.time >= m.shove && (b.shield[i] || b.look[i] % 3 === 0)) {
+    kind = SHOVE;
+    m.shove = s.time + 48;
+  }
+  if (!kind || g.world.covered(b.x[i], b.y[i] + 1, b.z[i], p.position[0], p.position[1] + 1, p.position[2])) return false;
+  a.press[i] = TELL;
+  a.pressKind[i] = kind;
+  a.target[i] = p.id;
+  return true;
+}
+/** Runs a shove or grab. True while that is all he does. */
+export function pressing(g: Game, i: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    k = g.playerIndex(a.target[i]),
+    p = s.players[k];
+  if (!p || p.health <= 0) {
+    a.press[i] = 0;
+    return false;
+  }
+  const dx = p.position[0] - b.x[i],
+    dz = p.position[2] - b.z[i],
+    d = Math.hypot(dx, dz),
+    grab = a.pressKind[i] === GRAB,
+    m = guardOf(g, p);
+  b.yaw[i] = Math.atan2(-dx, -dz);
+  if (m.held === i + 1) {
+    // He hangs on, half a step behind.
+    const step = Math.min(0.26, Math.max(0, d - 0.72)) / Math.max(0.01, d),
+      x = b.x[i] + dx * step,
+      z = b.z[i] + dz * step,
+      y = g.world.groundHeight(x, z, b.y[i] + 0.4);
+    if (Math.abs(y - b.y[i]) < 0.5 && !g.world.blocked(x, y, z, 0.28, 1.66)) {
+      b.x[i] = x;
+      b.y[i] = y;
+      b.z[i] = z;
+    }
+    b.anim[i] = A.carry;
+    return true;
+  }
+  if (!a.press[i]) return false;
+  b.anim[i] = grab ? A.cheer : b.shield[i] ? A.shieldWall : A.thrust;
+  b.phase[i] = 1 - a.press[i] / TELL;
+  if (--a.press[i]) return true;
+  a.delay[i] = 26 + (b.look[i] % 20);
+  if (d > (grab ? 1.6 : 2.15) || p.stance === 'dive' || Math.abs(b.y[i] - p.position[1]) > 1) {
+    counter(s, 'press/missed');
+    return true;
+  }
+  if (grab) {
+    m.held = i + 1;
+    m.until = s.time + 42;
+    counter(s, 'press/grab');
+  } else {
+    knock(p, dx, dz, b.shield[i] ? 12 : 9);
+    hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
+    counter(s, 'press/shove');
+  }
+  return true;
+}

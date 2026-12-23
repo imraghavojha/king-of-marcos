@@ -2,6 +2,120 @@ import { brass, oak, red, steel, tar, wood, yellow, type Part } from '../kit.ts'
 
 /** Five three-metre bays per wall, hinged at grade for the breach. */
 export const finaleKit = {
+  // A perspective exercise in dry-erase marker. The two dormers
+  // frame the same ridge the player just crossed.
+  firstLesson(p: Part) {
+    const ink = 0x263249,
+      tile = 0x9d3034,
+      guide = 0x69788b;
+    function stroke(c: number, points: [number, number][], width = 0.016) {
+      p.line(
+        c,
+        points.map(([x, y]) => [x, y, 0.002]),
+        width,
+      );
+    }
+    stroke(
+      guide,
+      [
+        [-2.22, -0.06],
+        [-0.84, -0.075],
+        [0.11, -0.065],
+        [1.23, -0.08],
+        [2.16, -0.06],
+      ],
+      0.009,
+    );
+    stroke(ink, [
+      [-0.9, -0.49],
+      [0, -0.056],
+      [0.91, -0.48],
+    ]);
+    for (const side of [-1, 1]) {
+      const x = side * 1.22;
+      stroke(ink, [
+        [x - 0.245, -0.48],
+        [x - 0.255, -0.14],
+        [x + 0.25, -0.141],
+        [x + 0.24, -0.47],
+      ]);
+      stroke(
+        tile,
+        [
+          [x - 0.32, -0.15],
+          [x - 0.18, 0.035],
+          [x, 0.434],
+          [x + 0.16, 0.046],
+          [x + 0.32, -0.148],
+          [x - 0.326, -0.15],
+        ],
+        0.022,
+      );
+      stroke(tile, [
+        [x + 0.01, 0.405],
+        [x - 0.018, -0.136],
+      ]);
+      stroke(
+        ink,
+        [
+          [x, 0.42],
+          [x, 0.542],
+          [x + 0.17, 0.49],
+          [x, 0.469],
+        ],
+        0.014,
+      );
+      for (const j of [-1, 0, 1]) {
+        const u = x + j * 0.12;
+        stroke(
+          ink,
+          [
+            [u - 0.038, -0.426],
+            [u - 0.04, -0.29],
+            [u, -0.245],
+            [u + 0.043, -0.29],
+            [u + 0.04, -0.423],
+          ],
+          0.012,
+        );
+      }
+      stroke(ink, [
+        [x + side * 0.26, -0.18],
+        [side * 1.76, -0.28],
+        [side * 2.18, -0.48],
+      ]);
+      stroke(tile, [
+        [x - side * 0.26, -0.165],
+        [side * 0.52, -0.13],
+        [0, -0.057],
+      ]);
+      for (let i = 0; i < 4; i++)
+        stroke(
+          guide,
+          [
+            [x - 0.21 + i * 0.066, -0.124],
+            [x - 0.12 + i * 0.05, 0.013],
+          ],
+          0.009,
+        );
+    }
+    stroke(
+      ink,
+      [
+        [-0.43, -0.348],
+        [0.43, -0.345],
+      ],
+      0.011,
+    );
+    stroke(
+      ink,
+      [
+        [-0.193, -0.18],
+        [0.206, -0.177],
+      ],
+      0.011,
+    );
+  },
   ridgeDeck(p: Part) {
     for (let i = 0; i < 8; i++) {
       const z = (i - 3.5) * 0.234;

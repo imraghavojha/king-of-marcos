@@ -3,13 +3,18 @@ import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
 import type { CharacterId } from '../../shared/types.ts';
 
-interface Save { done: string[]; campaign: Campaign; character: CharacterId; name: string }
-const KEY = 'kom-save';
+interface Save { version: number; done: string[]; campaign: Campaign; character: CharacterId; name: string }
+const KEY = 'kom-save', VERSION = 2;
+/** Missions that got another number since version 1. */
+const RENAMED: Record<string, string> = { '14-office-hours': '16-quad', '15-first-day': '16-first-day' };
+export function upgrade<T extends { version?: number; done: string[] }>(saved: T): T {
+  return (saved.version ?? 1) >= VERSION ? saved : { ...saved, version: VERSION, done: saved.done.map((id) => RENAMED[id] ?? id) };
+}
 
 function load(): Save {
-  const empty: Save = { done: [], campaign: {}, character: 'raghav', name: '' };
+  const empty: Save = { version: VERSION, done: [], campaign: {}, character: 'raghav', name: '' };
   try {
-    const saved = { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Save;
+    const saved = upgrade({ ...empty, version: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Save);
     return CHARACTERS.includes(saved.character) ? saved : { ...saved, character: 'raghav' };
   } catch { return empty; }
 }

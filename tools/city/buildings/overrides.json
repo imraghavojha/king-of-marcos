@@ -426,5 +426,9 @@
     ]
    ]
   }
- }
+ },
+ "heroSides": [
+  "square-",
+  "strip-"
+ ]
 }

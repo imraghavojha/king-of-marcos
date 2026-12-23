@@ -18,6 +18,20 @@ FONTS = {"slab": "AlfaSlabOne-Regular", "west": "Rye-Regular", "serif": "OldStan
 TAU = math.tau
 
 
+def thin(ring, tol):
+    """Drops points of a closed outline that move it by less than tol."""
+    def walk(p):
+        if len(p) < 3:
+            return p
+        (ax, ay), (bx, by) = p[0], p[-1]; L = math.hypot(bx - ax, by - ay) or 1e-9
+        d = [abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / L if L > 1e-6 else math.hypot(x - ax, y - ay) for x, y in p[1:-1]]; k = max(range(len(d)), key=d.__getitem__)
+        return walk(p[:k + 2])[:-1] + walk(p[k + 1:]) if d[k] > tol else [p[0], p[-1]]
+    if len(ring) < 5:
+        return ring
+    a = max(range(len(ring)), key=lambda i: ring[i][0] + ring[i][1]); r = ring[a:] + ring[:a]; b = max(range(len(r)), key=lambda i: math.hypot(r[i][0] - r[0][0], r[i][1] - r[0][1]))
+    return walk(r[:b + 1])[:-1] + walk(r[b:] + r[:1])[:-1]
+
+
 class M:
     """A mesh under construction: loose polygons with materials, optionally placed by a matrix."""
 
@@ -130,7 +144,7 @@ class Square:
         self.info = json.loads((self.folder / "hero.json").read_text())
         self.footprints = [[tuple(p) for p in ring] for ring in self.info["footprints"]]
         self.objects = {}
-        self.lights, self.bulbs, self.places, self.routes, self.panes, self.shades = [], [], [], [], [], []
+        self.lights, self.bulbs, self.places, self.routes, self.panes, self.shades, self.mirrors = [], [], [], [], [], [], []
         self.fonts, self.glyphs, self.n, self.power, self.flats, self.set = {}, {}, 0, "shops", [], None
         self.keep, self.furn = [], {}
         self.oy = self.info["origin"][1]
@@ -210,7 +224,7 @@ class Square:
         return self.add(m, name, loc=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, mid), rot=(0, 0, math.atan2(b[1] - a[1], b[0] - a[0])),
                         panel=kind, build=build, storey=storey, size=[length, z1 - z0, thickness], **props)
 
-    def pane(self, name, wall, kind="window", build="glass", frame="paint#e8e4da", pane="glass", bars=(1, 1), depth=0.09, f=0.06, set=0.0, arch=0.0, low=0.0, lowmat=None, **props):
+    def pane(self, name, wall, kind="window", build="glass", frame="paint#e8e4da", pane="glass", bars=(1, 1), depth=0.09, f=0.06, set=0.0, arch=0.0, low=0.0, lowmat=None, life=True, wreath=False, **props):
         """Window or door that fills a wall's opening. `arch` is how much of the top is curved, `low` a solid panel at the bottom."""
         x0, y0, x1, y1 = wall["opening"]
         w, h, d = (x1 - x0) / 2, (y1 - y0) / 2, depth / 2
@@ -231,14 +245,23 @@ class Square:
             m.box((-w + f, -0.03, z - 0.025), (w - f, 0.03, z + 0.025), frame, "xX")
         if low:
             m.box((-w + f, -0.03, -h), (w - f, 0.03, b), lowmat or frame, "xXz")
-        m.poly([(w - f, 0, b), (-w + f, 0, b), (-w + f, 0, h - f / 2), (w - f, 0, h - f / 2)], pane)
+        clear = pane == "glass" and kind == "window"
+        if not clear:
+            m.poly([(w - f, 0, b), (-w + f, 0, b), (-w + f, 0, h - f / 2), (w - f, 0, h - f / 2)], pane)
         m.at = None
         obj = self.add(m, name, loc=(0, 0, 0), panel=kind, build=build, storey=wall["storey"], size=[2 * w, 2 * h, depth], **props)
         at = self.matrix(wall) @ Matrix.Translation(((x0 + x1) / 2, 0, (y0 + y1) / 2))
         obj.location, obj.rotation_euler = at.to_translation(), wall.rotation_euler
-        if pane == "glass" and kind == "window":            # a blind behind the glass; square.mjs lights it from within
-            n = len(self.shades); top = h - arch * .3; drop = (.62, 1.0, .45, .8, 1.0)[(n * 7) % 5] * (top + h - low)
-            self.shades.append({"panel": name, "position": self.world(*(at @ (0, set + .006, top - drop / 2))), "turn": round(self.info["yaw"] + wall.rotation_euler[2], 4), "size": [round(2 * (w - f), 3), round(drop, 3)], "lit": (n * 37) % 100})
+        if clear:                        # square.mjs draws the pane, and a lit room behind some of them after dark
+            n = len(self.shades); W = self.world(*(at @ (0, set, 0))); turn = round(self.info["yaw"] + wall.rotation_euler[2], 4)
+            self.panes.append({"panel": name, "position": W, "turn": turn, "size": [round(2 * (w - f), 3), round(2 * h - low - f, 3)], **({"arch": round(arch, 2)} if arch else {})})
+            self.shades.append({"panel": name, "position": self.world(*(at @ (0, set - .34, 0))), "turn": turn, "size": [round(2 * w, 3), round(2 * h - low, 3)], "lit": (n * 37) % 100})
+            if life:
+                import props
+                t = M(); t.at = at; props.window_life(t, w - f, h - f, None if life is True else life)
+                if wreath:
+                    props.wreath(t, min(.25, w * .5), h * .1 if arch else h * .42, .05)
+                t.at = None; self.add(t, "windowlife", obj)
         return obj
 
     def floor(self, name, x0, y0, x1, y1, z, build, top, under="drywall#dcd6c8", thickness=0.25, storey=0, kind="floor", edge=None, **props):
@@ -398,6 +421,7 @@ class Square:
                         t = j / (res + 1); now.append(tuple((1 - t) ** 3 * s0[q] + 3 * t * (1 - t) ** 2 * a[0][q] + 3 * t * t * (1 - t) * a[1][q] + t ** 3 * a[2][q] for q in (0, 1)))
                 elif op in ("closePath", "endPath"):
                     ring = [p for p, q in zip(now, now[1:] + now[:1]) if abs(p[0] - q[0]) + abs(p[1] - q[1]) > 1]
+                    ring = thin(ring, f["head"].unitsPerEm * (.0055 if res > 1 else .013))
                     if len(ring) > 2:
                         loops.append([(x + p[0] * k, p[1] * k) for p in ring])
             if loops:
@@ -613,5 +637,5 @@ class Square:
                 print(f"  {t:7d} {c:4d} x {k} {'inside' if i else 'near'}")
         print(f"{self.folder.name}: {len(self.objects)} objects, {n} triangles, {cut} pieces kept out of doorways")
         dense = lambda v: json.dumps(v, separators=(",", ":")).replace("},{", "},\n{")
-        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + ',\n"panes":' + dense(self.panes) + ',\n"shades":' + dense(self.shades) + "}\n")
+        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + ',\n"panes":' + dense(self.panes) + ',\n"shades":' + dense(self.shades) + ',\n"mirrors":' + dense(self.mirrors) + "}\n")
         (self.folder / "places.json").write_text('{"places":' + dense(self.places) + ',\n"routes":' + dense(self.routes) + "}\n")

@@ -29,6 +29,11 @@ export default {
     { setProp: 'axlePin', active: false },
     { setProp: 'tollCart', active: false },
     { vehicle: 'pickup', at: 'truck', yaw: uphill, tag: 'truck' },
+    // Stagger the abandoned traffic. The centre remains open to the
+    // ambulance while a runner can cross between two solid engine bays.
+    { vehicle: 'sedan', at: 'blockingCar', yaw: uphill + 0.76 },
+    { vehicle: 'sedan', at: 'blindSide', yaw: uphill - 0.49 },
+    { vehicle: 'sedan', at: 'lastCar', yaw: uphill + 0.28 },
   ],
   props: [
     { id: 'shieldCrash', at: 'grille', via: 'vehicle', radius: 2.65, actions: scatter },
@@ -274,9 +279,73 @@ export default {
       'Wave the ambulance through',
       'open',
       46,
-      'complete',
+      'Find the second beacon',
       [enable('padlock', false), cue('siren/approach'), men('cache', 'manAtArms', 2)],
       [after(18, cue('siren/through')), after(26, men('nurse', 'levy', 4)), after(32, cue('traffic/north'))],
+    ),
+    // The enemy has copied the medic's flash pattern. The ambulance
+    // brakes short of the false marshal while the squad gets around him.
+    passage(
+      'Find the second beacon',
+      'flare',
+      35,
+      'Follow the red reflection',
+      [
+        lines.beacon,
+        { reward: 'ammo', at: 'open' },
+        { spawn: { at: 'decoy', unit: 'bearer', group: 'falseSignal', pose: 'guard', fixed: true } },
+        {
+          spawn: {
+            at: 'brakeLights',
+            unit: 'spearman',
+            group: 'trap',
+            pose: 'guard',
+            count: 8,
+            fixed: true,
+            yaw: facing,
+          },
+        },
+      ],
+      [
+        after(5, men('puddle', 'manAtArms', 2)),
+        after(14, men('open', 'levy', 3)),
+        after(24, cue('wipers/stop'), lines.red),
+      ],
+      { checkpoint: true },
+    ),
+    passage(
+      'Follow the red reflection',
+      'puddle',
+      36,
+      'Douse the stolen beacon',
+      [cue('bolts/brace'), { group: 'falseSignal', pose: 'join' }],
+      [
+        after(4, men('decoy', 'crossbowman')),
+        after(14, men('flare', 'spearman', 2)),
+        after(24, { group: 'trap', pose: 'join' }),
+      ],
+    ),
+    {
+      id: 'Douse the stolen beacon',
+      kind: 'interact',
+      area: 'decoy',
+      finish: [cue('siren/blood'), { reward: 'heal', at: 'decoy' }],
+    },
+    passage(
+      'Turn the pikes around',
+      'brakeLights',
+      37,
+      'Bring her past the trap',
+      [{ group: 'trap', pose: 'flee' }, men('tail', 'manAtArms', 3)],
+      [after(9, men('puddle', 'levy', 4)), after(19, men('tail', 'spearman', 3)), after(25, lines.turn)],
+    ),
+    passage(
+      'Bring her past the trap',
+      'tail',
+      36,
+      'complete',
+      [cue('siren/through'), men('flare', 'climber', 3)],
+      [after(9, men('decoy', 'levy', 3)), after(24, cue('traffic/north'))],
     ),
   ],
 } satisfies Mission;

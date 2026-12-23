@@ -104,7 +104,7 @@ def outside(name, a, b, wins, door=None, e=(0, 0), top=TOP, floors=(0, 1, 2), ar
                     f.tube([(cx, 0, zt + .1), (cx + math.cos(t) * wd * .97, 0, max(zt + .1, o[3] - rise + math.sin(t) * rise * .97))], .02, "planks#4a2f1e", 4)
                 f.at = None; g.add(f, "fanlight", w)
             else:
-                g.pane(f"{name}_{s}_pane{hole}_{round(u*10)}", w, frame=SASH, bars=(0, 1), arch=.56 if s == 0 else 0, set=-.02, f=.07)
+                g.pane(f"{name}_{s}_pane{hole}_{round(u*10)}", w, frame=SASH, bars=(0, 1), arch=.56 if s == 0 else 0, set=-.02, f=.07, life=("roller", "blinds", "roller", "drapes", "roller")[(hole + s * 2) % 5], wreath=name in ("N", "E", "S", "W", "ES", "WS", "SE", "SW"))
         if s < 2 and top < Z[s + 1]:
             break
 
@@ -566,6 +566,7 @@ g.floor("northSill", AX - 1.5, 14.3, AX + 1.6, 16.4, F0 - .02, "slab", "concrete
 
 exec(open(HERE / "rooms.py").read())
 exec(open(HERE / "lawn.py").read())
+exec(open(HERE / "street.py").read())
 
 # ---------------------------------------------------------------- from across town
 m = M()

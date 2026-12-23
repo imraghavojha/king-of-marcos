@@ -15,11 +15,12 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   '11-last-mile': () => import('./11-last-mile/index.ts'),
   '12-quiet-floor': () => import('./12-quiet-floor/index.ts'),
   '13-bus-loop': () => import('./13-bus-loop/index.ts'),
-  '14-office-hours': () => import('./14-office-hours/index.ts'),
-  '15-first-day': () => import('./15-first-day/index.ts'),
+  '16-quad': () => import('./16-quad/index.ts'),
+  '16-first-day': () => import('./16-first-day/index.ts'),
 };
 
-/** Campaign order. The yard is for testing only. */
+/** Campaign order. The yard is for testing only. 14-office-hours and 15-open-gym go before 16-quad as soon as they can be played.
+ * 16-quad is the old siege. It leaves this list when First Day has taken it in. */
 export const CAMPAIGN = Object.keys(missions).filter((id) => id !== 'yard');
 
 /** `walk:x,y,z` drops the player anywhere with nobody around, for looking at places and testing doors and stairs. */

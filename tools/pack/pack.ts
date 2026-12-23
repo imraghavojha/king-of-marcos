@@ -5,7 +5,8 @@ import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/pro
 import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { columns } from '../../src/shared/columns.ts';
 import { heightPacking } from '../../src/shared/height-pack.ts';
 import { TIERS } from '../../src/shared/constants.ts';
 import type { TierName } from '../../src/shared/types.ts';
@@ -66,9 +67,10 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
     const { bakeSkyline } = await import('./skyline.ts');
     await bakeSkyline(built, generated);
   }
+  let first = new Map<string,string>();
   if (rules.opening) {
     const { openingAssets } = await import('./opening.ts');
-    await openingAssets(built, paths, generated);
+    first = await openingAssets(built, paths, generated);
   }
   const existing = new Set(paths);
   for (const path of generated.keys()) if (!existing.has(path)) paths.push(path);
@@ -77,8 +79,9 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
   // A file wanted by two of the three tiers is stored once and listed under both.
   const groups = new Map<string, { pack: string; tiers: (TierName | 'all')[]; paths: string[] }>();
   for (const path of paths) {
-    const places = assign(path, rules, areaOf), tiers = places.map((p) => p.tier), key = `${places[0].pack}|${tiers}`;
-    if (!groups.has(key)) groups.set(key, { pack: places[0].pack, tiers, paths: [] });
+    const places = assign(path, rules, areaOf), tiers = places.map((p) => p.tier);
+    const pack = first.get(path) ?? places[0].pack, key = `${pack}|${tiers}`;
+    if (!groups.has(key)) groups.set(key, { pack, tiers, paths: [] });
     groups.get(key)!.paths.push(path);
   }
 
@@ -97,6 +100,16 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
     };
     for (const path of group.paths) {
       let raw = generated.get(path) ?? await readFile(join(built, path));
+      // Vegetation already accepts ungzipped data. Transform the payload,
+      // never the gzip wrapper. Keep the original geometry byte for byte.
+      const stride = rules.opening && raw[0] === 31 && raw[1] === 139
+        ? path === 'vegetation/plants.bin' ? 4 : path === 'vegetation/instances.bin' ? 32 : 0 : 0;
+      if (stride) {
+        const data = gunzipSync(raw);
+        const packed = columns(new Uint8Array(data).buffer, stride, false);
+        if (!data.equals(new Uint8Array(columns(packed, stride, true)))) throw Error('Changed vegetation after packing');
+        raw = Buffer.from(packed);
+      }
       const packedHeight = rules.opening && path === 'city/ground/height.bin' && raw.length >= 64 && raw.readInt32LE(56) > 0;
       if (packedHeight) {
         const packed = heightPacking(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) as ArrayBuffer, false);
@@ -106,7 +119,7 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
       // Textures and meshes are already compressed. Keep gzip only where it helps enough to pay for unpacking.
       const small = raw.length > 512 ? gzipSync(raw, { level: 7 }) : raw, use = small.length < raw.length * 0.85 ? small : raw;
       if (size && size + use.length > MAX) await flush();
-      names.push([path, { s: 0, o: size, n: use.length, ...(packedHeight ? { heightDelta: true } : {}), ...(use === small && small !== raw ? { z: raw.length } : {}) }]);
+      names.push([path, { s: 0, o: size, n: use.length, ...(stride ? { stride } : {}), ...(packedHeight ? { heightDelta: true } : {}), ...(use === small && small !== raw ? { z: raw.length } : {}) }]);
       parts.push(use);
       size += use.length;
       if (size >= MIN && cutsAfter(path, use.length)) await flush();

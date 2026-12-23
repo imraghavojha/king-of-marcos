@@ -35,6 +35,14 @@ export const areas = {
   gap: { center: [2564, -25.5, -414], radius: 4, height: 2 },
   cart: { center: deck(0, 0), radius: 5, height: 2 },
   flag: { center: deck(0, 13), radius: 6, height: 2 },
+  blockingCar: { center: [2649.87, -26.25, -511.65], radius: 2 },
+  blindSide: { center: [2668.32, -26.69, -549.07], radius: 2 },
+  lastCar: { center: [2708.9, -27.1, -586.5], radius: 2 },
+  flare: { center: [2637.6, -26.1, -502.6], radius: 4, height: 2 },
+  puddle: { center: [2665.5, -26.5, -538], radius: 5, height: 2 },
+  decoy: { center: [2693.3, -27, -573.3], radius: 3, height: 2 },
+  brakeLights: { center: [2721.2, -27.4, -608.7], radius: 5, height: 2 },
+  tail: { center: [2749, -27.8, -644.1], radius: 5, height: 2 },
   open: { center: [2620, -26, -480], radius: 10 },
 } satisfies Record<string, Area>;
 

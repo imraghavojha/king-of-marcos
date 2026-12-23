@@ -9,20 +9,20 @@ const { Fn, If, uniform, renderGroup, texture3D, vec3, vec4 } = tsl;
  */
 export const PROBE_MAGIC = 0x42504d4b;
 export const PROBE_HEADER = 11 * 4;
-/** All volumes share one 3D texture stacked in height. */
-const SIZE_XZ = 64, SIZE_Y = 128, SLOTS = 4;
+/** All volumes share one 3D texture: stacked in height, with red, green and blue side by side. */
+const SIZE_XZ = 64, SIZE_Y = 128, SLOTS = 4, WIDTH = SIZE_XZ * 3;
 
 interface Volume { name: string; counts: [number, number, number]; origin: THREE.Vector3; spacing: THREE.Vector3; data: Uint16Array; row: number }
 
-const layer = (name: string): THREE.Data3DTexture => {
-  const t = new THREE.Data3DTexture(new Uint16Array(SIZE_XZ * SIZE_Y * SIZE_XZ * 4), SIZE_XZ, SIZE_Y, SIZE_XZ);
+const atlas = (name: string): THREE.Data3DTexture => {
+  const t = new THREE.Data3DTexture(new Uint16Array(WIDTH * SIZE_Y * SIZE_XZ * 4), WIDTH, SIZE_Y, SIZE_XZ);
   t.type = THREE.HalfFloatType; t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.name = name; t.needsUpdate = true;
   return t;
 };
 
 export class Probes {
   private readonly volumes = new Map<string, Volume>();
-  private readonly layers = [layer('Probes red'), layer('Probes green'), layer('Probes blue')];
+  private readonly sheet = atlas('Probes');
   private readonly low: Node[] = []; private readonly scale: Node[] = []; private readonly rows: Node[] = [];
   private shown: (Volume | null)[] = Array(SLOTS).fill(null); private dirty = true;
   /** Scales baked light, so a power cut or a new dawn does not need another bake. */
@@ -67,14 +67,14 @@ export class Probes {
       if (!v) { this.low[s].value.set(1e6, 1e6, 1e6); continue; }
       v.row = row;
       const [nx, ny, nz] = v.counts;
-      this.layers.forEach((texture, channel) => {
-        const out = texture.image.data as unknown as Uint16Array;
+      const out = this.sheet.image.data as unknown as Uint16Array;
+      for (let channel = 0; channel < 3; channel++) {
         for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) {
-          const from = ((z * ny + y) * nx) * 12, to = ((z * SIZE_Y + y + row) * SIZE_XZ) * 4;
+          const from = ((z * ny + y) * nx) * 12, to = ((z * SIZE_Y + y + row) * WIDTH + channel * SIZE_XZ) * 4;
           for (let x = 0; x < nx; x++) for (let k = 0; k < 4; k++) out[to + x * 4 + k] = v.data[from + x * 12 + channel * 4 + k];
         }
-        texture.needsUpdate = true;
-      });
+      }
+      this.sheet.needsUpdate = true;
       this.low[s].value.copy(v.origin);
       this.scale[s].value.set(1 / v.spacing.x, 1 / v.spacing.y, 1 / v.spacing.z);
       this.rows[s].value.set(nx, ny, nz, row);
@@ -89,9 +89,9 @@ export class Probes {
       const local = position.add(normal.mul(0.25)).sub(this.low[s]).mul(this.scale[s]).toConst(), size = this.rows[s];
       const room = local.min(size.xyz.sub(1).sub(local)).toConst(), edge = room.x.min(room.y).min(room.z).add(0.5).toConst();
       If(result.a.lessThan(0.99).and(edge.greaterThan(0)), () => {
-        const at = local.clamp(vec3(0), size.xyz.sub(1)).add(vec3(0.5, size.w.add(0.5), 0.5)).div(vec3(SIZE_XZ, SIZE_Y, SIZE_XZ)).toConst();
-        const channel = this.layers.map((t) => {
-          const c = texture3D(t, at, 0).toConst();
+        const at = local.clamp(vec3(0), size.xyz.sub(1)).add(vec3(0.5, size.w.add(0.5), 0.5)).div(vec3(WIDTH, SIZE_Y, SIZE_XZ)).toConst();
+        const channel = [0, 1, 2].map((k) => {
+          const c = texture3D(this.sheet, at.add(vec3(k / 3, 0, 0)), 0).toConst();
           // Two-sided response keeps walls that face away from the light from going black.
           return c.w.add(c.xyz.dot(normal)).max(c.w.mul(0.12));
         });

@@ -55,13 +55,13 @@ function inside(room: Building, dx: number, dz: number) {
   return false;
 }
 
-export async function campus(ctx: ClientContext, index: CityIndex, day: number) {
+export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean) {
   const volumes: Volume[] = [];
   const bulbs: Array<{ slug: string; spec: Bulb; light?: LocalLight; delay: number }> = [];
   await Promise.all(
     Object.entries(fixtures).map(async ([path, load]) => {
       const slug = path.split('/').at(-2)!;
-      if ((slug === 'old-main') !== (day === 15) || heroId(index, slug) < 0) return;
+      if ((slug === 'old-main') !== hill || heroId(index, slug) < 0) return;
       const [building, lamps] = await Promise.all([rooms[path.replace('lights.json', 'hero.json')](), load()]);
       lamps.lights.forEach((spec, i) => bulbs.push({ slug, spec, delay: (i % 8) * 0.084 }));
       for (const group of building.probes ?? []) {
@@ -97,7 +97,7 @@ export async function campus(ctx: ClientContext, index: CityIndex, day: number) 
     reset,
     update(f: Frame) {
       const { x, y, z } = ctx.camera.position;
-      const power = !f.s.lightsOut && (day !== 15 || f.from('Go back downstairs'));
+      const power = !f.s.lightsOut && (!hill || f.from('Go back downstairs'));
       const age = f.age('class/fluorescents');
       for (const v of volumes) {
         const [a, b, c] = v.room.origin;

@@ -9,7 +9,7 @@ interface Link {
   rank: number;
   prev?: Link;
 }
-function search(w: World, from: Vec3, to: Vec3, tolerance: number): Vec3[] {
+function search(w: World, from: Vec3, to: Vec3, tolerance: number, drop = 0.65): Vec3[] {
   const heap: Link[] = [];
   function push(item: Link) {
     let k = heap.length;
@@ -61,7 +61,7 @@ function search(w: World, from: Vec3, to: Vec3, tolerance: number): Vec3[] {
           const X = x + a * 0.5 * k,
             Z = z + b * 0.5 * k,
             h = w.groundHeight(X, Z, foot + 0.39);
-          if (h > foot + 0.39 || h < foot - 0.65 || w.blocked(X, h, Z, 0.337, 1.75)) {
+          if (h > foot + 0.39 || h < foot - drop || w.blocked(X, h, Z, 0.337, 1.75)) {
             ok = false;
             break;
           }
@@ -107,7 +107,10 @@ export function navigator(w: World) {
     const first = routes.get(key)?.[0];
     t.separate = first && Math.abs(first[1] - p[1]) > 2.5 ? t.separate + 1 : 0;
     if (!routes.has(key) || (t.idle === 15 && t.tries < 3) || (t.separate === 21 && t.tries < 4)) {
-      routes.set(key, search(w, [...p], end, tolerance));
+      // A broken tread can leave a full quarter-flight to step down
+      // from the northwest lookout. Try the intact stair first.
+      const drop = id === 'Cross the catwalk' && t.tries > 0 ? 1.4 : 0.65;
+      routes.set(key, search(w, [...p], end, tolerance, drop));
       t.tries++;
     }
     const route = routes.get(key)!;

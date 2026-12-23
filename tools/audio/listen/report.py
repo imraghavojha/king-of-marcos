@@ -31,12 +31,17 @@ def study(base):
     tp = max(np.abs(S.resample_poly(x[i:i + SR * 5], 4, 1, axis=0)).max() for i in range(0, len(x), SR * 5)); f['true peak'] = round(20 * np.log10(tp + 1e-9), 1); f['clipped samples'] = d['clipped']
     end = len(x) / SR - 5; f['silent'] = [s for s in spans(mo < -52, tm - .4, .8) if s[0] > 1 and s[0] < end]
     # flat: half a minute in which short-term loudness stays inside 3 LU while it is loud
-    w = 60; flat = np.array([np.ptp(np.percentile(st[max(0, i - w):i + 1], [5, 95])) < 3 and st[i] > -24 if i >= w else False for i in range(len(st))]); f['flat loud'] = [(round(max(0, a - 30), 1), b) for a, b in spans(flat, ts, 0)]
-    f['flat loud share'] = round(float(sum(b - a for a, b in f['flat loud']) / f['seconds']), 2)
+    w = 60; flat = np.array([np.ptp(np.percentile(st[max(0, i - w):i + 1], [5, 95])) < 3 and st[i] > -24 if i >= w else False for i in range(len(st))]); cover = np.zeros(len(st), bool); [cover.__setitem__(slice(max(0, i - w), i + 1), True) for i in np.nonzero(flat)[0]]; f['flat loud'] = spans(cover, ts, 1)
+    f['flat loud share'] = round(float(cover.mean()), 2)
     M = np.array(d['meter']); mt = M[:, 15]; P = 10 ** (M[:, :15] / 10).reshape(-1, 5, 3); at = lambda t, dur: slice(np.searchsorted(mt, t + .02), max(np.searchsorted(mt, t + .02) + 1, np.searchsorted(mt, t + dur + .1)))
     # One row per sound: kind, time, name, take, gain, bus, flags, distance or time left, loudness in bands, length
     L = d['log']; plays = [e for e in L if e[0] == 'play']; E = [dict(t=e[1], id=e[2], take=e[3], gain=e[4], bus=e[5], flags=e[6], d=e[7], band=[e[4] + v for v in e[8]], len=e[9]) for e in plays]
     for e in E: e['lv'] = float(db(sum(10 ** (v / 10) for v in e['band'])))
+    who = collections.Counter()
+    for e in E: who[e['id']] += 10 ** (e['lv'] / 10) * min(e['len'], .4)
+    for e in L:
+        if e[0] == 'held': who['~' + e[2]] += sum(10 ** ((e[4] + v) / 10) for v in e[8]) * .5
+    tot = sum(who.values()); f['energy goes to'] = [(i, f'{v / tot:.0%}') for i, v in who.most_common(10)]; f['slow frames'] = [(m[0], m[2]) for m in d['marks'] if m[1] == 'slow frame'][:6]
     f['plays'] = len(E); f['dropped'] = d['dropped']
     heard = [e for e in E if e['lv'] > -46]; last = {}; rep = collections.Counter(); group = collections.Counter()
     for e in heard:
@@ -47,9 +52,9 @@ def study(base):
     # Speech against music, and against everything else, in the band where words live
     sp = [e for e in E if e['id'].startswith('line.')]; rows = []
     for e in sp:
-        s = at(e['t'], e['len']); v = db(P[s, 3, 1].mean()); mu = db(P[s, 2, 1].mean()); ot = db(P[s][:, [0, 1], 1].sum(1).mean()); rows.append((e['t'], e['id'], v - mu, v - ot))
+        s = at(e['t'], e['len']); v = db(P[s, 3, 1].mean()); own = e['flags'] & 1 and v < -60; v = e['band'][1] if own else v; mu = db(P[s, 2, 1].mean()); o = P[s][:, [0, 1], 1].sum(1); vv = P[s, 3, 1]; on = vv > vv.max() * .02; cov = float(np.mean(vv[on] > o[on] * .5)) if on.any() else 1.0; rows.append((e['t'], e['id'], v - mu, cov))
     f['speech over music, median and worst'] = [round(float(np.median([r[2] for r in rows])), 1), round(float(min(r[2] for r in rows)), 1)] if rows else None
-    f['lines less than 6 dB over music'] = [(r[0], r[1][5:40], round(float(r[2]), 1)) for r in rows if r[2] < 6]; f['lines under the world'] = [(r[0], r[1][5:40], round(float(r[3]), 1)) for r in rows if r[3] < 0]
+    f['lines less than 6 dB over music'] = [(r[0], r[1][5:40], round(float(r[2]), 1)) for r in rows if r[2] < 6]; f['share of each line heard over the fight, mean and worst'] = [round(float(np.mean([r[3] for r in rows])), 2), round(float(min(r[3] for r in rows)), 2)] if rows else None; f['lines half lost'] = [(r[0], r[1][5:40], round(r[3], 2)) for r in rows if r[3] < .5]
     f['lines not spoken'] = sum(m[1] == 'line' for m in d['marks']) - len(sp)
     re = [e for e in E if e['id'].startswith('mech.') and e['flags'] & 1 and e['lv'] > -60]; r = []
     for e in re: s = at(e['t'], .1); r.append(max(e['band'][k] - db(P[s, 2, k].mean()) for k in (1, 2)))
@@ -57,8 +62,13 @@ def study(base):
     # Sounds stopped while they were still clearly audible
     mu = db(P[:, 2].sum(1)); fx = db(P[:, [0, 1]].sum((1, 2))); f['music louder than the world'] = f'{np.mean(mu > fx):.0%}'; f['no music'] = f'{np.mean(mu < -65):.0%}'
     # A drop of 18 dB inside 60 ms from an audible level with nothing louder just before; a step the waveform cannot make by itself
-    m = np.sqrt((x ** 2).mean(1)); q = np.sqrt(np.add.reduceat(m ** 2, np.arange(0, len(m), 480)) / 480); L10 = 20 * np.log10(q + 1e-6); before = S.medfilt(L10, 21); after = np.roll(before, -14); drops = np.nonzero((np.roll(before, 14) > -38) & (before - after > 18))[0] / 100; dd = [round(float(t), 2) for i, t in enumerate(drops) if (i == 0 or t - drops[i - 1] > .3) and t < end]; f['sudden cuts'] = dd[:12]
-    c = x.mean(1); hf = np.abs(np.diff(c, 2)); loc = S.lfilter([.001], [1, -.999], hf); ck = np.nonzero((hf > 60 * np.roll(loc, 200)) & (hf > .02))[0] / SR; starts = np.array([e['t'] for e in E]); ck = [t for i, t in enumerate(ck) if (i == 0 or t - ck[i - 1] > .05) and np.abs(starts - t).min(initial=9) > .02]; f['clicks away from any sound start'] = len(ck); f['click times'] = [round(float(t), 2) for t in ck[:8]]
+    m = np.sqrt((x ** 2).mean(1)); q = np.sqrt(np.add.reduceat(m ** 2, np.arange(0, len(m), 480)) / 480); L10 = 20 * np.log10(q + 1e-6); before = S.medfilt(L10, 21); after = np.roll(before, -14); drops = np.nonzero((np.roll(before, 14) > -38) & (before - after > 18))[0] / 100; talk = db(P[:, 3].sum(1)); dd = [round(float(t), 2) for i, t in enumerate(drops) if (i == 0 or t - drops[i - 1] > .3) and t < end and talk[at(t - .25, .3)].max() < -35]; f['sudden cuts'] = dd[:12]
+    c = x.mean(1); d2 = np.abs(np.diff(c, 2)); hot = np.nonzero(d2 > .015)[0]; ck = []
+    for i in hot:  # one step that stands far above everything within 3 ms on both sides
+        if 200 < i < len(d2) - 200 and (not ck or i - ck[-1] > 2400):
+            around = np.concatenate([d2[i - 150:i - 4], d2[i + 5:i + 150]])
+            if d2[i] > 10 * around.max(): ck.append(int(i))
+    f['clicks'] = len(ck); f['click times'] = [round(i / SR, 2) for i in ck[:8]]
     # Pictures
     fig, ax = plt.subplots(3, 1, figsize=(20, 11), sharex=True, gridspec_kw=dict(height_ratios=[3, 3, 2], hspace=.05)); ax[0].plot(ts, st, 'k', lw=1.4, label='short-term LUFS'); ax[0].plot(mt, S.medfilt(db(P[:, 2].sum(1)), 5), c='tab:purple', lw=.8, label='music dB'); ax[0].plot(mt, S.medfilt(fx, 5), c='tab:orange', lw=.5, alpha=.7, label='world and guns dB'); v = db(P[:, 3].sum(1)); ax[0].plot(mt, np.where(v > -55, v, np.nan), c='tab:green', lw=1, label='voices dB'); ax[0].set_ylim(-62, -5); ax[0].grid(alpha=.3); ax[0].legend(loc='lower right', ncol=4); ax[0].set_title(f"{d['id']}   {f['lufs']} LUFS   {f['seconds']} s")
     dec = S.resample_poly(c, 1, 3); fr, tt, Z = S.spectrogram(dec, 16000, nperseg=1024, noverlap=0); ax[1].pcolormesh(tt[::2], fr[2:], 10 * np.log10(Z[2:, ::2] + 1e-11), vmin=-95, vmax=-35, cmap='magma', rasterized=True); ax[1].set_yscale('log'); ax[1].set_ylim(40, 8000)

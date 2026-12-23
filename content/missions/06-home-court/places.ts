@@ -29,9 +29,9 @@ export const areas = {
   /** All three pairs of lobby doors. */
   anyDoor: mark([627, -36.11, 79], 11),
   /** Behind the fallen scoreboard, between the two eastern pens. */
-  fort: mark([602.4, -36.05, 81.2], 3.4), fortNorth: mark([603.4, -36.05, 78.6], 2), fortSouth: mark([603.4, -36.05, 84], 2),
+  fort: mark([603.4, -36.05, 81.2], 3.4), fortNorth: mark([603.4, -36.05, 78.6], 2), fortSouth: mark([603.4, -36.05, 84], 2),
   /** Upper west seats. The tunnel, the court and the clock are all below. The rows in front of it fold. */
-  perch: mark([577, -30.6, 87], 4.5, 3),
+  perch: mark([578.7, -31.24, 87], 4.5, 3),
   shelter: mark([612.5, -36.11, 80], 3),
   footNW: mark([587.703, -36.11, 73.177]),
   footSW: mark([588.327, -36.11, 90.166]),
@@ -61,6 +61,11 @@ export const scoreboard = 276;
 export const westSeats = [279, 285, 290];
 /** The soldiers' table, under the scoreboard. */
 export const mess = [531, 532, 533];
+/** Four men along each side of it, facing the bowls. */
+export const diners: { at: Vec3; yaw: number }[] = [0, 1, 2, 3].flatMap((i) => [1, -1].map((side) => {
+  const x = 595.8 + i * 1.9;
+  return { at: [x, -36.05, 81.28 - (x - 598.7) * 0.0367 + side * 1.5] as Vec3, yaw: side > 0 ? 0 : Math.PI };
+}));
 
 const y = -36.05, floor = -36.11, hub: Vec3 = [610.3, floor, 80.1];
 /** From each pen to its own place by the east stand, in legs a walker can take in a straight line. */

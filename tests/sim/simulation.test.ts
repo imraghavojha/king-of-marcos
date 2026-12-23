@@ -144,20 +144,28 @@ test('reload inserts one shell and can be interrupted', () => {
   assert.equal(p.ammo, 0);
   assert.equal(p.reloading, false);
 });
-test('melee is telegraphed and at most three soldiers swing together', () => {
+test('melee is telegraphed and only a few soldiers swing together', () => {
+  for (const [difficulty, most] of [['regular', 2], ['hard', 3]] as const) {
   const g = new Game(config(), { mission: arena({ setup: [{ spawn: { unit: 'levy', at: [0, 0, -1], count: 8 } }] }) });
   const a = g.s.army;
+  g.s.difficulty = difficulty;
   a.delay.fill(0);
   a.view.x.fill(0);
   a.view.z.fill(-1);
   g.tick();
-  assert.equal(a.wind.filter((n) => n > 0).length, 3);
+  assert.equal(a.wind.filter((n) => n > 0).length, 1);
   assert.equal(g.s.players[0].health, 100);
   assert.ok(a.view.anim.includes(anim.attackHigh));
-  advance(g, 18);
+  advance(g, 13);
   assert.equal(g.s.players[0].health, 100);
-  g.tick();
+  let peak = 0;
+  for (let t = 0; t < 120; t++) {
+    peak = Math.max(peak, a.wind.filter((n) => n > 0).length);
+    g.tick();
+  }
+  assert.ok(peak >= 1 && peak <= most, difficulty + ' ' + peak);
   assert.ok(g.s.players[0].health < 100);
+  }
 });
 test('loss of bearer triggers flight, penitent keeps charging, priest rallies', () => {
   const g = one('bearer');
@@ -180,7 +188,8 @@ test('revives require uninterrupted use and solo rescue is spent until checkpoin
   g.tick();
   assert.ok(p.health > 0);
   hurt(g, p, 100, [0, 0, 0]);
-  advance(g, 65);
+  // Alone and without a rescue he has two seconds, unless somebody comes.
+  advance(g, 50);
   assert.equal(p.health, 0);
   g.join(config(1, 2).players[1]);
   g.input(1, frame(B.use));

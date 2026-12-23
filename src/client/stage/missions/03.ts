@@ -29,6 +29,58 @@ export const dineIn: Score = (f) => {
     f.light('stove', f.at('cobbler', 0, 1.71), 210, 6);
   }
 
+  const serving = f.is('Pass it down the line', 'Save one for the cook');
+  const returning = f.is('Walk past the spears', 'Give back his share', 'Head home');
+  if (serving || returning) {
+    // The queue, the tray and the last man repeat in reverse after the
+    // boss. The paper parcel replaces the empty cup on the return trip.
+    const back = f.is('Save one for the cook', 'Head home');
+    const first = f.at('truck', 0.76, 0, 1.6);
+    const end = f.at('stores', 0.46, 0, 1.3);
+    const angle = face(first, end);
+    const t = clamp(f.elapsed / 23);
+    const part = f.is('Pass it down the line') ? t : f.is('Give back his share') ? 1 - t : back ? 1 : 0;
+    for (let i = 0; i < 6; i++) {
+      const u = (i + 0.5) / 6;
+      const loc = mix(first, end, u);
+      const post = f.at(loc, 0.69, 0, 0.54, angle);
+      f.put('pole' + i, 'post', post, { ground: true });
+      f.lamp('lineLight' + i, f.at(post, 0, 1.24), true, 88);
+      f.light('queue' + i, f.at(loc, -0.48, 2.4, 0, angle), 180, 6.6, 0xffc596);
+      f.actor(
+        'waiting' + i,
+        i === 0 ? 'cook' : i % 2 ? 'owner' : 'student',
+        loc,
+        Math.abs(part - u) < 0.12 ? 'work' : u < part ? 'eat' : 'wait',
+        angle + 1.57,
+        { ground: true },
+      );
+      if (u < part) f.put('portion' + i, 'meal', f.at(loc, 0, 1.08, -0.35, angle + 1.57), { size: 0.7 });
+    }
+    const tray = mix(first, end, part);
+    const p = f.at(tray, 0, 1.1, -0.55, angle + 1.57);
+    const onDuty = f.is('Pass it down the line', 'Give back his share') && t < 1;
+    const bearer = f.at(p, 0, -1.1, 0.45, returning ? angle + Math.PI : angle);
+    f.actor('server', 'mechanic', bearer, onDuty ? 'carry' : 'wait', returning ? angle + Math.PI : angle, {
+      ground: true,
+    });
+    f.put('movingTray', 'tray', p, { yaw: angle });
+    f.put('ration', returning ? 'parcel' : 'cup', f.at(p, 0, 0.06), { size: 0.82 });
+    f.light('hands', f.at(p, 0, 0.76), 145, 4, 0xffbf76);
+    if (returning) {
+      const place = f.at('flood', -1.5, 0, -1.65);
+      f.actor('share', 'cook', place, 'wave', face(place, first));
+      f.light('empty', f.at(place, 0, 1.8), 125, 6);
+      const last = f.at('truck', 0.64, 0, -1.95);
+      f.actor('recipient', 'student', last, f.is('Head home') ? 'eat' : 'work', face(last, f.at('truck')), {
+        ground: true,
+      });
+      f.put('supperTray', 'table', f.at(last, 0, 0, 0.94), { ground: true });
+      f.put('returned', 'parcel', f.at(last, 0, 0.81, 0.94));
+      f.light('shareLamp', f.at(last, 0.32, 1.9, 1.12), 210, 5);
+      f.lamp('homeLight', f.at('cook', 0.5, 1.25), true, 154);
+    }
+  }
   const spot = (x: number, y: number, z: number) => f.at('throne', x + 0.2, y + 0.8, z + 1.98, yaw);
   // The booth is behind the canopy and the cook's shadow. Keep these practical pools
   // short of the next room so the district's power switch still reads.
@@ -88,6 +140,10 @@ export const dineIn: Score = (f) => {
     f.actor('hatchGuide', 'cook', f.at('hatchTurn', 0.94, 0, 0, yaw), 'wave', yaw + Math.PI);
   }
   if (f.is('Free the cook')) f.light('frost', f.at('ice', 0, 1.2), 210, 3, 0x90ccff);
+  if (f.is('Cover the loading door', 'Kill the drive-through lights', 'Drop into the lane')) {
+    f.light('ventBounce', f.at('vent', 1, 1.24, 0, yaw), 165, 6, 0xa999e8);
+    f.light('rim', f.at('edge', 0.68, 1.75, 0, yaw), 203, 6, 0xffddaf);
+  }
   if (f.is('Cover the loading door', 'Kill the drive-through lights') && !f.has('sign/blackout')) {
     f.lamp('hatchLamp', f.at('roofTurn', 0.32, 0.04, 0, yaw), true, 165);
     f.light('loadingLight', f.at('back', 0, 2.85), 675, 7, 0xffc888);

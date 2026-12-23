@@ -1,0 +1,40 @@
+# 14 · Office Hours · January 11, overcast, the cloud breaks late
+
+The Guild has found the machine shop, the printers and the chemistry store. In five days they have learned what took us two hundred years. Today they try the result.
+
+**What you do here and nowhere else:** you break machines, not men. Every workshop you leave running makes the next fight worse, and you see how.
+
+![Plan](plan.png)
+
+## Acts
+
+| | Place | The goal you see or hear | True when | Recreates |
+|---|---|---|---|---|
+| 1 The hammering | Woods Street, garage roof, the ground round Ingram | steam hammer beat, sparks behind the atrium glass | somebody is inside Ingram | **Far Cry 3, the outposts.** You lie above it, see everybody at work, and choose: quiet, loud or from behind. The place has a routine and an alarm bell |
+| 2 The makerspace | Ingram, three floors round the atrium | the light of the forge, a woman's voice giving orders | the technician walks free | **Iron Man, the cave.** A prisoner who builds under guard, and a guard who has begun to admire her. The doors are shut, the thing on the bench is not what she told them |
+| 3 The store | Supple | yellow smoke from one window | the store is gone or theirs is out | **Breaking Bad, "Crazy Handful of Nothin'".** One small throw in a closed room, every window out at once, and then the talking starts |
+| 4 The gun | Mitte forecourt and the high bay | a barrel five metres long, pointing at Old Main | it can never fire again | **The Guns of Navarone.** You are behind the big gun, inside, with the crew at the door. It is beaten with its own hoist and its own powder |
+| 5 Learned | Comanche Street to McCoy | an open door with somebody in it | the door is shut behind you | **Heat, the street.** For the first time they shoot back, badly and many of them. Move from car to car, one covers, one runs |
+
+**Three ways everywhere:** the street, the upper path (garage roof, Lindsey Street, Supple's hill side), and through the buildings.
+
+**The set piece you start.** The gun is loaded. Turn it with the hoist (it only needs its own chain) and light it. What it points at is up to you: Mitte's end wall, the powder wagons, the empty Science lot. The recoil takes it through the wall behind it.
+
+**What the workshops do.** Forge still running: plates on the men in act 4. Printers running: crossbows with sights. Store intact: fire-pots with yellow smoke in act 5. Each is one thing you can break in ten seconds or walk past.
+
+**Film.** Opening, 12 s: a printer in the dark finishes a small part. A hand in a mail glove picks it up, holds it against the window, and is delighted. Closing, 20 s: McCoy, the door shut. The technician empties her pockets on a table: every firing pin they made. One is missing.
+
+## Who lives here
+Smiths and apprentices in shifts, a master who draws on the whiteboards, carters with bicycle racks of iron, a guard who sleeps in a lecture chair. They stop work one after the other when something is wrong, and the hammering stops last. **New here:** men who carry guns and are afraid of them, the workshop rule, a bell anybody can ring.
+
+## Somebody does the opposite
+
+| They | Then |
+|---|---|
+| go straight to the gun | act 4. The technician comes out by herself when the hammering stops |
+| never free her | she walks out behind the fire. Fewer words at the end |
+| shoot into the store from outside | that is the set piece of act 3, from outside. It counts |
+| fire the gun at McCoy | McCoy has a hole. The way in is wider |
+| leave by the Quad | riders, then a wall of carts |
+
+**Waits for buildings:** Ingram's atrium and makerspace, Supple's outer wall, Mitte's bay, McCoy's lobby. I asked their builder for doors, panels and a `workshop` set on December 23.

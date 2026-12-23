@@ -9,14 +9,12 @@
     "^/weapons/[^/]+/(huntingRifleSling|leverActionTaped|revolverOld|rounds)\\.glb$"
   ],
   "rules": [
-    { "match": "^city/buildings/skyline/[4-9]_-?[0-3][.]bin$", "pack": "skyline-east" },
     { "match": "^city/ground/(colour|relief)[.]bc7$", "pack": "ground-detail" },
     { "match": "^city/buildings/textures/low/", "pack": "wall-detail" },
     { "match": "^city/(ground|buildings/textures)/preview/", "pack": "preview", "tiers": ["low"] },
     { "match": "^city/ground/height[.]bin$", "pack": "height" },
     { "match": "^city/buildings/index[.]json$", "pack": "height" },
     { "match": "^city/ground/", "pack": "ground" },
-    { "match": "^city/buildings/heroes/landmark-(heights|zone|oaks|villa|country)-", "pack": "east" },
     { "match": "^audio/extra[.]bin$", "pack": "sound-rest" },
     { "match": "^characters/army/siege/", "pack": "siege" },
     { "match": "^characters/players/(hair_)?aadin[.]", "pack": "player-aadin" },
@@ -37,10 +35,10 @@
   ],
   "areas": {
     "01-quiet-hours": [3304, -514, 3745, -73],
-    "02-toll-road": [2330, -610, 2822, -170],
+    "02-toll-road": [2330, -770, 2874, -170],
     "03-dine-in": [2477, -574, 2919, -195],
     "04-new-year": [1152, -377, 1509, -21],
-    "05-still-water": [404, -653, 1067, -1],
+    "05-still-water": [404, -680, 1067, -1],
     "06-home-court": [420, -82, 812, 275],
     "07-high-water": [254, -29, 665, 350],
     "08-command-performance": [-76, 108, 295, 430],
@@ -48,8 +46,8 @@
     "10-epiphany": [-368, 476, -32, 857],
     "12-quiet-floor": [-559, -121, -191, 212],
     "13-bus-loop": [-1117, -252, -357, 197],
-    "14-office-hours": [-497, -170, 77, 264],
-    "15-first-day": [-157, -151, 276, 334],
+    "16-quad": [-497, -170, 77, 264],
+    "16-first-day": [-157, -151, 276, 334],
     "11-last-mile": [-957, -620, 3637, 866]
   }
 }

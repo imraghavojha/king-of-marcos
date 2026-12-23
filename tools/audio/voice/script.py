@@ -6,7 +6,7 @@ class Cast(dict):
     """Someone the missions added since: a steady voice until they are cast here."""
     def __missing__(s, who): return ('bm_daniel', -1.5, .5)
 CAST = Cast({'raghav': ('am_michael', .5, .55), 'aadin': ('am_puck', 0, .55), 'dhruv': ('am_liam', -.5, .5), 'mohit': ('am_eric', 0, .55), 'neighbour': ('af_heart', -.5, .6), 'cobbler': ('im_nicola', -1, .5),
- 'quartermaster': ('bm_george', -1.5, .5), 'herald': ('bm_fable', -1, .7), 'champion': ('am_onyx', -2, .5), 'mechanic': ('am_adam', -1, .45), 'driver': ('af_sarah', -1, .5), 'archivist': ('bm_lewis', -1, .35),
+ 'quartermaster': ('bm_george', -1.5, .5), 'herald': ('bm_fable', -1, .7), 'champion': ('am_onyx', -2, .5), 'cook': ('am_echo', 1, .5), 'mechanic': ('am_adam', -1, .45), 'driver': ('af_sarah', -1, .5), 'archivist': ('bm_lewis', -1, .35),
  'student': ('af_nova', 0, .5), 'captain': ('bm_daniel', -1, .55), 'king': ('bm_lewis', -2, .45),
  'pilgrimCaptain': ('im_nicola', -1.5, .5), 'boarCaptain': ('am_fenrir', -2, .55), 'orsolaCaptain': ('bm_fable', 0, .55), 'guildCaptain': ('am_echo', -2, .5), 'lanternCaptain': ('bm_lewis', -.5, .3)})
 def slug(t): return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', t.lower())))[:60]

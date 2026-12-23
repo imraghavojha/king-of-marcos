@@ -8,7 +8,7 @@ import { frame } from '../render/uniforms.ts';
 import { soldierPose } from '../characters/index.ts';
 import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
-import { Particles } from './particles.ts';
+import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
@@ -23,6 +23,8 @@ class Fire {
 
 class Pulse {
   power=0;
+  /** Share of its life the light stays full before it falls off. */
+  hold=0;
   shared?:Lamp;
   strength={candela:0};
   factor=1;
@@ -37,6 +39,8 @@ export class Effects {
   readonly plumes: Plumes;
   readonly particles: Particles;
   private readonly api;
+  /** Every sheet is decoded and on the GPU. */
+  readonly ready: Promise<unknown>;
   private readonly flash={position:up,color:0,candela:0,radius:0};
   readonly debris: Debris;
   readonly wounds: Wounds;
@@ -57,13 +61,13 @@ export class Effects {
     this.api=lighting(ctx);
     this.plumes=new Plumes(ctx);
     this.particles=new Particles(ctx);
+    this.ready=Promise.all([this.plumes.ready,this.particles.ready]);
     this.debris=new Debris(ctx);
     this.wounds=new Wounds(ctx,this.particles);
     this.fires=Array.from({length:this.low?8:22},()=>new Fire());
     this.lamps=Array.from({length:this.low?5:9},()=>new Pulse());
     for (const slot of this.lamps) {
-      if (this.api) slot.shared=this.api.render.lights.add(this.flash);
-
+      if (this.api) slot.shared=this.api.render.lights.add({...this.flash,seconds:.01});
     }
     if(this.api)for(const f of this.fires) f.lamp=this.api.render.lights.add({
       position:f.pos,color:0xff872d,candela:0,radius:1,flicker:.34,
@@ -85,15 +89,17 @@ export class Effects {
     let slot=this.lamps[0];
     for(const s of this.lamps) if(s.power<slot.power)slot=s;
     if(slot.power>power)return;
-    slot.power=slot.intensity=power;
-    if (slot.shared) {
-      // Integrate the sub-frame flash over the visible pulse. Limit its energy
-      // at dawn and under stadium lighting so the exposed wall retains detail.
-      const exposure=Math.max(.00005,Number(frame.exposure.value));
-      slot.factor=muzzle?Math.min(1050,.43/exposure):power>300?Math.min(540,2.4/exposure):23;
+    slot.power=slot.intensity=power;slot.hold=muzzle?.42:0;
+    if (slot.shared&&this.api) {
+      // Measured against the exposure, so a shot is as bright to the eye at noon as at night without burning the wall out.
+      const exposure=Math.max(.00002,Number(frame.exposure.value));
+      slot.factor=muzzle?Math.min(9000,.62/exposure):power>300?Math.min(540,2.4/exposure):23;
       const flash=this.flash;
       flash.position=pos;flash.color=color;flash.radius=radius;flash.candela=power*slot.factor;
-      slot.shared.set(flash);
+      // A lamp with an end does not pull the exposure down. The renderer drops it when it is over, so it is handed in again.
+      const lights=this.api.render.lights.all;
+      slot.shared.set(flash).set({seconds:60});
+      if(!lights.includes(slot.shared))lights.push(slot.shared);
     }
     slot.age=0; slot.life=life;
   }
@@ -109,62 +115,114 @@ export class Effects {
     this.impactTime=.075;
   }
 
+  /** The moment of the shot, for sound. `blaze` draws it, in the same frame. */
+  report(e: EventOf<'shot'>, looted=false) {
+    this.confirm(e);
+    for (const listener of this.reports) listener(e,SIGNATURES[e.weapon],looted);
+  }
+
   shot(e: EventOf<'shot'>, pos: Vec3, looted=false) {
+    this.report(e,looted);
+    this.blaze(e,pos,looted);
+  }
+
+  /** Smoke curling out of a hot barrel. */
+  wisp(pos: Vec3, heat: number, carry: Vec3) {
+    const p=this.particles.emit(TILE.smoke,pos,0xc9c5bb,.03,.7+heat*.7,.2+heat*.2);
+    p.growth=.16+heat*.22;p.vel.set(carry[0]*.5,.42+heat*.3,carry[2]*.5);p.drag=1.6;p.wind=.3;
+  }
+
+  blaze(e: EventOf<'shot'>, pos: Vec3, looted=false, carry?: Vec3) {
     const w=e.weapon, spec=WEAPON_STATS[w], feel=SIGNATURES[w];
     const fx=this.particles, r=fx.random;
-    this.confirm(e);
-    for (const listener of this.reports) listener(e,feel,looted);
     r.seed=eventSeed(e.seed);
     if (!feel.flash) {
       if (w==='dynamite') this.spray(pos,up,0xffb030,9,1.3,4);
       if (w==='crossbow') this.spray(pos,e.direction,0xb49664,3,1.32);
       return;
     }
-    const size=feel.flash*(spec.pellets>1?.76:1.08);
-    const radius=looted?.74:1;
+    const dir=this.ahead.fromArray(e.direction);
     const side=this.lateral.set(-e.direction[2],0,e.direction[0]).normalize();
+    const quick=spec.rpm>=450, big=feel.flash>=.9;
+    // No two the same: rapid fire alternates small and large, so it flickers instead of standing still.
+    const size=feel.flash*(quick?(eventSeed(e.seed)&1?.72:1.08):.94)*(.92+r.next()*.2)*(looted?.7:1);
+    const life=quick?.04:big?.068:.056;
     const offset=w==='doubleBarrel'?(e.seed%2?.013:-.013):0;
-    const p=fx.emit(w==='carbine'||w==='pistol'||w==='leverAction'?7:6,pos,feel.tint,size,
-      spec.rpm>450?.041:w==='fiftyCal'?.071:.052,1,6.4);
-    p.pos.addScaledVector(this.lastDirection,.13+size*.23).addScaledVector(side,offset);
-    const halo=fx.emit(8,pos,feel.tint,size*1.92,.056,.51,3.64);
-    halo.pos.addScaledVector(this.lastDirection,.12);
-    // The side jets remain visible when the camera looks along the barrel.
-    for(let i=0;i<3;i++) {
-      const spark=fx.emit(9,pos,0xffdf88,.014,.041+r.next()*.037,.84,5.7);
-      spark.pos.addScaledVector(this.lastDirection,.16);
-      spark.vel.copy(this.lastDirection).multiplyScalar(4+r.next()*4).addScaledVector(side,r.signed()*3.7);
-      spark.vel.y+=r.signed()*2.7;spark.stretch=.016;
+    const lit=(tile:number,across:number,seconds:number,alpha:number,glow:number)=>{
+      const p=fx.emit(tile,pos,feel.tint,across,seconds,alpha,glow);
+      p.pos.addScaledVector(side,offset);
+      // It hangs on the muzzle of someone who runs.
+      if(carry)p.vel.set(carry[0],carry[1],carry[2]);
+      return p;
+    };
+    const star=lit(TILE.star+(r.next()*8|0),size,life,1,7);
+    star.pos.addScaledVector(dir,.04+size*.06);
+    const tongue=lit(TILE.tongue+(r.next()*4|0),size*.72,life,1,5.5);
+    tongue.along.copy(dir);tongue.long=size*feel.flame;
+    lit(TILE.glow,size*2.3,life*1.4,.3,2.2).pos.addScaledVector(dir,size*.2);
+    for(let i=0;i<feel.jets;i++) {
+      const jet=lit(TILE.jet+(r.next()*4|0),size*.34,life,1,6);
+      jet.pos.addScaledVector(dir,w==='revolver'?-.153:-.05);
+      jet.along.copy(side).multiplyScalar(i%2?-1:1).addScaledVector(dir,w==='revolver'?.15:-.3);
+      jet.along.y+=.16+r.next()*.2;jet.along.normalize();
+      jet.long=size*(w==='revolver'?.5:.72);
     }
-    this.light(pos,feel.tint,87*size*radius,4.2+size*6,.052+size*.068,true);
+    // Burning grains of powder, flung out in a cone and dropping.
+    for(let i=0,n=Math.round((this.low?2:3)+feel.flash*(quick?3:9));i<n;i++) {
+      const grain=fx.emit(TILE.streak,pos,0xffd080,.012+r.next()*.012,.06+r.next()*r.next()*.34,1,6);
+      const speed=6+r.next()*12;
+      grain.vel.copy(dir).multiplyScalar(speed).addScaledVector(side,r.signed()*speed*.4);
+      grain.vel.y+=r.signed()*speed*.34;grain.stretch=.014;grain.drag=5;grain.gravity=7;
+    }
+    // A little above the barrel and towards the shooter: hands, sleeves and cheek catch it, not only what is down range.
+    const at=this.position;
+    for(let i=0;i<3;i++)at[i]=pos[i]+e.direction[i]*.06;
+    at[1]+=.16;
+    this.light(at,0xffb673,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.07:.085,true);
     const inside=this.ctx.world.raycast(pos,up,4.2)?.building;
     const confined=inside!==undefined&&inside>=0;
-    if (w==='fiftyCal'||w==='revolver') {
-      for (let sign=-1;sign<=1;sign+=2) {
-        const jet=fx.emit(7,pos,feel.tint,size*.66,.057,.94,4);
-        jet.pos.addScaledVector(this.lastDirection,w==='revolver'?-.153:-.056);
-        jet.vel.copy(side).multiplyScalar(sign*(w==='revolver'?2:9));
-        jet.stretch=.091;
-      }
-    }
     for (let i=0;i<feel.smoke+(confined?2:0);i++) {
-      const puff=fx.emit(i%4,pos,w==='grenadeLauncher'?0xaca292:0xc1bdb3,.077,.48+r.next()*.71+size*.4,.26);
-      puff.growth=.32+size*.85+r.next()*.29;
-      puff.vel.copy(this.lastDirection).multiplyScalar(.94+i*.94);
-      if (w==='fiftyCal'||spec.pellets>1) puff.vel.addScaledVector(side,r.signed()*3.6);
-      puff.vel.y+=.41;
-      puff.drag=3.6;
-      puff.gravity=-.46;
+      const puff=fx.emit(TILE.smoke,pos,w==='grenadeLauncher'?0x9c9486:0xa3a19b,.08+size*.12,.35+r.next()*.5+feel.flash*.5,big?.3:.15);
+      puff.growth=.2+feel.flash*.8+r.next()*.25;
+      puff.vel.copy(dir).multiplyScalar(1.6+i*1.5+feel.flash*2).addScaledVector(side,r.signed()*(big?1.9:.7));
+      puff.vel.y+=.3+r.next()*.4;
+      puff.drag=4.6;puff.gravity=-.4;
       if(confined){puff.life*=2.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.4;}
     }
     if (w==='firework') this.spray(pos,up,0xff9a35,12,2,4);
-    if (!this.low) fx.emit(16,pos,0xffffff,.17+size*.35,.24+size*.29).vel.y=.27;
-    if (w==='fiftyCal' || (spec.rpm>=450 && eventSeed(e.seed)%(w==='beltFed'?4:8)===1) || looted) {
-      const tracer=fx.emit(9,pos,0xffda84,w==='fiftyCal'?.038:.021,.088,1,5);
-      tracer.vel.copy(this.lastDirection).multiplyScalar(410);
-      tracer.pos.addScaledVector(this.lastDirection,2.5);
-      tracer.stretch=.009;
+    if (!this.low) fx.emit(HEAT,pos,0xffffff,.2+size*.3,.2+size*.24).vel.y=.27;
+    if (big&&!looted) this.blastGround(pos,feel.flash);
+    // Heavy rounds draw a line to where they go. The belt shows every third.
+    if (w==='fiftyCal'||w==='battleRifle'&&eventSeed(e.seed)%3===0||w==='beltFed'&&eventSeed(e.seed)%3===0||looted) {
+      const reach=Math.min(120,this.ctx.world.raycast(e.origin,e.direction,120)?.distance??120);
+      const heavy=w==='fiftyCal',tracer=fx.emit(TILE.streak,pos,heavy?0xffe2a8:0xffc060,heavy?.075:.04,Math.max(.03,reach/330),1,7);
+      tracer.vel.copy(dir).multiplyScalar(330);
+      tracer.pos.addScaledVector(dir,1.5);
+      tracer.stretch=heavy?.026:.016;
     }
+  }
+
+  private readonly ahead=new T.Vector3();
+
+  /** The blast of a big muzzle beats the ground below it: dust skids away, water jumps, leaves and grass fly up. */
+  private blastGround(pos: Vec3, power: number) {
+    const ground=this.ctx.world.raycast(pos,down,2.1);
+    if(!ground||ground.normal[1]<.5)return;
+    const s=ground.surface,fx=this.particles,r=fx.random,inWet=s==='water'||s==='mud'||this.ctx.environment.wetness>.5;
+    const loose=s==='dirt'||s==='grass'||s==='foliage';
+    const near=1-ground.distance/2.4,tint=inWet?0xb4bcc0:TINT[s];
+    const skirt=fx.emit(TILE.skirt+(r.next()*2|0),ground.point,tint,.5,.34,(loose?.5:.34)*(.5+near));
+    skirt.flat=true;skirt.pos.y+=.03;skirt.pos.addScaledVector(this.ahead,.5);skirt.growth=2.4*power;
+    for(let i=0,n=this.low?2:loose?6:4;i<n;i++) {
+      const a=r.next()*6.283,puff=fx.emit(TILE.smoke,ground.point,tint,.2,.6+r.next()*.7,(inWet?.2:loose?.42:.26)*(.5+near));
+      puff.pos.y+=.08;puff.vel.set(Math.cos(a)*3.4,.5+r.next()*.5,Math.sin(a)*3.4).addScaledVector(this.ahead,1.6).multiplyScalar(power*.8);
+      puff.drag=4;puff.growth=.7+r.next()*.6;
+    }
+    if(loose)for(let i=0,n=this.low?4:9;i<n;i++) {
+      const a=r.next()*6.283,leaf=fx.emit(TILE.flake,ground.point,i%3?0x7a6a3c:0x5d6b34,.1+r.next()*.1,.7+r.next()*.6,1);
+      leaf.pos.x+=Math.cos(a)*.5;leaf.pos.z+=Math.sin(a)*.5;
+      leaf.vel.set(Math.cos(a)*2,1.3+r.next()*1.6,Math.sin(a)*2);leaf.drag=2.2;leaf.gravity=3.4;leaf.wind=.8;leaf.spin=r.signed()*7;
+    } else if(inWet)this.spray(ground.point,up,0xc7d3d8,this.low?5:12,2.2);
   }
 
   targetScale() { return this.impactTime>0?this.response:1; }
@@ -204,6 +262,8 @@ export class Effects {
     r.seed=seed;
     const color=TINT[s], scale=Math.max(.45,Math.min(1.6,Math.sqrt(e.energy/80)*this.targetScale()));
     if (s==='flesh') {
+      // The hit that follows knows the limb and draws it.
+      if(contact)return;
       this.vector.fromArray(n).negate().toArray(this.direction);
       this.wounds.spray(pos,this.direction,seed,scale);
       return;
@@ -212,22 +272,21 @@ export class Effects {
     const wet=s==='water'||s==='mud';
     const soft=s==='cloth'||s==='carpet'||s==='foliage'||s==='grass';
     if (hard) {
-      const glance=contact?.armor==='deflect';
-      this.spray(pos,n,glance?0xffe2ae:0xffb45a,Math.ceil((this.low?7:14)*scale),glance?7.3:4.7*scale,5);
-      if(glance) {
-        const skid=fx.emit(9,pos,0xffe2b4,.024,.107,.95,5.4);
-        skid.vel.set(n[2],.19,-n[0]).multiplyScalar(seed%2?7:-7);
-        skid.stretch=.04;skid.gravity=8;
+      // Sparks say that it did not go through. Mist says that it did. The player must never have to guess.
+      const armour=s==='plate'||s==='mail',held=armour&&contact?.armor!=='pierce';
+      this.clang(pos,n,held?1:armour?.3:.55*scale,s==='mail'?0xffb35c:0xffd9a0);
+      if(s==='mail')for(let i=0;i<(this.low?3:7);i++) {
+        // Broken rings.
+        const ring=fx.emit(TILE.flake,pos,0x9a9c9c,.05+r.next()*.04,.5+r.next()*.3,1);
+        ring.vel.set(n[0]*2+r.signed()*2.4,1+r.next()*2,n[2]*2+r.signed()*2.4);ring.gravity=9.81;ring.spin=r.signed()*20;
       }
-      fx.emit(8,pos,0xff9c48,.52,.095,1,4);
-      if(s==='plate'||s==='mail')this.light(pos,0xffb55d,1.4,1.35,.05);
-      if (s==='plate' && contact?.armor!=='pierce') {
-        const streak=fx.emit(9,pos,0xffdb85,.021,.118,1,6);
+      if (held) {
+        const streak=fx.emit(TILE.streak,pos,0xffdb85,.034,.13,1,7);
         streak.vel.copy(this.lastDirection).reflect(this.vector.fromArray(n).normalize());
         if (streak.vel.lengthSq()<.1) streak.vel.fromArray(n);
         streak.vel.y+=.32;
-        streak.vel.multiplyScalar(29);
-        streak.stretch=.029;
+        streak.vel.multiplyScalar(46);
+        streak.stretch=.03;
       }
     } else if (wet) {
       this.spray(pos,up,color,this.low?10:24,3.7);
@@ -238,13 +297,24 @@ export class Effects {
       }
     } else if (soft || s==='snow') {
       this.spray(pos,n,color,8,1.18);
+      if(s==='cloth'||s==='carpet') {
+        const fluff=fx.emit(TILE.thread+(seed&1),pos,color,.16,.5,.9);
+        fluff.vel.fromArray(n).multiplyScalar(1.3);fluff.growth=.55;fluff.gravity=1.4;fluff.drag=3;fluff.wind=.5;
+      }
     } else {
       this.debris.burst(pos,n,s,seed,this.low?4:9,(s==='wood'?.059:s==='glass'?.101:.048)*scale);
     }
     if(h && !wet && !soft && s!=='glass' && s!=='plate' && s!=='mail')
       fx.mark(pos,n,14,hard?0x292422:0x271a11,.047*scale,.92,h);
     if(s==='wood'&&!h) {
-      this.debris.burst(pos,n,'wood',seed^197,12,.143);
+      // A shield: splinters in the grain, a burst of paint, dust out of the leather.
+      this.debris.burst(pos,n,'wood',seed^197,this.low?6:12,.143);
+      const crack=fx.emit(TILE.splinter+(seed&1),pos,0xc99a63,.35,.24,1);
+      crack.growth=1.5;crack.vel.fromArray(n).multiplyScalar(1.4);
+      for(let i=0;i<(this.low?4:10);i++) {
+        const flake=fx.emit(TILE.flake,pos,i%3?0xb38a5c:0x8e2f26,.07+r.next()*.08,.5+r.next()*.4,1);
+        flake.vel.set(n[0]*2.4+r.signed()*2.6,.6+r.next()*2.4,n[2]*2.4+r.signed()*2.6);flake.gravity=8;flake.drag=1.4;flake.spin=r.signed()*14;
+      }
       if(contact){
         const fragment=this.vector.fromArray(n).multiplyScalar(1.23);
         fragment.x+=r.signed()*1.55;fragment.y+=.87;
@@ -255,6 +325,7 @@ export class Effects {
     }
     const p=fx.emit(seed%4,pos,color,.105,hard?.26:.79,hard?.26:.61);
     p.vel.fromArray(n).multiplyScalar(1.6);
+    if(s==='plate'||s==='mail'){p.life=0;return;}
     p.vel.y+=wet?1.7:.52;
     p.drag=2.3;
     p.growth=scale*(s==='wood'?.56:.72);
@@ -265,6 +336,29 @@ export class Effects {
       fan.vel.x+=r.signed()*1.5;fan.vel.z+=r.signed()*1.5;
       fan.drag=2.3;fan.growth=1.12;fan.wind=.11;
     }
+  }
+
+  private sparks=0;
+  /** Steel that holds: a white star, a ring, a half ball of sparks that skip over the ground, and pale dust. `force` 1 is a full stop. */
+  private clang(pos:Vec3,n:Vec3,force:number,tint:number) {
+    const fx=this.particles,r=fx.random;
+    const flash=fx.emit(TILE.burst,pos,0xffffff,.5+.6*force,.05,1,7);
+    flash.pos.addScaledVector(this.vector.fromArray(n),.05);
+    const glint=fx.emit(TILE.glint,pos,0xffffff,.9*force,.066,1,6);glint.angle=r.signed()*.3;
+    const ring=fx.emit(TILE.ring,pos,0xffe9c4,.12,.12,.55*force,2.4);ring.growth=1.3*force;
+    // A load of shot strikes in one frame. Its pellets share one budget.
+    const n1=Math.min(this.sparks,Math.round((this.low?22:62)*force));
+    this.sparks-=n1;
+    const floor=this.ctx.world.floorBelow?.(pos[0],pos[2],pos[1])??this.ctx.world.groundHeight(pos[0],pos[2]);
+    for(let i=0;i<n1;i++) {
+      const p=fx.emit(TILE.streak,pos,i%4?tint:0xffffff,.012+r.next()*.014,.16+r.next()*r.next()*.62,1,6.5);
+      const speed=3+r.next()*9;
+      p.vel.set(n[0]*.75+r.signed(),n[1]+r.signed()*.8+.3,n[2]*.75+r.signed()).normalize().multiplyScalar(speed);
+      p.stretch=.016;p.gravity=9.81;p.drag=1.5;p.floor=floor+.012;
+    }
+    const dust=fx.emit(TILE.smoke,pos,0xc9c2b4,.14,.5,.42*force);
+    dust.vel.fromArray(n).multiplyScalar(1.3);dust.vel.y+=.3;dust.growth=.9;dust.drag=3;
+    this.light(pos,0xffc987,14*force,3.4,.07,true);
   }
 
   breakPanel(pos:Vec3,impulse:Vec3,surface:EventOf<'impact'>['surface'],seed:number) {
@@ -394,7 +488,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.impactTime-=dt;
+    this.impactTime-=dt;this.sparks=this.low?44:150;
     const ctx=this.ctx, snap=ctx.snapshot, fx=this.particles,r=fx.random;
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;
@@ -419,7 +513,8 @@ export class Effects {
         this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id);
     }
     for (const s of this.lamps) {
-      s.power=s.intensity*Math.max(0,1-s.age/Math.max(.001,s.life))**2;
+      const t=s.age/Math.max(.001,s.life);
+      s.power=s.intensity*Math.max(0,1-Math.max(0,t-s.hold)/(1-s.hold))**2;
       if (s.shared) {
         s.strength.candela=s.power*s.factor;
         s.shared.set(s.strength);

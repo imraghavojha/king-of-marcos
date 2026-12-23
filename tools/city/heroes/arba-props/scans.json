@@ -1,0 +1,11 @@
+{
+ "book_encyclopedia_set_01": {"near": 1400, "far": 240},
+ "potted_plant_01": {"near": 5200, "far": 1400}, "potted_plant_02": {"near": 4200, "far": 1100}, "pachira_aquatica_01": {"near": 5200, "far": 1400}, "calathea_orbifolia_01": {"near": 3000, "far": 800},
+ "searsia_lucida": {"near": 9000, "far": 2200, "nodes": [0]}, "shrub_02": {"near": 3000, "far": 800, "nodes": [0]}, "shrub_04": {"near": 1800, "far": 500},
+ "chess_set": {"near": 5000, "far": 500}, "gaming_console": {"near": 1800, "far": 200}, "fire_hydrant": {"near": 2600, "far": 400},
+ "bananas": {"near": 1200, "far": 160, "nodes": [0]}, "food_pears_asian_01": {"near": 400, "far": 60, "nodes": [0]},
+ "steel_frame_shelves_01": {"scale": 0.1}, "throw_pillows_01": {"near": 1800, "far": 300}, "sofa_02": {"near": 2700, "far": 500},
+ "cardboard_box_01": {"near": 700, "far": 60}, "cement_bag": {"near": 700, "far": 90}, "office_notepads": {"near": 500, "far": 60},
+ "dandelion_01": {"near": 900, "far": 200, "nodes": [0]}, "grass_medium_01": {"near": 900, "far": 200, "nodes": [0]}, "weed_plant_02": {"near": 700, "far": 160, "nodes": [0]},
+ "wine_bottles_01": {"near": 1600, "far": 200}, "tea_set_01": {"near": 2600, "far": 300}, "modular_electric_cables": {"near": 3000, "far": 500, "nodes": [0, 1, 2, 3, 4, 5]}
+}

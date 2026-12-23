@@ -29,7 +29,17 @@ export const environment = {
   sunDirection: v3(), sunColor: v3(),
   /** Where the real sun and moon are, for drawing them. */
   solarDirection: v3(), solarColor: v3(), moonDirection: v3(), moonColor: v3(), moonPhase: v3(),
-  groundRadiance: v3(), flash: v4(),
+  /** Extra blur of the key light's shadows in metres. Under cloud the light comes from a wide part of the sky. */
+  blur: make(0),
+  /** Things thinner than cloth fade between these distances from the lens. */
+  lens: v2(),
+  /** 1 while the camera is under a roof, and how much dust hangs in the air of rooms. */
+  indoor: make(0), roomAir: make(0.001),
+  /** Soft light beside the lens, as a share of what the exposure expects. */
+  fill: make(0.65),
+  groundRadiance: v3(),
+  /** Lightning: colour and strength in lux, and where the last stroke stands with a number that shapes it. */
+  flash: v4(), bolt: v4(),
   fogDensity: make(0), fogHeight: make(100), fogBase: make(0), fogColor: v3(), fogSky: make(1), hazeDensity: make(0),
 };
 

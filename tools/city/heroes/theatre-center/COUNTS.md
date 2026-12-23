@@ -19,7 +19,7 @@ Near through far count triangles. Lamps exclude moving spots. Extra panels lost 
 | dorm-laurel | 71 | 9843 | 0 | 0 | 3910 | 125 | 0.0 | 0 | 0 |
 | dorm-mesquite | 38 | 8117 | 0 | 0 | 3310 | 74 | 0.0 | 0 | 0 |
 | dorm-retama | 65 | 5982 | 0 | 0 | 3616 | 120 | 0.0 | 0 | 0 |
-| dorm-san-jacinto | 485 | 30470 | 0 | 38733 | 26624 | 108 | 29.9 | 3 | 84 |
+| dorm-san-jacinto | 485 | 30470 | 0 | 50661 | 26624 | 108 | 29.9 | 3 | 84 |
 | dorm-san-marcos | 343 | 19482 | 8 | 0 | 14963 | 354 | 0.0 | 1 | 4 |
 | dorm-sterry | 100 | 9283 | 0 | 0 | 6424 | 174 | 0.0 | 0 | 0 |
-| dorm-tower | 703 | 33249 | 560 | 45300 | 30167 | 48 | 31.4 | 3 | 62 |
+| dorm-tower | 703 | 33249 | 560 | 58056 | 30167 | 48 | 31.4 | 3 | 62 |

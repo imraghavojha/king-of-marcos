@@ -27,7 +27,7 @@ export function settingsPanel(back: () => void, running = false): HTMLElement {
     show();
     return el('label', '', text, input, shown);
   };
-  const tick = (text: string, key: 'invertY' | 'night' | 'mono') => {
+  const tick = (text: string, key: 'invertY' | 'night' | 'mono' | 'motionBlur') => {
     const box = el('input');
     box.type = 'checkbox';
     box.checked = settings[key];
@@ -38,7 +38,7 @@ export function settingsPanel(back: () => void, running = false): HTMLElement {
   const draw = () => redraw(tier, tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, pickTier() === t)));
   draw();
   return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Quiet nights', 'night'), tick('Mono', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
-    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Invert look', 'invertY'), pick('Back', back));
+    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
 }
 
 /** Arrow keys move, Escape goes back. Works for every menu because each has its choices in reading order. */
@@ -62,7 +62,7 @@ function redraw(group: HTMLElement, choices: HTMLElement[]) {
 export function showMenu(ui: HTMLElement) {
   const screen = el('div', 'screen shade');
   const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
-  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }));
+  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   const play = () => {
     let chosen = CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
     const list = el('div', 'days');

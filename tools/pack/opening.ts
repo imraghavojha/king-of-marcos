@@ -1,6 +1,38 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SoundManifest } from '../../src/client/audio/bank.ts';
+import type { CityIndex } from '../../src/shared/city.ts';
+import { missionFor } from '../../content/missions/campaign.ts';
+import { skyBlock, skyPath } from '../../src/client/world/buildings/skyline.ts';
+
+/** Match the tile-wide bounds used by the streaming renderer. A landmark
+ * outside the radius can still belong to a tile which intersects the view. */
+export async function firstView(city: CityIndex) {
+  const [x,,z] = (await missionFor('01-quiet-hours')).start;
+  const bounds = new Map<string, number[]>(), packs = new Map<string, string>();
+  for (const b of city.buildings) {
+    if (!b.panels) continue;
+    const v = bounds.get(b.tile) ?? [Infinity,Infinity,-Infinity,-Infinity];
+    v[0] = Math.min(v[0],b.min[0]); v[1] = Math.min(v[1],b.min[2]);
+    v[2] = Math.max(v[2],b.max[0]); v[3] = Math.max(v[3],b.max[2]);
+    bounds.set(b.tile,v);
+  }
+  const local = new Set<string>();
+  for (const [tile, [x0,z0,x1,z1]] of bounds) {
+    const distance = Math.hypot(Math.max(0,x0-x,x-x1), Math.max(0,z0-z,z-z1));
+    // Allow 10 m for camera offset around the 210 m Low and 900 m skyline rings.
+    if (distance < 910) packs.set(skyPath(skyBlock(tile)), 'skyline-east');
+    if (distance < 220) {
+      local.add(tile);
+      packs.set('city/buildings/tiles/'+tile+'.bin','area-01-quiet-hours');
+    }
+  }
+  for (const b of city.buildings) {
+    const slug = b.hero && local.has(b.tile) && city.heroes?.[b.source];
+    if (slug && !/^arba(-|$)/.test(slug)) packs.set('city/buildings/heroes/'+slug+'.mesh','east');
+  }
+  return packs;
+}
 
 // Split the same compressed samples without re-encoding. Keep every offset
 // relative to its own bank, so the offline and installed readers agree.
@@ -38,4 +70,5 @@ export async function openingAssets(root: string, paths: string[], files: Map<st
       files.set('city/buildings/textures/preview/'+name+'.bc7',raw.subarray(layers*512*512));
     }
   }
+  return paths.includes('city/buildings/index.json') ? firstView(JSON.parse((await bytes('city/buildings/index.json')).toString())) : new Map<string,string>();
 }

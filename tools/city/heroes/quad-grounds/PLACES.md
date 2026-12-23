@@ -16,14 +16,6 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Lane between History and Comal | -212.06 | -11.26 | -2.7 | way north |
 | Gap between Evans and Flowers | -194.94 | -10.26 | 35.39 | way south to the Bobcat Trail |
 
-## Statues
-
-| Place | x | y | z | Note |
-|---|---|---|---|---|
-| Fighting Stallions | -300.44 | -8.29 | 34.4 | stand 4.6 east of the middle; the base has three steps |
-| Student statue, brick circle | -143.08 | -8.68 | 6.94 |  |
-| Bobcat | -212.66 | -11.59 | -7.42 |  |
-
 ## Street furniture
 
 | Place | x | y | z | Note |
@@ -58,7 +50,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`camp` 3, `statues` 1, `walk` 8
+`camp` 3, `walk` 8
 
 ## Confirmed and guessed
 

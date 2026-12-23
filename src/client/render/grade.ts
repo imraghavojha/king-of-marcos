@@ -8,26 +8,63 @@ export interface Grade {
   /** Colour pushed into the dark and bright parts, as RGB offsets around 0. */
   shadows: [number, number, number]; highlights: [number, number, number];
   bloom: number; vignette: number; grain: number;
+  /** Pushes small brightness differences apart. 0.08 is natural, 0.2 is harsh. */
+  clarity: number;
+  /** Multiplies the fog and mist of the weather. */
+  haze: number;
 }
 
-export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.22, grain: 0.35 };
+export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1 };
 const grade = (part: Partial<Grade>): Grade => ({ ...NEUTRAL, ...part });
 
 /** Keyed by the first part of the mission folder name. */
 export const GRADES: Record<string, Grade> = {
-  '01': grade({ warmth: 0.1, contrast: 1.12, saturation: 0.94, shadows: [-0.006, 0, 0.012], highlights: [0.02, 0.008, -0.012] }),
-  '02': grade({ warmth: -0.12, contrast: 1.1, saturation: 0.86, shadows: [-0.004, 0.002, 0.006] }),
-  '03': grade({ warmth: 0.04, contrast: 1.14, saturation: 1.12, shadows: [-0.004, 0, 0.01], bloom: 1.5 }),
-  '04': grade({ warmth: -0.06, contrast: 1.16, saturation: 0.98, shadows: [-0.004, 0, 0.012], bloom: 1.4 }),
-  '05': grade({ warmth: -0.16, tint: 0.06, contrast: 0.96, saturation: 0.74, shadows: [0, 0.004, 0.006], bloom: 1.3 }),
-  '06': grade({ warmth: -0.04, contrast: 1.1, saturation: 0.88 }),
-  '07': grade({ warmth: -0.14, tint: 0.05, contrast: 1.16, saturation: 0.78, shadows: [-0.004, 0.002, 0.008] }),
-  '08': grade({ warmth: 0.14, contrast: 1.12, saturation: 1.04, shadows: [-0.004, 0, 0.012], highlights: [0.02, 0.006, -0.01] }),
-  '09': grade({ warmth: -0.1, contrast: 1.12, saturation: 0.82 }),
-  '10': grade({ warmth: -0.08, contrast: 1.04, saturation: 0.84, highlights: [0, 0.002, 0.008] }),
-  '11': grade({ warmth: 0.08, contrast: 1.12, saturation: 0.98, highlights: [0.014, 0.006, -0.008] }),
-  '12': grade({ warmth: 0.2, contrast: 1.16, saturation: 0.96, shadows: [-0.002, 0, 0.006], bloom: 1.4 }),
-  '13': grade({ warmth: -0.1, tint: 0.04, contrast: 1.12, saturation: 0.8 }),
-  '14': grade({ warmth: 0.02, contrast: 1.12, saturation: 0.9 }),
-  '15': grade({ warmth: 0.12, contrast: 1.1, saturation: 1.04, highlights: [0.016, 0.008, -0.01] }),
+  // Quiet Hours. Before sunrise: steel blue shade, the first light warm on the eaves.
+  '01': grade({ warmth: 0.05, contrast: 1.16, saturation: 0.92, shadows: [-0.008, 0, 0.014], highlights: [0.024, 0.008, -0.014], clarity: 0.1, haze: 1.5 }),
+  // Toll Road. Rain on concrete: cold, drained and hard.
+  '02': grade({ warmth: -0.1, contrast: 1.24, saturation: 0.8, stops: -0.12, shadows: [-0.006, 0.001, 0.008], clarity: 0.15, haze: 1.1, vignette: 0.32 }),
+  // Dine In. Neon in the wet: teal dark, magenta light.
+  '03': grade({ warmth: 0.02, contrast: 1.18, saturation: 1.16, shadows: [-0.008, 0.003, 0.014], highlights: [0.014, -0.004, 0.01], bloom: 1.7, haze: 1.3, vignette: 0.34 }),
+  // New Year. Floodlight: white beams, black stands.
+  '04': grade({ warmth: -0.08, contrast: 1.22, saturation: 0.96, shadows: [-0.006, 0, 0.014], highlights: [-0.004, 0.002, 0.012], bloom: 1.6, haze: 3, vignette: 0.34 }),
+  // Still Water. Lake fog: green grey, with the sun somewhere behind it.
+  '05': grade({ warmth: -0.02, tint: 0.07, contrast: 1.14, saturation: 0.76, shadows: [-0.006, 0.003, 0.006], highlights: [0.022, 0.012, -0.012], bloom: 1.5, clarity: 0.12 }),
+  // Home Court. Flat day outside, lamps and old gold inside.
+  '06': grade({ warmth: 0.03, contrast: 1.2, saturation: 0.9, shadows: [-0.004, 0, 0.006], highlights: [0.01, 0.005, -0.008], clarity: 0.13 }),
+  // High Water. Storm: bottle green and nearly dark.
+  '07': grade({ warmth: -0.12, tint: 0.07, contrast: 1.28, saturation: 0.78, stops: -0.32, shadows: [-0.008, 0.003, 0.006], clarity: 0.16, vignette: 0.38 }),
+  // Command Performance. Dusk outside, stage light within.
+  '08': grade({ warmth: 0.08, contrast: 1.18, saturation: 1, shadows: [-0.008, 0, 0.016], highlights: [0.024, 0.008, -0.012], bloom: 1.3 }),
+  // Top Down. Inside the cloud: pale, cold, a long way down.
+  '09': grade({ warmth: -0.1, contrast: 1.22, saturation: 0.8, shadows: [-0.004, 0.001, 0.01], clarity: 0.15, haze: 1.7 }),
+  // Epiphany. Snow: blue shade, warm windows.
+  '10': grade({ warmth: -0.08, contrast: 1.2, saturation: 0.88, shadows: [-0.01, 0, 0.018], highlights: [0.012, 0.006, 0], clarity: 0.15, vignette: 0.3 }),
+  // Last Mile. Cold sun: long blue shadows, everything sharp.
+  '11': grade({ warmth: 0.02, contrast: 1.2, saturation: 0.92, shadows: [-0.008, 0, 0.012], highlights: [0.016, 0.008, -0.008], clarity: 0.12 }),
+  // Quiet Floor. Candles.
+  '12': grade({ warmth: 0.16, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
+  // Bus Loop. Hard rain: slate.
+  '13': grade({ warmth: -0.08, tint: 0.02, contrast: 1.26, saturation: 0.8, stops: -0.18, shadows: [-0.006, 0, 0.01], clarity: 0.16, haze: 1.2, vignette: 0.34 }),
+  // The Quad, until it is part of First Day. The cloud breaks: grey first, then gold.
+  '16-quad': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
+  // Office Hours. Overcast, clearing.
+  '14': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
+  // Open Gym. Low winter sun after the rain.
+  '15': grade({ warmth: 0.05, contrast: 1.2, saturation: 0.94, shadows: [-0.006, 0, 0.01], highlights: [0.018, 0.008, -0.01], haze: 1.5 }),
+  // First Day of Class. Bright winter morning.
+  '16': grade({ warmth: 0.07, contrast: 1.18, saturation: 1, shadows: [-0.006, 0, 0.01], highlights: [0.02, 0.01, -0.01], haze: 1.6 }),
+};
+
+/** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */
+export const FIRES: Record<string, [number, number, number, number, number][]> = {
+  '01': [[16, 760, 62, 250, 0.9], [-38, 1250, 88, 375, 0.75]],
+  '02': [[24, 900, 68, 262, 0.6]],
+  '07': [[-30, 820, 57, 212, 0.6]],
+  '08': [[20, 1100, 78, 325, 0.8]],
+  '09': [[12, 640, 62, 262, 0.85], [-52, 900, 78, 325, 0.7], [120, 760, 62, 238, 0.8]],
+  '10': [[22, 700, 62, 238, 0.7], [-64, 1000, 78, 300, 0.8]],
+  '11': [[18, 1100, 88, 375, 0.9], [-70, 1500, 104, 450, 0.7], [150, 900, 68, 288, 0.85]],
+  '13': [[-24, 760, 62, 225, 0.6]],
+  '14': [[14, 620, 73, 300, 0.95], [-26, 940, 94, 412, 0.9], [88, 1100, 78, 325, 0.7]],
+  '16': [[20, 780, 73, 312, 0.95], [-32, 1150, 99, 438, 0.85], [150, 900, 73, 288, 0.8]],
 };

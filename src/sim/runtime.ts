@@ -1,7 +1,10 @@
+import { batteries } from '../../content/missions/16-quad/places.ts';
 import { applyHeroSets } from './hero-sets.ts';
+import { inside } from './region.ts';
+import { alarm, enlist, resume } from './population.ts';
 import { pose, changeRole, bossIndex, nearest } from './roles.ts';
 import type { Boss } from '../shared/look.ts';
-import type { Posture } from './mission.ts';
+import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { explode, wound } from './combat.ts';
@@ -10,12 +13,6 @@ import type { Action, Area, MissionContext } from './mission.ts';
 import { anim, dist, unit } from './state.ts';
 import { addVehicle } from './vehicles.ts';
 
-function inside(a: Area, x: number, y: number, z: number) {
-  return (
-    (a.center[0] - x) ** 2 + (a.center[2] - z) ** 2 <= a.radius ** 2 &&
-    Math.abs(y - a.center[1]) <= (a.height ?? Infinity)
-  );
-}
 export class Runtime implements MissionContext {
   private g: Game;
   constructor(g: Game) {
@@ -101,6 +98,51 @@ export class Runtime implements MissionContext {
   get phase() {
     return this.g.mission.objectives[this.g.s.step]?.phases?.[this.g.s.phase]?.id ?? '';
   }
+  alive(group?: string) {
+    const a = this.g.s.army,
+      code = group === undefined ? -1 : a.groups.indexOf(group);
+    let n = 0;
+    for (let i = 0; i < a.view.count; i++)
+      if (a.hp[i] > 0 && !(a.view.flags[i] & 16) && (group === undefined || a.group[i] === code)) n++;
+    // Men who still wait for a place out of sight are not dead.
+    for (const w of this.g.s.acts.pending) if (w.act === this.g.s.step && w.name === group) n += w.count;
+    return n;
+  }
+  get seen() {
+    return this.g.s.acts.seen;
+  }
+  get intensity() {
+    return Math.max(0, ...Object.values(this.g.s.acts.heat));
+  }
+  near(at: Vec3 | string, radius: number) {
+    const [x, y, z] = this.g.point(at);
+    return this.players.find(
+      ({ health, position: p }) =>
+        health > 0 && Math.abs(p[1] - y) < 2.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 <= radius ** 2,
+    );
+  }
+  looks(at: Vec3 | string, distance: number) {
+    const [x, y, z] = this.g.point(at);
+    return this.players.find((p) => {
+      const eye = p.position[1] + 1.6,
+        dx = x - p.position[0],
+        dy = y + 1 - eye,
+        dz = z - p.position[2],
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz),
+        level = Math.cos(p.pitch);
+      return (
+        p.health > 0 &&
+        d <= distance &&
+        -dx * Math.sin(p.yaw) * level + dy * Math.sin(p.pitch) - dz * Math.cos(p.yaw) * level > d * 0.9 &&
+        !this.g.world.covered(p.position[0], eye, p.position[2], x, y + 1, z)
+      );
+    });
+  }
+  work(prop: string) {
+    const seconds = this.g.mission.props?.find((p) => p.id === prop)?.work;
+    if (seconds && this.used(prop) && !this.prop(prop)?.active) return 1;
+    return seconds ? Math.min(1, (this.counters['work/' + prop] ?? 0) / (seconds * 30)) : 0;
+  }
   used(id: string) {
     return this.g.s.used.includes(id);
   }
@@ -144,7 +186,7 @@ export class Runtime implements MissionContext {
     }
     s.advancing = false;
   }
-  activate(index: number, apply=true) {
+  activate(index: number, apply = true) {
     const g = this.g,
       s = g.s,
       prop = s.props[index],
@@ -158,14 +200,16 @@ export class Runtime implements MissionContext {
         if (b.unit[j] === unit.boss && s.army.hp[j] > 0 && inside(area, b.x[j], b.y[j], b.z[j])) valid = true;
       if (!valid) return false;
     }
-    if (!apply)return true;
+    if (!apply) return true;
     if (!def.repeat) prop.active = false;
+    // Switched on again later, the work begins again too.
+    delete s.counters['work/' + prop.id];
     if (!this.used(prop.id)) s.used.push(prop.id);
     this.act({ signal: prop.id });
     this.run(def.actions);
     return true;
   }
-  interact(pos: Vec3, via: 'use' | 'vehicle',apply=true) {
+  interact(pos: Vec3, via: 'use' | 'vehicle', apply = true) {
     const { s, mission, world } = this.g;
     for (let i = 0; i < s.props.length; i++) {
       const def = mission.props![i],
@@ -175,7 +219,8 @@ export class Runtime implements MissionContext {
         def.via === via &&
         dist(p.position, pos) < (def.radius ?? 2) ** 2 &&
         !world.covered(pos[0], pos[1] + 1, pos[2], ...p.position) &&
-        this.activate(i,apply)
+        // Work takes as long as it takes. acts.ts counts it.
+        (def.work ? true : this.activate(i, apply))
       )
         return true;
     }
@@ -203,13 +248,57 @@ export class Runtime implements MissionContext {
       return false;
     return true;
   }
-  canWork(p:import('../shared/types.ts').PlayerState){
-    const g=this.g, o=g.mission.objectives[g.s.step];
-    return !!o?.area&&o.kind==='interact'&&this.present(p,g.mission.areas[o.area]);
+  canWork(p: import('../shared/types.ts').PlayerState) {
+    const g = this.g,
+      o = g.mission.objectives[g.s.step];
+    if (!o || !p.health) return false;
+    if (o.area && o.kind === 'interact' && this.present(p, g.mission.areas[o.area])) return true;
+    // The authored holds read continuous button state in their update hook.
+    // Their grip radii extend beyond the ordinary two-metre prop trigger.
+    const { mission, s } = g;
+    if (mission.id === '16-quad' && o.id === 'Turn the trebuchets') {
+      for (const b of batteries) {
+        if (
+          s.counters['powder/' + b.name] === undefined ||
+          s.counters['fuse/' + b.name] !== undefined ||
+          s.counters['open/' + b.name] !== undefined
+        )
+          continue;
+        const [x, , z] = g.point(b.wall);
+        if (Math.hypot(x - p.position[0], z - p.position[2]) < 6) return true;
+      }
+    }
+    if (mission.id === '16-first-day' && o.id === 'Let go') return s.counters.released === undefined;
+    if (mission.id === '16-first-day' && o.id === 'Make room' && o.area) {
+      const {
+        center: [x, y, z],
+        radius,
+      } = mission.areas[o.area];
+      return (
+        !!g.world.boxes.length &&
+        g.world.groundHeight(x, z, y + 0.5) < y - 2 &&
+        Math.hypot(x - p.position[0], z - p.position[2]) < radius
+      );
+    }
+    const grip =
+      mission.id === '12-quiet-floor' && (o.id === 'Wheel the books south' || o.id === 'Bring the cart through')
+        ? 'cart'
+        : mission.id === '16-first-day' && o.id === 'Bring the standard east'
+          ? 'sail'
+          : mission.id === '16-first-day' && o.id === 'Hold the rope'
+            ? 'rope/handhold'
+            : undefined;
+    if (!grip) return false;
+    const prop = this.prop(grip);
+    return !!prop?.active && dist(p.position, prop.position) < (grip === 'cart' ? 9 : 12.25);
   }
-  canCarry(p:import('../shared/types.ts').PlayerState,at:Vec3){
-    return p.health>0&&!p.carrying&&dist(at,p.position)<=6.25&&!this.g.world.covered(
-      p.position[0],p.position[1]+1,p.position[2],at[0],at[1]+.6,at[2]);
+  canCarry(p: import('../shared/types.ts').PlayerState, at: Vec3) {
+    return (
+      p.health > 0 &&
+      !p.carrying &&
+      dist(at, p.position) <= 6.25 &&
+      !this.g.world.covered(p.position[0], p.position[1] + 1, p.position[2], at[0], at[1] + 0.6, at[2])
+    );
   }
   inside(area: string) {
     const a = this.g.mission.areas[area];
@@ -263,11 +352,12 @@ export class Runtime implements MissionContext {
     } else if ('target' in action) {
       if (s.objective) s.objective.target = action.target === null ? null : [...g.point(action.target)];
     } else if ('retire' in action) this.retire(action.retire);
+    else if ('pose' in action && action.pose === 'resume') resume(g, action.group);
     else if ('pose' in action || 'divers' in action) {
       const group = s.army.groups.indexOf('pose' in action ? action.group : action.divers);
       for (let i = 0; i < s.army.view.count; i++)
         if (s.army.group[i] === group) {
-          if ('pose' in action) pose(g, i, action.pose);
+          if ('pose' in action) pose(g, i, action.pose as TrucePose | 'join');
           else s.army.diver[i] = action.submerged ? 2 : 1;
         }
     } else if ('boss' in action) changeRole(g, bossIndex(g, action.boss), action.role, action.at);
@@ -293,7 +383,7 @@ export class Runtime implements MissionContext {
         const h = this.person(action.person);
         if (!h) return;
         const p = action.player === undefined ? this.nearest(h.position) : s.players[g.playerIndex(action.player)];
-        if(action.mode==='carry'&&(!p||!this.canCarry(p,h.position)))return;
+        if (action.mode === 'carry' && (!p || !this.canCarry(p, h.position))) return;
         for (const q of s.players)
           if (q.carrying === h.id) {
             delete q.carrying;
@@ -312,7 +402,15 @@ export class Runtime implements MissionContext {
     else if ('director' in action) s.director.enabled = action.director;
     else if ('setProp' in action) {
       for (const p of s.props) if (p.id === action.setProp) p.active = action.active;
-    } else if ('spawn' in action) spawn(g, action.spawn);
+    } else if ('spawn' in action) {
+      const first = s.army.view.count,
+        { wakes, pose } = action.spawn;
+      spawn(g, action.spawn);
+      if (wakes && pose && g.mission.acts && s.army.view.count > first) {
+        enlist(g, first, s.step, { calm: wakes === 'hurt' });
+        if (wakes === 'hurt') s.army.calm.fill(1, first, s.army.view.count);
+      }
+    }
     else if ('vehicle' in action) addVehicle(g, action.vehicle, g.point(action.at), action.yaw, action.tag);
     else if ('weather' in action) {
       s.weather = action.weather;
@@ -322,7 +420,19 @@ export class Runtime implements MissionContext {
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
-    else if ('alert' in action) s.army.passive.fill(action.alert ? 0 : 1, 0, s.army.view.count);
+    else if ('send' in action) {
+      if (action.horn) this.act({ signal: 'horn' });
+      s.acts.sends.push({
+        at: s.time + (action.horn ? 75 : 0),
+        units: action.send,
+        from: [...g.point(action.from)],
+        contingent: action.contingent,
+        group: action.group ?? 'sent',
+      });
+    } else if ('alert' in action) {
+      s.army.passive.fill(action.alert ? 0 : 1, 0, s.army.view.count);
+      if (action.alert) alarm(g);
+    }
     else if ('signal' in action) {
       if (action.signal === 'truce/lower') this.act({ weaponsLowered: true });
       if (action.signal === 'truce/broken' || action.signal === 'truce/over') this.act({ weaponsLowered: false });

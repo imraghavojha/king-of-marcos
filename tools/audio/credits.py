@@ -18,6 +18,9 @@ for k, v in c.items():
     for s in v['src']:
         # Builders note an id before they open it, so an id with no file was tried and never used.
         if s.startswith('fsd:') and os.path.exists(f'{CACHE}/fsd/clips/{s[4:]}.wav'): use.setdefault(s[4:], []).append(k)
+for k, v in json.load(open(WORK + '/cries/src.json')).items():
+    for x in v: use.setdefault(x[4:], []).append('cry of ' + k.split('.')[0] if k.startswith('pain') else 'battle cry')
+use = {i: sorted(set(v)) for i, v in use.items()}
 bad = [i for i in use if not free(i) or info[i]['license'] not in L]
 out = ['# Sound and music credits', '', 'The score was written and rendered for this game. Effects without an entry here are synthesised.', '', '## Libraries and tools', '', '| Name | By | Licence | Where | Used for |', '|---|---|---|---|---|'] + ['| ' + ' | '.join(x) + ' |' for x in LIBS]
 out += ['', '## Single recordings', '', 'From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were edited.', '', '| Recording | By | Licence | Used in |', '|---|---|---|---|']

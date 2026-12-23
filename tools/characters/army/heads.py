@@ -32,11 +32,11 @@ HEADS = [
     dict(name="quartermaster", age=52, muscle=0.6, weight=1.0, race=(1, 0.05, 0), d={"head-fat-incr": 0.8, "neck-double-incr": 0.9, "head-round": 0.4, "nose-volume-incr": 0.6, "nose-point-up": 0.2, "eye-height2-decr": 0.3, "mouth-scale-horiz-decr": 0.2, "eye-bag-incr": 0.5, "cheek-volume-incr": 0.6}),
     dict(name="champion", age=33, muscle=0.95, weight=0.55, race=(1, 0, 0), d={"head-square": 0.7, "chin-bones-incr": 0.8, "chin-prominent-incr": 0.5, "chin-cleft-incr": 0.6, "nose-width1-incr": 0.6, "nose-hump-incr": 0.6, "forehead-nubian-incr": 0.4, "neck-scale-horiz-incr": 0.5, "eye-trans-in": 0.2}),
     dict(name="herald", age=38, muscle=0.45, weight=0.35, race=(1, 0, 0.05), d={"head-invertedtriangular": 0.6, "nose-scale-vert-incr": 0.6, "nose-point-width-decr": 0.5, "nose-greek-incr": 0.5, "chin-width-decr": 0.5, "eye-eyefold-angle-up": 0.4, "cheek-bones-incr": 0.5, "mouth-scale-horiz-incr": 0.3}),
-    dict(name="archivist", age=82, muscle=0.25, weight=0.1, race=(1, 0, 0), d={"cheek-volume-decr": 0.9, "cheek-inner-decr": 0.6, "nose-scale-depth-incr": 0.5, "nose-point-down": 0.7, "eye-bag-incr": 0.8, "ear-scale-incr": 0.7, "forehead-scale-vert-incr": 0.6, "mouth-upperlip-volume-decr": 0.7, "eye-push1-in": 0.4}),
-    dict(name="king", age=59, muscle=0.6, weight=0.45, race=(1, 0, 0), d={"head-rectangular": 0.6, "nose-greek-incr": 0.5, "nose-scale-depth-incr": 0.3, "cheek-bones-incr": 0.5, "eye-bag-incr": 0.7, "eye-eyefold-down": 0.3, "chin-prominent-incr": 0.4, "forehead-scale-vert-incr": 0.3}),
-    dict(name="pilgrim_captain", male=0.0, age=68, muscle=0.45, weight=0.35, race=(0.8, 0.2, 0), d={"cheek-volume-decr": 0.6, "cheek-bones-incr": 0.5, "nose-hump-incr": 0.5, "eye-bag-incr": 0.6, "chin-prominent-incr": 0.5, "mouth-laugh-lines-in": 0.6}),
+    dict(name="archivist", lids=0.6, age=82, muscle=0.25, weight=0.1, race=(1, 0, 0), d={"cheek-volume-decr": 0.9, "cheek-inner-decr": 0.6, "nose-scale-depth-incr": 0.5, "nose-point-down": 0.7, "eye-bag-incr": 0.8, "ear-scale-incr": 0.7, "forehead-scale-vert-incr": 0.6, "mouth-upperlip-volume-decr": 0.7, "eye-push1-in": 0.4}),
+    dict(name="king", lids=0.66, age=59, muscle=0.6, weight=0.45, race=(1, 0, 0), d={"head-rectangular": 0.6, "nose-greek-incr": 0.5, "nose-scale-depth-incr": 0.3, "cheek-bones-incr": 0.5, "eye-bag-incr": 0.7, "eye-eyefold-down": 0.3, "chin-prominent-incr": 0.4, "forehead-scale-vert-incr": 0.3}),
+    dict(name="pilgrim_captain", lids=0.68, male=0.0, age=68, muscle=0.45, weight=0.35, race=(0.8, 0.2, 0), d={"cheek-volume-decr": 0.6, "cheek-bones-incr": 0.5, "nose-hump-incr": 0.5, "eye-bag-incr": 0.6, "chin-prominent-incr": 0.5, "mouth-laugh-lines-in": 0.6}),
     dict(name="boar_captain", age=44, muscle=1.0, weight=0.8, race=(1, 0, 0.1), d={"head-square": 0.8, "neck-scale-horiz-incr": 0.8, "neck-scale-depth-incr": 0.5, "nose-width1-incr": 0.8, "nose-width3-incr": 0.7, "nose-trans-in": 0.4, "forehead-scale-vert-decr": 0.5, "forehead-nubian-incr": 0.6, "chin-width-incr": 0.6, "eye-scale-decr": 0.4}),
-    dict(name="orsola_captain", male=0.0, age=37, muscle=0.7, weight=0.35, race=(1, 0, 0), d={"cheek-bones-incr": 0.7, "cheek-volume-decr": 0.4, "chin-prominent-incr": 0.4, "nose-scale-vert-incr": 0.3, "nose-greek-incr": 0.4, "head-oval": 0.4, "eye-eyefold-angle-up": 0.3}),
+    dict(name="orsola_captain", lids=0.52, male=0.0, age=37, muscle=0.7, weight=0.35, race=(1, 0, 0), d={"cheek-bones-incr": 0.7, "cheek-volume-decr": 0.4, "chin-prominent-incr": 0.4, "nose-scale-vert-incr": 0.3, "nose-greek-incr": 0.4, "head-oval": 0.4, "eye-eyefold-angle-up": 0.3}),
     dict(name="guild_captain", age=53, muscle=0.8, weight=0.7, race=(0.1, 0.9, 0), d={"head-round": 0.4, "nose-volume-incr": 0.5, "eye-bag-incr": 0.5, "cheek-volume-incr": 0.3, "neck-scale-horiz-incr": 0.4, "forehead-nubian-incr": 0.3}),
     dict(name="lantern_captain", age=48, muscle=0.6, weight=0.3, race=(0.7, 0.25, 0.05), d={"head-rectangular": 0.6, "cheek-volume-decr": 0.7, "cheek-bones-incr": 0.6, "nose-hump-incr": 0.7, "nose-scale-depth-incr": 0.4, "eye-push1-in": 0.6, "forehead-nubian-incr": 0.4, "eye-bag-incr": 0.5}),
 ]
@@ -113,9 +113,14 @@ def main():
         moved = (full - H.cube(full, "joint-head")) * k + head_joint
         t = np.clip((ref[:, 1] - lo) / (hi - lo), 0, 1)
         t = (t * t * (3 - 2 * t))[:, None]
-        moved = moved + deltas["blink"] * (0.44 + 0.06 * (h["age"] > 50))  # MakeHuman's neutral stare, relaxed
+        moved = moved + deltas["blink"] * h.get("lids", 0.47 + 0.06 * (h["age"] > 50))  # MakeHuman's neutral stare, relaxed
         t = np.where((neck_w > 0.02)[:, None] | (np.arange(len(ref)) >= 13380)[:, None], t, 0)
         final = ref * (1 - t) + moved * t
+        # MakeHuman's neck is a dancer's. Soldiers carry shields: wider at the sides and nape, with the muscle that runs from ear to collar.
+        axis = np.array([0, 0, H.cube(ref, "joint-neck")[2] * 0.4 + head_joint[2] * 0.6]); y = (final[:, 1] - H.cube(ref, "joint-neck")[1]) * sc
+        band = np.clip((y + 0.075) / 0.05, 0, 1) * np.clip((0.082 - y) / 0.05, 0, 1) * np.clip(neck_w * 1.4, 0, 1) * (np.arange(len(ref)) < 13380); a_ = np.arctan2(np.abs(final[:, 0]), final[:, 2] - axis[2])
+        grow = (0.085 if h.get("male", 1) > 0.5 else 0.035) * (0.6 + h["muscle"] * 0.6) * (0.55 + 0.45 * np.sin(a_)) + 0.03 * np.exp(-((a_ - 0.75) / 0.22) ** 2)
+        final = final + (final - axis) * [1, 0, 1] * (band * grow)[:, None]
         out[f"{h['name']}/base"] = H.to_world(final, sc, fl).astype(np.float32)
         for n, a in acc.items():
             out[f"{h['name']}/{n}"] = H.to_world(a.fit(final), sc, fl).astype(np.float32)

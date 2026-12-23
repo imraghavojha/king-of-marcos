@@ -8,6 +8,7 @@ import type { Game } from './index.ts';
 import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, type Part } from './state.ts';
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
+import { spare } from './pressure.ts';
 
 // Sliding one-second window, including ricochets into another player's path.
 export function rangedHit(g: Game, p: PlayerState) {
@@ -17,7 +18,8 @@ export function rangedHit(g: Game, p: PlayerState) {
   times[1] = g.s.time;
   return true;
 }
-export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false) {
+/** `soft`: blows, arrows and fire, which together can take only so much per second. Falls, blasts and vehicles are not. */
+export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
   if (p.health <= 0) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
@@ -25,12 +27,14 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     if (car.health === 0) exit(g, p);
     else if (!pierce && car.kind !== 'horse' && car.kind !== 'dirtBike') return;
   }
+  if (soft) amount = spare(g, p, Math.ceil(amount));
+  if (amount <= 0) return;
   amount = Math.min(p.health, Math.ceil(amount));
   p.health -= amount;
   g.events.push({ type: 'playerHurt', player: p.id, from, amount });
   if (!p.health) {
     const k = g.s.kit[g.s.players.indexOf(p)];
-    if (isGun(p.weapon) && p.weapon !== 'pistol' && p.weapon !== 'revolver') {
+    if (isGun(p.weapon) && p.weapon !== 'pistol' && p.weapon !== 'revolver' && g.mission.sidearm !== false) {
       g.s.pickups.push({ position: [...p.position], reward: p.weapon });
       // Preserve the host's slot numbers until the dropped gun is recovered.
       k.clips[k.slot] = -1;
@@ -51,7 +55,8 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     exit(g, p);
     p.stance = 'downed';
     if (g.s.players.length === 1) withdrawReserves(g);
-    k.bleed = 600;
+    // Alone with no rescue left, nobody is coming. Two seconds, then the checkpoint.
+    k.bleed = g.s.players.length === 1 && !k.self ? 60 : 600;
     k.rescue = 0;
     g.events.push({ type: 'playerDowned', player: p.id });
   }
@@ -594,7 +599,7 @@ export function hazards(g: Game) {
             p[1] < y + eyeHeight(player) + 0.23
           ) {
             body = true;
-            if (!m.blast && rangedHit(g, player)) hurt(g, player, m.damage, m.from, m.kind === 'bolt');
+            if (!m.blast && rangedHit(g, player)) hurt(g, player, m.damage, m.from, m.kind === 'bolt', true);
             hit = true;
             break;
           }
@@ -657,7 +662,7 @@ export function hazards(g: Game) {
         a.burn[i] = 75;
         b.flags[i] |= 4;
       }
-    for (const p of s.players) if (dist(o, p.position) < r * r && !w.covered(...o, ...p.position)) hurt(g, p, 9, o);
+    for (const p of s.players) if (dist(o, p.position) < r * r && !w.covered(...o, ...p.position)) hurt(g, p, 9, o, false, true);
     if (s.time % 30 === 0)
       for (const i of w.around(o[0], o[2], r + 1.8)) {
         const b = w.boxes[i].panel;

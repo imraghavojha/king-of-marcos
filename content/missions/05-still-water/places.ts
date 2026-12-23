@@ -7,6 +7,12 @@ export const bearing = 2.044;
 const water = (x: number, z: number, radius = 14): Area => ({ center: [x, -38.72, z], radius });
 export const areas = {
   booth: { center: [896.57, -36.4, -511.434], radius: 4 },
+  terrace: { center: [869.09, -34.18, -557.07], radius: 2.1, height: 1.6 },
+  lobby: { center: [849.26, -34.18, -543.68], radius: 2, height: 1.6 },
+  exhibit: { center: [844.72, -34.18, -541.36], radius: 1.65, height: 1.6 },
+  glassDoor: { center: [850.4, -34.18, -539.44], radius: 1.35, height: 1.1 },
+  oldSlip: { center: [854.82, -38.03, -530.23], radius: 2.5, height: 1.5 },
+  hallRear: { center: [845.36, -30.75, -550.95], radius: 3 },
   passage: { center: [894, -37, -499], radius: 4 },
   slip: { center: [888, -37.46, -518], radius: 4 },
   shed: water(874, -529, 4),

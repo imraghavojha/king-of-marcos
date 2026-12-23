@@ -38,7 +38,7 @@ def voice():
     p = WORK + '/voices.json'
     if not os.path.exists(p): return {}
     c = json.load(open(p)); b = Bin('voice.bin'); out = {}
-    def one(kv): x = mono(load(f'{WORK}/voice/{kv[0]}.wav')); return kv, enc(x, 40, 'voip'), len(x) / SR
+    def one(kv): x = mono(load(f'{WORK}/voice/{kv[0]}.wav')); return kv, enc(x, 36, 'voip'), len(x) / SR
     with ThreadPoolExecutor(JOBS) as ex:
         for (id, e), data, d in ex.map(one, sorted(c.items())): out[id] = dict(v=b.add(data) + [round(d, 3)], text=e.get('text', ''), group=e['group'], lang=e.get('lang', 'en'))
     b.write(); return out
@@ -46,6 +46,7 @@ def music():
     from music.cues import CUES
     M = os.path.join(WORK, 'music'); out = {}; tot = dict(full=0, low=0)
     for cue, (_, n, target) in CUES.items():
+        if cue == 'hits': continue
         secs = [json.load(open(f'{M}/{cue}/{i}.json')) for i in range(n) if os.path.exists(f'{M}/{cue}/{i}.json')]
         if not secs: print('missing cue', cue); continue
         # one gain for the whole cue, so sections keep their dynamics; measured with every stem open
@@ -56,7 +57,7 @@ def music():
             if pk > .98: st_ = {k: limit(v, .97) if np.abs(v).max() > .97 else v for k, v in st_.items()}
             z = lambda ks: sum(st_[k] for k in ks if k in st_); merged = {'bed': z(['bed', 'lead']), 'power': z(['pulse', 'power'])}; merged = {k: v for k, v in merged.items() if not np.isscalar(v)}
             kb = dict(bed=52, pulse=76, lead=76, power=68)
-            with ThreadPoolExecutor(JOBS) as ex: F = list(ex.map(lambda kv: (kv[0], enc(kv[1], kb[kv[0]])), st_.items())); W = list(ex.map(lambda kv: (kv[0], enc(limit(kv[1], .97) if np.abs(kv[1]).max() > .97 else kv[1], 60)), merged.items()))
+            with ThreadPoolExecutor(JOBS) as ex: F = list(ex.map(lambda kv: (kv[0], enc(kv[1], kb[kv[0]])), st_.items())); W = list(ex.map(lambda kv: (kv[0], enc(limit(kv[1], .97) if np.abs(kv[1]).max() > .97 else kv[1], 52)), merged.items()))
             L.append(dict(len=round(s['len'], 6), bar=round(s['len'] / s['bars'], 6), full={k: full.add(d) for k, d in F}, low={k: low_.add(d) for k, d in W}))
         full.write(); low_.write(); tot['full'] += full.at; tot['low'] += low_.at; out[cue] = L
     print({k: round(v / 1e6, 1) for k, v in tot.items()}, 'MB music'); return out

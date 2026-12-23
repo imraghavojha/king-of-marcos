@@ -12,7 +12,7 @@ const frames = Number(args.frames ?? 120), warm = Number(args.warm ?? 50);
 const ids = CAMPAIGN.filter(id => !args.missions || args.missions.split(',').map(Number).includes(Number(id.slice(0, 2))));
 const tiers = (args.tiers ?? 'low,medium,high').split(',');
 if (!ids.length || !tiers.every(t => sizes[t]) || !Number.isInteger(frames) || frames < 2 || frames > 600 || !(warm > 0 && Number.isInteger(warm))) throw Error('Check missions, tiers, frames (2-600) and warm');
-await access(dist + '/packs/manifest.json');
+const build = JSON.parse(await readFile(dist + '/packs/manifest.json')).build;
 await mkdir(out, { recursive: true });
 
 async function heaps(browserCDP, main) {
@@ -94,16 +94,18 @@ try {
       const file = out + '/' + id + '-' + tier + '.json';
       if (args.resume && await access(file).then(() => true, () => false)) {
         const previous = JSON.parse(await readFile(file));
-        if (!previous.errors.length && previous.rows.length === 3) continue;
+        const complete = previous.rows.length === 3 && previous.rows.every(row =>
+          row.build === build && row.frames === frames && (!args.profile || row.sampleWindow));
+        if (!previous.errors.length && complete) continue;
       }
       const data = JSON.parse(await readFile((args.clips ?? 'refs/perf/clips') + '/' + id + '.json'));
       if (!leave || Date.now() >= deadline) {
         await leave?.();
         leave = undefined;
-        leave = await takeTurn('timing', Number(args.waitSeconds ?? 1800) * 1000);
+        leave = await takeTurn('timing', Number(args.waitSeconds ?? 3600) * 1000);
         // Chrome can evict the origin while all game tabs are closed in the queue.
         installed = false;
-        deadline = Date.now() + Number(args.batchSeconds ?? 45) * 1000;
+        deadline = Date.now() + Number(args.batchSeconds ?? 30) * 1000;
       }
       if (!browser) browser = await chromium.launch({ channel: 'chrome', args: [
         '--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-webgpu-developer-features', '--enable-precise-memory-info',

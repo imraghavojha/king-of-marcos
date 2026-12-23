@@ -9,10 +9,10 @@ Stop a trial from the rooftops, then take the woman it was for out through the w
 - **4–5** Hear the trial. She is charged with lighting a lamp in the tower. She was changing a bulb.
 - **5–7** Break it up from the roof in front of 380 people. The awning over the guards hangs by one stay.
 - **7–9** Down to the alley and hold it until she reaches you. The street closes at both ends.
-- **9–14** Go through the walls: saloon, taproom, pub. Each room is a different fight, and the last one is held.
+- **9–14** Go through the walls. The first is yours: light the charge and get clear. The next has been knocked through already, behind a blanket. The last is theirs: while you hold the bar somebody takes a ram to it from the other side, three blows, and then it comes in on you. Go out through the hole they made and hold the room they came from.
 - **14–18** Let the snow settle. Read the page on the empty table. There are forty names on it, and the rest are still inside. Clear the rotunda, open the waiting room and count them out into the snow.
 
-**New** · The roof run and the street fight use one row of buildings at two heights. Charges left in the party walls, on a four-second fuse.
+**New** · The roof run and the street fight use one row of buildings at two heights. One charge on a four-second fuse, and one wall that comes the other way.
 
 **Optional** · The awning. The trial can be broken at any point with a shot.
 

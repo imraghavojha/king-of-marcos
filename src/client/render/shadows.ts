@@ -12,6 +12,20 @@ export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2 } as const;
 const REACH = 900;
 const MARGIN = 0.8;
 
+/** Draws only what casts shadows, with one plain material. Returns a function that puts the renderer back. */
+export function casterPass(renderer: THREE.WebGPURenderer): { begin(scene: THREE.Scene): () => void } {
+  const holder = new THREE.DirectionalLight(), base = new THREE.ShadowBaseNode(holder), material = base.getShadowMaterial() as THREE.NodeMaterial;
+  material.polygonOffset = true; material.polygonOffsetFactor = 1.6; material.polygonOffsetUnits = 1;
+  return {
+    begin(scene) {
+      const before = scene.overrideMaterial, auto = renderer.autoClear, fn = renderer.getRenderObjectFunction();
+      scene.overrideMaterial = material;
+      renderer.setRenderObjectFunction(base.getShadowRenderObjectFunction(renderer, holder.shadow) as unknown as Parameters<typeof renderer.setRenderObjectFunction>[0]);
+      return () => { renderer.setRenderObjectFunction(fn); scene.overrideMaterial = before; renderer.autoClear = auto; };
+    },
+  };
+}
+
 class Slice {
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, REACH * 2);
   /** Light space centre, half width, texel size. */
@@ -37,7 +51,7 @@ export class Shadows {
   private readonly strength: Node = uniform(1).setGroup(renderGroup);
   private readonly turn = new THREE.Matrix4(); private readonly back = new THREE.Matrix4();
   private readonly direction = new THREE.Vector3();
-  private readonly base: THREE.ShadowBaseNode; private readonly holder = new THREE.DirectionalLight();
+  private readonly caster: ReturnType<typeof casterPass>;
   private count = 0;
   private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly quality: Quality;
   private readonly spot = new THREE.Vector3(); private readonly box = new THREE.Box3();
@@ -60,9 +74,7 @@ export class Shadows {
     // The WebGL2 fallback cannot copy depth layers, so it redraws everything.
     this.still = gpu.webgpu ? make('Shadows, still') : null;
     this.depth = this.map.depthTexture!;
-    this.base = new THREE.ShadowBaseNode(this.holder);
-    const material = this.base.getShadowMaterial() as THREE.NodeMaterial;
-    material.polygonOffset = true; material.polygonOffsetFactor = 1.6; material.polygonOffsetUnits = 1;
+    this.caster = casterPass(gpu.renderer);
   }
 
   /** Marks the cached shadows that see this box as out of date. */
@@ -90,10 +102,7 @@ export class Shadows {
     if (!this.strength.value) return;
     this.count++;
     let redrawn = 0;
-    const state = { scene: this.scene.overrideMaterial, auto: renderer.autoClear };
-    const fn = renderer.getRenderObjectFunction();
-    this.scene.overrideMaterial = this.base.getShadowMaterial();
-    renderer.setRenderObjectFunction(this.base.getShadowRenderObjectFunction(renderer, this.holder.shadow) as unknown as Parameters<typeof renderer.setRenderObjectFunction>[0]);
+    const restore = this.caster.begin(this.scene);
     this.slices.forEach((slice, index) => {
       const region = slice.region.value as THREE.Vector4;
       // Looking ahead of the player wastes less of the near map on what is behind the camera.
@@ -129,9 +138,7 @@ export class Shadows {
       slice.camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.shadowOnly;
       this.draw(this.map, index, slice, false, 'Shadows, moving');
     });
-    renderer.setRenderObjectFunction(fn);
-    this.scene.overrideMaterial = state.scene;
-    renderer.autoClear = state.auto;
+    restore();
   }
 
   private draw(rt: THREE.RenderTarget, index: number, slice: Slice, clear: boolean, name: string): void {
@@ -179,7 +186,7 @@ export class Shadows {
           const bias = region.w.mul(0.6).add(0.004);
           const depth = this.depthAt(p.z.add(bias), slice).toConst();
           // Blur in metres: contact stays crisp, long shadows go soft because the sun is a disc.
-          const wide = float(0.022).toVar();
+          const wide = environment.blur.add(0.022).toVar();
           if (this.quality.softShadows && taps >= 8) {
             const gap = float(0).toVar(), hits = float(0).toVar();
             for (let i = 0; i < 4; i++) {
@@ -191,7 +198,7 @@ export class Shadows {
               const blocks = distance.greaterThan(0).select(1, 0);
               gap.addAssign(distance.mul(blocks)); hits.addAssign(blocks);
             }
-            wide.assign(gap.div(hits.max(1)).mul(0.011).clamp(0.012, 0.4));
+            wide.assign(gap.div(hits.max(1)).mul(0.011).clamp(0.012, 0.4).add(environment.blur));
           }
           const radius = wide.max(region.w.mul(1.1)).div(region.z.mul(2)).toConst();
           const sum = float(0).toVar();
@@ -266,7 +273,10 @@ export class Cover {
     this.scene.overrideMaterial = this.material;
     this.gpu.begin('Cover');
     renderer.setRenderTarget(this.rt);
+    // Glass is no roof, and its fog would read the map that is being drawn.
+    const clear = renderer.transparent; renderer.transparent = false;
     renderer.render(this.scene, c);
+    renderer.transparent = clear;
     this.gpu.end();
     this.scene.overrideMaterial = before;
   }

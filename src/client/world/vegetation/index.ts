@@ -17,16 +17,17 @@ const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [15
 export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; atlas: ReturnType<typeof bakeImpostors> | null; report(): Record<string, number> }
 
 export function create(): Vegetation {
-  let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; const group = new THREE.Group(); group.name = 'vegetation';
+  let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; let plantRows: Float32Array = new Float32Array(0); const roofs = new Map<number, { row: number; panel: number; size: number }[]>(); const group = new THREE.Group(); group.name = 'vegetation';
   const steps = new Float32Array(65536 * 2);
   const self: Vegetation = {
     name: 'vegetation', group, atlas: null, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
     async init(ctx) {
       const tier = TIERS[ctx.tier], started = performance.now();
-      const [plants, instances, cover, trunkFile, foliage, bark, foliageNormal, barkNormal] = await Promise.all([loadPlants(ctx), loadInstances(ctx), loadCover(ctx), ctx.assets.buffer('vegetation/trunks.bin'), loadTextureArray(ctx, `foliage_colour_${tier.foliage}`, true), loadTextureArray(ctx, `bark_colour_${tier.bark}`, true),
+      const [plants, instances, cover, trunkFile, roofFile, foliage, bark, foliageNormal, barkNormal] = await Promise.all([loadPlants(ctx), loadInstances(ctx), loadCover(ctx), ctx.assets.buffer('vegetation/trunks.bin'), ctx.assets.buffer('vegetation/roofs.bin').catch(() => new ArrayBuffer(0)), loadTextureArray(ctx, `foliage_colour_${tier.foliage}`, true), loadTextureArray(ctx, `bark_colour_${tier.bark}`, true),
         tier.normals ? loadTextureArray(ctx, `foliage_normal_${tier.foliage}`, false) : null, tier.normals ? loadTextureArray(ctx, `bark_normal_${tier.bark}`, false) : null]);
       if (ctx.params.get('only') === 'vegetation') standin = await standIn(ctx, cover);
       const ground = (x: number, z: number) => ctx.world.groundHeight(x, z), webgpu = (ctx.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true, textures = { foliage, foliageNormal, bark, barkNormal };
+      const onRoof = new Int32Array(roofFile); for (let i = 0; i < onRoof.length; i += 3) { const k = onRoof[i + 1]; let l = roofs.get(k); if (!l) roofs.set(k, l = []); l.push({ row: onRoof[i], panel: onRoof[i + 2], size: instances.data[onRoof[i] * 8 + 4] }); } plantRows = instances.data;
       trunks = readTrunks(trunkFile); particles = new Particles(tier.leaves, foliage, 15, ground); damage = new Damage(plants, instances, trunks, particles, ground);
       batch = new PlantBatch(plants, instances, tier, damage, { bark: plantMaterial('bark', textures, damage.texture), leaf: plantMaterial('leaf', textures, damage.texture) }, webgpu);
       const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); self.atlas = atlas; far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
@@ -45,6 +46,7 @@ export function create(): Vegetation {
       // A leaf or two comes down on its own, more in a gust.
       if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }
     },
+    reset(broken) { for (const [building, list] of roofs) { const gone = new Set(broken[building] ?? []); for (const q of list) plantRows[q.row * 8 + 4] = gone.has(q.panel) ? 0 : q.size; } },
     events(list, ctx) { for (const e of list) handle(e, ctx); },
     report: () => ({ near: batch.stats.instances, nearTriangles: batch.stats.triangles, far: far.visible, grassPatches: grass.patches, grassTriangles: grass.triangles, megabytes: Math.round(memory / 1e5) / 10 }),
   };
@@ -52,9 +54,13 @@ export function create(): Vegetation {
   function particlesNear(x: number, z: number): void { let found = false; for (const i of trunks.cells.get((Math.floor(x / 16) + 4096) * 16384 + Math.floor(z / 16) + 4096) ?? []) if (!found) { found = true; damage.shake(i, 2); } }
 
   function handle(e: SimEvent, _ctx: ClientContext): void {
+    if (e.type === 'panelBreak') sweep(e.building, (p) => p === e.panel); else if (e.type === 'collapse') { const gone = new Set(e.panels); sweep(e.building, (p) => gone.has(p)); }
     if (e.type === 'impact' && (e.surface === 'wood' || e.surface === 'foliage')) damage.impact(e.position, e.normal, e.energy, e.surface === 'wood');
     else if (e.type === 'explosion') damage.explosion(e.position, e.radius, e.kind === 'firePot' || e.kind === 'propane');
   }
+
+  /** Leaves on a roof go when their piece of roof goes. */
+  function sweep(building: number, gone: (panel: number) => boolean): void { for (const q of roofs.get(building) ?? []) if (gone(q.panel)) plantRows[q.row * 8 + 4] = 0; }
 
   /** People, horses and vehicles bend the grass; vehicles also push trees over. */
   function movers(ctx: ClientContext): void {

@@ -86,6 +86,13 @@ export const business = {
       p.box(steel, [0, s * 1.85, 0], [4.92, 0.068, 1.63]);
     }
   },
+  /** Lit bars of a scoreboard figure. */
+  segment(p: Part) {
+    p.rod(0xff5630, [-0.3, 0, 0], [0.3, 0, 0], 0.13, 420);
+  },
+  segmentShort(p: Part) {
+    p.rod(0xff5630, [-0.42, 0, 0], [0.42, 0, 0], 0.13, 420);
+  },
   truss(p: Part) {
     p.rod(steel, [-2.14, 0, 0], [2.14, 0, 0], 0.06);
     for (const s of sides) p.rod(tar, [s * 1.92, 0.03, 0], [s * 1.92, 1.64, 0], 0.034);
@@ -158,6 +165,23 @@ export const business = {
       p.box(yellow, [1.24, 0.035, z + s * 0.049], [0.151, 0.14, 0.03]);
     }
     for (const x of [-1.32, 1.32]) p.box(wood, [x, 0, 0], [0.04, 0.53, 1.1]);
+  },
+  /** The painted footbridge of the play: an arch on castors, high enough to stand on and light enough to fly. */
+  setBridge(p: Part) {
+    p.box(oak, [0, 0.78, 0], [3.3, 0.08, 1.25]);
+    for (const z of [-0.62, 0.62]) {
+      for (let i = -4; i < 4; i++) {
+        // Ribs that shorten toward the middle make the painted arch.
+        const x = (i + 0.5) * 0.41,
+          h = 0.16 + 0.52 * (x / 1.64) ** 2;
+        p.box(i % 2 ? 0x8a3a35 : 0x9b443d, [x, 0.74 - h / 2, z], [0.4, h, 0.035]);
+        p.rod(red, [x, 0.8, z], [x, 1.5, z], 0.035);
+      }
+      p.rod(red, [-1.65, 1.52, z], [1.65, 1.52, z], 0.07);
+      p.rod(red, [-1.65, 1.16, z], [1.65, 1.16, z], 0.045);
+      p.box(paper, [0, 0.72, z * 1.04], [3.3, 0.05, 0.02]);
+      for (const s of sides) p.rod(tar, [s * 1.45, 0.11, z - 0.05], [s * 1.45, 0.11, z + 0.05], 0.22);
+    }
   },
   mask(p: Part) {
     p.egg(paper, [0, 0, 0], [0.167, 0.104, 0.229]);

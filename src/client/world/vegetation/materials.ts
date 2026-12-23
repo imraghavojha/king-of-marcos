@@ -38,6 +38,15 @@ export const v = {
   more: varyingProperty('vec4', 'vPlantMore'),
 };
 
+/** The seed of a plant carries two small numbers in its whole part: how far a crown leans out from its trunk, or how a patch lies on a slope. */
+export const seedOf = (packed: Node) => fract(packed);
+export const leanOf = (packed: Node) => { const b = floor(packed.div(64)), a = floor(packed).sub(b.mul(64)); return vec2(a, b).sub(32).div(32); };
+/** Nothing at the foot, then more and more: trunks stay put and crowns reach out over the street. */
+export const leanAt = (y: Node) => { const h = max(y, 0); return h.mul(h).div(h.add(3)); };
+/** Picture numbers, in the order of textures.py. */
+const among = (layer: Node, list: number[]) => list.map((n) => layer.equal(n)).reduce((a, b) => a.or(b));
+const TWIGS = [5, 6, 7, 9, 21], OPAQUE = [15, 29, 30, 31], RICE = 28;
+
 export const rotateY = (p: Node, a: Node) => { const c = cos(a), s = sin(a); return vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s))); };
 const rotateAxis = (p: Node, k: Node, a: Node) => { const c = cos(a), s = sin(a); return p.mul(c).add(cross(k, p).mul(s)).add(k.mul(dot(k, p)).mul(float(1).sub(c))); };
 
@@ -51,10 +60,14 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
     const slot = int(extra.x), burnt = float(0).toVar();
     const root = place.xyz, distance = length(root.add(p).sub(shared.eye));
     if (kind === 'bark') {
+      // A crown stretched wide does not make its limbs fat.
+      p.addAssign(n.mul(girth.mul(sqrt(form.x.mul(form.y)).min(form.x).sub(form.x))));
       // A twig thinner than a pixel is drawn one pixel wide and made partly see-through instead, which stops it flickering.
       const r = girth.mul(form.x), least = distance.mul(shared.pixel).mul(0.5), wide = max(r, least); If(girth.greaterThan(0), () => { p.addAssign(n.mul(wide.sub(r))); cover.assign(clamp(r.div(least).mul(1.25), 0.3, 1)); });
     }
-    const p0 = rotateY(p, place.w).toVar(), n0 = rotateY(n, place.w).toVar(), still = float(1).toVar();
+    const p0 = rotateY(p, place.w).toVar(), n0 = rotateY(n, place.w).toVar(), still = float(1).toVar(), lean = leanOf(form.z).toConst(), picture = info.x.mul(255).add(0.5).floor().sub(16).toConst();
+    if (kind === 'leaf') { const lying = picture.greaterThanEqual(29).or(picture.equal(15)); p0.addAssign(select(lying, vec3(0, p0.x.mul(lean.x).add(p0.z.mul(lean.y)), 0), vec3(lean.x, 0, lean.y).mul(leanAt(p0.y)))); n0.assign(normalize(n0.sub(select(lying, vec3(lean.x, 0, lean.y), vec3(0))))); }
+    else p0.addAssign(vec3(lean.x, 0, lean.y).mul(leanAt(p0.y)));
     If(slot.greaterThan(0), () => {
       const a = textureLoad(damage, ivec2(slot, int(0))), b = textureLoad(damage, ivec2(slot, int(1))), c = textureLoad(damage, ivec2(slot, int(2))), d = textureLoad(damage, ivec2(slot, int(3)));
       const mode = c.w, word = select(limb.lessThan(16), b.x, b.y), bit = floor(word.div(pow(float(2), limb.mod(16)))).mod(2), only = mode.equal(1);
@@ -70,14 +83,15 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
     });
     const sway = (t: Node) => {
       const f = force(), g = gustAt(root, t), h = clamp(p0.y, 0, 40), dir = normalize(vec3(shared.wind.x, 0, shared.wind.z).add(vec3(0.0001, 0, 0))), push = f.mul(g.mul(0.8).add(0.25));
-      const slow = sin(t.mul(1.25).add(form.z.mul(40))).mul(0.35).add(g), trunk = dir.mul(h.mul(h).mul(0.0011).mul(push).mul(slow));
+      const slow = sin(t.mul(1.25).add(fract(form.z).mul(40))).mul(0.35).add(g), trunk = dir.mul(h.mul(h).mul(0.0011).mul(push).mul(slow));
       const branch = sin(t.mul(mix(1.9, 3.1, phase)).add(limb.mul(1.7)).add(phase.mul(5))), limbMove = dir.mul(branch.mul(0.6).add(0.5)).add(vec3(0, branch.mul(0.55), 0)).mul(flex.mul(flex)).mul(push).mul(0.42);
       const flutter = kind === 'leaf' ? n0.mul(sin(t.mul(9).add(phase.mul(50)).add(p0.x.mul(2))).mul(flex).mul(push).mul(0.075)) : vec3(0);
-      return p0.add(trunk.add(limbMove).add(flutter).mul(still)).add(root);
+      const stream = kind === 'leaf' ? vec3(sin(t.mul(1.7).add(p0.z.mul(1.9)).add(phase.mul(40))), sin(t.mul(1.2).add(p0.x.mul(2.3)).add(phase.mul(23))).mul(0.45), 0).mul(flex.mul(flex)).mul(0.24) : vec3(0); // river plants move with the current, not the wind
+      return p0.add(select(kind === 'leaf' ? picture.equal(RICE) : T.bool(false), stream, trunk.add(limbMove).add(flutter).mul(still))).add(root);
     };
     if (kind === 'leaf') p0.addAssign(vec3(0, shared.wet.mul(0.10).add(shared.snow.mul(0.14)).mul(flex.mul(flex)).negate(), 0)); // rain and snow weigh the sprays down
     v.normal.assign(n0); v.uv.assign(attribute('coord', 'vec2').mul(16)); v.layer.assign(info.x.mul(255).add(0.5).floor());
-    v.misc.assign(vec4(info.z, extra.y, form.z, cover)); v.more.assign(vec4(p0.y, burnt, kind === 'leaf' ? 1 : 0, phase));
+    v.misc.assign(vec4(info.z, extra.y, fract(form.z), cover)); v.more.assign(vec4(p0.y, burnt, kind === 'leaf' ? 1 : 0, phase));
     if (builder.needsPreviousData()) positionPrevious.assign(sway(shared.clockBefore));
     return sway(shared.clock);
   })();
@@ -128,16 +142,17 @@ export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THRE
   m.positionNode = plantPosition(kind, damage);
   const ao = v.misc.x, fade = v.misc.y, seed = v.misc.z;
   if (kind === 'leaf') {
-    const layer = int(v.layer.sub(16).add(0.5)), t = texture(tex.foliage, v.uv).depth(layer).bias(-0.8), twig = layer.greaterThanEqual(5).and(layer.lessThan(10)).and(layer.notEqual(8)); // Texels per pixel. Up close leaves have hard edges; once several share a pixel they become a fine dither, so crowns get ragged outlines.
+    const layer = int(v.layer.sub(16).add(0.5)), t = texture(tex.foliage, v.uv).depth(layer).bias(-0.8), twig = among(layer, TWIGS); // Texels per pixel. Up close leaves have hard edges; once several share a pixel they become a fine dither, so crowns get ragged outlines.
     const tight = max(length(dFdx(v.uv)), length(dFdy(v.uv))).mul((tex.foliage.image as { width: number }).width), soft = max(select(twig, 0.35, 0), smoothstep(0.7, 2.6, tight)), grain = noise(screenCoordinate.xy.add(vec2(v.more.w.mul(97).floor(), v.more.w.mul(1021).floor().mod(89))).add(5).add(shared.jitter.mul(1.3)));
-    const cut = t.a.mul(select(twig, 1.2, 1.05)).greaterThan(mix(0.4, grain.mul(0.86).add(0.08), soft));
+    // Up close the outline is one pixel of dither, which the temporal filter turns into a clean edge. Far off, partial cover does the same for whole leaves.
+    const edge = clamp(t.a.sub(0.4).div(max(T.fwidth(t.a), 0.02)).add(0.5)), far = select(twig, smoothstep(0.07, 0.62, t.a.mul(1.2)), clamp(t.a.mul(1.7).sub(0.30))), cut = mix(edge, far, soft).greaterThan(grain.mul(0.86).add(0.08));
     m.maskNode = cut.and(fadeKeeps(fade)); m.maskShadowNode = t.a.greaterThan(select(twig, 0.28, 0.4));
     m.colorNode = vec4(weathered(t.rgb.mul(tintOf(seed)), normalize(v.normal).y.mul(0.6).add(0.25), v.more.x, v.more.y, ao).mul(ao.mul(0.4).add(0.6)), 1);
     let n = toView(normalize(v.normal));
     if (tex.foliageNormal) n = normalize(n.add(vec3(texture(tex.foliageNormal, v.uv).depth(layer).xy.mul(2).sub(1).mul(0.75), 0)));
     m.normalNode = n;
     // Leaves let light through, bare twigs do not.
-    const leafy = select(layer.lessThan(5).or(layer.greaterThanEqual(10).and(layer.notEqual(15))), 1, 0.12);
+    const leafy = select(among(layer, [...TWIGS, ...OPAQUE]), 0.12, 1);
     m.through = float(leafy).mul(0.8).mul(float(1).sub(v.more.y)); m.gloss = float(leafy).mul(0.02).add(shared.wet.mul(0.16));
   } else {
     const layer = int(v.layer.add(0.5)), t = texture(tex.bark, v.uv).depth(layer), solid = v.misc.w.greaterThan(noise(screenCoordinate.xy.add(17).add(v.more.w.mul(97).floor()).add(shared.jitter)));

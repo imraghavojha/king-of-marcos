@@ -27,7 +27,7 @@ export class Demo {
   private shape(kind: VehicleState['kind']): number { return this.mode !== 'hurt' ? 1 : kind === 'pickup' ? 0.33 : kind === 'sedan' ? 0.1 : 0.62; }
   private state(id: number, kind: VehicleState['kind'], x: number, z: number, yaw: number, speed: number, steer: number, occupied: boolean): VehicleState {
     const turned = (this.spin.get(id) ?? 0) + speed / 10.5; this.spin.set(id, turned);
-    return { id, kind, position: [x, this.height(x, z), z], rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] as Quat, velocity: [-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed] as Vec3, steer, wheelSpin: turned, health: HEALTH[kind] * this.shape(kind), occupants: occupied ? [90 + id] : [] };
+    return { id, kind, position: [x, this.height(x, z), z], rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] as Quat, velocity: [-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed] as Vec3, steer, wheelSpin: turned, health: HEALTH[kind] * this.shape(kind), occupants: occupied ? [90 + id, 190 + id] : [] };
   }
   private tick(): void {
     this.time += 1 / 30; const t = this.time;

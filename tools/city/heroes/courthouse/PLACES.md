@@ -189,7 +189,7 @@ Origin -157.255, -26.14, 644.845, yaw -2.9959. Survey lots c34109, c40468, c2721
 |---|---:|---:|---:|
 | Black Robbit Saloon, stairs | -187.35 | -24.59 | 642.59 |
 | Harvers Public House, stairs | -162.17 | -25.89 | 638.90 |
-| Harvers Public House, stairs | -160.37 | -21.49 | 651.16 |
+| Harvers Public House, stairs | -153.98 | -21.49 | 640.32 |
 | Barfish Lounge, stairs | -152.62 | -26.19 | 637.49 |
 | Root Collar Cafe, stairs | -139.91 | -26.19 | 635.63 |
 | Black Robbit Saloon, alley stairs | -181.63 | -24.85 | 627.29 |
@@ -214,8 +214,8 @@ Origin -157.255, -26.14, 644.845, yaw -2.9959. Survey lots c34109, c40468, c2721
 
 | Roofs and high places | x | y | z |
 |---|---:|---:|---:|
-| Harvers roof bar | -153.45 | -17.39 | 657.02 |
-| Harvers balcony | -154.29 | -21.49 | 665.03 |
+| Harver's roof deck | -155.03 | -16.42 | 657.25 |
+| Harver's balcony | -154.29 | -21.49 | 665.03 |
 | Black Robbit Saloon, roof | -179.76 | -16.89 | 665.73 |
 | The Toproom, roof | -167.20 | -20.69 | 663.89 |
 | Barfish Lounge, roof | -146.22 | -17.59 | 660.81 |
@@ -223,14 +223,14 @@ Origin -157.255, -26.14, 644.845, yaw -2.9959. Survey lots c34109, c40468, c2721
 
 | Party walls to break through | x | y | z | middle y | panel |
 |---|---:|---:|---:|---:|---:|
-| Black Robbit Saloon to The Toproom | -177.43 | -24.59 | 647.20 | -23.83 | 557 |
-| Black Robbit Saloon to The Toproom | -175.37 | -24.59 | 661.25 | -23.83 | 560 |
-| The Toproom to Harvers Public House | -162.39 | -25.39 | 643.58 | -24.48 | 585 |
-| The Toproom to Harvers Public House | -160.27 | -25.39 | 658.02 | -24.48 | 587 |
-| Harvers Public House to Barfish Lounge | -152.83 | -25.89 | 641.97 | -24.88 | 610 |
-| Harvers Public House to Barfish Lounge | -151.34 | -25.89 | 652.06 | -24.88 | 611 |
-| Barfish Lounge to Root Collar Cafe | -145.28 | -26.19 | 641.07 | -25.03 | 634 |
-| Barfish Lounge to Root Collar Cafe | -143.33 | -26.19 | 654.32 | -25.03 | 635 |
+| Black Robbit Saloon to The Toproom | -177.43 | -24.59 | 647.20 | -23.83 | 552 |
+| Black Robbit Saloon to The Toproom | -175.37 | -24.59 | 661.25 | -23.83 | 555 |
+| The Toproom to Harvers Public House | -162.39 | -25.39 | 643.58 | -24.48 | 580 |
+| The Toproom to Harvers Public House | -160.27 | -25.39 | 658.02 | -24.48 | 582 |
+| Harvers Public House to Barfish Lounge | -152.83 | -25.89 | 641.97 | -24.88 | 605 |
+| Harvers Public House to Barfish Lounge | -151.34 | -25.89 | 652.06 | -24.88 | 606 |
+| Barfish Lounge to Root Collar Cafe | -145.28 | -26.19 | 641.07 | -25.03 | 629 |
+| Barfish Lounge to Root Collar Cafe | -143.33 | -26.19 | 654.32 | -25.03 | 630 |
 
 ## square-east
 
@@ -247,9 +247,9 @@ Switchable sets: `forge` (7 panels).
 | Hill Country Humider | -100.06 | -28.23 | 715.47 |
 | San Marcos Tattoo Emporiom | -100.07 | -28.38 | 722.98 |
 | San Marcos Barber Stop | -97.86 | -28.53 | 738.05 |
-| Insurance Agency of Sun Marcos | -96.66 | -28.68 | 747.02 |
+| Insurance Agancy of San Marcos | -96.66 | -28.68 | 747.02 |
 | Valentina's | -95.43 | -28.78 | 754.73 |
-| Sun Marcos Pawn | -93.30 | -28.78 | 764.66 |
+| San Marcos Dawn | -93.30 | -28.78 | 764.66 |
 | Hays County Annax | -91.20 | -28.83 | 777.44 |
 | Tattoo Emporiom, upstairs | -94.11 | -24.18 | 725.31 |
 | County annex, first floor | -86.68 | -24.63 | 776.53 |
@@ -275,10 +275,10 @@ Switchable sets: `forge` (7 panels).
 | San Marcos Tattoo Emporiom, back door | -71.52 | -28.38 | 716.15 |
 | San Marcos Tattoo Emporiom, back door | -69.91 | -28.38 | 728.24 |
 | San Marcos Barber Stop, back door | -74.44 | -28.53 | 732.89 |
-| Insurance Agency of Sun Marcos, back door | -72.74 | -28.68 | 741.85 |
+| Insurance Agancy of San Marcos, back door | -72.74 | -28.68 | 741.85 |
 | Valentina's, back door | -60.74 | -28.78 | 748.60 |
-| Sun Marcos Pawn, back door | -71.02 | -28.78 | 757.79 |
-| Sun Marcos Pawn, back door | -70.06 | -28.78 | 764.93 |
+| San Marcos Dawn, back door | -71.02 | -28.78 | 757.79 |
+| San Marcos Dawn, back door | -70.06 | -28.78 | 764.93 |
 | Hays County Annax, back door | -63.56 | -28.83 | 778.89 |
 | The Toffee Shop, street door | -109.86 | -27.98 | 688.11 |
 | Maylou's, street door | -107.40 | -28.13 | 695.96 |
@@ -289,9 +289,9 @@ Switchable sets: `forge` (7 panels).
 | San Marcos Tattoo Emporiom, street door | -103.20 | -28.38 | 727.53 |
 | San Marcos Tattoo Emporiom, street door | -102.92 | -28.38 | 729.61 |
 | San Marcos Barber Stop, street door | -101.55 | -28.53 | 738.36 |
-| Insurance Agency of Sun Marcos, street door | -100.36 | -28.68 | 747.28 |
+| Insurance Agancy of San Marcos, street door | -100.36 | -28.68 | 747.28 |
 | Valentina's, street door | -99.11 | -28.78 | 755.18 |
-| Sun Marcos Pawn, street door | -96.97 | -28.78 | 765.19 |
+| San Marcos Dawn, street door | -96.97 | -28.78 | 765.19 |
 | Hays County Annax, street door | -94.85 | -28.83 | 778.02 |
 
 | Roofs and high places | x | y | z |
@@ -303,9 +303,9 @@ Switchable sets: `forge` (7 panels).
 | Hill Country Humider, roof | -101.47 | -23.93 | 715.52 |
 | San Marcos Tattoo Emporiom, roof | -101.04 | -20.38 | 726.26 |
 | San Marcos Barber Stop, roof | -99.27 | -24.23 | 738.05 |
-| Insurance Agency of Sun Marcos, roof | -98.08 | -24.48 | 747.02 |
+| Insurance Agancy of San Marcos, roof | -98.08 | -24.48 | 747.02 |
 | Valentina's, roof | -96.84 | -24.68 | 754.78 |
-| Sun Marcos Pawn, roof | -94.73 | -24.48 | 764.59 |
+| San Marcos Dawn, roof | -94.73 | -24.48 | 764.59 |
 | Hays County Annax, roof | -92.62 | -16.83 | 777.37 |
 
 | Party walls to break through | x | y | z | middle y | panel |
@@ -321,14 +321,14 @@ Switchable sets: `forge` (7 panels).
 | Hill Country Humider to San Marcos Tattoo Emporiom | -94.88 | -28.23 | 718.05 | -27.14 | 720 |
 | San Marcos Tattoo Emporiom to San Marcos Barber Stop | -86.20 | -28.38 | 731.67 | -27.30 | 743 |
 | San Marcos Tattoo Emporiom to San Marcos Barber Stop | -98.29 | -28.38 | 733.28 | -27.30 | 744 |
-| San Marcos Barber Stop to Insurance Agency of Sun Marcos | -85.38 | -28.53 | 740.84 | -27.45 | 763 |
-| San Marcos Barber Stop to Insurance Agency of Sun Marcos | -96.28 | -28.53 | 742.30 | -27.45 | 764 |
-| Insurance Agency of Sun Marcos to Valentina's | -81.63 | -28.68 | 749.32 | -27.57 | 775 |
-| Insurance Agency of Sun Marcos to Valentina's | -93.52 | -28.68 | 750.91 | -27.57 | 776 |
-| Valentina's to Sun Marcos Pawn | -82.71 | -28.78 | 756.33 | -27.62 | 790 |
-| Valentina's to Sun Marcos Pawn | -88.46 | -28.78 | 757.09 | -27.62 | 791 |
-| Sun Marcos Pawn to Hays County Annax | -78.19 | -28.78 | 769.04 | -27.64 | 804 |
-| Sun Marcos Pawn to Hays County Annax | -87.71 | -28.78 | 770.31 | -27.64 | 805 |
+| San Marcos Barber Stop to Insurance Agancy of San Marcos | -85.38 | -28.53 | 740.84 | -27.45 | 763 |
+| San Marcos Barber Stop to Insurance Agancy of San Marcos | -96.28 | -28.53 | 742.30 | -27.45 | 764 |
+| Insurance Agancy of San Marcos to Valentina's | -81.63 | -28.68 | 749.32 | -27.57 | 775 |
+| Insurance Agancy of San Marcos to Valentina's | -93.52 | -28.68 | 750.91 | -27.57 | 776 |
+| Valentina's to San Marcos Dawn | -82.71 | -28.78 | 756.33 | -27.62 | 790 |
+| Valentina's to San Marcos Dawn | -88.46 | -28.78 | 757.09 | -27.62 | 791 |
+| San Marcos Dawn to Hays County Annax | -78.19 | -28.78 | 769.04 | -27.64 | 804 |
+| San Marcos Dawn to Hays County Annax | -87.71 | -28.78 | 770.31 | -27.64 | 805 |
 
 | Useful spots | x | y | z |
 |---|---:|---:|---:|
@@ -459,8 +459,8 @@ Origin -274.27, -26.05, 724.63, yaw -1.4181. Survey lots c33927, c34386, c40613,
 | Cardinal Frame & Ant, upstairs | -256.79 | -22.55 | 742.25 |
 | Hays Finance Corporatian | -254.03 | -26.20 | 730.57 |
 | Hays Finance Corporatian, upstairs | -258.38 | -22.10 | 731.24 |
-| LBJ Museam | -255.40 | -25.60 | 721.32 |
-| LBJ Museam, upstairs | -259.75 | -21.60 | 721.99 |
+| LBJ Museum | -255.40 | -25.60 | 721.32 |
+| LBJ Museum, upstairs | -259.75 | -21.60 | 721.99 |
 | The Vacant Block | -260.11 | -24.75 | 710.82 |
 | The Vacant Block, upstairs | -265.64 | -20.55 | 711.67 |
 
@@ -470,10 +470,10 @@ Origin -274.27, -26.05, 724.63, yaw -1.4181. Survey lots c33927, c34386, c40613,
 | Cardinal Frame & Ant, stairs | -270.76 | -26.75 | 750.09 |
 | Hays Finance Corporatian, stairs | -275.59 | -26.20 | 737.73 |
 | Hays Finance Corporatian, stairs | -278.72 | -22.10 | 730.58 |
-| LBJ Museam, stairs | -278.93 | -25.60 | 728.84 |
+| LBJ Museum, stairs | -278.93 | -25.60 | 728.84 |
 | The Vacant Block, stairs | -281.90 | -24.75 | 708.60 |
 | Cardinal Frame & Ant, alley stairs | -279.26 | -27.32 | 741.58 |
-| LBJ Museam, alley stairs | -296.91 | -26.39 | 723.56 |
+| LBJ Museum, alley stairs | -296.91 | -26.39 | 723.56 |
 
 | Doors | x | y | z |
 |---|---:|---:|---:|
@@ -483,10 +483,10 @@ Origin -274.27, -26.05, 724.63, yaw -1.4181. Survey lots c33927, c34386, c40613,
 | Cardinal Frame & Ant, back door | -277.76 | -26.75 | 750.61 |
 | Cardinal Frame & Ant, back door | -279.28 | -26.75 | 740.73 |
 | Hays Finance Corporatian, back door | -294.47 | -26.20 | 738.67 |
-| LBJ Museam, back door | -295.64 | -25.60 | 731.05 |
+| LBJ Museum, back door | -295.64 | -25.60 | 731.05 |
 | The Vacant Block, back door | -289.64 | -24.75 | 718.80 |
 | The Vacant Block, back door | -290.70 | -24.75 | 711.88 |
-| LBJ Museam, street door | -252.52 | -25.60 | 720.98 |
+| LBJ Museum, street door | -252.52 | -25.60 | 720.98 |
 | Hays Finance Corporatian, street door | -251.16 | -26.20 | 730.18 |
 | Cardinal Frame & Ant, street door | -249.24 | -26.75 | 743.29 |
 | Cardinal Frame & Ant, second, street door | -250.02 | -26.75 | 738.25 |
@@ -501,7 +501,7 @@ Origin -274.27, -26.05, 724.63, yaw -1.4181. Survey lots c33927, c34386, c40613,
 | Dragon's Hair, roof | -250.40 | -19.20 | 751.23 |
 | Cardinal Frame & Ant, roof | -251.85 | -18.65 | 741.49 |
 | Hays Finance Corporatian, roof | -253.44 | -18.20 | 730.48 |
-| LBJ Museam, roof | -254.81 | -17.70 | 721.23 |
+| LBJ Museum, roof | -254.81 | -17.70 | 721.23 |
 | The Vacant Block, roof | -259.32 | -16.95 | 710.69 |
 
 | Party walls to break through | x | y | z | middle y | panel |
@@ -512,19 +512,19 @@ Origin -274.27, -26.05, 724.63, yaw -1.4181. Survey lots c33927, c34386, c40613,
 | Dragon's Hair to Cardinal Frame & Ant | -254.27 | -26.75 | 748.42 | -25.91 | 670 |
 | Cardinal Frame & Ant to Hays Finance Corporatian | -267.06 | -26.20 | 737.28 | -25.32 | 696 |
 | Cardinal Frame & Ant to Hays Finance Corporatian | -258.17 | -26.20 | 735.91 | -25.32 | 698 |
-| Hays Finance Corporatian to LBJ Museam | -271.34 | -25.60 | 728.53 | -24.74 | 720 |
-| Hays Finance Corporatian to LBJ Museam | -258.49 | -25.60 | 726.55 | -24.74 | 722 |
-| LBJ Museam to The Vacant Block | -276.53 | -24.75 | 719.82 | -24.02 | 748 |
-| LBJ Museam to The Vacant Block | -266.05 | -24.75 | 718.21 | -24.02 | 751 |
+| Hays Finance Corporatian to LBJ Museum | -271.34 | -25.60 | 728.53 | -24.74 | 720 |
+| Hays Finance Corporatian to LBJ Museum | -258.49 | -25.60 | 726.55 | -24.74 | 722 |
+| LBJ Museum to The Vacant Block | -276.53 | -24.75 | 719.82 | -24.02 | 748 |
+| LBJ Museum to The Vacant Block | -266.05 | -24.75 | 718.21 | -24.02 | 751 |
 
 ## Counts
 
 | Model | Panels | Near | Glass | Inside | Far | Lamps |
 |---|---:|---:|---:|---:|---:|---:|
-| courthouse | 1245 | 94804 | 256 | 70149 | 1115 | 109 |
-| square-nw | 1060 | 50117 | 98 | 82775 | 246 | 133 |
-| square-ne | 1100 | 50658 | 72 | 102022 | 174 | 127 |
-| square-east | 1469 | 61215 | 102 | 115469 | 334 | 197 |
-| square-sw | 652 | 30277 | 58 | 49614 | 158 | 80 |
-| square-se | 740 | 29436 | 72 | 28149 | 144 | 74 |
-| square-west | 1231 | 48291 | 70 | 78620 | 218 | 157 |
+| courthouse | 1265 | 113774 | 84 | 69598 | 1115 | 115 |
+| square-nw | 1079 | 62043 | 0 | 92258 | 246 | 137 |
+| square-ne | 1152 | 67546 | 0 | 104302 | 174 | 131 |
+| square-east | 1471 | 65075 | 0 | 120161 | 334 | 197 |
+| square-sw | 665 | 41279 | 0 | 48843 | 158 | 84 |
+| square-se | 753 | 40761 | 4 | 33117 | 144 | 78 |
+| square-west | 1247 | 60544 | 0 | 80546 | 218 | 163 |

@@ -49,6 +49,22 @@ export interface LocalPlayer {
   shake(amount: number): void;
 }
 
+/** A short scene with its own camera, run by stage/film. The simulation never knows about it. */
+export interface FilmControl {
+  /** The scene has the picture and this player's input is neutral. */
+  readonly holds: boolean;
+  /** Also true while the camera is on its way back to the player, who can already move. */
+  readonly active: boolean;
+  /** Where the player must be looking when the picture comes back. */
+  readonly facing: readonly [yaw: number, pitch: number] | null;
+  /** Runs right after the chase camera has placed `ctx.camera`, and may move it. */
+  camera(dt: number, ctx: ClientContext): void;
+  /** How fast people walk when nothing is wrong, as a share of the stick. 1 outside quiet scenes. Sprinting ignores it. */
+  readonly pace: number;
+  /** Runs after a player's pose is worked out and before it is drawn. True: a scene has taken the body over. */
+  body(id: number, animator: import('../characters/players/animator.ts').Animator, rig: import('../characters/players/skeleton.ts').Rig, group: THREE.Group): boolean;
+}
+
 export interface ClientContext {
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
@@ -71,6 +87,8 @@ export interface ClientContext {
   /** Null in test pages opened with ?only= and without &play. The camera is free there. */
   local: LocalPlayer | null;
   level: Level | null;
+  /** Set by the stage module. */
+  film?: FilmControl;
 }
 
 export interface ClientModule {

@@ -32,7 +32,7 @@ export interface Site {
 }
 export interface Generated { building: CompiledBuilding; look: BuildingLook; meta: Uint8Array; floating: number }
 
-interface Wall { a: Point; b: Point; length: number; yaw: number; side: 'front' | 'side' | 'back'; party: boolean }
+interface Wall { a: Point; b: Point; length: number; yaw: number; side: 'front' | 'side' | 'back'; party: boolean; seen: boolean }
 type Hole = { style: Opening; w: number; h: number; sill: number };
 interface Extra { out?: SkinId; in?: SkinId; style?: Opening; flags?: number }
 
@@ -95,13 +95,19 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const [ox, oz] = plan.origin, c = Math.cos(plan.yaw), s = Math.sin(plan.yaw);
   const toRoad = Math.hypot(site.road[0] - ox, site.road[1] - oz) || 1, rx = (site.road[0] - ox) / toRoad, rz = (site.road[1] - oz) / toRoad;
   const street: Point = [rx * c - rz * s, rx * s + rz * c];
+  /** Can someone on a street look straight at this wall? Corner lots have two fronts. */
+  const inView = (a: Point, e: Point, du: number, dv: number, length: number) => {
+    if (length < 2.5) return false;
+    for (let out = 1.5; out < 26; out += 1.5) { const [x, , z] = k.at((a[0] + e[0]) / 2 + dv * out, 0, (a[1] + e[1]) / 2 - du * out), hit = site.owner(x, z); if (hit >= 0 && hit !== id) return false; if (site.roadGap(x, z) < 0.3) return true; }
+    return false;
+  };
   const walls = plan.rings.flatMap((ring) => ring.map((a, i): Wall => {
     const e = ring[(i + 1) % ring.length], length = Math.hypot(e[0] - a[0], e[1] - a[1]), du = (e[0] - a[0]) / length, dv = (e[1] - a[1]) / length;
     const facing = dv * street[0] - du * street[1], probe = [0.2, 0.5, 0.8].filter((t) => {
       const [x, , z] = k.at(a[0] + (e[0] - a[0]) * t + dv * 0.7, 0, a[1] + (e[1] - a[1]) * t - du * 0.7);
       return site.occupied(x, z);
     });
-    return { a, b: e, length, yaw: Math.atan2(-dv, du), side: facing > 0.6 ? 'front' : facing < -0.6 ? 'back' : 'side', party: probe.length >= 2 };
+    return { a, b: e, length, yaw: Math.atan2(-dv, du), side: facing > 0.6 ? 'front' : facing < -0.6 ? 'back' : 'side', party: probe.length >= 2, seen: facing > 0.6 || inView(a, e, du, dv, length) };
   }));
   const open = walls.filter((w) => !w.party);
   // The best wall for the main door: long, facing the street, and near it.
@@ -144,7 +150,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
     const [gw, gh, gs] = style.grid, size = (kind: Opening, wide: number, h: number, sill: number) => fit(kind, wide * gw, h * gh, Math.max(sill + gs, 0.25));
     switch (style.window) {
       case 'none': return { style: 'none', w: 0, h: 0, sill: 0 };
-      case 'storefront': return storey === 0 && w.side !== 'back' && (w.side === 'front' || r() < 0.4) ? fit('storefront', Math.min(max, 3), 2.3, 0.35) : r() < 0.35 ? fit('small', 0.9, 0.7, 1.7) : { style: 'none', w: 0, h: 0, sill: 0 };
+      case 'storefront': return storey === 0 && w.seen && r() < (w.side === 'front' ? 0.94 : 0.62) ? fit('storefront', Math.min(max, 3), 2.3, 0.35) : w.seen && r() < 0.7 ? fit('pair', 1.7, 1.4, 0.95) : r() < 0.35 ? fit('small', 0.9, 0.7, 1.7) : { style: 'none', w: 0, h: 0, sill: 0 };
       case 'small': return r() < (family === 'shed' ? 0.3 : 0.2) ? fit('small', 0.9, 0.7, 1.4) : { style: 'none', w: 0, h: 0, sill: 0 };
       case 'arched': return fit('arched', family === 'church' ? 1 : 0.95, family === 'church' ? 2.4 : 1.9, 0.75);
       case 'ribbon': return fit('ribbon', max, 1.5, 0.9);
@@ -205,7 +211,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
       const landing = stairs?.wall === w ? (stairs.up > 0 ? widths.length - 1 - Math.floor(1.2 / widths[0]) : Math.floor(1.2 / widths[0])) : -1;
       widths.forEach((bay, i) => {
         toDoor -= bay;
-        let hole: Hole = w.side === 'front' || w.party || deck ? (n === 0 ? windowFor(w, bay, 0) : column[i].hole) : sideHole(w, bay, n, i, blank, n === 0 && toDoor < 0 && !homes), filler = true;
+        let hole: Hole = w.side === 'front' || w.party || deck || (w.seen && r() < 0.78) ? (n === 0 ? windowFor(w, bay, 0) : column[i].hole) : sideHole(w, bay, n, i, blank, n === 0 && toDoor < 0 && !homes), filler = true;
         if (hole.style === 'metalDoor') toDoor = 11 + r() * 8;
         blank = hole.w ? 0 : blank + 1;
         if (i === landing && n === 1 && bay > 1.5) hole = { style: homes ? 'panelDoor' : 'metalDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 };
@@ -224,7 +230,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
 
         const has = hole.w > 0.2 && hole.h > 0.2, top = -tall / 2 + hole.sill;
         const accent = family === 'site' && n === 0 ? 'trim' : (style.accentOn === 'ground' && n === 0) || (style.accentOn === 'bays' && i % 4 === 1 && n > 0) ? 'accent' : 'wall';
-        const flags = (w.side === 'front' ? PanelFlag.front : 0) | (w.party ? PanelFlag.party : 0) | (n === storeys - 1 ? PanelFlag.eave : 0);
+        const flags = (w.seen ? PanelFlag.front : 0) | (w.party ? PanelFlag.party : 0) | (n === storeys - 1 ? PanelFlag.eave : 0);
         const wall = k.add({ kind: 'wall', build: style.build, center: place(w, x + bay / 2, floorY + (n + 0.5) * tall, T / 2), half: [bay / 2, tall / 2, T / 2], yaw: w.yaw, storey: n, opening: has ? [-hole.w / 2, top, hole.w / 2, top + hole.h] : null }, { out: accent, in: 'inside', style: has ? hole.style : 'none', flags });
         ids.push(wall); holes.push(hole);
         if (has && filler && hole.style !== 'none') {

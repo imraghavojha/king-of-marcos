@@ -17,7 +17,7 @@ jobs = []
 for c, (lang, d) in ARMY.items():
     for kind, (ts, _) in d.items():
         for i, t in enumerate(ts):
-            for j in range(1 if kind in ('pray', 'work', 'order', 'rally') else 2): jobs.append((f'{c}.{kind}.{i}{j}', lang, t, SPK[c][(i + j * 2 + len(kind)) % len(SPK[c])], .45 if kind == 'pray' else .95))
+            for j in range(1 if kind in ('pray', 'work', 'order', 'rally', 'calm') else 2): jobs.append((f'{c}.{kind}.{i}{j}', lang, t, SPK[c][(i + j * 2 + len(kind)) % len(SPK[c])], {'pray': .45, 'calm': .4}.get(kind, .95)))
 for k, (lang, ts, _) in SPECIAL.items(): jobs += [(f'{k}.{i}', lang, t, (('im_nicola', -1) if 'whisper' in k or 'surgeon' in k else ('am_onyx', 0) if 'looter' in k else ('bm_daniel', -1)), .35 if 'whisper' in k or 'surgeon' in k else .9) for i, t in enumerate(ts)]
 pl = [(f'player.{p}.{k}.{i}', 'en', t, s, .75) for p, s in PLAY.items() for k, ts in PLAYER.items() for i, t in enumerate(ts)]
 spoken = [(id, 'en', t, script.CAST[w][:2], script.CAST[w][2]) for id, (w, t) in script.lines().items()]

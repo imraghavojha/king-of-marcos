@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../../src/sim/index.ts';
+import { hurt, wound } from '../../src/sim/combat.ts';
+import { UNITS } from '../../src/shared/constants.ts';
+import { stepMovement } from '../../src/shared/movement.ts';
+import { Button as B, type UnitId } from '../../src/shared/types.ts';
+import { arena, config } from './arenas.ts';
+import { breakout, house, shieldLine, surrounded } from './fights.ts';
+
+test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
+  for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 65]] as const)
+    for (const players of [1, 2, 4])
+      for (const moves of [false, true]) {
+        const r = surrounded(players, undefined, { difficulty, moves, seconds: 12, seed: 9 + players }),
+          name = JSON.stringify({ difficulty, players, moves, r });
+        assert.ok(r.melee <= melee && r.ranged <= 1, name);
+        assert.ok(r.worstSecond <= cap, name);
+        assert.ok(r.shortestTell >= 0.4, name);
+        assert.equal(r.silent, 0, name);
+        // And yet it is no place to stay. Running helps, but does not end it.
+        assert.ok(r.closedIn >= (moves ? 0.4 : 0.9), name);
+        assert.ok(r.perSecond >= (moves ? 5 : 15), name);
+      }
+});
+test('being closed in: running does not get you out, throwing yourself at them does', () => {
+  for (const seed of [9, 10, 11]) {
+    const run = breakout(false, seed),
+      dive = breakout(true, seed);
+    assert.ok(run[0] < 4 && run[2] < 12, 'run ' + run);
+    assert.ok(dive[2] > 12, 'dive ' + dive);
+  }
+});
+test('no unit hits a player within 0.4 s of raising its arm', () => {
+  for (const unit of UNITS as readonly UnitId[]) {
+    if (unit === 'boss') continue;
+    const at: [number, number, number] = [0, 0, unit === 'cavalry' ? -12 : -1.4],
+      g = new Game(config(5), { capacity: 16, mission: arena({ day: 10, setup: [{ spawn: { unit, at, fixed: true, count: 3 } }] }) }),
+      a = g.s.army;
+    const began = new Int32Array(16).fill(-1);
+    for (let t = 0; t < 400; t++) {
+      g.s.players[0].health = 100;
+      for (let i = 0; i < a.view.count; i++) {
+        const busy = a.wind[i] || a.press[i] || a.special[i];
+        if (!busy) began[i] = -1;
+        else if (began[i] < 0) began[i] = t;
+      }
+      const before = Int32Array.from(began);
+      for (const e of g.tick().events)
+        if (e.type === 'playerHurt') {
+          const who = [...before.keys()].filter((i) => before[i] >= 0 && Math.hypot(a.view.x[i] - e.from[0], a.view.z[i] - e.from[2]) < 0.6);
+          for (const i of who) if (!a.wind[i] && !a.press[i] && !a.special[i]) assert.ok(t - before[i] >= 12, `${unit} after ${t - before[i]} ticks`);
+        }
+    }
+  }
+});
+test('a player can step out of a thrust and dive under a swing, and a hit throws him back', () => {
+  for (const [unit, dodge, hit] of [['spearman', 'none', true], ['spearman', 'side', false], ['manAtArms', 'none', true], ['manAtArms', 'dive', false]] as const) {
+    const g = new Game(config(5), { capacity: 4, mission: arena({ setup: [{ spawn: { unit, at: [0, 0, unit === 'spearman' ? -2.9 : -1.5], fixed: true, yaw: Math.PI } }] }) }),
+      a = g.s.army,
+      p = g.s.players[0];
+    a.delay[0] = 0;
+    while (!a.wind[0]) g.tick();
+    const f = g.s.kit[0].frame;
+    if (dodge === 'side') f.moveX = 1;
+    let thrown = 0;
+    while (a.wind[0]) {
+      if (dodge === 'dive' && a.wind[0] < 9) Object.assign(f, { buttons: B.dive, moveX: 1 });
+      g.tick();
+      thrown = Math.max(thrown, Math.hypot(p.velocity[0], p.velocity[2]));
+    }
+    assert.equal(p.health < 100, hit, unit + ' ' + dodge);
+    if (hit) assert.ok(thrown > 5);
+  }
+});
+test('the limit softens blows, not falls, blasts or vehicles', () => {
+  const g = new Game(config()),
+    p = g.s.players[0];
+  hurt(g, p, 40, [0, 0, 1], false, true);
+  hurt(g, p, 40, [0, 0, 1], false, true);
+  assert.equal(p.health, 55);
+  for (let i = 0; i < 30; i++) g.tick();
+  hurt(g, p, 10, [0, 0, 1], false, true);
+  assert.equal(p.health, 45);
+  hurt(g, p, 500, [0, 0, 1]);
+  assert.equal(p.health, 0);
+});
+test('a man who has hold of a player lets go when he is hurt', () => {
+  const g = new Game(config(5), { capacity: 4, mission: arena({ setup: [{ spawn: { unit: 'levy', at: [0, 0, 1.2], fixed: true } }] }) }),
+    a = g.s.army,
+    p = g.s.players[0];
+  g.tick();
+  const guard = g.s.guards[p.id];
+  for (let t = 0; t < 400 && !guard.held; t++) {
+    p.health = 100;
+    g.tick();
+  }
+  assert.equal(guard.held, 1);
+  g.s.kit[0].frame.moveY = 1;
+  for (let i = 0; i < 4; i++) g.tick();
+  // What the crowd does to him is in the state that clients predict from.
+  const next = stepMovement(p, g.s.kit[0].frame);
+  g.tick();
+  assert.deepEqual(p.position, next.position);
+  assert.ok(Math.hypot(next.position[0], next.position[2]) < 1.2);
+  wound(g, 0, 5, [0, 0, 2], 'melee');
+  g.tick();
+  assert.equal(guard.held, 0);
+});
+test('a shield line forms, steps forward and closes the hole its dead leave', () => {
+  for (const seed of [3, 4, 5]) {
+    const r = shieldLine(seed),
+      name = JSON.stringify(r);
+    assert.equal(r.walls, 1, name);
+    assert.ok(r.formed.gap < 1 && r.formed.uneven < 0.6, name);
+    assert.ok(r.broken.gap > 1.5, name);
+    assert.ok(r.closed.gap < 1 && r.closed.uneven < 0.6, name);
+    assert.ok(r.closed.front > r.formed.front + 1, name);
+  }
+});
+test('a house is entered from more than one side, also through the window', () => {
+  for (const seed of [2, 3, 4]) {
+    const r = house(seed),
+      name = JSON.stringify(r);
+    assert.ok(r.door > 2 && r.window > 1 && r.back > 0, name);
+    assert.equal(r.other, 0, name);
+    assert.ok(r.outside <= 8, name);
+  }
+});

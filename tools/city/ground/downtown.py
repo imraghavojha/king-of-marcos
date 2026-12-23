@@ -111,9 +111,12 @@ def connections(roads):
         if r['class'] not in road_kinds or r['bridge'] or r['tunnel']:continue
         for side in [-1,1]:
             if not sidewalk(r,side):continue
-            path=r['line'].simplify(.07).offset_curve(side*(r['half']+1.035),quad_segs=4)
+            # Carry concrete under the full kerb, including the 19 cm
+            # uncovered at the low end of a return. The carriageway is
+            # drawn last to give it one common, continuous edge.
+            path=r['line'].simplify(.04).offset_curve(side*(r['half']+.89),quad_segs=5)
             for segment in sh.get_parts(path):
-                if segment.length>1:yield segment.buffer(.86,quad_segs=5),9
+                if segment.length>1:yield segment.buffer(1.005,quad_segs=5),9
 
 
 def returns(solids,paint,height):

@@ -8,7 +8,8 @@ const mission = args.mission ?? '04-new-year';
 const session = await open({ query: 'mission=' + mission + '&tier=low', size: '1280x800', kind: 'timing', flags: ['--enable-webgpu-developer-features'] });
 try {
   const { page } = session;
-  await page.waitForFunction(() => document.querySelector('.card')?.style.cursor === 'pointer');
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  await start.waitFor({state:'visible', timeout:120000});
   const idle = () => page.evaluate(async () => {
     const game = window.__game, { ctx } = game, draw = ctx.draw, tick = ctx.snapshot?.tick;
     let draws = 0;
@@ -18,20 +19,25 @@ try {
     return { draws, ticks: ctx.snapshot?.tick - tick };
   });
   const title = await idle();
-  await page.keyboard.press('Space');
+  await start.click();
   await page.waitForTimeout(1200);
   const samples = [];
   for (let t = 0; t < duration; t += 60) {
-    const sample = await page.evaluate(seconds => new Promise(resolve => {
+    const sample = await page.evaluate(seconds => new Promise((resolve, reject) => {
       const { ctx } = window.__game, r = window.__render, draw = ctx.draw;
       const begin = performance.now(), tick = ctx.snapshot.tick, gaps = [], gpu = [], scale = [];
       const p = (list, q) => list.sort((x,y) => x-y)[Math.floor(q * (list.length-1))];
       let last = begin;
+      const deadline = setTimeout(() => {
+        ctx.draw = draw;
+        reject(Error('No complete sample in ' + (seconds + 15) + ' seconds'));
+      }, (seconds + 15) * 1000);
       ctx.draw = () => {
         draw();
         const now = performance.now();
         gaps.push(now-last); last = now; gpu.push(r.gpu.total); scale.push(r.scale);
         if (now-begin < seconds * 1000) return;
+        clearTimeout(deadline);
         ctx.draw = draw;
         resolve({ fps: gaps.length * 1000 / (now-begin), ticks: ctx.snapshot.tick - tick,
           p95: p(gaps,.95), worst: Math.max(...gaps), gpuMedian: p(gpu,.5), scaleMedian: p(scale,.5), scaleMin: p(scale,0) });

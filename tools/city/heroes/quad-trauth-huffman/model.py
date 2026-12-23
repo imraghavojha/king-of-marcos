@@ -1,4 +1,4 @@
-"""Trauth-Huffman Hall, called TRAUTH-HOFFMAN in the game, with the great arch over the way to town.
+"""Trauth-Huffman Hall, with the great arch over the way to town.
 python3 tools/city/heroes/quad-trauth-huffman/model.py
 y points south, toward town. Limestone and tan brick over a dark red brick storey, tiled roofs, an open lantern tower. Exterior and passage only."""
 import math
@@ -32,9 +32,9 @@ for f, z in ((fS, -0.15), (fN, 0.65)):
     giant_arch(kit, f, f.name, C, z, SPRING, HALF, TOP, 0, STONE, rings=5, low=-1.4, doors=False, stone=TRIM, glass=False)
     for tag, u in (("l", C - HALF - 0.35), ("r", C + HALF + 0.35)):
         m = f.mesh(next(p for p in kit.panels if p.name == f"{f.name}.{tag}1")); m.box((u - 0.75, 0, SPRING - 0.55), (u + 0.75, 0.28, SPRING - 0.25), TRIM, "y-"); m.box((u - 0.85, 0, SPRING - 0.25), (u + 0.85, 0.36, SPRING), TRIM, "y-")
-head = next(p for p in kit.panels if p.name == "aS.head"); m = fS.mesh(head); words = "AUCTORITAS GRAVITAS HUMANITAS VARITAS"; R = HALF + 0.72
+head = next(p for p in kit.panels if p.name == "aS.head"); m = fS.mesh(head); words = "AUCTORITAS GRAVITAS HUMANITAS VERITAS"; R = HALF + 0.72
 for i, ch in enumerate(words):
-    a = math.pi - (0.32 + (math.pi - 0.64) * (i + 0.5) / len(words)); m.text(ch, (C + R * math.cos(a), 0.012, SPRING + R * math.sin(a)), 0.33, "paint#8d7d5f@0.2", 0.004, right=(math.sin(a), 0, -math.cos(a)), up=(math.cos(a), 0, math.sin(a)))
+    a = math.pi - (0.32 + (math.pi - 0.64) * (i + 0.5) / len(words)); m.text(ch, (C + R * math.cos(a), 0.012, SPRING + R * math.sin(a)), 0.33, "paint#7d6d50@0.2", 0.004, fit=1.0, font="serif", right=(math.sin(a), 0, -math.cos(a)), up=(math.cos(a), 0, math.sin(a)))
 ring = [(18.4 + HALF * math.cos(math.pi - math.pi * i / 16), SPRING + HALF * math.sin(math.pi * i / 16)) for i in range(17)]
 for j in range(3):
     y0, y1 = 0.6 + j * 3.43, 0.6 + (j + 1) * 3.43; p = kit.slab(f"vault.{j}", 13.4, y0, 23.4, y1, TOP, 0.4, "slab", 2, None, None, inside=False, supports=f"side0.{j}.1,side1.{j}.1"); m = p.mesh((0, 0, 0))
@@ -66,7 +66,7 @@ for k, x in ((0, 10.2), (1, 26.5)):
     for j in range(32): y = -12.9 + j * 0.39; m.box((min(x, x + d * 3.6), y, 4.42), (max(x, x + d * 3.6), y + 0.09, 4.6), WOOD)
     for u in (0.3, 2.9): m.box((x + d * u - 0.1, -13.0, 4.18), (x + d * u + 0.1, -0.6, 4.42), WOOD)
 f = W.facades[0]; q = min((p for p in kit.panels if p.name.startswith("W.e0.1.") and p.kind == "wall"), key=lambda p: abs(p.center[1] + 19.5)); m = f.mesh(q)
-m.text("TRAUTH-HOFFMAN HALL", (4.4, 0.03, 9.35), 0.34, "steel#4a4238@0.2", 0.03, right=(1, 0, 0))
-s.totem(6.0, -17.5, 1.3, 0.0, "TRAUTH-HOFFMAN", ("TESTING CENTER", "ADVISING"))
+m.text("TRAUTH-HUFFMAN HALL", (4.4, 0.0, 9.35), 0.34, "steel#4a4238@0.2", 0.05, right=(1, 0, 0), fit=8.0, font="serif", solid=0.05)
+s.totem(6.0, -17.5, 1.3, 0.0, "TRAUTH-HUFFMAN", ("TESTING CENTER", "ADVISING"))
 kit.place("Trauth-Huffman", "Under the arch", (18.4, 5.5, 0.2), "9 wide, 11 high; the road to town starts here"); kit.place("Trauth-Huffman", "Forecourt", (18.4, -9, 1.6), "between the timber canopies")
 h.finish()

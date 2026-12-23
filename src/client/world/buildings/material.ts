@@ -157,46 +157,83 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     return surface(m, { porosity: 0.7, height: a.a });
   };
 
+  /**
+   * Panes, signs and wire share one mesh. A pane says where it sits in its window: tint holds half width, height and
+   * middle, glow its lower edge, and dirt above 0.85 marks a pane that says so (0.95 and up is a shop). Panes of authored
+   * models carry none of that and get a room of ordinary size.
+   */
   const makeGlass = (fading: boolean) => {
-    const m = new THREE.MeshStandardNodeMaterial(), sign = step(200, vLayer), pick = vInfo.w;
+    const m = new THREE.MeshStandardNodeMaterial(), sign = step(254.5, vLayer), wire = step(253.5, vLayer).mul(sign.oneMinus()), pick = vInfo.w;
     const sheet = texture(signs.map, vec2(vMetre.x.sub(64), vMetre.y.sub(64).clamp(0.04, 0.96).add(float(SignSheet.rows - 1).sub(floor(pick.mul(255).add(0.5)))).div(SignSheet.rows))).r;
-    const seed = fract(pick.mul(255 * 0.618034).add(slotSeed())), other = fract(seed.mul(17.37)), third = fract(seed.mul(41.71));
-    const lit = flat(step(seed, state.b.mul(0.8)));
-    // A box room behind every pane: follow the view ray to the wall it meets.
-    const room = () => {
-      const n = normalWorldGeometry.normalize().toConst(), right = vec3(0, 1, 0).cross(n).normalize().toConst(), view = positionWorld.sub(cameraPosition).normalize().toConst();
-      const d = vec3(view.dot(right), view.y, view.dot(n).negate().max(0.02)).toConst(), o = vec3(vMetre.x.sub(64), vMetre.y.sub(64), 0).toConst();
-      const low = vec3(-2.3, -0.95, 0).toConst(), high = vec3(2.3, 1.85, 4.2).toConst(), far = select(d.greaterThan(0), high, low).sub(o).div(select(d.abs().lessThan(1e-4), vec3(1e-4), d)).toConst();
-      const t = min(far.x, min(far.y, far.z)).toConst(), hit = o.add(d.mul(t)).toConst();
-      const paint = mix(vec3(0.62, 0.56, 0.46), vec3(0.5, 0.54, 0.55), other).toConst(), wood = mix(vec3(0.23, 0.15, 0.09), vec3(0.32, 0.29, 0.25), third);
-      const color = select(far.y.lessThanEqual(t), select(d.y.lessThan(0), wood, vec3(0.72)), paint).toVar();
-      // Something against the back wall: a shelf, a sofa, a door.
-      const back = step(far.z, t).toConst(), w = fract(hit.x.mul(0.43).add(other.mul(3))).toConst();
-      color.assign(mix(color, mix(vec3(0.12, 0.09, 0.07), vec3(0.25, 0.23, 0.26), third), back.mul(step(w, 0.45)).mul(step(hit.y, mix(-0.3, 1.1, third)))));
-      const fall = hit.z.mul(0.22).add(0.35).toConst(), glow = vec2(hit.x, hit.y.sub(1.85)).length().add(hit.z.sub(2).abs().mul(0.5)).mul(0.55).add(0.6).reciprocal().toConst();
-      return { color, day: color.div(fall.mul(fall).mul(3).add(1)), night: color.mul(glow) };
-    };
+    const seed = fract(pick.mul(255 * 0.618034).add(slotSeed())), other = fract(seed.mul(17.37)), third = fract(seed.mul(41.71)), fourth = fract(seed.mul(93.13));
+    const lit = flat(step(seed, state.b.mul(0.8))), sized = step(0.85, vInfo.y), shop = step(0.95, vInfo.y);
+    // Where on the window, in metres: u from its middle, v from its sill.
+    const u = mix(vMetre.x.sub(128), vMetre.x.sub(64), sized), v = mix(vMetre.y.sub(128).add(0.75), vMetre.y.sub(64), sized);
+    const halfW = mix(0.55, vTint.r.mul(3), sized), tall = mix(1.5, vTint.g.mul(4), sized), middle = vTint.b.mul(6).sub(3).mul(sized), low = vInfo.z.mul(3).mul(sized);
+    const dist = positionWorld.sub(cameraPosition).length();
     const picture = () => {
-      const r = room(), slat = fract(vMetre.y.mul(26)).toConst(), flatView = smoothstep(18, 45, positionWorld.sub(cameraPosition).length()).toConst();
-      const kind = third.toConst(), drop = select(kind.lessThan(0.34), 9, select(kind.lessThan(0.62), mix(0.3, 1.1, other), -9)).toConst();
-      const top = fract(other.mul(7.3)).toConst(), blind = step(vMetre.y.sub(64), 9).mul(step(float(1.45).sub(drop), vMetre.y.sub(64))).toConst();
-      const louvre = mix(smoothstep(0.08, 0.3, slat).mul(0.55).add(0.4), 0.78, flatView);
-      return { shade: vec3(0.6, 0.57, 0.5).mul(top.mul(0.3).add(0.75)).mul(louvre), blind, r };
+      const n = normalWorldGeometry.normalize().toConst(), right = vec3(0, 1, 0).cross(n).normalize().toConst(), view = positionWorld.sub(cameraPosition).normalize().toConst();
+      const d = vec3(view.dot(right), view.y, view.dot(n).negate().max(0.02)).toConst(), safe = select(d.abs().lessThan(1e-4), vec3(1e-4), d).toConst(), o = vec3(u, v, 0).toConst(), store = shop.greaterThan(0.5);
+      const boxLow = vec3(-2.6, select(store, -0.45, -0.85), 0).toConst(), boxHigh = vec3(2.6, select(store, 2.75, 1.75), select(store, 6.5, 4)).toConst();
+      const far = select(d.greaterThan(0), boxHigh, boxLow).sub(o).div(safe).toConst(), t = min(far.x, min(far.y, far.z)).toConst(), hit = o.add(d.mul(t)).toConst(), onBack = step(far.z, t).toConst();
+      const paint = mix(mix(vec3(0.66, 0.6, 0.49), vec3(0.52, 0.57, 0.56), step(0.5, other)), vec3(0.6, 0.47, 0.38), step(0.82, other)).toConst(), wood = mix(vec3(0.25, 0.16, 0.1), vec3(0.34, 0.31, 0.27), third).toConst();
+      const color = select(far.y.lessThanEqual(t), select(d.y.lessThan(0), wood, vec3(0.74)), paint).toVar();
+      // Back wall. At home a sofa, a picture and a doorway; in a shop, shelves of goods.
+      const cell = vec2(hit.x.mul(2.6).add(other.mul(9)), hit.y.mul(2.4)).toConst(), item = floor(cell).toConst(), h = fract(item.x.mul(12.9898).add(item.y.mul(78.233)).add(seed.mul(31)).sin().mul(43758.5453)).toConst();
+      const goods = mix(mix(vec3(0.42, 0.12, 0.09), vec3(0.1, 0.22, 0.34), step(0.35, h)), mix(vec3(0.62, 0.5, 0.2), vec3(0.6, 0.58, 0.52), step(0.8, h)), step(0.62, h)).mul(step(0.12, fract(cell.x))).mul(step(0.16, fract(cell.y))).add(0.03).toConst();
+      const sofa = step(hit.y, -0.02).mul(step(hit.x.add(other.mul(2)).sub(1).abs(), 0.95)).toConst(), frameAt = vec2(hit.x.sub(third.mul(2)).add(1), hit.y.sub(0.75)).abs().toConst(), print = step(frameAt.x, 0.34).mul(step(frameAt.y, 0.25)).toConst(), doorway = step(hit.x.add(1.7).sub(third.mul(3)).abs(), 0.42).mul(step(hit.y, 1.15)).toConst();
+      const home = mix(mix(mix(color, vec3(0.09, 0.08, 0.075), doorway), mix(vec3(0.16, 0.19, 0.22), vec3(0.26, 0.15, 0.1), fourth), sofa), mix(vec3(0.55, 0.5, 0.4), vec3(0.14, 0.24, 0.27), other), print).toConst();
+      color.assign(mix(color, select(store, goods, home), onBack));
+      // A low display just inside a shop window, in front of everything else.
+      const near = o.add(d.mul(float(0.7).div(d.z))).toConst(), show = fract(near.x.mul(1.35).add(seed.mul(7))).toConst(), stock = fract(floor(near.x.mul(1.35).add(seed.mul(7))).mul(17.13).sin().mul(4375.8)).toConst();
+      const counter = shop.mul(step(near.y, stock.mul(0.95).add(0.12))).mul(step(show.sub(0.5).abs(), 0.36)).mul(step(0.3, stock)).mul(step(near.x.abs(), 2.5)).toConst();
+      color.assign(mix(color, mix(vec3(0.5, 0.42, 0.3), vec3(0.14, 0.2, 0.26), stock), counter));
+      const deep = mix(hit.z, 0.7, counter).toConst(), fall = deep.mul(0.42).add(0.75).toConst(), bulb = vec2(hit.x, hit.y.sub(boxHigh.y)).length().add(hit.z.sub(2).abs().mul(0.5)).mul(0.5).add(0.65).reciprocal().toConst();
+      // Curtains hang just inside the glass and draw to the sides. Blinds are slats that part when seen at a slant.
+      const hang = o.x.add(d.x.mul(float(0.09).div(d.z))).toConst(), sided = sized.toConst(), reach = halfW.add(middle.abs()).toConst();
+      const kind = third.toConst(), drawn = select(kind.lessThan(0.42), 1, select(kind.lessThan(0.62), mix(0.5, 0.86, other), 0)).toConst(), cloth = step(0.42, kind).mul(shop.oneMinus()).mul(step(reach.mul(select(kind.lessThan(0.8), 0.62, mix(0.04, 0.3, other))), hang.abs())).toConst();
+      const folds = hang.mul(mix(38, 62, other)).sin().mul(0.5).add(0.5).toConst(), fabric = mix(mix(vec3(0.62, 0.58, 0.49), vec3(0.42, 0.2, 0.16), step(0.6, fourth)), vec3(0.24, 0.3, 0.33), step(0.82, fourth)).mul(folds.mul(0.4).add(0.6)).toConst();
+      const down = float(1).sub(v.sub(low).div(tall)).toConst(), blindOn = shop.oneMinus().mul(cloth.oneMinus()).mul(step(down, drawn)).mul(step(kind, 0.62)).toConst(), pitch = v.mul(21).add(d.y.div(d.z).mul(0.6)).toConst(), blur = smoothstep(9, 26, dist).toConst();
+      const slat = mix(smoothstep(0.1, 0.22, fract(pitch)), 0.86, blur).toConst(), slats = vec3(0.66, 0.63, 0.55).mul(fract(pitch).mul(0.3).mul(blur.oneMinus()).add(0.68)).toConst();
+      void sided;
+      const covered = max(blindOn.mul(slat), cloth).toConst(), front = mix(slats, fabric, cloth).toConst();
+      return { inside: color.div(fall.mul(fall)).mul(mix(0.72, 0.95, shop)), front, covered, glow: color.mul(bulb) };
     };
+    /** 1 where dirt gathers: along the putty, in the lower corners, and all over a few neglected panes. */
+    const grime = Fn(() => {
+      const x = u.sub(middle), y = v.sub(low), edge = min(halfW.sub(x.abs()), min(y, tall.sub(y))).toConst(), wob = surfaceNoise(vec2(u, v).mul(0.9).add(seed.mul(5))).toConst();
+      const rim = smoothstep(wob.r.mul(0.07).add(0.035), 0, edge).mul(0.55), corner = smoothstep(0.34, 0.02, y.add(halfW.sub(x.abs()).mul(0.8)).add(wob.g.mul(0.12))).mul(0.5), film = smoothstep(0.86, 1, other).mul(wob.b).mul(0.4);
+      return max(max(rim, corner), film).mul(sized).add(film.mul(sized.oneMinus())).clamp(0, 0.8);
+    });
     m.colorNode = Fn(() => {
       if (fading) dissolve();
-      const p = picture(), plain = mix(p.r.day.mul(0.32), p.shade, p.blind), dust = surfaceNoise(positionWorld.xy.add(positionWorld.z).mul(0.7)).r.mul(0.03);
       If(sign.greaterThan(0.5), () => { Discard(sheet.lessThan(0.42)); });
-      return mix(plain.add(dust), vTint, sign).clamp(0.012, 0.85);
+      If(wire.greaterThan(0.5), () => {
+        // Diamond mesh, two inches across. Far off it thins to a scatter of pixels, so it neither shimmers nor closes up.
+        const a = vMetre.x.add(vMetre.y).div(0.075), b = vMetre.x.sub(vMetre.y).div(0.075), wide = max(dFdx(a).abs().add(dFdy(a).abs()), dFdx(b).abs().add(dFdy(b).abs())).toConst(), line = max(fract(a).sub(0.5).abs(), fract(b).sub(0.5).abs()).toConst();
+        const h = fract(fract(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715))).mul(52.9829189));
+        Discard(select(wide.greaterThan(0.42), h.greaterThan(0.15), line.lessThan(float(0.5).sub(max(0.035, wide.mul(0.55))))));
+      });
+      const p = picture(), pane = mix(p.inside, p.front.mul(0.8), p.covered).toConst();
+      return mix(mix(pane, vec3(0.34, 0.31, 0.26), grime()), vTint, max(sign, wire)).clamp(0.012, 0.85);
     })();
     m.emissiveNode = Fn(() => {
-      const p = picture(), warm = mix(vec3(1, 0.74, 0.46), vec3(0.9, 0.95, 1), step(0.82, other));
-      const inside = mix(p.r.night, p.shade.mul(0.55), p.blind).mul(warm).mul(lit).mul(mix(28, 62, night));
-      return mix(inside, vTint.mul(mix(60, 260, night)).mul(step(0.05, vState.b)), sign);
+      const p = picture(), warm = mix(vec3(1, 0.72, 0.43), vec3(0.88, 0.94, 1), max(step(0.86, other), shop.mul(step(0.5, other))));
+      const room = mix(p.glow, p.front.mul(0.42), p.covered).mul(warm).mul(lit).mul(mix(mix(150, 1100, shop), mix(34, 42, shop), night)).mul(grime().oneMinus());
+      return mix(room, vTint.mul(mix(60, 150, night)).mul(step(0.05, vState.b)).mul(step(0.5, vInfo.z)), sign).mul(wire.oneMinus());
     })();
-    m.roughnessNode = mix(0.045, 0.5, sign); m.metalnessNode = float(0);
-    // Real panes are never quite flat, which is what makes their reflections look like glass.
-    m.normalNode = Fn(() => cameraViewMatrix.transformDirection(normalWorldGeometry.add(surfaceNoise(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y).mul(0.35)).rgb.sub(0.5).mul(0.022)).normalize()))();
+    m.roughnessNode = mix(mix(float(0.05), 0.5, grime()), 0.55, max(sign, wire)); m.metalnessNode = wire.mul(0.6);
+    // Every sheet hangs a little differently, so neighbouring panes catch different pieces of the sky.
+    m.normalNode = Fn(() => {
+      const n = normalWorldGeometry.normalize().toConst(), side = vec3(0, 1, 0).cross(n), own = fract(vec2(middle.mul(3.7).add(seed.mul(19.7)), seed.mul(57.3).add(low.mul(5.1)))).sub(0.5).mul(0.026), ripple = surfaceNoise(vec2(u.mul(0.22).add(seed), v.mul(0.16))).rg.sub(0.5).mul(mix(0.012, 0.004, shop));
+      return cameraViewMatrix.transformDirection(n.add(side.mul(own.x.add(ripple.x))).add(vec3(0, own.y.add(ripple.y), 0)).normalize());
+    })();
+    // The far side of the street stands in the lower half of every reflection. Without it glass mirrors open sky.
+    m.aoNode = Fn(() => {
+      const r = positionWorld.sub(cameraPosition).normalize().reflect(normalWorldGeometry.normalize()).toConst(), round = r.x.atan(r.z).toConst();
+      const roofs = surfaceNoise(vec2(round.mul(0.9), slot.x.mul(0)).add(0.13)).r.mul(0.26).add(surfaceNoise(vec2(round.mul(4.1), 0.7)).g.mul(0.13)).add(0.03);
+      return mix(mix(0.16, 1, smoothstep(roofs.sub(0.02), roofs.add(0.025), r.y)), 1, max(sign, wire));
+    })();
     m.positionNode = position;
     return surface(m, { porosity: 0, snow: 0, puddles: 0 });
   };

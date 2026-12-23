@@ -1,0 +1,82 @@
+import * as THREE from 'three/webgpu';
+import type { Node } from './tsl.ts';
+
+/**
+ * Shows one of every kind of thing while the title card still covers the screen.
+ *
+ * three.js writes and compiles a shader the first time a material meets a new kind of mesh or a new pass. In a fight that is a stutter:
+ * 60 to 1,000 ms on a fast laptop, seconds on a slow one. So everything in the scene, hidden or not, sends a stand-in with the same
+ * geometry and material through the real passes, shrunk to nothing. Things that only appear later are announced with `render.prepare()`.
+ */
+export class Parade {
+  /** True until every kind has been drawn once and the title card is gone. */
+  active = true;
+  /** Kinds drawn so far, and shaders written since the title card opened. */
+  shown = 0;
+  private readonly seen = new Set<string>();
+  private readonly queue: THREE.Object3D[] = [];
+  private readonly group = new THREE.Group();
+  private readonly scene: THREE.Scene;
+  private rest = 0; private pace = 6; private started = 0;
+
+  constructor(scene: THREE.Scene) { this.scene = scene; this.group.name = 'Parade'; this.group.matrixAutoUpdate = false; }
+
+  /** Adds everything below `root` that is of a kind not seen yet. */
+  scan(root: THREE.Object3D): number {
+    let found = 0;
+    root.traverse((o) => {
+      if (o.parent === this.group || !(o as THREE.Mesh).material) return;
+      const kind = kindOf(o as THREE.Mesh);
+      if (this.seen.has(kind)) return;
+      this.seen.add(kind);
+      const twin = standIn(o as THREE.Mesh);
+      if (twin) { this.queue.push(twin); found++; }
+    });
+    return found;
+  }
+
+  /** Before the passes of a frame: puts the next few stand-ins in the scene. False if there is nothing to show. */
+  enter(): boolean {
+    if (this.active && this.rest-- <= 0) { this.rest = 6; this.scan(this.scene); }
+    if (!this.queue.length) return false;
+    // Behind the title a frame may take a while. Later on it may not, so then they come one by one.
+    for (const twin of this.queue.splice(0, this.active ? this.pace : 1)) { this.group.add(twin); this.shown++; }
+    this.scene.add(this.group); this.started = performance.now();
+    return true;
+  }
+  leave(): void {
+    const ms = performance.now() - this.started;
+    this.pace = Math.min(48, Math.max(2, Math.round(this.pace * (ms > 60 ? 0.6 : ms < 30 ? 1.6 : 1))));
+    this.scene.remove(this.group); this.group.clear();
+  }
+  get waiting(): boolean { return this.queue.length > 0; }
+}
+
+/** Two meshes of one kind need the same shaders. */
+function kindOf(o: THREE.Mesh): string {
+  const m = o.material, any = o as unknown as Node, g = o.geometry as THREE.BufferGeometry | undefined;
+  const layout = g ? Object.keys(g.attributes).sort().map((name) => { const a = g.attributes[name] as THREE.BufferAttribute; return `${name}${a.itemSize}${a.normalized ? 'n' : ''}${a.array?.constructor.name}`; }).join() : '';
+  return [(Array.isArray(m) ? m : [m]).map((x) => x.id).join('+'), layout, o.type, any.isInstancedMesh ? `i${any.instanceColor ? 'c' : ''}` : '', any.isSkinnedMesh ? 's' : '', any.isBatchedMesh ? 'b' : '',
+    g && Object.keys(g.morphAttributes).length ? g.id : '', o.receiveShadow ? 'r' : '', o.castShadow ? 'c' : '', o.layers.mask].join('|');
+}
+
+const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0);
+
+function standIn(o: THREE.Mesh): THREE.Object3D | null {
+  const any = o as unknown as Node, m = o.material as THREE.Material;
+  let twin: Node;
+  // These carry their own lists of what to draw. They show themselves, and are in view from the start.
+  if (any.isBatchedMesh || (!any.isInstancedMesh && any.count > 1)) return null;
+  if (any.isInstancedMesh) {
+    twin = new THREE.InstancedMesh(o.geometry, m, 1);
+    twin.instanceMatrix = any.instanceMatrix; twin.instanceColor = any.instanceColor; twin.morphTexture = any.morphTexture; twin.count = 1;
+  } else if (any.isSkinnedMesh) { twin = new THREE.SkinnedMesh(o.geometry, m); if (any.skeleton) twin.bind(any.skeleton, any.bindMatrix); }
+  else if (any.isSprite) twin = new THREE.Sprite(m as unknown as THREE.SpriteMaterial);
+  else if (any.isMesh || any.isLine || any.isPoints) twin = new (o.constructor === THREE.Object3D ? THREE.Mesh : any.isLineSegments ? THREE.LineSegments : any.isLine ? THREE.Line : any.isPoints ? THREE.Points : THREE.Mesh)(o.geometry, m);
+  else return null;
+  if (any.morphTargetInfluences) { twin.morphTargetInfluences = any.morphTargetInfluences; twin.morphTargetDictionary = any.morphTargetDictionary; }
+  twin.name = o.name; twin.userData = o.userData; twin.customDepthMaterial = any.customDepthMaterial;
+  twin.castShadow = o.castShadow; twin.receiveShadow = o.receiveShadow; twin.layers.mask = o.layers.mask; twin.renderOrder = o.renderOrder;
+  twin.frustumCulled = false; twin.matrixAutoUpdate = false; twin.matrix.copy(NOTHING); twin.matrixWorld.copy(NOTHING);
+  return twin;
+}

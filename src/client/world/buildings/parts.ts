@@ -1,7 +1,10 @@
 import type { Panel } from '../../../shared/city.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Context } from './facade.ts';
+import { textureOrigin } from './facade.ts';
 import { PARTS, skinOf, type Part } from './look.ts';
+import { bars, blocked, conduit, gasMeters, hood, louvre, mural, patch, splitUnit, stain } from './walls.ts';
+import { drawFence, drawStrings, drawYard } from './yard.ts';
 import { Frame, MeshSink, box, hex, layerOf, polygon, tube, type Look } from './mesh.ts';
 
 const steel: Look = { layer: layerOf('steel'), tint: hex('#9a9c9a'), dirt: 0.4 };
@@ -15,6 +18,7 @@ export function addPart(solid: MeshSink, glass: MeshSink, f: Frame, panel: Panel
   const at = (dx: number, dy: number, dz: number): Vec3 => [x + dx, y + dy, z + dz];
   // Fittings on a tilted roof stand upright.
   const upright = new Frame(f.point(x, y, z), panel.yaw);
+  const wallOf = (): Look => c.skins[c.meta[p[1] * 4]] ?? steel;
   switch (PARTS[kind]) {
     case 'gutter':
       if (far) box(solid, f, at(-a / 2, -0.02, -0.1), at(a / 2, 0.1, 0), look);
@@ -142,6 +146,33 @@ export function addPart(solid: MeshSink, glass: MeshSink, f: Frame, panel: Panel
       }
       break;
     }
+    case 'stain': if (!far) stain(solid, f, panel, x, y, z, a, b, d, wallOf(), c.look.hero ? [64, 64] : textureOrigin(c, panel), p[1] * 31 + Math.round(x * 100), Boolean(c.look.hero)); break;
+    case 'patch': if (!far || a * b > 1.2) patch(solid, f, panel, x, y, z, a, b, { ...look, dirt: 0.6 }, textureOrigin(c, panel), d); break;
+    case 'blocked': {
+      // Bricked up with whatever was cheap that year: close to the wall, never quite the same.
+      const wall = wallOf(), k = 0.8 + ((p[1] * 37) % 40) / 100;
+      blocked(solid, f, x, y, z, a, b, d > 0, { ...wall, layer: wall.layer === layerOf('stucco') ? layerOf('block') : wall.layer, tint: [wall.tint[0] * k, wall.tint[1] * k * 0.98, wall.tint[2] * k * 0.96] }, c.skins[skinOf('trim')] ?? steel, [textureOrigin(c, panel)[0] + 0.31, textureOrigin(c, panel)[1] + 0.13]);
+      break;
+    }
+    case 'louvre': louvre(solid, f, x, y, z, a, b, look, far); break;
+    case 'conduit': if (!far) conduit(solid, f, x, y, z, a, b, d); break;
+    case 'gasMeters': if (!far) gasMeters(solid, f, x, y, z, a, b, d); break;
+    case 'splitUnit': splitUnit(solid, f, x, y, z, a, b, d, far); break;
+    case 'hood': if (!far) hood(solid, f, x, y, z, a, d, look); break;
+    case 'bars': if (!far) bars(solid, f, x, y, z, a, b); break;
+    case 'mural': mural(solid, f, panel, x, y, z, a, b, d, wallOf()); break;
+    case 'ghost': {
+      // Lettering painted for a shop long gone, nearly the colour of the wall by now.
+      const row = c.look.texts[text], wall = wallOf(), x0 = Math.max(x - a / 2, -panel.half[0]), x1 = Math.min(x + a / 2, panel.half[0]);
+      if (row === undefined || x1 - x0 < 0.05) break;
+      const u = (s: number) => (x + a / 2 - s) / a, pale = hex('#e6dcc4');
+      polygon(glass, f, [[x1, y - b / 2, z - 0.006], [x0, y - b / 2, z - 0.006], [x0, y + b / 2, z - 0.006], [x1, y + b / 2, z - 0.006]], [0, 0, -1],
+        { layer: LETTER_LAYER, tint: [0, 1, 2].map((i) => wall.tint[i] * 0.52 + pale[i] * 0.48) as unknown as Look['tint'], seed: signRow(row) }, [[u(x1), 0], [u(x0), 0], [u(x0), 1], [u(x1), 1]]);
+      break;
+    }
+    case 'fence': drawFence(solid, glass, f, panel, a, b > 0, d, c.skins[skinOf('trim')] ?? steel, c.look.seed + p[1] * 97, far); break;
+    case 'yard': drawYard(solid, glass, f, panel, a, b, c.skins[skinOf('trim')] ?? steel, far); break;
+    case 'strings': drawStrings(solid, f, x, y, z, a, d, far); break;
     case 'netting':
       box(solid, f, at(-a / 2, b / 2 - 0.04, -0.03), at(a / 2, b / 2, 0.03), steel);
       box(solid, f, at(-a / 2, -b / 2, -0.012), at(a / 2, b / 2 - 0.04, 0.012), orange);
@@ -158,7 +189,7 @@ function letters(glass: MeshSink, f: Frame, at: Vec3, w: number, h: number, c: C
   const row = c.look.texts[text];
   if (row === undefined) return;
   polygon(glass, f, [[at[0] + w / 2, at[1] - h / 2, at[2]], [at[0] - w / 2, at[1] - h / 2, at[2]], [at[0] - w / 2, at[1] + h / 2, at[2]], [at[0] + w / 2, at[1] + h / 2, at[2]]], [0, 0, -1],
-    { layer: LETTER_LAYER, tint: hex('#f2ecdc'), seed: signRow(row) }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    { layer: LETTER_LAYER, tint: hex('#f2ecdc'), seed: signRow(row), glow: 1 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
 }
 
 /** Rows handed out while meshing. The page fills the sheet when it sees a new one. */

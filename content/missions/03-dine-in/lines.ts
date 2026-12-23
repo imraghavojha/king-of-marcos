@@ -1,4 +1,6 @@
 export const lines = {
+  tray: { speaker: 'cook', line: 'Start at the far end.' },
+  return: { speaker: 'raghav', line: 'He counted us in.' },
   sole: { speaker: 'cobbler', line: 'Would you hold this?' },
   gift: { speaker: 'cobbler', line: 'Keep the awl.' },
   cold: { speaker: 'aadin', line: 'Somebody’s in there.' },
@@ -14,5 +16,8 @@ export const lines = {
   hoist: { speaker: 'cook', line: 'The winch. By the cooler.' },
   spill: { speaker: 'cook', line: 'Wait till he’s beside it.' },
   rack: { speaker: 'dhruv', line: 'Bring him into the kitchen.' },
+  quiet: { speaker: 'dhruv', line: 'Where did everybody go?' },
+  truce: { speaker: 'marshal', line: 'You broke bread, and then you broke his arm.' },
+  bag: { speaker: 'marshal', line: 'Leave the bag. The king wants them clean.' },
   order: { speaker: 'quartermaster', line: 'Mind the flour.' },
 };

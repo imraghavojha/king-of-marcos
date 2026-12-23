@@ -1,4 +1,4 @@
-"""Centennial Hall, called CENTENNIEL in the game. python3 tools/city/heroes/quad-centennial/model.py
+"""Centennial Hall. python3 tools/city/heroes/quad-centennial/model.py
 y points north; the Quad front is at -y. Tan brick, broad dark blue windows and a deep cornice, with the fan-shaped teaching theatre
 behind. The LBJ-circle panorama shows this front; the arched street view in the reference folder is Flowers. Exterior, plus a lobby."""
 import sys
@@ -31,6 +31,6 @@ s.pad(-17.0, -37.6, -9.8, -36.2, L[0] - 0.02, 1.6); s.steps((-13.35, -40.7, 2.6)
 for x in (-14.9, -11.8): s.pipe_rail((x, -37.7, L[0]), (x, -40.6, 2.75), 1.5, 0.95, square=True)
 b.partition("lobby.n", (-17.3, -24.5), (-3.0, -24.5), L[0], 7.9, 0, [{"at": 4.0, "wide": 1.1, "high": 2.3, "leaf": "shut"}, {"at": 9.5, "wide": 1.1, "high": 2.3, "leaf": "shut"}]); b.partition("lobby.e", (-3.0, -34.9), (-3.0, -24.5), L[0], 7.9, 0, [{"at": 5.0, "wide": 1.1, "high": 2.3, "leaf": "shut"}])
 b.solid("lobby.desk", -9.0, -28.0, -6.0, -27.2, L[0], L[0] + 1.1, 0, "planks#6d4a2e@0.1", top="granite#6d665c@0.1"); [b.lamp(x, y, 7.9, circuit="centennial", candela=1500, radius=9) for x, y in ((-14.5, -31), (-8, -28))]
-s.totem(-3.2, -41.0, 4.2, 0.0, "CENTENNIEL HALL", ("SOCIAL WORK", "TEACHING THEATRE")); kit.light((-13.35, -37.2, 7.6), "#ffd7a1", 1700, 14, "walk")
+s.totem(-3.2, -41.0, 4.2, 0.0, "CENTENNIAL HALL", ("SOCIAL WORK", "TEACHING THEATRE")); kit.light((-13.35, -37.2, 7.6), "#ffd7a1", 1700, 14, "walk")
 kit.place("Centennial", "Foot of the steps", (-13.3, -41.5, 2.6)); kit.place("Centennial", "Lobby behind the arch", (-13, -30, L[0]), "one way in and out; inner doors are breakable but lead nowhere yet")
 h.finish()

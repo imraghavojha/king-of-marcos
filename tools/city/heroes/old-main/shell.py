@@ -110,6 +110,9 @@ def inner_wall(kit, f, p, s0, s1, z0, z1, arch=None, sill=None, wainscot=True, f
     """The room side of an outer wall: plaster, beadboard with its red-brown rail, and a moulded window casing."""
     m = f.mesh(p, True); y = -T
     floor = z0 if floor is None else floor
+    # Where the building turns inwards, the plaster runs on by the wall's thickness to meet the next wall's.
+    if s0 < 1e-6 and f.mitre0 < 0: s0 -= T
+    if s1 > f.length - 1e-6 and f.mitre1 < 0: s1 += T
     # A plain back sheet in the outdoor mesh. Shadows are drawn from back faces, so without it the sun shines through.
     back = f.mesh(p); half = arch.half if arch else 0
     for a, b, c, d in ([(s0, s1, p.center[2] - p.props["size"][1] / 2, p.center[2] + p.props["size"][1] / 2)] if not arch else
@@ -326,7 +329,7 @@ def gable(kit, f, centre, half, base, apex, storey, ring_z=16.24, louvre=False, 
         pieces.append(f.panel(f"{name}.{tag}", s0, s1, z0, z1, "brick", 0.4, storey, out=out, opening=opening, outline=ring))
     left, right, mid = pieces
     pts = arch.at()
-    marks = sorted({round(v, 4) for v in [centre - half, centre - joint, centre + joint, centre + half, *[q[0] for q in pts]]})
+    marks = sorted({round(v, 4) for v in [centre - half, centre - joint, centre - pair, centre + pair, centre + joint, centre + half, *[q[0] for q in pts]]})
     head = lambda s: next((a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]) for a, b in zip(pts, pts[1:]) if a[0] - 1e-6 <= s <= b[0] + 1e-6 and b[0] - a[0] > 1e-9), foot)
     for a, b in zip(marks, marks[1:]):
         c = (a + b) / 2
@@ -378,6 +381,11 @@ def gable(kit, f, centre, half, base, apex, storey, ring_z=16.24, louvre=False, 
     # The pair: sashes, or cream louvres on the Quad side.
     p = f.panel(f"{name}.w", centre - pair, centre + pair, low, high, "woodDoor" if louvre else "glass", 0.1, storey, kind="window", out=out - 0.14)
     w = f.mesh(p); y -= 0.02
+    lining, back = "lumber#93714c", out - 0.40  # the attic side of the opening
+    m.box((centre - 0.12, back + 0.05, low), (centre + 0.12, y, high), lining, "z- z+ y+")
+    for s, n in ((centre - pair, 1), (centre + pair, -1)): m.quad((s, back, low), (s, y + 0.1, low), (s, y + 0.1, high), (s, back, high), lining, (n, 0, 0))
+    for zz, n in ((low, 1), (high, -1)): m.quad((centre - pair, back, zz), (centre + pair, back, zz), (centre + pair, y + 0.1, zz), (centre - pair, y + 0.1, zz), lining, (0, 0, n))
+    m.quad((centre - pair, back, foot), (centre + pair, back, foot), (centre + pair, back, low), (centre - pair, back, low), lining, (0, -1, 0))
     for k in (-1, 1):
         a, b = sorted((centre + k * 0.12, centre + k * pair))
         w.band([(a, low), (a, high), (b, high), (b, low)], [(a + 0.05, low + 0.05), (a + 0.05, high - 0.05), (b - 0.05, high - 0.05), (b - 0.05, low + 0.05)], y - 0.07, y, CREAM, back=True)
@@ -530,8 +538,8 @@ def shell(kit):
     slab = next(p for p in kit.panels if p.name == "SW.base.2")
     m = f.mesh(slab); s0 = f.length - 1.45
     m.box((s0, 0.10, -0.30), (s0 + 1.15, 0.125, 0.27), "slate#5d6663@0.3", "y-")
-    for i, (line, h) in enumerate((("OLD MAID", 0.075), ("1903", 0.06), ("E NORTHCRAFT ARCHITECT", 0.036), ("FISCHER & LAMBIE BUILDERS", 0.036))):
-        m.text(line, (s0 + 0.575, 0.126, 0.14 - i * 0.115), h, "stucco#c9c6ba", 0.002, right=(-1, 0, 0))
+    for i, (line, h) in enumerate((("OLD MAIN", 0.085), ("1903", 0.07), ("E. NORTHCRAFT, ARCHITECT", 0.045), ("FISCHER & LAMBIE, BUILDERS", 0.045))):
+        m.text(line, (s0 + 0.575, 0.126, 0.14 - i * 0.115), h, "stucco#c9c6ba", 0.002, right=(-1, 0, 0), fit=1.15, font="serif")
     f = fronts["NW"] = F("NW", (XW, -YN), (XP, -YN), 1, 1); foundation(kit, f); pavilion_bays(kit, f, 0, f.length, True, blinds=(0.6, 0.4, 0.6, 0.5, 0.8, 0.5))
     f = fronts["NE"] = F("NE", (-XP, -YN), (-XW, -YN), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, False, blinds=(0.4, 0.7, 0.4, 0.6, 0.4, 0.8))
     # Returns between the pavilions and the recessed walls, one window on each floor.

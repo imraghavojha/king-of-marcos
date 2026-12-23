@@ -29,7 +29,8 @@ test('nothing floats: every piece reaches the ground', () => {
     assert.ok(reach.every(Boolean), `${label(s)} has a piece with no path to the ground`);
     // On a steep site the slab can be well above the lowest ground, so compare with the slab, at the piece's lowest corner.
     const slab = Math.max(s.b.min[1] + 1, ...s.b.panels.filter((p) => p.kind === 'floor' && p.storey === 0).map((p) => p.center[1] + p.half[1]));
-    for (const p of s.b.panels) if (!p.supports.length) assert.ok(p.center[1] - p.half[1] * Math.cos(p.pitch) - Math.abs(p.half[2] * Math.sin(p.pitch)) < slab + 0.3, `${label(s)}: a ${p.kind} stands on air`);
+    // Fences and yard things follow the hill, not the slab. lots.test.ts holds them against the real ground.
+    for (const p of s.b.panels) if (!p.supports.length && p.kind !== 'rail') assert.ok(p.center[1] - p.half[1] * Math.cos(p.pitch) - Math.abs(p.half[2] * Math.sin(p.pitch)) < slab + 0.3, `${label(s)}: a ${p.kind} stands on air`);
   }
 });
 

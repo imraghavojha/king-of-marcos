@@ -5,7 +5,7 @@ import base64,json,sys
 out=Path('refs/shots/combat/fourth')
 out.mkdir(exist_ok=True,parents=True)
 for tag in sys.argv[1:]:
-    q='only=render,characters,combat'+(',vehicles&parked=0' if tag=='extra' else '')+'&hour=14&tier=low&res=640x360&strip='+tag
+    q='only=render,characters,combat'+(',vehicles&parked=0' if tag in ('extra','car') else '')+'&hour=14&tier=low&res=640x360&strip='+tag
     cmd=['node','tools/bench/shot.mjs','--query',q,'--size','640x360','--eval','src/client/combat/bake/strips.js','--wait','10']
     proc=sp.Popen(cmd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
     with (out/(tag+'.log')).open('w') as log:

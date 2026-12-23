@@ -1,4 +1,6 @@
 import { heightPacking } from '../../shared/height-pack.ts';
+import { columns } from '../../shared/columns.ts';
+import { releaseBytes } from './bytes.ts';
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from './context.ts';
 import { MANIFEST_URL, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
@@ -146,10 +148,23 @@ class Reader {
     if (!entry) throw new Error(`Missing asset ${path}`);
     if (!this.mine.has(entry.s)) console.warn(`${path} is not in this tier's download. Fix tools/pack/packs.json, or it will be missing offline.`);
     const stored = await this.stored(entry.s, entry.o, entry.n);
-    const raw = entry.z === undefined ? stored : await new Response(new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    return entry.heightDelta ? heightPacking(raw, true) : raw;
+    let raw = stored;
+    if (entry.z !== undefined) {
+      const compressed = new Blob([stored]);
+      releaseBytes(stored);
+      raw = await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }
+    if (!entry.heightDelta && !entry.stride) return raw;
+    const decoded = entry.stride ? columns(raw, entry.stride, true) : heightPacking(raw, true);
+    releaseBytes(raw);
+    return decoded;
   }
-  async json<T>(path: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await this.buffer(path))); }
+  async json<T>(path: string): Promise<T> {
+    const bytes = await this.buffer(path);
+    const text = new TextDecoder().decode(bytes);
+    releaseBytes(bytes);
+    return JSON.parse(text);
+  }
 
   private async stored(shard: number, offset: number, length: number) {
     const get = async () => {

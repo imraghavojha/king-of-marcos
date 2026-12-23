@@ -7,7 +7,7 @@ export interface PlantData { variants: Variant[]; bark: THREE.BufferGeometry; le
 /** 8 floats per plant: x, y, z, rotation, width scale, height scale, seed, variant. The first `trees` rows are trees. */
 export interface Instances { count: number; trees: number; data: Float32Array }
 /** Ground cover at 1 m: low 3 bits are the kind, high 5 bits the density. */
-export interface Cover { width: number; height: number; x: number; z: number; cells: Uint8Array }
+export interface Cover { width: number; height: number; x: number; z: number; cells: Uint8Array; /** How each square metre is kept: 2 bits of height (0 worn bare, 1 mown, 2 long, 3 never mown), 3 of green, 3 of tone. */ yard: Uint8Array }
 
 const PATH = 'vegetation/';
 async function unzip(ctx: ClientContext, name: string): Promise<ArrayBuffer> {
@@ -42,7 +42,7 @@ export async function loadInstances(ctx: ClientContext): Promise<Instances> {
 
 export async function loadCover(ctx: ClientContext): Promise<Cover> {
   const b = await unzip(ctx, 'cover.bin'), [, width, height] = new Uint32Array(b, 0, 4), [x, z] = new Float32Array(b, 16, 2);
-  return { width, height, x, z, cells: new Uint8Array(b, 24) };
+  return { width, height, x, z, cells: new Uint8Array(b, 24, width * height), yard: new Uint8Array(b, 24 + width * height) };
 }
 
 const FORMAT: Record<number, THREE.CompressedPixelFormat> = { 1: THREE.RGB_S3TC_DXT1_Format, 3: THREE.RGBA_S3TC_DXT5_Format, 5: THREE.RED_GREEN_RGTC2_Format };

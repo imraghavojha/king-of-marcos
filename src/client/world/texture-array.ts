@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import type { AssetStore } from '../core/context.ts';
-import { releaseBytes } from './immutable.ts';
+import { nextUpload, releaseBytes } from '../core/bytes.ts';
 import { expand512 } from './terrain/fallback.ts';
 
 /** These immutable arrays are never sampled by the CPU after upload. Keep
@@ -10,6 +10,10 @@ export function releasePixels(texture: T.Texture) {
     for (const level of texture.mipmaps as {data?: Uint8Array | null}[]) { releaseBytes(level.data?.buffer); level.data = null; }
     const image = texture.image as { data?: ArrayBufferView | null };
     if (image?.data) { releaseBytes(image.data.buffer); image.data = null; }
+    if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) {
+      texture.image = { width: image.width, height: image.height };
+      image.close();
+    }
     if (typeof HTMLCanvasElement !== 'undefined' && image instanceof HTMLCanvasElement) {
       texture.image = { width: image.width, height: image.height };
       image.width = image.height = 0;
@@ -45,6 +49,7 @@ export async function loadArray(assets: AssetStore, full: string, small: string,
   releasePixels(map);
   if (preview) void assets.afterStart!.then(async () => {
     const levels = mips(await assets.buffer(full), size, layers);
+    await nextUpload();
     // A texture cannot change dimensions in place. Dispose its GPU allocation
     // while keeping the object and therefore the existing TSL bindings.
     map.dispose();

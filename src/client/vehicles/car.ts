@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Quat, Vec3, VehicleId, VehicleState } from '../../shared/types.ts';
 import { HEALTH, LOCK, RIDE } from './handling.ts';
 import type { Model } from './library.ts';
-import { GONE, LIVE } from './material.ts';
+import { GONE, LIVE, WOUND } from './material.ts';
 import { HERO_PAINT, linear, random, type Finish } from './paint.ts';
 import type { Pool } from './pool.ts';
 import { Spring } from './spring.ts';
@@ -27,6 +27,8 @@ export class Car {
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
   private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
   private readonly heave = new Spring(); private readonly pitch = new Spring(); private readonly roll = new Spring(); private readonly lateral = new Spring(); private readonly dive = new Spring();
+  /** Seconds each window stays down, and how far down it is. */
+  private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
   private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; private readonly push = new THREE.Vector3(); private fresh = true; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
   private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[];
@@ -35,7 +37,7 @@ export class Car {
     this.pool = pool; this.model = model; this.kind = kind as SpecId; this.id = id; this.spec = SPECS[this.kind]; this.row = pool.take(model.name);
     const count = model.parts.length, rnd = random(id * 31 + nth), paints = HERO_PAINT[kind] ?? HERO_PAINT.sedan;
     this.finish = paints[nth % paints.length]; this.plate = Math.floor(rnd() * 16); this.dust = 0.25 + rnd() * 0.25;
-    this.state = new Float32Array(count * 4); this.swing = new Float32Array(count); this.wanted = new Float32Array(count); this.held = Array(count).fill(0);
+    this.state = new Float32Array(count * 4); this.swing = new Float32Array(count); this.wanted = new Float32Array(count); this.held = Array(count).fill(0); this.winding = Array(count).fill(0); this.wound = Array(count).fill(0);
     this.wheels = this.spec.wheels; this.wheelPart = this.wheels.map((k) => model.part.get(k.name) ?? -1);
     this.drop = this.wheels.map(() => 0); this.turned = this.wheels.map(() => 0); this.flat = this.wheels.map(() => 0); this.wheelSpin = this.wheels.map(() => 0);
     this.parts = model.parts.map(() => new THREE.Matrix4());
@@ -44,6 +46,12 @@ export class Car {
 
   part(name: string): number { return this.model.part.get(name) ?? -1; }
   open(name: string, wide: boolean): void { const p = this.part(name); if (p >= 0) this.wanted[p] = wide ? 1.12 : 0; }
+  carries(player: number): boolean { return this.riders?.includes(player) ?? false; }
+  /** Someone in this seat shoots or aims, so their window goes down for a while. */
+  lower(player: number): void {
+    const seat = this.riders ? this.riders.indexOf(player) : -1, door = seat > 0 ? this.spec.seats[seat]?.door : null; if (!door) return;
+    const p = this.model.parent.findIndex((leader, i) => leader === this.part(door) && this.model.parts[i].kind === 'glass'); if (p >= 0) this.winding[p] = 5;
+  }
   /** Doors swing for whoever gets in or out, then shut behind them. */
   private board(now: readonly number[], dt: number): void {
     const { riders, spec } = this;
@@ -168,6 +176,11 @@ export class Car {
       else old.copyWithin(o + 12, o, o + 12);
       for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) old[o + k * 4 + j] = e[k + j * 4];
       for (let j = 0; j < 4; j++) old[o + 24 + j] = this.state[i * 4 + j];
+      const pane = model.panes.get(i);
+      if (pane && this.state[i * 4] < GONE && (this.winding[i] > 0 || this.wound[i] > 0)) {
+        this.winding[i] -= dt; this.wound[i] = clamp(this.wound[i] + (this.winding[i] > 0 ? dt / 0.55 : -dt / 1.1), 0, 1);
+        if (this.wound[i] > 0) old[o + 24] += Math.max(1, Math.round((pane[1] - (pane[1] - pane[0] - 0.03) * this.wound[i]) / WOUND));
+      }
     }
     const lit = this.engine && around.night > 0.4 ? 1 : 0, [paint, second, metallic, fade, rust] = this.finish;
     this.blink = Math.abs(this.steer) > 0.7 && this.engine && Math.abs(this.speed) < 9 ? this.blink + dt : 0;

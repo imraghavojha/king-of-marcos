@@ -2,7 +2,7 @@
 from pathlib import Path
 import numpy as np
 import os,shutil
-src=Path('refs/shots/terrain/v4/built')
+src=Path(os.environ.get('GROUND_OUT','refs/shots/terrain/v4/built'))
 dst=Path('assets/built/city/ground')
 for p in sorted(src.iterdir(),key=lambda f:f.name=='height.bin'):
     target=dst/p.name

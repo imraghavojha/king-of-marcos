@@ -1,5 +1,8 @@
+import { panelContact, splash, contactSound } from './land.ts';
+import { clamp01, floorAt, type DeathMotion } from './impact.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
+import { PartFlag } from './outfit.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Crowd } from './crowd.ts';
 import { BONES } from './data.ts';
@@ -58,6 +61,8 @@ const restTurn = new Quaternion(),
   vertical = new Vector3(0, 1, 0);
 const cell = (x: number, z: number) => Math.floor(x * 3) * 65536 + Math.floor(z * 3);
 
+const trunk = [0, 3, 5];
+const closest = (a: Man, b: Man) => a.distance - b.distance;
 class Fall {
   man?: Man;
   private start = vectors();
@@ -69,41 +74,63 @@ class Fall {
   private matrices = new Float32Array(BONES * 12);
   private floor = new Float32Array(BONES);
   private time = 0;
+  private quiet = 0;
+
+  private sounded = 0;
+  private water = false;
+  private motion!: DeathMotion;
+  private contacted = new Uint8Array(BONES);
+  private shoulder = new Vector3();
+  private nowShoulder = new Vector3();
+  private chestTurn = new Quaternion();
+  private grounded = 0;
   private due = 0;
   private limb = -1;
-  begin(m: Man, rig: Rig, time: number, impulse: Vec3, sever: boolean) {
+  begin(m: Man, rig: Rig, time: number, motion: DeathMotion) {
     this.man = m;
     this.time = this.due = 0;
-    this.limb = sever ? (m.id % 2 ? 21 : 25) : -1;
+    this.motion = motion;
+    this.sounded = this.quiet = 0;
+    this.water = false;
+    this.grounded = 0;
+    this.limb = motion.sever ? (motion.struck === 21 || motion.struck === 25 ? motion.struck : m.id % 2 ? 21 : 25) : -1;
     rig.sample(m, time);
     for (let i = 0; i < BONES; i++) {
       this.start[i].copy(rig.p[i]);
       this.initial[i].copy(rig.q[i]);
       this.p[i].copy(rig.p[i]);
       this.turn[i].identity();
-      const kick = i === this.limb ? 1.65 : i === 30 || i === 31 ? 1.15 : 0.65;
-      const speed = Math.min(1, 7 / Math.max(1, Math.hypot(...impulse)));
-      v.fromArray(impulse).multiplyScalar(kick * speed);
-      v.z += Math.cos(m.yaw) * (0.25 + this.p[i].y - m.position[1]) * 0.55;
-      v.x += Math.sin(m.yaw) * (0.25 + this.p[i].y - m.position[1]) * 0.55;
-      const recoil = m.recoil;
-      if (recoil.active > 0) {
-        const side =
-          i === 7 || i === 8 || i === 9 || i === 20 || i === 21 || i === 22
-            ? -1
-            : i === 14 || i === 15 || i === 16 || i === 24 || i === 25 || i === 26
-              ? 1
-              : 0;
-        const torque = side * recoil.spin * (i === 7 || i === 14 ? 0.18 : 0.1);
-        const snap = i === 5 ? recoil.neckSpeed * 0.24 : 0;
-        v.x += Math.sin(m.yaw) * (snap + torque);
-        v.z += Math.cos(m.yaw) * (snap + torque);
-        v.y -= recoil.buckle * (i === 0 || i === 20 || i === 24 ? 0.46 : 0.09);
+      const { vx, vy, vz, dx, dz, spin, pitch, random, struck } = motion;
+      // v = vCentre + angularVelocity × (joint - centre). The feet trail
+      // the hit while the shoulders rotate around the mass of the pelvis.
+      const pivot = rig.p[0],
+        h = this.p[i].y - pivot.y - 0.09;
+      const x = this.p[i].x - pivot.x,
+        z = this.p[i].z - pivot.z;
+      const whip = (i === struck ? 1.04 : i === 5 || i === 16 || i === 9 ? 0.43 : 0) * (motion.heavy ? 0.72 : 1) * motion.transfer;
+      const twist = spin * (motion.blast ? 1.3 : 1);
+      v.set(vx + dx * (pitch * h + whip) + twist * z, vy - pitch * (dx * x + dz * z), vz + dz * (pitch * h + whip) - twist * x);
+      if (motion.roll) {
+        v.x += dz * motion.roll * h;
+        v.z -= dx * motion.roll * h;
+        v.y -= motion.roll * (dz * x - dx * z);
       }
-      if (i === 30 || i === 31) v.x += i === 30 ? 1.8 : -1.8;
+      if (motion.struck === 21 || motion.struck === 25) {
+        if (i === struck || i === struck + 1) v.multiplyScalar(-0.32);
+        else if (i === 0) v.y -= 1.05;
+      }
+      if (i === 9 || i === 16) v.y += 0.5 + random * 2.3;
+      if (i === 30 || i === 31) {
+        v.multiplyScalar(i === 30 ? 0.81 : 0.6);
+        v.x += (i === 30 ? 1 : -1) * (1 + random * 1.5) * Math.cos(m.yaw);
+        v.z -= (i === 30 ? 1 : -1) * (1 + random * 1.5) * Math.sin(m.yaw);
+        v.y += i === 30 ? 2.8 : 1.5;
+      }
+      if (i === this.limb) v.multiplyScalar(1.34);
       this.prev[i].copy(this.p[i]).addScaledVector(v, -step);
     }
     for (let i = 0; i < links.length; i++) this.lengths[i] = this.p[links[i][0]].distanceTo(this.p[links[i][1]]);
+    this.shoulder.subVectors(this.start[14], this.start[7]).normalize();
     m.physics = true;
     if (this.limb >= 0) {
       // Omit the mixed triangles at the knee. Vertices below it stay bound to the detached calf.
@@ -116,72 +143,164 @@ class Fall {
       stamp[58] = 0.19;
     }
   }
+  collide(other: Fall) {
+    if (this.p[0].distanceToSquared(other.p[0]) > 2.56) return;
+    for (const i of trunk)
+      for (const k of trunk) {
+        const a = this.p[i],
+          b = other.p[k],
+          d2 = a.distanceToSquared(b);
+        if (d2 >= 0.14 || d2 < 1e-7) continue;
+        const d = Math.sqrt(d2),
+          depth = (i === 5 || k === 5 ? 0.283 : 0.37) - d;
+        if (depth <= 0) continue;
+        const weight = this.motion.heavy === other.motion.heavy ? 0.5 : this.motion.heavy ? 0.36 : 0.64;
+        delta.subVectors(a, b).multiplyScalar(Math.min(0.046, depth * 0.6) / d);
+        a.addScaledVector(delta, weight);
+        b.addScaledVector(delta, weight - 1);
+        this.prev[i].addScaledVector(delta, 0.75 * weight);
+        other.prev[k].addScaledVector(delta, 0.75 * (weight - 1));
+      }
+  }
   advance(dt: number, ctx: ClientContext, c: Crowd, rig: Rig, pile: Map<number, number>) {
     const m = this.man;
     if (!m) return;
-    if (m.alive && this.time > 0.15) {
+    if ((m.alive && this.time > 0.15) || (c.outfits && c.outfits[m.slot] !== m.outfit)) {
       m.physics = false;
       this.man = undefined;
       return;
     }
     const p = this.p,
       h = m.outfit.look.height;
-    this.due += Math.min(0.067, dt);
-    for (let j = 0; j < points.length; j++) {
-      const i = points[j],
-        a = p[i],
-        ground = ctx.world.groundHeight(a.x, a.z);
-      const base = Math.abs(ground - m.position[1]) < 1.15 ? ground : m.position[1],
-        top = pile.get(cell(a.x, a.z)) ?? -Infinity;
-      this.floor[i] = Math.max(base, top > base + 0.75 ? base : top) + radius[j] * h;
-    }
+    const hit = this.motion;
+    this.due += Math.min(0.1, dt);
+    const wet = hit.wet;
+    const world = ctx.level?.world;
     while (this.due >= step) {
       this.due -= step;
       this.time += step;
-      for (const i of points) {
-        const a = p[i],
-          old = this.prev[i];
-        delta.subVectors(a, old).multiplyScalar(0.989);
+      const holding = this.time < hit.delay,
+        progress = holding ? this.time / hit.delay : 0;
+      const water = world?.waterHeight(p[0].x, p[0].z) ?? -Infinity;
+      if (!this.water && p[0].y <= water + 0.05) {
+        this.water = true;
+        splash(ctx, p[0].x, water, p[0].z, Math.max(2, Math.abs(p[0].y - this.prev[0].y) / step), m.id);
+      }
+      this.contacted.fill(0);
+      for (let j = 0; j < points.length; j++) {
+        const i = points[j],
+          a = p[i],
+          old = this.prev[i],
+          r = radius[j] * h;
+        const submerged = a.y < water;
+        delta.subVectors(a, old).multiplyScalar(submerged ? 0.88 : 0.996);
         old.copy(a);
         a.add(delta);
-        a.y -= 9.81 * step * step;
+        a.y -= (submerged ? -2.4 : hit.heavy ? 12.5 : 10.6) * step * step;
+        if (holding && i < 30) {
+          // Two or three fading recovery steps, one hand drawn to the hit.
+          const phase = progress * hit.stepCount,
+            foot = i === 22 || i === 26;
+          const swing = Math.sin(Math.PI * phase + (i === 26 || i === 25 ? Math.PI : 0));
+          const pace = foot ? Math.max(0, swing) : 0;
+          const travel = this.time * (1 - progress * 0.25) + (foot ? -0.135 * Math.cos(phase * Math.PI + (i === 26 ? Math.PI : 0)) : 0);
+          const target = this.start[i];
+          const clutch = i === (hit.side > 0 ? 9 : 16);
+          const px = clutch ? this.start[3].x - Math.sin(m.yaw) * 0.19 : target.x;
+          const pz = clutch ? this.start[3].z - Math.cos(m.yaw) * 0.19 : target.z;
+          const py = clutch ? hit.startY + Math.max(0.96, Math.min(hit.hitHeight, 1.41)) : target.y;
+          const stretch = foot
+            ? 0.11 * pace
+            : i === 21 || i === 25
+              ? 0.075 * swing
+              : -progress * 0.13 + 0.025 * Math.sin(phase * Math.PI * 2);
+          const k = clutch ? 0.22 : foot ? 0.45 : 0.17;
+          a.x += (px + hit.vx * travel - a.x) * k;
+          a.y += (py + stretch - a.y) * k;
+          a.z += (pz + hit.vz * travel - a.z) * k;
+          old.lerp(a, 0.36);
+        }
+        const ground = floorAt(ctx, a.x, old.y + 0.1, a.z);
+        const top = pile.get(cell(a.x, a.z)) ?? -Infinity;
+        this.floor[i] = Math.max(ground, top > ground + 0.85 ? ground : top) + r;
+        panelContact(ctx, a, old, r);
       }
-      for (let pass = 0; pass < 6; pass++) {
+      let energy = 0;
+      this.grounded = 0;
+      for (let pass = 0; pass < 4; pass++) {
         for (let j = 0; j < links.length; j++) {
           const link = links[j];
           if (link[1] === this.limb) continue;
           const a = p[link[0]],
             b = p[link[1]];
-          delta.subVectors(b, a);
-          delta.multiplyScalar(0.5 * (1 - this.lengths[j] / Math.max(0.0001, delta.length())));
+          delta.subVectors(b, a).multiplyScalar(0.5 * (1 - this.lengths[j] / Math.max(0.0001, delta.length())));
           a.add(delta);
           b.sub(delta);
         }
-        for (const i of points) {
-          const a = p[i],
-            old = this.prev[i];
+        for (let j = 0; j < points.length; j++) {
+          const i = points[j],
+            a = p[i];
           if (a.y < this.floor[i]) {
             a.y = this.floor[i];
-            old.x += (a.x - old.x) * 0.34;
-            old.z += (a.z - old.z) * 0.34;
-            old.y = a.y;
+            this.contacted[i] = 1;
           }
         }
       }
+      // Friction and restitution run once per time step, independent of the
+      // constraint iteration count. A wet impact has a much longer slide.
+      for (let j = 0; j < points.length; j++) {
+        const i = points[j],
+          a = p[i],
+          old = this.prev[i];
+        if (this.contacted[i]) {
+          const equipment = i >= 30;
+          const friction = (equipment ? (i === 30 ? 0.075 : 0.105) : hit.heavy ? 0.25 : 0.195) * (1 - wet * 0.73);
+          const velocity = old.distanceTo(a) / step;
+          const mask = i === 30 ? 1 : i === 31 ? 2 : i === 0 || i === 3 ? 4 : 0;
+          if (
+            mask &&
+            !(this.sounded & mask) &&
+            velocity > 0.42 &&
+            (i !== 30 || m.outfit.heldAt >= 0) &&
+            (i !== 31 || m.outfit.shieldAt >= 0)
+          ) {
+            contactSound(ctx, i === 30 ? 'weapon' : i === 31 ? 'shield' : 'body', a.x, a.y, a.z, velocity);
+            this.sounded |= mask;
+          }
+          if (!equipment) this.grounded++;
+          old.x += (a.x - old.x) * friction;
+          old.z += (a.z - old.z) * friction;
+          old.y = a.y - Math.max(0, old.y - a.y) * (equipment ? 0.32 : hit.heavy ? 0.035 : 0.11);
+        }
+        energy += old.distanceToSquared(a);
+      }
+      this.quiet = energy < 0.00019 && this.grounded > 3 ? this.quiet + 1 : 0;
     }
+    // Resolve the second axis of the trunk. A single spine vector cannot
+    // carry shoulder torque, so a sideways hit would otherwise lose its twist.
+    const upright = direction.subVectors(this.start[4], this.start[0]).normalize();
+    const leaning = delta.subVectors(p[4], p[0]).normalize();
+    this.chestTurn.setFromUnitVectors(upright, leaning);
+    const across = v.copy(this.shoulder).applyQuaternion(this.chestTurn);
+    across.addScaledVector(leaning, -across.dot(leaning)).normalize();
+    this.nowShoulder.subVectors(p[14], p[7]);
+    this.nowShoulder.addScaledVector(leaning, -this.nowShoulder.dot(leaning)).normalize();
+    const twist = Math.atan2(direction.crossVectors(across, this.nowShoulder).dot(leaning), across.dot(this.nowShoulder));
+    this.chestTurn.premultiply(q.setFromAxisAngle(leaning, twist));
     for (let i = 0; i < BONES; i++) {
       const index = anchor[i],
         end = child[i];
-      if (end >= 0 && end !== this.limb) {
+      if (i === 0 || i === 3) this.turn[i].copy(this.chestTurn);
+      else if (end >= 0 && end !== this.limb) {
         direction.subVectors(this.start[end], this.start[i]).normalize();
         this.turn[i].setFromUnitVectors(direction, delta.subVectors(p[end], p[i]).normalize());
       } else if (i === 30 || i === 31) {
-        this.turn[i].setFromAxisAngle(axis, this.time * 4).slerp(
+        this.turn[i].setFromAxisAngle(axis, this.time * (i === 30 ? 9 : 5)).slerp(
           restTurn
             .setFromAxisAngle(vertical, m.yaw + m.offset * 2)
             .multiply(i === 30 ? flatShaft : flatShield)
             .multiply(q.copy(this.initial[i]).invert()),
-          Math.min(1, this.time * 1.7)
+          clamp01((this.time - 0.2) * (i === 30 ? 1.45 : 1.2))
         );
       } else if (index === i && i > 0) this.turn[i].copy(this.turn[rig.parents[i]]);
       const rot = this.turn[index];
@@ -191,7 +310,10 @@ class Fall {
     }
     p[5].toArray(m.head);
     p[3].toArray(m.chest);
-    const done = this.time > 2.15;
+    m.position[0] = p[0].x;
+    m.position[1] = p[0].y - 0.135;
+    m.position[2] = p[0].z;
+    const done = (this.time > 1.05 && this.quiet >= 12) || (this.time > 2.45 && (this.grounded > 2 || this.water)) || this.time > 7;
     c.setBones(m.slot, this.matrices, done);
     if (done) {
       m.physics = false;
@@ -212,32 +334,100 @@ export class Falls {
   private helmets = Array.from({ length: 96 }, () => new Helmet());
   private count = 0;
   private pool: Fall[];
+  private pending: Man[] = [];
+  queue(m: Man) {
+    this.pending.push(m);
+  }
+  launch(c: Crowd, time: number) {
+    if (!this.pending.length) return;
+    this.pending.sort(closest);
+    for (const m of this.pending) {
+      const motion = m.dying!;
+      const helmet = m.outfit.helmet;
+      if (
+        m.distance < 35 &&
+        helmet >= 0 &&
+        !(m.outfit.dress[helmet] & PartFlag.hidden) &&
+        (motion.blast || motion.weapon === 'fiftyCal' || motion.random > 0.72)
+      ) {
+        const impulse: Vec3 = [
+          motion.vx + motion.dz * motion.side * 1.8,
+          motion.vy * 0.65 + 1,
+          motion.vz - motion.dx * motion.side * 1.8,
+        ];
+        if (this.drop(m, c, time, impulse))
+          for (let j = 0; j < m.outfit.parts.length; j++) if (m.outfit.flags[j] & PartFlag.helmet) c.hide(m.slot, j);
+      }
+      if (motion.linger || m.distance > 24) continue;
+      this.start(m, c, time, motion);
+    }
+    this.pending.length = 0;
+  }
   private pile = new Map<number, number>();
+  // Overflow deaths share the articulated pile. Ease onto the support
+  // underneath the pelvis, then leave a footprint for the following ranks.
+  support(m: Man, dt: number) {
+    const motion = m.dying!;
+    const [x, y, z] = m.position;
+    const top = this.pile.get(cell(x, z)) ?? y;
+    const rise = top > y + 0.8 ? 0 : Math.max(0, Math.min(0.3, top - y));
+    motion.support += (rise - motion.support) * Math.min(1, dt * 13);
+  }
+  rest(m: Man) {
+    const [x, y, z] = m.position;
+    const k = cell(x, z);
+    this.pile.set(k, Math.max(this.pile.get(k) ?? -Infinity, y + m.dying!.support + 0.21));
+  }
   constructor(c: Crowd) {
     this.rig = new Rig(c.data);
     this.pool = Array.from({ length: c.budget.near === 60 ? 6 : c.budget.near === 120 ? 10 : 16 }, () => new Fall());
   }
   drop(m: Man, c: Crowd, time: number, impulse: Vec3) {
-    if (this.count < this.helmets.length && m.slot >= 0) this.helmets[this.count++].start(m, c, this.rig, time, impulse);
+    const kind = m.outfit.look.helmet;
+    // Hoods and coifs have weighted shoulder and collar vertices. They stay
+    // attached to the tunic, whereas a rigid helmet uses joint 5 alone.
+    if (
+      kind === 'hood' ||
+      kind === 'leatherHood' ||
+      kind === 'coif' ||
+      kind === 'bandage' ||
+      kind === 'none' ||
+      this.count >= this.helmets.length ||
+      m.slot < 0
+    )
+      return false;
+    const item = this.helmets[this.count];
+    item.start(m, c, this.rig, time, impulse);
+    if (item.slot < 0) return false;
+    this.count++;
+    return true;
   }
   reset() {
     for (let i = 0; i < this.count; i++) this.helmets[i].slot = -1;
-    this.count = 0;
+    this.count = this.pending.length = 0;
     this.pile.clear();
-    for (const f of this.pool) f.man = undefined;
+    for (const f of this.pool) {
+      if (f.man) f.man.physics = false;
+      f.man = undefined;
+    }
   }
-  start(m: Man, c: Crowd, time: number, impulse: Vec3, sever: boolean) {
+  start(m: Man, c: Crowd, time: number, motion: DeathMotion) {
     if (m.slot < 0 || m.distance > 24 || m.physics || m.frozen) return;
     for (const f of this.pool)
       if (!f.man) {
-        f.begin(m, this.rig, time, impulse, sever);
-        if (sever) c.redress(m.slot);
+        f.begin(m, this.rig, time, motion);
+        if (motion.sever) c.redress(m.slot);
         return;
       }
   }
   update(dt: number, ctx: ClientContext, c: Crowd) {
     for (let i = 0; i < this.count; i++) this.helmets[i].update(dt, c, this.rig, ctx);
-    for (const f of this.pool) if (f.man) f.advance(dt, ctx, c, this.rig, this.pile);
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
+      if (!f.man) continue;
+      for (let j = i + 1; j < this.pool.length; j++) if (this.pool[j].man) f.collide(this.pool[j]);
+      f.advance(dt, ctx, c, this.rig, this.pile);
+    }
   }
 }
 
@@ -250,6 +440,8 @@ class Helmet {
   private q = new Quaternion();
   private matrix = new Float32Array(12);
   private angle = 0;
+  private old = new Vector3();
+  private initial = new Quaternion();
   private floor = 0;
   sleeping = false;
   start(m: Man, c: Crowd, rig: Rig, time: number, impulse: Vec3) {
@@ -265,8 +457,11 @@ class Helmet {
     if (this.slot < 0) return;
     rig.sample(m, time);
     this.p.copy(rig.p[5]);
+    this.initial.copy(rig.q[5]);
     this.velocity.fromArray(impulse).clampLength(0, 4);
     this.velocity.y += 2.1;
+    this.velocity.x += m.vx;
+    this.velocity.z += m.vz;
     this.floor = m.position[1];
     this.part = part.id;
     this.angle = 0;
@@ -277,19 +472,22 @@ class Helmet {
   update(dt: number, c: Crowd, rig: Rig, ctx: ClientContext) {
     if (this.slot < 0) return;
     if (!this.sleeping) {
+      this.old.copy(this.p);
       this.velocity.y -= 9.81 * dt;
       this.p.addScaledVector(this.velocity, dt);
-      const y = ctx.world.groundHeight(this.p.x, this.p.z);
-      if (Math.abs(y - this.floor) < 1) this.floor = y;
+      panelContact(ctx, this.p, this.old, 0.093);
+      if (dt > 0) this.velocity.subVectors(this.p, this.old).multiplyScalar(1 / dt);
+      this.floor = floorAt(ctx, this.p.x, this.p.y + Math.abs(this.velocity.y) * dt + 0.08, this.p.z);
       this.angle += dt * 7;
       if (this.p.y < this.floor + 0.083) {
         this.p.y = this.floor + 0.083;
+        if (this.velocity.y < -0.95) contactSound(ctx, 'helmet', this.p.x, this.p.y, this.p.z, -this.velocity.y);
         this.velocity.y *= -0.26;
         this.velocity.x *= 0.58;
         this.velocity.z *= 0.58;
         if (this.velocity.y < 0.42) this.sleeping = true;
       }
-      bone(this.matrix, 0, this.q.setFromAxisAngle(axis, this.angle), this.p, rig.rest[5], 1);
+      bone(this.matrix, 0, this.q.setFromAxisAngle(axis, this.angle).multiply(this.initial), this.p, rig.rest[5], 1);
       c.setBones(this.slot, this.matrix, this.sleeping, 5);
     }
     const d = ctx.camera.position.distanceToSquared(this.p);

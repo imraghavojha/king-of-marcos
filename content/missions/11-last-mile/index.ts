@@ -1,4 +1,4 @@
-import {host} from '../06-home-court/host.ts';
+import { host } from '../06-home-court/host.ts';
 import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
 import { areas, start, west, spurs } from './places.ts';
@@ -78,11 +78,11 @@ export function lastMile(state: Campaign = {}): Mission {
       { setProp: 'latch', active: false },
       { vehicle: 'sedan', tag: 'blue', at: 'keys', yaw: west },
       { vehicle: 'pickup', tag: 'hill', at: 'hillCar', yaw: 2.4 },
-      { vehicle: 'pickup', tag: 'tail', at: 'exit', yaw: 2.32 },
+      { vehicle: 'pickup', tag: 'tail', at: 'turnout', yaw: 2.32 },
       { vehicle: 'sedan', tag: 'river', at: 'spare', yaw: 2.9 },
       ...(freed.kitchen === false ? [] : [{ reward: 'heal', at: 'loading' } as const]),
       ...(freed.stadium === false ? [] : [{ reward: 'repair', at: 'workshop' } as const]),
-      ...(freed.square === false ? [] : [{ reward: 'battleRifle', at: 'pawn' } as const]),
+      ...(freed.square === false ? [] : [{ reward: 'ammo', at: 'cooler' } as const]),
     ],
     props: [
       {
@@ -217,7 +217,12 @@ export function lastMile(state: Campaign = {}): Mission {
           area: 'infirmary',
           triggers: [
             pass('austin', { signal: 'road/turn-north' }, hunt('stadiumRoad', 'cavalry', 3)),
-            pass('stadiumRoad', hunt('cortege', 'netter'), hunt('infirmary', 'falconer')),
+            pass(
+              'stadiumRoad',
+              hunt('cortege', 'netter'),
+              hunt('infirmary', 'falconer'),
+              hunt('cortege', 'crossbowman', 2),
+            ),
           ],
         },
         {
@@ -238,17 +243,20 @@ export function lastMile(state: Campaign = {}): Mission {
           id: 'Clamp the radiator hose',
           kind: 'interact',
           area: 'hose',
-          update(c){
-            if(c.elapsed>1/30)return;
-            const parked=c.players.find(p=>p.vehicle!==null);
-            if(parked)return;
+          update(c) {
+            if (c.elapsed > 1 / 30) return;
             // Leave the clamp kit on the passenger side of the actual
             // delivery vehicle, including the spare if the sedan was lost.
-            const [x,,z]=areas.ambulance.center;
-            const car=host(c).s.vehicles.filter(v=>v.health>0).sort((a,b)=>Math.hypot(a.position[0]-x,a.position[2]-z)-Math.hypot(b.position[0]-x,b.position[2]-z))[0];
-            if(car&&Math.hypot(car.position[0]-x,car.position[2]-z)<38){
-              const [u,y,w]=car.position;
-              c.act({reward:'repair',at:[u+1.52*Math.cos(car.yaw),y,w-1.52*Math.sin(car.yaw)]});
+            const [x, , z] = areas.ambulance.center;
+            const car = host(c)
+              .s.vehicles.filter((v) => v.health > 0)
+              .sort(
+                (a, b) =>
+                  Math.hypot(a.position[0] - x, a.position[2] - z) - Math.hypot(b.position[0] - x, b.position[2] - z),
+              )[0];
+            if (car && Math.hypot(car.position[0] - x, car.position[2] - z) < 38) {
+              const [u, y, w] = car.position;
+              c.act({ reward: 'repair', at: [u + 1.52 * Math.cos(car.yaw), y, w - 1.52 * Math.sin(car.yaw)] });
             }
           },
           finish: [{ signal: 'car/wire' }, rider('southCut'), rider('ridgeCut'), rider('busCut')],

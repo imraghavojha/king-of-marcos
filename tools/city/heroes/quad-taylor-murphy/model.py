@@ -1,4 +1,4 @@
-"""Taylor-Murphy, called TIYLOR-MURPHY in the game. python3 tools/city/heroes/quad-taylor-murphy/model.py
+"""Taylor-Murphy. python3 tools/city/heroes/quad-taylor-murphy/model.py
 
 x points north and y west, so the Quad front is at -x. White stucco, clay tile, iron balconies, and the arcaded court
 with its tiled fountain (photo), which is open to the sky and joined to the Quad by a passage.
@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall  # noqa: E402
 from kit import Arch, Facade  # noqa: E402
+from statues import bobcat  # noqa: E402
 from roofs import tiled  # noqa: E402
 
 WHITE, TRIM, BLUE, IRON, REDDOOR = "stucco#e6e0d2@0.25", "stucco#ece7da@0.2", "tileFloor#3f66b0@0.15", "paint#1d1d1f@0.2", "paint#8f2b22@0.15"
@@ -41,7 +42,7 @@ for n, c in enumerate(((a0, a1, a2, court[1], 0), (a0, court[3], a2, a3, 1), (a0
     if k == 3: S("gal.3", (a2, a1, zc), (a2, a3, zc), (court[2] - 0.35, court[3] - 0.35, lo), (court[2] - 0.35, court[1] + 0.35, lo))
 for i, (u0, v0, u1, v1) in enumerate(((a0, a3, a2, y1), (a2, a1, x1, y1))):
     for j in range(4):
-        w = (u1 - u0) / 4; kit.slab(f"flat{i}.{j}", u0 + w * j, v0, u0 + w * (j + 1), v1, 7.6, 0.2, "steelDeck", 3, "membrane#a9695a@0.4", None, kind="roof", inside=False)
+        w = (u1 - u0) / 4; kit.slab(f"flat{i}.{j}", u0 + w * j, v0, u0 + w * (j + 1), v1, 7.6, 0.2, "steelDeck", 3, "membrane#a9695a@0.4", "ceilingTile#e4e1da@0.1", kind="roof", inside=False)
 for f in T.facades:  # deep eaves: rafter tails under the tile
     for p in [p for p in kit.panels if p.name.startswith(f.name + ".1.") and p.kind == "wall"]:
         c = (p.center[0] - f.a[0]) * f.dir[0] + (p.center[1] - f.a[1]) * f.dir[1]; w = p.props["size"][0] / 2; m = f.mesh(p)
@@ -99,9 +100,10 @@ for k in (0, 1):
     for x, y in ((-11, -5), (-11, 5.5), (-11, 13), (13, 13), (13, 0), (13, -13), (2, 13), (2, -12), (-11, -13)): b.lamp(x, y, t, circuit=f"taylor{k}", candela=1100)
     for x, y in ((CX, CY - 5.7), (CX, CY + 5.7), (CX - 5.7, CY), (CX + 5.7, CY)): b.lamp(x, y, L[1] - 0.3 if k == 0 else 6.9, 0.3, 0.3, "taylorcourt", 320, 7)
 for i, (x0, y0, x1, y1) in enumerate(((-16.6, -8.8, -5.8, -1.6), (-16.6, 1.6, -5.8, 9.6), (9.0, -8.8, 16.5, 9.6))): b.classroom(f"t10{i}", x0, y0, x1, y1, L[0], 0, "x-" if i < 2 else "x+", rows=5, wide=5, circuit="taylor0", ceiling=L[1] - 0.3)
-s.totem(-22.0, 6.4, 0.2, math.pi / 2, "TIYLOR-MURPHY", ("HISTORY",)); s.steps((-20.0, 0, 0.18), (-18.4, 0, L[0]), 3.2, 2)
+s.totem(-22.0, 6.4, 0.2, math.pi / 2, "TAYLOR-MURPHY", ("HISTORY",)); s.steps((-20.0, 0, 0.18), (-18.4, 0, L[0]), 3.2, 2)
 kit.slab("sill", -18.45, -1.2, -17.0, 1.2, L[0], 0.4, "slab", 0, "tileFloor#8f3a2c@0.2", None, inside=False)
 for k, q in enumerate((((0.3, CY + 5.47), (CX + 2.0, CY + 5.47)), ((0.28, CY + 5.5), (0.28, CY + 6.85)))): b.rail(f"well{k}", *q, L[1], 1, 1.0, {"top": IRON, "bars": IRON, "steel": True})
 p = kit.place
 for n, q, note in (("Quad door", (-17.6, 0, L[0]), "leads straight to the court"), ("Court, south side", (CX - 5.6, CY, L[0]), "confirmed by photo; open to the sky"), ("Court, by the fountain", (CX - 1.8, CY, L[0] - 0.12), ""), ("Gallery above the court", (CX, CY + 5.6, L[1]), "stair in the west arcade"), ("East door", (2, -15.6, L[0]), "to the History and Comal passage"), ("West rooms", (2, 12, L[0]), ""), ("North room", (13, 0, L[0]), ""), ("South rooms, upper", (-11, 5, L[1]), "windows on the Quad")): p("Taylor-Murphy", n, q, note)
+bobcat(kit)
 h.finish()

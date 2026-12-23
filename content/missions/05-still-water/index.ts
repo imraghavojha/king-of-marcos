@@ -1,8 +1,19 @@
-import type { Mission, Objective, Action, Trigger } from '../../../src/sim/mission.ts';
+import type { Mission, MissionContext, Objective, Action, Trigger } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, bearing, start, yaw, below } from './places.ts';
 import { lines } from './lines.ts';
 
+// A crew who gets to the boat first can cast off without the keys.
+// The padlock gives them away. Taking the hall route keeps the watch quiet.
+function earlyLaunch(ctx: MissionContext) {
+  if (!ctx.players.some((p) => p.vehicle === 0)) return;
+  if (!ctx.counters.keys) {
+    ctx.counters.horn = 1;
+    ctx.act(cue('patrol/horn'));
+    ctx.act({ group: 'curators', pose: 'join' });
+  }
+  ctx.act({ goto: 'Pass the reeds' });
+}
 const hull = { vehicle: 'glass', failTo: 'Make for the bank' };
 const diver = (group: string, at: keyof typeof areas): Action => ({
   spawn: { unit: 'lantern', at: below(at), group, diver: true, submerged: true, pose: 'guard', fixed: true },
@@ -84,14 +95,88 @@ export default {
       'Get past the ticket booth',
       'passage',
       34,
-      'Slip the mooring',
+      'Follow the wet footprints',
       [cue('lamp/shutters')],
       [
         after(8, cue('lamp/turn')),
         after(14, cue('lamp/shed')),
         hear(men('booth', 'lantern')),
-        { after: 14, enter: 'passage', actions: [{ goto: 'Slip the mooring' }] },
+        { after: 14, enter: 'passage', actions: [{ goto: 'Follow the wet footprints' }] },
       ],
+      { update: earlyLaunch },
+    ),
+    // The hall teaches the difference between a reflection and a
+    // handprint. Its two lanterns move separately from the patrol.
+    passage(
+      'Follow the wet footprints',
+      'terrace',
+      42,
+      'Slip behind the display',
+      [lines.key, { spawn: { unit: 'lantern', at: 'glassDoor', group: 'curators', pose: 'guard', fixed: true } }],
+      [after(8, cue('lamp/turn')), after(22, cue('lamp/pair')), after(32, cue('lamp/shutters'))],
+      { update: earlyLaunch },
+    ),
+    passage(
+      'Slip behind the display',
+      'lobby',
+      34,
+      'Take the dock keys',
+      [{ group: 'curators', pose: 'work' }],
+      [
+        after(7, cue('lamp/sweep')),
+        after(16, cue('glass/print'), lines.print),
+        after(25, { group: 'curators', pose: 'flee' }),
+      ],
+      {
+        update(ctx) {
+          earlyLaunch(ctx);
+          // The beam runs across the display at shoulder height.
+          if (
+            !ctx.counters.spotted &&
+            ctx.elapsed >= 15 &&
+            ctx.elapsed <= 17 &&
+            ctx.players.some(
+              (p) =>
+                p.health &&
+                p.stance === 'stand' &&
+                Math.hypot(p.position[0] - areas.lobby.center[0], p.position[2] - areas.lobby.center[2]) < 2.6,
+            )
+          ) {
+            ctx.counters.spotted = 1;
+            ctx.act(cue('watch/answer'));
+            ctx.act({ group: 'curators', pose: 'join' });
+          }
+        },
+      },
+    ),
+    { id: 'Take the dock keys', kind: 'interact', area: 'exhibit', update: earlyLaunch, finish: [cue('lamp/out')] },
+    passage(
+      'Follow the lamp downstairs',
+      'oldSlip',
+      32,
+      'Stay below the lights',
+      [{ group: 'curators', pose: 'guard' }, cue('lamp/turn')],
+      [after(6, cue('glass/drag')), after(18, cue('patrol/port')), after(25, cue('lamp/shed'))],
+      {
+        update(ctx) {
+          ctx.counters.keys = 1;
+          earlyLaunch(ctx);
+        },
+      },
+    ),
+    passage(
+      'Stay below the lights',
+      'landing',
+      38,
+      'Slip the mooring',
+      [cue('watch/answer')],
+      [
+        after(6, cue('lamp/false')),
+        after(12, cue('lamp/turn')),
+        after(21, cue('glass/print')),
+        after(32, cue('lamp/steps')),
+      ],
+      { update: earlyLaunch },
     ),
     passage(
       'Slip the mooring',
@@ -100,6 +185,7 @@ export default {
       'Cast off',
       [cue('boat/knot'), lines.hush],
       [after(4, cue('boat/loose')), after(9, cue('glass/print')), after(14, cue('lamp/out'))],
+      { update: earlyLaunch },
     ),
     {
       id: 'Cast off',
@@ -182,7 +268,7 @@ export default {
       kind: 'script',
       area: 'reflection',
       ...hull,
-      start: [cue('glass/sky'), lines.glass],
+      start: [cue('glass/sky')],
       triggers: [after(8, lines.reply), after(14, cue('glass/reach'))],
       update(ctx) {
         if (ctx.elapsed > 9 && ctx.players.some((p) => p.vehicle === 0 && p.pitch < -0.5))

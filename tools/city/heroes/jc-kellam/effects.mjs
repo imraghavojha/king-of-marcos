@@ -253,16 +253,16 @@ export function failureEffects(parent, site, world, id, camera) {
 // transmission filter inside, following the nine real glazing panels.
 export function banquetGlazing(root, site, broken) {
   const material = new T.MeshBasicNodeMaterial({
-    color: 0x587994,
+    // Calibrated at 11.3 overcast from the banquet camera, before tone mapping.
+    color: 0x0e2845,
+    opacity: 0.988,
+    depthTest: true,
+    side: T.DoubleSide,
     transparent: true,
     depthWrite: false,
-    blending: T.CustomBlending,
-    blendSrc: T.ZeroFactor,
-    blendDst: T.SrcColorFactor,
-    blendSrcAlpha: T.ZeroFactor,
-    blendDstAlpha: T.OneFactor,
   });
   const panes = new T.InstancedMesh(new T.PlaneGeometry(2.884, 2.42), material, site.glazing.length);
+  panes.renderOrder = 33;
   panes.frustumCulled = false;
   panes.visible = false;
   panes.name = 'Kellam interior solar glass';

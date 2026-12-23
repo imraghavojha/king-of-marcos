@@ -1,0 +1,402 @@
+import type { Game } from './index.ts';
+import type { Vec3 } from '../shared/types.ts';
+import { WEAPON_STATS } from '../shared/weapons.ts';
+import { anim as A, unit as U, counter } from './state.ts';
+
+// What a man does in the first second after something terrible happens near him.
+//
+// 1. A shot, a blast or a death reaches him after a short delay of his own. The
+//    delay grows with distance, so a start runs down a column like a shout.
+// 2. He jerks and turns to the noise.
+// 3. He decides, by trade, company, courage and temper: shields up, cover,
+//    pray, run, or charge. After that the ordinary army code has him again.
+
+export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3 } as const;
+
+const NEAR = 10,
+  // The start travels down a column at about this many ticks per metre.
+  // A posed man further than this from the shooter turns and stares, and stays the mission's.
+  ROUSE = 14,
+  PACE = 1.1,
+  LONGEST = 55;
+const POSED_SPECTATOR = 6,
+  POSED_FLEEING = 7,
+  POSED_GUARD = 3;
+
+/** Repeatable per man and moment, without spending the shared random numbers. */
+function temper(g: Game, i: number, salt: number) {
+  let h = Math.imul(g.s.army.view.look[i] + 1, 0x9e3779b1) ^ Math.imul(i + 7, 0x85ebca6b) ^ Math.imul(salt + 3, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+
+/** Something happened at x, z. Those who hear it look toward sx, sz. */
+export function startle(g: Game, x: number, y: number, z: number, sx: number, sz: number, reach: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    r2 = reach * reach;
+  for (let i = 0; i < b.count; i++) {
+    const dx = b.x[i] - x,
+      dz = b.z[i] - z,
+      d2 = dx * dx + dz * dz;
+    if (d2 > r2 || !a.hp[i] || a.steady[i] > s.time || Math.abs(b.y[i] - y) > 12) continue;
+    if (b.engine[i] || a.diver[i] === 2 || b.pose[i] === POSED_FLEEING) continue;
+    // The stands came to watch a fight. Only one right beside them ends that.
+    if (b.pose[i] === POSED_SPECTATOR && d2 > 9) continue;
+    // Men already in the fight jerk only for something close.
+    if (a.alarm[i] && d2 > NEAR * NEAR * 0.25) continue;
+    const d = Math.sqrt(d2),
+      h = temper(g, i, s.time);
+    const delay = d < NEAR ? 1 + (h % 7) : Math.min(LONGEST, 7 + (d - NEAR) * PACE + (h % 6));
+    if (a.startle[i] && a.startle[i] <= delay) continue;
+    a.startle[i] = delay;
+    if (d < ROUSE) a.roused[i] = 1;
+    a.sourceX[i] = sx;
+    a.sourceZ[i] = sz;
+  }
+}
+
+/** Distance from a man to a shot's path is all that matters to him, so walk the path in steps. */
+function shotPasses(g: Game, o: Vec3, d: Vec3) {
+  const w = g.world,
+    s = g.s,
+    a = s.army,
+    b = a.view;
+  let length = Math.min(70, w.terrainRay(o, d, 70));
+  if (w.ray(...o, ...d, length) >= 0) length = Math.min(length, w.distance);
+  const flat = d[0] * d[0] + d[2] * d[2];
+  for (let i = 0; i < b.count; i++) {
+    if (!a.hp[i] || a.startle[i] === 1 || a.steady[i] > s.time) continue;
+    const x = b.x[i] - o[0],
+      z = b.z[i] - o[2],
+      t = Math.max(0, Math.min(length, (x * d[0] + z * d[2]) / Math.max(0.001, flat)));
+    const u = x - d[0] * t,
+      v = z - d[2] * t,
+      near = u * u + v * v;
+    if (near > 6.25 || Math.abs(b.y[i] + 1 - o[1] - d[1] * t) > 2.5) continue;
+    if (b.engine[i] || a.diver[i] === 2 || b.pose[i] === POSED_FLEEING) continue;
+    if (b.pose[i] === POSED_SPECTATOR && near > 1) continue;
+    const delay = 1 + (temper(g, i, s.time) % 5);
+    if (a.startle[i] && a.startle[i] <= delay) continue;
+    a.startle[i] = delay;
+    a.roused[i] = 1;
+    a.sourceX[i] = o[0];
+    a.sourceZ[i] = o[2];
+  }
+}
+
+function listen(g: Game) {
+  const events = g.events;
+  let gun: Vec3 | null = null,
+    blast: Vec3 | null = null;
+  for (let k = 0; k < events.length; k++) {
+    const e = events[k];
+    if (e.type === 'shot') {
+      const noise = WEAPON_STATS[e.weapon].noise,
+        [x, y, z] = e.origin;
+      if (e.weapon === 'knife' || e.weapon === 'poleaxe') continue;
+      gun = e.origin;
+      startle(g, x, y, z, x, z, noise);
+      if (WEAPON_STATS[e.weapon].pellets) shotPasses(g, e.origin, e.direction);
+    } else if (e.type === 'explosion') {
+      blast = e.position;
+      startle(g, blast[0], blast[1], blast[2], blast[0], blast[2], 45);
+    } else if (e.type === 'soldierDeath') {
+      const [x, y, z] = e.position,
+        f = e.impulse,
+        l = Math.max(0.01, Math.hypot(f[0], f[2]));
+      // They look where the blow came from, not at the man on the ground.
+      const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
+      startle(g, x, y, z, from ? from[0] : x - (f[0] / l) * 8, from ? from[2] : z - (f[2] / l) * 8, e.cause === 'melee' ? 6 : NEAR);
+    }
+  }
+}
+
+function nearestPlayer(g: Game, i: number) {
+  const b = g.s.army.view;
+  let best = g.s.players[0],
+    d = Infinity;
+  for (const p of g.s.players) {
+    const r = (p.position[0] - b.x[i]) ** 2 + (p.position[2] - b.z[i]) ** 2;
+    if (p.health > 0 && r < d) {
+      d = r;
+      best = p;
+    }
+  }
+  return best;
+}
+function wake(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view;
+  a.passive[i] = 0;
+  if (!b.pose[i]) return;
+  b.pose[i] = 0;
+  a.paths.delete(i);
+  a.progress[i] = a.attempt[i] = a.detour[i] = a.sentry[i] = 0;
+  b.anim[i] = A.idle;
+}
+
+/** Room for how many more posed men in the fight. A host sends its next men when the first ones fall. */
+function room(g: Game, each: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view;
+  let free = each * s.players.length;
+  for (let i = 0; i < b.count && free > 0; i++) {
+    if (!a.hp[i] || b.pose[i] || a.passive[i]) continue;
+    for (const p of s.players)
+      if ((p.position[0] - b.x[i]) ** 2 + (p.position[2] - b.z[i]) ** 2 < 3600) {
+        free--;
+        break;
+      }
+  }
+  return Math.max(0, free);
+}
+
+/** A troop stands up together. Only a host too big for that sends its men by the handful. */
+function troop(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    men: number[] = [];
+  // In acts the population decides which squads get up.
+  if (g.mission.acts || !a.group[i]) return;
+  for (let j = 0; j < b.count; j++)
+    if (a.group[j] === a.group[i] && a.hp[j] > 0) {
+      if (men.length === 24) return;
+      men.push(j);
+    }
+  if (room(g, 20) <= 0) return;
+  for (const j of men) {
+    if (!b.pose[j] || b.pose[j] === POSED_FLEEING || a.calm[j]) continue;
+    a.sworn[j] = 1;
+    if (!a.startle[j]) a.startle[j] = 2 + (temper(g, j, 9) % 14);
+    a.steady[j] = 0;
+    a.sourceX[j] = a.sourceX[i];
+    a.sourceZ[j] = a.sourceZ[i];
+  }
+}
+
+let searches = 0;
+/** A place within a few steps that a shot from the source cannot reach. */
+function shelter(g: Game, i: number, ticks: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    w = g.world,
+    x = b.x[i],
+    y = b.y[i],
+    z = b.z[i],
+    sx = a.sourceX[i],
+    sz = a.sourceZ[i];
+  const dx = x - sx,
+    dz = z - sz,
+    d = Math.max(0.5, Math.hypot(dx, dz)),
+    nx = dx / d,
+    nz = dz / d;
+  let best = 49,
+    X = 0,
+    Z = 0;
+  if (w.boxes.length && searches < 6) {
+    searches++;
+    let tries = 0;
+    for (const j of w.nearby(x, z)) {
+      if (!w.hp[j] || tries > 10) continue;
+      const c = w.boxes[j].panel.center,
+        u = c[0] + nx * 0.95,
+        v = c[2] + nz * 0.95,
+        r = (u - x) ** 2 + (v - z) ** 2;
+      if (r >= best) continue;
+      tries++;
+      if (w.blocked(u, y, v, 0.3, 1.7) || Math.abs(w.groundHeight(u, v, y + 0.4) - y) > 0.5) continue;
+      if (!w.covered(u, y + 1, v, sx, y + 1.5, sz) || w.covered(x, y + 0.6, z, u, y + 0.6, v)) continue;
+      best = r;
+      X = u;
+      Z = v;
+    }
+  }
+  if (best === 49) {
+    // Nothing to hide behind. Get out of the line and away from the others.
+    const h = temper(g, i, 11),
+      far = 2.4 + (h % 5) * 0.55;
+    for (let k = 0; k < 2; k++) {
+      const side = (h >> 4) % 2 === k ? 1 : -1,
+        u = x - nz * side * far + nx * 0.8,
+        v = z + nx * side * far + nz * 0.8;
+      if (w.blocked(u, y, v, 0.3, 1.7) || Math.abs(w.groundHeight(u, v, y + 0.4) - y) > 0.5) continue;
+      if (w.covered(x, y + 0.6, z, u, y + 0.6, v)) continue;
+      X = u;
+      Z = v;
+      best = 0;
+      break;
+    }
+    if (best) return false;
+  }
+  a.coverX[i] = X;
+  a.coverZ[i] = Z;
+  a.coverUntil[i] = s.time + ticks;
+  return true;
+}
+
+function hold(g: Game, i: number, what: number, ticks: number) {
+  const a = g.s.army;
+  a.hold[i] = what;
+  a.holdTicks[i] = ticks;
+}
+export function run(g: Game, i: number, ticks: number) {
+  const a = g.s.army,
+    b = a.view;
+  a.panic[i] = Math.max(a.panic[i], ticks);
+  a.wind[i] = a.special[i] = a.hold[i] = 0;
+  // A shield is the first thing a frightened man no longer needs.
+  if (b.shield[i] && !b.engine[i]) {
+    b.shield[i] = 0;
+    b.flags[i] &= ~1;
+  }
+}
+
+function decide(g: Game, i: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    u = b.flags[i] & 8 ? U.cavalry : b.unit[i],
+    team = b.flags[i] >> 5,
+    h = temper(g, i, s.time),
+    roll = h % 100,
+    late = (h >>> 9) % 30,
+    pilgrim = team === 1;
+  if (a.boss[i] || a.deck[i] || u === U.dog || u === U.cavalry) return;
+  if (u === U.penitent) {
+    a.rage[i] = Math.max(a.rage[i], 90 + late);
+    return;
+  }
+  if (u === U.sergeant || u === U.hornblower) return hold(g, i, HOLD.shout, 20);
+  if (u === U.priest) return hold(g, i, HOLD.pray, 40 + late);
+  // Fear is what he lost already plus his nature. Nothing here is certain.
+  const nerve = a.morale[i] - (pilgrim ? 6 : 0) + (team === 6 || team === 5 ? 12 : 0) + (roll % 23) - 11;
+  if (nerve < 22) return run(g, i, 110 + 3 * late);
+  if (u === U.levy && nerve < 31) {
+    if (h & 64) return hold(g, i, HOLD.pray, 60 + 2 * late);
+    return run(g, i, 80 + 2 * late);
+  }
+  if (b.shield[i]) return hold(g, i, HOLD.shield, 30 + late);
+  if (u === U.crossbowman || u === U.longbowman || u === U.firePot || u === U.looter || (team === 2 && u !== U.knight)) {
+    if (shelter(g, i, 60 + 2 * late)) {
+      a.delay[i] = Math.max(a.delay[i], 24 + late);
+      counter(s, 'nerve/cover');
+    }
+    return;
+  }
+  if (u === U.knight || u === U.sapper || u >= U.pavise) return;
+  if (u === U.spearman) return hold(g, i, HOLD.shield, 14 + late);
+  if (roll < 40) {
+    a.rage[i] = Math.max(a.rage[i], 60 + late);
+    counter(s, 'nerve/charge');
+  } else if (roll < 80) shelter(g, i, 34 + late);
+}
+
+/** For the director and the population: has this man noticed that there is a fight? */
+export function noticed(g: Game, i: number) {
+  const a = g.s.army;
+  return a.hp[i] > 0 && !a.passive[i] && !a.view.pose[i];
+}
+
+/** Runs before the army moves. Handles every man, posed and distant ones too. */
+export function nerveTick(g: Game) {
+  const s = g.s,
+    a = s.army,
+    b = a.view;
+  searches = 0;
+  if (s.weaponsLowered || s.duel?.accepted) return;
+  if (g.events.length) listen(g);
+  let free = -1;
+  for (let i = 0; i < b.count; i++) {
+    // A knife in the back makes no sound, but its owner knows.
+    if (b.pose[i] && b.pose[i] !== POSED_SPECTATOR && b.pose[i] !== POSED_FLEEING && a.hp[i] < a.max[i] && a.hp[i] > 0 && !a.startle[i] && s.players.length) {
+      const q = nearestPlayer(g, i).position;
+      a.startle[i] = a.roused[i] = 1;
+      a.calm[i] = 0;
+      a.sourceX[i] = q[0];
+      a.sourceZ[i] = q[2];
+    }
+    if (!a.startle[i] && !a.flinch[i]) continue;
+    if (!a.hp[i]) {
+      a.startle[i] = a.flinch[i] = 0;
+      continue;
+    }
+    if (a.startle[i]) {
+      if (--a.startle[i]) continue;
+      // Someone being thrown about reacts once he has his feet again.
+      if (a.stun[i] || a.climb[i] || a.vy[i]) {
+        a.startle[i] = 2;
+        continue;
+      }
+      if (b.pose[i] === POSED_SPECTATOR) {
+        b.pose[i] = POSED_FLEEING;
+        b.anim[i] = A.flee;
+        continue;
+      }
+      let up = !a.calm[i];
+      if (up && b.pose[i]) {
+        // Being hurt is reason enough. Otherwise only so many step forward at once.
+        if (a.roused[i] > 0 || a.unrest[i] > 1) troop(g, i);
+        if (free < 0) free = room(g, 8);
+        // One shot far off is none of his business. A fight that goes on is.
+        up = a.hp[i] < a.max[i] || a.sworn[i] > 0 || ((a.roused[i] > 0 || a.unrest[i] > 1) && free > 0);
+        if (!up && a.unrest[i] < 9) a.unrest[i]++;
+        if (up) free--;
+      }
+      if (up) wake(g, i);
+      else if (b.pose[i]) b.pose[i] = POSED_GUARD;
+      a.roused[i] = a.sworn[i] = 0;
+      a.steady[i] = s.time + 100 + (temper(g, i, 5) % 110);
+      // A blow already on its way, or a horn at his lips, goes on.
+      if (a.wind[i] || a.special[i] || a.panic[i] || a.rage[i]) {
+        a.alarm[i] = 1;
+        continue;
+      }
+      a.flinch[i] = a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
+      b.phase[i] = 0;
+    }
+    if (a.stun[i]) {
+      a.flinch[i] = 0;
+      continue;
+    }
+    // Finish the turn exactly when the jerk ends.
+    const left = a.flinch[i],
+      goal = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]),
+      turn = Math.atan2(Math.sin(goal - b.yaw[i]), Math.cos(goal - b.yaw[i]));
+    b.yaw[i] += turn / Math.max(1, left - 2);
+    if (b.unit[i] !== U.dog && !(b.flags[i] & 8)) {
+      b.anim[i] = A.stagger;
+      b.phase[i] = Math.min(0.95, b.phase[i] + 0.085);
+    }
+    if (--a.flinch[i]) continue;
+    const first = !a.alarm[i];
+    a.alarm[i] = 1;
+    if (b.pose[i]) {
+      b.anim[i] = A.brace;
+      // He would still answer the next shot if it came closer.
+      a.alarm[i] = 0;
+      continue;
+    }
+    if (first) decide(g, i);
+  }
+}
+
+/** Standing his ground: shields up, on his knees, or shouting. True while that is all he does. */
+export function standing(g: Game, i: number, d: number) {
+  const a = g.s.army,
+    b = a.view,
+    what = a.hold[i];
+  // Nobody finishes a prayer with an enemy at arm's length.
+  if (!a.holdTicks[i] || !--a.holdTicks[i] || d < (what === HOLD.pray ? 2.2 : 4.5) || a.panic[i] || a.rage[i]) {
+    a.hold[i] = a.holdTicks[i] = 0;
+    return false;
+  }
+  b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
+  b.anim[i] = what === HOLD.pray ? A.kneel : what === HOLD.shout ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
+  b.phase[i] = (b.phase[i] + 0.03) % 1;
+  return true;
+}

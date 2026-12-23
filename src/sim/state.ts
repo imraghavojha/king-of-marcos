@@ -11,6 +11,10 @@ import type {
   WeatherId,
 } from '../shared/types.ts';
 import type { Engine } from './mission.ts';
+import { crowdings, nerves, routes } from './fields.ts';
+import type { Difficulty, Guard } from './pressure.ts';
+import type { Ways } from './ways.ts';
+import type { Wall } from './walls.ts';
 
 export const LIMIT = 3000,
   ACTIVE = 800;
@@ -98,6 +102,9 @@ export function army(capacity: number) {
     dragSide: f(),
     pile: u(),
     deployed: new Uint8Array(capacity),
+    ...nerves(capacity),
+    ...crowdings(capacity),
+    ...routes(capacity),
     groups: [''],
   };
 }
@@ -171,6 +178,11 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     allowRaise: true,
     falls: [] as { at: number; building: number; panels: number[]; seed: number }[],
     army: army(capacity),
+    difficulty: 'regular' as Difficulty,
+    // By player id.
+    guards: {} as Record<number, Guard>,
+    walls: {} as Record<number, Wall>,
+    ways: {} as Record<number, Ways>,
     hp,
     players: [] as Snapshot['players'],
     kit: [] as Inventory[],
@@ -179,7 +191,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     vehicles: [] as Car[],
     missiles: [] as Projectile[],
     people: [] as NonNullable<Snapshot['people']>,
-    climbs:new Map<string,{to:Vec3;ticks:number}>(),
+    climbs: new Map<string, { to: Vec3; ticks: number }>(),
     ladders: [] as number[],
     tanks: [] as NonNullable<Snapshot['tanks']>,
     flood: undefined as Snapshot['flood'],
@@ -207,6 +219,42 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       responses: 0,
       recovering: 0,
       nextVolley: 0,
+    },
+    acts: {
+      /** Acts whose done() has been seen false, so that a change means something. */
+      open: [] as boolean[],
+      beats: {} as Record<string, boolean>,
+      lastBeat: -1e6,
+      seen: false,
+      squads: [] as import('./population.ts').Squad[],
+      /** Groups still without a place. */
+      pending: [] as import('./population.ts').Waiting[],
+      /** Acts whose empty streets have been filled. */
+      filled: [] as boolean[],
+      /** What the director is up to, and since when. See director.ts. */
+      mood: 'build' as 'build' | 'peak' | 'fade' | 'rest',
+      moodAt: 0,
+      restUntil: 0,
+      nextSpecial: 0,
+      /** Directions the last groups came from, in eighths of a turn. */
+      sides: [] as number[],
+      announced: [] as import('./director.ts').Announced[],
+      gifts: [] as Vec3[],
+      nextGift: 0,
+      anchor: [0, 0, 0] as Vec3,
+      anchorAt: 0,
+      sends: [] as import('./acts.ts').Send[],
+      progressAt: 0,
+      closest: Infinity,
+      heat: {} as Record<number, number>,
+      /** Players who have left all the ground of the mission, and since when. */
+      outside: {} as Record<number, number>,
+      hunts: 0,
+      nextHunt: 0,
+      /** After a restart nobody at all is sent before this tick. */
+      calmUntil: 0,
+      /** Restarts since this act began. */
+      retries: 0,
     },
     counters: {} as Record<string, number>,
     abilities: new Uint32Array(UNITS.length),

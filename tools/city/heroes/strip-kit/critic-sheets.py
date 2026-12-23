@@ -6,7 +6,7 @@ import sys, json
 
 output = Path("refs/shots/strip/critic")
 review = Path("refs/review/art")
-shots = output / (sys.argv[1] if len(sys.argv) > 1 else "final")
+shots = output / (sys.argv[1] if len(sys.argv) > 1 else "daylight")
 cams = {
     **json.loads((review / "CAMERAS.json").read_text()),
     **json.loads((Path(__file__).parent / "water-views.json").read_text()),
@@ -22,6 +22,9 @@ def font(size):
 
 def board(file, title, ids):
     ids = [id for id in ids if (shots / (id + ("-new" if id.startswith("B") else "") + ".png")).exists()]
+    if ids and ids[0].startswith("B") and not all((shots / (id + "-old.png")).exists() for id in ids):
+        print("Previous lake meshes unavailable. See the current B01–03 PNGs in", shots)
+        return
     if not ids:
         return
     page = Image.new("RGB", (2072, 134 + 653 * len(ids)), "#111918")

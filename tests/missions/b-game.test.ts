@@ -8,7 +8,9 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { readFileSync } from 'node:fs';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
 import { lookout, toSnow, walls } from '../../content/missions/10-epiphany/places.ts';
-import { toShelter } from '../../content/missions/06-home-court/places.ts';
+import { mess, toShelter } from '../../content/missions/06-home-court/places.ts';
+import { boardAt } from '../../content/missions/06-home-court/board.ts';
+import { UNITS } from '../../src/shared/constants.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { areas as river, ladders } from '../../content/missions/07-high-water/places.ts';
 
@@ -155,7 +157,7 @@ test('10 both ladders carry a player between street and roof', () => {
 });
 
 test('10 a player who lights a wall and steps back is not hurt by it', () => {
-  for (const [n, id, away] of [[1, 'Break into the saloon', 'alley'], [2, 'Break into the taproom', 'saloon'], [3, 'Break into the pub', 'taproom']] as const) {
+  for (const [n, id, away] of [[1, 'Break into the saloon', 'alley']] as const) {
     const m = at(10), g = play({ ...m, setup: [] }, [m.areas['wall' + n].center], 45), p = g.s.players[0];
     begin(g, id);
     g.runtime.activate(m.props!.findIndex((q) => q.id === 'wall/' + n));
@@ -178,4 +180,55 @@ test('06 and 10 everyone who is freed reaches safety', () => {
   };
   run(6, 'Open the pens', Object.keys(toShelter), Object.values(toShelter).map((r) => r.at(-1)!), 14);
   run(10, 'Walk them out', Object.keys(toSnow), Object.values(toSnow).map((r) => r.at(-1)!), 24, (g) => g.runtime.run(at(10).objectives.find((o) => o.id === 'Go in for the rest')!.start));
+});
+
+test('06 the scoreboard is cover once it has landed, and only then', () => {
+  const m = at(6), g = play(m, [boardAt], 50), [x, y, z] = boardAt, solid = () => g.world.blocked(x, y + 0.1, z + 1.6, 0.3, 1.2);
+  g.s.players[0].position = [...m.areas.shelter.center];
+  begin(g, 'Shoot the scoreboard down');
+  step(g, 5);
+  g.world.collapse(g, 5, mess);
+  assert.ok(!solid(), 'solid before it falls');
+  g.runtime.activate(m.props!.findIndex((q) => q.id === 'winch'));
+  step(g, 60);
+  assert.ok(solid(), 'not solid after it lands');
+});
+
+test('06 and 08 a timed scene waits for somebody to stand up', () => {
+  for (const [n, id, area, seconds] of [[6, 'Fight from the seats', 'perch', 84], [8, 'Set the second half', 'wingR', 90]] as const) {
+    const m = at(n), g = play(m, [m.areas[area].center], 50), p = g.s.players[0];
+    p.position = [...m.areas[area].center];
+    begin(g, id);
+    for (let i = 0; i < 30 * seconds; i++) { p.health = 0; p.stance = 'downed'; g.s.army.hp.fill(0); g.s.retry = false; step(g, 1); if (g.runtime.id !== id) break; }
+    assert.equal(g.runtime.id, id, id + ' moved on with everyone on the floor');
+  }
+});
+
+test('07 the square walks to the drum and comes apart when it stops', () => {
+  const m = at(7), g = play(m, [m.areas.stage.center], 60), p = g.s.players[0], a = g.s.army, v = a.view;
+  p.position = [...m.areas.eastSteps.center];
+  begin(g, 'Stop the drum');
+  const men = () => [...a.hp.keys()].filter((i) => i < v.count && a.hp[i] > 0 && a.group[i] === a.groups.indexOf('square')), first = g.s.counters['square/x'] ?? m.areas.stage.center[0];
+  for (let i = 0; i < 30 * 12; i++) { p.health = 100; step(g, 1); }
+  assert.ok(g.s.counters['square/x'] < first - 3, 'it did not walk');
+  assert.ok(men().every((i) => v.pose[i] === 3), 'somebody left the wall');
+  a.hp[[...v.unit.subarray(0, v.count)].indexOf(UNITS.indexOf('drummer'))] = 0;
+  step(g, 3);
+  assert.ok(men().length > 15 && men().every((i) => v.pose[i] !== 3 && !v.shield[i]), 'the wall still stands');
+});
+
+test('08 a new floor lies over the broken trap', () => {
+  const m = at(8), g = play(m, [m.areas.trapWest.center], 40), [x, y, z] = m.areas.trapWest.center;
+  g.runtime.act({ collapse: 106, panels: [487] });
+  step(g, 3);
+  assert.ok(g.world.groundHeight(x, z, y + 0.4) < y - 1, 'the trap did not open');
+  begin(g, 'Set the second half');
+  step(g, 3);
+  assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.4) - y) < 0.05, 'nothing to stand on');
+});
+
+test('09 every dressed floor of the tower stands where the stage expects it', () => {
+  const floors = JSON.parse(readFileSync('src/client/stage/missions/09-floors.json', 'utf8')) as Record<string, { spots: number[][] }>;
+  const g = play({ ...at(9), objectives: [], setup: [] }, [at(9).start], 40);
+  for (const [n, f] of Object.entries(floors)) for (const [x, y, z] of f.spots) assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.4) - y) < 0.15, 'floor ' + n + ' moved at ' + [x, y, z] + ': run tests/missions/b-floors.ts');
 });

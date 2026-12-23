@@ -115,6 +115,10 @@ def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=
 
 def trousers(lo, hi, low=0.035, high=1.03, grow=0.03, sub=2, flare=0.012, stiff=12, bend=1.6, frames=22):
     v, f, w = cut_tights(lambda q, w: (q[:, 1] < high + 0.05) & (q[:, 1] > low - 0.02) & (w[:, ARM_W].sum(1) < 0.05) & (w[:, [INDEX[b + S] for b in ('foot', 'toe') for S in 'LR']].sum(1) < 0.75), sub); w = np.maximum(relax(w, f, 8, 0.5), 0); w /= w.sum(1, keepdims=True)
+    # A trouser leg hangs from the shin. It does not turn with the shoe.
+    for S in "LR":
+        for b in ("foot", "toe"):
+            w[:, INDEX["calf" + S]] += w[:, INDEX[b + S]]; w[:, INDEX[b + S]] = 0
     b = relax(v, f, 5, 0.5); n = unit(relax(normals(b, f), f, 5, 0.5)); y = b[:, 1]
     # Straight legs: the cloth hangs from the calf muscle instead of following the ankle in. It stacks a little on the shoe.
     loose = flare * smooth(0.48, 0.12, y) + 0.012 * smooth(0.2, 0.07, y); L = np.full(len(b), lo) + loose; H_ = hi + loose + 0.01 * np.exp(-((y - 0.1) / 0.05) ** 2) + 0.006 * np.exp(-((y - 0.48) / 0.08) ** 2)
@@ -185,12 +189,12 @@ def remember(v, f, w, target, which, **k):
         low = k.pop("low", 0.95); pin = smooth(low + 0.10, low + 0.04, v[:, 1]) * (arm < 0.3); pin = np.maximum(pin, smooth(1.44, 1.49, v[:, 1]) * (arm < 0.3)); pin = np.maximum(pin, smooth(k.pop("cuff", 0.9) - 0.10, 0.93, sleeve_t(v)) * (arm > 0.6))
     else:
         pin = np.maximum(smooth(0.92, 0.99, v[:, 1]), smooth(0.10, 0.05, v[:, 1]))
-    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, d, n))
+    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); a = posed.folds(v, f, w, posed.AIM, pin * 0.95, **k) if which == "arms" else (d * 0, n * 0); SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, np.concatenate([d, a[0]], 1), np.concatenate([n, a[1]], 1)))
 
 
 def fold_deltas(points, reach=0.05):
-    """Offsets and change of normal for points sewn on, or part of, the simulated garments: arms, left leg, right leg."""
-    D, N = np.zeros((3, len(points), 3)), np.zeros((3, len(points), 3))
+    """Offsets and change of normal for points sewn on, or part of, the simulated garments: arms, left leg, right leg, aiming."""
+    D, N = np.zeros((4, len(points), 3)), np.zeros((4, len(points), 3))
     if not SOURCES:
         return D, N
     for i, p in enumerate(points):
@@ -203,9 +207,27 @@ def fold_deltas(points, reach=0.05):
             continue
         _, which, q, v, face, d, n = best; w = 1 / (np.linalg.norm(v[face] - q, axis=1) + 1e-4); w /= w.sum(); a, b = w @ d[face], w @ n[face]
         if which == "arms":
-            D[0, i], N[0, i] = a, b
+            D[0, i], N[0, i], D[3, i], N[3, i] = a[:3], b[:3], a[3:], b[3:]
         else:
-            left = smooth(0.02, -0.02, p[0]); D[1, i], N[1, i], D[2, i], N[2, i] = a * left, b * left, a * (1 - left), b * (1 - left)
+            left = smooth(0.02, -0.02, p[0]); D[1, i], N[1, i], D[2, i], N[2, i] = a[:3] * left, b[:3] * left, a[:3] * (1 - left), b[:3] * (1 - left)
+    return D, N
+
+
+STRAPS = []
+
+
+def pressed(points, norms):
+    """How a loaded strap dents the cloth beneath it and pushes it up on either side."""
+    D, N = np.zeros((len(points), 3)), np.zeros((len(points), 3))
+    if not STRAPS:
+        return D, N
+    line, out = np.concatenate([q for q, _ in STRAPS]), np.concatenate([n for _, n in STRAPS])
+    for i, p in enumerate(points):
+        r = np.linalg.norm(line - p, axis=1); k = int(r.argmin()); d = r[k]
+        if d > 0.09:
+            continue
+        n = out[k]; side = p - line[k]; side = side - n * (side @ n); across = np.linalg.norm(side); depth = -0.011 * np.exp(-(across / 0.030) ** 4) + 0.0045 * np.exp(-((across - 0.047) / 0.012) ** 2); D[i] = n * depth
+        slope = -0.011 * np.exp(-(across / 0.030) ** 4) * (-4 * across ** 3 / 0.030 ** 4) + 0.0045 * np.exp(-((across - 0.047) / 0.012) ** 2) * (-2 * (across - 0.047) / 0.012 ** 2); N[i] = -(side / max(across, 1e-6)) * np.clip(slope, -0.9, 0.9)
     return D, N
 
 
@@ -375,7 +397,7 @@ def twist(v, w):
     return w
 
 
-# Face morphs, in order: blink, effort, pain, shout, relief. Clothes use the first three slots for arms, left leg and right leg.
+# Face morphs, in order: blink, effort, pain, shout, relief. Clothes use the same five slots for arms, left leg, right leg, aiming and straps.
 MOODS = 5
 
 
@@ -426,7 +448,7 @@ class Kit:
             if c.mat in ("skin", "eye", "hair", "glass") or getattr(c, "still", False):
                 x, xn = (np.zeros((MOODS, len(p), 3)), np.zeros((MOODS, len(p), 3))) if c.morph is None else (c.morph[:, src], c.morph_normals[:, src])
             else:
-                x, xn = (np.concatenate([a, np.zeros((MOODS - 3, len(p), 3))]) for a in fold_deltas(p))
+                (x, xn), (y, yn) = fold_deltas(p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); x, xn = np.concatenate([x, y[None]]), np.concatenate([xn, yn[None]])
             X.append(x); XN.append(xn)
         X, XN = np.concatenate(X, 1), np.concatenate(XN, 1)
         P, N, UV, W, C, L, E, T, G, F = map(np.concatenate, (P, N, UV, W, C, L, E, T, G, F))

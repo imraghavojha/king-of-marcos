@@ -142,6 +142,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (w0.x > 0.0) { root = mix(root, mix(sampleP(fb & 0xffffu), sampleP(fb >> 16u), t0.y), w0.x); }
   for (var b = 28u; b < BONES; b++) { if (b != 30u && b != 31u) { L[b] = vec4f(0.0, 0.0, 0.0, 1.0); } }
 
+  // In a prepared fall the client integrates the root. Remove the authored
+  // horizontal translation so it cannot fight the impact direction.
+  if(skeleton==0u && speed.x>0.0){root=vec3f(root.x*w0.x,root.y,root.z*w0.x);}
   // Posture, lean, flinch and a turn of the hips against the shoulders when stepping sideways.
   let X = vec3f(1.0, 0.0, 0.0); let Y = vec3f(0.0, 1.0, 0.0); let Z = vec3f(0.0, 0.0, 1.0);
   if (skeleton == 0u) {
@@ -227,6 +230,15 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       P[foot+1u]=P[foot]+qrot(G[foot],restAt(foot+1u)-restAt(foot));
     }
   }
+  if(skeleton==0u && commands[c+32u]!=0u){
+    let act=half2(commands[c+32u]);
+    if(act.x>0.0){swingArm(7u,mix(P[9],P[3]+vec3f(.07,.02,-.24),act.x),G[9]);}
+    if(act.y>0.0){
+      let sway=sin(frame.time*3.4+bend.y*8.);
+      swingArm(14u,mix(P[16],P[3]+vec3f(.21,.22+sway*.095,-.41),act.y),G[16]);
+      G[5]=qmul(turn(X,-.26*act.y),G[5]);
+    }
+  }
   let gripMode=commands[c+27u];
   if(gripMode!=0u) {
     let effort=half2(commands[c+28u]);
@@ -247,6 +259,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let face = turn(Y, yaw); let tall = size.x;
   for (var b = 0u; b < BONES; b++) { P[b] = place + qrot(face, P[b] * tall); G[b] = qmul(face, G[b]); }
 
+  if(skeleton==0u && speed.y>0.0){
+    let hips=P[0].xz;
+    for(var b=0u;b<BONES;b++){
+      if(b!=30u && b!=31u){
+        P[b].y+=speed.y*(1.-smoothstep(.37,1.02,distance(P[b].xz,hips)));
+      }
+    }
+  }
   let drop = bitcast<f32>(commands[c+23u]);
   if(passive && (seat==1u||seat==2u||seat==5u||seat==6u||seat==8u||seat==10u)){
     // Put carried weapons at rest next to the seat. The audience keeps its hands free.
@@ -256,8 +276,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if(drop>0.0) {
     for(var b=30u;b<=31u;b++) {
       let side=select(1.0,-1.0,b==31u);
-      P[b]=mix(P[b],place+qrot(face,vec3f(side*0.64,0.085,side*0.32)),drop*drop);
-      G[b]=qmix(G[b],qmul(face,select(between(shaftR,Z),between(normalize(vec3f(-.73,.68,.05)),Y),b==31u)),drop);
+      let toss=select(.93,.72,b==31u);
+      let t=clamp(speed.x/toss,0.,1.);
+      let air=4.*t*(1.-t);
+      let spread=.44+bend.y*.61;
+      let offset=vec3f(side*spread,select(.045,.074,b==31u),side*(.17+.58*bend.y));
+      P[b]=mix(P[b],place+qrot(face,offset),select(drop*drop,t,speed.x>0.)) + Y*air*toss*.75;
+      G[b]=qmix(G[b],qmul(face,select(between(shaftR,Z),between(normalize(vec3f(-.73,.68,.05)),Y),b==31u)),select(drop,t,speed.x>0.));
+      G[b]=qmul(turn(X,air*side*2.4),G[b]);
     }
   }
   // Cloth bones are pendulums with weight and drag. Tips live in the world, so they lag behind on their own.

@@ -36,10 +36,16 @@ export class Contact {
           let dx = p[0] - q[0],
             dz = p[2] - q[2];
           const d2 = dx * dx + dz * dz;
-          if (d2 > 0.81 || Math.abs(p[1] - q[1]) > 0.48) continue;
+          if (d2 > 0.81 || Math.abs(p[1] - q[1]) > (m.alive && other.alive ? 0.48 : 1.65)) continue;
           if (!m.alive || !other.alive) {
             const live = m.alive ? m : other;
-            if (live.speed > 1.05 && d2 < 0.39 && live.trip <= 0) live.trip = 0.76;
+            const dead = m.alive ? other : m;
+            if (d2 < 0.45 && dead.physics && dead.dying && dead.chest[1] > live.position[1] + 0.46) {
+              const kick = dead.dying;
+              live.pressX += kick.vx * 0.055;
+              live.pressZ += kick.vz * 0.055;
+              if (live.trip <= 0) live.trip = 0.73;
+            } else if (live.speed > 1.05 && d2 < 0.39 && live.trip <= 0) live.trip = 0.76;
             continue;
           }
           if (d2 < 0.00001) {

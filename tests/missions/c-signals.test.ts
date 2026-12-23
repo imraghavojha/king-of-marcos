@@ -7,7 +7,7 @@ const root = new URL('../../content/missions/', import.meta.url);
 const sheet = readFileSync(new URL('SIGNALS.md', root), 'utf8');
 for (const id of CAMPAIGN.slice(10, 15))
   test(id + ' staging cues have a description', async () => {
-    const section = sheet.split('## ' + id.slice(0, 2) + ' · ')[1]?.split('\n## ')[0];
+    const section = sheet.split('## ' + (id.startsWith('16') ? id : id.slice(0, 2)) + ' · ')[1]?.split('\n## ')[0];
     assert.ok(section);
     const keys = new Set([...section.matchAll(/^\| ([^|]+) \| .+ \|$/gm)].map((m) => m[1]));
     const m = await loadMission(id);
@@ -20,7 +20,7 @@ for (const id of CAMPAIGN.slice(10, 15))
         if (!key.endsWith('/') && !key.endsWith('-')) assert.ok(keys.has(key), key);
       }
     }
-    if (id.startsWith('14'))
+    if (id === '16-quad')
       for (const side of ['north', 'east', 'west'])
         for (const kind of ['rope', 'wall', 'powder']) assert.ok(keys.has(kind + '/' + side));
   });

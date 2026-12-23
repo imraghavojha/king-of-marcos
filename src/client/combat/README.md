@@ -121,3 +121,19 @@ Private evidence is in `refs/shots/combat/`. The day, rain and night PNGs and MP
 The close view still shows angular transitions and repeated detailing. Smoke and flames use layered sprites which can intersect surfaces and brighten through intervening smoke. Projectile endpoints are inferred from terrain, raycasts and proximity because terminal events do not carry projectile IDs. Small cases and chips use bounded raycasts, so they can miss moving props and very narrow steps. Stuck shafts and marks are world-space and oldest-first evicted. Actor attachment, actual hit sound playback, full-scene light integration and real mission weather depend on the corresponding modules. The range is an isolated fixture and does not demonstrate final character animation or the stadium.
 
 The full-renderer smoke test uses `node tools/bench/shot.mjs --query 'only=render,terrain,combat&tier=low&hour=15&res=1280x720' --size 2560x1440 --eval src/client/combat/bake/integrated.js --wait 10 --out refs/shots/combat/real.png`. It requires an active draw loop and the renderer API. Check browser errors before accepting a capture. The latest private review, lighting qualifications and matched reference timestamps are in `refs/shots/combat/REVIEW.md`. The 4-second specialist clip has 96 frames and no audio stream.
+
+## Contact strips
+
+The inspection harness runs the production renderer, soldier poses, weapon rig and combat effects without a HUD. It steps the game's firing and damage code at 30 Hz and the presentation at 60 Hz. It uses stationary targets and an adjustable diagnostic lens at 5, 20 and 60 metres. It does not alter health, penetration, shot spread or range. Against a protected target it opens on the torso, then aims for the visor when needed. A shot beyond maximum range is recorded as a miss. For camera recovery a separate run uses the shoulder camera and makes a small manual correction 100 ms after firing.
+
+The cover tests use controlled panels with the building module's chunk cutter and debris simulation. The car uses a parked collision hull with the sedan renderer. The frame window starts five frames before the first break or vehicle contact and continues long enough for the fuel to ignite. The recorder steps each frame without relying on vsync.
+
+From the project root, use the shared picture queue. The captures and viewer are private review artifacts under `refs/shots/combat/fourth/`.
+
+```sh
+tools/heavy.sh python3 src/client/combat/bake/strips.py all extra
+python3 src/client/combat/bake/strip-deck.py
+node --experimental-strip-types --test src/client/combat/bake/flight.test.mjs src/client/combat/bake/prediction.test.mjs
+```
+
+The flight batches borrow the weapons' uploaded geometry and material, including the first LOD as it becomes available. Rockets track the velocity along their local negative Z axis. Thrown charges tumble, and the hand grenade rebounds more than the dynamite bundle on early visual contact. The simulation currently detonates both on impact. An authoritative explosion always ends the visual flight immediately. Propane position stays with the snapshot, with rotation derived from displacement.

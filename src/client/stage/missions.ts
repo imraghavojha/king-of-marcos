@@ -12,8 +12,8 @@ import { epiphany } from './missions/10.ts';
 import { lastMile } from './missions/11.ts';
 import { quietFloor } from './missions/12.ts';
 import { busLoop } from './missions/13.ts';
-import { officeHours } from './missions/14.ts';
-import { firstDay } from './missions/15.ts';
+import { officeHours } from './missions/16-quad.ts';
+import { firstDay } from './missions/16-first-day.ts';
 
 export const scores: Record<string, Score> = {
   '01-quiet-hours': quietHours,
@@ -29,6 +29,6 @@ export const scores: Record<string, Score> = {
   '11-last-mile': lastMile,
   '12-quiet-floor': quietFloor,
   '13-bus-loop': busLoop,
-  '14-office-hours': officeHours,
-  '15-first-day': firstDay,
+  '16-quad': officeHours,
+  '16-first-day': firstDay,
 };

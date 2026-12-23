@@ -3,6 +3,7 @@
 import math
 
 from heraldry import EDGE, FIELD, GOLD, POLE, banner, device
+from kit import add
 from shell import F0, TX, TY
 from street import Street
 
@@ -14,7 +15,7 @@ def hang(kit, f, name, s, z, wide, tall, wall, out=0.16, seed=0):
     p = f.panel(name, s - wide / 2, s + wide / 2, z - tall, z, "railing", 0.06, wall[1], kind="rail", out=out + 0.05, supports=wall[0], set=SET, surface="cloth", health=60); m = f.mesh(p)
     m.tube((s - wide / 2 - 0.2, out, z + 0.03), (s + wide / 2 + 0.2, out, z + 0.03), 0.035, POLE, 7)
     for k in (-1, 1): m.beam((s + k * wide * 0.42, 0, z + 0.03), (s + k * wide * 0.42, out + 0.05, z + 0.03), 0.03, 0.05, "steel#3a3b3e@0.4"); m.lathe([(0.0, 0.05), (0.06, 0.0), (0.0, -0.05)], (s + k * (wide / 2 + 0.24), out, z + 0.03), GOLD, 6)
-    banner(m, (s, out, z), wide, tall, (1, 0, 0), (0, 1, 0), rows=8, seed=seed)
+    banner(m, (s, out, z), wide, tall, (1, 0, 0), (0, 1, 0), rows=16, seed=seed)
 
 
 def occupation(kit, fronts):
@@ -31,7 +32,7 @@ def occupation(kit, fronts):
             for i in range(n):
                 a, b = i / n, (i + 1) / n
                 for side in (1, -1): m.quad(pt(a, -1), pt(b, -1), pt(b, 1), pt(a, 1), EDGE if i == 0 else FIELD, (0, side, 0))
-            for side in (1, -1): device(m, (0.75, 0.12 * side + 0.02, 0.02), 0.62, (-side, 0, 0), (0, 0, 1), 0.01)
+            for side in (1, -1): device(m, lambda u, v, d: add(pt((0.75 - u * side - 0.06) / 3.1, 0), (0, (d + 0.012) * side, v + 0.02)), 0.62)
     # Iron braziers either side of the Quad steps and the south doors, and a barricade of desks behind the west door.
     s = Street(kit); s.count = 5000
     for x, y, z in ((26.9, 2.35, F0 - 0.02), (26.9, -2.35, F0 - 0.02), (4.6, 19.6, 0.12), (-4.6, 19.0, 0.12)):

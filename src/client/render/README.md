@@ -83,6 +83,14 @@ It wraps the colour, roughness, metalness and normal the material already has, s
 
 Do not add your own wetness or snow on top. If you need the raw values: `environment.wetness`, `environment.snow`, `environment.rain`, `environment.wind`, `environment.time`, `environment.sunDirection` are uniform nodes, and `skyOpen(positionWorld)` is 1 under open sky and 0 under cover.
 
+### Textures left for you
+
+The smallest devices we support read 16 textures in one shader, and a pipeline that asks for more fails to build and draws nothing. Lighting takes 8 of them, `surface()` included. That leaves 8 for your material and its vertex data. Pack channels and use arrays.
+
+### Close to the lens
+
+Double-sided opaque materials (leaves, grass, flags, awnings, curtains) dissolve when they come within about a metre of the camera, so they never fill the view. Set `material.userData.nearFade = false` on something that must stay.
+
 ## Layers
 
 | Layer | Call | For |
@@ -131,9 +139,12 @@ render.lights.add({ position, color, candela, radius, flicker: 0.4 });  // fire
 ```
 
 - Hundreds are fine. The cost is how many overlap one pixel, so keep `radius` honest: the distance where you stop noticing the light. Aim for at most 8 overlapping.
-- Local lights cast no shadows. Put a lamp near the ceiling of its own room and keep the radius inside the walls, or set `room: box` (a `THREE.Box3`) and it will not leak out of it.
+- A few of them cast shadows: 4 on High, 2 on Medium, 1 on Low, none on WebGL2. They are picked every frame by how much light they put where the player is looking, compared with what the eye is used to, so by day none are drawn. `shadow: true` puts a light first in line, `shadow: false` keeps it out. A point light gets one wide view toward the player's surroundings, not all six sides.
+- The rest shine through walls. Put a lamp near the ceiling of its own room and keep the radius inside the walls, or set `room: box` (a `THREE.Box3`) and it will not leak out of it.
+- Light that comes back from floors and walls is added for you, more under a roof than outside. Do not add fill lights for it.
+- Lights with a radius over 90 m are looked at by every pixel, 8 at most. Keep that for stadium banks.
 - `three.js` `PointLight` and `SpotLight` objects in the scene are picked up automatically with their intensity as candela and `distance` as radius. `DirectionalLight`, `HemisphereLight` and `AmbientLight` are ignored.
-- Stadium floodlights: `render.lights.floodlight({ position, target, candela, angle })`. These reach far and light the haze. Like other local lights they cast no shadows yet.
+- Stadium floodlights: `render.lights.floodlight({ position, target, candela, angle })`. These reach far and light the haze.
 
 ## Decals
 
@@ -153,6 +164,10 @@ material.opacityNode = opacity.mul(softEdge(0.5));              // fades over 0.
 ```
 
 Use both on an unlit transparent material. `particleLight` is evaluated per vertex, so it is cheap on big sprites.
+
+Dense smoke whose sheet stores how much light gets through from the sun's side should use `smokeLight(color, toSun)` instead. It keeps the core dark and lets the edge toward a low sun burn.
+
+Great columns of smoke from fires out of sight are not sprites. `render.setSmoke([{ position, width: 30, height: 260, soot: 0.9 }])` draws up to 6 of them in the distance. Each mission starts with the ones listed under `FIRES` in `grade.ts`.
 
 ## Indirect light
 
@@ -224,9 +239,11 @@ node tools/bench/shot.mjs --query "only=render,terrain&tier=low" --out refs/shot
 npm run bench -- --query "only=render,terrain" --tiers low,high
 ```
 
-The first is quick. It takes several pictures from one page load with `--shots list.json`, and two such runs can share the GPU. Its frame times only show whether 60 fps was held.
+`shot.mjs` is quick. It takes several pictures from one page load with `--shots list.json`, and two such runs can share the GPU. Its frame times only show whether 60 fps was held.
 
-The second is what to quote. It has the GPU to itself and reports GPU time per pass, main-thread time per module, memory and a fixed flight. Two things to know when you read GPU times from anywhere:
+`node tools/bench/moments.mjs --missions 4,8 --tier high --out refs/shots/you` plays real missions with their own pilots and photographs the start and two key moments of each. `--ask "render.frame.exposure.value"` prints a value at each picture.
+
+`npm run bench` is what to quote. It has the GPU to itself and reports GPU time per pass, main-thread time per module, memory and a fixed flight. Two things to know when you read GPU times from anywhere:
 
 - **The clock moves.** At a steady 60 fps this GPU slows down until it is just fast enough, and the same frame takes about twice as many milliseconds. The bench keeps it busy so that it runs at full speed. `--paced` shows the other number.
 - **Passes overlap.** A pass is on the clock while it waits for the one before it. Subtracting start from end counts work twice. The bench charges each pass from where the last one ended, so the lines add up.

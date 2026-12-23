@@ -76,10 +76,11 @@ class Hall:
 
 class Block:
     """`ring` runs clockwise seen from above. `levels` are floor heights and `roof` the roof's. `style(edge, storey, i, n, s0, s1)`
-    gives the opening of a bay, or None. `skip` maps an edge to the height below which it has no wall."""
+    gives the opening of a bay, or None. `skip` maps an edge to the height below which it has no wall, and
+    `only` maps an edge to the storeys that have one."""
 
     def __init__(self, hall, name, ring, levels, roof, wall, base, style=lambda *a: None, pitch=3.6, thick=0.4, build="brick", parapet=0.45, skip=None, first=0,
-                 plinth=None, floors=True, holes=None, rooftop=MEMBRANE, coping=COPING, rooms=True, over=VCT, under=GRID, band=None, soffit=None, wells=()):
+                 plinth=None, only=None, floors=True, holes=None, rooftop=MEMBRANE, coping=COPING, rooms=True, over=VCT, under=GRID, band=None, soffit=None, wells=()):
         if area2(ring) > 0: raise ValueError(f"{name}: outline must run clockwise")
         self.hall, self.kit, self.name, self.ring, self.levels, self.roof, self.wall, self.thick, self.build = hall, hall.kit, name, ring, levels, roof, wall, thick, build
         skip = skip or {}; self.facades, self.first = [], first; self.skip, self.base, self.parapet, self.rooftop = skip, base, parapet, rooftop
@@ -87,12 +88,13 @@ class Block:
         for e, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):
             turn = lambda p, q, r: (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])
             z = ring[e - 1]; w = ring[(e + 2) % len(ring)]
-            f = Facade(self.kit, f"{name}.e{e}", a, b, 1 if turn(z, a, b) < 0 else -1, 1 if turn(a, b, w) < 0 else -1); self.facades.append(f)
+            half = lambda p, q, r: math.tan(math.atan2(-turn(p, q, r), (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1])) / 2)  # 1 at a square corner, -1 inside one
+            f = Facade(self.kit, f"{name}.e{e}", a, b, half(z, a, b), half(a, b, w)); self.facades.append(f)
             free = skip.get(e, -99)
             if f.length < 0.25 or free == 99: continue
             n = max(1, round(f.length / pitch))
             for k, (lo, hi) in enumerate(zip(levels, tops)):
-                if hi <= free + 0.3: continue
+                if hi <= free + 0.3 or (only and e in only and k not in only[e]): continue
                 low = max(lo, free) if free > lo else lo
                 last = k == len(levels) - 1
                 for i in range(n):
@@ -131,10 +133,12 @@ class Block:
             arch = Arch(c, w, sill + o["h"] - (w if o.get("round") else 0), "round" if o.get("round") else "flat", n=o.get("n", 12)); hole = (c - w, sill, c + w, sill + o["h"])
         p = f.panel(f"{f.name}.{k}.{i}", s0, s1, foot, hi, self.build, t, 0 if foot < 0.6 else self.first + k, opening=hole)
         m = f.mesh(p); mat = (o or {}).get("wall") or (self.wall[min(k, len(self.wall) - 1)] if isinstance(self.wall, (list, tuple)) else self.wall)
-        m.pierced(s0, s1, lo, hi, 0, mat, arch, sill)
+        splay = (o or {}).get("splay")  # brick cut back at an angle round the window, wider and higher at the face
+        outer = Arch(arch.c, arch.half + splay[0], arch.spring + splay[1], "flat") if splay else arch
+        m.pierced(s0, s1, lo, hi, 0, mat, outer, sill)
         if lo - foot > 0.02:  # the foundation is part of the lowest wall, so breaking that storey brings the rest down
             under = plinth or mat; m.sweep([(0.04, foot), (0.04, lo), (0, lo)], s0, s1, under, f.mitre0 if is_first else 0, f.mitre1 if is_last else 0)
-        e0, e1 = (t if is_first and f.mitre0 > 0 else 0), (t if is_last and f.mitre1 > 0 else 0)
+        e0, e1 = t * f.mitre0 if is_first else 0, t * f.mitre1 if is_last else 0  # an inside corner runs on to meet the next wall
         top_in = roof if last else hi
         back = f.mesh(p, not last)  # the room side; the top storey's also closes the parapet
         if rooms or last:
@@ -146,7 +150,12 @@ class Block:
             if coping: m.sweep([(-t - 0.04, hi), (-t - 0.04, hi + 0.09), (0.05, hi + 0.09), (0.05, hi - 0.06), (0, hi - 0.06)], s0, s1, coping, f.mitre0 if is_first else 0, f.mitre1 if is_last else 0); m.quad((s0, -t - 0.04, hi), (s1, -t - 0.04, hi), (s1, -t - 0.04, hi + 0.09), (s0, -t - 0.04, hi + 0.09), coping, (0, -1, 0))
         if not o: return p
         deep = o.get("deep", 0.14)
-        m.reveal(arch, sill, -t, 0, o.get("reveal", mat), bottom=o.get("ledge", o.get("reveal", mat)))
+        if splay:
+            a, b = outer.outline(sill), arch.outline(sill)
+            for p0, p1, q1, q0 in zip(a, a[1:], b[1:], b):
+                if math.dist(p0, p1) > 1e-4: m.quad((p0[0], 0, p0[1]), (p1[0], 0, p1[1]), (q1[0], -deep, q1[1]), (q0[0], -deep, q0[1]), mat, (arch.c - (p0[0] + p1[0]) / 2, 0.3, (sill + arch.spring) / 2 - (p0[1] + p1[1]) / 2))
+            m.quad((a[0][0], 0, sill), (a[-1][0], 0, sill), (b[-1][0], -deep, sill), (b[0][0], -deep, sill), o.get("ledge", mat), (0, 0.2, 1))
+        m.reveal(arch, sill, -t, -deep if splay else 0, o.get("reveal", mat), bottom=o.get("ledge", o.get("reveal", mat)))
         if o.get("trim"):  # a raised surround
             r, mt = o.get("ring", 0.22), o["trim"]; outer = Arch(arch.c, arch.half + r, arch.spring + (0 if arch.kind == "round" else r), arch.kind, n=arch.n)
             m.band(outer.outline(sill - (0.0 if o.get("door") else 0.02)), arch.outline(sill - (0.0 if o.get("door") else 0.02)), 0, o.get("proud", 0.05), mt)

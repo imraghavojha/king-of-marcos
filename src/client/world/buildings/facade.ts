@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { furnish } from './furniture.ts';
 import { OPENINGS, PARTS, PanelFlag, skinOf, type BuildingLook, type Opening } from './look.ts';
 import { Frame, MeshSink, box, hex, layerOf, polygon, tube, type Look, type MeshData } from './mesh.ts';
-import { dress, type Dress } from './occupation.ts';
+import { brokenDoor, burntOpening, dress, isBurnt, type Dress } from './occupation.ts';
 import { addPart } from './parts.ts';
 import { Gaps, wound } from './wounds.ts';
 
@@ -29,7 +29,7 @@ export function contextOf(building: CompiledBuilding, look: BuildingLook, meta: 
 }
 
 /** Where a panel's texture starts, so brick courses and siding laps run on from one panel to the next. */
-function textureOrigin(c: Context, p: Panel): [number, number] {
+export function textureOrigin(c: Context, p: Panel): [number, number] {
   const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), dx = p.center[0] - c.origin[0], dy = p.center[1] - c.building.min[1], dz = p.center[2] - c.origin[2];
   if (!isFlat(p.kind)) return [-(dx * cy - dz * sy) + 64, dy];
   const cp = Math.cos(p.pitch), sp = Math.sin(p.pitch), v = dx * sy + dz * cy;
@@ -103,10 +103,14 @@ function surround(sink: MeshSink, f: Frame, p: Panel, style: Opening, trim: Look
   if (sill) box(sink, f, [x0 - 0.08, y0 - 0.07, z - 0.055], [x1 + 0.08, y0, z + 0.05], trim, { skip: ['z1'] });
 }
 
+/** Tells the glass shader the size and place of a pane in its window. See makeGlass. */
+const paneLook = (x0: number, y0: number, x1: number, y1: number, shop: boolean, seed: number): Look => ({ layer: 0, tint: [Math.min((x1 - x0) / 6, 1), Math.min((y1 - y0) / 4, 1), (3 - (x0 + x1) / 2) / 6], dirt: shop ? 1 : 0.9, glow: Math.min(Math.max(y0, 0) / 3, 1), seed });
+
 /** Window or door leaf. Panes go to the glass sink, where the shader draws the room behind. */
 function filler(solid: MeshSink, glass: MeshSink, f: Frame, p: Panel, style: Opening, frame: Look, door: Look, seed: number) {
   const [w, h] = p.half, z = 0.02, t = 0.045, dark: Look = { ...frame, dirt: 0.2 };
-  const pane = (x0: number, y0: number, x1: number, y1: number, at = z) => polygon(glass, f, [[x1, y0, at], [x0, y0, at], [x0, y1, at], [x1, y1, at]], [0, 0, -1], { layer: 0, tint: [1, 1, 1], seed }, [[-x1, y0 + h], [-x0, y0 + h], [-x0, y1 + h], [-x1, y1 + h]]);
+  const shop = style === 'storefront' || style === 'glassDoor';
+  const pane = (x0: number, y0: number, x1: number, y1: number, at = z) => polygon(glass, f, [[x1, y0, at], [x0, y0, at], [x0, y1, at], [x1, y1, at]], [0, 0, -1], paneLook(x0, y0 + h, x1, y1 + h, shop, seed), [[-x1, y0 + h], [-x0, y0 + h], [-x0, y1 + h], [-x1, y1 + h]]);
   const bar = (x0: number, y0: number, x1: number, y1: number, deep = 0.05, look = dark, at = z) => box(solid, f, [x0, y0, at - deep], [x1, y1, at + 0.01], look, { skip: ['z1'], turn: y1 - y0 > x1 - x0 });
   const ring = (x0: number, y0: number, x1: number, y1: number, b: number, deep = 0.05, at = z) => { bar(x0, y0, x0 + b, y1, deep, dark, at); bar(x1 - b, y0, x1, y1, deep, dark, at); bar(x0 + b, y0, x1 - b, y0 + b, deep, dark, at); bar(x0 + b, y1 - b, x1 - b, y1, deep, dark, at); };
   const sash = (x0: number, x1: number, bars: boolean) => {
@@ -217,6 +221,8 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
   const top = Math.max(...panels.map((p) => (p.kind === 'roof' ? p.storey : 0))), rows = new Map<string, [number, number]>();
   if (army?.level) panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey || p.outline) return; const key = `${p.yaw.toFixed(2)},${(p.center[0] * Math.sin(p.yaw) + p.center[2] * Math.cos(p.yaw)).toFixed(0)}`, row = rows.get(key); if (row) row[1] = i; else rows.set(key, [i, i]); });
   const firsts = new Set([...rows.values()].map((r) => r[0])), lasts = new Set([...rows.values()].map((r) => r[1]));
+  /** Openings that fire or boots have been through. Kept for the window or door panel that fills them. */
+  const burnt = Boolean(army && isBurnt(c.building.id, army.level)), scorched = new Set<number>();
   const gaps = standing && level === 0 ? new Gaps(c.building, standing) : null;
   panels.forEach((p, i) => {
     solid.panel(i); glass.panel(i); inner.panel(i);
@@ -239,17 +245,20 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
           reveal(out, f, p.opening, -p.half[2], p.half[2], hidden ? inward : masonry(p) ? outer : id('trim'), uv);
           if (!hidden) surround(solid, f, p, style, id('trim'), outer, uv);
         }
+        if (burnt && p.kind === 'wall' && p.opening && !hidden && style !== 'none' && ((c.look.seed ^ (i * 2654435761)) >>> 3) % 100 < 46) { scorched.add(i); burntOpening(solid, f, p, outer, uv, seed + i); }
         if (p.outline && p.kind === 'wall' && inside) face(inner, f, p, p.half[2], 1, inward, uv);
         break;
       }
       case 'window': case 'door':
+        if (scorched.has(p.supports[0])) break;
+        if (level === 0 && army && army.level >= 2 && flags & PanelFlag.front && p.storey === 0 && ['panelDoor', 'patioDoor'].includes(style) && ((c.look.seed ^ (i * 40503)) >>> 2) % 100 < 52) { brokenDoor(solid, f, p, id('door'), id('frame'), seed + i); break; }
         if (level === 0) { filler(solid, glass, f, p, style, id('frame'), id('door'), seed); break; }
         {
           // One flat pane or door set just proud of the uncut wall, on a frame-coloured border.
           const [w, h] = p.half, wall = panels[p.supports[0]], z = -(wall?.half[2] ?? 0.1) - 0.02, opaque = ['panelDoor', 'metalDoor', 'garageDoor', 'rollDoor'].includes(style), b = opaque ? 0 : 0.05;
           const quad = (s: MeshSink, look: Look, d: number, at: number) => polygon(s, f, [[w - d, -h + d, at], [-w + d, -h + d, at], [-w + d, h - d, at], [w - d, h - d, at]], [0, 0, -1], look, [[-w + d, d], [w - d, d], [w - d, 2 * h - d], [-w + d, 2 * h - d]]);
           quad(solid, opaque ? id('door') : id('frame'), 0, z);
-          if (!opaque) quad(glass, { layer: 0, tint: [1, 1, 1], seed }, b, z - 0.015);
+          if (!opaque) quad(glass, paneLook(-w + b, b, w - b, 2 * h - b, style === 'storefront' || style === 'glassDoor', seed), b, z - 0.015);
         }
         break;
       case 'floor': {
@@ -267,7 +276,7 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
         break;
       }
       case 'column': if (hidden && !inside) break; if (!parts[i].some((k) => PARTS[c.look.parts[k][0]] === 'lattice')) column(out, f, p, outer, level); break;
-      case 'rail': if (!parts[i].some((k) => ['lattice', 'netting'].includes(PARTS[c.look.parts[k][0]]))) rail(solid, f, p, outer, level === 0); break;
+      case 'rail': if (!parts[i].some((k) => ['lattice', 'netting', 'fence', 'yard'].includes(PARTS[c.look.parts[k][0]]))) rail(solid, f, p, outer, level === 0); break;
     }
     if (gaps && ['wall', 'floor', 'roof', 'parapet', 'partition'].includes(p.kind)) wound(solid, f, Frame.of(p), p, gaps, p.kind === 'floor' && p.storey === 0 ? id('base') : outer, inward, c.look.seed + i * 131);
     if (army?.level) dress(solid, f, p, i, style, flags, c, army, { first: firsts.has(i), last: lasts.has(i) });
@@ -302,7 +311,7 @@ export function buildFar(c: Context): { solid: MeshData; glass: MeshData } {
       if (p.kind === 'roof') flat(solid, null, f, p, look, look, look, uv, false); else face(solid, f, p, -p.half[2], -1, look, uv);
     } else if (p.kind === 'window') {
       const [w, h] = p.half, f = local(c, p), z = -(panels[p.supports[0]]?.half[2] ?? 0.1) - 0.05;
-      polygon(glass, f, [[w, -h, z], [-w, -h, z], [-w, h, z], [w, h, z]], [0, 0, -1], { layer: 0, tint: [1, 1, 1], seed: (c.look.seed + i * 37) & 255 }, [[-w, 0], [w, 0], [w, 2 * h], [-w, 2 * h]]);
+      polygon(glass, f, [[w, -h, z], [-w, -h, z], [-w, h, z], [w, h, z]], [0, 0, -1], paneLook(-w, 0, w, 2 * h, OPENINGS[c.meta[i * 4 + 2]] === 'storefront', (c.look.seed + i * 37) & 255), [[-w, 0], [w, 0], [w, 2 * h], [-w, 2 * h]]);
     } else if (p.kind === 'column' && p.half[1] > 1.5) column(solid, local(c, p), p, look, 1);
   });
   for (const list of rows.values()) {

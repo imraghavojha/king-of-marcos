@@ -28,6 +28,32 @@ H = np.load(CACHE / "human.npz")
 REF, WEIGHTS = H["ref"], H["weights"]
 J = {str(n): v for n, v in zip(H["joint_names"], H["joints"])}
 FACES, FGROUPS = H["faces"], H["fgroups"]
+
+
+def _natural_fingers():
+    """The base mesh spreads its fingers like a claw, and all four share two bones, so closing them would only turn the claw.
+
+    Lay every finger beside its neighbour first. Then give each its own bend, because in a real fist the index stays straighter
+    and the little finger closes further. The joints in KNUCKLES move along.
+    """
+    v = REF.copy(); K = H["knuckles"].copy(); tips = []; n1 = lambda q: q / np.linalg.norm(q)
+    def turn(p, joint, axis, angle):
+        q = p - joint; c, s_ = np.cos(angle)[:, None], np.sin(angle)[:, None]; return joint + q * c + np.cross(axis, q) * s_ + axis * (q @ axis)[:, None] * (1 - c)
+    for s, S in enumerate("LR"):
+        across = n1(J["index" + S] - J["pinky" + S]); axis = across * (1 if S == "R" else -1); fwd = n1(J["fingA" + S] - J["hand" + S]); fwd = n1(fwd - across * (fwd @ across)); back = np.cross(fwd, across); side = (REF[:, 0] < 0) == (S == "L")
+        for k, (a, b) in enumerate(((-7, -12), (0, -2), (4, 5), (9, 9)), 1):
+            m = side & (H["finger"] == k); wa = np.clip(WEIGHTS[m][:, [INDEX["fingA" + S], INDEX["fingB" + S]]].sum(1), 0, 1); wb = WEIGHTS[m][:, INDEX["fingB" + S]]; p = v[m]; j1, j2 = K[s, k - 1]; d = n1(j2 - j1); flat = n1(d - back * (d @ back)); splay = np.arctan2(np.cross(flat, fwd) @ back, flat @ fwd) + np.radians((2.5 - k) * 1.6) * (1 if np.cross(fwd, across) @ back > 0 else -1)
+            p = turn(p, j1, back, splay * wa); j2 = turn(j2[None], j1, back, np.array([splay]))[0]; K[s, k - 1, 1] = j2
+            p = turn(p, j2, axis, np.radians(b) * wb); p = turn(p, j1, axis, np.radians(a) * wa); K[s, k - 1, 1] = turn(j2[None], j1, axis, np.array([np.radians(a)]))[0]; v[m] = p
+        # The thumb is a single bone, so its bend is modelled in: a little at the first joint, more at the second.
+        T = H["thumbs"][s].copy(); m = side & (WEIGHTS[:, INDEX["thumb" + S]] > 0.02); p = v[m]; w = np.clip(WEIGHTS[m][:, INDEX["thumb" + S]] * 1.5, 0, 1)
+        for j, deg in ((2, 34), (1, 16)):
+            d = n1(T[j + 1] - T[j]); f = n1(-back * 0.75 - across * 0.65); hinge = n1(np.cross(d, f)); past = np.clip(((p - T[j]) @ d) / 0.012 + 0.5, 0, 1); ang = np.radians(deg); p = turn(p, T[j], hinge, ang * past * w); T[j + 1:] = turn(T[j + 1:], T[j], hinge, np.full(len(T) - j - 1, ang))
+        v[m] = p; tips.append(T[3])
+    return v, K, np.array(tips)
+
+
+REF, KNUCKLES, THUMB_TIPS = _natural_fingers()
 rng = np.random.default_rng(7)
 
 A3 = lambda *v: np.array(v, float)
@@ -103,7 +129,7 @@ def nearest_weights(v, faces=None, only=None, k=6):
     return out / out.sum(1, keepdims=True)
 
 
-def skirt_weights(v, top, hem, thigh=0.62):
+def skirt_weights(v, top, hem, thigh=0.72):
     """Cloth below the belt: follows the pelvis at the top, then the thighs, with the rest on four free-swinging bones."""
     out = np.zeros((len(v), len(NAMES)))
     t = smooth(top, top - 0.28, v[:, 1])
@@ -580,7 +606,7 @@ def with_seams(v, faces, w, **k):
 
 # ---------------------------------------------------------------- layers that never cross
 
-HIP_Y, FLARE = 1.045, 0.10
+HIP_Y, FLARE = 1.045, 0.045
 _env = None
 
 
@@ -594,6 +620,8 @@ def envelope(y, angle):
         r = np.maximum.accumulate(r, 0) + (FLARE * (HIP_Y - ys))[:, None]
         for _ in range(4):
             r = (np.roll(r, 1, 1) + r * 2 + np.roll(r, -1, 1)) / 4
+        # The rest pose stands with its legs apart. Real feet are closer, so the sides come in, or every hem would be a cone.
+        r *= 1 - 0.15 * np.abs(np.sin(np.radians(an)))[None] ** 1.5 * np.clip((HIP_Y - ys) / 0.6, 0, 1.2)[:, None]
         _env = ys[::-1], r[::-1]
     ys, r = _env
     fy = np.clip((np.asarray(y) - ys[0]) / (ys[1] - ys[0]), 0, len(ys) - 1.001); fa = ((np.asarray(angle) + 180) % 360) / 360 * 96
@@ -626,11 +654,11 @@ def fold_rows(v, rows, seg, lo, hi, folds, seed=0, sim=0.5):
     r = np.linalg.norm(d, axis=2); a = np.degrees(np.arctan2(d[:, :, 0], -d[:, :, 2])); e = envelope(q[:, :, 1], a); depth = r - e
     lo_, hi_ = np.percentile(depth, 8, 1)[:, None], np.percentile(depth, 92, 1)[:, None]; m = np.clip((depth - lo_) / np.maximum(hi_ - lo_, 0.006), 0, 1)
     knots = np.sort(g.uniform(-180, 180, folds)); knots = knots + g.normal(0, 3, folds); t = np.linspace(0, 1, rows)[:, None]; ang = np.linspace(-180, 180, seg, endpoint=False)[None]
-    phase = np.interp((ang + 5 * np.sin(t * 2.5 + ang * 0.05) + 180) % 360 - 180, np.concatenate([[knots[-1] - 360], knots, [knots[0] + 360]]), np.arange(folds + 2)); f = 0.5 - 0.5 * np.cos(2 * np.pi * phase); f = f ** 0.75
-    minor = 0.5 - 0.5 * np.cos(2 * np.pi * (phase * 2.0 + 0.3 * np.sin(phase * 4))); f = lerp(f, minor, 0.45 * (1 - t) ** 2)
+    phase = np.interp((ang + 5 * np.sin(t * 2.5 + ang * 0.05) + 180) % 360 - 180, np.concatenate([[knots[-1] - 360], knots, [knots[0] + 360]]), np.arange(folds + 2)); f = np.abs(np.sin(np.pi * phase)) ** 0.85  # broad rounded ridges between tight valleys, which is how weight shows
+    minor = 0.5 - 0.5 * np.cos(2 * np.pi * (phase * 2.0 + 0.3 * np.sin(phase * 4))); f = lerp(f, minor, 0.5 * (1 - t) ** 3)
     m = sim * m + (1 - sim) * f
     R = e + layer(q[:, :, 1], lo) + (layer(q[:, :, 1], hi) - layer(q[:, :, 1], lo)) * m
-    out = c + d / np.maximum(r, 1e-6)[:, :, None] * R[:, :, None]; out[:, :, 1] = q[:, :, 1] - 0.012 * (1 - m) * t
+    out = c + d / np.maximum(r, 1e-6)[:, :, None] * R[:, :, None]; out[:, :, 1] = q[:, :, 1] - (0.014 * (1 - m) + 0.012 * np.sin(np.radians(a) * 2 + seed)) * t ** 2
     w = v.copy(); w[: rows * seg] = out.reshape(-1, 3); return w
 
 

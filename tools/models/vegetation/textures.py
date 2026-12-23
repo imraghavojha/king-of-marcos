@@ -19,6 +19,9 @@ FOLIAGE = {
     'mossball': (0.8, 0.95, (1, 1, 1)), 'crepe': (0.8, 0.55, (1, 1, 1)), 'sabal': (0.85, 0.9, (1, 1, 0.95)), 'shrub': (0.75, 1.1, (1, 1, 1)),
     'cane': (0.8, 0.6, (1, 1, 1)), 'grass_dry': (0.85, 0.62, (1, 1, 1)), 'grass_green': (0.8, 0.45, (1, 1, 1)), 'litter': (0.7, 1.0, (1.05, 0.95, 0.80)),
     'liveoak_far': (0.62, 0.68, (1.03, 0.98, 0.86)),
+    'box': (0.68, 0.62, (0.98, 1.0, 0.9)), 'nandina': (0.80, 0.80, (1, 0.98, 0.95)), 'rosemary': (0.85, 0.80, (1, 1, 1)), 'plume': (0.9, 0.85, (1, 1, 1)), 'muhly': (0.9, 0.85, (1, 1, 1)), 'ivy': (0.75, 0.85, (1, 1, 0.95)), 'weed': (0.85, 0.9, (1, 1, 1)),
+    'pansy_y': (0.9, 0.85, (1, 1, 1)), 'pansy_p': (0.9, 0.9, (1, 1, 1)), 'cattail_a': (0.85, 0.8, (1, 1, 1)), 'cattail_b': (0.85, 0.8, (1, 1, 1)), 'rice': (0.9, 0.9, (1, 1, 1)),
+    'drift': (0.8, 0.95, (1.0, 0.95, 0.85)), 'mulch': (0.9, 0.75, (1, 1, 1)), 'soil': (1, 1, (1, 1, 1)),
 }
 # (scan, target mean colour in sRGB, how much of the scan's own large blotches to keep, contrast)
 BARK = {
@@ -29,9 +32,9 @@ BARK = {
 }
 
 
-SOFT = {'pecan': 0, 'elm': 0, 'cypress': 0, 'crepe': 0, 'liveoak_a': 0.2, 'liveoak_b': 0.2, 'liveoak_far': 0.35, 'juniper_a': 0.45, 'juniper_b': 0.45, 'redoak_a': 0.3, 'shrub': 0.45}  # share of the coverage gain: these are drawn with partial cover at a distance, not a hard edge
+SOFT = {'pecan': 0, 'elm': 0, 'cypress': 0, 'crepe': 0, 'liveoak_a': 0.2, 'liveoak_b': 0.2, 'liveoak_far': 0.35, 'juniper_a': 0.45, 'juniper_b': 0.45, 'redoak_a': 0.3, 'shrub': 0.45, 'box': 0.4, 'nandina': 0.4, 'rosemary': 0.4, 'plume': 0.3, 'muhly': 0.1, 'ivy': 0.6, 'cattail_a': 0.5, 'cattail_b': 0.5}  # share of the coverage gain: these are drawn with partial cover at a distance, not a hard edge
 
-VERSION = 1  # raise when the code below changes what a layer looks like
+VERSION = 2  # raise when the code below changes what a layer looks like
 
 
 def bc1(rgb):
@@ -78,13 +81,24 @@ def shrink(x): return x.reshape(x.shape[0] // 2, 2, x.shape[1] // 2, 2, -1).mean
 def load(path, mode, size): return np.asarray(Image.open(path).convert(mode).resize((size, size), Image.LANCZOS), np.float32) / 255
 
 
+def bare_soil(size):
+    """Trodden earth with pebbles and a ragged edge, seen from above. Procedural, in the terrain's own soil colour."""
+    rng = np.random.default_rng(4); y, x = np.mgrid[0:size, 0:size] / size - 0.5; blur = lambda s: ndimage.gaussian_filter(rng.standard_normal((size, size)), s * size / 256, mode='wrap') * s * size / 256 * 3.5
+    big, mid, fine = blur(22), blur(6), blur(1.2); r = np.hypot(x, y) + 0.040 * big + 0.028 * mid + 0.012 * fine; alpha = np.clip((0.40 - r) / 0.05 + 0.25 * fine, 0, 1)
+    stones = np.clip(blur(2.4) - 1.1, 0, 1); lin = np.array([0.175, 0.118, 0.066]) * (1 + 0.13 * big + 0.12 * mid + 0.14 * fine)[..., None]; lin = lin * (1 - stones[..., None]) + np.array([0.36, 0.31, 0.24]) * stones[..., None]
+    h = mid * 0.5 + fine * 0.35 + stones * 1.2; gx, gy = np.gradient(h, axis=1) * size / 260, -np.gradient(h, axis=0) * size / 260; n = np.stack([-gx, -gy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return np.dstack([to_srgb(np.clip(lin, 0.01, 1)), alpha]), np.dstack([n * 0.5 + 0.5, alpha])
+
+
 def foliage(name, size):
     sat, gain, tint = FOLIAGE[name]
-    c = load(RAW / f'cards/{name}_colour.png', 'RGBA', size); n = load(RAW / f'cards/{name}_normal.png', 'RGBA', size)
+    if name == 'soil': c, n = bare_soil(size)
+    else: c = load(RAW / f'cards/{name}_colour.png', 'RGBA', size); n = load(RAW / f'cards/{name}_normal.png', 'RGBA', size)
     a = c[..., 3]; idx = ndimage.distance_transform_edt(a < 0.6, return_distances=False, return_indices=True)
     rgb = to_lin(c[..., :3][idx[0], idx[1]]); nrm = n[..., :3][idx[0], idx[1]] * 2 - 1
     grey = rgb @ np.array([0.3, 0.6, 0.1]); rgb = (grey[..., None] + (rgb - grey[..., None]) * sat) * gain * np.array(tint)
     if name == 'litter': rgb[size * 3 // 4:] = (grey[size * 3 // 4:, :, None] * np.array([1.0, 0.72, 0.47])) * 0.85  # fallen live oak leaves are tan, not green
+    if name == 'drift': dead = np.clip((rgb[..., 1:2] - rgb[..., :1] * 0.72) / (rgb[..., :1] * 0.2 + 1e-4), 0, 1); rgb = rgb * (1 - dead) + grey[..., None] * gain * np.array([1.22, 0.86, 0.50]) * dead  # dropped live oak leaves are tan, not green
     flip = nrm[..., 2:] < 0; nrm = np.where(flip, -nrm, nrm); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-6
     cut = 0.4; cover = (a > cut).mean(); out_c, out_n = [], []; pre = np.concatenate([rgb * a[..., None], a[..., None]], -1); fill = rgb
     while True:

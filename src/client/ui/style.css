@@ -11,9 +11,14 @@
 .ammo small { font-size: 20px; font-weight: 500; color: var(--dim); margin-left: 9px; }
 .ammo.low { color: #ff9a7d; }
 .hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 42%, rgb(96 8 4 / .8) 118%); }
-.goal { position: absolute; top: 9%; width: 100%; text-align: center; font-size: 25px; font-weight: 600; opacity: 0; transition: opacity .7s; }
+.goal { position: absolute; left: 36px; bottom: 32px; font-size: 24px; font-weight: 650; opacity: 0; transition: opacity .5s; }
 .goal.on { opacity: 1; }
 .mark { position: absolute; width: 9px; height: 9px; margin: -5px; background: var(--paper); transform: rotate(45deg); box-shadow: 0 0 4px rgb(0 0 0 / .8); }
+.mark::after { position: absolute; left: 50%; font-size: 15px; line-height: 1; transform: translate(-50%, 0) rotate(-45deg); }
+.mark[data-way=up]::after { content: '▲'; top: -20px; left: -10px; }
+.mark[data-way=down]::after { content: '▼'; top: 14px; left: 20px; }
+.blow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+.blow::before { content: ''; position: absolute; width: 260px; height: 260px; margin: -130px; border-radius: 50%; border: 7px solid transparent; border-top-color: rgb(196 40 24 / .9); box-sizing: border-box; -webkit-mask: linear-gradient(#000 22%, transparent 34%); mask: linear-gradient(#000 22%, transparent 34%); }
 .line { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); max-width: 34em; text-align: center; font-size: 21px; opacity: 0; transition: opacity .2s; }
 .line.on { opacity: 1; }
 .key { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); min-width: 34px; padding: 5px 9px 2px; text-align: center; font-weight: 700; border: 2px solid var(--paper); border-radius: 6px; background: rgb(0 0 0 / .35); opacity: 0; transition: opacity .2s; }

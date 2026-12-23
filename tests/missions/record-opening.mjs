@@ -13,9 +13,13 @@ const base = 'tests/missions/reels/' + id + (process.argv[4] ?? ''),
 // Other authors rebuild dependencies concurrently. Give this capture
 // its own Vite cache under the ignored working directory.
 process.env.GAME_ROOT = process.cwd();
-process.env.GAME_CACHE = process.cwd() + '/tests/missions/reels/.vite-' + number;
+process.env.GAME_CACHE = process.cwd() + '/tests/missions/reels/.vite-' + number + (process.argv[4] ?? '');
 const { open } = await import('../../tools/bench/page.mjs');
-const session = await open({ ready: 130000, query: 'play&mission=' + id + '&tier=high&seed=' + seed, size: '1024x576' });
+const session = await open({
+  ready: 130000,
+  query: 'play&mission=' + id + '&tier=high&seed=' + seed,
+  size: '1024x576',
+});
 let frames = 0,
   result;
 try {
@@ -46,12 +50,27 @@ try {
   result = await page.evaluate(
     async ({ seed, number }) => {
       const { ctx, input, view, predictor, modules } = window.__game;
-      if(modules.length<10) throw Error('Expected the full client');
+      if (modules.length < 10) throw Error('Expected the full client');
       const { pilot } = await import('/tests/missions/opening-pilot.ts');
       const m = ctx.level.mission,
         run = pilot(m, 1, seed, ctx.level.world);
       const look = {
         'Get out': 'wall',
+        'Pass it down the line': 'stores',
+        'Save one for the cook': 'truck',
+        'Walk past the spears': 'truck',
+        'Give back his share': 'stores',
+        'Follow the red reflection': 'decoy',
+        'Turn the pikes around': 'open',
+        'Bring her past the trap': 'decoy',
+        'Slip behind the display': 'exhibit',
+        'Catch her hand': 'sill',
+        'Back away from the window': 'sill',
+        'Find the missing neighbours': 'bar',
+        'Get them off the windows': 'frontGlass',
+        'Pull them through': 'lounge',
+        'Lead them by the pool': 'poolDoors',
+        'Make room for the litter': 'clubDoor',
         'Brace the frame': 'neighbour',
         'Get him clear': 'bonnet',
         'Silence the car alarm': 'bonnet',
@@ -59,7 +78,7 @@ try {
         'Carry him to cover': 'gateOut',
         'Open the pool gate': 'road',
         'Draw them off': 'west',
-        'Hold the courtyard': 'west',
+        'Get them across': 'west',
         'Get the driver out': 'glass',
         'Shadow the ambulance': 'eastPier',
         'Get it turning': 'truck',
@@ -122,7 +141,7 @@ try {
             vehicle: player.vehicle,
           });
         }
-        if (ticks - since > 30 * (id === 'Hold the courtyard' ? 200 : 130)) break;
+        if (ticks - since > 30 * (id === 'Get them across' ? 200 : 130)) break;
         const f = run(s),
           pos = player.position;
         let yaw = f.yaw,
@@ -193,6 +212,14 @@ try {
         } while (s === ctx.snapshot && performance.now() < deadline);
         if (s === ctx.snapshot) throw Error('Worker stopped at ' + id);
         ticks++;
+        // Give the real-time debris sim a full frame per step while the
+        // first wall comes down. Otherwise dust masks the whole rescue.
+        if (number === 1 && ticks < 300) {
+          await raf();
+          const lag = started + (ticks * 1000) / 30 - performance.now();
+          if (lag > 0) await new Promise((resolve) => setTimeout(resolve, lag));
+          continue;
+        }
         if (
           ticks %
             (id === 'Look through the glass' ||

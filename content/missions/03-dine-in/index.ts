@@ -1,6 +1,6 @@
 import type { Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, start, campYaw, ladders, cases, rack, coldLine, serviceBreach, stock } from './places.ts';
+import { areas, start, campYaw, ladders, cases, rack, coldLine, serviceBreach, stock, boothSeats } from './places.ts';
 import { lines } from './lines.ts';
 
 function truce(ctx: MissionContext) {
@@ -20,9 +20,38 @@ const camp: Objective[] = [
     'Follow the soup cart',
     'cook',
     40,
-    'Walk with the escort',
+    'Take the empty tray',
     [cue('camp/cart'), cue('camp/cook')],
     [after(10, cue('camp/bowls')), after(24, cue('camp/inspection'), { group: 'guard', pose: 'guard' })],
+    { update: truce },
+  ),
+  { id: 'Take the empty tray', kind: 'interact', area: 'cook', update: truce, finish: [cue('camp/tray')] },
+  // The men pass bowls down the file. Stay outside their line and
+  // leave the last portion at either end. A gun ends the offer.
+  passage(
+    'Pass it down the line',
+    'truck',
+    34,
+    'Save one for the cook',
+    [{ spawn: { unit: 'levy', at: 'queue', count: 12, group: 'hungry', pose: 'guard', fixed: true } }, lines.tray],
+    [
+      after(8, { group: 'hungry', pose: 'talk' }),
+      after(17, cue('guards/eat')),
+      after(26, { group: 'hungry', pose: 'eat' }),
+    ],
+    { update: truce },
+  ),
+  passage(
+    'Save one for the cook',
+    'stores',
+    34,
+    'Walk with the escort',
+    [cue('camp/pour')],
+    [
+      after(9, { group: 'tailor', pose: 'talk' }),
+      after(18, cue('meal/load')),
+      after(26, { group: 'tailor', pose: 'work' }),
+    ],
     { update: truce },
   ),
   passage(
@@ -30,7 +59,7 @@ const camp: Objective[] = [
     'cobbler',
     49,
     'Pass under the neon',
-    [cue('camp/tray'), enable('sole')],
+    [enable('sole')],
     [
       after(16, cue('camp/pour')),
       after(31, lines.sole),
@@ -83,7 +112,7 @@ export default {
       via: 'use',
       at: 'table',
       radius: 2.6,
-      actions: [cue('guards/eat'), { reward: 'heal', at: 'table' }],
+      actions: [cue('guards/eat')],
     },
     { id: 'breakerPin', via: 'use', at: 'ice', radius: 2, actions: [cue('cooler/unpin')] },
     { id: 'bell', via: 'shot', at: 'sign', radius: 1.7, actions: [cue('sign/blackout')] },
@@ -181,6 +210,7 @@ export default {
         { weaponsLowered: false },
         lines.early,
         { group: 'guard', pose: 'join' },
+        { group: 'hungry', pose: 'flee' },
         { group: 'mess', pose: 'flee' },
         { alert: true },
         cue('truce/broken'),
@@ -317,7 +347,7 @@ export default {
         men('exit', 'netter'),
       ],
       [
-        after(8, { group: 'screen', pose: 'flee' }),
+        after(12, { group: 'screen', pose: 'flee' }),
         after(11, men('exit', 'looter', 2), men('alley', 'crossbowman')),
         after(24, cue('lane/spill')),
         after(30, men('alley', 'levy', 3)),
@@ -331,18 +361,19 @@ export default {
       [
         cue('lane/reverse'),
         { reward: 'heal', at: 'speaker' },
+        { reward: 'ammo', at: 'exit' },
         men('alley', 'hookman'),
         { spawn: { unit: 'crossbowman', group: 'stripBow', fixed: true, at: 'strip' } },
         men('strip', 'porter'),
         men('window', 'spearman', 2),
       ],
-      [after(12, men('strip', 'levy', 4)), after(25, cue('lane/crash'))],
+      [after(12, men('strip', 'levy', 4)), after(25, cue('lane/crash'), { group: 'stripBow', pose: 'flee' })],
       {
         checkpoint: true,
         update(ctx) {
-          if (ctx.elapsed >= 25 && ctx.inside('exit') && ctx.used('sole')) {
-            ctx.act(lines.paid);
-            ctx.act({ goto: 'Take the side door' });
+          if (ctx.elapsed >= 25 && ctx.inside('exit')) {
+            if (ctx.used('sole')) ctx.act(lines.paid);
+            ctx.act({ goto: ctx.used('sole') ? 'Take the side door' : 'Return to the booth' });
           }
         },
       },
@@ -394,7 +425,16 @@ export default {
         }
         if (ctx.phase && ctx.boss('quartermaster')?.health === 0) ctx.act({ goto: 'Pack the food' });
       },
-      triggers: [{ after: 2, phase: 'cases', actions: [lines.spill, cue('cases/rattle')] }],
+      triggers: [
+        { after: 2, phase: 'cases', actions: [lines.spill, cue('cases/rattle')] },
+        // If the squad crowds the booth he shoves the furniture over
+        // to reach them. Both releases still require him beside the flour.
+        {
+          after: 9,
+          phase: 'cases',
+          actions: [boothSeats, cue('booths/tip'), { turnBoss: 'quartermaster', toward: 'center', charge: true }],
+        },
+      ],
       phases: [
         {
           id: 'cases',
@@ -423,5 +463,93 @@ export default {
       finish: [{ reward: 'heal', at: 'pass' }],
     },
     { id: 'Pack the food', kind: 'interact', area: 'pass', finish: [cue('meal/load')] },
+    {
+      id: 'Take the parcel outside',
+      kind: 'reach',
+      area: 'awning',
+      start: [
+        { group: 'stores', pose: 'flee' },
+        { group: 'mess', pose: 'guard' },
+        { group: 'guard', pose: 'guard' },
+        { group: 'hungry', pose: 'guard' },
+        { weaponsLowered: true, allowRaise: true },
+        lines.return,
+      ],
+    },
+    // Offer the ration back. The party can still draw. The same men
+    // who passed the tray will put their hands to their weapons.
+    passage(
+      'Walk past the spears',
+      'flood',
+      34,
+      'Give back his share',
+      [cue('guard/open')],
+      [
+        after(7, { group: 'mess', pose: 'talk' }),
+        after(17, { group: 'hungry', pose: 'talk' }),
+        after(26, cue('camp/salute')),
+      ],
+      {
+        update(ctx) {
+          if (ctx.noise || ctx.melee() || ctx.players.some((p) => p.aiming)) {
+            ctx.act({ group: 'guard', pose: 'join' });
+            ctx.act({ group: 'hungry', pose: 'flee' });
+            ctx.act({ goto: 'Give back his share' });
+          }
+        },
+      },
+    ),
+    passage(
+      'Give back his share',
+      'truck',
+      32,
+      'Head home',
+      [cue('meal/load')],
+      [
+        after(6, { group: 'mess', pose: 'eat' }),
+        after(16, cue('guards/eat')),
+        after(23, { group: 'guard', pose: 'flee' }),
+      ],
+    ),
+    { id: 'Head home', kind: 'reach', area: 'homeward', finish: [{ weaponsLowered: false }] },
+    // The camp has gone quiet, and then it is behind them as well. They can fight, run or stand still with the bag.
+    // It ends when the net has somebody, never on a clock alone. Mission 4 begins where this stops.
+    {
+      id: 'Almost home',
+      kind: 'script',
+      area: 'cook',
+      checkpoint: true,
+      start: [
+        cue('camp/silence'),
+        { group: 'mess', pose: 'flee' },
+        { group: 'hungry', pose: 'flee' },
+        { group: 'guard', pose: 'flee' },
+      ],
+      triggers: [
+        after(2.5, lines.quiet),
+        after(5, cue('horn')),
+        after(
+          6,
+          { spawn: { unit: 'cavalry', at: 'cook', group: 'ring', count: 2, pose: 'guard', yaw: campYaw } },
+          { spawn: { unit: 'netter', at: 'kettle', group: 'nets', count: 3 } },
+          { spawn: { unit: 'netter', at: 'queue', group: 'nets', count: 2 } },
+        ),
+        after(9, lines.truce),
+        after(16, { spawn: { unit: 'manAtArms', at: 'stores', group: 'ring', count: 4 } }, { spawn: { unit: 'netter', at: 'stores', group: 'nets', count: 2 } }),
+        after(24, { group: 'ring', pose: 'join' }, { spawn: { unit: 'netter', at: 'cook', group: 'nets', count: 3 } }),
+      ],
+      update(ctx) {
+        const c = ctx.counters;
+        const held = ctx.players.filter((p) => p.netTicks || p.health <= 0).length;
+        if (c.caught === undefined) {
+          if (ctx.elapsed < 7 || (held < ctx.players.length && !(held && ctx.elapsed > 30) && ctx.elapsed < 55)) return;
+          c.caught = ctx.tick;
+          ctx.act({ weaponsLowered: true, allowRaise: false });
+          for (const group of ['ring', 'nets']) ctx.act({ group, pose: 'guard' });
+          ctx.act(cue('film/caught'));
+          ctx.act(lines.bag);
+        } else if (ctx.tick - c.caught > 6 * 30) ctx.act({ goto: 'complete' });
+      },
+    },
   ],
 } satisfies Mission;

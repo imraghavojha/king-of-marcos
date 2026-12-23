@@ -1,0 +1,149 @@
+import { existsSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import mission from '../../content/missions/04-new-year/index.ts';
+import { bowl, local, outside, seats } from '../../content/missions/04-new-year/places.ts';
+import { COVERS } from '../../content/missions/04-new-year/evening.ts';
+import { WON, won } from '../../content/missions/04-new-year/crowd.ts';
+import { INDEX_PATH } from '../../src/shared/city-load.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { Game } from '../../src/sim/index.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
+
+// Rules of the evening, on the installed city because most of them are about places. gladiator-runs.ts plays all of it.
+const installed = existsSync('assets/built/' + INDEX_PATH);
+const level = installed ? await levelFor(mission.id) : () => ({ mission });
+function game(n = 1) {
+  const g = new Game({ mission: mission.id, seed: 3, players: Array.from({ length: n }, (_, id) => ({ id, character: 'raghav' as const, name: '' })) }, level());
+  const said: string[] = [];
+  const run = (seconds: number, at?: Vec3, until?: () => boolean) => {
+    for (let k = 0; k < seconds * 30 && !until?.(); k++) {
+      if (at) for (const p of g.s.players) { p.position = [...at]; if (p.stance !== 'downed') p.health = 100; }
+      for (const e of g.tick().events) if (e.type === 'mission') said.push(e.phase);
+    }
+  };
+  /** Stands at a thing and holds the key until it has been done. */
+  const work = (id: string) => {
+    const i = mission.props!.findIndex((p) => p.id === id),
+      [x, y, z] = g.s.props[i].position,
+      at: Vec3 = [x, g.world.groundHeight(x, z, y), z];
+    for (let k = 0; k < 150 && !g.s.used.includes(id); k++) {
+      const p = g.s.players[0];
+      p.position = [...at];
+      g.input(p.id, { seq: k, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: Button.use });
+      run(1 / 30);
+    }
+    g.input(g.s.players[0].id, { seq: 200, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    assert.ok(g.s.used.includes(id), id + ' can be worked from where it stands');
+    return i;
+  };
+  return { g, said, run, work, c: g.s.counters, act: () => g.runtime.id };
+}
+const grass = bowl(25, 40);
+
+test('places survive the trip through world space, and the stand is full', { skip: !installed }, () => {
+  for (const [x, y, z] of [[0, 0.18, 27], [66, 0.3, 15], [-46, 5, 27]]) local(bowl(x, z, y)).forEach((v, i) => assert.ok(Math.abs(v - [x, y, z][i]) < 1e-9));
+  assert.ok(seats.length > 1200 && seats.length < 1900, String(seats.length));
+  assert.ok(outside(bowl(0, 146)) && outside(bowl(3, -83)) && outside(bowl(86, 14)) && !outside(grass));
+});
+test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
+  const { g, said, run } = game();
+  assert.ok(g.s.players[0].unarmed && g.s.weaponsLowered);
+  run(56);
+  assert.ok(said.includes('film/below') && said.includes('gate/opens'));
+  assert.ok(g.s.weaponsLowered);
+  run(1, bowl(45, 46));
+  assert.ok(said.includes('hands/cut') && !g.s.weaponsLowered);
+});
+test('the evening reaches midnight and a way out with nobody lifting a hand', { skip: !installed }, () => {
+  const { said, run, act } = game();
+  run(1, grass);
+  assert.equal(act(), 'The bowl');
+  run(700, grass, () => act() === 'Out');
+  for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo', 'mast/lands']) assert.ok(said.includes(step), step);
+  // Outside alone is not enough. Two and a half minutes later the others have found their own way.
+  run(20, bowl(0, 147));
+  assert.equal(act(), 'Out');
+  run(160, bowl(0, 147), () => !act());
+  assert.ok(said.includes('stadium/encore') && said.includes('complete'));
+});
+test('each way of breaking it works, once', { skip: !installed }, () => {
+  for (const [prop, cause] of [['breaker', 'break/breaker'], ['wire', 'break/show'], ['mastWinch', 'break/mast']]) {
+    const { said, run, act, work } = game();
+    run(30, grass, () => said.includes('round/1'));
+    work(prop);
+    run(40, grass, () => act() === 'Out');
+    assert.equal(act(), 'Out');
+    assert.deepEqual(said.filter((s) => s.startsWith('break/')), [cause]);
+    assert.equal(said.filter((s) => s === 'mast/falls').length, 1);
+  }
+});
+test('darkness before the first round is put right, and the breaker can be used again', { skip: !installed }, () => {
+  const { g, said, run, c, work } = game();
+  run(2);
+  const i = work('breaker');
+  run(20, bowl(66, 15, 0.3));
+  assert.equal(c.broken, undefined);
+  assert.ok(said.lastIndexOf('stadium/floodlights') > said.indexOf('stadium/dark') && g.s.props[i].active);
+});
+test('a won crowd takes its own marshals, and that ends the evening', { skip: !installed }, () => {
+  const { g, said, run, c } = game();
+  run(1, grass);
+  for (const k of [2, 5, 6]) c['fav/' + k] = WON;
+  assert.equal(won(g.runtime), 3);
+  run(12, grass);
+  assert.ok(said.includes('crowd/turns') && said.includes('break/crowd') && said.includes('marshal/5'));
+  assert.equal(g.runtime.alive('marshal/5'), 0);
+});
+test('an act never begins with everybody on the ground', { skip: !installed }, () => {
+  const { g, said, run, act, work } = game(2);
+  run(30, grass, () => said.includes('round/1'));
+  work('wire');
+  run(5, grass);
+  for (let k = 0; k < 30 * 30 && act() !== 'Out'; k++) {
+    for (const p of g.s.players) { p.health = 0; p.stance = 'downed'; }
+    g.tick();
+    assert.ok(act() !== 'Out' || g.s.players.some((p) => p.health > 0));
+  }
+});
+test('the king leaves when somebody comes up the stairs, and it goes on without him', { skip: !installed }, () => {
+  const { said, run, c } = game();
+  run(30, grass, () => said.includes('round/1'));
+  run(1, bowl(-44, 27, 5.2));
+  assert.ok(said.includes('king/leaves') && said.includes('king/press'));
+  assert.equal(c.broken, undefined);
+});
+test('the mood, the round and the lights survive a checkpoint', { skip: !installed }, () => {
+  const { g, said, run, c } = game();
+  run(1, grass);
+  c['fav/2'] = 17;
+  const save = g.save();
+  run(20, grass);
+  g.restore(save);
+  said.length = 0;
+  run(0.2, grass);
+  assert.equal(g.s.counters['fav/2'], 17);
+  assert.ok(said.includes('stadium/floodlights'));
+});
+test('walking off ends in a net, and back at the mouth of the tunnel', { skip: !installed }, () => {
+  const { g, said, run, c } = game();
+  run(40, bowl(88, 14, 0.3));
+  assert.equal(c.broken, undefined);
+  for (let k = 0; k < 90; k++) {
+    g.s.players[0].position = said.includes('moment/dragged') ? g.s.players[0].position : bowl(88, 14, 0.3);
+    if (!said.includes('moment/dragged')) g.s.players[0].netTicks = 90;
+    run(1 / 30);
+  }
+  assert.ok(said.includes('moment/dragged') && !outside(g.s.players[0].position));
+});
+test('a dog under the grass never gets further than its chain', { skip: !installed }, () => {
+  const { g, run, said, c } = game();
+  run(1, grass);
+  c.round = 3;
+  c.r3 = g.s.time;
+  c['over/3'] = g.s.time;
+  c['tower/down'] = g.s.time;
+  run(70, grass, () => said.some((s) => s.startsWith('dog/')));
+  const k = Number(said.find((s) => s.startsWith('dog/'))!.slice(4)), a = g.s.army, group = a.groups.indexOf('chain/' + k), i = a.group.indexOf(group);
+  for (let n = 0; n < 200; n++) { run(1 / 30, grass); assert.ok(Math.hypot(a.view.x[i] - bowl(...COVERS[k])[0], a.view.z[i] - bowl(...COVERS[k])[2]) < 6.2); }
+});

@@ -1,3 +1,6 @@
+import { prepareWater } from './land.ts';
+import { DeathMotion, type Strike } from './impact.ts';
+export { onFallContact, type FallSound } from './land.ts';
 import { Mounts, stadiumLoose, stadiumLook } from './mounts.ts';
 import { Beast, prepareBeasts } from './beasts.ts';
 import { dialogue, type Dialogue } from './speech.ts';
@@ -30,6 +33,8 @@ export const CrowdPose = {
   cheer: 9,
   sleep: 10,
 } as const;
+/** SoldierView.pose for someone walking a round. */
+const PATROL = 8;
 export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
   active.get(ctx)?.stage(id, CrowdPose[pose]);
 }
@@ -61,7 +66,8 @@ export class Army implements ClientModule {
   private crowd?: Crowd;
   private gl?: TextureCrowd;
   private falls!: Falls;
-  private heavy = false;
+
+  private cold = true;
   private speech!: Dialogue;
   private contact = new Contact();
   private overrides = new Uint8Array(65536);
@@ -77,6 +83,7 @@ export class Army implements ClientModule {
   private bands = [12, 24, 40, 55].map((far) => ({ far, end: 0 }));
   async init(ctx: ClientContext) {
     active.set(ctx, this);
+    if (this.main) prepareWater(ctx);
     this.speech = dialogue(ctx);
     this.support = new Support(ctx);
     this.breath = new Breath(ctx);
@@ -119,17 +126,38 @@ export class Army implements ClientModule {
     this.men.fill(undefined);
     this.previous.fill(-1);
     this.overrides.fill(0);
-    this.heavy = false;
+
     this.frame = this.time = 0;
+  }
+  /** Everyone who hears it stops leaning on his spear. */
+  private alarm(at: readonly number[], reach: number, ctx: ClientContext) {
+    const v = ctx.snapshot?.soldiers;
+    if (!v) return;
+    for (let i = 0; i < v.count; i++) {
+      const dx = v.x[i] - at[0],
+        dz = v.z[i] - at[2];
+      if (dx * dx + dz * dz > reach * reach) continue;
+      const m = this.men[v.id[i]];
+      if (m) m.unease = 1;
+    }
   }
   events(events: Parameters<NonNullable<ClientModule['events']>>[0], ctx: ClientContext) {
     const c = this.crowd;
-    if (!c) return;
+    let shot: Extract<(typeof events)[number], { type: 'shot' }> | undefined,
+      blast: Extract<(typeof events)[number], { type: 'explosion' }> | undefined,
+      hit: Strike | undefined;
     for (const e of events) {
+      if (e.type === 'explosion') {
+        blast = e;
+        hit = undefined;
+        this.alarm(e.position, 70, ctx);
+      }
       if (e.type === 'shot') {
-        this.heavy = e.weapon === 'fiftyCal';
+        shot = e;
+        hit = undefined;
         const v = ctx.snapshot?.soldiers;
         if (!v) continue;
+        if (e.weapon !== 'knife' && e.weapon !== 'poleaxe') this.alarm(e.origin, 55, ctx);
         for (let i = 0; i < v.count; i++) {
           const m = this.men[v.id[i]];
           if (!m?.alive || m.distance > 35) continue;
@@ -155,35 +183,44 @@ export class Army implements ClientModule {
       const lateral = x * cs - z * sn,
         back = x * sn + z * cs,
         d = Math.max(Math.sqrt(x * x + z * z), 0.001);
+      if (e.type === 'soldierDeath') {
+        this.alarm(e.position, 12, ctx);
+        if (m.unit === 10 || m.physics || m.frozen || m.dying) continue;
+        const impact = new DeathMotion(m, e, ctx, hit?.soldier === m.id ? hit : undefined, shot, blast);
+        m.dying = impact;
+        m.fall = impact.clip;
+        m.outfit.dress[60] = 0;
+        if (c && m.slot >= 0) {
+          c.redress(m.slot, 60, 61);
+          if (m.drawn === this.frame) this.falls.queue(m);
+        }
+        continue;
+      }
+      hit = e;
+      const stop = (e.armor === 'deflect' ? 0.165 : 0.082) * Math.min(1.5, d * 0.28);
+      m.staggerX = Math.max(-0.25, Math.min(0.25, m.staggerX + (x * stop) / d));
+      m.staggerZ = Math.max(-0.25, Math.min(0.25, m.staggerZ + (z * stop) / d));
       m.side = (0.38 * lateral) / d;
       m.push = (0.38 * back) / d;
       m.flinch = 1;
-      if (e.type === 'soldierDeath') {
-        m.outfit.dress[60] = 0;
-        if (m.slot >= 0) c.redress(m.slot, 60, 61);
-        if (m.drawn === this.frame)
-          this.falls.start(m, c, this.time, e.impulse, e.cause === 'blast' || (e.cause === 'bullet' && this.heavy));
-        m.fall =
-          e.cause === 'blast' || e.cause === 'vehicle'
-            ? 'death_thrown'
-            : Math.abs(lateral) > Math.abs(back)
-              ? 'death_side'
-              : back < 0
-                ? 'death_knees'
-                : m.id % 2
-                  ? 'death_back'
-                  : 'death_spin';
-        continue;
-      }
       const offset = (e.position[0] - m.position[0]) * cs - (e.position[2] - m.position[2]) * sn;
       m.recoil.kick(e.part, d, offset, back);
       m.duck = m.freeze = 0;
       m.reaction = e.part === 'leg' ? 'hit_leg' : Math.abs(lateral) < 0.35 * d ? 'hit_front' : lateral > 0 ? 'hit_left' : 'hit_right';
+      if (!c) continue;
       const outfit = m.outfit,
         dress = outfit.dress;
-      if (e.part === 'head' && d > 1.5 && outfit.helmet >= 0) {
-        if (!(dress[outfit.helmet] & PartFlag.hidden)) this.falls.drop(m, c, this.time, e.impulse);
-        for (let i = 0; i < outfit.parts.length; i++) if (outfit.flags[i] & PartFlag.helmet) dress[i] |= PartFlag.hidden;
+      if (e.armor !== 'none' && e.part === 'torso') {
+        const zLocal = (e.position[0] - m.position[0]) * sn + (e.position[2] - m.position[2]) * cs;
+        dress[59] =
+          Math.round(Math.max(0, Math.min(1, offset + 0.5)) * 1023) |
+          (Math.round(Math.max(0, Math.min(1, (e.position[1] - m.position[1]) * 0.5)) * 1023) << 10) |
+          (zLocal > 0 ? 1 << 20 : 0) |
+          (1 << 21);
+      }
+      if (e.part === 'head' && e.armor !== 'deflect' && d > 1.5 && outfit.helmet >= 0) {
+        if (!(dress[outfit.helmet] & PartFlag.hidden) && this.falls.drop(m, c, this.time, e.impulse))
+          for (let i = 0; i < outfit.parts.length; i++) if (outfit.flags[i] & PartFlag.helmet) dress[i] |= PartFlag.hidden;
       }
       if (e.armor !== 'deflect') {
         const w = m.wounds++ % 3,
@@ -216,7 +253,10 @@ export class Army implements ClientModule {
     const stadium = this.main && ctx.level?.mission.id === '04-new-year';
     const vehicles = this.drill?.mounts ?? ctx.snapshot?.vehicles;
     const hasVehicles = !!this.mounts && !!vehicles && (vehicles.length > 0 || this.mounts.byId.size > 0);
-    if (c) c.group.visible = !!v?.count || hasVehicles;
+    // All three draw lists begin with zero indices. Submit their pipelines
+    // behind the title even when the first squad arrives later.
+    if (c) c.group.visible = this.cold || !!v?.count || hasVehicles;
+    this.cold = false;
     if (!v || (!v.count && !hasVehicles)) {
       this.frame++;
       this.support.finish(ctx, this.time);
@@ -229,6 +269,7 @@ export class Army implements ClientModule {
       t = ctx.alpha,
       cam = ctx.camera,
       eye = cam.position;
+    if (c) this.falls.launch(c, this.time);
     this.frame++;
     const now = performance.now() * 0.001;
     this.time += dt;
@@ -257,6 +298,13 @@ export class Army implements ClientModule {
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
       else m.sample(v, i, v, i, 1, dt, true);
       m.seen = this.frame;
+      if (m.dying && !m.alive) {
+        if (m.physics || (m.frozen && !m.dying.sleeping)) {
+          m.position[0] = m.chest[0];
+          m.position[1] = m.chest[1] - 0.15;
+          m.position[2] = m.chest[2];
+        } else m.dying.animate(m, dt, ctx);
+      }
       const p = m.position,
         x = p[0] - eye.x,
         y = p[1] + 1 - eye.y,
@@ -266,7 +314,9 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
-      m.staging = this.overrides[id] || v.pose?.[i] || 0;
+      // The simulation's 8 is a man on patrol with his ordinary walk. Ours is a man on his knees.
+      const told = v.pose?.[i] ?? 0;
+      m.staging = this.overrides[id] || (told === PATROL ? 0 : told);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
       const k = m.distance | 0;
@@ -304,9 +354,9 @@ export class Army implements ClientModule {
         // Keep a distant specialist visible even if nearer passive ranks fill this tier.
         if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority--;
         else if (count + priority >= this.limit && k >= 12) continue;
-        m.seatX = m.shiftX;
+        m.seatX = m.alive ? m.shiftX : 0;
         m.seatY = 0;
-        m.seatZ = m.shiftZ;
+        m.seatZ = m.alive ? m.shiftZ : 0;
         if (engine || m.unit === 10 || m.flags & 8 || outfit.look.mount) {
           const dog = m.unit === 10;
           let animated = false;
@@ -412,7 +462,10 @@ export class Army implements ClientModule {
           outfit.dress[62] |= 0xc000;
           c.redress(m.slot, 62, 63);
         }
+        const settling = !m.alive && m.dying && m.distance < 24 && m.dying.age > 0.6 && !m.dying.splash;
+        if (settling) this.falls.support(m, dt);
         pose(c, m, o, ctx, dt, this.time, fresh, near, seat);
+        if (settling && m.frozen) this.falls.rest(m);
         if (near && k < 12) {
           const rig = this.falls.rig;
           rig.sample(m, this.time);

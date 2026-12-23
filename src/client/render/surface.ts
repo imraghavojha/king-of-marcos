@@ -21,6 +21,8 @@ export interface SurfaceOptions {
 let cover: Cover | null = null;
 export const useCover = (value: Cover): void => { cover = value; };
 /** 1 under open sky, 0 under any roof. */
+/** Height of the highest thing over a spot, in metres. */
+export const roofAt = (xz: Node): Node => Fn(() => cover ? cover.heightAt(xz) : float(-1e4))();
 export const skyOpen = (position: Node): Node => Fn(({}: Node, { shaderStage }: Node) => cover ? cover.open(position, shaderStage === 'fragment' ? pixelNoise() : float(0.3)) : float(1))();
 
 /** x wet, y puddle, z snow, w noise. */
@@ -119,11 +121,13 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
 
   const key = [porosity, puddles, snow, sheltered, options.height, options.dirt, options.soot, options.blood].map((v) => typeof v === 'object' && v ? (v as Node).getCacheKey(true) : String(v)).join();
   self.customProgramCacheKey = function (this: Node): string { return `${base.customProgramCacheKey.call(this)}|${key}`; };
-  self.clone = function (this: Node): Node {
-    const copy = base.clone.call(this);
-    copy.roughnessNode = rough; copy.metalnessNode = metal; copy.normalNode = normal;
-    return surface(copy, options);
+  // A copy keeps the very same nodes. Wrapping it again would make new ones, and three.js would then write its shader anew for every copy.
+  const share = (own: Node): Node => {
+    own.setupDiffuseColor = self.setupDiffuseColor; own.customProgramCacheKey = self.customProgramCacheKey;
+    own.clone = function (this: Node): Node { return share(base.clone.call(this)); };
+    return own;
   };
+  self.clone = function (this: Node): Node { return share(base.clone.call(this)); };
   return material;
 }
 

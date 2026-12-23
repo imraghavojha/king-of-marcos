@@ -12,8 +12,8 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
   return {
     frame: { seq: 0, moveX: 0, moveY: 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 },
     previous: 0,
-    slot: 0,
-    lastFirearm: firearm(guns[0]) ? 0 : -1,
+    slot: guns.length ? 0 : -1,
+    lastFirearm: guns.length && firearm(guns[0]) ? 0 : -1,
     guns,
     clips,
     spare: guns.map(startingReserve),
@@ -25,7 +25,7 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     bleed: 0,
     rescue: 0,
     self: true,
-    grenades: 3,
+    grenades: guns.length ? 3 : 0,
     netSafe: 0,
     meleeTick: -1,
     fireTick: -1,
@@ -37,63 +37,84 @@ function firearm(id: WeaponId) {
 }
 // The standard loadout defines the reserve capacity, including loose shells
 // and bolts. Prefer the current/last gun, then the fewest magazines left.
-function ammoSlot(p:PlayerState,k:Inventory){
- let slot=-1,least=Infinity;
- for(let i=0;i<k.guns.length;i++){
-  const gun=k.guns[i],active=i===k.slot;
-  if(!firearm(gun)||k.clips[i]<0)continue;
-  const reserve=active?p.reserve:k.spare[i];
-  if(reserve>=startingReserve(gun))continue;
-  if(active||i===k.lastFirearm)return i;
-  const left=(reserve+(active?p.ammo:k.clips[i]))/WEAPON_STATS[gun].magazine;
-  if(left<least){least=left;slot=i}
- }
- return slot;
-}
-function reachable(g:Game,p:PlayerState,pos:Vec3){
- const [x,y,z]=p.position;
- return dist(p.position,pos)<=4&&!g.world.covered(x,y+1,z,pos[0],pos[1]+.16,pos[2]);
-}
-function collect(g:Game,p:PlayerState,k:Inventory){
- const items=g.s.pickups;
- for(let i=0;i<items.length;i++){
-  const {position,reward}=items[i];
-  if(reward!=='heal'&&reward!=='ammo'&&reward!=='repair')continue;
-  if(!reachable(g,p,position))continue;
-  if(reward==='ammo'){
-   const slot=ammoSlot(p,k);
-   if(slot<0)continue;
-   const weapon=k.guns[slot],available=slot===k.slot?p.reserve:k.spare[slot];
-   const amount=Math.min(startingReserve(weapon)-available,3*WEAPON_STATS[weapon].magazine);
-   if(slot===k.slot)p.reserve+=amount;
-   else k.spare[slot]+=amount;
-   g.events.push({type:'supply',player:p.id,reward,amount,weapon});
-  }else if(reward==='heal'){
-   if(p.health>=100)continue;
-   const amount=100-p.health;
-   p.health=100;
-   g.events.push({type:'supply',player:p.id,reward,amount});
-  }else{
-   let best=36,chosen;
-   for(const v of g.s.vehicles){
-    const d=dist(p.position,v.position);
-    if(d>=best||v.health<=0||v.health>=handling[v.kind].hp)continue;
-    if(g.world.covered(p.position[0],p.position[1]+1,p.position[2],v.position[0],v.position[1]+1,v.position[2]))continue;
-    best=d;chosen=v;
-   }
-   if(!chosen)continue;
-   const amount=handling[chosen.kind].hp-chosen.health;
-   chosen.health+=amount;
-   g.events.push({type:'supply',player:p.id,reward,amount});
+function ammoSlot(p: PlayerState, k: Inventory) {
+  let slot = -1,
+    least = Infinity;
+  for (let i = 0; i < k.guns.length; i++) {
+    const gun = k.guns[i],
+      active = i === k.slot;
+    if (!firearm(gun) || k.clips[i] < 0) continue;
+    const reserve = active ? p.reserve : k.spare[i];
+    if (reserve >= startingReserve(gun)) continue;
+    if (active || i === k.lastFirearm) return i;
+    const left = (reserve + (active ? p.ammo : k.clips[i])) / WEAPON_STATS[gun].magazine;
+    if (left < least) {
+      least = left;
+      slot = i;
+    }
   }
-  items.splice(i--,1);
- }
+  return slot;
+}
+function reachable(g: Game, p: PlayerState, pos: Vec3) {
+  const [x, y, z] = p.position;
+  return dist(p.position, pos) <= 4 && !g.world.covered(x, y + 1, z, pos[0], pos[1] + 0.16, pos[2]);
+}
+function collect(g: Game, p: PlayerState, k: Inventory) {
+  const items = g.s.pickups;
+  for (let i = 0; i < items.length; i++) {
+    const { position, reward } = items[i];
+    if (reward !== 'heal' && reward !== 'ammo' && reward !== 'repair') continue;
+    if (!reachable(g, p, position)) continue;
+    if (reward === 'ammo') {
+      const slot = ammoSlot(p, k);
+      if (slot < 0) continue;
+      const weapon = k.guns[slot],
+        available = slot === k.slot ? p.reserve : k.spare[slot];
+      const amount = Math.min(startingReserve(weapon) - available, 3 * WEAPON_STATS[weapon].magazine);
+      if (slot === k.slot) p.reserve += amount;
+      else k.spare[slot] += amount;
+      g.events.push({ type: 'supply', player: p.id, reward, amount, weapon });
+    } else if (reward === 'heal') {
+      if (p.health >= 100) continue;
+      const amount = 100 - p.health;
+      p.health = 100;
+      g.events.push({ type: 'supply', player: p.id, reward, amount });
+    } else {
+      let best = 36,
+        chosen;
+      for (const v of g.s.vehicles) {
+        const d = dist(p.position, v.position);
+        if (d >= best || v.health <= 0 || v.health >= handling[v.kind].hp) continue;
+        if (
+          g.world.covered(
+            p.position[0],
+            p.position[1] + 1,
+            p.position[2],
+            v.position[0],
+            v.position[1] + 1,
+            v.position[2],
+          )
+        )
+          continue;
+        best = d;
+        chosen = v;
+      }
+      if (!chosen) continue;
+      const amount = handling[chosen.kind].hp - chosen.health;
+      chosen.health += amount;
+      g.events.push({ type: 'supply', player: p.id, reward, amount });
+    }
+    items.splice(i--, 1);
+  }
 }
 function equip(p: PlayerState, k: Inventory, slot: number) {
   if (k.slot === slot || !k.guns[slot] || k.clips[slot] < 0) return;
   if (p.weapon === 'propane') k.cooldown = Math.min(k.cooldown, 7);
-  k.clips[k.slot] = p.ammo;
-  k.spare[k.slot] = p.reserve;
+  if (k.slot >= 0) {
+    k.clips[k.slot] = p.ammo;
+    k.spare[k.slot] = p.reserve;
+  }
+  delete p.unarmed;
   if (firearm(k.guns[slot])) k.lastFirearm = slot;
   k.slot = slot;
   p.weapon = k.guns[slot];
@@ -103,17 +124,28 @@ function equip(p: PlayerState, k: Inventory, slot: number) {
   k.streak = 0;
   p.reloading = false;
 }
-function canRevive(g:Game,p:PlayerState,other:PlayerState){
- return p.health>0&&other.stance==='downed'&&dist(p.position,other.position)<5&&
-  !g.world.covered(other.position[0],other.position[1]+.6,other.position[2],p.position[0],p.position[1]+1,p.position[2]);
+function canRevive(g: Game, p: PlayerState, other: PlayerState) {
+  return (
+    p.health > 0 &&
+    other.stance === 'downed' &&
+    dist(p.position, other.position) < 5 &&
+    !g.world.covered(
+      other.position[0],
+      other.position[1] + 0.6,
+      other.position[2],
+      p.position[0],
+      p.position[1] + 1,
+      p.position[2],
+    )
+  );
 }
 // One ordered query for both the post-tick prompt and the rising edge of use.
 // A hold-to-revive is advanced by the downed player, never by a preview.
-export function interact(g: Game, p: PlayerState, k: Inventory, apply=false):UseAction|null {
-  if(!p.health)return p.stance==='downed'&&g.s.players.length===1&&k.self?'help':null;
-  for(const other of g.s.players)if(canRevive(g,p,other))return 'help';
+export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): UseAction | null {
+  if (!p.health) return p.stance === 'downed' && g.s.players.length === 1 && k.self ? 'help' : null;
+  for (const other of g.s.players) if (canRevive(g, p, other)) return 'help';
   if (p.vehicle !== null) {
-    if(apply)exit(g, p);
+    if (apply) exit(g, p);
     return 'drive';
   }
   for (const other of g.s.players)
@@ -130,26 +162,31 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply=false):Use
         other.position[2],
       )
     ) {
-      if(!apply)return 'help';
+      if (!apply) return 'help';
       other.netTicks = 0;
       counter(g.s, 'cutNet');
       return 'help';
     }
   if (p.carrying) {
-    if(apply)g.runtime.act({ person: p.carrying, mode: 'drop' });
+    if (apply) g.runtime.act({ person: p.carrying, mode: 'drop' });
     return 'carry';
   }
   for (const h of g.s.people)
-    if (h.kind === 'wounded' && h.mode !== 'carry' && dist(h.position, p.position) < 5&&g.runtime.canCarry(p,h.position)) {
-      if(apply)g.runtime.act({ person: h.id, mode: 'carry', player: p.id });
+    if (
+      h.kind === 'wounded' &&
+      h.mode !== 'carry' &&
+      dist(h.position, p.position) < 5 &&
+      g.runtime.canCarry(p, h.position)
+    ) {
+      if (apply) g.runtime.act({ person: h.id, mode: 'carry', player: p.id });
       return 'carry';
     }
-  if (g.runtime.interact(p.position, 'use',apply)) return 'work';
+  if (g.runtime.interact(p.position, 'use', apply)) return 'work';
   for (let i = 0; i < g.s.pickups.length; i++) {
     const pick = g.s.pickups[i],
       r = pick.reward;
-    if(r==='heal'||r==='repair'||r==='ammo'||!reachable(g,p,pick.position))continue;
-    if(!apply)return 'take';
+    if (r === 'heal' || r === 'repair' || r === 'ammo' || !reachable(g, p, pick.position)) continue;
+    if (!apply) return 'take';
     {
       const n = WEAPON_STATS[r].magazine;
       if (!k.guns.includes(r)) {
@@ -175,8 +212,8 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply=false):Use
       Math.abs(b.y[i] - p.position[1]) > 2
     )
       continue;
-    if(b.flags[i]&16&&a.delay[i])continue;
-    if(!apply)return 'work';
+    if (b.flags[i] & 16 && a.delay[i]) continue;
+    if (!apply) return 'work';
     if (!(b.flags[i] & 16)) {
       b.flags[i] |= 16;
       a.wind[i] = 0;
@@ -206,8 +243,8 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply=false):Use
     }
     return 'work';
   }
-  if(enter(g,p,apply))return 'drive';
-  return g.runtime.canWork(p)?'work':null;
+  if (enter(g, p, apply)) return 'drive';
+  return g.runtime.canWork(p) ? 'work' : null;
 }
 function revive(g: Game, i: number) {
   const { players, kit } = g.s,
@@ -216,7 +253,7 @@ function revive(g: Game, i: number) {
   let by: number | null = null;
   for (let j = 0; j < players.length; j++) {
     const q = players[j];
-    if (kit[j].frame.buttons & B.use && canRevive(g,q,p)) {
+    if (kit[j].frame.buttons & B.use && canRevive(g, q, p)) {
       by = q.id;
       break;
     }
@@ -231,7 +268,8 @@ function revive(g: Game, i: number) {
       g.events.push({ type: 'playerRevived', player: p.id, by });
     }
   } else k.rescue = 0;
-  if (!--k.bleed && p.health === 0) p.stance = 'dead';
+  // Nobody dies in the arms of the friend who is helping.
+  if (by === null && !--k.bleed && p.health === 0) p.stance = 'dead';
 }
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],
@@ -336,8 +374,8 @@ export function playerTick(g: Game, i: number) {
   );
   if (!p.health && !k.bleed) return;
   const down = p.health <= 0;
-  if(!down&&p.vehicle===null&&g.s.pickups.length)collect(g,p,k);
-  if (!down && pressed & B.use)interact(g,p,k,true);
+  if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
+  if (!down && pressed & B.use) interact(g, p, k, true);
   if (g.s.weaponsLowered) {
     if (g.s.allowRaise && b & (B.fire | B.aim | B.melee | B.throwItem)) g.s.weaponsLowered = false;
     else {
@@ -346,9 +384,10 @@ export function playerTick(g: Game, i: number) {
     }
   }
   if (p.vehicle !== null && g.s.vehicles[p.vehicle].occupants[0] === p.id) return;
-  if (down) {
+  if (down && k.guns.length) {
     let side = k.guns.indexOf('pistol');
     if (side < 0) side = k.guns.indexOf('revolver');
+    if (side < 0 && g.mission.sidearm === false) side = k.slot;
     if (side < 0) {
       side = k.guns.push('pistol') - 1;
       k.clips.push(15);
@@ -356,6 +395,17 @@ export function playerTick(g: Game, i: number) {
     }
     equip(p, k, side);
   } else equip(p, k, f.weaponSlot);
+  if (k.slot < 0) {
+    // Bare hands can shove and kick.
+    if (k.cooldown > 0) k.cooldown--;
+    else if (!down && pressed & (B.melee | B.fire)) {
+      const kick = !!(b & B.sprint);
+      k.meleeTick = g.s.time;
+      melee(g, p, kick);
+      k.cooldown = kick ? 21 : 13;
+    }
+    return;
+  }
   if (++k.since > 9) k.streak = 0;
   if (k.cooldown > 0) k.cooldown -= 1;
   else k.cooldown = 0;

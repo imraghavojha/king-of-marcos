@@ -3,12 +3,12 @@ import type { HeightField } from '../../../shared/height.ts';
 
 
 const key=(x:number,z:number)=>x+z*65536;
-// R paved coverage, G material within the surface family, B wear or paint.
+// Hard pixels use G for paving class. Soft pixels use R for non-turf
+// coverage and G for rye coverage. B is wear or paint.
 // Canvas data is linear. Do not convert these bytes to sRGB.
-const grass=[0,5,1,2,3,0,2,4,0,0,0,0,0,0,0,0];
-const palette=Uint32Array.from(grass,i=>0xff000000|(i*42<<8)|(i?64:0));
+const palette=Uint32Array.from({length:16},(_,i)=>0xff000000|(i===1?0xff00:[2,3,4,6,7].includes(i)?64:0));
 const tint:Record<number,string>={
-  2:'#402a00',8:'#ff0000',9:'#ff2a00',10:'#ff5400',11:'#ff7e00',14:'#ffd200',15:'#ffa800'
+  2:'#400000',8:'#ff0000',9:'#ff2a00',10:'#ff5400',11:'#ff7e00',14:'#ffd200',15:'#ffa800'
 };
 interface Shape {path:Path2D;style:string}
 

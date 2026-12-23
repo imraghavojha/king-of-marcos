@@ -6,7 +6,9 @@ import { eachLight, Lights } from './lights.ts';
 import { Probes } from './probes.ts';
 import { Decals } from './decals.ts';
 import { Layer, type Shadows } from './shadows.ts';
-import { skyIrradiance } from './sky.ts';
+import { phaseM, skyIrradiance } from './sky.ts';
+import type { Column } from './smoke.ts';
+import { skyOpen } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
@@ -17,6 +19,7 @@ export { Layer } from './shadows.ts';
 export type { Grade } from './grade.ts';
 export type { LightOptions, LocalLight } from './lights.ts';
 export type { DecalOptions } from './decals.ts';
+export type { Column } from './smoke.ts';
 
 const { Fn, float, vec3, texture, positionWorld, positionView, screenUV, mix } = tsl;
 
@@ -40,12 +43,25 @@ class RenderApi {
   sun: Shadows | null = null;
   /** Aiming: blurs what is far from `distance` metres. 0 turns it off, 1 is strong. */
   focus = { distance: 10, amount: 0 };
+  /** A scene's lens, instead of the one for aiming. `range` is how much stays sharp on either side in metres, `spread` how soft the rest is (aiming is 1). */
+  lens: { distance: number; range: number; spread: number } | null = null;
+  /** The camera has jumped: nothing from the last frame may show through. */
+  cuts = 0;
+  cut(): void { this.cuts++; }
 
+  /** Motion blur. The settings switch drives this. Always off when the system asks for reduced motion. */
+  motionBlur = true;
+  /** Far smoke from fires out of sight. Set by the mission's entry in grade.ts; call it to change them. */
+  smoke: Column[] = []; smokeVersion = 0;
+  setSmoke(columns: Column[]): void { this.smoke = columns; this.smokeVersion++; }
   addPass(pass: CustomPass): () => void { this.passes.push(pass); return () => { this.passes.splice(this.passes.indexOf(pass), 1); }; }
+  /** Things that will appear later in a mission. Their shaders are then ready before the title card opens, or are made one per frame. */
+  readonly expected: THREE.Object3D[] = [];
+  prepare(...things: THREE.Object3D[]): void { this.expected.push(...things); }
   /** Call when something marked static appears, moves or breaks. */
   staticChanged(box?: THREE.Box3): void { this.staticListener?.(box); }
   snapWeather(): void { this.snap = true; }
-  setGrade(grade: string | Partial<Grade>): void { this.grade = typeof grade === 'string' ? GRADES[grade.slice(0, 2)] ?? NEUTRAL : { ...this.grade, ...grade }; }
+  setGrade(grade: string | Partial<Grade>): void { this.grade = typeof grade === 'string' ? GRADES[grade] ?? GRADES[grade.slice(0, 2)] ?? NEUTRAL : { ...this.grade, ...grade }; }
 }
 export const render = new RenderApi();
 
@@ -75,7 +91,7 @@ export const softEdge = (metres = 0.5): Node => sceneDistance().add(positionView
 export const particleLight = (color: Node, options: { thickness?: number } = {}): Node => {
   const { thickness = 0.6 } = options;
   const lit = Fn(() => {
-    const p = positionWorld.toConst(), total = skyIrradiance(vec3(0, 1, 0)).mul(0.32).add(skyIrradiance(vec3(0, -1, 0)).mul(0.2)).toVar();
+    const p = positionWorld.toConst(), total = skyIrradiance(vec3(0, 1, 0)).mul(0.32).add(skyIrradiance(vec3(0, -1, 0)).mul(0.2)).mul(skyOpen(p).mul(0.88).add(0.12)).toVar();
     const toward = p.sub(frame.cameraPosition).normalize(), forward = toward.dot(environment.sunDirection).max(0);
     const sun = render.sun ? render.sun.sunAtPoint(p) : float(1);
     total.addAssign(environment.sunColor.mul(sun).mul(mix(0.34, 0.2, thickness).add(forward.pow(6).mul(1 - thickness * 0.75))));
@@ -83,5 +99,21 @@ export const particleLight = (color: Node, options: { thickness?: number } = {})
     return total.div(Math.PI);
   })().toVarying();
   return vec3(color).mul(lit).mul(frame.exposure);
+};
+/**
+ * Light on dense smoke whose sheet stores how much light gets through to each spot. `toSun` is that share from the sun's side, 0 in
+ * the core to 1 on the lit edge. The core stays dark and the edge toward a low sun burns, as in a real oil fire.
+ */
+export const smokeLight = (color: Node, toSun: Node): Node => {
+  const parts = Fn(() => {
+    const p = positionWorld.toConst(), sun = render.sun ? render.sun.sunAtPoint(p) : float(1), toward = p.sub(frame.cameraPosition).normalize(), cosine = toward.dot(environment.sunDirection);
+    return environment.sunColor.mul(sun).mul(phaseM(cosine, 0.6).mul(0.75).add(phaseM(cosine, -0.2).mul(0.45)).add(0.05)).mul(2.6);
+  })().toVarying(), rest = Fn(() => {
+    const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(skyOpen(positionWorld).mul(0.88).add(0.12)).toVar();
+    eachLight(positionWorld, ({ lux }) => { total.addAssign(lux.mul(0.5 / Math.PI)); });
+    return total;
+  })().toVarying();
+  const through = toSun.clamp().toConst();
+  return vec3(color).mul(parts.mul(through.mul(through)).add(rest.mul(through.mul(0.62).add(0.12)))).mul(frame.exposure);
 };
 export { fogOver };

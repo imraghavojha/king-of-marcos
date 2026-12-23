@@ -1,7 +1,7 @@
 import type { ClientModule } from '../core/context.ts';
 import type { Rider } from './army/mounts.ts';
 import { Army } from './army/index.ts';
-export { soldierPose, stageSoldier, CrowdPose } from './army/index.ts';
+export { soldierPose, stageSoldier, CrowdPose, onFallContact, type FallSound } from './army/index.ts';
 
 type Players = ClientModule & { bodies: ReadonlyMap<number, Rider> };
 const players = import.meta.glob<{ create(): Players }>('./players/index.ts');

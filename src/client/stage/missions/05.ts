@@ -1,5 +1,54 @@
-import { clamp, type Score } from '../score.ts';
+import { clamp, face, mix, type Score } from '../score.ts';
 export const stillWater: Score = (f) => {
+  if (
+    f.is(
+      'Follow the wet footprints',
+      'Slip behind the display',
+      'Take the dock keys',
+      'Follow the lamp downstairs',
+      'Stay below the lights',
+    )
+  ) {
+    const crossing = f.is('Follow the wet footprints'),
+      inside = f.is('Slip behind the display', 'Take the dock keys');
+    const facing = crossing ? 'terrace' : inside ? 'lobby' : f.is('Follow the lamp downstairs') ? 'oldSlip' : 'landing';
+    // A beam moves over the glass before the lantern itself appears.
+    const sweep = inside
+      ? f.at(facing, Math.max(-4, Math.min(4, (f.elapsed - 16) * 1.4)), 1.58, 0)
+      : f.at(facing, Math.cos(f.t * 0.71) * 2.7, 0.98, Math.sin(f.t * 0.71) * 1.6);
+    f.light('watchGlass', sweep, inside ? 680 : 290, 5, 0xffc37d);
+    const source = f.at(facing, 1.27, 0.86);
+    f.lamp('watchGlassLantern', source, true, 60);
+    f.put('mount', 'post', f.at(source, 0, -0.86));
+    if (crossing) {
+      const start = f.at('passage');
+      const bend = f.at('shed', 10, 1.5, -2);
+      const path = [start, bend, f.at('terrace')];
+      for (let i = 0; i < 24; i++) {
+        const k = i < 12 ? 0 : 1,
+          u = (i % 12) / 12;
+        const foot = mix(path[k], path[k + 1], u);
+        f.put('wet' + i, 'wetPrint', f.at(foot, i % 2 ? 0.14 : -0.14), {
+          ground: true,
+          yaw: face(path[k], path[k + 1]),
+          size: 0.8,
+        });
+      }
+    }
+    if (inside) {
+      const hook = f.at('exhibit', 0, 1.19);
+      f.put('keys', 'keys', hook, { roll: 0.07 * Math.sin(f.t * 4), size: 1.5 });
+      f.put('stand', 'post', f.at('exhibit', 0, 0, -0.1));
+      f.light('keyLight', f.at(hook, 0, 0.5), 215, 3, 0x89dbff);
+      f.put('tag', 'led', f.at(hook, 0, 0.17), { size: 1.7 });
+      if (f.is('Take the dock keys') || f.has('glass/print'))
+        f.put('wetHand', 'glove', f.at(hook, 0.34, 0.1), { roll: 0.34 });
+    }
+    if (f.is('Follow the lamp downstairs')) {
+      f.lamp('upper', f.at('glassDoor', 0.79, 0.36), true, 117);
+      f.actor('keeper', 'owner', f.at('oldSlip', 1.2), 'wave', 1.92);
+    }
+  }
   const hull = f.s.vehicles.find((v) => v.kind === 'glassBoat');
   if (hull) {
     const [x, y, z, w] = hull.rotation,
@@ -158,8 +207,16 @@ export const stillWater: Score = (f) => {
           { roll: 1.57 },
         );
   }
+  if (f.is('Clear the propeller') && hull) {
+    for (const side of [-1, 1]) {
+      const r = hull.rotation;
+      f.put('coil' + side, 'rope', f.at(hull.position, side * 0.8, 0.69, 1.54, 2 * Math.atan2(r[1], r[3])), {
+        roll: 1.23,
+      });
+    }
+  }
   if (f.is('Beach the boat', 'Tie off')) f.lamp('lower', f.at('steps', 0.46, 0.23), true, 69);
-  const dark = f.is('complete') || f.has('lamp/snuff');
+  const dark = f.is('complete', 'Reach the tree line') || f.has('lamp/snuff') || f.has('watch/dark');
   const hood = f.age('lamp/snuff');
   if (dark) f.put('lastHood', 'hood', f.at('lamp', 0, 2.43 + 0.46 * (hood < 0 ? 0 : 1 - clamp(hood * 2.2))));
   else f.light('lastWick', f.at('lamp', 0, 2.44), 71, 4);

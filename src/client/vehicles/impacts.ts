@@ -21,9 +21,9 @@ export class Impacts {
   private shape(car: Car): THREE.Box3[] { let b = this.boxes.get(car); if (!b) this.boxes.set(car, b = outline(car.model)); return b; }
 
   /** Follows a line and marks the first vehicle on it. */
-  private trace(origin: THREE.Vector3, way: THREE.Vector3, reach: number, energy: number, arrow: boolean): boolean {
+  private trace(origin: THREE.Vector3, way: THREE.Vector3, reach: number, energy: number, arrow: boolean, own: Car | null = null): boolean {
     let near = reach, car: Car | null = null, spot: Spot | null = null;
-    for (const c of this.cars.values()) { if (t.copy(c.position).sub(origin).length() > reach + 8) continue; const far = strike(this.shape(c), c.body, origin, way, at, normal); if (far < near && far > 0.4) { near = far; car = c; best.copy(at); side.copy(normal); } }
+    for (const c of this.cars.values()) { if (c === own) continue; if (t.copy(c.position).sub(origin).length() > reach + 8) continue; const far = strike(this.shape(c), c.body, origin, way, at, normal); if (far < near && far > 0.4) { near = far; car = c; best.copy(at); side.copy(normal); } }
     const steps = Math.ceil(Math.min(near, 90) / 14), seen = new Set<Spot>();
     for (let i = 0; i <= steps; i++) this.parked.near(origin.x + way.x * i * 14, origin.z + way.z * i * 14, 8, (s) => { if (seen.has(s)) return; seen.add(s); const far = strike(this.parked.boxes(s), s.body, origin, way, at, normal); if (far < near && far > 0.4) { near = far; car = null; spot = s; best.copy(at); side.copy(normal); } });
     if (car) this.wound(car, best, side, way, energy, arrow); else if (spot) this.scar(spot, best, side, way, energy, arrow);
@@ -52,8 +52,10 @@ export class Impacts {
     for (const e of events) {
       if (e.type === 'shot' && !SILENT.has(e.weapon)) {
         const many = PELLETS[e.weapon] ?? 1, big = e.weapon === 'fiftyCal' ? 16000 : /Rifle|lever|belt/.test(e.weapon) ? 3500 : many > 1 ? 350 : 700;
+        // Whoever shoots out of a car does it through the open window, not through the door.
+        const own = [...this.cars.values()].find((c) => c.carries(e.shooter)) ?? null; own?.lower(e.shooter);
         o.fromArray(e.origin); const far = Math.min(120, reach(e.origin, e.direction));
-        for (let i = 0; i < many; i++) { d.fromArray(e.direction); if (many > 1) d.add(t.set(Math.sin(e.seed + i * 7.1), Math.sin(e.seed * 1.7 + i * 3.3), Math.sin(e.seed * 2.3 + i * 5.7)).multiplyScalar(0.045)); this.trace(o, d.normalize(), far, big, e.weapon === 'crossbow'); }
+        for (let i = 0; i < many; i++) { d.fromArray(e.direction); if (many > 1) d.add(t.set(Math.sin(e.seed + i * 7.1), Math.sin(e.seed * 1.7 + i * 3.3), Math.sin(e.seed * 2.3 + i * 5.7)).multiplyScalar(0.045)); this.trace(o, d.normalize(), far, big, e.weapon === 'crossbow', own); }
       } else if (e.type === 'projectile' && (e.kind === 'arrow' || e.kind === 'bolt') && this.flights.length < 220) this.flights.push({ at: new THREE.Vector3(...e.origin), v: new THREE.Vector3(...e.velocity), age: 0, heavy: e.kind === 'bolt' });
       else if (e.type === 'explosion') this.blast(e.position, e.radius);
       else if (e.type === 'soldierDeath' && e.cause === 'vehicle') { for (const c of this.cars.values()) if (Math.hypot(c.position.x - e.position[0], c.position.z - e.position[2]) < 5.5) { c.blood = Math.min(0.95, c.blood + 0.11); at.fromArray(e.position); at.y += 0.75; c.toLocal(at); at.x = THREE.MathUtils.clamp(at.x, -0.8, 0.8); at.y = THREE.MathUtils.clamp(at.y, 0.5, 0.85); at.z = c.model.min.z + 0.06; c.dent(at, 0.24 + Math.random() * 0.12); if (Math.random() < 0.25) c.crack(c.part('glassWS'), 0.2, at.set(at.x * 0.7, 1.3, c.model.min.z * 0.4)); } }

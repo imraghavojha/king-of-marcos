@@ -1,6 +1,6 @@
-import { watchExits } from '../14-office-hours/ranks.ts';
+import { watchExits } from '../16-quad/ranks.ts';
 import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
-import { host } from '../06-home-court/host.ts';
+import { host, mark } from '../06-home-court/host.ts';
 import { salvage } from './rescue.ts';
 import { areas, start } from './places.ts';
 import { lines } from './lines.ts';
@@ -30,8 +30,7 @@ export default {
     monk('gate'),
     monk('coffee'),
     { spawn: { unit: 'lantern', at: 'lab', group: 'copyists', pose: 'work', passive: true, fixed: true } },
-    { reward: 'ammo', at: 'gallery' },
-    { reward: 'heal', at: 'commons' },
+    { reward: 'ammo', at: 'railNorth' },
   ],
   props: [
     { id: 'cart', at: 'railNorth', via: 'use', repeat: true, actions: [] },
@@ -43,9 +42,12 @@ export default {
   objectives: (
     [
       {
-        ...quiet('Enter the library', 'seal', [lines.carpet]),
+        ...quiet('Enter the library', 'seal'),
         triggers: [{ enter: 'gallery', actions: [{ goto: 'Climb past the lifts' }] }],
         update(c) {
+          // Give the warning on the steps while there is still time to slow.
+          if (c.players.some((p) => p.health && p.position[0] < areas.gallery.center[0] + 18) && mark(c, 'alkek/steps'))
+            c.act(lines.carpet);
           const [x, y, z] = areas.desk.center;
           // Some terrain packs still seal the excavated north wing. Use the
           // other real L2 entrance while that happens, never skip a floor.
@@ -87,7 +89,6 @@ export default {
           { alert: true },
           { group: 'copyists', pose: 'join' },
           { signal: 'alkek/bell' },
-          lines.bell,
           monk('data', false),
           { spawn: { unit: 'levy', at: 'west', count: 4, contingent: 'pilgrims' } },
           { reward: 'autoShotgun', at: 'stair' },
@@ -131,7 +132,11 @@ export default {
         id: 'Take him across',
         kind: 'reach',
         area: 'screens',
-        start: [{ spawn: { unit: 'hookman', at: 'southStair', fixed: true } }, { signal: 'stacks/shutters' }],
+        start: [
+          { spawn: { unit: 'hookman', at: 'southStair', fixed: true } },
+          { spawn: { unit: 'crossbowman', at: 'screens', fixed: true } },
+          { signal: 'stacks/shutters' },
+        ],
       },
       {
         id: 'Reach the treatment table',

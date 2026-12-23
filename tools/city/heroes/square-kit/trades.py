@@ -45,7 +45,7 @@ def ballet(g, l, deep):
     """Mirrors, a barre and a sprung floor."""
     g.hang(l, .8, deep, 4, shape="globe", c=620, u=(.27, .73), drop=.7, color="#fff0dc")
     for i in range(7):
-        g.onwall(l, "mirror", F.mirror, "R", 2.0 + i * 2.05, w=1.98, h=2.1, z=.35, frame="paint#d8d3c6")
+        g.glassmirror(l, "R", 2.0 + i * 2.05, 1.98, 2.1, .35, "ballet", "paint#d8d3c6", reach=deep)
     for side in "LR":
         x = l.x1 - .42 if side == "L" else l.x0 + .42
         m = F and g.item(l, "barre", lambda m: [m.tube([(-6.5, 0, z), (6.5, 0, z)], .022, W, 6) for z in (.85, 1.08)] + [m.box((-6.5 + 2.6 * i - .015, -.24, .83), (-6.5 + 2.6 * i + .015, .02, 1.1), F.IRON) for i in range(6)], .42 if side == "L" else l.w - .42, 8.2, pi / 2 if side == "L" else -pi / 2)
@@ -104,7 +104,7 @@ def salon(g, l, deep, barber=False):
     n = int((deep - 2.2) / 1.75)
     for i in range(n):
         v = 2.2 + i * 1.75
-        g.item(l, "station", F.counter, .42, v, -pi / 2, (1.2, .42, .9), 0, w=1.2, d=.4, h=.88, top=F.CREAM, face=W if barber else F.WHITE, panels=False); g.onwall(l, "mirror", F.mirror, "L", v, w=1.1, h=1.25, z=1.0, frame=W if barber else F.WHITE)
+        g.item(l, "station", F.counter, .42, v, -pi / 2, (1.2, .42, .9), 0, w=1.2, d=.4, h=.88, top=F.CREAM, face=W if barber else F.WHITE, panels=False); g.glassmirror(l, "L", v, 1.1, 1.25, 1.0, "barber" if barber else "salon", W if barber else F.WHITE, reach=deep)
         g.item(l, "chair", F.barber_chair, 1.65, v, -pi / 2 + F.rng.uniform(-.6, .6), (.7, .8, 1.3), 0, mat="paint#7a201d" if barber else "paint#2c2c2e", build="metalSheet")
         g.item(l, "bottles", lambda m: [F.bottle(m, -.4 + .13 * k, 0, .9, F.rng.choice(["paint#3f7f9a", "paint#c9d6d8", "paint#a8432f", "paint#d8cba0"]), .2) for k in range(5)], .4, v, -pi / 2)
     for i in range(4):
@@ -113,6 +113,17 @@ def salon(g, l, deep, barber=False):
     g.item(l, "towels", F.shelf, l.w - .35, 8.0, pi / 2, (1.2, .35, 1.9), 0, w=1.2, h=1.9, d=.35, kind="cloth", mat=F.WHITE)
     for i in range(4):
         g.onwall(l, "frame", F.picture, "R", 2.8 + i * 1.5, w=.5, h=.62, z=1.5)
+    mid = l.w * .56
+    if barber:                                    # a second row back to back down the middle, a pole of hats, magazines, hair on the floor
+        for v in (4.6, 6.6):
+            g.item(l, "bench", F.pew, mid, v, pi / 2 if v < 5 else -pi / 2, (1.8, .5, .95), 0, w=1.8, mat=W)
+        g.item(l, "magazines", F.round_table, mid, 8.4, 0, (.7, .7, .5), 0, r=.36, h=.48); g.item(l, "mags", lambda m: [F.rbox(m, F.rng.uniform(-.14, .14), F.rng.uniform(-.14, .14), .48 + .008 * i, .2, .27, .006, F.rng.choice(F.SPINES), F.rng.random() * 3) for i in range(7)], mid, 8.4)
+        g.item(l, "hats", lambda m: [m.lathe((0, 0, 0), [(.2, 0), (.2, .03), (.02, .06), (.02, 1.75), (0, 1.78)], D, 8)] + [m.lathe((.13 * math.cos(a), .13 * math.sin(a), 1.55 + .05 * (i % 2)), [(.17, 0), (.14, .02), (.085, .03), (.08, .13), (0, .15)], F.rng.choice(["canvas#6b5a45", "canvas#3a3a3c", "canvas#b5a888"]), 9) for i, a in enumerate((0, 2, 4.1))], l.w - .5, 10.0)
+        g.item(l, "hair", lambda m: [m.poly([(x + .12 * math.cos(a) * F.rng.uniform(.4, 1), y + .1 * math.sin(a) * F.rng.uniform(.4, 1), .006) for a in (0, 1, 2, 3, 4, 5)], F.rng.choice(["paint#3a2a20", "paint#6b5238", "paint#8a8580"])) for x, y in [(F.rng.uniform(-.5, .5), F.rng.uniform(-2.4, 2.4)) for _ in range(16)]], 1.9, 4.6); g.item(l, "broom", lambda m: [m.tube([(0, 0, .1), (.25, .1, 1.45)], .012, W, 5), F.rbox(m, -.02, 0, 0, .34, .06, .12, "canvas#b59a5a")], 2.9, 6.4)
+    else:
+        for v in (4.0, 7.0):
+            g.item(l, "cart", F.trolley, mid - .4, v, .3, (.5, .36, .85), 0, build="metalSheet")
+        g.item(l, "sofa", F.sofa, l.w - .75, deep - 1.0, pi / 2, (1.9, .85, .85), 0, mat="canvas#7a6a72"); g.item(l, "plant", F.plant, l.w - .5, 1.0, h=1.5)
     if barber:
         g.onwall(l, "clock", F.clock, "R", 6.6, z=2.55); g.onwall(l, "deer", F.picture, "R", 7.4, w=.9, h=.6, z=1.6)
 
@@ -262,6 +273,9 @@ def diner(g, l, deep):
         g.item(l, "table", F.table, l.w - .75, v, 0, (1.1, .65, .75), 0, w=1.1, d=.65, top=F.CREAM); g.item(l, "setting", F.setting, l.w - .75, v, pi / 2)
     for i in range(6):
         g.onwall(l, "photo", F.picture, "R", 1.6 + i * 1.7, w=.45, h=.36, z=1.55)
+    g.tables(l, [(l.w * .58, 2.4), (l.w * .56, 11.8)], "round", chairs=3, seat=F.STEEL, top=F.CREAM)
+    g.item(l, "pies", lambda m: [m.lathe((.0, 0, 1.02), [(.2, 0), (.2, .012), (.02, .03), (.02, .12), (.19, .13), (.19, .14)], F.STEEL, 12), m.lathe((0, 0, 1.165), [(.14, 0), (.165, .05), (.12, .07), (0, .075)], "paint#c08a4a", 11)], 1.95, 5.6); g.item(l, "napkins", lambda m: [[m.box((y - .05, -.06, 1.02), (y + .05, .06, 1.14), F.STEEL), m.lathe((y + .13, .02, 1.02), [(.024, 0), (.026, .13), (.01, .17), (0, .18)], ("paint#a32620", "paint#d9a62b")[i % 2], 6)] for i, y in enumerate((-1.6, -.4, .8, 2.0))], 1.95, 6.8, -pi / 2)
+    g.onwall(l, "menu", lambda m: [m.box((-1.6, 0, 1.95), (1.6, .05, 2.85), "paint#26302b", "y")] + [m.box((-1.45 + 1.05 * (i % 3), .05, 2.68 - .12 * (i // 3)), (-1.45 + 1.05 * (i % 3) + F.rng.uniform(.4, .85), .054, 2.72 - .12 * (i // 3)), F.CREAM, "y") for i in range(17)], "L", 9.4)
 
 
 def parrot(g, l, deep):
@@ -341,6 +355,9 @@ def framer(g, l, deep):
     g.item(l, "counter", F.counter, l.w - 2.6, 8.8, 0, (3.0, .6, 1.05), 0, w=3.0); g.item(l, "register", F.register, l.w - 2.0, 8.8, pi)
     for i in range(3):
         g.item(l, "easel", lambda m: [m.tube([(-.3, .1, 0), (0, 0, 1.7)], .018, W, 4), m.tube([(.3, .1, 0), (0, 0, 1.7)], .018, W, 4), m.tube([(0, -.4, 0), (0, 0, 1.6)], .018, W, 4), F.picture(m, .8, .65, .75)], 2.0 + i * 2.6, 1.3, F.rng.uniform(-.3, .3))
+    for i, (u, v) in enumerate(((2.6, 3.4), (l.w - 2.4, 3.2), (l.w - 2.2, 6.6), (2.0, 7.0))):      # bins of prints and mouldings stand about the floor
+        g.item(l, "printbin", lambda m: [m.box((-.55, -.4, .1), (.55, .4, .42), W, "Z")] + [F.rbox(m, -.45 + .9 * k / 13, F.rng.uniform(-.04, .04), .3, .012, .62, F.rng.uniform(.42, .62), F.rng.choice(F.SPINES + [F.CREAM, "paint#8fa3b3"]), 0, 0, .16) for k in range(14)] + [m.box((x - .03, y - .03, 0), (x + .03, y + .03, .5), D) for x in (-.52, .52) for y in (-.37, .37)], u, v, .1 * i, (1.1, .8, .8), 0)
+    g.item(l, "mouldings", lambda m: [m.tube([(-.7 + .1 * i, .1, 0), (-.72 + .1 * i, -.12, 2.3 + .1 * (i % 3))], .022, F.rng.choice([D, F.BRASS, W, F.BLACK, F.CREAM]), 4) for i in range(15)], l.w - 3.2, deep - .35, 0); g.item(l, "rug", F.rug, l.w / 2, 3.2, 0, w=2.6, d=1.7)
     g.item(l, "stock", lambda m: [m.box((-.6 + .1 * i, -.5, 0), (-.57 + .1 * i, .5, 1.0 + .1 * (i % 3)), F.rng.choice([D, W, F.BRASS])) for i in range(12)], 2.2, 9.6, 0, (1.3, 1.0, 1.1), 0)
 
 

@@ -213,5 +213,23 @@
    ]
   }
  ],
- "moved": "4 m east and 2 m south of the city outline, to fit the 2017 lidar and the mapped steps (quad-kit/lidar.py)"
+ "moved": "4 m east and 2 m south of the city outline, to fit the 2017 lidar and the mapped steps (quad-kit/lidar.py)",
+ "open": [
+  [
+   24.85,
+   -1,
+   0,
+   25.6,
+   1,
+   3.4
+  ],
+  [
+   -1.1,
+   15.12,
+   0,
+   1.1,
+   16,
+   4.9
+  ]
+ ]
 }

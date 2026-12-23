@@ -1,4 +1,5 @@
 import type { Area } from '../../../src/sim/mission.ts';
+import { solid } from '../06-home-court/solid.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // c25905. Foot marks from tools/city/heroes/theatre-center/PLACES.md.
@@ -9,6 +10,13 @@ export const traps = [487, 507];
 export const bars = [524, 526, 528];
 export const start: Vec3 = [84.88, -34.695, 269.23];
 export const areas = {
+  /** The island, its water and all four banks. Every act has all of it. */
+  pond: { center: [147, -33, 260], radius: 84, height: 13 },
+  theatre: { center: [147, -32, 259.5], radius: 24.5, height: 9 },
+  westBank: mark([82, -34.7, 269], 6, 4), northBank: mark([138, -35.9, 194], 6, 4), eastBank: mark([212, -36, 250], 6, 4), southBank: mark([156.5, -35.8, 324], 6, 4),
+  westBridge: mark([103, -34.6, 266.5], 3, 3), northBridge: mark([140.5, -35.4, 213], 3, 3), eastBridge: mark([191, -35.4, 253.5], 3, 3), southBridge: mark([154.4, -35.4, 305], 3, 3),
+  wings: mark([146.4, -33.67, 257.9], 9, 2.5),
+  busStop: mark([163, -36.2, 325], 7, 4),
   westDoor: mark([121.036, -35.315, 263.861]),
   northDoor: mark([143.684, -35.315, 230.994]),
   eastDoor: mark([172.419, -35.315, 256.348]),
@@ -26,6 +34,8 @@ export const areas = {
   dressingA: mark([135.642, -35.29, 270.592]),
   dressingB: mark([141.806, -35.29, 274.745]),
   studio: mark([156.154, -35.29, 272.649]),
+  /** Where the four actors are kept, at the east end of the studio. */
+  actors: mark([159.6, -35.29, 272.4], 2),
   trapWest: mark([142.463, -33.67, 258.479], 1.4),
   trapEast: mark([150.379, -33.67, 257.323], 1.4),
   dockWest: mark([140.303, -35.29, 250.608]),
@@ -48,6 +58,8 @@ export const areas = {
   bar2: mark([145.9, -26.1, 254.3], 1),
   /** Dimmer board by the booth's west door, out of reach of his staff. */
   dimmer: mark([143.222, -28.4, 270.596], 2),
+  /** Ropes and a crank that work the stage. */
+  swingRope: mark([150.8, -33.67, 260.9], 2), crank: mark([142.8, -33.67, 261.2], 2), weightRope: mark([152.2, -33.67, 256.4], 2),
   lever: mark([150.646, -32.7, 252.231], 2),
   /** Raked seats with no way in on foot. They hold the audience. */
   house: mark([148.071, -32.77, 269.201], 4),
@@ -60,3 +72,6 @@ export const seats: Vec3[] = [-33.67, -33.37, -33.07, -32.77, -32.47].flatMap((y
   const u = (i - 5.5) * 1.02, v = 8.35 + row, [x, , z] = areas.lectern.center;
   return [x + u * Math.cos(0.145) + v * Math.sin(0.145), y, z - u * Math.sin(0.145) + v * Math.cos(0.145)] as Vec3;
 }));
+
+/** The actors board the broken trap over before the second half, so nobody walks into it on his own mark. */
+export const patch = solid(30008, 'patch', 'wood', [{ at: [142.463, -33.79, 258.479], half: [1.06, 0.06, 1.06], yaw: 0.145 }], 'floor');

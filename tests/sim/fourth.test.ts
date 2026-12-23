@@ -6,7 +6,7 @@ import { Button as B, type InputFrame } from '../../src/shared/types.ts';
 import { VEHICLES } from '../../src/shared/constants.ts';
 import { config, arena, wall, building } from './arenas.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
-import { fortifications } from '../../content/missions/14-office-hours/places.ts';
+import { fortifications } from '../../content/missions/16-quad/places.ts';
 import { shoot } from '../../src/sim/combat.ts';
 const f: InputFrame = { buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, seq: 0 };
 test('driving replay follows the host without mutating a received vehicle', () => {
@@ -88,7 +88,7 @@ test('drift cannot put a player or soldier inside a raised bank', () => {
   assert.equal(g.s.army.view.z[0], 0);
 });
 test('Quad loads the same physical palisades exactly once, breaking them changes cover', () => {
-  const mission = arena({ id: '14-office-hours' });
+  const mission = arena({ id: '16-quad' });
   for (const buildings of [[], fortifications]) {
     const g = new Game(config(), { mission, buildings });
     assert.equal(g.world.boxes.length, 15);

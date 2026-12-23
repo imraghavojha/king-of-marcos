@@ -4,7 +4,7 @@ A host calls `createSim(config, {mission, ground, tiles})`, forwards each player
 
 * [Mission authoring](MISSIONS.md) covers registration, objectives, actions and hooks. An unregistered id with no supplied mission produces an empty practice plane. Pass both city buffers and mission data in solo and hosted sessions.
 * [Movement](../shared/movement.ts) exports `stepMovement(player, frame, query)`. Use the same panel mask and terrain on the client. The function returns a fresh state by default. The fourth argument permits recycled output storage. Preserve `motion` and `parked` through prediction corrections. A predictor with no live vehicle list uses the nearby parked footprints sent with the player. Boats use their deck collision. The same overlap recovery runs on the host and predictor.
-* [Weapon profiles](../shared/weapons.ts) use metres, radians and ticks, except for rpm. Slots start at zero. Default order is pistol, pump shotgun, hunting rifle, knife. Pickups append new weapons. Use takes a nearby item, boards or exits a vehicle, works a trebuchet or revives a teammate. Hold use while down for the solo rescue. Sprint plus melee kicks. Throw uses a separately tracked grenade pouch.
+* [Weapon profiles](../shared/weapons.ts) use metres, radians and ticks, except for rpm. Slots start at zero. Default order is pistol, pump shotgun, hunting rifle, knife. Pickups append new weapons. Walking within 2 m collects useful supplies with clear sight. Use takes a weapon, boards or exits a vehicle, works a trebuchet or revives a teammate. Hold use while down for the solo rescue. Sprint plus melee kicks. Throw uses a separately tracked grenade pouch.
 * [Army](army.ts) reserves 3,000 slots for a mission including deaths. Dead entries retain their final pose index. Render corpses from seeded death events. The nearest 800 living units update in full. Other units advance every eighth tick and never initiate strikes. Enemies lock their aim before striking. Three close attacks and two ranged attacks per player can be winding up at once. An advancing ram within 40 m or a falcon mark limits ranged wind-ups to one. A rolling 30-tick window accepts at most two ranged impacts per player. The audio client must play the spatial rangedWarning event at the beginning of the wind-up. The event gives soldier, target player, unit, position and ticks until release.
 * [World](world.ts) uses metre-scale flow fields, a panel broad phase, pitched panel boxes, opening masks and damage propagation. Each local 64 m field stores up to sixteen walkable surfaces per cell. Height-matched edges connect stairs and return flights. Actors outside the local field use direct approach and avoidance. Truce groups stay out of the active budget. A stalled actor can also request a bounded detour from its own floor, at most one search per tick. The checkpoint retains the unfinished route.
 * `save()` is an in-memory, structured-cloneable same-build checkpoint. Supply the same mission and tile order on restore. The host owns durable persistence and network tick numbering.
@@ -72,3 +72,78 @@ Doorway approaches use a short ramp up to a low sill, shared by prediction and t
 4. Keep cosmetic glass, dents and paint marks, and disable independent vehicle-module impulses and random damage for these rows. The host already resolves truck contact, blasts, fire and timing. Vehicle explosions use the existing propane event. The physics hulls use yaw, a ground sample at the four tyre positions, a lower body and a cabin. Slope pitch, roll and small model appendages are approximations. `world.ray` retains its building-panel return type. For a combined camera ray compare its distance with `world.lot?.ray(...origin, ...direction, limit)` and `world.lot.distance`, using `world.lot.normal` for a closer car.
 
 The parking test exercises prediction and a real encoder/decoder round trip with loss and rollback. Run `tools/heavy.sh node --experimental-strip-types tests/sim/bots.ts 1 --parked` for the additional 22-car crowd probe.
+
+
+## Prompt, pickups and late joins
+
+Read `player.use` on the authoritative snapshot for the E prompt. The post-tick query calls the same interaction function as a press and checks cover, available seats, prop activation, current boss position, reload time on a captured engine and eligibility to revive. It returns `null` when no action is available. `take` means a weapon, `help` means revive or cut a net, `carry` lifts or puts down a wounded person, `drive` boards or exits and `work` operates a prop, engine or objective. Traversing a broken deck lip uses movement, with no E prompt.
+
+A living player on foot can automatically collect a reachable supply. Each item goes to the first eligible player in the simulation roster. A full player leaves it for the next person. Medkits heal to 100. Repair kits restore the nearest damaged working vehicle within 6 m with a clear line to it. Wrecks remain wrecks. Ammunition adds up to three magazines to one firearm, capped at its `startingReserve`. The equipped or last firearm has priority if eligible. Otherwise the gun with the fewest magazine equivalents left receives it. Dropped weapons are excluded.
+
+Listen for `{ type: 'supply', player, reward, amount, weapon? }` for automatic collections. The reward is `ammo`, `heal` or `repair`. Amount is rounds or restored health, and ammunition includes the receiving weapon. Manual weapon collections still send `pickup`.
+
+Read `snapshot.objective.startTick` with the snapshot tick for late-join staging. Both use the simulation clock at 30 Hz. The origin follows the objective's elapsed-time clock during an opening hold and rewinds with a restored checkpoint. Codec version 2 includes the prompt, origin and supply events. Deploy matching clients and hosts.
+
+## Water and short climbs
+
+The courtyard water surface and polygon come from the same Arba clubhouse fixture data as the stage renderer. Its level is −32 m. The flat basin has about 1.10 m of water above the compiled floor, so the local swimming threshold is 1.05 m. The sloping beach transitions back to walking. River behavior keeps its existing threshold.
+
+A small, broken raised-floor panel can expose a climb out. The collision query checks nearby standing room, the vertical pull and the path over the lip. A player pressing toward an exit uses the ordinary mantle, and followers and soldiers can take the same route. Temporarily hidden scenery never creates a climb. Followers check knee height as well as eye height on the way to cover or another player.
+
+## How soldiers react
+
+[nerve.ts](nerve.ts) runs before the army moves and covers every living man, posed and distant ones too. It reads the tick's `shot`, `explosion` and `soldierDeath` events. Nothing has to call it.
+
+* **Start.** Within 10 m of a shooter, a death or a blast, or 2.5 m of a bullet's path, a man starts after 1 to 8 ticks. Further away the delay grows with distance, up to the weapon's noise radius, so the start runs down a column. He plays `stagger` and turns to the source. He will not start again for 3 to 7 seconds, so steady fire cannot freeze a crowd. An attack already begun goes on.
+* **Decision.** Shields up, brace, step into cover or out of line, kneel, run (dropping the shield) or charge. It depends on unit, contingent, morale and a repeatable roll per man.
+* **Posed men.** One within 14 m of the shooter, near a death or a bullet's path, or hurt, leaves his pose and fights. At most eight per player are up at once, and the next step out as those fall. The others stop what they were doing, turn and stand guard under the mission's control. Spectators only react within 3 m, by running. Nobody reacts while weapons are lowered or during an accepted duel.
+
+For populations and directors: set `army.calm[i] = 1` for a man who should look up but fight only when hurt or told to join, and use `noticed(g, i)` to ask whether a man is in the fight. `{ group, pose: 'join' }` still wakes a whole group at once, without the limit.
+
+`node --experimental-strip-types tests/sim/fights.ts` prints reaction times, share facing the shooter, simultaneous strikers and the worst second of damage. `tools/heavy.sh node --experimental-strip-types tests/sim/nerve-cost.ts` prints milliseconds per tick.
+
+## How soldiers fight
+
+Rules in [pressure.ts](pressure.ts), set by `state.difficulty` ('regular' unless a host sets 'hard' before the first tick):
+
+| | regular | hard |
+|---|---|---|
+| Men striking one player at once | 2 and 1 marksman | 3 and 1 marksman |
+| Damage in any second from blows, arrows and fire | 45 | 65 |
+
+Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
+
+* **Ring.** Men without a turn close around the player, move to where the ring is thinnest and step into the way of someone who runs. Bodies slow a player to a half. Diving or sliding into them knocks them over.
+* **Shove and grab.** 14 ticks of warning, no real damage. A grab lasts 42 ticks and ends when that man is hurt or the player dives.
+* **Behind.** An attack that starts outside the player's view begins with 11 ticks of shouting and sends `rangedWarning` with the soldier's own unit. The event is therefore no longer only for marksmen.
+* **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. The front takes a step every 24 ticks, turns slowly and closes gaps.
+* **Ways** ([ways.ts](ways.ts)). One man in three, and dogs and riders, takes a route that avoids the others' last six metres. If the way round is long, men break a closed window or door within 9 m of the player and come through it. They climb what they can see over.
+* **Riders** pass through and come round again.
+
+## What a soldier's state looks like in a snapshot
+
+For renderers. 30 ticks are a second. `yaw` always already points the right way. Network views carry `anim` but not `pose`.
+
+| State | anim | pose | phase | Lasts |
+|---|---|---|---|---|
+| Start (jerk and turn) | stagger | 0, or 3 if he stays at his post | 0 up to 0.95 | 9 to 12 ticks, later ones 6 |
+| Hit and pushed | stagger, knockdown if hard | 0 | 1 - left / 15 | 6 or 14, bowled over 13 |
+| Shield up, holding | shieldWall | 0 | runs, 1 s per loop | 30 to 60 |
+| Spear lowered, holding | brace | 0 | runs | 14 to 44 |
+| Praying | kneel | 0 | runs | 40 to 120 |
+| Shouting an order | cheer | 0 | runs | 20 |
+| Behind cover | run, then brace, or kneel behind a car | 0 | runs | 34 to 120 |
+| Running away | flee, shield flag gone | 0 | runs | 80 to 200 |
+| Charging | run, pace up to 6 m/s | 0 | runs | 60 to 120 |
+| In the ring | walk or run sideways, facing the player; idle | 0 | runs | until his turn |
+| In a shield wall | shieldWall, spears run or brace | 0 | runs | while it stands |
+| Shout before an attack from behind | cheer | 0 | 0 to 1 | 11 |
+| Attack | attackHigh, attackLow, thrust, shoot, throw, operate | 0 | 0 to 1, the blow lands at 1 | 13 to 43 |
+| Shove | shieldWall with a shield, else thrust | 0 | 0 to 1 | 14 |
+| Grab, then holding on | cheer, then carry | 0 | 0 to 1, then unchanged | 14, then up to 42 |
+| Breaking a window | attackHigh | 0 | loops, 0.5 s | until it breaks |
+| Scripted poses | see `poses` in roles.ts | 1 to 8 | | until woken |
+
+Too alike today: **start and hit** (both stagger, so a frightened man looks wounded), and **praying, and hiding behind a car** (both kneel). Next worst: an order, a shout before a blow and a reaching grab are all `cheer`; a spearman's shove is his thrust.
+
+Wanted, to be appended to ANIMS in this order once clips exist, because an entry without a clip falls back to idle: `flinch`, `pray`, `shout`, `shove`, `grab`, `cower`. Until then nothing here changes. No new pose values are planned. Later work adds: a troop that breaks, rallies behind a corner, or looks for another way in, and men who look up, walk over and call out before the alarm.

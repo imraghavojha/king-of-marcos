@@ -14,6 +14,61 @@ function reset(a: Army, i: number, t: number) {
 }
 
 const directions = Array.from({ length: 12 }, (_, j) => [Math.sin((j * Math.PI) / 6), Math.cos((j * Math.PI) / 6)]);
+/** The next stretch of the real way, in the reversed form Detour uses. */
+function mapped(g: Game, x: number, y: number, z: number, q: Vec3) {
+  const { land } = g;
+  if (!land) return;
+  const from = land.near([x, y, z], 2),
+    to = land.near(q, 3);
+  if (from < 0 || to < 0 || from === to) return;
+  land.spread(from, 90, to);
+  const way = land.route(to);
+  if (!way) return;
+  const n = Math.min(way.length / 3, 12),
+    path = new Float32Array(n * 2 + 1);
+  path[0] = path.length - 2;
+  for (let k = 0; k < n; k++) {
+    path[path.length - 2 - k * 2] = way[k * 3];
+    path[path.length - 1 - k * 2] = way[k * 3 + 2];
+  }
+  return path;
+}
+/**
+ * Corners can leave a gap a hand's breadth too narrow for a man's circle, which the
+ * squares of the map do not show. He turns his shoulder and squeezes past, but only
+ * on the real way to where he is going.
+ */
+function squeeze(g: Game, i: number, q: Vec3) {
+  const a = g.s.army,
+    b = a.view,
+    w = g.world,
+    x = b.x[i],
+    y = b.y[i],
+    z = b.z[i];
+  if (a.jam[i] % 24 === 17 || !a.detour[i]) {
+    const path = mapped(g, x, y, z, q);
+    if (!path) return false;
+    // The square he stands on is no progress.
+    let k = path[0];
+    while (k > 2 && (path[k] - x) ** 2 + (path[k + 1] - z) ** 2 < 0.4) k -= 2;
+    a.paths.delete(i);
+    a.wayX[i] = path[k];
+    a.wayZ[i] = path[k + 1];
+    a.detour[i] = 40;
+  }
+  const dx = a.wayX[i] - x,
+    dz = a.wayZ[i] - z,
+    d = Math.max(0.01, Math.hypot(dx, dz)),
+    X = x + (dx / d) * 0.05,
+    Z = z + (dz / d) * 0.05,
+    floor = w.groundHeight(X, Z, y + 0.42);
+  if (Math.abs(floor - y) > 0.42 || w.blocked(X, Math.max(y, floor), Z, 0.13, 1.6)) return false;
+  b.x[i] = X;
+  b.z[i] = Z;
+  b.y[i] = floor;
+  a.detour[i]--;
+  return true;
+}
 /** A short local detour. Even outside a player's flow field the rank can
  * follow the wall until a doorway appears. No snapping through geometry. */
 export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
@@ -31,6 +86,7 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     return false;
   }
   const t = s.time;
+  if (g.land && a.jam[i] > 16 && !(b.flags[i] & 8) && squeeze(g, i, q)) return true;
   if (a.paths.size && a.paths.has(i)) {
     const path = a.paths.get(i)!;
     if (a.jam[i] >= 24 || !a.detour[i]) a.paths.delete(i);
@@ -69,7 +125,8 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     d = Math.max(0.1, Math.hypot(dx, dz));
   if (!g.crowd.replanned && w.boxes.length && (a.boss[i] || a.attempt[i] >= 1) && d > 4) {
     g.crowd.replanned = true;
-    const path = g.crowd.detour.find(w, x, y, z, q);
+    // The map of the level knows the way at once. What has changed since is only found by feeling along the walls.
+    const path = g.land && a.attempt[i] % 4 ? mapped(g, x, y, z, q) : g.crowd.detour.find(w, x, y, z, q);
     if (path) {
       a.paths.set(i, path);
       a.detour[i] = path.length * 9;

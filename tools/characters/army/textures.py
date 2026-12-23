@@ -1,6 +1,7 @@
 """Detail, skin, hair and heraldry textures for the army.
 
 python3 textures.py <ambientCG folder> <MakeHuman system assets folder> <output folder> [preview.png] [horse folder] [dog diffuse.png]
+ARMY_CACHE must point at the scratch folder: the skin is painted by position on the average face.
 """
 import glob
 import sys
@@ -118,14 +119,73 @@ stack = np.concatenate([layers[m] for m in MATS]); save("detail", stack[:, :, :3
 
 # ---------------------------------------------------------------- skin
 SK = ["young_caucasian_male/young_lightskinned_male_diffuse", "young_caucasian_male2/young_lightskinned_male_diffuse2", "middleage_caucasian_male/middleage_lightskinned_male_diffuse", "old_caucasian_male/old_lightskinned_male_diffuse", "old_asian_male/old_lightskinned_male_diffuse2", "young_african_male/young_darkskinned_male_diffuse", "old_african_male/old_darkskinned_male_diffuse", "middleage_caucasian_female/middleage_lightskinned_female_diffuse"]
+
+
+def face_map():
+    """For every texel of the head: where it sits on the average face, in metres."""
+    import os
+    c = Path(os.environ["ARMY_CACHE"]); h, d = np.load(c / "human.npz"), np.load(c / "heads.npz"); v = np.mean([d[f"{n}/base"] for n in d["names"][:16]], 0); f, ft = h["faces"][h["fgroups"] == "body"], h["ftex"][h["fgroups"] == "body"]; uv = h["vt"] * 2048; uv = np.stack([uv[:, 0] - 1280, 2048 - uv[:, 1] - 360], 1); P = np.full((1408, 1024, 3), np.nan)
+    keep = (h["ref"][f[:, 0], 1] > 1.42) & (np.abs(h["ref"][f[:, 0], 0]) < 0.2)
+    for q, t in zip(f[keep], ft[keep]):
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            if q[tri[2]] < 0:
+                continue
+            a, b, e = uv[t[list(tri)]]; A, B, E = v[q[list(tri)]]; x0, x1 = int(max(0, np.floor(min(a[0], b[0], e[0])))), int(min(767, np.ceil(max(a[0], b[0], e[0])))); y0, y1 = int(max(0, np.floor(min(a[1], b[1], e[1])))), int(min(1400, np.ceil(max(a[1], b[1], e[1]))))
+            if x1 < x0 or y1 < y0:
+                continue
+            X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); den = (b[1] - e[1]) * (a[0] - e[0]) + (e[0] - b[0]) * (a[1] - e[1])
+            if abs(den) < 1e-6:
+                continue
+            u = ((b[1] - e[1]) * (X - e[0]) + (e[0] - b[0]) * (Y - e[1])) / den; w = ((e[1] - a[1]) * (X - e[0]) + (a[0] - e[0]) * (Y - e[1])) / den; m = (u > -0.02) & (w > -0.02) & (u + w < 1.02); P[Y[m], X[m]] = u[m][:, None] * A + w[m][:, None] * B + (1 - u - w)[m][:, None] * E
+    return P
+
+
+FACE = face_map(); known = np.isfinite(FACE[:, :, 0]); FX, FY, FZ = (np.where(known, FACE[:, :, k], 9) for k in range(3)); SH = (1408, 1024)
+
+
+def at(x, y, z, rx, ry=None, rz=None):
+    """A soft blob on both sides of the face."""
+    ry, rz = ry or rx, rz or rx; return np.exp(-(((np.abs(FX) - x) / rx) ** 2 + ((FY - y) / ry) ** 2 + ((FZ - z) / rz) ** 2))
+
+
+def grain(size, seed):
+    k = ndi.gaussian_filter(np.random.default_rng(seed).normal(0, 1, SH), size); return k / k.std()
+
+
+nose, wings, cheek = at(0, 1.606, -0.172, 0.014, 0.02), at(0.015, 1.6, -0.155, 0.009), at(0.047, 1.606, -0.128, 0.02, 0.018)
+brow, under, lips = at(0, 1.695, -0.15, 0.06, 0.022, 0.05), at(0.031, 1.633, -0.142, 0.013, 0.007), at(0, 1.584, -0.158, 0.024, 0.008)
+chin, ear, neck = at(0, 1.553, -0.158, 0.018, 0.014), at(0.082, 1.63, -0.035, 0.016, 0.03, 0.03), np.clip((1.545 - FY) / 0.02, 0, 1) * known
+beard = np.clip((1.606 - FY) / 0.012, 0, 1) * np.clip((FY - 1.525) / 0.02, 0, 1) * np.clip((-0.05 - FZ) / 0.03, 0, 1) * known * (1 - np.clip(lips * 1.6, 0, 1))
+eye = at(0.0305, 1.648, -0.14, 0.021, 0.013, 0.03); front = np.clip((-0.06 - FZ) / 0.05, 0, 1) * known
+# Lines that fold with the face: forehead, crow's feet, between the brows.
+fore = np.sin((FY + 0.0025 * np.sin(np.abs(FX) * 70)) * 2 * np.pi / 0.0098) ** 8 * at(0, 1.703, -0.145, 0.045, 0.02, 0.04); ang = np.arctan2(FY - 1.644, np.abs(FX) - 0.044)
+crow = np.sin(ang * 11 + 0.5) ** 10 * at(0.056, 1.644, -0.112, 0.011, 0.016, 0.03); frown = np.exp(-((np.abs(FX) - 0.0075) / 0.0012) ** 2) * at(0, 1.672, -0.158, 0.014, 0.012, 0.03); throat = np.sin(FY * 2 * np.pi / 0.017 + np.sin(FX * 30)) ** 10 * neck * np.clip((-0.04 - FZ) / 0.03, 0, 1)
+#            age, red in the skin, freckles, weathering
+KIND = [(0.15, 1.0, 0.5, 0.5), (0.25, 1.0, 0.2, 0.7), (0.55, 1.1, 0.15, 1.0), (1.0, 1.2, 0.0, 1.0), (0.8, 0.8, 0.1, 0.9), (0.2, 0.35, 0.0, 0.6), (0.9, 0.35, 0.0, 0.9), (0.5, 0.9, 0.3, 0.6)]
 col, hgt, means = [], [], []
-for f in SK:
+for k, (f, (old, red, freckle, worn)) in enumerate(zip(SK, KIND)):
     a = np.asarray(Image.open(ASSETS / "skins" / f"{f}.png").convert("RGB"), float) / 255; t = np.zeros((1408, 1024, 3)); avg = a[700:900, 400:700].mean((0, 1)); t[:] = avg
     t[:1400, :768] = a[360:1760, 1280:2048]; patch = lambda y0, y1, x0, x1, w, h: np.asarray(Image.fromarray((a[y0:y1, x0:x1] * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), float) / 255
-    t[1270:1408, 0:300] = avg; t[0:137, 768:1024] = patch(1628, 2048, 778, 1562, 256, 137); t[150:254, 768:1024] = patch(1756, 2040, 40, 742, 256, 104)
-    lum = t.mean(2); hp = lum - ndi.gaussian_filter(lum, 9); r = np.random.default_rng(1).normal(0, 1, lum.shape); pores = ndi.gaussian_filter(r, 0.9); pores /= pores.std(); h = 0.5 + hp / max(lum.mean(), 0.15) * 1.6 + np.clip(-pores - 0.8, 0, 2) * -0.035
-    h[:, 768:] = 0.5 + (h[:, 768:] - 0.5) * 0.22; face = a[900:1200, 1700:1850].mean((0, 1)); col.append(t); hgt.append(h); means.append(face)
-save("skin", np.concatenate(col), np.concatenate(hgt), 88)
+    t[1270:1408, 0:300] = avg; side = lambda y0, y1, x0, x1, h: np.asarray(Image.fromarray((a[y0:y1, x0:x1].transpose(1, 0, 2) * 255).astype(np.uint8)).resize((256, h), Image.LANCZOS), float) / 255
+    # Hands and feet are pinker in the scans than the faces they belong to. Bring them to the same skin, a little more weathered.
+    tone = a[900:1200, 1700:1850].mean((0, 1)); like = lambda q, k: np.clip(q * (tone * k / np.median(q.reshape(-1, 3), 0)) ** 0.8, 0, 1)
+    t[0:478, 768:1024] = like(side(1628, 2048, 778, 1562, 478), 0.95); t[490:1123, 768:1024] = like(side(1756, 2040, 40, 742, 633), 0.92); t[1123:, 768:] = tone * 0.96
+    # The scans carry eyeliner: shadow painted into the lids. Lift it back towards the skin around it.
+    soft = ndi.gaussian_filter(t, (14, 14, 0)); lift = np.clip(eye * 1.5, 0, 1)[:, :, None]; t = t * (1 - lift) + np.maximum(t, soft * 0.86) * lift
+    lum = t.mean(2); hp = lum - ndi.gaussian_filter(lum, 9)
+    flush = 0.42 * nose + 0.4 * wings + 0.24 * cheek * (1 + 0.4 * grain(9, 7)) + 0.5 * ear + 0.18 * chin; blot = 0.02 * grain(22, 3) + 0.017 * grain(7, 4) + 0.013 * grain(2.2, 5); shift = np.zeros(t.shape)
+    shift += (flush * red)[:, :, None] * [0.05, -0.115, -0.105]; shift += (blot * red)[:, :, None] * [0.35, -0.75, -0.7]; shift += brow[:, :, None] * [0.0, -0.012, -0.06]; shift += (under * (0.6 + old))[:, :, None] * [-0.12, -0.14, -0.08]; shift += (neck * worn)[:, :, None] * [-0.02, -0.07, -0.09]; shift += (lips * 0.8)[:, :, None] * [-0.07, 0.035, 0.03]
+    if k not in (7,):
+        shift += beard[:, :, None] * (np.array([-0.075, -0.045, -0.012]) if red > 0.5 else np.array([-0.06, -0.06, -0.05]))
+    spots = np.clip(grain(1.7, 20 + k) - 2.1 + 0.5 * cheek + 0.5 * nose, 0, 1.2) * front * freckle * 1.3 + np.clip(grain(4.0, 40 + k) - 2.4, 0, 1) * known * max(0, old - 0.4) * 1.5; shift += np.clip(spots, 0, 1)[:, :, None] * [-0.1, -0.19, -0.22]
+    veins = np.clip(1 - np.abs(grain(3.2, 60 + k)) * 9, 0, 1) * (nose + wings + 0.4 * cheek) * max(0, old - 0.25) * red; shift += np.clip(veins, 0, 1)[:, :, None] * [0.0, -0.12, -0.1]
+    lines = (fore * 0.9 + crow + frown) * old + throat * (0.35 + 0.5 * old); t = np.clip(t * (1 + shift) * (1 - 0.13 * np.clip(lines, 0, 1))[:, :, None], 0, 1)
+    # Alpha is height for the bumps, and its slow part is oil: high where a face shines.
+    pores = grain(0.85, 1); size = 0.55 + 0.9 * nose + 0.8 * wings + 0.75 * cheek + 0.45 * brow + 0.5 * chin; tex = np.clip(-pores - 0.55, 0, 2.2) * -0.06 * size + 0.012 * grain(1.6, 2) + 0.016 * grain(5, 8) * (0.5 + old)
+    oil = 0.075 * np.clip(nose + 0.8 * brow + 0.5 * wings + 0.45 * chin + 0.35 * at(0.05, 1.622, -0.135, 0.016, 0.008), 0, 1.1) + 0.05 * lips - 0.05 * beard - 0.03 * cheek - 0.035 * neck + 0.014 * grain(12, 9)
+    h = 0.485 + hp / max(lum.mean(), 0.15) * 1.3 + tex + oil - 0.1 * np.clip(lines, 0, 1); h[:, 768:] = 0.49 + (h[:, 768:] - 0.485) * 0.6; face = t[540:840, 420:570].mean((0, 1)); col.append(t); hgt.append(h); means.append(face)
+Image.fromarray((np.clip(np.concatenate(col), 0, 1) * 255 + 0.5).astype(np.uint8)).save(OUT / "skin.webp", quality=90, method=5)
+Image.fromarray((np.clip(np.concatenate(hgt), 0, 1) * 255 + 0.5).astype(np.uint8)).save(OUT / "skin_a.webp", quality=96, method=5)
 print("skin means (sRGB)", [[round(float(v), 3) for v in m] for m in means])
 
 # ---------------------------------------------------------------- hair atlas: R shade, G coverage
@@ -150,6 +210,7 @@ for s in range(6):
         for a, b, q in zip(p, p[1:], t):
             ww = max(1, int(wd * (1 - (q / f) ** 3 * 0.8))); d.line([a, b], fill=255, width=ww); e.line([a, b], fill=c, width=ww)
     cov = np.asarray(im.resize((w, h), Image.BOX), float) / 255; shade = np.asarray(sh.resize((w, h), Image.BOX), float) / 255; x0 = 1040 + s * 165; A[1300:1300 + h, x0:x0 + w, 1] = cov; A[1300:1300 + h, x0:x0 + w, 0] = shade
+A[1024:1280, 1792:2048, 1] = np.clip((A[1024:1280, 1792:2048, 1] - 0.3) * 1.1, 0, 1)  # only the thicker lashes
 A[:, 2030:, 1] = 0
 save("hair", np.dstack([A[:, :, 0], A[:, :, 1], A[:, :, 0] * 0]), None, 92)
 

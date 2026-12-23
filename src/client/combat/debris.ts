@@ -45,6 +45,7 @@ export class Debris {
   private readonly origin: Vec3 = [0,0,0];
   private readonly random = new Random();
   private cursor = 0;
+  private cold = true;
   constructor(privateContext: ClientContext) {
     this.ctx = privateContext;
     const max = privateContext.tier === 'low' ? 96 : privateContext.tier === 'high' ? 320 : 180;
@@ -99,13 +100,15 @@ export class Debris {
   private ground(p: Piece) {
     const o=this.origin;
     o[0]=p.pos.x;o[1]=p.pos.y+.065;o[2]=p.pos.z;
-    const hit=this.ctx.world.raycast(o,down,32);
+    let hit=this.ctx.world.raycast(o,down,32);
+    // Newly broken faces and thin vertical studs aren't horizontal supports.
+    if(hit && hit.normal[1]<.35)hit=null;
     p.floor=hit?.point[1]??(this.ctx.world.floorBelow?.(o[0],o[2],o[1])??(this.ctx.level?-Infinity:0));
     p.sample=p.kind===2?.044:.21;
     p.surface=hit?.surface ?? 'concrete';
   }
 
-  casing(pos: Vec3, right: T.Vector3, seed: number, weapon: WeaponId) {
+  casing(pos: Vec3, right: T.Vector3, seed: number, weapon: WeaponId, ahead?: T.Vector3) {
     this.random.seed=seed;
     const spec=SIGNATURES[weapon];
     if (!spec.hull) return;
@@ -113,7 +116,11 @@ export class Debris {
     p.vel.copy(right).multiplyScalar(spec.throwSpeed*(.84+this.random.next()*.35));
     p.vel.y+=weapon==='leverAction'?3.45:spec.eject<0?.33:1.29+this.random.next();
     if (weapon==='leverAction') { p.vel.x*=.18; p.vel.z*=.18; }
-    p.size.set(spec.diameter,spec.length,spec.diameter);
+    // Larger than life, thrown high enough to cross the picture. Nobody sees a true nine millimetre case.
+    p.size.set(spec.diameter,spec.length,spec.diameter).multiplyScalar(spec.diameter>.015?1.3:1.6);
+    p.vel.y+=.8;
+    // Forward as much as sideways: the lens is at the shooter's right shoulder and must not be hit by them.
+    if (ahead) p.vel.multiplyScalar(.62).addScaledVector(ahead,1.5+this.random.next()*.8).setY(p.vel.y/.62);
     this.ground(p);
     if (weapon==='beltFed') {
       const link=this.take(pos,1,0x373b3f,6);
@@ -196,8 +203,10 @@ export class Debris {
       mesh.setColorAt(mesh.count++,p.tint);
     }
     for (const group of this.groups) {
-      group.visible=group.count>0;
-      if (group.visible) group.instanceMatrix.needsUpdate=group.instanceColor!.needsUpdate=true;
+      // Let the title's first frame prepare the opaque and glass variants.
+      group.visible=this.cold||group.count>0;
+      if (group.count) group.instanceMatrix.needsUpdate=group.instanceColor!.needsUpdate=true;
     }
+    this.cold=false;
   }
 }

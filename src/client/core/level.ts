@@ -9,6 +9,7 @@ import type { Mission } from '../../sim/mission.ts';
 import { appendStructures } from '../../sim/structures.ts';
 import { World } from '../../sim/world.ts';
 import type { AssetStore, WorldQuery } from './context.ts';
+import { releaseBytes } from './bytes.ts';
 
 export interface Level {
   mission: Mission;
@@ -30,6 +31,7 @@ function shared(bytes: ArrayBuffer): ArrayBufferLike {
   if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') return bytes;
   const copy = new Uint8Array(new SharedArrayBuffer(bytes.byteLength));
   copy.set(new Uint8Array(bytes));
+  releaseBytes(bytes);
   return copy.buffer;
 }
 

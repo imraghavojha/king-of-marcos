@@ -119,11 +119,11 @@ const missions = {
     ['aisle', { id: 'Find the missing student', at: ['doors', 1, 0, 3], to: ['doors', 0, 1] }],
     ['bay', { id: 'Find the missing student', at: ['doors', 2.8, 0, -6.6], to: ['doors', -1.2, 1, -4.81] }],
   ],
-  '14-office-hours': [
+  '16-quad': [
     ['sheet', { id: 'Collect the white sheet', at: ['westWall', 2, 0, 2], to: ['westWall', 0, 1], active: ['sheet'] }],
     ['flags', { id: 'Walk up the Quad', at: ['upper', 0.4, 0, 3], to: ['upper', 0, 1.8], hour: 17 }],
   ],
-  '15-first-day': [
+  '16-first-day': [
     [
       'rope',
       {

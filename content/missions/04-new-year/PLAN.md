@@ -1,0 +1,89 @@
+# Gladiator: plan
+
+December 31, about 23:40 to 00:03. One evening in one building. The building is worse off every ten minutes.
+
+## The bowl
+
+Local metres of the stadium model: x across the field, z towards the south end, midfield at (0, 27).
+`bowl(x, z, y)` in places.ts turns them into world metres.
+
+```
+                         z -77  NORTH GATE (arcade) ---- way out B
+                 -72 ___________________________________________ +72
+                    |        north stand, goalpost z -29         |
+        LANTERN     |  tower comes in here (31,-27)              |  mast (73,-15)
+   -40  z -12 ......|............................................|...... east tunnel A  z -6
+        GUILD  z 0  |   valve (34,-4)                            |       BREAKER (65,-8)
+  west tunnel z 7   |                 30-yard line  z 8.7        |
+        BOAR   z 13 |                                            |  aisle z 20 -> firing box (70,20,+13)
+   ROYAL BOX  z 27  |   lists x 0       MIDFIELD                 |  CELL (65,14)
+        ORSOLA z 39 |                         rockets (26,37)    |  far cell (65,32)
+        PILGRIM 52  |                                            |...... east tunnel B  z 46  <- entrance
+  west tunnel z 59  |   sleds, pickup, cart (22..30, 60..72)     |
+        PILGRIM 65  |        horse line (26,66)                  |  mast (73,68)
+                    |____________goalpost z +83__________________|
+                              SOUTH TUNNEL x 0, z 87..141 ---- way out A
+```
+
+West is the full stand and the king. The player comes out of the east side, so the first thing in the light is the whole of it.
+
+**Routes from the cells to the field:** tunnel B (escorted), tunnel A (past the breaker), up the east aisle and down over the seats, round the outside and in by the north gate or the south tunnel.
+**Routes out:** south tunnel, north gate, the open fence on the east side, and any hole the evening has made.
+
+**Sight lines.** From tunnel B the royal box is 85 m away, dead ahead and a little right. From midfield both goalposts, both boards and all four masts are in view. The stands hide the breaker, the cells and the firing box from everybody on the field, which is why two people below are worth more than two more on the grass.
+
+## Three acts
+
+Acts are places. Where the players are decides which one is running.
+
+| Act | Ground | Goal | Done when |
+|---|---|---|---|
+| Below | under the east stand | the light at the end of tunnel B | somebody stands on the field |
+| The bowl | field and seats | the king | the evening has broken |
+| Out | tunnels, gates, outside | whichever way out is nearest | somebody is outside and the prisoners are moving |
+
+### Below, about 2 minutes, quiet
+Feet above. Dust falls from the seats in time with them, light comes through in bars. Eight people and an old hand who has done this before. Hands are tied; a torn partition cuts the rope, or the marshals cut it at the tunnel mouth. The awl from mission 3 is still in the sleeve. After a while the herald calls and the gate opens. Nobody has to wait for him: the back door is wood.
+
+### The bowl, 7 to 9 minutes
+A round is a kind of fight, not a wave. It ends when its *thing* is over, by any means.
+
+| Round | What it is | What else ends it | What breaks |
+|---|---|---|---|
+| Hands | three frightened levies, two penitents, a duelist who asks properly | winning the crowd, walking off | nothing yet |
+| Riders | four horse against pickup, cart or feet | sprinklers and the striping machine make horses refuse; goalpost | lists, pavilions, a goalpost |
+| The tower | rolls from the north to the 30-yard line with crew and bows | ramming, rockets, propane, or cutting it at the foot | whatever it falls on. That hole stays |
+| The Champion | mounted, then on foot. He stops when he is beaten and waits for the king's hand | leave him alone and he lives | the king's evening |
+
+**The crowd** is five contingents in seven blocks. Each has its own liking for you, kept in counters.
+Pilgrims like whoever is losing. The Boar has money on it. Orsola minds about horses. The Guild likes a thing to fall down. The Lantern Brothers do not make a sound, and stand up when they approve.
+They boo idleness, throw bread, then bottles, then weapons. A block that is won stands. When three are won they take their own marshals by the belt and pull them down between the seats, and that begins the break-out.
+
+### The break-out, whenever
+Anything here starts it, in any order, at any minute. Rounds not yet fought are not cancelled: their men are at the doors.
+
+| Cause | Where | What the bowl does |
+|---|---|---|
+| breaker | below, z -8 | lights out, Lantern Brothers walk in |
+| firing box | top of the east aisle | the midnight show goes up early and low |
+| the king's box | royal stairs, or a rocket near it | he gets up and goes; a very quiet crowd |
+| prisoners let out | either cell | they come up tunnel B behind you |
+| crowd won | anywhere | marshals go under |
+| the Champion | field | countdown, midnight |
+| walked off | outside the walls | riders sent out, and the crowd notices |
+
+Then, always: ten seconds of clock, midnight, the rockets take the foot of the south-west mast, it comes down across the pilgrims' empty seats, everybody runs, the prisoners go with them.
+
+### Out, about 90 seconds
+Smoke, one bank of lights left, thousands going the same way as you. Riders who no longer have orders. Out through the south tunnel, the north gate, or the hole.
+
+## A bad player
+- **Will not fight.** The levies come anyway. After 15 s the blocks boo, after 30 s bottles, and favour drains. Nothing waits for him.
+- **Climbs the west stand at once.** That block gets out of his way, its marshals do not. The top of the stairs is the king's box.
+- **Attacks the king.** The king stands up, looks at him, and leaves by the aisle. Household men stay. Break-out in 12 s.
+- **Hides in the tunnel.** Dogs, every 25 s, from the end he came from.
+- **Leaves.** Riders. The break-out starts without him and comes out of the gates towards him.
+- **Dies.** Back at the start of the round.
+
+## Co-op
+Nobody is locked anywhere. Hands can be untied below while others are on the field, and the breaker, the far cell and the firing box are all below or behind the stand. Counts follow the engine's scaling.

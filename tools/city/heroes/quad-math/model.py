@@ -1,4 +1,4 @@
-"""Math Computer Science, called MASH in the game. Tan brick to match Derrick, flat roof. Exterior only.
+"""Math Computer Science. Tan brick to match Derrick, flat roof. Exterior only.
 python3 tools/city/heroes/quad-math/model.py"""
 import math
 import sys
@@ -17,5 +17,5 @@ for f in A.facades:
     for q in [q for q in kit.panels if q.name.startswith(f.name + ".") and q.kind == "wall" and "opening" not in q.props and "base" not in q.name]:
         c = (q.center[0] - f.a[0]) * f.dir[0] + (q.center[1] - f.a[1]) * f.dir[1]; w = q.props["size"][0] / 2; z0, z1 = q.center[2] - q.props["size"][1] / 2, q.center[2] + q.props["size"][1] / 2; f.mesh(q).box((c - w + 0.12, 0, z0), (c + w - 0.12, 0.16, min(z1, ROOF - 0.35)), PIER, "y- z-" + ("" if z1 > ROOF - 0.4 else " z+"))
     for q in [q for q in kit.panels if q.name.startswith(f"{f.name}.4.") and q.kind == "wall"]: c = (q.center[0] - f.a[0]) * f.dir[0] + (q.center[1] - f.a[1]) * f.dir[1]; w = q.props["size"][0] / 2; f.mesh(q).box((c - w, 0, ROOF - 0.35), (c + w, 0.18, ROOF + 0.38), "stucco#cfc2aa@0.4", "y- x- x+")
-s.totem(6.0, -17.0, -0.7, 0.0, "MASH COMPUTER SCIENCE"); kit.place("Math Computer Science", "South door", (0.5, -16.0, -0.5), "exterior only")
+s.totem(6.0, -17.0, -0.7, 0.0, "MATH COMPUTER SCIENCE"); kit.place("Math Computer Science", "South door", (0.5, -16.0, -0.5), "exterior only")
 h.finish()

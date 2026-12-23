@@ -1,5 +1,21 @@
 # Campaign performance
 
+## Assembled release
+
+Only the performance owner runs timings on the shared Mac. With the checkout and local assets matching an assembled release, use one command.
+
+```sh
+tools/perf/release.sh dist
+```
+
+Omit `dist` to make a private production build with hidden source maps. The command keeps a copy of the release under `refs/perf/releases`, verifies the opening resources, records the campaign, measures a fresh 50 Mbit/s visit and all 135 moments, profiles the missions containing the ten slowest Low moments, then checks the first minute of every installed mission. There is one GPU request at a time. Each batch yields after its current mission once 30 seconds have elapsed. Each minute visit gets a separate turn. Use the folder printed at the start to resume with `RUN=refs/perf/releases/… tools/perf/release.sh`. Set `PREVIOUS` to override the comparison folder, and `FRAMES` to override 90. Keep the frame count and input data fixed across resumes.
+
+Set `PREPARE_ONLY=1` for pack checks, clips and byte counts without starting Chrome or joining the GPU queue. A completed measurement creates `release.md`, links to the detailed reports and retains raw samples and matching screenshots. Failed budgets are reported separately from missing or invalid captures. Profiles from production builds use source maps when available and bundle locations otherwise.
+
+Each release folder includes both the assembled `dist` and a private snapshot of `assets/built`. Set `BUILT` to the matching raw assets if measuring a release saved earlier. This prevents a running texture or audio bake from changing the input to the byte checks and clip generation. Keep the source checkout fixed during preparation. Delete both copies when the run will no longer need to resume.
+
+## Shorter campaign sweep
+
 From the repository root, use Node 22.18+ with the repository dependencies, desktop Chrome and a complete local `assets/built` tree. The headless browser is muted. Close other GPU applications first. Plug in the laptop, record its chip, RAM, OS, power mode and Chrome version, and repeat on battery. The M1 Max measurements are a proxy until an M2 Air is measured.
 
 ```sh
@@ -41,3 +57,44 @@ On a standalone host without the shell wrapper, invoke `node tools/perf/clips.mj
 - The heat check uses the live development page with normal display pacing. It counts draws and ticks on the title card and during solo pause, then records per-minute frame gaps, GPU time and scale in `refs/perf/heat/heat.json`. Use a quiet GPU queue for this long check. Compare minutes 1 and 11 at the same view and ambient temperature. The menu has no game renderer. Confirm real tab switching and multiplayer separately.
 - The separate installer check uses the GPU-free install test page with a fresh Chrome context per tier. It requires the real pack files on the same filesystem as `refs/perf`. It verifies progress, zero missing bytes and an offline reload that reads the city index. A 25-second stall fails this check. The rendering sweep can resume an interrupted install in a new tab and logs retries. A successful rendering run alone cannot certify uninterrupted installation.
 - `drs.mjs` exercises the resolution controller in Chrome by feeding the real renderer 25 ms GPU and frame times, then 5 ms GPU and normal display timing. It checks the lower bound and size of each transition, and saves three screenshots per tier. Use the separate paced runs for real GPU readings.
+
+## First minute, first visit and CPU profiles
+
+Use a separate output folder for each build. Start with the production copy produced by `measure.sh`. These checks run separately because recording CPU samples changes the cost of every frame and a real-time minute per mission takes at least 15 minutes. Keep the machine idle during a run. The shared GPU queue can add hours to a complete run when other tests are taking turns.
+
+```sh
+BUILT=assets/built DIST=refs/perf/dist node --test tools/perf/load.test.mjs
+node tools/perf/visit.mjs --out refs/perf/cold --rate 50 --missions 1 --seconds 60
+node tools/perf/visit.mjs --out refs/perf/visits --resume
+node tools/perf/minutes.mjs --out refs/perf/visits --base refs/perf/earlier-visits
+node tools/perf/compare.mjs --visits --out refs/perf/visits --previous refs/perf/earlier-visits
+```
+
+The visit check runs a private loopback server with cross-origin isolation. With `--rate 50` every response shares one 50 Mbit/s limit, including the shell, service worker and packs. The profile starts empty. This adds no artificial round-trip delay or packet loss. Without a rate it first installs that tier into a fresh storage partition. It opens the real title, clicks Start and remains at spawn. Change `--tier low` or `--missions 1,2` as needed. The viewport is 1280×800 with normal pacing and dynamic resolution. A fresh storage partition does not clear the OS graphics driver cache. Keep both cold and repeated timings.
+
+Each JSON records actual response body bytes sent by the server before Start appeared (`startBytes`, breakdown in `packs`), total bytes sent by the end of play, and times in ms since navigation. `ready` marks the button appearing and `started` the click. The progress trace is the displayed percentage, including initialization and first-view work. The frame trace stores start time, gap, main-thread duration, simulation tick, resolution scale and last GPU time. Check for errors, missing missions and unusually few frames. The minute report lists every gap over 50 ms, previous callback time, events and synchronous pipeline submissions. A stationary player will not reach later battles. Use the campaign replays to measure those.
+
+```sh
+run=$(cat refs/perf/last)
+tools/heavy.sh node tools/perf/build.mjs --profile --dist refs/perf/profile-dist
+node tools/perf/run.mjs --profile --dist refs/perf/profile-dist --clips "$run/clips" --out "$run/profiles" --tiers low --noShots --resume
+node tools/perf/profile.mjs --base "$run" --out "$run/profiles"
+```
+
+Use the original `--frames` value in both runs. The unminified diagnostic build preserves function names. The CPU profiler requests a 250 µs interval, and the report excludes warm-up by intersecting samples with Chrome timeline markers. It ranks the ten slowest Low moments by median main-thread duration in the production run, then lists the hottest functions and draw counts in the corresponding diagnostic capture. Load any saved `.cpuprofile` in DevTools to inspect callers. The file and line numbers refer to that diagnostic bundle. The instrumented run is for attribution only.
+
+Use `--batchSeconds 80 --waitSeconds 3600` to let a batch finish its current mission after 80 seconds and then give other GPU jobs a turn. The wait limit is per turn. Keep `--resume` for interruptions. Check that every run uses the same source, asset snapshot, mission clips and browser version before comparing.
+
+## Real fights on a real machine
+
+`inputs.mjs` plays a mission with its pilot in Node and records every input. `live.mjs` replays them in Chrome with the real simulation worker, so the same fight can be measured on any machine, and stops if the replay leaves the recording. It needs only `playwright-core`, the recorded inputs and a server. The inputs belong to one build: record them again after any change to the simulation or a mission.
+
+```sh
+tools/heavy.sh node --experimental-strip-types tools/perf/inputs.mjs --mission 4 --out refs/perf/inputs
+node live.mjs --inputs 04-new-year.json --from 4500 --seconds 12 --backend gl --passes --census --cpu out/m4.cpuprofile --out out/m4.json
+node tools/perf/hot.mjs --profile out/m4.cpuprofile --maps dist/assets --late 40
+node tools/perf/mac.mjs --list runs.json
+node chip.mjs
+```
+
+`hot.mjs` names functions through the source maps, and `--late` keeps only the slow frames. `mac.mjs` takes a turn in the GPU queue. `chip.mjs` measures the graphics chip without the game. On a small laptop always read the watts and clocks next to the frame rate: a cool run and a hot one differ by half.

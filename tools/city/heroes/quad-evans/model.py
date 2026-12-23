@@ -1,4 +1,4 @@
-"""Evans Liberal Arts, called EBANS in the game, with the snack kiosk on its south side. python3 tools/city/heroes/quad-evans/model.py
+"""Evans Liberal Arts, with the snack kiosk on its south side. python3 tools/city/heroes/quad-evans/model.py
 
 y points north, to the Quad. Outline and heights are surveyed, the covered entry and blank east masses follow the photos.
 Rooms are guessed: a corridor on each floor, two stairs, and a lecture hall in the windowless east block.
@@ -18,7 +18,7 @@ ribbon = dict(w=2.9, h=1.45, sill=1.45, cols=2, rows=1, frame="paint#3b3a38@0.1"
 
 wells = [well(0.5, 2.15, L[0], L[1], (0, 1)), well(-13.4, 2.15, L[0], L[1], (0, 1))]
 # The east half has a ground floor; further west the hill has risen to the second.
-A = h.block("A", [(-16, -25.8), (-16, 11.8), (18.7, 11.8), (18.7, -25.8)], L, ROOF, BRICK, -1.6, pitch=3.5, wells=wells, skip={0: ROOF - 0.0}, band=(0.06, 0.28, SOFFIT), plinth=BASE,
+A = h.block("A", [(-16, -25.8), (-16, 11.8), (18.7, 11.8), (18.7, -25.8)], L, ROOF, BRICK, -1.6, pitch=3.5, wells=wells, only={0: [0]}, band=(0.06, 0.28, SOFFIT), plinth=BASE,
             style=lambda e, k, i, n, s0, s1: (dict(at=27.6, w=4.0, h=2.6, cols=4, rows=1, door=True, open=True) if k == 0 and s0 <= 27.6 < s1 else ribbon if (k or s0 > 9 and s1 < 22) and 0 < i < n - 1 or k else None) if e == 1
             else (dict(at=7.4, w=2.0, h=2.4, door=True, cols=2, rows=1) if k == 0 and s0 <= 7.4 < s1 else ribbon if 0 < i < n - 1 else None) if e == 3 else (ribbon if k == 2 and s0 > 3.5 else None))
 W = h.block("W", [(-58.2, -9.6), (-58.2, 12.0), (-40.2, 12.0), (-40.2, 16.9), (-28.2, 16.9), (-28.2, 11.8), (-16, 11.8), (-16, -25.8), (-18.6, -25.8), (-18.6, -23.4), (-49.1, -23.4), (-49.1, -9.6)], L[1:], ROOF, BRICK, 0.4, pitch=3.5, first=1,
@@ -27,7 +27,7 @@ W = h.block("W", [(-58.2, -9.6), (-58.2, 12.0), (-40.2, 12.0), (-40.2, 16.9), (-
 # Blank brick masses of the lecture hall, stepping down round the corner.
 B = h.block("B", [(18.7, -8.9), (18.7, 16.2), (55.9, 16.2), (55.9, -8.9)], [L[0]], 11.3, BRICK, -1.8, pitch=3.7, skip={0: 99, 2: 8.9}, plinth=BASE,
             style=lambda e, k, i, n, s0, s1: dict(at=33.6, w=2.0, h=2.4, door=True, cols=2, rows=1) if e == 1 and s0 <= 33.6 < s1 else dict(at=9.0, w=2.0, h=2.4, door=True, cols=2, rows=1) if e == 3 and s0 <= 9.0 < s1 else None)
-C = h.block("C", [(55.9, -8.2), (55.9, 16.0), (59.1, 13.1), (59.1, -5.1)], [L[0]], 8.9, BRICK, -1.8, skip={0: 99}, plinth=BASE, style=lambda e, k, i, n, s0, s1: dict(at=9.1, w=2.0, h=2.4, door=True, cols=2, rows=1) if e == 2 and s0 <= 9.1 < s1 else None)
+C = h.block("C", [(55.9, -8.9), (55.9, 16.2), (59.1, 13.1), (59.1, -5.7)], [L[0]], 8.9, BRICK, -1.8, skip={0: 99}, plinth=BASE, style=lambda e, k, i, n, s0, s1: dict(at=9.1, w=2.0, h=2.4, door=True, cols=2, rows=1) if e == 2 and s0 <= 9.1 < s1 else None)
 h.block("NE", [(41.0, 16.2), (44.7, 20.7), (44.7, 22.4), (55.9, 22.4), (55.9, 16.2)], [L[0]], 4.5, BRICK, -1.8, skip={4: 99, 0: 99}, plinth=BASE)
 h.block("SE", [(40.4, -8.9), (55.9, -8.9), (55.9, -14.6), (45.1, -14.6), (45.1, -13.6)], [L[0]], 4.5, BRICK, -1.8, skip={0: 99}, plinth=BASE)
 h.block("SA", [(18.7, -23.1), (18.7, -8.9), (27.4, -8.9), (27.4, -20.8), (25.0, -23.1)], [L[0]], 7.9, BRICK, -1.6, skip={0: 99, 1: 99, 2: 4.0}, plinth=BASE, style=lambda e, k, i, n, s0, s1: {**ribbon, "sill": 5.2, "h": 1.2} if e == 4 and i else None)
@@ -36,7 +36,7 @@ K = h.block("K", [(27.4, -20.8), (27.4, -8.9), (36.4, -8.9), (36.4, -20.8)], [-0
             style=lambda e, k, i, n, s0, s1: dict(w=1.5, h=2.3, door=True, cols=1, rows=1) if (e, i) in ((2, 1), (3, 0)) else dict(w=2.4, h=1.9, sill=0.5, cols=2, rows=1))
 kf = next(p for p in kit.panels if p.name == "K.e2.0.1"); m = K.facades[2].mesh(kf)
 m.face([(-0.2, 1.3, 2.5), (12.1, 1.3, 2.5), (12.1, 0.0, 3.1), (-0.2, 0.0, 3.1)], "canvas#5a1f26@0.2", (0, 0.5, 1)); m.face([(-0.2, 1.3, 2.5), (12.1, 1.3, 2.5), (12.1, 0.0, 3.05), (-0.2, 0.0, 3.05)], "canvas#5a1f26@0.2", (0, -0.5, -1)); m.upright([(-0.2, 2.25), (12.1, 2.25), (12.1, 2.5), (-0.2, 2.5)], 1.3, "canvas#5a1f26@0.2")
-m.text("PAWN & GO", (6, 1.31, 2.30), 0.16, "paint#e9e2d0@0.1", 0.004)
+m.text("PAWN & GO", (6, 1.31, 2.30), 0.16, "paint#e9e2d0@0.1", 0.004, fit=12.0)
 # Deep covered entry: brick piers, dark soffit, one side cut back.
 for i, (x0, y0, x1, y1) in enumerate(((7.4, 11.8, 7.9, 20.8), (14.7, 19.6, 15.9, 20.8), (7.4, 19.6, 8.7, 20.8), (18.9, 13.2, 19.5, 16.2))):
     p = kit.panel(f"porch.{i}", "column", "brick", ((x0 + x1) / 2, (y0 + y1) / 2, 1.35), 0, 0, (x1 - x0, 4.1, y1 - y0), 0); m = p.mesh((0, 0, 0)); m.box((x0, y0, -0.7), (x1, y1, 3.4), BRICK, "z-")
@@ -46,7 +46,7 @@ kit.slab("porch.floor", 7.4, 11.8, 19.5, 21.4, L[0], 0.6, "slab", 0, "brickRed#8
 m = p.mesh((0, 0, 0)); [m.box((x - 0.2, y - 0.2, 3.36), (x + 0.2, y + 0.2, 3.4), "paint#fff0d2@0!0.35", "z+") for x in (10.2, 13.6) for y in (14.5, 18.2)]
 for x in (10.2, 13.6): kit.light((x, 16.5, 3.0), "#ffdfae", 1000, 9, "walk")
 s.steps((11.6, 22.1, -0.62), (11.6, 21.4, L[0]), 8.0, 3)
-s.totem(3.8, 23.6, -0.3, math.pi, "EBANS LIBERAL ARTS", ("ENGLISH HISTORY", "POLITICAL SCIENCE", "PHILOSOPHY"))
+s.totem(3.8, 23.6, -0.3, math.pi, "EVANS LIBERAL ARTS", ("ENGLISH HISTORY", "POLITICAL SCIENCE", "PHILOSOPHY"))
 s.steps((60.9, 4.0, -1.05), (59.1, 4.0, L[0]), 3.0, 5)
 s.pad(-61.4, 0.4, -58.2, 4.0, L[1] - 0.02, 0.9)
 # Mural on the east wall by the snack kiosk: bright triangles.
@@ -120,7 +120,7 @@ kit.light((48.8, 1.4, z + 1.6), "#ffae5c", 110, 11, "chapel", flicker=0.25)
 wall_ = [q.name for q in kit.panels if q.name.startswith("lh.e.") and q.kind == "partition"]
 for i, y in enumerate((-4.6, 1.5, 7.4)):
     near = min((q for q in kit.panels if q.name in wall_), key=lambda q: abs(q.center[1] - y)).name; tall = 6.2 if i == 1 else 4.6; wd = 2.6 if i == 1 else 1.7
-    p = kit.panel(f"chapel.banner{i}", "rail", "railing", (51.78, y, 9.6 - tall / 2), math.pi / 2, 0, (wd, tall, 0.05), 1, set=CH, supports=near, surface="cloth", health=50); m = p.mesh((51.78, y, 9.6)); banner(m, (0, 0.05, 0), wd, tall, (1, 0, 0), (0, 1, 0), rows=8, seed=i)
+    p = kit.panel(f"chapel.banner{i}", "rail", "railing", (51.78, y, 9.6 - tall / 2), math.pi / 2, 0, (wd, tall, 0.05), 1, set=CH, supports=near, surface="cloth", health=50); m = p.mesh((51.78, y, 9.6)); banner(m, (0, 0.05, 0), wd, tall, (1, 0, 0), (0, 1, 0), rows=12, seed=i)
 for i in range(4): p = kit.panel(f"mat{i}", "parapet", "woodFloor", (44.0, -1.0 + i * 1.6, L[0] + 0.12), 0, 0, (0.5, 0.24, 1.2), 0, set=CH); p.mesh().box((-0.25, -0.6, -0.12), (0.25, 0.6, 0.12), "canvas#6b5a3e@0.4", "z-")
 kit.place("Occupation: set `chapel`", "Before the altar", (45.0, 1.4, L[0]), "candles, three banners; circuit `chapel`")
 p = kit.place

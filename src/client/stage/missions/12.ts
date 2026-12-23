@@ -66,6 +66,19 @@ export const quietFloor: Score = (f) => {
       f.light('bellGlow', f.at('bell', 0, 1.77), 44 + 77 * Math.abs(sway), 5, 0xffa050);
     }
   }
+  if (f.is('Cut the bell rope', 'Save the last binder')) {
+    f.light('stairRim', f.at('rope', -0.8, -2.54, 0.3), 165, 6, 0xcadfff);
+    f.light('binderLight', f.at('language', 0.7, 1.41), 160, 5);
+  }
+  if (f.is('Find the other copy', 'Return by the backstair')) {
+    const a = f.at('gallery7'),
+      b = f.at('south7');
+    for (let i = 0; i < 5; i++) {
+      const page = mix(a, b, (i + 0.5) / 5);
+      f.light('gallery' + i, f.at(page, 0, 2.1), 105, 9, 0xf5d5ac);
+    }
+    f.lamp('copyLight', f.at('south7', 0.37, 0.22), true, 52);
+  }
   if (f.is('Take him across', 'Reach the treatment table', 'Get the monks out')) {
     for (const [i, at] of ['language', 'commons', 'southDoor', 'data'].entries()) {
       f.lamp('rescueLamp' + i, f.at(at, 0.66, 0.08), true, 106);
@@ -138,11 +151,12 @@ export const quietFloor: Score = (f) => {
   }
   if (phase === 'alkek/chain') f.put('chain', 'chain', f.at('bridge', 0, 2.21), { roll: 0.16 * Math.sin(f.t * 4) });
   if (f.is('Turn the page', 'complete')) {
-    f.put('desk', 'crate', 'page');
-    const spot = f.at('page', 0, 0.501);
-    f.put('folio', 'ledger', spot);
+    f.put('desk', 'crate', 'page', { size: 1.55 });
+    const spot = f.at('page', 0, 0.79);
+    f.put('folio', 'ledger', spot, { size: 1.4 });
     const turn = f.age('alkek/roll-of-missing');
-    f.put('reverse', 'cover', f.at(spot, 0, 0.054), {
+    f.put('reverse', 'cover', f.at(spot, 0, 0.077), {
+      size: 1.4,
       roll: f.is('complete') ? (turn < 0 ? 1 : clamp(turn * 1.4)) * 3.13 : 0,
     });
     f.lamp('light', f.at(spot, -0.35, 0, -0.19), true, 5);

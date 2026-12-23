@@ -4,7 +4,7 @@ Choose when to leave a wake while a second boat and the people beneath the glass
 
 ## First solo plan · 12–14 minutes
 
-- **0–2 min.** Pass the ticket shutter, free the knot and board beside the shed. Pick up the crossbow or trust the fog.
+- **0–2 min.** Follow wet tracks past the ticket shutter into the hall. Find the keys beside the display, then take the steps to the old slip. Getting straight aboard sets off the horn. Pick up the crossbow or trust the fog.
 - **2–4 min.** Let the first shadow cross the well. A knock moves from bow to stern. Follow the bubbles to the patrol boat. Keep the wake low through the sweep or use speed to escape its crew.
 - **4–6 min.** A sounding cord slips away. Bubbles cover the well and stop at once. Look down at the spring. The impossible sky below the glass sharpens as the real shore disappears.
 - **6–9 min.** The motor misses. Coast over the next vent and settle the hull. Step out of the helm onto the deck and cut the line with a blade while a friend watches the wheel. A diver can free it if nobody intervenes. Prime the motor at low speed.

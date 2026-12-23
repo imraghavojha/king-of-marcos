@@ -12,9 +12,9 @@ node tools/city/ground/access.mjs
 node tools/city/ground/normals.mjs
 node tools/city/ground/shots.mjs
 node tools/bench/shot.mjs --query 'only=render,terrain,vegetation&tier=low&res=1280x800&hour=14' --size 1280x800 --shots refs/shots/terrain/v2/views.json
-npm run bench -- --query 'only=render,terrain&hour=13&weather=rain&wetness=1' --tiers low,high --frames 120 --path tools/city/ground/sewell.json --out refs/shots/terrain/v2/bench
-node tools/bench/shot.mjs --query 'only=terrain&tier=low&place=sewell&rain&timing' --size 1280x800 --out refs/shots/terrain/sewell-low-timing.png --eval tools/city/ground/eye.js
 ```
+
+Reserve timings for the assembled build with the performance owner. Use a single muted shot batch per picture pass.
 
 The eye rig also accepts `stream`, `concrete`, `asphalt`, `i35`, `deck`, `aquarena`, `square`, `quad`, `bobcat` and `lake`. Use `&webgl` for WebGL2, `&drive&timing` for the moving test, `&scars` to lay out the five marks and `&drain=88` for the mid-wave view. No test lights are added when the scene already contains a light.
 
@@ -37,8 +37,13 @@ tools/geo/.venv/bin/python tools/city/ground/audit.py
 node tools/city/ground/review.mjs
 node tools/bench/shot.mjs --query 'play&mission=walk:0,0,0&tier=high&hour=14' --size 1600x900 --shots refs/shots/terrain/v4/shots.json
 tools/geo/.venv/bin/python tools/city/ground/sheets.py
-npm run bench -- --query 'only=render,terrain&hour=14&weather=clear' --tiers low,high --frames 100 --path tools/city/ground/hopkins.json --out refs/shots/terrain/v4/bench
 ```
+
+## Winter review
+
+Generate the 15 matched winter viewpoints using `node tools/city/ground/review.mjs --winter` and run the muted shot command above on `refs/shots/terrain/v5/shots.json`. Use `GROUND_REVIEW=refs/shots/terrain/v5` with the audit and contact print scripts. The local comparison uses the v4 images and a copy of the preceding height file at `refs/shots/terrain/v5/prior.bin`. The audit writes the five survey rows with the current topmost shared surface. `node tools/city/ground/winter-check.mjs` measures the winter cover across all quarter-metre samples. `node tools/city/ground/lips.mjs` checks the concrete below kerb returns at three of the cameras.
+
+For a new map-only staging directory, set `GROUND_OUT` to the same path when running the rebuild, audit and publish commands. Publish only a completed build. The height field samples the original elevation array and existing building cuts. Lane widths on the four-lane portion of West Sessom use the corrected half width in `winter.py`.
 
 ## Simulation and mission hooks
 

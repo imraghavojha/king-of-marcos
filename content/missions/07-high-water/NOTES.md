@@ -10,9 +10,11 @@ The army drained the river to march down it, so the way to stop the march is to 
 - **6–8** Hold the west bank. The men in the channel cannot climb to you. Their archers can reach you, so keep moving.
 - **8–11** Cross the riverbed past what people dropped in it, climb the last plate, pull the middle pin and stop the engineers bracing the rest.
 - **11–13** Pull the last pin and get off the riverbed. There is no clock. Birds leave the trees upstream, and then it comes.
-- **13–16** Throw a line to a man in the water, take the bandstand where a drum still holds the cut-off men together, finish the bridgehead and stand at the water while it settles.
+- **13–14** Throw a line to a man in the water. The dam's timber lies along the steps, and it is cover now.
+- **14–15** Stop the drum. The cut-off men have closed into a square of tall shields round it and walk it at you, one pace to a beat. On the beat the wall opens. When the drum stops they put the shields down, and most of them run.
+- **15–17** Hold the crown of the upper bridge, two metres wide, from both ends. Then stand there and watch what is left of the dam go under it.
 
-**New** · Hookmen on the dam, sappers, siphoneers, fire pots, engineers, pavises and longbows. A drained reach, and one wave.
+**New** · A formation that is one enemy with one heart. Hookmen on the dam, sappers, siphoneers, fire pots, engineers, pavises and longbows. A drained reach, and one wave.
 
 **Optional** · Two crossings with different fights. The pins can be pulled from the deck or from the bed.
 

@@ -519,20 +519,13 @@ test('Alkek pull swings about one fixed point and the cut restores without a sec
   assert.deepEqual(read(t, m, s, [cue(m, 'restore')]).notes, late.notes);
 });
 
-test('a flag cannot cover the chase camera at the reported west stand position', () => {
-  const m = missions[3],
-    s = snapshot(m, 'Keep the flag upright');
-  const standard = read(new Timeline(), m, s).notes.find((n) => n.key === 'standard')!;
-  assert.ok(Math.hypot(standard.position[0] - 1298.22, standard.position[2] + 208.65) > 2.4);
-});
-
-test('the dressing room restores the released jacket on the floor', () => {
+test('the studio restores the released jacket on the floor', () => {
   const m = missions[7],
-    s = snapshot(m, 'Hold the dressing rooms'),
+    s = snapshot(m, 'Hold the studio'),
     t = new Timeline();
   const f = read(t, m, s);
   const jacket = f.notes.find((n) => n.key === 'jacket')!;
-  assert.ok(jacket.position[1] - m.areas.dressingB.center[1] < 0.3);
+  assert.ok(jacket.position[1] - m.areas.actors.center[1] < 0.3);
   assert.equal(f.notes.filter((n) => n.key.startsWith('captive')).length, 3);
   assert.ok(!keys(f).includes('binding'));
 });
@@ -566,7 +559,6 @@ test('set visibility follows wire edits and survives a reused map, omitted packe
 
 test('dressing is removed and restored by the same set booleans as the architecture', () => {
   for (const [index, id, phase, slug, set, key] of [
-    [3, 'Keep the flag upright', '', 'stadium', 'tournament', 'standard'],
     [5, 'Watch the roll call', '', 'strahan', 'prison', 'soup0'],
     [6, 'Look at the dam', '', 'river-center', 'span-2', 'pin2'],
     [9, 'Hear the trial', 'trial', 'courthouse', 'trial', 'bench'],

@@ -4,12 +4,13 @@ import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { PlayerState, Vec3, VehicleId, WeaponId } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { direction, solidRay } from './aim.ts';
+import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
 import { settings } from './settings.ts';
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
 /** How far back and how high the camera rides, in metres. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
-  pickup: [6.4, 2.1], sedan: [6, 1.9], suburban: [6.6, 2.2], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [4.6, 2.5],
+  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [5.7, 2.35],
 };
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
@@ -26,8 +27,13 @@ export class ChaseCamera {
   private floor: number | null = null;
   private back = 2.4;
   private pace = 0;
+  /** 0 between walls or under a low ceiling, 1 outdoors. */
+  private open = 1;
   private kick = [0, 0];
   private kickTarget = [0, 0];
+  /** The blow of the last shot: metres back, radians up, radians of roll, and how long it takes to settle. */
+  private blow = [0, 0, 0];
+  private settle = 0.2;
   private sinceShot = 1;
   private streak = 0;
   private trauma = 0;
@@ -46,9 +52,12 @@ export class ChaseCamera {
     this.streak++;
     const climb = Math.min(aiming ? (w.pellets > 1 ? 0.72 : 1.2) : 2.3, this.streak * 0.26);
     this.kickTarget = [next[0] * climb, next[1] * climb];
-    this.kick[1] += w.recoil[0][1] * 0.35;
+    // What is left of the shot before adds to this one, so rapid fire builds up and then holds.
+    const [back, climb_, roll, settle] = SIGNATURES[weapon].view, left = kickCurve(this.sinceShot, this.settle), side = this.streak % 2 ? 1 : -1;
+    [back, climb_, roll * side].forEach((v, i) => { this.blow[i] = Math.max(-2.2 * Math.abs(v), Math.min(2.2 * Math.abs(v), this.blow[i] * left + v)); });
+    this.settle = settle;
     this.sinceShot = 0;
-    this.shake(Math.min(0.3, w.recoil[0][1] * 3));
+    this.shake(Math.min(0.3, back * 2.2));
   }
 
   shake(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
@@ -58,7 +67,8 @@ export class ChaseCamera {
     this.sinceShot += dt;
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
-    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, 16, dt);
+    // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
+    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, player.aiming ? 10 : 8, dt);
     this.side = ease(this.side, this.shoulder, 11, dt);
     this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
     this.height = ease(this.height, driving ? seat[1] : eyeHeight(player) + 0.08, 12, dt);
@@ -70,18 +80,19 @@ export class ChaseCamera {
     const rate = this.sinceShot > 0.12 ? 9 : 34;
     this.kick[0] = ease(this.kick[0], this.kickTarget[0], rate, dt);
     this.kick[1] = ease(this.kick[1], this.kickTarget[1], rate, dt);
+    const punch = kickCurve(this.sinceShot - dt, this.settle) * (0.35 + 0.65 * settings.shake), [shove, climb, cant] = this.blow;
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
     const jolt = this.trauma * this.trauma * settings.shake * 0.045, t = this.time * 31;
-    const yaw = this.yaw + this.kick[0] + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
-    const pitch = this.pitch + this.kick[1] + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
+    const yaw = this.yaw + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
+    const pitch = this.pitch + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
 
     const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const pivot: Vec3 = [shown[0], this.floor + this.height, shown[2]];
-    const wantSide = driving ? 0 : (0.5 - 0.1 * z) * this.side, sign = Math.sign(wantSide) || 1;
+    const wantSide = driving ? 0 : (0.5 + 0.12 * z) * this.side, sign = Math.sign(wantSide) || 1;
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     const side = sign * Math.max(0, Math.min(Math.abs(wantSide), room));
     const base: Vec3 = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side];
-    const want = driving ? seat[0] : 2.35 - 1.2 * z + 0.35 * this.pace;
+    const far = 2.35 + 0.95 * this.open, want = driving ? seat[0] : far + (1.15 - far) * z + 0.38 * this.pace * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
@@ -92,10 +103,12 @@ export class ChaseCamera {
     if (!driving) for (let i = 0; i < 10 && free > 0.35 && crowded(free); i++) free -= 0.2;
     free = Math.max(0.35, free);
     this.back = free < this.back ? free : ease(this.back, free, 6, dt);
-    for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * this.back;
+    // The blow drives the lens back too, as far as there is room.
+    const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
+    for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
 
     camera.position.fromArray(this.position);
-    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
     const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

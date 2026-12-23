@@ -1,6 +1,7 @@
 import type { SimEvent, SurfaceId, UnitId, Vec3, WeaponId } from '../../shared/types.ts';
 import type { Scene } from './engine.ts';
 import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+import { ROOMS } from './space.ts';
 
 type Tail = 'small' | 'rifle' | 'shotgun' | 'big';
 /** Recording, tail, level trim, and the seconds after the shot when the action is worked by hand. */
@@ -24,6 +25,8 @@ const BREAK: Partial<Record<SurfaceId, string>> = { glass: 'break.glass', wood: 
 export class Fight {
   /** Rises with every shot and blast nearby, falls over a few seconds. The score listens to it. */
   heat = 0;
+  /** When the roar of the last blast nearby will have faded enough to talk. */
+  roarUntil = 0;
   private readonly scene: Scene;
   private tailAt = -1;
   private arrows = 0; private arrowsAt = -1; private volleyAt = -10;
@@ -35,7 +38,7 @@ export class Fight {
 
   constructor(scene: Scene) { this.scene = scene; }
 
-  reset() { this.heat = 0; this.arrows = 0; this.broken = 0; }
+  reset() { this.heat = 0; this.roarUntil = 0; this.arrows = 0; this.broken = 0; }
   open() { this.bases.clear(); this.scene.ctx.level?.world.boxes.forEach((box) => { if (!this.bases.has(box.b)) this.bases.set(box.b, box.base); }); }
 
   events(events: SimEvent[]) {
@@ -54,6 +57,8 @@ export class Fight {
         case 'playerDowned': this.downed(e.player); break;
         case 'playerRevived': this.up(e.player); break;
         case 'pickup': if (e.player === this.scene.me) this.scene.mixer.play('pickup.gun'); break;
+        case 'supply': this.supply(e.player, e.reward); break;
+        case 'collapseWarning': this.groan(e.position, e.panels.length); break;
       }
     }
   }
@@ -70,6 +75,7 @@ export class Fight {
   }
 
   private shot(weapon: WeaponId, shooter: number, [x, y, z]: Vec3) {
+    this.scene.film.startle();
     const { mixer, space, me, quietGuns } = this.scene, own = shooter === me, gun = GUNS[weapon];
     if (!gun) { this.swing(weapon, own, x, y, z); return; }
     const [id, tail, db, rack] = gun, d = own ? 0 : mixer.distance(x, y, z);
@@ -91,7 +97,8 @@ export class Fight {
       this.tailAt = mixer.now;
       const place = own || d < 25 ? space.place : space.indoors > 0.5 ? 'street' : space.place;
       const quiet = own ? 0 : -Math.min(14, d / 9);
-      mixer.play(`tail.${weapon === 'fiftyCal' ? 'big' : tail}.${place}`, x, y, z, db + quiet, FLAT, 1, own ? 0.008 : d / 343 + 0.02);
+      const room = ROOMS[place];
+      mixer.play(`tail.${weapon === 'fiftyCal' ? 'big' : tail}.${room.tail}`, x, y, z, db + quiet + room.trim, FLAT, 1, own ? 0.008 : d / 343 + 0.02);
     }
     if (own || d < 7) {
       const flags = own ? FLAT : 0;
@@ -170,12 +177,14 @@ export class Fight {
 
   private explosion(kind: string, [x, y, z]: Vec3, radius: number) {
     const { mixer, space } = this.scene, d = mixer.distance(x, y, z);
+    this.scene.film.startle();
     this.heat = Math.min(1, this.heat + 0.5 / (1 + d / 80));
     if (kind === 'firework') { mixer.play('firework.burst', x, y, z, 2, OPEN); return; }
     const size = Math.max(-4, Math.min(3, (radius - 5) * 0.8));
+    if (d < 40 && kind !== 'firePot') this.roarUntil = mixer.now + 3.6;
     if (d < 130) mixer.play(`blast.${kind}`, x, y, z, size);
     if (d > 70) mixer.play('blast.far', x, y, z, size + (d < 130 ? -4 : 2));
-    if (d < 220) mixer.play(`tail.big.${space.place}`, x, y, z, size - Math.min(16, d / 11), FLAT, 0.92, d / 343 + 0.03);
+    if (d < 220) mixer.play(`tail.big.${ROOMS[space.place].tail}`, x, y, z, size - Math.min(16, d / 11), FLAT, 0.92, d / 343 + 0.03);
     if (kind === 'firePot') mixer.play('fire.catch', x, y, z, 0, 0, 1, 0.08);
     if (d < 14 && kind !== 'firePot') mixer.play('rubble.trickle', x, y, z, -2, 0, 1, 0.5);
     if (d < 6 && mixer.now - this.lastRing > 14) { this.lastRing = mixer.now; mixer.play('tinnitus', 0, 0, 0, d < 3.5 ? 0 : -6); this.deafUntil = mixer.now + 2.4; }
@@ -186,6 +195,7 @@ export class Fight {
 
   private panel(building: number, panel: number, [x, y, z]: Vec3) {
     const base = this.bases.get(building), box = base === undefined ? undefined : this.scene.ctx.level!.world.boxes[base + panel];
+    this.scene.film.startle();
     this.broken++; this.bx += x; this.by += y; this.bz += z;
     if (this.broken <= 4) this.scene.mixer.play(BREAK[box?.panel.surface ?? 'brick'] ?? 'break.masonry', x, y, z);
   }
@@ -212,6 +222,17 @@ export class Fight {
     mixer.play(w[0], x, y, z, mine ? w[1] : 0, mine ? URGENT | NOW : 0, Math.max(0.8, Math.min(1.7, 1.75 / Math.max(0.5, ticks / 30))));
     if (mine && unit === 'longbowman') this.scene.voices.order(x, y, z);
   }
+
+  /** Taken by walking over it: a small sound for you, a smaller one from a friend. */
+  private supply(player: number, reward: 'ammo' | 'heal' | 'repair') {
+    const { mixer, me, ctx } = this.scene;
+    if (player === me) { mixer.play(`pickup.${reward}`); return; }
+    const p = ctx.snapshot?.players.find((q) => q.id === player)?.position;
+    if (p) mixer.play('gear', p[0], p[1] + 1, p[2]);
+  }
+
+  /** The structure complains for a second before it goes. */
+  private groan([x, y, z]: Vec3, panels: number) { this.scene.mixer.play('collapse.start', x, y, z, Math.min(5, panels / 12), URGENT); }
 
   private hurt(player: number, amount: number) {
     const { mixer, me } = this.scene;

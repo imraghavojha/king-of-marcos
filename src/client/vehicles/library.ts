@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { MeshoptDecoder } from 'meshoptimizer';
 import type { ClientContext } from '../core/context.ts';
+import { releasePixels } from '../world/texture-array.ts';
 
 export interface Part { name: string; pivot: [number, number, number]; axis: [number, number, number]; parent: string | null; kind: 'glass' | 'wheel' | null; radius?: number }
 interface Block { vertices: number; indices: number; split: number }
@@ -14,6 +15,8 @@ export interface Model {
   lods: [number, number][][]; shadow: [number, number];
   attributes: Record<string, THREE.BufferAttribute>; index32: THREE.BufferAttribute;
   meta: Record<string, number[]>;
+  /** Lowest and highest point of each pane, for windows that wind down. */
+  panes: Map<number, [bottom: number, top: number]>;
 }
 /** Part of the texture that holds hinges. Two texels per part: pivot and parent, axis. */
 export const MOST_PARTS = 40;
@@ -23,6 +26,7 @@ export interface Library { models: Map<string, Model>; list: Model[]; materials:
 async function picture(ctx: ClientContext, name: string, type: string, srgb: boolean): Promise<THREE.Texture> {
   const bitmap = await createImageBitmap(new Blob([await ctx.assets.buffer(`vehicles/${name}`)], { type }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const texture = new THREE.Texture(bitmap as unknown as HTMLImageElement);
+  releasePixels(texture);
   texture.flipY = false; texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.anisotropy = ctx.tier === 'low' ? 2 : 8;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; texture.name = `Vehicles ${name}`; texture.needsUpdate = true;
   return texture;
@@ -61,10 +65,11 @@ export async function loadLibrary(ctx: ClientContext): Promise<Library> {
     }
     const part = new Map(entry.parts.map((p, i) => [p.name, i])), parent = Int8Array.from(entry.parts, (p) => (p.parent ? part.get(p.parent) ?? -1 : -1));
     entry.parts.forEach((p, i) => { const o = (at * MOST_PARTS + i) * 8; rig.set([...p.pivot, parent[i], ...p.axis, 0], o); });
+    const panes = new Map<number, [number, number]>(); for (let i = 0; i < count; i++) { const p = info[i * 4 + 3]; if (entry.parts[p]?.kind !== 'glass') continue; const y = position[i * 4 + 1] / 32767 * index.scale, seen = panes.get(p); if (seen) { seen[0] = Math.min(seen[0], y); seen[1] = Math.max(seen[1], y); } else panes.set(p, [y, y]); }
     bytes += count * 20 + indices.byteLength;
     models.set(name, {
       name, index: at, class: entry.class, parts: entry.parts, part, parent, min: new THREE.Vector3(...entry.min), max: new THREE.Vector3(...entry.max),
-      radius: Math.hypot(Math.max(-entry.min[0], entry.max[0]), entry.max[1], Math.max(-entry.min[2], entry.max[2])), first: best ? 0 : 1, lods: entry.lods, shadow: entry.shadow, meta: entry.meta,
+      radius: Math.hypot(Math.max(-entry.min[0], entry.max[0]), entry.max[1], Math.max(-entry.min[2], entry.max[2])), first: best ? 0 : 1, lods: entry.lods, shadow: entry.shadow, meta: entry.meta, panes,
       attributes: { position: new THREE.BufferAttribute(position, 4, true), normal: new THREE.BufferAttribute(normal, 4, true), info: new THREE.BufferAttribute(info, 4, true), uv: new THREE.Float16BufferAttribute(halves(uv), 2) },
       index32: new THREE.BufferAttribute(indices, 1),
     });

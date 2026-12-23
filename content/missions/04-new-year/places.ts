@@ -1,61 +1,154 @@
+import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Area } from '../../../src/sim/mission.ts';
+import type { Contingent } from '../../../src/shared/look.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { polygon } from '../../../src/sim/region.ts';
+import { solid } from '../06-home-court/solid.ts';
 
-// Stadium model local coordinates. The centre stripe is at local z=27.
+// Local metres of the stadium model: x across the field, z towards the south end, midfield at (0, 27). PLAN.md has the map.
 export const yaw = 0.1443943496286877;
-function bowl(x: number, z: number, y = 0.18): Vec3 {
-  return [1285.55 + x * Math.cos(yaw) + z * Math.sin(yaw), -36.21 + y, -221.19 - x * Math.sin(yaw) + z * Math.cos(yaw)];
+const cos = Math.cos(yaw),
+  sin = Math.sin(yaw);
+export function bowl(x: number, z: number, y = 0.18): Vec3 {
+  return [1285.55 + x * cos + z * sin, -36.21 + y, -221.19 - x * sin + z * cos];
 }
-export const start = bowl(58.4, 35);
-export const look = yaw;
-export const south = yaw - Math.PI;
+export function local([X, Y, Z]: Vec3 | readonly number[]): Vec3 {
+  const dx = X - 1285.55,
+    dz = Z + 221.19;
+  return [dx * cos - dz * sin, Y + 36.21, dx * sin + dz * cos];
+}
+/** Headings in the model's own directions. */
+export const north = yaw,
+  west = yaw + Math.PI / 2,
+  south = yaw + Math.PI,
+  east = yaw - Math.PI / 2;
+
+export const start = bowl(66.6, 15.6, 0.3);
+const mark = (x: number, z: number, radius = 2, y = 0.18, height?: number): Area => ({ center: bowl(x, z, y), radius, height });
+/** Ground given by its corners. low and high are heights above the turf. */
+function ground(corners: [number, number][], low = -4, high = 60): Area {
+  return polygon(
+    corners.map(([x, z]) => {
+      const p = bowl(x, z);
+      return [p[0], p[2]] as const;
+    }),
+    -36.21 + (low + high) / 2,
+    (high - low) / 2,
+  );
+}
+
 export const areas = {
-  shadow: { center: bowl(59.3, 13), radius: 3 },
-  outer: { center: bowl(70, 15), radius: 4 },
-  blind: { center: bowl(70, -5), radius: 3 },
-  aisle: { center: bowl(40, 20), radius: 1.6 },
-  approach: { center: bowl(36, 20), radius: 1.6 },
-  top: { center: bowl(67.2, 20, 13.1), radius: 2, height: 1.6 },
-  box: { center: bowl(70, 20, 13.1), radius: 2.1, height: 1.6 },
-  gallery: { center: bowl(70, 33, 13.1), radius: 2.5, height: 1.5 },
-  stairs: { center: bowl(50, 20, 4.9), radius: 2 },
-  field: { center: bowl(39, 20), radius: 2, height: 1.8 },
-  turf: { center: bowl(22, 20), radius: 3 },
-  horns: { center: bowl(12, -14), radius: 4 },
-  gauntlet: { center: bowl(16, 3), radius: 5 },
-  dais: { center: bowl(11, 13), radius: 5 },
-  laneIn: { center: bowl(20, 46), radius: 5 },
-  runout: { center: bowl(6, -15), radius: 5 },
-  snag: { center: bowl(6, 6), radius: 4 },
-  tether: { center: bowl(26, 66), radius: 4 },
-  flare: { center: bowl(22, 40, 1.1), radius: 2 },
-  fence: { center: bowl(59.3, 29), radius: 4 },
-  kiosk: { center: bowl(54, 33), radius: 3 },
-  concourse: { center: bowl(64, 16), radius: 5 },
-  shutter: { center: bowl(54, 4), radius: 4 },
-  switchAisle: { center: bowl(59.3, -6), radius: 2 },
-  relay: { center: bowl(65, -5), radius: 1 },
-  breaker: { center: bowl(65, -7.65, 0.26), radius: 2.4 },
-  tunnel: { center: bowl(40, -6), radius: 4 },
-  bank: { center: bowl(22, -6), radius: 2.6 },
-  gate: { center: bowl(31, -27), radius: 4 },
-  truck: { center: bowl(6, -20), radius: 3 },
-  rail: { center: bowl(6, 27), radius: 5 },
-  lane: { center: bowl(6, 77), radius: 4 },
-  saddle: { center: bowl(17, 61), radius: 8 },
-  line: { center: bowl(6, 46), radius: 6 },
-  west: { center: bowl(-12, 31), radius: 6 },
-  east: { center: bowl(25, 59), radius: 6 },
-  south: { center: bowl(22, 76), radius: 6 },
-  rack: { center: bowl(23, 37), radius: 9 },
-  fuse: { center: bowl(25, 35, 1.32), radius: 1 },
-  plunger: { center: bowl(16.6, 36, 0.86), radius: 2.5 },
-  bench: { center: bowl(24.7, 37, 0.56), radius: 1.5 },
+  // Below
+  cell: mark(65, 14, 5, 0.26),
+  waking: mark(66.6, 15.6, 1.2, 0.3),
+  far: mark(65, 32, 5, 0.26),
+  concourse: mark(59.3, 27, 4),
+  oldHand: mark(63.6, 16.9, 1, 0.26),
+  tunnelStart: mark(58.6, 45.9, 3),
+  tunnelMouth: mark(40.4, 45.9, 2),
+  light: mark(31, 44, 4),
+  tunnelA: mark(50, -6, 3),
+  breakerRoom: mark(65, -5.5, 4, 0.26),
+  // The field
+  first: mark(22, 40, 4),
+  midfield: mark(9, 27, 8),
+  westDoorA: mark(-50, 7, 2),
+  westDoorB: mark(-50, 59, 2),
+  south: mark(0, 98, 3),
+  southMouth: mark(0, 84, 4),
+  northEnd: mark(14, -24, 4),
+  thirty: mark(10, 8.7, 5),
+  truck: mark(24, 64, 3),
+  cart: mark(31, 56, 2),
+  sled: mark(16, 66, 3),
+  striper: mark(27, 14, 2),
+  cannon: mark(33.4, 33, 2),
+  valveA: mark(35.4, -2, 2),
+  valveB: mark(35.4, 62, 2),
+  rockets: mark(26, 37, 5),
+  throne: mark(-46, 27, 6, 5.6),
+  firingBox: mark(70, 20, 2.1, 13.1, 1.6),
+  aisleTop: mark(67.2, 20, 2, 13.1, 1.6),
+  mast: mark(-73, 68, 3, 13.1),
+  // Ways out
+  southOut: mark(0, 146, 5, -0.2),
+  northOut: mark(3, -83, 5, -0.1),
+  eastOut: mark(86, 14, 5, 0.3),
+  // Ground of the acts
+  under: ground([[41, -20], [80, -20], [80, 74], [41, 74]], -2, 5.2),
+  bowl: ground([[41, -33], [41, 87], [-70, 87], [-70, -33]]),
+  tunnelSouth: ground([[4, 86], [4, 143], [-4, 143], [-4, 86]], -2, 5.8),
+  northStand: ground([[52, -66], [52, -32], [-52, -32], [-52, -66]]),
+  eastSeats: ground([[41.5, -20], [80, -20], [80, 74], [41.5, 74]], 5.2, 40),
+  aroundSouth: ground([[110, 92], [110, 190], [-110, 190], [-110, 92]], -8, 9),
+  aroundNorth: ground([[110, -130], [110, -70], [-110, -70], [-110, -130]], -8, 9),
+  aroundEast: ground([[81, -70], [120, -70], [120, 92], [81, 92]], -8, 12),
+  aroundWest: ground([[-120, -70], [-86, -70], [-86, 92], [-120, 92]], -8, 12),
+  // Where the riders and the camp outside keep themselves
+  southYard: mark(18, 160, 14, -0.2),
+  northYard: mark(-10, -98, 14, -0.2),
 } satisfies Record<string, Area>;
 
-// Two complete west seating sections with a clear aisle every thirteen metres.
-export const seats = Array.from({ length: 18 }, (_, row) =>
-  Array.from({ length: 22 }, (_, seat) =>
-    bowl(-40.8 - (row + 3) * 0.8, 14.5 + (seat % 11) * 1.06 + Math.floor(seat / 11) * 13, 0.56 + (row + 3) * 0.38),
-  ),
-).flat();
+/** Outside the walls, wherever somebody got through them. */
+export function outside(at: Vec3): boolean {
+  const [x, , z] = local(at);
+  return x > 82 || x < -87 || z < -79 || z > 142.5;
+}
+
+// The seven blocks of the west stand from north to south, thirteen metres each. Who sits where is how they arrived.
+export const BLOCKS = [
+  { id: 'lantern', contingent: 'lantern' },
+  { id: 'guild', contingent: 'guild' },
+  { id: 'boar', contingent: 'redBoar' },
+  { id: 'household', contingent: 'household' },
+  { id: 'orsola', contingent: 'orsola' },
+  { id: 'pilgrims', contingent: 'pilgrims' },
+  { id: 'families', contingent: 'pilgrims' },
+] as const satisfies readonly { id: string; contingent: Contingent }[];
+export const blockAt = (z: number) => Math.max(0, Math.min(6, Math.round((z - 26.5) / 13) + 3));
+export const blockCentre = (k: number, row = 6): Vec3 => bowl(-40.8 - row * 0.8, 26.5 + (k - 3) * 13, 0.56 + row * 0.38);
+
+export interface Seat {
+  at: Vec3;
+  block: number;
+  /** Two interleaved halves, so that a block can be half on its feet. */
+  half: 0 | 1;
+}
+// A fixed pattern, the same for everybody in the game.
+let seed = 20261231;
+const roll = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+export const seats: Seat[] = [];
+for (let block = 0; block < 7; block++)
+  for (let row = 0; row < 33; row++)
+    for (let k = 0; k < 10; k++) {
+      const x = -40.8 - row * 0.8,
+        z = 26.5 + (block - 3) * 13 + (k - 4.5) * 0.98;
+      // The king's box stands on the first rows of the middle, and its stairs beside it.
+      if (row < 13 && z > 14.6 && z < 39.4) continue;
+      // Full below, thinner towards the back. The marshals keep the first row clear.
+      if (row === 0 || roll() > 0.86 - row * 0.013) continue;
+      seats.push({ at: bowl(x + (roll() - 0.5) * 0.14, z + (roll() - 0.5) * 0.3, 0.56 + row * 0.38), block, half: roll() < 0.5 ? 0 : 1 });
+    }
+/** The seats over the prisoners' heads. These are the feet they hear. */
+export const eastSeats: Vec3[] = [];
+for (const block of [0, 1, 3, 4, 5])
+  for (let row = 3; row < 24; row++)
+    for (let k = 0; k < 10; k++)
+      if (roll() < 0.4) eastSeats.push(bowl(40.8 + row * 0.8, 26.5 + (block - 3) * 13 + (k - 4.5) * 0.98, 0.56 + row * 0.38));
+
+/** The north end came late and sits where it likes. */
+export const northSeats: Vec3[] = [];
+for (let block = 0; block < 4; block++)
+  for (let row = 2; row < 22; row++)
+    for (let k = 0; k < 10; k++)
+      if (roll() < 0.34) northSeats.push(bowl((block - 1.5) * 13.5 + (k - 4.5) * 0.98, -32.8 - row * 0.8, 0.56 + row * 0.38));
+
+/** Doors that can stand open. Each is solid only while the prop of the same name is active. */
+const door = (id: number, name: string, x: number, z: number, surface: 'metal' | 'wood') =>
+  solid(id, name, surface, [{ at: bowl(x, z, 0.2), half: [1.55, 1.35, 0.07], yaw: west }], 'rail');
+export const doors: CompiledBuilding[] = [
+  door(30041, 'bars', 60.5, 14, 'metal'),
+  door(30042, 'back', 69.5, 14, 'wood'),
+  door(30043, 'farBars', 60.5, 32, 'metal'),
+  door(30044, 'farBack', 69.5, 32, 'metal'),
+];

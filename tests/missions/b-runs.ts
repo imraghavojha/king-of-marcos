@@ -42,10 +42,10 @@ for (const team of pick(4, [1, 4])) for (const skill of pick(5, [0, 1, 2])) {
           const v = s.soldiers;
           let who = 'none', near = 2.5;
           for (let j = 0; j < v.count; j++) { const d = Math.hypot(v.x[j] - e.from[0], v.y[j] + 1 - e.from[1], v.z[j] - e.from[2]); if (d < near) { near = d; who = UNITS[v.unit[j]]; } }
-          harm[name + ' / ' + who] = (harm[name + ' / ' + who] ?? 0) + e.amount;
+          harm[(s.bossPhase ?? name) + ' / ' + who] = (harm[(s.bossPhase ?? name) + ' / ' + who] ?? 0) + e.amount;
         }
         else if (e.type === 'explosion') loud = true;
-        else if (e.type === 'playerDowned') { downs++; if (trace) console.log('     down in', name); }
+        else if (e.type === 'playerDowned') { downs++; if (trace) console.log('     down in', name, s.bossPhase ?? '', s.players[0].position.map((v) => +v.toFixed(1)).join()); }
         else if (e.type === 'mission' && e.phase === 'restore') { retries++; if (trace) console.log('     restore'); }
       }
       lull = loud ? 0 : lull + 1;

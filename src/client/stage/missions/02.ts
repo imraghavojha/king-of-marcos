@@ -1,7 +1,22 @@
 import { clamp, mix, face, type Score } from '../score.ts';
 export const tollRoad: Score = (f) => {
   const yaw = -0.667;
-  if (!f.from('Get under the bridge') || f.is('Wave the ambulance through', 'complete')) {
+  if (f.from('Find the second beacon') && !f.from('Turn the pikes around')) {
+    const mark = f.at('decoy', 0, 0.93);
+    f.put('stolen', 'post', 'decoy');
+    f.put('red', 'strobe', mark);
+    const flash = Math.sin(10.5 * f.t) > 0.22;
+    f.light('fraud', mark, flash ? 36000 : 40, 16, 0xff2720);
+    for (const s of [-1, 1]) {
+      const bar = f.at(mark, 1.3 * s, 0, 0, yaw);
+      f.put('falseStand' + s, 'post', f.at(bar, 0, -0.93));
+      if (flash) f.put('falseGlass' + s, 'strobe', bar, { size: 2.25, yaw });
+      f.light('fraudSpill' + s, bar, flash ? 8000 : 45, 8, 0xe20101);
+    }
+    f.put('redFlag', 'flag', f.at('decoy', 1.22), { yaw });
+    f.actor('signal', 'mechanic', f.at('open', -2, 0, 1, yaw), 'wave', face(f.at('open'), mark));
+  }
+  if (!f.from('Get under the bridge') || f.from('Wave the ambulance through')) {
     const final = f.from('Wave the ambulance through');
     // The casualty and use point are beside the driver's door. Keep the lane
     // clear of the chase camera and the front edge of the bridge.
@@ -17,7 +32,9 @@ export const tollRoad: Score = (f) => {
       : f.is('Shadow the ambulance')
         ? clamp(f.elapsed / 31)
         : 0;
-    const at = mix(start, end, t);
+    const crossing = f.from('Find the second beacon');
+    const progress = f.is('complete') ? 1 : f.is('Bring her past the trap') ? clamp(f.elapsed / 23) : 0;
+    const at = crossing ? mix(end, f.at('tail', 3.4, 0, -12, yaw), progress) : mix(start, end, t);
     const bearing = face(start, end) + (final ? 0 : Math.PI);
     f.put('van', 'siren', at, { yaw: bearing });
     f.put('back', 'vanRear', f.at(at, 0, 0, 2.8, bearing), { yaw: bearing });
@@ -31,7 +48,7 @@ export const tollRoad: Score = (f) => {
     }
     if (f.is('Get the driver out'))
       f.put('pry', 'door', f.at(at, -1.16, 0.3, -1.6, bearing), { yaw: f.has('glass/give') ? 1.3 : 0, size: 0.74 });
-    if (final) {
+    if (final && !crossing) {
       const crossing = f.at('open', -3.4, 0, -7, yaw);
       const move = f.is('complete') ? 1 : clamp((depart - 10) / 4);
       const marshal = f.at(crossing, move * 3, 0, 0, yaw);
@@ -82,7 +99,7 @@ export const tollRoad: Score = (f) => {
     f.light('hookGlint', f.at('winch', 0, 0.44), f.active('winch') ? 105 : 12, 3, 0xffb953);
     f.put('hook', 'pin', 'winch', { roll: f.has('tow/hook') ? 1.45 : 0.2 });
     f.put('cable', 'rope', 'winch', { roll: f.has('tow/tight') ? 1.52 : 1.9 });
-    f.actor('helper', 'mechanic', f.at('winch', 0, -0.6, 0.63), f.has('tow/clear') ? 'wave' : 'work');
+    f.actor('helper', 'mechanic', f.at('winch', 1.78, -0.6, 0.75), f.has('tow/clear') ? 'wave' : 'work');
   }
   if (f.is('Bring the battery uphill', 'Get it turning', 'Take the pickup')) {
     const pos = mix(

@@ -6,7 +6,7 @@ import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { Layer, render } from '../../render/api.ts';
 import { heroId, placePanels, setPanels } from '../../../shared/city-load.ts';
 import { city, type CityHost, type Zone } from './api.ts';
-import type { Dress } from './occupation.ts';
+import { isBurnt, type Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
@@ -117,16 +117,19 @@ class Buildings implements ClientModule, CityHost {
     target.worker.postMessage({ ask, body }, transfer);
     return new Promise((resolve) => this.waiting.set(ask, { worker, done(reply) {
       if (reply && (body.kind === 'near' || body.kind === 'mid')) {
-        for (const [name] of body.heroes) target.loaded.add(name);
+        for (const [name] of body.heroes) {
+          target.loaded.add(name);
+          if (body.kind === 'near' && body.around) target.loaded.add(name + '/inside');
+        }
       }
       resolve(reply);
     } }));
   }
   private lane(tile: string) { let h = 0; for (const c of tile) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % this.workers.length; }
 
-  private heroFiles(ids: number[], lane?: number): Promise<[string, ArrayBuffer][]> {
+  private heroFiles(ids: number[], lane?: number, inside = false): Promise<[string, ArrayBuffer][]> {
     const slugs = ids.filter((id) => this.index.buildings[id].hero).map((id) => this.heroes.get(this.index.buildings[id].source)).filter((s): s is string => Boolean(s));
-    return Promise.all([...new Set(slugs)].filter(slug => lane === undefined || !this.workers[lane].loaded.has(slug)).map(async (slug): Promise<[string, ArrayBuffer]> => [slug, await this.ctx.assets.buffer(`city/buildings/heroes/${slug}.mesh`)]));
+    return Promise.all([...new Set(slugs)].filter(slug => lane === undefined || !this.workers[lane].loaded.has(inside ? slug + '/inside' : slug)).map(async (slug): Promise<[string, ArrayBuffer]> => [slug, await this.ctx.assets.buffer(`city/buildings/heroes/${slug}.mesh`)]));
   }
 
   /** Every building in the city as a plain shape, in blocks of tiles, nearest first. */
@@ -205,7 +208,9 @@ class Buildings implements ClientModule, CityHost {
   }
   private async loadNear(id: number, spot: Spot, around: Vec3 | null) {
     spot.asked = true; spot.stale = false; spot.around = around;
-    const { tile } = this.index.buildings[id], body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile)), id, around: around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
+    const { tile } = this.index.buildings[id];
+    const rooms = around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null;
+    const body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
     const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, heroes: await this.heroFiles([id], this.lane(tile)), data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
     if (made && this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
     spot.asked = false;
@@ -307,7 +312,7 @@ class Buildings implements ClientModule, CityHost {
       if (was?.level === now?.level && was?.contingent === now?.contingent) return;
       if (now) this.army.set(id, now); else this.army.delete(id);
       // Some houses burned when the army came. The power is off where it holds the street.
-      const burnt = now && now.level >= 2 && (id * 2654435761 >>> 0) % 100 < (now.level === 3 ? 16 : 6);
+      const burnt = now && isBurnt(id, now.level);
       this.materials.states.set(id, 3, burnt ? 0.6 : 0);
       this.materials.states.set(id, 2, now ? [0.45, 0.3, 0.1, 0.05][now.level] : 0.45);
       this.touch(id);

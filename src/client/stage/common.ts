@@ -51,7 +51,6 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       )
     )
       continue;
-    if (f.m.id === '13-bus-loop' && f.from('Drive out of the loop') && p.mode === 'hide') continue;
     if (p.id === 'classmate' && f.is('Make room', 'complete')) continue;
     if (p.id === 'litter') {
       if (!f.is('Hold the rope') || (f.s.objective?.progress ?? 0) >= 0.65) continue;

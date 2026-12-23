@@ -3,7 +3,7 @@ import { Scene } from './engine.ts';
 
 /** Sound for the game. `?audio=file` sends nothing to the speakers and lets tools/audio/listen.mjs read the output. */
 export function create(): ClientModule {
-  let scene: Scene | null = null, ac: AudioContext | null = null, stopLines = () => {};
+  let scene: Scene | null = null, ac: AudioContext | null = null;
   return {
     name: 'audio',
     async init(ctx) {
@@ -24,7 +24,7 @@ export function create(): ClientModule {
       scene = opened;
       wake();
       // The stage tells who speaks and where. Without it lines come from the speaker's own position.
-      void import('../stage/lines.ts').then((stage) => { stopLines = stage.onStageLine((line) => opened.cues.staged(line)); }, () => {});
+      void import('../stage/lines.ts').then((stage) => { stage.onStageLine((line) => opened.cues.staged(line)); stage.onStageSound((sound) => opened.film.hear(sound)); }, () => {});
     },
     events(events) { scene?.events(events); },
     update(dt) { scene?.update(dt); },

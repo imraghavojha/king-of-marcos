@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu';
-import { attribute, color, float, mix, texture, uniform, uv, vec2 } from 'three/tsl';
+import { attribute, color, float, mix, positionView, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { lighting } from './lighting.ts';
+import { loadSheet } from './particles.ts';
 import densityUrl from './plume.png';
 import flowUrl from './motion.png';
 
@@ -26,6 +27,7 @@ export class Plumes {
   private readonly level=uniform(1);
   private readonly ctx:ClientContext;
   private readonly api;
+  readonly ready:Promise<unknown>;
   private cursor=0;
   private light?:T.DirectionalLight;
   constructor(ctx:ClientContext) {
@@ -39,8 +41,9 @@ export class Plumes {
     geo.setAttribute('phaseHeatFadeFlip',this.frame);
     geo.setAttribute('sootColor',this.tint);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
-    mat.lights=false;
-    const loader=new T.TextureLoader(), smoke=loader.load(densityUrl), flow=loader.load(flowUrl);
+    mat.name="plumes"; mat.lights=false;
+    const sheets=[loadSheet(ctx,densityUrl),loadSheet(ctx,flowUrl)], [{map:smoke},{map:flow}]=sheets;
+    this.ready=Promise.all(sheets.map(s=>s.ready));
     const state=attribute('phaseHeatFadeFlip','vec4');
     const frame=state.x.floor(), blend=state.x.fract();
     const st=vec2(uv().x.sub(.5).mul(state.w).add(.5),uv().y);
@@ -53,11 +56,15 @@ export class Plumes {
     const gas=mix(prev,next,blend);
     const transmittance=mix(gas.r,gas.g,this.side.mul(state.w).add(.5));
     const tint=attribute('sootColor','vec3');
-    const lit=api?api.particleLight(tint,{thickness:.84}):tint.mul(this.level);
-    const ash=lit.mul(transmittance.mul(1.24).add(.18));
+    // Lit on the side toward the sun, dark in the core. The bake is soft, so its middle tones are pulled apart.
+    const toSun=smoothstep(.06,.8,transmittance);
+    const ash=api?api.smokeLight(tint,toSun):tint.mul(this.level).mul(transmittance.mul(1.24).add(.18));
     const ember=gas.b.mul(state.y);
     mat.colorNode=ash.add(color(0xff681d).mul(ember.pow(1.65).mul(1.8)));
-    mat.opacityNode=gas.a.mul(state.z).mul(api?api.softEdge(.48):float(1));
+    // Thin parts go first as it fades, and a cloud around the camera never becomes a wall.
+    const worn=smoothstep(state.z.oneMinus().mul(.62),state.z.oneMinus().mul(.62).add(.38),gas.a).mul(gas.a).mul(state.z.mul(1.6).min(1));
+    const lens=smoothstep(.7,4.2,positionView.z.negate());
+    mat.opacityNode=worn.mul(lens).mul(api?api.softEdge(.48):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,capacity);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -106,8 +113,10 @@ export class Plumes {
       obj.scale.set(size,size,1);
       obj.updateMatrix();
       this.mesh.setMatrixAt(i,obj.matrix);
-      this.frame.setXYZW(i,phase,p.heat,Math.min(1,(1-t)*3.7),p.flip);
-      this.tint.setXYZ(i,p.tint.r,p.tint.g,p.tint.b);
+      this.frame.setXYZW(i,phase,p.heat,p.rise?Math.min(1,(1-t)*3.7):Math.min(1,1.25*(1-t)),p.flip);
+      // Dust loses its colour as it thins out.
+      const grey=(p.tint.r*.21+p.tint.g*.72+p.tint.b*.07),pale=p.rise?0:.25+.5*t;
+      this.tint.setXYZ(i,p.tint.r+(grey-p.tint.r)*pale,p.tint.g+(grey-p.tint.g)*pale,p.tint.b+(grey-p.tint.b)*pale);
       p.age+=dt;
     }
     this.mesh.visible=this.mesh.count>0;

@@ -1,4 +1,5 @@
 import { clamp, face, mix, type Score } from '../score.ts';
+import { floors } from './09-floors.ts';
 export const topDown: Score = (f) => {
   const top = f.at('roofA'),
     gone = f.is('complete') || f.has('kellam/fall/6');
@@ -36,8 +37,7 @@ export const topDown: Score = (f) => {
       for (let i = 0; i < 3; i++)
         f.put('lamp' + i, 'lamp', f.at(p, i * 2 - 1.92, 2.6, -1.26), { roll: 0.46 * Math.sin(t * 6) * Math.exp(-t) });
   }
-  if (f.is('Clear the tenth floor'))
-    for (const p of ['ten', 'tenWest', 'tenEast']) f.light(p, f.at(p, 0, 1.34), 188, 5);
+  floors(f);
   if (f.recent('nine/knock', 3.6)) {
     const knock = f.age('nine/knock') % 1.2;
     f.put('knockDoor', 'door', f.at('nineWest', 0.68, 0, -0.45), {

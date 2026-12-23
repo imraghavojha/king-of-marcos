@@ -40,6 +40,28 @@ ARMY = {
   'order': (['Gardes ! Formez le cercle !', 'Tenez le pont ! Tenez !', 'Archers ! Encochez ! Tirez !'], 'Archers! Nock! Loose!'),
   'rally': (['Debout ! Le roi vous regarde !'], 'Stand! The king is watching!')}),
 }
+# Second pass: more of the common shouts, and what men say when nobody is fighting. A calm voice is close, low and unhurried.
+MORE = {
+ P: {'spot': (['Laggiù! Tra le macchine!', 'Santi del cielo, eccoli!'], 'There, between the wagons!'), 'charge': (['Avanti, fratelli! Avanti!', 'Con la croce! Tutti insieme!', 'Santa Maria! Colpite!'], 'Forward, brothers!'),
+     'flee': (['Scappate! Scappate!', 'Misericordia! Via!', 'Torniamo al fiume! Presto!'], 'Back to the river!'),
+     'calm': (['Hai mangiato, fratello?', 'Fa freddo, questa notte.', 'Prega per me, stanotte.', 'Non è questa, Gerusalemme.', 'Mia madre non mi crederà.'], 'Have you eaten, brother?')},
+ B: {'spot': (['Dort! Am Fenster!', 'Vorsicht! Sie haben Rohre!'], 'There! At the window!'), 'charge': (['Los! Alle zusammen!', 'Macht sie nieder!', 'Weiter! Nicht stehen bleiben!'], 'All together!'),
+     'flee': (['Raus hier! Raus!', 'Lasst alles liegen! Weg!', 'Lauft um euer Leben!'], 'Leave it all! Run!'),
+     'calm': (['Der Sold ist schon wieder zu spät.', 'Hast du noch Brot?', 'Seltsames Land hier.', 'Bleib wach. Ich schlafe zuerst.', 'Was glaubst du, was das ist?'], 'Strange country, this.')},
+ O: {'spot': (['Au coin de la rue ! Là !', 'Devant ! Droit devant !'], 'Straight ahead!'), 'charge': (['En avant ! Serrez !', 'Pour Orsola ! Frappez !', 'Ne les laissez pas fuir !'], 'For Orsola!'),
+     'flee': (['Sauvez les chevaux !', 'On recule ! On recule !', 'Fuyez ! Fuyez tous !'], 'Save the horses!'),
+     'calm': (['Doucement, ma belle. Doucement.', 'Il boite un peu, ce cheval.', 'Tu entends les chiens ?', 'La nuit sera longue.', 'Donne-lui de l\'eau.'], 'Easy, my beauty.')},
+ G: {'spot': (['Là sopra! Alla finestra!', 'Attenzione, a sinistra!'], 'Up there, the window!'), 'charge': (['Spingete! Spingete!', 'Dentro! Tutti dentro!', 'Buttatelo giù!'], 'Push! Inside!'),
+     'flee': (['Lasciate gli attrezzi! Via!', 'Correte! Correte!', 'Fuori di qui, presto!'], 'Leave the tools!'),
+     'calm': (['Passami il martello.', 'Questa pietra non è pietra.', 'Chi ha costruito tutto questo?', 'Ancora un colpo, e basta.', 'Attento alle dita.'], 'Pass me the hammer.')},
+ H: {'spot': (['Alerte ! Alerte !', 'Là ! Ils sont là !'], 'Alarm!'), 'charge': (['Avec moi, gardes !', 'Pas de quartier !', 'Frappez fort !'], 'With me, guards!'),
+     'flee': (['En arrière ! En ordre !', 'Protégez le roi !', 'Repliez-vous ! Vite !'], 'Fall back! In order!'),
+     'calm': (['Le roi ne dort plus.', 'Tenez-vous droit.', 'Rien à signaler.', 'Qui va là ? Ah, c\'est toi.', 'On relève la garde à l\'aube.'], 'Nothing to report.')},
+}
+for c, d in MORE.items():
+    for k, (ts, sub) in d.items():
+        # Later takes continue the numbering, so earlier recordings keep their names.
+        old = ARMY[c][1].get(k, ([], sub)); ARMY[c][1][k] = (old[0] + ts, old[1])
 SPECIAL = {  # warnings and set pieces
  'duel.challenge': ('fr', ['Toi ! Oui, toi ! Viens ! Seul !', 'Une lame ! Un homme ! Approche !'], 'You! Alone! Come!'),
  'surgeon.call': ('it', ['Fermo, fermo, ti tengo. Ti tengo, fratello.', 'Resta sveglio. Guardami. Guardami!'], 'I have you, brother.'),

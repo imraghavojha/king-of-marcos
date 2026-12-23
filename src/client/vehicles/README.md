@@ -25,6 +25,20 @@ Models are built by `tools/models/vehicles/build.sh` into `assets/built/vehicles
 
 `library.ts` loads the models. `pool.ts` holds one table of rows, one row per vehicle, and draws each model once per distance level. There are two pools: a live one for anything that moves, with a matrix for each part and for the frame before, and a still one for parked cars, with one number per part. A parked car moves to the live pool while something shoves it and goes back when it comes to rest. `material.ts` is the only shader for paint, rust, dust, mud, blood, rain, snow and burns. It may pass at most 16 values from vertices to pixels and uses 15.
 
+## Parking
+
+Run `tools/heavy.sh tools/geo/.venv/bin/python tools/models/vehicles/parked.py --keep` from the repo root to fill missing stalls in the current city. Use `--input old.json --output candidate.json` for a separate comparison. Omitting both `--keep` and `--input` regenerates the whole city and can change row IDs. The client and server need the same generated file.
+
+The generator combines the painted lines in `data/geo/roads.json`, the August 2024 aerial survey and the strip shops’ local stall measurements. It avoids the drive-up routes in `tools/city/ground/forecourts.json`. The Square leaves space for planters, lamp posts and awnings. Sewell uses the perimeter lots. The campus rows skip garage roofs. `parking-areas.mjs` reads the campaign’s computed start and area coordinates. To promote a stall into the physical 45% of the list, the generator exchanges its row with distant scenery outside all mission zones. It keeps the displaced scenery in the file.
+
+`belongings.ts` puts a packing box, books, a backpack or nothing on each front passenger seat according to the car’s seed. Three instanced meshes serve the entire scene within 7 m on Low and 14 m on Medium and High. They follow the body during shoves and disappear on destroyed or overturned cars.
+
+Check the mission roster and snapshot restoration on a fresh page with the following command. Change the mission, tier and backend as needed.
+
+```sh
+node tools/bench/shot.mjs --query 'only=render,terrain,buildings,vehicles&play&mission=01-quiet-hours&tier=high' --eval tools/models/vehicles/check-parking.js
+```
+
 ## For the simulation
 
 `specs.ts` and `siege-specs.ts` are plain data with no imports, safe in the worker and in Node. All in metres, vehicle frame: x right, y up, **-z forward**, origin on the ground midway between the axles (boat: on the waterline, centre).

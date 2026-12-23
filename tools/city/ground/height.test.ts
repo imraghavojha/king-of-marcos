@@ -121,3 +121,42 @@ test('blades reference real masts and unit road directions',()=>{
   }
   assert.ok(Math.ceil(labels.size/3)*48<=4096);
 });
+
+test('winter rye occupies less than a tenth of open turf and no tree crowns',()=>{
+  let green=0,open=0;
+  for(const id of h.cover){
+    if(id===1)green++;
+    if(id===0||id===1||id===5)open++;
+  }
+  assert.ok(green>0&&green/open<.1);
+  const g=h.fine;
+  const trees=JSON.parse(readFileSync('data/geo/trees.json','utf8'));
+  for(const {x,z,radius} of trees){
+    const i0=Math.max(0,Math.ceil((x-radius-g.x)/g.step));
+    const j0=Math.max(0,Math.ceil((z-radius-g.z)/g.step));
+    const i1=Math.min(g.width-1,Math.floor((x+radius-g.x)/g.step));
+    const j1=Math.min(g.height-1,Math.floor((z+radius-g.z)/g.step));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      if(h.cover[j*g.width+i]===1)
+        assert.ok(Math.hypot(g.x+i*g.step-x,g.z+j*g.step-z)>radius);
+    }
+  }
+});
+
+test('the four-lane portion of West Sessom has paved shoulders beyond both outer lanes',()=>{
+  const roads=JSON.parse(readFileSync('data/geo/roads.json','utf8')).roads;
+  let count=0;
+  for(const r of roads){
+    if(r.name!=='West Sessom Drive'||r.lanes!==4)continue;
+    const a=r.points;
+    for(let j=1;j<a.length-1;j++){
+      const [x,,z]=a[j];
+      const u=a[j+1][0]-a[j-1][0],v=a[j+1][2]-a[j-1][2],len=Math.hypot(u,v);
+      for(const d of [-6.29,6.29]){
+        assert.equal(h.materialAt(x-v*d/len,z+u*d/len),8);
+        count++;
+      }
+    }
+  }
+  assert.ok(count>300);
+});

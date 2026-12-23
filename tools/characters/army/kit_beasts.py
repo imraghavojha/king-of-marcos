@@ -211,15 +211,16 @@ def horse_tack(p):
 
 
 def caparison(p, mat, slot, arms, hem, grow, stiff):
-    """Cloth over the whole horse: a skirt hung from the back, open for the neck, plus a sleeve for the neck itself."""
-    H = skin(); n = 88; u = np.linspace(0, 2 * np.pi, n, endpoint=False); mid = 0.02
+    """Two cloths, as in the real thing: one over neck, chest and shoulders, one over the quarters. They part under the rider's leg
+    and in front, with rounded corners, and hang in a few deep folds. One grid makes both; the cut is in the line of the hem."""
+    H = skin(); n = 168; u = np.linspace(0, 2 * np.pi, n, endpoint=False); mid = 0.02
     # The outline of the horse from above, pushed out so legs have room.
     hull = []
     for a in u:
         d = np.array([np.sin(a), 0, -np.cos(a)]); best = 0
         for y in np.linspace(0.85, 1.35, 6):
             c = np.array([0, y, mid]); h = H.bvh.ray_cast(Vector(c + d * 1.6), Vector(-d), 1.6)
-            if h[0] is not None and not (y > 1.15 and abs(np.degrees(np.arctan2(np.sin(a), np.cos(a)))) < 24):
+            if h[0] is not None and not (y > 1.27 and abs(np.degrees(np.arctan2(np.sin(a), np.cos(a)))) < 24):
                 best = max(best, 1.6 - h[3])
         hull.append(best)
     hull = np.array(hull)
@@ -236,17 +237,32 @@ def caparison(p, mat, slot, arms, hem, grow, stiff):
             path[:, 1] = np.minimum(path[:, 1], 1.36)
         path[:, 1] = np.minimum.accumulate(path[:, 1]); path[-1, 1] = min(path[-1, 1], path[-2, 1] - 0.03); top.append(path)
     top = np.array(top).transpose(1, 0, 2); rows = list(top); edge = top[-1]
-    for t in np.linspace(0, 1, 15)[1:]:
-        flare = 1 + 0.10 * t + 0.022 * t * np.sin(u * 17 + 1) + 0.016 * t * np.sin(u * 27); r = hull * flare + 0.015; rows.append(np.stack([np.sin(u) * r, lerp(edge[:, 1], hem + 0.03 * np.cos(u * 2), t), mid - np.cos(u) * r], 1))
+    zu = mid - np.cos(u) * hull; part_ = np.exp(-(np.abs(zu - 0.02) / 0.15) ** 2.6) * (np.abs(np.sin(u)) > 0.4); fore = np.exp(-(np.sin(u) / 0.16) ** 2) * (np.cos(u) > 0); aft = np.exp(-(np.sin(u) / 0.22) ** 2) * (np.cos(u) < 0)
+    low = hem + (edge[:, 1] - hem) * np.clip(0.78 * part_ + 0.42 * fore + 0.2 * aft, 0, 1) + 0.02 * np.sin(u * 5 + 1)
+    ripple = np.interp(u, u, np.abs(np.sin(u * 6.5 + 0.5 * np.sin(u * 3))) ** 0.8) * 0.7 + 0.3 * np.abs(np.sin(u * 13 + 1))
+    for t in np.linspace(0, 1, 17)[1:]:
+        y = lerp(edge[:, 1], low, t); down = np.clip((edge[:, 1] - y) / 0.75, 0, 1); r = hull * (1 + 0.035 * down) + 0.012 + down ** 0.8 * (0.075 * ripple - 0.012); a = u + 0.05 * down * np.sin(u * 2); rows.append(np.stack([np.sin(a) * r, y, mid - np.cos(a) * r], 1))
     P = np.array(rows); ch = outward(grid(P, close=True, mat=mat, slot=slot, arms=arms, sharp=80), (0, 1.1, 0)); first, inv = welded(ch); order = np.sort(first); at = np.searchsorted(order, first[inv]); f = [[int(at[i]) for i in q] for q in ch.f]; f = [q for q in f if len(set(q)) > 2]; base = ch.v[order]
-    lvl = np.repeat(np.arange(len(P)), n + 1)[order]; pin = smooth(8.5, 5, lvl); out = drape(base, f, pin=pin, grow=grow, frames=30, gap=0.012, stiff=stiff, bend=0.3, mass=0.4, body=False, extra=[(H.v, [list(q[:3]) if q[2] == q[3] else list(q) for q in H.f])]); ch.v = out[at]
+    lvl = np.repeat(np.arange(len(P)), n + 1)[order]; pin = smooth(9.5, 7, lvl); out = drape(base, f, pin=pin, grow=grow, frames=22, gap=0.012, stiff=stiff, bend=0.3, mass=0.4, body=False, extra=[(H.v, [list(q[:3]) if q[2] == q[3] else list(q) for q in H.f])])
+    out = relax(out, f, 2, 0.4)
+    for _ in range(2):  # whatever still touches hide, blanket or girth is lifted clear
+        for k_, x in enumerate(out):
+            hit, hn, _i, dist = H.bvh.find_nearest(Vector(x))
+            if hit is not None and dist < 0.3:
+                hn = np.array(hn); want = 0.034 if x[1] > 1.12 and abs(x[2]) < 0.46 else 0.02; h_ = (x - np.array(hit)) @ hn
+                if h_ < want:
+                    out[k_] = x + hn * (want - h_)
+        out = relax(out, f, 1, 0.3)
+    ch.v = out[at]
     s = np.sign(ch.v[:, 0]); ch.uv = np.stack([(ch.v[:, 2] - 0.42) * s, ch.v[:, 1] - 1.05], 1)
     w = H.weights(ch.v, range(7, 28)); low = smooth(1.05, 0.5, ch.v[:, 1])[:, None]; body = np.zeros_like(w); t = smooth(-0.35, 0.45, ch.v[:, 2]); body[:, 2] = 1 - t; body[:, 0] = t; swing = np.zeros_like(w); L = ch.v[:, 0] < 0; fr = ch.v[:, 2] < -0.05
     for b, m in ((8, L & fr), (15, ~L & fr), (21, L & ~fr), (25, ~L & ~fr)):
         swing[m, b] = 1
     end = smooth(0.12, 0.3, np.abs(ch.v[:, 2] - 0.05))[:, None]; ch.w = w * (1 - low) + (body * (1 - 0.3 * end) + swing * 0.3 * end) * low; ch.w /= ch.w.sum(1, keepdims=True); p.add(ch)
+    if mat != "mail":
+        line = np.arange((len(P) - 1) * (n + 1), len(P) * (n + 1) - 1); trim = tube(ch.v[line] - [0, 0.004, 0], 0.011, 4, squash=0.3, closed=True, mat=mat, slot="gold", sharp=80); trim.w = np.repeat(np.concatenate([ch.w[line], ch.w[line[:1]]]), 1, 0)[np.repeat(np.arange(n + 1), 5)][: len(trim.v)]; p.add(trim)
     # A bib closes the front between neck and chest.
-    ys, an = np.linspace(1.44, hem + 0.015, 22), np.radians(np.linspace(-66, 66, 41)); R = []
+    ys, an = np.linspace(1.44, 0.98, 14), np.radians(np.linspace(-74, 74, 41)); R = []
     for y in ys:
         r = []
         for t in an:
@@ -255,9 +271,9 @@ def caparison(p, mat, slot, arms, hem, grow, stiff):
         for _ in range(3):
             r = np.convolve(np.pad(r, 1, "edge"), [0.25, 0.5, 0.25], "valid")
         R.append(r)
-    # Its sides slip under the skirt, so there is no seam to see.
-    tuck = np.clip(1 - np.abs(np.degrees(an) / 66) ** 5, 0, 1)[None]; fall = np.linspace(0, 1, 22)[:, None]
-    R = np.maximum.accumulate(np.array(R), 0) + (0.026 + 0.05 * fall + 0.028 * np.sin(an * 13 + 0.6)[None] * fall ** 1.3) * tuck - 0.045 * (1 - tuck); bib = np.array([[(np.sin(t) * r, y + 0.05 * abs(np.degrees(t) / 66) ** 3 * (1.44 - y) / 0.94, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
+    # It ends inside the curtain in front, so there is no second hem.
+    tuck = np.clip(1 - np.abs(np.degrees(an) / 74) ** 5, 0, 1)[None]; fall = np.linspace(0, 1, 14)[:, None]
+    R = np.maximum.accumulate(np.array(R), 0) + (0.026 - 0.05 * np.clip((fall - 0.45) / 0.55, 0, 1)) * tuck - 0.04 * (1 - tuck); bib = np.array([[(np.sin(t) * r, y, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
     c = outward(grid(bib, mat=mat, slot=slot, sharp=80), (0, 1.2, -0.3)); k = smooth(1.1, 0.55, c.v[:, 1])[:, None]; sw = np.zeros((len(c.v), 40)); lf = smooth(0.08, -0.08, c.v[:, 0]); sw[:, 8] = lf * 0.4; sw[:, 15] = (1 - lf) * 0.4; sw[:, 2] = 0.6; c.w = H.weights(c.v, range(7, 28)) * (1 - k) + sw * k; p.add(c)
     def even(q):
         for _ in range(3):

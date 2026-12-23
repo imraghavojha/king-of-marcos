@@ -8,9 +8,10 @@ import numpy as np
 import shapely as sh
 from PIL import Image, ImageDraw
 from cover import load, raw
+from winter import half_width
 
 root=Path(os.environ.get('GROUND_OUT','assets/built/city/ground'))
-report=Path('refs/shots/terrain/v4')
+report=Path(os.environ.get('GROUND_REVIEW','refs/shots/terrain/v4'))
 report.mkdir(exist_ok=True,parents=True)
 
 
@@ -22,7 +23,7 @@ def bases():
     for r in load('roads')['roads']:
         if r['class'] in ('footway','steps','cycleway','path','pedestrian','rail'):continue
         for a,b in zip(r['points'],r['points'][1:]):
-            seg.append((*a,*b,r['width']/2))
+            seg.append((*a,*b,half_width(r)))
             ids.append(r['id'])
     x,y,z,u,h,v,w=np.asarray(seg).T
     dx,dz=u-x,v-z
@@ -41,7 +42,7 @@ def bases():
     for s,(a,b,c) in zip(signs,masts):
         d,r=distance(a,b,c)
         audit.append(dict(id=s['id'],x=float(a),y=float(b),z=float(c),edge=d,nearest=r,roads=[i[0] for i in s['roads']]))
-    prior=report/'prior-props.bin'
+    prior=Path('refs/shots/terrain/v4/prior-props.bin')
     source=Path('refs/review/art/SIGNALS.csv')
     if source.exists() and prior.exists():
         old=np.fromfile(prior,'<f4').reshape(-1,8)
@@ -71,6 +72,7 @@ def compare():
     palette=np.asarray([(177,153,95),(92,149,73),(94,118,63),(178,135,91),(98,69,39),(155,162,84),(163,91,50),(180,172,153),
                          (60,65,68),(207,205,195),(180,100,69),(142,122,97),(125,96,70),(130,130,130),(40,145,190),(202,193,181)],'u1')
     sites=['R02','R05','R07','R09','R14','R15','R16','R20','R27','R34','R38','R51','R52','R55','R59','R62','R63','R65','R66','R71']
+    if report.name=='v5':sites=['R16','R51','R52','R55','R59']
     points=[[round(cameras[k]['from'][i]) for i in (0,2)] for k in sites]
     def sample(path):
         decoded=subprocess.check_output(['node',Path(__file__).with_name('surface-check.mjs'),path],input=json.dumps(points).encode())
@@ -124,7 +126,7 @@ def compare():
                 label=[k+'   '+cameras[k]['title']+'   /   NAIP','Previous shared surface','New shared surface'][column]
                 ImageDraw.Draw(delta).text((column*390+3,h0+4),label,fill='white')
             if i%5==4:delta.save(report/f'ground-{i//5+1}.jpg',quality=93)
-        if i%10==9:sheet.save(report/f'comparison-{i//10+1}.jpg',quality=91)
+        if i%10==9 or i==len(sites)-1:sheet.save(report/f'comparison-{i//10+1}.jpg',quality=91)
     (report/'sites.json').write_text(json.dumps(scores,indent=1))
     print('Compared',len(scores),'views')
 

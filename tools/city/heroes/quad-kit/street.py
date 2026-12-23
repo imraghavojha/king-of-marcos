@@ -2,7 +2,7 @@
 
 import math
 
-from kit import add, mul
+from kit import NAMES, add, mul
 
 BLACK, CONCRETE, PAVER = "paint#1a1a1c@0.2", "concrete#bdb4a3@0.45", "brickRed#9a6a55@0.4"
 MAROON, CREAMY, BRICKWALL, CAPSTONE = "paint#501214@0.15", "paint#e9e2d0@0.1", "brickTan#b79a78@0.35", "stucco#d2c8b2@0.4"
@@ -140,7 +140,8 @@ class Street:
         """The black fluted post with a caged lantern, 4.2 m, sometimes with a pair of maroon banners."""
         p = self.kit.panel(self.name("lamp"), "column", "steelColumn", (x, y, (min(z + base, 0.4) + z + base + 3.8) / 2), turn, 0.0, (0.22, z + base + 3.8 - min(z + base, 0.4), 0.22), 0, set=set_)
         m = p.mesh((x, y, z + base))
-        m.lathe([(0.21, -0.3), (0.21, 0.10), (0.17, 0.16), (0.15, 0.50), (0.17, 0.55), (0.10, 0.66), (0.075, 0.74), (0.06, 3.30), (0.09, 3.34), (0.05, 3.42)], (0, 0, 0), BLACK, 12)
+        m.lathe([(0.21, -0.02), (0.21, 0.10), (0.17, 0.16), (0.15, 0.50), (0.17, 0.55), (0.10, 0.66), (0.075, 0.74), (0.06, 3.30), (0.09, 3.34), (0.05, 3.42)], (0, 0, 0), BLACK, 12)
+        m.lathe([(0.34, -0.35), (0.34, 0.03), (0.31, 0.06), (0.20, 0.06)], (0, 0, 0), CONCRETE, 16)  # cast footing
         spots = [(0.0, 3.42)] if heads == 1 else [(-0.42, 3.42), (0.42, 3.42)]
         if heads == 2:
             m.beam((-0.45, 0, 3.36), (0.45, 0, 3.36), 0.05, 0.05, BLACK)
@@ -158,7 +159,7 @@ class Street:
             a, b = sorted((side * 0.08, side * 0.70))
             for o in (1, -1):
                 m.face([(a, 0.008 * o, 1.97), (b, 0.008 * o, 1.97), (b, 0.008 * o, 3.03), (a, 0.008 * o, 3.03)], "canvas#501214@0.1", (0, o, 0))
-                m.text("TEXAS", ((a + b) / 2, 0.01 * o, 2.62), 0.13, CREAMY, 0.002, right=(-o, 0, 0)); m.text("SLATE", ((a + b) / 2, 0.01 * o, 2.42), 0.13, CREAMY, 0.002, right=(-o, 0, 0))
+                [m.text(word, ((a + b) / 2, 0.01 * o, 2.62 - 0.17 * i), 0.13, CREAMY, 0.002 * o, right=(-o, 0, 0), fit=b - a, font="serif") for i, word in enumerate(NAMES["TEXAS STATE"].split())]
         return p
 
     def bench(self, x, y, z, turn=0.0, set_=None):
@@ -203,10 +204,11 @@ class Street:
             for s in (-1, 1): m.box((s * (w / 2 - 0.05) - 0.05, -0.06, b - 0.2), (s * (w / 2 - 0.05) + 0.05, 0.06, h / 2), "paint#6f6455@0.3", "z-")
             m.box((-w / 2 + 0.1, -0.04, b + 0.25), (w / 2 - 0.1, 0.04, h / 2 - 0.52), "paint#5a1f26@0.15"); m.box((-w / 2 + 0.1, -0.045, h / 2 - 0.52), (w / 2 - 0.1, 0.045, h / 2 - 0.04), "paint#ded5c0@0.1")
             for o in (1, -1):
-                r = (-o, 0, 0); m.text("TEXAS SLATE", (0, 0.046 * o, h / 2 - 0.24), 0.085, "paint#501214@0.1", 0.003, right=r); m.text("UNIVERSITY", (0, 0.046 * o, h / 2 - 0.41), 0.075, "paint#501214@0.1", 0.003, right=r)
-                size = min(0.16, (w - 0.32) / (len(title) * 0.8 * 1.0)); m.text(title, (0, 0.041 * o, h / 2 - 0.86), size, CREAMY, 0.003, right=r)
-                for i, line in enumerate(lines): m.text(line, (0, 0.041 * o, h / 2 - 1.12 - i * 0.12), min(0.06, (w - 0.32) / (len(line) * 0.8)), CREAMY, 0.002, right=r)
+                r = (-o, 0, 0); first, rest = NAMES["TEXAS STATE UNIVERSITY"].rsplit(" ", 1); face = w - 0.24
+                m.text(first, (0, 0.046 * o, h / 2 - 0.25), 0.12, "paint#501214@0.1", 0.003, right=r, fit=face, font="serif"); m.text(rest, (0, 0.046 * o, h / 2 - 0.41), 0.085, "paint#501214@0.1", 0.003, right=r, fit=face, font="serif")
+                m.text(title, (0, 0.041 * o, h / 2 - 0.86), 0.20, CREAMY, 0.003, right=r, fit=face)
+                for i, line in enumerate(lines): m.text(line, (0, 0.041 * o, h / 2 - 1.10 - i * 0.12), 0.075, CREAMY, 0.002, right=r, fit=face)
         return self.block(x - 0.6, y - 0.07, x + 0.6, y + 0.07, z, z + 2.35, MAROON, turn=turn, build="metalSheet", set_=set_, draw=draw)
 
     def bollard(self, x, y, z, set_=None):
-        return self.block(x - 0.09, y - 0.09, x + 0.09, y + 0.09, z, z + 0.9, BLACK, build="steelColumn", set_=set_, draw=lambda m, w, d, h: m.lathe([(0.085, -h / 2 - 0.2), (0.085, h / 2 - 0.08), (0.06, h / 2 - 0.02), (0.0, h / 2)], (0, 0, 0), BLACK, 10))
+        return self.block(x - 0.09, y - 0.09, x + 0.09, y + 0.09, z, z + 0.9, BLACK, build="steelColumn", set_=set_, draw=lambda m, w, d, h: m.lathe([(0.085, -h / 2 - 0.2), (0.085, h / 2 - 0.08), (0.06, h / 2 - 0.02), (0.0, h / 2)], (0, 0, 0), BLACK, 16))

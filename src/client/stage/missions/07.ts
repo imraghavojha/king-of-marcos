@@ -1,4 +1,6 @@
 import { UNITS } from '../../../shared/constants.ts';
+import { drift } from '../../../../content/missions/07-high-water/places.ts';
+import { wall } from '../../../../content/missions/07-high-water/square.ts';
 import { clamp, face, mix, type Score } from '../score.ts';
 
 export const highWater: Score = (f) => {
@@ -39,6 +41,53 @@ export const highWater: Score = (f) => {
         f.at('bedSouth', (i % 3) * 1.8, 0.58 + 0.12 * Math.sin(f.t * 4 + i), i * 0.88 + (f.t % 4)),
         { yaw: i, pitch: 0.09 * Math.sin(i + f.t * 2) },
       );
+  }
+  // The dam's timber lies along the east steps, and it is as solid as it looks.
+  if (f.active('drift'))
+    for (const [n, d] of drift.entries()) {
+      const along = (x: number, y: number, z: number) => f.at(d.at, x, y, z, d.yaw);
+      for (let i = 0; i < 6; i++)
+        f.put('drift' + n + i, i % 3 === 2 ? 'rail' : 'plank', along(0.14 * Math.sin(i * 7), 0.12 + 0.19 * (i >> 1) + 0.05 * (i % 2), i % 2 ? 0.3 : -0.3), {
+          yaw: d.yaw + (i % 3 === 2 ? 0 : 1.57) + 0.13 * Math.sin(i * 5 + n),
+          roll: 0.06 * Math.sin(i * 11 + n),
+          size: 1.35,
+        });
+      f.put('driftFloat' + n, n === 1 ? 'shield' : 'tube', along(0.5, 0.95, 0), { pitch: 1.3, yaw: d.yaw });
+    }
+  // On each beat the drum shows, and when it stops the wall lies where it was: one ring of shields on the grass.
+  if (f.is('Stop the drum') && f.active('square') && !f.has('drum/stops')) {
+    const beat = f.age('drum/beat');
+    if (beat >= 0 && beat < 0.6) f.light('drumBeat', f.at('square', 0, 1.7), 520 * (1 - beat / 0.6), 4.5, 0xffc37a);
+  }
+  if (f.has('drum/stops') && f.from('Stop the drum') && !f.is('complete')) {
+    const down = clamp(f.age('drum/stops') / 0.7);
+    for (const [k, w] of wall.entries())
+      f.put('laidShield' + k, 'shield', f.at('square', w.x * 1.12, 0.62 * (1 - down) + 0.07, w.z * 1.12), {
+        yaw: w.yaw + 0.5 * Math.sin(k * 3),
+        pitch: 1.5 * down,
+        ground: true,
+      });
+    f.put('laidDrum', 'spool', f.at('square', 0.3, 0.3), { size: 1.4, pitch: 1.57, ground: true });
+  }
+  // The last quarter of a minute belongs to the river: timber and tubes go under the bridge, and the birds come home.
+  if (f.is('Watch the river')) {
+    const up = f.at('bedNorth'),
+      mid = f.at('bedBend'),
+      down = f.at('bedSouth');
+    for (let i = 0; i < 9; i++) {
+      const u = (i / 9 + f.elapsed / 30) % 1,
+        p = u < 0.5 ? mix(up, mid, u * 2) : mix(mid, down, u * 2 - 1);
+      f.put('drifting' + i, i % 3 === 0 ? 'tube' : i % 3 === 1 ? 'plank' : 'shield', [p[0] + 2.4 * Math.sin(i * 7), -41.55 + 0.05 * Math.sin(f.t * 2 + i), p[2] + Math.cos(i * 5)], {
+        yaw: i + 0.2 * f.t,
+        pitch: i % 3 === 1 ? 0 : 1.5,
+        size: 1.2,
+      });
+    }
+    for (let i = 0; i < 6; i++) {
+      const t = f.elapsed - i * 0.7,
+        p = mix(f.at('bedNorth', 16 - i * 4, 15 + i, -22), f.at('bedBend', -8 + i * 3, 3.5 + 0.6 * i, 4), clamp(t / 12));
+      if (t > 0) f.put('homing' + i, Math.sin(9 * t + i) > 0.2 ? 'gull' : 'glide', p, { yaw: face(up, mid), roll: 0.12 * Math.sin(t + i) });
+    }
   }
   if (f.is('Search the rental shed')) {
     for (let i = 0; i < 4; i++) f.put('tube' + i, 'tube', f.at('jackets', i * 0.96 - 1.42, 1.62, 0.55), { yaw: 0.2 });

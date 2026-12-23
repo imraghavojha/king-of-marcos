@@ -1,4 +1,5 @@
 import { boss } from '../lines.ts';
+import { SWING, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { clamp, face, mix, type Score } from '../score.ts';
 const cast = ['owner', 'roommate', 'student', 'prisoner'];
 export const performance: Score = (f) => {
@@ -34,23 +35,22 @@ export const performance: Score = (f) => {
     f.put('saw', 'knife', f.at('shop', 0, 0.89), { size: 2, pitch: 1.57 });
   }
   if (
-    f.is('Go through the dressing rooms', 'Sit out the interval', 'Cut the actors loose', 'Hold the dressing rooms')
+    f.is('Sit out the interval', 'Cut the actors loose', 'Hold the studio')
   ) {
-    // Face the clear east doorway across the narrow lane between the
-    // vanity chairs and the theatre's own rack on the audience-side wall.
-    const door = face(centre, f.at('house')) + Math.PI / 2;
-    const room = f.at('dressingB', 0.56, 0, 1.55, door);
+    // The east end of the studio, facing its long clear floor. The camera has room behind anyone who comes to help.
+    const door = yaw - Math.PI / 2;
+    const room = f.at('actors');
     const row = (x: number, y: number, z: number) => f.at(room, x, y, z, door);
     f.put('rail', 'coats', row(0, 0, 0.67), { yaw: door });
     if (f.is('Sit out the interval')) {
       f.put('interval', 'bell', f.at('lobby', 0, 1.9), { roll: 0.3 * Math.sin(f.t * 7), size: 0.56 });
       if (f.has('interval/masks')) {
-        f.put('vanity', 'table', 'dressingA');
+        f.put('vanity', 'table', f.at('actors', -1.4, 0, 2.3), { yaw: door });
         for (let i = 0; i < 4; i++)
-          f.put('mask' + i, 'mask', f.at('dressingA', -0.45 + i * 0.3, 0.86), { yaw: i * 0.12 });
+          f.put('mask' + i, 'mask', f.at('actors', -1.4, 0.86, 1.85 + i * 0.3), { yaw: door + i * 0.12 });
       }
     }
-    if (f.is('Cut the actors loose', 'Hold the dressing rooms')) {
+    if (f.is('Cut the actors loose', 'Hold the studio')) {
       const tied = f.is('Cut the actors loose'),
         release = !tied && !f.has('actors/rope') ? 1 : clamp(f.age('actors/rope') * 2);
       for (let i = 0; i < 4; i++) {
@@ -186,7 +186,7 @@ export const performance: Score = (f) => {
     f.put('trap', 'plank', f.at('trapWest', -0.29, t * 0.65), { roll: -1.43 * t, yaw: 1.72 });
   }
   if (f.recent('trap/open', 2)) f.put('sawdust', 'dust', f.at('trapEast', 0, 0.69), { size: 1 });
-  if (f.is('Clear the scene dock'))
+  if (f.is('Set the second half'))
     for (const s of ['dockEast', 'dockWest']) f.put(s, 'shutter', f.at(s, 0, 2.65 * clamp(f.elapsed / 2)), { yaw });
   if (f.is('Search under the stage')) {
     const t = f.elapsed % 6;
@@ -202,10 +202,11 @@ export const performance: Score = (f) => {
   }
   if (called && f.active('weight')) {
     // It hangs, sways, then goes. The red work light under it is the warning.
-    const t = clamp(f.age('weight/call') / 1.35),
+    const lesson = f.is('Break the trap open'),
+      t = clamp(f.age('weight/call') / (lesson ? 1.7 : f.is('Set the second half') ? 0.8 : 1.35)),
       drop = clamp((t - 0.45) / 0.55);
-    f.put('weight', 'crate', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), 7.4 * (1 - drop * drop), 0), {
-      size: 1.5,
+    f.put('weight', lesson ? 'bag' : 'crate', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), 7.4 * (1 - drop * drop), 0), {
+      size: lesson ? 1.9 : 1.5,
       yaw: 0.4,
       roll: 0.1 * Math.sin(f.t * 13),
     });
@@ -236,6 +237,69 @@ export const performance: Score = (f) => {
   }
   if (f.recent('deck/throw', 2)) f.put('thrown', 'dust', stage(0, 0.6, 0), { size: 2 });
   if (f.s.bossPhase === 'act/three') f.light('house', 'house', 860, 9, 0xffbf86);
+  // The way under the stage, nailed shut. Every bag that lands on it breaks something.
+  if (f.is('Survive the first act', 'Break the trap open') || f.recent('trap/broken', 1.2)) {
+    const broken = f.has('trap/broken'),
+      cracked = f.has('trap/crack'),
+      fall = broken ? clamp(f.age('trap/broken') / 0.7) : 0;
+    for (let i = 0; i < 4; i++)
+      f.put('nailed' + i, 'plank', f.at('trapWest', 0.1 * i - 0.15, 0.06 + 0.035 * i - 2 * fall * fall, 0.42 * i - 0.63), {
+        yaw: yaw + 1.57 + (i === 3 ? 0.9 : 0.04 * Math.sin(i * 9)),
+        roll: (cracked ? 0.13 * Math.sin(i * 5) : 0) + fall * (i - 1.5),
+        size: 0.95,
+      });
+    if (f.recent('trap/crack', 1.2) || f.recent('trap/broken', 1.2)) f.put('trapDust', 'dust', f.at('trapWest', 0, 0.5), { size: 1.7 });
+    if (f.is('Break the trap open')) f.light('trapMark', f.at('trapWest', 0, 1.1), 90, 2.6, 0xffc88a);
+  }
+  if (f.active('patch'))
+    for (let i = 0; i < 5; i++) f.put('patched' + i, 'plank', f.at('trapWest', 0, 0.012 + 0.008 * (i % 2), 0.42 * i - 0.84), { yaw: yaw + 1.57 + 0.03 * Math.sin(i * 9), size: 1.1 });
+  // Machines. The painted bridge waits high in the left wing, and comes back there after every swing.
+  const crossing = f.s.bossPhase === 'act/bridge';
+  if (f.is('Set the second half') || crossing) {
+    const since = f.age('rig/swing'),
+      going = since >= 0 && since < SWING.seconds,
+      back = since >= SWING.seconds ? clamp((since - SWING.seconds) / 2.6) : 1;
+    const u = going ? swingAt(since) : since >= 0 ? SWING.reach - 2 * SWING.reach * back : -SWING.reach,
+      up = going || since < 0 ? swingHeight(u) : 3.35 + 1.6 * Math.sin(Math.PI * back);
+    const [x, y, z] = stagePoint(u, SWING.lane, up);
+    f.put('hangingBridge', 'setBridge', [x, y, z], { yaw, roll: -0.075 * u });
+    for (const s of [-1, 1]) {
+      const top = stagePoint(u * 0.75 + s * 1.05, SWING.lane, up + 2.6);
+      f.put('bridgeRope' + s, 'rope', top, { size: 2.4, roll: 0.06 * u });
+    }
+    if (going) f.light('bridgeRush', [x, y + 1.6, z], 520, 4, 0xffd9a0);
+    for (const [id, model] of [['rig/swing', 'rope'], ['rig/deck', 'wheel'], ['rig/weight', 'rope']] as const) {
+      if (crossing && id !== 'rig/swing') continue;
+      const at = f.at(id, 0, 1.15),
+        ready = f.active(id);
+      f.put(id, model, at, { size: model === 'wheel' ? 1.1 : 0.85, yaw, roll: id === 'rig/deck' && f.recent(id, 5) ? 9 * f.age(id) : 0 });
+      f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
+      if (ready) {
+        f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t });
+        f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), 60, 2.4, 0xffcf8a);
+      }
+    }
+  }
+  if (crossing && f.active('truck')) {
+    f.put('playerBridge', 'setBridge', f.at('truck'), { yaw });
+    // His own key light rides with him, so the timing can be read from the rope.
+    f.light('playerKey', f.at('truck', 0, 3.6, 1), 2100, 5.5, 0xffe2b0);
+    f.light('laneMiddle', stagePoint(0, SWING.lane, 0.6), 260, 2.4, 0xff5a34);
+  }
+  for (const n of [1, 2]) if (f.recent('bridge/hit' + n, 1.4)) f.put('bridgeHit' + n, 'dust', f.at('truck', 0, 1), { size: 1.3 });
+  // The last act hangs on three ties. Each one that goes lets a third of the curtain sag.
+  if (f.s.bossPhase === 'act/curtain') {
+    const cut = [0, 1, 2].filter((n) => !f.active('tie/' + n)).length;
+    f.put('hungCurtain', 'curtain', stage(0, 9.3 - 0.55 * cut, 3), { yaw, roll: cut === 1 ? 0.05 : cut === 2 ? -0.07 : 0 });
+    for (const n of [0, 1, 2]) {
+      if (!f.active('tie/' + n)) continue;
+      const at = f.at('tie/' + n);
+      f.put('tie' + n, 'pin', at, { size: 1.9, yaw });
+      f.put('tieRag' + n, 'band', f.at(at, 0, 0.3), { yaw: 0.8 * f.t, size: 1.4 });
+      f.put('tieRope' + n, 'rope', f.at(at, 0, 1.3), { size: 1.6 });
+      f.light('tieLamp' + n, f.at(at, 0, 0.2, -0.6), 260, 3.4, 0xffd9a0);
+    }
+  }
   if (f.is('Read the last page', 'See the actors out')) {
     const curtain = f.age('curtain/fall');
     if (f.recent('house/empty', 7)) {

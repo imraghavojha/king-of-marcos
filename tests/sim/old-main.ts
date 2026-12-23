@@ -15,7 +15,7 @@ const get = (p: string) => {
 const ground = loadHeight(get(GROUND_PATH));
 cutGround(ground, JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8')).cuts);
 const buildings = loadCityTile(get(tilePath('-1_-1'))).buildings;
-const m = await loadMission('15-first-day');
+const m = await loadMission('16-first-day');
 for (const [beat, key, limit] of [
   ['Take the attic stair', 'lecture', 420],
   ['Bring the standard east', 'westRail', 2300],

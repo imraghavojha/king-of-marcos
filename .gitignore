@@ -8,3 +8,5 @@ refs/
 assets/built/
 *.log
 .DS_Store
+reports/
+content/missions/*/LAB.md

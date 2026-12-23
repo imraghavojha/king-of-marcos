@@ -25,17 +25,35 @@ function npz(path) {
 }
 
 const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print', 'indigo'];
+/** Bones in the skeleton. The game refuses a file made for another number, see data.ts. */
+const BONES = 76;
 const KINDS = ['cloth', 'skin', 'hair', 'glass'];
 const kindOf = (layer) => (LAYERS[layer] === 'skin' || LAYERS[layer] === 'eye' ? 1 : LAYERS[layer] === 'hair' ? 2 : LAYERS[layer] === 'glass' ? 3 : 0);
 // Share of a kind's triangles kept at each level, for the body as a whole: near on High, near on Low, middle, far.
 const TARGET = [[37000, 15000, 4200, 900], [10500, 5500, 1300, 260], [1800, 1200, 420, 0], [500, 260, 0, 0]];
 
-/** Hats are looked at from behind all game, so they keep more. */
-const RICH = { hat: 2.2 };
+/** Hats, packs and shoes are looked at from behind all game, so they keep more. One number per level; Low starts at the second. */
+const RICH = { hat: [2.2, 3, 2.2, 2.2], pack: [1.7, 3.6, 2.2, 1.7], shoes: [1.6, 3.2, 2, 1.6], under: [0.5, 0.5, 0.5, 0.5] };
 /** Strands near by, a one-piece shell far away. Values are triangle limits per level. */
 const HAIR = { hair: [9000, 4200, 0, 0], face: [3000, 1500, 0, 0], hairfar: [0, 0, 420, 160] };
 /** Metres and slope that the largest stored morph value stands for. */
-const MORPH = 0.06, SLOPE = 2, MORPHS = [3, 5, 5, 0];
+const MORPH = 0.06, SLOPE = 2, MORPHS = [5, 5, 5, 0];
+
+/** The smallest share of any body part's surface that a coarser mesh keeps, 0 to 1. Pruning loves to drop gloves, which are loose pieces. */
+function kept(fine, coarse, position, joints, weights) {
+  const surface = (index) => {
+    const by = new Map();
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3], u = [0, 1, 2].map((k) => position[b + k] - position[a + k]), v = [0, 1, 2].map((k) => position[c + k] - position[a + k]), i = index[t] * 4; let best = 0;
+      for (let k = 1; k < 4; k++) if (weights[i + k] > weights[i + best]) best = k;
+      const part = PART[joints[i + best]] ?? joints[i + best]; by.set(part, (by.get(part) ?? 0) + Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2);
+    }
+    return by;
+  };
+  const now = surface(coarse); let worst = 1; for (const [part, area] of surface(fine)) if (area > 0.004) worst = Math.min(worst, (now.get(part) ?? 0) / area); return worst;
+}
+/** All bones of a hand count as one part, and a foot with its toes. */
+const PART = Object.fromEntries([...[10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62].map((b) => [b, 9]), ...[17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74].map((b) => [b, 16]), [23, 22], [27, 26], [46, 8], [47, 15], [63, 7], [75, 14], [2, 3], [1, 0]]);
 
 /** Cards in a fair random order, so that any first part of them still covers the whole head. */
 function shuffled(index) {
@@ -46,11 +64,11 @@ function shuffled(index) {
 }
 
 /** Share of the sky each vertex can see within 25 cm, from the finished, dressed body. */
-function occlusion(d, body) {
+function occlusion(d, body, hidden, clothes) {
   // Gear comes and goes, so clothes are shaded by clothes alone and gear by everything.
-  const result = new Float32Array(d.p.length / 3), geared = new Uint8Array(d.p.length / 3); for (let t = 0; t < d.tri.length; t += 3) if (d.group[t / 3] !== body) for (let k = 0; k < 3; k++) geared[d.tri[t + k]] = 1;
+  const result = new Float32Array(d.p.length / 3), geared = new Uint8Array(d.p.length / 3); for (let t = 0; t < d.tri.length; t += 3) if (![body, hidden].includes(d.group[t / 3]) && !clothes.includes(d.group[t / 3])) for (let k = 0; k < 3; k++) geared[d.tri[t + k]] = 1;
   for (const pass of [0, 1]) {
-  const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (kindOf(d.layer[d.tri[t]]) < 2 && LAYERS[d.layer[d.tri[t]]] !== 'print' && (pass || d.group[t / 3] === body)) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
+  const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (kindOf(d.layer[d.tri[t]]) < 2 && d.group[t / 3] !== hidden && LAYERS[d.layer[d.tri[t]]] !== 'print' && (pass || d.group[t / 3] === body || clothes.includes(d.group[t / 3]))) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(solid), 1));
   const bvh = new MeshBVH(g), ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), rays = 28, dirs = Array.from({ length: rays }, (_, i) => { const u = (i + 0.5) / rays, a = i * 2.399963, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
   for (let i = 0; i < result.length; i++) {
@@ -64,7 +82,7 @@ function occlusion(d, body) {
 }
 
 for (const id of ids) {
-  const d = npz(join(work, 'built', `${id}.npz`)), groups = JSON.parse(readFileSync(join(work, 'built', `${id}.json`))), ao = occlusion(d, groups.indexOf('body')), kinds = [], blobs = []; let bytes = 0;
+  const d = npz(join(work, 'built', `${id}.npz`)), groups = JSON.parse(readFileSync(join(work, 'built', `${id}.json`))), ao = occlusion(d, groups.indexOf('body'), groups.indexOf('under'), [groups.indexOf('hat'), groups.indexOf('shoes')]), kinds = [], blobs = []; let bytes = 0;
   const put = (array) => { const at = bytes; blobs.push(Buffer.from(array.buffer, array.byteOffset, array.byteLength)); bytes += array.byteLength; const pad = (4 - (bytes % 4)) % 4; if (pad) { blobs.push(Buffer.alloc(pad)); bytes += pad; } return at; };
   for (let kind = 0; kind < KINDS.length; kind++) {
     const map = new Map(), source = [], perGroup = groups.map(() => []);
@@ -80,16 +98,17 @@ for (const id of ids) {
     for (let m = 0; m < morphs; m++) source.forEach((v, i) => { for (let k = 0; k < 3; k++) { morph[(m * n + i) * 3 + k] = Math.round(Math.max(-1, Math.min(1, d.morph[(m * all + v) * 3 + k] / MORPH)) * 32767); if (slope) slope[(m * n + i) * 3 + k] = Math.round(Math.max(-1, Math.min(1, d.morphn[(m * all + v) * 3 + k] / SLOPE)) * 127); } });
     const total = perGroup.reduce((s, g) => s + g.length, 0) / 3, bodyTotal = (perGroup[groups.indexOf('body')]?.length ?? total * 3) / 3;
     const levels = groups.map((name, g) => TARGET[kind].map((target, level) => {
-      let index = new Uint32Array(perGroup[g]); if (!index.length) return [0, 0];
+      let index = new Uint32Array(perGroup[g]); if (!index.length || (name === 'under' && level > 1)) return [0, 0];
       if (kind === 2) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, limit * 3, 1); else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
       // Stitching is finer than a pixel beyond a few metres.
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
-      const want = Math.floor(Math.min(1, (target * (RICH[name] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
+      const want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
       if (level === 3) [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1);
       else if (level === 2) {
         // Small loose pieces such as buttons and straps defeat a plain collapse, so take whichever method lands nearest the budget.
-        const tries = [[0.03, ['Prune']], [0.08, ['Prune']], [0.2, ['Prune']], [0.5, []]].map(([error, flags]) => MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, flags)[0]);
-        tries.push(MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1)[0]); index = tries.reduce((a, b) => (Math.abs(Math.log(Math.max(b.length, 3) / want)) + (b === tries[4] ? 0.45 : 0) < Math.abs(Math.log(Math.max(a.length, 3) / want)) ? b : a));
+        const fine = index, tries = [[0.03, ['Prune']], [0.08, ['Prune']], [0.2, ['Prune']], [0.5, []], [1, []]].map(([error, flags]) => MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, flags)[0]);
+        tries.push(MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1)[0]);
+        const cost = tries.map((x, i) => Math.abs(Math.log(Math.max(x.length, 3) / want)) + (i === 5 ? 0.45 : 0) + (name === 'body' ? Math.max(0, 0.45 - kept(fine, x, position, joints, weights)) * 12 : 0)); index = tries[cost.indexOf(Math.min(...cost))];
       } else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05][level], []);
       return [put(index), index.length];
     }));
@@ -97,6 +116,6 @@ for (const id of ids) {
   }
   const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); 
   // Swapped in one step, so a running page never reads half a file.
-  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ groups, morphRange: MORPH, slopeRange: SLOPE, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
+  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ bones: BONES, bytes, groups, morphRange: MORPH, slopeRange: SLOPE, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
   console.log(id, (packed.length / 1e6).toFixed(2), 'MB', kinds.map((k) => `${k.name} ${[0, 1, 2, 3].map((l) => k.levels.reduce((s, g) => s + g[l][1] / 3, 0)).join('/')}`).join('  '));
 }

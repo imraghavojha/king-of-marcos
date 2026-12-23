@@ -43,7 +43,7 @@ try{
     const file=out+'/'+id+'.json';
     if(args.resume&&existsSync(file)){
       const previous=JSON.parse(readFileSync(file));
-      if(previous.build===manifest.build && !previous.errors.length && previous.seconds>=seconds && previous.ticks.length)continue;
+      if(previous.build===manifest.build && previous.rate===limit/125 && previous.tier===tier && !previous.errors.length && previous.seconds===seconds && previous.ticks.length)continue;
     }
     leave=await takeTurn('timing',Number(args.waitSeconds ?? 3600)*1000);
     try{
@@ -61,7 +61,7 @@ try{
       }
       const page=await ctx.newPage(), errors=new Set();
       page.on('pageerror',e=>errors.add(e.message));
-      page.on('console',m=>{if(m.type()==='error'||m.text().includes('not in this tier'))errors.add(m.text().slice(0,220));});
+      page.on('console',m=>{if(m.type()==='error'||/not in this tier|Missing asset|Keeping the smaller texture|Playing without|install incomplete/.test(m.text()))errors.add(m.text().slice(0,220));});
       await page.addInitScript(()=>{
         const log=window.visit={progress:[],compiles:[],loads:[],ticks:[],events:[],ready:0,started:0};
         const now=()=>Math.round(performance.now()*100)/100;
@@ -107,7 +107,9 @@ try{
       });
       await start.click();
       await page.waitForTimeout(seconds*1000);
-      const visit=await page.evaluate(()=>window.visit);
+      const visit=await page.evaluate(()=>({...window.visit,isolated:crossOriginIsolated,mode:window.__game.ctx.assets.mode}));
+      if(!visit.isolated || visit.mode!=='installed') errors.add('Expected isolated, installed storage');
+      if(!visit.ticks.length || !visit.started || !visit.ready) errors.add('Missing rendered frames or title timing');
       const stalls=visit.ticks.filter(([t,gap])=>gap>50&&t<=visit.started+seconds*1000);
       console.log(id,'ready ms',visit.ready,'MB',startBytes/1e6,'stalls',stalls.length,'worst',Math.max(0,...stalls.map(v=>v[1])).toFixed(1),'errors',errors.size);
       writeFileSync(file,JSON.stringify({id,tier,rate:limit/125,seconds,build:manifest.build,startBytes,requests,packs,bytes,stalls,errors:[...errors],...visit}));

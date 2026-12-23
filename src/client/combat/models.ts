@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import transcoder from './basis/basis_transcoder.js?url';
 import transcoderWasm from './basis/basis_transcoder.wasm?url';
 import type { ClientContext } from '../core/context.ts';
+import { nextUpload } from '../core/bytes.ts';
 import { WEAPONS } from '../../shared/constants.ts';
 import type { WeaponId } from '../../shared/types.ts';
 import { SOCKETS } from './sockets.ts';
@@ -126,6 +127,7 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
 
   async function load(id: WeaponId) {
     const { scene } = await loader.parseAsync(await ctx.assets.buffer(`weapons/${ctx.tier}/${id}.glb`), '');
+    if (!first.has(id)) await nextUpload();
     const parts: T.Object3D[] = [];
     const uploaded = new Set<T.Texture>();
     for (const from of scene.children) {

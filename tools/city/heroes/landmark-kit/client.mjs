@@ -1,3 +1,6 @@
+import { mirrors } from '../dorm-kit/reflections.mjs';
+import tower from '../dorm-kit/tower.jpg?inline';
+import suite from '../dorm-kit/san-jacinto.jpg?inline';
 // An optional city companion. Only occupied showcase windows near the eye use point lights.
 // The base .mesh also includes emissive fixtures and detailed storefront interiors.
 import { render } from '../../../../src/client/render/api.ts';
@@ -7,7 +10,9 @@ export function install(ctx) {
     lastZ,
     enabled = true;
   const lit = new Map();
+  const vanities = mirrors(ctx, { tower, 'san-jacinto': suite });
   function update() {
+    vanities.update();
     const { x, z } = ctx.camera.position,
       cx = Math.round(x / 5),
       cz = Math.round(z / 5);
@@ -35,6 +40,7 @@ export function install(ctx) {
   }
   function power(on) {
     enabled = on;
+    vanities.power(on);
     lastX = undefined;
     update();
   }
@@ -46,6 +52,7 @@ export function install(ctx) {
     power,
     dispose() {
       power(false);
+      vanities.dispose();
     },
   };
 }

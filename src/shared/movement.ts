@@ -9,10 +9,10 @@ export interface MovementWorld {
   vehicleTop?(x: number, z: number, limit: number): number;
   ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number } | undefined;
   waterHeight?(x: number, z: number): number;
-  swimDepth?(x:number,z:number):number;
+  swimDepth?(x: number, z: number): number;
   deckAt?(x: number, y: number, z: number): number;
   deckHeight?(id: number): number;
-  climbExit?(x:number,y:number,z:number,dx:number,dz:number):Vec3|undefined;
+  climbExit?(x: number, y: number, z: number, dx: number, dz: number): Vec3 | undefined;
   missingRoof?(x: number, y: number, z: number): boolean;
   wavePush?(x: number, y: number, z: number): number;
   ladder?(x: number, y: number, z: number): boolean;
@@ -197,7 +197,7 @@ export function stepMovement(
   const deck = world.deckAt?.(x, y, z) ?? -1;
   const ground = deck >= 0 ? world.deckHeight!(deck) : support(world, x, z, y + 0.39);
   const wet = (world.waterHeight?.(x, z) ?? -Infinity) - y;
-  const swimming = deck < 0 && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x,z)??1.35);
+  const swimming = deck < 0 && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x, z) ?? 1.35);
   p.swimming = swimming;
   const drift = deck >= 0 ? 0 : (world.wavePush?.(x, y, z) ?? 0);
   const grounded = swimming || (y <= ground + 0.055 && v[1] <= 0);
@@ -249,11 +249,17 @@ export function stepMovement(
     return p;
   }
   if (m.action === 'ladder') v[1] = 0;
-  if(!down&&!trapped&&!swimming&&grounded&&!m.ticks&&(len>.25||m.buffered)){
-    const lip=world.climbExit?.(x,y,z,dx,dz);
-    if(lip){
-      m.action='climb';m.ticks=16;m.buffered=m.grace=0;
-      m.x=lip[0];m.y=lip[1];m.z=lip[2];
+  // Crossing an open edge of a damaged deck does not commit a mantle.
+  // Reach for a lip when jumping or pressing into the side of the hole.
+  if (!down && !trapped && !swimming && grounded && !m.ticks && ((len > 0.25 && m.pressing) || m.buffered)) {
+    const lip = world.climbExit?.(x, y, z, dx, dz);
+    if (lip) {
+      m.action = 'climb';
+      m.ticks = 16;
+      m.buffered = m.grace = 0;
+      m.x = lip[0];
+      m.y = lip[1];
+      m.z = lip[2];
     }
   }
   if (!m.ticks && !swimming) {
@@ -435,7 +441,7 @@ export function stepMovement(
   if (swimming) {
     const level = world.waterHeight!(pos[0], pos[2]);
     const bed = support(world, pos[0], pos[2], y + 0.39);
-    if (level - bed > (world.swimDepth?.(pos[0],pos[2])??1.35)) {
+    if (level - bed > (world.swimDepth?.(pos[0], pos[2]) ?? 1.35)) {
       pos[1] = Math.max(bed, y + Math.max(-0.15, Math.min(0.24, level - 1.24 - y)));
       v[1] = 0;
       return p;

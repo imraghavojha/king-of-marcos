@@ -18,6 +18,11 @@ import overrides from './overrides.json' with { type: 'json' };
 import { checkBuilding } from './pack.ts';
 import { furnitureFor } from './furniture.ts';
 import { inferSupports } from './support.ts';
+import { dressSides, type Row } from './sides.ts';
+import { hash, random } from './style.ts';
+import { addPart } from '../../../src/client/world/buildings/parts.ts';
+import { PARTS, SKINS, skinOf, type Part } from '../../../src/client/world/buildings/look.ts';
+import type { Context } from '../../../src/client/world/buildings/facade.ts';
 
 const root = new URL('../../../', import.meta.url);
 export const HEROES = fileURLToPath(new URL('tools/city/heroes/', root));
@@ -152,6 +157,50 @@ function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: Me
   }
 }
 
+/**
+ * Service gear, repairs and water marks for the long blank walls of an authored building. Only panels with nothing on
+ * them count: no opening, no trim, and open air in front. Runs shorter than two bays are left as their author made them.
+ */
+function bareWalls(slug: string, info: HeroInfo, panels: Panel[], found: { node: Node; parts: { node: Node; inside: boolean }[] }[]) {
+  const looks: Look[] = [], meta = new Uint8Array(panels.length * 4), parts = new Map<number, Part[]>(), runs = new Map<string, { i: number; at: number }[]>(), c = Math.cos(info.yaw), s = Math.sin(info.yaw);
+  const within = (x: number, z: number) => { const dx = x - info.origin[0], dz = z - info.origin[2], px = dx * c - dz * s, py = -(dx * s + dz * c); return info.footprints.some((ring) => { let odd = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (ring[i][1] > py !== ring[j][1] > py && px < ((ring[j][0] - ring[i][0]) * (py - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]) odd = !odd; return odd; }); };
+  panels.forEach((p, i) => {
+    if (p.kind !== 'wall' || p.opening || p.outline || Math.abs(p.pitch) > 0.01 || p.half[0] < 0.7 || p.half[1] < 1 || found[i].parts.some((q) => q.node !== found[i].node)) return;
+    const out = p.half[2] + 0.9;
+    if (within(p.center[0] - Math.sin(p.yaw) * out, p.center[2] - Math.cos(p.yaw) * out)) return;
+    // The material on the outdoor face, by area.
+    let best = 0, look: Look | null = null;
+    for (const prim of found[i].node.getMesh()?.listPrimitives() ?? []) {
+      const { look: l, glass } = parseMaterial(prim.getMaterial(), 0), at = prim.getAttribute('POSITION')!, normal = prim.getAttribute('NORMAL')!, a = [0, 0, 0], n = [0, 0, 0], low = [Infinity, Infinity], high = [-Infinity, -Infinity];
+      if (glass) return;
+      for (let k = 0; k < at.getCount(); k++) { normal.getElement(k, n); if (n[2] > -0.9) continue; at.getElement(k, a); for (const d of [0, 1]) { low[d] = Math.min(low[d], a[d]); high[d] = Math.max(high[d], a[d]); } }
+      const size = Math.max(high[0] - low[0], 0) * Math.max(high[1] - low[1], 0);
+      if (Number.isFinite(size) && size > best) { best = size; look = l; }
+    }
+    if (!look || best < p.half[0] * p.half[1] * 3) return;
+    looks.push(look); meta[i * 4] = SKINS.length + looks.length - 1;
+    const key = `${p.storey}|${Math.round(p.yaw * 20)}|${Math.round((p.center[0] * Math.sin(p.yaw) + p.center[2] * Math.cos(p.yaw)) * 3)}|${Math.round(p.center[1] * 4)}`, at = p.center[0] * Math.cos(p.yaw) - p.center[2] * Math.sin(p.yaw), list = runs.get(key);
+    if (list) list.push({ i, at }); else runs.set(key, [{ i, at }]);
+  });
+  const rows: Row[] = [];
+  for (const list of runs.values()) {
+    list.sort((a, b) => a.at - b.at);
+    for (let from = 0; from < list.length;) {
+      let to = from + 1;
+      while (to < list.length && list[to].at - list[to - 1].at < panels[list[to].i].half[0] + panels[list[to - 1].i].half[0] + 0.25) to++;
+      const ids = list.slice(from, to).map((q) => q.i), p = panels[ids[0]], bottom = p.center[1] - p.half[1];
+      if (ids.length > 1 || p.half[0] > 2.4) rows.push({ side: 'side', party: false, length: ids.reduce((n, i) => n + 2 * panels[i].half[0], 0), storey: bottom < info.origin[1] + 1 ? 0 : 1, ids, widths: ids.map((i) => 2 * panels[i].half[0]), holes: ids.map(() => ({ style: 'none', w: 0, h: 0, sill: 0 })), tall: 2 * p.half[1], lift: Math.max(info.origin[1] - bottom, 0) });
+      from = to;
+    }
+  }
+  if (!rows.length) return null;
+  const r = random(hash(slug)), first = panels[rows[0].ids[0]], plain = (layer: string, color: string, dirt: number): Look => ({ layer: layerOf(layer), tint: hex(color), dirt }), skins = SKINS.map((id) => (id === 'frame' ? plain('steel', '#8f928f', 0.5) : id === 'accent' ? plain('stucco', '#b9ad97', 0.6) : id === 'base' ? plain('concreteWorn', '#a49d90', 0.7) : plain('concrete', '#c2baa8', 0.5)));
+  const put = (kind: Part[0], panel: number, at: Vec3, size: Vec3, skin: number) => { const part = [kind, panel, at[0], at[1], -panels[panel].half[2], ...size, skin, -1] as unknown as Part, list = parts.get(panel); if (list) list.push(part); else parts.set(panel, [part]); };
+  dressSides((kind, panel, at, size, skin) => put(PARTS.indexOf(kind), panel, at, size, skinOf(skin)), { family: 'downtown', rows, storeys: 2, tall: 2 * first.half[1], thick: 2 * first.half[2], ground: 0, masonry: ['brick', 'limestone', 'block', 'studBrick', 'studStone'].includes(first.build), render: true, flat: false, home: false, street: '', art: 0.85, words: false }, r);
+  const context = { building: { min: info.origin, panels }, look: { hero: slug, seed: hash(slug) & 0xffff, parts: [], texts: [], skins: [], family: 'hero' }, meta, origin: info.origin, heroOrigin: info.origin, skins: [...skins, ...looks] } as unknown as Context;
+  return { parts, context };
+}
+
 /** Puts each panel's large pieces first and counts them, so the middle level is a prefix of the near mesh. */
 function sortBySize(mesh: MeshData, least: number): MeshData {
   const index = new Uint32Array(mesh.index.length), panels = mesh.ranges.length / 2, coarse = new Uint32Array(panels), parent = new Uint32Array(mesh.position.length / 3).map((_, i) => i);
@@ -227,8 +276,10 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
     }
   }
   const solid = { solid: new MeshSink(), glass: new MeshSink() }, inner = { solid: new MeshSink(), glass: solid.glass };
+  const bare = overrides.heroSides.some((s) => slug.startsWith(s)) ? bareWalls(slug, info, panels, found) : null;
   found.forEach((f, i) => {
     solid.solid.panel(i); solid.glass.panel(i); inner.solid.panel(i);
+    for (const part of bare?.parts.get(i) ?? []) addPart(solid.solid, solid.glass, new Frame([panels[i].center[0] - info.origin[0], panels[i].center[1] - info.origin[1], panels[i].center[2] - info.origin[2]], panels[i].yaw), panels[i], part, bare!.context, 0);
     for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i);
   });
   const near = sortBySize(solid.solid.finish(panels.length), 0.28), distant = { solid: new MeshSink(), glass: new MeshSink() };

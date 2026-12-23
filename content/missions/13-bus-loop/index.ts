@@ -1,314 +1,214 @@
-import { watchExits } from '../14-office-hours/ranks.ts';
-import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
-import { areas, busYaw, start } from './places.ts';
-import { approach, shepherd, routes } from './evacuation.ts';
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { areas, busYaw, groups, ids, start, starts, towerWay } from './places.ts';
+import { ahead, arrived, board, called, coach, down, everybody, people, place, queued, ride, tower, towerAt, volley } from './crowd.ts';
+import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
-type Place = keyof typeof areas;
-const send = (unit: Spawn['unit'], at: Place, count = 1, group?: string): Action => ({
-  spawn: { unit, at, count, group, fixed: unit === 'sapper' || unit === 'hookman' },
-});
-const at = (after: number, ...actions: Action[]): Trigger => ({ after, actions });
-// The passengers keep moving if the party ranges ahead. Catch them at the
-// next shelter to release the next stretch. A head start buys time to flank.
-function crossing(id: string, area: Place, seconds: number, triggers: Trigger[], signal: string): Objective {
-  const path = routes[area]!;
-  const passenger = area === 'link' ? 'first-row' : area === 'ramp' ? 'ballroom-row' : 'garage-row';
-  return {
-    id,
-    area,
-    kind: 'script',
-    start: [{ signal: 'queue/' + signal }],
-    triggers,
-    seconds,
-    next: nextStop[area]!,
-    // Only the final wait at a shelter can be shortened. Each intermediate
-    // corner and every scheduled attack still has to play.
-    readyEarly: { area: path.at(-1), after: seconds - 9, when: (c) => c.counters['queue/' + area] === path.length - 1 },
-    finish: [{ person: passenger, mode: 'hide' }, { signal: 'queue/past-' + path.at(-1) }, { signal: 'queue/knock' }],
-    update(c) {
-      shepherd(c, area, seconds, nextStop[area]!);
-    },
-  };
-}
-const nextStop: Partial<Record<Place, string>> = {
-  link: 'Release the ballroom doors',
-  ramp: 'Stop the sappers',
-  terrace: 'Find the missing student',
-};
-const departure: Trigger[] = [
-  { enter: 'bend', actions: [{ signal: 'bus/wipers' }, send('netter', 'service')] },
-  { enter: 'west', actions: [send('manAtArms', 'flank', 4), send('hookman', 'flank')] },
-  { enter: 'junction', actions: [{ signal: 'bus/seats-fold' }] },
+// Eighteen people, one bus, and a siege tower. See PLAN.md.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
+
+const looting: Encounter[] = [
+  { id: 'cartmen', contingent: 'redBoar', units: ['looter', 'looter', 'crossbowman', 'porter'] },
+  { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'netter', 'looter'] },
+  { id: 'wet', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy', 'penitent'] },
 ];
+const works: Encounter[] = [
+  { id: 'crewmen', contingent: 'guild', units: ['engineer', 'manAtArms', 'climber'] },
+  { id: 'fuses', contingent: 'guild', units: ['sapper', 'manAtArms', 'climber', 'engineer'] },
+  { id: 'cover', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'levy'] },
+  ...looting,
+];
+const chase: Encounter[] = [
+  { id: 'riders', contingent: 'orsola', units: ['cavalry', 'cavalry', 'cavalry'] },
+  { id: 'road', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy', 'manAtArms', 'levy'] },
+];
+
+/** Whoever is still inside, the nearest first. Then the bus. */
+const next = (c: C) => {
+  const me = c.players.find((p) => p.health > 0)?.position ?? start;
+  const left = ids.filter((id) => !called(c, id)).map((id) => place(c, id));
+  left.sort((a, b) => Math.hypot(a[0] - me[0], a[1] - me[1], a[2] - me[2]) - Math.hypot(b[0] - me[0], b[1] - me[1], b[2] - me[2]));
+  return left[0] ?? coach(c)?.position ?? areas.bus.center;
+};
+const towerParts = [
+  alive('people', people),
+  alive('volley', volley),
+  alive('tower', tower),
+  // It comes whatever they do. Both acts have these, and each thing happens once.
+  { id: 'rolls', when: (c: C) => !towerAt(c) && c.elapsed > (c.id === 'queue' ? 8 : 0) && mark(c, 'rolls'), actions: [{ spawn: { unit: 'siegeTower', at: towerWay[0], group: 'tower' } }, cue('tower/creak')] },
+  { id: 'crew', when: (c: C) => (c.counters.rolled ?? 0) > 60 && mark(c, 'crew'), actions: [{ send: ['engineer', 'manAtArms', 'manAtArms', 'sapper'], from: 'driveNorth', group: 'crew' }] },
+  { id: 'bridge', when: (c: C) => arrived(c) && !down(c) && mark(c, 'said/bridge'), actions: [lines.bridge] },
+  { id: 'cable', when: (c: C) => since(c, 'said/bridge') > 3 && !down(c) && !c.used('hook') && !!c.near('hook', 30) && mark(c, 'said/cable'), actions: [lines.hook] },
+  // Timber lands where the road was, a moment after it has begun to lean.
+  { id: 'lands', when: (c: C) => since(c, 'tower/down') > 1.7 && mark(c, 'lands'), actions: [{ blast: 'fall', radius: 5, damage: 45 }, cue('tower/lands')] },
+] satisfies Beat[];
+
 export default {
   id: '13-bus-loop',
   day: 12,
   contingent: 'guild',
   start,
-  yaw: 0.74,
+  starts,
+  yaw: 1.5,
   areas,
   weapons: ['battleRifle', 'doubleBarrel', 'knife'],
+  objectives: [],
   setup: [
     { weather: 'storm', hour: 15.3 },
-    { vehicle: 'bus', at: 'doors', yaw: busYaw, tag: 'coach' },
-    { person: 'porter-chair', kind: 'wounded', at: 'bowl', hideAt: 'doors' },
-    { person: 'first-row', kind: 'student', at: 'desk', hideAt: 'doors' },
-    { person: 'ballroom-row', kind: 'student', at: 'ballroom', hideAt: 'doors' },
-    { person: 'garage-row', kind: 'student', at: 'switchback', hideAt: 'doors' },
+    { vehicle: 'bus', at: 'bus', yaw: busYaw, tag: 'coach' },
+    ...ids.map((id): Action => ({ person: id, kind: 'student', at: groups[id].way[0] })),
+    { setProp: 'pin', active: false },
+    { setProp: 'leg', active: false },
     { reward: 'heal', at: 'desk' },
-    { reward: 'grenadeLauncher', at: 'high' },
-    { setProp: 'sprinkler', active: false },
-    { setProp: 'wheel-stop', active: false },
+    { reward: 'ammo', at: 'georgys' },
+    { reward: 'ammo', at: 'dock' },
+    { reward: 'heal', at: 'games' },
+    { reward: 'grenadeLauncher', at: 'launcher' },
+    { reward: 'ammo', at: 'lowDeck' },
   ],
   props: [
+    { id: 'hook', at: 'hook', via: 'use', radius: 2.2, actions: [cue('hook/taken')] },
+    { id: 'leg', at: 'leg', via: 'use', radius: 3.6, work: 2, actions: [cue('hook/on')] },
+    { id: 'pin', at: 'pin', via: 'shot', radius: 0.8, actions: [cue('pin/out')] },
+  ],
+  acts: [
     {
-      id: 'short-ramp',
-      via: 'use',
-      at: 'bowl',
-      radius: 2.45,
-      actions: [{ person: 'porter-chair', mode: 'carry' }, { signal: 'queue/side-ramp' }],
+      id: 'rain',
+      goal: 'The bus horn',
+      region: ['mall', 'centre', 'back'],
+      beacon: 'bus',
+      arrive: [cue('film/rain'), cue('bus/horn')],
+      population: [
+        { id: 'fire', kind: 'camp', at: 'porch', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'levy', 'priest'], contingent: 'pilgrims' },
+        { id: 'mall', kind: 'patrol', at: 'mallMid', count: [3, 4, 5, 6], contingent: 'pilgrims' },
+        { id: 'west', kind: 'patrol', at: 'mallWest', count: [3, 4, 4, 5], contingent: 'redBoar', units: ['sergeant', 'crossbowman', 'levy'] },
+        { id: 'bows', kind: 'guard', at: 'gallery', count: [2, 2, 3, 4], units: ['crossbowman'], contingent: 'redBoar' },
+        { id: 'shop', kind: 'looters', at: 'shop', count: [3, 3, 4, 5], contingent: 'redBoar' },
+        { id: 'market', kind: 'looters', at: 'market', count: [2, 3, 4, 4], contingent: 'redBoar' },
+        { id: 'kitchen', kind: 'camp', at: 'food', count: [4, 5, 6, 7], contingent: 'redBoar', units: ['levy', 'looter', 'levy', 'crossbowman'] },
+        { id: 'booths', kind: 'stragglers', at: 'georgys', groups: 2, contingent: 'pilgrims' },
+        { id: 'hall', kind: 'guard', at: 'desk', count: [2, 3, 3, 4], units: ['manAtArms', 'spearman'] },
+        { id: 'dance', kind: 'camp', at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
+      ],
+      pressure: { limit: 8, rest: [25, 40], mix: looting },
+      beats: [
+        { id: 'again', once: false, when: (c) => c.elapsed % 21 > 19, actions: [cue('bus/horn')] },
+        { id: 'who', when: (c) => c.elapsed > 5, actions: [lines.horn] },
+        { id: 'candles', gap: 4, when: (c) => !!c.near('shop', 14) || !!c.near('market', 12), actions: [lines.looters] },
+        alive('people', people),
+      ],
+      nudge: () => [lines.idleRain, cue('bus/horn')],
+      done: (c) => !!c.near('bus', 16),
     },
-    { id: 'sprinkler', via: 'use', at: 'pit', radius: 4, actions: [{ signal: 'garage/fuses-soaked' }] },
     {
-      id: 'wheel-stop',
-      via: 'shot',
-      at: 'brakePin',
-      radius: 1.3,
-      actions: [{ blast: 'towerStop', radius: 5 }, { signal: 'garage/axle' }],
+      id: 'queue',
+      goal: 'Fetch them',
+      region: ['loop', 'garage', 'jackson', 'centre', 'back', 'mall'],
+      beacon: next,
+      arrive: [cue('bus/lamps')],
+      population: [
+        { id: 'archers', kind: 'guard', at: 'driveNorth', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise'], contingent: 'redBoar' },
+        { id: 'ramp', kind: 'guard', at: 'rampDeck', count: [2, 3, 4, 4], units: ['manAtArms', 'crossbowman'] },
+        { id: 'under', kind: 'patrol', at: 'lowDeck', count: [3, 4, 5, 5], units: ['engineer', 'manAtArms', 'levy'] },
+        { id: 'deckmen', kind: 'guard', at: 'topDeck', count: [2, 2, 3, 4], units: ['climber', 'levy'] },
+        { id: 'lobbymen', kind: 'looters', at: 'games', count: [3, 3, 4, 5], contingent: 'redBoar' },
+        { id: 'pickets', kind: 'guard', at: 'driveWest', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'levy'] },
+        { id: 'street', kind: 'patrol', at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
+      ],
+      pressure: { limit: 9, rest: [22, 34], mix: works },
+      beats: [
+        ...towerParts,
+        { id: 'count', when: (c) => !!c.near('bus', 14), actions: [lines.driver1] },
+        { id: 'where', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24), actions: [lines.driver2] },
+        {
+          id: 'what',
+          gap: 3,
+          when: (c) => {
+            const t = towerAt(c);
+            return !!t && !!c.looks([t[0], t[1] + 9, t[2]], 130);
+          },
+          actions: [lines.tower],
+        },
+      ],
+      nudge: () => [lines.idleQueue, cue('bus/horn')],
+      done: everybody,
+    },
+    {
+      id: 'tower',
+      goal: 'Bring it down',
+      // Only its foot, so that nobody walks into this act past the one before.
+      region: ['towerFoot'],
+      beacon: (c) => towerAt(c) ?? areas.towerFoot.center,
+      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }],
+      pressure: { limit: 9, rest: [14, 24], mix: works },
+      beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && !down(c), actions: [lines.full] }],
+      nudge: () => [lines.idleTower],
+      done: (c) => everybody(c) && since(c, 'tower/down') > 5,
+    },
+    {
+      id: 'out',
+      goal: 'Tower Hall',
+      // The loop itself is not in it: whoever walks there has not left yet.
+      region: ['road'],
+      beacon: (c) => {
+        const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
+        if (bus && aboard) return ahead(bus.position);
+        return bus && c.elapsed < 40 ? bus.position : c.counters['bus/home'] !== undefined || bus ? 'drive' : 'lobby';
+      },
+      arrive: [cue('bus/go'), { reward: 'repair', at: 'queue' }],
+      population: [
+        { id: 'carts', kind: 'camp', at: 'comanche', count: [6, 7, 9, 10], contingent: 'pilgrims' },
+        { id: 'mccoymen', kind: 'patrol', at: 'mccoy', count: [4, 5, 6, 7], contingent: 'redBoar' },
+        { id: 'cornermen', kind: 'guard', at: 'corner', count: [4, 5, 6, 7], units: ['spearman', 'levy', 'crossbowman'] },
+        { id: 'woodsmen', kind: 'stragglers', at: 'woods', groups: 2, count: 3 },
+      ],
+      pressure: { limit: 10, rest: [10, 18], mix: chase },
+      beats: [
+        alive('ride', ride),
+        { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
+        { id: 'sit', when: (c) => c.elapsed > 1 && ids.every((id) => queued(c, id)), actions: [lines.go] },
+        { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), actions: [lines.late] },
+        { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
+        { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
+        { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },
+        {
+          id: 'relief',
+          when: (c) => !coach(c) && c.elapsed > 1,
+          actions: [{ vehicle: 'bus', at: 'relief', yaw: 1.05, tag: 'second' }, lines.spare],
+        },
+      ],
+      nudge: () => [lines.idleOut, cue('bus/horn')],
+      // The bus is home. Or there is no bus left in the world, and somebody walked.
+      done: (c) => {
+        const bus = coach(c);
+        if (c.id !== 'out') return false;
+        if (bus) return Math.hypot(bus.position[0] - -420, bus.position[2] - 221) < 24 && !!c.near(bus.position, 70);
+        return c.elapsed > 4 && c.inside('lobby');
+      },
+    },
+    {
+      id: 'counted',
+      region: ['lobby'],
+      beacon: () => null,
+      quiet: true,
+      arrive: [
+        { director: false },
+        ...chase.map((e): Action => ({ group: e.id, pose: 'flee' })),
+        { group: 'director', pose: 'flee' },
+        { group: 'sent', pose: 'flee' },
+        { throttle: 'coach', enabled: false },
+        { throttle: 'second', enabled: false },
+        cue('bus/loop'),
+        cue('film/counted'),
+      ],
+      beats: [
+        { id: 'numbers', when: (c) => c.elapsed > 5, actions: [lines.last] },
+        { id: 'asleep', when: (c) => c.elapsed > 9.5, actions: [lines.one] },
+      ],
+      done: (c) => c.id === 'counted' && c.elapsed > 19,
     },
   ],
-  objectives: (
-    [
-      {
-        id: 'Open a way upstairs',
-        kind: 'interact',
-        area: 'desk',
-        start: [lines.split, send('climber', 'gallery', 2), send('looter', 'market')],
-        update(c) {
-          if (c.players.some((p) => p.carrying === 'porter-chair')) c.act({ goto: 'Bring chairs up the ramp' });
-        },
-        triggers: [{ used: 'short-ramp', actions: [{ goto: 'Bring chairs up the ramp' }] }],
-        next: 'Cover the main stair',
-      },
-      {
-        id: 'Bring chairs up the ramp',
-        kind: 'reach',
-        area: 'awning',
-        start: [send('hookman', 'dock'), send('climber', 'gallery', 2)],
-        finish: [
-          { person: 'porter-chair', mode: 'hide' },
-          { person: 'first-row', mode: 'hide' },
-          { signal: 'queue/chairs-board' },
-        ],
-        next: 'Release the ballroom doors',
-      },
-      crossing(
-        'Cover the main stair',
-        'link',
-        53,
-        [
-          at(6, send('porter', 'market'), send('looter', 'market')),
-          at(28, send('climber', 'office', 2), send('hookman', 'gallery')),
-        ],
-        'main-stair',
-      ),
-      {
-        id: 'Release the ballroom doors',
-        kind: 'interact',
-        area: 'ballroom',
-        checkpoint: true,
-        start: [
-          { person: 'porter-chair', mode: 'hide' },
-          { signal: 'ballroom/chairs-fold' },
-          { reward: 'heal', at: 'ballroom' },
-          { reward: 'ammo', at: 'ballroom' },
-        ],
-      },
-      crossing(
-        'Shepherd them past the bays',
-        'ramp',
-        68,
-        [
-          at(7, send('crossbowman', 'dock'), send('climber', 'stop', 1)),
-          at(25, { signal: 'garage/creak' }, send('siegeTower', 'wheels', 1, 'tower')),
-          // Follow the tower around the north end, clear of the retaining wall.
-          at(39, send('hookman', 'bend'), send('manAtArms', 'dock', 2)),
-          at(58, lines.below, { signal: 'garage/picks' }),
-        ],
-        'bays',
-      ),
-      {
-        id: 'Stop the sappers',
-        kind: 'script',
-        area: 'pit',
-        checkpoint: true,
-        start: [
-          send('sapper', 'feet', 2, 'miners'),
-          send('sapper', 'jack', 1, 'miners'),
-          send('engineer', 'switchback', 2),
-          { setProp: 'sprinkler', active: true },
-        ],
-        triggers: [at(16, { signal: 'garage/fuse' }), at(29, send('climber', 'ramp', 2))],
-        update(c) {
-          if (c.used('sprinkler') || (c.inside('pit') && !c.remaining('miners'))) {
-            c.act({ signal: 'garage/clear' });
-            c.act({ goto: 'Climb above the tower' });
-          } else if (c.elapsed >= 45) c.act({ goto: 'Divert the boarding line' });
-        },
-      },
-      {
-        id: 'Divert the boarding line',
-        kind: 'interact',
-        area: 'stop',
-        start: [
-          { signal: 'garage/ramp-lost' },
-          { blast: 'jack', radius: 5 },
-          send('siphoneer', 'cone'),
-          { reward: 'heal', at: 'awning' },
-        ],
-        finish: [{ signal: 'queue/walk-around' }],
-      },
-      {
-        id: 'Climb above the tower',
-        kind: 'reach',
-        area: 'high',
-        start: [{ setProp: 'sprinkler', active: false }, send('climber', 'top', 3), { signal: 'garage/ladders' }],
-      },
-      {
-        id: 'Break the siege tower',
-        kind: 'clear',
-        group: 'tower',
-        timeout: 61,
-        failTo: 'Drop the fire shutter',
-        next: 'Release the counterweight',
-        triggers: [
-          { used: 'wheel-stop', actions: [{ goto: 'Release the counterweight' }] },
-          at(12, send('climber', 'switchback', 2)),
-          at(40, send('hookman', 'top')),
-        ],
-        finish: [{ signal: 'tower/falls' }],
-      },
-      {
-        id: 'Drop the fire shutter',
-        kind: 'interact',
-        area: 'switchback',
-        start: [{ signal: 'tower/bridge-down' }, send('knight', 'high'), send('climber', 'top', 2)],
-      },
-      {
-        id: 'Release the counterweight',
-        kind: 'interact',
-        area: 'cable',
-        checkpoint: true,
-        start: [{ signal: 'garage/flood-line' }, { reward: 'heal', at: 'high' }, lines.water],
-        finish: [{ signal: 'garage/cable' }],
-      },
-      {
-        id: 'Get below the water',
-        kind: 'reach',
-        area: 'drain',
-        start: [{ signal: 'garage/trickle' }, send('engineer', 'drain', 2)],
-        triggers: [{ enter: 'counterweight', actions: [{ goto: 'Wind it backwards' }] }],
-      },
-      {
-        id: 'Unstick the drain',
-        kind: 'interact',
-        area: 'pit',
-        start: [{ signal: 'garage/grille' }, send('netter', 'feet')],
-        update(c){if(c.inside('pit'))c.counters['pit/empty']=1;},
-        finish: [{ signal: 'garage/surge' }],
-        next: 'Bring up the wheelchair',
-      },
-      {
-        id: 'Wind it backwards',
-        kind: 'interact',
-        area: 'winch',
-        start: [{ signal: 'garage/winch' }, send('hookman', 'cable')],
-        finish: [{ signal: 'garage/roll-back' }],
-      },
-      {
-        id: 'Bring up the wheelchair',
-        kind: 'script',
-        area: 'winch',
-        start: [{ signal: 'garage/stranded' }, { reward: 'ammo', at: 'counterweight' }],
-        triggers:[at(12,send('crossbowman','upperRamp')),at(34,send('hookman','top'))],
-        update(c) {
-          // Pulling the grille at the bottom restores the lift. Bypassing
-          // it leaves the rescuers winding by hand on the upper deck.
-          const drained=c.counters['pit/empty']===1;
-          shepherd(c,'winch',drained?56:82,'Cover the last crossing');
-        },
-      },
-      {
-        ...crossing(
-          'Cover the last crossing',
-          'terrace',
-          76,
-          [
-            at(10, send('sapper', 'service'), send('crossbowman', 'ramp')),
-            at(28, send('climber', 'cone', 2), send('hookman', 'office')),
-            at(53, send('porter', 'stop'), send('looter', 'stop', 1)),
-          ],
-          'jackson',
-        ),
-        checkpoint: true,
-        start: [
-          { signal: 'queue/jackson' },
-          { reward: 'heal', at: 'ramp' },
-          { reward: 'ammo', at: 'terrace' },
-        ],
-      },
-      {
-        id: 'Find the missing student',
-        kind: 'reach',
-        area: 'bowl',
-        start: [
-          lines.count,
-          { person: 'late', kind: 'student', at: 'bowl', hideAt: 'doors' },
-          { signal: 'queue/empty-chair' },
-        ],
-        finish: [lines.last, { person: 'late', mode: 'follow' }],
-      },
-      {
-        id: 'Bring her to the bus',
-        kind: 'reach',
-        area: 'box',
-        start: [send('netter', 'market'), send('manAtArms', 'link', 3)],
-        finish: [{ person: 'late', mode: 'hide' }, { signal: 'queue/ramp-folds' }, { reward: 'repair', at: 'doors' }],
-      },
-      {
-        id: 'Drive out of the loop',
-        kind: 'chase',
-        area: 'safe',
-        checkpoint: true,
-        vehicle: 'coach',
-        failTo: 'Transfer at the bend',
-        next: 'complete',
-        triggers: departure,
-        finish: [{ signal: 'bus/loop' }],
-      },
-      {
-        id: 'Transfer at the bend',
-        kind: 'reach',
-        area: 'relief',
-        start: [
-          lines.spare,
-          { vehicle: 'bus', at: 'relief', yaw: 1.98, tag: 'second' },
-          { signal: 'queue/transfer' },
-          { reward: 'heal', at: 'bend' },
-        ],
-      },
-      {
-        id: 'Take the relief bus',
-        kind: 'chase',
-        area: 'safe',
-        vehicle: 'second',
-        checkpoint: true,
-        triggers: departure,
-        finish: [{ signal: 'bus/relief' }],
-      },
-    ] satisfies Objective[]
-  )
-    .map(approach)
-    .map(watchExits),
 } satisfies Mission;

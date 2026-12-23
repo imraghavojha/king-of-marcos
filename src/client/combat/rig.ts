@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { SIGNATURES } from './signatures.ts';
+import { kickCurve, SIGNATURES } from './signatures.ts';
 import { TICK_RATE, WEAPONS } from '../../shared/constants.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import type { PlayerState, Vec3, WeaponId } from '../../shared/types.ts';
@@ -10,6 +10,7 @@ import { eventSeed, type Effects, type EventOf } from './effects.ts';
 
 const clamp=T.MathUtils.clamp;
 const unit=(x:number)=>clamp(x,0,1);
+const isThrown=(w:WeaponId)=>w==='propane'||w==='grenade'||w==='dynamite'||w==='firework';
 
 export class Rig {
   readonly root=new T.Group();
@@ -24,6 +25,14 @@ export class Rig {
   private insertions=1;
   private seed=0;
   private eject=-1;
+  /** Shots whose fire has not been drawn yet. It waits until the gun is where this frame puts it. */
+  private readonly fired:EventOf<'shot'>[]=[];
+  /** What is left of earlier kicks when the next one lands. */
+  private carried=0;
+  private lift=0;
+  /** Barrel heat, 0 to 1. A hot barrel smokes after the last shot. */
+  private heat=0;
+  private wisp=0;
   private readonly v=new T.Vector3();
   private readonly right=new T.Vector3();
   private readonly pos: Vec3=[0,0,0];
@@ -52,24 +61,58 @@ export class Rig {
 
   shot(e:EventOf<'shot'>, fx:Effects) {
     this.equip(e.weapon);
+    const feel=SIGNATURES[e.weapon];
+    this.carried=Math.min(1.1,(1+this.carried)*Math.max(0,kickCurve(this.age,feel.recovery)));
     this.age=0;
     this.seed=eventSeed(e.seed);
     ++this.rounds;
     const w=e.weapon;
     this.eject=SIGNATURES[w].eject;
-    this.models[w].getObjectByName('muzzle')!.getWorldPosition(this.v).toArray(this.pos);
-    fx.shot(e,this.pos);
+    if(feel.flash)this.heat=Math.min(1,this.heat+.045+feel.flash*.13);
+    fx.report(e);
+    this.fired.push(e);
+    // The hands read the gun before combat's own update. Moving it now puts the kick of gun, hands and camera in one frame.
+    this.recoil(0);
+  }
+
+  /** Gun in the hands `t` seconds after the shot. */
+  private recoil(t:number) {
+    const w=this.weapon,feel=SIGNATURES[w],lift=this.lift;
+    const phase=t/feel.recovery,kick=kickCurve(t,feel.recovery)*(1+this.carried);
+    const swing=Math.sin(Math.PI*unit(phase));
+    const slash=w==='knife'?swing:w==='poleaxe'?1.28*swing:0;
+    const side=w==='poleaxe'?-1:1;
+    const toss=isThrown(w)?swing:0;
+    const roll=feel.roll*kick*(w==='beltFed' && this.rounds%2?-1:1);
+    this.root.rotation.set(feel.rise*kick+.37*lift-.56*slash-.38*toss,-.18*lift+side*slash+.31*toss,
+      .58*lift-.47*side*slash+roll);
+    this.root.position.set(roll*.12,-.089*lift-.075*toss,feel.push*kick-.28*slash-.14*toss);
+  }
+
+  /** Fire leaves the muzzle where it is drawn this frame, and moves along with whoever holds the gun. */
+  private blaze(p:PlayerState,dt:number,fx:Effects) {
+    const {weapon:w,fired}=this, muzzle=this.models[w].getObjectByName('muzzle')!;
+    if(this.wisp>0)this.wisp-=dt;
+    this.heat=Math.max(0,this.heat-dt*(this.age>.25?.2:.02));
+    const smoking=this.heat>.16&&this.age>.12&&this.wisp<=0;
+    if(!fired.length&&!smoking)return;
+    muzzle.updateWorldMatrix(true,false);
+    this.v.setFromMatrixPosition(muzzle.matrixWorld).toArray(this.pos);
+    for(const e of fired)if(e.weapon===w)fx.blaze(e,this.pos,false,p.velocity);
+    fired.length=0;
+    if(smoking){this.wisp=.07;fx.wisp(this.pos,this.heat,p.velocity);}
   }
 
   private case(fx:Effects, offset:number) {
     const w=this.weapon;
     this.models[w].getObjectByName('port')!.getWorldPosition(this.v).toArray(this.pos);
     this.right.set(1,0,0).applyQuaternion(this.parent.quaternion);
-    fx.debris.casing(this.pos,this.right,this.seed+offset,w);
+    fx.debris.casing(this.pos,this.right,this.seed+offset,w,this.v.set(0,0,-1).applyQuaternion(this.parent.quaternion));
   }
 
   reset(){
-    this.search=this.reload=this.rounds=this.seed=0;
+    this.search=this.reload=this.rounds=this.seed=this.lift=this.heat=this.wisp=this.carried=0;
+    this.fired.length=0;
     this.age=10;this.eject=-1;this.mount=undefined;
     this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);
     this.hide();
@@ -85,8 +128,8 @@ export class Rig {
       this.search=this.mountSearchPeriod;
     }
     // In a vehicle the characters module says when a passenger has the gun out.
-    group.visible=p.stance!=='dead' && (p.vehicle===null || !!this.mount?.userData.armed);
-    if (!group.visible) return;
+    group.visible=p.stance!=='dead' && !this.mount?.userData.hidden && !this.mount?.userData.empty && (p.vehicle===null || !!this.mount?.userData.armed);
+    if (!group.visible) { this.fired.length=0; return; }
     if (this.mount) {
       this.mount.getWorldPosition(group.position);
       this.mount.getWorldQuaternion(group.quaternion);
@@ -105,7 +148,7 @@ export class Rig {
       }
     }
     const t=this.age;
-    const thrown=w==='propane'||w==='grenade'||w==='dynamite'||w==='firework';
+    const thrown=isThrown(w);
     model.visible=!thrown || t>.48;
     this.age+=dt;
     if (this.eject>=0 && this.age>=this.eject) { this.case(fx,0); this.eject=-1; }
@@ -125,28 +168,20 @@ export class Rig {
       }
     } else this.reload=0;
     const lift=open-chamber, removal=open-insert;
-    const feel=SIGNATURES[w];
-    const phase=t/feel.recovery;
-    const kick=(1-Math.exp(-20*(phase+.04)))*Math.exp(-3.4*phase)*Math.max(0,Math.cos(Math.min(Math.PI/2,phase*2.4)));
-    const travel=Math.sin(Math.PI*unit(t/.107));
+    this.lift=lift;
+    this.recoil(t);
+    // Slides and bolts are already back on the frame of the shot. Nothing that quick can be seen starting.
+    const travel=t<.03?1:Math.max(0,1-(t-.03)/.055);
     const handCycle=Math.sin(Math.PI*unit((t-.11)/Math.min(.59,46/spec.rpm)));
     const rack=Math.sin(Math.PI*chamber);
-    const punch=spec.recoil[0][1]*kick;
-    const swing=Math.sin(Math.PI*unit(phase));
-    const slash=w==='knife'?swing:w==='poleaxe'?1.28*swing:0;
-    const side=w==='poleaxe'?-1:1;
-    const toss=thrown?swing:0;
-    const roll=feel.roll*punch*(w==='beltFed' && this.rounds%2?-1:1);
-    this.root.rotation.set(punch*feel.rise+.37*lift-.56*slash-.38*toss,-.18*lift+side*slash+.31*toss,
-      .58*lift-.47*side*slash+roll);
-    this.root.position.set(roll*.12,-.089*lift-.075*toss,punch*feel.push-.28*slash-.14*toss);
     const shell=model.getObjectByName('shell');
     if (shell) {
       shell.visible=insert>0 && insert<1;
       shell.position.set(-.044*(1-insert),.036-.16*(1-insert),.08*(1-insert));
     }
     const slide=model.getObjectByName('slide');
-    if (slide) slide.position.z=.031*(travel+rack);
+    // Locked open on an empty magazine.
+    if (slide) slide.position.z=.04*Math.min(1,Math.max(travel+rack,p.ammo===0&&insert<1?1:0));
     const bolt=model.getObjectByName('bolt');
     if (bolt) {
       const hand=w==='huntingRifle'||w==='fiftyCal'||w==='pumpShotgun'||w==='leverAction';
@@ -173,5 +208,6 @@ export class Rig {
     if (mag) mag.position.set(-.037*removal,-.31*removal,.036*removal);
     const belt=model.getObjectByName('belt');
     if (belt) { belt.position.x=.013*travel; belt.position.y=.043*lift; belt.visible=removal<.64; }
+    this.blaze(p,dt,fx);
   }
 }

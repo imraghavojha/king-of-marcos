@@ -1,0 +1,282 @@
+import './lab.css';
+import type * as THREE from 'three/webgpu';
+import { WEAPONS, WEATHERS, TICK_DT } from '../../shared/constants.ts';
+import type { InputFrame, SessionConfig, SimEvent, Snapshot, WeaponId, WeatherId } from '../../shared/types.ts';
+import { acts, actOf, type Inside } from '../../lab/adapter.ts';
+import { settle, Tape, type Command, type Recipe, type Recording } from '../../lab/session.ts';
+import type { ClientContext, ClientModule } from '../core/context.ts';
+import type { Input } from '../core/input.ts';
+import type { Level } from '../core/level.ts';
+import type { Broken, SoloTransport } from '../core/solo.ts';
+import type { FromLab, ToLab } from './worker.ts';
+import { Panel } from './panel.ts';
+import { picture, reports } from './report.ts';
+
+declare const __SIM_BUILD__: string;
+export let BUILD = typeof __SIM_BUILD__ === 'string' ? __SIM_BUILD__ : 'unknown';
+
+interface View { yaw: number; pitch: number }
+export interface Running { ctx: ClientContext; modules: ClientModule[]; input: Input; view: View }
+
+/** Everything the lab adds to the game loop. The game calls these and knows nothing else about it. */
+export async function openLab(params: URLSearchParams, ui: HTMLElement) {
+  // While files are being edited the number has to be asked for each time.
+  if (import.meta.env.DEV) BUILD = await fetch('/lab/build').then((r) => r.text(), () => BUILD);
+  const id = params.get('report');
+  if (id && !/^[\w-]{4,80}$/.test(id)) throw new Error('Bad report name');
+  const replay = id ? await reports.recording(id) : null;
+  return new Lab(params, ui, replay);
+}
+
+export class Lab {
+  readonly replay: Recording | null;
+  readonly params: URLSearchParams;
+  recipe!: Recipe;
+  level: Level | null = null;
+  game: Running | null = null;
+  speed = 1;
+  /** Steps to take while stopped. */
+  steps = 0;
+  flying = false;
+  /** The screen's own count of steps since the act began. */
+  tick = 0;
+  shownTick = 0;
+  apart: number | null = null;
+  inside: Inside | null = null;
+  frames: { every: number; cpu: number }[] = [];
+  events: { tick: number; event: SimEvent }[] = [];
+  readonly toggles = { god: false, ammo: false, freeze: false };
+  private ui: HTMLElement;
+  private worker!: Worker;
+  private tape: Tape | null = null;
+  private panel: Panel | null = null;
+  private waitFor: ((m: Extract<FromLab, { type: 'report' }>) => void) | null = null;
+  private wantPicture: ((picture: string | null) => void) | null = null;
+  private kept: [number, number] = [0, 0];
+  private fly = { at: [0, 0, 0] as [number, number, number], keys: new Set<string>() };
+  private note: HTMLElement;
+
+  constructor(params: URLSearchParams, ui: HTMLElement, replay: Recording | null) {
+    this.params = params; this.ui = ui; this.replay = replay;
+    this.note = document.createElement('div');
+    this.note.className = 'lab-say';
+    this.note.textContent = 'Loading';
+    ui.append(this.note);
+  }
+
+  get campaign() { return this.replay?.recipe.campaign; }
+  /** Watching a recording that has not reached its end. */
+  get watching() { return !!this.tape; }
+  get over() { return !!this.tape && this.tick >= this.tape.length; }
+
+  async transport(config: SessionConfig, level: Level | null): Promise<SoloTransport> {
+    const { params, replay } = this, number = (key: string) => (params.has(key) && Number.isFinite(Number(params.get(key))) ? Number(params.get(key)) : undefined);
+    const weapons = params.get('weapons')?.split(',').filter((w): w is WeaponId => (WEAPONS as readonly string[]).includes(w));
+    const weather = params.get('weather') as WeatherId | null;
+    this.level = level;
+    this.recipe = replay?.recipe ?? {
+      mission: config.mission, seed: number('seed') ?? 1, players: config.players,
+      ...(params.get('act') && { act: params.get('act')! }), ...(weapons?.length && { weapons }),
+      ...(number('hour') !== undefined && { hour: number('hour') }), ...(number('soldiers') !== undefined && { soldiers: number('soldiers') }),
+      ...(weather && WEATHERS.includes(weather) && { weather }),
+    };
+    // The hands and the belt on screen count the same guns as the simulation.
+    if (level && this.recipe.weapons?.length) level.mission = { ...level.mission, weapons: this.recipe.weapons };
+    let from = 0;
+    if (replay) {
+      this.tape = Tape.unpack(replay.inputs, replay.recipe.players.length);
+      from = Math.max(0, Math.min(replay.ticks - 1, number('from') !== undefined ? number('from')! * 30 : replay.ticks - 300));
+      this.tick = this.shownTick = from;
+    }
+    const worker = (this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
+    let onSnapshot = (_: Snapshot) => {}, onEvents = (_: SimEvent[]) => {}, onReset = (_: Broken) => {};
+    await new Promise<void>((resolve, reject) => {
+      worker.onerror = (e) => { this.say(`The simulation stopped: ${e.message}`); reject(new Error(e.message)); };
+      worker.onmessage = ({ data }: MessageEvent<FromLab>) => {
+        if (data.type === 'ready') resolve();
+        else if (data.type === 'failed') { console.error('Simulation failed:', data.message); this.say(`The simulation stopped: ${data.message.split('\n')[0]}`); reject(new Error(data.message)); }
+        else if (data.type === 'loading') this.say(`Playing up to the moment  ${Math.round(data.done * 100)}%`);
+        else if (data.type === 'inside') this.inside = data.inside;
+        else if (data.type === 'report') { this.waitFor?.(data); this.waitFor = null; }
+        else {
+          this.shownTick = data.tick; this.apart = data.apart;
+          if (data.broken) onReset(data.broken);
+          onSnapshot(data.snapshot);
+          for (const event of data.events) this.events.push({ tick: data.tick, event });
+          if (this.events.length > 400) this.events.splice(0, this.events.length - 400);
+          if (data.events.length) onEvents(data.events);
+        }
+      };
+      this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
+    });
+    return {
+      playerId: this.recipe.players[0].id, latencyMs: 0,
+      send: (frame) => this.post({ type: 'input', frame, look: this.game ? [this.game.view.yaw, this.game.view.pitch] : [frame.yaw, frame.pitch] }),
+      onSnapshot(listener) { onSnapshot = listener; }, onEvents(listener) { onEvents = listener; }, onReset(listener) { onReset = listener; },
+      close() { worker.terminate(); },
+    };
+  }
+
+  post(message: ToLab) { this.worker.postMessage(message); }
+  command(command: Command) { this.post({ type: 'command', command }); }
+  say(text: string, seconds = 0) {
+    this.note.textContent = text;
+    if (seconds) setTimeout(() => { if (this.note.textContent === text) this.note.textContent = ''; }, seconds * 1000);
+  }
+
+  // ---- Called by the game loop ----
+
+  /** How fast time runs. The first step always happens, so that there is a picture. */
+  rate() {
+    if (!this.game?.ctx.snapshot) return 1;
+    if (this.steps > 0) return -1;
+    return this.speed;
+  }
+  /** Seconds of play to add for a frame that took `passed`. */
+  time(passed: number) {
+    const rate = this.rate();
+    if (rate >= 0) return passed * rate;
+    this.steps--;
+    return TICK_DT;
+  }
+  /** The input that counts: the recorded one while watching, nothing while flying. */
+  frame(frame: InputFrame): InputFrame {
+    const { tape } = this;
+    this.tick++;
+    if (tape && this.tick <= tape.length) {
+      const f = { ...tape.frame(this.tick - 1, 0), seq: frame.seq };
+      if (this.tick === tape.length) this.finished();
+      return f;
+    }
+    return settle(this.flying ? { ...frame, moveX: 0, moveY: 0, buttons: 0 } : frame);
+  }
+  /** Before the camera: while watching it looks where the player looked. */
+  look(view: View, alpha: number) {
+    const { tape } = this;
+    if (!tape || this.flying || !this.tick) return;
+    const [a, b] = tape.look(Math.max(0, Math.min(tape.length, this.tick) - 2)), [c, d] = tape.look(Math.min(tape.length, this.tick) - 1);
+    view.yaw = a + (c - a) * alpha; view.pitch = b + (d - b) * alpha;
+  }
+  camera(camera: THREE.PerspectiveCamera, dt: number) {
+    if (!this.flying || !this.game) return;
+    const { view } = this.game, { at, keys } = this.fly, on = (k: string) => (keys.has(k) ? 1 : 0), step = dt * (keys.has('ShiftLeft') ? 40 : 9);
+    const x = on('KeyD') - on('KeyA'), z = on('KeyS') - on('KeyW'), y = on('Space') - on('KeyC'), c = Math.cos(view.yaw), s = Math.sin(view.yaw), flat = Math.cos(view.pitch);
+    at[0] += (x * c + z * s * flat) * step; at[1] += (y - z * Math.sin(view.pitch)) * step; at[2] += (-x * s + z * c * flat) * step;
+    camera.position.fromArray(at);
+    camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ');
+    camera.updateMatrixWorld();
+  }
+  /** Right after drawing. */
+  drawn(every: number, cpu: number) {
+    if (this.wantPicture) { this.wantPicture(picture(this.game!.ctx.renderer.domElement as HTMLCanvasElement)); this.wantPicture = null; }
+    this.frames.push({ every, cpu });
+    if (this.frames.length > 900) this.frames.splice(0, 300);
+    this.panel?.draw();
+  }
+
+  /** The game is ready. A person starts it with a click, a recording starts by itself. */
+  start(game: Running) {
+    this.game = game;
+    this.panel = new Panel(this, this.ui);
+    window.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      this.fly.keys.add(e.code);
+      if (e.code === 'F8' && !e.repeat) { e.preventDefault(); void this.report(); }
+      else if (e.code === 'KeyL' && !e.repeat) this.panel!.toggle();
+      else if (e.code === 'KeyP' && !e.repeat) this.pace(this.speed ? 0 : 1);
+      else if (e.code === 'Period') this.step();
+    });
+    window.addEventListener('keyup', (e) => this.fly.keys.delete(e.code));
+    window.addEventListener('blur', () => this.fly.keys.clear());
+    if (this.replay) {
+      if (this.replay.build !== BUILD) this.say('Recorded on another build. It may play out differently.');
+      else this.say('');
+      return;
+    }
+    if (navigator.webdriver || this.params.has('go')) { this.say(''); return; }
+    this.speed = 0;
+    this.say('Click to start.  L opens the lab.  F8 reports a problem.');
+    const go = () => { if (!document.pointerLockElement) return; document.removeEventListener('pointerlockchange', go); this.speed = 1; this.say(''); };
+    document.addEventListener('pointerlockchange', go);
+  }
+
+  // ---- What the panel and the keys do ----
+
+  pace(speed: number) { this.speed = speed; this.panel?.refresh(); }
+  step() { this.speed = 0; this.steps++; this.panel?.refresh(); }
+  toggle(what: keyof Lab['toggles']) {
+    if (this.watching) return;
+    this.toggles[what] = !this.toggles[what];
+    this.command({ do: what, on: this.toggles[what] });
+  }
+  setFly(on: boolean) {
+    const { view, ctx } = this.game!;
+    this.flying = on;
+    if (on) { this.kept = [view.yaw, view.pitch]; this.fly.at = ctx.camera.position.toArray(); } else [view.yaw, view.pitch] = this.kept;
+  }
+  /** The point in the middle of the picture. */
+  aim(): [number, number, number] | null {
+    const { ctx } = this.game!, e = ctx.camera.matrixWorld.elements;
+    const hit = ctx.world.raycast(ctx.camera.position.toArray(), [-e[8], -e[9], -e[10]], 400);
+    if (!hit) { this.say('Nothing to stand on there.', 2); return null; }
+    return [hit.point[0] + hit.normal[0] * 0.6, hit.point[1] + 0.05, hit.point[2] + hit.normal[2] * 0.6];
+  }
+  /** Builds the act again from nothing. The recording begins again with it. */
+  again(act = this.recipe.act) {
+    const { act: _, ...rest } = this.recipe;
+    this.recipe = { ...rest, ...(act && { act }) };
+    this.tape = null; this.tick = 0; this.events = [];
+    this.toggles.god = this.toggles.ammo = this.toggles.freeze = false;
+    this.post({ type: 'again', recipe: this.recipe });
+    if (!this.speed) this.steps++;
+    this.panel?.refresh();
+  }
+  next() {
+    const list = this.level ? acts(this.level.mission) : [], now = this.game?.ctx.snapshot ? actOf(this.game.ctx.snapshot) : '';
+    const at = list.findIndex((a) => a.id === now);
+    if (at + 1 < list.length) this.again(list[at + 1].id); else this.say('This is the last act.', 2);
+  }
+  /** From here the person plays, with everything as it was. */
+  takeOver() {
+    this.tape = null;
+    this.post({ type: 'live' });
+    this.speed = 1;
+    this.say('');
+    void this.game!.input.capture();
+    this.panel?.refresh();
+  }
+  private finished() {
+    this.speed = 0;
+    // The last answer from the worker says whether it matched all the way.
+    setTimeout(() => { this.say(this.apart === null ? 'The moment. Identical to the recording.' : `Different from the recording since ${(this.apart / 30).toFixed(0)} s.${this.replay!.build === BUILD ? '' : ' It was made on another build.'}`); this.panel?.refresh(); }, 120);
+  }
+
+  async report() {
+    const { ctx } = this.game!, speed = this.speed, me = ctx.snapshot?.players[0];
+    if (this.waitFor) return;
+    this.speed = 0;
+    const image = new Promise<string | null>((resolve) => { this.wantPicture = resolve; });
+    const state = new Promise<Extract<FromLab, { type: 'report' }>>((resolve) => { this.waitFor = resolve; });
+    this.post({ type: 'report', build: BUILD });
+    const line = document.createElement('div'), input = document.createElement('input');
+    line.className = 'lab-line';
+    Object.assign(input, { type: 'text', maxLength: 300, placeholder: 'What is wrong? Enter saves.', autocomplete: 'off', spellcheck: false });
+    line.append(input);
+    this.ui.append(line);
+    document.exitPointerLock();
+    input.focus();
+    // Saved before anything is typed. Closing the tab now loses nothing.
+    const saved = (async () => {
+      const [shot, { recording, snapshot }] = await Promise.all([image, state]), every = this.frames.slice(-600).map((f) => f.every), sorted = [...every].sort((a, b) => a - b);
+      return reports.save({
+        meta: { by: 'person', mission: this.recipe.mission, act: actOf(snapshot), note: '', ticks: recording.ticks, build: BUILD, at: me ? me.position.map((v) => +v.toFixed(2)) : [], tier: ctx.tier, size: `${innerWidth}x${innerHeight}`, p95: +(sorted[Math.floor(sorted.length * 0.95)] ?? 0).toFixed(1) },
+        recording, picture: shot, state: { snapshot, frames: this.frames.slice(-600).map((f) => +f.every.toFixed(1)), events: this.events },
+      });
+    })();
+    const text = await new Promise<string>((resolve) => { input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') resolve(input.value.trim()); else if (e.key === 'Escape') resolve(''); }; });
+    line.remove();
+    try { const { id } = await saved; if (text) await reports.note(id, text); this.say('Saved. It is in the lab.', 3); } catch (error) { console.error(error); this.say(`Not saved: ${error instanceof Error ? error.message : error}`); }
+    this.speed = speed;
+    if (!this.replay && speed) void this.game!.input.capture();
+  }
+}

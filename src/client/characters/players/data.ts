@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { AssetStore } from '../../core/context.ts';
+import { releasePixels } from '../../world/texture-array.ts';
 import type { CharacterId } from '../../../shared/types.ts';
 
 // Bone order: the army's 40 shared bones, then ours. See tools/characters/army/SKELETON.md and tools/characters/players/base.py.
@@ -7,9 +8,9 @@ export const B = {
   pelvis: 0, spine1: 1, spine2: 2, chest: 3, neck: 4, head: 5, clavL: 6, upperarmL: 7, forearmL: 8, handL: 9, fingAL: 10, fingBL: 11, thumbL: 12,
   clavR: 13, upperarmR: 14, forearmR: 15, handR: 16, fingAR: 17, fingBR: 18, thumbR: 19, thighL: 20, calfL: 21, footL: 22, toeL: 23,
   thighR: 24, calfR: 25, footR: 26, toeR: 27, eyeL: 28, eyeR: 29, propR: 30, propL: 31,
-  indexAL: 40, indexBL: 41, thumb2L: 42, indexAR: 43, indexBR: 44, thumb2R: 45, twistL: 46, twistR: 47, pack: 48, hood: 49, holster: 50, tail: 51, skirtF: 32, skirtB: 33, skirtL: 34, skirtR: 35,
+  indexAL: 40, indexBL: 41, thumb2L: 42, indexAR: 43, indexBR: 44, thumb2R: 45, twistL: 46, twistR: 47, pack: 48, hood: 49, holster: 50, tail: 51, rootarmL: 63, rootarmR: 75, skirtF: 32, skirtB: 33, skirtL: 34, skirtR: 35,
 } as const;
-export const BONES = 52, STORED = 28, FRAME = 116;
+export const BONES = 76, STORED = 28, FRAME = 116;
 
 export interface Clip { name: string; start: number; count: number; loop: boolean; hold?: boolean; seconds: number; stride: number; layer: 'legs' | 'full'; hit?: number }
 export interface Motion {
@@ -20,7 +21,31 @@ export interface Motion {
 /** One drawable material's worth of a character: shared attributes and, per level and group, a range of indices. */
 export interface Kind { name: 'cloth' | 'skin' | 'hair' | 'glass'; geometry: THREE.BufferGeometry; levels: Uint32Array[][] }
 export interface Person { groups: string[]; kinds: Kind[]; hair: THREE.Texture }
-export interface Shared { motion: Motion; skin: THREE.Texture; detail: THREE.DataArrayTexture; folds: THREE.Texture; print: THREE.Texture }
+/** Finger bones of the left hand in the order a grip stores them. The right hand's are twelve further on, except the first ones. */
+export const FINGERS = {
+  L: [40, 41, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 12, 42, 53], R: [43, 44, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 19, 45, 65],
+} as const;
+const JOINTS = ['indexA', 'indexB', 'indexC', 'midA', 'midB', 'midC', 'ringA', 'ringB', 'ringC', 'pinkA', 'pinkB', 'pinkC', 'thumb', 'thumb2', 'thumb3'];
+/** One hand on one weapon, in the weapon's frame: turn of the hand, place of the wrist, turn of every finger bone. */
+export interface Grasp { q: Float32Array; p: Float32Array; fingers: Float32Array }
+export interface Grip { main: Record<'L' | 'R', Grasp>; support: Record<'L' | 'R', Grasp> | null; /** Forefinger on the trigger: three bones. */ trigger: Record<'L' | 'R', Float32Array> | null }
+interface StoredHand { q: number[]; p: number[]; fingers: Record<string, number[]> }
+type StoredGrips = Record<string, { main: StoredHand; support?: StoredHand; trigger?: Record<string, number[]> }>;
+
+export function grips(stored: StoredGrips): Record<string, Grip> {
+  // The solver holds every weapon right-handed. The other hand is the mirror image.
+  const both = (h: StoredHand, own: 'L' | 'R'): Record<'L' | 'R', Grasp> => {
+    const flat = Float32Array.from(JOINTS.flatMap((j) => h.fingers[j + own] ?? [0, 0, 0, 1])), as = { q: Float32Array.from(h.q), p: Float32Array.from(h.p), fingers: flat };
+    const flip = (q: Float32Array) => q.map((v, i) => (i % 4 === 1 || i % 4 === 2 ? -v : v)), other = { q: flip(as.q), p: as.p.map((v, i) => (i ? v : -v)), fingers: flip(flat) };
+    return own === 'R' ? { R: as, L: other } : { L: as, R: other };
+  };
+  return Object.fromEntries(Object.entries(stored).map(([id, g]) => {
+    const t = g.trigger ? Float32Array.from(JOINTS.slice(0, 3).flatMap((j) => g.trigger![`${j}R`])) : null;
+    return [id, { main: both(g.main, 'R'), support: g.support ? both(g.support, 'L') : null, trigger: t && { R: t, L: t.map((v, i) => (i % 4 === 1 || i % 4 === 2 ? -v : v)) } }];
+  }));
+}
+
+export interface Shared { grips: Record<string, Grip>; motion: Motion; skin: THREE.Texture; detail: THREE.DataArrayTexture; folds: THREE.Texture; print: THREE.Texture }
 
 const PATH = 'characters/players';
 
@@ -35,6 +60,7 @@ async function picture(assets: AssetStore, name: string): Promise<ImageBitmap> {
 }
 async function flat(assets: AssetStore, name: string, repeat = false): Promise<THREE.Texture> {
   const texture = new THREE.Texture(await picture(assets, name));
+  releasePixels(texture);
   texture.flipY = false; texture.anisotropy = 4; texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter;
   if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.name = `players ${name}`; texture.needsUpdate = true;
@@ -47,6 +73,8 @@ async function stack(assets: AssetStore, name: string): Promise<THREE.DataArrayT
   context.drawImage(image, 0, 0);
   const size = image.width, texture = new THREE.DataArrayTexture(new Uint8Array(context.getImageData(0, 0, size, image.height).data.buffer), size, size, image.height / size);
   image.close();
+  context.canvas.width = context.canvas.height = 0;
+  releasePixels(texture);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 4; texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
   texture.name = `players ${name}`; texture.needsUpdate = true;
   return texture;
@@ -54,16 +82,19 @@ async function stack(assets: AssetStore, name: string): Promise<THREE.DataArrayT
 
 export async function loadShared(assets: AssetStore): Promise<Shared> {
   await assets.ensure('characters');
-  const [info, frames, skin, detail, folds, print] = await Promise.all([
+  const [info, frames, skin, detail, folds, print, held] = await Promise.all([
     assets.json<{ parents: number[]; rest: number[][]; tips: Motion['tips']; clips: Clip[] }>(`${PATH}/motion.json`), assets.buffer(`${PATH}/motion.bin`),
-    flat(assets, 'skin.webp'), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'),
+    flat(assets, 'skin.webp'), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'), assets.json<StoredGrips>(`${PATH}/grips.json`),
   ]);
-  return { motion: { frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, detail, folds, print };
+  return { grips: grips(held), motion: { frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, detail, folds, print };
 }
 
 type Stored = { name: Kind['name']; vertices: number; position: number; normal: number; uv: number; skinIndex: number; skinWeight: number; color: number; extra: number; morphs: number; morph: number; slope: number; levels: [number, number][][] };
 export async function loadPerson(assets: AssetStore, id: CharacterId): Promise<Person> {
-  const [info, blob, hair] = await Promise.all([assets.json<{ groups: string[]; morphRange: number; slopeRange: number; kinds: Stored[] }>(`${PATH}/${id}.json`), assets.buffer(`${PATH}/${id}.bin.gz`).then(unzip), flat(assets, `hair_${id}.webp`)]);
+  const [info, blob, hair] = await Promise.all([assets.json<{ bones?: number; bytes?: number; groups: string[]; morphRange: number; slopeRange: number; kinds: Stored[] }>(`${PATH}/${id}.json`), assets.buffer(`${PATH}/${id}.bin.gz`).then(unzip), flat(assets, `hair_${id}.webp`)]);
+  // A body made for another skeleton is drawn in loose pieces. Better none than that, and a message that says why.
+  if (info.bones !== BONES) throw new Error(`${id} was packed for ${info.bones ?? 'an older set of'} bones and the code has ${BONES}. Run tools/characters/players/build.sh ${id}, or reload.`);
+  if (info.bytes !== undefined && info.bytes !== blob.byteLength) throw new Error(`${id}.json and ${id}.bin.gz are from different builds. Reload the page.`);
   const kinds = info.kinds.map((k): Kind => {
     const g = new THREE.BufferGeometry(), n = k.vertices;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(blob, k.position, n * 3), 3));

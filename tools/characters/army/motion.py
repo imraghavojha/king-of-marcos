@@ -4,6 +4,7 @@ Gaits come from CMU motion capture, cut to one clean cycle with the feet locked 
 targets for hips, spine, feet, weapon and shield, and solved with inverse kinematics so hands never leave what they hold.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,11 +18,15 @@ ANKLE = REST[FL][1]
 
 
 def add(name, poses, loop=False, stride=0.0, seconds=None, **info):
+    CLIPS.append(dict(name=name, poses=poses, loop=loop, stride=round(float(stride), 3), seconds=round(seconds if seconds else len(poses) / FPS, 3), **label(info)))
+
+
+def label(info):
     if "unit" in info:  # Specialists get a class of their own, so nobody else picks their moves by accident.
         info["stance"] = info.get("cls", "free")
         if info["stance"] in ("pole", "aim", "onehand", "free", "shield"):
             info["cls"] = info["unit"]
-    CLIPS.append(dict(name=name, poses=poses, loop=loop, stride=round(float(stride), 3), seconds=round(seconds if seconds else len(poses) / FPS, 3), **info))
+    return info
 
 
 def heading(d):
@@ -99,7 +104,7 @@ def lock(out, travel):
 # ---------------------------------------------------------------- keyed poses
 
 SHOULDERS = np.array([0, 1.42, -0.02])
-STAND = dict(root=(0, 0, 0), hips=(0, 0, 0), spine=(0, 0, 0), head=(0, 0, 0), lf=(-0.13, 0.0, 12, 0, 0), rf=(0.13, 0.02, -14, 0, 0), rp=(0.27, -0.42, -0.14), rd=(-0.15, 0.55, -0.8), lp=(-0.27, -0.45, -0.1), ld=(0.15, 0.5, -0.8), sc=(-0.24, -0.22, -0.3), sf=(-0.5, 0, -1), su=(0, 1, 0), slide=0.45, rg=1.0, lg=0.6, re=(0.6, -0.75, 0.35), le=(-0.6, -0.75, 0.35))
+STAND = dict(root=(0, 0, 0), hips=(0, 0, 0), spine=(0, 0, 0), head=(0, 0, 0), lf=(-0.13, 0.0, 12, 0, 0), rf=(0.13, 0.02, -14, 0, 0), rp=(0.27, -0.42, -0.14), rd=(-0.15, 0.55, -0.8), lp=(-0.27, -0.45, -0.1), ld=(0.15, 0.5, -0.8), sc=(-0.24, -0.22, -0.3), sf=(-0.5, 0, -1), su=(0, 1, 0), slide=0.45, two=0.0, rg=1.0, lg=0.6, re=(0.6, -0.75, 0.35), le=(-0.6, -0.75, 0.35))
 
 
 def build(k, left="free"):
@@ -109,13 +114,20 @@ def build(k, left="free"):
     for b, s in (("spine1", 0.3), ("spine2", 0.3), ("chest", 0.4)):
         p.spread(b, H @ euler(y * s, f * s, r * s) @ H.T)
     hy, hp, hr = k["head"]; B = p.G[INDEX["chest"]].copy(); up = euler(0, 0, 0)
-    face = euler(hy, hp, hr); p.G[INDEX["head"]] = face; p.G[INDEX["neck"]] = mat(slerp(quat(B), quat(face), 0.5)); p.G[INDEX["eyeL"]] = p.G[INDEX["eyeR"]] = face
+    face = euler(hy, hp, hr); p.G[INDEX["head"]] = face; p.G[INDEX["neck"]] = mat(slerp(quat(B @ euler(0, 9, 0)), quat(face @ euler(0, 7, 0)), 0.5)); p.G[INDEX["eyeL"]] = p.G[INDEX["eyeR"]] = face
     for S, q in (("L", k["lf"]), ("R", k["rf"])):
         x, z, yaw, lift, pitch = q; leg(p, S, np.array([x, ANKLE + lift, z - 0.0164]), euler(yaw, pitch))
     c = p.positions(); mid = (c[INDEX["upperarmL"]] + c[INDEX["upperarmR"]]) / 2
     for S in "LR":
         reach = mid + np.array(k["rp" if S == "R" else "lp"]); s0 = c[INDEX["upperarm" + S]]; d = reach - s0; ext = smooth(0.42, 0.62, np.linalg.norm(d)); up_ = smooth(0.0, 0.5, d[1]); sh = axis_angle((0, 0, 1), (22 if S == "R" else -22) * up_) @ axis_angle((0, 1, 0), (16 if S == "R" else -16) * ext * (1 if d[2] < 0 else -1)); p.spread("clav" + S, sh)
-    rp, rd = mid + np.array(k["rp"]), unit(np.array(k["rd"], float)); grab(p, "R", rp, rd, np.array(k["re"]), fist=k["rg"])
+    rp, rd = mid + np.array(k["rp"]), unit(np.array(k["rd"], float))
+    if left == "gun":
+        point(p, rp, rd, np.array(k["re"]))
+    else:
+        grab(p, "R", rp, rd, np.array(k["re"]), fist=k["rg"])
+    if left in ("auto", "gun"):
+        # One hand or two: `two` slides between a grip on the shaft and the free hand's own target.
+        two = float(k["two"]); at = rp + rd * k["slide"] - ([0, 0.035, 0] if left == "gun" else [0, 0, 0]); free, fd = mid + np.array(k["lp"]), unit(np.array(k["ld"], float)); grab(p, "L", lerp(free, at, two), lerp(fd, rd if rd @ fd > -0.95 else rd + [0.1, 0, 0], two), np.array(k["le"]), fist=lerp(float(k["lg"]), 1.0, two)); return p
     if left == "shield":
         shield(p, mid + np.array(k["sc"]), k["sf"], k["su"], np.array(k["le"]))
     elif left == "shaft":
@@ -128,38 +140,36 @@ def build(k, left="free"):
 EASE = {"s": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2.4, "lin": lambda t: t, "snap": lambda t: 1 - (1 - t) ** 4}
 
 
-def keyed(name, seconds, keys, left="free", loop=False, breathe=0.0, base=None, stride=0.0, **info):
+def keyed(name, seconds, keys, left="free", loop=False, breathe=0.0, base=None, stride=0.0, frames=None, beats=1, **info):
     """keys is [(time 0..1, changes, ease)]. Each key starts from the one before, so only what moves is written down."""
     full, cur = [], {**STAND, **(base or {})}
     for t, change, *e in keys:
+        if left in ("auto", "gun") and "rp" in change:  # naming a slide means both hands hold on
+            change = {**change, "two": 1.0 if change.get("slide") is not None else 0.0, "slide": change.get("slide") or cur["slide"]}
         cur = {**cur, **change}; full.append((t, {a: np.array(b, float) for a, b in cur.items()}, e[0] if e else "s"))
-    n = LOOP if loop else max(2, int(round(seconds * FPS))); poses = []
+    n = frames or (LOOP if loop else max(2, int(round(seconds * FPS)))); CLIPS.append(dict(name=name, poses=None, job=(full, n, loop, breathe, beats, left), loop=loop, stride=round(float(stride), 3), seconds=round(seconds, 3), **label(info)))
+
+
+def bake(job):
+    full, n, loop, breathe, beats, left = job; poses = []
     for i in range(n):
         t = i / n if loop else i / (n - 1); j = max(0, min(len(full) - 2, sum(1 for q in full if q[0] <= t) - 1)); a, b = full[j], full[min(j + 1, len(full) - 1)]; u = np.clip((t - a[0]) / max(b[0] - a[0], 1e-6), 0, 1); u = EASE[b[2]](u); k = {q: lerp(a[1][q], b[1][q], u) for q in a[1]}
         if breathe:
-            s = np.sin(2 * np.pi * t); c = np.sin(2 * np.pi * t + 0.9); k["root"] = k["root"] + [0.004 * np.sin(2 * np.pi * t + 2), 0.004 * s * breathe, 0]; k["spine"] = k["spine"] + np.array([0.6 * c, -1.1 * s, 0.4 * c]) * breathe; k["rp"] = k["rp"] + np.array([0.002, 0.007 * s, 0]) * breathe; k["lp"] = k["lp"] + np.array([-0.002, 0.007 * s, 0]) * breathe; k["sc"] = k["sc"] + np.array([0, 0.006 * s, 0]) * breathe; k["head"] = k["head"] + np.array([1.5 * np.sin(2 * np.pi * t + 1), 0.6 * c, 0]) * breathe
+            s = np.sin(2 * np.pi * t * beats); c = np.sin(2 * np.pi * t * beats + 0.9); k["root"] = k["root"] + [0.004 * np.sin(2 * np.pi * t * beats + 2), 0.004 * s * breathe, 0]; k["spine"] = k["spine"] + np.array([0.6 * c, -1.1 * s, 0.4 * c]) * breathe; k["rp"] = k["rp"] + np.array([0.002, 0.007 * s, 0]) * breathe; k["lp"] = k["lp"] + np.array([-0.002, 0.007 * s, 0]) * breathe; k["sc"] = k["sc"] + np.array([0, 0.006 * s, 0]) * breathe; k["head"] = k["head"] + np.array([(1.5 if beats == 1 else 0.6) * np.sin(2 * np.pi * t * beats + 1), 0.6 * c, 0]) * breathe
         poses.append(build(k, left))
-    add(name, poses, loop, stride, seconds, **info); return poses
+    return poses
 
 
 # Stances. Left foot forward, weight low, the way a man stands who expects to be hit.
 GUARD = dict(root=(0.0, -0.055, -0.01), hips=(-22, 3, 0), spine=(-6, 6, 0), head=(4, 2, 0), lf=(-0.12, -0.21, 6, 0, 0), rf=(0.16, 0.2, -48, 0, 0))
 SWORD_UP = dict(rp=(0.27, -0.2, -0.2), rd=(-0.1, 0.92, 0.1)); SHIELD_ON = dict(sc=(-0.09, -0.15, -0.43), sf=(-0.12, 0, -1), le=(-0.9, -0.5, 0.0))
-POLE = dict(rp=(0.2, -0.36, 0.02), rd=(-0.42, 0.42, -0.82), slide=0.5, le=(-0.8, -0.6, -0.2), re=(0.7, -0.4, 0.6)); LEVEL = dict(rp=(0.13, -0.12, -0.17), rd=(-0.05, 0.02, -1), slide=0.33, le=(-0.35, -0.95, -0.1), re=(0.85, -0.45, 0.25))
+POLE = dict(rp=(0.29, -0.34, -0.1), rd=(-0.36, 0.42, -0.83), slide=0.5, le=(-0.8, -0.6, -0.2), re=(0.7, -0.4, 0.6)); LEVEL = dict(rp=(0.135, 0.045, -0.31), rd=(-0.04, -0.01, -1), slide=0.3, le=(-0.45, -0.95, 0.0), re=(0.85, -0.6, 0.2))
 GREAT = dict(rp=(0.15, -0.3, -0.27), rd=(-0.1, 0.75, -0.62), slide=-0.13, le=(-0.6, -0.8, 0.1), re=(0.7, -0.7, 0.2))
 
 
 def overlays():
     """Arms only: what each kind of kit does while the legs do something else. carry is at ease, ready expects trouble."""
     o = lambda cls, mood, left, k, body={}: keyed(f"arms_{cls}_{mood}", 2.6, [(0, {**body, **k})], left, True, 0.8, layer="arms", cls=cls, mood=mood)
-    o("shield", "carry", "shield", dict(rp=(0.29, -0.43, -0.12), rd=(-0.05, 0.25, -1), sc=(-0.33, -0.33, -0.08), sf=(-1, 0, -0.35), le=(-0.7, -0.6, 0.6)))
-    o("shield", "ready", "shield", {**SWORD_UP, "sc": (-0.13, -0.17, -0.41), "sf": (-0.2, 0, -1), "le": (-0.9, -0.5, 0)})
-    o("onehand", "carry", "free", dict(rp=(0.28, -0.43, -0.13), rd=(0.0, 0.2, -1), lp=(-0.27, -0.46, -0.06), lg=0.35)); o("onehand", "ready", "free", {**SWORD_UP, "lp": (-0.2, -0.22, -0.32), "ld": (0.5, 0.7, -0.3), "lg": 0.5})
-    o("pole", "carry", "free", dict(rp=(0.2, -0.2, -0.14), rd=(-0.03, 0.88, 0.5), lp=(-0.27, -0.46, -0.06), lg=0.35, re=(0.5, -0.9, 0.2))); o("pole", "ready", "shaft", POLE)
-    o("spear", "carry", "shield", dict(rp=(0.26, -0.24, -0.17), rd=(0.02, 1, 0.08), sc=(-0.33, -0.33, -0.08), sf=(-1, 0, -0.35), le=(-0.7, -0.6, 0.6), re=(0.7, -0.8, 0.1))); o("spear", "ready", "shield", dict(rp=(0.24, -0.03, -0.02), rd=(-0.06, -0.02, -1), re=(0.9, -0.2, 0.3), **SHIELD_ON))
-    o("aim", "carry", "shaft", dict(rp=(0.17, -0.32, -0.13), rd=(-0.5, 0.35, -0.8), slide=0.27, le=(-0.6, -0.8, 0), re=(0.7, -0.6, 0.4))); o("aim", "ready", "shaft", LEVEL)
-    o("bow", "carry", "free", dict(rp=(0.27, -0.45, -0.07), rd=(0.1, 0.3, -0.9), rg=0.3, lp=(-0.27, -0.4, -0.16), ld=(0.05, 0.75, -0.6), lg=1)); o("bow", "ready", "free", dict(rp=(0.12, -0.28, -0.3), rd=(-0.5, 0.6, -0.4), rg=0.7, lp=(-0.13, -0.24, -0.38), ld=(0.35, 0.9, -0.1), lg=1))
-    o("great", "carry", "free", dict(rp=(0.2, -0.22, -0.2), rd=(0.1, 0.62, 0.78), lp=(-0.27, -0.46, -0.06), lg=0.35)); o("great", "ready", "shaft", GREAT)
     o("standard", "carry", "shaft", dict(rp=(0.12, -0.44, -0.24), rd=(0.02, 1, 0.04), slide=0.42, le=(-0.7, -0.7, 0), re=(0.8, -0.6, 0.2))); o("standard", "ready", "shaft", dict(rp=(0.12, -0.36, -0.27), rd=(-0.05, 1, -0.16), slide=0.4, le=(-0.7, -0.7, 0), re=(0.8, -0.6, 0.2)))
     o("staff", "carry", "free", dict(rp=(0.33, -0.17, -0.25), rd=(0.0, 1, 0.0), lp=(-0.12, -0.34, -0.24), ld=(0.8, 0.2, -0.3), lg=0.3, re=(0.7, -0.8, 0.1))); o("staff", "ready", "free", dict(rp=(0.3, -0.05, -0.32), rd=(-0.05, 1, -0.1), lp=(-0.33, 0.12, -0.3), ld=(0.2, 0.9, -0.1), lg=0.05))
     o("falcon", "carry", "free", dict(rp=(0.25, -0.44, -0.1), rd=(0, 0.3, -1), rg=0.3, lp=(-0.29, -0.13, -0.32), ld=(0.35, 0.95, -0.1), lg=0.9, le=(-0.5, -0.85, 0.1))); o("falcon", "ready", "free", dict(rp=(0.24, -0.3, -0.25), rd=(0, 0.6, -0.7), lp=(-0.27, -0.02, -0.38), ld=(0.3, 0.95, -0.1), lg=0.9, le=(-0.5, -0.85, 0.1)))
@@ -172,7 +182,6 @@ def overlays():
     o("porter", "carry", "shield", dict(rp=(0.24, -0.27, -0.36), rd=(-0.9, 0.3, 0.1), rg=0.7, sc=(-0.02, -0.2, -0.46), sf=(0, 0, -1), le=(-0.9, -0.4, 0.1))); o("porter", "ready", "shield", dict(rp=(0.24, -0.14, -0.4), rd=(-0.9, 0.3, 0.1), rg=0.7, sc=(0.0, -0.08, -0.5), sf=(0, 0.05, -1), le=(-0.9, -0.4, 0.1)))
     o("net", "carry", "free", dict(rp=(0.2, -0.38, -0.26), rd=(-0.8, 0.1, -0.5), lp=(-0.14, -0.4, -0.28), ld=(0.8, 0.1, -0.5), lg=0.9)); o("net", "ready", "free", dict(rp=(0.34, -0.02, 0.02), rd=(-0.3, 0.8, -0.3), lp=(-0.14, -0.22, -0.34), ld=(0.8, 0.2, -0.5), lg=0.9, re=(0.9, 0.1, 0.4)))
     o("censer", "carry", "free", dict(rp=(0.22, -0.05, -0.36), rd=(-0.8, 0.4, -0.3), lp=(-0.12, -0.24, -0.22), ld=(0.6, 0.6, -0.2), lg=0.2)); o("censer", "ready", "free", dict(rp=(0.28, 0.04, -0.4), rd=(-0.8, 0.4, -0.3), lp=(-0.16, -0.16, -0.26), ld=(0.5, 0.8, -0.2), lg=0.1))
-    o("free", "carry", "free", dict(rp=(0.27, -0.46, -0.05), rg=0.35, lp=(-0.27, -0.46, -0.05), lg=0.35)); o("free", "ready", "free", dict(rp=(0.22, -0.2, -0.32), rd=(-0.5, 0.7, -0.3), rg=0.6, lp=(-0.2, -0.17, -0.36), ld=(0.5, 0.7, -0.3), lg=0.6))
 
 
 def idles():
@@ -190,7 +199,7 @@ def idles():
         keyed(f"wall_{'ab'[i]}", 2.2, [(0, {**W, **r, "sc": s, "sf": (0.03, 0.06, -1), "le": (-0.9, -0.5, 0)}), (0.5, dict(root=(0.0, -0.118, -0.075))), (1, dict(root=(0.0, -0.11, -0.06)))], "shield", True, 1.3, anim="shieldWall", cls="shield", layer="full")
     keyed("wall_spear", 2.4, [(0, {**W, "rp": (0.23, 0.02, 0.06), "rd": (-0.04, -0.03, -1), "re": (0.9, -0.1, 0.4), "sc": (-0.02, -0.18, -0.45), "sf": (0.03, 0.06, -1), "le": (-0.9, -0.5, 0)})], "shield", True, 1.3, anim="shieldWall", cls="spear", layer="full")
     # A spear with its butt under the back foot, for stopping horses and cars.
-    keyed("brace_pole", 2.4, [(0, {**W, "root": (0.0, -0.22, -0.02), "spine": (4, 20, 0), "head": (4, -6, 0), "rp": (0.2, -0.5, 0.18), "rd": (-0.16, 0.5, -0.85), "slide": 0.52, "lf": (-0.13, -0.36, 4, 0, 0), "rf": (0.18, 0.34, -60, 0, 0)})], "shaft", True, 1.3, anim="brace", cls="pole", layer="full")
+    keyed("brace_pole", 2.4, [(0, {**W, "root": (0.0, -0.22, -0.02), "spine": (4, 20, 0), "head": (4, -6, 0), "rp": (0.3, -0.46, 0.14), "rd": (-0.16, 0.5, -0.85), "slide": 0.52, "lf": (-0.13, -0.36, 4, 0, 0), "rf": (0.18, 0.34, -60, 0, 0)})], "shaft", True, 1.3, anim="brace", cls="pole", layer="full")
 
 
 def attacks():
@@ -201,22 +210,23 @@ def attacks():
     keyed("cut_low", 0.95, lo, "shield", anim="attackLow", cls="shield", hit=0.5, layer="full"); keyed("cut_low_free", 0.95, [(t, {**k, **({"lp": (-0.26, -0.2, -0.22)} if t in (0, 1) else {"lp": (-0.36, -0.2, 0.0)})}, *e) for t, k, *e in lo], "free", anim="attackLow", cls="onehand", hit=0.5, layer="full")
     keyed("stab", 0.85, [(0, sh), (0.35, dict(root=(0.02, -0.06, 0.06), hips=(-42, 4, 0), spine=(-18, 6, 0), rp=(0.32, -0.2, 0.12), rd=(-0.1, 0.05, -1), re=(0.8, -0.2, 0.7)), "s"), (0.52, dict(root=(0, -0.13, -0.2), hips=(2, 10, 0), spine=(20, 14, 0), rp=(0.1, -0.06, -0.62), rd=(-0.06, 0.05, -1), lf=(-0.12, -0.46, 4, 0, 0)), "snap"), (0.66, {}, "lin"), (1, sh, "s")], "shield", anim="thrust", cls="shield", hit=0.5, layer="full")
     sp = {**g, "rp": (0.24, -0.02, 0.0), "rd": (-0.06, -0.04, -1), "re": (0.9, -0.1, 0.3), **SHIELD_ON}
-    keyed("spear_stab", 0.9, [(0, sp), (0.36, dict(root=(0.02, -0.05, 0.07), hips=(-44, 2, 0), spine=(-20, 0, 0), rp=(0.3, 0.06, 0.22), rd=(-0.1, -0.08, -1)), "s"), (0.52, dict(root=(0, -0.13, -0.2), hips=(0, 12, 0), spine=(20, 16, 0), rp=(0.12, 0.0, -0.5), rd=(-0.04, -0.12, -1), lf=(-0.12, -0.46, 4, 0, 0)), "snap"), (0.66, {}, "lin"), (1, sp, "s")], "shield", anim="thrust", cls="spear", hit=0.5, layer="full")
+    keyed("spear_stab", 0.9, [(0, sp), (0.36, dict(root=(0.02, -0.05, 0.07), hips=(-44, 2, 0), spine=(-20, 0, 0), rp=(0.33, 0.08, 0.18), rd=(-0.1, -0.08, -1)), "s"), (0.52, dict(root=(0, -0.13, -0.2), hips=(0, 12, 0), spine=(20, 16, 0), rp=(0.12, 0.0, -0.5), rd=(-0.04, -0.12, -1), lf=(-0.12, -0.46, 4, 0, 0)), "snap"), (0.66, {}, "lin"), (1, sp, "s")], "shield", anim="thrust", cls="spear", hit=0.5, layer="full")
     pl = {**g, **POLE}
-    keyed("pole_chop", 1.15, [(0, pl), (0.36, dict(root=(0.02, 0.0, 0.05), hips=(-40, -6, 0), spine=(-16, -10, 0), rp=(0.3, 0.02, 0.16), rd=(-0.1, 0.9, 0.35), slide=0.42, re=(1, -0.1, 0.3), le=(-0.6, 0.2, -0.5)), "s"), (0.54, dict(root=(0, -0.16, -0.2), hips=(4, 16, 0), spine=(14, 26, 0), rp=(0.12, -0.42, -0.24), rd=(-0.12, 0.0, -1), slide=0.44, lf=(-0.12, -0.46, 4, 0, 0), le=(-0.8, -0.5, 0)), "in"), (0.66, dict(rd=(-0.14, -0.22, -1)), "out"), (1, pl, "s")], "shaft", anim="attackHigh", cls="pole", hit=0.52, layer="full")
-    keyed("pole_sweep", 1.15, [(0, pl), (0.36, dict(root=(0.04, -0.08, 0.05), hips=(-54, 6, 0), spine=(-34, 8, 0), rp=(0.3, -0.36, 0.22), rd=(0.72, 0.1, -0.5), slide=0.5), "s"), (0.56, dict(root=(-0.02, -0.15, -0.14), hips=(14, 12, 0), spine=(26, 16, 0), rp=(0.2, -0.36, -0.2), rd=(-0.55, -0.1, -0.85), lf=(-0.14, -0.42, 4, 0, 0)), "in"), (0.68, dict(rd=(-0.95, 0.0, -0.4), spine=(36, 14, 0)), "out"), (1, pl, "s")], "shaft", anim="attackLow", cls="pole", hit=0.52, layer="full")
-    keyed("pole_thrust", 0.95, [(0, pl), (0.35, dict(root=(0.02, -0.07, 0.08), hips=(-42, 4, 0), spine=(-16, 4, 0), rp=(0.26, -0.28, 0.3), rd=(-0.2, 0.08, -1), slide=0.5), "s"), (0.52, dict(root=(0, -0.14, -0.2), hips=(-2, 14, 0), spine=(16, 18, 0), rp=(0.12, -0.24, -0.22), rd=(-0.1, 0.06, -1), slide=0.36, lf=(-0.12, -0.46, 4, 0, 0)), "snap"), (0.66, {}, "lin"), (1, pl, "s")], "shaft", anim="thrust", cls="pole", hit=0.5, layer="full")
+    keyed("pole_chop", 1.15, [(0, pl), (0.36, dict(root=(0.02, 0.0, 0.05), hips=(-40, -6, 0), spine=(-16, -10, 0), rp=(0.3, 0.02, 0.16), rd=(-0.1, 0.9, 0.35), slide=0.42, re=(1, -0.1, 0.3), le=(-0.6, 0.2, -0.5)), "s"), (0.54, dict(root=(0, -0.16, -0.2), hips=(4, 16, 0), spine=(14, 26, 0), rp=(0.33, -0.38, -0.26), rd=(-0.12, 0.0, -1), slide=0.44, lf=(-0.12, -0.46, 4, 0, 0), le=(-0.8, -0.5, 0)), "in"), (0.66, dict(rd=(-0.14, -0.22, -1)), "out"), (1, pl, "s")], "shaft", anim="attackHigh", cls="pole", hit=0.52, layer="full")
+    keyed("pole_sweep", 1.15, [(0, pl), (0.36, dict(root=(0.04, -0.08, 0.05), hips=(-54, 6, 0), spine=(-34, 8, 0), rp=(0.3, -0.36, 0.22), rd=(0.72, 0.1, -0.5), slide=0.5), "s"), (0.56, dict(root=(-0.02, -0.15, -0.14), hips=(14, 12, 0), spine=(26, 16, 0), rp=(0.32, -0.34, -0.24), rd=(-0.55, -0.1, -0.85), lf=(-0.14, -0.42, 4, 0, 0)), "in"), (0.68, dict(rd=(-0.95, 0.0, -0.4), spine=(36, 14, 0)), "out"), (1, pl, "s")], "shaft", anim="attackLow", cls="pole", hit=0.52, layer="full")
+    keyed("pole_thrust", 0.95, [(0, pl), (0.35, dict(root=(0.02, -0.07, 0.08), hips=(-42, 4, 0), spine=(-16, 4, 0), rp=(0.33, -0.28, 0.24), rd=(-0.2, 0.08, -1), slide=0.5), "s"), (0.52, dict(root=(0, -0.14, -0.2), hips=(-2, 14, 0), spine=(16, 18, 0), rp=(0.27, -0.24, -0.22), rd=(-0.1, 0.06, -1), slide=0.36, lf=(-0.12, -0.46, 4, 0, 0)), "snap"), (0.66, {}, "lin"), (1, pl, "s")], "shaft", anim="thrust", cls="pole", hit=0.5, layer="full")
     gr = {**g, **GREAT}
-    keyed("great_high", 1.1, [(0, gr), (0.36, dict(root=(0.02, 0.0, 0.05), hips=(-38, -6, 0), spine=(-12, -12, 0), rp=(0.12, 0.26, 0.02), rd=(0.15, 0.35, 0.95), re=(0.9, 0.2, 0.2), le=(-0.9, 0.2, 0)), "s"), (0.54, dict(root=(0, -0.13, -0.2), hips=(4, 12, 0), spine=(12, 24, 0), rp=(0.03, -0.12, -0.5), rd=(-0.08, 0.1, -1), lf=(-0.12, -0.46, 4, 0, 0), re=(0.8, -0.6, 0.1), le=(-0.8, -0.6, 0.1)), "in"), (0.66, dict(rp=(-0.08, -0.46, -0.36), rd=(-0.35, -0.6, -0.75)), "out"), (1, gr, "s")], "shaft", anim="attackHigh", cls="great", hit=0.52, layer="full")
+    keyed("great_high", 1.1, [(0, gr), (0.36, dict(root=(0.02, 0.0, 0.05), hips=(-38, -6, 0), spine=(-12, -12, 0), rp=(0.19, 0.33, 0.0), rd=(0.22, 0.5, 0.84), re=(0.9, 0.2, 0.2), le=(-0.9, 0.2, 0)), "s"), (0.54, dict(root=(0, -0.13, -0.2), hips=(4, 12, 0), spine=(12, 24, 0), rp=(0.03, -0.12, -0.5), rd=(-0.08, 0.1, -1), lf=(-0.12, -0.46, 4, 0, 0), re=(0.8, -0.6, 0.1), le=(-0.8, -0.6, 0.1)), "in"), (0.66, dict(rp=(-0.08, -0.46, -0.36), rd=(-0.35, -0.6, -0.75)), "out"), (1, gr, "s")], "shaft", anim="attackHigh", cls="great", hit=0.52, layer="full")
     keyed("great_low", 1.1, [(0, gr), (0.36, dict(root=(0.03, -0.06, 0.05), hips=(-50, 2, 0), spine=(-30, 2, 0), rp=(0.32, -0.02, 0.1), rd=(0.7, 0.5, 0.55), re=(1, 0, 0.3), le=(-0.4, -0.3, -0.8)), "s"), (0.55, dict(root=(-0.02, -0.14, -0.17), hips=(10, 12, 0), spine=(22, 16, 0), rp=(0.05, -0.26, -0.5), rd=(-0.35, -0.05, -0.95), lf=(-0.12, -0.44, 4, 0, 0), le=(-0.8, -0.5, 0.2)), "in"), (0.68, dict(rp=(-0.24, -0.2, -0.34), rd=(-0.95, 0.15, 0.1), spine=(36, 12, 0)), "out"), (1, gr, "s")], "shaft", anim="attackLow", cls="great", hit=0.53, layer="full")
     keyed("great_thrust", 0.95, [(0, gr), (0.35, dict(root=(0.02, -0.06, 0.08), hips=(-44, 2, 0), spine=(-18, 4, 0), rp=(0.24, -0.12, 0.02), rd=(-0.12, 0.05, -1)), "s"), (0.52, dict(root=(0, -0.13, -0.22), hips=(0, 12, 0), spine=(16, 18, 0), rp=(0.06, -0.12, -0.54), rd=(-0.05, 0.03, -1), lf=(-0.12, -0.46, 4, 0, 0)), "snap"), (0.66, {}, "lin"), (1, gr, "s")], "shaft", anim="thrust", cls="great", hit=0.5, layer="full")
 
 
 def ranged():
     st = dict(root=(0, -0.05, 0), hips=(-34, 2, 0), spine=(8, 6, 0), head=(0, 4, -8), lf=(-0.12, -0.2, -4, 0, 0), rf=(0.16, 0.18, -58, 0, 0)); aim = {**st, **LEVEL}
-    keyed("aim_shoot", 1.1, [(0, {**aim, "rp": (0.15, -0.2, -0.16), "rd": (-0.15, -0.2, -1)}), (0.4, aim, "s"), (0.6, {}, "lin"), (0.64, dict(rp=(0.13, -0.1, -0.13), rd=(-0.05, 0.13, -1), spine=(6, 2, 0)), "snap"), (0.85, aim, "s"), (1, {}, "lin")], "shaft", anim="shoot", cls="aim", hit=0.62, layer="full")
-    down = dict(root=(0, -0.2, 0.05), hips=(-6, 34, 0), spine=(0, 40, 0), head=(0, 44, 0), rp=(0.06, -0.46, -0.3), rd=(0.02, -1, -0.12), slide=0.2, lf=(-0.09, -0.2, 6, 0, 0), rf=(0.14, 0.1, -22, 0, 0))
-    keyed("aim_reload", 4.0, [(0, aim), (0.14, down, "s"), (0.22, dict(root=(0, -0.24, 0.05), spine=(0, 50, 0)), "s"), (0.46, dict(root=(0, -0.12, 0.08), spine=(0, 22, 0), rp=(0.06, -0.42, -0.28)), "in"), (0.54, dict(root=(0, -0.1, 0.04), spine=(0, 14, 0)), "out"), (0.72, {**st, "head": (6, 30, 0), "rp": (0.15, -0.34, -0.14), "rd": (-0.4, 0.3, -0.85), "slide": 0.14}, "s"), (0.82, dict(slide=0.26), "s"), (1, aim, "s")], "shaft", anim="reload", cls="aim", layer="full")
+    keyed("aim_shoot", 1.1, [(0, {**aim, "rp": (0.17, -0.18, -0.24), "rd": (-0.12, -0.2, -1), "head": (0, 2, 0)}), (0.4, {**aim, "head": (0, 3, -13)}, "s"), (0.6, {}, "lin"), (0.64, dict(rp=(0.137, 0.055, -0.27), rd=(-0.04, 0.09, -1), slide=0.3, spine=(6, 2, 0)), "snap"), (0.85, aim, "s"), (1, {}, "lin")], "gun", anim="shoot", cls="aim", hit=0.62, layer="full")
+    # Stirrup on the ground, foot in it, straighten the back to span the bow.
+    down = dict(root=(0, -0.24, 0.02), hips=(-4, 36, 0), spine=(0, 38, 0), head=(0, 46, 0), rp=(0.06, -0.33, -0.36), rd=(-0.02, -1, -0.06), slide=0.16, lf=(-0.09, -0.24, 6, 0, 0), rf=(0.14, 0.12, -22, 0, 0), re=(0.9, 0.1, 0.3), le=(-0.9, 0.1, 0.3))
+    keyed("aim_reload", 4.0, [(0, aim), (0.14, down, "s"), (0.22, dict(root=(0, -0.27, 0.02), spine=(0, 46, 0)), "s"), (0.46, dict(root=(0, -0.14, 0.05), spine=(0, 20, 0), hips=(-4, 22, 0)), "in"), (0.54, dict(spine=(0, 16, 0)), "out"), (0.72, {**st, "head": (6, 30, 0), "rp": (0.2, -0.3, -0.24), "rd": (-0.4, 0.2, -0.88), "slide": 0.18, "re": (0.85, -0.6, 0.2), "le": (-0.45, -0.95, 0.0)}, "s"), (0.82, dict(rp=(0.2, -0.3, -0.24), rd=(-0.4, 0.2, -0.88), slide=0.28), "s"), (1, aim, "s")], "gun", anim="reload", cls="aim", layer="full")
     b0 = dict(root=(0, -0.03, 0), hips=(-62, 0, 0), spine=(-10, 2, 0), head=(2, -4, 0), lf=(-0.08, -0.17, -48, 0, 0), rf=(0.1, 0.18, -78, 0, 0), lp=(-0.14, -0.2, -0.42), ld=(0.2, 0.95, -0.1), lg=1.0, rp=(0.06, -0.14, -0.4), rd=(-0.2, 0.95, 0), rg=0.75, re=(0.9, -0.2, 0.4))
     draw_ = dict(lp=(-0.1, 0.13, -0.62), ld=(0.12, 0.85, 0.42), rp=(0.17, 0.11, -0.02), rd=(-0.1, 0.9, 0.4), spine=(-14, -8, 0), head=(4, -16, 0), re=(1, 0.25, 0.4))
     keyed("bow_shoot", 1.6, [(0, b0), (0.5, draw_, "s"), (0.66, dict(rp=(0.18, 0.115, 0.0)), "lin"), (0.69, dict(rp=(0.27, 0.13, 0.16), rg=0.2, lp=(-0.11, 0.12, -0.64), ld=(0.1, 0.7, 0.7)), "snap"), (0.82, {}, "lin"), (1, b0, "s")], "free", anim="shoot", cls="bow", hit=0.68, layer="full")
@@ -236,7 +246,7 @@ def bodies():
     keyed("surrender", 2.6, [(0, {**GUARD, "rg": 0.6}), (0.3, {**kn, "spine": (0, 6, 0), "head": (0, 10, 0), "lf": (-0.13, 0.36, 4, 0.03, 62), "rp": (0.3, 0.12, -0.12), "rd": (-0.2, 0.95, 0.1), "lp": (-0.3, 0.12, -0.12), "ld": (0.2, 0.95, 0.1), "rg": 0, "lg": 0}, "s"), (1, dict(head=(0, 18, 0)))], breathe=1.6, anim="kneel", layer="full", hold=True, cls="free")
     keyed("cheer", 1.5, [(0, dict(rp=(0.3, 0.1, -0.12), rd=(0, 1, 0), head=(0, -8, 0))), (0.35, dict(root=(0, 0.01, 0), spine=(0, -8, 0), rp=(0.28, 0.44, -0.06), rd=(0.05, 1, -0.1), re=(1, 0, 0.1), head=(0, -20, 0)), "out"), (0.6, dict(rp=(0.3, 0.26, -0.1)), "s"), (0.8, dict(rp=(0.28, 0.44, -0.06)), "out"), (1, dict(rp=(0.3, 0.1, -0.12), spine=(0, 0, 0), root=(0, 0, 0), head=(0, -8, 0)), "s")], anim="cheer", loop=True, layer="full")
     keyed("operate", 2.2, [(0, dict(root=(0, -0.1, -0.02), hips=(-10, 10, 0), spine=(0, 20, 0), head=(0, 12, 0), lf=(-0.15, -0.26, 6, 0, 0), rf=(0.17, 0.2, -36, 0, 0), rp=(0.17, -0.1, -0.5), rd=(-1, 0, 0), lp=(-0.17, -0.1, -0.5), ld=(1, 0, 0), lg=1)), (0.5, dict(root=(0, -0.24, 0.12), spine=(0, 34, 0), rp=(0.17, -0.42, -0.24), lp=(-0.17, -0.42, -0.24)), "s"), (1, dict(root=(0, -0.1, -0.02), spine=(0, 20, 0), rp=(0.17, -0.1, -0.5), lp=(-0.17, -0.1, -0.5)), "s")], anim="operate", loop=True, layer="full")
-    keyed("dig", 1.5, [(0, {**GUARD, **POLE, "slide": 0.3, "rp": (0.18, -0.3, -0.14), "rd": (-0.2, 0.7, -0.6)}), (0.4, dict(root=(0, -0.02, 0.04), spine=(-12, -12, 0), rp=(0.24, 0.1, 0.04), rd=(0.1, 0.7, 0.75), slide=0.26, re=(1, 0, 0.2), le=(-0.6, 0, -0.4)), "s"), (0.62, dict(root=(0, -0.18, -0.08), spine=(6, 42, 0), rp=(0.08, -0.4, -0.42), rd=(-0.1, -0.1, -1), slide=0.3), "in"), (1, {**GUARD, **POLE, "slide": 0.3, "rp": (0.18, -0.3, -0.14), "rd": (-0.2, 0.7, -0.6)}, "s")], "shaft", anim="operate", cls="pole", loop=True, layer="full")
+    keyed("dig", 1.5, [(0, {**GUARD, **POLE, "slide": 0.3, "rp": (0.18, -0.3, -0.14), "rd": (-0.2, 0.7, -0.6)}), (0.4, dict(root=(0, -0.02, 0.04), spine=(-12, -12, 0), rp=(0.24, 0.1, 0.04), rd=(0.1, 0.7, 0.75), slide=0.26, re=(1, 0, 0.2), le=(-0.6, 0, -0.4)), "s"), (0.62, dict(root=(0, -0.18, -0.08), spine=(6, 42, 0), rp=(0.31, -0.36, -0.42), rd=(-0.1, -0.1, -1), slide=0.3), "in"), (1, {**GUARD, **POLE, "slide": 0.3, "rp": (0.18, -0.3, -0.14), "rd": (-0.2, 0.7, -0.6)}, "s")], "shaft", anim="operate", cls="pole", loop=True, layer="full")
     keyed("horn_blow", 2.4, [(0, dict(rp=(0.2, -0.3, -0.25), rd=(-0.3, 0.6, -0.6))), (0.25, dict(spine=(0, -10, 0), head=(0, -14, 0), rp=(0.1, 0.1, -0.24), rd=(0.15, 0.5, -0.85), re=(1, 0, 0), lp=(-0.12, 0.08, -0.3), ld=(0.5, 0.8, 0), le=(-1, 0, 0)), "s"), (0.8, dict(spine=(0, -4, 0)), "lin"), (1, dict(rp=(0.2, -0.3, -0.25), rd=(-0.3, 0.6, -0.6), spine=(0, 0, 0), head=(0, 0, 0)), "s")], anim="operate", cls="horn", layer="full")
     ride = dict(root=(0, 0, 0), hips=(0, 2, 0), spine=(0, 4, 0), head=(0, 0, 0), lf=(-0.34, -0.12, 10, 0.46, -8), rf=(0.34, -0.12, -10, 0.46, -8), rp=(0.26, -0.24, -0.16), rd=(0, 0.95, -0.25), sc=(-0.3, -0.2, -0.22), sf=(-0.75, 0, -0.7), le=(-0.8, -0.6, 0.2)); L = dict(root=(0, 0.03, 0)); D = dict(root=(0, -0.01, 0.01))
     keyed("ride", 1.0, [(0, {**ride, **D}), (0.25, {**L, "spine": (0, 6, 0)}), (0.5, {**D, "spine": (0, 3, 0)}), (0.75, {**L, "spine": (0, 6, 0)}), (1, {**D, "spine": (0, 4, 0)})], "shield", True, anim="mounted", layer="full")
@@ -247,14 +257,14 @@ def bodies():
 def signatures():
     """One recognisable action for each specialist. `unit` marks who it belongs to."""
     pl = {**GUARD, **POLE}
-    keyed("hook_pull", 1.5, [(0, pl), (0.28, dict(root=(0, -0.08, -0.12), hips=(-6, 8, 0), spine=(4, 4, 0), rp=(0.12, 0.02, -0.34), rd=(-0.05, 0.42, -0.9), slide=0.42, lf=(-0.12, -0.42, 4, 0, 0), re=(1, -0.1, 0.2), le=(-0.7, -0.2, -0.4)), "out"), (0.4, dict(rd=(0.1, 0.3, -0.95)), "s"), (0.66, dict(root=(0, -0.2, 0.2), hips=(-30, -16, 0), spine=(-14, -14, 0), rp=(0.24, -0.3, 0.2), rd=(0.02, 0.24, -1), slide=0.5), "in"), (1, pl, "s")], "shaft", anim="thrust", cls="pole", unit="hookman", hit=0.45, layer="full")
+    keyed("hook_pull", 1.5, [(0, pl), (0.28, dict(root=(0, -0.08, -0.12), hips=(-6, 8, 0), spine=(4, 4, 0), rp=(0.3, -0.02, -0.36), rd=(-0.05, 0.42, -0.9), slide=0.42, lf=(-0.12, -0.42, 4, 0, 0), re=(1, -0.1, 0.2), le=(-0.7, -0.2, -0.4)), "out"), (0.4, dict(rd=(0.1, 0.3, -0.95)), "s"), (0.66, dict(root=(0, -0.2, 0.2), hips=(-30, -16, 0), spine=(-14, -14, 0), rp=(0.34, -0.3, 0.16), rd=(0.02, 0.24, -1), slide=0.5), "in"), (1, pl, "s")], "shaft", anim="thrust", cls="pole", unit="hookman", hit=0.45, layer="full")
     n0 = {**GUARD, "rp": (0.28, -0.28, 0.02), "rd": (-0.4, 0.6, -0.5), "lp": (-0.12, -0.3, -0.34), "ld": (0.8, 0.2, -0.5), "lg": 0.9}; swing = [(0, n0)]
     for i in range(5):
         a = i / 4 * 2 * np.pi; swing.append((0.12 + i * 0.09, dict(rp=(0.3 + 0.13 * np.cos(a), 0.3, 0.02 + 0.16 * np.sin(a)), rd=(np.cos(a) * 0.7, 0.4, np.sin(a) * 0.7), re=(1, 0.2, 0.2), root=(0.01, -0.04, 0.05)), "lin"))
     keyed("net_throw", 1.5, swing + [(0.66, dict(root=(0, -0.1, -0.2), hips=(6, 10, 0), spine=(24, 16, 0), rp=(0.16, 0.14, -0.58), rd=(-0.2, 0.3, -0.9), rg=0.05, lp=(-0.18, -0.02, -0.5), lg=0.05, lf=(-0.12, -0.46, 4, 0, 0)), "in"), (0.8, {}, "lin"), (1, {**n0, "rg": 0.6}, "s")], anim="throw", cls="net", unit="netter", hit=0.64, layer="full")
     keyed("falcon_loose", 1.3, [(0, dict(lp=(-0.29, -0.13, -0.32), ld=(0.35, 0.95, -0.1), lg=0.9, le=(-0.5, -0.85, 0.1), rg=0.3)), (0.3, dict(root=(0, -0.09, 0.03), spine=(-8, 10, 0), lp=(-0.24, -0.34, -0.3), head=(10, 6, 0)), "s"), (0.5, dict(root=(0, 0, -0.05), spine=(-14, -10, 0), lp=(-0.22, 0.34, -0.42), ld=(0.2, 0.9, 0.3), le=(-0.8, 0.1, 0), head=(8, -26, 0)), "out"), (0.78, {}, "lin"), (1, dict(root=(0, 0, 0), spine=(0, 0, 0), lp=(-0.29, -0.13, -0.32), le=(-0.5, -0.85, 0.1), head=(0, -8, 0)), "s")], anim="throw", cls="falcon", unit="falconer", hit=0.5, layer="full")
-    sp = {**GUARD, **LEVEL, "root": (0, -0.09, -0.02), "spine": (2, 12, 0), "rp": (0.16, -0.3, -0.12), "rd": (-0.06, 0.03, -1)}
-    keyed("siphon_spray", 2.4, [(0, sp), (0.15, dict(root=(0, -0.13, 0.03), rd=(0.16, 0.05, -1), hips=(-30, 6, 0)), "s"), (0.5, dict(hips=(-16, 8, 0), spine=(8, 14, 0), rd=(-0.22, 0.0, -1)), "s"), (0.85, dict(hips=(-32, 6, 0), spine=(-4, 12, 0), rd=(0.18, 0.04, -1)), "s"), (1, sp, "s")], "shaft", anim="shoot", cls="aim", unit="siphoneer", hit=0.15, layer="full")
+    sp = {**GUARD, **LEVEL, "root": (0, -0.09, -0.02), "spine": (2, 12, 0), "rp": (0.2, -0.28, -0.22), "rd": (-0.06, 0.03, -1)}
+    keyed("siphon_spray", 2.4, [(0, sp), (0.15, dict(root=(0, -0.13, 0.03), rp=(0.2, -0.28, -0.22), rd=(0.16, 0.05, -1), slide=0.3, hips=(-30, 6, 0)), "s"), (0.5, dict(hips=(-16, 8, 0), spine=(8, 14, 0), rp=(0.2, -0.28, -0.22), rd=(-0.22, 0.0, -1), slide=0.3), "s"), (0.85, dict(hips=(-32, 6, 0), spine=(-4, 12, 0), rp=(0.2, -0.28, -0.22), rd=(0.18, 0.04, -1), slide=0.3), "s"), (1, sp, "s")], "gun", anim="shoot", cls="aim", unit="siphoneer", hit=0.15, layer="full")
     cen = [(i / 4, dict(rp=(0.26 + 0.1 * np.sin(i * np.pi / 2), -0.02, -0.38 + 0.08 * np.cos(i * np.pi / 2)), rd=(-0.8, 0.4 + 0.3 * np.cos(i * np.pi / 2), -0.3), spine=(4 * np.sin(i * np.pi / 2), 3, 0), lp=(-0.12, -0.22, -0.24), ld=(0.6, 0.6, -0.2), lg=0.2)) for i in range(5)]
     keyed("censer_swing", 2.2, cen, anim="operate", cls="censer", unit="censer", loop=True, layer="full")
     en = dict(root=(0, 0, 0), hips=(-40, 0, 0), spine=(-12, -2, 0), head=(30, -4, 0), lf=(-0.08, -0.16, -10, 0, 0), rf=(0.12, 0.16, -80, 0, 0), rp=(0.12, -0.02, -0.52), rd=(0.02, 0.12, -1), re=(0.8, -0.5, 0.2), lp=(-0.3, 0.12, 0.24), ld=(0.2, 0.9, 0.2), le=(-0.9, 0.1, 0.4), lg=0.2)
@@ -267,7 +277,7 @@ def signatures():
     keyed("porter_hurl", 1.6, [(0, sh), (0.4, dict(root=(0.02, -0.12, 0.12), hips=(-70, -4, 0), spine=(-40, 0, 0), head=(-20, 0, 0), sc=(-0.34, -0.02, 0.1), sf=(-0.8, 0.1, 0.3), rp=(0.1, -0.1, -0.3)), "s"), (0.6, dict(root=(0, -0.12, -0.24), hips=(24, 12, 0), spine=(34, 18, 0), head=(0, 0, 0), sc=(0.0, 0.1, -0.56), sf=(0.1, 0.2, -1), lf=(-0.14, -0.5, 4, 0, 0)), "in"), (0.76, {}, "lin"), (1, sh, "s")], "shield", anim="throw", cls="porter", unit="porter", hit=0.6, layer="full")
     k = dict(root=(0, -0.5, 0.06), hips=(-6, 14, 0), spine=(0, 34, 0), head=(0, 40, 0), lf=(-0.14, -0.26, 4, 0, 0), rf=(0.12, 0.36, -4, 0.03, 62), rp=(0.1, -0.46, -0.42), rd=(-0.3, -0.7, -0.6), lp=(-0.1, -0.48, -0.4), ld=(0.5, -0.3, -0.8), lg=0.3)
     keyed("surgeon_treat", 2.0, [(0, k), (0.25, dict(rp=(0.06, -0.5, -0.46), lp=(-0.08, -0.52, -0.38))), (0.5, dict(rp=(0.16, -0.38, -0.36), spine=(4, 30, 0), head=(4, 34, 0))), (0.75, dict(rp=(0.05, -0.5, -0.45))), (1, k)], anim="operate", cls="free", unit="surgeon", loop=True, layer="full")
-    g = dict(GUARD, spine=(-4, 16, 0)); keyed("loot_grab", 1.1, [(0, g), (0.45, dict(root=(0, -0.42, -0.02), hips=(-10, 44, 0), spine=(4, 42, 0), head=(-20, 30, 0), rp=(0.06, -0.62, -0.32), rd=(-0.3, -0.6, -0.7), rg=0.1, lp=(-0.28, -0.3, 0.05)), "s"), (0.58, dict(rg=1.0), "lin"), (1, g, "s")], anim="operate", cls="onehand", unit="looter", hit=0.56, layer="full")
+    g = dict(GUARD, spine=(-4, 16, 0)); keyed("loot_grab", 1.1, [(0, g), (0.45, dict(root=(0, -0.42, -0.02), hips=(-10, 44, 0), spine=(4, 42, 0), head=(-20, 30, 0), rp=(0.06, -0.62, -0.32), rd=(0.75, 0.12, -0.6), rg=0.1, lp=(-0.28, -0.3, 0.05)), "s"), (0.58, dict(rg=1.0), "lin"), (1, g, "s")], anim="operate", cls="onehand", unit="looter", hit=0.56, layer="full")
     keyed("drag_body", 1.4, [(0, dict(root=(0, -0.24, 0.05), hips=(0, 40, 0), spine=(0, 26, 0), head=(30, -10, 0), rp=(0.17, -0.52, -0.24), rd=(-1, 0, 0), lp=(-0.17, -0.52, -0.24), ld=(1, 0, 0), lg=1, lf=(-0.15, -0.16, 6, 0, 0), rf=(0.15, 0.22, -10, 0, 0))), (0.25, dict(root=(0, -0.2, 0.1), rf=(0.15, 0.03, -10, 0, 0), lf=(-0.15, -0.35, 6, 0.0, 0))), (0.5, dict(root=(0, -0.24, 0.05), lf=(-0.15, 0.22, 6, 0, 0), rf=(0.15, -0.16, -10, 0, 0))), (0.75, dict(root=(0, -0.2, 0.1), lf=(-0.15, 0.03, 6, 0, 0), rf=(0.15, -0.35, -10, 0, 0))), (1, dict(root=(0, -0.24, 0.05), lf=(-0.15, -0.16, 6, 0, 0), rf=(0.15, 0.22, -10, 0, 0)))], anim="carry", cls="free", unit="surgeon", loop=True, stride=-0.76, layer="full")
 
 
@@ -343,12 +353,20 @@ def gaits():
 
 if __name__ == "__main__":
     BVH, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-    for f in (gaits, idles, overlays, attacks, ranged, bodies, signatures, deaths, climbing):
+    for f in ((lambda: None) if os.environ.get("ONLY") else gaits, idles, overlays, lambda: __import__("poses").clips(keyed), attacks, ranged, bodies, signatures, deaths, (lambda: None) if os.environ.get("ONLY") else climbing):
         f()
-    pack(OUT)
+    from multiprocessing import Pool
+    if os.environ.get("ONLY"):  # for tuning: just these, no output files
+        CLIPS[:] = [c for c in CLIPS if c["name"].startswith(tuple(os.environ["ONLY"].split(",")))]
+    todo = [c for c in CLIPS if c["poses"] is None]
+    with Pool(3) as pool:
+        for c, poses in zip(todo, pool.map(bake, [c.pop("job") for c in todo], chunksize=2)):
+            c["poses"] = poses
+    if not os.environ.get("ONLY"):
+        pack(OUT)
     if len(sys.argv) > 3:
         import pickle
-        pickle.dump([(c["name"], c["poses"]) for c in CLIPS], open(sys.argv[3], "wb"))
+        pickle.dump([(c["name"], c["poses"], {k: v for k, v in c.items() if k != "poses"}) for c in CLIPS], open(sys.argv[3], "wb"))
     for c in CLIPS:
         if c["stride"]:
             print(c["name"], "stride", c["stride"], "seconds", c["seconds"], "speed", round(c["stride"] / c["seconds"], 2))

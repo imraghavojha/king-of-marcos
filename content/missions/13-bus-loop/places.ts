@@ -1,60 +1,87 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { polygon } from '../../../src/sim/region.ts';
 
-const at = (center: Vec3, radius = 4) => ({ center, radius, height: 2.25 });
-export const start: Vec3 = [-517.6, 8.25, 36.72];
+// Heights: level 1 is 5.12, level 2 is 9.56, level 3 is 14.27. The loop is 13 to 14, the garage 14.05 to 24.91.
+const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
+export const start: Vec3 = [-466, 4.4, 52];
+export const starts: Vec3[] = [start, [-464.6, 4.04, 53.6], [-467.2, 4.52, 54.2], [-463.4, 4.08, 51.4]];
 export const busYaw = 0.63;
-// c25155 level numbers follow the doors on the slope. The coach follows
-// the returning (north) half of the loop, never through the garage.
+
 export const areas = {
-  porch: at([-520, 8.25, 34.2], 7),
-  bowl: at([-518.53, 5.12, 8.74], 6),
-  gallery: at([-552.4, 14.27, 43.11]),
-  desk: at([-553.86, 9.56, -1.23]),
-  market: at([-488.78, 9.56, -13.82]),
-  vault: at([-547.61, 9.56, 8.17]),
-  ballroom: at([-536.86, 14.27, -12.51], 7),
-  link: at([-524.87, 14.27, -1.88]),
-  office: at([-517.02, 14.27, -33.68]),
-  dock: at([-549, 14.27, -23.1]),
-  stop: at([-569.2, 13.9, -23.8], 6),
-  awning: at([-566.24, 13.96, -40.15]),
-  // Approach from the student centre along the kerb behind the coach.
-  // The ramp itself is on the far side, for the garage return.
-  curb: at([-591.3, 13.72, -36.45], 3.8),
-  ramp: at([-599.93, 13.54, -44.64], 8),
-  cone: at([-610.13, 13.13, -60.47]),
-  high: at([-608.91, 24.91, -42.6], 7),
-  winch: at([-648.19, 17.67, -70.42]),
-  counterweight: at([-609.27, 17.67, -7.64]),
-  cable: at([-640.97, 21.29, -52.24]),
-  drain: at([-610.9, 14.05, -6.02]),
-  upperRamp: at([-640.97, 24.91, -52.24]),
-  top: at([-648.19, 24.91, -70.42]),
-  switchback: at([-614.23, 21.29, -25.24], 5),
-  jack: at([-649.83, 14.05, -68.8], 5),
-  pit: at([-614.23, 14.05, -25.24], 6),
-  feet: at([-604.97, 14.05, -38.62]),
-  service: at([-668, 10, -83]),
-  wheels: at([-704, 10, -66]),
-  breach: at([-590, 13.6, -63.3]),
-  towerStop: at([-607.05, 13.32, -46.98]),
-  // The upper end of the brake cable has to clear the roof parapet.
-  brakePin: at([-607.7, 25.96, -45.27]),
-  north: at([-585, 14, -59], 5),
-  terrace: at([-565, 13.8, -51], 6),
-  doors: at([-592.92, 13.4, -44.93], 4),
-  box: at([-575.62, 13.99, -38.13], 3),
-  bend: at([-636, 10, -102], 12),
-  west: at([-735, 11, -53], 17),
-  flank: at([-777, 12, -37]),
-  pullout: at([-789, 12, -32], 16),
-  junction: at([-849, 13, -112], 20),
-  safe: at([-966, 18, -76], 31),
-  relief: at([-645, 10, -97], 9),
+  // Ground of the acts
+  mall: polygon([[-446, 36], [-446, 74], [-560, 84], [-622, 92], [-630, 62], [-598, 52], [-530, 52], [-500, 32]], 9, 9),
+  centre: polygon([[-516, -61], [-463, -9], [-498, 30], [-528, 53], [-590, 52], [-598, 13], [-566, -13], [-551, -26], [-535, -41]], 13, 9.5),
+  back: polygon([[-516, -62], [-463, -9], [-444, -18], [-506, -88], [-540, -112], [-575, -118], [-560, -100], [-530, -72]], 9, 7),
+  loop: polygon([[-600, 14], [-566, -12], [-535, -40], [-516, -60], [-528, -70], [-552, -51], [-577, -66], [-600, -92], [-612, -114], [-690, -86], [-762, -58], [-754, -36], [-648, -84], [-582, -21], [-612, 8]], 12.5, 4.2),
+  garage: polygon([[-645, -87], [-582, -21], [-612, 7], [-676, -58]], 19.5, 7.5),
+  jackson: polygon([[-545, -99], [-525, -72], [-552, -51], [-578, -67]], 17, 5),
+  road: polygon([[-724, 18], [-700, 26], [-556, 172], [-528, 220], [-424, 204], [-388, 206], [-388, 280], [-432, 280], [-432, 238], [-520, 246], [-560, 256], [-578, 200], [-724, 62]], 3, 14),
+  lobby: spot([-409.56, -6.86, 261.69], 11, 2.4),
+
+  // Things in it
+  bus: spot([-592.92, 13.4, -44.93], 8),
+  queue: spot([-575.6, 13.99, -38.1], 5),
+  hook: spot([-600.5, 13.35, -55.5], 2),
+  pin: spot([-606, 21.4, -47], 1, 3),
+  leg: spot([-606, 13.3, -49], 3),
+  towerFoot: spot([-606, 13.3, -49], 4),
+  fall: spot([-597, 13.4, -61], 5),
+  bridge: spot([-609.5, 24.91, -42.6], 3),
+  porch: spot([-520, 8.25, 34.2], 7),
+  gallery: spot([-552.4, 14.27, 43.11], 8),
+  desk: spot([-553.86, 9.56, -1.23]),
+  shop: spot([-552.48, 9.56, 14.33], 7),
+  market: spot([-488.78, 9.56, -13.82], 6),
+  food: spot([-487.37, 5.12, -12.4], 7),
+  bowl: spot([-518.53, 5.12, 8.74], 7),
+  georgys: spot([-534.73, 5.12, -17.45], 8),
+  grand: spot([-512.52, 14.27, 11.94], 10),
+  ballroom: spot([-536.86, 14.27, -12.51], 7),
+  offices: spot([-517.02, 14.27, -33.68], 6),
+  dock: spot([-549, 14.2, -30], 5),
+  upstairs: spot([-546, 18.43, -82.4], 5),
+  games: spot([-539.49, 14.08, -70.5], 5),
+  launcher: spot([-609.27, 24.91, -7.64]),
+  topDeck: spot([-640.97, 24.91, -52.24], 9),
+  lowDeck: spot([-614.23, 14.05, -25.24], 9),
+  rampDeck: spot([-641, 17.67, -52.2], 8),
+  driveNorth: spot([-660, 10, -89], 14, 5),
+  driveWest: spot([-742, 11, -51], 14, 5),
+  matthews: spot([-508, 8, -84], 12, 5),
+  mallWest: spot([-600, 12.4, 72], 12, 5),
+  mallMid: spot([-540, 8.4, 60], 12, 5),
+  comanche: spot([-690, 10, 70], 12, 5),
+  mccoy: spot([-601, 2, 149], 12, 5),
+  corner: spot([-544, -2, 238], 12, 5),
+  woods: spot([-470, -1, 227], 12, 5),
+  relief: spot([-668, 10, -84], 8, 5),
+  drive: spot([-420, -5, 225], 20, 6),
 };
 
-export const workLights = {
-  vault: [6.91, 11.4, 15.91].map<Vec3>((y) => [-545.4, y, 8.7]),
-  garage: [15.8, 19.45, 23.1].map<Vec3>((y) => [-616.1, y, -26.4]),
-  exit: [15.8, 19.45, 23.1].map<Vec3>((y) => [-640.9, y, -54]),
+/** The three groups. The first point is where they hide. Baked from the walkable floor, so every metre of it can be walked. */
+const flight = (y: number): Vec3[] => [[-609.3, y, -7.6], [-606.8, y - 1.5, -3.6], [-607.3, y - 2.1, -3.1], [-610.3, y - 3.62, -5.6]];
+export const groups = {
+  ballroom: {
+    people: 9,
+    way: [[-536.9, 14.3, -12.5], [-547.9, 14.3, -3.5], [-557.4, 14.3, -12.5], [-551.4, 14.3, -23], [-555.4, 14.3, -27], [-555.9, 13.7, -27.5], [-574.4, 13.9, -38]] as Vec3[],
+  },
+  jackson: {
+    people: 5,
+    way: [[-546, 18.4, -82.4], [-551.5, 18.4, -76.4], [-551.5, 18.4, -71.4], [-555.5, 14.1, -61.9], [-555.5, 13.9, -57.9], [-562, 13.7, -51.4], [-572.6, 13.9, -40.6]] as Vec3[],
+  },
+  deck: {
+    people: 4,
+    way: [[-622, 24.9, -28], ...flight(24.91), ...flight(21.29), ...flight(17.67), [-610.4, 14, -9.5], [-595.9, 14, -26.5], [-594.9, 14, -31], [-578.4, 13.8, -36.8]] as Vec3[],
+  },
 };
+export type GroupId = keyof typeof groups;
+export const ids = Object.keys(groups) as GroupId[];
+
+/** The road the siege tower takes, and where it stops: beside the garage, its bridge on the top deck. */
+export const towerWay: Vec3[] = [[-742, 11, -51], [-700, 10, -67], [-660, 10, -88], [-637, 10, -101], [-629, 10, -92], [-616, 12, -75], [-606, 13.3, -60], [-606, 13.3, -49]];
+
+/** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
+export const busWay: Vec3[] = [
+  [-599.5, 13.2, -56], [-606, 13, -66], [-617, 12, -76], [-629, 10, -91], [-640, 10, -99], [-659, 10, -89], [-687, 10, -74], [-722, 10, -58], [-751, 11, -48], [-776, 12, -36],
+  [-778, 13, -21], [-764, 13, -4], [-742, 13, 18], [-716, 12, 45], [-690, 10, 70], [-660, 8, 94], [-630, 5, 120], [-601, 2, 149], [-575, 0, 175], [-556, -1, 195], [-547, -2, 214], [-544, -2, 231], [-532, -1, 236], [-508, -1, 232], [-478, -1, 228], [-449, -2, 223], [-430, -4, 221], [-420, -5, 219],
+];

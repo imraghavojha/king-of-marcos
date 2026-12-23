@@ -978,6 +978,17 @@
    "candela": 1000,
    "radius": 7.5,
    "circuit": "derrick3"
+  },
+  {
+   "position": [
+    -302.27,
+    -7.25,
+    31.39
+   ],
+   "color": "#ffdcae",
+   "candela": 1900,
+   "radius": 13,
+   "circuit": "statues"
   }
  ]
 }

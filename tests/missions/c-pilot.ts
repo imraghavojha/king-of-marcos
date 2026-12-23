@@ -2,7 +2,7 @@ import { navigator as makeNavigator } from './c-path.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
-import { batteries } from '../../content/missions/14-office-hours/places.ts';
+import { batteries } from '../../content/missions/16-quad/places.ts';
 import { soundSources } from '../../content/missions/12-quiet-floor/places.ts';
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -19,7 +19,7 @@ export function pilot(
   world?: import('../../src/sim/world.ts').World,
   path?: ReturnType<typeof import('./c-path.ts').navigator>,
 ) {
-  const number = Number(m.id.slice(0, 2)),
+  const number = m.id === '16-quad' ? 14 : m.id === '16-first-day' ? 15 : Number(m.id.slice(0, 2)),
     at = (key: string) => m.areas[key].center;
   let old = '',
     since = 0,
@@ -318,11 +318,11 @@ export function pilot(
       const b = siege ? batteries.find((_, j) => !walls.has(batteries[(j + seed) % 3].name)) : undefined;
       const cast = b ? batteries[(batteries.indexOf(b) + seed) % 3] : null;
       if (cast) {
-        target = at(cast.cast);
+        target = at(cast.grip);
         for (let j = 0; j < v.count; j++)
           if (
             v.engine?.[j] === 1 &&
-            Math.hypot(v.x[j] - target[0], v.z[j] - target[2]) < 4 &&
+            Math.hypot(v.x[j] - at(cast.cast)[0], v.z[j] - at(cast.cast)[2]) < 4 &&
             v.anim[j] === ANIMS.indexOf('death')
           )
             target = at(cast.wall);
@@ -405,6 +405,40 @@ export function pilot(
         distance(pos, at('returnCord')) < 0.92
       ) {
         f.buttons = pulse;
+        return f;
+      }
+      // Follow the three turns above the west door as a route. A foot
+      // can briefly touch the wrong height on a rail or during a vault.
+      if (id === 'Cross the upper hall' && age > 620 && pos[0] < -18 && pos[1] < 4.85) {
+        const turns = ['westFlight', 'westCorner', 'westLanding', 'upper'];
+        const route = (approach[id + i] ??= { began: pos[1] > 2.8 ? 2 : pos[1] > 1 ? 1 : 0 });
+        const n = route.began;
+        const dest = at(turns[n]);
+        if (distance(pos, dest) < 0.2 && Math.abs(pos[1] - dest[1]) < 0.6) {
+          route.began = (n + 1) % 4;
+          return f;
+        }
+        if (n > 0 && pos[1] < 0.2 && distance(pos, at('westFlight')) > 2) route.began = 0;
+        const via = n === 0 ? (path?.(pos, dest, id + ' foot', i, 0.6) ?? dest) : dest;
+        f.moveY = Math.min(0.76, 3 * distance(pos, via));
+        f.yaw = toward(pos, via);
+        return f;
+      }
+      // If a shove leaves us on the outside of the southwest return,
+      // go round the landing before trying to cross the chapel.
+      if (
+        id === 'Follow the white ribs' &&
+        age > 480 &&
+        pos[0] < -18 &&
+        pos[1] > 7.6 &&
+        pos[1] < 10.64 &&
+        pos[2] > -3.8 &&
+        pos[2] < 2.4
+      ) {
+        const turn = at('stairReturn');
+        f.yaw = toward(pos, pos[2] < turn[2] - 0.38 && pos[0] > -22 ? turn : at('stairHead'));
+        f.moveY = 0.8;
+        if (age % 48 === 7) f.buttons |= B.jump;
         return f;
       }
       // A half-metre path grid occasionally ends directly below the
@@ -504,7 +538,7 @@ export function pilot(
         return f;
       }
       // Supplies are collected in passing. Only a new gun needs a press.
-      if(s.pickups?.some(x=>x.reward===m.weapons?.[0]&&distance(pos,x.position)<1.85))f.buttons|=pulse;
+      if (s.pickups?.some((x) => x.reward === m.weapons?.[0] && distance(pos, x.position) < 1.85)) f.buttons |= pulse;
       if (number === 13 && id === 'Shepherd them past the bays' && d < 1.5 && age < 1750) {
         f.moveX = Math.sin(age / 28);
         f.moveY = Math.cos(age / 28);

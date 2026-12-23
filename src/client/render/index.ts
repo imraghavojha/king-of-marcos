@@ -6,6 +6,8 @@ import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
+import { FIRES } from './grade.ts';
+import { LampShadows } from './lamp-shadows.ts';
 import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
 import { Post } from './post.ts';
@@ -14,9 +16,11 @@ import { QUALITY } from './quality.ts';
 import { Screen } from './screen.ts';
 import { Cover, Layer, Shadows } from './shadows.ts';
 import { Sky } from './sky.ts';
+import { Columns } from './smoke.ts';
 import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
+import { Parade } from './warm.ts';
 import { WEATHER, approach, type Weather } from './weather.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
@@ -27,19 +31,22 @@ const JITTER = Array.from({ length: 16 }, (_, i) => {
 });
 
 /** How bright the average of a picture is shown, for scenes of 0.01, 0.1, 1 ... 10,000 nits. */
-const TONE = [0.034, 0.05, 0.078, 0.128, 0.17, 0.2, 0.215];
+const TONE = [0.056, 0.072, 0.094, 0.132, 0.17, 0.2, 0.215];
 const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth + 2, 0, TONE.length - 1.001), i = Math.floor(x); return THREE.MathUtils.lerp(TONE[i], TONE[i + 1], x - i); };
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
 export function create(): ClientModule {
-  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, marks: DecalPass, falling: Precipitation;
+  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
-  let scale = 1, slow = 0, quick = 0, time = 0, index = 0, step = 1 / 60;
+  let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
   let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4;
   /** What the eye is used to, as a power of two in nits. */
   let sight = 10;
   const wrote = { wet: 0, white: 0 };
+  let smoked = -1;
   let forced: Partial<ClientContext['environment']> | null = null;
   const forward = new THREE.Vector3(), eye = new THREE.Vector3(), clean = new THREE.Matrix4(), nudge = new THREE.Matrix4();
   const size = new THREE.Vector2(), balance = new THREE.Vector3(1, 1, 1), NIGHT = new THREE.Vector3(1, 1, 1);
@@ -61,7 +68,11 @@ export function create(): ClientModule {
     environment.rain.value = now.rain; environment.snowfall.value = now.snow; environment.wind.value.set(...e.wind);
     if (now.lightning > 0.3) {
       nextFlash -= dt;
-      if (nextFlash < 0) { flash = 1; nextFlash = 5 + Math.random() * 13; }
+      if (nextFlash < 0) {
+        flash = 1; nextFlash = 5 + Math.random() * 13;
+        const a = Math.random() * 6.283, up = 0.35 + Math.random() * 0.35;
+        environment.bolt.value.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up), Math.random() * 40);
+      }
     }
     flash = Math.max(0, flash - dt * 2.4);
     // Two strokes close together, like the real thing.
@@ -74,7 +85,9 @@ export function create(): ClientModule {
     if (render.snap) { sky.forget(); sky.update(e.day, e.hour, air, e.wind, 0); }
     if (render.snap) { render.snap = false; post?.reset(); }
 
-    environment.fogDensity.value = now.fog * (1 + 5.5 * drama); environment.fogHeight.value = now.fogHeight; environment.fogSky.value = now.fogSky;
+    environment.fogDensity.value = now.fog * (1 + 5.5 * drama) * render.grade.haze; environment.fogHeight.value = now.fogHeight; environment.fogSky.value = now.fogSky;
+    environment.roomAir.value = 0.0011 * render.grade.haze;
+    environment.indoor.value += ((post?.measured ? THREE.MathUtils.smoothstep(1 - post.measured.open, 0.3, 0.9) : environment.indoor.value) - environment.indoor.value) * (render.snap || (post?.measured?.id ?? 0) < 4 ? 1 : 1 - Math.exp(-dt * 3));
     environment.fogBase.value = ctx.world.groundHeight(eye.x, eye.z) || 0;
     environment.hazeDensity.value = 1.1e-5 + 1.4e-5 * now.haze;
     const mean = skyLight[0].value as THREE.Vector3;
@@ -99,7 +112,7 @@ export function create(): ClientModule {
     const trust = THREE.MathUtils.lerp(0.42 - 0.22 * golden, 0.88, 1 - now.sun);
     balance.set(...(['x', 'y', 'z'] as const).map((k) => THREE.MathUtils.clamp(bright / Math.max(main[k], 1e-9), 0.45, 2.2) ** trust) as [number, number, number]);
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
-    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun), balance);
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance);
   };
 
   const build = (width: number, height: number): void => {
@@ -149,17 +162,32 @@ export function create(): ClientModule {
     f.depth.value.set(p[14], gl ? 2 : 1, gl ? p[10] - 1 : p[10]);
   };
 
-  /** Lowers the resolution when the GPU falls behind and raises it again slowly. */
+  /**
+   * Lowers the resolution when the GPU falls behind and raises it again. A GPU with time to spare slows its clock until a frame just
+   * fits, so its own time says little while frames arrive in time. Going up is therefore a trial: if frames come late soon after, the
+   * step is taken back and the next trial waits longer.
+   */
   const settle = (): void => {
     if (ctx.params.has('res') || ctx.params.get('drs') === '0') { scale = Number(ctx.params.get('scale') ?? 1); return; }
-    const q = QUALITY[ctx.tier], ms = gpu.total || (step > 0.0195 ? q.gpuBudgetMs * 1.3 : 0);
-    if (!ms) return;
-    // The GPU slows its clock when it has time to spare, so a long frame only matters once frames are late.
-    if (ms > q.gpuBudgetMs && step > 0.0178) { quick = 0; if (++slow > 5) { scale = Math.max(q.minScale, scale * Math.max(0.86, Math.sqrt(q.gpuBudgetMs * 0.92 / ms))); slow = 0; } }
-    else if (ms < q.gpuBudgetMs * 0.78) { slow = 0; if (++quick > 45) { scale = Math.min(1, scale + 0.04); quick = 0; } }
-    else slow = quick = 0;
+    const q = QUALITY[ctx.tier], late = step > 0.0195, ms = gpu.total || (late ? q.gpuBudgetMs * 1.3 : 0);
+    sinceUp += step;
+    if (late && ms > q.gpuBudgetMs) {
+      quick = 0;
+      if (++slow > 5) {
+        slow = 0;
+        if (sinceUp < 3) patience = Math.min(patience * 2, 40);
+        scale = Math.max(q.minScale, scale * Math.max(0.86, Math.sqrt(q.gpuBudgetMs * 0.92 / ms)));
+      }
+      return;
+    }
+    slow = 0;
+    if (late || scale >= 1) { if (scale >= 1 && sinceUp > 20) patience = 1; quick = 0; return; }
+    quick += step;
+    if (quick > (ms > 0 && ms < q.gpuBudgetMs * 0.78 ? 0.5 : patience)) { quick = 0; sinceUp = 0; scale = Math.min(1, scale + 0.05); }
   };
 
+
+  let cuts = 0;
   const custom = (stage: Stage, color: THREE.RenderTarget | null, dt: number): void => {
     for (const pass of render.passes) {
       if (pass.stage !== stage) continue;
@@ -179,16 +207,28 @@ export function create(): ClientModule {
     scene.matrixWorldAutoUpdate = false; renderer.autoClear = true;
     scene.background = null; scene.fog = null;
     settle(); place(camera);
+    if (render.expected.length) for (const thing of render.expected.splice(0)) parade.scan(thing);
+    const parading = parade.enter();
+    // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
+    if (parading) { shadows.changed(); cover.changed(); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0xffffff, candela: 1e7, radius: 6, shadow: true }); }
+    lantern?.set({ position: [camera.matrixWorld.elements[12], camera.matrixWorld.elements[13] + 1, camera.matrixWorld.elements[14]] });
+    if (cuts !== render.cuts) { cuts = render.cuts; p.cut(); frame.previousViewProjection.value.copy(frame.viewProjection.value); }
     eye.copy(frame.cameraPosition.value); camera.getWorldDirection(forward);
     follow(step);
+    // Up to where the player stands, leaves and cloth may not block the view.
+    const me = ctx.local?.position, back = me ? Math.hypot(me[0] - eye.x, me[1] + 1.4 - eye.y, me[2] - eye.z) : 1.6;
+    environment.lens.value.set(0.3, THREE.MathUtils.clamp(back + 0.9, 0.7, 4.5));
     render.lights.update(camera, step, time);
     render.probes.update(eye);
     falling.update();
+    if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
     void sky.draw(refill); refill = false;
     const mask = camera.layers.mask;
     renderer.setMRT(null); renderer.setClearColor(0x000000, 0);
     cover.update(eye);
     shadows.update(eye, forward);
+    lamps.update(render.lights.picked, eye, forward, 2 ** sight * Math.PI / 0.2);
+    render.lights.upload();
     custom('beforeOpaque', null, step);
 
     camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.fixed;
@@ -215,13 +255,20 @@ export function create(): ClientModule {
     renderer.opaque = true; renderer.autoClear = true;
     custom('afterTransparent', s.over, step);
     if (ctx.local) {
-      const { zoom, aim } = ctx.local, blur = ctx.local.state.vehicle === null ? zoom * 0.55 : 0;
+      const { zoom, aim } = ctx.local, blur = ctx.local.state.vehicle === null ? zoom * 0.45 : 0;
       render.focus.amount = blur;
-      if (blur > 0) render.focus.distance += (Math.max(1.5, Math.hypot(aim[0] - eye.x, aim[1] - eye.y, aim[2] - eye.z)) - render.focus.distance) * (1 - Math.exp(-step * 9));
+      if (blur > 0) render.focus.distance += (Math.max(9, Math.hypot(aim[0] - eye.x, aim[1] - eye.y, aim[2] - eye.z)) - render.focus.distance) * (1 - Math.exp(-step * 9));
     }
+    // Nothing smears while aiming, and nothing up to a little behind the player ever does.
+    const near = me ? Math.hypot(me[0] - eye.x, me[1] + 1 - eye.y, me[2] - eye.z) + (ctx.local!.state.vehicle === null ? 1 : 2.5) : 2;
+    p.blur.near.value = near; p.blur.amount = render.motionBlur && !calm.matches ? Math.max(0, 1 - (ctx.local?.zoom ?? 0) * 4) : 0;
     p.focus.distance.value = render.focus.distance; p.focus.amount.value = render.focus.amount; p.focus.range.value = render.focus.distance * 0.35;
+    p.focus.near.value = render.lens ? 1 : 0; p.focus.spread.value = render.lens?.spread ?? 1;
+    if (render.lens) { p.focus.distance.value = render.lens.distance; p.focus.range.value = render.lens.range; p.focus.amount.value = 1; }
+    if (parading) { p.focus.amount.value = Math.max(p.focus.amount.value as number, 0.02); p.blur.amount = Math.max(p.blur.amount, 0.03); }
     p.draw(s, step);
     custom('afterTonemap', null, step);
+    if (parading) { parade.leave(); if (!parade.waiting) { shadows.changed(); cover.changed(); shadows.always = false; lantern?.remove(); lantern = null; if (parade.active) { render.snap = true; p.reset(); } } }
 
     camera.layers.mask = mask;
     camera.projectionMatrix.copy(clean); camera.projectionMatrixInverse.copy(clean).invert();
@@ -256,17 +303,18 @@ export function create(): ClientModule {
       mark('start');
       const shapes = await createNoises(gpu);
       mark('noise');
-      shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality);
+      shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); lamps = new LampShadows(gpu, scene, quality);
       render.sun = shadows; useCover(cover);
       render.staticListener = (box) => { shadows.changed(box); cover.changed(box); };
       sky = new Sky(gpu, shapes, quality);
-      marks = new DecalPass(gpu, render.decals); falling = new Precipitation(scene, cover, quality);
-      renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights });
+      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(scene, cover, quality);
+      renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights, lamps });
       // Runs for every material. Opaque ones are handled by the outputs in screen.ts.
       renderer.contextNode = context({
         getOutput: (result: Node, builder: Node) => {
           const { material } = builder;
           if (material.userData?.decal) return vec4(result.rgb.mul(frame.exposure).min(400), result.a);
+          if (material.userData?.ownFog) return result;
           if (material.isShadowPassMaterial || material.transparent !== true || builder.renderer.getMRT()) return result;
           const adds = material.blending === THREE.AdditiveBlending || (material.blending === THREE.CustomBlending && material.blendDst === THREE.OneFactor);
           const light = result.rgb.mul(isLit(material) ? frame.exposure : float(1));
@@ -275,6 +323,15 @@ export function create(): ClientModule {
       });
       const mission = ctx.level?.mission.id ?? params.get('mission');
       if (mission) render.setGrade(mission);
+      const fires = FIRES[(mission ?? '').slice(0, 2)], start = ctx.level?.mission.start;
+      if (fires && start) {
+        // Around the bearing of the sun when the mission begins, because smoke looks best with the light behind it.
+        const first = ctx.level!.mission.setup?.find((a) => 'weather' in a) as { hour?: number } | undefined, sun = sunDirection(e.day, first?.hour ?? e.hour), bearing = Math.atan2(sun[0], -sun[2]);
+        render.setSmoke(fires.map(([turn, away, width, height, soot], i) => {
+          const a = bearing + turn * Math.PI / 180, x = start[0] + Math.sin(a) * away, z = start[2] - Math.cos(a) * away;
+          return { position: [x, (ctx.world.groundHeight(x, z) || start[1]) - 4, z], width, height, soot, seed: i * 0.37 + 0.1 };
+        }));
+      }
       follow(0);
       render.snap = true;
       await sky.draw(true);

@@ -3,7 +3,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import { tsl, type Node } from './tsl.ts';
 import { frame } from './uniforms.ts';
 
-const { Fn, If, Loop, Break, textureLoad, ivec2, int, vec3, vec4, smoothstep, uniform, renderGroup } = tsl;
+const { Fn, If, Loop, Break, textureLoad, float, ivec2, int, vec3, vec4, smoothstep, uniform, renderGroup } = tsl;
 
 export interface LightOptions {
   position: Vec3;
@@ -19,11 +19,15 @@ export interface LightOptions {
   room?: THREE.Box3;
   /** Seconds until it is gone. Fades out. */
   seconds?: number;
+  /** true: first in line for one of the few shadows. false: never. Otherwise it is judged by how much it lights. */
+  shadow?: boolean;
 }
 
 export class LocalLight {
   readonly position = new THREE.Vector3(); readonly color = new THREE.Color(1, 1, 1); readonly direction = new THREE.Vector3(0, -1, 0);
-  candela = 0; radius = 1; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null;
+  candela = 0; radius = 1; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
+  /** Set while it owns a shadow map. */
+  layer = 0; matrix: THREE.Matrix4 | null = null; power = 0;
   life = Infinity; age = 0; readonly seed = Math.random() * 100; alive = true;
   constructor(options: LightOptions) { this.set(options); }
   set(options: Partial<LightOptions>): this {
@@ -36,6 +40,7 @@ export class LocalLight {
     if (options.softness !== undefined) this.softness = options.softness;
     if (options.flicker !== undefined) this.flicker = options.flicker;
     if (options.room !== undefined) this.room = options.room;
+    if (options.shadow !== undefined) this.shadow = options.shadow;
     if (options.seconds !== undefined) { this.life = options.seconds; this.age = 0; }
     return this;
   }
@@ -44,16 +49,24 @@ export class LocalLight {
 
 // The view is cut into cells. Each cell lists the lights that touch it, so a pixel only looks at those.
 const X = 24, Y = 14, Z = 24, NEAR = 0.6, FAR = 420;
-const CELLS = X * Y * Z, LIST = 256 * 80, MOST = 512, ROWS = 5;
+const CELLS = X * Y * Z, MOST = 512, ROWS = 9, LIST_ROWS = 16, PAIR = 512, LIST = MOST * LIST_ROWS * 8, DEEPEST = 48;
+// One sheet for everything, because a shader may only read 16 textures and materials need most of them. Rows from the top: what
+// each light is, which part of the list belongs to each cell, and the list itself, eight lights to a texel.
+const CELL_ROW = ROWS, LIST_ROW = ROWS + Z;
 const sheet = (width: number, height: number, format: THREE.PixelFormat, parts: number): THREE.DataTexture => {
   const texture = new THREE.DataTexture(new Float32Array(width * height * parts), width, height, format, THREE.FloatType);
   texture.minFilter = texture.magFilter = THREE.NearestFilter;
   texture.needsUpdate = true;
   return texture;
 };
-const lightSheet = sheet(MOST, ROWS, THREE.RGBAFormat, 4), cellSheet = sheet(X * Y, Z, THREE.RGBAFormat, 4), listSheet = sheet(256, 80, THREE.RedFormat, 1);
-const lightData = lightSheet.image.data as Float32Array, cellData = cellSheet.image.data as Float32Array, listData = listSheet.image.data as Float32Array;
+const lightSheet = sheet(MOST, LIST_ROW + LIST_ROWS, THREE.RGBAFormat, 4), lightData = lightSheet.image.data as Float32Array;
+const listData = lightData.subarray(LIST_ROW * MOST * 4);
+/** Where a cell's entry sits in the sheet. */
+const cellAt = (cell: number): number => ((CELL_ROW + Math.floor(cell / (X * Y))) * MOST + cell % (X * Y)) * 4;
 const active = uniform(0).setGroup(renderGroup);
+/** Lights that reach across everything, such as stadium banks. They come first in the sheet and every pixel looks at them, instead of filling every cell. */
+const wide = uniform(0).setGroup(renderGroup);
+const WIDE_FROM = 90, MOST_WIDE = 8;
 const LOG = Z / Math.log(FAR / NEAR);
 
 /** Set each frame from the camera, so the cells can be found from a vertex shader too. */
@@ -62,10 +75,12 @@ export class Lights {
   /** three.js lights found in the scene last frame. */
   adopted: THREE.Light[] = []; adopting = false;
   private readonly wrapped = new WeakMap<THREE.Light, LocalLight>();
-  private readonly picked: LocalLight[] = []; private readonly weight: number[] = [];
-  private readonly bounds = new Int32Array(MOST * 6); private readonly counts = new Uint16Array(CELLS); private readonly starts = new Uint32Array(CELLS);
+  readonly picked: LocalLight[] = []; private readonly weight: number[] = [];
+  private readonly counts = new Uint16Array(CELLS); private readonly starts = new Uint32Array(CELLS);
   private readonly center = new THREE.Vector3(); private readonly view = new THREE.Matrix4();
   most = 384;
+  /** Longest list a cell may have this frame and how many entries all lists take, for the bench. */
+  depth = DEEPEST; listed = 0;
   /** Brightest light near the camera in lux at the camera. Used for exposure. */
   nearbyLux = 0;
 
@@ -73,11 +88,12 @@ export class Lights {
   /** A light that disappears by itself, for muzzle flashes and blasts. */
   flash(options: LightOptions & { seconds: number }): LocalLight { return this.add(options); }
   /** A stadium lamp bank. Reaches far and hits hard. */
-  floodlight(options: { position: Vec3; target: Vec3; candela: number; angle?: number; color?: THREE.ColorRepresentation }): LocalLight {
+  floodlight(options: { position: Vec3; target: Vec3; candela: number; angle?: number; color?: THREE.ColorRepresentation; shadow?: boolean }): LocalLight {
     const [x, y, z] = options.position, [a, b, c] = options.target;
-    return this.add({ position: options.position, direction: [a - x, b - y, c - z], candela: options.candela, angle: options.angle ?? 0.5, softness: 0.6, radius: Math.hypot(a - x, b - y, c - z) * 2.2, color: options.color ?? 0xf2f6ff });
+    return this.add({ position: options.position, direction: [a - x, b - y, c - z], candela: options.candela, angle: options.angle ?? 0.5, softness: 0.6, radius: Math.hypot(a - x, b - y, c - z) * 2.2, color: options.color ?? 0xf2f6ff, shadow: options.shadow });
   }
 
+  /** Works out which lights are in view and how bright each one is right now. */
   update(camera: THREE.PerspectiveCamera, dt: number, time: number): void {
     const all = this.all;
     let kept = 0;
@@ -92,18 +108,35 @@ export class Lights {
     this.nearbyLux = 0;
     for (const light of all) this.consider(light, tanX, tanY);
     for (const source of this.adopted) this.consider(this.adopt(source), tanX, tanY);
-    if (this.picked.length > this.most) {
-      const order = this.picked.map((_, i) => i).sort((a, b) => this.weight[b] - this.weight[a]).slice(0, this.most);
-      const chosen = order.map((i) => this.picked[i]);
-      this.picked.length = 0; this.picked.push(...chosen);
-    }
+    // Most important first, because a cell that is too full drops the end of its list.
+    const order = this.picked.map((_, i) => i).sort((a, b) => this.weight[b] - this.weight[a]), chosen = order.slice(0, this.most).map((i) => this.picked[i]);
+    this.picked.length = 0; this.picked.push(...chosen);
     this.weight.length = 0;
-    active.value = this.picked.length;
+    const far = this.picked.filter((l) => l.radius > WIDE_FROM).sort((a, b) => b.candela - a.candela).slice(0, MOST_WIDE);
+    if (far.length) { const near = this.picked.filter((l) => !far.includes(l)); this.picked.length = 0; this.picked.push(...far, ...near); }
+    active.value = this.picked.length; wide.value = far.length;
     // Nothing in view means nothing to sort or upload. Shaders check the count first.
     if (!this.picked.length) return;
+    for (const light of this.picked) {
+      const t = time * 9 + light.seed, waver = 1 - light.flicker * (0.32 + 0.3 * Math.sin(t) * Math.sin(t * 1.73 + 1) + 0.2 * Math.sin(t * 3.1));
+      light.power = light.candela * waver * (light.life === Infinity ? 1 : (1 - light.age / light.life) ** 2);
+    }
     this.bin(tanX, tanY);
-    this.picked.forEach((light, i) => this.write(light, i, time));
-    lightSheet.needsUpdate = cellSheet.needsUpdate = listSheet.needsUpdate = true;
+  }
+  /** Sends them to the shaders, once it is known which ones cast shadows. */
+  upload(): void {
+    if (!this.picked.length) return;
+    this.picked.forEach((light, i) => this.write(light, i));
+    lightSheet.needsUpdate = true;
+  }
+
+  /** The lights a pixel at this place looks at, read back from the sheet the way the shader does. For tests. */
+  at(position: THREE.Vector3, camera: THREE.PerspectiveCamera): LocalLight[] {
+    const p = position.clone().applyMatrix4(camera.matrixWorldInverse), depth = Math.max(-p.z, NEAR), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom;
+    const cell = (v: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor((v * 0.5 + 0.5) * n)));
+    const x = cell(p.x / depth / tan / camera.aspect, X), y = cell(-p.y / depth / tan, Y), z = Math.min(Z - 1, Math.max(0, Math.floor(Math.log(depth / NEAR) * LOG))), entry = cellAt((z * Y + y) * X + x), found = this.picked.slice(0, wide.value as number);
+    for (let n = 0; n < lightData[entry + 1]; n++) { const at = lightData[entry] + n, both = listData[at >> 1]; found.push(this.picked[at & 1 ? Math.floor(both / PAIR) : both % PAIR]); }
+    return found;
   }
 
   private adopt(source: THREE.Light): LocalLight {
@@ -132,49 +165,65 @@ export class Lights {
   }
 
   private bin(tanX: number, tanY: number): void {
-    const { bounds, counts, starts, center } = this;
+    const { counts, starts, center } = this, first = wide.value as number;
     counts.fill(0);
     const slice = (d: number): number => Math.min(Z - 1, Math.max(0, Math.floor(Math.log(Math.max(d, NEAR) / NEAR) * LOG)));
-    const each = (i: number, visit: (cell: number) => void): void => {
-      const o = i * 6;
-      for (let z = bounds[o + 4]; z <= bounds[o + 5]; z++) for (let y = bounds[o + 2]; y <= bounds[o + 3]; y++) for (let x = bounds[o]; x <= bounds[o + 1]; x++) visit((z * Y + y) * X + x);
+    const column = (v: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor((v * 0.5 + 0.5) * n)));
+    /** Every cell a light's ball touches. Each depth slice only sees the part of the ball that reaches into it. */
+    const each = (light: LocalLight, visit: (cell: number) => void): void => {
+      const c = center.copy(light.position).applyMatrix4(this.view), x = c.x, y = -c.y, depth = -c.z, r = light.radius;
+      for (let z = slice(Math.max(depth - r, 0.05)), last = slice(depth + r); z <= last; z++) {
+        const from = z === 0 ? 0.05 : NEAR * Math.exp(z / LOG), to = NEAR * Math.exp((z + 1) / LOG), gap = Math.max(0, from - depth, depth - to);
+        if (gap >= r) continue;
+        const cut = Math.sqrt(r * r - gap * gap), low = (v: number, tan: number, wide: number): number => Math.min((v - wide) / (from * tan), (v - wide) / (to * tan)), high = (v: number, tan: number, wide: number): number => Math.max((v + wide) / (from * tan), (v + wide) / (to * tan));
+        const y0 = low(y, tanY, cut), y1 = high(y, tanY, cut);
+        if (y1 < -1 || y0 > 1 || low(x, tanX, cut) > 1 || high(x, tanX, cut) < -1) continue;
+        for (let j = column(y0, Y), jn = column(y1, Y); j <= jn; j++) {
+          // The part of the disc that this row of cells sees.
+          const top = (j / Y) * 2 - 1, foot = ((j + 1) / Y) * 2 - 1, off = Math.max(0, Math.min(top * from, top * to) * tanY - y, y - Math.max(foot * from, foot * to) * tanY);
+          if (off >= cut) continue;
+          const half = Math.sqrt(cut * cut - off * off), x0 = low(x, tanX, half), x1 = high(x, tanX, half);
+          if (x1 < -1 || x0 > 1) continue;
+          for (let i = column(x0, X), xn = column(x1, X); i <= xn; i++) visit((z * Y + j) * X + i);
+        }
+      }
     };
-    this.picked.forEach((light, i) => {
-      const c = center.copy(light.position).applyMatrix4(this.view), r = light.radius, depth = -c.z;
-      const near = Math.max(depth - r, 0.05), o = i * 6;
-      // Widest view of the ball, using its nearest depth. Slightly generous.
-      const low = (v: number, tan: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor((Math.min((v - r) / (near * tan), (v - r) / ((depth + r) * tan)) * 0.5 + 0.5) * n)));
-      const high = (v: number, tan: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor((Math.max((v + r) / (near * tan), (v + r) / ((depth + r) * tan)) * 0.5 + 0.5) * n)));
-      bounds[o] = low(c.x, tanX, X); bounds[o + 1] = high(c.x, tanX, X);
-      bounds[o + 2] = low(-c.y, tanY, Y); bounds[o + 3] = high(-c.y, tanY, Y);
-      bounds[o + 4] = slice(near); bounds[o + 5] = slice(depth + r);
-      each(i, (cell) => { counts[cell]++; });
-    });
-    let total = 0;
-    for (let i = 0; i < CELLS; i++) {
-      const room = Math.min(counts[i], LIST - total);
-      starts[i] = total; cellData[i * 4] = total; cellData[i * 4 + 1] = 0;
-      total += room; counts[i] = room;
+    for (let i = first; i < this.picked.length; i++) each(this.picked[i], (cell) => { counts[cell]++; });
+    // When everything does not fit, every cell gives up its least important lights together, instead of the far ones losing all.
+    let deepest = DEEPEST, total = 0;
+    for (; deepest > 4; deepest -= 4) {
+      total = 0;
+      for (let i = 0; i < CELLS; i++) total += (Math.min(counts[i], deepest) + 1) & ~1;
+      if (total <= LIST) break;
     }
-    this.picked.forEach((_, i) => each(i, (cell) => {
-      const n = cellData[cell * 4 + 1];
-      if (n < counts[cell]) { listData[starts[cell] + n] = i; cellData[cell * 4 + 1] = n + 1; }
-    }));
+    this.depth = deepest; this.listed = total;
+    total = 0;
+    for (let i = 0; i < CELLS; i++) {
+      const at = cellAt(i);
+      counts[i] = Math.min(counts[i], deepest, LIST - total);
+      starts[i] = total; lightData[at] = total; lightData[at + 1] = 0;
+      total += (counts[i] + 1) & ~1;
+    }
+    for (let i = first; i < this.picked.length; i++) each(this.picked[i], (cell) => {
+      const at = cellAt(cell), n = lightData[at + 1];
+      if (n >= counts[cell]) return;
+      const slot = (starts[cell] + n) >> 1;
+      if (n & 1) listData[slot] += i * PAIR; else listData[slot] = i;
+      lightData[at + 1] = n + 1;
+    });
   }
 
-  private write(light: LocalLight, i: number, time: number): void {
+  private write(light: LocalLight, i: number): void {
     const put = (row: number, x: number, y: number, z: number, w: number): void => {
       const o = (row * MOST + i) * 4;
       lightData[o] = x; lightData[o + 1] = y; lightData[o + 2] = z; lightData[o + 3] = w;
     };
-    const t = time * 9 + light.seed;
-    const waver = 1 - light.flicker * (0.32 + 0.3 * Math.sin(t) * Math.sin(t * 1.73 + 1) + 0.2 * Math.sin(t * 3.1));
-    const fade = light.life === Infinity ? 1 : (1 - light.age / light.life) ** 2;
-    const power = light.candela * waver * fade;
+    const { power } = light;
     put(0, light.position.x, light.position.y, light.position.z, light.radius);
-    put(1, light.color.r * power, light.color.g * power, light.color.b * power, light.room ? 1 : 0);
+    put(1, light.color.r * power, light.color.g * power, light.color.b * power, (light.room ? 1 : 0) + light.layer * 2 + 0.49 * (light.spot ? (1 - Math.cos(Math.min(light.angle, Math.PI))) / 2 : 1));
     const edge = Math.cos(light.angle), core = Math.cos(light.angle * (1 - light.softness)), scale = light.spot ? 1 / Math.max(core - edge, 1e-3) : 0;
     put(2, -light.direction.x * scale, -light.direction.y * scale, -light.direction.z * scale, light.spot ? -edge * scale : 1);
+    if (light.layer && light.matrix) for (let r = 0; r < 4; r++) { const e = light.matrix.elements; put(5 + r, e[r], e[r + 4], e[r + 8], e[r + 12]); }
     if (light.room) { const { min, max } = light.room; put(3, min.x, min.y, min.z, 0); put(4, max.x, max.y, max.z, 0); }
   }
 }
@@ -183,19 +232,16 @@ export class Lights {
  * Calls `shade` for every light that reaches a point. `direction` points at the light, `lux` is its light there.
  * Works in the vertex shader as well, because cells are found from the world position.
  */
-export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node }) => void): void => {
+export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void): void => {
   Fn(() => {
     If(active.greaterThan(0), () => {
       const view = frame.view.mul(vec4(position, 1)).xyz.toConst(), depth = view.z.negate().max(NEAR).toConst();
       const flat = view.xy.div(depth).mul(frame.lens.xy).mul(vec3(1, -1, 0).xy).mul(0.5).add(0.5);
       const cell = ivec2(flat.mul(vec3(X, Y, 0).xy).clamp(vec3(0).xy, vec3(X - 1, Y - 1, 0).xy)).toConst();
       const deep = int(depth.div(NEAR).log().mul(LOG).clamp(0, Z - 1));
-      const entry = textureLoad(cellSheet, ivec2(cell.y.mul(X).add(cell.x), deep)).toConst();
+      const entry = textureLoad(lightSheet, ivec2(cell.y.mul(X).add(cell.x), deep.add(CELL_ROW))).toConst();
       const start = int(entry.x).toConst(), count = int(entry.y).toConst();
-      Loop({ start: int(0), end: int(48), name: 'n' }, ({ n }: Node) => {
-        If(n.greaterThanEqual(count), () => { Break(); });
-        const at = start.add(n).toConst();
-        const id = int(textureLoad(listSheet, ivec2(at.mod(256), at.div(256))).r).toConst();
+      const visit = (id: Node): void => {
         const place = textureLoad(lightSheet, ivec2(id, 0)).toConst();
         const toLight = place.xyz.sub(position).toConst(), square = toLight.dot(toLight).toConst();
         If(square.lessThan(place.w.mul(place.w)), () => {
@@ -203,14 +249,30 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
           const distance = square.sqrt().toConst(), direction = toLight.div(distance.max(1e-3)).toConst();
           const ratio = square.div(place.w.mul(place.w)), window = ratio.mul(ratio).oneMinus().max(0);
           const cone = smoothstep(0, 1, direction.dot(aim.xyz).add(aim.w));
-          const power = window.mul(window).div(square.max(0.02)).mul(cone).toVar();
-          If(tint.w.greaterThan(0.5), () => {
+          const power = window.mul(window).div(square.max(0.02)).mul(cone).toVar(), kept = float(1).toVar();
+          If(tint.w.mod(2).greaterThan(0.75), () => {
             const low = textureLoad(lightSheet, ivec2(id, 3)).xyz, high = textureLoad(lightSheet, ivec2(id, 4)).xyz;
             const inside = position.sub(low).min(high.sub(position));
-            power.mulAssign(smoothstep(-0.12, 0.02, inside.x.min(inside.y).min(inside.z)));
+            kept.assign(smoothstep(-0.12, 0.02, inside.x.min(inside.y).min(inside.z)));
+            power.mulAssign(kept);
+          });
+          // What comes back from the floor and walls. In a room it hardly depends on where you stand.
+          if (bounce) bounce(tint.rgb.mul(window).mul(window).mul(cone).mul(kept).div(square.max(1)), tint.rgb.mul(window).mul(window).mul(kept).mul(tint.w.fract().div(0.49)).div(square.add(10)));
+          if (shadow) If(tint.w.greaterThan(1.5).and(power.greaterThan(0)), () => {
+            const p = vec4(position, 1).toConst(), row = (r: number): Node => textureLoad(lightSheet, ivec2(id, 5 + r)).dot(p);
+            power.mulAssign(shadow(tint.w.mul(0.5).floor().sub(1), vec4(row(0), row(1), row(2), row(3)), direction));
           });
           If(power.greaterThan(0), () => { shade({ direction, lux: tint.rgb.mul(power), distance }); });
         });
+      };
+      Loop({ start: int(0), end: int(MOST_WIDE), name: 'k' }, ({ k }: Node) => {
+        If(k.greaterThanEqual(int(wide)), () => { Break(); });
+        visit(k);
+      });
+      Loop({ start: int(0), end: int(DEEPEST), name: 'n' }, ({ n }: Node) => {
+        If(n.greaterThanEqual(count), () => { Break(); });
+        const at = start.add(n).toConst(), pair = at.div(2).toConst(), four = pair.div(4).toConst(), both = int(textureLoad(lightSheet, ivec2(four.mod(MOST), four.div(MOST).add(LIST_ROW))).element(pair.mod(4))).toConst();
+        visit(at.mod(2).equal(1).select(both.div(PAIR), both.mod(PAIR)).toConst());
       });
     });
   }, 'void')();

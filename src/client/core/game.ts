@@ -8,6 +8,7 @@ import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
 import { aimPoint, anglesTo, direction, steer } from './aim.ts';
 import { InstallError, openAssets } from './assets.ts';
+import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
 import type { ClientContext } from './context.ts';
 import { debugBodies } from './debug.ts';
@@ -16,7 +17,8 @@ import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
 import { DrivePredictor, Predictor, Stepper } from './predict.ts';
 import { after, finish, keep, save } from './save.ts';
-import { pickTier } from './settings.ts';
+import { pickTier, settings } from './settings.ts';
+import { render } from '../render/api.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 
@@ -33,6 +35,7 @@ export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
   const online = params.has('host') || params.has('join');
+  const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
   let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
   let card = testing ? null : titleCard(ui, params.has('join') ? '' : missionId);
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
@@ -62,9 +65,7 @@ export async function run(params: URLSearchParams) {
       const cold = opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
         && (await assets.missing('ground-detail') > 0 || await assets.missing('wall-detail') > 0);
       if (cold) assets.afterStart = new Promise<void>(resolve => { startDetail = resolve; });
-      const wanted = [`area-${missionId}`, 'height', 'vehicles', 'ground', ...(cold ? ['preview'] : ['ground-detail','wall-detail']),
-        'vegetation', 'characters', 'player-' + save.character, 'equipped', 'audio'];
-      if (opening) wanted.push('skyline-east', 'east');
+      const wanted = firstPacks(missionId, save.character, Boolean(cold));
       installed = 0;
       foreground = assets.prepare(wanted, (done, total) => { installed = Math.max(installed, done / Math.max(total, 1)); progress(); });
       // An early rejection must still reach the title card if another module is loading.
@@ -72,8 +73,11 @@ export async function run(params: URLSearchParams) {
     }
     const loading = createModules(params);
     void loading.catch(() => {});
-    const level = playing ? await loadLevel(missionId, assets, net ? undefined : save.campaign) : null;
-    if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
+    const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? undefined : save.campaign) : null;
+    if (!net) {
+      const config = { mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] };
+      solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
+    }
     const transport: Transport = net ?? solo!;
 
     const ctx: ClientContext = {
@@ -144,7 +148,8 @@ export async function run(params: URLSearchParams) {
 
     function step() {
       const buttons = input.take(), me = predictor.current;
-      let yaw = view.yaw, pitch = view.pitch, moveX = input.moveX, moveY = input.moveY;
+      const still = ctx.film?.holds ?? false, pace = buttons & Button.sprint ? 1 : ctx.film?.pace ?? 1;
+      let yaw = view.yaw, pitch = view.pitch, moveX = still ? 0 : input.moveX * pace, moveY = still ? 0 : input.moveY * pace;
       if (me && ctx.local) {
         const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
         const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch), eye);
@@ -154,8 +159,9 @@ export async function run(params: URLSearchParams) {
           [moveX, moveY] = steer(moveX, moveY, view.yaw, yaw);
         }
       }
-      let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons, weaponSlot: input.slot };
+      let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons: still ? 0 : buttons, weaponSlot: input.slot };
       if (net) frame = quantizeInput(frame);
+      if (lab) frame = lab.frame(frame);
       predictor.step(frame);
       drive?.step(frame);
       if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
@@ -193,7 +199,8 @@ export async function run(params: URLSearchParams) {
     const firstView = new Promise<void>((resolve) => { warmed = resolve; });
     document.addEventListener('visibilitychange', () => { last = performance.now(); });
     renderer.setAnimationLoop(() => {
-      const now = performance.now(), passed = (now - last) / 1000, dt = Math.min(passed, 0.1);
+      render.motionBlur = settings.motionBlur;
+      const now = performance.now(), real = (now - last) / 1000, passed = lab ? lab.time(real) : real, dt = Math.min(passed, 0.1);
       last = now;
       // Keep the last view under solo menus. Test cameras can still move with a paused sim.
       if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
@@ -202,7 +209,11 @@ export async function run(params: URLSearchParams) {
         const self = net.self;
         if (self && self.ackSeq !== confirmed) { confirmed = self.ackSeq; predictor.answer(self); drive?.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq); }
       }
-      if (playing) view.turn(...input.poll(dt, view.zoom));
+      if (playing) {
+        const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
+        if (facing) [view.yaw, view.pitch] = facing; else view.turn(...turned);
+      }
+      lab?.look(view, stepper.alpha);
       const swapping = input.isHeld(Button.swapShoulder);
       if (swapping && !wasSwapping) view.shoulder = view.shoulder === 1 ? -1 : 1;
       wasSwapping = swapping;
@@ -228,6 +239,8 @@ export async function run(params: URLSearchParams) {
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
+        ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
+        lab?.camera(ctx.camera, Math.min(real, 0.1));
       }
       drawBodies?.();
       if (!testing && document.hidden) return;
@@ -235,6 +248,7 @@ export async function run(params: URLSearchParams) {
       skippedTime = 0;
       for (const module of modules) module.update?.(visualDt, ctx);
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
+      lab?.drawn(real * 1000, performance.now() - now);
       if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
       // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
       if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (warmFrames > 1500 || modules.every((module) => {
@@ -245,6 +259,7 @@ export async function run(params: URLSearchParams) {
 
     // Read by the bench and by automated checks.
     Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
+    lab?.start({ ctx, modules, input, view });
     if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; }
     startDetail?.();
     if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));

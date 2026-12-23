@@ -48,10 +48,12 @@ export class Host {
   private readonly lastAnim = new Uint8Array(65536);
   private readonly stride = new Float32Array(65536);
   private readonly lastX = new Float32Array(65536); private readonly lastZ = new Float32Array(65536);
+  /** Last moment anyone near fought. */
+  private foughtAt = -100; private birdAt = 0;
   private bossAt = 0; private neighAt = 0; private dogAt = 0; private gaspAt = 0; private wasFighting = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.tellAt.fill(0); this.bossAt = 0; }
+  reset() { this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.tellAt.fill(0); this.bossAt = 0; this.birdAt = 0; this.foughtAt = -100; }
 
   update(dt: number) {
     const s = this.scene.ctx.snapshot?.soldiers;
@@ -59,6 +61,7 @@ export class Host {
     this.feet(s, dt);
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.1;
+    if (this.scene.film.clear) { this.threat = this.strength = this.fleeing = 0; return; }
     this.survey(s);
   }
 
@@ -86,15 +89,17 @@ export class Host {
     const { mixer, voices, ctx } = this.scene, e = mixer.ear, now = mixer.now;
     this.weight.fill(0); this.cx.fill(0); this.cy.fill(0); this.cz.fill(0); this.count.fill(0);
     this.tellBest.fill(1e9); this.tellWho.fill(-1); this.drumBest.fill(1e9); this.nearD.fill(1e9); this.nearWho.fill(-1); this.horseD.fill(1e9); this.horseWho.fill(-1);
-    let threat = 0, fighting = 0, flee = 0, calm = 0, all = 0, riders = 0, silent = 0, hx = 0, hy = 0, hz = 0, ax = 0, ay = 0, az = 0, aw = 0, watchers = 0, dog = -1, dogD = 900, boss = -1, bossD = 1e9, far = 0;
+    let threat = 0, fighting = 0, flee = 0, calm = 0, all = 0, riders = 0, silent = 0, marching = 0, hostile = 0, hx = 0, hy = 0, hz = 0, ax = 0, ay = 0, az = 0, aw = 0, watchers = 0, wx = 0, wy = 0, wz = 0, dog = -1, dogD = 900, boss = -1, bossD = 1e9;
     for (let i = 0; i < s.count; i++) {
       const anim = s.anim[i];
       if (anim === A.death || s.engine?.[i]) continue;
       const x = s.x[i], y = s.y[i], z = s.z[i], dx = x - e.x, dy = y - e.y, dz = z - e.z, d2 = dx * dx + dy * dy + dz * dz;
       const unit = s.unit[i], c = CONTINGENT[(s.look[i] >> 10) & 15], pose = s.pose?.[i] ?? 0;
-      if (pose === 6) { watchers++; continue; }
-      if (d2 > 90000) { far++; continue; }
-      const w = 1 / (1 + d2 / 300), moving = anim === A.walk || anim === A.run || anim === A.flee || anim === A.mountedCharge || anim === A.carry;
+      if (pose === 6) { watchers++; wx += x; wy += y; wz += z; continue; }
+      const moving = anim === A.walk || anim === A.run || anim === A.flee || anim === A.mountedCharge || anim === A.carry;
+      if (moving) marching++;
+      if (d2 > 90000) continue;
+      const w = 1 / (1 + d2 / 300);
       if (moving) { this.count[c]++; this.weight[c] += w; this.cx[c] += x * w; this.cy[c] += y * w; this.cz[c] += z * w; }
       const id = s.id[i], before = this.lastAnim[id];
       this.lastAnim[id] = anim;
@@ -103,7 +108,10 @@ export class Host {
         ax += x * w; ay += y * w; az += z * w; aw += w;
         if (anim === A.flee || pose === 7) flee++;
         else if (pose >= 1 && pose <= 5) calm++;
-        else if (anim !== A.idle) { fighting++; if (c === 4) silent++; threat += 1 / (1 + d2 / 500); }
+        else if (anim !== A.idle) {
+          fighting++;
+          if (anim !== A.walk && anim !== A.kneel && anim !== A.carry && anim !== A.operate && anim !== A.climb && anim !== A.mounted && anim !== A.cheer) hostile++;
+          if (c === 4) silent++; threat += 1 / (1 + d2 / 500); }
         voices.consider(i, unit, c, anim, d2, s);
       }
       const tell = TELL_OF[unit];
@@ -122,6 +130,8 @@ export class Host {
       }
       if (unit === U.siphoneer && anim === A.operate && before !== A.operate) mixer.play('siphon.fire', x, y + 1, z);
     }
+    // Men who only stand or stroll make no battle. It takes a few seconds of peace before anyone talks.
+    if (hostile > 1 || this.scene.fight.heat > 0.12) this.foughtAt = now;
     this.threat = threat; this.strength = fighting; this.fleeing = flee;
 
     for (let c = 0; c < 6; c++) {
@@ -133,7 +143,8 @@ export class Host {
       const k = this.drumWho[c];
       if (this.drumBest[c] < 1e8) mixer.hold(KEY_DRUM[c], DRUM[c], s.x[k], s.y[k] + 1, s.z[k], 0, OPEN);
     }
-    if (all > 80 || far > 80) mixer.hold('host', 'move.host', aw ? ax / aw : e.x, e.y, aw ? az / aw : e.z - 60, Math.min(5, Math.log2((all + far) / 80) * 2.5), OPEN);
+    // Only marching feet make the great rumble. An army that stands is silent.
+    if (marching > 60) mixer.hold('host', 'move.host', aw ? ax / aw : e.x, e.y, aw ? az / aw : e.z - 60, Math.min(6, Math.log2(marching / 60) * 2.5), OPEN);
 
     for (let k = 0; k < 3; k++) {
       const i = this.horseWho[k];
@@ -159,7 +170,8 @@ export class Host {
       if (flee > 8 && flee > fighting * 0.6 && this.wasFighting > 8 && now > this.gaspAt) { this.gaspAt = now + 14; mixer.play('crowd.break', x, y, z); }
       this.wasFighting = Math.max(fighting, this.wasFighting * 0.9);
     }
-    if (watchers > 20) mixer.hold('stands', 'crowd.stadium', e.x, e.y + 12, e.z - 45, Math.min(6, Math.log2(watchers / 20) * 1.4), OPEN);
+    if (watchers > 20 && this.scene.mission.startsWith('04')) mixer.hold('stands', 'crowd.stadium', e.x, e.y + 12, e.z - 45, Math.min(6, Math.log2(watchers / 20) * 1.4), OPEN);
+    else if (watchers > 5 && fighting < 8) mixer.hold('stands', watchers > 40 ? 'crowd.murmur.large' : 'crowd.murmur.small', wx / watchers, wy / watchers + 1.2, wz / watchers, -5);
 
     this.bossDistance = Math.sqrt(bossD);
     this.boss = boss < 0 ? null : BOSSES[(s.look[boss] & 1023) % BOSSES.length];
@@ -169,8 +181,8 @@ export class Host {
       this.bossAt = now + (hidden ? 7 : 19) + Math.random() * 5;
       mixer.play(BOSS_SOUND[this.boss!] ?? HORN[CONTINGENT[(s.look[boss] >> 10) & 15]], s.x[boss], s.y[boss] + 1.5, s.z[boss], hidden ? 0 : -5, URGENT);
     }
-    for (const bird of ctx.snapshot!.birds ?? []) if (now > this.tellAt[9] - 5) { this.tellAt[9] = now + 6; mixer.play('falcon.wing', ...bird.position); mixer.play('warn.falconer', ...bird.position, 0, URGENT); }
-    voices.speak(s, fighting, flee);
+    for (const bird of ctx.snapshot!.birds ?? []) if (now > this.birdAt) { this.birdAt = now + 6 + Math.random() * 4; this.tellAt[9] = Math.max(this.tellAt[9], now + 4); mixer.play('falcon.wing', ...bird.position); mixer.play('warn.falconer', ...bird.position, 0, URGENT); }
+    voices.speak(s, fighting, flee, now - this.foughtAt > 6);
   }
 
   private insert(best: Float64Array, who: Int32Array, d: number, i: number) {
@@ -186,9 +198,10 @@ export class Host {
 export class Voices {
   private readonly scene: Scene;
   private readonly groups = new Map<string, string[]>();
-  private next = 0; private painAt = 0;
-  private readonly picked = new Int32Array(4).fill(-1); private readonly seen = new Uint16Array(4);
-  private readonly pickedC = new Uint8Array(4);
+  private next = 0; private painAt = 0; private fleeing = 0;
+  private readonly said = new Map<string, number>();
+  private readonly picked = new Int32Array(5).fill(-1); private readonly seen = new Uint16Array(5);
+  private readonly pickedC = new Uint8Array(5);
 
   constructor(scene: Scene) { this.scene = scene; }
 
@@ -196,25 +209,41 @@ export class Voices {
     this.groups.clear();
     for (const [id, v] of Object.entries(this.scene.bank.manifest.voice ?? {})) { const g = this.groups.get(v.group); if (g) g.push(id); else this.groups.set(v.group, [id]); }
   }
-  reset() { this.next = 0; }
+  reset() { this.next = 0; this.said.clear(); this.fleeing = 0; }
   /** One recording from a group, or null when that contingent has none. */
-  pick(group: string): string | null { const g = this.groups.get(group); return g ? g[Math.floor(Math.random() * g.length)] : null; }
+  pick(group: string): string | null {
+    const g = this.groups.get(group);
+    if (!g) return null;
+    // The one not heard for longest out of a few. Nobody says the same thing twice in eight seconds.
+    let id = g[Math.floor(Math.random() * g.length)];
+    for (let k = 0; k < Math.min(5, g.length); k++) { const other = g[Math.floor(Math.random() * g.length)]; if ((this.said.get(other) ?? -1e9) < (this.said.get(id) ?? -1e9)) id = other; }
+    const now = this.scene.mixer.now;
+    if (now - (this.said.get(id) ?? -1e9) < 8) return null;
+    this.said.set(id, now);
+    return id;
+  }
 
   /** Offered every soldier in range during a survey. Keeps one at random for each kind of shout. */
   consider(i: number, unit: number, c: number, anim: number, d2: number, s: SoldierView) {
     if (c === 4 || unit === U.dog || d2 > 6400) return;
     const pose = s.pose?.[i] ?? 0;
-    const kind = anim === A.flee ? 0 : unit === U.sergeant || unit === U.bearer || unit === U.priest || unit === U.drummer ? 1 : anim === A.run || anim === A.mountedCharge || anim === A.attackHigh ? 2 : pose === 0 ? 3 : -1;
+    const kind = anim === A.flee ? 0 : unit === U.sergeant || unit === U.bearer || unit === U.priest || unit === U.drummer ? 1 : anim === A.run || anim === A.mountedCharge || anim === A.attackHigh ? 2 : pose !== 6 && pose !== 7 ? 3 : -1;
+    // Slot 4: anyone close enough for a low voice to carry.
+    if (d2 < 480 && pose !== 7 && anim !== A.flee && Math.random() * ++this.seen[4] < 1) { this.picked[4] = i; this.pickedC[4] = c; }
     if (kind < 0) return;
     if (Math.random() * ++this.seen[kind] < 1) { this.picked[kind] = i; this.pickedC[kind] = c; }
   }
 
-  speak(s: SoldierView, fighting: number, flee: number) {
+  speak(s: SoldierView, fighting: number, flee: number, calm: boolean) {
     const { mixer } = this.scene;
-    if (mixer.now >= this.next) {
+    if (calm) this.talk(s);
+    else if (mixer.now >= this.next) {
       const total = fighting + flee;
       // Sixty men do not shout sixty times as often as one.
       this.next = mixer.now + (total > 60 ? 0.28 : total > 15 ? 0.55 : total > 4 ? 1.2 : 2.6) * (0.6 + Math.random());
+      // Men who run save their breath after the first shouts.
+      this.fleeing = flee > fighting ? this.fleeing + 1 : 0;
+      if (this.fleeing > 6) this.next += 1.5 + this.fleeing * 0.15;
       const r = Math.random(), kind = flee > fighting && this.picked[0] >= 0 ? 0 : r < 0.28 && this.picked[1] >= 0 ? 1 : r < 0.8 && this.picked[2] >= 0 ? 2 : 3, i = this.picked[kind];
       if (i >= 0 && i < s.count && total > 0) {
         const who = NAMES[this.pickedC[kind]];
@@ -224,8 +253,19 @@ export class Voices {
     this.picked.fill(-1); this.seen.fill(0);
   }
 
+  /** Low voices, close by, with long gaps: soup, horses, pay, the cold. Heard only if you stand still and listen. */
+  private talk(s: SoldierView) {
+    const { mixer } = this.scene, i = this.picked[4], c = this.pickedC[4];
+    if (mixer.now < this.next || i < 0 || i >= s.count) return;
+    this.next = mixer.now + 4 + Math.random() * 7;
+    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : `${who}.calm`) ?? this.pick(`${who}.calm`);
+    if (id) mixer.play(id, s.x[i], s.y[i] + 1.5, s.z[i]);
+  }
+
   private say([who, kind]: [Name, string], x: number, y: number, z: number, db = 0) {
-    const id = this.pick(`${who}.${kind}`) ?? this.pick(`${who}.rally`);
+    // Words are only half of it. Real men's cries, shared by all, carry the rest.
+    const cry = kind === 'pain' ? Math.random() < 0.68 : kind === 'charge' ? Math.random() < 0.35 : false;
+    const id = (cry ? this.pick(kind === 'pain' ? 'any.pain' : 'any.cry') : null) ?? this.pick(`${who}.${kind}`) ?? (kind === 'pain' ? this.pick('any.pain') : null);
     if (id) this.scene.mixer.play(id, x, y, z, db, 0, 1);
   }
   order(x: number, y: number, z: number) { const id = this.pick('household.order'); if (id) this.scene.mixer.play(id, x, y, z, 2); }

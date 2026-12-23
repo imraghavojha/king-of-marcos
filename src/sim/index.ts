@@ -13,7 +13,9 @@ export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
-import { direct } from './director.ts';
+import { direct, hunt, press } from './director.ts';
+import { actTick, retryAct, startActs } from './acts.ts';
+import type { Land } from './land.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { hazards, hurt, wound } from './combat.ts';
@@ -41,6 +43,11 @@ export type {
   BossRole,
   PersonKind,
   Posture,
+  Act,
+  Beat,
+  Group,
+  Pressure,
+  Area,
 } from './mission.ts';
 
 type Member = SessionConfig['players'][number];
@@ -91,6 +98,8 @@ export class Game implements Sim {
   autoDrive: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
   steering = { x: 0, z: 0, pace: 0 };
   runtime: Runtime;
+  /** Where men can walk. Only for missions made of acts. */
+  land!: Land;
   events: SimEvent[] = [];
   private checkpoint?: Checkpoint;
   private restored = false;
@@ -122,7 +131,7 @@ export class Game implements Sim {
     this.s.openingHold =
       opening?.holdForInput ??
       ((this.mission.id === '02-toll-road' && opening?.area === 'siren') ||
-        (this.mission.id === '14-office-hours' && opening?.area === 'kiosk'));
+        (this.mission.id === '16-quad' && opening?.area === 'kiosk'));
     this.world.ladderState = this.s.ladders = new Array(this.mission.ladders?.length ?? 0).fill(0);
     this.world.boats = this.s.vehicles;
     this.s.flood = this.world.ground?.flood;
@@ -132,7 +141,8 @@ export class Game implements Sim {
     for (const prop of this.mission.props ?? [])
       this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
     this.runtime.run(this.mission.setup);
-    if (this.mission.objectives.length) this.runtime.begin(0);
+    if (this.mission.acts) startActs(this);
+    else if (this.mission.objectives.length) this.runtime.begin(0);
     // Charge the expensive first column rasterization to level loading.
     if (this.world.columns && this.world.boxes.length > 500) {
       for (let i = 0; i < this.s.players.length; i++) {
@@ -142,7 +152,7 @@ export class Game implements Sim {
       }
     }
     this.s.checkpoint = false;
-    if (this.mission.objectives.length) this.checkpoint = this.save();
+    if (this.mission.acts || this.mission.objectives.length) this.checkpoint = this.save();
     this.output = {
       snapshot: {
         tick: 0,
@@ -172,16 +182,20 @@ export class Game implements Sim {
       i = s.players.length;
     if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
     this.roster.set(member.id, member);
-    const [x, y, z] = s.time && s.players.length ? s.players[0].position : this.mission.start;
+    const own = s.time ? undefined : this.mission.starts?.[i];
+    const [x, y, z] = own ?? (s.time && s.players.length ? s.players[0].position : this.mission.start);
     const yaw = this.mission.yaw ?? 0,
       side = i % 2 ? 1 : -1;
-    let X = x + side * Math.ceil(i / 2) * 1.22;
+    let X = own ? x : x + side * Math.ceil(i / 2) * 1.22;
     if (this.world.blocked(X, y, z, 0.31, 1.75)) X = x;
-    const guns = this.mission.weapons?.length
-      ? [...this.mission.weapons]
-      : (['pistol', 'pumpShotgun', 'huntingRifle', 'knife'] as const);
-    const weapon = guns[0],
-      ammo = WEAPON_STATS[weapon].magazine;
+    const bare = this.mission.acts && this.mission.weapons?.length === 0;
+    const guns = bare
+      ? []
+      : this.mission.weapons?.length
+        ? [...this.mission.weapons]
+        : (['pistol', 'pumpShotgun', 'huntingRifle', 'knife'] as const);
+    const weapon = guns[0] ?? 'knife',
+      ammo = bare ? 0 : WEAPON_STATS[weapon].magazine;
     s.players.push({
       id: member.id,
       character: member.character,
@@ -194,7 +208,8 @@ export class Game implements Sim {
       use: null,
       weapon,
       ammo,
-      reserve: startingReserve(weapon),
+      reserve: bare ? 0 : startingReserve(weapon),
+      ...(bare && { unarmed: true }),
       reloading: false,
       aiming: false,
       vehicle: null,
@@ -281,10 +296,12 @@ export class Game implements Sim {
   tick() {
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
-      const retries = this.s.director.recovering + 1;
+      const retries = this.s.director.recovering + 1,
+        again = this.s.acts.retries + 1;
       this.restore();
       this.s.director.recovering = retries;
       withdrawReserves(this);
+      if (this.mission.acts) retryAct(this, again);
       // A save can contain an arrow in flight or a half-finished attack.
       // Give a solo player time to leave the checkpoint under their own power.
       if (retries >= 2 && this.s.players.length === 1) {
@@ -336,10 +353,17 @@ export class Game implements Sim {
     }
     waterTick(this);
     if (!s.openingHold) {
-      direct(this);
-      reserves(this);
+      if (this.mission.acts) {
+        press(this);
+        hunt(this);
+      }
+      else {
+        direct(this);
+        reserves(this);
+      }
     }
-    if (s.objective && !s.openingHold) this.runtime.advance();
+    if (this.mission.acts) actTick(this);
+    else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
@@ -361,7 +385,7 @@ export class Game implements Sim {
       for (const k of s.kit) k.self = true;
       this.checkpoint = this.save();
     }
-    for(let i=0;i<s.players.length;i++)s.players[i].use=interact(this,s.players[i],s.kit[i]);
+    for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;
@@ -371,7 +395,7 @@ export class Game implements Sim {
     snap.vehicles = s.vehicles;
     if (this.world.lot) snap.parked = s.parked;
     snap.objective = approach(this);
-    if(snap.objective)snap.objective.startTick=s.since;
+    if (snap.objective) snap.objective.startTick = s.since;
     snap.pickups = s.pickups;
     snap.fires = s.fires;
     snap.weather = s.weather;

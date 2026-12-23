@@ -4,7 +4,7 @@ export const lastMile: Score = (f) => {
   for (const [area, role] of [
     ['workshop', 'mechanic'],
     ['loading', 'cook'],
-    ['pawn', 'owner'],
+    ['cooler', 'owner'],
   ]) {
     if (f.m.setup?.some((a) => 'reward' in a && a.at === area))
       f.actor(role, role, f.at(area, -0.76), role === 'mechanic' ? 'work' : 'wave', -0.74);
@@ -67,7 +67,6 @@ export const lastMile: Score = (f) => {
       f.put('scrape', 'flash', f.at(car, -0.88, 0.06, 2.61, yaw), { size: 0.12 });
   }
   if (f.is('Reach the Square', 'Bring fuel downtown', 'Pack the cold box')) {
-    f.actor('catcher', 'neighbour', f.at('cooler', 0.94), 'wave', 0.12, { ground: true });
     f.lamp('coolLamp', f.at('cooler', -0.66, 0.38), true, 84);
   }
   if (f.is('Run for the bus loop', 'Carry the cold box') && (f.has('car/steam') || f.has('car/radiator'))) {

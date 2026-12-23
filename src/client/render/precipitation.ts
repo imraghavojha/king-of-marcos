@@ -41,8 +41,8 @@ export class Precipitation {
       const fall = vec3(environment.wind.x.mul(0.9), speed.negate(), environment.wind.z.mul(0.9)).toConst();
       const p = wrap(vec3(random(1).mul(BOX.x), random(2).mul(BOX.y), random(3).mul(BOX.z)).add(fall.mul(frame.time))).toConst();
       const dry = cover.heightAt(p.xz).greaterThan(p.y);
-      return dry.select(vec3(0, -1e4, 0), card(p, fall.normalize(), random(5).mul(0.22).add(0.2), float(0.0028)));
-    })(), particleLight(vec3(1.35), { thickness: 0.1 }), environment.rain.mul(0.2).add(0.16).mul(float(1).sub(uv().y.sub(0.5).abs().mul(2).pow(3))).mul(smoothstep(0.3, 1.2, eye.sub(tsl.positionWorld).length())));
+      return dry.select(vec3(0, -1e4, 0), card(p, fall.normalize(), random(5).mul(0.4).add(0.34), float(0.0042)));
+    })(), particleLight(vec3(1.9), { thickness: 0.1 }), environment.rain.mul(0.2).add(0.16).mul(float(1).sub(uv().y.sub(0.5).abs().mul(2).pow(3))).mul(smoothstep(0.3, 1.2, eye.sub(tsl.positionWorld).length())));
 
     const beat = frame.time.mul(random(6).mul(1.2).add(2.6)).add(random(7)).toVarying(), age = beat.fract();
     this.splash = make('Splashes', Fn(() => {
@@ -59,9 +59,9 @@ export class Precipitation {
     this.snow = make('Snow', Fn(() => {
       const t = frame.time, sway = vec3(t.mul(random(4).add(0.6)).add(random(5).mul(6)).sin(), 0, t.mul(random(6).add(0.5)).add(random(7).mul(6)).cos()).mul(0.22);
       const p = wrap(vec3(random(1).mul(BOX.x), random(2).mul(BOX.y), random(3).mul(BOX.z)).add(vec3(environment.wind.x.mul(0.7), random(8).mul(-0.6).sub(0.8), environment.wind.z.mul(0.7)).mul(t)).add(sway)).toConst();
-      const size = random(9).mul(0.007).add(0.006);
+      const size = random(9).pow(2).mul(0.02).add(0.011);
       return cover.heightAt(p.xz).greaterThan(p.y).select(vec3(0, -1e4, 0), card(p, vec3(0, 1, 0), size.max(eye.sub(p).length().mul(1.3).div(frame.size.y.mul(frame.lens.y))), size));
-    })(), particleLight(vec3(1.5), { thickness: 0.4 }), smoothstep(0.5, 0.2, uv().sub(0.5).length()).mul(0.85));
+    })(), particleLight(vec3(1.9), { thickness: 0.4 }), smoothstep(0.5, 0.2, uv().sub(0.5).length()).mul(0.85));
   }
 
   update(): void {

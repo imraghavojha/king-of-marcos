@@ -23,6 +23,24 @@ export function onStageLine(listener: Listener) {
 export function publish(line: Speech | null) {
   for (const send of listeners) send(line);
 }
+/** Something that can be heard in a scene or a staged moment. The receiver chooses the sample. */
+export interface Sound {
+  id: string;
+  position: Vec3;
+  /** Part of a scene: silence it when the scene is skipped. */
+  scene?: boolean;
+  seconds?: number;
+  text?: string;
+}
+const ears = new Set<(sound: Sound | null) => void>();
+/** A null means that the scene is over and whatever still sounds from it should stop. */
+export function onStageSound(listener: (sound: Sound | null) => void) {
+  ears.add(listener);
+  return () => ears.delete(listener);
+}
+export function sound(what: Sound | null) {
+  for (const send of ears) send(what);
+}
 export function boss(s: Snapshot, speaker: string) {
   const a = s.soldiers;
   for (let i = 0; i < a.count; i++)
@@ -43,7 +61,7 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
   if (player) return { ...line, position: shift(player.position, 0, 1.6), source: 'player', entity: player.id };
   const speakingPerson: Record<string, string> = {
     neighbour: m.id === '06-home-court' ? 'nurse' : 'resident',
-    student: m.id === '13-bus-loop' ? 'late' : 'classmate',
+    student: m.id === '13-bus-loop' ? (e.id.startsWith('Is it') ? 'ballroom' : e.id.startsWith('We') ? 'jackson' : 'deck') : 'classmate',
   };
   const lead = boss(s, speaker);
   if (lead >= 0) {
@@ -83,7 +101,7 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
     quartermaster: 'throne',
     champion: 'saddle',
     archivist: 'desk',
-    driver: f.m.areas.booth ? 'booth' : 'doors',
+    driver: f.m.areas.booth ? 'booth' : f.m.areas.doors ? 'doors' : 'bus',
     student: f.m.areas.seat201 ? 'seat201' : 'bowl',
     king: 'crown',
     mechanic: 'workshop',

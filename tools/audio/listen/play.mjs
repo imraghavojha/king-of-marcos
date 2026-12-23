@@ -1,19 +1,23 @@
 // Renders whole bot playthroughs to WAV with a log of everything heard, without a sound device.
-// tools/heavy.sh node tools/audio/listen/play.mjs --out DIR [--missions 1,5,8,11,15] [--cap 720] [--seed 1] [--skill 1] [--tier high]
+// tools/heavy.sh node tools/audio/listen/play.mjs --out DIR [--missions 1,5,8,11,15] [--cap 720] [--seed 1] [--skill 1] [--tier high] [--old tools/audio/out/old]
+// --old DIR plays the sound code in DIR/client with the assets in DIR/built, so two versions can be compared on the same simulation.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
 const args = Object.fromEntries(process.argv.slice(2).join('\0').split('--').filter(Boolean).map((p) => { const [k, ...v] = p.split('\0'); return [k, v.filter(Boolean).join(' ') || 'true']; }));
 const out = resolve(args.out ?? 'tools/audio/out'), ids = readdirSync('content/missions').filter((d) => /^\d\d-/.test(d)).sort();
 mkdirSync(out, { recursive: true });
-const server = await createServer({ logLevel: 'error', optimizeDeps: { entries: ['tools/audio/listen/play.html'] }, server: { port: 6500 + Math.floor(Math.random() * 400), hmr: false, watch: null } });
+const old = args.old && resolve(args.old), here = resolve('src/client/audio');
+// The kept copy of the code imports its neighbours as if it still stood in src/client/audio.
+const swap = { name: 'old-sound', enforce: 'pre', async resolveId(id, from) { if (!old || !from) return null; if (id.endsWith('src/client/audio/engine.ts')) return join(old, 'client/engine.ts'); if (from.startsWith(join(old, 'client')) && id.startsWith('../')) return resolve(here, id); return null; } };
+const server = await createServer({ plugins: [swap], logLevel: 'error', optimizeDeps: { entries: ['tools/audio/listen/play.html'] }, server: { port: 6500 + Math.floor(Math.random() * 400), hmr: false, watch: null } });
 await server.listen();
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--js-flags=--max-old-space-size=8192'] });
 const jobs = (args.missions ?? '1,5,8,11,15').split(',').map((n) => ids[Number(n) - 1]);
-const options = { seed: Number(args.seed ?? 1), skill: Number(args.skill ?? 1), cap: Number(args.cap ?? 720), tier: args.tier ?? 'high', from: Number(args.from ?? 0) };
+const options = { seed: Number(args.seed ?? 1), skill: Number(args.skill ?? 1), cap: Number(args.cap ?? 720), tier: args.tier ?? 'high', audio: old ? `/${relative(process.cwd(), old)}/built/` : '', from: Number(args.from ?? 0) };
 try {
   await Promise.all(Array.from({ length: Math.min(jobs.length, Number(args.jobs ?? 3)) }, async () => {
     for (let id; (id = jobs.shift());) {

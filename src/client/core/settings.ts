@@ -17,10 +17,11 @@ export interface Settings {
   /** Vertical field of view in degrees. */
   fov: number;
   shake: number;
+  motionBlur: boolean;
 }
 
 const KEY = 'kom-settings';
-const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, effects: 1, voices: 1, night: false, mono: false, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1 };
+const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, effects: 1, voices: 1, night: false, mono: false, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1, motionBlur: true };
 
 function load(): Settings {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }

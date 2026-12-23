@@ -1,3 +1,4 @@
+import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
 import { Recoil } from './contact.ts';
 import type { ClientContext } from '../../core/context.ts';
@@ -74,6 +75,12 @@ export class Man implements SoldierPose {
   travel = 0;
   turn = 0;
   speed = 0;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  staggerX = 0;
+  staggerZ = 0;
+  dying?: DeathMotion;
   gaze = 0;
   pitch = 0;
   slopeX = 0;
@@ -125,6 +132,12 @@ export class Man implements SoldierPose {
   clips: Clip[];
   outfit: Outfit;
   offset: number;
+  /** 1 when something frightening has just happened, 0 when he has been left in peace for a quarter of a minute. */
+  unease = 0;
+  /** Whole-body scenes for a man with nothing to do: leaning, squatting, tightening a strap. */
+  private rests: Clip[];
+  private restAt = 0;
+  private restLeft = 0;
 
   constructor(data: MotionData, outfit: Outfit, id: number, unit: number, seed: number) {
     this.outfit = outfit;
@@ -145,6 +158,23 @@ export class Man implements SoldierPose {
     this.wall = get(stance === 'spear' ? 'wall_spear' : k % 2 ? 'wall_a' : 'wall_b');
     this.arms = get('arms_' + stance + '_carry');
     this.ready = get('arms_' + stance + '_ready');
+    // Units whose tool only fits their own arm pose keep it.
+    this.rests = data.clips.filter((c) => c.mood === 'rest' && c.cls === stance);
+    this.restAt = k % Math.max(1, this.rests.length);
+    // Neighbours must not change their stance on the same beat.
+    this.restLeft = 9 + this.offset * 40;
+  }
+
+  /** What he does while he waits. He keeps at one thing for most of a minute, then finds another. */
+  rest(dt: number): Clip | undefined {
+    const n = this.rests.length;
+    if (!n || this.unease > 0.12) return undefined;
+    this.restLeft -= dt;
+    if (this.restLeft < 0) {
+      this.restAt = (this.restAt + 1 + ((this.id * 7) % Math.max(1, n - 1))) % n;
+      this.restLeft = 24 + this.offset * 38;
+    }
+    return this.rests[this.restAt];
   }
 
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
@@ -158,6 +188,16 @@ export class Man implements SoldierPose {
       d = Math.sqrt(dx * dx + dz * dz),
       anim = v.anim[i];
     this.travel = fresh || d > 2 ? 0 : anim === 16 ? Math.abs(y - p[1]) : d;
+    if (anim !== death) {
+      if (fresh || d > 2) this.vx = this.vy = this.vz = 0;
+      else {
+        const ease = Math.min(1, dt * 14),
+          inv = 1 / Math.max(0.001, dt);
+        this.vx += (dx * inv - this.vx) * ease;
+        this.vz += (dz * inv - this.vz) * ease;
+        this.vy += (clamp((y - p[1]) * inv, 8) - this.vy) * ease;
+      }
+    }
     this.speed += (this.travel / Math.max(0.001, dt) - this.speed) * Math.min(1, dt * 10);
     this.turn += ((fresh ? 0 : clamp((angle(yaw - this.yaw) * 0.04) / Math.max(dt, 0.001), 0.23)) - this.turn) * Math.min(1, dt * 9);
     this.last[0] = fresh ? x : p[0];
@@ -174,7 +214,16 @@ export class Man implements SoldierPose {
       this.phase = prev.phase[j] + (this.clips[anim]?.loop ? wrap(delta) : delta) * t;
     }
     this.alive = anim !== death;
-    if (this.alive) this.frozen = false;
+    if (this.alive) {
+      this.frozen = false;
+      if (!this.physics) this.dying = undefined;
+    }
+    if (this.staggerX || this.staggerZ) {
+      const damping = Math.exp(-dt * 5);
+      this.staggerX *= damping;
+      this.staggerZ *= damping;
+      if (Math.abs(this.staggerX) + Math.abs(this.staggerZ) < 0.0002) this.staggerX = this.staggerZ = 0;
+    }
     this.elapsed = this.anim === anim ? this.elapsed + dt : fresh && !this.alive ? this.phase * 3 : 0;
     this.anim = anim;
     this.flags = v.flags[i];
@@ -186,12 +235,16 @@ export class Man implements SoldierPose {
       this.chest[1] = y + 1.29 * h;
     }
     this.recoil.advance(dt);
+    this.unease = fighting(anim) || this.flinch > 0.2 ? 1 : Math.max(0, this.unease - dt / 16);
     this.duck = Math.max(0, this.duck - dt);
     this.freeze = Math.max(0, this.freeze - dt);
     this.trip = Math.max(0, this.trip - dt);
     this.flinch = Math.max(0, this.flinch - dt * 3.5);
   }
 }
+
+/** Everything a man only does when he knows there is an enemy. */
+const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15;
 
 function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
   const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
@@ -220,7 +273,9 @@ export function pose(
     hurry = anim === 15 || seat === 7,
     action = anim >= 5 && anim <= 10;
   let clip = m.clips[anim] ?? m.clips[0];
-  if (!m.alive) clip = c.data.clip.get(m.fall)!;
+  const dying = m.alive ? undefined : m.dying;
+  const stepping = !!dying && dying.age < dying.delay;
+  if (!m.alive) clip = stepping ? m.clips[1] : c.data.clip.get(m.fall)!;
   else if (m.flags & 8 || l.mount) clip = m.clips[anim === 20 || m.speed > 3 ? 20 : 19];
   else if (hurry) clip = m.clips[15];
   else if (l.unit === 'surgeon' && anim === 17 && m.speed < 0.18) clip = m.clips[18];
@@ -230,7 +285,10 @@ export function pose(
   else if (seat === 8) clip = m.clips[14];
   else if (seat === 9 || seat === 6) clip = seat === 9 || m.offset > 0.68 ? m.clips[22] : m.clips[0];
   else if (seat === 4) clip = m.clips[18];
-  else if (seat === 3) clip = m.clips[3];
+  else if ((anim === 0 || anim === 3) && (!seat || seat === 3) && m.speed < 0.15) {
+    const calm = seat === 3 && anim === 3 ? undefined : m.rest(dt);
+    clip = calm ?? (seat === 3 ? m.clips[3] : clip);
+  } else if (seat === 3) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
@@ -249,7 +307,11 @@ export function pose(
     m.body = clip;
     m.cycle = clip.loop ? m.offset + m.phase : 0;
   }
-  if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
+  if (dying)
+    m.cycle = stepping
+      ? (-dying.stepCount * 0.5 * dying.age) / dying.delay
+      : Math.min(1, ((dying.age - dying.delay) * dying.rate) / clip.seconds);
+  else if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
   else if (clip.stride) m.cycle += m.travel / (Math.abs(clip.stride) * l.height);
   else if (clip.unit && clip.hit !== undefined && !clip.loop) m.cycle = m.phase * clip.hit;
   else if (clip.loop) {
@@ -277,7 +339,7 @@ export function pose(
   const style =
     stance === 'pole' ? 2 : stance === 'great' ? 3 : stance === 'spear' ? 4 : stance === 'shield' || stance === 'onehand' ? 1 : 0;
   const charge = style !== 0 && !seat && !hurry && (anim === 2 || (anim === 1 && m.speed > 1.3) || (wall && m.speed > 0.35));
-  const target = wall || anim === 3 || charge || (m.distance < 12 && !seat) ? 1 : 0;
+  const target = wall || anim === 3 || charge || (m.unease > 0.12 && !seat) ? 1 : 0;
   m.guard = fresh ? target : m.guard + clamp(target - m.guard, dt * 5);
   m.armMix = m.recovery ? Math.min(1, ((1 - m.recoveryPhase) * m.recovery.seconds) / 0.18) : m.guard;
   const drive = charge && !m.recovery ? 1 : 0;
@@ -310,8 +372,10 @@ export function pose(
         yaw = angle(Math.atan2(-x, -z) - m.yaw);
         pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
       }
-    m.gaze += clamp(clamp(yaw, 0.85) - m.gaze, dt * 3);
-    m.pitch += clamp(clamp(pitch, 0.45) - m.pitch, dt * 2);
+    // Left in peace, only some men stare. The others mind their own business and glance over now and then.
+    const watching = m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
+    m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
     if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
       const w = ctx.world,
         x = p[0],
@@ -327,9 +391,9 @@ export function pose(
   const f = m.flinch,
     gaze = near && m.alive ? m.gaze : 0,
     pitch = near && m.alive ? m.pitch : 0;
-  a[o] = bits(p[0] + m.seatX);
+  a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
   a[o + 1] = bits(p[1] + m.seatY);
-  a[o + 2] = bits(p[2] + m.seatZ);
+  a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
   a[o + 3] = bits(m.yaw);
   a[o + 8] = unorm2(fa, fb);
   a[o + 9] = unorm2(ua, ub);
@@ -355,7 +419,7 @@ export function pose(
       ? 32768
       : 0);
   a[o + 22] = seat;
-  a[o + 23] = !m.alive ? bits(Math.min(1, m.elapsed * 1.8)) : 0;
+  a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
   a[o + 25] = near
@@ -369,11 +433,20 @@ export function pose(
       ((l.boss ? Math.round(m.speech * 255) : seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) : 0) << 8)
     : 0;
   a[o + 21] = 0;
-  if (!m.alive && m.cycle === 1 && m.blend === 1) {
+  if (!m.alive && (!dying || dying.sleeping) && m.cycle === 1 && m.blend === 1) {
     m.frozen = true;
     a[o + 21] = 1;
   }
   a[o + 18] = half2(l.height, l.girth);
-  a[o + 19] = 0;
+  // Offset only the settling torso. The lower shoulder of the side clip
+  // needs extra clearance and the discarded kit still lands on the floor.
+  const restWeight = dying && !stepping ? Math.min(1, Math.max(0, (m.cycle - 0.43) * 3)) : 0;
+  a[o + 19] = dying ? half2(dying.age, restWeight * (dying.support + (m.fall === 'death_side' ? 0.109 : 0))) : 0;
+  a[o + 32] = dying
+    ? half2(
+        stepping ? Math.min(1, dying.age * 9, (dying.delay - dying.age) * 12) : 0,
+        dying.linger ? Math.sin(Math.PI * m.cycle) ** 4 : 0
+      )
+    : 0;
   a[o + 20] = half2(gaze * 0.2, pitch * 0.2);
 }

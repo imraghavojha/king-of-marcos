@@ -18,17 +18,37 @@ export class Flow {
   cost = new Int16Array(N * N);
   queue = new Uint16Array(N * N);
   parent = new Uint16Array(N * N);
+  private shutX = 0;
+  private shutZ = 0;
+  private shut = 0;
+  /** Close a disc, for a second route. Takes effect with the next update. */
+  avoid(x: number, z: number, r: number) {
+    if (x === this.shutX && z === this.shutZ && r === this.shut) return;
+    this.shutX = x;
+    this.shutZ = z;
+    this.shut = r;
+    this.revision = -1;
+  }
+  private half = 0;
   update(world: World, x: number, y: number, z: number) {
+    const px = (Math.floor(x * 2) + 0.5) / 2,
+      pz = (Math.floor(z * 2) + 0.5) / 2,
+      half = px * 4096 + pz;
     x = Math.floor(x) - H;
     z = Math.floor(z) - H;
     y = Math.round(y * 2) * 0.5;
-    if (x === this.x && z === this.z && y === this.y && world.revision === this.revision) return;
+    if (x === this.x && z === this.z && y === this.y && world.revision === this.revision && (half === this.half || !this.layers?.lost)) return;
+    this.half = half;
     this.x = x;
     this.z = z;
     this.y = y;
     this.revision = world.revision;
     if (world.columns) {
-      (this.layers ??= new Storeys()).update(world, x, y, z);
+      this.layers ??= new Storeys();
+      this.layers.shutX = this.shutX;
+      this.layers.shutZ = this.shutZ;
+      this.layers.shut = this.shut;
+      this.layers.update(world, x, y, z, px, pz);
       this.cost = this.layers.cost;
       this.parent = this.layers.parent;
       return;
@@ -50,7 +70,7 @@ export class Flow {
         if ((col === 0 && k === 0) || (col === N - 1 && k === 1)) continue;
         const u = x + col + 0.5,
           v = z + Math.floor(m / N) + 0.5;
-        if (world.navBlocked(u, y, v, false)) {
+        if ((this.shut && (u - this.shutX) ** 2 + (v - this.shutZ) ** 2 < this.shut ** 2) || world.navBlocked(u, y, v, false)) {
           c[m] = -2;
           continue;
         }
@@ -126,6 +146,7 @@ export class Crowd {
     return cost < 0 ? Infinity : Math.max(d, cost);
   }
   flows = [new Flow(), new Flow(), new Flow(), new Flow()];
+  flanks = [new Flow(), new Flow(), new Flow(), new Flow()];
   buckets = new Int16Array(65536);
   links = new Int16Array(LIMIT);
   density = new Uint16Array(65536);

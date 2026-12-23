@@ -2,9 +2,11 @@
 from pathlib import Path
 from PIL import Image,ImageDraw
 import json
-folder=Path('refs/shots/terrain/v4')
+import os
+folder=Path(os.environ.get('GROUND_REVIEW','refs/shots/terrain/v4'))
 base=Path('refs/review/art')
 cameras=json.loads((base/'CAMERAS.json').read_bytes())
+if folder.name=='v5':base=folder.parent/'v4'
 shots=[Path(s['out']) for s in json.loads((folder/'shots.json').read_bytes()) if Path(s['out']).stem in cameras]
 for batch in range(0,len(shots),4):
     paths=shots[batch:batch+4]

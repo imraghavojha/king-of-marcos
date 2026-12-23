@@ -64,11 +64,14 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000) {
   return async () => { clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit); leave(); };
 }
 
-/** GAME_ROOT and GAME_CACHE let an owner test a private copy before replacing the shared one. */
-const copy = process.env.GAME_ROOT ? { root: process.env.GAME_ROOT, cacheDir: process.env.GAME_CACHE, configFile: `${process.env.GAME_ROOT}/vite.config.ts` } : {};
+/**
+ * GAME_ROOT and GAME_CACHE let an owner test a private copy before replacing the shared one. Folders that are links to the shared
+ * ones keep the address of the copy. Otherwise code in tools/ would import a second renderer and its lamps would go missing.
+ */
+const copy = process.env.GAME_ROOT ? { root: process.env.GAME_ROOT, cacheDir: process.env.GAME_CACHE, configFile: `${process.env.GAME_ROOT}/vite.config.ts`, resolve: { preserveSymlinks: true } } : {};
 
 /** Loads the game. Everything that does not need the GPU happens before taking a turn. `held`: the caller has a turn already. */
-export async function open({ query, size, flags = [], ready = 100_000, kind = 'picture', held = false }) {
+export async function open({ query, size, flags = [], ready = 100_000, kind = 'picture', held = false, before = null }) {
   const [width, height] = size.split('x').map(Number);
   let server, browser, end;
   const close = async () => { await browser?.close(); await server?.close(); await end?.(); };
@@ -79,6 +82,7 @@ export async function open({ query, size, flags = [], ready = 100_000, kind = 'p
     if (!held) end = await takeTurn(kind);
     browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
     const page = await browser.newPage({ viewport: { width, height } });
+    await before?.(page);
     const seen = new Map();
     const note = (text) => seen.set(text, (seen.get(text) ?? 0) + 1);
     page.on('console', (m) => { if (m.type() === 'error') note(m.text()); else if (m.text().startsWith('PLAY')) console.log(m.text()); });

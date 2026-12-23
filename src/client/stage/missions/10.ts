@@ -57,7 +57,7 @@ export const epiphany: Score = (f) => {
       f.put(a, 'flag', a, { roll: (i ? 1 : -1) * clamp(f.age('crowd/roar') * 0.67) * 0.68 });
   if (f.shown('courthouse', 'barricades') && f.is('Hold the alley for her') && f.has('street/mantlets'))
     for (const p of ['street', 'streetEast']) f.put(p, 'shutter', p, { yaw: 1.7 });
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 1; i++) {
     const key = 'wall/' + i,
       age = f.age(key);
     if (f.active(key) || f.recent(key, 4)) {
@@ -68,18 +68,47 @@ export const epiphany: Score = (f) => {
     const dust = f.age('wall/dust' + i);
     if (dust >= 0 && dust < 2) {
       f.put('dust' + i, 'dust', f.at(key, 0, 1 - dust), { size: 0.5 + dust * 0.54 });
-      for (let j = 0; j < (i === 3 ? 1 : 6); j++) {
+      for (let j = 0; j < 6; j++) {
         const u = clamp((dust - j * 0.043) * 1.35);
         f.put(
           'debris' + i + j,
-          i === 1 ? 'brick' : i === 2 ? 'bottle' : 'plaster',
+          'brick',
           f.at(key, 2 * u - 1, 0.74 - 1.96 * u * u, 0.25 * (j - 2)),
           { yaw: j, roll: 4 * u + j * 0.37 },
         );
       }
     }
   }
-  if (f.is('Search the saloon', 'Break into the taproom')) {
+  // The hole the army already made, with a blanket over it that moves in the draught.
+  if (f.is('Search the saloon', 'Fight across the bar')) {
+    const pulled = f.is('Fight across the bar') ? clamp(f.elapsed / 0.8) : 0;
+    for (const s of [-1, 1])
+      f.put('blanket' + s, 'sheet', f.at('wall2', 0, 0.75 - 0.9 * pulled, s * 0.42), { size: 0.95, yaw: 1.57 + 0.09 * Math.sin(2 * f.t + s), pitch: 1.2 * pulled });
+    f.light('throughHole', f.at('wall2', 1.4, 0.6), 240, 4, 0xffc98a);
+  }
+  // Their ram. Every blow jumps the wall, throws plaster into the bar and takes bottles off the shelf.
+  for (const n of [1, 2, 3]) {
+    const t = f.age('ram/blow' + n);
+    if (t < 0 || t > 1.6 || f.has('ram/through')) continue;
+    for (let i = 0; i < 2 + 2 * n; i++) {
+      const u = clamp(t * 1.6 - 0.04 * i);
+      f.put('chip' + n + i, i % 3 === 2 ? 'bottle' : 'plaster', f.at('wall3', -0.4 - u * (1 + 0.24 * (i % 4)), 0.9 + 0.5 * Math.sin(i * 7) - 1.9 * u * u, 0.38 * (i - n)), { yaw: i, roll: 5 * u + i });
+    }
+    f.put('ramDust' + n, 'dust', f.at('wall3', -0.5, 0.5), { size: 0.7 + 0.35 * n + t });
+    f.light('ramCrack' + n, f.at('wall3', -0.3, 0.2), 210 * n * (1 - t / 1.6), 3.2, 0xffd7a0);
+  }
+  if (f.has('ram/blow1') && !f.has('ram/through'))
+    for (let i = 0; i < (f.has('ram/blow3') ? 3 : f.has('ram/blow2') ? 2 : 1); i++)
+      f.put('wallCrack' + i, 'wire', f.at('wall3', -0.32, 0.5 * i - 0.4, 0.5 * (i - 1)), { yaw: -1.57, size: 1.6 + 0.5 * i });
+  if (f.recent('ram/through', 2.4)) {
+    const t = f.age('ram/through');
+    for (const s of [-1, 0, 1]) f.put('burstDust' + s, 'dust', f.at('wall3', -0.8 - 1.6 * clamp(t), 0.3, 0.8 * s), { size: 1.6 + t });
+    for (let i = 0; i < 12; i++) {
+      const u = clamp(t * 1.3 - 0.02 * i);
+      f.put('burst' + i, i % 2 ? 'brick' : 'plaster', f.at('wall3', -3.4 * u * (0.5 + 0.06 * i), 0.9 - 2.1 * u * u + 0.4 * Math.sin(i * 5), 0.3 * (i - 6) * (0.4 + u)), { yaw: i, roll: 6 * u + i, size: 1.3 });
+    }
+  }
+  if (f.is('Search the saloon')) {
     f.put('music', 'juke', 'saloonBack');
     f.light('musicLight', f.at('saloonBack', 0, 1, 0.56), 130, 4, 0xf75948);
     if (f.has('saloon/glass'))

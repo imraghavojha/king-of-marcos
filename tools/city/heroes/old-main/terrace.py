@@ -28,7 +28,7 @@ def west(kit, s):
         s.pipe_rail((27.25, k * 2.75, top), (27.25, k * 4.2, top), 1.5, 1.0, picket=True)
         s.pipe_rail((27.40, k * 1.35, top - 0.05), (28.80, k * 1.35, low), 1.4, 0.95, square=True)
         s.pipe_rail((27.40, k * 2.65, top - 0.05), (28.80, k * 2.65, low), 1.4, 0.95, square=True)
-    s.totem(40.5, -7.6, -0.45, math.pi / 2 * 3 + 0.35, "OLD MAID", ("SCHOOL OF JOURNALISM", "AND MASS COMMUNICATION", "TOBACCO FREE CAMPUS"))
+    s.totem(40.5, -7.6, -0.45, math.pi / 2 * 3 + 0.35, "OLD MAIN", ("SCHOOL OF JOURNALISM", "AND MASS COMMUNICATION", "TOBACCO FREE CAMPUS"))
     for x, y in ((37.6, -5.3), (37.8, 5.4), (32.2, -8.6), (32.0, 8.9)): s.pot(x, y, -0.42)
     s.bench(31.2, 6.4, -0.40, math.pi / 2 * 3); s.bench(31.2, -6.2, -0.40, math.pi / 2 * 3)
     kit.place("Outside", "West landing, foot of the steps", (29.5, 0, -0.36)); kit.place("Outside", "West ramps, feet", (26.55, 13.9, -0.36), "and the same to the north")

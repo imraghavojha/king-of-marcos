@@ -1,5 +1,6 @@
 import type { Scene } from './engine.ts';
 import { FLAT, OPEN } from './mixer.ts';
+import { ROOMS } from './space.ts';
 
 const RAIN: Record<string, number> = { rain: -2, storm: 3 };
 
@@ -22,6 +23,8 @@ export class Surroundings {
   update(dt: number) {
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.1;
+    const { film } = this.scene;
+    if (film.clear) { if (this.scene.space.indoors > 0.03) this.scene.mixer.hold('tone', this.scene.space.tone, 0, 0, 0, film.tone, FLAT, this.scene.space.pitch); return; }
     const { ctx, mixer, space, fight, mission } = this.scene, env = ctx.environment, now = mixer.now, inside = space.indoors, out = 1 - inside;
     const hour = env.hour, night = hour < 6.2 || hour > 18.7, wet = env.weather in RAIN, wind = Math.hypot(env.wind[0], env.wind[2]);
     // Fighting pushes the scenery back, as attention does.
@@ -29,7 +32,7 @@ export class Surroundings {
     const bed = (key: string, id: string, share: number, db: number) => { if (share > 0.03) mixer.hold(key, id, 0, 0, 0, db + calm + 20 * Math.log10(share), FLAT); };
     if (wet) {
       const db = RAIN[env.weather];
-      bed('rain', env.weather === 'storm' ? 'rain.heavy' : space.place === 'open' ? 'rain.open' : 'rain.street', out, db);
+      bed('rain', env.weather === 'storm' ? 'rain.heavy' : ROOMS[space.place].tail === 'open' ? 'rain.open' : 'rain.street', out, db);
       bed('rainIn', 'rain.inside', inside, db);
       if (space.width < 7) bed('rainWin', 'rain.window', inside * 0.8, db - 3);
       if (now > this.thunderAt) {
@@ -38,11 +41,11 @@ export class Surroundings {
         mixer.play(close ? 'thunder.close' : 'thunder.far', 0, 0, 0, -8 * inside - (close ? 0 : 2), FLAT);
       }
     } else if (env.weather === 'lightSnow') bed('snow', 'snow.air', out, 0);
-    const high = mission.startsWith('09') || (mission.startsWith('15') && mixer.ear.y > 25);
+    const high = mission.startsWith('09') || (mission.startsWith('16') && mixer.ear.y > 25);
     bed('wind', high ? 'wind.high' : 'wind.light', Math.max(0.12, out), Math.min(4, wind * 1.6 - 5) + (env.weather === 'storm' ? 4 : 0));
     if (inside > 0.5 && wind > 1.5) bed('gap', 'wind.gap', inside, -6);
     if (now > this.gustAt) { this.gustAt = now + 14 + Math.random() * 26; if (out > 0.4) mixer.play('wind.gust', 0, 0, 0, high ? 2 : -6, FLAT); }
-    bed('tone', mission.startsWith('12') ? 'tone.library' : space.width > 11 ? 'tone.hall' : 'tone.room', inside, 0);
+    if (inside > 0.03) mixer.hold('tone', space.tone, 0, 0, 0, calm + film.tone + 20 * Math.log10(inside), FLAT, space.pitch);
     bed('air', 'tone.outside', out, -1);
     if (!wet && !this.scene.enemies()) {
       if (night) bed('crickets', 'night.crickets', out, env.weather === 'lightSnow' ? -12 : -3);

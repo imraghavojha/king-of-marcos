@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 const OUT = process.argv[2];
 const BARK = { liveoak: 0, juniper: 1, cypress: 2, pecan: 3, elm: 4, crepe: 5, palm: 6, succulent: 7 };
-const CARD = { liveoak_a: 0, liveoak_b: 1, juniper_a: 2, juniper_b: 3, redoak: 4, pecan: 5, elm: 6, cypress: 7, mossball: 8, crepe: 9, sabal: 10, shrub: 11, cane: 12, grass_dry: 13, grass_green: 14, litter: 15, liveoak_far: 16 };
+const CARD = { liveoak_a: 0, liveoak_b: 1, juniper_a: 2, juniper_b: 3, redoak: 4, pecan: 5, elm: 6, cypress: 7, mossball: 8, crepe: 9, sabal: 10, shrub: 11, cane: 12, grass_dry: 13, grass_green: 14, litter: 15, liveoak_far: 16, box: 17, nandina: 18, rosemary: 19, plume: 20, muhly: 21, ivy: 22, weed: 23, pansy_y: 24, pansy_p: 25, cattail_a: 26, cattail_b: 27, rice: 28, drift: 29, mulch: 30, soil: 31 };
 
 let seed = 1;
 const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -184,9 +184,10 @@ function tree(spec, s) {
   spots.sort((a, b) => a.rank - b.rank);
   const lods = LODS.map((lod, level) => {
     const bark = new Mesh(), leaf = new Mesh();
+    const least = level === 2 && !spec.leafy ? 0.017 : lod.min;  // bare limbs are what one sees of a winter tree
     for (const c of chains) {
-      const r0 = c.r[Math.min(1, c.r.length - 1)]; if (r0 < lod.min) continue;
-      let end = c.r.length; while (end > 2 && c.r[end - 1] < lod.min * 0.8) end--;
+      const r0 = c.r[Math.min(1, c.r.length - 1)]; if (r0 < least) continue;
+      let end = c.r.length; while (end > 2 && c.r[end - 1] < least * 0.8) end--;
       const part = { ...c, pts: c.pts.slice(0, end), r: c.r.slice(0, end) };
       tube(bark, part, { layer: BARK[spec.bark], sides: lod.sides(r0), picks: simplify(part, lod.tolerance * (0.4 + r0 * 4)), tile: spec.tile ?? 0.9, flex: flexAt, ao: aoAt, twist: spec.twist ?? 0,
         shape: c.depth === 0 && stems === 1 ? (p, t) => { const f = Math.exp(-Math.max(p[1] + 0.1, 0) / spec.flareHeight); return 1 + spec.flare * f * (1 + (spec.flute ?? 0.2) * Math.cos(t * (spec.lobes ?? 5) + s)); } : null });
@@ -198,9 +199,13 @@ function tree(spec, s) {
       seed = s * 31 + m; const c = chains[(rnd() * Math.min(chains.length, 60)) | 0], i = 1 + ((rnd() * (c.pts.length - 1)) | 0); if (c.r[i] > 0.11 || c.pts[i][1] < 2) continue;
       const size = range(0.14, 0.30), p = add(c.pts[i], [0, c.r[i] - size * 0.5, 0]); for (const roll of level ? [0.4] : [0.4, 1.97]) card(leaf, { p, d: [0, 1, 0], roll: roll + m, size, layer: CARD.mossball, limb: c.limb, ao: 0.9, centre: add(p, [0, size / 2, 0]), flex: 0.3, puff: 0.6 });
     }
+    if (spec.mistletoe) { const high = chains.filter((c) => c.pts.length > 3 && c.pts[c.pts.length >> 1][1] > H * 0.52); for (let m = 0; m < spec.mistletoe && high.length; m++) {
+      seed = s * 57 + m * 7; const c = high[(rnd() * high.length) | 0], i = 1 + ((rnd() * (c.pts.length - 2)) | 0), size = range(0.20, 0.38), hub = c.pts[i], n = [16, 9, 5][level];
+      for (let k = 0; k < n; k++) { const y = 1 - 2 * (k + 0.5) / n, a = k * 2.39996, q = Math.sqrt(1 - y * y); card(leaf, { p: hub, d: [Math.cos(a) * q, y, Math.sin(a) * q], roll: rnd() * 6, size: size * [1, 1.15, 1.4][level], layer: CARD.box, limb: c.limb, ao: 0.62 + 0.38 * (y * 0.5 + 0.5), centre: hub, flex: 0.35, puff: 0.7 }); }
+    } }
     return { bark, leaf };
   });
-  return { name: spec.name, H, R, trunk: spec.trunkRadius, tree: true, lods };
+  return { name: spec.name, H, R, trunk: spec.trunkRadius, tree: !['shrub', 'thicket', 'sapling'].includes(spec.name), lods };
 }
 
 const dome = (R, y0, H, hollow) => (x, y, z) => { const t = (y - y0) / (H - y0); if (t < 0 || t > 1) return 0; const w = Math.hypot(x, z) / R, e = Math.hypot(w, t); return e < 1 && e > hollow ? 0.35 + 0.65 * e : 0; };
@@ -225,9 +230,9 @@ const juniper = (s, H, R, stems) => tree({ name: 'juniper', H, R, bole: stems > 
   card: { size: 0.62, every: 0.14, maxRadius: 0.036, spread: 0.85, tip: 3, out: 0.45, lift: 0.35, layers: [CARD.juniper_a, CARD.juniper_b], width: 0.95 } }, s);
 const cypress = (s, H, R) => tree({ name: 'cypress', H, R, bole: H * 0.93, bark: 'cypress', crown: lumpy(egg(R, H * 0.22, H, 0.34), s, 0.9, -0.5), points: 1300, step: 0.42, reach: 4, kill: 0.85, up: 0.04, wobble: 0.13, boleWobble: 0.018, lean: 0.02, trunkRadius: 0.36, tipRadius: 0.0075, flare: 1.35, flareHeight: 0.95, lobes: 7, flute: 0.38, centre: 0.5, tile: 1.1,
   card: { size: 1.15, every: 0.30, maxRadius: 0.036, spread: 0.75, tip: 1, out: 0.2, lift: 0.05, layers: [CARD.cypress], width: 0.9 } }, s);
-const pecan = (s, H, R) => tree({ name: 'pecan', H, R, bole: H * 0.24, bark: 'pecan', crown: lumpy(egg(R, H * 0.26, H, 0.52, 0.12), s, 0.85, -0.45), points: 1150, step: 0.46, reach: 5.5, kill: 1.0, up: 0.10, wobble: 0.15, trunkRadius: 0.30, tipRadius: 0.0085, flare: 0.4, flareHeight: 0.5, centre: 0.5, tile: 0.95,
+const pecan = (s, H, R) => tree({ name: 'pecan', H, R, mistletoe: [0, 0, 7, 3][s], bole: H * 0.24, bark: 'pecan', crown: lumpy(egg(R, H * 0.26, H, 0.52, 0.12), s, 0.85, -0.45), points: 1150, step: 0.46, reach: 5.5, kill: 1.0, up: 0.10, wobble: 0.15, trunkRadius: 0.30, tipRadius: 0.0085, flare: 0.4, flareHeight: 0.5, centre: 0.5, tile: 0.95,
   card: { size: 1.40, every: 0.30, maxRadius: 0.046, spread: 0.70, tip: 1, out: 0.25, lift: 0.22, layers: [CARD.pecan], width: 0.9 } }, s);
-const elm = (s, H, R) => tree({ name: 'elm', H, R, bole: H * 0.22, bark: 'elm', crown: lumpy(egg(R, H * 0.22, H, 0.45), s, 1.25, -0.45), points: 1150, step: 0.34, reach: 4, kill: 0.72, up: 0.05, wobble: 0.19, lean: 0.1, trunkRadius: 0.19, tipRadius: 0.007, flare: 0.35, flareHeight: 0.35, centre: 0.48, moss: 24, tile: 0.8,
+const elm = (s, H, R) => tree({ name: 'elm', H, R, mistletoe: [0, 5, 0, 8, 0][s], bole: H * 0.22, bark: 'elm', crown: lumpy(egg(R, H * 0.22, H, 0.45), s, 1.25, -0.45), points: 1150, step: 0.34, reach: 4, kill: 0.72, up: 0.05, wobble: 0.19, lean: 0.1, trunkRadius: 0.19, tipRadius: 0.007, flare: 0.35, flareHeight: 0.35, centre: 0.48, moss: 24, tile: 0.8,
   card: { size: 1.10, every: 0.24, maxRadius: 0.042, spread: 0.75, tip: 1, out: 0.2, lift: 0.04, layers: [CARD.elm], bend: 0.08, width: 0.9 } }, s);
 const redoak = (s, H, R) => tree({ name: 'redoak', H, R, bole: H * 0.2, bark: 'elm', crown: lumpy(egg(R, H * 0.2, H, 0.42), s, 1.1, -0.4), points: 1050, step: 0.36, reach: 4, kill: 0.78, up: 0.06, wobble: 0.17, trunkRadius: 0.20, tipRadius: 0.0075, flare: 0.35, flareHeight: 0.35, centre: 0.48, tile: 0.8,
   card: { size: 1.0, every: 0.24, maxRadius: 0.032, spread: 0.8, tip: 1, out: 0.25, lift: 0.08, layers: [CARD.redoak, CARD.elm, CARD.elm], width: 0.9 } }, s);
@@ -283,6 +288,33 @@ const cane = (s) => custom('cane', 3.4, 1.5, 0.3, (_, leaf, level) => { seed = s
 const bunch = (s, H, green) => custom('bunchgrass', H, H * 0.8, 0.1, (_, leaf, level) => { seed = s; for (let k = 0; k < [6, 4, 2][level]; k++) card(leaf, { p: [gauss() * 0.05, -0.04, gauss() * 0.05], d: norm([gauss() * 0.16, 1, gauss() * 0.16]), roll: k * 1.1 + s, size: H * range(0.9, 1.1), width: 1.35, layer: green ? CARD.grass_green : CARD.grass_dry, limb: 0, ao: 0.95, centre: [0, -0.2, 0], flex: 0.45, rows: level ? 1 : 2, puff: 0.7 }); });
 const knees = custom('knees', 0.7, 0.9, 0.3, (bark, _, level) => { seed = 8; for (let k = 0; k < 9; k++) { const a = rnd() * 6.28, q = 0.15 + rnd() * 0.75, h = range(0.22, 0.7), x = Math.cos(a) * q, z = Math.sin(a) * q; const c = { pts: [0, 0.25, 0.6, 0.9, 1].map((t) => [x + gauss() * 0.01, -0.2 + (h + 0.2) * t, z]), r: [0.13, 0.085, 0.055, 0.035, 0.004].map((r) => r * (0.6 + h)), limb: 0 }; tube(bark, c, { layer: BARK.cypress, sides: [8, 5, 4][level], picks: level ? [0, 2, 4] : [0, 1, 2, 3, 4], tile: 0.5, flex: () => 0, ao: (p) => 0.5 + clamp(p[1]) }); } });
 
+/** Leaf sprays standing out from the surface of a solid shape, over a dark core that stops light from showing through. */
+const clipped = (name, s, layer, count, size, form, H, R) => custom(name, H, R, 0.05, (bark, leaf, level) => {
+  seed = s; const n = Math.round(count * [1, 0.5, 0.22][level]);
+  for (let k = 0; k < n; k++) { const { p, d, ao } = form(k, n); card(leaf, { p: add(p, d, -size * 0.55), d: norm(add(d, [gauss() * 0.35, 0.25 + gauss() * 0.2, gauss() * 0.35])), roll: rnd() * 6.28, size: size * range(0.8, 1.2) * [1, 1.35, 1.95][level], layer, limb: 0, ao: clamp(ao * range(0.85, 1.05)), centre: add(p, d, -0.5), flex: 0.22, puff: 0.7 }); }
+});
+const boxHedge = clipped('box', 31, CARD.box, 120, 0.27, () => { const x = range(-0.55, 0.55), u = rnd(), side = rnd() < 0.5 ? 1 : -1; if (u < 0.36) return { p: [x, range(0.90, 0.98), range(-0.33, 0.33)], d: [0, 1, 0], ao: 1 }; const y = rnd() ** 0.8 * 0.95; return { p: [x, y, side * (0.36 - 0.05 * y)], d: [0, 0.1, side], ao: 0.38 + 0.6 * y }; }, 1.0, 0.65);
+const boxBall = clipped('box', 32, CARD.box, 95, 0.30, (k, n) => { const y = 1 - 1.72 * (k + 0.5) / n, a = k * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), d = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: [d[0] * 0.50, 0.46 + d[1] * 0.46, d[2] * 0.50], d, ao: 0.45 + 0.55 * clamp(y * 0.6 + 0.55) }; }, 0.95, 0.6);
+const rosemary = clipped('rosemary', 33, CARD.rosemary, 46, 0.46, (k, n) => { const y = 1 - 0.95 * (k + 0.5) / n, a = k * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), d = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: [d[0] * 0.42, 0.10 + d[1] * 0.34, d[2] * 0.42], d, ao: 0.55 + 0.45 * y }; }, 0.65, 0.65);
+const stems = (name, s, layer, n, H, R, size, more) => custom(name, H, R, 0.05, (bark, leaf, level) => { seed = s; const m = Math.max(2, Math.round(n * [1, 0.6, 0.35][level])); for (let k = 0; k < m; k++) { const a = k * 2.39996, q = Math.sqrt((k + 0.4) / m) * R * 0.42, p = [Math.cos(a) * q, -0.03, Math.sin(a) * q]; card(leaf, { p, d: norm([p[0] * 0.7 / R + gauss() * 0.10, 1, p[2] * 0.7 / R + gauss() * 0.10]), roll: a + gauss(), size: size * range(0.72, 1.12) * [1, 1.08, 1.2][level], width: [1, 1.15, 1.35][level], layer: Array.isArray(layer) ? layer[k % layer.length] : layer, limb: 0, ao: 0.92, centre: [0, H * 0.2, 0], flex: 0.4, bend: 0.03, rows: level ? 1 : 2, puff: 0.65 }); } more?.(leaf, level); });
+const nandina = (s, H) => stems('nandina', s, CARD.nandina, 9, H, 0.55, H);
+const muhly = stems('muhly', 41, CARD.muhly, 9, 0.85, 0.6, 0.88);
+const pampas = (s) => stems('pampas', s, CARD.grass_dry, 13, 2.6, 1.3, 1.65, (leaf, level) => { for (let k = 0; k < [11, 8, 6][level]; k++) { const a = k * 2.39996 + s, q = 0.10 + 0.22 * rnd(); card(leaf, { p: [Math.cos(a) * q, 0, Math.sin(a) * q], d: norm([Math.cos(a) * 0.17 + gauss() * 0.04, 1, Math.sin(a) * 0.17 + gauss() * 0.04]), roll: a, size: range(2.0, 2.75), width: [0.62, 0.7, 0.85][level], layer: CARD.plume, limb: 0, ao: 1, centre: [0, 1, 0], flex: 0.5, bend: 0.05, rows: level ? 1 : 3, puff: 0.6 }); } });
+const reed = (s, H) => stems('reed', s, [CARD.cattail_a, CARD.cattail_b], [9, 7, 11][s % 3], H, 0.7, H);
+const weedy = (s, H) => stems('weed', s, CARD.weed, 4, H, H * 0.5, H);
+const pansies = (s) => custom('pansy', 0.24, 0.24, 0.02, (_, leaf, level) => { seed = s; const n = [13, 7, 4][level]; for (let k = 0; k < n; k++) { const a = k * 2.39996 + s, q = 0.11 * Math.sqrt(k / n); card(leaf, { p: [Math.cos(a) * q, -0.015, Math.sin(a) * q], d: norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55]), roll: 1.5708 - a + gauss() * 0.3, size: range(0.22, 0.28), width: 1.25, layer: s % 2 ? CARD.pansy_y : CARD.pansy_p, limb: 0, ao: 0.95, centre: [0, -0.1, 0], flex: 0.15, puff: 0.75 }); } });
+const vine = (s) => custom('vine', 1.35, 0.6, 0.02, (_, leaf, level) => { seed = s; const n = [15, 8, 4][level]; for (let k = 0; k < n; k++) { const y = range(-0.05, 0.75), side = k % 2 ? 1 : -1; card(leaf, { p: [range(-0.42, 0.42), y, side * range(0.02, 0.11)], d: norm([gauss() * 0.3, 1, side * 0.12]), roll: (side > 0 ? 0 : 3.14159) + gauss() * 0.35, size: range(0.55, 0.85) * [1, 1.25, 1.6][level], width: 1.05, layer: CARD.ivy, limb: 0, ao: 0.6 + 0.4 * clamp(y + 0.3), centre: [0, y, -side * 0.6], flex: 0.12, puff: 0.6 }); } });
+const sapling = (s, H, R) => tree({ name: 'sapling', H, R, bole: H * 0.3, bark: 'elm', crown: egg(R, H * 0.25, H, 0.45), points: 150, step: 0.20, reach: 2, kill: 0.38, up: 0.16, wobble: 0.14, trunkRadius: 0.028, tipRadius: 0.0045, flare: 0, flareHeight: 1, centre: 0.5, tile: 0.5, card: { size: 0.62, every: 0.20, maxRadius: 0.018, spread: 0.7, tip: 1, out: 0.2, lift: 0.15, layers: [CARD.elm, CARD.elm, s % 2 ? CARD.redoak : CARD.elm], width: 0.9 } }, s + 40);
+/** Long ribbons rising from the river bed and trailing downstream, towards +z. */
+const rice = (s) => custom('rice', 0.5, 1.6, 0.05, (_, leaf, level) => { seed = s; const n = [10, 6, 4][level]; for (let k = 0; k < n; k++) { const x = gauss() * 0.24, z = gauss() * 0.22, rise = range(0.10, 0.34); card(leaf, { p: [x, -0.04, z], d: norm([gauss() * 0.09, rise, 1]), roll: 1.5708 + gauss() * 0.5, size: range(1.3, 2.3), width: [0.42, 0.5, 0.66][level], layer: CARD.rice, limb: 0, ao: 0.7 + 0.3 * rnd(), centre: [0, -1, 0.8], flex: 0.55, bend: rise * 0.5, rows: level ? 3 : 6, puff: 0.7 }); } });
+/** A low mound lying on the ground, seen from above. The shader tilts it to the slope. */
+const patch = (name, layer, L, D, rise, s) => custom(name, rise, L / 2, 0.02, (_, leaf, level) => {
+  seed = s; const nx = [6, 4, 2][level], nz = [4, 2, 1][level], start = leaf.v.length;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / nz, x = (u - 0.5) * 2, z = (v - 0.5) * 2, e = clamp(1 - x * x) * clamp(1 - z * z); leaf.vert([x * L / 2, 0.012 + rise * e * (level === 2 ? 1 : range(0.8, 1.15)), z * D / 2], norm([x * rise * 1.6 / L, 1, z * rise * 1.6 / D]), 0, u, v, 16 + layer, 0, 0.95, 0.5 + 0.1 * s, 0); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = start + j * (nx + 1) + i; leaf.tri(a, a + nx + 1, a + 1); leaf.tri(a + 1, a + nx + 1, a + nx + 2); }
+  if (layer === CARD.drift && level < 2) for (let k = 0; k < (level ? 7 : 16) * (D < 0.4 ? 0.7 : 1); k++) { const x = range(-0.42, 0.42) * L, z = range(-0.40, 0.40) * D, c = (rnd() * 4) | 0, r = 3 - ((rnd() * 3) | 0); card(leaf, { p: [x, rise * 0.6, z], d: norm([gauss(), range(0.1, 0.9), gauss()]), roll: rnd() * 6, size: range(0.055, 0.09), layer: CARD.litter, limb: 0, ao: 1, centre: [x, -0.2, z], flex: 0.1, uv: [c / 4, r / 4, (c + 1) / 4, (r + 1) / 4], puff: 0.6 }); }
+});
+
 const VARIANTS = [
   liveoak(1, 9.5, 6.4, 2.1), liveoak(2, 11, 6.0, 2.6), liveoak(3, 8.2, 6.6, 1.8), liveoak(4, 12.5, 5.6, 3.4), liveoak(5, 6.5, 3.2, 2.0),
   juniper(1, 6.5, 2.8, 1), juniper(2, 7.8, 2.9, 3), juniper(3, 5.2, 2.6, 4), juniper(4, 9, 3.0, 1),
@@ -293,6 +325,8 @@ const VARIANTS = [
   crepe(1, 4.2, 1.7, 5), crepe(2, 3.6, 1.5, 4), sabal(1, 6), sabal(2, 9),
   shrubLeaf(1, 1.3, 0.85), shrubLeaf(2, 1.9, 1.1), shrubBare(1, 1.8, 1.1), shrubBare(2, 2.5, 1.3),
   cane(1), cane(2), agave, yucca(1, 0), yucca(2, 0.7), pear(1), pear(2), bunch(1, 0.85, false), bunch(2, 0.6, false), bunch(3, 0.7, true), knees,
+  boxHedge, boxBall, rosemary, nandina(51, 1.15), nandina(52, 0.85), muhly, pampas(1), pampas(2), reed(3, 1.9), reed(4, 1.35), reed(5, 2.3), weedy(61, 0.34), weedy(62, 0.55), pansies(1), pansies(2), vine(1), vine(2), sapling(1, 3.4, 0.95), sapling(2, 2.3, 0.7), sapling(3, 4.6, 1.3), rice(1), rice(2),
+  patch('drift', CARD.drift, 1.55, 0.55, 0.055, 1), patch('drift', CARD.drift, 1.25, 1.05, 0.05, 2), patch('drift', CARD.drift, 1.5, 0.30, 0.035, 3), patch('mulch', CARD.mulch, 1.45, 1.25, 0.05, 1), patch('soil', CARD.soil, 1.35, 0.80, 0.014, 1), patch('soil', CARD.soil, 1.7, 1.5, 0.016, 2),
 ];
 
 function pack(kind) {

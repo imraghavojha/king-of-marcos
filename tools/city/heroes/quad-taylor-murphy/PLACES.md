@@ -15,6 +15,12 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | North room | -246.2 | -9.9 | -23.51 |  |
 | South rooms, upper | -247.88 | -6.25 | 0.95 | windows on the Quad |
 
+## Statues
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Bobcat, from the front | -213.39 | -11.59 | -12.97 | faces north, head turned east |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.

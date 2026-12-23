@@ -3,7 +3,7 @@ import { readFileSync, existsSync, writeFileSync, statSync, mkdirSync } from 'no
 import { join } from 'node:path';
 import { arguments_ } from '../bench/page.mjs';
 import { CAMPAIGN } from '../../content/missions/index.ts';
-import { shardsFor } from '../../src/client/core/install-manifest.ts';
+import { firstPacks, shardsFor } from '../../src/client/core/install-manifest.ts';
 import { TIERS } from '../../src/shared/constants.ts';
 
 const args = arguments_(), out = args.out ?? 'refs/perf/current', before = args.previous ?? 'refs/perf/previous';
@@ -26,7 +26,9 @@ function sizes(dist) {
   const shell = sum(manifest.shell.map(f => size(f.path))) + size('packs/manifest.json') + size('sw.js');
   const packs = [...new Set(manifest.packs.map(p => p.name))].sort();
   const mb = pack => TIERS.map(t => sum(shardsFor(manifest,t,pack).map(i => manifest.shards[i].size)) / 1e6);
-  return { build: manifest.build, shell: shell / 1e6, total: mb().map(x => x + shell / 1e6), packs: Object.fromEntries(packs.map(p => [p, mb(p)])) };
+  const first = firstPacks(CAMPAIGN[0],'raghav',true);
+  const opening = first.every(k => packs.includes(k)) ? sum([...new Set(first.flatMap(k=>shardsFor(manifest,'low',k)))].map(i=>manifest.shards[i].size))/1e6 : null;
+  return { build: manifest.build, shell: shell / 1e6, opening, total: mb().map(x => x + shell / 1e6), packs: Object.fromEntries(packs.map(p => [p, mb(p)])) };
 }
 const now = sizes(args.dist ?? 'refs/perf/dist'), prior = sizes(args.base ?? join(before, 'dist')) ?? read(join(before, 'sizes.json'));
 mkdirSync(out, { recursive: true });
@@ -40,6 +42,7 @@ if (now) {
     ['Page and metadata', ...format(TIERS.map(() => prior?.shell), TIERS.map(() => now.shell))],
     ['**Complete**', ...format(prior?.total, now.total)],
   ]);
+  if (now.opening) lines.push('Foreground packs for the default Low visitor with BC texture support total '+fmt(now.opening)+' MB. The browser also needs the initial page and any other requests triggered by the opening view. See the rate-limited visit for actual bytes.','');
 }
 const rows = [], issues = [], costs = new Map(), matrix = [], summaries = [];
 const damage = read(args.damage ?? join(out,'damage.json'));

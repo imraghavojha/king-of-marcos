@@ -15,6 +15,8 @@ import { business } from './business.ts';
 import { effects } from './effects.ts';
 import { street } from './street.ts';
 import { supplies } from './supplies.ts';
+import { arena } from './arena.ts';
+import { Stand } from './stand.ts';
 import { performer, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
@@ -22,8 +24,9 @@ import { Company } from './company.ts';
 import { locate, publish } from './lines.ts';
 import { Venues } from './venues.ts';
 import { scores } from './missions.ts';
-export { onStageLine, type Speech } from './lines.ts';
-const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing };
+import { Film, SCENES, Moments, MOMENTS, Morning, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
+export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
+const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena };
 interface Item {
   signature: string;
   seen: number;
@@ -57,13 +60,22 @@ function make(n: Note, signature: string): Item {
   return { signature, seen: 0, object };
 }
 
-export function create(): ClientModule {
+/** `film` starts a scene by name, for tests and recordings. */
+export function create(): ClientModule & { film(id: string): void } {
   const group = new T.Group(),
     items = new Map<string, Item>(),
     timeline = new Timeline(),
     company = new Company(),
+    stand = new Stand(),
     canopy = new Canopy(),
-    venues = new Venues();
+    venues = new Venues(),
+    film = new Film(),
+    moments = new Moments(),
+    touch = new Touch();
+  let morning: Morning | null = null,
+    signals: string[] = [],
+    filmed = -99;
+  let asked: string | null = null;
   const speech = new Map<string, number>();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
   let openTrunk: number | undefined;
@@ -81,10 +93,17 @@ export function create(): ClientModule {
     army = false;
   function reset(broken: Record<number, number[]> = {}, ctx?: ClientContext) {
     company.reset(ctx);
+    stand.reset();
     timeline.reset();
     venues.reset(broken);
     canopy.reset();
     trunk();
+    asked = null;
+    signals = [];
+    filmed = -99;
+    moments.reset();
+    touch.reset();
+    if (ctx) film.stop(ctx);
     pending = [];
     speech.clear();
     publish(null);
@@ -143,10 +162,21 @@ export function create(): ClientModule {
   }
   return {
     name: 'stage',
+    film(id) {
+      asked = id;
+    },
     async init(ctx) {
       if (!ctx.level) return;
       army = !!ctx.scene.getObjectByName('Army') || !!ctx.scene.getObjectByName('Army hair');
       if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
+      film.init(ctx);
+      film.me = ctx.transport.playerId;
+      film.touch = touch;
+      if (ctx.level.mission.id === '01-quiet-hours') {
+        morning = new Morning(ctx);
+        touch.holds = HOLDS;
+      }
+      asked = ctx.params.get('film');
       group.name = 'Stage';
       ctx.scene.add(group);
       const day = Number(ctx.level.mission.id.slice(0, 2));
@@ -159,20 +189,29 @@ export function create(): ClientModule {
           })
           .catch((e) => console.warn('Stage wardrobe', e)),
         company.init(ctx).catch((e) => console.warn('Stage actors', e)),
+        stand.init(ctx).catch((e) => console.warn('Stage stand', e)),
         venues.init(ctx).catch((e) => console.warn('Stage venue', e)),
       ]);
     },
     reset,
     events(events, ctx) {
+      film.events(events, ctx);
       for (const e of events) {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') timeline.reset();
+          if (e.phase.startsWith('film/')) asked = e.phase.slice(5);
+          if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
           pending.push(e);
         } else if (e.type === 'line' || e.type === 'panelBreak' || e.type === 'collapse') pending.push(e);
       }
     },
     update(dt, ctx) {
       if (!ctx.level || !ctx.snapshot) return;
+      if (asked && ctx.local && SCENES[asked]) {
+        film.play(SCENES[asked], ctx);
+        asked = null;
+      }
+      film.update(dt, ctx);
       const f = timeline.read(ctx.level.mission, ctx.snapshot, pending);
       if (f.m.id === '05-still-water') canopy.update(ctx);
       venues.prepare(f);
@@ -189,7 +228,18 @@ export function create(): ClientModule {
           publish(line);
           if (line.source === 'actor') speech.set(String(line.entity), f.t + line.duration);
         }
+      if (film.active) filmed = f.t;
+      for (const id of signals) {
+        const moment = MOMENTS[f.m.id]?.[id];
+        if (moment) moments.ask(id, moment, f.t);
+        heard(id, f, f.t - filmed < 12);
+      }
+      signals.length = 0;
+      moments.update(f, watcher(ctx));
+      morning?.update(f, ctx, dt);
+      touch.update(dt, ctx, quiet(ctx, f));
       company.update(f, ctx, dt);
+      stand.update(f, ctx, dt);
       venues.receive(pending);
       venues.update(f, dt);
       pending.length = 0;

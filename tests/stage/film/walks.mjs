@@ -1,0 +1,22 @@
+// What the recorder's player does once the scene has let go. Each step walks to `to`, or stands for `wait` seconds, looking at `look`.
+export const walks = {
+  wake: [
+    { wait: 1.6 },
+    { to: [3516.35, -295.55], look: [3515.2, -24.0, -297.6] }, { wait: 1.8, look: [3515.2, -23.9, -297.6] },
+    { to: [3518.35, -294.2] }, { to: [3519.55, -293.25] }, { to: [3521.02, -294.67] }, { wait: 0.8, look: [3524, -24.3, -292] },
+    { to: [3519.98, -295.9] }, { to: [3518.47, -297.36] }, { to: [3518.21, -298.53] }, { to: [3517.1, -299.75] },
+    { wait: 3.2, look: [3497, -32.3, -312] }, { wait: 3.4, look: [3509.5, -24.2, -291.8] }, { wait: 5, look: [3462, -31, -412] }, { wait: 3, look: [3490, -30, -330] },
+  ],
+};
+/** Runs in the page before each frame. */
+export function walker(steps) {
+  const g = window.__game; g.__walk ??= { n: 0, t: 0, stuck: 0 }; const w = g.__walk, s = steps[w.n], l = g.ctx.local; if (!l) return 'waiting';
+  const turnTo = (x, y, z, rate) => { const dx = x - l.position[0], dz = z - l.position[2], yaw = Math.atan2(-dx, -dz), pitch = y === null ? -0.05 : Math.atan2(y - l.position[1] - 1.6, Math.hypot(dx, dz)); let d = yaw - g.view.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.v = (w.v ?? 0) + (Math.max(-rate, Math.min(rate, d * 0.09)) - (w.v ?? 0)) * 0.16; return { yaw: w.v, pitch: (pitch - g.view.pitch) * 0.05, off: Math.abs(d) }; };
+  if (!s) { g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 }; return 'done'; }
+  w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0;
+  if (s.to) {
+    const far = Math.hypot(s.to[0] - l.position[0], s.to[1] - l.position[2]); turn = turnTo(s.to[0], s.look?.[1] ?? null, s.to[1], 0.06); moveY = turn.off > 1.1 ? 0 : Math.max(0.25, 1 - turn.off);
+    if (far < 0.35 || w.t > 7) { if (w.t > 7) w.stuck++; w.n++; w.t = 0; }
+  } else { if (s.look) turn = turnTo(...s.look, 0.045); if (w.t > s.wait) { w.n++; w.t = 0; } }
+  g.input.scripted = { moveX: 0, moveY, yaw: turn.yaw, pitch: turn.pitch }; return `${w.n}${w.stuck ? ` stuck ${w.stuck}` : ''}`;
+}

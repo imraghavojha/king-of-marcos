@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combat · frame review</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#141517;color:#e9e8e0}
+body{margin:0} main{max-width:1360px;margin:auto;padding:24px}
+header,.bar,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}
+button,select{font:inherit;color:inherit;background:#222427;border:1px solid #43454b;border-radius:5px;padding:9px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#f4cd80;color:#22201c}button:focus-visible{outline:2px solid #f4cd80}
+.bar{margin:12px 0} small,output{font:13px ui-monospace,monospace;color:#bbbcbf;font-variant-numeric:tabular-nums}
+#large{width:min(100%,730px);display:block;margin:12px auto}#seek{flex:1;accent-color:#ecc26e;min-width:100px}
+#strip{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:10px 0}#strip button{padding:0 0 5px;overflow:hidden;border:1px solid #414449}
+canvas{display:block;width:100%;margin-bottom:5px}#detail{color:#eacc89;margin-left:auto}#stamp{min-width:120px;text-align:right}h1{font-size:17px;font-weight:600;margin:0}
+@media(max-width:740px){#strip{grid-template-columns:repeat(2,1fr)}main{padding:10px}select{max-width:95%}}
+</style>
+<main><header><h1>Combat · frame review</h1><small>60 FPS &nbsp; / &nbsp; HUD OFF &nbsp; / &nbsp; SILENT</small></header>
+<nav id="modes"></nav>
+<div class="bar"><button id="prev" aria-label="Previous sequence">‹</button><select id="scene" aria-label="Sequence"></select><button id="next" aria-label="Next sequence">›</button><output id="detail"></output></div>
+<canvas id="large" width="320" height="180"></canvas>
+<div class="bar"><button id="play">Play ¼×</button><button id="back" aria-label="Previous frame">−1</button><button id="forward" aria-label="Next frame">+1</button>
+<input id="seek" type="range" min="0" aria-label="Frame"><output id="stamp"></output></div>
+<div id="strip"></div><small>Arrow keys step one frame. Space plays at quarter speed. Frame zero marks the lethal contact or attempted shot, first break or car contact, trigger pull, or release. Target framing uses a distance-adjusted lens.</small>
+</main>
+<script>
+const data=/*ITEMS*/[], $=id=>document.getElementById(id),groups=[...new Set(data.map(d=>d.group))];
+let active,img,step=0,run=0;
+function stop(){clearInterval(run);run=0;$('play').textContent='Play ¼×'}
+function draw(c,i){c.getContext('2d').drawImage(img,i%10*320,Math.floor(i/10)*180,320,180,0,0,320,180)}
+function time(i){return (i>0?'+':'')+i+' f'}
+function set(i){step=Math.max(0,Math.min(active.n-1,i));$('seek').value=step;draw($('large'),step);$('stamp').textContent=time(active.sample?active.frames[step]:step-active.zero)+' · '+Math.round(1000*(active.sample?active.frames[step]:step-active.zero)/60)+' ms';[...$('strip').children].forEach((b,j)=>b.setAttribute('aria-pressed',step===(active.sample?j:active.frames[j]+active.zero)))}
+function choose(){stop();active=data[+$('scene').value];$('detail').textContent=active.detail;$('seek').max=active.n-1;$('play').disabled=!!active.sample;const current=new Image();img=current;
+current.onload=()=>{if(img!==current)return;$('strip').replaceChildren();for(const [j,f] of active.frames.entries()){const dest=active.sample?j:f+active.zero;const c=document.createElement('canvas');c.width=320;c.height=180;draw(c,dest);const b=document.createElement('button');b.append(c,time(f));b.onclick=()=>{stop();set(dest)};$('strip').append(b)}set(active.zero)};current.src=active.img}
+function group(g){$('scene').replaceChildren();data.forEach((d,i)=>{if(d.group===g)$('scene').add(new Option(d.name,i))});[...$('modes').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===g));choose()}
+for(const g of groups){const b=document.createElement('button');b.textContent=g;b.onclick=()=>group(g);$('modes').append(b)}
+$('scene').onchange=choose;for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{const s=$('scene');s.selectedIndex=(s.selectedIndex+d+s.length)%s.length;choose()};
+$('seek').oninput=e=>{stop();set(+e.target.value)};$('back').onclick=()=>{stop();set(step-1)};$('forward').onclick=()=>{stop();set(step+1)};
+$('play').onclick=()=>{if(run)return stop();if(step===active.n-1)set(0);$('play').textContent='Pause';run=setInterval(()=>{set(step+1);if(step===active.n-1)stop()},1000/15)};
+window.onkeydown=e=>{if(e.target.matches('select,input'))return;const id={Space:'play',ArrowLeft:'back',ArrowRight:'forward'}[e.code];if(id){e.preventDefault();$(id).click()}};
+if(data.length)group(groups[0])
+</script></html>

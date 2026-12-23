@@ -21,8 +21,14 @@ const REACH = { low: [-1, 7, 24], medium: [4, 14, 40], high: [7, 20, 55] } as co
 const HORSE: Seat[] = [{ name: 'driver', hip: [0, 1.5, 0.06], lean: 0, pose: 'ride', gunner: false, door: null, feet: [[-0.36, 0.78, -0.04], [0.36, 0.78, -0.04]], hands: [[-0.07, 1.62, -0.34], [0.07, 1.64, -0.31]], exit: [-1, 0, 0] }];
 
 /** Which pieces of gear are on: the campaign hands them out as it goes. ?gear=0..4 overrides it. */
-const GEAR: Record<string, number> = { body: 0, hat: 0, face: 0, hair: 0, hairfar: 0, holster: 1, pack: 2, rig: 5, extras: 9 };
+const GEAR: Record<string, number> = { under: 0, body: 0, shoes: 0, hat: 0, face: 0, hair: 0, hairfar: 0, holster: 1, pack: 2, rig: 5, extras: 9 };
 function gearLevel(ctx: ClientContext): number { const asked = ctx.params.get('gear'); if (asked !== null) return [0, 1, 2, 5, 9][Number(asked)] ?? 9; const id = ctx.level?.mission.id ?? '', n = parseInt(id, 10); return Number.isNaN(n) ? 2 : n; }
+
+/** Where hits land on clothes: a place on the resting body and the way it faces. */
+const SPOTS: [number, number, number, number, number, number][] = [
+  [-0.11, 1.33, -0.13, -0.3, 0, -1], [0.11, 1.28, -0.13, 0.3, 0, -1], [0.02, 1.1, -0.13, 0, 0, -1], [-0.21, 1.4, -0.03, -1, 0.3, -0.2], [0.21, 1.4, -0.03, 1, 0.3, -0.2], [-0.3, 1.3, -0.05, -1, 0, -0.4], [0.3, 1.3, -0.05, 1, 0, -0.4], [-0.38, 1.19, 0.02, -1, 0, 0.6], [0.38, 1.19, 0.02, 1, 0, 0.6],
+  [-0.13, 0.78, -0.09, -0.2, 0, -1], [0.13, 0.76, -0.09, 0.2, 0, -1], [-0.155, 0.5, -0.09, -0.2, 0, -1], [0.155, 0.5, -0.09, 0.2, 0, -1], [0.18, 0.31, -0.08, 0.6, 0, -0.8], [0.08, 1.3, 0.13, 0.2, 0, 1], [-0.1, 1.15, 0.12, -0.2, 0, 1], [0.13, 0.7, 0.1, 0.2, 0, 1],
+];
 
 /** One player on screen. */
 export class Body {
@@ -33,14 +39,19 @@ export class Body {
   readonly shown: Shown; readonly character: CharacterId;
   private skeleton = new DirectSkeleton(); private meshes: THREE.SkinnedMesh[] = []; private shapes: THREE.BufferGeometry[][] = []; private level = -1; private materials: PersonMaterials; private rig: Rig;
   private gun: THREE.Object3D | undefined; private search = 0; private gunMotion: GunMotion = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) };
-  private folds = [0, 0, 0]; private face = [0, 0, 0, 0, 0];
+  private folds = [0, 0, 0, 0, 0]; private strapped = 0; private next = 0;
+  /** Marks a hit on the side it came from. Clothes stay torn until the mission is over; a new mission starts in clean ones. */
+  private mark(yaw: number, amount: number) {
+    const a = yaw - this.animator.yaw, x = -Math.sin(a), z = -Math.cos(a), open = SPOTS.filter((s) => s[3] * x + s[5] * z > 0.25), spot = open[(Math.random() * open.length) | 0] ?? SPOTS[0], all = this.materials.state.wounds, near = all.find((w) => w.w > 0 && Math.hypot(w.x - spot[0], w.y - spot[1], w.z - spot[2]) < 0.05), w = near ?? all[this.next++ % all.length];
+    w.set(spot[0], spot[1], spot[2], Math.min(1, (near ? w.w : 0.28) + amount / 45));
+  } private face = [0, 0, 0, 0, 0];
   private buttons = 0; private wounds = 0; private health = 100; private id: number;
 
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
     this.id = id; this.rig = rig; this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
     this.group.name = `player:${id}`; this.mount.name = `weaponMount:${id}`;
-    const level = gearLevel(ctx), groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level).map(([, i]) => i);
+    const level = gearLevel(ctx); this.strapped = level >= GEAR.pack ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level).map(([, i]) => i);
     for (const kind of person.kinds) {
       const levels = [0, 1, 2, 3].map((l) => {
         const parts = groups.map((g) => kind.levels[g][l]), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
@@ -56,7 +67,7 @@ export class Body {
   event(e: SimEvent) {
     const a = this.animator;
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
-    else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position; a.hit(Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])), e.amount); }
+    else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw, e.amount); this.mark(yaw, e.amount); }
   }
 
   update(dt: number, ctx: ClientContext) {
@@ -70,14 +81,16 @@ export class Body {
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
+    const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
+    if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
     this.rig.write(a.pose, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
-    const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; for (let i = 0; i < 5; i++) this.face[i] = a.face[i];
-    const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
+    const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped; for (let i = 0; i < 5; i++) this.face[i] = a.face[i];
+    const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], level = seen < r[0] ? 0 : seen < r[1] ? 1 : seen < r[2] ? 2 : 3;
     if (level !== this.level) { this.level = level; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
   }
-  private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
+  private filmed = false; private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
   /** Finds the seat and works out where hands, feet and aim are from it. */
   private ride(ctx: ClientContext): boolean {
     const s = this.shown, id = s.state.vehicle, now = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id); if (id === null || !now) { s.seat = null; this.aboard = null; return false; }
@@ -103,7 +116,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
   return {
     name: 'players', bodies,
     async init(ctx) {
-      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion); await person(ctx, ctx.snapshot?.players[0]?.character ?? save.character); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
+      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion, shared.grips); await person(ctx, ctx.snapshot?.players[0]?.character ?? save.character); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
     events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
     update(dt, ctx) {
@@ -119,10 +132,12 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
           // The aim point only moves with the simulation's steps, so its distance is kept and the camera's own angles, which are smooth, give the direction.
           ctx.camera.getWorldPosition(eye); const reach = Math.max(2.5, eye.distanceTo(direction.fromArray(l.aim))); direction.set(0, 0, -1).applyQuaternion(turn.setFromEuler(EULER.set(l.pitch, l.yaw, 0, 'YXZ'))).multiplyScalar(reach).add(eye);
           const x = direction.x - s.position[0], y = direction.y - (s.position[1] + 1.45), z = direction.z - s.position[2]; s.yaw = Math.atan2(-x, -z); s.pitch = Math.atan2(y, Math.hypot(x, z));
+          // During a scene the camera is somewhere else.
+          if (ctx.film?.active) { s.yaw = l.yaw; s.pitch = l.pitch; }
         } else {
           const old = ctx.previous?.players.find((q) => q.id === p.id) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
-        s.lowered = !!now.weaponsLowered; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
+        s.lowered = !!now.weaponsLowered || !!p.unarmed; body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
         s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
         body.update(dt, ctx); if (p.stance !== 'dead' && !p.swimming) breath.add(dt, body, ctx);

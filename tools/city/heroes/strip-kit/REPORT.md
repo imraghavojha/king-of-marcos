@@ -51,18 +51,18 @@ node "$kit/survey.mjs"
 sh "$kit/make.sh" --city
 node --experimental-strip-types --test "$kit/detail.test.mjs" "$kit/access.test.mjs"
 tools/heavy.sh node --experimental-strip-types "$kit/routes.mjs"
-node "$kit/critic.mjs" final
-tools/geo/.venv/bin/python "$kit/critic-sheets.py" final
+node "$kit/critic.mjs" daylight
+tools/geo/.venv/bin/python "$kit/critic-sheets.py" daylight
 node "$kit/review.mjs" review strip lake sewell
 tools/geo/.venv/bin/python "$kit/sheets.py" review strip lake sewell
-BENCH_OUT=bench-detail sh "$kit/bench.sh" strip lake sewell
+node --experimental-strip-types "$kit/cost.mjs"
 ```
 
 The survey check transforms all 20 local rings back to the stored world coordinates within 2 mm. This tests the coordinate systems. Models simplify minor wall offsets. The route check uses packed city tiles including neighbouring buildings, terrain and both capsule sizes. It samples 10,042 positions in each size, over 39 routes walked in both directions. It also checks the mission's trap IDs, ladder clearance, single-wall stability, named sets, three independent crib failures and triangle budgets. This is a collision test. It does not exercise squad decisions, a full boss fight or a full boat crossing.
 
 ## Third pass
 
-The working captures and comparisons are under `refs/shots/strip/critic`. The route uses the review team’s High settings, day 5 at 14:00, clear weather, 1600 × 900 and 60° lens. I05 keeps the recorded 0.65 internal scale. The walk rig mounts the district controller to show mission glass and metal finishes. The camera files also include S01 and S07 as context. Their models are owned by the apartment and stadium teams. B01, B02 and B03 in `water-views.json` are new fixed views. The local frozen scripts under `refs/shots/lake/old` reproduce the previous underwater meshes in the same renderer. The moving wildlife and light patterns vary by frame. The daylight rig is paused on a walk snapshot and mounts the authored district companion explicitly. It adds C01 and C02 for the supper table and coffee-shop interior. Those supplementary views do not have original critic frames.
+The corrected captures are in `refs/shots/strip/critic/daylight`. The parent directory contains the comparisons in `shops.jpg`, `access.jpg`, `context.jpg` and `springs.jpg`, the supplemental interiors in `inside.jpg` and the surveyed lane overlays in `approaches.jpg`. The route uses the review team’s High settings, day 5 at 14:00, clear weather, 1600 × 900 and 60° lens. I05 keeps the recorded 0.65 internal scale. The walk rig mounts the district controller to show mission glass and metal finishes. The camera files also include S01 and S07 as context. Their models are owned by the apartment and stadium teams. B01, B02 and B03 in `water-views.json` are new fixed views. The local frozen scripts under `refs/shots/lake/old` reproduce the previous underwater meshes in the same renderer. The moving wildlife and light patterns vary by frame. The daylight rig pauses the simulation on a walk snapshot. It adds C01 and C02 for the supper table and coffee-shop interior. Those supplementary views do not have original critic frames.
 
 **Glass and steel.** S05 showed the actual opaque rear wall through the clear window opening. The repeated damage came from the default `plaster#e2dace` interior skin, which resolves to PaintedPlaster016. The steel array is generated separately by `made_steel`; the building shader also applies common streak, splash and dirt terms. The strip uses a clean painted interior, a tiled base, shelving and selected openings through the opposite side. Clear panes have a perimeter film, bottom-edge residue, rain streaks and occasional chip fractures that stay on the same owner after other panes break. On High a depth-tested reflection samples the opaque scene. One of every thirteen panes receives a stable crack pattern. A first daylight retake showed the night probe suppressing exterior light at the restaurant. The district now removes each probe outside its bake hours and restores it at the relevant time, including after a checkpoint. Outside the screen, the lighting model supplies its sky mirror. The kitchen has separate brushed skins and hand-oil, abrasion and drip masks at the hoods, splashbacks and drawer fronts.
 
@@ -71,6 +71,24 @@ The working captures and comparisons are under `refs/shots/strip/critic`. The ro
 The access test follows two approaches at each of seven stores, sampling across 3.2 m at 20 cm intervals, with at most 25 cm between stations. It checks the packed infill triangles where the ground surface is unpaved and tests a 1.07 m radius, 1.83 m high envelope at each centre station. This verifies surface coverage and clearance. It does not simulate wheel steering or parked vehicles. A separate ray test checks that mullions, walls and furnishings leave at least one deep view into each unit.
 
 **Water.** Fish now use a tapered continuous body with a dark lateral line, paired fins and forked tail. Turtles have a ribbed shell with radial scutes, a neck, articulated swimming feet, claws and narrow facial stripes. Current-driven leaves are longer and narrower. The sand lips around the boils are uneven, with depth-dependent colour and travelling light. Their local origin still changes between spring stations.
+
+**Remaining visual issues.** The tree in S05 obscures some lettering. The back shelves still repeat and the rightmost cooler wall in I05 has mottled highlights. The triangular grass verge in R09 is between approaches. The lanes follow the curb around it. Sky glare and crossbars obscure part of the boat well in B01. The longer leaves and moving sand cover a finite area around the active vent.
+
+### Third-pass cost
+
+The table counts district companions in one colour pass after distance tests and before frustum culling. The packed models in the first table, the boat, terrain, lighting and post-processing are separate. The kitchen sample is at the poultry rack and includes nearby shop windows. The spring counts include both slits, even when one is behind the camera.
+
+| Location | Low draws | Low triangles | High draws | High triangles |
+|---|---:|---:|---:|---:|
+| TAPO BELL kitchen | 4 | 5,144 | 4 | 5,144 |
+| B01 at the glass | 10 | 54,188 | 10 | 104,480 |
+| B02 and B03 submerged, each | 11 | 54,288 | 11 | 104,580 |
+
+A visible storefront adds one draw. All 284 panes together have 568 triangles. The 18 metal skins use 36 triangles in one draw. Their shared 512 × 512 RGBA8 wear map takes 1.33 MiB including mipmaps. The four on/off probe files total 61,376 bytes before the renderer packs the active volumes into its shared atlas.
+
+The sample counts below cover material inputs beyond standard lighting. Glass reads the wear map once and shared noise twice. High adds four scene depth and four opaque colour reads, making 11 samples per fragment. High also requests the renderer’s opaque colour capture if another material has not requested it. Steel uses one mask and one noise read. The spring materials allocate no private textures. Mottled surfaces read noise once, the sand reads it twice and the submerged haze adds one full-screen depth read. The slits have no texture reads.
+
+The performance owner runs assembled timings. The third-pass pictures used a single batch for all 19 views. The two pending exclusive timing runs were cancelled when the project switched to central measurement. Historical measurements below predate this pass.
 
 ## Second pass
 

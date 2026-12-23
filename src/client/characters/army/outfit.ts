@@ -34,7 +34,6 @@ export const PartFlag = {
   morph: 1 << 22,
   worn: 1 << 23,
   drape: 1 << 24,
-  riderTack: 1 << 25,
   hidden: 0x80000000,
 } as const;
 
@@ -184,6 +183,9 @@ export function dressUp(data: MotionData, look: Look): Outfit {
       (look.scar << 26)) >>>
     0;
   dress[44] = Math.floor((Math.sin(look.head * 91.7 + look.dirt * 1371 + look.wear * 733) * 0.5 + 0.5) * 0xffff) | (byte(look.age) << 16);
+  // The low byte also picks the iris: above 0.55 it turns green or blue. Dark skin keeps brown eyes, and most others do too.
+  const brown = ((look.skin >> 16) & 255) <= 0xb6 || (dress[44] & 0x300) !== 0;
+  if (brown) dress[44] = (dress[44] & ~0xff) | Math.floor((dress[44] & 255) * 0.54);
 
   const count = (cards: boolean) =>
     [0, 1, 2, 3].map((l) => parts.reduce((n, p, i) => n + (((flags[i] & PartFlag.cards) !== 0) === cards ? p.lods[l][1] : 0), 0));

@@ -10,7 +10,7 @@ Run `node --experimental-strip-types tools/city/buildings/check-names.mjs`. The 
 
 Both shared bathrooms now have wall cabinets and dark plinths under stone counters, white bowl interiors, drains, chrome taps with separate handles, toothpaste cups, soap and folded towels. The San Jacinto vanity now sits on the side wall and clears the bedroom entrance. The two reverse views are static. They show fixed room shapes and cannot reflect a moving player. A small, colour-quantized version is embedded in the mesh for walk mode. The campaign uses a higher-resolution surface when close to a mirror.
 
-**Kellam.** The banquet level uses cooler direct lights, smaller carpet stripes, darker slats, new ceiling crossmembers, black mullions and a solar shade at the top of the view. An interior filter attenuates the view through nine glazing panels. Each pane disappears when its panel breaks and follows the building lean. The reference is the facilities photograph in the Kellam dossier. The reference was shot in different light. The interior camera with the lights switched on reproduces the critic’s overcast hour in a walk with the Kellam venue installed. It does not play the whole mission.
+**Kellam.** The banquet level uses cooler direct lights, smaller carpet stripes, darker slats, new ceiling crossmembers, black mullions and a solar shade at the top of the view. An interior filter attenuates the view through nine glazing panels. Each pane disappears when its panel breaks and follows the building lean. The reference is the facilities photograph in the Kellam dossier. The reference was shot in different light. The overcast retake used mission 09 at hour 11.3 and the critic’s camera. The blue-grey sample from the in-game comparison was selected for the runtime material. It restores the skyline in the window wall. The end window remains bright, and the seats and carpet are darker than the facilities reference.
 
 **Street approaches.** See [the exterior report](../landmark-kit/REPORT.md) and [inventory](../landmark-kit/inventory.md). Each of the 79 added flights has a real ramp and landing collision surface, an entry apron and a flush sill. The upper doors are scenery. There are five fixed covered cars in traced parking spaces. Additional cars belong to the shared vehicle system. Ground materials and vegetation in these views include other contributors’ work.
 
@@ -25,9 +25,22 @@ The actual simulation found an office desk across the hill entry and two console
 | Jackson / Tower / San Jacinto | 572 / 641 / 2,062 samples |
 | Apartments | 79 soldier checks over 61 points per flight and 158 two-way player runs |
 | Geometry | [Interior counts](../theatre-center/COUNTS.md) and [landmark counts](../landmark-kit/inventory.md) |
-| Tests | 25 focused name, city, stage-effects and stadium checks passed |
+| Tests | 27 focused name, mirror, city, stage-effects and stadium checks passed |
 
 The Square east and west builds still report 71 and 26 unsupported panels respectively when the ground floor is destroyed. East also exceeds the near-triangle target and survey height. This pass changed lettering on those blocks. The Theatre Center fly tower and Castro Hall retain their documented height discrepancies.
+
+## Performance and captures
+
+On the shared M1 Max, a 96-frame WebGPU camera pass from Tower room I37 to the bathroom I38 and back gave the following results. It includes the renderer, terrain and buildings. It excludes the campaign cast and runtime mirror overlay. The Low run preceded the final mesh reflection bake. High followed the bake.
+
+| Tier | GPU median / p95 | Main thread median / p95 | Draw calls | Triangles |
+|---|---:|---:|---:|---:|
+| Low 1280 × 800 | 3.48 / 6.50 ms | 2.59 / 3.88 ms | 134 | 637,370 |
+| High 1920 × 1200 | 6.08 / 9.40 ms | 3.44 / 5.04 ms | 169 | 1,037,589 |
+
+The 5 ms Low GPU target was exceeded at p95. No M2 Air measurement is available. See `refs/shots/pass3/bench/report.json`. The proof sheets are `dorms-compare.jpg`, `signs-compare.jpg`, `town-compare.jpg` and `kellam-compare.jpg` under `refs/shots/pass3/`. They put the critic's captures on the left. The new room shots include the runtime mirror module using the actual reverse camera frames from the same capture run. The unlit, mesh-only reflection is coarser.
+
+The final shared check passed type checking and all 341 tests. The separate sign scanner reported 617 compiled sign strings and no tile mismatches. Its remaining 23 findings were all in the independently owned vehicle files, including BOBKAT, BOBKATS, TXSTOTE, TOYOTO, FORB, Escort LS, Escalope and Econoline. See `refs/shots/pass3/names.log`.
 
 ## Reproduce
 

@@ -6,7 +6,7 @@ import { Game } from '../../src/sim/index.ts';
 import { GROUND_PATH } from '../../src/shared/height.ts';
 import { tilePath } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
-import main from '../../content/missions/15-first-day/index.ts';
+import main from '../../content/missions/16-first-day/index.ts';
 
 function bytes(path: string) {
   const b = readFileSync('assets/built/' + path);

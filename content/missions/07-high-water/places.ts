@@ -1,4 +1,5 @@
 import type { Area } from '../../../src/sim/mission.ts';
+import { solid } from '../06-home-court/solid.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // c28484. Foot marks from tools/city/heroes/river-center/PLACES.md and river-hire.
@@ -36,9 +37,17 @@ export const areas = {
   pin2: mark([426.9, -41.2, 154.95], 1),
   pin3: mark([431.6, -41.2, 154.95], 1),
   pontoon: mark([425, -41.43, 158.39], 4),
+  /** Crown of the upper bridge: two metres wide, rails on both sides, the river in both directions. */
+  crown: mark([449.4, -39.7, 131.2], 3.4, 2.5),
+  /** Both ends of it. */
+  bridgeWest: mark([436, -41.2, 114.5], 4), bridgeEast: mark([461, -41.4, 146], 4),
   /** The third plate. The second goes down with the first, so this is the footing for the middle pin. */
   plate: mark([429.5, -41.31, 156.4], 2.6),
 } satisfies Record<string, Area>;
+
+/** What the wave leaves on the east bank: the dam's own timber, thrown up along the lower steps. It is the only cover there. */
+export const drift: { at: Vec3; yaw: number }[] = [{ at: [437.8, -41.42, 160.4], yaw: 1.35 }, { at: [438.3, -41.42, 165.2], yaw: 1.7 }, { at: [437.4, -41.42, 169.6], yaw: 1.2 }];
+export const timber = solid(30007, 'drift', 'wood', drift.map((d) => ({ ...d, half: [1.55, 0.52, 0.62] as Vec3 })));
 
 /** Site ladders lashed to the upstream face. Without them the nearest way off the dry bed is a 270 m walk. */
 export const ladders = [

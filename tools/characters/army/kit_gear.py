@@ -118,7 +118,7 @@ def spear_head(y, length=0.26, width=0.056):
 
 @part
 def held_spear(p):
-    fist(p, [pole(2.25, 0.95, 0.0145)] + spear_head(1.38) + [revolve([(0.002, -1.02), (0.012, -0.95), (0.016, -0.88)], 8, **IRON)])
+    fist(p, [pole(2.25, 0.88, 0.0145)] + spear_head(1.45) + [revolve([(0.002, -0.93), (0.012, -0.88), (0.016, -0.81)], 8, **IRON)])
 
 
 @part
@@ -127,7 +127,7 @@ def held_halberd(p):
     beak = tube([(-0.01, 0.02, 0), (-0.07, 0.03, 0), (-0.14, -0.02, 0)], [0.018, 0.013, 0.002], 6, squash=0.45, up=(0, 0, 1), **STEEL)
     spike = blade(0.34, 0.026, 0.02, 0.9, 0, 0.9, **STEEL).move((0, 0.1, 0))
     langets = [box((0.014, 0.4, 0.004), 0.001, **IRON).move((0, -0.25, 0.0165 * s)) for s in (1, -1)]
-    fist(p, [pole(1.95, 0.8, 0.0155)] + [c.move((0, 1.1, 0)) for c in [h, beak, spike, *langets]], roll=90)
+    fist(p, [pole(1.95, 0.88, 0.0155)] + [c.move((0, 1.02, 0)) for c in [h, beak, spike, *langets]], roll=90)
 
 
 @part
@@ -135,7 +135,7 @@ def held_poleaxe(p):
     a = axe_head(0, 0.95); hammer = [box((0.05, 0.042, 0.04), 0.005, **STEEL).move((-0.05, 0, 0))] + [revolve([(0.008, 0), (0.0005, 0.014)], 4, **STEEL).move(rot=rot((0, 0, 1), 90)).move((-0.074, y, z)) for y in (-0.012, 0.012) for z in (-0.011, 0.011)]
     spike = blade(0.24, 0.022, 0.022, 0.9, 0, 0.9, **STEEL).move((0, 0.02, 0)); langets = [box((0.014, 0.36, 0.004), 0.001, **STEEL).move((0, -0.2, 0.0165 * s)) for s in (1, -1)]
     disc = revolve([(0.004, -0.004), (0.045, -0.003), (0.045, 0.003), (0.004, 0.004)], 16, **STEEL).move((0, 0.28, 0))
-    fist(p, [pole(1.72, 0.72, 0.0155), disc] + [c.move((0, 0.95, 0)) for c in a + hammer + [spike] + langets], roll=90)
+    fist(p, [pole(1.72, 0.88, 0.0155), disc] + [c.move((0, 0.79, 0)) for c in a + hammer + [spike] + langets], roll=90)
 
 
 @part
@@ -159,20 +159,20 @@ def held_cleaver(p):
 @part
 def held_scythe(p):
     pts = [(0, 1.0, 0), (0.12, 1.02, 0.01), (0.3, 0.97, 0.03), (0.48, 0.84, 0.05), (0.6, 0.68, 0.05)]; b = tube(pts, [0.032, 0.036, 0.034, 0.026, 0.002], 6, squash=0.1, up=(0, 0, 1), **IRON)
-    fist(p, [pole(1.65, 0.62, 0.0165), b, tube([(0, 0.95, 0), (0.02, 1.0, 0)], 0.02, 8, **IRON), pole(0.14, 0.0, 0.012).move(rot=rot((0, 0, 1), -80)).move((0.012, 0.42, 0))], roll=90)
+    fist(p, [pole(1.65, 0.62, 0.0165), b, tube([(0, 0.95, 0), (0.02, 1.0, 0)], 0.02, 8, **IRON), pole(0.14, 0.0, 0.012).move(rot=rot((0, 0, 1), -80)).move((0.012, 0.42, 0))], roll=90, slide=0.26)
 
 
 @part
 def held_pitchfork(p):
     t = [tube([(0, 0.98, 0), (x * 0.6, 1.0, 0.0), (x, 1.06, 0.01), (x, 1.2, 0.02), (x * 0.95, 1.36, 0.0)], [0.009, 0.008, 0.007, 0.006, 0.001], 6, **IRON) for x in (-0.09, 0.0001, 0.09)]
-    fist(p, [pole(1.75, 0.75, 0.015), revolve([(0.018, 0.88), (0.017, 0.95), (0.011, 0.99)], 8, **IRON)] + t)
+    fist(p, [pole(1.75, 0.75, 0.015), revolve([(0.018, 0.88), (0.017, 0.95), (0.011, 0.99)], 8, **IRON)] + t, slide=0.13)
 
 
 @part
 def held_flail(p):
     links = [tube([(np.cos(a) * 0.01, 0.95 + i * 0.024 + np.sin(a) * 0.015, 0) if i % 2 else (0, 0.95 + i * 0.024 + np.sin(a) * 0.015, np.cos(a) * 0.01) for a in np.linspace(0, 2 * np.pi, 8, endpoint=False)], 0.003, 5, closed=True, **IRON) for i in range(3)]
     beater = [tube([(0, 1.02, 0), (0.03, 1.12, 0.02), (0.12, 1.36, 0.05)], [0.02, 0.026, 0.022], 8, **WOOD)] + [revolve([(0.0275, -0.012), (0.029, 0), (0.0275, 0.012)], 10, **IRON).move(rot=frame((0.09, 0.24, 0.03))).move(q) for q in ((0.04, 1.145, 0.024), (0.09, 1.28, 0.041))]
-    fist(p, [pole(1.55, 0.62, 0.016)] + links + beater)
+    fist(p, [pole(1.55, 0.62, 0.016)] + links + beater, slide=0.26)
 
 
 @part
@@ -235,7 +235,7 @@ def held_staff(p):
     # An invented device: a ringed sun over three wave bars.
     ring = tube([(np.cos(a) * 0.095, 1.17 + np.sin(a) * 0.095, 0) for a in np.linspace(0, 2 * np.pi, 26, endpoint=False)], 0.0085, 8, closed=True, **BRASS); core = revolve([(0.001, -0.012), (0.034, -0.007), (0.034, 0.007), (0.001, 0.012)], 18, **BRASS).move(rot=rot((1, 0, 0), 90)).move((0, 1.17, 0))
     rays = [tube([(np.cos(a) * 0.032, 1.17 + np.sin(a) * 0.032, 0), (np.cos(a) * 0.092, 1.17 + np.sin(a) * 0.092, 0)], [0.007, 0.003], 5, **BRASS) for a in np.linspace(0, 2 * np.pi, 11, endpoint=False)]; waves = [tube([(x, 1.045 - i * 0.024 + 0.006 * np.sin(x * 90), 0) for x in np.linspace(-0.06 + i * 0.013, 0.06 - i * 0.013, 11)], 0.0055, 6, **BRASS) for i in range(3)]
-    fist(p, [pole(1.95, 0.92, 0.0155), ring, core, *rays, *waves, revolve([(0.018, 0.94), (0.025, 0.965), (0.016, 0.99)], 12, **BRASS)], roll=90)
+    fist(p, [pole(1.95, 0.9, 0.0155), ring, core, *rays, *waves, revolve([(0.018, 0.94), (0.025, 0.965), (0.016, 0.99)], 12, **BRASS)], roll=90)
 
 
 @part
@@ -260,7 +260,7 @@ def held_torch(p):
 def held_hook(p):
     # Long pole, a gaff that curls back to catch a collar or a door frame.
     a = np.linspace(-0.3, 3.9, 17); hook = tube([(0, 1.86, 0)] + [(0.15 - np.cos(t) * 0.15, 1.98 + np.sin(t) * 0.16, 0) for t in a], np.concatenate([[0.017], np.linspace(0.017, 0.003, 17)]), 7, **IRON)
-    fist(p, [pole(2.75, 0.85, 0.0155), hook, revolve([(0.018, 1.74), (0.017, 1.82), (0.011, 1.88)], 8, **IRON), blade(0.16, 0.026, 0.014, 0.8, 0, 0.8, **IRON).move((0, 1.88, 0))], roll=90)
+    fist(p, [pole(2.75, 0.88, 0.0155), hook, revolve([(0.018, 1.74), (0.017, 1.82), (0.011, 1.88)], 8, **IRON), blade(0.16, 0.026, 0.014, 0.8, 0, 0.8, **IRON).move((0, 1.88, 0))], roll=90)
 
 
 @part

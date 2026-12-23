@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "square-kit"))
 import furnish as F  # noqa: E402
+import props as P  # noqa: E402
 import trades as T  # noqa: E402
 from block import Block, Lot, pi  # noqa: E402
 
@@ -104,10 +105,18 @@ for k, l in L.items():
     g.place(l.title, *l.at(l.w * .58, 3.0 if k != "F" else 3.2), l.z, "room")
     g.place(f"{l.title}, upstairs", *l.at(l.w * .5, 6.4), l.z1, "room")
 # On the pavement: planters by the alley mouth and paired bins.
-for x, y, w in ((-26.0, 20.4, 2.6), (-20.5, 20.4, 2.4), (-4.0, 20.2, 2.4), (8.0, 20.2, 2.4)):
-    g.stand("planter", F.planter, x, y, 0, (w, .9, .5), "brick", w=w, d=.9)
-g.stand("bin", F.bin_, -17.4, 19.2, 0, (.6, .6, 1.0), "metalSheet"); g.stand("bin", F.bin_, -16.6, 19.2, 0, (.6, .6, 1.0), "metalSheet", mat="paint#2a2320")
-g.stand("bench", F.bench, 1.0, 19.4, 0, (1.8, .55, .95))
+
+
 g.route("through Ballot and up the alley stairs to the roofs", (16.35, 19.6, g.ground(16.35, 19.6)), (16.35, 14.4, .15), (18.0, 9.0, .15), (18.0, -3.4, .15), (18.29, -17.6, .15), (18.29, -20.8, .15), (18.29, -24.2, g.ground(18.29, -24.2)), (12.3, -24.2, g.ground(12.3, -24.2)), (12.3, -20.95, g.ground(12.3, -20.95)), (19.9, -20.95, 4.45),
         (20.4, -22.16, 4.45), (13.4, -22.16, 8.4), (13.3, -21.2, 8.4), (13.3, -18.4, 8.25), (12.3, -15.6, 8.25), (12.3, 9.4, 8.25), (7.5, 9.4, 8.25), (1.6, 11.4, 8.05), (-6.4, 13.4, 7.95), (-12.4, 13.4, 7.95))
+# ---- the pavement: brick beds between the steps, lamps, boxes, bins
+g.beds(((11.9, 3.3, 3.2), (3.4, 3.3, 2.6), (-3.7, 2.85, 2.4), (-9.8, 3.3, 2.8), (-15.8, 3.3, 2.6), (-21.2, 3.3, 1.9), (-26.2, 3.4, 2.0)))
+g.twinlamp(9.4, 3.5); g.twinlamp(-17.4, 3.5)
+for x in (13.9, 14.6):
+    g.edge(P.newsbox, x, 3.5, pi, (.46, .42, 1.2), body="paint#a32620@0.4" if x < 14 else "paint#2f4a6a@0.4")
+g.edge(P.bagbin, 1.4, 3.5, 0, (.6, .6, 1.1)); g.edge(P.bagbin, -7.9, 3.5, 0, (.6, .6, 1.1), mat="paint#27457a@0.35"); g.edge(P.loops, 20.0, 5.6, 0, (2.2, .8, .85), "railing"); g.edge(F.bench, 18.0, 4.6, pi, (1.8, .55, .95)); g.edge(P.parking_sign, 5.6, 3.9, 0, (.1, .1, 2.35), "steelColumn"); g.edge(P.parking_sign, -13.4, 3.9, 0, (.1, .1, 2.35), "steelColumn")
+for x in (-17.0, -20.4, -22.1):
+    g.edge(P.railpost, x, 1.5, pi / 2, (2.2, .1, 1.05), "railing")
+g.street_boards((("C", 5.4, ("Bistro", "SOUP", "PIE")), ("E", 1.9, ("Run", "HOLIDAY", "5K")), ("F", 5.4, ("Subs", "OPEN", "LATE"))))
+g.hanging("A", 2.9, "BALLOT"); g.hanging("B", 2.7, "BOOTS", "paint#3a2a20@0.3"); g.hanging("D", 2.4, "HAIR", "paint#5a2f36@0.3"); g.hanging("E", 2.35, "RAN", "paint#2f4f9a@0.3", font="sans"); g.hanging("G", 2.3, "CYCLO", "paint#22303a@0.3", "paint#e6a52f", "fat")
 g.save()

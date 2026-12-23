@@ -37,7 +37,7 @@ const url = await page.evaluate((D) => {
   box(0, 960, 256, 80, 0, '#111214'); box(40, 976, 176, 34, 3, '#06120d'); g.fillStyle = '#4fd08c'; g.font = '26px Menlo, monospace'; g.fillText('89.9', 128, 994); for (let i = 0; i < 6; i++) box(42 + i * 30, 1018, 24, 12, 2, '#2b2d30');
   // stickers
   const S = {
-    BOBKAT: (x, y) => { box(x, y, 256, 160, 0, '#501214'); g.fillStyle = '#ac9155'; fit('TXSTOTE', x + 128, y + 60, 220, '900 $px "Arial Black"', 54); g.fillStyle = '#eee'; fit('BOBKATS', x + 128, y + 116, 220, 'bold $px Arial', 36); },
+    BOBCAD: (x, y) => { box(x, y, 256, 160, 0, '#501214'); g.fillStyle = '#ac9155'; fit('TXSL', x + 128, y + 60, 220, '900 $px "Arial Black"', 54); g.fillStyle = '#eee'; fit('BOBCADS', x + 128, y + 116, 220, 'bold $px Arial', 36); },
     OVAL: (x, y) => { box(x, y, 256, 160, 0, '#e8e8e4'); g.strokeStyle = g.fillStyle = '#111'; g.lineWidth = 6; g.beginPath(); g.ellipse(x + 128, y + 80, 112, 66, 0, 0, 7); g.stroke(); fit('SMTX', x + 128, y + 84, 190, 'bold $px Arial', 72); },
     MESS: (x, y) => { box(x, y, 256, 160, 0, '#1d3f77'); box(x, y + 80, 256, 80, 0, '#b4242c'); g.fillStyle = '#fff'; fit("DON'T MESS", x + 128, y + 44, 236, 'bold $px "Arial Narrow", Arial', 50); fit('WITH TEXOS', x + 128, y + 122, 236, 'bold $px "Arial Narrow", Arial', 50); },
     PERMIT: (x, y) => { box(x, y, 256, 160, 0, '#2d6a3e'); g.fillStyle = '#fff'; fit('PERIMETER', x + 128, y + 42, 220, 'bold $px Arial', 38); fit('P-4471', x + 128, y + 102, 220, 'bold $px Menlo', 58); },
@@ -56,7 +56,7 @@ const url = await page.evaluate((D) => {
   };
   D.stickers.forEach(([t], i) => { g.save(); g.beginPath(); const x = (i % 8) * 256, y = 1152 + (i >> 3) * 160; g.rect(x, y, 256, 160); g.clip(); S[t](x, y); g.restore(); });
   const G = {
-    BUS_SIDE: (x, y) => { g.fillStyle = '#501214'; fit('BOBKAT SHUTTLE', x + 512, y + 66, 1000, '900 $px "Arial Black"', 100); },
+    BUS_SIDE: (x, y) => { g.fillStyle = '#501214'; fit('BOBCAD SHUTTLE', x + 512, y + 66, 1000, '900 $px "Arial Black"', 100); },
     BUS_DEST: (x, y) => { box(x, y, 1024, 128, 0, '#080706'); const t = document.createElement('canvas'); t.width = 128; t.height = 16; const h = t.getContext('2d', { willReadFrequently: true }); h.font = 'bold 14px Arial'; h.textAlign = 'center'; h.textBaseline = 'middle'; h.fillStyle = '#fff'; h.fillText('21 AQUARENA', 64, 9); const d = h.getImageData(0, 0, 128, 16).data; for (let j = 0; j < 16; j++) for (let i = 0; i < 128; i++) { g.fillStyle = d[(j * 128 + i) * 4 + 3] > 110 ? '#ffb02a' : '#1a1206'; g.beginPath(); g.arc(x + i * 8 + 4, y + j * 8 + 4, 3, 0, 7); g.fill(); } },
     BOAT: (x, y) => { g.fillStyle = '#12486b'; fit('Glass Bottom Boats', x + 512, y + 66, 980, 'italic bold $px Georgia', 100); },
     CART: (x, y) => { g.fillStyle = '#501214'; fit('CAMPUS FACILITIES  14', x + 512, y + 66, 980, 'bold $px Arial', 84); },

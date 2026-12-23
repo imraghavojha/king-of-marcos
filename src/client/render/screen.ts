@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { Pass, distanceFromDepth, internalUv, isLit, noiseAt, octDecode, octEncode, pixelNoise, target, viewPositionAt, worldDirection, worldFromView, type Gpu } from './gpu.ts';
-import { farGlow, fogAt, fogDepth, fogGlow } from './fog.ts';
+import { Pass, distanceFromDepth, internalUv, isLit, luma, noiseAt, octDecode, octEncode, pixelNoise, target, viewPositionAt, worldDirection, worldFromView, type Gpu } from './gpu.ts';
+import { farGlow, fogAt, fogDepth, fogGlow, indoors } from './fog.ts';
 import { indirectShare } from './lighting.ts';
 import { eachLight } from './lights.ts';
 import type { Quality } from './quality.ts';
@@ -39,12 +39,12 @@ export class Screen {
   readonly far: THREE.RenderTarget;
   private readonly occlusion: THREE.RenderTarget; private occlusionOld: THREE.RenderTarget; private occlusionNew: THREE.RenderTarget;
   private readonly occlusionOldNode: Node; private readonly occlusionNode: Node;
-  private readonly mirror: THREE.RenderTarget | null; private readonly shafts: THREE.RenderTarget;
-  private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly composePass: Pass;
-  private readonly gpu: Gpu; private readonly shaftDivide: number; private readonly settles: boolean;
+  private readonly mirror: THREE.RenderTarget | null; private readonly shafts: THREE.RenderTarget; private readonly rays: THREE.RenderTarget;
+  private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly softenPass: Pass; private readonly composePass: Pass;
+  private readonly gpu: Gpu; private readonly shaftDivide: number; private readonly settles: boolean; private readonly thrifty: boolean; private mirrored = false;
 
   constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover) {
-    this.gpu = gpu; this.settles = quality.settleOcclusion; this.width = width; this.height = height;
+    this.gpu = gpu; this.settles = quality.settleOcclusion; this.thrifty = quality.reflectionSteps < 10; this.width = width; this.height = height;
     const rt = this.opaque = target('output', width, height, { depth: true });
     const add = (name: string, format: THREE.PixelFormat, type: THREE.TextureDataType): THREE.Texture => {
       const t = rt.texture.clone();
@@ -88,7 +88,7 @@ export class Screen {
     this.occlusionOldNode = texture(this.occlusionOld.texture); this.occlusionNode = texture(this.occlusionNew.texture);
     this.mirror = quality.reflectionSteps > 0 ? target('Reflections', w2, h2) : null;
     this.shaftDivide = 4;
-    this.shafts = target('Shafts', Math.ceil(width / this.shaftDivide), Math.ceil(height / this.shaftDivide));
+    this.shafts = target('Shafts', Math.ceil(width / this.shaftDivide), Math.ceil(height / this.shaftDivide)); this.rays = target('Shaft rays', this.shafts.width, this.shafts.height);
 
     const farAt = (view: Node): Node => texture(this.far.texture, internalUv(view)).level(0).r;
     const viewNormalAt = (view: Node): Node => frame.view.mul(vec4(octDecode(texture(this.normal, internalUv(view)).level(0).xy), 0)).xyz;
@@ -195,9 +195,17 @@ export class Screen {
             t.assign(under.select(mid, t)); before.assign(under.select(before, mid));
           }
           spot.assign(project(p.add(ray.mul(t))));
-          const edge = spot.min(spot.oneMinus()).toConst();
-          const sure = smoothstep(0, 0.08, edge.x).mul(smoothstep(0, 0.08, edge.y)).mul(smoothstep(0.5, 0.25, n4.z));
-          result.assign(vec4(texture(this.color, internalUv(spot)).level(0).rgb.min(60), sure));
+          const edge = spot.min(spot.oneMinus()).toConst(), sure = smoothstep(0, 0.08, edge.x).mul(smoothstep(0, 0.08, edge.y)).mul(float(1).sub(smoothstep(0.24, 0.5, n4.z)));
+          // The rougher the surface and the farther the thing, the wider the smear. A satin floor must not mirror a lamp.
+          const smear = n4.z.mul(n4.z).mul(t).mul(0.75).mul(frame.lens.y).div(distance.add(t)).min(0.12).toConst(), turn = noise.mul(6.2831853).toConst();
+          const sum = vec3(0).toVar(), weight = float(0).toVar(), taps = quality.reflectionSteps > 10 ? 5 : 3;
+          for (let i = 0; i < taps; i++) {
+            const a = turn.add(i * 2.39996), r = Math.sqrt(i / taps);
+            const c = texture(this.color, internalUv(spot.add(vec2(a.cos(), a.sin()).mul(smear.mul(r)).mul(vec2(frame.size.y.div(frame.size.x), 1))))).level(0).rgb.min(9).toConst();
+            const w = float(1).div(luma(c).mul(n4.z.mul(9)).add(1)).toConst();
+            sum.addAssign(c.mul(w)); weight.addAssign(w);
+          }
+          result.assign(vec4(sum.div(weight.max(1e-4)), sure));
         });
       });
       return result;
@@ -208,20 +216,37 @@ export class Screen {
     this.shaftPass = new Pass('Shafts', Fn(() => {
       const at = uv().toConst(), dir = worldDirection(at).toConst(), along = dir.length().toConst(), unit = dir.div(along).toConst();
       const end = farAt(at).mul(along).min(REACH).toConst();
-      const noise = pixelNoise().toConst(), light = vec3(0).toVar(), left = float(1).toVar(), last = float(0).toVar();
+      // Sixteen neighbours each start at a different depth, and the next pass averages exactly those sixteen.
+      const half = (a: Node): Node => a.x.mul(0.5).add(a.y.mul(a.y).mul(0.75)).fract(), pixel = screenCoordinate.xy.floor().toConst();
+      const noise = half(pixel.mul(0.5).floor()).mul(0.25).add(half(pixel)).add(frame.index.mul(0.618034).fract().mul(0.0625)).toConst(), light = vec3(0).toVar(), left = float(1).toVar(), last = float(0).toVar();
       Loop(quality.shaftSteps, ({ i }: Node) => {
         const share = float(i).add(noise).div(quality.shaftSteps).toConst(), t = share.mul(share).mul(end).toConst(), step = t.sub(last).toConst();
         last.assign(t);
-        const p = frame.cameraPosition.add(unit.mul(t)).toConst(), thick = fogAt(p.y).toConst();
-        const sun = shadows.sunAtPoint(p), open = cover.heightAt(p.xz).greaterThan(p.y.add(0.3)).select(0.15, 1);
+        const p = frame.cameraPosition.add(unit.mul(t)).toConst(), inside = cover.heightAt(p.xz).greaterThan(p.y.add(0.3)).toConst(), thick = inside.select(environment.roomAir, fogAt(p.y)).toConst();
+        const sun = shadows.sunAtPoint(p), open = inside.select(0.15, 1);
         const source = fogGlow(unit, sun, open).toVar();
-        // Right at a lamp the light rises faster than these few steps can follow, which would show as dots.
-        eachLight(p, ({ direction, lux, distance: d }) => { const square = d.mul(d); source.addAssign(lux.mul(square.div(square.add(2.5))).mul(unit.dot(direction).mul(0.5).add(0.6)).mul(0.09)); });
+        // Close to a lamp the light changes faster than these few steps can follow, which used to show as dots. The falloff along a
+        // straight piece of the ray has an exact average, so use that instead of the value at one point.
+        eachLight(p, ({ direction, lux, distance: d }) => {
+          const ahead = direction.dot(unit).mul(d).toConst(), side = d.mul(d).sub(ahead.mul(ahead)).max(0).add(0.35).sqrt().toConst();
+          const mean = ahead.negate().div(side).atan().sub(ahead.negate().sub(step).div(side).atan()).div(side.mul(step.max(1e-3)));
+          source.addAssign(lux.mul(d.mul(d)).mul(mean).mul(unit.dot(direction).mul(0.4).add(0.65)).mul(0.09));
+        });
         const thin = thick.mul(step).negate().exp().toConst();
         light.addAssign(source.mul(left).mul(thin.oneMinus()));
         left.mulAssign(thin);
       });
       return vec4(light.mul(frame.exposure).min(200), end);
+    })());
+
+    this.softenPass = new Pass('Shafts soften', Fn(() => {
+      const pixel = ivec2(screenCoordinate.xy).toConst(), here = textureLoad(this.rays.texture, pixel).a.toConst(), sum = vec4(0).toVar();
+      for (let y = -1; y < 3; y++) for (let x = -1; x < 3; x++) {
+        const c = textureLoad(this.rays.texture, pixel.add(ivec2(x, y)).clamp(ivec2(0), ivec2(this.rays.width - 1, this.rays.height - 1))).toConst();
+        const w = c.a.sub(here).abs().div(here.mul(0.1).add(0.4)).negate().exp().add(1e-3).toConst();
+        sum.addAssign(vec4(c.rgb.mul(w), w));
+      }
+      return vec4(sum.rgb.div(sum.a), here);
     })());
 
     this.composePass = new Pass('Compose', Fn(() => {
@@ -274,9 +299,10 @@ export class Screen {
           color.assign(color.add(instead).max(color.mul(0.35)));
         }
       });
-      const clear = fogDepth(unit, length).negate().exp().toConst(), nearClear = fogDepth(unit, length.min(REACH)).negate().exp().toConst();
+      const within = fogDepth(unit, indoors(unit, length.min(REACH), pixelNoise())).toConst();
+      const clear = fogDepth(unit, length).sub(within).negate().exp().toConst(), nearClear = fogDepth(unit, length.min(REACH)).sub(within).negate().exp().toConst();
       // Quarter size, so take the neighbours that saw about as much air as this pixel.
-      const span = vec2(1).div(vec2(this.shafts.width, this.shafts.height)), from = here.div(span).sub(0.5).toConst(), base4 = from.floor().toConst(), part = from.sub(base4).toConst(), air = length.min(REACH).toConst();
+      const span = vec2(1).div(vec2(this.shafts.width, this.shafts.height)), from = here.div(span).sub(0.75).toConst(), base4 = from.floor().toConst(), part = from.sub(base4).toConst(), air = length.min(REACH).toConst();
       const beam = vec4(0).toVar();
       for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
         const c = textureLoad(this.shafts.texture, ivec2(base4.add(vec2(x, y)).clamp(vec2(0), vec2(this.shafts.width - 1, this.shafts.height - 1)))).toConst();
@@ -304,8 +330,11 @@ export class Screen {
       this.occlusionNode.value = this.occlusionNew.texture;
       this.settlePass.render(gpu, this.occlusionNew, ...half);
     } else this.occlusionNode.value = this.occlusion.texture;
-    if (this.mirrorPass && this.mirror) this.mirrorPass.render(gpu, this.mirror, ...half);
-    this.shaftPass.render(gpu, this.shafts, Math.ceil(w / this.shaftDivide), Math.ceil(h / this.shaftDivide));
+    // On Low this is worth its time only where water or night make it show.
+    if (this.mirrorPass && this.mirror && (!this.thrifty || environment.wetness.value > 0.1 || environment.solarDirection.value.y < 0.02)) { this.mirrorPass.render(gpu, this.mirror, ...half); this.mirrored = true; }
+    else if (this.mirror && this.mirrored) { gpu.renderer.setRenderTarget(this.mirror); gpu.renderer.clearColor(); this.mirrored = false; }
+    this.shaftPass.render(gpu, this.rays, Math.ceil(w / this.shaftDivide), Math.ceil(h / this.shaftDivide));
+    this.softenPass.render(gpu, this.shafts, Math.ceil(w / this.shaftDivide), Math.ceil(h / this.shaftDivide));
     this.composePass.render(gpu, this.lit, w, h);
   }
 
@@ -316,7 +345,7 @@ export class Screen {
   };
 
   dispose(): void {
-    for (const t of [this.opaque, this.lit, this.behind, this.far, this.occlusion, this.occlusionOld, this.occlusionNew, this.mirror, this.shafts]) t?.dispose();
-    for (const p of [this.farPass, this.occlusionPass, this.settlePass, this.mirrorPass, this.shaftPass, this.composePass]) p?.dispose();
+    for (const t of [this.opaque, this.lit, this.behind, this.far, this.occlusion, this.occlusionOld, this.occlusionNew, this.mirror, this.shafts, this.rays]) t?.dispose();
+    for (const p of [this.farPass, this.occlusionPass, this.settlePass, this.mirrorPass, this.shaftPass, this.softenPass, this.composePass]) p?.dispose();
   }
 }

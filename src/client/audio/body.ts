@@ -90,9 +90,9 @@ export class Players {
 
 /** Recording set, lowest and highest pitch, gears. */
 const ENGINES: Partial<Record<VehicleState['kind'], [set: string, gears: number, top: number, db: number]>> = {
-  pickup: ['v8', 4, 36, 0], suburban: ['v8', 4, 36, -1], sedan: ['i4', 4, 40, -1], dirtBike: ['bike', 5, 30, 1], bus: ['diesel', 5, 26, 2], glassBoat: ['marine', 1, 7, -3],
+  pickup: ['v8', 4, 36, 1], suburban: ['v8', 4, 36, 0], sedan: ['i4', 4, 40, -2], dirtBike: ['bike', 5, 30, 1], bus: ['diesel', 5, 26, 2], glassBoat: ['marine', 1, 7, -9],
 };
-interface Car { revs: number; speed: number; vx: number; vz: number; crash: number; on: boolean; keys: string[] }
+interface Car { revs: number; speed: number; vx: number; vz: number; crash: number; on: boolean; steady: number; gear: number; keys: string[] }
 
 export class Garage {
   private readonly scene: Scene;
@@ -109,7 +109,7 @@ export class Garage {
       const [x, y, z] = v.position, d = mixer.distance(x, y, z);
       if (d > 220) continue;
       let c = this.cars.get(v.id);
-      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, keys: ['a', 'b', 'tire', 'skid', 'hoof'].map((k) => `car:${v.id}:${k}`) }));
+      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid', 'hoof'].map((k) => `car:${v.id}:${k}`) }));
       const speed = Math.hypot(v.velocity[0], v.velocity[2]), jolt = Math.hypot(v.velocity[0] - c.vx, v.velocity[2] - c.vz);
       const running = v.health > 0 && (v.occupants.length > 0 || speed > 0.8);
       if (running && !c.on && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
@@ -125,7 +125,10 @@ export class Garage {
       const span = top / gears, gear = Math.min(gears - 1, Math.floor(speed / span)), within = speed / span - gear;
       const want = speed < 0.5 ? 0 : Math.min(1, (gear === 0 ? 0.12 : 0.36) + within * (gear === 0 ? 0.68 : 0.5) + Math.max(0, Math.min(0.14, push * 0.02)));
       c.revs += (want - c.revs) * 0.22;
-      const r = c.revs * 3, low = Math.min(2, Math.floor(r)), mix = r - low, load = Math.max(-3, Math.min(2.5, push * 0.4 - 1));
+      // A steady engine sinks into the background. A gear change or the throttle brings it back.
+      if (gear !== c.gear || Math.abs(push) > 5) c.steady = Math.max(0, c.steady - 0.6); else c.steady = Math.min(8, c.steady + 0.05);
+      c.gear = gear;
+      const r = c.revs * 3, low = Math.min(2, Math.floor(r)), mix = r - low, load = Math.max(-3, Math.min(2.5, push * 0.4 - 1)) - c.steady * 0.6;
       // Four recordings from idle to flat out. Two sound at a time, each bent a little towards the other.
       const bend = 2 ** (mix * 0.42), back = 2 ** ((mix - 1) * 0.42);
       if (mix < 0.97) mixer.hold(c.keys[0], `engine.${set}.${low}`, x, y + 0.6, z, db + load + 10 * Math.log10(1 - mix), 0, bend);

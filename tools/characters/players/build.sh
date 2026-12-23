@@ -5,7 +5,7 @@
 set -e
 root=$(cd "$(dirname "$0")/../../.." && pwd); here="$root/tools/characters/players"; cd "$root"
 export PLAYERS_WORK="${PLAYERS_WORK:-/tmp/players}" ARMY_CACHE="${ARMY_CACHE:-/tmp/army/cache}"
-out="$root/assets/built/characters/players"; blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"; python="${PYTHON:-python3}"
+live="$root/assets/built/characters/players"; out="$PLAYERS_WORK/next"; blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"; python="${PYTHON:-python3}"
 run() { "$root/tools/heavy.sh" "$blender" -b --factory-startup --python-exit-code 1 --python "$@" 2>&1 | grep -E "rror|line [0-9]|step 15|^height|No photos" || true; }
 person() {
   # A new or changed photo is fitted first. The result stays beside the photo, which is never tracked.
@@ -14,8 +14,11 @@ person() {
   fi
   "$python" "$here/textures.py" "$1"; run "$here/build.py" -- "$1"; "$root/tools/heavy.sh" node "$here/pack.mjs" "$PLAYERS_WORK" "$out" "$1"
 }
+# Built beside the game and published together at the end, after a check that nobody misses a part.
+mkdir -p "$live" "$out"; cp -p "$live"/* "$out"/ 2>/dev/null || true
 [ $# -gt 0 ] || set -- raghav aadin dhruv mohit
 for who in "$@"; do
   if [ "$who" = shared ]; then { run "$here/crumple.py"; "$python" "$here/textures.py" shared; } & "$python" "$here/clips.py" "${CMU_BVH:-/tmp/players/bvh}" "$out" & else person "$who" & fi
 done
 wait
+"$here/publish.sh" "$out"

@@ -1,8 +1,10 @@
 import type { Action, Mission, MissionContext, Objective, Spawn } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, building, gates, mess, scoreboard, start, toShelter, toStar, westSeats } from './places.ts';
-import { board, settle } from './board.ts';
+import { areas, building, diners, gates, mess, scoreboard, start, toShelter, toStar, westSeats } from './places.ts';
+import { board, CLOCK } from './board.ts';
+import { settle } from './solid.ts';
 import { walk } from './walkers.ts';
+import { extra, upright, watch } from './nerve.ts';
 import { lines } from './lines.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from './host.ts';
@@ -26,7 +28,12 @@ const upstairs = (c: MissionContext) => ['viewNW', 'viewSW', 'viewNE', 'viewSE']
 function drop(c: MissionContext) {
   if (c.used('winch')) mark(c, 'board/drop');
   if (since(c, 'board/drop') > 1.4 && !c.prop('board')?.active) c.act({ setProp: 'board', active: true });
-  settle(host(c).world, !!c.prop('board')?.active);
+  settle(host(c).world, host(c).mission.structures, host(c).s.props);
+}
+/** The afternoon goes while they work. By the time the lamps fail there is little light left outside either. */
+function dusk(c: MissionContext) {
+  const s = host(c).s, end = c.id === 'Catch your breath' || c.id === 'Get up in the seats' || c.id === 'Fight from the seats' ? 17.45 : 16.7;
+  if (c.tick % 30 === 0 && c.used('cell/NW') && (s.hour ?? 0) < end) c.act({ weather: 'overcast', hour: Math.min(end, (s.hour ?? 15.2) + (end > 17 ? 0.04 : 0.012)) });
 }
 /** Whoever comes through the lobby in the dark. They leave together when the horn goes. */
 const night = (at: string, unit: Spawn['unit'], count: number): Action => ({ spawn: { at, unit, count, group: 'night' } });
@@ -43,7 +50,7 @@ export default {
     { spawn: { at: 'front', unit: 'levy', count: 3, pose: 'guard', group: 'porch' } },
     { spawn: { at: 'guardSouth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true } },
     { spawn: { at: 'guardNorth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true } },
-    { spawn: { at: 'court', unit: 'levy', count: 8, pose: 'eat', group: 'mess', fixed: true } },
+    ...diners.map(({ at, yaw }): Action => ({ spawn: { at, yaw, unit: 'levy', pose: 'eat', group: 'mess', fixed: true } })),
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true } },
     { spawn: { at: 'yard', unit: 'levy', count: 320, yaw: -Math.PI / 2, pose: 'guard', group: 'host', fixed: true } },
     ...sides.map((s): Action => ({ person: held[s], kind: 'prisoner', at: ('cell' + s) as keyof typeof areas, hideAt: 'shelter' })),
@@ -105,7 +112,7 @@ export default {
       update(c) {
         // Nobody waits for a party that will not shoot. The door goes and takes the cable with it.
         if (c.elapsed > 26 && !c.used('winch')) host(c).runtime.activate(host(c).mission.props!.findIndex((q) => q.id === 'winch'));
-        if (since(c, 'board/drop') > 3) c.act({ goto: 'Hold behind the scoreboard' });
+        if (since(c, 'board/drop') > 3 && upright(c)) c.act({ goto: 'Hold behind the scoreboard' });
       },
     },
     // A fixed line. Everything comes from the west, straight at the board, first behind smoke and then behind shields.
@@ -120,11 +127,15 @@ export default {
     { id: 'Get up in the seats', kind: 'reach', area: 'perch', checkpoint: true, start: [cue('strahan/dark'), cue('clock/start'), enable('pins'), { reward: 'ammo', at: 'perch' }, { reward: 'heal', at: 'viewSW' }, night('lobby', 'levy', 4)] },
     // From above and in the dark. They cross the light of the clock to reach the aisles, and the rows below fold under them.
     {
-      id: 'Fight from the seats', kind: 'survive', area: 'perch', seconds: 80, checkpoint: true, start: [cue('strahan/dark'), cue('clock/run'), night('lobby', 'levy', 3)],
+      id: 'Fight from the seats', kind: 'script', area: 'perch', checkpoint: true, start: [cue('strahan/dark'), cue('clock/run'), night('lobby', 'levy', 3)],
       triggers: [
-        after(14, night('lobby', 'levy', 4), night('lobby', 'crossbowman', 1)), after(28, night('footSE', 'hookman', 1), night('lobby', 'spearman', 2), { reward: 'ammo', at: 'perch' }), after(44, night('lobby', 'knight', 1), night('lobby', 'levy', 4)), after(58, night('footNE', 'penitent', 3)), after(66, night('lobby', 'levy', 5)),
+        after(14, night('lobby', 'levy', 4)), after(28, night('footSE', 'hookman', 1), { reward: 'ammo', at: 'perch' }), after(44, night('lobby', 'levy', 4), { reward: 'ammo', at: 'perch' }, { reward: 'heal', at: 'perch' }), after(60, night('lobby', 'levy', 2)),
       ],
-      finish: [cue('strahan/power'), cue('clock/zero'), { group: 'night', pose: 'flee' }, enable('pins', false)],
+      update(c) { extra(c, 16, night('lobby', 'crossbowman', 1)); extra(c, 28, night('lobby', 'spearman', 2)); extra(c, 40, night('lobby', 'knight', 1)); extra(c, 58, night('footNE', 'penitent', 3));
+        // The next checkpoint must not catch the whole party on the floor.
+        if (c.elapsed < CLOCK || !upright(c)) return;
+        for (const a of [cue('strahan/power'), cue('buzzer/zero'), { group: 'night', pose: 'flee' }, enable('pins', false), { goto: 'Carry him to the lockers' }] as Action[]) c.act(a);
+      },
     },
     {
       id: 'Carry him to the lockers', kind: 'script', area: 'lockers', checkpoint: true,
@@ -145,6 +156,8 @@ export default {
     ...o,
     update(c) {
       drop(c);
+      dusk(c);
+      watch(c);
       if (o.id === 'Walk out the front') walk(c, 'star', toStar, 0.5);
       else walk(c, 'shelter', toShelter);
       if ('update' in o) o.update?.(c);

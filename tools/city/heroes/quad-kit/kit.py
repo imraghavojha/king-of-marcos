@@ -7,6 +7,7 @@ the building), because texture coordinates follow mesh space: brick courses then
 
 import json
 import math
+import re
 import struct
 from pathlib import Path
 
@@ -180,6 +181,15 @@ class Mesh:
                 n = cell[i][j]
                 self.face(pts, material, mul(n, -1) if flip else n, ns)
 
+    def figure(self, name, at, turn, material, level=0, size=1.0):
+        """A sculpture from sculpted/, turned about the vertical. Level 1 is its silhouette for the distance."""
+        data = (Path(__file__).resolve().parent / f"sculpted/{name}.bin").read_bytes(); o = 4
+        for _ in range(level + 1): v, f = struct.unpack_from("<2I", data, o); start = o + 8; o = start + v * 24 + f * 12
+        p, n, i = (struct.unpack_from(f"<{k}{t}", data, q) for k, t, q in ((v * 3, "f", start), (v * 3, "f", start + v * 12), (f * 3, "I", start + v * 24)))
+        c, s = math.cos(turn), math.sin(turn); pos, nor, idx = self._part(material); base = len(pos)
+        pos.extend((at[0] + (p[k] * c - p[k + 1] * s) * size, at[1] + (p[k] * s + p[k + 1] * c) * size, at[2] + p[k + 2] * size) for k in range(0, v * 3, 3))
+        nor.extend((n[k] * c - n[k + 1] * s, n[k] * s + n[k + 1] * c, n[k + 2]) for k in range(0, v * 3, 3)); idx.extend(base + k for k in i)
+
     # Upright work. Coordinates are (along, out, up): the wall plane is y = const and +y is outdoors.
 
     def upright(self, points, y, material, out=1): self.face([(s, y, z) for s, z in points], material, (0, out, 0))
@@ -239,34 +249,39 @@ class Mesh:
         if caps:
             for s, m, n in ((s0, -mitre0, -1), (s1, mitre1, 1)): self.face([(s + m * y, y, z) for y, z in profile], material, (n, 0, 0))
 
-    def text(self, words, at, height, material, depth=0.01, right=(1, 0, 0), up=(0, 0, 1), centre=True, gap=0.18):
-        """Raised capitals. `at` is the baseline start, or its middle when centred."""
-        w = 0.62 * height; step = w + gap * height
-        total = step * len(words) - gap * height
-        x = -total / 2 if centre else 0.0
-        n = cross(right, up)
-        for ch in words.upper():
-            for (ax, ay), (bx, by) in GLYPHS.get(ch, ()):
-                a, b = (x + ax * w, ay * height), (x + bx * w, by * height)
-                pt = lambda p, k: add(add(add(at, mul(right, p[0])), mul(up, p[1])), mul(n, k))
-                l = math.dist(a, b) or 1; t = 0.075 * height; dx, dy = (b[0] - a[0]) / l * t, (b[1] - a[1]) / l * t
-                ring = [(a[0] - dx - dy, a[1] - dy + dx), (a[0] - dx + dy, a[1] - dy - dx), (b[0] + dx + dy, b[1] + dy - dx), (b[0] + dx - dy, b[1] + dy + dx)]
-                self.face([pt(p, depth) for p in ring], material, n)
-            x += step
+    def text(self, words, at, height, material, depth=0.01, right=(1, 0, 0), up=(0, 0, 1), centre=True, fit=None, font="sans", solid=0.0):
+        """Flat capitals of true letter shape. `at` is the baseline, its middle when centred. `fit` is the width of the face
+        they stand on: they shrink to leave 5% free at each end, and a sign that cannot hold its words is an error."""
+        if fit is None: raise ValueError(f"say how wide the face under '{words}' is")
+        words = words.upper()
+        for real, game in NAMES.items():
+            if real != game and re.search(rf"\b{re.escape(real)}\b", words): raise ValueError(f"'{words}' shows the real name {real}")
+        glyphs = LETTERS[font]; loose = 0.05 if font == "sans" else 0.09
+        wide = sum(glyphs[c]["w"] + loose for c in words) - loose; height = min(height, 0.9 * fit / wide)
+        if height < 0.015: raise ValueError(f"'{words}' does not fit in {fit} m")
+        n = cross(right, up); x = -wide / 2 if centre else 0.0; pos, nor, idx = self._part(material)
+        for c in words:
+            g = glyphs[c]; put = lambda p, d: add(add(add(at, mul(right, (x + p[0]) * height)), mul(up, p[1] * height)), mul(n, d))
+            base = len(pos); pos.extend(put(p, depth) for p in g["p"]); nor.extend([n] * len(g["p"])); idx.extend(base + i for f in g["f"] for i in f)
+            if solid:
+                base = len(pos); pos.extend(put(p, depth - solid) for p in g["p"]); nor.extend([mul(n, -1)] * len(g["p"])); idx.extend(base + i for f in g["f"] for i in f[::-1])
+                edges = {(f[i], f[(i + 1) % 3]) for f in g["f"] for i in range(3)}
+                for i, j in edges:
+                    if (j, i) not in edges: self.quad(put(g["p"][i], depth), put(g["p"][i], depth - solid), put(g["p"][j], depth - solid), put(g["p"][j], depth), material)
+            x += g["w"] + loose
+        return height
 
 
-def _strokes(spec):
-    pts = {c: ((i % 3) / 2, 1 - (i // 3) / 4) for i, c in enumerate("abcdefghijklmno")}
-    return [(pts[s[i]], pts[s[i + 1]]) for s in spec.split() for i in range(len(s) - 1)]
+def _names():
+    """The one list of changed names, content/names.ts."""
+    text = (ROOT / "content/names.ts").read_text()
+    found = {a or b or k: c or d for a, b, k, c, d in re.findall(r"""^  (?:'([^']+)'|"([^"]+)"|(\w+)): (?:'([^']+)'|"([^"]+)"),$""", text, re.M)}
+    lines = len(re.findall(r"^  [^\s/].*,$", text, re.M))
+    if len(found) != lines: raise ValueError(f"read {len(found)} of {lines} names in content/names.ts")
+    return found
 
 
-# Capitals as strokes on a 3 by 5 grid, a..o from the top left.
-GLYPHS = {k: _strokes(v) for k, v in {
-    "A": "mgbio gi", "B": "am abfhg hlnm", "C": "cbdjno", "D": "am abflnm", "E": "camo gh", "F": "cam gh", "G": "cbdjnoih", "H": "am co gi", "I": "bn",
-    "J": "clnj", "K": "am cgo", "L": "amo", "M": "mahco", "N": "maoc", "O": "bdjnlfb", "P": "am abfhg", "Q": "bdjnlfb ko", "R": "am abfhg ho",
-    "S": "cbdhlnm", "T": "ac bn", "U": "ajnlc", "V": "anc", "W": "amhoc", "X": "ao cm", "Y": "ahc hn", "Z": "acmo", "0": "bdjnlfb", "1": "dbn mo",
-    "2": "dbfmo", "3": "achlnm", "4": "nbgi", "5": "caghlnm", "6": "cgjnlhg", "7": "acn", "8": "bdhlnjhfb", "9": "mlfbdhf", "-": "gi", "&": "ocbdhjno", "'": "be", "/": "cm",
-}.items()}
+NAMES, LETTERS = _names(), json.loads((Path(__file__).resolve().parent / "letters.json").read_text())
 
 
 class Panel:

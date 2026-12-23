@@ -1,4 +1,4 @@
-import {inPool,poolLevel} from './pool.ts';
+import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
 import type { VehicleState } from '../shared/types.ts';
@@ -52,6 +52,7 @@ export class World implements MovementWorld {
   private buckets = new Map<number, number[]>();
   private entries = new Map<number, number[]>();
   private feet = new Map<number, number[]>();
+  private decks = new Map<number, number[]>();
   private offsets = new Map<number, number>();
   private queue: number[] = [];
   private pending = new Set<number>();
@@ -80,6 +81,8 @@ export class World implements MovementWorld {
   private candidates: number[] = [];
   private seen = new Uint32Array(0);
   private stamp = 0;
+  /** Per box: centre x and z, squared reach seen from above, lowest and highest point. Side by side, for ray(). */
+  private bounds: Float64Array;
   distance = 0;
   normal: Vec3 = [0, 0, 0];
   constructor(buildings: readonly CompiledBuilding[] = [], ground?: HeightField, ladders?: Mission['ladders']) {
@@ -124,6 +127,11 @@ export class World implements MovementWorld {
     }
     if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
+    this.bounds = new Float64Array(this.boxes.length * 5);
+    this.boxes.forEach(({ panel: p, cp, sp, minY, maxY }, i) => {
+      const depth = Math.abs(cp) * p.half[2] + Math.abs(sp) * p.half[1];
+      this.bounds.set([p.center[0], p.center[2], p.half[0] ** 2 + depth ** 2 + 1e-4, minY, maxY], i * 5);
+    });
   }
   active(i: number) {
     return this.hp[this.boxes[i].owner] > 0;
@@ -164,6 +172,12 @@ export class World implements MovementWorld {
         let list = this.feet.get(key);
         if (!list) this.feet.set(key, (list = []));
         list.push(i);
+        // Keep the climb query cheap for crowds under tall buildings.
+        if (p.kind === 'floor' && p.pitch === 0 && h >= 0.35 && w <= 1.6 && d <= 1.6) {
+          let deck = this.decks.get(key);
+          if (!deck) this.decks.set(key, (deck = []));
+          deck.push(i);
+        }
       }
     for (let u = Math.floor((x - dx) / 8); u <= Math.floor((x + dx) / 8); u++)
       for (let v = Math.floor((z - dz) / 8); v <= Math.floor((z + dz) / 8); v++) {
@@ -219,11 +233,11 @@ export class World implements MovementWorld {
     return this.ground?.wavePush(x, y, z) ?? 0;
   }
   waterHeight(x: number, z: number) {
-    return inPool(x,z)?poolLevel:(this.ground?.waterLevel(x, z) ?? -Infinity);
+    return inPool(x, z) ? poolLevel : (this.ground?.waterLevel(x, z) ?? -Infinity);
   }
-  swimDepth(x:number,z:number){
+  swimDepth(x: number, z: number) {
     // The level portion is 1.10 m deep. The sloping beach stays walkable.
-    return inPool(x,z)?1.05:1.35;
+    return inPool(x, z) ? 1.05 : 1.35;
   }
   ladder(x: number, y: number, z: number) {
     return !!this.ladderAt(x, y, z);
@@ -298,36 +312,51 @@ export class World implements MovementWorld {
     }
     return Infinity;
   }
-  private climbPoint:Vec3=[0,0,0];
+  private climbPoint: Vec3 = [0, 0, 0];
   /** A missing square of a raised deck leaves four possible handholds.
    * Check the current collision mask for support and headroom. The returned
    * vector is scratch space and must be copied before the next lookup. */
-  climbExit(x:number,y:number,z:number,dx:number,dz:number){
-    if(!this.columns)return;
-    let best=-Infinity;
-    for(const i of this.underfoot(x,z)){
-      if(this.hp[i]>0||this.hiddenHp.has(i))continue;
-      const {panel:p,c,s}=this.boxes[i];
-      if(p.kind!=='floor'||p.pitch!==0||p.half[1]<.35||p.half[0]>1.6||p.half[2]>1.6)continue;
-      const height=p.center[1]+p.half[1];
-      if(height-y<.6||height-y>1.94)continue;
-      const ux=(x-p.center[0])*c-(z-p.center[2])*s,uz=(x-p.center[0])*s+(z-p.center[2])*c;
-      if(Math.abs(ux)>p.half[0]+.03||Math.abs(uz)>p.half[2]+.03)continue;
-      for(let j=0;j<4;j++){
-        const u=j<2?(j===0?1:-1)*c:(j===2?1:-1)*s,v=j<2?(j===0?-1:1)*s:(j===2?1:-1)*c;
-        const span=(j<2?p.half[0]:p.half[2])+.42-(x-p.center[0])*u-(z-p.center[2])*v;
-        const score=dx*u+dz*v-.2*span;
-        if(span>1.95||score<=best)continue;
-        const X=x+u*span,Z=z+v*span,Y=this.groundHeight(X,Z,height+.16);
-        if(Math.abs(Y-height)>.16||this.blocked(X,Y,Z,.33,1.75)||this.blocked(x,Y,z,.33,1.75))continue;
-        let clear=true;
-        for(let k=1;k<6;k++)if(this.blocked(x+(X-x)*k/6,Y,z+(Z-z)*k/6,.31,1.75)||
-              this.blocked(x,y+(Y-y)*k/6,z,.31,1.75)){clear=false;break}
-        if(!clear)continue;
-        best=score;this.climbPoint[0]=X;this.climbPoint[1]=Y;this.climbPoint[2]=Z;
+  climbExit(x: number, y: number, z: number, dx: number, dz: number) {
+    if (!this.decks.size) return;
+    const list = this.decks.get(Math.floor(x / 2) + 65536 * Math.floor(z / 2));
+    if (!list) return;
+    let best = -Infinity;
+    for (const i of list) {
+      if (this.hp[i] > 0 || this.hiddenHp.has(i)) continue;
+      const { panel: p, c, s } = this.boxes[i];
+      const height = p.center[1] + p.half[1];
+      if (height - y < 0.6 || height - y > 1.94) continue;
+      const ux = (x - p.center[0]) * c - (z - p.center[2]) * s,
+        uz = (x - p.center[0]) * s + (z - p.center[2]) * c;
+      if (Math.abs(ux) > p.half[0] + 0.03 || Math.abs(uz) > p.half[2] + 0.03) continue;
+      for (let j = 0; j < 4; j++) {
+        const u = j < 2 ? (j === 0 ? 1 : -1) * c : (j === 2 ? 1 : -1) * s,
+          v = j < 2 ? (j === 0 ? -1 : 1) * s : (j === 2 ? 1 : -1) * c;
+        const span = (j < 2 ? p.half[0] : p.half[2]) + 0.42 - (x - p.center[0]) * u - (z - p.center[2]) * v;
+        const score = dx * u + dz * v - 0.2 * span;
+        if (span > 1.95 || score <= best) continue;
+        const X = x + u * span,
+          Z = z + v * span,
+          Y = this.groundHeight(X, Z, height + 0.16);
+        if (Math.abs(Y - height) > 0.16 || this.blocked(X, Y, Z, 0.33, 1.75) || this.blocked(x, Y, z, 0.33, 1.75))
+          continue;
+        let clear = true;
+        for (let k = 1; k < 6; k++)
+          if (
+            this.blocked(x + ((X - x) * k) / 6, Y, z + ((Z - z) * k) / 6, 0.31, 1.75) ||
+            this.blocked(x, y + ((Y - y) * k) / 6, z, 0.31, 1.75)
+          ) {
+            clear = false;
+            break;
+          }
+        if (!clear) continue;
+        best = score;
+        this.climbPoint[0] = X;
+        this.climbPoint[1] = Y;
+        this.climbPoint[2] = Z;
       }
     }
-    if(best!==-Infinity)return this.climbPoint;
+    if (best !== -Infinity) return this.climbPoint;
   }
   missingRoof(x: number, y: number, z: number) {
     for (const i of this.underfoot(x, z)) {
@@ -443,6 +472,8 @@ export class World implements MovementWorld {
     if (!this.boxes.length) return hit;
     // Bucket padding is 2 m, hence a sample every 4 m cannot skip a thin panel.
     let last = NaN;
+    const across = dx * dx + dz * dz,
+      bounds = this.bounds;
     for (let t = 0; t <= this.distance + 2; t += 4) {
       const key = cell(x + t * dx, z + t * dz);
       if (key === last) continue;
@@ -451,9 +482,13 @@ export class World implements MovementWorld {
       if (!list) continue;
       for (let j = 0; j < list.length; j++) {
         const i = list[j];
-        if (i === ignore || i === hit || !this.active(i)) continue;
+        // Most panels in a cell are nowhere near the line. Say so before any real work.
+        const o = i * 5,
+          cross = (x - bounds[o]) * dz - (z - bounds[o + 1]) * dx;
+        if (cross * cross > bounds[o + 2] * across) continue;
         const endY = y + dy * this.distance;
-        if (this.boxes[i].minY > Math.max(y, endY) || this.boxes[i].maxY < Math.min(y, endY)) continue;
+        if (bounds[o + 3] > Math.max(y, endY) || bounds[o + 4] < Math.min(y, endY)) continue;
+        if (i === ignore || i === hit || !this.active(i)) continue;
         const { panel: p, c, s, cp, sp } = this.boxes[i];
         const a = x - p.center[0],
           b = y - p.center[1],

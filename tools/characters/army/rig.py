@@ -146,8 +146,26 @@ def set_hand(pose, S, R):
 
 def curl(pose, S, amount, thumb=None):
     """Closes the fingers. 0 is relaxed, 1 a fist round a shaft."""
-    R = pose.G[INDEX["hand" + S]]; ax = R @ FIST[S] * (1 if S == "R" else -1); a = axis_angle(ax, 62 * amount); b = axis_angle(ax, 128 * amount); pose.G[INDEX["fingA" + S]] = a @ R; pose.G[INDEX["fingB" + S]] = b @ R
-    pose.G[INDEX["thumb" + S]] = axis_angle(R @ HANDF[S], (28 if S == "L" else -28) * (amount if thumb is None else thumb)) @ axis_angle(ax, 30 * amount) @ R; return pose
+    R = pose.G[INDEX["hand" + S]]; ax = R @ FIST[S] * (1 if S == "R" else -1); a = axis_angle(ax, 66 * amount); b = axis_angle(ax, 152 * amount); pose.G[INDEX["fingA" + S]] = a @ R; pose.G[INDEX["fingB" + S]] = b @ R
+    k = np.clip(amount if thumb is None else thumb, 0, 1); pose.G[INDEX["thumb" + S]] = R @ mat(slerp(np.array([0, 0, 0, 1.0]), THUMB[S], k)); return pose
+
+
+SHOULDER_Y = 1.42
+
+
+def _thumb(S):
+    """The turn that lays the thumb over the closed fingers, on the far side of a shaft."""
+    J_ = JOINT["thumb" + S]; grip = JOINT["hand" + S] * 0.35 + JOINT["fingA" + S] * 0.65; back = np.cross(HANDF[S], FIST[S]); back = back if back[1] > 0 else -back; T = np.load(CACHE / "human.npz")["thumbs"]["LR".index(S)]; rest = unit(T[2] - T[0]); return quat(between(rest, unit(grip + FIST[S] * 0.022 + HANDF[S] * 0.0 - back * 0.047 - J_)))
+
+
+THUMB = {S: _thumb(S) for S in "LR"}
+# Crossbows, guns and siphons point along the knuckles, not along the fist.
+BARREL = unit(JOINT["fingBR"] - JOINT["handR"]); BARREL_UP = unit(FIST["R"] - BARREL * (FIST["R"] @ BARREL))
+
+
+def point(pose, at, barrel, pole=None, up=(0, 1, 0)):
+    """Right hand on a pistol grip or trigger: the weapon points along `barrel`, its top towards `up`."""
+    at, barrel = np.asarray(at, float), unit(np.asarray(barrel, float)); u = np.asarray(up, float); u = u if abs(unit(u) @ barrel) < 0.93 else np.array([0, 0.25, 1.0]); R = turn(BARREL, BARREL_UP, barrel, u); arm(pose, "R", at - R @ GRIP["R"], pole); set_hand(pose, "R", R); return curl(pose, "R", 0.85)
 
 
 GRIP = {"R": REST[INDEX["propR"]] - REST[INDEX["handR"]], "L": (JOINT["handL"] * 0.35 + JOINT["fingAL"] * 0.65) - JOINT["handL"]}

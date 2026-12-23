@@ -15,6 +15,13 @@ export function create(): ClientModule {
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line'), key = el('div', 'key', 'E');
   const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key);
+  /** Red arcs around the centre: where the last blows came from. */
+  const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
+  // Held: where was I going? Nothing on screen tells the player what to do unless they ask.
+  let asking = false;
+  window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected) { e.preventDefault(); asking = true; } });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
+  window.addEventListener('blur', () => { asking = false; });
   const friends = new Map<number, HTMLElement>(), at = new THREE.Vector3();
   let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0;
 
@@ -22,6 +29,14 @@ export function create(): ClientModule {
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
     at.set(x, y, z).project(ctx.camera);
     return at.z > 1 ? null : [(at.x * 0.5 + 0.5) * innerWidth, (0.5 - at.y * 0.5) * innerHeight];
+  };
+  /** The same, but what is behind or beside the player sits on the edge of the screen on that side. */
+  const edge = (ctx: ClientContext, x: number, y: number, z: number): [number, number] => {
+    at.set(x, y, z).applyMatrix4(ctx.camera.matrixWorldInverse);
+    const behind = at.z > -0.1, side = at.x;
+    at.applyMatrix4(ctx.camera.projectionMatrix);
+    const px = behind ? (side < 0 ? 0 : innerWidth) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.6 : (0.5 - at.y * 0.5) * innerHeight;
+    return [Math.max(36, Math.min(innerWidth - 36, px)), Math.max(36, Math.min(innerHeight - 36, py))];
   };
   const place = (node: HTMLElement, p: [number, number] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
 
@@ -31,7 +46,12 @@ export function create(): ClientModule {
     events(events, ctx) {
       for (const e of events) {
         if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
-        else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) damage = Math.min(1, damage + e.amount / 45);
+        else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
+          damage = Math.min(1, damage + e.amount / 45);
+          // The same attacker again refreshes his arc. A new one takes the oldest.
+          const blow = blows.find((b) => b.left > 0 && Math.hypot(b.from[0] - e.from[0], b.from[1] - e.from[2]) < 2) ?? blows.reduce((a, b) => (b.left < a.left ? b : a));
+          blow.from = [e.from[0], e.from[2]]; blow.left = 1.1;
+        }
       }
     },
     update(dt, ctx) {
@@ -43,7 +63,7 @@ export function create(): ClientModule {
       const want = Math.max(3, (Math.tan(cone) / Math.tan((ctx.camera.fov * Math.PI) / 360)) * innerHeight * 0.5);
       gap += (want - gap) * (1 - Math.exp(-14 * dt));
       // Hands are down during a truce. Nothing on screen should suggest otherwise.
-      const calm = !!snapshot.weaponsLowered && !me.aiming;
+      const calm = (!!snapshot.weaponsLowered && !me.aiming) || !!snapshot.players.find((p) => p.id === me.id)?.unarmed;
       cross.style.opacity = alive && me.vehicle === null && !me.reloading && !calm ? '1' : '0';
       ticks[0].style.left = `${-gap - 8}px`; ticks[1].style.left = `${gap}px`; ticks[2].style.top = `${-gap - 8}px`; ticks[3].style.top = `${gap}px`;
 
@@ -66,12 +86,25 @@ export function create(): ClientModule {
       damage = Math.max(0, damage - dt * 1.4);
       hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.85 + damage * 0.5));
 
-      const objective = snapshot.objective, id = objective?.id ?? '';
-      if (id !== shownGoal) { shownGoal = id; if (id) { goal.textContent = id; goalUntil = now + 4500; } }
-      goal.classList.toggle('on', now < goalUntil);
-      const target = objective?.target, far = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
-      place(mark, target && far > 9 ? project(ctx, target[0], target[1] + 1.6, target[2]) : null);
-      mark.style.opacity = now < goalUntil + 3000 ? '.95' : '.35';
+      for (const blow of blows) {
+        if (blow.left > 0) {
+          blow.left -= dt;
+          ctx.camera.getWorldDirection(at);
+          const turn = Math.atan2(blow.from[0] - me.position[0], -(blow.from[1] - me.position[2])) - Math.atan2(at.x, -at.z);
+          blow.node.style.transform = `rotate(${turn}rad)`;
+        }
+        blow.node.style.opacity = String(Math.max(0, Math.min(1, blow.left * 1.6)));
+      }
+
+      const objective = snapshot.objective, id = objective?.id ?? '', words = objective?.goal ?? '';
+      if (id !== shownGoal) { shownGoal = id; goalUntil = words ? now + 4000 : 0; }
+      // Steps of the older missions have no goal of their own. They show only to someone who asks.
+      goal.textContent = words || (asking && !objective?.act ? id : '');
+      goal.classList.toggle('on', asking || now < goalUntil);
+      const target = objective?.target, away = target ? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]) : 0;
+      const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
+      place(mark, target && away > 5 && (asking || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
+      mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.

@@ -52,21 +52,7 @@ function model(data: MotionData, kit: number, outfit?: Outfit) {
             const delta = pack.morphs[(p.morphBase + k) * 6 + 5];
             for (let j = 0; j < 3; j++) speech.push((((delta >>> (j * 10)) & 1023) / 511.5 - 1) * 0.04);
           } else speech.push(0, 0, 0);
-          let joint = words[v + 3] & 255;
-          if (name === 'horse_tack') {
-            const o = dst.p.length - 3,
-              x = dst.p[o],
-              y = dst.p[o + 1],
-              z = dst.p[o + 2];
-            if (y < 1.24 && Math.abs(x) > 0.31 && Math.abs(z + 0.1) < 0.16) {
-              const weight = Math.min(1, (1.24 - y) / 0.26, (Math.abs(x) - 0.31) * 10, (0.16 - Math.abs(z + 0.1)) / 0.071);
-              dst.p[o] -= Math.sign(x) * 0.06 * weight;
-              dst.p[o + 1] += 0.07 * weight;
-              dst.p[o + 2] -= 0.04 * weight;
-            }
-            if (y > 1.64 && z > -0.56 && z < -0.315 && Math.abs(x) < 0.1) joint = 30;
-          }
-          dst.j.push(joint);
+          dst.j.push(words[v + 3] & 255);
           dst.t.push((words[v + 5] >>> 21) & 31);
         }
         dst.i.push(remap[k]);

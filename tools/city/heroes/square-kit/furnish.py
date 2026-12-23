@@ -5,7 +5,7 @@ import random
 
 from vec import Matrix
 
-WOOD, DARK, STEEL, IRON, BRASS, CREAM = "planks#7a5638", "planks#4a3223", "steel#a9a9a4", "steel#2e2f31", "steel#a98a4c", "paint#e6dfcc"
+WOOD, DARK, STEEL, IRON, BRASS, CREAM = "planks#7a5638", "planks#4a3223", "paint#a3a6a3@0.12", "steel#2e2f31", "steel#a98a4c", "paint#e6dfcc"
 RED, GREEN, NAVY, BLACK, WHITE = "paint#8e2a24", "paint#37543f", "paint#2b3a55", "paint#232323", "paint#e9e7e0"
 SPINES = ["paint#7d2f2a", "paint#2f4a5f", "paint#c9b98f", "paint#3f5a40", "paint#8a6a35", "paint#54354f", "paint#d9d2c0", "paint#30302f"]
 TAU = math.tau
@@ -100,38 +100,126 @@ def counter(m, w=3.0, d=.6, h=1.05, top="granite#4a4541", face=DARK, panels=True
             m.box((x - .012, d / 2, .19), (x + .012, d / 2 + .17, .21), BRASS)
 
 
-def goods(m, kind, w, y0, y1, z, room):
-    """Fills one shelf board."""
+def rbox(m, x, y, z, w, d, h, mat, yaw=0.0, tip=0.0, roll=0.0, skip=""):
+    """A box standing at x, y, z, turned and tipped, for things people have handled."""
+    keep = m.at; t = Matrix.Translation((x, y, z)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(roll, 4, "Y") @ Matrix.Rotation(tip, 4, "X")
+    m.at = keep @ t if keep is not None else t
+    m.box((-w / 2, -d / 2, 0), (w / 2, d / 2, h), mat, skip); m.at = keep
+    return m
+
+
+INKS = [CREAM, "paint#d19a2f", WHITE, "paint#b3402f", "paint#2f4a5f", "paint#dfe3dc", "paint#7a9a5a"]
+
+
+def package(m, x, y, z, w, d, h, yaw=0.0, tip=0.0, roll=0.0):
+    """A printed carton: a body, a band or a picture, and a price dot."""
+    c = rng.choice(SPINES + ["paint#a8a294", "paint#46687a", "paint#b07a42"]); rbox(m, x, y, z, w, d, h, c, yaw, tip, roll, "z")
+    keep = m.at; t = Matrix.Translation((x, y, z)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(roll, 4, "Y") @ Matrix.Rotation(tip, 4, "X"); m.at = keep @ t if keep is not None else t
+    k = rng.randrange(4); f = d / 2 + .003; q = lambda a, b, e, g, mat: m.poly([(e * w, f, b * h), (a * w, f, b * h), (a * w, f, g * h), (e * w, f, g * h)], mat)
+    if k == 0:
+        q(-.42, .12, .42, .4, rng.choice(INKS)); q(-.3, .55, .1, .8, rng.choice(INKS))
+    elif k == 1:
+        q(-.5, .62, .5, .86, rng.choice(INKS))
+    elif k == 2:
+        q(-.38, .1, -.02, .9, rng.choice(INKS)); q(.08, .55, .4, .68, rng.choice(INKS)); q(.08, .38, .32, .46, rng.choice(INKS))
+    else:
+        m.poly([(.3 * w * math.cos(-TAU * i / 6), f, .5 * h + .32 * h * math.sin(-TAU * i / 6)) for i in range(6)], rng.choice(INKS))
+    m.at = keep
+
+
+def goods(m, kind, w, y0, y1, z, room, loot=.2):
+    """Fills one shelf board the way a shop that was gone through looks: gaps, leaning rows, small stacks, some left lying."""
     x, d = -w / 2 + .03, y1 - y0
-    while x < w / 2 - .06:
+    if rng.random() < loot * .45:                 # this board was swept bare but for a thing or two
+        for _ in range(rng.randint(0, 2)):
+            package(m, rng.uniform(-w * .4, w * .4), (y0 + y1) / 2, z, rng.uniform(.12, .24), d * .6, room * rng.uniform(.25, .5), rng.uniform(-1, 1))
+        return
+    while x < w / 2 - .08:
+        if rng.random() < loot * .55:
+            x += rng.uniform(.12, .38); continue
         if kind == "books":
-            t, h = rng.uniform(.025, .06), room * rng.uniform(.62, .9)
-            m.box((x, y0 + .02, z), (x + t, y0 + .02 + min(d, .2), z + h), rng.choice(SPINES), "zy")
-            x += t + (.0 if rng.random() < .93 else .12)
+            n = rng.randint(4, 11); lean = rng.choice([0, 0, 0, .16, .24, -.14])
+            if rng.random() < .16:                # a flat pile
+                for i in range(rng.randint(2, 5)):
+                    rbox(m, x + .11, y0 + .1 + rng.uniform(-.01, .02), z + .035 * i, .2, min(d, .15), .033, rng.choice(SPINES), rng.uniform(-.25, .25), skip="z")
+                x += .26; continue
+            for i in range(n):
+                t, h = rng.uniform(.018, .055), room * rng.uniform(.52, .92)
+                if x + t > w / 2 - .02:
+                    break
+                k = rng.uniform(0, .025); c = rng.choice(SPINES + ["paint#a8a294", "paint#7b6a4a"])
+                if lean and i > n - 4:
+                    rbox(m, x + t / 2 + abs(lean) * h * .5, y0 + .1 + k, z, t, min(d, .19), h, c, 0, 0, lean, "zy")
+                else:
+                    m.box((x, y0 + .01 + k, z), (x + t, y0 + .01 + k + min(d, .19), z + h), c, "zy")
+                    if t > .035:
+                        m.box((x + .004, y0 + .01 + k + min(d, .19), z + h * .62), (x + t - .004, y0 + .014 + k + min(d, .19), z + h * .74), CREAM, "xXzZy")
+                x += t + .001
+            x += abs(lean) * .2 + rng.uniform(.0, .06)
         elif kind == "bottles":
-            bottle(m, x + .045, y0 + d * .5, z, h=min(room * .85, .32)); x += .11
+            tall = min(room * .9, rng.choice([.24, .29, .31, .33])); c = rng.choice(["paint#3d2412", "paint#1f3b22", "paint#8c5a1d", "paint#c7c2b0", "paint#54201a", "paint#26364a", "paint#b98a3a"])
+            for i in range(rng.randint(1, 4)):
+                if x > w / 2 - .06:
+                    break
+                bottle(m, x + .045, y0 + d * rng.uniform(.35, .65), z, c, tall); x += .092
+            x += rng.uniform(0, .05)
         elif kind == "boxes":
-            t, h = rng.uniform(.18, .34), room * rng.uniform(.5, .92)
-            m.box((x, y0 + .03, z), (x + t, y1 - rng.uniform(.02, .07), z + h), rng.choice(SPINES), "z")
-            m.box((x + .02, y1 - .02, z + h * .3), (x + t - .02, y1 - .012, z + h * .72), rng.choice([CREAM, "paint#d19a2f", WHITE]), "yz"); x += t + .02
+            t, h = rng.uniform(.13, .36), room * rng.uniform(.3, .92); yaw = rng.gauss(0, .07)
+            if x + t > w / 2:
+                break
+            if h < room * .46:                    # low boxes get piled up
+                n = rng.randint(1, 2)
+                for i in range(n):
+                    package(m, x + t / 2 + rng.uniform(-.02, .02), (y0 + y1) / 2 + rng.uniform(-.03, .04), z + h * i, t, d * rng.uniform(.6, .9), h * .98, yaw + rng.gauss(0, .12))
+            elif rng.random() < .1:
+                package(m, x + t / 2 + .05, (y0 + y1) / 2, z, t, d * .7, h, yaw, 0, rng.choice([-.22, .22])); x += .1
+            else:
+                package(m, x + t / 2, (y0 + y1) / 2 + rng.uniform(-.03, .04), z, t, d * rng.uniform(.6, .9), h, yaw)
+            x += t + rng.uniform(.004, .05)
         elif kind == "jars":
-            r, h = .05, room * .6
-            m.lathe((x + r, (y0 + y1) / 2, z), [(r, 0), (r, h), (r * .75, h + .03), (0, h + .035)], rng.choice(["paint#d8b46a", "paint#9c4a2f", "paint#7d8a4c", CREAM, "paint#5b3a2a"]), 6); x += r * 2 + .04
+            r, h, c = rng.uniform(.035, .062), room * rng.uniform(.32, .72), rng.choice(["paint#d8b46a", "paint#9c4a2f", "paint#7d8a4c", CREAM, "paint#5b3a2a", "paint#b9c2bd", "paint#8e2f2a"])
+            for i in range(rng.randint(1, 4)):
+                if x + 2 * r > w / 2:
+                    break
+                m.lathe((x + r, y0 + d * rng.uniform(.35, .62), z), [(r, 0), (r, h), (r * .75, h + .03), (0, h + .035)], c, 6); x += r * 2 + .008
+            x += rng.uniform(.0, .05)
         elif kind == "cloth":
-            t = rng.uniform(.24, .3); c = rng.choice(SPINES)
-            for j in range(rng.randint(2, 5)):
-                if .045 * j + .05 < room:
-                    m.box((x, y0 + .04, z + .045 * j), (x + t, y1 - .03, z + .045 * j + .04), rng.choice([c, c, "canvas#8b8a80"]), "z")
-            x += t + .04
+            t = rng.uniform(.24, .32); c = rng.choice(SPINES); n = rng.randint(1, 7)
+            for j in range(n):
+                if .04 * j + .045 < room:
+                    rbox(m, x + t / 2 + rng.uniform(-.012, .012), (y0 + y1) / 2, z + .038 * j, t * rng.uniform(.9, 1), d * .84, .036, rng.choice([c, c, c, "canvas#8b8a80", "canvas#5d6b73"]), rng.gauss(0, .05), skip="z")
+            if rng.random() < .3:                 # one pulled half out
+                q = [(x + .03, y1 - .04, z + .02), (x + t - .02, y1 - .02, z + .02), (x + t + .02, y1 + .05, z - .12), (x + .06, y1 + .04, z - .16)]; m.poly(q, c).poly(q[::-1], c)
+            x += t + .03
         elif kind == "shoes":
-            c = rng.choice(["paint#c9442f", "paint#2f5f9a", "paint#dadada", "paint#3a3a3a", "paint#5fa04a", "paint#d8832b"])
-            for s in (0, .1):
-                m.box((x + s, y0 + .04, z), (x + s + .085, y1 - .03, z + .025), WHITE, "z").box((x + s + .005, y0 + .045, z + .025), (x + s + .08, y0 + d * .5, z + .1), c, "z").box((x + s + .008, y0 + d * .5, z + .025), (x + s + .077, y1 - .04, z + .06), c, "z")
-            x += .3
+            c = rng.choice(["paint#c9442f", "paint#2f5f9a", "paint#dadada", "paint#3a3a3a", "paint#5fa04a", "paint#d8832b", "planks#6b4a30", "paint#4a3b30"]); yaw = rng.gauss(0, .16)
+            for i in range(1 if rng.random() < .22 else 2):
+                keep = m.at; t = Matrix.Translation((x + .05 + .1 * i, (y0 + y1) / 2, z)) @ Matrix.Rotation(yaw + rng.gauss(0, .08), 4, "Z"); m.at = keep @ t if keep is not None else t; L = min(d, .29) / 2
+                m.box((-.042, -L, 0), (.042, L, .022), WHITE, "z")
+                m.grid([[(-.038, -L, .022), (.038, -L, .022), (.034, -L + .02, .1), (-.034, -L + .02, .1)], [(-.036, -L * .1, .022), (.036, -L * .1, .022), (.028, -L * .1, .1), (-.028, -L * .1, .1)], [(-.04, L * .55, .022), (.04, L * .55, .022), (.03, L * .5, .06), (-.03, L * .5, .06)], [(-.026, L - .01, .022), (.026, L - .01, .022), (.02, L - .03, .035), (-.02, L - .03, .035)]], c, True, True)
+                m.at = keep
+            x += .27
         elif kind == "minis":
-            m.lathe((x + .03, y0 + d * rng.uniform(.3, .7), z), [(.022, 0), (.02, .01), (.008, .015), (.016, .045), (.006, .065), (.012, .08), (0, .09)], rng.choice([STEEL, "paint#7b7f86", "paint#8b5a3a"]), 5); x += .075
+            m.lathe((x + .03, y0 + d * rng.uniform(.25, .75), z), [(.022, 0), (.02, .01), (.008, .015), (.016, .045), (.006, .065), (.012, .08), (0, .09)], rng.choice([STEEL, "paint#7b7f86", "paint#8b5a3a", "paint#3f5a6a", "paint#8e2f2a"]), 5); x += rng.uniform(.055, .1)
         else:
             x += .3
+
+
+def spill(m, kind, w, d, n=5):
+    """What came off the shelf, on the floor in front of it."""
+    for _ in range(n):
+        x, y = rng.uniform(-w / 2, w / 2), d / 2 + rng.uniform(.08, .55)
+        if kind == "books":
+            t = rng.random() * 6; rbox(m, x, y, .002, .16, .23, rng.uniform(.02, .04), rng.choice(SPINES), t, skip="z")
+            if rng.random() < .4:                 # fallen open
+                keep = m.at; q = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(t + .4, 4, "Z"); m.at = keep @ q if keep is not None else q
+                m.poly([(-.17, -.12, .035), (0, -.12, .012), (0, .12, .012), (-.17, .12, .035)], CREAM).poly([(0, -.12, .012), (.17, -.12, .04), (.17, .12, .04), (0, .12, .012)], CREAM); m.at = keep
+        elif kind in ("bottles", "jars"):
+            keep = m.at; q = Matrix.Translation((x, y, .037)) @ Matrix.Rotation(rng.random() * 6, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"); m.at = keep @ q if keep is not None else q; bottle(m, 0, 0, 0, h=.28); m.at = keep
+        elif kind == "cloth":
+            c = rng.choice(["canvas#6b5a48", "canvas#7d2b28", "canvas#5b6b7a", "canvas#8b8a80"]); m.poly([(x + .24 * math.cos(a) * rng.uniform(.6, 1.1), y + .18 * math.sin(a) * rng.uniform(.6, 1.1), .012 + .02 * rng.random()) for a in (0, .9, 1.8, 2.9, 3.8, 5)], c)
+        else:
+            package(m, x, y, .002, rng.uniform(.14, .28), rng.uniform(.1, .2), rng.uniform(.06, .2), rng.random() * 6)
 
 
 def shelf(m, w=1.8, h=2.1, d=.38, boards=5, kind="boxes", mat=WOOD, back=True, fill=.9, foot=.08):
@@ -145,6 +233,8 @@ def shelf(m, w=1.8, h=2.1, d=.38, boards=5, kind="boxes", mat=WOOD, back=True, f
         m.box((-w / 2 + .035, -d / 2, z), (w / 2 - .035, d / 2, z + .028), mat, "xX")
         if i < boards and kind and rng.random() < fill:
             goods(m, kind if isinstance(kind, str) else kind[i % len(kind)], w - .08, -d / 2 + .02, d / 2, z + .029, gap - .05)
+    if kind and rng.random() < .55:
+        spill(m, kind if isinstance(kind, str) else rng.choice(kind), w * .8, d, rng.randint(2, 5))
 
 
 def case(m, w=1.6, d=.55, h=1.0, kind="minis", mat=DARK, rows=2):
@@ -253,21 +343,42 @@ def sack(m, mat="canvas#a8946c", n=1):
         m.lathe((x, y, z), [(.2, 0), (.29, .07), (.29, .17), (.18, .27), (.07, .3), (.09, .36), (0, .35)], mat, 9, squash=.72)
 
 
-def plant(m, h=1.2, pot="clayTile#a5654a", leaf="paint#40603a"):
+def frond(m, a, r, z0, z1, wide, mat, n=4, droop=.35):
+    """One arching leaf with a fold down its middle."""
+    c, s = math.cos(a), math.sin(a); pts = []
+    for i in range(n + 1):
+        t = i / n; out = r * t; z = z0 + (z1 - z0) * (1 - (1 - t) ** 2) - droop * t * t * (z1 - z0); w = wide * math.sin(math.pi * min(1, t * .93 + .07)) ** .7; pts.append((out, z, w))
+    for (o0, h0, w0), (o1, h1, w1) in zip(pts, pts[1:]):
+        for k in (-1, 1):
+            q = [(c * o0, s * o0, h0 - .0), (c * o0 - s * w0 * k, s * o0 + c * w0 * k, h0 + w0 * .35), (c * o1 - s * w1 * k, s * o1 + c * w1 * k, h1 + w1 * .35), (c * o1, s * o1, h1)]; m.poly(q, mat).poly(q[::-1], mat)
+
+
+def plant(m, h=1.2, pot="clayTile#a5654a", leaf="paint#40603a", n=11):
     m.lathe((0, 0, 0), [(.12, 0), (.18, .3), (.2, .3), (.2, .34), (.16, .34), (0, .32)], pot, 9)
-    for i in range(16):
-        a, r, z = i * 2.4, rng.uniform(.16, .42), rng.uniform(.55, 1) * h
-        c, s = math.cos(a), math.sin(a)
-        for q in ([(0, 0, .3), (c * r * .6 - s * .06, s * r * .6 + c * .06, z), (c * r, s * r, z * .86), (c * r * .6 + s * .06, s * r * .6 - c * .06, z)],):
-            m.poly(q, leaf).poly(q[::-1], leaf)
+    for i in range(n):
+        frond(m, i * 2.4 + rng.uniform(-.2, .2), rng.uniform(.3, .52) * min(1.2, h), .31, rng.uniform(.62, 1.02) * h, .055, rng.choice([leaf, "paint#4f6e40", "paint#35522f"]), 3)
 
 
 def picture(m, w=.5, h=.4, z=1.5, art=None, frame=DARK, tilt=0.0):
-    """On a wall behind it, at y = 0."""
-    m.box((-w / 2, 0, z), (w / 2, .025, z + h), frame, "y")
-    a = art or rng.choice(["paint#7f8d8a", "paint#a98d63", "paint#5d6a53", "paint#b9a88b", "paint#8d5a48", "paint#4a5a6e"])
-    m.poly([(w / 2 - .04, .027, z + .04), (-w / 2 + .04, .027, z + .04), (-w / 2 + .04, .027, z + h - .04), (w / 2 - .04, .027, z + h - .04)], CREAM)
-    m.poly([(w / 2 - .09, .029, z + .09), (-w / 2 + .09, .029, z + .09), (-w / 2 + .09, .029, z + h * .55), (w / 2 - .09, .029, z + h * .72)], a)
+    """Framed, on a wall behind it, at y = 0: a landscape, a portrait, a poster or a certificate. Some hang crooked."""
+    keep = m.at; t = Matrix.Translation((0, 0, z + h / 2)) @ Matrix.Rotation(tilt or (rng.gauss(0, .06) if rng.random() < .4 else 0), 4, "Y"); m.at = keep @ t if keep is not None else t; W, H = w / 2, h / 2
+    m.box((-W, 0, -H), (W, .025, H), frame, "y"); f = lambda a, b, c, d, mat, y=.027: m.poly([(c, y, b), (a, y, b), (a, y, d), (c, y, d)], mat)
+    f(-W + .03, -H + .03, W - .03, H - .03, CREAM); k = rng.randrange(4); W -= .07; H -= .07
+    if k == 0:                                    # hills under a sky
+        f(-W, -H, W, H, rng.choice(["paint#a9bcc4", "paint#d3b78a", "paint#8fa3b3"]), .028)
+        for i, c in enumerate(rng.choice([("paint#7d8a78", "paint#5d6a4c", "paint#7a6a45"), ("paint#8a7a6a", "paint#6b5540", "paint#4a5a3a")])):
+            top = [(W - 2 * W * j / 6, .029 + i * .001, H * (.25 - .38 * i) + H * .22 * math.sin(j * 1.7 + i * 2 + w * 9)) for j in range(7)]; m.poly(top + [(-W, .029 + i * .001, -H), (W, .029 + i * .001, -H)][::1], c)
+    elif k == 1:                                  # somebody's grandfather
+        f(-W, -H, W, H, rng.choice(["paint#5a4a3a", "paint#46525a", "paint#6a5a48"]), .028); r = min(W, H) * .34
+        m.poly([(r * 1.9 * math.cos(-TAU * i / 12), .029, -H * .95 + r * 1.7 * abs(math.sin(-TAU * i / 12))) for i in range(6, 13)][::-1] if False else [(W * .8, .029, -H), (-W * .8, .029, -H), (-W * .5, .029, -H * .2), (W * .5, .029, -H * .2)], "paint#2b2826"); m.poly([(r * .8 * math.cos(-TAU * i / 10), .03, H * .22 + r * math.sin(-TAU * i / 10)) for i in range(10)], rng.choice(["paint#c39a7a", "paint#a87a5a", "paint#d0b090"])); m.poly([(r * .9 * math.cos(-math.pi * i / 6), .031, H * .22 + r * (.35 + .8 * math.sin(math.pi * i / 6))) for i in range(7)][::1], "paint#3a2c22")
+    elif k == 2:                                  # a poster with a block of type
+        f(-W, -H, W, H, rng.choice(["paint#b3402f", "paint#2f4a5f", "paint#d8b46a", "paint#4a5a44"]), .028); f(-W * .7, H * .35, W * .7, H * .75, CREAM, .029); f(-W * .5, -H * .7, W * .5, H * .1, rng.choice(INKS), .029); f(-W * .6, -H * .9, W * .3, -H * .8, CREAM, .029)
+    else:                                         # a certificate
+        f(-W, -H, W, H, "paint#ece6d2", .028)
+        for i in range(5):
+            f(-W * (.7 - .1 * (i % 3)), H * (.62 - .26 * i) - .006, W * (.7 - .1 * (i % 3)), H * (.62 - .26 * i) + .006, "paint#5a5248", .029)
+        m.poly([(W * .55 + .03 * math.cos(-TAU * i / 8), .029, -H * .6 + .03 * math.sin(-TAU * i / 8)) for i in range(8)], "paint#a8842f")
+    m.at = keep
 
 
 def sheet(m, w=.45, h=.6, z=1.5, back=WHITE, ink=(BLACK, RED), n=7):
@@ -286,7 +397,10 @@ def clock(m, z=2.3, r=.2):
 
 
 def mirror(m, w=.9, h=1.1, z=.95, frame=DARK):
-    m.box((-w / 2, 0, z), (w / 2, .04, z + h), frame, "y").poly([(w / 2 - .06, .043, z + .06), (-w / 2 + .06, .043, z + .06), (-w / 2 + .06, .043, z + h - .06), (w / 2 - .06, .043, z + h - .06)], "steel#d5dadb@0.02")
+    """The silvering is a smooth dark pane here; square.mjs lays the captured room over it."""
+    m.box((-w / 2, 0, z), (w / 2, .04, z + h), frame, "y")
+    for i in range(3):                            # a soft fade from the lit ceiling down, for when nobody lays anything over it
+        a, b = z + .05 + (h - .1) * i / 3, z + .05 + (h - .1) * (i + 1) / 3; m.poly([(w / 2 - .05, .043, a), (-w / 2 + .05, .043, a), (-w / 2 + .05, .043, b), (w / 2 - .05, .043, b)], ("paint#5a625f@0.0", "paint#727b77@0.0", "paint#8a938e@0.0")[i])
 
 
 def barber_chair(m, mat="paint#7a201d"):

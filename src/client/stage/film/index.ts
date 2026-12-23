@@ -1,0 +1,35 @@
+import type { ClientContext } from '../../core/context.ts';
+import type { Frame } from '../score.ts';
+import type { Scene } from './film.ts';
+import type { Moment, Watcher } from './moments.ts';
+import { MORNING } from './morning.ts';
+import { counted, rain } from './scenes/bus-loop.ts';
+import { wake } from './scenes/wake.ts';
+
+/** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
+export const SCENES: Record<string, Scene> = { wake, rain, counted };
+/** `{ signal: 'moment/<id>' }` stages one of these around the player. */
+export const MOMENTS: Record<string, Record<string, Moment>> = { '01-quiet-hours': MORNING };
+export { Film } from './film.ts';
+export { Moments } from './moments.ts';
+export { Touch } from './touch.ts';
+export { HOLDS, Morning, heard } from './morning.ts';
+
+/** This machine's own player, as somebody who can notice things. */
+export function watcher(ctx: ClientContext): Watcher {
+  const e = ctx.camera.position, l = ctx.local, eye: [number, number, number] = [e.x, e.y, e.z];
+  return {
+    eye, yaw: l?.yaw ?? 0, pitch: l?.pitch ?? 0,
+    clear(to) {
+      const d: [number, number, number] = [to[0] - eye[0], to[1] - eye[1], to[2] - eye[2]], far = Math.hypot(...d) || 1, hit = ctx.world.raycast(eye, [d[0] / far, d[1] / far, d[2] / far], far);
+      return !hit || hit.distance > far - 0.6;
+    },
+  };
+}
+/** Nobody has a weapon out and nobody is coming. */
+export function quiet(ctx: ClientContext, f: Frame): boolean {
+  const me = f.s.players.find((p) => p.id === ctx.transport.playerId), s = f.s.soldiers;
+  if (!me || !(me.unarmed || f.s.weaponsLowered) || f.has('horn') || me.health < 60) return false;
+  for (let i = 0; i < s.count; i++) if (!s.pose?.[i] && (s.x[i] - me.position[0]) ** 2 + (s.z[i] - me.position[2]) ** 2 < 900) return false;
+  return true;
+}

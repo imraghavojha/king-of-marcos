@@ -1,7 +1,8 @@
 """Decides which plant stands where. Reads data/geo, writes plants, trunk collision and the ground cover map.
-place.py GEO_DIR OUT_DIR [CHECK_IMAGE]"""
+place.py GEO_DIR OUT_DIR SURVEY_DIR NAIP_NPY"""
 import gzip, json, struct, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
@@ -31,63 +32,28 @@ def ground(x, z):
     i, j = u.astype(int), v.astype(int); a, b = u - i, v - j
     return (Y[j, i] * (1 - a) + Y[j, i + 1] * a) * (1 - b) + (Y[j + 1, i] * (1 - a) + Y[j + 1, i + 1] * a) * b
 
-roads, land, water, buildings = read('roads.json'), read('landuse.json'), read('water.json'), read('buildings.json')
-# Paved surfaces, buildings and water. Trees and grass both stay off these.
-im, d = canvas(); im_b, db = canvas(); im_w, dw = canvas(); im_deck, dd = canvas()
-for r in roads['roads']:
-    if r['tunnel']: continue
-    walk = {'both': 3.4, 'left': 1.8, 'right': 1.8}.get(r['sidewalk'], 0.0); w = r['width'] + 0.5 + walk
-    line = pts([(p[0], p[2]) for p in r['points']])
-    if len(line) < 2: continue
-    for q in ([d, dd] if r['bridge'] else [d]):
-        q.line(line, fill=255, width=max(1, round(w * SS)), joint='curve')
-        for x, y in line: k = w * SS / 2; q.ellipse([x - k, y - k, x + k, y + k], fill=255)
-im_p, dp = canvas()
-for l in land:
-    if l['kind'] in ('parking', 'parking_space', 'swimming_pool', 'plaza', 'bleachers', 'fountain', 'bicycle_parking', 'construction') or l['surface'] in ('paved', 'asphalt', 'concrete', 'artificial_turf', 'sand'): fill(dp, l['polygon'])
+roads, land, water, buildings, barriers = read('roads.json')['roads'], read('landuse.json'), read('water.json'), read('buildings.json'), read('barriers.json')
+SURVEY = Path(sys.argv[3]); surface = np.fromfile(SURVEY / 'surface.bin', np.uint8).reshape(H, W); canopy = np.load(SURVEY / 'canopy.npy')[:H, :W].astype(np.float32); city = json.loads((SURVEY / 'city.json').read_text())
+im, d = canvas(); im_b, db = canvas(); im_w, dw = canvas()
+for r in roads:
+    if r['tunnel'] or r['class'] in ('footway', 'steps', 'path', 'cycleway', 'rail'): continue
+    d.line(pts([(p[0], p[2]) for p in r['points']]), fill=255, width=max(1, round(r['width'] * SS)), joint='curve')
 for b in buildings:
     if not b['underground']: fill(db, b['footprint'])
 for p in water['polygons']: fill(dw, p['polygon'])
-for l in water['lines']:
-    if l['kind'] in ('stream', 'river', 'canal'): dw.line(pts([(p[0], p[2]) for p in l['points']]), fill=255, width=max(2, round(min(l['width'], 14) * SS)))
-im_g, dg = canvas(); im_wood, dwd = canvas(); im_turf, dt = canvas(); im_park, dpk = canvas()
+im_wood, dwd = canvas(); im_turf, dt = canvas(); im_g, dg = canvas()
 for l in land:
     if l['kind'] in ('grass', 'garden', 'park', 'recreation_ground', 'golf_course', 'cemetery', 'playground'): fill(dg, l['polygon'])
     if l['kind'] == 'pitch' and l['surface'] in (None, 'grass'): fill(dt, l['polygon'])
     if l['kind'] in ('wood', 'nature_reserve'): fill(dwd, l['polygon'])
-road, deck, paved, house, wet = cover(im), cover(im_deck), cover(im_p), cover(im_b), cover(im_w)
+road, house, wet = cover(im), cover(im_b), cover(im_w); wet = np.maximum(wet, (surface == 14) * 255).astype(np.uint8)
 lawn, turf, wood = cover(im_g) > 127, cover(im_turf) > 127, cover(im_wood) > 127
-river = np.zeros_like(wet)
-near_water = ndimage.distance_transform_edt(wet < 128).astype(np.float32)
-near_house = ndimage.distance_transform_edt(house < 128).astype(np.float32)
-near_road = ndimage.distance_transform_edt(road < 100).astype(np.float32)
+near_water, near_house, near_road = (nd_.astype(np.float32) for nd_ in (ndimage.distance_transform_edt(wet < 128), ndimage.distance_transform_edt(house < 128), ndimage.distance_transform_edt(road < 100)))
+paving = np.isin(surface, (8, 9, 10, 16)); at = lambda grid, x, z: grid[np.clip((np.asarray(z) - Z0).astype(int), 0, H - 1), np.clip((np.asarray(x) - X0).astype(int), 0, W - 1)]
+solid = paving | (house > 60) | (road > 60); blocked = solid | (wet > 127)
 
-# Aerial photo at 1 m, to tell driveways and yards apart.
-o = read('ortho/index.json'); photo = np.zeros((o['height'], o['width'], 3), np.uint8)
-for c in range(o['columns']):
-    for r in range(o['rows']):
-        t = np.asarray(Image.open(GEO / 'ortho' / o['pattern'].format(column=c, row=r)).convert('RGB')); photo[r * o['tileSize']:r * o['tileSize'] + t.shape[0], c * o['tileSize']:c * o['tileSize'] + t.shape[1]] = t
-photo = np.asarray(Image.fromarray(photo).resize((W, H), Image.BOX), np.float32) / 255
-R, G, B = photo[..., 0], photo[..., 1], photo[..., 2]; hi, lo = photo.max(-1), photo.min(-1); sat = (hi - lo) / (hi + 0.02)
-greyness = np.clip((0.13 - sat) / 0.05, 0, 1) * np.clip((hi - 0.42) / 0.1, 0, 1)  # bright and colourless: concrete, roofs, gravel
-greyness = ndimage.gaussian_filter(np.maximum(greyness, np.clip((hi - 0.8) / 0.08, 0, 1)), 0.7)
-
-at = lambda grid, x, z: grid[np.clip((np.asarray(z) - Z0).astype(int), 0, H - 1), np.clip((np.asarray(x) - X0).astype(int), 0, W - 1)]
-solid = np.maximum.reduce([road, house]) > 60
-tr = read('trees.json'); a = np.array([(t['x'], t['z'], t['height'], t['radius'], t['evergreen']) for t in tr], np.float64); count_in = len(a)
-pole = (a[:, 3] < 1.6) & (a[:, 2] > 9); a = a[~pole]  # thin tall lidar peaks are poles, masts and signs
-
-# Lidar gives the highest leaf, not the trunk. Where that lands on a road or roof, find the nearest open ground inside the crown.
-blocked = ndimage.binary_dilation(solid, iterations=1) | (wet > 127)
-dist, idx = ndimage.distance_transform_edt(blocked, return_indices=True)
-i, j = np.clip((a[:, 1] - Z0).astype(int), 0, H - 1), np.clip((a[:, 0] - X0).astype(int), 0, W - 1); move = dist[i, j]; hit = move > 0
-allowed = np.minimum(a[:, 3] * 0.85 + 0.8, 6.5); drop = move > allowed
-a[hit, 0], a[hit, 1] = idx[1][i, j][hit] + X0 + 0.5, idx[0][i, j][hit] + Z0 + 0.5
-a[~hit, 0] += rng.uniform(0, 1, (~hit).sum()); a[~hit, 1] += rng.uniform(0, 1, (~hit).sum())
-moved, dropped = int((hit & ~drop).sum()), int(drop.sum()); a = a[~drop]
-order = np.argsort(-a[:, 2]); a = a[order]; tree = cKDTree(a[:, :2]); gone = np.zeros(len(a), bool)  # two trunks pushed to one spot: keep the taller
-for p, q in sorted(tree.query_pairs(1.5)): gone[max(p, q)] = True
-a = a[~gone]; x, z, h, cr, ev = a.T; ev = ev > 0.5; n = len(a); y = ground(x, z)
+# Crowns come from the lidar (canopy.py), each with the way it leans out from its trunk.
+a = np.load(SURVEY / 'crowns.npy').astype(np.float64); count_in = len(a); x, z, h, cr, ox, oz, ev, over = a.T; ev = ev > 0.5; n = len(a); y = ground(x, z)
 
 # Species. A guess from place and size: the survey only says how tall, how wide and whether leaves were on in winter.
 dens = np.zeros((H, W), np.float32); np.add.at(dens, ((z - Z0).astype(int).clip(0, H - 1), (x - X0).astype(int).clip(0, W - 1)), np.pi * cr ** 2); dens = ndimage.gaussian_filter(dens, 14)
@@ -110,36 +76,54 @@ variant = np.zeros(n, np.uint8); size = np.array([(v['height'], v['radius']) for
 for s in np.unique(species.astype(str)):
     m = np.where(species == s)[0]; opts = np.array(BY[s]); ratio = np.log(h[m] / cr[m]); vr = np.log(size[opts, 0] / size[opts, 1])
     cost = np.abs(np.log(h[m])[:, None] - np.log(size[opts, 0])) * 1.2 + np.abs(ratio[:, None] - vr) * 0.6 + rng.random((len(m), len(opts))) * 0.55; variant[m] = opts[cost.argmin(1)]
-sy = np.clip(h / size[variant, 0], 0.45, 1.6); sx = np.clip(cr / size[variant, 1], sy * 0.68, sy * 1.35)
-bare = np.isin(species.astype(str), ['pecan', 'elm', 'redoak', 'cypress', 'crepe']); sx = np.where(bare, np.clip(sx, sy * 0.8, sy * 1.3), sx)
-rot = rng.random(n) * 6.28318
-rows = [np.stack([x, y, z, rot, sx, sy, rng.random(n), variant], 1)]
+sy = np.clip(h / size[variant, 0], 0.42, 1.7); wide = cr / size[variant, 1]; bare = np.isin(species.astype(str), ['pecan', 'elm', 'redoak', 'cypress', 'crepe', 'sabal'])
+# Wide old crowns stay wide. Bare trees are stretched less, because their twigs show it.
+sx = np.where(bare, np.clip(wide, sy * 0.72, sy * np.where(species.astype(str) == 'cypress', 1.2, 1.5)), np.clip(wide, sy * 0.62, sy * 2.0)); rot = rng.random(n) * 6.28318
+# How far the crown is pushed sideways at height y is lean * y * y / (y + 3): nothing at the foot, so trunks stay where they are.
+mid = 0.6 * h; reach = np.maximum(mid * mid / (mid + 3), 0.8); lean = np.stack([ox, oz], 1) / reach[:, None]; most = np.select([np.isin(species.astype(str), ['cypress', 'juniper', 'sabal']), bare], [0.06, 0.24], 0.44); lean /= np.maximum(np.hypot(*lean.T) / most, 1)[:, None]  # only oaks lean far
+rows = [np.stack([x, y, z, rot, sx, sy, rng.random(n), variant, lean[:, 0], lean[:, 1], np.zeros(n)], 1)]
 
 # Undergrowth and garden plants.
-def scatter(prob, names, scale, water_ok=False, step=1.0):
-    p = np.where((blocked | (paved > 60) | (greyness > 0.5)) & (True if not water_ok else (solid | (paved > 60))), 0, prob); m = rng.random(p.shape) < p; j, i = np.nonzero(m); k = len(i)
+def scatter(prob, names, scale):
+    p = np.where(blocked, 0, prob); m = rng.random(p.shape) < p; j, i = np.nonzero(m); k = len(i)
     px, pz = i + X0 + rng.random(k), j + Z0 + rng.random(k); v = np.array(sum([BY[q] for q in names], []))[rng.integers(0, sum(len(BY[q]) for q in names), k)]
-    s = rng.uniform(*scale, k); rows.append(np.stack([px, ground(px, pz), pz, rng.random(k) * 6.28318, s, s * rng.uniform(0.85, 1.15, k), rng.random(k), v], 1)); return k
+    s = rng.uniform(*scale, k); rows.append(np.stack([px, ground(px, pz), pz, rng.random(k) * 6.28318, s, s * rng.uniform(0.85, 1.15, k), rng.random(k), v, np.zeros(k), np.zeros(k), np.zeros(k)], 1)); return k
 up2 = lambda g: np.repeat(np.repeat(g, 8, 0), 8, 1)[:H, :W]; clump = up2(patch)
 wildmap = ((closed > 0.5) & (near_house > 12) & ~turf & (~lawn | wood)) | wood; edge = np.exp(-((closed - 0.45) / 0.15) ** 2) * (near_house > 8) * ~lawn * ~turf
 yfull = np.asarray(Image.fromarray(Y.astype(np.float32)).resize((W, H), Image.BILINEAR)); high = yfull > float(ground(540.0, -330.0)) + 14
 bank = (near_water > 0) & (near_water < 5); bed = (near_house > 0.8) & (near_house < 3.2) & (near_road > 1)
 und = {
-    'shrub': scatter(0.022 * wildmap * np.clip(0.6 + 0.6 * clump, 0.1, 2) + 0.012 * edge + 0.035 * bed * np.clip(clump, 0, 1.5), ['shrub'], (0.7, 1.35)),
+    'shrub': scatter(0.022 * wildmap * np.clip(0.6 + 0.6 * clump, 0.1, 2) + 0.012 * edge, ['shrub'], (0.7, 1.35)),
     'thicket': scatter(0.026 * wildmap * np.clip(0.7 - 0.5 * clump, 0.1, 2) + 0.012 * edge, ['thicket'], (0.7, 1.4)),
-    'pear': scatter(0.0030 * edge * high + 0.0012 * wildmap * high + 0.0004 * bed, ['pear'], (0.7, 1.4)),
-    'agave': scatter(0.0022 * bed, ['agave'], (0.7, 1.15)), 'yucca': scatter(0.0045 * bed + 0.0009 * edge * high, ['yucca'], (0.8, 1.25)),
-    'bunch': scatter(0.018 * bed * np.clip(clump, 0, 1) + 0.030 * edge * (closed < 0.45) + 0.05 * bank, ['bunchgrass'], (0.7, 1.4)),
+    'pear': scatter(0.0030 * edge * high + 0.0012 * wildmap * high, ['pear'], (0.7, 1.4)), 'yucca': scatter(0.0009 * edge * high, ['yucca'], (0.8, 1.25)),
+    'bunch': scatter(0.030 * edge * (closed < 0.45) + 0.05 * bank, ['bunchgrass'], (0.7, 1.4)),
     'cane': scatter(0.10 * bank * (clump > 0.55) + 0.02 * ((near_water < 9) & (clump > 1.0)) * (near_water > 0), ['cane'], (0.75, 1.25)),
 }
-c = np.where((species == 'cypress') & (nw < 8))[0]; kx, kz = x[c] + rng.normal(0, 1.4, len(c)), z[c] + rng.normal(0, 1.4, len(c)); ok = ~at(solid, kx, kz); c, kx, kz = c[ok], kx[ok], kz[ok]; und['knees'] = len(c)
-rows.append(np.stack([kx, ground(kx, kz), kz, rng.random(len(c)) * 6.28, np.full(len(c), 1.0), rng.uniform(0.6, 1.3, len(c)), rng.random(len(c)), np.full(len(c), BY['knees'][0])], 1))
+c = np.where((species == 'cypress') & (nw < 8))[0]; kx, kz = x[c] + rng.normal(0, 1.4, len(c)), z[c] + rng.normal(0, 1.4, len(c)); ok = ~at(solid, kx, kz); c, kx, kz = c[ok], kx[ok], kz[ok]; und['knees'] = len(c); o = np.zeros(len(c))
+rows.append(np.stack([kx, ground(kx, kz), kz, rng.random(len(c)) * 6.28, o + 1, rng.uniform(0.6, 1.3, len(c)), rng.random(len(c)), o + BY['knees'][0], o, o, o], 1))
 
-everything = np.concatenate(rows).astype('<f4'); trees = n
+# Lots, gardens and the lowest layer.
+from yards import Yards
+naip = np.load(sys.argv[4], mmap_mode='r'); v_, u_ = np.minimum((np.arange(H) / 0.6).astype(int), naip.shape[1] - 1), np.minimum((np.arange(W) / 0.6).astype(int), naip.shape[2] - 1); red, infra = (np.asarray(naip[k])[v_[:, None], u_].astype(np.float32) for k in (0, 3))
+def current(px, pz):  # the same bend the water shader uses at Sewell; elsewhere the river runs roughly south-east
+    if 360 < px < 512 and 20 < pz < 195: g = 0.13 - 1.29 * max(0, min(1, (pz - 103) / 26, (161 - pz) / 20)); return np.sin(g), np.cos(g)
+    return 0.55, 0.83
+yard = Yards(W, H, X0, Z0, BY, rng, surface, canopy, buildings, roads, water, city, barriers, (red, infra), yfull); extra_fences = json.loads((SURVEY / 'fences.json').read_text()) if (SURVEY / 'fences.json').exists() else []
+for step in (yard.gardens, yard.margins, lambda: yard.fences([(q['points'], q['kind']) for q in extra_fences]), yard.kerbs, yard.soils, yard.cracks, yard.roof_leaves, lambda: yard.banks(current)): step()
+# The round pansy bed on Old Main's west plaza: a plant on each of the 230 spots the plaza model marks.
+for i in range(230):
+    t, r = i * 2.39996, 4.1 * np.sqrt(i / 230); u, w = r * np.cos(t), r * np.sin(t); cy, sn = np.cos(0.1309), np.sin(0.1309); yard.put('pansy', -53.0 + u * cy - w * sn, -6.0 - u * sn - w * cy, (1.45, 1.7), flag=4, pick=0 if (i * 7) % 9 % 4 in (0, 1, 2) else 1)
+low, roofs = yard.table(); base = sum(len(q) for q in rows); rows.append(low); und['yards'] = len(low); names_ = [v['name'] for v in plants]
+und['by kind'] = {names_[k]: int(c) for k, c in zip(*np.unique(low[:, 7].astype(int), return_counts=True))}
+
+everything = np.concatenate(rows); trees = n; tag = np.full((len(everything), 2), -1.0)
+for k, b, p in roofs: tag[base + k] = b, p
+everything = np.concatenate([everything, tag], 1).astype('<f4')
 # Sort by 32 m cell inside each group so nearby plants sit together in memory.
 key = lambda r: ((r[:, 2] - Z0) // 32).astype(int) * 1000 + ((r[:, 0] - X0) // 32).astype(int)
 everything = np.concatenate([everything[:trees][np.argsort(key(everything[:trees]), kind='stable')], everything[trees:][np.argsort(key(everything[trees:]), kind='stable')]])
-(OUT / 'instances.bin').write_bytes(gzip.compress(struct.pack('<4I', 0x50474556, len(everything), trees, 8) + everything.tobytes(), 6))
+np.save(SURVEY / 'plants.npy', everything); (SURVEY / 'plants.json').write_text(json.dumps({'trees': trees}))  # settle.mjs turns this into instances.bin
+everything.tofile(SURVEY / 'plants.f32')
 
 # Trunks for the simulation: upright cylinders. See trunks.ts.
 trunk = np.array([v['trunk'] for v in plants])[everything[:trees, 7].astype(int)] * everything[:trees, 4]
@@ -149,19 +133,13 @@ t = everything[:trees]; col = np.stack([t[:, 0], t[:, 1], t[:, 2], trunk, t[:, 5
 (OUT / 'trunks.bin').write_bytes(struct.pack('<4I', 0x54474556, trees, 6, 0) + col.tobytes())
 
 # Ground cover: 5 bits of density, 3 bits of kind. 1 lawn, 2 rough grass, 3 leaf litter under trees, 4 lush river bank, 5 mown sports turf.
-kind = np.full((H, W), 2, np.uint8); yard = near_house < 30; kind[yard | lawn] = 1; kind[(closed > 0.62) & ~lawn & (near_house > 7)] = 3; kind[wood & (closed > 0.4)] = 3
-kind[(near_water < 4) & (near_water > 0)] = 4; kind[turf] = 5
-free = 1 - np.maximum.reduce([road, house, wet, paved]).astype(np.float32) / 255
-dens_g = free * (1 - np.where(closed > 0.5, 0, greyness)) * np.clip(0.82 + 0.16 * clump, 0.4, 1); dens_g = np.where(kind == 3, dens_g * 0.8, dens_g); dens_g[dens_g < 0.12] = 0
+# A second layer says how each square metre is kept: 2 bits of height (0 worn bare, 1 mown, 2 long, 3 never mown), 3 bits of green, 3 bits of tone.
+kind = np.full((H, W), 2, np.uint8); kept = (yard.lot > 0) | lawn | yard.campus | (near_house < 24); kind[kept] = 1; kind[(yard.mowmap == 3) & (yard.lot > 0)] = 2; under = canopy > 20
+kind[(under & (closed > 0.55) & ~lawn & (yard.lot == 0) & (near_house > 7)) | (wood & under)] = 3; kind[(near_water < 4) & (near_water > 0)] = 4; kind[turf] = 5
+soil = np.isin(surface, (3, 4, 6)); dens_g = np.where(yard.soft & (house < 60), 1.0, 0.0) * np.where(soil, 0.35, 1) * np.where(yard.mowmap == 0, 0.16, 1) * np.clip(0.84 + 0.16 * clump, 0.45, 1); dens_g = np.where(kind == 3, dens_g * 0.8, dens_g)
 packed = (np.round(dens_g * 31).astype(np.uint8) << 3) | np.where(dens_g > 0, kind, 0).astype(np.uint8)
-(OUT / 'cover.bin').write_bytes(gzip.compress(struct.pack('<4I', 0x43474556, W, H, 1) + struct.pack('<2f', X0, Z0) + packed.tobytes(), 6))
+(OUT / 'cover.bin').write_bytes(gzip.compress(struct.pack('<4I', 0x43474556, W, H, 2) + struct.pack('<2f', X0, Z0) + packed.tobytes() + yard.yard.tobytes(), 6))
 
 on_road = int((at(road, x, z) > 100).sum()); in_house = int((at(house, x, z) > 100).sum())
-report = {'surveyed': count_in, 'poles removed': int(pole.sum()), 'moved off roads and roofs': moved, 'dropped': dropped, 'merged': int(gone.sum()), 'trees': trees, 'trunks on roads': on_road, 'trunks in buildings': in_house,
-          'species': {s: int((species == s).sum()) for s in np.unique(species.astype(str))}, 'undergrowth': und, 'total': len(everything)}
+report = {'crowns': count_in, 'trees': trees, 'trunks on roads': on_road, 'trunks in buildings': in_house, 'species': {s: int((species == s).sum()) for s in np.unique(species.astype(str))}, 'undergrowth': und, 'total': len(everything)}
 (OUT / 'placement.json').write_text(json.dumps(report, indent=1)); print(json.dumps(report))
-if len(sys.argv) > 3:
-    pic = (photo * 200).astype(np.uint8); tint = np.array([[0, 0, 0], [120, 220, 90], [220, 200, 90], [170, 110, 60], [60, 220, 200], [80, 255, 80]])[np.where(dens_g > 0, kind, 0)]; pic = np.where(tint.any(-1, keepdims=True), pic * 0.65 + tint * 0.35, pic).astype(np.uint8)
-    im = Image.fromarray(pic); d = ImageDraw.Draw(im); colour = {'liveoak': '#0f0', 'juniper': '#084', 'cypress': '#f60', 'pecan': '#ccc', 'elm': '#fff', 'redoak': '#f22', 'crepe': '#f0f', 'sabal': '#0ff'}
-    for a0, b0, s in zip(x, z, species): d.point((a0 - X0, b0 - Z0), fill=colour[s])
-    im.save(sys.argv[3])

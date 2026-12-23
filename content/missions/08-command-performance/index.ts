@@ -1,87 +1,140 @@
-import type { Action, Mission } from '../../../src/sim/mission.ts';
-import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
+import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, bars, building, seats, start, traps } from './places.ts';
+import { along, cast, evening, freed, hits, rigs, stopped, ties } from './show.ts';
+import { stagePoint } from './machines.ts';
 import { lines } from './lines.ts';
-import { act, perform } from './staging.ts';
 
-const drop = (n: number): Action[] => [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)];
-const herald = (at: string): Action => ({ boss: 'herald', role: 'foot', at });
+// A theatre on an island, and a play about how you died. Get the four off the stage and across the water, any way you like.
+// See PLAN.md and plan.png. The evening itself is in show.ts.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+const enable = (setProp: string, active = true): Action => ({ setProp, active });
+/** Runs the evening in whatever act this is. A beat's condition is asked every tick, so this one never comes true. */
+const always = { id: 'evening', when: (c: C) => (evening(c), false), actions: [] };
+const outOfDoors = (c: C) => c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
+/** Off the island, by any bridge or by water, with the last of the four close by. */
+const across = (c: C) => {
+  const four = along(c).filter((h) => h.mode === 'follow' || h.mode === 'carry');
+  return four.length === cast.length && four.every((h) => Math.hypot(h.position[0] - 147, h.position[2] - 259.5) > 50 && c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - h.position[0], p.position[2] - h.position[2]) < 16));
+};
+const aboard = (c: C) => {
+  const bus = c.vehicle('bus');
+  return !!bus && across(c) && along(c).every((h) => Math.hypot(h.position[0] - bus.position[0], h.position[2] - bus.position[2]) < 11);
+};
+
+const household: Encounter[] = [
+  { id: 'ushers', contingent: 'household', units: ['manAtArms', 'levy', 'levy', 'spearman'] },
+  { id: 'watch', contingent: 'household', units: ['sergeant', 'spearman', 'spearman', 'crossbowman'] },
+  { id: 'stagehands', contingent: 'guild', units: ['engineer', 'hookman', 'levy', 'levy'] },
+  { id: 'devout', contingent: 'pilgrims', units: ['penitent', 'levy', 'penitent'] },
+];
+const chase: Encounter[] = [
+  ...household,
+  { id: 'riders', contingent: 'orsola', units: ['cavalry', 'cavalry'] },
+  { id: 'hounds', contingent: 'orsola', units: ['dog', 'dog', 'spearman'] },
+  { id: 'guard', contingent: 'household', units: ['knight', 'manAtArms', 'manAtArms', 'drummer'] },
+];
 
 export default {
-  id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas,
+  id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas, objectives: [],
   setup: [
-    { weather: 'clear', hour: 17.6 },
-    ...seats.map((at): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'audience', yaw: 0.145, fixed: true } })),
+    { weather: 'clear', hour: 17.9 },
+    { vehicle: 'bus', at: [163, -36.2, 325.5], yaw: 1.7, tag: 'bus' },
+    ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
-    { spawn: { at: 'westDoor', unit: 'manAtArms', count: 2, pose: 'guard', group: 'ushers', fixed: true } },
-    { spawn: { at: 'shop', unit: 'engineer', count: 3, pose: 'work', group: 'carpenters', fixed: true } },
-    { spawn: { at: 'dressingA', unit: 'levy', count: 3, pose: 'work', group: 'players', fixed: true } },
-    ...['fly/0', 'fly/1', 'fly/2', 'lever', 'weight'].map((id) => enable(id, false)),
+    ...cast.map((person): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: 'dressingB' })),
+    { person: 'driver', kind: 'neighbour', at: [161.5, -36.2, 322.8] },
+    enable('weight', false), enable('spot', false),
+    { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
+    { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
   props: [
-    { id: 'fly/2', at: 'bar2', via: 'shot', radius: 1.2, actions: drop(2) },
-    { id: 'fly/0', at: 'bar0', via: 'shot', radius: 1.2, phase: 'act/one', bossIn: 'under0', actions: [...drop(0), { advanceBoss: true }] },
-    // Not targets. They carry the light and the falling weight to the client.
-    { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, phase: 'act/two', repeat: true, actions: [] },
+    // Everything that hangs, turns, drops or opens. All of it works from the first minute.
+    ...[0, 1, 2].map((n) => ({ id: 'fly/' + n, at: 'bar' + n, via: 'shot' as const, radius: 1.2, actions: [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)] })),
+    { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/swing', false)] },
+    { id: 'rig/deck', at: 'crank', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/deck', false)] },
+    { id: 'rig/weight', at: 'weightRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/weight', false)] },
+    { id: 'lever', at: 'lever', via: 'use', radius: 2.6, actions: [{ collapse: building, panels: [traps[1]] }, cue('trap/open')] },
+    ...ties.map((id, i) => ({ id, at: stagePoint(4 * (i - 1), 3, 5), via: 'shot' as const, radius: 0.55, actions: [cue('tie/cut')] })),
+    { id: 'board', at: 'dimmer', via: 'use', radius: 2.4, actions: [cue('booth/dark')] },
+    { id: 'coats', at: 'dressingA', via: 'use', radius: 2.4, actions: [cue('part/coats'), lines.coats] },
+    // Not targets. They carry the light, the falling weight and the middle of the play to the client.
+    { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
-    { id: 'lever', at: 'lever', via: 'use', radius: 2.6, phase: 'act/three', bossIn: 'overTrap', actions: [{ collapse: building, panels: [traps[1]] }, cue('trap/open'), { advanceBoss: true }] },
-    { id: 'fly/1', at: 'bar1', via: 'shot', radius: 1.2, phase: 'act/three', bossIn: 'under1', actions: [...drop(1), { advanceBoss: true }] },
   ],
-  objectives: [
+  acts: [
     {
-      id: 'Find a way in', kind: 'script', area: 'westDoor', start: [cue('bridge/torches')],
-      triggers: [
-        { enter: 'westDoor', actions: [{ goto: 'Get past the ushers' }] },
-        { enter: 'northDoor', actions: [{ goto: 'Go through the workshop' }] },
-        { enter: 'southDoor', actions: [{ goto: 'Go through the dressing rooms' }] },
+      id: 'queue', goal: 'The theatre', region: ['pond'], beacon: 'wings', quiet: true,
+      arrive: [cue('film/playbill'), cue('play/drum')],
+      population: [
+        { id: 'guests', kind: 'patrol', groups: 2, at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'westDoor'] },
+        { id: 'ushersWest', kind: 'guard', at: areas.westDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: 1.4 },
+        { id: 'ushersNorth', kind: 'guard', at: areas.northDoor.center, count: 2, units: ['levy', 'spearman'], yaw: 0 },
+        { id: 'ushersSouth', kind: 'stragglers', at: areas.southDoor.center, count: 2, units: ['levy'], yaw: Math.PI },
+        { id: 'ushersEast', kind: 'guard', at: areas.eastDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: -1.6 },
+        { id: 'camp', kind: 'camp', at: 'northBank', count: [5, 7, 9, 10] },
+        { id: 'mounts', kind: 'horses', at: [126, -35.8, 192], count: 2 },
+        { id: 'carters', kind: 'camp', at: 'eastBank', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'porter', 'levy'], pose: 'work' },
+        { id: 'fishers', kind: 'stragglers', at: [118, -35.7, 316], count: 2, units: ['levy'] },
+        { id: 'round', kind: 'patrol', groups: 2, count: [3, 4, 4, 5], route: ['southBank', 'eastBank', 'northBank', 'westBank'], units: ['sergeant', 'spearman', 'levy'] },
       ],
+      beats: [
+        always,
+        { id: 'bill', when: (c) => !!c.near([94, -34.6, 267.6], 5), actions: [cue('moment/playbill'), lines.bill] },
+        { id: 'laugh', gap: 5, when: (c) => c.elapsed > 14, actions: [cue('house/laugh'), lines.laugh] },
+        { id: 'raised', when: (c) => c.seen || c.noise > 30, actions: [{ director: true }] },
+      ],
+      pressure: { limit: 8, rest: [25, 40], mix: household },
+      nudge: () => [cue('house/laugh'), lines.idleOutside],
+      done: (c) => c.inside('theatre'),
     },
-    passage('Get past the ushers', 'gantryWest', 22, 'Climb above the stage', [{ group: 'ushers', pose: 'join' }, men('boxOffice', 'crossbowman')], [after(10, men('lobby', 'levy', 4, false))]),
-    passage('Go through the workshop', 'dockWest', 22, 'Climb above the stage', [{ group: 'carpenters', pose: 'join' }, cue('shop/saw')], [after(10, men('northDoor', 'levy', 4, false))]),
-    passage('Go through the dressing rooms', 'dressingA', 22, 'Climb above the stage', [{ group: 'players', pose: 'join' }, cue('dressing/costumes')], [after(10, men('studio', 'penitent', 2, false))]),
-    { id: 'Climb above the stage', kind: 'reach', area: 'balcony', start: [cue('play/drum'), { reward: 'heal', at: 'gantryWest' }] },
-    // No marker and nothing to do but watch. A shot starts the second half early.
     {
-      id: 'Watch the play', kind: 'script', checkpoint: true, phases: [{ id: 'play' }], start: [cue('house/hush')],
-      triggers: [
-        after(4, lines.one), after(12, cue('play/truck')), after(18, lines.two), after(24, lines.us), after(30, cue('play/deaths'), lines.three), after(37, cue('house/laugh')),
-        after(46, { goto: 'Survive the first act' }), { noise: 30, actions: [{ goto: 'Survive the first act' }] },
+      id: 'play', goal: 'The four on stage', region: ['pond'], beacon: (c) => along(c)[0]?.position ?? null, quiet: true,
+      population: [
+        { id: 'lobby', kind: 'guard', at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
+        { id: 'carpenters', kind: 'stragglers', at: areas.shop.center, count: 3, units: ['engineer'], pose: 'sit' },
+        { id: 'wardrobe', kind: 'stragglers', at: areas.dressingB.center, count: 1, units: ['levy'], pose: 'work' },
+        { id: 'lampCrew', kind: 'guard', at: areas.booth.center, count: 2, units: ['engineer', 'levy'], pose: 'work' },
+        { id: 'wings', kind: 'guard', at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
+        { id: 'props', kind: 'stragglers', at: areas.dockEast.center, count: 2, units: ['levy', 'drummer'] },
+        { id: 'studio', kind: 'camp', at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
       ],
+      beats: [
+        always,
+        { id: 'us', when: (c) => !!c.looks([146.4, -32.6, 258], 26), actions: [cue('moment/play'), lines.us] },
+        { id: 'laugh', gap: 6, once: false, when: (c) => !stopped(c) && ((c.tick / 30) % 41) < 1, actions: [cue('house/laugh')] },
+        { id: 'lever', when: (c) => !!c.near('lever', 3) && !stopped(c), actions: [lines.trapdoor] },
+      ],
+      pressure: { limit: 12, rest: [20, 35], mix: household },
+      nudge: () => [lines.idlePlay],
+      done: freed,
     },
-    passage('Survive the first act', 'lectern', 70, 'Search under the stage', [
-      lines.begin, cue('lamps/find'), herald('booth'), { group: 'herald', pose: 'guard' }, men('wingL', 'manAtArms', 2, false), men('wingR', 'sergeant'),
-      // Whoever was working by the doors the party did not use comes running now.
-      ...['ushers', 'carpenters', 'players'].map((group): Action => ({ group, pose: 'join' })), { reward: 'ammo', at: 'wingL' }, enable('fly/2'),
-    ], [
-      after(12, men('dockWest', 'levy', 4, false), men('dockEast', 'drummer')), after(18, lines.bars), after(28, men('catwalkEast', 'crossbowman', 1, false)), after(42, men('dockEast', 'spearman', 3, false)), after(58, men('wingR', 'levy', 3, false)),
-    ], { checkpoint: true }),
-    passage('Search under the stage', 'pit', 54, 'Clear the scene dock', [cue('pit/footsteps'), { reward: 'heal', at: 'pit' }], [after(12, cue('pit/dust')), after(20, men('dockWest', 'hookman', 1, false), men('dockEast', 'levy', 3, false))]),
-    passage('Clear the scene dock', 'shop', 52, 'Sit out the interval', [cue('dock/doors'), { reward: 'heal', at: 'shop' }, men('shop', 'hornblower'), men('northDoor', 'manAtArms', 2, false)], [
-      after(18, men('dockWest', 'penitent', 3, false)), after(36, men('northDoor', 'crossbowman', 1, false)),
-    ]),
-    passage('Sit out the interval', 'dressingA', 38, 'Cut the actors loose', [cue('interval/bell'), { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'dressingB' }, { reward: 'poleaxe', at: 'dressingB' }], [
-      after(12, cue('interval/masks')), after(24, cue('house/restless')), after(33, lines.scene),
-    ], { checkpoint: true }),
-    // The four on stage were never soldiers. Neighbours were given our coats and told to lose.
-    { id: 'Cut the actors loose', kind: 'interact', area: 'dressingB', start: [{ person: 'actor', kind: 'neighbour', at: 'dressingB', hideAt: 'dressingA' }, cue('actors/coats')], finish: [lines.actors, cue('actors/rope'), { person: 'actor', mode: 'hide' }] },
-    // The house is waiting for its second half. Go on in the actors' place and play the marks from the first one.
-    { id: 'Go on for them', kind: 'reach', area: 'wingR', checkpoint: true, start: [lines.coats, { weaponsLowered: true }, cue('part/coats'), { reward: 'ammo', at: 'wingR' }, { spawn: { at: 'dockWest', unit: 'manAtArms', pose: 'guard', group: 'stagehands', fixed: true } }] },
-    { id: 'Play the part', kind: 'script', area: 'wingL', update: act, start: [cue('part/lights'), { target: null }, herald('lectern'), { group: 'herald', pose: 'talk' }] },
     {
-      id: 'Bring him under the scenery', kind: 'boss', area: 'lectern', checkpoint: true,
-      start: [{ weaponsLowered: false }, { group: 'stagehands', pose: 'join' }, herald('lectern'), { group: 'herald', pose: 'talk' }, { reward: 'heal', at: 'dockWest' }],
-      update: perform,
-      phases: [
-        { id: 'act/one', enter: [men('dockEast', 'manAtArms', 2, false)], blocked: [cue('herald/parry')], finish: [cue('trap/exit')] },
-        { id: 'act/two', enter: [cue('deck/turn'), lines.weights, men('dockWest', 'manAtArms', 1, false), men('dockEast', 'levy', 2, false), { reward: 'heal', at: 'wingR' }, { reward: 'ammo', at: 'wingL' }], blocked: [cue('herald/parry')], finish: [cue('deck/throw'), { setProp: 'weight', active: false }] },
-        { id: 'act/three', enter: [cue('house/stand'), men('dockWest', 'knight'), { reward: 'heal', at: 'wingL' }], blocked: [cue('herald/parry')], finish: [cue('curtain/fall'), { group: 'audience', pose: 'flee' }] },
+      id: 'herald', goal: 'Silence the Herald', region: ['pond'],
+      beacon: (c) => { const g = c.boss('herald'); return g?.health ? 'wings' : null; },
+      arrive: [{ reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
+      beats: [
+        always,
+        { id: 'fire', when: (c) => hits(c) > 1, actions: [cue('house/torches')] },
+        { id: 'bus', gap: 4, when: (c) => outOfDoors(c), actions: [cue('bus/horn'), lines.bus] },
       ],
+      pressure: { limit: 13, rest: [18, 30], mix: household },
+      nudge: () => [lines.idleHerald],
+      done: (c) => !c.boss('herald')?.health,
     },
-    { id: 'Read the last page', kind: 'interact', area: 'lectern', start: [cue('house/empty'), { alert: false }], finish: [lines.last, cue('script/page')] },
-    // They come for the four witnesses last.
-    passage('Hold the dressing rooms', 'dressingB', 62, 'See the actors out', [{ person: 'actor', mode: 'hide' }, { reward: 'heal', at: 'dressingB' }, men('studio', 'manAtArms', 2, false), { reward: 'ammo', at: 'dressingB' }], [
-      after(16, men('studio', 'netter'), men('southDoor', 'levy', 4, false)), after(36, men('dressingA', 'penitent', 2, false)),
-    ], { checkpoint: true }),
-    passage('See the actors out', 'westDoor', 30, 'complete', [cue('bridge/capes'), { person: 'actor', mode: 'follow' }], [after(18, cue('bridge/coats'))]),
+    {
+      id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: (c) => c.vehicle('bus')?.position ?? 'busStop',
+      arrive: [cue('bus/horn'), lines.bus, cue('moment/fire'), { director: true }],
+      pressure: { limit: 15, rest: [12, 22], mix: chase },
+      beats: [
+        always,
+        { id: 'riders', when: (c) => outOfDoors(c), actions: [{ send: ['cavalry', 'cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
+        { id: 'wait', when: (c) => { c.counters['bank/wait'] = across(c) ? (c.counters['bank/wait'] ?? 0) + 1 : 0; return false; }, actions: [] },
+        // The bus comes to whichever bank they reach.
+        { id: 'round', once: false, gap: 8, when: (c) => across(c) && !aboard(c), actions: [cue('bus/comes')] },
+      ],
+      nudge: () => [cue('bus/horn'), lines.idleBridge],
+      done: (c) => aboard(c) || (c.counters['bank/wait'] ?? 0) > 30 * 14,
+    },
   ],
 } satisfies Mission;

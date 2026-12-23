@@ -415,7 +415,7 @@ def torso_piece(offset, arm=0.62, neck=1.50, low=1.01, sub=1, ease=6, over=False
     return v + n * np.asarray(off)[..., None] if np.ndim(off) else v + n * off, f, w, v, n
 
 
-def skirt(top, hem, lo, hi, seg=96, rows=22, grow=0.06, slits=(), frames=30, pleats=9, folds=13, stiff=5, mass=0.3, **k):
+def skirt(top, hem, lo, hi, seg=184, rows=24, grow=0.06, slits=(), frames=30, pleats=9, folds=13, stiff=5, mass=0.3, **k):
     """Cloth from the belt to the hem, simulated and then held between two layer offsets so nothing underneath can poke out."""
     angles = np.linspace(-180, 180, seg, endpoint=False); a = np.radians(angles); pts = []
     for t in np.linspace(0, 1, rows):
@@ -441,7 +441,7 @@ def skirt(top, hem, lo, hi, seg=96, rows=22, grow=0.06, slits=(), frames=30, ple
     pin = smooth(top - 0.09, top - 0.03, v[:, 1])
     v = drape(v, f, pin=pin, grow=grow, frames=frames, gap=0.006, stiff=stiff, bend=0.25, mass=mass)
     v = relax(v, f, 1, 0.4, pin)
-    v = fold_rows(v, rows, seg, lo, hi, folds, seed=int(abs(hem) * 1000) + folds, sim=0.45)
+    v = fold_rows(v, rows, seg, lo, hi, folds, seed=int(abs(hem) * 1000) + folds, sim=0.25)
     for (qi, j), i in dup.items():
         gap = 0.012 * (qi - start) / (rows - start); s0 = v[idx(qi, j)].copy(); side = unit(np.cross([0, 1, 0], (s0 - [0, s0[1], -0.02]))); v[i] = s0 + side * gap * 0.5; v[idx(qi, j)] = s0 - side * gap * 0.5
     w = skirt_weights(v, top, hem)
@@ -474,6 +474,10 @@ def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.4
         out = drape(v, f, pin=edge, grow=grow, frames=20, gap=max(lo - 0.004, 0.004), stiff=stiff, bend=0.3, mass=mass)
         d = ((v - base) * n).sum(1) - (lo + hi) / 2
         v = clamp_normal(out, base, n, lo + d, hi + d)
+    if mat in ("linen", "wool", "mail"):
+        # Cloth pulled up through the belt hangs over it, and the belt bites in below.
+        a = np.arctan2(v[:, 0], -(v[:, 2] + 0.03)); soft_ = 0.75 + 0.25 * np.sin(a * 7 + 1) + 0.2 * np.sin(a * 13); v = v + n * ((0.017 if mat != "mail" else 0.01) * np.exp(-((v[:, 1] - 1.088) / 0.027) ** 2) * soft_)[:, None]
+        v[:, 1] -= 0.012 * np.exp(-((v[:, 1] - 1.088) / 0.03) ** 2) * soft_
     p.add(with_seams(v, f, w, mat=mat, slot=slot, arms=arms, sharp=sharp))
 
 
@@ -516,14 +520,14 @@ def belt(p, y=1.02, offset=0.045, width=0.022, tongue=True, slot="leather", buck
 
 @part
 def body_tunic(p):
-    garment(p, 0.009, 0.02, (0.012, 0.012), (0.02, 0.05), "linen", "cloth", 0.60, grow=0.12)
+    garment(p, 0.009, 0.02, (0.012, 0.006), (0.02, 0.044), "linen", "cloth", 0.60, grow=0.12)
     p.add(collar(1.487, 0.0, 0.006, mat="linen", slot="cloth"))
     belt(p, 1.03, 0.022, 0.015, buckle="iron")
 
 
 @part
 def body_gambeson(p):
-    garment(p, 0.022, 0.027, (0.022, 0.022), (0.028, 0.04), "quilt", "cloth", 0.66, grow=0.03, stiff=16, slits=(0,), pleats=7, mass=0.5)
+    garment(p, 0.022, 0.027, (0.022, 0.018), (0.028, 0.032), "quilt", "cloth", 0.66, grow=0.03, stiff=16, slits=(0,), pleats=7, mass=0.5)
     p.add(collar(1.50, 0.004, 0.014, mat="quilt", slot="cloth"))
     ys = np.linspace(1.42, 1.08, 7)
     for y in ys:
@@ -534,14 +538,14 @@ def body_gambeson(p):
 
 @part
 def body_mail(p):
-    garment(p, 0.026, 0.032, (0.026, 0.026), (0.032, 0.05), "mail", "metal", 0.57, grow=0.035, stiff=9, slits=(0, 180), mass=0.9)
+    garment(p, 0.026, 0.032, (0.026, 0.014), (0.032, 0.038), "mail", "metal", 0.57, grow=0.035, stiff=9, slits=(0, 180), mass=0.9)
     p.add(collar(1.497, 0.004, 0.008, mat="mail", slot="metal"))
     belt(p, 1.03, 0.037)
 
 
 @part
 def body_robe(p):
-    garment(p, 0.018, 0.028, (0.022, 0.02), (0.03, 0.07), "wool", "under", 0.13, grow=0.1, frames=36, pleats=8)
+    garment(p, 0.018, 0.028, (0.022, 0.006), (0.03, 0.068), "wool", "under", 0.13, grow=0.1, frames=36, pleats=8)
     p.add(collar(1.49, 0.002, 0.01, mat="wool", slot="under"))
     q = over_body(trunk, [1.04], np.linspace(0, 360, 40, endpoint=False), TORSO, 0.036, 0)[0]
     c = tube(q, 0.009, 8, closed=True, mat="rope", slot="rope"); p.add(c.bind("pelvis"))
@@ -740,15 +744,30 @@ def skin_chunk(orig_faces, verts=None, **k):
 
 @part
 def hands_leather(p):
-    v, f, w, *_ = hand_mesh(0, cuff=0.2)
-    n = normals(v, f); g = np.sin(v[:, 0] * 160) * np.sin(v[:, 1] * 170 + v[:, 2] * 120)
-    v = v + n * (0.0032 + 0.0008 * g)[:, None]
-    p.add(with_seams(v, f, w, mat="leather", slot="leather", sharp=80))
-    out = []
-    P = over_body(limb("forearmR", "handR"), np.linspace(0.98, 0.52, 7), np.linspace(0, 360, 24, endpoint=False), ["forearmR", "handR"], lambda t, a: 0.012 + 0.03 * smooth(0.95, 0.52, t), 2)
-    c = thick(outward(grid(P, close=True, **LEATHER), P.mean((0, 1))), 0.003); c.w = nearest_weights(c.v, only=["forearmR", "handR"]); out += [c]
-    e = tube(P[-1], 0.0035, 6, closed=True, **LEATHER); e.bind("forearmR"); out.append(e)
-    p.add(both(out))
+    """Working gloves: each finger its own, seams down the sides, creases where they bend, three stitched ridges on the back."""
+    v, f, w, use, _ = hand_mesh(0, cuff=0.2); n = normals(v, f); fing = H["finger"][use]; v0 = v.copy(); out = v + n * 0.0026
+    for s, S in enumerate("LR"):
+        side = (v0[:, 0] < 0) == (S == "L"); ax = unit(J["index" + S] - J["pinky" + S]); fwd = unit(J["fingA" + S] - J["hand" + S]); back = np.cross(fwd, ax); back = back if back[1] > 0 else -back
+        for k in range(1, 5):
+            for j in (0, 1):
+                q = KNUCKLES[s, k - 1, j]; d = v0 - q; near = side & (fing == k) if j else side; along = d @ unit(KNUCKLES[s, k - 1, 1] - KNUCKLES[s, k - 1, 0]); r = np.linalg.norm(d, axis=1); under = d @ -back; m = near & (r < 0.022)
+                out[m] += n[m] * (-0.0016 * np.exp(-(along[m] / 0.0026) ** 2) * (under[m] > -0.002) + 0.0011 * np.exp(-((along[m] - 0.0055) / 0.003) ** 2) + 0.0014 * np.exp(-(r[m] / 0.007) ** 2) * (under[m] < 0))[:, None]
+        wr = v0 - J["hand" + S]; along = wr @ fwd; m = side & (np.abs(along) < 0.05); out[m] += n[m] * (0.0016 * np.sin(along[m] * 420 + 2 * np.sin((v0[m] @ ax) * 60)) * np.exp(-((along[m] + 0.004) / 0.024) ** 2))[:, None]
+    c = with_seams(out, f, w, mat="leather", slot="leather", sharp=62); c.wear = 0.5 * np.exp(-(np.min([np.linalg.norm(c.v - KNUCKLES[s, k, 0], axis=1) for s in (0, 1) for k in range(4)], 0) / 0.011) ** 2); p.add(c)
+    seams = []
+    for S, s in (("R", 1),):
+        ax = unit(J["indexR"] - J["pinkyR"]); fwd = unit(J["fingAR"] - J["handR"]); back = np.cross(fwd, ax); back = back if back[1] > 0 else -back; tree = make_bvh(out, f)
+        for x in (-0.017, 0.0, 0.017):
+            pts = []
+            for t in np.linspace(0.18, 0.86, 9):
+                o = lerp(J["handR"], J["fingAR"], t) + ax * x * (0.75 + 0.3 * t); h = tree.ray_cast(Vector(o + back * 0.08), Vector(-back), 0.12)
+                if h[0] is not None:
+                    pts.append(np.array(h[0]) + back * 0.0002)
+            if len(pts) > 3:
+                seams.append(tube(np.array(pts), 0.0013, 5, **LEATHER).bind("handR"))
+    P = over_body(limb("forearmR", "handR"), np.linspace(0.98, 0.52, 9), np.linspace(0, 360, 26, endpoint=False), ["forearmR", "handR"], lambda t, a: 0.012 + 0.022 * smooth(0.95, 0.52, t) + 0.0035 * np.sin(np.radians(a) * 3 + t * 9) * smooth(0.9, 0.6, t), 2)
+    c = thick(outward(grid(P, close=True, **LEATHER), P.mean((0, 1))), 0.003); c.w = nearest_weights(c.v, only=["forearmR", "handR"]); seams.append(c)
+    e = tube(P[-1], 0.0032, 6, closed=True, **LEATHER).bind("forearmR"); seams.append(e); p.add(both(seams))
 
 
 @part
@@ -757,8 +776,8 @@ def hands_mitten(p):
     P = over_body(limb("handR", "tipR"), np.linspace(-0.22, 1.12, 13), np.linspace(0, 360, 26, endpoint=False), ["handR", "fingAR", "fingBR", "forearmR"], lambda t, a: 0.0085, 3, group="body")
     c = lerp(J["handR"], J["tipR"], 1.0); P[-1] = c + (P[-1] - P[-1].mean(0)) * 0.25 + unit(J["tipR"] - J["handR"]) * 0.018; P[-2] = P[-2].mean(0) + (P[-2] - P[-2].mean(0)) * 0.8
     m = outward(grid(P, close=True, mat="mail", slot="metal", sharp=80), P.mean((0, 1))); m.w = nearest_weights(m.v, faces=_bf, only=["handR", "fingAR", "fingBR", "forearmR"])
-    th = REF[WEIGHTS[:, INDEX["thumbR"]] > 0.9]; far = th[np.argmax(np.linalg.norm(th - J["thumbR"], axis=1))]
-    t = tube([J["handR"] * 0.45 + J["thumbR"] * 0.55, J["thumbR"], lerp(J["thumbR"], far, 0.6), far + unit(far - J["thumbR"]) * 0.006], [0.021, 0.0215, 0.018, 0.009], 12, mat="mail", slot="metal", sharp=80); t.bind("thumbR"); p.add(both([m, t]))
+    far = THUMB_TIPS[1]
+    t = tube([J["handR"] * 0.45 + J["thumbR"] * 0.55, J["thumbR"], H["thumbs"][1][2], far], [0.021, 0.0215, 0.0185, 0.011], 12, mat="mail", slot="metal", sharp=80); t.bind("thumbR"); p.add(both([m, t]))
     q = over_body(limb("forearmR", "handR"), [0.97], np.linspace(0, 360, 20, endpoint=False), ["forearmR", "handR"], 0.015, 0)[0]
     p.add(both([tube(q, 0.005, 6, squash=0.6, closed=True, **LEATHER).bind("handR")]))
 
@@ -869,6 +888,7 @@ def shoe(p, high, puff, point=0.012, mat="leather", slot="leather"):
     for _ in range(3):
         R = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; Q = np.pad(R, ((1, 1), (0, 0)), "edge"); R = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
     P = np.array([[(X(z) + np.sin(t) * R[i, j], max(0.034 + np.cos(t) * R[i, j], 0.007), z) for j, t in enumerate(a)] for i, z in enumerate(zs)])
+    tip = lambda row, dz: np.repeat((row.mean(0) + [0, -0.004, dz])[None], len(row), 0); P = np.concatenate([[tip(P[0], 0.002)], P, [tip(P[-1], -0.003)]]); zs = np.concatenate([[zs[0] + 0.002], zs, [zs[-1] - 0.003]])
     up = outward(grid(P, close=True, mat=mat, slot=slot, sharp=70), (0.2, 0.03, -0.1)); out.append(up)
     k = np.linalg.norm(J["footR"] - J["calfR"]); t0 = (J["calfR"][1] - high) / (J["calfR"][1] - J["footR"][1])
     S = over_body(limb("calfR", "footR"), np.linspace(t0, 1.06, 5 if high < 0.15 else 11), np.linspace(0, 360, 26, endpoint=False), ["calfR", "footR"], lambda t, _: puff + 0.004 + 0.006 * smooth(t0 + 0.12, t0, t), 2, group="body")
@@ -916,7 +936,7 @@ def feet_sabatons(p):
 
 @part
 def over_surcoat(p):
-    garment(p, 0.041, 0.052, (0.046, 0.07), (0.054, 0.125), "linen", "field", 0.42, arms="chest", grow=0.11, arm=0.42, neck=1.47, slits=(0, 180), frames=36, over=True)
+    garment(p, 0.041, 0.052, (0.046, 0.04), (0.054, 0.098), "linen", "field", 0.42, arms="chest", grow=0.11, arm=0.42, neck=1.47, slits=(0, 180), frames=36, folds=13, over=True)
     p.add(collar(1.468, 0.018, 0.006, mat="linen", slot="field"))
     belt(p, 1.035, 0.057)
 
@@ -942,7 +962,9 @@ def panel(p, half, top, hem, offset, mat, slot, arms="none", back=True, grow=0.0
         ch = outward(grid(pts, mat=mat, slot=slot, arms=arms, sharp=80), (0, 1.1, -0.02))
         pin = np.maximum(smooth(top - 0.05, top, ch.v[:, 1]), smooth(0.03, 0.01, np.abs(ch.v[:, 1] - 1.03)) if belted else 0)
         ch.v = drape(ch.v, ch.f, pin=pin, grow=grow, frames=26, gap=offset * 0.8, stiff=5 if mat != "leather" else 20, bend=0.4)
-        below = smooth(1.06, 1.0, ch.v[:, 1])[:, None]; ch.v = clamp_radial(ch.v, (0.05, 0.076), (0.062, 0.13)) * below + ch.v * (1 - below)
+        below = smooth(1.06, 1.0, ch.v[:, 1])[:, None]; ch.v = clamp_radial(ch.v, (0.052, 0.05), (0.062, 0.085)) * below + ch.v * (1 - below)
+        # A panel cut straight and pulled in by the belt falls in a few deep folds.
+        u = ch.v[:, 0] / (half + spread * np.maximum(top - ch.v[:, 1], 0)); fall = np.clip((1.02 - ch.v[:, 1]) / 0.35, 0, 1); ch.v[:, 2] += (-1 if s == 0 else 1) * fall * (0.016 if mat == "leather" else 0.034) * (np.abs(np.sin(u * 5.2 + 0.7 + s + 0.5 * np.sin(u * 3))) ** 0.8 - 0.25)
         ch = thick(ch, 0.003); lo = ch.v[:, 1] < 1.03
         ch.w = np.where(lo[:, None], skirt_weights(ch.v, 1.03, hem), nearest_weights(ch.v, only=TORSO)); p.add(ch)
 

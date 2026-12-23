@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'buildings'))
 from sign_names import NAMES
 sys.path.insert(0, str(HERE.parent / "square-kit"))
 import furnish as F  # noqa: E402
+import props as P  # noqa: E402
 import trades as T  # noqa: E402
 from block import Block, Lot, M, pi  # noqa: E402
 
@@ -20,9 +21,9 @@ g = Block(HERE, [
     Lot("C", -3.15, 3.6, -15.4, 19.0, .7, (4.3,), par=1.1, skin=CREAMY, goods="tables", title="Hill Country Humider", wall="planks#6e4a31@0.15", floor="woodFloor#6b4629@0.25", cut=.4),
     Lot("T", -17.8, -3.15, -11.4, 20.0, .55, (4.2, 3.8), par=1.5, skin=PUTTY, title="San Marcos Tattoo Emporiom", wall="paint#d6d0c4@0.1", walls={1: "drywall#d8ceb8@0.1"}, floor="concrete#6f6b66@0.25", ceil="paint#d9d6cf@0.1", escape=True, backdoors=[1.2, 13.4]),
     Lot("B", -27.0, -17.8, -6.3, 19.8, .4, (4.3,), par=.95, skin=MINT, goods="cloth", title="San Marcos Barber Stop", wall="paint#dfe6de@0.1", floor="tileFloor#cfc9bb@0.2"),
-    Lot("I", -35.9, -27.0, -6.8, 19.8, .25, (4.2,), par=.8, skin="brickRed#8f4a34@0.45", goods="tables", title="Insurance Agency of Sun Marcos", wall="drywall#ddd8c8@0.05", floor="carpet#6d7276@0.2"),
+    Lot("I", -35.9, -27.0, -6.8, 19.8, .25, (4.2,), par=.8, skin="brickRed#8f4a34@0.45", goods="tables", title="Insurance Agancy of San Marcos", wall="drywall#ddd8c8@0.05", floor="carpet#6d7276@0.2"),
     Lot("V", -42.7, -35.9, -17.8, 19.6, .15, (4.1,), par=.9, skin="stucco#c9a07a@0.4", goods="tables", title="Valentina's", wall="brickOld#a9785e@0.25", floor="tileFloor#a8674c@0.25"),
-    Lot("W", -55.9, -42.7, -6.4, 18.8, .15, (4.3,), par=1.0, skin="brickTan#b1a288@0.45", side="brickTan#a89a80@0.5", goods="boxes", title="Sun Marcos Pawn", wall="paint#c9c4b3@0.3", floor="carpet#5c5f58@0.5", backdoors=[3.0, 10.2]),
+    Lot("W", -55.9, -42.7, -6.4, 18.8, .15, (4.3,), par=1.0, skin="brickTan#b1a288@0.45", side="brickTan#a89a80@0.5", goods="boxes", title="San Marcos Dawn", wall="paint#c9c4b3@0.3", floor="carpet#5c5f58@0.5", backdoors=[3.0, 10.2]),
     Lot("X", -68.6, -55.9, -11.0, 18.4, .1, (4.2, 3.9, 3.9), par=1.0, skin="stucco#c9bfa6@0.35", title="Hays County Annax", wall="drywall#e0dccd@0.05", floor="tileFloor#b8b09e@0.2", ceil="ceilingTile#dedbd0@0.1", escape=True, backdoors=[11.7], sidewin=[(s, y, 1.4, .9, 2.6) for s in (0, 1, 2) for y in (14, 9, 4, -1, -6)]),
 ])
 L = g.lots
@@ -165,8 +166,6 @@ for x in (-51.9, -46.7):
     g.stand("island", lambda m: [m.box((-.45, -1.6, 0), (.45, 1.6, .18), "concrete#a8a498"), m.box((-.3, -.4, .18), (.3, .4, 1.5), "steel#9a9c98"), m.box((-.31, -.25, .9), (-.3, .25, 1.3), "paint#22303a")], x, -11.4, 0, (.9, 3.2, 1.5), "metalSheet")
 g.power = "shops"; g.lamp(-49.3, -10.4, gz + 3.7, "strip", "#fff2dc", 900, 9, 1.2); g.lamp(-49.3, -15.4, gz + 3.7, "strip", "#fff2dc", 900, 9, 1.2)
 g.set = "forge"; T.forge(g, -49.3, -13.6); g.set = None
-for x, y, w in ((21.0, 23.6, 2.4), (6.0, 22.6, 2.2), (-22.0, 23.4, 2.4), (-39.0, 23.2, 2.4)):
-    g.stand("planter", F.planter, x, y, 0, (w, .9, .5), "brick", w=w, d=.9)
-for i, x in enumerate((-3.4, -2.6)):
-    g.stand("bin", F.bin_, x, 24.4, 0, (.6, .6, 1.0), "metalSheet", mat=("paint#27457a", "paint#2a2320")[i])
+g.hanging("K", 6.1, "TOFFEE", "paint#3b2a22@0.3", "paint#efe3c4", "script"); g.hanging("S", 4.9, "SQUIRE", "paint#2c2420@0.3", "paint#efe3c4", "serif", 2.72); g.hanging("C", 4.45, "CIGARS", "paint#4a2c22@0.3"); g.hanging("B", 5.75, "WALDRUP", "paint#1f5a44@0.3"); g.hanging("V", 4.5, "PIZZA", "paint#a32b26@0.3", "paint#efe3c4", "script")
+g.street_boards((("K", 6.2, ("Toffee", "LATTE", "$4")), ("S", 4.9, ("Squire", "BISCUITS", "ALL DAY")), ("V", 4.7, ("Slices", "2 FOR 5"))))
 g.save()

@@ -12,7 +12,6 @@ import { Specialists } from './specialists.ts';
 import { SIGNATURES } from './signatures.ts';
 import { Rig } from './rig.ts';
 import type { Range } from './range.ts';
-import { WEAPON_STATS } from '../../shared/weapons.ts';
 
 export { SOCKETS } from './sockets.ts';
 export type HitCue = (hit:EventOf<'soldierHit'>)=>void;
@@ -76,6 +75,7 @@ export class Combat implements ClientModule {
 
     this.specialists=new Specialists(ctx,this.fx);
     this.models=await loadModels(ctx);
+    await this.fx.ready;
     this.flights=new Flights(ctx,this.models);
     services.set(ctx,this);
     if(ctx.params.has('only') && ctx.params.has('combatLoad')) {
@@ -148,7 +148,7 @@ export class Combat implements ClientModule {
           for (let i=0;i<3;i++) f.velocity[i]=e.direction[i]*53;
           this.flights.launch(f);
         }
-        if (!ctx.local && e.shooter===ctx.transport.playerId) this.kick+=WEAPON_STATS[e.weapon].recoil[0][1]*.24*SIGNATURES[e.weapon].push;
+        if (!ctx.local && e.shooter===ctx.transport.playerId) this.kick+=SIGNATURES[e.weapon].view[1];
         break;
       }
       case 'impact':

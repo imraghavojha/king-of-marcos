@@ -1,4 +1,5 @@
 import { loadCityTile } from '../../../shared/city-load.ts';
+import { releaseBytes } from '../../core/bytes.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { buildFar, buildMeshes, contextOf, type Context, type Near } from './facade.ts';
 import type { PanelSpec } from './chunks.ts';
@@ -70,7 +71,9 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Repl
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
-    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far'));
+    const inside = ask.kind === 'near' && ask.around;
+    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior'));
+    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior'));
   }
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {
@@ -104,6 +107,8 @@ if (typeof self !== 'undefined') self.onmessage = ({ data: { ask, body } }: Mess
   try {
     if (body.kind === 'panels') { const found = specs(body); postMessage((found ? { ask, specs: found } : { ask, missing: true }) satisfies Reply); return; }
     const made = answer(body);
+    // Message buffers are transferred, and the decoded arrays own their bytes.
+    for (const [, bytes] of body.heroes) releaseBytes(bytes);
     if (!made) { postMessage({ ask, missing: true } satisfies Reply); return; }
     const move = [made.solid, made.glass, made.inside].flatMap((m) => (m ? [m.position, m.normal, m.uv, m.tint, m.info, m.index, m.slots].map((a) => a.buffer) : []));
     // Hero meshes are kept for next time, so only freshly merged arrays may move.

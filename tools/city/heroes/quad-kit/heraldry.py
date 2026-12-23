@@ -7,31 +7,36 @@ from kit import add, mul
 FIELD, EDGE, GOLD, WAVE, POLE = "canvas#6f1a24@0.25", "canvas#d9cda9@0.25", "canvas#c99a33@0.15", "canvas#e4dcc4@0.2", "lumber#6b5136@0.4"
 
 
-def device(m, at, size, right=(1, 0, 0), up=(0, 0, 1), lift=0.012):
-    """Sun over water, drawn as flat pieces. `size` is its full height."""
-    n = (right[1] * up[2] - right[2] * up[1], right[2] * up[0] - right[0] * up[2], right[0] * up[1] - right[1] * up[0]); r = size * 0.19
-    pt = lambda u, v, k=1.0: add(add(add(at, mul(right, u)), mul(up, v)), mul(n, lift * k)); c = size * 0.18
-    m.face([pt(r * math.cos(2 * math.pi * i / 14), c + r * math.sin(2 * math.pi * i / 14)) for i in range(14)], GOLD, n)
-    for i in range(12):
-        a = 2 * math.pi * i / 12; w = 0.13; l = 1.75 if i % 2 == 0 else 1.45
-        m.face([pt(r * 1.12 * math.cos(a - w), c + r * 1.12 * math.sin(a - w)), pt(r * 1.12 * math.cos(a + w), c + r * 1.12 * math.sin(a + w)), pt(r * l * math.cos(a), c + r * l * math.sin(a))], GOLD, n)
+def device(m, place, size, lift=0.006):
+    """Sun over water. `place(u, v, d)` gives the point at u across and v up on the cloth, d in front of it."""
+    r, c = size * 0.19, size * 0.18
+    def face(pts, material):
+        q = [place(u, v, lift) for u, v in pts]; m.face(q, material, tuple(a - b for a, b in zip(place(0, 0, 1.0), place(0, 0, 0.0))))
+    for i in range(16): a, b = 2 * math.pi * i / 16, 2 * math.pi * (i + 1) / 16; face([(0, c), (r * math.cos(a), c + r * math.sin(a)), (r * math.cos(b), c + r * math.sin(b))], GOLD)
+    for i in range(16):
+        a = 2 * math.pi * i / 16; w = 0.12; l = 1.8 if i % 2 == 0 else 1.5; bend = 0.10 if i % 2 else 0.0
+        face([(r * 1.10 * math.cos(a - w), c + r * 1.10 * math.sin(a - w)), (r * 1.10 * math.cos(a + w), c + r * 1.10 * math.sin(a + w)), (r * l * math.cos(a + bend), c + r * l * math.sin(a + bend))], GOLD)
     for k in range(3):
-        y, t, w = -size * (0.20 + 0.11 * k), size * 0.028, size * 0.36; pts = [(-w + 2 * w * i / 12, y + size * 0.022 * math.sin(i * math.pi / 2)) for i in range(13)]
-        for a, b in zip(pts, pts[1:]): m.face([pt(a[0], a[1] - t), pt(b[0], b[1] - t), pt(b[0], b[1] + t), pt(a[0], a[1] + t)], WAVE, n)
+        y, t, w = -size * (0.20 + 0.11 * k), size * 0.026, size * 0.36; pts = [(-w + 2 * w * i / 20, y + size * 0.022 * math.sin(i * math.pi / 2.5)) for i in range(21)]
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            e, f = t * min(1, (i + 0.4) / 3, (20 - i) / 3), t * min(1, (i + 1.4) / 3, (19 - i) / 3 + 0.05); face([(a[0], a[1] - e), (b[0], b[1] - f), (b[0], b[1] + f), (a[0], a[1] + e)], WAVE)
 
 
-def banner(m, at, wide, tall, right=(1, 0, 0), out=(0, 1, 0), tails=True, rows=6, belly=0.10, seed=0):
-    """A hanging cloth from its top middle, with a pale edge, the device and swallow tails."""
-    cols = 6; pos = lambda u, v: add(add(at, mul(right, u)), add((0, 0, -v), mul(out, belly * math.sin(math.pi * min(v / tall, 1)) + 0.05 * math.sin(u * 4 + v * 1.6 + seed))))
-    for j in range(rows):
-        for i in range(cols):
-            u0, u1 = -wide / 2 + wide * i / cols, -wide / 2 + wide * (i + 1) / cols; v0, v1 = tall * j / rows, tall * (j + 1) / rows
-            cut = lambda u: v1 - (tall * 0.13 * (1 - abs(abs(u) / (wide / 2) * 2 - 1)) if tails and j == rows - 1 else 0)
-            low = [cut(u0), cut(u1)]
-            if tails and j == rows - 1: low = [v1 - tall * 0.12 * (1 - abs(u) / (wide / 2)) for u in (u0, u1)]
-            for side in (1, -1): m.quad(pos(u0, v0), pos(u1, v0), pos(u1, low[1]), pos(u0, low[0]), EDGE if i in (0, cols - 1) or j == 0 else FIELD, mul(out, side))
-    faces = 1 if right[1] * out[0] - right[0] * out[1] > 0 else -1  # the device must look the same way as its side of the cloth
-    for side in (1, -1): device(m, add(pos(0, tall * 0.44), mul(out, (0.03 + 0.05 * wide) * side)), min(wide * 0.95, tall * 0.5), mul(right, side * faces), (0, 0, 1), 0.02)
+def banner(m, at, wide, tall, right=(1, 0, 0), out=(0, 1, 0), tails=True, rows=12, belly=0.10, seed=0):
+    """A hanging cloth from its top middle, with a pale border, the device and swallow tails. It folds more toward the foot."""
+    edge = min(0.10, wide * 0.09); us = [-wide / 2, -wide / 2 + edge, *[(-wide / 2 + edge) + (wide - 2 * edge) * i / 8 for i in range(1, 8)], wide / 2 - edge, wide / 2]
+    foot = lambda u: tall - (tall * 0.12 * (1 - abs(u) / (wide / 2)) if tails else 0)
+    def pos(u, v, d=0.0):
+        t = v / tall; fold = (0.012 + 0.035 * t) * math.sin(u / wide * 15 + seed) + 0.02 * t * math.sin(u / wide * 7 + v * 2.2 + seed * 2)
+        return add(add(at, mul(right, u * (1 - 0.03 * t))), add((0, 0, -v), mul(out, belly * math.sin(math.pi * min(t, 1)) * 0.8 + fold + d)))
+    for side in (1, -1):
+        for lo, hi, material in ((0, 1, EDGE), (1, 9, FIELD), (9, 10, EDGE)):
+            m.grid([[pos(us[i], edge + (foot(us[i]) - edge) * j / rows, 0.003 * side) for i in range(lo, hi + 1)] for j in range(rows + 1)], material, mul(out, side))
+        m.grid([[pos(u, edge * j, 0.003 * side) for u in us] for j in range(2)], EDGE, mul(out, side))
+        k = 1 if side > 0 else -1; flip = 1 if right[1] * out[0] - right[0] * out[1] > 0 else -1  # keeps the sun's rays turning the same way on both faces
+        device(m, lambda u, v, d: pos(u * k * flip, tall * 0.44 - v, (0.003 + d) * side), min((wide - 2 * edge) * 0.98, tall * 0.5))
+    for i in range(round(wide / 0.045)):  # fringe
+        u = -wide / 2 + (i + 0.5) * wide / round(wide / 0.045); a = pos(u, foot(u)); m.beam(a, add(a, (0, 0, -0.07)), 0.012, 0.006, GOLD, up=out, caps=False)
 
 
 def standard(kit, street, foot, high, set_, support=None, ground=False):

@@ -300,7 +300,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
         return true;
       }
       exit(g, p);
-      hurt(g, p, 11, o);
+      hurt(g, p, 11, o, false, true);
       const pulled = p.position;
       for (let k = 0; k < 16; k++) {
         const X = pulled[0] - (0.22 * dx) / d,
@@ -336,7 +336,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
         if (g.world.covered(...o, x, o[1], z)) break;
         if (j % 2 === 0) ignite(g, [x, g.world.groundHeight(x, z, o[1]), z], 1.55);
       }
-      if (clear && miss < 2 && rangedHit(g, p)) hurt(g, p, 17, o);
+      if (clear && miss < 2 && rangedHit(g, p)) hurt(g, p, 17, o, false, true);
       break;
     case U.lantern: {
       if (a.deployed[i]) return false;

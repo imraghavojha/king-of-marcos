@@ -2,17 +2,6 @@
  "lights": [
   {
    "position": [
-    -301.99,
-    -7.79,
-    31.07
-   ],
-   "color": "#ffdcae",
-   "candela": 1900,
-   "radius": 13,
-   "circuit": "statues"
-  },
-  {
-   "position": [
     -159.79,
     -5.73,
     2.22

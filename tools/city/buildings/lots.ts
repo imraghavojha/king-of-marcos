@@ -108,6 +108,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): void {
   const put = (what: YardId, u: number, v: number, turn: number, on: 'soil' | 'any' | number = 'any'): boolean => {
     const [w, h, d, surface, health] = YARD[what], size = Math.hypot(w, d) / 2, co = Math.cos(turn), si = Math.sin(turn);
     if (taken.some((t) => Math.hypot(t.u - u, t.v - v) < t.r + size * 0.8)) return false;
+    if (typeof on === 'number') { const [x, z] = world(u, v); if (site.roadGap(x, z) < 0.6 || site.keepClear(x, z)) return false; }
     if (typeof on !== 'number') for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) if (!free(u + (a * w * co) / 2 + (b * d * si) / 2, v - (a * w * si) / 2 + (b * d * co) / 2, on === 'soil')) return false;
     const y = typeof on === 'number' ? on : Math.min(height(u - (w * co) / 2, v + (w * si) / 2), height(u + (w * co) / 2, v - (w * si) / 2), height(u, v)) - 0.02, [x, z] = world(u, v);
     const panel = makePanel({ kind: 'rail', build: surface === 'metal' ? 'metalDoor' : 'woodPost', surface, center: [x, y + h / 2, z], half: [w / 2, h / 2, d / 2], yaw: plan.yaw + turn, health, mass: Math.round(w * h * d * 160), need: 0 });

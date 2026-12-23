@@ -8,7 +8,7 @@ def pendant(x, y, z, drop=.9, candela=900, radius=8.5, size=.2, color=SOFT, owne
     m.lathe((x, y, z - drop + size * .8), [(size * .55, 0), (size * .6, .03), (.03, .1)], "steel#7d6332", 10)
     f = min((q for q in g.flats if abs(q[4] - z) < .6), key=lambda q: max(q[0] - x, x - q[2], 0) + max(q[1] - y, y - q[3], 0))[5]
     g.add(m, "pendant", f, inside=1)
-    g.lamp(x, y, z - drop, "globe", color, candela, radius, size, owner=f)
+    g.lamp(x, y, z - drop - .02, "globe", color, candela, radius, size, owner=f, direction=[0, -1, 0], angle=1.5, softness=.7)
 
 
 def room(z, x0, y0, x1, y1, n=(2, 1), c=900, top=3.95):
@@ -107,7 +107,7 @@ rail("jurybar", (-15.5, 3.2), (-11.4, 3.2), J, 1, .95, WALNUT, WALNUT)
 for a, b in (((-9.75, -11.3), (-9.75, -8.6)), ((-9.75, -7.0), (-9.75, -4.0)), ((-9.75, -2.0), (-9.75, .7)), ((-9.75, 2.3), (-9.75, 5.2))):
     rail(f"bar{a[1]}", a, b, J, 1, .9, WALNUT, WALNUT)
 for x in (-9.0, -7.9, -6.8):
-    for y, w in ((-9.95, 2.4), (-4.2, 3.4), (3.2, 3.2)):
+    for y, w in ((-9.95, 2.4), (-5.6, 2.6), (-.65, 2.4), (3.9, 2.6)):         # rows end where the gates in the bar are
         g.put("pew", F.pew, x, y, J, pi / 2, (w, .5, .95), w=w)
 for y0, y1 in ((-11.3, -8.4), (-8.4, -5.5), (-5.5, -2.6), (-2.6, .3), (.3, 3.0), (3.0, 5.25)):
     rail(f"galleryfront{y0}", (-8.95, y0), (-8.95, y1), F2, 2, 1.0, WALNUT, WALNUT)
@@ -128,8 +128,8 @@ for y in (-9.0, -3.0, 3.0):
 office(F1, 12.4, 2.4, -pi / 2); g.put("lawbooks", F.shelf, 9.2, 4.95, F1, pi, (3.0, .4, 2.6), w=3.0, h=2.6, boards=6, kind="books", mat=WALNUT); g.put("rug", F.rug, 12.0, 2.2, F1, 0, w=3.2, d=2.6); g.put("sofa", F.sofa, 8.6, -.4, F1, 0, (1.9, .85, .85), w=1.9)
 office(F1, 9.0, -10.0, 0); office(F1, 13.7, -9.6, 0); g.put("cab", F.cabinet, 12.5, -6.0, F1, -pi / 2, (.46, .6, 1.32), build="metalSheet")
 for z in (F1,):
-    for y in (4.0, 6.0, 8.0, 10.0):
-        g.put("stack", F.shelf, -6.9, y, z, 0, (3.4, .45, 2.4), w=3.4, h=2.4, d=.45, boards=6, kind=("books", "boxes", "books"))
+    for y in (3.9, 6.1, 8.3, 10.5):
+        g.put("stack", F.shelf, -6.4, y, z, 0, (3.0, .45, 2.4), w=3.0, h=2.4, d=.45, boards=6, kind=("books", "boxes", "books"))
 g.put("jurytable", F.table, -6.0, 11.2, F2, 0, (3.4, 1.3, .77), w=3.4, d=1.3, post=False, top=WALNUT, leg=WALNUT)
 for i in range(5):
     for sgn in (-1, 1):

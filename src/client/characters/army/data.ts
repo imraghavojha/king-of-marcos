@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { releasePixels } from '../../world/texture-array.ts';
+import { releaseBytes } from '../../core/bytes.ts';
 import type { AssetStore } from '../../core/context.ts';
 
 /** One modelled piece of kit. Index offsets are into a shared list of 16-bit vertex numbers, local to the part. */
@@ -77,7 +78,9 @@ async function pixels(assets: AssetStore, path: string): Promise<ImageData> {
   const context = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!;
   context.drawImage(image, 0, 0);
   image.close();
-  return context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+  const pixels = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+  context.canvas.width = context.canvas.height = 0;
+  return pixels;
 }
 
 /** Colour and alpha are stored as two images, because browsers damage colours under low alpha. */
@@ -101,6 +104,8 @@ async function layered(assets: AssetStore, path: string, name: string, layers: n
           out[o + c] = sum / (shrink * shrink);
         }
       }
+  releaseBytes(color.data.buffer);
+  releaseBytes(alpha.data.buffer);
   const texture = new THREE.DataArrayTexture(out, w, h, layers);
   texture.name = `army ${name}`;
   texture.generateMipmaps = true;
@@ -145,6 +150,7 @@ export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyDa
   const size = chargeImage.width,
     single = new Uint8Array(size * chargeImage.height);
   for (let i = 0; i < single.length; i++) single[i] = chargeImage.data[i * 4];
+  releaseBytes(chargeImage.data.buffer);
   const charges = new THREE.DataArrayTexture(single, size, size, chargeImage.height / size);
   charges.format = THREE.RedFormat;
   charges.generateMipmaps = true;

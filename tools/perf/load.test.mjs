@@ -3,10 +3,32 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Stepper } from '../../src/client/core/predict.ts';
+import { nextUpload, releaseBytes } from '../../src/client/core/bytes.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import { heightPacking } from '../../src/shared/height-pack.ts';
+import { columns } from '../../src/shared/columns.ts';
 import { loadHeight } from '../../src/shared/height.ts';
 import { loadCityTile } from '../../src/shared/city-load.ts';
+
+test('background upgrades take distinct display frames and never detach shared buffers', async () => {
+  const callbacks = [], order = [];
+  globalThis.requestAnimationFrame = fn => callbacks.push(fn);
+  try {
+    const pending = [1,2,3,4].map(i=>nextUpload().then(()=>order.push(i)));
+    for (let i=0; i<4; i++) {
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.equal(callbacks.length,1);
+      assert.equal(order.length,i);
+      callbacks.shift()();
+    }
+    await Promise.all(pending);
+    assert.deepEqual(order,[1,2,3,4]);
+  } finally { delete globalThis.requestAnimationFrame; }
+  const shared = new SharedArrayBuffer(65536), own = new ArrayBuffer(65536);
+  releaseBytes(shared); releaseBytes(own);
+  assert.equal(shared.byteLength,65536);
+  if (own.transfer) assert.equal(own.byteLength,0);
+});
 
 test('a late frame can advance eight cheap ticks without losing time', () => {
   const s = new Stepper();
@@ -60,7 +82,7 @@ function buffer(bytes,shared=false){
 
 test('shared ground and tiles decode identically, with independent flood state', () => {
   const bytes=raw('city/ground/height.bin'), encoded=heightPacking(buffer(bytes),false);
-  assert.deepEqual(Buffer.from(heightPacking(encoded,true)), bytes);
+  assert.ok(Buffer.from(heightPacking(encoded,true)).equals(bytes),'height byte round trip');
   const shared=buffer(bytes,true),a=loadHeight(shared),b=loadHeight(shared),c=loadHeight(buffer(bytes));
   assert.equal(a.fine.values.buffer,b.fine.values.buffer);
   a.flood.crest=12;
@@ -76,13 +98,19 @@ test('first-view texture chains and every sound resolve to the exact original by
   function packed(path){
     const f=m.files[path], block=readFileSync(dist+'/packs/'+m.shards[f.s].id+'.pack').subarray(f.o,f.o+f.n);
     const data=f.z?gunzipSync(block):block;
+    if(f.stride)return Buffer.from(columns(buffer(data),f.stride,true));
     return f.heightDelta?Buffer.from(heightPacking(buffer(data),true)):data;
   }
-  assert.deepEqual(packed('city/ground/height.bin'),raw('city/ground/height.bin'));
+  assert.ok(packed('city/ground/height.bin').equals(raw('city/ground/height.bin')),'Terrain differs from this build. Use the matching BUILT snapshot.');
+  for(const file of ['plants','instances']){
+    const path='vegetation/'+file+'.bin', unpacked=packed(path);
+    const source=raw(path);
+    assert.ok(unpacked.equals(m.files[path].stride?gunzipSync(source):source), path);
+  }
   for(const k of ['colour','relief','a','b']){
     const folder=k.length===1?'city/buildings/textures/':'city/ground/';
     const preview=packed(folder+'preview/'+k+'.bc7');
-    assert.deepEqual(preview,raw(folder+(k.length===1?'low/':'')+k+'.bc7').subarray(-preview.length));
+    assert.ok(preview.equals(raw(folder+(k.length===1?'low/':'')+k+'.bc7').subarray(-preview.length)), k);
   }
   const original=JSON.parse(raw('audio/sounds.json')), all=raw('audio/sfx.bin');
   const manifest=JSON.parse(packed('audio/sounds.json')), first=packed('audio/sfx.bin'), extra=packed('audio/extra.bin');

@@ -1,4 +1,5 @@
 import { SetState } from './sets.ts';
+import { dark } from './film/morning.ts';
 import type { TheSquare } from '../../../tools/city/heroes/square-kit/square.mjs';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
@@ -13,6 +14,7 @@ import type { Venue } from '../../../tools/city/heroes/stadium/client.mjs';
 import { render, type LocalLight } from '../render/api.ts';
 import { clamp, type Frame } from './score.ts';
 import { banks } from './missions/04.ts';
+import { settle } from '../../../content/missions/06-home-court/solid.ts';
 
 interface Library {
   change(power: boolean, occupied: boolean): void;
@@ -237,9 +239,9 @@ export class Venues {
       this.mountBus = () => mountBusLoop(ctx, index);
       await this.resetBus();
     }
-    if (this.day === 14 || this.day === 15) {
+    if (this.day === 16) {
       const { campus } = await import('./campus.ts');
-      this.campusLights = await campus(ctx, index, this.day);
+      this.campusLights = await campus(ctx, index, m.id === '16-first-day');
     }
     const slug = this.day === 4 ? 'stadium' : this.day === 6 ? 'strahan' : '';
     if (!slug) return;
@@ -356,7 +358,7 @@ export class Venues {
     this.campusLights?.update(f);
     if (this.apartments) {
       if (events.length) this.apartments.events(events);
-      const mode = blackout ? 'off' : f.from('Help next door') ? 'on' : 'night';
+      const mode = blackout || dark(f.age('moment/power')) ? 'off' : f.from('Help next door') ? 'on' : 'night';
       if (this.last !== mode) {
         this.apartments.change(mode);
         this.last = mode;
@@ -377,7 +379,7 @@ export class Venues {
       this.campus.occupied(occupied && !fell);
       this.campus.power(!blackout && !fell);
       // The turntable carries the Herald in his second act until a weight jams it.
-      if (this.day === 8) this.campus.revolve(f.has('deck/jam1') ? 0 : f.s.bossPhase === 'act/two' ? 0.62 : 0.19);
+      if (this.day === 8) this.campus.revolve(f.has('deck/jam1') ? 0 : f.recent('rig/deck', 5) ? 4.2 : f.s.bossPhase === 'act/two' ? 0.62 : 0.19);
       this.campus.tick(dt, f.s);
     }
     if (this.createLibrary) {
@@ -408,6 +410,8 @@ export class Venues {
         console.warn('Stage venue', e);
       });
     }
+    // Cover that a mission puts down later stands in the prediction world only while the host says so.
+    if (this.ctx?.level) settle(this.ctx.level.world, f.m.structures, f.s.props);
     if (this.mounting) return;
     const v = this.venue;
     if (v) {

@@ -13,6 +13,7 @@ import { MAX_MESSAGE, parseText, RateLimit } from './guard.ts';
 import { listMissions } from './host-sim.ts';
 import type { FromRoom, RoomData, ToRoom } from './room-worker.ts';
 import type { RoomStats } from './room.ts';
+import { handleLab } from './lab.ts';
 import { StaticSite } from './static.ts';
 
 export interface ServerOptions {
@@ -64,7 +65,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
 
   const onRequest = (req: IncomingMessage, res: import('node:http').ServerResponse) => {
     if (req.url === '/healthz') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, rooms: rooms.size, players: connections.size, protocol: PROTOCOL })); return; }
-    site.handle(req, res).catch((error) => { log(`request failed: ${error}`); if (!res.headersSent) res.writeHead(500); res.end(); });
+    handleLab(req, res).then((done) => (done ? undefined : site.handle(req, res))).catch((error) => { log(`request failed: ${error}`); if (!res.headersSent) res.writeHead(500); res.end(); });
   };
   const limits = { requestTimeout: 15_000, headersTimeout: 10_000, maxHeaderSize: 16_384 };
   const http = options.tls ? createTlsServer({ ...options.tls, ...limits }, onRequest) : createServer(limits, onRequest);

@@ -198,9 +198,16 @@ def surfaces(paths):
     tone = np.asarray(mosaic.resize((W//4,H//4),Image.Resampling.BOX))
     nd.gaussian_filter(tone,1.2).tofile(out/'tone.bin')
     slope = np.hypot(*np.gradient(terrain,step))
-    land[(slope>.39)&(land==0)] = 7
-    land[(slope>.24)&(slope<=.39)&(land==0)] = 3
-    from cover import source,contours
+    # One exposed shelf at a steep cut. Putting sand around every rock
+    # contour left a second, artificial band on the toe of each slope.
+    shelf=nd.gaussian_filter(slope,1.0)>.385
+    land[shelf&(land==0)] = 7
+    from cover import source
+    from winter import winter_land,pavement,half_width
+    # Keep the exported grade and floor cuts stable. Widen the pavement,
+    # lane offsets, kerbs and signal clearances together.
+    for r in roads:
+        if r['mat']==8:r['half']=half_width(r)
     from downtown import frontage,connections,forecourts
     naip=source()
     cols=np.minimum((np.arange(W)*step/.6).astype(int),naip.shape[1]-1)
@@ -208,14 +215,20 @@ def surfaces(paths):
     natural=naip[rows[:,None],cols]
     # Material IDs for pavement come exclusively from the same cleaned
     # contours consumed by the renderer. Never turn a roof into a patio.
-    outside=(land==0)&(natural<8)
-    land[outside]=natural[outside]
     trees = read('trees')
-    x,z,r = np.array([(t['x'],t['z'],t['radius']*.86) for t in trees if t['evergreen']]).T
-    burn([(p,2) for p in sh.buffer(sh.points(x,z),r,quad_segs=2)])
+    # The steep banks here are engineered fill. Do not turn lidar slope
+    # thresholds into concentric rock and dirt bands on the shoulders.
+    interchange=sh.Polygon([(2434,-432),(2502,-448),(2569,-504),(2620,-470),
+                            (2651,-397),(2595,-380),(2532,-324),(2469,-316),
+                            (2484,-365),(2434,-389)])
+    banks=mask(interchange)&(lake==-32768)
+    land[banks]=0
+    natural[banks]=0
+    crowns=winter_land(land,natural,rows,cols,trees,transform)
     uses = {'grass':5,'pitch':1,'field':1,'plaza':9,'sand':3,'construction':6,'parking':8,'parking_space':8}
     parcels = [(polygon(p['polygon']),uses[p['kind']]) for p in read('landuse') if p['kind'] in uses]
     burn(parcels)
+    land[crowns & np.isin(land,[0,1,5])]=2
     # Material resolution near feet independent of terrain resolution.
     dense = np.empty(((H-1)*8+1,(W-1)*8+1), "u1")
     dense[:] = land[((np.arange(len(dense))+4)//8)[:,None],(np.arange(dense.shape[1])+4)//8]
@@ -223,11 +236,7 @@ def surfaces(paths):
     # surveyed routes for the independent lower layer at the interchange.
     decks=sh.union_all([r['line'].buffer(r['half']+2.5) for r in roads
                         if r['bridge'] and r['class'] in ('motorway','motorway_link','primary','secondary')])
-    sh.prepare(decks)
-    classified=[]
-    for p,m in contours(naip):
-        if decks.intersects(p):p=p.difference(decks)
-        if not p.is_empty:classified.append((p,m))
+    classified=list(pavement(naip,roads,decks.union(interchange)))
     # Resolved land, continuous aprons, then precise mapped rights of way.
     drive=[]
     for r in roads:
@@ -291,6 +300,10 @@ def surfaces(paths):
     # 15 selects a vertical finish on the bank. The walking surface is concrete.
     rasterize([(p,9 if m==15 else m) for p,m in marks],out=dense,transform=Affine(.25,0,X-.125,0,.25,Z-.125))
     land[:] = dense[::8,::8]
+    fraction=np.sum(land==1)/np.sum(np.isin(land,[0,1,5]))
+    print('Green share of open turf',round(float(fraction),5),'under crowns',int(np.sum(crowns&(land==1))),flush=True)
+    assert fraction<.1 and not np.any(crowns&(land==1))
+
     spans = []
     offsets = [0]
     for row in dense:

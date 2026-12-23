@@ -2,6 +2,29 @@ import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 
+import { route } from './b-path.ts';
+// Foot routes through real furnishings. Re-plan only if the path is
+// obstructed, a doorway is breached or a rescue rewinds the objective.
+const navigate = new Set([
+  'Make room for the litter',
+  'Find the missing neighbours',
+  'Get them off the windows',
+  'Pull them through',
+  'Lead them by the pool',
+  'Follow the wet footprints',
+  'Slip behind the display',
+  'Take the dock keys',
+  'Follow the lamp downstairs',
+  'Stay below the lights',
+  'Take the parcel outside',
+  'Walk past the spears',
+  'Give back his share',
+  'Head home',
+  'Pass it down the line',
+  'Save one for the cook',
+  'Walk with the escort',
+]);
+
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const bearing = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -11,18 +34,19 @@ const death = ANIMS.indexOf('death');
 // Uses the same input frames in the worker and the Node trials. No health,
 // ammunition, pose, RNG or simulation clock writes.
 export function pilot(m: Mission, skill: number, seed: number, world?: import('../../src/sim/world.ts').World) {
+  const paths = new Map<number, { step: string; points: Vec3[]; k: number; tick: number }>();
   const progressByPlayer = [0, 0, 0, 0];
   const routes: Record<string, string[]> = {
-    'Catch her hand':['sofaGap','couchEnd'],
-    'Back away from the window':['couchEnd','sofaGap','threshold'],
-    'Help next door': ['hall','mat'],
+    'Catch her hand': ['sofaGap', 'couchEnd'],
+    'Back away from the window': ['couchEnd', 'sofaGap', 'threshold'],
+    'Help next door': ['hall', 'mat'],
     'Use the covered walk': ['carportIn', 'carportAcross', 'carportTurn'],
 
     'Take the stairs': ['mat', 'stairDoor'],
     'Open the pool gate': ['gateApproach'],
     'Draw them off': ['gateApproach', 'gateIn'],
     'Carry him to cover': ['gateOut', 'gateDeck', 'deck'],
-    'Hold the courtyard': ['deck', 'gateDeck', 'gateOut'],
+    'Get them across': ['dryBank', 'dryTurn', 'clinic', 'deck', 'gateDeck', 'gateOut'],
     'Get everyone inside': ['gateOut', 'gateDeck', 'deck'],
     'Tie off': ['dock', 'ledge'],
     'Make for the bank': ['dock', 'ledge'],
@@ -73,6 +97,32 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
     if (!obj || !player.health) {
       f.buttons = B.use;
       return f;
+    }
+    // The nearest standing roommate gives up the shot to help. Leave
+    // the other two on cover and never pull a driver out of a vehicle.
+    // During a lure keep one player on the trap even when an ally falls.
+    if (player.vehicle === null && s.players.length > 1 && !(i === 0 && obj.kind === 'boss')) {
+      for (const hurt of s.players) {
+        if (hurt.stance !== 'downed' || hurt.vehicle !== null) continue;
+        const d = distance(pos, hurt.position);
+        if (
+          d > 7 ||
+          Math.abs(pos[1] - hurt.position[1]) > 1.3 ||
+          world?.covered(pos[0], pos[1] + 1, pos[2], hurt.position[0], hurt.position[1] + 0.52, hurt.position[2])
+        )
+          continue;
+        if (
+          s.players.some(
+            (q) =>
+              q.health && q.id !== player.id && q.vehicle === null && distance(q.position, hurt.position) + 0.35 < d,
+          )
+        )
+          continue;
+        f.yaw = bearing(pos, hurt.position);
+        if (d > 1.6) f.moveY = 1;
+        else f.buttons = B.use;
+        return f;
+      }
     }
     const boat = number === 5;
     const car = s.vehicles[0];
@@ -138,8 +188,15 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
 
     if (number === 1) {
       if (id === 'Get out') return f;
-      if(id==='Catch her hand' && age<40){ f.yaw=bearing(pos,at('sill'));return f; }
-      if(id==='Back away from the window' && age<68){ f.yaw=bearing(pos,at('sill')); f.pitch=-.12;return f; }
+      if (id === 'Catch her hand' && age < 40) {
+        f.yaw = bearing(pos, at('sill'));
+        return f;
+      }
+      if (id === 'Back away from the window' && age < 68) {
+        f.yaw = bearing(pos, at('sill'));
+        f.pitch = -0.12;
+        return f;
+      }
       if (id === 'Brace the frame') target = at('mat');
       const down = ['Get downstairs', 'Watch the balconies'].includes(id);
       const path = down
@@ -217,9 +274,40 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
       )
         f.buttons |= pulse;
     }
+    if (world && navigate.has(id)) {
+      let path = paths.get(i);
+      if (!path || path.step !== id || s.tick < path.tick || s.tick - path.tick > 90) {
+        const grid = route(world, pos, target, 0.6, 16000);
+        path = { step: id, points: grid.points, k: 1, tick: s.tick };
+        paths.set(i, path);
+      }
+      while (path.k < path.points.length && distance(pos, path.points[path.k]) < 0.48) path.k++;
+      if (path.k < path.points.length) target = path.points[path.k];
+      if (
+        age > 45 &&
+        age % 24 === 4 &&
+        distance(pos, target) > 0.34 &&
+        Math.hypot(player.velocity[0], player.velocity[2]) < 0.85
+      )
+        f.buttons |= B.jump;
+      if (
+        boat &&
+        !risk &&
+        id !== 'Follow the lamp downstairs' &&
+        (id === 'Slip behind the display' || distance(pos, at(obj.area!)) > 10)
+      )
+        f.buttons |= B.crouch;
+    }
     const d = distance(pos, target);
     const truce = [
       'Follow the soup cart',
+      'Take the empty tray',
+      'Pass it down the line',
+      'Save one for the cook',
+      'Take the parcel outside',
+      'Walk past the spears',
+      'Give back his share',
+      'Head home',
       'Walk with the escort',
       'Pass under the neon',
       'Walk in',
@@ -236,6 +324,9 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
       d > (number === 1 ? 0.1 : number >= 3 || id === 'Take the stairs' || id === 'Help next door' ? 0.2 : 0.8) ? 1 : 0;
     f.yaw = bearing(pos, target);
     f.moveY = progress;
+    if (d < 1.65 && !risk && id === 'Hook the tow line') f.buttons |= pulse;
+    if (id === 'Get them across' && d < 2 && s.props?.some((q) => q.id === 'evacuation/carry' && q.active))
+      f.buttons |= pulse;
     if (d < 1.65 && !risk && id === 'Silence the car alarm') f.buttons |= pulse;
     if (d < 1.65 && !player.carrying && ['Take the firing box', 'Get him clear', 'Free the axles'].includes(id))
       f.buttons |= pulse;
@@ -303,7 +394,7 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
       const choices = armor || best > 23 ? [2, 0, 1] : best < 8 ? [1, 0, 2] : [0, 2, 1];
       f.weaponSlot = choices.find((slot) => !dry[i].has(['pistol', 'pumpShotgun', 'huntingRifle'][slot])) ?? 3;
       if (f.weaponSlot !== 3 || best <= 1.85) f.buttons |= B.fire | B.aim;
-      const hold = (obj.kind === 'clear' && id !== 'Flank the shields') || (obj.kind === 'defend' && d < 3);
+      const hold = (obj.kind === 'clear' && id !== 'Flank the shields') || (obj.kind === 'defend' && d < 1.7);
       f.moveY = hold ? (best < 4 && d < 9 ? -0.55 : 0) : Math.cos(f.yaw - heading) * progress;
       if (hold && f.weaponSlot === 3 && best > 1.8 && obj.kind === 'clear') f.moveY = 1;
       f.moveX = hold ? 0 : Math.sin(f.yaw - heading) * progress;

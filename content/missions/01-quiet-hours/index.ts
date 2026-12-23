@@ -1,410 +1,424 @@
-import type { Mission, Action, Trigger, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, ladders, look, start, breachGate } from './places.ts';
-import { passage, after, men, enable, cue } from './passage.ts';
+import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { ahead, areas, away, leg, look, road, starts, truckAt, truckYaw } from './places.ts';
 import { lines } from './lines.ts';
 
-// The columns are visible from the pool but are marching across the
-// property. They have orders elsewhere until the bearer turns.
-// The front ranks are already in the scene when the banner turns.
-// Shooting a file before it charges reduces the number that reach the gate.
-const files = [
-  ['parking', 'west', 10],
-  ['pool', 'east', 6],
-  ['rearGuard', 'rear', 4],
-  ['lastBanner', 'sideStreet', 7],
-  ['cars', 'carport', 9],
-  ['reserve', 'street', 6],
-] as const satisfies readonly [string, keyof typeof areas, number][];
-type File = (typeof files)[number][0];
-const host: Action[] = [
-  { spawn: { at: 'road', unit: 'levy', pose: 'spectate', count: 164, group: 'column', yaw: -1.64, fixed: true } },
-  { spawn: { at: 'rear', unit: 'levy', pose: 'guard', count: 148, group: 'column', yaw: -1.6, fixed: true } },
-  { spawn: { at: 'west', unit: 'levy', pose: 'guard', count: 7, group: 'files', fixed: true } },
-  ...files.map(
-    ([group, at, count]): Action => ({
-      spawn: { at, unit: 'levy', count, pose: 'guard', group, yaw: at === 'east' ? 1.12 : -1.45 },
-    }),
-  ),
-  cue('host/crossing'),
+// You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+const during = (c: C, id: string) => c.id === id;
+/** Somebody carries something that fires. */
+const armed = (c: C) => c.players.some((p) => p.health > 0 && p.ammo + p.reserve > 0);
+const atTruck = (c: C, r: number) => {
+  const t = c.vehicle('truck');
+  return !!t && !!c.near(t.position, r);
+};
+const outside = (c: C) =>
+  c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - 3540, p.position[2] + 300) > 175);
+/** True once somebody has kept looking at a place for a while. Glances do not add up. */
+function stared(c: C, at: string | Vec3, distance: number, seconds: number, key: string) {
+  c.counters[key] = c.looks(at, distance) ? (c.counters[key] ?? 0) + 1 / 30 : 0;
+  return c.counters[key] >= seconds;
+}
+/** Somebody is out of bed. The first seconds belong to film/wake, which can be skipped. */
+const up = (c: C) => {
+  if (!c.counters.up)
+    c.counters.up =
+      c.elapsed > 16 || c.players.some((p, i) => Math.hypot(p.position[0] - starts[i][0], p.position[2] - starts[i][2]) > 1.2) ? 1 : 0;
+  return !!c.counters.up;
+};
+const alone = (c: C) => c.players.length === 1;
+/** Near things wait a little after far ones, unless somebody is already looking at them. */
+const calm = (c: C, seconds: number) => c.elapsed - (c.counters.lastFind ?? -99) > seconds;
+/**
+ * Nobody gets lost outside. Whoever leaves the ground of the act is found by
+ * riders, again and again, and they come from the side of home.
+ */
+function hunt(c: C, home: (p: Vec3) => boolean) {
+  const p = c.players.find((q) => q.health > 0 && !home(q.position));
+  if (!p || c.alive('hunters') > 1 || c.elapsed - (c.counters.hunted ?? -99) < 18) return false;
+  c.counters.hunted = c.elapsed;
+  c.act({ send: ['cavalry', 'cavalry'], from: [...p.position], contingent: 'orsola', group: 'hunters', horn: true });
+  return false;
+}
+const inTown = (p: Vec3) => Math.hypot(p[0] - 3540, p[2] + 300) < 165;
+const onRoad = (p: Vec3) => inTown(p) || leg(p) >= 0 || (p[0] < 2760 && p[0] > 2500 && Math.abs(p[2] + 460) < 130);
+/** Remembers what the players have come across. Four of six is enough to know that something is very wrong. */
+function found(c: C, what: string, now: boolean) {
+  if (!now || !up(c)) return false;
+  if (!c.counters['found/' + what]) c.counters.lastFind = c.elapsed;
+  c.counters['found/' + what] = 1;
+  return true;
+}
+const knows = (c: C) =>
+  Object.keys(c.counters).filter((k) => k.startsWith('found/')).length >= 4 && c.elapsed - c.counters.lastFind > 14;
+/** The battery charges by itself while somebody is around, and faster with hands on the cables. */
+const charge = (c: C) => (c.counters.charge ?? 0) + c.work('cables');
+const running = (c: C) => charge(c) >= 1;
+
+const foot: Encounter[] = [
+  { id: 'searchers', contingent: 'pilgrims', units: ['levy', 'levy', 'spearman'] },
+  { id: 'procession', contingent: 'pilgrims', units: ['sergeant', 'levy', 'levy', 'manAtArms', 'levy'] },
+  { id: 'zealots', contingent: 'pilgrims', units: ['penitent', 'levy', 'penitent'] },
+];
+const war: Encounter[] = [
+  ...foot,
+  { id: 'bolts', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'levy'] },
+  { id: 'wall', contingent: 'pilgrims', units: ['manAtArms', 'manAtArms', 'spearman', 'spearman', 'bearer'] },
+  { id: 'lances', contingent: 'orsola', units: ['cavalry', 'cavalry'] },
+  { id: 'hounds', contingent: 'orsola', units: ['dog', 'dog', 'cavalry'] },
+];
+/** Everyone who comes for the truck. The engine catching scares them all off for a moment. */
+const siege = (units: UnitId[], from: string, horn = false): Action => ({
+  send: units,
+  from,
+  horn,
+  group: 'siege',
+  contingent: units[0] === 'cavalry' ? 'orsola' : 'pilgrims',
+});
+const lastPush: Encounter[] = [
+  ...war,
+  { id: 'charge', contingent: 'orsola', units: ['cavalry', 'cavalry', 'cavalry'] },
+  { id: 'crush', contingent: 'pilgrims', units: ['levy', 'levy', 'levy', 'spearman', 'levy', 'penitent', 'levy'] },
 ];
 
-function rush(after: number, group: File, ...extra: Action[]): Trigger {
-  return { after, actions: [{ group, pose: 'join' }, ...extra] };
-}
+/** Neighbours who saw the truck. They run there, so there is somebody to run after. */
+const runners: Action[] = (
+  [
+    [3557.1, -32.1, -337.4],
+    [3532.8, -32, -366.3],
+    [3550.2, -32, -348.6],
+    [3541, -31.9, -354],
+    [3553, -32, -341],
+    [3537, -32, -362],
+  ] as Vec3[]
+).flatMap((at, i): Action[] => [
+  { person: 'runner' + i, kind: i % 2 ? 'student' : 'neighbour', at, hideAt: areas.shelter.center },
+  { person: 'runner' + i, mode: 'hide' },
+]);
+const matePlace = (c: C): Vec3 => c.person('mate')?.position ?? areas.mate.center;
+const chasers = ['hunters', 'siege', 'firstRiders', 'armed/riders', ...lastPush.map((e) => e.id)];
+const everyone = [...chasers, 'cart', 'fires', 'bridge', 'verge', 'lastRank'];
+const all = (who: string[], pose: 'flee' | 'join' | 'guard'): Action[] => who.map((group) => ({ group, pose }));
 
-// A balcony drop or the opposite stair must not send survivors back into the flat.
-function outside(ctx: MissionContext) {
-  if (
-    ctx.inside('out') ||
-    ctx.inside('southExit') ||
-    (ctx.inside('farLadder') &&
-      ctx.players.some(
-        (p) =>
-          p.health &&
-          p.position[1] < areas.landing.center[1] - 1.5 &&
-          Math.hypot(p.position[0] - areas.farLadder.center[0], p.position[2] - areas.farLadder.center[2]) < 1.5,
-      ))
-  )
-    ctx.act({ goto: 'Silence the car alarm' });
-}
-
-// Helping next door gives the evacuation a second pair of hands. The
-// shortcut only takes effect in the courtyard, never from a safe balcony.
-function evacuation(ctx: MissionContext) {
-  // A shared pickup gives one player three magazines. Split up the
-  // second box on the evacuation route for larger crews.
-  if (ctx.elapsed <= 1 / 30 && ctx.players.length > 2) {
-    ctx.act({ reward: 'ammo', at: 'gateDeck' });
-    ctx.act({ reward: 'ammo', at: 'gateIn' });
-  }
-  if (ctx.used('door') && ctx.elapsed >= 100 && ctx.inside('court')) ctx.act({ goto: 'Get everyone inside' });
-}
+/** The world after the horn, whoever was there to hear it. */
+const morning: Action[] = [
+  cue('horn'),
+  cue('moment/horn'),
+  { group: 'scouts', pose: 'join' },
+  { group: 'lanterns', pose: 'join' },
+  { weather: 'clear', hour: 6.95 },
+  { person: 'neighbour', mode: 'hide' },
+];
+/** The host west of the interstate, in blocks on ground that is really open. */
+const block = (at: Vec3, count: number, group: string, yaw = -Math.PI / 2): Action => ({
+  spawn: { unit: 'levy', at, count, group, yaw, pose: 'guard', fixed: true },
+});
 
 export default {
   id: '01-quiet-hours',
   day: 0,
   contingent: 'pilgrims',
-  start,
+  start: starts[0],
+  starts,
   yaw: look,
+  weapons: [],
   areas,
-  ladders,
-  weapons: ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'],
+  objectives: [],
   setup: [
-    { weather: 'clear', hour: 6.48 },
-    enable('door/wedge', false),
-    enable('car/trapped', false),
-    enable('belt', false),
-    enable('gateLatch', false),
-    enable('gate/burst', false),
-    { setProp: 'unhook', active: false },
+    { weather: 'clear', hour: 6.68 },
+    { vehicle: 'pickup', at: truckAt, yaw: truckYaw, tag: 'truck' },
+    { throttle: 'truck', enabled: false },
+    // Left with the doors open by people who ran. Anyone on foot can take one.
+    { vehicle: 'sedan', at: [3716, -36.6, -340], yaw: 0.2, tag: 'left1' },
+    { vehicle: 'suburban', at: [3300, -32.8, -270], yaw: 0.8, tag: 'left2' },
+    { vehicle: 'sedan', at: [3030, -30.2, -204], yaw: 1.2, tag: 'left3' },
+    { person: 'neighbour', kind: 'neighbour', at: 'nextDoor' },
+    { person: 'mechanic', kind: 'neighbour', at: 'hood', hideAt: 'shelter' },
+    { reward: 'huntingRifle', at: 'closet' },
+    { reward: 'pistol', at: 'glovebox' },
+    { reward: 'pumpShotgun', at: 'office' },
+    { reward: 'ammo', at: [3514.1, -31.9, -371.6] },
+    { reward: 'heal', at: 'gym' },
+    // Behind the seat of a maintenance truck in Texas.
+    { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },
+    { reward: 'heal', at: [3617.6, -32.8, -377] },
   ],
-  props: [
-    { id: 'door/wedge', at: 'mat', via: 'use', radius: 2, actions: [cue('door/free')] },
-    // The alarm drowns out the passenger. Turning it off early avoids
-    // calling the climber and lets the rescue start straight away.
-    { id: 'car/trapped', via: 'use', at: 'bonnet', radius: 2.6, actions: [] },
+  props: [{ id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] }],
+  acts: [
     {
-      id: 'belt',
-      via: 'use',
-      at: 'bonnet',
-      radius: 2.6,
-      actions: [
-        cue('car/cut'),
-        { person: 'passenger', kind: 'wounded', at: 'sedan', hideAt: 'fence' },
-        { person: 'passenger', mode: 'carry' },
+      id: 'home',
+      region: ['complex'],
+      beacon: () => null,
+      quiet: true,
+      arrive: [cue('film/wake')],
+      settle: morning,
+      population: [
+        { id: 'dryer', kind: 'guard', at: areas.dryer.center, count: 1, units: ['levy'], pose: 'sit', calm: true },
+        { id: 'scouts', kind: 'guard', at: areas.frontEntry.center, count: 3, units: ['levy', 'spearman', 'levy'], yaw: 0.4 },
+        { id: 'lanterns', kind: 'patrol', at: areas.backGate.center, count: 3, units: ['levy'], yaw: 3 },
       ],
-    },
-    {
-      id: 'gateLatch',
-      via: 'shot',
-      at: 'clasp',
-      radius: 0.8,
-      actions: [enable('gate/burst', false), breachGate, cue('gate/burst'), { reward: 'ammo', at: 'hose' }],
-    },
-    {
-      // Up close the use key should work too, even with an empty gun.
-      id: 'gate/burst',
-      via: 'use',
-      at: 'clasp',
-      radius: 2.6,
-      actions: [enable('gateLatch', false), breachGate],
-    },
-    {
-      id: 'door',
-      at: 'neighbour',
-      via: 'use',
-      radius: 2.5,
-      actions: [lines.safe, { reward: 'heal', at: 'neighbour' }, { signal: 'neighbours/stairs' }],
-    },
-    {
-      id: 'unhook',
-      at: 'rail',
-      via: 'use',
-      radius: 2.5,
-      actions: [{ ladder: 'rail', state: 'topple' }, cue('ladder/fall')],
-    },
-  ],
-  objectives: [
-    {
-      id: 'Get out',
-      kind: 'script',
-      area: 'hall',
-      update: outside,
-      triggers: [
-        { after: 1.2, actions: [{ signal: 'stone/window' }, { blast: 'wall', radius: 3.7 }] },
-        {after:3.4,actions:[{goto:'Catch her hand'}]},
-      ],
-    },
-    // The first person up the siege ladder lives downstairs. There is a
-    // second way out through the front door if someone else takes her hand.
-    {
-      id:'Catch her hand',kind:'interact',area:'strand',
-      start:[lines.wake, cue('neighbours/window')],
-      update:outside,
-      triggers:[
-        {enter:'front',actions:[{goto:'Help next door'}]},
-        {enter:'hall',actions:[{goto:'Help next door'}]},
-        {enter:'stairDoor',actions:[{goto:'Take the stairs'}]},
-        {after:22,actions:[{goto:'Back away from the window'}]},
-      ],
-    },
-    {
-      id:'Back away from the window',kind:'script',area:'front',update:outside,
-      triggers:[
-        {after:3,enter:'front',actions:[{goto:'Help next door'}]},
-        {after:3,enter:'hall',actions:[{goto:'Help next door'}]},
-        {enter:'stairDoor',actions:[{goto:'Take the stairs'}]},
-        {after:5,actions:[{spawn:{at:'farLadder',unit:'climber',fixed:true,group:'rungs'}}]},
-        {after:7,actions:[{goto:'Help next door'}]},
-      ],
-    },
-    {
-      id: 'Help next door',
-      kind: 'script',
-      area: 'neighbour',
-      update: outside,
-      start: [
-        lines.knock,
-        {spawn:{unit:'climber',at:'farLadder',contingent:'guild',fixed:true,group:'rungs'}},
-        { person: 'resident', kind: 'neighbour', at: 'tenant', hideAt: 'mat' },
-        { spawn: { unit: 'levy', at: 'upperTurn', fixed: true } },
-      ],
-      triggers: [
-        { used: 'door', actions: [{ goto: 'Brace the frame' }] },
-        { enter: 'stair', actions: [{ goto: 'Take the stairs' }] },
-        { enter: 'out', actions: [{ goto: 'Silence the car alarm' }] },
-        { after: 45, actions: [{ goto: 'Take the stairs' }] },
-      ],
-    },
-    passage(
-      'Brace the frame',
-      'neighbour',
-      32,
-      'Take the stairs',
-      [cue('door/brace'), enable('door/wedge'), { person: 'resident', mode: 'follow' }],
-      [
-        { used: 'door/wedge', actions: [{ goto: 'Take the stairs' }] },
-        { enter: 'stairDoor', actions: [cue('door/free'), { goto: 'Take the stairs' }] },
-        after(4, cue('door/wedge')),
-        after(8, lines.landing),
-        after(12, cue('door/free')),
-        { after: 13, enter: 'mat', actions: [{ goto: 'Take the stairs' }] },
-      ],
-    ),
-    {
-      id: 'Take the stairs',
-      kind: 'reach',
-      area: 'stair',
-      update: outside,
-      start: [
-        enable('door/wedge', false),
-        { ladder: 'kitchen',state:'topple' },
-        { setProp: 'unhook', active: true },
-      ],
-      triggers: [
-        { enter: 'out', actions: [{ goto: 'Silence the car alarm' }] },
-        { enter: 'grill', actions: [{ goto: 'Reach the courtyard' }] },
-      ],
-    },
-    {
-      id: 'Get downstairs',
-      kind: 'reach',
-      area: 'out',
-      update: outside,
-      checkpoint: true,
-      start: [lines.stairs, { blast: 'impact', radius: 1.95 }, { signal: 'ladder/rail' }],
-      triggers: [
-        { enter: 'grill', actions: [{ goto: 'Reach the courtyard' }] },
-        { after: 8, actions: [{ goto: 'Watch the balconies' }] },
-      ],
-      next: 'Silence the car alarm',
-    },
-    {
-      id: 'Watch the balconies',
-      kind: 'reach',
-      area: 'out',
-      next: 'Silence the car alarm',
-      triggers: [{ enter: 'grill', actions: [{ goto: 'Reach the courtyard' }] }],
-      update(ctx) {
-        outside(ctx);
-        if (ctx.elapsed <= 1 / 30 && !ctx.used('unhook'))
-          ctx.act({ spawn: { unit: 'climber', contingent: 'guild', at: 'ladder', fixed: true } });
-      },
-    },
-    passage(
-      'Silence the car alarm',
-      'sedan',
-      39,
-      'Get him clear',
-      [enable('car/trapped'), cue('car/alarm'), lines.keys, men('carport', 'levy', 2), { reward: 'heal', at: 'sedan' }],
-      [
-        { used: 'car/trapped', actions: [{ goto: 'Get him clear' }] },
-        after(9, cue('car/flash')),
-        after(14, men('gap', 'climber')),
-        after(28, cue('car/flash')),
-      ],
-      { checkpoint: true },
-    ),
-    passage(
-      'Get him clear',
-      'sedan',
-      26,
-      'Choose a crossing',
-      [enable('car/trapped', false), enable('belt'), cue('belt/jammed'), lines.belt],
-      [
-        after(9, men('rear', 'levy', 3)),
-        { used: 'belt', actions: [cue('car/drag')] },
-        { used: 'belt', after: 5, actions: [{ goto: 'Choose a crossing' }] },
-        after(20, cue('car/smoke')),
-      ],
-    ),
-    {
-      id: 'Choose a crossing',
-      kind: 'reach',
-      area: 'gap',
-      start: [
-        enable('belt', false),
-        { person: 'passenger', kind: 'wounded', at: 'sedan', hideAt: 'fence' },
-        cue('crossing/fork'),
-      ],
-      triggers: [{ enter: 'breezeway', actions: [{ goto: 'Use the covered walk' }] }],
-    },
-    passage(
-      'Cut through parking',
-      'fence',
-      42,
-      'Keep the passage clear',
-      [men('breezeway', 'levy', 3), cue('cars/horns')],
-      [
-        after(6, cue('cars/roll')),
-        after(13, { blast: 'carport', radius: 4, kind: 'propane' }),
-        after(19, men('out', 'climber'), men('paving', 'levy', 2)),
-      ],
-    ),
-    passage(
-      'Use the covered walk',
-      'fence',
-      46,
-      'Keep the passage clear',
-      [cue('stairs/dust'), men('out', 'climber', 2)],
-      [after(12, men('rear', 'levy', 3)), after(23, cue('crossing/shade')), after(37, men('gap', 'levy', 2))],
-    ),
-    passage(
-      'Keep the passage clear',
-      'paving',
-      48,
-      'Swing the stretcher round',
-      [{ person: 'passenger', mode: 'drop' }, cue('stretcher/unfold'), { reward: 'ammo', at: 'fence' }],
-      [
-        after(6, men('gap', 'levy', 3), men('out', 'climber', 2)),
-        after(17, cue('stretcher/lift')),
-        // Until the gate opens, the porters own the litter. Following
-        // the player here would let the casualty intercept the use key.
-        after(24, { person: 'passenger', mode: 'hide' }),
-        after(26, men('breezeway', 'climber')),
-      ],
-    ),
-    passage(
-      'Swing the stretcher round',
-      'grill',
-      33,
-      'Reach the courtyard',
-      [cue('stretcher/turn'), { reward: 'heal', at: 'grill' }],
-      [after(12, cue('shutters/open')), after(18, { person: 'resident', mode: 'wait' }), after(20, lines.pivot)],
-    ),
-    {
-      id: 'Reach the courtyard',
-      kind: 'reach',
-      area: 'grill',
-      start: [
-        { setProp: 'door', active: false },
-        { setProp: 'unhook', active: false },
-        ...host,
-        { weather: 'clear', hour: 6.98 },
-        { reward: 'ammo', at: 'breezeway' },
-      ],
-      next: 'Open the pool gate',
-    },
-    passage(
-      'Open the pool gate',
-      'hose',
-      39,
-      'Draw them off',
-      [enable('gateLatch'), enable('gate/burst'), cue('gate/padlock'), { group: 'files', pose: 'join' }],
-      [
-        { used: 'gateLatch', enter: 'gateIn', actions: [{ goto: 'Draw them off' }] },
-        { used: 'gate/burst', enter: 'gateIn', actions: [{ goto: 'Draw them off' }] },
-        after(14, cue('host/turn')),
-        after(24, men('paving', 'levy', 4)),
-        { used: 'gateLatch', after: 30, enter: 'hose', actions: [{ goto: 'Draw them off' }] },
-      ],
-      { checkpoint: true },
-    ),
-    passage(
-      'Draw them off',
-      'turn',
-      37,
-      'Carry him to cover',
-      [
-        enable('gateLatch', false),
-        enable('gate/burst', false),
-        breachGate,
-        cue('sail/tear'),
-        men('grill', 'climber', 2),
-      ],
-      [after(12, men('east', 'levy', 3)), after(22, cue('host/standards')), after(32, cue('stretcher/run'))],
-    ),
-    passage(
-      'Carry him to cover',
-      'clinic',
-      43,
-      'Hold the courtyard',
-      [
-        cue('clubhouse/glass'),
-        { person: 'passenger', mode: 'follow' },
-        { reward: 'heal', at: 'clinic' },
-        men('fence', 'levy', 4),
-      ],
-      [
-        after(20, cue('clinic/treat')),
-        after(24, { person: 'passenger', mode: 'wait' }),
-        after(26, cue('evacuation/signal')),
-      ],
-    ),
-    {
-      id: 'Hold the courtyard',
-      kind: 'defend',
-      area: 'court',
-      seconds: 148,
-      readyEarly: { when: (ctx) => files.every(([name]) => ctx.remaining(name) === 0) },
-      checkpoint: true,
-      start: [
-        lines.door,
-        { signal: 'evacuation/start' },
-        { group: 'parking', pose: 'join' },
-        { spawn: { at: 'road', unit: 'bearer', fixed: true } },
-        { reward: 'heal', at: 'clinic' },
-      ],
-      triggers: [
-        rush(21, 'pool', { group: 'column', pose: 'flee' }),
-        after(34, { group: 'column', pose: 'guard' }),
-        rush(38, 'rearGuard', { spawn: { unit: 'climber', at: 'breezeway', contingent: 'guild' } }),
+      beats: [
+        // Somebody who plays alone does not live alone.
+        { id: 'company', when: alone, actions: [{ person: 'mate', kind: 'student', at: 'mate' }] },
+        // These three come to you wherever you are.
+        { id: 'dogs', when: (c) => up(c) && c.elapsed > 9, actions: [cue('moment/dogs')] },
+        { id: 'odd', gap: 4, when: (c) => c.elapsed > 13 && !alone(c), actions: [lines.dogs] },
+        { id: 'mate', gap: 4, when: (c) => c.elapsed > 13 && alone(c) && !!c.near('mate', 9), actions: [lines.mate1] },
+        { id: 'power', gap: 4, when: (c) => c.elapsed > 24, actions: [cue('moment/power')] },
+        { id: 'again', gap: 2, when: (c) => c.elapsed > 26 && alone(c) && !!c.near('mate', 8), actions: [lines.mate2] },
+        // Every proof comes twice: first on a screen, then through the window next to it.
         {
-          after: 56,
-          actions: [{ weather: 'clear', hour: 7.24 }, { reward: 'ammo', at: 'court' }, { signal: 'evacuation/carry' }],
+          id: 'tv',
+          gap: 3,
+          when: (c) => up(c) && (!!c.near('tv', 3.2) || !!c.near('balcony', 2.5)),
+          actions: [cue('moment/tv')],
         },
-        rush(76, 'lastBanner', { spawn: { at: 'sideStreet', unit: 'bearer', fixed: true } }),
-        rush(95, 'cars', { spawn: { at: 'west', unit: 'climber', count: 2, contingent: 'guild' } }),
-        rush(107, 'reserve'),
+        {
+          id: 'glow',
+          when: (c) => {
+            if (c.near('tv', 3.2) || c.near('balcony', 2.5)) c.counters.tv = (c.counters.tv ?? 0) + 1 / 30;
+            return found(c, 'glow', c.counters.tv > 5);
+          },
+          actions: [cue('moment/glow')],
+        },
+        { id: 'us', gap: 2, when: (c) => !!c.counters['found/glow'] && alone(c) && !!c.near('mate', 11), actions: [lines.tv] },
+        // These wait to be found.
+        {
+          id: 'horse',
+          when: (c) => found(c, 'horse', stared(c, 'hedge', 60, 0.5, 'saw/horse') || !!c.near('hedge', 14)),
+          actions: [cue('moment/horse'), lines.horse],
+        },
+        { id: 'pat', gap: 3, when: (c) => !!c.near('hedge', 5), actions: [lines.horseNear] },
+        {
+          id: 'film',
+          gap: 2,
+          when: (c) => found(c, 'film', stared(c, 'nextDoor', 30, 0.4, 'saw/film') || (!!c.near('balcony', 2.2) && calm(c, 9))),
+          actions: [cue('moment/neighbour'), lines.film1],
+        },
+        {
+          id: 'festival',
+          gap: 5,
+          when: (c) => !!c.counters['found/film'] && !!c.near('nextDoor', 16),
+          actions: [lines.film2],
+        },
+        { id: 'arrow', gap: 2, when: (c) => found(c, 'arrow', !!c.near('arrow', 3.5)), actions: [cue('moment/arrow'), lines.arrow] },
+        {
+          id: 'dryer',
+          gap: 1,
+          when: (c) => {
+            if (c.near('dryer', 4.5)) c.counters['met/dryer'] = (c.counters['met/dryer'] ?? 0) + 1 / 30;
+            return found(c, 'dryer', !!c.counters['met/dryer']);
+          },
+          actions: [cue('moment/dryer'), lines.dryer1],
+        },
+        { id: 'warning', when: (c) => c.counters['met/dryer'] > 5, actions: [lines.dryer2] },
+        {
+          id: 'lights',
+          gap: 2,
+          when: (c) =>
+            found(
+              c,
+              'lights',
+              stared(c, 'riverLights', 170, 1.2, 'saw/river') || stared(c, 'frontLights', 170, 1.2, 'saw/front'),
+            ),
+          actions: [cue('moment/lights'), lines.lights],
+        },
+        { id: 'crank', gap: 6, when: (c) => c.elapsed > 70, actions: [cue('truck/cranks')] },
       ],
-      update: evacuation,
+      nudge: () => [lines.idleHome],
+      // Seen, loud, gone, at the truck, certain that something is wrong, or three minutes on the clock.
+      done: (c) =>
+        during(c, 'home') && (c.seen || c.noise > 24 || outside(c) || atTruck(c, 9) || knows(c) || c.elapsed > 170),
     },
     {
-      id: 'Get everyone inside',
-      kind: 'interact',
-      area: 'clinic',
-      start: [lines.last, { weather: 'clear', hour: 7.56 }],
-      finish: [{ signal: 'clubhouse/latched' }],
+      id: 'run',
+      goal: 'Get out',
+      region: ['complex'],
+      beacon: (c) => c.vehicle('truck')?.position ?? truckAt,
+      arrive: [
+        ...morning,
+        cue('moment/run'),
+        cue('truck/cranks'),
+        { send: ['cavalry', 'cavalry'], from: 'front', contingent: 'orsola', group: 'firstRiders' },
+        ...runners,
+      ],
+      population: [
+        { id: 'looters', kind: 'looters', groups: 3, count: [2, 3, 3, 4], units: ['levy', 'looter', 'levy'] },
+        { id: 'first', kind: 'stragglers', groups: 4, count: [2, 2, 3, 3] },
+      ],
+      pressure: { limit: 6, rest: [18, 28], mix: foot },
+      beats: [
+        { id: 'inside', when: (c) => c.elapsed > 1, actions: [lines.horn] },
+        { id: 'stone', when: (c) => c.elapsed > 1.6, actions: [cue('moment/stone')] },
+        { id: 'hit', when: (c) => c.elapsed > 3.4, actions: [{ blast: 'corner', radius: 5 }] },
+        { id: 'door', when: (c) => c.elapsed > 2.5 && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn1] },
+        { id: 'swords', when: (c) => c.elapsed > 7 && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn2] },
+        { id: 'where', when: (c) => c.elapsed > 13 && alone(c) && !!c.near(matePlace(c), 12), actions: [lines.mateHorn3] },
+        { id: 'follow', when: (c) => c.elapsed > 15 && alone(c), actions: [{ person: 'mate', mode: 'follow' }] },
+        { id: 'hunt', when: (c) => hunt(c, inTown), actions: [] },
+        { id: 'keys', gap: 2, when: (c) => c.elapsed > 6, actions: [lines.runner] },
+        { id: 'foot', when: (c) => c.elapsed > 12, actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
+      ],
+      nudge: (c) => [c.inside('flat') ? lines.idleRunUpstairs : lines.idleRun],
+      // The war does not wait until everybody has found a gun.
+      done: (c) => during(c, 'run') && ((armed(c) && c.elapsed > 14) || atTruck(c, 9) || c.elapsed > 95),
+    },
+    {
+      id: 'armed',
+      goal: 'Reach the truck',
+      region: ['complex'],
+      beacon: (c) => c.vehicle('truck')?.position ?? truckAt,
+      population: [
+        { id: 'deck', kind: 'camp', at: 'pool', count: [5, 7, 8, 9] },
+        { id: 'pickets', kind: 'guard', at: 'carports', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
+        { id: 'backLot', kind: 'patrol', at: 'backLot', count: [3, 4, 5, 6] },
+        { id: 'bows', kind: 'guard', at: 'eastLot', count: [2, 2, 3, 4], units: ['crossbowman', 'pavise'], contingent: 'redBoar' },
+        { id: 'strays', kind: 'stragglers', groups: 3 },
+      ],
+      pressure: { limit: 9, rest: [25, 40], mix: war },
+      beats: [
+        { id: 'hunt', when: (c) => hunt(c, inTown), actions: [] },
+        { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
+        {
+          id: 'riders',
+          gap: 5,
+          when: (c) => c.elapsed > 25 && c.intensity < 0.4,
+          actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'front', contingent: 'orsola', group: 'siege', horn: true }],
+        },
+      ],
+      nudge: () => [lines.idleArmed, cue('truck/cranks')],
+      done: (c) => atTruck(c, 9) || c.work('cables') > 0,
+    },
+    {
+      id: 'truck',
+      goal: 'Get it running',
+      region: ['complex'],
+      beacon: (c) => c.vehicle('truck')?.position ?? truckAt,
+      arrive: [{ weather: 'clear', hour: 7.12 }, lines.mechanic1, { reward: 'ammo', at: [3619.6, -32.8, -379.6] }],
+      settle: [{ throttle: 'truck', enabled: true }, { setProp: 'cables', active: false }],
+      population: [{ id: 'lastRank', kind: 'guard', at: 'backGate', count: [5, 6, 7, 9], units: ['levy', 'levy', 'manAtArms'] }],
+      pressure: { limit: 10, rest: [14, 22], mix: lastPush },
+      beats: [
+        {
+          // Not an event: the battery itself. Stays with the truck whatever else happens.
+          id: 'battery',
+          when: (c) => {
+            if (atTruck(c, 22)) c.counters.charge = Math.min(1, (c.counters.charge ?? 0) + 1 / (30 * 110));
+            return false;
+          },
+          actions: [],
+        },
+        { id: 'ask', when: (c) => c.elapsed > 3, actions: [lines.mechanic2] },
+        // Each side in turn, then two at once. All of them are far away when they are called.
+        // More hands to hold the lot, more men to hold it against.
+        {
+          id: 'crew',
+          gap: 6,
+          when: (c) => c.players.length > 1 && charge(c) > 0.3,
+          actions: [siege(['manAtArms', 'levy', 'spearman', 'levy', 'levy'], 'eastLot')],
+        },
+        { id: 'grass', gap: 2, when: (c) => charge(c) > 0.03, actions: [siege(['cavalry', 'cavalry'], 'verge', true)] },
+        { id: 'front', gap: 4, when: (c) => charge(c) > 0.22, actions: [siege(['levy', 'spearman', 'levy', 'levy'], 'pool')] },
+        {
+          id: 'lane',
+          gap: 4,
+          when: (c) => charge(c) > 0.42,
+          actions: [siege(['penitent', 'levy', 'levy'], 'eastLot'), { reward: 'ammo', at: [3626.5, -32.8, -378.4] }],
+        },
+        { id: 'cough', when: (c) => charge(c) > 0.6, actions: [cue('truck/coughs'), lines.mechanic3] },
+        {
+          id: 'both',
+          gap: 3,
+          when: (c) => charge(c) > 0.66,
+          actions: [
+            siege(['cavalry', 'cavalry'], 'verge', true),
+            siege(['levy', 'levy', 'penitent', 'levy'], 'front'),
+          ],
+        },
+      ],
+      nudge: () => [lines.idleTruck, cue('truck/cranks')],
+      done: running,
+    },
+    {
+      id: 'drive',
+      goal: 'The overpass',
+      region: away,
+      beacon: (c) => {
+        const t = c.vehicle('truck'),
+          p = t?.occupants.length ? t.position : c.players.find((q) => q.health > 0)?.position;
+        return p ? ahead(p, c.counters.leg ?? -1) : 'deck';
+      },
+      arrive: [
+        { throttle: 'truck', enabled: true },
+        { setProp: 'cables', active: false },
+        { weather: 'clear', hour: 7.28 },
+        cue('moment/truck'),
+        lines.mechanic4,
+        { person: 'mechanic', mode: 'hide' },
+        // A V8 with no muffler, the horn stuck on, high beams. No horse here has ever heard that.
+        ...all(chasers, 'flee'),
+        { director: false },
+      ],
+      population: [
+        { id: 'cart', kind: 'guard', at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: -0.8 },
+        { id: 'fires', kind: 'camp', at: 'camp', count: [8, 9, 10, 12] },
+        { id: 'bridge', kind: 'guard', at: 'underpass', count: [5, 6, 7, 8] },
+        { id: 'verge', kind: 'stragglers', groups: 8, count: 3 },
+      ],
+      pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
+      beats: [
+        ...road.slice(2, 17).filter((_, i) => i % 3 === 0).map((at, i) => ({
+          id: 'flank' + i,
+          when: (c: C) => c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 70),
+          actions: [{ send: ['cavalry', 'cavalry'], from: at, contingent: 'orsola', group: 'siege' } as Action],
+        })),
+        {
+          // How far down the road the party has been. Never less than before.
+          id: 'leg',
+          when: (c) => {
+            const t = c.vehicle('truck');
+            for (const p of c.players)
+              if (p.health > 0 && (p.vehicle !== null || !t?.occupants.length))
+                c.counters.leg = Math.max(c.counters.leg ?? -1, inTown(p.position) && leg(p.position) > 0 && p.vehicle === null ? 0 : leg(p.position));
+            return false;
+          },
+          actions: [],
+        },
+        { id: 'hunt', when: (c) => hunt(c, onRoad), actions: [] },
+        { id: 'again', when: (c) => c.elapsed > 7, actions: [...all(chasers, 'join'), { director: true }] },
+        { id: 'ram', when: (c) => !!c.near('block', 55), actions: [lines.block] },
+      ],
+      nudge: () => [lines.idleRoad],
+      done: (c) => c.inside('deck'),
+    },
+    {
+      id: 'overpass',
+      region: ['deck'],
+      beacon: () => null,
+      quiet: true,
+      arrive: [
+        { weather: 'clear', hour: 7.48 },
+        { throttle: 'truck', enabled: false },
+        // One rider, one lantern, twelve metres away. He does nothing at all.
+        { spawn: { unit: 'cavalry', at: 'lantern', count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } },
+        block([2452, -30.3, -418], 260, 'van'),
+        block([2425, -30, -418], 260, 'van'),
+        block([2396, -29.6, -418], 300, 'main'),
+        block([2362, -28.9, -414], 300, 'main'),
+        block([2326, -28.4, -411], 300, 'main'),
+        block([2288, -27.9, -409], 260, 'rear'),
+        block([2250, -27.6, -407], 260, 'rear'),
+        // Whoever was chasing reins in and watches. They know what is on the other side.
+        ...all(everyone, 'guard'),
+        cue('film/title'),
+      ],
+      beats: [
+        { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
+        // Latecomers too.
+        { id: 'halt', when: (c) => c.elapsed > 4, actions: all(everyone, 'guard') },
+      ],
+      done: (c) => during(c, 'overpass') && c.elapsed > 26,
     },
   ],
 } satisfies Mission;

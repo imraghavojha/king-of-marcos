@@ -154,7 +154,7 @@ const SIDES: Record<Side, { n: Vec3; u: Vec3; v: Vec3 }> = {
 };
 const ALL: Side[] = ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'];
 /** Keeps uv positive, and shifts each building so neighbours do not share a pattern. */
-const UV_BASE = 64;
+export const UV_BASE = 64;
 
 export interface BoxOptions {
   /** Faces to leave out because nothing can see them. */

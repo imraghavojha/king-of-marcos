@@ -1,355 +1,143 @@
-import type { Action, Mission, Objective } from '../../../src/sim/mission.ts';
-import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, look, south, start, yaw, seats } from './places.ts';
+import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
+import { away, below, emptying, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
+import { seated } from './crowd.ts';
+import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
 
-const audience: Action[] = seats.map((at) => ({
-  spawn: { at, unit: 'levy', yaw: look - Math.PI / 2, group: 'stand', pose: 'spectate', fixed: true },
-}));
-const banks = ['westLow', 'westHigh', 'north', 'south', 'eastLow', 'eastHigh'];
-const lampRun = banks.map((name, i) =>
-  after(
-    10 * i + 2,
-    cue('bank/' + name),
-    ...(
-      [
-        [...audience, { weather: 'clear', hour: 23.93 }],
-        [{ group: 'stand', pose: 'flee' }, cue('stadium/panic')],
-        [{ group: 'stand', pose: 'guard' }, men('gate', 'dog'), men('truck', 'levy', 2)],
-        [{ spawn: { unit: 'bearer', at: 'south', pose: 'guard', group: 'judges', fixed: true, count: 3 } }],
-        [{ spawn: { unit: 'levy', at: 'east', pose: 'guard', group: 'grooms', fixed: true, count: 8 } }],
-        [cue('stadium/floodlights'), { vehicle: 'pickup', at: 'truck', tag: 'red', yaw: south }],
-      ] satisfies Action[][]
-    )[i],
-  ),
-);
+// Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
 
-// One horse and one rider throughout. A stopped or abandoned truck costs
-// the initiative, never the entire round. Each pass needs the front bumper first.
-function ride(id: string, area: string, toward: string, phase: string, next: string, actions: Action[]): Objective {
-  // Ride into the truck's path. On later passes turn in place at whatever
-  // point the previous pass actually reached, even after a slow turn.
-  const start: Action[] =
-    phase === 'tilt/one'
-      ? [
-          {
-            spawn: {
-              at: 'lane',
-              unit: 'boss',
-              boss: 'champion',
-              role: 'mounted',
-              group: 'grey',
-              contingent: 'household',
-              yaw,
-            },
-          },
-          { group: 'grey', pose: 'join' },
-        ]
-      : [];
-  return {
-    id,
-    kind: 'chase',
-    area,
-    vehicle: 'red',
-    timeout: 36,
-    failTo: 'Dodge the charge',
-    next,
-    checkpoint: phase === 'tilt/one',
-    phases: [{ id: phase, blocked: [cue('lance/sparks')] }],
-    start: [...start, { turnBoss: 'champion', toward, charge: true }, ...actions],
-    triggers: [
-      { used: 'lists', actions: [cue('stadium/cheer')] },
-      { used: 'pennant', phase: 'tilt/three', actions: [{ group: 'squires', pose: 'flee' }] },
-    ],
-    update(ctx) {
-      const truck = ctx.vehicle('red');
-      if (!ctx.players.some((p) => p.vehicle !== null) || (truck && truck.speed < 0 && ctx.inside(area)))
-        ctx.act({ goto: 'Dodge the charge' });
-    },
+/** The acts are places. This is the one thing that runs in all of them. */
+const always = (...parts: ((ctx: MissionContext) => void)[]) => ({
+  id: 'always',
+  when(ctx: MissionContext) {
+    for (const part of parts) part(ctx);
+    return false;
+  },
+  actions: [],
+});
+
+const cue = (signal: string): Action => ({ signal });
+const prop = (id: string, x: number, z: number, y: number, signal: string, more: Partial<Prop> = {}): Prop => ({
+  id, at: bowl(x, z, y), via: 'use', radius: 2, actions: [cue(signal)], ...more,
+});
+/** Things in the air. They can only be looked at until they have landed. */
+const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
+
+const exits = ['southOut', 'northOut', 'eastOut'] as const;
+/** The nearest way out for whoever is furthest from one. */
+function nearestExit(ctx: MissionContext) {
+  // First the people, then the door.
+  const them = waiting(ctx);
+  if (them) return them;
+  const p = ctx.players.find((q) => q.health > 0 && !outside(q.position)) ?? ctx.players[0];
+  if (!p) return 'southOut';
+  const far = (name: (typeof exits)[number]) => {
+    const [x, , z] = local(p.position),
+      [a, , b] = local(areas[name].center);
+    return Math.hypot(a - x, b - z);
   };
+  return exits.reduce((a, b) => (far(b) < far(a) - 12 ? b : a));
 }
-const dismount: Action[] = [
-  { group: 'grey', pose: 'guard' },
-  { boss: 'champion', role: 'foot' },
-  { group: 'grooms', pose: 'flee' },
-  enable('lists', false),
-  cue('horse/loose'),
-  lines.loose,
+
+/** Walking out is not the end of the evening. Only the evening is. So the outside belongs to every act. */
+const AROUND = ['aroundSouth', 'aroundNorth', 'aroundEast', 'aroundWest'];
+
+const acts: Act[] = [
+  {
+    id: 'Below',
+    region: ['under', ...AROUND],
+    beacon: 'light',
+    quiet: true,
+    beats: [always(evening, below)],
+    nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
+    settle: [{ weaponsLowered: false }, { setProp: 'bars', active: false }],
+    done: (ctx) =>
+      ctx.counters.broken !== undefined ||
+      ctx.players.some((p) => {
+        const [x, y] = local(p.position);
+        return p.health > 0 && !outside(p.position) && (x < 39.5 || y > 5.4);
+      }),
+  },
+  {
+    id: 'The bowl',
+    goal: 'The king is watching',
+    region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
+    beacon: 'throne',
+    quiet: true,
+    beats: [always(evening, field)],
+    done: emptying,
+  },
+  {
+    id: 'Out',
+    goal: 'Get them out',
+    region: AROUND,
+    beacon: nearestExit,
+    // Riders without orders. They hunt, but there are more people running than there are of them.
+    pressure: { limit: 8 },
+    population: [
+      { kind: 'camp', at: 'southYard', contingent: 'pilgrims', count: 5 },
+      { kind: 'horses', at: 'northYard', contingent: 'orsola', count: 2 },
+      { kind: 'patrol', contingent: 'household', groups: 2, count: 3 },
+    ],
+    beats: [always(evening, leaving)],
+    done: away,
+  },
 ];
 
 export default {
   id: '04-new-year',
   day: 2,
-  contingent: 'orsola',
+  contingent: 'household',
   start,
-  yaw: look,
+  yaw: west,
+  weapons: [],
   areas,
+  structures: doors,
+  acts,
+  objectives: [],
   setup: [
-    { weather: 'clear', hour: 23.75 },
-    cue('stadium/dark'),
-    { spawn: { at: 'kiosk', unit: 'dog', fixed: true, pose: 'guard', group: 'kennel' } },
-    { spawn: { at: 'shutter', unit: 'levy', count: 3, pose: 'guard', group: 'watch' } },
-    enable('lists', false),
-    enable('breaker', false),
-    enable('banks', false),
-    enable('wire', false),
-    enable('pennant', false),
+    { weather: 'clear', hour: 23.68 },
+    cue('stadium/relay'),
+    cue('stadium/floodlights'),
+    { weaponsLowered: true, allowRaise: false },
+    ...seated,
+    // It has been standing at the north end all evening under a sheet. Nobody has explained it.
+    { spawn: { unit: 'siegeTower', at: 'northEnd', group: 'tower', yaw: south, contingent: 'guild', pose: 'work' } },
+    ...[[-43.6, 23.4], [-43.6, 30.6], [-47.4, 22.6], [-47.4, 31.4]].map(([x, z]): Action => ({
+      spawn: { unit: 'knight', at: bowl(x, z, 5.1), group: 'king', yaw: east, contingent: 'household', pose: 'guard', fixed: true },
+    })),
+    { spawn: { unit: 'manAtArms', at: bowl(57.4, 20.5), group: 'escort', yaw: east, pose: 'guard', fixed: true } },
+    { spawn: { unit: 'manAtArms', at: bowl(61.4, 38), group: 'escort', yaw: west, pose: 'guard', fixed: true } },
+    { spawn: { unit: 'levy', at: bowl(61.6, -2.6), group: 'escort', yaw: south, pose: 'sit', fixed: true } },
+    ...[...PRISONERS, ...OTHERS].map(([person, x, z]): Action => ({ person, kind: 'prisoner', at: bowl(x, z, 0.26) })),
+    // Three frightened men and nobody has told them why either.
+    { spawn: { unit: 'levy', at: bowl(33.4, 45.9), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
+    { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
+    { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
+    ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
+    { setProp: 'wire', active: false },
+    { setProp: 'mastWinch', active: false },
+    { setProp: 'gift0', active: false },
+    { setProp: 'gift1', active: false },
+    { setProp: 'gift2', active: false },
+    { setProp: 'gift3', active: false },
   ],
   props: [
-    { id: 'breaker', via: 'use', at: 'breaker', radius: 2.4, actions: [cue('switch/hum')] },
-    { id: 'banks', via: 'use', at: 'bank', radius: 2.6, actions: [cue('switch/clack')] },
-    { id: 'lists', via: 'vehicle', at: 'rail', radius: 5, actions: [cue('lists/break')] },
-    { id: 'pennant', via: 'vehicle', at: 'snag', radius: 4, actions: [cue('flag/caught')] },
-    { id: 'wire', via: 'use', at: 'box', radius: 2.5, actions: [cue('wire/live')] },
-    {
-      id: 'touchOff',
-      phase: 'midnight',
-      via: 'use',
-      at: 'plunger',
-      radius: 2.8,
-      bossIn: 'rack',
-      actions: [{ advanceBoss: true }],
-    },
-    {
-      id: 'lightFuse',
-      phase: 'midnight',
-      via: 'shot',
-      at: 'fuse',
-      radius: 0.75,
-      bossIn: 'rack',
-      actions: [{ advanceBoss: true }],
-    },
-  ],
-  objectives: [
-    {
-      id: 'Slip through the concourse',
-      kind: 'stealth',
-      area: 'shadow',
-      noiseLimit: 8,
-      failTo: 'Outrun the hounds',
-      next: 'Pass behind the shutters',
-      triggers: [
-        { enter: 'fence', actions: [lines.dark] },
-        { enter: 'outer', actions: [{ goto: 'Take the outer fence' }] },
-      ],
-    },
-    passage(
-      'Pass behind the shutters',
-      'switchAisle',
-      33,
-      'Reach the electrical room',
-      [cue('shutter/lift')],
-      [
-        after(13, cue('shadow/patrol')),
-        after(29, cue('shutter/drop')),
-        { noise: 8, actions: [{ goto: 'Outrun the hounds' }] },
-      ],
-    ),
-    passage(
-      'Take the outer fence',
-      'blind',
-      36,
-      'Reach the electrical room',
-      [cue('fence/search')],
-      [after(9, men('outer', 'dog')), after(24, cue('fence/gap'))],
-    ),
-    passage(
-      'Outrun the hounds',
-      'switchAisle',
-      36,
-      'Reach the electrical room',
-      [{ group: 'kennel', pose: 'join' }, { group: 'watch', pose: 'join' }, men('fence', 'dog', 2)],
-      [after(12, men('switchAisle', 'falconer')), after(25, cue('fence/gap'))],
-    ),
-    { id: 'Reach the electrical room', kind: 'reach', area: 'breaker', finish: [enable('breaker')] },
-    {
-      id: 'Restore power',
-      kind: 'interact',
-      area: 'breaker',
-      finish: [enable('breaker', false), cue('stadium/relay')],
-    },
-    passage(
-      'Keep the relay closed',
-      'relay',
-      35,
-      'Light the field',
-      [cue('relay/arc'), { reward: 'heal', at: 'relay' }],
-      [
-        after(8, { group: 'kennel', pose: 'join' }),
-        after(15, { group: 'watch', pose: 'join' }),
-        after(26, cue('relay/settle'), men('switchAisle', 'levy', 2)),
-      ],
-    ),
-    {
-      id: 'Light the field',
-      kind: 'interact',
-      area: 'bank',
-      checkpoint: true,
-      start: [enable('banks'), lines.lights],
-      triggers: [after(3, lines.answer)],
-      finish: [enable('banks', false)],
-    },
-    passage('Watch the west stand', 'horns', 56, 'Enter the ring', [cue('bank/warm')], lampRun),
-    passage(
-      'Enter the ring',
-      'gauntlet',
-      39,
-      'Keep the flag upright',
-      [cue('stadium/colour'), lines.ring, men('dais', 'duelist')],
-      [after(10, cue('ring/kneel')), after(23, men('truck', 'levy', 3)), after(32, lines.hear)],
-    ),
-    passage(
-      'Keep the flag upright',
-      'dais',
-      43,
-      'Get the keys',
-      [cue('flag/plant'), men('rail', 'hookman'), men('gauntlet', 'spearman', 2), men('snag', 'crossbowman')],
-      [after(12, cue('flag/lean')), after(22, men('bank', 'manAtArms', 2)), after(34, cue('flag/return'))],
-    ),
-    passage(
-      'Get the keys',
-      'horns',
-      37,
-      'Bring out the truck',
-      [cue('keys/toss'), men('truck', 'looter', 2), { reward: 'heal', at: 'horns' }],
-      [after(10, cue('lists/close')), after(18, men('gate', 'dog', 2)), after(30, lines.call)],
-    ),
-    {
-      id: 'Bring out the truck',
-      kind: 'script',
-      area: 'truck',
-      vehicle: 'red',
-      failTo: 'Dodge the charge',
-      update(ctx) {
-        if (ctx.players.some((p) => p.vehicle !== null)) ctx.act({ goto: 'Ride the lists' });
-        else if (ctx.inside('rail')) ctx.act({ goto: 'Dodge the charge' });
-      },
-    },
-    ride('Ride the lists', 'lane', 'truck', 'tilt/one', 'Turn for the second pass', [enable('lists')]),
-    ride('Turn for the second pass', 'runout', 'lane', 'tilt/two', 'Take his pennant', [enable('pennant'), lines.flag]),
-    ride('Take his pennant', 'lane', 'truck', 'tilt/three', 'Break the final lance', [
-      { spawn: { unit: 'cavalry', at: 'tether', group: 'squires', fixed: true } },
-      cue('lists/split'),
-    ]),
-    ride('Break the final lance', 'line', 'lane', 'tilt/four', 'Open the horse line', [
-      enable('pennant', false),
-      cue('lance/lower'),
-    ]),
-    {
-      id: 'Dodge the charge',
-      kind: 'reach',
-      area: 'line',
-      phases: [{ id: 'tilt/foul' }],
-      start: [men('saddle', 'cavalry'), cue('lists/foul')],
-    },
-    passage(
-      'Open the horse line',
-      'tether',
-      42,
-      'Part the stampede',
-      [
-        ...dismount,
-        { group: 'squires', pose: 'flee' },
-        men('saddle', 'dog'),
-        { reward: 'heal', at: 'tether' },
-        { reward: 'heal', at: 'laneIn' },
-        { reward: 'ammo', at: 'tether' },
-      ],
-      [
-        after(14, cue('tether/snap')),
-        after(25, { spawn: { unit: 'cavalry', at: 'south', group: 'loose', pose: 'flee', count: 5, fixed: true } }),
-        after(34, cue('horses/turn')),
-      ],
-      { checkpoint: true },
-    ),
-    passage(
-      'Part the stampede',
-      'laneIn',
-      36,
-      'Fight up the stand',
-      [
-        cue('horse/cut'),
-        { reward: 'heal', at: 'laneIn' },
-        { group: 'loose', pose: 'guard' },
-        men('saddle', 'levy', 3),
-        { reward: 'ammo', at: 'laneIn' },
-      ],
-      [after(9, men('tether', 'dog', 2)), after(22, lines.wire), after(30, cue('wire/trail'))],
-      { checkpoint: true },
-    ),
-    passage(
-      'Fight up the stand',
-      'aisle',
-      39,
-      'Take the firing box',
-      [{ reward: 'heal', at: 'aisle' }, men('turf', 'levy', 4), cue('aisle/flare')],
-      [after(16, men('field', 'climber', 2)), after(22, men('approach', 'hookman'), men('top', 'crossbowman'))],
-    ),
-    passage(
-      'Take the firing box',
-      'box',
-      41,
-      'Run the firing wire',
-      [enable('wire'), cue('box/locked'), men('gallery', 'porter'), men('gallery', 'spearman', 2)],
-      [
-        after(13, men('top', 'climber'), { spawn: { at: 'aisle', unit: 'crossbowman', group: 'boxBow', fixed: true } }),
-        after(23, cue('box/open')),
-      ],
-    ),
-    passage(
-      'Run the firing wire',
-      'field',
-      42,
-      'Reach the fireworks',
-      [enable('wire', false), cue('wire/spool'), { reward: 'firework', at: 'box' }],
-      [
-        after(9, cue('wire/snag')),
-        after(15, men('aisle', 'spearman', 2), men('field', 'dog'), {
-          spawn: { at: 'gallery', unit: 'crossbowman', group: 'wireBow', fixed: true },
-        }),
-        after(27, { group: 'wireBow', pose: 'flee' }),
-        after(32, cue('wire/free')),
-      ],
-      {
-        update(ctx) {
-          // Once the runner falls the bowmen lose their sight line.
-          if (!ctx.players.some((p) => p.health)) ctx.act({ group: 'wireBow', pose: 'flee' });
-        },
-      },
-    ),
-    passage(
-      'Reach the fireworks',
-      'bench',
-      36,
-      'Lure him over fireworks',
-      [{ reward: 'heal', at: 'bench' }, { reward: 'firework', at: 'bench' }, men('turf', 'dog', 2)],
-      [after(8, cue('rack/roll')), after(15, men('saddle', 'manAtArms', 2)), after(29, cue('stadium/countdown'))],
-    ),
-    {
-      id: 'Lure him over fireworks',
-      kind: 'boss',
-      area: 'rack',
-      checkpoint: true,
-      start: [
-        lines.feet,
-        {
-          spawn: { at: 'saddle', unit: 'boss', boss: 'champion', role: 'foot', group: 'grey', contingent: 'household' },
-        },
-        { group: 'grey', pose: 'join' },
-      ],
-      phases: [
-        {
-          id: 'midnight',
-          enter: [cue('rack/sparks')],
-          blocked: [cue('shield/sparks')],
-          finish: [{ weather: 'clear', hour: 0 }, cue('stadium/salvo'), { blast: 'rack', radius: 7, kind: 'firework' }],
-        },
-      ],
-      triggers: [after(2, lines.fuse)],
-      update(ctx) {
-        if (ctx.boss('champion')?.health === 0 && ctx.phase) ctx.act({ advanceBoss: true });
-      },
-      finish: [cue('stadium/encore')],
-    },
+    prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 2.5 }),
+    prop('bars', 61.3, 13.1, 1.2, 'bars/rattle', { repeat: true, radius: 1.7 }),
+    prop('back', 68.6, 15, 1.1, 'back/open', { work: 4, radius: 1.8 }),
+    prop('farBars', 59.8, 33, 1.1, 'far/open', { work: 3 }),
+    // Never opens by hand. It is here because settle() looks for a prop of the same name.
+    { id: 'farBack', at: bowl(69.5, 32, 6), via: 'shot', radius: 0.01, actions: [] },
+    prop('breaker', 65, -7.2, 1.2, 'breaker/pulled', { work: 2.5, radius: 2.4 }),
+    prop('wire', 69.6, 20, 14, 'wire/live', { work: 2, radius: 2.5 }),
+    prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 3, radius: 2.4 }),
+    prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
+    prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
+    prop('striper', 27, 14, 0.8, 'striper/burst'),
+    prop('cannon', 33.4, 33, 1, 'cannon/fire', { repeat: true }),
+    ...gifts,
+    // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
+    ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
   ],
 } satisfies Mission;

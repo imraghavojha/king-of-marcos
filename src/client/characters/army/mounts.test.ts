@@ -80,6 +80,7 @@ test('the final tack, gait thresholds, stride, breathing, mud and falls use the 
   advance(4, 60);
   assert.equal(m.gait, 'trot');
   advance(11, 100);
+  assert.ok(m.rider.lean > 0.35 && m.rider.rise > 0.01);
   assert.match(m.gait, /^gallop/);
   assert.ok((m.outfit.dress[42] & 255) > dirt);
   v.velocity[1] = 3;
@@ -93,6 +94,7 @@ test('the final tack, gait thresholds, stride, breathing, mud and falls use the 
   v.health = 80;
   advance(0, 30);
   assert.equal(m.gait, 'rear');
+  assert.ok(m.rider.lean > 0.55);
   assert.equal(m.outfit.dress[62] & 1, 1);
   v.health = 0;
   advance(0, 120);
@@ -157,7 +159,7 @@ test('local prediction is used once, remote ids interpolate in any order, seats 
       dst = horse.rows;
     for (let k = 0; k < 3; k++) {
       const o = 30 * 12 + k * 4;
-      const expected = dst[o] * p.x + dst[o + 1] * p.y + dst[o + 2] * p.z + dst[o + 3];
+      const expected = dst[o] * p.x + dst[o + 1] * (p.y + 0.135) + dst[o + 2] * p.z + dst[o + 3];
       assert.ok(Math.abs(actor.group.position.getComponent(k) - expected) < 1e-5);
     }
   }
@@ -168,34 +170,14 @@ test('local prediction is used once, remote ids interpolate in any order, seats 
   assert.equal(mounts.byId.size, 0);
   assert.equal(released, 2);
 });
-test('mission 4 releases its five horses, preserving the squire and dismounting the Champion', () => {
+test('the Champion of mission 4 rides in and gets down', () => {
   const game = new Game({ mission: stadium.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: stadium });
-  const begin = (id: string) => game.runtime.begin(stadium.objectives.findIndex((o) => o.id === id));
-  begin('Ride the lists');
-  begin('Take his pennant');
-  const v = game.s.army.view;
-  const champion = v.unit.indexOf(16);
+  game.runtime.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: 'south', group: 'champion' } });
+  const v = game.s.army.view,
+    champion = v.unit.indexOf(16);
   assert.ok(lookOf(16, stadiumLook(v, champion)).mount);
-  begin('Open the horse line');
+  game.runtime.act({ boss: 'champion', role: 'foot' });
   assert.equal(lookOf(16, stadiumLook(v, champion)).mount, null);
-  const goal = stadium.objectives.find((o) => o.id === 'Open the horse line')!;
-  for (const trigger of goal.triggers ?? [])
-    if ('after' in trigger && trigger.after === 25) for (const action of trigger.actions) game.runtime.act(action);
-  function check() {
-    let total = 0,
-      squires = 0;
-    const remote = { ...v, pose: undefined };
-    for (let i = 0; i < v.count; i++) {
-      assert.equal(stadiumLoose(remote, i), stadiumLoose(v, i));
-      if (stadiumLoose(v, i)) total++;
-      else if (v.unit[i] === 7) squires++;
-    }
-    assert.equal(total, 5);
-    assert.equal(squires, 1);
-  }
-  check();
-  begin('Part the stampede');
-  check();
 });
 test('driving prediction steers the mounted pose across the yaw seam and through reversals', async (t) => {
   if (!data) return t.skip();
@@ -265,4 +247,106 @@ test('without a character pack a horse vehicle uses the existing procedural anim
   v.driveSpeed = 3;
   mounts.update(ctx, 1 / 60, 1, [v]);
   assert.equal(count, 1);
+});
+
+test('refitted harness keeps its skin corrections inside the original packed slot at every detail level', async (t) => {
+  const info = fixture();
+  if (!info) return t.skip();
+  const { gunzipSync } = await import('node:zlib');
+  const { fitHorse } = await import('./tack.ts');
+  const pack = JSON.parse(readFileSync(new URL('army.json', dir), 'utf8'));
+  const raw = gunzipSync(readFileSync(new URL('army.bin.gz', dir)));
+  info.range = pack.range;
+  info.vertices = new Uint32Array(raw.buffer, raw.byteOffset, pack.vertexWords);
+  info.indices = new Uint32Array(raw.buffer, raw.byteOffset + 4 * (pack.vertexWords + pack.morphWords), Math.ceil(pack.indexCount / 2));
+  const tack = info.part.get('horse_tack')!,
+    indices = new Uint16Array(info.indices.buffer, info.indices.byteOffset);
+  const originals = tack.lods.map(([, n]) => n);
+  fitHorse(info);
+  const end = (tack.vertexBase + tack.vertexCount) * 6;
+  let vertices = 0,
+    lowest = end,
+    highest = 0;
+  for (const [level, [start, n]] of tack.lods.entries()) {
+    assert.ok(n > 0 && n % 3 === 0 && n <= originals[level]);
+    for (let i = start; i < start + n; i++) {
+      const v = (tack.vertexBase + indices[i]) * 6;
+      highest = Math.max(highest, v + 5);
+      if (info.vertices[v + 5] >>> 31) {
+        const at = info.vertices[v + 2];
+        lowest = Math.min(at, lowest);
+        assert.ok(at + 3 < end);
+        vertices++;
+      }
+      let sum = 0;
+      for (let k = 0; k < 32; k += 8) sum += (info.vertices[v + 4] >>> k) & 255;
+      assert.equal(sum, 255);
+    }
+  }
+  assert.ok(vertices > 1000 && lowest > highest);
+});
+test('both falls leave the cheek down and the front and hind hooves apart', async (t) => {
+  const info = fixture();
+  if (!info) return t.skip();
+  const { settleHorses } = await import('./horse-fall.ts');
+  settleHorses(info);
+  for (const seed of [1, 2]) {
+    const h = new MountHorse(info, seed),
+      v = horse();
+    v.health = 0;
+    h.vehicle(v, v, 1, 1 / 60, 1, ctx);
+    const joint = (b: number) => {
+      const p = h.rest[b],
+        point = new Vector3();
+      for (let k = 0; k < 3; k++) {
+        const o = 12 * b + 4 * k;
+        point.setComponent(k, h.rows[o] * p.x + h.rows[o + 1] * p.y + h.rows[o + 2] * p.z + h.rows[o + 3]);
+      }
+      return point;
+    };
+    assert.ok(joint(5).y < 0.2 && joint(5).y > 0.12);
+    assert.ok(joint(10).distanceTo(joint(17)) > 0.45);
+    assert.ok(joint(23).distanceTo(joint(27)) > 0.45);
+    for (const b of [10, 17, 23, 27]) assert.ok(joint(b).y < 0.18 && joint(b).y > 0.06);
+  }
+});
+
+test('the 52 and 76 bone riders keep heels planted, sleeves with arms and extra fingers on the reins', async () => {
+  const { rest } = await import('./standin.ts'),
+    { fitRider } = await import('./rider.ts'),
+    { Matrix4 } = await import('three/webgpu');
+  for (const count of [52, 76]) {
+    const p = new Float32Array(3 * count),
+      q = new Float32Array(4 * count),
+      boneMatrices = new Float32Array(16 * count);
+    p.set(rest);
+    for (let i = 0; i < count; i++) {
+      p[i * 3 + 1] -= 0.44;
+      q[i * 4 + 3] = 1;
+    }
+    const group = new Object3D().add(Object.assign(new Object3D(), { skeleton: { boneMatrices } }));
+    const body = { animator: { pose: { p, q } }, group, mount: new Object3D() };
+    const pose = p.slice();
+    for (const [rise, lean, open] of [
+      [0, 0.1, 0],
+      [0.052, 0.44, 0],
+      [0, 1.05, 1],
+    ]) {
+      for (let i = 0; i < count; i++) new Matrix4().toArray(boneMatrices, i * 16);
+      fitRider(body, rise, lean, false, open);
+      assert.deepEqual(p, pose);
+      const matrix = (i: number) => new Matrix4().fromArray(boneMatrices, 16 * i);
+      const at = (i: number) => new Vector3().fromArray(p, 3 * i).applyMatrix4(matrix(i));
+      assert.ok(at(21).z < at(22).z - 0.1);
+      assert.ok(Math.abs(at(22).x + 0.43) < 1e-4 && Math.abs(at(22).y + 0.018) < 1e-4);
+      assert.ok(matrix(48).equals(matrix(3)));
+      assert.ok(matrix(46).equals(matrix(8)));
+      if (count === 76) {
+        for (let i = 52; i < 63; i++) assert.ok(matrix(i).equals(matrix(9)));
+        for (let i = 64; i < 75; i++) assert.ok(matrix(i).equals(matrix(16)));
+        assert.ok(matrix(63).equals(matrix(7)));
+        assert.ok(matrix(75).equals(matrix(14)));
+      }
+    }
+  }
 });

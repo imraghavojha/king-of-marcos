@@ -8,6 +8,7 @@ showing. Everything else fits rooms between the real walls and windows and is ma
 import math
 
 from inside import STEEL, Inside, Looks
+from kit import NAMES
 from shell import BEAD, CASING, EAVE, F0, F1, F2, IRON, PLASTER, RAIL, T, TX, TY, YC, half_at
 
 TERRAZZO, CARPET, OAK, TILE = "granite#d2cdc3@0.1", "carpet#6f665f@0.2", "woodFloor#8d6a45@0.15", "ceilingTile#e4e0d8@0.1"
@@ -153,20 +154,22 @@ def foyer(kit, b):
             q.box((19.55, y - 0.05, z + 1.35), (19.95, y, z + 1.85), "planks#8a5a34@0.1"); q.face([(19.63, y - 0.06, z + 1.78), (19.87, y - 0.06, z + 1.78), (19.87, y - 0.06, z + 1.58), (19.75, y - 0.06, z + 1.43), (19.63, y - 0.06, z + 1.58)], IRON, (0, -1, 0))
             q.box((22.35, y - 0.03, z + 1.5), (22.62, y, z + 1.66), IRON)
         else:
-            q.box((19.35, y, z + 1.25), (20.05, y + 0.035, z + 2.15), BRONZE)
-            for i, line in enumerate(("OLD MAID", "SOUTHWEST TEXAS", "STATE NORMAL SCHOOL", "ERECTED 1903", "E NORTHCRAFT", "ARCHITECT")): q.text(line, (19.70, y + 0.036, z + 1.98 - i * 0.12), 0.055 if i else 0.075, "steel#b59a64@0.1", 0.004, right=(1, 0, 0) if n < 0 else (-1, 0, 0))
+            q.box((19.35, y, z + 1.25), (20.05, y + 0.030, z + 2.15), BRONZE)
+            for a_, b_ in (((19.35, 1.25), (20.05, 1.28)), ((19.35, 2.12), (20.05, 2.15)), ((19.35, 1.28), (19.38, 2.12)), ((20.02, 1.28), (20.05, 2.12))): q.box((a_[0], y + 0.03, z + a_[1]), (b_[0], y + 0.045, z + b_[1]), "steel#6d5636@0.3", "y-")
+            name = NAMES["SOUTHWEST TEXAS STATE NORMAL SCHOOL"].split(); school = [" ".join(name[:2]), " ".join(name[2:])]
+            for i, line in enumerate(("OLD MAIN", *school[:1], *school[1:], "ERECTED 1903", "E. NORTHCRAFT", "ARCHITECT")): q.text(line, (19.70, y + 0.031, z + 1.96 - i * 0.125), 0.075 if i in (0, 1, 2) else 0.055, "steel#c2a468@0.1", 0.004, right=(-1, 0, 0), fit=0.64, font="serif")
             for s in (20.6, 21.2):
                 for d in (0.05, 0.35): q.tube((s, y + d, z), (s, y + d, z + 0.95 if d < 0.1 else z + 0.6), 0.008, IRON, 5)
             for h in (0.25, 0.5): q.box((20.6, y + 0.05, z + h), (21.2, y + 0.35, z + h + 0.012), IRON); q.box((20.65, y + 0.08, z + h + 0.012), (21.15, y + 0.33, z + h + 0.10), "paint#d9d4c6@0.1")
-            q.box((20.6, y + 0.04, z + 0.85), (21.2, y + 0.06, z + 1.0), IRON); q.text("UNIVERSITY STAB", (20.9, y + 0.061, z + 0.90), 0.045, WHITEWOOD, 0.002, right=(-1, 0, 0))
+            q.box((20.6, y + 0.04, z + 0.85), (21.2, y + 0.06, z + 1.0), IRON); q.text("UNIVERSITY STAB", (20.9, y + 0.061, z + 0.90), 0.06, WHITEWOOD, 0.002, right=(-1, 0, 0), fit=0.60)
             q.tube((19.0, y + 0.55, z), (19.0, y + 0.55, z + 1.35), 0.018, IRON, 6); q.box((18.85, y + 0.53, z + 1.35), (19.15, y + 0.57, z + 1.75), WHITEWOOD); q.box((18.6, y + 0.15, z), (19.5, y + 0.95, z + 0.012), "carpet#3b2a26@0.2")
     m.box((22.9, -0.95, z), (24.2, 0.95, z + 0.012), "carpet#29272a@0.4")
     # Lettering on the first door on the right.
     d = next(p for p in kit.panels if p.name.startswith("foyS") and p.kind == "door").mesh(None, True)
-    for i, line in enumerate(("ADVISING CENTER", "FINE ARMS AND", "COMMUNICATION")):
-        d.text(line, (0, -0.032, 0.36 - i * 0.075), 0.042, IRON, 0.002, right=(1, 0, 0))
+    for i, line in enumerate(("ADVISING CENTER", "FINE ARTS AND", "COMMUNICATION")):
+        d.text(line, (0, -0.032, 0.36 - i * 0.075), 0.055, IRON, 0.002, right=(1, 0, 0), fit=0.70)
     e = b.on(24.2, 0, 3.35)
-    e.box((23.95, -0.16, 2.86), (24.0, 0.16, 3.05), WHITEWOOD); e.text("EXIT", (23.945, 0, 2.89), 0.12, "paint#e0281e@0!0.5", 0.003, right=(0, -1, 0))
+    e.box((23.95, -0.16, 2.86), (24.0, 0.16, 3.05), WHITEWOOD); e.text("EXIT", (23.945, 0, 2.89), 0.12, "paint#e0281e@0!0.5", 0.003, right=(0, -1, 0), fit=0.32)
     for y in (-1.95, 1.95): b.lamp(20.9, y, F1 - 0.35, 0.35, 1.0, "foyer", 1000, 8)
     b.lamp(18.9, 0, F1 - 0.35, 0.35, 1.4, "foyer", 1200, 8)
     kit.place("Rooms, ground floor", "West foyer", (21, 0, F0), "confirmed by photo; 6.6 x 5.6")
@@ -267,8 +270,9 @@ def attic(kit, b, fronts):
     for f in fronts.values():
         for p in [q for q in kit.panels if q.name.startswith(f"{f.name}.1.") and q.kind == "wall"]:
             c, h = (p.center[0] - f.a[0]) * f.dir[0] + (p.center[1] - f.a[1]) * f.dir[1], p.props["size"][0] / 2
-            m = f.mesh(p, True)
-            m.upright([(c - h, F2 - 0.36), (c + h, F2 - 0.36), (c + h, EAVE), (c - h, EAVE)], -T, "planks#a28a6a@0.3", -1)
+            m = f.mesh(p, True); a, b_ = c - h - (T if c - h < 0.01 and f.mitre0 < 0 else 0), c + h + (T if c + h > f.length - 0.01 and f.mitre1 < 0 else 0)
+            top = 12.66 if f.name == "C" else EAVE
+            m.upright([(a, F2 - 0.36), (b_, F2 - 0.36), (b_, top), (a, top)], -T, "planks#a28a6a@0.3", -1)
             m.quad((c - h, -T, EAVE), (c + h, -T, EAVE), (c + h, 0.0, EAVE), (c - h, 0.0, EAVE), "planks#a28a6a@0.3", (0, 0, 1))
     # Posts, with the white frame of the central well: beams, small arches, pendants.
     for x in (-9.9, -3.3, 3.3, 9.9):

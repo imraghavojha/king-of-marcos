@@ -125,14 +125,14 @@ def thumb(h, solid, R, t, L, rng, want=None, tries=260, across_to=None):
 
 
 def score(h, solid, R, t, L, prior, web):
-    ids = np.arange(0, len(h.v), 3); d = solid.depth(h.skin(L, R, t, ids)); pad = h.pad[ids]; turn = np.degrees(np.arccos(np.clip((np.trace(prior.T @ R) - 1) / 2, -1, 1))); s = (np.abs(d[pad]) < 0.0035).mean() * 7 - np.clip(-d - 0.002, 0, None).sum() * 70 - turn * 0.012
+    ids = np.arange(0, len(h.v), 3); d = solid.depth(h.skin(L, R, t, ids)); pad = h.pad[ids]; turn = np.degrees(np.arccos(np.clip((np.trace(prior.T @ R) - 1) / 2, -1, 1))); s = (np.abs(d[pad]) < 0.0035).mean() * 7 - np.clip(-d - 0.002, 0, None).sum() * 70 - turn * 0.018
     if web:
         # The fold between thumb and forefinger sits against the back of the grip.
-        s += 2.2 * np.exp(-(max(solid.depth(h.skin(L, R, t, h.web)).min(), 0) / 0.006) ** 2)
+        s += 3.2 * np.exp(-(max(solid.depth(h.skin(L, R, t, h.web)).min(), 0) / 0.006) ** 2)
     return s
 
 
-def settle(h, solid, R0, centre, rng, tries=70, which=("mid", "ring", "pink", "index"), spread=14, slide=0.010, web=False, room=0.016):
+def settle(h, solid, R0, centre, rng, tries=90, which=("mid", "ring", "pink", "index"), spread=14, slide=0.010, web=False, room=0.016, spot=None, hold=5):
     """Tries changes of the hand around a sensible hold, then smaller ones around the best, and keeps the one with most skin on the weapon."""
     grip = lambda R: centre - R @ (h.fwd * 0.076 - h.back * room); best = None; palm = np.flatnonzero((h.own == 0) & h.pad); palm = palm[:: max(1, len(palm) // 40)]
     for i in range(tries):
@@ -149,7 +149,10 @@ def settle(h, solid, R0, centre, rng, tries=70, which=("mid", "ring", "pink", "i
             if solid.depth(h.skin({}, R, t, palm), 0.06).min() < OPEN:
                 break
             t = t - n * 0.0015
-        L = close(h, solid, R, t, {}, which); s = score(h, solid, R, t, L, R0, web) - np.linalg.norm(t - grip(R)) * 6
+        L = close(h, solid, R, t, {}, which); s = score(h, solid, R, t, L, R0, web) - np.linalg.norm(t - grip(R)) * hold
+        if spot is not None:
+            # The forefinger must reach the trigger half bent.
+            far = np.linalg.norm(R @ h.J["indexA" + h.S] + t - spot); s -= max(0, far - 0.082) * 55 + max(0, 0.055 - far) * 55
         if best is None or s > best[0]:
             best = (s, R, t, L)
     return best
@@ -158,12 +161,12 @@ def settle(h, solid, R0, centre, rng, tries=70, which=("mid", "ring", "pink", "i
 def trigger(h, solid, R, t, L, spot, rng):
     """The index finger's pad on the trigger."""
     S = h.S; tip = np.flatnonzero((h.own == h.bones.index("indexC" + S)) & h.pad); ax = h.axis["index"]; best = None; others = np.flatnonzero(np.isin(h.own, [h.bones.index(f"index{p}{S}") for p in "ABC"]))[::3]
-    for i in range(420):
-        a, b, c, s = rng.uniform(0, 70), rng.uniform(5, 85), rng.uniform(5, 50), rng.uniform(-14, 14); M = {**L, "indexA" + S: rot(h.back, s) @ rot(ax, a), "indexB" + S: rot(ax, b), "indexC" + S: rot(ax, c)}; p = h.skin(M, R, t, tip); near = np.linalg.norm(p.mean(0) - spot); q = -near * 90 - abs(s) * 0.004
+    for i in range(760):
+        a, b, c, s = (rng.uniform(0, 75), rng.uniform(5, 90), rng.uniform(5, 55), rng.uniform(-16, 16)) if i < 400 else np.array(best[3]) + rng.normal(0, 5, 4); M = {**L, "indexA" + S: rot(h.back, s) @ rot(ax, a), "indexB" + S: rot(ax, b), "indexC" + S: rot(ax, c)}; p = h.skin(M, R, t, tip); near = np.linalg.norm(p.mean(0) - spot); q = -near * 90 - abs(s) * 0.004
         if best is None or q > best[0] - 0.4:
             q -= np.clip(-solid.depth(h.skin(M, R, t, others)) - 0.002, 0, None).sum() * 45
         if best is None or q > best[0]:
-            best = (q, M, near)
+            best = (q, M, near, (a, b, c, s))
     return best[1], best[2]
 
 
@@ -171,11 +174,14 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:]; folder, out = Path(args[0]), Path(args[1]); sockets = json.load(open(B.ROOT / "src/client/combat/sockets.json")); names = args[2:] or list(sockets); result = json.load(open(out)) if out.exists() else {}
     right, left = Hand("R"), Hand("L")
     for name in names:
-        g = json.load(open(folder / f"{name}.json")); rng = np.random.default_rng(5); parts = {k[:-2]: (np.array(p["v"]), p["t"]) for k, p in g["parts"].items() if k.endswith("_1") and "glass" not in k}; whole = Solid(parts.values()); frame_ = Solid([p for k, p in parts.items() if k != "trigger"]); long, short, hand = kind(name)
+        g = json.load(open(folder / f"{name}.json")); rng = np.random.default_rng(5); parts = {k[:-2]: (np.array(p["v"]), p["t"]) for k, p in g["parts"].items() if k.endswith("_2" if name == "beltFed" and k.startswith("belt_") else "_1") and "glass" not in k and not k.startswith(("shell", "bolt_") if name != "huntingRifle" else ("shell",))}; whole = Solid(parts.values()); frame_ = Solid([p for k, p in parts.items() if k != "trigger"]); long, short, hand = kind(name)
         k = SLOPE.get(name, 0); fist, fwd = ((0, 0, -1), (-0.55, -0.35, 0.05)) if hand else ((-0.04, 0.95 - 0.42 * k, -0.3 - 0.55 * k), (-0.42, -0.12 - 0.5 * k, -1)); R0 = frame(fist, fwd) @ frame(right.fist, right.fwd).T; three = ("mid", "ring", "pink") if "trigger" in parts else ("mid", "ring", "pink", "index")
-        s, R, t, L = settle(right, frame_, R0, np.zeros(3), rng, which=three, web=not hand, room=0.016 if hand else 0.027); L = thumb(right, frame_, R, t, L, rng, want=(-0.1, 0.05, -1) if not hand else None, across_to=None if hand else np.array([1.0, 0, 0])); entry = {}
+        spot = None
         if "trigger" in parts:
-            v = parts["trigger"][0]; low = v[v[:, 1] < np.percentile(v[:, 1], 45)]; spot = np.array([0.0, low[:, 1].mean(), low[:, 2].min() - 0.004]); on, near = trigger(right, frame_, R, t, L, spot, rng); rest = {**L, "indexAR": rot(right.back, -7) @ rot(right.axis["index"], 14), "indexBR": rot(right.axis["index"], 12), "indexCR": rot(right.axis["index"], 8)}; entry["trigger"] = {b: quat(on[b]) for b in ("indexAR", "indexBR", "indexCR")}; L = rest; print(f"{name}: trigger pad {near * 1000:.1f} mm from the trigger")
+            v = parts["trigger"][0]; low = v[v[:, 1] < np.percentile(v[:, 1], 45)]; spot = np.array([0.0, low[:, 1].mean(), low[:, 2].min() - 0.006])
+        s, R, t, L = settle(right, frame_, R0, np.zeros(3), rng, which=three, web=not hand, room=0.016 if hand else 0.027, spot=spot, hold=14); L = thumb(right, frame_, R, t, L, rng, want=(-0.1, 0.05, -1) if not hand else None, across_to=None if hand else np.array([1.0, 0, 0])); entry = {}
+        if "trigger" in parts:
+            on, near = trigger(right, frame_, R, t, L, spot, rng); rest = {**L, "indexAR": rot(right.back, -7) @ rot(right.axis["index"], 14), "indexBR": rot(right.axis["index"], 12), "indexCR": rot(right.axis["index"], 8)}; entry["trigger"] = {b: quat(on[b]) for b in ("indexAR", "indexBR", "indexCR")}; L = rest; print(f"{name}: trigger pad {near * 1000:.1f} mm from the trigger")
         entry["main"] = dict(q=quat(R), p=[round(float(x), 5) for x in t], fingers={b: quat(L[b]) for b in right.bones[1:] if b in L})
         rest = g["sockets"].get("left")
         if rest and name not in ("grenade", "dynamite", "knife"):
@@ -186,7 +192,11 @@ def main():
             elif hand:
                 R1 = frame((0, 0, -1), (0.4, -0.75, 0.0)) @ frame(left.fist, left.fwd).T; s2, R2, t2, L2 = settle(left, whole, R1, c, rng); L2 = thumb(left, whole, R2, t2, L2, rng)
             else:
-                v = np.concatenate([p[0] for p in parts.values()]); near = v[np.abs(v[:, 2] - c[2]) < 0.045]; near = near[near[:, 1] < c[1] + 0.05]; c = np.array([0, (near[:, 1].min() + min(near[:, 1].max(), near[:, 1].min() + 0.06)) / 2, c[2]]); R1 = frame((-0.10, 0.10, -1), (0.85, 0.42, -0.35)) @ frame(left.fist, left.fwd).T; s2, R2, t2, L2 = settle(left, whole, R1, c, rng); L2 = thumb(left, whole, R2, t2, L2, rng, want=(0.05, 0.45, -0.9))
+                v = np.concatenate([p[0] for p in parts.values()]); near = v[np.abs(v[:, 2] - c[2]) < 0.045]; low_ = near[near[:, 1] < c[1] + 0.05]; near = low_ if len(low_) > 8 else near if len(near) > 8 else v[np.argsort(np.abs(v[:, 2] - c[2]))[:60]]; tall = min(near[:, 1].max(), near[:, 1].min() + 0.075) - near[:, 1].min(); c = np.array([0, near[:, 1].min() + tall * 0.45, c[2]]); holds = []
+                # Under a slim fore-end the fingers go round. Under a deep one the palm carries it and they go up the side.
+                for fwd_ in ((0.85, 0.42, -0.35), (0.70, 0.70, -0.25), (0.95, 0.15, -0.30)):
+                    holds.append(settle(left, whole, frame((-0.10, 0.10, -1), fwd_) @ frame(left.fist, left.fwd).T, c, rng, room=max(0.014, tall * 0.42), tries=70, spread=11))
+                s2, R2, t2, L2 = max(holds, key=lambda q: q[0]); L2 = thumb(left, whole, R2, t2, L2, rng, want=(0.05, 0.45, -0.9))
             entry["support"] = dict(q=quat(R2), p=[round(float(x), 5) for x in t2], fingers={b: quat(L2[b]) for b in left.bones[1:] if b in L2}); touch = np.abs(taken.depth(left.skin(L2, R2, t2)))
             print(f"{name}: support score {s2:.2f}, skin within 3 mm {int((touch < 0.003).sum())} of {len(left.v)} points")
         touch = whole.depth(right.skin(L, R, t)); print(f"{name}: main score {s:.2f}, skin within 3 mm {int((np.abs(touch) < 0.003).sum())}, deepest {touch.min() * 1000:.1f} mm"); result[name] = entry; json.dump(result, open(out, "w"))

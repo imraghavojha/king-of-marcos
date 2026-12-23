@@ -2,6 +2,7 @@
 import math
 
 import furnish as F
+import props as P
 from square_kit import M, Matrix, Square
 
 pi = math.pi
@@ -10,13 +11,21 @@ IRON = "paint#20302a"
 BRICK, OLD = "brickOld#8d5a44@0.4", "plaster#cfc4ae@0.2"
 
 
+def rngpick(i):
+    return ("paint#e6e0cc", "paint#d8b46a", "paint#c9dbe0")[i % 3]
+
+
 class Lot:
     def __init__(self, key, x0, x1, yb, yf, z, h=(4.0,), roof=None, par=1.0, build="brick", skin=BRICK, side=None, wall="drywall#ddd4c0@0.05", floor="woodFloor#8a6240@0.2", ceil=CEIL, back="metalDoor", **more):
         self.key, self.x0, self.x1, self.yb, self.yf, self.z, self.h, self.par = key, x0, x1, yb, yf, z, h, par
         self.top = roof if roof is not None else z + sum(h)             # walking height of the roof
         self.build, self.skin, self.side, self.wall, self.floor, self.ceil = build, skin, side or skin, wall, floor, ceil
         self.w, self.d, self.cx, self.two = x1 - x0, yf - yb, (x0 + x1) / 2, len(h) > 1
-        self.fronts, self.backs, self.holes = [], [], []
+        self.fronts, self.backs, self.holes, self.gaps = [], [], [], []
+        clean = lambda q: q.split('@')[0] + '@0.02' if q.split('#')[0] in ('paint', 'drywall') else q      # rooms were decorated once
+        self.wall = clean(self.wall)
+        if 'walls' in self.__dict__ or 'walls' in more:
+            self.__dict__['walls'] = {k: clean(v) for k, v in more['walls'].items()}; more = {k: v for k, v in more.items() if k != 'walls'}
         self.z1 = z + h[0]
         self.levels = [z] + [z + sum(h[:i + 1]) for i in range(len(h) - 1)] + [self.top]
         self.__dict__.update(more)
@@ -103,7 +112,7 @@ class Block(Square):
         t = self.matrix(w) @ Matrix.Translation(((o[0] + o[2]) / 2, 0, (o[1] + o[3]) / 2)); obj.location, obj.rotation_euler = t.to_translation(), w.rotation_euler
         lo, hi = sorted((a, b), key=lambda q: q.z); x = a.x0
         for q in (a, b):
-            self.clear(x - 1.45, y - .8, x + 1.45, y + .8, q.z)
+            q.gaps.append(y); self.clear(x - 1.45, y - .8, x + 1.45, y + .8, q.z)
         self.place(f"{a.title} to {b.title}", x, y, hi.z, "breach"); self.places[-1]["panel"] = obj.name; self.places[-1]["middle"] = self.world(*obj.location)[1]
         d = hi.z - lo.z
         if d > .3:                       # a block to climb between different floors
@@ -195,6 +204,8 @@ class Block(Square):
 
     def partition(self, l, v, s=0, doors=(), u0=0.0, u1=None, mat=None, open_=True, build="drywall", h=2.2):
         """A cross wall v metres in from the front. doors: (distance from the left, width)."""
+        if u0 < .2 and u1 is None:
+            l.__dict__.setdefault("cross", {}).setdefault(s, []).append(v)
         u1 = u1 if u1 is not None else l.w; a, b = l.at(max(u0, .16), v), l.at(min(u1, l.w - .16), v); z0, z1 = l.levels[s], l.levels[s + 1] - (.3 if s + 1 < len(l.h) else .26); f = mat or self.skins(l, s); o = max(u0, .16)
         for w, hole, *_ in self.run(f"{l.key}_p{s}_{v:.0f}_{u0:.0f}", a, b, z0, z1, build, f, f, .14, s, [(t - wd / 2 - o, z0, t + wd / 2 - o, z0 + h) for t, wd in doors], kind="partition"):
             w["inside"] = 1
@@ -295,7 +306,7 @@ class Block(Square):
         self.place(f"{title or l.title}, street door", c.x, l.yf + .7, l.z, "door")
         return c.x
 
-    def upstairs(self, l, wins, s=1, skin=None, top=None, style="flat", trim="ashlar#e3dcc9@0.35", frame="paint#e7e2d4@0.35", ajar=(), w=1.0, lo=.7, hi=2.55, fill="glass", bars=(0, 1), deep=.09, **k):
+    def upstairs(self, l, wins, s=1, life=True, skin=None, top=None, style="flat", trim="ashlar#e3dcc9@0.35", frame="paint#e7e2d4@0.35", ajar=(), w=1.0, lo=.7, hi=2.55, fill="glass", bars=(0, 1), deep=.09, **k):
         """An upper storey with a window at each distance in wins (from the left)."""
         z0, z1 = l.levels[s], (l.top + l.par if s == len(l.h) - 1 else l.levels[s + 1]) if top is None else top
         holes = [(l.w - t - w / 2, z0 + lo, l.w - t + w / 2, z0 + hi) for t in wins]; l.uppers = []
@@ -319,7 +330,7 @@ class Block(Square):
             if hole in ajar:
                 self.leaf(p, mat=frame, glass=True); self.clear(self.matrix(p).t[0] + 0 - .6, l.yf - 1.5, self.matrix(p).t[0] + .6, l.yf, z0)
             elif fill == "glass":
-                self.pane(p.name + "_glass", p, frame=frame, bars=bars, arch=rise)
+                self.pane(p.name + "_glass", p, frame=frame, bars=bars, arch=rise, life=life)
             else:
                 b = M(); W, H = r, (o[3] - o[1]) / 2; b.box((-W, -.03, -H), (W, .03, H), fill)
                 q = self.add(b, p.name + "_board", loc=(0, 0, 0), panel="window", build="studSiding", storey=s, size=[2 * W, 2 * H, .06]); tt = self.matrix(p) @ Matrix.Translation((c, 0, (o[1] + o[3]) / 2)); q.location, q.rotation_euler = tt.to_translation(), p.rotation_euler
@@ -449,12 +460,91 @@ class Block(Square):
                         x = l.x0 + l.w * (i + .5) / n; m.box((x - .5, y, l.z1 + .8), (x + .5, y + .04, l.z1 + 2.5), "paint#33383d", "yxXzZ")
             self.far(m)
         for l in self.row:
+            for s, vs in getattr(l, "cross", {}).items():
+                self.trim(l, min(vs), s, rail="planks#5b4230@0.1" if s == 0 and l.key in "AHLIKW" else None, tin=s == 0 and "ceilingTile" not in l.ceil and "planks" not in l.ceil)
             self.mess(l, 1.2, min(12.5, l.d - 3), n=max(5, round(l.w * .9)))
             if l.two:
                 self.mess(l, 1.0, min(11, l.d - 3), 1, 5)
         if self.cuts:
             self.info["cuts"] = self.cuts; (self.folder / "hero.json").write_text(__import__("json").dumps(self.info, indent=1) + "\n")
         super().save()
+
+    # ------------------------------------------------------------ the pavement in front
+    def edge(self, fn, x, d, /, turn=0.0, size=(.5, .5, 1.0), build="metalSheet", front=None, **k):
+        """Stands something d metres out from the shop fronts."""
+        y = (front if front is not None else min(self.row, key=lambda l: abs(l.cx - x) - l.w / 2).yf) + d
+        return self.stand(fn.__name__.rstrip("_"), fn, x, y, turn, size, build, **k)
+
+    def beds(self, spots, d=.9, h=.42):
+        for x, out, w in spots:
+            self.edge(P.bed, x, out, 0, (w, d, h), "brick", w=w, d=d, h=h)
+
+    def twinlamp(self, x, d):
+        o = self.edge(P.gooseneck, x, d, 0, (.34, .34, 5.6), "steelColumn"); z = self.ground(x, o.location[1])
+        for s in (-1, 1):
+            self.lamp(x + s * 1.12, o.location[1], z + 5.02, "none", "#ffe2b8", 1500, 15, .1, "street", o, direction=[0, -1, 0], angle=1.2, softness=.6)
+
+    def hanging(self, key, u, words, board="paint#2d3b33@0.3", ink="paint#e9dfc6", font="west", z=2.78, w=.95, h=.42):
+        """A small board under the awning, square to the walk, so that it reads for people passing."""
+        l = self.lots[key]; self.blade(l, u, l.z + z, w, h, words, board, ink, font, out=.28)
+
+    def street_boards(self, spots):
+        for key, u, words in spots:
+            l = self.lots[key]; x = l.x1 - u; o = self.edge(P.sandwich, x, 1.75, F.rng.uniform(-.25, .25), (.66, .5, 1.05), "studSiding", front=l.yf); m = M(); m.at = o.world() @ Matrix.Translation((0, 0, -o["size"][1] / 2 + (o["size"][1] - 1.05)))
+            tilt = Matrix.Translation((0, .265, .52)) @ Matrix.Rotation(.2, 4, "X"); m.at = m.at @ tilt
+            for i, t in enumerate(words):
+                self.text(m, t, 0, 0, .3 - .2 * i, .12 if i else .15, rngpick(i), "script" if i == 0 else "sans", width=.46, res=1)
+            m.at = None; self.add(m, "chalk", o)
+
+    # ------------------------------------------------------------ joinery
+    def trim(self, l, v1, s=0, base="planks#5b4230@0.1", crown=None, rail=None, tin=False):
+        """Skirting, cornice and sometimes a dado rail round the front room; a stamped-tin grid on the old ceilings."""
+        z0, z1 = l.levels[s], l.levels[s + 1] - (.3 if s + 1 < len(l.h) else .26); crown = crown or "paint#e6dfcd@0.03"; m = M(); y0, y1 = l.yf - .2, l.yf - v1
+        spans, at = [], y0
+        for g in sorted((q for q in l.gaps if s == 0 and y1 < q < y0), reverse=True):
+            spans.append((at, g + .9)); at = g - .9
+        spans.append((at, y1))
+        for x, k in ((l.x1 - .16, -1), (l.x0 + .16, 1)):
+            for a, b in spans:
+                if a - b > .2:
+                    X = sorted((x, x + k * .025)); m.box((X[0], b, z0), (X[1], a, z0 + .15), base, "z")
+                    if rail:
+                        X = sorted((x, x + k * .035)); m.box((X[0], b, z0 + .95), (X[1], a, z0 + 1.03), rail, "")
+            q = [(x, y0, z1 - .17), (x + k * .03, y0, z1 - .16), (x + k * .14, y0, z1 - .03), (x + k * .14, y0, z1)]; r = [(a, y1, c) for a, _, c in q]
+            for i in range(3):
+                f = [q[i], q[i + 1], r[i + 1], r[i]]; m.poly(f if k > 0 else f[::-1], crown)
+        for y, k in ((y0 + .02, -1), (y1 + .07, 1)):
+            q = [(l.x0 + .16, y, z1 - .17), (l.x0 + .16, y + k * .03, z1 - .16), (l.x0 + .16, y + k * .14, z1 - .03), (l.x0 + .16, y + k * .14, z1)]; r = [(l.x1 - .16, b, c) for _, b, c in q]
+            for i in range(3):
+                f = [q[i], q[i + 1], r[i + 1], r[i]]; m.poly(f[::-1] if k > 0 else f, crown)
+        if tin:
+            c = l.ceil; n = round(l.w / 1.75); k = round((y0 - y1) / 1.75)
+            for i in range(1, n):
+                x = l.x0 + l.w * i / n; m.box((x - .055, y1, z1 - .035), (x + .055, y0, z1 + .02), c, "yYZ")
+            for j in range(1, k):
+                y = y1 + (y0 - y1) * j / k; m.box((l.x0 + .16, y - .055, z1 - .03), (l.x1 - .16, y + .055, z1 + .02), c, "xXZ")
+        self.add(m, "joinery", self.under(l.cx, (y0 + y1) / 2, z0), inside=1, furniture=0)
+        if s == 0:
+            self.fittings(l, v1)
+
+    def fittings(self, l, v1):
+        """The small honest things every shop wall has."""
+        m = M(); z = l.z; y = l.yf - v1 + .075; r = F.rng
+        def plate(x, yy, h, mat, w=.08, t=.12):
+            m.box((x - w / 2, yy, z + h), (x + w / 2, yy + .012, z + h + t), mat, "y")
+        u = l.x0 + l.w * r.uniform(.3, .42); plate(u, y, 1.15, F.WHITE); plate(u + .2, y, 1.35, "paint#c9c4b6", .12, .16); plate(l.x1 - 1.0, y, .3, F.WHITE)
+        m.box((l.x1 - 1.6, y, z + 2.62), (l.x1 - .9, y + .02, z + 2.95), "paint#b9b6aa", "y")
+        for i in range(5):
+            m.box((l.x1 - 1.56, y + .02, z + 2.65 + i * .06), (l.x1 - .94, y + .026, z + 2.675 + i * .06), "paint#6d6b63", "y")
+        x = l.x0 + .5; m.lathe((x, y + .1, z + .95), [(.0, 0), (.075, .0), (.075, .42), (.03, .48), (.03, .56), (0, .56)], "paint#a32620", 9).box((x - .1, y, z + 1.55), (x + .1, y + .01, z + 1.8), "paint#a32620", "y")
+        m.box((l.x1 - .9 - .28, y, z + 1.3), (l.x1 - .9 + .02, y + .006, z + 1.7), F.WHITE, "y").box((l.x1 - 1.17, y + .006, z + 1.52), (l.x1 - .89, y + .008, z + 1.69), r.choice(["paint#7a9aa8", "paint#8a9a6a", "paint#b98a5a"]), "y")
+        self.add(m, "fittings", self.under(l.cx, y + .4, z), inside=1, furniture=0)
+
+    def glassmirror(self, l, side, v, w, h, z, room, frame=F.DARK, name="mirror", reach=13.0):
+        """A mirror whose reflection square.mjs draws from a picture of the opposite wall."""
+        o = self.onwall(l, name, F.mirror, side, v, w=w, h=h, z=z, frame=frame); u = .17 if side == "L" else l.w - .17; x, y = l.at(u, v); k = -1 if side == "L" else 1
+        self.mirrors.append({"room": room, "position": self.world(x + k * .047, y, l.z + z + h / 2), "turn": round(self.info["yaw"] + (pi / 2 if side == "L" else -pi / 2), 4), "size": [round(w - .1, 3), round(h - .1, 3)], "depth": round(l.w - .34, 2), "panel": o.parent.name, "ends": [self.world(x, l.yf - .2, 0)[::2], self.world(x, l.yf - reach, 0)[::2]]})
+        return o
 
     # ------------------------------------------------------------ rooms
     def mess(self, l, v0, v1, s=0, n=7, u0=.8, u1=None):
@@ -478,7 +568,12 @@ class Block(Square):
         m = M(); m.tube([(x, y, z), (x, y, z - drop + .1)], .008, "steel#232423", 4); own = min(self.flats, key=lambda f: abs(f[4] - z - .28) * 2 + max(f[0] - x, x - f[2], 0) + max(f[1] - y, y - f[3], 0))[5]
         if shape == "cone":
             m.lathe((x, y, z - drop), [(size * 1.5, 0), (size * 1.45, .02), (size * .3, .2), (.03, .24)], shade, 8).lathe((x, y, z - drop), [(size * .3, .19), (size * 1.42, .01)][::-1], CEIL, 8)
-        self.add(m, "pendant", own, inside=1); self.lamp(x, y, z - drop + (.05 if shape == "cone" else 0), "bulb" if shape == "cone" else shape, color, c, r, .05 if shape == "cone" else size, None, own)
+        if shape in ("globe", "bulb"):            # opal glass that is there with the power off, too
+            m.lathe((x, y, z - drop), [(0, -size * .97), (size * .7, -size * .68), (size * .97, 0), (size * .7, size * .68), (size * .3, size * .93)], "paint#ddd6c4@0.05", 10)
+        elif shape == "spot":
+            m.lathe((x, y, z - drop - .02), [(size * 1.15, .16), (size * 1.15, 0), (size * .9, 0)], "paint#d9d6cc@0.05", 10)
+        spread = {"cone": 1.15, "spot": .95}.get(shape, 1.5)      # nothing lights the ceiling from a hand away
+        self.add(m, "pendant", own, inside=1); self.lamp(x, y, z - drop + (.05 if shape == "cone" else -.03), "bulb" if shape == "cone" else shape, color, c, r, .05 if shape == "cone" else size * 1.03, None, own, direction=[0, -1, 0], angle=spread, softness=.7)
 
     def hang(self, l, v0, v1, n, s=0, shape="cone", c=850, drop=1.1, u=(.5,), **k):
         """Rows of lamps along a shop."""
@@ -493,7 +588,7 @@ class Block(Square):
         for i in range(n):
             for q in u:
                 x, y = l.at(l.w * q, v0 + (v1 - v0) * (i + .5) / n); m = M(); m.box((x - .62, y - .08, z - .09), (x + .62, y + .08, z), "paint#d9d9d2", "Z"); own = min(self.flats, key=lambda f: abs(f[4] - z - .28) * 2 + max(f[0] - x, x - f[2], 0) + max(f[1] - y, y - f[3], 0))[5]
-                self.add(m, "batten", own, inside=1); self.lamp(x, y, z - .12, "tube", color, c, 9, 1.2, None, own)
+                self.add(m, "batten", own, inside=1); self.lamp(x, y, z - .12, "tube", color, c, 9, 1.2, None, own, direction=[0, -1, 0], angle=1.25, softness=.7)
 
     def item(self, l, name, fn, u, v, turn=0.0, size=None, s=0, **k):
         """Furniture placed in shop measures. Turn 0 faces the street, and since u runs the other way to x, so do turns."""

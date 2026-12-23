@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "square-kit"))
 import furnish as F  # noqa: E402
+import props as P  # noqa: E402
 import trades as T  # noqa: E402
 from block import Block, Lot, M, pi  # noqa: E402
 
@@ -105,9 +106,13 @@ g.roofstep("M", "H", 14.0); g.roofstep("H", "W", 14.0); g.roofstep("W", "S", 6.0
 for k, l in L.items():
     g.place(l.title, *l.at(l.w * (.5 if k != "S" else .3), 2.0 if k != "M" else 4.9), l.z, "room")
 g.place("Simon Fort Building, upstairs", *L["S"].at(8.8, 8.0), L["S"].z1, "room"); g.place("Simon Fort Building, clothing shop", *L["S"].at(12.6, 6.8), L["S"].z, "room")
-for i, x in enumerate((11.9, 11.0)):
-    g.stand("bin", F.bin_, x, 15.6, 0, (.6, .6, 1.0), "metalSheet", mat=("paint#27457a", "paint#2a2320")[i])
-for x in (-6.6, -12.4):
-    g.stand("loop", lambda m: m.tube([(-.4, 0, 0), (-.4, 0, .6), (-.28, 0, .82), (.28, 0, .82), (.4, 0, .6), (.4, 0, 0)], .03, "paint#a32620", 6), x, 15.4, 0, (.85, .1, .85), "railing")
-g.stand("bench", F.bench, -9.6, 14.4, 0, (1.8, .55, .95)); g.stand("planter", F.planter, -25.0, 15.6, 0, (2.6, .9, .5), "brick", w=2.6, d=.9)
+
+# ---- the pavement
+g.beds(((6.2, 7.3, 2.8), (-8.2, 7.2, 3.0), (-24.0, 7.0, 3.2), (-30.5, 7.0, 2.4)))
+g.twinlamp(9.4, 7.5); g.twinlamp(-17.6, 7.3)
+for x in (-3.4, -13.0):
+    g.edge(P.loops, x, 7.0, 0, (2.2, .8, .85), "railing")
+g.edge(P.bagbin, 12.2, 7.2, 0, (.6, .6, 1.1), mat="paint#27457a@0.35"); g.edge(P.bagbin, 11.3, 7.2, 0, (.6, .6, 1.1)); g.edge(F.bench, 1.6, 7.0, pi, (1.8, .55, .95)); g.edge(F.bench, -20.4, 6.8, pi, (1.8, .55, .95)); g.edge(P.newsbox, 3.6, 7.2, pi, (.46, .42, 1.2)); g.edge(P.parking_sign, -5.6, 7.9, 0, (.1, .1, 2.35), "steelColumn"); g.edge(P.parking_sign, -27.4, 7.8, 0, (.1, .1, 2.35), "steelColumn"); g.edge(P.utility, -33.0, 6.6, pi, (.95, .65, 1.3))
+g.street_boards((("M", 2.0, ("Gifts", "LOCAL", "HONEY")), ("H", 4.6, ("Sale", "BOOTS", "HATS")), ("S", 8.5, ("Records", "BUY SELL", "TRADE"))))
+g.hanging("M", 4.6, "MARKET", "paint#24503f@0.3"); g.hanging("H", 4.3, "HANSSEN", "paint#5a6470@0.3", "paint#e9e4d4", "serif", 2.72); g.hanging("S", 8.6, "RECORDS", "paint#3a2a20@0.3")
 g.save()

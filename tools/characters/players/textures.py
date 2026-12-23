@@ -3,6 +3,7 @@
 shared: skin.png (MakeHuman CC0 skin, cut to the head and hands we use) and the detail stack. <id>: that person's hair atlas.
 """
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -73,6 +74,8 @@ def weave(nx, ny, over, slub=0.25, fuzz=0.1):
     return np.where(top, warp * wr, weft * wf * 0.85) + fuzz * noise(N, 3), top
 
 
+# Real names and what they are called in the game, from the one list everyone uses.
+NAMES = dict(re.findall(r"""^\s*['"]?([^'":]+?)['"]?:\s*['"](.+?)['"],""", (B.ROOT / "content/names.ts").read_text(), re.M))
 SCANS = Path(os.environ.get("CLOTH_SCANS", "/tmp/players/dl/ph"))
 
 
@@ -119,7 +122,7 @@ def prints():
     im = Image.new("L", (1024, 512), 0); d = ImageDraw.Draw(im); font = lambda size: ImageFont.truetype("/System/Library/Fonts/Supplemental/Rockwell.ttc", size, index=2)
     def words(text, box, size):
         f = font(size); w = d.textbbox((0, 0), text, font=f); d.text((box[0] + (box[2] - box[0] - w[2] + w[0]) / 2 - w[0], box[1] + (box[3] - box[1] - w[3] + w[1]) / 2 - w[1]), text, font=f, fill=255)
-    words("TEXAS SLATE", (0, 0, 1024, 118), 128); d.rectangle((60, 128, 964, 134), fill=255); words("INTRAMURALS", (0, 140, 1024, 204), 62); words("SLATE", (0, 215, 512, 330), 120); words("EST. 1899", (0, 322, 512, 378), 40); d.rounded_rectangle((8, 392, 248, 438), 10, outline=255, width=4); words("HILL COUNTRY", (8, 392, 248, 438), 26)
+    words(NAMES["TEXAS STATE"], (0, 0, 1024, 118), 128); d.rectangle((60, 128, 964, 134), fill=255); words(NAMES["BOBCATS"], (0, 140, 1024, 204), 66); words("SLATE", (0, 215, 512, 330), 120); words("EST. 1899", (0, 322, 512, 378), 40); d.rounded_rectangle((8, 392, 248, 438), 10, outline=255, width=4); words("HILL COUNTRY", (8, 392, 248, 438), 26)
     Image.merge("RGB", [im] * 3).save(SHIP / "print.webp", quality=95, method=6)
 
 

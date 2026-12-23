@@ -25,11 +25,17 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | South stair, foot | -324.22 | -7.24 | 13.17 | climbs to the fourth floor |
 | Fourth floor corridor | -309.95 | 3.76 | -4.68 | looks over the stallions |
 
+## Statues
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Fighting Stallions, east side | -300.05 | -7.95 | 34.31 | the seats are 0.48 and 0.36 high; the ridden horse is the southern one |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`derrick0` 23, `derrick1` 40, `derrick2` 13, `derrick3` 13
+`derrick0` 23, `derrick1` 40, `derrick2` 13, `derrick3` 13, `statues` 1
 
 ## Confirmed and guessed
 

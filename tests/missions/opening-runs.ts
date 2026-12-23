@@ -10,13 +10,15 @@ import { pilot } from './opening-pilot.ts';
 
 import { missionTiles } from '../../src/shared/mission-tiles.ts';
 import { PARKED_PATH, type ParkedFile } from '../../src/shared/parked.ts';
-const parked: ParkedFile | undefined = process.argv.includes('city') ? JSON.parse(readFileSync('assets/built/'+PARKED_PATH,'utf8')) : undefined;
-const cityIndex=parked?JSON.parse(readFileSync('assets/built/'+INDEX_PATH,'utf8')):undefined;
-const ground=loadHeight(Uint8Array.from(readFileSync('assets/built/' + GROUND_PATH)).buffer);
-if(cityIndex)cutGround(ground,cityIndex.cuts??[]);
+const parked: ParkedFile | undefined = process.argv.includes('city')
+  ? JSON.parse(readFileSync('assets/built/' + PARKED_PATH, 'utf8'))
+  : undefined;
+const cityIndex = parked ? JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8')) : undefined;
+const ground = loadHeight(Uint8Array.from(readFileSync('assets/built/' + GROUND_PATH)).buffer);
+if (cityIndex) cutGround(ground, cityIndex.cuts ?? []);
 let buildings: CompiledBuilding[] = [];
 function city(m: Mission) {
-  return missionTiles(cityIndex,m).flatMap((name) => {
+  return missionTiles(cityIndex, m).flatMap((name) => {
     const data = readFileSync('assets/built/' + tilePath(name));
     return loadCityTile(data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as ArrayBuffer).buildings;
   });
@@ -74,7 +76,10 @@ const incidents = new Set([
 ]);
 function run(mission: Mission, skill: number, n: number, seed: number) {
   const players = CHARACTERS.slice(0, n).map((character, id) => ({ character, id, name: character }));
-  const g = new Game({ mission: mission.id, seed, players }, { mission, ground, buildings, parked,cityIndex, capacity: 3000 });
+  const g = new Game(
+    { mission: mission.id, seed, players },
+    { mission, ground, buildings, parked, cityIndex, capacity: 3000 },
+  );
   const drive = pilot(mission, skill, seed, g.world);
   let ticks = 1,
     shots = 0,
@@ -105,7 +110,7 @@ function run(mission: Mission, skill: number, n: number, seed: number) {
           g.runtime.remaining(),
         );
     }
-    if (++duration > 30 * (name === 'Hold the courtyard' ? 240 : 125)) break;
+    if (++duration > 30 * (name === 'Get them across' ? 240 : 125)) break;
     for (let i = 0; i < n; i++) g.input(i, drive(s, i));
     if (trace && duration % 900 === 0)
       console.log(

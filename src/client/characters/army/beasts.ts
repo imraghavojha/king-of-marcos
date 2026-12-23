@@ -1,3 +1,5 @@
+import { settleHorses } from './horse-fall.ts';
+import { fitHorse } from './tack.ts';
 import type { Man } from './march.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { ArmyData, Clip, MotionData } from './data.ts';
@@ -31,48 +33,20 @@ const DOG = {
     0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3,
   ]),
 };
-/** Straight spans between the leather rings cut into the curved hide.
- * Move the control points clear once at load, including the lower detail
- * meshes. The final ring sits between the two gripping hands. */
-function fitLeather(pack: ArmyData) {
-  const tack = pack.part.get('horse_tack');
-  if (!tack) return;
-  const words = pack.vertices,
-    scale = pack.range / 32767.5;
-  for (let i = 0; i < tack.vertexCount; i++) {
-    const at = (tack.vertexBase + i) * 6;
-    if (((words[at + 5] >>> 21) & 31) !== 4) continue;
-    const x = ((words[at] & 65535) - 32767.5) * scale;
-    const y = ((words[at] >>> 16) - 32767.5) * scale;
-    const z = ((words[at + 1] & 65535) - 32767.5) * scale;
-    let dx = 0,
-      dy = 0,
-      dz = 0;
-    if (z < -0.32 && y > 1.15 && y < 1.26) {
-      // Breast collar. The chest broadens towards the shoulder.
-      dx = x * 0.092;
-      dz = z > -0.4 ? 0.15 : (z + 0.34) * 0.05;
-    } else if (z < -0.67 && z > -1.28 && y > 1.4 && y < 1.55 && Math.abs(x) < 0.161) {
-      // Reins along the cheek and neck, between the bit and the hands.
-      dx = Math.sign(x) * (z < -1.04 ? 0.054 : 0.106);
-    } else if (z > -0.47 && z < -0.43 && y > 1.7 && y < 1.74 && Math.abs(x) < 0.08) {
-      // Bend around the crest before the reins meet at the rider's grip.
-      dx = Math.sign(x) * 0.135;
-      dz = -0.07;
-      dy = 0.034;
-    } else if (z > -0.36 && z < -0.32 && y > 1.76 && y < 1.8 && Math.abs(x) < 0.08) {
-      dx = 0.04;
-      dy = -0.046;
-      dz = -0.068;
-    } else continue;
-    words[at] = (Math.round((y + dy) / scale + 32767.5) << 16) | Math.round((x + dx) / scale + 32767.5);
-    words[at + 1] = (words[at + 1] & 0xffff0000) | Math.round((z + dz) / scale + 32767.5);
-  }
-}
+const prepared = new WeakSet<MotionData>();
 export function prepareBeasts(data: MotionData) {
-  if ('vertices' in data) fitLeather(data as ArmyData);
+  if (prepared.has(data)) return;
+  prepared.add(data);
+  if ('vertices' in data) {
+    try {
+      fitHorse(data as ArmyData);
+    } catch (error) {
+      console.warn('Using original horse tack.', error);
+    }
+  }
   if (!data.skeletons[1]) data.skeletons.push(HORSE);
   if (!data.skeletons[2]) data.skeletons.push(DOG);
+  settleHorses(data);
 }
 
 export function beastKit(source: Outfit, data: MotionData, dog: boolean): Outfit {
@@ -179,11 +153,12 @@ export class Beast {
     const o = c.command(),
       a = c.commands;
     a.fill(0, o, o + COMMAND_WORDS);
-    const p = m.position;
+    // Keep the mount's own fall at the take-off point while its rider flies.
+    const p = m.dying?.saddle ?? m.position;
     a[o] = bits(p[0]);
     a[o + 1] = bits(p[1]);
     a[o + 2] = bits(p[2]);
-    a[o + 3] = bits(m.yaw);
+    a[o + 3] = bits(m.dying?.baseYaw ?? m.yaw);
     const attack = dog
       ? (this.attacks[m.anim - 5] ?? (m.anim === 3 ? c.data.clip.get('dog_growl') : undefined))
       : m.anim === 11

@@ -26,12 +26,12 @@ export interface Weather {
 
 /** Fog visibility in metres is about 3.9 / fog. */
 export const WEATHER: Record<WeatherId, Weather> = {
-  clear: { cover: 0.47, density: 1.1, base: 1000, top: 2600, cirrus: 0.22, sun: 1, haze: 2.3, fog: 0.00022, fogHeight: 90, fogSky: 1, rain: 0, snow: 0, gust: 0.2, lightning: 0, stops: 0, saturation: 1, wet: 0, white: 0 },
-  overcast: { cover: 0.93, density: 0.9, base: 800, top: 1900, cirrus: 0.6, sun: 0.05, haze: 2.5, fog: 0.0006, fogHeight: 140, fogSky: 0.8, rain: 0, snow: 0, gust: 0.35, lightning: 0, stops: -0.15, saturation: 0.92, wet: 0.08, white: 0 },
-  rain: { cover: 0.98, density: 1.1, base: 600, top: 2100, cirrus: 0.6, sun: 0.015, haze: 4, fog: 0.0022, fogHeight: 220, fogSky: 0.6, rain: 0.5, snow: 0, gust: 0.5, lightning: 0, stops: -0.35, saturation: 0.86, wet: 0.88, white: 0 },
-  storm: { cover: 1, density: 1.5, base: 500, top: 3200, cirrus: 0.8, sun: 0.004, haze: 5, fog: 0.0038, fogHeight: 260, fogSky: 0.5, rain: 1, snow: 0, gust: 1, lightning: 1, stops: -0.7, saturation: 0.8, wet: 1, white: 0 },
+  clear: { cover: 0.49, density: 1.35, base: 1000, top: 3100, cirrus: 0.22, sun: 1, haze: 2.3, fog: 0.00022, fogHeight: 90, fogSky: 1, rain: 0, snow: 0, gust: 0.2, lightning: 0, stops: 0, saturation: 1, wet: 0, white: 0 },
+  overcast: { cover: 0.93, density: 0.9, base: 800, top: 1900, cirrus: 0.6, sun: 0.05, haze: 2.5, fog: 0.0007, fogHeight: 70, fogSky: 0.8, rain: 0, snow: 0, gust: 0.35, lightning: 0, stops: -0.15, saturation: 0.92, wet: 0.08, white: 0 },
+  rain: { cover: 0.98, density: 1.1, base: 600, top: 2100, cirrus: 0.6, sun: 0.015, haze: 4, fog: 0.0019, fogHeight: 70, fogSky: 0.6, rain: 0.5, snow: 0, gust: 0.5, lightning: 0, stops: -0.35, saturation: 0.86, wet: 0.88, white: 0 },
+  storm: { cover: 1, density: 1.5, base: 500, top: 3200, cirrus: 0.8, sun: 0.004, haze: 5, fog: 0.0032, fogHeight: 80, fogSky: 0.5, rain: 1, snow: 0, gust: 1, lightning: 1, stops: -0.7, saturation: 0.8, wet: 1, white: 0 },
   fog: { cover: 0.88, density: 0.8, base: 700, top: 1500, cirrus: 0.4, sun: 0.1, haze: 5, fog: 0.032, fogHeight: 26, fogSky: 0.25, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -0.1, saturation: 0.84, wet: 0.4, white: 0 },
-  lightSnow: { cover: 0.95, density: 0.85, base: 700, top: 1800, cirrus: 0.5, sun: 0.04, haze: 3, fog: 0.0024, fogHeight: 200, fogSky: 0.6, rain: 0, snow: 0.55, gust: 0.3, lightning: 0, stops: 0, saturation: 0.88, wet: 0.3, white: 0.55 },
+  lightSnow: { cover: 0.95, density: 0.85, base: 700, top: 1800, cirrus: 0.5, sun: 0.04, haze: 3, fog: 0.0022, fogHeight: 65, fogSky: 0.6, rain: 0, snow: 0.55, gust: 0.3, lightning: 0, stops: 0, saturation: 0.88, wet: 0.3, white: 0.55 },
 };
 
 const KEYS = Object.keys(WEATHER.clear) as (keyof Weather)[];

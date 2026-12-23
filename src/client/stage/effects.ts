@@ -1,12 +1,29 @@
 import { Part, oak, paper, steel, tar, red, brass, wood, blue, yellow } from './kit.ts';
 const sides = [-1, 1];
 export const effects = {
-  // A 50 cm piece of the living-room light string. Hanging and pulled
-  // strands share the same geometry, with the bulb on the lower end.
+  // Two lengths of the field crew's rope light. Bake all 28 pools into
+  // one mesh. They stay visible from both ends with the banks off.
+  laneLights(p: Part) {
+    for (const side of sides) {
+      const x = side < 0 ? -4.86 : 7.5;
+      for (let k = -6; k <= 7; k++) {
+        const z = k * 6.25;
+        p.rod(tar, [x, 0, z - 0.68], [x, 0, z + 0.68], 0.092);
+        p.rod(side < 0 ? 0xffb06a : 0xffe4ac, [x, 0.032, z - 0.61], [x, 0.032, z + 0.61], 0.071, 130);
+      }
+    }
+  },
+  wetPrint(p: Part) {
+    p.egg(0x1c343d, [0, 0.014, -0.056], [0.132, 0.011, 0.204]);
+    p.egg(0x1c343d, [0, 0.014, 0.094], [0.11, 0.011, 0.094]);
+    for (let j = 0; j < 3; j++) p.egg(0x4e737c, [0.063 + j * 0.011, 0.014, 0.14 + j * 0.045], [0.018, 0.012, 0.021]);
+  },
+  // The independent half-metre pieces of the balcony light string pivot
+  // as the ladder catches them.
   festive(p: Part) {
-    p.rod(0x254234,[0,0,0],[0,0,-.51],.019);
-    p.rod(0x2f3529,[0,0,-.26],[0,-.072,-.26],.034);
-    p.egg(0xffc274,[0,-.093,-.26],[.054,.094,.054],undefined,5);
+    p.rod(0x254234, [0, 0, 0], [0, 0, -0.51], 0.019);
+    p.rod(0x2f3529, [0, 0, -0.26], [0, -0.072, -0.26], 0.034);
+    p.egg(0xffc274, [0, -0.093, -0.26], [0.054, 0.094, 0.054], undefined, 5);
   },
   // A flattened underwater silhouette, seen foreshortened through the
   // narrow well in Still Water. The hands and bubbles have separate timing.

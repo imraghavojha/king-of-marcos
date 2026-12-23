@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { B, BONES, FRAME, STORED, type Clip, type Motion } from './data.ts';
+import { B, BONES, FRAME, STORED, type Clip, type Grip, type Motion } from './data.ts';
 import { clamp, qblend, qinvmul, qmul, qturn, rotate, type Flat } from './maths.ts';
 
 /** three.js reads bone matrices from here. We write them ourselves, so there are no Bone objects to walk. */
@@ -30,7 +30,10 @@ export class Rig {
   /** For each gait, the part of the cycle in which a foot carries weight: start and length for the left, then for the right. */
   readonly contact: Record<string, [number, number, number, number]> = {};
 
-  constructor(motion: Motion) {
+  readonly grips: Record<string, Grip>;
+
+  constructor(motion: Motion, grips: Record<string, Grip>) {
+    this.grips = grips;
     this.motion = motion; this.parent = motion.parent; this.rest = motion.rest;
     for (let i = 0; i < BONES; i++) for (let k = 0; k < 3; k++) this.offset[i * 3 + k] = this.rest[i * 3 + k] - (this.parent[i] < 0 ? 0 : this.rest[this.parent[i] * 3 + k]);
     const between = (a: number, b: number) => { const v = new Float32Array(3); for (let k = 0; k < 3; k++) v[k] = this.rest[b * 3 + k] - this.rest[a * 3 + k]; return v; };

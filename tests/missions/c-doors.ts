@@ -1,5 +1,5 @@
 // Probe the narrow walk-in thresholds when a venue export changes.
-import { areas } from '../../content/missions/15-first-day/places.ts';
+import { areas } from '../../content/missions/16-first-day/places.ts';
 import { Game } from '../../src/sim/index.ts';
 import { loadHeight } from '../../src/shared/height.ts';
 import { loadCityTile } from '../../src/shared/city-load.ts';

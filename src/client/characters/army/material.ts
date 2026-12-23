@@ -178,19 +178,6 @@ export function armyMaterial(
         .sub(1)
         .mul(data.range)
         .toVar();
-      // Player stirrup and grip anchors from the mounted player pose.
-      // The other tack shares this mesh with the larger armoured cavalry.
-      If(worn.bitAnd(uint(PartFlag.riderTack)).notEqual(uint(0)), () => {
-        const iron = smoothstep(1.24, 0.98, p.y)
-          .mul(smoothstep(0.31, 0.41, p.x.abs()))
-          .mul(smoothstep(0.16, 0.089, p.z.add(0.1).abs()));
-        p.addAssign(vec3(p.x.sign().mul(-0.06), 0.07, -0.04).mul(iron));
-        // Keep the hand end of the rein on the saddle's bone as the neck turns.
-        If(p.y.greaterThan(1.64).and(p.z.greaterThan(-0.56)).and(p.z.lessThan(-0.315)).and(p.x.abs().lessThan(0.1)), () => {
-          w3.assign(uint(30));
-          w4.assign(uint(255));
-        });
-      });
       const e = vec2(float(word(w1, 16, 8)), float(word(w1, 24, 8)))
           .div(255)
           .mul(2)
@@ -249,6 +236,25 @@ export function armyMaterial(
           }
         );
       }
+      // One persistent low point with a rolled lip in the struck armour.
+      // Bind-space coordinates keep it pinned through a stagger and a fall.
+      const dent = dress.element(at.add(uint(59))).toVar();
+      If(dent.notEqual(uint(0)).and(worn.bitAnd(uint(PartFlag.drape)).notEqual(uint(0))), () => {
+        const centre = vec2(
+          float(word(dent, 0, 10))
+            .div(1023)
+            .sub(0.5),
+          float(word(dent, 10, 10)).div(511.5)
+        );
+        const hit = p.xy.sub(centre);
+        const side = select(word(dent, 20, 1).equal(uint(0)), -1, 1);
+        const dist = hit.length().toVar(),
+          face = smoothstep(0.01, 0.075, p.z.mul(side));
+        const crater = smoothstep(0.102, 0.008, dist).mul(face);
+        p.z.subAssign(crater.mul(side).mul(0.026));
+        n.xy.subAssign(hit.mul(crater).mul(10));
+        n.assign(n.normalize());
+      });
       // Soft pleats emerge below the belt. Keep the normal tangent to the curved folds.
       if (full)
         If(worn.bitAnd(uint(PartFlag.drape)).notEqual(uint(0)).and(p.y.lessThan(1.01)), () => {
@@ -289,13 +295,18 @@ export function armyMaterial(
       const normal = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)).normalize().toVar();
       if (full) {
         const delta = p.sub(bind);
-        vDelta.assign(vec3(dot(x.xyz, delta), dot(y.xyz, delta), dot(z.xyz, delta)));
+        // Coats have no facial morphs. Reuse the varying for world gravity
+        // expressed in the animated skin's local coordinates.
+        vDelta.assign(
+          select(word(w5, 16, 5).equal(uint(M.hide)), y.xyz.negate(), vec3(dot(x.xyz, delta), dot(y.xyz, delta), dot(z.xyz, delta)))
+        );
       }
       normalLocal.assign(normal);
       vNormal.assign(normal);
       vBind.assign(bind);
       vBindNormal.assign(n);
-      vUv.assign(tsl.unpackHalf2x16(vertices.element(v.add(uint(2)))));
+      const uvWord = vertices.element(v.add(uint(2))).toVar();
+      vUv.assign(tsl.unpackHalf2x16(uvWord));
       vShade.assign(vec4(float(word(w5, 0, 8)).div(255), float(word(w5, 8, 8)).div(255), float(word(w5, 16, 5)), float(word(w5, 21, 5))));
       vKind.assign(
         vec4(float(word(w5, 26, 3)), float(slot), float(id.shiftRight(uint(31))), float(worn.shiftRight(uint(16)).bitAnd(uint(127))))
@@ -311,6 +322,29 @@ export function armyMaterial(
           });
         }
       }
+      // Only projected harness vertices carry a table of per-joint offsets.
+      // Apply it to both palettes so the straps have the skin's velocity.
+      If(w5.bitAnd(uint(0x80000000)).notEqual(uint(0)), () => {
+        vUv.assign(vec2(bind.z.add(bind.x), bind.y));
+        for (let i = 0; i < 4; i++) {
+          If(weights.element(uint(i)).greaterThan(0), () => {
+            const j = word(w3, 8 * i, 8).toVar(),
+              e = vertices.element(uvWord.add(uint(i))).toVar();
+            const offset = vec3(float(word(e, 0, 10)), float(word(e, 10, 10)), float(word(e, 20, 10)))
+              .sub(512)
+              .div(4096)
+              .toVar();
+            const shift = (source: Node) =>
+              vec3(
+                dot(row(source, slot, j, 0).xyz, offset),
+                dot(row(source, slot, j, 1).xyz, offset),
+                dot(row(source, slot, j, 2).xyz, offset)
+              );
+            world.addAssign(shift(from));
+            if (full) last.addAssign(shift(then));
+          });
+        }
+      });
       return world;
     }, 'vec3')();
     return result;
@@ -462,8 +496,29 @@ export function armyMaterial(
         light = vec3(0).toVar(),
         covered = float(1).toVar();
       If(coat, () => {
-        const hairMask = texture(hide, vUv).depth(0).grad(vUv.dFdx(), vUv.dFdy()).toVar();
-        base.mulAssign(hairMask.rgb.pow(2.2).mul(4));
+        // Only the first quadrant holds the horse. Soften the stretched
+        // fur weave across the large moving muscles without blurring mane cards.
+        const horse = vUv.x.lessThan(0.5).and(vUv.y.lessThan(0.5));
+        const haunch = select(horse, smoothstep(0.04, 0.42, bind.z).mul(smoothstep(0.3, 0.74, bind.y)), 0).toVar();
+        const footprint = haunch.mul(3.8).add(1);
+        const hairMask = texture(hide, vUv).depth(0).grad(vUv.dFdx().mul(footprint), vUv.dFdy().mul(footprint)).toVar();
+        base.mulAssign(mix(hairMask.rgb.pow(2.2).mul(4), vec3(0.92), haunch.mul(0.54)));
+        n2.mulAssign(haunch.mul(0.76).oneMinus());
+        // Dark horn, a dusty rim and the V of the frog on the underside.
+        If(horse.and(bind.y.lessThan(0.16)), () => {
+          const toe = bind.z.lessThan(0);
+          const hoof = vec2(bind.x.abs().sub(select(toe, 0.274, 0.203)), bind.z.sub(select(toe, -0.386, 0.443))).div(
+            select(toe, vec2(0.107, 0.125), vec2(0.127, 0.154))
+          );
+          const edge = smoothstep(0.73, 0.92, hoof.length());
+          const frog = smoothstep(0.19, 0.035, hoof.x.abs().sub(hoof.y.add(0.39).mul(0.28)).abs());
+          const sole = smoothstep(-0.3, -0.79, vBindNormal.y);
+          const shade = vec3(0.076, 0.058, 0.042)
+            .mul(grime.a.mul(0.76).add(0.63))
+            .mul(mix(1, edge.mul(0.67).add(0.54).mul(frog.mul(0.52).oneMinus()), sole));
+          base.assign(mix(base, shade, smoothstep(0.15, 0.062, bind.y).mul(0.91)));
+          r.assign(mix(r, 0.71, sole));
+        });
         If(uint(kind.w).bitAnd(uint(1)).notEqual(uint(0)), () => {
           covered.assign(hairMask.a);
         });
@@ -682,12 +737,39 @@ export function armyMaterial(
                 .length()
                 .add(grime.a.sub(0.5).mul(0.13))
                 .add(fine.sub(0.5).mul(0.05));
-            soaked.assign(soaked.max(smoothstep(r0, r0.mul(0.7), run)));
+            If(coat, () => {
+              const down = vDelta.normalize().toVar(),
+                drop = away.dot(down).toVar();
+              const across = cross(vBindNormal, down).toVar();
+              const along = away.dot(across).toVar();
+              const grain = fine.sub(0.5).mul(0.035).add(grime.a.sub(0.5).mul(0.069)).toVar();
+              const stain = away.length().add(grain).add(d.a.sub(0.5).mul(0.037)).toVar();
+              const wick = smoothstep(r0.mul(1.26), r0.mul(0.24), stain).mul(0.84);
+              const wet = smoothstep(r0.mul(0.61), r0.mul(0.24), stain);
+              // Three narrow, uneven runs with a darker core and damp edges.
+              const trace = along.add(grain.mul(0.19)).add(drop.mul(49).sin().mul(0.003)).toVar();
+              const streak = (offset: number, end: number, width: number) =>
+                smoothstep(width, width * 0.18, trace.sub(offset).abs().add(drop.max(0).mul(0.019))).mul(
+                  smoothstep(end, end * 0.67, drop)
+                );
+              const streams = streak(0, 0.34, 0.015)
+                .max(streak(0.031, 0.207, 0.012))
+                .max(streak(-0.019, 0.145, 0.008))
+                .mul(smoothstep(-0.012, 0.036, drop))
+                .mul(smoothstep(0.17, 0.06, away.dot(vBindNormal).abs()))
+                .mul(smoothstep(0.14, 0.6, across.length()))
+                .mul(smoothstep(0.42, 0.3, away.length()));
+              soaked.assign(soaked.max(wick.max(wet).max(streams)));
+            }).Else(() => {
+              soaked.assign(soaked.max(smoothstep(r0, r0.mul(0.7), run)));
+            });
             torn.assign(torn.max(smoothstep(0.016, 0.008, away.length().add(fine.sub(0.5).mul(0.01)))));
           });
         }
-        base.assign(mix(base, vec3(0.085, 0.004, 0.003).mul(fine.mul(0.6).add(0.7)), soaked.mul(0.93)));
-        r.assign(mix(r, 0.24, soaked.mul(0.8)));
+        base.assign(
+          mix(base, select(coat, vec3(0.048, 0.002, 0.001), vec3(0.085, 0.004, 0.003)).mul(fine.mul(0.6).add(0.7)), soaked.mul(0.93))
+        );
+        r.assign(mix(r, select(coat, 0.13, 0.24), soaked.mul(0.88)));
         metalness.mulAssign(soaked.mul(0.9).oneMinus());
         base.assign(mix(base, vec3(0.012, 0.001, 0.001), torn));
         const soot = float(word(hurt, 8, 8)).div(255);
