@@ -1388,5 +1388,35 @@
 -300.66
 ],
 "balcony 6.5 m above, use height 7.6"
+],
+[
+"Outside",
+"Carport 1 of building 2, middle",
+[
+3499.85,
+-32.48,
+-303.3
+],
+"open roof on steel posts"
+],
+[
+"Outside",
+"Carport 2 of building 2, middle",
+[
+3536.55,
+-32.55,
+-236.7
+],
+"open roof on steel posts"
+],
+[
+"Outside",
+"Carport 3 of building 2, middle",
+[
+3552.1,
+-32.56,
+-251.9
+],
+"open roof on steel posts"
 ]
 ]

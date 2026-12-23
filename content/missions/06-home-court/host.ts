@@ -45,11 +45,12 @@ export function unwedge(ctx: MissionContext) {
   const g = host(ctx), w = g.world, c = g.s.counters;
   for (const p of g.s.players) {
     const key = 'wedged/' + p.id, [x, y, z] = p.position;
-    if (p.health <= 0 || p.vehicle !== null || p.stance === 'mantle' || p.stance === 'air' || !w.blocked(x, y, z, 0.3, 1.1)) { c[key] = 0; continue; }
-    if ((c[key] = (c[key] ?? 0) + 1) < 15) continue;
+    if (p.health <= 0 || p.vehicle !== null || p.stance === 'mantle' || !w.blocked(x, y, z, 0.3, 1.1)) { c[key] = 0; continue; }
+    // Someone falling past a ledge touches it for a moment. Someone caught between two walls stays.
+    if ((c[key] = (c[key] ?? 0) + 1) < (p.stance === 'air' ? 30 : 15)) continue;
     search: for (const r of [0.3, 0.6, 0.9, 1.3, 1.7]) for (let k = 0; k < 12; k++) {
       const X = x + Math.cos(k * 0.524) * r, Z = z + Math.sin(k * 0.524) * r, floor = w.groundHeight(X, Z, y + 0.6);
-      if (Math.abs(floor - y) > 1.2 || w.blocked(X, floor, Z, 0.34, 1.75)) continue;
+      if (Math.abs(floor - y) > 1.6 || w.blocked(X, floor, Z, 0.34, 1.75)) continue;
       p.position = [X, floor, Z];
       p.velocity = [0, 0, 0];
       c[key] = 0;

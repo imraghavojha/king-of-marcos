@@ -48,12 +48,12 @@ export function wellMaterial(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-export interface Look { open: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
+export interface Look { open: THREE.MeshStandardNodeMaterial; /** The same car without textures, for a distance. */ far: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
 
 /** Roughness, metalness, bump height in metres, how much is bare paint. */
 const look: Node = property('vec4', 'kmCar'), glow: Node = property('vec3', 'kmCarGlow');
 
-export function materials(library: Library, rows: THREE.DataTexture, live: boolean, low: boolean): Look {
+export function materials(library: Library, rows: THREE.DataTexture, live: boolean, cheap: boolean): Look {
   const id = (name: string): number => library.materials.indexOf(name), table = new Float32Array(64 * 4 * 2), c = new THREE.Color();
   library.materials.forEach((name, i) => { const [hex, rough, metal] = LOOKS[name] ?? LOOKS.plastic; c.setHex(hex); table.set([c.r, c.g, c.b, rough], i * 4); table[256 + i * 4] = metal; });
   const looks = new THREE.DataTexture(table, 64, 2, THREE.RGBAFormat, THREE.FloatType); looks.needsUpdate = true; looks.name = 'Vehicle looks';
@@ -138,7 +138,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const base = textureLoad(looks, ivec2(mat.toInt(), int(0))).toConst(), metal = textureLoad(looks, ivec2(mat.toInt(), int(1))).x.toVar();
     const paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
     const plane = flatUV().toConst(), n = vNormal.normalize().toConst(), up = n.y.toConst(), ao = vInfo.y.toConst(), edge = vInfo.z.toConst();
-    const near = (low ? texture(library.detail, plane.mul(1.35)).level(1) : texture(library.detail, plane.mul(1.35))).toConst(), wide = texture(library.detail, plane.mul(0.31).add(second.w.mul(7))).toConst();
+    const near = (cheap ? texture(library.detail, plane.mul(1.35)).level(1) : texture(library.detail, plane.mul(1.35))).toConst(), wide = texture(library.detail, plane.mul(0.31).add(second.w.mul(7))).toConst();
     const at: Node = uv(), plate = at.x.lessThan(0.125).and(at.y.lessThan(0.0625)).toConst(), number = misc.x.round().toConst();
     const mark = texture(library.decals, select(is('decal'), at.add(select(plate, vec2(number.mod(8).div(8), number.div(8).floor().div(16)), vec2(0))), at)).toConst();
     const grain = texture(library.wood, at.mul(1.4)).toConst();
@@ -195,6 +195,21 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return vec4(c.mul(ao.mul(0.45).add(0.55)), 1);
   })();
 
+  const plain: Node = Fn(() => {
+    const base = textureLoad(looks, ivec2(mat.toInt(), int(0))).toConst(), metal = textureLoad(looks, ivec2(mat.toInt(), int(1))).x.toVar(), paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
+    const up = vNormal.y.toConst(), ao = vInfo.y.toConst(), low = smoothstep(0.75, 0.25, vRest.y).toConst(), c = base.rgb.toVar(), rough = base.w.toVar();
+    // Averages of what the close-up shader draws, so that nothing changes when a car comes nearer.
+    If(mat.lessThan(2), () => { const own = select(is('paint'), paint.rgb, second.rgb).toConst(), tired = paint.w.mul(smoothstep(0.35, 0.95, up).mul(0.85).add(0.15)).mul(0.8).toConst(); c.assign(mix(own, own.mul(0.72).add(dot(own, vec3(0.3, 0.5, 0.2)).mul(0.16)).add(0.05), tired)); rough.assign(mix(misc.z.mul(0.1).add(base.w), 0.66, tired)); metal.assign(misc.z.mul(0.4)); })
+      .ElseIf(is('decal'), () => { c.assign(vec3(0.4)); });
+    const rust = smoothstep(0.2, 0.75, second.w.add(low.mul(second.w).mul(0.4)).add(grime.w.mul(0.5))).mul(select(mat.lessThan(3), 0.8, 0)).toConst(), dust = grime.y.mul(smoothstep(-0.1, 0.9, up).mul(0.42).add(low.mul(0.62)).add(0.08)).mul(0.85).clamp(0, 0.8).toConst(), mud = smoothstep(0, 0.4, grime.x.mul(1.25).sub(vRest.y.mul(0.72))).toConst();
+    c.assign(mix(c, vec3(0.115, 0.042, 0.017), rust)); c.assign(mix(c, vec3(0.05, 0.045, 0.042), grime.w.mul(0.7))); c.assign(mix(c, vec3(0.27, 0.218, 0.15), dust.mul(0.78))); c.assign(mix(c, vec3(0.08, 0.053, 0.031), mud.mul(0.9)));
+    const matt = rust.max(dust).max(mud).max(grime.w).toConst(); rough.assign(mix(rough, 0.88, matt)); metal.mulAssign(matt.oneMinus());
+    const outside = smoothstep(0.35, 0.75, ao).toConst(), wet = environment.wetness.mul(outside).mul(up.mul(0.25).add(0.65)).toConst(), lying = smoothstep(0, 0.3, environment.snow.mul(1.5).mul(snowed).sub(0.42)).mul(smoothstep(0.45, 0.8, up)).mul(outside).toConst();
+    c.mulAssign(mix(1, 0.8, wet)); rough.assign(mix(rough, rough.mul(0.3).add(0.03), wet)); c.assign(mix(c, vec3(0.74, 0.78, 0.84), lying)); rough.assign(mix(rough, 0.85, lying)); metal.mulAssign(lying.oneMinus());
+    glow.assign(lamps()); look.assign(vec4(rough.clamp(0.05, 1), metal, 0, 0));
+    return vec4(c.mul(ao.mul(0.45).add(0.55)), 1);
+  })();
+
   /** Tilts the surface by the slope of a height worked out per pixel. */
   const bumped: Node = Fn(() => {
     const n = normalViewGeometry.normalize().toConst(), h = look.z.toConst(), px = dFdx(positionView).toConst(), py = dFdy(positionView).toConst();
@@ -205,8 +220,11 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
 
   const open = new THREE.MeshStandardNodeMaterial(); open.name = live ? 'Vehicles' : 'Parked cars';
   open.positionNode = position(false, false); open.colorNode = color; open.roughnessNode = look.x; open.metalnessNode = look.y; open.emissiveNode = glow; open.aoNode = vInfo.y;
-  if (!low) open.normalNode = bumped;
+  if (!cheap) open.normalNode = bumped;
   surface(open, { sheltered: true, puddles: 0 });
+
+  const far = new THREE.MeshStandardNodeMaterial(); far.name = `${open.name}, far`;
+  far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y;
 
   const clear = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false }); clear.name = live ? 'Vehicle glass' : 'Parked glass';
   // Reflections keep their full strength on clear glass, so colour is added and only the background is dimmed.
@@ -238,5 +256,5 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
 
   const shadow = new THREE.MeshStandardNodeMaterial(); shadow.name = 'Vehicle shadow'; shadow.positionNode = position(false, true); shadow.colorNode = vec4(0.05, 0.05, 0.05, 1);
-  return { open, clear, shadow };
+  return { open, far, clear, shadow };
 }

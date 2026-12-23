@@ -9,7 +9,7 @@ export const areas = {
   yard: mark([-214, -23.5, 641], 3),
   roofWest: mark([-213.5, -14.6, 656], 2.5),
   roofMid: mark([-206.5, -15.5, 662], 3),
-  roofView: mark([-198.5, -15.6, 667.4], 2.6),
+  roofView: mark([-199, -15.6, 669.4], 1.6),
   roofEast: mark([-193.5, -17.4, 662], 2.5),
   alley: mark([-188.8, -24.3, 659.5], 2.6),
   alleyMouth: mark([-189, -24.7, 675], 3),
@@ -28,6 +28,6 @@ export const ladders = [
 ];
 /** Front wall of one roof, pulled down by the army's own hooks. It is the only place that looks onto the steps. */
 export const lookout = { collapse: 3387, panels: [107, 108, 109] };
-/** Party-wall panels between the shops, as [building, panels]. */
-export const walls: [number, number[]][] = [[600, [183]], [600, [123]], [414, [62]]];
-export const farWalls: [number, number[]][] = [[600, []], [414, [85]], [794, [122]]];
+/** Party-wall panels between the shops, as [building, panels]. Two wide, because one leaves a cavity people get caught in. */
+export const walls: [number, number[]][] = [[600, [183]], [600, [122, 123]], [414, [62, 63]]];
+export const farWalls: [number, number[]][] = [[600, []], [414, [85, 86]], [794, [121, 122, 123]]];

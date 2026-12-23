@@ -33,7 +33,7 @@ def fist(p, chunks, roll=0.0, slide=0.0):
         p.add(c.move((0, -slide, 0)).move(rot=R).move(J["propR"]).bind("propR"))
 
 
-def strapped(p, chunks, up=0.0, side=0.0, gap=0.055):
+def strapped(p, chunks, up=0.0, side=0.0, gap=0.082):
     R = np.stack([np.cross(UP_L, OUT_L), UP_L, OUT_L], 1)
     for c in chunks:
         p.add(c.move((side, up, gap)).move(rot=R).move(J["propL"]).bind("propL"))
@@ -379,7 +379,7 @@ def shield_body(p, outline_rows, curve, slot="field", arms="shield", rim=0.007, 
     if boss:
         ch.append(revolve([(0.092, 0.0), (0.09, 0.006), (0.066, 0.01), (0.058, 0.035), (0.036, 0.056), (0.0005, 0.063)], 18, **STEEL).move(rot=rot((1, 0, 0), 90))); ch += [rivet((np.cos(a) * 0.079, np.sin(a) * 0.079, 0.007), (0, 0, 1), 0.006, **STEEL) for a in np.linspace(0, 2 * np.pi, 8, endpoint=False)]
     if straps:
-        ch += [tube([(x, -0.075 + up * 0, -depth - 0.004), (x, -0.03, -0.055), (x, 0.03, -0.055), (x, 0.075, -depth - 0.004)], 0.014, 6, squash=0.2, up=(0, 0, 1), **LEATHER).move((0, -up, 0)) for x in (-0.08, 0.1)]
+        ch += [tube([(x, -0.085, -depth - 0.004), (x, -0.06, -0.075), (x, 0.0, -0.092), (x, 0.06, -0.075), (x, 0.085, -depth - 0.004)], 0.014, 6, squash=0.2, up=(0, 0, 1), **LEATHER).move((0, -up, 0)) for x in (-0.08, 0.1)]
     strapped(p, ch, up=up)
 
 
@@ -411,7 +411,7 @@ def shield_buckler(p):
 def sign(p, outline, slot, border, bolts, up=0.0, extra=()):
     o = np.asarray(outline, float); c = outward(slab(o, 0.0035, 0.0008, mat="sign", slot=slot)); bend = lambda q: 0.018 * np.sin(q[:, 0] * 5 + 0.6) * np.cos(q[:, 1] * 4.2) - 0.1 * q[:, 0] ** 2
     ring = o * 0.94; edge = tube(np.column_stack([ring, np.full(len(o), 0.003)]), 0.009, 4, squash=0.12, up=(0, 0, 1), closed=True, mat="sign", slot=border)
-    ch = [c, edge, *extra] + [rivet((x, y, 0.002), (0, 0, 1), 0.011, **IRON) for x, y in bolts] + [tube([(x, y, -0.022) for x in np.linspace(-0.19, 0.19, 5)], 0.013, 6, squash=0.5, up=(0, 0, 1), **WOOD) for y in (-0.11, 0.11)] + [tube([(x, -0.07, -0.024), (x, -0.03, -0.055), (x, 0.03, -0.055), (x, 0.07, -0.024)], 0.013, 6, squash=0.2, up=(0, 0, 1), **ROPE) for x in (-0.08, 0.1)]
+    ch = [c, edge, *extra] + [rivet((x, y, 0.002), (0, 0, 1), 0.011, **IRON) for x, y in bolts] + [tube([(x, y, -0.022) for x in np.linspace(-0.19, 0.19, 5)], 0.013, 6, squash=0.5, up=(0, 0, 1), **WOOD) for y in (-0.11, 0.11)] + [tube([(x, -0.08, -0.024), (x, -0.06, -0.075), (x, 0.0, -0.092), (x, 0.06, -0.075), (x, 0.08, -0.024)], 0.013, 6, squash=0.2, up=(0, 0, 1), **ROPE) for x in (-0.08, 0.1)]
     for q in ch:
         q.v = subdivide_fix(q).v; q.v[:, 2] += bend(q.v)
     strapped(p, ch, up=up)
@@ -455,20 +455,20 @@ def pavise_chunks():
 @part
 def shield_pavise(p):
     # Planted on the ground in front; bound to the left forearm while it is being carried.
-    a, b = pavise_chunks(); strapped(p, a + b, up=-0.28, gap=0.09)
+    a, b = pavise_chunks(); strapped(p, a + b, up=-0.28, gap=0.115)
 
 
 @part
 def shield_carDoor(p):
     o = np.array([(-0.5, -0.36), (0.42, -0.36), (0.5, -0.2), (0.5, 0.12), (-0.5, 0.12)]); skin = outward(slab(o, 0.012, 0.004, mat="sign", slot="field")); inner = outward(slab(o * 0.95, 0.05, 0.01, mat="sign", slot="dark")).move((0, 0, -0.03)); q = lambda *a: np.array(a, float)
     frame_ = tube([q(-0.485, 0.12, -0.02), q(-0.46, 0.5, -0.06), q(0.1, 0.52, -0.06), q(0.36, 0.3, -0.045), q(0.485, 0.12, -0.02)], 0.018, 7, squash=1.4, up=(0, 0, 1), mat="iron", slot="dark"); mirror_ = box((0.17, 0.12, 0.06), 0.02, mat="sign", slot="dark").move((0.4, 0.2, 0.08)); handle = tube([(-0.36, 0.03, 0.006), (-0.34, 0.03, 0.03), (-0.24, 0.03, 0.03), (-0.22, 0.03, 0.006)], 0.01, 6, mat="steel", slot="metal")
-    trim = box((0.96, 0.03, 0.014), 0.005, mat="iron", slot="dark").move((0, -0.14, 0.008)); arm = tube([(-0.2, -0.03, -0.06), (-0.18, -0.03, -0.1), (0.12, -0.03, -0.1), (0.14, -0.03, -0.06)], 0.016, 6, mat="leather", slot="dark"); strapped(p, [skin, inner, frame_, mirror_, handle, trim, arm], up=0.03, gap=0.13)
+    trim = box((0.96, 0.03, 0.014), 0.005, mat="iron", slot="dark").move((0, -0.14, 0.008)); arm = tube([(-0.2, -0.03, -0.06), (-0.18, -0.03, -0.1), (0.12, -0.03, -0.1), (0.14, -0.03, -0.06)], 0.016, 6, mat="leather", slot="dark"); strapped(p, [skin, inner, frame_, mirror_, handle, trim, arm], up=0.03, gap=0.15)
 
 
 @part
 def shield_manhole(p):
     ch = [revolve([(0.005, 0.0), (0.37, 0.0), (0.38, 0.008), (0.38, 0.03), (0.36, 0.038), (0.34, 0.03), (0.005, 0.03)], 36, **IRON).move(rot=rot((1, 0, 0), 90))]
-    ch += [box((0.05, 0.05, 0.012), 0.003, **IRON).move((x * 0.085 + (0.0425 if y % 2 else 0), y * 0.075, 0.034)) for x in range(-4, 5) for y in range(-4, 5) if (x * 0.085 + (0.0425 if y % 2 else 0)) ** 2 + (y * 0.075) ** 2 < 0.31 ** 2]; strapped(p, ch, gap=0.05)
+    ch += [box((0.05, 0.05, 0.012), 0.003, **IRON).move((x * 0.085 + (0.0425 if y % 2 else 0), y * 0.075, 0.034)) for x in range(-4, 5) for y in range(-4, 5) if (x * 0.085 + (0.0425 if y % 2 else 0)) ** 2 + (y * 0.075) ** 2 < 0.31 ** 2]; strapped(p, ch, gap=0.09)
 
 
 # ---------------------------------------------------------------- worn on the belt and back

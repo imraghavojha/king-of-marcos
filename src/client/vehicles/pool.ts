@@ -3,11 +3,11 @@ import { Layer } from '../render/api.ts';
 import { slice, type Library, type Model } from './library.ts';
 import { LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts';
 
-export interface Reach { /** Metres at which each level gives way to the next, for a 60 degree lens. The last is where cars stop. */ parked: number[]; hero: number[]; shadow: number }
+export interface Reach { /** Metres at which each level gives way to the next, for a 60 degree lens. The last is where cars stop. */ parked: number[]; hero: number[]; /** First level that uses the plain surface. */ plain: number }
 export const REACH: Record<'low' | 'medium' | 'high', Reach> = {
-  low: { parked: [0, 9, 26, 75, 420], hero: [0, 16, 40, 110, 600], shadow: 90 },
-  medium: { parked: [0, 14, 38, 110, 650], hero: [0, 24, 60, 160, 900], shadow: 160 },
-  high: { parked: [5.5, 19, 52, 140, 900], hero: [13, 32, 80, 200, 1200], shadow: 260 },
+  low: { parked: [0, 9, 26, 75, 420], hero: [0, 16, 40, 110, 600], plain: 2 },
+  medium: { parked: [0, 14, 38, 110, 650], hero: [0, 24, 60, 160, 900], plain: 3 },
+  high: { parked: [5.5, 19, 52, 140, 900], hero: [13, 32, 80, 200, 1200], plain: 3 },
 };
 
 interface Draw { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; count: number }
@@ -24,13 +24,14 @@ export class Pool {
   readonly spheres: Float32Array;
   shown = 0; triangles = 0;
   private readonly look: Look; private readonly batches = new Map<Model, Batch>(); private readonly free: number[] = [];
+  private readonly far: Float32Array;
   private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
   private readonly under: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; size: THREE.InstancedBufferAttribute };
   private readonly live: boolean; private readonly reach: Reach; private readonly library: Library;
 
   constructor(library: Library, capacity: number, live: boolean, tier: 'low' | 'medium' | 'high') {
     this.library = library; this.live = live; this.reach = REACH[tier]; this.width = live ? LIVE.width : STILL.width;
-    this.data = new Float32Array(this.width * 4 * capacity); this.models = Array(capacity).fill(null); this.spheres = new Float32Array(capacity * 4);
+    this.data = new Float32Array(this.width * 4 * capacity); this.models = Array(capacity).fill(null); this.spheres = new Float32Array(capacity * 4); this.far = new Float32Array(capacity);
     this.texture = new THREE.DataTexture(this.data, this.width, capacity, THREE.RGBAFormat, THREE.FloatType); this.texture.name = live ? 'Vehicles' : 'Parked cars'; this.texture.needsUpdate = true;
     for (let i = capacity - 1; i >= 0; i--) this.free.push(i);
     this.look = materials(library, this.texture, live, tier === 'low'); this.group.name = this.texture.name;
@@ -68,7 +69,7 @@ export class Pool {
     const batch: Batch = { model, open: [], clear: [], members: [], shadow: draw(model.shadow, this.look.shadow, 0) };
     model.lods.forEach(([open, clear], i) => {
       if (i < model.first) return;
-      batch.open[i] = draw(open, this.look.open, 0);
+      batch.open[i] = draw(open, i >= this.reach.plain ? this.look.far : this.look.open, Math.min(0, i - 4)); // near cars first, they hide the rest
       if (clear[1]) batch.clear[i] = draw(clear, this.look.clear, 10);
     });
     const { shadow } = batch;
@@ -105,9 +106,13 @@ export class Pool {
       for (const d of batch.open) if (d) d.count = 0;
       for (const d of batch.clear) if (d) d.count = 0;
       const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
-      for (const row of batch.members) {
-        const o = row * 4, far = Math.max(0, Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6) * lens / big;
-        if (far > levels[4] || !this.frustum.intersectsSphere(this.ball(row))) continue;
+      for (const row of batch.members) { const o = row * 4; this.far[row] = Math.max(0, Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6) * lens / big; }
+      // The list stays nearly sorted from frame to frame, so this pass is short.
+      const list = batch.members; for (let i = 1; i < list.length; i++) { const row = list[i], d = this.far[row]; let j = i - 1; while (j >= 0 && this.far[list[j]] > d) { list[j + 1] = list[j]; j--; } list[j + 1] = row; }
+      for (const row of list) {
+        const far = this.far[row];
+        if (far > levels[4]) break;
+        if ( !this.frustum.intersectsSphere(this.ball(row))) continue;
         let level = model.first; while (level < 4 && far > levels[level]) level++;
         this.push(batch.open[level], row); if (batch.clear[level]) this.push(batch.clear[level], row);
         if (far < 70 && shaded < 200 && model.name !== 'glassBoat') {

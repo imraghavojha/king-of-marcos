@@ -15,9 +15,13 @@ export interface Shown {
   /** Where the gun points, world radians. */
   yaw: number; pitch: number;
   zoom: number; shoulder: 1 | -1;
-  /** Seated in this vehicle frame: hip joint, orientation and where hands go. */
-  seat: { position: Vec3; quaternion: [number, number, number, number]; hands: [Vec3, Vec3]; feet: [Vec3, Vec3]; pose: 'sit' | 'ride' | 'stand'; drives: boolean } | null;
+  /** In a vehicle: where hands and feet go, in the body frame. */
+  seat: { hands: [Vec3, Vec3]; feet: [Vec3, Vec3]; pose: 'sit' | 'ride' | 'stand'; drives: boolean } | null;
+  /** Bent over a friend, getting them up. */
+  helping: boolean;
 }
+/** Where the hips are in the body frame while seated. The seat's own frame has them at zero. */
+export const SEATED: Vec3 = [0, 0.508, 0.013];
 /** The gun's own movement within its mount: recoil, reload tilt. Read back from the combat module. */
 export interface GunMotion { position: Flat; quaternion: Flat }
 
@@ -45,7 +49,7 @@ export class Animator {
   private phase = 0; private time = Math.random() * 10; private legs = 0; private back = false; private low = 0; private sprint = 0; private angle = 0; private turning = false;
   private side = 1; private rest = 0; private sinceShot = 10; private shots = 0; private push = 0; private pushV = 0; private reload = 0; private inserts = 1; private swap = 1; private weapon = '';
   private feet = [newFoot('L'), newFoot('R')]; private sink = 0; private lean = 0; private roll = 0; private lastYaw = 0; private turnRate = 0;
-  private mode = ''; private clip: Clip | null = null; private clock = 0; private full = 0; private handsFull = 0; private pace = 0; private hurt = 0; private hurtYaw = 0;
+  private mode = ''; private clip: Clip | null = null; private clock = 0; private full = 0; private handsFull = 0; private pace = 0; private net = 0; private dazzle = 0; private load = 0; private hurt = 0; private hurtYaw = 0;
   private carry = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   /** Difference between the pose that was showing and the one that took over, faded out. Stops every pop. */
   private inertia = new Float32Array(BONES * 4); private inertiaRoot = new Float32Array(3); private settle = 1; private fresh = true;
@@ -75,7 +79,7 @@ export class Animator {
     const moved = Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]); for (let i = 0; i < 3; i++) this.last[i] = s.position[i];
     this.ax = ease(this.ax, (this.vx - ovx) * inv, 8, dt); this.az = ease(this.az, (this.vz - ovz) * inv, 8, dt);
     const speed = this.pace = Math.hypot(this.vx, this.vz), driving = s.seat !== null;
-    const mode = driving ? (s.seat!.pose === 'ride' ? 'ride' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : 'ground';
+    const mode = driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
     if (mode !== this.mode) {
       const was = this.mode; this.mode = mode; this.clock = 0; this.jolt(mode === 'slide' || mode === 'dive' || mode === 'vault' || mode === 'mantle' ? 0.12 : mode === 'roll' ? 0.08 : was === 'air' ? 0.1 : 0.22);
       if (mode === 'roll' || (mode === 'dead' && !this.fall)) { if (mode === 'roll') { this.act = { clip: this.find('roll'), t: 0 }; } else this.fall = this.find(['deathBack', 'deathKnees', 'deathSide', 'deathSpin'][(Math.random() * 4) | 0], 'dive'); }
@@ -84,8 +88,8 @@ export class Animator {
       if (mode === 'ground' && was === 'air') { this.act = { clip: this.find('land'), t: 0 }; for (const f of this.feet) f.planted = false; }
     }
     this.clock += dt;
-    const ground = mode === 'ground';
-    this.low = ease(this.low, stance === 'crouch' ? 1 : 0, 10, dt);
+    const ground = mode === 'ground'; this.net = ease(this.net, p.netTicks ? 1 : 0, 9, dt); this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt); this.load = ease(this.load, p.carrying ? 1 : 0, 6, dt);
+    this.low = ease(this.low, stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, 10, dt);
     this.sprint = ease(this.sprint, ground && speed > 5.6 && !p.aiming && stance === 'stand' ? 1 : 0, 8, dt);
     this.legs = ease(this.legs, ground && speed > 0.35 ? 1 : 0, speed > 0.35 ? 14 : 9, dt);
 
@@ -94,7 +98,7 @@ export class Animator {
     const limit = this.back ? 1.75 : 2.05; this.back = Math.abs(travel) > limit;
     const along = this.back ? wrap(travel + Math.PI) : travel; this.angle = this.angle + wrap(along - this.angle) * (1 - Math.exp(-12 * dt)); this.angle = wrap(this.angle);
     const off = wrap(s.yaw - this.yaw);
-    if (driving) this.yaw = 0;
+    if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
     else if (mode === 'dead') { /* stays as he fell */ }
     else if (!ground && mode !== 'air') this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw) - this.yaw) * (1 - Math.exp(-18 * dt));
     else if (speed > 0.35 || mode === 'air') {
@@ -128,7 +132,7 @@ export class Animator {
     } else {
       full = 1; const c = this.pick(mode, p); this.clip = c; const t = mode === 'ladder' ? (-s.position[1] / -Math.abs(c.stride || 0.6)) : mode === 'downed' || mode === 'swim' ? 0 : this.clock / c.seconds;
       if (mode === 'downed' || mode === 'swim') { this.phase += (moved * 0.9 + dt * (mode === 'swim' ? 0.35 : 0)) / 1.1; mixed = rig.sample(base, c, this.phase, 1, 0); } else mixed = rig.sample(base, c, t, 1, 0);
-      arms = c.layer === 'full' ? 1 : 0; if (mode === 'downed') arms = p.aiming || this.sinceShot < 1.2 ? 0 : 0.8; if (mode === 'ride' || mode === 'drive') arms = s.seat!.drives ? 1 : 0;
+      arms = c.layer === 'full' ? 1 : 0; if (mode === 'downed') arms = p.aiming || this.sinceShot < 1.2 ? 0 : 0.8; if (mode === 'ride' || mode === 'drive') arms = p.aiming || this.sinceShot < 1.5 ? 0 : 1;
     }
     if (this.act) {
       const a = this.act; a.t += dt; const u = a.t / a.clip.seconds, k = smooth(0, 0.18, u) * smooth(1, 0.72, u);
@@ -152,11 +156,11 @@ export class Animator {
 
     // ---- feet
     if (ground || mode === 'air') this.stand(dt, s, world, toBody, cy, sy, stretch, duty, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) f.planted = false; }
-    if (driving) this.sit(s, toBody);
+    if (driving && s.seat!.pose !== 'stand') this.sit(s);
 
     // ---- spine towards the aim
     this.full = ease(this.full, full, 14, dt); this.handsFull = ease(this.handsFull, arms, arms > this.handsFull ? 22 : 14, dt);
-    const free = mode === 'dead' || mode === 'roll' || mode === 'ladder' || mode === 'mantle' || mode === 'vault' || mode === 'swim' ? 0 : mode === 'dive' ? 0.25 : mode === 'downed' ? 0.45 : this.act?.clip.layer === 'full' ? 0.25 : 1;
+    const free = mode === 'dead' || mode === 'roll' || mode === 'ladder' || mode === 'mantle' || mode === 'vault' || mode === 'swim' || mode === 'revive' ? 0 : (mode === 'drive' || mode === 'ride') && !p.aiming ? 0.3 : mode === 'dive' ? 0.25 : mode === 'downed' ? 0.45 : this.act?.clip.layer === 'full' ? 0.25 : 1;
     this.follow = ease(this.follow, free, 14, dt); this.side = ease(this.side, s.shoulder, 10, dt);
     const relaxed = !p.aiming && this.sinceShot > 2.6 && !p.reloading && ground && s.zoom < 0.05; this.rest = ease(this.rest, relaxed ? 1 : 0, relaxed ? 3 : 22, dt);
     const relYaw = wrap(s.yaw - this.yaw), blade = mix(hold.blade[1], hold.blade[0], s.zoom) * this.side * (1 - this.rest * 0.55) * (1 - this.sprint);
@@ -166,6 +170,9 @@ export class Animator {
     const flinch = this.hurt * this.hurt * 0.4, fy = Math.sin(this.hurtYaw - this.yaw), fz = Math.cos(this.hurtYaw - this.yaw);
     rig.solve(pose, 1, 4);
     qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint), s.pitch * mix(0.52, 0.2, this.sprint) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + breathing * 0.012 + this.push * 0.11 + flinch * fz, this.roll * 0.4 + flinch * fy);
+    if (this.net > 0.01) { const t = this.time * 9; qeuler(q1, 0, Math.sin(t) * 0.22 * this.net, -0.2 * this.net + Math.sin(t * 1.7) * 0.07 * this.net, Math.sin(t * 1.3 + 1) * 0.16 * this.net); qmul(q0, 0, q0, 0, q1, 0); }
+    if (this.load > 0.01) { qeuler(q1, 0, 0, -0.24 * this.load, 0.1 * this.load); qmul(q0, 0, q0, 0, q1, 0); }
+    if (this.dazzle > 0.01) { qeuler(q1, 0, 0.35 * this.dazzle, -0.14 * this.dazzle, 0); qmul(q0, 0, q0, 0, q1, 0); }
     qblend(q1, 0, ONE, 0, pose.q, B.chest * 4, 0.45); qmul(chestQ, 0, q0, 0, q1, 0);
     if (this.follow > 0.001) for (const [i, k] of SPINE) { qblend(q2, 0, pose.q, 0, chestQ, 0, k); qblend(q3, 0, pose.q, i * 4, q2, 0, this.follow); q3save(i); }
     for (const [i] of SPINE) { rig.place(pose, i, SAVED, i * 4); rig.joint(pose, i); }
@@ -237,8 +244,12 @@ export class Animator {
     }
   }
 
-  private sit(s: Shown, toBody: (x: number, z: number, out: Flat) => void) {
-    const { rig, pose } = this, seat = s.seat!; void toBody; for (let n = 0; n < 2; n++) { const S = n ? 'R' : 'L', foot = n ? B.footR : B.footL, f = seat.feet[n], h = this.rig.rest; rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, f[0], f[1] + h[0] * 0 + 0.07, f[2], n ? 0.25 : -0.25, 1, -0.4); qeuler(q0, 0, n ? -0.12 : 0.12, 0.25, 0); rig.place(pose, foot, q0, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1); }
+  private sit(s: Shown) {
+    const { rig, pose } = this, seat = s.seat!, ride = seat.pose === 'ride';
+    for (let n = 0; n < 2; n++) {
+      const S = n ? 'R' : 'L', foot = n ? B.footR : B.footL, f = seat.feet[n], out = n ? 1 : -1; rig.joint(pose, foot - 2);
+      rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, f[0], f[1] + 0.08, f[2], out * (ride ? 0.9 : 0.25), 1, ride ? -0.8 : -0.4); qeuler(q0, 0, -out * (ride ? 0.3 : 0.12), ride ? 0.12 : 0.3, 0); rig.place(pose, foot, q0, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1);
+    }
   }
 
   /** Places the gun, then both hands on it. */
@@ -296,9 +307,12 @@ export class Animator {
           qturn(q2, 0, rig.forward[S], rig.fist[S], -sgn * 0.15, mix(-0.9, 0.1, clamp(this.legs * speed / 5)), -0.6, -sgn * 0.2, 0.5, -0.8); x = mix(centre[0] + v0[0], ax, main); y = mix(centre[1] + v0[1], ay, main); z = mix(centre[2] + v0[2], az, main); qblend(q1, 0, q2, 0, q1, 0, main); curl = mix(0.45, 1, main); if (hold.kind === 'pole') reachIt = 1;
         }
       }
-      const own = taken * (mode === 'vault' || mode === 'mantle' || mode === 'ladder' || S === 'L' || this.act || mode === 'dead' || mode === 'swim' || mode === 'dive' || mode === 'roll' ? 1 : 0) * reachIt;
+      const own = taken * (mode === 'vault' || mode === 'mantle' || mode === 'ladder' || S === 'L' || this.act || mode === 'dead' || mode === 'swim' || mode === 'revive' || mode === 'dive' || mode === 'roll' ? 1 : 0) * reachIt;
       if (own > 0.001) { x = mix(x, handP[S][0], own); y = mix(y, handP[S][1], own); z = mix(z, handP[S][2], own); qblend(q1, 0, q1, 0, handQ[S], 0, own); curl = mix(curl, 0.35, own * (S === 'L' ? 1 : 0)); }
-      if (s.seat?.drives) { const h = s.seat.hands[S === 'L' ? 0 : 1]; x = h[0]; y = h[1]; z = h[2]; qturn(q1, 0, rig.fist[S], rig.forward[S], sgn * -0.35, 0.9, 0.1, 0, -0.1, -1); rotate(v1, 0, q1, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); x -= v1[0]; y -= v1[1]; z -= v1[2]; curl = 1; }
+      // The free hand: up against a blinding light, or steadying a friend across the shoulders.
+      const spare = (1 - main) * Math.max(this.dazzle, this.load) * (1 - taken);
+      if (spare > 0.01) { const l = this.load > this.dazzle, h = l ? B.upperarmL * 3 : B.head * 3; rotate(v0, 0, pose.q, l ? B.chest * 4 : B.head * 4, l ? sgn * 0.05 : sgn * -0.02, l ? 0.10 : 0.13, l ? -0.2 : -0.2); if (l && S === 'R') v0[0] += pose.p[B.upperarmR * 3] - pose.p[h]; qturn(q2, 0, rig.forward[S], rig.fist[S], -sgn * 0.8, 0.5, 0.1, 0.0, 0.55, l ? -0.8 : 0.8); x = mix(x, pose.p[h] + v0[0], spare); y = mix(y, pose.p[h + 1] + v0[1], spare); z = mix(z, pose.p[h + 2] + v0[2], spare); qblend(q1, 0, q1, 0, q2, 0, spare); curl = mix(curl, 0.25, spare); }
+      if (s.seat && s.seat.pose !== 'stand' && taken > 0.5) { const h = s.seat.hands[S === 'L' ? 0 : 1]; x = h[0]; y = h[1]; z = h[2]; qturn(q1, 0, rig.fist[S], rig.forward[S], sgn * -0.35, 0.9, 0.1, 0, -0.1, -1); rotate(v1, 0, q1, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); x -= v1[0]; y -= v1[1]; z -= v1[2]; curl = 1; }
       // The shoulder blade follows a far reach.
       const cl = B[`clav${S}`], ua = B[`upperarm${S}`]; let rx = x - pose.p[ua * 3], ry = y - pose.p[ua * 3 + 1], rz = z - pose.p[ua * 3 + 2]; const far = Math.hypot(rx, ry, rz), k = smooth(0.32, 0.56, far) * 0.055 + 0.01; rx /= far; ry /= far; rz /= far;
       const cx = pose.p[ua * 3] - pose.p[cl * 3], cyy = pose.p[ua * 3 + 1] - pose.p[cl * 3 + 1], cz = pose.p[ua * 3 + 2] - pose.p[cl * 3 + 2]; PAIR0[0] = cx; PAIR0[1] = cyy; PAIR0[2] = cz; qturn(q2, 0, PAIR0, UP, cx + rx * k, cyy + ry * k, cz + rz * k, 0, 1, 0); qmul(q2, 0, q2, 0, pose.q, cl * 4); rig.place(pose, cl, q2, 0); rig.joint(pose, cl); rig.joint(pose, ua);
@@ -325,7 +339,7 @@ export class Animator {
 
   /** The mount in world space, for the combat module. */
   private finish(s: Shown, cy: number, sy: number) {
-    const m = this.mountPosition; if (s.seat) return;
+    const m = this.mountPosition; if (s.seat && s.seat.pose !== 'stand') return;
     const x = m[0], z = m[2]; m[0] = s.position[0] + x * cy + z * sy; m[1] += s.position[1]; m[2] = s.position[2] - x * sy + z * cy; qaxis(q0, 0, 0, 1, 0, this.yaw); qmul(this.mountQuaternion, 0, q0, 0, this.mountQuaternion, 0);
   }
 }

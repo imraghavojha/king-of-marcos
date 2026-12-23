@@ -14,7 +14,7 @@ import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
 import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
-import { Predictor, Stepper } from './predict.ts';
+import { DrivePredictor, Predictor, Stepper } from './predict.ts';
 import { after, finish, keep, save } from './save.ts';
 import { settings } from './settings.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
@@ -75,6 +75,7 @@ export async function run(params: URLSearchParams) {
 
     const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
     const predictor = new Predictor(level && (level.ground || level.tiles.length) ? level.world : flatWorld);
+    const drive = net && level ? new DrivePredictor(level.world) : null;
     view.yaw = level?.mission.yaw ?? 0;
     const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
     input.slots = guns.length;
@@ -139,6 +140,7 @@ export async function run(params: URLSearchParams) {
       let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons, weaponSlot: input.slot };
       if (net) frame = quantizeInput(frame);
       predictor.step(frame);
+      drive?.step(frame);
       if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
       transport.send(frame);
     }
@@ -175,7 +177,7 @@ export async function run(params: URLSearchParams) {
       if (net) {
         net.pump(now);
         const self = net.self;
-        if (self && self.ackSeq !== confirmed) { confirmed = self.ackSeq; predictor.answer(self); }
+        if (self && self.ackSeq !== confirmed) { confirmed = self.ackSeq; predictor.answer(self); drive?.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq); }
       }
       if (playing) view.turn(...input.poll(dt, view.zoom));
       const swapping = input.isHeld(Button.swapShoulder);
@@ -183,11 +185,17 @@ export async function run(params: URLSearchParams) {
       wasSwapping = swapping;
       // Solo time stands still behind the title card and the pause menu, except for the first step that fills the picture.
       if ((!paused && !waiting) || !ctx.snapshot) for (let n = stepper.advance(dt); n > 0; n--) step();
-      ctx.alpha = Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
+      // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
+      const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
+      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
       if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {
-        const position = predictor.show(dt, stepper.alpha);
+        const position = predictor.show(dt, stepper.alpha), car = drive?.show(dt, stepper.alpha);
+        if (car) {
+          for (const snapshot of [ctx.previous, ctx.snapshot]) { const at = snapshot?.vehicles.findIndex((v) => v.id === car.id) ?? -1; if (at >= 0) snapshot!.vehicles[at] = car; }
+          for (let i = 0; i < 3; i++) position[i] = car.position[i] + (net!.vehicle ? me.position[i] - net!.vehicle.position[i] : 0);
+        }
         view.update(dt, me, position, level?.world ?? null, ctx.camera);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;

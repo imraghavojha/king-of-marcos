@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aimPoint, anglesTo, direction, soldierRay, steer } from '../../src/client/core/aim.ts';
-import { Predictor, Stepper } from '../../src/client/core/predict.ts';
+import { DrivePredictor, Predictor, Stepper } from '../../src/client/core/predict.ts';
 import { createSim, emptySoldiers } from '../../src/sim/index.ts';
 import { flatWorld } from '../../src/shared/movement.ts';
-import { Button, type InputFrame, type Vec3 } from '../../src/shared/types.ts';
+import { Button, type InputFrame, type Vec3, type VehicleState } from '../../src/shared/types.ts';
+import { stepVehicle } from '../../src/shared/vehicle.ts';
 
 const close = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 const frame = (seq: number): InputFrame => ({
@@ -58,4 +59,22 @@ test('the stepper runs 30 steps a second whatever the frame rate', () => {
     for (let i = 0; i < fps * 10; i++) steps += stepper.advance(1 / fps);
     assert.ok(Math.abs(steps - 300) <= 1, `${fps} fps gave ${steps}`);
   }
+});
+
+test('the predicted car follows the same path as the server, five steps ahead of its answers', () => {
+  const start: VehicleState = { id: 0, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], steer: 0, wheelSpin: 0, health: 540, occupants: [0] };
+  const steer = (seq: number): InputFrame => ({ seq, moveX: Math.sin(seq / 25), moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 });
+  const drive = new DrivePredictor(flatWorld), late: VehicleState[] = [];
+  let truth = start, worst = 0;
+  drive.answer(start, 0);
+  for (let seq = 1; seq <= 300; seq++) {
+    drive.step(steer(seq));
+    truth = stepVehicle(truth, steer(seq), flatWorld);
+    late.push(truth);
+    if (late.length > 5) drive.answer(late.shift()!, seq - 5);
+    const shown = drive.show(1 / 30, 1)!;
+    worst = Math.max(worst, Math.hypot(...shown.position.map((v, i) => v - truth.position[i])));
+  }
+  assert.ok(Math.hypot(...truth.position) > 40, 'the car drove');
+  assert.ok(worst < 0.01, `worst gap was ${worst} m`);
 });

@@ -389,7 +389,7 @@ class Block(Square):
             x = l.x0 + l.w * (.3 + .42 * (i % 2)) ; y = l.yf - l.d * (.3 + .22 * i) - seed
             if any(r[0] - 1.6 < x < r[2] + 1.6 and r[1] - 1.6 < y < r[3] + 1.6 for r in getattr(l, "roofholes", [])):
                 continue
-            self.put("unit", F.ac, x, y, l.top, pi / 2 * (i % 2), (1.8, 1.2, 1.1), len(l.h), "metalSheet", inside=False)
+            self.put("unit", F.ac, x, y, l.top, pi / 2 * (i % 2), (1.8, 1.2, 1.1), len(l.h) + 1, "metalSheet", inside=False)
         m = M(); x, y = l.x0 + l.w * .5, l.yf - l.d * .62
         m.lathe((x, y, l.top), [(.12, 0), (.12, .5), (.2, .55), (.2, .7), (0, .78)], "seamMetal#9a9a93", 8).tube([(x + .8, y - 2, l.top + .08), (x + .8, y + 3, l.top + .08)], .04, "seamMetal#9a9a93", 5); self.add(m, "vent", self.under(x, y, l.top))
         self.place(f"{l.title}, roof", l.cx, l.yf - 1.6, l.top, "roof")
@@ -397,7 +397,7 @@ class Block(Square):
     def roofstep(self, a, b, v):
         """Boards and crates that let anyone cross between roofs of different height."""
         lo, hi = sorted((self.lots[a], self.lots[b]), key=lambda q: q.top); x = max(lo.x0, hi.x0) if lo.x0 > hi.x0 else hi.x0; x = hi.x1 if hi.x1 < lo.x1 else hi.x0
-        s = 1 if lo.cx > hi.cx else -1; y = min(lo.yf, hi.yf) - v; rise = hi.top + .3 - lo.top; n = len(lo.h)
+        s = 1 if lo.cx > hi.cx else -1; y = min(lo.yf, hi.yf) - v; rise = hi.top + .3 - lo.top; n = len(lo.h) + 1
         if rise < .38:
             return
         run = rise / math.tan(math.radians(34)); self.stairs(f"cross_{a}_{b}", x + s * (.17 + run), y, s * pi / 2, 1.5, lo.top, hi.top + .3, n, run=run, tread="planks#8a6b48", side="planks#7a5a3c", build="woodFloor", solid=True)
@@ -410,7 +410,7 @@ class Block(Square):
             m.lathe((x, y, z - drop), [(size * 1.5, 0), (size * 1.45, .02), (size * .3, .2), (.03, .24)], shade, 12).lathe((x, y, z - drop), [(size * .3, .19), (size * 1.42, .01)][::-1], CEIL, 12)
         self.add(m, "pendant", own, inside=1); self.lamp(x, y, z - drop + (.05 if shape == "cone" else 0), "bulb" if shape == "cone" else shape, color, c, r, .05 if shape == "cone" else size, None, own)
 
-    def lights(self, l, v0, v1, n, s=0, shape="cone", c=850, drop=1.1, u=(.5,), **k):
+    def hang(self, l, v0, v1, n, s=0, shape="cone", c=850, drop=1.1, u=(.5,), **k):
         """Rows of lamps along a shop."""
         z = l.levels[s + 1] - (.3 if s + 1 < len(l.h) else .26)
         for i in range(n):

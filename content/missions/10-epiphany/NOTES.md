@@ -12,7 +12,7 @@ Stop a trial from the rooftops, then take the woman it was for out through the w
 - **9–14** Go through the walls: saloon, taproom, pub. Each room is a different fight, and the last one is held.
 - **14–16** Let the snow settle. Walk to the empty table and read the page. There are forty names on it.
 
-**New** · The roof run and the street fight use one row of buildings at two heights. Party walls that open where they are weak.
+**New** · The roof run and the street fight use one row of buildings at two heights. Charges left in the party walls, on a four-second fuse.
 
 **Optional** · The awning. The trial can be broken at any point with a shot.
 
@@ -20,4 +20,4 @@ Stop a trial from the rooftops, then take the woman it was for out through the w
 
 **Quiet** · A tablecloth round her shoulders. **Memory** · She reaches up and turns a loose bulb until it lights.
 
-**Fit** · Roof heights, ladders and walls 600:183, 600:123 with 414:85, and 414:62 with 794:122 were measured in the current generated shops. The finished Square models will change those numbers. The mission sends `freed/square` for the campaign record.
+**Fit** · Roof heights, ladders and walls 600:183, 600:122-123 with 414:85-86, and 414:62-63 with 794:121-123 were measured in the current generated shops. The finished Square models will change those numbers. The mission sends `freed/square` for the campaign record.

@@ -58,7 +58,7 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   cloth.roughnessNode = look.y.add(weave.b.sub(0.5).mul(-0.12)); cloth.metalnessNode = look.z; cloth.aoNode = tint.a;
   cloth.normalNode = Fn(() => {
     const slope = broad.rg.sub(0.5).mul(2).toConst();
-    const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.9)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(0.8)).toConst();
+    const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.9)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(0.6)).toConst();
     return normalMap(vec3(n.mul(0.5).add(0.5), 1), vec2(faceDirection, faceDirection));
   })();
   surface(cloth, { porosity: 0.85, puddles: 0, snow: 0.35, dirt: dirt.mul(smoothstep(0.9, 0.1, packed.y).mul(1.6).add(0.55)), blood, height: folds.b });

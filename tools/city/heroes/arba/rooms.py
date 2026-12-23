@@ -767,7 +767,7 @@ def swing(b, name, x, y, s, turn, w=1.0, on=None):
     b.attach(name, m, on or b.floor_at(x, y, s))
 
 
-def light(b, name, x, y, s, candela=900, colour=0xffe9c8, radius=6.0, grid=True, panel=True):
+def light(b, name, x, y, s, candela=900, colour=0xfff1dc, radius=6.0, grid=True, panel=True):
     z = s * PITCH + CLEAR
     over = next((r[5] for r in b.rects if r[0] == s + 1 and r[1] <= x <= r[3] and r[2] <= y <= r[4]), None) or b.floor_at(x, y, s)
     if panel:
@@ -789,7 +789,8 @@ def plain(b, s, sign, span, i):
     key = f"u{s}.{'n' if sign < 0 else 'p'}{i}"
     r = random.Random(f"{b.info['slug']}{key}")
     z0, z1 = s * PITCH, s * PITCH + CLEAR
-    X0, X1 = x0 + 0.09, x1 - 0.09
+    edge = max(p[0] for p in b.ring) - 0.2, min(p[0] for p in b.ring) + 0.2
+    X0, X1 = max(x0 + 0.09, edge[1]), min(x1 - 0.09, edge[0])
     near, far = "down" if sign > 0 else "up", "up" if sign > 0 else "down"  # towards the corridor, towards the windows
     mid = b.line(sign * (b.cor[sign] + 4.7), 1)
     W = X1 - X0
@@ -863,21 +864,22 @@ HOME = dict(x0=-18.4, x1=-5.6, live=-13.5, bath0=-10.25, bath1=-8.65, hall0=-16.
 
 def home(b, s=2):
     H = HOME
+    first = len(b.lights)
     z0, z1 = s * PITCH, s * PITCH + CLEAR
     L, A, B, E = H["live"], b.line(H["bath0"], 0), b.line(H["bath1"], 0), H["x1"]
     Y0, Y1, Y2, Y3 = -20.99, b.line(H["hall0"], 1), b.line(H["hall1"], 1), -b.cor[-1] + 0.08
     Y0b = -20.74
-    D, P = 1.02, "drywall#dad7ce@0.1"
+    D, P = 1.02, "drywall#e2e0d9@0"
 
     def wall(name, a, c, doors=(), mat=P, **k):
         spots = [(b.door_spot(a, c, w, d, 0.12, 0.6), d, 2.1) for w, d in doors]
         b.part("home." + name, a, c, z0, z1, s, spots, mat, **k)
         n = math.dist(a, c)
         return [(a[0] + (c[0] - a[0]) * w / n, a[1] + (c[1] - a[1]) * w / n) for w, _, _ in spots]
-    ACCENT = "drywall#4d6f78@0.1"
+    ACCENT = "drywall#5a7f88@0"
     # Living side: from the window to the corridor, open where the hall meets it
-    b.part("home.tv", (L, Y0 - 0.02), (L, Y1), z0, z1, s, (), ACCENT, P, 0.12)
-    b.part("home.kit", (L, Y2), (L, Y3), z0, z1, s, (), P, P, 0.12)
+    b.part("home.tv", (L, Y0 - 0.02), (L, Y1 + 0.06), z0, z1, s, (), ACCENT, P, 0.12, caps=True)
+    b.part("home.kit", (L, Y2 - 0.06), (L, Y3), z0, z1, s, (), P, P, 0.12, caps=True)
     wall("ha", (L, Y1), (E - 0.09, Y1), ((0.8, D), (6.35, D)))
     wall("hb", (L, Y2), (E - 0.09, Y2), ((1.6, D), (6.35, D)))
     d1 = wall("ba", (A, Y0b - 0.2), (A, Y1), ((1.2, 0.98),))
@@ -1020,6 +1022,9 @@ def home(b, s=2):
     put(b, "boxes 4", boxes, B + 0.42, Y2 + 0.1, s, R["up"])
     for n, (x, y) in dict(d1=d1[0], d2=d2[0], d3=d3[0], d4=d4[0]).items():
         b.mark("Home", f"Bath {n[1]} door", x, y, z0)
+    for spec in b.lights[first:]:
+        spec["zone"] = "home"
+    b.zones = {"home": [H["x0"], -21.6, E, Y3, z0 - 0.5, z1]}
     b.mark("Home", "Front door", dx, -b.cor[-1], z0, "1.14 m wide, no closed leaf in the opening")
     b.mark("Home", "Player start", cx - 0.1, -12.9, z0, "faces the balcony wall")
     b.mark("Home", "Living room", cx + 0.4, -17.9, z0)
@@ -1041,8 +1046,8 @@ def neighbour(b, s=2, x0=-5.6, x1=3.4):
     X, Y1, Y3, Y0 = b.line(-0.6, 0), -16.2, -b.cor[-1] + 0.08, -20.74
     a, c = (X, Y0), (X, Y3)
     p = [(b.door_spot(a, c, w, 1.02, 0.12, 0.9), 1.02, 2.1) for w in (3.3, 7.0)]
-    b.part("next.a", a, c, z0, z1, s, p, "drywall#d8d2c6")
-    b.part("next.b", (X + 0.06, Y1), (x1 - 0.09, Y1), z0, z1, s, (), "drywall#d8d2c6")
+    b.part("next.a", a, c, z0, z1, s, p, "drywall#e2ded4@0")
+    b.part("next.b", (X + 0.06, Y1), (x1 - 0.09, Y1), z0, z1, s, (), "drywall#e2ded4@0")
     b.attach("next carpet", _flat([(X + .06, Y0, x1 - .1, Y1 - .06), (X + .06, Y1 + .06, x1 - .1, Y3)], z0 + 0.008, "carpet#8d877c@0.35"), b.floor_at(1.4, -18, s))
     put(b, "next couch", couch, x0 + 0.1, -18.4, s, R["right"], (2.1, 0.92, 0.6), w=2.1, cloth="canvas#7a6a56", seed=8)
     put(b, "next low table", coffee, x0 + 1.5, -18.4, s, R["right"], (1.1, 0.55, 0.42))

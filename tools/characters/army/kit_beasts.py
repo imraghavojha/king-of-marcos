@@ -107,7 +107,8 @@ def one(i, n):
 
 @part
 def horse_mane(p):
-    hair_piece(p, "mane", "neckLow", "neckHigh", "head", "withers")
+    # Mane and tail together. Under barding, use horse_tail alone.
+    hair_piece(p, "mane", "neckLow", "neckHigh", "head", "withers"); horse_tail(p)
 
 
 @part
@@ -243,17 +244,17 @@ def caparison(p, mat, slot, arms, hem, grow, stiff):
         swing[m, b] = 1
     end = smooth(0.12, 0.3, np.abs(ch.v[:, 2] - 0.05))[:, None]; ch.w = w * (1 - low) + (body * (1 - 0.3 * end) + swing * 0.3 * end) * low; ch.w /= ch.w.sum(1, keepdims=True); p.add(ch)
     # A bib closes the front between neck and chest.
-    ys, an = np.linspace(1.44, 0.98, 12), np.radians(np.linspace(-82, 82, 41)); R = []
+    ys, an = np.linspace(1.44, hem + 0.015, 22), np.radians(np.linspace(-66, 66, 41)); R = []
     for y in ys:
         r = []
         for t in an:
-            d = np.array([np.sin(t), 0, -np.cos(t)]); c = np.array([0, y, -0.42]); h = H.bvh.ray_cast(Vector(c + d), Vector(-d), 1); r.append(1 - h[3] if h[0] is not None else np.nan)
+            d = np.array([np.sin(t), 0, -np.cos(t)]); c = np.array([0, max(y, 0.95), -0.42]); h = H.bvh.ray_cast(Vector(c + d), Vector(-d), 1); r.append(1 - h[3] if h[0] is not None else np.nan)
         r = np.array(r); ok = ~np.isnan(r); r = np.interp(np.arange(41), np.flatnonzero(ok), r[ok])
         for _ in range(3):
             r = np.convolve(np.pad(r, 1, "edge"), [0.25, 0.5, 0.25], "valid")
         R.append(r)
-    R = np.maximum.accumulate(np.array(R), 0) + 0.034 + 0.006 * np.sin(an * 14)[None] * np.linspace(0, 1, 12)[:, None]; bib = np.array([[(np.sin(t) * r, y, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
-    c = outward(grid(bib, mat=mat, slot=slot, sharp=80), (0, 1.2, -0.3)); c.w = H.weights(c.v, range(7, 28)); p.add(c)
+    R = np.maximum.accumulate(np.array(R), 0) + np.linspace(0.026, 0.075, 22)[:, None] + 0.028 * np.sin(an * 13 + 0.6)[None] * np.linspace(0, 1, 22)[:, None] ** 1.3; bib = np.array([[(np.sin(t) * r, y, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
+    c = outward(grid(bib, mat=mat, slot=slot, sharp=80), (0, 1.2, -0.3)); k = smooth(1.1, 0.55, c.v[:, 1])[:, None]; sw = np.zeros((len(c.v), 40)); lf = smooth(0.08, -0.08, c.v[:, 0]); sw[:, 8] = lf * 0.4; sw[:, 15] = (1 - lf) * 0.4; sw[:, 2] = 0.6; c.w = H.weights(c.v, range(7, 28)) * (1 - k) + sw * k; p.add(c)
     neck = [H.neck(t, 30, 0.022 + 0.02 * smooth(0.35, 0, t)) for t in np.linspace(0.06, 0.96, 12)]
     for i, q in enumerate(neck):
         k = 0.5 - 0.5 * np.cos(np.linspace(0, 2 * np.pi, 30, endpoint=False)); q[:, 1] -= k ** 3 * 0.1 * (1 - abs(i / 11 - 0.4)); 

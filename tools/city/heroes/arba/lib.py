@@ -234,7 +234,7 @@ class Place(Hero):
         turn = math.atan2(b[1] - a[1], b[0] - a[0])
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, mid), turn, kind, build, storey, [L, z1 - z0, th], **props)
 
-    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, **props):
+    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", **props):
         """Glass or a door in a wall's opening."""
         p = self.panels[wall]
         x0, y0, x1, y1 = p["obj"]["opening"]
@@ -242,10 +242,10 @@ class Place(Hero):
         kind, build = "window", "glass"
         if style == "door":
             kind, build = "door", "woodDoor"
-            m.box((-w, -0.025, -h), (w, 0.025, h), "paint#e4e1d8")
+            m.box((-w, -0.025, -h), (w, 0.025, h), leaf)
             for z in (-h * 0.45, h * 0.42):
                 for y in (-0.03, 0.03):
-                    m.box((-w + 0.16, y - 0.004, z - h * 0.33), (w - 0.16, y + 0.004, z + h * 0.33), "paint#d6d2c8")
+                    m.box((-w + 0.16, y - 0.004, z - h * 0.33), (w - 0.16, y + 0.004, z + h * 0.33), "paint#d6d2c8" if leaf == "paint#e4e1d8" else leaf)
             for y in (-0.07, 0.07):
                 m.box((w - 0.16, y - 0.015, -0.06), (w - 0.06, y + 0.015, -0.03), "steel#8d8a84")
         else:
@@ -315,7 +315,7 @@ class Place(Hero):
             made.append(label)
         return made
 
-    def part(self, name, a, b, z0, z1, storey, doors=(), mat="drywall#d5d2ca", other=None, th=0.12, build="drywall", step=3.6, base=True, cased=True):
+    def part(self, name, a, b, z0, z1, storey, doors=(), mat="drywall#d5d2ca", other=None, th=0.12, build="drywall", step=3.6, base=True, cased=True, caps=False):
         """An inside wall cut into panels, with door holes: (distance from a, width, height)."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
@@ -358,7 +358,7 @@ class Place(Hero):
 
                 label = f"{name}.{len(names)}"
                 A, B = (a[0] + u[0] * p, a[1] + u[1] * p), (a[0] + u[0] * q, a[1] + u[1] * q)
-                self.wall_panel(label, A, B, z0, z1, storey, mat, other or mat, th, hole, "partition", build, trim, caps=False, inside=1)
+                self.wall_panel(label, A, B, z0, z1, storey, mat, other or mat, th, hole, "partition", build, trim, caps=caps, inside=1)
                 names.append(label)
         return names
 

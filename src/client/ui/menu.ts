@@ -24,15 +24,18 @@ export function settingsPanel(back: () => void): HTMLElement {
     input.oninput = () => saveSettings({ [key]: Number(input.value) });
     return el('label', '', text, input);
   };
-  const flip = el('input');
-  flip.type = 'checkbox';
-  flip.checked = settings.invertY;
-  flip.onchange = () => saveSettings({ invertY: flip.checked });
+  const tick = (text: string, key: 'invertY' | 'night' | 'mono') => {
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = settings[key];
+    box.onchange = () => saveSettings({ [key]: box.checked });
+    return el('label', '', text, box);
+  };
   const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
   const draw = () => tier.replaceChildren(...tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, settings.tier === t)));
   draw();
-  return el('div', 'menu', el('label', '', 'Graphics', tier), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
-    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), el('label', '', 'Invert look', flip), pick('Back', back));
+  return el('div', 'menu', el('label', '', 'Graphics', tier), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Quiet nights', 'night'), tick('Mono', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
+    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Invert look', 'invertY'), pick('Back', back));
 }
 
 export function showMenu(ui: HTMLElement) {
@@ -63,6 +66,14 @@ export function showMenu(ui: HTMLElement) {
   };
   ui.append(screen);
   home();
+  // Browsers allow sound only after a click.
+  addEventListener('pointerdown', () => { void music().catch((error) => console.warn('No menu music:', error)); }, { once: true });
+}
+
+async function music() {
+  const [{ playTitle }, { openAssets }] = await Promise.all([import('../audio/title.ts'), import('../core/assets.ts')]);
+  const tier = settings.tier ?? 'low';
+  await playTitle(await openAssets(tier), tier);
 }
 
 /** Covers loading, then waits for a click, which the browser needs before it allows sound and mouse capture. */

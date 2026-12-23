@@ -1,10 +1,20 @@
-import type { Action, Mission } from '../../../src/sim/mission.ts';
+import type { Action, Mission, Objective } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, farWalls, ladders, lookout, start, walls } from './places.ts';
 import { lines } from './lines.ts';
-import { guarded } from '../06-home-court/host.ts';
+import { guarded, mark, since } from '../06-home-court/host.ts';
 
 const breach = (n: number): Action[] => [walls[n - 1], farWalls[n - 1]].filter(([, p]) => p.length).map(([collapse, panels]) => ({ collapse, panels }));
+/** The Guild left charges in the party walls. Light one, get clear, and the wall goes four seconds later. */
+const burst = (id: string, n: number, away: string, next: string, begin: Action[] = []): Objective => ({
+  id, kind: 'script', area: away, start: [...begin, enable('wall/' + n)],
+  update(c) {
+    if (!c.used('wall/' + n)) return;
+    mark(c, 'fuse/' + n);
+    if (since(c, 'fuse/' + n) < 4) return;
+    for (const a of [...breach(n), cue('wall/dust' + n), { goto: next }]) c.act(a);
+  },
+});
 const crowd = (at: string, count: number): Action => ({ spawn: { at, unit: 'levy', count, yaw: Math.PI, pose: 'spectate', group: 'crowd', fixed: true } });
 
 export default {
@@ -20,7 +30,7 @@ export default {
   ],
   props: [
     { id: 'awning', at: 'awning', via: 'shot', radius: 2, actions: [cue('awning/fall'), { blast: 'witness', radius: 3.4, kind: 'firework', damage: 120 }] },
-    ...[1, 2, 3].map((n) => ({ id: 'wall/' + n, at: 'wall' + n, via: 'use' as const, radius: 2.6, actions: [...breach(n), cue('wall/dust' + n)] })),
+    ...[1, 2, 3].map((n) => ({ id: 'wall/' + n, at: 'wall' + n, via: 'use' as const, radius: 2.6, actions: [cue('wall/fuse')] })),
   ],
   objectives: guarded([
     { id: 'Climb to the roofs', kind: 'reach', area: 'roofWest', start: [cue('square/bell')], triggers: [{ enter: 'yard', actions: [{ group: 'watch', pose: 'join' }] }] },
@@ -44,13 +54,13 @@ export default {
     passage('Hold the alley for her', 'alley', 44, 'Break into the saloon', [{ ladder: 'alley', state: 'topple' }, lines.shut, { person: 'witness', mode: 'follow' }, { reward: 'heal', at: 'alley' }, men('alleyMouth', 'manAtArms', 2, false)], [
       after(14, men('street', 'spearman', 2, false)), after(28, men('alleyMouth', 'penitent', 3, false)), after(36, cue('street/mantlets')),
     ]),
-    { id: 'Break into the saloon', kind: 'script', area: 'wall1', start: [lines.wall, enable('wall/1')], triggers: [{ used: 'wall/1', actions: [{ goto: 'Search the saloon' }] }] },
+    burst('Break into the saloon', 1, 'alley', 'Search the saloon', [lines.wall]),
     passage('Search the saloon', 'saloonBack', 38, 'Break into the taproom', [cue('saloon/jukebox'), { reward: 'ammo', at: 'saloonBack' }], [after(16, men('saloon', 'levy', 3, false)), after(28, cue('saloon/glass'))], { checkpoint: true }),
-    { id: 'Break into the taproom', kind: 'script', area: 'saloon', start: [enable('wall/2')], triggers: [{ used: 'wall/2', actions: [{ goto: 'Fight across the bar' }] }] },
+    burst('Break into the taproom', 2, 'saloon', 'Fight across the bar'),
     passage('Fight across the bar', 'taproom', 50, 'Break into the pub', [men('taproomBack', 'manAtArms', 2, false), men('taproomBack', 'surgeon'), { reward: 'heal', at: 'taproom' }], [
       after(16, men('streetEast', 'crossbowman', 1, false)), after(32, men('streetEast', 'levy', 5, false)),
     ], { checkpoint: true }),
-    { id: 'Break into the pub', kind: 'script', area: 'taproom', start: [enable('wall/3')], triggers: [{ used: 'wall/3', actions: [{ goto: 'Hold the last room' }] }] },
+    burst('Break into the pub', 3, 'taproom', 'Hold the last room'),
     passage('Hold the last room', 'pub', 64, 'Let the snow settle', [{ reward: 'heal', at: 'pub' }, { reward: 'ammo', at: 'pub' }, men('streetEast', 'manAtArms', 2, false)], [
       after(14, men('pubBack', 'penitent', 3, false)), after(32, men('streetEast', 'knight', 1, false), men('streetEast', 'priest')), after(50, men('pubBack', 'levy', 5, false)),
     ], { checkpoint: true }),

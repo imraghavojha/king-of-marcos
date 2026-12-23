@@ -443,9 +443,10 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | crowd/scatter | The crowd breaks for the side streets and leaves the road white and trampled. |
 | ladder/alley/topple | The ladder slides away down the alley wall behind the last person. |
 | street/mantlets | Timber screens roll across both ends of the street. |
-| wall/1 | A crack and a missing brick mark the weak place in each party wall. |
-| wall/2 | A crack and a missing brick mark the weak place in each party wall. |
-| wall/3 | A crack and a missing brick mark the weak place in each party wall. |
+| wall/1 | A powder charge is packed into a gap in the party wall, its fuse hanging loose. |
+| wall/2 | A second charge sits behind the saloon's fallen shelves. |
+| wall/3 | The last charge is wedged under the taproom's back shelf. |
+| wall/fuse | The fuse spits and burns toward the wall. |
 | wall/dust1 | Brick spills into the saloon. |
 | wall/dust2 | Bottles fall from the taproom shelves as the wall opens. |
 | wall/dust3 | Plaster drops in one sheet and shows the pub beyond. |

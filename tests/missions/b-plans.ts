@@ -11,7 +11,7 @@ export const plans: Record<number, Plan> = {
   7: {
     'Pick a crossing': { go: ['northBridge', 'southBridge'] },
     'Pull the first pin': { props: ['dam/1'] },
-    'Pull the middle pin': { props: ['dam/2'] },
+    'Pull the middle pin': { props: ['dam/2'], stand: [428.4, -41.31, 155.8] },
     'Pull the last pin': { props: ['dam/3'] },
     'Get off the riverbed': { go: ['eastSteps', 'westSteps'] },
   },

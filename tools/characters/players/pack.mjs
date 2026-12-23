@@ -1,6 +1,6 @@
 // Turns one built character into the file the game loads: four levels of detail and baked occlusion.
 // node pack.mjs <work folder> <output folder> <id>...
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -68,11 +68,17 @@ for (const id of ids) {
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
       const want = Math.floor(Math.min(1, target / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
       if (level === 3) [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1);
-      else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05, 0.5][level], level === 2 ? ['Prune'] : []);
+      else if (level === 2) {
+        // Small loose pieces such as buttons and straps defeat a plain collapse, so take whichever method lands nearest the budget.
+        const tries = [[0.03, ['Prune']], [0.08, ['Prune']], [0.2, ['Prune']], [0.5, []]].map(([error, flags]) => MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, flags)[0]);
+        tries.push(MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1)[0]); index = tries.reduce((a, b) => (Math.abs(Math.log(Math.max(b.length, 3) / want)) + (b === tries[4] ? 0.7 : 0) < Math.abs(Math.log(Math.max(a.length, 3) / want)) ? b : a));
+      } else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05][level], []);
       return [put(index), index.length];
     }));
     kinds.push({ name: KINDS[kind], vertices: n, position: put(position), normal: put(normal), uv: put(uv), skinIndex: put(joints), skinWeight: put(weights), color: put(color), extra: put(extra), levels });
   }
-  const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); writeFileSync(join(out, `${id}.bin.gz`), packed); writeFileSync(join(out, `${id}.json`), JSON.stringify({ groups, kinds }));
+  const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); 
+  // Swapped in one step, so a running page never reads half a file.
+  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ groups, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
   console.log(id, (packed.length / 1e6).toFixed(2), 'MB', kinds.map((k) => `${k.name} ${[0, 1, 2, 3].map((l) => k.levels.reduce((s, g) => s + g[l][1] / 3, 0)).join('/')}`).join('  '));
 }

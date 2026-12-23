@@ -1,6 +1,7 @@
 // Where can a soldier (radius 0.33) and a player get to? Flood-fills from the street with the simulation's own World.
 // node --experimental-strip-types tools/city/heroes/square-kit/walk.mjs <slug ...>
 import { readFileSync, existsSync } from 'node:fs';
+import { NodeIO } from '@gltf-transform/core';
 import { World } from '../../../../src/sim/world.ts';
 import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
 import { Structure, cutGround } from '../../../../src/shared/city-load.ts';
@@ -23,10 +24,22 @@ for (const slug of process.argv.slice(2)) {
   for (let n = 0; n < queue.length; n++) { const [i, j, y] = queue[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(i + a, j + b, y); }
   const cells = [...seen.values()], path = new URL(`../${slug}/places.json`, import.meta.url);
   const { places, routes } = existsSync(path) ? JSON.parse(readFileSync(path)) : { places: [], routes: [] };
-  const lost = places.filter((p) => p.kind !== 'mark' && !cells.some((c) => Math.hypot(c[0] - p.at[0], c[2] - p.at[2]) < 0.75 && Math.abs(c[1] - p.at[1]) < 0.6));
+  const names = []; if (process.env.WHY || places.some((p) => p.kind === 'breach')) (await new NodeIO().read(`tools/city/heroes/${slug}/model.glb`)).getRoot().listScenes()[0].traverse((n) => { if (n.getExtras().panel) names.push(n.getName()); });
+  const lost = places.filter((p) => p.kind !== 'mark' && p.kind !== 'breach' && !cells.some((c) => Math.hypot(c[0] - p.at[0], c[2] - p.at[2]) < 0.75 && Math.abs(c[1] - p.at[1]) < 0.6));
   const levels = {}; for (const c of cells) { const k = Math.round((c[1] - info.origin[1]) * 2) / 2; levels[k] = (levels[k] ?? 0) + S * S; }
   console.log(`${slug}: ${cells.length} cells, ${places.length - lost.length} of ${places.length} places reached. Walkable m2 by height: ${Object.entries(levels).filter(([, a]) => a > 6).sort((a, b) => a[0] - b[0]).map(([k, a]) => `${k}:${a.toFixed(0)}`).join(' ')}`);
-  for (const p of lost) console.log(`  cannot reach ${p.name} at ${p.at.join(', ')}`);
+  const who = (x, y, z) => building.panels.flatMap((p, i) => { if (w.hp[i] <= 0) return []; const keep = Float32Array.from(w.hp); w.hp.fill(0); w.hp[i] = keep[i]; const hit = w.blocked(x, y, z, 0.33, 1.74); w.hp.set(keep); return hit ? [names[i]] : []; });
+  for (const p of lost) {
+    console.log(`  cannot reach ${p.name} at ${p.at.join(', ')}`);
+    const door = process.env.WHY && p.kind === 'room' && places.find((q) => q.name === `${p.name}, street door`);
+    if (door) { let y = door.at[1]; for (let i = 0; i <= 40; i++) { const x = door.at[0] + (p.at[0] - door.at[0]) * i / 40, z = door.at[2] + (p.at[2] - door.at[2]) * i / 40; y = w.groundHeight(x, z, y + 0.39); if (w.blocked(x, y, z, 0.33, 1.74)) { console.log(`     stopped after ${i}/40 by ${who(x, y, z).join(', ')}`); break; } } }
+  }
+  // Each party wall, once broken, must let a soldier through from one shop to the next.
+  for (const p of places.filter((q) => q.kind === 'breach')) {
+    const id = names.indexOf(p.panel), hp = w.hp[id]; w.hp[id] = 0; const c = Math.cos(info.yaw), s = Math.sin(info.yaw), stop = [];
+    for (const way of [1, -1]) { let y = p.at[1]; for (let d = 0; d <= 1.3; d += 0.08) { const x = p.at[0] + way * d * c, z = p.at[2] - way * d * s; y = w.groundHeight(x, z, y + 0.39); if (w.blocked(x, y, z, 0.33, 1.74)) { stop.push(`${d.toFixed(1)} m ${way > 0 ? 'left' : 'right'}: ${who(x, y, z).join(', ')}`); break; } } }
+    if (stop.length) console.log(`  breach ${p.name} (${p.panel}) is blocked ${stop.join('; ')}`); w.hp[id] = hp;
+  }
   for (const { name, points } of routes) {                 // both ways, at the pace of a careful step
     for (const line of [points, [...points].reverse()]) {
       let y = line[0][1], bad = null;
@@ -39,10 +52,10 @@ for (const slug of process.argv.slice(2)) {
     }
   }
   // One lost ground-floor wall must not bring a neighbour down; losing the whole storey must.
-  let worst = 0, who = '';
-  building.panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey) return; const fell = new Structure(building).remove([i]).filter((j) => ['wall', 'roof', 'floor'].includes(building.panels[j].kind)).length; if (fell > worst) { worst = fell; who = i; } });
+  let worst = 0, which = '';
+  building.panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey) return; const fell = new Structure(building).remove([i]).filter((j) => ['wall', 'roof', 'floor'].includes(building.panels[j].kind)).length; if (fell > worst) { worst = fell; which = i; } });
   const all = new Structure(building); all.remove(building.panels.flatMap((p, i) => (p.storey === 0 && ['wall', 'partition', 'column'].includes(p.kind) ? [i] : [])));
   const up = building.panels.filter((p, i) => all.standing[i] && p.storey > 0).length;
   const steep = building.panels.filter((p) => p.kind === 'stair' && Math.abs(p.pitch) > 38 * Math.PI / 180).length;
-  console.log(`  worst single wall drops ${worst} (panel ${who}); without the ground storey ${up} upper panels stand; stairs over 38 degrees: ${steep}`);
+  console.log(`  worst single wall drops ${worst} (panel ${which}); without the ground storey ${up} upper panels stand; stairs over 38 degrees: ${steep}`);
 }

@@ -234,4 +234,5 @@ def glyphs(words, size):
             out.append([(p[0] + x, p[1]) for p in tri])
         x += g["w"]
     # Seen from +y, x runs to the left.
-    return [[(-(p[0] - x / 2) * size, 0.0, (p[1] - 0.35) * size) for p in tri] for tri in out]
+    made = [[(-(p[0] - x / 2) * size, 0.0, (p[1] - 0.35) * size) for p in tri] for tri in out]
+    return [tri if _normal(tri)[1] > 0 else tri[::-1] for tri in made]

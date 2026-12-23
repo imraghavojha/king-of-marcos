@@ -16,7 +16,7 @@ CROSS = 12.05  # and at x = -CROSS and CROSS
 SAGE, CREAM, RED = "lapSiding#aaa793@0.25", "boardBatten#d6cfbb@0.25", "boardBatten#963c40@0.3"
 STONE, WHITE, DARK = "ledgestone#a18c7b@0.35", "paint#eeeae1@0.35", "paint#2c2b2b"
 SHINGLE, SHUTTER = "shingle#82766e@0.4", "paint#8d3438@0.3"
-WALL, CEIL, HALL = "drywall#d9d5cb@0.1", "drywall#eceae4@0.05", "drywall#cfcabd@0.2"
+WALL, CEIL, HALL = "drywall#dfdcd4@0", "drywall#efede8@0", "drywall#d8d5cc@0.05"
 VINYL, CARPET, DECK = "woodFloor#a08a72@0.2", "carpet#8f8a80@0.3", "concrete#b9b3a8@0.4"
 
 
@@ -75,7 +75,7 @@ class Block(Place):
         self.ring, self.levels, self.rows, self.halls = ring, levels, rows, halls
         self.flats = flats or {}
         self.cuts = cuts or {}
-        self.rich = set()
+        self.rich, self.open = set(), set()
         self.lights, self.marks, self.rects = [], [], []
         self.stone = 2 if levels > 3 else 1
         self.cor = {q: abs(self.line(q * COR, 1)) for q in (-1, 1)}
@@ -550,7 +550,15 @@ class Block(Place):
                         at = self.door_spot((x0, y), (x1, y), want - x0, 1.14, 0.15, 1.5)
                         doors.append((at, 1.14, 2.15))
                         self.doors[(s, sign, f[0])] = (x0 + at, y)
-                    self.part(f"h{s}.{sign}.{part}", (x0, y), (x1, y), z0, z1, s, doors, HALL if sign < 0 else WALL, WALL if sign < 0 else HALL, 0.15)
+                    names = self.part(f"h{s}.{sign}.{part}", (x0, y), (x1, y), z0, z1, s, doors, HALL if sign < 0 else WALL, WALL if sign < 0 else HALL, 0.15)
+                    for name in names:
+                        p = self.panels[name]
+                        if "opening" not in p["obj"]:
+                            continue
+                        x = p["centre"].x + (p["obj"]["opening"][0] + p["obj"]["opening"][2]) / 2
+                        k = next(i for i, f in enumerate(flats) if f[0][0] <= x <= f[0][1])
+                        if (s, sign, k) not in self.open:
+                            self.fill_panel(name + "d", name, "door", leaf="paint#4c5a5e", inside=1)
                 # Between flats
                 for f in flats:
                     x = f[0][0]
@@ -647,8 +655,8 @@ class Block(Place):
                 self.rail(t + "u", at(P + w, A), at(W - 0.09, A), z, s, supports=t + "l")
             if s == 0:
                 self.part(t + "k", at(P, A), at(P, C - 0.06), 0, 1.6, 0, (), HALL, th=0.12, cased=False)
-            self.lamp(*at(P / 2, 1.2), z + 2.7, 620, 0xffe2b8, 7.5, t + "a", direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
-            self.lamp(*at(P / 2, depth - 1.6), z + 2.7, 520, 0xffe2b8, 7.0, t + "b", direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
+            self.lamp(*at(P / 2, 1.2), z + 2.7, 420, 0xffe8c8, 7.5, t + "a", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
+            self.lamp(*at(P / 2, depth - 1.6), z + 2.7, 900, 0xfff0dc, 7.0, t + "b", True, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
             for u, v in ((P / 2, 1.2), (P / 2, depth - 1.6)):
                 x, y = at(u, v)
                 m = M()
@@ -747,7 +755,7 @@ class Block(Place):
                 m.box((x - 0.57, y - 0.12, z - 0.062), (x + 0.57, y + 0.12, z - 0.05), "paint#f2efe6")
                 over = next(r[5] for r in self.rects if r[0] == s + 1 and r[1] <= x <= r[3] and r[2] <= y <= r[4])
                 self.attach(f"lampc{s}.{i}", m, over)
-                self.lamp(x, y, z - 0.12, 1250, 0xfff0d6, 7.5, over, direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
+                self.lamp(x, y, z - 0.12, 1250 if i % 2 else 420, 0xfff4e4, 7.0, over, i % 2 == 1, direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
 
     def finish(self):
         import json
@@ -755,7 +763,7 @@ class Block(Place):
         for lamp in self.lights:
             lamp["panel"] = ids[lamp.pop("owner")]
         info = self.info
-        data = dict(slug=info["slug"], origin=info["origin"], yaw=info["yaw"], volumes=getattr(self, "volumes", {}), lights=self.lights)
+        data = dict(slug=info["slug"], origin=info["origin"], yaw=info["yaw"], volumes=getattr(self, "volumes", {}), zones=getattr(self, "zones", {}), lights=self.lights)
         (self.folder / "fixtures.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
         (self.folder / "marks.json").write_text(json.dumps(self.marks, indent=0) + "\n")
         super().finish()

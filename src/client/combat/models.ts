@@ -41,11 +41,13 @@ function finish() {
 export type Armory = Record<WeaponId, T.Group>;
 
 /** Weapons with a detailed file in assets/built/weapons, made by tools/models/weapons. The rest still come from models.bin. */
-const DETAILED: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
+const DETAILED: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife', 'revolver', 'leverAction', 'carbine'];
 /** What players carry when a mission names no weapons. */
 const USUAL: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 /** Metres from the camera at which each distance level takes over. */
 const LEVELS = [0, 3.5, 14];
+/** Thrown weapons whose body projectiles.ts instances. They need a plain mesh there, before it starts. */
+const INSTANCED: readonly WeaponId[] = ['propane', 'dynamite'];
 /** Sockets that ride on a moving part. */
 const RIDES = [['pump', 'left'], ['break', 'left'], ['break', 'muzzle'], ['magazinePart', 'magazine'], ['slide', 'sight']];
 
@@ -63,6 +65,9 @@ interface Motion { axis: number[]; hinge?: number[]; angle?: number; travel?: nu
  */
 const DRIVES: Partial<Record<WeaponId, Record<string, { z?: number; x?: number; turn: number }>>> = {
   huntingRifle: { bolt: { z: .069, turn: .32 } },
+  leverAction: { lever: { x: .92, turn: 1 } },
+  doubleBarrel: { break: { x: -.51, turn: 1 } },
+  grenadeLauncher: { break: { x: -.51, turn: 1 } },
 };
 const spin = new T.Quaternion(), way = new T.Vector3(), hinge = new T.Vector3(), one = new T.Vector3(1, 1, 1);
 
@@ -121,7 +126,7 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
 
   async function load(id: WeaponId) {
     const { scene } = await loader.parseAsync(await ctx.assets.buffer(`weapons/${ctx.tier}/${id}.glb`), '');
-    const parts: Part[] = [];
+    const parts: T.Object3D[] = [];
     for (const from of scene.children) {
       // The file's own sockets, and its one-piece copy for guns on the ground, are not used in the hand.
       if (!('part' in from.userData)) continue;
@@ -136,6 +141,12 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
         for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map) { map.anisotropy = 8; ctx.renderer.initTexture(map); }
         // Low starts at the second level, which then serves from zero.
         levels.addLevel(mesh, levels.levels.length ? LEVELS[Number(mesh.name.slice(-1))] : 0, .1);
+      }
+      if (INSTANCED.includes(id)) {
+        const mesh = levels.levels[0].object as T.Mesh;
+        mesh.name = part.name;
+        parts.push(mesh);
+        continue;
       }
       part.add(levels);
       parts.push(part);
@@ -152,7 +163,7 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
     for (const geometry of old) geometry.dispose();
   }
 
-  const mission = ctx.level?.mission, first = mission ? wanted(mission) : new Set(DETAILED);
+  const mission = ctx.level?.mission, first = new Set([...(mission ? wanted(mission) : DETAILED), ...INSTANCED]);
   await Promise.all(DETAILED.filter((id) => first.has(id)).map(load));
   void (async () => {
     // One at a time, so that play stays smooth. A weapon that fails to arrive keeps its simple model.

@@ -1,0 +1,452 @@
+[
+[
+"Clubhouse",
+"West door",
+[
+3506.63,
+-31.98,
+-342.2
+],
+"1.6 m wide"
+],
+[
+"Clubhouse",
+"Front doors",
+[
+3506.45,
+-31.98,
+-368.52
+],
+"2.0 m wide"
+],
+[
+"Clubhouse",
+"Mail room door",
+[
+3519.58,
+-31.98,
+-379.67
+],
+"1.5 m wide"
+],
+[
+"Clubhouse",
+"Computer room door",
+[
+3524.15,
+-31.98,
+-371.08
+],
+"1.6 m wide"
+],
+[
+"Clubhouse",
+"Computer room door",
+[
+3526.25,
+-31.98,
+-368.99
+],
+"1.6 m wide"
+],
+[
+"Clubhouse",
+"Pool doors",
+[
+3516.8,
+-31.98,
+-359.03
+],
+"2.0 m wide"
+],
+[
+"Clubhouse",
+"Games room door to the pool",
+[
+3520.29,
+-31.98,
+-348.26
+],
+"1.6 m wide"
+],
+[
+"Clubhouse",
+"Games room door to the pool",
+[
+3522.52,
+-31.98,
+-346.05
+],
+"1.6 m wide"
+],
+[
+"Clubhouse",
+"Lounge",
+[
+3511.12,
+-31.98,
+-363.6
+],
+""
+],
+[
+"Clubhouse",
+"Games room",
+[
+3514.31,
+-31.98,
+-344.24
+],
+""
+],
+[
+"Clubhouse",
+"Gym",
+[
+3500.76,
+-31.98,
+-356.27
+],
+""
+],
+[
+"Clubhouse",
+"Bar and hall",
+[
+3508.2,
+-31.98,
+-351.0
+],
+""
+],
+[
+"Clubhouse",
+"Computer room",
+[
+3523.7,
+-31.98,
+-365.5
+],
+""
+],
+[
+"Clubhouse",
+"Mail room",
+[
+3517.28,
+-31.98,
+-377.21
+],
+""
+],
+[
+"Clubhouse",
+"Office",
+[
+3513.91,
+-31.98,
+-372.38
+],
+""
+],
+[
+"Clubhouse",
+"Behind the pool doors",
+[
+3514.53,
+-31.98,
+-359.66
+],
+""
+],
+[
+"Courtyard",
+"Pool, water level",
+[
+3541.43,
+-32.08,
+-344.29
+],
+"1.2 m deep, walkable bottom"
+],
+[
+"Courtyard",
+"Pool beach, walk in here",
+[
+3530.13,
+-32.08,
+-354.58
+],
+""
+],
+[
+"Courtyard",
+"Spa",
+[
+3530.71,
+-31.98,
+-361.43
+],
+""
+],
+[
+"Courtyard",
+"Sport court",
+[
+3527.11,
+-31.92,
+-331.94
+],
+""
+],
+[
+"Courtyard",
+"Sport court gate, parking side",
+[
+3528.67,
+-31.92,
+-323.19
+],
+""
+],
+[
+"Courtyard",
+"Sport court gate, pool side",
+[
+3532.06,
+-31.92,
+-336.56
+],
+""
+],
+[
+"Courtyard",
+"Volleyball",
+[
+3543.83,
+-31.83,
+-324.52
+],
+""
+],
+[
+"Courtyard",
+"Volleyball gate, parking side",
+[
+3533.46,
+-31.83,
+-314.25
+],
+""
+],
+[
+"Courtyard",
+"sail1, blue",
+[
+3543.21,
+-28.58,
+-334.55
+],
+""
+],
+[
+"Courtyard",
+"sail2, blue",
+[
+3554.71,
+-28.58,
+-337.98
+],
+""
+],
+[
+"Courtyard",
+"sail3, grey",
+[
+3553.34,
+-28.58,
+-331.73
+],
+""
+],
+[
+"Courtyard",
+"Grill counter 1.1",
+[
+3558.75,
+-31.94,
+-330.2
+],
+""
+],
+[
+"Courtyard",
+"Grill counter 1.2",
+[
+3557.63,
+-31.94,
+-327.94
+],
+""
+],
+[
+"Courtyard",
+"Grill counter 2.1",
+[
+3556.12,
+-31.94,
+-326.61
+],
+""
+],
+[
+"Courtyard",
+"Grill counter 2.2",
+[
+3554.22,
+-31.94,
+-326.19
+],
+""
+],
+[
+"Courtyard",
+"Grill terrace, under the grey sail",
+[
+3555.36,
+-31.94,
+-329.13
+],
+""
+],
+[
+"Courtyard",
+"Fire pit",
+[
+3524.57,
+-31.94,
+-347.43
+],
+""
+],
+[
+"Courtyard",
+"Pool gate, parking side",
+[
+3542.39,
+-31.81,
+-329.96
+],
+"opening 1.9 m, leaves stand open"
+],
+[
+"Courtyard",
+"Pool gate, building 4 side",
+[
+3550.2,
+-32.03,
+-348.55
+],
+"opening 1.9 m, leaves stand open"
+],
+[
+"Courtyard",
+"Pool gate, building 3 side",
+[
+3557.09,
+-32.11,
+-337.38
+],
+"opening 1.9 m, leaves stand open"
+],
+[
+"Courtyard",
+"Pool gate, street side",
+[
+3532.76,
+-31.99,
+-366.31
+],
+"opening 1.9 m, leaves stand open"
+],
+[
+"Courtyard",
+"Hose post and latch",
+[
+3529.6,
+-31.24,
+-322.4
+],
+""
+],
+[
+"Courtyard",
+"Path between the courts, parking end",
+[
+3528.9,
+-32.04,
+-321.2
+],
+""
+],
+[
+"Courtyard",
+"Path between the courts, pool end",
+[
+3540.0,
+-32.04,
+-333.6
+],
+""
+],
+[
+"Courtyard",
+"Deck, middle of the west side",
+[
+3528.11,
+-31.94,
+-343.75
+],
+""
+],
+[
+"Courtyard",
+"Deck, building 4 side",
+[
+3548.06,
+-31.94,
+-348.8
+],
+""
+],
+[
+"Courtyard",
+"Deck, south end",
+[
+3549.46,
+-31.94,
+-333.21
+],
+""
+],
+[
+"Outside",
+"Clubhouse porch, street side",
+[
+3504.3,
+-32.04,
+-368.95
+],
+""
+],
+[
+"Outside",
+"Monument sign",
+[
+3507.08,
+-32.1,
+-381.12
+],
+""
+]
+]

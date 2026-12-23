@@ -40,7 +40,10 @@ test('the mesh matches its panels', () => {
   }
   const again = readMeshes(writeMeshes(meshes).buffer as ArrayBuffer);
   assert.deepEqual(Object.keys(again), Object.keys(meshes));
-  assert.deepEqual(again.glass.index, meshes.glass.index);
+  // Lossless for every array, including the ends of each number range.
+  for (const [name, mesh] of Object.entries(meshes)) for (const [field, values] of Object.entries(mesh)) assert.deepEqual(again[name][field as 'index'], values, `${name}.${field}`);
+  const edge = { position: Float32Array.of(-1200.5, 0, 4000.25, 3999, -0.0009765625, 7), normal: Int8Array.of(-127, 127, 0, -128, 127, -127, 1, 0), uv: Uint16Array.of(0, 65535, 65535, 0), tint: Uint8Array.of(0, 255, 0, 255, 255, 0, 255, 0), info: Uint8Array.of(1, 2, 3, 4, 250, 251, 252, 253), index: Uint32Array.of(0, 1, 70000), ranges: Uint32Array.of(0, 3, 3, 0) };
+  assert.deepEqual(readMeshes(writeMeshes({ edge }).buffer as ArrayBuffer).edge, edge);
 });
 
 test('it stands with any one wall gone', () => {

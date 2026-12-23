@@ -227,7 +227,7 @@ CARDS = {
     'mossball': ball_moss,
     'crepe': lambda: bare(53, (0.36, 0.29, 0.235), 0.06, (0.35, 0.6), n1=9, n2=4, n3=2, thick=1.0, berries=((0.17, 0.11, 0.08), 0.75, 5)),
     'sabal': sabal,
-    'shrub': lambda: live_oak(61, '001', (0.050, 0.085), (0.52, 0.62, 0.42), 38, 14, 0.075),
+    'shrub': lambda: live_oak(61, '001', (0.040, 0.066), (0.52, 0.62, 0.42), 40, 11, 0.082),
     'cane': cane, 'grass_dry': lambda: grass(1), 'grass_green': lambda: grass(0), 'litter': litter,
     'liveoak_far': lambda: tufts(71, '022', (0.016, 0.028), (0.45, 0.50, 0.30), 120, 26),
 }

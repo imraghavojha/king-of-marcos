@@ -4,18 +4,40 @@
 //   arba.change('night');                       // 'on' every lamp, 'night' only screens, string lights and the fridge, 'off' nothing
 // Then forward events(events), reset(broken), update(dt) and dispose(), as for the other venues.
 import * as THREE from 'three/webgpu';
-import { render } from '../../../../src/client/render/api.ts';
+import * as TSL from 'three/tsl';
+import { nits, render } from '../../../../src/client/render/api.ts';
 import { sunDirection } from '../../../../src/client/render/astronomy.ts';
 import { WEATHER } from '../../../../src/client/render/weather.ts';
 import { heroId } from '../../../../src/shared/city-load.ts';
 const sites = import.meta.glob('../arba*/fixtures.json', { eager: true, import: 'default' });
 const files = import.meta.glob('../arba*/*.bin', { query: '?url', eager: true, import: 'default' });
-const HEADER = 44, SHARES = ['sky', 'small', 'lamps'], REACH = 26, half = THREE.DataUtils.fromHalfFloat, pack = THREE.DataUtils.toHalfFloat;
+const HEADER = 44, SHARES = ['sky', 'small', 'lamps'], REACH = 17, MOST = 26, half = THREE.DataUtils.fromHalfFloat, pack = THREE.DataUtils.toHalfFloat;
 
 /** Sky brightness in nits, as render/bake.ts has it. */
 function skyNits(day, hour, weather) {
   const w = WEATHER[weather] ?? WEATHER.clear, up = Math.max(sunDirection(day, hour)[1], 0), clear = 9000 * up ** 0.6, grey = (11000 * up ** 0.9) / Math.max(w.density, 0.7);
   return [0, 1, 2].map((i) => Math.max([0.02, 0.03, 0.055][i], (([0.62, 0.86, 1.35][i] * clear * (1 - w.cover) + [0.96, 1, 1.06][i] * grey * w.cover) / Math.PI) * 2));
+}
+
+/** Clear blue water with a light chop. The bottom is part of the model, so depth is real. */
+function water(ctx, list) {
+  const { color, cameraPosition, float, mix, positionWorld, sin, time, uniform, vec2, vec3 } = TSL, lit = uniform(1), group = new THREE.Group();
+  const material = new THREE.MeshPhysicalNodeMaterial({ transparent: true, roughness: 0.06, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
+  const p = positionWorld.xz, wave = (x, z, s, k) => vec2(sin(p.x.mul(x).add(p.y.mul(z)).add(time.mul(s))).mul(k * x), sin(p.x.mul(x).add(p.y.mul(z)).add(time.mul(s))).mul(k * z));
+  const slope = wave(2.1, 1.3, 1.1, 0.012).add(wave(-1.4, 2.7, 1.4, 0.01)).add(wave(4.3, -3.1, 1.9, 0.005)).add(wave(-6.1, -4.7, 2.6, 0.003));
+  const n = vec3(slope.x, 1, slope.y).normalize();
+  material.normalNode = n.transformDirection(TSL.cameraViewMatrix);
+  const view = cameraPosition.sub(positionWorld).normalize(), grazing = float(1).sub(view.dot(n).abs()).pow(3);
+  material.colorNode = mix(color(0x1fb3bd), color(0x0f8a9c), grazing);
+  material.opacityNode = mix(float(0.42), float(0.9), grazing);
+  material.emissiveNode = nits(color(0x39d6df), lit.mul(9));
+  for (const w of list) {
+    const shape = new THREE.Shape(w.kind === 'pool' ? w.outline.map(([x, z]) => new THREE.Vector2(x, -z)) : Array.from({ length: 28 }, (_, i) => new THREE.Vector2(w.centre[0] + w.radius * Math.cos((i / 14) * Math.PI), -w.centre[2] + w.radius * Math.sin((i / 14) * Math.PI))));
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), material);
+    mesh.position.y = w.y ?? w.centre[1]; mesh.renderOrder = 0; group.add(mesh);
+  }
+  ctx.scene.add(group);
+  return { lit, dispose() { ctx.scene.remove(group); group.children.forEach((m) => m.geometry.dispose()); material.dispose(); } };
 }
 
 export async function install(ctx, city) {
@@ -46,6 +68,7 @@ export async function install(ctx, city) {
     pose.scale.set(w, d ?? w, 1); pose.updateMatrix();
     mesh.setMatrixAt(l.at, on ? pose.matrix : NIL); mesh.instanceMatrix.needsUpdate = true;
   }
+  const pools = water(ctx, places.flatMap((p) => p.site.waters ?? []));
   let mode = 'on', mixed = '', cell = '', clock = 0;
   const power = () => ({ small: mode === 'off' ? 0 : 1, lamps: mode === 'on' ? 1 : 0 });
   function mix() {
@@ -65,20 +88,30 @@ export async function install(ctx, city) {
     const eye = ctx.camera.position, key = [Math.round(eye.x / 3), Math.round(eye.y / 1.5), Math.round(eye.z / 3), mode, places.map((p) => p.broken.size)].join();
     if (key === cell) return;
     cell = key;
-    const { small, lamps } = power();
-    for (const p of places) p.site.lights.forEach((l, i) => {
-      const [x, y, z] = l.position, on = (l.grid ? lamps : small) && !p.broken.has(l.panel) && Math.hypot(x - eye.x, z - eye.z) < (l.far ?? REACH) && (l.far || Math.abs(y - eye.y) < 5);
-      const lamp = p.live.get(i);
-      if (on !== !!lamp) shine(p, l, on);
-      if (on && !lamp) {
-        const room = l.far ? undefined : new THREE.Box3(new THREE.Vector3(x - 12, l.floor ?? y - 3.4, z - 12), new THREE.Vector3(x + 12, l.ceiling ?? y + 1.6, z + 12));
-        p.live.set(i, render.lights.add({ ...l, ...(room && { room }) }));
-      } else if (!on && lamp) { lamp.remove(); p.live.delete(i); }
-    });
+    const { small, lamps } = power(), want = [];
+    for (const p of places) {
+      const [ox, oy, oz] = p.site.origin, dx = eye.x - ox, dz = eye.z - oz, c = Math.cos(p.site.yaw), q = Math.sin(p.site.yaw), u = dx * c - dz * q, v = -dx * q - dz * c, h = eye.y - oy;
+      const zone = Object.entries(p.site.zones ?? {}).find(([, [a, b, d, e, f, g]]) => u > a && u < d && v > b && v < e && h > f && h < g)?.[0];
+      p.site.lights.forEach((l, i) => {
+        const [x, y, z] = l.position, power = (l.grid ? lamps : small) && !p.broken.has(l.panel), away = Math.hypot(x - eye.x, z - eye.z);
+        if (l.face && !!l.lit !== !!power) { l.lit = power; shine(p, l, power); }
+        // Lamps cast no shadows, so inside a flat only its own count, and outside it only when close.
+        if (power && away < (l.far ?? REACH) && (l.far || Math.abs(y - eye.y) < 4.2) && (l.far || (zone ? l.zone === zone : !l.zone || away < 9))) want.push({ p, l, i, away });
+      });
+    }
+    // Too many at once overflow the renderer's light lists.
+    want.sort((a, b) => a.away - b.away).length = Math.min(want.length, MOST);
+    const keep = new Set(want.map((w) => w.l));
+    for (const p of places) for (const [i, lamp] of p.live) if (!keep.has(p.site.lights[i])) { lamp.remove(); p.live.delete(i); }
+    for (const { p, l, i } of want) if (!p.live.has(i)) {
+      const [x, y, z] = l.position, room = l.far ? undefined : new THREE.Box3(new THREE.Vector3(x - 12, l.floor ?? y - 3.1, z - 12), new THREE.Vector3(x + 12, l.ceiling ?? y + 1.6, z + 12));
+      p.live.set(i, render.lights.add({ ...l, ...(room && { room }) }));
+    }
   }
   function change(next) {
     mode = next;
     for (const p of places) city?.light(p.id, mode === 'on' ? 1 : mode === 'night' ? 0.16 : 0);
+    pools.lit.value = mode === 'on' ? 1 : 0;
     mix(); choose();
   }
   change(mode);
@@ -92,6 +125,6 @@ export async function install(ctx, city) {
       }
     },
     reset(broken) { for (const p of places) p.broken = new Set(broken[p.id] ?? []); cell = ''; choose(); },
-    dispose() { for (const m of [discs, tubes]) { ctx.scene.remove(m); m.geometry.dispose(); } glowing.dispose(); for (const p of places) for (const l of p.live.values()) l.remove(); for (const v of volumes) render.probes.remove(v.name); },
+    dispose() { pools.dispose(); for (const m of [discs, tubes]) { ctx.scene.remove(m); m.geometry.dispose(); } glowing.dispose(); for (const p of places) for (const l of p.live.values()) l.remove(); for (const v of volumes) render.probes.remove(v.name); },
   };
 }

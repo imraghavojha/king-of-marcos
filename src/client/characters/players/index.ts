@@ -2,22 +2,31 @@ import * as THREE from 'three/webgpu';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
-import { Animator, type GunMotion, type Shown } from './animator.ts';
+import { SPECS, type Seat } from '../../vehicles/specs.ts';
+import { vehicles } from '../../vehicles/api.ts';
+import { Animator, SEATED, type GunMotion, type Shown } from './animator.ts';
+import { Breath } from './breath.ts';
 import { loadPerson, loadShared, type Person, type Shared } from './data.ts';
 import { personMaterials, type PersonMaterials } from './material.ts';
 import { clamp, ease, wrap } from './maths.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
 
-const direction = new THREE.Vector3(), eye = new THREE.Vector3(), turn = new THREE.Quaternion();
+const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 /** Metres at which each level of detail takes over, for a 60 degree lens. */
 const REACH = { low: [-1, 7, 24], medium: [4, 14, 40], high: [7, 20, 55] } as const;
+
+/** Saddle, stirrups and reins, from the ground under the horse. */
+const HORSE: Seat[] = [{ name: 'driver', hip: [0, 1.5, 0.06], lean: 0, pose: 'ride', gunner: false, door: null, feet: [[-0.36, 0.78, -0.04], [0.36, 0.78, -0.04]], hands: [[-0.07, 1.62, -0.34], [0.07, 1.64, -0.31]], exit: [-1, 0, 0] }];
 
 /** Which pieces of gear are on: the campaign hands them out as it goes. ?gear=0..4 overrides it. */
 const GEAR: Record<string, number> = { body: 0, holster: 1, pack: 2, rig: 5, extras: 9 };
 function gearLevel(ctx: ClientContext): number { const asked = ctx.params.get('gear'); if (asked !== null) return [0, 1, 2, 5, 9][Number(asked)] ?? 9; const id = ctx.level?.mission.id ?? '', n = parseInt(id, 10); return Number.isNaN(n) ? 2 : n; }
 
 /** One player on screen. */
-class Body {
+export class Body {
+  private air = Math.random() * 3;
+  /** True on the frame a breath leaves, faster after running. The mouth's world position goes to `out`. */
+  exhales(dt: number, out: THREE.Vector3): boolean { const pace = Math.hypot(...this.shown.state.velocity); this.air -= dt * (1 + pace * 0.22); if (this.air > 0) return false; this.air = 3.4; const p = this.animator.pose; out.set(p.p[15], p.p[16], p.p[17]).add(eye.set(0, -0.025, -0.125).applyQuaternion(turn.set(p.q[20], p.q[21], p.q[22], p.q[23]))).applyMatrix4(this.group.matrixWorld); return true; }
   readonly group = new THREE.Group(); readonly mount = new THREE.Object3D(); readonly animator: Animator;
   readonly shown: Shown; readonly character: CharacterId;
   private skeleton = new DirectSkeleton(); private meshes: THREE.SkinnedMesh[] = []; private shapes: THREE.BufferGeometry[][] = []; private level = -1; private materials: PersonMaterials; private rig: Rig;
@@ -26,7 +35,7 @@ class Body {
 
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
     this.id = id; this.rig = rig; this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
-    this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null };
+    this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false };
     this.group.name = `player:${id}`; this.mount.name = `weaponMount:${id}`;
     const level = gearLevel(ctx), groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level).map(([, i]) => i);
     for (const kind of person.kinds) {
@@ -52,8 +61,11 @@ class Body {
     if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play(Math.random() < 0.5 ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed') a.play('throw');
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); }
+    const seated = this.ride(ctx);
     a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null);
-    this.group.position.fromArray(s.position); this.group.rotation.y = a.yaw; this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
+    this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
+    if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
+    else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
     this.rig.write(a.pose, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends);
@@ -61,17 +73,33 @@ class Body {
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], level = seen < r[0] ? 0 : seen < r[1] ? 1 : seen < r[2] ? 2 : 3;
     if (level !== this.level) { this.level = level; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
   }
+  private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
+  /** Finds the seat and works out where hands, feet and aim are from it. */
+  private ride(ctx: ClientContext): boolean {
+    const s = this.shown, id = s.state.vehicle, now = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id); if (id === null || !now) { s.seat = null; this.aboard = null; return false; }
+    const old = ctx.previous?.vehicles.find((v) => v.id === id) ?? now, seats: Seat[] = now.kind === 'horse' ? HORSE : SPECS[now.kind].seats, index = Math.max(0, now.occupants.indexOf(this.id)), seat = seats[Math.min(index, seats.length - 1)];
+    // The vehicles module moves its cars after us, so last frame's seat is carried over to where the car is now.
+    const known = this.aboard === id && vehicles.seat(id, index, this.offset); shift.copy(this.offset).invert();
+    if (known) this.offset.premultiply(this.frame.invert()); else this.offset.makeTranslation(seat.hip[0], seat.hip[1], seat.hip[2]);
+    this.aboard = id; from.fromArray(old.position).lerp(eye.fromArray(now.position), ctx.alpha); turn.fromArray(old.rotation).slerp(other.fromArray(now.rotation), ctx.alpha); this.frame.compose(from, turn, ONE); this.seat.multiplyMatrices(this.frame, this.offset);
+    const near = (p: readonly number[]): Vec3 => [p[0] - seat.hip[0] + SEATED[0], p[1] - seat.hip[1] + SEATED[1], p[2] - seat.hip[2] + SEATED[2]], hands: [Vec3, Vec3] = [near(seat.hands[0]), near(seat.hands[1])];
+    if (known && index === 0 && vehicles.grips(id, eye, from)) { eye.applyMatrix4(shift); from.applyMatrix4(shift); hands[0] = [eye.x + SEATED[0], eye.y + SEATED[1], eye.z + SEATED[2]]; hands[1] = [from.x + SEATED[0], from.y + SEATED[1], from.z + SEATED[2]]; }
+    s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0 };
+    if (seat.pose === 'stand') { this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; return false; }
+    // The aim, seen from the seat.
+    direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
+  }
   dispose(ctx: ClientContext) { ctx.scene.remove(this.group, this.mount); }
 }
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
-  const bodies = new Map<number, Body>(), people = new Map<CharacterId, Promise<Person>>(), waiting = new Set<number>(), seen = new Set<number>(); let shared: Shared, rig: Rig, ready = false;
+  const bodies = new Map<number, Body>(), people = new Map<CharacterId, Promise<Person>>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(); let shared: Shared, rig: Rig, ready = false;
   const person = (ctx: ClientContext, id: CharacterId) => { let p = people.get(id); if (!p) people.set(id, p = loadPerson(ctx.assets, id).catch(() => loadPerson(ctx.assets, 'raghav'))); return p; };
-  const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const who = await person(ctx, p.character); bodies.set(p.id, new Body(p.id, p, who, shared, rig, ctx)); } catch (error) { console.error(error); } waiting.delete(p.id); };
+  const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const who = await person(ctx, p.character); bodies.set(p.id, new Body(p.id, p, who, shared, rig, ctx)); waiting.delete(p.id); } catch (error) { console.error(error); } };
   return {
     name: 'players', bodies,
     async init(ctx) {
-      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion); await person(ctx, 'raghav'); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
+      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion); await person(ctx, ctx.snapshot?.players[0]?.character ?? 'raghav'); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
     events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
     update(dt, ctx) {
@@ -88,8 +116,10 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         } else {
           const old = ctx.previous?.players.find((q) => q.id === p.id) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
-        body.update(dt, ctx);
+        s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
+        body.update(dt, ctx); if (p.stance !== 'dead' && !p.swimming) breath.add(dt, body, ctx);
       }
+      breath.update(dt);
       for (const [id, body] of bodies) if (!seen.has(id)) { body.dispose(ctx); bodies.delete(id); }
     },
     reset() { for (const body of bodies.values()) body.animator.reset(); },

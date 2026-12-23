@@ -129,3 +129,15 @@ for (const m of missions) test(m.id + ' every signal and prop has a staging dire
   const missing = [...names].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n')));
   assert.deepEqual(missing, []);
 });
+
+test('10 a player who lights a wall and steps back is not hurt by it', () => {
+  for (const [n, id, away] of [[1, 'Break into the saloon', 'alley'], [2, 'Break into the taproom', 'saloon'], [3, 'Break into the pub', 'taproom']] as const) {
+    const m = at(10), g = play({ ...m, setup: [] }, [m.areas['wall' + n].center], 45), p = g.s.players[0];
+    begin(g, id);
+    g.runtime.activate(m.props!.findIndex((q) => q.id === 'wall/' + n));
+    p.position = [...m.areas[away].center];
+    step(g, 30 * 6);
+    assert.ok(g.runtime.id !== id, id + ' did not finish');
+    assert.equal(p.health, 100, id + ' hurt the player');
+  }
+});

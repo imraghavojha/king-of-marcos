@@ -1,0 +1,892 @@
+[
+[
+"Building",
+"Garden door west",
+[
+3559.34,
+-32.14,
+-372.66
+],
+""
+],
+[
+"Building",
+"Garden door east",
+[
+3572.78,
+-32.14,
+-386.23
+],
+""
+],
+[
+"Stairs",
+"north stair, floor 1 landing",
+[
+3580.09,
+-32.14,
+-376.63
+],
+""
+],
+[
+"Stairs",
+"north gallery, floor 1",
+[
+3585.34,
+-32.14,
+-371.43
+],
+""
+],
+[
+"Stairs",
+"north passage, floor 1",
+[
+3580.35,
+-32.14,
+-371.69
+],
+""
+],
+[
+"Stairs",
+"north stair, turn above floor 1",
+[
+3583.91,
+-30.52,
+-372.85
+],
+""
+],
+[
+"Stairs",
+"north stair, floor 2 landing",
+[
+3580.09,
+-28.89,
+-376.63
+],
+""
+],
+[
+"Stairs",
+"north gallery, floor 2",
+[
+3585.34,
+-28.89,
+-371.43
+],
+""
+],
+[
+"Stairs",
+"north passage, floor 2",
+[
+3580.35,
+-28.89,
+-371.69
+],
+""
+],
+[
+"Stairs",
+"north stair, turn above floor 2",
+[
+3583.91,
+-27.27,
+-372.85
+],
+""
+],
+[
+"Stairs",
+"north stair, floor 3 landing",
+[
+3580.09,
+-25.64,
+-376.63
+],
+""
+],
+[
+"Stairs",
+"north gallery, floor 3",
+[
+3585.34,
+-25.64,
+-371.43
+],
+""
+],
+[
+"Stairs",
+"north passage, floor 3",
+[
+3580.35,
+-25.64,
+-371.69
+],
+""
+],
+[
+"Stairs",
+"north stair, turn above floor 3",
+[
+3583.91,
+-24.02,
+-372.85
+],
+""
+],
+[
+"Stairs",
+"north stair, floor 4 landing",
+[
+3580.09,
+-22.39,
+-376.63
+],
+""
+],
+[
+"Stairs",
+"north gallery, floor 4",
+[
+3585.34,
+-22.39,
+-371.43
+],
+""
+],
+[
+"Stairs",
+"north passage, floor 4",
+[
+3580.35,
+-22.39,
+-371.69
+],
+""
+],
+[
+"Stairs",
+"south stair, floor 1 landing",
+[
+3552.01,
+-32.14,
+-382.27
+],
+""
+],
+[
+"Stairs",
+"south gallery, floor 1",
+[
+3546.77,
+-32.14,
+-387.46
+],
+""
+],
+[
+"Stairs",
+"south passage, floor 1",
+[
+3551.76,
+-32.14,
+-387.2
+],
+""
+],
+[
+"Stairs",
+"south stair, turn above floor 1",
+[
+3548.19,
+-30.52,
+-386.06
+],
+""
+],
+[
+"Stairs",
+"south stair, floor 2 landing",
+[
+3552.01,
+-28.89,
+-382.27
+],
+""
+],
+[
+"Stairs",
+"south gallery, floor 2",
+[
+3546.77,
+-28.89,
+-387.46
+],
+""
+],
+[
+"Stairs",
+"south passage, floor 2",
+[
+3551.76,
+-28.89,
+-387.2
+],
+""
+],
+[
+"Stairs",
+"south stair, turn above floor 2",
+[
+3548.19,
+-27.27,
+-386.06
+],
+""
+],
+[
+"Stairs",
+"south stair, floor 3 landing",
+[
+3552.01,
+-25.64,
+-382.27
+],
+""
+],
+[
+"Stairs",
+"south gallery, floor 3",
+[
+3546.77,
+-25.64,
+-387.46
+],
+""
+],
+[
+"Stairs",
+"south passage, floor 3",
+[
+3551.76,
+-25.64,
+-387.2
+],
+""
+],
+[
+"Stairs",
+"south stair, turn above floor 3",
+[
+3548.19,
+-24.02,
+-386.06
+],
+""
+],
+[
+"Stairs",
+"south stair, floor 4 landing",
+[
+3552.01,
+-22.39,
+-382.27
+],
+""
+],
+[
+"Stairs",
+"south gallery, floor 4",
+[
+3546.77,
+-22.39,
+-387.46
+],
+""
+],
+[
+"Stairs",
+"south passage, floor 4",
+[
+3551.76,
+-22.39,
+-387.2
+],
+""
+],
+[
+"Flats",
+"flat north 1, floor 1",
+[
+3560.31,
+-32.14,
+-355.31
+],
+""
+],
+[
+"Flats",
+"flat north 2, floor 1",
+[
+3566.82,
+-32.14,
+-361.88
+],
+""
+],
+[
+"Flats",
+"flat north 3, floor 1",
+[
+3574.45,
+-32.14,
+-369.59
+],
+""
+],
+[
+"Flats",
+"flat north 5, floor 1",
+[
+3585.2,
+-32.14,
+-380.44
+],
+""
+],
+[
+"Flats",
+"flat north 6, floor 1",
+[
+3590.14,
+-32.14,
+-385.43
+],
+""
+],
+[
+"Flats",
+"flat south 1, floor 1",
+[
+3541.97,
+-32.14,
+-373.48
+],
+""
+],
+[
+"Flats",
+"flat south 2, floor 1",
+[
+3546.91,
+-32.14,
+-378.47
+],
+""
+],
+[
+"Flats",
+"flat south 4, floor 1",
+[
+3557.44,
+-32.14,
+-389.11
+],
+""
+],
+[
+"Flats",
+"flat south 5, floor 1",
+[
+3565.08,
+-32.14,
+-396.81
+],
+""
+],
+[
+"Flats",
+"flat south 6, floor 1",
+[
+3571.8,
+-32.14,
+-403.6
+],
+""
+],
+[
+"Flats",
+"flat west 1, floor 1",
+[
+3558.38,
+-32.14,
+-365.65
+],
+""
+],
+[
+"Flats",
+"flat west 2, floor 1",
+[
+3552.34,
+-32.14,
+-371.64
+],
+""
+],
+[
+"Flats",
+"flat east 1, floor 1",
+[
+3579.78,
+-32.14,
+-387.25
+],
+""
+],
+[
+"Flats",
+"flat east 2, floor 1",
+[
+3573.74,
+-32.14,
+-393.24
+],
+""
+],
+[
+"Flats",
+"flat north 1, floor 2",
+[
+3560.31,
+-28.89,
+-355.31
+],
+""
+],
+[
+"Flats",
+"flat north 2, floor 2",
+[
+3566.82,
+-28.89,
+-361.88
+],
+""
+],
+[
+"Flats",
+"flat north 3, floor 2",
+[
+3574.45,
+-28.89,
+-369.59
+],
+""
+],
+[
+"Flats",
+"flat north 5, floor 2",
+[
+3585.2,
+-28.89,
+-380.44
+],
+""
+],
+[
+"Flats",
+"flat north 6, floor 2",
+[
+3590.14,
+-28.89,
+-385.43
+],
+""
+],
+[
+"Flats",
+"flat south 1, floor 2",
+[
+3541.97,
+-28.89,
+-373.48
+],
+""
+],
+[
+"Flats",
+"flat south 2, floor 2",
+[
+3546.91,
+-28.89,
+-378.47
+],
+""
+],
+[
+"Flats",
+"flat south 4, floor 2",
+[
+3557.44,
+-28.89,
+-389.11
+],
+""
+],
+[
+"Flats",
+"flat south 5, floor 2",
+[
+3565.08,
+-28.89,
+-396.81
+],
+""
+],
+[
+"Flats",
+"flat south 6, floor 2",
+[
+3571.8,
+-28.89,
+-403.6
+],
+""
+],
+[
+"Flats",
+"flat west 1, floor 2",
+[
+3558.38,
+-28.89,
+-365.65
+],
+""
+],
+[
+"Flats",
+"flat west 2, floor 2",
+[
+3552.34,
+-28.89,
+-371.64
+],
+""
+],
+[
+"Flats",
+"flat east 1, floor 2",
+[
+3579.78,
+-28.89,
+-387.25
+],
+""
+],
+[
+"Flats",
+"flat east 2, floor 2",
+[
+3573.74,
+-28.89,
+-393.24
+],
+""
+],
+[
+"Flats",
+"flat north 1, floor 3",
+[
+3560.31,
+-25.64,
+-355.31
+],
+""
+],
+[
+"Flats",
+"flat north 2, floor 3",
+[
+3566.82,
+-25.64,
+-361.88
+],
+""
+],
+[
+"Flats",
+"flat north 3, floor 3",
+[
+3574.45,
+-25.64,
+-369.59
+],
+""
+],
+[
+"Flats",
+"flat north 5, floor 3",
+[
+3585.2,
+-25.64,
+-380.44
+],
+""
+],
+[
+"Flats",
+"flat north 6, floor 3",
+[
+3590.14,
+-25.64,
+-385.43
+],
+""
+],
+[
+"Flats",
+"flat south 1, floor 3",
+[
+3541.97,
+-25.64,
+-373.48
+],
+""
+],
+[
+"Flats",
+"flat south 2, floor 3",
+[
+3546.91,
+-25.64,
+-378.47
+],
+""
+],
+[
+"Flats",
+"flat south 4, floor 3",
+[
+3557.44,
+-25.64,
+-389.11
+],
+""
+],
+[
+"Flats",
+"flat south 5, floor 3",
+[
+3565.08,
+-25.64,
+-396.81
+],
+""
+],
+[
+"Flats",
+"flat south 6, floor 3",
+[
+3571.8,
+-25.64,
+-403.6
+],
+""
+],
+[
+"Flats",
+"flat west 1, floor 3",
+[
+3558.38,
+-25.64,
+-365.65
+],
+""
+],
+[
+"Flats",
+"flat west 2, floor 3",
+[
+3552.34,
+-25.64,
+-371.64
+],
+""
+],
+[
+"Flats",
+"flat east 1, floor 3",
+[
+3579.78,
+-25.64,
+-387.25
+],
+""
+],
+[
+"Flats",
+"flat east 2, floor 3",
+[
+3573.74,
+-25.64,
+-393.24
+],
+""
+],
+[
+"Flats",
+"flat north 1, floor 4",
+[
+3560.31,
+-22.39,
+-355.31
+],
+""
+],
+[
+"Flats",
+"flat north 2, floor 4",
+[
+3566.82,
+-22.39,
+-361.88
+],
+""
+],
+[
+"Flats",
+"flat north 3, floor 4",
+[
+3574.45,
+-22.39,
+-369.59
+],
+""
+],
+[
+"Flats",
+"flat north 5, floor 4",
+[
+3585.2,
+-22.39,
+-380.44
+],
+""
+],
+[
+"Flats",
+"flat north 6, floor 4",
+[
+3590.14,
+-22.39,
+-385.43
+],
+""
+],
+[
+"Flats",
+"flat south 1, floor 4",
+[
+3541.97,
+-22.39,
+-373.48
+],
+""
+],
+[
+"Flats",
+"flat south 2, floor 4",
+[
+3546.91,
+-22.39,
+-378.47
+],
+""
+],
+[
+"Flats",
+"flat south 4, floor 4",
+[
+3557.44,
+-22.39,
+-389.11
+],
+""
+],
+[
+"Flats",
+"flat south 5, floor 4",
+[
+3565.08,
+-22.39,
+-396.81
+],
+""
+],
+[
+"Flats",
+"flat south 6, floor 4",
+[
+3571.8,
+-22.39,
+-403.6
+],
+""
+],
+[
+"Flats",
+"flat west 1, floor 4",
+[
+3558.38,
+-22.39,
+-365.65
+],
+""
+],
+[
+"Flats",
+"flat west 2, floor 4",
+[
+3552.34,
+-22.39,
+-371.64
+],
+""
+],
+[
+"Flats",
+"flat east 1, floor 4",
+[
+3579.78,
+-22.39,
+-387.25
+],
+""
+],
+[
+"Flats",
+"flat east 2, floor 4",
+[
+3573.74,
+-22.39,
+-393.24
+],
+""
+],
+[
+"Outside",
+"Carport 1 of building 4, middle",
+[
+3610.3,
+-32.54,
+-351.3
+],
+"open roof on steel posts"
+]
+]

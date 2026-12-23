@@ -11,8 +11,10 @@ const RANK: Record<PanelKind, number> = {
 /** Kinds that can carry weight. Glass, doors and rails never do. */
 const CARRIES = new Set<PanelKind>(['floor', 'column', 'wall', 'partition', 'roof']);
 const NEED: Record<PanelKind, number> = {
-  floor: 0.67, column: 0.6, wall: 0.6, partition: 0.6, stair: 0.5, window: 1, door: 1, roof: 0.67, parapet: 0.5, rail: 0.5,
+  floor: 0.45, column: 0.5, wall: 0.4, partition: 0.4, stair: 0.4, window: 1, door: 1, roof: 0.45, parapet: 0.5, rail: 0.5,
 };
+/** Ordinary buildings lean harder on their walls, so they come down when most of the ground storey is gone. */
+const NEED_ORDINARY: Record<PanelKind, number> = { ...NEED, floor: 0.67, column: 0.6, wall: 0.6, partition: 0.6, stair: 0.5, roof: 0.67 };
 const REACH = 0.3;
 const CELL = 4;
 
@@ -80,9 +82,9 @@ const NONE: readonly number[] = [];
 
 /**
  * Fills `supports` and `need` for every panel that has none. `ground` is the height below which a panel simply
- * stands on the earth. Returns the ids of panels that touch nothing, which would float.
+ * stands on the earth. `ordinary` picks the rules for generated buildings; heroes keep the ones they were tested with. Returns the ids of panels that touch nothing, which would float.
  */
-export function inferSupports(panels: Panel[], ground: number): number[] {
+export function inferSupports(panels: Panel[], ground: number, ordinary = false): number[] {
   const boxes = new Boxes(panels), ranks = panels.map(rank);
   const held = new Uint8Array(panels.length), points = panels.map(feet), loose: number[] = [];
   panels.forEach((p, i) => {
@@ -105,9 +107,9 @@ export function inferSupports(panels: Panel[], ground: number): number[] {
     }
     if (!found.size) { loose.push(i); return; }
     // Light partitions only count where no wall, column or slab carries the same piece.
-    const strong = [...found].filter((j) => panels[j].kind !== 'partition');
+    const strong = ordinary ? [...found].filter((j) => panels[j].kind !== 'partition') : [];
     p.supports = (strong.length ? strong : [...found]).sort((a, b) => a - b).slice(0, 255);
-    p.need = NEED[p.kind];
+    p.need = (ordinary ? NEED_ORDINARY : NEED)[p.kind];
     held[i] = 1;
   });
 
@@ -123,7 +125,7 @@ export function inferSupports(panels: Panel[], ground: number): number[] {
       if (near.size) ring.push([i, [...near].sort((a, b) => a - b)]);
     }
     if (!ring.length) return waiting;
-    for (const [i, near] of ring) { panels[i].supports = near.slice(0, 255); panels[i].need = 0.67; }
+    for (const [i, near] of ring) { panels[i].supports = near.slice(0, 255); panels[i].need = ordinary ? 0.67 : 0.5; }
     for (const [i] of ring) held[i] = 1;
     waiting = waiting.filter((i) => !held[i]);
   }

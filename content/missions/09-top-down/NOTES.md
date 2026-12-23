@@ -4,7 +4,7 @@ Start on the roof of the tower and go down while three engines take it apart abo
 
 ## First solo plan · 13 to 17 minutes
 
-- **0–2** Look over the edge. Three trebuchets, 180 men and one long arm already swinging. The pond corner goes.
+- **0–2** Cross a roof with walls too high to see over. A stone takes the pond corner, and the gap shows the engines and 180 men.
 - **2–4** Off the roof with climbers coming over it. A fight across a banquet hall laid for forty.
 - **4–6** The tenth floor, then someone knocking on nine. The night guard needs a minute to find his keys.
 - **6–9** Hold the crossing between the two stairwells on eight, attacked from both.

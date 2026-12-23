@@ -171,7 +171,7 @@ function sortBySize(mesh: MeshData, least: number): MeshData {
 }
 
 /** Whole numbers of 1/1024 m zip far better than raw floats and no one can see the difference. */
-export const tidy = (n: number) => Math.round(n * 1024) / 1024;
+export const tidy = (n: number) => Math.round(n * 1024) / 1024 + 0; // + 0 turns -0 into 0
 
 /** A rough shape for the skyline, when the model has none of its own. */
 async function outline(near: MeshData): Promise<MeshData> {

@@ -222,5 +222,12 @@ put(shape(cfg)[0])
 for view in views:
     view.draw(tmp / f"final_{view.photo.stem}.png")
 cfg["face"] = {n: round(a, 3) for n, a in cfg["face"].items() if abs(a) > 0.01 and n not in MOODS}
+# Skin tone: cheeks in the photo against the same place on the CC0 skin.
+tones = []
+for view in views:
+    m = found[view.photo.name]; img = bpy.data.images.load(str(view.photo)); w, h = img.size; px = np.array(img.pixels[:]).reshape(h, w, 4)[::-1, :, :3] * 255; a, b, lip = (np.array(m[k]).mean(0) for k in ("eyeA", "eyeB", "outerLips")); r = max(3, int(np.linalg.norm(a - b) * 0.08))
+    for e, other in ((a, b), (b, a)):
+        x, y = (e * 0.35 + lip * 0.65 + (e - other) * [0.28, 0]).astype(int); tones.append(np.median(px[y - r: y + r, x - r: x + r].reshape(-1, 3), 0))
+cfg["tone"] = [int(np.clip(255 * t / b, 40, 255)) for t, b in zip(np.median(tones, 0) * 0.95, (236, 182, 148))]; cfg["scalp"] = 0.9
 json.dump(cfg, open(folder / "fit.json", "w"), indent=1)
 print(json.dumps(cfg["face"]))

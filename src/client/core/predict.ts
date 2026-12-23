@@ -1,6 +1,7 @@
 import { TICK_DT } from '../../shared/constants.ts';
 import { stepMovement, type MovementWorld } from '../../shared/movement.ts';
-import type { InputFrame, PlayerState, Vec3 } from '../../shared/types.ts';
+import { stepVehicle } from '../../shared/vehicle.ts';
+import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
 const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
 
@@ -53,6 +54,48 @@ export class Predictor {
       this.shown[i] = this.from[i] + (this.current.position[i] - this.from[i]) * alpha + this.offset[i];
     }
     return this.shown;
+  }
+}
+
+/** The same idea for the car this player drives online, so the wheel answers at once. */
+export class DrivePredictor {
+  shown: VehicleState | null = null;
+  private current: VehicleState | null = null;
+  private from: VehicleState | null = null;
+  private offset: Vec3 = [0, 0, 0];
+  private pending: InputFrame[] = [];
+  private world: MovementWorld;
+  constructor(world: MovementWorld) { this.world = world; }
+
+  step(frame: InputFrame) {
+    this.pending.push(frame);
+    if (this.pending.length > 60) this.pending.shift();
+    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world); }
+  }
+
+  /** `state` is null when the player is not at the wheel. */
+  answer(state: VehicleState | null, ackSeq: number) {
+    while (this.pending.length && this.pending[0].seq <= ackSeq) this.pending.shift();
+    if (!state) { this.current = this.from = this.shown = null; return; }
+    const old = this.current;
+    let next: VehicleState = state;
+    for (const frame of this.pending) next = stepVehicle(next, frame, this.world);
+    this.current = next;
+    if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
+    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = Math.hypot(...gap) > 6;
+    this.from = { ...this.from, position: this.from.position.map((v, i) => v - gap[i]) as Vec3 };
+    for (let i = 0; i < 3; i++) this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
+  }
+
+  show(dt: number, alpha: number): VehicleState | null {
+    const { current, from } = this;
+    if (!current || !from) return (this.shown = null);
+    const keep = Math.exp(-dt * 8);
+    const position = current.position.map((v, i) => { this.offset[i] *= keep; return from.position[i] + (v - from.position[i]) * alpha + this.offset[i]; }) as Vec3;
+    // Both rotations are one step apart, so a normalized blend is as good as a slerp.
+    const flip = current.rotation.reduce((n, v, i) => n + v * from.rotation[i], 0) < 0 ? -1 : 1;
+    const rotation = current.rotation.map((v, i) => from.rotation[i] + (v * flip - from.rotation[i]) * alpha) as Quat, length = Math.hypot(...rotation);
+    return (this.shown = { ...current, position, rotation: rotation.map((v) => v / length) as Quat });
   }
 }
 

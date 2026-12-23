@@ -38,7 +38,7 @@ export default {
     passage('Get past the ushers', 'gantryWest', 22, 'Climb above the stage', [{ group: 'ushers', pose: 'join' }, men('boxOffice', 'crossbowman')], [after(10, men('lobby', 'levy', 4, false))]),
     passage('Go through the workshop', 'dockWest', 22, 'Climb above the stage', [{ group: 'carpenters', pose: 'join' }, cue('shop/saw')], [after(10, men('northDoor', 'levy', 4, false))]),
     passage('Go through the dressing rooms', 'dressingA', 22, 'Climb above the stage', [{ group: 'players', pose: 'join' }, cue('dressing/costumes')], [after(10, men('studio', 'penitent', 2, false))]),
-    { id: 'Climb above the stage', kind: 'reach', area: 'catwalkWest', start: [cue('play/drum'), { reward: 'heal', at: 'gantryWest' }] },
+    { id: 'Climb above the stage', kind: 'reach', area: 'balcony', start: [cue('play/drum'), { reward: 'heal', at: 'gantryWest' }] },
     // No marker and nothing to do but watch. A shot starts the second half early.
     {
       id: 'Watch the play', kind: 'script', checkpoint: true, phases: [{ id: 'play' }], start: [cue('house/hush')],

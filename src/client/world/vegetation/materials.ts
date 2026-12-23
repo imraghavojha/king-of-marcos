@@ -98,7 +98,9 @@ class PlantLighting extends (THREE as Node).PhongLightingModel {
 
 export class PlantMaterial extends (THREE as Node).MeshStandardNodeMaterial {
   through: Node = float(0); gloss: Node = float(0);
-  constructor() { super(); this.side = THREE.DoubleSide; this.shadowSide = THREE.DoubleSide; }
+  constructor() { super(); this.side = THREE.DoubleSide; this.shadowSide = THREE.DoubleSide; this.facing(vec3(0, 1, 0)); }
+  /** Which way the renderer should think a surface faces when it looks up shadow and open sky. Leaves and grass blades are lit from both sides, so they count as facing up. */
+  facing(normal: Node): void { this.contextNode = T.context({ worldNormal: normal }); }
   setupLightingModel() { return new PlantLighting(this.through, this.gloss, T.diffuseColor.rgb); }
 }
 
@@ -148,7 +150,7 @@ export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THRE
       const a = cross(py, n), b = cross(n, px), tangent = a.mul(ux.x).add(b.mul(uy.x)), across = a.mul(ux.y).add(b.mul(uy.y)), k = T.inverseSqrt(max(dot(tangent, tangent), dot(across, across)).add(1e-20));
       n = normalize(n.add(tangent.mul(tn.x.mul(k))).add(across.mul(tn.y.mul(k))));
     }
-    m.normalNode = n; m.gloss = shared.wet.mul(0.22); m.through = float(0);
+    m.normalNode = n; m.gloss = shared.wet.mul(0.22); m.through = float(0); m.facing(normalize(v.normal));
   }
   m.aoNode = ao.mul(0.65).add(0.35);
   return m;

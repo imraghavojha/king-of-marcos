@@ -9,7 +9,7 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const face = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
 
 /** What a beat asks for beyond walking to its marker. Seeds pick among the options, so runs take different routes. */
-export interface Hint { go?: string[]; props?: string[]; shoot?: string }
+export interface Hint { go?: string[]; props?: string[]; shoot?: string; stand?: Vec3 }
 export type Plan = Record<string, Hint>;
 
 /** Ordinary input frames only. Never writes health, ammunition, positions or the clock. */
@@ -29,7 +29,7 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
     if (live.length) {
       // Things to work hang at chest height. Stand on the floor under them.
       const [x, y, z] = live[(i + seed) % live.length]!.position;
-      goal = [x, Math.max(w.groundHeight(x, z, y + 0.3), y - 1.6), z];
+      goal = hint.stand ?? [x, Math.max(w.groundHeight(x, z, y + 0.3), y - 1.6), z];
       use = true;
     }
     const kit = s.pickups?.filter((q) => Math.abs(q.position[1] - pos[1]) < 2.5 && !k.skip.includes(q.position.join()) && ((q.reward === 'heal' && p.health < 60) || (q.reward === 'ammo' && p.weapon !== 'knife' && p.reserve < 12)))

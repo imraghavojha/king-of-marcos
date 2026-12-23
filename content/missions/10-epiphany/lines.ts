@@ -4,6 +4,6 @@ export const lines = {
   answer: { speaker: 'neighbour', line: 'I was changing a light bulb.' },
   now: { speaker: 'raghav', line: 'We do.' },
   shut: { speaker: 'dhruv', line: 'Street’s closed. Use the shops.' },
-  wall: { speaker: 'mohit', line: 'That wall’s only block.' },
+  wall: { speaker: 'mohit', line: 'They left a charge in the wall.' },
   list: { speaker: 'aadin', line: 'There are forty names on this.' },
 };

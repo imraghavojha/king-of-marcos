@@ -150,7 +150,7 @@ def puffer(k, color=(38, 58, 52), lining=(20, 24, 24)):
     c = outward(grid(rows, mat="nylon", slot=color, sharp=180)); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); c.fold = 0.5; k.add("body", c)
     for S in (-1, 1):
         e = [s.drop(S * (0.045 + 0.06 * (y - 0.92)), y) for y in np.linspace(0.925, 1.46, 20)]; k.add("body", s.band(e, 0.012, "metal", (120, 118, 112), 0.002, 0.003)); k.add("body", s.band([s.drop(S * 0.17, 1.00), s.drop(S * 0.125, 1.12)], 0.010, "rubber", lining, 0.004, 0.002))
-    k.add("body", s.patch(s.drop(0.105, 1.335), (0.026, 0.011), "print", (255, 255, 255), thickness=0.004, n=(6, 4), uv=(0.0, 0.76, 0.25, 0.86))); return s
+    k.add("body", s.patch(s.drop(0.105, 1.335), (0.026, 0.011), "print", (255, 255, 255), thickness=0.004, n=(6, 4), uv=(0.0, 0.86, 0.25, 0.76))); return s
 
 
 def windbreaker(k, color=(96, 26, 36), stripe=(232, 224, 204)):
@@ -163,7 +163,7 @@ def windbreaker(k, color=(96, 26, 36), stripe=(232, 224, 204)):
     for u in np.linspace(0, 1, 8):
         rows.append([[np.sin(t) * (0.082 + 0.006 * np.sin(u * np.pi)), 1.475 + 0.012 * (1 - np.cos(t)) - 0.016 * max(0, np.cos(t)) + 0.048 * u, -0.020 - np.cos(t) * (0.084 + 0.006 * np.sin(u * np.pi))] for t in np.linspace(0.05, 2 * np.pi - 0.05, 48)])
     c = lip(_w(outward(grid(rows, mat="nylon", slot=stripe, sharp=180), (0, 1.5, -0.02)), ["neck", "chest", "clavL", "clavR"]), 0.004); c.fold = 0.4; k.add("body", c)
-    k.add("body", s.patch(s.drop(0.0, 1.21, False), (0.135, 0.058), "print", (255, 255, 255), thickness=0.0012, corner=0.02, n=(16, 9), uv=(1.0, 0.0, 0.0, 0.40)[::1], lift=0.001)); k.add("body", s.patch(s.drop(-0.105, 1.27), (0.045, 0.021), "print", (255, 255, 255), thickness=0.0012, corner=0.02, n=(9, 6), uv=(0.0, 0.42, 0.5, 0.74), lift=0.001))
+    k.add("body", s.patch(s.drop(0.0, 1.21, False), (0.135, 0.058), "print", (255, 255, 255), thickness=0.0012, corner=0.02, n=(16, 9), uv=(0.0, 0.40, 1.0, 0.0), lift=0.001)); k.add("body", s.patch(s.drop(-0.105, 1.27), (0.045, 0.021), "print", (255, 255, 255), thickness=0.0012, corner=0.02, n=(9, 6), uv=(0.0, 0.74, 0.5, 0.42), lift=0.001))
     for S in (-1, 1):
         k.add("body", s.band([s.drop(S * 0.155, 1.0), s.drop(S * 0.120, 1.13)], 0.008, "metal", (130, 128, 122), 0.001, 0.002))
     return s
@@ -191,7 +191,7 @@ def backpack(k, s, color, trim=(30, 30, 30), layer="nylon"):
         c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["pack"]] = 1
     k.add("pack", parts)
     for S in (-1, 1):
-        path = [(S * 0.075, 1.43, face), (S * 0.092, 1.475, 0.06), (S * 0.098, 1.485, 0.0), (S * 0.105, 1.45, -0.09), (S * 0.118, 1.36, -0.15), (S * 0.138, 1.26, -0.15), (S * 0.165, 1.19, -0.09), (S * 0.178, 1.14, 0.0), (S * 0.15, 1.10, 0.09), (S * 0.11, 1.08, face)]
+        path = [(S * 0.090, 1.41, face), (S * 0.118, 1.46, 0.06), (S * 0.130, 1.47, 0.0), (S * 0.132, 1.435, -0.08), (S * 0.132, 1.35, -0.14), (S * 0.138, 1.26, -0.15), (S * 0.165, 1.19, -0.09), (S * 0.178, 1.14, 0.0), (S * 0.15, 1.10, 0.09), (S * 0.11, 1.08, face)]
         k.add("pack", s.band(path[:6], 0.052, layer, tuple(int(c * 0.85) for c in color), 0.002, 0.010), s.band(path[5:], 0.024, "webbing", trim, 0.002, 0.003)); p, n = s.near(path[5]); b_ = box((0.03, 0.036, 0.008), 0.003, mat="plastic", slot=(24, 24, 24)).move(rot=frame((0, 1, 0), n)).move(p + n * 0.010); b_.w = np.repeat(s.weights([p]), len(b_.v), 0); k.add("pack", b_)
 
 
@@ -209,7 +209,7 @@ def chest_rig(k, s, color=(94, 88, 62), trim=(38, 36, 30)):
     for i, x in enumerate((-0.115, -0.038, 0.038, 0.115)):
         k.add("rig", s.pouch(at(x, 1.170), (0.068, 0.118, 0.034), "nylon", color if i % 3 else tuple(int(c * 1.08) for c in color)))
     for S in (-1, 1):
-        k.add("rig", s.band([(S * 0.11, 1.23, -0.17), (S * 0.108, 1.36, -0.16), (S * 0.104, 1.47, -0.05), (S * 0.09, 1.485, 0.03), (S * 0.06, 1.42, 0.12), (0, 1.33, 0.14)], 0.034, "webbing", trim, 0.002, 0.004)); k.add("rig", s.band([(S * 0.165, 1.175, -0.12), (S * 0.185, 1.17, -0.02), (S * 0.15, 1.17, 0.08), (0, 1.17, 0.13)], 0.03, "webbing", trim, 0.002, 0.004))
+        k.add("rig", s.band([(S * 0.11, 1.23, -0.17), (S * 0.108, 1.36, -0.16), (S * 0.128, 1.455, -0.06), (S * 0.125, 1.47, 0.02), (S * 0.08, 1.40, 0.12), (0, 1.33, 0.14)], 0.034, "webbing", trim, 0.002, 0.004)); k.add("rig", s.band([(S * 0.165, 1.175, -0.12), (S * 0.185, 1.17, -0.02), (S * 0.15, 1.17, 0.08), (0, 1.17, 0.13)], 0.03, "webbing", trim, 0.002, 0.004))
     k.add("rig", s.band([(-0.109, 1.345, -0.16), (-0.107, 1.375, -0.155)], 0.036, "nylon", (226, 92, 24), 0.007, 0.001))
 
 

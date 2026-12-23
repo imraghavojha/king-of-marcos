@@ -2,7 +2,10 @@
 // and reports the travel of every moving part and socket. Throws if one that should move stays still, or a level is missing.
 const { ctx, THREE: T } = game, combat = game.modules.find((m) => m.name === 'combat'), { renderer, scene, camera } = ctx, { range } = combat;
 const { WEAPON_STATS } = await import('/src/shared/weapons.ts');
-const MUST = { pistol: ['slide', 'magazinePart', 'sight', 'magazine'], pumpShotgun: ['pump', 'bolt', 'shell', 'left'], huntingRifle: ['bolt'], knife: [] };
+const ALL = { pistol: ['slide', 'magazinePart', 'sight', 'magazine'], pumpShotgun: ['pump', 'bolt', 'shell', 'left'], huntingRifle: ['bolt'], knife: [],
+  carbine: ['bolt', 'magazinePart', 'magazine'], revolver: ['cylinder'], leverAction: ['lever', 'bolt', 'shell'], doubleBarrel: ['break', 'left', 'muzzle'], battleRifle: ['bolt', 'magazinePart'], autoShotgun: ['bolt', 'shell'],
+  fiftyCal: ['bolt', 'magazinePart'], beltFed: ['bolt', 'magazinePart', 'belt'], grenadeLauncher: ['break', 'left', 'muzzle'], crossbow: ['bolt'], poleaxe: [], grenade: [], dynamite: [], propane: [], firework: [] };
+const only = ctx.params.get('guns')?.split(','), MUST = Object.fromEntries(Object.entries(ALL).filter(([id]) => !only || only.includes(id)));
 await renderer.setAnimationLoop(null);
 await new Promise((r) => setTimeout(r, 100));
 const W = 480, H = 270, COLS = 6;
@@ -16,10 +19,10 @@ ids.forEach((id, row) => {
   Object.assign(range.player, { weapon: id, ammo: 0, reserve: 90, reloading: false });
   combat.update(0, ctx);
   const rig = combat.rigs.get(0), model = rig.models[id], rest = {}, far = {};
-  if (!model.getObjectByName('body')?.children[0]?.isLOD) bad.push(`${id} still has its simple mesh`);
-  for (const s of ['right', 'muzzle', 'port', 'sight', 'magazine', ...(id === 'knife' ? [] : ['left'])]) if (!model.getObjectByName(s)) bad.push(`${id} has no ${s}`);
-  const local = (o) => model.worldToLocal(o.getWorldPosition(new T.Vector3()));
-  const watch = ['slide', 'bolt', 'pump', 'magazinePart', 'shell', 'left', 'sight', 'magazine', 'muzzle', 'port'].filter((n) => model.getObjectByName(n));
+  if (!model.getObjectByName('body')?.children[0]?.isLOD && !['propane', 'dynamite'].includes(id)) bad.push(`${id} still has its simple mesh`);
+  for (const s of ['right', 'muzzle', 'port', 'sight', 'magazine', ...(['knife', 'grenade', 'dynamite'].includes(id) ? [] : ['left'])]) if (!model.getObjectByName(s)) bad.push(`${id} has no ${s}`);
+  const local = (o) => model.worldToLocal(o.localToWorld(new T.Vector3(.01, .05, -.3)));
+  const watch = ['slide', 'bolt', 'pump', 'lever', 'break', 'cylinder', 'belt', 'magazinePart', 'shell', 'left', 'sight', 'magazine', 'muzzle', 'port'].filter((n) => model.getObjectByName(n));
   model.updateWorldMatrix(true, true);
   for (const n of watch) { rest[n] = local(model.getObjectByName(n)); far[n] = 0; }
   box.setFromObject(model, true); box.getCenter(at); box.getSize(size);

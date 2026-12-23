@@ -392,7 +392,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
 
 function finish(k: Builder, b: Source, id: number, family: string, seed: number, enterable: boolean): Generated {
   const { style } = k;
-  const floating = inferSupports(k.panels, b.groundY + 0.4);
+  const floating = inferSupports(k.panels, b.groundY + 0.4, true);
   // A piece with nothing near it would hang in the air. There are very few, and leaving them out is safer.
   const drop = new Set(floating), keep = k.panels.map((_, i) => !drop.has(i)), to: number[] = [];
   let count = 0;

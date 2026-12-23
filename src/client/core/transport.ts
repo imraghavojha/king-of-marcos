@@ -1,5 +1,5 @@
 import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type TimedInput } from '../../shared/codec.ts';
-import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport } from '../../shared/types.ts';
+import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
 import { Playout } from './net-playout.ts';
 import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
 
@@ -52,6 +52,8 @@ export interface NetTransport extends Transport {
   readonly roster: RosterEntry[];
   /** Newest state of this player from the server, before the display delay. Correct prediction against this. */
   readonly self: PlayerState | null;
+  /** The vehicle this player sits in, equally fresh. */
+  readonly vehicle: VehicleState | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
   onRoster(listener: (roster: RosterEntry[]) => void): void;
@@ -108,6 +110,7 @@ class NetClient implements NetTransport {
   status: NetStatus = 'reconnecting';
   roster: RosterEntry[] = [];
   self: PlayerState | null = null;
+  vehicle: VehicleState | null = null;
   readonly ready: Promise<void>;
   private url: string;
   private options: ConnectOptions;
@@ -232,6 +235,7 @@ class NetClient implements NetTransport {
       if (rtt >= 0 && rtt < 5000) this.latencyMs += (rtt - this.latencyMs) * (this.latencyMs ? 0.1 : 1);
     }
     this.self = packet.players.find((p) => p.id === this.playerId) ?? null;
+    this.vehicle = packet.vehicles?.find((v) => v.id === this.self?.vehicle) ?? null;
     if (this.self) { const done = this.self.ackSeq; while (this.frames.length && this.frames[0].seq <= done) this.frames.shift(); }
     this.playout.push(packet, now);
     // Timers sleep in a hidden tab but messages do not, so confirm from here when the timer is late.

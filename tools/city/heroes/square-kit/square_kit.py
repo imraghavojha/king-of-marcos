@@ -380,6 +380,8 @@ class Square:
                     now.append(a[0])
                 elif op == "qCurveTo":
                     ctrl = list(a[:-1]); end = a[-1]
+                    if end is None:             # a loop with no point on the curve starts halfway between two handles
+                        end = ((ctrl[-1][0] + ctrl[0][0]) / 2, (ctrl[-1][1] + ctrl[0][1]) / 2); now = [end]
                     for i, c in enumerate(ctrl):
                         e = end if i == len(ctrl) - 1 else ((c[0] + ctrl[i + 1][0]) / 2, (c[1] + ctrl[i + 1][1]) / 2); s0 = now[-1]
                         for j in range(1, res + 1):

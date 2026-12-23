@@ -234,7 +234,7 @@ const redoak = (s, H, R) => tree({ name: 'redoak', H, R, bole: H * 0.2, bark: 'e
 const crepe = (s, H, R, stems) => tree({ name: 'crepe', H, R, bole: H * 0.42, stems, splay: 0.26, bark: 'crepe', crown: egg(R, H * 0.42, H, 0.6), points: 420, step: 0.2, reach: 2.4, kill: 0.36, up: 0.3, wobble: 0.08, boleWobble: 0.03, trunkRadius: 0.052, tipRadius: 0.0055, flare: 0, flareHeight: 0.2, centre: 0.45, tile: 0.55, knuckles: H * 0.56,
   card: { size: 0.62, every: 0.3, maxRadius: 0.018, spread: 0.45, tip: 2, out: 0.15, lift: 0.5, layers: [CARD.crepe] } }, s);
 const shrubLeaf = (s, H, R) => tree({ name: 'shrub', H, R, bole: 0.1, stems: 4, splay: 0.5, leafy: true, bark: 'elm', crown: lumpy(egg(R, 0.12, H, 0.45, 0.3), s, 3, -0.45), points: 260, step: 0.13, reach: 1.6, kill: 0.27, up: 0.05, wobble: 0.15, trunkRadius: 0.022, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
-  card: { size: 0.36, every: 0.12, maxRadius: 0.02, spread: 0.9, tip: 1, out: 0.4, lift: 0.2, layers: [CARD.shrub] } }, s);
+  card: { size: 0.40, every: 0.09, maxRadius: 0.02, spread: 0.95, tip: 2, out: 0.4, lift: 0.2, layers: [CARD.shrub] } }, s);
 const shrubBare = (s, H, R) => tree({ name: 'thicket', H, R, bole: 0.15, stems: 5, splay: 0.45, bark: 'elm', crown: egg(R, 0.2, H, 0.6), points: 240, step: 0.17, reach: 1.8, kill: 0.36, up: 0.12, wobble: 0.18, trunkRadius: 0.02, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
   card: { size: 0.5, every: 0.18, maxRadius: 0.02, spread: 0.8, tip: 1, out: 0.3, lift: 0.2, layers: [CARD.elm] } }, s);
 

@@ -5,6 +5,11 @@ export interface Settings {
   tier: TierName | null;
   volume: number;
   music: number;
+  effects: number;
+  voices: number;
+  /** Narrows the gap between quiet and loud. */
+  night: boolean;
+  mono: boolean;
   sensitivity: number;
   aimSensitivity: number;
   invertY: boolean;
@@ -14,7 +19,7 @@ export interface Settings {
 }
 
 const KEY = 'kom-settings';
-const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1 };
+const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, effects: 1, voices: 1, night: false, mono: false, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1 };
 
 function load(): Settings {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }

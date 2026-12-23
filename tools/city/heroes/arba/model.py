@@ -29,6 +29,7 @@ class Home(Block):
 
 b = Home(HERE, ring, 4, 2, (NORTH, SOUTH), cuts={-1: (-8.6, -5.6, -2.6, 0.4), 1: (0.2,)})
 b.rich = {(2, -1, 4), (1, -1, 2)}
+b.open = {(2, -1, 1), (2, -1, 2), (2, -1, 4), (1, -1, 2), (1, -1, 0), (0, -1, 2), (0, -1, 4), (3, -1, 1), (0, 1, 3), (1, 1, 4), (2, 1, 1)}  # (floor, side, flat) whose door stands open
 b.bands = {
     -1: [((-31.2, -18.4), -21.4), ((-18.4, -5.6), -17.3), ((-5.6, 3.4), -2.0), (NORTH, 0), ((NORTH[1], 18.3), 14.0), ((18.3, 31.4), 21.3)],
     1: [((-31.0, -17.9), -21.2), ((-17.9, SOUTH[0]), -13.0), (SOUTH, 0), ((SOUTH[1], 4.4), 0.8), ((4.4, 18.3), 11.0), ((18.3, 31.4), 21.2)],
@@ -78,5 +79,14 @@ def corridor_things():
 b.volume("home", (-18.4, -21.5, 6.75), (3.3, -8.6, 9.2), [1.25, 1.2, 1.25])
 b.volume("block", (-31, -21.5, 0.3), (31, 21.5, 12.6), [1.85, 1.54, 1.85])
 
+
+def carports():
+    import grounds as g
+    for i, (p, q) in enumerate([((3493.7, -296.9), (3506.0, -309.7)), ((3530.5, -230.8), (3542.6, -242.6)), ((3545.8, -246.0), (3558.4, -257.8))]):
+        a, c = b.local(*p), b.local(*q)
+        g.carport(b, f"carport{i}", a, c)
+        b.mark("Outside", f"Carport {i + 1} of building {b.info['name'][-1]}, middle", (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, b.ground((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), "open roof on steel posts")
+
+
 b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.roof, b.corridor_lamps,
-      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, b.finish)
+      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, carports, b.finish)
