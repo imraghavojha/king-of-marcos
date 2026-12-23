@@ -178,6 +178,19 @@ export function armyMaterial(
         .sub(1)
         .mul(data.range)
         .toVar();
+      // Player stirrup and grip anchors from the mounted player pose.
+      // The other tack shares this mesh with the larger armoured cavalry.
+      If(worn.bitAnd(uint(PartFlag.riderTack)).notEqual(uint(0)), () => {
+        const iron = smoothstep(1.24, 0.98, p.y)
+          .mul(smoothstep(0.31, 0.41, p.x.abs()))
+          .mul(smoothstep(0.16, 0.089, p.z.add(0.1).abs()));
+        p.addAssign(vec3(p.x.sign().mul(-0.06), 0.07, -0.04).mul(iron));
+        // Keep the hand end of the rein on the saddle's bone as the neck turns.
+        If(p.y.greaterThan(1.64).and(p.z.greaterThan(-0.56)).and(p.z.lessThan(-0.315)).and(p.x.abs().lessThan(0.1)), () => {
+          w3.assign(uint(30));
+          w4.assign(uint(255));
+        });
+      });
       const e = vec2(float(word(w1, 16, 8)), float(word(w1, 24, 8)))
           .div(255)
           .mul(2)

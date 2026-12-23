@@ -42,10 +42,12 @@ try{
     if(args.missions&&!args.missions.split(',').map(Number).includes(+id.slice(0,2)))continue;
     const file=out+'/'+id+'.json';
     if(args.resume&&existsSync(file))continue;
-    leave=await takeTurn('timing',1800000);
+    leave=await takeTurn('timing',Number(args.waitSeconds ?? 3600)*1000);
     try{
       browser??=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-unsafe-webgpu','--ignore-gpu-blocklist','--enable-webgpu-developer-features',...(process.platform==='darwin'?['--use-angle=metal']:[])]});
-      if(limit&&ctx){await ctx.close();ctx=null;}
+      // A new storage partition keeps long waits between turns from
+      // carrying evicted OPFS handles into the next mission.
+      if(ctx){await ctx.close();ctx=null;}
       ctx??=await browser.newContext({viewport:{width:1280,height:800}});
       if(!limit){
         const pre=await ctx.newPage();
@@ -106,6 +108,7 @@ try{
       if(errors.size)process.exitCode=1;
       await page.screenshot({path:out+'/'+id+'.png'});
       await page.close();
+      await ctx.close();ctx=null;
     }catch(e){console.error(id,e.message);process.exitCode=1;await ctx?.close();ctx=null;}
     finally {await leave();leave=null;}
   }

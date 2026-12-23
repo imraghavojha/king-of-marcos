@@ -30,3 +30,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 `lights.json` lists every lamp. Switch power by circuit.
 
 `derrick0` 23, `derrick1` 40, `derrick2` 13, `derrick3` 13
+
+## Confirmed and guessed
+
+- **Confirmed:** outline, heights with the penthouse over the south wing, paired square windows between solid piers.
+- **Guessed:** number of storeys on each side of the slope, all rooms, stairs and doors.

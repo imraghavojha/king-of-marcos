@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu';
+import { releasePixels } from '../texture-array.ts';
+import { discardUploaded } from '../immutable.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
 import { asClass,finish,fixed,perturb,sampleGround,type Scans } from './finish.ts';
@@ -42,6 +44,7 @@ export class Land {
     this.global.generateMipmaps=true;
     this.global.minFilter=T.LinearMipmapLinearFilter;
     this.global.magFilter=T.LinearFilter;
+    releasePixels(this.global);
     this.global.needsUpdate=true;
     this.tone=new Uint8Array(tone);
     this.far=this.material(false);
@@ -138,7 +141,7 @@ export class Land {
     return finish(mat,height,.81,1);
   }
 
-  private build(x:number,z:number,size:number) {
+  private build(x:number,z:number,size:number,quad=false) {
     const g=new T.BufferGeometry(), a=[],index=[],morph=[],uvs=[],basin=[],distant=[];
     const tile=this.tile,N=tile/2,s=size/N,h=this.h;
     // Sub-kerb amplitude. Only lift points surrounded by turf. Sample
@@ -150,8 +153,10 @@ export class Land {
         c[idx-1]>1||c[idx+1]>1||c[idx-w]>1||c[idx+w]>1)return y;
       return y+.02*(1+Math.sin(u*.73+v*.22)*Math.cos(v*1.51));
     };
-    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
-      const u=x+i*s,v=z+j*s;
+    // Sibling tiles use the same material beyond the near ring. Keep their
+    // border vertices separate to preserve the original normals and morph.
+    for(let part=0;part<(quad?4:1);part++)for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+      const u=x+(part&1)*size+i*s,v=z+(part>>1)*size+j*s;
       const y=turfHeight(u,v);
       const dx=(i&1)*s,dz=(j&1)*s;
       const coarse=dx||dz?(turfHeight(u-dx,v+dz)+turfHeight(u+dx,v-dz))*.5:y;
@@ -164,7 +169,7 @@ export class Land {
       basin.push(this.lows[idx]/255,this.tone[tone]/255);
       a.push(u,y,v); morph.push(coarse-y,size);
       uvs.push((i*s+1)/(tile+2),(j*s+1)/(tile+2));
-      const k=j*(N+1)+i;
+      const k=part*(N+1)*(N+1)+j*(N+1)+i;
       if(i<N&&j<N) index.push(k,k+N+1,k+1,k+1,k+N+1,k+N+2);
     }
     g.setAttribute('position',new T.Float32BufferAttribute(a,3));
@@ -177,9 +182,10 @@ export class Land {
     // Share the TSL graph and pipelines. Changing a page only changes
     // the bound map instead of compiling another material graph.
     const mat=local?this.near.clone():this.far;
-    if(local)mat.map=local;
+    if(local){releasePixels(local);mat.map=local;}
     const mesh=new T.Mesh(g,mat);
     mesh.receiveShadow=true;
+    discardUploaded(mesh);
     fixed(mesh);this.group.add(mesh);
     return {mesh,local,stamp:this.tick};
   }
@@ -193,18 +199,20 @@ export class Land {
     const visit=(u:number,v:number,s:number)=>{
       const d=Math.hypot(Math.max(0,u-x,x-u-s),Math.max(0,v-z,z-v-s));
       if(d>ctx.camera.far+100)return;
-      if(s>tile&&d<s*1.7){
+      const quad=s>tile*2 && d<s*1.7 && d>=s*.85 && d+s*1.415<ctx.camera.far+100;
+      if(s>tile&&d<s*1.7&&!quad){
         const r=s/2;
         visit(u,v,r);visit(u+r,v,r);visit(u,v+r,r);visit(u+r,v+r,r);
         return;
       }
-      const key=u+','+v+','+s;
+      const key=u+','+v+','+s+(quad?'q':'');
       let t=this.cache.get(key);
-      if(!t) this.cache.set(key,t=this.build(u,v,s));
+      if(!t) this.cache.set(key,t=this.build(u,v,quad?s/2:s,quad));
       if(t.local&&d<tile*.86&&t.local.image.width<(tile+2)*this.ppm){
         // A tile first seen at the horizon must gain near detail on approach.
         const full=this.mask.page(u,v,this.ppm);
         t.local.dispose();
+        releasePixels(full);
         t.local=full;
         (t.mesh.material as T.MeshStandardNodeMaterial).map=full;
       }

@@ -3,7 +3,7 @@
 import math
 
 from inside import Inside, Looks
-from kit import Arch, Facade, Kit, add, area2, mul
+from kit import Arch, Facade, Kit, add, area2
 from street import Street
 
 MEMBRANE, COPING, FRAME = "membrane#9d5048@0.45", "stucco#d9d2c4@0.35", "paint#25282b@0.1"
@@ -43,9 +43,6 @@ def cells(ring, step, holes=()):
                     if len(piece) < 3 or any(h[0] < c[0] < h[2] and h[1] < c[1] < h[3] for h in holes): continue
                     out.append(piece)
     return out
-
-
-def rect(x0, y0, x1, y1): return [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]  # clockwise from above
 
 
 class Hall:

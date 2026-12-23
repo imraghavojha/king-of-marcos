@@ -13,9 +13,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
-from heraldry import banner, standard  # noqa: E402
+from heraldry import standard  # noqa: E402
 from kit import Kit, add, mul  # noqa: E402
-from statues import BRONZE, Pose, bobcat, horse, loft, person, stallions  # noqa: E402
+from statues import BRONZE, Pose, bobcat, horse, person, stallions  # noqa: E402
 from street import BLACK, BRICKWALL, CAPSTONE, CONCRETE, Street  # noqa: E402
 
 AGG, BAND, SEAL = "gravelRoof#c9b9a0@0.3", "brickRed#86604f@0.4", "paint#5b2230@0.4"
@@ -108,7 +108,7 @@ def statues():
         oct_ = [v for k in range(8) for v in (r * math.cos(math.pi / 4 * k + math.pi / 8), r * math.sin(math.pi / 4 * k + math.pi / 8))]
         p = kit.panel(f"stallions.base{i}", "floor", "limestone", (x, y, z0 + h / 2), 0.5, 0, (2 * r * 0.924, 2 * r * 0.924, h), 0, outline=[max(-r * 0.924, min(r * 0.924, v)) for v in oct_]); draw(p.mesh(), 0, 0, h)
     zt = z + 1.16; p = kit.panel("stallions", "column", "steelColumn", (x, y, zt + 1.3), 1.25, 0, (3.4, 2.6, 1.5), 0, supports="stallions.base2"); stallions(p.mesh((x, y, 0)), zt)
-    kit.place("Statues", "Fighting Stallions", (x + 4.6, y, z), "stand 4.6 east of the middle; the base has three steps"); kit.light((x + 3.5, y + 3.5, z + 0.5), "#ffdcae", 500, 11, "statues")
+    kit.place("Statues", "Fighting Stallions", (x + 4.6, y, z), "stand 4.6 east of the middle; the base has three steps"); kit.light((x + 3.5, y + 3.5, z + 0.5), "#ffdcae", 1900, 13, "statues")
     x, y = L(-140.5, 6.6); P = 1.62  # the student, with an invented face
     s.block(x - 0.62, y - 0.55, x + 0.62, y + 0.55, P, P + 1.05, "granite#7a4438@0.25", build="limestone"); p = kit.panel("student", "column", "steelColumn", (x, y, P + 2.0), math.pi, 0, (0.5, 1.9, 0.4), 0, supports=f"block.{s.count}")
     m = p.mesh((x, y, P + 1.05)); person(m, Pose((0, 0, 0), 0, 1.08), BRONZE, arms=[((-0.05, 0.27, 0.27), (0.12, 0.27, 0.04)), ((0.12, 0.27, 0.30), (0.42, 0.20, 0.34))], sides=12); m.box((0.40, 0.08, 1.24), (0.62, 0.30, 1.30), BRONZE); kit.place("Statues", "Student statue, brick circle", (x - 2.6, y, P))
@@ -227,7 +227,7 @@ def fire(x, y):
         for k in (-1, 1): m.tube((k * 0.95, 0.35, b), (k * 0.80, 0, b + 1.35), 0.03, TIMBER, 5); m.tube((k * 0.95, -0.35, b), (k * 0.80, 0, b + 1.35), 0.03, TIMBER, 5)
         m.tube((-1.0, 0, b + 1.33), (1.0, 0, b + 1.33), 0.03, TIMBER, 6); m.tube((0, 0, b + 0.95), (0, 0, b + 1.33), 0.012, STEELY, 4, caps=False); m.lathe([(0.0, 0.45), (0.17, 0.48), (0.25, 0.62), (0.24, 0.80), (0.27, 0.86), (0.22, 0.86), (0.20, 0.74)], (0, 0, b), "steel#26272a@0.7", 10)
         for a, l in ((0.7, 1.5), (2.6, 1.3), (4.4, 1.6)): c, q = math.cos(a), math.sin(a); m.tube((1.7 * c - q * l / 2, 1.7 * q + c * l / 2, b + 0.18), (1.7 * c + q * l / 2, 1.7 * q - c * l / 2, b + 0.18), 0.18, "lumber#6f5a41@0.7", 8)
-    s.block(x - 0.6, y - 0.6, x + 0.6, y + 0.6, z, z + 0.5, TIMBER, build="woodPost", set_="camp", draw=draw); kit.light((x, y, z + 0.8), "#ff9a4a", 340, 12, "camp", flicker=0.4); kit.place("Occupation: set `camp`", "Cooking fire", (x + 2.6, y, z))
+    s.block(x - 0.6, y - 0.6, x + 0.6, y + 0.6, z, z + 0.5, TIMBER, build="woodPost", set_="camp", draw=draw); kit.light((x, y, z + 0.8), "#ff9a4a", 950, 13, "camp", flicker=0.4); kit.place("Occupation: set `camp`", "Cooking fire", (x + 2.6, y, z))
 
 
 def camp():

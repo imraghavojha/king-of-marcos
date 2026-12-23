@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { releasePixels } from '../texture-array.ts';
 import type { ClientContext } from '../../core/context.ts';
 
 export interface Variant { name: string; height: number; radius: number; trunk: number; tree: boolean; boundRadius: number; boundHeight: number; lods: { bark: [number, number]; leaf: [number, number] }[] }
@@ -54,6 +55,7 @@ export async function loadTextureArray(ctx: ClientContext, name: string, colour:
   const t = new THREE.CompressedArrayTexture(mips as never, size, size, layers, FORMAT[format], THREE.UnsignedByteType);
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+  releasePixels(t);
   t.userData.bytes = at - 20;
   return t;
 }

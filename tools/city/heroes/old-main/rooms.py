@@ -8,7 +8,6 @@ showing. Everything else fits rooms between the real walls and windows and is ma
 import math
 
 from inside import STEEL, Inside, Looks
-from kit import add, mul
 from shell import BEAD, CASING, EAVE, F0, F1, F2, IRON, PLASTER, RAIL, T, TX, TY, YC, half_at
 
 TERRAZZO, CARPET, OAK, TILE = "granite#d2cdc3@0.1", "carpet#6f665f@0.2", "woodFloor#8d6a45@0.15", "ceilingTile#e4e0d8@0.1"

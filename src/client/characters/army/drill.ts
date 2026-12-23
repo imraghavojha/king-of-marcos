@@ -1,11 +1,12 @@
 import type { ClientContext } from '../../core/context.ts';
-import type { SoldierView } from '../../../shared/types.ts';
+import type { SoldierView, VehicleState } from '../../../shared/types.ts';
 import { packLook } from '../../../shared/look.ts';
 
 /** Repeatable free-camera sources for the shot and timing tools. Does not change the simulation. */
 export class Drill {
   readonly view: SoldierView;
   mode: string;
+  readonly mounts?: VehicleState[];
   distance: number;
   time = 0;
   constructor(ctx: ClientContext, count: number) {
@@ -30,6 +31,22 @@ export class Drill {
     };
     ctx.camera.position.set(0, 1.58, 0);
     ctx.camera.lookAt(0, this.mode === 'ranks' ? 1.58 : 1.25, -this.distance);
+    if (this.mode === 'ride') {
+      this.view.count = 0;
+      this.mounts = Array.from({ length: 4 }, (_, i) => ({
+        id: i,
+        kind: 'horse',
+        position: [(i - 1.5) * 1.72, 0, -5.8 - i * 0.38],
+        rotation: [0, 1, 0, 0],
+        velocity: [0, 0, 8],
+        health: 150,
+        steer: 0,
+        wheelSpin: 0,
+        occupants: [],
+      }));
+      ctx.camera.position.set(0, 1.5, 0);
+      ctx.camera.lookAt(0, 1, -6);
+    }
     this.setup();
   }
   setup() {

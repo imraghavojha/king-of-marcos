@@ -142,7 +142,7 @@ class Animal {
     const hoof = oval(0, -h * 0.49 + r * 0.74, -r * 0.46, r * 1.27, r * 0.83, r * 1.61);
     this.shins = batch(ctx, mergeGeometries([lower, hoof]), 2048, 'Hooves and paws');
   }
-  add(m: Man) {
+  add(m: Pick<Man, 'outfit' | 'position' | 'phase' | 'offset' | 'alive' | 'elapsed' | 'speed' | 'yaw'>) {
     const l = m.outfit.look,
       shade = l.dog?.coat ?? l.mount?.coat ?? 0x604131,
       p = m.position;
@@ -270,6 +270,13 @@ export class Support {
       mesh.visible = false;
     }
   }
+  horseFallback(ctx: ClientContext, m: Parameters<Animal['add']>[0]) {
+    if (!this.horse) {
+      this.horse = new Animal(ctx, false);
+      this.shown.push(this.horse.body, this.horse.tack, this.horse.legs, this.horse.shins);
+    }
+    this.horse.add(m);
+  }
   add(ctx: ClientContext, m: Man, engine: number) {
     if (m.unit === 10) {
       if (!this.dog) {
@@ -280,11 +287,7 @@ export class Support {
       return;
     }
     if (m.flags & 8 || m.outfit.look.mount) {
-      if (!this.horse) {
-        this.horse = new Animal(ctx, false);
-        this.shown.push(this.horse.body, this.horse.tack, this.horse.legs, this.horse.shins);
-      }
-      this.horse.add(m);
+      this.horseFallback(ctx, m);
     }
     if (engine > 0 && engine <= 5) {
       // The vehicles module draws moving engines. These still copies are for pages that run without it.

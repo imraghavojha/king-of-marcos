@@ -1,7 +1,7 @@
 // Walks a staged campus with the simulation's own collision and says what can be reached, and by how many ways.
 //   node --experimental-strip-types tools/city/heroes/quad-kit/walk.ts places.json x0,z0,x1,z1 startX,startY,startZ [--ways] [--part 1/3] [--shut] [--without set,set]
 // places.json is [[group, name, [x, y, z], note], ...] as the models write it. --shut leaves closed doors closed.
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import type { CityIndex } from '../../../../src/shared/city.ts';
 import { loadCityTile, setPanels } from '../../../../src/shared/city-load.ts';
 import { loadHeight } from '../../../../src/shared/height.ts';
@@ -53,6 +53,19 @@ function flood(shut: [number, number, number][] = []): { nodes: Node[]; find(p: 
     return best;
   };
   return { nodes, find };
+}
+if (value('--route')) {  // --route x,y,z;x,y,z out.json writes a way through these points for a scripted player to follow
+  const points: number[][] = [];
+  let from = start;
+  for (const goal of value('--route').split(';').map((p) => p.split(',').map(Number))) {
+    start.splice(0, 3, ...from);
+    const f = flood(), n = f.find(goal), leg: number[][] = [];
+    if (n < 0) throw new Error(`No way to ${goal}`);
+    for (let at = n; at >= 0; at = f.nodes[at].from) leg.push([x0 + f.nodes[at].i * STEP, f.nodes[at].y, z0 + f.nodes[at].j * STEP]);
+    points.push(...leg.reverse()); from = leg[leg.length - 1] as [number, number, number];
+  }
+  await writeFile(args[args.indexOf('--route') + 2], JSON.stringify(points));
+  console.log(`${points.length} steps`); process.exit(0);
 }
 const all = JSON.parse(await readFile(args[0], 'utf8')) as [string, string, [number, number, number], string][];
 const first = flood();

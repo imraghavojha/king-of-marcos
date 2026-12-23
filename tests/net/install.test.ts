@@ -52,9 +52,11 @@ async function site(name: string) {
   const front: Server = createServer((req, res) => {
     const isPack = req.url!.includes('.pack');
     if (isPack) { state.requests++; if (req.headers.range) state.ranges++; }
+    // Capture the ordinal before the asynchronous response. With four parallel
+    // downloads the third response often sees the fourth request's counter.
+    const cut = isPack && state.cutEvery && state.requests % state.cutEvery === 0 ? 3e6 : Infinity;
     const ask = request({ port: real.port, host: '127.0.0.1', path: req.url, headers: req.headers }, (answer) => {
       res.writeHead(answer.statusCode!, answer.headers);
-      const cut = isPack && state.cutEvery && state.requests % state.cutEvery === 0 ? 3e6 : Infinity;
       if (!isPack) { answer.pipe(res); return; }
       let sent = 0;
       const line = new Transform({

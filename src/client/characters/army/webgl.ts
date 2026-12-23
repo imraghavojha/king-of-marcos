@@ -19,7 +19,7 @@ function model(data: MotionData, kit: number, outfit?: Outfit) {
       words = pack.vertices,
       indices = new Uint16Array(pack.indices.buffer, pack.indices.byteOffset);
     const names = outfit
-      ? outfit.parts.filter((_, i) => !(outfit.flags[i] & PartFlag.cards)).map((p) => p.name)
+      ? outfit.parts.filter((p, i) => !(outfit.flags[i] & PartFlag.cards) || p.name === 'horse_mane').map((p) => p.name)
       : [
           'head_0' + kit,
           'body_mail',
@@ -52,7 +52,21 @@ function model(data: MotionData, kit: number, outfit?: Outfit) {
             const delta = pack.morphs[(p.morphBase + k) * 6 + 5];
             for (let j = 0; j < 3; j++) speech.push((((delta >>> (j * 10)) & 1023) / 511.5 - 1) * 0.04);
           } else speech.push(0, 0, 0);
-          dst.j.push(words[v + 3] & 255);
+          let joint = words[v + 3] & 255;
+          if (name === 'horse_tack') {
+            const o = dst.p.length - 3,
+              x = dst.p[o],
+              y = dst.p[o + 1],
+              z = dst.p[o + 2];
+            if (y < 1.24 && Math.abs(x) > 0.31 && Math.abs(z + 0.1) < 0.16) {
+              const weight = Math.min(1, (1.24 - y) / 0.26, (Math.abs(x) - 0.31) * 10, (0.16 - Math.abs(z + 0.1)) / 0.071);
+              dst.p[o] -= Math.sign(x) * 0.06 * weight;
+              dst.p[o + 1] += 0.07 * weight;
+              dst.p[o + 2] -= 0.04 * weight;
+            }
+            if (y > 1.64 && z > -0.56 && z < -0.315 && Math.abs(x) < 0.1) joint = 30;
+          }
+          dst.j.push(joint);
           dst.t.push((words[v + 5] >>> 21) & 31);
         }
         dst.i.push(remap[k]);
@@ -98,6 +112,7 @@ class Kit {
 
 export class TextureCrowd {
   private kits: Kit[] = [];
+  private horse?: Kit;
   private unique = new Map<number, Kit>();
   private rows: number;
   private raw: Float32Array<ArrayBuffer>;
@@ -140,12 +155,30 @@ export class TextureCrowd {
     m.colorNode = select(
       metal,
       vec3(0.48, 0.46, 0.43),
-      select(dye.equal(6), face.rgb, select(dye.lessThan(4), tint.rgb, vec3(0.071, 0.039, 0.023)))
+      select(dye.equal(6).or(dye.equal(11)), face.rgb, select(dye.lessThan(4), tint.rgb, vec3(0.071, 0.039, 0.023)))
     );
     m.metalnessNode = select(metal, 0.95, 0);
     m.roughnessNode = select(metal, 0.41, 0.84);
     surface(m, { puddles: 0, snow: 0.6 });
     for (let i = 0; i < 4; i++) this.kits.push(new Kit(ctx, data, i, this.capacity, m));
+  }
+  addHorse(ctx: ClientContext, outfit: Outfit, rows: Float32Array, previous: Float32Array) {
+    if (this.count >= this.rows || !this.data.part.has('horse_body')) return false;
+    if (!this.horse) {
+      this.horse = new Kit(ctx, this.data, 5, this.rows, this.kits[0].mesh.material, outfit);
+      this.kits.push(this.horse);
+    }
+    const k = this.horse,
+      j = k.count++,
+      row = this.count++,
+      o = row * stride * 2,
+      c = this.color.setHex(outfit.look.house.field);
+    k.tint.setXYZW(j, c.r, c.g, c.b, row);
+    c.setHex(outfit.look.mount!.coat);
+    k.face.setXYZW(j, c.r, c.g, c.b, 0);
+    this.raw.set(rows, o);
+    this.raw.set(previous, o + stride);
+    return true;
   }
   available(m: Man) {
     return this.count < (m.unit >= 16 ? this.rows : this.capacity);

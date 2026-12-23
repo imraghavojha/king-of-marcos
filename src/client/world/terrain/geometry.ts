@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu';
+import { discardUploaded } from '../immutable.ts';
 import type { LocalLight } from '../../render/api.ts';
 import { api, shared, changed, fixed, type Scans } from './finish.ts';
 import { lid } from './prism.ts';
@@ -122,6 +123,7 @@ export class Batch {
     g.setAttribute('tint',new T.Float32BufferAttribute(this.col,3));
     g.setIndex(this.idx);g.computeVertexNormals();g.computeBoundingSphere();
     const mesh=new T.Mesh(g,material);
+    discardUploaded(mesh);
     mesh.receiveShadow=true;mesh.castShadow=true;
     return mesh;
   }

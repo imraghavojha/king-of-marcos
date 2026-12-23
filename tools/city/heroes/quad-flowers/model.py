@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall, switchback, well  # noqa: E402
-from roofs import downpipes, giant_arch, ridge_roof, TILE, tiled  # noqa: E402
+from roofs import downpipes, giant_arch, ridge_roof, tiled  # noqa: E402
 
 CREAM, TRIM, BASE = "stucco#e6decb@0.3", "stucco#ece3cf@0.25", "stucco#d3c7ad@0.45"
 W, L0, L1, L2, EAVE, RIDGE = -3.4, 0.4, 4.4, 9.2, 14.0, 16.9
@@ -55,11 +55,11 @@ s.pad(-5.6, -22.6, 4.2, -20.6, L1 - 0.02, 1.8); s.steps((-0.7, -25.9, 2.90), (-0
 for x in (-2.6, 1.2): s.pipe_rail((x, -22.7, L1), (x, -25.8, 3.05), 1.5, 0.95, square=True)
 s.totem(14.5, -22.0, 1.75, 0.15, "FLAWERS HALL", ("DEPARTMENT OF ENGLISH", "WRITING CENTER"))
 s.steps((44.2, -7.0, -0.2), (42.3, -7.0, L0), 3.0, 5)
-kit.light((-0.7, -21.5, 8.2), "#ffd7a1", 500, 12, "walk")
+kit.light((-0.7, -21.5, 8.2), "#ffd7a1", 1700, 14, "walk")
 # Inside.
 P = b.partition; D = lambda at, leaf="open", **k: {"at": at, "wide": 1.05, "high": 2.2, "leaf": leaf, "panels": "slim", **k}; wide = lambda at, w=2.4: {"at": at, "wide": w, "high": 2.6, "leaf": None}
 PIPE = {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True}
-z, t = L0, L1 - 0.3; TER = "granite#c9c1b0@0.15"
+z, t = L0, L1 - 0.3
 P("a0s", (-7.7, -6.2), (41.9, -6.2), z, t, 0, [wide(7.0, 3.1), D(16), D(26), D(34), wide(43.7, 3.1)]); P("a0n", (-7.7, -8.9), (41.9, -8.9), z, t, 0, [D(6), D(17), D(27), D(36), D(45)]); P("a0f", (-7.7, -15.0), (41.9, -15.0), z, t, 0)
 for x in (6.7, 16.5, 26.5, 33.0): P(f"a0{x}", (x, -6.2), (x, 3.2), z, t, 0, [D(6.8, None)]); P(f"a0n{x}", (x, -15.0), (x, -8.9), z, t, 0, [D(3.0, None)] if x != 16.5 else [])
 b.classroom("f001", 16.7, -6.0, 26.3, 3.0, z, 0, "x-", rows=5, wide=6, circuit="flowers0", ceiling=t); b.classroom("f002", 7.0, -14.8, 16.3, -9.1, z, 0, "x-", rows=4, wide=4, circuit="flowers0", ceiling=t)

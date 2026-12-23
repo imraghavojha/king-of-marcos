@@ -17,7 +17,7 @@ const matrix = new Matrix4();
 export const vectors = () => Array.from({ length: BONES }, () => new Vector3());
 export const quaternions = () => Array.from({ length: BONES }, () => new Quaternion());
 
-class Sample {
+export class Sample {
   a = 0;
   b = 0;
   t = 0;

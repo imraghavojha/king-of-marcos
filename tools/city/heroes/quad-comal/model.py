@@ -9,7 +9,7 @@ sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall  # noqa: E402
 
 WHITE, PIER, STONE, DIAMOND = "stucco#eeebe2@0.2", "brickPainted#ece7da@0.25", "stucco#e3dccb@0.25", "tileFloor#b98563@0.2"
-h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; L = [0.7, 4.95, 9.2]; ROOF = 13.4
+h = Hall(HERE); kit, s = h.kit, h.street; L = [0.7, 4.95, 9.2]; ROOF = 13.4
 def style(e, k, i, n, s0, s1):
     if n < 4: return dict(w=1.6, h=1.9, sill=1.0, cols=2, rows=2, deep=0.2) if e not in (2,) or k else None
     if e == 0 and k == 0 and i == n // 3: return dict(w=1.9, h=2.5, door=True, cols=2, rows=2)

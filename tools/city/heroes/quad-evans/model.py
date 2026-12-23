@@ -9,8 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
-from halls import GLASS, Hall, rect, switchback, well  # noqa: E402
-from inside import STEEL  # noqa: E402
+from halls import Hall, switchback, well  # noqa: E402
 
 BRICK, SOFFIT, DARK, BASE = "brickTan#c6af8a@0.35", "stucco#c4b698@0.35", "paint#33302c@0.2", "concrete#a89c88@0.5"
 L = [-0.3, 4.6, 9.0]; ROOF = 13.4
@@ -45,7 +44,7 @@ porch = [(7.4, 11.8), (7.4, 20.8), (15.8, 20.8), (19.5, 16.2), (19.5, 11.8)]
 p = kit.slab("porch.roof", 7.4, 11.8, 19.5, 20.8, 4.2, 0.8, "slab", 1, "membrane#9d5048@0.4", DARK, kind="roof", outline=porch, edge=BRICK, inside=False)
 kit.slab("porch.floor", 7.4, 11.8, 19.5, 21.4, L[0], 0.6, "slab", 0, "brickRed#8f5b48@0.4", None, edge=BASE, inside=False)
 m = p.mesh((0, 0, 0)); [m.box((x - 0.2, y - 0.2, 3.36), (x + 0.2, y + 0.2, 3.4), "paint#fff0d2@0!0.35", "z+") for x in (10.2, 13.6) for y in (14.5, 18.2)]
-for x in (10.2, 13.6): kit.light((x, 16.5, 3.0), "#ffdfae", 260, 8, "walk")
+for x in (10.2, 13.6): kit.light((x, 16.5, 3.0), "#ffdfae", 1000, 9, "walk")
 s.steps((11.6, 22.1, -0.62), (11.6, 21.4, L[0]), 8.0, 3)
 s.totem(3.8, 23.6, -0.3, math.pi, "EBANS LIBERAL ARTS", ("ENGLISH HISTORY", "POLITICAL SCIENCE", "PHILOSOPHY"))
 s.steps((60.9, 4.0, -1.05), (59.1, 4.0, L[0]), 3.0, 5)

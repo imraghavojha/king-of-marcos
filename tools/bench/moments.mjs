@@ -5,7 +5,7 @@
 //   --vary list.json   [{ "name": "a", "eval": "...", "undo": "..." }]  Extra pictures of the same instant with something changed.
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { arguments_, open } from './page.mjs';
+import { arguments_, open, takeTurn } from './page.mjs';
 
 /** Objective and seconds after it begins, and seconds to wait for lamps that warm up slowly. The start of the mission is always taken. */
 const MOMENTS = {
@@ -31,6 +31,8 @@ const chosen = args.missions ? args.missions.split(',').map((n) => ids[Number(n)
 const tier = args.tier ?? 'high', out = args.out ?? 'refs/shots/render/missions', vary = args.vary ? JSON.parse(await readFile(args.vary, 'utf8')) : [];
 await mkdir(out, { recursive: true });
 let failed = false;
+// A few missions share one turn, about as long as other agents take for one recording.
+const TOGETHER = 3; let end = null;
 
 /** Runs in the page: sets up the pilot that belongs to this mission. */
 async function prepare({ id, seed }) {
@@ -68,8 +70,9 @@ async function prepare({ id, seed }) {
   };
 }
 
-for (const id of chosen) {
-  const session = await open({ query: `play&mission=${id}&tier=${tier}&seed=${args.seed ?? (id.startsWith('02') ? 2 : 1)}`, size: args.size ?? '1600x900' }), { page } = session, started = Date.now();
+for (const [turn, id] of chosen.entries()) {
+  if (turn % TOGETHER === 0) { await end?.(); end = await takeTurn('picture'); }
+  const session = await open({ query: `play&mission=${id}&tier=${tier}&seed=${args.seed ?? (id.startsWith('02') ? 2 : 1)}`, size: args.size ?? '1600x900', held: true }), { page } = session, started = Date.now();
   const shoot = async (label, settle = 1.5) => {
     await page.waitForTimeout(settle * 1000);
     await page.screenshot({ path: join(out, `${id}-${label}-${tier}.jpg`), type: 'jpeg', quality: 90 });
@@ -102,4 +105,5 @@ for (const id of chosen) {
     console.log(`${id} ${tier} ${((Date.now() - started) / 1000).toFixed(0)}s | ${notes.join(' | ')}${errors.length ? `\n  errors: ${errors.join('\n  ').slice(0, 900)}` : ''}`);
   } catch (error) { failed = true; console.log(`${id}: ${String(error).slice(0, 400)}`); } finally { await session.close(); }
 }
+await end?.();
 process.exit(failed ? 1 : 0);

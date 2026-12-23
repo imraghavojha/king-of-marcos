@@ -94,8 +94,11 @@ export class DecalPass {
 
   draw(screen: Screen, camera: THREE.PerspectiveCamera): void {
     const { decals, gpu } = this;
-    if (!decals.count) return;
-    if (this.shown !== screen) this.build(screen);
+    // Compile against the real colour and depth targets behind the title.
+    // An empty instance list draws no pixels and avoids a first-hit stall.
+    const warm = this.shown !== screen;
+    if (!decals.count && !warm) return;
+    if (warm) this.build(screen);
     if (this.version !== decals.version) { this.version = decals.version; this.sheet.needsUpdate = true; }
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     const d = decals.data, out = this.ids.array as Float32Array, e = camera.matrixWorld.elements;
@@ -108,9 +111,9 @@ export class DecalPass {
       this.ball.center.set(x, y, z); this.ball.radius = half * 1.75;
       if (this.frustum.intersectsSphere(this.ball)) out[n++] = i;
     }
-    if (!n) return;
+    if (!n && !warm) return;
     this.geometry.instanceCount = n;
-    this.ids.clearUpdateRanges(); this.ids.addUpdateRange(0, n); this.ids.needsUpdate = true;
+    if (n) { this.ids.clearUpdateRanges(); this.ids.addUpdateRange(0, n); this.ids.needsUpdate = true; }
     const { renderer } = gpu, auto = renderer.autoClear;
     renderer.autoClear = false;
     screen.opaqueColor.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);

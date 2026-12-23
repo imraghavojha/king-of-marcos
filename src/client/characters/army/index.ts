@@ -1,3 +1,4 @@
+import { Mounts, stadiumLoose, stadiumLook } from './mounts.ts';
 import { Beast, prepareBeasts } from './beasts.ts';
 import { dialogue, type Dialogue } from './speech.ts';
 import { Contact } from './contact.ts';
@@ -42,6 +43,11 @@ export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undef
 
 export class Army implements ClientModule {
   name = 'army';
+  mounts?: Mounts;
+  private readonly main: boolean;
+  constructor(main = false) {
+    this.main = main;
+  }
   men: (Man | undefined)[] = new Array(65536);
   frame = 0;
   private time = 0;
@@ -85,16 +91,20 @@ export class Army implements ClientModule {
           return null;
         });
     this.support.pack = data;
+    const motion = data ?? backup();
+    prepareBeasts(motion);
     if (!data || !('device' in ctx.renderer.backend)) {
-      this.gl = new TextureCrowd(ctx, data ?? backup());
+      this.gl = new TextureCrowd(ctx, motion);
+      if (this.main) this.mounts = new Mounts(motion, undefined, this.gl, this.support);
       return;
     }
-    prepareBeasts(data);
     this.crowd = new Crowd(ctx.renderer, data, ctx.tier, !!this.drill && ctx.params.has('armyProfile'));
     ctx.scene.add(this.crowd.group);
     this.falls = new Falls(this.crowd);
+    if (this.main) this.mounts = new Mounts(data, this.crowd, undefined, this.support);
   }
   reset() {
+    this.mounts?.reset();
     const c = this.crowd;
     if (c) {
       for (let i = 0; i < c.outfits.length; i++) c.release(i);
@@ -203,8 +213,11 @@ export class Army implements ClientModule {
     const c = this.crowd,
       v = this.drill?.view ?? ctx.snapshot?.soldiers;
     const data = c?.data ?? this.gl!.data;
-    if (c) c.group.visible = !!v?.count;
-    if (!v?.count) {
+    const stadium = this.main && ctx.level?.mission.id === '04-new-year';
+    const vehicles = this.drill?.mounts ?? ctx.snapshot?.vehicles;
+    const hasVehicles = !!this.mounts && !!vehicles && (vehicles.length > 0 || this.mounts.byId.size > 0);
+    if (c) c.group.visible = !!v?.count || hasVehicles;
+    if (!v || (!v.count && !hasVehicles)) {
       this.frame++;
       this.support.finish(ctx, this.time);
       this.breath.flush();
@@ -233,11 +246,12 @@ export class Army implements ClientModule {
     for (let i = 0; i < v.count; i++) {
       const id = v.id[i],
         j = this.previous[id];
+      const seed = stadium ? stadiumLook(v, i) : v.look[i];
       let m = this.men[id];
-      if (!m || m.seed !== v.look[i] || m.unit !== v.unit[i]) {
+      if (!m || m.seed !== seed || m.unit !== v.unit[i]) {
         if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
         if (m && m.slot >= 0) c?.release(m.slot);
-        this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], v.look[i])), id, v.unit[i], v.look[i]);
+        this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], seed)), id, v.unit[i], seed);
       }
       const fresh = m.seen !== this.frame - 1;
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
@@ -264,6 +278,7 @@ export class Army implements ClientModule {
       c.begin();
       this.falls.update(dt, ctx, c);
     }
+    if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles);
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
       band = 0;
@@ -278,6 +293,12 @@ export class Army implements ClientModule {
           outfit = m.outfit,
           seat = m.staging,
           mask = v.shield?.[i] ?? 15;
+        if (stadium && this.mounts && stadiumLoose(v, i)) {
+          this.mounts.escaped(ctx, m, dt, this.frame);
+          i = m.next;
+          count++;
+          continue;
+        }
         const engine = v.engine?.[i] ?? 0;
         i = m.next;
         // Keep a distant specialist visible even if nearer passive ranks fill this tier.

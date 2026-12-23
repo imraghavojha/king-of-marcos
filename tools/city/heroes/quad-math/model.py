@@ -9,7 +9,7 @@ sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall  # noqa: E402
 
 BRICK, PIER, BASE = "brickTan#c4ab85@0.4", "brickTan#bba27c@0.45", "concrete#a89c88@0.5"
-h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; L = [-0.4, 3.2, 6.8, 10.4, 13.9]; ROOF = 17.5
+h = Hall(HERE); kit, s = h.kit, h.street; L = [-0.4, 3.2, 6.8, 10.4, 13.9]; ROOF = 17.5
 sq = dict(w=1.1, h=1.2, sill=1.3, cols=1, rows=1, deep=0.24, shelf=BASE)
 A = h.block("A", [(-14.2, -14.6), (-14.2, 13.5), (14.7, 13.5), (14.7, -14.6)], L, ROOF, BRICK, -2.6, pitch=2.2, plinth=BASE, style=lambda e, k, i, n, s0, s1: dict(w=1.9, h=2.4, door=True, cols=2, rows=1) if e == 3 and k == 0 and i == 6 else None if i % 3 == 0 or (k == 0 and e == 1) else {**sq, "blind": 0.4 if (i * 7 + k) % 6 == 0 else 0})
 h.block("T", [(-16.0, 13.5), (-16.0, 17.1), (-4.2, 17.1), (-4.2, 13.5)], L, 18.0, BRICK, -2.6, skip={3: 99}, plinth=BASE); h.block("E", [(14.7, -9.7), (14.7, -1.9), (17.1, -1.9), (17.1, -9.7)], L[:3], 10.4, BRICK, -2.6, skip={0: 99}, plinth=BASE, style=lambda e, k, i, n, s0, s1: dict(w=1.9, h=2.4, door=True, cols=2, rows=1) if e == 2 and k == 0 and i == 1 else sq if e == 2 else None)

@@ -40,7 +40,8 @@ export function fixed(mesh:T.Object3D){
 }
 export function changed(mesh:T.Mesh){
   if(!shared||!mesh.castShadow)return;
-  mesh.geometry.computeBoundingBox();
+  // Immutable street chunks have already released their uploaded vertices on removal.
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
   api.render.staticChanged(mesh.geometry.boundingBox!);
 }
 export const decal:DecalSink=({kind,position,radius,seed,yaw})=>{

@@ -1,6 +1,6 @@
 import type { Man } from './march.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
-import type { ArmyData, Clip } from './data.ts';
+import type { ArmyData, Clip, MotionData } from './data.ts';
 import { bits, half2, unorm2, type Crowd } from './crowd.ts';
 import { COMMAND_WORDS } from './compute.ts';
 import { PartFlag, type Outfit } from './outfit.ts';
@@ -31,12 +31,41 @@ const DOG = {
     0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3, 0, 0.62, 0.3,
   ]),
 };
-export function prepareBeasts(data: ArmyData) {
+/** Straight spans between the leather rings cut into the curved hide.
+ * Move the control points clear once at load, including the lower detail
+ * meshes. The bridle, bit, rein grips and stirrups keep their anchor points. */
+function fitLeather(pack: ArmyData) {
+  const tack = pack.part.get('horse_tack');
+  if (!tack) return;
+  const words = pack.vertices,
+    scale = pack.range / 32767.5;
+  for (let i = 0; i < tack.vertexCount; i++) {
+    const at = (tack.vertexBase + i) * 6;
+    if (((words[at + 5] >>> 21) & 31) !== 4) continue;
+    const x = ((words[at] & 65535) - 32767.5) * scale;
+    const y = ((words[at] >>> 16) - 32767.5) * scale;
+    const z = ((words[at + 1] & 65535) - 32767.5) * scale;
+    let dx = 0,
+      dz = 0;
+    if (z < -0.32 && y > 1.15 && y < 1.26) {
+      // Breast collar. The chest broadens towards the shoulder.
+      dx = x * 0.092;
+      dz = (z + 0.34) * 0.09;
+    } else if (z < -0.67 && z > -1.28 && y > 1.4 && y < 1.55 && Math.abs(x) < 0.161) {
+      // Reins along the cheek and neck, between the bit and the hands.
+      dx = Math.sign(x) * (z < -1.04 ? 0.054 : 0.106);
+    } else continue;
+    words[at] = (words[at] & 0xffff0000) | Math.round((x + dx) / scale + 32767.5);
+    words[at + 1] = (words[at + 1] & 0xffff0000) | Math.round((z + dz) / scale + 32767.5);
+  }
+}
+export function prepareBeasts(data: MotionData) {
+  if ('vertices' in data) fitLeather(data as ArmyData);
   if (!data.skeletons[1]) data.skeletons.push(HORSE);
   if (!data.skeletons[2]) data.skeletons.push(DOG);
 }
 
-function kit(source: Outfit, data: ArmyData, dog: boolean): Outfit {
+export function beastKit(source: Outfit, data: MotionData, dog: boolean): Outfit {
   const l = source.look;
   const names = dog
     ? ['dog_body', l.dog?.collar === 'none' ? '' : 'dog_collar', l.dog?.collar === 'coat' ? 'dog_coat' : '']
@@ -119,7 +148,7 @@ export class Beast {
   private fall?: Clip;
   private attacks: (Clip | undefined)[];
   constructor(c: Crowd, m: Man, dog: boolean) {
-    this.outfit = kit(m.outfit, c.data, dog);
+    this.outfit = beastKit(m.outfit, c.data, dog);
     this.slot = c.alloc(this.outfit);
     this.cycle = m.offset;
     const get = (s: string) => c.data.clip.get((dog ? 'dog_' : 'horse_') + s);

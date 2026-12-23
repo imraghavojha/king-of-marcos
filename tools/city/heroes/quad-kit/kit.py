@@ -12,7 +12,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 LAYERS = {layer["name"] for layer in json.loads((ROOT / "src/client/world/buildings/palette.json").read_text())["layers"]}
-FLAT = {"floor", "roof", "stair"}
 
 
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])

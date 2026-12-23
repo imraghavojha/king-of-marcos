@@ -1,0 +1,5 @@
+{
+  "B01":{"title":"Passenger at the centre glass","from":[635.89,-37.19,-367.27],"to":[636,-40.7,-367],"fov":77},
+  "B02":{"title":"Upstream against eelgrass and sand","from":[637.18,-40.51,-364.74],"to":[635.87,-41.45,-367.45],"fov":55},
+  "B03":{"title":"Second vent, over the turtle run","from":[705.62,-39.6,-430.84],"to":[706.09,-41.74,-432.15],"fov":61}
+}

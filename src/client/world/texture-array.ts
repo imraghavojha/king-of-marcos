@@ -1,14 +1,19 @@
 import * as T from 'three/webgpu';
 import type { AssetStore } from '../core/context.ts';
+import { releaseBytes } from './immutable.ts';
 import { expand512 } from './terrain/fallback.ts';
 
 /** These immutable arrays are never sampled by the CPU after upload. Keep
  * the mip descriptors for the renderer and release just the backing bytes. */
 export function releasePixels(texture: T.Texture) {
   texture.onUpdate = () => {
-    for (const level of texture.mipmaps as {data?: Uint8Array | null}[]) level.data = null;
+    for (const level of texture.mipmaps as {data?: Uint8Array | null}[]) { releaseBytes(level.data?.buffer); level.data = null; }
     const image = texture.image as { data?: ArrayBufferView | null };
-    if (image?.data) image.data = null;
+    if (image?.data) { releaseBytes(image.data.buffer); image.data = null; }
+    if (typeof HTMLCanvasElement !== 'undefined' && image instanceof HTMLCanvasElement) {
+      texture.image = { width: image.width, height: image.height };
+      image.width = image.height = 0;
+    }
   };
 }
 

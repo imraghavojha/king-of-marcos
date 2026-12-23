@@ -1,7 +1,7 @@
 import type { TierName } from '../../shared/types.ts';
 
 /** One asset: shard index, offset, stored bytes, and the unpacked size when it is gzipped. */
-export interface FileEntry { s: number; o: number; n: number; z?: number }
+export interface FileEntry { s: number; o: number; n: number; z?: number; heightDelta?: true }
 /** One downloadable file. Its name is the start of the SHA-256 of its content. */
 export interface ShardEntry { id: string; size: number }
 export interface Manifest {

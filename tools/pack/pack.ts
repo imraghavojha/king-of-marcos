@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { heightPacking } from '../../src/shared/height-pack.ts';
 import { TIERS } from '../../src/shared/constants.ts';
 import type { TierName } from '../../src/shared/types.ts';
 import type { FileEntry, Manifest, ShardEntry } from '../../src/client/core/install-manifest.ts';
@@ -95,11 +96,17 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
       parts = []; names = []; size = 0;
     };
     for (const path of group.paths) {
-      const raw = generated.get(path) ?? await readFile(join(built, path));
+      let raw = generated.get(path) ?? await readFile(join(built, path));
+      const packedHeight = rules.opening && path === 'city/ground/height.bin' && raw.length >= 64 && raw.readInt32LE(56) > 0;
+      if (packedHeight) {
+        const packed = heightPacking(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) as ArrayBuffer, false);
+        if (!raw.equals(new Uint8Array(heightPacking(packed,true)))) throw Error('Changed terrain after packing');
+        raw = Buffer.from(packed);
+      }
       // Textures and meshes are already compressed. Keep gzip only where it helps enough to pay for unpacking.
       const small = raw.length > 512 ? gzipSync(raw, { level: 7 }) : raw, use = small.length < raw.length * 0.85 ? small : raw;
       if (size && size + use.length > MAX) await flush();
-      names.push([path, { s: 0, o: size, n: use.length, ...(use === small && small !== raw ? { z: raw.length } : {}) }]);
+      names.push([path, { s: 0, o: size, n: use.length, ...(packedHeight ? { heightDelta: true } : {}), ...(use === small && small !== raw ? { z: raw.length } : {}) }]);
       parts.push(use);
       size += use.length;
       if (size >= MIN && cutsAfter(path, use.length)) await flush();

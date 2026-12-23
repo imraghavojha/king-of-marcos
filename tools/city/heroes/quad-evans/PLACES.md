@@ -40,3 +40,12 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 `lights.json` lists every lamp. Switch power by circuit.
 
 `chapel` 3, `evans0` 40, `evans1` 33, `evans2` 9, `lecture` 8, `walk` 2
+
+## Confirmed and guessed
+
+- **Confirmed:** outline, block heights (lidar), covered entry, blank stepped east masses, ribbon windows, kiosk position.
+- **Guessed:** mural pattern, all rooms and stairs, the lecture hall, exact window count, the west door on the second floor.
+
+## Sets
+
+`chapel`: altar, candles, banners and mats on the lecture hall stage.

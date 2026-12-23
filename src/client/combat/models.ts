@@ -138,7 +138,10 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
       for (const child of [...from.children]) {
         const mesh = child as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>, { material } = mesh;
         mesh.receiveShadow = true;
-        mesh.castShadow = !material.transparent;
+        // Tiny moving parts still receive shadows. Their silhouettes are
+        // covered by the hand and receiver at the resolution of Low cascades.
+        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+        mesh.castShadow = !material.transparent && (ctx.tier !== 'low' || mesh.geometry.boundingSphere!.radius >= .075);
         for (const map of new Set([material.map, material.normalMap, material.roughnessMap])) if (map && !uploaded.has(map)) {
           uploaded.add(map);
           map.anisotropy = 8;

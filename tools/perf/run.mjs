@@ -103,7 +103,7 @@ try {
         leave = await takeTurn('timing', Number(args.waitSeconds ?? 1800) * 1000);
         // Chrome can evict the origin while all game tabs are closed in the queue.
         installed = false;
-        deadline = Date.now() + 45000;
+        deadline = Date.now() + Number(args.batchSeconds ?? 45) * 1000;
       }
       if (!browser) browser = await chromium.launch({ channel: 'chrome', args: [
         '--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-webgpu-developer-features', '--enable-precise-memory-info',
@@ -111,7 +111,7 @@ try {
         ...(args.paced ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
       ] });
       const [width, height] = sizes[tier];
-      const context = browser.contexts()[0] ?? await browser.newContext();
+      let context = browser.contexts()[0] ?? await browser.newContext();
       for (let attempt = 0; !installed; attempt++) {
         const p = await context.newPage();
         try {
@@ -137,7 +137,12 @@ try {
           });
           installed = true;
         } catch (error) {
-          if (attempt >= 2 || !error.message.includes('Install stalled')) throw error;
+          if (attempt >= 2) throw error;
+          if (error.message.includes('install the game: storage')) {
+            // A long wait with no tabs can invalidate the temporary profile.
+            await context.close();
+            context = await browser.newContext();
+          } else if (!error.message.includes('Install stalled')) throw error;
           console.warn(error.message, 'Resuming the install in a new tab');
         } finally { await p.close(); }
       }

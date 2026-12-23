@@ -7,8 +7,8 @@
     31.07
    ],
    "color": "#ffdcae",
-   "candela": 500,
-   "radius": 11,
+   "candela": 1900,
+   "radius": 13,
    "circuit": "statues"
   },
   {
@@ -18,8 +18,8 @@
     2.22
    ],
    "color": "#ffd7a1",
-   "candela": 420,
-   "radius": 14,
+   "candela": 1500,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -29,8 +29,8 @@
     2.11
    ],
    "color": "#ffd7a1",
-   "candela": 420,
-   "radius": 14,
+   "candela": 1500,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -40,8 +40,8 @@
     -2.3
    ],
    "color": "#ffd7a1",
-   "candela": 420,
-   "radius": 14,
+   "candela": 1500,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -51,8 +51,8 @@
     -2.41
    ],
    "color": "#ffd7a1",
-   "candela": 420,
-   "radius": 14,
+   "candela": 1500,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -62,8 +62,8 @@
     8.96
    ],
    "color": "#ffd7a1",
-   "candela": 420,
-   "radius": 14,
+   "candela": 1500,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -73,8 +73,8 @@
     8.85
    ],
    "color": "#ffd7a1",
-   "candela": 420,
-   "radius": 14,
+   "candela": 1500,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -84,8 +84,8 @@
     37.12
    ],
    "color": "#ffd7a1",
-   "candela": 650,
-   "radius": 14,
+   "candela": 2300,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -95,8 +95,8 @@
     38.23
    ],
    "color": "#ffd7a1",
-   "candela": 650,
-   "radius": 14,
+   "candela": 2300,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -106,8 +106,8 @@
     17.6
    ],
    "color": "#ff9a4a",
-   "candela": 340,
-   "radius": 12,
+   "candela": 950,
+   "radius": 13,
    "circuit": "camp",
    "flicker": 0.4
   },
@@ -118,8 +118,8 @@
     20.28
    ],
    "color": "#ff9a4a",
-   "candela": 340,
-   "radius": 12,
+   "candela": 950,
+   "radius": 13,
    "circuit": "camp",
    "flicker": 0.4
   },
@@ -130,8 +130,8 @@
     13.01
    ],
    "color": "#ff9a4a",
-   "candela": 340,
-   "radius": 12,
+   "candela": 950,
+   "radius": 13,
    "circuit": "camp",
    "flicker": 0.4
   }

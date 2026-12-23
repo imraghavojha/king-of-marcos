@@ -1,3 +1,4 @@
+import { heightPacking } from '../../shared/height-pack.ts';
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from './context.ts';
 import { MANIFEST_URL, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
@@ -145,8 +146,8 @@ class Reader {
     if (!entry) throw new Error(`Missing asset ${path}`);
     if (!this.mine.has(entry.s)) console.warn(`${path} is not in this tier's download. Fix tools/pack/packs.json, or it will be missing offline.`);
     const stored = await this.stored(entry.s, entry.o, entry.n);
-    if (entry.z === undefined) return stored;
-    return new Response(new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const raw = entry.z === undefined ? stored : await new Response(new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return entry.heightDelta ? heightPacking(raw, true) : raw;
   }
   async json<T>(path: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await this.buffer(path))); }
 

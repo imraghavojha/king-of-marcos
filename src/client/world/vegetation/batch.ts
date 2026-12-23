@@ -9,6 +9,23 @@ const FLOATS = 10, VIEWS = 10, CELL = 32;
 /** Rows of `instances` sorted into square cells, for quick range and view tests. */
 class Cells {
   start: number[] = []; end: number[] = []; box: number[] = [];
+  private x = Infinity;
+  private z = Infinity;
+  private reach = 0;
+  private candidates: number[] = [];
+  /** The same eye is used by all shadow and colour views. An expanded
+   * candidate set avoids revisiting the whole map for each pass. */
+  within(x: number, z: number, radius: number) {
+    if (Math.hypot(x - this.x, z - this.z) + radius <= this.reach) return this.candidates;
+    this.x = x; this.z = z; this.reach = radius + 24;
+    this.candidates.length = 0;
+    const box = this.box;
+    for (let c = 0; c < this.start.length; c++) {
+      const o = c * 6, dx = Math.max(box[o] - x, 0, x - box[o + 3]), dz = Math.max(box[o + 2] - z, 0, z - box[o + 5]);
+      if (dx*dx + dz*dz <= this.reach*this.reach) this.candidates.push(c);
+    }
+    return this.candidates;
+  }
   constructor(data: Float32Array, from: number, to: number) {
     let key = '';
     for (let i = from; i < to; i++) {
@@ -40,7 +57,7 @@ export class PlantBatch {
   constructor(plants: PlantData, instances: Instances, tier: Tier, damage: Damage, materials: { bark: Node; leaf: Node }, webgpu: boolean) {
     this.plants = plants; this.instances = instances; this.tier = tier; this.damage = damage;
     this.trees = new Cells(instances.data, 0, instances.trees); this.low = new Cells(instances.data, instances.trees, instances.count);
-    this.capacity = 9000; this.buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(this.capacity * VIEWS * FLOATS), FLOATS); this.buffer.setUsage(THREE.DynamicDrawUsage);
+    this.capacity = 9000; this.buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(this.capacity * VIEWS * FLOATS), FLOATS); // Version and ranges are set by build(). Dynamic usage would upload the whole buffer again for the second mesh.
     this.picked = new Int32Array(this.capacity); this.bucketOf = new Int32Array(this.capacity); this.fades = new Float32Array(this.capacity); this.modes = new Uint8Array(this.capacity); this.fill = new Int32Array(plants.variants.length * 3 + 1);
     for (const kind of ['bark', 'leaf'] as const) {
       if (webgpu) {
@@ -104,7 +121,7 @@ export class PlantBatch {
     const put = (i: number, bucket: number, fade: number, mode = 0) => { if (n < this.capacity) { this.picked[n] = i; this.bucketOf[n] = bucket; this.fades[n] = fade; this.modes[n] = mode; n++; this.fill[bucket]++; } };
     const visit = (cells: Cells, range: number, tree: boolean) => {
       const reach = range * 1.06, { box } = cells;
-      for (let c = 0; c < cells.start.length; c++) {
+      for (const c of cells.within(eye.x, eye.z, reach)) {
         const o = c * 6, dx = Math.max(box[o] - eye.x, 0, eye.x - box[o + 3]), dz = Math.max(box[o + 2] - eye.z, 0, eye.z - box[o + 5]); if (dx * dx + dz * dz > reach * reach) continue;
         const pad = tree ? 11 : 3; this.bounds.min.set(box[o] - pad, box[o + 1] - 2, box[o + 2] - pad); this.bounds.max.set(box[o + 3] + pad, box[o + 4] + (tree ? 34 : 6), box[o + 5] + pad); if (!this.frustum.intersectsBox(this.bounds)) continue;
         for (let i = cells.start[c]; i < cells.end[c]; i++) {

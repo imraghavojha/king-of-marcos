@@ -6,7 +6,7 @@ floor panel under it. Furniture that should stop bullets is a panel of its own (
 
 import math
 
-from kit import Kit, add, mul, sub
+from kit import Kit, add, mul
 
 STEEL, DARK = "steel#6d6e70@0.2", "paint#1d1d1f@0.2"
 

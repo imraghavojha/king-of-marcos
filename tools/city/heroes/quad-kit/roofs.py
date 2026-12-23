@@ -1,8 +1,7 @@
 """Tiled roofs with eaves, gutters and downpipes, and the giant entrance arches of Centennial and Flowers."""
 
-import math
 
-from kit import Arch, add, mul
+from kit import Arch
 from halls import FRAME, GLASS, glaze, tiled
 
 TILE, RAFTER = "clayTile#b0623f@0.35", "planks#6b4a30@0.3"

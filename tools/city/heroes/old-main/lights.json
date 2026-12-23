@@ -1272,8 +1272,8 @@
     9.36
    ],
    "color": "#ffd7a1",
-   "candela": 650,
-   "radius": 14,
+   "candela": 2300,
+   "radius": 16,
    "circuit": "walk"
   },
   {
@@ -1283,8 +1283,8 @@
     -14.04
    ],
    "color": "#ffd7a1",
-   "candela": 120,
-   "radius": 6,
+   "candela": 500,
+   "radius": 8,
    "circuit": "walk"
   },
   {
@@ -1294,8 +1294,8 @@
     -4.68
    ],
    "color": "#ff9a4a",
-   "candela": 420,
-   "radius": 11,
+   "candela": 1000,
+   "radius": 12,
    "circuit": "braziers",
    "flicker": 0.4
   },
@@ -1306,8 +1306,8 @@
     -9.34
    ],
    "color": "#ff9a4a",
-   "candela": 420,
-   "radius": 11,
+   "candela": 1000,
+   "radius": 12,
    "circuit": "braziers",
    "flicker": 0.4
   },
@@ -1318,8 +1318,8 @@
     9.46
    ],
    "color": "#ff9a4a",
-   "candela": 420,
-   "radius": 11,
+   "candela": 1000,
+   "radius": 12,
    "circuit": "braziers",
    "flicker": 0.4
   },
@@ -1330,8 +1330,8 @@
     7.65
    ],
    "color": "#ff9a4a",
-   "candela": 420,
-   "radius": 11,
+   "candela": 1000,
+   "radius": 12,
    "circuit": "braziers",
    "flicker": 0.4
   }

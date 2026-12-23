@@ -9,9 +9,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
-from halls import Hall, rect  # noqa: E402
+from halls import Hall  # noqa: E402
 from kit import Arch, Facade  # noqa: E402
-from roofs import TILE, tiled  # noqa: E402
+from roofs import tiled  # noqa: E402
 
 WHITE, TRIM, BLUE, IRON, REDDOOR = "stucco#e6e0d2@0.25", "stucco#ece7da@0.2", "tileFloor#3f66b0@0.15", "paint#1d1d1f@0.2", "paint#8f2b22@0.15"
 L = [0.45, 4.1]; EAVE, RIDGE = 7.5, 9.4
@@ -88,7 +88,7 @@ for dx, dy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):  # nandina and ivy, green th
 for x, y, t in ((CX, CY - 5.9, math.pi), (CX, CY + 5.9, 0), (CX + 5.9, CY - 2.0, -math.pi / 2)): s.bench(x, y, L[0], t)
 b.stairs("court.stair", (CX - 3.0, CY + 6.2, L[0]), (CX + 2.0, CY + 6.2, L[1]), 1.3, 0, "tileFloor#8f3a2c@0.2", BLUE, steps=22, open_sides=(-1,), under=WHITE, build="slab", rail={"top": IRON, "bars": IRON, "steel": True})
 # Rooms round the arcade, on both floors, with red doors.
-P = b.partition; W = {"dado": (False, False)}; D = lambda at, leaf="open", **k: {"at": at, "wide": 1.05, "high": 2.2, "leaf": leaf, "door": REDDOOR, **k}
+P = b.partition; D = lambda at, leaf="open", **k: {"at": at, "wide": 1.05, "high": 2.2, "leaf": leaf, "door": REDDOOR, **k}
 for k in (0, 1):
     z, t = L[k], (L[1] - 0.3 if k == 0 else 7.35); st = k
     P(f"r{k}s", (a0, a1), (a0, a3), z, t, k, [D(2), ({"at": 7.2, "wide": 2.2, "high": 2.6, "leaf": None, "round": False} if k == 0 else D(6)), D(12)]); P(f"r{k}n", (a2, a3), (a2, a1), z, t, k, [D(3), D(8) if k else {"at": 8, "wide": 1.8, "high": 2.5, "leaf": None}, D(12.4)])

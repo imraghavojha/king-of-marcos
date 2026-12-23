@@ -11,7 +11,7 @@ export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\
 }));
 
 const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
-const PICTURES_AT_ONCE = 2;
+const PICTURES_AT_ONCE = 3;
 
 /** Names in a folder whose owner is still alive, oldest first. Clears out the dead. */
 async function living(folder) {
@@ -27,7 +27,7 @@ async function living(folder) {
  * One GPU, many agents. First come, first served. Timings get the GPU to themselves; two pictures may share it.
  * Returns a function that ends the turn.
  */
-export async function takeTurn(kind = 'timing', patience = 900_000) {
+export async function takeTurn(kind = 'timing', patience = 3_600_000) {
   await mkdir(LINE, { recursive: true }); await mkdir(INSIDE, { recursive: true });
   const name = `${Date.now()}_${process.pid}_${kind}`, started = Date.now();
   await writeFile(join(LINE, name), '');
@@ -60,8 +60,8 @@ export async function takeTurn(kind = 'timing', patience = 900_000) {
 /** GAME_ROOT and GAME_CACHE let an owner test a private copy before replacing the shared one. */
 const copy = process.env.GAME_ROOT ? { root: process.env.GAME_ROOT, cacheDir: process.env.GAME_CACHE, configFile: `${process.env.GAME_ROOT}/vite.config.ts` } : {};
 
-/** Loads the game. Everything that does not need the GPU happens before taking a turn. */
-export async function open({ query, size, flags = [], ready = 100_000, kind = 'picture' }) {
+/** Loads the game. Everything that does not need the GPU happens before taking a turn. `held`: the caller has a turn already. */
+export async function open({ query, size, flags = [], ready = 100_000, kind = 'picture', held = false }) {
   const [width, height] = size.split('x').map(Number);
   let server, browser, end;
   const close = async () => { await browser?.close(); await server?.close(); await end?.(); };
@@ -69,7 +69,7 @@ export async function open({ query, size, flags = [], ready = 100_000, kind = 'p
     server = await createServer({ ...copy, logLevel: 'error', server: { ...(copy.root ? { fs: { strict: false } } : {}), port: 5200 + Math.floor(Math.random() * 700), strictPort: false, hmr: false, forwardConsole: false } });
     await server.listen();
     await server.warmupRequest('/src/client/core/main.ts').catch(() => {});
-    end = await takeTurn(kind);
+    if (!held) end = await takeTurn(kind);
     browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
     const page = await browser.newPage({ viewport: { width, height } });
     const seen = new Map();

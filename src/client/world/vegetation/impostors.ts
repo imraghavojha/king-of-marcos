@@ -94,9 +94,23 @@ export class Impostors {
     this.mesh.onBeforeRender = (_r, _s, camera) => {
       const cam = camera as THREE.PerspectiveCamera, ortho = (camera as unknown as THREE.OrthographicCamera).isOrthographicCamera === true, e = camera.matrixWorld.elements; this.look.value.set(e[8], e[9], e[10], ortho ? 1 : 0);
       this.near.value = range * (camera === this.mainCamera ? Math.min(Math.max(0.577 / Math.tan((cam.fov * Math.PI) / 360 / (cam.zoom || 1)), 1), 3) : 1);
-      if (!webgpu) return; let list = this.lists.get(camera); const size = this.chunks.length; if (!list) { list = { starts: new Int32Array(size), counts: new Int32Array(size), sizes: new Int32Array(this.chunks.map((q) => q.count)) }; this.lists.set(camera, list); }
+      if (!webgpu) return; let list = this.lists.get(camera); const size = this.chunks.length; if (!list) { list = { starts: new Int32Array(size), counts: new Int32Array(size), sizes: new Int32Array(size) }; this.lists.set(camera, list); }
       this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.m, camera.coordinateSystem, (camera as Node).reversedDepth); let seen = 0;
-      this.chunks.forEach((q, i) => { const see = this.frustum.intersectsBox(q.box) && (!ortho || q.box.distanceToPoint(shared.eye.value) < 700); list.counts[i] = see ? 6 : 0; if (see) seen += q.count; }); const b = this.mesh as Node; b._mergedDrawStarts = list.starts; b._mergedDrawCounts = list.counts; b._mergedDrawInstanceCounts = list.sizes; b._mergedDrawCount = size; if (camera === this.mainCamera) this.visible = seen;
+      // A zero-index draw advances firstInstance across a gap. Coalescing
+      // adjacent runs preserves both the exact tree order and the instance ids.
+      let runs = 0;
+      for (const chunk of this.chunks) {
+        const see = this.frustum.intersectsBox(chunk.box) && (!ortho || chunk.box.distanceToPoint(shared.eye.value) < 700);
+        const indices = see ? 6 : 0;
+        if (!runs || list.counts[runs-1] !== indices) {
+          list.counts[runs] = indices;
+          list.sizes[runs++] = 0;
+        }
+        list.sizes[runs-1] += chunk.count;
+        if (see) seen += chunk.count;
+      }
+      if (runs && !list.counts[runs-1]) runs--;
+      const b = this.mesh as Node; b._mergedDrawStarts = list.starts; b._mergedDrawCounts = list.counts; b._mergedDrawInstanceCounts = list.sizes; b._mergedDrawCount = runs; if (camera === this.mainCamera) this.visible = seen;
     };
   }
   hide(tree: number): void { const k = this.order[tree]; this.form.setX(k, 0); this.form.addUpdateRange(k * 4, 4); this.form.needsUpdate = true; }

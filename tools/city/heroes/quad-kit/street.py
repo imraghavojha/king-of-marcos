@@ -2,7 +2,7 @@
 
 import math
 
-from kit import add, mul, unit
+from kit import add, mul
 
 BLACK, CONCRETE, PAVER = "paint#1a1a1c@0.2", "concrete#bdb4a3@0.45", "brickRed#9a6a55@0.4"
 MAROON, CREAMY, BRICKWALL, CAPSTONE = "paint#501214@0.15", "paint#e9e2d0@0.1", "brickTan#b79a78@0.35", "stucco#d2c8b2@0.4"
@@ -151,7 +151,7 @@ class Street:
                 a = math.pi / 4 * i; m.beam((u + 0.115 * math.cos(a), 0.115 * math.sin(a), h + 0.09), (u + 0.18 * math.cos(a), 0.18 * math.sin(a), h + 0.53), 0.018, 0.018, BLACK, caps=False)
             m.lathe([(0.21, 0.52), (0.23, 0.55), (0.12, 0.70), (0.06, 0.74), (0.04, 0.82), (0.0, 0.86)], (u, 0, h), BLACK, 8)
             c, s = math.cos(turn), math.sin(turn)
-            self.kit.light((x + u * c, y + u * s, z + base + h + 0.35), "#ffd7a1", 650 if heads == 1 else 420, 14, circuit)
+            self.kit.light((x + u * c, y + u * s, z + base + h + 0.35), "#ffd7a1", 2300 if heads == 1 else 1500, 16, circuit)
         for k in range(banner):
             side = 1 if k == 0 else -1
             m.tube((0, 0, 3.05), (side * 0.72, 0, 3.05), 0.012, BLACK, 5); m.tube((0, 0, 1.95), (side * 0.72, 0, 1.95), 0.012, BLACK, 5)

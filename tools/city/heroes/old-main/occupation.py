@@ -3,8 +3,7 @@
 import math
 
 from heraldry import EDGE, FIELD, GOLD, POLE, banner, device
-from kit import add
-from shell import F0, F1, TX, TY, XW, YC
+from shell import F0, TX, TY
 from street import Street
 
 SET = "occupation"
@@ -41,5 +40,5 @@ def occupation(kit, fronts):
             for i in range(3): a = 2.1 * i; m.tube((0.30 * math.cos(a), 0.30 * math.sin(a), b), (0.16 * math.cos(a), 0.16 * math.sin(a), b + 0.72), 0.022, "steel#2a2b2e@0.6", 5)
             m.lathe([(0.10, b + 0.62), (0.27, b + 0.78), (0.33, b + 1.0), (0.30, b + 1.0), (0.22, b + 0.82)], (0, 0, 0), "steel#2a2b2e@0.6", 10); m.face([(0.28 * math.cos(math.pi * i / 5), 0.28 * math.sin(math.pi * i / 5), b + 0.93) for i in range(10)], "charred#ff7a2a@0.2!0.8", (0, 0, 1))
             for i in range(5): m.tube((0.2 * math.cos(i * 1.3), 0.2 * math.sin(i * 1.3), b + 0.9), (-0.14 * math.cos(i * 1.3), -0.14 * math.sin(i * 1.3), b + 1.06), 0.035, "charred#2c2622@0.9", 5)
-        s.block(x - 0.25, y - 0.25, x + 0.25, y + 0.25, z, z + 1.0, "steel#2a2b2e@0.6", build="railing", set_=SET, draw=draw); kit.light((x, y, z + 1.35), "#ff9a4a", 420, 11, "braziers", flicker=0.4)
+        s.block(x - 0.25, y - 0.25, x + 0.25, y + 0.25, z, z + 1.0, "steel#2a2b2e@0.6", build="railing", set_=SET, draw=draw); kit.light((x, y, z + 1.35), "#ff9a4a", 1000, 12, "braziers", flicker=0.4)
     b = kit.place; b("Occupation: set `occupation`", "Banners on the Quad front", (29.5, 0, -0.36), "two, 6.9 long, either side of the door"); b("Occupation: set `occupation`", "Braziers", (26.9, 2.35, F0), "four, circuit `braziers`")

@@ -103,6 +103,27 @@ export class DrivePredictor {
 export class Stepper {
   alpha = 0;
   private rest = 0;
+  private skipped = false;
+
+  /** A solo tick stays in flight until its worker reply arrives. Bound both
+   * the queue and the main-thread work, keeping unspent time for the next frame.
+   * Under pressure shed a draw first, but never starve the view. */
+  catchUp(dt: number, inFlight: number, step: () => void, clock = () => performance.now()): boolean {
+    const start = clock();
+    let left = this.advance(dt);
+    while (left && inFlight < 8) {
+      step();
+      left--;
+      inFlight++;
+      if (clock() - start >= 12) break;
+    }
+    if (left) {
+      this.rest += left * TICK_DT;
+      this.alpha = 1;
+    }
+    this.skipped = !this.skipped && (left > 0 || clock() - start >= 12);
+    return this.skipped;
+  }
   advance(dt: number): number {
     // Down to about four frames a second the fight keeps its pace. Below that it slows instead of jumping.
     this.rest = Math.min(this.rest + dt, TICK_DT * 8);

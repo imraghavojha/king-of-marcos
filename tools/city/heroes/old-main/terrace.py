@@ -2,7 +2,7 @@
 
 import math
 
-from shell import CREAM, F0, IRON, PLINTH, STONE, XW, YC, YN
+from shell import CREAM, F0, STONE, XW, YC, YN
 from street import BLACK, CONCRETE, PAVER, Street
 
 BRICKTILE = "brickOld#8a4f3a@0.5"
@@ -78,7 +78,7 @@ def east(kit, s):
         m.quad((-27.45, a, z + h), (x0, a, z + h), (x0, b, z + g), (-27.45, b, z + g), "seamMetal#74302a@0.2", n); m.quad((-27.45, a, z + h - 0.05), (x0, a, z + h - 0.05), (x0, b, z + g - 0.05), (-27.45, b, z + g - 0.05), CREAM, (0, -n[1], -n[2]))
         m.quad((-27.45, a, z), (-27.45, b, z), (-27.45, b, z + g), (-27.45, a, z + h), CREAM, (-1, 0, 0))
     m.box((-27.5, -r - 0.06, z - 0.10), (x0, -r + 0.06, z + 0.04), "seamMetal#74302a@0.2"); m.box((-27.5, r - 0.06, z - 0.10), (x0, r + 0.06, z + 0.04), "seamMetal#74302a@0.2"); m.box((-27.52, -r, z - 0.10), (-27.42, r, z + 0.02), "seamMetal#74302a@0.2")
-    kit.light((-26.1, 0, 2.7), "#ffd7a1", 120, 6, "walk")
+    kit.light((-26.1, 0, 2.7), "#ffd7a1", 500, 8, "walk")
     # Terrace strip behind the retaining wall, round the north-east corner.
     lvl = -0.90; yn = -YN - 3.0; xe = -XW - 4.3
     s.pad(xe, yn, -11.0, -YN - 0.12, lvl, 2.4, "gravelRoof#a99f8d@0.6", RUBBLE); s.pad(xe, -YN - 0.12, x0, -3.9, lvl, 2.4, "gravelRoof#a99f8d@0.6", RUBBLE)

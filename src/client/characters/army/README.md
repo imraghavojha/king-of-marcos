@@ -26,6 +26,14 @@ stageSoldier(ctx, id, 'snapshot'); // clear the override
 
 The available names are `sit`, `eat`, `guard`, `work`, `talk`, `spectate`, `flee`, `kneel`, `cheer`, `sleep` and `snapshot`. The override lasts until cleared or reset. The foot position should be on the floor beneath a bench. Sitting puts the hips about 49 cm above it. Sleeping needs about 1.9 m of lateral room. Animation does not change whether a soldier is hostile. Use the mission's own passive flags for that.
 
+## Player mounts and loose horses
+
+The gameplay army owns horse vehicles. Stage companies leave them to the gameplay army. The vehicles module skips them. Vehicle ids have a separate map from soldiers, so id 0 and coincident soldier and vehicle ids work. The local co-op vehicle may already be predicted in both snapshots. Interpolate it once, like the rider. After player animation, carry the player and weapon groups from the nominal seat at (0, 1.50, 0.06) to the transform of saddle joint 30. Leave the player solver's hand and foot offsets intact.
+
+The renderer samples a small palette per mount on the CPU, using the packed idle, walk, trot, gallop, rear and death clips. Ground speed controls stride. Airborne height and vertical velocity drive the pitch and tucked legs. The renderer does not add a jump command. A sharp stop or a stationary hit can trigger a rear. Vehicle health changes supply approximate flank wounds on WebGPU. Vehicle snapshots do not include hit coordinates. Current and previous poses go into the existing crowd buffers. WebGL2 has the same motion with simpler shading.
+
+In mission 4 the simulation sends the loose herd as five consecutive cavalry ids with flee or guard poses. Network views omit pose and carry the corresponding animation. The renderer recognises that group separately from the squire. The herd's motion spreads each passive step across four simulation ticks. If the simulation changes the group size or assigns nonconsecutive ids this rule will need updating.
+
 ## Dialogue
 
 Both the gameplay army and the staging company share a dialogue queue per scene. A soldier cue uses the numeric entity id and speaker name. An actor cue follows the named commander's stage double. Clearing the stage line or resetting the army cancels pending gestures. Mouth weights follow RMS energy of the packed dialogue, decoded in an offline context. A missing recording uses a reading-time gesture. The curve controls jaw opening without identifying phonemes. The face shader compares the displaced triangle with its neutral plane inside eight metres to adjust the original smooth normal.
@@ -46,7 +54,9 @@ The file layout is in [PACK.md](../../../../tools/characters/army/PACK.md) and t
 From the repository root, run the focused checks and the game with the shared GPU harness.
 
 ```sh
-node --experimental-strip-types --test src/client/characters/army/army.test.ts
+node --experimental-strip-types --test src/client/characters/army/*.test.ts
+sh refs/shots/army/mounts/record.sh
+npm run bench -- --query 'only=render,characters&army=ride&armyProfile&hour=11' --still --tiers low,high --frames 128 --out refs/shots/army/mounts/cost
 node tools/bench/shot.mjs --query 'only=render,terrain,characters,combat,ui&play&mission=yard&tier=low' --out refs/shots/army/yard.png
 node tools/bench/shot.mjs --query 'only=render,characters&army=wall&distance=5&webgl&tier=low' --out refs/shots/army/webgl.png
 npm run bench -- --query 'only=render,characters&army=ranks&hour=11' --still --tiers low,medium,high --frames 110 --out refs/shots/army/final-bench

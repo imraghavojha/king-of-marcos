@@ -7,8 +7,8 @@
     139.37
    ],
    "color": "#ffdcae",
-   "candela": 420,
-   "radius": 12,
+   "candela": 1500,
+   "radius": 13,
    "circuit": "arch"
   },
   {
@@ -18,8 +18,8 @@
     142.77
    ],
    "color": "#ffdcae",
-   "candela": 420,
-   "radius": 12,
+   "candela": 1500,
+   "radius": 13,
    "circuit": "arch"
   },
   {
@@ -29,8 +29,8 @@
     146.16
    ],
    "color": "#ffdcae",
-   "candela": 420,
-   "radius": 12,
+   "candela": 1500,
+   "radius": 13,
    "circuit": "arch"
   }
  ]

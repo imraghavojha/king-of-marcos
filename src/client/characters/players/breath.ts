@@ -10,6 +10,7 @@ const at = new THREE.Vector3(), ahead = new THREE.Vector3(), matrix = new THREE.
 
 /** Breath that shows on cold mornings and nights. One small pool for everyone. */
 export class Breath {
+  private cold = true;
   private mesh: THREE.InstancedMesh | null = null; private ages = new Float32Array(COUNT).fill(LIFE); private places = Array.from({ length: COUNT }, () => new THREE.Vector3()); private drift = Array.from({ length: COUNT }, () => new THREE.Vector3()); private strength = new THREE.InstancedBufferAttribute(new Float32Array(COUNT), 1); private next = 0; private camera: THREE.Camera | null = null;
 
   init(ctx: ClientContext) {
@@ -34,6 +35,8 @@ export class Breath {
       if (t < 1) { any = true; this.drift[i].multiplyScalar(Math.exp(-1.7 * dt)); this.places[i].addScaledVector(this.drift[i], dt); this.places[i].y += dt * 0.05; }
       this.strength.array[i] = t < 1 ? 0.42 * Math.min(1, t * 9) * (1 - t) ** 1.6 : 0; const k = t < 1 ? 0.05 + 0.24 * Math.sqrt(t) : 0; mesh.setMatrixAt(i, matrix.compose(this.places[i], this.camera.quaternion, size.setScalar(k)));
     }
-    mesh.visible = any; if (any) { mesh.instanceMatrix.needsUpdate = true; this.strength.needsUpdate = true; }
+    // The empty pool has zero-size quads. Visit its shader once before play.
+    mesh.visible = any || this.cold; this.cold = false;
+    if (mesh.visible) { mesh.instanceMatrix.needsUpdate = true; this.strength.needsUpdate = true; }
   }
 }

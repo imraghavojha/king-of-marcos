@@ -12,7 +12,7 @@ from kit import Facade  # noqa: E402
 from roofs import giant_arch, ridge_roof  # noqa: E402
 
 TAN, STONE, RED, TRIM, WOOD = "brickTan#cbb792@0.25", "concrete#cfc6b2@0.3", "brickRed#8a4c3c@0.3", "stucco#ddd0b2@0.3", "planks#4a2f24@0.3"
-h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; Z, G = 0.6, [5.4, 10.0, 14.8]; EAVE = 19.6
+h = Hall(HERE); kit, s = h.kit, h.street; Z, G = 0.6, [5.4, 10.0, 14.8]; EAVE = 19.6
 two = dict(w=2.2, h=2.3, sill=0.9, cols=2, rows=2, deep=0.2, shelf=TRIM, frame="paint#2c3a35@0.1"); shop = dict(w=2.6, h=3.2, sill=0.3, cols=3, rows=2, deep=0.3, frame="paint#2c3a35@0.1", trim=TRIM, ring=0.14)
 def style(low):
     def pick(e, k, i, n, s0, s1):
@@ -43,7 +43,7 @@ for j in range(3):
     for q, r, u, v in zip(ring, ring[1:], inner[1:], inner):  # ribs
         for yy, n in ((y0 + 1.3, -1), (y0 + 2.1, 1)): m.quad((q[0], yy, q[1]), (r[0], yy, r[1]), (u[0], yy, u[1]), (v[0], yy, v[1]), TRIM, (0, n, 0))
         m.quad((v[0], y0 + 1.3, v[1]), (u[0], y0 + 1.3, u[1]), (u[0], y0 + 2.1, u[1]), (v[0], y0 + 2.1, v[1]), TRIM, (18.4 - v[0], 0, SPRING - v[1] - 0.1))
-    kit.light((18.4, (y0 + y1) / 2, 8.6), "#ffdcae", 420, 12, "arch")
+    kit.light((18.4, (y0 + y1) / 2, 8.6), "#ffdcae", 1500, 13, "arch")
     for k, x in enumerate((13.9, 22.9)):
         for t, (a, c) in enumerate(((-1.4, 5.0), (5.0, SPRING + 0.9))):
             q = kit.panel(f"side{k}.{j}.{t}", "wall", "limestone", (x + (-0.2 if k == 0 else 0.2), (y0 + y1) / 2, (a + c) / 2), math.pi / 2, 0, (y1 - y0, c - a, 0.4), t); n = 1 if k == 0 else -1

@@ -10,6 +10,7 @@ import type { Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
+import { discardUploaded } from '../immutable.ts';
 import { readSky, skyBlock, skyPath } from './skyline.ts';
 import type { Ask, Reply, Sent } from './worker.ts';
 
@@ -20,7 +21,8 @@ const FADE = 0.35, INSIDE = 7;
 
 interface Piece { solid: THREE.Mesh; glass: THREE.Mesh; inside: THREE.Mesh | null }
 interface Spot { holes: Vec3[]; piece: Piece | null; asked: boolean; around: Vec3 | null; broken: Set<number>; stale: boolean; fade: number }
-interface Tile { stale: number; name: string; ids: number[]; min: Vec3; max: Vec3; piece: Piece | null; asked: boolean; fade: number }
+interface Skyline { piece: Piece; tiles: Tile[] }
+interface Tile { skyline?: Skyline; stale: number; name: string; ids: number[]; min: Vec3; max: Vec3; piece: Piece | null; asked: boolean; fade: number }
 
 /** Rooms are built around a point on this grid, so small steps do not rebuild them. */
 const roomSpot = (eye: THREE.Vector3): Vec3 => [Math.round(eye.x / 6) * 6, Math.round(eye.y / 3) * 3, Math.round(eye.z / 6) * 6];
@@ -33,9 +35,11 @@ class Buildings implements ClientModule, CityHost {
   private index!: CityIndex;
   private materials!: Materials;
   private readonly tiles = new Map<string, Tile>();
+  private readonly nearby: Tile[] = [];
+  private readonly centre = new THREE.Vector3(Infinity, 0, Infinity);
   private readonly spots = new Map<number, Spot>();
   private readonly heroes = new Map<string, string>();
-  private readonly workers: { worker: Worker; busy: number }[] = [];
+  private readonly workers: { worker: Worker; busy: number; loaded: Set<string> }[] = [];
   private readonly waiting = new Map<number, { done: (r: Reply | null) => void; worker: number }>();
   /** Panels of hidden sets, by building. */
   private readonly hidden = new Map<number, Set<number>>();
@@ -43,6 +47,7 @@ class Buildings implements ClientModule, CityHost {
   private asks = 0;
   private ctx!: ClientContext;
   private skylineLeft = 1;
+  private readonly changedSky = new Set<Skyline>();
   debris!: Debris;
   private readonly changed = new THREE.Box3();
 
@@ -69,7 +74,7 @@ class Buildings implements ClientModule, CityHost {
         entry?.done('error' in data ? null : data);
       };
       worker.onerror = (e) => console.error('City worker failed:', e.message);
-      this.workers.push({ worker, busy: 0 });
+      this.workers.push({ worker, busy: 0, loaded: new Set() });
     }
     this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false);
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
@@ -104,16 +109,24 @@ class Buildings implements ClientModule, CityHost {
     // A tile always goes to the same worker, so it is parsed once.
     const worker = lane ?? this.workers.reduce((best, w, i) => (w.busy < this.workers[best].busy ? i : best), 0), ask = ++this.asks;
     this.workers[worker].busy++;
-    // Each skyline read owns its buffers. Move them instead of cloning the entire city.
-    const transfer = body.kind === 'far' ? [...body.tiles, ...body.heroes].map(([, data]) => data) : [];
-    this.workers[worker].worker.postMessage({ ask, body }, transfer);
-    return new Promise((done) => this.waiting.set(ask, { done, worker }));
+    // Each asset read owns its buffers. The worker caches all detailed heroes
+    // before checking whether it also needs the tile.
+    const transfer = body.kind === 'far' ? body.tiles.map(([, data]) => data) : body.data ? [body.data] : [];
+    if (body.kind !== 'panels') for (const [, bytes] of body.heroes) transfer.push(bytes);
+    const target = this.workers[worker];
+    target.worker.postMessage({ ask, body }, transfer);
+    return new Promise((resolve) => this.waiting.set(ask, { worker, done(reply) {
+      if (reply && (body.kind === 'near' || body.kind === 'mid')) {
+        for (const [name] of body.heroes) target.loaded.add(name);
+      }
+      resolve(reply);
+    } }));
   }
   private lane(tile: string) { let h = 0; for (const c of tile) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % this.workers.length; }
 
-  private heroFiles(ids: number[]): Promise<[string, ArrayBuffer][]> {
+  private heroFiles(ids: number[], lane?: number): Promise<[string, ArrayBuffer][]> {
     const slugs = ids.filter((id) => this.index.buildings[id].hero).map((id) => this.heroes.get(this.index.buildings[id].source)).filter((s): s is string => Boolean(s));
-    return Promise.all([...new Set(slugs)].map(async (slug): Promise<[string, ArrayBuffer]> => [slug, await this.ctx.assets.buffer(`city/buildings/heroes/${slug}.mesh`)]));
+    return Promise.all([...new Set(slugs)].filter(slug => lane === undefined || !this.workers[lane].loaded.has(slug)).map(async (slug): Promise<[string, ArrayBuffer]> => [slug, await this.ctx.assets.buffer(`city/buildings/heroes/${slug}.mesh`)]));
   }
 
   /** Every building in the city as a plain shape, in blocks of tiles, nearest first. */
@@ -130,20 +143,26 @@ class Buildings implements ClientModule, CityHost {
       const { list } = block, origin: Vec3 = [list[0].min[0], 0, list[0].min[2]].map(Math.round) as Vec3;
       const path = skyPath(skyBlock(list[0].name));
       if (this.ctx.assets.has?.(path)) {
-        this.show(readSky(await this.ctx.assets.buffer(path)), true);
+        this.addSkyline(this.show(await readSky(await this.ctx.assets.buffer(path)), true), list);
         if (block.d < 900) this.skylineLeft--;
         return next();
       }
       const [tiles, heroes] = await Promise.all([Promise.all(list.map(async (t): Promise<[string, ArrayBuffer]> => [t.name, await this.ctx.assets.buffer(tilePath(t.name))])), this.heroFiles(list.flatMap((t) => t.ids))]);
       const made = await this.build({ kind: 'far', tiles, heroes, origin });
-      if (made) this.show(made, true);
+      if (made) this.addSkyline(this.show(made, true), list);
       if (block.d < 900) this.skylineLeft--;
       return next();
     };
     await Promise.all([next(), next()]);
   }
 
-  private mesh(data: Sent, origin: Vec3, material: THREE.Material, shadow: boolean): THREE.Mesh {
+  private addSkyline(piece: Piece, tiles: Tile[]) {
+    const skyline = { piece, tiles };
+    for (const t of tiles) t.skyline = skyline;
+    this.changedSky.add(skyline);
+  }
+
+  private mesh(data: Sent, origin: Vec3, material: THREE.Material, shadow: boolean, far = false): THREE.Mesh {
     const g = new THREE.BufferGeometry();
     for (const [v, text] of data.signs) { const row = this.materials.signs.take(text); for (let i = 0; i < 4; i++) data.info[(v + i) * 4 + 3] = row; }
     g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
@@ -159,16 +178,19 @@ class Buildings implements ClientModule, CityHost {
     mesh.position.set(...origin);
     mesh.visible = data.index.length > 0;
     mesh.castShadow = shadow; mesh.receiveShadow = true;
+    if (far) mesh.renderOrder = 1;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     mesh.layers.set(Layer.fixed);
+    // Near pieces still edit their index when a panel breaks.
+    discardUploaded(mesh, !far);
     this.root.add(mesh);
     if (shadow) this.changed.union(g.boundingBox!.clone().translate(mesh.position));
     return mesh;
   }
   private show(made: Omit<Built, 'ask'>, far = false): Piece {
     const { solidFading, glassFading } = this.materials;
-    return { solid: this.mesh(made.solid, made.origin, solidFading, !far), glass: this.mesh(made.glass, made.origin, glassFading, false), inside: made.inside && this.mesh(made.inside, made.origin, this.materials.solid, false) };
+    return { solid: this.mesh(made.solid, made.origin, solidFading, !far, far), glass: this.mesh(made.glass, made.origin, glassFading, false, far), inside: made.inside && this.mesh(made.inside, made.origin, this.materials.solid, false) };
   }
   private drop(piece: Piece | null) {
     for (const m of piece ? [piece.solid, piece.glass, piece.inside] : []) if (m) { for (const text of m.geometry.userData.signs as string[]) this.materials.signs.release(text); this.root.remove(m); m.geometry.dispose(); }
@@ -176,15 +198,15 @@ class Buildings implements ClientModule, CityHost {
 
   private async loadMid(t: Tile) {
     t.asked = true; t.stale = 0;
-    const [data, heroes] = await Promise.all([this.ctx.assets.buffer(tilePath(t.name)), this.heroFiles(t.ids)]);
+    const [data, heroes] = await Promise.all([this.ctx.assets.buffer(tilePath(t.name)), this.heroFiles(t.ids, this.lane(t.name))]);
     const made = await this.build({ kind: 'mid', tile: t.name, data, heroes, origin: [t.min[0], t.min[1], t.min[2]].map(Math.round) as Vec3, gone: t.ids.flatMap((id): [number, number[]][] => { const gone = this.gone(id); return gone.length ? [[id, gone]] : []; }), army: t.ids.flatMap((id): [number, Dress][] => { const a = this.army.get(id); return a ? [[id, a]] : []; }) }, this.lane(t.name));
     if (made) { this.drop(t.piece); t.piece = this.show(made); }
     t.asked = false;
   }
   private async loadNear(id: number, spot: Spot, around: Vec3 | null) {
     spot.asked = true; spot.stale = false; spot.around = around;
-    const { tile } = this.index.buildings[id], body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id]), id, around: around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
-    const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
+    const { tile } = this.index.buildings[id], body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile)), id, around: around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
+    const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, heroes: await this.heroFiles([id], this.lane(tile)), data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
     if (made && this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
     spot.asked = false;
   }
@@ -203,7 +225,15 @@ class Buildings implements ClientModule, CityHost {
     this.materials.night.value = THREE.MathUtils.smoothstep(Math.abs(hour - 12.4), 4.6, 6);
     let budget = 3 - Math.min(this.waiting.size, 3);
     const wanted: { d: number; run: () => void }[] = [];
-    for (const t of this.tiles.values()) {
+    // Keep everything that may enter range before the next refresh. Retain
+    // outstanding jobs and old pieces until they have finished fading out.
+    if (eye.distanceToSquared(this.centre) >= 24 * 24) {
+      this.centre.copy(eye); this.nearby.length = 0;
+      for (const t of this.tiles.values()) {
+        if (t.asked || t.piece || gap(t.min,t.max,eye) <= mid + 24 || t.ids.some(id => this.spots.get(id)?.piece || this.spots.get(id)?.asked)) this.nearby.push(t);
+      }
+    }
+    for (const t of this.nearby) {
       const d = gap(t.min, t.max, eye), use = d < mid;
       if (t.stale > 0) t.stale += dt;
       if (use && !t.asked && (!t.piece || t.stale > 1.5)) wanted.push({ d: d + 20, run: () => void this.loadMid(t) });
@@ -211,6 +241,7 @@ class Buildings implements ClientModule, CityHost {
       if (t.fade !== goal) {
         t.fade = goal > t.fade ? Math.min(1, t.fade + dt / FADE) : Math.max(0, t.fade - dt / FADE);
         for (const id of t.ids) states.set(id, 1, t.fade);
+        if (t.skyline) this.changedSky.add(t.skyline);
       } else if (!use && t.piece && !t.asked && d > mid * 1.15) { this.drop(t.piece); t.piece = null; }
       if (d > near + 60) { for (const id of t.ids) if (this.spots.has(id)) this.leave(id, dt); continue; }
       for (const id of t.ids) {
@@ -242,8 +273,12 @@ class Buildings implements ClientModule, CityHost {
   /** Dissolving costs early depth rejection, so only pieces in transition use that material. */
   private swapMaterials() {
     const { solid, solidFading, glass, glassFading } = this.materials, set = (p: Piece, fading: boolean) => { p.solid.material = fading ? solidFading : solid; p.glass.material = fading ? glassFading : glass; };
+    // Avoid a permanent fragment discard on every far building. At either
+    // endpoint the vertex stage already hides the inactive detail level.
+    for (const sky of this.changedSky) set(sky.piece, sky.tiles.some(t => t.fade > 0 && t.fade < 1));
+    this.changedSky.clear();
     for (const s of this.spots.values()) if (s.piece) set(s.piece, s.fade < 1);
-    for (const t of this.tiles.values()) if (t.piece) set(t.piece, t.fade < 1 || t.ids.some((id) => { const f = this.spots.get(id)?.fade ?? 0; return f > 0 && f < 1; }));
+    for (const t of this.nearby) if (t.piece) set(t.piece, t.fade < 1 || t.ids.some((id) => { const f = this.spots.get(id)?.fade ?? 0; return f > 0 && f < 1; }));
   }
 
   /** Panels that must not be drawn: broken ones and those of hidden sets. */

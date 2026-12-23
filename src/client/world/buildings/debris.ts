@@ -45,6 +45,7 @@ export class Debris {
   // One slot per piece: position 3, velocity 3, turn 4, spin 3, size 3, floor, delay, rest 1.
   private readonly state: Float32Array[];
   private readonly live: Set<number>[];
+  private readonly appearance = SHAPES.map(() => false);
   private readonly slabsOf: (readonly Slab[])[][];
   /** 1 once a piece knows the floor it lies on. */
   private readonly landed: Uint8Array[];
@@ -74,7 +75,7 @@ export class Debris {
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 3), 3));
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard'; mesh.receiveShadow = true;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      // The version is advanced once per moving shape below.
       scene.add(mesh);
       return mesh;
     });
@@ -129,7 +130,10 @@ export class Debris {
 
   /** Where something falling from a point would come to lie. */
   private floorAt(at: Vec3, slabs: readonly Slab[]): number {
-    let top = Math.max(this.world().groundHeight(at[0], at[2]), this.floorUnder(at));
+    const world = this.world();
+    // The live collision grid already knows which floors are intact. The
+    // stand-alone building viewer has only a terrain query and raycasts.
+    let top = world.floorBelow?.(at[0], at[2], at[1] - 0.2) ?? Math.max(world.groundHeight(at[0], at[2]), this.floorUnder(at));
     for (const s of slabs) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
     return top;
   }
@@ -156,7 +160,7 @@ export class Debris {
       a[at + 13] = c.w; a[at + 14] = c.h; a[at + 15] = c.d; a[at + 16] = ground; a[at + 17] = c.heavy; a[at + 18] = 0;
       (mesh.geometry.attributes.look.array as Float32Array).set([...c.tint, c.layer], i * 4);
       (mesh.geometry.attributes.size.array as Float32Array).set([c.w, c.h, c.d], i * 3);
-      for (const n of ['look', 'size']) { const attribute = mesh.geometry.attributes[n] as THREE.InstancedBufferAttribute; attribute.addUpdateRange(i * attribute.itemSize, attribute.itemSize); attribute.needsUpdate = true; }
+      this.appearance[k] = true;
       this.live[k].add(i); this.slabsOf[k][i] = spec.slabs; this.landed[k][i] = 0;
       this.write(k, i);
     }
@@ -170,8 +174,7 @@ export class Debris {
     this.s.set(a[at + 13], a[at + 14], a[at + 15]);
     if (k >= 2 && a[at + 14] < a[at + 15]) { this.q.multiply(this.q2.set(Math.SQRT1_2, 0, 0, Math.SQRT1_2)); this.s.set(a[at + 13], a[at + 15], a[at + 14]); }
     mesh.instanceMatrix.array.set(this.m.compose(this.v.set(a[at], a[at + 1], a[at + 2]), this.q, this.s).elements, i * 16);
-    mesh.instanceMatrix.addUpdateRange(i * 16, 16);
-    mesh.instanceMatrix.needsUpdate = true;
+
     mesh.count = Math.max(mesh.count, i + 1);
   }
 
@@ -188,11 +191,18 @@ export class Debris {
     const step = Math.min(dt, 1 / 30);
     let looks = this.limit.perFrame;
     for (let k = 0; k < SHAPES.length; k++) {
-      const a = this.state[k], drag = SHAPES[k] === 'plate' ? 0.5 : 0.08;
+      if (!this.live[k].size) continue;
+      const mesh = this.meshes[k];
+      if (this.appearance[k]) {
+        mesh.geometry.attributes.look.needsUpdate = mesh.geometry.attributes.size.needsUpdate = true;
+        this.appearance[k] = false;
+      }
+      const a = this.state[k], slow = Math.exp(-(SHAPES[k] === 'plate' ? 0.5 : 0.08) * step);
+      let first = this.capacity, last = 0;
       for (const i of this.live[k]) {
         const at = i * 19;
         a[at + 4] -= 9.81 * step;
-        const slow = Math.exp(-drag * step);
+        first = Math.min(first, i); last = Math.max(last, i);
         a[at + 3] *= slow; a[at + 5] *= slow;
         a[at] += a[at + 3] * step; a[at + 1] += a[at + 4] * step; a[at + 2] += a[at + 5] * step;
         // Turn by the spin.
@@ -227,6 +237,10 @@ export class Debris {
         }
         this.write(k, i);
       }
+      // Upload the dirty interval in one operation, including slots which
+      // came to rest on this frame. Gaps contain their unchanged matrices.
+      mesh.instanceMatrix.addUpdateRange(first * 16, (last - first + 1) * 16);
+      mesh.instanceMatrix.needsUpdate = true;
     }
     this.updatePuffs(dt);
   }

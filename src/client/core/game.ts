@@ -95,9 +95,11 @@ export async function run(params: URLSearchParams) {
 
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
     let pending: SimEvent[] = [];
+    let inFlight = 0, skippedTime = 0;
     /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
     let choices: { signal: string; tick: number }[] = [];
     transport.onSnapshot((snapshot) => {
+      if (solo && inFlight) inFlight--;
       ctx.previous = ctx.snapshot ?? snapshot;
       ctx.snapshot = snapshot;
       snapshotTime = performance.now();
@@ -158,6 +160,7 @@ export async function run(params: URLSearchParams) {
       drive?.step(frame);
       if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
       transport.send(frame);
+      if (solo) inFlight++;
     }
 
     function complete() {
@@ -188,6 +191,7 @@ export async function run(params: URLSearchParams) {
     let last = performance.now(), wasSwapping = false, warmFrames = 0, warm = false;
     let warmed!: () => void;
     const firstView = new Promise<void>((resolve) => { warmed = resolve; });
+    document.addEventListener('visibilitychange', () => { last = performance.now(); });
     renderer.setAnimationLoop(() => {
       const now = performance.now(), passed = (now - last) / 1000, dt = Math.min(passed, 0.1);
       last = now;
@@ -203,7 +207,13 @@ export async function run(params: URLSearchParams) {
       if (swapping && !wasSwapping) view.shoulder = view.shoulder === 1 ? -1 : 1;
       wasSwapping = swapping;
       // Solo time stands still behind the title card and the pause menu, except for the first step that fills the picture.
-      if ((!paused && !waiting) || !ctx.snapshot) for (let n = stepper.advance(passed); n > 0; n--) { if (!net || net.status === 'connected') step(); }
+      if ((!paused && !waiting) || !ctx.snapshot) {
+        if (net && net.status !== 'connected') stepper.advance(passed);
+        else if (stepper.catchUp(passed, inFlight, step) && ctx.snapshot && !waiting) {
+          skippedTime = dt;
+          return;
+        }
+      }
       // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
       const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
       ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
@@ -221,7 +231,9 @@ export async function run(params: URLSearchParams) {
       }
       drawBodies?.();
       if (!testing && document.hidden) return;
-      for (const module of modules) module.update?.(dt, ctx);
+      const visualDt = Math.min(0.1, dt + skippedTime);
+      skippedTime = 0;
+      for (const module of modules) module.update?.(visualDt, ctx);
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
       if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
       // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.

@@ -94,3 +94,14 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 `lights.json` lists every lamp. Switch power by circuit.
 
 `attic` 8, `braziers` 4, `corner0n` 4, `corner0s` 4, `corner1` 14, `foyer` 3, `hall0` 5, `hall1` 6, `lecture1` 6, `north00` 3, `north01` 3, `north02` 3, `north03` 3, `north10` 3, `north11` 3, `north12` 3, `north13` 3, `northeast0` 5, `south` 3, `southeast0` 8, `southeast1` 5, `southwest0` 3, `southwest1` 5, `stairs0` 1, `stairs1` 3, `towerEN` 2, `towerES` 2, `towerWN` 2, `towerWS` 2, `walk` 2
+
+## Confirmed and guessed
+
+- **Confirmed:** outline, roof shape and heights (0.3 m median miss against the 2017 lidar), every outside window, door, arch, gable, tower, trim course and colour (2014 restoration photos), the west foyer (2022 panorama), the hall ending in an arch with a straight stair (1905 photo), both stair types (1983 record), chapel ceiling boards, ribs, discs and pendants (1905 photo).
+- **Moved:** the city's outline puts the building 4 m too far west and 2 m too far north. The lidar and the mapped front steps agree on the place used here. Check yourself with `quad-kit/lidar.py old-main`.
+- **Guessed:** room uses, the second-floor plan, everything on the attic floor except the ceiling, the catwalk, the plain stair in the south-west room, the winding stairs in the towers, the roof hatches, blinds, the wall slab with the name and architect (exact wording and place unknown), the stained retaining wall's stone pattern.
+- **Hidden:** nobody has photographed the north side closely. It follows one oblique photo.
+
+## Sets
+
+`occupation`: banners, pennons, braziers.

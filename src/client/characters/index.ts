@@ -1,12 +1,14 @@
 import type { ClientModule } from '../core/context.ts';
+import type { Rider } from './army/mounts.ts';
 import { Army } from './army/index.ts';
 export { soldierPose, stageSoldier, CrowdPose } from './army/index.ts';
 
-const players = import.meta.glob<{ create(): ClientModule }>('./players/index.ts');
+type Players = ClientModule & { bodies: ReadonlyMap<number, Rider> };
+const players = import.meta.glob<{ create(): Players }>('./players/index.ts');
 
 export function create(): ClientModule & { army: Army } {
-  const army = new Army();
-  let player: ClientModule | undefined;
+  const army = new Army(true);
+  let player: Players | undefined;
   return {
     name: 'characters',
     army,
@@ -22,6 +24,7 @@ export function create(): ClientModule & { army: Army } {
     update(dt, ctx) {
       army.update(dt, ctx);
       player?.update?.(dt, ctx);
+      if (player && ctx.snapshot) army.mounts?.riders(ctx, player.bodies);
     },
     reset(broken, ctx) {
       army.reset();

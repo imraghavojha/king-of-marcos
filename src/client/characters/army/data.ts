@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { releasePixels } from '../../world/texture-array.ts';
 import type { AssetStore } from '../../core/context.ts';
 
 /** One modelled piece of kit. Index offsets are into a shared list of 16-bit vertex numbers, local to the part. */
@@ -150,6 +151,7 @@ export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyDa
   charges.minFilter = THREE.LinearMipmapLinearFilter;
   charges.magFilter = THREE.LinearFilter;
   charges.needsUpdate = true;
+  for (const map of [detail, skin, hide, hair, charges]) releasePixels(map);
   const parts = info.parts.map((p, id) => ({ ...p, id }) as Part),
     v = info.vertexWords * 4,
     m = info.morphWords * 4;
