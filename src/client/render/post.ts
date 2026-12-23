@@ -209,15 +209,15 @@ export class Post {
       const encoded = shown.clamp();
       return vec4(encoded.add(grain.div(255)), 1);
     })());
-    this.setGrade(NEUTRAL, 1, 0);
+    this.setGrade(NEUTRAL, 1, 1);
   }
   private history(at: Node): Node { return this.oldNode.sample(at).level(0).rgb; }
 
-  setGrade(grade: Grade, saturation: number, stops: number, balance?: THREE.Vector3): void {
-    const look = this.look, gain = 2 ** (grade.stops + stops);
+  setGrade(grade: Grade, saturation: number, contrast: number, balance?: THREE.Vector3): void {
+    const look = this.look, gain = 2 ** grade.stops;
     look.gain.value.set(1 + grade.warmth * 0.16, 1 + grade.tint * 0.08, 1 - grade.warmth * 0.18).multiplyScalar(gain);
     if (balance) look.gain.value.multiply(balance);
-    look.contrast.value = grade.contrast; look.saturation.value = grade.saturation * saturation;
+    look.contrast.value = grade.contrast * contrast; look.saturation.value = grade.saturation * saturation;
     look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }

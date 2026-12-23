@@ -93,7 +93,11 @@ export const busLoop: Score = (f) => {
     f.put('valve', 'valve', f.at('sprinkler', 0, 1), { roll: clamp(f.age('garage/fuses-soaked')) * 5 });
     if (f.active('sprinkler') && f.has('garage/fuse')) f.lamp('spark', f.at('pit', 1.21), true, 35);
   }
-  if (f.active('wheel-stop')) f.put('stop', 'pin', 'wheel-stop', { size: 1.6 });
+  if (f.active('wheel-stop')) {
+    f.put('stop', 'pin', 'wheel-stop', { size: 2.3, roll: 0.67 });
+    f.put('cableEnd', 'chain', f.at('wheel-stop', 0, -1.14), { roll: 0.12 });
+    f.put('marker', 'band', f.at('wheel-stop', 0, -0.14), { size: 0.65 });
+  }
   if (f.has('garage/shut') || f.is('Drop the fire shutter'))
     f.put('shutter', 'shutter', f.at('switchback', 0, f.has('garage/shut') ? 0 : 2.32));
   if (f.is('Get below the water', 'Unstick the drain')) {

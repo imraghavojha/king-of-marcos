@@ -57,7 +57,9 @@ for (const [tile, heroes] of tiles) {
   const list = source.buildings.map((building, i) => { const n = building.panels.length * 4, meta = looks.panels.slice(from, from + n); from += n; return { building, look: looks.looks[i], meta }; });
   const out = list.filter((m) => !gone.has(m.building.id) && !heroes.some((h) => h.id === m.building.id));
   for (const { id, slug } of heroes) {
-    const { building, meshes, info, notes, sets: named, cuts } = await buildHero(slug, id);
+    const built = await buildHero(slug, id).catch((e: Error) => { console.log(`BROKEN ${e.message}`); return null; });
+    if (!built) continue;
+    const { building, meshes, info, notes, sets: named, cuts } = built;
     cutsMade.push(...cuts); if (Object.keys(named).length) sets[slug] = named;
     await own(`${mine}heroes/${slug}.mesh`, writeMeshes(meshes));
     index.heroes[info.replaces[0]] = slug;

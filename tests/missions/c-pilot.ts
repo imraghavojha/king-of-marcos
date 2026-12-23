@@ -223,10 +223,17 @@ export function pilot(
         pulse = s.tick % 6 === 0 ? B.use : 0;
       const driving = obj?.kind === 'chase' || (number === 11 && obj?.kind !== 'interact');
       let target = s.objective?.target ?? pos;
-      if (
-        number === 15 &&
-        ['Cross the display hall', 'Clear the lower hall', 'Go in together', 'Make room'].includes(id)
-      ) {
+      // Aim for the clear half of the narrow west door before turning
+      // into the foyer. A swing leaf occupies part of the centreline.
+      if (id === 'Clear the lower hall' && pos[0] < -27.5 && age < 240) {
+        const approachPoint = at('westThreshold');
+        const door = (approach[id + i] ??= { began: 0 });
+        if (distance(pos, approachPoint) < 0.14) door.began = 1;
+        f.moveY = 1;
+        f.yaw = door.began ? -1.438 : toward(pos, approachPoint);
+        return f;
+      }
+      if (number === 15 && ['Cross the display hall', 'Go in together', 'Make room'].includes(id)) {
         const door = (approach[id + i] ??= { began: 0 });
         if (door.began >= 0 && (id !== 'Make room' || pos[2] > 3.95 || door.began > 0)) {
           const origin: Vec3 = at('terrace');
@@ -321,7 +328,10 @@ export function pilot(
             target = at(cast.wall);
       }
       if (id === 'Break the siege tower') target = at('high');
-      if (id === 'Face the remaining captains') target = at('eastCast');
+      // Get out of the engine frame after reaching the medical bag.
+      // The upper flags offer a way out even with an empty revolver.
+      if (id === 'Face the remaining captains')
+        target = at(age > 345 || (!p.ammo && !p.reserve) ? 'upper' : 'eastCast');
       const end =
         number === 15 &&
         [
@@ -353,6 +363,19 @@ export function pilot(
         f.buttons = B.use | B.crouch;
         return f;
       }
+      if (
+        id === 'Loose the southeast line' &&
+        age > 640 &&
+        pos[1] >= 10.45 &&
+        pos[1] < 11.6 &&
+        distance(pos, at('guyFoot')) < 3
+      ) {
+        const anchor = at('guyFoot');
+        f.yaw = toward(pos, anchor);
+        f.pitch = Math.atan2(anchor[1] - pos[1] - 1.45, Math.max(0.35, distance(pos, anchor)));
+        f.buttons = B.aim | B.fire;
+        return f;
+      }
       const cart = id === 'Wheel the books south' || id === 'Bring the cart through';
       const pushing = cart && distance(pos, target) < 3.2 && Math.abs(pos[1] - target[1]) < 2;
       if (pushing) f.buttons = B.use;
@@ -374,6 +397,16 @@ export function pilot(
       const d = distance(pos, target);
       if (moving && d > 6)
         target = [Math.round(target[0] / 4) * 4, Math.round(target[1]), Math.round(target[2] / 4) * 4];
+      if (
+        id === 'Climb the northwest tower' &&
+        age > 730 &&
+        pos[1] > 11.2 &&
+        pos[1] < 13.1 &&
+        distance(pos, at('returnCord')) < 0.92
+      ) {
+        f.buttons = pulse;
+        return f;
+      }
       // A half-metre path grid occasionally ends directly below the
       // cleat. Take one flight at a time when that happens in the well.
       if (
@@ -384,8 +417,13 @@ export function pilot(
         distance(pos, at('northwest')) < 4.3
       ) {
         const next = at(pos[1] < 11.92 ? 'riserOne' : pos[1] < 13.15 ? 'riserTwo' : 'riserThree');
-        f.yaw = toward(pos, next);
+        const corner = distance(pos, next) < 0.68;
+        f.yaw = toward(
+          pos,
+          corner ? at(pos[1] < 11.92 ? 'riserTwo' : pos[1] < 13.15 ? 'riserThree' : 'outerStep') : next,
+        );
         f.moveY = 0.71;
+        if (corner && age % 38 === 0) f.buttons |= B.jump;
         if (age % 43 === 0 && pos[1] < 11) f.buttons |= B.jump;
         return f;
       }
@@ -430,6 +468,10 @@ export function pilot(
         if (stall % 30 === 8) f.buttons |= B.jump;
         if (stall % 60 < 22) f.moveX = Math.sin(stall * 0.15);
       }
+      if (id === 'Lower their colours' && d > 3 && !down && !p.ammo && !p.reserve) {
+        f.buttons |= B.sprint;
+        return f;
+      }
       if (d < 1.95 && down) {
         f.buttons = B.use;
         return f;
@@ -455,9 +497,9 @@ export function pilot(
       )
         return f;
       if (id === 'Break the siege tower' && s.props?.find((p) => p.id === 'wheel-stop')?.active) {
-        const [x, y, z] = at('breach');
-        f.yaw = toward(pos, at('breach'));
-        f.pitch = Math.atan2(y + 1 - pos[1] - 1.45, Math.hypot(x - pos[0], z - pos[2]));
+        const [x, y, z] = at('brakePin');
+        f.yaw = toward(pos, at('brakePin'));
+        f.pitch = Math.atan2(y - pos[1] - 1.45, Math.hypot(x - pos[0], z - pos[2]));
         f.buttons = B.aim | B.fire;
         return f;
       }

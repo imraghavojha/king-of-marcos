@@ -1,3 +1,5 @@
+import { approach } from './approach.ts';
+import { parkingTick } from './parked-combat.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
 import { newMotion } from '../shared/movement.ts';
@@ -42,6 +44,7 @@ export type {
 
 type Member = SessionConfig['players'][number];
 export interface SimOptions {
+  parked?: import('../shared/parked.ts').ParkedFile;
   mission?: Mission;
   buildings?: readonly CompiledBuilding[];
   tiles?: readonly ArrayBuffer[];
@@ -105,7 +108,13 @@ export class Game implements Sim {
       opts.ground instanceof ArrayBuffer ? loadHeight(opts.ground) : opts.ground,
       this.mission.ladders,
     );
+    if (opts.parked) this.world.installParked(opts.parked, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
+    const opening = this.mission.objectives[0];
+    this.s.openingHold =
+      opening?.holdForInput ??
+      ((this.mission.id === '02-toll-road' && opening?.area === 'siren') ||
+        (this.mission.id === '14-office-hours' && opening?.area === 'kiosk'));
     this.world.ladderState = this.s.ladders = new Array(this.mission.ladders?.length ?? 0).fill(0);
     this.world.boats = this.s.vehicles;
     this.s.flood = this.world.ground?.flood;
@@ -216,6 +225,7 @@ export class Game implements Sim {
     this.s = structuredClone(checkpoint.state);
     this.world.hp = this.s.hp;
     this.world.restoreFalls(this.s.falls);
+    this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
@@ -285,6 +295,18 @@ export class Game implements Sim {
       this.events.push({ type: 'mission', id: this.mission.id, phase: 'restore' });
     }
     const s = this.s;
+    if (s.step !== 0) s.openingHold = false;
+    if (s.openingHold) {
+      // Let the party take in the opening before an authored ambush starts.
+      // Looking around alone never counts as accepting the fight.
+      for (const kit of s.kit) {
+        const f = kit.frame;
+        if (Math.abs(f.moveX) + Math.abs(f.moveY) > 0.15 || f.buttons) {
+          s.openingHold = false;
+          break;
+        }
+      }
+    }
     s.time++;
     s.noise = 0;
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
@@ -293,16 +315,22 @@ export class Game implements Sim {
       this.world.settle(this, fall.building, fall.panels, fall.seed);
     }
     drive(this);
+    if (this.world.lot) parkingTick(this);
     peopleTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
     hazards(this);
-    specialistTick(this);
-    armyTick(this);
+    if (!s.openingHold) {
+      specialistTick(this);
+      armyTick(this);
+    }
     waterTick(this);
-    direct(this);
-    reserves(this);
-    if (s.objective) this.runtime.advance();
+    if (!s.openingHold) {
+      direct(this);
+      reserves(this);
+    }
+    if (s.objective && !s.openingHold) this.runtime.advance();
+    else if (s.openingHold) s.since = s.time;
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);
@@ -329,7 +357,8 @@ export class Game implements Sim {
     snap.players = s.players;
     snap.soldiers = s.army.view;
     snap.vehicles = s.vehicles;
-    snap.objective = s.objective;
+    if (this.world.lot) snap.parked = s.parked;
+    snap.objective = approach(this);
     snap.pickups = s.pickups;
     snap.fires = s.fires;
     snap.weather = s.weather;

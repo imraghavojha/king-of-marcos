@@ -23,7 +23,7 @@ export const areas = {
   hillDoor: mark([133.683, -25.69, 53.013], 3),
   hillStair: mark([107.276, -30.45, 40.412], 4),
   counter: mark([148.265, -32.94, 78.038], 3),
-  screen: mark([124.771, -32.94, 76.946], 3),
+  screen: mark([128.6, -32.94, 80.6], 3),
   canopy: mark([126.793, -32.94, 85.864], 3),
   steps: mark([124.607, -34.1, 88.849], 4),
   ten: mark(crossover(10), 4), tenEast: mark([153.638, levels[9], 53.775], 3), tenWest: mark([134, levels[9], 67.5], 3),
@@ -36,5 +36,6 @@ export const areas = {
   /** The engines stand off to the south-west. The ranks wait between them and the front steps. */
   engineWest: mark([84, -34.49, 116], 4, 8), engineSouth: mark([104, -35.66, 130], 4, 8), engineHill: mark([71.5, -33.17, 91.5], 4, 8),
   ranks: mark([99.5, -34.9, 111], 8, 8),
-  clear: mark([92, -34.4, 104], 8, 8),
+  /** Open car park. The whole tower is in view from here, with no tree in front of it. */
+  clear: mark([112, -35.4, 122], 5, 6),
 } satisfies Record<string, Area>;

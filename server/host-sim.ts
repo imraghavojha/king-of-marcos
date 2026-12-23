@@ -4,6 +4,7 @@ import type { CityIndex } from '../src/shared/city.ts';
 import { INDEX_PATH, tilePath } from '../src/shared/city-load.ts';
 import { GROUND_PATH } from '../src/shared/height.ts';
 import { missionTiles } from '../src/shared/mission-tiles.ts';
+import { PARKED_PATH, type ParkedFile } from '../src/shared/parked.ts';
 import { createSim } from '../src/sim/index.ts';
 import { missionFor } from '../content/missions/campaign.ts';
 import type { RewindSource, SimFactory } from './sim-contract.ts';
@@ -24,12 +25,13 @@ async function built(path: string): Promise<ArrayBuffer | null> {
 /** The one place that knows how the game's simulation is started on a server. */
 export const createHostedSim: SimFactory = async (config) => {
   const mission = await missionFor(config.mission, config.campaign);
-  const [ground, index] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH)]);
+  const [ground, index, lot] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH), built(PARKED_PATH)]);
+  const parked = lot ? (JSON.parse(new TextDecoder().decode(lot)) as ParkedFile) : undefined;
   const names = index ? missionTiles(JSON.parse(new TextDecoder().decode(index)) as CityIndex, mission) : [];
   const found = await Promise.all(names.map((name) => built(tilePath(name)))), gone = names.filter((_, i) => !found[i]);
   if (gone.length) throw new Error(`City tiles are missing from assets/built: ${gone.slice(0, 5).join(', ')}`);
   const tiles = found.filter((t) => t !== null);
-  const game = await createSim(config, { mission, tiles, ground: ground ?? undefined });
+  const game = await createSim(config, { mission, tiles, ground: ground ?? undefined, parked });
 
   return {
     input: (id, frame) => game.input(id, frame),

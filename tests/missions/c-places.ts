@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
 import { loadCityTile, tilesNear, INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
 import { spurs } from '../../content/missions/11-last-mile/places.ts';
+import { appendStructures } from '../../src/sim/structures.ts';
 import { World } from '../../src/sim/world.ts';
 import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
 
@@ -29,10 +30,21 @@ for (const id of CAMPAIGN.slice(10)) {
     }
   const tiles = new Set(Object.values(places).flatMap(({ center: [x, , z] }) => tilesNear(index, x, z, 20)));
   const world = new World(
-    [...tiles].flatMap((t) => loadCityTile(bytes(tilePath(t))).buildings),
+    appendStructures(
+      [...tiles].flatMap((t) => loadCityTile(bytes(tilePath(t))).buildings),
+      m,
+    ),
     ground,
   );
   console.log(id, 'blocked / missing floors');
+  if (id === '13-bus-loop') {
+    const [x, y, z] = m.areas.high.center,
+      pin = m.areas.brakePin.center;
+    if (world.covered(x, y + 1.45, z, ...pin)) {
+      console.log('brake pin blocked from bridge landing');
+      if (process.argv.includes('--strict')) process.exitCode = 1;
+    }
+  }
   for (const [
     key,
     {
@@ -40,10 +52,21 @@ for (const id of CAMPAIGN.slice(10)) {
       radius,
     },
   ] of Object.entries(places)) {
-    if (key === 'rope') continue; // elevated shot prop
+    if (key === 'rope' || key === 'brakePin' || key === 'returnCord' || key === 'guyFoot') continue; // elevated shot prop
     const floor = world.groundHeight(x, z, y + 0.65);
     const blocked = world.blocked(x, floor, z, 0.33, 1.74);
+    // The target of the boulder is the centre of solid wood. Test the
+    // powder side as a walkable floor and the target itself as a wall.
+    if (id === '14-office-hours' && key.endsWith('Wall')) {
+      const [u, , v] = m.areas[key.replace('Wall', 'Cast')].center;
+      const d = Math.hypot(u - x, v - z);
+      const X = x + (1.4 * (u - x)) / d,
+        Z = z + (1.4 * (v - z)) / d;
+      const step = world.groundHeight(X, Z, y + 0.65);
+      if (blocked && Math.abs(step - y) < 0.85 && !world.blocked(X, step, Z, 0.33, 1.74)) continue;
+    }
     if (Math.abs(floor - y) < 0.85 && !blocked) continue;
+    if (process.argv.includes('--strict')) process.exitCode = 1;
     let nearest = Infinity,
       best = '';
     for (let i = -4; i <= 4; i++)

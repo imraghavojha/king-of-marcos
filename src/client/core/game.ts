@@ -88,6 +88,7 @@ export async function run(params: URLSearchParams) {
       ctx.snapshot = snapshot;
       snapshotTime = performance.now();
       if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
+      level?.world.syncParked(snapshot.parked ?? []);
       const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
       if (me) predictor.answer(me);
       if (snapshot.weather) ctx.environment.weather = snapshot.weather;

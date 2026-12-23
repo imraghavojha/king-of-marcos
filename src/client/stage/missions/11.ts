@@ -1,3 +1,4 @@
+import { ANIMS } from '../../../shared/constants.ts';
 import { clamp, type Score } from '../score.ts';
 export const lastMile: Score = (f) => {
   for (const [area, role] of [
@@ -7,6 +8,19 @@ export const lastMile: Score = (f) => {
   ]) {
     if (f.m.setup?.some((a) => 'reward' in a && a.at === area))
       f.actor(role, role, f.at(area, -0.76), role === 'mechanic' ? 'work' : 'wave', -0.74);
+  }
+  // Distinguish the rider from civilian traffic several bends ahead.
+  // The pennon travels on a mounted soldier and goes down with him.
+  const riders = f.s.soldiers;
+  for (let i = 0; i < riders.count; i++) {
+    if (!(riders.flags[i] & 8) || riders.anim[i] === ANIMS.indexOf('death')) continue;
+    const yaw = riders.yaw[i];
+    f.put('pennon' + riders.id[i], 'flag', f.at([riders.x[i], riders.y[i], riders.z[i]], 0.48, 1.11, 0.08, yaw), {
+      yaw: yaw - 1.37,
+      pitch: 0.075 * Math.sin(f.t * 5 + i),
+      roll: 0.18,
+      size: 1.04,
+    });
   }
   const sedan = f.s.vehicles.find((v) => v.kind === 'sedan');
   // The driver can arrive in a replacement car. Keep the load by its

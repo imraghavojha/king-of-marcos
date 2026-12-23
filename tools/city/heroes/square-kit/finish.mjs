@@ -27,9 +27,9 @@ for (const slug of SLUGS) {
   const scene = (await new NodeIO().read(new URL(`${slug}/model.glb`, here).pathname)).getRoot().listScenes()[0];
   scene.traverse((n) => { if (n.getExtras().panel) names.push(n.getName()); });
   const file = new URL(`${slug}/fixtures.json`, here), fixtures = JSON.parse(readFileSync(file)), number = new Map(names.map((n, i) => [n, i]));
-  for (const p of fixtures.panes ?? []) if (typeof p.panel === 'string') p.panel = number.get(p.panel) ?? -1;
+  for (const p of [...fixtures.panes ?? [], ...fixtures.shades ?? []]) if (typeof p.panel === 'string') p.panel = number.get(p.panel) ?? -1;
   for (const l of fixtures.lights) if (typeof l.panel === 'string') l.panel = number.get(l.panel) ?? -1; else l.panel ??= -1;
-  writeFileSync(file, `{"lights":${JSON.stringify(fixtures.lights).replaceAll('},{', '},\n{')},\n"bulbs":${JSON.stringify(fixtures.bulbs).replaceAll('},{', '},\n{')},\n"panes":${JSON.stringify(fixtures.panes ?? []).replaceAll('},{', '},\n{')}}\n`);
+  writeFileSync(file, `{"lights":${JSON.stringify(fixtures.lights).replaceAll('},{', '},\n{')},\n"bulbs":${JSON.stringify(fixtures.bulbs).replaceAll('},{', '},\n{')},\n"panes":${JSON.stringify(fixtures.panes ?? []).replaceAll('},{', '},\n{')},\n"shades":${JSON.stringify(fixtures.shades ?? []).replaceAll('},{', '},\n{')}}\n`);
   const { places } = JSON.parse(readFileSync(new URL(`${slug}/places.json`, here))), tri = (k) => meshes[k].index.length / 3;
   counts.push([slug, building.panels.length, tri('near'), tri('glass'), tri('inside'), tri('far'), fixtures.lights.length]);
   lines.push(`## ${slug}`, '', `Origin ${info.origin.join(', ')}, yaw ${info.yaw.toFixed(4)}. Survey lots ${info.replaces.join(', ')}.`);

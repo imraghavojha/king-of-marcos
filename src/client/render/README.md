@@ -184,6 +184,39 @@ render.addPass({
 
 Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. The first snapshot of a mission always jumps. `wetness` and `snow` follow the weather by themselves (rain soaks the ground in under a minute, it dries over several) and the result is written back to `ctx.environment`. Set either one yourself and it stays yours. For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the address win over the mission. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
 
+## Cost
+
+Milliseconds of GPU time on an M1 Max at full clock, median of a 120 frame flight with `only=render,terrain`. `Scene` is the drawing of the terrain with all lighting; the rest is fixed cost.
+
+| Pass | Low 1280x800 | Medium 1600x1000 | High 1920x1200 |
+|---|---|---|---|
+| Scene | 0.48 | 0.98 | 1.14 |
+| Compose | 0.22 | 0.54 | 0.80 |
+| Antialias | 0.24 | 0.44 | 0.46 |
+| Bloom | 0.19 | 0.33 | 0.34 |
+| Occlusion | 0.06 | 0.14 | 0.31 |
+| Motion blur |  | 0.20 | 0.26 |
+| Clouds | 0.15 | 0.23 | 0.20 |
+| Shadows, moving | 0.08 | 0.13 | 0.23 |
+| Shafts | 0.08 | 0.15 | 0.23 |
+| Tone | 0.09 | 0.16 | 0.18 |
+| Transparent | 0.05 | 0.13 | 0.15 |
+| Occlusion settle |  | 0.06 | 0.08 |
+| Motion tiles |  | 0.09 | 0.09 |
+| Distance | 0.03 | 0.04 | 0.06 |
+| Meter | 0.05 | 0.05 | 0.04 |
+| Reflections |  | 0.03 | 0.05 |
+| Shadows, still | 0.02 | 0.04 | 0.05 |
+| Sky mirror | 0.03 | 0.05 | 0.03 |
+| Sky plain | 0.00 | 0.01 | 0.02 |
+| Sky probe | 0.00 | 0.00 | 0.00 |
+| Cover | 0.01 | 0.00 | 0.00 |
+| **All** | **1.70** | **3.79** | **4.78** |
+| All without Scene | 1.22 | 2.81 | 3.64 |
+| Main thread | 2.21 | 2.83 | 2.78 |
+
+At a steady 60 fps the GPU lowers its clock and the same work reads about twice as high. Medians of single passes do not add up exactly to the median of the whole.
+
 ## Measuring
 
 ```sh

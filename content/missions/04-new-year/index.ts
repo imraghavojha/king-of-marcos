@@ -62,7 +62,7 @@ function ride(id: string, area: string, toward: string, phase: string, next: str
       { used: 'pennant', phase: 'tilt/three', actions: [{ group: 'squires', pose: 'flee' }] },
     ],
     update(ctx) {
-      const truck=ctx.vehicle('red');
+      const truck = ctx.vehicle('red');
       if (!ctx.players.some((p) => p.vehicle !== null) || (truck && truck.speed < 0 && ctx.inside(area)))
         ctx.act({ goto: 'Dodge the charge' });
     },
@@ -203,7 +203,7 @@ export default {
       'dais',
       43,
       'Get the keys',
-      [cue('flag/plant'), men('rail', 'hookman'), men('gauntlet', 'spearman', 2), men('snag','crossbowman')],
+      [cue('flag/plant'), men('rail', 'hookman'), men('gauntlet', 'spearman', 2), men('snag', 'crossbowman')],
       [after(12, cue('flag/lean')), after(22, men('bank', 'manAtArms', 2)), after(34, cue('flag/return'))],
     ),
     passage(
@@ -290,8 +290,11 @@ export default {
       'box',
       41,
       'Run the firing wire',
-      [enable('wire'), cue('box/locked'), men('gallery', 'porter'), men('gallery','spearman', 2)],
-      [after(13, men('top', 'climber'), {spawn:{at:'aisle',unit:'crossbowman',group:'boxBow',fixed:true}}), after(23, cue('box/open'))],
+      [enable('wire'), cue('box/locked'), men('gallery', 'porter'), men('gallery', 'spearman', 2)],
+      [
+        after(13, men('top', 'climber'), { spawn: { at: 'aisle', unit: 'crossbowman', group: 'boxBow', fixed: true } }),
+        after(23, cue('box/open')),
+      ],
     ),
     passage(
       'Run the firing wire',
@@ -299,11 +302,20 @@ export default {
       42,
       'Reach the fireworks',
       [enable('wire', false), cue('wire/spool'), { reward: 'firework', at: 'box' }],
-      [after(9, cue('wire/snag')), after(15, men('aisle', 'spearman', 2), men('field', 'dog'), {spawn:{at:'gallery',unit:'crossbowman',group:'wireBow',fixed:true}}), after(27,{group:'wireBow',pose:'flee'}), after(32, cue('wire/free'))],
-      {update(ctx) {
-        // Once the runner falls the bowmen lose their sight line.
-        if(!ctx.players.some(p=>p.health))ctx.act({group:'wireBow',pose:'flee'});
-      }},
+      [
+        after(9, cue('wire/snag')),
+        after(15, men('aisle', 'spearman', 2), men('field', 'dog'), {
+          spawn: { at: 'gallery', unit: 'crossbowman', group: 'wireBow', fixed: true },
+        }),
+        after(27, { group: 'wireBow', pose: 'flee' }),
+        after(32, cue('wire/free')),
+      ],
+      {
+        update(ctx) {
+          // Once the runner falls the bowmen lose their sight line.
+          if (!ctx.players.some((p) => p.health)) ctx.act({ group: 'wireBow', pose: 'flee' });
+        },
+      },
     ),
     passage(
       'Reach the fireworks',

@@ -24,6 +24,11 @@ export const areas = {
   aisleSW: mark([572.737, -27.96, 90.738]),
   aisleSE: mark([625.302, -27.96, 88.808]),
   aisleNE: mark([624.678, -27.96, 71.819]),
+  /** Half way up each aisle, close enough to read faces in the pens. */
+  viewNW: mark([579.9, -32, 73.5], 3), viewSW: mark([580.5, -32, 90.45], 3), viewSE: mark([617.5, -32, 89.1], 3), viewNE: mark([616.9, -32, 72.1], 3),
+  /** All three pairs of lobby doors. */
+  anyDoor: mark([627, -36.11, 79], 11),
+  shelter: mark([611.5, -36.11, 84.5], 3),
   footNW: mark([587.703, -36.11, 73.177]),
   footSW: mark([588.327, -36.11, 90.166]),
   footSE: mark([609.712, -36.11, 89.381]),

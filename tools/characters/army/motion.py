@@ -18,7 +18,9 @@ ANKLE = REST[FL][1]
 
 def add(name, poses, loop=False, stride=0.0, seconds=None, **info):
     if "unit" in info:  # Specialists get a class of their own, so nobody else picks their moves by accident.
-        info["stance"], info["cls"] = info.get("cls", "free"), info["unit"]
+        info["stance"] = info.get("cls", "free")
+        if info["stance"] in ("pole", "aim", "onehand", "free", "shield"):
+            info["cls"] = info["unit"]
     CLIPS.append(dict(name=name, poses=poses, loop=loop, stride=round(float(stride), 3), seconds=round(seconds if seconds else len(poses) / FPS, 3), **info))
 
 

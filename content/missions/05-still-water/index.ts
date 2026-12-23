@@ -26,6 +26,11 @@ function drift(
   start: Action[],
   triggers: Trigger[],
 ): Objective {
+  // A quiet crew never spends the noise branch. Only in those beats
+  // can the last physical cue replace the normal deadline.
+  const until = triggers.some((t) => t.noise !== undefined)
+    ? Math.max(0, ...triggers.map((t) => t.after ?? 0))
+    : seconds;
   return {
     id,
     kind: 'script',
@@ -34,13 +39,14 @@ function drift(
     next,
     start,
     triggers,
-    readyEarly: { when: ctx => ctx.players.some(p=>p.health>0 && p.vehicle===0 && Math.hypot(p.velocity[0],p.velocity[2])<1.3) },
+    readyEarly: {
+      when: (ctx) =>
+        ctx.players.some((p) => p.health > 0 && p.vehicle === 0 && Math.hypot(p.velocity[0], p.velocity[2]) < 1.3),
+    },
     ...hull,
     update(ctx) {
       if (
-        // A noise branch is deliberately unspent on a clean drift. Let a
-        // quiet crew coast on as soon as the last physical cue has played.
-        ctx.elapsed >= Math.min(seconds, Math.max(...triggers.map(t=>t.after??0))) &&
+        ctx.elapsed >= until &&
         ctx.players.some(
           (p) =>
             p.health &&
@@ -80,7 +86,12 @@ export default {
       34,
       'Slip the mooring',
       [cue('lamp/shutters')],
-      [after(8, cue('lamp/turn')), after(14, cue('lamp/shed')), hear(men('booth', 'lantern')), {after:14,enter:'passage',actions:[{goto:'Slip the mooring'}]}],
+      [
+        after(8, cue('lamp/turn')),
+        after(14, cue('lamp/shed')),
+        hear(men('booth', 'lantern')),
+        { after: 14, enter: 'passage', actions: [{ goto: 'Slip the mooring' }] },
+      ],
     ),
     passage(
       'Slip the mooring',
@@ -149,7 +160,12 @@ export default {
         after(27, cue('patrol/wash')),
         after(30, cue('patrol/astern')),
       ],
-      {...hull,update(ctx){ctx.counters.horn=1}},
+      {
+        ...hull,
+        update(ctx) {
+          ctx.counters.horn = 1;
+        },
+      },
     ),
     sail('Cross the sounding line', 'shadow', [{ divers: 'sounder', submerged: true }, cue('line/slip')]),
     drift(
@@ -201,7 +217,6 @@ export default {
           after(28, { divers: 'shaft', submerged: true }, cue('rope/free')),
         ],
       ),
-      readyEarly: { when: ctx => ctx.players.some(p=>p.vehicle===0 && Math.hypot(p.velocity[0],p.velocity[2])<1.3) },
       update(ctx) {
         // A passenger can cut the foul while a friend keeps the helm.
         if (
@@ -210,7 +225,7 @@ export default {
           )
         )
           return;
-        if (ctx.elapsed >= 12 && ctx.players.some((p) => p.health && p.deck === 0 && ctx.melee(p.id))) {
+        if (ctx.players.some((p) => p.health && p.deck === 0 && ctx.melee(p.id))) {
           ctx.act(cue('rope/free'));
           ctx.act({ divers: 'shaft', submerged: true });
           ctx.act({ goto: 'Prime the motor' });
@@ -283,40 +298,49 @@ export default {
       start: [cue('glass/leak'), { alert: true }, { reward: 'heal', at: 'steps' }],
       next: 'Put out the lamp',
     },
-    { id: 'Tie off', kind: 'interact', area: 'steps', start: [enable('rope'), lines.shore],
+    {
+      id: 'Tie off',
+      kind: 'interact',
+      area: 'steps',
+      start: [enable('rope'), lines.shore],
       update(ctx) {
         // A horn carries to the landing. The shore party was waiting for
         // the watch boat. A crew who slipped by gets the empty pier.
-        if(ctx.elapsed<=1/30 && ctx.counters.horn) {
-          ctx.act(men('trail','spearman',2));ctx.act(men('bank','crossbowman'));
+        if (ctx.elapsed <= 1 / 30 && ctx.counters.horn) {
+          ctx.act(men('trail', 'spearman', 2));
+          ctx.act(men('bank', 'crossbowman'));
         }
-      }
+      },
     },
     {
       id: 'Put out the lamp',
       kind: 'interact',
       area: 'lamp',
       start: [enable('rope', false), enable('hood'), { spawn: { unit: 'lantern', at: 'bank', passive: true } }],
-      
+
       update(ctx) {
-        if(ctx.counters.horn && ctx.elapsed<=1/30) {
-          ctx.act(men('bank','netter'));ctx.act(men('trail','crossbowman'));ctx.act(men('bank','porter'));
+        if (ctx.counters.horn && ctx.elapsed <= 1 / 30) {
+          ctx.act(men('bank', 'netter'));
+          ctx.act(men('trail', 'crossbowman'));
+          ctx.act(men('bank', 'porter'));
         }
       },
       finish: [enable('hood', false), cue('watch/dark')],
       triggers: [hear({ alert: true }, men('trail', 'netter'))],
-      next:'Reach the tree line',
+      next: 'Reach the tree line',
     },
     {
-      id:'Reach the tree line',kind:'reach', area:'trail',
-      triggers:[after(7,{group:'pursuit',pose:'flee'})],
+      id: 'Reach the tree line',
+      kind: 'reach',
+      area: 'trail',
+      triggers: [after(7, { group: 'pursuit', pose: 'flee' })],
       update(ctx) {
-        if(ctx.elapsed<=1/30){
-
-          if(ctx.counters.horn){
-            ctx.act({spawn:{at:'trail',unit:'pavise',group:'pursuit',fixed:true}});ctx.act({spawn:{at:'trail',unit:'netter',group:'pursuit',fixed:true}});
-          }
+        if (ctx.elapsed <= 1 / 30 && ctx.counters.horn) {
+          ctx.act({ spawn: { at: 'trail', unit: 'pavise', group: 'pursuit', fixed: true } });
+          ctx.act({ spawn: { at: 'trail', unit: 'netter', group: 'pursuit', fixed: true } });
+          ctx.act({ spawn: { at: 'trail', unit: 'crossbowman', group: 'pursuit', fixed: true } });
         }
+        if (!ctx.players.some((p) => p.health)) ctx.act({ group: 'pursuit', pose: 'flee' });
       },
     },
   ],

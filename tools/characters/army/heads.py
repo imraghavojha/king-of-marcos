@@ -113,7 +113,7 @@ def main():
         moved = (full - H.cube(full, "joint-head")) * k + head_joint
         t = np.clip((ref[:, 1] - lo) / (hi - lo), 0, 1)
         t = (t * t * (3 - 2 * t))[:, None]
-        moved = moved + deltas["blink"] * (0.36 + 0.08 * (h["age"] > 50))  # MakeHuman's neutral stare, relaxed
+        moved = moved + deltas["blink"] * (0.44 + 0.06 * (h["age"] > 50))  # MakeHuman's neutral stare, relaxed
         t = np.where((neck_w > 0.02)[:, None] | (np.arange(len(ref)) >= 13380)[:, None], t, 0)
         final = ref * (1 - t) + moved * t
         out[f"{h['name']}/base"] = H.to_world(final, sc, fl).astype(np.float32)

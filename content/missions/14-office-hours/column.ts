@@ -160,7 +160,27 @@ export const flag: Objective[] = [
     kind: 'interact',
     area: 'westWall',
     checkpoint: true,
-    start: [lines.sheet, { group: 'captains', pose: 'guard' }, { alert: false }, { signal: 'cloth/offer' }],
+    start: [
+      lines.sheet,
+      { weaponsLowered: true },
+      { director: false },
+      { group: 'captains', pose: 'guard' },
+      { alert: false },
+      { signal: 'cloth/offer' },
+    ],
+    update(c) {
+      // The captains have surrendered. Their escorts must honour the
+      // offer as well, including men waiting on a side street.
+      if (!mark(c, 'parole')) return;
+      const g = host(c),
+        a = g.s.army,
+        v = a.view;
+      for (let i = 0; i < v.count; i++) {
+        if (!a.hp[i] || v.engine[i] || a.groups[a.group[i]] === 'reserve') continue;
+        delete c.counters['watch' + i];
+        pose(g, i, 'guard');
+      }
+    },
     finish: [{ weaponsLowered: true }, { setProp: 'sheet', active: true }],
   },
   { id: 'Walk between the armies', kind: 'script', area: 'westWall', update: white },

@@ -212,7 +212,7 @@ export class Debris {
           }
           const speed = -a[at + 4];
           a[at + 1] = Math.max(a[at + 1], floor);
-          if (speed > 2.2 && a[at + 18] < 3) { a[at + 18]++; a[at + 4] = speed * (0.1 + 0.12 / a[at + 17]); a[at + 3] *= 0.55; a[at + 5] *= 0.55; for (let n = 10; n < 13; n++) a[at + n] *= 0.6; } else {
+          if (speed > 2.2 && a[at + 18] < 3) { this.landed[k][i] = 0; a[at + 18]++; a[at + 4] = speed * (0.1 + 0.12 / a[at + 17]); a[at + 3] *= 0.55; a[at + 5] *= 0.55; for (let n = 10; n < 13; n++) a[at + n] *= 0.6; } else {
             // Rubble does not stand in towers: a piece on a steep heap slides to the lowest cell beside it.
             let low = pile, sx = 0, sz = 0;
             for (const [dx, dz] of NEAR) { const h = this.piles.get(this.cell(a[at] + dx, a[at + 2] + dz, a[at + 16])) ?? 0; if (h < low - 0.12) { low = h; sx = dx; sz = dz; } }

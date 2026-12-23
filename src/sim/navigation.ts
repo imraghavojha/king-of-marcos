@@ -115,7 +115,7 @@ export class Crowd {
   routeCost(w: World, k: number, p: readonly number[], x: number, y: number, z: number) {
     const d = Math.sqrt((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2);
     if (
-      !w.boxes.length ||
+      (!w.boxes.length && !w.lot) ||
       (Math.abs(p[1] - y) < Math.max(0.9, d * 0.45) && !w.covered(x, y + 1, z, p[0], p[1] + 1, p[2]))
     )
       return d;

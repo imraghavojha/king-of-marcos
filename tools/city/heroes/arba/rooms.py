@@ -1079,7 +1079,7 @@ def neighbour(b, s=2, x0=-5.6, x1=3.4):
     hang(b, "next poster", poster, x0 + 0.095, -18.8, s, R["right"], k=4, z=1.2)
     hang(b, "next poster 2", poster, x0 + 0.095, -18.0, s, R["right"], k=5, z=1.2)
     for i, (x, y) in enumerate(((x0 + 2.4, -18.6), (x0 + 2.4, -13.4), (1.4, -18.5), (1.4, -13.5))):
-        light(b, f"next light {i}", x, y, s, 950, radius=5.5)
+        light(b, f"next light {i}", x, y, s, 1350, radius=5.5)
     d = b.doors[(s, -1, (x0, x1))]
     b.mark("Neighbour", "Neighbour's door", d[0], -b.cor[-1], z0, "opening without a leaf, for the stage's own door")
     b.mark("Neighbour", "Neighbour's living room", x0 + 2.7, -16.2, z0)

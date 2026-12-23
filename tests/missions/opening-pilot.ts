@@ -90,7 +90,7 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
     }
     if (player.vehicle !== null) {
       if (!driving && !boarding) {
-        f.buttons = boat && Math.hypot(car.velocity[0],car.velocity[2])>0.5 ? B.crouch : pulse;
+        f.buttons = boat && Math.hypot(car.velocity[0], car.velocity[2]) > 0.5 ? B.crouch : pulse;
         return f;
       }
       if (car.occupants[0] !== player.id || boarding) return f;
@@ -119,14 +119,14 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
         f.pitch = -0.68;
         return f;
       }
-      const cruise = boat ? (risk && id!=='Beach the boat' ? 10 : 3.2) : number === 4 ? 15 : 23;
+      const cruise = boat ? (risk && id !== 'Beach the boat' ? 10 : 3.2) : number === 4 ? 15 : 23;
       const limit = Math.abs(error) > 0.45 ? 4 : Math.min(cruise, distance(car.position, target) * 0.8 + 2);
       f.moveX = clamp(error * 3);
-      if(number===4 && id!=='Ride the lists') {
+      if (number === 4 && id !== 'Ride the lists') {
         // Both end zones open toward the east sideline. Turn away
         // from the centre rail until the bonnet points downfield.
-        const south=id==='Take his pennant';
-        if(Math.cos(yaw-(m.yaw??0))*(south?-1:1)<.1) f.moveX=south?1:-1;
+        const south = id === 'Take his pennant';
+        if (Math.cos(yaw - (m.yaw ?? 0)) * (south ? -1 : 1) < 0.1) f.moveX = south ? 1 : -1;
       }
       f.moveY = speed < limit ? 1 : 0;
       if (speed > limit + 1) f.buttons = B.crouch;
@@ -156,16 +156,18 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
         progressByPlayer[i]++;
       if (progressByPlayer[i] < path.length) target = at(path[progressByPlayer[i]]);
     }
-    if(id==='Open the pool gate' && !risk) {
-      target=at('gateApproach');
-      if(distance(pos,target)<0.45) f.buttons|=pulse;
-      if(!s.props?.find(p=>p.id==='gateLatch')?.active) target=at('gateIn');
+    if (id === 'Open the pool gate' && !risk) {
+      target = at('gateApproach');
+      if (distance(pos, target) < 0.45) f.buttons |= pulse;
+      if (!s.props?.find((p) => p.id === 'gateLatch')?.active) target = at('gateIn');
     }
     if (id === 'Help next door' && risk) target = at('stairDoor');
     if (id === 'Help next door' && risk && age > 145) target = at('stair');
-    const winding = s.props?.some(p=>p.id==='rack/swing' && p.active);
-    if (id === 'Bury him under supplies' && s.bossPhase==='rack' && !winding && progressByPlayer[i]<6)progressByPlayer[i]=6;
-    if (id === 'Bury him under supplies') target = at(s.bossPhase === 'cases' ? 'bait' : winding?'hoist':'chain');
+    const winding = s.props?.some((p) => p.id === 'rack/swing' && p.active);
+    if (id === 'Bury him under supplies' && s.bossPhase === 'rack' && !winding && progressByPlayer[i] < 6)
+      progressByPlayer[i] = 6;
+    if (id === 'Bury him under supplies')
+      target = at(s.bossPhase === 'cases' ? 'bait' : winding ? 'hoist' : 'rackBait');
     if (id === 'Lure him over fireworks') target = at('plunger');
     if (id === 'Flank the shields') target = at('flag');
     if (id === 'Lure him over fireworks' && age < 14) {
@@ -194,7 +196,12 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
       let path = routes[id] ?? [];
       if (id === 'Return to the booth') path = risk ? ['turn', 'throat'] : ['center'];
       if (id === 'Bury him under supplies')
-        path = s.bossPhase === 'cases' ? ['center'] : winding?['center','center','pass','prep','aisle','hinge']:['center','center','pass','prep','aisle','hinge','aisle','prep'];
+        path =
+          s.bossPhase === 'cases'
+            ? ['center']
+            : winding
+              ? ['center', 'center', 'pass', 'prep', 'aisle', 'hinge']
+              : ['center', 'center', 'pass', 'prep', 'aisle', 'hinge', 'aisle', 'prep'];
       const k = progressByPlayer[i];
       if (k < path.length && distance(pos, at(path[k])) < 0.36) progressByPlayer[i]++;
       if (progressByPlayer[i] < path.length) target = at(path[progressByPlayer[i]]);
@@ -272,7 +279,13 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
         foe = j;
       }
     }
-    if (id === 'Bury him under supplies' && s.bossPhase === 'cases' && age > 65 && distance(pos,at('band'))<2.55 && i === 0) {
+    if (
+      id === 'Bury him under supplies' &&
+      s.bossPhase === 'cases' &&
+      age > 65 &&
+      distance(pos, at('band')) < 2.55 &&
+      i === 0
+    ) {
       const strap = at('stack');
       f.yaw = bearing(pos, strap);
       f.pitch = Math.atan2(strap[1] - pos[1] - 1.46, distance(pos, strap));

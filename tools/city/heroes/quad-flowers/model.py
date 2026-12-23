@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall, switchback, well  # noqa: E402
 from roofs import downpipes, giant_arch, ridge_roof, TILE, tiled  # noqa: E402
 
-CREAM, TRIM, BASE = "stucco#ddd0b4@0.3", "stucco#e9dfc9@0.25", "stucco#c9bb9d@0.45"
+CREAM, TRIM, BASE = "brickPainted#e4dbc6@0.3", "stucco#ece3cf@0.25", "stucco#d3c7ad@0.45"
 W, L0, L1, L2, EAVE, RIDGE = -3.4, 0.4, 4.4, 9.2, 14.0, 16.9
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 big = dict(w=2.0, h=1.75, sill=1.25, cols=2, rows=2, trim=TRIM, ring=0.16, proud=0.05, deep=0.16); ribbon = dict(w=2.5, h=0.85, sill=2.45, cols=3, rows=1, trim=TRIM, ring=0.10, proud=0.04, deep=0.18)
@@ -51,7 +51,7 @@ for q in (K.facades[1], K.facades[5]):  # the wedge above the wing's side walls
 for q, at in ((V.facades[2], (12.0, 24.0)), (V.facades[0], (12.0, 24.0)), (E.facades[0], (12.0, 24.0))):
     downpipes(q, at, 0.5, 13.4, kit)
 # Front steps, cheek walls, sign.
-s.pad(-5.6, -22.6, 4.2, -20.6, L1 - 0.02, 1.8); s.steps((-0.7, -25.9, 2.90), (-0.7, -22.6, L1 - 0.02), 8.6, 10, "brickOld#8f5b48@0.5", cheeks=BASE)
+s.pad(-5.6, -22.6, 4.2, -20.6, L1 - 0.02, 1.8); s.steps((-0.7, -25.9, 2.90), (-0.7, -22.6, L1 - 0.02), 8.6, 10, "brickOld#6f5648@0.5", cheeks="brickTan#b99d72@0.4")
 for x in (-2.6, 1.2): s.pipe_rail((x, -22.7, L1), (x, -25.8, 3.05), 1.5, 0.95, square=True)
 s.totem(14.5, -22.0, 1.75, 0.15, "FLAWERS HALL", ("DEPARTMENT OF ENGLISH", "WRITING CENTER"))
 s.steps((44.2, -7.0, -0.2), (42.3, -7.0, L0), 3.0, 5)

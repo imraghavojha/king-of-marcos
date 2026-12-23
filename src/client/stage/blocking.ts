@@ -13,7 +13,7 @@ export function direction(f: Frame, i: number): keyof typeof CrowdPose | undefin
     const name = BOSSES[(a.look[i] & 1023) % BOSSES.length];
     if (phase === 'trial' && name === 'pilgrimCaptain') return 'sit';
     if (phase === 'play' && name === 'herald') return 'talk';
-    if (phase === 'act/two' && name === 'herald') return 'work';
+    if (phase === 'act/two' && name === 'herald') return 'guard';
     if (phase === 'king/passage' && name === 'king' && (f.s.objective?.progress ?? 0) < 1) return 'work';
     if (phase === 'king/guard' && name === 'king') return 'guard';
     if (phase === 'supper' && name === 'quartermaster') return f.has('guards/eat') ? 'eat' : 'sit';

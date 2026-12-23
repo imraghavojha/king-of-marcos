@@ -77,19 +77,13 @@ class Block:
             free = skip.get(e, -99)
             if f.length < 0.25 or free == 99: continue
             n = max(1, round(f.length / pitch))
-            if free < levels[0] and levels[0] - base > 0.05:
-                m_ = max(1, round(f.length / 4.2))
-                for i in range(m_):
-                    s0, s1 = f.length * i / m_, f.length * (i + 1) / m_
-                    p = f.panel(f"{f.name}.base.{i}", s0, s1, base, levels[0], "concrete", thick + 0.1, 0 if base < 0.6 else first, out=0.04)
-                    m = f.mesh(p); m.upright([(s0, base), (s1, base), (s1, levels[0]), (s0, levels[0])], 0.04, plinth or wall); m.quad((s0, 0, levels[0]), (s1, 0, levels[0]), (s1, 0.04, levels[0]), (s0, 0.04, levels[0]), plinth or wall, (0, 0, 1))
             for k, (lo, hi) in enumerate(zip(levels, tops)):
                 if hi <= free + 0.3: continue
                 low = max(lo, free) if free > lo else lo
                 last = k == len(levels) - 1
                 for i in range(n):
                     s0, s1 = f.length * i / n, f.length * (i + 1) / n
-                    self.bay(f, k, i, s0, s1, low, hi, style(e, k, i, n, s0, s1) if low == lo else None, last, roof, coping, rooms, i == 0, i == n - 1)
+                    self.bay(f, k, i, s0, s1, low, hi, style(e, k, i, n, s0, s1) if low == lo else None, last, roof, coping, rooms, i == 0, i == n - 1, base if k == 0 and free < lo else lo if low == lo else low, plinth)
                 if band and k and low == lo:
                     for i in range(n):
                         p = next(q for q in reversed(self.kit.panels) if q.name == f"{f.name}.{k}.{i}")
@@ -116,14 +110,16 @@ class Block:
                         c = ((x0 + x1) / 2, (y0 + y1) / 2); mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
                         m.quad((*a, z - thick), (*b, z - thick), (*b, z), (*a, z), "paint#b9b0a0@0.2", (mid[0] - c[0], mid[1] - c[1], 0))
 
-    def bay(self, f, k, i, s0, s1, lo, hi, o, last, roof, coping, rooms, is_first, is_last):
+    def bay(self, f, k, i, s0, s1, lo, hi, o, last, roof, coping, rooms, is_first, is_last, foot, plinth):
         t, mid = self.thick, (s0 + s1) / 2; arch = sill = hole = None
         if o:
             c, w = o.get("at", mid), o["w"] / 2; sill = lo + o.get("sill", 0.0)
             arch = Arch(c, w, sill + o["h"] - (w if o.get("round") else 0), "round" if o.get("round") else "flat", n=o.get("n", 12)); hole = (c - w, sill, c + w, sill + o["h"])
-        p = f.panel(f"{f.name}.{k}.{i}", s0, s1, lo, hi, self.build, t, self.first + k, opening=hole)
+        p = f.panel(f"{f.name}.{k}.{i}", s0, s1, foot, hi, self.build, t, 0 if foot < 0.6 else self.first + k, opening=hole)
         m = f.mesh(p); mat = (o or {}).get("wall") or (self.wall[min(k, len(self.wall) - 1)] if isinstance(self.wall, (list, tuple)) else self.wall)
         m.pierced(s0, s1, lo, hi, 0, mat, arch, sill)
+        if lo - foot > 0.02:  # the foundation is part of the lowest wall, so breaking that storey brings the rest down
+            under = plinth or mat; m.sweep([(0.04, foot), (0.04, lo), (0, lo)], s0, s1, under, f.mitre0 if is_first else 0, f.mitre1 if is_last else 0)
         e0, e1 = (t if is_first and f.mitre0 > 0 else 0), (t if is_last and f.mitre1 > 0 else 0)
         top_in = roof if last else hi
         back = f.mesh(p, not last)  # the room side; the top storey's also closes the parapet

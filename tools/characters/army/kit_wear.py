@@ -200,7 +200,7 @@ def helmet_sallet(p):
 @part
 def helmet_crown(p):
     # A war crown: a hinged gold circlet with leaves, over the bare head.
-    W, F, B = 0.094, 0.127, 0.122
+    W, F, B = 0.1, 0.133, 0.129
     band = thick(head_shell([(1.694, W, F, B), (1.71, W * 1.006, F * 1.006, B * 1.006), (1.724, W * 0.995, F * 0.995, B * 0.995)], 48, **BRASS), 0.003)
     chunks = [band] + [tube(rim_loop(y, W * 1.01, F * 1.01, B * 1.01, 48), 0.0028, 6, closed=True, **BRASS) for y in (1.695, 1.723)]
     for i in range(12):
@@ -615,7 +615,7 @@ def body_plate(p):
         c.w = rigid(len(c.v), "pelvis") * 0.3 + rigid(len(c.v), "thigh" + S) * 0.7; p.add(c)
         p.add(rivet(P[0][4] + [0, 0.006, -0.002], (0, 0, -1), 0.006, mat="brass", slot="gold").bind("pelvis"))
     p.add(gorget())
-    belt(p, 0.985, 0.062, 0.017, tongue=False)
+    belt(p, 1.032, 0.048, 0.017, tongue=False)  # sits where a surcoat's own belt covers it
 
 
 def relax_grid(z, rounds=2):

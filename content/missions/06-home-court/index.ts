@@ -2,11 +2,14 @@ import type { Action, Mission, MissionContext, Objective } from '../../../src/si
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, building, gates, scoreboard, start, westSeats } from './places.ts';
 import { lines } from './lines.ts';
-import { guarded, mark, since } from './host.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { mark, since } from './host.ts';
 
 type Side = keyof typeof gates;
 const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
 const held = { NW: 'coach', SW: 'nurse', NE: 'janitor', SE: 'student' } as const;
+/** Two more in every pen. They run for the foot of the east stand when it opens and stay with the party after that. */
+const others = sides.flatMap((s, i) => [0, 1].map((k) => ({ id: s + k, pen: s, at: [areas[('cell' + s) as 'cellNW'].center[0] - 0.8 + k * 1.6, areas.cellNW.center[1], areas[('cell' + s) as 'cellNW'].center[2] + 0.9 - k * 0.5] as Vec3, to: [areas.shelter.center[0] + (i % 2) * 0.9, areas.shelter.center[1], areas.shelter.center[2] - 3 + i * 1.7 + k * 0.8] as Vec3 })));
 const opened = (c: MissionContext) => sides.filter((s) => c.used('cell/' + s)).length;
 /** Each pen answers with a different fight, so the order is a decision. */
 const answer: Record<Side, Action[]> = {
@@ -15,10 +18,10 @@ const answer: Record<Side, Action[]> = {
   NE: [men('aisleNE', 'climber', 2)],
   SE: [men('footSE', 'levy', 5), men('lobby', 'surgeon')],
 };
-const upstairs = (c: MissionContext) => ['aisleNW', 'aisleSW', 'aisleNE', 'aisleSE'].some((a) => c.inside(a));
+const upstairs = (c: MissionContext) => ['viewNW', 'viewSW', 'viewNE', 'viewSE'].some((a) => c.inside(a));
 
 const climb = (id: string, begin: Action[]): Objective => ({
-  id, kind: 'script', area: id === 'Cross the lobby' ? 'aisleNE' : 'aisleSW', next: 'Watch the roll call', start: begin,
+  id, kind: 'script', area: id === 'Cross the lobby' ? 'viewNE' : 'viewSW', next: 'Watch the roll call', start: begin,
   update(c) { if (upstairs(c)) c.act({ goto: 'Watch the roll call' }); },
 });
 
@@ -33,24 +36,27 @@ export default {
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true } },
     { spawn: { at: 'yard', unit: 'levy', count: 320, yaw: -Math.PI / 2, pose: 'guard', group: 'host', fixed: true } },
     ...sides.map((s): Action => ({ person: held[s], kind: s === 'SW' ? 'wounded' : 'prisoner', at: ('cell' + s) as keyof typeof areas, hideAt: 'lockers' })),
+    ...others.map((o): Action => ({ person: o.id, kind: 'prisoner', at: o.at, hideAt: o.to })),
     ...sides.map((s) => enable('cell/' + s, false)),
     enable('pins', false), enable('winch', false),
   ],
   props: [
     ...sides.map((s) => ({
       id: 'cell/' + s, at: 'gate' + s, via: 'use' as const, radius: 2.4,
-      actions: [{ collapse: building, panels: [gates[s]] }, { person: held[s], mode: 'hide' as const }, ...answer[s]],
+      actions: [{ collapse: building, panels: [gates[s]] }, { person: held[s], mode: 'hide' as const }, ...others.filter((o) => o.pen === s).map((o): Action => ({ person: o.id, mode: 'hide' })), ...answer[s]],
     })),
     { id: 'pins', at: 'footSW', via: 'use', radius: 3, actions: [{ collapse: building, panels: westSeats }, cue('seats/drop')] },
     { id: 'winch', at: 'display', via: 'shot', radius: 2.6, actions: [{ collapse: building, panels: [scoreboard] }, cue('board/fall')] },
   ],
-  objectives: guarded([
+  objectives: [
     {
       id: 'Get inside', kind: 'script', area: 'front',
       triggers: [
-        { enter: 'front', actions: [{ goto: 'Cross the lobby' }] },
+        { enter: 'anyDoor', actions: [{ goto: 'Cross the lobby' }] },
         { enter: 'dock', actions: [{ goto: 'Follow the bread cart' }] },
         { enter: 'passage', actions: [{ goto: 'Cut through the weights' }] },
+        // Straight onto the court, in front of everybody.
+        { enter: 'court', actions: [{ goto: 'Open the pens' }] },
       ],
     },
     climb('Cross the lobby', [{ group: 'porch', pose: 'join' }, men('stairHead', 'crossbowman', 2), men('lobby', 'levy', 4)]),
@@ -109,5 +115,5 @@ export default {
       after(6, men('footSW', 'levy', 5)), after(14, cue('host/listens')), after(22, { group: 'host', pose: 'flee' }, { alert: false }, cue('host/leaves')),
     ]),
     { id: 'Walk out the front', kind: 'reach', area: 'star', start: [{ person: 'student', mode: 'follow' }, cue('front/open')], finish: [cue('front/coats')] },
-  ]),
+  ],
 } satisfies Mission;

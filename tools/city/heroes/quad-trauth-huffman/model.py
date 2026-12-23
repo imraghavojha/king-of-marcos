@@ -11,7 +11,7 @@ from halls import Hall, gable_wall, tiled  # noqa: E402
 from kit import Facade  # noqa: E402
 from roofs import giant_arch, ridge_roof  # noqa: E402
 
-TAN, STONE, RED, TRIM, WOOD = "brickTan#c4ae8c@0.25", "ashlar#d8c6a3@0.3", "brickRed#6e382f@0.3", "stucco#ddd0b2@0.3", "planks#4a2f24@0.3"
+TAN, STONE, RED, TRIM, WOOD = "brickTan#cbb792@0.25", "concrete#cfc6b2@0.3", "brickRed#8a4c3c@0.3", "stucco#ddd0b2@0.3", "planks#4a2f24@0.3"
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; Z, G = 0.6, [5.4, 10.0, 14.8]; EAVE = 19.6
 two = dict(w=2.2, h=2.3, sill=0.9, cols=2, rows=2, deep=0.2, shelf=TRIM, frame="paint#2c3a35@0.1"); shop = dict(w=2.6, h=3.2, sill=0.3, cols=3, rows=2, deep=0.3, frame="paint#2c3a35@0.1", trim=TRIM, ring=0.14)
 def style(low):
@@ -22,8 +22,6 @@ def style(low):
     return pick
 W = h.block("W", [(26.5, -23.4), (26.5, 13.5), (54.5, 13.5), (54.5, -23.4)], [Z, *G], EAVE + 0.5, [RED, TAN, TAN, TAN], -0.6, pitch=3.7, parapet=0.02, coping=None, rooftop=None, plinth=RED, band=(0.09, 0.32, TRIM), style=style(0))
 E = h.block("E", [(-55.9, -13.3), (-55.9, 14.0), (10.2, 14.0), (10.2, -13.3)], [-4.4, Z, *G], EAVE, [RED, RED, TAN, TAN, TAN], -5.6, pitch=3.7, parapet=0.02, coping=None, rooftop=None, plinth=RED, band=(0.09, 0.32, TRIM), style=lambda e, k, i, n, s0, s1: None if k == 0 and s0 < 40 and e == 3 or k == 0 and e == 1 and s0 > 28 else style(1)(e, k, i, n, s0, s1))
-for f in (*W.facades, *E.facades): 
-    pass
 tiled(kit, "roof.Wa", [(25.7, -24.2, EAVE + 0.2), (25.7, 14.3, EAVE + 0.2), (40.6, 14.3, 25.3), (40.6, -24.2, 25.3)], 6, step=(4.6, 4.2)); tiled(kit, "roof.Wb", [(55.3, -24.2, EAVE + 0.2), (55.3, 14.3, EAVE + 0.2), (40.6, 14.3, 25.3), (40.6, -24.2, 25.3)], 6, step=(4.6, 4.2))
 for f in (W.facades[1], W.facades[3]): gable_wall(kit, f, f"gable{f.name}", 0, 28.0, EAVE + 0.55, 25.1, 5, TAN, at=14.1 if f is W.facades[1] else 13.9, coping=None)
 ridge_roof(kit, "roof.E", -56.5, 10.4, -13.3, 14.0, 0, 0, EAVE, EAVE, 0.3, 23.5, 6, over=0.8, step=(4.6, 4.0)); gable_wall(kit, E.facades[0], "gableE", 0, 27.3, EAVE + 0.05, 23.3, 6, TAN, at=13.6, coping=None); gable_wall(kit, E.facades[2], "gableW", 0, 27.3, EAVE + 0.05, 23.3, 6, TAN, at=13.7, coping=None)
@@ -48,18 +46,17 @@ for j in range(3):
     kit.light((18.4, (y0 + y1) / 2, 8.6), "#ffdcae", 420, 12, "arch")
     for k, x in enumerate((13.9, 22.9)):
         for t, (a, c) in enumerate(((-1.4, 5.0), (5.0, SPRING + 0.9))):
-            q = kit.panel(f"side{k}.{j}.{t}", "wall", "limestone", (x + (-0.2 if k == 0 else 0.2), (y0 + y1) / 2, (a + c) / 2), math.pi / 2, 0, (y1 - y0, c - a, 0.4), t); n = 1 if k == 0 else -1; q.mesh((0, 0, 0)) if False else None
+            q = kit.panel(f"side{k}.{j}.{t}", "wall", "limestone", (x + (-0.2 if k == 0 else 0.2), (y0 + y1) / 2, (a + c) / 2), math.pi / 2, 0, (y1 - y0, c - a, 0.4), t); n = 1 if k == 0 else -1
             m2 = q.mesh((x, 0, 0)); m2.upright([(y0, max(a, -1.0)), (y1, max(a, -1.0)), (y1, min(c, SPRING)), (y0, min(c, SPRING))], 0, STONE if t else RED, -n); m2.box((y0 + 1.3, min(0, -n * 0.3), max(a, -1.0)), (y0 + 2.1, max(0, -n * 0.3), min(c, SPRING)), TRIM, "z-")
-kit.slab("walk.0", 13.9, -0.8, 22.9, 5.7, 0.62 - 0.3, 0.5, "slab", 0, "brickRed#8c5443@0.4", None, inside=False) if False else None
 U = h.block("U", [(10.3, -0.1), (10.3, 11.6), (26.5, 11.6), (26.5, -0.1)], [TOP, 15.7], 19.2, STONE, TOP, first=3, pitch=3.2, thick=0.6, parapet=0.4, skip={0: 99, 2: 99}, coping=TRIM, style=lambda e, k, i, n, s0, s1: {**two, "w": 1.9 if 0 < i < n - 1 else 1.0, "cols": 2 if 0 < i < n - 1 else 1, "sill": 0.8, "h": 2.0} if n > 2 else None)
 # Tower with an open lantern.
-T = h.block("T", [(1.0, 7.0), (1.0, 14.9), (8.0, 14.9), (8.0, 7.0)], [Z, *G, EAVE, 23.6], 26.2, [RED, STONE, STONE, STONE, STONE, STONE], -1.8, pitch=3.5, parapet=0.02, coping=None, rooftop="membrane#9d8d78@0.4", plinth=RED, skip={0: EAVE, 2: 1e-3 if False else 0.0, 3: EAVE}, floors=False, style=lambda e, k, i, n, s0, s1: dict(w=1.4, h=2.6, sill=0.7, cols=2, rows=3, deep=0.2, trim=TRIM) if e == 1 and k else None)
+T = h.block("T", [(1.0, 7.0), (1.0, 14.9), (8.0, 14.9), (8.0, 7.0)], [Z, *G, EAVE, 23.6], 26.2, [RED, STONE, STONE, STONE, STONE, STONE], -1.8, pitch=3.5, parapet=0.02, coping=None, rooftop="membrane#9d8d78@0.4", plinth=RED, skip={0: EAVE, 3: EAVE}, floors=False, style=lambda e, k, i, n, s0, s1: dict(w=1.4, h=2.6, sill=0.7, cols=2, rows=3, deep=0.2, trim=TRIM) if e == 1 and k else None)
 posts = []
 for x in (1.35, 3.35, 5.65, 7.65):
     for y in (7.35, 9.5, 12.4, 14.55):
         if x in (3.35, 5.65) and y in (9.5, 12.4): continue
         p = kit.panel(f"lantern.{x}.{y}", "column", "concrete", (x, y, 27.6), 0, 0, (0.5, 2.8, 0.5), 7); posts.append(p.name); p.mesh((0, 0, 0)).box((x - 0.25, y - 0.25, 26.2), (x + 0.25, y + 0.25, 29.0), STONE)
-for k, c in enumerate(((0.2, 6.2, 8.8, 6.2), (0.2, 15.7, 8.8, 15.7), (0.2, 6.2, 0.2, 15.7), (8.8, 6.2, 8.8, 15.7))): tiled(kit, f"cap.{k}", [(c[0], c[1], 28.95), (c[2], c[3], 28.95), (4.5, 10.95, 30.7)], 8, step=(9, 9), supports=None) if False else kit.slope(f"cap.{k}", [(c[0], c[1], 28.95), (c[2], c[3], 28.95), (4.5, 10.95, 30.7)], "trussTile", 8, "clayTile#b0623f@0.35", step=(9, 9), thickness=0.18)
+for k, c in enumerate(((0.2, 6.2, 8.8, 6.2), (0.2, 15.7, 8.8, 15.7), (0.2, 6.2, 0.2, 15.7), (8.8, 6.2, 8.8, 15.7))): kit.slope(f"cap.{k}", [(c[0], c[1], 28.95), (c[2], c[3], 28.95), (4.5, 10.95, 30.7)], "trussTile", 8, "clayTile#b0623f@0.35", step=(9, 9), thickness=0.18)
 # Brown timber canopies on stone posts beside the way to the arch, and the name.
 for k, x in ((0, 10.2), (1, 26.5)):
     d = 1 if k == 0 else -1; ps = []
@@ -69,7 +66,7 @@ for k, x in ((0, 10.2), (1, 26.5)):
     for j in range(32): y = -12.9 + j * 0.39; m.box((min(x, x + d * 3.6), y, 4.42), (max(x, x + d * 3.6), y + 0.09, 4.6), WOOD)
     for u in (0.3, 2.9): m.box((x + d * u - 0.1, -13.0, 4.18), (x + d * u + 0.1, -0.6, 4.42), WOOD)
 f = W.facades[0]; q = min((p for p in kit.panels if p.name.startswith("W.e0.1.") and p.kind == "wall"), key=lambda p: abs(p.center[1] + 19.5)); m = f.mesh(q)
-m.text("TRAUTH-HOFFMAN HALL", (4.6, 0.03, 6.0) if False else (4.4, 0.03, 9.35), 0.34, "steel#4a4238@0.2", 0.03, right=(1, 0, 0))
+m.text("TRAUTH-HOFFMAN HALL", (4.4, 0.03, 9.35), 0.34, "steel#4a4238@0.2", 0.03, right=(1, 0, 0))
 s.totem(6.0, -17.5, 1.3, 0.0, "TRAUTH-HOFFMAN", ("TESTING CENTER", "ADVISING"))
 kit.place("Trauth-Huffman", "Under the arch", (18.4, 5.5, 0.2), "9 wide, 11 high; the road to town starts here"); kit.place("Trauth-Huffman", "Forecourt", (18.4, -9, 1.6), "between the timber canopies")
 h.finish()

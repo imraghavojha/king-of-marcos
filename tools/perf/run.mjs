@@ -82,12 +82,17 @@ try {
     let installed = false;
     for (const id of ids) {
       const file = out + '/' + id + '-' + tier + '.json';
-      if (args.resume && await access(file).then(() => true, () => false)) continue;
+      if (args.resume && await access(file).then(() => true, () => false)) {
+        const previous = JSON.parse(await readFile(file));
+        if (!previous.errors.length && previous.rows.length === 3) continue;
+      }
       const data = JSON.parse(await readFile((args.clips ?? 'refs/perf/clips') + '/' + id + '.json'));
       if (!leave || Date.now() >= deadline) {
         await leave?.();
         leave = undefined;
         leave = await takeTurn('timing', Number(args.waitSeconds ?? 1800) * 1000);
+        // Chrome can evict the origin while all game tabs are closed in the queue.
+        installed = false;
         deadline = Date.now() + 45000;
       }
       if (!browser) browser = await chromium.launch({ channel: 'chrome', args: [
@@ -134,7 +139,7 @@ try {
         report.chrome = browser.version();
         await writeFile(file, JSON.stringify(report));
         if (report.errors.length) { failed = true; console.error(report.errors.slice(0, 3)); }
-      } catch (e) { failed = true; console.error(id, tier, e.message); }
+      } catch (e) { failed = true; installed = false; console.error(id, tier, e.message.slice(0, 1200)); }
       finally { await root.detach(); await page.close(); }
     }
   }

@@ -41,11 +41,13 @@ node --experimental-strip-types tools/city/buildings/hero.ts new old-main c21159
 # 2. Model it. Your script writes model.glb next to hero.json.
 /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 --python tools/city/heroes/old-main/model.py
 
-# 3. Compile it. Stops on errors and lists anything that disagrees with the survey.
-node --experimental-strip-types tools/city/buildings/hero.ts build old-main
+# 3. Compile it. Stops on errors, lists anything that disagrees with the survey, and puts it into the running city.
+tools/heavy.sh node --experimental-strip-types tools/city/buildings/hero.ts build old-main
 ```
 
 `new` takes several ids when one model covers several footprints. The first id keeps the building's place in the city. The others disappear. The city compiler picks up every folder that has a `model.glb`; until yours does, the ordinary generated building stands there.
+
+`build` rebuilds the tiles your hero stands in together with its mesh, checks the whole city, and swaps it in at the end, so walls and picture always match. If anything is wrong the old city stays. In a full compile an unfinished hero is left out with a message, and the ordinary building stands there. Do not write `.mesh` or `.panels` files into `assets/built/city/buildings` yourself.
 
 You own `tools/city/heroes/<slug>/`. Commit the script, `hero.json` and `model.glb`.
 

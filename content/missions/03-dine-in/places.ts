@@ -1,3 +1,4 @@
+import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
@@ -34,11 +35,13 @@ export const areas = {
   stack: mark(-3.5, -1.4, 1, 1.55),
   band: mark(-2.6, -1.6, 1, 0.74),
   // The stack tips into the aisle, across the path from the front door.
-  spill: mark(-1.38,-1.67,2.15),
-  bait: mark(-1.46,-1.5,0.6),
-  hoist: mark(-4.95,5.75,1.1,1.04),
-  beneath: mark(1.18,5.18,2.55),
-  barricade: mark(1.05,0.9,1.1),
+  spill: mark(-1.38, -1.67, 2.15),
+  bait: mark(-1.46, -1.5, 0.6),
+  hoist: mark(-4.95, 5.75, 1.1, 1.04),
+  beneath: mark(1.18, 5.18, 2.55),
+  rackBait: mark(2.18, 5.85, 0.5),
+  barricade: mark(-2.3, 0.71, 1.1),
+  guard: mark(1.05, 0.9, 1),
   pass: mark(0, 2),
   ice: mark(-4.95, 5.9, 1.2, 0.8),
   cooler: mark(-4.95, 7.65, 1.1),
@@ -75,5 +78,38 @@ export const areas = {
 export const ladders = [{ foot: areas.hatch.center, height: 3.85 }];
 export const coldLine = { collapse: 1965, panels: [174, 249] };
 export const serviceBreach = { collapse: 1965, panels: [172, 173, 204, 214, 215] };
-export const cases = { collapse: 1965, panels: [224] };
+// The falling stock takes the throne, the nearest table and the
+// aisle-side seat with it. Leaving that seat traps the boss on its back.
+export const cases = { collapse: 1965, panels: [224, 74, 11, 22] };
 export const rack = { collapse: 1965, panels: [75] };
+
+// The loaded trolley closes the grill side of the service pass. It is
+// visible at supper, so players can learn the open gap on the way out.
+// Its stock falls with the cases on the return trip.
+const [x, y, z] = areas.barricade.center;
+export const stock: CompiledBuilding = {
+  id: 30001,
+  name: 'Pantry trolley',
+  hero: false,
+  enterable: false,
+  min: [x - 1, y - 0.1, z - 1],
+  max: [x + 1, y + 2.6, z + 1],
+  panels: [
+    {
+      kind: 'partition',
+      surface: 'wood',
+      build: 'woodPost',
+      storey: 0,
+      center: [x, y + 1.11, z],
+      half: [0.46, 1.11, 0.67],
+      yaw,
+      pitch: 0,
+      health: 3000,
+      mass: 150,
+      supports: [],
+      need: 0,
+      outline: null,
+      opening: null,
+    },
+  ],
+};

@@ -105,7 +105,7 @@ class Club(Block):
 
     def roof(self):
         self.hip("ra", -15.5, -18.6, -1.3, 10.1)
-        self.hip("rb", -15.5, -3.9, 17.4, 10.1)
+        self.hip("rb", -15.5, -3.9, 17.4, 10.1, pitch=0.71)
         self.hip("rc", 9.0, -8.0, 17.45, 6.0)
         self.hip("rd", 10.5, 3.9, 20.35, 13.55)
         self.hip("re", -9.05, 6.0, -1.15, 13.7)
@@ -138,7 +138,7 @@ class Club(Block):
     def put(self, name, piece, x, y, turn=0.0, solid=None, **k):
         rooms.put(self, name, piece, x, y, 0, turn, solid, **k)
 
-    def down(self, x, y, candela=1100, radius=6.0, colour=0xfff1dc):
+    def down(self, x, y, candela=1500, radius=6.0, colour=0xfff1dc):
         over = next(r[5] for r in self.rects if r[1] <= x <= r[3] and r[2] <= y <= r[4])
         m = M()
         m.rod((x, y, CEILING - 0.02), (x, y, CEILING), 0.11, "paint#f4efe2", 10, 0.13)
@@ -384,7 +384,7 @@ def pool_deck(b):
         w = (d - a) / 2
         m.box((-w, -L / 2, -0.1), (w, L / 2, 0.1), BLUE)
         # Low side towards -y
-        b.panel(f"beach{i}", m, ((a + d) / 2, beach + 2.6, -0.62), math.pi, "floor", "slab", 0, [2 * w, L, 0.2], tilt=math.atan2(1.2, 5.2))
+        b.panel(f"beach{i}", m, ((a + d) / 2, beach + 2.6, -0.73), math.pi, "floor", "slab", 0, [2 * w, L, 0.2], tilt=math.atan2(1.2, 5.2))
     ix, iy = world(b, [ISLAND])[0]
     m = M().place(ix, iy, -1.2)
     m.rod((0, 0, 0), (0, 0, 0.98), 1.95, "tileFloor#e6e8e0@0.05", 24)

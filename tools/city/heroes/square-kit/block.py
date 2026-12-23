@@ -254,7 +254,7 @@ class Block(Square):
         if not glass:                    # square.mjs draws this one, clear enough to see the shop through
             for a, b in ((zb + f, zt), (zt + .07, H - f)) if transom else ((zb + f, zt),):
                 self.panes.append({"panel": p.name, "position": self.world(*(t @ (0, 0, (a + b) / 2))), "turn": round(self.info["yaw"] + w.rotation_euler[2], 4), "size": [round(2 * (W - f), 3), round(b - a, 3)]})
-            self.show(w, x0, x1, z0 + bulk)
+            self.show(w, x0, x1, w.location[2] + z0 + bulk)
         return p
 
     def show(self, w, x0, x1, z):

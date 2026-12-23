@@ -87,7 +87,7 @@ function search(w: World, from: Vec3, to: Vec3, tolerance: number): Vec3[] {
 export function navigator(w: World) {
   const previous: string[] = [];
   const routes = new Map<string, Vec3[]>();
-  const trackers = new Map<string, { last: Vec3; idle: number; tries: number }>();
+  const trackers = new Map<string, { last: Vec3; idle: number; tries: number; separate: number }>();
   return (p: Vec3, end: Vec3, id: string, who: number, tolerance = 1.15) => {
     const key = [id, who, ...end].join('/');
     if (previous[who] !== key) {
@@ -95,14 +95,18 @@ export function navigator(w: World) {
       trackers.delete(previous[who]);
       previous[who] = key;
     }
-    if (!trackers.has(key)) trackers.set(key, { last: [...p], idle: 0, tries: 0 });
+    if (!trackers.has(key)) trackers.set(key, { last: [...p], idle: 0, tries: 0, separate: 0 });
     const t = trackers.get(key)!;
     if (Math.hypot(t.last[0] - p[0], t.last[1] - p[1], t.last[2] - p[2]) < 0.02) t.idle++;
     else {
       t.idle = 0;
       t.last = [...p];
     }
-    if (!routes.has(key) || (t.idle === 15 && t.tries < 3)) {
+    // A fall through an open stair or a shove off a ramp can leave
+    // a perfectly good path on a floor we are no longer standing on.
+    const first = routes.get(key)?.[0];
+    t.separate = first && Math.abs(first[1] - p[1]) > 2.5 ? t.separate + 1 : 0;
+    if (!routes.has(key) || (t.idle === 15 && t.tries < 3) || (t.separate === 21 && t.tries < 4)) {
       routes.set(key, search(w, [...p], end, tolerance));
       t.tries++;
     }

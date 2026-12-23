@@ -26,7 +26,11 @@ export const HELD = [
   'scythe', 'flail', 'pitchfork', 'hook', 'net', 'falcon', 'siphon', 'grapple', 'horn', 'censer', 'longsword', 'mirrorLamp', 'surgeonSaw', 'gun', 'dagger',
 ] as const;
 /** Things on the back or slung from the shoulder. */
-export const PACKS = ['none', 'quiver', 'pavise', 'tank', 'rope', 'ladder', 'bedroll', 'drum', 'potSack', 'lootSack', 'surgeonBag', 'netBag', 'backBanner', 'lanternPole'] as const;
+export const PACKS = [
+  'none', 'quiver', 'pavise', 'tank', 'rope', 'ladder', 'bedroll', 'drum', 'potSack', 'lootSack', 'surgeonBag', 'netBag', 'backBanner', 'lanternPole',
+  // What only one commander carries or wears.
+  'quartermaster', 'champion', 'championFoot', 'herald', 'archivist', 'king', 'pilgrimCaptain', 'boarCaptain', 'orsolaCaptain', 'guildCaptain', 'lanternCaptain',
+] as const;
 export const HAIRSTYLES = ['bald', 'tonsure', 'cropped', 'short', 'long', 'receding'] as const;
 export const BEARDS = ['none', 'stubble', 'moustache', 'short', 'full', 'long'] as const;
 /** The first five are the mission bosses, the rest lead the contingents. */
@@ -148,6 +152,9 @@ export const isTwoHanded = (held: Held): boolean => TWO_HANDED.has(held);
 export function packLook(stage: number, house: number, individual: number): number {
   return ((stage & 3) << 14) | ((house & 15) << 10) | (individual & 1023);
 }
+
+/** The seed for a commander. `onFoot` is for the two who ride: the same person once the horse is gone. */
+export const bossLook = (stage: number, boss: Boss, onFoot = false): number => packLook(stage, 0, BOSSES.indexOf(boss) + (onFoot ? BOSSES.length : 0));
 
 /** Improvised kit appears over the campaign: 0 to Jan 1, 1 to Jan 5, 2 to Jan 9, 3 after that. `day` counts from Dec 29 = 0. */
 export const stageForDay = (day: number): number => (day < 4 ? 0 : day < 8 ? 1 : day < 12 ? 2 : 3);
@@ -353,16 +360,21 @@ const METAL_HATS = new Set<Helmet>(['kettle', 'sallet', 'nasal', 'openBascinet',
 
 type BossKit = Partial<Look> & { house: House; contingent: Contingent };
 const arms = (field: number, second: number, charge: number, division: Division, name: Charge): House => ({ field, second, charge, division, device: name });
+/** Skin and hair of the ten commanders, matched to their heads. */
+const BOSS_COLOURS: Record<Boss, readonly [skin: number, hair: number]> = {
+  quartermaster: [0xcf9d7c, 0x7d6a58], champion: [0xd2a183, 0x8f6b41], herald: [0xcf9d7c, 0x2a1c13], archivist: [0xd9ab8e, 0xa8a297], king: [0xcf9d7c, 0x8b8378],
+  pilgrimCaptain: [0xc08a66, 0x9a958c], boarCaptain: [0xc99473, 0x7a3b1e], orsolaCaptain: [0xd9ab8e, 0x6b4a2c], guildCaptain: [0x6a4631, 0x3a3431], lanternCaptain: [0xb67f5b, 0x15110e],
+};
 const BOSS_KITS: Record<Boss, BossKit> = {
   quartermaster: { contingent: 'household', helmet: 'cap', body: 'coatOfPlates', over: 'apron', arms: 'mail', hands: 'leather', legs: 'wrapped', feet: 'boots', held: 'cleaver', height: 1.06, girth: 1.3, age: 0.65, hairstyle: 'receding', beard: 'full', pouches: 3, posture: 0.3, house: arms(RUSSET, WHITE, GOLD, 'chief', 'lantern') },
   champion: { contingent: 'orsola', helmet: 'great', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', shield: 'heater', held: 'lance', height: 1.09, girth: 1.1, age: 0.3, hairstyle: 'cropped', beard: 'stubble', scar: 2, posture: 1, sidearm: 'sword', house: arms(WHITE, BLACK, RED, 'quarterly', 'stagHead') },
   herald: { contingent: 'household', helmet: 'cap', body: 'gambeson', over: 'tabard', arms: 'padded', hands: 'leather', legs: 'hose', feet: 'boots', held: 'staff', cloak: true, height: 1.02, girth: 0.9, age: 0.4, hairstyle: 'long', beard: 'moustache', posture: 1, house: arms(GOLD, RED, RED, 'quarterly', 'sunOverWater') },
   archivist: { contingent: 'lantern', helmet: 'hood', body: 'robe', over: 'scapular', arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'shoes', held: 'mirrorLamp', height: 1.05, girth: 0.86, age: 0.95, hairstyle: 'tonsure', beard: 'long', posture: -0.6, beltLamp: true, house: arms(BLACK, BLACK, WHITE, 'plain', 'wingedKey') },
-  king: { contingent: 'household', helmet: 'crown', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', held: 'greatsword', cloak: true, height: 1.04, girth: 1.03, age: 0.7, hairstyle: 'long', beard: 'short', posture: 0.3, sidearm: 'knife', house: arms(WHITE, GOLD, GOLD, 'bordure', 'antlerCrown') },
-  pilgrimCaptain: { contingent: 'pilgrims', helmet: 'pilgrimHat', body: 'robe', over: 'scapular', arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'barefoot', held: 'staff', height: 0.97, girth: 0.92, age: 0.8, hairstyle: 'long', beard: 'none', posture: 0.4, house: arms(UNDYED, MADDER, RUSSET, 'chief', 'threeDrops') },
+  king: { contingent: 'household', helmet: 'crown', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', held: 'greatsword', cloak: true, height: 1.04, girth: 1.03, age: 0.7, hairstyle: 'receding', beard: 'short', posture: 0.3, sidearm: 'knife', house: arms(WHITE, GOLD, GOLD, 'bordure', 'antlerCrown') },
+  pilgrimCaptain: { contingent: 'pilgrims', helmet: 'none', body: 'robe', over: 'scapular', arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'barefoot', held: 'staff', height: 0.97, girth: 0.92, age: 0.8, hairstyle: 'long', beard: 'none', posture: 0.4, house: arms(UNDYED, MADDER, RUSSET, 'chief', 'threeDrops') },
   boarCaptain: { contingent: 'redBoar', helmet: 'sallet', body: 'coatOfPlates', over: 'none', arms: 'plate', hands: 'gauntlet', legs: 'wrapped', feet: 'boots', held: 'axe', shield: 'none', height: 1.05, girth: 1.14, age: 0.45, hairstyle: 'bald', beard: 'moustache', scar: 1, posture: 0.4, sidearm: 'sword', house: arms(RED, BLACK, OCHRE, 'pale', 'boar') },
   orsolaCaptain: { contingent: 'orsola', helmet: 'openBascinet', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', held: 'sword', shield: 'heater', cloak: true, height: 1, girth: 0.95, age: 0.4, hairstyle: 'cropped', beard: 'none', posture: 1, sidearm: 'knife', house: arms(BLUE, WHITE, WHITE, 'chevron', 'heron') },
-  guildCaptain: { contingent: 'guild', helmet: 'leatherHood', body: 'gambeson', over: 'apron', arms: 'mail', hands: 'leather', legs: 'wrapped', feet: 'boots', held: 'mallet', height: 0.96, girth: 1.15, age: 0.6, hairstyle: 'cropped', beard: 'long', posture: 0.1, pack: 'rope', pouches: 3, scar: 3, house: arms(OCHRE, OLIVE, BLACK, 'fess', 'tower') },
+  guildCaptain: { contingent: 'guild', helmet: 'leatherHood', body: 'gambeson', over: 'apron', arms: 'mail', hands: 'leather', legs: 'wrapped', feet: 'boots', held: 'mallet', height: 0.96, girth: 1.15, age: 0.6, hairstyle: 'cropped', beard: 'long', posture: 0.1, pouches: 3, scar: 3, house: arms(OCHRE, OLIVE, BLACK, 'fess', 'tower') },
   lanternCaptain: { contingent: 'lantern', helmet: 'hood', body: 'mail', over: 'scapular', arms: 'mail', hands: 'leather', legs: 'mail', feet: 'boots', held: 'longsword', cloak: true, height: 1.07, girth: 0.97, age: 0.5, hairstyle: 'bald', beard: 'short', posture: 0.9, beltLamp: true, house: arms(INDIGO, INDIGO, GOLD, 'plain', 'lantern') },
 };
 
@@ -452,7 +464,7 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     hands: pick(kit.hands, r(9)),
     feet: legs === 'plate' ? 'sabatons' : (rank || name === 'penitent') && r(52) < habit.barefoot ? 'barefoot' : name === 'penitent' && r(10) < 0.7 ? 'barefoot' : r(10) < (name === 'levy' ? 0.35 : 0.8) ? 'boots' : 'shoes',
     sidearm: r(11) < (kit.sidearm ?? 0) ? (held !== 'sword' && held !== 'longsword' && r(12) < 0.45 ? 'sword' : 'knife') : 'none',
-    pack, pouches: Math.floor(r(13) * 3), beltLamp: r(53) < habit.lamp,
+    pack, pouches: name === 'surgeon' ? 1 : Math.floor(r(13) * 3), beltLamp: r(53) < habit.lamp,
     limp: r(54) < 0.08 + clamp01(rough) * 0.12 ? 0.3 + r(55) * 0.7 : 0,
     posture: Math.max(-1, Math.min(1, (kit.posture ?? 0) + (r(56) - 0.5) * 0.7 - age * 0.35)),
     height: 1 + (r(14) + r(15) - 1) * 0.075 + tall + (name === 'knight' ? 0.015 : 0),
@@ -465,7 +477,8 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     hair: blend(from(HAIRS, skinTone > 1.8 ? r(27) * 0.34 : r(27)), 0x9a958c, grey),
     cloth: over === 'hoodie' ? from(HOODIES, r(28)) : from(LINENS, r(28)),
     under: from(WOOLS[house.contingent], r(29)),
-    leather: from(LEATHERS, r(30)),
+    // A surgeon works in canvas, not hide, and it shows.
+    leather: name === 'surgeon' ? 0xb3a68c : from(LEATHERS, r(30)),
     dirt: clamp01(0.25 + r(31) * 0.4 + rough + stage * 0.07),
     wear: clamp01(0.2 + r(32) * 0.5 + rough * 0.7 + stage * 0.08),
     rust: clamp01(r(33) * r(34) * 0.8 + rough * 0.4 + stage * 0.05),
@@ -480,9 +493,16 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     Object.assign(look, {
       crest: 'none', shield: 'none', pads: false, cloak: false, sidearm: 'none', pack: 'none', pouches: 0, beltLamp: false, limp: 0, scar: 0, dirt: 0.25, wear: 0.3, rust: 0.05, tear: 0.05,
     }, BOSS_KITS[boss], { boss, head: HEADS + index });
-    look.hair = blend(from(HAIRS, ((index * 5) % 6) / 6), 0x9a958c, clamp01((look.age - 0.45) * 2));
-    look.skin = from(SKINS, ((index * 3) % 7) / 7);
-    if (boss === 'champion' || boss === 'orsolaCaptain') look.mount = { coat: boss === 'champion' ? 0x1c1613 : 0x8a8379, barding: boss === 'champion' ? 'plate' : 'cloth' };
+    const [skin, hair] = BOSS_COLOURS[boss];
+    look.skin = skin;
+    look.hair = hair;
+    look.under = WOOLS[look.contingent][index % WOOLS[look.contingent].length];
+    look.leather = LEATHERS[(index * 3) % LEATHERS.length];
+    if (look.pack === 'none') look.pack = boss;
+    // The Champion and the captain of Saint Orsola ride. Ten added to the index is the same person after losing the horse.
+    const rides = boss === 'champion' || boss === 'orsolaCaptain', onFoot = (seed & 1023) >= BOSSES.length;
+    if (rides && !onFoot) look.mount = { coat: boss === 'champion' ? 0x1c1613 : 0x8a8379, barding: boss === 'champion' ? 'plate' : 'cloth' };
+    if (boss === 'champion' && onFoot) Object.assign(look, { helmet: 'coif', held: 'greatsword', shield: 'none', pack: 'championFoot', dirt: 0.75, wear: 0.6, tear: 0.5 });
     look.aventail = look.helmet === 'great' || look.helmet === 'openBascinet' || look.helmet === 'sallet';
   }
   look.faceVisible = !COVERED.has(look.helmet);

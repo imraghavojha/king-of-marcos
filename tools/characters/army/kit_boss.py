@@ -59,7 +59,7 @@ def fur_stole(p, width, y=1.46, slot="under", spots=False, front=0.95):
 
 
 @part
-def boss_quartermaster(p):
+def pack_quartermaster(p):
     fur_stole(p, 0.05, front=0.86)
     c = chest_curve(1.40, 0.16, 46, 0.085); body(p, *chain(c, 0.02, 0.0042, **BRASS)); m = c[8]; body(p, revolve([(0.001, 0.008), (0.03, 0.007), (0.036, 0.0), (0.03, -0.003)], 18, **BRASS).move(rot=frame((0, 0, -1))).move(m + [0, -0.035, -0.012]))
     # Ledger on a chain, with a roll of till receipts trailing out of it.
@@ -78,22 +78,37 @@ def antler(s, base, scale=1.0, slot="white"):
     return out
 
 
-@part
-def boss_champion(p):
+def besagews(p):
     for s in (1, -1):
-        on(p, "head", *antler(s, np.array([s * 0.062, 1.795, -0.045]), 1.05), revolve([(0.032, 0), (0.03, 0.014), (0.022, 0.018)], 14, **BRASS).move(rot=frame((s * 0.7, 0.8, 0))).move((s * 0.06, 1.792, -0.045)))
         # Besagews shaped as small shields over the armpits.
         on(p, "chest", revolve([(0.001, 0.02), (0.012, 0.016), (0.05, 0.01), (0.062, 0.0)], 20, **STEEL).move(rot=frame((s * 0.25, 0, -1))).move((s * 0.155, 1.375, -0.175)), ring((s * 0.155, 1.375, -0.178), 0.058, (s * 0.25, 0, -1), 0.004, 20, **BRASS))
+    on(p, "chest", box((0.03, 0.022, 0.1), 0.004, **STEEL).move((0.105, 1.31, -0.235)), tube([(0.105, 1.31, -0.285), (0.13, 1.325, -0.29)], 0.007, 6, **STEEL))
+
+
+@part
+def pack_champion(p):
+    for s in (1, -1):
+        on(p, "head", *antler(s, np.array([s * 0.062, 1.795, -0.045]), 1.05), revolve([(0.032, 0), (0.03, 0.014), (0.022, 0.018)], 14, **BRASS).move(rot=frame((s * 0.7, 0.8, 0))).move((s * 0.06, 1.792, -0.045)))
     # Torn mantling behind the helm.
     rows = []; g = np.random.default_rng(2)
     for t in np.linspace(0, 1, 16):
         w = 0.085 + 0.12 * t; rows.append([(x * w * (1 + 0.1 * np.sin(t * 9 + x * 5)), 1.80 - 0.42 * t - 0.06 * t * (abs(np.sin(x * 7 + 1))), 0.065 + 0.1 * np.sin(t * 2.2) + 0.025 * np.sin(x * 9 + t * 3)) for x in np.linspace(-1, 1, 21)])
     c = thick(outward(grid(rows, mat="linen", slot="field", sharp=80), (0, 1.6, -0.1)), 0.003); t = smooth(1.62, 1.45, c.v[:, 1])[:, None]; c.w = rigid(len(c.v), "head") * (1 - t) + rigid(len(c.v), "loose") * t; p.add(c)
-    on(p, "chest", box((0.03, 0.022, 0.1), 0.004, **STEEL).move((0.105, 1.31, -0.235)), tube([(0.105, 1.31, -0.285), (0.13, 1.325, -0.29)], 0.007, 6, **STEEL))
+    besagews(p)
 
 
 @part
-def boss_herald(p):
+def pack_championFoot(p):
+    # The same man unhorsed: helm gone, the torn mantling knotted round his neck, one antler still in his belt.
+    besagews(p); rows = []
+    for t in np.linspace(0, 1, 12):
+        rows.append([(np.sin(a) * (0.115 + 0.05 * t + 0.012 * np.sin(a * 7 + t * 4)), 1.515 - 0.05 * t - 0.028 * np.sin(t * 9 + a * 2) * t, -0.035 - np.cos(a) * (0.105 + 0.055 * t)) for a in np.linspace(0, 2 * np.pi, 32, endpoint=False)])
+    c = outward(grid(rows, close=True, mat="linen", slot="field", sharp=80), (0, 1.48, -0.03)); body(p, thick(c, 0.004)); tail = thick(outward(grid([[(0.05 + x * (0.05 + 0.05 * t), 1.47 - 0.42 * t, -0.2 - 0.02 * np.sin(t * 6 + x * 2)) for x in np.linspace(-1, 1, 7)] for t in np.linspace(0, 1, 12)], mat="linen", slot="field", sharp=80), (0, 1.3, 0)), 0.003); body(p, tail)
+    q = [c.move(rot=rot((0, 0, 1), -128)).move((-0.17, 1.03, -0.08)) for c in antler(1, np.zeros(3), 0.8)]; on(p, "pelvis", *q)
+
+
+@part
+def pack_herald(p):
     # Tabard sleeves painted with the king's arms, stiff as playing cards.
     for S, s in (("R", 1), ("L", -1)):
         a, b = J["upperarm" + S], J["forearm" + S]; d = unit(b - a); out = np.array([s * 0.75, 0.62, 0.0]); out = unit(out - d * (out @ d)); f = np.cross(d, out); rows = [[a - d * 0.05 + d * (0.36 * t) + out * (0.095 + 0.02 * t - 0.055 * x * x) + f * x * (0.13 + 0.04 * t) for x in np.linspace(-1, 1, 11)] for t in np.linspace(0, 1, 11)]
@@ -107,7 +122,7 @@ def boss_herald(p):
 
 
 @part
-def boss_archivist(p):
+def pack_archivist(p):
     # A pedlar's frame of chained books, two candles burning on top of it.
     at = BACK(1.18, 0.11); g = np.random.default_rng(8); fr = [tube([at + [s * 0.17, -0.34, 0], at + [s * 0.17, 0.46, 0.0]], 0.012, 6, **WOOD) for s in (1, -1)] + [box((0.36, 0.014, 0.17), 0.003, **WOOD).move(at + [0, y, 0.08]) for y in (-0.33, -0.05, 0.22)]; on(p, "chest", *fr)
     for y0 in (-0.32, -0.04):
@@ -127,7 +142,7 @@ def boss_archivist(p):
 
 
 @part
-def boss_king(p):
+def pack_king(p):
     # Ermine on the shoulders, gilt on the plate.
     c = neck_cape("fur", "white", 0.21, 0.045, stiff=8, grow=0.03, heavy=0.5); keep = c.v[:, 1] < 1.515; f = [q for q in c.f if keep[q].all()]; use = np.unique(np.array(f)); at = np.full(len(c.v), -1); at[use] = np.arange(len(use)); c = Chunk(c.v[use], [[int(at[i]) for i in q] for q in f], c.uv[use], "fur", "white", "none", c.w[use], 80); c = thick(soft(c, 0.004), 0.012); p.add(c)
     n = weld_normals(c); g = np.random.default_rng(4); pick_ = g.choice(len(use), 46, replace=False)
@@ -142,7 +157,7 @@ def boss_king(p):
 
 
 @part
-def boss_pilgrimCaptain(p):
+def pack_pilgrimCaptain(p):
     # She carries the shoes of everyone who died on the way.
     c = neck_cape("wool", "cloth", 0.27, 0.05, stiff=4, grow=0.09); c.v = np.where((c.v[:, 1] > 1.5)[:, None], c.v * [1, 1, 1] + (c.v - [0, 1.5, -0.05]) * [0.14, 0, 0.14], c.v); p.add(c)
     g = np.random.default_rng(12); y = BACK(1.42, 0.12); bar = tube([y + [-0.36, 0.02, 0.02], y + [0, 0.05, 0], y + [0.36, 0.02, 0.02]], 0.016, 8, **WOOD); on(p, "chest", bar)
@@ -158,7 +173,7 @@ def boss_pilgrimCaptain(p):
 
 
 @part
-def boss_boarCaptain(p):
+def pack_boarCaptain(p):
     # The boar he killed: its head rides on his right shoulder and its hide hangs down his back.
     hide = []
     for t in np.linspace(0, 1, 18):
@@ -181,7 +196,7 @@ def boss_boarCaptain(p):
 
 
 @part
-def boss_orsolaCaptain(p):
+def pack_orsolaCaptain(p):
     # Heron wings on the helmet, a blue sash, gilt spurs.
     for s in (1, -1):
         for i in range(7):
@@ -195,7 +210,7 @@ def boss_orsolaCaptain(p):
 
 
 @part
-def boss_guildCaptain(p):
+def pack_guildCaptain(p):
     # An articulated iron brace of his own making on the right arm, and a site foreman's hard hat over the leather.
     a, e, w = J["upperarmR"], J["forearmR"], J["handR"]; ax = unit(np.cross(unit(e - a), unit(w - e)))
     for s in (1, -1):
@@ -216,7 +231,7 @@ def boss_guildCaptain(p):
 
 
 @part
-def boss_lanternCaptain(p):
+def pack_lanternCaptain(p):
     # An iron halo of seven lamps on a frame behind his head. At night it is all you see of him.
     c0 = np.array([0, 1.74, 0.13]); R = 0.29; on(p, "chest", tube([BACK(1.2, 0.07, 0.05), BACK(1.4, 0.08, 0.03), c0 + [0.02, -0.29, 0]], 0.011, 6, **IRON), tube([BACK(1.2, 0.07, -0.05), BACK(1.4, 0.08, -0.03), c0 + [-0.02, -0.29, 0]], 0.011, 6, **IRON), ring(c0, R, (0, 0, 1), 0.0085, 40, **IRON), ring(c0, R * 0.86, (0, 0, 1), 0.0035, 40, **BRASS))
     for i in range(7):

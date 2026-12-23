@@ -1,3 +1,4 @@
+import { blastParked, strikeParked } from './parked-combat.ts';
 import { withdrawReserves } from './roles.ts';
 import { UNITS, WEAPONS } from '../shared/constants.ts';
 import { eyeHeight } from '../shared/movement.ts';
@@ -206,7 +207,14 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
       w.range - start,
       ignore,
     );
-    let nearest = Math.min(start + world.distance, ground),
+    const car = world.lot?.ray(
+      o[0] + d[0] * start,
+      o[1] + d[1] * start,
+      o[2] + d[2] * start,
+      ...d,
+      Math.min(world.distance, ground - start),
+    );
+    let nearest = car ? start + world.lot!.distance : Math.min(start + world.distance, ground),
       id = -1,
       side = 0,
       part: Part = 'torso';
@@ -220,7 +228,9 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
       const off = (x * d[2] - z * d[0]) / horizontal,
         r = Math.abs(off),
         dog = v.unit[i] === U.dog;
-      const h = o[1] + t * d[1] - (past ? g.past[1] : v.y[i]),
+      const h =
+          (o[1] + t * d[1] - (past ? g.past[1] : v.y[i])) *
+          (v.anim[i] === anim.kneel && a.carUntil[i] > g.s.time ? 1.6 : 1),
         engine = v.engine[i];
       if (engine ? r > 1.25 || h < 0 || h > (engine === 4 ? 5 : 2.3) : r > 0.41 || h < 0 || h > (dog ? 0.83 : 1.88))
         continue;
@@ -328,6 +338,17 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
       );
       pen = remaining - 1;
       scale *= 0.75;
+    } else if (car) {
+      strikeParked(g, car, base * 0.25);
+      g.events.push({
+        type: 'impact',
+        position: point,
+        normal: [...world.lot!.normal],
+        surface: 'metal',
+        energy: base,
+        seed: g.random(),
+      });
+      return;
     } else if (nearest === ground) {
       const surface = world.ground?.surfaceAt(point[0], point[2], 'terrain') ?? 'dirt';
       g.events.push({ type: 'impact', position: point, normal: [0, 1, 0], surface, energy: base, seed: g.random() });
@@ -410,7 +431,7 @@ export function ignite(g: Game, p: Vec3, r = 2) {
   if (g.s.fires.length >= 64 || g.s.fires.some((f) => dist(f.position, p) < 1)) return;
   g.s.fires.push({ position: p, radius: r, ticks: 220 });
 }
-export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, enemy = false) {
+export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, enemy = false, source = -1) {
   const [x, y, z] = o,
     s = g.s,
     a = s.army,
@@ -423,6 +444,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       s.smoke.splice(j, 1);
       counter(s, 'smokeCleared');
     }
+  if (W.lot) blastParked(g, o, r, damage, kind === 'firePot', source);
   if (kind === 'firePot' || kind === 'firework' || kind === 'propane') ignite(g, o, r * 0.7);
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0) continue;
@@ -430,26 +452,31 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       dy = v.y[i] + 1 - y,
       dz = v.z[i] - z,
       d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (d >= r || W.covered(x, y, z, v.x[i], v.y[i] + 1, v.z[i])) continue;
+    if (d >= r || W.covered(x, y, z, v.x[i], v.y[i] + 1, v.z[i], -1, source)) continue;
     const k = 1 - d / r,
       t = (k * 18) / Math.max(0.3, d);
     wound(g, i, damage * k, [dx * t, 8 * k, dz * t], 'blast');
   }
   for (const p of s.players) {
     const d = Math.sqrt(dist(o, p.position));
-    if (d < r && !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2]) && (!enemy || rangedHit(g, p)))
+    if (
+      d < r &&
+      !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) &&
+      (!enemy || rangedHit(g, p))
+    )
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
   }
   for (const car of s.vehicles) {
     const d = Math.sqrt(dist(o, car.position));
-    if (d < r && !W.covered(x, y, z, ...car.position)) car.health = Math.max(0, car.health - damage * (1 - d / r));
+    if (d < r && !W.covered(x, y, z, ...car.position, -1, source))
+      car.health = Math.max(0, car.health - damage * (1 - d / r));
   }
   // Resolve cover against the pre-blast geometry before breaking any panels.
   const hits = W.around(x, z, r);
   let count = 0;
   for (const i of hits) {
     const c = W.boxes[i].panel.center;
-    if (W.hp[i] > 0 && dist(o, c) < r * r && !W.covered(x, y, z, ...c, i)) hits[count++] = i;
+    if (W.hp[i] > 0 && dist(o, c) < r * r && !W.covered(x, y, z, ...c, i, source)) hits[count++] = i;
   }
   hits.length = count;
   for (const i of hits) {
@@ -520,10 +547,21 @@ export function hazards(g: Game) {
     v[1] -= m.gravity / 30;
     const speed = Math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2);
     const panel = speed ? w.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30, m.pierced) : -1;
+    const obstacle = speed ? w.lot?.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30) : undefined;
+    let metal = false;
     let body = false;
     let hit = --m.ticks <= 0;
     const steps = Math.max(1, Math.ceil(speed / 8));
     for (let j = 0; j < steps && !hit; j++) {
+      if (
+        obstacle &&
+        w.lot!.distance <= (speed * (j + 1)) / (30 * steps) &&
+        (panel < 0 || m.pierced === panel || w.lot!.distance < w.distance)
+      ) {
+        hit = metal = true;
+        strikeParked(g, obstacle, m.damage * 0.12, m.kind === 'firePot');
+        break;
+      }
       if (panel >= 0 && m.pierced !== panel && (speed * (j + 1)) / (30 * steps) >= w.distance) {
         const wall = w.boxes[panel].panel;
         const pierce =
@@ -580,7 +618,13 @@ export function hazards(g: Game) {
           type: 'impact',
           position: p,
           normal: [0, 1, 0],
-          surface: body ? 'flesh' : panel < 0 || m.pierced === panel ? 'dirt' : w.boxes[panel].panel.surface,
+          surface: metal
+            ? 'metal'
+            : body
+              ? 'flesh'
+              : panel < 0 || m.pierced === panel
+                ? 'dirt'
+                : w.boxes[panel].panel.surface,
           energy: m.damage,
           seed: g.random(),
         });

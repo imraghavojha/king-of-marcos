@@ -16,28 +16,48 @@ const city: CityIndex | undefined = existsSync(folder + INDEX_PATH)
   : undefined;
 const installed =
   city && heroId(city, 'arba') >= 0 && heroId(city, 'arba-club') >= 0 && existsSync(folder + GROUND_PATH);
-test('the compiled apartment has a walkable path from the stone to the shelter', { skip: !installed }, () => {
+function apartments() {
   const building = heroId(city!, 'arba'),
     club = heroId(city!, 'arba-club');
   assert.equal(breachGate.collapse, club);
   const tiles = new Set([building, club].map((id) => city!.buildings[id].tile));
   const buildings = [...tiles].flatMap((k) => loadCityTile(bytes(tilePath(k))).buildings);
-  const court = buildings.find((b) => b.id === club)!;
-  const [gx, , gz] = quiet.areas.gateOut.center;
-  const gate = court.panels.flatMap((p,i) =>
-    p.kind === 'rail' && Math.hypot(p.center[0]-gx,p.center[2]-gz)<2.45 ? [i] : []);
-  assert.ok(gate.length >= 2);
-  assert.deepEqual(new Set(breachGate.panels), new Set(gate));
-  const flat = buildings.find((b) => b.id === building)!;
-  const [x,y,z] = quiet.areas.wall.center;
-  const bay = new Set(flat.panels.flatMap((p,i) =>
-    ['wall','window','door'].includes(p.kind) && Math.hypot(p.center[0]-x,p.center[1]-y,p.center[2]-z)<3.7 ? [i] : []));
-  assert.ok(bay.size);
   const createGame = () =>
     new Game(
       { mission: quiet.id, players: [{ id: 0, character: 'raghav', name: '' }], seed: 1 },
       { mission: quiet, ground: loadHeight(bytes(GROUND_PATH)), buildings },
     );
+  return { buildings, building, club, createGame };
+}
+test('the near face of the latch releases the rails at the surveyed pool crossing', { skip: !installed }, () => {
+  const { buildings, club, createGame } = apartments();
+  const court = buildings.find((b) => b.id === club)!;
+  const [gx, , gz] = quiet.areas.gateOut.center;
+  const gate = court.panels.flatMap((p, i) =>
+    p.kind === 'rail' && Math.hypot(p.center[0] - gx, p.center[2] - gz) < 2.45 ? [i] : [],
+  );
+  assert.ok(gate.length >= 2);
+  assert.deepEqual(new Set(breachGate.panels), new Set(gate));
+  // Physical use includes the line-of-sight check against both fence
+  // layers, which the isolated branch test cannot exercise.
+  const atGate = createGame();
+  atGate.runtime.begin(quiet.objectives.findIndex((o) => o.id === 'Open the pool gate'));
+  assert.ok(atGate.runtime.interact(atGate.point('gateApproach'), 'use'));
+  assert.ok(atGate.runtime.used('gate/burst'));
+});
+
+test('the compiled apartment has a walkable path from the stone to the shelter', { skip: !installed }, () => {
+  const { buildings, building, createGame } = apartments();
+  const flat = buildings.find((b) => b.id === building)!;
+  const [x, y, z] = quiet.areas.wall.center;
+  const bay = new Set(
+    flat.panels.flatMap((p, i) =>
+      ['wall', 'window', 'door'].includes(p.kind) && Math.hypot(p.center[0] - x, p.center[1] - y, p.center[2] - z) < 3.7
+        ? [i]
+        : [],
+    ),
+  );
+  assert.ok(bay.size);
   const g = createGame();
   const player = pilot(quiet, 1, 1, g.world);
   const turns = ['upperTurn', 'landing', 'lowerTurn', 'bottom'] as const;
@@ -64,13 +84,7 @@ test('the compiled apartment has a walkable path from the stone to the shelter',
   }
   assert.ok(breaks > 0, 'the stone broke the living room wall');
   assert.deepEqual([...crossed], turns);
-  assert.ok(g.runtime.used('door') && g.runtime.used('car/trapped') && g.runtime.used('belt'));
+  for (const step of ['door', 'car/trapped', 'belt', 'gate/burst']) assert.ok(g.runtime.used(step), step);
   assert.ok(seen >= 300, 'courtyard sight lines to ' + seen + ' soldiers');
   assert.equal(snapshot.objective, null);
-  // Physical use includes the line-of-sight check against both fence
-  // layers, which the isolated branch test cannot exercise.
-  const atGate = createGame();
-  atGate.runtime.begin(quiet.objectives.findIndex((o) => o.id === 'Open the pool gate'));
-  assert.ok(atGate.runtime.interact(atGate.point('gateApproach'), 'use'));
-  assert.ok(atGate.runtime.used('gate/burst'));
 });

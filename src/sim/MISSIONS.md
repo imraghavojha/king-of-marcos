@@ -128,3 +128,11 @@ Mission.structures accepts compiled buildings with unique ids outside the city r
 * ctx.vehicle(tag) returns the matching vehicle or undefined. ctx.prop(id) exposes the current prop. Move one with `{moveProp:'cart',at:position}` and set the objective marker independently with `{target:position}`. Use null to remove the marker.
 * ctx.projectiles contains the live flights. owner is the shooter player id for friendly flights and the stable soldier id for hostile flights. id is the projectile event id.
 * ctx.retire(soldierId) and the retire action remove an actor without a kill, morale shock or death event. This takes the stable wire id, not the typed-array index. The slot is reserved for the rest of the mission.
+
+## Opening a mission
+
+An opening objective can set `holdForInput: true`. Its entry actions run immediately. Enemy engagement and the objective timer wait for someone to move or press a button. Looking around alone is safe. The current Toll Road ambulance and Office Hours flank openings default to this behavior. Set the field to false to opt out. Leave live countdowns and moving escorts on their usual timeline.
+
+For an obstructed solo approach to the first marker, three seconds of sustained movement with little progress can temporarily show a walkable turn or the foot of a suitable enabled ladder. Mission triggers still check the real area. No player moves automatically. A different objective, successful approach or expiry clears the intermediate target.
+
+Use stable geometry and named sets when supplying a collapse action. The simulation accepts panel indices from the current mission and city data and follows the compiled supports. It has no fixed panel numbers for particular buildings. Parked cars use a different identity space, the original placement row.

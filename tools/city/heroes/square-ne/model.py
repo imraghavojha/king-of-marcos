@@ -92,7 +92,7 @@ for key, us in (("A", (2.0, 8.0)), ("C", (1.0, 8.6)), ("D", (1.2, 6.4)), ("E", (
     for u in us:
         g.sconce(L[key], u, L[key].z + 4.15)
 # ---- inside
-l = L["A"]; g.hang(l, .8, 14, 4, c=700, u=(.3, .74), color="#ffbf80"); T.bar(g, l, l.w - 2.0, 7.6, 6.4, -pi / 2); g.tables(l, [(1.4, 2.2), (3.8, 3.4), (1.4, 5.0), (3.8, 6.4), (1.4, 8.0), (3.8, 9.6), (1.6, 11.4)], chairs=3, seat=F.DARK, top=F.DARK); g.item(l, "piano", lambda m: [m.box((-.75, -.3, 0), (.75, .1, 1.25), F.DARK), m.box((-.72, .1, .62), (.72, .42, .72), F.DARK)], 1.6, 13.4, 0, (1.5, .6, 1.25), 0); g.partition(l, 14.6, 0, [(3.0, 1.3), (7.2, 1.3)]); T.kitchen(g, l, 14.8, 19.0, "R"); T.backroom(g, l, 25.6, 38.4, kind=("bottles", "jars"), lamps=2); g.hang(l, 19, 25.5, 1, c=600, u=(.6,))
+l = L["A"]; g.hang(l, .8, 14, 4, c=700, u=(.3, .74), color="#ffbf80"); T.bar(g, l, l.w - 2.0, 10.4, 5.6, -pi / 2); g.tables(l, [(1.4, 2.2), (3.8, 3.4), (1.4, 5.0), (3.8, 6.4), (1.4, 8.0), (3.8, 9.6), (1.6, 11.4)], chairs=3, seat=F.DARK, top=F.DARK); g.item(l, "piano", lambda m: [m.box((-.75, -.3, 0), (.75, .1, 1.25), F.DARK), m.box((-.72, .1, .62), (.72, .42, .72), F.DARK)], 1.6, 13.4, 0, (1.5, .6, 1.25), 0); g.partition(l, 14.6, 0, [(3.0, 1.3), (7.2, 1.3)]); T.kitchen(g, l, 14.8, 19.0, "R"); T.backroom(g, l, 25.6, 38.4, kind=("bottles", "jars"), lamps=2); g.hang(l, 19, 25.5, 1, c=600, u=(.6,))
 T.offices(g, l, 1, .5, 9.6); g.partition(l, 10.0, 1, [(4.2, 1.3)]); T.loft(g, l, 1, 26, 38); g.hang(l, 11, 26, 3, 1, "bulb", 420, .5, u=(.6,), size=.05)
 l = L["B"]; T.toproom(g, l, 24.0); g.partition(l, 24.2, 0, [(1.6, 1.4), (13.6, 1.4)]); T.kitchen(g, l, 24.4, 31.0, "R"); T.backroom(g, l, 31.4, 38.6, kind=("bottles", "boxes"), lamps=2)
 for v in (4.4, 9.0, 13.6, 18.2):
@@ -116,4 +116,5 @@ g.place("The Toproom, kitchen", *L["B"].at(4.4, 27.6), L["B"].z, "room")
 for x, y, w in ((28.6, 23.4, 2.6), (17.0, 24.6, 2.4), (9.6, 24.6, 2.2), (-8.6, 23.4, 2.2)):
     g.stand("planter", F.planter, x, y, 0, (w, .9, .5), "brick", w=w, d=.9)
 g.stand("bin", F.bin_, 22.6, 24.4, 0, (.6, .6, 1.0), "metalSheet"); g.stand("board", lambda m: [m.poly([(-.3, .2, 0), (.3, .2, 0), (.3, 0, .95), (-.3, 0, .95)][::-1], "paint#26302b"), m.poly([(-.3, -.2, 0), (.3, -.2, 0), (.3, 0, .95), (-.3, 0, .95)], "paint#26302b")], 14.2, 24.0, 0, (.6, .4, .95))
+g.route("along the block inside, once the walls are open", (21.9, 18.0, 1.55), (21.9, 13.6, 1.55), (18.4, 13.6, .75), (16.6, 13.4, .75), (16.2, 11.5, .75), (8.4, 11.4, .75), (7.4, 12.6, .75), (6.2, 12.6, .75), (3.6, 12.6, .25))
 g.save()

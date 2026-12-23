@@ -16,11 +16,11 @@ Every place below was reached from the player start with the game's collision at
 | `neighbour` | `[3515.60, -24.56, -281.66]` | 2.1 | the doorway has no leaf, so the stage's own door fits it: 1.14 m wide, 2.15 m high |
 | `stair` | `[3510.67, -25.36, -275.02]` | 1.3 | top of the north stair hall |
 | `landing` | `[3508.31, -28.61, -275.68]` | 2.5 | second floor, inside the stair hall |
-| `impact` | `[3503.00, -23.86, -282.49]` | 3 | third-floor opening of the gallery |
-| `rail` | `[3502.93, -27.61, -282.56]` | 2 | rail of the second-floor gallery, floor at 3.25 above the ground floor |
+| `impact` | `[3501.82, -23.86, -281.28]` | 3 | third-floor opening of the gallery |
+| `rail` | `[3501.75, -27.61, -281.35]` | 2 | rail of the second-floor gallery, floor at 3.25 above the ground floor |
 | `out` | `[3500.76, -31.96, -286.21]` | 2.5 | outside the ground-floor passage |
-| `ladder` | `[3502.32, -32.12, -283.15]` | 1.5 | height 4.4 clears the rail |
-| `farLadder` | `[3516.80, -32.22, -300.66]` | 1.5 | height 7.6 clears the roommates' balcony rail |
+| `ladder` | `[3501.14, -32.12, -281.94]` | 1.5 | height 4.2, tested: a player holding forward steps over the rail |
+| `farLadder` | `[3516.80, -32.22, -300.66]` | 1.5 | height 7.6, tested the same way |
 | `sedan` | `[3475.00, -31.90, -295.00]` | 5 | unchanged, open parking |
 | `bonnet` | `[3476.00, -31.40, -295.00]` | 2 | unchanged |
 | `gap` | `[3493.00, -32.00, -307.00]` | 6 | unchanged, between the two carports |
@@ -40,12 +40,12 @@ Every place below was reached from the player start with the game's collision at
 | `road` | `[3487.00, -32.00, -326.00]` | 7 | unchanged |
 | `rear` | `[3490.00, -32.00, -309.00]` | 5 | unchanged |
 
-Ladders: `{ id: 'rail', foot: [3502.32, -32.12, -283.15], height: 4.4 }`, `{ id: 'kitchen', foot: [3516.80, -32.22, -300.66], height: 7.6 }`.
+Ladders: `{ id: 'rail', foot: [3501.14, -32.12, -281.94], height: 4.2 }`, `{ id: 'kitchen', foot: [3516.80, -32.22, -300.66], height: 7.6 }`.
 
 ## Ways through building 2
 
 - Each floor has two long corridors joined by two cross corridors, a stair hall at the north-west side and one at the south-east side. Each stair hall has a passage straight out to an open gallery with a rail.
-- The two flats on the third floor share a drywall wall. One shotgun blast, a few kicks or any explosion opens bedroom 2 into the neighbour's living room.
+- The two flats on the third floor share a drywall wall. Each panel has 151 hit points: two knife blows (100 each) or an explosion open bedroom 2 into the neighbour's living room.
 - Balconies hang at floors 2 to 4 of every gabled bay. The roommates' sliding door stands open on the left half.
 - Closed flat doors are breakable `door` panels. The flats left open are listed in `b.open` in each `model.py`.
 
@@ -106,7 +106,7 @@ Ladders: `{ id: 'rail', foot: [3502.32, -32.12, -283.15], height: 4.4 }`, `{ id:
 | Garden inside the ring | `[3522.29, -31.97, -273.05]` |  |
 | North passage mouth, ground | `[3502.89, -32.17, -285.53]` |  |
 | South passage mouth, ground | `[3541.62, -32.11, -260.50]` |  |
-| Ladder foot, first gallery | `[3502.32, -32.12, -283.15]` | gallery floor 3.25 m above, use height 4.4 |
+| Ladder foot, first gallery | `[3501.14, -32.12, -281.94]` | gallery floor 3.5 m above, use height 4.2: a taller one puts the climber's head against the header |
 | Ladder foot, home balcony | `[3516.80, -32.22, -300.66]` | balcony 6.5 m above, use height 7.6 |
 | Carport 1 of building 2, middle | `[3499.85, -32.48, -303.30]` | open roof on steel posts |
 | Carport 2 of building 2, middle | `[3536.55, -32.55, -236.70]` | open roof on steel posts |
@@ -336,8 +336,8 @@ Ladders: `{ id: 'rail', foot: [3502.32, -32.12, -283.15], height: 4.4 }`, `{ id:
 | Place | Position | Note |
 |---|---|---|
 | Ground exit 1 | `[3440.74, -31.59, -317.12]` |  |
-| Ground exit 2 | `[3423.37, -31.78, -327.12]` |  |
-| Ground exit 3 | `[3481.24, -31.62, -355.43]` |  |
+| Ground exit 2 | `[3427.55, -31.55, -331.07]` |  |
+| Ground exit 3 | `[3477.06, -31.57, -351.48]` |  |
 | Ground exit 4 | `[3463.87, -31.52, -365.43]` |  |
 | Ground exit 5 | `[3470.52, -31.58, -328.71]` |  |
 | Ground exit 6 | `[3434.09, -31.93, -353.84]` |  |
@@ -557,8 +557,8 @@ Ladders: `{ id: 'rail', foot: [3502.32, -32.12, -283.15], height: 4.4 }`, `{ id:
 | Place | Position | Note |
 |---|---|---|
 | Ground exit 1 | `[3554.87, -32.06, -354.50]` |  |
-| Ground exit 2 | `[3537.39, -32.03, -364.14]` |  |
-| Ground exit 3 | `[3594.73, -32.32, -394.75]` |  |
+| Ground exit 2 | `[3541.22, -32.04, -368.01]` |  |
+| Ground exit 3 | `[3590.90, -32.16, -390.88]` |  |
 | Ground exit 4 | `[3577.25, -32.12, -404.39]` |  |
 | Ground exit 5 | `[3584.82, -32.22, -367.34]` |  |
 | Ground exit 6 | `[3547.30, -32.25, -391.55]` |  |

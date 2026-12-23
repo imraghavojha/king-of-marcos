@@ -37,6 +37,9 @@ export const areas = {
   service: at([-668, 10, -83]),
   wheels: at([-704, 10, -66]),
   breach: at([-590, 13.6, -63.3]),
+  towerStop: at([-607.05, 13.32, -46.98]),
+  // The upper end of the brake cable has to clear the roof parapet.
+  brakePin: at([-607.7, 25.96, -45.27]),
   north: at([-585, 14, -59], 5),
   terrace: at([-565, 13.8, -51], 6),
   doors: at([-592.92, 13.4, -44.93], 4),

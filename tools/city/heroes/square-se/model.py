@@ -83,5 +83,6 @@ g.roofstep("K", "T", 13.0)
 for k, l in L.items():
     g.place(l.title, *l.at(l.w * .5, 5.4 if k == "S" else 2.4), l.z, "room")
 g.place("Law office upstairs", *L["S"].at(7.8, 5.2), L["S"].z1, "room"); g.place("Counselling rooms, upstairs", *L["P"].at(4.9, 5.4), L["P"].z1, "room"); g.place("Loans, upstairs", *L["K"].at(3.6, 5.6), L["K"].z1, "room"); g.place("The Mark, stalls", *L["T"].at(8.0, 20.0), L["T"].z, "room")
-g.stand("planter", F.planter, 22.4, 15.4, 0, (2.6, .9, .5), "brick", w=2.6, d=.9); g.stand("bench", F.bench, 8.2, 15.2, 0, (1.8, .55, .95)); g.stand("bin", F.bin_, .4, 15.4, 0, (.6, .6, 1.0), "metalSheet")
+g.stand("planter", F.planter, 25.6, 15.4, 0, (2.6, .9, .5), "brick", w=2.6, d=.9); g.stand("bench", F.bench, 8.2, 15.2, 0, (1.8, .55, .95)); g.stand("bin", F.bin_, .4, 15.4, 0, (.6, .6, 1.0), "metalSheet")
+g.route("street to the law office upstairs", (20.85, 16.2, g.ground(20.85, 16.2)), (20.85, 10.0, .55), (20.6, 6.45, .55), (17.7, 6.45, .55), (17.7, -.6, .55), (16.4, -1.2, .55), (16.4, -11.0, .55), (13.9, -11.0, .55), (13.9, -3.2, 4.95), (13.9, -2.6, 4.95), (17.4, -2.6, 4.95), (17.4, 1.6, 4.95))
 g.save()

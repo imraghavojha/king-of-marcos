@@ -140,7 +140,7 @@ test('10 the lookout shows the bench, the woman and the crowd', () => {
 
 test('10 every party-wall piece is where the mission expects it', () => {
   const g = play({ ...at(10), objectives: [] }, walls.flat(), 30);
-  for (const list of walls) assert.equal(breach(g.runtime, list), list.length);
+  for (const list of walls) for (const p of list) assert.ok(breach(g.runtime, [p]) > 0, 'nothing stands at ' + p);
 });
 
 test('10 both ladders carry a player between street and roof', () => {

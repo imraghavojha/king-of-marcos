@@ -82,6 +82,7 @@ export function integrateVehicle<T extends DrivingState>(
   f: InputFrame | null,
   W: VehicleWorld,
   impact?: Impact<T>,
+  bump?: (id: number, vx: number, vz: number, speed: number) => void,
 ) {
   const h = handling[v.kind],
     p = v.position,
@@ -117,13 +118,26 @@ export function integrateVehicle<T extends DrivingState>(
   const x = p[0] + vx / 30,
     z = p[2] + vz / 30;
   const water = W.waterHeight?.(x, z) ?? -Infinity,
-    floor = W.groundHeight(x, z, p[1] + 0.64);
+    floor = W.groundHeight(x, z, p[1] + 0.64, true);
   const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
   let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
 
   if (blocked && impact && Math.abs(v.speed) > 4) {
     impact(v, dx, dz, vx, vz);
     blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
+  }
+  if (!boat && !blocked && W.parkedAt && Math.abs(v.speed) > 0.1) {
+    const id = W.parkedAt(x + dx * front, p[1], z + dz * front, h.width);
+    if (id >= 0) {
+      const speed = Math.abs(v.speed);
+      if (speed < 3.5 || v.kind === 'dirtBike' || v.kind === 'horse') blocked = true;
+      else {
+        const force = v.kind === 'bus' ? 0.91 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.76 : 0.54;
+        bump?.(id, vx * force, vz * force, speed);
+        v.speed *= force;
+        v.health = Math.max(0, v.health - speed * 0.85);
+      }
+    }
   }
   if (
     (boat && W.waterHeight && W.ground !== undefined && water <= floor) ||

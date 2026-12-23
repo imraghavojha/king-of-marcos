@@ -152,7 +152,7 @@ def cycles(g, l, deep):
 def toproom(g, l, deep):
     """The big bar: stage at the back, long counter with the draught wall, booths, beams on posts."""
     stage = deep - 4.6
-    bar(g, l, 2.0, 7.4, 8.4, pi / 2)
+    bar(g, l, 2.0, 11.4, 8.0, pi / 2)
     g.onwall(l, "draught", lambda m: [m.box((-1.9, 0, 1.0), (1.9, .06, 2.6), "brickOld#7d4a38"), m.box((-1.8, .06, 1.25), (1.8, .12, 1.45), F.STEEL)] + [m.lathe((-1.7 + .155 * i, .16, 1.45), [(.016, 0), (.028, .12), (.03, .2), (.018, .24), (0, .245)], F.rng.choice(["paint#b3312a", "paint#d8a52b", "paint#2f5c86", "paint#3e7a45", F.CREAM, F.BLACK, "paint#c96b2a"]), 7) for i in range(23)], "L", 13.6)
     for v in (2.0, 4.6, 7.2, 9.8, 12.4):
         for k in (-.78, .78):

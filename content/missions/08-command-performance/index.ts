@@ -1,8 +1,7 @@
 import type { Action, Mission } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, bars, building, start, traps } from './places.ts';
+import { areas, bars, building, seats, start, traps } from './places.ts';
 import { lines } from './lines.ts';
-import { guarded } from '../06-home-court/host.ts';
 import { perform } from './staging.ts';
 
 const drop = (n: number): Action[] => [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)];
@@ -12,21 +11,23 @@ export default {
   id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas,
   setup: [
     { weather: 'clear', hour: 17.6 },
-    { spawn: { at: 'house', unit: 'levy', count: 60, pose: 'spectate', group: 'audience', yaw: 0.145, fixed: true } },
+    ...seats.map((at): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'audience', yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
     { spawn: { at: 'westDoor', unit: 'manAtArms', count: 2, pose: 'guard', group: 'ushers', fixed: true } },
     { spawn: { at: 'shop', unit: 'engineer', count: 3, pose: 'work', group: 'carpenters', fixed: true } },
     { spawn: { at: 'dressingA', unit: 'levy', count: 3, pose: 'work', group: 'players', fixed: true } },
-    ...['fly/0', 'fly/1', 'fly/2', 'lever', 'lamps'].map((id) => enable(id, false)),
+    ...['fly/0', 'fly/1', 'fly/2', 'lever', 'weight'].map((id) => enable(id, false)),
   ],
   props: [
     { id: 'fly/2', at: 'bar2', via: 'shot', radius: 1.2, actions: drop(2) },
     { id: 'fly/0', at: 'bar0', via: 'shot', radius: 1.2, phase: 'act/one', bossIn: 'under0', actions: [...drop(0), { advanceBoss: true }] },
-    { id: 'lamps', at: 'dimmer', via: 'use', radius: 2.4, phase: 'act/two', actions: [cue('lamps/turned'), { advanceBoss: true }] },
+    // Not targets. They carry the light and the falling weight to the client.
+    { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, phase: 'act/two', repeat: true, actions: [] },
+    { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'lever', at: 'lever', via: 'use', radius: 2.6, phase: 'act/three', bossIn: 'overTrap', actions: [{ collapse: building, panels: [traps[1]] }, cue('trap/open'), { advanceBoss: true }] },
     { id: 'fly/1', at: 'bar1', via: 'shot', radius: 1.2, phase: 'act/three', bossIn: 'under1', actions: [...drop(1), { advanceBoss: true }] },
   ],
-  objectives: guarded([
+  objectives: [
     {
       id: 'Find a way in', kind: 'script', area: 'westDoor', start: [cue('bridge/torches')],
       triggers: [
@@ -49,7 +50,8 @@ export default {
     },
     passage('Survive the first act', 'lectern', 70, 'Clear the scene dock', [
       lines.begin, cue('lamps/find'), herald('booth'), { group: 'herald', pose: 'guard' }, men('wingL', 'manAtArms', 2, false), men('wingR', 'sergeant'),
-      { reward: 'ammo', at: 'wingL' }, enable('fly/2'),
+      // Whoever was working by the doors the party did not use comes running now.
+      ...['ushers', 'carpenters', 'players'].map((group): Action => ({ group, pose: 'join' })), { reward: 'ammo', at: 'wingL' }, enable('fly/2'),
     ], [
       after(12, men('dockWest', 'levy', 4, false), men('dockEast', 'drummer')), after(18, lines.bars), after(28, men('catwalkEast', 'crossbowman', 1, false)), after(42, men('dockEast', 'spearman', 3, false)), after(58, men('wingR', 'levy', 3, false)),
     ], { checkpoint: true }),
@@ -70,12 +72,12 @@ export default {
       start: [herald('lectern'), { group: 'herald', pose: 'talk' }, { reward: 'heal', at: 'dockWest' }],
       update: perform,
       phases: [
-        { id: 'act/one', enter: [men('dockEast', 'manAtArms', 2, false)], blocked: [cue('herald/parry')], finish: [cue('trap/exit'), lines.booth] },
-        { id: 'act/two', enter: [men('catwalkWest', 'hookman', 1, false), men('catwalkEast', 'crossbowman', 1, false), { reward: 'ammo', at: 'gantryWest' }], blocked: [cue('lamps/sweep')], finish: [cue('lamps/house')] },
+        { id: 'act/one', enter: [men('dockEast', 'manAtArms', 2, false)], blocked: [cue('herald/parry')], finish: [cue('trap/exit')] },
+        { id: 'act/two', enter: [cue('deck/turn'), lines.weights, men('dockWest', 'manAtArms', 1, false), men('dockEast', 'levy', 2, false), { reward: 'heal', at: 'wingR' }, { reward: 'ammo', at: 'wingL' }], blocked: [cue('herald/parry')], finish: [cue('deck/throw'), { setProp: 'weight', active: false }] },
         { id: 'act/three', enter: [cue('house/stand'), men('dockWest', 'knight'), { reward: 'heal', at: 'wingL' }], blocked: [cue('herald/parry')], finish: [cue('curtain/fall'), { group: 'audience', pose: 'flee' }] },
       ],
     },
     { id: 'Read the last page', kind: 'interact', area: 'lectern', start: [cue('house/empty'), { alert: false }], finish: [lines.last, cue('script/page')] },
     passage('See the actors out', 'westDoor', 30, 'complete', [cue('bridge/capes'), { person: 'actor', mode: 'follow' }], [after(18, cue('bridge/coats'))]),
-  ]),
+  ],
 } satisfies Mission;

@@ -306,7 +306,7 @@ export class Cover {
     const total = float(0).toVar(), turn = noise.mul(1.0472).toConst();
     const count = this.taps[1];
     for (let i = 0; i < count; i++) {
-      const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.8).add(0.6)).toConst();
+      const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.4).add(0.8)).toConst();
       const rise = this.heightAt(position.xz.add(vec2(a.cos(), a.sin()).mul(reach))).sub(position.y).max(0).div(reach);
       total.addAssign(rise.mul(rise).add(1).sqrt().reciprocal());
     }

@@ -63,7 +63,7 @@ Names follow `src/shared/look.ts`, so a kit is a list of lookups:
 | `over_`, `cloak`, `pads` | `look.over`, `look.cloak`, `look.pads` |
 | `shield_`, `held_`, `pack_` | `look.shield`, `look.held`, `look.pack` |
 | `belt_sword`, `belt_knife`, `belt_pouch`, `belt_pouches`, `belt_lamp` | side arm, pouches, lamp |
-| `boss_<name>` | if `look.boss` is set, add this one part. It holds everything only that commander wears |
+| `pack_<commander>` | everything only one commander wears, from `look.pack` like any other pack |
 | `horse_`, `dog_` | see Animals |
 | `bird_flying` | the falcon in the air. Body on `chest`, wings on the upper arm and forearm bones: flap by rolling those |
 | `arrow` | one arrow, head at the origin, pointing along -z |
@@ -93,19 +93,34 @@ Frames of 256 bytes: 30 rotations as four snorm16 (x, y, z, w), then the root of
 
 ### Specialists
 
-| Unit | Clip | Use |
-|---|---|---|
-| hookman | `hook_pull` | reach, catch, haul back |
-| netter | `net_throw` | three turns overhead, then the throw |
-| falconer | `falcon_loose` | casts the bird off. Hide `held_falcon`'s bird by swapping to `bird_flying` at `hit` |
-| siphoneer | `siphon_spray` | sweeps left and right from `hit` to 0.85 |
-| censer | `censer_swing` | loop, while walking or standing |
-| duelist | `duel_salute`, `duel_guard`, `duel_lunge` | |
-| lantern | `lamp_flash` | mirror lamp up in both hands |
-| porter | `porter_bash`, `porter_hurl` | the door or cover leaves his hands at `hit` |
-| surgeon | `surgeon_treat`, `drag_body` | `drag_body` walks backwards: its stride is negative |
-| looter | `loot_grab` | hand closes at `hit` |
-| hornblower | `horn_blow` | `cls` horn |
+A signature clip carries `unit`, the unit it was made for, and `stance`, the arm pose it starts from. Its `cls` is the stance where only that unit uses it (net, falcon, censer, lamp, porter), so the usual lookup finds it. Where a stance is shared, `cls` is the unit's own name and the lookup has to ask for it.
+
+| Unit | Clip | `anim` | Found by stance | Use |
+|---|---|---|---|---|
+| netter | `net_throw` | throw | yes | three turns overhead, then the throw |
+| falconer | `falcon_loose` | throw | yes | casts the bird off at `hit` |
+| censer | `censer_swing` | operate | yes | loop |
+| lantern | `lamp_flash` | shoot | yes | mirror lamp up in both hands |
+| porter | `porter_bash`, `porter_hurl` | attackHigh, throw | yes | the door or cover leaves his hands at `hit` |
+| hornblower | `horn_blow` | operate | yes | `cls` horn |
+| hookman | `hook_pull` | thrust | no | reach, catch, haul back |
+| siphoneer | `siphon_spray` | shoot | no | sweeps left and right from `hit` to 0.85 |
+| duelist | `duel_guard`, `duel_salute`, `duel_lunge` | brace, cheer, thrust | no | |
+| surgeon | `surgeon_treat`, `drag_body` | operate, carry | no | `drag_body` walks backwards: its stride is negative |
+| looter | `loot_grab` | operate | no | hand closes at `hit` |
+
+## Commanders
+
+`lookOf('boss', seed)` gives the whole kit, including `pack`, so nothing extra is needed to draw one. Heads 16 to 25 have the six expressions like every other head. `bossLook(stage, boss, onFoot)` in `look.ts` makes the seed. The Champion and the captain of Saint Orsola ride; with `onFoot` it is the same person without the horse, and the Champion has lost his helm.
+
+## Open requests
+
+1. **Runtime, horses:** wear `horse_tail` instead of `horse_mane` when `barding` is not `none`.
+2. **Runtime, horses and dogs:** use `hide.webp` for material 20 (see Coat colour). Until then coats are one flat colour.
+3. **Runtime, specialists:** before the stance lookup, take a clip whose `unit` matches the soldier's.
+4. **Runtime, shields:** drop the 10.5 cm offset (see Shields).
+5. **Runtime, distance:** past the mesh range every unit becomes one of four silhouettes, so the 13 specialists and the commanders can no longer be told apart at 60 m. There are never many of them: keep units 16 to 29 as meshes to about 120 m (level 3 is under 700 triangles), or give each its own picture.
+6. **Simulation, Champion:** use `bossLook(stage, 'champion', true)` for the spawn with role `foot`. Without it he is still drawn on his horse.
 
 ## Shields
 
@@ -201,13 +216,27 @@ Horse is skeleton 1 and dog is skeleton 2 in `motion.json`. Both use 40 bones an
 | 26 | `hindCannonR` | 0.090, 0.200, 0.380 |
 | 27 | `hindHoofR` | 0.090, 0.060, 0.350 |
 
+## Siege engines
+
+`siege/siege_<name>.glb`: metres, front towards -z, on the ground, occlusion in the vertex colours. Each has one clip and named nodes to pose by hand instead. Names and proportions follow `src/client/vehicles/siege-specs.ts`, whose own breakable models are what the game draws today; the cart ram and the ladder exist only here.
+
+| File | Clip | Moving nodes |
+|---|---|---|
+| `siege_trebuchet` | `fire`, 3.2 s, stone leaves at 0.27 | arm, weight, sling, stone, winch |
+| `siege_ballista` | `fire`, 1.6 s, bolt leaves at 0.05 | head (aim), armL, armR, stringL, stringR, slider, bolt |
+| `siege_ram` | `swing`, 2.4 s, strikes at 0.62 | log, four wheels |
+| `siege_tower` | `drop`, 1.8 s | bridge, four wheels |
+| `siege_mantlet` | none | two wheels |
+| `siege_cartRam` | none | pole, eight castors. Two shopping carts under a street-light pole |
+| `siege_ladder` | none | |
+
 ## Making it
 
 ```
 export ARMY_CACHE=<scratch folder>
 python human.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # body, joints, weights
 python heads.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # 26 heads with expressions
-tools/heavy.sh blender -b --factory-startup --python run.py -- wear|gear|heads|beasts|boss [part names]
+tools/heavy.sh blender -b --factory-startup --python run.py -- wear|gear|heads|beasts|boss|siege [part names]
 python motion.py <CMU .bvh folder> <output>                     # clips
 python textures.py <ambientCG folder> <MakeHuman assets> <output>
 ./publish.sh                                                    # packs what changed and swaps it in

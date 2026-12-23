@@ -71,22 +71,40 @@ export const towers: Objective[] = [
     id: 'Climb the northwest tower',
     kind: 'interact',
     area: 'northwest',
-    start: [{ signal: 'roof/batten' }, { spawn: { unit: 'climber', at: 'westTower', fixed: true } }],
+    start: [
+      { signal: 'roof/batten' },
+      { setProp: 'roof/return-cord', active: true },
+      { spawn: { unit: 'climber', at: 'westTower', fixed: true } },
+    ],
   },
   {
     id: 'Cross the catwalk',
     kind: 'reach',
     area: 'walk',
-    start: [{ signal: 'roof/split' }, { spawn: { unit: 'hookman', at: 'studio', fixed: true } }],
+    start: [
+      { setProp: 'roof/return-cord', active: false },
+      { signal: 'roof/split' },
+      { spawn: { unit: 'hookman', at: 'studio', fixed: true } },
+    ],
   },
   {
     id: 'Loose the southeast line',
     kind: 'interact',
     area: 'southeast',
-    start: [{ signal: 'roof/guy' }, { spawn: { unit: 'knight', at: 'dormerEast', fixed: true } }],
+    start: [
+      { setProp: 'roof/anchor', active: true },
+      { signal: 'roof/guy' },
+      { spawn: { unit: 'knight', at: 'dormerEast', fixed: true } },
+    ],
     finish: [{ signal: 'roof/hatch' }],
   },
-  { id: 'Return to the catwalk', kind: 'reach', area: 'walk', finish: [{ ladder: 1, state: 'enable' }] },
+  {
+    id: 'Return to the catwalk',
+    start: [{ setProp: 'roof/anchor', active: false }],
+    kind: 'reach',
+    area: 'walk',
+    finish: [{ ladder: 1, state: 'enable' }],
+  },
 ];
 
 export const morning: Objective[] = [

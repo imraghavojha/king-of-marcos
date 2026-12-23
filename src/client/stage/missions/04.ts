@@ -83,16 +83,16 @@ export const newYear: Score = (f) => {
     f.put('keys', 'keys', f.at('horns', 1.1 - 1.1 * t, 0.06 + 1.5 * Math.sin(t * Math.PI)), { yaw: 6 * t, size: 1.37 });
   }
   // Mark the open half of each turning circle with a running light.
-  if(f.is('Ride the lists','Turn for the second pass','Take his pennant','Break the final lance')){
-    for(const end of ['lane','runout']){
-      const side=end==='lane'?1:-1;
-      for(let i=0;i<5;i++){
-        const angle=i*Math.PI/4;
-        const foot=f.at(end,3.5-3.5*Math.cos(angle),0,side*(4*Math.sin(angle)-1.6),yaw);
-        const key=end+i;
-        const bright=Math.floor(f.t*4)%5===i;
-        f.put(key,'led',f.at(foot,0,.11),{size:bright?3:1.7});
-        if(bright)f.light(key+'glow',f.at(foot,0,.27),140,3,0xffbe5b);
+  if (f.is('Ride the lists', 'Turn for the second pass', 'Take his pennant', 'Break the final lance')) {
+    for (const end of ['lane', 'runout']) {
+      const side = end === 'lane' ? 1 : -1;
+      for (let i = 0; i < 5; i++) {
+        const angle = (i * Math.PI) / 4;
+        const foot = f.at(end, 3.5 - 3.5 * Math.cos(angle), 0, side * (4 * Math.sin(angle) - 1.6), yaw);
+        const key = end + i;
+        const bright = Math.floor(f.t * 4) % 5 === i;
+        f.put(key, 'led', f.at(foot, 0, 0.11), { size: bright ? 3 : 1.7 });
+        if (bright) f.light(key + 'glow', f.at(foot, 0, 0.27), 140, 3, 0xffbe5b);
       }
     }
   }

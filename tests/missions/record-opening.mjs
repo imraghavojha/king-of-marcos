@@ -52,12 +52,12 @@ try {
       const look = {
         'Get out': 'wall',
         'Brace the frame': 'neighbour',
-        'Get him clear':'bonnet',
-        'Silence the car alarm':'bonnet',
-        'Swing the stretcher round':'paving',
-        'Carry him to cover':'gateOut',
+        'Get him clear': 'bonnet',
+        'Silence the car alarm': 'bonnet',
+        'Swing the stretcher round': 'paving',
+        'Carry him to cover': 'gateOut',
         'Open the pool gate': 'road',
-        'Draw them off':'west',
+        'Draw them off': 'west',
         'Hold the courtyard': 'west',
         'Get the driver out': 'glass',
         'Shadow the ambulance': 'eastPier',
@@ -139,7 +139,10 @@ try {
         }
         if (player.vehicle !== null && f.moveY < 0) yaw += Math.PI;
         if (id === 'Watch the west stand' && !moving && !(f.buttons & 3)) pitch = 0.095;
-        if (id === 'Stay for supper') {pitch = -0.16; if (!moving) yaw += .27;}
+        if (id === 'Stay for supper') {
+          pitch = -0.16;
+          if (!moving) yaw += 0.27;
+        }
         if (id === 'Get the driver out' && !moving && !(f.buttons & 3)) {
           yaw = 0.26;
           pitch = -0.075;

@@ -104,3 +104,53 @@ tools/heavy.sh node --experimental-strip-types tests/missions/c-runs.ts 2 14 tra
 tools/heavy.sh node --experimental-strip-types tests/missions/c-runs.ts 2 14-15 trace 1 1
 tools/heavy.sh node --experimental-strip-types tests/sim/bots.ts 10
 ```
+
+## Sixth pass
+
+The stress probe used 3,000 soldiers, 800 active, four firing players and 22 parked cars. Across two 660-tick samples the means were 1.64 and 1.59 ms, p95 was 2.99 and 2.85 ms, and p99 was 4.91 and 4.08 ms. The maxima were 13.82 and 5.32 ms. The first run exceeded 12 ms at the tail. These results measure simulation on the shared Mac, with no rendering or transport overhead.
+
+### First minute
+
+The four scripts below each use one seed per mission and only player inputs. Idle sends no actions. Reverse backs up while changing heading every five seconds. Lost ignores the objective and turns every four seconds. Miss runs toward the displayed marker with a swinging aim, fires short bursts and taps use. A moving script holds use when down. Results are simulation probes, not a judgment of camera or animation.
+
+Idle and reverse both finished all fifteen opening minutes without going down. Before the opening changes, idle recorded four downs and two restores in missions 2 and 14. Reverse's longest run of one-second samples with less than 12 cm of travel fell from seven to four seconds. The inaccurate shooter advanced past the first objective in 13 missions, up from nine, and recorded 27 downs, up from 24. More of those runs reached combat. This shooter is still punished quickly in the stadium and theatre. Low travel can also mean waiting at a correct marker.
+
+| Mission | Parked rows | Lost downs | Miss downs | Miss restores | Objectives seen by Miss | Longest low travel for Miss, s |
+|---|---:|---:|---:|---:|---:|---:|
+| 01-quiet-hours | 75 | 2 | 1 | 0 | 4 | 30 |
+| 02-toll-road | 2 | 0 | 3 | 1 | 1 | 9 |
+| 03-dine-in | 0 | 0 | 2 | 1 | 2 | 2 |
+| 04-new-year | 58 | 0 | 4 | 1 | 2 | 3 |
+| 05-still-water | 53 | 0 | 1 | 0 | 4 | 9 |
+| 06-home-court | 91 | 0 | 2 | 1 | 2 | 1 |
+| 07-high-water | 25 | 0 | 2 | 1 | 2 | 0 |
+| 08-command-performance | 20 | 0 | 3 | 1 | 2 | 7 |
+| 09-top-down | 72 | 0 | 0 | 0 | 2 | 21 |
+| 10-epiphany | 9 | 2 | 3 | 1 | 2 | 7 |
+| 11-last-mile | 817 | 0 | 0 | 0 | 2 | 9 |
+| 12-quiet-floor | 0 | 0 | 2 | 1 | 2 | 1 |
+| 13-bus-loop | 68 | 0 | 1 | 0 | 1 | 24 |
+| 14-office-hours | 11 | 0 | 1 | 0 | 2 | 1 |
+| 15-first-day | 80 | 0 | 2 | 0 | 3 | 3 |
+
+### Encounter recommendations
+
+The river test uses the compiled terrain, mission actors, actual pilot and parking roster. It runs four seeds per skill with no edits to mission files. On the current build all four novices and four regulars completed High Water. **Pull the first pin** improved with one change. Replace the one scalable crossbowman at `stage` with a hookman at the same mark. His shorter reach limits overlap with the archer at `bank` in the next hold. Novice downs went from 19 to 11 and retries from seven to three across four runs. Regular downs went from zero to one, with no retries. All eight pilots still finished. Adding a second shield at the bridgehead, or changing the fire pot at the lower bridge, cost a novice clear. Keep those beats intact.
+
+These additional author suggestions are hypotheses for the next playtest. They preserve a silent route and avoid changing shared enemy damage.
+
+* **4, Fight up the stand.** Keep the first 16 seconds intact. At 22 seconds, move the hookman from `approach` to the exit at `aisle`, keeping the crossbowman at `top`. Leave the early hounds alone. The inaccurate shooter already went down four times in the opening.
+* **5, Put out the lamp.** Only if `ctx.counters.horn` is set, send the netter at `bank` on entry and delay the crossbowman at `trail` by three seconds. Keep the porter at `bank`. This lets the second threat arrive as the light goes out. Preserve the empty pier after a clean crossing.
+* **9, Get off the roof.** A direct marker follower now reached the opening gap, then dropped past the banquet floor. Point first to `roofB` and switch to `banquet` once the player enters the stairwell. Retain the damage warning and the escape timer.
+* **10, Fight across the bar.** At 16 seconds, pair the `streetEast` crossbowman with a hookman at `taproomBack`. Reduce the 32-second levy count from five to four. This puts the combination inside the room and keeps the total headcount.
+* **12, Cut the bell rope.** Keep the quiet route. After the bell, substitute one netter at `data` for one of the four levies at `west`. Keep the existing clapper shortcut so players can escape before the 31-second penitents.
+* **13, Cover the main stair.** Keep the porter at `market` at six seconds. Replace the simultaneous looter with one crossbowman at `gallery` after ten seconds. Keep the chair route free of that addition.
+
+### Reproduction
+
+```sh
+node --experimental-strip-types --test tests/sim/parking.test.ts
+tools/heavy.sh node --experimental-strip-types tests/sim/bots.ts 1 --parked
+tools/heavy.sh node --experimental-strip-types tests/sim/first-minute.ts
+tools/heavy.sh node --experimental-strip-types tests/sim/river-balance.ts base pin
+```

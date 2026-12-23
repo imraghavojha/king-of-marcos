@@ -44,14 +44,14 @@ export class LocalLight {
 
 // The view is cut into cells. Each cell lists the lights that touch it, so a pixel only looks at those.
 const X = 24, Y = 14, Z = 24, NEAR = 0.6, FAR = 420;
-const CELLS = X * Y * Z, LIST = 256 * 160, MOST = 512, ROWS = 5;
+const CELLS = X * Y * Z, LIST = 256 * 80, MOST = 512, ROWS = 5;
 const sheet = (width: number, height: number, format: THREE.PixelFormat, parts: number): THREE.DataTexture => {
   const texture = new THREE.DataTexture(new Float32Array(width * height * parts), width, height, format, THREE.FloatType);
   texture.minFilter = texture.magFilter = THREE.NearestFilter;
   texture.needsUpdate = true;
   return texture;
 };
-const lightSheet = sheet(MOST, ROWS, THREE.RGBAFormat, 4), cellSheet = sheet(X * Y, Z, THREE.RGBAFormat, 4), listSheet = sheet(256, 160, THREE.RedFormat, 1);
+const lightSheet = sheet(MOST, ROWS, THREE.RGBAFormat, 4), cellSheet = sheet(X * Y, Z, THREE.RGBAFormat, 4), listSheet = sheet(256, 80, THREE.RedFormat, 1);
 const lightData = lightSheet.image.data as Float32Array, cellData = cellSheet.image.data as Float32Array, listData = listSheet.image.data as Float32Array;
 const active = uniform(0).setGroup(renderGroup);
 const LOG = Z / Math.log(FAR / NEAR);
@@ -98,9 +98,11 @@ export class Lights {
       this.picked.length = 0; this.picked.push(...chosen);
     }
     this.weight.length = 0;
+    active.value = this.picked.length;
+    // Nothing in view means nothing to sort or upload. Shaders check the count first.
+    if (!this.picked.length) return;
     this.bin(tanX, tanY);
     this.picked.forEach((light, i) => this.write(light, i, time));
-    active.value = this.picked.length;
     lightSheet.needsUpdate = cellSheet.needsUpdate = listSheet.needsUpdate = true;
   }
 

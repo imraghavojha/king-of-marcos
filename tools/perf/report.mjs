@@ -53,6 +53,7 @@ if (damage) {
   }));
 }
 const frame = (result, kind) => result?.rows.flatMap(r => (kind === 'gpu' ? r.gpu.frame : r.main.all) ?? []);
+const collected = new Map(TIERS.map(t => [t, []]));
 function summary(result) {
   if (!result) return '—';
   return [stat(frame(result, 'gpu')), stat(frame(result, 'cpu'))].map(fmt).join(' / ');
@@ -63,6 +64,7 @@ for (const id of CAMPAIGN) {
     const file = id + '-' + tier + '.json', result = read(join(out,file)), prev = read(join(before,file));
     cells.push(summary(prev) + ' → ' + summary(result));
     if (!result) continue;
+    collected.get(tier).push(result);
     const label = id.slice(0,2) + ' ' + tier;
     if (result.errors.length) issues.push(label + ' ' + result.errors.join(' ').slice(0,350));
     if (!result.done && tier === 'low') issues.push(label + ' route ended at “' + result.last + '”.');
@@ -85,6 +87,15 @@ for (const id of CAMPAIGN) {
   }
   matrix.push(cells);
 }
+lines.push('## Tier totals', '', 'GPU and main thread show pooled median / p95 / max in ms. Memory shows the median / p95 / max estimate in decimal MB. A hitch is a sampled frame gap over 33 ms. The Low proxy targets are 5 ms GPU, 6 ms CPU and 8 ms p95 for each. High targets 14 ms GPU and 8 ms CPU.', '');
+table(['Tier','Missions','GPU','Main','Draws median','Memory MB','Cases with hitches','Worst GC ms','Median load ms'], [...collected].filter(([,cases]) => cases.length).map(([tier,cases]) => {
+  const all = cases.flatMap(c => c.rows);
+  const memory = all.map(r => (heap(r.memory.main) + sum(r.memory.workers.map(heap)) + r.gpuMemory.total) / 1e6);
+  const pauses = all.flatMap(r => r.gc?.map(g => g.ms) ?? []);
+  return [tier,cases.length,stats(cases.flatMap(c => frame(c,'gpu'))),stats(cases.flatMap(c => frame(c,'cpu'))),
+    stat(all.flatMap(r => r.calls)),stats(memory),all.filter(r => r.walls.some(ms => ms > 33)).length + '/' + all.length,
+    fmt(pauses.length ? Math.max(...pauses) : all.every(r => r.gc) ? 0 : undefined),fmt(stat(cases.map(c => c.rows[0].loadMs)))];
+}));
 lines.push('## Median GPU / main thread in ms', '', 'Each cell shows the previous run → this run across all three moments. A dash means no measurement. Check route and error notes below.', '');
 table(['Mission',...TIERS], matrix);
 lines.push('## Ten largest component costs', '', 'Highest mean milliseconds per sampled frame in a single case. The p95 column uses active samples only. Drawing includes submission of all GPU passes. CPU and GPU overlap.', '');

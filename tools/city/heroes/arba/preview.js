@@ -15,7 +15,7 @@ game.look = async (slug, eye, target, state = 'on', hour = 12, fov = 65, weather
   await window.__render.jump({ hour, weather, wetness: 0 });
   arba.change(state);
   const buildings = game.modules.find((m) => m.name === 'buildings'), from = performance.now();
-  do await new Promise(requestAnimationFrame); while ((!buildings.settled && performance.now() - from < 6000) || performance.now() - from < 500);
+  do await new Promise(requestAnimationFrame); while ((!buildings.settled && performance.now() - from < 6000) || performance.now() - from < 2600)  // long enough for exposure to adapt;
 };
 // Breaks panels of a block by name, as the opening stone does.
 game.breach = async (slug, names) => {

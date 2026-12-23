@@ -128,11 +128,6 @@ export const performance: Score = (f) => {
         f.put('lever', 'lever', f.at(p.position, 0, 0, 0.18, yaw), { yaw, pitch: -0.67 });
         f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), 164, 3);
       }
-      if (p.id === 'lamps') {
-        f.put('desk', 'table', f.at(p.position, 0, -0.99), { yaw });
-        f.put('dimmer', 'sliders', f.at(p.position, 0, -0.035), { yaw });
-        f.light('sliders', f.at(p.position, 0, 0.7), 84, 2);
-      }
     }
   if (f.recent('herald/staff', 0.61) || f.recent('herald/parry', 0.42)) {
     const i = boss(f.s, 'herald'),
@@ -157,10 +152,37 @@ export const performance: Score = (f) => {
       f.put('boot' + side, 'boot', f.at('pit', t - 3 + 0.31 * side, 1.64, 0.13 * side), { yaw: -1.57 });
     if (f.has('pit/dust')) f.put('fall', 'dust', f.at('pit', t - 3, 1.56 - (f.t % 1.6)), { size: 0.57 });
   }
-  if (f.s.bossPhase === 'act/two' || f.recent('lamps/turned', 2)) {
-    f.light('beam', f.at('booth', 0.68, 1.61), f.has('lamps/turned') ? 1600 : 316, 6, 0xfff4dd);
-    f.light('beam2', stage(Math.sin(f.t) * 4, 1.7, 1), 518, 6, 0xa4cdff);
+  // Act two: the light hunts, a weight drops where it settles, and two on the turntable stop it.
+  const lit = f.s.props?.find((p) => p.id === 'spot' && p.active)?.position,
+    called = f.s.props?.find((p) => p.id === 'weight')?.position;
+  if (lit) {
+    f.light('hunt', f.at(lit, 0, 1.9), 720, 3.4, 0xf4fbff);
   }
+  if (called && f.active('weight')) {
+    // It hangs, sways, then goes. The red work light under it is the warning.
+    const t = clamp(f.age('weight/call') / 1.35),
+      drop = clamp((t - 0.45) / 0.55);
+    f.put('weight', 'crate', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), 7.4 * (1 - drop * drop), 0), {
+      size: 1.5,
+      yaw: 0.4,
+      roll: 0.1 * Math.sin(f.t * 13),
+    });
+    f.put('weightLine', 'rope', f.at(called, 0, 7.4 * (1 - drop * drop) + 1.5, 0), { size: 1.7 });
+    f.light('weightMark', f.at(called, 0, 0.7), 240 + 260 * t, 2.6, 0xff4a2a);
+  }
+  if (called && f.recent('weight/land', 1.1)) {
+    f.put('weightDust', 'dust', f.at(called, 0, 0.5), { size: 1.2 + f.age('weight/land') });
+    f.put('weightHit', 'flash', f.at(called, 0, 0.3), { size: 0.7 * (1 - f.age('weight/land') / 1.1) });
+  }
+  for (const n of [1, 2]) {
+    if (!f.has('deck/jam' + n) || f.s.bossPhase === 'act/one') continue;
+    // The broken weight stays wedged against the rim.
+    f.put('wedge' + n, 'crate', stage(n === 1 ? 1.9 : -1.6, 0.05, 1.5), { size: 1.35, yaw: n * 0.8, roll: 0.5, pitch: 0.2 });
+    if (f.recent('deck/jam' + n, 2.4))
+      for (let k = 0; k < 4; k++)
+        f.put('spark' + n + k, 'flash', stage((n === 1 ? 1.9 : -1.6) + Math.sin(k * 7 + f.t * 9) * 0.5, 0.25 + 0.3 * k, 1.5), { yaw: k, size: 0.16 });
+  }
+  if (f.recent('deck/throw', 2)) f.put('thrown', 'dust', stage(0, 0.6, 0), { size: 2 });
   if (f.s.bossPhase === 'act/three') f.light('house', 'house', 860, 9, 0xffbf86);
   if (f.is('Read the last page', 'See the actors out')) {
     const curtain = f.age('curtain/fall');

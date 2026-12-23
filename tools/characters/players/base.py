@@ -131,12 +131,16 @@ def units(spec):
     return sum(a * target(f"expression/units/caucasian/{n}") for n, a in spec.items())
 
 
+# Face morphs the game blends, in this order.
 EXPR = {
     "blink": {"eye-left-closure": 1, "eye-right-closure": 1},
-    "effort": {"eyebrows-left-down": 1, "eyebrows-right-down": 1, "nose-compression": 0.6, "eye-left-slit": 0.5, "eye-right-slit": 0.5, "mouth-retraction": 0.5, "mouth-upward-retraction": 0.4, "mouth-parling": 0.4},
-    "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.5, "eyebrows-right-down": 0.5, "eye-left-slit": 0.9, "eye-right-slit": 0.9, "mouth-open": 0.4, "mouth-upward-retraction": 0.9, "mouth-corner-puller": 0.4},
-    "shout": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7, "mouth-open": 1.0, "nose-left-elevation": 0.5, "nose-right-elevation": 0.5, "neck-platysma": 0.7},
+    "effort": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7, "nose-compression": 0.4, "eye-left-slit": 0.45, "eye-right-slit": 0.45, "mouth-compression": 0.6, "mouth-retraction": 0.35},
+    "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.4, "eyebrows-right-down": 0.4, "eye-left-slit": 0.85, "eye-right-slit": 0.85, "mouth-open": 0.3, "mouth-upward-retraction": 0.8, "mouth-retraction": 0.4},
+    "shout": {"eyebrows-left-down": 0.45, "eyebrows-right-down": 0.45, "mouth-open": 1.0, "nose-left-elevation": 0.35, "nose-right-elevation": 0.35, "neck-platysma": 0.6},
+    "relief": {"eyebrows-left-inner-up": 0.35, "eyebrows-right-inner-up": 0.35, "eye-left-slit": 0.25, "eye-right-slit": 0.25, "mouth-corner-puller": 0.75, "mouth-parling": 0.35, "mouth-open": 0.12},
 }
+# What a face does when nothing is wrong. The base head frowns a little, so it is lifted.
+CALM = {"eyebrows-left-up": 0.22, "eyebrows-right-up": 0.22, "mouth-corner-puller": 0.12}
 
 
 class Clo:

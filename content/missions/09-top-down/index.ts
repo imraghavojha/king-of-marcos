@@ -1,16 +1,14 @@
 import type { Action, Mission, Trigger } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, start } from './places.ts';
-import { follow } from './tower.ts';
-import { guarded } from '../06-home-court/host.ts';
+import { fall, follow } from './tower.ts';
 import { lines } from './lines.ts';
 
 const engine = (at: string): Action => ({ spawn: { at, unit: 'trebuchet', pose: 'work', group: 'engines', fixed: true } });
 /** Dust falls from the ceiling of the floor that goes next. */
 const warn = (n: number): Action => cue('kellam/warn/' + n);
-const fall = (n: number): Action => cue('kellam/fall/' + n);
 /** The stone lands, the ceiling sheds dust, and some seconds later that part of the tower goes. */
-const strike = (seconds: number, n: number): Trigger[] => [after(seconds, cue('stone/hit'), warn(n)), after(seconds + 13, fall(n))];
+const strike = (seconds: number, n: number): Trigger[] => [after(seconds, cue('stone/hit'), warn(n)), after(seconds + 13, ...fall(n))];
 
 export default {
   id: '09-top-down', day: 7, contingent: 'guild', start, yaw: 2.3, areas,
@@ -22,15 +20,15 @@ export default {
     enable('sling', false),
   ],
   props: [{ id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [cue('sling/cut'), { group: 'engines', pose: 'flee' }] }],
-  objectives: guarded(([
+  objectives: ([
     // The parapets are too high to see over. The first stone takes the corner, and the gap shows who threw it.
-    passage('Cross the roof', 'gap', 44, 'Get off the roof', [cue('roof/flags')], [after(9, cue('stone/loose')), ...strike(12, 0), after(29, lines.see)]),
+    passage('Cross the roof', 'gap', 34, 'Get off the roof', [cue('roof/flags')], [after(2, cue('stone/loose')), ...strike(5, 0), after(21, lines.see), after(26, cue('stone/loose'))]),
     passage('Get off the roof', 'banquet', 26, 'Cross the banquet hall', [men('roofB', 'climber', 2, false), { reward: 'heal', at: 'roofA' }], [after(6, lines.stairs), ...strike(9, 1)], { checkpoint: true }),
     passage('Cross the banquet hall', 'conference', 46, 'Go down one floor', [cue('banquet/set'), men('viewing', 'climber', 2, false), { reward: 'ammo', at: 'conference' }], [
       after(12, men('viewing', 'hookman', 1, false)), after(26, cue('stone/hit'), men('banquet', 'manAtArms', 2, false)),
     ]),
     { id: 'Go down one floor', kind: 'reach', area: 'ten', finish: [cue('ten/lamps')], next: 'Clear the tenth floor' },
-    passage('Clear the tenth floor', 'tenWest', 40, 'Find who is knocking', [men('tenWest', 'climber', 2, false), men('tenEast', 'levy', 3, false), { reward: 'heal', at: 'ten' }], [after(18, men('ten', 'siphoneer')), after(30, cue('nine/knock'))], { checkpoint: true }),
+    passage('Clear the tenth floor', 'tenWest', 40, 'Find who is knocking', [men('tenWest', 'climber', 2, false), men('tenEast', 'levy', 3, false), { reward: 'heal', at: 'ten' }], [after(18, men('tenEast', 'spearman', 2, false)), after(30, cue('nine/knock'))], { checkpoint: true }),
     { id: 'Find who is knocking', kind: 'reach', area: 'nineWest', start: [{ person: 'guard', kind: 'neighbour', at: 'nineWest', hideAt: 'nine' }, { reward: 'heal', at: 'nineWest' }] },
     passage('Wait for his keys', 'nineWest', 36, 'Take him down to eight', [lines.guard, cue('guard/thermos')], [after(12, cue('guard/keys')), after(27, cue('stone/hit'), warn(3))]),
     { id: 'Take him down to eight', kind: 'reach', area: 'eight', checkpoint: true, start: [{ person: 'guard', mode: 'follow' }, cue('nine/crack')] },
@@ -49,8 +47,9 @@ export default {
     ], { checkpoint: true }),
     {
       id: 'Get out from under it', kind: 'script', area: 'clear', start: [lines.out, { group: 'ranks', pose: 'flee' }, cue('ranks/look-up')],
-      triggers: [after(16, fall(6)), { enter: 'clear', after: 24, actions: [{ goto: 'Look back' }] }],
+      // It waits for the last of them to get clear and turn round. Anyone who stays inside gets half a minute.
+      triggers: [after(30, ...fall(6)), { enter: 'clear', actions: [{ goto: 'Look back' }] }],
     },
-    { id: 'Look back', kind: 'survive', seconds: 14, start: [cue('dust/over')], finish: [cue('dust/paper')] },
-  ] satisfies Mission['objectives']).map((o) => ({ ...o, update: follow }))),
+    { id: 'Look back', kind: 'survive', area: 'counter', seconds: 18, start: [cue('stone/loose')], triggers: [after(2.5, ...fall(6)), after(5, cue('dust/over'))], finish: [cue('dust/paper')] },
+  ] satisfies Mission['objectives']).map((o) => ({ ...o, update: follow })),
 } satisfies Mission;

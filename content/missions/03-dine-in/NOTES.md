@@ -9,10 +9,10 @@ The Quartermaster sets a place for everyone who needs feeding and ends up under 
 - **5–7 min.** Fight past the porter. The service grille drops behind the party. A hand bangs against the cooler door. Unpin the catch or wait for the cook to force it open. The damaged prep line leaves just enough room.
 - **7–10 min.** Climb through the roof hatch. Cover the cook crossing to the truck. Shoot out the sign before dropping into the drive-through lane or fight the extra detail in its light. A failed roof crossing opens a loading-door fallback.
 - **10–12 min.** Intercept the cart by the speaker. The line reverses as stock spills. The cobbler draws the door guards away if helped. Otherwise go back through the front.
-- **12–15 min.** Return to the same Quartermaster. Unbuckle or shoot the straps on the flour cases. Lead him into the kitchen and pull the chain or shoot the latch with him under the rack. Take the parcel he wrapped at supper.
+- **12–15 min.** Return to the same Quartermaster. Draw him into the light beside the flour cases. Unbuckle or shoot the straps when they light up. The flour takes the nearest booth with it and he retreats behind two shielded porters. Lift the second load at the cooler winch, bring him under the hanging rack and pull the chain or shoot the latch. Take the parcel he wrapped at supper.
 
 **New.** Porter, looter, double-barrel, a truce shared by the whole party and two traps with separate physical releases. The audience can hear the bargain without touching a menu.
 
 **Quiet.** The pause while he folds the parcel. **Memory.** He warns his own men about the flour just before the stack goes.
 
-**Fit.** The kitchen, doors, drive-up, hatch and traps use the Tapo Bell room survey. Panels 224 and 75 break with the cases and overhead rack. The cook-line end and cooler surround are cut at the start of the rescue. Leave the open storefront alone.
+**Fit.** The kitchen, doors, drive-up, hatch and traps use the Tapo Bell room survey. The cases, throne, table and aisle seat fall together. The overhead rack has its own release. The cook-line end and cooler surround are cut at the start of the rescue. Leave the open storefront alone.

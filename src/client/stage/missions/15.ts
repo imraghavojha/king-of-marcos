@@ -2,7 +2,11 @@ import { clamp, face, type Score } from '../score.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 export const firstDay: Score = (f) => {
-  const seat = f.s.people?.find((p) => p.id === 'classmate')?.position ?? f.m.areas.seat201?.center ?? f.at('seat');
+  for (let i = -7; i <= 7; i++) {
+    if (Math.abs(i) < 2) continue;
+    f.put('ridge' + i, 'ridgeDeck', f.at('walk', i * 2, 6.125, 0, 0.133), { yaw: 0.133 });
+  }
+  const seat = f.at('windowSeat');
   if (f.is('Walk with the standard', 'Pass the drawn bows', 'Finish the climb')) {
     const p = f.s.objective?.target;
     if (p) {
@@ -50,14 +54,28 @@ export const firstDay: Score = (f) => {
   }
   if (f.has('bus/blanket')) f.put('blanket', 'sheet', f.at('shelter', 0, 0.45), { pitch: 1.41 });
   if (f.has('hall/turn-back') && !f.from('Clear the lower hall')) f.put('south', 'door', 'southDoors', { yaw: 1.48 });
-  if (f.is('Open the west entrance')) f.put('lock', 'latch', f.at('west', 0, 1.06));
+  if (f.is('Open the west entrance')) f.put('lock', 'latch', f.at('westDoor', 0, 1.06));
+  if (f.is('Open the west entrance', 'Clear the lower hall'))
+    f.light('westSpill', f.at('westDoor', 0.28, 1.92), 1420, 6, 0xffde9c);
   if (f.is('Find the lecture room')) f.put('lectern', 'rope', f.at('lecture', 0, 0.32), { roll: 1.16 });
   if (f.has('sky/chapel-light')) f.light('ribs', f.at('ribs', 0, 2.43), 2100, 8, 0xe6efff);
+  if (f.active('roof/anchor')) {
+    f.put('brassPin', 'pin', 'guyFoot', { size: 1.58 });
+    f.light('lowAnchor', f.at('guyFoot', 0.32, 0.41, 0.06), 720, 4, 0xffb651);
+    for (let j = 0; j < 2; j++)
+      f.put('line' + j, 'rope', f.at('guyFoot', 0.02, 0.64 + j * 1.34, 0.22 + j * 0.38), { pitch: 0.27 });
+  }
   if (f.is('Loose the southeast line'))
     f.put('guy', 'rope', f.at('southeast', 0, 0.48), { roll: 0.16 * Math.sin(f.t * 6) });
   if (f.is('Take the attic stair', 'Follow the white ribs')) {
     f.light('stairTop', f.at('atticStair', 0, 2.21), 1370, 6, 0xffcf96);
     f.put('trail', 'sheet', f.at('atticStair', 0.74, 1.18), { pitch: 0.94, roll: 0.36, size: 0.49 });
+  }
+  if (f.active('roof/return-cord')) {
+    for (let j = 0; j < 2; j++)
+      f.put('looseEnd' + j, 'rope', f.at('returnCord', 0.06 * Math.cos(3 * f.t), 0.44 + j * 1.37));
+    f.put('grip', 'band', 'returnCord', { size: 0.48 });
+    f.light('step', f.at('returnCord', 0.08, 0.43, 0.24), 510, 3.8, 0xffcc73);
   }
   if (f.is('Climb to the ridge'))
     for (let i = 0; i < 6; i++) {
@@ -214,21 +232,22 @@ export const firstDay: Score = (f) => {
   if (f.is('Make room', 'complete')) {
     const age = f.age('class/bag-under-chair'),
       down = f.is('complete') ? (age < 0 ? 1 : clamp(age * 1.32)) : 0;
-    f.put('seat', 'chair', seat);
-    f.put('next', 'chair', f.at(seat, 0.64));
+    // The finished classroom already has chairs. Move the bag across
+    // the tablet edge instead of stacking another chair in the aisle.
+    const yaw = 1.704;
     f.put(
       'bag',
       'bag',
-      f.at(seat, 0.36 * Math.sin(down * Math.PI), 0.49 - 0.49 * down, -0.42 * Math.sin(down * Math.PI)),
+      f.at(seat, 0.36 * Math.sin(down * Math.PI), 0.46 - 0.46 * down, -0.35 * Math.sin(down * Math.PI), yaw),
       { roll: 0.23 * down },
     );
     f.actor(
       'student',
       'roommate',
-      f.at(seat, -0.71 + 0.71 * down),
+      f.at(seat, 0.69 * (1 - down), 0, -0.12 * (1 - down), yaw),
       down === 1 ? 'sit' : down ? 'walk' : 'wait',
-      down ? 0 : -1.2,
+      yaw,
     );
-    f.actor('reader', 'prisoner', f.at(seat, 0.64), 'sit');
+    f.actor('reader', 'student', 'nextSeat', 'sit', yaw);
   }
 };

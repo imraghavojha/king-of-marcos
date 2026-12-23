@@ -13,7 +13,7 @@ from mathutils.kdtree import KDTree  # noqa: E402
 import base as B  # noqa: E402
 
 # Layer order of the detail texture. Mirrored in src/client/characters/players/material.ts.
-LAYERS = ["denim", "canvas", "jersey", "nylon", "flannel", "leather", "rubber", "webbing", "metal", "plastic", "rib", "stitch", "fleece", "skin", "eye", "hair", "glass", "print"]
+LAYERS = ["denim", "canvas", "jersey", "nylon", "flannel", "leather", "rubber", "webbing", "metal", "plastic", "rib", "stitch", "fleece", "skin", "eye", "hair", "glass", "print", "indigo"]
 ARM_W = [INDEX[b + S] for b in ("upperarm", "forearm", "hand", "fingA", "fingB", "thumb") for S in "LR"]
 HAND_W = [INDEX[b + S] for b in ("hand", "fingA", "fingB", "thumb") for S in "LR"]
 HEAD_W = [INDEX["neck"], INDEX["head"]]
@@ -86,7 +86,7 @@ def compact(v, f, w):
     return v[use], [[int(back[i]) for i in q] for q in f], w[use]
 
 
-def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=6, bend=0.35, mass=0.3, frames=22, top=None, arms=0.62, extra=()):
+def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=6, bend=0.35, mass=0.3, frames=22, top=None, arms=0.62, extra=(), hold=True):
     """A garment cut from the body-hugging mesh and simulated with spare cloth. lo and hi bound its distance from the body and may be
     functions of (points, weights). to is how far down the forearm the sleeves run; None makes a vest. Returns points, faces, weights."""
     if to is None:
@@ -104,6 +104,8 @@ def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=
     out = drape(start, f, pin=pin * 0.9, grow=grow, frames=frames, gap=0.005, stiff=stiff, bend=bend, mass=mass, extra=extra)
     out = clamp_normal(out, b, n, L, H_)
     out = relax(out, f, 1, 0.25)
+    if hold:
+        remember(out, f, w, "HOLD", "arms", grow=grow * 0.8, stiff=stiff, bend=bend, mass=mass, cuff=to or 0.9, low=low)
     out, f, w = cut(out, f, w, lambda p: p[:, 1] - low)
     out, f, w = cut(out, f, w, lambda p: (neck if top is None else top(p)) - p[:, 1])
     if to is not None:
@@ -118,7 +120,7 @@ def trousers(lo, hi, low=0.035, high=1.03, grow=0.09, sub=2, flare=0.012, stiff=
     loose = flare * smooth(0.48, 0.12, y) + 0.012 * smooth(0.2, 0.07, y); L = np.full(len(b), lo) + loose; H_ = hi + loose + 0.01 * np.exp(-((y - 0.1) / 0.05) ** 2) + 0.006 * np.exp(-((y - 0.48) / 0.08) ** 2)
     pin = np.maximum(smooth(high - 0.12, high - 0.03, y), smooth(low + 0.03, low, y))
     out = drape(b + n * ((L + H_) / 2)[:, None], f, pin=pin, grow=grow, frames=frames, gap=0.004, stiff=stiff, bend=bend, mass=0.35)
-    out = relax(clamp_normal(out, b, n, L, H_), f, 1, 0.25)
+    out = relax(clamp_normal(out, b, n, L, H_), f, 1, 0.25); remember(out, f, w, "BENT", "legs", grow=grow * 0.8, stiff=stiff, bend=bend, mass=0.35)
     out, f, w = cut(out, f, w, lambda p: high - p[:, 1])
     return cut(out, f, w, lambda p: p[:, 1] - low)
 
@@ -161,6 +163,41 @@ def lip(ch, depth=0.005):
     for a, b in edges:
         wear[[a, b, ids_[a], ids_[b]]] = 1
     ch.wear = wear; ch.sharp = 60; return ch
+
+
+SOURCES = []
+
+
+def remember(v, f, w, target, which, **k):
+    """Simulates a garment in a pose as well. which is 'arms' or 'legs'."""
+    import posed
+    arm = w[:, ARM_W].sum(1)
+    if which == "arms":
+        low = k.pop("low", 0.95); pin = smooth(low + 0.10, low + 0.04, v[:, 1]) * (arm < 0.3); pin = np.maximum(pin, smooth(1.44, 1.49, v[:, 1]) * (arm < 0.3)); pin = np.maximum(pin, smooth(k.pop("cuff", 0.9) - 0.10, 0.93, sleeve_t(v)) * (arm > 0.6))
+    else:
+        pin = np.maximum(smooth(0.92, 0.99, v[:, 1]), smooth(0.10, 0.05, v[:, 1]))
+    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, d, n))
+
+
+def fold_deltas(points, reach=0.05):
+    """Offsets and change of normal for points sewn on, or part of, the simulated garments: arms, left leg, right leg."""
+    D, N = np.zeros((3, len(points), 3)), np.zeros((3, len(points), 3))
+    if not SOURCES:
+        return D, N
+    for i, p in enumerate(points):
+        best = None
+        for which, tree, v, f, d, n in SOURCES:
+            q, _, face, dist = tree.find_nearest(Vector(p), reach)
+            if q is not None and (best is None or dist < best[0]):
+                best = (dist, which, np.array(q), v, f[face], d, n)
+        if best is None:
+            continue
+        _, which, q, v, face, d, n = best; w = 1 / (np.linalg.norm(v[face] - q, axis=1) + 1e-4); w /= w.sum(); a, b = w @ d[face], w @ n[face]
+        if which == "arms":
+            D[0, i], N[0, i] = a, b
+        else:
+            left = smooth(0.02, -0.02, p[0]); D[1, i], N[1, i], D[2, i], N[2, i] = a * left, b * left, a * (1 - left), b * (1 - left)
+    return D, N
 
 
 class Surface:
@@ -331,6 +368,10 @@ def twist(v, w):
     return w
 
 
+# Face morphs, in order: blink, effort, pain, shout, relief. Clothes use the first three slots for arms, left leg and right leg.
+MOODS = 5
+
+
 class Kit:
     """Everything one person wears, in named groups the game can switch on and off."""
 
@@ -345,7 +386,7 @@ class Kit:
                 self.items.append((group, c))
 
     def save(self, path, colliders=True):
-        groups = []; P, N, UV, W, C, L, E, T, G, F = [], [], [], [], [], [], [], [], [], []; base = 0
+        groups = []; P, N, UV, W, C, L, E, T, G, F, X, XN = [], [], [], [], [], [], [], [], [], [], [], []; base = 0
         for g, c in self.items:
             if g not in groups:
                 groups.append(g)
@@ -353,7 +394,7 @@ class Kit:
             if c.sharp >= 170 and c.normals is None:
                 c.normals = weld_normals(c)
             if c.normals is not None:
-                p, n, uv, w, wear, idx, color = c.v, np.asarray(c.normals), c.uv, c.w, c.wear, tri, getattr(c, "colors", None)
+                src = np.arange(len(c.v)); p, n, uv, w, wear, idx, color = c.v, np.asarray(c.normals), c.uv, c.w, c.wear, tri, getattr(c, "colors", None)
             else:
                 u = unit(fn); _, inv = welded(c); at = {}
                 for t, q in enumerate(tri):
@@ -375,9 +416,15 @@ class Kit:
                 color = None if color is None else color[src]
             w = w if w.shape[1] == len(B.NAMES) else twist(p, widen(w)); col = np.repeat(np.array(c.slot if not isinstance(c.slot, str) else (128, 128, 128), float)[None], len(p), 0) if color is None else color
             P.append(p); N.append(n); UV.append(uv); W.append(w); C.append(col); L.append(np.full(len(p), LAYERS.index(c.mat))); E.append(wear); T.append(idx + base); G.append(np.full(len(idx), groups.index(g))); F.append(np.full(len(p), getattr(c, 'fold', 0.12))); base += len(p)
+            if c.mat in ("skin", "eye", "hair", "glass") or getattr(c, "still", False):
+                x, xn = (np.zeros((MOODS, len(p), 3)), np.zeros((MOODS, len(p), 3))) if c.morph is None else (c.morph[:, src], c.morph_normals[:, src])
+            else:
+                x, xn = (np.concatenate([a, np.zeros((MOODS - 3, len(p), 3))]) for a in fold_deltas(p))
+            X.append(x); XN.append(xn)
+        X, XN = np.concatenate(X, 1), np.concatenate(XN, 1)
         P, N, UV, W, C, L, E, T, G, F = map(np.concatenate, (P, N, UV, W, C, L, E, T, G, F))
         order = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, order, 1); w4 /= w4.sum(1, keepdims=True)
-        np.savez(path, p=P.astype("f4"), n=N.astype("f4"), uv=UV.astype("f4"), joints=order.astype("u1"), weights=w4.astype("f4"), color=C.astype("f4"), layer=L.astype("u1"), wear=E.astype("f4"), tri=T.astype("u4"), group=G.astype("u1"), fold=F.astype("f4"))
+        np.savez(path, p=P.astype("f4"), n=N.astype("f4"), uv=UV.astype("f4"), joints=order.astype("u1"), weights=w4.astype("f4"), color=C.astype("f4"), layer=L.astype("u1"), wear=E.astype("f4"), tri=T.astype("u4"), group=G.astype("u1"), fold=F.astype("f4"), morph=X.astype("f4"), morphn=XN.astype("f4"))
         (path.with_suffix(".json")).write_text(json_dumps(groups)); print("saved", path.name, len(P), "vertices", len(T), "triangles", groups)
 
 

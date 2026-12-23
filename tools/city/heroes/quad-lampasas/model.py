@@ -11,7 +11,7 @@ from roofs import ridge_roof  # noqa: E402
 
 STUCCO, TRIM = "stucco#a68463@0.35", "stucco#d8ccb4@0.3"
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; L = [-2.0, 1.6, 5.2, 9.3]; EAVE = 13.0
-arch = dict(w=2.5, h=3.0, round=True, cols=2, rows=3, deep=0.5, trim="brickTan#b08e63@0.35", ring=0.32, proud=0.03, sill=0.0); big = dict(w=2.7, h=2.6, sill=0.75, cols=3, rows=3, deep=0.35); small = dict(w=1.3, h=1.7, sill=1.0, cols=2, rows=2, deep=0.2)
+arch = dict(w=2.5, h=3.0, round=True, cols=2, rows=3, deep=0.4, trim="brickTan#b08e63@0.35", ring=0.32, proud=0.03, sill=0.0); big = dict(w=2.7, h=2.6, sill=0.75, cols=3, rows=3, deep=0.35); small = dict(w=1.3, h=1.7, sill=1.0, cols=2, rows=2, deep=0.2)
 def style(e, k, i, n, s0, s1):
     if e == 2: return arch if k == 2 else {**big} if k == 3 else None  # the plaza front
     if e in (1, 3) and k >= 2: return ({**arch, "w": 2.2} if k == 2 and i in (1, 3) else {**big, "w": 2.2} if k == 3 else None) if 0 < i < n - 1 else None

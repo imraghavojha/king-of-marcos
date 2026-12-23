@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import GLASS, Hall, rect, switchback, well  # noqa: E402
 from inside import STEEL  # noqa: E402
 
-BRICK, SOFFIT, DARK, BASE = "brickTan#b79a78@0.35", "stucco#b8a98e@0.35", "paint#33302c@0.2", "concrete#a89c88@0.5"
+BRICK, SOFFIT, DARK, BASE = "brickTan#c6af8a@0.35", "stucco#c4b698@0.35", "paint#33302c@0.2", "concrete#a89c88@0.5"
 L = [-0.3, 4.6, 9.0]; ROOF = 13.4
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 ribbon = dict(w=2.9, h=1.45, sill=1.45, cols=2, rows=1, frame="paint#3b3a38@0.1", deep=0.22, shelf=BASE)

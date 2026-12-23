@@ -132,11 +132,11 @@ test('a wreck on the deck leads to the foot route', () => {
 test('aiming during supper breaks it without a shot', () => {
   const g = game(3);
   begin(g, 'Stay for supper');
-  assert.equal(g.s.weaponsLowered,true);
+  assert.equal(g.s.weaponsLowered, true);
   g.s.kit[0].frame.buttons = Button.aim;
   const { events } = g.tick();
   assert.equal(g.runtime.id, 'Get past the guards');
-  assert.equal(g.s.weaponsLowered,false);
+  assert.equal(g.s.weaponsLowered, false);
   assert.ok(!events.some((e) => e.type === 'shot'));
 });
 
@@ -144,12 +144,15 @@ test('the kitchen chain works only after the cases and with the boss under it', 
   const g = game(3);
   begin(g, 'Bury him under supplies');
   assert.equal(use(g, 'pullChain'), false);
+  const [tx, ty, tz] = g.point('barricade');
+  assert.ok(g.world.blocked(tx, ty, tz, 0.3, 1.7));
   assert.equal(use(g, 'cutBand'), false);
   assert.equal(use(g, 'unbuckle'), false);
   const a = g.s.army.view,
     i = g.runtime.boss('quartermaster')!.id - 1;
   [a.x[i], a.y[i], a.z[i]] = g.point('spill');
   assert.equal(use(g, 'cutBand'), true);
+  assert.ok(!g.world.blocked(tx, ty, tz, 0.3, 1.7));
   assert.equal(use(g, 'pullChain'), false);
   assert.equal(use(g, 'rack/swing'), true);
   assert.equal(use(g, 'shootLatch'), false);
@@ -415,4 +418,41 @@ test('the cook and the staged supper have no duplicate combat Quartermaster', ()
   assert.equal(g.runtime.boss('quartermaster'), undefined);
   begin(g, 'Bury him under supplies');
   assert.ok(g.runtime.boss('quartermaster'));
+});
+
+test('every opening has a shortcut, but outstanding action still protects the beat', () => {
+  for (const m of missions)
+    assert.ok(
+      m.objectives.some((o) => o.readyEarly),
+      m.id,
+    );
+  const g = game(2);
+  begin(g, 'Find the ambulance');
+  g.s.players[0].position = [...g.point('siren')];
+  g.s.time += 27 * 30;
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Find the ambulance');
+  g.s.time += 30;
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Get the driver out');
+});
+test('a second shove wedges the frame, even if the neighbour is still talking', () => {
+  const g = game(1);
+  begin(g, 'Brace the frame');
+  assert.ok(use(g, 'door/wedge'));
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Take the stairs');
+});
+test('backing over a turnaround forfeits the mounted pass, not the mission', () => {
+  const g = game(4);
+  g.runtime.act({ vehicle: 'pickup', at: 'runout', tag: 'red' });
+  begin(g, 'Ride the lists');
+  begin(g, 'Turn for the second pass');
+  const pickup = g.runtime.vehicle('red')!;
+  const p = g.s.players[0];
+  p.vehicle = pickup.id;
+  p.position = [...g.point('runout')];
+  pickup.speed = -3;
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Dodge the charge');
 });

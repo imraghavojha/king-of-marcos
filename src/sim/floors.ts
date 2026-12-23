@@ -84,6 +84,7 @@ export class Columns {
     let n = 0;
     next: for (let j = 0; j < nf && n < levels; j++) {
       const y = this.candidates[j];
+      if (w.lot?.overlap(x, y, z, 0.29, 1.65)) continue;
       for (let l = 0; l < nb; l++) if (this.low[l] < y + 1.62 && this.high[l] > y + 0.39) continue next;
       for (let l = 0; l < n; l++)
         if (Math.abs(y - this.heights[k * levels + l]) < 0.4) {

@@ -3,7 +3,8 @@ import { TICK_DT as dt } from './constants.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
-  groundHeight(x: number, z: number, maxY: number): number;
+  groundHeight(x: number, z: number, maxY: number, sceneryOnly?: boolean): number;
+  parkedAt?(x: number, y: number, z: number, r: number): number;
   blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean): boolean;
   vehicleTop?(x: number, z: number, limit: number): number;
   ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number } | undefined;
@@ -21,6 +22,7 @@ export interface Motion {
   grace: number;
   buffered: number;
   leavingLadder?: boolean;
+  pressing?: number;
   action: 'gap' | 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
   x: number;
   y: number;
@@ -212,7 +214,7 @@ export function stepMovement(
   }
   const ladder = world.ladderAt?.(x, y, z);
   const inReach = !!ladder || world.ladder?.(x, y, z);
-  if (!inReach) m.leavingLadder = false;
+  if (!inReach && m.leavingLadder) delete m.leavingLadder;
   const bottom = ladder ? y <= ladder.foot[1] + 0.11 : grounded;
   const top = ladder ? y >= ladder.foot[1] + ladder.height : inReach && !world.ladder?.(x, y + 0.04, z);
   const away = ladder && (x - ladder.foot[0]) * dx + (z - ladder.foot[2]) * dz > 0.04;
@@ -389,6 +391,28 @@ export function stepMovement(
     const floor = support(world, nx, nz, y + 0.39);
     if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) v[axis] = 0;
     else pos[axis] += delta;
+  }
+  // A diagonal wall can reject both component steps even when there is
+  // room to slide along it. Keep only the requested tangential speed.
+  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && len > 0.2 && pos[0] === x && pos[2] === z;
+  if (pressedIntoWall) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
+  else if (m.pressing) delete m.pressing;
+  if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
+    const stride =
+      dt * (trapped ? 0.32 : crouch ? 2.65 : p.aiming ? 3.1 : sprint ? 7.65 : 4.8) * (p.carrying ? 0.6 : 1);
+    for (let j = 1; j <= 14; j++) {
+      const [c, s] = spokes[((j % 2 ? 1 : -1) * Math.ceil(j / 2) + 32) & 31];
+      const u = (dx * c - dz * s) * stride * c,
+        w = (dz * c + dx * s) * stride * c;
+      const h = support(world, x + u, z + w, y + 0.39);
+      if (h > y + 0.39 || world.blocked(x + u, Math.max(h, y), z + w, radius, height)) continue;
+      if (world.blocked(x + u * 2, Math.max(h, y), z + w * 2, radius, height)) continue;
+      pos[0] += u;
+      pos[2] += w;
+      v[0] = u / dt;
+      v[2] = w / dt;
+      break;
+    }
   }
   const boarding = world.deckAt?.(pos[0], y, pos[2]) ?? -1;
   if (boarding >= 0 && v[1] <= 0) {

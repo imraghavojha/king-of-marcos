@@ -102,6 +102,8 @@ export interface VehicleState {
 }
 
 export interface Snapshot {
+  /** Absolute state for every changed parked row. Omitted rows use their original placement. */
+  parked?: import('./parked.ts').ParkedChange[];
   weaponsLowered?: boolean;
   people?: {id:string;kind:'neighbour'|'prisoner'|'student'|'wounded';position:Vec3;mode:'wait'|'follow'|'hide'|'carry';player?:number;hideAt?:Vec3}[];
   ladders?: number[];

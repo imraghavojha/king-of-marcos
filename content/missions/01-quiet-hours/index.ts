@@ -51,6 +51,12 @@ function outside(ctx: MissionContext) {
 // Helping next door gives the evacuation a second pair of hands. The
 // shortcut only takes effect in the courtyard, never from a safe balcony.
 function evacuation(ctx: MissionContext) {
+  // A shared pickup gives one player three magazines. Split up the
+  // second box on the evacuation route for larger crews.
+  if (ctx.elapsed <= 1 / 30 && ctx.players.length > 2) {
+    ctx.act({ reward: 'ammo', at: 'gateDeck' });
+    ctx.act({ reward: 'ammo', at: 'gateIn' });
+  }
   if (ctx.used('door') && ctx.elapsed >= 100 && ctx.inside('court')) ctx.act({ goto: 'Get everyone inside' });
 }
 
@@ -65,6 +71,7 @@ export default {
   weapons: ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'],
   setup: [
     { weather: 'clear', hour: 6.48 },
+    enable('door/wedge', false),
     enable('car/trapped', false),
     enable('belt', false),
     enable('gateLatch', false),
@@ -72,6 +79,7 @@ export default {
     { setProp: 'unhook', active: false },
   ],
   props: [
+    { id: 'door/wedge', at: 'mat', via: 'use', radius: 2, actions: [cue('door/free')] },
     // The alarm drowns out the passenger. Turning it off early avoids
     // calling the climber and lets the rescue start straight away.
     { id: 'car/trapped', via: 'use', at: 'bonnet', radius: 2.6, actions: [] },
@@ -153,8 +161,10 @@ export default {
       'neighbour',
       32,
       'Take the stairs',
-      [cue('door/brace'), { person: 'resident', mode: 'follow' }],
+      [cue('door/brace'), enable('door/wedge'), { person: 'resident', mode: 'follow' }],
       [
+        { used: 'door/wedge', actions: [{ goto: 'Take the stairs' }] },
+        { enter: 'stairDoor', actions: [cue('door/free'), { goto: 'Take the stairs' }] },
         after(4, cue('door/wedge')),
         after(8, lines.landing),
         after(12, cue('door/free')),
@@ -167,6 +177,7 @@ export default {
       area: 'stair',
       update: outside,
       start: [
+        enable('door/wedge', false),
         { spawn: { unit: 'climber', contingent: 'guild', at: 'farLadder', fixed: true } },
         { setProp: 'unhook', active: true },
       ],
@@ -247,7 +258,7 @@ export default {
       [
         after(6, cue('cars/roll')),
         after(13, { blast: 'carport', radius: 4, kind: 'propane' }),
-        after(19, men('out', 'climber'), men('paving','levy',2)),
+        after(19, men('out', 'climber'), men('paving', 'levy', 2)),
       ],
     ),
     passage(
@@ -265,7 +276,7 @@ export default {
       'Swing the stretcher round',
       [{ person: 'passenger', mode: 'drop' }, cue('stretcher/unfold'), { reward: 'ammo', at: 'fence' }],
       [
-        after(6, men('gap', 'levy', 3), men('out','climber',2)),
+        after(6, men('gap', 'levy', 3), men('out', 'climber', 2)),
         after(17, cue('stretcher/lift')),
         // Until the gate opens, the porters own the litter. Following
         // the player here would let the casualty intercept the use key.
@@ -328,7 +339,12 @@ export default {
       'clinic',
       43,
       'Hold the courtyard',
-      [cue('clubhouse/glass'), {person:'passenger',mode:'follow'}, { reward: 'heal', at: 'clinic' }, men('fence', 'levy', 4)],
+      [
+        cue('clubhouse/glass'),
+        { person: 'passenger', mode: 'follow' },
+        { reward: 'heal', at: 'clinic' },
+        men('fence', 'levy', 4),
+      ],
       [
         after(20, cue('clinic/treat')),
         after(24, { person: 'passenger', mode: 'wait' }),
@@ -340,7 +356,7 @@ export default {
       kind: 'defend',
       area: 'court',
       seconds: 148,
-      readyEarly: { when: ctx => files.every(([name]) => ctx.remaining(name) === 0) },
+      readyEarly: { when: (ctx) => files.every(([name]) => ctx.remaining(name) === 0) },
       checkpoint: true,
       start: [
         lines.door,

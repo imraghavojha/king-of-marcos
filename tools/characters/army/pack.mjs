@@ -37,6 +37,7 @@ function npz(path) {
 const BUDGET = [
   [/^head_/, [7000, 1700, 260, 48]], [/^(hair|beard)_(cropped|short|receding)$/, [2600, 1000, 0, 0]], [/^(hair|beard)_/, [4600, 1500, 0, 0]], [/^helmet_/, [3400, 800, 190, 48]], [/^crest_/, [700, 260, 70, 18]],
   [/^body_plate/, [8000, 1700, 330, 80]], [/^body_/, [5400, 1300, 300, 80]], [/^over_(tabard|scapular|apron)/, [2200, 600, 170, 48]], [/^over_/, [5000, 1200, 280, 76]], [/^cloak/, [3600, 1000, 240, 56]], [/^pads/, [2200, 500, 90, 24]],
+  [/^pack_(quartermaster|champion|herald|archivist|king|pilgrimCaptain|boarCaptain|orsolaCaptain|guildCaptain|lanternCaptain)/, [9000, 2600, 420, 90]],
   [/^arms_plate/, [7000, 1500, 240, 56]], [/^arms_/, [2800, 700, 170, 48]], [/^hands_gauntlet/, [4600, 800, 80, 16]], [/^hands_/, [2600, 500, 72, 16]],
   [/^legs_plate/, [6000, 1300, 220, 56]], [/^legs_/, [3000, 800, 180, 48]], [/^feet_/, [2400, 480, 90, 24]], [/^shield_/, [1800, 420, 80, 20]], [/^held_/, [1500, 380, 90, 24]], [/^pack_/, [2000, 460, 100, 24]], [/^belt_/, [800, 200, 40, 0]],
   [/^horse_/, [9000, 2400, 560, 140]], [/^dog_/, [6000, 1600, 340, 90]], [/./, [2000, 500, 100, 24]],

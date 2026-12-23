@@ -17,12 +17,14 @@ tools/perf/measure.sh --missions 1,9 --tiers low,high --frames 90
 node tools/perf/areas.mjs --check
 node tools/perf/build.mjs
 node tools/perf/verify.mjs
+tools/heavy.sh node tools/perf/install.mjs --repeat 3
 tools/heavy.sh node tools/perf/clips.mjs
 tools/heavy.sh node tools/perf/damage.mjs
 node tools/perf/run.mjs --out refs/perf/current --resume
 node tools/perf/report.mjs --out refs/perf/current --previous refs/perf/previous
 node tools/perf/compare.mjs --out refs/perf/current --previous refs/perf/previous
 node tools/perf/run.mjs --missions 9 --tiers low --drs --paced --out refs/perf/adaptive
+node tools/perf/drs.mjs
 node tools/perf/heat.mjs --seconds 660
 ```
 
@@ -37,3 +39,5 @@ On a standalone host without the shell wrapper, invoke `node tools/perf/clips.mj
 - GC pauses come from Chrome timeline events on the main thread. Shader calls time synchronous WebGPU module and pipeline creation. Drivers may compile asynchronously or block later. Memory combines CDP heap and backing storage for each isolate with three.js resource estimates. Native allocations, allocator fragmentation and shared memory prevent this estimate from proving a tab fits in 2.5 GB. Also check Chrome Task Manager and OS memory pressure.
 - `compare.mjs` reads matched PNGs, reports RGB differences in `pictures.json` and puts before on the left of each contact sheet in filename order. Motion, weather and temporal sampling vary. Inspect the large differences, especially missing geometry. `verify.mjs` checks the distant meshes and glass byte for byte. `damage.mjs` compares every panel and world revision against the former scan and times nine alternating repetitions.
 - The heat check uses the live development page with normal display pacing. It counts draws and ticks on the title card and during solo pause, then records per-minute frame gaps, GPU time and scale in `refs/perf/heat/heat.json`. Use a quiet GPU queue for this long check. Compare minutes 1 and 11 at the same view and ambient temperature. The menu has no game renderer. Confirm real tab switching and multiplayer separately.
+- The separate installer check uses the GPU-free install test page with a fresh Chrome context per tier. It requires the real pack files on the same filesystem as `refs/perf`. It verifies progress, zero missing bytes and an offline reload that reads the city index. A 25-second stall fails this check. The rendering sweep can resume an interrupted install in a new tab and logs retries. A successful rendering run alone cannot certify uninterrupted installation.
+- `drs.mjs` exercises the resolution controller in Chrome by feeding the real renderer 25 ms GPU and frame times, then 5 ms GPU and normal display timing. It checks the lower bound and size of each transition, and saves three screenshots per tier. Use the separate paced runs for real GPU readings.

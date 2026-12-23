@@ -338,6 +338,8 @@ export class Venues {
       const fell = this.day === 9 && (f.has('kellam/fall/6') || f.is('Look back', 'complete'));
       this.campus.occupied(occupied && !fell);
       this.campus.power(!blackout && !fell);
+      // The turntable carries the Herald in his second act until a weight jams it.
+      if (this.day === 8) this.campus.revolve(f.has('deck/jam1') ? 0 : f.s.bossPhase === 'act/two' ? 0.62 : 0.19);
       this.campus.tick(dt, f.s);
     }
     if (this.createLibrary) {

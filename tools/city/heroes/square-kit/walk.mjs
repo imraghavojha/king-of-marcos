@@ -45,6 +45,7 @@ for (const slug of process.argv.slice(2)) {
     if (stop.length) console.log(`  breach ${p.name} (${p.panel}) is blocked ${stop.join('; ')}`); w.hp[id] = hp;
   }
   for (const { name, points } of routes) {                 // both ways, at the pace of a careful step
+    const shut = Float32Array.from(w.hp); if (/walls are open/.test(name)) names.forEach((n, i) => { if (n.startsWith('breach')) w.hp[i] = 0; });
     for (const line of [points, [...points].reverse()]) {
       let y = line[0][1], bad = null;
       for (let k = 1; k < line.length && !bad; k++) {
@@ -52,8 +53,9 @@ for (const slug of process.argv.slice(2)) {
         for (let i = 0; i <= n && !bad; i++) { const x = p[0] + (q[0] - p[0]) * i / n, z = p[2] + (q[2] - p[2]) * i / n; y = w.groundHeight(x, z, y + 0.39); if (w.blocked(x, y, z, 0.33, 1.74)) bad = [x, y, z]; }
         if (!bad && Math.abs(y - line[k][1]) > 0.6) bad = [...line[k], 'wrong height', y.toFixed(2)];
       }
-      if (bad) { console.log(`  route ${name} stops at ${bad.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')}`); break; }
+      if (bad) { console.log(`  route ${name} stops at ${bad.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')} by ${who(...bad).join(', ')}`); break; }
     }
+    w.hp.set(shut);
   }
   // One lost ground-floor wall must not bring a neighbour down; losing the whole storey must.
   let worst = [], which = '';

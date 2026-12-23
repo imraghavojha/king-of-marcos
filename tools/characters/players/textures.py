@@ -2,7 +2,9 @@
 
 shared: skin.png (MakeHuman CC0 skin, cut to the head and hands we use) and the detail stack. <id>: that person's hair atlas.
 """
+import os
 import sys
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -22,17 +24,31 @@ def skin():
     Image.fromarray(out.astype("u1")).save(OUT / "skin.png")
 
 
+def strands():
+    """Eight locks side by side, root at the top. The last two are sparse, for edges and beards."""
+    from PIL import ImageDraw
+    r = np.random.default_rng(4); k = 3; im = Image.new("RGBA", (1024 * k, 1024 * k)); d = ImageDraw.Draw(im)
+    for c in range(8):
+        n = 34 if c < 6 else 13
+        for i in range(n):
+            x0 = r.uniform(8, 120); lean = r.normal(0, 13) + (64 - x0) * r.uniform(0.0, 0.45); bow = r.normal(0, 8); end = r.uniform(0.62, 1.0) if c < 6 else r.uniform(0.45, 0.95); g = int(np.clip(r.normal(128, 34), 40, 235)); w0 = r.uniform(3.4, 5.6) if c < 6 else r.uniform(2.6, 4.0); t = np.linspace(0, end, 40); x = c * 128 + np.clip(x0 + lean * t + bow * np.sin(np.pi * t) + 1.4 * np.sin(t * 9 + i), 3, 125); y = t * 1016
+            for a in range(39):
+                w = w0 * (1 - (t[a] / end) ** 3 * 0.85); q = int(np.clip(g * (0.72 + 0.4 * t[a]), 0, 255)); d.line([(x[a] * k, y[a] * k), (x[a + 1] * k, y[a + 1] * k)], fill=(q, q, q, 255), width=max(1, int(w * k)))
+    im = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).copy(); a = im[:, :, 3:4] / 255.0; im[:, :, :3] = np.where(a > 0.02, np.clip(im[:, :, :3] / np.maximum(a, 0.02), 0, 255), 128); return Image.fromarray(im, "RGBA")
+
+
 def hair(who):
     """R brightness, A coverage: hair on top, brow and lashes in the strip below."""
-    h, b, l = HAIR[who]; out = Image.new("RGBA", (1024, 1280))
+    h, b, l = HAIR[who]; out = Image.new("RGBA", (1024, 1280)); strands_ = strands()
     for (folder, name), box in (((("hair"), h), (0, 0, 1024, 1024)), (("eyebrows", b), (0, 1024, 512, 256)), (("eyelashes", l), (512, 1024, 512, 256))):
         im = Image.open(next((B.ASSETS / folder / name).glob("*diffuse.png"), None) or next(p for p in (B.ASSETS / folder / name).glob("*.png") if "normal" not in p.name)).convert("RGBA"); a = np.asarray(im).astype(float)
         g = a[:, :, :3].mean(2); solid = a[:, :, 3] > 128; g = np.clip(128 * g / max(g[solid].mean(), 1), 0, 255); q = Image.fromarray(np.dstack([g, g, g, a[:, :, 3]]).astype("u1"), "RGBA").resize(box[2:], Image.LANCZOS); out.paste(q, box[:2])
-    out.save(OUT / f"hair_{who}.png")
+    # Top: strands for the cards near by. Then brows and lashes. Bottom: the one-piece shell of hair for far away.
+    sheet = Image.new("RGBA", (1024, 2048)); sheet.paste(strands_, (0, 0)); sheet.paste(out.crop((0, 1024, 1024, 1280)), (0, 1024)); sheet.paste(out.crop((0, 0, 1024, 1024)).resize((1024, 768), Image.LANCZOS), (0, 1280)); sheet.save(OUT / f"hair_{who}.png")
 
 
 N = 512
-LAYERS = 18
+LAYERS = 19
 g = np.random.default_rng(11)
 
 
@@ -57,6 +73,14 @@ def weave(nx, ny, over, slub=0.25, fuzz=0.1):
     return np.where(top, warp * wr, weft * wf * 0.85) + fuzz * noise(N, 3), top
 
 
+SCANS = Path(os.environ.get("CLOTH_SCANS", "/tmp/players/dl/ph"))
+
+
+def scan(name, contrast, relief_):
+    """One scanned cloth as slope and brightness, with its own colour divided out."""
+    d = np.asarray(Image.open(next(SCANS.glob(f"{name}_Diffuse.*"))).convert("RGB").resize((N, N), Image.LANCZOS)).astype(float).mean(2); n = np.asarray(Image.open(next(SCANS.glob(f"{name}_nor_gl.*"))).convert("RGB").resize((N, N), Image.LANCZOS)).astype(float) / 255; luma = np.clip(0.5 * (d / d.mean() - 1) * contrast + 0.5, 0, 1); return np.dstack([(n[:, :, 0] - 0.5) * relief_ + 0.5, (n[:, :, 1] - 0.5) * relief_ + 0.5, luma])
+
+
 def detail():
     L = [np.dstack([np.full((N, N), 0.5)] * 3) for _ in range(LAYERS)]
     h, t = weave(64, 48, lambda i, j: (i + j) % 3 != 0, 0.12); L[0] = tile(h, 1.1, np.where(t, 0.42, 0.72) * (0.8 + 0.25 * h) + 0.03 * noise(N, 30, (1, 6)))
@@ -76,6 +100,9 @@ def detail():
     for a, b in p:
         q = np.minimum(np.abs(xx - a), N - np.abs(xx - a)) ** 2 + np.minimum(np.abs(yy - b), N - np.abs(yy - b)) ** 2; second = np.where(q < from_, from_, np.minimum(second, q)); from_ = np.minimum(from_, q)
     cell = np.clip((np.sqrt(second) - np.sqrt(from_)) / 6, 0, 1); L[13] = tile(cell + 0.15 * noise(N, 4), 0.9, 0.5 + 0.16 * noise(N, 5) * (0.5 + 0.5 * cell))
+    # Scanned cloth replaces the drawn weaves wherever there is a good scan. Poly Haven, CC0.
+    for i, name, contrast, relief_ in ((0, "denmin_fabric_02", 1.0, 1.0), (18, "denim_fabric_03", 1.6, 1.2), (1, "terlenka", 2.0, 1.6), (2, "jogging_melange", 0.55, 1.0), (4, "stretch_poplin", 1.6, 1.0), (5, "brown_leather", 0.8, 1.2), (10, "ribbed_corduroy", 1.6, 1.8), (12, "polar_fleece", 1.5, 1.4), (3, "bi_stretch", 1.0, 0.9)):
+        L[i] = scan(name, contrast, relief_)
     Image.fromarray((np.clip(np.concatenate(L), 0, 1) * 255).round().astype("u1")).save(SHIP / "detail.webp", quality=92, method=6)
 
 

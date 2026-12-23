@@ -20,7 +20,9 @@ export const areas = {
   topPost: at([1, 0, 10.5]),
   incense: at([2.4, -8, 35]),
   oak: at([-11, -0.5, 12]),
-  west: at([-33.28, -0.84, -5.66], 3),
+  west: at([-30.24, -0.06, -6.78], 2.3),
+  westThreshold: at([-32.3, -0.5, -6.5]),
+  westDoor: at([-28.62, 0.02, -7.0]),
   terrace: at([-1.52, -0.36, 8.26]),
   lobby: at([-2.52, 0.02, 0.82]),
   southDoors: at([-2.04, 0.02, 4.39]),
@@ -74,14 +76,21 @@ export const rooms = {
   riserOne: room(18.46, -8.48, 12.43),
   riserTwo: room(18.46, -11.28, 13.66),
   riserThree: room(21.26, -11.28, 14.89),
+  // The loose end hangs into the first corner of the spiral.
+  returnCord: at([-23.52, 12.53, -16.71], 1.45),
   outerStep: room(20.86, -8.48, 16.15),
   // Inside face of the newel. Reachable from either flight around it.
   northwest: at([-25.29, 15.28, -15.96], 2.5, 1.65),
+  guyFoot: at([13.52, 11.85, -7.45], 1.4),
   southeast: at([13.56, 14.6, -6.64], 2.5, 2.05),
   walk: room(0, 0, 17.5),
   westTower: at([-28.1, 10.72, -19.1]),
   seminar: room(11, -6, 5.45),
-  seat201: at([-15.74, 4.97, -15.06], 1.9, 1.65),
+  // Room 201 front row, tablet chairs 5 and 6. Keep the use mark in
+  // the aisle so the player's back does not cover the seats.
+  windowSeat: room(10.7, -4.46, 5.45),
+  nextSeat: room(10.7, -3.61, 5.45),
+  seat201: room(11.75, -6.335, 5.45, 1.08),
   shelter: at([48, -33.4, 133], 6),
   drink: at([32, -27.1, 108], 5),
   regroup: at([100, -23.9, 4], 9),
@@ -117,3 +126,30 @@ const lane = [
 export function inAisle(x: number, z: number) {
   return inLane(lane, 4.1, x, z) || (x >= 62 && x <= 71 && z >= 124 && z <= 133);
 }
+
+// Rigging boards rest on the rafters independently of breakable tiles.
+// Leave the central six metres clear for the ladder and hatch.
+export const ridgeBoards: import('../../../src/shared/city.ts').CompiledBuilding = {
+  id: 150001,
+  name: 'Ridge staging',
+  hero: false,
+  enterable: false,
+  min: [-20, 23, -14],
+  max: [12, 23.4, -7],
+  panels: [-9, 9].map((offset) => ({
+    kind: 'floor',
+    surface: 'wood',
+    build: 'woodFloor',
+    storey: 5,
+    center: [rooms.walk.center[0] + offset * Math.cos(0.133), 23.145, rooms.walk.center[2] - offset * Math.sin(0.133)],
+    half: [6, 0.075, 0.94],
+    yaw: 0.133,
+    pitch: 0,
+    health: 3200,
+    mass: 74,
+    need: 0,
+    supports: [],
+    outline: null,
+    opening: null,
+  })),
+};

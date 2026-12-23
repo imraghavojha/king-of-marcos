@@ -313,7 +313,9 @@ export function playerTick(g: Game, i: number) {
   stepMovement(
     p,
     f,
-    !world.boxes.length && !world.ground && !world.ladders?.length && !world.boats?.length ? flatWorld : world,
+    !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length
+      ? flatWorld
+      : world,
     p,
   );
   if (!p.health && !k.bleed) return;

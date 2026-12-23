@@ -1,5 +1,7 @@
 # Five opening missions in the full client
 
+The [fourth pass](FOURTH-PASS.md) follows this baseline with the new recordings and balance results.
+
 The most convincing moments were the flags seen through a chain-link fence, the truck meeting a solid line of shields, and a man passing under the floor of a boat. The weakest moments came when the player reached a destination well before the thing they had come to see.
 
 ## What was played

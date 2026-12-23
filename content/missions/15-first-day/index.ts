@@ -5,7 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { ranks, watchExits } from '../14-office-hours/ranks.ts';
 import { hill } from './procession.ts';
 import { reversal, attic, towers, morning } from './chapters.ts';
-import { areas, start, ladders, rooms, hostFiles, inAisle } from './places.ts';
+import { areas, start, ladders, rooms, hostFiles, inAisle, ridgeBoards } from './places.ts';
 import { king, truce, hatch, reef } from './roof.ts';
 import { lines } from './lines.ts';
 
@@ -16,6 +16,7 @@ export function firstDay(state: Campaign = {}): Mission {
   return {
     id: '15-first-day',
     day: 15,
+    structures: [ridgeBoards],
     start,
     yaw: 0.37,
     areas: { ...areas, ...rooms, seat: rooms.seat201 },
@@ -24,6 +25,8 @@ export function firstDay(state: Campaign = {}): Mission {
     weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
     setup: [
       { setProp: 'sail', active: false },
+      { setProp: 'roof/return-cord', active: false },
+      { setProp: 'roof/anchor', active: false },
       ...ranks(hostFiles, 'hill', 2050, inAisle),
       // These men are visible throughout the approach. Break ranks at
       // the arrow, even if someone surges ahead of the white cloth.
@@ -46,6 +49,14 @@ export function firstDay(state: Campaign = {}): Mission {
       ...(state.car === 'home' ? [{ vehicle: 'sedan', at: 'fork' } as const] : []),
     ],
     props: [
+      {
+        id: 'roof/anchor',
+        at: 'guyFoot',
+        via: 'shot',
+        radius: 0.86,
+        actions: [{ signal: 'roof/hatch' }, { goto: 'Return to the catwalk' }],
+      },
+      { id: 'roof/return-cord', at: 'returnCord', via: 'use', radius: 1.5, actions: [{ goto: 'Cross the catwalk' }] },
       { id: 'sail', at: 'westRail', via: 'use', repeat: true, actions: [] },
       { id: 'rope/handhold', at: 'westRail', phase: 'king/passage', via: 'use', repeat: true, actions: [] },
     ],
@@ -125,8 +136,11 @@ export function firstDay(state: Campaign = {}): Mission {
           area: 'ribs',
           start: [
             { signal: 'sky/chapel-light' },
-            { reward: 'ammo', at: 'upper' },
+            { reward: 'ammo', at: 'ribs' },
             guard('lantern', 'dormer'),
+            // The knights wait on the far side of the dormer before
+            // the player arrives at the checkpoint below the ribs.
+            { spawn: { unit: 'knight', at: 'dormerEast', group: 'eastWatch', pose: 'guard', count: 2, fixed: true } },
             guard('penitent', 'loft', 2),
           ],
         },
@@ -135,7 +149,7 @@ export function firstDay(state: Campaign = {}): Mission {
           kind: 'reach',
           area: 'dormer',
           checkpoint: true,
-          start: [guard('bearer', 'loft'), guard('knight', 'ribs', 2), guard('netter', 'loft')],
+          start: [guard('bearer', 'loft'), { group: 'eastWatch', pose: 'join' }, guard('netter', 'loft')],
         },
         ...towers,
         {
@@ -163,7 +177,10 @@ export function firstDay(state: Campaign = {}): Mission {
           kind: 'interact',
           area: 'westRail',
           checkpoint: true,
-          start: [{ signal: 'sky/sail' }, { spawn: { unit: 'lantern', at: 'standard', fixed: true } }],
+          // The last sentry kneels as the party crests the ladder. Combat
+          // is over. The only threat to the line up here is the wind.
+          start: [{ signal: 'sky/sail' }, { spawn: { unit: 'lantern', at: 'standard', fixed: true, pose: 'sit' } }],
+          update: truce,
           finish: [{ signal: 'sky/tether' }, { setProp: 'sail', active: true }],
         },
         {
@@ -250,13 +267,18 @@ export function firstDay(state: Campaign = {}): Mission {
               [x, y, z] = rooms.seat201.center;
             if (g.s.objective) g.s.objective.target = [x, y, z];
             const floor = w.boxes.length ? w.groundHeight(x, z, y + 0.5) : y;
-            if (c.elapsed <= 1 / 30) c.act({ person: 'classmate', kind: 'student', at: [x, floor, z] });
+            if (c.elapsed <= 1 / 30) {
+              // The student who followed from the bus now takes the seat.
+              const arrival = g.s.people.findIndex((p) => p.id === 'incoming');
+              if (arrival >= 0) g.s.people.splice(arrival, 1);
+              c.act({ person: 'classmate', kind: 'student', at: rooms.windowSeat.center });
+            }
             if (floor >= y - 2) return;
             if (
               c.players.some(
                 (p) =>
                   p.health &&
-                  Math.hypot(x - p.position[0], z - p.position[2]) < 2.5 &&
+                  Math.hypot(x - p.position[0], z - p.position[2]) < rooms.seat201.radius &&
                   (p.motion?.buttons ?? 0) & Button.use,
               )
             ) {

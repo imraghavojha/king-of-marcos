@@ -1,3 +1,4 @@
+import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
 import { recover, separate } from './recovery.ts';
 import { pose, changeRole, bossIndex } from './roles.ts';
@@ -5,7 +6,7 @@ import { BOSSES, HOUSES_OF, packLook, stageForDay } from '../shared/look.ts';
 import { teams, utility, tactics, specialStrike } from './specialists.ts';
 import { TICK_DT as dt, UNITS } from '../shared/constants.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
-import { anim as A, unit as U, ACTIVE, engines } from './state.ts';
+import { anim as A, unit as U, ACTIVE, engines, counter } from './state.ts';
 import type { Spawn } from './mission.ts';
 import type { Game } from './index.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
@@ -208,7 +209,7 @@ function select(g: Game) {
     const keep =
       v.count > ACTIVE &&
       s.players.length > 1 &&
-      g.world.boxes.length &&
+      (g.world.boxes.length || g.world.lot) &&
       (i + s.time) % 4 !== 0 &&
       s.players[preferred]?.health &&
       !v.engine[i];
@@ -341,7 +342,7 @@ export function armyTick(g: Game) {
   const total = select(g);
   c.probes = 0;
   c.replanned = false;
-  const flat = !w.ground && !w.boxes.length && !s.vehicles.length;
+  const flat = !w.ground && !w.boxes.length && !s.vehicles.length && !w.lot;
   if (!s.players.length) return;
   for (let slot = 0; slot < total; slot++) {
     const i = c.index[slot],
@@ -704,14 +705,38 @@ export function armyTick(g: Game) {
     if (b.water[i] && b.water[i] !== 4) pace *= 0.52;
     if (a.deck[i] && p.deck !== a.deck[i] - 1) pace = 0;
     const route = c.flows[k];
+    const charge =
+      !!w.lot &&
+      !e &&
+      !panic &&
+      (u === U.penitent || u === U.climber || a.rage[i] > 0) &&
+      d > 0.1 &&
+      d < 16 &&
+      !!w.lot.ray(x, y + 0.65, z, (q[0] - x) / d, 0, (q[2] - z) / d, d);
+    const hiding =
+      !!w.lot &&
+      !watching &&
+      !panic &&
+      d > 6 &&
+      !e &&
+      (u === U.crossbowman || u === U.longbowman || u === U.firePot) &&
+      hideByCar(g, i, q);
+    if (hiding) {
+      dx = a.hideX[i] - x;
+      dz = a.hideZ[i] - z;
+      if (dx * dx + dz * dz < 0.055) continue;
+      pace = 3.6;
+    }
     if (!pace && Math.abs(y - q[1]) > 1.7 && w.columns && !ranged) pace = speed[u];
     if (
       !breach &&
+      !charge &&
+      !hiding &&
       u !== U.climber &&
       !watching &&
       !panic &&
       pace &&
-      w.boxes.length &&
+      (w.boxes.length || w.lot) &&
       d < 31 &&
       (Math.abs(y - q[1]) > 0.9 || a.jam[i] || w.covered(x, y + 1, z, q[0], q[1] + 1, q[2]))
     ) {
@@ -723,7 +748,7 @@ export function armyTick(g: Game) {
       }
     }
     const anchored = u === U.pavise && a.deployed[i] && b.shield[i] && !watching && !panic;
-    if (!watching && !panic && !e && !a.deck[i] && (d > 2.5 || a.jam[i] > 15 || a.detour[i])) {
+    if (!hiding && !watching && !panic && !e && !a.deck[i] && (d > 2.5 || a.jam[i] > 15 || a.detour[i])) {
       const stranded = !pace && d > r && !support;
       const pursuing = pace > 0 || stranded || a.jam[i] > 18 || a.detour[i] > 0;
       if ((!anchored || blocked) && recover(g, i, q, pursuing)) {
@@ -769,22 +794,31 @@ export function armyTick(g: Game) {
     let floor = flat ? 0 : w.groundHeight(X, Z, y + 0.42);
     if (!flat && (w.blocked(X, Math.max(y, floor), Z, 0.28, 1.66) || floor > y + 0.42)) {
       a.jam[i]++;
-      if (!e && u !== U.cavalry && !breach && (a.jam[i] === 1 || a.jam[i] % 8 === 0)) {
+      const car = w.lot?.overlap(X, y, Z, 0.28, 1.66);
+      if (
+        !e &&
+        u !== U.cavalry &&
+        !breach &&
+        (!car || (charge && !car.state.burn)) &&
+        (a.jam[i] === 1 || a.jam[i] % 8 === 0)
+      ) {
         // The actor's centre is still a capsule radius away from the obstacle.
         const tx = x + (dx / length) * 0.84,
           tz = z + (dz / length) * 0.84;
+        const heightLimit = car ? 1.96 : 1.65;
         let top = y;
         for (let step = 3; step <= 8; step++) {
           const t = step * 0.125;
-          top = Math.max(top, w.groundHeight(x + (tx - x) * t, z + (tz - z) * t, y + 1.65));
+          top = Math.max(top, w.groundHeight(x + (tx - x) * t, z + (tz - z) * t, y + heightLimit));
         }
         if (
           top > y + 0.39 &&
-          top <= y + 1.65 &&
+          top <= y + heightLimit &&
           !w.blocked(tx, top, tz, 0.28, 1.66) &&
           !w.blocked(x, top, z, 0.28, 1.66)
         ) {
           a.climb[i] = 18;
+          if (car) counter(s, 'sim/carClimb');
           a.aimX[i] = tx;
           a.aimY[i] = top;
           a.aimZ[i] = tz;

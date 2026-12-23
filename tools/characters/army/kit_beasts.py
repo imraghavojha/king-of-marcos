@@ -133,6 +133,8 @@ class HorseSkin:
         from mathutils.kdtree import KDTree
         self.tree = KDTree(len(self.v)); [self.tree.insert(x, i) for i, x in enumerate(self.v)]; self.tree.balance()
 
+        m = horse_source()["mane"]; self.maned = make_bvh(np.concatenate([self.v, m[0]]), [list(q[:3]) if q[2] == q[3] else list(q) for q in self.f] + [[i + len(self.v) for i in q] for q in m[1]])
+
     def weights(self, pts, drop=(), k=5):
         out = np.zeros((len(pts), 40))
         for i, q in enumerate(pts):
@@ -156,7 +158,7 @@ class HorseSkin:
     def neck(self, t, n=20, off=0.015, spread=(0, 360)):
         a, b = np.array([0, 1.27, -0.62]), np.array([0, 1.70, -1.24]); c = lerp(a, b, t); d = unit(b - a); up = unit(np.array([0, 1, 0]) - d * d[1]); s = np.cross(d, up); pts = []
         for q in np.radians(np.linspace(*spread, n, endpoint=spread[1] - spread[0] < 359)):
-            k = up * np.cos(q) + s * np.sin(q); h = self.bvh.ray_cast(Vector(c + k * 0.7), Vector(-k), 0.7); pts.append(c + k * ((0.7 - h[3] if h[0] is not None else 0.15) + off))
+            k = up * np.cos(q) + s * np.sin(q); h = self.maned.ray_cast(Vector(c + k * 0.7), Vector(-k), 0.7); pts.append(c + k * ((0.7 - h[3] if h[0] is not None else 0.15) + off))
         return np.array(pts)
 
 
@@ -253,9 +255,16 @@ def caparison(p, mat, slot, arms, hem, grow, stiff):
         for _ in range(3):
             r = np.convolve(np.pad(r, 1, "edge"), [0.25, 0.5, 0.25], "valid")
         R.append(r)
-    R = np.maximum.accumulate(np.array(R), 0) + np.linspace(0.026, 0.075, 22)[:, None] + 0.028 * np.sin(an * 13 + 0.6)[None] * np.linspace(0, 1, 22)[:, None] ** 1.3; bib = np.array([[(np.sin(t) * r, y, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
+    # Its sides slip under the skirt, so there is no seam to see.
+    tuck = np.clip(1 - np.abs(np.degrees(an) / 66) ** 5, 0, 1)[None]; fall = np.linspace(0, 1, 22)[:, None]
+    R = np.maximum.accumulate(np.array(R), 0) + (0.026 + 0.05 * fall + 0.028 * np.sin(an * 13 + 0.6)[None] * fall ** 1.3) * tuck - 0.045 * (1 - tuck); bib = np.array([[(np.sin(t) * r, y + 0.05 * abs(np.degrees(t) / 66) ** 3 * (1.44 - y) / 0.94, -0.42 - np.cos(t) * r) for t, r in zip(an, row)] for y, row in zip(ys, R)])
     c = outward(grid(bib, mat=mat, slot=slot, sharp=80), (0, 1.2, -0.3)); k = smooth(1.1, 0.55, c.v[:, 1])[:, None]; sw = np.zeros((len(c.v), 40)); lf = smooth(0.08, -0.08, c.v[:, 0]); sw[:, 8] = lf * 0.4; sw[:, 15] = (1 - lf) * 0.4; sw[:, 2] = 0.6; c.w = H.weights(c.v, range(7, 28)) * (1 - k) + sw * k; p.add(c)
-    neck = [H.neck(t, 30, 0.022 + 0.02 * smooth(0.35, 0, t)) for t in np.linspace(0.06, 0.96, 12)]
+    def even(q):
+        for _ in range(3):
+            q = (np.roll(q, 1, 0) + 2 * q + np.roll(q, -1, 0)) / 4
+        return q
+    neck = [H.neck(t, 30, 0.03 + 0.02 * smooth(0.35, 0, t)) for t in np.linspace(0.06, 0.96, 12)]
+    neck = [even(q) for q in neck]
     for i, q in enumerate(neck):
         k = 0.5 - 0.5 * np.cos(np.linspace(0, 2 * np.pi, 30, endpoint=False)); q[:, 1] -= k ** 3 * 0.1 * (1 - abs(i / 11 - 0.4)); 
     c = outward(grid(neck, close=True, mat=mat, slot=slot, sharp=80), (0, 1.5, -0.95)); c.w = near_segments(HORSE, c.v, pick(HORSE, "withers", "neckLow", "neckHigh", "head"), 5); p.add(c)
@@ -337,9 +346,9 @@ def dog_body(p):
 
 @part
 def dog_collar(p):
-    d = np.load(CACHE / "dog_mesh.npz"); b = make_bvh(d["v"], d["f"]); a0, a1 = DOG["rest"][3], DOG["rest"][5]; c = lerp(a0, a1, 0.5); ax = unit(a1 - a0); u = unit(np.cross(ax, [1, 0, 0])); pts = []
+    d = np.load(CACHE / "dog_mesh.npz"); b = make_bvh(d["v"], d["f"]); a0, a1 = A3(0, 0.66, -0.2), A3(0, 0.82, -0.27); c = lerp(a0, a1, 0.42); ax = unit(a1 - a0); u = unit(np.cross(ax, [1, 0, 0])); pts = []
     for a in np.linspace(0, 2 * np.pi, 20, endpoint=False):
-        k = np.array([1.0, 0, 0]) * np.sin(a) + u * np.cos(a); h = b.ray_cast(Vector(c + k * 0.4), Vector(-k), 0.4); pts.append(c + k * ((0.4 - h[3] if h[0] is not None else 0.1) + 0.006))
+        k = np.array([1.0, 0, 0]) * np.sin(a) + u * np.cos(a); h = b.ray_cast(Vector(c + k * 0.4), Vector(-k), 0.4); pts.append(c + k * (min(0.4 - h[3], 0.105) if h[0] is not None else 0.08) + k * 0.007)
     pts = np.array(pts); q = tube(pts, 0.024, 6, squash=0.2, closed=True, **LEATHER); q.w = one(4, len(q.v)); p.add(q)
     for x in pts[::2]:
         s = tube([x, x + unit(x - c) * 0.045], [0.008, 0.0006], 6, **IRON); s.w = one(4, len(s.v)); p.add(s)
@@ -349,11 +358,11 @@ def dog_collar(p):
 def dog_coat(p):
     # A quilted coat for the hunt, laced under the belly.
     d = np.load(CACHE / "dog_mesh.npz"); b = make_bvh(d["v"], d["f"]); rows = []; from mathutils.kdtree import KDTree; tree = KDTree(len(d["v"])); [tree.insert(x, i) for i, x in enumerate(d["v"])]; tree.balance()
-    for z in np.linspace(-0.27, 0.3, 14):
-        c = np.array([0, 0.55, z]); r = []
+    for z in np.linspace(-0.17, 0.3, 13):
+        c = np.array([0, 0.52, z]); r = []
         for a in np.radians(np.linspace(-118, 118, 27)):
             k = np.array([np.sin(a), np.cos(a), 0]); h = b.ray_cast(Vector(c + k * 0.6), Vector(-k), 0.6); r.append(0.6 - h[3] if h[0] is not None else np.nan)
-        r = np.array(r); ok = ~np.isnan(r); r = np.interp(np.arange(27), np.flatnonzero(ok), r[ok])
+        r = np.array(r); r[r > 0.2] = np.nan; ok = ~np.isnan(r); r = np.interp(np.arange(27), np.flatnonzero(ok), r[ok])
         for _ in range(4):
             r = np.convolve(np.pad(r, 1, "edge"), [0.25, 0.5, 0.25], "valid")
         rows.append([c + np.array([np.sin(a), np.cos(a), 0]) * (q + 0.014) for a, q in zip(np.radians(np.linspace(-118, 118, 27)), r)])

@@ -113,8 +113,7 @@ for (const tier of (args.tiers ?? 'low,high').split(',')) {
       if (args.ref) {
         const embed = async (file) => `data:image/${extname(file).slice(1).replace('jpg', 'jpeg')};base64,${(await readFile(file)).toString('base64')}`;
         const [ours, theirs] = await Promise.all([embed(picture), embed(args.ref)]);
-        const sheet = await session.page.context().newPage();
-        await sheet.setViewportSize({ width: 1920, height: 620 });
+        const sheet = await session.page.context().browser().newPage({ viewport: { width: 1920, height: 620 } });
         await sheet.setContent(`<body style="margin:0;display:flex;gap:4px;background:#000;height:100vh">${[ours, theirs].map((src) => `<img src="${src}" style="width:50%;height:100%;object-fit:contain">`).join('')}`);
         await sheet.waitForFunction(() => [...document.images].every((i) => i.complete));
         await sheet.screenshot({ path: join(args.out, `${tier}-beside.png`) });

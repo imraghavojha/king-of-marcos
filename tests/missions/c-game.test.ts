@@ -478,3 +478,64 @@ test('a forward scout takes the shortcut once, then rejoins the army if hit', ()
   assert.equal(g.s.army.view.pose[i], 0);
   assert.equal(g.s.counters['joined/creekCut'], 1);
 });
+
+test('a broken tower stair leaves a usable return cord and a second way to drop the guy', () => {
+  const g = start(main, 'Climb the northwest tower');
+  place(g, 'returnCord');
+  press(g, Button.use);
+  assert.equal(g.runtime.id, 'Cross the catwalk');
+  assert.equal(g.runtime.prop('roof/return-cord')?.active, false);
+  g.runtime.begin(main.objectives.findIndex((o) => o.id === 'Loose the southeast line'));
+  assert.equal(g.runtime.prop('roof/anchor')?.active, true);
+  g.runtime.activate(g.s.props.findIndex((p) => p.id === 'roof/anchor'));
+  press(g, 0);
+  assert.equal(g.runtime.id, 'Return to the catwalk');
+  assert.equal(g.runtime.prop('roof/anchor')?.active, false);
+});
+
+test('ridge boards catch a missed step at the rope and leave the hatch open', () => {
+  const g = start(main);
+  for (const at of ['westRail', 'standard', 'belay', 'crack', 'eastRail']) {
+    const [x, y, z] = g.point(at);
+    assert.ok(Math.abs(g.world.groundHeight(x, z, 24) - y) < 0.35, at);
+  }
+  const [x, , z] = g.point('walk');
+  assert.ok(g.world.groundHeight(x, z, 24) < 18);
+});
+
+test('a tower comes alongside the roof before its brake pin becomes the target', () => {
+  const g = start(loop, 'Break the siege tower');
+  g.runtime.act({ spawn: { unit: 'siegeTower', at: 'wheels', group: 'tower', fixed: true } });
+  g.s.counters['tower/moving'] = -104 * 30;
+  const step = press(g, 0);
+  assert.equal(g.runtime.prop('wheel-stop')?.active, true);
+  assert.deepEqual(step.snapshot.objective?.target, g.point('brakePin'));
+  const tower = g.s.army.view.engine.indexOf(4);
+  const [x, , z] = g.point('towerStop');
+  assert.ok(Math.hypot(g.s.army.view.x[tower] - x, g.s.army.view.z[tower] - z) < 0.1);
+});
+
+test('the captain’s offer covers the collecting party before the sheet is lifted', () => {
+  const g = start(quad, 'Collect the white sheet');
+  g.runtime.act({ spawn: { unit: 'hookman', at: 'north', fixed: true } });
+  const i = g.s.army.view.count - 1;
+  const step = press(g, 0);
+  assert.ok(step.snapshot.weaponsLowered);
+  assert.ok(g.s.army.view.pose[i] && g.s.army.hp[i]);
+  assert.equal(g.runtime.id, 'Collect the white sheet');
+});
+
+test('the last interaction fits the aisle and cannot finish on top of a student', () => {
+  const [x, , z] = main.areas.seat201.center;
+  for (const key of ['windowSeat', 'nextSeat']) {
+    const [u, , v] = main.areas[key].center;
+    assert.ok(Math.hypot(u - x, v - z) - main.areas.seat201.radius > 1);
+  }
+  const g = start(main, 'Make room');
+  place(g, 'windowSeat');
+  press(g, Button.use);
+  assert.equal(g.runtime.id, 'Make room');
+  place(g, 'seat201');
+  press(g, Button.use);
+  assert.equal(g.s.objective, null);
+});

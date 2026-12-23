@@ -15,7 +15,7 @@ g = Block(HERE, [
     Lot("M", 17.35, 24.0, -18.0, 20.0, .8, (4.3,), skin="brickRed#9a5138@0.4", goods="tables", title="Maylou's", wall="paint#e3cf9a@0.2", floor="tileFloor#b5a58c@0.3", cut=.5, **one),
     Lot("S", 10.6, 17.35, -18.0, 19.9, .8, (4.3,), skin="brickTan#b9a27a@0.4", goods="tables", title="Cafe on the Squire", wall="paint#e6dcc0@0.1", floor="tileFloor#ded8c8@0.2", cut=.5, **one),
     Lot("P", 3.6, 10.6, -18.0, 19.0, .8, (4.4,), par=1.3, skin=TAN, goods="tables", title="Green Carrot", wall="paint#3f5a48@0.25", floor="planks#54402f@0.45", cut=.5),
-    Lot("C", -3.15, 3.6, -15.4, 19.0, .7, (4.3,), par=1.1, skin=CREAMY, goods="boxes", title="Hill Country Humider", wall="planks#6e4a31@0.15", floor="woodFloor#6b4629@0.25", cut=.4),
+    Lot("C", -3.15, 3.6, -15.4, 19.0, .7, (4.3,), par=1.1, skin=CREAMY, goods="tables", title="Hill Country Humider", wall="planks#6e4a31@0.15", floor="woodFloor#6b4629@0.25", cut=.4),
     Lot("T", -17.8, -3.15, -11.4, 20.0, .55, (4.2, 3.8), par=1.5, skin=PUTTY, title="San Marcos Tattoo Emporiom", wall="paint#d6d0c4@0.1", walls={1: "drywall#d8ceb8@0.1"}, floor="concrete#6f6b66@0.25", ceil="paint#d9d6cf@0.1", escape=True, backdoors=[1.2, 13.4]),
     Lot("B", -27.0, -17.8, -6.3, 19.8, .4, (4.3,), par=.95, skin=MINT, goods="cloth", title="San Marcos Barber Stop", wall="paint#dfe6de@0.1", floor="tileFloor#cfc9bb@0.2"),
     Lot("I", -35.9, -27.0, -6.8, 19.8, .25, (4.2,), par=.8, skin="brickRed#8f4a34@0.45", goods="tables", title="Insurance Agency of Sun Marcos", wall="drywall#ddd8c8@0.05", floor="carpet#6d7276@0.2"),
@@ -60,7 +60,7 @@ m = M(); y = l.yf + .19; cx, z = l.cx, l.z + 4.75; W = "ashlar#8f7d5c@0.4"
 m.arch(cx, z, .5, .09, y, y + .06, W, 18, 0, 2 * pi); m.box((cx - .06, y, z - .38), (cx + .05, y + .07, z + .12), W).lathe((cx, y + .04, z + .12), [(.0, 0), (.09, .04), (.1, .12), (.18, .16), (.09, .18), (.07, .26), (0, .28)], W, 8); m.tube([(cx - .3, y + .05, z - .35), (cx - .05, y + .05, z - .05), (cx + .25, y + .05, z - .3)], .045, W, 5); g.add(m, "rider", g.on(l, 3.5))
 g.sign(l, 1.3, z, 1.7, .4, "Green", None, W, "script", out=0, depth=.0); g.sign(l, 5.7, z, 1.7, .4, "Carrot", None, W, "script", out=0, depth=.0); g.cap(l, "ashlar#b09a70@0.5")
 # Cigars: yellow and rose stripes.
-l = L["C"]; two(l, 1.4, 2.1, 3.4, 1.3, 5.4, 2.1, "paint#4a2c22@0.3", ("CIGAR", "PIPE & ACCS"), "paint#efe3c4", "serif", skin="brickRed#8f4632@0.4"); g.awning(l, .05, 6.7, l.z + 3.7, 1.15, 1.9, ("canvas#d9a94a@0.2", "canvas#b9788c@0.2"), .3, strip=.3); g.sign(l, 3.2, l.z + 4.55, 2.5, .8, [("HILL COUNTRY", .2, .78, "paint#e9dfc6", "west"), ("HUMIDER", .42, .4, "paint#e9dfc6", "slab")], "paint#6b4436@0.4", frame="paint#8f8778@0.3"); g.cap(l, "ashlar#cfc39c@0.5")
+l = L["C"]; two(l, 1.4, 2.1, 3.4, 1.3, 5.4, 2.1, "paint#4a2c22@0.3", ("CIGAR", "PIPE & ACCS"), "paint#efe3c4", "serif", skin=[(l.z + 3.35, "brickRed#8f4632@0.4"), (99, CREAMY)]); g.awning(l, .05, 6.7, l.z + 3.7, 1.15, 1.9, ("canvas#d9a94a@0.2", "canvas#b9788c@0.2"), .3, strip=.3); g.sign(l, 3.2, l.z + 4.55, 2.5, .8, [("HILL COUNTRY", .2, .78, "paint#e9dfc6", "west"), ("HUMIDER", .42, .4, "paint#e9dfc6", "slab")], "paint#6b4436@0.4", frame="paint#8f8778@0.3"); g.cap(l, "ashlar#cfc39c@0.5")
 # The tattoo emporium: nine tall lights over a striped tin awning.
 l = L["T"]; YB, BR = "brickTan#b39a66@0.4", "brickOld#6d5145@0.4"
 w = g.front(l, ((1.2, 1.1, .75, 2.75, "win"), (3.35, 1.1, .75, 2.75, "win"), (5.55, 1.9, 0, 2.6, "pair"), (8.3, 1.2, 0, 2.7, "one"), (10.4, 1.6, 0, 2.7, "pair"), (12.2, 1.0, .75, 2.75, "win"), (13.7, .9, .75, 2.75, "win")), skin=[(l.z + 9, YB)])
@@ -70,12 +70,12 @@ g.entrance(l, w[2], "paint#8a3432@0.3"); g.entrance(l, w[3], "paint#2a2624@0.3",
 for u in (2.3, 4.35):
     g.sign(l, u, l.z + 1.85, .36, 1.5, [("T", .16, .84), ("A", .16, .67), ("T", .16, .5), ("T", .16, .33), ("O", .16, .16)] if u < 3 else [("P", .16, .84), ("I", .16, .67), ("E", .16, .5), ("R", .16, .33), ("C", .16, .16)], "paint#a03028@0.2", "paint#e9e4d4", "west", depth=.03)
 g.sign(l, 8.3, l.z + 2.95, .5, .3, "118", "paint#2a2624@0.2", "paint#e9e4d4", "sans")
-g.awning(l, .05, l.w - .05, l.z + 4.15, 1.2, 2.3, ("paint#4a3f3d@0.35", "paint#9a8a80@0.35", "paint#4a3f3d@0.35", "paint#7a4b45@0.35"), .05, strip=.21)
+g.awning(l, .05, l.w - .05, l.z + 4.15, 1.2, 2.3, ("paint#453c3b@0.35", "paint#6b5f5a@0.35", "paint#453c3b@0.35", "paint#5b3d3a@0.35"), .05, strip=.21)
 m = M(); x0, x1, y = l.x0 + .05, l.x1 - .05, l.yf + 2.5; m.box((x0, y - .02, l.z + 2.62), (x1, y + .03, l.z + 2.95), "paint#1f3a30@0.25"); g.text(m, "SAN MARCOS TATTOO EMPORIOM", l.x1 - 3.4, y + .036, l.z + 2.79, .2, "paint#e9e4d4", "sans", width=5.0); g.add(m, "valance", g.on(l, 5.5))
 g.upstairs(l, (1.0, 2.95, 4.45, 6.35, 7.8, 9.2, 10.9, 12.15, 13.7), style="plain", w=.98, lo=.45, hi=2.65, trim="stucco#c2b59c@0.4", frame="paint#5f3e38@0.3")
 g.band(l, l.z1 - .02, [(0, 0), (.07, 0), (.07, .2), (0, .2)], "stucco#c2b59c@0.4", 1); g.band(l, l.top - .55, [(0, 0), (.08, 0), (.08, .1), (0, .1)], "stucco#c2b59c@0.4", 1); g.band(l, l.top + .05, [(0, 0), (.1, 0), (.1, .1), (.03, .12), (.03, .22), (0, .22)], "stucco#c2b59c@0.4", 1, .42, (.12, .1, .14))
 for p, a, b in l.uppers:                                    # the rosette frieze
-    m = M(); n = round((b - a) / .42)
+    m = M(); n = round((b - a) / .6)
     m.box((l.x1 - b, l.yf + .17, l.top + .62), (l.x1 - a, l.yf + .2, l.top + 1.12), "paint#a08078@0.35", "y")
     for i in range(n):
         x = l.x1 - b + (b - a) * (i + .5) / n; m.arch(x, l.top + .87, .09, .05, l.yf + .2, l.yf + .225, "stucco#cbbfa8@0.4", 7, 0, 2 * pi)

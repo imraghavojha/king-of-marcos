@@ -131,6 +131,8 @@ export interface ReadyEarly {
   when?: (ctx: MissionContext) => boolean;
 }
 export interface Objective {
+  /** On the opening objective only, allow looking around before engagement. */
+  holdForInput?: boolean;
   readyEarly?: true | ReadyEarly;
   id: string;
   kind: 'reach' | 'clear' | 'defend' | 'escort' | 'stealth' | 'chase' | 'boss' | 'interact' | 'survive' | 'script';

@@ -65,6 +65,7 @@ def plain(outer, towers=5.0, bays=(-15.7, 15.7), ends=(-5.7, 5.7), step=0.55):
     right = [(x, y + 0.2)]
     for b in reversed(ends):
         right += [(x, b + 2.4), (x + 0.7, b + 2.4), (x + 0.7, b - 2.4), (x, b - 2.4)]
+    right += [(x, -y - 0.2)]
     half = top[1:] + right
     ring = half + [(-p, -q) for p, q in half]
     return ring
@@ -165,6 +166,13 @@ class Block(Place):
                 self.gable(i, a, b, u, n, L)
             if kind == "jog" and i % 2 == 0:
                 self.spout(i, a, b, n)
+
+    def within(self, x, y):
+        odd = False
+        for (a, b), (c, d) in zip(self.ring, self.ring[1:] + self.ring[:1]):
+            if (b > y) != (d > y) and x < (c - a) * (y - b) / (d - b) + a:
+                odd = not odd
+        return odd
 
     def hall_at(self, a, b, n):
         for k, (x0, x1) in enumerate(self.halls):
@@ -405,11 +413,11 @@ class Block(Place):
     # Floors and corridors
     def columns(self, sign):
         """x breaks of the band behind one long face."""
-        xs = {round(p[0], 3) for a, b, _, n in self.edges if n[1] * sign > 0.5 for p in (a, b)}
+        xs = {round(p[0], 3) for a, b, _, n in self.edges if n[1] * sign > 0.5 and abs(a[1]) > 15 for p in (a, b)}
         xs |= {round(v, 3) for v in self.halls[0 if sign < 0 else 1]} | set(self.cuts.get(sign, ()))
         lo, hi = min(xs), max(xs)
         for q in (-1, 1):  # Break where the wings begin, or a tile would stick out into the notch
-            waist = round(self.face(0, sign * 9.6, 0, q), 3)
+            waist = round(max((p for p in self.ring if p[0] * q > 0 and abs(p[0]) < 25.2 and 9.5 < p[1] * sign < 13), key=lambda p: abs(p[1]))[0], 3)
             xs = {x for x in xs if abs(x - waist) > 0.72 or x in (lo, hi)} | {waist}
         xs = sorted(xs)
         keep = [lo]
@@ -450,7 +458,11 @@ class Block(Place):
                     # Behind the notch the band starts at the outer wall, not at the corridor.
                     inner = self.cor[sign]
                     if abs(mid) > 24.4:
-                        inner = min(abs(p[1]) for p in self.ring if p[0] * mid > 0 and abs(p[0]) > 25.2 and p[1] * sign > 9.5) + T
+                        # Walk in from the long face until the outline ends
+                        inner = out
+                        while inner > 9.5 and all(self.within(x, sign * (inner - 0.05)) for x in (x0 + 0.05, x1 - 0.05)):
+                            inner -= 0.05
+                        inner += T
                     a, b = x0 + (T if i == 0 else 0), x1 - (T if i == len(xs) - 2 else 0)
                     n = self.rows
                     for k in range(n):
@@ -470,7 +482,7 @@ class Block(Place):
                     CX = self.cross[q]
                     x = (9.6, CX) if q > 0 else (-CX, -9.6)
                     tile(f"x{s}.{q}.{k}", x[0], y0, x[1], y1, "carpet#5f6468@0.4" if s else "tileFloor#b0a898@0.4")
-                    ends = sorted({abs(self.face(0, y, 0, q)) for y in (y0 + 0.4, (y0 + y1) / 2, y1 - 0.4)})
+                    ends = [min(abs(self.face(0, y / 4, 0, q)) for y in range(-33, 34))]
                     out = ends[0] - T
                     for j in range(3):
                         lo, hi = CX + (out - CX) * j / 3, CX + (out - CX) * (j + 1) / 3

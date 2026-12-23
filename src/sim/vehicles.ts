@@ -1,3 +1,4 @@
+import { bumpParked } from './parked-combat.ts';
 import type { PlayerState, Vec3, VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
 import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
@@ -75,7 +76,8 @@ export function enter(g: Game, p: PlayerState) {
     if (p.motion) {
       p.motion.action = '';
       p.motion.ticks = p.motion.grace = p.motion.buffered = 0;
-      p.motion.leavingLadder = false;
+      delete p.motion.leavingLadder;
+      delete p.motion.pressing;
     }
     p.stance = 'driving';
     delete p.deck;
@@ -136,20 +138,27 @@ export function drive(g: Game) {
       oldYaw = v.yaw;
     const driver = g.playerIndex(v.occupants[0]),
       f = driver < 0 ? patrol(g, v) : s.kit[driver].frame;
-    integrateVehicle(v, f, W, (body, dx, dz, vx, vz) => {
-      const sign = Math.sign(v.speed);
-      for (let edge = 0; edge < 3; edge++) {
-        const offset = (edge === 0 ? 0 : edge === 1 ? -0.8 : 0.8) * h.width;
-        const j = W.ray(p[0] - dz * offset, p[1] + 0.7, p[2] + dx * offset, dx * sign, 0, dz * sign, h.length + 1.5);
-        if (j < 0) continue;
-        const panel = W.boxes[j].panel;
-        const loss = panel.surface === 'glass' ? 0.96 : panel.kind === 'rail' || panel.surface === 'wood' ? 0.86 : 0.66;
-        if (W.damage(g, j, v.speed * v.speed, [vx, 2, vz], panel.center)) {
-          v.health = Math.max(0, v.health - Math.abs(v.speed) * (1 - loss) * 3);
-          v.speed *= loss;
+    integrateVehicle(
+      v,
+      f,
+      W,
+      (body, dx, dz, vx, vz) => {
+        const sign = Math.sign(v.speed);
+        for (let edge = 0; edge < 3; edge++) {
+          const offset = (edge === 0 ? 0 : edge === 1 ? -0.8 : 0.8) * h.width;
+          const j = W.ray(p[0] - dz * offset, p[1] + 0.7, p[2] + dx * offset, dx * sign, 0, dz * sign, h.length + 1.5);
+          if (j < 0) continue;
+          const panel = W.boxes[j].panel;
+          const loss =
+            panel.surface === 'glass' ? 0.96 : panel.kind === 'rail' || panel.surface === 'wood' ? 0.86 : 0.66;
+          if (W.damage(g, j, v.speed * v.speed, [vx, 2, vz], panel.center)) {
+            v.health = Math.max(0, v.health - Math.abs(v.speed) * (1 - loss) * 3);
+            v.speed *= loss;
+          }
         }
-      }
-    });
+      },
+      (id, vx, vz, speed) => bumpParked(g, id, vx, vz, speed),
+    );
     const dx = -Math.sin(v.yaw),
       dz = -Math.cos(v.yaw);
     if (boat) carryDeck(g, v, oldX, oldZ, oldYaw);

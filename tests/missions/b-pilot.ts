@@ -9,7 +9,7 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const face = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
 
 /** What a beat asks for beyond walking to its marker. Seeds pick among the options, so runs take different routes. */
-export interface Hint { go?: string[]; props?: string[]; shoot?: string; stand?: Vec3 }
+export interface Hint { go?: string[]; props?: string[]; shoot?: string; stand?: Vec3; bait?: string }
 export type Plan = Record<string, Hint>;
 
 /** Ordinary input frames only. Never writes health, ammunition, positions or the clock. */
@@ -32,9 +32,23 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
       goal = hint.stand ?? [x, Math.max(w.groundHeight(x, z, y + 0.3), y - 1.6), z];
       use = true;
     }
+    // Bait: circle on the rim across from the boss until the weight is called, then get well clear of where it lands.
+    let flee = false;
+    const deck = hint.bait ? m.areas[hint.bait].center : undefined;
+    if (deck) {
+      const weight = s.props?.find((q) => q.id === 'weight' && q.active)?.position, v = s.soldiers, h = [...v.unit.subarray(0, v.count)].findIndex((u, j) => u === UNITS.indexOf('boss') && v.anim[j] !== dead);
+      if (weight) {
+        const a = Math.atan2(pos[2] - deck[2], pos[0] - deck[0]);
+        goal = flat(pos, weight) < 2.4 ? [deck[0] + Math.cos(a) * 5, deck[1], deck[2] + Math.sin(a) * 5] : [...pos];
+        flee = true;
+      } else if (h >= 0) {
+        const a = Math.atan2(v.z[h] - deck[2], v.x[h] - deck[0]) + Math.PI;
+        goal = [deck[0] + Math.cos(a) * 2.1, deck[1], deck[2] + Math.sin(a) * 2.1];
+      }
+    }
     const kit = s.pickups?.filter((q) => Math.abs(q.position[1] - pos[1]) < 2.5 && !k.skip.includes(q.position.join()) && ((q.reward === 'heal' && p.health < 60) || (q.reward === 'ammo' && p.weapon !== 'knife' && p.reserve < 12)))
       .sort((a, b) => flat(pos, a.position) - flat(pos, b.position))[0];
-    if (kit && flat(pos, kit.position) < 22) {
+    if (kit && !flee && flat(pos, kit.position) < 22) {
       goal = kit.position;
       use = true;
       // Five seconds on one box is enough. It may be out of reach, and a person would leave it.
@@ -48,7 +62,9 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
     const stuck = s.tick - k.since;
     // Plan again when the goal moves or the way is blocked, at most twice a second, and give a failed search time.
     const climbing = (w.ladders ?? []).some((l, j) => !w.ladderState[j] && Math.hypot(pos[0] - l.foot[0], pos[2] - l.foot[2]) < 0.6 && pos[1] > l.foot[1] + 0.3 && pos[1] < l.foot[1] + l.height);
-    if ((k.key !== key || stuck > 60) && s.tick - k.planned > k.wait && (!climbing || stuck > 240)) {
+    // The stage is open floor, and bait has no time to plan.
+    if (deck && Math.abs(pos[1] - deck[1]) < 0.6 && flat(pos, deck) < 6) { k.points = [goal]; k.key = ''; }
+    else if ((k.key !== key || stuck > 60) && s.tick - k.planned > k.wait && (!climbing || stuck > 240)) {
       k.tries = k.key === key ? k.tries + 1 : 0;
       k.key = key;
       const found = route(w, pos, goal, 0.9, k.tries ? 12000 : 40000);
@@ -113,9 +129,9 @@ export function pilot(m: Mission, plan: Plan, skill: number, seed: number, w: Wo
     f.weaponSlot = k.slot;
     f.buttons |= B.aim | (s.tick % 4 < 2 ? B.fire : 0) | (best < 1.9 && s.tick % 20 === 0 ? B.melee : 0);
     // Keep going on a march, hold ground at a post, back off when crowded.
-    const pace = best < 5 ? -0.6 : there ? 0 : 0.7;
+    const pace = deck ? 1 : p.weapon === 'knife' ? 1 : best < 5 ? -0.6 : there ? 0 : 0.7;
     f.moveX = Math.sin(f.yaw - heading) * pace + (skill && best < 14 ? Math.sin(s.tick / 14) * 0.6 : 0);
-    f.moveY = best < 5 ? pace : Math.cos(f.yaw - heading) * pace;
+    f.moveY = pace < 0 ? pace : Math.cos(f.yaw - heading) * pace;
     return f;
   };
   return Object.assign(drive, { note: (i: number) => mind[i].note });

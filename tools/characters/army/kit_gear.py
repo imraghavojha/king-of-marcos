@@ -259,7 +259,7 @@ def held_torch(p):
 @part
 def held_hook(p):
     # Long pole, a gaff that curls back to catch a collar or a door frame.
-    a = np.linspace(-0.3, 3.7, 15); hook = tube([(0, 1.86, 0)] + [(0.085 - np.cos(t) * 0.085, 1.95 + np.sin(t) * 0.09, 0) for t in a], np.concatenate([[0.012], np.linspace(0.011, 0.002, 15)]), 7, **IRON)
+    a = np.linspace(-0.3, 3.9, 17); hook = tube([(0, 1.86, 0)] + [(0.15 - np.cos(t) * 0.15, 1.98 + np.sin(t) * 0.16, 0) for t in a], np.concatenate([[0.017], np.linspace(0.017, 0.003, 17)]), 7, **IRON)
     fist(p, [pole(2.75, 0.85, 0.0155), hook, revolve([(0.018, 1.74), (0.017, 1.82), (0.011, 1.88)], 8, **IRON), blade(0.16, 0.026, 0.014, 0.8, 0, 0.8, **IRON).move((0, 1.88, 0))], roll=90)
 
 
@@ -601,7 +601,7 @@ def pack_potSack(p):
 @part
 def pack_lootSack(p):
     # A bulging pillowcase of loot with a gun barrel and a candlestick sticking out.
-    at = BACK(1.24, 0.17, 0.04); c = revolve([(0.02, -0.3), (0.13, -0.27), (0.175, -0.12), (0.165, 0.04), (0.1, 0.17), (0.045, 0.23), (0.075, 0.29), (0.07, 0.3)], 18, sz=0.8, mat="linen", slot="white", sharp=80); n = weld_normals(c); c.v += n * (0.014 * np.sin(c.v[:, 0] * 38 + 1) * np.sin(c.v[:, 1] * 27) * np.sin(c.v[:, 2] * 33 + 2))[:, None]
+    at = BACK(1.24, 0.17, 0.04); c = revolve([(0.02, -0.38), (0.17, -0.34), (0.235, -0.15), (0.215, 0.05), (0.125, 0.19), (0.05, 0.26), (0.085, 0.33), (0.08, 0.34)], 18, sz=0.8, mat="linen", slot="white", sharp=80); n = weld_normals(c); c.v += n * (0.014 * np.sin(c.v[:, 0] * 38 + 1) * np.sin(c.v[:, 1] * 27) * np.sin(c.v[:, 2] * 33 + 2))[:, None]
     ch = [c, tube([(np.cos(t) * 0.05, 0.225, np.sin(t) * 0.043) for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)], 0.008, 6, closed=True, **ROPE), tube([(-0.03, 0.2, 0.0), (-0.1, 0.52, 0.03)], 0.011, 8, mat="iron", slot="dark"), revolve([(0.008, 0.2), (0.01, 0.36), (0.03, 0.37), (0.012, 0.385), (0.014, 0.41)], 10, **BRASS).move(rot=rot((0, 0, 1), -16))]
     on(p, [q.move(rot=rot((0, 0, 1), 10)).move(at) for q in ch], "chest"); strap_across(p, 1, **ROPE)
 

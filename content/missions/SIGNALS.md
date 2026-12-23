@@ -384,15 +384,19 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 | pit/footsteps | Boots cross the boards directly above the pit. |
 | pit/dust | Dust falls in a line that follows the footsteps. |
 | act/one | The Herald walks his marks between the lectern and the west wing, under the first flat. |
-| act/two | He stands at the booth window and works both lamps by hand. |
+| act/two | He rides the turntable while both follow spots leave the ceiling and hunt whoever is on the stage. |
+| spot | The white pool of light, at the moving prop position. |
+| weight | A stage weight hangs over its landing mark in a red work light, then drops. |
+| weight/call | The light stops, turns hard, and a rope runs overhead. |
+| weight/land | The weight goes through a board in a burst of dust. |
+| deck/turn | The turntable speeds up under him. |
+| deck/jam1 | The weight wedges in the rim. The table stops dead and he drops to one knee. |
+| deck/jam2 | The second weight lands beside the first and the table bucks. |
+| deck/throw | He is thrown off the turntable into the flats. |
 | act/three | He plays the whole stage, crossing the east trap and pausing under the forest flat. |
 | herald/parry | A shot rings off his staff. He bows to the seats. |
 | herald/staff | The staff sweeps a full circle around him. |
 | trap/exit | The boards open beneath him and close again. |
-| lamps | A row of worn sliders glows on the dimmer board by the west door. |
-| lamps/sweep | A white beam crosses the gallery rail. |
-| lamps/turned | Both lamps swing round and hold him in the booth window. |
-| lamps/house | The house lights come up on sixty faces. |
 | house/stand | The audience gets to its feet. |
 | lever | A brass lever stands in the floor by the east wing. |
 | trap/open | The east trap drops open. |
@@ -571,7 +575,7 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | queue/walk-around | The driver redirects the line to the bend. |
 | garage/ladders | Ladder hooks rake the upper parapet. |
 | tower/alongside | A timber bridge unfolds toward the top landing. |
-| wheel-stop | A bolt comes out of the wooden brake. |
+| wheel-stop | A bolt on the tower's top rail releases the brake cable running to the axle. |
 | garage/axle | The leading axle drops sideways. |
 | tower/falls | The timber box lists away from the garage. |
 | tower/bridge-down | The assault bridge lands hard across the gap. |
@@ -662,8 +666,10 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | hall/torn-lectern | A loose rope passes through the broken lectern. |
 | hall/stair-falls | A stair runner comes away under the players' feet. |
 | sky/chapel-light | A bright strip follows the white ribs of the chapel ceiling. |
+| roof/return-cord | A loop of the upper tie hangs into the winding stair. Pull it from the first landing if the stairs are broken. |
 | roof/batten | A batten rattles inside the northwest winding stair. |
 | roof/split | A daylight slit opens in the tiles above the steel walk. |
+| roof/anchor | A brass pin below the southeast line can be shot out from the studio if the tower is inaccessible. |
 | roof/guy | The line shudders on the southeast stair. |
 | roof/hatch | The return rope tightens over the metal walk. |
 | ladder/0/disable | Stow the shell-only ladder by the east stair. |

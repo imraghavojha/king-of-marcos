@@ -284,10 +284,16 @@ export async function install(ctx, slug, buildings = city) {
     effects?.update(dt);
     if (deck && on) {
       deck.rotation.y = rotation += dt * speed;
+      // In the Herald's second act both lamps hunt whoever the mission says has the light.
+      const hunted = snapshot?.props?.find((p) => p.id === 'spot' && p.active)?.position;
       spots.forEach(({ lamp, can, position, cone }, i) => {
         const [x, y, z] = site.places.Revolve;
         const d = direction
-          .set(x + 4 * Math.sin(time * 0.74 + Math.PI * i), y, z + 2 * Math.cos(time * 0.6))
+          .set(
+            hunted ? hunted[0] : x + 4 * Math.sin(time * 0.74 + Math.PI * i),
+            y,
+            hunted ? hunted[2] : z + 2 * Math.cos(time * 0.6),
+          )
           .sub(origin.fromArray(position))
           .normalize();
         cone.scale.y = Math.min(14, (y - position[1]) / d.y);

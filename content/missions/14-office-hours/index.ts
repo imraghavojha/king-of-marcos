@@ -44,6 +44,10 @@ export function officeHours(state: Campaign = {}): Mission {
     for (const b of batteries) shoot(c, b, response[b.name]);
     const left = batteries.filter((b) => since(c, 'open/' + b.name) < 0);
     if (!left.length) {
+      // The last battery gives up its ammunition. If that engine was
+      // wrecked, its crew took the box forward to lay the charge.
+      const last = batteries.find((b) => since(c, 'open/' + b.name) === 0);
+      if (last) c.act({ reward: 'ammo', at: since(c, 'powder/' + last.name) >= 0 ? last.wall : last.cast });
       c.act({ goto: 'Face the remaining captains' });
       return;
     }
@@ -53,7 +57,6 @@ export function officeHours(state: Campaign = {}): Mission {
     }
     if (left.length === 1 && mark(c, 'last')) {
       c.act({ weather: 'clear', hour: 16.6 });
-      c.act({ reward: 'ammo', at: 'eastCast' });
     }
     // Keep the objective on the nearest unbroken emplacement, including a
     // knocked-out one's powder charge. No fixed order, even with four users.
@@ -164,6 +167,7 @@ export function officeHours(state: Campaign = {}): Mission {
         },
         {
           id: 'Lower their colours',
+          checkpoint: true,
           kind: 'interact',
           area: 'upper',
           triggers: [{ cleared: 'captains', actions: [{ goto: 'Collect the white sheet' }] }],

@@ -2,6 +2,13 @@ import { brass, oak, red, steel, tar, wood, yellow, type Part } from '../kit.ts'
 
 /** Five three-metre bays per wall, hinged at grade for the breach. */
 export const finaleKit = {
+  ridgeDeck(p: Part) {
+    for (let i = 0; i < 8; i++) {
+      const z = (i - 3.5) * 0.234;
+      p.box(i % 2 ? oak : wood, [0, 0, z], [1.99, 0.15, 0.226], undefined, 0.01);
+      for (const x of [-0.86, 0.86]) p.rod(steel, [x, 0.071, z], [x, 0.08, z], 0.018);
+    }
+  },
   stockade(p: Part) {
     for (let i = 0; i < 12; i++) {
       const x = -1.375 + i * 0.25,

@@ -18,7 +18,7 @@ export const areas = {
   gantryWest: mark([133.557, -35.29, 259.779]),
   catwalkWest: mark([138.505, -29.39, 259.057]),
   /** South end of the west gallery, clear of the curtain. The whole stage and the seats are in view. */
-  balcony: mark([139.95, -29.39, 266], 1.8),
+  balcony: mark([139.6, -29.39, 262.2], 1),
   gantryEast: mark([159.285, -35.29, 256.023]),
   catwalkEast: mark([154.337, -29.39, 256.745]),
   booth: mark([148.444, -29.39, 271.754]),
@@ -52,3 +52,9 @@ export const areas = {
   ringWest: mark([127.479, -29.39, 248.494]),
   ringEast: mark([159.109, -29.39, 239.301]),
 } satisfies Record<string, Area>;
+
+/** Five stepped rows of the raked seats, each with its own height. */
+export const seats: Vec3[] = [-33.67, -33.37, -33.07, -32.77, -32.47].flatMap((y, row) => Array.from({ length: 12 }, (_, i) => {
+  const u = (i - 5.5) * 1.02, v = 8.35 + row, [x, , z] = areas.lectern.center;
+  return [x + u * Math.cos(0.145) + v * Math.sin(0.145), y, z - u * Math.sin(0.145) + v * Math.cos(0.145)] as Vec3;
+}));

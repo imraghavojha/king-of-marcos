@@ -72,7 +72,22 @@ function trial(id: WeaponId, careful: boolean, seed: number, armored = false) {
   return [ticks / 30, s.kills, Number(!p.health), shots, Number(s.kills === 12)];
 }
 function benchmark() {
+  // A staggered car park between the firing line and the approaching ranks.
+  const parked = process.argv.includes('--parked')
+    ? {
+        models: ['midsize00', 'truck10'],
+        cars: Array.from({ length: 50 }, (_, i): [number, number, number, number, number, number] => [
+          i % 2,
+          ((i % 8) - 3.5) * 6,
+          -8 - 12 * Math.floor(i / 8),
+          (i % 3) * 0.65,
+          i,
+          0,
+        ]),
+      }
+    : undefined;
   const g = new Game(config(123, 4), {
+    parked,
     mission: arena({
       weapons: ['carbine'],
       setup: [
@@ -103,6 +118,7 @@ function benchmark() {
   const pct = (n: number) => +times[Math.floor(n * times.length)].toFixed(3);
   console.log({
     active: g.crowd.count,
+    parked: g.world.lot?.bodies.size,
     total: g.s.army.view.count,
     killed: g.s.kills,
     mean: +(times.reduce((s, x) => s + x) / times.length).toFixed(3),

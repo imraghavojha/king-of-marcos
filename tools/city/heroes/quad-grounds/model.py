@@ -1,0 +1,273 @@
+"""The Quad between the buildings: paving, flights, walls, statues, furniture, and the army's camp.
+python3 tools/city/heroes/quad-grounds/model.py
+
+x runs up the walk toward Old Main, y points north, z is up from -10.3. ground.json holds the surveyed hill
+(quad-kit/ground.ts), so everything sits on it. Bench and bin places come from the university's own space map.
+Sets: `wall`, `camp`, `engines`, `horses`. Each can be hidden on its own when the area is freed.
+"""
+
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "quad-kit"))
+from heraldry import banner, standard  # noqa: E402
+from kit import Kit, add, mul  # noqa: E402
+from statues import BRONZE, Pose, bobcat, horse, loft, person, stallions  # noqa: E402
+from street import BLACK, BRICKWALL, CAPSTONE, CONCRETE, Street  # noqa: E402
+
+AGG, BAND, SEAL = "gravelRoof#c9b9a0@0.3", "brickRed#8c5443@0.35", "paint#5b2230@0.4"
+IVY, MULCH = "gravelRoof#46532f@0.5", "gravelRoof#5a4636@0.6"
+kit = Kit(HERE); s = Street(kit); G = json.loads((HERE / "ground.json").read_text())
+
+
+def H(x, y):
+    u, v = (x - G["x0"]) / G["step"], (y - G["y0"]) / G["step"]; i, j = int(u), int(v); a, b = u - i, v - j; r = G["rows"]
+    i, j = max(0, min(i, len(r[0]) - 2)), max(0, min(j, len(r) - 2))
+    return (r[j][i] * (1 - a) + r[j][i + 1] * a) * (1 - b) + (r[j + 1][i] * (1 - a) + r[j + 1][i + 1] * a) * b
+
+
+def L(x, z):
+    (ox, _, oz), yaw = kit.info["origin"], kit.info["yaw"]; c, n = math.cos(yaw), math.sin(yaw)
+    return ((x - ox) * c - (z - oz) * n, -((x - ox) * n + (z - oz) * c))
+
+
+def top(x, y0, y1): return max(H(x, y0 + (y1 - y0) * t / 6) for t in range(7)) + 0.05
+
+
+def walk(x0, x1, y0, y1, step=4.0, z0=None, z1=None, bands=3, lanes=3):
+    """Exposed aggregate in saw-cut panels that follow the hill, with brick bands across and pale kerbs."""
+    n = max(1, round((x1 - x0) / step)); xs = [x0 + (x1 - x0) * i / n for i in range(n + 1)]; zs = [top(x, y0, y1) for x in xs]
+    if z0 is not None: zs[0] = z0
+    if z1 is not None: zs[-1] = z1
+    for i in range(n):
+        a, b, za, zb = xs[i], xs[i + 1], zs[i], zs[i + 1]; run = b - a; long = math.hypot(run, zb - za); tilt = math.atan2(zb - za, run); w = (y1 - y0) / lanes
+        for k in range(lanes):
+            c = ((a + b) / 2, y0 + w * (k + 0.5), (za + zb) / 2); nrm = (-math.sin(tilt), 0, math.cos(tilt))
+            deep = 0.3 if c[2] < 0.55 else c[2] - 0.2  # on the hill the panel reaches down to where the building's own ground is
+            p = kit.panel(s.name("walk"), "floor", "slab", add(c, mul(nrm, -deep / 2)), math.pi / 2, tilt, (w, long, deep), 0); m = p.mesh(c)
+            band = bands and i % bands == 0; e = 0.3
+            z = 0.0; lo, hi = -long / 2, long / 2
+            m.quad((-w / 2, lo, z), (w / 2, lo, z), (w / 2, hi - (0.62 if band else 0), z), (-w / 2, hi - (0.62 if band else 0), z), AGG, (0, 0, 1))
+            if band: m.quad((-w / 2, hi - 0.62, z), (w / 2, hi - 0.62, z), (w / 2, hi, z), (-w / 2, hi, z), BAND, (0, 0, 1))
+            m.quad((-w / 2, lo, 0.004), (w / 2, lo, 0.004), (w / 2, lo + 0.03, 0.004), (-w / 2, lo + 0.03, 0.004), "concrete#8f8370@0.5", (0, 0, 1))
+            for side, on in ((-1, k == lanes - 1), (1, k == 0)):
+                if not on: continue
+                u = side * w / 2; m.quad((u - side * e, lo, 0.006), (u, lo, 0.006), (u, hi, 0.006), (u - side * e, hi, 0.006), CONCRETE, (0, 0, 1)); m.quad((u, lo, 0.006), (u, hi, 0.006), (u, hi, -0.45), (u, lo, -0.45), CONCRETE, (side, 0, 0))
+    return zs
+
+
+def disc(m, x, y, z, r, material, n=20, inner=0.0):
+    pts = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
+    if not inner: m.face([(x + r * c, y + r * q, z) for c, q in pts], material, (0, 0, 1)); return
+    for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]): m.quad((x + r * a, y + r * b, z), (x + r * c, y + r * d, z), (x + inner * c, y + inner * d, z), (x + inner * a, y + inner * b, z), material, (0, 0, 1))
+
+
+def paving():
+    # Low, wide middle of the Quad, under the big oaks.
+    walk(-80, 62.4, -14.0, -2.2, z1=0.84); walk(-100.2, -80, -25.5, -6.5, lanes=5, bands=0)
+    # LBJ circle: a flight up from the west, a level plaza, then twin flights either side of a stepped planter.
+    P = 1.62
+    s.steps((62.4, -8.6, 0.84), (64.2, -8.6, P), 10.8, 5, "concrete#b7ab95@0.55", "concrete#a89c88@0.6")
+    s.pad(64.2, -16.0, 80.0, 0.4, P, 1.1, AGG, CONCRETE, cut=4.1)
+    cx, cy = L(-140.5, 6.6); m = min((p for p in kit.panels if p.name.startswith("pad") and p.kind == "floor"), key=lambda p: math.dist(p.center[:2], (cx, cy))).mesh((0, 0, 0))
+    disc(m, cx, cy, P + 0.006, 3.6, BAND, 28, 2.5); disc(m, cx, cy, P + 0.008, 2.5, "brickRed#9b5d49@0.35", 28)
+    for k, (y0, y1) in enumerate(((-13.6, -10.0), (-6.4, -2.8))):
+        s.steps((80.0, (y0 + y1) / 2, P), (83.6, (y0 + y1) / 2, 3.18), y1 - y0, 10, "concrete#b7ab95@0.55", "concrete#a89c88@0.6")
+        for y in (y0 + 0.12, y1 - 0.12): s.pipe_rail((80.0, y, P), (83.6, y, 3.18), 1.8, 0.95)
+    for i in range(3): s.block(80.0 + i * 1.2, -9.7, 81.2 + i * 1.2 + (0.0 if i < 2 else 0.1), -6.7, 0.6, P + 0.55 + i * 0.5, BRICKWALL, top=IVY, build="brick")
+    walk(83.6, 94.0, -13.4, -3.0, z0=3.18, z1=3.98); s.steps((94.0, -8.2, 3.98), (95.2, -8.2, 4.44), 10.0, 3, "concrete#b7ab95@0.5"); walk(95.2, 108.6, -13.0, -3.4, z0=4.44)
+    a = top(108.6, -13, -3.4); s.steps((108.6, -8.2, a), (109.8, -8.2, a + 0.46), 9.6, 3, "concrete#b7ab95@0.5"); walk(109.8, 150.0, -12.4, -4.0, z0=a + 0.46)
+    b = top(150.0, -12.4, -4.0); e = max(top(152.0, -12.4, -4.0), b + 0.46); s.steps((150.0, -8.2, b), (151.4, -8.2, e), 8.4, 4, "concrete#b7ab95@0.5"); walk(151.4, 158.6, -12.6, -3.6, z0=e, bands=0)
+    # Brick walls with pale caps that step up beside the flights, and the long one by the accessible ramp to Flowers.
+    for y, x0, x1 in ((-14.1, 80.0, 93.6), (-2.3, 80.0, 93.6)): s.wall([(x0, y), (x0 + 4, y), (x1, y)], [0.3, 0.3, 0.3], [P + 1.05, 4.05, H(x1, y) + 1.0], 0.34, BRICKWALL, CAPSTONE, build="brick", step=3.0)
+    s.wall([(61.6, -14.4), (66.4, -14.4), (66.4, -19.6)], [-0.4] * 3, [P + 1.1, P + 1.1, P + 0.9], 0.34, BRICKWALL, CAPSTONE, build="brick"); s.wall([(60.8, -17.2), (64.4, -17.2)], [-0.4] * 2, [1.45, 1.75], 0.34, BRICKWALL, CAPSTONE, build="brick")
+    s.wall([(62.4, -2.8), (64.6, -2.8), (64.6, 1.0)], [-0.2] * 3, [P + 0.75] * 3, 0.34, BRICKWALL, CAPSTONE, build="brick")
+    q = s.block(79.2, -16.6, 80.0, -14.9, 0.6, P + 1.0, BRICKWALL, top=CAPSTONE, build="brick"); m = q.mesh(); m.quad((-0.406, -0.45, -0.1), (-0.406, 0.45, -0.1), (-0.406, 0.45, 0.6), (-0.406, -0.45, 0.6), "steel#4a3a24@0.3", (-1, 0, 0))
+    # West of the stallions: three flights between Derrick and Evans, then the upper terrace.
+    z = [top(-100.2, -26, -19)]; marks = ((-103.4, -106.0), (-110.4, -113.0), (-117.4, -120.0)); x = -100.2; w0, w1 = -26.4, -18.6; goal = top(-124.5, w0, w1); rise = (goal - z[0]) / 3
+    for a_, b_ in marks:
+        walk(a_, x, w0, w1, z0=z[-1] + 0.02, z1=z[-1], bands=0, lanes=2); n = max(3, round(rise / 0.155)); s.steps((a_, (w0 + w1) / 2, z[-1] + 0.02), (b_, (w0 + w1) / 2, z[-1] + rise), w1 - w0, n, "concrete#b7ab95@0.5", "concrete#a89c88@0.6")
+        for y in (w0 + 0.1, (w0 + w1) / 2 - 1.2, (w0 + w1) / 2 + 1.2, w1 - 0.1): s.pipe_rail((a_, y, z[-1]), (b_, y, z[-1] + rise), 1.7, 0.95)
+        for y in (w0 - 0.25, w1 + 0.25): s.wall([(a_ + 0.6, y), (b_ - 0.6, y)], [min(0.3, z[-1] - 0.6)] * 2, [z[-1] + 0.95, z[-1] + rise + 0.95], 0.34, BRICKWALL, CAPSTONE, build="brick")
+        z.append(z[-1] + rise); x = b_
+    walk(-124.5, x, w0, w1, z0=goal, z1=z[-1], bands=0, lanes=2)
+    # Seal covers.
+    for i, x in enumerate((-66, -31, 2, 37, 58)):
+        p = min((p for p in kit.panels if p.name.startswith("walk")), key=lambda p: math.dist(p.center[:2], (x, -6 - i % 3 * 2))); m = p.mesh(p.center, False, "seal"); disc(m, 0, 0, p.props["size"][2] / 2 + 0.008, 0.45, SEAL, 18); disc(m, 0, 0, p.props["size"][2] / 2 + 0.010, 0.36, "paint#6d3340@0.4", 18, 0.30)
+
+
+def statues():
+    x, y = L(-305, 35); z = H(x, y) + 0.02
+    s.pad(x - 5, y - 5, x + 5, y + 5, z, 0.7, BAND, CONCRETE, cut=5)
+    for i, (r, h) in enumerate(((3.5, 0.38), (2.75, 0.38), (2.0, 0.40))):
+        z0 = z + sum(v[1] for v in ((3.5, 0.38), (2.75, 0.38), (2.0, 0.40))[:i]); n = 20
+        def draw(m, w, d, hh, r=r): m.lathe([(r, -hh / 2 - 0.1), (r, hh / 2 - 0.05), (r - 0.05, hh / 2)], (0, 0, 0), "stucco#d6cdb8@0.55", n); m.face([((r - 0.05) * math.cos(2 * math.pi * k / n), (r - 0.05) * math.sin(2 * math.pi * k / n), hh / 2) for k in range(n)], "stucco#d6cdb8@0.55", (0, 0, 1))
+        oct_ = [v for k in range(8) for v in (r * math.cos(math.pi / 4 * k + math.pi / 8), r * math.sin(math.pi / 4 * k + math.pi / 8))]
+        p = kit.panel(f"stallions.base{i}", "floor", "limestone", (x, y, z0 + h / 2), 0.5, 0, (2 * r * 0.924, 2 * r * 0.924, h), 0, outline=[max(-r * 0.924, min(r * 0.924, v)) for v in oct_]); draw(p.mesh(), 0, 0, h)
+    zt = z + 1.16; p = kit.panel("stallions", "column", "steelColumn", (x, y, zt + 1.3), 0.5, 0, (3.4, 2.6, 1.5), 0, supports="stallions.base2"); stallions(p.mesh((x, y, 0)), zt)
+    kit.place("Statues", "Fighting Stallions", (x + 4.6, y, z), "stand 4.6 east of the middle; the base has three steps"); kit.light((x + 3.5, y + 3.5, z + 0.5), "#ffdcae", 500, 11, "statues")
+    x, y = L(-140.5, 6.6); P = 1.62  # the student, with an invented face
+    s.block(x - 0.62, y - 0.55, x + 0.62, y + 0.55, P, P + 1.05, "granite#7a4438@0.25", build="limestone"); p = kit.panel("student", "column", "steelColumn", (x, y, P + 2.0), math.pi, 0, (0.5, 1.9, 0.4), 0, supports=f"block.{s.count}")
+    m = p.mesh((x, y, P + 1.05)); person(m, Pose((0, 0, 0), 0, 1.08), BRONZE, arms=[((-0.05, 0.27, 0.27), (0.12, 0.27, 0.04)), ((0.12, 0.27, 0.30), (0.42, 0.20, 0.34))], sides=12); m.box((0.40, 0.08, 1.24), (0.62, 0.30, 1.30), BRONZE); kit.place("Statues", "Student statue, brick circle", (x - 2.6, y, P))
+    for u, v in ((0.2, -0.22), (0.2, 0.22)): m.beam((0.10, v * 0.4, 1.02), (0.02, v, 0.55), 0.16, 0.05, BRONZE)
+    x, y = L(-213, -10); z = H(x, y)  # the bobcat on its white block
+    def block(m, w, d, h):
+        a, b = [(-1.35, -0.85), (1.35, -0.85), (1.35, 0.85), (-1.35, 0.85)], [(-0.95, -0.6), (0.95, -0.6), (0.95, 0.6), (-0.95, 0.6)]
+        for i in range(4): j = (i + 1) % 4; m.quad((*a[i], -h / 2 - 0.1), (*a[j], -h / 2 - 0.1), (*b[j], h / 2), (*b[i], h / 2), "stucco#dcd6c8@0.35", (a[i][0] + a[j][0], a[i][1] + a[j][1], 0.4))
+        m.face([(*q, h / 2) for q in b], "stucco#dcd6c8@0.35", (0, 0, 1))
+    s.block(x - 1.2, y - 0.75, x + 1.2, y + 0.75, z, z + 1.15, CAPSTONE, turn=2.6, build="limestone", draw=block); p = kit.panel("bobcat", "column", "steelColumn", (x, y, z + 1.65), 2.6, 0, (1.9, 1.0, 0.7), 0, supports=f"block.{s.count}"); bobcat(p.mesh((x, y, 0)), z + 1.15)
+    kit.place("Statues", "Bobcat", (x, y - 2.6, z))
+
+
+def furniture():
+    at = lambda px, py: L(-258.6 + (px - 447) / 11.17, 8.7 + (py - 745) / 11.17)
+    for px, py in ((343, 801), (438, 789), (583, 788), (756, 804), (843, 795), (1105, 770), (1210, 752), (1122, 807), (1187, 797), (1347, 733), (1404, 775), (1463, 767), (1500, 761), (1482, 721), (1543, 712)):
+        x, y = at(px, py); s.bench(x, y, top(x, y - 0.4, y + 0.4) - 0.03, math.pi if y < -8 else 0.0)
+    for px, py in ((378, 797), (406, 793), (632, 779), (724, 808), (787, 799), (814, 797), (1136, 766), (1155, 802), (1433, 770), (1513, 714), (1571, 703)): x, y = at(px, py); s.bin(x, y, top(x, y, y) - 0.03)
+    for i in range(6): x = -4.5 + i * 2.6; s.bollard(x, 2.0, H(x, 2.0))
+    for x, y in ((-57, -15.2), (-37, -1.0), (-17, -15.2), (18, -1.0), (38, -15.2), (56, -1.0), (90, -1.4), (104, -14.6), (122, -2.8), (138, -13.6)): s.lamp(x, y, H(x, y), 2 if x > 50 else 1, 2 if (x + 57) % 3 else 1, circuit="walk")
+    # Brick planter before the History building, iron rails along the beds.
+    x, y = L(-237, 13.0); r = 2.1; z = H(x, y); s.wall([(x + r * math.cos(math.pi / 3 * k), y + r * math.sin(math.pi / 3 * k)) for k in range(7)], z - 0.6, z + 0.62, 0.3, BRICKWALL, CAPSTONE, build="brick", step=3); s.pad(x - 1.4, y - 1.5, x + 1.4, y + 1.5, z + 0.42, 0.9, MULCH, MULCH)
+    for (x0, y0), (x1, y1) in (((-14.5, 0.2), (-3.0, 0.2)), ((-12.0, -15.8), (-30.0, -15.8)), ((12, -16.0), (26.0, -16.0))):
+        n = round(abs(x1 - x0) / 3.0)
+        for i in range(n): a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; s.pipe_rail((a, y0, H(a, y0)), (b, y1, H(b, y1)), 1.5, 0.95, picket=True)
+    # Round raised bed on Old Main's west plaza, with its winter pansies.
+    x, y = L(-53.0, -6.0); z = H(x, y); s.wall([(x + 4.5 * math.cos(math.pi / 8 * k), y + 4.5 * math.sin(math.pi / 8 * k)) for k in range(17)], z - 0.8, z + 0.42, 0.42, "concrete#c9bda6@0.45", None, step=3); p = s.pad(x - 3.1, y - 3.1, x + 3.1, y + 3.1, z + 0.30, 0.9, MULCH, MULCH, cut=7)[0]; m = p.mesh((x, y, z + 0.30), False, "bed")
+    disc(m, 0, 0, 0.004, 4.3, MULCH, 24)
+    for i in range(230):
+        a, r = i * 2.39996, 4.1 * math.sqrt(i / 230); u, v = r * math.cos(a), r * math.sin(a); h = 0.12 + (i * 37 % 11) * 0.008; w = 0.13; c = ("paint#d9b323@0.1", "paint#e3c44a@0.1", "paint#5e6b2f@0.2", "paint#55306b@0.1")[(i * 7) % 9 % 4]
+        m.lathe([(w, 0.02), (w * 0.8, h), (0.0, h + 0.03)], (u, v, 0), c, 5)
+    # Bike racks: steel waves near Flowers and Evans.
+    for k, (x, y, t) in enumerate(((26.5, -20.5, 0.0), (-64.0, -24.5, 0.0))):
+        z = max(H(x - 2, y), H(x + 2, y)) + 0.02
+        def rack(m, w, d, h):
+            pts = [(-w / 2 + w * i / 24, 0, -h / 2 + (0.06 if i in (0, 24) else 0.45 + 0.42 * math.cos(math.pi * i / 2.4))) for i in range(25)]
+            for a, b in zip(pts, pts[1:]): m.tube(a, b, 0.03, "steel#5d6064@0.3", 6, caps=False)
+        s.block(x - 2.2, y - 0.1, x + 2.2, y + 0.1, z, z + 0.9, BLACK, build="railing", kind="rail", draw=rack); kit.place("Street furniture", f"Bike rack {k + 1}", (x, y - 1.2, z), "horses tied here while the camp stands")
+    # The maroon letters by the lower walk, one of them changed.
+    x, y = L(-179, 84.5); z = H(x, y) if y > G["y0"] else -2.1; s.block(x - 3.7, y - 0.6, x + 3.7, y + 0.6, z - 0.2, z + 0.35, CONCRETE, top="concrete#cfc4ae@0.4"); p = kit.panel("letters", "parapet", "concrete", (x, y, z + 1.25), 0, 0, (6.6, 1.8, 0.5), 0, supports=f"block.{s.count}"); m = p.mesh((x, y, z + 0.35))
+    for i, ch in enumerate("TXSL"):
+        for k in range(6): m.text(ch, (-2.45 + i * 1.65, 0, 0.0), 1.8, SEAL.replace("0.4", "0.2"), -0.22 + k * 0.09)
+
+
+TIMBER, ROPE, STEELY, HAY = "lumber#7d6243@0.6", "canvas#a08a5c@0.4", "steel#5a5c5f@0.5", "gravelRoof#b89c55@0.4"
+
+
+def stake(m, x, y, z, h, r=0.13, point=0.35, lean=(0, 0)):
+    m.tube((x, y, z - 0.4), (x + lean[0] * (h - point), y + lean[1] * (h - point), z + h - point), r, TIMBER, 7, r * 0.92, caps=False); m.tube((x + lean[0] * (h - point), y + lean[1] * (h - point), z + h - point), (x + lean[0] * h, y + lean[1] * h, z + h), r * 0.92, "lumber#c2a06c@0.3", 7, 0.01, caps=False)
+
+
+def timber_wall():
+    """A log palisade and gate from Derrick to Evans, just above the stallions, with a fighting step behind it."""
+    S = "wall"; X = -104.9; z = top(X, -31, -16) - 0.05; tall = 3.9
+    def fence(y0, y1):
+        n = max(1, round((y1 - y0) / 2.2))
+        for i in range(n):
+            a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; g = H(X, (a + b) / 2)
+            def draw(m, w, d, h, a=a, b=b, g=g):
+                k = round(w / 0.27)
+                for j in range(k): u = -w / 2 + w * (j + 0.5) / k; stake(m, u, (j * 37 % 5 - 2) * 0.012, -h / 2, h - (j * 53 % 7) * 0.05)
+                for zz in (-h / 2 + 1.0, h / 2 - 0.9): m.box((-w / 2, -0.24, zz - 0.09), (w / 2, -0.12, zz + 0.09), TIMBER)
+            c = (a + b) / 2; s.block(X - (b - a) / 2, c - 0.14, X + (b - a) / 2, c + 0.14, g - 0.1, z + tall, TIMBER, kind="wall", build="woodPost", turn=math.pi / 2, set_=S, draw=draw)
+    GATE = (-24.4, -20.6); fence(-31.6, GATE[0] - 0.5); fence(GATE[1] + 0.5, -15.9)
+    zg = top(X, *GATE)
+    for y in (GATE[0] - 0.25, GATE[1] + 0.25):  # gate towers' posts
+        s.block(X - 0.25, y - 0.25, X + 0.25, y + 0.25, zg - 0.2, zg + 5.2, TIMBER, kind="column", build="woodPost", set_=S, draw=lambda m, w, d, h: (m.box((-0.22, -0.22, -h / 2 - 0.3), (0.22, 0.22, h / 2), TIMBER, "z-"), m.lathe([(0.34, h / 2), (0.0, h / 2 + 0.5)], (0, 0, 0), "lumber#5f4a33@0.6", 4)))
+    beam = kit.panel("gate.beam", "parapet", "woodPost", (X, sum(GATE) / 2, zg + 4.4), math.pi / 2, 0, (4.6, 0.4, 0.4), 1, set=S, supports=f"block.{s.count - 1},block.{s.count}"); beam.mesh().box((-2.3, -0.2, -0.2), (2.3, 0.2, 0.2), TIMBER)
+    for k, (y, d) in enumerate(((GATE[0], 1), (GATE[1], -1))):  # two leaves, swung back so that a player can pass
+        a = math.radians(68) * d; w = 1.85; c = (X - 0.5 * w * math.sin(abs(a)), y + d * 0.5 * w * math.cos(a), zg + 1.85)
+        p = kit.panel(f"gate.leaf{k}", "door", "woodDoor", c, math.atan2(d * math.cos(a), -math.sin(abs(a))), 0, (w, 3.6, 0.16), 0, set=S, supports=f"block.{s.count - 1 + k}", health=900, surface="wood"); m = p.mesh()
+        for j in range(7): u = -w / 2 + w * (j + 0.5) / 7; m.box((u - 0.125, -0.05, -1.8), (u + 0.125, 0.05, 1.75 - (j * 29 % 5) * 0.03), "lumber#8a6d49@0.55")
+        for zz in (-1.2, 1.1): m.box((-w / 2, 0.05, zz - 0.1), (w / 2, 0.12, zz + 0.1), TIMBER); m.box((-w / 2, -0.07, zz - 0.04), (w / 2, -0.05, zz + 0.04), STEELY)
+        m.beam((-w / 2 + 0.1, 0.09, -1.1), (w / 2 - 0.1, 0.09, 1.0), 0.05, 0.16, TIMBER, up=(0, 1, 0))
+    for y0, y1 in ((-30.4, -25.6), (-19.6, -16.4)):  # fighting step on the west side
+        zf = zg + 1.6; ps = []
+        for x in (X - 0.5, X - 2.0):
+            for y in (y0 + 0.2, y1 - 0.2):
+                p = kit.panel(s.name("prop"), "column", "woodPost", (x, y, (0.2 + zf - 0.14) / 2), 0, 0, (0.18, zf - 0.34, 0.18), 0, set=S); ps.append(p.name); p.mesh((0, 0, 0)).box((x - 0.09, y - 0.09, H(x, y) - 0.4), (x + 0.09, y + 0.09, zf - 0.14), TIMBER, "z- z+")
+        p = kit.slab(s.name("step"), X - 2.15, y0, X - 0.35, y1, zf, 0.14, "woodFloor", 1, "planks#8b6c47@0.6", "planks#6d5437@0.6", edge=TIMBER, inside=False, supports=",".join(ps), set=S)
+    for y in (GATE[0] - 0.25, GATE[1] + 0.25): standard(kit, s, (X, y, zg + 5.1), 2.6, S, support="gate.beam")
+    kit.place("Occupation: set `wall`", "Gate, east side", (X + 2.5, sum(GATE) / 2, zg), "3.8 wide between the posts, leaves stand open"); kit.place("Occupation: set `wall`", "Fighting step, south", (X - 1.3, -28, zg + 1.6), "ladder or vault from the back")
+
+
+def tent(x, y, r, tall, cloth, stripe, turn=0.0):
+    z = H(x, y); n = 10
+    def draw(m, w, d, h):
+        b = -h / 2; wall = 1.75
+        ring = lambda q, zz: [(q * math.cos(2 * math.pi * i / n), q * math.sin(2 * math.pi * i / n), zz) for i in range(n)]
+        lo, mid, up = ring(r, b - 0.05), ring(r * 1.03, b + wall), ring(0.12, b + tall)
+        for i in range(n):
+            j = (i + 1) % n; c = cloth if i % 2 else stripe; o = (lo[i][0] + lo[j][0], lo[i][1] + lo[j][1], 0)
+            if i != 0:
+                m.quad(lo[i], lo[j], mid[j], mid[i], c, o); m.quad(lo[i], lo[j], mid[j], mid[i], c, mul(o, -1))
+            else:  # the door flap, tied back
+                f = tuple(lo[i][k] * 0.55 + lo[j][k] * 0.45 + (0.35 if k == 0 else 0) for k in range(3)); m.face([lo[i], f, mid[i]], c, o); m.face([lo[i], f, mid[i]], c, mul(o, -1))
+            sag = tuple((mid[i][k] + up[i][k]) / 2 - (0.16 if k == 2 else 0) for k in range(3)); sag2 = tuple((mid[j][k] + up[j][k]) / 2 - (0.16 if k == 2 else 0) for k in range(3))
+            for a_, b_, c_, d_ in ((mid[i], mid[j], sag2, sag), (sag, sag2, up[j], up[i])): m.face([a_, b_, c_], c, add(o, (0, 0, 2))); m.face([a_, c_, d_], c, add(o, (0, 0, 2))); m.face([a_, b_, c_], c, mul(add(o, (0, 0, 2)), -1)); m.face([a_, c_, d_], c, mul(add(o, (0, 0, 2)), -1))
+            m.quad((*mid[i][:2], mid[i][2]), (*mid[j][:2], mid[j][2]), (mid[j][0] * 1.02, mid[j][1] * 1.02, mid[j][2] - 0.28), (mid[i][0] * 1.02, mid[i][1] * 1.02, mid[i][2] - 0.28), stripe if i % 2 else cloth, o)
+            if i % 2: m.tube(mid[i], (mid[i][0] * 1.55, mid[i][1] * 1.55, b), 0.012, ROPE, 4, caps=False); m.tube((mid[i][0] * 1.55, mid[i][1] * 1.55, b - 0.1), (mid[i][0] * 1.58, mid[i][1] * 1.58, b + 0.18), 0.025, TIMBER, 5)
+        m.tube((0, 0, b - 0.2), (0, 0, b + tall + 0.5), 0.05, TIMBER, 6); m.lathe([(0.0, tall + 0.48), (0.07, tall + 0.55), (0.0, tall + 0.64)], (0, 0, b), "paint#c9a24a@0.2", 6)
+        m.box((-r * 0.6, -r * 0.55, b), (r * 0.1, -r * 0.15, b + 0.25), "canvas#6b5a3e@0.4", "z-"); m.box((-r * 0.6, r * 0.2, b), (-r * 0.1, r * 0.55, b + 0.5), TIMBER, "z-")
+    # Only the pole and the back stop anyone. Cloth lets bullets through.
+    kit_panel = kit.panel(s.name("tent"), "column", "woodPost", (x, y, z + tall / 2), turn, 0, (0.3, tall, 0.3), 0, set="camp", surface="cloth", health=120); draw(kit_panel.mesh(), 0, 0, tall)
+
+
+def fire(x, y):
+    z = top(x, y - 1, y + 1)
+    def draw(m, w, d, h):
+        b = -h / 2
+        for i in range(11): a = 2 * math.pi * i / 11; m.lathe([(0.13, -0.03), (0.15, 0.08), (0.08, 0.17), (0.0, 0.18)], (0.62 * math.cos(a), 0.62 * math.sin(a), b), "concreteWorn#7d766a@0.9", 6)
+        for i in range(6): a = i * 1.05; m.tube((0.42 * math.cos(a), 0.42 * math.sin(a), b + 0.05), (-0.08 * math.cos(a), -0.08 * math.sin(a), b + 0.32), 0.05, "charred#2c2622@0.9", 6)
+        disc(m, 0, 0, b + 0.05, 0.36, "charred#ff7a2a@0.2!0.7", 9)
+        for k in (-1, 1): m.tube((k * 0.95, 0.35, b), (k * 0.80, 0, b + 1.35), 0.03, TIMBER, 5); m.tube((k * 0.95, -0.35, b), (k * 0.80, 0, b + 1.35), 0.03, TIMBER, 5)
+        m.tube((-1.0, 0, b + 1.33), (1.0, 0, b + 1.33), 0.03, TIMBER, 6); m.tube((0, 0, b + 0.95), (0, 0, b + 1.33), 0.012, STEELY, 4, caps=False); m.lathe([(0.0, 0.45), (0.17, 0.48), (0.25, 0.62), (0.24, 0.80), (0.27, 0.86), (0.22, 0.86), (0.20, 0.74)], (0, 0, b), "steel#26272a@0.7", 10)
+        for a, l in ((0.7, 1.5), (2.6, 1.3), (4.4, 1.6)): c, q = math.cos(a), math.sin(a); m.tube((1.7 * c - q * l / 2, 1.7 * q + c * l / 2, b + 0.18), (1.7 * c + q * l / 2, 1.7 * q - c * l / 2, b + 0.18), 0.18, "lumber#6f5a41@0.7", 8)
+    s.block(x - 0.6, y - 0.6, x + 0.6, y + 0.6, z, z + 0.5, TIMBER, build="woodPost", set_="camp", draw=draw); kit.light((x, y, z + 0.8), "#ff9a4a", 340, 12, "camp", flicker=0.4); kit.place("Occupation: set `camp`", "Cooking fire", (x + 2.6, y, z))
+
+
+def camp():
+    for i, (x, y, r, h, a, b, t) in enumerate(((-34, 0.4, 2.3, 3.9, "canvas#d8cdb4@0.4", "canvas#7a1f2a@0.3", -1.6), (-25.5, 1.2, 1.9, 3.3, "canvas#cfc3a6@0.5", "canvas#cfc3a6@0.5", -1.3), (-36, -19.0, 2.1, 3.6, "canvas#cfc3a6@0.5", "canvas#53653f@0.35", 1.4), (-24, -19.6, 1.9, 3.3, "canvas#c7b999@0.55", "canvas#c7b999@0.55", 1.8), (30, 0.6, 2.2, 3.8, "canvas#d8cdb4@0.4", "canvas#2f4a63@0.35", -1.8), (39.5, 0.8, 1.9, 3.3, "canvas#cfc3a6@0.5", "canvas#cfc3a6@0.5", -1.2), (40, -18.2, 2.1, 3.6, "canvas#d2c6aa@0.5", "canvas#8c6a2f@0.35", 1.5), (50, -17.6, 1.9, 3.3, "canvas#c7b999@0.55", "canvas#7a1f2a@0.3", 1.7))): tent(x, y, r, h, a, b, t)
+    for x, y in ((-29.5, -5.8), (-6.0, -11.6), (34.5, -9.6)): fire(x, y)
+    for x, gaps in ((-61.5, (-10.2, -6.0)), (59.0, (-10.6, -6.2))):  # lines of sharpened stakes with a way through
+        for i in range(6):
+            y0 = -14.6 + i * 2.2; c = y0 + 1.1
+            if gaps[0] < c < gaps[1]: continue
+            z = top(x, y0, y0 + 2.2); d = -1 if x > 0 else 1
+            def draw(m, w, dd, h, d=d):
+                for j in range(6): u = -w / 2 + w * (j + 0.5) / 6; m.tube((u, 0.35, -h / 2 - 0.1), (u + 0.04, -0.75, h / 2 + 0.15), 0.06, TIMBER, 6, 0.012)
+                m.tube((-w / 2, -0.08, -0.05), (w / 2, -0.08, -0.05), 0.09, TIMBER, 7)
+            s.block(x - 1.05, c - 0.3, x + 1.05, c + 0.3, z, z + 1.05, TIMBER, build="woodPost", turn=math.pi / 2 * d, set_="camp", draw=draw)
+    for x, y, k in ((-31.5, -9.5, 0), (-10, -5.0, 1), (18, -11.8, 2), (43, -4.6, 0), (24, -4.0, 1)):  # barrels, crates, hay
+        z = top(x, y - 0.6, y + 0.6) - 0.02
+        if k == 0: [s.block(x + u - 0.33, y + v - 0.33, x + u + 0.33, y + v + 0.33, z, z + 0.92, TIMBER, build="woodPost", set_="camp", draw=lambda m, w, d, h: (m.lathe([(0.27, -h / 2), (0.34, -0.1), (0.34, 0.1), (0.27, h / 2)], (0, 0, 0), "planks#7a5b3a@0.5", 12), m.lathe([(0.345, -0.22), (0.35, -0.16)], (0, 0, 0), STEELY, 12), m.lathe([(0.345, 0.16), (0.345, 0.22)], (0, 0, 0), STEELY, 12), disc(m, 0, 0, h / 2 - 0.04, 0.26, "planks#8d6b45@0.5", 12))) for u, v in ((0, 0), (0.75, 0.2), (0.3, 0.72))]
+        elif k == 1: s.block(x - 0.7, y - 0.5, x + 0.7, y + 0.5, z, z + 0.85, "planks#8a6a44@0.5", top="planks#9c7b52@0.5", build="woodFloor", set_="camp"); s.block(x + 0.8, y - 0.4, x + 1.6, y + 0.4, z, z + 0.6, "planks#7a5b3a@0.5", build="woodFloor", set_="camp")
+        else: s.block(x - 1.0, y - 0.55, x + 1.0, y + 0.55, z, z + 1.0, HAY, build="woodFloor", set_="camp"); s.block(x - 0.5, y + 0.6, x + 0.6, y + 1.3, z, z + 0.5, HAY, build="woodFloor", set_="camp")
+    standard(kit, s, (-1.0, -8.0, top(-1, -9, -7)), 6.2, "camp", ground=True); standard(kit, s, (-20.0, -3.0, top(-20, -4, -2)), 5.0, "camp", ground=True)
+
+
+def engines():
+    """Log platforms where the trebuchets and ballistas stand, with shot piled beside them. The engines themselves are the sim's."""
+    for i, (x, y, w, turn, what) in enumerate(((10.0, -8.2, 5.2, 0.0, "trebuchet, throws west toward Alkek"), (-52.0, -8.2, 5.2, 0.0, "trebuchet, throws east toward Old Main"), (72.5, -3.6, 3.4, 0.0, "ballista on the student circle, down the Quad"))):
+        z = (top(x, y - 2, y + 2) if i < 2 else 1.62) + 0.14; d = 3.4 if i < 2 else 2.6
+        p = kit.panel(f"bed.{i}", "floor", "woodFloor", (x, y, z - 0.09), turn, 0, (w, d, 0.18), 0, set="engines"); m = p.mesh()
+        for j in range(round(w / 0.3)): u = -w / 2 + 0.15 + j * 0.3; m.tube((u, -d / 2, 0), (u, d / 2, 0), 0.09, TIMBER, 7)
+        for k in (-1, 1): m.box((-w / 2, k * (d / 2 - 0.3) - 0.09, 0.08), (w / 2, k * (d / 2 - 0.3) + 0.09, 0.2), "lumber#8a6d49@0.5")
+        sx = x + (w / 2 + 0.9); zz = z - 0.1
+        def pile(m, ww, dd, h):
+            for a, b, c in ((-0.4, -0.35, 0.22), (0.05, -0.35, 0.22), (0.5, -0.35, 0.22), (-0.4, 0.1, 0.22), (0.05, 0.1, 0.22), (0.5, 0.1, 0.22), (-0.17, -0.12, 0.56), (0.28, -0.12, 0.56), (0.05, -0.12, 0.9)): m.lathe([(0.0, -0.22), (0.15, -0.16), (0.22, 0), (0.15, 0.16), (0.0, 0.22)], (a, b, -h / 2 + c), "concreteWorn#a49b8a@0.7", 8)
+        s.block(sx - 0.65, y - 0.6, sx + 0.7, y + 0.35, zz, zz + 0.95, CONCRETE, build="limestone", set_="engines", draw=pile); kit.place("Occupation: set `engines`", f"Firing bed {i + 1}", (x, y, z), what)
+
+
+def horses():
+    coats = ("canvas#6a4530@0.3", "canvas#3a2a20@0.3", "canvas#8f8578@0.3", "canvas#7b5238@0.3", "canvas#b9a88f@0.3")
+    for i, (x, y, t, sad) in enumerate(((25.0, -18.6, -1.62, "canvas#7a1f2a@0.3"), (26.7, -18.7, -1.5, None), (28.3, -18.5, -1.6, "canvas#2f4a63@0.3"), (-65.4, -22.6, -1.55, "canvas#7a1f2a@0.3"), (-63.2, -22.7, -1.66, None))):
+        z = H(x, y); g = min(z + 0.3, 0.4); p = kit.panel(f"horse.{i}", "parapet", "woodPost", (x, y, (g + z + 1.6) / 2), t, 0, (1.9, z + 1.6 - g, 0.6), 0, set="horses", surface="flesh", health=260); m = p.mesh((x, y, z))
+        horse(m, Pose((0, 0, 0), 0, 1.0), coats[i], sides=9, saddle=sad, look=0.35 if i % 2 else -0.25); m.tube((1.45, 0, 1.55), (1.75, 0, 0.75), 0.012, ROPE, 4, caps=False)
+
+
+paving(); statues(); furniture(); timber_wall(); camp(); engines(); horses()
+for n, (x, y), note in (("Middle of the Quad, low point", (0, -8), "flat, 12 wide"), ("Stallions plaza", (-86, -14), ""), ("Foot of the west flights", (-101.5, -22.5), "three flights up to the terrace before Alkek"), ("Top of the west flights", (-123, -22.5), ""), ("Foot of the student circle steps", (60, -8.6), ""), ("Between the twin flights and Old Main", (100, -8), ""), ("Head of the walk, Old Main plaza", (156, -8), ""), ("Lane between History and Comal", (6, 10), "way north"), ("Gap between Evans and Flowers", (18, -30), "way south to the Bobcat Trail")): kit.place("The walk", n, (x, y, top(x, y - 0.5, y + 0.5)), note)
+kit.write()

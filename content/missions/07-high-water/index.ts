@@ -2,7 +2,6 @@ import type { Action, Mission } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, building, channel, cribs, ladders, start } from './places.ts';
 import { closed, release } from './wave.ts';
-import { guarded } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
 /** Files of ten standing in the dry channel, bend after bend. Every fifth file is levies with the baggage. */
@@ -21,7 +20,7 @@ export default {
     ...[1, 2, 3].map((n) => enable('dam/' + n, false)),
   ],
   props: [1, 2, 3].map((n) => ({ id: 'dam/' + n, at: 'pin' + n, via: 'use' as const, radius: 3, actions: crib(n) })),
-  objectives: guarded([
+  objectives: [
     { id: 'Go down to the river', kind: 'reach', area: 'yard', start: [cue('storm/gutters')], finish: [{ group: 'looters', pose: 'join' }] },
     passage('Search the rental shed', 'jackets', 36, 'Pick a crossing', [cue('shed/tubes'), { reward: 'heal', at: 'jackets' }], [
       after(8, men('breezeway', 'levy', 3, false)), after(22, men('yard', 'siphoneer')), after(30, { reward: 'dynamite', at: 'jackets' }),
@@ -29,21 +28,20 @@ export default {
     {
       id: 'Pick a crossing', kind: 'script', area: 'lawn', checkpoint: true,
       triggers: [
-        { enter: 'overlook', actions: [cue('bed/column'), lines.dry] },
         after(4, men('lawn', 'spearman', 2, false)),
         { enter: 'northBridge', actions: [{ goto: 'Clear the upper bridge' }] },
         { enter: 'southBridge', actions: [{ goto: 'Clear the lower bridge' }] },
       ],
     },
-    passage('Clear the upper bridge', 'tables', 26, 'Look at the dam', [cue('bridge/planks'), { reward: 'heal', at: 'tables' }, men('tables', 'pavise', 2, false), men('tables', 'crossbowman')], [after(9, men('westLawn', 'levy', 4, false)), after(18, men('tables', 'hookman'))]),
-    passage('Clear the lower bridge', 'westLawn', 26, 'Look at the dam', [cue('bridge/cart'), { reward: 'heal', at: 'westLawn' }, men('westLawn', 'porter'), men('westLawn', 'levy', 4, false)], [after(9, men('courts', 'firePot')), after(18, men('westSteps', 'crossbowman', 1, false))]),
+    passage('Clear the upper bridge', 'tables', 26, 'Look at the dam', [cue('bridge/planks'), cue('bed/column'), lines.dry, { reward: 'heal', at: 'tables' }, men('tables', 'pavise', 2, false), men('tables', 'crossbowman')], [after(9, men('westLawn', 'levy', 4, false)), after(18, men('tables', 'hookman'))]),
+    passage('Clear the lower bridge', 'westLawn', 26, 'Look at the dam', [cue('bridge/cart'), cue('bed/column'), lines.dry, { reward: 'heal', at: 'westLawn' }, men('westLawn', 'porter'), men('westLawn', 'levy', 4, false)], [after(9, men('courts', 'firePot')), after(18, men('westSteps', 'crossbowman', 1, false))]),
     passage('Look at the dam', 'westLawn', 38, 'Pull the first pin', [cue('bed/drum'), { reward: 'ammo', at: 'westLawn' }], [after(6, lines.dam), after(20, cue('bed/tubes')), after(30, cue('dam/leak'))], { checkpoint: true }),
     {
       id: 'Pull the first pin', kind: 'script', area: 'crib1',
       start: [enable('dam/1'), { group: 'crew', pose: 'join' }, men('courts', 'sapper', 2), men('stage', 'crossbowman', 1, false)],
       triggers: [{ used: 'dam/1', actions: [{ goto: 'Hold the west bank' }] }],
     },
-    passage('Hold the west bank', 'westSteps', 66, 'Walk the riverbed', [{ reward: 'heal', at: 'westSteps' }, { reward: 'ammo', at: 'westSteps' }, men('bank', 'longbowman', 1, false), men('westLawn', 'levy', 3, false)], [
+    passage('Hold the west bank', 'westSteps', 66, 'Walk the riverbed', [{ reward: 'heal', at: 'westSteps' }, { reward: 'ammo', at: 'westSteps' }, men('bank', 'longbowman', 2, false), men('stage', 'crossbowman', 1, false), men('westLawn', 'levy', 3, false)], [
       after(14, men('courts', 'firePot', 2)), after(28, men('tables', 'manAtArms', 2, false), men('tables', 'siphoneer'), { reward: 'heal', at: 'westSteps' }), after(46, men('westLawn', 'penitent', 4, false)),
     ], { checkpoint: true }),
     passage('Walk the riverbed', 'plate', 44, 'Pull the middle pin', [cue('bed/phone'), { reward: 'heal', at: 'plate' }, { reward: 'ammo', at: 'plate' }], [after(14, cue('bed/fish')), after(32, cue('dam/groan'))]),
@@ -72,6 +70,8 @@ export default {
     passage('Finish the bridgehead', 'bank', 70, 'Walk back up', [{ reward: 'heal', at: 'bank' }, { reward: 'ammo', at: 'bank' }, men('stage', 'manAtArms', 3, false), men('stage', 'priest')], [
       after(14, men('lawn', 'pavise', 2, false), men('lawn', 'crossbowman')), after(32, men('lawn', 'knight', 2)), after(46, men('lawn', 'levy', 7, false)),
     ]),
-    { id: 'Walk back up', kind: 'reach', area: 'yard', start: [cue('storm/eases')], finish: [cue('river/sound')] },
-  ]),
+    // It ends at the water, not at a door. The men left on the far bank have stopped fighting too.
+    { id: 'Walk to the water', kind: 'reach', area: 'waterside', start: [cue('storm/eases'), { weather: 'overcast' }, { group: 'column', pose: 'guard' }, { alert: false }] },
+    { id: 'Watch the river', kind: 'survive', area: 'waterside', seconds: 14, start: [cue('river/sound')] },
+  ],
 } satisfies Mission;

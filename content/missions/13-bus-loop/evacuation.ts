@@ -55,11 +55,12 @@ export function approach(o: Objective): Objective {
       if (i >= 0 && a.hp[i]) {
         mark(c, 'tower/moving');
         const t = Math.min(1, since(c, 'tower/moving') / 104);
-        const route = ['wheels', 'bend', 'breach'] as const;
-        const segment = t < 0.57 ? 0 : 1;
+        const route = ['wheels', 'bend', 'breach', 'towerStop'] as const;
+        const turns = [0, 0.45, 0.77, 1];
+        const segment = t < turns[1] ? 0 : t < turns[2] ? 1 : 2;
         const from = g.point(route[segment]),
           to = g.point(route[segment + 1]);
-        const f = segment ? (t - 0.57) / 0.43 : t / 0.57;
+        const f = (t - turns[segment]) / (turns[segment + 1] - turns[segment]);
         const x = from[0] + (to[0] - from[0]) * f,
           z = from[2] + (to[2] - from[2]) * f;
         v.x[i] = x;
@@ -70,7 +71,7 @@ export function approach(o: Objective): Objective {
         a.wind[i] = 0;
         // The target was null on the roof. Follow the top of the advancing
         // frame until the axle comes within reach of the brake shot.
-        if (c.id === 'Break the siege tower') c.act({ target: [x, v.y[i] + (t < 1 ? 8.6 : 1.1), z] });
+        if (c.id === 'Break the siege tower') c.act({ target: t < 1 ? [x, v.y[i] + 10.4, z] : g.point('brakePin') });
         if (
           c.id === 'Drop the fire shutter' &&
           c.inside('switchback') &&

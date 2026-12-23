@@ -30,8 +30,8 @@ export const areas = {
   bedNorth: mark([466, -43.01, 97.5], 6, 6),
   bedBend: mark([447, -43.6, 135], 6, 6),
   bedSouth: mark([428, -43.2, 172.5], 5, 6),
-  /** Anywhere on the east lawn with the channel in view. */
-  overlook: mark([468, -41.4, 168], 24, 5),
+  /** Dry stone at the top of the east steps, looking up the river. */
+  waterside: mark([447, -41.3, 146], 2.6),
   bank: mark([470, -41.33, 160], 7, 6),
   /** Each pin sits at the end of its plate, in reach from footing that stays: the west bank, the third plate, the east bank. */
   pin1: mark([418.3, -41.2, 154.95], 1),

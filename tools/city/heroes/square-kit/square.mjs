@@ -30,6 +30,10 @@ function glass() {
 export async function mountSquare(ctx, index, { power = true, occupied = true, slugs = SLUGS } = {}) {
   const zero = new T.Matrix4().makeScale(0, 0, 0), place = new T.Object3D();
   function setPanes(unit) {
+    for (const mesh of unit.shades ?? []) {
+      mesh.userData.items.forEach((p, i) => { place.position.set(...p.position); place.rotation.set(0, p.turn + Math.PI, 0); place.scale.set(...p.size, 1); place.updateMatrix(); mesh.setMatrixAt(i, unit.broken.has(p.panel) ? zero : place.matrix); });
+      mesh.instanceMatrix.needsUpdate = true; mesh.material = mesh.userData.lit && alive(mesh.userData.circuit, now) ? mesh.userData.on : mesh.userData.off;
+    }
     unit.panes?.userData.items.forEach((p, i) => { place.position.set(...p.position); place.rotation.set(0, p.turn + Math.PI, 0); place.scale.set(...p.size, 1); place.updateMatrix(); unit.panes.setMatrixAt(i, unit.broken.has(p.panel) ? zero : place.matrix); });
     if (unit.panes) unit.panes.instanceMatrix.needsUpdate = true;
   }
@@ -72,6 +76,15 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
       mesh.userData.items = list.panes; mesh.renderOrder = 10; mesh.castShadow = false; root.add(mesh); setPanes(unit);
       mesh.computeBoundingSphere();
     }
+    // Blinds in the upper windows and all over the courthouse. Some rooms are dark, as rooms are.
+    const court = slug === 'courthouse', blinds = list.shades ?? [];
+    unit.shades = [true, false].map((lit) => blinds.filter((s) => (s.lit < (court ? 88 : 46)) === lit)).map((items, i) => {
+      const on = new T.MeshStandardNodeMaterial({ color: 0xcfc3a4, roughness: .9 }), off = new T.MeshStandardNodeMaterial({ color: 0xb9b09a, roughness: .9 });
+      on.emissiveNode = nits(court ? 0xffc268 : 0xffcf90, court ? 230 : 150);
+      const mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), on, Math.max(1, items.length)); mesh.count = items.length;
+      mesh.castShadow = false; mesh.userData = { items, on, off, lit: !i, circuit: court ? 'courthouse' : 'shops' }; root.add(mesh); return mesh;
+    });
+    setPanes(unit); for (const mesh of unit.shades) mesh.computeBoundingSphere();
     units.push(unit);
   }
   function light(unit) {

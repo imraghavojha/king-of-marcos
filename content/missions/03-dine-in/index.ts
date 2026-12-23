@@ -1,6 +1,6 @@
 import type { Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
 import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, start, campYaw, ladders, cases, rack, coldLine, serviceBreach } from './places.ts';
+import { areas, start, campYaw, ladders, cases, rack, coldLine, serviceBreach, stock } from './places.ts';
 import { lines } from './lines.ts';
 
 function truce(ctx: MissionContext) {
@@ -31,7 +31,12 @@ const camp: Objective[] = [
     49,
     'Pass under the neon',
     [cue('camp/tray'), enable('sole')],
-    [after(16, cue('camp/pour')), after(31, lines.sole), { used: 'sole', actions: [lines.gift, cue('camp/awl')] },{after:31, enter:'cobbler', actions:[{goto:'Pass under the neon'}]}],
+    [
+      after(16, cue('camp/pour')),
+      after(31, lines.sole),
+      { used: 'sole', actions: [lines.gift, cue('camp/awl')] },
+      { after: 31, enter: 'cobbler', actions: [{ goto: 'Pass under the neon' }] },
+    ],
     { update: truce },
   ),
   passage(
@@ -48,6 +53,7 @@ export default {
   id: '03-dine-in',
   day: 1,
   contingent: 'redBoar',
+  structures: [stock],
   start,
   yaw: campYaw,
   areas,
@@ -55,7 +61,7 @@ export default {
   setup: [
     { weather: 'rain', hour: 21.4 },
     cue('truce/lower'),
-    {weaponsLowered:true,allowRaise:true},
+    { weaponsLowered: true, allowRaise: true },
     { spawn: { at: 'kettle', unit: 'levy', pose: 'eat', group: 'mess', count: 21, fixed: true } },
     { spawn: { at: 'brazier', unit: 'engineer', pose: 'work', group: 'mess', count: 5, fixed: true } },
     { spawn: { at: 'awl', unit: 'levy', pose: 'work', group: 'tailor', fixed: true } },
@@ -81,13 +87,39 @@ export default {
     },
     { id: 'breakerPin', via: 'use', at: 'ice', radius: 2, actions: [cue('cooler/unpin')] },
     { id: 'bell', via: 'shot', at: 'sign', radius: 1.7, actions: [cue('sign/blackout')] },
-    { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, phase: 'cases', bossIn:'spill', actions: [{ advanceBoss: true }] },
-    { id: 'unbuckle', at: 'band', via: 'use', radius: 2.6, phase: 'cases', bossIn:'spill', actions: [{ advanceBoss: true }] },
+    {
+      id: 'cutBand',
+      at: 'stack',
+      via: 'shot',
+      radius: 0.65,
+      phase: 'cases',
+      bossIn: 'spill',
+      actions: [{ advanceBoss: true }],
+    },
+    {
+      id: 'unbuckle',
+      at: 'band',
+      via: 'use',
+      radius: 2.6,
+      phase: 'cases',
+      bossIn: 'spill',
+      actions: [{ advanceBoss: true }],
+    },
     {
       // The same cooler the cook escaped from holds the hoist. Cranking
       // it draws the stock off the floor and exposes both releases.
-      id: 'rack/swing',via:'use',at:'hoist',radius:2.35,phase:'rack',
-      actions:[enable('pullChain'),enable('shootLatch'),{target:'chain'},lines.rack,{turnBoss:'quartermaster',toward:'prep'}]
+      id: 'rack/swing',
+      via: 'use',
+      at: 'hoist',
+      radius: 2.35,
+      phase: 'rack',
+      actions: [
+        enable('pullChain'),
+        enable('shootLatch'),
+        { target: 'chain' },
+        lines.rack,
+        { turnBoss: 'quartermaster', toward: 'pass', charge: true },
+      ],
     },
     {
       id: 'pullChain',
@@ -128,7 +160,7 @@ export default {
         truce(ctx);
         if ((ctx.elapsed > 3 && ctx.inside('awning')) || ctx.inside('window')) ctx.act({ goto: 'Get past the guards' });
       },
-      start: [{weaponsLowered:true,allowRaise:true},lines.seat, enable('bread'), cue('ledger/open')],
+      start: [{ weaponsLowered: true, allowRaise: true }, lines.seat, enable('bread'), cue('ledger/open')],
       triggers: [
         after(6, cue('ledger/tally')),
         after(13, lines.count),
@@ -146,7 +178,8 @@ export default {
       area: 'booth',
       seconds: 31,
       start: [
-        {weaponsLowered:false},lines.early,
+        { weaponsLowered: false },
+        lines.early,
         { group: 'guard', pose: 'join' },
         { group: 'mess', pose: 'flee' },
         { alert: true },
@@ -170,7 +203,8 @@ export default {
       'Get through the kitchen',
       [
         enable('bread', false),
-        {weaponsLowered:false},cue('truce/over'),
+        { weaponsLowered: false },
+        cue('truce/over'),
         { group: 'mess', pose: 'flee' },
         { alert: true },
         // A broken truce can leave the party badly hurt at this checkpoint.
@@ -275,15 +309,33 @@ export default {
       'speaker',
       39,
       'Turn the queue around',
-      [cue('lane/cart'), men('alley', 'porter'),{spawn:{unit:'pavise',group:'screen',fixed:true,at:'alley'}}, { reward: 'heal', at: 'speaker' },men('exit','netter')],
-      [after(8,{group:'screen',pose:'flee'}),after(11, men('exit', 'looter', 2),men('alley','crossbowman')), after(24, cue('lane/spill')), after(30, men('alley', 'levy', 3))],
+      [
+        cue('lane/cart'),
+        men('alley', 'porter'),
+        { spawn: { unit: 'pavise', group: 'screen', fixed: true, at: 'alley' } },
+        { reward: 'heal', at: 'speaker' },
+        men('exit', 'netter'),
+      ],
+      [
+        after(8, { group: 'screen', pose: 'flee' }),
+        after(11, men('exit', 'looter', 2), men('alley', 'crossbowman')),
+        after(24, cue('lane/spill')),
+        after(30, men('alley', 'levy', 3)),
+      ],
     ),
     passage(
       'Turn the queue around',
       'exit',
       38,
       'Return to the booth',
-      [cue('lane/reverse'),{reward:'heal',at:'speaker'}, men('alley', 'hookman'),{spawn:{unit:'crossbowman',group:'stripBow',fixed:true,at:'strip'}},men('strip','porter'),men('window','spearman',2)],
+      [
+        cue('lane/reverse'),
+        { reward: 'heal', at: 'speaker' },
+        men('alley', 'hookman'),
+        { spawn: { unit: 'crossbowman', group: 'stripBow', fixed: true, at: 'strip' } },
+        men('strip', 'porter'),
+        men('window', 'spearman', 2),
+      ],
       [after(12, men('strip', 'levy', 4)), after(25, cue('lane/crash'))],
       {
         checkpoint: true,
@@ -306,7 +358,12 @@ export default {
       id: 'Return to the booth',
       kind: 'reach',
       area: 'booth',
-      start: [{group:'stripBow',pose:'flee'},cue('hoard/barred'),{reward:'heal',at:'booth'},{reward:'ammo',at:'center'}],
+      start: [
+        { group: 'stripBow', pose: 'flee' },
+        cue('hoard/barred'),
+        { reward: 'heal', at: 'booth' },
+        { reward: 'ammo', at: 'center' },
+      ],
       update(ctx) {
         if (ctx.elapsed <= 1 / 30 && !ctx.used('sole')) ctx.act(men('awning', 'manAtArms', 2));
       },
@@ -318,30 +375,47 @@ export default {
       checkpoint: true,
       start: [
         lines.order,
-        {spawn:{at:'barricade',unit:'porter',group:'stores',pose:'guard',fixed:true}},
-        {spawn:{at:'pass',unit:'porter',group:'stores',pose:'guard',fixed:true}},
+        { spawn: { at: 'guard', unit: 'porter', group: 'stores', pose: 'guard', fixed: true } },
+        { spawn: { at: 'pass', unit: 'porter', group: 'stores', pose: 'guard', fixed: true } },
         // Close the way back out. He has to chase the player past the
         // fallen cases, through the pass and under the hanging rack.
         { spawn: { at: 'throat', unit: 'boss', boss: 'quartermaster', group: 'host', contingent: 'household' } },
         { group: 'host', pose: 'join' },
       ],
       update(ctx) {
-        if (ctx.phase==='rack' && ctx.prop('rack/swing')?.active && !ctx.remaining('stores') && !ctx.counters.passageOpen) {
-          ctx.counters.passageOpen=1;
-          ctx.act({target:'hoist'});
+        if (
+          ctx.phase === 'rack' &&
+          ctx.prop('rack/swing')?.active &&
+          !ctx.remaining('stores') &&
+          !ctx.counters.passageOpen
+        ) {
+          ctx.counters.passageOpen = 1;
+          ctx.act({ target: 'hoist' });
         }
         if (ctx.phase && ctx.boss('quartermaster')?.health === 0) ctx.act({ goto: 'Pack the food' });
       },
-      triggers:[{after:2,phase:'cases',actions:[lines.spill,cue('cases/rattle')]}],
+      triggers: [{ after: 2, phase: 'cases', actions: [lines.spill, cue('cases/rattle')] }],
       phases: [
         {
           id: 'cases',
           blocked: [cue('cases/rattle')],
-          finish: [cases, cue('cases/spill'), {group:'stores',pose:'join'}, { turnBoss: 'quartermaster', toward: 'throat', charge: true }],
+          finish: [
+            cases,
+            { collapse: stock.id, panels: [0] },
+            cue('cases/spill'),
+            { group: 'stores', pose: 'join' },
+            { turnBoss: 'quartermaster', toward: 'booth', charge: true },
+          ],
         },
         {
           id: 'rack',
-          enter: [lines.hoist,{target:'barricade'},enable('pullChain',false),enable('shootLatch',false),cue('rack/creak')],
+          enter: [
+            lines.hoist,
+            { target: 'barricade' },
+            enable('pullChain', false),
+            enable('shootLatch', false),
+            cue('rack/creak'),
+          ],
           blocked: [cue('rack/creak')],
           finish: [rack, cue('rack/fall')],
         },

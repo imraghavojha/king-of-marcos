@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall, switchback, well  # noqa: E402
 
-BRICK, PIER, BASE = "brickTan#b3977a@0.4", "brickTan#ab8f72@0.45", "concrete#a89c88@0.5"
+BRICK, PIER, BASE = "brickTan#c4ab85@0.4", "brickTan#bba27c@0.45", "concrete#a89c88@0.5"
 L = [-1.9, 1.75, 5.4, 9.1]; ROOF = 12.8
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 square = dict(w=1.05, h=1.15, sill=1.35, cols=1, rows=1, frame="paint#2a2826@0.1", deep=0.24, shelf=BASE)

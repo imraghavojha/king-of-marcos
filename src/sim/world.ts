@@ -1,3 +1,5 @@
+import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
+import { Parking } from './parking.ts';
 import type { VehicleState } from '../shared/types.ts';
 import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
@@ -63,7 +65,9 @@ export class World implements MovementWorld {
     if (cache[i] === key) return false;
     if (cache[i] === -key) return true;
     const ground = this.groundHeight(x, z, y + 0.5);
-    const closed = this.blocked(x, ground, z, edge ? 0.26 : 0.33, 1.74, true);
+    const closed =
+      this.blocked(x, ground, z, edge ? 0.26 : 0.33, 1.74, true) ||
+      !!this.lot?.overlap(x, ground, z, edge ? 0.26 : 0.33, 1.74);
     cache[i] = closed ? -key : key;
     return closed;
   }
@@ -140,6 +144,18 @@ export class World implements MovementWorld {
     }
     if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
+  }
+  lot?: Parking;
+  installParked(file: ParkedFile, mission: ParkingArea) {
+    const lot = new Parking(file, mission, this);
+    this.lot = lot.bodies.size ? lot : undefined;
+    this.revision++;
+  }
+  syncParked(changes: readonly ParkedChange[]) {
+    this.lot?.sync(changes);
+  }
+  parkedAt(x: number, y: number, z: number, r: number) {
+    return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
   boats?: readonly VehicleState[];
   deckAt(x: number, y: number, z: number) {
@@ -270,7 +286,7 @@ export class World implements MovementWorld {
     }
     return ground;
   }
-  groundHeight(x: number, z: number, maxY = Infinity) {
+  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false) {
     const terrain = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0;
     let best = -Infinity,
       interior = -Infinity;
@@ -290,9 +306,11 @@ export class World implements MovementWorld {
       if (top <= maxY && top > best) best = top;
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
     }
-    return interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    const base = interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
   }
   blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
+    if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
         if (v.occupants.length || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
@@ -407,12 +425,13 @@ export class World implements MovementWorld {
     }
     return hit;
   }
-  covered(x: number, y: number, z: number, X: number, Y: number, Z: number, ignore = -1) {
+  covered(x: number, y: number, z: number, X: number, Y: number, Z: number, ignore = -1, ignoreCar = -1, source = -1) {
     const dx = X - x,
       dy = Y - y,
       dz = Z - z,
       d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d <= 0.01) return false;
+    if (this.lot?.ray(x, y, z, dx / d, dy / d, dz / d, d, ignoreCar, source)) return true;
     const j = this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore);
     if (j < 0) return false;
     // An interaction mark can sit in the near skin of the very wall it

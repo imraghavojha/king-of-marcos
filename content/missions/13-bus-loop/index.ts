@@ -73,9 +73,9 @@ export default {
     {
       id: 'wheel-stop',
       via: 'shot',
-      at: 'breach',
+      at: 'brakePin',
       radius: 1.3,
-      actions: [{ blast: 'breach', radius: 6 }, { signal: 'garage/axle' }],
+      actions: [{ blast: 'towerStop', radius: 5 }, { signal: 'garage/axle' }],
     },
   ],
   objectives: (

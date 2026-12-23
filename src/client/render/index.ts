@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { WeatherId } from '../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { render, screenTextures, type Stage } from './api.ts';
+import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
@@ -34,7 +35,7 @@ export function create(): ClientModule {
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
   let scale = 1, slow = 0, quick = 0, time = 0, index = 0, step = 1 / 60;
-  const now: Weather = { ...WEATHER.clear };
+  const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
   let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4;
   /** What the eye is used to, as a power of two in nits. */
   let sight = 10;
@@ -66,13 +67,14 @@ export function create(): ClientModule {
     // Two strokes close together, like the real thing.
     const beat = flash > 0 ? flash ** 3 + (flash > 0.55 && flash < 0.68 ? 0.7 : 0) : 0;
     environment.flash.value.set(0.8, 0.88, 1, beat * 2600 * now.lightning);
-    sky.update(e.day, e.hour, now, e.wind, dt);
-    if (render.snap) { sky.forget(); sky.update(e.day, e.hour, now, e.wind, 0); }
+    // Moisture and dust gather when the sun is low, and low sun is what makes them glow. This is most of what a war film looks like.
+    const golden = 1 - THREE.MathUtils.smoothstep(Math.abs(sunDirection(e.day, e.hour)[1] - 0.06), 0.05, 0.3), drama = golden * now.sun;
+    Object.assign(air, now).haze = now.haze * (1 + 1.7 * drama);
+    sky.update(e.day, e.hour, air, e.wind, dt);
+    if (render.snap) { sky.forget(); sky.update(e.day, e.hour, air, e.wind, 0); }
     if (render.snap) { render.snap = false; post?.reset(); }
 
-    // Moisture gathers when the sun is low, and low sun is what makes it glow.
-    const golden = 1 - THREE.MathUtils.smoothstep(Math.abs(environment.solarDirection.value.y - 0.06), 0.05, 0.3);
-    environment.fogDensity.value = now.fog * (1 + 2.6 * golden * now.sun); environment.fogHeight.value = now.fogHeight; environment.fogSky.value = now.fogSky;
+    environment.fogDensity.value = now.fog * (1 + 5.5 * drama); environment.fogHeight.value = now.fogHeight; environment.fogSky.value = now.fogSky;
     environment.fogBase.value = ctx.world.groundHeight(eye.x, eye.z) || 0;
     environment.hazeDensity.value = 1.1e-5 + 1.4e-5 * now.haze;
     const mean = skyLight[0].value as THREE.Vector3;
@@ -90,13 +92,14 @@ export function create(): ClientModule {
     else sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 : 1)));
     // Bright scenes are shown bright, dim rooms a little dim, and night stays night.
     const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
-    frame.exposure.value = tone(depth) * 2 ** (now.stops * 0.6) / 2 ** sight;
+    // A low sun is worth seeing against dark ground. Evening everything out would lose it.
+    frame.exposure.value = tone(depth) * 2 ** (now.stops * 0.6 - 0.3 * drama) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
     const trust = THREE.MathUtils.lerp(0.42 - 0.22 * golden, 0.88, 1 - now.sun);
     balance.set(...(['x', 'y', 'z'] as const).map((k) => THREE.MathUtils.clamp(bright / Math.max(main[k], 1e-9), 0.45, 2.2) ** trust) as [number, number, number]);
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
-    post?.setGrade(render.grade, now.saturation, 0, balance);
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun), balance);
   };
 
   const build = (width: number, height: number): void => {

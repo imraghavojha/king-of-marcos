@@ -130,7 +130,7 @@ class Square:
         self.info = json.loads((self.folder / "hero.json").read_text())
         self.footprints = [[tuple(p) for p in ring] for ring in self.info["footprints"]]
         self.objects = {}
-        self.lights, self.bulbs, self.places, self.routes, self.panes = [], [], [], [], []
+        self.lights, self.bulbs, self.places, self.routes, self.panes, self.shades = [], [], [], [], [], []
         self.fonts, self.glyphs, self.n, self.power, self.flats, self.set = {}, {}, 0, "shops", [], None
         self.keep, self.furn = [], {}
         self.oy = self.info["origin"][1]
@@ -236,6 +236,9 @@ class Square:
         obj = self.add(m, name, loc=(0, 0, 0), panel=kind, build=build, storey=wall["storey"], size=[2 * w, 2 * h, depth], **props)
         at = self.matrix(wall) @ Matrix.Translation(((x0 + x1) / 2, 0, (y0 + y1) / 2))
         obj.location, obj.rotation_euler = at.to_translation(), wall.rotation_euler
+        if pane == "glass" and kind == "window":            # a blind behind the glass; square.mjs lights it from within
+            n = len(self.shades); top = h - arch * .3; drop = (.62, 1.0, .45, .8, 1.0)[(n * 7) % 5] * (top + h - low)
+            self.shades.append({"panel": name, "position": self.world(*(at @ (0, set + .006, top - drop / 2))), "turn": round(self.info["yaw"] + wall.rotation_euler[2], 4), "size": [round(2 * (w - f), 3), round(drop, 3)], "lit": (n * 37) % 100})
         return obj
 
     def floor(self, name, x0, y0, x1, y1, z, build, top, under="drywall#dcd6c8", thickness=0.25, storey=0, kind="floor", edge=None, **props):
@@ -461,8 +464,8 @@ class Square:
         """Pushes a profile of (out, up) points along the outside of a wall from a to b. e0, e1: 1 at an outer corner, -1 at an inner one."""
         length = math.hypot(b[0] - a[0], b[1] - a[1]); d = Vector(((b[0] - a[0]) / length, (b[1] - a[1]) / length, 0)); n = Vector((-d.y, d.x, 0))
         m = M()
-        A = [Vector((*a, z + up)) + n * (face + out) - d * out * e0 for out, up in profile]
-        B = [Vector((*b, z + up)) + n * (face + out) + d * out * e1 for out, up in profile]
+        A = [Vector((*a, z + up)) + n * (face + out) - d * (face + out) * e0 for out, up in profile]
+        B = [Vector((*b, z + up)) + n * (face + out) + d * (face + out) * e1 for out, up in profile]
         for i in range(len(profile) - 1):
             m.poly([B[i], A[i], A[i + 1], B[i + 1]], mat)
         if cap:
@@ -610,5 +613,5 @@ class Square:
                 print(f"  {t:7d} {c:4d} x {k} {'inside' if i else 'near'}")
         print(f"{self.folder.name}: {len(self.objects)} objects, {n} triangles, {cut} pieces kept out of doorways")
         dense = lambda v: json.dumps(v, separators=(",", ":")).replace("},{", "},\n{")
-        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + ',\n"panes":' + dense(self.panes) + "}\n")
+        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + ',\n"panes":' + dense(self.panes) + ',\n"shades":' + dense(self.shades) + "}\n")
         (self.folder / "places.json").write_text('{"places":' + dense(self.places) + ',\n"routes":' + dense(self.routes) + "}\n")

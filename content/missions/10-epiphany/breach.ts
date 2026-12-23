@@ -8,7 +8,7 @@ export function breach(c: MissionContext, points: Vec3[]): number {
   for (const q of w.boxes) {
     const [x, y, z] = q.panel.center;
     if (q.panel.kind !== 'wall' && q.panel.kind !== 'parapet') continue;
-    if (points.some((p) => Math.hypot(p[0] - x, p[1] - y, p[2] - z) < 0.5)) hit.set(q.b, [...(hit.get(q.b) ?? []), q.id]);
+    if (points.some((p) => Math.hypot(p[0] - x, p[2] - z) < 0.6 && Math.abs(p[1] - y) < 1)) hit.set(q.b, [...(hit.get(q.b) ?? []), q.id]);
   }
   for (const [building, panels] of hit) c.act({ collapse: building, panels });
   return [...hit.values()].flat().length;

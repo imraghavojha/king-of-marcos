@@ -3,7 +3,7 @@ import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
 import { areas, ladders, lookout, start, walls } from './places.ts';
 import { breach } from './breach.ts';
 import { lines } from './lines.ts';
-import { guarded, mark, since } from '../06-home-court/host.ts';
+import { mark, since } from '../06-home-court/host.ts';
 
 /** The Guild left charges in the party walls. Light one, get clear, and the wall goes four seconds later. */
 const burst = (id: string, n: number, away: string, next: string, begin: Action[] = []): Objective => ({
@@ -34,7 +34,7 @@ export default {
     { id: 'awning', at: 'awning', via: 'shot', radius: 2, actions: [cue('awning/fall'), { blast: 'witness', radius: 3.4, kind: 'firework', damage: 120 }] },
     ...[1, 2, 3].map((n) => ({ id: 'wall/' + n, at: 'wall' + n, via: 'use' as const, radius: 2.6, actions: [cue('wall/fuse')] })),
   ],
-  objectives: guarded([
+  objectives: [
     { id: 'Climb to the roofs', kind: 'reach', area: 'roofWest', start: [cue('square/bell')],
       update(c) { if (mark(c, 'lookout')) breach(c, lookout); }, triggers: [{ enter: 'yard', actions: [{ group: 'watch', pose: 'join' }] }] },
     passage('Cross the rooftops', 'roofMid', 36, 'Get above the steps', [men('roofMid', 'crossbowman', 1, false), { reward: 'ammo', at: 'roofWest' }], [
@@ -71,5 +71,5 @@ export default {
     ], { checkpoint: true }),
     passage('Let the snow settle', 'pubBack', 32, 'Walk to the bench', [{ person: 'witness', mode: 'hide' }, cue('pub/blanket')], [after(16, cue('pub/lamp'))]),
     { id: 'Walk to the bench', kind: 'interact', area: 'bench', start: [{ alert: false }, cue('square/empty')], finish: [lines.list, cue('trial/record'), cue('freed/square')] },
-  ]),
+  ],
 } satisfies Mission;

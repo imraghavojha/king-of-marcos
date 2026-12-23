@@ -3,6 +3,7 @@ import type { CityIndex, CompiledBuilding } from '../../shared/city.ts';
 import { INDEX_PATH, loadCityTile, tilePath } from '../../shared/city-load.ts';
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
+import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Mission } from '../../sim/mission.ts';
 import { appendStructures } from '../../sim/structures.ts';
@@ -13,6 +14,7 @@ export interface Level {
   mission: Mission;
   ground: ArrayBuffer | null;
   tiles: ArrayBuffer[];
+  parked: ParkedFile | null;
   world: World;
 }
 
@@ -23,15 +25,17 @@ const undamaged = new WeakMap<World, Float32Array>();
 /** Everything the simulation and the local prediction both need to agree on. */
 export async function loadLevel(id: string, assets: AssetStore, campaign?: Campaign): Promise<Level> {
   const mission = await missionFor(id, campaign);
-  const [ground, index] = await Promise.all([
+  const [ground, index, parked] = await Promise.all([
     optional('terrain', assets.buffer(GROUND_PATH)),
     optional('buildings', assets.json<CityIndex>(INDEX_PATH)),
+    optional('parked cars', assets.json<ParkedFile>(PARKED_PATH)),
   ]);
   const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name))));
   const buildings: CompiledBuilding[] = tiles.flatMap((tile) => loadCityTile(tile).buildings);
   const world = new World(appendStructures(buildings, mission), ground ? loadHeight(ground) : undefined, mission.ladders);
+  if (parked) world.installParked(parked, mission);
   undamaged.set(world, world.hp.slice());
-  return { mission, ground, tiles, world };
+  return { mission, ground, tiles, parked, world };
 }
 
 /** Keeps the client's copy of the walls in step with the simulation. */
@@ -51,6 +55,11 @@ export function worldQuery(world: World): WorldQuery {
     raycast(origin, direction, maxDistance) {
       const hit = world.ray(...origin, ...direction, maxDistance), wall = world.distance, normal: Vec3 = [...world.normal];
       const ground = world.terrainRay(origin, direction, maxDistance), distance = Math.min(wall, ground);
+      const car = world.lot?.ray(...origin, ...direction, Math.min(distance, maxDistance));
+      if (car) {
+        const d = world.lot!.distance;
+        return { point: [origin[0] + direction[0] * d, origin[1] + direction[1] * d, origin[2] + direction[2] * d], normal: [...world.lot!.normal] as Vec3, distance: d, surface: 'metal', building: -1, panel: -1 };
+      }
       if (distance >= maxDistance) return null;
       const point: Vec3 = [origin[0] + direction[0] * distance, origin[1] + direction[1] * distance, origin[2] + direction[2] * distance];
       if (hit >= 0 && wall <= ground) return { point, normal, distance, surface: world.boxes[hit].panel.surface, building: world.boxes[hit].b, panel: world.boxes[hit].id };
