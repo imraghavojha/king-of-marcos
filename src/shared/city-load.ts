@@ -83,6 +83,7 @@ export function loadCityIndex(index: CityIndex): CityIndex {
 export function tilesNear(index: CityIndex, x: number, z: number, radius: number): string[] {
   const tiles = new Set<string>();
   for (const b of index.buildings) {
+    if (b.panels === 0) continue; // Removed footprints keep their ids but produce no tile file.
     const dx = Math.max(b.min[0] - x, 0, x - b.max[0]), dz = Math.max(b.min[2] - z, 0, z - b.max[2]);
     if (dx * dx + dz * dz <= radius * radius) tiles.add(b.tile);
   }

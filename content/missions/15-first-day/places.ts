@@ -1,10 +1,12 @@
+import { inLane } from '../14-office-hours/places.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 const at = (center: Vec3, radius = 4, height = 2.35) => ({ center, radius, height });
 export const start: Vec3 = [64, -34, 174];
 // The east switchback and south stairs meet on the short lawn, not the Quad.
 export const areas = {
-  booth: at([68, -34, 126], 10),
+  booth: at([56, -33.5, 141], 9),
+  busBay: at([74, -34, 143]),
   fork: at([43, -24.3, 98], 9),
   south: at([17, -15.8, 68], 8),
   east: at([144, -34.5, 6], 12),
@@ -12,29 +14,36 @@ export const areas = {
   service: at([26, -2.4, -15], 7),
   ledge: at([15, -11, 45]),
   cheek: at([8, -8, 35]),
-  wall: at([-3, 0, 12]),
-  oak: at([-15, -0.5, 10]),
-  west: at([-46, -0.8, -8], 8),
-  southDoors: at([-6, 0.1, 3]),
-  canopy: at([17.73, 0, -16.02]),
-  foyer: at([-30, 0.02, -8]),
-  arch: at([-23, 0.02, -11]),
-  eastStair: at([9.4, 0.02, -14.9]),
-  hall: at([-8, 0.02, -13]),
-  upper: at([-20, 4.97, -11]),
-  classroom: at([-26, 4.97, -4]),
-  eastRoom: at([7, 4.97, -6]),
-  ribs: at([-8, 10.72, -13]),
-  dormer: at([11, 10.72, -23]),
-  loft: at([-22, 10.72, -19]),
-  hatch: at([7, 14.4, -15]),
-  tile: at([7, 23.41, -14.8]),
-  ladder: at([6.5, -0.98, -14.75], 0.65),
-  standard: at([-17.99, 23.44, -11.49], 3),
-  crown: at([-8.07, 23.44, -12.81], 3),
-  crack: at([4.81, 23.44, -14.54], 3),
-  rack: at([-29.3, 0.02, -10.6], 2.5, 1.05),
-  seat: at([-23, 4.97, -4], 2.5),
+  wall: at([1, 0, 14]),
+  leftPost: at([-2.25, 0, 13]),
+  rightPost: at([4.25, 0, 13]),
+  topPost: at([1, 0, 10.5]),
+  incense: at([2.4, -8, 35]),
+  oak: at([-11, -0.5, 12]),
+  west: at([-33.28, -0.84, -5.66], 3),
+  terrace: at([-1.52, -0.36, 8.26]),
+  lobby: at([-2.52, 0.02, 0.82]),
+  southDoors: at([-2.04, 0.02, 4.39]),
+  canopy: at([21.73, 0, -14.02]),
+  foyer: at([-24.85, 0.02, -7.79]),
+  arch: at([-19, 0.02, -9]),
+  eastStair: at([13.4, 0.02, -12.9]),
+  hall: at([-4, 0.02, -11]),
+  upper: at([-20.89, 4.97, -8.32]),
+  classroom: at([-22, 4.97, -2]),
+  eastRoom: at([11, 4.97, -4]),
+  ribs: at([-4, 10.72, -11]),
+  dormer: at([15, 10.72, -21]),
+  loft: at([-18, 10.72, -17]),
+  hatch: at([10, 13.7, -13]),
+  tile: at([11, 23.41, -12.8]),
+  ladder: at([10.5, 0.02, -12.75], 0.65),
+  standard: at([-13.99, 23.44, -9.49], 3),
+  crown: at([-4.07, 23.44, -10.81], 3),
+  belay: at([-9.4, 23.3, -9.94], 2.5),
+  crack: at([8.81, 23.44, -12.54], 3),
+  rack: at([-25.3, 0.02, -8.6], 2.5, 1.05),
+  seat: at([-19, 4.97, -2], 2.5),
 };
 
 // Rigging at the east end of the hip. The climb is a fallback while the
@@ -45,34 +54,40 @@ export const ladders = [{ foot: areas.ladder.center, height: 24.65 }];
 function room(u: number, v: number, h: number, r = 2.5) {
   const a = -3.0085963111451988;
   return at(
-    [-8.04 + u * Math.cos(a) - v * Math.sin(a), h - 0.48, -12.575 - u * Math.sin(a) - v * Math.cos(a)],
+    [-4.04 + u * Math.cos(a) - v * Math.sin(a), h - 0.48, -10.575 - u * Math.sin(a) - v * Math.cos(a)],
     r,
     1.65,
   );
 }
 export const rooms = {
-  newsroom: room(10, 6, 0.5),
+  newsroom: at([-13.2, 0.02, -2.3]),
   advising: room(20, 9.5, 0.5),
   lab: room(-10, 6, 0.5),
   westFlight: room(18.4, -3.8, 0.5),
   eastFoot: room(-17.6, 0, 0.5),
   lecture: room(0, 9, 5.45),
   westOffice: room(20, -10, 5.45),
-  atticStair: room(23.4, 5.95, 5.45),
+  atticStair: at([-26.44, 4.97, -1.57], 2.6, 1.6),
   studio: room(0, 0, 11.2),
-  dormerEast: room(-22.6, -12.6, 11.2),
-  northwest: room(20.86, -8.48, 16.15),
-  southeast: at([10.56, 14.9, -8.64], 2.5, 2.05),
+  dormerEast: at([15.7, 10.72, -26.1]),
+  // The first four quarter turns around the north-west stair well.
+  riserOne: room(18.46, -8.48, 12.43),
+  riserTwo: room(18.46, -11.28, 13.66),
+  riserThree: room(21.26, -11.28, 14.89),
+  outerStep: room(20.86, -8.48, 16.15),
+  // Inside face of the newel. Reachable from either flight around it.
+  northwest: at([-25.29, 15.28, -15.96], 2.5, 1.65),
+  southeast: at([13.56, 14.6, -6.64], 2.5, 2.05),
   walk: room(0, 0, 17.5),
-  westTower: room(22.6, -12.6, 11.2),
+  westTower: at([-28.1, 10.72, -19.1]),
   seminar: room(11, -6, 5.45),
-  seat201: room(10, -6, 5.45, 1.9),
+  seat201: at([-15.74, 4.97, -15.06], 1.9, 1.65),
   shelter: at([48, -33.4, 133], 6),
   drink: at([32, -27.1, 108], 5),
   regroup: at([100, -23.9, 4], 9),
   spring: at([82, -34, 123], 6),
-  westRail: at([-21.8, 23.26, -10.77], 2.5),
-  eastRail: at([5.95, 23.26, -14.52], 2.4),
+  westRail: at([-17.8, 23.26, -8.77], 2.5),
+  eastRail: at([9.95, 23.26, -12.52], 2.4),
 };
 export const hostFiles: import('../14-office-hours/ranks.ts').File[] = [
   [59, 165, 24, 75, -5, 'pilgrims'],
@@ -86,3 +101,19 @@ export const hostFiles: import('../14-office-hours/ranks.ts').File[] = [
   [-72, 1, -40, -4, 3, 'household'],
   [-73, -10, -41, -15, -3, 'guild'],
 ];
+
+// Leave the bearer and a following shoulder camera a real aisle. The old
+// straight files crossed the switchback twice and stood in the bus shelter.
+const lane = [
+  start,
+  areas.booth.center,
+  rooms.shelter.center,
+  rooms.drink.center,
+  areas.south.center,
+  areas.ledge.center,
+  areas.cheek.center,
+  areas.wall.center,
+];
+export function inAisle(x: number, z: number) {
+  return inLane(lane, 4.1, x, z) || (x >= 62 && x <= 71 && z >= 124 && z <= 133);
+}

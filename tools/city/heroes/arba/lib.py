@@ -101,7 +101,7 @@ class M:
             for ends in (range(n), range(n, 2 * n)):
                 self.solid(pts, [tuple(ends)], mat)
 
-    def ball(self, c, r, mat, n=8, squash=(1, 1, 1), rough=0.0, seed=0):
+    def ball(self, c, r, mat, n=8, squash=(1, 1, 1), rough=0.0, seed=0, soft=False):
         """A low sphere, or a boulder when `rough` is above zero."""
         rows, pts, faces = max(3, n // 2), [], []
         for j in range(rows + 1):
@@ -116,7 +116,7 @@ class M:
                 p, q, u, w = j * n + i, j * n + k, (j + 1) * n + i, (j + 1) * n + k
                 faces += [(p, u, w), (p, w, q)] if s else [(p, u, q), (q, u, w)]
         faces = [f for f in faces if (Vector(pts[f[1]]) - Vector(pts[f[0]])).cross(Vector(pts[f[2]]) - Vector(pts[f[0]])).length > 1e-7]
-        self.solid(pts, faces, mat, rough == 0)
+        self.solid(pts, faces, mat, soft or rough == 0)
 
     def ring(self, x0, z0, x1, z1, w, y0, y1, mat, back=False):
         """A flat frame around a hole in an upright panel, standing out from y0 to y1."""
@@ -249,7 +249,8 @@ class Place(Hero):
             for y in (-0.07, 0.07):
                 m.box((w - 0.16, y - 0.015, -0.06), (w - 0.06, y + 0.015, -0.03), "steel#8d8a84")
         else:
-            m.ring(-w + f, -h + f, w - f, h - f, f, -0.03, 0.03, frame)
+            for a, b, c, d in ((-w, -h, w, -h + f), (-w, h - f, w, h), (-w, -h + f, -w + f, h - f), (w - f, -h + f, w, h - f)):
+                m.poly([(c, 0.03, b), (a, 0.03, b), (a, 0.03, d), (c, 0.03, d)], frame)
             for a, b, c, d in ((-w, -h, w, -h + f), (-w, h - f, w, h), (-w, -h + f, -w + f, h - f), (w - f, -h + f, w, h - f)):
                 m.poly([(a, -0.03, b), (c, -0.03, b), (c, -0.03, d), (a, -0.03, d)], frame)
             bars = {"sash": [(-w, 0.0, w, 0.0)], "slider": [(0, -h, 0, h)], "pair": [(0, -h, 0, h), (-w, 0, w, 0)],
@@ -315,7 +316,7 @@ class Place(Hero):
             made.append(label)
         return made
 
-    def part(self, name, a, b, z0, z1, storey, doors=(), mat="drywall#d5d2ca", other=None, th=0.12, build="drywall", step=3.6, base=True, cased=True, caps=False):
+    def part(self, name, a, b, z0, z1, storey, doors=(), mat="drywall#d5d2ca", other=None, th=0.12, build="drywall", step=3.6, base=True, cased=True, caps=False, band=None):
         """An inside wall cut into panels, with door holes: (distance from a, width, height)."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
@@ -349,6 +350,14 @@ class Place(Hero):
                             m.box((hole[0] - 0.07, y0, -h), (hole[0], y1, top + 0.07), "paint#e9e7e0", skip="b")
                             m.box((hole[2], y0, -h), (hole[2] + 0.07, y1, top + 0.07), "paint#e9e7e0", skip="b")
                             m.box((hole[0], y0, top), (hole[2], y1, top + 0.07), "paint#e9e7e0")
+                    if band:
+                        # Painted dado under a rail on the corridor side
+                        s, y = band[0], band[0] * (t + 0.004)
+                        for x0, x1 in ([(-w, hole[0] - 0.07), (hole[2] + 0.07, w)] if hole else [(-w, w)]):
+                            if x1 - x0 > 0.02:
+                                quad = [(x1, y, -h + 0.1), (x0, y, -h + 0.1), (x0, y, -h + 1.02), (x1, y, -h + 1.02)]
+                                m.poly(quad if s > 0 else quad[::-1], band[1])
+                                m.box((x0, min(s * t, s * (t + 0.022)), -h + 1.02), (x1, max(s * t, s * (t + 0.022)), -h + 1.09), "paint#e9e7e0", skip="we")
                     if base:
                         runs = [(-w, hole[0] - 0.07), (hole[2] + 0.07, w)] if hole else [(-w, w)]
                         for x0, x1 in runs:
@@ -376,7 +385,7 @@ class Place(Hero):
         props.setdefault("inside", 1)
         return self.panel(name, body, c, turn, "partition", build, storey, [L, height, t], **props)
 
-    def rail(self, name, a, b, z, storey, height=1.07, metal="paint#2b2b2c", gap=0.14, **props):
+    def rail(self, name, a, b, z, storey, height=1.07, metal="paint#2b2b2c", gap=0.155, **props):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         w, h, m = L / 2, height / 2, M()
         for lo, hi in ((h - 0.05, h), (-h + 0.06, -h + 0.1)):
@@ -386,7 +395,8 @@ class Place(Hero):
         n = max(1, round(L / gap))
         for i in range(1, n):
             x = -w + L * i / n
-            m.box((x - 0.008, -0.008, -h + 0.1), (x + 0.008, 0.008, h - 0.05), metal, skip="bt")
+            for p, q in (((x - 0.009, -0.007), (x + 0.009, -0.007)), ((x + 0.009, -0.007), (x, 0.009)), ((x, 0.009), (x - 0.009, -0.007))):
+                m.poly([(p[0], p[1], -h + 0.1), (q[0], q[1], -h + 0.1), (q[0], q[1], h - 0.05), (p[0], p[1], h - 0.05)], metal)
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + h), math.atan2(b[1] - a[1], b[0] - a[0]), "rail", "railing", storey, [L, height, 0.05], **props)
 
     def door_spot(self, a, b, want, width, th=0.12, reach=0.9):
@@ -442,7 +452,7 @@ class Place(Hero):
                 return True
             for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 q = (i + di, j + dj)
-                if q in cells and q not in done and not shut(bx + i + di / 2 + 0.5, bz + j + dj / 2 + 0.5, 0.265):
+                if q in cells and q not in done and not shut(bx + i + di / 2 + 0.5, bz + j + dj / 2 + 0.5, 0.322):
                     done.add(q)
                     stack.append(q)
         return False

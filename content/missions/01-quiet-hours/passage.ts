@@ -18,7 +18,7 @@ export function passage(
   next: string,
   start: Action[],
   triggers: Trigger[],
-  options: Pick<Objective, 'checkpoint' | 'vehicle' | 'failTo' | 'update'> = {},
+  options: Pick<Objective, 'checkpoint' | 'vehicle' | 'failTo' | 'update' | 'readyEarly'> = {},
 ): Objective {
   return {
     id,
@@ -27,6 +27,9 @@ export function passage(
     seconds,
     next,
     start,
+    // The runtime keeps all unplayed cues, reinforcements and branches.
+    // Once the scene is over, a clear destination should be enough.
+    readyEarly: true,
     ...options,
     triggers: [...triggers, { enter: area, after: seconds, actions: [{ goto: next }] }],
   };

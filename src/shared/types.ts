@@ -33,6 +33,8 @@ export interface InputFrame {
 }
 
 export interface PlayerState {
+  /** Local parked obstacles for replay when only player inputs are predicted. */
+  parked?: Pick<VehicleState,'kind'|'position'|'rotation'>[];
   swimming?: boolean;
   deck?: number;
   carrying?: string;
@@ -100,6 +102,7 @@ export interface VehicleState {
 }
 
 export interface Snapshot {
+  weaponsLowered?: boolean;
   people?: {id:string;kind:'neighbour'|'prisoner'|'student'|'wounded';position:Vec3;mode:'wait'|'follow'|'hide'|'carry';player?:number;hideAt?:Vec3}[];
   ladders?: number[];
   tanks?: {position:Vec3;velocity:Vec3}[];
@@ -122,6 +125,7 @@ export interface Snapshot {
 }
 
 export type SimEvent =
+  | { type:'collapseWarning'; building:number; panels:number[]; position:Vec3; ticks:number; seed:number }
   | { type:'rangedWarning'; soldier:number; player:number; unit:UnitId; position:Vec3; ticks:number }
   | { type: 'shot'; shooter: PlayerId; weapon: WeaponId; origin: Vec3; direction: Vec3; seed: number }
   | { type: 'impact'; position: Vec3; normal: Vec3; surface: SurfaceId; energy: number; seed: number }

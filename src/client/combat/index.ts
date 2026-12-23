@@ -30,6 +30,7 @@ export class Combat implements ClientModule {
   private ctx!:ClientContext;
   private models!:Armory;
   fx!:Effects;
+  private coldEffects?: T.Mesh[];
   flights!:Flights;
   hazards!:Hazards;
   private readonly input={seq:0,buttons:0,moveX:0,moveY:0,yaw:0,pitch:0,weaponSlot:0};
@@ -67,7 +68,9 @@ export class Combat implements ClientModule {
       };
     }
     await initLighting(ctx);
+    const first = ctx.scene.children.length;
     this.fx=new Effects(ctx);
+    if (ctx.level && ctx.draw) this.coldEffects = ctx.scene.children.slice(first).filter((o): o is T.Mesh => o instanceof T.Mesh);
     this.hazards=new Hazards(ctx,this.fx);
     prediction(ctx).echo=e=>this.confirm(e);
 
@@ -239,6 +242,17 @@ export class Combat implements ClientModule {
     this.specialists.update(dt,!this.range);
     this.flights.update(dt,this.fx.particles);
     this.fx.update(dt);
+    // Visit the real opaque and transparent pipelines before the first blast.
+    // Empty draw ranges compile the materials without showing any pool contents.
+    if (this.coldEffects) {
+      for (const mesh of this.coldEffects) if (!mesh.visible) {
+        const { start, count } = mesh.geometry.drawRange;
+        mesh.geometry.setDrawRange(0, 0);
+        mesh.visible = true;
+        queueMicrotask(() => { mesh.visible = false; mesh.geometry.setDrawRange(start, count); });
+      }
+      this.coldEffects = undefined;
+    }
     this.loose?.update(dt);
   }
 }

@@ -1,6 +1,19 @@
 import { Part, oak, paper, steel, tar, red, brass, wood, blue, yellow } from './kit.ts';
 const sides = [-1, 1];
 export const effects = {
+  // A flattened underwater silhouette, seen foreshortened through the
+  // narrow well in Still Water. The hands and bubbles have separate timing.
+  lakeShadow(p: Part) {
+    const dark = 0x0d2927;
+    p.egg(dark, [0, 0.005, 0], [0.76, 0.04, 0.45]);
+    p.egg(0x102321, [-0.49, 0.008, 0], [0.28, 0.042, 0.26]);
+    for (const s of sides) {
+      p.egg(dark, [0.61, 0.001, s * 0.107], [0.83, 0.035, 0.149], [0, -s * 0.09, 0]);
+      p.egg(dark, [1.05, 0, s * 0.143], [0.24, 0.04, 0.1]);
+      p.egg(dark, [-0.38, 0.003, s * 0.253], [0.42, 0.035, 0.106], [0, s * 0.46, 0]);
+      p.egg(dark, [-0.69, 0.003, s * 0.294], [0.34, 0.031, 0.085], [0, -s * 0.34, 0]);
+    }
+  },
   tube(p: Part) {
     p.ring(blue, [0, 0, 0], 0.784, 0.784);
     for (let i = -3; i < 4; i++) p.ring(i === 0 ? yellow : tar, [0, 0, 0.031 * i], 0.819 - 0.007 * i * i);

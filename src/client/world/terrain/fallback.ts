@@ -1,12 +1,12 @@
-/** Expand only mip 1 on adapters without BC support. The local offline
+/** Expand only the 512px mip on adapters without BC support. The local offline
  * encoder emits exclusively BC7 mode 6 (one pair of RGBA endpoints). */
-export function expand512(buffer:ArrayBuffer,layers:number){
-  const src=new Uint8Array(buffer,1024*1024*layers,512*512*layers);
+export function expand512(buffer:ArrayBuffer,layers:number,size:512|1024=1024){
+  const src=new Uint8Array(buffer,size===512?0:1024*1024*layers,512*512*layers);
   const out=new Uint8Array(512*512*4*layers);
   const ends=new Uint8Array(8);
   const weights=[0,4,9,13,17,21,26,30,34,38,43,47,51,55,60,64];
   for(let p=0;p<src.length;p+=16){
-    if((src[p]&127)!==64)throw new Error('Unexpected BC7 compression mode in ground pack');
+    if((src[p]&127)!==64)throw new Error('Unexpected BC7 compression mode');
     for(let i=0;i<8;i++){
       const bit=7+7*i,o=p+(bit>>>3);
       const value=((src[o]|(src[o+1]<<8))>>>(bit&7))&127;

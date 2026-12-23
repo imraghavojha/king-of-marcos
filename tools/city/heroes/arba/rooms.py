@@ -14,7 +14,7 @@ SCREEN, MAROON, CREAM = "paint#5aa7e8!0.045", "canvas#6e2430@0.2", "canvas#d9d0b
 def words(m, s, size, x, y, z, mat, flip=False):
     """Flat lettering on a wall, read from +y."""
     for poly in text(s, size):
-        pts = [(x + p[0], y, z + p[1]) for p in poly]
+        pts = [(x + p[0], y, z + p[2]) for p in poly]
         if len(pts) > 2:
             m.poly(pts, mat)
 
@@ -732,7 +732,7 @@ def heap(m, seed=0, **_):
 
 
 # Placing
-def put(b, name, piece, x, y, floor, turn=0.0, solid=None, z=0.0, on=None, **kw):
+def put(b, name, piece, x, y, floor, turn=0.0, solid=None, z=0.0, on=None, health=None, **kw):
     """Stands a piece on the floor of one floor. `solid` = (width, depth, height) stops people; low pieces can be vaulted."""
     base = floor * PITCH + z
     m = M().place(x, y, base, turn)
@@ -742,7 +742,7 @@ def put(b, name, piece, x, y, floor, turn=0.0, solid=None, z=0.0, on=None, **kw)
         c, q = math.cos(turn), math.sin(turn)
         pts = [(x + a * c - e * q, y + a * q + e * c) for a in (-w / 2, w / 2) for e in (0, d)]
         lo, hi = (min(p[0] for p in pts), min(p[1] for p in pts)), (max(p[0] for p in pts), max(p[1] for p in pts))
-        b.low(name, lo, hi, base, floor, h, m, supports=b.floor_at(x, y, floor))
+        b.low(name, lo, hi, base, floor, h, m, supports=b.floor_at(x, y, floor), health=health)
     else:
         b.attach(name, m, on or b.floor_at(x, y, floor))
 
@@ -767,7 +767,7 @@ def swing(b, name, x, y, s, turn, w=1.0, on=None):
     b.attach(name, m, on or b.floor_at(x, y, s))
 
 
-def light(b, name, x, y, s, candela=900, colour=0xfff1dc, radius=6.0, grid=True, panel=True):
+def light(b, name, x, y, s, candela=900, colour=0xfff1dc, radius=5.2, grid=True, panel=True):
     z = s * PITCH + CLEAR
     over = next((r[5] for r in b.rects if r[0] == s + 1 and r[1] <= x <= r[3] and r[2] <= y <= r[4]), None) or b.floor_at(x, y, s)
     if panel:
@@ -859,7 +859,7 @@ def side(b, s, q, y0, y1, i):
 
 
 # The roommates' flat
-HOME = dict(x0=-18.4, x1=-5.6, live=-13.5, bath0=-10.25, bath1=-8.65, hall0=-16.6, hall1=-15.2)
+HOME = dict(x0=-18.4, x1=-5.6, live=-13.5, bath0=-10.25, bath1=-8.65, hall0=-16.85, hall1=-14.95)
 
 
 def home(b, s=2):
@@ -869,7 +869,7 @@ def home(b, s=2):
     L, A, B, E = H["live"], b.line(H["bath0"], 0), b.line(H["bath1"], 0), H["x1"]
     Y0, Y1, Y2, Y3 = -20.99, b.line(H["hall0"], 1), b.line(H["hall1"], 1), -b.cor[-1] + 0.08
     Y0b = -20.74
-    D, P = 1.02, "drywall#e2e0d9@0"
+    D, P = 1.12, "drywall#e2e0d9@0"
 
     def wall(name, a, c, doors=(), mat=P, **k):
         spots = [(b.door_spot(a, c, w, d, 0.12, 0.6), d, 2.1) for w, d in doors]
@@ -882,10 +882,10 @@ def home(b, s=2):
     b.part("home.kit", (L, Y2 - 0.06), (L, Y3), z0, z1, s, (), P, P, 0.12, caps=True)
     wall("ha", (L, Y1), (E - 0.09, Y1), ((0.8, D), (6.35, D)))
     wall("hb", (L, Y2), (E - 0.09, Y2), ((1.6, D), (6.35, D)))
-    d1 = wall("ba", (A, Y0b - 0.2), (A, Y1), ((1.2, 0.98),))
-    d2 = wall("bb", (B, Y0b), (B, Y1), ((3.15, 0.98),))
-    d3 = wall("bc", (A, Y2), (A, Y3), ((1.0, 0.98),))
-    d4 = wall("bd", (B, Y2), (B, Y3), ((3.1, 0.98),))
+    d1 = wall("ba", (A, Y0b - 0.2), (A, Y1), ((1.2, 1.08),))
+    d2 = wall("bb", (B, Y0b), (B, Y1), ((3.15, 1.08),))
+    d3 = wall("bc", (A, Y2), (A, Y3), ((1.0, 1.08),))
+    d4 = wall("bd", (B, Y2), (B, Y3), ((3.1, 1.08),))
     wall("s1", (A, -18.66), (B, -18.66))
     wall("s2", (A, -13.1), (B, -13.1))
     rooms_ = {"Bedroom 1": (L, Y0, A, Y1), "Bedroom 2": (B, Y0b, E, Y1), "Bedroom 3": (L, Y2, A, Y3), "Bedroom 4": (B, Y2, E, Y3)}
@@ -893,7 +893,7 @@ def home(b, s=2):
         m = M()
         m.poly([(p + .06, q + .06, z0 + 0.008), (u - .06, q + .06, z0 + 0.008), (u - .06, v - .06, z0 + 0.008), (p + .06, v - .06, z0 + 0.008)], "carpet#8d877c@0.35")
         b.attach(n + " carpet", m, b.floor_at((p + u) / 2, (q + v) / 2, s))
-        b.mark("Home", n, (p + u) / 2, (q + v) / 2, z0)
+        b.mark("Home", n, (p + u) / 2 + 0.1, (q + v) / 2 + 0.2, z0)
         light(b, n + " light", (p + u) / 2, (q + v) / 2, s, 950, radius=5.0)
     for n, y0, y1 in (("Bath 1", Y0b, -18.66), ("Bath 2", -18.66, Y1), ("Bath 3", Y2, -13.1), ("Bath 4", -13.1, Y3)):
         m = M()
@@ -911,12 +911,20 @@ def home(b, s=2):
         put(b, n + " toilet", toilet, wx, span[1] - 0.3, s, R[wf])
     b.lamp((A + B) / 2, -19.6, z0 + 1.9, 25, 0xffe0b0, 2.0, b.floor_at(-9.5, -19.5, s), False)
 
+    # Posts in the corners of the bay carry the floor above once the stone has taken the wall
+    for i, x in enumerate((H["x0"] + 0.2, L - 0.16)):
+        m = M()
+        m.box((-0.09, -0.09, -CLEAR / 2), (0.09, 0.09, CLEAR / 2), P, skip="tb")
+        b.panel(f"home.post{i}", m, (x, -21.34, z0 + CLEAR / 2), 0, "column", "steelColumn", s, [0.18, CLEAR, 0.18], inside=1)
+    for name, p in b.panels.items():
+        if name.startswith(f"f{s + 1}.n") and H["x0"] - 0.1 < p["centre"].x < L + 0.1 and p["centre"].y < -18:
+            p["obj"]["need"] = 0.12
     # Living room
     cx = (H["x0"] + L) / 2
     lx = H["x0"] + 0.1
     put(b, "rug", rug, cx + 0.05, -20.6, s, 0, w=2.7, d=2.5)
-    put(b, "couch", couch, lx, -19.1, s, R["right"], (2.5, 0.92, 0.6), w=2.5, cloth="canvas#4a4c50@0.3", seed=2)
-    put(b, "couch end", couch, lx + 1.72, -17.0, s, R["down"], (1.5, 0.92, 0.6), w=1.5, cloth="canvas#4a4c50@0.3", seed=5)
+    put(b, "couch", couch, lx, -19.1, s, R["right"], (2.5, 0.92, 0.6), health=1500, w=2.5, cloth="canvas#4a4c50@0.3", seed=2)
+    put(b, "couch end", couch, lx + 1.72, -17.0, s, R["down"], (1.5, 0.92, 0.6), health=1500, w=1.5, cloth="canvas#4a4c50@0.3", seed=5)
     put(b, "throw", throw, lx + 1.9, -17.0, s, R["down"], w=0.6)
     put(b, "low table", coffee, cx - 0.1, -18.95, s, R["right"], (1.1, 0.55, 0.42))
     put(b, "tv", tv, L - 0.07, -19.0, s, R["left"], (1.9, 0.42, 0.55))
@@ -928,9 +936,10 @@ def home(b, s=2):
     m = M()
     x0, x1 = H["x0"] + 0.12, L - 0.1
     string_lights(m, [(x1, -16.7, z0 + 2.5), (x1, -18.6, z0 + 2.55), (x1, -20.6, z0 + 2.62), (x1 - 0.3, -21.38, z0 + 2.6), (-15.9, -21.4, z0 + 2.58), (x0 + 0.2, -21.38, z0 + 2.6), (x0, -20.4, z0 + 2.6), (x0, -18.4, z0 + 2.5), (x0, -16.4, z0 + 2.55)])
-    b.attach("string lights", m, "home.tv.0")
+    party = min((n for n in b.panels if n.startswith(f"p{s}.-1.-184.")), key=lambda n: abs(b.panels[n]["centre"].y + 14))
+    b.attach("string lights", m, party)
     for x, y in ((x1 - 0.2, -18.6), (x1 - 0.3, -20.9), (x0 + 0.3, -20.9), (x0 + 0.2, -18.2)):
-        b.lamp(x, y, z0 + 2.4, 13, 0xffb35c, 5.0, "home.tv.0", False)
+        b.lamp(x, y, z0 + 2.4, 17, 0xffb35c, 5.0, party, False)
     put(b, "floor lamp", lamp, lx + 0.25, -20.95, s, 0)
     b.lamp(lx + 0.25, -20.7, z0 + 1.6, 80, 0xffcf94, 5.0, b.floor_at(lx + .3, -20.7, s))
     put(b, "plant", plant, L - 0.35, -20.95, s, 0, seed=3, s=1.1)
@@ -953,10 +962,11 @@ def home(b, s=2):
     # Kitchen
     put(b, "counter", counter, L - 0.07, -13.2, s, R["left"], (2.1, 0.62, 0.92), w=2.1, stove=-0.1, uppers=((-1.05, -0.48), (0.28, 1.05)))
     put(b, "worktop things", lambda m: groceries(m, 0.6, 0.92, 4), L - 0.07, -13.95, s, R["left"])
-    put(b, "peninsula", counter, L - 1.16, -14.95, s, R["up"], (1.95, 0.64, 0.92), w=1.95, sink=0.1)
-    put(b, "worktop food", lambda m: groceries(m, 1.7, 0.92, 9), L - 1.16, -14.95, s, R["up"])
+    put(b, "peninsula", counter, L - 1.16, -14.72, s, R["up"], (1.95, 0.64, 0.92), w=1.95, sink=0.1)
+    put(b, "worktop food", lambda m: groceries(m, 1.7, 0.92, 9), L - 1.16, -14.72, s, R["up"])
     put(b, "fridge", fridge, L - 0.07, -11.62, s, R["left"], (0.84, 0.66, 1.78), opened=True)
     b.lamp(L - 0.95, -11.62, z0 + 0.95, 22, 0xe8f4ff, 3.6, b.floor_at(L - 1, -11.6, s), False)
+    b.lamp(L - 0.55, -13.25, z0 + 1.42, 9, 0xffc98a, 4.2, b.floor_at(L - 1, -13, s), False, direction=(0, 0, -1), angle=1.35, softness=0.6)  # the hood light someone always leaves on
     put(b, "bin", lambda m: (m.rod((0, 0.2, 0), (0, 0.2, 0.62), 0.17, STEEL, 12, 0.19), m.ball((0, 0.2, 0.62), 0.2, "paint#e9e9e4", 8, (1, 1, 0.5), 0.5, 3)), L - 2.0, Y3 - 0.02, s, R["down"])
     put(b, "bottles", lambda m: [m.rod((i * 0.09, 0.1, 0), (i * 0.09, 0.1, 0.3), 0.035, ("paint#2e6a44", "paint#8fb8c8", "paint#6a3a1c")[i % 3], 7, 0.03) for i in range(5)], L - 1.7, Y3 - 0.02, s, R["down"])
     # Door side
@@ -1026,8 +1036,8 @@ def home(b, s=2):
         spec["zone"] = "home"
     b.zones = {"home": [H["x0"], -21.6, E, Y3, z0 - 0.5, z1]}
     b.mark("Home", "Front door", dx, -b.cor[-1], z0, "1.14 m wide, no closed leaf in the opening")
-    b.mark("Home", "Player start", cx - 0.1, -12.9, z0, "faces the balcony wall")
-    b.mark("Home", "Living room", cx + 0.4, -17.9, z0)
+    b.mark("Home", "Player start", cx - 0.1, -13.1, z0, "faces the balcony wall")
+    b.mark("Home", "Living room", L - 0.95, -17.3, z0)
     b.mark("Home", "Wall: blast here", cx, -21.05, z0 + 1.25, "0.4 m inside the wall, radius 3.7")
     b.mark("Home", "Stone comes to rest", cx + 0.75, -17.6, z0, "beside the end of the couch")
     b.mark("Home", "Kitchen", L - 1.5, -12.6, z0)
@@ -1045,7 +1055,7 @@ def neighbour(b, s=2, x0=-5.6, x1=3.4):
     z0, z1 = s * PITCH, s * PITCH + CLEAR
     X, Y1, Y3, Y0 = b.line(-0.6, 0), -16.2, -b.cor[-1] + 0.08, -20.74
     a, c = (X, Y0), (X, Y3)
-    p = [(b.door_spot(a, c, w, 1.02, 0.12, 0.9), 1.02, 2.1) for w in (3.3, 7.0)]
+    p = [(b.door_spot(a, c, w, 1.14, 0.12, 0.9), 1.14, 2.1) for w in (3.3, 7.0)]
     b.part("next.a", a, c, z0, z1, s, p, "drywall#e2ded4@0")
     b.part("next.b", (X + 0.06, Y1), (x1 - 0.09, Y1), z0, z1, s, (), "drywall#e2ded4@0")
     b.attach("next carpet", _flat([(X + .06, Y0, x1 - .1, Y1 - .06), (X + .06, Y1 + .06, x1 - .1, Y3)], z0 + 0.008, "carpet#8d877c@0.35"), b.floor_at(1.4, -18, s))

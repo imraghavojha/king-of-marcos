@@ -31,11 +31,11 @@ export default {
     { vehicle: 'pickup', at: 'truck', yaw: uphill, tag: 'truck' },
   ],
   props: [
-    { id: 'shieldCrash', at: 'grille', via: 'vehicle', radius: 6, actions: scatter },
+    { id: 'shieldCrash', at: 'grille', via: 'vehicle', radius: 2.65, actions: scatter },
     { id: 'winch', at: 'cable', via: 'use', radius: 2.6, actions: [cue('tow/hook')] },
     { id: 'padlock', at: 'lock', via: 'use', radius: 2.5, actions: [camp, cue('toll/chain')] },
     { id: 'axlePin', at: 'fuse', via: 'shot', radius: 0.65, actions: [{ blast: 'axle', radius: 6 }] },
-    { id: 'tollCart', at: 'cart', via: 'vehicle', radius: 5, actions: [cue('cart/splinters')] },
+    { id: 'tollCart', at: 'cart', via: 'vehicle', radius: 2.8, actions: [cue('cart/splinters')] },
   ],
   objectives: [
     passage(
@@ -105,7 +105,7 @@ export default {
       kind: 'reach',
       area: 'island',
       checkpoint: true,
-      start: [lines.warn, cue('bolts/brace'), { reward: 'heal', at: 'eastPier' }],
+      start: [cue('bolts/brace'), { reward: 'heal', at: 'eastPier' }],
       // The concrete pier cuts the first sight line. The next archer
       // cannot fire until the previous one is dead or screened by it.
       triggers: [
@@ -143,7 +143,7 @@ export default {
       46,
       'Hook the tow line',
       [cue('lane/sighted'), { reward: 'heal', at: 'tow' }, men('island', 'manAtArms', 2)],
-      [after(14, lines.warn), after(19, men('lane', 'crossbowman'))],
+      [after(14, cue('bolts/brace')), after(19, men('lane', 'crossbowman'))],
     ),
     passage(
       'Hook the tow line',
@@ -154,8 +154,8 @@ export default {
       [
         after(8, men('south', 'levy', 3)),
         after(18, cue('tow/tight'), men('lane', 'levy', 2)),
-        after(27, cue('tow/clear')),
-        { used: 'winch', enter: 'tow', after: 28, actions: [{ goto: 'Climb the embankment' }] },
+        after(21, cue('tow/clear')),
+        { used: 'winch', enter: 'tow', after: 18, actions: [{ goto: 'Climb the embankment' }] },
       ],
     ),
     { id: 'Climb the embankment', kind: 'reach', area: 'shoulder' },
@@ -169,11 +169,16 @@ export default {
     ),
     passage(
       'Get it turning',
-      'truck',
+      'driverDoor',
       34,
       'Take the pickup',
       [cue('engine/choke'), men('grease', 'manAtArms', 3)],
-      [after(9, lines.cold), after(20, cue('engine/catch'), men('cut', 'levy', 2)), after(29, cue('engine/lights'))],
+      [
+        after(9, lines.cold),
+        after(20, cue('engine/catch'), men('cut', 'levy', 2)),
+        after(26, cue('engine/lights')),
+        { after: 27, enter: 'driverDoor', actions: [{ goto: 'Take the pickup' }] },
+      ],
       { checkpoint: true },
     ),
     {
@@ -262,7 +267,7 @@ export default {
         after(10, men('nurse', 'levy', 3)),
         after(24, cue('axles/buckle'), men('cache', 'levy', 2)),
         after(34, camp),
-        { used: 'padlock', after: 30, enter: 'lock', actions: [{ goto: 'Wave the ambulance through' }] },
+        { used: 'padlock', after: 10, enter: 'lock', actions: [{ goto: 'Wave the ambulance through' }] },
       ],
     ),
     passage(
@@ -271,7 +276,7 @@ export default {
       46,
       'complete',
       [enable('padlock', false), cue('siren/approach'), men('cache', 'manAtArms', 2)],
-      [after(18, cue('siren/through')), after(26, men('nurse', 'levy', 4)), after(44, cue('traffic/north'))],
+      [after(18, cue('siren/through')), after(26, men('nurse', 'levy', 4)), after(32, cue('traffic/north'))],
     ),
   ],
 } satisfies Mission;

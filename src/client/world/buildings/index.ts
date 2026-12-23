@@ -21,6 +21,8 @@ interface Piece { solid: THREE.Mesh; glass: THREE.Mesh; inside: THREE.Mesh | nul
 interface Spot { holes: Vec3[]; piece: Piece | null; asked: boolean; around: Vec3 | null; broken: Set<number>; stale: boolean; fade: number }
 interface Tile { stale: number; name: string; ids: number[]; min: Vec3; max: Vec3; piece: Piece | null; asked: boolean; fade: number }
 
+/** Rooms are built around a point on this grid, so small steps do not rebuild them. */
+const roomSpot = (eye: THREE.Vector3): Vec3 => [Math.round(eye.x / 6) * 6, Math.round(eye.y / 3) * 3, Math.round(eye.z / 6) * 6];
 const gap = (min: Vec3, max: Vec3, p: THREE.Vector3) => Math.hypot(Math.max(min[0] - p.x, 0, p.x - max[0]), Math.max(min[2] - p.z, 0, p.z - max[2]));
 
 /** Draws the city. Other world modules may use `buildings` to dress an area or read what is loaded. */
@@ -68,20 +70,30 @@ class Buildings implements ClientModule, CityHost {
       worker.onerror = (e) => console.error('City worker failed:', e.message);
       this.workers.push({ worker, busy: 0 });
     }
-    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world);
+    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false);
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
     city.attach(this);
     void this.skyline();
   }
 
-  /** True once everything around the camera is drawn at its final level. For screenshots and mission starts. */
+  /**
+   * True once everything around the camera is drawn at its final level: ordinary buildings and heroes, their rooms when
+   * the camera is inside or at the door, and the skyline as far as it reads as a city. For mission starts and pictures.
+   */
   get settled(): boolean {
     const { near, mid } = RANGE[this.ctx.tier], eye = this.ctx.camera.position;
-    if (this.waiting.size || this.skylineLeft) return false;
+    if (this.skylineLeft) return false;
     for (const t of this.tiles.values()) {
       if (gap(t.min, t.max, eye) > mid) continue;
       if (t.fade < 1) return false;
-      for (const id of t.ids) { const b = this.index.buildings[id]; if (gap(b.min, b.max, eye) < near && (this.spots.get(id)?.fade ?? 0) < 1) return false; }
+      for (const id of t.ids) {
+        const b = this.index.buildings[id], away = gap(b.min, b.max, eye);
+        if (away >= near) continue;
+        const spot = this.spots.get(id);
+        if (!spot?.piece || spot.fade < 1 || spot.stale) return false;
+        // Close enough for rooms: the ones on show must be the ones around this spot, not where the camera was before.
+        if (away < INSIDE && (!spot.piece.inside || spot.asked || !spot.around || spot.around.some((v, i) => v !== roomSpot(eye)[i]))) return false;
+      }
     }
     return true;
   }
@@ -91,7 +103,9 @@ class Buildings implements ClientModule, CityHost {
     // A tile always goes to the same worker, so it is parsed once.
     const worker = lane ?? this.workers.reduce((best, w, i) => (w.busy < this.workers[best].busy ? i : best), 0), ask = ++this.asks;
     this.workers[worker].busy++;
-    this.workers[worker].worker.postMessage({ ask, body });
+    // Each skyline read owns its buffers. Move them instead of cloning the entire city.
+    const transfer = body.kind === 'far' ? [...body.tiles, ...body.heroes].map(([, data]) => data) : [];
+    this.workers[worker].worker.postMessage({ ask, body }, transfer);
     return new Promise((done) => this.waiting.set(ask, { done, worker }));
   }
   private lane(tile: string) { let h = 0; for (const c of tile) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % this.workers.length; }
@@ -106,7 +120,8 @@ class Buildings implements ClientModule, CityHost {
     const blocks = new Map<string, Tile[]>();
     for (const t of this.tiles.values()) { const [x, z] = t.name.split('_').map(Number), key = `${Math.floor(x / BLOCK)}_${Math.floor(z / BLOCK)}`, list = blocks.get(key); if (list) list.push(t); else blocks.set(key, [t]); }
     const eye = this.ctx.camera.position, order = [...blocks.values()].map((list) => ({ list, d: Math.min(...list.map((t) => gap(t.min, t.max, eye))) })).sort((a, b) => a.d - b.d);
-    this.skylineLeft = order.length;
+    // The far edge of town may still be arriving when a mission starts.
+    this.skylineLeft = order.filter((b) => b.d < 900).length;
     const next = async (): Promise<void> => {
       const block = order.shift();
       if (!block) return;
@@ -114,7 +129,7 @@ class Buildings implements ClientModule, CityHost {
       const [tiles, heroes] = await Promise.all([Promise.all(list.map(async (t): Promise<[string, ArrayBuffer]> => [t.name, await this.ctx.assets.buffer(tilePath(t.name))])), this.heroFiles(list.flatMap((t) => t.ids))]);
       const made = await this.build({ kind: 'far', tiles, heroes, origin });
       if (made) this.show(made, true);
-      this.skylineLeft--;
+      if (block.d < 900) this.skylineLeft--;
       return next();
     };
     await Promise.all([next(), next()]);
@@ -195,7 +210,7 @@ class Buildings implements ClientModule, CityHost {
         let spot = this.spots.get(id);
         if (e < near) {
           if (!spot) this.spots.set(id, (spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 }));
-          const step = (n: number, s: number) => Math.round(n / s) * s, inside: Vec3 | null = e < INSIDE ? [step(eye.x, 6), step(eye.y, 3), step(eye.z, 6)] : null;
+          const inside = e < INSIDE ? roomSpot(eye) : null;
           const moved = inside ? !spot.around || inside.some((v, i) => v !== spot!.around![i]) : spot.around !== null && e > INSIDE * 2;
           if (!spot.asked && (!spot.piece || spot.stale || moved)) { const s = spot; wanted.push({ d: spot.stale ? -1 : e, run: () => void this.loadNear(id, s, inside) }); }
           if (spot.piece && spot.fade < 1) { spot.fade = Math.min(1, spot.fade + dt / FADE); states.set(id, 0, spot.fade); }

@@ -46,12 +46,10 @@ def piece(name, skin):
     pieces[name] = [chunk(v), len(v), chunk(back.astype('<u2')), length]
 
 
-for h, skin in [(0,0),(4,3),(8,5),(11,2),(13,7),(14,7),(16,2),(18,1),(20,3)]:
+for h, skin in [(0,0),(4,3),(8,5),(11,2),(13,7),(14,7)]:
     piece(f'head_{h:02}',skin)
 for n in ('hair_short hair_cropped hair_receding hair_long over_hoodie arms_hoodie legs_hose '
-          'hands_bare feet_shoes feet_boots over_apron hands_leather beard_full beard_short '
-          'helmet_cap body_coatOfPlates arms_mail over_tabard body_gambeson arms_padded '
-          'crest_feather helmet_crown body_plate arms_plate over_surcoat cloak').split():
+          'hands_bare feet_shoes feet_boots over_apron hands_leather beard_short').split():
     piece(n,0)
 
 

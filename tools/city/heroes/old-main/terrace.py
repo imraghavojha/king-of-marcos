@@ -6,7 +6,7 @@ from shell import CREAM, F0, IRON, PLINTH, STONE, XW, YC, YN
 from street import BLACK, CONCRETE, PAVER, Street
 
 BRICKTILE = "brickOld#8a4f3a@0.5"
-RUBBLE = "ashlar#a39b8a@0.8"
+RUBBLE = "concreteWorn#847d6e@1.0"
 
 
 def terrace(kit):

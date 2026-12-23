@@ -1,3 +1,4 @@
+import { TIERS } from '../../shared/constants.ts';
 import type { TierName } from '../../shared/types.ts';
 
 export interface Settings {
@@ -30,4 +31,12 @@ export const settings = load();
 export function saveSettings(change: Partial<Settings>) {
   Object.assign(settings, change);
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* Private window: keep them for this visit. */ }
+}
+
+/** What the player chose, or a careful guess from the hardware. */
+export function pickTier(asked: string | null = null): TierName {
+  const choice = (asked ?? settings.tier) as TierName;
+  if (TIERS.includes(choice)) return choice;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  return cores >= 10 ? 'high' : cores > 8 ? 'medium' : 'low';
 }

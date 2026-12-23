@@ -185,16 +185,22 @@ export function pilot(
       [-591, -42],
     ],
   };
+  // The browser prediction world may omit parked vehicles. Give the
+  // pilot its own view of the occupied ground, sourced from snapshots.
+  // Never assign to the game's collision world.
+  const footMap: typeof world = number === 13 && world ? Object.create(world) : undefined;
+  if (footMap) path = makeNavigator(footMap);
   return {
     signal(key: string) {
       if (key.startsWith('wall/')) walls.add(key.substring(5));
       if (key === 'restore') {
         old = '';
         walls.clear();
-        path = world ? makeNavigator(world) : path;
+        path = world ? makeNavigator(footMap ?? world) : path;
       }
     },
     input(s: Snapshot, i: number): InputFrame {
+      if (footMap) footMap.boats = s.vehicles;
       const p = s.players[i],
         pos = p.position,
         v = s.soldiers;
@@ -222,8 +228,8 @@ export function pilot(
         ['Cross the display hall', 'Clear the lower hall', 'Go in together', 'Make room'].includes(id)
       ) {
         const door = (approach[id + i] ??= { began: 0 });
-        if (door.began >= 0 && (id !== 'Make room' || pos[2] > 1.95 || door.began > 0)) {
-          const origin: Vec3 = [-5.55, -0.38, 6.06];
+        if (door.began >= 0 && (id !== 'Make room' || pos[2] > 3.95 || door.began > 0)) {
+          const origin: Vec3 = at('terrace');
           if (!door.began && distance(pos, origin) < 0.25) door.began = s.tick;
           if (door.began) {
             const n = s.tick - door.began;
@@ -236,19 +242,27 @@ export function pilot(
             door.began = -1;
           } else {
             const via = path?.(pos, origin, id + ' threshold', i, 1.2) ?? origin;
+            if (
+              id === 'Go in together' &&
+              pos[2] > 20 &&
+              age > 250 &&
+              age % 30 === 0 &&
+              Math.hypot(p.velocity[0], p.velocity[2]) < 0.75
+            )
+              f.buttons |= B.jump;
             f.moveY = 1;
             f.yaw = toward(pos, via);
             return f;
           }
         }
       }
-      if ((id === 'Take him down alive' || id === 'Meet the first bus') && pos[2] < 5) {
+      if ((id === 'Take him down alive' || id === 'Meet the first bus') && pos[2] < 7) {
         const doorway = (approach[id + i] ??= { began: 0 });
-        const inside: Vec3 = [-6.52, 0.02, -1.18];
+        const inside: Vec3 = at('lobby');
         if (!doorway.began && distance(pos, inside) < 0.3) doorway.began = s.tick;
         if (doorway.began) {
           f.moveY = 1;
-          f.yaw = toward(pos, [-5.6, 0, 5.8]);
+          f.yaw = toward(pos, at('terrace'));
           if ((s.tick - doorway.began) % 42 === 26) f.buttons |= B.jump;
         } else {
           const via = path?.(pos, inside, id + ' exit', i, 0.6) ?? inside;
@@ -260,10 +274,11 @@ export function pilot(
       const vehicle =
         s.vehicles.find((c) => c.health > 0 && (p.vehicle === c.id || c.id === 0)) ??
         s.vehicles.filter((c) => c.health > 0).sort((a, b) => distance(a.position, pos) - distance(b.position, pos))[0];
-      if (driving && vehicle) {
+      const carryOnFoot = id === 'Bring fuel downtown' && distance(pos, target) < 110 && !s.vehicles[0].health;
+      if (driving && vehicle && !carryOnFoot) {
         if (p.vehicle === null) {
           target = vehicle.position;
-          if (distance(pos, target) < 2.6) f.buttons |= pulse;
+          if (distance(pos, target) < (vehicle.kind === 'bus' ? 6.1 : 3.3)) f.buttons |= pulse;
         } else {
           if (vehicle.occupants[0] !== p.id || id === 'Get back behind wheels' || id === 'Take the blue sedan')
             return f;
@@ -327,8 +342,10 @@ export function pilot(
           ? casualty
           : undefined;
       if (down) target = down.position;
-      if (id === 'Bring the standard east' && pos[1]<22) {
-        f.moveY=1;f.yaw=toward(pos,at('walk'));return f;
+      if (id === 'Bring the standard east' && pos[1] < 22) {
+        f.moveY = 1;
+        f.yaw = toward(pos, at('walk'));
+        return f;
       }
       if (id === 'Bring the standard east') {
         f.yaw = toward(pos, target);
@@ -357,6 +374,24 @@ export function pilot(
       const d = distance(pos, target);
       if (moving && d > 6)
         target = [Math.round(target[0] / 4) * 4, Math.round(target[1]), Math.round(target[2] / 4) * 4];
+      // A half-metre path grid occasionally ends directly below the
+      // cleat. Take one flight at a time when that happens in the well.
+      if (
+        id === 'Climb the northwest tower' &&
+        age > 450 &&
+        pos[1] >= 10.55 &&
+        pos[1] < 14.33 &&
+        distance(pos, at('northwest')) < 4.3
+      ) {
+        const next = at(pos[1] < 11.92 ? 'riserOne' : pos[1] < 13.15 ? 'riserTwo' : 'riserThree');
+        f.yaw = toward(pos, next);
+        f.moveY = 0.71;
+        if (age % 43 === 0 && pos[1] < 11) f.buttons |= B.jump;
+        return f;
+      }
+      // Aim for the outside tread, past the inside post. A straight
+      // line to the cleat is already underneath it on the attic floor.
+      if (id === 'Climb the northwest tower' && pos[1] < 14.4) target = at('outerStep');
       if (id === 'Climb to the ridge') {
         f.moveY = 1;
         f.yaw = toward(pos, at(pos[1] < 22 ? 'walk' : 'tile'));

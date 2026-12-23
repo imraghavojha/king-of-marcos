@@ -1,4 +1,5 @@
 import type { MissionContext, Objective } from '../../../src/sim/mission.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -28,15 +29,34 @@ export function walk(c: MissionContext) {
     d = Math.hypot(dx, dz);
   const near = c.players.some((p) => p.health && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 11);
   s.objective!.target = [v.x[i], v.y[i], v.z[i]];
-  if (!near) return;
+  if (!near) {
+    v.anim[i] = anim.idle;
+    return;
+  }
   if (d > 0.65) {
     const step = 0.96 / 30 / d;
     v.x[i] += dx * step;
     v.z[i] += dz * step;
     v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.45);
     v.yaw[i] = Math.atan2(-dx, -dz);
+    v.anim[i] = anim.walk;
+    v.phase[i] = (c.tick % 38) / 38;
+    // The file nearest the flag watches it pass. After the drink the
+    // men in the second file turn their backs and face the other army.
+    if (c.tick % 6 === 0) {
+      const group = s.army.groups.indexOf('hill');
+      for (let j = 0; j < v.count; j++) {
+        if (s.army.group[j] !== group || Math.abs(v.x[j] - v.x[i]) > 13 || Math.abs(v.z[j] - v.z[i]) > 12) continue;
+        const side = v.x[j] - v.x[i],
+          along = v.z[j] - v.z[i];
+        const facing = Math.atan2(side, along) + (n > 2 && along > 1 ? Math.PI : 0);
+        const turn = facing - v.yaw[j];
+        v.yaw[j] += Math.max(-0.31, Math.min(0.31, Math.atan2(Math.sin(turn), Math.cos(turn))));
+      }
+    }
     return;
   }
+  v.anim[i] = anim.idle;
   mem.leg = n + 1;
   if (n === 1) c.act({ signal: 'host/helmets' });
   if (n === 2) c.act({ goto: 'Give him water' });
@@ -57,6 +77,7 @@ export const hill: Objective[] = [
     area: 'booth',
     update: walk,
     start: [
+      { weaponsLowered: true },
       lines.bus,
       { spawn: { unit: 'bearer', at: 'booth', pose: 'talk', group: 'guide', fixed: true } },
       { signal: 'host/silence' },

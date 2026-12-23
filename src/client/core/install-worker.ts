@@ -23,7 +23,6 @@ interface Job { shard: ShardEntry; got: number; state: 'waiting' | 'running'; re
 interface Request { id: number; total: number; before: number; jobs: Set<Job>; told: number }
 
 let store: PackStore | null = null;
-let finished = new Map<string, number>();
 const jobs = new Map<string, Job>();
 let line: Job[] = [];
 let running = 0;
@@ -39,15 +38,15 @@ self.onmessage = async ({ data }: MessageEvent<ToInstaller>) => {
     for (const id of await store!.all()) {
       if (keep.has(id) || jobs.has(id)) continue;
       // Skip anything another tab is writing at this moment.
-      await navigator.locks.request(`kom-pack-${id}`, { ifAvailable: true }, async (lock) => { if (lock) { await store!.remove(id); finished.delete(id); } });
+      await navigator.locks.request(`kom-pack-${id}`, { ifAvailable: true }, async (lock) => { if (lock) await store!.remove(id); });
     }
     post({ type: 'done', id: data.id });
   }
 };
 
 async function ensure(id: number, shards: ShardEntry[], first: boolean) {
-  finished = await store!.complete();
-  const missing = shards.filter((s) => finished.get(s.id) !== s.size), total = shards.reduce((n, s) => n + s.size, 0);
+  const found = await Promise.all(shards.map(s => store!.has(s.id, s.size)));
+  const missing = shards.filter((_, i) => !found[i]), total = shards.reduce((n, s) => n + s.size, 0);
   const request: Request = { id, total, before: total - missing.reduce((n, s) => n + s.size, 0), jobs: new Set(), told: 0 };
   if (missing.length) {
     const space: StorageEstimate = await navigator.storage?.estimate?.().catch(() => ({})) ?? {}, { quota = Infinity, usage = 0 } = space;
@@ -80,8 +79,8 @@ async function run() {
   for (let job = line.shift(); job; job = line.shift()) {
     job.state = 'running';
     try {
-      await download(job, line.length > 0);
-      if (finished.get(job.shard.id) !== job.shard.size) {
+      // Only the holder of this shard's lock can tell us whether to retry it.
+      if (!await download(job, line.length > 0)) {
         job.state = 'waiting';
         line.push(job);
         await new Promise((r) => setTimeout(r, 250));
@@ -112,11 +111,9 @@ async function run() {
 /** Returns without finishing when another tab has this pack and there is other work to do first. */
 async function download(job: Job, busy: boolean) {
   const { shard } = job;
-  await navigator.locks.request(`kom-pack-${shard.id}`, { ifAvailable: busy }, async (lock) => {
-    if (!lock) return;
-    finished = await store!.complete();
-    if (finished.get(shard.id) === shard.size) return;
-    if (finished.has(shard.id)) await store!.remove(shard.id);
+  return navigator.locks.request(`kom-pack-${shard.id}`, { ifAvailable: busy }, async (lock) => {
+    if (!lock) return false;
+    if (await store!.has(shard.id, shard.size)) return true;
     const writer = await store!.writer(shard.id);
     try {
       for (let damaged = 0; ; damaged++) {
@@ -128,8 +125,8 @@ async function download(job: Job, busy: boolean) {
         if (damaged === 2) throw new Failure('damaged');
       }
       await writer.finish();
-      finished.set(shard.id, shard.size);
       job.got = shard.size;
+      return true;
     } finally { await writer.close(); }
   });
 }

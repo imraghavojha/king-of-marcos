@@ -52,7 +52,7 @@ export function create(): VehiclesModule {
       if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
       const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
       car.update(dt, last, state, alpha, around);
-      if (car.kind === 'glassBoat') well(car);
+      if (car.kind === 'glassBoat') { well(car); const aboard = ctx.local?.state.vehicle === state.id && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
       trail.update(car, dt, around, ctx.environment.wetness, ctx.camera.position);
       const quick = Math.abs(car.speed) * dt; car.mud = Math.min(0.85, car.mud + quick * (ctx.environment.wetness > 0.3 ? 0.0005 : 0.00004)); car.dust = Math.min(0.9, car.dust + quick * 0.00006); if (around.rain) car.dust = Math.max(0.12, car.dust - dt * 0.004);
     }

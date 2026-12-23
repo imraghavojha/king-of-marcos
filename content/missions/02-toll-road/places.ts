@@ -27,6 +27,7 @@ export const areas = {
   island: { center: [2514, -31.2, -406], radius: 10 },
   shoulder: { center: [2460, -30.2, -350], radius: 10 },
   cut: { center: [2484, -26.2, -331], radius: 8 },
+  driverDoor: { center: [2470.35, -26.47, -294.3], radius: 1.4 },
   truck: { center: [2472, -26.5, -293], radius: 3 },
   stop: { center: [2524, -25.8, -359], radius: 10, height: 2 },
   pikes: { center: deck(-3.5, -40), radius: 5, height: 2 },

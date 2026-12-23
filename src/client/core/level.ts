@@ -5,6 +5,7 @@ import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Mission } from '../../sim/mission.ts';
+import { appendStructures } from '../../sim/structures.ts';
 import { World } from '../../sim/world.ts';
 import type { AssetStore, WorldQuery } from './context.ts';
 
@@ -16,6 +17,8 @@ export interface Level {
 }
 
 const optional = async <T>(what: string, load: Promise<T>): Promise<T | null> => load.catch((error) => { console.warn(`Playing without ${what}:`, error.message); return null; });
+// Four bytes per panel avoids walking up to a quarter million objects on a checkpoint reset.
+const undamaged = new WeakMap<World, Float32Array>();
 
 /** Everything the simulation and the local prediction both need to agree on. */
 export async function loadLevel(id: string, assets: AssetStore, campaign?: Campaign): Promise<Level> {
@@ -26,15 +29,16 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   ]);
   const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name))));
   const buildings: CompiledBuilding[] = tiles.flatMap((tile) => loadCityTile(tile).buildings);
-  return { mission, ground, tiles, world: new World(buildings, ground ? loadHeight(ground) : undefined, mission.ladders) };
+  const world = new World(appendStructures(buildings, mission), ground ? loadHeight(ground) : undefined, mission.ladders);
+  undamaged.set(world, world.hp.slice());
+  return { mission, ground, tiles, world };
 }
 
 /** Keeps the client's copy of the walls in step with the simulation. */
 export function applyDamage(world: World, events: SimEvent[]) {
-  const base = (building: number) => world.boxes.find((box) => box.b === building)?.base;
   for (const e of events) {
     if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
-    const at = base(e.building);
+    const at = world.panelBase(e.building);
     if (at === undefined) continue;
     for (const panel of e.type === 'panelBreak' ? [e.panel] : e.panels) world.hp[at + panel] = 0;
     world.revision++;
@@ -56,10 +60,11 @@ export function worldQuery(world: World): WorldQuery {
 }
 
 export function resetWorld(world: World, broken: Record<number, number[]>) {
-  const bases = new Map(world.boxes.map((box) => [box.b, box.base]));
-  world.boxes.forEach((box, i) => { world.hp[i] = box.panel.health; });
+  const initial = undamaged.get(world);
+  if (initial) world.hp.set(initial);
+  else world.boxes.forEach((box, i) => { world.hp[i] = box.panel.health; });
   for (const [building, panels] of Object.entries(broken)) {
-    const base = bases.get(Number(building));
+    const base = world.panelBase(Number(building));
     if (base !== undefined) for (const panel of panels) world.hp[base + panel] = 0;
   }
   world.revision++;

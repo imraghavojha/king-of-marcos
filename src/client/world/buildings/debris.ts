@@ -3,7 +3,7 @@ import type { TierName, Vec3 } from '../../../shared/types.ts';
 import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
-import { SHAPES, cutPanel, type PanelSpec } from './chunks.ts';
+import { SHAPES, cutPanel, type PanelSpec, type Slab } from './chunks.ts';
 import { seeded } from './wounds.ts';
 
 // Loose pieces of buildings. They fall, bounce, pile up and stay. Looks only: the sim never sees them.
@@ -45,6 +45,9 @@ export class Debris {
   // One slot per piece: position 3, velocity 3, turn 4, spin 3, size 3, floor, delay, rest 1.
   private readonly state: Float32Array[];
   private readonly live: Set<number>[];
+  private readonly slabsOf: (readonly Slab[])[][];
+  /** 1 once a piece knows the floor it lies on. */
+  private readonly landed: Uint8Array[];
   private readonly piles = new Map<number, number>();
   private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number }[] = [];
   private readonly limit: (typeof LIMIT)[TierName];
@@ -53,17 +56,19 @@ export class Debris {
   private puffNext = 0;
   private puffLive = 0;
   private readonly world: () => WorldQuery;
+  private readonly gone: (building: number, panel: number) => boolean;
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly q2 = new THREE.Quaternion();
   private readonly v = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
 
-  constructor(scene: THREE.Object3D, material: THREE.Material, tier: TierName, world: () => WorldQuery) {
-    this.world = world; this.limit = LIMIT[tier];
+  constructor(scene: THREE.Object3D, material: THREE.Material, tier: TierName, world: () => WorldQuery, gone: (building: number, panel: number) => boolean) {
+    this.world = world; this.gone = gone; this.limit = LIMIT[tier];
     this.capacity = Math.floor(this.limit.pieces / SHAPES.length);
     this.state = SHAPES.map(() => new Float32Array(this.capacity * 19));
     this.live = SHAPES.map(() => new Set());
+    this.slabsOf = SHAPES.map(() => []); this.landed = SHAPES.map(() => new Uint8Array(this.capacity));
     this.meshes = SHAPES.map((name) => {
       const g = shape(name), mesh = new THREE.InstancedMesh(g, material, this.capacity);
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4));
@@ -111,11 +116,29 @@ export class Debris {
     this.puffLive = 12;
   }
 
+  /** Height of the first floor, roof or deck below a point that is still there. Walls and broken panels do not count. */
+  private floorUnder([x, y, z]: Vec3): number {
+    for (let from = y, tries = 0; tries < 8; tries++) {
+      const hit = this.world().raycast([x, from, z], [0, -1, 0], 60);
+      if (!hit) return -Infinity;
+      if (hit.normal[1] > 0.5 && !this.gone(hit.building, hit.panel) && hit.point[1] < y - 0.2) return hit.point[1];
+      from = hit.point[1] - 0.05;
+    }
+    return -Infinity;
+  }
+
+  /** Where something falling from a point would come to lie. */
+  private floorAt(at: Vec3, slabs: readonly Slab[]): number {
+    let top = Math.max(this.world().groundHeight(at[0], at[2]), this.floorUnder(at));
+    for (const s of slabs) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
+    return top;
+  }
+
   private release(job: (typeof this.queue)[number]) {
     const { spec, push, from } = job, r = seeded(job.seed ^ 0x5bd1e995), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.pitch, spec.yaw, 0, 'YXZ'));
     const chunks = cutPanel(spec, job.seed, job.detail), force = Math.hypot(...push), v = new THREE.Vector3();
     // One look down for the whole panel. The pile map does the rest.
-    const hit = this.world().raycast([spec.center[0], spec.center[1], spec.center[2]], [0, -1, 0], 60), ground = Math.max(this.world().groundHeight(spec.center[0], spec.center[2]), hit ? hit.point[1] : -Infinity, spec.slab !== null && spec.slab < spec.center[1] ? spec.slab : -Infinity);
+    const ground = this.floorAt(spec.center, spec.slabs);
     const lean: Vec3 = [(r() - 0.5) * 1.4, 0, (r() - 0.5) * 1.4], tip: Vec3 = [(r() - 0.5) * 1.1, (r() - 0.5) * 0.5, (r() - 0.5) * 1.1];
     for (const c of chunks) {
       const k = SHAPES.indexOf(c.shape), i = this.next[k]++ % this.capacity, at = i * 19, a = this.state[k], mesh = this.meshes[k];
@@ -134,7 +157,7 @@ export class Debris {
       (mesh.geometry.attributes.look.array as Float32Array).set([...c.tint, c.layer], i * 4);
       (mesh.geometry.attributes.size.array as Float32Array).set([c.w, c.h, c.d], i * 3);
       for (const n of ['look', 'size']) { const attribute = mesh.geometry.attributes[n] as THREE.InstancedBufferAttribute; attribute.addUpdateRange(i * attribute.itemSize, attribute.itemSize); attribute.needsUpdate = true; }
-      this.live[k].add(i);
+      this.live[k].add(i); this.slabsOf[k][i] = spec.slabs; this.landed[k][i] = 0;
       this.write(k, i);
     }
     return chunks.length;
@@ -163,6 +186,7 @@ export class Debris {
     for (const job of this.queue) job.delay -= dt;
     while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) budget -= this.release(this.queue.shift()!);
     const step = Math.min(dt, 1 / 30);
+    let looks = this.limit.perFrame;
     for (let k = 0; k < SHAPES.length; k++) {
       const a = this.state[k], drag = SHAPES[k] === 'plate' ? 0.5 : 0.08;
       for (const i of this.live[k]) {
@@ -179,13 +203,21 @@ export class Debris {
         let cell = this.cell(a[at], a[at + 2], a[at + 16]), pile = this.piles.get(cell) ?? 0;
         const thin = Math.min(a[at + 13], a[at + 14], a[at + 15]), wide = Math.max(a[at + 13], a[at + 14], a[at + 15]), floor = a[at + 16] + pile + thin * 0.5;
         if (a[at + 1] < floor + wide * 0.12 && a[at + 4] < 0) {
+          // First touch: the height under the panel may not be the height under this piece. Look again where it is now.
+          if (!this.landed[k][i]) {
+            if (looks-- <= 0) { a[at + 1] = Math.max(a[at + 1], floor); a[at + 4] = -0.5; this.write(k, i); continue; }
+            this.landed[k][i] = 1;
+            const real = this.floorAt([a[at], Math.max(a[at + 1], a[at + 16]) + 0.35, a[at + 2]], this.slabsOf[k][i]);
+            if (real < a[at + 16] - 0.12) { a[at + 16] = real; this.landed[k][i] = 0; this.write(k, i); continue; }
+          }
           const speed = -a[at + 4];
           a[at + 1] = Math.max(a[at + 1], floor);
           if (speed > 2.2 && a[at + 18] < 3) { a[at + 18]++; a[at + 4] = speed * (0.1 + 0.12 / a[at + 17]); a[at + 3] *= 0.55; a[at + 5] *= 0.55; for (let n = 10; n < 13; n++) a[at + n] *= 0.6; } else {
             // Rubble does not stand in towers: a piece on a steep heap slides to the lowest cell beside it.
             let low = pile, sx = 0, sz = 0;
             for (const [dx, dz] of NEAR) { const h = this.piles.get(this.cell(a[at] + dx, a[at + 2] + dz, a[at + 16])) ?? 0; if (h < low - 0.12) { low = h; sx = dx; sz = dz; } }
-            if (sx || sz) { a[at] += sx * (0.7 + ((i * 37) % 10) * 0.06); a[at + 2] += sz * (0.7 + ((i * 53) % 10) * 0.06); if (a[at + 18] < 9) { a[at + 18]++; a[at + 4] = -0.6; this.write(k, i); continue; } }
+            // Only a piece that may still fall is moved, because sideways can mean off the edge.
+            if ((sx || sz) && a[at + 18] < 9) { a[at] += sx * (0.7 + ((i * 37) % 10) * 0.06); a[at + 2] += sz * (0.7 + ((i * 53) % 10) * 0.06); a[at + 18]++; a[at + 4] = -0.6; this.landed[k][i] = 0; this.write(k, i); continue; }
             cell = this.cell(a[at], a[at + 2], a[at + 16]); pile = this.piles.get(cell) ?? 0;
             this.rest(a, at, a[at + 16] + pile + thin * 0.5, pile, wide);
             const volume = a[at + 13] * a[at + 14] * a[at + 15];

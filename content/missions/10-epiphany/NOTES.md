@@ -20,4 +20,4 @@ Stop a trial from the rooftops, then take the woman it was for out through the w
 
 **Quiet** · A tablecloth round her shoulders. **Memory** · She reaches up and turns a loose bulb until it lights.
 
-**Fit** · Roof heights, ladders and walls 600:183, 600:122-123 with 414:85-86, and 414:62-63 with 794:121-123 were measured in the current generated shops. The finished Square models will change those numbers. The mission sends `freed/square` for the campaign record.
+**Fit** · The roofs, lookout and ladders fit the finished north-west block. Walls are found by position, so a rebuild that only renumbers panels is safe. The three party walls still fit the generated north-east shops and need new positions when that block is finished. The mission sends `freed/square` for the campaign record.

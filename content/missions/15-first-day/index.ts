@@ -5,7 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { ranks, watchExits } from '../14-office-hours/ranks.ts';
 import { hill } from './procession.ts';
 import { reversal, attic, towers, morning } from './chapters.ts';
-import { areas, start, ladders, rooms, hostFiles } from './places.ts';
+import { areas, start, ladders, rooms, hostFiles, inAisle } from './places.ts';
 import { king, truce, hatch, reef } from './roof.ts';
 import { lines } from './lines.ts';
 
@@ -24,11 +24,22 @@ export function firstDay(state: Campaign = {}): Mission {
     weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
     setup: [
       { setProp: 'sail', active: false },
-      ...ranks(hostFiles, 'hill', 2050),
+      ...ranks(hostFiles, 'hill', 2050, inAisle),
+      // These men are visible throughout the approach. Break ranks at
+      // the arrow, even if someone surges ahead of the white cloth.
+      ...(['leftPost', 'topPost', 'rightPost'] as const).map(
+        (at) =>
+          ({
+            spawn: { unit: 'manAtArms', at, group: 'landing', pose: 'guard', fixed: true, yaw: Math.PI },
+          }) as const,
+      ),
+      { spawn: { unit: 'censer', at: 'incense', group: 'landing', pose: 'guard', fixed: true } },
+      { spawn: { unit: 'hookman', at: 'oak', group: 'landing', pose: 'guard', fixed: true } },
+      { spawn: { unit: 'firePot', at: 'southDoors', group: 'doorway', pose: 'guard', fixed: true } },
       { ladder: 1, state: 'disable' },
       { ladder: 0, state: 'disable' },
       { weather: 'clear', hour: 8.05 },
-      { vehicle: 'bus', at: 'booth', yaw: 0.14 },
+      { vehicle: 'bus', at: 'busBay', yaw: 0.14 },
       { reward: 'heal', at: 'booth' },
       { reward: 'ammo', at: 'foyer' },
       ...(state.bus === 'relief' ? [] : [{ reward: 'fiftyCal', at: 'booth' } as const]),
@@ -36,7 +47,7 @@ export function firstDay(state: Campaign = {}): Mission {
     ],
     props: [
       { id: 'sail', at: 'westRail', via: 'use', repeat: true, actions: [] },
-      { id: 'rope/handhold', at: 'standard', phase: 'king/passage', via: 'use', repeat: true, actions: [] },
+      { id: 'rope/handhold', at: 'westRail', phase: 'king/passage', via: 'use', repeat: true, actions: [] },
     ],
     objectives: (
       [
@@ -45,7 +56,12 @@ export function firstDay(state: Campaign = {}): Mission {
           id: 'Take the east stair',
           kind: 'reach',
           area: 'service',
-          start: [guard('pavise', 'service', 2), guard('climber', 'canopy', 2), guard('netter', 'bend')],
+          start: [
+            { weaponsLowered: false },
+            guard('pavise', 'service', 2),
+            guard('climber', 'canopy', 2),
+            guard('netter', 'bend'),
+          ],
           next: 'Enter under the canopy',
         },
         {
@@ -60,13 +76,12 @@ export function firstDay(state: Campaign = {}): Mission {
           kind: 'reach',
           area: 'wall',
           start: [
+            { weaponsLowered: false },
             guard('falconer', 'fork'),
             guard('longbowman', 'west'),
-            guard('censer', 'cheek'),
-            guard('manAtArms', 'wall', 3),
-            guard('hookman', 'oak'),
+            { group: 'landing', pose: 'join' },
           ],
-          triggers: [{ enter: 'cheek', actions: [guard('firePot', 'southDoors')] }],
+          triggers: [{ enter: 'cheek', actions: [{ group: 'doorway', pose: 'join' }] }],
         },
         {
           id: 'Enter the three arches',
@@ -173,14 +188,13 @@ export function firstDay(state: Campaign = {}): Mission {
         {
           id: 'Hold the rope',
           kind: 'script',
-          area: 'standard',
+          area: 'westRail',
           update: king,
           phases: [{ id: 'king/passage', blocked: [{ signal: 'king/parry' }] }],
         },
         {
           id: 'Let go',
           kind: 'script',
-          area: 'standard',
           update(c) {
             truce(c);
             if (c.elapsed <= 1 / 30) {
@@ -189,8 +203,8 @@ export function firstDay(state: Campaign = {}): Mission {
             }
             // Keep the ridge in view for the stage's contracting seam.
             // Once released, touching the rope again cannot change the choice.
-            if (since(c,'released')>=0) {
-              if(since(c,'released')>=4.6)c.act({goto:'Go back downstairs'});
+            if (since(c, 'released') >= 0) {
+              if (since(c, 'released') >= 4.6) c.act({ goto: 'Go back downstairs' });
               return;
             }
             if (c.players.some((p) => p.health && (p.motion?.buttons ?? 0) & Button.use)) {
@@ -200,7 +214,7 @@ export function firstDay(state: Campaign = {}): Mission {
               }
               return;
             }
-            mark(c,'released');
+            mark(c, 'released');
             c.act({ signal: 'sky/closes' });
           },
         },
@@ -209,7 +223,11 @@ export function firstDay(state: Campaign = {}): Mission {
           kind: 'reach',
           area: 'rack',
           update: truce,
-          start: [{ weather: 'clear', hour: 9.46 }, { signal: 'class/fluorescents' }],
+          start: [
+            { weaponsLowered: true, allowRaise: false },
+            { weather: 'clear', hour: 9.46 },
+            { signal: 'class/fluorescents' },
+          ],
           triggers: [{ after: 8, actions: [{ signal: 'class/bus-brakes' }] }],
         },
         {

@@ -1,6 +1,6 @@
 # Last Mile · January 8
 
-A trip to fuel the campus buses becomes an ambulance run when the last stretcher gets stranded across the river.
+A fuel run becomes an ambulance run, and the cavalry know every service drive that cuts across your road.
 
 ## First solo pass · 14 minutes planned
 

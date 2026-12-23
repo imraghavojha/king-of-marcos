@@ -52,12 +52,12 @@ export function king(c: MissionContext) {
     if (save.offer >= 75) c.act({ advanceBoss: true });
     return;
   }
-  // Hand the rope from the ridge to the crown, then out to the lip.
+  // Take three turns from west to east, facing the crossing. Keep the lip clear for the king.
   // A partner can be waiting at the next cleat. Solo can let go and move.
   if (mark(c, 'sky/turn')) c.act({ signal: 'sky/arrows-rise' });
   fold(c);
   const progress = save.passage ?? 0;
-  const cleat = g.point(progress < 180 ? 'standard' : progress < 390 ? 'crown' : 'crack');
+  const cleat = g.point(progress < 180 ? 'westRail' : progress < 390 ? 'standard' : 'belay');
   if (g.s.objective) g.s.objective.target = cleat;
   const handhold = g.s.props.find((p) => p.id === 'rope/handhold');
   if (handhold) handhold.position = cleat;
@@ -90,8 +90,11 @@ export function king(c: MissionContext) {
     v.phase[i] = (c.tick % 30) / 30;
     return;
   }
-  a.boss[i] = 0;
-  v.count--;
+  // Everyone has crossed. The reserved soldier slots must not turn
+  // into a hillside of death poses on the walk to the first class.
+  for (let j = 0; j < v.count; j++) if (a.hp[j]) c.retire(v.id[j]);
+  v.count = 0;
+  g.s.people.length = 0;
   c.act({ signal: 'king/crossed' });
   c.act({ goto: 'Let go' });
 }

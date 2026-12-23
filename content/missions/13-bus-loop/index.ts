@@ -1,7 +1,7 @@
 import { watchExits } from '../14-office-hours/ranks.ts';
 import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
 import { areas, busYaw, start } from './places.ts';
-import { approach, shepherd } from './evacuation.ts';
+import { approach, shepherd, routes } from './evacuation.ts';
 import { lines } from './lines.ts';
 
 type Place = keyof typeof areas;
@@ -12,12 +12,20 @@ const at = (after: number, ...actions: Action[]): Trigger => ({ after, actions }
 // The passengers keep moving if the party ranges ahead. Catch them at the
 // next shelter to release the next stretch. A head start buys time to flank.
 function crossing(id: string, area: Place, seconds: number, triggers: Trigger[], signal: string): Objective {
+  const path = routes[area]!;
+  const passenger = area === 'link' ? 'first-row' : area === 'ramp' ? 'ballroom-row' : 'garage-row';
   return {
     id,
     area,
     kind: 'script',
     start: [{ signal: 'queue/' + signal }],
-    triggers: [...triggers, at(seconds, { signal: 'queue/knock' })],
+    triggers,
+    seconds,
+    next: nextStop[area]!,
+    // Only the final wait at a shelter can be shortened. Each intermediate
+    // corner and every scheduled attack still has to play.
+    readyEarly: { area: path.at(-1), after: seconds - 9, when: (c) => c.counters['queue/' + area] === path.length - 1 },
+    finish: [{ person: passenger, mode: 'hide' }, { signal: 'queue/past-' + path.at(-1) }, { signal: 'queue/knock' }],
     update(c) {
       shepherd(c, area, seconds, nextStop[area]!);
     },
@@ -124,7 +132,8 @@ export default {
         [
           at(7, send('crossbowman', 'dock'), send('climber', 'stop', 1)),
           at(25, { signal: 'garage/creak' }, send('siegeTower', 'wheels', 1, 'tower')),
-          at(39, send('hookman', 'service'), send('manAtArms', 'dock', 2)),
+          // Follow the tower around the north end, clear of the retaining wall.
+          at(39, send('hookman', 'bend'), send('manAtArms', 'dock', 2)),
           at(58, lines.below, { signal: 'garage/picks' }),
         ],
         'bays',

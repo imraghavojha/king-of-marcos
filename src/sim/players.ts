@@ -1,7 +1,7 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId } from '../shared/types.ts';
 import { eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
-import { blade, rage } from './specialists.ts';
+import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
 import { enter, exit, handling } from './vehicles.ts';
 import { counter, dist, type Inventory } from './state.ts';
@@ -13,6 +13,7 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     frame: { seq: 0, moveX: 0, moveY: 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 },
     previous: 0,
     slot: 0,
+    lastFirearm: firearm(guns[0]) ? 0 : -1,
     guns,
     clips,
     spare: guns.map(startingReserve),
@@ -31,11 +32,38 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     hits: [-100, -100],
   };
 }
+function firearm(id: WeaponId) {
+  return isGun(id) || id === 'crossbow' || id === 'grenadeLauncher';
+}
+function resupply(p: PlayerState, k: Inventory) {
+  if (firearm(p.weapon)) {
+    p.reserve += 3 * WEAPON_STATS[p.weapon].magazine;
+    return true;
+  }
+  let slot = k.lastFirearm;
+  if (slot < 0 || k.clips[slot] < 0) {
+    let least = Infinity;
+    slot = -1;
+    for (let i = 0; i < k.guns.length; i++) {
+      const gun = k.guns[i];
+      if (!firearm(gun) || k.clips[i] < 0) continue;
+      const left = (k.spare[i] + k.clips[i]) / WEAPON_STATS[gun].magazine;
+      if (left < least) {
+        least = left;
+        slot = i;
+      }
+    }
+  }
+  if (slot < 0) return false;
+  k.spare[slot] += 3 * WEAPON_STATS[k.guns[slot]].magazine;
+  return true;
+}
 function equip(p: PlayerState, k: Inventory, slot: number) {
   if (k.slot === slot || !k.guns[slot] || k.clips[slot] < 0) return;
   if (p.weapon === 'propane') k.cooldown = Math.min(k.cooldown, 7);
   k.clips[k.slot] = p.ammo;
   k.spare[k.slot] = p.reserve;
+  if (firearm(k.guns[slot])) k.lastFirearm = slot;
   k.slot = slot;
   p.weapon = k.guns[slot];
   p.ammo = k.clips[slot];
@@ -95,8 +123,9 @@ function interact(g: Game, p: PlayerState, k: Inventory) {
     if (r === 'heal') p.health = 100;
     else if (r === 'repair') {
       for (const v of g.s.vehicles) if (dist(p.position, v.position) < 36) v.health = handling[v.kind].hp;
-    } else if (r === 'ammo') p.reserve += WEAPON_STATS[p.weapon].magazine * 3;
-    else {
+    } else if (r === 'ammo') {
+      if (!resupply(p, k)) continue;
+    } else {
       const n = WEAPON_STATS[r].magazine;
       if (!k.guns.includes(r)) {
         k.guns.push(r);
@@ -294,6 +323,13 @@ export function playerTick(g: Game, i: number) {
     for (const other of g.s.players)
       if (other.stance === 'downed' && dist(other.position, p.position) < 5) helping = true;
     if (!helping) interact(g, p, k);
+  }
+  if (g.s.weaponsLowered) {
+    if (g.s.allowRaise && b & (B.fire | B.aim | B.melee | B.throwItem)) g.s.weaponsLowered = false;
+    else {
+      p.aiming = false;
+      return;
+    }
   }
   if (p.vehicle !== null && g.s.vehicles[p.vehicle].occupants[0] === p.id) return;
   if (down) {

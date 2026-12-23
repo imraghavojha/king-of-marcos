@@ -22,56 +22,6 @@ const cast: Record<string, Outfit> = {
   mechanic: ['head_11', 'hair_cropped', 0x385474, 0x485566, 0xb98462, 1.08, 0.99, 'feet_boots', 'hands_leather'],
   owner: ['head_04', 'hair_receding', 0x586447, 0x574639, 0xcf9473, 0.93, 0.97, 'feet_boots', 'beard_short'],
   cook: ['head_14', 'hair_cropped', 0xddd6c8, 0x34343a, 0xb27f61, 1.04, 0.95, 'over_apron'],
-  quartermaster: [
-    'head_16',
-    'hair_receding',
-    0x8f3f32,
-    0x473632,
-    0xc28a6c,
-    1.24,
-    1.06,
-    'body_coatOfPlates',
-    'over_apron',
-    'helmet_cap',
-    'arms_mail',
-    'feet_boots',
-    'hands_leather',
-    'beard_full',
-  ],
-  herald: [
-    'head_18',
-    'hair_long',
-    0xc89340,
-    0x6b3634,
-    0xbc8561,
-    0.93,
-    1.02,
-    'body_gambeson',
-    'over_tabard',
-    'arms_padded',
-    'feet_boots',
-    'hands_leather',
-    'helmet_cap',
-    'crest_feather',
-    'cloak',
-  ],
-  king: [
-    'head_20',
-    'hair_long',
-    0xd8d0b4,
-    0x463933,
-    0xbf8461,
-    1.03,
-    1.04,
-    'body_plate',
-    'arms_plate',
-    'over_surcoat',
-    'helmet_crown',
-    'cloak',
-    'beard_short',
-    'feet_boots',
-    'hands_leather',
-  ],
 };
 
 const cloth = surface(new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.83 }), {
@@ -97,7 +47,7 @@ function geometry(role: string) {
   if (cached) return cached;
   const [head, hair, shirt, pants, hands, , , ...kit] = cast[role];
   const parts: Part[] = [head, hair, 'legs_hose', ...kit];
-  if (!parts.some((p) => p.startsWith('body_'))) parts.push('over_hoodie', 'arms_hoodie');
+  parts.push('over_hoodie', 'arms_hoodie');
   if (!parts.includes('feet_boots')) parts.push('feet_shoes');
   if (!parts.includes('hands_leather')) parts.push('hands_bare');
   const g = new T.BufferGeometry(),
@@ -149,17 +99,15 @@ function geometry(role: string) {
                 ? pants
                 : part === 'over_apron'
                   ? 0xe0ceb0
-                  : part === 'cloak' || part === 'crest_feather'
-                    ? 0x842d32
-                    : mat === 13
-                      ? 0xd8ae5a
-                      : mat === 7
-                        ? 0x49362c
-                        : mat === 2 || mat === 3 || mat === 1
-                          ? 0x727373
-                          : mat === 10
-                            ? 0xe2d9c8
-                            : shirt,
+                  : mat === 13
+                    ? 0xd8ae5a
+                    : mat === 7
+                      ? 0x49362c
+                      : mat === 2 || mat === 3 || mat === 1
+                        ? 0x727373
+                        : mat === 10
+                          ? 0xe2d9c8
+                          : shirt,
         );
       tint.multiplyScalar(0.45 + (0.55 * bytes[p + 20]) / 255);
       color.push(tint.r, tint.g, tint.b);
@@ -200,7 +148,35 @@ export function performer(name: string) {
     keys: Int16Array;
   return {
     mesh,
-    animate(clip: Pose, time: number, talk: boolean) {
+    animate(clip: Pose, time: number, talk: boolean, carried = false, fall = 0) {
+      if (carried) {
+        const sway = 0.061 * Math.sin(time * 4.5);
+        if (last !== 'draped') {
+          for (const bone of bones) bone.quaternion.identity();
+          bones[0].position.set(0, 0, 0);
+          mesh.boundingSphere!.center.set(0, -0.25, -0.2);
+          bones[0].rotation.x = -0.71;
+          bones[1].rotation.x = -0.56;
+          bones[2].rotation.x = -0.32;
+          bones[4].rotation.x = -0.57;
+          bones[5].rotation.y = 0.47;
+          bones[21].rotation.x = bones[25].rotation.x = -0.46;
+          last = 'draped';
+        }
+        bones[3].rotation.x = -0.165 + sway * 0.35;
+        for (const side of [-1, 1]) {
+          const i = side < 0 ? 7 : 14;
+          bones[i].rotation.set(1.76 + sway, 0, -side * 0.74, 'XYZ');
+          bones[i + 1].rotation.set(-0.39, 0.62 * side, 0);
+          bones[side < 0 ? 20 : 24].rotation.x = 0.93 + side * 0.09 + sway;
+        }
+        return;
+      }
+      if (last === 'draped') {
+        last = '';
+        mesh.boundingSphere!.center.set(0, 0.9, 0);
+      }
+
       mesh.morphTargetInfluences![0] = talk ? 0.52 + 0.44 * Math.sin(29 * time) : 0;
       const f = Math.floor(time * 30);
       if (last === clip && frame === f) return;
@@ -238,6 +214,18 @@ export function performer(name: string) {
           .normalize()
           .slerp(q.fromArray(keys, b + j).normalize(), t);
         bones[i].quaternion.slerp(target, mix);
+        if (fall) {
+          const bend = Math.sin(fall * Math.PI);
+          if (i === 7 || i === 14) bones[i].rotateZ((i === 7 ? 1 : -1) * (0.41 * fall + 0.7 * bend));
+          if (i === 20 || i === 24) bones[i].rotateX(0.54 * bend);
+          if (i === 21 || i === 25) bones[i].rotateX(-1.13 * bend);
+          if (i === 3) bones[i].rotateX(-0.37 * bend);
+          if (i === 5) bones[i].rotateY(0.38 * fall);
+        } else if (clip === 'wait' || clip === 'sit' || clip === 'hide') {
+          if (i === 3) bones[i].rotateX(0.019 * Math.sin(time * 2.38));
+          if (i === 5) bones[i].rotateY(0.11 * Math.sin(time * 1.2) + 0.062 * Math.sin(time * 2.7));
+          if (i === 0) bones[i].rotateZ(0.016 * Math.sin(time * 1.37));
+        }
       }
     },
   };

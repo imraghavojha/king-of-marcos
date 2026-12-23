@@ -13,10 +13,11 @@ WELL = (-9.55, -8.35, 9.55, 8.35)
 COR = 10.9  # corridor walls stand at y = -COR and COR
 CROSS = 12.05  # and at x = -CROSS and CROSS
 
-SAGE, CREAM, RED = "lapSiding#aaa793@0.25", "boardBatten#d6cfbb@0.25", "boardBatten#963c40@0.3"
+SAGE, CREAM, RED = "lapSiding#aaa793@0.25", "boardBatten#d6cfbb@0.25", "boardBatten#80393b@0.3"
 STONE, WHITE, DARK = "ledgestone#a18c7b@0.35", "paint#eeeae1@0.35", "paint#2c2b2b"
-SHINGLE, SHUTTER = "shingle#82766e@0.4", "paint#8d3438@0.3"
+SHINGLE, SHUTTER = "shingle#82766e@0.4", "paint#7b3336@0.3"
 WALL, CEIL, HALL = "drywall#dfdcd4@0", "drywall#efede8@0", "drywall#d8d5cc@0.05"
+DADO = "drywall#7f9094@0.15"
 VINYL, CARPET, DECK = "woodFloor#a08a72@0.2", "carpet#8f8a80@0.3", "concrete#b9b3a8@0.4"
 
 
@@ -104,6 +105,8 @@ class Block(Place):
         self.marks.append([group, name, [round(v, 2) for v in self.world(x, y, z)], note])
 
     def lamp(self, x, y, z, candela, colour, radius, panel, grid=True, **more):
+        if grid and "face" in more:
+            candela = round(candela * 1.9)  # About 400 lux on a table once the walls have done their part
         spec = dict(position=[round(v, 3) for v in self.world(x, y, z)], candela=candela, color=colour, radius=radius, owner=panel, grid=grid, **more)
         if "direction" in more:
             d = more["direction"]
@@ -254,7 +257,7 @@ class Block(Place):
                     m.box((p, t, y0 - 0.05), (q, t + 0.03, y1 + 0.05), SHUTTER, skip="s")
                     for z in (0.2, 0.78):
                         c = y0 + (y1 - y0) * z
-                        m.poly([(q, t + 0.034, c - 0.06), (p, t + 0.034, c - 0.06), (p, t + 0.034, c + 0.06), (q, t + 0.034, c + 0.06)], "paint#75282d@0.3")
+                        m.poly([(q, t + 0.034, c - 0.06), (p, t + 0.034, c - 0.06), (p, t + 0.034, c + 0.06), (q, t + 0.034, c + 0.06)], "paint#64272a@0.3")
             if want == "closed":
                 for p, q in ((x0, -0.01), (0.01, x1)):
                     m.box((p + 0.01, t - 0.05, y0), (q - 0.01, t + 0.012, y1), SHUTTER)
@@ -315,11 +318,11 @@ class Block(Place):
                 m.box((x - 0.22, -0.34, 0.42), (x + 0.22, -0.3, 0.86), "paint#3d3a37")
                 for p in (-0.2, 0.2):
                     for q in (-0.28, 0.13):
-                        m.rod((x + p, q, 0), (x + p, q, 0.38), 0.012, "paint#3d3a37", 5)
+                        m.rod((x + p, q, 0), (x + p, q, 0.38), 0.012, "paint#3d3a37", 3, caps=False)
         elif k % 3 == 1:
             for x in (-1.0, -0.55, 0.95):
-                m.rod((x, 0.3, 0), (x, 0.3, 0.28), 0.1, "paint#a4623f", 8, 0.14)
-                m.ball((x, 0.3, 0.46), 0.24, "carpet#4f6b3a", 7, rough=0.5, seed=x)
+                m.rod((x, 0.3, 0), (x, 0.3, 0.28), 0.1, "paint#a4623f", 7, 0.14, False)
+                m.ball((x, 0.3, 0.46), 0.24, "carpet#4f6b3a", 6, rough=0.5, seed=x)
         self.attach(name + "t", m, deck, inside=False)
 
     def spout(self, i, a, b, n):
@@ -405,6 +408,9 @@ class Block(Place):
         xs = {round(p[0], 3) for a, b, _, n in self.edges if n[1] * sign > 0.5 for p in (a, b)}
         xs |= {round(v, 3) for v in self.halls[0 if sign < 0 else 1]} | set(self.cuts.get(sign, ()))
         lo, hi = min(xs), max(xs)
+        for q in (-1, 1):  # Break where the wings begin, or a tile would stick out into the notch
+            waist = round(self.face(0, sign * 9.6, 0, q), 3)
+            xs = {x for x in xs if abs(x - waist) > 0.72 or x in (lo, hi)} | {waist}
         xs = sorted(xs)
         keep = [lo]
         for x in xs[1:]:
@@ -444,7 +450,7 @@ class Block(Place):
                     # Behind the notch the band starts at the outer wall, not at the corridor.
                     inner = self.cor[sign]
                     if abs(mid) > 24.4:
-                        inner = 10.75 + T
+                        inner = min(abs(p[1]) for p in self.ring if p[0] * mid > 0 and abs(p[0]) > 25.2 and p[1] * sign > 9.5) + T
                     a, b = x0 + (T if i == 0 else 0), x1 - (T if i == len(xs) - 2 else 0)
                     n = self.rows
                     for k in range(n):
@@ -509,23 +515,16 @@ class Block(Place):
                         self.fill_panel(name + "g", name, "pair")
                     else:
                         self.mark("Building", f"Garden door {'east' if a[0] > 0 else 'west'}", A[0] + (B[0] - A[0]) / 2, A[1] + (B[1] - A[1]) / 2, 0)
-        m = M()
         import random
-        rnd = random.Random(self.info["slug"])
-        for k in range(20):
+        import grounds
+        m, rnd = M(), random.Random(self.info["slug"])
+        for k in range(14):
             x, y = rnd.uniform(-7.8, 7.8), rnd.uniform(-6.6, 6.6)
-            if abs(y) < 1.3 or abs(x) < 0.9:
-                continue
-            g = self.ground(x, y)
-            r = rnd.uniform(0.35, 0.8)
-            m.ball((x, y, g + r * 0.6), r, rnd.choice(["carpet#43542f", "carpet#566a3c", "carpet#6f7446"]), 7, (1, 1, 0.9), 0.35, k)
+            if abs(y) > 1.4 and abs(x) > 1.0:
+                grounds.bush(m, x, y, self.ground(x, y), rnd.uniform(0.35, 0.7), rnd.choice(["carpet#43542f", "carpet#566a3c", "carpet#6f7446"]), 7, k)
         for x in (-4.4, 4.4):
             for y in (-3.6, 3.6):
-                g = self.ground(x, y)
-                m.rod((x, y, g - 0.2), (x + 0.2, y, g + 5.4), 0.11, "lumber#6a5a49", 8, 0.05)
-                for j in range(5):
-                    a = j * 2.4
-                    m.ball((x + math.cos(a) * 0.8, y + math.sin(a) * 0.8, g + 4.2 + j * 0.45), 0.95 - j * 0.05, "carpet#4d6238", 7, (1, 1, 0.75), 0.5, j + x)
+                grounds.myrtle(m, x, y, self.ground(x, y), int(x * y), 1.7)
         self.attach("garden", m, "y1.0.0", inside=False)
 
     def corridors(self, skip=()):
@@ -550,7 +549,7 @@ class Block(Place):
                         at = self.door_spot((x0, y), (x1, y), want - x0, 1.14, 0.15, 1.5)
                         doors.append((at, 1.14, 2.15))
                         self.doors[(s, sign, f[0])] = (x0 + at, y)
-                    names = self.part(f"h{s}.{sign}.{part}", (x0, y), (x1, y), z0, z1, s, doors, HALL if sign < 0 else WALL, WALL if sign < 0 else HALL, 0.15)
+                    names = self.part(f"h{s}.{sign}.{part}", (x0, y), (x1, y), z0, z1, s, doors, HALL if sign < 0 else WALL, WALL if sign < 0 else HALL, 0.15, band=(-sign, DADO))
                     for name in names:
                         p = self.panels[name]
                         if "opening" not in p["obj"]:
@@ -576,7 +575,7 @@ class Block(Place):
                 at = [self.door_spot((x, -8.5), (x, 8.5), w, 1.14, 0.15, 1.5) for w in (3.4, 13.6)]
                 for w in at:
                     self.doors[(s, "e" if q > 0 else "w", w)] = (x, -8.5 + w)
-                self.part(f"e{s}.{q}", (x, -8.5), (x, 8.5), z0, z1, s, [(w, 1.14, 2.15) for w in at], WALL if q < 0 else HALL, HALL if q < 0 else WALL, 0.15)
+                self.part(f"e{s}.{q}", (x, -8.5), (x, 8.5), z0, z1, s, [(w, 1.14, 2.15) for w in at], WALL if q < 0 else HALL, HALL if q < 0 else WALL, 0.15, band=(q, DADO))
                 out = q * (abs(self.face(0, 0.0, 0, q)) - 0.13)
                 for y, tag in ((-8.5, "a"), (8.5, "b"), (0.0, "c")):
                     self.part(f"r{s}.{q}{tag}", (x + q * 0.075, y), (q * (abs(self.face(0, y, 0, q)) - 0.13) if y else out, y), z0, z1, s, (), WALL, HALL if tag == "a" else WALL, 0.15)
@@ -650,13 +649,13 @@ class Block(Place):
                     self.handrail(name, at, u0 + (0.03 if f else w - 0.13), A, B, z + (half if f else 0), half * (1 if not f else -1), f, half)
                 self.rail(t + "n", at(P, B), at(P, C - 0.06), z + half, s, supports=t + "m")
             if s:
-                self.rail(t + "r", at(P, A), at(P, C - 0.06), z, s, supports=f"{t}a,{t}b")
+                self.rail(t + "r", at(P + 0.05, A + 0.16), at(P + 0.05, C - 0.06), z, s, supports=f"{t}a,{t}b")
             if s == self.levels - 1:
                 self.rail(t + "u", at(P + w, A), at(W - 0.09, A), z, s, supports=t + "l")
             if s == 0:
-                self.part(t + "k", at(P, A), at(P, C - 0.06), 0, 1.6, 0, (), HALL, th=0.12, cased=False)
+                self.part(t + "k", at(P, A + 0.16), at(P, C - 0.06), 0, 1.6, 0, (), HALL, th=0.12, cased=False)
             self.lamp(*at(P / 2, 1.2), z + 2.7, 420, 0xffe8c8, 7.5, t + "a", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
-            self.lamp(*at(P / 2, depth - 1.6), z + 2.7, 900, 0xfff0dc, 7.0, t + "b", True, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
+            self.lamp(*at(P / 2, depth - 1.6), z + 2.7, 520, 0xffe8c8, 7.0, t + "b", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
             for u, v in ((P / 2, 1.2), (P / 2, depth - 1.6)):
                 x, y = at(u, v)
                 m = M()
@@ -689,6 +688,24 @@ class Block(Place):
             for x in (-0.1, -0.035, 0.035, 0.1):
                 m.box((x - 0.022, s * 0.031, -0.055), (x + 0.022, s * 0.034, 0.055), "paint#e02a1e!0.12")
         return m
+
+    def ramps(self):
+        """A short concrete slope at every ground exit that stands too far above the yard to step up to."""
+        outs = [(q * abs(self.face(0, k * 9.6, 0, q)), k * 9.6, q, 0) for q in (-1, 1) for k in (-1, 1)]
+        outs += [((h[0] + 1.2) if k == 0 else (h[1] - 1.2), (-1 if k == 0 else 1) * abs(self.face((h[0] + h[1]) / 2, 0, 1, -1 if k == 0 else 1)), 0, -1 if k == 0 else 1) for k, h in enumerate(self.halls)]
+        for i, (x, y, nx, ny) in enumerate(outs):
+            drop = -self.ground(x + nx * 1.6, y + ny * 1.6)
+            self.mark("Outside", f"Ground exit {i + 1}", x + nx * 1.4, y + ny * 1.4, -drop)
+            if drop < 0.2:
+                continue
+            run = max(1.4, drop * 4.5)
+            tilt = math.atan2(drop, run)
+            L = run / math.cos(tilt) + 0.2
+            m = M()
+            m.box((-1.3, -L / 2, -0.1), (1.3, L / 2, 0.1), "concrete#b9b3a8@0.4")
+            turn = math.atan2(-nx, ny)
+            c = 0.12 + run / 2
+            self.panel(f"ramp{i}", m, (x + nx * c, y + ny * c, -drop / 2 - 0.1), turn, "floor", "slab", 0, [2.6, L, 0.2], tilt=tilt)
 
     # Roof
     def roof(self, skirt=4.4, rise=1.32):
@@ -755,13 +772,26 @@ class Block(Place):
                 m.box((x - 0.57, y - 0.12, z - 0.062), (x + 0.57, y + 0.12, z - 0.05), "paint#f2efe6")
                 over = next(r[5] for r in self.rects if r[0] == s + 1 and r[1] <= x <= r[3] and r[2] <= y <= r[4])
                 self.attach(f"lampc{s}.{i}", m, over)
-                self.lamp(x, y, z - 0.12, 1250 if i % 2 else 420, 0xfff4e4, 7.0, over, i % 2 == 1, direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
+                self.lamp(x, y, z - 0.12, 1250 if i % 2 else 420, 0xfff4e4, 6.0, over, i % 2 == 1, direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
 
     def finish(self):
         import json
+        # The yard lies a little below the floor. People count as inside a doorway only above its lower edge, so ground doors reach down to the yard.
+        for name, p in self.panels.items():
+            hole = p["obj"].get("opening")
+            if hole and p["storey"] == 0 and p["kind"] == "wall" and abs(p["centre"].z + hole[1]) < 0.03:
+                p["obj"]["opening"] = [hole[0], hole[1] - 0.6, hole[2], hole[3]]
+        # A balcony hangs on the wall below and on the floor behind it; either will hold it.
+        for name, p in self.panels.items():
+            if p["kind"] == "floor" and name.startswith("w") and name.endswith("d"):
+                x, y = p["centre"].x, p["centre"].y
+                near = min((r for r in self.rects if r[0] == p["storey"]), key=lambda r: math.dist((x, y), ((r[1] + r[3]) / 2, (r[2] + r[4]) / 2)))
+                p["obj"]["supports"] += "," + near[5]
+                p["obj"]["need"] = 0.4
         ids = {name: i for i, name in enumerate(self.panels)}
         for lamp in self.lights:
             lamp["panel"] = ids[lamp.pop("owner")]
+        (self.folder / "names.json").write_text(json.dumps(ids, separators=(",", ":")) + "\n")
         info = self.info
         data = dict(slug=info["slug"], origin=info["origin"], yaw=info["yaw"], volumes=getattr(self, "volumes", {}), zones=getattr(self, "zones", {}), lights=self.lights)
         (self.folder / "fixtures.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")

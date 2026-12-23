@@ -36,6 +36,8 @@ export interface BuildingLook {
   hero?: string;
   /** World position of that mesh's origin. */
   origin?: [number, number, number];
+  /** Fingerprint of that mesh file, so a check can tell when picture and walls are from different builds. */
+  build?: string;
 }
 export interface TileLooks {
   looks: BuildingLook[];

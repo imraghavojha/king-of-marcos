@@ -71,6 +71,16 @@ def cut(v, faces, w, keep):
     return compact(np.array(v), out, np.array(w))
 
 
+def neckline(v, f, w, radius, drop=0.012):
+    """Cuts a round opening for the neck, a little lower in front."""
+    return cut(v, f, w, lambda p: np.where(p[:, 1] > 1.38, np.hypot(p[:, 0] / 1.02, p[:, 2] + 0.018 + drop) - radius, 1))
+
+
+def armholes(v, f, w, at=0.45):
+    """Cuts sleeves off along a smooth line where the arm takes over from the body."""
+    arm = w[:, ARM_W].sum(1); v2 = relax(np.repeat(arm[:, None], 3, 1), f, 6, 0.5)[:, 0]; return cut(v, f, w, lambda p: at - v2)
+
+
 def compact(v, f, w):
     use = np.unique(np.concatenate([np.asarray(q) for q in f])); back = np.full(len(v), -1); back[use] = np.arange(len(use))
     return v[use], [[int(back[i]) for i in q] for q in f], w[use]
@@ -157,12 +167,16 @@ class Surface:
     """A finished garment that details can be laid on."""
 
     def __init__(self, v, f, w):
-        self.v, self.f, self.w = v, f, w; self.n = normals(v, f); self.tree = BVHTree.FromPolygons([tuple(p) for p in v], f)
+        self.v, self.f, self.w = v, f, w; self.n = unit(relax(normals(v, f), f, 5, 0.5)); self.tree = BVHTree.FromPolygons([tuple(p) for p in v], f)
         self.kd = KDTree(len(v)); [self.kd.insert(p, i) for i, p in enumerate(v)]; self.kd.balance()
 
     def near(self, p):
         q, n, i, _ = self.tree.find_nearest(Vector(p)); n = np.array(n); k = self.kd.find(q)[1]
-        return np.array(q), unit(self.n[k] * 0.7 + n * 0.3 * np.sign(n @ self.n[k] or 1))
+        q = np.array(q); m = unit(self.n[k] * 0.7 + n * 0.3 * np.sign(n @ self.n[k] or 1))
+        # Loose cloth can fold over itself. On the trunk, out is always away from the spine.
+        if abs(q[0]) < 0.19 and 0.9 < q[1] < 1.42 and m @ (q * [1, 0, 1] - [0, 0, -0.012]) < 0:
+            m = -m
+        return q, m
 
     def drop(self, x, y, front=True, z=0.6):
         """The point on the garment seen from straight ahead (or behind)."""

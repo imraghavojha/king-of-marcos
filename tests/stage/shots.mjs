@@ -88,46 +88,19 @@ const missions = {
     ['rescue', { id: 'Throw him a line', at: ['eastSteps', 1.21, 0, 2.58], to: ['eastSteps', 1.17, 0.8] }],
   ],
   '08-command-performance': [
-    ['terms', { id: 'Rehearsal', at: ['lectern', 0.5, 0, 3.5], to: ['lectern', 0, 1.18], phase: 'terms', hour: 17.37 }],
-    ['play', { id: 'Rehearsal', at: ['house'], to: ['lectern', 0, 1.03], phase: 'play', hour: 17.37 }],
+    [
+      'terms',
+      { id: 'Watch the play', at: ['lectern', 0.5, 0, 3.5], to: ['lectern', 0, 1.2], phase: 'play', seconds: 4 },
+    ],
+    ['play', { id: 'Watch the play', at: ['house'], to: ['lectern', 0, 1.03], phase: 'play', seconds: 15 }],
   ],
   '09-top-down': [
-    [
-      'roof',
-      {
-        id: 'Rehearsal',
-        at: ['roofA'],
-        to: ['plantEast', 0, 1],
-        props: [['exit/roof', ['plantEast', 0, 1.16]]],
-        weather: 'overcast',
-        hour: 14.1,
-      },
-    ],
-    ['crossover', { id: 'Rehearsal', at: ['banquet'], to: ['conference', 0, 1], weather: 'overcast', hour: 14.1 }],
+    ['roof', { id: 'Cross the roof', at: ['roofA'], to: ['plantWest', 0, 1] }],
+    ['crossover', { id: 'Cross the banquet hall', at: ['banquet'], to: ['conference', 0, 1] }],
   ],
   '10-epiphany': [
-    [
-      'trial',
-      {
-        id: 'Rehearsal',
-        at: ['witness', 4.3, 0, 1.5],
-        to: ['bench', 0, 1],
-        phase: 'trial',
-        weather: 'lightSnow',
-        hour: 14.1,
-      },
-    ],
-    [
-      'release',
-      {
-        id: 'Rehearsal',
-        at: ['bench', 4, 0, 2.3],
-        to: ['witness', 0, 1],
-        phase: 'release',
-        weather: 'lightSnow',
-        hour: 14.1,
-      },
-    ],
+    ['trial', { id: 'Hear the trial', at: ['witness', 4.3, 0, 1.5], to: ['bench', 0, 1], phase: 'trial', seconds: 14 }],
+    ['release', { id: 'Walk to the bench', at: ['bench', 4, 0, 2.3], to: ['bench', 0, 1] }],
   ],
   '11-last-mile': [
     ['fuel', { id: 'Load the fuel', at: ['loading', 1.3, 0, 2], to: ['loading', 0, 0.71] }],
@@ -196,7 +169,7 @@ for (const [mission, list] of Object.entries(missions)) {
     [
       'tools/bench/shot.mjs',
       '--query',
-      'play&mission=' + mission + '&tier=low&only=render,terrain,buildings,vehicles,stage',
+      'play&mission=' + mission + '&tier=low&only=render,terrain,buildings,characters,vehicles,stage',
       '--eval',
       'tests/stage/eye.js',
       '--shots',

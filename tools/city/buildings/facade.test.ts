@@ -52,7 +52,7 @@ test('broken buildings show clean torn edges, and pieces fill the panel they cam
     check(`${g.look.family} torn`, torn.solid); check(`${g.look.family} torn inside`, torn.inside);
     for (const i of gone) {
       assert.equal(torn.solid.ranges[i * 2 + 1], 0, 'a broken panel still draws');
-      const p = g.building.panels[i], skin = { layer: 1, tint: [0.4, 0.4, 0.4] as const }, chunks = cutPanel({ ...p, outer: skin, inner: skin, slab: null }, 5, 1), flat = p.kind === 'roof';
+      const p = g.building.panels[i], skin = { layer: 1, tint: [0.4, 0.4, 0.4] as const }, chunks = cutPanel({ ...p, outer: skin, inner: skin, slabs: [] }, 5, 1), flat = p.kind === 'roof';
       const covered = chunks.filter((k) => Math.abs((flat ? k.y : -k.z) - p.half[flat ? 1 : 2]) < (flat ? k.h : k.d) * 0.6).reduce((s, k) => s + k.w * (flat ? k.d : k.h), 0), whole = panelArea(p);
       assert.ok(chunks.length > 3 && Math.abs(covered - whole) < whole * 0.15, `${g.look.family} ${p.build}: ${chunks.length} pieces cover ${covered.toFixed(2)} of ${whole.toFixed(2)}`);
     }

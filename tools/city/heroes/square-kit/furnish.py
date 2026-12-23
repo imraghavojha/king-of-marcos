@@ -71,7 +71,7 @@ def setting(m, h=.75, w=.5):
 
 def bottle(m, x, y, z, k=None, h=.29):
     c = k or rng.choice(["paint#3d2412", "paint#1f3b22", "paint#8c5a1d", "paint#c7c2b0", "paint#54201a", "paint#26364a"])
-    m.lathe((x, y, z), [(.036, 0), (.037, h * .6), (.013, h * .78), (.013, h)], c, 6)
+    m.lathe((x, y, z), [(.036, 0), (.037, h * .6), (.013, h * .78), (.013, h)], c, 5)
     m.box((x - .03, y + .031, z + h * .2), (x + .03, y + .04, z + h * .48), rng.choice([CREAM, "paint#c49a3b", BLACK]), "yz")
 
 
@@ -116,7 +116,7 @@ def goods(m, kind, w, y0, y1, z, room):
             m.box((x + .02, y1 - .02, z + h * .3), (x + t - .02, y1 - .012, z + h * .72), rng.choice([CREAM, "paint#d19a2f", WHITE]), "yz"); x += t + .02
         elif kind == "jars":
             r, h = .05, room * .6
-            m.lathe((x + r, (y0 + y1) / 2, z), [(r, 0), (r, h), (r * .8, h), (r * .8, h + .03), (0, h + .03)], rng.choice(["paint#d8b46a", "paint#9c4a2f", "paint#7d8a4c", CREAM, "paint#5b3a2a"]), 8); x += r * 2 + .025
+            m.lathe((x + r, (y0 + y1) / 2, z), [(r, 0), (r, h), (r * .75, h + .03), (0, h + .035)], rng.choice(["paint#d8b46a", "paint#9c4a2f", "paint#7d8a4c", CREAM, "paint#5b3a2a"]), 6); x += r * 2 + .04
         elif kind == "cloth":
             t = rng.uniform(.24, .3); c = rng.choice(SPINES)
             for j in range(rng.randint(2, 5)):
@@ -472,9 +472,9 @@ def pew(m, w=2.4, mat="planks#5e3d26"):
 
 def ac(m, w=1.8, d=1.2, h=1.1):
     m.box((-w / 2, -d / 2, .14), (w / 2, d / 2, h), "seamMetal#b5b6b0").box((-w / 2, -d / 2, 0), (-w / 2 + .1, d / 2, .14), IRON).box((w / 2 - .1, -d / 2, 0), (w / 2, d / 2, .14), IRON)
-    m.lathe((w * .22, 0, h), [(d * .36, 0), (d * .36, .06), (d * .33, .06), (d * .3, .01), (0, .01)], IRON, 14)
-    for i in range(6):
-        m.box((-w * .42, d / 2, .25 + i * .11), (w * .1, d / 2 + .02, .31 + i * .11), "seamMetal#8d8e89")
+    m.lathe((w * .22, 0, h), [(d * .36, 0), (d * .36, .06), (d * .33, .06), (d * .3, .01), (0, .01)], IRON, 9)
+    for i in range(4):
+        m.box((-w * .42, d / 2, .25 + i * .17), (w * .1, d / 2 + .02, .35 + i * .17), "seamMetal#8d8e89", "xXy")
 
 
 def duct(m, a, b, r=.18, mat="seamMetal#a9aaa4"):
@@ -512,8 +512,8 @@ def hydrant(m):
 
 def planter(m, w=1.6, d=.6, h=.5, mat="brickRed#93503c", shrub="paint#4c5f38"):
     m.box((-w / 2, -d / 2, -.3), (w / 2, d / 2, h), mat, "zZ").box((-w / 2 - .02, -d / 2 - .02, h), (w / 2 + .02, d / 2 + .02, h + .06), "ashlar#b9ae98")
-    for i in range(round(w * d * 26)):
-        x, y, r = rng.uniform(-w / 2 + .1, w / 2 - .1), rng.uniform(-d / 2 + .08, d / 2 - .08), rng.uniform(.1, .22)
+    for i in range(round(w * d * 13)):
+        x, y, r = rng.uniform(-w / 2 + .1, w / 2 - .1), rng.uniform(-d / 2 + .08, d / 2 - .08), rng.uniform(.15, .27)
         a = rng.random() * 6
         for k in range(3):
             b = a + k * 1.05

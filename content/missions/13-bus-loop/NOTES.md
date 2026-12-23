@@ -2,6 +2,8 @@
 
 The boarding line has to keep moving while a siege bridge advances above it and a fuse burns below.
 
+The boarding line uses the curb behind the coach. Once every passenger turn and scheduled encounter has played, gathering the whole team at a clear shelter can save the last nine seconds.
+
 ## First solo pass · 16 minutes planned
 
 - **0–3** Open the vaulted stair and take the first student through the ballroom link, or carry a wounded passenger up from the amphitheatre. Different entrances give different views of the same siege.

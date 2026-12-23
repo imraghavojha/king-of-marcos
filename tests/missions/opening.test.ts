@@ -71,6 +71,7 @@ for (const [i, m] of missions.entries())
     for (const a of all) {
       const mark = 'spawn' in a ? a.spawn.at : 'blast' in a ? a.blast : 'at' in a ? a.at : undefined;
       if (typeof mark === 'string') area(mark);
+      if ('turnBoss' in a && typeof a.toward === 'string') area(a.toward);
       if ('goto' in a) edge(a.goto);
       if ('setProp' in a) assert.ok(props.has(a.setProp));
       if ('line' in a) assert.ok(a.speaker && a.line);
@@ -86,6 +87,21 @@ test('the first stone precedes the first soldier', () => {
     assert.equal(snapshot.soldiers.count, 0);
   }
   assert.ok(hit);
+});
+
+test('silencing the alarm exposes the belt early and a missed alarm still gives a rescue', () => {
+  for (const fast of [false, true]) {
+    const g = game(1);
+    begin(g, 'Silence the car alarm');
+    g.s.players[0].position = [...g.point('sedan')];
+    assert.equal(use(g, 'belt'), false);
+    if (fast) assert.ok(use(g, 'car/trapped'));
+    else g.s.time += 40 * 30;
+    g.runtime.advance();
+    assert.equal(g.runtime.id, 'Get him clear');
+    assert.equal(use(g, 'car/trapped'), false);
+    assert.ok(use(g, 'belt'));
+  }
 });
 
 test('a neighbour opens a faster evacuation and the decision survives a save', () => {
@@ -116,9 +132,11 @@ test('a wreck on the deck leads to the foot route', () => {
 test('aiming during supper breaks it without a shot', () => {
   const g = game(3);
   begin(g, 'Stay for supper');
+  assert.equal(g.s.weaponsLowered,true);
   g.s.kit[0].frame.buttons = Button.aim;
   const { events } = g.tick();
   assert.equal(g.runtime.id, 'Get past the guards');
+  assert.equal(g.s.weaponsLowered,false);
   assert.ok(!events.some((e) => e.type === 'shot'));
 });
 
@@ -126,11 +144,17 @@ test('the kitchen chain works only after the cases and with the boss under it', 
   const g = game(3);
   begin(g, 'Bury him under supplies');
   assert.equal(use(g, 'pullChain'), false);
-  assert.equal(use(g, 'cutBand'), true);
-  assert.equal(use(g, 'pullChain'), false);
+  assert.equal(use(g, 'cutBand'), false);
+  assert.equal(use(g, 'unbuckle'), false);
   const a = g.s.army.view,
     i = g.runtime.boss('quartermaster')!.id - 1;
-  [a.x[i], a.y[i], a.z[i]] = g.point('kitchen');
+  [a.x[i], a.y[i], a.z[i]] = g.point('spill');
+  assert.equal(use(g, 'cutBand'), true);
+  assert.equal(use(g, 'pullChain'), false);
+  assert.equal(use(g, 'rack/swing'), true);
+  assert.equal(use(g, 'shootLatch'), false);
+  assert.equal(use(g, 'pullChain'), false);
+  [a.x[i], a.y[i], a.z[i]] = g.point('beneath');
   assert.equal(use(g, 'pullChain'), true);
   g.runtime.advance();
   assert.equal(g.runtime.id, 'Pack the food');
@@ -201,6 +225,18 @@ test('the court opens on more than 300 soldiers, without an early mass attack', 
   assert.equal(g.runtime.remaining('column'), 0);
 });
 
+test('either gate release opens the path immediately and excludes the other release', () => {
+  for (const id of ['gateLatch', 'gate/burst']) {
+    const g = game(1);
+    begin(g, 'Open the pool gate');
+    assert.ok(use(g, id));
+    assert.equal(use(g, id === 'gateLatch' ? 'gate/burst' : 'gateLatch'), false);
+    g.s.players[0].position = [...g.point('gateIn')];
+    g.runtime.advance();
+    assert.equal(g.runtime.id, 'Draw them off');
+  }
+});
+
 test('the 60-file front has two reserve ranks and breaks on impact', () => {
   const g = game(2);
   begin(g, 'Take the pickup');
@@ -240,6 +276,26 @@ test('the Champion keeps one identity through four passes and a dismount', () =>
     assert.equal(g.runtime.boss('champion')?.id, first.id);
   }
   assert.equal(g.runtime.boss('champion')?.role, 'foot');
+});
+
+test('the Champion rides toward the oncoming truck and dismounts in place', () => {
+  const g = game(4);
+  const a = g.s.army;
+  for (const [leg, target] of [
+    ['Ride the lists', 'truck'],
+    ['Turn for the second pass', 'lane'],
+    ['Take his pennant', 'truck'],
+    ['Break the final lance', 'lane'],
+  ]) {
+    begin(g, leg);
+    const i = g.runtime.boss('champion')!.id - 1;
+    assert.equal(a.orders[i], 2);
+    assert.ok(Math.hypot(a.turnX[i] - g.point(target)[0], a.turnZ[i] - g.point(target)[2]) < 0.01);
+  }
+  const i = g.runtime.boss('champion')!.id - 1;
+  const before = [a.view.x[i], a.view.z[i]];
+  begin(g, 'Open the horse line');
+  assert.deepEqual([a.view.x[i], a.view.z[i]], before);
 });
 
 test('a hard wake breaks the patrol stealth route and the boat remains usable', () => {
@@ -327,4 +383,36 @@ test('the outer gap and inner shutters both lead to the breaker room', () => {
     g.runtime.advance();
     assert.equal(g.runtime.id, 'Reach the electrical room');
   }
+});
+
+test('the propeller cannot foul outside the drifting zone or strand a drifting crew', () => {
+  const g = game(5),
+    boat = g.s.vehicles[0],
+    p = g.s.players[0];
+  begin(g, 'Coast into the fog');
+  p.vehicle = boat.id;
+  p.position = [...g.point('thread')];
+  g.s.time += 35 * 30;
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Coast into the fog');
+  assert.ok(!boat.throttleLocked);
+  p.position = [...g.point('drift')];
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Clear the propeller');
+  assert.ok(boat.throttleLocked);
+  p.position[0] += 10;
+  g.s.time += 39 * 30;
+  g.runtime.advance();
+  assert.equal(g.runtime.id, 'Prime the motor');
+  g.s.time += 24 * 30;
+  g.runtime.advance();
+  assert.equal(boat.throttleLocked, false);
+});
+
+test('the cook and the staged supper have no duplicate combat Quartermaster', () => {
+  const g = game(3);
+  begin(g, 'Stay for supper');
+  assert.equal(g.runtime.boss('quartermaster'), undefined);
+  begin(g, 'Bury him under supplies');
+  assert.ok(g.runtime.boss('quartermaster'));
 });

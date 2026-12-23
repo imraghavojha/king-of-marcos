@@ -1,5 +1,6 @@
 import type { PlayerState, Vec3, VehicleId } from '../shared/types.ts';
-import { handling, integrateVehicle } from '../shared/vehicle.ts';
+import { freePosition } from '../shared/movement.ts';
+import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist } from './state.ts';
 import type { Game } from './index.ts';
@@ -21,6 +22,33 @@ export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: st
     health: handling[kind].hp,
     occupants: [],
   });
+  clearFootprint(g, g.s.vehicles[g.s.vehicles.length - 1]);
+}
+
+// Spawn and dismount can make a previously open footprint solid beneath
+// an idle soldier. A stationary actor has no blocked movement to trigger recovery.
+function clearFootprint(g: Game, v: Game['s']['vehicles'][number]) {
+  if (v.kind === 'glassBoat' || v.occupants.length) return;
+  const a = g.s.army,
+    b = a.view;
+  for (let i = 0; i < b.count; i++) {
+    if (
+      !a.hp[i] ||
+      a.deck[i] ||
+      b.y[i] + 1.66 <= v.position[1] ||
+      b.y[i] >= v.position[1] + vehicleHeight[v.kind] ||
+      !withinVehicle(v, b.x[i], b.z[i], 0.28)
+    )
+      continue;
+    const spot: Vec3 = [b.x[i], b.y[i], b.z[i]];
+    if (freePosition(g.world, spot, 0.28, 1.66)) {
+      b.x[i] = spot[0];
+      b.y[i] = spot[1];
+      b.z[i] = spot[2];
+      a.paths.delete(i);
+      a.detour[i] = a.climb[i] = 0;
+    }
+  }
 }
 export function enter(g: Game, p: PlayerState) {
   if (p.vehicle !== null || !p.health) return;
@@ -31,7 +59,8 @@ export function enter(g: Game, p: PlayerState) {
     if (
       v.health > 0 &&
       v.occupants.length < h.seats &&
-      d < (h.width + 2.1) ** 2 &&
+      (d < (h.width + 2.1) ** 2 ||
+        (Math.abs(p.position[1] - v.position[1]) < 1.55 && withinVehicle(v, p.position[0], p.position[2], 1.6))) &&
       d < best &&
       !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], v.position[0], v.position[1] + 1, v.position[2])
     ) {
@@ -41,6 +70,13 @@ export function enter(g: Game, p: PlayerState) {
   }
   if (p.vehicle !== null) {
     g.s.vehicles[p.vehicle].occupants.push(p.id);
+    // A vault target is in world space. It cannot survive boarding or the
+    // last step of a climb would snap a departing passenger back across town.
+    if (p.motion) {
+      p.motion.action = '';
+      p.motion.ticks = p.motion.grace = p.motion.buffered = 0;
+      p.motion.leavingLadder = false;
+    }
     p.stance = 'driving';
     delete p.deck;
     p.swimming = false;
@@ -52,6 +88,7 @@ export function exit(g: Game, p: PlayerState) {
     h = handling[v.kind];
   const index = v.occupants.indexOf(p.id);
   if (index >= 0) v.occupants.splice(index, 1);
+  clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
     p.position = [v.position[0], v.position[1] + 0.45, v.position[2]];
     p.deck = v.id;
@@ -124,7 +161,7 @@ export function drive(g: Game) {
           fore = (h.length + 0.15) * Math.sign(v.speed) - 0.25 * load;
         const tx = p[0] + dx * fore - dz * side,
           tz = p[2] + dz * fore + dx * side;
-        if (!a.dragTime[i]-- || Math.abs(v.speed) < 2 || W.blocked(tx, p[1], tz, 0.24, 0.6)) {
+        if (!a.dragTime[i]-- || Math.abs(v.speed) < 2 || W.blocked(tx, p[1], tz, 0.24, 0.6, true)) {
           a.drag[i] = a.dragTime[i] = 0;
           a.pile[i] = 90;
           continue;
@@ -188,5 +225,23 @@ export function drive(g: Game) {
       rider.position[1] = p[1] + 0.15;
       for (let k = 0; k < 3; k++) rider.velocity[k] = v.velocity[k];
     }
+  }
+}
+
+export function parkedFootprints(g: Game) {
+  for (const p of g.s.players) {
+    const list = p.parked;
+    let n = 0;
+    if (p.vehicle === null)
+      for (const v of g.s.vehicles) {
+        if (v.kind === 'glassBoat' || v.occupants.length || dist(p.position, v.position) > 144) continue;
+        const bodies = (p.parked ??= []);
+        const box = (bodies[n] ??= { kind: v.kind, position: v.position, rotation: v.rotation });
+        box.kind = v.kind;
+        box.position = v.position;
+        box.rotation = v.rotation;
+        n++;
+      }
+    if (list) list.length = n;
   }
 }

@@ -38,7 +38,7 @@ export class Canopy {
     this.reset();
     const me = ctx.local,
       id = me?.state.vehicle ?? me?.state.deck;
-    if (id == null || !me || me.pitch > -0.45) return;
+    if (id == null || !me || me.pitch > -0.06) return;
     const boat = vehicles.cars.get(id);
     if (boat?.kind !== 'glassBoat') return;
     const group = ctx.scene.getObjectByName('Vehicles');

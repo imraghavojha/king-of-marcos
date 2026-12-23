@@ -33,6 +33,12 @@ export const areas = {
   counter: mark(0.6, -1.42),
   stack: mark(-3.5, -1.4, 1, 1.55),
   band: mark(-2.6, -1.6, 1, 0.74),
+  // The stack tips into the aisle, across the path from the front door.
+  spill: mark(-1.38,-1.67,2.15),
+  bait: mark(-1.46,-1.5,0.6),
+  hoist: mark(-4.95,5.75,1.1,1.04),
+  beneath: mark(1.18,5.18,2.55),
+  barricade: mark(1.05,0.9,1.1),
   pass: mark(0, 2),
   ice: mark(-4.95, 5.9, 1.2, 0.8),
   cooler: mark(-4.95, 7.65, 1.1),

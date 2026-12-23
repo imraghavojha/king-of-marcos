@@ -1,6 +1,8 @@
+import { finaleKit } from './missions/finale-kit.ts';
 import { Part, brass, red, steel, tar, wood, oak, paper, blue, yellow } from './kit.ts';
 const sides = [-1, 1];
 export const supplies = {
+  ...finaleKit,
   glove(p: Part) {
     p.box(wood, [0, 0, 0], [0.123, 0.16, 0.06], undefined, 0.027);
     p.box(steel, [0, -0.068, 0], [0.138, 0.07, 0.068], undefined, 0.017);

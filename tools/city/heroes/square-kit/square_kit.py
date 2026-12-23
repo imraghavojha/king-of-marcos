@@ -130,8 +130,9 @@ class Square:
         self.info = json.loads((self.folder / "hero.json").read_text())
         self.footprints = [[tuple(p) for p in ring] for ring in self.info["footprints"]]
         self.objects = {}
-        self.lights, self.bulbs, self.places, self.routes = [], [], [], []
+        self.lights, self.bulbs, self.places, self.routes, self.panes = [], [], [], [], []
         self.fonts, self.glyphs, self.n, self.power, self.flats, self.set = {}, {}, 0, "shops", [], None
+        self.keep, self.furn = [], {}
         self.oy = self.info["origin"][1]
 
     # ---- basics
@@ -171,6 +172,8 @@ class Square:
 
     def light(self, x, y, z, color="#ffb46b", candela=120, radius=7, circuit=None, owner=None, **more):
         c = int(color[1:], 16)
+        if (circuit or self.power) in ("shops", "courthouse"):
+            candela *= 2.5               # brings rooms to about 400 lux once the light has bounced
         self.lights.append({"position": self.world(x, y, z), "color": c, "candela": candela, "radius": radius,
                             "circuit": circuit or self.power, "panel": owner.name if owner else None, **more})
 
@@ -536,15 +539,33 @@ class Square:
         floor = self.under(x, y, z)
         flag = {"inside": 1} if inside else {}
         if not size:
-            return self.add(m, name, floor, **flag)
+            o = self.add(m, name, floor, **flag); self.furn[o.name] = (x, y, x, y, min((p[2] for p in m.v), default=z), z)
+            return o
         w, d, h = size
         across = d > w                     # panels run along their longest side
         rot = turn + (math.pi / 2 if across else 0)
         mid = Vector((x, y, z + h / 2))
         back = (Matrix.Translation(mid) @ Matrix.Rotation(rot, 4, "Z")).inverted()
         m.v = [tuple(back @ Vector(p)) for p in m.v]
-        return self.add(m, self.uid(name), loc=mid, rot=(0, 0, rot), panel=sort, build=build, storey=floor["storey"] if storey is None else storey,
-                        size=[max(w, d), h, min(w, d)], **flag)
+        o = self.add(m, self.uid(name), loc=mid, rot=(0, 0, rot), panel=sort, build=build, storey=floor["storey"] if storey is None else storey,
+                     size=[max(w, d), h, min(w, d)], **flag)
+        a, b = (w * abs(math.cos(turn)) + d * abs(math.sin(turn))) / 2, (w * abs(math.sin(turn)) + d * abs(math.cos(turn))) / 2
+        self.furn[o.name] = (x - a, y - b, x + a, y + b, z, z)
+        return o
+
+    def clear(self, x0, y0, x1, y1, z):
+        """Keeps furniture out of a doorway, a stair foot or a breach."""
+        self.keep.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), z))
+
+    def prune(self):
+        gone = []
+        for name, (a, b, c, d, low, z) in list(self.furn.items()):
+            if any(a < k[2] and c > k[0] and b < k[3] and d > k[1] and abs(z - k[4]) < 1.2 for k in self.keep):
+                gone.append((a, b, c, d, z)); self.objects.pop(name); self.furn.pop(name)
+        for name, (x, y, _, _, low, z) in list(self.furn.items()):        # and what stood on it
+            if low > z + .3 and any(a - .05 < x < c + .05 and b - .05 < y < d + .05 and abs(z - q) < .3 for a, b, c, d, q in gone):
+                self.objects.pop(name); self.furn.pop(name)
+        return len(gone)
 
     def stand(self, name, fn, x, y, /, turn=0.0, size=(0.4, 0.4, 1.0), build="woodPost", sort="partition", sink=0.0, **more):
         """The same outdoors: stands on the terrain and carries its foot down far enough to count as grounded."""
@@ -579,8 +600,15 @@ class Square:
         self.routes.append({"name": name, "points": [self.world(*p) for p in points]})
 
     def save(self):
+        cut = self.prune()
         n = glb.write(self.folder / "model.glb", list(self.objects.values()))
-        print(f"{self.folder.name}: {len(self.objects)} objects, {n} triangles")
+        if "--weigh" in sys.argv:
+            heavy = {}
+            for o in self.objects.values():
+                k = o.name.split(".")[0]; q = heavy.setdefault((k, bool(o.props.get("inside") or (o.parent and o.parent.props.get("inside")))), [0, 0]); q[0] += 1; q[1] += sum(len(f) - 2 for f in o.mesh.f)
+            for (k, i), (c, t) in sorted(heavy.items(), key=lambda q: -q[1][1])[:26]:
+                print(f"  {t:7d} {c:4d} x {k} {'inside' if i else 'near'}")
+        print(f"{self.folder.name}: {len(self.objects)} objects, {n} triangles, {cut} pieces kept out of doorways")
         dense = lambda v: json.dumps(v, separators=(",", ":")).replace("},{", "},\n{")
-        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + "}\n")
+        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + ',\n"panes":' + dense(self.panes) + "}\n")
         (self.folder / "places.json").write_text('{"places":' + dense(self.places) + ',\n"routes":' + dense(self.routes) + "}\n")

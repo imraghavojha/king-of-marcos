@@ -1,3 +1,5 @@
+import { spurs } from './places.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -13,6 +15,30 @@ export function convoy(o: Objective): Objective {
     update(c: MissionContext) {
       const g = host(c),
         sedan = g.s.vehicles[0];
+      // The courthouse trial is over. Its bolted traffic barrier is still
+      // in the shared tile. Clear only the wooden panels over the east lane,
+      // before the convoy arrives. Use geometry, never unstable tile ids.
+      if (c.tick === 1) {
+        const gaps = new Map<number, number[]>();
+        for (const j of g.world.around(-133, 678, 13)) {
+          const { b, id, panel } = g.world.boxes[j];
+          const [x, y, z] = panel.center;
+          if (
+            panel.kind !== 'partition' ||
+            panel.surface !== 'wood' ||
+            x < -137 ||
+            x > -129 ||
+            y < -28 ||
+            y > -24 ||
+            z < 669 ||
+            z > 689
+          )
+            continue;
+          if (!gaps.has(b)) gaps.set(b, []);
+          gaps.get(b)!.push(id);
+        }
+        for (const [collapse, panels] of gaps) c.act({ collapse, panels });
+      }
       const car = g.s.vehicles.find((v) => v.occupants.length && v.health);
       if (car && c.id === 'Cross Hopkins under fire') {
         if (c.inside('springboard') && car.speed > 10 && mark(c, 'road/jump')) {
@@ -48,8 +74,10 @@ export function convoy(o: Objective): Objective {
       if (car && (c.id === 'Run for the bus loop' || c.id === 'Carry the cold box')) {
         const medic = c.person('medic');
         if (medic) {
-          medic.mode = 'wait';
-          medic.position = [car.position[0], car.position[1] + 0.55, car.position[2]];
+          // The seated passenger is drawn by the vehicle stage. Leaving a
+          // following person here made him run on top of the moving car.
+          if (medic.mode === 'carry') c.act({ person: 'medic', mode: 'drop' });
+          g.s.people.splice(g.s.people.indexOf(medic), 1);
         }
         // One passenger can tend the hose (reload) while another shoots.
         // Solo drivers can feather the throttle to keep the steam down.
@@ -61,6 +89,19 @@ export function convoy(o: Objective): Objective {
         if (mem.heat > 450) car.speed = Math.min(car.speed, 12);
         if (cooling && mark(c, 'car/pump')) c.act({ signal: 'car/pump' });
       }
+      if (c.id === 'Open the trunk') {
+        const latch = g.s.props.find((p) => p.id === 'latch')!,
+          [u, , v] = g.point('handoff');
+        const delivery = g.s.vehicles.find((p) => p.health && Math.hypot(p.position[0] - u, p.position[2] - v) < 30);
+        if (delivery) {
+          const [x, y, z] = delivery.position,
+            [, q, , w] = delivery.rotation;
+          const yaw = 2 * Math.atan2(q, w);
+          latch.position = [x + 2.55 * Math.sin(yaw), y + 0.8, z + 2.55 * Math.cos(yaw)];
+        } else latch.position = g.point('latch');
+        if (g.s.objective) g.s.objective.target = latch.position;
+      }
+      cutAhead(c);
       // Each relay hunts only its stretch. Once the last car is well
       // clear, riders regroup instead of trying to cross town through walls.
       if (c.tick % 15 === 0) {
@@ -68,8 +109,13 @@ export function convoy(o: Objective): Objective {
           v = a.view;
         for (let i = 0; i < v.count; i++) {
           if (!a.hp[i] || v.engine[i] || a.wind[i]) continue;
+          const group = a.groups[a.group[i]];
+          if (spurs[group] && !c.counters['joined/' + group]) continue;
+          // A blocked scout holds his corner once the car is a block
+          // away. He can still rejoin if anyone doubles back past it.
+          const reach = a.jam[i] > 80 ? 34 : 135;
           const near = c.players.some(
-            (p) => p.health && (p.position[0] - v.x[i]) ** 2 + (p.position[2] - v.z[i]) ** 2 < 135 ** 2,
+            (p) => p.health && (p.position[0] - v.x[i]) ** 2 + (p.position[2] - v.z[i]) ** 2 < reach ** 2,
           );
           // A bad angle into a wall should make the pack wheel around.
           if (a.jam[i] > 45 && !a.panic[i]) a.panic[i] = 42;
@@ -88,7 +134,7 @@ export function convoy(o: Objective): Objective {
       if (c.players.some((p) => p.health && p.markedTicks)) {
         if (c.id === 'Reach the Square' && mark(c, 'relay/square')) {
           c.act({ signal: 'hunt/whistle' });
-          c.act({ spawn: { at: 'eastGate', unit: 'cavalry', count: 2, fixed: true } });
+          c.act({ spawn: { at: 'relay', unit: 'cavalry', count: c.players.length > 1 ? 2 : 1, fixed: true } });
         }
         if (c.id === 'Run for the bus loop' && mark(c, 'relay/loop')) {
           c.act({ signal: 'hunt/whistle' });
@@ -115,4 +161,52 @@ export function convoy(o: Objective): Objective {
       o.update?.(c);
     },
   };
+}
+
+// Run the interception on the actual soldier, not a second visual horse.
+// The route is finite. Contact, injury, an obstruction or a dismount
+// immediately hands the rider back to normal combat and collision.
+function cutAhead(c: MissionContext) {
+  const g = host(c),
+    a = g.s.army,
+    v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    const group = a.groups[a.group[i]];
+    const route = spurs[group];
+    if (!route || !a.hp[i] || c.counters['joined/' + group]) continue;
+    const key = 'spur/' + group;
+    const leg = c.counters[key] ?? 1;
+    const target = route[leg];
+    const x = v.x[i],
+      z = v.z[i],
+      y = v.y[i];
+    const gap = Math.min(
+      ...c.players.filter((p) => p.health).map((p) => Math.hypot(x - p.position[0], z - p.position[2])),
+    );
+    if (!c.counters[key] && gap > 93 && a.hp[i] === a.max[i]) continue;
+    c.counters[key] = leg;
+    if (target && gap > 16 && a.hp[i] === a.max[i] && v.flags[i] & 8) {
+      const dx = target[0] - x,
+        dz = target[2] - z,
+        d = Math.hypot(dx, dz);
+      if (d < 0.6) {
+        c.counters[key] = leg + 1;
+        continue;
+      }
+      const u = x + (dx * 0.39) / d,
+        w = z + (dz * 0.39) / d,
+        h = g.world.groundHeight(u, w, y + 0.42);
+      if (Math.abs(h - y) < 0.55 && !g.world.blocked(u, h, w, 0.42, 2.15)) {
+        v.x[i] = u;
+        v.z[i] = w;
+        v.y[i] = h;
+        v.yaw[i] = Math.atan2(-dx, -dz);
+        v.anim[i] = anim.mountedCharge;
+        v.phase[i] = (c.tick % 19) / 19;
+        continue;
+      }
+    }
+    c.counters['joined/' + group] = 1;
+    pose(g, i, 'join');
+  }
 }

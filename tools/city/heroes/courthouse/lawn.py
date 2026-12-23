@@ -9,10 +9,10 @@ def free(x, y, r=1.6):
 
 
 BLACKIRON = "paint#1f2b28"
-for i, (x, y) in enumerate(((-3.4, -23.0), (3.0, -33.6), (-3.6, -40.0), (-30, -9.6), (29.6, -8.8), (17.2, -4.6), (-18.6, -4.6), (-2.6, 21.0), (22.0, 9.0), (-25.0, 8.0), (-34, -36.4), (36.4, -36.4), (36.0, 24.8), (-35.4, 27.0))):
+for i, (x, y) in enumerate(((-3.4, -23.0), (3.0, -33.6), (-3.6, -40.0), (-30, -9.6), (29.6, -8.8), (17.2, -4.6), (-18.6, -4.6), (4.9, 17.6), (22.0, 9.0), (-25.0, 8.0), (-34, -36.4), (36.4, -36.4), (36.0, 24.8), (-35.4, 27.0))):
     o = g.stand("lamppost", F.lamp_post, *free(x, y), 0, (.3, .3, 3.5), "steelColumn", "column", h=3.5)
     g.lamp(x, y, g.ground(x, y) + 3.52, "acorn", "#ffe9c8", 1500, 16, .19, "street", o)
-for x, y, t in ((2.0, -36.8, pi / 2), (-2.9, -34.0, -pi / 2), (-2.9, -37.4, -pi / 2), (-14.0, -15.6, pi), (12.8, -15.2, pi), (-22.0, -5.0, 0), (21.6, -5.0, 0), (-9.0, 21.0, pi), (8.6, 20.8, pi), (19.0, 12.4, .8)):
+for x, y, t in ((2.0, -36.8, pi / 2), (-2.9, -34.0, -pi / 2), (-2.9, -37.4, -pi / 2), (-14.0, -15.6, pi), (12.8, -15.2, pi), (-22.0, -5.0, 0), (21.6, -5.0, 0), (-14.4, 19.4, pi), (12.4, 18.6, pi), (19.0, 12.4, .8)):
     g.stand("bench", F.bench, *free(x, y), t, (1.8, .55, .95))
 for x, y, t, w in ((-13.2, -12.75, 0, 4.6), (12.4, -12.75, 0, 4.6), (-7.8, -14.4, 0, 2.8), (7.3, -14.4, 0, 2.8), (17.0, 3.0, pi / 2, 4.0), (17.0, -9.0, pi / 2, 4.0), (6.6, 15.7, 0, 3.0), (-7.4, 15.7, 0, 3.0)):
     g.stand("bed", F.planter, x, y, t, (w, .7, .4), "limestone", w=w, d=.7, h=.32, mat="ledgestone#b7ad98")
@@ -90,7 +90,6 @@ for i, x in enumerate((AX - 3.95, AX + 3.95)):
     banner(f"bannerN{i}", x, 15.95, 10.6, 5.6, 1.7, 0, f"nshaft{0 if i == 0 else 3}_2")
 
 g.set = "trial"
-SX, SY, SZ = AX, -27.4, g.ground(AX, -27.4) + 1.15          # the scaffold stands on the path below the steps
 
 
 def platform(name, x0, y0, x1, y1, z, mat=TIMBER):
@@ -98,7 +97,7 @@ def platform(name, x0, y0, x1, y1, z, mat=TIMBER):
     n = max(1, round((x1 - x0) / 2.4))
     for i in range(n):
         a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-        lo = min(g.ground(x, y) for x in (a, b) for y in (y0, y1)); m = M(); w, d, t = (b - a) / 2, (y1 - y0) / 2, (z - lo + .25) / 2
+        lo = min(.7, *(g.ground(x, y) for x in (a, b) for y in (y0, y1))); m = M(); w, d, t = (b - a) / 2, (y1 - y0) / 2, (z - lo + .25) / 2
         k = round((y1 - y0) / .22)
         for j in range(k):
             p, q = -d + 2 * d * j / k, -d + 2 * d * (j + 1) / k; m.box((-w, p + .006, t - .05), (w, q - .006, t), mat)
@@ -110,45 +109,66 @@ def platform(name, x0, y0, x1, y1, z, mat=TIMBER):
         g.flat_at(a, y0, b, y1, z, g.add(m, f"{name}{i}", loc=((a + b) / 2, (y0 + y1) / 2, z - t), panel="floor", build="woodFloor", storey=0, size=[b - a, y1 - y0, 2 * t]))
 
 
-platform("scaffold", SX - 4.2, SY - 2.6, SX + 4.2, SY + 2.6, SZ)
-for s in (-1, 1):
-    g.stairs(f"scaffoldStep{s}", SX + s * 6.0, SY, -s * -pi / 2 if s < 0 else pi / 2, 1.6, g.ground(SX + s * 6.0, SY), SZ, 0, run=1.8, tread=TIMBER, side=TIMBER, solid=True)
-# The dock: a railed pen for the accused, the reader's desk, the empty posts.
-dz = SZ
-for a, b in (((SX - .8, SY - 1.9), (SX + .8, SY - 1.9)), ((SX - .8, SY - 1.9), (SX - .8, SY - .4)), ((SX + .8, SY - .4), (SX + .8, SY - 1.9))):
+# The court sits before the north door, where the roofs of the north side look down on it. Mission 10 places its judge at
+# (-2.0, 21.5) and its witness at (-4.5, 24.9); both stand on this low stage.
+CX0, CX1, CY0, CY1 = -7.2, 3.4, 19.0, 26.1
+SZ = max(g.ground(x, y) for x in (CX0, -2, CX1) for y in (CY0, 22, CY1)) + .06
+platform("scaffold", CX0, CY0, CX1, CY1, SZ)
+g.floor("scaffoldEdgeE", CX1, CY0, CX1 + .7, CY1, SZ - .28, "woodFloor", TIMBER, TIMBER, SZ - .28 - .45, 0)
+g.floor("scaffoldEdgeS", CX0, CY0 - .7, CX1, CY0, SZ - .24, "woodFloor", TIMBER, TIMBER, SZ - .24 - .45, 0)
+
+
+def fence(name, a, b, z, h=1.1):
     m = M(); L = math.hypot(b[0] - a[0], b[1] - a[1]) / 2
-    for z in (-.2, .1, .45):
-        m.box((-L, -.03, z), (L, .03, z + .09), TIMBER)
+    for q in (-.2, .1, .45):
+        m.box((-L, -.03, q), (L, .03, q + .09), TIMBER)
     for x in (-L, 0, L):
-        m.box((x - .05, -.05, -.55), (x + .05, .05, .6), TIMBER)
-    g.add(m, f"dock{a[0]:.1f}{b[1]:.1f}", loc=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dz + .55), rot=(0, 0, math.atan2(b[1] - a[1], b[0] - a[0])), panel="rail", build="woodPost", storey=0, size=[2 * L, 1.1, .1], supports=g.under(SX, SY, SZ).name)
-g.put("lectern", lambda m: m.box((-.3, -.22, 0), (.3, .22, 1.05), F.DARK).poly([(-.36, -.28, 1.05), (.36, -.28, 1.05), (.36, .28, 1.22), (-.36, .28, 1.22)], F.DARK), SX - 2.8, SY + .4, SZ, pi, (.6, .45, 1.1), 0, inside=False)
-for s in (-1, 1):
-    x = SX + s * 3.9
-    m = M(); m.box((-.09, -.09, -1.6), (.09, .09, 1.6), TIMBER); m.box((-.9 if s > 0 else -.05, -.06, 1.3), (.05 if s > 0 else .9, .06, 1.45), TIMBER)
-    g.add(m, f"post{s}", loc=(x, SY - 2.3, SZ + 1.6), panel="column", build="woodPost", storey=0, size=[.2, 3.2, .2], supports=g.under(x, SY - 2.2, SZ).name)
-    banner(f"scaffoldBanner{s}", x - s * .45, SY - 2.42, SZ + 2.95, 1.9, .7, pi, f"post{s}")
-# The judges' table at the head of the steps, under the portico.
-g.put("judges", F.table, AX, -16.2, F0 - .02, 0, (3.4, .9, .8), 0, inside=False, w=3.4, d=.9, h=.8, post=False, top=F.DARK, leg=F.DARK)
-g.put("judgecloth", lambda m: m.box((-1.75, .4, .12), (1.75, .47, .82), CLOTH).box((-1.75, -.47, .8), (1.75, .47, .83), CLOTH), AX, -16.2, F0 - .02, pi, inside=False)
-for x in (-1.1, 0, 1.1):
-    g.put("judgeseat", F.sofa if x == 0 else F.chair, AX + x, -15.1 if x else -15.0, F0 - .02, pi, inside=False, **({"w": .95, "mat": "paint#7a2320"} if x == 0 else {}))
+        m.box((x - .05, -.05, -h / 2), (x + .05, .05, h / 2 + .05), TIMBER)
+    return g.add(m, name, loc=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + h / 2), rot=(0, 0, math.atan2(b[1] - a[1], b[0] - a[0])), panel="rail", build="woodPost", storey=0, size=[2 * L, h, .1], supports=g.under((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z).name)
+
+
+# The dock: rails on the street side and at both ends, open towards the judge.
+fence("dockN", (-6.2, 26.0), (-2.8, 26.0), SZ); fence("dockW", (-6.2, 23.8), (-6.2, 26.0), SZ); fence("dockE", (-2.8, 26.0), (-2.8, 24.6), SZ)
+g.put("lectern", lambda m: m.box((-.3, -.22, 0), (.3, .22, 1.05), F.DARK).poly([(-.36, -.28, 1.05), (.36, -.28, 1.05), (.36, .28, 1.22), (-.36, .28, 1.22)], F.DARK), 1.6, 22.4, SZ, pi / 2, (.6, .45, 1.1), 0, inside=False)
+for x in (-5.4, -3.9):
+    g.put("clerkseat", F.sofa if x < -5 else F.chair, x, 20.2, SZ, 0, inside=False, **({"w": .95, "mat": "paint#7a2320"} if x < -5 else {}))
+g.put("ledgers", F.crate, 2.4, 20.4, SZ, .3, (.6, .45, .4), 0, inside=False); g.put("ledgers2", lambda m: F.goods(m, "books", .6, -.2, .1, .4, .3), 2.4, 20.4, SZ, .3, inside=False)
+posts_ = [(-6.9, 4.6), (-3.1, 4.6), (1.5, 4.6), (3.1, 4.6)]
+for i, (x, h) in enumerate(posts_):
+    m = M(); m.box((-.09, -.09, -h / 2), (.09, .09, h / 2), TIMBER)
+    g.add(m, f"post{i}", loc=(x, 19.2, SZ + h / 2), panel="column", build="woodPost", storey=0, size=[.2, h, .2], supports=g.under(x, 19.3, SZ).name)
+for i, (a, b) in enumerate(((0, 1), (2, 3))):               # two hung frames leave the courthouse door open between them
+    x0, x1 = posts_[a][0], posts_[b][0]; m = M(); m.box((-(x1 - x0) / 2 - .3, -.07, -.09), ((x1 - x0) / 2 + .3, .07, .09), TIMBER)
+    g.add(m, f"beam{i}", loc=((x0 + x1) / 2, 19.2, SZ + 4.55), panel="rail", build="woodPost", storey=1, size=[x1 - x0 + .6, .18, .14], supports=f"post{a},post{b}")
+    for k in range(3 if i == 0 else 1):
+        n = 3 if i == 0 else 1; banner(f"courtBanner{i}{k}", x0 + (x1 - x0) * (k + .5) / n, 19.34, SZ + 4.4, 2.0, .95, 0, f"post{a},post{b}")
+g.set = "awning"                                             # hangs over the dock; mission 10 drops it on the guards
+for i, (x, y) in enumerate(((-6.9, 22.9), (.2, 22.9), (-6.9, 26.4), (.2, 26.4))):
+    h = SZ + (3.7 if y < 24 else 3.2) - g.ground(x, y); g.stand("awningpole", lambda m, h: m.tube([(0, 0, 0), (0, 0, h)], .055, TIMBER, 7), x, y, 0, (.14, .14, h), "woodPost", "column", h=h)
+pole = [n for n in g.objects if n.startswith("awningpole")][-4:]
+for i in range(4):
+    a, b = -7.1 + 7.5 * i / 4, -7.1 + 7.5 * (i + 1) / 4; ys = [22.6, 23.9, 25.2, 26.7]; zs = [SZ + 3.78, SZ + 3.44, SZ + 3.24, SZ + 3.14]; m = M()
+    for k in range(2):
+        p, q = a + (b - a) * k / 2, a + (b - a) * (k + 1) / 2; c = CLOTH if k else PALE
+        rows = [[(p, y, z), (q, y, z)] for y, z in zip(ys, zs)] + [[(p, 26.72, zs[-1] - .3), (q, 26.72, zs[-1] - .3)]]
+        for r0_, r1_ in zip(rows, rows[1:]):
+            f = [r0_[0], r0_[1], r1_[1], r1_[0]]; m.poly(f, c).poly(f[::-1], c)
+    g.slope(f"awning{i}", [(a, 22.6, zs[0]), (b, 22.6, zs[0]), (b, 26.7, zs[-1]), (a, 26.7, zs[-1])], "drywall", mesh=m, storey=1, thickness=.06, supports=",".join(pole), health=40)
+g.set = "trial"
 # Tiers of looted chairs either side of the walk, facing the scaffold.
 SEATS = [lambda m: F.chair(m), lambda m: F.chair(m, F.DARK, "paint#7a2a26"), lambda m: F.stool(m, .5), lambda m: F.chair(m, F.STEEL, "paint#2f4a5f"), lambda m: F.chair(m, "paint#d9d2c0"), lambda m: F.sofa(m, .95, "canvas#56624a")]
-for s in (-1, 1):
-    base = max(g.ground(SX + s * 11, y) for y in (-35, -30, -24)) + .12
+for s, xs in ((-1, -9.3), (1, 5.4)):
+    base = max(g.ground(xs + s * 2, y) for y in (20.8, 23, 25.8)) + .1
     for r in range(4):
-        x0, x1 = sorted((SX + s * (7.7 + 1.0 * r), SX + s * (8.7 + 1.0 * r)))
-        for part_, (y0, y1) in enumerate(((-33.4, -29.2), (-29.2, -25.0))):
-            if s < 0 and x0 < -11.5 and y1 > -26:
-                y1 = -26.4
+        x0, x1 = sorted((xs + s * 1.0 * r, xs + s * 1.0 * (r + 1)))
+        for part_, (y0, y1) in enumerate(((20.6, 23.3), (23.3, 26.0))):
             platform(f"tier{s}{r}{part_}", x0, y0, x1, y1, base + .34 * r)
-            for i in range(5):
+            for i in range(4):
                 if F.rng.random() < .12:
                     continue
-                g.put("seat", SEATS[F.rng.randrange(6)], (x0 + x1) / 2, y0 + .5 + (y1 - y0 - 1) * i / 4, base + .34 * r, s * pi / 2 + F.rng.uniform(-.2, .2), inside=False)
+                g.put("seat", SEATS[F.rng.randrange(6)], (x0 + x1) / 2, y0 + .4 + (y1 - y0 - .8) * i / 3, base + .34 * r, s * pi / 2 + F.rng.uniform(-.2, .2), inside=False)
 g.set = "braziers"
-FIRES = [(-3.6, -21.6), (2.8, -21.6), (-6.6, -23.6), (5.8, -23.6), (-7.0, 18.8), (6.0, 18.8), (24.0, -2.0), (-24.4, -2.2), (52.5, 30.5), (-52.0, 31.0), (51.5, -47.5), (-50.8, -46.5)]
+FIRES = [(-3.6, -21.6), (2.8, -21.6), (-6.6, -23.6), (5.8, -23.6), (-7.9, 19.6), (4.6, 20.0), (24.0, -2.0), (-24.4, -2.2), (52.5, 30.5), (-52.0, 31.0), (51.5, -47.5), (-50.8, -46.5)]
 for i, (x, y) in enumerate(FIRES):
     o = g.stand("brazier", F.brazier, x, y, 0, (.6, .6, .95), "metalSheet"); g.lamp(x, y, g.ground(x, y) + 1.12, "flame", "#ff9a4a", 260, 11, .24, "fire", o)
 g.set = "market"
@@ -173,6 +193,6 @@ for corner, pts in (("north-west", [(-52, 31.6), (-52, 34.4), (-52, 39.6), (-52,
     gy = (pts[1][1] + pts[2][1]) / 2; g.place(f"Barricade gap {corner}", pts[0][0], gy, g.ground(pts[0][0], gy))
     g.stand("spears", F.spears, pts[0][0] - s * 2.4, pts[0][1] + 1.0, pi / 2, (1.4, .6, .9), "woodPost")
 g.set = None
-P("Trial scaffold", SX, SY + 1.4, SZ, "spot"); P("Dock", SX, SY - 1.1, SZ, "spot"); P("Judges", AX + 2.6, -15.9, F0, "spot"); P("Reader", SX - 2.8, SY + 1.2, SZ, "spot"); P("Foot of the steps", AX, -21.4, g.ground(AX, -21.4))
-P("Seats west", SX - 6.8, -30.4, g.ground(SX - 6.8, -30.4)); P("Seats east", SX + 6.8, -30.4, g.ground(SX + 6.8, -30.4)); P("South walk", AX, -38.6, g.ground(AX, -38.6)); P("East lawn", 24.6, -2.9, g.ground(24.6, -2.9)); P("West lawn", -25.0, -2.9, g.ground(-25, -2.9))
-R_("street to the dock", (AX, -39.5, g.ground(AX, -39.5)), (SX, SY - 4.6, g.ground(SX, SY - 4.6)), (SX + 6.5, SY - 3.2, g.ground(SX + 6.5, SY - 3.2)), (SX + 6.4, SY, g.ground(SX + 6.4, SY)), (SX + 3.9, SY, SZ), (SX + 3.2, SY + 1.5, SZ), (SX - 3.4, SY + 1.7, SZ), (SX - 3.9, SY, SZ), (SX - 6.6, SY, g.ground(SX - 6.6, SY)))
+P("Judge", -2.0, 21.5, SZ, "spot"); P("Dock", -4.5, 24.9, SZ, "spot"); P("Reader", .6, 22.4, SZ, "spot"); P("Awning, middle", -3.4, 24.6, SZ + 3.4, "mark"); P("Foot of the south steps", AX, -21.4, g.ground(AX, -21.4), "spot")
+P("Seats west", -8.4, 23.0, g.ground(-8.4, 23.0)); P("Seats east", 4.7, 23.0, g.ground(4.7, 23.0)); P("North walk", -.3, 28.4, g.ground(-.3, 28.4)); P("South walk", AX, -38.6, g.ground(AX, -38.6)); P("East lawn", 24.6, -2.9, g.ground(24.6, -2.9)); P("West lawn", -25.0, -2.9, g.ground(-25, -2.9))
+R_("street to the dock and in at the north door", (-.3, 30.0, g.ground(-.3, 30.0)), (-.3, 27.0, g.ground(-.3, 27.0)), (-.6, 24.0, SZ), (-4.4, 23.4, SZ), (-1.0, 21.0, SZ), (-1.0, 18.0, g.ground(-1.0, 18.0)), (AX, 15.4, F0), (AX, 12.8, F0), (-.1, 6.0, F0))

@@ -17,9 +17,9 @@ class Street:
 
     def block(self, x0, y0, x1, y1, z0, z1, material, top=None, kind="parapet", build="concrete", turn=0.0, name=None, set_=None, draw=None):
         """A solid lump standing on the ground, turned about its own middle."""
-        w, d, h = x1 - x0, y1 - y0, z1 - z0
-        p = self.kit.panel(name or self.name("block"), kind, build, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), turn, 0.0, (w, h, d), 0, set=set_)
-        m = p.mesh()
+        w, d, h = x1 - x0, y1 - y0, z1 - z0; g = min(z0, 0.4)  # on high ground the panel reaches down into the hill
+        p = self.kit.panel(name or self.name("block"), kind, build, ((x0 + x1) / 2, (y0 + y1) / 2, (g + z1) / 2), turn, 0.0, (w, z1 - g, d), 0, set=set_)
+        m = p.mesh(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
         if draw: draw(m, w, d, h)
         else:
             m.box((-w / 2, -d / 2, -h / 2), (w / 2, d / 2, h / 2), material, "z-" + (" z+" if top else ""))
@@ -28,6 +28,7 @@ class Street:
 
     def pad(self, x0, y0, x1, y1, top, deep, over=CONCRETE, side=CONCRETE, turn=0.0, build="slab", set_=None, kind="floor", cut=4.0):
         """A paved level, `deep` thick, in panels."""
+        if top - deep > 0.5: deep = top - 0.4
         nx, ny = max(1, math.ceil((x1 - x0) / cut)), max(1, math.ceil((y1 - y0) / cut)); made = []
         cx, cy, c, s = (x0 + x1) / 2, (y0 + y1) / 2, math.cos(turn), math.sin(turn)
         for i in range(nx):
@@ -49,10 +50,14 @@ class Street:
         yaw, tilt, t = math.atan2(-d[1], -d[0]) - math.pi / 2, math.atan2(rise, run), 0.3
         nrm = (-d[0] * rise / long, -d[1] * rise / long, run / long); mid = tuple((foot[i] + head[i]) / 2 for i in range(3)); made = []
         cuts = max(1, math.ceil(width / 3.6)); h, g, w = rise / n, run / max(n - 1, 1), width / cuts
+        footing = None
+        if foot[2] - 0.3 > 0.4:  # the hill under it, so that it has something to stand on
+            top = foot[2] - 0.12; c = (foot[0] + d[0] * run / 2, foot[1] + d[1] * run / 2)
+            footing = self.kit.panel(self.name("footing"), "floor", "concrete", (*c, (top + 0.3) / 2), yaw, 0.0, (width, run, top - 0.3), 0, set=set_).name
         for k in range(cuts):
             off = -width / 2 + w * (k + 0.5)
             c = add(add(mid, (side[0] * off, side[1] * off, 0)), mul(nrm, -t / 2))
-            p = self.kit.panel(self.name("steps"), "stair", "concrete", c, yaw, tilt, (w, long, t), 0, set=set_)
+            p = self.kit.panel(self.name("steps"), "stair", "concrete", c, yaw, tilt, (w, long, t), 0, set=set_, supports=footing)
             m = p.mesh(); q = lambda s, o, z: p.local((foot[0] + d[0] * s + side[0] * o, foot[1] + d[1] * s + side[1] * o, z))
             axes = self.axes(p); vec = lambda a, b, e: tuple(sum((d[0] * a + side[0] * b, d[1] * a + side[1] * b, e)[i] * ax[i] for i in range(3)) for ax in axes)
             a, b = off - w / 2, off + w / 2
@@ -92,7 +97,7 @@ class Street:
     def sloped_wall(self, a, b, z0, za, zb, thick, material, cap=None, set_=None, build="concrete"):
         """A low wall whose top falls with the steps beside it."""
         l = math.dist(a, b); yaw = math.atan2(b[1] - a[1], b[0] - a[0]); top = max(za, zb)
-        p = self.kit.panel(self.name("cheek"), "parapet", build, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + (za + zb) / 2) / 2), yaw, 0.0, (l, (za + zb) / 2 - z0, thick), 0, set=set_)
+        p = self.kit.panel(self.name("cheek"), "parapet", build, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (min(z0, 0.4) + (za + zb) / 2) / 2), yaw, 0.0, (l, (za + zb) / 2 - min(z0, 0.4), thick), 0, set=set_)
         m = p.mesh((a[0], a[1], 0)); t = thick / 2
         for y in (-t, t): m.face([(0, y, z0), (l, y, z0), (l, y, zb), (0, y, za)], material, (0, y, 0))
         m.face([(0, -t, za), (l, -t, zb), (l, t, zb), (0, t, za)], cap or material, (0, 0, 1))
@@ -113,8 +118,9 @@ class Street:
     def pipe_rail(self, a, b, posts=1.6, high=0.92, square=False, picket=False, set_=None, solid=True):
         """A black iron rail from a to b, which may slope. `picket` fills it with upright bars."""
         l = math.dist(a[:2], b[:2]); yaw = math.atan2(b[1] - a[1], b[0] - a[0]); mid = tuple((a[i] + b[i]) / 2 for i in range(3))
-        p = self.kit.panel(self.name("rail"), "rail", "railing", (mid[0], mid[1], mid[2] + high / 2), yaw, 0.0, (l, high, 0.06), 0, set=set_)
-        m = p.mesh(); z = lambda s: a[2] + (b[2] - a[2]) * (s / l + 0.5) - mid[2] - high / 2
+        g = min(mid[2], 0.4)
+        p = self.kit.panel(self.name("rail"), "rail", "railing", (mid[0], mid[1], (g + mid[2] + high) / 2), yaw, 0.0, (l, mid[2] + high - g, 0.06), 0, set=set_)
+        m = p.mesh((mid[0], mid[1], mid[2] + high / 2)); z = lambda s: a[2] + (b[2] - a[2]) * (s / l + 0.5) - mid[2] - high / 2
         n = max(1, round(l / posts))
         for i in range(n + 1):
             s = -l / 2 + l * i / n
@@ -132,7 +138,7 @@ class Street:
 
     def lamp(self, x, y, z, heads=1, banner=0, base=0.0, turn=0.0, circuit="walk", set_=None):
         """The black fluted post with a caged lantern, 4.2 m, sometimes with a pair of maroon banners."""
-        p = self.kit.panel(self.name("lamp"), "column", "steelColumn", (x, y, z + base + 1.9), turn, 0.0, (0.22, 3.8, 0.22), 0, set=set_, supports=None)
+        p = self.kit.panel(self.name("lamp"), "column", "steelColumn", (x, y, (min(z + base, 0.4) + z + base + 3.8) / 2), turn, 0.0, (0.22, z + base + 3.8 - min(z + base, 0.4), 0.22), 0, set=set_)
         m = p.mesh((x, y, z + base))
         m.lathe([(0.21, -0.3), (0.21, 0.10), (0.17, 0.16), (0.15, 0.50), (0.17, 0.55), (0.10, 0.66), (0.075, 0.74), (0.06, 3.30), (0.09, 3.34), (0.05, 3.42)], (0, 0, 0), BLACK, 12)
         spots = [(0.0, 3.42)] if heads == 1 else [(-0.42, 3.42), (0.42, 3.42)]

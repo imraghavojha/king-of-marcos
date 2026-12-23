@@ -5,13 +5,17 @@ import random
 from lib import M, Vector, text
 from rooms import BLACK, CHROME, OAK, STEEL, TEAL, WALNUT, words
 
-DARK, DECKING, COPING = "paint#2c2b2b", "concrete#cfa88e@0.35", "ashlar#d9ccb4@0.3"
+DARK, DECKING, COPING = "paint#2c2b2b", "concrete#dcc0a6@0.3", "ashlar#d9ccb4@0.3"
 AQUA, WICKER, MULCH = "canvas#8fc3c4@0.15", "canvas#8d857b@0.3", "planks#4b3527@0.6"
-SAIL, SAILGREY, GREEN, HEDGE = "canvas#1fb5c4@0.1", "canvas#a8a199@0.2", "carpet#4a6436", "carpet#3f5630"
+SAIL, SAILGREY, GREEN, HEDGE = "canvas#33c3d2@0", "canvas#a8a199@0.2", "carpet#4a6436", "carpet#3f5630"
 
 
 def bush(m, x, y, z, r=0.5, c=HEDGE, n=7, seed=0, squash=0.85):
-    m.ball((x, y, z + r * 0.6), r, c, n, (1, 1, squash), 0.35, seed)
+    r2 = random.Random(seed)
+    m.ball((x, y, z + r * 0.55), r * 0.9, c, n, (1, 1, squash), 0.3, seed, True)
+    for k in range(4):  # Smaller mounds break up the outline
+        a = k * 1.7 + seed
+        m.ball((x + math.cos(a) * r * 0.55, y + math.sin(a) * r * 0.55, z + r * r2.uniform(0.6, 1.05)), r * r2.uniform(0.34, 0.5), (c, "carpet#5a7040")[k % 2], 5, (1, 1, 0.8), 0.4, seed + k, True)
 
 
 def hedge(m, a, b, z, w=0.7, h=0.8, seed=0):
@@ -34,7 +38,7 @@ def grass_tuft(m, x, y, z, seed=0, c="paint#b29a5e@0.2"):
 def myrtle(m, x, y, z, seed=0, s=1.0):
     """Crape myrtle as it stands in December: bare vase of trunks, a few rust leaves and seed heads."""
     r = random.Random(seed)
-    bark = "lumber#9b8671@0.2"
+    bark = "paint#94816c@0.4"
     for i in range(6):
         a = i * 1.05 + r.uniform(-.2, .2)
         p = (x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, z)
@@ -44,7 +48,9 @@ def myrtle(m, x, y, z, seed=0, s=1.0):
             b = a + r.uniform(-1, 1)
             e = (q[0] + math.cos(b) * r.uniform(.3, .9) * s, q[1] + math.sin(b) * r.uniform(.3, .9) * s, q[2] + r.uniform(.8, 1.7) * s)
             m.rod(q, e, 0.022 * s, bark, 4, 0.006, False)
-            m.ball(e, 0.24 * s, ("carpet#8a4a34", "carpet#9b6a3e", "carpet#6b5a3a")[(i + j) % 3], 5, (1, 1, 0.8), 0.6, i * 7 + j)
+            for k in range(3):
+                    f = (e[0] + r.uniform(-.3, .3) * s, e[1] + r.uniform(-.3, .3) * s, e[2] + r.uniform(-.35, .2) * s)
+                    m.ball(f, r.uniform(0.07, 0.12), ("carpet#6e4a34", "carpet#7d6040", "carpet#5c5238")[(i + j + k) % 3], 4, (1.2, 1.2, 0.6), 0.6, i * 7 + j + k)
 
 
 def sago(m, x, y, z, s=1.0):
@@ -65,8 +71,8 @@ def lounger(m):
     for s in (-1, 1):
         for y0, y1, z0, z1 in ((0.75, 1.95, 0.32, 0.3), (0.1, 0.75, 0.75, 0.32)):
             m.rod((s * 0.31, y0, z0), (s * 0.31, y1, z1), 0.028, WICKER, 5)
-        for y in (0.45, 1.6):
-            m.rod((s * 0.3, y, 0.32), (s * 0.3, y + 0.1, 0), 0.02, DARK, 5, caps=False)
+        for y in (0.85, 1.7):
+            m.rod((s * 0.3, y, 0.33), (s * 0.3, y + 0.1, 0), 0.02, DARK, 5, caps=False)
     m.solid([(-0.29, 0.74, 0.33), (0.29, 0.74, 0.33), (-0.29, 1.94, 0.31), (0.29, 1.94, 0.31), (-0.29, 0.74, 0.42), (0.29, 0.74, 0.42), (-0.29, 1.94, 0.39), (0.29, 1.94, 0.39)],
             [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], AQUA)
     m.solid([(-0.29, 0.08, 0.76), (0.29, 0.08, 0.76), (-0.29, 0.76, 0.33), (0.29, 0.76, 0.33), (-0.29, 0.12, 0.85), (0.29, 0.12, 0.85), (-0.29, 0.79, 0.42), (0.29, 0.79, 0.42)],
@@ -135,7 +141,7 @@ def umbrella(m, c=SAIL):
 
 
 def boulder(m, r=0.6, seed=0):
-    m.ball((0, 0, r * 0.34), r, "fieldstone#cbbfa6@0.5", 10, (1.35, 0.85, 0.62), 0.3, seed)
+    m.ball((0, 0, r * 0.34), r, "plaster#cfc3aa@0.45", 10, (1.35, 0.85, 0.62), 0.3, seed)
 
 
 def bin_(m):

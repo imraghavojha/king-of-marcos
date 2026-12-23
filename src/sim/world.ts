@@ -1,4 +1,5 @@
 import type { VehicleState } from '../shared/types.ts';
+import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
 import { Columns } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
@@ -13,6 +14,7 @@ export interface Effects {
   events: SimEvent[];
   random(): number;
   crush(p: Panel): void;
+  warnFall?(building: number, panels: number[], position: Vec3, seed: number): void;
 }
 interface Box {
   b: number;
@@ -44,6 +46,7 @@ export class World implements MovementWorld {
   private feet = new Map<number, number[]>();
   private offsets = new Map<number, number>();
   private queue: number[] = [];
+  private pending = new Set<number>();
   private navCache?: Float64Array;
   private navRevision = -1;
   /** Shared by all four fields. Reuse samples across moves, including at cell edges. */
@@ -60,7 +63,7 @@ export class World implements MovementWorld {
     if (cache[i] === key) return false;
     if (cache[i] === -key) return true;
     const ground = this.groundHeight(x, z, y + 0.5);
-    const closed = this.blocked(x, ground, z, edge ? 0.26 : 0.33, 1.74);
+    const closed = this.blocked(x, ground, z, edge ? 0.26 : 0.33, 1.74, true);
     cache[i] = closed ? -key : key;
     return closed;
   }
@@ -163,14 +166,26 @@ export class World implements MovementWorld {
     return this.ground?.waterLevel(x, z) ?? -Infinity;
   }
   ladder(x: number, y: number, z: number) {
+    return !!this.ladderAt(x, y, z);
+  }
+  ladderAt(x: number, y: number, z: number) {
     if (this.ladders)
       for (let i = 0; i < this.ladders.length; i++) {
         if (this.ladderState[i]) continue;
         const l = this.ladders[i];
         const f = l.foot;
-        if (y >= f[1] - 0.2 && y < f[1] + l.height && (x - f[0]) ** 2 + (z - f[2]) ** 2 < 0.36) return true;
+        if (y >= f[1] - 0.2 && y < f[1] + l.height && (x - f[0]) ** 2 + (z - f[2]) ** 2 < 0.36) return l;
       }
-    return false;
+    return undefined;
+  }
+  vehicleTop(x: number, z: number, limit: number) {
+    let h = -Infinity;
+    if (this.boats)
+      for (const v of this.boats) {
+        const top = v.position[1] + vehicleHeight[v.kind];
+        if (!v.occupants.length && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
+      }
+    return h;
   }
   underfoot(x: number, z: number) {
     return this.feet.get(Math.floor(x * 0.5) + 65536 * Math.floor(z * 0.5)) ?? empty;
@@ -277,7 +292,12 @@ export class World implements MovementWorld {
     }
     return interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
   }
-  blocked(x: number, y: number, z: number, r: number, h: number) {
+  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
+    if (!sceneryOnly && this.boats)
+      for (const v of this.boats) {
+        if (v.occupants.length || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
+        if (withinVehicle(v, x, z, r)) return true;
+      }
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
@@ -409,14 +429,54 @@ export class World implements MovementWorld {
     }
     return true;
   }
+  /** First panel in this building, or undefined for absent or empty footprints. */
+  panelBase(building: number) {
+    const base = this.offsets.get(building);
+    return base !== undefined && this.boxes[base]?.b === building ? base : undefined;
+  }
   collapse(fx: Effects, b: number, ids?: number[]) {
     const base = this.offsets.get(b);
     if (base === undefined) return;
     for (let i = base; i < this.boxes.length && this.boxes[i].b === b; i++)
       if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center);
   }
+  /** Stop a vertical fall at the first solid floor, stair or roof. */
+  sheltered(x: number, y: number, z: number, from: number) {
+    for (const i of this.underfoot(x, z)) {
+      const { panel: p, c, s, cp, sp } = this.boxes[i];
+      if (this.hp[i] <= 0 || !isFlat(p.kind) || cp < 0.1) continue;
+      const dx = x - p.center[0],
+        dz = z - p.center[2],
+        v = dx * s + dz * c;
+      const dy = (p.half[1] - v * sp) / cp,
+        top = p.center[1] + dy;
+      if (top > y + 0.25 && top < from && panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) return true;
+    }
+    return false;
+  }
+  restoreFalls(falls: readonly { building: number; panels: number[] }[]) {
+    this.pending.clear();
+    for (const fall of falls) {
+      const base = this.panelBase(fall.building);
+      if (base !== undefined) for (const id of fall.panels) this.pending.add(base + id);
+    }
+  }
+  settle(fx: Effects, building: number, panels: number[], seed: number) {
+    const base = this.panelBase(building);
+    if (base === undefined) return;
+    this.revision++;
+    // No panel falling in the same group can catch its neighbours.
+    for (const id of panels) {
+      const i = base + id;
+      this.pending.delete(i);
+      this.hp[i] = 0;
+      this.columns?.invalidate(this, i);
+    }
+    for (const id of panels) fx.crush(this.boxes[base + id].panel);
+    fx.events.push({ type: 'collapse', building, panels, seed });
+  }
   damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3) {
-    if (this.hp[i] <= 0 || (this.hp[i] -= amount) > 0) return false;
+    if (this.pending.has(i) || this.hp[i] <= 0 || (this.hp[i] -= amount) > 0) return false;
     this.hp[i] = 0;
     this.revision++;
     const box = this.boxes[i];
@@ -425,22 +485,28 @@ export class World implements MovementWorld {
     queue.length = 0;
     queue.push(i);
     const panels: number[] = [];
+    let mass = 0;
     for (let j = 0; j < queue.length; j++) {
       for (const above of this.boxes[queue[j]].above) {
-        if (this.hp[above] <= 0) continue;
+        if (this.hp[above] <= 0 || this.pending.has(above)) continue;
         const upper = this.boxes[above],
           links = upper.panel.supports;
         let live = 0;
-        for (const link of links) if (this.hp[upper.base + link] > 0) live++;
+        for (const link of links) if (this.hp[upper.base + link] > 0 && !this.pending.has(upper.base + link)) live++;
         if (live > 0 && live >= upper.panel.need * links.length - 1e-3) continue;
-        this.hp[above] = 0;
+        this.pending.add(above);
+        mass += upper.panel.mass;
         queue.push(above);
         panels.push(upper.id);
-        fx.crush(upper.panel);
       }
     }
-    if (this.columns) for (const changed of queue) this.columns.invalidate(this, changed);
-    if (panels.length) fx.events.push({ type: 'collapse', building: box.b, panels, seed: fx.random() });
+    this.columns?.invalidate(this, i);
+    if (panels.length) {
+      const seed = fx.random();
+      if ((panels.length >= 3 || mass >= 800) && fx.warnFall)
+        fx.warnFall(box.b, panels, this.boxes[queue[1]].panel.center, seed);
+      else this.settle(fx, box.b, panels, seed);
+    }
     return true;
   }
 }

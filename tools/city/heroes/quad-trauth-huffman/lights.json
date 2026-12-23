@@ -1,0 +1,37 @@
+{
+ "lights": [
+  {
+   "position": [
+    -336.58,
+    2.65,
+    139.37
+   ],
+   "color": "#ffdcae",
+   "candela": 420,
+   "radius": 12,
+   "circuit": "arch"
+  },
+  {
+   "position": [
+    -336.08,
+    2.65,
+    142.77
+   ],
+   "color": "#ffdcae",
+   "candela": 420,
+   "radius": 12,
+   "circuit": "arch"
+  },
+  {
+   "position": [
+    -335.58,
+    2.65,
+    146.16
+   ],
+   "color": "#ffdcae",
+   "candela": 420,
+   "radius": 12,
+   "circuit": "arch"
+  }
+ ]
+}

@@ -9,7 +9,17 @@ import mile from '../../content/missions/11-last-mile/index.ts';
 import library from '../../content/missions/12-quiet-floor/index.ts';
 import loop from '../../content/missions/13-bus-loop/index.ts';
 import quad, { officeHours } from '../../content/missions/14-office-hours/index.ts';
-import { batteries, fortifications } from '../../content/missions/14-office-hours/places.ts';
+import {
+  areas as siegeAreas,
+  batteries,
+  fortifications,
+  inTowPath,
+  clothAt,
+  inProcession,
+} from '../../content/missions/14-office-hours/places.ts';
+import { inAisle } from '../../content/missions/15-first-day/places.ts';
+import { Timeline } from '../../src/client/stage/score.ts';
+import { officeHours as stageQuad } from '../../src/client/stage/missions/14.ts';
 import main from '../../content/missions/15-first-day/index.ts';
 
 function start(m: Mission, step?: string) {
@@ -152,12 +162,14 @@ test('the king walks through alive, and class waits for a player', () => {
   let killed = false;
   for (let i = 0; i < 1300; i++) {
     if (g.runtime.id === 'Hold the rope')
-      place(g, (g.s.counters.passage ?? 0) < 180 ? 'standard' : g.s.counters.passage < 390 ? 'crown' : 'crack');
+      place(g, (g.s.counters.passage ?? 0) < 180 ? 'westRail' : g.s.counters.passage < 390 ? 'standard' : 'belay');
     const step = press(g, g.runtime.id === 'Hold the rope' ? Button.use : 0);
     killed ||= step.events.some((e) => e.type === 'soldierDeath' && e.unit === 'boss');
     if (g.runtime.id === 'Go back downstairs') break;
   }
   assert.equal(killed, false);
+  assert.equal(g.s.army.view.count, 0);
+  assert.equal(g.s.people.length, 0);
   assert.equal(g.runtime.id, 'Go back downstairs');
   assert.equal(g.s.army.view.unit.slice(0, g.s.army.view.count).includes(unit.boss), false);
   place(g, 'rack');
@@ -265,4 +277,204 @@ test('loaded trolley rolls back to its actual position on restore', () => {
   assert.ok(g.s.counters.rolled > distance);
   g.restore(checkpoint);
   assert.equal(g.s.counters.rolled, distance);
+});
+
+test('the hill aisle stays clear and the three guards break ranks in place', () => {
+  const g = start(main),
+    a = g.s.army,
+    v = a.view;
+  const landing = [];
+  let ranks = 0;
+  for (let j = 0; j < v.count; j++) {
+    if (a.groups[a.group[j]] === 'hill') {
+      ranks++;
+      assert.equal(inAisle(v.x[j], v.z[j]), false);
+    }
+    if (a.groups[a.group[j]] === 'landing' && v.unit[j] === unit.manAtArms) {
+      landing.push(j);
+      assert.ok(v.pose[j]);
+    }
+  }
+  assert.equal(ranks, 2050);
+  assert.equal(landing.length, 3);
+  g.runtime.begin(main.objectives.findIndex((o) => o.id === 'Break the stair guard'));
+  assert.ok(landing.every((j) => !v.pose[j] && a.hp[j] > 0));
+});
+
+test('the breach drops only the timber bays over the named wall', () => {
+  const g = start(quad, 'Turn the trebuchets');
+  const { snapshot } = press(g, 0);
+  const timeline = new Timeline();
+  const initial = timeline.read(quad, snapshot);
+  stageQuad(initial);
+  const panels = initial.notes.filter((n) => n.model === 'stockade');
+  assert.equal(panels.length, 15);
+  for (const [i, n] of panels.entries()) {
+    const box = fortifications[Math.floor(i / 5)].panels[i % 5];
+    assert.equal(n.yaw, box.yaw);
+    assert.equal(n.position[0], box.center[0]);
+    assert.equal(n.position[2], box.center[2]);
+  }
+  timeline.read(quad, snapshot, [{ type: 'mission', id: quad.id, phase: 'wall/north' }]);
+  const after = timeline.read(quad, { ...snapshot, tick: snapshot.tick + 40 });
+  stageQuad(after);
+  const fallen = after.notes.filter((n) => n.model === 'stockade' && Math.abs(n.pitch ?? 0) > 1.5);
+  assert.equal(fallen.length, 5);
+  assert.ok(fallen.every((n) => n.key.startsWith('wallnorth')));
+});
+test('the east lane opens through wood only, leaving the adjacent partition alone', () => {
+  const structure = structuredClone(fortifications[0]);
+  structure.id = 45001;
+  structure.min = [-140, -30, 669];
+  structure.max = [-126, -21, 689];
+  for (const [i, p] of structure.panels.entries()) {
+    p.center = [-133, -26, 672 + 3 * i];
+    p.kind = 'partition';
+    p.yaw = 0;
+  }
+  structure.panels[0].center[0] = -138;
+  structure.panels[1].kind = 'wall';
+  const g = new Game(
+    { seed: 1, mission: mile.id, players: [{ id: 0, name: '', character: 'raghav' }] },
+    { mission: mile, buildings: [structure] },
+  );
+  press(g, 0);
+  assert.ok(g.world.hp[0] > 0 && g.world.hp[1] > 0);
+  for (let i = 2; i < 5; i++) assert.equal(g.world.hp[i], 0);
+});
+test('the tower marker clears its chassis and the cloth leaves a space for the escort', () => {
+  const g = start(quad, 'Bring the tower around');
+  const { snapshot } = press(g, 0),
+    v = snapshot.soldiers;
+  const a = g.s.army;
+  for (let j = 0; j < v.count; j++)
+    if (a.groups[a.group[j]] === 'reserve') assert.equal(inTowPath(v.x[j], v.z[j]), false);
+  const tower = v.engine!.lastIndexOf(4);
+  const at = snapshot.objective!.target!;
+  assert.ok(tower >= 0);
+  const gap = Math.hypot(v.x[tower] - at[0], v.z[tower] - at[2]);
+  assert.ok(gap >= 4 && gap < 6);
+  const s = start(quad, 'Walk between the armies');
+  place(s, 'westWall');
+  const { snapshot: escort } = press(s, 0);
+  const hand = escort.objective!.target!,
+    sheet = escort.props!.find((p) => p.id === 'sheet')!;
+  assert.ok(Math.hypot(hand[0] - sheet.position[0], hand[2] - sheet.position[2]) > 2.9);
+});
+
+test('the trunk catch follows the arriving car even when the driver stops short of the shelter', () => {
+  const g = start(mile, 'Open the trunk');
+  const car = g.s.vehicles[0];
+  const [x, y, z] = g.point('handoff');
+  car.position = [x - 9, y, z];
+  const ready = press(g, 0).snapshot;
+  const catchAt = ready.props!.find((p) => p.id === 'latch')!;
+  assert.ok(catchAt.active);
+  assert.deepEqual(catchAt.position, ready.objective?.target);
+  const yaw = 2 * Math.atan2(car.rotation[1], car.rotation[3]);
+  assert.ok(Math.abs(catchAt.position[2] - car.position[2] - 2.55 * Math.cos(yaw)) < 0.05);
+  assert.ok(Math.abs(catchAt.position[0] - car.position[0] - 2.55 * Math.sin(yaw)) < 0.05);
+  g.s.players[0].position = [catchAt.position[0], y, catchAt.position[2]];
+  const step = press(g, Button.use);
+  assert.ok(step.events.some((e) => e.type === 'mission' && e.phase === 'bus/heater-starts'));
+  assert.equal(step.snapshot.objective, null);
+});
+
+test('the prisoners pass outside all three winch beds with a clear lane between the ranks', () => {
+  const reserve = quad.setup!.flatMap((a) => ('spawn' in a && a.spawn.group === 'reserve' ? [a.spawn] : []));
+  assert.equal(reserve.length, 1710);
+  for (const man of reserve) {
+    assert.ok(Array.isArray(man.at));
+    assert.ok(!inProcession(man.at[0], man.at[2]));
+  }
+  for (let i = 0; i <= 500; i++) {
+    const [x, , z] = clothAt(i / 500);
+    for (const { cast } of batteries) {
+      const [u, , v] = siegeAreas[cast].center;
+      assert.ok(Math.hypot(x - u, z - v) > 5, cast);
+    }
+  }
+});
+
+test('hill weapons come up on the break, and the final morning stays peaceful', () => {
+  const g = start(main);
+  assert.ok(press(g, 0).snapshot.weaponsLowered);
+  g.runtime.begin(main.objectives.findIndex((o) => o.id === 'Break the stair guard'));
+  assert.ok(!press(g, 0).snapshot.weaponsLowered);
+  const day = start(main, 'Go back downstairs');
+  const before = day.s.players[0].ammo;
+  const step = press(day, Button.aim | Button.fire);
+  assert.ok(step.snapshot.weaponsLowered);
+  assert.equal(day.s.players[0].ammo, before);
+  assert.ok(!step.events.some((e) => e.type === 'shot'));
+});
+
+test('taking the white sheet lowers arms and the player can break the truce', () => {
+  const g = start(quad, 'Collect the white sheet');
+  place(g, 'westWall');
+  const step = press(g, Button.use);
+  assert.equal(g.runtime.id, 'Walk between the armies');
+  assert.ok(step.snapshot.weaponsLowered);
+  assert.ok(!press(g, Button.aim).snapshot.weaponsLowered);
+});
+
+test('an early bus exit still needs the whole path, the last attack and a clear shelter', () => {
+  const g = start(loop, 'Cover the main stair');
+  g.s.since = -44 * 30;
+  place(g, 'link');
+  press(g, 0);
+  assert.equal(g.runtime.id, 'Cover the main stair');
+  g.s.counters['queue/link'] = 2;
+  g.runtime.act({ spawn: { unit: 'levy', at: 'link', group: 'blocking', fixed: true } });
+  press(g, 0);
+  assert.equal(g.runtime.id, 'Cover the main stair');
+  g.runtime.act({ group: 'blocking', pose: 'sit' });
+  const step = press(g, 0);
+  assert.equal(g.runtime.id, 'Release the ballroom doors');
+  assert.ok(step.events.some((e) => e.type === 'mission' && e.phase === 'queue/knock'));
+  assert.equal(g.runtime.person('first-row')?.mode, 'hide');
+});
+
+test('letting go of the trolley beside the binder pads the joint and saves the shelves', () => {
+  const g = start(library, 'Bring the cart through');
+  const [x, y, z] = g.point('railNorth'),
+    [u, , v] = g.point('railSouth'),
+    length = Math.hypot(u - x, v - z);
+  const set = (fraction: number) => {
+    g.s.counters.rolled = length * fraction;
+    g.s.players[0].position = [x + (u - x) * fraction, y, z + (v - z) * fraction];
+  };
+  g.s.counters.alarm = 1;
+  g.s.counters['cart/jam'] = 1;
+  g.s.counters['cart/first'] = 1;
+  for (let i = 0; i < 30; i++) {
+    set(0.62);
+    press(g, 0);
+  }
+  assert.equal(g.s.counters.pad, 1);
+  set(0.76);
+  const step = press(g, Button.use);
+  assert.ok(!step.events.some((e) => e.type === 'mission' && e.phase === 'stacks/domino'));
+  assert.ok(g.s.counters['cart/last']);
+});
+
+test('a forward scout takes the shortcut once, then rejoins the army if hit', () => {
+  const g = start(mile, 'Drive to the kitchens');
+  const a = g.s.army,
+    v = a.view;
+  const i = a.group.indexOf(a.groups.indexOf('creekCut'));
+  assert.ok(i >= 0);
+  g.s.players[0].position = [v.x[i] + 52, 0, v.z[i] - 42];
+  const origin = [v.x[i], v.z[i]];
+  const save = g.save();
+  for (let n = 0; n < 10; n++) press(g, 0);
+  const first = [v.x[i], v.z[i]];
+  assert.ok(Math.hypot(first[0] - origin[0], first[1] - origin[1]) > 3);
+  g.restore(save);
+  for (let n = 0; n < 10; n++) press(g, 0);
+  assert.deepEqual([g.s.army.view.x[i], g.s.army.view.z[i]], first);
+  g.s.army.hp[i] -= 1;
+  press(g, 0);
+  assert.equal(g.s.army.view.pose[i], 0);
+  assert.equal(g.s.counters['joined/creekCut'], 1);
 });

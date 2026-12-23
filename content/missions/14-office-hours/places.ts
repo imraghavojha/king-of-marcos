@@ -7,6 +7,7 @@ export const areas = {
   arch: at([-337, -3.6, 104], 10),
   kiosk: at([-231, -10.4, 71], 9),
   trail: at([-264, -9.5, 95]),
+  screening: at([-235, -10, 91]),
   dorm: at([-186, -13.2, 110], 7),
   letters: at([-183, -12.2, 84]),
   crossing: at([-205, -11, 74]),
@@ -78,7 +79,7 @@ export const siegeFiles: import('./ranks.ts').File[] = [
   [-123, -4, -78, -10, -3, 'pilgrims'],
   [-121, 8, -79, 2, 3, 'redBoar'],
   [-361, 98, -251, 84, -3, 'guild'],
-  [-360, 111, -255, 99, 3, 'pilgrims'],
+  [-360, 115, -255, 103, 3, 'pilgrims'],
   [-210, 87, -124, 76, -3, 'redBoar'],
   [-208, 99, -120, 87, 3, 'household'],
 ];
@@ -87,3 +88,41 @@ export const ladders = [
   { foot: [-217, -12.2, -40] as Vec3, height: 4.15 },
   { foot: [-135, -8, 4] as Vec3, height: 4.4 },
 ];
+
+// The camera tracks along the starboard wheel. Keep the tower, the crew
+// and the shoulder view clear of the front rank, including the turn north.
+const towerRoad = [areas.arch.center, areas.trail.center, areas.crossing.center, areas.oaks.center];
+export const inTowPath = (x: number, z: number) => inLane(towerRoad, 6.1, x, z);
+export function inLane(points: Vec3[], radius: number, x: number, z: number) {
+  for (let i = 1; i < points.length; i++) {
+    const [u, , v] = points[i - 1],
+      dx = points[i][0] - u,
+      dz = points[i][2] - v;
+    const t = Math.max(0, Math.min(1, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
+    if ((x - u - t * dx) ** 2 + (z - v - t * dz) ** 2 < radius ** 2) return true;
+  }
+  return false;
+}
+
+// Bow the procession north of the two winch beds. The company, the
+// prisoners and the player use the same curve, even after a checkpoint.
+const first = areas.westWall.center,
+  last = areas.upper.center;
+export function clothAt(t: number): Vec3 {
+  // Pass south of the first bed and north of the next two. Smooth
+  // tangents let the pole turn without jumping between headings.
+  const bend = (from: number, to: number) =>
+    Math.sin(Math.PI * Math.max(0, Math.min(1, (t - from) / (to - from)))) ** 2;
+  return [
+    first[0] + t * (last[0] - first[0]),
+    first[1] + t * (last[1] - first[1]),
+    first[2] + t * (last[2] - first[2]) + 5 * bend(0.17, 0.315) - 16 * bend(0.29, 0.62),
+  ];
+}
+export function clothProgress(x: number) {
+  return (x - first[0]) / (last[0] - first[0]);
+}
+export function inProcession(x: number, z: number) {
+  const t = clothProgress(x);
+  return t > 0.04 && t < 1 && Math.abs(z - clothAt(t)[2]) < 4;
+}

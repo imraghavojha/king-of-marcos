@@ -5,9 +5,9 @@
   "c21159"
  ],
  "origin": [
-  -8.04,
+  -4.04,
   -0.48,
-  -12.575
+  -10.575
  ],
  "yaw": -3.0085963111451988,
  "footprints": [
@@ -212,5 +212,6 @@
     21.5
    ]
   }
- ]
+ ],
+ "moved": "4 m east and 2 m south of the city outline, to fit the 2017 lidar and the mapped steps (quad-kit/lidar.py)"
 }

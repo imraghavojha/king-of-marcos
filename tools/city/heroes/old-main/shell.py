@@ -8,12 +8,12 @@ import math
 
 from kit import Arch, Facade, add, mul, unit
 
-BRICK, BRICK2 = "brickTan#c0aa79@0.25", "brickTan#b59d6b@0.3"
+BRICK, BRICK2 = "brickTan#bca276@0.25", "brickTan#ad9365@0.3"
 STONE, PLINTH = "stucco#dad3c3@0.2", "ashlar#c6bda9@0.55"
 CREAM, WHITE = "paint#eadbc4@0.12", "paint#eee9de@0.1"
 RED, IRON = "paint#7a2018@0.1", "paint#1d1d1f@0.2"
-ROOF, CAP = "shingle#6c302d@0.15", "paint#e4dccd@0.2"
-BLIND, DARK, GLASS = "lumber#dcd6c8@0.1", "paint#1b1a1c@0.1", "glass#aab6bd"
+ROOF, CAP = "shingle#602b28@0.15", "paint#e4dccd@0.2"
+BLIND, DARK, GLASS = "lumber#d3cdb9@0.1", "paint#1b1a1c@0.1", "glass#aab6bd"
 PLASTER, BEAD, RAIL, CASING = "paint#e4dcd2@0.1", "boardBatten#cdbfae@0.1", "paint#5b2a22@0.1", "paint#c9b7a2@0.1"
 
 XW, YS, YN, XP, YR, YM, XC, YC = 24.82, 14.82, 14.86, 14.6, 11.34, 11.82, 5.53, 15.1
@@ -283,6 +283,10 @@ def leaf(m, s0, s1, z0, z1, y, glass=3, rows=SOUTH_ROWS, material=CREAM, handle=
         for k, (a, b) in enumerate(rows):
             a, b, lit = z0 + a - 0.03, z0 + b + 0.03, k == glass
             if lit: m.upright([(s0 + 0.12, a), (s1 - 0.12, a), (s1 - 0.12, b), (s0 + 0.12, b)], face + out * 0.003, "paint#20262a@0.05", out)
+            elif out > 0:
+                frame = "paint#bfae94@0.15"  # the shadow line of the moulding
+                m.upright([(s0 + 0.115, a + 0.015), (s1 - 0.115, a + 0.015), (s1 - 0.115, b - 0.015), (s0 + 0.115, b - 0.015)], face + 0.002, frame)
+                m.box((s0 + 0.145, face, a + 0.045), (s1 - 0.145, face + 0.016, b - 0.045), material, "y-")
             else: m.box((s0 + 0.13, min(face, face + out * 0.018), a + 0.03), (s1 - 0.13, max(face, face + out * 0.018), b - 0.03), material, "y-" if out > 0 else "y+")
     if handle: m.lathe([(0.0, -0.03), (0.03, -0.02), (0.03, 0.02), (0.0, 0.03)], (handle, y + 0.05, z0 + 1.0), IRON, 8)
 
@@ -521,15 +525,15 @@ def shell(kit):
     F = lambda *a: Facade(kit, *a)
     fronts = {}
     # South, walking west. East pavilion first.
-    f = fronts["SE"] = F("SE", (-XW, YS), (-XP, YS), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, True, blinds=(0.5, 0.3, 0.4, 0, 0, 0))
-    f = fronts["SW"] = F("SW", (XP, YS), (XW, YS), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, False, blinds=(0.45, 0.45, 0.45, 0, 0, 0))
+    f = fronts["SE"] = F("SE", (-XW, YS), (-XP, YS), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, True, blinds=(0.5, 0.35, 0.45, 0.9, 0.6, 0.9))
+    f = fronts["SW"] = F("SW", (XP, YS), (XW, YS), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, False, blinds=(0.5, 0.45, 0.5, 0.95, 0.95, 0.95))
     slab = next(p for p in kit.panels if p.name == "SW.base.2")
     m = f.mesh(slab); s0 = f.length - 1.45
     m.box((s0, 0.10, -0.30), (s0 + 1.15, 0.125, 0.27), "slate#5d6663@0.3", "y-")
     for i, (line, h) in enumerate((("OLD MAID", 0.075), ("1903", 0.06), ("E NORTHCRAFT ARCHITECT", 0.036), ("FISCHER & LAMBIE BUILDERS", 0.036))):
         m.text(line, (s0 + 0.575, 0.126, 0.14 - i * 0.115), h, "stucco#c9c6ba", 0.002, right=(-1, 0, 0))
-    f = fronts["NW"] = F("NW", (XW, -YN), (XP, -YN), 1, 1); foundation(kit, f); pavilion_bays(kit, f, 0, f.length, True)
-    f = fronts["NE"] = F("NE", (-XP, -YN), (-XW, -YN), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, False)
+    f = fronts["NW"] = F("NW", (XW, -YN), (XP, -YN), 1, 1); foundation(kit, f); pavilion_bays(kit, f, 0, f.length, True, blinds=(0.6, 0.4, 0.6, 0.5, 0.8, 0.5))
+    f = fronts["NE"] = F("NE", (-XP, -YN), (-XW, -YN), 1, 1); foundation(kit, f, vents=(1,)); pavilion_bays(kit, f, 0, f.length, False, blinds=(0.4, 0.7, 0.4, 0.6, 0.4, 0.8))
     # Returns between the pavilions and the recessed walls, one window on each floor.
     for name, a, b, m0, m1 in (("SEr", (-XP, YS), (-XP, YR), 1, -1), ("SWr", (XP, YR), (XP, YS), -1, 1), ("NWr", (XP, -YN), (XP, -YM), 1, -1), ("NEr", (-XP, -YM), (-XP, -YN), -1, 1)):
         f = fronts[name] = F(name, a, b, m0, m1); foundation(kit, f)
@@ -556,7 +560,7 @@ def shell(kit):
         f = fronts[name] = F(name, a, b, 1, 1); foundation(kit, f)
         mid = f.length / 2
         j0, j1 = mid - 5.84, mid + 5.84
-        pavilion_bays(kit, f, 0, j0, True, 0, blinds=(0.4, 0.55, 0.3, 0, 0, 0)); pavilion_bays(kit, f, j1, f.length, False, 6, blinds=(0.4, 0.3, 0.5, 0, 0, 0))
+        pavilion_bays(kit, f, 0, j0, True, 0, blinds=(0.5, 0.65, 0.4, 0.8, 0.95, 0.8)); pavilion_bays(kit, f, j1, f.length, False, 6, blinds=(0.5, 0.35, 0.6, 0.95, 0.95, 0.95))
         half = 0.78
         edges = [j0, mid - 1.86, mid + 1.86, j1]
         for i, c in enumerate((mid - 3.72, mid, mid + 3.72)):

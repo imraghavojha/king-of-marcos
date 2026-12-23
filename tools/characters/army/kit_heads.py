@@ -183,7 +183,10 @@ def hair_receding(p):
 @part
 def hair_long(p):
     a, n = roots(scalp_mask, 330, 11)
-    strands(p, a, n, lambda q, n: (q - crown) * [1.5, 0.25, 0.5] + [0, 0, 0.09 if q[2] < -0.05 else 0.03], lambda q: 0.15 + (q[1] - 1.58) * 0.75, 0.021, 12, 0.2, 0.006, 0.75, 8, 0.25, 0.012, 0.08, bind=hang, part_=74)
+    # Parted in the middle: over the crown it runs sideways, everywhere else it simply hangs, a little to the back.
+    def fall(q, n):
+        top = smooth(1.70, 1.758, q[1]); return np.array([(np.sign(q[0]) or 1) * (0.25 + 1.1 * top), -1.0 + 0.85 * top, 0.5 * smooth(0.0, -0.13, q[2]) + 0.12])
+    strands(p, a, n, fall, lambda q: 0.13 + (q[1] - 1.58) * 0.62, 0.023, 12, 0.06, 0.004, 0.95, 9, 0.3, 0.007, 0.05, bind=hang, part_=70)
 
 
 @part

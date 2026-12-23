@@ -11,7 +11,7 @@ import { WEATHER } from '../../../../src/client/render/weather.ts';
 import { heroId } from '../../../../src/shared/city-load.ts';
 const sites = import.meta.glob('../arba*/fixtures.json', { eager: true, import: 'default' });
 const files = import.meta.glob('../arba*/*.bin', { query: '?url', eager: true, import: 'default' });
-const HEADER = 44, SHARES = ['sky', 'small', 'lamps'], REACH = 17, MOST = 26, half = THREE.DataUtils.fromHalfFloat, pack = THREE.DataUtils.toHalfFloat;
+const HEADER = 44, SHARES = ['sky', 'small', 'lamps'], REACH = 17, BUDGET = 27000, half = THREE.DataUtils.fromHalfFloat, pack = THREE.DataUtils.toHalfFloat;
 
 /** Sky brightness in nits, as render/bake.ts has it. */
 function skyNits(day, hour, weather) {
@@ -30,7 +30,7 @@ function water(ctx, list) {
   const view = cameraPosition.sub(positionWorld).normalize(), grazing = float(1).sub(view.dot(n).abs()).pow(3);
   material.colorNode = mix(color(0x1fb3bd), color(0x0f8a9c), grazing);
   material.opacityNode = mix(float(0.42), float(0.9), grazing);
-  material.emissiveNode = nits(color(0x39d6df), lit.mul(9));
+  material.emissiveNode = nits(color(0x39d6df), lit.mul(5));
   for (const w of list) {
     const shape = new THREE.Shape(w.kind === 'pool' ? w.outline.map(([x, z]) => new THREE.Vector2(x, -z)) : Array.from({ length: 28 }, (_, i) => new THREE.Vector2(w.centre[0] + w.radius * Math.cos((i / 14) * Math.PI), -w.centre[2] + w.radius * Math.sin((i / 14) * Math.PI))));
     const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), material);
@@ -99,8 +99,11 @@ export async function install(ctx, city) {
         if (power && away < (l.far ?? REACH) && (l.far || Math.abs(y - eye.y) < 4.2) && (l.far || (zone ? l.zone === zone : !l.zone || away < 9))) want.push({ p, l, i, away });
       });
     }
-    // Too many at once overflow the renderer's light lists.
-    want.sort((a, b) => a.away - b.away).length = Math.min(want.length, MOST);
+    // The renderer sorts lamps into some 8,000 cells with room for 40,960 entries in all, and simply drops the rest, which shows
+    // as hard-edged bright and dark blocks. A lamp that reaches the camera takes about 3,400, a distant one less.
+    want.sort((a, b) => a.away / (a.l.far ? 6 : 1) - b.away / (b.l.far ? 6 : 1));
+    let room = BUDGET;
+    want.splice(0, want.length, ...want.filter(({ l, away }) => { const cost = 3400 * Math.min(1, ((l.radius * 1.1) / away) ** 2); if (cost > room) return false; room -= cost; return true; }));
     const keep = new Set(want.map((w) => w.l));
     for (const p of places) for (const [i, lamp] of p.live) if (!keep.has(p.site.lights[i])) { lamp.remove(); p.live.delete(i); }
     for (const { p, l, i } of want) if (!p.live.has(i)) {

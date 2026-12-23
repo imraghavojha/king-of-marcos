@@ -66,6 +66,14 @@ for (const id of CAMPAIGN.slice(10)) {
           jammed = false,
           idle = 0,
           last = s.players.map((p) => p.position.slice());
+        // Sample the forward view on the road, independent of gunfire.
+        // Count mounted threats inside a 76-degree horizontal arc, with
+        // a clear building ray. This is a visibility estimate, not pixels.
+        let visible = 0,
+          longestRoad = 0,
+          blind = 0,
+          drivingTicks = 0;
+        const seenRiders = new Set<string>();
         while (s.objective && ++ticks <= 30 * 1650 && retry < 2) {
           if (ticks % 30 === 0) {
             const moving = s.players.some(
@@ -75,6 +83,36 @@ for (const id of CAMPAIGN.slice(10)) {
             idle = moving ? 0 : idle + 1;
             last = s.players.map((p) => p.position.slice());
             if (idle > 85) break;
+          }
+          if (trace && id.startsWith('11') && ticks % 6 === 0 && s.players[0].vehicle !== null) {
+            const car = s.vehicles[s.players[0].vehicle],
+              v = s.soldiers;
+            const [x, y, z] = car.position,
+              yaw = 2 * Math.atan2(car.rotation[1], car.rotation[3]);
+            let seen = false;
+            for (let j = 0; j < v.count; j++) {
+              if (!(v.flags[j] & 8) || !g.s.army.hp[j]) continue;
+              const dx = v.x[j] - x,
+                dz = v.z[j] - z,
+                d = Math.hypot(dx, dz);
+              if (
+                d > 95 ||
+                -dx * Math.sin(yaw) - dz * Math.cos(yaw) < 0.788 * d ||
+                g.world.covered(x, y + 2.2, z, v.x[j], v.y[j] + 1.45, v.z[j])
+              )
+                continue;
+              const key = g.s.army.groups[g.s.army.group[j]] || 'regular';
+              if (!seenRiders.has(key)) console.log('mounted', key, Math.round(ticks / 30), Math.round(d));
+              seenRiders.add(key);
+              seen = true;
+            }
+            if (s.objective.id === 'Drive to the kitchens') {
+              drivingTicks++;
+              if (seen) {
+                visible++;
+                blind = 0;
+              } else longestRoad = Math.max(longestRoad, ++blind);
+            }
           }
           if (trace && previous !== s.objective.id) {
             previous = s.objective.id;
@@ -120,7 +158,9 @@ for (const id of CAMPAIGN.slice(10)) {
                   console.log(
                     'jam',
                     UNITS[s.soldiers.unit[j]],
+                    g.s.army.groups[g.s.army.group[j]],
                     Math.round(s.soldiers.x[j]),
+                    Math.round(s.soldiers.y[j]),
                     Math.round(s.soldiers.z[j]),
                     s.players[0].position.map(Math.round),
                   );
@@ -128,6 +168,8 @@ for (const id of CAMPAIGN.slice(10)) {
               }
             }
         }
+        if (drivingTicks)
+          console.log('first road seconds', visible / 5, drivingTicks / 5, 'longest gap', longestRoad / 5);
         if (empty) dry++;
         if (jammed) jams++;
         if (s.objective) {

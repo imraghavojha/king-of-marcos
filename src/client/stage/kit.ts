@@ -22,6 +22,7 @@ surface(paint, { porosity: 0.45, dirt: 0.13, puddles: 0 });
 const geometry = new Map<string, T.BufferGeometry>();
 const unit = {
   cube: new T.BoxGeometry(),
+  fracture: new T.IcosahedronGeometry(0.56, 0),
   sphere: new T.SphereGeometry(0.5, 14, 9),
   rod: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   hoop: new T.TorusGeometry(0.5, 0.085, 5, 16),
@@ -62,6 +63,9 @@ export class Part {
   box(c: number, at: Vec3, size: Vec3, r?: Rotation, bevel = 0, glow = 0) {
     if (bevel) this.add(new RoundedBoxGeometry(...size, 1, bevel), c, at, [1, 1, 1], r, glow);
     else this.add(unit.cube, c, at, size, r, glow);
+  }
+  fragment(c: number, at: Vec3, size: Vec3, r: Rotation) {
+    this.add(unit.fracture, c, at, size, r);
   }
   egg(c: number, at: Vec3, size: Vec3, r?: Rotation, glow = 0) {
     this.add(unit.sphere, c, at, size, r, glow);

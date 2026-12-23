@@ -42,9 +42,10 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   // How freely this piece creases: a shirt fully, a belt hardly.
   const loose: Node = extra.z, flannel: Node = at.sub(4).abs().lessThan(0.5), printed: Node = at.greaterThan(16.5);
   const stripe = (x: Node, middle: number, half: number): Node => smoothstep(half + 0.03, half, x.sub(middle).abs());
+  // Between the letters there is nothing, in the picture and in the shadow.
+  cloth.maskNode = printed.not().or(texture(shared.print, uv()).r.greaterThan(0.5));
   cloth.colorNode = Fn(() => {
     thin();
-    const letters = texture(shared.print, uv()).r.toConst(); Discard(printed.and(letters.lessThan(0.5)));
     const w = weave.b.toConst(), ridge = smoothstep(0.52, 0.8, folds.b).toConst(), wear = extra.y.toConst(), base = linear(tint.rgb).toVar();
     If(flannel, () => {
       // Buffalo plaid with a fine pale overcheck. Where warp and weft agree the colour is full.

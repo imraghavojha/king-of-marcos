@@ -4,13 +4,45 @@ import type { Pose } from './people.ts';
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
-    const age = f.age('ladder/fall');
-    const fallen = f.s.ladders?.[i] === 2 || (age >= 0 && i === 0);
+    const age = Math.max(
+      i === 0 ? f.age('ladder/fall') : -1,
+      f.age('ladder/' + (f.m.ladders?.[i].id ?? i) + '/topple'),
+    );
+    const fallen = f.s.ladders?.[i] === 2 || age >= 0;
     const v = fallen ? (age >= 0 ? clamp(age / 0.92) : 1) : 0;
     f.put('ladder' + i, 'ladder', foot, { height, pitch: 0.13 - 1.69 * v * v, yaw: (f.m.yaw ?? 0) + Math.PI });
     if (!fallen) f.light('ladderLight' + i, f.at(foot, 0, height - 0.21, 0.55), 82, 4);
   });
   for (const p of f.s.people ?? []) {
+    if (p.id === 'swimmer' && p.mode !== 'carry') {
+      const caught = clamp(f.age('rope/caught') / 10);
+      const bank = f.at('bank'),
+        east = f.at('eastSteps'),
+        yaw = face(east, bank);
+      f.actor(
+        'person:swimmer',
+        'survivor',
+        f.at(p.position, 0, -0.63 * (1 - caught), 0.51 * (1 - caught), yaw),
+        'hide',
+        yaw,
+      );
+      continue;
+    }
+    if (p.id === 'actor' && f.is('Cut the actors loose')) continue;
+    if (p.id === 'witness' && (f.s.bossPhase === 'trial' || f.is('Let the snow settle'))) continue;
+    if (
+      p.id === 'guard' &&
+      f.is(
+        'Find who is knocking',
+        'Wait for his keys',
+        'Send him over the bridge',
+        'Clear the lobby',
+        'Get out from under it',
+        'Look back',
+        'complete',
+      )
+    )
+      continue;
     if (f.m.id === '13-bus-loop' && f.from('Drive out of the loop') && p.mode === 'hide') continue;
     if (p.id === 'classmate' && f.is('Make room', 'complete')) continue;
     if (p.id === 'litter') {
@@ -22,13 +54,24 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
     const walk = Math.hypot(p.position[0] - before[0], p.position[2] - before[2]) > 0.002;
     const carried = p.mode === 'carry',
       hidden = p.mode === 'hide';
+    if (carried) {
+      const carrier = f.s.players.find((actor) => actor.id === p.player || actor.carrying === p.id);
+      if (carrier) {
+        f.actor('person:' + p.id, p.id === 'boy' ? 'student' : 'prisoner', carrier.position, 'wait', carrier.yaw, {
+          carrier: carrier.id,
+        });
+        continue;
+      }
+    }
     const pose: Pose =
       p.id === 'incoming' && f.recent('class/crossing', 4)
         ? 'wave'
         : p.id === 'porter-chair'
           ? 'sit'
-          : carried
-            ? 'sit'
+          : f.m.id === '06-home-court' &&
+              f.recent('rollcall/names', 8) &&
+              f.age('rollcall/names') > ['coach', 'nurse', 'janitor', 'student'].indexOf(p.id) * 1.28
+            ? 'wave'
             : walk
               ? 'run'
               : hidden || p.kind === 'wounded'
@@ -49,7 +92,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
               ? 'roommate'
               : p.id === 'cook'
                 ? 'cook'
-                : p.id === 'incoming' || p.id === 'late'
+                : p.id === 'incoming' || p.id === 'late' || p.id === 'witness'
                   ? 'roommate'
                   : p.kind === 'wounded'
                     ? 'prisoner'
@@ -57,7 +100,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       pos,
       pose,
       walk ? face(before, p.position) : face(pos, f.s.players[0]?.position ?? f.m.start),
-      { roll: carried ? 1.37 : 0 },
+      {},
     );
   }
   const used = new Map<string, number>();

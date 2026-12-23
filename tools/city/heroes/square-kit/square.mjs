@@ -1,12 +1,13 @@
 // The square's lamps, string lights, fires and baked rooms. The stage mounts this for mission 10 and any later day on the square.
 import * as T from 'three/webgpu';
 import { nits, render } from '../../../../src/client/render/api.ts';
+import { tsl } from '../../../../src/client/render/tsl.ts';
 import { heroId } from '../../../../src/shared/city-load.ts';
 
 import { SLUGS } from './slugs.mjs';
 export { SLUGS };
 /** What the army brought. Every one is a set of panels: city.showSet(slug, name) and city.hideSet(slug, name). */
-export const OCCUPATION = { courthouse: ['trial', 'banners', 'market', 'braziers', 'barricades'], 'square-east': ['forge'] };
+export const OCCUPATION = { courthouse: ['trial', 'awning', 'banners', 'market', 'braziers', 'barricades'], 'square-east': ['forge'] };
 const infos = import.meta.glob(['../courthouse/hero.json', '../square-*/hero.json'], { eager: true, import: 'default' });
 const lists = import.meta.glob(['../courthouse/fixtures.json', '../square-*/fixtures.json'], { eager: true, import: 'default' });
 const volumes = import.meta.glob(['../courthouse/*.bin', '../square-*/*.bin'], { query: '?url', eager: true, import: 'default' });
@@ -19,7 +20,19 @@ const shapes = {
 const NITS = { globe: 5200, acorn: 7000, bulb: 9000, tube: 7500, panel: 4200, flame: 9000, spot: 12000, strip: 3200 };
 const alive = (circuit, power) => circuit === 'fire' || (typeof power === 'object' ? power[circuit] ?? true : power);
 
+/** Shop glass: nearly clear face on, a mirror of the street at a slant. */
+function glass() {
+  const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, roughness: .04, metalness: 0, color: 0x0a1110 });
+  const slant = tsl.normalView.dot(tsl.positionViewDirection).abs().oneMinus();
+  m.opacityNode = slant.pow(4).mul(.72).add(.13); return m;
+}
+
 export async function mountSquare(ctx, index, { power = true, occupied = true, slugs = SLUGS } = {}) {
+  const zero = new T.Matrix4().makeScale(0, 0, 0), place = new T.Object3D();
+  function setPanes(unit) {
+    unit.panes?.userData.items.forEach((p, i) => { place.position.set(...p.position); place.rotation.set(0, p.turn + Math.PI, 0); place.scale.set(...p.size, 1); place.updateMatrix(); unit.panes.setMatrixAt(i, unit.broken.has(p.panel) ? zero : place.matrix); });
+    if (unit.panes) unit.panes.instanceMatrix.needsUpdate = true;
+  }
   const root = new T.Group(), units = []; root.name = 'square lights'; ctx.scene.add(root);
   let now = power, army = occupied;
   for (const slug of slugs) {
@@ -54,10 +67,15 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
       g.setAttribute('position', new T.Float32BufferAttribute(pts.map((v, i) => (i % 3 === 1 ? v + .03 : v)), 3));
       root.add(unit.wires = new T.LineSegments(g, new T.LineBasicNodeMaterial({ color: 0x0b0c0b })));
     }
+    if (list.panes?.length) {
+      const mesh = unit.panes = new T.InstancedMesh(new T.PlaneGeometry(1, 1), glass(), list.panes.length);
+      mesh.userData.items = list.panes; mesh.renderOrder = 10; mesh.castShadow = false; root.add(mesh); setPanes(unit);
+      mesh.computeBoundingSphere();
+    }
     units.push(unit);
   }
-  const zero = new T.Matrix4().makeScale(0, 0, 0);
   function light(unit) {
+    setPanes(unit);
     for (const { l, light } of unit.lamps) light.set({ candela: alive(l.circuit, now) && !(l.panel >= 0 && unit.broken.has(l.panel)) && !(l.circuit === 'fire' && !army) ? l.candela : 0 });
     for (const g of unit.groups.values()) {
       g.mesh.material = alive(g.circuit, now) ? g.mat : g.dark; g.mesh.visible = g.circuit !== 'fire' || army;

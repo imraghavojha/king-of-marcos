@@ -45,6 +45,29 @@ export function push(c: MissionContext) {
       Math.hypot(p.position[0] - cart.position[0], p.position[1] - cart.position[1], p.position[2] - cart.position[2]) <
         3,
   );
+  // A binder is waiting with folded felt at the second joint. Give
+  // him one second with the wheels stopped, and he can catch the load.
+  if (
+    at >= 0.58 &&
+    at < 0.69 &&
+    !mem.pad &&
+    c.players.some(
+      (p) =>
+        p.health &&
+        Math.hypot(
+          p.position[0] - cart.position[0],
+          p.position[1] - cart.position[1],
+          p.position[2] - cart.position[2],
+        ) < 4,
+    )
+  ) {
+    if (mark(c, 'pad/offer')) c.act({ signal: 'cart/offer' });
+    mem.still = hands.length ? 0 : (mem.still ?? 0) + 1;
+    if (mem.still >= 30) {
+      mem.pad = 1;
+      c.act({ signal: 'cart/blankets' });
+    }
+  }
   if (hands.length && !mem.wheel) {
     const running = hands.some((p) => ((p.motion?.buttons ?? 0) & Button.sprint) !== 0);
     if (running && mark(c, 'rattle')) {
@@ -54,21 +77,24 @@ export function push(c: MissionContext) {
     }
     mem.rolled =
       (mem.rolled ?? 0) +
-      (0.56 + (hands.length > 1 ? 0.32 : 0) + (c.used('wax') ? 0.23 : 0) + (running ? 1.1 : 0)) / 30;
+      (0.56 + (mem.pad ? 0.28 : 0) + (hands.length > 1 ? 0.32 : 0) + (c.used('wax') ? 0.23 : 0) + (running ? 1.1 : 0)) /
+        30;
+    if (at > 0.11 && mark(c, 'cart/pass')) c.act({ signal: 'cart/pass' });
     if (at > 0.24 && mark(c, 'cart/first')) {
       c.act({ signal: 'cart/squeal' });
-      if (!c.used('wick/lab')) c.act({ spawn: { unit: 'lantern', at: 'east', fixed: true } });
+      if (!c.used('wick/lab')) c.act({ group: 'shelver', pose: 'join' });
     }
     if (at > 0.47 && mark(c, 'cart/jam')) {
       mem.wheel = 1;
       c.act({ signal: 'cart/wheel' });
       c.act({ goto: 'Free the caster' });
     }
+    if (at > 0.7 && mem.alarm && !mem.pad && mark(c, 'cart/tilt')) c.act({ signal: 'cart/tilt' });
     if (at > 0.74 && mark(c, 'cart/last')) {
-      if (mem.alarm) {
+      if (mem.alarm && !mem.pad) {
         topple(c);
         c.act({ spawn: { unit: 'hookman', at: 'end', fixed: true } });
-      } else c.act({ signal: 'cart/blankets' });
+      } else if (!mem.pad) c.act({ signal: 'cart/blankets' });
     }
     if (at >= 1) {
       c.act({ setProp: 'cart', active: false });
@@ -95,7 +121,14 @@ export const salvage: Objective[] = [
     id: 'Open the staff passage',
     kind: 'interact',
     area: 'staff',
-    start: [{ signal: 'stacks/pass-key' }, { alert: false }, { reward: 'heal', at: 'staff' }],
+    // Already working in the open cross aisle. The old approach from the
+    // lever room ran straight into a shelf end a few metres from the cart.
+    start: [
+      { signal: 'stacks/pass-key' },
+      { alert: false },
+      { reward: 'heal', at: 'staff' },
+      { spawn: { unit: 'lantern', at: 'bridge', fixed: true, group: 'shelver', pose: 'work' } },
+    ],
     finish: [{ setProp: 'cart', active: true }],
   },
   { id: 'Wheel the books south', kind: 'script', checkpoint: true, area: 'railNorth', update: push },

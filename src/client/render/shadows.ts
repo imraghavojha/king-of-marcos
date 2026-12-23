@@ -229,13 +229,13 @@ export class Shadows {
 export class Cover {
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 800);
   private readonly rt: THREE.RenderTarget; private readonly material = new THREE.NodeMaterial();
-  private stale = true; private readonly half = 96; private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number;
+  private stale = true; private readonly half = 96; private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private readonly taps: [number, number];
   /** World centre x and z, half width, and the height of the camera. */
   private readonly region: Node = uniform(new THREE.Vector4(1e6, 1e6, 96, 400)).setGroup(renderGroup);
   private readonly box = new THREE.Box3();
 
   constructor(gpu: Gpu, scene: THREE.Scene, quality: Quality) {
-    this.gpu = gpu; this.scene = scene; this.size = quality.coverSize;
+    this.gpu = gpu; this.scene = scene; this.size = quality.coverSize; this.taps = quality.coverTaps;
     const depth = new THREE.DepthTexture(this.size, this.size, THREE.FloatType);
     depth.name = 'Cover'; depth.minFilter = depth.magFilter = THREE.NearestFilter;
     this.rt = new THREE.RenderTarget(this.size, this.size, { count: 0, depthTexture: depth, generateMipmaps: false });
@@ -283,11 +283,12 @@ export class Cover {
   /** 1 under open sky, 0 under anything. `noise` 0..1 hides the grid of the map, the antialiasing smooths it out. */
   readonly open = Fn(([position, noise]: Node[]) => {
     const sum = float(0).toVar(), turn = noise.mul(1.5708).toConst(), a = turn.cos().toConst(), b = turn.sin().toConst(), reach = noise.mul(7.13).fract().mul(0.24).add(0.07).toConst();
-    for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const around = [[1, 0], [-1, 0], [0, 1], [0, -1]].slice(0, this.taps[0]);
+    for (const [x, y] of around) {
       const off = vec2(a.mul(x).sub(b.mul(y)), a.mul(y).add(b.mul(x))).mul(reach);
       sum.addAssign(float(1).sub(smoothstep(0.2, 0.55, this.heightAt(position.xz.add(off)).sub(position.y))));
     }
-    return sum.mul(0.25);
+    return sum.div(around.length);
   }, { position: 'vec3', noise: 'float', return: 'float' });
 
   /** 1 if a reflection leaving a point reaches the sky, 0 if a building is in the way. */
@@ -303,13 +304,14 @@ export class Cover {
   /** Share of the sky that light can come from, looking past the buildings around a point. */
   readonly skyShare = Fn(([position, noise]: Node[]) => {
     const total = float(0).toVar(), turn = noise.mul(1.0472).toConst();
-    for (let i = 0; i < 4; i++) {
-      const a = turn.mul(1.5).add(i * 1.5708), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.8).add(0.6)).toConst();
+    const count = this.taps[1];
+    for (let i = 0; i < count; i++) {
+      const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.8).add(0.6)).toConst();
       const rise = this.heightAt(position.xz.add(vec2(a.cos(), a.sin()).mul(reach))).sub(position.y).max(0).div(reach);
       total.addAssign(rise.mul(rise).add(1).sqrt().reciprocal());
     }
     const covered = this.open(position, noise);
-    return total.div(4).mul(covered.mul(0.72).add(0.28));
+    return total.div(count).mul(covered.mul(0.72).add(0.28));
   }, { position: 'vec3', noise: 'float', return: 'float' });
 
   /** How far a place sits below its surroundings, in metres. Rain gathers there. */

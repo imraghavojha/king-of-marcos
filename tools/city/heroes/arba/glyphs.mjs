@@ -29,6 +29,8 @@ print(json.dumps(dict(glyphs=o,em=f['head'].unitsPerEm)))`, `${here}../square-fo
     const shapes = path.toShapes(file.startsWith('Old'));
     for (const s of shapes) {
       const { shape, holes } = s.extractPoints(3);
+      // Outlines come closed. A repeated last point leaves a sliver across the counter of an O.
+      for (const ring of [shape, ...holes]) while (ring.length > 3 && ring[0].distanceTo(ring[ring.length - 1]) < 1e-5) ring.pop();
       if (ShapeUtils.isClockWise(shape)) shape.reverse();
       for (const h of holes) if (!ShapeUtils.isClockWise(h)) h.reverse();
       const all = [...shape, ...holes.flat()];

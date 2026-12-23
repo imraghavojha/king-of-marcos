@@ -1,3 +1,4 @@
+import { Detour } from './detour.ts';
 import { Storeys } from './floors.ts';
 import type { World } from './world.ts';
 import type { Army } from './state.ts';
@@ -136,6 +137,8 @@ export class Crowd {
   arrows = new Uint8Array(4);
   ram = new Uint8Array(4);
   probes = 0;
+  replanned = false;
+  detour = new Detour();
   count = 0;
   dx = 0;
   dz = 0;

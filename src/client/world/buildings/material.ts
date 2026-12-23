@@ -4,6 +4,7 @@ import type { AssetStore } from '../../core/context.ts';
 import { nits, surface, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { LAYERS, UV_SCALE } from './mesh.ts';
+import { expand512 } from '../terrain/fallback.ts';
 
 const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
 
@@ -27,7 +28,7 @@ export class States {
 async function loadArrays(assets: AssetStore, tier: TierName, renderer: THREE.WebGPURenderer): Promise<[THREE.Texture, THREE.Texture]> {
   const size = tier === 'low' ? 512 : 1024, bc = renderer.hasFeature('texture-compression-bc'), depth = LAYERS.length;
   const one = async (key: 'a' | 'b') => {
-    const bytes = new Uint8Array(await assets.buffer(`${ROOT}/${!bc ? `raw/${key}.rgba` : `${size === 512 ? 'low' : 'medium/high'}/${key}.bc7`}`));
+    const bytes = new Uint8Array(await assets.buffer(`${ROOT}/${size === 512 ? 'low' : 'medium/high'}/${key}.bc7`));
     let map: THREE.Texture;
     if (bc) {
       const mips: { data: Uint8Array; width: number; height: number }[] = [];
@@ -39,7 +40,7 @@ async function loadArrays(assets: AssetStore, tier: TierName, renderer: THREE.We
       map = new THREE.CompressedArrayTexture(mips as never, size, size, depth, THREE.RGBA_BPTC_Format as never);
       map.minFilter = THREE.LinearMipmapLinearFilter;
     } else {
-      map = new THREE.DataArrayTexture(bytes, 512, 512, depth);
+      map = new THREE.DataArrayTexture(expand512(bytes.buffer, depth, size), 512, 512, depth);
       map.generateMipmaps = true;
       map.minFilter = THREE.LinearMipmapLinearFilter;
     }

@@ -8,7 +8,8 @@ import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
-import { peopleTick } from './roles.ts';
+import { peopleTick, withdrawReserves } from './roles.ts';
+import { reserves } from './reserves.ts';
 import { direct } from './director.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
@@ -18,7 +19,7 @@ import { Crowd } from './navigation.ts';
 import { inventory, playerTick } from './players.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
-import { drive, exit } from './vehicles.ts';
+import { drive, exit, parkedFootprints } from './vehicles.ts';
 import { World } from './world.ts';
 export { emptySoldiers } from './state.ts';
 export type {
@@ -27,6 +28,7 @@ export type {
   MissionContext,
   Spawn,
   Objective,
+  ReadyEarly,
   Contingent,
   Director,
   Encounter,
@@ -213,6 +215,7 @@ export class Game implements Sim {
       throw new Error('Checkpoint level mismatch');
     this.s = structuredClone(checkpoint.state);
     this.world.hp = this.s.hp;
+    this.world.restoreFalls(this.s.falls);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
@@ -221,6 +224,22 @@ export class Game implements Sim {
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
     this.events.length = 0;
     this.restored = true;
+  }
+  warnFall(building: number, panels: number[], position: Vec3, seed: number) {
+    this.s.falls.push({ at: this.s.time + 30, building, panels, seed });
+    this.events.push({ type: 'collapseWarning', building, panels, position, seed, ticks: 30 });
+    const base = this.world.panelBase(building);
+    if (base !== undefined) {
+      const panel = this.world.boxes[base + panels[0]].panel;
+      this.events.push({
+        type: 'impact',
+        position: [position[0], position[1] - panel.half[1], position[2]],
+        normal: [0, -1, 0],
+        surface: panel.surface,
+        energy: 60,
+        seed,
+      });
+    }
   }
   crush(p: Panel) {
     const s = this.s,
@@ -233,14 +252,34 @@ export class Game implements Sim {
       h < y &&
       y - h < 12 &&
       Math.abs((u - x) * c - (v - z) * sin) < p.half[0] + 0.36 &&
-      Math.abs((v - z) * c + (u - x) * sin) < p.half[2] + 0.36;
+      Math.abs((v - z) * c + (u - x) * sin) < p.half[2] + 0.36 &&
+      !this.world.sheltered(u, h, v, y);
     for (let i = 0; i < b.count; i++)
       if (a.hp[i] > 0 && under(b.x[i], b.y[i], b.z[i])) wound(this, i, Math.max(115, p.mass), [0, -9, 0], 'crush');
     for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
   }
   tick() {
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
-    if (this.s.retry) this.restore();
+    if (this.s.retry) {
+      const retries = this.s.director.recovering + 1;
+      this.restore();
+      this.s.director.recovering = retries;
+      withdrawReserves(this);
+      // A save can contain an arrow in flight or a half-finished attack.
+      // Give a solo player time to leave the checkpoint under their own power.
+      if (retries >= 2 && this.s.players.length === 1) {
+        const a = this.s.army;
+        const player = this.s.players[0];
+        if (player.health > 0) player.health = 100;
+        this.s.director.nextVolley = this.s.time + 180;
+        this.s.missiles = this.s.missiles.filter((m) => !m.enemy);
+        for (let i = 0; i < a.view.count; i++) {
+          if (!a.hp[i] || a.view.pose[i] || a.boss[i] || a.view.engine[i]) continue;
+          a.wind[i] = a.special[i] = 0;
+          a.delay[i] = Math.max(a.delay[i], 75 + (a.view.look[i] % 75));
+        }
+      }
+    }
     if (this.restored) {
       this.restored = false;
       this.events.push({ type: 'mission', id: this.mission.id, phase: 'restore' });
@@ -249,6 +288,10 @@ export class Game implements Sim {
     s.time++;
     s.noise = 0;
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    while (s.falls.length && s.falls[0].at <= s.time) {
+      const fall = s.falls.shift()!;
+      this.world.settle(this, fall.building, fall.panels, fall.seed);
+    }
     drive(this);
     peopleTick(this);
     if (s.props.length)
@@ -258,9 +301,11 @@ export class Game implements Sim {
     armyTick(this);
     waterTick(this);
     direct(this);
+    reserves(this);
     if (s.objective) this.runtime.advance();
     // Mission hooks can govern the motor after the physics step.
-    for(const v of s.vehicles)v.driveSpeed=v.speed;
+    for (const v of s.vehicles) v.driveSpeed = v.speed;
+    parkedFootprints(this);
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)
@@ -272,10 +317,14 @@ export class Game implements Sim {
     }
     if (s.checkpoint) {
       s.checkpoint = false;
+      // One retry affects a single checkpoint. Multiple wipes keep the
+      // remaining solo mission on a slower volley cadence.
+      if (s.director.recovering < 2) s.director.recovering = 0;
       for (const k of s.kit) k.self = true;
       this.checkpoint = this.save();
     }
     const snap = this.output.snapshot;
+    snap.weaponsLowered = s.weaponsLowered;
     snap.tick = s.time;
     snap.players = s.players;
     snap.soldiers = s.army.view;

@@ -119,7 +119,7 @@ def helmet_great(p):
     chunks.append(tube(ridge, 0.013, 8, squash=0.35, up=(0, 0, -1), **BRASS))
     for s in (1, -1):
         bar = [rim_loop(1.67, W * 1.012, F * 1.045, B, 9, 2 * s, 72 * s) + [0, dy, 0] for dy in (0.0115, -0.0115)]
-        chunks += [tube(b, 0.0042, 6, **BRASS) for b in bar]
+        chunks += [tube(b, 0.0042, 6, **STEEL) for b in bar]
         for r in range(4):
             for c in range(5):
                 if (r + c) % 2 == 0:
@@ -232,8 +232,8 @@ def helmet_cap(p):
 def helmet_bandage(p):
     chunks = []
     for i, (y, tilt, r) in enumerate(((1.70, 9, 0), (1.715, -7, 0.0015), (1.69, 14, 0.003), (1.727, 3, 0.002))):
-        loop = rim_loop(y, 0.0885 + r, 0.1195 + r, 0.1145 + r, 40, drop=lambda a, t=tilt: np.sin(np.radians(a + t * 9)) * t * 0.0011)
-        chunks.append(tube(loop, 0.0135, 8, squash=0.22, up=(0, 1, 0), closed=True, mat="linen", slot="white", sharp=80))
+        loop = rim_loop(y, 0.0945 + r, 0.1255 + r, 0.1205 + r, 40, drop=lambda a, t=tilt: np.sin(np.radians(a + t * 9)) * t * 0.0011)
+        chunks.append(tube(loop, 0.021, 8, squash=0.2, closed=True, mat="linen", slot="white", sharp=80))
     chunks.append(tube([(0.088, 1.715, -0.02), (0.1, 1.70, 0.0), (0.098, 1.66, 0.012), (0.103, 1.62, 0.016)], [0.011, 0.012, 0.01, 0.006], 6, squash=0.25, mat="linen", slot="white"))
     p.add(bound(chunks, "head"))
 
@@ -864,7 +864,7 @@ def shoe(p, high, puff, point=0.012, mat="leather", slot="leather"):
     for z in zs:
         zz = np.clip(z, -0.222, 0.036); o = np.array([X(zz), 0.034, zz]); r = [ray(hull, o, np.array([np.sin(t), np.cos(t), 0])) for t in a]; r = np.array([0.03 if np.isnan(q) else q for q in r])
         cap = 0.052 if z > -0.02 else np.interp(z, [-0.25, -0.13, -0.02], [0.012, 0.032, 0.056]); r = np.where(np.cos(a) > 0.05, np.minimum(r, cap / np.maximum(np.cos(a), 0.05)), r)
-        end = np.sqrt(np.clip(min((0.056 - z) / 0.03, (z + 0.247 + point) / 0.045), 0, 1)); R.append((r + puff) * (0.12 + 0.88 * end))
+        end = np.sqrt(np.clip(min((0.056 - z) / 0.03, (z + 0.247 + point) / 0.045), 0, 1)); R.append((r + puff) * (0.004 + 0.996 * end ** 0.7))
     R = np.array(R)
     for _ in range(3):
         R = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; Q = np.pad(R, ((1, 1), (0, 0)), "edge"); R = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4

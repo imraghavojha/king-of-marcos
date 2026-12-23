@@ -68,7 +68,7 @@ export async function build(ctx: ClientContext, view: string): Promise<void> {
   const walls = [brick(tones[0]), plaster(tones[1]), brick(tones[2]), plaster(tones[3]), brick(tones[4], 0.9)];
   const lit = new THREE.MeshStandardNodeMaterial({ color: 0x0a0d10, roughness: 0.08 });
   const night = smoothstep(0.08, -0.06, environment.solarDirection.y);
-  lit.emissiveNode = nits(0xffc98a, night.mul(110).mul(surfaceNoise(positionWorld.xy.mul(0.6)).g.mul(0.7).add(0.5)));
+  lit.emissiveNode = nits(0xffc98a, night.mul(60).mul(surfaceNoise(positionWorld.xy.mul(0.6)).g.mul(0.7).add(0.5)));
   for (const side of [-1, 1]) for (let i = 0, z = -112; z < 60; i++) {
     const wide = 9 + Math.floor(seeded() * 8), tall = 5.5 + Math.floor(seeded() * 4) * 3.4, x = side * 16, wall = walls[Math.floor(seeded() * walls.length)];
     const gap = side === 1 && z > -30 && z < 14;
@@ -99,7 +99,7 @@ export async function build(ctx: ClientContext, view: string): Promise<void> {
   const globe = new THREE.MeshStandardNodeMaterial({ color: 0x222222 }); globe.emissiveNode = nits(0xffb469, night.mul(9000));
   for (let z = -100; z <= 50; z += 25) for (const side of [-1, 1]) {
     box(0.14, 6.6, 0.14, side * 6.2, 3.3, z, metal); box(1.5, 0.1, 0.1, side * 5.5, 6.5, z, metal); box(0.5, 0.1, 0.26, side * 4.9, 6.42, z, globe);
-    lamps.push(render.lights.add({ position: [side * 4.9, 6.3, z], color: 0xffad5e, candela: 0, radius: 21, direction: [0, -1, 0], angle: 1.25, softness: 0.7 }));
+    lamps.push(render.lights.add({ position: [side * 4.9, 6.3, z], color: 0xffc78a, candela: 0, radius: 21, direction: [0, -1, 0], angle: 1.25, softness: 0.7 }));
   }
   const neon = new THREE.MeshStandardNodeMaterial({ color: 0x100404 }); neon.emissiveNode = nits(0xff1c30, night.mul(3200).add(260)); box(0.1, 0.12, 4, -9.86, 4.3, -20, neon); box(0.1, 1, 0.12, -9.86, 3.7, -18, neon);
   lamps.push(render.lights.add({ position: [-9.3, 4, -20], color: 0xff2338, candela: 0, radius: 13 }));

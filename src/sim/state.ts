@@ -78,6 +78,7 @@ export function army(capacity: number) {
     progress: new Uint32Array(capacity),
     attempt: u(),
     detour: u(),
+    paths: new Map<number, Float32Array>(),
     sentry: u(),
     rage: u(),
     special: u(),
@@ -133,6 +134,7 @@ export interface Inventory {
   self: boolean;
   grenades: number;
   netSafe: number;
+  lastFirearm: number;
   meleeTick: number;
   fireTick: number;
   hits: [number, number];
@@ -150,6 +152,9 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
   return {
     seed,
     time: 0,
+    weaponsLowered: false,
+    allowRaise: true,
+    falls: [] as { at: number; building: number; panels: number[]; seed: number }[],
     army: army(capacity),
     hp,
     players: [] as Snapshot['players'],
@@ -179,6 +184,11 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       waves: 0,
       call: false,
       lastContact: -1000,
+      reform: 0,
+      lastLoss: 0,
+      responses: 0,
+      recovering: 0,
+      nextVolley: 0,
     },
     counters: {} as Record<string, number>,
     abilities: new Uint32Array(UNITS.length),

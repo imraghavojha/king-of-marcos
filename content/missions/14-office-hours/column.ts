@@ -1,7 +1,9 @@
+import { Button } from '../../../src/shared/types.ts';
 import type { MissionContext, Objective } from '../../../src/sim/mission.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { host, mark } from '../06-home-court/host.ts';
-import { areas } from './places.ts';
+import { areas, clothAt } from './places.ts';
 import { lines } from './lines.ts';
 
 // Shield the team with a stolen tower. It rolls only with hands at its
@@ -22,14 +24,21 @@ export function wheels(c: MissionContext) {
     [x, , z] = g.point(road[next]);
   const d = Math.hypot(x - pos[0], z - pos[2]);
   const hands = c.players.filter((p) => p.health && Math.hypot(p.position[0] - pos[0], p.position[2] - pos[2]) < 7);
-  const speed = hands.length > 1 ? 1.14 : 0.8;
+  // Push hard between volleys, then slip back behind the rear wheel.
+  const speed =
+    (hands.length > 1 ? 1.14 : 0.8) + (hands.some((p) => (p.motion?.buttons ?? 0) & Button.sprint) ? 0.62 : 0);
+  const yaw = Math.atan2(pos[0] - x, pos[2] - z);
+  v.yaw[i] = yaw;
   if (hands.length && d > 1) {
     v.x[i] += ((x - pos[0]) * speed) / (30 * d);
     v.z[i] += ((z - pos[2]) * speed) / (30 * d);
     v.y[i] = g.world.groundHeight(v.x[i], v.z[i], pos[1] + 0.45);
-    v.yaw[i] = Math.atan2(pos[0] - x, pos[2] - z);
   }
-  s.objective!.target = pos;
+  // Put the handle beside the back wheel. The shoulder camera used
+  // to follow the target inside a solid axle box for most of the push.
+  const u = v.x[i] + 3.65 * Math.cos(yaw) + 2.4 * Math.sin(yaw);
+  const w = v.z[i] - 3.65 * Math.sin(yaw) + 2.4 * Math.cos(yaw);
+  s.objective!.target = [u, g.world.groundHeight(u, w, pos[1] + 1), w];
   const tick = Math.round(c.elapsed * 30);
   if (tick % 570 === 360) c.act({ signal: 'quad/bows-up' });
   if (tick % 570 === 450) {
@@ -78,19 +87,47 @@ export function white(c: MissionContext) {
     end = g.point('upper'),
     distance = Math.hypot(end[0] - start[0], end[2] - start[2]);
   const f = (mem.cloth ?? 0) / distance;
-  const x = start[0] + (end[0] - start[0]) * f,
-    z = start[2] + (end[2] - start[2]) * f;
+  const [x, , z] = clothAt(f);
   const point: [number, number, number] = [x, g.world.groundHeight(x, z, 0), z];
   const prop = g.s.props.find((p) => p.id === 'sheet')!;
   prop.position = point;
-  g.s.objective!.target = point;
+  // Follow behind the right bearer so the cloth and the escort do not
+  // occupy the same space. The line of prisoners goes down the centre.
+  const nextPoint = clothAt(f + 0.002);
+  const len = Math.hypot(nextPoint[0] - x, nextPoint[2] - z);
+  const dx = (nextPoint[0] - x) / len,
+    dz = (nextPoint[2] - z) / len;
+  const u = x - 2.4 * dx - 1.9 * dz,
+    w = z - 2.4 * dz + 1.9 * dx;
+  g.s.objective!.target = [u, g.world.groundHeight(u, w, point[1] + 1), w];
   if (!c.players.some((p) => p.health && Math.hypot(p.position[0] - x, p.position[2] - z) < 7)) return;
   if (c.noise > 30) {
     mem.stall = c.tick + 60;
     return;
   }
   if (c.tick < (mem.stall ?? 0)) return;
-  mem.cloth = (mem.cloth ?? 0) + 1.36 / 30;
+  // Walk close to the right bearer, gun down, to get the column moving
+  // at a brisk walk. The ranks ahead lower their shields in sequence.
+  const together =
+    g.s.weaponsLowered && c.players.some((p) => p.health && Math.hypot(p.position[0] - u, p.position[2] - w) < 2.8);
+  mem.cloth = (mem.cloth ?? 0) + (together ? 1.8 : 1.36) / 30;
+  if (c.tick % 6 === 0) {
+    const a = g.s.army,
+      v = a.view,
+      reserve = a.groups.indexOf('reserve');
+    for (let i = 0; i < v.count; i++) {
+      if (
+        !a.hp[i] ||
+        a.group[i] !== reserve ||
+        v.pose[i] === 1 ||
+        Math.abs(v.x[i] - x) > 9 ||
+        Math.abs(v.z[i] - z) > 16
+      )
+        continue;
+      v.yaw[i] = Math.atan2(v.x[i] - x, v.z[i] - z);
+      pose(g, i, 'sit');
+    }
+  }
   if (f > 0.23 && mark(c, 'cloth/turn')) c.act({ signal: 'cloth/turn' });
   if (f > 0.51 && mark(c, 'cloth/torn')) c.act({ goto: 'Recover the fallen standard' });
   if (f > 0.8 && mark(c, 'cloth/opens')) c.act({ signal: 'cloth/opens' });
@@ -124,7 +161,7 @@ export const flag: Objective[] = [
     area: 'westWall',
     checkpoint: true,
     start: [lines.sheet, { group: 'captains', pose: 'guard' }, { alert: false }, { signal: 'cloth/offer' }],
-    finish: [{ setProp: 'sheet', active: true }],
+    finish: [{ weaponsLowered: true }, { setProp: 'sheet', active: true }],
   },
   { id: 'Walk between the armies', kind: 'script', area: 'westWall', update: white },
   {
@@ -132,7 +169,7 @@ export const flag: Objective[] = [
     kind: 'interact',
     area: 'cat',
     start: [{ signal: 'cloth/torn' }],
-    finish: [{ signal: 'cloth/raised' }],
+    finish: [{ weaponsLowered: true }, { signal: 'cloth/raised' }],
   },
   { id: 'Lead the prisoners uphill', kind: 'script', area: 'eastCast', update: white },
 ];

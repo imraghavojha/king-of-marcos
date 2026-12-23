@@ -73,7 +73,7 @@ export interface CityEntry {
 }
 
 /** Ground lowered under a hero building: inside the outline, in world x and z, it may not rise above `top`. */
-export interface GroundCut { outline: [x: number, z: number][]; top: number }
+export interface GroundCut { outline: [x: number, z: number][]; top: number; hero?: string }
 
 export interface CityIndex {
   version: number;
@@ -83,6 +83,8 @@ export interface CityIndex {
   /** Hero folder name to its named sets: runs of panel ids, as [first, count]. */
   sets?: Record<string, Record<string, [first: number, count: number][]>>;
   cuts?: GroundCut[];
+  /** Hero folder name to the fingerprint of its mesh file. The hero's tile carries the same one. */
+  builds?: Record<string, string>;
   buildings: CityEntry[];
 }
 

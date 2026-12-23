@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { Pass, internalUv, luma, pixelNoise, target, worldDirection, type Gpu } from './gpu.ts';
+import { Pass, internalUv, luma, pixelNoise, readRows, target, worldDirection, type Gpu } from './gpu.ts';
 import { NEUTRAL, type Grade } from './grade.ts';
 import type { Quality } from './quality.ts';
 import type { Screen } from './screen.ts';
+import type { Cover } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 import { frame } from './uniforms.ts';
 
@@ -22,14 +23,17 @@ export class Post {
   private readonly focused: THREE.RenderTarget; private readonly focusPass: Pass; private readonly focusIn: Node;
   private readonly downs: THREE.RenderTarget[] = []; private readonly ups: THREE.RenderTarget[] = [];
   private readonly downPasses: Pass[] = []; private readonly upPasses: Pass[] = []; private readonly bloomIn: Node;
-  private adapted: THREE.RenderTarget[]; private readonly adaptPass: Pass; private readonly adaptOld: Node; private readonly adaptNow: Node;
+  private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0;
+  /** What the camera saw a few frames ago: average brightness in nits, and whether the sky is right above it. */
+  measured: { nits: number; open: number; id: number } | null = null;
+  private readonly carry = own(1); private lastExposure = 0;
   private readonly finalPass: Pass; private readonly finalIn: Node;
-  private readonly speed = own(0.05); private readonly shutter = own(0.5);
+  private readonly shutter = own(0.5);
   readonly focus = { distance: own(10), amount: own(0), range: own(4) };
-  private readonly look = { gain: own(new THREE.Vector3(1, 1, 1)), contrast: own(1), saturation: own(1), shadows: own(new THREE.Vector3()), highlights: own(new THREE.Vector3()), bloom: own(1), vignette: own(0), grain: own(0), sharp: own(0.35), adapt: own(new THREE.Vector2(0.5, 2)) };
+  private readonly look = { gain: own(new THREE.Vector3(1, 1, 1)), contrast: own(1), saturation: own(1), shadows: own(new THREE.Vector3()), highlights: own(new THREE.Vector3()), bloom: own(1), vignette: own(0), grain: own(0), sharp: own(0.35) };
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
-  constructor(gpu: Gpu, quality: Quality, screen: Screen, width: number, height: number) {
+  constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, width: number, height: number) {
     this.gpu = gpu; this.quality = quality;
     this.old = target('History A', width, height); this.fresh = target('History B', width, height);
     this.oldNode = texture(this.old.texture);
@@ -45,8 +49,8 @@ export class Post {
       const sum = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
       const ratio = outSize.div(frame.size).min(2).toConst();
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
-        const p = middle.add(vec2(x, y)).toConst(), d = load(screen.depth, p).r.toConst();
-        If(reversed ? d.greaterThan(best) : d.lessThan(best), () => { best.assign(d); where.assign(p); });
+        const p = middle.add(vec2(x, y)).toConst(), d = x && y && !quality.settleOcclusion ? null : load(screen.depth, p).r.toConst();
+        if (d) If(reversed ? d.greaterThan(best) : d.lessThan(best), () => { best.assign(d); where.assign(p); });
         const c = squeeze(load(screen.lit.texture, p).rgb.max(0)).toConst();
         const off = spot.sub(p.add(0.5).add(frame.jitter)).mul(ratio).toConst(), dd = off.dot(off).toConst();
         const w = dd.mul(0.25).oneMinus().max(0).pow(3).mul(dd.oneMinus()).toConst();
@@ -67,7 +71,8 @@ export class Post {
       const w12 = w1.add(w2).toConst(), t0 = c.sub(1).div(outSize), t3 = c.add(2).div(outSize), t12 = c.add(w2.div(w12)).div(outSize).toConst();
       const h = (u: Node, k: Node): Node => vec4(this.history(u).max(0).mul(k), k);
       const five = h(vec2(t12.x, t0.y), w12.x.mul(w0.y)).add(h(vec2(t0.x, t12.y), w0.x.mul(w12.y))).add(h(t12, w12.x.mul(w12.y))).add(h(vec2(t3.x, t12.y), w3.x.mul(w12.y))).add(h(vec2(t12.x, t3.y), w12.x.mul(w3.y))).toConst();
-      const history = five.rgb.div(five.a).max(0).toConst();
+      // The past was stored at the exposure of its own frame.
+      const history = squeeze(unsqueeze(five.rgb.div(five.a).clamp(0, 0.997)).mul(this.carry)).toConst();
 
       const room = mix(1.35, 0.75, smoothstep(0, 12, shift));
       const low = mean.sub(spreadOf.mul(room)).toConst(), high = mean.add(spreadOf.mul(room)).toConst();
@@ -139,12 +144,12 @@ export class Post {
     // Glare: shrink the picture step by step, then add the steps back together.
     this.bloomIn = texture(this.fresh.texture);
     for (let i = 0; i < quality.bloomLevels; i++) {
-      const w = Math.max(2, width >> i + 1 + (quality.bloomLevels === 5 ? 1 : 0)), h = Math.max(2, height >> i + 1 + (quality.bloomLevels === 5 ? 1 : 0));
+      const w = Math.max(2, width >> i + quality.bloomStart), h = Math.max(2, height >> i + quality.bloomStart);
       this.downs.push(target(`Bloom down ${i}`, w, h)); if (i < quality.bloomLevels - 1) this.ups.push(target(`Bloom up ${i}`, w, h));
     }
     this.downs.forEach((rt, i) => {
       const source: Node = i === 0 ? this.bloomIn : texture(this.downs[i - 1].texture);
-      const texel = vec2(1).div(i === 0 ? outSize : vec2(this.downs[i - 1].width, this.downs[i - 1].height)).mul(i === 0 && quality.bloomLevels === 5 ? 2 : 1);
+      const texel = vec2(1).div(i === 0 ? outSize : vec2(this.downs[i - 1].width, this.downs[i - 1].height)).mul(i === 0 ? quality.bloomStart : 1);
       this.downPasses.push(new Pass('Bloom', Fn(() => {
         const at = uv().toConst();
         const s = (x: number, y: number): Node => { const c = source.sample(at.add(texel.mul(vec2(x, y)))).level(0).rgb; return i === 0 ? unsqueeze(c).min(60).toConst() : c.toConst(); };
@@ -165,19 +170,22 @@ export class Post {
       })()));
     }
 
-    // Average brightness, followed slowly the way an eye does.
-    this.adapted = [target('Adapt A', 1, 1), target('Adapt B', 1, 1)];
-    this.adaptOld = texture(this.adapted[0].texture); this.adaptNow = texture(this.adapted[1].texture);
-    const small = texture(this.downs[Math.min(4, this.downs.length - 1)].texture);
-    this.adaptPass = new Pass('Adapt', Fn(() => {
-      const sum = float(0).toVar(), total = float(0).toVar();
-      for (let y = 0; y < 5; y++) for (let x = 0; x < 9; x++) {
-        const p = vec2((x + 0.5) / 9, (y + 0.5) / 5), w = Math.exp(-(((x - 4) / 5) ** 2 + ((y - 2.4) / 3) ** 2));
-        sum.addAssign(luma(small.sample(p).level(0).rgb).max(1e-4).log2().mul(w)); total.addAssign(w);
-      }
-      const wanted = float(0.17).div(sum.div(total).exp2()).pow(0.62).clamp(this.look.adapt.x, this.look.adapt.y);
-      const old = this.adaptOld.sample(vec2(0.5)).level(0).r.toConst();
-      return vec4(old.greaterThan(0).select(mix(old, wanted, this.speed), wanted), 0, 0, 1);
+    // How bright the picture is: the middle counts most, the sky and small bright things such as windows count less.
+    const small = texture(this.downs[Math.min(3, this.downs.length - 1)].texture);
+    this.meterPass = new Pass('Meter', Fn(() => {
+      const spots = Array.from({ length: 60 }, (_, i) => { const x = i % 10, y = Math.floor(i / 10); return { x: (x + 0.5) / 10, y: (y + 0.5) / 6, w: Math.exp(-(((x - 4.5) / 4.2) ** 2 + ((y - 2.9) / 2.6) ** 2)) + 0.12 }; });
+      const values = spots.map(({ x, y, w }) => {
+        const p = vec2(x, y), far = texture(screen.far.texture, internalUv(p)).level(0).r;
+        return { level: luma(small.sample(p).level(0).rgb).max(1e-7).log2().toConst(), weight: far.greaterThan(4000).select(0.3, 1).mul(w).toConst() };
+      });
+      const average = (list: { level: Node; weight: Node }[]): Node => {
+        const sum = float(0).toVar(), total = float(1e-4).toVar();
+        for (const { level, weight } of list) { sum.addAssign(level.mul(weight)); total.addAssign(weight); }
+        return sum.div(total).toConst();
+      };
+      const rough = average(values);
+      const fine = average(values.map(({ level, weight }) => ({ level, weight: weight.mul(level.greaterThan(rough.add(2.2)).select(0.2, 1)) })));
+      return vec4(fine, frame.exposure.log2(), cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)), 1);
     })());
 
     this.finalIn = texture(this.fresh.texture);
@@ -191,7 +199,7 @@ export class Post {
       const light = unsqueeze(sharp).toVar();
       light.assign(mix(light, glow.sample(at).level(0).rgb, float(0.055).mul(this.look.bloom).min(0.4)));
       const corner = at.sub(0.5).mul(vec2(1, 0.8)).length();
-      light.mulAssign(this.adaptNow.sample(vec2(0.5)).level(0).r.mul(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus()));
+      light.mulAssign(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus());
       light.assign(light.mul(this.look.gain));
       const shown = filmic(light, this.look.contrast, this.look.saturation).toVar();
       const bright = luma(shown).toConst();
@@ -213,15 +221,23 @@ export class Post {
     look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
-  /** Night may only be brightened so far, or it stops being night. */
-  setAdaptation(low: number, high: number): void { this.look.adapt.value.set(low, high); }
   /** Forget the past after a cut. */
-  reset(): void { this.ready = false; }
+  reset(): void { this.ready = false; this.measured = null; }
+
+  private async read(): Promise<void> {
+    this.reading = true;
+    try {
+      const { data } = await readRows<Uint16Array>(this.gpu, this.meterTarget), [level, exposure, open] = [0, 1, 2].map((i) => THREE.DataUtils.fromHalfFloat(data[i]));
+      if (Number.isFinite(level) && Number.isFinite(exposure)) this.measured = { nits: 2 ** (level - exposure), open, id: ++this.count };
+    } finally { this.reading = false; }
+  }
 
   draw(screen: Screen, dt: number): void {
     const { gpu } = this, { renderer } = gpu;
     this.keep.value = this.ready ? 1 : 0;
-    this.speed.value = this.ready ? 1 - Math.exp(-dt * 1.4) : 1;
+    const exposure = frame.exposure.value as number;
+    this.carry.value = this.ready && this.lastExposure ? exposure / this.lastExposure : 1;
+    this.lastExposure = exposure;
     // Half the frame time at 60 fps, whatever the real frame rate is.
     this.shutter.value = Math.min(0.5 * (1 / 60) / Math.max(dt, 1 / 240), 1);
     [this.old, this.fresh] = [this.fresh, this.old];
@@ -242,9 +258,7 @@ export class Post {
     this.downPasses.forEach((pass, i) => pass.render(gpu, this.downs[i], undefined, undefined, false));
     this.upPasses.forEach((pass, i) => pass.render(gpu, this.ups[this.ups.length - 1 - i], undefined, undefined, false));
     gpu.end();
-    this.adapted.reverse();
-    this.adaptOld.value = this.adapted[0].texture; this.adaptNow.value = this.adapted[1].texture;
-    this.adaptPass.render(gpu, this.adapted[1]);
+    if (!this.reading && (!this.measured || this.turn++ % 4 === 0)) { this.meterPass.render(gpu, this.meterTarget); void this.read(); }
     this.finalIn.value = last.texture;
     const { toneMapping, outputColorSpace } = renderer;
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -255,8 +269,8 @@ export class Post {
   }
 
   dispose(): void {
-    for (const t of [this.old, this.fresh, this.tiles, this.blurred, this.focused, ...this.downs, ...this.ups, ...this.adapted]) t.dispose();
-    for (const p of [this.resolve, this.tilePass, this.blurPass, this.focusPass, this.adaptPass, this.finalPass, ...this.downPasses, ...this.upPasses]) p?.dispose();
+    for (const t of [this.old, this.fresh, this.tiles, this.blurred, this.focused, ...this.downs, ...this.ups, this.meterTarget]) t.dispose();
+    for (const p of [this.resolve, this.tilePass, this.blurPass, this.focusPass, this.meterPass, this.finalPass, ...this.downPasses, ...this.upPasses]) p?.dispose();
   }
 }
 

@@ -3,7 +3,7 @@ import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { TITLES } from '../../../content/missions/titles.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
 import { isOpen, keep, save } from '../core/save.ts';
-import { saveSettings, settings, type Settings } from '../core/settings.ts';
+import { pickTier, saveSettings, settings, type Settings } from '../core/settings.ts';
 import { parseInvite } from '../core/transport.ts';
 import { el, pick } from './dom.ts';
 
@@ -32,11 +32,22 @@ export function settingsPanel(back: () => void): HTMLElement {
     return el('label', '', text, box);
   };
   const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
-  const draw = () => tier.replaceChildren(...tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, settings.tier === t)));
+  const draw = () => tier.replaceChildren(...tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, pickTier() === t)));
   draw();
   return el('div', 'menu', el('label', '', 'Graphics', tier), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Quiet nights', 'night'), tick('Mono', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
     slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Invert look', 'invertY'), pick('Back', back));
 }
+
+/** Arrow keys move, Escape goes back. Works for every menu because each has its choices in reading order. */
+window.addEventListener('keydown', (e) => {
+  const open = [...document.querySelectorAll<HTMLElement>('#ui .screen:not([hidden]):not(.off) .menu')].at(-1);
+  if (!open) return;
+  const items = [...open.querySelectorAll<HTMLElement>('button, input')], at = items.indexOf(document.activeElement as HTMLElement);
+  if (e.key === 'Escape') items.findLast((i) => i.textContent === 'Back')?.click();
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+  else return;
+  e.preventDefault();
+});
 
 export function showMenu(ui: HTMLElement) {
   const screen = el('div', 'screen shade');
@@ -72,7 +83,7 @@ export function showMenu(ui: HTMLElement) {
 
 async function music() {
   const [{ playTitle }, { openAssets }] = await Promise.all([import('../audio/title.ts'), import('../core/assets.ts')]);
-  const tier = settings.tier ?? 'low';
+  const tier = pickTier();
   await playTitle(await openAssets(tier), tier);
 }
 

@@ -29,6 +29,7 @@ export class Car {
   readonly body = new THREE.Matrix4(); readonly spin = new THREE.Quaternion();
   readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3(); readonly forward = new THREE.Vector3(0, 0, -1);
   speed = 0; health = 1; throttle = 0; braking = false; steer = 0; occupied = false; wrecked = false; engine = false; grounded = true;
+  /** 1 when the boat's canopy is cut away for its driver. */ cutaway = 0;
   mud = 0; dust: number; blood = 0; burnt = 0;
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
   private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
@@ -158,7 +159,7 @@ export class Car {
     const flash = this.blink > 0.35 && this.blink * 1.5 % 1 < 0.55 ? 1 : 0;
     this.burnt = this.wrecked ? Math.min(1, this.burnt + dt * 0.22) : 0;
     old.set([...linear(paint), fade, ...linear(second), rust, this.mud, this.dust, this.blood, this.burnt, lit, lit * 0.35 + (this.braking && this.engine ? 1.6 : 0), this.steer < 0 ? flash : 0, this.steer > 0 ? flash : 0,
-      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : 0.25, 1, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), 0], start);
+      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), 0], start);
     const s = pool.spheres, c = this.row * 4; s[c] = this.position.x; s[c + 1] = this.position.y; s[c + 2] = this.position.z; s[c + 3] = model.radius + 0.6;
   }
 

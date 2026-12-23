@@ -1,12 +1,16 @@
 import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
-import type { PlayerState, Vec3, WeaponId } from '../../shared/types.ts';
+import type { PlayerState, Vec3, VehicleId, WeaponId } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { direction, solidRay } from './aim.ts';
 import { settings } from './settings.ts';
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
+/** How far back and how high the camera rides, in metres. */
+const SEAT: Record<VehicleId, [back: number, height: number]> = {
+  pickup: [6.4, 2.1], sedan: [6, 1.9], suburban: [6.6, 2.2], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [4.6, 2.5],
+};
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
@@ -49,15 +53,15 @@ export class ChaseCamera {
 
   shake(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
 
-  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera) {
+  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, vehicle: VehicleId | null = null) {
     this.time += dt;
     this.sinceShot += dt;
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
-    const speed = Math.hypot(player.velocity[0], player.velocity[2]);
+    const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, 16, dt);
     this.side = ease(this.side, this.shoulder, 11, dt);
     this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
-    this.height = ease(this.height, driving ? 2.1 : eyeHeight(player) + 0.08, 12, dt);
+    this.height = ease(this.height, driving ? seat[1] : eyeHeight(player) + 0.08, 12, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') this.floor = shown[1];
     this.floor = ease(this.floor, shown[1], 18, dt);
@@ -77,12 +81,15 @@ export class ChaseCamera {
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     const side = sign * Math.max(0, Math.min(Math.abs(wantSide), room));
     const base: Vec3 = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side];
-    const want = driving ? 6.4 : 2.35 - 1.2 * z + 0.35 * this.pace;
+    const want = driving ? seat[0] : 2.35 - 1.2 * z + 0.35 * this.pace;
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
-    // Three rays stand in for the width of the lens, so walls never cut into the picture.
+    // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
-    for (const shift of [0, 0.16, -0.16])
-      free = Math.min(free, solidRay(world, [base[0] + right[0] * shift, base[1], base[2] + right[2] * shift], behind, want + 0.25) - 0.22);
+    for (const [across, up] of [[0, 0], [0.16, 0], [-0.16, 0], [0, 0.13], [0, -0.13]])
+      free = Math.min(free, solidRay(world, [base[0] + right[0] * across, base[1] + up, base[2] + right[2] * across], behind, want + 0.25) - 0.22);
+    // Rays can slip past the edge of a doorway or a stair wall. Come forward until the lens itself stands in the open.
+    const crowded = (d: number) => world?.blocked(base[0] + behind[0] * d, base[1] + behind[1] * d - 0.1, base[2] + behind[2] * d, 0.15, 0.2) ?? false;
+    if (!driving) for (let i = 0; i < 10 && free > 0.35 && crowded(free); i++) free -= 0.2;
     free = Math.max(0.35, free);
     this.back = free < this.back ? free : ease(this.back, free, 6, dt);
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * this.back;

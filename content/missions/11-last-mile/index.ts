@@ -1,6 +1,6 @@
 import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
-import { areas, start, west } from './places.ts';
+import { areas, start, west, spurs } from './places.ts';
 import { convoy } from './convoy.ts';
 import { lines } from './lines.ts';
 
@@ -8,6 +8,19 @@ type Place = keyof typeof areas;
 const hunt = (at: Place, unit: Spawn['unit'], count = 1): Action => ({
   spawn: { at, unit, count, fixed: unit === 'falconer' },
 });
+const rider = (group: string): Action => {
+  const [from, to] = spurs[group];
+  return {
+    spawn: {
+      unit: 'cavalry',
+      group,
+      pose: 'guard',
+      fixed: true,
+      at: from,
+      yaw: Math.atan2(from[0] - to[0], from[2] - to[2]),
+    },
+  };
+};
 const pass = (enter: Place, ...actions: Action[]): Trigger => ({ enter, actions });
 const spare = (id: string, area: Place, next: string): Objective => ({
   id,
@@ -26,7 +39,7 @@ export function lastMile(state: Campaign = {}): Mission {
     pass('river', hunt('east', 'dog', 3), hunt('theatre', 'spearman', 2)),
     pass('theatre', hunt('alleys', 'cavalry', 2)),
     pass('bridge', hunt('dogs', 'dog', 4), hunt('dogs', 'falconer')),
-    pass('eastGate', hunt('escape', 'cavalry', 2)),
+    pass('eastGate', hunt('escape', 'dog', 2)),
   ];
   const climb: Trigger[] = [
     pass('turnNorth', hunt('escape', 'cavalry', 3)),
@@ -57,7 +70,11 @@ export function lastMile(state: Campaign = {}): Mission {
     weapons: ['leverAction', 'pumpShotgun', 'knife'],
     setup: [
       { weather: 'clear', hour: 9.2 },
+      rider('creekCut'),
+      rider('ovensCut'),
+      rider('overpassCut'),
       { setProp: 'free-reins', active: false },
+      { setProp: 'latch', active: false },
       { vehicle: 'sedan', tag: 'blue', at: 'keys', yaw: west },
       { vehicle: 'pickup', tag: 'hill', at: 'hillCar', yaw: 2.4 },
       { vehicle: 'pickup', tag: 'tail', at: 'exit', yaw: 2.32 },
@@ -67,6 +84,13 @@ export function lastMile(state: Campaign = {}): Mission {
       ...(freed.square === false ? [] : [{ reward: 'battleRifle', at: 'pawn' } as const]),
     ],
     props: [
+      {
+        id: 'latch',
+        at: 'latch',
+        via: 'use',
+        radius: 2.5,
+        actions: [{ signal: 'bus/heater-starts' }, { goto: 'complete' }],
+      },
       {
         id: 'free-reins',
         at: 'loose',
@@ -95,7 +119,7 @@ export function lastMile(state: Campaign = {}): Mission {
         },
         drive('Drive to the kitchens', 'ovens', 'Load the fuel', 'Borrow the pickup', [
           pass('exit', hunt('bend', 'dog', 3)),
-          pass('creek', hunt('pursuit', 'cavalry', 3)),
+          pass('creek', hunt('pursuit', 'falconer')),
         ]),
         spare('Borrow the pickup', 'ovens', 'Load the fuel'),
         {
@@ -116,7 +140,7 @@ export function lastMile(state: Campaign = {}): Mission {
           id: 'Choose a crossing',
           kind: 'script',
           area: 'stands',
-          start: [lines.fork],
+          start: [lines.fork, rider('stadiumCut'), rider('marketCut')],
           triggers: [
             pass('stands', { goto: 'Cross the high bridge' }),
             pass('turn', { goto: 'Cut through the market' }),
@@ -130,14 +154,14 @@ export function lastMile(state: Campaign = {}): Mission {
           area: 'deck',
           kind: 'reach',
           next: 'Reach the Square',
-          start: [hunt('crest', 'cavalry', 4), hunt('deck', 'falconer')],
+          start: [rider('stadiumReturn'), rider('riverCut'), hunt('crest', 'cavalry', 2), hunt('deck', 'falconer')],
           triggers: freed.stadium === false ? [] : [pass('workshop', lines.wrench)],
         },
         {
           id: 'Cut through the market',
           area: 'lot',
           kind: 'reach',
-          start: [hunt('lane', 'dog', 5), hunt('forecourt', 'cavalry', 2)],
+          start: [rider('marketReturn'), hunt('lane', 'dog', 5), hunt('forecourt', 'cavalry', 2)],
         },
         {
           ...drive('Reach the Square', 'square', 'Pack the cold box', 'Bring fuel downtown', downtown),
@@ -212,7 +236,7 @@ export function lastMile(state: Campaign = {}): Mission {
           kind: 'interact',
           area: 'hose',
           start: [{ reward: 'repair', at: 'infirmary' }],
-          finish: [{ signal: 'car/wire' }],
+          finish: [{ signal: 'car/wire' }, rider('southCut'), rider('ridgeCut'), rider('busCut')],
         },
         {
           ...drive('Run for the bus loop', 'handoff', 'Open the trunk', 'Carry the cold box', climb),
@@ -221,10 +245,8 @@ export function lastMile(state: Campaign = {}): Mission {
         { ...spare('Carry the cold box', 'handoff', 'Open the trunk'), triggers: climb },
         {
           id: 'Open the trunk',
-          area: 'latch',
           kind: 'interact',
-          start: [lines.latch],
-          finish: [{ person: 'medic', mode: 'hide' }, { signal: 'bus/heater-starts' }],
+          start: [lines.latch, { setProp: 'latch', active: true }],
         },
       ] satisfies Objective[]
     ).map(convoy),

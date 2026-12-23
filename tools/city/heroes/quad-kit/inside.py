@@ -52,7 +52,8 @@ class Inside:
 
     def on(self, x, y, z):
         """The mesh, in building axes, of the floor panel under a point."""
-        best = min((f for f in self.floors if abs(f[4] - z) < 0.6), key=lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]))
+        level = min((abs(f[4] - z) for f in self.floors), default=0)
+        best = min((f for f in self.floors if abs(f[4] - z) < max(0.6, level + 0.3)), key=lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]))
         return best[5].mesh((0, 0, 0), True)
 
     def above(self, x, y, z):

@@ -70,6 +70,8 @@ export interface ClientContext {
 export interface ClientModule {
   name: string;
   init(ctx: ClientContext): Promise<void> | void;
+  /** False while things near the start of the mission are still loading. The title card stays up until every module agrees. */
+  readonly settled?: boolean | ((ctx: ClientContext) => boolean);
   /** Runs every frame in the order modules are listed in core/modules.ts. */
   update?(dt: number, ctx: ClientContext): void;
   events?(events: SimEvent[], ctx: ClientContext): void;

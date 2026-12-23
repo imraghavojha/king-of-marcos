@@ -1,31 +1,179 @@
-import { face, type Score } from '../score.ts';
-
-// Wait for an explicit performance phase. Neither a theatre entrance nor
-// seeing the boss from the gallery should start the play.
+import { boss } from '../lines.ts';
+import { clamp, face, mix, type Score } from '../score.ts';
+const cast = ['owner', 'roommate', 'student', 'prisoner'];
 export const performance: Score = (f) => {
-  if (f.s.bossPhase === 'play' || f.s.bossPhase === 'terms') {
-    const lectern = f.at('lectern'),
-      audience = f.at('house');
-    if (Number.isFinite(lectern[0]) && Number.isFinite(audience[0])) {
-      const yaw = face(lectern, audience);
-      f.actor('herald', 'herald', lectern, 'read', yaw);
-      f.put('script', 'paper', f.at(lectern, 0, 1.29, -0.46, yaw), { yaw, pitch: -0.52 });
-      f.light('footlight', f.at(lectern, 0, 0.28, -1.21, yaw), 265, 5);
-      if (f.s.bossPhase === 'play') {
-        for (const s of [-1, 1]) {
-          const at = f.at(s === 1 ? 'trapEast' : 'trapWest');
-          if (!Number.isFinite(at[0])) continue;
-          f.route(
-            'player' + s,
-            s === 1 ? 'prisoner' : 'owner',
-            at,
-            f.at(lectern, 1.65 * s, 0, 0.62, yaw),
-            f.elapsed / 5,
-          );
-        }
+  const centre = f.at('lectern'),
+    yaw = face(centre, f.at('house'));
+  const stage = (x: number, y: number, z: number) => f.at(centre, x, y, z, yaw);
+  if (f.is('Find a way in', 'See the actors out')) {
+    const start = f.m.start,
+      end = f.at('westDoor'),
+      turn = face(start, end);
+    for (let i = 0; i < 6; i++) {
+      const p = f.at(mix(start, end, (i + 1) / 7), i % 2 ? 1.4 : -1.4, 0, 0, turn);
+      f.put('stake' + i, 'post', p);
+      f.lamp('torch' + i, f.at(p, 0, 1.36), true, 94);
+    }
+    if (f.is('Find a way in')) f.put('bill', 'sheet', f.at(end, 0, 3.23), { yaw: turn, size: 1.66 });
+    else {
+      for (let i = 0; i < 3; i++) {
+        const t = clamp((f.elapsed - 1.2 * i) / 26);
+        f.route('cape' + i, cast[i], end, start, t);
+        if (i !== 0 || !f.has('bridge/coats'))
+          f.put('borrowed' + i, 'shawl', f.at(mix(end, start, t), 0, 1.41, 0.02, turn + Math.PI), {
+            yaw: turn + Math.PI,
+            roll: 0.067 * Math.sin(5 * f.t + i),
+          });
       }
+      if (f.has('bridge/coats'))
+        f.put('abandoned', 'sheet', f.at(mix(start, end, 0.45), 1.34, 1, 0, turn), { yaw: turn + 1.57 });
     }
   }
+  if (f.is('Go through the workshop')) {
+    f.put('cut', 'plank', f.at('shop', 0, 0.83), { yaw });
+    f.put('saw', 'knife', f.at('shop', 0, 0.89), { size: 2, pitch: 1.57 });
+  }
+  if (
+    f.is('Go through the dressing rooms', 'Sit out the interval', 'Cut the actors loose', 'Hold the dressing rooms')
+  ) {
+    // Face the clear east doorway across the narrow lane between the
+    // vanity chairs and the theatre's own rack on the audience-side wall.
+    const door = face(centre, f.at('house')) + Math.PI / 2;
+    const room = f.at('dressingB', 0.56, 0, 1.55, door);
+    const row = (x: number, y: number, z: number) => f.at(room, x, y, z, door);
+    f.put('rail', 'coats', row(0, 0, 0.67), { yaw: door });
+    if (f.is('Sit out the interval')) {
+      f.put('interval', 'bell', f.at('lobby', 0, 1.9), { roll: 0.3 * Math.sin(f.t * 7), size: 0.56 });
+      if (f.has('interval/masks')) {
+        f.put('vanity', 'table', 'dressingA');
+        for (let i = 0; i < 4; i++)
+          f.put('mask' + i, 'mask', f.at('dressingA', -0.45 + i * 0.3, 0.86), { yaw: i * 0.12 });
+      }
+    }
+    if (f.is('Cut the actors loose', 'Hold the dressing rooms')) {
+      const tied = f.is('Cut the actors loose'),
+        release = !tied && !f.has('actors/rope') ? 1 : clamp(f.age('actors/rope') * 2);
+      for (let i = 0; i < 4; i++) {
+        const p = row(i * 0.58 - 0.87, 0, 0);
+        if (tied || i !== 0) f.actor('captive' + i, cast[i], p, tied ? 'sit' : 'hide', door);
+        if (tied) f.put('stool' + i, 'chair', p, { yaw: door });
+      }
+      if (!tied) f.put('jacket', 'shawl', row(-0.87, 0.21 + 0.98 * (1 - release), -0.31), { pitch: 1.57 * release });
+      if (tied || f.recent('actors/rope', 0.6))
+        f.put('binding', 'rope', row(-1, 0.88 - 0.84 * release, -0.27), { yaw: door, roll: -1.57, size: 1.04 });
+    }
+    f.light('mirror', row(0, 1.96, -1.22), 166, 5);
+  }
+  const play = f.s.bossPhase === 'play';
+  if (play || f.s.bossPhase === 'terms') {
+    f.actor('herald', 'herald', centre, 'read', yaw);
+    f.put('script', 'paper', stage(0, 1.28, -0.47), { yaw, pitch: -0.52 });
+    f.light('key', stage(0.93, 2.21, -1.31), 345, 4, 0xffbf78);
+    f.light('audienceBounce', stage(0, 3.33, -2.4), 962, 8, 0xffd597);
+    if (play) {
+      const end = f.age('play/deaths'),
+        truck = f.age('play/truck'),
+        last = end >= 0 || f.elapsed >= 23;
+      const travel = truck >= 0 && truck < 6 ? clamp(truck / 6) : 0;
+      const truckX = 5.5 - 11 * travel;
+      for (let i = 0; i < 4; i++) {
+        const side = i < 2 ? -1 : 1,
+          drop = clamp((end - i * 1.23) / 0.84);
+        const carrying = travel > 0 && i < 2;
+        const x = carrying ? truckX + (i - 0.5) * 1.21 : side * (1.33 + (i % 2) * 1.69);
+        const run = f.elapsed < 10 ? Math.cos(f.elapsed * 0.91 + i) * 0.49 : 0;
+        // Buckle the knees, throw an arm and let the shoulder land before the head.
+        const sink = Math.sin(drop * Math.PI);
+        const p = stage(
+          x + run,
+          0.035 + 0.12 * drop - 0.15 * sink,
+          carrying ? -1.61 : -0.38 - (i % 2) * 0.98 + 0.09 * sink,
+        );
+        const pose = drop ? 'wait' : carrying || f.elapsed < 10 ? 'run' : truck >= 6 ? 'hide' : 'wave';
+        f.actor('player' + (i < 2 ? i - 2 : i - 1), cast[i], p, pose, carrying ? yaw + 1.57 : yaw, {
+          pitch: 1.56 * drop * drop,
+          roll: side * (0.07 + 0.15 * sink),
+          fall: drop,
+        });
+      }
+      if (travel > 0) f.put('truck', 'comedy', stage(truckX, 0.74, -1.61), { yaw, roll: 0.04 * Math.sin(10 * f.t) });
+      for (const side of [-1, 1])
+        f.light('wings' + side, stage(2.8 * side, 2.48, -1.86), last ? 670 : 510, 5, side === 1 ? 0x8dbbff : 0xff8b57);
+      if (last) f.light('rim', stage(0, 1.8, 1.68), 230, 4, 0xffcd83);
+    }
+  }
+  if (f.is('Climb above the stage')) f.put('drum', 'spool', f.at('gantryWest', 0, 0.32), { size: 1.53 });
+  if (f.is('Survive the first act') && f.s.players.length) {
+    const p = f.s.players[0].position;
+    for (const side of [-1, 1])
+      f.light(
+        'found' + side,
+        mix(stage(side * 3, 1.5, 0), f.at(p, side * 0.37, 1.7), clamp(f.elapsed / 2)),
+        361,
+        5,
+        0xf4fbff,
+      );
+  }
   for (const p of f.s.props ?? [])
-    if (p.active && p.id.startsWith('fly/')) f.put(p.id, 'rope', p.position, { roll: 0.09 * Math.sin(2.1 * f.t) });
+    if (p.active && !f.is('complete')) {
+      if (p.id.startsWith('fly/')) {
+        f.put('steel' + p.id, 'truss', p.position, { yaw });
+        f.put(p.id, 'pin', p.position, { size: 1.61, yaw, roll: 0.1 * Math.sin(f.t * 3) });
+        for (const i of [-1, 1])
+          f.put(p.id + i, 'rope', f.at(p.position, 0.36 * i, -1.34, 0, yaw), { yaw, roll: i * 0.18 });
+        f.light('bar' + p.id, f.at(p.position, 0, -0.21, 0.57), 132, 2.8);
+      }
+      if (p.id === 'lever') {
+        f.put('base', 'breaker', p.position, { yaw });
+        f.put('lever', 'lever', f.at(p.position, 0, 0, 0.18, yaw), { yaw, pitch: -0.67 });
+        f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), 164, 3);
+      }
+      if (p.id === 'lamps') {
+        f.put('desk', 'table', f.at(p.position, 0, -0.99), { yaw });
+        f.put('dimmer', 'sliders', f.at(p.position, 0, -0.035), { yaw });
+        f.light('sliders', f.at(p.position, 0, 0.7), 84, 2);
+      }
+    }
+  if (f.recent('herald/staff', 0.61) || f.recent('herald/parry', 0.42)) {
+    const i = boss(f.s, 'herald'),
+      a = f.s.soldiers;
+    if (i >= 0) {
+      const pos: [number, number, number] = [a.x[i], a.y[i] + 1.28, a.z[i]];
+      if (f.recent('herald/staff', 0.61))
+        f.put('swing', 'staff', pos, { yaw: a.yaw[i] + 10.3 * f.age('herald/staff') });
+      if (f.recent('herald/parry', 0.42)) f.put('strike', 'flash', pos, { size: 0.34 });
+    }
+  }
+  if (f.recent('trap/exit', 1.3)) {
+    const t = Math.sin((Math.PI * f.age('trap/exit')) / 1.3);
+    f.put('trap', 'plank', f.at('trapWest', -0.29, t * 0.65), { roll: -1.43 * t, yaw: 1.72 });
+  }
+  if (f.recent('trap/open', 2)) f.put('sawdust', 'dust', f.at('trapEast', 0, 0.69), { size: 1 });
+  if (f.is('Clear the scene dock'))
+    for (const s of ['dockEast', 'dockWest']) f.put(s, 'shutter', f.at(s, 0, 2.65 * clamp(f.elapsed / 2)), { yaw });
+  if (f.is('Search under the stage')) {
+    const t = f.elapsed % 6;
+    for (const side of [-1, 1])
+      f.put('boot' + side, 'boot', f.at('pit', t - 3 + 0.31 * side, 1.64, 0.13 * side), { yaw: -1.57 });
+    if (f.has('pit/dust')) f.put('fall', 'dust', f.at('pit', t - 3, 1.56 - (f.t % 1.6)), { size: 0.57 });
+  }
+  if (f.s.bossPhase === 'act/two' || f.recent('lamps/turned', 2)) {
+    f.light('beam', f.at('booth', 0.68, 1.61), f.has('lamps/turned') ? 1600 : 316, 6, 0xfff4dd);
+    f.light('beam2', stage(Math.sin(f.t) * 4, 1.7, 1), 518, 6, 0xa4cdff);
+  }
+  if (f.s.bossPhase === 'act/three') f.light('house', 'house', 860, 9, 0xffbf86);
+  if (f.is('Read the last page', 'See the actors out')) {
+    const curtain = f.age('curtain/fall');
+    if (f.recent('house/empty', 7)) {
+      const t = f.age('house/empty');
+      f.put('seat', 'chair', f.at('house', -1.32), {
+        yaw: yaw + Math.PI,
+        pitch: 0.25 * Math.sin(t * 7) * Math.exp(-t * 0.61),
+      });
+    }
+    f.put('drape', 'curtain', stage(0, 3.62 + 6 * (1 - (curtain < 0 ? 1 : clamp(curtain / 2))), 2.55), { yaw });
+    f.put('last', 'table', stage(0, 0, -0.68), { yaw });
+    f.put('page', 'lastPage', stage(0, 0.799, -0.68), { yaw: yaw + Math.PI });
+    f.light('pageLight', stage(0, 1.68, 0), 132, 3);
+  }
 };

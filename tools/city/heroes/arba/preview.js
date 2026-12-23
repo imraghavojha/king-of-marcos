@@ -17,3 +17,10 @@ game.look = async (slug, eye, target, state = 'on', hour = 12, fov = 65, weather
   const buildings = game.modules.find((m) => m.name === 'buildings'), from = performance.now();
   do await new Promise(requestAnimationFrame); while ((!buildings.settled && performance.now() - from < 6000) || performance.now() - from < 500);
 };
+// Breaks panels of a block by name, as the opening stone does.
+game.breach = async (slug, names) => {
+  const ids = Object.keys(await fetch(`/tools/city/heroes/${slug}/names.json`).then((r) => r.json())), index = await ctx.assets.json('city/buildings/index.json');
+  const building = index.buildings.findIndex((b) => index.heroes[b.source] === slug), o = infos[slug].origin;
+  const events = names.map((n) => ({ type: 'panelBreak', building, panel: ids.indexOf(n), impulse: [4, 2, 4], point: [o[0], o[1] + 7.6, o[2]], seed: 0.4 }));
+  for (const m of game.modules) m.events?.(events, ctx);
+};

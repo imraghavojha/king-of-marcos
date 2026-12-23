@@ -1,0 +1,59 @@
+# The four players
+
+Ids are `raghav`, `aadin`, `dhruv` and `mohit`. One command builds a person, from photo to game file:
+
+```sh
+tools/characters/players/build.sh aadin     # one person
+tools/characters/players/build.sh           # all four, side by side
+tools/characters/players/build.sh shared    # motion clips and textures they share
+```
+
+## Adding a photo
+
+1. Put one or more photos in `refs/faces/<id>/`. JPG, PNG, WebP and HEIC work. A sharp frontal photo at eye level is enough; a three-quarter view and a profile make the nose, jaw and forehead right instead of guessed. Leave sunglasses off.
+2. Run `tools/characters/players/build.sh <id>`.
+
+`fit.py` finds the face with the landmark finder built into macOS, so nothing leaves the machine. It moves the sliders of the CC0 base head until a drawing of it has the same landmarks as the photo, then takes the skin tone from the cheeks. The numbers go to `refs/faces/<id>/fit.json`, next to the photo. That folder is never tracked. No pixel of a photo is used in the game. Delete `fit.json` to go back to the neutral head.
+
+Glasses, hats, hair and brows are chosen per person in `people.py`.
+
+## Files
+
+| File | Does |
+|---|---|
+| `base.py` | CC0 base body and head, its sliders, joints and skin weights |
+| `fit.py`, `landmarks.swift` | Face from photos |
+| `head.py` | Skin, eyes, hair, hats, glasses, hands |
+| `cloth.py` | Simulated garments, clean cuts, seams, pockets, straps |
+| `people.py` | What each of the four wears, and the gear |
+| `crumple.py`, `textures.py` | Folds from a simulated sheet, weaves, plaid, lettering, skin, hair |
+| `clips.py` | Motion clips |
+| `pack.mjs` | Four levels of detail, baked occlusion, one compressed file per person |
+| `measure.mjs` | Foot slip, jumps between poses and cost, without a browser |
+| `film.mjs` | Plays scripted moves in the real game and records silent clips |
+
+Cloth simulations are kept in `$PLAYERS_WORK/cloth` by their inputs, so a rebuild only simulates what changed.
+
+## Skeleton
+
+The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `indexA`, `indexB`, `thumb2` and `twist` for each arm, `pack` and `hood`. Any army clip plays on a player. `fingA` and `fingB` carry three fingers here, because the trigger finger moves alone.
+
+## In the game
+
+`src/client/characters/players/` draws everyone in the snapshot. This machine's own player comes from `ctx.local`.
+
+- `animator.ts` picks and blends clips, locks the toes that carry weight, bends the spine to the aim, places the gun, then solves both arms onto it. Any change of clip is faded from the pose that was on screen.
+- `holds.ts` says where each weapon sits when aimed, ready, at rest and while running.
+- The gun follows `weaponMount:<playerId>`. Hands follow the recoil and reload movement that the combat module gives `weapon:<playerId>`, one frame behind.
+- Gear appears by mission number: holster from 1, pack from 2, chest rig from 5, bandolier and radio from 9. `?gear=0` to `?gear=4` overrides it.
+
+## Sources
+
+| Asset | From | Licence |
+|---|---|---|
+| Base mesh, shape targets, skin weights | MakeHuman / MPFB | CC0 |
+| Skin, hair, brow and lash cards, eye shape | MakeHuman system assets | CC0 |
+| Walks, runs, roll, falls | Carnegie Mellon University motion capture database, mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217 | Free to use, also in products; the captures themselves may not be resold |
+| Clothes, gear, weaves, folds, lettering, keyed clips | Made here | Project |
+
+The scripts expect the MPFB data in `MPFB_DATA`, the MakeHuman assets in `MH_ASSETS`, the CMU `.bvh` files in `CMU_BVH` and the army's `ARMY_CACHE`.

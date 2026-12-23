@@ -138,7 +138,7 @@ export const clearSky = (dir: Node): Node => {
 const nightLevel = own(0), greyAir = own(0);
 const nightGlow = (dir: Node): Node => {
   const low = dir.y.clamp(0, 1).oneMinus().pow(6);
-  return vec3(0.0022, 0.0034, 0.0062).add(vec3(0.014, 0.0095, 0.006).mul(low)).mul(nightLevel);
+  return vec3(0.015, 0.021, 0.034).add(vec3(0.05, 0.04, 0.034).mul(low)).mul(nightLevel);
 };
 
 // ---- Clouds ----------------------------------------------------------------------------------------------------
@@ -146,7 +146,7 @@ const nightGlow = (dir: Node): Node => {
 const cloud = {
   cover: own(0.3), density: own(1), base: own(1.1), top: own(2.3), cirrus: own(0.4),
   drift: own(new THREE.Vector2()), light: own(new THREE.Vector3()), direction: own(new THREE.Vector3()), tile: own(new THREE.Vector4()),
-  blend: own(0), round: own(0), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
+  blend: own(0), round: own(0), color: own(0.42), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
 };
 const TILES = 16;
 
@@ -195,7 +195,7 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     const jitter = cloud.tile.xy.add(uv().mul(cloud.tile.zw)).mul(size).floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).add(cloud.round.mul(0.618034)).fract();
     const cosine = dir.dot(cloud.direction).toConst();
     const light = vec3(0).toVar(), left = float(1).toVar(), depth = float(0).toVar(), weight = float(0).toVar();
-    const pale = (c: Node): Node => mix(vec3(luma(c)), c, 0.42);
+    const pale = (c: Node): Node => mix(vec3(luma(c)), c, cloud.color);
     const overhead = pale(clearSky(vec3(0, 1, 0))).mul(Math.PI * 0.9).toConst(), below = pale(environment.groundRadiance).mul(Math.PI).toConst();
     Loop(steps, ({ i }: Node) => {
       const t = near.add(step.mul(float(i).add(jitter))).toConst();
@@ -318,7 +318,7 @@ export class Sky {
   private readonly plainPass: Pass; private readonly mirrorPasses: Pass[]; private readonly probe = target('Sky probe', PROBE, PROBE); private readonly probePass: Pass;
   private tile = 0; private started = [0, 0, 0]; private driftAt: THREE.Vector2[] = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
   private readonly drift = new THREE.Vector2(); private readonly tint = new THREE.Vector3();
-  private step = 0; private reading = false; private hazeDrawn = -1; private readonly drawn = new THREE.Vector3();
+  private step = 0; private turn = 0; private reading = false; private hazeDrawn = -1; private readonly drawn = new THREE.Vector3();
   private readonly goal = Array.from({ length: 9 }, () => new THREE.Vector3());
   /** Sky light on level ground and sun light on ground facing the sun, both in lux. */
   skyLux = 10_000; sunLux = 0;
@@ -399,7 +399,9 @@ export class Sky {
     this.sunLux = color.x * 0.2126 + color.y * 0.7152 + color.z * 0.0722;
     nightLevel.value = THREE.MathUtils.smoothstep(-solar[1], 0.02, 0.24);
     haze.value = weather.haze;
-    greyAir.value = THREE.MathUtils.smoothstep(weather.cover, 0.55, 0.92) * 0.88;
+    // Sunset colours belong on the clouds. At noon the same maths only makes them dirty.
+    cloud.color.value = THREE.MathUtils.lerp(0.68, 0.42, THREE.MathUtils.smoothstep(Math.abs(solar[1] - 0.05), 0.08, 0.32));
+    greyAir.value = Math.max(THREE.MathUtils.smoothstep(weather.cover, 0.55, 0.92) * 0.88, 0.24 * THREE.MathUtils.smoothstep(solar[1], 0.05, 0.35));
     // Clouds high up still see the sun after it has set for us.
     const high = transmittance(Math.max(solar[1] + 0.025, 0.004), weather.haze * 0.45);
     const lift = THREE.MathUtils.smoothstep(solar[1], -0.09, 0.01);
@@ -422,6 +424,9 @@ export class Sky {
     environment.groundRadiance.value.set(0.17 * wet, 0.155 * wet, 0.13 * wet).lerp(new THREE.Vector3(0.7, 0.72, 0.76), snow * 0.8).multiplyScalar(lux / Math.PI);
   }
 
+  /** After a jump in time the old sky must not light the new clouds from below. */
+  forget(): void { this.skyLux = this.sunLux * 0.15; this.skyColor.set(1, 1, 1).multiplyScalar(this.skyLux); }
+
   /** Draws whatever is out of date, a little per frame. `all` finishes everything at once. */
   async draw(all = false): Promise<void> {
     const { gpu } = this;
@@ -434,7 +439,10 @@ export class Sky {
       this.drawn.copy(environment.solarDirection.value);
       this.dome.render(gpu, domeTarget);
     }
-    const count = all ? TILES * TILES * 2 : 1;
+    // Start over, or the first picture would keep a piece of the old sky, and its light would feed the next one.
+    if (all) this.tile = 0;
+    const idle = !all && ++this.turn % this.quality.skyEvery !== 0;
+    const count = all ? TILES * TILES * 2 : idle ? 0 : 1;
     for (let i = 0; i < count; i++) this.drawCloudTile();
     const { shiftA, shiftB, blend } = cloud, height = (cloud.base.value + cloud.top.value) / 2;
     const [a, b] = [this.driftAt[0], this.driftAt[1]];
@@ -449,11 +457,12 @@ export class Sky {
       this.settle(1);
       return;
     }
+    this.settle(0.06);
+    if (idle) return;
     const step = this.step++ % 32;
     if (step === 0) this.plainPass.render(gpu, plain);
     else if (step <= LEVELS.length) this.drawMirror(step - 1);
     if (step === 12 && !this.reading) { this.probePass.render(gpu, this.probe); void this.readProbe(); }
-    this.settle(0.06);
   }
 
   private drawCloudTile(): void {

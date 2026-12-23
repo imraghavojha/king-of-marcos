@@ -23,6 +23,35 @@ export const handling: Record<VehicleId, Handling> = {
   horse: car(13, 8, 2.54, 150, 1, 0.46, 1.22),
 };
 
+export const vehicleHeight: Record<VehicleId, number> = {
+  pickup: 1.84,
+  sedan: 1.43,
+  suburban: 1.94,
+  golfCart: 1.72,
+  bus: 3.16,
+  dirtBike: 1.12,
+  horse: 1.65,
+  glassBoat: 0,
+};
+export function withinVehicle(
+  v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>,
+  x: number,
+  z: number,
+  r: number,
+) {
+  if (v.kind === 'glassBoat') return false;
+  const h = handling[v.kind],
+    dx = x - v.position[0],
+    dz = z - v.position[2];
+  if (dx * dx + dz * dz > (h.length + h.width + r) ** 2) return false;
+  const s = 2 * v.rotation[1] * v.rotation[3],
+    c = 1 - 2 * v.rotation[1] ** 2;
+  const side = Math.abs(dx * c - dz * s) - h.width,
+    end = Math.abs(dx * s + dz * c) - h.length;
+  if (side <= 0 && end <= 0) return true;
+  return Math.max(0, side) ** 2 + Math.max(0, end) ** 2 < r * r;
+}
+
 export type VehicleWorld = MovementWorld & { ground?: unknown };
 export type DrivingState = VehicleState & { yaw: number; speed: number };
 type Impact<T> = (state: T, dx: number, dz: number, vx: number, vz: number) => void;
@@ -65,11 +94,18 @@ export function integrateVehicle<T extends DrivingState>(
   const brake = !!(f && f.buttons & B.crouch);
   const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
   v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
-  v.speed = Math.max(-h.max * 0.36, Math.min(v.speed, h.max));
+  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
+  const reverse = road ? Math.min(4.25, h.max * 0.17) : h.max * 0.36;
+  v.speed = Math.max(-reverse, Math.min(v.speed, h.max));
   v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
   v.yaw -=
     (v.steer * h.turn * (drift ? 1.62 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
     (30 + Math.abs(v.speed) * 0.86);
+  // Rear steering corrections oversteer at the top of reverse gear.
+  if (road && v.speed < -2) {
+    const load = (-v.speed - 2) / Math.max(0.5, reverse - 2);
+    v.yaw += load * load * (v.steer * 0.037 + Math.sin(v.wheelSpin * 0.74) * 0.014);
+  }
   const dx = -Math.sin(v.yaw),
     dz = -Math.cos(v.yaw);
   // Rotate the old momentum into the new wheel frame, then bleed
@@ -83,11 +119,11 @@ export function integrateVehicle<T extends DrivingState>(
   const water = W.waterHeight?.(x, z) ?? -Infinity,
     floor = W.groundHeight(x, z, p[1] + 0.64);
   const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
-  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5);
+  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
 
   if (blocked && impact && Math.abs(v.speed) > 4) {
     impact(v, dx, dz, vx, vz);
-    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5);
+    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
   }
   if (
     (boat && W.waterHeight && W.ground !== undefined && water <= floor) ||

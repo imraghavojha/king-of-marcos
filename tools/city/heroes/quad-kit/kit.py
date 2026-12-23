@@ -344,6 +344,7 @@ class Kit:
 
     def panel(self, name, kind, build, center, yaw=0.0, tilt=0.0, size=(1, 1, 0.1), storey=0, **props):
         if name in self.names: raise ValueError(f"two panels are called {name}")
+        if min(size) < 0.02: raise ValueError(f"{name} has no size: {size}")
         self.names.add(name)
         p = Panel(self, name, kind, build, center, yaw, tilt, size, storey, **props)
         self.panels.append(p)

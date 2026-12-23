@@ -25,8 +25,27 @@ const lampRun = banks.map((name, i) =>
 );
 
 // One horse and one rider throughout. A stopped or abandoned truck costs
-// the initiative, never the entire round. Timed passes work in either gear.
-function ride(id: string, area: string, from: string, phase: string, next: string, actions: Action[]): Objective {
+// the initiative, never the entire round. Each pass needs the front bumper first.
+function ride(id: string, area: string, toward: string, phase: string, next: string, actions: Action[]): Objective {
+  // Ride into the truck's path. On later passes turn in place at whatever
+  // point the previous pass actually reached, even after a slow turn.
+  const start: Action[] =
+    phase === 'tilt/one'
+      ? [
+          {
+            spawn: {
+              at: 'lane',
+              unit: 'boss',
+              boss: 'champion',
+              role: 'mounted',
+              group: 'grey',
+              contingent: 'household',
+              yaw,
+            },
+          },
+          { group: 'grey', pose: 'join' },
+        ]
+      : [];
   return {
     id,
     kind: 'chase',
@@ -37,23 +56,21 @@ function ride(id: string, area: string, from: string, phase: string, next: strin
     next,
     checkpoint: phase === 'tilt/one',
     phases: [{ id: phase, blocked: [cue('lance/sparks')] }],
-    start: [
-      { spawn: { at: from, unit: 'boss', boss: 'champion', role: 'mounted', group: 'grey', contingent: 'household' } },
-      { group: 'grey', pose: 'join' },
-      ...actions,
-    ],
+    start: [...start, { turnBoss: 'champion', toward, charge: true }, ...actions],
     triggers: [
       { used: 'lists', actions: [cue('stadium/cheer')] },
       { used: 'pennant', phase: 'tilt/three', actions: [{ group: 'squires', pose: 'flee' }] },
     ],
     update(ctx) {
-      if (!ctx.players.some((p) => p.vehicle !== null)) ctx.act({ goto: 'Dodge the charge' });
+      const truck=ctx.vehicle('red');
+      if (!ctx.players.some((p) => p.vehicle !== null) || (truck && truck.speed < 0 && ctx.inside(area)))
+        ctx.act({ goto: 'Dodge the charge' });
     },
   };
 }
 const dismount: Action[] = [
   { group: 'grey', pose: 'guard' },
-  { boss: 'champion', role: 'foot', at: 'saddle' },
+  { boss: 'champion', role: 'foot' },
   { group: 'grooms', pose: 'flee' },
   enable('lists', false),
   cue('horse/loose'),
@@ -186,7 +203,7 @@ export default {
       'dais',
       43,
       'Get the keys',
-      [cue('flag/plant'), men('rail', 'hookman'), men('gauntlet', 'levy', 3)],
+      [cue('flag/plant'), men('rail', 'hookman'), men('gauntlet', 'spearman', 2), men('snag','crossbowman')],
       [after(12, cue('flag/lean')), after(22, men('bank', 'manAtArms', 2)), after(34, cue('flag/return'))],
     ),
     passage(
@@ -208,16 +225,13 @@ export default {
         else if (ctx.inside('rail')) ctx.act({ goto: 'Dodge the charge' });
       },
     },
-    ride('Ride the lists', 'lane', 'lane', 'tilt/one', 'Turn for the second pass', [enable('lists')]),
-    ride('Turn for the second pass', 'runout', 'truck', 'tilt/two', 'Take his pennant', [
-      enable('pennant'),
-      lines.flag,
-    ]),
-    ride('Take his pennant', 'lane', 'lane', 'tilt/three', 'Break the final lance', [
+    ride('Ride the lists', 'lane', 'truck', 'tilt/one', 'Turn for the second pass', [enable('lists')]),
+    ride('Turn for the second pass', 'runout', 'lane', 'tilt/two', 'Take his pennant', [enable('pennant'), lines.flag]),
+    ride('Take his pennant', 'lane', 'truck', 'tilt/three', 'Break the final lance', [
       { spawn: { unit: 'cavalry', at: 'tether', group: 'squires', fixed: true } },
       cue('lists/split'),
     ]),
-    ride('Break the final lance', 'line', 'truck', 'tilt/four', 'Open the horse line', [
+    ride('Break the final lance', 'line', 'lane', 'tilt/four', 'Open the horse line', [
       enable('pennant', false),
       cue('lance/lower'),
     ]),
@@ -269,15 +283,15 @@ export default {
       39,
       'Take the firing box',
       [{ reward: 'heal', at: 'aisle' }, men('turf', 'levy', 4), cue('aisle/flare')],
-      [after(16, men('field', 'climber', 2)), after(28, men('approach', 'levy', 3))],
+      [after(16, men('field', 'climber', 2)), after(22, men('approach', 'hookman'), men('top', 'crossbowman'))],
     ),
     passage(
       'Take the firing box',
       'box',
       41,
       'Run the firing wire',
-      [enable('wire'), cue('box/locked'), men('gallery', 'levy', 3)],
-      [after(20, men('top', 'climber')), after(31, cue('box/open'))],
+      [enable('wire'), cue('box/locked'), men('gallery', 'porter'), men('gallery','spearman', 2)],
+      [after(13, men('top', 'climber'), {spawn:{at:'aisle',unit:'crossbowman',group:'boxBow',fixed:true}}), after(23, cue('box/open'))],
     ),
     passage(
       'Run the firing wire',
@@ -285,7 +299,11 @@ export default {
       42,
       'Reach the fireworks',
       [enable('wire', false), cue('wire/spool'), { reward: 'firework', at: 'box' }],
-      [after(9, cue('wire/snag')), after(18, men('aisle', 'levy', 3)), after(32, cue('wire/free'))],
+      [after(9, cue('wire/snag')), after(15, men('aisle', 'spearman', 2), men('field', 'dog'), {spawn:{at:'gallery',unit:'crossbowman',group:'wireBow',fixed:true}}), after(27,{group:'wireBow',pose:'flee'}), after(32, cue('wire/free'))],
+      {update(ctx) {
+        // Once the runner falls the bowmen lose their sight line.
+        if(!ctx.players.some(p=>p.health))ctx.act({group:'wireBow',pose:'flee'});
+      }},
     ),
     passage(
       'Reach the fireworks',

@@ -51,3 +51,13 @@ export const soundSources = {
   'alkek/bell': areas.bell.center,
   'alkek/false': areas.east.center,
 } satisfies Record<string, Vec3>;
+
+// Lamp positions on both sides of the public and staff landings.
+export const stairLights = [
+  [-397.26, 20.27, -1],
+  [-432.72, 8.56, -1],
+  [-398.05, 3.73, -1],
+  [-421.6, 88.29, 1],
+  [-386.93, 83.45, 1],
+];
+export const floorLevels = [-3, 3.18, 8.6, 13, 17.4, 21.8, 26.2];

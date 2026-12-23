@@ -57,10 +57,10 @@ export function writeMeshes(meshes: Record<string, MeshData>): Uint8Array {
   return out;
 }
 
-export function readMeshes(data: ArrayBuffer): Record<string, MeshData> {
+export function readMeshes(data: ArrayBuffer, skylineOnly = false): Record<string, MeshData> {
   const view = new DataView(data), length = view.getUint32(4, true), base = 8 + length;
   if (view.getUint32(0, true) !== MAGIC) throw new Error('Not a mesh file, or one from before it was packed. Run hero.ts build again');
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 8, length))) as Header;
-  return Object.fromEntries(Object.entries(header).map(([name, fields]) =>
+  return Object.fromEntries(Object.entries(header).filter(([name]) => !skylineOnly || name === 'far' || name === 'glass').map(([name, fields]) =>
     [name, Object.fromEntries(FIELDS.flatMap((f) => { const e = fields[f]; return e ? [[f, unpack(new Uint8Array(data, base + e[0], e[1] * TYPES[f].BYTES_PER_ELEMENT), f, e[1])]] : []; })) as unknown as MeshData]));
 }

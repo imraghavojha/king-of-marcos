@@ -18,6 +18,9 @@ export const areas = {
   dock: at([-549, 14.27, -23.1]),
   stop: at([-569.2, 13.9, -23.8], 6),
   awning: at([-566.24, 13.96, -40.15]),
+  // Approach from the student centre along the kerb behind the coach.
+  // The ramp itself is on the far side, for the garage return.
+  curb: at([-591.3, 13.72, -36.45], 3.8),
   ramp: at([-599.93, 13.54, -44.64], 8),
   cone: at([-610.13, 13.13, -60.47]),
   high: at([-608.91, 24.91, -42.6], 7),
@@ -45,4 +48,10 @@ export const areas = {
   junction: at([-849, 13, -112], 20),
   safe: at([-966, 18, -76], 31),
   relief: at([-645, 10, -97], 9),
+};
+
+export const workLights = {
+  vault: [6.91, 11.4, 15.91].map<Vec3>((y) => [-545.4, y, 8.7]),
+  garage: [15.8, 19.45, 23.1].map<Vec3>((y) => [-616.1, y, -26.4]),
+  exit: [15.8, 19.45, 23.1].map<Vec3>((y) => [-640.9, y, -54]),
 };

@@ -1,12 +1,36 @@
 {
-  "comment": "Every file under assets/built goes into the pack named after its first folder, for every tier. A path part or name part that is exactly low, medium or high limits it to that tier. Rules change that; the first match wins. Areas name a rectangle [minX, minZ, maxX, maxZ] in metres; city tiles that touch it go into a pack called area-<name>, so a mission can start before the rest of the city is here.",
-  "exclude": ["/raw/", "/sample\\.", "^vegetation/foliage_.*_256"],
+  "comment": "First match wins. Exclusions see a leading slash. Rules do not. Mission bounds come from node tools/perf/areas.mjs. Local missions claim shared tiles before Last Mile. Keep the opening landmarks together with their tiles.",
+  "exclude": [
+    "/raw/", "/sample\\.", "^/army/", "^/city/buildings/heroes/example\\.mesh$", "^/city/buildings/heroes/.*\\.panels$",
+    "^/vegetation/(foliage_.*_256|bark_normal_512)\\.bin$",
+    "^/weapons/[^/]+/(huntingRifleSling|leverActionTaped|revolverOld|rounds)\\.glb$"
+  ],
   "rules": [
+    { "match": "^city/buildings/heroes/arba(-[^/]+)?\\.mesh$", "pack": "area-01-quiet-hours" },
+    { "match": "^city/buildings/heroes/", "pack": "landmarks" },
+    { "match": "^audio/(low|medium-high)/", "pack": "music" },
+    { "match": "^weapons/[^/]+/(pistol|pumpShotgun|huntingRifle|knife|dynamite|propane)\\.glb$", "pack": "starter" },
     { "match": "^vegetation/foliage_.*_1024\\.bin$", "tiers": ["high"] },
     { "match": "^vegetation/foliage_normal_512\\.bin$", "tiers": ["medium"] },
     { "match": "^vegetation/foliage_.*_512\\.bin$", "tiers": ["low", "medium"] },
     { "match": "^vegetation/bark_.*_1024\\.bin$", "tiers": ["medium", "high"] },
     { "match": "^vegetation/bark_.*_512\\.bin$", "tiers": ["low"] }
   ],
-  "areas": {}
+  "areas": {
+    "01-quiet-hours": [3350, -468, 3685, -133],
+    "02-toll-road": [2330, -610, 2822, -170],
+    "03-dine-in": [2477, -574, 2919, -195],
+    "04-new-year": [1152, -377, 1509, -21],
+    "05-still-water": [404, -653, 1067, -1],
+    "06-home-court": [420, -82, 812, 275],
+    "07-high-water": [254, -29, 665, 350],
+    "08-command-performance": [-76, 108, 295, 430],
+    "09-top-down": [-53, -97, 308, 254],
+    "10-epiphany": [-368, 476, -35, 826],
+    "12-quiet-floor": [-559, -121, -191, 212],
+    "13-bus-loop": [-1117, -252, -357, 197],
+    "14-office-hours": [-497, -170, 77, 264],
+    "15-first-day": [-157, -151, 276, 334],
+    "11-last-mile": [-957, -620, 3637, 866]
+  }
 }

@@ -35,7 +35,7 @@ function occlusion(d, body) {
   // Gear comes and goes, so clothes are shaded by clothes alone and gear by everything.
   const result = new Float32Array(d.p.length / 3), geared = new Uint8Array(d.p.length / 3); for (let t = 0; t < d.tri.length; t += 3) if (d.group[t / 3] !== body) for (let k = 0; k < 3; k++) geared[d.tri[t + k]] = 1;
   for (const pass of [0, 1]) {
-  const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (kindOf(d.layer[d.tri[t]]) < 2 && (pass || d.group[t / 3] === body)) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
+  const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (kindOf(d.layer[d.tri[t]]) < 2 && LAYERS[d.layer[d.tri[t]]] !== 'print' && (pass || d.group[t / 3] === body)) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(solid), 1));
   const bvh = new MeshBVH(g), ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), rays = 28, dirs = Array.from({ length: rays }, (_, i) => { const u = (i + 0.5) / rays, a = i * 2.399963, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
   for (let i = 0; i < result.length; i++) {

@@ -51,7 +51,9 @@ class SceneLights extends THREE.LightsNode {
     const open = share.mul(baked.a.oneMinus()).toConst();
     // Light that bounced off sunny ground and walls nearby. Baked volumes already contain it.
     const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5);
-    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).add(bounced).add(baked.rgb));
+    // A trace of light everywhere, about what eyes get used to. A cellar at midnight is dark, not blank.
+    const trace = vec3(0.045, 0.055, 0.075).mul(normalWorld.y.mul(0.35).add(0.65));
+    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).add(bounced).add(baked.rgb).add(trace));
 
     const view = positionViewDirection, mirror = view.negate().reflect(normalView);
     const wide = roughness.mul(roughness);

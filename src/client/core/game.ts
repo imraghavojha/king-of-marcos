@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { quantizeInput } from '../../shared/codec.ts';
-import { ANIMS, TICK_DT, TIERS } from '../../shared/constants.ts';
+import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
-import { Button, type SimEvent, type TierName, type Transport, type Vec3 } from '../../shared/types.ts';
+import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
@@ -16,19 +16,12 @@ import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
 import { DrivePredictor, Predictor, Stepper } from './predict.ts';
 import { after, finish, keep, save } from './save.ts';
-import { settings } from './settings.ts';
+import { pickTier } from './settings.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 
 const DEATH = ANIMS.indexOf('death');
 const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
-
-function pickTier(params: URLSearchParams): TierName {
-  const asked = (params.get('tier') ?? settings.tier) as TierName;
-  if (TIERS.includes(asked)) return asked;
-  const cores = navigator.hardwareConcurrency ?? 4;
-  return cores >= 10 ? 'high' : cores > 8 ? 'medium' : 'low';
-}
 
 const reasons: Partial<Record<string, string>> = {
   full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Reload to update the game.',
@@ -45,9 +38,10 @@ export async function run(params: URLSearchParams) {
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
 
   async function start() {
-    const tier = pickTier(params);
+    const requested = pickTier(params.get('tier'));
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
-    const [assets] = await Promise.all([openAssets(tier, params), renderer.init()]);
+    const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
+    const tier = 'tier' in assets ? assets.tier : requested;
 
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
@@ -58,7 +52,12 @@ export async function run(params: URLSearchParams) {
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
       if (params.has('join')) { card?.open(false); card = titleCard(ui, missionId); }
     }
-    if (playing) await assets.ensure(missionId, (done, total) => card?.progress((done / Math.max(1, total)) * 0.8));
+    // Overlapping missions can share every tile with earlier areas. The reader
+    // prioritises any shared shards as the level asks for them.
+    const area = `area-${missionId}`;
+    if (playing && 'missing' in assets && await assets.missing(area)) {
+      await assets.ensure(area, (done, total) => card?.progress((done / total) * 0.8));
+    }
     const level = playing ? await loadLevel(missionId, assets, net ? undefined : save.campaign) : null;
     if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
     const transport: Transport = net ?? solo!;
@@ -99,12 +98,13 @@ export async function run(params: URLSearchParams) {
 
     const modules = await createModules(params);
     for (const [i, module] of modules.entries()) { await module.init(ctx); card?.progress(0.8 + (0.2 * (i + 1)) / modules.length); }
+    if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
     const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
-    net?.onStatus((status, reason) => { if (status === 'closed') { over = true; titleCard(ui, '').fail(reasons[reason ?? 'unreachable'] ?? 'Disconnected.'); document.exitPointerLock(); } });
+    net?.onStatus((status, reason) => { ui.classList.toggle('offline', status === 'reconnecting'); if (status === 'closed') { over = true; titleCard(ui, '').fail(reasons[reason ?? 'unreachable'] ?? 'Disconnected.'); document.exitPointerLock(); } });
 
     const resize = () => {
       const { innerWidth: w, innerHeight: h } = window;
@@ -170,10 +170,14 @@ export async function run(params: URLSearchParams) {
       }
     }
 
-    let last = performance.now(), wasSwapping = false;
+    let last = performance.now(), wasSwapping = false, warmFrames = 0, warm = false;
+    let warmed!: () => void;
+    const firstView = new Promise<void>((resolve) => { warmed = resolve; });
     renderer.setAnimationLoop(() => {
       const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1);
       last = now;
+      // Keep the last view under solo menus. Test cameras can still move with a paused sim.
+      if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
       if (net) {
         net.pump(now);
         const self = net.self;
@@ -196,17 +200,23 @@ export async function run(params: URLSearchParams) {
           for (const snapshot of [ctx.previous, ctx.snapshot]) { const at = snapshot?.vehicles.findIndex((v) => v.id === car.id) ?? -1; if (at >= 0) snapshot!.vehicles[at] = car; }
           for (let i = 0; i < 3; i++) position[i] = car.position[i] + (net!.vehicle ? me.position[i] - net!.vehicle.position[i] : 0);
         }
-        view.update(dt, me, position, level?.world ?? null, ctx.camera);
+        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
       }
       drawBodies?.();
+      if (!testing && document.hidden) return;
       for (const module of modules) module.update?.(dt, ctx);
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
+      // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
+      if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (warmFrames > 1500 || modules.every((module) => {
+        const settled = module.settled;
+        return typeof settled === 'function' ? settled.call(module, ctx) : settled ?? true;
+      }))) { warm = true; warmed(); }
     });
 
     // Read by the bench and by automated checks.
     Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
-    if (card) { await card.open(true); void input.capture(); waiting = false; }
+    if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; }
   }
 }

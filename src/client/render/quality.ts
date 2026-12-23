@@ -21,7 +21,14 @@ export interface Quality {
   motionBlurTaps: number;
   cloudSize: number;
   cloudSteps: number;
-  bloomLevels: number;
+  /** Glare: the first step shrinks the picture by 2 to this power. */
+  bloomStart: number; bloomLevels: number;
+  /** Averages occlusion over time in its own pass. Without it the antialiasing does the job alone. */
+  settleOcclusion: boolean;
+  /** Height lookups per pixel for open sky and for how much sky is visible. */
+  coverTaps: [open: number, sky: number];
+  /** Frames between pieces of new sky. */
+  skyEvery: number;
   decals: number;
   rain: number;
   maxLights: number;
@@ -33,20 +40,20 @@ export const QUALITY: Record<TierName, Quality> = {
     cascades: [{ half: 24, every: 1 }, { half: 130, every: 3 }],
     shadowSize: 1536, shadowTaps: 4, softShadows: false, contactShadows: false, coverSize: 512,
     aoSlices: 1, aoSteps: 3, bounce: false, reflectionSteps: 0, shaftSteps: 8, motionBlurTaps: 0,
-    cloudSize: 512, cloudSteps: 32, bloomLevels: 5, decals: 2048, rain: 3000, maxLights: 128,
+    cloudSize: 512, cloudSteps: 32, bloomStart: 2, bloomLevels: 4, settleOcclusion: false, coverTaps: [2, 3], skyEvery: 2, decals: 2048, rain: 3000, maxLights: 128,
   },
   medium: {
     internalPixels: 1600 * 1000, outputPixels: 2560 * 1600, minScale: 0.6, gpuBudgetMs: 13,
     cascades: [{ half: 16, every: 1 }, { half: 60, every: 2 }, { half: 240, every: 4 }],
     shadowSize: 2048, shadowTaps: 6, softShadows: false, contactShadows: false, coverSize: 1024,
     aoSlices: 2, aoSteps: 3, bounce: false, reflectionSteps: 12, shaftSteps: 12, motionBlurTaps: 6,
-    cloudSize: 768, cloudSteps: 48, bloomLevels: 6, decals: 4096, rain: 7000, maxLights: 256,
+    cloudSize: 768, cloudSteps: 48, bloomStart: 1, bloomLevels: 6, settleOcclusion: true, coverTaps: [3, 4], skyEvery: 1, decals: 4096, rain: 7000, maxLights: 256,
   },
   high: {
     internalPixels: 1920 * 1200, outputPixels: 2880 * 1800, minScale: 0.65, gpuBudgetMs: 13.5,
     cascades: [{ half: 12, every: 1 }, { half: 40, every: 1 }, { half: 130, every: 2 }, { half: 420, every: 4 }],
     shadowSize: 2048, shadowTaps: 8, softShadows: true, contactShadows: true, coverSize: 1024,
     aoSlices: 2, aoSteps: 5, bounce: true, reflectionSteps: 20, shaftSteps: 16, motionBlurTaps: 8,
-    cloudSize: 1024, cloudSteps: 64, bloomLevels: 6, decals: 8192, rain: 12000, maxLights: 384,
+    cloudSize: 1024, cloudSteps: 64, bloomStart: 1, bloomLevels: 6, settleOcclusion: true, coverTaps: [4, 4], skyEvery: 1, decals: 8192, rain: 12000, maxLights: 384,
   },
 };

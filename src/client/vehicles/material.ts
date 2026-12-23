@@ -3,7 +3,7 @@ import { environment, surface } from '../render/api.ts';
 import { tsl, type Node } from '../render/tsl.ts';
 import { MOST_PARTS, type Library } from './library.ts';
 
-const { Fn, If, Discard, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, int, ivec2, max, mix, normalGeometry, normalLocal, normalViewGeometry, positionGeometry, positionPrevious, positionView, positionViewDirection, property, select, sign, smoothstep, texture, textureLoad, uv, varying, varyingProperty, vec2, vec3, vec4 } = tsl;
+const { Fn, If, Discard, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, int, ivec2, max, mix, normalGeometry, normalLocal, normalViewGeometry, positionGeometry, positionPrevious, positionView, positionViewDirection, property, screenCoordinate, select, sign, smoothstep, texture, textureLoad, uv, varying, varyingProperty, vec2, vec3, vec4 } = tsl;
 
 /**
  * Everything one vehicle needs to be drawn is a row in a texture.
@@ -52,6 +52,7 @@ export interface Look { open: THREE.MeshStandardNodeMaterial; /** The same car w
 
 /** Roughness, metalness, bump height in metres, how much is bare paint. */
 const look: Node = property('vec4', 'kmCar'), glow: Node = property('vec3', 'kmCarGlow');
+const interleavedGradientNoise = (p: Node): Node => p.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
 
 export function materials(library: Library, rows: THREE.DataTexture, live: boolean, cheap: boolean): Look {
   const id = (name: string): number => library.materials.indexOf(name), table = new Float32Array(64 * 4 * 2), c = new THREE.Color();
@@ -60,7 +61,8 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
 
   const slot: Node = attribute('slot', 'float').round().toInt(), info: Node = attribute('info', 'vec4');
   const cell = (x: Node | number, row: Node = slot): Node => textureLoad(rows, ivec2(x, row));
-  const vRest: Node = varyingProperty('vec3', 'kmCarRest'), vNormal: Node = varyingProperty('vec3', 'kmCarNormal'), vState: Node = varyingProperty('vec4', 'kmCarState'), vInfo: Node = varying(info, 'kmCarInfo');
+  // A shader may pass 16 values to its pixels, and lighting and motion take seven. So texture coordinates and the row ride along in spare corners.
+  const rest4: Node = varyingProperty('vec4', 'kmCarRest'), normal4: Node = varyingProperty('vec4', 'kmCarNormal'), vRest: Node = rest4.xyz, vNormal: Node = normal4.xyz, vUV: Node = vec2(rest4.w, normal4.w), vState: Node = varyingProperty('vec4', 'kmCarState'), vInfo: Node = varying(vec4(info.xyz, attribute('slot', 'float')), 'kmCarInfo');
   /** The first five cells are the same all over a car, so they are read per vertex. */
   const heads: Node[] = [0, 1, 2, 3, 4].map((i) => varying(cell(i), `kmCarHead${i}`).setInterpolation('flat', 'either')), head = (i: number): Node => heads[i];
   const dents = live ? LIVE.dents : STILL.dents;
@@ -84,7 +86,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   const position = (clear: boolean, casting: boolean): Node => {
     const node = Fn((builder: Node) => {
       const part = info.w.mul(255).round().toInt().toConst(), rest = positionGeometry.mul(SCALE).toVar(), normal = normalGeometry.normalize().toVar();
-      if (!casting) { vRest.assign(rest); vNormal.assign(normal); }
+      if (!casting) { rest4.assign(vec4(rest, uv().x)); normal4.assign(vec4(normal, uv().y)); }
       const turning = info.x.mul(255).round().toConst();
       If(turning.notEqual(id('tyre')).and(turning.notEqual(id('alloy'))), () => { crumple(rest, normal); });
       // The stand-in that casts shadows is coarse. Drawn in a little, it never shades the panel it stands for.
@@ -119,7 +121,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return node;
   };
 
-  const row: Node = varying(attribute('slot', 'float'), 'kmCarSlot').round().toInt(), mat: Node = vInfo.x.mul(255).round(), is = (name: string): Node => mat.equal(id(name));
+  const row: Node = vInfo.w.round().toInt(), mat: Node = vInfo.x.mul(255).round(), is = (name: string): Node => mat.equal(id(name));
   /** Marks are laid along the car, never along the world, so they stay put when it drives. */
   const flatUV = (): Node => { const n = vNormal.abs().toConst(); return select(n.y.greaterThan(max(n.x, n.z)), vRest.xz, select(n.x.greaterThan(n.z), vRest.zy, vRest.xy)); };
 
@@ -139,9 +141,11 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
     const plane = flatUV().toConst(), n = vNormal.normalize().toConst(), up = n.y.toConst(), ao = vInfo.y.toConst(), edge = vInfo.z.toConst();
     const near = (cheap ? texture(library.detail, plane.mul(1.35)).level(1) : texture(library.detail, plane.mul(1.35))).toConst(), wide = texture(library.detail, plane.mul(0.31).add(second.w.mul(7))).toConst();
-    const at: Node = uv(), plate = at.x.lessThan(0.125).and(at.y.lessThan(0.0625)).toConst(), number = misc.x.round().toConst();
+    const at: Node = vUV.toConst(), plate = at.x.lessThan(0.125).and(at.y.lessThan(0.0625)).toConst(), number = misc.x.round().toConst();
     const mark = texture(library.decals, select(is('decal'), at.add(select(plate, vec2(number.mod(8).div(8), number.div(8).floor().div(16)), vec2(0))), at)).toConst();
     const grain = texture(library.wood, at.mul(1.4)).toConst();
+    // Whoever drives the boat looks through its canopy. The rim stays, so it is still a roof.
+    if (live) { const cut = cell(5, row).x.toConst(); Discard(cut.greaterThan(0.01).and(vRest.y.greaterThan(2.2)).and(vRest.x.abs().lessThan(1.36)).and(vRest.z.abs().lessThan(4.6)).and(cut.greaterThan(interleavedGradientNoise(screenCoordinate.xy)))); }
     const c = base.rgb.toVar(), rough = base.w.toVar(), height = float(0).toVar(), body = float(0).toVar();
     glow.assign(vec3(0));
 

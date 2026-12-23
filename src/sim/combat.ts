@@ -1,3 +1,4 @@
+import { withdrawReserves } from './roles.ts';
 import { UNITS, WEAPONS } from '../shared/constants.ts';
 import { eyeHeight } from '../shared/movement.ts';
 import { damageAt, WEAPON_STATS } from '../shared/weapons.ts';
@@ -48,6 +49,7 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     }
     exit(g, p);
     p.stance = 'downed';
+    if (g.s.players.length === 1) withdrawReserves(g);
     k.bleed = 600;
     k.rescue = 0;
     g.events.push({ type: 'playerDowned', player: p.id });

@@ -45,7 +45,23 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
     neighbour: m.id === '06-home-court' ? 'nurse' : 'resident',
     student: m.id === '13-bus-loop' ? 'late' : 'classmate',
   };
+  const lead = boss(s, speaker);
+  if (lead >= 0) {
+    const a = s.soldiers;
+    return {
+      ...line,
+      position: [a.x[lead], a.y[lead] + (a.pose?.[lead] === 1 ? 1.16 : 1.58), a.z[lead]],
+      source: 'soldier',
+      entity: a.id[lead],
+    };
+  }
+  const cast: Record<string, string> = {
+    '08-command-performance': 'captive0',
+    '09-top-down': 'guard',
+    '10-epiphany': 'witness',
+  };
   const actor =
+    f.notes.find((n) => n.model === 'actor' && speaker === 'neighbour' && n.key === cast[m.id]) ??
     f.notes.find((n) => n.model === 'actor' && n.key === 'person:' + speakingPerson[speaker]) ??
     f.notes.find((n) => n.model === 'actor' && n.key === speaker) ??
     f.notes.find((n) => n.model === 'actor' && n.role === speaker);
@@ -60,9 +76,6 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
       source: 'actor',
       entity: actor.key,
     };
-  const a = s.soldiers,
-    i = boss(s, speaker);
-  if (i >= 0) return { ...line, position: [a.x[i], a.y[i] + 1.58, a.z[i]], source: 'soldier', entity: a.id[i] };
   const marks: Record<string, string> = {
     neighbour: f.from('Carry him to cover') ? 'clinic' : 'neighbour',
     cobbler: 'cobbler',

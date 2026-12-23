@@ -6,81 +6,81 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| West foyer | -28.85 | 0.02 | -9.79 | confirmed by photo; 6.6 x 5.6 |
-| Main hall, middle | -8.04 | 0.02 | -12.57 | 3 wide, 32 long, two arches |
-| South entrance hall | -6.52 | 0.02 | -1.18 | guess: 10 x 6 |
-| Cross hall | -7.38 | 0.02 | -7.62 | guess |
-| Advising Center, south-west corner | -26.6 | 0.02 | -0.51 | use guessed |
-| Conference room, north-west corner | -29.12 | 0.02 | -19.34 | use guessed |
-| South-east corner room | 13.04 | 0.02 | -5.81 | use guessed |
-| North-east corner room | 10.52 | 0.02 | -24.64 | use guessed |
-| Newsroom | -17.16 | 0.02 | -5.3 | use guessed |
-| Computer lab 106A | 2.67 | 0.02 | -7.95 | use guessed |
-| Classrooms 101 to 104, first | -19.74 | 0.02 | -17.06 | use guessed |
+| West foyer | -24.85 | 0.02 | -7.79 | confirmed by photo; 6.6 x 5.6 |
+| Main hall, middle | -4.04 | 0.02 | -10.57 | 3 wide, 32 long, two arches |
+| South entrance hall | -2.52 | 0.02 | 0.82 | guess: 10 x 6 |
+| Cross hall | -3.38 | 0.02 | -5.62 | guess |
+| Advising Center, south-west corner | -22.6 | 0.02 | 1.49 | use guessed |
+| Conference room, north-west corner | -25.12 | 0.02 | -17.34 | use guessed |
+| South-east corner room | 17.04 | 0.02 | -3.81 | use guessed |
+| North-east corner room | 14.52 | 0.02 | -22.64 | use guessed |
+| Newsroom | -13.16 | 0.02 | -3.3 | use guessed |
+| Computer lab 106A | 6.67 | 0.02 | -5.95 | use guessed |
+| Classrooms 101 to 104, first | -15.74 | 0.02 | -15.06 | use guessed |
 
 ## Rooms, second floor
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| West stair hall | -24.89 | 4.97 | -10.32 | layout guessed |
-| Corridor | -8.04 | 4.97 | -12.57 | layout guessed |
-| Great lecture room, pointed windows | -6.85 | 4.97 | -3.65 | layout guessed |
-| South-west corner room, stair to attic | -26.4 | 4.97 | 0.98 | layout guessed |
-| North-west corner offices | -29.19 | 4.97 | -19.83 | layout guessed |
-| South-east corner room | 13.11 | 4.97 | -5.32 | layout guessed |
-| North-east corner room | 10.46 | 4.97 | -25.14 | layout guessed |
-| Classroom 201 | -19.74 | 4.97 | -17.06 | layout guessed |
+| West stair hall | -20.89 | 4.97 | -8.32 | layout guessed |
+| Corridor | -4.04 | 4.97 | -10.57 | layout guessed |
+| Great lecture room, pointed windows | -2.85 | 4.97 | -1.65 | layout guessed |
+| South-west corner room, stair to attic | -22.4 | 4.97 | 2.98 | layout guessed |
+| North-west corner offices | -25.19 | 4.97 | -17.83 | layout guessed |
+| South-east corner room | 17.11 | 4.97 | -3.32 | layout guessed |
+| North-east corner room | 14.46 | 4.97 | -23.14 | layout guessed |
+| Classroom 201 | -15.74 | 4.97 | -15.06 | layout guessed |
 
 ## Attic and towers
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Studio hall under the chapel ceiling | -8.04 | 10.72 | -12.57 |  |
-| West loft, between the towers | -28.85 | 10.72 | -9.79 |  |
-| East stair head | 9.8 | 10.72 | -11.23 |  |
-| Catwalk | -8.04 | 17.02 | -12.57 |  |
-| South-west tower room, dormer windows | -28.77 | 10.72 | 2.91 | sill 1.35 above the floor |
-| South-west tower look-out | -27.54 | 18.1 | -1.01 | roof hatch on the inner side, 1.2 wide |
-| North-west tower room, dormer windows | -32.11 | 10.72 | -22.07 | sill 1.35 above the floor |
-| North-west tower look-out | -29.89 | 18.1 | -18.61 | roof hatch on the inner side, 1.2 wide |
-| South-east tower room, dormer windows | 16.03 | 10.72 | -3.08 | sill 1.35 above the floor |
-| South-east tower look-out | 13.81 | 18.1 | -6.54 | roof hatch on the inner side, 1.2 wide |
-| North-east tower room, dormer windows | 12.69 | 10.72 | -28.06 | sill 1.35 above the floor |
-| North-east tower look-out | 11.46 | 18.1 | -24.14 | roof hatch on the inner side, 1.2 wide |
+| Studio hall under the chapel ceiling | -4.04 | 10.72 | -10.57 |  |
+| West loft, between the towers | -24.85 | 10.72 | -7.79 |  |
+| East stair head | 13.8 | 10.72 | -9.23 |  |
+| Catwalk | -4.04 | 17.02 | -10.57 |  |
+| South-west tower room, dormer windows | -24.77 | 10.72 | 4.91 | sill 1.35 above the floor |
+| South-west tower look-out | -23.54 | 18.1 | 0.99 | roof hatch on the inner side, 1.2 wide |
+| North-west tower room, dormer windows | -28.11 | 10.72 | -20.07 | sill 1.35 above the floor |
+| North-west tower look-out | -25.89 | 18.1 | -16.61 | roof hatch on the inner side, 1.2 wide |
+| South-east tower room, dormer windows | 20.03 | 10.72 | -1.08 | sill 1.35 above the floor |
+| South-east tower look-out | 17.81 | 18.1 | -4.54 | roof hatch on the inner side, 1.2 wide |
+| North-east tower room, dormer windows | 16.69 | 10.72 | -26.06 | sill 1.35 above the floor |
+| North-east tower look-out | 15.46 | 18.1 | -22.14 | roof hatch on the inner side, 1.2 wide |
 
 ## Doors
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| West door (Quad side), open | -32.62 | 0.02 | -9.29 | 1.0 clear |
-| South doors, middle pair open | -6.04 | 0.02 | 2.39 | 1.6 clear; side pairs shut, breakable |
-| East door under the canopy | 16.54 | 0.02 | -15.86 | shut, breakable |
+| West door (Quad side), open | -28.62 | 0.02 | -7.29 | 1.0 clear |
+| South doors, middle pair open | -2.04 | 0.02 | 4.39 | 1.6 clear; side pairs shut, breakable |
+| East door under the canopy | 20.54 | 0.02 | -13.86 | shut, breakable |
 
 ## Stairs
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| East stair, foot | 9.4 | 0.02 | -14.91 |  |
-| East stair, first landing | 14.96 | 2.85 | -15.65 |  |
-| East upper stair, foot | 8.61 | 4.97 | -14.8 |  |
-| West stair, north flight, foot | -26.78 | 0.02 | -13.9 |  |
-| West stair, south flight, foot | -25.77 | 0.02 | -6.37 |  |
-| West stair, landing over the door | -31.23 | 2.87 | -9.47 |  |
-| South-west attic stair, foot | -30.44 | 4.97 | -3.57 |  |
-| Catwalk stair, west foot | -28.36 | 10.72 | -9.86 |  |
-| Catwalk stair, east foot | 10.1 | 10.72 | -15.0 |  |
+| East stair, foot | 13.4 | 0.02 | -12.91 |  |
+| East stair, first landing | 18.96 | 2.85 | -13.65 |  |
+| East upper stair, foot | 12.61 | 4.97 | -12.8 |  |
+| West stair, north flight, foot | -22.78 | 0.02 | -11.9 |  |
+| West stair, south flight, foot | -21.77 | 0.02 | -4.37 |  |
+| West stair, landing over the door | -27.23 | 2.87 | -7.47 |  |
+| South-west attic stair, foot | -26.44 | 4.97 | -1.57 |  |
+| Catwalk stair, west foot | -24.36 | 10.72 | -7.86 |  |
+| Catwalk stair, east foot | 14.1 | 10.72 | -13.0 |  |
 
 ## Outside
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| West landing, foot of the steps | -37.28 | -0.84 | -8.66 |  |
-| West ramps, feet | -32.51 | -0.84 | 4.72 | and the same to the north |
-| South terrace, before the three doors | -5.52 | -0.36 | 6.26 |  |
-| South lawn | -4.72 | -0.78 | 12.2 | ends at the low wall, head of the hill stair at the gap |
+| West landing, foot of the steps | -33.28 | -0.84 | -6.66 |  |
+| West ramps, feet | -28.51 | -0.84 | 6.72 | and the same to the north |
+| South terrace, before the three doors | -1.52 | -0.36 | 8.26 |  |
+| South lawn | -0.72 | -0.78 | 14.2 | ends at the low wall, head of the hill stair at the gap |
 | Head of the south hill stair | -4.4 | -0.88 | 18.6 |  |
-| East porch | 17.73 | 0.0 | -16.02 | steps go down to the north |
-| North-east terrace | 16.04 | -1.38 | -32.44 | 3 m above the service road, picket rail |
+| East porch | 21.73 | 0.0 | -14.02 | steps go down to the north |
+| North-east terrace | 20.04 | -1.38 | -30.44 | 3 m above the service road, picket rail |
 
 ## Light circuits
 

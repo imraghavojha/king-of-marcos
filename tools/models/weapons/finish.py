@@ -216,7 +216,7 @@ def marks(s, p, look):
     paint = []
     for c in look.get('marks', []):
         u, v, n = (np.array(a, F) for a in AXES[c['face']])
-        i = np.flatnonzero((s.N @ n > .6) & (s.is_(c['on']) if 'on' in c else True) & (np.abs(p - np.array(c['at'], F)).max(1) < .13))
+        i = np.flatnonzero((s.N @ n > c.get('facing', .6)) & (s.is_(c['on']) if 'on' in c else True) & (np.abs(p - np.array(c['at'], F)).max(1) < .13))
         if not len(i):
             continue
         im = stamp('text', c['text'], c['size'], c.get('font', 'sans'))
@@ -308,6 +308,8 @@ def colour(s, look, h0):
     runs = sm(.38, .66, fbm(P, 75, 7, 3) + .30 * touch - .16 * (1 - age))
     rub = np.clip(cv * (.95 + .9 * touch), 0, 1.4)
     edge = sm(.52 - .16 * age, .95 - .16 * age, rub * (.60 + .75 * mid)) * np.clip(runs * (.30 + age) + touch * .8, 0, 1)
+    # Thin layers look like edges to the bake, but tape and paper do not wear to bright metal.
+    edge = edge * np.where(s.is_(('tape', 'cord', 'leather', 'camo', 'paper', 'cardboard', 'foil')), F(.12), F(1))
     scr = scratches(P, 2) * age
     rubbed = np.clip(touch * sm(.30, .80, mid * .7 + .3 * fine) * .8, 0, 1)
     grime = sm(.25, .8, cc * (.55 + .9 * mid)) * (1 - .6 * touch)
@@ -376,9 +378,9 @@ def colour(s, look, h0):
     if len(i):  # mottled blue, straw and grey
         a, b = fbm(P[i], 130, 1, 3), fbm(P[i] + .03 * noise(P[i], 60, 4)[:, None], 170, 4, 3)
         metal(i, (138, 128, 116), .30, tone=.05)
-        t = (sm(.42, .56, a) * .75)[:, None]
+        t = (sm(.40, .62, a) * .50)[:, None]
         C[i] = C[i] * (1 - t) + rgb(74, 88, 118) * t
-        t = (sm(.52, .62, b) * .6)[:, None]
+        t = (sm(.50, .66, b) * .36)[:, None]
         C[i] = C[i] * (1 - t) + rgb(150, 116, 74) * t
 
     matte(on('polymer'), look.get('polymer', (43, 43, 45)), .58, .20, worn=(64, 64, 66))

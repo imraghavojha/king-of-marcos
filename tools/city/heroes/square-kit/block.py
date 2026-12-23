@@ -29,7 +29,7 @@ class Lot:
 class Block(Square):
     def __init__(self, folder, lots):
         super().__init__(folder)
-        self.lots = {l.key: l for l in lots}
+        self.lots, self.cuts = {l.key: l for l in lots}, []
         self.row = sorted(lots, key=lambda l: -l.x0)
 
     # ------------------------------------------------------------ the shell
@@ -38,11 +38,13 @@ class Block(Square):
         breaches = dict(breaches)
         for l in self.row:
             t = max(.35, l.z - .45)
-            self.floors(l.key + "_g", l.x0 + .16, l.yb + .16, l.x1 - .16, l.yf - .16, l.z, "slab", l.floor, thickness=t, edge="concrete#8f8a80")
+            if getattr(l, "cut", None) is not None:       # the hill runs through this floor
+                self.cuts.append({"outline": [[l.x0 + .1, l.yb + .1], [l.x1 - .1, l.yb + .1], [l.x1 - .1, l.yf - .1], [l.x0 + .1, l.yf - .1]], "top": round(self.oy + l.cut, 2)})
+            self.floors(l.key + "_g", l.x0, l.yb - .18, l.x1, l.yf + .2, l.z, "slab", l.floor, thickness=t, edge="concrete#8f8a80")
             for s in range(1, len(l.h)):
-                self.floors(f"{l.key}_f{s}", l.x0 + .16, l.yb + .16, l.x1 - .16, l.yf - .16, l.levels[s], "woodFloor", getattr(l, "upper", "woodFloor#7d5a3c@0.35"), l.holes, storey=s, under=l.ceil, thickness=.3)
+                self.floors(f"{l.key}_f{s}", l.x0, l.yb - .18, l.x1, l.yf + .2, l.levels[s], "woodFloor", getattr(l, "upper", "woodFloor#7d5a3c@0.35"), l.holes, storey=s, under=l.ceil, thickness=.3)
             n = len(l.h)
-            for f in self.floors(f"{l.key}_r", l.x0 + .16, l.yb + .16, l.x1 - .16, l.yf - .16, l.top, "steelDeck", getattr(l, "deck", "membrane#cfccc2@0.45"), getattr(l, "roofholes", []), storey=n, kind="roof", under=l.ceil, thickness=.26):
+            for f in self.floors(f"{l.key}_r", l.x0, l.yb - .18, l.x1, l.yf + .2, l.top, "steelDeck", getattr(l, "deck", "membrane#cfccc2@0.45"), getattr(l, "roofholes", []), storey=n, kind="roof", under=l.ceil, thickness=.26):
                 pass
         for a, b in zip([None] + self.row, self.row + [None]):
             self.party(a, b, breaches.get((a.key, b.key), []) if a and b else [])
@@ -59,14 +61,14 @@ class Block(Square):
         ref = max(lots, key=lambda q: q.top)
         yb, yf = min(q.yb for q in lots), max(q.yf for q in lots)
         cuts = sorted({y for q in lots for y in (q.yb, q.yf)})
-        low = min(self.ground(x, y) for y in (yb, (yb + yf) / 2, yf)) - .5
+        low = min(self.ground(x, y) for y in (yb, (yb + yf) / 2, yf)) - .5; low = min(low, .5)
         for part, (y0, y1) in enumerate(zip(cuts, cuts[1:])):
             here = [q for q in lots if q.yb <= y0 + .01 and q.yf >= y1 - .01]
             if not here or y1 - y0 < .15:
                 continue
             r = max(here, key=lambda q: q.top); A = a if a in here else None; B = b if b in here else None
             for s in range(len(r.h)):
-                z0, z1 = r.levels[s], r.levels[s + 1] + (.3 if s == len(r.h) - 1 else 0)
+                z0, z1 = r.levels[s], r.levels[s + 1] + (.15 if s == len(r.h) - 1 else 0)
                 if s == len(r.h) - 1 and not (A and B):
                     z1 = r.top + min(.75, r.par)
                 holes, marks = [], []
@@ -74,13 +76,13 @@ class Block(Square):
                     for v in breaches:
                         y = min(a.yf, b.yf) - v
                         if y0 + 1 < y < y1 - 1:
-                            zf = max(a.z, b.z); holes.append((y - .85 - y0, zf + .02, y + .85 - y0, zf + 2.35)); marks.append((v, y))
+                            zf = min(a.z, b.z); holes.append((y - .85 - y0, zf + .02, y + .85 - y0, max(a.z, b.z) + 2.3)); marks.append((v, y))
                 else:
                     for w in getattr(here[0], "sidewin", []) if not (A and B) else []:
                         if w[0] == s and y0 + .8 < w[1] < y1 - .8:
                             holes.append((w[1] - w[2] / 2 - y0, z0 + w[3], w[1] + w[2] / 2 - y0, z0 + w[4]))
                 # Walking +y keeps -x on the left hand, so 'outside' is the face towards the right-hand shop.
-                inner = lambda q, other: self.skins(q, s) if q and s < len(q.h) else (other.side if other else BRICK)
+                inner = lambda q, other: self.skins(q, min(s, len(q.h) - 1)) if q and r.levels[s] < q.top - .4 else (other.side if other else BRICK)
                 for w, hole, u, v in self.run(f"party_{ref.key}_{part}_{'L' if a is None else 'R' if b is None else a.key}_{s}", (x, y0), (x, y1), z0, z1, "brick", inner(B, r), inner(A, r), .32, s, holes, 4.2, low=low if s == 0 else None):
                     if hole < 0:
                         continue
@@ -97,15 +99,17 @@ class Block(Square):
             for i in range(4):
                 zc = -H + .28 + i * .55; k = F.rng.uniform(-.06, .06); y0, y1 = sorted((face, face + sgn * .03))
                 m.box((-W + .02, y0, zc + k), (W - .02, y1, zc + .16 + k), "planks#9a7a52")
-        obj = self.add(m, f"breach_{a.key}_{b.key}_{y:.0f}", loc=(0, 0, 0), panel="door", build="drywall", storey=w["storey"], size=[2 * W, 2 * H, .16], health=70)
+        obj = self.add(m, f"breach_{a.key}_{b.key}_{y:.0f}", loc=(0, 0, 0), panel="wall", build="drywall", storey=w["storey"], size=[2 * W, 2 * H, .16], health=70)
         t = self.matrix(w) @ Matrix.Translation(((o[0] + o[2]) / 2, 0, (o[1] + o[3]) / 2)); obj.location, obj.rotation_euler = t.to_translation(), w.rotation_euler
         lo, hi = sorted((a, b), key=lambda q: q.z); x = a.x0
-        self.place(f"{a.title} to {b.title}", x, y, hi.z, "breach"); self.places[-1]["panel"] = obj.name
+        for q in (a, b):
+            self.clear(x - 1.45, y - .8, x + 1.45, y + .8, q.z)
+        self.place(f"{a.title} to {b.title}", x, y, hi.z, "breach"); self.places[-1]["panel"] = obj.name; self.places[-1]["middle"] = self.world(*obj.location)[1]
         d = hi.z - lo.z
         if d > .3:                       # a block to climb between different floors
             s = 1 if lo is a else -1; n = math.ceil((d + .02) / .34) - 1
             for i in range(n):
-                X0, X1 = sorted((x + s * (.17 + .5 * i), x + s * (.17 + .5 * (i + 1)))); self.floor(f"sill_{a.key}_{b.key}_{y:.0f}_{i}", X0, y - .85, X1, y + .85, hi.z - d * (i + 1) / (n + 1), "woodFloor", "planks#7a5a3c", "planks#6a4c32", max(.1, hi.z - d * (i + 1) / (n + 1) - lo.z), 0, inside=1)
+                X0, X1 = sorted((x + s * .55 * i, x + s * (.17 + .5 * (i + 1)))); self.floor(f"sill_{a.key}_{b.key}_{y:.0f}_{i}", X0, y - .85, X1, y + .85, hi.z - d * (i + 1) / (n + 1), "woodFloor", "planks#7a5a3c", "planks#6a4c32", max(.1, hi.z - d * (i + 1) / (n + 1) - lo.z), 0, inside=1)
 
     def lintel(self, w, mat="ashlar#cbbfa6@0.4", h=.2, sill=True):
         o = w["opening"]; t = w["size"][2] / 2; m = M(); m.at = self.matrix(w)
@@ -117,9 +121,9 @@ class Block(Square):
 
     def back(self, l):
         """Alley side: common brick, a metal door left ajar, a small window or two, pipes and a light."""
-        doors = getattr(l, "backdoors", [l.w * .3]); low = min(self.ground(x, l.yb) for x in (l.x0, l.cx, l.x1)) - .5
+        doors = getattr(l, "backdoors", [l.w * .3]); low = min(self.ground(x, l.yb) for x in (l.x0, l.cx, l.x1)) - .5; low = min(low, .5)
         for s in range(len(l.h)):
-            z0, z1 = l.levels[s], l.levels[s + 1] + (.5 if s == len(l.h) - 1 else 0)
+            z0, z1 = l.levels[s], l.levels[s + 1] + (.3 if s == len(l.h) - 1 else 0)
             holes = [(t - .62, z0, t + .62, z0 + 2.2) for t in doors] if s == 0 else [(l.w * k - .5, z0 + .9, l.w * k + .5, z0 + 2.4) for k in ((.28, .72) if l.w > 5 else (.5,))]
             if s == 0 and l.w > 6:
                 holes.append((l.w * .72 - .45, z0 + 1.5, l.w * .72 + .45, z0 + 2.4))
@@ -130,6 +134,7 @@ class Block(Square):
                     continue
                 if holes[hole][1] == z0:
                     self.leaf(w, mat="paint#5b6258@0.6", side=-1); self.lintel(w, sill=False)
+                    xd = l.x1 - (holes[hole][0] + holes[hole][2]) / 2; self.clear(xd - .6, l.yb, xd + .6, l.yb + 1.5, z0)
                     if s == 0:
                         x = l.x1 - (holes[hole][0] + holes[hole][2]) / 2
                         self.approach(f"{l.key}_stoop{hole}", x, l.yb - .16, pi, 1.7, l.z, deck=1.1); self.place(f"{l.title}, back door", x, l.yb - .8, l.z, "door")
@@ -146,7 +151,7 @@ class Block(Square):
         for s in range(n):
             z0, z1 = (l.levels[s] if s else self.ground(l.cx - side * 2.6, y - .8)), l.levels[s + 1] + (.3 if s == n - 1 else 0)
             run = (z1 - z0) / math.tan(math.radians(36)); sg = side if s % 2 == 0 else -side
-            foot = l.cx - sg * run / 2; wall = ",".join(o for o in self.objects if o.startswith(f"{l.key}_back{s}_") and o.count("_") == 2 and "glass" not in o)
+            foot = l.cx - sg * run / 2 if s == 0 else e; wall = ",".join(o for o in self.objects if o.startswith(f"{l.key}_back{s}_") and o.count("_") == 2 and "glass" not in o)
             self.stairs(f"{l.key}_escape{s}", foot, y - .75 - (.0 if s % 2 == 0 else 1.25), -sg * pi / 2, 1.1, z0, z1, s, run=run, build="steelDeck", tread="steel#4a4b48@0.6", side="steel#3a3b39@0.6", rail=("both", "steel#33342f"), supports=wall)
             e = foot + sg * run; a, b = sorted((e, e + sg * 1.5))
             self.floor(f"{l.key}_landing{s}", a, y - 2.6, b, y, z1, "steelDeck", "steel#4a4b48@0.6", "steel#3a3b39", .12, s + 1 if s == n - 1 else s, supports=wall)
@@ -176,7 +181,9 @@ class Block(Square):
             for s, z0, z1, run, r in todo:
                 self.stairs(f"{l.key}_stair{s}_{x:.0f}{y:.0f}", x, y, turn, width, z0, z1, s, run=run, rail=("both", "planks#5b3f29", "planks#7a5638"), tread=k.get("tread", "planks#7a5a3c@0.4"), side=k.get("side", "paint#cfc5af@0.4"), build="woodFloor")
                 self.place(f"{l.title}, stairs", x + math.sin(turn) * .6, y - math.cos(turn) * .6, z0, "stair")
-                inside = s + 1 < len(l.h); c = math.cos(turn)
+                inside = s + 1 < len(l.h); c = math.cos(turn); sn = math.sin(turn); k0 = width / 2 + .1
+                self.clear(r[0], r[1], r[2], r[3], z0); ex, ey = x - sn * run, y + c * run
+                self.clear(x + sn * 1.3 - k0 * abs(c), y - c * 1.3 - k0 * abs(sn), x + k0 * abs(c), y + k0 * abs(sn), z0); self.clear(ex - k0 * abs(c), ey - k0 * abs(sn), ex - sn * 1.4 + k0 * abs(c), ey + c * 1.4 + k0 * abs(sn), z1)
                 if abs(c) > .5:                                # guard the long sides and the low end of the hole
                     for i, xx in enumerate((r[0], r[2])):
                         if l.x0 + .5 < xx < l.x1 - .5:
@@ -192,6 +199,7 @@ class Block(Square):
         for w, hole, *_ in self.run(f"{l.key}_p{s}_{v:.0f}_{u0:.0f}", a, b, z0, z1, build, f, f, .14, s, [(t - wd / 2 - o, z0, t + wd / 2 - o, z0 + h) for t, wd in doors], kind="partition"):
             w["inside"] = 1
             if hole >= 0:
+                xd = l.x1 - doors[hole][0]; yd = l.yf - v; self.clear(xd - .5, yd - 1.1, xd + .5, yd + 1.1, z0)
                 self.casing(w, "paint#6b5a45" if s else "planks#6b4a31", w=.09)
                 if open_ and doors[hole][1] < 1.4:
                     self.leaf(w, mat="paint#8a7d68", inside=True)
@@ -202,12 +210,12 @@ class Block(Square):
         for w, hole, *_ in self.run(f"{l.key}_q{s}_{u:.0f}_{v0:.0f}", a, b, z0, z1, build, f, f, .14, s, [(t - wd / 2 - v0, z0, t + wd / 2 - v0, z0 + 2.2) for t, wd in doors], kind="partition"):
             w["inside"] = 1
             if hole >= 0:
-                self.casing(w, "planks#6b4a31", w=.09)
+                xd = l.x1 - u; yd = l.yf - doors[hole][0]; self.clear(xd - 1.1, yd - .5, xd + 1.1, yd + .5, z0); self.casing(w, "planks#6b4a31", w=.09)
 
     # ------------------------------------------------------------ street fronts
     def front(self, l, bays, skin=None, z1=None, reveal=None, low=None, inner=None, build=None, thick=.36):
         """Ground storey. bays: (distance of the middle from the left, width, sill, head, what) with what 'door', 'pair', 'win' or 'gap'."""
-        skin = skin or l.skin; z1 = z1 or l.z1 + (0 if l.two else l.par + .26); base = min(self.ground(x, l.yf + .3) for x in (l.x0, l.x1)) - .5
+        skin = skin or l.skin; z1 = z1 or l.z1 + (0 if l.two else l.par + .26); base = min(self.ground(x, l.yf + .3) for x in (l.x0, l.x1)) - .5; base = min(base, .5)
         holes = [(t - w / 2, l.z + lo, t + w / 2, l.z + hi) for t, w, lo, hi, _ in bays]
         out = {}
         for w, hole, u, v in self.run(f"{l.key}_front0", (l.x0, l.yf), (l.x1, l.yf), l.z, z1, build or l.build, skin, inner or self.skins(l, 0), thick, 0, [(l.w - h[2], h[1], l.w - h[0], h[3]) for h in holes], 4.2, low=base, reveal=reveal):
@@ -221,7 +229,7 @@ class Block(Square):
         rows = l.fronts if s == 0 else l.uppers
         return min(rows, key=lambda r: abs((r[1] + r[2]) / 2 - u) - (r[2] - r[1]) / 2)[0]
 
-    def shopwindow(self, w, frame="paint#3b2f28@0.3", parts=2, transom=.62, lights=4, bulk=.0, bulkmat=None, sill=None, glass="glass"):
+    def shopwindow(self, w, frame="paint#3b2f28@0.3", parts=2, transom=.62, lights=4, bulk=.0, bulkmat=None, sill=None, glass=None):
         """Plate glass under a row of small transom lights."""
         x0, z0, x1, z1 = w["opening"]; W, H = (x1 - x0) / 2, (z1 - z0) / 2; m = M(); f = .055
         m.box((-W, -.06, -H), (-W + f, .06, H), frame, "z").box((W - f, -.06, -H), (W, .06, H), frame, "z").box((-W + f, -.06, H - f), (W - f, .06, H), frame, "xX")
@@ -239,12 +247,35 @@ class Block(Square):
                 x = -W + 2 * W * i / lights; m.box((x - .018, -.03, zt + .07), (x + .018, .03, H - f), frame, "zZ")
         for i in range(1, parts):
             x = -W + 2 * W * i / parts; m.box((x - .022, -.045, zb + f), (x + .022, .045, zt), frame, "zZ")
-        m.poly([(W - f, 0, zb + f), (-W + f, 0, zb + f), (-W + f, 0, zt), (W - f, 0, zt)], glass)
-        if transom:
-            m.poly([(W - f, 0, zt + .07), (-W + f, 0, zt + .07), (-W + f, 0, H - f), (W - f, 0, H - f)], glass)
+        if glass:
+            m.poly([(W - f, 0, zb + f), (-W + f, 0, zb + f), (-W + f, 0, zt), (W - f, 0, zt)], glass)
         p = self.add(m, w.name + "_glass", loc=(0, 0, 0), panel="window", build="glass", storey=w["storey"], size=[2 * W, 2 * H, .1])
         t = self.matrix(w) @ Matrix.Translation(((x0 + x1) / 2, .02, (z0 + z1) / 2)); p.location, p.rotation_euler = t.to_translation(), w.rotation_euler
+        if not glass:                    # square.mjs draws this one, clear enough to see the shop through
+            for a, b in ((zb + f, zt), (zt + .07, H - f)) if transom else ((zb + f, zt),):
+                self.panes.append({"panel": p.name, "position": self.world(*(t @ (0, 0, (a + b) / 2))), "turn": round(self.info["yaw"] + w.rotation_euler[2], 4), "size": [round(2 * (W - f), 3), round(b - a, 3)]})
+            self.show(w, x0, x1, z0 + bulk)
         return p
+
+    def show(self, w, x0, x1, z):
+        """What stands in a shop window. It belongs to the outside, so the street sees it from across the square."""
+        l = min(self.row, key=lambda q: abs((q.x0 + q.x1) / 2 - w.location[0]) - q.w / 2); kind = getattr(l, "goods", None)
+        if not kind or w["storey"]:
+            return
+        c = self.matrix(w) @ ((x0 + x1) / 2, 0, 0); W = (x1 - x0) - .25; y = l.yf - .62; top = max(.35, z - l.z - .04); m = M(); m.at = Matrix.Translation((c.x, y, l.z)) if False else None
+        def draw(m):
+            m.box((-W / 2, -.34, 0), (W / 2, .34, top), "planks#6b4c33@0.2", "zY"); r = F.rng
+            if kind == "tables":
+                for u in (-W * .28, W * .28):
+                    m.lathe((u, 0, top), [(.1, 0), (.14, .2), (.15, .22), (0, .2)], "clayTile#a5654a", 7)
+                    for i in range(7):
+                        a = i * 2.4; q = [(u, 0, top + .18), (u + .1 * math.cos(a) - .05 * math.sin(a), .1 * math.sin(a) + .05 * math.cos(a), top + .42), (u + .24 * math.cos(a), .24 * math.sin(a), top + .5), (u + .1 * math.cos(a) + .05 * math.sin(a), .1 * math.sin(a) - .05 * math.cos(a), top + .42)]; m.poly(q, "paint#40603a").poly(q[::-1], "paint#40603a")
+                m.box((-.2, -.05, top), (.2, .0, top + .5), "paint#26302b"); m.box((-.15, 0, top + .34), (.12, .004, top + .37), F.CREAM, "y"); m.box((-.15, 0, top + .24), (.05, .004, top + .27), F.CREAM, "y"); return
+            for deep, h in ((-.3, .3), (.0, .0)):
+                if h:
+                    m.box((-W / 2, -.34, top), (W / 2, -.02, top + h), "canvas#5a2a2c", "zy")
+                F.goods(m, kind if isinstance(kind, str) else kind[0 if h else -1], W, deep, deep + .28, top + h, .36)
+        self.put(f"{l.key}_window", draw, c.x, y, l.z, 0, (W, .68, top + .3), 0, inside=False)
 
     def entrance(self, l, w, frame="paint#3b2f28@0.3", kind="pair", lights=2, swing=1.4, stoop=True, title=None):
         """The shop's own door, standing open under its transom."""
@@ -255,16 +286,16 @@ class Block(Square):
         if z1 - zt > .15:
             m.box((x0, -.06, zt), (x1, .06, zt + .06), frame, "xX").box((x0, -.06, z1 - .05), (x1, .06, z1), frame, "xX")
             for i in range(1, lights):
-                x = x0 + (x1 - x0) * i / lights; m.box((x - .02, -.03, zt + .06), (x + .02, .03, z1 - .05), frame, "zZ")
+                x = x0 + (x1 - x0) * i / lights; m.box((x - .02, -.03, zt + .06), (x + .02, .03, z1 - .05), frame, "zZy")
         m.box((x0, -.2, z0 - .01), (x1, .22, z0 + .015), "steel#8d8a80", "z")
         m.at = None; self.add(m, "doorframe", w)
-        c = self.matrix(w) @ ((x0 + x1) / 2, 0, 0)
+        c = self.matrix(w) @ ((x0 + x1) / 2, 0, 0); self.clear(c.x - .6, l.yf - 1.9, c.x + .6, l.yf, l.z)
         if stoop:
             self.approach(f"{l.key}_step{c.x:.0f}", c.x, l.yf + .18, 0, x1 - x0 + .7, l.z - .01, deck=1.15, top="concrete#aaa497@0.5", side="brickRed#8d5442@0.4", slope=28)
         self.place(f"{title or l.title}, street door", c.x, l.yf + .7, l.z, "door")
         return c.x
 
-    def upstairs(self, l, wins, s=1, skin=None, top=None, style="flat", trim="ashlar#e3dcc9@0.35", frame="paint#e7e2d4@0.35", w=1.0, lo=.7, hi=2.55, fill="glass", bars=(0, 1), deep=.09, **k):
+    def upstairs(self, l, wins, s=1, skin=None, top=None, style="flat", trim="ashlar#e3dcc9@0.35", frame="paint#e7e2d4@0.35", ajar=(), w=1.0, lo=.7, hi=2.55, fill="glass", bars=(0, 1), deep=.09, **k):
         """An upper storey with a window at each distance in wins (from the left)."""
         z0, z1 = l.levels[s], (l.top + l.par if s == len(l.h) - 1 else l.levels[s + 1]) if top is None else top
         holes = [(l.w - t - w / 2, z0 + lo, l.w - t + w / 2, z0 + hi) for t in wins]; l.uppers = []
@@ -285,7 +316,9 @@ class Block(Square):
             elif style == "flat":
                 m.box((o[0] - .14, t - .01, o[3]), (o[2] + .14, t + deep, o[3] + .24), trim, "y")
             m.at = None; self.add(m, "trim", p)
-            if fill == "glass":
+            if hole in ajar:
+                self.leaf(p, mat=frame, glass=True); self.clear(self.matrix(p).t[0] + 0 - .6, l.yf - 1.5, self.matrix(p).t[0] + .6, l.yf, z0)
+            elif fill == "glass":
                 self.pane(p.name + "_glass", p, frame=frame, bars=bars, arch=rise)
             else:
                 b = M(); W, H = r, (o[3] - o[1]) / 2; b.box((-W, -.03, -H), (W, .03, H), fill)
@@ -322,7 +355,7 @@ class Block(Square):
             for lo, hi in (((-w / 2 - .05, -h / 2 - .05), (w / 2 + .05, -h / 2)), ((-w / 2 - .05, h / 2), (w / 2 + .05, h / 2 + .05)), ((-w / 2 - .05, -h / 2), (-w / 2, h / 2)), ((w / 2, -h / 2), (w / 2 + .05, h / 2))):
                 m.box((x + lo[0], y0, z + lo[1]), (x + hi[0], y0 + depth + .03, z + hi[1]), frame, "y")
         for t in ([(lines, .56, .5)] if isinstance(lines, str) else lines):
-            self.text(m, t[0], x, y0 + depth + .004, z - h / 2 + h * t[2], h * t[1], t[3] if len(t) > 3 else ink, t[4] if len(t) > 4 else font, extrude=.012 if h * t[1] > .22 else 0, width=w * .9, res=2 if h * t[1] > .22 else 1)
+            self.text(m, t[0], x, y0 + depth + .004, z - h / 2 + h * t[2], h * t[1], t[3] if len(t) > 3 else ink, t[4] if len(t) > 4 else font, extrude=.012 if h * t[1] > .6 else 0, width=w * .9, res=2 if h * t[1] > .8 else 1)
         return self.add(m, "sign", self.on(l, u, s))
 
     def lettering(self, p, words, z, h, ink="paint#d9b45a", font="serif", width=None, x=0.0):
@@ -386,7 +419,7 @@ class Block(Square):
     # ------------------------------------------------------------ roofs
     def rooftop(self, l, things=2, seed=0):
         for i in range(things):
-            x = l.x0 + l.w * (.3 + .42 * (i % 2)) ; y = l.yf - l.d * (.3 + .22 * i) - seed
+            x = l.x0 + l.w * (.3 + .42 * (i % 2)) ; y = max(l.yb + 1.4, l.yf - 2.6 - (l.d - 4.4) * (i + .5) / things)
             if any(r[0] - 1.6 < x < r[2] + 1.6 and r[1] - 1.6 < y < r[3] + 1.6 for r in getattr(l, "roofholes", [])):
                 continue
             self.put("unit", F.ac, x, y, l.top, pi / 2 * (i % 2), (1.8, 1.2, 1.1), len(l.h) + 1, "metalSheet", inside=False)
@@ -397,17 +430,54 @@ class Block(Square):
     def roofstep(self, a, b, v):
         """Boards and crates that let anyone cross between roofs of different height."""
         lo, hi = sorted((self.lots[a], self.lots[b]), key=lambda q: q.top); x = max(lo.x0, hi.x0) if lo.x0 > hi.x0 else hi.x0; x = hi.x1 if hi.x1 < lo.x1 else hi.x0
-        s = 1 if lo.cx > hi.cx else -1; y = min(lo.yf, hi.yf) - v; rise = hi.top + .3 - lo.top; n = len(lo.h) + 1
+        s = 1 if lo.cx > hi.cx else -1; y = min(lo.yf, hi.yf) - v; rise = hi.top + .15 - lo.top; n = len(lo.h) + 1
         if rise < .38:
             return
-        run = rise / math.tan(math.radians(34)); self.stairs(f"cross_{a}_{b}", x + s * (.17 + run), y, s * pi / 2, 1.5, lo.top, hi.top + .3, n, run=run, tread="planks#8a6b48", side="planks#7a5a3c", build="woodFloor", solid=True)
+        run = rise / math.tan(math.radians(34)); self.stairs(f"cross_{a}_{b}", x + s * (.17 + run), y, s * pi / 2, 1.5, lo.top, hi.top + .15, n, run=run, tread="planks#8a6b48", side="planks#7a5a3c", build="woodFloor", solid=True)
+
+    def save(self):
+        """Adds the shape seen from across town: one box a lot, a dark band of glass, a parapet cap."""
+        if "far" not in self.objects:
+            m = M()
+            for l in self.row:
+                y = l.yf + .18; t = l.top + l.par; low = l.z - 1.6
+                m.box((l.x0, l.yb - .16, low), (l.x1, y, l.top + .25), l.skin, "zZ").poly([(l.x0, l.yb - .16, l.top), (l.x1, l.yb - .16, l.top), (l.x1, y - .3, l.top), (l.x0, y - .3, l.top)], getattr(l, "deck", "membrane#cfccc2@0.45"))
+                m.box((l.x0, y - .35, l.top - .2), (l.x1, y, t), l.skin, "z").box((l.x0 + .5, y, l.z + .5), (l.x1 - .5, y + .04, l.z + 3.2), "paint#2b2f33", "yz")
+                if l.two:
+                    n = max(2, round(l.w / 2))
+                    for i in range(n):
+                        x = l.x0 + l.w * (i + .5) / n; m.box((x - .5, y, l.z1 + .8), (x + .5, y + .04, l.z1 + 2.5), "paint#33383d", "yxXzZ")
+            self.far(m)
+        for l in self.row:
+            self.mess(l, 1.2, min(12.5, l.d - 3), n=max(5, round(l.w * .9)))
+            if l.two:
+                self.mess(l, 1.0, min(11, l.d - 3), 1, 5)
+        if self.cuts:
+            self.info["cuts"] = self.cuts; (self.folder / "hero.json").write_text(__import__("json").dumps(self.info, indent=1) + "\n")
+        super().save()
 
     # ------------------------------------------------------------ rooms
+    def mess(self, l, v0, v1, s=0, n=7, u0=.8, u1=None):
+        """What looters leave: papers, a tipped chair, broken boxes, bottles, a dropped helmet. Nothing here blocks the way."""
+        u1 = u1 or l.w - .8; r = F.rng
+        for i in range(n):
+            u, v = r.uniform(u0, u1), v0 + (v1 - v0) * (i + r.random()) / n; k = i % 5
+            if k == 0:
+                self.item(l, "papers", lambda m: F.papers(m, .008, .7, 9), u, v, r.random() * 3, s=s)
+            elif k == 1:
+                self.item(l, "tipped", F.fallen, u, v, r.random() * 6, s=s, mat=r.choice([F.WOOD, F.DARK, F.STEEL]))
+            elif k == 2:
+                self.item(l, "burst", lambda m: [m.poly([(-.32, -.22, .01), (.32, -.22, .01), (.32, .22, .01), (-.32, .22, .01)], "paint#a88a5c"), m.poly([(-.32, .22, .01), (.32, .22, .01), (.36, .42, .12), (-.3, .44, .1)], "paint#b89a6b"), m.poly([(-.3, .44, .1), (.36, .42, .12), (.32, .22, .01), (-.32, .22, .01)], "paint#b89a6b"), F.goods(m, "boxes", .7, -.3, .1, .012, .22)], u, v, r.random() * 6, s=s)
+            elif k == 3:
+                self.item(l, "bottles", lambda m: [m.lathe((r.uniform(-.4, .4), r.uniform(-.4, .4), 0), [(.036, 0), (.037, .17), (.013, .23), (.013, .29)], r.choice(["paint#1f3b22", "paint#3d2412"]), 5) for _ in range(4)] + [m.poly([(x, y, .006), (x + .05, y + .01, .006), (x + .02, y + .05, .006)], "steel#b9c4c2") for x, y in [(r.uniform(-.6, .6), r.uniform(-.5, .5)) for _ in range(12)]], u, v, s=s)
+            else:
+                self.item(l, "cloths", lambda m: [m.poly([(x + .3 * math.cos(a) * q, y + .22 * math.sin(a) * q, .01 + .03 * j) for a, q in ((0, 1), (1, .8), (2, 1.1), (3.1, .7), (4.2, 1), (5.2, .9))], r.choice(["canvas#6b5a48", "canvas#7d2b28", "canvas#5b6b7a"])) for j, (x, y) in enumerate(((0, 0), (.2, .1), (-.12, .16)))], u, v, r.random() * 6, s=s)
+
     def pend(self, x, y, z, drop=1.1, shape="globe", color="#ffcf98", c=850, r=8, size=.15, shade="steel#2b2c2b", s=None):
         """A hanging lamp below the ceiling at height z. Shape 'cone' is a metal shade with a bulb."""
         m = M(); m.tube([(x, y, z), (x, y, z - drop + .1)], .008, "steel#232423", 4); own = min(self.flats, key=lambda f: abs(f[4] - z - .28) * 2 + max(f[0] - x, x - f[2], 0) + max(f[1] - y, y - f[3], 0))[5]
         if shape == "cone":
-            m.lathe((x, y, z - drop), [(size * 1.5, 0), (size * 1.45, .02), (size * .3, .2), (.03, .24)], shade, 12).lathe((x, y, z - drop), [(size * .3, .19), (size * 1.42, .01)][::-1], CEIL, 12)
+            m.lathe((x, y, z - drop), [(size * 1.5, 0), (size * 1.45, .02), (size * .3, .2), (.03, .24)], shade, 8).lathe((x, y, z - drop), [(size * .3, .19), (size * 1.42, .01)][::-1], CEIL, 8)
         self.add(m, "pendant", own, inside=1); self.lamp(x, y, z - drop + (.05 if shape == "cone" else 0), "bulb" if shape == "cone" else shape, color, c, r, .05 if shape == "cone" else size, None, own)
 
     def hang(self, l, v0, v1, n, s=0, shape="cone", c=850, drop=1.1, u=(.5,), **k):
@@ -426,8 +496,8 @@ class Block(Square):
                 self.add(m, "batten", own, inside=1); self.lamp(x, y, z - .12, "tube", color, c, 9, 1.2, None, own)
 
     def item(self, l, name, fn, u, v, turn=0.0, size=None, s=0, **k):
-        """Furniture placed in shop measures. Turn 0 faces the street."""
-        x, y = l.at(u, v); return self.put(f"{l.key}_{name}", fn, x, y, l.levels[s] + k.pop("up", 0), turn, size, s if size else None, **k)
+        """Furniture placed in shop measures. Turn 0 faces the street, and since u runs the other way to x, so do turns."""
+        x, y = l.at(u, v); return self.put(f"{l.key}_{name}", fn, x, y, l.levels[s] + k.pop("up", 0), -turn, size, s if size else None, **k)
 
     def onwall(self, l, name, fn, side, v, s=0, up=0.0, **k):
         """Hangs something on the left ('L') or right ('R') party wall, or the back wall of the front room at v ('B')."""

@@ -124,7 +124,7 @@ export class Parked {
     if (!spot.loose) {
       const loose = new Loose(spot.model); loose.row = this.live.take(spot.model.name); if (loose.row < 0) return;
       const from = this.still.data, a = spot.row * STILL.width * 4, to = this.live.data, b = loose.row * LIVE.width * 4;
-      to.set(from.subarray(a, a + 20), b); to[b + 19] %= 4; to.set([1, 0, 1, 0], b + 20); to.set(from.subarray(a + 32, a + 48), b + LIVE.dents * 4);
+      to.set(from.subarray(a, a + 20), b); to[b + 19] %= 4; to.set([0, 0, 1, 0], b + 20); to.set(from.subarray(a + 32, a + 48), b + LIVE.dents * 4);
       this.swings.set(loose, from.slice(a + STILL.parts * 4, a + STILL.width * 4));
       loose.turn.setFromRotationMatrix(spot.body); loose.position.copy(loose.middle).applyMatrix4(spot.body);
       this.stillMarks.move(spot.row, this.liveMarks, loose.row); this.changed(spot);

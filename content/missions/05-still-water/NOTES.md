@@ -17,4 +17,4 @@ Choose when to leave a wake while a second boat and the people beneath the glass
 
 **Quiet.** No bubbles and no shore. **Memory.** A hand reaches up through the reflected sky.
 
-**Fit.** The two slips, lower steps, lamp and vent marks use the lake landing survey. The motor failure cues and stopped-hull checks are scripted. The vehicle controller still accepts throttle during the interruption.
+**Fit.** The two slips, lower steps, lamp and vent marks use the lake landing survey. The watch boat moves along its patrol. The throttle cuts only once the crew has coasted to the vent. The restart stays available even if residual drift carries the boat beyond the original approach circle.

@@ -1,23 +1,28 @@
+import { UNITS } from '../../../shared/constants.ts';
 import { clamp, mix, face, type Score } from '../score.ts';
 const yaw = -2.3466918522558746;
 export const dineIn: Score = (f) => {
   const supper = f.is('Stay for supper'),
     truce = !f.from('Get past the guards');
   if (f.is('Follow the soup cart', 'Walk with the escort', 'Pass under the neon')) {
-    const a = f.at(f.is('Follow the soup cart') ? f.m.start : 'cook'),
-      b = f.at(f.is('Follow the soup cart') ? 'cook' : 'cobbler');
+    // Leave a walking lane through both stops. The cook never parks in
+    // the player's use cylinder or pushes the cart into the cobbler.
+    const a = f.at(f.is('Follow the soup cart') ? f.m.start : 'cook', 0, 0, 3.2),
+      b = f.at(f.is('Follow the soup cart') ? 'cook' : 'cobbler', 0, 0, 3.2);
     const cart = mix(a, b, clamp(f.is('Pass under the neon') ? 1 : (f.elapsed + 4) / 36)),
       turn = face(a, b);
     f.put('cart', 'cart', cart, { yaw: turn });
     f.actor('soup', 'cook', f.at(cart, 0, 0, 1.05, turn), f.has('camp/bowls') ? 'work' : 'walk', turn);
     f.put('pot', 'bucket', f.at(cart, 0, 1.46, 0, turn), { size: 1.67 });
+    if (f.is('Walk with the escort'))
+      f.route('escort', 'roommate', f.at('cook', 0, 0, -2), f.at('cobbler', 0, 0, -2), clamp(f.elapsed / 40), 'walk');
     f.light('mess', f.at(cart, 0, 2.2), 286, 7);
-    f.actor('tailor', 'owner', f.at('cobbler', 0, 0, 0.46), f.has('camp/awl') ? 'wave' : 'work');
-    f.put('bench', 'table', 'sole');
-    f.put('tray', 'tray', f.at('sole', 0, 0.799));
-    f.put('shoe', 'boot', f.at('sole', -0.089, 0.833), { yaw: f.has('camp/stitch') ? 0.77 : 0.12 });
+    f.actor('tailor', 'owner', f.at('cobbler', 0, 0, 1.44), f.has('camp/awl') ? 'wave' : 'work');
+    f.put('bench', 'table', f.at('sole', 0, 0, 0.83));
+    f.put('tray', 'tray', f.at('sole', 0, 0.799, 0.83));
+    f.put('shoe', 'boot', f.at('sole', -0.089, 0.833, 0.83), { yaw: f.has('camp/stitch') ? 0.77 : 0.12 });
     if (f.has('camp/pour'))
-      f.put('water', 'bucket', f.at('sole', 0.41, 0.814), { roll: f.recent('camp/pour', 3) ? 1.16 : 0 });
+      f.put('water', 'bucket', f.at('sole', 0.41, 0.814, 0.83), { roll: f.recent('camp/pour', 3) ? 1.16 : 0 });
     if (f.has('camp/bowls'))
       for (let i = 0; i < 3; i++)
         f.put('bowl' + i, 'bucket', f.at(cart, -0.47 + i * 0.28, 1.39, 0.31, turn), { size: 0.55 });
@@ -43,10 +48,14 @@ export const dineIn: Score = (f) => {
     );
 
     f.light('supper', spot(-0.24, 1.12, -0.67), 124, 4, 0xffc786);
+    const pause = supper && time >= 12 && time < 18;
+    // Light the face from the candle side, leaving the held question still.
+    f.light('candles', spot(0.55, 0.68, -0.94), pause ? 29 : 26 + 2 * Math.sin(f.t * 5.82), 1.85, 0xffaf64);
+    f.light('windowEdge', spot(-0.63, 0.92, -1.84), 38, 2.6, 0xbe97ff);
     const center = spot(-0.03, 0.036, -0.86);
     f.put('ledger', 'ledger', center, { yaw });
     f.put('leaf', 'cover', f.at(center, 0, 0.057), { yaw, roll: supper ? clamp(time / 1.27) * 3.13 : 0 });
-    f.put('tally', 'quill', spot(0.13 + 0.055 * Math.sin(f.t * 5), 0.095, -0.86), {
+    f.put('tally', 'quill', spot(0.13 + (writing ? 0.055 * Math.sin(f.t * 5) : 0), 0.095, -0.86), {
       yaw,
       roll: writing ? 0.15 * Math.sin(7 * f.t) : 1.3,
     });
@@ -61,13 +70,24 @@ export const dineIn: Score = (f) => {
         roll: (1 - fold) * 0.67,
       });
   } else if (!f.is('complete')) f.put('toGo', 'parcel', f.at('pass', 0.32, 0.002, 0.22, yaw), { yaw });
-  if (f.is('Cross the dining room') && f.has('booths/tip'))
+  const breakAge = Math.max(f.age('guard/bolt'), f.age('truce/broken'));
+  if (breakAge >= 0 && breakAge < 2.1) {
+    f.route('withdraw', 'quartermaster', 'throne', 'pass', clamp(breakAge / 2.1), 'run');
+    f.light('boltGlint', f.at('pass', 0, 1.8), 460 * (1 - clamp(breakAge / 2.1)), 4, 0xff7937);
+  }
+  if (f.is('Cross the dining room', 'Get past the guards') && f.has('booths/tip'))
     f.put('tipped', 'table', spot(1.32, -0.14, 0.63), { yaw, roll: 1.49 * clamp(f.age('booths/tip') * 2) });
   if (f.is('Get through the kitchen')) f.put('grate', 'shutter', f.at('pass', 0, 1.93), { yaw });
   if (f.is('Free the cook'))
     f.put('cooler', 'door', f.at('ice', -0.51, -0.8, 0, yaw), {
       yaw: yaw + (f.active('breakerPin') ? 0.075 * Math.sin(f.t * 13) : 1.43),
     });
+  if (f.is('Climb out through prep', 'Get on the roof')) {
+    f.light('hatchSpill', f.at('hatch', 0, 2.86), 360, 5, 0xa4ddff);
+    f.actor('hatchGuide', 'cook', f.at('hatchTurn', 0.94, 0, 0, yaw), 'wave', yaw + Math.PI);
+  }
+  if (f.is('Free the cook')) f.light('frost', f.at('ice', 0, 1.2), 210, 3, 0x90ccff);
+  if (f.is('Drop into the lane')) f.light('windowSpill', f.at('window', 0, 0.95), 410, 6, 0xba7bff);
   if (f.is('Take the side door')) f.actor('cobbler', 'owner', 'side', 'wave', yaw);
   if (f.has('sign/blackout'))
     f.light('arc', f.at('sign', 0, -0.54), f.recent('sign/blackout', 0.37) ? 1850 : 0, 6, 0xd097fa);
@@ -82,24 +102,59 @@ export const dineIn: Score = (f) => {
     if (tip)
       for (let i = 0; i < 4; i++)
         f.put('spill' + i, 'parcel', f.at('speaker', 1 + 0.58 * i, 0.03, 0.47 * Math.cos(i), yaw), { yaw: i });
-    f.put('supply', 'cart', f.at('speaker', 0, tip ? 0.5 : 0), { yaw, roll: tip ? 1.3 : 0 });
+    const tipAge = f.age('lane/spill');
+    const at = mix(f.at('alley'), f.at('speaker', -1.92, 0, 0, yaw), clamp(f.elapsed / 23));
+    if (f.is('Turn the queue around'))
+      at.splice(0, 3, ...mix(f.at('speaker', -1.92, 0, 0, yaw), f.at('exit', -1.92, 0, 0, yaw), clamp(f.elapsed / 24)));
+    f.put('supply', 'cart', at, { yaw, roll: tip ? 1.3 * clamp(tipAge * 2) : 0 });
+    // After the sign goes out the lane is black. Let the lantern spill
+    // out with the load, beside the fallen parcels.
+    f.lamp('cartLamp', f.at(at, tip ? 1.23 : 0.48, tip ? 0.31 : 1.45, 0.42, yaw), true, tip ? 108 : 190);
+    f.light('laneSpill', f.at('speaker', 0.3, 2.3, 0.7, yaw), 150, 6, 0x9981eb);
   }
-  if (f.active('cutBand') || f.s.bossPhase === 'cases') {
+  // A warm pool of light on the floor describes the fall. The release
+  // brightens in the same frame in which the host accepts the trap.
+  const casesLive=f.s.bossPhase==='cases', rackLive=f.s.bossPhase==='rack';
+  const winding=f.active('rack/swing');
+  let caught=false;
+  if(casesLive || (rackLive && !winding)) {
+    const mark=casesLive?'spill':'beneath';
+    const {center,radius}=f.m.areas[mark], a=f.s.soldiers;
+    for(let i=0;i<a.count;i++){
+      if(UNITS[a.unit[i]]==='boss' && Math.hypot(a.x[i]-center[0],a.z[i]-center[2])<=radius) caught=true;
+    }
+    f.light('fall',f.at(center,0,1.55),caught?445:94,radius+0.65,0xffae47);
+    if(caught)f.put('tension','led',f.at(casesLive?'band':'chain',0,0.15),{size:2.1});
+  }
+  if (f.active('cutBand') || casesLive) {
+    // The porter shields are the physical face of the loaded cart.
+    // When the cases fall, the porters throw their load and break ranks.
+    const from=f.at('barricade',1.26,0,0,yaw);
+    const cart=mix(from,f.at('barricade'),clamp(f.elapsed/1.25));
+    f.put('baggage','cart',cart,{yaw});
+    for(let i=0;i<3;i++) f.put('supply'+i,'crate',f.at(cart,0,1.34+i*.47,0,yaw),{yaw});
+    f.actor('point','cook',f.at('counter',.8,0,.4,yaw),'wave',face(f.at('counter'),f.at('stack')));
     const rattle = f.recent('cases/rattle', 1) ? 0.08 * Math.sin(31 * f.t) : 0;
     f.put('strap', 'band', 'cutBand', { yaw, roll: rattle });
     f.put('buckle', 'latch', 'unbuckle', { yaw: yaw + 1.57 });
-    f.light('cases', f.at('stack', 0.62, 0.4, 0.77, yaw), 104, 3);
+    f.light('cases', f.at('stack', 0.62, 0.4, 0.77, yaw), caught?560:104, 3);
   }
-  if (f.s.bossPhase === 'rack' || f.active('pullChain')) {
+  if(winding){
+    const p=f.at('hoist');
+    f.put('handle','lever',p,{yaw,roll:.2*Math.sin(f.t*6)});
+    f.light('winch',f.at(p,.45,.33,0,yaw),220,3,0xbfe6ff);
+    f.actor('hoistCook','cook',f.at('hinge',0,0,-.93,yaw),'pull',yaw);
+  }
+  if ((rackLive && !winding) || f.active('pullChain')) {
     const age = f.age('rack/swing');
     f.put('chain', 'chain', f.at('pullChain', 0, 2.05), {
       yaw,
       roll: 0.16 * Math.sin(age * 3.25) * (f.recent('rack/creak', 1) ? 1.7 : 1),
     });
     f.put('catch', 'latch', 'shootLatch', { yaw, size: 1.35 });
-    f.light('pull', f.at('chain', 0, 0.72, 0.53, yaw), 130, 4);
-    f.light('latch', f.at('latch', 0, 0.28, 0.44, yaw), 63, 2);
-    if (age >= 0 && age < 3.7) f.actor('show', 'cook', f.at('chain', 0, -1.1, 0.51, yaw), 'pull', yaw);
+    f.light('pull', f.at('chain', 0, 0.72, 0.53, yaw), caught?510:130, 4);
+    f.light('latch', f.at('latch', 0, 0.28, 0.44, yaw), caught?380:63, 2);
+    if (age >= 0 && age < 3.7) f.actor('show', 'cook', f.at('chain', 0, -1.1, 0.91, yaw), 'pull', yaw);
   }
   if (f.has('cases/spill') || f.s.bossPhase === 'rack' || f.from('Pack the food')) {
     const u = f.has('cases/spill') ? clamp(f.age('cases/spill') * 1.32) : 1;

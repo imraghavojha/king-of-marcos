@@ -2,9 +2,10 @@
 // node --experimental-strip-types tools/city/heroes/square-kit/fixture.mjs [slug ...]; then GAME_ROOT=refs/shots/square/game GAME_CACHE=... shot.mjs
 import fs from 'node:fs';
 import { join, resolve } from 'node:path';
-import { loadCityTile } from '../../../../src/shared/city-load.ts';
+import { cutGround, loadCityTile } from '../../../../src/shared/city-load.ts';
 import { writeLooks } from '../../../../src/client/world/buildings/look.ts';
 import { packTile } from '../../buildings/pack.ts';
+import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
 import { buildHero } from '../../buildings/hero.ts';
 import { SLUGS } from './slugs.mjs';
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : SLUGS;
@@ -23,5 +24,12 @@ for (const slug of slugs) {
   const looks = [{ family: 'hero', seed: b.id, skins: [], parts: [], texts: [], hero: slug, origin: info.origin }];
   fs.writeFileSync(`${city}tiles/${tile}.bin`, new Uint8Array(packTile([b], writeLooks({ looks, panels: new Uint8Array(b.panels.length * 4) }))));
 }
+// The running game does not apply index.cuts yet, so this copy of the ground is cut beforehand.
+const dir = join(root, 'assets/built/city/ground'), source = resolve('assets/built/city/ground');
+if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(dir);
+fs.mkdirSync(dir, { recursive: true });
+for (const name of fs.readdirSync(source)) if (!GROUND_PATH.endsWith(name) && !fs.existsSync(join(dir, name))) fs.symlinkSync(join(source, name), join(dir, name));
+const raw = fs.readFileSync(join('assets/built', GROUND_PATH)), field = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+cutGround(loadHeight(field), index.cuts); fs.writeFileSync(join(root, 'assets/built', GROUND_PATH), new Uint8Array(field));
 fs.writeFileSync(city + 'index.json', JSON.stringify(index));
 console.log('fixture', index.buildings.map((b) => `${b.source}:${b.panels}`).join(' '));

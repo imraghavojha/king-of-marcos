@@ -13,6 +13,7 @@ if (!window.gun) {
     const m = have[id] ??= await loader.parse(await (await fetch(`/assets/built/weapons/${ctx.tier}/${id}.glb?${Date.now()}`)).arrayBuffer(), id);
     if (!m.parent) ctx.scene.add(m);
     setLevel(m, 0); m.visible = true;
+    if (id === 'rounds') m.children.filter((c) => 'part' in c.userData).forEach((c, i) => { c.position.set((i % 2) * .03, 0, -Math.floor(i / 2) * .001); c.position.x += Math.floor(i / 2) * .062 - .2; });
     for (const h of hide) { const p = m.getObjectByName(h); if (p) p.visible = false; }
     m.position.set(x, ctx.world.groundHeight(x, z) + 1.4, z); m.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(m, true), size = box.getSize(new T.Vector3()), c = at ? m.localToWorld(new T.Vector3(...at)) : box.getCenter(new T.Vector3());

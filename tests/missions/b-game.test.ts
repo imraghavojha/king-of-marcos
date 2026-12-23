@@ -6,6 +6,8 @@ import { Game } from '../../src/sim/index.ts';
 import type { Action, Mission } from '../../src/sim/mission.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { readFileSync } from 'node:fs';
+import { breach } from '../../content/missions/10-epiphany/breach.ts';
+import { lookout, walls } from '../../content/missions/10-epiphany/places.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { areas as river, ladders } from '../../content/missions/07-high-water/places.ts';
 
@@ -107,17 +109,6 @@ for (const m of missions) test(m.id + ' supplies lie on the floor, not under it'
   for (const k of spots) { const [x, y, z] = m.areas[k].center, floor = g.world.groundHeight(x, z, y + 0.45); assert.ok(y - floor > -0.12, k + ' is ' + (floor - y).toFixed(2) + ' m under its floor'); }
 });
 
-test('10 a player wedged in a parapet is set free', () => {
-  const g = play({ ...at(10), setup: [] }, [at(10).areas.roofEast.center], 40), p = g.s.players[0];
-  begin(g, 'Drop to the alley');
-  p.position = [-195.4, -17.38, 661.7];
-  step(g, 40);
-  assert.ok(!g.world.blocked(...p.position, 0.3, 1.1), 'still inside at ' + p.position);
-  const from = [...p.position];
-  step(g, 30, 1, -Math.PI / 2);
-  assert.ok(Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) > 0.8, 'cannot walk from ' + from);
-});
-
 for (const m of missions) test(m.id + ' every signal and prop has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), number = m.id.slice(0, 2);
   const rows = new Set([...file.slice(file.indexOf('## ' + number + ' ·')).split(/\n## /)[0].matchAll(/^\| ([^|]+?) \|/gm)].map((r) => r[1]));
@@ -128,6 +119,38 @@ for (const m of missions) test(m.id + ' every signal and prop has a staging dire
   for (const o of m.objectives) { collect(o.start); collect(o.finish); for (const t of o.triggers ?? []) collect(t.actions); for (const f of o.phases ?? []) { names.add(f.id); collect(f.enter); collect(f.blocked); collect(f.finish); } }
   const missing = [...names].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n')));
   assert.deepEqual(missing, []);
+});
+
+test('10 a player wedged inside a wall is set free', () => {
+  const g = play({ ...at(10), setup: [] }, [at(10).areas.roofEast.center], 40), p = g.s.players[0], w = g.world;
+  begin(g, 'Drop to the alley');
+  // The end of any standing wall will do, whichever model the block has today.
+  const wall = w.boxes.find((q) => q.panel.kind === 'wall' && q.panel.center[1] > -24 && q.panel.center[1] < -22 && Math.hypot(q.panel.center[0] + 184, q.panel.center[2] - 655) < 12)!.panel;
+  p.position = [wall.center[0], w.groundHeight(wall.center[0], wall.center[2], wall.center[1] - 0.6), wall.center[2]];
+  assert.ok(w.blocked(...p.position, 0.3, 1.1));
+  step(g, 45);
+  assert.ok(!w.blocked(...p.position, 0.3, 1.1), 'still inside at ' + p.position);
+});
+
+test('10 the lookout shows the bench, the woman and the crowd', () => {
+  const m = at(10), g = play({ ...m, objectives: [] }, [m.areas.roofView.center, m.areas.bench.center], 60), [x, y, z] = m.areas.roofView.center;
+  assert.equal(breach(g.runtime, lookout), 3);
+  for (const k of ['bench', 'witness', 'crowdWest', 'crowdEast']) { const c = m.areas[k].center; assert.ok(!g.world.covered(x, y + 1.6, z, c[0], c[1] + 1.2, c[2]), k + ' is hidden'); }
+});
+
+test('10 every party-wall piece is where the mission expects it', () => {
+  const g = play({ ...at(10), objectives: [] }, walls.flat(), 30);
+  for (const list of walls) assert.equal(breach(g.runtime, list), list.length);
+});
+
+test('10 both ladders carry a player between street and roof', () => {
+  const m = at(10);
+  for (const l of m.ladders!) {
+    const g = play({ ...m, setup: [], objectives: [], props: [] }, [l.foot], 40), p = g.s.players[0];
+    let best = Infinity;
+    for (let k = 0; k < 8; k++) { p.position = [...l.foot]; p.velocity = [0, 0, 0]; step(g, 130, 1, (k * Math.PI) / 4); if (p.position[1] > l.foot[1] + 7) best = Math.min(best, k); step(g, 1); }
+    assert.ok(best < 8, l.id + ' reaches no roof');
+  }
 });
 
 test('10 a player who lights a wall and steps back is not hurt by it', () => {

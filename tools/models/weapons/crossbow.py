@@ -44,5 +44,5 @@ def crossbow():
     return dict(body=body, trigger=trig, bolt=q)
 
 
-META = dict(crossbow=dict(build=crossbow, err=.00016, unit=1.4, alone=('body', 'bolt'), sockets=dict(right=(0, 0, 0), left=(0, .293, .030), muzzle=(0, .669, .085), port=(0, .160, .085), magazine=(0, .160, .080), sight=(0, .150, .0930)),
+META = dict(crossbow=dict(build=crossbow, err=.00024, top=20, unit=1.4, alone=('body', 'bolt'), sockets=dict(right=(0, 0, 0), left=(0, .293, .030), muzzle=(0, .669, .085), port=(0, .160, .085), magazine=(0, .160, .080), sight=(0, .150, .0930)),
     moves=dict(trigger=dict(axis=(1, 0, 0), pivot=(0, .1350, .0290), angle=8), bolt=dict(axis=(0, 1, 0), travel=.1))))

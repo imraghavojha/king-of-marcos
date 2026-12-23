@@ -5,7 +5,12 @@ import type { Action, Contingent, Spawn, Objective } from '../../../src/sim/miss
 // Line end points are surveyed ground coordinates. Rows file away from the
 // walk. The ground sampler seats each foot individually on the slope.
 export type File = [number, number, number, number, number, Contingent, number?];
-export function ranks(files: File[], group: string, limit: number): Action[] {
+export function ranks(
+  files: File[],
+  group: string,
+  limit: number,
+  clear?: (x: number, z: number) => boolean,
+): Action[] {
   const out: Action[] = [];
   for (const [x, z, X, Z, rows, house, wall] of files) {
     const length = Math.hypot(X - x, Z - z),
@@ -23,6 +28,7 @@ export function ranks(files: File[], group: string, limit: number): Action[] {
       const d = Math.sign(rows) * r * 1.22;
       for (let i = 0; i < Math.floor(length / 1.13) && out.length < limit; i++) {
         const t = (i + 0.5 * (r % 2)) / Math.floor(length / 1.13);
+        if (clear?.(x + t * (X - x) + nx * d, z + t * (Z - z) + nz * d)) continue;
         const unit = wall ? 'longbowman' : i === 7 && r === 0 ? 'bearer' : units[(r + i) % 3];
         out.push({
           spawn: {
@@ -54,7 +60,11 @@ export function watchExits(o: Objective): Objective {
           v = a.view,
           flags = g.s.counters;
         for (let i = 0; i < v.count; i++) {
-          if (!a.hp[i] || a.boss[i] || v.engine[i] || a.group[i] || a.jam[i] < 60) continue;
+          if (!a.hp[i] || a.boss[i] || v.engine[i] || a.jam[i] < 60) continue;
+          // The two library groups are named for the alarm. They still
+          // have to wait for intruders to reach their floor.
+          const group = a.groups[a.group[i]];
+          if (group && group !== 'copyists' && group !== 'shelver') continue;
           const k = 'watch' + i;
           if (v.pose[i] && !flags[k]) continue;
           const visible = c.players.some(

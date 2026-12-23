@@ -13,10 +13,10 @@ def backroom(g, l, v0, v1, s=0, kind=("boxes", "jars"), lamps=1):
         return
     g.tubes(l, v0, v1, lamps, s, 900)
     n = max(1, int((v1 - v0 - 1.6) / 2.1))
-    for i in range(min(n, 4)):
-        g.item(l, "stock", F.shelf, .42, v0 + 1.2 + i * 2.1, -pi / 2, (1.8, .45, 2.0), s, w=1.8, h=2.0, d=.45, kind=kind, mat="steel#8d8e8a", back=False)
+    for i in range(min(n, 3)):
+        g.item(l, "stock", F.shelf, .42, v0 + 1.2 + i * 2.1, -pi / 2, (1.8, .45, 2.0), s, w=1.8, h=2.0, d=.45, boards=4, fill=.72, kind=kind, mat="steel#8d8e8a", back=False)
         if i % 2 == 0 and l.w > 5.5:
-            g.item(l, "stock", F.shelf, l.w - .42, v0 + 1.6 + i * 2.1, pi / 2, (1.8, .45, 2.0), s, w=1.8, h=2.0, d=.45, kind="boxes", mat="steel#8d8e8a", back=False)
+            g.item(l, "stock", F.shelf, l.w - .42, v0 + 1.6 + i * 2.1, pi / 2, (1.8, .45, 2.0), s, w=1.8, h=2.0, d=.45, boards=4, fill=.72, kind="boxes", mat="steel#8d8e8a", back=False)
     g.item(l, "crates", F.crate, l.w - .75, v1 - 1.0, .2, (.6, .45, .4), s); g.item(l, "crates", F.crate, l.w - .8, v1 - 1.05, .5, s=s, up=.41)
     g.item(l, "sacks", F.sack, l.w - 1.6, v1 - .8, 0, s=s, n=2)
 
@@ -55,7 +55,6 @@ def ballet(g, l, deep):
     g.item(l, "rack", F.rack, l.w - 1.6, deep - .8, 0, (1.5, .5, 1.55), 0)
     for i in range(4):
         g.onwall(l, "poster", F.sheet, "L", 3 + i * 2.8, w=.8, h=1.1, z=1.45, back=("paint#d8b7b0", "paint#b9c6cc")[i % 2], n=6)
-    window_display(g, l, 2.0, 2.2, "shoes")
 
 
 def outfitter(g, l, deep):
@@ -72,7 +71,6 @@ def outfitter(g, l, deep):
         g.onwall(l, "antlers", lambda m: [m.box((-.12, 0, 2.5), (.12, .05, 2.85), D), m.tube([(-.05, .05, 2.75), (-.3, .2, 3.0), (-.38, .25, 3.3)], .018, F.CREAM, 5), m.tube([(.05, .05, 2.75), (.3, .2, 3.0), (.38, .25, 3.3)], .018, F.CREAM, 5), m.tube([(-.24, .16, 2.94), (-.18, .3, 3.15)], .014, F.CREAM, 4), m.tube([(.24, .16, 2.94), (.18, .3, 3.15)], .014, F.CREAM, 4)], "R", 3.4 + i * 3.6)
     g.item(l, "boat", lambda m: [m.extrude([(-1.9, .35), (-1.4, .05), (1.4, .05), (1.9, .35), (1.4, .33), (-1.4, .33)], -.36, .36, "paint#3f5f45")], 4.2, 9.0, pi / 2 + .1, (3.6, .75, .4), 0)
     g.item(l, "rug", F.rug, 4.4, 4.0, 0, w=2.6, d=1.7, mat="carpet#6b4a32")
-    window_display(g, l, 1.9, 2.4, "shoes"); window_display(g, l, l.w - 1.9, 2.4, "cloth")
 
 
 def bistro(g, l, deep):
@@ -127,7 +125,6 @@ def runshop(g, l, deep):
             g.item(l, "rack", F.rack, l.w - .7, 2.0 + i * 2.2, pi / 2, (1.5, .5, 1.55), 0)
     g.item(l, "bench", lambda m: m.box((-.9, -.25, 0), (.9, .25, .42), "paint#c9442f", "z"), 2.8, 4.0, pi / 2, (1.8, .5, .42), 0); g.item(l, "bench", lambda m: m.box((-.9, -.25, 0), (.9, .25, .42), "paint#2f5f9a", "z"), 2.9, 7.4, pi / 2, (1.8, .5, .42), 0)
     g.item(l, "desk", F.counter, 2.6, deep - 1.6, 0, (1.9, .6, 1.05), 0, w=1.9, face=F.WHITE); g.item(l, "register", F.register, 2.6, deep - 1.6, pi)
-    window_display(g, l, 1.4, 1.6, "shoes")
 
 
 def sandwich(g, l, deep):
@@ -146,11 +143,10 @@ def cycles(g, l, deep):
     for i in range(6):
         g.item(l, "bike", F.bicycle, l.w - .8, 1.8 + i * 1.05, .28, mat=F.rng.choice(["paint#b5372b", "paint#2f6a8a", "paint#d8a32b", "paint#3b3b3b", "paint#4f7f4a"]))
     for i in range(3):
-        g.onwall(l, "hung", F.bicycle, "L", 2.0 + i * 1.6, up=1.7, mat=F.rng.choice(["paint#b5372b", "paint#2f6a8a", "paint#d8d8d8"]))
+        x, y = l.at(.42, 2.2 + i * 1.9); g.put(f"{l.key}_hung", F.bicycle, x, y, l.z + 1.7, 0, mat=F.rng.choice(["paint#b5372b", "paint#2f6a8a", "paint#d8d8d8"]))
     g.item(l, "desk", F.counter, 1.6, 8.4, -pi / 2, (2.0, .6, 1.05), 0, w=2.0); g.item(l, "register", F.register, 1.6, 8.8, pi / 2)
     g.item(l, "bench", F.table, 1.0, deep - 1.6, -pi / 2, (2.2, .8, .9), 0, w=2.2, d=.75, h=.9, post=False, top=W, leg=W); g.onwall(l, "tools", lambda m: [m.box((-1.1, 0, 1.2), (1.1, .02, 2.2), "osb#b08d5c", "y")] + [m.box((-1 + .16 * i, .02, 1.4 + .2 * (i % 3)), (-.97 + .16 * i, .05, 1.65 + .2 * (i % 3)), F.STEEL) for i in range(13)], "L", deep - 1.6)
     g.item(l, "tyres", lambda m: [m.lathe((0, 0, .07 * i), [(.27, 0), (.33, .0), (.35, .03), (.33, .06), (.27, .06)], F.BLACK, 16) for i in range(6)], l.w - .9, deep - 1.2, 0, (.7, .7, .45), 0)
-    window_display(g, l, 1.3, 1.4, "boxes")
 
 
 def toproom(g, l, deep):
@@ -219,7 +215,7 @@ def offices(g, l, s, v0, v1, law=False, tubes=False):
     for i in range(max(1, int((v1 - v0) / 3.3))):
         v = v0 + 1.7 + i * 3.3
         for u, t in ((1.7, -pi / 2), (l.w - 1.7, pi / 2)) if wide else ((l.w - 1.5, pi / 2),):
-            g.item(l, "desk", F.desk, u, v, t + pi, (1.5, .75, .76), s, mat="planks#5b3a25" if law else "planks#a07b52"); k = 1 if t < 0 else -1; g.item(l, "chair", F.chair, u - k * .8 * -1 * -1, v, t, s=s, seat="paint#2f2f31"); g.item(l, "visitor", F.chair, u + k * .95, v + .3, t + pi, s=s)
+            g.item(l, "desk", F.desk, u, v, t, (1.5, .75, .76), s, mat="planks#5b3a25" if law else "planks#a07b52"); k = 1 if t < 0 else -1; g.item(l, "chair", F.chair, u - k * .8 * -1 * -1, v, t, s=s, seat="paint#2f2f31"); g.item(l, "visitor", F.chair, u + k * .95, v + .3, t + pi, s=s)
         g.item(l, "files", F.cabinet, .45, v + 1.5, -pi / 2, (.46, .6, 1.32), s, build="metalSheet"); g.item(l, "files", F.cabinet, l.w - .45, v + 1.5, pi / 2, (.46, .6, 1.32), s, build="metalSheet")
         if law and wide:
             g.onwall(l, "diploma", F.picture, "L", v, s, w=.5, h=.4, z=1.6); g.onwall(l, "diploma", F.picture, "R", v, s, w=.5, h=.4, z=1.6)
@@ -305,7 +301,7 @@ def pawn(g, l, deep):
     """The case the players open: guns and gold behind a cage, guitars on the wall."""
     g.tubes(l, .7, deep, 4, c=1150, u=(.2, .5, .8))
     for i, u in enumerate((3.0, 6.0, 9.0)):
-        g.item(l, "case", F.case, u, 5.4, 0, (2.8, .55, 1.03), 0, w=2.8, kind=("minis", "boxes", "minis")[i])
+        g.item(l, "case", F.case, u, 5.4, 0, (2.8, .55, 1.03), 0, w=2.8, rows=1 if i % 2 == 0 else 2, kind=("minis", "boxes", "minis")[i])
     g.item(l, "register", F.register, 8.2, 5.4, pi, z=1.03)
     for u in (3.6, 6.4):
         x, y = l.at(u, 8.6); g.put(f"{l.key}_rifles", F.rifles, x, y + .02, l.z, 0, w=2.4, n=10)
@@ -313,7 +309,7 @@ def pawn(g, l, deep):
     for i in range(7):
         g.onwall(l, "guitar", F.guitar, "R", 1.6 + i * .75, up=1.2, mat=F.rng.choice(["planks#a3622e", "paint#8e2a24", "paint#2b2b2b", "planks#c79a55", "paint#3b5f7a"]))
     for i in range(3):
-        g.item(l, "junk", F.shelf, .42, 2.2 + i * 2.2, -pi / 2, (2.0, .45, 2.1), 0, w=2.0, h=2.1, d=.45, kind=("boxes", "books", "jars"), mat="steel#8d8e8a")
+        g.item(l, "junk", F.shelf, .42, 2.2 + i * 2.2, -pi / 2, (2.0, .45, 2.1), 0, w=2.0, h=2.1, d=.45, kind=("boxes", "books", "boxes"), mat="steel#8d8e8a")
     g.item(l, "bikes", F.bicycle, 2.2, 3.0, .4); g.item(l, "amps", F.amp, l.w - .9, 7.6, pi / 2, (.65, .35, .6), 0); g.item(l, "tv", lambda m: F.monitor(m, 0, 0, 0), 6.0, 5.4, 0, up=1.03)
     g.item(l, "drums", F.drums, l.w - 2.0, 3.0, -.4, (1.4, 1.0, .9), 0); g.item(l, "saw", F.crate, 4.4, 2.6, .3, (.6, .45, .4), 0)
 
@@ -333,7 +329,6 @@ def games(g, l, deep):
             g.item(l, "chair", F.chair, l.w / 2 + a, v - .95, pi); g.item(l, "chair", F.chair, l.w / 2 + a, v + .95, 0)
     g.item(l, "cards", F.case, l.w - 1.2, 3.2, pi / 2, (2.4, .55, 1.03), 0, w=2.4, kind="minis"); g.item(l, "register", F.register, l.w - 1.2, 2.4, -pi / 2, z=1.03)
     g.item(l, "dragon", lambda m: [m.tube([(-.5, 0, 0), (-.2, .05, .16), (.15, 0, .2), (.4, 0, .45), (.6, 0, .5)], .07, "paint#7a2a24", 7), m.poly([(-.1, .05, .2), (.2, .05, .2), (.15, .7, .55), (-.3, .6, .5)], "paint#8e3a2a"), m.poly([(-.3, .6, .5), (.15, .7, .55), (.2, .05, .2), (-.1, .05, .2)], "paint#8e3a2a"), m.poly([(.2, -.05, .2), (-.1, -.05, .2), (-.3, -.6, .5), (.15, -.7, .55)], "paint#8e3a2a"), m.poly([(.15, -.7, .55), (-.3, -.6, .5), (-.1, -.05, .2), (.2, -.05, .2)], "paint#8e3a2a")], l.w - 1.2, 3.9, 0, up=1.03)
-    window_display(g, l, 1.5, 1.8, "boxes")
 
 
 def framer(g, l, deep):
@@ -383,10 +378,10 @@ def theatre(g, l, deep):
     for r in range(rows):
         v = 7.8 + r * 1.05
         for i in range(13):
-            u = 1.9 + i * .62 + (1.7 if i > 6 else 0) + (.3 if l.w > 14 else 0)
-            if u < l.w - 1.4 and F.rng.random() < .9:
+            u = 2.6 + i * .62 + (1.7 if i > 6 else 0)
+            if u < l.w - 2.2 and F.rng.random() < .9:
                 g.item(l, "seat", lambda m: m.box((-.26, -.2, .1), (.26, .25, .46), "canvas#6d2226", "z").box((-.26, -.3, .1), (.26, -.2, .95), "canvas#6d2226", "z"), u, v, pi)
-        for a, b in ((1.6, 5.9), (8.3, 11.6)):
+        for a, b in ((2.3, 6.6), (8.35, 12.0)):
             g.item(l, "rowblock", lambda m: m.box((-.02, -.02, 0), (.02, .02, .02), D), (a + b) / 2, v, 0, (b - a, .35, .85), 0)
     x1, y1 = l.at(.6, st); x0, y0 = l.at(l.w - .6, deep - .2); z = l.z + .7
     for i in range(5):
@@ -398,11 +393,11 @@ def theatre(g, l, deep):
         g.put("speaker", F.speaker, x, y0 + 1.6, z, 0, (.55, .5, 1.3), 0)
     g.put("lectern", lambda m: m.box((-.3, -.22, 0), (.3, .22, 1.1), D), cx - 1.4, y1 - 1.0, z, pi, (.6, .45, 1.1), 0)
     zc = l.levels[-1] - .26
-    for i in range(3):
-        for q in (.22, .78):
-            x, y = l.at(l.w * q, 8.5 + i * (st - 9) / 2.4); g.pend(x, y, l.zc if hasattr(l, "zc") else zc, 1.6, "globe", "#ffd0a0", 900, 9, .17)
+    for i in range(4):
+        for q in (.2, .8):
+            x, y = l.at(l.w * q, 9.5 + i * (st - 10.5) / 3); g.pend(x, y, l.zc if hasattr(l, "zc") else zc, 3.4, "globe", "#ffd0a0", 1900, 12, .24)
     for i, c in enumerate(("#ffd0a0", "#ff9a6a", "#a0b8ff")):
-        g.pend(cx - 3 + 3 * i, y1 - .5, l.zc if hasattr(l, "zc") else zc, 1.0, "cone", c, 1100, 9, .1)
+        g.pend(cx - 3 + 3 * i, y1 - .5, l.zc if hasattr(l, "zc") else zc, 2.2, "cone", c, 2000, 11, .12)
     g.place(f"{l.title}, stage", cx, y1 - 1.6, z, "room")
 
 

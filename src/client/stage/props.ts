@@ -101,7 +101,7 @@ export const models = {
     p.box(wood, [0, 0.67, 0], [0.105, 1.34, 0.105]);
     p.box(tar, [0, 1.33, 0], [0.27, 0.044, 0.27]);
   },
-  bell(p: Part) {
+  bronze(p: Part) {
     p.turn(
       brass,
       [0, 0, 0],
@@ -124,6 +124,9 @@ export const models = {
     p.ring(tar, [0, 0.355, 0], 0.125, 0.14);
     p.rod(tar, [0, 0.29, 0], [0, -0.11, 0], 0.026);
     p.egg(steel, [0, -0.125, 0], [0.08, 0.112, 0.08]);
+  },
+  bell(p: Part) {
+    models.bronze(p);
     p.box(wood, [0, 0.426, 0], [0.8, 0.09, 0.113]);
   },
   rope(p: Part) {

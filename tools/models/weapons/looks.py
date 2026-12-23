@@ -101,7 +101,7 @@ def tank_label(s, C, R, M, f):
     C[i] = C[i] * (1 - m[:, None]) + base * fade[:, None] * m[:, None]
     R[i] = R[i] * (1 - m) + .38 * m
     low = f['sm'](-.46, -.525, z) * .5 + .32 * np.exp(-((z + .2760) / .012) ** 2) + .25 * f['sm'](-.01, .0, z)
-    k = f['sm'](.62, .70, f['fbm'](s.P, 34, 2, 5) + low * .34) * s.is_('white')
+    k = f['sm'](.665, .735, f['fbm'](s.P, 34, 2, 5) + low * .34) * s.is_('white')
     rust = f['rgb'](112, 62, 36) * (.6 + .8 * f['noise'](s.P, 300, 3))[:, None]
     C[:] = C * (1 - k[:, None]) + rust * k[:, None]
     R[:] = R * (1 - k) + .85 * k
@@ -128,7 +128,7 @@ LOOKS.update(
         panels=[dict(kind='stipple', on='polymer', box=(-.045, .020, -.055, .022), minx=.012, pitch=.0010, depth=.00016)],
         marks=[dict(text='12 GA  3 IN.', face='left', at=(-.0165, .130, .0520), size=.0036, on='anodised', ink=(130, 130, 130))]),
     grenadeLauncher=dict(
-        wear=.62, dust=.24, dents=.9, grain=-.12, board=(.20, .52), figure=.66, stain=(.170, .066, .034), prints=28, blued_rough=.30, varnish=.40,
+        wear=.62, dust=.24, dents=.9, grain=-.12, board=(.62, .30), figure=.66, stain=(.170, .066, .034), prints=28, blued_rough=.30, varnish=.40,
         touch=[((0, -.03, .01), .05, .8), ((0, .25, .03), .08, .6), ((0, .03, .09), .03, .7), ((0, .460, .067), .03, .7), ((0, -.2, .08), .05, .5), ((0, .12, .07), .05, .3)],
         soot=[((0, .460, .067), .030, .55)],
         marks=[dict(text='CAL 40 MM', face='left', at=(-.0208, .056, .0600), size=.0040, on='parkerised', ink=(130, 130, 126))]),
@@ -150,8 +150,8 @@ LOOKS.update(
         wear=.70, dust=.22, dents=1.0, prints=16, rust=.24, haft_stain=(.200, .105, .050), leather=(.6, .5, .45), varnish=.5, eps=1.4e-4,
         touch=[((0, 0, 0), .16, .8), ((0, .536, 0), .14, .7), ((0, 1.17, .19), .05, .4)]),
     grenade=dict(wear=.45, dust=.22, dents=.6, prints=10, brass=1, touch=[((0, -.036, 0), .02, .5), ((0, 0, -.032), .02, .5)],
-                 marks=[dict(text='GRENADE HAND FRAG', face='right', at=(.0310, 0, .0070), size=.0036, on='olive', ink=(206, 180, 44), depth=0), dict(text='COMP B', face='right', at=(.0310, 0, -.0065), size=.0036, on='olive', ink=(206, 180, 44), depth=0)]),
-    dynamite=dict(wear=.40, dust=.20, dents=.3, prints=8, cardboard=(166, 46, 36), cord=(176, 164, 132), tape=(40, 40, 42), touch=[((0, 0, .01), .05, .4)],
+                 marks=[dict(text='GRENADE HAND FRAG', face='right', facing=.4, at=(.0310, .0030, .0070), size=.0027, on='olive', ink=(206, 180, 44), depth=0), dict(text='COMP B', face='right', facing=.4, at=(.0310, .0030, -.0065), size=.0027, on='olive', ink=(206, 180, 44), depth=0)]),
+    dynamite=dict(wear=.40, dust=.20, dents=.3, prints=8, cardboard=(138, 44, 36), cord=(176, 164, 132), tape=(40, 40, 42), touch=[((0, 0, .01), .05, .4)],
                   marks=[dict(text='DANGER  EXPLOSIVES', face='right', at=(.0326, -.004, -.0040), size=.0056, on='cardboard', ink=(28, 24, 22), depth=0), dict(text='DANGER  EXPLOSIVES', face='left', at=(-.0326, -.004, -.0040), size=.0056, on='cardboard', ink=(28, 24, 22), depth=0), dict(text='DANGER  EXPLOSIVES', face='top', at=(.0, -.004, .0386), size=.0056, on='cardboard', ink=(28, 24, 22), depth=0)]),
     propane=dict(wear=.55, dust=.30, dents=.6, prints=8, eps=2e-4, over=tank_label, touch=[((0, 0, 0), .06, .6), ((0, -.2, 0), .06, .6)]),
     firework=dict(wear=.30, dust=.08, dents=.2, prints=8, haft_stain=(.52, .36, .20), tape=(196, 176, 132), over=rocket_wrap, touch=[]),

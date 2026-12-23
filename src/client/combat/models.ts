@@ -40,8 +40,8 @@ function finish() {
 
 export type Armory = Record<WeaponId, T.Group>;
 
-/** Weapons with a detailed file in assets/built/weapons, made by tools/models/weapons. The rest still come from models.bin. */
-const DETAILED: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife', 'revolver', 'leverAction', 'carbine'];
+/** Weapons with a detailed file in assets/built/weapons, made by tools/models/weapons. Any other still comes from models.bin. */
+const DETAILED: WeaponId[] = ['knife', 'pistol', 'revolver', 'pumpShotgun', 'doubleBarrel', 'autoShotgun', 'huntingRifle', 'leverAction', 'carbine', 'battleRifle', 'fiftyCal', 'beltFed', 'grenadeLauncher', 'grenade', 'dynamite', 'propane', 'firework', 'crossbow', 'poleaxe'];
 /** What players carry when a mission names no weapons. */
 const USUAL: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 /** Metres from the camera at which each distance level takes over. */
@@ -127,6 +127,7 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
   async function load(id: WeaponId) {
     const { scene } = await loader.parseAsync(await ctx.assets.buffer(`weapons/${ctx.tier}/${id}.glb`), '');
     const parts: T.Object3D[] = [];
+    const uploaded = new Set<T.Texture>();
     for (const from of scene.children) {
       // The file's own sockets, and its one-piece copy for guns on the ground, are not used in the hand.
       if (!('part' in from.userData)) continue;
@@ -138,7 +139,13 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
         const mesh = child as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>, { material } = mesh;
         mesh.receiveShadow = true;
         mesh.castShadow = !material.transparent;
-        for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map) { map.anisotropy = 8; ctx.renderer.initTexture(map); }
+        for (const map of new Set([material.map, material.normalMap, material.roughnessMap])) if (map && !uploaded.has(map)) {
+          uploaded.add(map);
+          map.anisotropy = 8;
+          ctx.renderer.initTexture(map);
+          // The GPU has it now. Kept in memory as well, all weapons would take a few hundred megabytes on High.
+          for (const level of map.mipmaps as { data: Uint8Array | null }[]) level.data = null;
+        }
         // Low starts at the second level, which then serves from zero.
         levels.addLevel(mesh, levels.levels.length ? LEVELS[Number(mesh.name.slice(-1))] : 0, .1);
       }

@@ -12,22 +12,22 @@ ORANGE, PINK, WHITE, TAN = "brickRed#a65a3a@0.4", "brickPainted#d8b9bd@0.35", "b
 LIME = "ashlar#cfc3a8@0.4"
 B = -9.25
 g = Block(HERE, [
-    Lot("A", 11.5, 21.2, -20.0, 15.82, .15, (4.3, 3.8), par=1.15, skin=ORANGE, title="Central Texas Ballot", floor="woodFloor#b08a58@0.15", walls={1: "brickOld#9a6a50@0.3"}, escape=True, sidewin=[(1, y, 1.0, .8, 2.5) for y in (12.6, 8.6, 4.6, .6, -3.4, -7.4, -11.4)] + [(0, y, 1.6, 1.0, 2.9) for y in (12.4, 4.6, -3.4)]),
-    Lot("B", 3.55, 11.5, -20.0, 15.82, .15, (4.3, 3.8), par=1.15, skin=ORANGE, title="Hays County Outwitter", wall="planks#a5815a@0.2", floor="planks#7a5a3e@0.4"),
-    Lot("C", -3.5, 3.55, -15.85, 15.82, .15, (4.1, 3.8), par=1.0, skin=PINK, title="Blue Dahlio Bistro", wall="paint#c9d6d8@0.1", floor="tileFloor#b9a48c@0.2"),
-    Lot("D", B, -3.5, -7.5, 15.82, .15, (4.1, 3.7), par=1.0, skin=WHITE, title="Monrow Hair Studio", wall="paint#e2ddd6@0.05", floor="tileFloor#c9c4ba@0.15"),
-    Lot("E", -15.15, B, -7.5, 15.82, .15, (4.1, 3.7), par=1.0, skin=WHITE, title="Ran", wall="paint#e8e6e0@0.05", floor="woodFloor#a98455@0.15"),
-    Lot("F", -22.1, -15.15, -8.65, 15.82, .15, (4.2, 3.9), par=1.3, skin=TAN, title="Jimmy Joins", wall="paint#e0d6bd@0.15", floor="tileFloor#8f4a3c@0.25", escape=True),
-    Lot("G", -27.4, -22.1, -20.6, 15.82, .15, (4.2, 3.9), par=1.3, skin=TAN, side="brickRed#a0583a@0.45", title="Cyclo", wall="brickOld#a2735a@0.25", floor="concrete#a8a196@0.4", sidewin=[(0, 5.4, .8, 1.5, 2.9), (0, 1.0, .8, 1.5, 2.9), (0, -3.2, .8, 1.5, 2.9), (1, 9.0, .8, .9, 2.4), (1, 3.0, .8, .9, 2.4), (1, -4, .8, .9, 2.4), (1, -10, .8, .9, 2.4)]),
+    Lot("A", 11.5, 21.2, -20.0, 15.82, .15, (4.3, 3.8), par=1.15, skin=ORANGE, goods="shoes", title="Central Texas Ballot", floor="woodFloor#b08a58@0.15", walls={1: "brickOld#9a6a50@0.3"}, escape=True, sidewin=[(1, y, 1.0, .8, 2.5) for y in (12.6, 8.6, 4.6, .6, -3.4, -7.4, -11.4)] + [(0, y, 1.6, 1.0, 2.9) for y in (12.4, 4.6, -3.4)]),
+    Lot("B", 3.55, 11.5, -20.0, 15.82, .15, (4.3, 3.8), par=1.15, skin=ORANGE, goods=("cloth", "shoes"), title="Hays County Outwitter", wall="planks#a5815a@0.2", floor="planks#7a5a3e@0.4"),
+    Lot("C", -3.5, 3.55, -15.85, 15.82, .15, (4.1, 3.8), par=1.0, skin=PINK, goods="tables", title="Blue Dahlio Bistro", wall="paint#c9d6d8@0.1", floor="tileFloor#b9a48c@0.2"),
+    Lot("D", B, -3.5, -7.5, 15.82, .15, (4.1, 3.7), par=1.0, skin=WHITE, goods="bottles", title="Monrow Hair Studio", wall="paint#e2ddd6@0.05", floor="tileFloor#c9c4ba@0.15"),
+    Lot("E", -15.15, B, -7.5, 15.82, .15, (4.1, 3.7), par=1.0, skin=WHITE, goods="shoes", title="Ran", wall="paint#e8e6e0@0.05", floor="woodFloor#a98455@0.15"),
+    Lot("F", -22.1, -15.15, -8.65, 15.82, .15, (4.2, 3.9), par=1.3, skin=TAN, goods="tables", title="Jimmy Joins", wall="paint#e0d6bd@0.15", floor="tileFloor#8f4a3c@0.25", escape=True, backdoors=[.95]),
+    Lot("G", -27.4, -22.1, -20.6, 15.82, .15, (4.2, 3.9), par=1.3, skin=TAN, side="brickRed#a0583a@0.45", goods="boxes", title="Cyclo", wall="brickOld#a2735a@0.25", floor="concrete#a8a196@0.4", sidewin=[(0, 5.4, .8, 1.5, 2.9), (0, 1.0, .8, 1.5, 2.9), (0, -3.2, .8, 1.5, 2.9), (1, 9.0, .8, .9, 2.4), (1, 3.0, .8, .9, 2.4), (1, -4, .8, .9, 2.4), (1, -10, .8, .9, 2.4)]),
 ])
 L = g.lots
 # Stairs first: the floors leave room for them.
 g.stair(L["A"], .85, 24.5, 0, (0,)); g.stair(L["B"], 7.1, 24.5, 0, (0,)); g.stair(L["C"], .85, 21.5, 0, (0,), 1.15); g.stair(L["D"], .8, 19.0, 0, (0,), 1.1); g.stair(L["E"], 5.1, 19.0, 0, (0,), 1.1); g.stair(L["F"], .85, 19.6, 0, (0,), 1.15); g.stair(L["G"], .8, 26.0, 0, (0,), 1.1)
 g.stair(L["E"], .8, 9.6, 0, (1,), 1.1)                       # inside way to the roof
-g.shell({("A", "B"): [8.6, 20.0], ("B", "C"): [6.6, 18.0], ("C", "D"): [5.2, 13.6], ("D", "E"): [6.0, 14.2], ("E", "F"): [4.2, 12.4], ("F", "G"): [6.2, 14.6]})
+g.shell({("A", "B"): [11.4, 20.0], ("B", "C"): [6.6, 18.0], ("C", "D"): [5.2, 13.6], ("D", "E"): [6.0, 14.2], ("E", "F"): [4.2, 12.4], ("F", "G"): [6.2, 14.6]})
 for l in L.values():
     g.climb(l)
-g.escape(L["A"], 1); g.escape(L["F"], -1)
+g.escape(L["A"], 1); g.escape(L["F"], 1)
 
 # ---- A and B: one long orange brick front, its upper windows boarded in cream.
 CREAM, BOARD = "paint#ddd3bb@0.35", "paint#d9c69c@0.4"
@@ -84,7 +84,7 @@ for key, us in (("A", (1.2, 4.85, 8.5)), ("B", (1.2, 6.8)), ("C", (1.0, 6.0)), (
 # ---- inside
 T.ballet(g, L["A"], 17.4); g.partition(L["A"], 17.6, 0, [(3.2, 1.3), (7.4, 1.3)]); T.backroom(g, L["A"], 24.6, 35.4, kind=("cloth", "shoes")); g.hang(L["A"], 17.8, 24.6, 1, shape="globe", c=700, u=(.6,)); g.item(L["A"], "bench", F.pew, 6.4, 23.0, 0, (2.4, .5, .95), 0)
 T.outfitter(g, L["B"], 15.4); g.partition(L["B"], 15.6, 0, [(3.6, 1.3)]); T.backroom(g, L["B"], 15.8, 24.2); T.backroom(g, L["B"], 25.0, 35.4, kind=("boxes", "cloth"))
-T.bistro(g, L["C"], 12.0); g.partition(L["C"], 12.2, 0, [(3.4, 1.3)]); g.partition(L["C"], 19.6, 0, [(4.2, 1.3)]); T.backroom(g, L["C"], 22.0, 31.2, kind=("jars", "bottles"))
+T.bistro(g, L["C"], 12.0); g.partition(L["C"], 12.2, 0, [(3.4, 1.3)]); g.partition(L["C"], 19.6, 0, [(4.2, 1.3)], u0=1.55); T.backroom(g, L["C"], 22.0, 31.2, kind=("jars", "bottles"))
 T.salon(g, L["D"], 11.4); g.partition(L["D"], 11.6, 0, [(3.4, 1.2)]); T.backroom(g, L["D"], 15.4, 23.0)
 T.runshop(g, L["E"], 11.6); g.partition(L["E"], 11.8, 0, [(2.2, 1.2)]); T.backroom(g, L["E"], 15.6, 23.0, kind=("shoes", "boxes"))
 T.sandwich(g, L["F"], 10.8); g.partition(L["F"], 11.0, 0, [(3.6, 1.3)]); T.backroom(g, L["F"], 11.2, 24.2, kind=("jars", "boxes"), lamps=2)

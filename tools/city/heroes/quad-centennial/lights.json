@@ -1,0 +1,37 @@
+{
+ "lights": [
+  {
+   "position": [
+    -122.24,
+    0.38,
+    -16.15
+   ],
+   "color": "#ffe2bd",
+   "candela": 1500,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -116.16,
+    0.38,
+    -19.93
+   ],
+   "color": "#ffe2bd",
+   "candela": 1500,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -120.34,
+    0.43,
+    -10.14
+   ],
+   "color": "#ffd7a1",
+   "candela": 500,
+   "radius": 12,
+   "circuit": "walk"
+  }
+ ]
+}

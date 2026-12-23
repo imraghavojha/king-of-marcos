@@ -11,12 +11,14 @@ import base as B
 
 OUT = B.WORK / "built"
 OUT.mkdir(parents=True, exist_ok=True)
-HAIR = {"raghav": ("short02", "eyebrow001", "eyelashes01"), "aadin": ("short04", "eyebrow003", "eyelashes01"), "dhruv": ("short02", "eyebrow006", "eyelashes01"), "mohit": ("short04", "eyebrow008", "eyelashes01")}
+HAIR = {"raghav": ("short02", "eyebrow001", "eyelashes01"), "aadin": ("short04", "eyebrow003", "eyelashes01"), "dhruv": ("short02", "eyebrow001", "eyelashes01"), "mohit": ("short04", "eyebrow008", "eyelashes01")}
 
 
 def skin():
     im = np.asarray(Image.open(B.ASSETS / "skins/young_caucasian_male/young_lightskinned_male_diffuse.png").convert("RGB")).astype(float); out = np.zeros((1408, 1024, 3)) + im[600:700, 200:300].mean((0, 1))
     out[0:1400, 0:768] = im[360:1760, 1280:2048]; hand = Image.fromarray(im[1628:2048, 778:1562].astype("u1")).resize((256, 137), Image.LANCZOS); out[0:137, 768:1024] = np.asarray(hand)
+    # The neck runs out at the right edge of the head's part of the atlas. It fades to the plain skin that the shoulders use.
+    plain = im[95:115, 640:900].reshape(-1, 3).mean(0); out[1400:] = plain; t = np.clip((np.arange(768) - 610) / 110, 0, 1)[None, :, None]; t = t * t * (3 - 2 * t); out[0:1400, 0:768] = out[0:1400, 0:768] * (1 - t) + plain * t
     Image.fromarray(out.astype("u1")).save(OUT / "skin.png")
 
 

@@ -1,5 +1,7 @@
 # Opening missions · second pass
 
+This is the earlier balance baseline. The [full-client review](PLAYTHROUGH.md) documents the subsequent venue, timing and vehicle changes.
+
 **All 300 compiled-city runs finished.** Across ten seeds, three skills and two team sizes, every mission finished without a checkpoint reset. A novice party lost three players in one restaurant run. All regular solo runs passed the seven-minute target, or eight minutes in the stadium. The 12–20 minute first human run is still a design estimate.
 
 ## Regular solo runs

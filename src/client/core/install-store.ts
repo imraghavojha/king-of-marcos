@@ -1,6 +1,8 @@
 /** Where downloaded packs live in the browser. */
 export interface PackStore {
   readonly kind: 'opfs' | 'cache';
+  /** Check one marker without enumerating a directory while other writers change it. */
+  has(id: string, size: number): Promise<boolean>;
   /** Complete packs with their sizes. */
   complete(): Promise<Map<string, number>>;
   /** Every pack, finished or not. */
@@ -42,9 +44,14 @@ async function openFiles(): Promise<PackStore> {
   // The window never writes, but it must agree with the worker about which storage is in use.
   if (!('createSyncAccessHandle' in FileSystemFileHandle.prototype) && typeof document === 'undefined') throw new Error('Cannot write files');
   const open = new Map<string, File>();
+  const opening = new Set<FileSystemFileHandle>();
   const names = async () => { const out: string[] = []; for await (const name of (folder as unknown as { keys(): AsyncIterable<string> }).keys()) out.push(name); return out; };
   return {
     kind: 'opfs',
+    async has(id, size) {
+      try { await folder.getFileHandle(`${id}.${size}.ok`); return true; }
+      catch (error) { if (error instanceof DOMException && error.name === 'NotFoundError') return false; throw error; }
+    },
     async complete() {
       const out = new Map<string, number>();
       for (const name of await names()) {
@@ -56,7 +63,11 @@ async function openFiles(): Promise<PackStore> {
     },
     async all() { return [...new Set((await names()).map((n) => n.split('.')[0]))]; },
     async writer(id) {
-      const file = await folder.getFileHandle(`${id}.pack`, { create: true }), handle = await file.createSyncAccessHandle();
+      const file = await folder.getFileHandle(`${id}.pack`, { create: true });
+      // Keep the file handle alive until Chrome has opened the writer. Under
+      // memory pressure the open can otherwise stall with an empty pack.
+      opening.add(file);
+      const handle = await file.createSyncAccessHandle().finally(() => opening.delete(file));
       let size = handle.getSize();
       return {
         get size() { return size; },
@@ -94,6 +105,7 @@ async function openCache(): Promise<PackStore> {
   const part = async (id: string, n: number) => { const hit = await cache.match(url(id, n)); if (!hit) throw new Error(`Pack ${id} is incomplete`); return hit.arrayBuffer(); };
   return {
     kind: 'cache',
+    async has(id, size) { return !!await cache.match(url(id, `ok-${size}`)); },
     async complete() { return new Map((await keys()).filter(([, p]) => p.startsWith('ok-')).map(([id, p]) => [id, Number(p.slice(3))])); },
     async all() { return [...new Set((await keys()).map(([id]) => id))]; },
     async writer(id) {

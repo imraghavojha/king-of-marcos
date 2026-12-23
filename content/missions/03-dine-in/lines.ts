@@ -11,6 +11,8 @@ export const lines = {
   terms: { speaker: 'quartermaster', line: 'Leave the guns.' },
   no: { speaker: 'raghav', line: 'We need them.' },
   early: { speaker: 'quartermaster', line: 'Shut the doors.' },
+  hoist: {speaker:'cook',line:'The winch. By the cooler.'},
+  spill: {speaker:'cook',line:'Wait till he’s beside it.'},
   rack: { speaker: 'dhruv', line: 'Bring him into the kitchen.' },
   order: { speaker: 'quartermaster', line: 'Mind the flour.' },
 };

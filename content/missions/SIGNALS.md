@@ -462,7 +462,8 @@ Use the mission id and event phase together. Names are local to one mission. Eve
 
 | Signal or prop | What the player sees |
 |---|---|
-| car/jerrycans | Two tied red cans go into the blue sedan's trunk. |
+| latch | The catch follows the car into the bay. A volunteer waits beside it. |
+| car/jerrycans | Two red cans ride on the blue sedan's trunk lid. |
 | car/mirror | A lance glints in the mirror as the stadium falls behind. |
 | car/cracked-glass | A branch of cracks spreads from the passenger corner. |
 | car/door-hanging | The back door drops a few inches and rattles on turns. |
@@ -517,6 +518,9 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | wax | The player lifts a puck of wax from beside the candle. |
 | cart/waxed | Brown wax coats the metal casters. |
 | cart | A book trolley follows the prop's changing position through the central aisle. |
+| cart/pass | A binder slides a red volume onto the moving pile. |
+| cart/offer | A second binder waves beside the next joint with folded felt. Pause with the brake on to let him tuck it under the casters. |
+| cart/tilt | The first loose books fall before the loaded shelves go over. |
 | cart/squeal | The front wheel vibrates and a brother turns his head. |
 | cart/wheel | A strip of carpet catches in the axle. |
 | cart/lever | An iron bookend gleams at the east window seat. |
@@ -555,6 +559,7 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | queue/past-awning | The first umbrella folds under the shelter. |
 | queue/past-stop | The line curves around the stop sign. |
 | queue/past-box | A driver removes the last orange cone. |
+| queue/past-curb | The last pair reaches the volunteer behind the coach. |
 | queue/past-ramp | Passenger hands pass a chair up the ramp. |
 | garage/creak | A siege tower leans heavily into its first turn. |
 | garage/picks | Chips jump from a concrete pier below the deck. |

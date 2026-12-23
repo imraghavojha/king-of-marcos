@@ -68,7 +68,7 @@ export function sampleHouse(id = 0, x = 0, y = 0, z = 0): CompiledBuilding {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = fileURLToPath(new URL('../../../assets/built/city/buildings/tiles/', import.meta.url));
+  const out = fileURLToPath(new URL('../../../assets/built/raw/', import.meta.url));
   await mkdir(out, { recursive: true });
   const data = packTile([sampleHouse()]);
   await writeFile(`${out}sample.bin`, new Uint8Array(data));

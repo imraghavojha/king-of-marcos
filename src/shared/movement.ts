@@ -1,9 +1,12 @@
+import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
   groundHeight(x: number, z: number, maxY: number): number;
-  blocked?(x: number, y: number, z: number, radius: number, height: number): boolean;
+  blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean): boolean;
+  vehicleTop?(x: number, z: number, limit: number): number;
+  ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number } | undefined;
   waterHeight?(x: number, z: number): number;
   deckAt?(x: number, y: number, z: number): number;
   deckHeight?(id: number): number;
@@ -17,6 +20,7 @@ export interface Motion {
   cooldown: number;
   grace: number;
   buffered: number;
+  leavingLadder?: boolean;
   action: 'gap' | 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
   x: number;
   y: number;
@@ -50,6 +54,68 @@ export function eyeHeight(p: PlayerState) {
   }
 }
 
+const spokes = Array.from({ length: 32 }, (_, j) => [Math.cos((j * Math.PI) / 16), Math.sin((j * Math.PI) / 16)]);
+const rings = [0.04, 0.09, 0.17, 0.27, 0.39, 0.54, 0.72, 0.95, 1.23, 1.54, 1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.5, 8];
+function support(w: MovementWorld, x: number, z: number, limit: number) {
+  const h = w.groundHeight(x, z, limit);
+  return w.vehicleTop ? Math.max(h, w.vehicleTop(x, z, limit)) : h;
+}
+
+/** Recover from an overlap caused by a moving object, spawn or correction.
+ * Test the current storey first. Refine the first clear ring so a grazing
+ * overlap moves by millimetres instead of a whole grid cell. */
+export function freePosition(w: MovementWorld, pos: Vec3, r: number, height: number) {
+  if (!w.blocked || !w.blocked(pos[0], pos[1], pos[2], r, height)) return false;
+  const [x, y, z] = pos;
+  let best = Infinity,
+    bx = x,
+    by = y,
+    bz = z;
+  const up = support(w, x, z, y + 0.85);
+  if (up > y && up <= y + 0.85 && !w.blocked(x, up, z, r, height)) {
+    best = (up - y) ** 2;
+    by = up;
+  }
+  let previous = 0;
+  for (const radius of rings) {
+    if (previous * previous >= best) break;
+    for (const [dx, dz] of spokes) {
+      let lo = previous,
+        hi = radius;
+      let X = x + dx * hi,
+        Z = z + dz * hi,
+        Y = Math.max(y, support(w, X, Z, y + 0.39));
+      if (Y - y > 0.39 || w.blocked(X, Y, Z, r + 0.003, height)) continue;
+      for (let k = 0; k < 6; k++) {
+        const mid = (lo + hi) * 0.5,
+          u = x + dx * mid,
+          v = z + dz * mid,
+          h = Math.max(y, support(w, u, v, y + 0.39));
+        if (h - y > 0.39 || w.blocked(u, h, v, r + 0.003, height)) lo = mid;
+        else {
+          hi = mid;
+          X = u;
+          Y = h;
+          Z = v;
+        }
+      }
+      const score = hi * hi + (Y - y) ** 2;
+      if (score < best) {
+        best = score;
+        bx = X;
+        by = Y;
+        bz = Z;
+      }
+    }
+    previous = radius;
+  }
+  if (!Number.isFinite(best)) return false;
+  pos[0] = bx;
+  pos[1] = by;
+  pos[2] = bz;
+  return true;
+}
+
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(
   state: PlayerState,
@@ -57,6 +123,26 @@ export function stepMovement(
   world: MovementWorld = flatWorld,
   out?: PlayerState,
 ): PlayerState {
+  // The host already has live collision boxes. A remote predictor only
+  // receives player state on every ACK, so retain nearby parked footprints.
+  if (state.parked?.length && !('boats' in world && world.boats)) {
+    const source = world,
+      parked = state.parked;
+    world = Object.create(source) as MovementWorld;
+    world.blocked = (x, y, z, r, h) =>
+      !!source.blocked?.(x, y, z, r, h) ||
+      parked.some(
+        (v) => y + h > v.position[1] && y < v.position[1] + vehicleHeight[v.kind] - 0.01 && withinVehicle(v, x, z, r),
+      );
+    world.vehicleTop = (x, z, limit) => {
+      let top = -Infinity;
+      for (const v of parked) {
+        const y = v.position[1] + vehicleHeight[v.kind];
+        if (y <= limit && y > top && withinVehicle(v, x, z, 0)) top = y;
+      }
+      return top;
+    };
+  }
   const p = out ?? { ...state, position: [...state.position] as Vec3, velocity: [...state.velocity] as Vec3 };
   if (p !== state) {
     const position = p.position,
@@ -90,13 +176,22 @@ export function stepMovement(
   }
   const pos = p.position,
     v = p.velocity;
+  const radius = 0.31;
+  const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
+  const clearance =
+    p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
+  if (!onRung && freePosition(world, pos, radius, clearance)) {
+    v[0] = v[1] = v[2] = 0;
+    m.ticks = m.buffered = 0;
+    m.action = '';
+  }
   const x = pos[0],
     y = pos[1],
     z = pos[2];
   const down = p.stance === 'downed',
     low = !!(b & B.crouch);
   const deck = world.deckAt?.(x, y, z) ?? -1;
-  const ground = deck >= 0 ? world.deckHeight!(deck) : world.groundHeight(x, z, y + 0.39);
+  const ground = deck >= 0 ? world.deckHeight!(deck) : support(world, x, z, y + 0.39);
   const wet = (world.waterHeight?.(x, z) ?? -Infinity) - y;
   const swimming = deck < 0 && wet > 1.05 && wet + y - ground > 1.35;
   p.swimming = swimming;
@@ -115,26 +210,50 @@ export function stepMovement(
     m.ticks = m.buffered = 0;
     m.action = '';
   }
-  if (!down && !trapped && world.ladder?.(x, y, z) && !(b & B.jump) && (input.moveY || m.action === 'ladder')) {
+  const ladder = world.ladderAt?.(x, y, z);
+  const inReach = !!ladder || world.ladder?.(x, y, z);
+  if (!inReach) m.leavingLadder = false;
+  const bottom = ladder ? y <= ladder.foot[1] + 0.11 : grounded;
+  const top = ladder ? y >= ladder.foot[1] + ladder.height : inReach && !world.ladder?.(x, y + 0.04, z);
+  const away = ladder && (x - ladder.foot[0]) * dx + (z - ladder.foot[2]) * dz > 0.04;
+  if (
+    inReach &&
+    ((bottom && (input.moveY < 0 || Math.abs(input.moveX) > 0.5 || away)) || (top && input.moveY >= 0) || b & B.jump)
+  )
+    m.leavingLadder = true;
+  if (!down && !trapped && inReach && !m.leavingLadder && (input.moveY || m.action === 'ladder')) {
     p.stance = 'mantle';
     m.action = 'ladder';
     m.ticks = 0;
     v[0] = v[2] = 0;
     v[1] = input.moveY * 3.3;
-    pos[1] = Math.max(ground, y + v[1] * dt);
+    const floor = ladder?.foot[1] ?? ground;
+    pos[1] = Math.max(floor, y + v[1] * dt);
+    if (ladder && pos[1] >= floor + ladder.height) {
+      pos[1] = floor + ladder.height;
+      // Retain the last pull over an overhanging lip until the feet reach it.
+      const gap = support(world, x, z, pos[1] + 0.39) < pos[1] - 0.39;
+      v[1] = gap ? 2.9 : 0;
+      if (gap) {
+        v[0] = dx * 4.6;
+        v[2] = dz * 4.6;
+      }
+      m.leavingLadder = true;
+      m.action = '';
+      p.stance = 'stand';
+    }
     return p;
   }
-  const radius = 0.31;
+  if (m.action === 'ladder') v[1] = 0;
   if (!m.ticks && !swimming) {
     if (m.action === 'ladder') m.grace = 2;
     m.action = '';
     if (m.buffered && m.grace) {
       const tx = x - sin * 0.86,
         tz = z - cos * 0.86;
-      let top = world.groundHeight(tx, tz, y + 1.94);
+      let top = support(world, tx, tz, y + 1.94);
       // Probe the intervening span too, so a narrow rail can be vaulted.
-      for (let d = 0.3; d < 0.86; d += 0.09)
-        top = Math.max(top, world.groundHeight(x - sin * d, z - cos * d, y + 1.94));
+      for (let d = 0.3; d < 0.86; d += 0.09) top = Math.max(top, support(world, x - sin * d, z - cos * d, y + 1.94));
       m.grace = m.buffered = 0;
       if (
         top > y + 0.39 &&
@@ -224,14 +343,14 @@ export function stepMovement(
         uz = v[2] / speed;
       const x1 = x + ux * 0.32,
         z1 = z + uz * 0.32;
-      if (world.groundHeight(x1, z1, y + 0.39) < y - 1.5 && world.missingRoof(x1, y, z1)) {
+      if (support(world, x1, z1, y + 0.39) < y - 1.5 && world.missingRoof(x1, y, z1)) {
         for (let span = 1.2; span <= 4.81; span += 0.2) {
           const tx = x + ux * span,
             tz = z + uz * span,
-            top = world.groundHeight(tx, tz, y + 0.48);
+            top = support(world, tx, tz, y + 0.48);
           if (
             Math.abs(y - top) > 0.48 ||
-            Math.abs(world.groundHeight(tx - ux * 0.23, tz - uz * 0.23, top + 0.4) - top) > 0.35
+            Math.abs(support(world, tx - ux * 0.23, tz - uz * 0.23, top + 0.4) - top) > 0.35
           )
             continue;
           const ticks = Math.max(12, Math.ceil(span / (7.2 * dt)));
@@ -267,7 +386,7 @@ export function stepMovement(
     const delta = (v[axis] + (axis === 2 ? drift : 0)) * dt;
     const nx = pos[0] + (axis === 0 ? delta : 0),
       nz = pos[2] + (axis === 2 ? delta : 0);
-    const floor = world.groundHeight(nx, nz, y + 0.39);
+    const floor = support(world, nx, nz, y + 0.39);
     if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) v[axis] = 0;
     else pos[axis] += delta;
   }
@@ -282,7 +401,7 @@ export function stepMovement(
   delete p.deck;
   if (swimming) {
     const level = world.waterHeight!(pos[0], pos[2]);
-    const bed = world.groundHeight(pos[0], pos[2], y + 0.39);
+    const bed = support(world, pos[0], pos[2], y + 0.39);
     if (level - bed > 1.35) {
       pos[1] = Math.max(bed, y + Math.max(-0.15, Math.min(0.24, level - 1.24 - y)));
       v[1] = 0;
@@ -290,7 +409,7 @@ export function stepMovement(
     }
   }
   v[1] -= 18 * dt;
-  const floor = world.groundHeight(pos[0], pos[2], y + 0.39);
+  const floor = support(world, pos[0], pos[2], y + 0.39);
   const ny = y + v[1] * dt;
   if (ny <= floor || (grounded && v[1] <= 0 && y - floor < 0.4)) {
     if (!down && (v[1] < -10 || (m.action === 'dive' && v[1] < -2))) {

@@ -24,7 +24,7 @@ for (const slug of process.argv.slice(2)) {
   for (let n = 0; n < queue.length; n++) { const [i, j, y] = queue[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(i + a, j + b, y); }
   const cells = [...seen.values()], path = new URL(`../${slug}/places.json`, import.meta.url);
   const { places, routes } = existsSync(path) ? JSON.parse(readFileSync(path)) : { places: [], routes: [] };
-  const names = []; if (process.env.WHY || places.some((p) => p.kind === 'breach')) (await new NodeIO().read(`tools/city/heroes/${slug}/model.glb`)).getRoot().listScenes()[0].traverse((n) => { if (n.getExtras().panel) names.push(n.getName()); });
+  const names = []; if (true) (await new NodeIO().read(`tools/city/heroes/${slug}/model.glb`)).getRoot().listScenes()[0].traverse((n) => { if (n.getExtras().panel) names.push(n.getName()); });
   const lost = places.filter((p) => p.kind !== 'mark' && p.kind !== 'breach' && !cells.some((c) => Math.hypot(c[0] - p.at[0], c[2] - p.at[2]) < 0.75 && Math.abs(c[1] - p.at[1]) < 0.6));
   const levels = {}; for (const c of cells) { const k = Math.round((c[1] - info.origin[1]) * 2) / 2; levels[k] = (levels[k] ?? 0) + S * S; }
   console.log(`${slug}: ${cells.length} cells, ${places.length - lost.length} of ${places.length} places reached. Walkable m2 by height: ${Object.entries(levels).filter(([, a]) => a > 6).sort((a, b) => a[0] - b[0]).map(([k, a]) => `${k}:${a.toFixed(0)}`).join(' ')}`);
@@ -32,8 +32,12 @@ for (const slug of process.argv.slice(2)) {
   for (const p of lost) {
     console.log(`  cannot reach ${p.name} at ${p.at.join(', ')}`);
     const door = process.env.WHY && p.kind === 'room' && places.find((q) => q.name === `${p.name}, street door`);
-    if (door) { let y = door.at[1]; for (let i = 0; i <= 40; i++) { const x = door.at[0] + (p.at[0] - door.at[0]) * i / 40, z = door.at[2] + (p.at[2] - door.at[2]) * i / 40; y = w.groundHeight(x, z, y + 0.39); if (w.blocked(x, y, z, 0.33, 1.74)) { console.log(`     stopped after ${i}/40 by ${who(x, y, z).join(', ')}`); break; } } }
+    if (door) { let y = door.at[1]; for (let i = 0; i <= 40; i++) { const x = door.at[0] + (p.at[0] - door.at[0]) * i / 40, z = door.at[2] + (p.at[2] - door.at[2]) * i / 40; y = w.groundHeight(x, z, y + 0.39); if (w.blocked(x, y, z, 0.33, 1.74)) { console.log(`     stopped after ${i}/40 at ${[x, y, z].map((v) => v.toFixed(2))} by ${who(x, y, z).join(', ')}`); break; } } }
   }
+  if (process.env.WHY) building.panels.forEach((p, i) => {          // every flight, half a metre past both ends
+    if (p.kind !== 'stair') return; const L = p.half[2] * Math.cos(p.pitch) + 0.5, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), rise = Math.tan(p.pitch); let y = null;
+    for (let t = L * -Math.sign(rise || 1) * -1, n = 0; n <= 60; n++) { const d = t * (1 - n / 30), x = p.center[0] + sy * d, z = p.center[2] + cy * d, guess = p.center[1] - rise * d; y ??= guess + 0.5; const g = w.groundHeight(x, z, y + 0.39); if (Math.abs(g - y) < 1.2) y = g; if (w.blocked(x, y, z, 0.33, 1.74)) { console.log(`  flight ${names[i]} blocked at ${n}/60, ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)} by ${who(x, y, z).join(', ') || 'terrain'}`); break; } }
+  });
   // Each party wall, once broken, must let a soldier through from one shop to the next.
   for (const p of places.filter((q) => q.kind === 'breach')) {
     const id = names.indexOf(p.panel), hp = w.hp[id]; w.hp[id] = 0; const c = Math.cos(info.yaw), s = Math.sin(info.yaw), stop = [];
@@ -52,10 +56,10 @@ for (const slug of process.argv.slice(2)) {
     }
   }
   // One lost ground-floor wall must not bring a neighbour down; losing the whole storey must.
-  let worst = 0, which = '';
-  building.panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey) return; const fell = new Structure(building).remove([i]).filter((j) => ['wall', 'roof', 'floor'].includes(building.panels[j].kind)).length; if (fell > worst) { worst = fell; which = i; } });
+  let worst = [], which = '';
+  building.panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey || names[i]?.startsWith('breach')) return; const fell = new Structure(building).remove([i]).filter((j) => ['wall', 'roof', 'floor'].includes(building.panels[j].kind)); if (fell.length > worst.length) { worst = fell; which = names[i] ?? i; } });
   const all = new Structure(building); all.remove(building.panels.flatMap((p, i) => (p.storey === 0 && ['wall', 'partition', 'column'].includes(p.kind) ? [i] : [])));
   const up = building.panels.filter((p, i) => all.standing[i] && p.storey > 0).length;
   const steep = building.panels.filter((p) => p.kind === 'stair' && Math.abs(p.pitch) > 38 * Math.PI / 180).length;
-  console.log(`  worst single wall drops ${worst} (panel ${which}); without the ground storey ${up} upper panels stand; stairs over 38 degrees: ${steep}`);
+  console.log(`  worst single wall drops ${worst.length} (${which}${worst.length > 6 ? `: ${worst.slice(0, 9).map((j) => names[j]).join(' ')}` : ''}); without the ground storey ${up} upper panels stand; stairs over 38 degrees: ${steep}`);
 }

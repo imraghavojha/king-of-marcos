@@ -3,6 +3,7 @@ import type { Mission, Action } from '../../sim/mission.ts';
 import type { Pose } from './people.ts';
 import type { models } from './props.ts';
 import type { crossing } from './crossing.ts';
+import type { business } from './business.ts';
 import type { effects } from './effects.ts';
 import type { street } from './street.ts';
 import type { supplies } from './supplies.ts';
@@ -10,6 +11,7 @@ import type { supplies } from './supplies.ts';
 export type Model =
   | keyof typeof models
   | keyof typeof crossing
+  | keyof typeof business
   | keyof typeof effects
   | keyof typeof street
   | keyof typeof supplies
@@ -31,6 +33,8 @@ export interface Note {
   role?: string;
   pose?: Pose;
   ground?: boolean;
+  carrier?: number;
+  fall?: number;
   cd?: number;
   color?: number;
   radius?: number;
@@ -100,6 +104,7 @@ export class Timeline {
 }
 export class Frame {
   notes: Note[] = [];
+  courtHeight?: number;
   m: Mission;
   s: Snapshot;
   id: string;

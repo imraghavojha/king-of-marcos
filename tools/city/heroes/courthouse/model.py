@@ -141,7 +141,7 @@ wing = lambda x0, x1: [(x0, -11.42, x1, 5.32)]
 north = (-9.62, 5.32, 9.07, 14.32)
 nooks = [(-9.72, -13.17, -6.28, -11.42), (5.58, -13.17, 9.17, -11.42)]
 H = 3.2                                                  # half the rotunda's opening
-stairM, stairS = (2.4, 6.4, 6.8, 11.8), (7.1, -8.15, 11.95, -5.05)
+stairM, stairS = (2.4, 6.4, 6.8, 11.8), (7.1, -8.55, 11.95, -5.45)
 ring = (CX - H, CY - H, CX + H, CY + H)
 
 
@@ -262,7 +262,7 @@ def part(name, a, b, s, holes=(), build="studSiding", doors=True, f=None, top=No
 part("cw_s", (-15.78, -4.6), (-5.75, -4.6), 0, [(3.0, 1.3), (8.4, 1.3)]); part("cw_n", (-5.75, -1.1), (-15.78, -1.1), 0, [(3.0, 1.3), (8.0, 1.3)])
 for s in range(3):
     part(f"ce_s{s}", (5.55, -4.6), (15.53, -4.6), s, [(.95, 1.25), (8.2, 1.25)]); part(f"ce_n{s}", (15.53, -1.1), (5.55, -1.1), s, [(2.6, 1.3), (7.6, 1.3)])
-    part(f"st_s{s}", (5.55, -8.35), (12.05, -8.35), s); part(f"st_e{s}", (12.05, -8.35), (12.05, -4.7), s)
+    part(f"st_s{s}", (5.55, -8.75), (12.05, -8.75), s); part(f"st_e{s}", (12.05, -8.75), (12.05, -4.7), s)
     # North wing: hall between the clerk's rooms and the main stair.
     part(f"hall_w{s}", (-2.3, 1.75), (-2.3, 14.32), s, [(2.3, 1.4), (9.6, 1.4)])
     part(f"hall_e{s}", (2.1, 14.32), (2.1, 1.75), s, [(1.3, 1.1), (10.1, 3.2)], doors=False)
@@ -290,7 +290,7 @@ def land_holds(name, st):
 
 
 ustair("main", 4.6, 6.4, 0, 2.05, .3, Z, 3.4, 2.0, tread=MARBLE, side="granite#cdc6b6")
-ustair("service", 7.1, -6.6, -pi / 2, 1.45, .2, Z, 3.4, 1.45, tread="planks#6e4c31", side=WALNUT)
+ustair("service", 7.1, -7.0, -pi / 2, 1.45, .2, Z, 3.4, 1.45, tread="planks#6e4c31", side=WALNUT)
 
 
 # ---------------------------------------------------------------- roof, drum, dome
@@ -455,9 +455,9 @@ g.wall("dormN", (DX0, 5.35), (DX1, 5.35), AT, DZ, "studSiding", METAL, PLASTER, 
 g.floor("dormRoof", DX0 - .2, 1.3, DX1 + .2, 5.6, DZ + .15, "steelDeck", METAL, PLASTER, .15, 4, "roof")
 g.stairs("dormStep", (DX0 + DX1) / 2, 4.95, pi, 1.7, AT, GAL, 3, run=1.75, tread="planks#7a5a3c", build="woodFloor", solid=True)
 g.floor("dormSill", DX0 + .1, 1.15, DX1 - .1, 3.2, GAL, "woodFloor", "planks#7a5a3c", "planks#7a5a3c", 1.0, 3)
-g.stairs("atticStep", 7.7, CY, pi / 2, 1.5, AT, GAL, 3, run=1.75, tread="planks#7a5a3c", build="woodFloor", solid=True)
+g.stairs("atticStep", 7.7, CY, pi / 2, 1.3, AT, GAL, 3, run=1.75, tread="planks#7a5a3c", build="woodFloor", solid=True)
 g.floor("atticSill", 5.05, CY - .75, 5.95, CY + .75, GAL, "woodFloor", "planks#7a5a3c", "planks#7a5a3c", 1.0, 3)
-for a, b in (((7.1, -4.98), (9.5, -4.98)), ((9.5, -4.98), (12.0, -4.98)), ((12.0, -8.22), (9.5, -8.22)), ((9.5, -8.22), (7.1, -8.22)), ((12.02, -4.98), (12.02, -8.22))):
+for a, b in (((7.1, -5.38), (9.5, -5.38)), ((9.5, -5.38), (12.0, -5.38)), ((12.0, -8.62), (9.5, -8.62)), ((9.5, -8.62), (7.1, -8.62)), ((12.02, -5.38), (12.02, -8.62))):
     rail(f"atticrail{a[0]}{a[1]}", a, b, AT, 3)
 HZ = 16.2
 g.run("houseW", (2.2, 4.95), (2.2, 12.05), AT, HZ, "block", "stucco#b5a88f", PLASTER, .2, 3, [(.25, AT, 1.45, AT + 2.2)])

@@ -27,6 +27,8 @@ export class Rig {
   readonly length: Record<string, number> = {};
   readonly fist: Record<'L' | 'R', Flat>; readonly forward: Record<'L' | 'R', Flat>; readonly grip: Record<'L' | 'R', Flat>;
   readonly bend: Record<'L' | 'R', Flat>;
+  /** For each gait, the part of the cycle in which a foot carries weight: start and length for the left, then for the right. */
+  readonly contact: Record<string, [number, number, number, number]> = {};
 
   constructor(motion: Motion) {
     this.motion = motion; this.parent = motion.parent; this.rest = motion.rest;
@@ -46,6 +48,19 @@ export class Rig {
       grip[S] = out; bend[S] = cross(this.bone[`upper${S}`], this.bone[`fore${S}`]);
     }
     this.fist = fist; this.forward = forward; this.grip = grip; this.bend = bend;
+    const pose = new Pose(), N = 64;
+    for (const clip of Object.values(motion.clips)) {
+      if (!clip.stride || clip.layer !== 'legs') continue;
+      const out: number[] = [];
+      for (const toe of [B.toeL, B.toeR]) {
+        const y: number[] = [], z: number[] = []; for (let i = 0; i < N; i++) { this.sample(pose, clip, i / N, 1, 0); this.solve(pose, 0, B.toeR + 1); y.push(pose.p[toe * 3 + 1]); z.push(pose.p[toe * 3 + 2]); }
+        // Carrying weight: low, and moving back under the body at the walking speed.
+        const low = Math.min(...y), belt = clip.stride / N, on = y.map((h, i) => h < low + 0.03 && Math.abs((z[(i + 1) % N] - z[(i + N - 1) % N]) / 2 - belt) < Math.abs(belt) * 0.35); let best = 0, start = 0;
+        for (let i = 0; i < N; i++) { let n = 0; while (n < N && on[(i + n) % N]) n++; if (n > best) { best = n; start = i; } }
+        out.push(start / N, best / N);
+      }
+      this.contact[clip.name] = out as [number, number, number, number];
+    }
   }
 
   /** Adds a clip to a pose with a weight. `mixed` is how much weight the pose already holds; 0 starts it. Returns the new total. */

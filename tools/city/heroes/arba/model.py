@@ -38,7 +38,7 @@ def corridor_things():
     # Corridor: things people leave outside their doors
     for s in range(4):
         for i, (x, y, turn) in enumerate(((-20.2, -10.75, 0), (12.6, -10.75, 0), (-7.2, -8.6, 3.14159), (6.2, 8.6, 0), (-14.6, 10.75, 3.14159))):
-            k = (s * 5 + i) % 4
+            k = (s * 5 + i) % 4 if s in (1, 2) else 9
             if k == 0:
                 rooms.put(b, f"left {s}.{i}", rooms.boxes, x, y, s, turn)
             elif k == 1:
@@ -71,7 +71,7 @@ def corridor_things():
     b.mark("Outside", "Garden inside the ring", 0, 0, b.ground(0, 0))
     b.mark("Outside", "North passage mouth, ground", 4.6, -22.6, b.ground(4.6, -22.6))
     b.mark("Outside", "South passage mouth, ground", -4.5, 22.6, b.ground(-4.5, 22.6))
-    b.mark("Outside", "Ladder foot, first gallery", 6.7, -21.35, b.ground(6.7, -21.35), "gallery floor 3.25 m above, use height 4.4")
+    b.mark("Outside", "Ladder foot, first gallery", 8.39, -21.35, b.ground(8.39, -21.35), "gallery floor 3.5 m above, use height 4.2: a taller one puts the climber's head against the header")
     b.mark("Outside", "Ladder foot, home balcony", -15.95, -23.2, b.ground(-15.95, -23.2), "balcony 6.5 m above, use height 7.6")
 
 
@@ -88,5 +88,5 @@ def carports():
         b.mark("Outside", f"Carport {i + 1} of building {b.info['name'][-1]}, middle", (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, b.ground((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), "open roof on steel posts")
 
 
-b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.roof, b.corridor_lamps,
+b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps,
       lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, carports, b.finish)

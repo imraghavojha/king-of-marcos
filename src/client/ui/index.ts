@@ -1,5 +1,6 @@
 import './style.css';
 import * as THREE from 'three/webgpu';
+import { ANIMS } from '../../shared/constants.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { el } from './dom.ts';
@@ -7,13 +8,15 @@ import { el } from './dom.ts';
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
 
 /** Only what a player needs in a fight, and only while they need it. */
+const DEATH = ANIMS.indexOf('death');
+
 export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line'), key = el('div', 'key', 'E');
   const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key);
   const friends = new Map<number, HTMLElement>(), at = new THREE.Vector3();
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -39,7 +42,9 @@ export function create(): ClientModule {
       const cone = w.spread * (me.aiming ? (w.pellets > 1 ? 0.78 : 0.17) : 1) * (me.stance === 'crouch' ? 0.73 : 1);
       const want = Math.max(3, (Math.tan(cone) / Math.tan((ctx.camera.fov * Math.PI) / 360)) * innerHeight * 0.5);
       gap += (want - gap) * (1 - Math.exp(-14 * dt));
-      cross.style.opacity = alive && me.vehicle === null && !me.reloading ? '1' : '0';
+      // Hands are down during a truce. Nothing on screen should suggest otherwise.
+      const calm = !!snapshot.weaponsLowered && !me.aiming;
+      cross.style.opacity = alive && me.vehicle === null && !me.reloading && !calm ? '1' : '0';
       ticks[0].style.left = `${-gap - 8}px`; ticks[1].style.left = `${gap}px`; ticks[2].style.top = `${-gap - 8}px`; ticks[3].style.top = `${gap}px`;
 
       const text = armed && alive ? `${me.ammo}|${me.reserve}` : '';
@@ -48,7 +53,16 @@ export function create(): ClientModule {
         clip.data = text ? String(me.ammo) : '';
         spare.textContent = text ? String(me.reserve) : '';
         ammo.classList.toggle('low', me.ammo <= w.magazine * 0.25);
+        armedUntil = now + 5000;
       }
+      // Numbers are for fights. In a quiet room there are none.
+      if (me.aiming || me.reloading) armedUntil = now + 5000;
+      else if (now > checked) {
+        checked = now + 400;
+        const s = snapshot.soldiers;
+        for (let i = 0; i < s.count; i++) if (s.anim[i] !== DEATH && !s.pose?.[i] && (s.x[i] - me.position[0]) ** 2 + (s.z[i] - me.position[2]) ** 2 < 2500) { armedUntil = Math.max(armedUntil, now + 1500); break; }
+      }
+      ammo.style.opacity = now < armedUntil && !calm ? '1' : '0';
       damage = Math.max(0, damage - dt * 1.4);
       hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.85 + damage * 0.5));
 

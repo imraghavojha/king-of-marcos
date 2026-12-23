@@ -10,6 +10,7 @@ export function pose(g: Game, i: number, value: TrucePose | 'join') {
   const a = g.s.army,
     b = a.view;
   const code = value === 'join' ? 0 : poses.indexOf(value);
+  a.paths.delete(i);
   b.pose[i] = code;
   a.passive[i] = code ? 1 : 0;
   a.progress[i] = a.attempt[i] = a.detour[i] = a.sentry[i] = 0;
@@ -19,6 +20,14 @@ export function pose(g: Game, i: number, value: TrucePose | 'join') {
     b.phase[i] = 0;
   }
 }
+// The extra file retires after forcing a solo rescue. Also clear it on
+// retries if a checkpoint was saved with some of that file still active.
+export function withdrawReserves(g: Game) {
+  const a = g.s.army,
+    group = a.groups.indexOf('sim/reserve');
+  if (group >= 0) for (let i = 0; i < a.view.count; i++) if (a.hp[i] && a.group[i] === group) pose(g, i, 'flee');
+}
+
 export function bossIndex(g: Game, id: Boss) {
   return g.s.army.boss.indexOf(BOSSES.indexOf(id) + 1, 0);
 }

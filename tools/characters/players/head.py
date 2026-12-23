@@ -8,11 +8,10 @@ NECK_HEAD = [B.INDEX["neck"], B.INDEX["head"]]
 
 
 def skin_uv(uv):
-    """MakeHuman's full-body layout to our atlas of 1024 x 1408: head on the left, hands in the right column, plain skin elsewhere."""
-    px = np.asarray(uv) * 2048; x, y = px[:, 0], 2048 - px[:, 1]; out = np.tile([896.0, 330.0], (len(px), 1))
-    head = (x >= 1280) & (y >= 360) & (y <= 1760) & ~((y > 1628) & (x < 1575)); out[head] = np.stack([x[head] - 1280, y[head] - 360], 1)
-    hand = (x >= 778) & (x < 1562) & (y >= 1628) & ~head; out[hand] = np.stack([768 + (x[hand] - 778) * 256 / 784, (y[hand] - 1628) * 137 / 420], 1)
-    return out / [1024, 1408]
+    """MakeHuman's full-body layout to our atlas of 1024 x 1408: head on the left, hands in the right column. A little overshoot is pulled to the edge, the rest of the body to a spot of plain skin."""
+    px = np.asarray(uv) * 2048; x, y = px[:, 0], 2048 - px[:, 1]; hx, hy = np.clip(x, 1281, 2047), np.clip(y, 361, 1620); ax, ay = np.clip(x, 779, 1561), np.clip(y, 1629, 2047); head = np.hypot(x - hx, y - hy) <= np.hypot(x - ax, y - ay)
+    far = np.minimum(np.hypot(x - hx, y - hy), np.hypot(x - ax, y - ay)) > 60; hx, hy, head = np.where(far, 1664, hx), np.where(far, 1764, hy), head | far
+    return np.where(head[:, None], np.stack([hx - 1280, hy - 360], 1), np.stack([768 + (ax - 778) * 256 / 784, (ay - 1628) * 137 / 420], 1)) / [1024, 1408]
 
 
 def beard_mask(v):
@@ -53,7 +52,9 @@ class Head:
         m = (B.REF[:, 1] > neck) & (np.abs(B.REF[:, 0]) < 0.125) & (B.WEIGHTS[:, NECK_HEAD].sum(1) + (B.REF[:, 1] > neck + 0.03) > 0.02)
         c = skin_mesh(self.v, m[BF].all(1)); base = B.to_world(B._ref.copy())[c.src]; c.wear = beard_mask(base)
         c.colors = np.repeat(np.array([self.cfg.get("tone", (255.0, 255, 255))], float), len(c.v), 0); hair = scalp_mask(base)[:, None] * self.cfg.get("scalp", 0.85)
-        c.colors = c.colors * (1 - hair) + np.array([46.0, 40, 38]) * hair; return c
+        c.colors = c.colors * (1 - hair) + np.array([34.0, 29, 28]) * hair
+        # The scalp sits a little under its hair, and well under a hat.
+        c.v = c.v - unit(c.v - SKULL) * hair * (0.011 if self.cfg.get("hat") else 0.004); return c
 
     def eyes(self):
         e = B.to_world(B.Clo("eyes", "high-poly").fit(self.raw)); out = []; self.eye = {}
@@ -69,7 +70,7 @@ class Head:
         a = B.Clo(folder, name); v = B.to_world(a.fit(self.raw)); v, gone = (v, np.zeros(len(v), bool)) if tuck is None else tuck(v); f = [[int(i) for i in q if i >= 0] for q in a.f]; ft = [[int(i) for i in q if i >= 0] for q in a.ft]
         seen, P, U, F2 = {}, [], [], []
         for q, t in zip(f, ft):
-            if all(gone[i] for i in q):
+            if any(gone[i] for i in q):
                 continue
             o = []
             for i, j in zip(q, t):
@@ -90,7 +91,7 @@ class Head:
         ears = R.copy()
         for _ in range(5):
             P = np.pad(R, ((1, 1), (0, 0)), "edge"); R = (np.roll(R, 1, 1) + np.roll(R, -1, 1) + P[:-2] + P[2:] + 2 * R) / 6
-        R = np.minimum(R, np.median(ears, 1)[:, None] * 1.35)
+        R = np.where(np.asarray(rows)[:, None] < 1.22, np.maximum(R, ears + 0.0015), R); R = np.minimum(R, np.median(ears, 1)[:, None] * 1.35)
         return o + D * (R + np.array([[offset(t, q) for q in a] for t in rows]))[:, :, None], a
 
 
@@ -100,11 +101,11 @@ def head_rigid(c):
 
 def cap(h, color=(34, 46, 80), layer="denim", tilt=7):
     """A soft washed baseball cap with a curved peak."""
-    seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 63, 72, 80, 87]); o = np.array([0, 1.672, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.25) for c in color)
+    seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 63, 71, 78, 84]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.25) for c in color)
 
     def off(t, q):
         front = max(0, np.cos(q)) ** 1.5; seam = (q * 6 / (2 * np.pi)) % 1; seam = min(seam, 1 - seam); slump = 0.0018 * np.sin(q * 5 + t * 6) * np.sin(t * 5 + 1) * np.sin(t)
-        return 0.0075 + 0.010 * front * np.exp(-((t - 0.95) / 0.42) ** 2) + 0.003 * np.sin(t) - 0.0015 * np.exp(-(seam / 0.03) ** 2) + slump
+        return 0.0075 + 0.010 * front * np.exp(-((t - 0.95) / 0.42) ** 2) + 0.003 * np.sin(t) - 0.0015 * np.exp(-(seam / 0.03) ** 2) + slump - 0.0075 * smooth(1.0, 1.42, t)
     P, a = h.hood_of(rows, seg, off, o); P = (P - o) @ lean.T + o; c = outward(grid(P, close=True, mat=layer, slot=color, sharp=180), o); c.fold = 0.3; out.append(c); rim = P[-1]
     out.append(grid([rim, rim + (o - rim) * [0.035, 0, 0.035] + [0, 0.004, 0], rim + (o - rim) * [0.05, 0, 0.05] + [0, 0.022, 0]], close=True, mat="canvas", slot=(30, 32, 38), sharp=80))
     for k in range(6):
@@ -115,11 +116,11 @@ def cap(h, color=(34, 46, 80), layer="denim", tilt=7):
             i = 4; e_ = P[i, (j + seg // 12) % seg]; m = unit(e_ - o); d = frame(m); g = tube([e_ + d @ np.array([np.cos(q) * 0.0032, 0.0006, np.sin(q) * 0.0032]) for q in np.linspace(0, 2 * np.pi, 10, endpoint=False)], 0.0009, 5, closed=True, mat="stitch", slot=thread); out.append(g)
     b = revolve([(0.0075, 0), (0.0072, 0.003), (0.004, 0.0052), (0.0004, 0.006)], 14, mat=layer, slot=color, sharp=70); b.v = b.v @ lean.T + P[0].mean(0) - [0, 0.0005, 0]; out.append(outward(b, P[0].mean(0)))
     # The peak grows out of the band: its back edge is tucked inside the crown so no gap can open.
-    ang = np.radians(np.linspace(-72, 72, 33)); at = lambda ring_, q: np.array([np.interp(q % (2 * np.pi), np.append(a, 2 * np.pi), np.append(ring_[:, i], ring_[0, i])) for i in range(3)]); L = []
+    ang = np.radians(np.linspace(-58, 58, 33)); at = lambda ring_, q: np.array([np.interp(q % (2 * np.pi), np.append(a, 2 * np.pi), np.append(ring_[:, i], ring_[0, i])) for i in range(3)]); L = []
     for u in (-0.10, 0.0, 0.08, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92, 1.0):
         row = []
         for q in ang:
-            p = at(rim, q); x = np.sin(q) / np.sin(ang[-1]); reach = 0.070 * np.sqrt(max(0, 1 - abs(x) ** 2.8)); k = max(u, 0); row.append(p + (o - p) * [1, 0, 1] * (0.06 if u < 0 else 0) + np.array([x * 0.003 * k, 0.003 + (0.004 if u < 0 else 0) - 0.012 * k - 0.026 * x * x * k ** 0.7, -reach * k]))
+            p = at(rim, q); x = np.sin(q) / np.sin(ang[-1]); reach = 0.072 * np.sqrt(max(0, 1 - abs(x) ** 2.8)); k = max(u, 0); row.append(p + (o - p) * [1, 0, 1] * (0.06 if u < 0 else 0) + np.array([x * 0.003 * k, 0.003 + (0.004 if u < 0 else 0) - 0.014 * k - 0.017 * x * x * k ** 0.7, -reach * k]))
         L.append(row)
     L = np.array(L); g = outward(grid(L, mat=layer, slot=color, sharp=60), L.mean((0, 1)) - [0, 0.2, 0]); out.append(thick(g, 0.003))
     for r in (3, 4, 5, 6, 7, 8):
@@ -132,7 +133,7 @@ def cap(h, color=(34, 46, 80), layer="denim", tilt=7):
 
 def tuck_under(v, rim, o):
     """Presses hair flat where a hat covers it, instead of cutting it off."""
-    a = np.arctan2(v[:, 0], -(v[:, 2] - o[2])); ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); y = np.interp(a, ra[k], rim[k, 1], period=2 * np.pi); t = smooth(-0.012, 0.012, v[:, 1] - y)[:, None]; hidden = v[:, 1] > y + 0.03; return v * (1 - t) + (o + (v - o) * 0.80) * t, hidden
+    a = np.arctan2(v[:, 0], -(v[:, 2] - o[2])); ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); y = np.interp(a, ra[k], rim[k, 1], period=2 * np.pi); t = smooth(-0.004, 0.014, v[:, 1] - y)[:, None]; hidden = v[:, 1] > y + 0.03; rim_r = np.interp(a, ra[k], np.hypot(rim[k, 0], rim[k, 2] - o[2]), period=2 * np.pi); flat = (v - o) * [1, 0, 1]; r = np.hypot(flat[:, 0], flat[:, 2]); squeeze = smooth(y - 0.055, y - 0.004, v[:, 1]); want = np.minimum(r, rim_r * 0.975); v = v + flat * ((lerp(r, want, squeeze) / np.maximum(r, 1e-6) - 1))[:, None]; return v * (1 - t) + (o + (v - o) * 0.80) * t, hidden
 
 
 def beanie(h, color=(70, 66, 58)):

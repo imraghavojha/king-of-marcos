@@ -30,6 +30,26 @@ Setup runs once. On objective entry start runs once, then checkpoint captures th
 
 Reach and stealth need a live player inside. Interact also needs use. Clear needs no living matching enemies in the area (omit area for global). Defend accumulates occupied time. Survive uses elapsed time. Escort requires the tagged vehicle in the area with a player nearby. Chase requires a player there in the tagged vehicle. Boss completes on boss death. Script waits for goto. Use seconds for defend/survive. timeout, exceeding noiseLimit in stealth, or losing the named vehicle takes failTo, otherwise retries the checkpoint. Success runs finish and advances in order unless next overrides it. Use 'complete' for an explicit ending. Failure branches skip finish. Avoid immediate goto loops.
 
+## Finishing a timed step early
+
+Add `readyEarly: true` to a timed objective with an area. On a clean exit, `finish` runs and `next` takes effect normally. The existing timer still works. A script still needs its ordinary terminal trigger. For `passage()`, spread the returned objective and append the option.
+
+```ts
+const objective: Objective = {
+  ...timedStep,
+  readyEarly: {
+    after: 12,
+    area: 'exit',
+    used: ['gate'],
+    when: c => c.remaining('escort') === 0 && c.person('lee')?.mode === 'follow',
+  },
+};
+```
+
+Every connected player must be alive and inside the area. It must be clear of live hostiles, hostile projectiles and pending collapses centred there. Boss phases and unspent triggers prevent the shortcut. The one exception is a terminal trigger matching the objective's area, seconds and next destination with only that goto. Use `when` to check work held by a custom update hook. Use `used` for required prop ids. All four options are optional.
+
+Good candidates include **Search under the stage** in 8 (last scheduled wave at 20 seconds out of 54), its three 22-second entrance fights, **Clear the scene dock** and **Hold the dressing rooms**. Also check **Turn the queue around** in 3, both court holds in 6, and **Search the saloon**, **Fight across the bar** and **Hold the last room** in 10. Make the clear area large enough to include the encounter, or check the remaining group in `when`. Preserve deliberate pauses, stealth windows, crossings, dialogue and theatrical reveals.
+
 ## Host integration
 
 Call `createSim(config, { ground, tiles })` with the shared height binary and an array of compiled city tile buffers. Tests can pass `buildings` directly. No geometry is fabricated when a host omits these. Call `join(member)` and `leave(id)` to change the active roster. Tick results are borrowed through the next call. Clone them to retain history. `save()` returns a structured-cloneable checkpoint for this build and level. `restore(save)` keeps the connected roster and emits the restore phase on the following tick. Reapply held inputs after restoring. The session clock resumes at the saved tick.
@@ -40,7 +60,9 @@ A trebuchet within 3 m can be seized with use. Use again after the crank cycle t
 
 Set `contingent` on the mission or a spawn. Names match the shared look table (`pilgrims`, `redBoar`, `orsola`, `guild`, `lantern`, `household`). A mission's optional `day` runs from zero on Dec 29. From day eight looters can fire stolen weapons. Override with `armedLooters`. A boss spawn accepts `boss` from the shared named boss list.
 
-The optional director chooses from ten combinations, or supply a mission-specific list. Each entry is an area name or a point. The director checks the entire formation against all players. It postpones a wave if no site fits. Authored setup and scripted spawns remain explicit. A horn call requests an extra wave even when the scheduled waves are exhausted. Use `{director:false}` to stop all calls during a scripted moment. Only the director spawns automatically.
+The optional director chooses from ten combinations, or supply a mission-specific list. Each entry is an area name or a point. The director checks the entire formation against all players. It postpones a wave if no site fits. Authored setup and scripted spawns remain explicit. A horn call requests an extra wave even when the scheduled waves are exhausted. Use `{director:false}` to stop all calls during a scripted moment. For campaign missions without a scheduled director, [reserves.ts](reserves.ts) lists small solo response groups. They require recent loud gunfire, kills, a healthy solo player with a rescue left and a clear site out of view. Stealth, duels, boss phases, vehicle travel, swimming and lowered weapons suppress them. The groups withdraw on a solo down. The same director switch disables them.
+
+A single automatic solo retry staggers attacks for that checkpoint. After a second wipe there, the party gets time to regroup. On retry a living solo player starts with full health and incoming enemy projectiles are cleared. Ranged attacks stay staggered through the rest of the mission. Explicit `restore(save)` replays the saved state exactly.
 
 ```ts
 const director = {
@@ -77,6 +99,8 @@ const stage = {
 ```
 
 ## Truces, spectators and people
+
+Use `{ weaponsLowered: true }` to place the party in a breakable truce. Aim, fire, melee or a throw raises the weapon for the party. Use `{ weaponsLowered: true, allowRaise: false }` for a locked peaceful scene, then `{ weaponsLowered: false }` to resume combat. Watch `snapshot.weaponsLowered` for hands, HUD and camera. Both settings survive a checkpoint. Existing signals `truce/lower`, `truce/broken`, `truce/over`, `sky/closes` and `class/fluorescents` set the corresponding state.
 
 Set a spawn's `pose` to `sit`, `eat`, `guard`, `work`, `talk`, `spectate` or `flee`. These ranks stay out of the active budget and clear counts until a matching `{group:'supper',pose:'join'}` action. Loud noise and proximity still wake ordinary passive units. A group action can switch directly between poses. Author the truce break in a trigger with `posture` or `melee:true`, or query `ctx.posture(player.id)`, `ctx.melee(player.id)` or `ctx.melee()` in update. Posture values are lowered, aim, reload, fire and melee. Fire and melee report actions that actually happened this tick.
 

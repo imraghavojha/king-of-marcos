@@ -44,7 +44,7 @@ class Machine {
       d[o + 24] = this.hidden(model.parts[i].name, s) ? 100 : 0;
     }
     this.fresh = false;
-    d.set([0.32, 0.27, 0.2, 0.4, 0.4, 0.05, 0.04, 0.25, 0.32 + this.tint * 0.3, 0.35 + this.tint * 0.3, 0, s.health <= 0 ? 0.35 : 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 1, 0, 1, 0], start);
+    d.set([0.32, 0.27, 0.2, 0.4, 0.4, 0.05, 0.04, 0.25, 0.32 + this.tint * 0.3, 0.35 + this.tint * 0.3, 0, s.health <= 0 ? 0.35 : 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0, 0, 1, 0], start);
     const c = this.row * 4, k = pool.spheres; k[c] = s.position[0]; k[c + 1] = s.position[1] + model.max.y / 2; k[c + 2] = s.position[2]; k[c + 3] = model.radius + 2;
   }
   private drop(f: Fallen, dt: number, ground: (x: number, z: number) => number): void {

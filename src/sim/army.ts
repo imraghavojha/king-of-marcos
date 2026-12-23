@@ -1,3 +1,4 @@
+import { freePosition } from '../shared/movement.ts';
 import { recover, separate } from './recovery.ts';
 import { pose, changeRole, bossIndex } from './roles.ts';
 import { BOSSES, HOUSES_OF, packLook, stageForDay } from '../shared/look.ts';
@@ -147,6 +148,7 @@ export function spawn(g: Game, spec: Spawn) {
     a.hp[i] = a.max[i] = engine ? engineHealth[engine] : hp[u];
     a.morale[i] = u === U.levy ? 38 : u === U.knight ? 90 : 62;
     a.delay[i] = v.look[i] % 12;
+    if (s.director.recovering && s.players.length === 1 && (u === U.firePot || u === U.longbowman)) a.delay[i] += 150;
     if (spec.boss) a.boss[i] = BOSSES.indexOf(spec.boss) + 1;
     if (spec.role) changeRole(g, i, spec.role);
     if (spec.pose) pose(g, i, spec.pose);
@@ -338,7 +340,8 @@ export function armyTick(g: Game) {
     w = g.world;
   const total = select(g);
   c.probes = 0;
-  const flat = !w.ground && !w.boxes.length;
+  c.replanned = false;
+  const flat = !w.ground && !w.boxes.length && !s.vehicles.length;
   if (!s.players.length) return;
   for (let slot = 0; slot < total; slot++) {
     const i = c.index[slot],
@@ -346,6 +349,22 @@ export function armyTick(g: Game) {
       p = s.players[k],
       q = p.position;
     if (!a.hp[i]) continue;
+    if (
+      !flat &&
+      !a.deck[i] &&
+      !a.climb[i] &&
+      !a.passive[i] &&
+      (a.jam[i] === 5 || (a.jam[i] > 5 && (s.time + i) % 30 === 0))
+    ) {
+      const spot: Vec3 = [b.x[i], b.y[i], b.z[i]];
+      if (freePosition(w, spot, 0.28, 1.66)) {
+        b.x[i] = spot[0];
+        b.y[i] = spot[1];
+        b.z[i] = spot[2];
+        a.detour[i] = 0;
+        a.paths.delete(i);
+      }
+    }
     const u = b.flags[i] & 8 ? U.cavalry : b.unit[i],
       e = b.engine[i],
       x = b.x[i],
@@ -386,6 +405,11 @@ export function armyTick(g: Game) {
       }
     }
     if (!Number.isFinite(d)) {
+      // Do not resume a half-finished swing into a just-revived solo player.
+      if (a.wind[i] || a.special[i]) {
+        a.wind[i] = a.special[i] = 0;
+        a.delay[i] = 25 + (i % 15);
+      }
       b.anim[i] = A.idle;
       continue;
     }
@@ -535,14 +559,17 @@ export function armyTick(g: Game) {
       Math.abs(y - q[1]) < 0.55 &&
       !w.blocked(x + flankX * 0.6, y, z + flankZ * 0.6, 0.28, 1.66) &&
       !a.jam[i];
+    // On a solo retry stagger the next wave to leave a path to retreat.
+    const regroup = s.director.recovering && s.players.length === 1;
     const can =
       !watching &&
+      !(regroup && ranged && s.time < s.director.nextVolley) &&
       !circle &&
       !panic &&
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
       d <= r &&
-      attacks[k] < (ranged ? (c.ram[k] || p.markedTicks ? 1 : 2) : 3) &&
+      attacks[k] < (ranged ? (regroup || c.ram[k] || p.markedTicks ? 1 : 2) : regroup ? 2 : 3) &&
       e !== 5 &&
       (u !== U.longbowman || s.time % 108 < 10);
     const blocked = can && u !== U.longbowman && e !== 1 && w.covered(x, y + 1.45, z, q[0], q[1] + 1, q[2]);
@@ -556,6 +583,8 @@ export function armyTick(g: Game) {
     }
     if (can && (!blocked || (breach && u !== U.siphoneer && u !== U.engineer) || thinCover)) {
       attacks[k]++;
+      if (regroup && ranged && s.director.recovering >= 2)
+        s.director.nextVolley = s.time + Math.min(450, s.director.recovering * 150);
       a.wind[i] = prep;
       if (ranged)
         g.events.push({
@@ -694,7 +723,7 @@ export function armyTick(g: Game) {
       }
     }
     const anchored = u === U.pavise && a.deployed[i] && b.shield[i] && !watching && !panic;
-    if (!watching && !panic && !e && !a.deck[i] && d > 2.5) {
+    if (!watching && !panic && !e && !a.deck[i] && (d > 2.5 || a.jam[i] > 15 || a.detour[i])) {
       const stranded = !pace && d > r && !support;
       const pursuing = pace > 0 || stranded || a.jam[i] > 18 || a.detour[i] > 0;
       if ((!anchored || blocked) && recover(g, i, q, pursuing)) {
@@ -705,8 +734,11 @@ export function armyTick(g: Game) {
     }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
     c.avoid(a, i, x, z);
-    const vx = anchored && !a.detour[i] ? 0 : (dx * pace) / length + Math.max(-3, Math.min(3, c.dx * 5));
-    const vz = anchored && !a.detour[i] ? 0 : (dz * pace) / length + Math.max(-3, Math.min(3, c.dz * 5));
+    // At a jammed corner an adjacent rank can cancel every step of a
+    // detour. Give the turning actor priority until it clears the corner.
+    const avoid = a.detour[i] && a.jam[i] > 15 ? 0.15 : 1;
+    const vx = anchored && !a.detour[i] ? 0 : (dx * pace) / length + avoid * Math.max(-3, Math.min(3, c.dx * 5));
+    const vz = anchored && !a.detour[i] ? 0 : (dz * pace) / length + avoid * Math.max(-3, Math.min(3, c.dz * 5));
     let X = x + vx * dt,
       Z = z + vz * dt;
     b.yaw[i] = pace ? Math.atan2(-dx, -dz) : facing;
@@ -737,7 +769,7 @@ export function armyTick(g: Game) {
     let floor = flat ? 0 : w.groundHeight(X, Z, y + 0.42);
     if (!flat && (w.blocked(X, Math.max(y, floor), Z, 0.28, 1.66) || floor > y + 0.42)) {
       a.jam[i]++;
-      if (!e && u !== U.cavalry && !breach) {
+      if (!e && u !== U.cavalry && !breach && (a.jam[i] === 1 || a.jam[i] % 8 === 0)) {
         // The actor's centre is still a capsule radius away from the obstacle.
         const tx = x + (dx / length) * 0.84,
           tz = z + (dz / length) * 0.84;
@@ -779,10 +811,15 @@ export function armyTick(g: Game) {
           if (u === U.sapper) explode(g, [x, y + 1, z], 3.6, 'dynamite', 130);
         }
       }
-      if (!w.blocked(X, y, z, 0.28, 1.66)) Z = z;
-      else if (!w.blocked(x, y, Z, 0.28, 1.66)) X = x;
-      else continue;
-      floor = w.groundHeight(X, Z, y + 0.42);
+      const xFloor = w.groundHeight(X, z, y + 0.42),
+        zFloor = w.groundHeight(x, Z, y + 0.42);
+      if (Math.abs(X - x) > 0.001 && xFloor <= y + 0.42 && !w.blocked(X, Math.max(y, xFloor), z, 0.28, 1.66)) {
+        Z = z;
+        floor = xFloor;
+      } else if (zFloor <= y + 0.42 && !w.blocked(x, Math.max(y, zFloor), Z, 0.28, 1.66)) {
+        X = x;
+        floor = zFloor;
+      } else continue;
     } else a.jam[i] = 0;
     // A successful wall slide is travel, not an obstructed tick.
     if (a.jam[i] && (X - x) ** 2 + (Z - z) ** 2 > 0.0009) a.jam[i] = 0;

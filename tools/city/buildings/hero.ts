@@ -1,6 +1,7 @@
 // Hero buildings: authored models that replace real footprints. The contract is in HERO.md.
 //   node --experimental-strip-types tools/city/buildings/hero.ts new <slug> <building id> [more ids]
 //   node --experimental-strip-types tools/city/buildings/hero.ts build [slug ...]
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +15,11 @@ import { Frame, MeshSink, hex, layerOf, type Look, type MeshData } from '../../.
 import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { makePanel } from './builds.ts';
 import overrides from './overrides.json' with { type: 'json' };
-import { packTile } from './pack.ts';
+import { checkBuilding } from './pack.ts';
 import { inferSupports } from './support.ts';
 
 const root = new URL('../../../', import.meta.url);
 export const HEROES = fileURLToPath(new URL('tools/city/heroes/', root));
-const OUT = fileURLToPath(new URL('assets/built/city/buildings/heroes/', root));
 
 export interface HeroInfo {
   slug: string;
@@ -262,14 +262,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const info = await newHero(rest[0] ?? '', rest.slice(1));
     console.log(`tools/city/heroes/${info.slug}/hero.json: ${info.name ?? 'unnamed'}, eave ${info.eave} m, ridge ${info.ridge} m`);
   } else if (command === 'build') {
-    await mkdir(OUT, { recursive: true });
-    for (const slug of rest.length ? rest : await heroSlugs()) {
-      const { building, meshes, notes } = await buildHero(slug, 0), file = writeMeshes(meshes);
-      await writeFile(`${OUT}${slug}.mesh`, file);
-      await writeFile(`${OUT}${slug}.panels`, new Uint8Array(packTile([building])));
+    const slugs = rest.length ? rest : await heroSlugs(), ship: string[] = [];
+    for (const slug of slugs) {
+      const { info, building, meshes, notes } = await buildHero(slug, 0), file = writeMeshes(meshes);
+      checkBuilding(building);
+      if (!info.example) ship.push(slug);
       const count = Object.entries(meshes).map(([k, m]) => `${k} ${m.index.length / 3}`).join(', ');
       console.log(`${slug}: ${building.panels.length} panels, triangles ${count}, ${(file.length / 1e6).toFixed(2)} MB`);
       for (const note of notes) console.log(`  check: ${note}`);
     }
+    // Mesh, panels, tile and index change together, so what people see and what they bump into always agree.
+    if (ship.length) process.exitCode = spawnSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', fileURLToPath(new URL('./compile.ts', import.meta.url)), '--heroes', ship.join(',')], { stdio: 'inherit' }).status ?? 1;
   } else { console.error('Use: hero.ts new <slug> <id ...> | hero.ts build [slug ...]'); process.exit(1); }
 }

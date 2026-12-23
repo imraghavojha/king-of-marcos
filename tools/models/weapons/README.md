@@ -12,13 +12,13 @@ node tools/bench/shot.mjs --query 'only=combat&range=inspect&pause&light=day' --
 | File | Does |
 | --- | --- |
 | `kit.py` | Solids, screws, rails, scopes, shells and cartridges. Metres, x right, y downrange, z up, origin at the right palm |
-| `pistol.py`, `pump.py`, `hunting.py`, `knife.py` | One weapon each: shape, sockets, moving parts |
+| `pistol.py` ... `thrown.py` | The weapons: shape, sockets, moving parts. `rounds.py` has loose cartridges, shells and fired cases, one part each |
 | `bake.py` | Blender: builds both meshes, unwraps, bakes normals, edges, hollows, occlusion and position |
 | `looks.py`, `finish.py` | Materials, wear, checkering, lettering, fingerprints. Worked out in object space, so nothing breaks at texture seams |
 | `ktx.py`, `pack.mjs` | UASTC KTX2 textures, distance levels, meshopt, one glb per tier in `assets/built/weapons/<tier>/` |
 | `motion.js` | Fires and reloads each gun on the combat range and fails if a part or socket stays still |
 | `armory.ts` | Loader for the two review tools. The game's own loader is `src/client/combat/models.ts` |
-| `build.py`, `atlas.py` | The first set, still used for every weapon that is not in `DETAILED` in `models.ts` |
+| `build.py`, `atlas.py` | The first set. The game falls back to it for a weapon that is not in `DETAILED` in `models.ts`, or fails to load late |
 
 Temporary files are in `/tmp/kom-weapons`. Python packages go into an ignored `.venv`.
 
@@ -26,7 +26,11 @@ Temporary files are in `/tmp/kom-weapons`. Python packages go into an ignored `.
 
 A glb has one node per moving part, named as the combat module expects (`body`, `slide`, `magazinePart`, `pump`, `bolt`, `shell`, ...). Each holds its distance levels `<part>_0` to `<part>_2`. Low leaves out level 0. `carried` is the whole gun as one small mesh, for guns on the ground or in other hands. Extras give each part's `axis`, `hinge`, `travel` (metres) and `angle` (degrees). Do not name an extra `pivot`: three.js acts on it and moves the part.
 
-To add a weapon, write its script, list it in `FILES` in `bake.py`, give it a look, run `make.sh`, and add its id to `DETAILED` in `models.ts`. `projectiles.ts` reads the geometry of `body` directly for the propane tank and dynamite, so those two need a plain mesh there.
+To add a weapon, write its script, list it in `FILES` in `bake.py`, give it a look, run `make.sh`, and add its id to `DETAILED` in `models.ts`. `projectiles.ts` reads the geometry of `body` directly for the propane tank and dynamite, so those two are listed in `INSTANCED` and get a plain mesh.
+
+Three files are worn variants with the same parts and sockets as the original: `leverActionTaped`, `revolverOld`, `huntingRifleSling`. Nothing loads them yet. A weapon id in the game would have to name them.
+
+The rig moves a part by position or rotation. Where the real part turns about a pin or lifts before it slides (rifle bolt, lever, hinged barrels), `DRIVES` in `models.ts` turns the rig's number into that path.
 
 ## Credits
 

@@ -25,6 +25,10 @@ const JITTER = Array.from({ length: 16 }, (_, i) => {
   return [radical(i + 1, 2) - 0.5, radical(i + 1, 3) - 0.5] as const;
 });
 
+/** How bright the average of a picture is shown, for scenes of 0.01, 0.1, 1 ... 10,000 nits. */
+const TONE = [0.034, 0.05, 0.078, 0.128, 0.17, 0.2, 0.215];
+const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth + 2, 0, TONE.length - 1.001), i = Math.floor(x); return THREE.MathUtils.lerp(TONE[i], TONE[i + 1], x - i); };
+
 export function create(): ClientModule {
   let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, marks: DecalPass, falling: Precipitation;
   let screen: Screen | null = null, post: Post | null = null;
@@ -32,6 +36,8 @@ export function create(): ClientModule {
   let scale = 1, slow = 0, quick = 0, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear };
   let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4;
+  /** What the eye is used to, as a power of two in nits. */
+  let sight = 10;
   const wrote = { wet: 0, white: 0 };
   let forced: Partial<ClientContext['environment']> | null = null;
   const forward = new THREE.Vector3(), eye = new THREE.Vector3(), clean = new THREE.Matrix4(), nudge = new THREE.Matrix4();
@@ -61,6 +67,7 @@ export function create(): ClientModule {
     const beat = flash > 0 ? flash ** 3 + (flash > 0.55 && flash < 0.68 ? 0.7 : 0) : 0;
     environment.flash.value.set(0.8, 0.88, 1, beat * 2600 * now.lightning);
     sky.update(e.day, e.hour, now, e.wind, dt);
+    if (render.snap) { sky.forget(); sky.update(e.day, e.hour, now, e.wind, 0); }
     if (render.snap) { render.snap = false; post?.reset(); }
 
     // Moisture gathers when the sun is low, and low sun is what makes it glow.
@@ -74,16 +81,19 @@ export function create(): ClientModule {
     // Exposure from the light that is really there. The eye in post.ts corrects what this cannot know.
     const up = Math.max(environment.sunDirection.value.y, 0);
     const lux = sky.sunLux * (0.35 + 0.65 * up) + sky.skyLux;
-    const lamps = Math.min(render.lights.nearbyLux * 0.35, 60);
-    const level = Math.max(lux, lamps, 0.55);
-    // Day is shown as day; night stays darker than a camera would make it.
-    const dark = THREE.MathUtils.clamp(Math.log10(level / 0.5) / 3.6, 0, 1);
-    const stops = now.stops + THREE.MathUtils.lerp(-1.55, 0, dark);
-    frame.exposure.value = 0.18 / (level * 0.2 / Math.PI) * 2 ** stops * 1.2;
-    post?.setAdaptation(THREE.MathUtils.lerp(0.35, 0.5, dark), THREE.MathUtils.lerp(1.5, 2.4, dark));
+    const guess = Math.max(lux, Math.min(render.lights.nearbyLux * 0.35, 60), 0.3) * 0.2 / Math.PI, seen = post?.measured;
+    let goal = Math.log2(guess);
+    // Outdoors the weather is a steadier guide than whatever happens to be in the middle of the picture.
+    if (seen) goal = THREE.MathUtils.lerp(Math.log2(Math.max(seen.nits, 1e-3)), goal, 0.3 * seen.open);
+    goal = THREE.MathUtils.clamp(goal, -6.6, 13);
+    if (render.snap || (seen && seen.id < 4)) sight = goal;
+    else sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 : 1)));
+    // Bright scenes are shown bright, dim rooms a little dim, and night stays night.
+    const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
+    frame.exposure.value = tone(depth) * 2 ** (now.stops * 0.6) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
-    const trust = THREE.MathUtils.lerp(0.42, 0.88, 1 - now.sun);
+    const trust = THREE.MathUtils.lerp(0.42 - 0.22 * golden, 0.88, 1 - now.sun);
     balance.set(...(['x', 'y', 'z'] as const).map((k) => THREE.MathUtils.clamp(bright / Math.max(main[k], 1e-9), 0.45, 2.2) ** trust) as [number, number, number]);
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
     post?.setGrade(render.grade, now.saturation, 0, balance);
@@ -101,7 +111,7 @@ export function create(): ClientModule {
     if (screen && screen.width === w && screen.height === h && post && frame.outputSize.value.equals(size)) return;
     screen?.dispose(); post?.dispose();
     screen = new Screen(gpu, q, w, h, sky, shadows, cover);
-    post = new Post(gpu, q, screen, size.x, size.y);
+    post = new Post(gpu, q, screen, cover, size.x, size.y);
     frame.outputSize.value.copy(size);
     screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
   };
@@ -275,7 +285,7 @@ export function create(): ClientModule {
         forced = { ...forced, ...change };
         render.snap = true; follow(0); await sky.draw(true); follow(0); await sky.draw(true); post?.reset();
       };
-      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, now } });
+      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
       if (params.has('stage')) await (await import('./stage.ts')).build(ctx, params.get('stage')!);
     },
     update(dt) { step = dt || 1 / 60; time += dt; frame.timePrevious.value = frame.time.value; frame.time.value = time; },

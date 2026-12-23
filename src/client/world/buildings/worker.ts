@@ -60,13 +60,16 @@ function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
   const c = open(ask.tile, ask.data)?.get(ask.id);
   if (!c) return null;
   const side = (i: number) => { const l = c.skins[i]; return { layer: l?.layer ?? 10, tint: l?.tint ?? [0.4, 0.36, 0.3] as const }; };
-  const slabs = c.building.panels.filter((p) => p.kind === 'floor' && p.storey === 0);
-  const slabAt = (x: number, z: number) => { for (const p of slabs) { const dx = x - p.center[0], dz = z - p.center[2], cy = Math.cos(p.yaw), sy = Math.sin(p.yaw); if (Math.abs(dx * cy - dz * sy) <= p.half[0] && Math.abs(dx * sy + dz * cy) <= p.half[2]) return p.center[1] + p.half[1]; } return null; };
-  return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slab: slabAt(p.center[0], p.center[2]) }; });
+  const slabs = c.building.panels.filter((p) => p.kind === 'floor' && p.storey === 0).map((p) => ({ x: p.center[0], z: p.center[2], cos: Math.cos(p.yaw), sin: Math.sin(p.yaw), w: p.half[0], d: p.half[2], top: p.center[1] + p.half[1] }));
+  return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
 }
 
 function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
-  for (const [slug, data] of ask.heroes) if (!heroes.has(slug)) heroes.set(slug, readMeshes(data));
+  // The skyline visits every landmark. Decode interiors only when the player approaches.
+  for (const [slug, data] of ask.heroes) {
+    const cached = heroes.get(slug);
+    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far'));
+  }
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {
     const c = open(ask.tile, ask.data)?.get(ask.id);

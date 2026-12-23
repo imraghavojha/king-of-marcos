@@ -58,6 +58,7 @@ export interface Spawn {
   group?: string;
 }
 export type Action =
+  | { weaponsLowered: boolean; allowRaise?: boolean }
   | { throttle: string; enabled: boolean }
   | { patrol: string; route: (Vec3 | string)[]; speed?: number }
   | { turnBoss: Boss; toward: Vec3 | string; charge?: boolean }
@@ -122,7 +123,15 @@ export interface MissionContext {
   remaining(group?: string): number;
   act(action: Action): void;
 }
+export interface ReadyEarly {
+  /** Override the objective area, and optionally wait for jobs or a hook. */
+  area?: string;
+  after?: number;
+  used?: string[];
+  when?: (ctx: MissionContext) => boolean;
+}
 export interface Objective {
+  readyEarly?: true | ReadyEarly;
   id: string;
   kind: 'reach' | 'clear' | 'defend' | 'escort' | 'stealth' | 'chase' | 'boss' | 'interact' | 'survive' | 'script';
   area?: string;

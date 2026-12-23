@@ -67,3 +67,40 @@ node --experimental-strip-types tests/sim/minute.ts
 ```
 
 The compiled stair retest included the newly available Arba Building 2. Soldiers completed 64 of 64 sampled traversals across seven venues, including both directions on all six paired runs at Arba. Its 48-soldier four-player sample measured a 2.46 ms p95 and 9.43 ms maximum. Alkek's 96-soldier sample measured a 3.38 ms p95 and 9.32 ms maximum. This is a selection of routes, not an exhaustive reachability proof.
+
+## Fifth pass
+
+These solo campaign samples use the mission pilots with the compiled city. Downs are per run and include retries. Opening and middle results use the pilots' rounded means. The final act harness reports total downs, divided here by the number of trials. The level assets and pilot routes were changing during these checks, so compare repeated runs on the same build.
+
+| Mission | Regular clears | Regular downs | Novice clears | Novice downs |
+|---|---:|---:|---:|---:|
+| 3 · Dine In | 4/4 | 0.8 | 4/4 | 1.0 |
+| 4 · New Year | 4/4 | 0.5 | 4/4 | 0.5 |
+| 5 · Still Water | 4/4 | 0 | 4/4 | 0 |
+| 6 · Home Court | 3/3 | 0.7 | 3/3 | 1.7 |
+| 7 · High Water | 4/4 | 0 | 3/4 | 4.3 |
+| 8 · Command Performance | 6/6 | 1.2 | 6/6 | 1.7 |
+| 9 · Top Down | 3/3 | 1.3 | 3/3 | 1.7 |
+| 10 · Epiphany | 3/3 | 0.3 | 3/3 | 1.7 |
+| 11 · Last Mile | 2/2 | 0.5 | 1/1 | 1 |
+| 12 · Quiet Floor | 1/1 | 0 | 1/1 | 0 |
+| 13 · Bus Loop | 1/1 | 0 | 1/1 | 1 |
+| 14 · Office Hours | 2/2 | 1.5 | 1/1 | 1 |
+| 15 · First Day | 0/2 | 2 before stall | — | — |
+
+The theatre baseline was zero downs in two regular runs. The six regular runs with the new reserve groups averaged 429 seconds, 122 shots, no restores and no six-second stalls. Six novice runs averaged 432 seconds, 131 shots and 0.2 restores. The same damage profiles and attack wind-ups apply throughout. The quieter missions still permit a clean run. High Water has the widest gap between skill levels. A novice stopped at the west bank after repeated downs, then exhausted the retry budget at the bracing party in a separate run with a longer per-objective timeout.
+
+The two skilled four-player Quad runs previously reported one captain stuck. The repeated pair cleared with zero jams, zero restores and zero downs. The regular tower and Square runs reported no six-second jams. A novice tower run still reported a climber near (144, 5, 57).
+
+First Day stopped at **Take the attic stair** near (-27.09, 4.97, -2.20), even with additional groups disabled. In the sampled Old Main tile the marker (-30.44, 4.97, -3.57) has no floor at that height. A temporary test using (-21.4, 4.97, -2.25) at the actual stair foot reached **Climb to the ridge**, then stopped at (-8.04, 17.02, -10.57). The authored level and bot routes have not been changed here.
+
+The 800-active, 3,000-total four-player synthetic benchmark measured 1.06 ms mean, 0.84 ms median, 2.27 ms p95, 2.81 ms p99 and 4.02 ms maximum over 660 sampled ticks. An earlier run on the shared machine had a 52.54 ms maximum with a 3.33 ms p95. These runs do not establish a hard upper bound. The three groups of small weapon trials ran at 5,534 to 7,425 simulated seconds per wall second.
+
+```sh
+node --experimental-strip-types --test tests/sim/fifth.test.ts
+TEAM=1 SKILL=1 tools/heavy.sh node --experimental-strip-types tests/missions/opening-runs.ts 4 3 city trace
+tools/heavy.sh node --experimental-strip-types tests/missions/b-runs.ts 8 6 1 1 trace
+tools/heavy.sh node --experimental-strip-types tests/missions/c-runs.ts 2 14 trace 4 2
+tools/heavy.sh node --experimental-strip-types tests/missions/c-runs.ts 2 14-15 trace 1 1
+tools/heavy.sh node --experimental-strip-types tests/sim/bots.ts 10
+```

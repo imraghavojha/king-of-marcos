@@ -5,8 +5,9 @@ import { FAMILY, RAW, seeded } from './wounds.ts';
 
 /** Everything the page needs to break a panel. The worker sends it. */
 export interface PanelSpec { build: BuildId; kind: Panel['kind']; center: Panel['center']; half: Panel['half']; yaw: number; pitch: number; mass: number; outline: number[] | null; opening: Panel['opening']; outer: { layer: number; tint: Tint }; inner: { layer: number; tint: Tint };
-  /** Top of the ground slab under it, or null outside the building. */
-  slab: number | null }
+  /** The building's ground slabs, one list shared by every panel of a message. */
+  slabs: readonly Slab[] }
+export interface Slab { x: number; z: number; cos: number; sin: number; w: number; d: number; top: number }
 
 export const SHAPES = ['block', 'rough', 'plate', 'shard'] as const;
 export type Shape = (typeof SHAPES)[number];

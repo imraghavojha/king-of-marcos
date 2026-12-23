@@ -25,11 +25,27 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     z = b.z[i],
     w = g.world;
   if (!expected) {
+    a.paths.delete(i);
     a.progress[i] = 0;
     a.detour[i] = 0;
     return false;
   }
   const t = s.time;
+  if (a.paths.size && a.paths.has(i)) {
+    const path = a.paths.get(i)!;
+    if (a.jam[i] >= 24 || !a.detour[i]) a.paths.delete(i);
+    else {
+      while (path[0] > 0 && (path[path[0]] - x) ** 2 + (path[path[0] + 1] - z) ** 2 < 0.035) path[0] -= 2;
+      if (path[0] > 0) {
+        a.wayX[i] = path[path[0]];
+        a.wayZ[i] = path[path[0] + 1];
+        a.detour[i]--;
+        return true;
+      }
+      a.paths.delete(i);
+    }
+    a.detour[i] = 0;
+  }
   if (a.detour[i]) {
     if (--a.detour[i] && (a.wayX[i] - x) ** 2 + (a.wayZ[i] - z) ** 2 > 0.12) return true;
     a.detour[i] = 0;
@@ -51,6 +67,19 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
   const dx = q[0] - x,
     dz = q[2] - z,
     d = Math.max(0.1, Math.hypot(dx, dz));
+  if (!g.crowd.replanned && w.boxes.length && (a.boss[i] || a.attempt[i] >= 1) && d > 4) {
+    g.crowd.replanned = true;
+    const path = g.crowd.detour.find(w, x, y, z, q);
+    if (path) {
+      a.paths.set(i, path);
+      a.detour[i] = path.length * 9;
+      a.wayX[i] = path[path[0]];
+      a.wayZ[i] = path[path[0] + 1];
+      a.jam[i] = 0;
+      counter(s, 'sim/replan');
+      return true;
+    }
+  }
   // Trace a long wall to its nearest end rather than oscillate along
   // a short detour and repeatedly return to the same blocked cell.
   if (d > 8 && a.jam[i]) {

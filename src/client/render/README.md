@@ -29,11 +29,16 @@ World units are metres. Light is physical:
 
 `nits(color, value)` returns an emissive node. A lamp needs both: an emissive globe you can see, and a light that lights the ground.
 
-**Unlit materials** (`MeshBasicNodeMaterial`) are the exception. They are display-referred: 1 is paper white at any time of day, because that is how sprites are authored. Values above 1 bloom. For something that should look dim by day and blinding at night, wrap its colour in `nits(color, value)`.
+**Unlit materials** (`MeshBasicNodeMaterial`) are the exception. They are display-referred: 1 is paper white at any time of day, because that is how sprites are authored. Values above 1 bloom. This goes by material class, so `MeshBasicNodeMaterial`, `SpriteNodeMaterial`, points and lines are unlit whatever their `lights` flag says. For something that should look dim by day and blinding at night, wrap its colour in `nits(color, value)`.
 
 ## Exposure
 
-You never touch it. Exposure follows the sun, the weather and the light around the camera, and adapts over about a second. Do not brighten textures to fix a dark scene, tell the render owner instead.
+You never touch it. Exposure is measured from the picture, the way a camera does it: the middle counts most, the sky and small bright things such as windows and lamps count less. It takes about a second to get used to a dark room and a third of that to get used to daylight. Outdoors the weather steadies it, so looking at a black wall at noon does not wash the picture out.
+
+- Light rooms with real values and they will read: 300 to 500 lux for an office, 100 to 200 for a home in the evening, 5 to 20 for candles. A window next to a lit room may still bloom.
+- Night stays darker than day on purpose. There is a trace of light everywhere, so an unlit cellar is dark but not blank.
+- White balance follows the weather: cloud is neutral, low sun keeps most of its gold, lamps keep their colour.
+- Do not brighten textures or add fill lights to fix a dark scene. Tell the render owner instead.
 
 ## Albedo
 

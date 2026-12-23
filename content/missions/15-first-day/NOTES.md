@@ -10,7 +10,7 @@ At the top of the hill the king needs one more pair of hands to get his wounded 
 - **9–12** The surviving chapel ribs lead to the northwest winding stair. Cross the steel walk and loose the southeast guy. Return to the riggers' ladder. The roof opens onto winter sun.
 - **12–15** Get the standard at the west end. Haul in the lulls, brace against gusts and work it all the way to the east. Lower the gun to approach the king. A shot only postpones the offer.
 - **15–17** Carry the line between cleats. The men on the hill kneel in a ripple as arrows rise from the ground. The litter goes first, then a loose horse. The king walks out last. Release to close the seam or keep holding for five seconds to leave a thread.
-- **17–19** Return down the open hatch, pick up the newspapers and walk to meet the first bus. Hold the door, take a new student back up and make room beside you in classroom 201.
+- **17–19** Return down the open hatch with the guns away. Straighten the rack for a waiting reader. The orderly from the water stop is packing up on the way down to the bus. Hold the door, take a new student back up and make room beside you in classroom 201.
 
 **New** · A divided household, a wind-loaded standard and a living king who leaves under his own power. The same first rank can stand aside or break into a fight.
 

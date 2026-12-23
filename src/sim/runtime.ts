@@ -225,7 +225,10 @@ export class Runtime implements MissionContext {
   act(action: Action) {
     const g = this.g,
       s = g.s;
-    if ('throttle' in action) {
+    if ('weaponsLowered' in action) {
+      s.weaponsLowered = action.weaponsLowered;
+      s.allowRaise = action.allowRaise ?? true;
+    } else if ('throttle' in action) {
       const v = this.vehicle(action.throttle);
       if (v) v.throttleLocked = !action.enabled;
     } else if ('patrol' in action) {
@@ -324,6 +327,10 @@ export class Runtime implements MissionContext {
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
     else if ('alert' in action) s.army.passive.fill(action.alert ? 0 : 1, 0, s.army.view.count);
     else if ('signal' in action) {
+      if (action.signal === 'truce/lower') this.act({ weaponsLowered: true });
+      if (action.signal === 'truce/broken' || action.signal === 'truce/over') this.act({ weaponsLowered: false });
+      if (action.signal === 'class/fluorescents' || action.signal === 'sky/closes')
+        this.act({ weaponsLowered: true, allowRaise: false });
       if (
         g.mission.id === '05-still-water' &&
         action.signal === 'patrol/oars' &&
@@ -423,6 +430,42 @@ export class Runtime implements MissionContext {
             (p) => p.health && (o.kind === 'escort' ? dist(p.position, car.position) < 144 : p.vehicle === car.id),
           );
         break;
+    }
+    if (!success && o.readyEarly && !s.next && o.seconds !== undefined) {
+      const rule = o.readyEarly === true ? undefined : o.readyEarly;
+      const zone = rule?.area ? g.mission.areas[rule.area] : area;
+      // The terminal timer in passage() is the only pending trigger
+      // that can be skipped. Never discard an authored encounter or line.
+      const work = o.triggers?.some(
+        (trigger, i) =>
+          !s.fired[i] &&
+          !(
+            trigger.after === o.seconds &&
+            trigger.enter === o.area &&
+            Object.keys(trigger).every((key) => key === 'after' || key === 'enter' || key === 'actions') &&
+            trigger.actions.length === 1 &&
+            trigger.actions.every((a) => 'goto' in a && a.goto === o.next)
+          ),
+      );
+      if (
+        zone &&
+        !work &&
+        (!o.phases || s.phase >= o.phases.length) &&
+        this.elapsed >= (rule?.after ?? 0) &&
+        s.players.length &&
+        s.players.every((p) => this.present(p, zone)) &&
+        !this.remaining(undefined, zone) &&
+        !s.missiles.some((m) => m.enemy && inside(zone, ...m.position)) &&
+        !s.falls.some((f) => {
+          const base = g.world.panelBase(f.building);
+          return base !== undefined && f.panels.some((i) => inside(zone, ...g.world.boxes[base + i].panel.center));
+        }) &&
+        (!rule?.used || rule.used.every((id) => this.used(id))) &&
+        (!rule?.when || rule.when(this))
+      ) {
+        status.progress = 1;
+        success = true;
+      }
     }
     const failed =
       (o.timeout !== undefined && this.elapsed >= o.timeout && !success) ||

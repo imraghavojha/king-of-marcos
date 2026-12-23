@@ -16,7 +16,9 @@ from kitlib import Part  # noqa: E402
 for name in args[1:] or list(kit.PARTS):
     t = time.time()
     try:
-        p = Part(name); kit.PARTS[name](p); p.save()
+        p = Part(name); kit.PARTS[name](p)
+        if p.chunks:
+            p.save()
     except Exception:
         print("FAILED", name); traceback.print_exc()
     print(f"TIME {name} {time.time() - t:.1f}")

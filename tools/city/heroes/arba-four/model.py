@@ -24,4 +24,4 @@ def carports():
         b.mark("Outside", f"Carport {i + 1} of building {b.info['name'][-1]}, middle", (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, b.ground((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), "open roof on steel posts")
 
 
-b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.roof, b.corridor_lamps, b.furnish, carports, b.finish)
+b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps, b.furnish, carports, b.finish)

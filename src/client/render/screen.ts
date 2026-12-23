@@ -41,10 +41,10 @@ export class Screen {
   private readonly occlusionOldNode: Node; private readonly occlusionNode: Node;
   private readonly mirror: THREE.RenderTarget | null; private readonly shafts: THREE.RenderTarget;
   private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly composePass: Pass;
-  private readonly gpu: Gpu; private readonly shaftDivide: number;
+  private readonly gpu: Gpu; private readonly shaftDivide: number; private readonly settles: boolean;
 
   constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover) {
-    this.gpu = gpu; this.width = width; this.height = height;
+    this.gpu = gpu; this.settles = quality.settleOcclusion; this.width = width; this.height = height;
     const rt = this.opaque = target('output', width, height, { depth: true });
     const add = (name: string, format: THREE.PixelFormat, type: THREE.TextureDataType): THREE.Texture => {
       const t = rt.texture.clone();
@@ -246,17 +246,20 @@ export class Screen {
         }
         occlusion.divAssign(total); glint.divAssign(total);
         const contact = float(1).toVar();
-        if (quality.contactShadows) If(distance.lessThan(45).and(world.dot(environment.sunDirection).greaterThan(0)).and(environment.sunDirection.y.greaterThan(0.01)), () => {
+        if (quality.contactShadows) If(distance.lessThan(28).and(world.dot(environment.sunDirection).greaterThan(0)).and(environment.sunDirection.y.greaterThan(0.01)), () => {
           const p = viewPositionAt(at, distance).toConst(), toSun = frame.view.mul(vec4(environment.sunDirection, 0)).xyz.toConst(), noise = pixelNoise().toConst();
           const reach = distance.mul(0.012).add(0.16).toConst();
+          // Seen at a flat angle, neighbouring pixels are far apart in depth. That gap is not a shadow.
+          const grain = distance.mul(2.4).div(frame.lens.y.mul(frame.size.y)).div(unit.negate().dot(world).max(0.03)).toConst();
           Loop(8, ({ i }: Node) => {
             const q = p.add(toSun.mul(float(i).add(noise).add(0.4).mul(reach.div(8)))).toConst();
             const ndc = q.xy.mul(frame.lens.xy).div(q.z.negate()).sub(frame.lens.zw);
             const spot = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5))).toConst();
             const gap = q.z.negate().sub(distanceFromDepth(textureLoad(this.depth, ivec2(spot.clamp(0, 0.9999).mul(frame.size))).r)).toConst();
-            If(gap.greaterThan(distance.mul(0.0012).add(0.006)).and(gap.lessThan(0.22)), () => { contact.assign(0.12); Break(); });
+            If(gap.greaterThan(distance.mul(0.0012).add(0.006).add(grain)).and(gap.lessThan(grain.add(0.22))), () => { contact.assign(0.12); Break(); });
           });
         });
+        contact.assign(mix(contact, 1, smoothstep(18, 28, distance)));
         color.assign(scene.rgb.mul(mix(contact, occlusion.a, scene.a)));
         if (this.base) {
           const base = textureLoad(this.base, pixel).toConst();
@@ -294,10 +297,12 @@ export class Screen {
     const { gpu } = this, w = frame.size.value.x, h = frame.size.value.y, half = [Math.ceil(w / 2), Math.ceil(h / 2)] as const;
     this.farPass.render(gpu, this.far, ...half);
     this.occlusionPass.render(gpu, this.occlusion, ...half);
-    [this.occlusionOld, this.occlusionNew] = [this.occlusionNew, this.occlusionOld];
-    if (this.settleOld) this.settleOld.value = this.occlusionOld.texture;
-    this.occlusionNode.value = this.occlusionNew.texture;
-    this.settlePass.render(gpu, this.occlusionNew, ...half);
+    if (this.settles) {
+      [this.occlusionOld, this.occlusionNew] = [this.occlusionNew, this.occlusionOld];
+      if (this.settleOld) this.settleOld.value = this.occlusionOld.texture;
+      this.occlusionNode.value = this.occlusionNew.texture;
+      this.settlePass.render(gpu, this.occlusionNew, ...half);
+    } else this.occlusionNode.value = this.occlusion.texture;
     if (this.mirrorPass && this.mirror) this.mirrorPass.render(gpu, this.mirror, ...half);
     this.shaftPass.render(gpu, this.shafts, Math.ceil(w / this.shaftDivide), Math.ceil(h / this.shaftDivide));
     this.composePass.render(gpu, this.lit, w, h);

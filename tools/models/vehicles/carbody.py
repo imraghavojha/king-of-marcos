@@ -212,7 +212,9 @@ class Car:
         if S.get('bed'):
             zc_ = S['cabEnd']; up += [Bcurve, self.sv([(zc_, S['belt'] + .01), (zc_, ybb)])]
         elif hatch:
-            e_ = self.link(roofside[-1], s.side([(zts, float(roofside[-1][1]) - .06)])[0]); self.dlink = e_; up += [e_[1:-1], self.sv([(zts, float(roofside[-1][1]) - .06), (zts, ybt)])]
+            # On a sloping tail the roof is long gone where the side seam stands, so the seam stops below what is there.
+            self.gate_y = min(float(roofside[-1][1]), float(s.top([(S['gwr'] * .96, zts)])[0][1])) - .06
+            e_ = self.link(roofside[-1], s.side([(zts, self.gate_y)])[0]); self.dlink = e_; up += [e_[1:-1], self.sv([(zts, self.gate_y), (zts, ybt)])]
         else:
             dx = curve(S['deckX']); xe = float(dx(9)); ze = S['tail'][-1][1]
             deckrear = self.rv([(x, self.ytop(ze - S.get('bowR', .07) * (x / S['W']) ** 2.4 - .03, x)) for x in np.linspace(0, xe, 9)]); pr = deckrear[-1]; yst = self.seamtop(pr, zts)
@@ -463,7 +465,7 @@ class Car:
             m.panel(rc, loop, 'plastic', 'tailgate', holes=[win], gap=.02, grid=.25, off=-.07, lip=.05, flip=True, refine=1, detail=1)
             self.glass('glassBL', rc, win, 'tailgate', trim=False)
             # corner posts carrying the lamps, from gate edge to side seam
-            a = roofside[-1]; post = np.vstack([gs, self.rv([(float(gx(y1)), y1), (S['W'] * .82, y1)]), self.sv([(zts, y1), (zts, float(a[1]) - .06)]), self.dlink[::-1][1:], self.link(a, gs[0])[1:-1]])
+            a = roofside[-1]; post = np.vstack([gs, self.rv([(float(gx(y1)), y1), (S['W'] * .82, y1)]), self.sv([(zts, y1), (zts, self.gate_y)]), self.dlink[::-1][1:], self.link(a, gs[0])[1:-1]])
             o2 = [q for q in out]
             m.panel(ch, post, 'paint', 'body', holes=o2, gap=.0005, grid=.075, mirror=True, hole_lip=.03)
             m.panel(ch, post, 'plastic', 'body', gap=.004, grid=.25, off=-.06, lip=0, flip=True, refine=1, mirror=True, detail=1)

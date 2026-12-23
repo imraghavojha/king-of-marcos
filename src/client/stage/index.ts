@@ -3,24 +3,26 @@ import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
+import { shoulderPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
 import { piece } from './kit.ts';
 import { ladder, models } from './props.ts';
 import { spring } from './spring.ts';
 import { crossing } from './crossing.ts';
+import { business } from './business.ts';
 import { effects } from './effects.ts';
 import { street } from './street.ts';
 import { supplies } from './supplies.ts';
 import { performer, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
-import { allowStageRoles, staged } from './blocking.ts';
-import { boss, locate, publish } from './lines.ts';
+import { Company } from './company.ts';
+import { locate, publish } from './lines.ts';
 import { Venues } from './venues.ts';
 import { scores } from './missions.ts';
 export { onStageLine, type Speech } from './lines.ts';
-const catalogue = { ...models, ...supplies, ...street, ...effects, ...crossing };
+const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing };
 interface Item {
   signature: string;
   seen: number;
@@ -58,6 +60,7 @@ export function create(): ClientModule {
   const group = new T.Group(),
     items = new Map<string, Item>(),
     timeline = new Timeline(),
+    company = new Company(),
     canopy = new Canopy(),
     venues = new Venues();
   const speech = new Map<string, number>();
@@ -73,7 +76,8 @@ export function create(): ClientModule {
     serial = 0,
     ready = false,
     army = false;
-  function reset(broken: Record<number, number[]> = {}) {
+  function reset(broken: Record<number, number[]> = {}, ctx?: ClientContext) {
+    company.reset(ctx);
     timeline.reset();
     venues.reset(broken);
     canopy.reset();
@@ -87,7 +91,12 @@ export function create(): ClientModule {
   function present(n: Note, ctx: ClientContext, time: number) {
     const eye = ctx.camera.position,
       [x, y, z] = n.position;
-    const range = n.model === 'light' ? 68 + (n.radius ?? 0) : n.model === 'actor' && ctx.tier === 'low' ? 38 : 76;
+    const range =
+      n.model === 'light'
+        ? (n.key.startsWith('rake') ? 102 : 68) + (n.radius ?? 0)
+        : n.model === 'actor' && ctx.tier === 'low'
+          ? 38
+          : 76;
     if ((eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2 > range * range || (n.model === 'actor' && !ready))
       return;
     const signature = n.model + (n.role ?? '') + (n.height ?? '');
@@ -105,6 +114,7 @@ export function create(): ClientModule {
     if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius });
     const obj = item.object;
     if (!obj) return;
+    if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
     obj.position.fromArray(n.position);
     // Survey heights on the open road may sit below the current terrain pack.
     if (ctx.level && n.ground) {
@@ -112,9 +122,19 @@ export function create(): ClientModule {
       if (Math.abs(floor - y) < 2.5) obj.position.y = floor + 0.015;
     }
     obj.rotation.set(n.pitch ?? 0, n.yaw, n.roll ?? 0, 'YXZ');
+    if (n.carrier !== undefined) {
+      const carrier = ctx.snapshot?.players.find((p) => p.id === n.carrier);
+      if (carrier) shoulderPose(ctx, carrier, obj);
+    }
     if (!item.actor) obj.scale.setScalar(n.size ?? 1);
     else item.actor.mesh.castShadow = ctx.tier !== 'low' || (eye.x - x) ** 2 + (eye.z - z) ** 2 < 18 * 18;
-    item.actor?.animate(n.pose ?? 'wait', time + (item.offset ?? 0), (speech.get(n.key) ?? 0) > time);
+    item.actor?.animate(
+      n.pose ?? 'wait',
+      time + (item.offset ?? 0),
+      (speech.get(n.key) ?? 0) > time,
+      n.carrier !== undefined,
+      n.fall,
+    );
   }
   return {
     name: 'stage',
@@ -131,9 +151,9 @@ export function create(): ClientModule {
         wardrobe()
           .then(() => {
             ready = true;
-            allowStageRoles(ctx);
           })
           .catch((e) => console.warn('Stage wardrobe', e)),
+        company.init(ctx).catch((e) => console.warn('Stage actors', e)),
         venues.init(ctx).catch((e) => console.warn('Stage venue', e)),
       ]);
     },
@@ -158,16 +178,9 @@ export function create(): ClientModule {
             : undefined,
         );
       }
+      f.courtHeight = venues.courtHeight;
       common(f, ctx.previous, ctx.alpha);
       scores[f.m.id]?.(f);
-      // Live bosses belong to the army. The same packed kits cover the rehearsal and noncombat appearances.
-      if (army)
-        f.notes = f.notes.filter((n) => {
-          if (n.model !== 'actor' || (n.role !== 'king' && n.role !== 'herald' && n.role !== 'quartermaster'))
-            return true;
-          const i = boss(f.s, n.role);
-          return i < 0 || staged(f.s, i);
-        });
       for (const e of pending)
         if (e.type === 'line') {
           const line = locate(e, f);
@@ -178,6 +191,7 @@ export function create(): ClientModule {
           publish(line);
           if (line.source === 'actor') speech.set(String(line.entity), f.t + line.duration);
         }
+      company.update(f, ctx, dt);
       venues.receive(pending);
       venues.update(f, dt);
       pending.length = 0;

@@ -75,7 +75,7 @@ function search(w: World, from: Vec3, to: Vec3, tolerance: number): Vec3[] {
   }
   const route: Vec3[] = [];
   for (let n: Link | undefined = best; n?.prev; n = n.prev) route.push(n.p);
-  if (process.argv.includes('trace') && dist(best.p) > 4)
+  if (typeof process !== 'undefined' && process.argv.includes('trace') && dist(best.p) > 4)
     console.log(
       'path short',
       to,

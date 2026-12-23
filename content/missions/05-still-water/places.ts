@@ -1,7 +1,7 @@
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
-export const start: Vec3 = [912, -36, -474];
+export const start: Vec3 = [907, -36, -480];
 export const yaw = 0.73;
 export const bearing = 2.044;
 const water = (x: number, z: number, radius = 14): Area => ({ center: [x, -38.72, z], radius });

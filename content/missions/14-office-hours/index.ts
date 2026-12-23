@@ -3,7 +3,7 @@ import type { Campaign, Captain } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { ranks, watchExits } from './ranks.ts';
 import { tow, flag } from './column.ts';
-import { areas, batteries, start, siegeFiles, ladders } from './places.ts';
+import { areas, batteries, start, siegeFiles, ladders, inTowPath, inProcession } from './places.ts';
 import { lines } from './lines.ts';
 import { shoot } from './siege.ts';
 
@@ -87,7 +87,7 @@ export function officeHours(state: Campaign = {}): Mission {
     ],
     setup: [
       { setProp: 'sheet', active: false },
-      ...ranks(siegeFiles, 'reserve', 1710),
+      ...ranks(siegeFiles, 'reserve', 1710, (x, z) => inTowPath(x, z) || inProcession(x, z)),
       { spawn: { unit: 'siegeTower', at: 'north', pose: 'guard', group: 'enemyTower' } },
       { weather: 'overcast', hour: 15.7 },
       { reward: 'fiftyCal', at: 'dorm' },
@@ -100,7 +100,7 @@ export function officeHours(state: Campaign = {}): Mission {
           id: 'Flank the siege line',
           kind: 'reach',
           area: 'kiosk',
-          start: [line('pavise', 'trail', 2, 'redBoar'), line('hookman', 'crossing', 1, 'redBoar')],
+          start: [line('pavise', 'trail', 2, 'redBoar'), line('hookman', 'screening', 1, 'redBoar')],
           triggers: [
             { enter: 'dorm', actions: [{ signal: 'mesquite/arcade' }, { goto: 'Approach through the dorms' }] },
           ],

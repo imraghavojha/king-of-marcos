@@ -29,6 +29,9 @@ async function build(name) {
     for (let i = 0; i < t.length; i++) list.push(t[i] + base);
     base += c.v;
   }
+  // From the third level on the windows are painted shut, so nobody sees the seats. Open vehicles keep theirs.
+  const INSIDE = ['cloth', 'carpet', 'headliner', 'gauge', 'leather'], shut = !SIEGE.includes(name) && !['glassBoat', 'golfCart', 'dirtBike'].includes(name);
+  const empty = (index) => { if (!shut) return index; const r = []; for (let t = 0; t < index.length; t += 3) if (!INSIDE.includes(head.mats[info[index[t] * 2]])) r.push(index[t], index[t + 1], index[t + 2]); return new Uint32Array(r); };
   // Vertices that are the same in every way become one, so that simplifying can cross rows.
   const pick = (kind, detail) => new Uint32Array(sets[kind].slice(0, detail + 1).flat());
   const shrink = (index, tris, error, weight = 0.35) => {
@@ -60,8 +63,8 @@ async function build(name) {
   const lods = [
     [hero || siege ? near : shrink(near, 62000, 0.0015), pick('clear', 2)],
     [shrink(pick('open', siege ? 2 : 1), Math.min(30000, full * 0.4), 0.006), shrink(pick('clear', 1), 1600, 0.004)],
-    [shrink(both(siege ? 1 : 0), Math.min(7500, full * 0.2), 0.03, 0.2), none],
-    [shrink(both(0), Math.min(1700, full * 0.08), 0.12, 0.08), none],
+    [shrink(empty(both(siege ? 1 : 0)), Math.min(7500, full * 0.2), 0.03, 0.2), none],
+    [shrink(empty(both(0)), Math.min(1700, full * 0.08), 0.12, 0.08), none],
   ];
   const far = siege ? 0.12 : 0.03;
   lods.push([crude(lods[3][0], Math.max(160, Math.min(450, full * far))), none]);

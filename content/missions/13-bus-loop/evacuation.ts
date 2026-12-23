@@ -5,9 +5,9 @@ import { wound } from '../../../src/sim/combat.ts';
 import { areas } from './places.ts';
 
 type Place = keyof typeof areas;
-const routes: Partial<Record<Place, Place[]>> = {
+export const routes: Partial<Record<Place, Place[]>> = {
   link: ['desk', 'vault', 'link'],
-  ramp: ['ballroom', 'dock', 'awning', 'stop', 'box', 'ramp'],
+  ramp: ['ballroom', 'dock', 'awning', 'stop', 'box', 'curb'],
   winch: ['winch', 'counterweight', 'cable', 'switchback'],
   terrace: ['switchback', 'pit', 'ramp', 'north', 'terrace'],
 };
@@ -29,8 +29,10 @@ export function shepherd(c: MissionContext, destination: Place, seconds: number,
   if (n + 1 === path.length) c.act({ person, mode: 'hide' });
   else c.act({ person, mode: 'follow', player: c.nearest(place)?.id });
   c.act({ signal: 'queue/past-' + place });
-  if (n + 1 === path.length) c.act({ goto: next });
-  else state[key] = n + 1;
+  if (n + 1 === path.length) {
+    if (destination !== 'winch') c.act({ signal: 'queue/knock' });
+    c.act({ goto: next });
+  } else state[key] = n + 1;
 }
 
 // Unlike ordinary mobile siege AI this one has a destination, even if
@@ -66,6 +68,9 @@ export function approach(o: Objective): Objective {
         v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]);
         a.passive[i] = 1;
         a.wind[i] = 0;
+        // The target was null on the roof. Follow the top of the advancing
+        // frame until the axle comes within reach of the brake shot.
+        if (c.id === 'Break the siege tower') c.act({ target: [x, v.y[i] + (t < 1 ? 8.6 : 1.1), z] });
         if (
           c.id === 'Drop the fire shutter' &&
           c.inside('switchback') &&
