@@ -23,7 +23,7 @@ OUT = ROOT / "assets/built/characters/players"
 # The army's bones first, in their order. Ours are appended: trigger fingers, twist bones and things that swing.
 EXTRA = [
     ("indexAL", "handL"), ("indexBL", "indexAL"), ("thumb2L", "thumbL"), ("indexAR", "handR"), ("indexBR", "indexAR"), ("thumb2R", "thumbR"),
-    ("twistL", "forearmL"), ("twistR", "forearmR"), ("pack", "chest"), ("hood", "chest"),
+    ("twistL", "forearmL"), ("twistR", "forearmR"), ("pack", "chest"), ("hood", "chest"), ("holster", "pelvis"), ("tail", "chest"),
 ]
 BONES = ARMY.BONES + EXTRA
 NAMES = [b[0] for b in BONES]
@@ -206,7 +206,7 @@ def joints(W):
     hip, chest = J["pelvis"], J["chest"]
     J |= {"propR": J["handR"] * 0.35 + J["fingAR"] * 0.65, "propL": J["forearmL"] * 0.5 + J["handL"] * 0.5,
           "skirtF": hip + [0, 0.08, -0.12], "skirtB": hip + [0, 0.08, 0.12], "skirtL": hip + [-0.15, 0.08, 0], "skirtR": hip + [0.15, 0.08, 0],
-          "cloak1": chest + [0, 0.16, 0.12], "cloak2": chest + [0, -0.22, 0.2], "cloak3": chest + [0, -0.62, 0.24], "loose": chest + [0, 0, 0.15], "pack": chest + [0, 0.05, 0.14], "hood": J["neck"] + [0, 0, 0.05]}
+          "cloak1": chest + [0, 0.16, 0.12], "cloak2": chest + [0, -0.22, 0.2], "cloak3": chest + [0, -0.62, 0.24], "loose": chest + [0, 0, 0.15], "pack": chest + [0, 0.05, 0.14], "hood": J["neck"] + [0, 0, 0.05], "holster": np.array([0.215, 0.985, 0.0]), "tail": np.array([0.0, 1.235, -0.15])}
     return J
 
 
@@ -214,7 +214,7 @@ J = joints(REF)
 CONTRACT = ROOT / "assets/built/characters/army/motion.json"
 if CONTRACT.exists():
     _c = json.load(open(CONTRACT))
-    J |= {n: np.array(r) for n, r in zip(_c["names"], _c["rest"]) if not n.startswith("fing")}
+    J |= {n: np.array(r) for n, r in zip(_c["names"], _c["rest"]) if not n.startswith("fing") and n in J}
 
 
 def rig_weights():

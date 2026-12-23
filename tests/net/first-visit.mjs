@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { takeTurn } from '../../tools/bench/page.mjs';
 
 const [address = 'http://localhost:8080', tier = 'low', out = tmpdir()] = process.argv.slice(2);
-const profile = await mkdtemp(join(tmpdir(), 'kom-visit-')), end = await takeTurn('picture'), errors = [], since = Date.now(), log = (what) => console.log(`${((Date.now() - since) / 1000).toFixed(1).padStart(6)} s  ${what}`);
+const profile = await mkdtemp(join(tmpdir(), 'kom-visit-')), end = await takeTurn('picture', 3_600_000), errors = [], since = Date.now(), log = (what) => console.log(`${((Date.now() - since) / 1000).toFixed(1).padStart(6)} s  ${what}`);
 const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1440, height: 810 }, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--mute-audio'] });
 // The server forbids eval in the page, which waitForFunction needs. Asking from outside leaves that rule in force.
 const until = async (page, what, test, limit) => {

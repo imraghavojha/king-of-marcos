@@ -61,7 +61,11 @@ def gaits():
 
 
 def stances():
-    keyed("stand", 4.4, [(0, dict(root=(0.0, -0.035, 0), hips=(-20, 1, 0), spine=(0, 3, 0), head=(0, 0, 0), lf=(-0.12, -0.13, 6, 0, 0), rf=(0.15, 0.13, -34, 0, 0)))], loop=True, breathe=1.0, layer="legs")
+    keyed("stand", 4.4, [(0, dict(root=(0.0, -0.020, 0), hips=(-10, 1, 0), spine=(0, 3, 0), head=(0, 0, 0), lf=(-0.105, -0.10, 3, 0, 0), rf=(0.115, 0.10, -12, 0, 0)))], loop=True, breathe=1.0, layer="legs")
+    # At ease the weight is on one leg, the other knee is soft and the shoulders tip the other way. The feet are the same in both, so only the hips travel.
+    ease_ = dict(lf=(-0.115, -0.045, 7, 0, 0), rf=(0.115, 0.045, -9, 0, 0), rp=(0.235, -0.515, -0.02), rd=(-0.1, 0.25, -0.95), lp=(-0.235, -0.515, -0.02), ld=(0.1, 0.25, -0.95), rg=0.4, lg=0.4, re=(0.5, -0.5, 0.8), le=(-0.5, -0.5, 0.8), head=(0, 0, 0))
+    keyed("easeR", 4.6, [(0, dict(root=(0.052, -0.010, 0.0), hips=(3, 0, -4.5), spine=(-3, 2, 6), **ease_)), (0.5, dict(root=(0.058, -0.012, 0.004)))  , (1, dict(root=(0.052, -0.010, 0.0)))], loop=True, breathe=1.0, layer="legs")
+    keyed("easeL", 5.0, [(0, dict(root=(-0.052, -0.011, 0.004), hips=(-5, 0, 4.5), spine=(4, 3, -6), **ease_)), (0.5, dict(root=(-0.047, -0.012, 0.0))), (1, dict(root=(-0.052, -0.011, 0.004)))], loop=True, breathe=1.0, layer="legs")
     keyed("crouch", 4.0, [(0, dict(root=(0.0, -0.40, 0.03), hips=(-24, 10, 0), spine=(0, 10, 0), head=(0, 0, 0), lf=(-0.14, -0.27, 8, 0, 0), rf=(0.16, 0.25, -30, 0.045, 34)))], loop=True, breathe=0.8, layer="legs")
     air = dict(hips=(-14, 6, 0), spine=(0, 8, 0))
     keyed("jump", 0.34, [(0, dict(root=(0, -0.10, 0), lf=(-0.12, -0.10, 6, 0, 0), rf=(0.14, 0.12, -20, 0, 10), **air)), (0.45, dict(root=(0, 0.02, 0), lf=(-0.11, -0.22, 4, 0.16, 12), rf=(0.12, 0.22, -10, 0.05, 48)), "out"), (1, dict(root=(0, 0.0, 0), lf=(-0.12, -0.24, 4, 0.24, 6), rf=(0.13, 0.16, -10, 0.16, 40)))], hold=True, layer="legs")

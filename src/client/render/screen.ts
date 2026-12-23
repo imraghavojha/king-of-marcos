@@ -215,7 +215,8 @@ export class Screen {
         const p = frame.cameraPosition.add(unit.mul(t)).toConst(), thick = fogAt(p.y).toConst();
         const sun = shadows.sunAtPoint(p), open = cover.heightAt(p.xz).greaterThan(p.y.add(0.3)).select(0.15, 1);
         const source = fogGlow(unit, sun, open).toVar();
-        eachLight(p, ({ direction, lux }) => { source.addAssign(lux.mul(unit.dot(direction).mul(0.5).add(0.6)).mul(0.09)); });
+        // Right at a lamp the light rises faster than these few steps can follow, which would show as dots.
+        eachLight(p, ({ direction, lux, distance: d }) => { const square = d.mul(d); source.addAssign(lux.mul(square.div(square.add(2.5))).mul(unit.dot(direction).mul(0.5).add(0.6)).mul(0.09)); });
         const thin = thick.mul(step).negate().exp().toConst();
         light.addAssign(source.mul(left).mul(thin.oneMinus()));
         left.mulAssign(thin);

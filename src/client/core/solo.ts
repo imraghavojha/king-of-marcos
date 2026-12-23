@@ -1,4 +1,5 @@
 import type { SessionConfig, SimEvent, Snapshot, Transport } from '../../shared/types.ts';
+import type { GroundCut } from '../../shared/city.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import type { ToSolo } from './solo-worker.ts';
 
@@ -7,7 +8,7 @@ export type Broken = Record<number, number[]>;
 export interface SoloTransport extends Transport { onReset(listener: (broken: Broken) => void): void }
 
 /** Solo play: the simulation runs in a worker here and advances one step for every input sent. */
-export async function soloTransport(config: SessionConfig, level: { ground: ArrayBuffer | null; tiles: ArrayBuffer[]; parked: ParkedFile | null } | null): Promise<SoloTransport> {
+export async function soloTransport(config: SessionConfig, level: { ground: ArrayBuffer | null; tiles: ArrayBuffer[]; parked: ParkedFile | null; cuts: GroundCut[] } | null): Promise<SoloTransport> {
   const worker = new Worker(new URL('./solo-worker.ts', import.meta.url), { type: 'module' });
   const playerId = config.players[0].id;
   let snapshotListener = (_: Snapshot) => {}, eventListener = (_: SimEvent[]) => {}, resetListener = (_: Broken) => {};
@@ -19,7 +20,7 @@ export async function soloTransport(config: SessionConfig, level: { ground: Arra
       snapshotListener(data.snapshot);
       if (data.events.length) eventListener(data.events);
     };
-    worker.postMessage({ type: 'start', config, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null } satisfies ToSolo);
+    worker.postMessage({ type: 'start', config, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, cuts: level?.cuts ?? [] } satisfies ToSolo);
   });
   return {
     playerId, latencyMs: 0,

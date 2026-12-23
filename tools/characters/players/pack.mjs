@@ -24,11 +24,26 @@ function npz(path) {
   return result;
 }
 
-const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print'];
+const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print', 'indigo'];
 const KINDS = ['cloth', 'skin', 'hair', 'glass'];
 const kindOf = (layer) => (LAYERS[layer] === 'skin' || LAYERS[layer] === 'eye' ? 1 : LAYERS[layer] === 'hair' ? 2 : LAYERS[layer] === 'glass' ? 3 : 0);
 // Share of a kind's triangles kept at each level, for the body as a whole: near on High, near on Low, middle, far.
-const TARGET = [[44000, 15500, 4200, 900], [13000, 6500, 1300, 260], [1800, 1200, 420, 0], [500, 260, 0, 0]];
+const TARGET = [[37000, 15000, 4200, 900], [10500, 5500, 1300, 260], [1800, 1200, 420, 0], [500, 260, 0, 0]];
+
+/** Hats are looked at from behind all game, so they keep more. */
+const RICH = { hat: 2.2 };
+/** Strands near by, a one-piece shell far away. Values are triangle limits per level. */
+const HAIR = { hair: [9000, 4200, 0, 0], face: [3000, 1500, 0, 0], hairfar: [0, 0, 420, 160] };
+/** Metres and slope that the largest stored morph value stands for. */
+const MORPH = 0.06, SLOPE = 2, MORPHS = [3, 5, 5, 0];
+
+/** Cards in a fair random order, so that any first part of them still covers the whole head. */
+function shuffled(index) {
+  const cards = []; let top = -1;
+  for (let i = 0; i < index.length; i += 3) { const low = Math.min(index[i], index[i + 1], index[i + 2]); if (low > top || !cards.length) cards.push([]); cards.at(-1).push(index[i], index[i + 1], index[i + 2]); top = Math.max(top, index[i], index[i + 1], index[i + 2]); }
+  let seed = 7; for (let i = cards.length - 1; i > 0; i--) { seed = (seed * 16807) % 2147483647; const j = seed % (i + 1); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+  return new Uint32Array(cards.flat());
+}
 
 /** Share of the sky each vertex can see within 25 cm, from the finished, dressed body. */
 function occlusion(d, body) {
@@ -41,7 +56,7 @@ function occlusion(d, body) {
   for (let i = 0; i < result.length; i++) {
     if (geared[i] !== pass) continue;
     n.fromArray(d.n, i * 3).normalize(); t.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(); b.crossVectors(n, t); let open = 0;
-    for (const q of dirs) { ray.direction.set(0, 0, 0).addScaledVector(t, q[0]).addScaledVector(b, q[1]).addScaledVector(n, q[2]); ray.origin.fromArray(d.p, i * 3).addScaledVector(n, 0.0035); const hit = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.25); open += hit ? Math.min(1, hit.distance / 0.25) ** 1.5 : 1; }
+    for (const q of dirs) { ray.direction.set(0, 0, 0).addScaledVector(t, q[0]).addScaledVector(b, q[1]).addScaledVector(n, q[2]); ray.origin.fromArray(d.p, i * 3).addScaledVector(n, d.fold[i] > 0.5 ? 0.006 : 0.0035); const hit = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.25); open += hit ? Math.min(1, hit.distance / 0.25) ** 1.5 : 1; }
     result[i] = open / rays;
   }
   }
@@ -61,12 +76,15 @@ for (const id of ids) {
       uv[i * 2] = d.uv[v * 2]; uv[i * 2 + 1] = d.uv[v * 2 + 1]; color[i * 4 + 3] = Math.round(ao[v] * 255); extra[i * 4] = d.layer[v]; extra[i * 4 + 1] = Math.round(Math.min(1, d.wear[v]) * 255); extra[i * 4 + 2] = Math.round(Math.min(1, d.fold[v]) * 255); let rest = 255;
       for (let k = 3; k >= 0; k--) { joints[i * 4 + k] = d.joints[v * 4 + k]; weights[i * 4 + k] = k ? Math.round(d.weights[v * 4 + k] * 255) : rest; rest -= k ? weights[i * 4 + k] : 0; }
     });
+    const morphs = MORPHS[kind], morph = new Int16Array(n * morphs * 3), slope = kind === 2 ? null : new Int8Array(n * morphs * 3 + (4 - ((n * morphs * 3) % 4)) % 4), all = d.p.length / 3;
+    for (let m = 0; m < morphs; m++) source.forEach((v, i) => { for (let k = 0; k < 3; k++) { morph[(m * n + i) * 3 + k] = Math.round(Math.max(-1, Math.min(1, d.morph[(m * all + v) * 3 + k] / MORPH)) * 32767); if (slope) slope[(m * n + i) * 3 + k] = Math.round(Math.max(-1, Math.min(1, d.morphn[(m * all + v) * 3 + k] / SLOPE)) * 127); } });
     const total = perGroup.reduce((s, g) => s + g.length, 0) / 3, bodyTotal = (perGroup[groups.indexOf('body')]?.length ?? total * 3) / 3;
     const levels = groups.map((name, g) => TARGET[kind].map((target, level) => {
       let index = new Uint32Array(perGroup[g]); if (!index.length) return [0, 0];
+      if (kind === 2) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, limit * 3, 1); else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
       // Stitching is finer than a pixel beyond a few metres.
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
-      const want = Math.floor(Math.min(1, target / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
+      const want = Math.floor(Math.min(1, (target * (RICH[name] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
       if (level === 3) [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1);
       else if (level === 2) {
         // Small loose pieces such as buttons and straps defeat a plain collapse, so take whichever method lands nearest the budget.
@@ -75,10 +93,10 @@ for (const id of ids) {
       } else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05][level], []);
       return [put(index), index.length];
     }));
-    kinds.push({ name: KINDS[kind], vertices: n, position: put(position), normal: put(normal), uv: put(uv), skinIndex: put(joints), skinWeight: put(weights), color: put(color), extra: put(extra), levels });
+    kinds.push({ name: KINDS[kind], vertices: n, position: put(position), normal: put(normal), uv: put(uv), skinIndex: put(joints), skinWeight: put(weights), color: put(color), extra: put(extra), morphs, morph: morphs ? put(morph) : 0, slope: slope && morphs ? put(slope) : -1, levels });
   }
   const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); 
   // Swapped in one step, so a running page never reads half a file.
-  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ groups, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
+  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ groups, morphRange: MORPH, slopeRange: SLOPE, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
   console.log(id, (packed.length / 1e6).toFixed(2), 'MB', kinds.map((k) => `${k.name} ${[0, 1, 2, 3].map((l) => k.levels.reduce((s, g) => s + g[l][1] / 3, 0)).join('/')}`).join('  '));
 }

@@ -1286,6 +1286,54 @@
    "candela": 120,
    "radius": 6,
    "circuit": "walk"
+  },
+  {
+   "position": [
+    -30.39,
+    1.35,
+    -4.68
+   ],
+   "color": "#ff9a4a",
+   "candela": 420,
+   "radius": 11,
+   "circuit": "braziers",
+   "flicker": 0.4
+  },
+  {
+   "position": [
+    -31.01,
+    1.35,
+    -9.34
+   ],
+   "color": "#ff9a4a",
+   "candela": 420,
+   "radius": 11,
+   "circuit": "braziers",
+   "flicker": 0.4
+  },
+  {
+   "position": [
+    -6.0,
+    0.99,
+    9.46
+   ],
+   "color": "#ff9a4a",
+   "candela": 420,
+   "radius": 11,
+   "circuit": "braziers",
+   "flicker": 0.4
+  },
+  {
+   "position": [
+    3.04,
+    0.99,
+    7.65
+   ],
+   "color": "#ff9a4a",
+   "candela": 420,
+   "radius": 11,
+   "circuit": "braziers",
+   "flicker": 0.4
   }
  ]
 }

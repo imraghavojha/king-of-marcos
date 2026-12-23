@@ -80,12 +80,13 @@ export class Rig {
   pose(p:PlayerState,dt:number,ctx:ClientContext,fx:Effects) {
     this.equip(p.weapon);
     const w=this.weapon, model=this.models[w], spec=WEAPON_STATS[w], group=this.parent;
-    group.visible=p.stance!=='dead' && p.vehicle===null;
-    if (!group.visible) return;
     if ((this.search-=dt)<=0) {
       this.mount=ctx.scene.getObjectByName(this.mountName);
       this.search=this.mountSearchPeriod;
     }
+    // In a vehicle the characters module says when a passenger has the gun out.
+    group.visible=p.stance!=='dead' && (p.vehicle===null || !!this.mount?.userData.armed);
+    if (!group.visible) return;
     if (this.mount) {
       this.mount.getWorldPosition(group.position);
       this.mount.getWorldQuaternion(group.quaternion);

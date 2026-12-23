@@ -1,5 +1,5 @@
 // node --experimental-strip-types tests/missions/b-runs.ts <mission> [seeds] [team] [skill] [trace]
-import { city, ground } from './b-places.ts';
+import { city, ground, parked } from './b-places.ts';
 import { pilot } from './b-pilot.ts';
 import { plans } from './b-plans.ts';
 import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
@@ -9,14 +9,14 @@ import { Game } from '../../src/sim/index.ts';
 const [n, seeds = 3] = process.argv.slice(2).map(Number), trace = process.argv.includes('trace');
 const pick = (at: number, all: number[]) => (process.argv[at] && /^\d$/.test(process.argv[at]) ? [Number(process.argv[at])] : all);
 const boot = performance.now();
-const m = await loadMission(CAMPAIGN[n - 1]), buildings = city([m.start, ...Object.values(m.areas).map((a) => a.center)], 90), land = ground();
+const m = await loadMission(CAMPAIGN[n - 1]), buildings = city([m.start, ...Object.values(m.areas).map((a) => a.center)], 90), land = ground(), cars = parked();
 console.log('load', Math.round(performance.now() - boot), 'ms');
 for (const team of pick(4, [1, 4])) for (const skill of pick(5, [0, 1, 2])) {
   const rows: { won: boolean; at: string; sec: number; quiet: number; peaks: number; shots: number; downs: number; retries: number; dry: number; jam: number; where?: string; pos: string }[] = [];
   const clock = performance.now();
   const first = Number(process.env.FIRST ?? 1);
   for (let seed = first; seed < first + seeds; seed++) {
-    const g = new Game({ mission: m.id, seed, players: CHARACTERS.slice(0, team).map((character, id) => ({ id, character, name: character })) }, { mission: m, buildings, ground: land, capacity: 3000 });
+    const g = new Game({ mission: m.id, seed, players: CHARACTERS.slice(0, team).map((character, id) => ({ id, character, name: character })) }, { mission: m, buildings, ground: land, parked: cars, capacity: 3000 });
     const drive = pilot(m, plans[n] ?? {}, skill, seed, g.world);
     let { snapshot: s } = g.tick(), t = 1, name = '', since = 0, lull = 0, quiet = 0, calm = '', from = '', last = -999, peaks = 0, shots = 0, downs = 0, retries = 0, dry = 0;
     const began = performance.now();

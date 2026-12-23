@@ -82,8 +82,15 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | East porch | 21.73 | 0.0 | -14.02 | steps go down to the north |
 | North-east terrace | 20.04 | -1.38 | -30.44 | 3 m above the service road, picket rail |
 
+## Occupation: set `occupation`
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Banners on the Quad front | -33.28 | -0.84 | -6.66 | two, 6.9 long, either side of the door |
+| Braziers | -30.39 | 0.02 | -4.68 | four, circuit `braziers` |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`attic` 8, `corner0n` 4, `corner0s` 4, `corner1` 14, `foyer` 3, `hall0` 5, `hall1` 6, `lecture1` 6, `north00` 3, `north01` 3, `north02` 3, `north03` 3, `north10` 3, `north11` 3, `north12` 3, `north13` 3, `northeast0` 5, `south` 3, `southeast0` 8, `southeast1` 5, `southwest0` 3, `southwest1` 5, `stairs0` 1, `stairs1` 3, `towerEN` 2, `towerES` 2, `towerWN` 2, `towerWS` 2, `walk` 2
+`attic` 8, `braziers` 4, `corner0n` 4, `corner0s` 4, `corner1` 14, `foyer` 3, `hall0` 5, `hall1` 6, `lecture1` 6, `north00` 3, `north01` 3, `north02` 3, `north03` 3, `north10` 3, `north11` 3, `north12` 3, `north13` 3, `northeast0` 5, `south` 3, `southeast0` 8, `southeast1` 5, `southwest0` 3, `southwest1` 5, `stairs0` 1, `stairs1` 3, `towerEN` 2, `towerES` 2, `towerWN` 2, `towerWS` 2, `walk` 2

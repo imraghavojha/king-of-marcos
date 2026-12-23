@@ -1,9 +1,12 @@
 import { missionFor } from '../../../content/missions/campaign.ts';
 import { createSim, type Game } from '../../sim/index.ts';
+import { cutGround } from '../../shared/city-load.ts';
+import type { GroundCut } from '../../shared/city.ts';
+import { loadHeight } from '../../shared/height.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import type { InputFrame, SessionConfig, SoldierView } from '../../shared/types.ts';
 
-export type ToSolo = { type: 'start'; config: SessionConfig; ground: ArrayBuffer | null; tiles: ArrayBuffer[]; parked: ParkedFile | null } | { type: 'input'; player: number; frame: InputFrame };
+export type ToSolo = { type: 'start'; config: SessionConfig; ground: ArrayBuffer | null; tiles: ArrayBuffer[]; parked: ParkedFile | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
 
 let sim: Game | null = null;
 
@@ -21,7 +24,9 @@ function trim(view: SoldierView, transfer: ArrayBuffer[]): SoldierView {
 self.onmessage = async ({ data }: MessageEvent<ToSolo>) => {
   if (data.type === 'start') {
     const mission = await missionFor(data.config.mission, data.config.campaign);
-    sim = await createSim(data.config, { mission, ground: data.ground ?? undefined, tiles: data.tiles, parked: data.parked ?? undefined });
+    const ground = data.ground ? loadHeight(data.ground) : undefined;
+    if (ground) cutGround(ground, data.cuts);
+    sim = await createSim(data.config, { mission, ground, tiles: data.tiles, parked: data.parked ?? undefined });
     postMessage({ type: 'ready' });
     return;
   }

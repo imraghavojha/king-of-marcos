@@ -6,7 +6,7 @@ set -e
 root=$(cd "$(dirname "$0")/../../.." && pwd); here="$root/tools/characters/players"; cd "$root"
 export PLAYERS_WORK="${PLAYERS_WORK:-/tmp/players}" ARMY_CACHE="${ARMY_CACHE:-/tmp/army/cache}"
 out="$root/assets/built/characters/players"; blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"; python="${PYTHON:-python3}"
-run() { "$root/tools/heavy.sh" "$blender" -b --factory-startup --python-exit-code 1 --python "$@" 2>&1 | grep -E "rror|line [0-9]|saved|step 15|^height|No photos" || true; }
+run() { "$root/tools/heavy.sh" "$blender" -b --factory-startup --python-exit-code 1 --python "$@" 2>&1 | grep -E "rror|line [0-9]|step 15|^height|No photos" || true; }
 person() {
   # A new or changed photo is fitted first. The result stays beside the photo, which is never tracked.
   if [ -n "$(find "$root/refs/faces/$1" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.heic' \) 2>/dev/null)" ]; then

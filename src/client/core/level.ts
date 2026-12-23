@@ -1,6 +1,6 @@
 import { missionFor, type Campaign } from '../../../content/missions/campaign.ts';
-import type { CityIndex, CompiledBuilding } from '../../shared/city.ts';
-import { INDEX_PATH, loadCityTile, tilePath } from '../../shared/city-load.ts';
+import type { CityIndex, CompiledBuilding, GroundCut } from '../../shared/city.ts';
+import { cutGround, INDEX_PATH, loadCityTile, tilePath } from '../../shared/city-load.ts';
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
@@ -15,6 +15,8 @@ export interface Level {
   ground: ArrayBuffer | null;
   tiles: ArrayBuffer[];
   parked: ParkedFile | null;
+  /** Hills lowered to make room for hero interiors. */
+  cuts: GroundCut[];
   world: World;
 }
 
@@ -32,10 +34,12 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   ]);
   const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name))));
   const buildings: CompiledBuilding[] = tiles.flatMap((tile) => loadCityTile(tile).buildings);
-  const world = new World(appendStructures(buildings, mission), ground ? loadHeight(ground) : undefined, mission.ladders);
+  const field = ground ? loadHeight(ground) : undefined, cuts = index?.cuts ?? [];
+  if (field) cutGround(field, cuts);
+  const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
   undamaged.set(world, world.hp.slice());
-  return { mission, ground, tiles, parked, world };
+  return { mission, ground, tiles, parked, cuts, world };
 }
 
 /** Keeps the client's copy of the walls in step with the simulation. */

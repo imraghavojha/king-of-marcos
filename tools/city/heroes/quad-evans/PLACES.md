@@ -2,6 +2,12 @@
 
 World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
+## Occupation: set `chapel`
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Before the altar | -227.93 | -9.64 | 51.66 | candles, three banners; circuit `chapel` |
+
 ## Evans, ground floor
 
 | Place | x | y | z | Note |
@@ -33,4 +39,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`evans0` 40, `evans1` 33, `evans2` 9, `lecture` 8, `walk` 2
+`chapel` 3, `evans0` 40, `evans1` 33, `evans2` 9, `lecture` 8, `walk` 2

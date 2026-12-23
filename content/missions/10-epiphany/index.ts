@@ -63,7 +63,7 @@ export default {
     passage('Search the saloon', 'saloonBack', 38, 'Break into the taproom', [cue('saloon/jukebox'), { reward: 'ammo', at: 'saloonBack' }], [after(16, men('saloon', 'levy', 3, false)), after(28, cue('saloon/glass'))], { checkpoint: true }),
     burst('Break into the taproom', 2, 'saloon', 'Fight across the bar'),
     passage('Fight across the bar', 'taproom', 50, 'Break into the pub', [men('taproomBack', 'manAtArms', 2, false), men('taproomBack', 'surgeon'), { reward: 'heal', at: 'taproom' }], [
-      after(16, men('streetEast', 'crossbowman', 1, false)), after(32, men('streetEast', 'levy', 5, false)),
+      after(16, men('streetEast', 'crossbowman', 1, false), men('taproomBack', 'hookman')), after(32, men('streetEast', 'levy', 4, false)),
     ], { checkpoint: true }),
     burst('Break into the pub', 3, 'taproom', 'Hold the last room'),
     passage('Hold the last room', 'pub', 64, 'Let the snow settle', [{ reward: 'heal', at: 'pub' }, { reward: 'ammo', at: 'pub' }, men('streetEast', 'manAtArms', 2, false)], [

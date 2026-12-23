@@ -119,19 +119,19 @@ def roots(h, field, count, seed, least=0.12):
     return np.einsum("ij,ijk->ik", w, h.v[t[i]]), unit(np.einsum("ij,ijk->ik", w, n[t[i]])), (w * f[t[i]]).sum(1), t[i][:, 0], g
 
 
-def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, steps=3, color=(30, 26, 25), keep=None, curl=0.0, columns=(0, 8), least=0.12, clear=0.0015, press=0.7):
+def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, steps=3, color=(30, 26, 25), keep=None, curl=0.0, columns=(0, 8), least=0.12, clear=0.0015, press=0.7, stray=0.16):
     """Small cards of strands combed along `flow`. Each has its own root, so the edge of the hair breaks up instead of ending in a line."""
     P, N, F_, src, g = roots(h, field, count, seed, least); V, NN, U, F, S = [], [], [], [], []
     for i, (p, n, k) in enumerate(zip(P, N, F_)):
         if keep is not None and not keep(p):
             continue
-        d = np.asarray(flow(p, n), float); d = d - n * (d @ n); d = unit(d + 0.32 * (g.random(3) - 0.5)); L = length(p, k) * g.uniform(0.75, 1.2); w = width(p) * g.uniform(0.8, 1.25); x = p.copy(); way = [x]; dd = unit(d + n * lift)
+        d = np.asarray(flow(p, n), float); d = d - n * (d @ n); d = unit(d + stray * (g.random(3) - 0.5) * 2); L = length(p, k) * g.uniform(0.75, 1.2); w = width(p) * g.uniform(0.8, 1.25); x = p.copy(); way = [x]; up = lift(p) if callable(lift) else lift; dd = unit(d + n * up)
         for s in range(steps):
             t = (s + 1) / steps; x = x + dd * L / steps; hit, hn, _, dist = h.bvh.find_nearest(Vector(x)); hit, hn = np.array(hit), np.array(hn); out = (x - hit) @ hn; low = clear + 0.0028 * t * g.random()
             if out < low and dist < 0.05:
                 x = hit + hn * low
-            way.append(x); dd = unit(dd - hn * lift * press * t + np.array([0, -gravity * t, 0]) + np.cross(d, hn) * curl * (g.random() - 0.5)); 
-        way = np.array(way); T = unit(np.gradient(way, axis=0)); col = g.integers(*columns); j = len(V); a = (col + 0.03) / 8, (col + 0.97) / 8; tilt = g.normal(0, 0.45)
+            way.append(x); dd = unit(dd - hn * up * press * t + np.array([0, -gravity * t, 0]) + np.cross(d, hn) * curl * (g.random() - 0.5)); 
+        way = np.array(way); T = unit(np.gradient(way, axis=0)); col = g.integers(*columns); j = len(V); a = (col + 0.03) / 8, (col + 0.97) / 8; tilt = g.normal(0, 0.24)
         if g.random() < 0.5:
             a = a[::-1]
         for s in range(steps + 1):
@@ -156,17 +156,17 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False):
         if style == "wave":
             d = d + np.array([-0.05 * np.sign(p[0] + 0.02), 0.01, -0.03]) * front(p) * (1 - side(p))
         return d
-    length = lambda p, k: lerp(top, 0.013, side(p)) * lerp(1, 0.55, smooth(1.64, 1.585, p[1])); width = lambda p: lerp(0.015, 0.009, side(p)); field = lambda v: scalp_mask(v) * 0.92 + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))) + 0.0
+    length = lambda p, k: lerp(top, 0.020, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])); width = lambda p: lerp(0.017, 0.012, side(p)); length = (lambda p, k: 0.012 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; field = lambda v: scalp_mask(v) * 0.92 + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))) + 0.0
     keep = None
     if hat and getattr(h, "rim", None) is not None:
         rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.012
-    lift = {"crop": 0.45, "wave": 0.75, "swept": 0.7}[style]; parts = [locks(h, field, int(count * (2.2 if hat else 1)), seed, flow, length, width, lift=0.22 if hat else lift, gravity=0.25, color=color, keep=keep, curl=0.9 if style == "wave" else 0.25, columns=(0, 6)), locks(h, field, int(count * (0.9 if hat else 0.45)), seed + 1, flow, lambda p, k: length(p, k) * 0.7, width, lift=0.1, gravity=0.3, steps=2, color=tuple(int(c * 0.8) for c in color), keep=keep, columns=(0, 6))]
+    high = {"crop": 0.26, "wave": 0.42, "swept": 0.34}[style]; lift = lambda p: lerp(high, 0.10, side(p)) * (0.25 if hat else 1); parts = [locks(h, field, int(count * (2.2 if hat else 1)), seed, flow, length, width, lift=lift, press=1.3, gravity=0.30, color=color, keep=keep, curl=0.9 if style == "wave" else 0.12, columns=(0, 6)), locks(h, field, int(count * (0.9 if hat else 0.45)), seed + 1, flow, lambda p, k: length(p, k) * 0.7, width, lift=0.05, gravity=0.3, steps=2, color=tuple(int(c * 0.8) for c in color), keep=keep, columns=(0, 6))]
     # Loose ends along the neck and in front of the ears.
-    edge = lambda v: np.exp(-((scalp_mask(v) - 0.35) / 0.28) ** 2) * smooth(-0.085, -0.06, v[:, 2]); parts.append(locks(h, edge, int(count * 0.35), seed + 2, flow, lambda p, k: 0.008, lambda p: 0.008, lift=0.25, gravity=0.35, steps=2, color=color, keep=keep, columns=(6, 8), least=0.25)); return parts
+    edge = lambda v: np.exp(-((scalp_mask(v) - 0.35) / 0.28) ** 2) * smooth(-0.085, -0.06, v[:, 2]); parts.append(locks(h, edge, int(count * 0.35), seed + 2, flow, lambda p, k: 0.008, lambda p: 0.008, lift=0.12, gravity=0.35, steps=2, color=color, keep=keep, columns=(6, 8), least=0.25)); return parts
 
 
-def beard(h, color, count=900, length=0.007, seed=9):
-    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.25]); c = locks(h, lambda v: beard_mask(v) ** 1.5, count, seed, flow, lambda p, k: length * (0.6 + 0.6 * k), lambda p: 0.008, lift=0.55, gravity=0.1, steps=2, color=color, columns=(6, 8), least=0.2, clear=0.0006); return h.ride(c)
+def beard(h, color, count=1500, length=0.0055, seed=9):
+    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.25]); c = locks(h, lambda v: beard_mask(v) ** 1.5, count, seed, flow, lambda p, k: length * (0.6 + 0.6 * k), lambda p: 0.0058, lift=0.4, gravity=0.1, steps=1, color=color, columns=(6, 8), least=0.15, clear=0.0004, stray=0.25); return h.ride(c)
 
 
 def far_hair(c):
@@ -178,9 +178,9 @@ def head_rigid(c):
     c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["head"]] = 1; return c
 
 
-def cap(h, color=(34, 46, 80), layer="denim", tilt=7):
+def cap(h, color=(34, 42, 66), layer="indigo", tilt=7):
     """A soft washed baseball cap with a curved peak."""
-    seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 63, 71, 78, 84]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.25) for c in color)
+    seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 63, 71, 78, 84]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.15 + 6) for c in color)
 
     def off(t, q):
         front = max(0, np.cos(q)) ** 1.5; seam = (q * 6 / (2 * np.pi)) % 1; seam = min(seam, 1 - seam); slump = 0.0018 * np.sin(q * 5 + t * 6) * np.sin(t * 5 + 1) * np.sin(t)

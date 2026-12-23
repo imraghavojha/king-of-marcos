@@ -67,7 +67,7 @@ def disc(m, x, y, z, r, material, n=20, inner=0.0):
 
 def paving():
     # Low, wide middle of the Quad, under the big oaks.
-    walk(-80, 62.4, -14.0, -2.2, z1=0.84); walk(-100.2, -80, -25.5, -6.5, lanes=5, bands=0)
+    walk(-80, 10.0, -15.4, -3.2); walk(10.0, 62.4, -12.8, -3.0, z0=top(10.0, -15.4, -3.2), z1=0.84); walk(-100.2, -80, -25.5, -6.5, lanes=5, bands=0)
     # LBJ circle: a flight up from the west, a level plaza, then twin flights either side of a stepped planter.
     P = 1.62
     s.steps((62.4, -8.6, 0.84), (64.2, -8.6, P), 10.8, 5, "concrete#b7ab95@0.55", "concrete#a89c88@0.6")
@@ -107,7 +107,7 @@ def statues():
         def draw(m, w, d, hh, r=r): m.lathe([(r, -hh / 2 - 0.1), (r, hh / 2 - 0.05), (r - 0.05, hh / 2)], (0, 0, 0), "stucco#d6cdb8@0.55", n); m.face([((r - 0.05) * math.cos(2 * math.pi * k / n), (r - 0.05) * math.sin(2 * math.pi * k / n), hh / 2) for k in range(n)], "stucco#d6cdb8@0.55", (0, 0, 1))
         oct_ = [v for k in range(8) for v in (r * math.cos(math.pi / 4 * k + math.pi / 8), r * math.sin(math.pi / 4 * k + math.pi / 8))]
         p = kit.panel(f"stallions.base{i}", "floor", "limestone", (x, y, z0 + h / 2), 0.5, 0, (2 * r * 0.924, 2 * r * 0.924, h), 0, outline=[max(-r * 0.924, min(r * 0.924, v)) for v in oct_]); draw(p.mesh(), 0, 0, h)
-    zt = z + 1.16; p = kit.panel("stallions", "column", "steelColumn", (x, y, zt + 1.3), 0.5, 0, (3.4, 2.6, 1.5), 0, supports="stallions.base2"); stallions(p.mesh((x, y, 0)), zt)
+    zt = z + 1.16; p = kit.panel("stallions", "column", "steelColumn", (x, y, zt + 1.3), 1.25, 0, (3.4, 2.6, 1.5), 0, supports="stallions.base2"); stallions(p.mesh((x, y, 0)), zt)
     kit.place("Statues", "Fighting Stallions", (x + 4.6, y, z), "stand 4.6 east of the middle; the base has three steps"); kit.light((x + 3.5, y + 3.5, z + 0.5), "#ffdcae", 500, 11, "statues")
     x, y = L(-140.5, 6.6); P = 1.62  # the student, with an invented face
     s.block(x - 0.62, y - 0.55, x + 0.62, y + 0.55, P, P + 1.05, "granite#7a4438@0.25", build="limestone"); p = kit.panel("student", "column", "steelColumn", (x, y, P + 2.0), math.pi, 0, (0.5, 1.9, 0.4), 0, supports=f"block.{s.count}")
@@ -125,10 +125,11 @@ def statues():
 def furniture():
     at = lambda px, py: L(-258.6 + (px - 447) / 11.17, 8.7 + (py - 745) / 11.17)
     for px, py in ((343, 801), (438, 789), (583, 788), (756, 804), (843, 795), (1105, 770), (1210, 752), (1122, 807), (1187, 797), (1347, 733), (1404, 775), (1463, 767), (1500, 761), (1482, 721), (1543, 712)):
-        x, y = at(px, py); s.bench(x, y, top(x, y - 0.4, y + 0.4) - 0.03, math.pi if y < -8 else 0.0)
-    for px, py in ((378, 797), (406, 793), (632, 779), (724, 808), (787, 799), (814, 797), (1136, 766), (1155, 802), (1433, 770), (1513, 714), (1571, 703)): x, y = at(px, py); s.bin(x, y, top(x, y, y) - 0.03)
+        x, y = at(px, py); lo, hi = (-15.4, -3.2) if x < 10 else (-12.8, -3.0); y = hi - 0.6 if y > -8 else lo + 0.6; s.bench(x, y, top(x, y - 0.4, y + 0.4) - 0.03, math.pi if y < -8 else 0.0)
+    for px, py in ((378, 797), (406, 793), (632, 779), (724, 808), (787, 799), (814, 797), (1136, 766), (1155, 802), (1433, 770), (1513, 714), (1571, 703)): x, y = at(px, py); lo, hi = (-15.4, -3.2) if x < 10 else (-12.8, -3.0); y = hi - 0.6 if y > -8 else lo + 0.6; s.bin(x, y, top(x, y, y) - 0.03)
     for i in range(6): x = -4.5 + i * 2.6; s.bollard(x, 2.0, H(x, 2.0))
-    for x, y in ((-57, -15.2), (-37, -1.0), (-17, -15.2), (18, -1.0), (38, -15.2), (56, -1.0), (90, -1.4), (104, -14.6), (122, -2.8), (138, -13.6)): s.lamp(x, y, H(x, y), 2 if x > 50 else 1, 2 if (x + 57) % 3 else 1, circuit="walk")
+    # The terrain already lights the walk in pairs; these fill the student circle and the west flights.
+    for x, y in ((57.6, -1.7), (90, -1.4), (104, -14.6), (-97, -17.2), (-108.2, -17.6)): s.lamp(x, y, H(x, y), 2 if x > 50 else 1, 2, circuit="walk")
     # Brick planter before the History building, iron rails along the beds.
     x, y = L(-237, 13.0); r = 2.1; z = H(x, y); s.wall([(x + r * math.cos(math.pi / 3 * k), y + r * math.sin(math.pi / 3 * k)) for k in range(7)], z - 0.6, z + 0.62, 0.3, BRICKWALL, CAPSTONE, build="brick", step=3); s.pad(x - 1.4, y - 1.5, x + 1.4, y + 1.5, z + 0.42, 0.9, MULCH, MULCH)
     for (x0, y0), (x1, y1) in (((-14.5, 0.2), (-3.0, 0.2)), ((-12.0, -15.8), (-30.0, -15.8)), ((12, -16.0), (26.0, -16.0))):

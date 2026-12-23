@@ -2,7 +2,7 @@
 
 Import `SOCKETS[weapon]` from `./sockets.ts`. All positions are Three local metres, +Y up, -Z aim, +X shooter's right. The weapon origin is the right palm **grip centre**, not the wrist. Align that point to the right hand and solve left palm IK to `left` (null on one-handed props). `muzzle`, `sight`, `port`, `magazine` are also local triples. The stock extends about 0.32 m back toward the shoulder. `sockets.json` is the Blender source of truth (forward length, bore height, support reach, support height).
 
-Combat draws the gun. For precise player poses register a Three Object3D named `weaponMount:<playerId>` in the scene at the grip with -Z pointing downrange. Combat follows it, or falls back to player pose. The active model is named `weapon:<playerId>`. Its child sockets `right`, `left`, `muzzle`, `port`, `magazine`, `sight` reflect mechanical movement.
+Combat draws the gun. For precise player poses register a Three Object3D named `weaponMount:<playerId>` in the scene at the grip with -Z pointing downrange. Combat follows it, or falls back to player pose. Guns are hidden in vehicles unless the mount has `userData.armed` set, which the characters module does for a passenger who is shooting. The active model is named `weapon:<playerId>`. Its child sockets `right`, `left`, `muzzle`, `port`, `magazine`, `sight` reflect mechanical movement.
 
 ## Hooks
 

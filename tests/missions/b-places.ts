@@ -5,6 +5,7 @@ import { CAMPAIGN } from '../../content/missions/index.ts';
 import type { Area } from '../../src/sim/mission.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
+import { PARKED_PATH, type ParkedFile } from '../../src/shared/parked.ts';
 import { INDEX_PATH, loadCityTile, tilePath, tilesNear } from '../../src/shared/city-load.ts';
 import { World } from '../../src/sim/world.ts';
 
@@ -22,6 +23,8 @@ export function city(points: Vec3[], radius = 120) {
     return [];
   });
 }
+/** Every parked car, as the game loads them. */
+export const parked = () => JSON.parse(readFileSync('assets/built/' + PARKED_PATH, 'utf8')) as ParkedFile;
 export const ground = () => loadHeight(bytes(GROUND_PATH));
 
 if (process.argv[1]?.endsWith('b-places.ts')) {

@@ -101,7 +101,7 @@ def detail():
         q = np.minimum(np.abs(xx - a), N - np.abs(xx - a)) ** 2 + np.minimum(np.abs(yy - b), N - np.abs(yy - b)) ** 2; second = np.where(q < from_, from_, np.minimum(second, q)); from_ = np.minimum(from_, q)
     cell = np.clip((np.sqrt(second) - np.sqrt(from_)) / 6, 0, 1); L[13] = tile(cell + 0.15 * noise(N, 4), 0.9, 0.5 + 0.16 * noise(N, 5) * (0.5 + 0.5 * cell))
     # Scanned cloth replaces the drawn weaves wherever there is a good scan. Poly Haven, CC0.
-    for i, name, contrast, relief_ in ((0, "denmin_fabric_02", 1.0, 1.0), (18, "denim_fabric_03", 1.6, 1.2), (1, "terlenka", 2.0, 1.6), (2, "jogging_melange", 0.55, 1.0), (4, "stretch_poplin", 1.6, 1.0), (5, "brown_leather", 0.8, 1.2), (10, "ribbed_corduroy", 1.6, 1.8), (12, "polar_fleece", 1.5, 1.4), (3, "bi_stretch", 1.0, 0.9)):
+    for i, name, contrast, relief_ in ((0, "denmin_fabric_02", 1.7, 1.2), (18, "denim_fabric_03", 2.4, 1.4), (1, "terlenka", 2.0, 1.6), (2, "jogging_melange", 0.55, 1.0), (4, "stretch_poplin", 1.6, 1.0), (5, "brown_leather", 0.8, 1.2), (10, "ribbed_corduroy", 1.6, 1.8), (12, "polar_fleece", 1.5, 1.4), (3, "bi_stretch", 1.0, 0.9)):
         L[i] = scan(name, contrast, relief_)
     Image.fromarray((np.clip(np.concatenate(L), 0, 1) * 255).round().astype("u1")).save(SHIP / "detail.webp", quality=92, method=6)
 

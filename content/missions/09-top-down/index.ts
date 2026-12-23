@@ -23,9 +23,11 @@ export default {
   objectives: ([
     // The parapets are too high to see over. The first stone takes the corner, and the gap shows who threw it.
     passage('Cross the roof', 'gap', 34, 'Get off the roof', [cue('roof/flags')], [after(2, cue('stone/loose')), ...strike(5, 0), after(21, lines.see), after(26, cue('stone/loose'))]),
-    passage('Get off the roof', 'banquet', 26, 'Cross the banquet hall', [men('roofB', 'climber', 2, false), { reward: 'heal', at: 'roofA' }], [after(6, lines.stairs), ...strike(9, 1)], { checkpoint: true }),
+    passage('Get off the roof', 'eleven', 26, 'Cross the banquet hall', [{ target: 'roofB' }, men('roofB', 'climber', 2, false), { reward: 'heal', at: 'roofA' }], [
+      { enter: 'roofB', actions: [{ target: 'banquet' }] }, after(6, lines.stairs), ...strike(9, 1), { enter: 'ten', actions: [{ goto: 'Clear the tenth floor' }] },
+    ], { checkpoint: true, readyEarly: undefined }),
     passage('Cross the banquet hall', 'conference', 46, 'Go down one floor', [cue('banquet/set'), men('viewing', 'climber', 2, false), { reward: 'ammo', at: 'conference' }], [
-      after(12, men('viewing', 'hookman', 1, false)), after(26, cue('stone/hit'), men('banquet', 'manAtArms', 2, false)),
+      after(12, men('viewing', 'hookman', 1, false)), after(26, cue('stone/hit'), men('banquet', 'manAtArms', 2, false)), { enter: 'ten', actions: [{ goto: 'Clear the tenth floor' }] }, after(66, { goto: 'Go down one floor' }),
     ]),
     { id: 'Go down one floor', kind: 'reach', area: 'ten', finish: [cue('ten/lamps')], next: 'Clear the tenth floor' },
     passage('Clear the tenth floor', 'tenWest', 40, 'Find who is knocking', [men('tenWest', 'climber', 2, false), men('tenEast', 'levy', 3, false), { reward: 'heal', at: 'ten' }], [after(18, men('tenEast', 'spearman', 2, false)), after(30, cue('nine/knock'))], { checkpoint: true }),

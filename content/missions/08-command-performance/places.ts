@@ -18,7 +18,7 @@ export const areas = {
   gantryWest: mark([133.557, -35.29, 259.779]),
   catwalkWest: mark([138.505, -29.39, 259.057]),
   /** South end of the west gallery, clear of the curtain. The whole stage and the seats are in view. */
-  balcony: mark([139.6, -29.39, 262.2], 1),
+  balcony: mark([139.6, -29.39, 262.2], 1.8),
   gantryEast: mark([159.285, -35.29, 256.023]),
   catwalkEast: mark([154.337, -29.39, 256.745]),
   booth: mark([148.444, -29.39, 271.754]),

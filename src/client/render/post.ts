@@ -23,7 +23,7 @@ export class Post {
   private readonly focused: THREE.RenderTarget; private readonly focusPass: Pass; private readonly focusIn: Node;
   private readonly downs: THREE.RenderTarget[] = []; private readonly ups: THREE.RenderTarget[] = [];
   private readonly downPasses: Pass[] = []; private readonly upPasses: Pass[] = []; private readonly bloomIn: Node;
-  private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0;
+  private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0; private era = 0;
   /** What the camera saw a few frames ago: average brightness in nits, and whether the sky is right above it. */
   measured: { nits: number; open: number; id: number } | null = null;
   private readonly carry = own(1); private lastExposure = 0;
@@ -222,13 +222,15 @@ export class Post {
     look.bloom.value = grade.bloom; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
   /** Forget the past after a cut. */
-  reset(): void { this.ready = false; this.measured = null; }
+  reset(): void { this.ready = false; this.measured = null; this.count = 0; this.era++; }
 
   private async read(): Promise<void> {
     this.reading = true;
+    const era = this.era;
     try {
       const { data } = await readRows<Uint16Array>(this.gpu, this.meterTarget), [level, exposure, open] = [0, 1, 2].map((i) => THREE.DataUtils.fromHalfFloat(data[i]));
-      if (Number.isFinite(level) && Number.isFinite(exposure)) this.measured = { nits: 2 ** (level - exposure), open, id: ++this.count };
+      // A reading from before a cut says nothing about what comes after it.
+      if (era === this.era && Number.isFinite(level) && Number.isFinite(exposure)) this.measured = { nits: 2 ** (level - exposure), open, id: ++this.count };
     } finally { this.reading = false; }
   }
 

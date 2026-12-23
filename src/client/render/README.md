@@ -133,7 +133,7 @@ render.lights.add({ position, color, candela, radius, flicker: 0.4 });  // fire
 - Hundreds are fine. The cost is how many overlap one pixel, so keep `radius` honest: the distance where you stop noticing the light. Aim for at most 8 overlapping.
 - Local lights cast no shadows. Put a lamp near the ceiling of its own room and keep the radius inside the walls, or set `room: box` (a `THREE.Box3`) and it will not leak out of it.
 - `three.js` `PointLight` and `SpotLight` objects in the scene are picked up automatically with their intensity as candela and `distance` as radius. `DirectionalLight`, `HemisphereLight` and `AmbientLight` are ignored.
-- Stadium floodlights: `render.lights.floodlight({ position, target, candela, angle })`. These reach far, light the haze, and one bank may cast shadows.
+- Stadium floodlights: `render.lights.floodlight({ position, target, candela, angle })`. These reach far and light the haze. Like other local lights they cast no shadows yet.
 
 ## Decals
 
@@ -143,7 +143,7 @@ render.decals.add({ kind: 'blood', position, normal, size: 0.8, seed, amount: 0.
 render.decals.removeOwner(panelKey);   // when that wall breaks
 ```
 
-Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting and the wetness, and never land on people. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
+Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting, and never land on people. They do not get wet or snowed on yet. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
 
 ## Particles
 

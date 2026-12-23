@@ -38,10 +38,10 @@ export default {
     passage('Look at the dam', 'westLawn', 38, 'Pull the first pin', [cue('bed/drum'), { reward: 'ammo', at: 'westLawn' }], [after(6, lines.dam), after(20, cue('bed/tubes')), after(30, cue('dam/leak'))], { checkpoint: true }),
     {
       id: 'Pull the first pin', kind: 'script', area: 'crib1',
-      start: [enable('dam/1'), { group: 'crew', pose: 'join' }, men('courts', 'sapper', 2), men('stage', 'crossbowman', 1, false)],
+      start: [enable('dam/1'), { group: 'crew', pose: 'join' }, men('courts', 'sapper', 2), men('stage', 'hookman', 1, false)],
       triggers: [{ used: 'dam/1', actions: [{ goto: 'Hold the west bank' }] }],
     },
-    passage('Hold the west bank', 'westSteps', 66, 'Walk the riverbed', [{ reward: 'heal', at: 'westSteps' }, { reward: 'ammo', at: 'westSteps' }, men('bank', 'longbowman', 2, false), men('stage', 'crossbowman', 1, false), men('westLawn', 'levy', 3, false)], [
+    passage('Hold the west bank', 'westSteps', 66, 'Walk the riverbed', [{ reward: 'heal', at: 'westSteps' }, { reward: 'ammo', at: 'westSteps' }, men('bank', 'longbowman', 1, false), men('westLawn', 'levy', 3, false)], [
       after(14, men('courts', 'firePot', 2)), after(28, men('tables', 'manAtArms', 2, false), men('tables', 'siphoneer'), { reward: 'heal', at: 'westSteps' }), after(46, men('westLawn', 'penitent', 4, false)),
     ], { checkpoint: true }),
     passage('Walk the riverbed', 'plate', 44, 'Pull the middle pin', [cue('bed/phone'), { reward: 'heal', at: 'plate' }, { reward: 'ammo', at: 'plate' }], [after(14, cue('bed/fish')), after(32, cue('dam/groan'))]),
@@ -67,7 +67,7 @@ export default {
     passage('Throw him a line', 'eastSteps', 40, 'Finish the bridgehead', [
       { flood: { frontZ: 270, drawdown: 0, crest: 0 } }, lines.rope, cue('wave/after'), { reward: 'ammo', at: 'eastSteps' }, { reward: 'heal', at: 'eastSteps' }, { person: 'swimmer', kind: 'wounded', at: 'eastSteps', hideAt: 'bank' },
     ], [after(16, cue('rope/caught')), after(28, { person: 'swimmer', mode: 'hide' }, cue('rope/bank'))], { checkpoint: true }),
-    passage('Finish the bridgehead', 'bank', 70, 'Walk back up', [{ reward: 'heal', at: 'bank' }, { reward: 'ammo', at: 'bank' }, men('stage', 'manAtArms', 3, false), men('stage', 'priest')], [
+    passage('Finish the bridgehead', 'bank', 70, 'Walk to the water', [{ reward: 'heal', at: 'bank' }, { reward: 'ammo', at: 'bank' }, men('stage', 'manAtArms', 3, false), men('stage', 'priest')], [
       after(14, men('lawn', 'pavise', 2, false), men('lawn', 'crossbowman')), after(32, men('lawn', 'knight', 2)), after(46, men('lawn', 'levy', 7, false)),
     ]),
     // It ends at the water, not at a door. The men left on the far bank have stopped fighting too.

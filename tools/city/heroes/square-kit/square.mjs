@@ -21,11 +21,17 @@ const NITS = { globe: 5200, acorn: 7000, bulb: 9000, tube: 7500, panel: 4200, fl
 const alive = (circuit, power) => circuit === 'fire' || (typeof power === 'object' ? power[circuit] ?? true : power);
 
 /** Shop glass: nearly clear face on, a mirror of the street at a slant. */
+const lamplit = tsl.uniform(1);
 function glass() {
   const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, roughness: .04, metalness: 0, color: 0x0a1110 });
   const slant = tsl.normalView.dot(tsl.positionViewDirection).abs().oneMinus();
-  m.opacityNode = slant.pow(4).mul(.72).add(.13); return m;
+  // Beyond the reach of the lamps that are switched on, the pane shows the light of its shop by itself.
+  const away = tsl.smoothstep(20, 30, tsl.positionWorld.sub(tsl.cameraPosition).length());
+  m.opacityNode = tsl.mix(slant.pow(4).mul(.72).add(.13), .9, away); m.emissiveNode = nits(0xffc887, 95).mul(away).mul(lamplit); return m;
 }
+
+/** The renderer's light grid is finite, so only the lamps that matter from here are lit: nearest first, this many of each kind. */
+const MOST = { shops: [14, 26], courthouse: [12, 30], street: [12, 75], string: [6, 30], fire: [6, 60] };
 
 export async function mountSquare(ctx, index, { power = true, occupied = true, slugs = SLUGS } = {}) {
   const zero = new T.Matrix4().makeScale(0, 0, 0), place = new T.Object3D();
@@ -38,7 +44,7 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     if (unit.panes) unit.panes.instanceMatrix.needsUpdate = true;
   }
   const root = new T.Group(), units = []; root.name = 'square lights'; ctx.scene.add(root);
-  let now = power, army = occupied;
+  let now = power, army = occupied, wait = 0;
   for (const slug of slugs) {
     const id = heroId(index, slug), info = infos[`../${slug}/hero.json`], list = lists[`../${slug}/fixtures.json`];
     if (id < 0 || !list) continue;
@@ -47,7 +53,7 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     const c = Math.cos(info.yaw), s = Math.sin(info.yaw), unit = { id, slug, info, bins, c, s, shown: '', broken: new Set(), lamps: [], groups: new Map(), wires: null };
     const byShape = new Map(), at = new T.Object3D();
     for (const l of list.lights) {
-      unit.lamps.push({ l, light: render.lights.add({ ...l, candela: 0 }) });
+      unit.lamps.push({ l, now: 0, want: 0, light: render.lights.add({ ...l, radius: l.circuit === 'shops' || l.circuit === 'courthouse' ? Math.min(l.radius, 6.4) : l.radius, candela: 0 }) });
       if (!shapes[l.shape]) continue;
       const key = `${l.shape}|${l.circuit}|${l.size}|${l.color}`; if (!byShape.has(key)) byShape.set(key, []);
       byShape.get(key).push(l);
@@ -55,7 +61,7 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     for (const line of list.bulbs) {
       const key = `bulb|${line.circuit}|0.028|${0xffc27a}`; if (!byShape.has(key)) byShape.set(key, []);
       for (const p of line.points) byShape.get(key).push({ position: p });
-      for (let i = 4; i < line.points.length; i += 9) unit.lamps.push({ l: { circuit: line.circuit, candela: 55 }, light: render.lights.add({ position: line.points[i], color: 0xffc27a, candela: 0, radius: 5.5 }) });
+      for (let i = 4; i < line.points.length; i += 9) unit.lamps.push({ l: { circuit: line.circuit, candela: 55, position: line.points[i] }, now: 0, want: 0, light: render.lights.add({ position: line.points[i], color: 0xffc27a, candela: 0, radius: 5.5 }) });
     }
     for (const [key, items] of byShape) {
       const [shape, circuit, size, color] = key.split('|'), mat = new T.MeshStandardNodeMaterial({ roughness: .5 });
@@ -89,10 +95,26 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
   }
   function light(unit) {
     setPanes(unit);
-    for (const { l, light } of unit.lamps) light.set({ candela: alive(l.circuit, now) && !(l.panel >= 0 && unit.broken.has(l.panel)) && !(l.circuit === 'fire' && !army) ? l.candela : 0 });
+    for (const lamp of unit.lamps) { const { l } = lamp; lamp.can = alive(l.circuit, now) && !(l.panel >= 0 && unit.broken.has(l.panel)) && !(l.circuit === 'fire' && !army); }
+    wait = 0;
     for (const g of unit.groups.values()) {
       g.mesh.material = alive(g.circuit, now) ? g.mat : g.dark; g.mesh.visible = g.circuit !== 'fire' || army;
       g.items.forEach((l, i) => { if (l.panel >= 0 && unit.broken.has(l.panel)) g.mesh.setMatrixAt(i, zero); }); g.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  function choose(eye) {
+    const kinds = {};
+    for (const u of units) for (const lamp of u.lamps) {
+      lamp.want = 0; if (!lamp.can) continue;
+      const p = lamp.l.position, up = (p[1] - eye.y) * 2.2;            // the floor above matters less than the next room
+      lamp.far = Math.hypot(p[0] - eye.x, up, p[2] - eye.z); (kinds[lamp.l.circuit] ??= []).push(lamp);
+    }
+    for (const [kind, lamps] of Object.entries(kinds)) { const [most, reach] = MOST[kind] ?? MOST.shops; lamps.filter((q) => q.far < reach).sort((a, b) => a.far - b.far).slice(0, most).forEach((q) => { q.want = q.l.candela; }); }
+  }
+  function burn(dt) {
+    for (const u of units) for (const lamp of u.lamps) {
+      if (lamp.now === lamp.want) continue;
+      const step = lamp.l.candela * dt * 3.5; lamp.now = !lamp.can ? 0 : Math.abs(lamp.want - lamp.now) <= step ? lamp.want : lamp.now + Math.sign(lamp.want - lamp.now) * step; lamp.light.set({ candela: lamp.now });
     }
   }
   /** A probe box is square to the world and would dim the street, so it is only in use while the camera is inside that block. */
@@ -111,12 +133,12 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     }
   }
   const all = () => units.forEach(light);
-  all();
+  lamplit.value = alive('shops', now) ? 1 : 0; all();
   return {
     /** true, false, or per circuit: { shops, courthouse, street, string }. Fires have their own fuel. */
-    power(on) { now = on; all(); },
+    power(on) { now = on; lamplit.value = alive('shops', on) ? 1 : 0; all(); },
     occupied(on) { army = on; all(); },
-    update() { rooms(ctx.camera.position); },
+    update(dt = 1 / 60) { const eye = ctx.camera.position; rooms(eye); if ((wait -= dt) <= 0) { wait = .2; choose(eye); } burn(dt); },
     events(events) {
       for (const e of events) {
         const u = units.find((q) => q.id === e.building); if (!u || (e.type !== 'panelBreak' && e.type !== 'collapse')) continue;

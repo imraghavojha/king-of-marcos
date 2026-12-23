@@ -20,4 +20,7 @@ if "--shell" not in sys.argv:
 
     rooms.rooms(kit, fronts)
     terrace.terrace(kit)
+    import occupation  # noqa: E402
+
+    occupation.occupation(kit, fronts)
 kit.write()

@@ -1,5 +1,5 @@
 import { BUILDS, CITY_VERSION, PANEL_KINDS, type CompiledBuilding } from '../../../src/shared/city.ts';
-import { BUILDING_WORDS, HEADER_WORDS, PANEL_BYTES, TILE_MAGIC } from '../../../src/shared/city-load.ts';
+import { BUILDING_WORDS, HEADER_WORDS, FURNITURE_WORDS, PANEL_BYTES, TILE_MAGIC } from '../../../src/shared/city-load.ts';
 import { SURFACES } from '../../../src/shared/constants.ts';
 
 /** About a millimetre. Rounded floats zip to half the size, and the loader needs no change. */
@@ -49,7 +49,9 @@ export function packTile(buildings: CompiledBuilding[], extra: Uint8Array = new 
   const floatsAt = supportsAt + align(supports.length * 2);
   const namesAt = floatsAt + floats.length * 4;
   const extraAt = align(namesAt + names.reduce((n, x) => n + x.length, 0));
-  const total = align(extraAt + extra.length);
+  const furnitureAt = align(extraAt + extra.length);
+  const count = buildings.reduce((sum,b) => sum + b.panels.reduce((n,p) => n + (p.furniture?.length ?? 0) + Number(!!p.furnishing),0),0);
+  const total = furnitureAt + count * FURNITURE_WORDS * 4;
 
   const data = new ArrayBuffer(total);
   const u8 = new Uint8Array(data), u16 = new Uint16Array(data), u32 = new Uint32Array(data), f32 = new Float32Array(data);
@@ -57,6 +59,8 @@ export function packTile(buildings: CompiledBuilding[], extra: Uint8Array = new 
   new Uint16Array(data, supportsAt, supports.length).set(supports);
   new Float32Array(data, floatsAt, floats.length).set(floats);
   u8.set(extra, extraAt);
+  if (count) u32.set([furnitureAt,count],9);
+  let fixture = furnitureAt / 4;
 
   let panel = 0, nameAt = namesAt;
   buildings.forEach((b, i) => {
@@ -73,6 +77,16 @@ export function packTile(buildings: CompiledBuilding[], extra: Uint8Array = new 
       u16.set([Math.min(Math.round(p.health), 65535), Math.min(Math.round(p.mass), 65535)], (at >> 1) + 18);
       u8.set([Math.round(p.need * 255), p.supports.length, p.outline?.length ?? 0, p.opening ? 1 : 0], at + 40);
       u32.set(starts[panel], word + 11);
+      if (p.furnishing) {
+        u32.set([panel, 256],fixture);
+        fixture += FURNITURE_WORDS;
+      }
+      for (const box of p.furniture ?? []) {
+        if (!SURFACES.includes(box.surface) || ![...box.center,...box.half,box.yaw].every(Number.isFinite) || box.half.some(n=>n<=0)) throw Error('Invalid furniture hull');
+        u32.set([panel,SURFACES.indexOf(box.surface)],fixture);
+        f32.set([...box.center.map(round),...box.half.map(round),box.yaw],fixture+2);
+        fixture += FURNITURE_WORDS;
+      }
       panel++;
     }
   });

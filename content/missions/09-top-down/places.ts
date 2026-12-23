@@ -17,6 +17,8 @@ export const areas = {
   plantWest: mark([135.399, 8.15, 60.436]),
   /** Back from the pond corner. Once it falls, the gap looks down on two engines and the ranks. */
   gap: mark([153.5, 8.15, 68.5], 2.4),
+  /** Anywhere on the eleventh floor. The corner can cut the hall off from the stairs. */
+  eleven: mark(crossover(11), 18),
   banquet: mark([140.317, 3.59, 66.888], 4),
   conference: mark([153.638, 3.59, 53.775], 3),
   viewing: mark([131.08, 3.59, 61.983], 3),

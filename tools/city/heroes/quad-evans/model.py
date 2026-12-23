@@ -107,6 +107,23 @@ for k in (1, 2):
     for x in range(-54, 18, 8): b.lamp(x, 0.2, t, 1.2, 0.6, f"evans{k}", 1000, 8)
     if k == 1:
         for i, (x0, x1) in enumerate(((-38.3, -28.7), (-18.2, -8.2), (-7.8, 1.2))): b.classroom(f"e20{i}", x0, -23.0, x1, -1.4, z, 1, "y-", rows=6, wide=6, circuit="evans1", ceiling=t)
+# The army's chapel on the stage of the lecture hall: set `chapel`.
+from heraldry import banner  # noqa: E402
+
+z = L[0] + 0.9; CH = "chapel"; WAX, LINEN, GILT = "paint#efe4c8@0.1", "canvas#e6dfcd@0.2", "paint#c9a24a@0.2"
+p = kit.panel("altar", "parapet", "limestone", (49.6, 1.4, z + 0.52), math.pi / 2, 0, (2.8, 1.04, 0.95), 1, set=CH, supports="stage"); m = p.mesh((49.6, 1.4, z)); m.box((-1.4, -0.47, 0), (1.4, 0.47, 0.98), "planks#5a3a24@0.3", "z-"); m.box((-1.45, -0.52, 0.98), (1.45, 0.52, 1.04), LINEN); m.box((-0.75, 0.52, 0.2), (0.75, 0.55, 1.0), "canvas#6f1a24@0.25", "y-"); m.box((-0.32, -0.2, 1.04), (0.32, 0.2, 1.36), GILT); m.box((-0.36, -0.24, 1.36), (0.36, 0.24, 1.42), GILT)
+for i in range(9): u = -1.25 + i * 0.3125; h_ = 0.16 + (i * 7 % 4) * 0.06; m.lathe([(0.03, 1.04), (0.028, 1.04 + h_), (0.0, 1.06 + h_)], (u, 0.36 if i % 2 else -0.36, 0), WAX, 6); m.lathe([(0.0, 1.05 + h_), (0.014, 1.08 + h_), (0.0, 1.14 + h_)], (u, 0.36 if i % 2 else -0.36, 0), "paint#ffb45a@0!1.0", 5)
+for i, y in enumerate((-3.4, 6.2)):  # tall candle stands
+    p = kit.panel(f"candles{i}", "column", "railing", (48.9, y, z + 0.8), 0, 0, (0.4, 1.6, 0.4), 1, set=CH, supports="stage"); m = p.mesh((48.9, y, z)); m.tube((0, 0, 0), (0, 0, 1.45), 0.025, "steel#2a2b2e@0.5", 6); m.lathe([(0.25, 0), (0.06, 0.06)], (0, 0, 0), "steel#2a2b2e@0.5", 8); m.lathe([(0.02, 1.42), (0.34, 1.46), (0.34, 1.49)], (0, 0, 0), "steel#2a2b2e@0.5", 12)
+    for j in range(7): a = j * 0.9; m.lathe([(0.03, 1.48), (0.028, 1.68), (0, 1.69)], (0.28 * math.cos(a), 0.28 * math.sin(a), 0), WAX, 5); m.lathe([(0, 1.69), (0.014, 1.72), (0, 1.78)], (0.28 * math.cos(a), 0.28 * math.sin(a), 0), "paint#ffb45a@0!1.0", 5)
+    kit.light((48.6, y, z + 2.0), "#ffae5c", 90, 10, "chapel", flicker=0.25)
+kit.light((48.8, 1.4, z + 1.6), "#ffae5c", 110, 11, "chapel", flicker=0.25)
+wall_ = [q.name for q in kit.panels if q.name.startswith("lh.e.") and q.kind == "partition"]
+for i, y in enumerate((-4.6, 1.5, 7.4)):
+    near = min((q for q in kit.panels if q.name in wall_), key=lambda q: abs(q.center[1] - y)).name; tall = 6.2 if i == 1 else 4.6; wd = 2.6 if i == 1 else 1.7
+    p = kit.panel(f"chapel.banner{i}", "rail", "railing", (51.78, y, 9.6 - tall / 2), math.pi / 2, 0, (wd, tall, 0.05), 1, set=CH, supports=near, surface="cloth", health=50); m = p.mesh((51.78, y, 9.6)); banner(m, (0, 0.05, 0), wd, tall, (1, 0, 0), (0, 1, 0), rows=8, seed=i)
+for i in range(4): p = kit.panel(f"mat{i}", "parapet", "woodFloor", (44.0, -1.0 + i * 1.6, L[0] + 0.12), 0, 0, (0.5, 0.24, 1.2), 0, set=CH); p.mesh().box((-0.25, -0.6, -0.12), (0.25, 0.6, 0.12), "canvas#6b5a3e@0.4", "z-")
+kit.place("Occupation: set `chapel`", "Before the altar", (45.0, 1.4, L[0]), "candles, three banners; circuit `chapel`")
 p = kit.place
 for n, q, note in (("Covered entry", (11.6, 18, L[0]), "north, on the Quad"), ("Lobby", (12, 7, L[0]), ""), ("Ground corridor", (-6, 0.2, L[0]), "2.8 wide"), ("South door", (11.3, -24.5, L[0]), ""), ("Lecture hall, middle aisle", (33, 5.6, L[0]), "guess; 30 x 20, stage at the east end"), ("Lecture hall, stage", (48.5, 1.5, L[0] + 0.9), ""), ("Lecture hall lobby", (40, 13.8, L[0]), "north and east doors"), ("Backstage", (54, 2, L[0]), ""), ("Classroom 101", (-11, -6, L[0]), ""), ("Classroom 103", (5, -4, L[0]), "")): p("Evans, ground floor", n, q, note)
 for n, q in (("Second-floor corridor, west door", (-56, 0.2, L[1])), ("Second-floor corridor, east end", (16, 0.2, L[1])), ("Classroom 201", (-33, -5, L[1])), ("Third-floor corridor", (0, 0.2, L[2])), ("Third floor, west", (-45, -7, L[2])), ("Main stair, foot", (-0.3, 1.6, L[0])), ("Second stair, foot", (-14.2, 1.6, L[0]))): p("Evans, upper floors and stairs", n, q)

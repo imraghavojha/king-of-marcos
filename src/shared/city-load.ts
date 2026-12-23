@@ -14,6 +14,9 @@ export const TILE_MAGIC = 0x31424d4b;
 export const HEADER_WORDS = 16;
 export const BUILDING_WORDS = 12;
 export const PANEL_BYTES = 52;
+// Optional V1 extension. Header words 9 and 10 hold offset and count.
+// Each row holds tile panel index, surface/flags, centre, half sizes and yaw.
+export const FURNITURE_WORDS = 9;
 
 export const INDEX_PATH = `${CITY_ROOT}/index.json`;
 export const tilePath = (tile: string) => `${CITY_ROOT}/tiles/${tile}.bin`;
@@ -60,6 +63,9 @@ export function loadCityTile(data: ArrayBuffer): CityTile {
     };
   };
 
+  const fixtureAt = header[9], fixtureCount = header[10];
+  if (fixtureCount && (fixtureAt % 4 || fixtureAt < extraOffset + extraBytes || fixtureAt + fixtureCount * FURNITURE_WORDS * 4 > data.byteLength))
+    throw new Error('Invalid furniture table');
   const buildings: CompiledBuilding[] = [];
   for (let b = 0; b < buildingCount; b++) {
     const w = (table >> 2) + b * BUILDING_WORDS;
@@ -70,6 +76,17 @@ export function loadCityTile(data: ArrayBuffer): CityTile {
       name: u32[w + 11] ? text.decode(u8.subarray(u32[w + 10], u32[w + 10] + u32[w + 11])) : null,
       panels: Array.from({ length: count }, (_, i) => readPanel(panels + (first + i) * PANEL_BYTES)),
     });
+  }
+  if (fixtureCount) {
+    const owners = buildings.flatMap(b => b.panels);
+    for (let j = 0; j < fixtureCount; j++) {
+      const w = fixtureAt / 4 + j * FURNITURE_WORDS, panel = owners[u32[w]], flags = u32[w + 1];
+      if (!panel) throw new Error('Invalid furniture owner');
+      if (flags & 256) { panel.furnishing = true; continue; }
+      const surface = SURFACES[flags], center: Vec3 = [f32[w+2], f32[w+3], f32[w+4]], half: Vec3 = [f32[w+5], f32[w+6], f32[w+7]], yaw = f32[w+8];
+      if (!surface || !center.every(Number.isFinite) || !half.every(v => Number.isFinite(v) && v > 0) || !Number.isFinite(yaw)) throw new Error('Invalid furniture hull');
+      (panel.furniture ??= []).push({ surface, center, half, yaw });
+    }
   }
   return { buildings, extra: u8.subarray(extraOffset, extraOffset + extraBytes) };
 }

@@ -20,7 +20,7 @@ const scenes: Record<string, { world?: MovementWorld; steps: Step[] }> = {
 const [traced, from, to] = (process.env.TRACE ?? '::').split(':'); const dt = 1 / 60; let cost = 0, frames = 0; const rows: Record<string, unknown>[] = [];
 for (const [name, { steps, world }] of Object.entries(scenes)) {
   let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() };
-  let before: Vec3 = [0, 0, 0], yaw = 0; const a = new Animator(rig), s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false }, feet = [B.toeL, B.toeR], last = [new Float32Array(3), new Float32Array(3)], old = new Float32Array(150), older = new Float32Array(150);
+  let before: Vec3 = [0, 0, 0], yaw = 0; const a = new Animator(rig), s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false }, feet = [B.toeL, B.toeR], last = [new Float32Array(3), new Float32Array(3)], old = new Float32Array(150), older = new Float32Array(150);
   const held = [false, false]; let slip = 0, planted = 0, worst = 0, pop = 0, popAt = 0, popJoint = 0; const length = steps[steps.length - 1][0] + 0.6, query = { groundHeight: (x: number, z: number, max = Infinity) => (world ? world.groundHeight(x, z, max) : 0) };
   for (let f = 0; f * dt < length; f++) {
     const t = f * dt, step = steps.filter((q) => q[0] <= t).pop()!; yaw += (step[4] ?? 0) * dt;

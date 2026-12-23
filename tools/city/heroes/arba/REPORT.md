@@ -6,7 +6,7 @@ Five models: building 2 with the roommates' flat (`arba`), buildings 1, 3 and 4 
 
 | Model | Panels | Outside | Glass | Inside |
 |---|---:|---:|---:|---:|
-| Building 2 | 2,913 | 70,092 | 1,208 | 133,090 |
+| Building 2 | 2,883 | 70,020 | 1,208 | 132,802 |
 | Building 1 | 2,106 | 52,098 | 824 | 62,628 |
 | Building 3 | 2,853 | 76,376 | 1,240 | 82,495 |
 | Building 4 | 2,731 | 67,492 | 1,128 | 83,079 |

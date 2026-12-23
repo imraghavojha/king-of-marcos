@@ -27,6 +27,10 @@ export type BuildId = (typeof BUILDS)[number];
  * span the surface and half[1] is half the thickness. A roof has negative pitch when it falls toward local -z.
  */
 export interface Panel {
+  /** Extra nonstructural collision belonging to this panel. */
+  furniture?: Furniture[];
+  /** This panel is itself a piece of furniture. */
+  furnishing?: boolean;
   kind: PanelKind;
   surface: SurfaceId;
   build: BuildId;
@@ -49,6 +53,13 @@ export interface Panel {
   outline: number[] | null;
   /** Hole in local metres [x0, y0, x1, y1]. A window or door panel fills it, or it is a plain passage. */
   opening: [number, number, number, number] | null;
+}
+
+export interface Furniture {
+  center: Vec3;
+  half: Vec3;
+  yaw: number;
+  surface: SurfaceId;
 }
 
 export interface CompiledBuilding {
