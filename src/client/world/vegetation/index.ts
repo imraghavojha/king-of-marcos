@@ -6,7 +6,7 @@ import { Damage } from './damage.ts';
 import { loadCover, loadInstances, loadPlants, loadTextureArray } from './data.ts';
 import { Grass } from './grass.ts';
 import { Impostors, bakeImpostors } from './impostors.ts';
-import { plantMaterial, renderApi, shared, type Node } from './materials.ts';
+import { plantMaterial, renderApi, shared, terrainApi, type Node } from './materials.ts';
 import { Particles } from './particles.ts';
 import { standIn, type StandIn } from './standin.ts';
 import { TIERS } from './tiers.ts';
@@ -30,7 +30,7 @@ export function create(): Vegetation {
       trunks = readTrunks(trunkFile); particles = new Particles(tier.leaves, foliage, 15, ground); damage = new Damage(plants, instances, trunks, particles, ground);
       batch = new PlantBatch(plants, instances, tier, damage, { bark: plantMaterial('bark', textures, damage.texture), leaf: plantMaterial('leaf', textures, damage.texture) }, webgpu);
       const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
-      grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); batch.mainCamera = far.mainCamera = ctx.camera;
+      grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); void terrainApi.then((api) => { const at = (ctx.level?.world.ground ?? api?.ground?.()) as { surfaceAt(x: number, z: number, layer: string): string; heightAt(x: number, z: number, layer: string): number; materialAt(x: number, z: number): number } | undefined; if (at && (!ctx.params.has('only') || ctx.params.get('only')!.includes('terrain'))) grass.useSoil((x, z) => { const s = at.surfaceAt(x, z, 'ground'); return s === 'grass' ? (at.materialAt(x, z) === 5 ? 1 : 0) : s === 'foliage' ? 2 : s === 'dirt' || s === 'mud' ? 3 : 4; }, (x, z) => at.heightAt(x, z, 'ground')); }); batch.mainCamera = far.mainCamera = ctx.camera;
       group.add(...batch.meshes, far.mesh, ...grass.meshes, particles.solid, particles.glow); ctx.scene.add(group);
       if (ctx.params.get('only')?.split(',').includes('render') !== false) {
         const api = await renderApi; api?.markStatic?.(far.mesh); for (const m of batch.meshes) api?.markStatic?.(m);

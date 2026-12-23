@@ -1,0 +1,15 @@
+{
+ "key": "sanMarcos",
+ "group": "west",
+ "slug": "dorm-san-marcos",
+ "panels": 343,
+ "triangles": {
+  "near": 19428,
+  "glass": 8,
+  "inside": 0,
+  "far": 354
+ },
+ "raw": 1450684,
+ "gzip": 309006,
+ "notes": []
+}

@@ -8,7 +8,7 @@ type Road = { name: string | null; class: string; points: [number, number, numbe
 const root = new URL('../../../', import.meta.url);
 const { roads } = JSON.parse(await readFile(new URL('data/geo/roads.json', root), 'utf8')) as { roads: Road[] };
 const buildings = (JSON.parse(await readFile(new URL('data/geo/buildings.json', root), 'utf8')) as { footprint: [number, number][][]; use: string }[])
-  .map((b) => ({ use: b.use, x: b.footprint[0].reduce((s, p) => s + p[0], 0) / b.footprint[0].length, z: b.footprint[0].reduce((s, p) => s + p[1], 0) / b.footprint[0].length }));
+  .map((b) => ({ ring: b.footprint[0], use: b.use, x: b.footprint[0].reduce((s, p) => s + p[0], 0) / b.footprint[0].length, z: b.footprint[0].reduce((s, p) => s + p[1], 0) / b.footprint[0].length }));
 
 /** Street, what it should show, and roughly where to look for it. */
 const VIEWS: Record<string, { street: RegExp; near: [number, number]; reach: number; use?: RegExp }> = {
@@ -20,11 +20,16 @@ const VIEWS: Record<string, { street: RegExp; near: [number, number]; reach: num
   sessom: { street: /Sessom/, near: [-600, -250], reach: 500 },
   holland: { street: /Holland/, near: [-1200, -500], reach: 600, use: /house/ },
   north: { street: /^North Street/, near: [-690, 600], reach: 400 },
-  river: { street: /River Road/, near: [1300, -100], reach: 700, use: /apartment/ },
+  river: { street: /River Road/, near: [2853, 591], reach: 260, use: /apartment/ },
   strip: { street: /Interstate|I-35|Frontage/, near: [1150, 500], reach: 900, use: /fast_food|motel|fuel|retail/ },
   mill: { street: /Mill Street|Uhland|Post Road/, near: [600, 100], reach: 900, use: /apartment/ },
 };
 
+/** Distance from a point to a building's walls. */
+const clearance = (ring: [number, number][], x: number, z: number) => ring.reduce((least, a, i) => {
+  const b = ring[(i + 1) % ring.length], du = b[0] - a[0], dv = b[1] - a[1], t = Math.min(Math.max(((x - a[0]) * du + (z - a[1]) * dv) / (du * du + dv * dv || 1), 0), 1);
+  return Math.min(least, Math.hypot(a[0] + du * t - x, a[1] + dv * t - z));
+}, Infinity);
 const flag = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 const only = flag('--only')?.split(','), tag = flag('--tag'), folder = fileURLToPath(new URL('refs/shots/buildings/', root));
 const environment = (flag('--env') ?? '').split(',').filter(Boolean).map((p) => p.split('=')).map(([k, v]) => `game.ctx.environment.${k} = ${/^[\d.]+$/.test(v) ? v : JSON.stringify(v)};`).join(' ');
@@ -46,12 +51,13 @@ const shots = Object.entries(VIEWS).filter(([name]) => !only || only.includes(na
           if (d < 12 || d > 60 || (bx * dx + bz * dz) / d < 0.75) continue;
           score += (1 - d / 80) * (!view.use || view.use.test(b.use) ? 1 : 0.15);
         }
-        if (buildings.some((b) => Math.hypot(b.x - x - dx * 9, b.z - z - dz * 9) < 13)) continue;
+        if (score > best.score && buildings.some((b) => Math.hypot(b.x - x, b.z - z) < 160 && [0, 4, 8, 12].some((d) => clearance(b.ring, x + dx * d, z + dz * d) < 5))) continue;
         score *= 1 - away / view.reach / 2;
         if (score > best.score) best = { score, x, y: y + 1.7, z, yaw };
       }
     }
   }
+  if (best.score < 0) throw new Error(`No clear view found for ${name}`);
   return {
     out: `${folder}${name}${tag ? `-${tag}` : ''}.png`, wait: 700,
     eval: `${environment} const c = game.ctx.camera; c.position.set(${best.x}, ${best.y.toFixed(2)}, ${best.z}); c.rotation.set(0.04, ${best.yaw.toFixed(3)}, 0, 'YXZ'); c.updateMatrixWorld();`

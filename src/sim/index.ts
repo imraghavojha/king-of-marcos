@@ -5,8 +5,10 @@ import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
-import {waterTick} from './water.ts';
-import {peopleTick} from './roles.ts';
+import { appendStructures } from './structures.ts';
+export { appendStructures, missionStructures } from './structures.ts';
+import { waterTick } from './water.ts';
+import { peopleTick } from './roles.ts';
 import { direct } from './director.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
@@ -29,7 +31,11 @@ export type {
   Director,
   Encounter,
   Prop,
-  BossPhase,TrucePose,BossRole,PersonKind,Posture,
+  BossPhase,
+  TrucePose,
+  BossRole,
+  PersonKind,
+  Posture,
 } from './mission.ts';
 
 type Member = SessionConfig['players'][number];
@@ -74,6 +80,7 @@ export class Game implements Sim {
   mission: Mission;
   world: World;
   crowd = new Crowd();
+  autoDrive: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
   steering = { x: 0, z: 0, pace: 0 };
   runtime: Runtime;
   events: SimEvent[] = [];
@@ -92,13 +99,14 @@ export class Game implements Sim {
     const buildings = [...(opts.buildings ?? [])];
     if (opts.tiles) for (const tile of opts.tiles) buildings.push(...loadCityTile(tile).buildings);
     this.world = new World(
-      buildings,
+      appendStructures(buildings, this.mission),
       opts.ground instanceof ArrayBuffer ? loadHeight(opts.ground) : opts.ground,
       this.mission.ladders,
     );
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
-    this.world.ladderState=this.s.ladders=new Array(this.mission.ladders?.length??0).fill(0);
-    this.world.boats=this.s.vehicles;this.s.flood=this.world.ground?.flood;
+    this.world.ladderState = this.s.ladders = new Array(this.mission.ladders?.length ?? 0).fill(0);
+    this.world.boats = this.s.vehicles;
+    this.s.flood = this.world.ground?.flood;
     for (const member of config.players) this.join(member);
     this.runtime = new Runtime(this);
     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
@@ -107,8 +115,12 @@ export class Game implements Sim {
     this.runtime.run(this.mission.setup);
     if (this.mission.objectives.length) this.runtime.begin(0);
     // Charge the expensive first column rasterization to level loading.
-    if(this.world.columns&&this.world.boxes.length>500){
-      for(let i=0;i<this.s.players.length;i++)this.crowd.flows[i].update(this.world,...this.s.players[i].position);
+    if (this.world.columns && this.world.boxes.length > 500) {
+      for (let i = 0; i < this.s.players.length; i++) {
+        const field = this.crowd.flows[i];
+        field.update(this.world, ...this.s.players[i].position);
+        field.layers?.expand();
+      }
     }
     this.s.checkpoint = false;
     if (this.mission.objectives.length) this.checkpoint = this.save();
@@ -200,9 +212,10 @@ export class Game implements Sim {
     if (checkpoint.mission !== this.mission.id || checkpoint.state.hp.length !== this.world.hp.length)
       throw new Error('Checkpoint level mismatch');
     this.s = structuredClone(checkpoint.state);
-    this.world.hp = this.s.hp;this.world.boats=this.s.vehicles;
-    this.world.ladderState=this.s.ladders;
-    if(this.world.ground&&this.s.flood)this.s.flood=Object.assign(this.world.ground.flood,this.s.flood);
+    this.world.hp = this.s.hp;
+    this.world.boats = this.s.vehicles;
+    this.world.ladderState = this.s.ladders;
+    if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
@@ -236,14 +249,18 @@ export class Game implements Sim {
     s.time++;
     s.noise = 0;
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
-    drive(this);peopleTick(this);
+    drive(this);
+    peopleTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
     hazards(this);
     specialistTick(this);
-    armyTick(this);waterTick(this);
+    armyTick(this);
+    waterTick(this);
     direct(this);
     if (s.objective) this.runtime.advance();
+    // Mission hooks can govern the motor after the physics step.
+    for(const v of s.vehicles)v.driveSpeed=v.speed;
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)
@@ -268,7 +285,10 @@ export class Game implements Sim {
     snap.fires = s.fires;
     snap.weather = s.weather;
     snap.hour = s.hour;
-    snap.people=s.people;snap.tanks=s.tanks;snap.ladders=s.ladders;snap.flood=s.flood;
+    snap.people = s.people;
+    snap.tanks = s.tanks;
+    snap.ladders = s.ladders;
+    snap.flood = s.flood;
     snap.duel = s.duel;
     snap.props = s.props;
     snap.bossPhase = this.runtime.phase;

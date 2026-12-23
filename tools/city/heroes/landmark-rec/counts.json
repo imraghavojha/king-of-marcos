@@ -1,0 +1,15 @@
+{
+ "key": "rec",
+ "group": "west",
+ "slug": "landmark-rec",
+ "panels": 147,
+ "triangles": {
+  "near": 16261,
+  "glass": 14,
+  "inside": 0,
+  "far": 121
+ },
+ "raw": 1213292,
+ "gzip": 273412,
+ "notes": []
+}

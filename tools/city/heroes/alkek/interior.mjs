@@ -30,16 +30,17 @@ function lighting(ctx,info,fixtures){
   const cases=instances(ctx.scene,new T.BoxGeometry(),matte(0xb1b1a9),lights.length);
   const garage=info.slug==='lbj-garage',limit=garage?32:ctx.tier==='low'?100:162;
   for(const [x,y,z,cd] of lights){
-    const w=garage?1.55:1.2,d=garage?.16:cd===1270||cd===1810?.114:.6;
-    place(lenses,x,y+.11,z,w,d,1,info.yaw,Math.PI/2);
-    place(cases,x,y+.16,z,w+.06,.09,d+.06,info.yaw);
+    const strip=cd===1810;
+    const w=garage?1.55:strip?2.76:1.2,d=garage?.16:strip?.114:.6;
+    place(lenses,x,y+.11,z,w,d,1,info.yaw+(strip?.14:0),Math.PI/2);
+    place(cases,x,y+.16,z,w+.06,.09,d+.06,info.yaw+(strip?.14:0));
   }
   markStatic(lenses);markStatic(cases);
   const available=Array.from({length:limit},()=>render.lights.add({position:[0,0,0],color:0xfffaf0,
     candela:0,radius:6.2,direction:[0,-1,0],angle:1.35,softness:.58}));
   const prev=new T.Vector3(Infinity,0,0),close=[];
   const radiance=lights.map(([x,y,z,cd,radius])=>({position:[x,y,z],candela:cd,radius,d:0,
-    room:new T.Box3(new T.Vector3(x-10,y-(cd>1550?7:5.05),z-10),new T.Vector3(x+10,y+.24,z+10))}));
+    room:new T.Box3(new T.Vector3(x-10,y-(radius===10?8.9:cd>1550?7:5.18),z-10),new T.Vector3(x+10,y+.24,z+10))}));
   let enabled=false;
   function update(){
     const eye=ctx.camera.position;
@@ -47,7 +48,7 @@ function lighting(ctx,info,fixtures){
     prev.copy(eye);close.length=0;
     for(const light of radiance){
       const [x,y,z]=light.position,dy=y-eye.y;
-      if(dy<-.25||dy>6)continue;
+      if(dy<-.25||dy>(light.radius===10?8.9:6))continue;
       light.d=(x-eye.x)**2+(z-eye.z)**2+dy*dy;
       if(light.d<26*26)close.push(light);
     }
@@ -75,7 +76,7 @@ export function interior(ctx,info,fixtures){
   panes.renderOrder=10;panes.material.forceSinglePass=true;
   const owners=new Map();
   for(const [id,x,y,b,w,h,a] of fixtures.panes){
-    owners.set(id,panes.count);place(panes,x,b+h/2,-y,w,h,1,a);
+    if(!owners.has(id))owners.set(id,[]);owners.get(id).push(panes.count);place(panes,x,b+h/2,-y,w,h,1,a);
   }
   const bars=instances(root,new T.CylinderGeometry(1,1,1,8,1,true),matte(0x454c53,.36),fixtures.rails.length*8);
   for(const [,A,B] of fixtures.rails){
@@ -87,8 +88,8 @@ export function interior(ctx,info,fixtures){
     }
   }
   const details=dress(root,ctx,info,fixtures);markStatic(root);
-  return {root,change:electric.change,update(){electric.update();details.update();},break(id){details.break(id);
-    if(owners.has(id)){panes.setMatrixAt(owners.get(id),new T.Matrix4().makeScale(0,0,0));panes.instanceMatrix.needsUpdate=true;}
+  return {root,change(on){electric.change(on);details.change(on);},update(){electric.update();details.update();},break(id){details.break(id);
+    if(owners.has(id)){for(const i of owners.get(id))panes.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));panes.instanceMatrix.needsUpdate=true;}
   },dispose(){
     electric.dispose();ctx.scene.remove(root);
     root.traverse(m=>{if(m.isMesh){m.dispose?.();m.geometry.dispose();m.material.map?.dispose();m.material.dispose();}});

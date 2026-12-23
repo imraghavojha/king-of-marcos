@@ -1,0 +1,15 @@
+{
+ "key": "parlor",
+ "group": "town",
+ "slug": "landmark-parlor",
+ "panels": 67,
+ "triangles": {
+  "near": 15136,
+  "glass": 8,
+  "inside": 0,
+  "far": 22
+ },
+ "raw": 1050960,
+ "gzip": 213093,
+ "notes": []
+}

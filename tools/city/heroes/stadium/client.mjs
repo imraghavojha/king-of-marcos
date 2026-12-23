@@ -1,4 +1,6 @@
 import * as THREE from 'three/webgpu';
+import {city} from '../../../../src/client/world/buildings/api.ts';
+import {INDEX_PATH,heroId} from '../../../../src/shared/city-load.ts';
 import {render} from '../../../../src/client/render/api.ts';
 import {installVenue} from './runtime.mjs';
 import stadium from './venue.json';
@@ -25,6 +27,19 @@ export async function mountVenue(ctx,slug,buildingId,set=true){
   const standing=i=>first===undefined||world.hp[first+i]>0;
   const newYear=ctx.level?.mission.id==='04-new-year';
   const afterSwitch=ctx.environment.hour>=23.9||ctx.environment.hour<1;
-  return installVenue(ctx,THREE,render,data,{standing,set,probes,
+  const controller=installVenue(ctx,THREE,render,data,{standing,set,probes,
     powered:!newYear||afterSwitch,field:slug==='stadium'&&afterSwitch});
+  if(slug!=='strahan')return controller;
+  // Stage requests one venue per mission. Use the same switch for the
+  // connecting corridor so the walk into Jowers never crosses a power seam.
+  const adjacent=heroId(await ctx.assets.json(INDEX_PATH),'jowers');
+  if(adjacent<0)return controller;
+  const passage=await mountVenue(ctx,'jowers',adjacent,false);
+  return {
+    ...controller,
+    power(on){controller.power(on);passage.power(on);city.light(adjacent,on?1:0)},
+    update(dt){controller.update(dt);passage.update(dt)},
+    events(events){controller.events(events);passage.events(events)},
+    dispose(){controller.dispose();passage.dispose()},
+  };
 }

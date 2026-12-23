@@ -1,6 +1,6 @@
 """Grades the leaf cards and bark scans, builds mips that keep their coverage, and writes block-compressed texture arrays.
 textures.py RAW_DIR OUT_DIR"""
-import json, struct, sys, gzip
+import gzip, hashlib, json, pickle, struct, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -13,12 +13,12 @@ to_srgb = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 1e-6,
 
 # Order is the layer index used by the tree generator and the shaders. (saturation, gain, tint)
 FOLIAGE = {
-    'liveoak_a': (0.62, 0.46, (1.03, 0.98, 0.86)), 'liveoak_b': (0.62, 0.46, (1.03, 0.98, 0.86)),
+    'liveoak_a': (0.62, 0.66, (1.03, 0.98, 0.86)), 'liveoak_b': (0.62, 0.66, (1.03, 0.98, 0.86)),
     'juniper_a': (0.80, 0.95, (1.0, 1.0, 0.95)), 'juniper_b': (0.80, 0.95, (1.0, 1.0, 0.95)),
-    'redoak_a': (0.72, 0.85, (1.0, 0.95, 0.9)), 'pecan': (0.8, 0.50, (1, 1, 1)), 'elm': (0.8, 0.48, (1, 1, 1)), 'cypress': (0.8, 0.52, (1, 1, 1)),
-    'mossball': (0.8, 0.95, (1, 1, 1)), 'crepe': (0.8, 0.55, (1, 1, 1)), 'sabal': (0.85, 0.9, (1, 1, 0.95)), 'shrub': (0.75, 0.9, (1, 1, 1)),
-    'cane': (0.8, 0.6, (1, 1, 1)), 'grass_dry': (0.8, 0.36, (1, 1, 1)), 'grass_green': (0.8, 0.6, (1, 1, 1)), 'litter': (0.7, 0.62, (1.05, 0.95, 0.85)),
-    'liveoak_far': (0.62, 0.50, (1.03, 0.98, 0.86)),
+    'redoak_a': (0.72, 0.85, (1.0, 0.95, 0.9)), 'pecan': (0.8, 0.66, (1, 1, 1)), 'elm': (0.8, 0.68, (1, 1, 1)), 'cypress': (0.8, 0.62, (1, 1, 1)),
+    'mossball': (0.8, 0.95, (1, 1, 1)), 'crepe': (0.8, 0.55, (1, 1, 1)), 'sabal': (0.85, 0.9, (1, 1, 0.95)), 'shrub': (0.75, 1.1, (1, 1, 1)),
+    'cane': (0.8, 0.6, (1, 1, 1)), 'grass_dry': (0.85, 0.62, (1, 1, 1)), 'grass_green': (0.8, 0.45, (1, 1, 1)), 'litter': (0.7, 1.0, (1.05, 0.95, 0.80)),
+    'liveoak_far': (0.62, 0.68, (1.03, 0.98, 0.86)),
 }
 # (scan, target mean colour in sRGB, how much of the scan's own large blotches to keep, contrast)
 BARK = {
@@ -30,6 +30,8 @@ BARK = {
 
 
 SOFT = {'pecan': 0, 'elm': 0, 'cypress': 0, 'crepe': 0, 'liveoak_a': 0.2, 'liveoak_b': 0.2, 'liveoak_far': 0.35, 'juniper_a': 0.45, 'juniper_b': 0.45, 'redoak_a': 0.3, 'shrub': 0.45}  # share of the coverage gain: these are drawn with partial cover at a distance, not a hard edge
+
+VERSION = 1  # raise when the code below changes what a layer looks like
 
 
 def bc1(rgb):
@@ -136,7 +138,14 @@ def write(path, fmt, size, layers):
 
 
 def job(a):
-    kind, name, size = a; return a, (foliage if kind == 'foliage' else bark)(name, size)
+    # A layer is only made again when its scan, its grading or this file's encoders change.
+    kind, name, size = a; scan = f'cards/{name}_colour.png' if kind == 'foliage' else f'{BARK[name][0]}_Diffuse.jpg'; src = RAW / scan
+    made = str((src.stat().st_mtime if src.exists() else 0, (FOLIAGE if kind == 'foliage' else BARK)[name], SOFT.get(name), a, VERSION))
+    kept = RAW / 'layers' / f'{kind}_{name}_{size}_{hashlib.md5(made.encode()).hexdigest()[:10]}.pickle'
+    if kept.exists(): return a, pickle.loads(kept.read_bytes())
+    out = (foliage if kind == 'foliage' else bark)(name, size); kept.parent.mkdir(exist_ok=True)
+    for old in kept.parent.glob(f'{kind}_{name}_{size}_*.pickle'): old.unlink()
+    kept.write_bytes(pickle.dumps(out)); return a, out
 
 
 if __name__ == '__main__':

@@ -1,0 +1,15 @@
+{
+ "key": "mccoy",
+ "group": "central",
+ "slug": "landmark-mccoy",
+ "panels": 74,
+ "triangles": {
+  "near": 14357,
+  "glass": 8,
+  "inside": 0,
+  "far": 61
+ },
+ "raw": 1046288,
+ "gzip": 216608,
+ "notes": []
+}

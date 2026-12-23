@@ -1,18 +1,19 @@
 # Quiet Hours
 
-On December 29, the way out of a wrecked apartment becomes the way back in for a courtyard full of neighbours.
+A stone opens the roommates' home to the street, and the way out becomes the route for moving a wounded passenger to shelter.
 
-## First solo pass · 12 minute target
+## First solo plan · 12–15 minutes
 
-- **0–2 min.** Look straight at the living room wall. One stone hits before anyone speaks. There is just enough light in the hall to pick out one barefoot man. Leave the four starting weapons available from the first frame.
-- **2–5 min.** Follow knocking along the common corridor. Push the door in or pass it. A climber comes up the opposite balcony while the team turns for the stairs. Look back through the opening and the ladder is within reach.
-- **5–8 min.** Get down past the broken landing. A quick descent beats the next climber. A slow descent gives time to unhook the ladder. The breezeway keeps the courtyard out of the initial sightline.
-- **8–12 min.** A standard comes through the parking gap with the first crowd. Hold the paving between the kitchen and the torn sail. After the first rushes the upper trim catches the sun, then more feet come from the opposite side. Shut the clubhouse door once the last neighbour gets in.
+- **0–2 min.** Wake facing the wall. The first stone lands before the first line. A single levy appears in the hall. A neighbour's knocking competes with the noise from the balcony. Push the jamb free or make straight for the stairs.
+- **2–4 min.** A climber gets a ladder onto the gallery. Drop it from the rail, outrun the second hook or fight your way down. Follow the car alarm. The person behind the glass cannot get out of the belt.
+- **4–7 min.** Cut the webbing and shoulder the passenger. Take the parking cut or the covered walk. A rolling car and a fire change the exposed route. Dust from the stairs hides the approach on the sheltered one. Hand the passenger off at the fence.
+- **7–10 min.** Turn a litter through the breezeway. The pool gate is chained. The first look into the courtyard reveals two columns totalling 312 waiting soldiers, with seven more in the file at the gate. Shoot the latch or buy time for the residents to force it. Draw the front file off the path and bring the litter to the clubhouse.
+- **10–15 min.** Hold the court as the sun comes up. The main body breaks away while the bearer and a closer group stay in the fight. The neighbour can shorten the last crossing by thirty seconds. Latch the glass door.
 
-**New.** Levies, a standard bearer and Guild climbers. The pistol, pump, hunting rifle and kitchen knife answer different distances in one building. A neighbour freed upstairs gets the last group inside thirty seconds sooner.
+**New.** Pistol, shotgun, hunting rifle and kitchen knife. Levies, climbers and a bearer. Releasing a ladder topples it in the simulation. A wounded person can be carried and set down.
 
-**Optional and recoverable.** Bypass the door, miss the ladder or fall off the gallery. Reaching the ground exit rejoins the route. Leaving the court pauses the normal hold. The player can get back in. A solo rescue refreshes at the stairs and at the court.
+**If it goes wrong.** A missed door sends the residents to a window. A fall can skip the gallery. The litter team can handle the passenger if nobody cuts him loose. The hold has its own rescue checkpoint.
 
-**Quiet.** A voice on the other side of a jammed door waits for the push. **Memory.** The first mass of soldiers appears where the cars should be, with the same upstairs windows behind them.
+**Quiet.** A shoe holds the door while its owner squeezes out. **Memory.** A car alarm that sounded loud enough to wake everyone gives way to hundreds of feet.
 
-**Fit.** Building 2 uses provisional marks. Check the new apartment wall, stair, gallery, ladder feet and clubhouse threshold together. The current generic shell allows a drop through the damaged facade. The resident and door business uses mission signals.
+**Fit.** The Building 2 stair turn, second breach, balcony hooks, pool gate and clubhouse entrance still use the provisional shell. Check them together against the residential model when its room survey lands.

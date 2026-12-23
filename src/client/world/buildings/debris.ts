@@ -12,6 +12,7 @@ const LIMIT: Record<TierName, { pieces: number; puffs: number; detail: number; p
   low: { pieces: 3000, puffs: 90, detail: 0.62, perFrame: 350 }, medium: { pieces: 7000, puffs: 160, detail: 0.8, perFrame: 600 }, high: { pieces: 14000, puffs: 260, detail: 1, perFrame: 900 },
 };
 const CELL = 0.5;
+const NEAR = [[CELL, 0], [-CELL, 0], [0, CELL], [0, -CELL], [CELL, CELL], [-CELL, CELL], [CELL, -CELL], [-CELL, -CELL]] as const;
 
 /** Unit shapes, about one metre across, with some irregular edges so scaled copies do not look like boxes. */
 function shape(name: (typeof SHAPES)[number]): THREE.BufferGeometry {
@@ -78,6 +79,8 @@ export class Debris {
     g.setAttribute('place', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
     g.setAttribute('age', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
     this.puffs = new THREE.InstancedMesh(g, puffMaterial(), n);
+    // The shader places the puffs itself, so their matrices only have to be valid.
+    for (let i = 0; i < n; i++) this.puffs.setMatrixAt(i, this.m.identity());
     this.puffs.count = 0; this.puffs.frustumCulled = false; this.puffs.renderOrder = 20;
     scene.add(this.puffs);
   }
@@ -112,7 +115,7 @@ export class Debris {
     const { spec, push, from } = job, r = seeded(job.seed ^ 0x5bd1e995), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.pitch, spec.yaw, 0, 'YXZ'));
     const chunks = cutPanel(spec, job.seed, job.detail), force = Math.hypot(...push), v = new THREE.Vector3();
     // One look down for the whole panel. The pile map does the rest.
-    const hit = this.world().raycast([spec.center[0], spec.center[1], spec.center[2]], [0, -1, 0], 60), ground = Math.max(this.world().groundHeight(spec.center[0], spec.center[2]), hit ? hit.point[1] : -Infinity);
+    const hit = this.world().raycast([spec.center[0], spec.center[1], spec.center[2]], [0, -1, 0], 60), ground = Math.max(this.world().groundHeight(spec.center[0], spec.center[2]), hit ? hit.point[1] : -Infinity, spec.slab !== null && spec.slab < spec.center[1] ? spec.slab : -Infinity);
     const lean: Vec3 = [(r() - 0.5) * 1.4, 0, (r() - 0.5) * 1.4], tip: Vec3 = [(r() - 0.5) * 1.1, (r() - 0.5) * 0.5, (r() - 0.5) * 1.1];
     for (const c of chunks) {
       const k = SHAPES.indexOf(c.shape), i = this.next[k]++ % this.capacity, at = i * 19, a = this.state[k], mesh = this.meshes[k];
@@ -173,15 +176,20 @@ export class Debris {
         a[at + 6] += wx * w + wy * z - wz * y; a[at + 7] += wy * w + wz * x - wx * z; a[at + 8] += wz * w + wx * y - wy * x; a[at + 9] -= wx * x + wy * y + wz * z;
         const l = 1 / Math.hypot(a[at + 6], a[at + 7], a[at + 8], a[at + 9]);
         for (let n = 6; n < 10; n++) a[at + n] *= l;
-        const cell = Math.floor(a[at] / CELL) * 73856093 ^ Math.floor(a[at + 2] / CELL) * 19349663 ^ Math.round(a[at + 16]) * 83492791, pile = this.piles.get(cell) ?? 0;
+        let cell = this.cell(a[at], a[at + 2], a[at + 16]), pile = this.piles.get(cell) ?? 0;
         const thin = Math.min(a[at + 13], a[at + 14], a[at + 15]), wide = Math.max(a[at + 13], a[at + 14], a[at + 15]), floor = a[at + 16] + pile + thin * 0.5;
         if (a[at + 1] < floor + wide * 0.12 && a[at + 4] < 0) {
           const speed = -a[at + 4];
           a[at + 1] = Math.max(a[at + 1], floor);
           if (speed > 2.2 && a[at + 18] < 3) { a[at + 18]++; a[at + 4] = speed * (0.1 + 0.12 / a[at + 17]); a[at + 3] *= 0.55; a[at + 5] *= 0.55; for (let n = 10; n < 13; n++) a[at + n] *= 0.6; } else {
-            this.rest(a, at, floor, pile, wide);
+            // Rubble does not stand in towers: a piece on a steep heap slides to the lowest cell beside it.
+            let low = pile, sx = 0, sz = 0;
+            for (const [dx, dz] of NEAR) { const h = this.piles.get(this.cell(a[at] + dx, a[at + 2] + dz, a[at + 16])) ?? 0; if (h < low - 0.12) { low = h; sx = dx; sz = dz; } }
+            if (sx || sz) { a[at] += sx * (0.7 + ((i * 37) % 10) * 0.06); a[at + 2] += sz * (0.7 + ((i * 53) % 10) * 0.06); if (a[at + 18] < 9) { a[at + 18]++; a[at + 4] = -0.6; this.write(k, i); continue; } }
+            cell = this.cell(a[at], a[at + 2], a[at + 16]); pile = this.piles.get(cell) ?? 0;
+            this.rest(a, at, a[at + 16] + pile + thin * 0.5, pile, wide);
             const volume = a[at + 13] * a[at + 14] * a[at + 15];
-            this.piles.set(cell, Math.min(pile + (volume / (CELL * CELL)) * 1.15, 2.4));
+            this.piles.set(cell, Math.min(pile + (volume / (CELL * CELL)) * 0.95, 2.2));
             this.live[k].delete(i);
           }
         }
@@ -190,6 +198,8 @@ export class Debris {
     }
     this.updatePuffs(dt);
   }
+
+  private cell(x: number, z: number, floor: number) { return (Math.floor(x / CELL) * 73856093) ^ (Math.floor(z / CELL) * 19349663) ^ (Math.round(floor) * 83492791); }
 
   /** Lays a piece down on its broadest face, tilted a little by whatever lies under it. */
   private rest(a: Float32Array, at: number, floor: number, pile: number, wide: number) {
@@ -228,7 +238,7 @@ function puffMaterial(): THREE.Material {
   const right = vec3(cameraViewMatrix.element(0).x, cameraViewMatrix.element(1).x, cameraViewMatrix.element(2).x), up = vec3(cameraViewMatrix.element(0).y, cameraViewMatrix.element(1).y, cameraViewMatrix.element(2).y);
   m.positionNode = Fn(() => { const c = cos(age.w), s = sin(age.w), q = positionGeometry.xy, t = vec2(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c))).mul(place.w); return place.xyz.add(right.mul(t.x)).add(up.mul(t.y)); })();
   const life = varying(age.x), tone = varying(age.z);
-  m.colorNode = particleLight(vec3(0.82, 0.76, 0.67).mul(tone), { thickness: 0.15 });
+  m.colorNode = particleLight(vec3(0.62, 0.57, 0.5).mul(tone), { thickness: 0.45 });
   m.opacityNode = Fn(() => {
     const d = uv().sub(0.5).length().mul(2), a = uv().mul(5.3).add(life.mul(2)), lumps = sin(a.x.mul(2.1).add(sin(a.y.mul(1.7)))).mul(sin(a.y.mul(2.3).add(sin(a.x.mul(1.3))))).mul(0.22).add(0.78);
     return smoothstep(1, 0.15, d.add(lumps.oneMinus())).mul(smoothstep(0, 0.05, life)).mul(float(1).sub(life).pow(1.6)).mul(0.5).mul(softEdge(0.8));

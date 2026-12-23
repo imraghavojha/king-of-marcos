@@ -1,0 +1,15 @@
+{
+ "key": "wisdom",
+ "group": "town",
+ "slug": "landmark-wisdom",
+ "panels": 60,
+ "triangles": {
+  "near": 9777,
+  "glass": 0,
+  "inside": 0,
+  "far": 110
+ },
+ "raw": 745608,
+ "gzip": 153271,
+ "notes": []
+}

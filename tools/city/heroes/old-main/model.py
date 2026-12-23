@@ -1,6 +1,6 @@
 """Old Main. Writes model.glb: python3 tools/city/heroes/old-main/model.py [--shell]
 
-shell.py has the walls and roofs, rooms.py the inside, site.py the steps, terraces and plaza that belong to it.
+shell.py has the walls and roofs, rooms.py the inside, terrace.py the steps, terraces and plaza that belong to it.
 """
 
 import sys
@@ -16,8 +16,8 @@ fronts = shell.shell(kit)
 kit.far.append(shell.far)
 if "--shell" not in sys.argv:
     import rooms  # noqa: E402
-    import site_ as site  # noqa: E402
+    import terrace  # noqa: E402
 
     rooms.rooms(kit, fronts)
-    site.site(kit, fronts)
+    terrace.terrace(kit)
 kit.write()

@@ -1,16 +1,18 @@
 // Turns the raw Blender meshes into game files: detail levels, compact vertices, compressed streams, one index.
-// node finalize.mjs [model...]   Reads assets/built/vehicles/raw, writes assets/built/vehicles/*.bin and models.json.
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+// node finalize.mjs [model...]   Reads data/raw/vehicles/mesh, writes assets/built/vehicles/*.bin and models.json.
+// <model>.bin holds everything a Low or Medium machine draws. high/<model>.bin adds the closest level: more vertices after the
+// ones above, and its own index. Read the first alone and nothing is missing.
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
-const OUT = new URL('../../../assets/built/vehicles/', import.meta.url), SCALE = 16;
+const OUT = new URL('../../../assets/built/vehicles/', import.meta.url), RAW = new URL('../../../data/raw/vehicles/mesh/', import.meta.url), SCALE = 16;
 const HERO = ['pickup', 'sedan', 'suburban', 'bus', 'golfCart', 'dirtBike', 'glassBoat'];
 const SIEGE = ['wagon', 'cart', 'ram', 'siegeTower', 'mantlet', 'trebuchet', 'ballista'];
 const CLEAR = ['glass', 'lensClear', 'lensRed', 'lensAmber'];
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 
 async function build(name) {
-  const file = await readFile(new URL(`raw/${name}.raw`, OUT)), n = file.readUInt32LE(0), head = JSON.parse(file.subarray(4, 4 + n));
+  const file = await readFile(new URL(`${name}.raw`, RAW)), n = file.readUInt32LE(0), head = JSON.parse(file.subarray(4, 4 + n));
   const SPARE = 9000; let V = head.chunks.reduce((s, c) => s + c.v, 0) + SPARE; // spare vertices for the coarse levels
   const P = new Float32Array(V * 3), A = new Float32Array(V * 5), raw = new Float32Array(V * 10), info = new Uint8Array(V * 2), sets = { open: [[], [], []], clear: [[], [], []] };
   let at = 4 + n, base = 0;
@@ -66,9 +68,10 @@ async function build(name) {
   const shadow = crude(shrink(pick('open', 0), Math.min(3000, full * 0.2), 0.08, 0), Math.max(200, Math.min(1000, full * 0.2)));
   // Coarse levels first in memory: far cars then touch only the start of the buffer.
   const order = [lods[4][0], shadow, lods[3][0], lods[2][0], lods[1][0], lods[1][1], lods[0][0], lods[0][1]];
-  const map = new Int32Array(V).fill(-1); let used = 0;
+  const map = new Int32Array(V).fill(-1); let used = 0, baseVertices = 0, baseIndices = 0;
   const ranges = [], total = order.reduce((s, o) => s + o.length, 0), I = new Uint32Array(total); let start = 0;
-  for (const part of order) {
+  for (const [k, part] of order.entries()) {
+    if (k === 6) { baseVertices = used; baseIndices = start; }
     const sorted = part.slice();
     if (part.length) { // cache order first, then number vertices as they appear
       const [remap] = MeshoptEncoder.reorderMesh(sorted, true, false); void remap;
@@ -88,18 +91,23 @@ async function build(name) {
     view.setUint8(o + 12, info[v * 2]); view.setUint8(o + 13, u8(raw[r + 8])); view.setUint8(o + 14, u8(raw[r + 9])); view.setUint8(o + 15, 255);
     view.setUint16(o + 16, half(raw[r + 6]), true); view.setUint16(o + 18, half(raw[r + 7]), true);
   }
-  const vb = MeshoptEncoder.encodeVertexBuffer(bytes, used, STRIDE), ib = MeshoptEncoder.encodeIndexBuffer(new Uint8Array(I.buffer), I.length, 4);
-  await writeFile(new URL(`${name}.bin`, OUT), Buffer.concat([vb, ib]));
+  const save = async (file, v0, v1, i0, i1) => {
+    const vb = MeshoptEncoder.encodeVertexBuffer(bytes.slice(v0 * STRIDE, v1 * STRIDE), v1 - v0, STRIDE), ib = MeshoptEncoder.encodeIndexBuffer(new Uint8Array(I.slice(i0, i1).buffer), i1 - i0, 4);
+    await writeFile(new URL(file, OUT), Buffer.concat([vb, ib]));
+    return { vertices: v1 - v0, indices: i1 - i0, split: vb.length, size: vb.length + ib.length };
+  };
+  const { size, ...coarse } = await save(`${name}.bin`, 0, baseVertices, 0, baseIndices), { size: extra, ...fine } = await save(`high/${name}.bin`, baseVertices, used, baseIndices, total);
   const [l4, sh, l3, l2, l1, g1, l0, g0] = ranges, round = (a) => a.map((x) => +x.toFixed(3));
   const entry = {
-    class: hero ? 'hero' : siege ? 'siege' : 'parked', vertices: used, indices: total, split: vb.length, min: round(box[0]), max: round(box[1]),
+    class: hero ? 'hero' : siege ? 'siege' : 'parked', ...coarse, fine, min: round(box[0]), max: round(box[1]),
     lods: [[l0, g0], [l1, g1], [l2, [0, 0]], [l3, [0, 0]], [l4, [0, 0]]], shadow: sh,
     parts: head.parts.map((p) => ({ ...p, kind: p.name.startsWith('glass') ? 'glass' : /^wheel[FR]/.test(p.name) ? 'wheel' : p.kind ?? null })), meta: head.meta,
   };
-  console.log(`${name.padEnd(11)} ${used} verts  tris ${[l0, l1, l2, l3, l4].map((r) => r[1] / 3).join(' / ')}  glass ${g0[1] / 3}/${g1[1] / 3}  shadow ${sh[1] / 3}  ${((vb.length + ib.length) / 1e6).toFixed(2)} MB`);
+  console.log(`${name.padEnd(11)} ${used} verts  tris ${[l0, l1, l2, l3, l4].map((r) => r[1] / 3).join(' / ')}  glass ${g0[1] / 3}/${g1[1] / 3}  shadow ${sh[1] / 3}  ${(size / 1e6).toFixed(2)} + ${(extra / 1e6).toFixed(2)} MB`);
   return [entry, head.mats];
 }
-const all = (await readdir(new URL('raw/', OUT))).filter((f) => f.endsWith('.raw')).map((f) => f.slice(0, -4)).sort(), asked = process.argv.slice(2);
+await mkdir(new URL('high/', OUT), { recursive: true });
+const all = (await readdir(RAW)).filter((f) => f.endsWith('.raw')).map((f) => f.slice(0, -4)).sort(), asked = process.argv.slice(2);
 const index = asked.length ? JSON.parse(await readFile(new URL('models.json', OUT))) : { scale: SCALE, mats: [], models: {} };
 for (const name of asked.length ? asked : all) { const [entry, mats] = await build(name); index.models[name] = entry; index.mats = mats; }
 await writeFile(new URL('models.json', OUT), JSON.stringify(index));

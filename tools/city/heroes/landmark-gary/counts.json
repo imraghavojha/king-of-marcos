@@ -1,0 +1,15 @@
+{
+ "key": "gary",
+ "group": "central",
+ "slug": "landmark-gary",
+ "panels": 264,
+ "triangles": {
+  "near": 17140,
+  "glass": 0,
+  "inside": 0,
+  "far": 84
+ },
+ "raw": 1205608,
+ "gzip": 218947,
+ "notes": []
+}

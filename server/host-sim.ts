@@ -5,7 +5,7 @@ import { INDEX_PATH, tilePath } from '../src/shared/city-load.ts';
 import { GROUND_PATH } from '../src/shared/height.ts';
 import { missionTiles } from '../src/shared/mission-tiles.ts';
 import { createSim } from '../src/sim/index.ts';
-import { loadMission } from '../content/missions/index.ts';
+import { missionFor } from '../content/missions/campaign.ts';
 import type { RewindSource, SimFactory } from './sim-contract.ts';
 
 const MISSIONS = new URL('../content/missions/', import.meta.url), BUILT = new URL('../assets/built/', import.meta.url);
@@ -23,7 +23,7 @@ async function built(path: string): Promise<ArrayBuffer | null> {
 
 /** The one place that knows how the game's simulation is started on a server. */
 export const createHostedSim: SimFactory = async (config) => {
-  const mission = await loadMission(config.mission);
+  const mission = await missionFor(config.mission, config.campaign);
   const [ground, index] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH)]);
   const names = index ? missionTiles(JSON.parse(new TextDecoder().decode(index)) as CityIndex, mission) : [];
   const found = await Promise.all(names.map((name) => built(tilePath(name)))), gone = names.filter((_, i) => !found[i]);

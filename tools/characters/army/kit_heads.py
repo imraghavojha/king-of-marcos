@@ -120,7 +120,7 @@ def roots(mask, count, seed, least=0.3):
     n = np.where(((pts - SKULL) * n).sum(1)[:, None] < 0, -n, n); return pts, n
 
 
-def strands(p, pts, nrm, flow, length, width, seed, stiff=0.5, lift=0.004, gravity=0.6, steps=6, clump=0.0, shell=0.0, wave=0.0, bind=None):
+def strands(p, pts, nrm, flow, length, width, seed, stiff=0.5, lift=0.004, gravity=0.6, steps=6, clump=0.0, shell=0.0, wave=0.0, bind=None, part_=0.0):
     """Hair cards: strips that leave the skin along `flow`, stay outside the head and hang."""
     g = np.random.default_rng(seed); V, F, U, N, src = [], [], [], [], []
     for i, (q, n) in enumerate(zip(pts, nrm)):
@@ -129,6 +129,11 @@ def strands(p, pts, nrm, flow, length, width, seed, stiff=0.5, lift=0.004, gravi
             t = (s + 1) / steps; x = x + d * L / steps; hit, hn, _, dist = TREE.find_nearest(Vector(x)); hit, hn = np.array(hit), np.array(hn); side = (x - hit) @ hn; need = lift + shell * t + 0.002 * (i % 3)
             if side < need and dist < 0.06:
                 x = hit + hn * need
+            if part_:
+                # Combed off the face: below the hairline nothing may hang in front of the cheeks.
+                r = np.hypot(x[0], x[2] + 0.05); az = np.arctan2(x[0], -(x[2] + 0.05)); lim = np.radians(part_) * smooth(1.735, 1.695, x[1]); side = np.sign(q[0]) if abs(q[0]) > 0.004 else (1 if i % 2 else -1)
+                if abs(az) < lim or np.sign(az) != side and abs(az) < 1.6 and lim > 0.2:
+                    x = np.array([np.sin(lim * side) * r, x[1], -0.05 - np.cos(lim) * r]); x = x + unit(x - SKULL) * 0.003
             d = unit(lerp(d, np.array([0, -1.0, 0]), gravity * t) + n * 0.02 + np.cross(d, n) * wave * np.sin(t * 7 + ph)); path.append(x)
         path = np.array(path); T = unit(np.gradient(path, axis=0)); strip = g.integers(0, 6); k = len(V)
         for s in range(steps + 1):
@@ -152,7 +157,7 @@ def hang(c, src):
 
 
 crown = A3(0, 1.758, 0.0)
-away = lambda q, n: (q - crown) * [1, 0.35, 1] + [0, -0.02, 0.012]
+away = lambda q, n: (q - crown) * [1.3, 0.3, 0.6] + [0, -0.01, 0.05 if q[2] < -0.06 else 0.012]
 
 
 def cap(name, box_):
@@ -178,7 +183,7 @@ def hair_receding(p):
 @part
 def hair_long(p):
     a, n = roots(scalp_mask, 330, 11)
-    strands(p, a, n, lambda q, n: (q - crown) * [1.2, 0.3, 0.9] + [0, -0.01, 0.03], lambda q: 0.15 + (q[1] - 1.58) * 0.75, 0.021, 12, 0.2, 0.006, 0.75, 8, 0.25, 0.012, 0.08, bind=hang)
+    strands(p, a, n, lambda q, n: (q - crown) * [1.5, 0.25, 0.5] + [0, 0, 0.09 if q[2] < -0.05 else 0.03], lambda q: 0.15 + (q[1] - 1.58) * 0.75, 0.021, 12, 0.2, 0.006, 0.75, 8, 0.25, 0.012, 0.08, bind=hang, part_=74)
 
 
 @part

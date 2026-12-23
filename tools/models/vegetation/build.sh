@@ -6,8 +6,8 @@ here=${0:A:h}; root=${here:h:h:h}; raw=$root/data/raw/vegetation; out=$root/asse
 heavy=$root/tools/heavy.sh; py=($root/tools/geo/.venv/bin/python -I); blender=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
 $here/fetch.sh $raw
 [[ -s $raw/leafboxes.json ]] || $py $here/leafboxes.py $raw
-[[ $1 == cards ]] && rm -rf $raw/cards
-if [[ ! -s $raw/cards/liveoak_far_normal.png ]]; then
+
+if [[ $1 == cards || ! -s $raw/cards/liveoak_far_normal.png ]]; then
   for some in liveoak_a,sabal,cane,redoak_a,grass_dry,grass_green liveoak_b,elm,litter,liveoak_far,mossball shrub,pecan,crepe,juniper_a,juniper_b,cypress; do
     $heavy $blender -b --factory-startup --python $here/cards.py -- $raw $raw/cards 1024 $some > /dev/null &
   done
@@ -17,3 +17,4 @@ $heavy $py $here/textures.py $raw $out &
 $heavy node $here/grow.mjs $out > /dev/null &
 wait
 $heavy $py $here/place.py $root/data/geo $out
+$heavy node --experimental-strip-types $here/settle.mjs $root/assets/built

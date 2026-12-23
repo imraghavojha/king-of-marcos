@@ -1,0 +1,15 @@
+{
+ "key": "zone-c20757",
+ "group": "river",
+ "slug": "landmark-zone-c20757",
+ "panels": 96,
+ "triangles": {
+  "near": 5967,
+  "glass": 0,
+  "inside": 0,
+  "far": 150
+ },
+ "raw": 432040,
+ "gzip": 97361,
+ "notes": []
+}

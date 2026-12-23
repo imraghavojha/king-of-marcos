@@ -1,0 +1,15 @@
+{
+ "key": "speck",
+ "group": "west",
+ "slug": "landmark-speck",
+ "panels": 332,
+ "triangles": {
+  "near": 21708,
+  "glass": 0,
+  "inside": 0,
+  "far": 148
+ },
+ "raw": 1511796,
+ "gzip": 280529,
+ "notes": []
+}

@@ -4,22 +4,24 @@ import type { ClientContext } from '../core/context.ts';
 import { SIGNATURES, type Signature } from './signatures.ts';
 import { Debris, TINT } from './debris.ts';
 import { lighting, type Lamp } from './lighting.ts';
+import { frame } from '../render/uniforms.ts';
+import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
 import { Particles } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
-const up: Vec3=[0,1,0];
+const up: Vec3=[0,1,0], down:Vec3=[0,-1,0];
 const blackPowder: Vec3=[0,2,0];
 const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
   pos: Vec3=[0,0,0];
-  seed=0; life=0; size=1; timer=0; step=0;
+  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0;
 }
 
 class Pulse {
-  lamp=new T.PointLight(0xffbb68,0,8,2);
+  power=0;
   shared?:Lamp;
   strength={candela:0};
   factor=1;
@@ -36,6 +38,7 @@ export class Effects {
   private readonly api;
   private readonly flash={position:up,color:0,candela:0,radius:0};
   readonly debris: Debris;
+  readonly wounds: Wounds;
   private readonly ctx: ClientContext;
   private readonly lamps: Pulse[];
   private readonly fires: Fire[];
@@ -54,24 +57,39 @@ export class Effects {
     this.plumes=new Plumes(ctx);
     this.particles=new Particles(ctx);
     this.debris=new Debris(ctx);
+    this.wounds=new Wounds(ctx,this.particles);
     this.fires=Array.from({length:this.low?8:22},()=>new Fire());
-    this.lamps=Array.from({length:this.low?2:4},()=>new Pulse());
+    this.lamps=Array.from({length:this.low?5:9},()=>new Pulse());
     for (const slot of this.lamps) {
       if (this.api) slot.shared=this.api.render.lights.add(this.flash);
-      else ctx.scene.add(slot.lamp);
+
     }
+    if(this.api)for(const f of this.fires) f.lamp=this.api.render.lights.add({
+      position:f.pos,color:0xff872d,candela:0,radius:1,flicker:.34,
+    });
   }
 
-  light(pos: Vec3, color: number, power: number, radius: number, life: number) {
+  reset(){
+    this.tick=-1;this.fireIndex=this.impactTime=0;
+    this.lastDirection.setScalar(0);
+    for(const f of this.fires){f.life=f.timer=f.step=0;if(f.lamp)f.lamp.candela=0;}
+    for(const s of this.lamps){
+      s.life=s.age=s.intensity=s.power=0;
+      if(s.shared)s.shared.candela=0;
+    }
+    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();
+  }
+
+  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
     let slot=this.lamps[0];
-    for (const s of this.lamps) if (s.lamp.intensity<slot.lamp.intensity) slot=s;
-    if (slot.lamp.intensity>power) return;
-    slot.lamp.position.fromArray(pos);
-    slot.lamp.color.setHex(color);
-    slot.lamp.intensity=slot.intensity=power;
-    slot.lamp.distance=radius;
+    for(const s of this.lamps) if(s.power<slot.power)slot=s;
+    if(slot.power>power)return;
+    slot.power=slot.intensity=power;
     if (slot.shared) {
-      slot.factor=life<.1?1050:power>300?540:23;
+      // Integrate the sub-frame flash over the visible pulse. Limit its energy
+      // at dawn and under stadium lighting so the exposed wall retains detail.
+      const exposure=Math.max(.00005,Number(frame.exposure.value));
+      slot.factor=muzzle?Math.min(1050,.43/exposure):power>300?Math.min(540,2.4/exposure):23;
       const flash=this.flash;
       flash.position=pos;flash.color=color;flash.radius=radius;flash.candela=power*slot.factor;
       slot.shared.set(flash);
@@ -84,12 +102,16 @@ export class Effects {
   private response=1;
   private readonly lateral=new T.Vector3();
 
+  confirm(e:EventOf<'shot'>) {
+    this.lastDirection.fromArray(e.direction);
+    this.response=SIGNATURES[e.weapon].impact;
+    this.impactTime=.075;
+  }
+
   shot(e: EventOf<'shot'>, pos: Vec3, looted=false) {
     const w=e.weapon, spec=WEAPON_STATS[w], feel=SIGNATURES[w];
     const fx=this.particles, r=fx.random;
-    this.lastDirection.fromArray(e.direction);
-    this.response=feel.impact;
-    this.impactTime=.075;
+    this.confirm(e);
     for (const listener of this.reports) listener(e,feel,looted);
     r.seed=eventSeed(e.seed);
     if (!feel.flash) {
@@ -97,15 +119,25 @@ export class Effects {
       if (w==='crossbow') this.spray(pos,e.direction,0xb49664,3,1.32);
       return;
     }
-    const size=feel.flash;
+    const size=feel.flash*(spec.pellets>1?.76:1.08);
     const radius=looted?.74:1;
     const side=this.lateral.set(-e.direction[2],0,e.direction[0]).normalize();
     const offset=w==='doubleBarrel'?(e.seed%2?.013:-.013):0;
     const p=fx.emit(w==='carbine'||w==='pistol'||w==='leverAction'?7:6,pos,feel.tint,size,
-      spec.rpm>450?.029:w==='fiftyCal'?.071:.047,1,5.8);
-    p.pos.addScaledVector(this.lastDirection,size*.21).addScaledVector(side,offset);
-    fx.emit(8,pos,feel.tint,size*2.1,.052,.67,2.8);
-    this.light(pos,feel.tint,51*size*radius,3+size*5,.042+size*.055);
+      spec.rpm>450?.041:w==='fiftyCal'?.071:.052,1,6.4);
+    p.pos.addScaledVector(this.lastDirection,.13+size*.23).addScaledVector(side,offset);
+    const halo=fx.emit(8,pos,feel.tint,size*1.92,.056,.51,3.64);
+    halo.pos.addScaledVector(this.lastDirection,.12);
+    // The side jets remain visible when the camera looks along the barrel.
+    for(let i=0;i<3;i++) {
+      const spark=fx.emit(9,pos,0xffdf88,.014,.041+r.next()*.037,.84,5.7);
+      spark.pos.addScaledVector(this.lastDirection,.16);
+      spark.vel.copy(this.lastDirection).multiplyScalar(4+r.next()*4).addScaledVector(side,r.signed()*3.7);
+      spark.vel.y+=r.signed()*2.7;spark.stretch=.016;
+    }
+    this.light(pos,feel.tint,87*size*radius,4.2+size*6,.052+size*.068,true);
+    const inside=this.ctx.world.raycast(pos,up,4.2)?.building;
+    const confined=inside!==undefined&&inside>=0;
     if (w==='fiftyCal'||w==='revolver') {
       for (let sign=-1;sign<=1;sign+=2) {
         const jet=fx.emit(7,pos,feel.tint,size*.66,.057,.94,4);
@@ -114,14 +146,15 @@ export class Effects {
         jet.stretch=.091;
       }
     }
-    for (let i=0;i<feel.smoke;i++) {
-      const puff=fx.emit(i%4,pos,w==='grenadeLauncher'?0xaca292:0xc1bdb3,.077,.48+r.next()*.71+size*.4,.18);
-      puff.growth=.3+size*.85+r.next()*.29;
+    for (let i=0;i<feel.smoke+(confined?2:0);i++) {
+      const puff=fx.emit(i%4,pos,w==='grenadeLauncher'?0xaca292:0xc1bdb3,.077,.48+r.next()*.71+size*.4,.26);
+      puff.growth=.32+size*.85+r.next()*.29;
       puff.vel.copy(this.lastDirection).multiplyScalar(.94+i*.94);
       if (w==='fiftyCal'||spec.pellets>1) puff.vel.addScaledVector(side,r.signed()*3.6);
       puff.vel.y+=.41;
       puff.drag=3.6;
       puff.gravity=-.46;
+      if(confined){puff.life*=2.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.4;}
     }
     if (w==='firework') this.spray(pos,up,0xff9a35,12,2,4);
     if (!this.low) fx.emit(16,pos,0xffffff,.17+size*.35,.24+size*.29).vel.y=.27;
@@ -147,34 +180,20 @@ export class Effects {
     }
   }
 
-  blood(pos: Vec3, impulse: Vec3, seed: number) {
-    const fx=this.particles;
-    fx.random.seed=eventSeed(seed);
-    const d=this.vector.fromArray(impulse).normalize().toArray(this.direction);
-    const scale=this.targetScale();
-    this.spray(pos,d,0x8e0911,Math.round((this.low?8:20)*scale),3*scale);
-    const mist=fx.emit(0,pos,0x840910,.21,.42,.82);
-    mist.vel.fromArray(d).multiplyScalar(2);
-    mist.growth=.69*scale;
-    mist.gravity=3;
-    const hit=this.ctx.world.raycast(pos,d,4.5);
-    if (hit) fx.mark(hit.point,hit.normal,12,0x640908,.46);
-    else {
-      const end=this.position;
-      end[0]=pos[0]+d[0]*1.3; end[2]=pos[2]+d[2]*1.3;
-      end[1]=this.ctx.world.groundHeight(end[0],end[2]);
-      fx.mark(end,up,12,0x63090b,.46);
-    }
-  }
-
   impact(e: EventOf<'impact'>) {
-    const {position:pos,surface:s,normal:n}=e;
+    // Reproject the quantized contact onto the actual panel without skipping through a thin wall.
+    // Armor is animated, and is not part of the static world query.
+    const gear=e.surface==='plate'||e.surface==='mail'||e.surface==='flesh'||e.surface==='cloth';
+    const o=this.position,d=this.direction;
+    for(let i=0;i<3;i++){o[i]=e.position[i]+e.normal[i]*.115;d[i]=-e.normal[i];}
+    const h=gear?null:this.ctx.world.raycast(o,d,.27);
+    const pos=h?.point??e.position,n=h?.normal??e.normal,s=h?.surface??e.surface;
     const fx=this.particles,r=fx.random,seed=eventSeed(e.seed);
     r.seed=seed;
     const color=TINT[s], scale=Math.max(.45,Math.min(1.6,Math.sqrt(e.energy/80)*this.targetScale()));
     if (s==='flesh') {
       this.vector.fromArray(n).negate().toArray(this.direction);
-      this.blood(pos,this.direction,seed);
+      this.wounds.spray(pos,this.direction,seed,scale);
       return;
     }
     const hard=s==='metal'||s==='plate'||s==='mail';
@@ -183,6 +202,7 @@ export class Effects {
     if (hard) {
       this.spray(pos,n,0xffc363,Math.ceil((this.low?7:15)*scale),5.4*scale,5);
       fx.emit(8,pos,0xff9c48,.52,.095,1,4);
+      if(s==='plate'||s==='mail')this.light(pos,0xffb55d,1.4,1.35,.05);
       if (s==='plate') {
         const streak=fx.emit(9,pos,0xffdb85,.021,.118,1,6);
         streak.vel.copy(this.lastDirection).reflect(this.vector.fromArray(n).normalize());
@@ -193,6 +213,7 @@ export class Effects {
       }
     } else if (wet) {
       this.spray(pos,up,color,this.low?10:24,3.7);
+      if (s==='mud')fx.mark(pos,n,15,0x593a26,.22*scale,.78,h);
       if (s==='water') {
         const wave=fx.emit(10,pos,color,.14,.89,.56);
         wave.flat=true; wave.growth=2; wave.pos.y+=.025;
@@ -202,13 +223,25 @@ export class Effects {
     } else {
       this.debris.burst(pos,n,s,seed,this.low?4:9,(s==='wood'?.059:s==='glass'?.101:.048)*scale);
     }
-    if (!wet && !soft && s!=='glass' && s!=='plate' && s!=='mail')
-      fx.mark(pos,n,14,hard?0x292422:0x271a11,.076*scale);
+    if(h && !wet && !soft && s!=='glass' && s!=='plate' && s!=='mail')
+      fx.mark(pos,n,14,hard?0x292422:0x271a11,.047*scale,.92,h);
+    if(s==='wood'&&!h) {
+      this.debris.burst(pos,n,'wood',seed^197,14,.128);
+      const chips=fx.emit(2,pos,0xb68c58,.21,.86,.64);
+      chips.vel.fromArray(n).multiplyScalar(.86); chips.growth=.85;
+    }
     const p=fx.emit(seed%4,pos,color,.105,hard?.26:.79,hard?.26:.61);
     p.vel.fromArray(n).multiplyScalar(1.6);
     p.vel.y+=wet?1.7:.52;
     p.drag=2.3;
-    p.growth=scale*(s==='wood'?.43:.7);
+    p.growth=scale*(s==='wood'?.56:.72);
+    if(s==='drywall'||s==='stucco'||s==='wood'){
+      p.life=1.9;p.wind=.08;p.growth*=1.53;
+      const fan=fx.emit((seed+1)%4,pos,color,.15,1.36,.45);
+      fan.vel.fromArray(n).multiplyScalar(2.7);
+      fan.vel.x+=r.signed()*1.5;fan.vel.z+=r.signed()*1.5;
+      fan.drag=2.3;fan.growth=1.12;fan.wind=.11;
+    }
   }
 
   breakPanel(pos:Vec3,impulse:Vec3,surface:EventOf<'impact'>['surface'],seed:number) {
@@ -258,7 +291,9 @@ export class Effects {
     const stone=kind==='boulder', gas=kind==='propane', pot=kind==='firePot', stick=kind==='dynamite';
     const size=radius*(gas?.91:pot?.88:stick?.66:.46);
     const base=this.position;
-    base[0]=pos[0]; base[2]=pos[2]; base[1]=this.ctx.world.groundHeight(base[0],base[2])+.035;
+    base[0]=pos[0];base[2]=pos[2];base[1]=pos[1]+.15;
+    const floor=this.ctx.world.raycast(base,down,radius+1);
+    base[1]=(floor?.point[1]??pos[1])+.035;
     const ash=stone?0xb39b7d:gas?0x49433f:stick?0x40382f:0x4c463e;
     const width=radius*(gas?1.82:pot?1.05:stick?2.05:1.68);
     this.plumes.spawn(pos,width,gas?3.4:2.48,ash,stone?0:gas?.93:pot?.83:.31,e.seed);
@@ -292,7 +327,7 @@ export class Effects {
       fx.emit(8,pos,0xff9b51,size*1.48,.067,.87,3.9);
       this.spray(pos,up,0xff9b3d,this.low?7:13,gas?6:7,2.3,.012);
       if (pos[1]-base[1]<radius) {
-        fx.mark(base,up,13,0x160f09,size*.96);
+        if(floor)fx.mark(floor.point,floor.normal,13,0x160f09,size*.96,.9,floor);
         if (gas||pot||r.next()>.72) this.ignite(base,Math.max(.21,size*(gas?.16:.12)),gas?28:pot?14:3,eventSeed(e.seed));
       }
     }
@@ -352,15 +387,15 @@ export class Effects {
         this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id);
     }
     for (const s of this.lamps) {
-      s.lamp.intensity=s.intensity*Math.max(0,1-s.age/Math.max(.001,s.life))**2;
+      s.power=s.intensity*Math.max(0,1-s.age/Math.max(.001,s.life))**2;
       if (s.shared) {
-        s.strength.candela=s.lamp.intensity*s.factor;
+        s.strength.candela=s.power*s.factor;
         s.shared.set(s.strength);
       }
       s.age+=dt;
     }
     for (const f of this.fires) {
-      if (f.life<=0) continue;
+      if (f.life<=0) {if(f.lamp)f.lamp.candela=0;continue;}
       f.life-=dt; f.timer-=dt;
       if (f.timer>0) continue;
       const size=f.size;
@@ -377,10 +412,11 @@ export class Effects {
         const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
         ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
         ember.wind=.56; ember.stretch=.016;
-        if (f.step%3===0) {
-          this.position[0]=f.pos[0]; this.position[1]=f.pos[1]+size*.79; this.position[2]=f.pos[2];
-          this.light(this.position,0xff872d,(51+r.next()*46)*size,5+size*3,.33);
-        }
+      }
+      if(f.lamp){
+        f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
+        f.lamp.radius=4+size*3.3;
+        f.lamp.candela=near?520*size*size:0;
       }
       if (!near || f.step%3===0) {
         const tall=size>=1.25;
@@ -397,6 +433,7 @@ export class Effects {
         p.spin*=.42;
       }
     }
+    this.wounds.update(dt);
     this.plumes.update(dt);
     fx.update(dt,ctx);
     this.debris.update(dt);

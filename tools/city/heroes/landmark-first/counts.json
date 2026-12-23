@@ -1,0 +1,15 @@
+{
+ "key": "first",
+ "group": "town",
+ "slug": "landmark-first",
+ "panels": 47,
+ "triangles": {
+  "near": 12277,
+  "glass": 0,
+  "inside": 0,
+  "far": 52
+ },
+ "raw": 917620,
+ "gzip": 191124,
+ "notes": []
+}

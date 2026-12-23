@@ -1,0 +1,52 @@
+import type { Area } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+
+// c25905. Foot marks from tools/city/heroes/theatre-center/PLACES.md.
+const mark = (center: Vec3, radius = 2.5, height = 2): Area => ({ center, radius, height });
+export const building = 106;
+export const traps = [487, 507];
+/** Break the bar and its painted flat comes down on the impact mark. */
+export const bars = [524, 526, 528];
+export const start: Vec3 = [84.88, -34.695, 269.23];
+export const areas = {
+  westDoor: mark([121.036, -35.315, 263.861]),
+  northDoor: mark([143.684, -35.315, 230.994]),
+  eastDoor: mark([172.419, -35.315, 256.348]),
+  southDoor: mark([152.322, -35.315, 288.762]),
+  boxOffice: mark([131.448, -35.29, 259.178]),
+  lobby: mark([130.878, -35.29, 262.192]),
+  gantryWest: mark([133.557, -35.29, 259.779]),
+  catwalkWest: mark([138.505, -29.39, 259.057]),
+  gantryEast: mark([159.285, -35.29, 256.023]),
+  catwalkEast: mark([154.337, -29.39, 256.745]),
+  booth: mark([148.444, -29.39, 271.754]),
+  shop: mark([144.543, -35.29, 245.037]),
+  dressingA: mark([135.642, -35.29, 270.592]),
+  dressingB: mark([141.806, -35.29, 274.745]),
+  studio: mark([156.154, -35.29, 272.649]),
+  trapWest: mark([142.463, -33.67, 258.479], 1.4),
+  trapEast: mark([150.379, -33.67, 257.323], 1.4),
+  dockWest: mark([140.303, -35.29, 250.608]),
+  dockEast: mark([150.198, -35.29, 249.164]),
+  pit: mark([147.341, -35.29, 264.204]),
+  lectern: mark([146.421, -33.67, 257.901]),
+  fly0: mark([142.607, -33.67, 259.468], 2),
+  fly1: mark([150.191, -33.67, 256.037], 2),
+  fly2: mark([145.901, -33.67, 254.339], 2),
+  wingL: mark([140.751, -33.67, 253.676], 2),
+  wingR: mark([150.6, -33.67, 258.2], 2),
+  /** Wide enough that he can be led under a flat without standing on its exact mark. */
+  under0: mark([142.607, -33.67, 259.468], 3.2, 1.6),
+  under1: mark([150.191, -33.67, 256.037], 3.2, 1.6),
+  overTrap: mark([150.379, -33.67, 257.323], 3, 1.6),
+  bar0: mark([146.6, -26.1, 258.9], 1),
+  bar1: mark([146.2, -26.1, 256.6], 1),
+  bar2: mark([145.9, -26.1, 254.3], 1),
+  /** Dimmer board by the booth's west door, out of reach of his staff. */
+  dimmer: mark([143.222, -28.4, 270.596], 2),
+  lever: mark([150.646, -32.7, 252.231], 2),
+  /** Raked seats with no way in on foot. They hold the audience. */
+  house: mark([148.071, -32.77, 269.201], 4),
+  ringWest: mark([127.479, -29.39, 248.494]),
+  ringEast: mark([159.109, -29.39, 239.301]),
+} satisfies Record<string, Area>;

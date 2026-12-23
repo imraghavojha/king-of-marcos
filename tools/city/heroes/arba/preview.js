@@ -1,0 +1,19 @@
+// Runs in the page: tools/bench/shot.mjs --eval. Gives game.look(slug, eye, target, state, hour, fov) in a block's own axes.
+const { ctx } = game, { render } = await import('/src/client/render/api.ts'), { city } = await import('/src/client/world/buildings/api.ts');
+const { install } = await import('/tools/city/heroes/arba/client.mjs');
+const arba = await install(ctx, city), infos = {};
+for (const s of ['arba', 'arba-one', 'arba-three', 'arba-four', 'arba-club']) infos[s] = await fetch(`/tools/city/heroes/${s}/hero.json`).then((r) => r.json());
+game.arba = arba;
+let aim = () => {};
+game.modules.unshift({ name: 'arba', update: (dt) => { aim(); arba.update(dt); }, events: (e) => arba.events(e) });
+const world = (s, [x, y, z]) => { const { origin: o, yaw } = infos[s], c = Math.cos(yaw), q = Math.sin(yaw); return [o[0] + x * c - y * q, o[1] + z, o[2] - x * q - y * c]; };
+game.toWorld = world;
+game.look = async (slug, eye, target, state = 'on', hour = 12, fov = 65, weather = 'clear') => {
+  const a = slug === 'world' ? eye : world(slug, eye), b = slug === 'world' ? target : world(slug, target);
+  aim = game.view.update = () => { ctx.camera.position.set(...a); ctx.camera.lookAt(...b); ctx.camera.fov = fov; ctx.camera.updateProjectionMatrix(); ctx.camera.updateMatrixWorld(); };
+  aim();
+  await window.__render.jump({ hour, weather, wetness: 0 });
+  arba.change(state);
+  const buildings = game.modules.find((m) => m.name === 'buildings'), from = performance.now();
+  do await new Promise(requestAnimationFrame); while ((!buildings.settled && performance.now() - from < 6000) || performance.now() - from < 500);
+};

@@ -1,0 +1,15 @@
+{
+ "key": "thorpe-c24325",
+ "group": "river",
+ "slug": "landmark-thorpe-c24325",
+ "panels": 76,
+ "triangles": {
+  "near": 5105,
+  "glass": 0,
+  "inside": 0,
+  "far": 136
+ },
+ "raw": 367816,
+ "gzip": 84505,
+ "notes": []
+}

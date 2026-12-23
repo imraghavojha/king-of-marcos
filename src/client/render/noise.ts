@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Pass, target, type Gpu } from './gpu.ts';
+import { Pass, readRows, target, type Gpu } from './gpu.ts';
 import { tsl, type Node } from './tsl.ts';
 
 const { Fn, vec3, vec4, float, uv, texture, texture3D, mix } = tsl;
@@ -65,9 +65,8 @@ export async function createNoises(gpu: Gpu): Promise<THREE.Data3DTexture> {
     return vec4(base, c8.mul(0.625).add(c14.mul(0.375)), c14, c26);
   })());
   volumePass.render(gpu, sheet, undefined, undefined, false);
-  const pixels = await gpu.renderer.readRenderTargetPixelsAsync(sheet, 0, 0, VOLUME * ACROSS, VOLUME * ACROSS) as Uint8Array;
+  const { data: pixels, stride } = await readRows<Uint8Array>(gpu, sheet);
   const data = new Uint8Array(VOLUME ** 3 * 4);
-  const stride = pixels.length / (VOLUME * ACROSS);
   for (let z = 0; z < VOLUME; z++) for (let y = 0; y < VOLUME; y++) {
     const from = ((Math.floor(z / ACROSS) * VOLUME + y) * stride) + (z % ACROSS) * VOLUME * 4;
     data.set(pixels.subarray(from, from + VOLUME * 4), (z * VOLUME + y) * VOLUME * 4);

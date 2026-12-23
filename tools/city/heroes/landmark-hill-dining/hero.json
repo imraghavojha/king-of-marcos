@@ -1,0 +1,37 @@
+{
+ "slug": "landmark-hill-dining",
+ "name": "hillDining",
+ "replaces": [
+  "hilltop-dining"
+ ],
+ "origin": [
+  -433.25,
+  4.2,
+  -82.7
+ ],
+ "yaw": -2.3782035144171507,
+ "footprints": [
+  [
+   [
+    22.504,
+    -15.029
+   ],
+   [
+    -22.479,
+    -15.029
+   ],
+   [
+    -22.504,
+    15.029
+   ],
+   [
+    22.479,
+    15.029
+   ]
+  ]
+ ],
+ "groundMin": 2.7,
+ "eave": 5.5,
+ "ridge": 9.5,
+ "storeys": 1
+}

@@ -30,7 +30,12 @@ for(const name of slug==='strahan'?['strahan','jowers']:[slug]){
   }
   const id=city?.index?.buildings.findIndex(b=>b.source===info.replaces[0]&&b.hero);
   if(id>=0&&city.heroes?.get(info.replaces[0])===name){
-    if(!set&&data.firstSet!=null)city.events([{type:'collapse',building:id,panels:Array.from({length:data.panels-data.firstSet},(_,i)=>i+data.firstSet)}]);
+    if(!set&&data.firstSet!=null){
+      const key=name==='stadium'?'tournament':'prison';
+      // The host rebuild of index.json may trail a standalone mesh regeneration.
+      const sets=(city.index.sets??={});(sets[name]??={})[key]=[[data.firstSet,data.panels-data.firstSet]];
+      city.set(name,key,false);
+    }
     city.light(id,1);
     continue;
   }
@@ -69,12 +74,30 @@ if(!ctx.params.has('profile')){
   marker.name='venue-walk';marker.content=JSON.stringify({start,finish});document.head.appendChild(marker);
   if(Math.hypot(finish[0]-start[0],finish[2]-start[2])<.3)throw Error('Walk stalled '+JSON.stringify({start,finish}));
 }
+let audience;
+if(ctx.params.has('poster')){
+  const {previewStand}=await import('/tools/city/heroes/stadium/poster.mjs');
+  audience=await previewStand(ctx);
+  ctx.environment.wetness=.78;
+}
+window.foldSeats=()=>{if(city?.index?.sets?.strahan?.bleachers)city.set('strahan','bleachers',false)};
 const draw=ctx.draw;
-window.setView=(from,to,hour,field,power=true)=>{
+if(ctx.params.has('profile')){
+  let at=performance.now();
+  ctx.draw=()=>{
+    const now=performance.now(),dt=Math.min(.1,(now-at)*.001);at=now;
+    controller.update(dt);for(const v of other)v.update(dt);
+    draw();
+  }
+}
+window.setView=(from,to,hour,field,power=true,age=0)=>{
   controller.power(power);
   ctx.draw=()=>{
     ctx.environment.hour=hour;if(materials)materials.night.value=hour>19?1:0;
-    ctx.camera.position.fromArray(coord(from));ctx.camera.lookAt(...coord(to));draw();
+    ctx.camera.position.fromArray(coord(from));ctx.camera.lookAt(...coord(to));audience?.();controller.update(0);for(const v of other)v.update(0);draw();
   };
   controller.floodlights(field);controller.update(9);render.snapWeather();
+  if(age>0){
+    controller.events([{type:'mission',phase:'stadium/salvo'}]);controller.update(age);
+  }
 };

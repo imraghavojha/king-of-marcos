@@ -14,7 +14,7 @@ CREAM, WHITE = "paint#eadbc4@0.12", "paint#eee9de@0.1"
 RED, IRON = "paint#7a2018@0.1", "paint#1d1d1f@0.2"
 ROOF, CAP = "shingle#6c302d@0.15", "paint#e4dccd@0.2"
 BLIND, DARK, GLASS = "lumber#dcd6c8@0.1", "paint#1b1a1c@0.1", "glass#aab6bd"
-PLASTER, BEAD, RAIL, CASING = "drywall#e4dcd2@0.1", "boardBatten#cdbfae@0.1", "paint#5b2a22@0.1", "paint#c9b7a2@0.1"
+PLASTER, BEAD, RAIL, CASING = "paint#e4dcd2@0.1", "boardBatten#cdbfae@0.1", "paint#5b2a22@0.1", "paint#c9b7a2@0.1"
 
 XW, YS, YN, XP, YR, YM, XC, YC = 24.82, 14.82, 14.86, 14.6, 11.34, 11.82, 5.53, 15.1
 T = 0.55
@@ -110,7 +110,13 @@ def inner_wall(kit, f, p, s0, s1, z0, z1, arch=None, sill=None, wainscot=True, f
     """The room side of an outer wall: plaster, beadboard with its red-brown rail, and a moulded window casing."""
     m = f.mesh(p, True); y = -T
     floor = z0 if floor is None else floor
+    # A plain back sheet in the outdoor mesh. Shadows are drawn from back faces, so without it the sun shines through.
+    back = f.mesh(p); half = arch.half if arch else 0
+    for a, b, c, d in ([(s0, s1, p.center[2] - p.props["size"][1] / 2, p.center[2] + p.props["size"][1] / 2)] if not arch else
+                       [(s0, arch.c - half, z0, z1), (arch.c + half, s1, z0, z1), (arch.c - half, arch.c + half, z0, sill), (arch.c - half, arch.c + half, arch.top(), z1)]):
+        if b - a > 0.01 and d - c > 0.01: back.upright([(a, c), (b, c), (b, d), (a, d)], y + 0.03, "lumber#93714c", -1)
     m.pierced(s0, s1, max(z0, floor), z1, y, PLASTER, arch, sill, -1)
+    if z0 > 1 and floor > z0: m.upright([(s0, floor - 0.36), (s1, floor - 0.36), (s1, floor), (s0, floor)], y, PLASTER, -1)  # shows only in the stair halls
     hole = [(arch.c - arch.half - 0.14, arch.c + arch.half + 0.14)] if arch else []
     if arch:
         m.reveal(arch, sill, -0.31, y, PLASTER, bottom=CASING)
@@ -324,6 +330,7 @@ def gable(kit, f, centre, half, base, apex, storey, ring_z=16.24, louvre=False, 
         inside = abs(c - centre) < arch.half
         za, zb = (head(a), head(b)) if inside else (foot, foot)
         f.mesh(p).upright([(a, za), (b, zb), (b, roof(b)), (a, roof(a))], out, BRICK)
+        f.mesh(p).upright([(a, foot if abs(c - centre) > pair else high), (b, foot if abs(c - centre) > pair else high), (b, roof(b)), (a, roof(a))], out - 0.38, "lumber#93714c", -1)
         f.mesh(p, True).upright([(a, foot if abs(c - centre) > pair else high), (b, foot if abs(c - centre) > pair else high), (b, roof(b)), (a, roof(a))], out - 0.4, "lumber#93714c", -1)
     m = f.mesh(mid)
     if foot < base: m.upright([(centre - 2.13, foot), (centre + 2.13, foot), (centre + 2.13, base + 0.03), (centre - 2.13, base + 0.03)], out, BRICK)
@@ -397,6 +404,9 @@ def gable(kit, f, centre, half, base, apex, storey, ring_z=16.24, louvre=False, 
                 t = (i + 0.5) / 14; w = rake + 0.10
                 s, z = centre + k * (reach - w / math.sin(angle)) * (1 - t), foot + (peak - foot - w / math.cos(angle)) * t
                 m.box((s, out, z - 0.16), (s - k * 0.30, out + 0.05, z - 0.02), BRICK2, "y-"); m.box((s - k * 0.02, out, z - 0.30), (s - k * 0.17, out + 0.05, z - 0.16), BRICK2, "y-")
+    for k in (-1, 1):  # closes the joint between the brick and the dormer roof behind it
+        a, c = (centre + k * half, foot), (centre, apex)
+        m.quad((a[0], out - 0.01, a[1]), (c[0], out - 0.01, c[1]), (c[0], out - 0.95, c[1] + 0.17), (a[0], out - 0.95, a[1] + 0.05), "lumber#93714c", (-k * slope, 0, -1))
     for q, r in zip(line(0.0), line(0.0)[1:]):
         n = (q[1] - r[1], 0, r[0] - q[0])
         m.quad((q[0], out + 0.42, q[1]), (r[0], out + 0.42, r[1]), (r[0], out - 0.60, r[1]), (q[0], out - 0.60, q[1]), CREAM, n if n[2] > 0 else mul(n, -1))
@@ -433,7 +443,8 @@ def ridge_cap(m, frame, a, b, width=0.24):
     """A cream strip over a hip or ridge, drawn in a panel's own mesh frame."""
     o, x, y, n = frame
     q = lambda p: (sum((p[i] - o[i]) * x[i] for i in range(3)), sum((p[i] - o[i]) * y[i] for i in range(3)), sum((p[i] - o[i]) * n[i] for i in range(3)))
-    m.beam(q(a), q(b), width, 0.09, CAP, up=(0, 0, 1))
+    lift = (0, 0, 0.045)
+    m.beam(add(q(a), lift), add(q(b), lift), width, 0.09, CAP, up=(0, 0, 1))
 
 
 def tower(kit, sx, sy, louvred):
@@ -458,7 +469,7 @@ def tower(kit, sx, sy, louvred):
             top = 13.55
             sheets = [P((-h(base), base), (g0, base), (g0, top), (-h(top), top)), P((g1, base), (h(base), base), (h(top), top), (g1, top)), P((-h(top), top), (h(top), top), (h(18.6), 18.6), (-h(18.6), 18.6))]
             if d[0] == 0:
-                c = -d[1] * sx * 0.45
+                c = -d[1] * sx * 0.75
                 k0, k1 = c - 0.62, c + 0.62
                 sheets += [P((-h(18.6), 18.6), (k0, 18.6), (k0, 20.75), (-h(20.75), 20.75)), P((k1, 18.6), (h(18.6), 18.6), (h(20.75), 20.75), (k1, 20.75)), P((-h(20.75), 20.75), (h(20.75), 20.75), (h(zt), zt), (-h(zt), zt))]
                 hatches.append(P((k0, 18.6), (k1, 18.6), (k1, 20.75), (k0, 20.75)))
@@ -490,7 +501,7 @@ def tower(kit, sx, sy, louvred):
         shape = [(1.50, zt - 0.03), (1.56, zt), (1.56, zt + 0.24), (1.60, zt + 0.32), (1.72, zt + 0.46), (1.80, zt + 0.52), (1.80, zt + 0.66), (1.88, zt + 0.74), (1.90, zt + 0.88), (1.74, zt + 0.94)]
         for (h0, a), (h1, b) in zip(shape, shape[1:]):
             m.face([q(pt(-h0, a, h0)), q(pt(h0, a, h0)), q(pt(h1, b, h1)), q(pt(-h1, b, h1))], CREAM, tuple(sum(w * v[i] for i, w in enumerate((d[0] * (b - a), d[1] * (b - a), h0 - h1))) for v in (x, y, n)))
-        p.mesh(o, True).face([q(pt(-1.45, zt, 1.45)), q(pt(1.45, zt, 1.45)), q(pt(0.2, z3 - 0.2, 0.2)), q(pt(-0.2, z3 - 0.2, 0.2))], "lumber#8f6b47", (0, 0, -1))
+        p.mesh(o).face([q(pt(-1.5, zt, 1.5)), q(pt(1.5, zt, 1.5)), q(pt(0.2, z3 - 0.2, 0.2)), q(pt(-0.2, z3 - 0.2, 0.2))], "lumber#8f6b47", (0, 0, -1))
     top = kit.panel(f"{name}.finial", "parapet", "woodPost", (ax, ay, z3 + 0.45), size=(0.6, 0.9, 0.6), storey=5, supports=",".join(f"{name}.cap{k}.0.0" for k in range(4)))
     finial(top.mesh((ax, ay, z3)), (0, 0, 0))
 

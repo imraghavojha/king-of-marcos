@@ -11,7 +11,7 @@
    "radius": 6,
    "flicker": 0.025,
    "grid": true,
-   "panel": 465
+   "panel": 467
   },
   {
    "position": [
@@ -24,7 +24,20 @@
    "radius": 6,
    "flicker": 0,
    "grid": true,
-   "panel": 465
+   "panel": 467
+  },
+  {
+   "position": [
+    860.626,
+    -31.49,
+    -547.149
+   ],
+   "color": 16767643,
+   "candela": 105,
+   "radius": 6,
+   "flicker": 0,
+   "grid": true,
+   "panel": 287
   },
   {
    "position": [
@@ -41,6 +54,19 @@
   },
   {
    "position": [
+    855.61,
+    -31.49,
+    -543.175
+   ],
+   "color": 16767643,
+   "candela": 105,
+   "radius": 6,
+   "flicker": 0,
+   "grid": true,
+   "panel": 289
+  },
+  {
+   "position": [
     853.344,
     -31.54,
     -540.882
@@ -50,7 +76,20 @@
    "radius": 6,
    "flicker": 0.025,
    "grid": true,
-   "panel": 466
+   "panel": 468
+  },
+  {
+   "position": [
+    850.594,
+    -31.49,
+    -539.2
+   ],
+   "color": 16767643,
+   "candela": 105,
+   "radius": 6,
+   "flicker": 0,
+   "grid": true,
+   "panel": 469
   },
   {
    "position": [
@@ -63,7 +102,20 @@
    "radius": 6,
    "flicker": 0.025,
    "grid": true,
-   "panel": 467
+   "panel": 469
+  },
+  {
+   "position": [
+    845.577,
+    -31.49,
+    -535.226
+   ],
+   "color": 16767643,
+   "candela": 105,
+   "radius": 6,
+   "flicker": 0,
+   "grid": true,
+   "panel": 291
   },
   {
    "position": [
@@ -89,7 +141,7 @@
    "radius": 6,
    "flicker": 0.025,
    "grid": true,
-   "panel": 468
+   "panel": 470
   },
   {
    "position": [
@@ -102,7 +154,7 @@
    "radius": 6,
    "flicker": 0,
    "grid": true,
-   "panel": 468
+   "panel": 470
   },
   {
    "position": [
@@ -233,6 +285,32 @@
    "flicker": 0.03,
    "grid": true,
    "panel": 24
+  },
+  {
+   "position": [
+    850.621,
+    -32.26,
+    -544.785
+   ],
+   "color": 16750638,
+   "candela": 521,
+   "radius": 4.1,
+   "flicker": 0.01,
+   "grid": true,
+   "panel": 24
+  },
+  {
+   "position": [
+    847.878,
+    -32.26,
+    -542.611
+   ],
+   "color": 16750638,
+   "candela": 521,
+   "radius": 4.1,
+   "flicker": 0.01,
+   "grid": true,
+   "panel": 24
   }
  ],
  "groups": {},
@@ -301,6 +379,16 @@
    880.484,
    -34.41,
    -570.297
+  ],
+  "Moored boat 2": [
+   858.364,
+   -37.95,
+   -528.975
+  ],
+  "Moored boat 12.65": [
+   850.017,
+   -37.95,
+   -522.361
   ]
  },
  "routes": [
@@ -343,5 +431,7 @@
     -518.426
    ]
   ]
- ]
+ ],
+ "windows": [],
+ "actors": []
 }

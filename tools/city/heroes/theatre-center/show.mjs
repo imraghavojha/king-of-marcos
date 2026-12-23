@@ -1,3 +1,6 @@
+import { dressHouse, beam } from './house.mjs';
+import { floorVisibility, failureEffects } from '../jc-kellam/effects.mjs';
+import { city } from '../../../../src/client/world/buildings/api.ts';
 // Optional client dressing for all five sites. Install once on mission entry.
 // The mission owns World.collapse and passes panel events to events(). No independent game timer.
 import * as T from 'three/webgpu';
@@ -17,7 +20,7 @@ const probes = import.meta.glob('../{theatre-center,jc-kellam,dorm-tower,dorm-ja
 });
 import theatre from './hero.json';
 
-export async function install(ctx, slug, buildings) {
+export async function install(ctx, slug, buildings = city) {
   const site =
     sites['../' + slug + '/site.json'] ??
     sites['./' + slug + '/site.json'] ??
@@ -50,6 +53,76 @@ export async function install(ctx, slug, buildings) {
     spots = [],
     posed = new Map(),
     broken = new Set();
+  const visibility = site.stages ? floorVisibility(ctx, id, site, broken) : null;
+  const effects = site.stages ? failureEffects(root, site, ctx.level?.world, id, ctx.camera) : null;
+  // Cull by floor and proximity before binning. Keeping every lamp live can exhaust
+  // the renderer's cell list before the back of the stage is reached.
+  const cells = site.lights,
+    active = new Map(),
+    chosen = new Set();
+  const forward = new T.Vector3();
+  let lastYaw = Infinity;
+  let lastCellX = Infinity,
+    lastCellY = Infinity,
+    lastCellZ = Infinity,
+    lastOn = null,
+    lastCount = -1,
+    resetting = false;
+  function selectLights() {
+    if (!cells.length) return;
+    const e = ctx.camera.position;
+    ctx.camera.getWorldDirection(forward);
+    const heading = Math.round(Math.atan2(forward.x, forward.z) * 3);
+    const xCell = Math.round(e.x / 3),
+      yCell = Math.round(e.y),
+      zCell = Math.round(e.z / 3);
+    if (
+      heading === lastYaw &&
+      xCell === lastCellX &&
+      yCell === lastCellY &&
+      zCell === lastCellZ &&
+      lastOn === on &&
+      lastCount === broken.size
+    )
+      return;
+    lastYaw = heading;
+    lastCellX = xCell;
+    lastCellY = yCell;
+    lastCellZ = zCell;
+    lastOn = on;
+    lastCount = broken.size;
+    chosen.clear();
+    if (on) {
+      const available = [];
+      for (const l of cells) {
+        const [x, y, z] = l.position,
+          dy = y - e.y;
+        if (broken.has(l.panel) || Math.abs(dy) > 5 || (l.floor !== undefined && (e.y < l.floor - 0.3 || dy < -0.55))) continue;
+        const dx = x - e.x,
+          dz = z - e.z,
+          depth = dx * forward.x + dz * forward.z;
+        if (depth < -l.radius || dx * dx + dz * dz > 21 ** 2) continue;
+        const dist = (dx - forward.x * 4.7) ** 2 + (dz - forward.z * 4.7) ** 2 + dy * dy;
+        available.push({ l, score: l.candela / (11 + dist) + (dx * dx + dy * dy + dz * dz < 9 ? 150 : 0) });
+      }
+      available.sort((a, b) => b.score - a.score);
+      for (const { l } of available.slice(0, site.fly ? 6 : 16)) chosen.add(l);
+    }
+    for (const [l, lamp] of active)
+      if (!chosen.has(l)) {
+        lamp.remove();
+        active.delete(l);
+      }
+    for (const l of chosen)
+      if (!active.has(l)) {
+        const [x, y, z] = l.position;
+        const room =
+          l.floor === undefined
+            ? undefined
+            : new T.Box3(new T.Vector3(x - 6, l.floor - 0.12, z - 6), new T.Vector3(x + 6, y + 0.24, z + 6));
+        active.set(l, render.lights.add({ ...l, room }));
+      }
+  }
   const obj = (parent, geo, m, x, y, z) => {
     if (!materials.has(m))
       materials.set(m, surface(new T.MeshStandardNodeMaterial({ color: m, roughness: 0.68 }), { sheltered: true }));
@@ -75,7 +148,8 @@ export async function install(ctx, slug, buildings) {
     box(f, 0, -1.13, 0, 0.21, 1.65, 0.065, 0xe1d9bc);
     box(f, 0, -0.91, 0, 0.99, 0.21, 0.065, 0xe1d9bc);
   }
-  for (const spec of site.lights) lights.push([render.lights.add(spec), spec.candela]);
+
+  const house = site.fly ? await dressHouse(root, hero) : null;
   if (site.fly) {
     const [x, y, z] = site.places.Revolve;
     deck = new T.Group();
@@ -94,17 +168,17 @@ export async function install(ctx, slug, buildings) {
         color = i ? 0x83ceff : 0xffd699;
       const lamp = render.lights.add({
         position,
-        candela: 76000,
+        candela: 34500,
         color,
-        radius: 18,
+        radius: 13.6,
         direction: [0, -1, 0],
-        angle: 0.33,
+        angle: 0.217,
         softness: 0.38,
       });
-      lights.push([lamp, 76000]);
+      lights.push([lamp, 34500]);
       const can = obj(root, new T.CylinderGeometry(0.22, 0.31, 0.63, 16), 0x312f2e, ...position);
       const lens = obj(can, new T.CylinderGeometry(0.24, 0.24, 0.041, 16), color, 0, -0.324, 0);
-      spots.push({ lamp, can, lens, position });
+      spots.push({ lamp, can, lens, position, ...beam(can, color) });
     }
     const mesh = readMeshes(await ctx.assets.buffer('city/buildings/heroes/' + slug + '.mesh')).inside;
     for (const item of site.fly) {
@@ -131,13 +205,17 @@ export async function install(ctx, slug, buildings) {
   }
   function power(value) {
     if (on === value) return;
+    for (const spot of spots) spot.cone.visible = value;
     on = value;
+    selectLights();
     render.probes.add(slug, on ? bytes : blackout);
     if (id >= 0) buildings?.light(id, on ? 1 : 0);
     for (const [l, candela] of lights) l.set({ candela: on ? candela : 0 });
   }
   function events(list) {
+    const fallen = [];
     for (const e of list) {
+      if (site.stages && e.type === 'mission' && /^kellam\/warn\/[0-6]$/.test(e.phase)) effects.warn(Number(e.phase.at(-1)));
       if (e.building !== id) continue;
       const ids = e.type === 'panelBreak' ? [e.panel] : e.type === 'collapse' ? e.panels : [];
       for (const f of scenery)
@@ -146,9 +224,14 @@ export async function install(ctx, slug, buildings) {
           f.dropped = true;
           drops.push({ ...f, start: time });
         }
-      if (site.stages) for (const panel of ids) broken.add(panel);
+      if (site.stages)
+        for (const panel of ids) {
+          if (!broken.has(panel)) fallen.push(panel);
+          broken.add(panel);
+        }
     }
     if (site.stages) {
+      if (fallen.length && !resetting) effects.breach(fallen);
       let next = 0;
       while (next < 6 && site.stages[next].ids.every((i) => broken.has(i))) next++;
       if (next > 0 && lean < stageLean(next - 1)) {
@@ -172,7 +255,8 @@ export async function install(ctx, slug, buildings) {
       live.add(g);
       if (!posed.has(g)) posed.set(g, { initial: p.array.slice(), value: 0 });
       const state = posed.get(g);
-      if (state.value === amount) return;
+      if (state.value === amount && state.ranges === range) return;
+      state.ranges = range;
       state.value = amount;
       for (let j = 0; j < range.length / 2; j++) {
         if (fixed.has(j)) continue;
@@ -192,16 +276,21 @@ export async function install(ctx, slug, buildings) {
     origin = new T.Vector3();
   const vector = [0, 0, 0],
     aim = { direction: vector };
-  function tick(dt) {
+  function tick(dt, snapshot = ctx.snapshot) {
+    house?.tick(snapshot, on);
     time += dt;
+    selectLights();
+    visibility?.update(dt);
+    effects?.update(dt);
     if (deck && on) {
       deck.rotation.y = rotation += dt * speed;
-      spots.forEach(({ lamp, can, position }, i) => {
+      spots.forEach(({ lamp, can, position, cone }, i) => {
         const [x, y, z] = site.places.Revolve;
         const d = direction
           .set(x + 4 * Math.sin(time * 0.74 + Math.PI * i), y, z + 2 * Math.cos(time * 0.6))
           .sub(origin.fromArray(position))
           .normalize();
+        cone.scale.y = Math.min(14, (y - position[1]) / d.y);
         d.toArray(vector);
         lamp.set(aim);
         can.quaternion.setFromUnitVectors(down, d);
@@ -214,10 +303,13 @@ export async function install(ctx, slug, buildings) {
   return {
     name: slug,
     init() {},
-    update: tick,
+    update: (dt) => tick(dt),
     tick,
     events,
+    warn: (step) => effects?.warn(step),
     reset(mask) {
+      effects?.reset();
+      resetting = true;
       broken.clear();
       drops.length = 0;
       lean = 0;
@@ -228,6 +320,7 @@ export async function install(ctx, slug, buildings) {
         f.ob.position.y = hero.origin[1];
       }
       events([{ type: 'collapse', building: id, panels: mask[id] ?? [] }]);
+      resetting = false;
       for (const f of drops) f.start = time - 5;
     },
     power,
@@ -242,7 +335,11 @@ export async function install(ctx, slug, buildings) {
       pose(lean);
     },
     dispose() {
+      house?.dispose();
+      for (const spot of spots) spot.material.dispose();
       power(false);
+      visibility?.dispose();
+      effects?.dispose();
       render.probes.remove(slug);
       pose(0);
       leanWorld(ctx.level?.world, id, site, 0);

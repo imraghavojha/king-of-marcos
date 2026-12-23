@@ -45,6 +45,7 @@ for (let i = 0; i < shots.length; i++) {
     scene.add(d);
   }
   setLevel(m, s.level ?? 0);
+  for (const h of s.hide ?? ['shell']) { const p = m.getObjectByName(h); if (p) p.visible = false; }
   for (const p of m.children) if ('part' in p.userData) { p.position.set(0, 0, 0); p.quaternion.identity(); }
   for (const [part, a] of Object.entries(s.parts ?? {})) setPart(m, part, a, a);
   m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);

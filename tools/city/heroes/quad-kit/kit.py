@@ -393,7 +393,7 @@ class Kit:
                                outline=None if full else [round(v, 4) for q in cell for v in (q[0] - mu, q[1] - mv)])
                 m = p.mesh(o)
                 m.face([(q[0], q[1], 0) for q in cell], over, (0, 0, 1))
-                if back: p.mesh(o, True).face([(q[0], q[1], -thickness) for q in cell], back, (0, 0, -1))
+                if back: m.face([(q[0], q[1], -0.02) for q in cell], back, (0, 0, -1))  # keeps the sun and the sky out
                 p.cell, p.frame = cell, (o, x, y, n)
                 if each: each(p, cell)
                 made.append(p)
@@ -447,5 +447,19 @@ class Kit:
         out = self.folder / "model.glb"
         out.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
         if self.lights: (self.folder / "lights.json").write_text(json.dumps({"lights": self.lights}, indent=1) + "\n")
+        if self.places: self.write_places()
         count = lambda inside: sum(m.triangles for p in self.panels for (_, i, _), m in p.meshes.items() if i == inside)
         print(f"{self.info['slug']}: {len(self.panels)} panels, {count(False)} triangles outside, {count(True)} inside, far {far.triangles}, {out.stat().st_size / 1e6:.1f} MB")
+
+    def write_places(self):
+        """PLACES.md for people and /tmp/<slug>-places.json for walk.ts."""
+        Path(f"/tmp/{self.info['slug']}-places.json").write_text(json.dumps(self.places))
+        head = self.folder / "NOTES.md"; lines = [f"# {self.info['name'] or self.info['slug']}: places", "", "World coordinates in metres: x east, y up, z south. y is the floor you stand on.", ""]
+        for group in dict.fromkeys(p[0] for p in self.places):
+            lines += [f"## {group}", "", "| Place | x | y | z | Note |", "|---|---|---|---|---|"]
+            lines += [f"| {n} | {p[0]} | {p[1]} | {p[2]} | {note} |" for g, n, p, note in self.places if g == group] + [""]
+        circuits = {}
+        for l in self.lights: circuits[l["circuit"]] = circuits.get(l["circuit"], 0) + 1
+        if circuits: lines += ["## Light circuits", "", "`lights.json` lists every lamp. Switch power by circuit.", "", ", ".join(f"`{k}` {v}" for k, v in sorted(circuits.items())), ""]
+        if head.exists(): lines += [head.read_text()]
+        (self.folder / "PLACES.md").write_text("\n".join(lines))

@@ -352,4 +352,4 @@ if __name__ == '__main__':
         try: m = dict(bus=bus, golfCart=cart, dirtBike=bike, glassBoat=boat)[n](specs[n])
         except Exception:
             import traceback; print('FAILED', n); traceback.print_exc(); continue
-        m.bake(rays=6 if fast else 28, ground=0 if n != 'glassBoat' else None); m.write(f'{root}/assets/built/vehicles/raw')
+        m.bake(rays=6 if fast else 28, ground=0 if n != 'glassBoat' else None); m.write(f'{root}/data/raw/vehicles/mesh')

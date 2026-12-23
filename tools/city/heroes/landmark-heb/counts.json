@@ -1,0 +1,15 @@
+{
+ "key": "heb",
+ "group": "town",
+ "slug": "landmark-heb",
+ "panels": 114,
+ "triangles": {
+  "near": 7292,
+  "glass": 8,
+  "inside": 0,
+  "far": 106
+ },
+ "raw": 520780,
+ "gzip": 110464,
+ "notes": []
+}

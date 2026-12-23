@@ -11,7 +11,7 @@ const RANK: Record<PanelKind, number> = {
 /** Kinds that can carry weight. Glass, doors and rails never do. */
 const CARRIES = new Set<PanelKind>(['floor', 'column', 'wall', 'partition', 'roof']);
 const NEED: Record<PanelKind, number> = {
-  floor: 0.45, column: 0.5, wall: 0.4, partition: 0.4, stair: 0.4, window: 1, door: 1, roof: 0.45, parapet: 0.5, rail: 0.5,
+  floor: 0.67, column: 0.6, wall: 0.6, partition: 0.6, stair: 0.5, window: 1, door: 1, roof: 0.67, parapet: 0.5, rail: 0.5,
 };
 const REACH = 0.3;
 const CELL = 4;
@@ -104,7 +104,9 @@ export function inferSupports(panels: Panel[], ground: number): number[] {
       found.clear(); found.add(best);
     }
     if (!found.size) { loose.push(i); return; }
-    p.supports = [...found].sort((a, b) => a - b).slice(0, 255);
+    // Light partitions only count where no wall, column or slab carries the same piece.
+    const strong = [...found].filter((j) => panels[j].kind !== 'partition');
+    p.supports = (strong.length ? strong : [...found]).sort((a, b) => a - b).slice(0, 255);
     p.need = NEED[p.kind];
     held[i] = 1;
   });
@@ -121,7 +123,7 @@ export function inferSupports(panels: Panel[], ground: number): number[] {
       if (near.size) ring.push([i, [...near].sort((a, b) => a - b)]);
     }
     if (!ring.length) return waiting;
-    for (const [i, near] of ring) { panels[i].supports = near.slice(0, 255); panels[i].need = 0.5; }
+    for (const [i, near] of ring) { panels[i].supports = near.slice(0, 255); panels[i].need = 0.67; }
     for (const [i] of ring) held[i] = 1;
     waiting = waiting.filter((i) => !held[i]);
   }

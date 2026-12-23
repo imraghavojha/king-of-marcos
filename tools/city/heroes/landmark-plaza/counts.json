@@ -1,0 +1,15 @@
+{
+ "key": "plaza",
+ "group": "town",
+ "slug": "landmark-plaza",
+ "panels": 38,
+ "triangles": {
+  "near": 3241,
+  "glass": 8,
+  "inside": 0,
+  "far": 28
+ },
+ "raw": 233404,
+ "gzip": 51640,
+ "notes": []
+}

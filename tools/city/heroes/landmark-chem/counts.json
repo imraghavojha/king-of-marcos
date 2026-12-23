@@ -1,0 +1,15 @@
+{
+ "key": "chem",
+ "group": "central",
+ "slug": "landmark-chem",
+ "panels": 78,
+ "triangles": {
+  "near": 9934,
+  "glass": 8,
+  "inside": 0,
+  "far": 76
+ },
+ "raw": 747920,
+ "gzip": 166542,
+ "notes": []
+}

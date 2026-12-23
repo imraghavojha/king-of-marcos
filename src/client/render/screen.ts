@@ -87,7 +87,7 @@ export class Screen {
     this.occlusion = target('Occlusion', w2, h2); this.occlusionOld = target('Occlusion A', w2, h2); this.occlusionNew = target('Occlusion B', w2, h2);
     this.occlusionOldNode = texture(this.occlusionOld.texture); this.occlusionNode = texture(this.occlusionNew.texture);
     this.mirror = quality.reflectionSteps > 0 ? target('Reflections', w2, h2) : null;
-    this.shaftDivide = quality.bounce ? 2 : 4;
+    this.shaftDivide = 4;
     this.shafts = target('Shafts', Math.ceil(width / this.shaftDivide), Math.ceil(height / this.shaftDivide));
 
     const farAt = (view: Node): Node => texture(this.far.texture, internalUv(view)).level(0).r;
@@ -109,7 +109,7 @@ export class Screen {
       If(distance.lessThan(260), () => {
         const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), n = viewNormalAt(at).toConst(), v = p.negate().normalize().toConst();
         const noise = pixelNoise().toConst(), other = noiseAt(screenCoordinate.xy.add(vec2(37, 17)), frame.index).toConst();
-        const reach = distance.mul(0.02).add(1.15).toConst();
+        const reach = distance.mul(0.025).add(1.5).toConst();
         const pixels = reach.mul(frame.lens.y).mul(0.5).div(distance).min(0.22).toConst();
         const seen = float(0).toVar(), light = vec3(0).toVar();
         for (let s = 0; s < quality.aoSlices; s++) {
@@ -143,7 +143,7 @@ export class Screen {
           const arc = (h: Node): Node => cosN.add(h.mul(2).mul(tilt.sin())).sub(h.mul(2).sub(tilt).cos()).mul(0.25);
           seen.addAssign(length.mul(arc(horizons[0]).add(arc(horizons[1]))));
         }
-        const open = seen.div(quality.aoSlices).clamp().pow(1.25);
+        const open = seen.div(quality.aoSlices).clamp().pow(1.65);
         result.assign(vec4(light.div(quality.aoSlices), mix(open, 1, smoothstep(180, 260, distance))));
       });
       return result;
@@ -213,14 +213,14 @@ export class Screen {
         const share = float(i).add(noise).div(quality.shaftSteps).toConst(), t = share.mul(share).mul(end).toConst(), step = t.sub(last).toConst();
         last.assign(t);
         const p = frame.cameraPosition.add(unit.mul(t)).toConst(), thick = fogAt(p.y).toConst();
-        const sun = shadows.sunAtPoint(p), open = cover.open(p).mul(0.85).add(0.15);
+        const sun = shadows.sunAtPoint(p), open = cover.heightAt(p.xz).greaterThan(p.y.add(0.3)).select(0.15, 1);
         const source = fogGlow(unit, sun, open).toVar();
         eachLight(p, ({ direction, lux }) => { source.addAssign(lux.mul(unit.dot(direction).mul(0.5).add(0.6)).mul(0.09)); });
         const thin = thick.mul(step).negate().exp().toConst();
         light.addAssign(source.mul(left).mul(thin.oneMinus()));
         left.mulAssign(thin);
       });
-      return vec4(light.mul(frame.exposure).min(200), left);
+      return vec4(light.mul(frame.exposure).min(200), end);
     })());
 
     this.composePass = new Pass('Compose', Fn(() => {
@@ -263,12 +263,23 @@ export class Screen {
           if (quality.bounce) color.addAssign(occlusion.rgb.mul(base.rgb).mul(base.a.oneMinus()));
           const mirrored = unit.reflect(world).toConst(), f0 = mix(vec3(0.04), base.rgb, base.a);
           const edge = float(1).sub(unit.negate().dot(world).clamp()).pow(5).mul(n4.z.oneMinus());
-          const instead = glint.rgb.sub(skyMirror(mirrored, n4.z).mul(frame.exposure)).mul(f0.add(vec3(1).sub(f0).mul(edge))).mul(glint.a);
-          color.assign(color.add(instead).max(color.mul(0.06)));
+          // Take out what the material put there before, which was a wall if one stands in the way of the sky.
+          const point = frame.cameraPosition.add(unit.mul(length)).add(world.mul(0.1)), free = cover.clearPath(point, mirrored, pixelNoise());
+          const before = mix(environment.groundRadiance.mul(0.95), skyMirror(mirrored, n4.z), free);
+          const instead = glint.rgb.sub(before.mul(frame.exposure)).mul(f0.add(vec3(1).sub(f0).mul(edge))).mul(glint.a);
+          color.assign(color.add(instead).max(color.mul(0.35)));
         }
       });
       const clear = fogDepth(unit, length).negate().exp().toConst(), nearClear = fogDepth(unit, length.min(REACH)).negate().exp().toConst();
-      const beam = texture(this.shafts.texture, here).level(0).toConst();
+      // Quarter size, so take the neighbours that saw about as much air as this pixel.
+      const span = vec2(1).div(vec2(this.shafts.width, this.shafts.height)), from = here.div(span).sub(0.5).toConst(), base4 = from.floor().toConst(), part = from.sub(base4).toConst(), air = length.min(REACH).toConst();
+      const beam = vec4(0).toVar();
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const c = textureLoad(this.shafts.texture, ivec2(base4.add(vec2(x, y)).clamp(vec2(0), vec2(this.shafts.width - 1, this.shafts.height - 1)))).toConst();
+        const w = (x ? part.x : part.x.oneMinus()).mul(y ? part.y : part.y.oneMinus()).add(0.02).mul(c.a.sub(air).abs().div(air.mul(0.12).add(0.3)).negate().exp().add(1e-3));
+        beam.addAssign(vec4(c.rgb.mul(w), w));
+      }
+      beam.divAssign(beam.a);
       const beyond = farGlow(unit, float(1)).mul(frame.exposure).mul(nearClear.sub(clear).max(0));
       // Bright sky already contains its own haze, so only ground fog is laid over it.
       const share = nothing.select(environment.fogSky.oneMinus().mul(0.85).add(0.15), float(1));

@@ -1,0 +1,15 @@
+{
+ "key": "ella",
+ "group": "town",
+ "slug": "landmark-ella",
+ "panels": 92,
+ "triangles": {
+  "near": 22838,
+  "glass": 8,
+  "inside": 0,
+  "far": 46
+ },
+ "raw": 1568376,
+ "gzip": 300456,
+ "notes": []
+}

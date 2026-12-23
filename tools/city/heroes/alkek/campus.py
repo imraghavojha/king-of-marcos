@@ -295,10 +295,10 @@ class Campus:
         # Bake to a regular ceiling grid with omissions for voids and outdoor decks.
         placed=set()
         for idx,f,z,m,poly in self.surfaces:
-            if f>=len(levels)-1 or z!=levels[f]:continue
+            if f>=len(levels)-1 or z!=levels[f] or self.parts[idx].attrs['panel']=='roof':continue
             if slug=='alkek' and (f==5 or (f==1 and m.startswith('concreteWorn'))):continue
             if slug=='lbj-center' and (f==1 and m.startswith('concrete') or f==3 and m==roof):continue
-            pitch=4.8 if slug=='lbj-garage' else 2.72
+            pitch=4.8 if slug=='lbj-garage' else 2.56
             for i in range(ceil(min(x for x,y in poly)/pitch),ceil(max(x for x,y in poly)/pitch)):
                 for j in range(ceil(min(y for x,y in poly)/pitch),ceil(max(y for x,y in poly)/pitch)):
                     x,y=i*pitch,j*pitch
@@ -315,7 +315,10 @@ class Campus:
                     if slug=='lbj-garage' and abs(x)<4 and abs(y)<18:continue
                     placed.add((i,j,f))
                     height=levels[f+1]-.47
-                    self.lights.append([*self.world(x,y,height),1250 if slug!='lbj-garage' else 640,6.2])
+                    reach=6.2 if slug=='lbj-garage' else (9.3 if height-z>4.6 else 7.0)
+                    # Keep the ends of the long lenses behind the two limestone skins.
+                    if slug=='alkek':x=max(-22.50,min(19.65,x))
+                    self.lights.append([*self.world(x,y,height),1250 if slug!='lbj-garage' else 640,reach])
     def save(self):
         self.grid()
         g=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[])],nodes=[],materials=[],meshes=[],accessors=[],bufferViews=[])

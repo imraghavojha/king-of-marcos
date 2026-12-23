@@ -62,6 +62,7 @@ export class Bank {
 
   /** Seconds of padding on both sides of a loop, 0 for a one-shot. */
   loop(id: string) { return this.sound(id)?.loop ?? 0; }
+  ready(id: string) { return this.sound(id)?.buffers.some((b) => b) ?? false; }
   has(id: string) { return this.sound(id) !== null; }
 
   prepare(ids: Iterable<string>): Promise<void[]> {
@@ -92,7 +93,7 @@ export class Bank {
 
   /** One stem of a music section, decoded. Not kept here: the player lets go of it when it has sounded. */
   async stems(cue: string, index: number): Promise<Record<string, AudioBuffer>> {
-    const folder = this.tier === 'low' ? 'low' : 'full', section = this.manifest.music![cue][index];
+    const low = this.tier === 'low', folder = low ? 'low' : 'medium-high', section = this.manifest.music![cue][index];
     let file = this.scores.get(cue);
     if (!file) {
       this.scores.set(cue, (file = this.assets.buffer(`audio/${folder}/${cue}.bin`)));
@@ -100,7 +101,7 @@ export class Bank {
       if (this.scores.size > 4) for (const key of this.scores.keys()) if (key !== cue && key !== 'hits') { this.scores.delete(key); break; }
     }
     const data = await file, out: Record<string, AudioBuffer> = {};
-    await Promise.all(Object.entries(section[folder]).map(async ([stem, [at, bytes]]) => { out[stem] = await this.ac.decodeAudioData(data.slice(at, at + bytes)); }));
+    await Promise.all(Object.entries(section[low ? 'low' : 'full']).map(async ([stem, [at, bytes]]) => { out[stem] = await this.ac.decodeAudioData(data.slice(at, at + bytes)); }));
     return out;
   }
 

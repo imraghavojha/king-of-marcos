@@ -1,0 +1,48 @@
+// Where can a soldier (radius 0.33) and a player get to? Flood-fills from the street with the simulation's own World.
+// node --experimental-strip-types tools/city/heroes/square-kit/walk.mjs <slug ...>
+import { readFileSync, existsSync } from 'node:fs';
+import { World } from '../../../../src/sim/world.ts';
+import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
+import { Structure, cutGround } from '../../../../src/shared/city-load.ts';
+import { buildHero } from '../../buildings/hero.ts';
+const f = readFileSync(`assets/built/${GROUND_PATH}`), ground = loadHeight(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
+const S = 0.3;
+for (const slug of process.argv.slice(2)) {
+  const { building, info, sets, cuts } = await buildHero(slug, 0); cutGround(ground, cuts);
+  const bare = process.env.FREE === '1', w = new World([building], ground);
+  if (bare) for (const runs of Object.values(sets)) for (const [a, n] of runs) for (let i = a; i < a + n; i++) w.hp[i] = 0;
+  const { min, max } = building, pad = 5, x0 = min[0] - pad, z0 = min[2] - pad, nx = Math.ceil((max[0] - min[0] + 2 * pad) / S), nz = Math.ceil((max[2] - min[2] + 2 * pad) / S);
+  const seen = new Map(), queue = [], key = (i, j, y) => (i + j * nx) * 256 + Math.round((y - info.origin[1] + 6) * 2.5);
+  const add = (i, j, from) => {
+    if (i < 0 || j < 0 || i >= nx || j >= nz) return;
+    const x = x0 + i * S, z = z0 + j * S, y = w.groundHeight(x, z, from + 0.39);
+    if (y < from - 0.6 || seen.has(key(i, j, y)) || seen.has(key(i, j, y + 0.2)) || w.blocked(x, y, z, 0.33, 1.74)) return;
+    seen.set(key(i, j, y), [x, y, z]); queue.push([i, j, y]);
+  };
+  for (let i = 0; i < nx; i += 4) for (const j of [1, nz - 2]) add(i, j, w.groundHeight(x0 + i * S, z0 + j * S, 1e3));
+  for (let n = 0; n < queue.length; n++) { const [i, j, y] = queue[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(i + a, j + b, y); }
+  const cells = [...seen.values()], path = new URL(`../${slug}/places.json`, import.meta.url);
+  const { places, routes } = existsSync(path) ? JSON.parse(readFileSync(path)) : { places: [], routes: [] };
+  const lost = places.filter((p) => p.kind !== 'mark' && !cells.some((c) => Math.hypot(c[0] - p.at[0], c[2] - p.at[2]) < 0.75 && Math.abs(c[1] - p.at[1]) < 0.6));
+  const levels = {}; for (const c of cells) { const k = Math.round((c[1] - info.origin[1]) * 2) / 2; levels[k] = (levels[k] ?? 0) + S * S; }
+  console.log(`${slug}: ${cells.length} cells, ${places.length - lost.length} of ${places.length} places reached. Walkable m2 by height: ${Object.entries(levels).filter(([, a]) => a > 6).sort((a, b) => a[0] - b[0]).map(([k, a]) => `${k}:${a.toFixed(0)}`).join(' ')}`);
+  for (const p of lost) console.log(`  cannot reach ${p.name} at ${p.at.join(', ')}`);
+  for (const { name, points } of routes) {                 // both ways, at the pace of a careful step
+    for (const line of [points, [...points].reverse()]) {
+      let y = line[0][1], bad = null;
+      for (let k = 1; k < line.length && !bad; k++) {
+        const [p, q] = [line[k - 1], line[k]], n = Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.09);
+        for (let i = 0; i <= n && !bad; i++) { const x = p[0] + (q[0] - p[0]) * i / n, z = p[2] + (q[2] - p[2]) * i / n; y = w.groundHeight(x, z, y + 0.39); if (w.blocked(x, y, z, 0.33, 1.74)) bad = [x, y, z]; }
+        if (!bad && Math.abs(y - line[k][1]) > 0.6) bad = [...line[k], 'wrong height', y.toFixed(2)];
+      }
+      if (bad) { console.log(`  route ${name} stops at ${bad.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')}`); break; }
+    }
+  }
+  // One lost ground-floor wall must not bring a neighbour down; losing the whole storey must.
+  let worst = 0, who = '';
+  building.panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey) return; const fell = new Structure(building).remove([i]).filter((j) => ['wall', 'roof', 'floor'].includes(building.panels[j].kind)).length; if (fell > worst) { worst = fell; who = i; } });
+  const all = new Structure(building); all.remove(building.panels.flatMap((p, i) => (p.storey === 0 && ['wall', 'partition', 'column'].includes(p.kind) ? [i] : [])));
+  const up = building.panels.filter((p, i) => all.standing[i] && p.storey > 0).length;
+  const steep = building.panels.filter((p) => p.kind === 'stair' && Math.abs(p.pitch) > 38 * Math.PI / 180).length;
+  console.log(`  worst single wall drops ${worst} (panel ${who}); without the ground storey ${up} upper panels stand; stairs over 38 degrees: ${steep}`);
+}

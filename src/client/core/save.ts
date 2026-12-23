@@ -1,12 +1,13 @@
+import type { Campaign } from '../../../content/missions/campaign.ts';
 import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
 import type { CharacterId } from '../../shared/types.ts';
 
-interface Save { done: string[]; character: CharacterId; name: string }
+interface Save { done: string[]; campaign: Campaign; character: CharacterId; name: string }
 const KEY = 'kom-save';
 
 function load(): Save {
-  const empty: Save = { done: [], character: 'raghav', name: '' };
+  const empty: Save = { done: [], campaign: {}, character: 'raghav', name: '' };
   try {
     const saved = { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Save;
     return CHARACTERS.includes(saved.character) ? saved : { ...saved, character: 'raghav' };

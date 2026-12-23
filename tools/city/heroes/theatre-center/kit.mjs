@@ -271,8 +271,8 @@ export class Site {
       q.props.storey,
       { supports: [q] },
     );
-    for (let i = 0; i <= nx + 1; i++) f.box((i / (nx + 1) - 0.5) * (w - 0.05), 0, 0, 0.05, 0.09, h, frame, 60);
-    for (let i = 0; i <= ny + 1; i++) f.box(0, 0, (i / (ny + 1) - 0.5) * (h - 0.05), w, 0.09, 0.05, frame, 23);
+    for (let i = 0; i <= nx + 1; i++) f.box((i / (nx + 1) - 0.5) * (w - 0.05), 0, 0, 0.05, 0.09, h, frame, 20);
+    for (let i = 0; i <= ny + 1; i++) f.box(0, 0, (i / (ny + 1) - 0.5) * (h - 0.05), w, 0.09, 0.05, frame, 20);
     f.box(0, 0, 0, w - 0.07, 0.012, h - 0.07, m, 16);
     return f;
   }
@@ -297,6 +297,8 @@ export class Site {
     let [x, y, z] = between(A, B, 0.5),
       len = hypot(...A.map((v, i) => v - B[i])),
       pitch = Math.asin((B[2] - A[2]) / len);
+    // A 4 cm bearing at each end tolerates packed centre and angle rounding.
+    if (abs(pitch) > 0.01) len += 0.08;
     if (abs(pitch) > (38 * PI) / 180) throw Error(label + ' too steep');
     const a = atan2(B[1] - A[1], B[0] - A[0]) - PI / 2;
     const offset = ((opt.t ?? 0.22) * sin(pitch)) / 2;

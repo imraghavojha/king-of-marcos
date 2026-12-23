@@ -1,0 +1,15 @@
+{
+ "key": "hines",
+ "group": "central",
+ "slug": "landmark-hines",
+ "panels": 66,
+ "triangles": {
+  "near": 8988,
+  "glass": 8,
+  "inside": 0,
+  "far": 40
+ },
+ "raw": 689704,
+ "gzip": 149374,
+ "notes": []
+}

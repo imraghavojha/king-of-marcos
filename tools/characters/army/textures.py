@@ -1,6 +1,6 @@
 """Detail, skin, hair and heraldry textures for the army.
 
-python3 textures.py <ambientCG folder> <MakeHuman system assets folder> <output folder>
+python3 textures.py <ambientCG folder> <MakeHuman system assets folder> <output folder> [preview.png] [horse folder] [dog diffuse.png]
 """
 import glob
 import sys
@@ -88,8 +88,10 @@ def weave_straw():
 
 
 def paint():
-    crack = np.abs(noise(9, 4, 31)) < 0.035; w = scan("Wood051", 0.5, 0.6, 0.5); s = scratches(60, 32); nx, ny = normal_from(-(crack * 0.6 + s * 0.5) + noise(30, 2, 5) * 0.12, 1.4)
-    return pack(np.clip(nx + (w[:, :, 0] * 2 - 1) * 0.35, -1, 1), np.clip(ny + (w[:, :, 1] * 2 - 1) * 0.35, -1, 1), 0.62 + noise(8, 3, 6) * 0.08, 0.5 + noise(5, 4, 7) * 0.05 - crack * 0.16 - s * 0.05)
+    """Paint on boards: soft stains, plank joints and small chips. The game also uses its alpha as a general stain map."""
+    w = scan("Wood051", 0.5, 0.6, 0.5); s = scratches(90, 32, (0.02, 0.18)); chips = np.clip((noise(26, 4, 31) - 0.72) * 5, 0, 1); joint = np.exp(-(((yy * 4 + 0.012 * noise(3, 2, 8)) % 1 - 0.5) / 0.012) ** 2)
+    nx, ny = normal_from(-(ndi.gaussian_filter(chips, 0.8, mode="wrap") * 0.7 + s * 0.4 + joint * 0.8) + noise(30, 2, 5) * 0.1, 1.2)
+    return pack(np.clip(nx + (w[:, :, 0] * 2 - 1) * 0.3, -1, 1), np.clip(ny + (w[:, :, 1] * 2 - 1) * 0.3, -1, 1), 0.6 + noise(8, 3, 6) * 0.08 + chips * 0.15, 0.5 + noise(5, 5, 7) * 0.13 - chips * 0.12 - s * 0.04 - joint * 0.12)
 
 
 def skin_detail():
@@ -98,9 +100,9 @@ def skin_detail():
 
 flat = lambda r, seed: pack(0 * xx, 0 * xx, r + noise(8, 3, seed) * 0.03, 0.5 + noise(6, 3, seed + 1) * 0.02)
 layers = dict(
-    skin=skin_detail(), mail=mail(), steel=steel(0.3, 0.16, 90, 11), iron=steel(0.5, 0.4, 50, 12, 0.7), linen=scan("Fabric045", 1.1, 0.88, 0.8), wool=scan("Fabric030", 1.0, 0.95, 1.0), quilt=quilt(),
+    skin=skin_detail(), mail=mail(), steel=steel(0.4, 0.22, 110, 11), iron=steel(0.5, 0.4, 50, 12, 0.7), linen=scan("Fabric045", 1.1, 0.88, 0.8), wool=scan("Fabric030", 1.0, 0.95, 1.0), quilt=quilt(),
     leather=scan("Leather037", 1.0, 0.58, 1.3), wood=scan("Wood051", 1.0, 0.68, 1.0), hair=fibres(51, (14, 0.6), 0.6, 0.45, 0.14), rope=scan("Rope001", 1.0, 0.9, 1.0), paint=paint(), sign=steel(0.38, 0.1, 70, 61),
-    brass=steel(0.32, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=flat(0.06, 91), teeth=flat(0.25, 92), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
+    brass=steel(0.4, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=flat(0.06, 91), teeth=flat(0.25, 92), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
 )
 
 
@@ -122,7 +124,7 @@ for f in SK:
     t[:1400, :768] = a[360:1760, 1280:2048]; patch = lambda y0, y1, x0, x1, w, h: np.asarray(Image.fromarray((a[y0:y1, x0:x1] * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), float) / 255
     t[1270:1408, 0:300] = avg; t[0:137, 768:1024] = patch(1628, 2048, 778, 1562, 256, 137); t[150:254, 768:1024] = patch(1756, 2040, 40, 742, 256, 104)
     lum = t.mean(2); hp = lum - ndi.gaussian_filter(lum, 9); r = np.random.default_rng(1).normal(0, 1, lum.shape); pores = ndi.gaussian_filter(r, 0.9); pores /= pores.std(); h = 0.5 + hp / max(lum.mean(), 0.15) * 1.6 + np.clip(-pores - 0.8, 0, 2) * -0.035
-    face = a[900:1200, 1700:1850].mean((0, 1)); col.append(t); hgt.append(h); means.append(face)
+    h[:, 768:] = 0.5 + (h[:, 768:] - 0.5) * 0.22; face = a[900:1200, 1700:1850].mean((0, 1)); col.append(t); hgt.append(h); means.append(face)
 save("skin", np.concatenate(col), np.concatenate(hgt), 88)
 print("skin means (sRGB)", [[round(float(v), 3) for v in m] for m in means])
 
@@ -309,3 +311,12 @@ for f in CHARGES:
 save("charges", np.concatenate(sd), None, 95)
 if len(sys.argv) > 4:
     Image.fromarray((np.concatenate([np.concatenate(sd[i:i + 8], 1) for i in (0, 8)]) > 0.5).astype(np.uint8) * 255).resize((1600, 400)).save(sys.argv[4])
+
+if len(sys.argv) > 6:
+    # ---------------------------------------------------------------- hides: colour relative to the coat, so any coat can be tinted
+    lin = lambda a: np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4); T, A2 = np.full((2048, 2048, 3), 0.5325), np.ones((2048, 2048)); HF = Path(sys.argv[5])
+
+    def tile(path, x, y, box=None):
+        im = Image.open(path).convert("RGBA").resize((1024, 1024), Image.LANCZOS); a = np.asarray(im, float) / 255; c = lin(a[:, :, :3]); m = np.zeros((1024, 1024), bool); m[slice(*box[0]), slice(*box[1])] = True; ref = np.median(c[m & (a[:, :, 3] > 0.5)], 0); keep = 0.35; g_ = c / ref; grey = (c @ [0.3, 0.55, 0.15] / (ref @ [0.3, 0.55, 0.15]))[:, :, None]
+        T[y: y + 1024, x: x + 1024] = np.clip((g_ * keep + grey * (1 - keep)) / 4, 0, 1) ** (1 / 2.2); A2[y: y + 1024, x: x + 1024] = a[:, :, 3]
+    tile(HF / "HorseMain4k00.png", 0, 0, ((350, 700), (560, 860))); tile(HF / "Hair12Main2k.png", 1024, 0, ((100, 900), (100, 900))); tile(sys.argv[6], 0, 1024, ((100, 900), (100, 900))); A2[:1024, :1024] = 1; A2[1024:, :] = 1; save("hide", T, A2, 88)

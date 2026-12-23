@@ -191,11 +191,16 @@ p.text(-6,-49.2,22.85,'TEXAS   SLATE',.59,paper)
 p.star(-6,-49.23,23.15,.46)
 for j in range(8):
     r=6+j*1.13
-    for i in range(17):
-        t=pi+(i+1)*pi/18
+    n=int(pi*r/.695)
+    for i in range(n):
+        t=pi+(i+1)*pi/(n+1)
+        if abs(t-1.5*pi)*r<1.12:continue
         x,y=-6+r*cos(t),-49+r*sin(t)
-        p.box(x,y,18.78,.78,.72,.46+j*.125,iron,t-pi/2)
-        p.box(x,y,19.22+j*.125,.77,.43,.55,red,t-pi/2)
+        if j:p.box(x,y,18.78,.69,.85,j*.125,'carpet#6b6463',t-pi/2)
+        g.furniture.append([g.parts.index(p),x,y,18.78+j*.125,t+pi/2,0,0,0,'theatre'])
+for x in [-16,-11,-6,-1,4]:
+    for y in [-51,-55,-59]:
+        if hypot(x+6,y+49)<14.6:g.lights.append([*g.world(x,y,23.91),1920,9])
 g.spot('Teaching theatre',-6,-53,18.78)
 vault(4,-22.45,28.63,-26.16,23.22,5.05,3.5)
 for x in (-11,2,15):
@@ -217,7 +222,7 @@ for x in [16,20,24]:
 p.box(19.4,-26.28,13.19,18.4,9.84,.11,ceiling)
 for x in [11,15,19,23,27]:
     for y in [-29,-26,-23]:
-        g.nearest(1,x,y).box(x,y,13.08,2.8,.105,.08,led,.14)
+        g.nearest(1,x,y).box(x,y,13.095,2.8,.135,.065,iron,.14)
         g.lights.append([*g.world(x,y,12.91),1810,6])
 for x in [-9,-5,0,5,9]:
     for y in [-28,-24]:g.light(1,x,y,13.84,2350,6)
@@ -229,15 +234,22 @@ for y in [-29.64,-23.12]:
 for y in [-29.49,-28.22,-24.54,-23.27]:
     p.box(28.52,y,9.56,.11,.079,2.78,iron)
 p.box(28.52,-26.38,12.04,.12,6.44,.11,iron)
+g.exit(p,28.39,-26.41,12.57,-pi/2)
+for x in (18.8,20,21.2):
+    p.box(x,-21.5,9.56,1.19,.06,2.94,'paint#374455')
+    p.box(x-.56,-21.54,9.56,.075,.05,2.94,iron)
+    p.box(x,-21.594,10.61,1.09,.068,.075,chrome)
+    p.box(x,-21.57,11.95,1.09,.064,.075,iron)
 for y in [-29,-28,-24.74,-23.74]:
     g.panes.append([g.parts.index(p),28.51,y,9.59,.94,2.44,pi/2,0])
     p.box(28.45,y,10.55,.11,.96,.068,chrome)
     p.box(28.44,y,9.6,.08,.96,.13,iron)
 for y in [-29,-26,-23]:g.light(1,31,y,13.15,1630,5)
 p=partition(1,(-1.6,-31.25),(13.8,-31.25),9.56,14.27,'ledgestone#ceb997',door=4.65)
-p.text(6,-31.13,12.88,'THE BOBCOT STORE',.47,maroon,pi)
 for x in [.5,11.8]:
-    p.box(x,-31.12,9.72,3.72,.18,2.58,iron)
+    for k in (-1,1):
+        p.box(x+1.82*k,-31.12,9.72,.09,.18,2.58,iron)
+        p.box(x,-31.12,10.97+k*1.23,3.71,.18,.099,iron)
     g.panes.append([g.parts.index(p),x,-31.008,9.93,3.58,2.29,0,0])
     p.box(x,-30.99,11.2,3.6,.12,.075,chrome)
 for x,s in [(3.83,1),(8.37,-1)]:
@@ -309,6 +321,9 @@ for y in [-13,-7,-1]:
     for x in [-12,-6]:g.lights.append([*g.world(x,y,8.78),940,5.5])
 for x in [-10,-5,0]:
     g.table(0,x,1.52,5.12,1.84,.92,1)
+for y in [-15,-10,-5,0]:
+    for x in [-.62,-1.57]:
+        g.table(0,x,y,5.12,.86,1.28,1,m=paper)
 g.spot('Georgy lounge',-4,0,5.12)
 tables(0,24,10,5.12,5,3)
 p=g.block('Chicken counter',0,34,38,5.12,18,1.45,1.13,cherry)
@@ -324,6 +339,11 @@ for i in range(6):
         x,y=22+r*cos(t),-8+r*sin(t)
         p=g.block('Turf',0,x,y,4.54,1.49,r*.111,.9+i*.39,cream,'wall','concrete',t,False)
         p.box(x,y,5.44+i*.39,1.19,r*.107,.032,'carpet#697d42',t)
+for u in [24,28,32,36,40]:
+    for v in [-14,-10,-6,-2]:
+        g.lights.append([*g.world(u,v,13.56),1950,10])
+for y in [-14,-1]:
+    g.column(0,34,y,4.48,14.04,.51,cream)
 g.spot('Amphitheatre',26,-7,5.12)
 # Level 3 double-height ballrooms
 for x,X,name in [(-16,12,'Wood ballroom'),(16,49,'Grand ballroom')]:
@@ -334,7 +354,9 @@ for x,X,name in [(-16,12,'Wood ballroom'),(16,49,'Grand ballroom')]:
         for v in [-13,3]:p.box(u,v,14.27,.27,11,1.02,dark)
     for u in range(x+4,X-1,5):
         for v in range(-15,9,5):
-            g.light(2,u,v,20.71,1680,9)
+            for dx in [-1.22,1.22]:
+                for dy in [-1.22,1.22]:
+                    g.lights.append([*g.world(u+dx,v+dy,20.46),1610,10.5])
             p=g.nearest(2,u,v)
             p.box(u,v,20.76,4.65,4.65,.32,paper)
             p.box(u,v,20.71,3.98,3.98,.05,ceiling)

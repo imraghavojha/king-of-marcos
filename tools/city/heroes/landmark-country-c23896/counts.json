@@ -1,0 +1,15 @@
+{
+ "key": "country-c23896",
+ "group": "river",
+ "slug": "landmark-country-c23896",
+ "panels": 81,
+ "triangles": {
+  "near": 3970,
+  "glass": 0,
+  "inside": 0,
+  "far": 166
+ },
+ "raw": 292628,
+ "gzip": 68624,
+ "notes": []
+}

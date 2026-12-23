@@ -1,0 +1,128 @@
+import type { SimEvent, Vec3 } from '../../shared/types.ts';
+import type { Speech } from '../stage/lines.ts';
+import type { Scene } from './engine.ts';
+import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+
+/** Sound, trim, seconds to wait, flags. */
+type Hit = [id: string, db?: number, wait?: number, flags?: number];
+const DUCT = OPEN | NOW;
+
+/** What a staged moment sounds like. The first rule that matches the signal wins. See content/missions/SIGNALS.md. */
+const RULES: [RegExp, ...Hit[]][] = [
+  // 1
+  [/^stone\/window/, ['break.glass', 3], ['break.drywall', 2, 0.06], ['boulder.pass', -6], ['rubble.trickle', 0, 0.7]],
+  [/^door$|door\/wedge|door\/brace/, ['shelf.creak', 2], ['shove', 0, 0.2]], [/door\/free/, ['break.wood', -5], ['car.door', -8, 0.1]],
+  [/^neighbours\/window/, ['blade.swing', -8], ['shield.clack', -10, 0.3]],
+  [/^ladder\/rail\/topple|^ladder\/fall/, ['ladder.set', 4], ['break.wood', -4, 0.7]], [/^ladder\/rail|garage\/ladders|ladder\/\d\/enable/, ['hook.bite', 3], ['ladder.set', 0, 0.2]], [/^unhook|ladder\/\d\/disable/, ['hook.bite', 0]],
+  [/^car\/alarm/, ['alarm.car', 0]], [/^car\/(flash|trapped)/, ['car.hit', -8]], [/^belt\/|^car\/cut|^cutBand|^horse\/cut|^rope\/cut/, ['knife.stab', -3], ['gear', -5, 0.2]],
+  [/^car\/(smoke|steam|lost)|^hood\/steam|^cooler\/frost|^vent\/rush/, ['steam', 0]],
+  [/^clubhouse\/|^clinic\/|glass\/fog|glass\/print/, ['car.door', -12]],
+  // 2
+  [/^siren\/(stuck|approach|reverse)/, ['siren', -4]], [/^siren\/through/, ['siren', 0]], [/^glass\/pry/, ['break.metal', -8]], [/^glass\/give/, ['break.glass', 0]],
+  [/^bolts\/(bonnet|pier)/, ['bolt.pass', 2], ['arrow.stone', 3, 0.05], ['ricochet', 0, 0.06]], [/^bolts\/brace/, ['crossbow.wind', 4, 0, URGENT]],
+  [/^axlePin|^wheel-stop|^breakerPin|^cooler\/unpin/, ['gear', 2]], [/^ditch\/|^garage\/(flood|surge|trickle)/, ['splash.big', -6]], [/^tow\/|^winch|^garage\/(winch|cable)|^rope\/tight|^line\/slip|^boat\/knot/, ['hook.bite', -3], ['gear', -2, 0.3]],
+  [/^battery\/|^engine\/choke|^motor\/(miss|choke)/, ['engine.start', -3]], [/^engine\/(catch|lights)|^motor\/start/, ['engine.start', 2]], [/^motor\/dead/, ['gear', -4]],
+  [/^spears\/set|^shieldCrash|^toll\/retreat/, ['shield.clack', 4], ['brace.wall', 3, 0.1]], [/^toll\/broken|^tollCart|^cart\/splinters|^axles\/buckle|^garage\/axle/, ['break.wood', 5], ['treb.release', -4]], [/^axles\/caught|^padlock|^toll\/chain|^chain\/|^wheel\/chain|^quad\/chain/, ['chain', 2]],
+  // 3
+  [/^truce\/lower/, ['mech.pistol.magOut', -4], ['shield.clack', -8, 0.4]], [/^supper/, ['supper', 2, 0, OPEN]], [/^bread|^camp\/(bowls|cook)|^guards\/eat/, ['supper', -5]],
+  [/^ledger\/|^stacks\/ledger|^stacks\/tracing|^alkek\/roll/, ['page', 3]], [/^guard\/open|^guard\/bolt|^kitchen\/grate|^stacks\/shutters|^garage\/ramp-lost/, ['shutter', -2]],
+  [/^truce\/broken/, ['chairs', 5], ['blade.draw', 2, 0.35], ['shield.clack', 3, 0.5], ['blade.draw', 0, 0.62]], [/^booths\/tip|^paper\/rack|^cases\/spill|^lane\/crash/, ['shelf.fall', 2]],
+  [/^cooler\/bang/, ['car.hit', 1]], [/^cooler\/open|^hatch\//, ['car.door', 2]], [/^sign\/blackout/, ['light.break', 3], ['light.clunk', 2, 0.1]], [/^sign\/arc|^bell$|^relay\/arc/, ['spark', 2]],
+  [/^cases\/rattle|^rack\/(creak|swing)|^cart\/squeal/, ['shelf.creak', 4]], [/^pullChain|^shootLatch/, ['chain', 1]], [/^rack\/fall/, ['shelf.fall', 7], ['plate.fall', 4, 0.15], ['break.wood', 3, 0.05]], [/^lane\/(roll|cart)|^camp\/cart|^rack\/roll|^quad\/wheels|^garage\/roll/, ['cart.pass', 0]],
+  // 4
+  [/^stadium\/dark/, ['light.clunk', 6, 0, FLAT]], [/^shutter\/|^market\/shutters|^shutters$/, ['shutter', 2]], [/^breaker$|^switch\/clack|^banks$|^stadium\/relay|^relay\/settle/, ['light.clunk', 2]],
+  [/^bank\/(west|north|south|east)/, ['floodlight', 0, 0, OPEN]], [/^stadium\/floodlights/, ['floodlight', 5, 0, FLAT], ['crowd.gasp', 0, 0.7, DUCT], ['crowd.roar', 0, 2.4, DUCT]],
+  [/^stadium\/panic/, ['crowd.break', 3, 0, DUCT]], [/^stadium\/(cheer|countdown)|^ring\/kneel/, ['crowd.roar', 1, 0, DUCT]], [/^stadium\/colour/, ['pa.feedback', -3, 0, DUCT], ['horn.household', 2, 0.8, DUCT]],
+  [/^lists\/(break|split)|^lists$/, ['break.wood', 4], ['crowd.gasp', -2, 0.3, DUCT]], [/^lance\/sparks|^shield\/sparks|^king\/(guard|parry)/, ['blade.clash', 5]], [/^tilt\/(one|two|three|four|foul)/, ['horn.orsola', -2, 0, DUCT]],
+  [/^horse\/|^horses\/|^tether\//, ['horse.neigh', 3]], [/^keys\/toss/, ['coins', 0]], [/^midnight/, ['buzzer', 2, 0, DUCT], ['crowd.roar', 3, 0.6, DUCT]], [/^touchOff|^lightFuse|^rack\/sparks|^garage\/fuse$|^powder\/hiss/, ['fuse', 3]],
+  [/^stadium\/(salvo|encore)/, ['firework.rise', 2], ['firework.rise', 2, 0.35], ['firework.burst', 4, 1.2, OPEN], ['firework.burst', 4, 1.8, OPEN], ['firework.burst', 5, 2.6, OPEN]],
+  // 5
+  [/^diver\/knock/, ['knock', 6, 0, URGENT]], [/^diver\/|^bubbles\/|^vent\/boil|^glass\/(drag|faces|reach)/, ['paddle', 0], ['splash.big', -12, 0.2]], [/^patrol\/(oars|port|wash)/, ['paddle', 3]], [/^patrol\/horn/, ['horn.household', 0]],
+  [/^patrol\/volley/, ['bolt.pass', 2], ['bolt.pass', 1, 0.18], ['bolt.pass', 2, 0.31]], [/^lamp\/(shutters|out|pair|false)|^hood|^lamp\/snuff/, ['lantern.shutter', 3]], [/^watch\/(answer|dark)/, ['lantern.shutter', -4]], [/^net\//, ['net.land', 2]], [/^glass\/leak/, ['imp.glass', 6]],
+  // 11
+  [/^car\/door-hanging|^car\/bumper/, ['car.hit', 2]], [/^car\/cracked-glass/, ['imp.glass', 5]], [/^road\/jump/, ['car.crash', -5, 0.6]], [/^road\/stone/, ['treb.release', 2]], [/^hunt\/whistle/, ['falcon.call', 4]], [/^hunt\/ridge/, ['horn.orsola', 3]], [/^loop\/headlights|^queue\/transfer/, ['car.horn', -2]], [/bus-brakes|^bus\//, ['bus.air', 0]],
+  // 12
+  [/^wick\/|^alkek\/dark/, ['lantern.snuff', 2]], [/^alkek\/bell/, ['bell.alarm', 6, 0, DUCT | URGENT]], [/^alkek\/(clapper|chain)|^silence/, ['chain', 0]], [/^alkek\/pen$|^alkek\/false/, ['quill', 6, 0, URGENT]], [/^alkek\/chair/, ['chair.roll', 5, 0, URGENT]], [/^alkek\/cough/, ['cough', 5, 0, URGENT]], [/^alkek\/pen-drops/, ['pen.drop', 6, 0, URGENT]],
+  [/^alkek\/(pages|door-shuts)|^stacks\/pass/, ['page', 4]], [/^stacks\/domino/, ['shelf.fall', 3], ['book.fall', 3, 0.3], ['shelf.fall', 5, 0.6], ['book.fall', 4, 0.9], ['shelf.fall', 6, 1.3]], [/^stacks\/embers/, ['fire.catch', 0]],
+  // 6 to 10
+  [/^dam\/(groan|creak)/, ['collapse.start', 3, 0, OPEN]], [/^dam\/(leak|brace)/, ['break.wood', 0], ['splash.big', -4, 0.3]], [/^dam\/|^wave\/front/, ['dam.break', 6, 0, DUCT], ['break.wood', 6, 0.1], ['collapse.fall', 3, 0.5, OPEN]], [/^wave\/after|^court\/water/, ['splash.big', -3]],
+  [/^wave\/birds/, ['crow', 6], ['crow', 4, 0.7]], [/^river\/sound/, ['collapse.far', -4, 0, OPEN]], [/^storm\/gutters/, ['splash.big', -12]], [/tower.*(fall|collapse|down|lean)|collapse/, ['collapse.start', 4, 0, OPEN], ['collapse.fall', 5, 1.6, OPEN], ['collapse.settle', 2, 5.5, OPEN]],
+  [/^buzzer\//, ['buzzer', 2, 0, DUCT]], [/^board\/|^seats\/drop/, ['shelf.fall', 4], ['chairs', 2, 0.1]], [/^rollcall\/start|^host\/recall/, ['horn.household', 0, 0, OPEN]], [/^column\/|^bed\/column|^host\/(enters|leaves|turn|part|crossing)/, ['shield.clack', 2]],
+  [/^dock\/ram/, ['ram.hit', 3]], [/^dock\/breaks|^bridge\/planks|^gate\/burst|^gateLatch/, ['break.wood', 5]], [/^dock\/barred|^front\/open|^gate\/padlock/, ['shutter', 0]], [/^lobby\/glass/, ['break.glass', 3]], [/^dock\/light|^weights\/dark|^switch\/hum/, ['light.clunk', 0]], [/^bank\/warm/, ['floodlight', -9, 0, OPEN]],
+  [/^cars\/horns/, ['car.horn', 0]], [/^stairs\/dust/, ['rubble.trickle', 0]], [/^(dock|bridge)\/cart|^cart($|\/)/, ['cart.pass', -3]],
+  // 13, 14, 15
+  [/^garage\/creak|^quad\/tower-lost/, ['shelf.creak', 9]], [/^tower\/(falls|bridge-down)|^quad\/tower-bridge/, ['tower.ramp', 4], ['break.wood', 5, 0.4]], [/^tower\/alongside/, ['tower.ramp', 2]], [/^garage\/picks/, ['pick', 2]], [/^garage\/shut$/, ['shutter', 6]], [/^sprinkler|^garage\/fuses-soaked/, ['steam', 2]], [/^queue\/knock/, ['knock', 0]],
+  [/^quad\/bows-up/, ['bow.draw', 7, 0, URGENT]], [/^quad\/volley/, ['volley.loose', 3]], [/^wall\//, ['blast.dynamite', -2], ['collapse.fall', 0, 0.3]], [/^captains\/stand-down|^quad\/flags-turn/, ['crowd.gasp', 0]],
+  [/^host\/(silence|helmets)/, ['crowd.gasp', -4]], [/^host\/one-bow|^host\/string/, ['bow.draw', 5]], [/^host\/arrow/, ['arrow.pass', 2], ['arrow.flesh', 3, 0.1]], [/^host\/charge/, ['crowd.roar', 2]], [/^hill\/fallen/, ['shield.clack', 3]], [/^hall\/(stair|lock)/, ['break.wood', 0]],
+  [/^sky\/(gust|updraft|crosswind|sail|sheet)|^cloth\//, ['cloth.snap', 2]], [/^sky\/arrows-rise/, ['volley.pass', 0]], [/^class\/fluorescents/, ['light.clunk', -4]], [/^class\//, ['car.door', -14]],
+  // Cloth, rope and small hands-on work. Everything else in SIGNALS.md is meant to be seen, or to be silent.
+  [/^stretcher\/|^sail|^flag\/|^pennant|^sheet|^cloth|blanket|^sky\/(slack|stitched|litter)|^neighbours\//, ['cloth.snap', -8]], [/^(wire|rope|roof|king\/rope|box)(\/|$)|^belt|^unbuckle|^cases$/, ['gear', -6]], [/^queue\/(past-ramp|ramp|side-ramp|chairs)|^short-ramp|^car\/seat/, ['gear', -4]], [/^sky\/closes/, ['thunder.far', 0, 0, FLAT]],
+];
+/** Signals that change the place for good. */
+const CHANGES: Record<string, (s: Scene) => void> = {
+  'stadium/floodlights': (s) => { s.around.floodlights = true; },
+  'sign/blackout': (s) => { s.around.neon = null; },
+};
+
+const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
+/** Plays mission signals and spoken lines at the place where they happen. */
+export class Cues {
+  private readonly scene: Scene;
+  private readonly known = new Map<string, Hit[] | null>();
+  private speech: Speech[] = [];
+  private lines: Extract<SimEvent, { type: 'line' }>[] = [];
+  private busy = 0;
+  constructor(scene: Scene) { this.scene = scene; }
+  reset() { this.speech = []; this.lines = []; this.busy = 0; }
+
+  signal(name: string) {
+    CHANGES[name]?.(this.scene);
+    let hits = this.known.get(name);
+    if (hits === undefined) { const rule = RULES.find(([test]) => test.test(name)); this.known.set(name, (hits = rule ? (rule.slice(1) as Hit[]) : null)); }
+    if (!hits) return;
+    const [x, y, z] = this.where(name);
+    for (const [id, db = 0, wait = 0, flags = 0] of hits) this.scene.mixer.play(id, x, y, z, db, flags, 1, wait);
+  }
+
+  /** Where a signal happens: its prop, an area with the same name, the current goal, or beside the player. */
+  private where(name: string): Vec3 {
+    const { ctx, mixer } = this.scene, mission = ctx.level?.mission, props = ctx.snapshot?.props, head = name.split('/')[0];
+    const prop = props?.find((p) => p.id === name) ?? props?.find((p) => p.id === head || p.id.startsWith(head + '/'));
+    if (prop) return prop.position;
+    const area = mission?.areas[name.split('/').at(-1)!] ?? mission?.areas[head];
+    if (area) return area.center;
+    const e = mixer.ear, goal = ctx.snapshot?.objective?.target;
+    if (goal) { const d = mixer.distance(...goal), k = Math.min(1, 28 / Math.max(1, d)); return [e.x + (goal[0] - e.x) * k, e.y + (goal[1] + 1 - e.y) * k, e.z + (goal[2] - e.z) * k]; }
+    return [e.x + e.fx * 8, e.y, e.z + e.fz * 8];
+  }
+
+  /** Dust and grit after a large fall, and a friend who saw it coming. */
+  falling(x: number, y: number, z: number) {
+    const { mixer, ctx, me, players } = this.scene;
+    if (mixer.distance(x, y, z) < 45) { const friend = ctx.snapshot?.players.find((p) => p.id !== me && p.health > 0); if (friend) players.say(friend.id, 'collapse'); }
+  }
+
+  /** The stage knows exactly who speaks and where. Null means everyone stops, after a checkpoint. */
+  staged(line: Speech | null) { if (line) this.speech.push(line); else this.reset(); }
+  line(e: Extract<SimEvent, { type: 'line' }>) { this.lines.push(e); }
+
+  update() {
+    const { mixer, ctx, bank } = this.scene;
+    for (const e of this.lines) {
+      const at = this.speech.find((s) => s.id === e.id && s.speaker === e.speaker);
+      const speaker = ctx.snapshot?.players.find((p) => p.character === e.speaker), own = speaker?.id === this.scene.me;
+      const key = `line.${e.speaker}.${slug(e.id)}`;
+      if (!bank.has(key)) continue;
+      const [x, y, z] = at?.position ?? speaker?.position ?? [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
+      // Two people never talk over each other.
+      const wait = Math.max(0, this.busy - mixer.now);
+      const play = () => mixer.play(key, x, y, z, own ? -2 : 0, own ? FLAT : URGENT | NOW, 1, wait);
+      const length = play();
+      if (length) this.busy = mixer.now + length + 0.15;
+      else { this.busy = mixer.now + 0.3; void bank.decode(key).then(play); }
+    }
+    this.lines.length = 0;
+    this.speech.length = 0;
+  }
+}

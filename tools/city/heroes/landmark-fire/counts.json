@@ -1,0 +1,15 @@
+{
+ "key": "fire",
+ "group": "town",
+ "slug": "landmark-fire",
+ "panels": 29,
+ "triangles": {
+  "near": 1568,
+  "glass": 0,
+  "inside": 0,
+  "far": 28
+ },
+ "raw": 118452,
+ "gzip": 29030,
+ "notes": []
+}

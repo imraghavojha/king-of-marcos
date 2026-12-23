@@ -24,7 +24,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 WORK = Path(opt('--work', '/tmp/kom-weapons'))
 RES = int(opt('--res', '2048'))
-FILES = ['pistol', 'pump', 'hunting', 'knife', 'carbine', 'revolver', 'lever', 'double', 'battle', 'autoshot', 'fifty', 'beltfed', 'launcher', 'medieval', 'thrown', 'rounds']
+FILES = ['pistol', 'pump', 'hunting', 'knife', 'carbine', 'revolver', 'lever', 'double', 'battle', 'autoshot', 'fifty', 'beltfed', 'launcher', 'crossbow', 'poleaxe', 'thrown', 'rounds']
 
 
 def catalogue():
@@ -89,7 +89,10 @@ def prune(o):
             continue
         c = f.calc_center_median()
         free = seen = 0
-        for p in [c] + [c.lerp(v.co, .9) for v in f.verts]:
+        # Long faces are often buried at both ends and in plain sight between, so look all along them.
+        k = [v.co for v in f.verts]
+        m = min(14, int(max((k[i] - k[i - 1]).length for i in range(3)) / .006))
+        for p in [c] + [c.lerp(v, .9) for v in k] + [k[0] * (a / m) + k[1] * (b / m) + k[2] * ((m - a - b) / m) for a in range(m) for b in range(m - a) if (a, b) != (0, 0) and m > 2]:
             for d in DIRS:
                 if d.dot(n) > .02:
                     seen += 1
@@ -242,7 +245,7 @@ def bake(name, meta, lo, hi):
                 q.hide_render = q is not o
             for q in hi.values():
                 # A part that leaves the gun is shaded alone, everything else where it rests.
-                q.hide_render = own or (q is not hi[part] and (mode != 'mask' or part in meta.get('alone', ('magazinePart', 'shell')) or q.name[:-3] in ('magazinePart', 'shell', 'belt')))
+                q.hide_render = own or (q is not hi[part] and (mode != 'mask' or part in ('magazinePart', 'shell', *meta.get('alone', ())) or q.name[:-3] in ('magazinePart', 'shell', 'belt')))
             bpy.ops.object.select_all(action='DESELECT')
             if not own:
                 hi[part].select_set(True)

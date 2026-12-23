@@ -1,0 +1,49 @@
+import type { Area } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+
+// c38384. Foot marks from tools/city/heroes/strahan/PLACES.md.
+const mark = (center: Vec3, radius = 2.5, height = 2): Area => ({ center, radius, height });
+export const building = 5;
+export const start: Vec3 = [652, -36.2, 90];
+export const areas = {
+  star: mark([645.632, -36.17, 78.355], 5),
+  front: mark([631.221, -36.11, 78.884], 3),
+  dock: mark([566.975, -36.11, 81.23], 3),
+  passage: mark([598.279, -36.11, 151.342], 3),
+  lobby: mark([627.951, -36.11, 79.204], 4),
+  stairFoot: mark([629.554, -36.11, 90.153]),
+  stairHead: mark([629.242, -30.58, 81.659]),
+  court: mark([598.71, -36.05, 82.78], 6),
+  cellNW: mark([593.828, -36.055, 73.753]),
+  cellSW: mark([594.393, -36.055, 89.143]),
+  cellNE: mark([603.022, -36.055, 73.415]),
+  cellSE: mark([603.587, -36.055, 88.805]),
+  guardSouth: mark([593.438, -33.555, 94.481]),
+  guardNorth: mark([603.976, -33.555, 68.077]),
+  aisleNW: mark([572.113, -27.96, 73.75]),
+  aisleSW: mark([572.737, -27.96, 90.738]),
+  aisleSE: mark([625.302, -27.96, 88.808]),
+  aisleNE: mark([624.678, -27.96, 71.819]),
+  footNW: mark([587.703, -36.11, 73.177]),
+  footSW: mark([588.327, -36.11, 90.166]),
+  footSE: mark([609.712, -36.11, 89.381]),
+  footNE: mark([609.088, -36.11, 72.392]),
+  lockers: mark([610.793, -36.06, 137.874]),
+  weights: mark([607.244, -36.11, 122.994]),
+  concourse: mark([570.021, -36.11, 90.338]),
+  northGate: mark([599.583, -36.11, 41.312], 3),
+  /** West of the loading dock, where the army stands in view. */
+  yard: mark([546, -37.44, 81.5], 6, 8),
+  scorer: mark([598.71, -36.05, 79.3], 2),
+  gateNW: mark([597.4, -36.05, 74.7], 2.2),
+  gateSW: mark([597.9, -36.05, 88], 2.2),
+  gateNE: mark([599.5, -36.05, 72.5], 2.2),
+  gateSE: mark([600.1, -36.05, 89.9], 2.2),
+  /** The hanging scoreboard itself, an aim point and not a floor. */
+  display: mark([601.236, -25.58, 81.186], 1.5),
+} satisfies Record<string, Area>;
+
+/** Panels of the prison and the hall that the mission breaks. */
+export const gates = { NW: 499, SW: 504, NE: 509, SE: 514 };
+export const scoreboard = 276;
+export const westSeats = [279, 285, 290];

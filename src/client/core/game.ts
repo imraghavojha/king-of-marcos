@@ -3,6 +3,8 @@ import { quantizeInput } from '../../shared/codec.ts';
 import { ANIMS, TICK_DT, TIERS } from '../../shared/constants.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type TierName, type Transport, type Vec3 } from '../../shared/types.ts';
+import { record } from '../../../content/missions/campaign.ts';
+import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
 import { aimPoint, anglesTo, direction, steer } from './aim.ts';
 import { InstallError, openAssets } from './assets.ts';
@@ -13,7 +15,7 @@ import { Input } from './input.ts';
 import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
 import { Predictor, Stepper } from './predict.ts';
-import { after, finish, save } from './save.ts';
+import { after, finish, keep, save } from './save.ts';
 import { settings } from './settings.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
@@ -57,8 +59,8 @@ export async function run(params: URLSearchParams) {
       if (params.has('join')) { card?.open(false); card = titleCard(ui, missionId); }
     }
     if (playing) await assets.ensure(missionId, (done, total) => card?.progress((done / Math.max(1, total)) * 0.8));
-    const level = playing ? await loadLevel(missionId, assets) : null;
-    if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
+    const level = playing ? await loadLevel(missionId, assets, net ? undefined : save.campaign) : null;
+    if (!net) solo = await soloTransport({ mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] }, level);
     const transport: Transport = net ?? solo!;
 
     const ctx: ClientContext = {
@@ -77,23 +79,27 @@ export async function run(params: URLSearchParams) {
     const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
     input.slots = guns.length;
 
-    let snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
+    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
     let pending: SimEvent[] = [];
+    /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
+    let choices: { signal: string; tick: number }[] = [];
     transport.onSnapshot((snapshot) => {
       ctx.previous = ctx.snapshot ?? snapshot;
       ctx.snapshot = snapshot;
       snapshotTime = performance.now();
+      if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
       const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
       if (me) predictor.answer(me);
       if (snapshot.weather) ctx.environment.weather = snapshot.weather;
       if (snapshot.hour !== undefined) ctx.environment.hour = snapshot.hour;
     });
-    transport.onEvents((events) => { pending.push(...events); });
+    // Online, this player's own shots were already shown when they fired.
+    transport.onEvents((events) => { pending.push(...(net ? filterLocalEchoes(ctx, events) : events)); });
 
     const modules = await createModules(params);
     for (const [i, module] of modules.entries()) { await module.init(ctx); card?.progress(0.8 + (0.2 * (i + 1)) / modules.length); }
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -133,11 +139,13 @@ export async function run(params: URLSearchParams) {
       let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons, weaponSlot: input.slot };
       if (net) frame = quantizeInput(frame);
       predictor.step(frame);
+      if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
       transport.send(frame);
     }
 
     function complete() {
       over = true;
+      keep({ campaign: choices.reduce((state, c) => record(state, c.signal), save.campaign) });
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
@@ -153,7 +161,10 @@ export async function run(params: URLSearchParams) {
         else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
-        else if (e.type === 'mission' && e.phase === 'complete' && !over && !testing) complete();
+        else if (e.type === 'mission') {
+          choices.push({ signal: e.phase, tick: ctx.snapshot?.tick ?? 0 });
+          if (e.phase === 'complete' && !over && !testing) complete();
+        }
       }
     }
 

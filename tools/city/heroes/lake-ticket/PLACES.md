@@ -6,6 +6,6 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 
 | Place | X | Y | Z |
 |---|---:|---:|---:|
-| Entrance | 909.279 | -36.31 | -516.27 |
-| Entrance.001 | 915.121 | -36.31 | -509.11 |
+| Entrance | 909.562 | -36.31 | -516.5 |
+| Entrance.001 | 915.404 | -36.31 | -509.341 |
 | Exhibition ticket desk | 914.369 | -36.31 | -514.46 |

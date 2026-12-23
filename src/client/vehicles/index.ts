@@ -1,5 +1,92 @@
-import type { ClientModule } from '../core/context.ts';
+import type { SimEvent, VehicleState } from '../../shared/types.ts';
+import type { ClientContext, ClientModule } from '../core/context.ts';
+import { environment, render } from '../render/api.ts';
+import { vehicles } from './api.ts';
+import { Car, type Surroundings } from './car.ts';
+import * as THREE from 'three/webgpu';
+import { wellMaterial } from './material.ts';
+import { loadLibrary, type Library } from './library.ts';
+import { Demo } from './demo.ts';
+import { Impacts } from './impacts.ts';
+import { Marks } from './marks.ts';
+import { loadParked, Parked, type ParkedFile } from './parked.ts';
+import { Pool } from './pool.ts';
+import { Puffs } from './puffs.ts';
+import { SiegeTrain } from './siege.ts';
+import { Trail } from './trail.ts';
 
-export function create(): ClientModule {
-  return { name: 'vehicles', init() {} };
+/** Share of the town's parked cars on each tier. */
+const CROWD = { low: 0.45, medium: 0.7, high: 1 } as const;
+
+export interface VehiclesModule extends ClientModule { readonly cars: Map<number, Car>; report(): Record<string, number> }
+
+export function create(): VehiclesModule {
+  let library: Library | null = null, pool: Pool, still: Pool, parked: Parked, impacts: Impacts, marks: Marks, stillMarks: Marks, puffs: Puffs, trail: Trail, file: ParkedFile | null = null, demo: Demo | null = null, train: SiegeTrain;
+  const ground = (x: number, z: number): number => land(x, z); let land: (x: number, z: number) => number = () => 0, fill = (): void => {};
+  const cars = vehicles.cars, around: Surroundings = { height: () => 0, night: 0, rain: 0, time: 0, cold: false };
+
+  /** Chooses what to draw. Runs again just before drawing when something moved the camera in between. */
+  const seen = new THREE.Matrix4(); let lens = 0;
+  function cull(camera: THREE.PerspectiveCamera, always: boolean): void {
+    if (!library) return; camera.updateMatrixWorld();
+    if (!always && lens === camera.fov && seen.equals(camera.matrixWorld)) return;
+    seen.copy(camera.matrixWorld); lens = camera.fov; pool.cull(camera); still.cull(camera);
+  }
+
+  /** The boat's viewing well, open to the riverbed. */
+  const wells = new Map<Car, THREE.Mesh>(), pane = new THREE.PlaneGeometry(1.46, 5.2).rotateX(-Math.PI / 2).translate(0, -0.06, 0.7); let clear: THREE.Material | null = null;
+  function well(car: Car): void {
+    let mesh = wells.get(car);
+    if (!mesh) { mesh = new THREE.Mesh(pane, clear ??= wellMaterial()); mesh.matrixAutoUpdate = false; mesh.renderOrder = -2; mesh.frustumCulled = false; mesh.name = 'Glass floor'; pool.group.add(mesh); wells.set(car, mesh); }
+    mesh.matrix.copy(car.body); mesh.visible = !car.wrecked;
+  }
+  function drop(car: Car): void { marks.move(car.row, null); trail.drop(car); car.dispose(); const mesh = wells.get(car); if (mesh) { pool.group.remove(mesh); wells.delete(car); } }
+
+  function follow(ctx: ClientContext, dt: number): void {
+    const now = demo?.states ?? ctx.snapshot!.vehicles, before = demo?.last ?? ctx.previous?.vehicles ?? now, alpha = demo?.alpha ?? ctx.alpha, seen = new Set<number>(), order = new Map<string, number>();
+    for (const state of now) {
+      if (state.kind === 'horse') continue;
+      const nth = order.get(state.kind) ?? 0; order.set(state.kind, nth + 1); seen.add(state.id);
+      let car = cars.get(state.id);
+      if (car && car.kind !== state.kind) { drop(car); cars.delete(state.id); car = undefined; }
+      if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
+      const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
+      car.update(dt, last, state, alpha, around);
+      if (car.kind === 'glassBoat') well(car);
+      trail.update(car, dt, around, ctx.environment.wetness, ctx.camera.position);
+      const quick = Math.abs(car.speed) * dt; car.mud = Math.min(0.85, car.mud + quick * (ctx.environment.wetness > 0.3 ? 0.0005 : 0.00004)); car.dust = Math.min(0.9, car.dust + quick * 0.00006); if (around.rain) car.dust = Math.max(0.12, car.dust - dt * 0.004);
+    }
+    for (const [id, car] of cars) if (!seen.has(id)) { drop(car); cars.delete(id); }
+  }
+
+  return {
+    name: 'vehicles', cars,
+    report: () => ({ live: pool?.shown ?? 0, liveTriangles: pool?.triangles ?? 0, parked: still?.shown ?? 0, parkedTriangles: still?.triangles ?? 0, town: parked?.spots.length ?? 0, megabytes: Math.round((library?.bytes ?? 0) / 1e5) / 10 }),
+    async init(ctx) {
+      try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
+      const low = ctx.tier === 'low'; pool = new Pool(library, 64, true, ctx.tier); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
+      still = new Pool(library, Math.max(1, Math.ceil((file?.cars.length ?? 0) * CROWD[ctx.tier])), false, ctx.tier);
+      marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs);
+      pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);
+      const world = ctx.level?.world;
+      around.height = world ? (x, z, from) => world.groundHeight(x, z, from) : (x, z) => ctx.world.groundHeight(x, z);
+      land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
+      fill = () => { parked = new Parked(still, pool, stillMarks, marks, ground); if (file) parked.fill(library!, file, CROWD[ctx.tier], () => true); impacts = new Impacts(cars, parked, marks); };
+      const mode = ctx.params.get('cars');
+      if (mode) { demo = new Demo(mode, ctx.params.get('at'), ground); const real = around.height; around.height = (x, z, from) => real(x, z, from) + demo!.bump(x, z); }
+      render.addPass({ name: 'Vehicles, choosing', stage: 'beforeOpaque', render: ({ camera }) => cull(camera, false) });
+      train = new SiegeTrain(library, pool); fill(); vehicles.onHit = (report) => impacts.report(report);
+    },
+    update(dt, ctx) {
+      if (!library || !ctx.snapshot) return;
+      const { weather } = ctx.environment, sun = (environment.solarDirection.value as THREE.Vector3).y;
+      around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
+      demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground);
+      impacts.update(dt, ground); parked.update(dt); puffs.update(dt, ctx.environment.wind);
+      pool.texture.needsUpdate = cars.size > 0 || parked.busy || train.busy;
+      cull(ctx.camera, true);
+    },
+    events(events: SimEvent[], ctx) { if (library) impacts.events(events, (origin, way) => ctx.world.raycast(origin, way, 120)?.distance ?? 120); },
+    reset() { if (!library) return; for (const car of cars.values()) drop(car); cars.clear(); train.clear(); pool.clear(); still.clear(); marks.clear(); stillMarks.clear(); puffs.clear(); fill(); },
+  };
 }

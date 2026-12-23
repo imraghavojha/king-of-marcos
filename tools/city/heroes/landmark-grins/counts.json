@@ -1,0 +1,15 @@
+{
+ "key": "grins",
+ "group": "town",
+ "slug": "landmark-grins",
+ "panels": 51,
+ "triangles": {
+  "near": 2932,
+  "glass": 4,
+  "inside": 0,
+  "far": 52
+ },
+ "raw": 214412,
+ "gzip": 50047,
+ "notes": []
+}

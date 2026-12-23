@@ -13,32 +13,51 @@ export interface Campaign {
   captains?: Partial<Record<Captain, 'fighting' | 'dead' | 'paroled'>>;
   bus?: 'loop' | 'relief';
   car?: 'home' | 'lost';
+  sky?: 'closed' | 'thread';
 }
 
 export function record(state: Campaign, signal: string): Campaign {
   const [subject, result] = signal.split('/');
-  if ((subject === 'pilgrims' || subject === 'redBoar' || subject === 'orsola' || subject === 'guild')
-      && (result === 'dead' || result === 'paroled')) {
+  if (
+    (subject === 'pilgrims' || subject === 'redBoar' || subject === 'orsola' || subject === 'guild') &&
+    (result === 'dead' || result === 'paroled')
+  ) {
     return { ...state, captains: { ...state.captains, [subject]: result } };
   }
   if (subject === 'freed' && (result === 'kitchen' || result === 'stadium' || result === 'square')) {
     return { ...state, freed: { ...state.freed, [result]: true } };
   }
   switch (signal) {
-    case 'car/home': return { ...state, car: 'home' };
-    case 'car/lost': return { ...state, car: 'lost' };
-    case 'bus/loop': return { ...state, bus: 'loop' };
-    case 'bus/relief': return { ...state, bus: 'relief' };
-    default: return state;
+    case 'sky/closes':
+      return { ...state, sky: 'closed' };
+    case 'sky/thread':
+      return { ...state, sky: 'thread' };
+    case 'car/home':
+      return { ...state, car: 'home' };
+    case 'car/lost':
+      return { ...state, car: 'lost' };
+    case 'bus/loop':
+      return { ...state, bus: 'loop' };
+    case 'bus/relief':
+      return { ...state, bus: 'relief' };
+    default:
+      return state;
   }
 }
 
 /** Same async contract as loadMission. Resolve the saved variant before spawning the party. */
-export async function missionFor(id: string, campaign: Campaign = {}): Promise<import('../../src/sim/mission.ts').Mission> {
+export async function missionFor(
+  id: string,
+  campaign: Campaign = {},
+): Promise<import('../../src/sim/mission.ts').Mission> {
   switch (id) {
-    case '11-last-mile': return (await import('./11-last-mile/index.ts')).lastMile(campaign);
-    case '14-office-hours': return (await import('./14-office-hours/index.ts')).officeHours(campaign);
-    case '15-first-day': return (await import('./15-first-day/index.ts')).firstDay(campaign);
-    default: return (await import('./index.ts')).loadMission(id);
+    case '11-last-mile':
+      return (await import('./11-last-mile/index.ts')).lastMile(campaign);
+    case '14-office-hours':
+      return (await import('./14-office-hours/index.ts')).officeHours(campaign);
+    case '15-first-day':
+      return (await import('./15-first-day/index.ts')).firstDay(campaign);
+    default:
+      return (await import('./index.ts')).loadMission(id);
   }
 }

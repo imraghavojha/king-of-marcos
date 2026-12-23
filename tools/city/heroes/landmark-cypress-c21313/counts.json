@@ -1,0 +1,15 @@
+{
+ "key": "cypress-c21313",
+ "group": "river",
+ "slug": "landmark-cypress-c21313",
+ "panels": 32,
+ "triangles": {
+  "near": 2229,
+  "glass": 0,
+  "inside": 0,
+  "far": 56
+ },
+ "raw": 175092,
+ "gzip": 41680,
+ "notes": []
+}

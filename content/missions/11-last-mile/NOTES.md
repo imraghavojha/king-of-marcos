@@ -1,20 +1,19 @@
 # Last Mile · January 8
 
-Bring the bus drivers fuel and a cold box in the blue sedan from home, knowing that every place you stop gives the horses a chance to catch up.
+A trip to fuel the campus buses becomes an ambulance run when the last stretcher gets stranded across the river.
 
 ## First solo pass · 14 minutes planned
 
-- **0–3** Start at the apartment exit, pointed west into the low sun. A dog pack cuts the first curve. As the road swings back, the riders turn up in the mirror. Park at the kitchens and carry the cans across the forecourt.
-- **3–7** Take the repaired car or a heavier substitute. At Thorpe, turn south with the trucks or go straight through the stadium lights. The market shutters catch the pursuit. The stadium provides a mechanic but puts horses across the crest. Nobody checks a racing line.
-- **7–10** The paths meet downtown. Get out for the cold box. The horses are nearly on top of the car by the time the lid shuts. A man has his boot caught in a stirrup. Help him up or go.
-- **10–14** Climb Comanche with a cold engine and a hot radiator. A bird that finds the car earns its handler a whistle and another interception. Find the lit loop, stop under the shelters and help with the latch.
+- **0–3** Leave home in the blue sedan. A dog pack cuts the first curve. In the rear mirror a horse leans into the second one. Get both cans out of the kitchens while the car cools.
+- **3–6** Choose the market on Thorpe or the high road by the stadium. Market shutters fall behind the car. The stadium has a mechanic but the crest belongs to the cavalry. Shooting a bird, lure or handler denies the relay its interception.
+- **6–8** Reach the Square, load ice and decide whether to lose a few seconds freeing a fallen rider. A driver redirects the car east. The ambulance has lost an axle.
+- **8–11** Cross Hopkins against measured trebuchet shots. Take the tilted bed fast for a real jump or skirt it and run underneath the falling stones. Turn north at Charles Austin. Get the stretcher into the back and bind the hose by the arena.
+- **11–14** Take Sessom over the ridge or head through town to Comanche. Coasting relieves pressure. A passenger can work the pump with reload while another fires. The bus headlights flash under the shelter. Lift the trunk latch.
 
-**New** · Orsola relay riders, a sedan and a Suburban. Damage stays with the same car. Losing glass and a door changes the presentation cues. The gunner can stop a relay by shooting a bird, a lure or its handler.
+**New** · Mounted relays, a manual pump, a sedan that loses glass, a door and its bumper, and a loaded suspension. The ice and fuel ride together.
 
-**Optional** · The kitchen, stadium and Square offer different physical supplies. Releasing the rider also removes Orsola's captain from the Quad if the host carries the decision forward.
+**Recovery** · Substitute a bigger vehicle, use the spare by the theatre, take the stranded Suburban past the jump or carry the load on foot. A paroled rider takes Orsola's company out of the next siege.
 
-**Recovery** · Carry the box on foot or in a spare after wrecking the sedan. A spare waits by the theatre bend for a late breakdown. Switching cars voluntarily also works. The original stays on the road.
+**Remember** · The bumper sparks on landing and the car keeps going. **Quiet** · The driver knows exactly which way to lift the bad latch.
 
-**Remember** · The dismounted rider is within reach just as the team wants to leave. **Quiet** · The driver knows which way to lift the bad latch.
-
-**Fit** · Road and deck marks follow the geo samples. The bent door, rider, stirrup, load and headlight cues need scene dressing. The car is controllable and takes damage without those cues.
+**Fit** · Road and deck marks use the geo samples. The damaged parts, jump bed and passenger gestures are staging cues. The sim owns wear, heat, launch velocity and vehicle loss.

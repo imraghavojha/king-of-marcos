@@ -1,12 +1,12 @@
-import {pose,changeRole,bossIndex,nearest} from './roles.ts';
-import type {Boss} from '../shared/look.ts';
-import type {Posture} from './mission.ts';
+import { pose, changeRole, bossIndex, nearest } from './roles.ts';
+import type { Boss } from '../shared/look.ts';
+import type { Posture } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
-import { dist, unit } from './state.ts';
+import { anim, dist, unit } from './state.ts';
 import { addVehicle } from './vehicles.ts';
 
 function inside(a: Area, x: number, y: number, z: number) {
@@ -20,17 +20,64 @@ export class Runtime implements MissionContext {
   constructor(g: Game) {
     this.g = g;
   }
-  posture(player:number):Posture{
-    const s=this.g.s,i=this.g.playerIndex(player),p=s.players[i],k=s.kit[i];
-    if(!p)return 'lowered';
-    return k.meleeTick===s.time?'melee':k.fireTick===s.time?'fire':p.reloading?'reload':p.aiming?'aim':'lowered';
+  get counters() {
+    return this.g.s.counters;
   }
-  melee(player?:number){return this.g.s.players.some(p=>(player===undefined||p.id===player)&&this.posture(p.id)==='melee')}
-  nearest(at:Vec3|string){return nearest(this.g,this.g.point(at))}
-  person(id:string){return this.g.s.people.find(h=>h.id===id)}
-  boss(id:Boss){
-    const i=bossIndex(this.g,id),a=this.g.s.army;
-    return i<0?undefined:{id:a.view.id[i],health:a.hp[i],role:a.view.flags[i]&8?'mounted' as const:'foot' as const};
+  get projectiles() {
+    return this.g.s.missiles;
+  }
+  vehicle(tag: string) {
+    return this.g.s.vehicles.find((v) => v.tag === tag);
+  }
+  prop(id: string) {
+    return this.g.s.props.find((p) => p.id === id);
+  }
+  retire(soldier: number) {
+    const s = this.g.s,
+      a = s.army,
+      b = a.view,
+      i = b.id.indexOf(soldier);
+    if (i < 0 || i >= b.count || !a.hp[i] || !soldier) return false;
+    if (s.duel?.soldier === soldier) s.duel = null;
+    // Leave the id reserved so references from shots and replay never alias a new actor.
+    a.hp[i] = a.wind[i] = a.special[i] = a.burn[i] = a.boss[i] = a.drag[i] = 0;
+    b.anim[i] = anim.death;
+    b.phase[i] = 1;
+    b.pose[i] = 0;
+    b.flags[i] = 0;
+    return true;
+  }
+  posture(player: number): Posture {
+    const s = this.g.s,
+      i = this.g.playerIndex(player),
+      p = s.players[i],
+      k = s.kit[i];
+    if (!p) return 'lowered';
+    return k.meleeTick === s.time
+      ? 'melee'
+      : k.fireTick === s.time
+        ? 'fire'
+        : p.reloading
+          ? 'reload'
+          : p.aiming
+            ? 'aim'
+            : 'lowered';
+  }
+  melee(player?: number) {
+    return this.g.s.players.some((p) => (player === undefined || p.id === player) && this.posture(p.id) === 'melee');
+  }
+  nearest(at: Vec3 | string) {
+    return nearest(this.g, this.g.point(at));
+  }
+  person(id: string) {
+    return this.g.s.people.find((h) => h.id === id);
+  }
+  boss(id: Boss) {
+    const i = bossIndex(this.g, id),
+      a = this.g.s.army;
+    return i < 0
+      ? undefined
+      : { id: a.view.id[i], health: a.hp[i], role: a.view.flags[i] & 8 ? ('mounted' as const) : ('foot' as const) };
   }
   get tick() {
     return this.g.s.time;
@@ -139,18 +186,24 @@ export class Runtime implements MissionContext {
     for (let i = 0; i < v.count; i++) if (v.unit[i] === unit.boss) max = Math.max(max, a.hp[i] / a.max[i]);
     return max;
   }
-  private present(p:import('../shared/types.ts').PlayerState,a:Area){
-    if(!p.health||!inside(a,...p.position))return false;
-    const [x,y,z]=p.position,w=this.g.world;
+  private present(p: import('../shared/types.ts').PlayerState, a: Area) {
+    if (!p.health || !inside(a, ...p.position)) return false;
+    const [x, y, z] = p.position,
+      w = this.g.world;
     // An authored height can deliberately span floors. Otherwise a floor
     // between the marker and the player's feet excludes the other storey.
-    if(a.height===undefined&&w.columns&&Math.abs(y-a.center[1])>1.7&&
-       w.covered(x,y+.5,z,x,a.center[1]+.5,z))return false;
+    if (
+      a.height === undefined &&
+      w.columns &&
+      Math.abs(y - a.center[1]) > 1.7 &&
+      w.covered(x, y + 0.5, z, x, a.center[1] + 0.5, z)
+    )
+      return false;
     return true;
   }
   inside(area: string) {
     const a = this.g.mission.areas[area];
-    for (const p of this.players) if(this.present(p,a))return true;
+    for (const p of this.players) if (this.present(p, a)) return true;
     return false;
   }
   remaining(group?: string, area?: Area) {
@@ -160,7 +213,8 @@ export class Runtime implements MissionContext {
     let n = 0;
     for (let i = 0; i < b.count; i++)
       if (
-        a.hp[i] > 0 && !b.pose[i] &&
+        a.hp[i] > 0 &&
+        !b.pose[i] &&
         !(b.flags[i] & 16) &&
         (group === undefined || code === a.group[i]) &&
         (!area || inside(area, b.x[i], b.y[i], b.z[i]))
@@ -171,33 +225,90 @@ export class Runtime implements MissionContext {
   act(action: Action) {
     const g = this.g,
       s = g.s;
-    if('pose'in action||'divers'in action){
-      const group=s.army.groups.indexOf('pose'in action?action.group:action.divers);
-      for(let i=0;i<s.army.view.count;i++)if(s.army.group[i]===group){
-        if('pose'in action)pose(g,i,action.pose);
-        else s.army.diver[i]=action.submerged?2:1;
+    if ('throttle' in action) {
+      const v = this.vehicle(action.throttle);
+      if (v) v.throttleLocked = !action.enabled;
+    } else if ('patrol' in action) {
+      const v = this.vehicle(action.patrol);
+      if (v) {
+        v.route = action.route.map((at) => g.point(at));
+        v.waypoint = 0;
+        v.cruise = action.speed ?? 2.5;
       }
-    }else if('boss'in action)changeRole(g,bossIndex(g,action.boss),action.role,action.at);
-    else if('ladder'in action){
-      const key=action.ladder,i=typeof key==='number'?key:g.mission.ladders?.findIndex(l=>l.id===key)??-1;
-      if(i>=0&&i<s.ladders.length){
-        s.ladders[i]=action.state==='enable'?0:action.state==='disable'?1:2;g.world.revision++;
-        this.act({signal:'ladder/'+key+'/'+action.state});
+    } else if ('turnBoss' in action) {
+      const i = bossIndex(g, action.turnBoss);
+      if (i >= 0) {
+        const [x, , z] = g.point(action.toward);
+        s.army.turnX[i] = x;
+        s.army.turnZ[i] = z;
+        s.army.orders[i] = action.charge ? 2 : 1;
       }
-    }else if('person'in action){
-      if('kind'in action){
-        if(!this.person(action.person))s.people.push({id:action.person,kind:action.kind,position:[...g.point(action.at)],mode:'wait',hideAt:action.hideAt!==undefined?g.point(action.hideAt):undefined});
-      }else{
-        const h=this.person(action.person);if(!h)return;
-        const p=action.player===undefined?this.nearest(h.position):s.players[g.playerIndex(action.player)];
-        if(action.mode==='carry'&&(!p?.health||p.carrying||dist(h.position,p.position)>6.25||
-        g.world.covered(p.position[0],p.position[1]+1,p.position[2],h.position[0],h.position[1]+.6,h.position[2])))return;
-        for(const q of s.players)if(q.carrying===h.id){delete q.carrying;h.position=[...q.position]}
-        h.mode=action.mode==='drop'?'wait':action.mode;h.player=action.player;
-        if(action.mode==='carry'&&p){h.player=p.id;p.carrying=h.id}
+    } else if ('moveProp' in action) {
+      const p = this.prop(action.moveProp);
+      if (p) p.position = [...g.point(action.at)];
+    } else if ('target' in action) {
+      if (s.objective) s.objective.target = action.target === null ? null : [...g.point(action.target)];
+    } else if ('retire' in action) this.retire(action.retire);
+    else if ('pose' in action || 'divers' in action) {
+      const group = s.army.groups.indexOf('pose' in action ? action.group : action.divers);
+      for (let i = 0; i < s.army.view.count; i++)
+        if (s.army.group[i] === group) {
+          if ('pose' in action) pose(g, i, action.pose);
+          else s.army.diver[i] = action.submerged ? 2 : 1;
+        }
+    } else if ('boss' in action) changeRole(g, bossIndex(g, action.boss), action.role, action.at);
+    else if ('ladder' in action) {
+      const key = action.ladder,
+        i = typeof key === 'number' ? key : (g.mission.ladders?.findIndex((l) => l.id === key) ?? -1);
+      if (i >= 0 && i < s.ladders.length) {
+        s.ladders[i] = action.state === 'enable' ? 0 : action.state === 'disable' ? 1 : 2;
+        g.world.revision++;
+        this.act({ signal: 'ladder/' + key + '/' + action.state });
       }
-    }else if('flood'in action){if(s.flood)Object.assign(s.flood,action.flood)}
-    else if ('advanceBoss' in action) this.advancePhase();
+    } else if ('person' in action) {
+      if ('kind' in action) {
+        if (!this.person(action.person))
+          s.people.push({
+            id: action.person,
+            kind: action.kind,
+            position: [...g.point(action.at)],
+            mode: 'wait',
+            hideAt: action.hideAt !== undefined ? g.point(action.hideAt) : undefined,
+          });
+      } else {
+        const h = this.person(action.person);
+        if (!h) return;
+        const p = action.player === undefined ? this.nearest(h.position) : s.players[g.playerIndex(action.player)];
+        if (
+          action.mode === 'carry' &&
+          (!p?.health ||
+            p.carrying ||
+            dist(h.position, p.position) > 6.25 ||
+            g.world.covered(
+              p.position[0],
+              p.position[1] + 1,
+              p.position[2],
+              h.position[0],
+              h.position[1] + 0.6,
+              h.position[2],
+            ))
+        )
+          return;
+        for (const q of s.players)
+          if (q.carrying === h.id) {
+            delete q.carrying;
+            h.position = [...q.position];
+          }
+        h.mode = action.mode === 'drop' ? 'wait' : action.mode;
+        h.player = action.player;
+        if (action.mode === 'carry' && p) {
+          h.player = p.id;
+          p.carrying = h.id;
+        }
+      }
+    } else if ('flood' in action) {
+      if (s.flood) Object.assign(s.flood, action.flood);
+    } else if ('advanceBoss' in action) this.advancePhase();
     else if ('director' in action) s.director.enabled = action.director;
     else if ('setProp' in action) {
       for (const p of s.props) if (p.id === action.setProp) p.active = action.active;
@@ -208,11 +319,22 @@ export class Runtime implements MissionContext {
       s.hour = action.hour ?? s.hour;
     } else if ('line' in action) g.events.push({ type: 'line', speaker: action.speaker, id: action.line });
     else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels);
-    else if ('blast' in action) explode(g, g.point(action.blast), action.radius,action.kind??'boulder',action.damage);
+    else if ('blast' in action)
+      explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
     else if ('alert' in action) s.army.passive.fill(action.alert ? 0 : 1, 0, s.army.view.count);
-    else if ('signal' in action) g.events.push({ type: 'mission', id: g.mission.id, phase: action.signal });
-    else if ('checkpoint' in action) s.checkpoint = true;
+    else if ('signal' in action) {
+      if (
+        g.mission.id === '05-still-water' &&
+        action.signal === 'patrol/oars' &&
+        g.mission.areas.skiff &&
+        g.mission.areas.patrol
+      )
+        this.act({ patrol: 'watch', route: ['skiff', 'patrol'], speed: 1.55 });
+      if (g.mission.id === '05-still-water' && (action.signal === 'motor/dead' || action.signal === 'motor/start'))
+        this.act({ throttle: 'glass', enabled: action.signal === 'motor/start' });
+      g.events.push({ type: 'mission', id: g.mission.id, phase: action.signal });
+    } else if ('checkpoint' in action) s.checkpoint = true;
     else if ('goto' in action) s.next = action.goto;
   }
   run(actions?: Action[]) {
@@ -247,8 +369,8 @@ export class Runtime implements MissionContext {
         if (s.fired[i]) continue;
         const t = o.triggers[i];
         if (
-          (t.posture!==undefined&&!s.players.some(p=>p.health&&this.posture(p.id)===t.posture))||
-          (t.melee!==undefined&&t.melee!==this.melee())||
+          (t.posture !== undefined && !s.players.some((p) => p.health && this.posture(p.id) === t.posture)) ||
+          (t.melee !== undefined && t.melee !== this.melee()) ||
           (t.phase !== undefined && t.phase !== this.phase) ||
           (t.used !== undefined && !this.used(t.used)) ||
           (t.after !== undefined && this.elapsed < t.after) ||
@@ -280,9 +402,7 @@ export class Runtime implements MissionContext {
         success = here;
         break;
       case 'interact':
-        success =
-          !!area &&
-          s.players.some((p, j) => this.present(p,area) && s.kit[j].frame.buttons & Button.use);
+        success = !!area && s.players.some((p, j) => this.present(p, area) && s.kit[j].frame.buttons & Button.use);
         break;
       case 'survive':
         status.progress = Math.min(1, this.elapsed / duration);

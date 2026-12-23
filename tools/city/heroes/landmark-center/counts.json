@@ -1,0 +1,15 @@
+{
+ "key": "center",
+ "group": "town",
+ "slug": "landmark-center",
+ "panels": 111,
+ "triangles": {
+  "near": 8191,
+  "glass": 8,
+  "inside": 0,
+  "far": 28
+ },
+ "raw": 605236,
+ "gzip": 127578,
+ "notes": []
+}

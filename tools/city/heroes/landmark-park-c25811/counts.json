@@ -1,0 +1,15 @@
+{
+ "key": "park-c25811",
+ "group": "river",
+ "slug": "landmark-park-c25811",
+ "panels": 94,
+ "triangles": {
+  "near": 4774,
+  "glass": 0,
+  "inside": 0,
+  "far": 190
+ },
+ "raw": 352944,
+ "gzip": 78780,
+ "notes": []
+}

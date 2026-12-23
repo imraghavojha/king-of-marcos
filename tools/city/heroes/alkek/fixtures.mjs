@@ -179,6 +179,8 @@ markStatic(set);
     const x=dx*c-dz*s,y=-dx*s-dz*c;
     let indoors=false;
     if(grid&&probes&&eye.y<info.origin[1]+info.ridge){
+      // The recessed amphitheatre sits under the ballroom outside the ground ring.
+      if(info.slug==='lbj-center'&&x>22&&x<49&&y>-21&&y<4.45&&eye.y<23)indoors=true;
       for(const ring of info.footprints){
         let inside=false;
         for(let i=0,j=ring.length-1;i<ring.length;j=i++){

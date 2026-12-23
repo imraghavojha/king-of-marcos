@@ -10,31 +10,56 @@ const bytes = (path: string) => {
   const b = file(path);
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
-const ground = loadHeight(bytes(GROUND_PATH)), index = JSON.parse(file(INDEX_PATH).toString());
+const ground = loadHeight(bytes(GROUND_PATH)),
+  index = JSON.parse(file(INDEX_PATH).toString());
 // Compare with a future terrain pack that excavates the interiors.
 if (process.argv.includes('--graded')) {
   const path = '../../tools/city/heroes/alkek/grade.mjs';
   const { excavate } = await import(path);
-  for (const slug of ['alkek','lbj-center','lbj-garage'])
-    excavate(ground, JSON.parse(readFileSync('tools/city/heroes/'+slug+'/hero.json','utf8')));
+  for (const slug of ['alkek', 'lbj-center', 'lbj-garage'])
+    excavate(ground, JSON.parse(readFileSync('tools/city/heroes/' + slug + '/hero.json', 'utf8')));
 }
 for (const id of CAMPAIGN.slice(10)) {
   const m = await loadMission(id);
   const places = { start: { center: m.start, radius: 1 }, ...m.areas };
-  const tiles = new Set(Object.values(places).flatMap(({center: [x,,z]}) => tilesNear(index, x, z, 20)));
-  const world = new World([...tiles].flatMap(t => loadCityTile(bytes(tilePath(t))).buildings), ground);
+  const tiles = new Set(Object.values(places).flatMap(({ center: [x, , z] }) => tilesNear(index, x, z, 20)));
+  const world = new World(
+    [...tiles].flatMap((t) => loadCityTile(bytes(tilePath(t))).buildings),
+    ground,
+  );
   console.log(id, 'blocked / missing floors');
-  for (const [key, {center:[x,y,z],radius}] of Object.entries(places)) {
+  for (const [
+    key,
+    {
+      center: [x, y, z],
+      radius,
+    },
+  ] of Object.entries(places)) {
     if (key === 'rope') continue; // elevated shot prop
-    const floor = world.groundHeight(x,z,y+.65);
-    const blocked = world.blocked(x,floor,z,.33,1.74);
-    if (Math.abs(floor-y)<.85 && !blocked) continue;
-    let nearest = Infinity, best = '';
-    for (let i=-4;i<=4;i++) for (let j=-4;j<=4;j++) {
-      const xx=x+i, zz=z+j, yy=world.groundHeight(xx,zz,y+.65), d=Math.hypot(i,j,yy-y);
-      if (Math.abs(yy-y)>.85 || world.blocked(xx,yy,zz,.33,1.74) || d>=nearest) continue;
-      nearest=d;best=[xx,yy,zz].map(n=>n.toFixed(1)).join(',');
-    }
-    console.log(key, blocked?'blocked':'height',floor.toFixed(1),'expected',y,'nearest',best,nearest>radius?'OUT':'');
+    const floor = world.groundHeight(x, z, y + 0.65);
+    const blocked = world.blocked(x, floor, z, 0.33, 1.74);
+    if (Math.abs(floor - y) < 0.85 && !blocked) continue;
+    let nearest = Infinity,
+      best = '';
+    for (let i = -4; i <= 4; i++)
+      for (let j = -4; j <= 4; j++) {
+        const xx = x + i,
+          zz = z + j,
+          yy = world.groundHeight(xx, zz, y + 0.65),
+          d = Math.hypot(i, j, yy - y);
+        if (Math.abs(yy - y) > 0.85 || world.blocked(xx, yy, zz, 0.33, 1.74) || d >= nearest) continue;
+        nearest = d;
+        best = [xx, yy, zz].map((n) => n.toFixed(1)).join(',');
+      }
+    console.log(
+      key,
+      blocked ? 'blocked' : 'height',
+      floor.toFixed(1),
+      'expected',
+      y,
+      'nearest',
+      best,
+      nearest > radius ? 'OUT' : '',
+    );
   }
 }

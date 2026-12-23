@@ -1,0 +1,15 @@
+{
+ "key": "harris",
+ "group": "west",
+ "slug": "landmark-harris",
+ "panels": 64,
+ "triangles": {
+  "near": 8262,
+  "glass": 8,
+  "inside": 0,
+  "far": 40
+ },
+ "raw": 640120,
+ "gzip": 142365,
+ "notes": []
+}

@@ -2,21 +2,39 @@
 
 The three authored heroes replace c27444, c25155 with c23683, and c37669. Each directory has the generator, model, survey, fixture list, KMPB light volume and a PLACES.md with world positions at foot height. The generators share campus.py here. They write glTF directly with Python 3. No third-party geometry, lettering or images were imported. Materials refer to the project's existing palette and its ambientCG CC0 sources. The local dossier pictures and university maps were visual references only.
 
-| Hero | Panels | Near opaque | Glass | Inside | Mid | Far |
+| Hero | Panels | Near opaque | Live panes | Inside | Mid | Far |
 |---|---:|---:|---:|---:|---:|---:|
-| Alkek | 2,478 | 36,646 | 920 | 113,980 | 34,810 | 96 |
-| LBJ Center | 2,165 | 58,336 | 1,560 | 60,398 | 55,505 | 136 |
-| LBJ garage | 877 | 29,938 | 160 | 0 | 29,228 | 468 |
+| Alkek | 2,511 | 41,222 | 241 | 66,164 | 31,948 | 96 |
+| LBJ Center | 2,178 | 58,466 | 396 | 44,188 | 49,576 | 136 |
+| LBJ garage | 877 | 51,616 | 48 | 0 | 40,986 | 468 |
 
-Counts are triangles per compiled mesh. The garage decks remain visible from outside. The separate live props add geometry, including up to 5,400 instanced books within 5 m, the scribes and the fixtures. The 99 shelf ranges carry cheap colour groups on their panels. A panel break or collapse replaces a range with a rotating rack and up to 144 scattering volumes. The last nine falls remain. This is a visual effect. Fallen books do not change navigation. The upright ranges are solid.
+Near, inside, mid and far are static triangle counts. The garage decks remain visible from outside. Actual transparent glazing uses two triangles per live pane and follows the associated window panel when it breaks. The static glass mesh is empty so the shared fake-room shader cannot hide the actual library or shops. Mid triangles are the large-piece prefix of the compiled mesh.
 
 ## Integration
 
-The standard city compiler finds the GLBs. The additional runtime and ground changes need host integration. They are exercised in an isolated copy through the same city loader, WebGPU renderer, input, movement, solo worker and terrain used by the game. No shared source files or shared city index were edited.
+The standard city compiler finds the GLBs. Rebuild the city after model changes so the panel IDs in the simulation and fixture data agree. No shared source files or shared city index were edited here. The current shared terrain and World already pass all 68 routes without applying any additional grade correction.
 
-1. Call packCampus from pack.mjs with the decoded HeightField and an asset writer before distributing the field. Publish the adjusted height buffer to the client and simulation together. This stages each hero's survey, fixtures and indirect light file under city/buildings/heroes. The original two-metre digital elevation model fills several rooms with the hillside. grade.mjs excavates under the slabs. The transition at the edge of the raster cut still needs landscaping.
-2. Call campus from venue.mjs after the renderer and buildings have started. Pass the context, asset store and an object mapping each slug to its actual numeric city building ID. Forward update(dt), events(events) and dispose(). Owners are returned in the supplied order. Each owner's change(power, occupied) controls the grid and the occupation separately. The library starts occupied without power in 12-quiet-floor. Mission signals extinguish the two side lamps and remove the rope. The renderer handles wet surfaces. The garage and center share local wind-driven rain over their approaches. If a global precipitation pass is added, avoid doubling it there.
-3. The captures under refs/shots/alkek and refs/shots/lbj use a three-building pack. No other campus buildings, trees, vehicles, crowds or characters were loaded. The only people in the model are the illustrative seated copyists. The sim owns the actual hostile monks. The screenshots do not establish that mission logic, heat, evacuation vehicles or siege AI work end to end.
+1. The library stage controller in src/client/stage/venues.ts already calls installFixtures for mission 12. It should retain that controller. The power and occupation switches are independent. The two wick signals extinguish the side lamps. The clapper signal removes the rope.
+2. For mission 13 the stage host still needs to load mountBusLoop(ctx, index) from ../lbj-center/client.mjs and forward update(dt), events(events), change(power) and dispose(). This is necessary for windows, furniture, lighting, signage, and wind-driven rain on the two approaches. It imports the generated fixtures and resolves the probe assets through Vite. The same setup can be used outside missions. The alternate asset-store entry is campus() in venue.mjs. Use only one controller per venue.
+3. The screenshots use an isolated pack with the latest shared renderer at capture time and the same city loader, input, movement, solo worker and terrain. The pack includes these three buildings and the modeled planting. Other campus buildings, general vegetation, vehicles and crowds were excluded. The sim owns the actual hostile monks. The seated copyists are scenery. The tests do not establish end-to-end mission, evacuation vehicle or siege AI behavior.
+
+## Lighting and detail pass
+
+The bright shots are powered interiors at 19.5 h. A propped-open entrance, transparent windows and the eastern glass wall admit actual sunlight. The probe bake uses three bounces and 24 directions, with 2 m sampling in the library and garage and 2.2 m in the center. It groups close fixtures for the indirect calculation and includes diffuse sky. Probes switch off for the candle scene. The room volumes toggle at the footprint to avoid darkening the surrounding pavement. This can cause an abrupt transition. A daylight control image demonstrates an outstanding renderer limitation. Global exposure still meters for the exterior in full sun and leaves much of the interior too dark. This work does not override camera exposure.
+
+The regular luminous panels measure 0.6 by 1.2 m on a 2.56 m grid at 1,250 cd. The Low tier pools direct lights around the viewer. Fixtures farther away retain emissive lenses and baked light. lux.mjs estimates unoccluded horizontal illuminance at 81 points across each work area, 75 cm off the floor. It adds the interpolated KMPB response to the lamp distribution. Values estimate the design and exclude furniture shadow, the runtime light cap and postprocessing. They are not readings of the rendered pixels.
+
+| Place | Estimated median lux |
+|---|---:|
+| Library lobby | 434 |
+| Instruction lab 440 | 484 |
+| Reading area | 443 |
+| LBJ entrance | 389 |
+| Market | 378 |
+| Ballroom | 432 |
+| Garage | 101 |
+
+The 99 shelf ranges use shared, procedurally drawn rows. The same outlines, binding wear, colours, label stamps, gaps and leans define each distance strip and its extruded near geometry. A break or collapse replaces a range with a rotating rack and up to 144 scattering volumes. The last nine falls remain. The books are cosmetic and the upright ranges are solid. Furniture uses distance-limited instances of shared beveled tables, chairs, screens, chargers, bottles, jackets, carts and bins. Several signs and fixtures remain attached to the venue as a whole, so they can outlive a damaged wall.
 
 ## Rebuild and verify
 
@@ -30,37 +48,43 @@ node --experimental-strip-types tools/city/buildings/hero.ts build alkek lbj-cen
 node --experimental-strip-types tools/city/heroes/alkek/irradiance.mjs
 node --experimental-strip-types tools/city/heroes/alkek/check.mjs
 node --experimental-strip-types tools/city/heroes/alkek/test-pack.mjs --native
-node tools/city/heroes/alkek/views.mjs
+node tools/city/heroes/alkek/views.mjs r5
 GAME_ROOT="$PWD/refs/shots/alkek/native" GAME_CACHE="$PWD/refs/shots/alkek/native-vite" node tools/bench/shot.mjs --query 'only=render,terrain,buildings&play&mission=walk:-615.64,14.05,-26.66&site=2&tier=low' --size 1280x800 --eval tools/city/heroes/alkek/preview.js --shots refs/shots/alkek/views.json
+python3 tools/city/heroes/alkek/sheets.py
 node tools/city/heroes/alkek/measure.mjs alkek --native
 node tools/city/heroes/alkek/measure.mjs lbj --native
 ```
 
-The bake uses the renderer's bakeProbes with two bounces, 24 directions, 2 m spacing at Alkek and the garage, and 2.2 m at the center. Volumes store electrical bounce. Their probes switch off with the grid. No daytime skylight solution is baked. Daylit transitions and rooms with large windows can be too dark. Some captures predate the 15 cm correction to the east landing. The client enables electrical probes when the camera enters each surveyed footprint so the volume does not black out the sky on the street. This can cause a visible change at thresholds.
-
-All 68 two-way checks passed with the cuts, including every stair flight and vehicle ramp. The test samples World.blocked at 9 cm or less with a soldier radius of 0.33 m and height of 1.74 m, then steers stepMovement both ways. Without the cuts, 55 pass. The tower approach tested clear for 3.9 m width and 12 m height from the east to the garage parapet, with at most 7 mm rise per 25 cm. All three buildings compiled without survey or collapse warnings. Removing each wall separately dropped at most 10, 10 and 18 other panels respectively. The five shared hero tests passed. The repository check failed on unrelated missing mission imports and the type comparison in buildings/style.ts. A separate test run reported 107 passing tests and five online joins rejected as bad-request. The server test process was stopped after it failed to exit.
+All 68 two-way checks passed with and without the auxiliary terrain correction. World.blocked samples are at most 9 cm apart with a 0.33 m radius and 1.74 m height. stepMovement runs both ways. A 3.9 m wide and 12 m high tower has room on the last 24 m to the parapet, with at most 7 mm rise per 25 cm. All three buildings compiled without warnings. Removing each wall separately dropped at most 10, 10 and 18 additional panels respectively. Six hero tests passed. Repository typechecking still stops on missing imports for missions 06, 08 and 09 in tests/missions/b-blockout.ts and a type comparison in buildings/style.ts.
 
 ## Visual review and remaining differences
 
-The comparison sheets under refs/shots/alkek and refs/shots/lbj use approximate camera matches. No surveyed camera transforms or indoor scans are available. I compared the library east face, near steps, breezeway, west plaza, lobby, coffee counter, study tables and computers. For LBJ I used the southeast view, porch, mall, loop side, red hall, bookstore, market, grand ballroom and lounge. The garage has no separate set of four exterior or interior references. Its footprint, decks and aerial were the basis for its shape.
+Comparison sheets under refs/shots/alkek and refs/shots/lbj use approximate camera matches. The reference-review sheets show all available indoor photographs. A missing-view label marks a room or viewpoint that lacks an equivalent. The garage has no dedicated indoor photographs. Its footprint and aerial constrain the shape. Its ramp, towers, stall details and shelters are estimates. The garage row in each progress sheet compares to the first in-game ramp view. The loop reference establishes the adjacent context only.
 
-The first review led to a continuous crown, more pronounced glazed bands, column wraps, a moved star wall and wider transom. The second exposed a floating circle, obstructed gallery, weak interior lighting and missing edge routes. I added paving and retaining walls, corrected circulation, changed lighting and filled out the book rows. The third exposed white book instances, a displaced star, weak door framing, and an unlit section of the hall. I corrected the instancing and framing, adjusted the fin and added the suspended ceiling. A later spill review caught book pieces inheriting the small scale of shelf spines. The final run exercises the corrected scale.
+| Review | Library | Student center | Garage |
+|---|---|---|---|
+| 1 | Dense luminous panels still left a dark desk and dirty-looking piers. Reworked the bounce calculation and pale finishes. | The hall needed continuous lighting, actual glazing and softer furniture. | Added a ceiling grid and a budgeted local lamp pool. |
+| 2 | Replaced the block spines, carved desk edges and added the lab screens. | Added the suspended ceiling, signage, posters and dark lounge structure. | Added pipework, color-coded piers, protection stripes and deck markings. |
+| 3 | The blank sign and geometric horses led to a backlit mural, lettering, board and plants. | Restored the bookstore header, hall door row and illuminated menu. | Detailed the shelter glazing, printed stop signs and stair rails. |
+| 4 | Fixed two superimposed desk names, a carpet overlay on the plaza and notice board alignment. | Removed duplicated fascia lettering, corrected LED alignment and excluded roof plates from the lamp grid. | Added hanging ramp directions and kept the deck edge visible in the overlook shot. |
 
-The buildings are playable approximations. They do not match photography at close range. The most visible differences are the simplified wall materials, repetitious furniture, dark exterior recesses, hard ground seams, sparse planting and stylized copyists. The library's end recesses, lobby art, 2026 wraps, theatre rake, unfinished sixth floor, Wittliff rooms, emergency stair layouts and lift banks are estimates. Lifts and the revolving hub are static. Flanking doorways are open. Wider stack gaps of about 1.88 m preserve playable lanes. The LBJ overhang, tenant finishes, upper offices, theatre seating, ramps, shelter positions and garage structure are inferred. Hall and auditorium capacity, movable partitions, individual tenant equipment and working elevators are incomplete. Testing covers the listed routes, not every possible path, clearance or mission target.
+The final review also prompted upholstered seating in both teaching theaters, extra light on the amphitheater and a setback for ceiling lenses beside the library facade. The private capture folders retain earlier, darker shots for comparison. Use comparison-exteriors.jpg, comparison-interiors.jpg, comparison-other-rooms.jpg and garage-review.jpg for the latest review.
+
+The buildings are playable approximations. They do not match photography at close range. The most visible differences are the simplified wall materials, repetitious furniture, dark exterior recesses, hard ground seams, sparse planting and stylized copyists. The library production, recording, nursing and immersion rooms, some meeting-room configurations and upper office fit-outs have no matching views. The library's end recesses, lobby art, 2026 wraps, theatre rake, unfinished sixth floor, Wittliff rooms, emergency stair layouts and lift banks are estimates. Lifts and the revolving hub are static. Flanking doorways are open. Wider stack gaps of about 1.88 m preserve playable lanes. The LBJ overhang, tenant finishes, upper offices, theatre seating, ramps, shelter positions and garage structure are inferred. Hall and auditorium capacity, movable partitions, individual tenant equipment and working elevators are incomplete. Testing covers the listed routes, not every possible path, clearance or mission target.
 
 ## Mission marks
 
-At review time the library mission west mark was 0.56 m above its slab. Its rope mark is in midair as expected for a shot target. The center mission desk trigger is over the lower vaulted stair. Its four-metre radius extends to level two. The information counter itself is at (-553.86, 9.56, -1.23). The mission owner should use PLACES.md for actual standing positions. The garage tower route here covers the approach from (-590, 13.60, -63.30) to the parapet only. The separate mission spawn on the far side of the garage has no verified tower path to that approach.
+At review time the library mission west mark was 0.56 m above its slab. Its rope mark is in midair as expected for a shot target. The information counter itself is at (-553.86, 9.56, -1.23). The mission owner should use PLACES.md for actual standing positions. The garage tower route here covers the approach from (-590, 13.60, -63.30) to the parapet only. The separate mission spawn on the far side of the garage has no verified tower path to that approach.
 
 ## Performance
 
-The runs used npm run bench on 100 WebGPU frames in the isolated pack. These are total frame times in ms on the shared M1 Max. They include terrain and rendering. The cameras follow the stacks and the storm route across LBJ. Measurements preceded the last localized runoff strips, lamp adjustments and minor landing corrections. Low exceeded the 5 ms GPU proxy budget on both routes. High median met its target, with substantial spikes on both tiers.
+The second-pass npm run bench runs used 100 WebGPU frames in the isolated pack. Numbers are milliseconds for terrain, rendering and the three modeled buildings on the shared M1 Max. Both Low medians were below the 5 ms GPU proxy budget. Both Low 95th percentiles exceeded it. These are not full-campaign or M2 Air measurements. The benchmark snapshot predates the final trim, paving, hall lights and upholstered theatre seats. It does not measure a full auditorium in view.
 
 | Route | Tier | GPU median / p95 | Main median / p95 | Draws median |
 |---|---|---:|---:|---:|
-| Library | Low | 7.89 / 19.62 | 3.10 / 15.10 | 148 |
-| Library | High | 12.79 / 30.93 | 3.48 / 18.55 | 163 |
-| LBJ | Low | 12.48 / 38.19 | 4.00 / 16.82 | 144 |
-| LBJ | High | 12.67 / 37.75 | 4.46 / 35.54 | 190 |
+| Library | Low | 4.03 / 7.73 | 3.52 / 3.90 | 159 |
+| Library | High | 9.44 / 10.76 | 4.36 / 4.89 | 179 |
+| LBJ | Low | 3.68 / 7.34 | 2.79 / 3.98 | 148 |
+| LBJ | High | 9.50 / 12.64 | 5.02 / 5.79 | 202 |
 
-Reports are in refs/shots/alkek/bench and refs/shots/lbj/bench-final. The older LBJ benchmark used a development snapshot with a broken shared glass shader. The rerun used the corrected shader.
+Current second-pass reports are in refs/shots/alkek/bench-final and refs/shots/lbj/bench-final.

@@ -1,0 +1,15 @@
+{
+ "key": "jail",
+ "group": "town",
+ "slug": "landmark-jail",
+ "panels": 237,
+ "triangles": {
+  "near": 14412,
+  "glass": 0,
+  "inside": 0,
+  "far": 166
+ },
+ "raw": 1023176,
+ "gzip": 205016,
+ "notes": []
+}

@@ -1,0 +1,15 @@
+{
+ "key": "lib",
+ "group": "town",
+ "slug": "landmark-lib",
+ "panels": 125,
+ "triangles": {
+  "near": 8363,
+  "glass": 8,
+  "inside": 0,
+  "far": 136
+ },
+ "raw": 619676,
+ "gzip": 145960,
+ "notes": []
+}

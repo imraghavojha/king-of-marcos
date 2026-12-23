@@ -4,7 +4,9 @@ import type { SimEvent, SurfaceId, Vec3, WeaponId } from '../../shared/types.ts'
 import { loadModels, type Armory } from './models.ts';
 import { Effects, type EventOf } from './effects.ts';
 import { Flights } from './projectiles.ts';
-import { initLighting } from './lighting.ts';
+import { Hazards } from './hazards.ts';
+import { prediction } from './prediction.ts';
+import { lighting,initLighting } from './lighting.ts';
 import { LooseProps } from './props.ts';
 import { Specialists } from './specialists.ts';
 import { SIGNATURES } from './signatures.ts';
@@ -24,10 +26,14 @@ export class Combat implements ClientModule {
   props() {
     return this.propsPending??=LooseProps.create(this.ctx).then(pool=>this.loose=pool);
   }
+  private benchmark?:(()=>void);
   private ctx!:ClientContext;
   private models!:Armory;
   fx!:Effects;
   flights!:Flights;
+  hazards!:Hazards;
+  private readonly input={seq:0,buttons:0,moveX:0,moveY:0,yaw:0,pitch:0,weaponSlot:0};
+  private readonly fire=(shot:EventOf<'shot'>)=>this.handle(shot);
   specialists!:Specialists;
   readonly rigs=new Map<number,Rig>();
   range?:Range;
@@ -62,11 +68,16 @@ export class Combat implements ClientModule {
     }
     await initLighting(ctx);
     this.fx=new Effects(ctx);
+    this.hazards=new Hazards(ctx,this.fx);
+    prediction(ctx).echo=e=>this.confirm(e);
 
     this.specialists=new Specialists(ctx,this.fx);
-    this.models=await loadModels();
+    this.models=await loadModels(ctx);
     this.flights=new Flights(ctx,this.models);
     services.set(ctx,this);
+    if(ctx.params.has('only') && ctx.params.has('combatLoad')) {
+      this.benchmark=(await import('./bake/load.ts')).load(this,ctx);
+    }
     this.edge.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0';
     ctx.ui.append(this.edge);
     if (ctx.params.has('range') || (ctx.params.get('only')==='combat' && !ctx.level)) {
@@ -85,13 +96,39 @@ export class Combat implements ClientModule {
     return rig;
   }
 
+  reset(_broken:Record<number,number[]>,ctx:ClientContext){
+    this.fx.reset();this.flights.reset();this.specialists.reset();this.hazards.reset();
+    this.loose?.reset();prediction(ctx).reset();
+    for(const rig of this.rigs.values())rig.reset();
+    this.edge.style.opacity='0';
+    if(this.applied&&ctx.camera.quaternion.equals(this.orientation))ctx.camera.rotateX(-this.applied);
+    this.hurt=this.applied=this.kick=this.shotSeed=0;
+    this.shooter=-1;this.shotAge=1;this.released=undefined;
+  }
+
+  private confirm(e:EventOf<'shot'>) {
+    this.released=e.weapon;this.shooter=e.shooter;this.shotAge=0;this.shotSeed=e.seed;
+    this.fx.confirm(e);
+  }
+
   events(batch:SimEvent[]) {
-    if (!this.range) for (let i=0;i<batch.length;i++) this.handle(batch[i]);
+    if(this.range)return;
+    const state=prediction(this.ctx);
+    for(const e of batch){
+      if(!state.driven&&e.type==='shot'&&state.consume(this.ctx,e))continue;
+      this.handle(e);
+    }
   }
 
   handle(e:SimEvent) {
     const ctx=this.ctx;
     switch(e.type) {
+      case 'rangedWarning':this.hazards.warn(e);break;
+      case 'mission':this.hazards.cue(e.phase);break;
+      case 'pickup':
+        if(e.player===ctx.transport.playerId)prediction(ctx).pickup(ctx,e.weapon);
+        break;
+      case 'soldierDeath':this.fx.wounds.death(e);break;
       case 'shot': {
         this.released=e.weapon;
         this.shooter=e.shooter; this.shotAge=0; this.shotSeed=e.seed;
@@ -122,7 +159,7 @@ export class Combat implements ClientModule {
         if(e.kind==='grenade')this.released=undefined;
         break;
       case 'soldierHit':
-        if (e.armor!=='deflect') this.fx.blood(e.position,e.impulse,this.shotSeed+e.soldier);
+        if (e.armor!=='deflect') this.fx.wounds.hit(e,this.shotSeed+e.soldier,this.fx.targetScale());
         this.range?.react(e.soldier,this.fx.targetScale());
         if (this.shooter===ctx.transport.playerId && this.shotAge<.075) {
           if(ctx.local)ctx.local.shake(.023);else this.kick+=.0014;
@@ -130,12 +167,22 @@ export class Combat implements ClientModule {
         }
         break;
       case 'panelBreak':
+        lighting(ctx)?.render.decals.removeOwner(e.building*65536+e.panel);
         this.fx.breakPanel(e.point,e.impulse,this.panel?.(e.building,e.panel)?.surface??(this.range?'wood':'concrete'),e.seed);
         break;
       case 'collapse':
-        if (this.panel) for (let i=0;i<Math.min(12,e.panels.length);i++) {
-          const part=this.panel(e.building,e.panels[i]);
-          if (part) this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,11,.34);
+        if(this.panel) {
+          const decals=lighting(ctx)?.render.decals;
+          let remaining=ctx.tier==='low'?10:20;
+          for(let i=0;i<e.panels.length;i++){
+            const part=this.panel(e.building,e.panels[i]);
+            decals?.removeOwner(e.building*65536+e.panels[i]);
+            if(!part || remaining<=0 || this.toward.fromArray(part.center).distanceToSquared(ctx.camera.position)>6400)continue;
+            remaining--;
+            this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,9,.26);
+            const p=this.fx.particles.emit(i%4,part.center,0xac9980,1.21,3.15,.77,0,(i%5)*.046);
+            p.growth=4.5;p.vel.y=-1.69;p.gravity=.87;
+          }
         }
         break;
       case 'playerHurt':
@@ -155,7 +202,18 @@ export class Combat implements ClientModule {
   }
 
   update(dt:number,ctx:ClientContext) {
+    if(this.benchmark){dt=1/60;this.benchmark();}
     this.shotAge+=dt;
+    const local=ctx.local, state=prediction(ctx);
+    // Clients with input dispatch installed predict before all consumers. Isolated
+    // transports can still drive local visuals directly from predicted movement.
+    if(local&&!state.driven&&'self' in ctx.transport) {
+      const f=this.input,p=local.state;
+      f.seq=p.ackSeq;f.buttons=p.motion?.buttons??0;f.yaw=p.yaw;f.pitch=p.pitch;
+      f.weaponSlot=-1;
+      state.predict(ctx,f,this.fire);
+    }
+    this.hazards.update(dt);
     if (this.range) {
       this.range.update(dt);
       this.rig(0).pose(this.range.player,dt,ctx,this.fx);

@@ -1,19 +1,20 @@
 # Still Water
 
-The safest way across Spring Lake is to hear each watch pass, but the first look down through the boat makes a loud escape tempting.
+Choose when to leave a wake while a second boat and the people beneath the glass listen for the motor.
 
-## First solo pass · 12 minute target
+## First solo plan · 12–14 minutes
 
-- **0–2 min.** Walk down past the ticket buildings in dense morning fog. A hooded brother watches the booth. Pick up the crossbow at the landing or slip right past it. Get aboard on the shallow side.
-- **2–5 min.** Steer southwest, letting the boat coast between corrections. The first light sweeps the reeds. A hard wake gives the shore crossbow a shot. The second watch follows bubbles under the hull.
-- **5–7 min.** Let the first shore disappear. At the spring the crack in the sky comes into view below the glass. A downward glance from any passenger moves on after three seconds. Keep driving and it slides out of sight instead.
-- **7–10 min.** Follow the split, take the west side of the island and cut south. Loud passages bring a net and more lamps to the landing. A later quiet stretch still avoids the next watch.
-- **10–12 min.** Run in under the paired lamps. Beach on the east edge of the lower lobe. Step ashore, take the line and snuff the last lamp. It is possible to leave without firing.
+- **0–2 min.** Pass the ticket shutter, free the knot and board beside the shed. Pick up the crossbow or trust the fog.
+- **2–4 min.** Let the first shadow cross the well. A knock moves from bow to stern. Follow the bubbles to the patrol boat. Keep the wake low through the sweep or use speed to escape its crew.
+- **4–6 min.** A sounding cord slips away. Bubbles cover the well and stop at once. Look down at the spring. The impossible sky below the glass sharpens as the real shore disappears.
+- **6–9 min.** The motor misses. Coast over the next vent and settle the hull. Step out of the helm onto the deck and cut the line with a blade while a friend watches the wheel. A diver can free it if nobody intervenes. Prime the motor at low speed.
+- **9–12 min.** Take the south channel around the island. A line between two cork floats becomes a net. Then the paired lamps reveal an actual chain. A hard wake brings the bank watch. Keep enough speed to escape, then coast into the lower landing.
+- **12–14 min.** Tie the line and snuff the hooded lamp. A quiet route can finish without a shot.
 
-**New.** Lantern Brothers and netters, a captured crossbow and a glass-bottom boat. The watch threshold is eight metres of noise. Bolts stay under it. A wake at four metres per second trips it. Each watch can answer only once.
+**New.** Lantern Brothers, netters, swimming divers, a captured crossbow, a boat with a walkable deck and another crew on the patrol. The wake trips the watch at four metres per second. A quiet bolt falls below the alarm threshold.
 
-**Optional and recoverable.** Choose which watch to risk. A broken hull opens an exit on the bank. The current movement solver walks the lakebed in deep water, so this branch needs swimming support for a convincing recovery.
+**If it goes wrong.** A loud approach changes the patrol passage into a pursuit. A destroyed hull opens the bank route and the crew can swim to the steps.
 
-**Quiet.** The lamp goes out and the hull keeps moving. **Memory.** The impossible sky below the passengers stays sharp while the real one is lost in fog.
+**Quiet.** No bubbles and no shore. **Memory.** A hand reaches up through the reflected sky.
 
-**Fit.** The route follows the height field’s wet cells at the mapped water level. Dock and lamp marks await the landing model. Diver, lamp and glass cues need presentation support. No simulated soldier can swim yet.
+**Fit.** The two slips, lower steps, lamp and vent marks use the lake landing survey. The motor failure cues and stopped-hull checks are scripted. The vehicle controller still accepts throttle during the interruption.

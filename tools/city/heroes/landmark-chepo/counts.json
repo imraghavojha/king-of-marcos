@@ -1,0 +1,15 @@
+{
+ "key": "chepo",
+ "group": "town",
+ "slug": "landmark-chepo",
+ "panels": 43,
+ "triangles": {
+  "near": 2383,
+  "glass": 4,
+  "inside": 0,
+  "far": 52
+ },
+ "raw": 176012,
+ "gzip": 41999,
+ "notes": []
+}

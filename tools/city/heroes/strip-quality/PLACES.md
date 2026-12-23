@@ -14,8 +14,10 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Gallery door.005 | 2604.356 | -30.66 | -616.396 |
 | Gallery door.006 | 2565.504 | -30.66 | -673.884 |
 | Gallery door.007 | 2577.355 | -30.66 | -663.428 |
+| Occupied bed 8 | 2578.101 | -30.04 | -658.302 |
 | Gallery door.008 | 2589.205 | -30.66 | -652.971 |
 | Gallery door.009 | 2601.055 | -30.66 | -642.514 |
+| Occupied bed 11 | 2601.801 | -30.04 | -637.388 |
 | Gallery door.010 | 2612.906 | -30.66 | -632.057 |
 | Gallery door.011 | 2615.868 | -30.66 | -629.443 |
 | gable end.002 | 2555.304 | -30.66 | -671.282 |
@@ -29,8 +31,10 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Gallery door.017 | 2604.356 | -27.75 | -616.396 |
 | Gallery door.018 | 2565.504 | -27.75 | -673.884 |
 | Gallery door.019 | 2577.355 | -27.75 | -663.428 |
+| Occupied bed 25 | 2578.101 | -27.13 | -658.302 |
 | Gallery door.020 | 2589.205 | -27.75 | -652.971 |
 | Gallery door.021 | 2601.055 | -27.75 | -642.514 |
+| Occupied bed 28 | 2601.801 | -27.13 | -637.388 |
 | Gallery door.022 | 2612.906 | -27.75 | -632.057 |
 | Gallery door.023 | 2615.868 | -27.75 | -629.443 |
 | gable end.012 | 2555.304 | -27.75 | -671.282 |
@@ -44,4 +48,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Gallery door.027 | 2620.572 | -30.66 | -618.45 |
 | gable end.021 | 2611.014 | -30.66 | -620.957 |
 | gable end.024 | 2618.955 | -30.66 | -613.95 |
+| Ice machine | 2568.019 | -30.77 | -675.52 |
 | Pole sign | 2624.293 | -30.82 | -630.518 |

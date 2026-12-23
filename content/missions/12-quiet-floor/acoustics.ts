@@ -10,7 +10,7 @@ export function footsteps(c: MissionContext) {
   // Cold suppressor. A deliberate single pistol shot can wake nearby
   // brothers without reaching the bell. Rapid fire gives it away.
   if (loudest === 65) {
-    const shots = g.events.filter(e => e.type === 'shot' && e.weapon === 'pistol');
+    const shots = g.events.filter((e) => e.type === 'shot' && e.weapon === 'pistol');
     const delay = since(c, 'alkek/shot');
     if (shots.length === 1 && (delay < 0 || delay > 2)) {
       loudest = 9;
@@ -21,12 +21,14 @@ export function footsteps(c: MissionContext) {
   for (const p of c.players) {
     if (!p.health || p.stance === 'air' || p.stance === 'mantle') continue;
     const speed = Math.hypot(p.velocity[0], p.velocity[2]);
-    if (speed < .5) continue;
+    if (speed < 0.5) continue;
     const [x, y, z] = p.position;
-    const tile = y <= 4.5 && ['seal', 'mats', 'coffee', 'lift', 'desk'].some(key => {
-      const a = areas[key as keyof typeof areas];
-      return Math.hypot(x - a.center[0], z - a.center[2]) <= a.radius + 3;
-    });
+    const tile =
+      y <= 4.5 &&
+      ['seal', 'mats', 'coffee', 'lift', 'desk'].some((key) => {
+        const a = areas[key as keyof typeof areas];
+        return Math.hypot(x - a.center[0], z - a.center[2]) <= a.radius + 3;
+      });
     const muffled = p.stance === 'crouch' || (tile ? c.used('wick/desk') : c.used('wick/lab'));
     loudest = Math.max(loudest, muffled ? 3 : tile ? speed * 2.55 : speed * 1.5);
   }
@@ -49,7 +51,7 @@ export function listen(c: MissionContext) {
   if ((beat !== 15 && !(cue === 'alkek/cough' && beat % 30 === 15)) || c.noise > 7) return;
   c.act({ signal: cue });
   for (const p of c.players) {
-    if (!p.health || Math.hypot(p.velocity[0], p.velocity[2]) > .3) continue;
+    if (!p.health || Math.hypot(p.velocity[0], p.velocity[2]) > 0.3) continue;
     if (g.world.boxes.length && Math.abs(p.position[1] - at[1]) > 2) continue;
     if (Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) > 3.5) continue;
     c.act({ advanceBoss: true });

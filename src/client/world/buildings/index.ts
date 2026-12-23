@@ -122,7 +122,7 @@ class Buildings implements ClientModule, CityHost {
 
   private mesh(data: Sent, origin: Vec3, material: THREE.Material, shadow: boolean): THREE.Mesh {
     const g = new THREE.BufferGeometry();
-    for (const [v, text] of data.signs) { const row = this.materials.signs.row(text); for (let i = 0; i < 4; i++) data.info[(v + i) * 4 + 3] = row; }
+    for (const [v, text] of data.signs) { const row = this.materials.signs.take(text); for (let i = 0; i < 4; i++) data.info[(v + i) * 4 + 3] = row; }
     g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(data.normal, 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(data.uv, 2, true));
@@ -131,7 +131,7 @@ class Buildings implements ClientModule, CityHost {
     g.setAttribute('slot', new THREE.BufferAttribute(data.slots, 2, true));
     g.setIndex(new THREE.BufferAttribute(data.index, 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
-    g.userData.ranges = data.ranges;
+    g.userData.ranges = data.ranges; g.userData.signs = data.signs.map(([, text]) => text);
     const mesh = new THREE.Mesh(g, material);
     mesh.position.set(...origin);
     mesh.visible = data.index.length > 0;
@@ -148,7 +148,7 @@ class Buildings implements ClientModule, CityHost {
     return { solid: this.mesh(made.solid, made.origin, solidFading, !far), glass: this.mesh(made.glass, made.origin, glassFading, false), inside: made.inside && this.mesh(made.inside, made.origin, this.materials.solid, false) };
   }
   private drop(piece: Piece | null) {
-    for (const m of piece ? [piece.solid, piece.glass, piece.inside] : []) if (m) { this.root.remove(m); m.geometry.dispose(); }
+    for (const m of piece ? [piece.solid, piece.glass, piece.inside] : []) if (m) { for (const text of m.geometry.userData.signs as string[]) this.materials.signs.release(text); this.root.remove(m); m.geometry.dispose(); }
   }
 
   private async loadMid(t: Tile) {

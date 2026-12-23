@@ -1,0 +1,15 @@
+{
+ "key": "insure",
+ "group": "town",
+ "slug": "landmark-insure",
+ "panels": 36,
+ "triangles": {
+  "near": 1390,
+  "glass": 0,
+  "inside": 0,
+  "far": 46
+ },
+ "raw": 107400,
+ "gzip": 26768,
+ "notes": []
+}

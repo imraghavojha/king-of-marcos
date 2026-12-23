@@ -27,6 +27,8 @@ export class LooseProps {
   private readonly world:RAPIER.World;
   private cursor=0;
   private elapsed=0;
+  private readonly origin:Vec3=[0,0,0];
+  private readonly down:Vec3=[0,-1,0];
   private readonly v={x:0,y:0,z:0};
   private readonly ctx:ClientContext;
   private constructor(api:typeof RAPIER,ctx:ClientContext) {
@@ -50,7 +52,7 @@ export class LooseProps {
     }
     this.cursor=(this.cursor+1)%this.slots.length;
     const {body,collider,floor}=slot,v=this.v;
-    slot.object=object;
+    slot.object=object;object.visible=true;
     slot.time=seconds;
     v.x=half[0]; v.y=half[1]; v.z=half[2];
     collider.setHalfExtents(v);
@@ -63,7 +65,10 @@ export class LooseProps {
     v.x=spin[0]; v.y=spin[1]; v.z=spin[2];
     body.setAngvel(v,true);
     v.x=object.position.x; v.z=object.position.z;
-    v.y=this.ctx.world.groundHeight(v.x,v.z)-.25;
+    object.position.toArray(this.origin);
+    const contact=this.ctx.world.raycast(this.origin,this.down,64);
+    v.y=(contact?.point[1]??(this.ctx.level?-90:0))-.25;
+    if(contact)collider.setRestitution(restitution(contact.surface));
     floor.setTranslation(v);
     floor.setEnabled(true);
     return true;
@@ -88,6 +93,15 @@ export class LooseProps {
         slot.floor.setEnabled(false);
         body.setEnabled(false);
       }
+    }
+  }
+
+  reset(){
+    this.elapsed=this.cursor=0;
+    for(const s of this.slots) {
+      if(s.object)s.object.visible=false;
+      s.object=null;s.time=0;
+      s.floor.setEnabled(false);s.body.setEnabled(false);
     }
   }
 

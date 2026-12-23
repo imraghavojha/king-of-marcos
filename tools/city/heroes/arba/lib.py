@@ -5,10 +5,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "buildings"))
-import bpy  # noqa: E402
-from hero_kit import Hero  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+sys.path.insert(0, str(HERE))
+from mini import Hero, Matrix, Object, Vector, glyphs  # noqa: E402
 
 SITE = json.loads((HERE / "site.json").read_text())
 
@@ -129,19 +127,9 @@ class M:
             self.poly([(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y1, q[1]), (p[0], y1, p[1])], mat)
 
 
-def text(words, size, depth=0.0):
-    """Letters as polygons in the x,z plane facing +y, centred. Uses Blender's own font."""
-    curve = bpy.data.curves.new("t", "FONT")
-    curve.body, curve.size, curve.extrude, curve.resolution_u = words, size, depth, 2
-    curve.align_x, curve.align_y = "CENTER", "CENTER"
-    obj = bpy.data.objects.new("t", curve)
-    mesh = obj.to_mesh()
-    out = [([mesh.vertices[i].co.copy() for i in p.vertices]) for p in mesh.polygons]
-    obj.to_mesh_clear()
-    bpy.data.objects.remove(obj)
-    bpy.data.curves.remove(curve)
-    # The font lies in x,y facing +z. Seen from +y, x runs the other way.
-    return [[(-p.x, p.z, p.y) for p in poly] for poly in out]
+def text(words, size):
+    """Letters as triangles in the x,z plane, read from +y, centred."""
+    return glyphs(words, size)
 
 
 class Place(Hero):
@@ -174,34 +162,20 @@ class Place(Hero):
     def note(self, name, x, y, z, what=""):
         self.places[name] = [round(v, 2) for v in self.world(x, y, z)] + [what]
 
-    def _mesh(self, name, m, inverse=None):
-        mesh = bpy.data.meshes.new(name)
-        verts = [inverse @ v for v in m.v] if inverse else m.v
-        mesh.from_pydata([tuple(v) for v in verts], [], m.f)
-        slots = {}
-        index = [slots.setdefault(k, len(slots)) for k in m.m]
-        mesh.polygons.foreach_set("material_index", index)
-        mesh.polygons.foreach_set("use_smooth", m.s)
-        for spec in slots:
-            mesh.materials.append(self.material(spec))
-        if any(m.s):
-            import bmesh
-            bm = bmesh.new()
-            bm.from_mesh(mesh)
-            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-            bm.to_mesh(mesh)
-            bm.free()
-        return mesh
+    def _mesh(self, m, inverse=None):
+        v = [inverse @ p for p in m.v] if inverse else m.v
+        return [([v[i] for i in f], mat, smooth) for f, mat, smooth in zip(m.f, m.m, m.s)]
 
     def panel(self, name, m, centre, turn, kind, build, storey, size, tilt=0.0, **props):
         if name in self.panels:
             raise ValueError(f"two panels called {name}")
-        obj = self._object(name, self._mesh(name, m), None)
-        obj.location, obj.rotation_euler = centre, (-tilt, 0, turn)
+        obj = Object(name, self._mesh(m))
+        obj.matrix = matrix = Matrix.pose(centre, -tilt, turn)
+        obj.turn = turn
+        self.objects.append(obj)
         for k, v in dict(panel=kind, build=build, storey=storey, size=size, **props).items():
             if v is not None:
                 obj[k] = v
-        matrix = Matrix.LocRotScale(Vector(centre), obj.rotation_euler, None)
         self.panels[name] = dict(obj=obj, matrix=matrix, inverse=matrix.inverted(), centre=Vector(centre), kind=kind, storey=storey, size=size)
         return obj
 
@@ -210,7 +184,7 @@ class Place(Hero):
         if not m.f:
             return None
         p = self.panels[panel]
-        obj = self._object(name, self._mesh(name, m, p["inverse"]), p["obj"])
+        obj = Object(name, self._mesh(m, p["inverse"]), p["obj"])
         if inside:
             obj["inside"] = 1
         return obj
@@ -233,7 +207,7 @@ class Place(Hero):
         return ",".join(n for _, n in found[:count])
 
     # Panels
-    def wall_panel(self, name, a, b, z0, z1, storey, outside, inside, th=0.25, hole=None, kind="wall", build="studSiding", trim=None, caps=True, **props):
+    def wall_panel(self, name, a, b, z0, z1, storey, outer, inner, th=0.25, hole=None, kind="wall", build="studSiding", trim=None, caps=True, **props):
         """From a to b with outdoors on the left. `hole` is x from the middle, z in hero space. `trim(m, w, h, t)` adds to the same mesh."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         w, h, t, mid = L / 2, (z1 - z0) / 2, th / 2, (z0 + z1) / 2
@@ -249,12 +223,12 @@ class Place(Hero):
                     m.poly([(p[0], t, p[1]), (q[0], t, q[1]), (q[0], -t, q[1]), (p[0], -t, p[1])], "paint#e6e3da")
         for x0, y0, x1, y1 in rects:
             if x1 - x0 > 1e-4 and y1 - y0 > 1e-4:
-                if outside:
-                    m.poly([(x1, t, y0), (x0, t, y0), (x0, t, y1), (x1, t, y1)], outside)
-                m.poly([(x0, -t, y0), (x1, -t, y0), (x1, -t, y1), (x0, -t, y1)], inside)
+                if outer:
+                    m.poly([(x1, t, y0), (x0, t, y0), (x0, t, y1), (x1, t, y1)], outer)
+                m.poly([(x0, -t, y0), (x1, -t, y0), (x1, -t, y1), (x0, -t, y1)], inner)
         if caps:
-            m.poly([(-w, t, -h), (-w, -t, -h), (-w, -t, h), (-w, t, h)], inside)
-            m.poly([(w, -t, -h), (w, t, -h), (w, t, h), (w, -t, h)], inside)
+            m.poly([(-w, t, -h), (-w, -t, -h), (-w, -t, h), (-w, t, h)], inner)
+            m.poly([(w, -t, -h), (w, t, -h), (w, t, h), (w, -t, h)], inner)
         if trim:
             trim(m, w, h, t)
         turn = math.atan2(b[1] - a[1], b[0] - a[0])
@@ -276,23 +250,24 @@ class Place(Hero):
                 m.box((w - 0.16, y - 0.015, -0.06), (w - 0.06, y + 0.015, -0.03), "steel#8d8a84")
         else:
             m.ring(-w + f, -h + f, w - f, h - f, f, -0.03, 0.03, frame)
-            m.ring(w - f, -h + f, -w + f, h - f, -f, 0.03, -0.03, frame)
+            for a, b, c, d in ((-w, -h, w, -h + f), (-w, h - f, w, h), (-w, -h + f, -w + f, h - f), (w - f, -h + f, w, h - f)):
+                m.poly([(a, -0.03, b), (c, -0.03, b), (c, -0.03, d), (a, -0.03, d)], frame)
             bars = {"sash": [(-w, 0.0, w, 0.0)], "slider": [(0, -h, 0, h)], "pair": [(0, -h, 0, h), (-w, 0, w, 0)],
                     "grid": [(-w / 3, -h, -w / 3, h), (w / 3, -h, w / 3, h), (-w, h * 0.45, w, h * 0.45)], "plain": []}[style]
             for a, b, c, d in bars:
-                m.box((a - (0.025 if a == c else 0), -0.025, b - (0.025 if b == d else 0)), (c + (0.025 if a == c else 0), 0.025, d + (0.025 if b == d else 0)), frame)
+                m.box((a - (0.025 if a == c else 0), -0.025, b - (0.025 if b == d else 0)), (c + (0.025 if a == c else 0), 0.025, d + (0.025 if b == d else 0)), frame, skip="tb" if a == c else "we")
             for y, s in ((0.004, 1), (-0.004, -1)):
                 pts = [(w - f, y, -h + f), (-w + f, y, -h + f), (-w + f, y, h - f), (w - f, y, h - f)]
                 m.poly(pts if s > 0 else pts[::-1], "glass#dfe8ea")
             if blind > 0:
                 # White slats, drawn as a few wide steps: near enough at 2 m, cheap at 100 m.
-                z, n = h - f, max(2, int(blind * h * 2 / 0.14))
+                z, n = h - f, max(2, int(blind * h * 2 / 0.28))
                 for i in range(n):
-                    a, b = z - i * 0.14, z - (i + 1) * 0.14 + 0.012
+                    a, b = z - i * 0.28, z - (i + 1) * 0.28 + 0.012
                     m.poly([(w - f, -0.05, a), (-w + f, -0.05, a), (-w + f, -0.075, b), (w - f, -0.075, b)][::-1], "paint#d9d6cc")
                     m.poly([(w - f, -0.05, a), (-w + f, -0.05, a), (-w + f, -0.075, b), (w - f, -0.075, b)], "paint#d9d6cc")
         at = p["matrix"] @ Matrix.Translation(((x0 + x1) / 2, 0, (y0 + y1) / 2))
-        return self.panel(name, m, tuple(at.to_translation()), p["obj"].rotation_euler.z, kind, build, p["storey"], [2 * w, 2 * h, 0.08], supports=wall, **props)
+        return self.panel(name, m, tuple(at.to_translation()), p["obj"].turn, kind, build, p["storey"], [2 * w, 2 * h, 0.08], supports=wall, **props)
 
     def slab(self, name, lo, hi, z, storey, top, under="ceilingTile#dcdad4", th=0.3, build="woodFloor", kind="floor", sides=None, tilt=0.0, turn=0.0, **props):
         w, d, t = (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, th / 2
@@ -395,13 +370,13 @@ class Place(Hero):
         c = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, z + height / 2)
         body = M()
         if m:
-            inverse = Matrix.LocRotScale(Vector(c), Matrix.Rotation(turn, 3, "Z").to_euler(), None).inverted()
+            inverse = Matrix.pose(c, 0, turn).inverted()
             body = m
             body.v = [inverse @ v for v in body.v]
         props.setdefault("inside", 1)
         return self.panel(name, body, c, turn, "partition", build, storey, [L, height, t], **props)
 
-    def rail(self, name, a, b, z, storey, height=1.07, metal="paint#2b2b2c", gap=0.115, **props):
+    def rail(self, name, a, b, z, storey, height=1.07, metal="paint#2b2b2c", gap=0.14, **props):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         w, h, m = L / 2, height / 2, M()
         for lo, hi in ((h - 0.05, h), (-h + 0.06, -h + 0.1)):
@@ -427,6 +402,24 @@ class Place(Hero):
                     return at
         print(f"no path-grid door near {self.world(a[0] + u[0] * want, a[1] + u[1] * want)}")
         return want
+
+    def line(self, level, axis):
+        """The nearest level for a wall running along x (axis 1) or y (axis 0) where the one-metre path grid has cells in its doorways."""
+        def miss(v):
+            worst = 0.0
+            for along in (-15, -5, 5, 15):
+                c = (along, v) if axis == 1 else (v, along)
+                X, _, Z = self.world(*c)
+                near = 9.0
+                for i in range(-2, 3):
+                    for j in range(-2, 3):
+                        x, y = self.local(math.floor(X) + i + 0.5, math.floor(Z) + j + 0.5)
+                        near = min(near, abs((y if axis == 1 else x) - v))
+                worst = max(worst, near)
+            return worst
+        options = [level + k * 0.02 for k in range(-20, 21)]
+        good = [v for v in options if miss(v) < 0.2]
+        return round(min(good or [min(options, key=miss)], key=lambda v: abs(v - level)), 3)
 
     def _crosses(self, c, u, width, th):
         X, _, Z = self.world(*c)
@@ -455,10 +448,33 @@ class Place(Hero):
         return False
 
     def finish(self):
-        tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)
-        (self.folder / "places.json").write_text(json.dumps(self.places, indent=1) + "\n")
+        tris = self.triangles()
         print(f"{self.folder.name}: {len(self.panels)} panels, {tris} triangles")
+        import os
+        if os.environ.get("COUNT"):
+            self.census()
         self.save()
+
+    def census(self):
+        """Which families of pieces cost the most triangles."""
+        import re
+        seen = {}
+
+        def walk(o, inside):
+            inside = inside or bool(o.get("inside"))
+            n = sum(len(f[0]) - 2 for f in o.faces)
+            k = ("in " if inside else "out ") + re.sub(r"[-\d.]+", "#", o.name)
+            c = seen.setdefault(k, [0, 0])
+            c[0] += n
+            c[1] += 1
+            for q in o.children:
+                walk(q, inside)
+        for o in self.objects:
+            walk(o, False)
+        for side in ("in ", "out "):
+            print(side, sum(v[0] for k, v in seen.items() if k.startswith(side)))
+        for k, v in sorted(seen.items(), key=lambda t: -t[1][0])[:44]:
+            print(f"{v[0]:7d} {v[1]:5d} x {v[0] // v[1]:5d}  {k}")
 
 
 def _clip(poly, x, side):

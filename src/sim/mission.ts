@@ -37,16 +37,16 @@ export interface BossPhase {
   blocked?: Action[];
   finish?: Action[];
 }
-export type TrucePose='sit'|'eat'|'guard'|'work'|'talk'|'spectate'|'flee';
-export type Posture='lowered'|'aim'|'fire'|'melee'|'reload';
-export type BossRole='mounted'|'foot';
-export type PersonKind='neighbour'|'prisoner'|'student'|'wounded';
+export type TrucePose = 'sit' | 'eat' | 'guard' | 'work' | 'talk' | 'spectate' | 'flee';
+export type Posture = 'lowered' | 'aim' | 'fire' | 'melee' | 'reload';
+export type BossRole = 'mounted' | 'foot';
+export type PersonKind = 'neighbour' | 'prisoner' | 'student' | 'wounded';
 export interface Spawn {
-  pose?:TrucePose;
-  role?:BossRole;
-  deck?:string;
-  diver?:boolean;
-  submerged?:boolean;
+  pose?: TrucePose;
+  role?: BossRole;
+  deck?: string;
+  diver?: boolean;
+  submerged?: boolean;
   boss?: Boss;
   contingent?: Contingent;
   unit: UnitId | Engine;
@@ -58,13 +58,19 @@ export interface Spawn {
   group?: string;
 }
 export type Action =
-  | {group:string;pose:TrucePose|'join'}
-  | {boss:Boss;role:BossRole;at?:Vec3|string}
-  | {ladder:string|number;state:'disable'|'topple'|'enable'}
-  | {person:string;kind:PersonKind;at:Vec3|string;hideAt?:Vec3|string}
-  | {person:string;mode:'follow'|'hide'|'wait'|'carry'|'drop';player?:number}
-  | {divers:string;submerged:boolean}
-  | {flood:Partial<import('../shared/height.ts').Flood>}
+  | { throttle: string; enabled: boolean }
+  | { patrol: string; route: (Vec3 | string)[]; speed?: number }
+  | { turnBoss: Boss; toward: Vec3 | string; charge?: boolean }
+  | { moveProp: string; at: Vec3 | string }
+  | { target: Vec3 | string | null }
+  | { retire: number }
+  | { group: string; pose: TrucePose | 'join' }
+  | { boss: Boss; role: BossRole; at?: Vec3 | string }
+  | { ladder: string | number; state: 'disable' | 'topple' | 'enable' }
+  | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string }
+  | { person: string; mode: 'follow' | 'hide' | 'wait' | 'carry' | 'drop'; player?: number }
+  | { divers: string; submerged: boolean }
+  | { flood: Partial<import('../shared/height.ts').Flood> }
   | { advanceBoss: true }
   | { setProp: string; active: boolean }
   | { director: boolean }
@@ -73,15 +79,15 @@ export type Action =
   | { weather: WeatherId; hour?: number }
   | { line: string; speaker: string }
   | { collapse: number; panels?: number[] }
-  | { blast: Vec3 | string; radius: number; kind?:import('./state.ts').Blast; damage?:number }
+  | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo'; at: Vec3 | string }
   | { alert: boolean }
   | { signal: string }
   | { checkpoint: true }
   | { goto: string };
 export interface Trigger {
-  posture?:Posture;
-  melee?:boolean;
+  posture?: Posture;
+  melee?: boolean;
   after?: number;
   enter?: string;
   noise?: number;
@@ -93,11 +99,16 @@ export interface Trigger {
   actions: Action[];
 }
 export interface MissionContext {
-  posture(player:number):Posture;
-  melee(player?:number):boolean;
-  nearest(at:string|Vec3):PlayerState|undefined;
-  boss(id:Boss):{id:number;health:number;role:BossRole}|undefined;
-  person(id:string):NonNullable<import('../shared/types.ts').Snapshot['people']>[number]|undefined;
+  readonly counters: Record<string, number>;
+  readonly projectiles: readonly import('./state.ts').Projectile[];
+  vehicle(tag: string): import('./state.ts').Car | undefined;
+  prop(id: string): NonNullable<import('../shared/types.ts').Snapshot['props']>[number] | undefined;
+  retire(soldier: number): boolean;
+  posture(player: number): Posture;
+  melee(player?: number): boolean;
+  nearest(at: string | Vec3): PlayerState | undefined;
+  boss(id: Boss): { id: number; health: number; role: BossRole } | undefined;
+  person(id: string): NonNullable<import('../shared/types.ts').Snapshot['people']>[number] | undefined;
   tick: number;
   elapsed: number;
   id: string;
@@ -130,6 +141,7 @@ export interface Objective {
   update?(ctx: MissionContext): void;
 }
 export interface Mission {
+  structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;
   yaw?: number;
@@ -142,5 +154,5 @@ export interface Mission {
   contingent?: Contingent;
   day?: number;
   armedLooters?: boolean;
-  ladders?: { id?:string; foot: Vec3; height: number }[];
+  ladders?: { id?: string; foot: Vec3; height: number }[];
 }

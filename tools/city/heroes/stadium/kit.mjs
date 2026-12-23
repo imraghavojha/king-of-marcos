@@ -151,7 +151,7 @@ export class Model {
     }
     const {lamps,banks,screens,volumes,places,firstSet}=this;
     for(const volume of volumes)volume.file=volume.name+'.bin';
-    writeFileSync(new URL('venue.json',this.dir),JSON.stringify({slug:this.info.slug,origin:this.info.origin,yaw:this.info.yaw,windows:this.windows,lamps,banks,screens,volumes,places,firstSet,panels:this.panels.length},null,1)+'\n');
+    writeFileSync(new URL('venue.json',this.dir),JSON.stringify({court:this.panels.findIndex(p=>p.name.startsWith('maple-')),slug:this.info.slug,origin:this.info.origin,yaw:this.info.yaw,windows:this.windows,lamps,banks,screens,volumes,places,firstSet,panels:this.panels.length},null,1)+'\n');
     await new NodeIO().write(fileURLToPath(new URL('model.glb',this.dir)),doc);
   }
 }
@@ -173,8 +173,8 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
   }
   for(let i=0;i<count;i++){
     const a=depth*i,b=a+depth,y=rise*(i+1),u=edge(a),v=edge(b);
-    slab.face(C,p(-u,y,a),p(u,y,a),p(u,y-rise,a),p(-u,y-rise,a));
-    slab.face(C,p(-u,y,a),p(-v,y,b),p(v,y,b),p(u,y,a));
+    slab.face('concreteWorn#978e80',p(-u,y,a),p(u,y,a),p(u,y-rise,a),p(-u,y-rise,a));
+    slab.face('concreteWorn#978e80',p(-u,y,a),p(-v,y,b),p(v,y,b),p(u,y,a));
     for(const sign of sides){
       const q=[p(u*sign,y,a),p(v*sign,y,b),p(v*sign,y-.5,b),p(u*sign,y-.5,a)];
       slab.face(C,...(sign>0?q:q.reverse()));
@@ -183,6 +183,17 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
     const inset=u-.1;
     slab.face(style,p(-inset,y+.32,a+.07),p(-inset,y+.32,a+.47),p(inset,y+.32,a+.47),p(inset,y+.32,a+.07));
     slab.face(style,p(-inset,y+.32,a+.07),p(inset,y+.32,a+.07),p(inset,y+.24,a+.07),p(-inset,y+.24,a+.07));
+    if(i%5===0){
+      const row=String(i+1).padStart(2,'0');
+      const x=-inset+.19;
+      slab.face(iron,p(x-.15,y-.055,a-.012),p(x+.15,y-.055,a-.012),p(x+.15,y-.26,a-.012),p(x-.15,y-.26,a-.012));
+      for(const [k,num] of [...row].entries())for(const j of ['abcdef','bc','abged','abgcd','fgbc','afgcd','afgecd','abc','abcdefg','abcdfg'][+num]){
+        const idx='abcdefg'.indexOf(j);
+        const U=x+(k-.5)*.12+[0,.04,.04,0,-.04,-.04,0][idx],V=y-.157+[.067,.034,-.034,-.067,-.034,.034,0][idx];
+        const horizontal=[0,3,6].includes(idx),w=horizontal?.042:.009,h=horizontal?.009:.034;
+        slab.face(white,p(U-w,V+h,a-.018),p(U+w,V+h,a-.018),p(U+w,V-h,a-.018),p(U-w,V-h,a-.018));
+      }
+    }
     if(style===steel){
       slab.face(iron,p(-inset,y+.235,a+.12),p(inset,y+.235,a+.12),p(inset,y+.173,a+.12),p(-inset,y+.173,a+.12));
       for(let j=-inset+.4;j<inset;j+=2.08)slab.face(iron,p(j,y+.29,a+.17),p(j+.058,y+.29,a+.17),p(j+.058,y,a+.17),p(j,y,a+.17));
@@ -191,8 +202,11 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
       const n=Math.floor(inset*2/.51),step=2*inset/n;
       for(let j=0;j<n;j++){
         const x=j*step-inset+.018,U=x+step-.036;
-        const q=[p(x,y+.72,a+.54),p(U,y+.72,a+.54),p(U,y+.29,a+.45),p(x,y+.29,a+.45)];
+        const high=y+.79+(j%3)*.004;
+        const q=[p(x+.043,high,a+.54),p(U-.043,high,a+.54),p(U,y+.34,a+.45),p(x,y+.34,a+.45)];
         slab.face(style,...q);slab.face(style,...q.reverse());
+        slab.face(style===red?'paint#9b4354':'paint#c6a161',p(x+.043,high,a+.54),p(x+.043,high+.024,a+.588),p(U-.043,high+.024,a+.588),p(U-.043,high,a+.54));
+        slab.face(iron,p(x,y+.42,a+.02),p(x,y+.42,a+.465),p(x+.037,y+.42,a+.465),p(x+.037,y+.42,a+.02));
       }
     }
   }

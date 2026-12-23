@@ -1,0 +1,4 @@
+[
+  { "out": "refs/shots/stage/03-play.png", "wait": 1500 },
+  { "eval": "game.view.pitch=-.28;game.view.yaw+=.42", "out": "refs/shots/stage/03-play-table.png", "wait": 700 }
+]

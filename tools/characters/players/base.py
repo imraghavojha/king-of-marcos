@@ -171,8 +171,8 @@ class Clo:
 
 
 # One reference body for all four, so every clip and garment fits everyone; heads differ, builds are bone scales in the game.
-HEIGHT = 1.78
-_ref = BASE + macro(age=0.5, muscle=0.62, weight=0.47)
+HEIGHT = 1.76
+_ref = BASE + macro(age=0.56, muscle=0.66, weight=0.5, race=(1, 0, 0))
 _b = _ref[ids("body")]
 SCALE = HEIGHT / np.ptp(_b[:, 1])
 FLOOR = _b[:, 1].min() * SCALE
@@ -207,6 +207,10 @@ def joints(W):
 
 
 J = joints(REF)
+CONTRACT = ROOT / "assets/built/characters/army/motion.json"
+if CONTRACT.exists():
+    _c = json.load(open(CONTRACT))
+    J |= {n: np.array(r) for n, r in zip(_c["names"], _c["rest"]) if not n.startswith("fing")}
 
 
 def rig_weights():

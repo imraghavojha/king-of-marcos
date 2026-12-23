@@ -176,10 +176,22 @@ UP_L = -unit(JOINT["pinkyL"] - JOINT["indexL"]); UP_L = unit(UP_L - OUT_L * (UP_
 
 
 def shield(pose, centre, facing, up=(0, 1, 0), pole=None):
-    """Holds a shield with its middle at `centre`, facing `facing`, and the forearm lying behind it."""
-    facing = unit(np.asarray(facing, float)); up = np.asarray(up, float); up = unit(up - facing * (up @ facing)); right = np.cross(up, facing); f = unit(right * -1 * 0.94 + up * 0.34) if False else unit(np.cross(facing, up) * 0.93 + up * 0.36)
-    c = np.asarray(centre, float) - facing * 0.075; l = np.linalg.norm(LOCAL[INDEX["handL"]]); arm(pose, "L", c + f * l * 0.5, pole if pole is not None else np.array([-0.8, -0.6, 0.1]))
-    P = pose.positions(); d = unit(P[INDEX["handL"]] - P[INDEX["forearmL"]]); R = turn(_lo["L"], OUT_L, d, facing); i = INDEX["forearmL"]; pose.G[i] = R; set_hand(pose, "L", R); pose.G[i] = R; curl(pose, "L", 1); pose.G[INDEX["propL"]] = basis(up, facing) @ basis(UP_L, OUT_L).T; return pose
+    """Holds a shield near `centre`, facing `facing`, with the whole forearm lying flat behind it.
+
+    The elbow has to stay on its arc round the shoulder, so of all the slants a forearm can take behind the shield this
+    picks the one that needs the least shifting, and lets the shield move the rest of the way.
+    """
+    facing = unit(np.asarray(facing, float)); up = np.asarray(up, float); up = unit(up - facing * (up @ facing)); across = np.cross(facing, up)
+    c = np.asarray(centre, float) - facing * 0.085; s = pose.positions()[INDEX["upperarmL"]]; l1, l2 = np.linalg.norm(LOCAL[INDEX["forearmL"]]), np.linalg.norm(LOCAL[INDEX["handL"]]); best = None
+    for a in np.radians(np.arange(-15, 71, 5)):
+        f = across * np.cos(a) + up * np.sin(a); e = c - f * l2 * 0.5; miss = abs(np.linalg.norm(e - s) - l1) + 0.0006 * abs(np.degrees(a) - 22) + 0.4 * max(0, (e - s) @ np.array([0, 1, 0]))
+        if best is None or miss < best[0]:
+            best = (miss, f, s + unit(e - s) * l1)
+    _, f, e = best; w = e + f * l2; mid = (s + w) / 2; arm(pose, "L", w, e - mid)
+    R = turn(_lo["L"], OUT_L, f, facing); pose.G[INDEX["forearmL"]] = R
+    for b in ("handL", "fingAL", "fingBL", "thumbL"):
+        pose.G[INDEX[b]] = R
+    curl(pose, "L", 1); pose.G[INDEX["propL"]] = basis(up, facing) @ basis(UP_L, OUT_L).T; return pose
 
 
 # ---------------------------------------------------------------- CMU motion

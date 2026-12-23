@@ -47,15 +47,17 @@ export interface Timing { name: string; ms: number }
 /** Holds the renderer and measures passes. Per-pass timing is off unless the bench asks for it. */
 export class Gpu {
   profiling = false;
-  /** Smoothed milliseconds per pass. Overlapping passes make the sum larger than `total`. */
+  /** Milliseconds per pass in recent frames. */
   readonly timings = new Map<string, number[]>();
   total = 0;
   private readonly timer: THREE.GPUTimer;
   private readonly idle: THREE.GPUTimer[] = [];
   private current: { name: string; timer: THREE.GPUTimer } | null = null;
-  private pending = 0;
+  private ended = -Infinity; private pending = 0; private parts: Promise<{ name: string; result: { start: number | null; end: number | null; delta: number } | null }>[] = [];
   readonly renderer: THREE.WebGPURenderer;
-  constructor(renderer: THREE.WebGPURenderer) { this.renderer = renderer; this.timer = new THREE.GPUTimer(renderer); }
+  /** False on the WebGL2 fallback. */
+  readonly webgpu: boolean;
+  constructor(renderer: THREE.WebGPURenderer) { this.renderer = renderer; this.webgpu = !!(renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend; this.timer = new THREE.GPUTimer(renderer); }
 
   begin(name: string): void {
     if (!this.profiling || this.current) return;
@@ -67,7 +69,7 @@ export class Gpu {
     if (!this.current) return;
     const { name, timer } = this.current;
     this.current = null;
-    void timer.end().then((result) => { if (result) this.record(name, result.delta); });
+    this.parts.push(timer.end().then((result) => ({ name, result })));
     this.idle.push(timer);
   }
   record(name: string, ms: number): void {
@@ -83,11 +85,37 @@ export class Gpu {
       this.pending--;
       if (!result || !result.delta) return;
       this.total = result.delta;
-      if (this.profiling) this.record('frame', result.delta);
+    });
+    if (!this.parts.length) return;
+    const parts = this.parts;
+    this.parts = [];
+    void Promise.all(parts).then((list) => {
+      // A pass is on the clock while it waits for the one before it. Counting only from where that one ended makes the parts add up.
+      const known = list.filter((p) => p.result && p.result.delta > 0), sums = new Map<string, number>();
+      let last = this.ended, busy = 0;
+      if (known.every((p) => p.result!.end !== null)) known.sort((a, b) => a.result!.end! - b.result!.end!);
+      for (const { name, result } of known) {
+        const { start, end, delta } = result!, cost = start === null || end === null ? delta : Math.max(0, end - Math.max(last, start));
+        busy += cost;
+        sums.set(name, (sums.get(name) ?? 0) + cost);
+        if (end !== null) last = Math.max(last, end);
+      }
+      this.ended = last;
+      for (const [name, ms] of sums) this.record(name, ms);
+      this.record('frame', busy);
     });
   }
   /** Frames the GPU has not finished yet. */
   get backlog(): number { return this.pending; }
+}
+
+/** Reads a target back with the first row at the top, whichever way up the backend stores it. */
+export async function readRows<T extends Uint8Array | Uint16Array>(gpu: Gpu, rt: THREE.RenderTarget): Promise<{ data: T; stride: number }> {
+  const data = await gpu.renderer.readRenderTargetPixelsAsync(rt, 0, 0, rt.width, rt.height) as T, stride = data.length / rt.height;
+  if (gpu.webgpu) return { data, stride };
+  const out = data.slice() as T;
+  for (let y = 0; y < rt.height; y++) out.set(data.subarray(y * stride, (y + 1) * stride) as never, (rt.height - 1 - y) * stride);
+  return { data: out, stride };
 }
 
 // ---- Shared shader helpers -------------------------------------------------------------------------------------
@@ -116,8 +144,15 @@ export const noiseAt = Fn(([pixel, index]: Node[]) => {
 }, { pixel: 'vec2', index: 'float', return: 'float' });
 export const pixelNoise = (): Node => noiseAt(screenCoordinate.xy, frame.index);
 
-/** Classic materials are converted inside three.js and never get the `lights` flag, so go by what they are. */
-export const isLit = (material: Node): boolean => material.lights ?? !(material.isMeshBasicMaterial || material.isSpriteMaterial || material.isPointsMaterial || material.isLineBasicMaterial || material.isMeshNormalMaterial || material.isMeshMatcapMaterial || material.isShaderMaterial);
+/**
+ * Whether a material answers to light. three.js sets `lights` on basic materials as well, for their light maps, and never sets
+ * it on classic materials, so the kind of material decides.
+ */
+export const isLit = (material: Node): boolean => {
+  const m = material, unlit = m.isMeshBasicMaterial || m.isMeshBasicNodeMaterial || m.isSpriteMaterial || m.isSpriteNodeMaterial || m.isPointsMaterial || m.isPointsNodeMaterial
+    || m.isLineBasicMaterial || m.isLineBasicNodeMaterial || m.isLineDashedNodeMaterial || m.isLine2NodeMaterial || m.isMeshNormalMaterial || m.isMeshNormalNodeMaterial || m.isMeshMatcapMaterial || m.isMeshMatcapNodeMaterial || m.isShaderMaterial;
+  return !unlit && m.lights !== false;
+};
 
 export const luma = (color: Node): Node => color.dot(vec3(0.2126, 0.7152, 0.0722));
 

@@ -1,0 +1,15 @@
+{
+ "key": "pres",
+ "group": "town",
+ "slug": "landmark-pres",
+ "panels": 50,
+ "triangles": {
+  "near": 9393,
+  "glass": 0,
+  "inside": 0,
+  "far": 78
+ },
+ "raw": 722664,
+ "gzip": 145699,
+ "notes": []
+}

@@ -77,7 +77,7 @@ for (const name of process.argv.slice(2).filter((a) => a[0] !== "-")) {
       node.setMesh(null);
       const move = meta.moves?.[id];
       const extras = { part: id };
-      if (move) { if (move.axis) extras.axis = up(move.axis); if (move.pivot) extras.pivot = up(move.pivot); for (const f of ['travel', 'angle', 'turns']) if (f in move) extras[f] = move[f]; }
+      if (move) { if (move.axis) extras.axis = up(move.axis); if (move.pivot) extras.hinge = up(move.pivot); for (const f of ['travel', 'angle', 'turns']) if (f in move) extras[f] = move[f]; }
       node.setExtras(extras);
       lods.forEach((index, i) => {
         if (i < first) return;

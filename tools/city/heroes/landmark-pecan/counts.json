@@ -1,0 +1,15 @@
+{
+ "key": "pecan",
+ "group": "town",
+ "slug": "landmark-pecan",
+ "panels": 28,
+ "triangles": {
+  "near": 1312,
+  "glass": 0,
+  "inside": 0,
+  "far": 56
+ },
+ "raw": 105880,
+ "gzip": 26817,
+ "notes": []
+}

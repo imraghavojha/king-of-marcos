@@ -1,4 +1,4 @@
-import {Storeys} from './floors.ts';
+import { Storeys } from './floors.ts';
 import type { World } from './world.ts';
 import type { Army } from './state.ts';
 import { LIMIT } from './state.ts';
@@ -9,7 +9,7 @@ const N = 64,
   H = N >> 1;
 const offsets = [1, -1, N, -N];
 export class Flow {
-  layers?:Storeys;
+  layers?: Storeys;
   x = 0;
   z = 0;
   y = 0;
@@ -20,15 +20,17 @@ export class Flow {
   update(world: World, x: number, y: number, z: number) {
     x = Math.floor(x) - H;
     z = Math.floor(z) - H;
-    y = Math.round(y*2)*.5;
+    y = Math.round(y * 2) * 0.5;
     if (x === this.x && z === this.z && y === this.y && world.revision === this.revision) return;
     this.x = x;
     this.z = z;
     this.y = y;
     this.revision = world.revision;
-    if(world.columns){
-      (this.layers??=new Storeys()).update(world,x,y,z);
-      this.cost=this.layers.cost;this.parent=this.layers.parent;return;
+    if (world.columns) {
+      (this.layers ??= new Storeys()).update(world, x, y, z);
+      this.cost = this.layers.cost;
+      this.parent = this.layers.parent;
+      return;
     }
     const c = this.cost,
       q = this.queue;
@@ -59,24 +61,31 @@ export class Flow {
       }
     }
   }
-  distance(x:number,y:number,z:number){
-    const u=Math.floor(x)-this.x,v=Math.floor(z)-this.z;
-    if(u<1||u>=N-1||v<1||v>=N-1)return -1;
-    const j=u+v*N,m=this.layers?this.layers.node(j,y):j;
-    return m<0?-1:this.cost[m];
+  distance(x: number, y: number, z: number) {
+    const u = Math.floor(x) - this.x,
+      v = Math.floor(z) - this.z;
+    if (u < 1 || u >= N - 1 || v < 1 || v >= N - 1) return -1;
+    const j = u + v * N,
+      m = this.layers ? this.layers.node(j, y) : j;
+    return m < 0 ? -1 : this.cost[m];
   }
   next(x: number, z: number, world?: World, y = 0) {
     const u = Math.floor(x) - this.x,
       v = Math.floor(z) - this.z;
     if (u < 1 || u >= N - 1 || v < 1 || v >= N - 1) return -1;
     const j = u + v * N;
-    if(this.layers){
-      const m=this.layers.node(j,y);
-      if(m>=0)return this.cost[m]?this.parent[m]:-1;
-      let best=-1;
-      for(let k=0;k<4;k++){
-        const c=this.layers.node(j+offsets[k],y);
-        if(c>=0&&(best<0||this.cost[c]<this.cost[best])&&!world?.covered(x,y+1,z,this.tx(c),y+1,this.tz(c)))best=c;
+    if (this.layers) {
+      const m = this.layers.node(j, y);
+      if (m >= 0) return this.cost[m] ? this.parent[m] : -1;
+      let best = -1;
+      for (let k = 0; k < 4; k++) {
+        const c = this.layers.node(j + offsets[k], y);
+        if (
+          c >= 0 &&
+          (best < 0 || this.cost[c] < this.cost[best]) &&
+          !world?.covered(x, y + 1, z, this.tx(c), y + 1, this.tz(c))
+        )
+          best = c;
       }
       return best;
     }
@@ -97,18 +106,23 @@ export class Flow {
     return this.x + (i % N) + 0.5;
   }
   tz(i: number) {
-    return this.z + Math.floor((i%(N*N)) / N) + 0.5;
+    return this.z + Math.floor((i % (N * N)) / N) + 0.5;
   }
 }
 export class Crowd {
-  refuge=new Flow();
-  routeCost(w:World,k:number,p:readonly number[],x:number,y:number,z:number){
-    const d=Math.sqrt((p[0]-x)**2+(p[1]-y)**2+(p[2]-z)**2);
-    if(!w.boxes.length||Math.abs(p[1]-y)<.9&&!w.covered(x,y+1,z,p[0],p[1]+1,p[2]))return d;
-    if(d>31)return d+12;
-    const f=this.flows[k];f.update(w,p[0],p[1],p[2]);
-    const cost=f.distance(x,y,z);
-    return cost<0?Infinity:Math.max(d,cost);
+  refuge = new Flow();
+  routeCost(w: World, k: number, p: readonly number[], x: number, y: number, z: number) {
+    const d = Math.sqrt((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2);
+    if (
+      !w.boxes.length ||
+      (Math.abs(p[1] - y) < Math.max(0.9, d * 0.45) && !w.covered(x, y + 1, z, p[0], p[1] + 1, p[2]))
+    )
+      return d;
+    if (d > 31) return d + 12;
+    const f = this.flows[k];
+    f.update(w, p[0], p[1], p[2]);
+    const cost = f.distance(x, y, z);
+    return cost < 0 ? Infinity : Math.max(d, cost);
   }
   flows = [new Flow(), new Flow(), new Flow(), new Flow()];
   buckets = new Int16Array(65536);
@@ -120,7 +134,8 @@ export class Crowd {
   distance = new Float32Array(LIMIT);
   attacks = new Uint8Array(4);
   arrows = new Uint8Array(4);
-  ram=new Uint8Array(4);
+  ram = new Uint8Array(4);
+  probes = 0;
   count = 0;
   dx = 0;
   dz = 0;

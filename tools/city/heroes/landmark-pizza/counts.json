@@ -1,0 +1,15 @@
+{
+ "key": "pizza",
+ "group": "town",
+ "slug": "landmark-pizza",
+ "panels": 20,
+ "triangles": {
+  "near": 2295,
+  "glass": 4,
+  "inside": 0,
+  "far": 10
+ },
+ "raw": 170260,
+ "gzip": 38864,
+ "notes": []
+}

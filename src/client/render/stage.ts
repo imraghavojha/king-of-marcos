@@ -162,11 +162,21 @@ export async function build(ctx: ClientContext, view: string): Promise<void> {
   s.opacityNode = veil.mul(life.oneMinus().pow(1.4)).mul(smoothstep(0, 0.06, life)).mul(0.62).mul(softEdge(0.9));
   const column = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smoke); (column as Node).count = puffs; column.frustumCulled = false; column.renderOrder = 20; scene.add(column);
 
+  // Marks to look at.
+  for (let i = 0; i < 40; i++) render.decals.add({ kind: 'bullet', position: [-9.95, 0.8 + seeded() * 2, -6 + seeded() * 8], normal: [1, 0, 0], size: 0.05 + seeded() * 0.06, seed: i * 3.7 });
+  for (let i = 0; i < 9; i++) render.decals.add({ kind: 'blood', position: [(seeded() - 0.5) * 7, 0, 2 + seeded() * 14], normal: [0, 1, 0], size: 0.5 + seeded() * 1.1, seed: i * 9.1, amount: 0.8 });
+  render.decals.add({ kind: 'bloodPool', position: [1.2, 0, 7], normal: [0, 1, 0], size: 1.5, seed: 4 }); render.decals.add({ kind: 'scorch', position: [-2.4, 0, 9.5], normal: [0, 1, 0], size: 4.2, seed: 8 });
+  render.decals.add({ kind: 'blood', position: [-9.95, 1.5, -2.6], normal: [1, 0, 0], size: 1.2, seed: 77 }); render.decals.add({ kind: 'soot', position: [-9.95, 2.6, 0.2], normal: [1, 0, 0], size: 2.4, seed: 5 }); render.decals.add({ kind: 'mud', position: [2.6, 0, 11], normal: [0, 1, 0], size: 2, seed: 3 });
+
   const VIEWS: Record<string, [number[], number[], number]> = {
-    street: [[1.6, 1.75, 34], [-0.6, 2.4, -20], 62], war: [[30, 1.9, 14], [46, 3, -80], 58], room: [[20, 1.75, -4], [6, 1.6, -13], 68], wall: [[-4.4, 1.6, 2], [-9.8, 1.7, -4], 55], pond: [[42, 2.1, -18], [66, 0.2, -46], 60], up: [[2, 1.7, 30], [-2, 12, -10], 75], ground: [[1.5, 1.2, 12], [1, 0, 6], 55],
+    street: [[1.6, 1.75, 34], [-0.6, 2.4, -20], 62], war: [[84, 1.85, -74], [40, 3.2, -52], 60], room: [[20, 1.75, -4], [6, 1.6, -13], 68], wall: [[-4.4, 1.6, 2], [-9.8, 1.7, -4], 55], pond: [[42, 2.1, -18], [66, 0.2, -46], 60], up: [[2, 1.7, 30], [-2, 12, -10], 75], ground: [[1.5, 1.2, 12], [1, 0, 6], 55],
   };
-  const [at, to, fov] = VIEWS[view] ?? VIEWS.street;
-  camera.position.fromArray(at); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(to[0], to[1], to[2]);
+  const look = (name: string): void => {
+    const [at, to, fov] = VIEWS[name] ?? VIEWS.street;
+    camera.position.fromArray(at); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(to[0], to[1], to[2]);
+  };
+  look(view);
+  Object.assign((window as unknown as { __render: object }).__render, { look });
   render.addPass({ name: 'Stage lamps', stage: 'beforeOpaque', render() { const on = THREE.MathUtils.smoothstep(-environment.solarDirection.value.y, -0.08, 0.06); lamps.forEach((l, i) => { l.candela = on * (i === lamps.length - 1 ? 420 : 2400); }); } });
   void frame;
 }

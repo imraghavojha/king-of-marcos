@@ -102,4 +102,4 @@ Skin weights come from MakeHuman's `game_engine` rig, merged with `FROM_RIG` in 
 
 ## Animation
 
-Clips will be packed to `assets/built/army/` as local rotations for these bones plus the pelvis position. The file format will be written here once it is fixed.
+Clips are in `motion.bin` and `motion.json`. The frame layout is in `PACK.md`.

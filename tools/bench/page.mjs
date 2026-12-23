@@ -61,7 +61,7 @@ export async function takeTurn(kind = 'timing', patience = 900_000) {
 const copy = process.env.GAME_ROOT ? { root: process.env.GAME_ROOT, cacheDir: process.env.GAME_CACHE, configFile: `${process.env.GAME_ROOT}/vite.config.ts` } : {};
 
 /** Loads the game. Everything that does not need the GPU happens before taking a turn. */
-export async function open({ query, size, flags = [], ready = 60_000, kind = 'picture' }) {
+export async function open({ query, size, flags = [], ready = 100_000, kind = 'picture' }) {
   const [width, height] = size.split('x').map(Number);
   let server, browser, end;
   const close = async () => { await browser?.close(); await server?.close(); await end?.(); };

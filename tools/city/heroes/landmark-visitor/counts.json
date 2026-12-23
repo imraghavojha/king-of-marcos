@@ -1,0 +1,15 @@
+{
+ "key": "visitor",
+ "group": "town",
+ "slug": "landmark-visitor",
+ "panels": 29,
+ "triangles": {
+  "near": 4200,
+  "glass": 8,
+  "inside": 0,
+  "far": 22
+ },
+ "raw": 307160,
+ "gzip": 72659,
+ "notes": []
+}

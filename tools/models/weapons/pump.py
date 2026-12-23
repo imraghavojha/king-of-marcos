@@ -10,17 +10,17 @@ def pump():
     sec = [(-.0133, .0160, .002), (.0133, .0160, .002), (.0133, .0806, .0100), (-.0133, .0806, .0100)]
     rec = both(prism(prof, .04, 'blued', b=0), prism(sec, .26, 'blued', .13, 'y', 0))
     rec = cut(rec, box(.0100, .1640, .0655, .0150, .0760, .0235, 'blued', .0035), box(0, .150, .0560, .0222, .165, .0440, 'blued', .002),
-              box(0, .1400, .0180, .0215, .0960, .020, 'blued', .003), rod(.20, .25, .0128, 'blued', z=M, c=0), rod(.20, .25, .0118, 'blued', z=H, c=0))
+              box(0, .1400, .0180, .0215, .0960, .020, 'blued', .003), rod(.20, .25, .0105, 'blued', z=M, c=0), rod(.20, .25, .0110, 'blued', z=H, c=0))
     body = [rec]
     # Rolled ornament line, pins, stock-side plate
     body += [pin(.0480, .0290, .0275, .0030, 'black_oxide'), pin(.1080, .0290, .0275, .0030, 'black_oxide')]
-    body.append(rod(.224, .2352, .0126, 'blued', z=H, c=.0006))
+    body.append(cut(rod(.2338, .2362, .0126, 'blued', z=H, c=.0006), rod(.23, .24, .0092, 'blued', z=H, c=0)))
     # Barrel, hollow, with its lug, bead and the tube underneath
     L = .753
-    body.append(lathe([(.20, .0093), (.20, .0122), (.262, .0122, .02), (.330, .0113, .05), (.55, .0106, .1), (L - .001, .01055), (L, .0101), (L, .00945), (L - .0008, .0092), (.21, .0092)], 'blued', (0, 0, H), loop=True))
-    body.append(rod(.205, .213, .0092, 'steel_dark', z=H))
+    body.append(lathe([(.2338, .0093), (.2338, .0122), (.262, .0122, .02), (.330, .0113, .05), (.55, .0106, .1), (L - .001, .01055), (L, .0101), (L, .00945), (L - .0008, .0092), (.236, .0092)], 'blued', (0, 0, H), loop=True))
+    body += [tube(.2030, .2345, .0106, .0092, 'steel_dark', z=H), rod(.205, .213, .0092, 'steel_dark', z=H)]
     body += [lathe([(-.0030, 0), (-.0030, .0021), (0, .0021), (.0006, .0024), (.0022, .0019), (.0030, .0009), (.0031, 0)], 'brass', (0, L - .012, H + .0115), 'z'), box(0, L - .012, H + .0107, .0044, .0100, .0022, 'blued', .0006)]
-    body.append(tube(.232, .497, .0131, .0118, 'blued', z=M))
+    body.append(tube(.2338, .497, .0131, .0118, 'blued', z=M))
     lug = fuse(tube(.4990, .5130, .0146, .0127, 'blued', z=M, c=.0008), prism([(-.0050, M + .012), (.0050, M + .012), (.0062, H - .006), (-.0062, H - .006)], .0140, 'blued', .5060, 'y', .0008))
     body.append(lug)
     body.append(knurl(.5135, .5290, .0148, 'blued', (0, 0, M), n=30, d=.0007))
@@ -77,6 +77,6 @@ def pump():
 
 
 META = dict(pumpShotgun=dict(
-    build=pump, err=.00009, density=dict(shell=.6, bolt=.8),
+    build=pump, err=.00009, alone=('body',), density=dict(shell=.6, bolt=.8),
     sockets=dict(right=(0, 0, 0), left=(0, .376, .016), muzzle=(0, .753, .064), port=(.0133, .164, .066), magazine=(0, .140, .020), sight=(0, .050, .0812)),
     moves=dict(pump=dict(axis=(0, -1, 0), travel=.089), bolt=dict(axis=(0, -1, 0), travel=.089), trigger=dict(axis=(1, 0, 0), pivot=(0, .0690, .0195), angle=16), shell=dict(axis=(0, 1, .2), travel=.08))))

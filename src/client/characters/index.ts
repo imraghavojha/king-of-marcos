@@ -1,5 +1,34 @@
 import type { ClientModule } from '../core/context.ts';
+import { Army } from './army/index.ts';
+export { soldierPose, stageSoldier, CrowdPose } from './army/index.ts';
 
-export function create(): ClientModule {
-  return { name: 'characters', init() {} };
+const players = import.meta.glob<{ create(): ClientModule }>('./players/index.ts');
+
+export function create(): ClientModule & { army: Army } {
+  const army = new Army();
+  let player: ClientModule | undefined;
+  return {
+    name: 'characters',
+    army,
+    async init(ctx) {
+      const load = players['./players/index.ts'];
+      if (load && !(ctx.params.has('army') && ctx.params.has('only') && !ctx.params.has('play'))) player = (await load()).create();
+      await Promise.all([army.init(ctx), player?.init(ctx)]);
+    },
+    events(events, ctx) {
+      army.events(events, ctx);
+      player?.events?.(events, ctx);
+    },
+    update(dt, ctx) {
+      army.update(dt, ctx);
+      player?.update?.(dt, ctx);
+    },
+    reset(broken, ctx) {
+      army.reset();
+      player?.reset?.(broken, ctx);
+    },
+    resize(w, h, ctx) {
+      player?.resize?.(w, h, ctx);
+    },
+  };
 }

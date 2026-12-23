@@ -1,3 +1,6 @@
+import { notices, striped } from '../dorm-kit/interiors.mjs';
+import { cart } from '../dorm-kit/interiors.mjs';
+import { ceiling } from '../theatre-center/lighting.mjs';
 import {
   Site,
   seq,
@@ -130,7 +133,7 @@ for (let t of sides) {
   const q = s.wall('porch pier', [t * 3.28 - 0.22, -37], [t * 3.28 + 0.22, -37], -0.7, 4.61, stone, 0, { t: 0.44 });
   q.box(0, 0, -1.55, 0.65, 0.65, 2, stone);
   for (let j = 0; j < 4; j++) sofa(g.at(t * 9.12, -22.56 + 2.74 * j, 0, (-PI / 2) * t), navy);
-  for (let j = 0; j < 4; j++) s.lamp(t * 5, -23 + 3 * j, 3.63, 480, 7);
+  for (let j = 0; j < 4; j++) s.lamp(t * 5, -23 + 3 * j, 3.63, 100, 5);
 }
 const lantern = s.wall('lantern', [-4.1, -30], [4.1, -30], 15.36, 18.3, stone, 2, { t: 7.8, supports: walls.slice(39, 45) });
 const b = lantern.global;
@@ -217,6 +220,41 @@ for (let k of sides) {
   }
 }
 s.banner(3, -28, 3.9, PI);
+ceiling(s, () => main, [-9, -24, 9, -12], z + 3.56, z);
+ceiling(s, () => main, [-14, -20, 14, -13], h + 3.05, h);
+cart(u.at(-3.91, -18.9, 0, 0.14));
+s.shot('corridor', [3.6, -16.3, h + 1.63], [-6, -19.87, h + 1.47], 58);
+for (let x of [-6.26, 0, 6.26]) notices(u.at(x + 1.91, -19.885, 1.61), 'HALL NEWS');
+for (let k of sides) {
+  const q = u.at(k * 4.1, -22.13);
+  for (let t of sides) q.box(t * 0.53, 0.77, 0.87, 0.43, 0.21, 0.43, t > 0 ? mat : cream);
+  q.box(0, 0, 0.037, 2.72, 2.12, 0.06, mat);
+  q.rod([1.36, 1.1, 0], [1.36, 1.1, 1.44], 0.045, steel);
+  q.rod([1.36, 1.1, 1.38], [1.36, 1.1, 1.82], 0.29, 'canvas#edc28e!0.08', 12, 0.17);
+  s.lamp(k * 4.1 + 1.36, -21.05, h + 1.56, 72, 2.8, 0xffbe73);
+  striped(g.at(2.72 * k, -24.64, 0, (k * PI) / 2));
+}
+s.shot('suite', [5.7, -23.48, h + 1.63], [3.87, -21.36, h + 1.21], 66);
+for (let k of sides) {
+  const t = u.at(4.1 * k, -20.16, 1.72, PI);
+  t.box(0, 0, 0, 1.39, 0.12, 0.94, bronze);
+  for (let j of seq(7)) t.box(0.161 * j - 0.49, 0.076, -0.06, 0.133, 0.06, 0.55 + 0.22 * sin(j), j % 2 ? maple : mat);
+  const f = g.at(3.51 * k, -25.71, 0, PI);
+  f.box(0, 0, 0.44, 1.23, 0.61, 0.06, maple);
+  for (let v of sides) f.box(0.51 * v, 0, 0.22, 0.05, 0.57, 0.44, bronze);
+}
+for (let x of [-18, -14, 14, 18]) s.lamp(x, -17, h + 2.72, 1060, 7);
+s.shot('lounge', [1.86, -27, 1.92], [-4.2, -19.27, 1.86], 65);
+for (let k of sides) {
+  const q = u.at(k * 4.1, -22.13);
+  for (let t of sides) q.box(0.49 * t, 0.76, 0.87, 0.43, 0.16, 0.42, t < 0 ? bone : gold);
+  for (let x = 0; x < 12; x++)
+    for (let y = 0; y < 3; y++)
+      q.box(-0.789 + x * 0.14, 1.073, 0.69 + y * 0.101, 0.06, 0.031, 0.052, (x + y) % 3 ? cream : maple, 4);
+  const b = u.at(k * 11, -19.89, 1.53);
+  b.box(0, 0.021, 0, 0.62, 0.073, 0.31, wine);
+  b.text('EXIT', 0, 0.07, 0, 0.47, 0.19, 'paint#f6d6a7!0.055');
+}
 s.extra = {
   probes: [
     [-12, -24, 0.4],

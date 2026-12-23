@@ -1,3 +1,6 @@
+import { notices, striped } from '../dorm-kit/interiors.mjs';
+import { cart } from '../dorm-kit/interiors.mjs';
+import { ceiling } from '../theatre-center/lighting.mjs';
 import { Site, seq, sides, PI, sin, cos, black, steel, bone, oak, bronze, light, wine, tile } from '../theatre-center/kit.mjs';
 import { bedroom, stair, reception, lifts, sofa, cream, gold, maple, navy, mat } from '../dorm-kit/interiors.mjs';
 const s = new Site('dorm-jackson'),
@@ -127,7 +130,7 @@ for (let j = 0; j < 3; j++) {
 }
 g.box(10.11, 18.8, 2, 6.91, 0.12, 3.91, 'paint#c9ab6b');
 g.at(10, 18.72, 2, PI).text('TEXAS SLATE', 0, 0.01, 0, 4.9, 0.52, bronze, true);
-for (let x of [-6, 0, 5, 12]) for (let y of [-14, -4, 4, 13]) s.lamp(x, y, z + 3.49, 460, 7);
+for (let x of [-6, 0, 5, 12]) for (let y of [-14, -4, 4, 13]) s.lamp(x, y, z + 3.49, 135, 5);
 for (let j = 0; j < 5; j++) bedroom(s, slabs.at(-1), 'Jackson', j, -5.31, 1.74 + j * 3.65, h, PI / 2);
 for (let j = 0; j < 6; j++) s.lamp(-3.9, -1 + j * 3.7, h + 2.89, 300, 5);
 const wing = walls.at(-5).global;
@@ -173,10 +176,46 @@ s.banner(-3.81, 13, 3.96, PI);
 s.far.box(-1.5, -1.5, 20.6, 16.3, 43.8, 41.2, buff);
 s.far.box(6, 5.7, 22, 3.21, 3.7, 43.45, brick);
 for (let j = 0; j < 10; j++) s.far.box(-1.5, -1.5, h + 1.61 + j * 3.67, 16.41, 43.64, 1.5, black);
+ceiling(s, () => ground, [-4, -1, 4, 14], z + 3.62, z);
+ceiling(s, () => ground, [7, 0, 16, 18], z + 3.66, z);
+ceiling(s, () => slabs.at(-1), [-5, 0, -1, 19], h + 3.08, h);
+cart(slabs.at(-1).global.at(-2.3, 8, h, PI / 2));
+s.shot('corridor', [-3.4, 1, h + 1.62], [-4.74, 11, h + 1.43], 63);
+const floor2 = slabs.at(-1).global.at(0, 0, h);
+floor2.box(-0.63, 10, 1.64, 0.14, 20.1, 3.28, cream);
+for (let y of [3.21, 10.8, 16.38]) notices(floor2.at(-0.74, y, 1.59, PI / 2), y < 7 ? 'GAME NIGHT' : 'HALL COUNCIL');
+g.box(0, 6.88, 0.025, 6.57, 17.32, 0.05, 'tileFloor#ded3b8');
+for (let t of sides) {
+  g.box(t * 3.25, 6.88, 0.051, 0.23, 17.32, 0.032, black);
+  g.box(t * 3.12, 6.88, 3.51, 0.52, 17.32, 0.21, wine);
+}
+for (let j of seq(12)) g.rod([1.9, j * 1.28, 3.74], [1.9, j * 1.28, 3.83], 0.09, light, 9);
+s.shot('games', [9.6, 1.11, 1.87], [11, 14, 1.72], 61);
+floor2.box(-2.86, 9.6, 3.28, 4.92, 21, 0.15, cream);
+floor2.box(-2.86, 19.91, 1.57, 4.92, 0.25, 3.2, wine);
+for (let t of sides) {
+  floor2.box(-2.86 + t * 0.81, 19.76, 1.16, 1.53, 0.11, 2.38, 'lumber#976649');
+  floor2.box(-2.86 + t * 0.81, 19.69, 1.51, 0.45, 0.13, 0.54, 'paint#90a2ae');
+}
+for (let y of [8, 14, 17]) s.lamp(10, y, z + 3.35, 790, 6.8);
+g.box(10.08, 18.68, 2.84, 6.9, 0.21, 0.45, wine);
+g.box(0, 15.68, 3.17, 9.58, 0.51, 0.66, wine);
+s.shot('lobby', [0.84, 0.24, 1.91], [-1.13, 9.48, 2.01], 61);
+s.shot('games', [10.4, 8.46, 1.91], [11, 17.3, 1.79], 67);
+for (let x of [8.64, 13.62])
+  for (let y of [12.11, 16.7]) {
+    g.box(x, y, 3.77, 1.58, 0.49, 0.086, 'paint#ffffe4!0.16');
+    s.lamp(x, y, z + 3.22, 750, 6.07);
+  }
+for (let t of sides) {
+  const v = g.at(11.8, 11 + t * 0.998, 0, t < 0 ? PI : 0);
+  v.text('*', 0, 0.29, 0.744, 0.25, 0.24, bone);
+}
+s.shot('games', [8.24, 10.23, 1.87], [11.89, 15.24, 1.51], 64);
 s.extra = {
   probes: [
     [-6, -10, 0.4],
-    [6, 15, 8.5],
+    [15.7, 18.6, 8.5],
   ],
 };
 await s.save(

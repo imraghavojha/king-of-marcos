@@ -25,12 +25,15 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     rescue: 0,
     self: true,
     grenades: 3,
-    netSafe: 0,meleeTick:-1,fireTick:-1,hits:[-100,-100],
+    netSafe: 0,
+    meleeTick: -1,
+    fireTick: -1,
+    hits: [-100, -100],
   };
 }
 function equip(p: PlayerState, k: Inventory, slot: number) {
   if (k.slot === slot || !k.guns[slot] || k.clips[slot] < 0) return;
-  if(p.weapon==='propane')k.cooldown=Math.min(k.cooldown,7);
+  if (p.weapon === 'propane') k.cooldown = Math.min(k.cooldown, 7);
   k.clips[k.slot] = p.ammo;
   k.spare[k.slot] = p.reserve;
   k.slot = slot;
@@ -64,10 +67,15 @@ function interact(g: Game, p: PlayerState, k: Inventory) {
       counter(g.s, 'cutNet');
       return;
     }
-  if(p.carrying){g.runtime.act({person:p.carrying,mode:'drop'});return}
-  for(const h of g.s.people)if(h.kind==='wounded'&&h.mode!=='carry'&&dist(h.position,p.position)<5){
-    g.runtime.act({person:h.id,mode:'carry',player:p.id});return;
+  if (p.carrying) {
+    g.runtime.act({ person: p.carrying, mode: 'drop' });
+    return;
   }
+  for (const h of g.s.people)
+    if (h.kind === 'wounded' && h.mode !== 'carry' && dist(h.position, p.position) < 5) {
+      g.runtime.act({ person: h.id, mode: 'carry', player: p.id });
+      return;
+    }
   if (g.runtime.interact(p.position, 'use')) return;
   for (let i = 0; i < g.s.pickups.length; i++) {
     const pick = g.s.pickups[i],
@@ -136,6 +144,8 @@ function interact(g: Game, p: PlayerState, k: Inventory) {
         9.81,
         'boulder',
         7.5,
+        210,
+        p.id,
       );
     }
     return;
@@ -181,8 +191,8 @@ function revive(g: Game, i: number) {
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],
     o: Vec3 = [p.position[0], p.position[1] + eyeHeight(p) - 0.09, p.position[2]];
-  if(id==='knife'||id==='poleaxe')k.meleeTick=g.s.time;
-  else k.fireTick=g.s.time;
+  if (id === 'knife' || id === 'poleaxe') k.meleeTick = g.s.time;
+  else k.fireTick = g.s.time;
   const seed = g.random(),
     pattern = w.recoil[k.streak % w.recoil.length];
   const climb = Math.min(p.aiming ? (w.pellets > 1 ? 0.72 : 1.2) : 2.3, k.streak * 0.26);
@@ -210,12 +220,17 @@ function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
     melee(g, p, false, id);
     return;
   }
-  if(id==='propane'){
-    const low=!!(k.frame.buttons&B.crouch),speed=low?(p.aiming?0:7):9;
-    const x=-Math.sin(p.yaw),z=-Math.cos(p.yaw);
-    const base=low?p.position[1]+.31:o[1];
-    const reach=g.world.blocked(o[0]+x*.85,base-.3,o[2]+z*.85,.31,.6)?0:.85;
-    g.s.tanks.push({position:[o[0]+x*reach,base,o[2]+z*reach],velocity:[x*speed,low?0:3.2+4*d[1],z*speed]});
+  if (id === 'propane') {
+    const low = !!(k.frame.buttons & B.crouch),
+      speed = low ? (p.aiming ? 0 : 7) : 9;
+    const x = -Math.sin(p.yaw),
+      z = -Math.cos(p.yaw);
+    const base = low ? p.position[1] + 0.31 : o[1];
+    const reach = g.world.blocked(o[0] + x * 0.85, base - 0.3, o[2] + z * 0.85, 0.31, 0.6) ? 0 : 0.85;
+    g.s.tanks.push({
+      position: [o[0] + x * reach, base, o[2] + z * reach],
+      velocity: [x * speed, low ? 0 : 3.2 + 4 * d[1], z * speed],
+    });
     return;
   }
   if (id === 'grenadeLauncher' || id === 'grenade' || id === 'dynamite' || id === 'firework') {
@@ -231,6 +246,8 @@ function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
       id === 'firework' ? 1 : 9.81,
       id === 'grenadeLauncher' ? 'grenade' : id,
       id === 'dynamite' ? 8 : id === 'firework' ? 3.6 : 5.4,
+      210,
+      p.id,
     );
     return;
   }
@@ -264,7 +281,12 @@ export function playerTick(g: Game, i: number) {
   if (p.stance === 'dead') return;
   if (p.stance === 'downed') revive(g, i);
   const world = g.world;
-  stepMovement(p, f, !world.boxes.length && !world.ground && !world.ladders?.length && !world.boats?.length ? flatWorld : world, p);
+  stepMovement(
+    p,
+    f,
+    !world.boxes.length && !world.ground && !world.ladders?.length && !world.boats?.length ? flatWorld : world,
+    p,
+  );
   if (!p.health && !k.bleed) return;
   const down = p.health <= 0;
   if (!down && pressed & B.use) {
@@ -290,7 +312,7 @@ export function playerTick(g: Game, i: number) {
   const w = WEAPON_STATS[p.weapon],
     armed = !!w.reload.length;
   if (!down && pressed & B.melee && k.cooldown <= 0) {
-    k.meleeTick=g.s.time;
+    k.meleeTick = g.s.time;
     const kick = !!(b & B.sprint);
     melee(g, p, kick);
     k.cooldown = kick ? 21 : 13;

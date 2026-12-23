@@ -1,0 +1,15 @@
+{
+ "key": "lofts",
+ "group": "town",
+ "slug": "landmark-lofts",
+ "panels": 547,
+ "triangles": {
+  "near": 45518,
+  "glass": 8,
+  "inside": 0,
+  "far": 681
+ },
+ "raw": 3229192,
+ "gzip": 677642,
+ "notes": []
+}

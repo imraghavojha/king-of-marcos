@@ -85,6 +85,9 @@ export interface SoldierView {
 }
 
 export interface VehicleState {
+  driveSpeed?: number;
+  slip?: number;
+  throttleLocked?: boolean;
   id: EntityId;
   kind: VehicleId;
   position: Vec3;
@@ -146,6 +149,8 @@ export interface Hit {
 
 export interface SessionConfig {
   mission: string;
+  /** What earlier missions decided. Missions play without it. */
+  campaign?: import('../../content/missions/campaign.ts').Campaign;
   seed: number;
   players: { id: PlayerId; character: CharacterId; name: string }[];
 }

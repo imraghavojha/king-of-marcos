@@ -68,6 +68,13 @@ export class Rig {
     fx.debris.casing(this.pos,this.right,this.seed+offset,w);
   }
 
+  reset(){
+    this.search=this.reload=this.rounds=this.seed=0;
+    this.age=10;this.eject=-1;this.mount=undefined;
+    this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);
+    this.hide();
+  }
+
   hide() { this.parent.visible=false; }
 
   pose(p:PlayerState,dt:number,ctx:ClientContext,fx:Effects) {

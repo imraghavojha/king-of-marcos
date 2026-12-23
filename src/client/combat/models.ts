@@ -1,4 +1,10 @@
 import * as T from 'three/webgpu';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import transcoder from 'three/examples/jsm/libs/basis/basis_transcoder.js?url';
+import transcoderWasm from 'three/examples/jsm/libs/basis/basis_transcoder.wasm?url';
+import type { ClientContext } from '../core/context.ts';
 import { WEAPONS } from '../../shared/constants.ts';
 import type { WeaponId } from '../../shared/types.ts';
 import { SOCKETS } from './sockets.ts';
@@ -34,7 +40,128 @@ function finish() {
 
 export type Armory = Record<WeaponId, T.Group>;
 
-export async function loadModels(): Promise<Armory> {
+/** Weapons with a detailed file in assets/built/weapons, made by tools/models/weapons. The rest still come from models.bin. */
+const DETAILED: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
+/** What players carry when a mission names no weapons. */
+const USUAL: WeaponId[] = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
+/** Metres from the camera at which each distance level takes over. */
+const LEVELS = [0, 3.5, 14];
+/** Sockets that ride on a moving part. */
+const RIDES = [['pump', 'left'], ['break', 'left'], ['break', 'muzzle'], ['magazinePart', 'magazine'], ['slide', 'sight']];
+
+function seat(model: T.Object3D) {
+  for (const [part, socket] of RIDES) {
+    const node = model.getObjectByName(socket);
+    if (node) model.getObjectByName(part)?.add(node);
+  }
+}
+
+interface Motion { axis: number[]; hinge?: number[]; angle?: number; travel?: number }
+/**
+ * How far the rig moves a part at full stroke, for parts whose real path is not a plain slide: position.z in metres, or rotation.x in radians.
+ * `turn` is the share of the stroke spent turning before it slides.
+ */
+const DRIVES: Partial<Record<WeaponId, Record<string, { z?: number; x?: number; turn: number }>>> = {
+  huntingRifle: { bolt: { z: .069, turn: .32 } },
+};
+const spin = new T.Quaternion(), way = new T.Vector3(), hinge = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+
+/** A moving part. The rig sets position and rotation as before; with a drive, that only says how far along its own path the part is. */
+class Part extends T.Group {
+  motion: Motion | null = null;
+  drive: { z?: number; x?: number; turn: number } | null = null;
+  override copy(source: this, recursive?: boolean) {
+    super.copy(source, recursive);
+    this.motion = source.motion;
+    this.drive = source.drive;
+    return this;
+  }
+  override updateMatrix() {
+    const { motion: m, drive: d } = this;
+    if (!m || !d) return super.updateMatrix();
+    const k = T.MathUtils.clamp(d.z ? this.position.z / d.z : this.rotation.x / d.x!, 0, 1);
+    way.fromArray(m.axis).normalize();
+    spin.setFromAxisAngle(way, T.MathUtils.degToRad(m.angle ?? 0) * Math.min(k / d.turn, 1));
+    way.multiplyScalar((m.travel ?? 0) * Math.max(0, k - d.turn) / Math.max(1e-6, 1 - d.turn));
+    if (m.hinge) way.add(hinge.fromArray(m.hinge)).sub(hinge.applyQuaternion(spin));
+    this.matrix.compose(way, spin, one);
+    this.matrixWorldNeedsUpdate = true;
+  }
+}
+
+/** Every weapon the mission hands out or leaves lying around. */
+function wanted(mission: unknown): Set<WeaponId> {
+  const found = new Set<WeaponId>();
+  const walk = (value: unknown) => {
+    if (typeof value === 'string') { if ((WEAPONS as readonly string[]).includes(value)) found.add(value as WeaponId); }
+    else if (value && typeof value === 'object') for (const v of Object.values(value)) walk(v);
+  };
+  walk(mission);
+  if (!(mission as { weapons?: WeaponId[] }).weapons?.length) for (const id of USUAL) found.add(id);
+  return found;
+}
+
+/** Loads the detailed weapons over the simple ones: those the mission needs before play, the others afterwards. */
+async function loadDetailed(ctx: ClientContext, models: Armory) {
+  const manager = new T.LoadingManager();
+  manager.setURLModifier((url) => url.endsWith('basis_transcoder.js') ? transcoder : url.endsWith('basis_transcoder.wasm') ? transcoderWasm : url);
+  const textures = new KTX2Loader(manager).setTranscoderPath('/').setWorkerLimit(2).detectSupport(ctx.renderer);
+  const loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder);
+  // Each rig clones its weapons when a player appears, which can be before a late one is here.
+  const copies = new Map<WeaponId, T.Group[]>();
+  for (const id of DETAILED) {
+    const model = models[id], list: T.Group[] = [model];
+    copies.set(id, list);
+    model.clone = function (recursive?: boolean) {
+      const copy = T.Group.prototype.clone.call(this, recursive) as T.Group;
+      list.push(copy);
+      return copy;
+    };
+  }
+
+  async function load(id: WeaponId) {
+    const { scene } = await loader.parseAsync(await ctx.assets.buffer(`weapons/${ctx.tier}/${id}.glb`), '');
+    const parts: Part[] = [];
+    for (const from of scene.children) {
+      // The file's own sockets, and its one-piece copy for guns on the ground, are not used in the hand.
+      if (!('part' in from.userData)) continue;
+      const part = new Part(), levels = new T.LOD();
+      part.name = from.name;
+      part.motion = from.userData as Motion;
+      part.drive = DRIVES[id]?.[from.name] ?? null;
+      for (const child of [...from.children]) {
+        const mesh = child as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>, { material } = mesh;
+        mesh.receiveShadow = true;
+        mesh.castShadow = !material.transparent;
+        for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map) { map.anisotropy = 8; ctx.renderer.initTexture(map); }
+        // Low starts at the second level, which then serves from zero.
+        levels.addLevel(mesh, levels.levels.length ? LEVELS[Number(mesh.name.slice(-1))] : 0, .1);
+      }
+      part.add(levels);
+      parts.push(part);
+    }
+    const old = new Set<T.BufferGeometry>();
+    copies.get(id)!.forEach((model) => {
+      const sockets: T.Object3D[] = [];
+      model.traverse((o) => { if (o.name in SOCKETS[id]) sockets.push(o); });
+      model.add(...sockets);
+      for (const child of [...model.children]) if (!sockets.includes(child)) { child.removeFromParent(); old.add((child as T.Mesh).geometry); }
+      model.add(...parts.map((part) => part.clone()));
+      seat(model);
+    });
+    for (const geometry of old) geometry.dispose();
+  }
+
+  const mission = ctx.level?.mission, first = mission ? wanted(mission) : new Set(DETAILED);
+  await Promise.all(DETAILED.filter((id) => first.has(id)).map(load));
+  void (async () => {
+    // One at a time, so that play stays smooth. A weapon that fails to arrive keeps its simple model.
+    for (const id of DETAILED) if (!first.has(id)) await load(id).catch((error) => console.error(`Weapon ${id}`, error));
+    textures.dispose();
+  })();
+}
+
+export async function loadModels(ctx: ClientContext): Promise<Armory> {
   const res = await fetch(modelUrl);
   if (!res.ok || !res.body) throw new Error('Missing combat mesh bundle');
   const bytes = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -90,10 +217,8 @@ export async function loadModels(): Promise<Armory> {
   for (const id of WEAPONS) {
     const model = models[id];
     if (!model.getObjectByName('body')) throw new Error('Rebuild weapon mesh for ' + id);
-    for (const [part, socket] of [['pump', 'left'], ['break', 'left'], ['break', 'muzzle'], ['magazinePart', 'magazine'], ['slide', 'sight']]) {
-      const node = model.getObjectByName(socket);
-      if (node) model.getObjectByName(part)?.add(node);
-    }
+    seat(model);
   }
+  await loadDetailed(ctx, models);
   return models;
 }

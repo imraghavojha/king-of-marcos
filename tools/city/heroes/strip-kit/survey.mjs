@@ -1,8 +1,25 @@
-import {newHero} from '../../buildings/hero.ts'
-import {readFileSync,existsSync,writeFileSync} from 'node:fs'
-const ids={ 'strip-tapo':'247026','strip-burger':'279174','strip-chicken':'56491','strip-coffee':'32887','strip-drive':'33073 37913','strip-exxen':'22644 26224','strip-stripes':'28074 22115','strip-quinta':'28181','strip-quality':'30348','strip-university':'36863','lake-hall':'38240 34991','lake-landing':'64504','lake-ticket':'39884','river-center':'28484','river-hire':'64092'}
-for(const [slug,raw] of Object.entries(ids)){
- const path=new URL('../'+slug+'/hero.json',import.meta.url)
- const b=existsSync(path)?JSON.parse(readFileSync(path)):await newHero(slug,raw.split(' ').map(k=>'c'+k))
- console.log(slug,b.origin,b.yaw.toFixed(3),b.eave,b.ridge,b.storeys,...b.footprints.map(p=>p.map(q=>q.map(x=>Math.round(x*10)/10).join(',')).join(' ')))
+// Verify the stored local rings, including the hand-selected facade rotations.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const root = new URL('../', import.meta.url);
+const survey = new Map(JSON.parse(readFileSync('data/geo/buildings.json')).map((b) => [b.id, b]));
+const seen = new Set();
+for (const slug of readdirSync(root)) {
+  const path = new URL(slug + '/hero.json', root);
+  if (!/^(lake|strip|river)-/.test(slug) || !existsSync(path)) continue;
+  const { footprints, replaces, origin, yaw } = JSON.parse(readFileSync(path));
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  for (const [i, key] of replaces.entries()) {
+    assert(!seen.has(key), slug + ' reuses ' + key);
+    seen.add(key);
+    const ring = survey.get(key).footprint[0];
+    assert.equal(footprints[i].length, ring.length);
+    for (const [k, [x, z]] of ring.entries()) {
+      const [u, v] = footprints[i][k];
+      const delta = Math.hypot(origin[0] + c * u - s * v - x, origin[2] - s * u - c * v - z);
+      assert(delta < 0.002, slug + ' vertex ' + k + ' missed survey by ' + delta);
+    }
+  }
 }
+console.log(seen.size, 'unique footprint claims verified');

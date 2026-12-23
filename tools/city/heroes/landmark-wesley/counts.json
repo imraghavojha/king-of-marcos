@@ -1,0 +1,15 @@
+{
+ "key": "wesley",
+ "group": "town",
+ "slug": "landmark-wesley",
+ "panels": 89,
+ "triangles": {
+  "near": 12842,
+  "glass": 0,
+  "inside": 0,
+  "far": 114
+ },
+ "raw": 919688,
+ "gzip": 175211,
+ "notes": []
+}

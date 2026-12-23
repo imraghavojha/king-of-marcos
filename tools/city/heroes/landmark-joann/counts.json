@@ -1,0 +1,15 @@
+{
+ "key": "joann",
+ "group": "central",
+ "slug": "landmark-joann",
+ "panels": 71,
+ "triangles": {
+  "near": 10446,
+  "glass": 4,
+  "inside": 0,
+  "far": 40
+ },
+ "raw": 779196,
+ "gzip": 163140,
+ "notes": []
+}

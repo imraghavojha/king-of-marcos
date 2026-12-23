@@ -1,0 +1,15 @@
+{
+ "key": "pleasant",
+ "group": "central",
+ "slug": "landmark-pleasant",
+ "panels": 108,
+ "triangles": {
+  "near": 10112,
+  "glass": 0,
+  "inside": 0,
+  "far": 24
+ },
+ "raw": 697032,
+ "gzip": 132491,
+ "notes": []
+}

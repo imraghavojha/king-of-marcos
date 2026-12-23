@@ -1,18 +1,19 @@
 # Quiet Floor · January 9
 
-To find the man copying the names of the missing, stop moving long enough to hear the nib catch on the paper.
+Follow the scratch of a pen through an occupied library whose defenders will risk their lives to save its books.
 
 ## First solo pass · 13 minutes planned
 
-- **0–3** Walk up the eastern steps into the dark breezeway. Terrazzo carries a heel strike past the desk. Crouch across it, keep to carpet beyond the gates or enter below the steps.
-- **3–6** Pass the lifts, cross the collections and take the southeast stair. A candle bank can be smothered by hand. Its watcher loses the path across the light. One at the desk also takes away the decoy scratch upstairs.
-- **6–9** Cut across the study. The fourth-floor bell and the last corner stair are on opposite sides. A gunshot makes the choice urgent. Shoot the clapper across the room, pull the rope loose or take the advancing column through its own smoke.
-- **9–13** Upstairs the scraping pen moves from the window seat to the chain in the bridge aisle. Stop by each sound. At the third source the cough is close enough to feel. Stay still at the carrel, then walk to the desk and turn the sheet over.
+- **0–3** Crouch across terrazzo or use the lower east gallery. The carpet is forgiving. A single suppressed pistol shot can wake a nearby watcher without reaching the bell. Give the suppressor two seconds. The crossbow and knife are quieter.
+- **3–6** Cross the third floor to the southeast stair. Snuff the candle banks or keep moving. If the bell goes, the west walk, gallery, lobby and upper stair all answer. Shoot the clapper, pull the rope or force a path around the column. Get a pinned binder across the burning wing and up to treatment.
+- **6–9** The binders pass books down a line at the south door. Get behind their staff gate and wheel the load down the fifth-floor aisle. Wax or a second pair of hands helps. Sprint with the load and its rattle calls the bell. The caster catches on the central joint. Leave the load and get the iron lever. In the loud route real wooden shelf panels come down as the trolley clears them.
+- **9–11** Carry the register from the south end to the gallery on seven. Fresh ink gives away a second copy. Trace it to the far stair and come back to five.
+- **11–13** Stop at the window seat, the bridge chain and the study window. A false pen scratches off beat unless its candle was snuffed. Listen without moving. Turn the last sheet over.
 
-**New** · The Archivist, a suppressed pistol with a two-second interval between quiet shots, and a bell relay sensitive to surface and pace. The bell only evaluates the mission's noise rule. Ordinary nearby sentries still hear the pistol's standard weapon noise. A bolt or knife stays quiet.
+**New** · The Archivist, a cold suppressor, a loaded cart and a bell sensitive to floor material and pace.
 
-**Optional and recoverable** · The gallery skips the public desk. The theatre stair bypasses the north wing on builds where the terrain still covers the lobby. A missed bell costs a fight. Nobody has to reload a stealth checkpoint. Firing among the shelves can draw one last party.
+**Recovery** · A missed clapper changes the approach. Getting shot or leaving the trolley does not undo the distance pushed. The emergency stairs remain open.
 
-**Remember** · A second hand is copying the same list on the other side. **Quiet** · The gap between the chair scraping and the first cough.
+**Remember** · Men who came to fight turn their backs to pass books away from sparks. **Quiet** · The pause after the chair moves and before the cough.
 
-**Fit** · Landings, carrels and aisles use the Alkek hero marks. The audio module needs to resolve the mission events against `soundSources`. The ordinary objective marker briefly echoes a sound after two missed phrases. Candle, bell and folio art still need binding.
+**Fit** · Uses the real stair landings and stacked floors. The sound sources and prop events are named in the staging sheet. Brief marker pulses back up the sound after two missed phrases.

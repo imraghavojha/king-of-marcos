@@ -12,3 +12,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Canopy 3 | 2318.005 | -27.81 | -294.594 |
 | Dining or sales floor | 2329.866 | -27.666 | -299.939 |
 | Till | 2330.765 | -27.666 | -302.621 |
+| Order here | 2337.76 | -27.752 | -319.785 |
+| Bins | 2330.421 | -27.752 | -322.321 |

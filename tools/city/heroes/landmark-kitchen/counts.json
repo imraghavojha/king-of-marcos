@@ -1,0 +1,15 @@
+{
+ "key": "kitchen",
+ "group": "town",
+ "slug": "landmark-kitchen",
+ "panels": 30,
+ "triangles": {
+  "near": 1979,
+  "glass": 4,
+  "inside": 0,
+  "far": 34
+ },
+ "raw": 146164,
+ "gzip": 34441,
+ "notes": []
+}

@@ -205,9 +205,10 @@ export class Post {
   }
   private history(at: Node): Node { return this.oldNode.sample(at).level(0).rgb; }
 
-  setGrade(grade: Grade, saturation: number, stops: number): void {
+  setGrade(grade: Grade, saturation: number, stops: number, balance?: THREE.Vector3): void {
     const look = this.look, gain = 2 ** (grade.stops + stops);
     look.gain.value.set(1 + grade.warmth * 0.16, 1 + grade.tint * 0.08, 1 - grade.warmth * 0.18).multiplyScalar(gain);
+    if (balance) look.gain.value.multiply(balance);
     look.contrast.value = grade.contrast; look.saturation.value = grade.saturation * saturation;
     look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
@@ -261,12 +262,13 @@ export class Post {
 
 /** AgX: bright colours fade to white the way film does instead of clipping to a primary. Returns display values. */
 const filmic = (light: Node, contrast: Node, saturation: Node): Node => {
-  const toWide = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
-  const toScreen = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  // Columns. Nine plain numbers would be read as rows.
+  const toWide = mat3(vec3(0.842479062253094, 0.0423282422610123, 0.0423756549057051), vec3(0.0784335999999992, 0.878468636469772, 0.0784336), vec3(0.0792237451477643, 0.0791661274605434, 0.879142973793104));
+  const toScreen = mat3(vec3(1.19687900512017, -0.0528968517574562, -0.0529716355144438), vec3(-0.0980208811401368, 1.15190312990417, -0.0980434501171241), vec3(-0.0990297440797205, -0.0989611768448433, 1.15107367264116));
   const x = toWide.mul(light.max(1e-9)).max(1e-10).log2().add(12.47393).div(16.5).clamp().toConst();
   const x2 = x.mul(x).toConst(), x4 = x2.mul(x2).toConst();
   const curve = x4.mul(x2).mul(15.5).sub(x4.mul(x).mul(40.14)).add(x4.mul(31.96)).sub(x2.mul(x).mul(6.868)).add(x2.mul(0.4298)).add(x.mul(0.1191)).sub(0.00232).max(0).toConst();
-  const punch = curve.pow(contrast.mul(1.16)).toConst();
-  const colored = mix(vec3(luma(punch)), punch, saturation.mul(1.2));
+  const punch = curve.pow(contrast.mul(1.12)).toConst();
+  const colored = mix(vec3(luma(punch)), punch, saturation.mul(1.12));
   return toScreen.mul(colored).clamp();
 };

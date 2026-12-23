@@ -1,0 +1,61 @@
+# Mission staging review
+
+This is a partial implementation. No mission has every direction from SIGNALS performed and verified. All fifteen have client score files. The current game scripts cover 01–07 and 11–15. The other three have placement data and can be rehearsed with explicit test phases. None of the scores starts a scene because someone walked past a location.
+
+## Review pictures
+
+Pictures are local under [refs/shots/stage](../../refs/shots/stage). They are not distribution assets. The screenshots used the shared muted Chrome harness, WebGPU Low, 1088 × 612, the ordinary chase camera and several pictures per load. The regular stills place a local review snapshot at the author's marks and do not represent playthroughs. The two Dine In runs with **play** and **company** in their filenames drove the solo worker with ordinary inputs. The latter also had the army renderer loaded. The other review cameras omit the combatants to inspect the props. Weather comes from the mission, except the rehearsals, which use the design brief's light and weather. No live network session or actual M2 Air was tested.
+
+| Mission | Pictures and what reads | Remaining problems |
+|---|---|---|
+| 01 Quiet Hours | [Ladder](../../refs/shots/stage/01-ladder.png), [residents](../../refs/shots/stage/01-crossing.png). A door and jamb, hooked ladders, vault, belt, parked cars, pool gate, litter and evacuation. | The provisional shell can collapse out from under the apartment door. Recheck stairs and the clubhouse against the final residential hero. The litter's route and characters' grips are approximate. |
+| 02 Toll Road | [Tow](../../refs/shots/stage/02-tow.png), [ambulance](../../refs/shots/stage/02-van.png). Van, retaining pin, cable, stranded car, battery, mechanic, cart and chain. | The van is simplified. Driver window business, wipers, traffic and the ram’s moving axle need the vehicle team. The shot pin follows the authored aim point. |
+| 03 Dine In | [Supper with army](../../refs/shots/stage/03-company-table.png), [seated rehearsal](../../refs/shots/stage/03-play-table.png), [chain](../../refs/shots/stage/03-chain.png). Cart, tray, shoe, ledger, food and the two hand or shot traps. | The live army draws the Quartermaster standing until its owner connects the handoff below. The building also contains a static book and food. Some hands miss their targets. The actor rehearsal uses simplified materials. Steam, flour, all guard business and a local pylon power switch are incomplete. |
+| 04 New Year | [Breaker](../../refs/shots/stage/04-breaker.png), [herald](../../refs/shots/stage/04-terms.png), [fuse](../../refs/shots/stage/04-fuse.png). Relay, sequential illumination, flag, lists, wire, firing box, scoreboard and bursts. | The six authored bank names use venue array order. Their lenses settle together when the full-field controller takes over. The rider, witnesses and grooms rely on army poses. No per-pass lance choreography. |
+| 05 Still Water | [Landing](../../refs/shots/stage/05-pier.png), [well](../../refs/shots/stage/05-spring.png). The vehicle owner's moving boat and controls, sky in the well, lamps, line, net, wake and chain. | The real lake reference has a covered boat. The camera sees through its canopy only on a local downward look. Diver hands and passing shadows are shorthand. The survey lamp has its own fixed lens behind the removable hood. The seam on the lake bed belongs to the district companion. |
+| 06 Home Court | [Pen](../../refs/shots/stage/06-pen.png), [buzzer](../../refs/shots/stage/06-buzzer.png). The four catches sit on the real gate panels, with the people inside. The simulation breaks the gates, seats and scoreboard. | Prisoners are hard to see behind the slats. Roll call, full defence preparations and the release still need more acting. |
+| 07 High Water | [Pin](../../refs/shots/stage/07-crib.png), [rescue](../../refs/shots/stage/07-rescue.png). Active crib pins, tubes, recovery line and a helper. | The actual release follows the authoritative terrain flood. The review poses do not reproduce the whole surge. Wildlife and the percussion cue are incomplete. |
+| 08 Command Performance | [Terms](../../refs/shots/stage/08-terms.png), [play](../../refs/shots/stage/08-play.png). The theatre companion runs the turntable and spots. | Rehearsal only. The stand-ins enter from the traps. Script timing, scenery strikes and boss handover need actual phases. |
+| 09 Top Down | [Roof](../../refs/shots/stage/09-roof.png). The Kellam companion accepts real panel damage and restored masks. | Rehearsal only. The small latch is difficult to see. No live collapse sequence was available. |
+| 10 Epiphany | [Trial](../../refs/shots/stage/10-trial.png). The reading, witness and flight are keyed to proposed phases. | Rehearsal only. The square is still a generic shell in the capture. No public crowd reaction yet. |
+| 11 Last Mile | [Fuel](../../refs/shots/stage/11-fuel.png), [cold box](../../refs/shots/stage/11-cooler.png). The people and supplies follow the campaign rewards. | Windows, seating, damaged radiator, rider and vehicle transitions need more bindings. |
+| 12 Quiet Floor | [Trolley](../../refs/shots/stage/12-cart.png), [register](../../refs/shots/stage/12-folio.png). Real Alkek controller, candles, rope, chain, moving trolley and pages. | The copyists are part of the library set. No individual writing or handover animation for them. |
+| 13 Bus Loop | [Bay](../../refs/shots/stage/13-bay.png), [ballroom](../../refs/shots/stage/13-chairs.png). People, wheelchair, chairs, bus loop fixtures, winch, sprinkler and wheel stop. | The ordinary grid left the ballroom nearly black at the daytime exposure. The door-release objective uses work lamps with the bus-loop mains off, then restores power. Queue turns use the simulation's representative people. There are [six seated extras](../../refs/shots/stage/13-aisle.png) by the last boarding phase. The full line, lift, umbrellas and water are incomplete. |
+| 14 Office Hours | [Sheet](../../refs/shots/stage/14-sheet.png), [bare poles](../../refs/shots/stage/14-flags.png). Range knots, powder, cloth and colours. | Catapult hardware and the marching files depend on other renderers. The sheet capture predates its carrier pass. |
+| 15 First Day of Class | [Unridden horse](../../refs/shots/stage/15-horse.png), [papers](../../refs/shots/stage/15-rack.png), [before](../../refs/shots/stage/15-seat.png) and [after](../../refs/shots/stage/15-class.png) in 201. | The riderless horse uses a procedural gait. The king's actual exit belongs to the sim. The entire hillside procession and individual hand contacts are unfinished. The room's permanent furniture does not always line up with the new chairs. |
+
+## Integration requests
+
+* **Mission and network** — replicate the current objective start tick and durable cue state, including the bank index, countdown start, optional sign blackout, alarm and missed-door branch. A position does not tell whether a player has already heard or acted on a cue. An inactive prop can mean disabled, consumed or not enabled yet. Current snapshots restore visible outcomes where they contain the necessary information. A late join cannot reproduce the age of an unreplicated one-shot.
+* **Army** — in the normal and fallback crowd draw loops, when choosing a visible soldier, call `yieldStageRole(ctx, i)` from [blocking.ts](../../src/client/stage/blocking.ts). Skip that draw if true. The client then uses the seated Quartermaster with the actual army head and kit. The function is guarded by mission, loaded wardrobe, speaker and phase. No combat actor moves in the simulation.
+* **Buildings and host** — apply the same named sets on the host and in prediction on mission load and reset. Currently the public hide operation can also zero live collider HP. The stage therefore only hides released sets that are absent or already removed from local collision. A revisited loaded area can still have intact temporary panels. Independently switchable restaurant book, chain and pylon would avoid the remaining overlap. A canopy switch on the local glass boat would replace the temporary draw substitution.
+* **Mission 08** — proposed phase names are `terms` and `play` with lectern, house and trapWest/East marks. Use `fly/` shot or pull props and send panel events on actual trap and scenery release. **09** needs the real exits and collapse timings. **10** needs `trial` and `release` plus a speaker and a prisoner ID if the scripted witness is a sim person. These are requests, not claims that the missions already emit them.
+* **Audio and face animation** — consume [onStageLine](../../src/client/stage/lines.ts) as described in the [runtime guide](../../src/client/stage/README.md). The estimate lasts until the receiver supplies its own clip duration. No voice audio has been generated or played.
+
+## Measurements
+
+Two 100-frame WebGPU runs per configuration on the shared M1 Max, the stationary opening of Dine In with render, terrain and buildings. The comparison removes only stage. These are whole-scene GPU medians. The main-thread stage measurements are the harness's direct module timings. Measurements include a cook and cart near the start and do not bound every controller or crowd scene.
+
+| Tier and run | GPU on / off, ms | Main on / off, ms | Stage median / p95, ms |
+|---|---:|---:|---:|
+| Low 1 | 6.30 / 5.60 | 4.46 / 3.66 | 0.04 / 0.07 |
+| Low 2 | 5.94 / 5.84 | 4.50 / 4.29 | 0.04 / 0.07 |
+| High 1 | 8.48 / 9.81 | 5.20 / 5.98 | 0.04 / 0.06 |
+| High 2 | 8.62 / 9.15 | 6.04 / 5.64 | 0.04 / 0.07 |
+
+Stage added three draws and 11,067 triangles here. The 0.4 ms main-thread target held. The Low GPU differences were +0.70 and +0.10 ms, while both High differences were negative. That spread cannot verify a 0.5 ms GPU limit. Both Low scene medians exceeded the 5 ms whole-frame proxy. The [first](../../refs/shots/stage/bench-on/report.json) and [repeat](../../refs/shots/stage/final-on/report.json) measurements have [matching](../../refs/shots/stage/bench-off/report.json) [controls](../../refs/shots/stage/final-off/report.json). These are development measurements during parallel city work.
+
+## Checks and sources
+
+A final [repository check](../../refs/shots/stage/verification.log) passed 192 tests. The focused suite passed 35 tests, including rewind checks for 527 distinct mission and signal pairs across twelve authored missions. See [the test suite](stage.test.ts) and [reproduction commands](../../src/client/stage/README.md). The tests compare a fresh start and a dirty reset at every authored objective and named phase, clear each documented or declared signal on rewind, check read-only snapshots, validate geometry, exercise the real save and restore code at supper, and check cancellation of spoken lines. Rewind coverage does not establish that every listed direction has matching animation. The mission review harness is [shots.mjs](shots.mjs). For the separate ordinary-input capture run the following from the project root.
+
+```sh
+node tools/bench/shot.mjs --query 'play&mission=03-dine-in&only=render,terrain,buildings,characters,stage&linger=840&look=throne&tier=low&seed=1' --size 1088x612 --eval tests/missions/opening-eye.js --shots tests/stage/production.json
+```
+
+| Source | Licence and changes |
+|---|---|
+| MakeHuman base mesh, targets, game rig, skin and system assets through the existing MPFB and army pipeline | CC0 as identified by the [shared skeleton documentation](../../tools/characters/army/SKELETON.md). Repacked the project's low-detail parts, sampled skin colours, kept the talk morph and baked new local IK poses. No photos used. |
+| Project army kit, shared vehicle meshes, building companions and venue marks | Existing project assets. See [army pack](../../tools/characters/army/PACK.md) and [vehicle documentation](../../src/client/vehicles/README.md). No additional third-party models. |
+| Props, item geometry, clouds, riderless horse, blocking and motion keys | Original procedural work for this repository. Uses existing Three.js and meshoptimizer dependencies, MIT. |
+| Spring Lake and campus photographs in refs/places | Visual reference only. No rights assumed, no source photographs embedded. |

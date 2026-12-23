@@ -1,0 +1,15 @@
+{
+ "key": "falls",
+ "group": "west",
+ "slug": "landmark-falls",
+ "panels": 270,
+ "triangles": {
+  "near": 24323,
+  "glass": 8,
+  "inside": 0,
+  "far": 259
+ },
+ "raw": 1814588,
+ "gzip": 370018,
+ "notes": []
+}

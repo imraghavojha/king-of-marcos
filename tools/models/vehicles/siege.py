@@ -269,4 +269,4 @@ if __name__ == '__main__':
         try: m = dict(wagon=wagon, cart=cart, ram=ram, siegeTower=tower, mantlet=mantlet, trebuchet=trebuchet, ballista=ballista)[n]()
         except Exception:
             import traceback; print('FAILED', n); traceback.print_exc(); continue
-        m.bake(rays=6 if fast else 28); m.write(f'{root}/assets/built/vehicles/raw')
+        m.bake(rays=6 if fast else 28); m.write(f'{root}/data/raw/vehicles/mesh')

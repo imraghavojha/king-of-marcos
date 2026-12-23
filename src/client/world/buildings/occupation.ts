@@ -102,7 +102,7 @@ export function dress(sink: MeshSink, f: Frame, p: Panel, id: number, style: Ope
     const door = style.endsWith('Door'), glazed = p.opening && style !== 'none' && !door;
     if (glazed && roll < [0, 0.1, 0.38, 0.72][d.level] * (p.storey === 0 ? 1.2 : 0.6)) boards(sink, f, p.opening!, -p.half[2], r, d.level === 3);
     if (door && p.opening && front && d.level === 3 && roll < 0.45) boards(sink, f, p.opening, -p.half[2], r, false);
-    if (front && d.level >= 2 && !door && house < (d.level === 3 ? 0.5 : 0.3) && roll > 0.72 && p.half[1] > 1.1) {
+    if (front && d.level >= 2 && !door && house < (d.level === 3 ? 0.75 : 0.4) && roll > 0.6 && p.half[1] > 1.1) {
       const side = p.opening ? (p.half[0] - (p.opening[2] - p.opening[0]) / 2 > 0.7 ? -(p.half[0] - 0.42) : 0) : 0;
       banner(sink, f, side, p.half[1] - 0.2, -p.half[2] - 0.02, side ? 0.72 : Math.min(1.3, p.half[0] * 1.3), p.half[1] * 1.55, d.contingent, r);
     }

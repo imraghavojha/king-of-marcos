@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu';
 import { materialColor, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
-import type { Vec3 } from '../../shared/types.ts';
+import type { Vec3, Hit } from '../../shared/types.ts';
 import { lighting } from './lighting.ts';
+import type { DecalOptions } from '../render/api.ts';
 import atlasUrl from './fx.png';
 
 export class Random {
@@ -67,6 +68,7 @@ class Batch {
 class Puff {
   age = 0; life = 0; tile = 0; size = 0; growth = 0; opacity = 0; spin = 0; angle = 0;
   wind = 0; gravity = 0; drag = 0; stretch = 0; glow = 0; flat = false;
+  censer=-1;
   anchored=false;
   source=new T.Vector3();
   pos = new T.Vector3();
@@ -77,23 +79,15 @@ class Puff {
 export class Particles {
   private readonly pool: Puff[];
   private readonly api;
-  private readonly decal:{kind:'bullet'|'blood'|'scorch';position:Vec3;normal:Vec3;size:number;seed:number;amount:number}={
-    kind:'bullet',position:[0,0,0],normal:[0,1,0],size:1,seed:0,amount:1,
-  };
+  private readonly decal:DecalOptions={kind:'bullet',position:[0,0,0],normal:[0,1,0],size:1,seed:0,amount:1};
   private next = 0;
   private readonly smoke: Batch;
   private readonly hot: Batch;
   private readonly heat: Batch | null;
-  private readonly marks: Batch;
   private readonly right = new T.Vector3();
   private readonly up = new T.Vector3();
   private readonly u = new T.Vector3();
   private readonly v = new T.Vector3();
-  private readonly axis = new T.Vector3();
-  private readonly tint = new T.Color();
-  private markCount = 0;
-  private markIndex = 0;
-  private readonly maxMarks: number;
   readonly random = new Random();
   readonly atlas = new T.TextureLoader().load(atlasUrl);
 
@@ -103,17 +97,22 @@ export class Particles {
     const options = { map:this.atlas, vertexColors:true, transparent:true, depthWrite:false };
     const api=this.api=lighting(ctx);
     const smoke=new T.MeshBasicNodeMaterial(options);
+    // MeshBasicNodeMaterial defaults to lights=true. The scene pass would apply
+    // exposure a second time to particleLight and to display-referred sparks.
+    smoke.lights=false;
     if (api) {
       smoke.colorNode=materialColor.mul(vec4(api.particleLight(vec3(1),{thickness:.61}),1));
       smoke.opacityNode=api.softEdge(.37);
     }
     this.smoke = new Batch(ctx.scene,n,smoke,20);
-    this.hot = new Batch(ctx.scene,n,new T.MeshBasicMaterial({...options, blending:T.AdditiveBlending, fog:false}),30);
-    this.maxMarks = n;
-    this.marks = new Batch(ctx.scene,n,new T.MeshBasicMaterial({...options, polygonOffset:true,polygonOffsetFactor:-2}),19);
+    const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
+    hot.lights=false;
+    if(api)hot.opacityNode=api.softEdge(.095);
+    this.hot=new Batch(ctx.scene,n,hot,30);
     this.heat = null;
     if (ctx.tier === 'high') {
       const mat = new T.MeshBasicNodeMaterial({transparent:true, depthWrite:false, vertexColors:true});
+      mat.lights=false;
       const wobble = sin(uv().y.mul(49).add(time.mul(28))).mul(.0015);
       const st=screenUV.add(vec2(wobble,0));
       mat.colorNode = api ? api.nits(api.sceneColor(st),1) : viewportSharedTexture(st).rgb;
@@ -138,27 +137,27 @@ export class Particles {
     p.wind=tile<4 ? .68 : 0;
     p.spin=tile<4 ? this.random.signed()*.37 : 0;
     p.angle=tile===4 || tile===5 ? this.random.signed()*.24 : this.random.next()*6.283;
-    p.flat=p.anchored=false;
+    p.flat=p.anchored=false;p.censer=-1;
     return p;
   }
 
-  mark(pos: Vec3, normal: Vec3, tile: number, color: number, radius: number, alpha=.9) {
-    if (this.api) {
-      const d=this.decal;
-      d.kind=tile===12?'blood':tile===13?'scorch':'bullet';
-      d.position=pos;d.normal=normal;d.size=radius*2;d.seed=this.random.seed;d.amount=alpha;
-      this.api.render.decals.add(d);
-      return;
-    }
-    const n = this.axis.fromArray(normal).normalize();
-    const u = this.u.set(0,Math.abs(n.y)<.95?1:0,Math.abs(n.y)<.95?0:1).cross(n).normalize()
-      .applyAxisAngle(n,this.random.next()*6.283).multiplyScalar(radius);
-    const v = this.v.crossVectors(n,u);
-    this.marks.cursor=this.markIndex;
-    this.marks.quad(tile,pos[0]+n.x*.006,pos[1]+n.y*.006,pos[2]+n.z*.006,u,v,this.tint.setHex(color),1,alpha);
-    this.markIndex=(this.markIndex+1)%this.maxMarks;
-    this.marks.cursor=this.markCount=Math.min(this.markCount+1,this.maxMarks);
-    this.marks.flush();
+  mark(pos:Vec3,normal:Vec3,tile:number,_tint:number,radius:number,alpha=.9,hit?:Hit|null) {
+    if(!this.api)return;
+    const d=this.decal;
+    d.kind=tile===12?'blood':tile===13?'scorch':tile===15?'mud':'bullet';
+    d.position=pos;d.normal=normal;d.size=radius*2;d.seed=this.random.seed;d.amount=alpha;
+    d.owner=hit && hit.building>=0 ? hit.building*65536+hit.panel : undefined;
+    this.api.render.decals.add(d);
+  }
+
+  disperse(id:number) {
+    for(const p of this.pool)if(p.censer===id && p.life>p.age)p.age=Math.max(p.age,p.life-.25);
+  }
+
+  reset() {
+    this.next=0;
+    for(const p of this.pool)p.life=p.age=0;
+    this.smoke.flush();this.hot.flush();this.heat?.flush();
   }
 
   update(dt: number, ctx: ClientContext) {

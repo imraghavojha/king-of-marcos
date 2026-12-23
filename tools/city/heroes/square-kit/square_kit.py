@@ -6,12 +6,13 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parents[1] / "buildings"), str(HERE)]
-import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
-from hero_kit import Hero  # noqa: E402
+sys.path.insert(0, str(HERE))
+import glb  # noqa: E402
 import survey  # noqa: E402
+from vec import Matrix, Vector, area2, bridge, triangulate  # noqa: E402
 
+ROOT = HERE.parents[3]
+LAYERS = {layer["name"] for layer in json.loads((ROOT / "src/client/world/buildings/palette.json").read_text())["layers"]}
 FONTS = {"slab": "AlfaSlabOne-Regular", "west": "Rye-Regular", "serif": "OldStandard-Bold", "sans": "BebasNeue-Regular",
          "script": "Lobster-Regular", "fat": "AbrilFatface-Regular"}
 TAU = math.tau
@@ -106,10 +107,31 @@ class M:
         return self
 
 
-class Square(Hero):
+class Obj:
+    """A named node: a mesh in its own space, a place, custom properties and what it hangs on."""
+    __slots__ = ("name", "mesh", "parent", "location", "rotation_euler", "props", "_world")
+
+    def __init__(self, name, mesh, parent):
+        self.name, self.mesh, self.parent, self.location, self.rotation_euler, self.props = name, mesh, parent, (0, 0, 0), (0, 0, 0), {}
+
+    def __getitem__(self, k):
+        return self.props[k]
+
+    def __setitem__(self, k, v):
+        self.props[k] = v
+
+    def world(self):
+        return Matrix.LocRot(self.location, self.rotation_euler)
+
+
+class Square:
     def __init__(self, folder):
-        super().__init__(folder)
-        self.lights, self.places, self.fonts, self.n, self.power = [], [], {}, 0, "shops"
+        self.folder = Path(folder).resolve()
+        self.info = json.loads((self.folder / "hero.json").read_text())
+        self.footprints = [[tuple(p) for p in ring] for ring in self.info["footprints"]]
+        self.objects = {}
+        self.lights, self.bulbs, self.places, self.routes = [], [], [], []
+        self.fonts, self.glyphs, self.n, self.power, self.flats, self.set = {}, {}, 0, "shops", [], None
         self.oy = self.info["origin"][1]
 
     # ---- basics
@@ -129,27 +151,23 @@ class Square(Hero):
 
     def add(self, m, name, parent=None, loc=None, rot=None, **props):
         """Turns a builder into an object. With a parent the points are block coordinates; without one it is a panel."""
-        mesh = bpy.data.meshes.new(name)
-        slots = list(dict.fromkeys(m.m))
-        mesh.from_pydata(m.v, [], m.f)
-        for s in slots:
-            mesh.materials.append(self.material(s))
-        index = {s: i for i, s in enumerate(slots)}
-        mesh.polygons.foreach_set("material_index", [index[s] for s in m.m])
-        mesh.polygons.foreach_set("use_smooth", m.s)
-        mesh.update()
-        obj = self._object(self.uid(name) if parent else name, mesh, parent)
-        if parent:
-            obj.matrix_parent_inverse = self.matrix(parent).inverted()
-        else:
+        for spec in set(m.m):
+            layer = spec.split("#")[0].split("@")[0]
+            if layer != "glass" and layer not in LAYERS:
+                raise ValueError(f"{layer} is not in palette.json")
+        name = self.uid(name) if parent or name in self.objects else name
+        obj = self.objects[name] = Obj(name, m, parent)
+        if not parent:
             obj.location, obj.rotation_euler = loc, rot or (0, 0, 0)
+        if self.set and not parent:
+            props.setdefault("set", self.set)
         for key, value in props.items():
             obj[key] = value
         return obj
 
     @staticmethod
     def matrix(obj):
-        return Matrix.LocRotScale(obj.location, obj.rotation_euler, None)
+        return obj.world()
 
     def light(self, x, y, z, color="#ffb46b", candela=120, radius=7, circuit=None, owner=None, **more):
         c = int(color[1:], 16)
@@ -157,7 +175,7 @@ class Square(Hero):
                             "circuit": circuit or self.power, "panel": owner.name if owner else None, **more})
 
     # ---- panels
-    def wall(self, name, a, b, z0, z1, build, outside, inside="plaster#d9d0bd", thickness=0.32, storey=0, opening=None, kind="wall", reveal=None, **props):
+    def wall(self, name, a, b, z0, z1, build, outside, inside="drywall#d9d0bd", thickness=0.32, storey=0, opening=None, kind="wall", reveal=None, **props):
         """Like hero_kit's wall with fewer triangles. A finish can be a list of (up to z, material) bands."""
         length, h, t = math.hypot(b[0] - a[0], b[1] - a[1]), (z1 - z0) / 2, thickness / 2
         w, mid = length / 2, (z0 + z1) / 2
@@ -217,11 +235,20 @@ class Square(Hero):
         obj.location, obj.rotation_euler = at.to_translation(), wall.rotation_euler
         return obj
 
-    def floor(self, name, x0, y0, x1, y1, z, build, top, under="plaster#cfc8b8", thickness=0.25, storey=0, kind="floor", edge=None, **props):
+    def floor(self, name, x0, y0, x1, y1, z, build, top, under="drywall#dcd6c8", thickness=0.25, storey=0, kind="floor", edge=None, **props):
         m, w, d, t = M(), (x1 - x0) / 2, (y1 - y0) / 2, thickness / 2
         m.poly([(-w, -d, t), (w, -d, t), (w, d, t), (-w, d, t)], top).poly([(-w, d, -t), (w, d, -t), (w, -d, -t), (-w, -d, -t)], under)
         m.box((-w, -d, -t), (w, d, t), edge or under, "zZ")
-        return self.add(m, name, loc=((x0 + x1) / 2, (y0 + y1) / 2, z - t), panel=kind, build=build, storey=storey, size=[2 * w, 2 * d, thickness], **props)
+        return self.flat_at(x0, y0, x1, y1, z, self.add(m, name, loc=((x0 + x1) / 2, (y0 + y1) / 2, z - t), panel=kind, build=build, storey=storey, size=[2 * w, 2 * d, thickness], **props))
+
+    def flat_at(self, x0, y0, x1, y1, z, obj):
+        self.flats.append((x0, y0, x1, y1, z, obj))
+        return obj
+
+    def under(self, x, y, z):
+        """The floor panel somebody standing at x, y, z stands on."""
+        best = min(self.flats, key=lambda f: (max(f[0] - x, x - f[2], 0) + max(f[1] - y, y - f[3], 0)) * 3 + abs(f[4] - z) * 2)
+        return best[5]
 
     def floors(self, name, x0, y0, x1, y1, z, build, top, holes=(), step=(3.6, 4.2), min=0.05, **props):
         """Tiles a rectangle with panels and leaves the holes out. Returns the panels."""
@@ -320,33 +347,238 @@ class Square(Hero):
     # ---- lettering
     def text(self, m, words, x, y, z, height, mat, font="sans", face=0.0, extrude=0.0, width=None, res=2):
         """Capital letters `height` tall, centred on x, z and facing +y (turned by `face`). Condensed to fit `width`."""
-        if font not in self.fonts:
-            self.fonts[font] = bpy.data.fonts.load(str(HERE.parent / "square-fonts" / f"{FONTS[font]}.ttf"))
-        curve = bpy.data.curves.new("text", "FONT")
-        curve.body, curve.font, curve.resolution_u, curve.extrude, curve.align_x = words, self.fonts[font], res, extrude, "CENTER"
-        obj = bpy.data.objects.new("text", curve)
-        bpy.context.scene.collection.objects.link(obj)
-        bpy.context.view_layer.update()
-        made = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-        pts = [v.co.copy() for v in made.vertices]
+        key = (words, font, res, extrude)
+        if key not in self.glyphs:
+            self.glyphs[key] = self.shape(words, font, res, extrude)
+        pts, polys = self.glyphs[key]
         if pts:
             ys, xs = [p.y for p in pts], [p.x for p in pts]
             k = height / max(1e-6, max(ys) - min(ys))
             kx = min(k, width / max(1e-6, max(xs) - min(xs))) if width else k
             cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
             place = Matrix.Translation((x, y, z)) @ Matrix.Rotation(face, 4, "Z")
-            for p in made.polygons:
-                if not extrude and p.normal.z < 0.5:
+            for ids, up in polys:
+                if up < (-0.5 if extrude else 0.5):
                     continue
-                if extrude and p.normal.z < -0.5:
-                    continue
-                q = [place @ Vector((-(pts[i].x - cx) * kx, pts[i].z * 1.0 + extrude, (pts[i].y - cy) * k)) for i in p.vertices]
-                m.poly(q, mat)
-        bpy.data.objects.remove(obj)
-        bpy.data.curves.remove(curve)
+                m.poly([place @ Vector((-(pts[i].x - cx) * kx, pts[i].z + extrude, (pts[i].y - cy) * k)) for i in ids], mat)
         return m
 
+    def shape(self, words, font, res, extrude):
+        from fontTools.pens.recordingPen import DecomposingRecordingPen
+        from fontTools.ttLib import TTFont
+        if font not in self.fonts:
+            f = TTFont(str(HERE.parent / "square-fonts" / f"{FONTS[font]}.ttf")); self.fonts[font] = (f, f.getGlyphSet(), f.getBestCmap())
+        f, glyphs, cmap = self.fonts[font]
+        pts, polys, x, k = [], [], 0.0, 1 / f["head"].unitsPerEm
+        for ch in words:
+            name = cmap.get(ord(ch), ".notdef"); pen = DecomposingRecordingPen(glyphs); glyphs[name].draw(pen)
+            loops, now = [], []
+            for op, a in pen.value:
+                if op == "moveTo":
+                    now = [a[0]]
+                elif op == "lineTo":
+                    now.append(a[0])
+                elif op == "qCurveTo":
+                    ctrl = list(a[:-1]); end = a[-1]
+                    for i, c in enumerate(ctrl):
+                        e = end if i == len(ctrl) - 1 else ((c[0] + ctrl[i + 1][0]) / 2, (c[1] + ctrl[i + 1][1]) / 2); s0 = now[-1]
+                        for j in range(1, res + 1):
+                            t = j / res; now.append(tuple((1 - t) ** 2 * s0[q] + 2 * t * (1 - t) * c[q] + t * t * e[q] for q in (0, 1)))
+                elif op == "curveTo":
+                    s0 = now[-1]
+                    for j in range(1, res + 2):
+                        t = j / (res + 1); now.append(tuple((1 - t) ** 3 * s0[q] + 3 * t * (1 - t) ** 2 * a[0][q] + 3 * t * t * (1 - t) * a[1][q] + t ** 3 * a[2][q] for q in (0, 1)))
+                elif op in ("closePath", "endPath"):
+                    ring = [p for p, q in zip(now, now[1:] + now[:1]) if abs(p[0] - q[0]) + abs(p[1] - q[1]) > 1]
+                    if len(ring) > 2:
+                        loops.append([(x + p[0] * k, p[1] * k) for p in ring])
+            if loops:
+                big = max(loops, key=lambda l: abs(area2(l))); sign = area2(big) > 0
+                outer = [l if area2(l) > 0 else l[::-1] for l in loops if (area2(l) > 0) == sign]
+                holes = [l if area2(l) < 0 else l[::-1] for l in loops if (area2(l) > 0) != sign]
+
+                def within(p, ring):
+                    odd = False
+                    for a, b in zip(ring, ring[1:] + ring[:1]):
+                        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]):
+                            odd = not odd
+                    return odd
+                for o in outer:
+                    mine = [h for h in holes if within(h[0], o)]
+                    ring = bridge(o, mine) if mine else o
+                    base = len(pts); pts += [Vector((*p, extrude)) for p in ring]
+                    polys += [((base + a, base + b, base + c), 1) for a, b, c in triangulate(ring)]
+                    if extrude:
+                        for loop in [o, *mine]:
+                            for p, q in zip(loop, loop[1:] + loop[:1]):
+                                b = len(pts); pts += [Vector((*p, -extrude)), Vector((*q, -extrude)), Vector((*q, extrude)), Vector((*p, extrude))]; polys.append(((b, b + 1, b + 2, b + 3), 0))
+            x += f["hmtx"][name][0] * k
+        return pts, polys
+
+    # ---- long pieces
+    def run(self, name, a, b, z0, z1, build, outside, inside="drywall#d9d0bd", thickness=0.32, storey=0, holes=(), step=3.8, kind="wall", low=None, cuts=(), **props):
+        """A wall from a to b in panels, each with at most one hole. Holes are (t0, z0, t1, z1): metres along from a, block height.
+        `low` takes the bottom deeper than z0. Returns the panels; panel["hole"] is the hole's place in the list, or -1."""
+        length = math.hypot(b[0] - a[0], b[1] - a[1]); d = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+        order = sorted(range(len(holes)), key=lambda i: holes[i][0])
+        marks = [0.0]
+        for p, q in zip(order, order[1:]):
+            marks.append((holes[p][2] + holes[q][0]) / 2)
+        marks.append(length)
+        marks = sorted({*marks, *(c for c in cuts if 0.2 < c < length - 0.2)})
+        made, bottom = [], z0 if low is None else low
+        for s0, s1 in zip(marks, marks[1:]):
+            mine = [i for i in order if s0 - 1e-6 <= (holes[i][0] + holes[i][2]) / 2 <= s1 + 1e-6]
+            pieces = [(s0, s1, mine[0] if mine else -1)]
+            if mine and s1 - s0 > step * 1.35:      # leave long blank ends to panels of their own
+                h, pieces = holes[mine[0]], []
+                left, right = max(s0, h[0] - 0.7), min(s1, h[2] + 0.7)
+                left, right = s0 if left - s0 < 0.9 else left, s1 if s1 - right < 0.9 else right
+                if left > s0:
+                    pieces.append((s0, left, -1))
+                pieces.append((left, right, mine[0]))
+                if right < s1:
+                    pieces.append((right, s1, -1))
+            for p0, p1, hole in pieces:
+                n = 1 if hole >= 0 else max(1, math.ceil((p1 - p0) / step - 0.1))
+                for k in range(n):
+                    u, v = p0 + (p1 - p0) * k / n, p0 + (p1 - p0) * (k + 1) / n
+                    opening = None
+                    if hole >= 0:
+                        h, mid = holes[hole], (u + v) / 2
+                        opening = (h[0] - mid, h[1] - bottom, h[2] - mid, h[3] - bottom)
+                    obj = self.wall(f"{name}_{len(made)}", (a[0] + d[0] * u, a[1] + d[1] * u), (a[0] + d[0] * v, a[1] + d[1] * v), bottom, z1, build, outside, inside,
+                                    thickness, storey, opening, kind, **props)
+                    made.append((obj, hole, u, v))
+        return made
+
+    def sweep(self, parent, a, b, z, profile, mat, e0=0, e1=0, face=0.0, cap=True, **props):
+        """Pushes a profile of (out, up) points along the outside of a wall from a to b. e0, e1: 1 at an outer corner, -1 at an inner one."""
+        length = math.hypot(b[0] - a[0], b[1] - a[1]); d = Vector(((b[0] - a[0]) / length, (b[1] - a[1]) / length, 0)); n = Vector((-d.y, d.x, 0))
+        m = M()
+        A = [Vector((*a, z + up)) + n * (face + out) - d * out * e0 for out, up in profile]
+        B = [Vector((*b, z + up)) + n * (face + out) + d * out * e1 for out, up in profile]
+        for i in range(len(profile) - 1):
+            m.poly([B[i], A[i], A[i + 1], B[i + 1]], mat)
+        if cap:
+            for end, e, flip in ((A, e0, False), (B, e1, True)):
+                if not e:
+                    m.poly(end if flip else end[::-1], mat)
+        return self.add(m, "sweep", parent, **props) if parent else m
+
+    def slope(self, name, pts, build="trussTile", top="clayTile#b66247", under="planks#6b5a45", thickness=0.22, storey=3, kind="roof", mesh=None, **props):
+        """A flat convex polygon in space as one tilted panel. Points go counter-clockwise seen from above."""
+        P = [Vector(p) for p in pts]
+        n = (P[1] - P[0]).cross(P[2] - P[0]).normalized()
+        if n.z < 0:
+            P, n = P[::-1], -n
+        u = Vector((0, 0, 1)).cross(n)
+        u = u.normalized() if u.length > 1e-4 else Vector((1, 0, 0))
+        v = n.cross(u)
+        xs, ys = [p.dot(u) for p in P], [p.dot(v) for p in P]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        centre = u * cx + v * cy + n * (P[0].dot(n) - thickness / 2)
+        flat = [(x - cx, y - cy) for x, y in zip(xs, ys)]
+        t, m = thickness / 2, M()
+        if mesh is None:
+            m.poly([(x, y, t) for x, y in flat], top).poly([(x, y, -t) for x, y in flat[::-1]], under)
+            for (ax, ay), (bx, by) in zip(flat, flat[1:] + flat[:1]):
+                m.poly([(ax, ay, -t), (bx, by, -t), (bx, by, t), (ax, ay, t)], under)
+        rot = (math.atan2(v.z, n.z), 0, math.atan2(u.y, u.x))
+        if mesh is not None:
+            back = Matrix.LocRot(centre, rot).inverted()
+            m.v, m.f, m.m, m.s = [tuple(back @ Vector(p)) for p in mesh.v], mesh.f, mesh.m, mesh.s
+        return self.add(m, name, loc=centre, rot=rot, panel=kind, build=build, storey=storey, size=[max(xs) - min(xs), max(ys) - min(ys), thickness],
+                        outline=[c for p in flat for c in p], **props)
+
+    def leaf(self, wall, side=1, mat="planks#4d3524", glass=False, swing=1.35, width=None, inside=False, pair=False):
+        """Door leaves standing open in a wall's hole, so nothing blocks the way."""
+        x0, z0, x1, z1 = wall["opening"]
+        w = width or ((x1 - x0) / 2 if pair else x1 - x0) - 0.03
+        h = min(z1 - z0, 2.35) - 0.03
+        m = M()
+        base = self.matrix(wall)
+        for s in ((-1, 1) if pair else (side,)):
+            m.at = base @ Matrix.Translation(((x0 + 0.03) if s < 0 else (x1 - 0.03), -0.06, z0)) @ Matrix.Rotation(s * swing, 4, "Z")
+            q = (lambda lo, hi, mt: m.box((min(-s * lo[0], -s * hi[0]), lo[1], lo[2]), (max(-s * lo[0], -s * hi[0]), hi[1], hi[2]), mt))
+            if glass:
+                for lo, hi in (((0, -.022, 0), (.1, .022, h)), ((w - .1, -.022, 0), (w, .022, h)), ((.1, -.022, 0), (w - .1, .022, .24)), ((.1, -.022, h - .12), (w - .1, .022, h))):
+                    q(lo, hi, mat)
+                q((w - .09, .022, .95), (w - .05, .07, 1.25), "steel#8f8a80")
+            else:
+                q((0, -.022, 0), (w, .022, h), mat)
+                for lo, hi in (((.12, 0, .2), (w - .12, .034, .85)), ((.12, 0, 1.0), (w - .12, .034, h - .18))):
+                    q(lo, hi, mat)
+                q((w - .1, .03, .98), (w - .05, .09, 1.03), "steel#a08a55")
+        m.at = None
+        return self.add(m, "leaf", wall, **({"inside": 1} if inside else {}))
+
+    def casing(self, wall, mat="planks#5b3f29", w=0.12, d=0.03, both=True, inside=True, head=0.0):
+        """Trim round a wall's hole."""
+        x0, z0, x1, z1 = wall["opening"]; t = wall["size"][2] / 2
+        m = M(); m.at = self.matrix(wall)
+        for y0, y1 in ((-t - d, -t),) + (((t, t + d),) if both else ()):
+            for lo, hi in (((x0 - w, y0, z0), (x0, y1, z1 + w)), ((x1, y0, z0), (x1 + w, y1, z1 + w)), ((x0, y0, z1), (x1, y1, z1 + w))):
+                m.box(lo, hi, mat, "z")
+            if head:
+                m.box((x0 - w - .06, min(y0, y1) - .03, z1 + w), (x1 + w + .06, max(y0, y1) + .03, z1 + w + head), mat)
+        m.at = None
+        return self.add(m, "casing", wall, **({"inside": 1} if inside else {}))
+
+    def put(self, name, fn, x, y, z, /, turn=0.0, size=None, storey=None, build="studSiding", sort="partition", inside=True, **more):
+        """Furniture from furnish.py. With `size` (width, depth, height) it is a panel that stops bullets; without it hangs on the floor below."""
+        m = M()
+        m.at = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z")
+        fn(m, **more)
+        m.at = None
+        floor = self.under(x, y, z)
+        flag = {"inside": 1} if inside else {}
+        if not size:
+            return self.add(m, name, floor, **flag)
+        w, d, h = size
+        across = d > w                     # panels run along their longest side
+        rot = turn + (math.pi / 2 if across else 0)
+        mid = Vector((x, y, z + h / 2))
+        back = (Matrix.Translation(mid) @ Matrix.Rotation(rot, 4, "Z")).inverted()
+        m.v = [tuple(back @ Vector(p)) for p in m.v]
+        return self.add(m, self.uid(name), loc=mid, rot=(0, 0, rot), panel=sort, build=build, storey=floor["storey"] if storey is None else storey,
+                        size=[max(w, d), h, min(w, d)], **flag)
+
+    def stand(self, name, fn, x, y, /, turn=0.0, size=(0.4, 0.4, 1.0), build="woodPost", sort="partition", sink=0.0, **more):
+        """The same outdoors: stands on the terrain and carries its foot down far enough to count as grounded."""
+        z = self.ground(x, y) - sink
+        m = M()
+        m.at = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z")
+        fn(m, **more)
+        m.at = None
+        w, d, h = size
+        low = min(z - 0.1, 0.5)
+        rot = turn + (math.pi / 2 if d > w else 0)
+        mid = Vector((x, y, (low + z + h) / 2))
+        back = (Matrix.Translation(mid) @ Matrix.Rotation(rot, 4, "Z")).inverted()
+        m.v = [tuple(back @ Vector(p)) for p in m.v]
+        return self.add(m, self.uid(name), loc=mid, rot=(0, 0, rot), panel=sort, build=build, storey=0, size=[max(w, d), z + h - low, min(w, d)])
+
+    def lamp(self, x, y, z, shape="globe", color="#ffd9a6", candela=700, radius=8, size=0.13, circuit=None, owner=None, **more):
+        """A light and the glowing thing you see. square.mjs draws the shape so that it can go dark."""
+        self.light(x, y, z, color, candela, radius, circuit, owner, shape=shape, size=size, **more)
+
+    def string(self, a, b, sag=0.5, n=None, circuit="string"):
+        """Bulbs on a wire between two points. The wire is part of the light drawing too."""
+        A, B = Vector(a), Vector(b)
+        n = n or max(2, round((B - A).length / 0.45))
+        self.bulbs.append({"circuit": circuit, "points": [self.world(*(A.lerp(B, i / n) - Vector((0, 0, 4 * sag * (i / n) * (1 - i / n))))) for i in range(n + 1)]})
+
+    def far(self, m):
+        """A hand-made shape for the skyline."""
+        self.objects["far"] = Obj("far", m, None)
+
+    def route(self, name, *points):
+        self.routes.append({"name": name, "points": [self.world(*p) for p in points]})
+
     def save(self):
-        super().save()
-        (self.folder / "lights.json").write_text(json.dumps(self.lights, separators=(",", ":")).replace("},{", "},\n{") + "\n")
-        (self.folder / "places.json").write_text(json.dumps(self.places, indent=0) + "\n")
+        n = glb.write(self.folder / "model.glb", list(self.objects.values()))
+        print(f"{self.folder.name}: {len(self.objects)} objects, {n} triangles")
+        dense = lambda v: json.dumps(v, separators=(",", ":")).replace("},{", "},\n{")
+        (self.folder / "fixtures.json").write_text('{"lights":' + dense(self.lights) + ',\n"bulbs":' + dense(self.bulbs) + "}\n")
+        (self.folder / "places.json").write_text('{"places":' + dense(self.places) + ',\n"routes":' + dense(self.routes) + "}\n")

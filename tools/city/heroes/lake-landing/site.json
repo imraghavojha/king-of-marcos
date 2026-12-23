@@ -11,7 +11,7 @@
    "radius": 5,
    "flicker": 0.03,
    "grid": true,
-   "panel": 110
+   "panel": 111
   },
   {
    "position": [
@@ -24,7 +24,7 @@
    "radius": 5,
    "flicker": 0.03,
    "grid": true,
-   "panel": 112
+   "panel": 113
   },
   {
    "position": [
@@ -37,7 +37,7 @@
    "radius": 5,
    "flicker": 0.03,
    "grid": true,
-   "panel": 114
+   "panel": 115
   },
   {
    "position": [
@@ -50,7 +50,7 @@
    "radius": 5,
    "flicker": 0.03,
    "grid": true,
-   "panel": 116
+   "panel": 117
   },
   {
    "position": [
@@ -63,7 +63,7 @@
    "radius": 7,
    "flicker": 0.12,
    "grid": true,
-   "panel": 92
+   "panel": 93
   },
   {
    "position": [
@@ -76,7 +76,7 @@
    "radius": 7,
    "flicker": 0.12,
    "grid": true,
-   "panel": 93
+   "panel": 94
   },
   {
    "position": [
@@ -89,7 +89,7 @@
    "radius": 7,
    "flicker": 0.12,
    "grid": true,
-   "panel": 94
+   "panel": 95
   },
   {
    "position": [
@@ -102,7 +102,7 @@
    "radius": 7,
    "flicker": 0.12,
    "grid": true,
-   "panel": 95
+   "panel": 96
   },
   {
    "position": [
@@ -115,7 +115,7 @@
    "radius": 7,
    "flicker": 0.12,
    "grid": true,
-   "panel": 96
+   "panel": 97
   }
  ],
  "groups": {},
@@ -268,5 +268,7 @@
     -142.0
    ]
   ]
- ]
+ ],
+ "windows": [],
+ "actors": []
 }

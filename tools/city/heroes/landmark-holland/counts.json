@@ -1,0 +1,15 @@
+{
+ "key": "holland",
+ "group": "town",
+ "slug": "landmark-holland",
+ "panels": 18,
+ "triangles": {
+  "near": 5530,
+  "glass": 0,
+  "inside": 0,
+  "far": 16
+ },
+ "raw": 437140,
+ "gzip": 88253,
+ "notes": []
+}

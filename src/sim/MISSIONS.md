@@ -85,3 +85,22 @@ Spawn `{unit:'boss',boss:'champion',role:'mounted',at:'saddle'}`, then use `{bos
 Name mission ladders with id. Use `{ladder:'rail',state:'topple'}` or an array index. States are enable, disable and topple. A blast action also accepts kind and damage. Create people with `{person:'lee',kind:'student',at:'door',hideAt:'desk'}`. Kinds are neighbour, prisoner, student and wounded. Change behavior with `{person:'lee',mode:'follow'}`, hide, wait, carry or drop. Optional player is a player id. Carry requires proximity. Read a person with `ctx.person('lee')`. A follower with hideAt ducks for cover when guns go off.
 
 Soldier spawns accept `deck` (a tagged boat), `diver:true` and `submerged:true`. A diver group surfaces on `{divers:'watch',submerged:false}`.
+
+Use a flood action with a partial Flood object to change the shared river stage. The runtime publishes the complete stage and restores it with the checkpoint. Follow [the terrain owner's release sequence](../client/world/terrain/MISSION7.md). A moving front pushes actors in the collision pass. Actors on dry decks are exempt.
+
+The host sends a rangedWarning event at the start of a ranged attack, including shots behind a player or through cover. Play a directional cue immediately using the event position. The ticks field measures time remaining to release, not to impact. The simulation deliberately makes no audio calls.
+
+## Moving vehicles and mission structures
+
+Use `{throttle:'glass', enabled:false}` to kill the motor on a tagged vehicle. This leaves coasting, steering, and braking intact. Restore power with enabled true. The Still Water motor/dead and motor/start cues do this automatically. Use `{patrol:'watch',route:['skiff','patrol'],speed:1.5}` for a driverless route. An empty route stops the orders. A player at the helm takes priority. Speed is metres per second.
+
+`{turnBoss:'champion',toward:'line',charge:true}` orders the existing mounted actor to turn, then charge the mark. Without charge the actor only turns. The turn, the charge and patrol progress survive checkpoints.
+
+Mission.structures accepts compiled buildings with unique ids outside the city range. The host appends them once. For the predictor and renderer, import `appendStructures(buildings,mission)` and `missionStructures(mission)` from structures.ts. The former appends missing ids to the decoded tile list before World construction. The latter returns just the mission panels, including Office Hours' existing batteries.
+
+## Hooks
+
+* ctx.counters contains saved numeric mission memory. Set or delete keys here. The sim reserves the sim/ prefix.
+* ctx.vehicle(tag) returns the matching vehicle or undefined. ctx.prop(id) exposes the current prop. Move one with `{moveProp:'cart',at:position}` and set the objective marker independently with `{target:position}`. Use null to remove the marker.
+* ctx.projectiles contains the live flights. owner is the shooter player id for friendly flights and the stable soldier id for hostile flights. id is the projectile event id.
+* ctx.retire(soldierId) and the retire action remove an actor without a kill, morale shock or death event. This takes the stable wire id, not the typed-array index. The slot is reserved for the rest of the mission.

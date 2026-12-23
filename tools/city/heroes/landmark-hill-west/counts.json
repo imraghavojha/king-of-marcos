@@ -1,0 +1,15 @@
+{
+ "key": "hillWest",
+ "group": "west",
+ "slug": "landmark-hill-west",
+ "panels": 400,
+ "triangles": {
+  "near": 25000,
+  "glass": 0,
+  "inside": 0,
+  "far": 28
+ },
+ "raw": 1745104,
+ "gzip": 288883,
+ "notes": []
+}

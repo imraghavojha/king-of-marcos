@@ -17,10 +17,11 @@ The compiled model has 148 panels. There is one baked probe volume.
 
 | Mesh | Triangles |
 |---|---:|
-| near | 14202 |
+| near | 19148 |
 | glass | 0 |
 | inside | 0 |
-| mid | 14116 |
 | far | 192 |
+
+The controller adds 0 transparent panes at runtime. The mesh counts above exclude controller geometry, animated effects and people.
 
 See [build, runtime and survey notes](../stadium/NOTES.md).

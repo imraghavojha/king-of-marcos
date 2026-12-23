@@ -91,24 +91,18 @@ def side_dir(d, angle, sgn, z):
 ORIGIN, UP = Vector((0, 0.005, 0)), Vector((0, 1, 0))
 
 
-def live_oak(seed, sheet='022', length=(0.050, 0.082), tint=(0.42, 0.50, 0.30), density=1.0):
-    # Twig tips end on a ragged oval, so a card seen small is a soft tuft and not a hand with fingers.
-    R.seed(seed); s = Spray(); bark = (0.20, 0.17, 0.14)
-    main = curve(ORIGIN, UP, 0.80, 9, 0.08); s.tube(main, 0.008, 0.003, bark); twigs = [main]
-    count = int(30 * density); mid = Vector((0, 0.53, 0))
-    for k in range(count):
-        a = 2.75 * (2 * ((k * 0.61803) % 1) - 1); reach = R.uniform(0.70, 1.0) if k % 3 else R.uniform(0.35, 0.7)
-        end = mid + Vector((math.sin(a) * 0.43, math.cos(a) * 0.43, 0)) * reach; end.z = R.uniform(-0.16, 0.16)
-        p, _ = lerp_at(main, min(max((end.y - 0.16) / 0.95, 0.08), 0.92)); way = end - p
-        tw = curve(p, way, way.length, 6, 0.09); s.tube(tw, 0.004, 0.0015, bark, 4); twigs.append(tw)
-        for q in range(2):
-            p2, d2 = lerp_at(tw, 0.4 + 0.3 * q); t2 = curve(p2, side_dir(d2, 0.8, 1 if (q + k) % 2 else -1, R.uniform(-0.4, 0.4)), R.uniform(0.08, 0.15), 3, 0.1); s.tube(t2, 0.002, 0.001, bark, 3); twigs.append(t2)
-    for i, tw in enumerate(twigs):
-        span = sum((b - a).length for a, b in zip(tw, tw[1:])); n = max(5, int(span / 0.029))
-        for k in range(n):
-            t = 0.2 + 0.8 * k / (n - 1); p, d = lerp_at(tw, min(t, 1)); sg = 1 if k % 2 else -1
-            v = R.uniform(0.62, 1.25); warm = R.uniform(-0.05, 0.10)
-            s.leaf(sheet, p, side_dir(d, R.uniform(0.2, 1.2), sg, R.uniform(-0.6, 0.9)), Vector((R.uniform(-0.6, 0.6), R.uniform(-0.4, 0.7), 1)), R.uniform(*length), ((tint[0] + warm) * v, tint[1] * v, tint[2] * v), R.uniform(0.05, 0.5))
+def live_oak(seed, sheet='022', length=(0.034, 0.062), tint=(0.42, 0.50, 0.30), twigs=30, per=13, apart=0.088):
+    # Leaves sit in small bunches at the ends of fine twigs, with sky showing between the bunches.
+    R.seed(seed); s = Spray(); bark = (0.20, 0.17, 0.14); main = curve(ORIGIN, UP, 0.78, 9, 0.09); s.tube(main, 0.0065, 0.002, bark); spots = []
+    for _ in range(6000):
+        a = R.uniform(0, math.tau); q = math.sqrt(R.random()) * (0.84 + 0.12 * math.sin(a * 3 + seed) + 0.10 * math.sin(a * 5 + seed * 2)); c = Vector((math.cos(a) * 0.44 * q, 0.53 + math.sin(a) * 0.43 * q, R.uniform(-0.18, 0.18) * (1.1 - q)))
+        if all((c.xy - o.xy).length > apart * R.uniform(0.8, 1.35) for o in spots): spots.append(c)
+        if len(spots) >= twigs: break
+    for c in spots:
+        p, _ = lerp_at(main, min(max((c.y - 0.16) / 0.95, 0.06), 0.93)); way = c - p; path = curve(p, way, way.length, 6, 0.10); s.tube(path, 0.0030, 0.0012, bark, 3); g = R.uniform(0.72, 1.18); warm = R.uniform(-0.05, 0.09)
+        for k in range(per):
+            t = 0.55 + 0.45 * k / (per - 1); at, d = lerp_at(path, t); v = g * R.uniform(0.72, 1.25)
+            s.leaf(sheet, at, side_dir(d, R.uniform(0.15, 1.35), 1 if k % 2 else -1, R.uniform(-0.7, 0.9)), Vector((R.uniform(-0.7, 0.7), R.uniform(-0.4, 0.7), 1)), R.uniform(*length), ((tint[0] + warm) * v, tint[1] * v, tint[2] * v), R.uniform(0.05, 0.5))
     return s
 
 
@@ -117,7 +111,7 @@ def tufts(seed, sheet, length, tint, n, per):
     R.seed(seed); s = Spray(); bark = (0.16, 0.14, 0.12); main = curve(ORIGIN, UP, 0.75, 9, 0.08); s.tube(main, 0.007, 0.002, bark); spots = []
     for _ in range(4000):
         a = R.uniform(0, math.tau); q = math.sqrt(R.random()) * (0.76 + 0.17 * math.sin(a * 3 + 1) + 0.13 * math.sin(a * 7 + 2.4)); c = Vector((math.cos(a) * 0.42 * q, 0.54 + math.sin(a) * 0.42 * q, R.uniform(-0.2, 0.2) * (1.1 - q)))
-        if all((c.xy - o.xy).length > 0.060 for o in spots): spots.append(c)
+        if all((c.xy - o.xy).length > 0.055 for o in spots): spots.append(c)
         if len(spots) >= n: break
     for c in spots:
         p, _ = lerp_at(main, min(max((c.y - 0.12) / 0.95, 0.05), 0.95)); way = c - p; s.tube(curve(p, way, way.length, 5, 0.07), 0.0028, 0.0012, bark, 3); shade = R.uniform(0.75, 1.15); out = (c - Vector((0, 0.3, 0))).normalized()
@@ -226,16 +220,16 @@ def litter():
 CARDS = {
     'liveoak_a': lambda: live_oak(11), 'liveoak_b': lambda: live_oak(23),
     'juniper_a': lambda: juniper(5), 'juniper_b': lambda: juniper(17),
-    'redoak_a': lambda: bare(31, (0.19, 0.16, 0.14), 0.09, leaf=('030', 0.55, 2, (0.10, 0.16), (0.62, 0.55, 0.50)), n1=10, n2=5, n3=2),
-    'pecan': lambda: bare(41, (0.27, 0.25, 0.225), 0.13, (0.55, 0.95), n1=9, n2=5, n3=2, thick=1.15, tipcol=(0.24, 0.20, 0.17)),
-    'elm': lambda: bare(43, (0.23, 0.205, 0.185), 0.10, (0.6, 1.1), n1=15, n2=8, n3=3, droop=0.02, thick=0.85, tipcol=(0.21, 0.165, 0.14)),
-    'cypress': lambda: bare(47, (0.27, 0.235, 0.205), 0.05, (0.8, 1.2), n1=17, n2=8, n3=3, thick=0.85, tipcol=(0.30, 0.19, 0.13), berries=((0.27, 0.19, 0.12), 0.10, 1)),
+    'redoak_a': lambda: bare(31, (0.19, 0.16, 0.14), 0.09, leaf=('030', 0.55, 2, (0.10, 0.16), (0.62, 0.55, 0.50)), n1=9, n2=4, n3=2, thick=0.75),
+    'pecan': lambda: bare(41, (0.27, 0.25, 0.225), 0.10, (0.40, 0.80), n1=8, n2=4, n3=2, thick=0.75, tipcol=(0.24, 0.20, 0.17)),
+    'elm': lambda: bare(43, (0.23, 0.205, 0.185), 0.09, (0.45, 0.95), n1=11, n2=6, n3=2, droop=0.02, thick=0.58, tipcol=(0.21, 0.165, 0.14)),
+    'cypress': lambda: bare(47, (0.27, 0.235, 0.205), 0.05, (0.7, 1.1), n1=13, n2=6, n3=2, thick=0.62, tipcol=(0.30, 0.19, 0.13), berries=((0.27, 0.19, 0.12), 0.10, 1)),
     'mossball': ball_moss,
     'crepe': lambda: bare(53, (0.36, 0.29, 0.235), 0.06, (0.35, 0.6), n1=9, n2=4, n3=2, thick=1.0, berries=((0.17, 0.11, 0.08), 0.75, 5)),
     'sabal': sabal,
-    'shrub': lambda: live_oak(61, '001', (0.048, 0.080), (0.52, 0.62, 0.42), 1.2),
+    'shrub': lambda: live_oak(61, '001', (0.050, 0.085), (0.52, 0.62, 0.42), 38, 14, 0.075),
     'cane': cane, 'grass_dry': lambda: grass(1), 'grass_green': lambda: grass(0), 'litter': litter,
-    'liveoak_far': lambda: tufts(71, '022', (0.024, 0.040), (0.45, 0.50, 0.30), 88, 30),
+    'liveoak_far': lambda: tufts(71, '022', (0.016, 0.028), (0.45, 0.50, 0.30), 120, 26),
 }
 
 

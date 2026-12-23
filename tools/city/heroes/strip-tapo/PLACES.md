@@ -1,7 +1,7 @@
 # Tapo Bell
 
 The short northwest face and lane use the mission approach. The plan, signs, fixtures and stock are fictional. The survey gives a flat 7.09 m cap without a measured facade. The blade reaches 7.1 m and the freestanding sign rises higher.
-The two pairs of doors stand open against the jambs. Mission 03 can remove the leaves without removing the lintels. Add the hatch foot to mission ladders for climbing.
+The two pairs of doors stand open against the jambs. Mission 03 can remove the leaves without removing the lintels. Mission 03 registers the hatch ladder at the foot below.
 
 World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 
@@ -34,6 +34,9 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Pole sign | 2659.221 | -32.55 | -351.269 |
 | Cart gap | 2575.7 | -25.51 | -424.0 |
 | Camp lane | 2583.747 | -25.51 | -434.218 |
+| Poultry | 2670.275 | -31.779 | -331.472 |
+| Fountain | 2668.268 | -31.11 | -332.404 |
+| Warming lamps | 2662.38 | -30.27 | -322.519 |
 
 Storefront panels 72, 73.
 
@@ -46,3 +49,5 @@ Overhead rack panels 75.
 Toll gate panels 248, 67, 166, 167, 168, 0, 1, 2, 3, 68, 169, 170, 171, 4, 5, 6, 7, 38.
 
 Camp panels 23, 244, 24, 25, 82, 245, 26, 27, 83, 246, 28, 29, 84, 247, 30, 31, 85.
+
+Cooler release panels 174, 249.

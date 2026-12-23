@@ -1,0 +1,15 @@
+{
+ "key": "hillDining",
+ "group": "west",
+ "slug": "landmark-hill-dining",
+ "panels": 29,
+ "triangles": {
+  "near": 1272,
+  "glass": 0,
+  "inside": 0,
+  "far": 10
+ },
+ "raw": 91008,
+ "gzip": 19997,
+ "notes": []
+}

@@ -1,18 +1,19 @@
 # Office Hours · January 12
 
-Use the enemy's range ropes to open the Quad in any order, choosing which commander gets the next clear run at the party.
+Steal the army's means of crossing open ground, then decide which companies to let into the fight.
 
 ## First solo pass · 17 minutes planned
 
-- **0–4** Approach from the arch along the lower walk. Pavises cover the kiosk. Swing past the Mesquite arcade for a long rifle and approach by the letters instead.
-- **4–7** Push through the smoke into the low ground under the oaks. A porter takes the front while the net comes from the side. Three unmanned engines are rigged for different directions.
-- **7–13** Capture a winch and face its wall before releasing. West opens the Stallions gap to the horse company. North opens the service lane to the Guild. East gives the Boars a field of fire down the stairs. Decide whether to deal with a captain before taking the next shot. A split party can drop all three in the same volley.
-- **13–17** The Pilgrims come down from the last landing, subject to the same campaign check as the other three companies. Defeat the remaining captains or answer their call to lower the colours. Walk the last flight in clearing light.
+- **0–3** Come out under the arch looking along the camp. Go to the kiosk or swing through the Mesquite arcade for a heavier rifle. The three wall crowns, two walks and reserve lines hold 1,710 soldiers.
+- **3–7** At the arch, take the wheels of a siege tower. Walk under its roof. The middle arrows stick in timber while the two outer fans follow the likely path. Recover the chained axle by the letters. A second team can work ahead.
+- **7–11** Cross the low ground under smoke. Take the engines in any order. Each has a sight rope for elevation and a different field of fire. The Stallions gap lets in cavalry. The service lane leads to sappers. The high wall opens the steps to pavises and a surgeon. Simultaneous shots let all three companies in together.
+- **11–13** The Pilgrims come down from the top flight. A company whose captain died or accepted terms earlier stays away. Defeat the others or meet the request to lower their colours.
+- **13–17** Pick up the white sheet in the breach. Escort the prisoners between two files of soldiers. Gunfire stops the column. Catch the torn end on a broken standard, then follow the cleared road uphill.
 
-**New** · Named contingent captains and three captive trebuchets. The range rope sets elevation only within a narrow bearing. A hit requires a real boulder impact. Each opened front adds its own combination. A dead or paroled captain's entire escort stays away.
+**New** · Four named captains, a rolling roof, capturable counterweight engines and a white sheet carried across the same killing ground.
 
-**Optional and recoverable** · A miss leaves the winch usable after the crank cycle. A smashed engine exposes a fallback powder charge. Light it at the sill and get clear in six seconds. The colours provide a way out if a captain hangs back.
+**Recovery** · A broken tower opens the arcade route. A miss leaves the winch intact. If a battery is destroyed, light the charge under its target wall and clear the six-second fuse. The colours resolve a fight even if a commander cannot reach the stairs.
 
-**Remember** · A wall falls, dust clears and a company the player expected to fight is missing. **Quiet** · The wind moves four empty poles.
+**Remember** · The first breach reveals an empty camp because a rider was untangled two days ago. **Quiet** · The last flight under four bare poles.
 
-**Fit** · The three timber walls are authored as `fortifications` in the place file. Both host and predictor must append these compiled panels. Tests supply them directly. The default loader currently uses city tiles only, so the breaches still fire without the physical walls.
+**Fit** · The three timber walls are exported as compiled fortifications. The host, prediction and renderer need them in the same order. Tests supply them directly.

@@ -1,5 +1,6 @@
 // node --experimental-strip-types tools/city/heroes/alkek/check.mjs
 import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { World } from '../../../../src/sim/world.ts';
 import { loadCityTile, Structure } from '../../../../src/shared/city-load.ts';
 import { HeightField } from '../../../../src/shared/height.ts';
@@ -11,6 +12,23 @@ for(const slug of ['alkek','lbj-center','lbj-garage']) {
   const read=name=>JSON.parse(readFileSync('tools/city/heroes/'+slug+'/'+name+'.json'));
   const info=read('hero'), {routes}=read('fixtures');
   const building=loadCityTile(buffer('buildings/heroes/'+slug+'.panels')).buildings[0];
+  const props=read('fixtures'),panels=building.panels;
+  for(const key of ['surfaces','furniture','shelves','panes','rails']){
+    for(const [owner] of props[key])assert.ok(panels[owner],slug+' orphaned '+key+' '+owner);
+  }
+  for(const [id,x,y,z,w] of props.shelves){
+    const p=panels[id];
+    assert.ok(Math.hypot(p.center[0]-x,p.center[1]-y-1.11,p.center[2]-z)<.005,'stale shelf index');
+    assert.ok(Math.abs(2*p.half[0]-w)<.004);
+  }
+  for(const p of panels)if(p.kind==='stair')assert.ok(Math.abs(p.pitch)<38*Math.PI/180);
+  for(const p of panels)if(p.opening&&p.opening[1]<.01-p.half[1]&&p.opening[3]-p.opening[1]>2){
+    assert.ok(p.opening[2]-p.opening[0]>=1,'narrow doorway');
+  }
+  for(const [x,y,z,power,r] of props.lights)assert.ok([x,y,z,power,r].every(Number.isFinite)&&power>0&&r>0);
+  const probes=readFileSync('tools/city/heroes/'+slug+'/indirect.bin');
+  assert.equal(probes.readUInt32LE(0),0x42504d4b);
+  assert.equal(probes.length,44+24*probes.readUInt32LE(8)*probes.readUInt32LE(12)*probes.readUInt32LE(16));
   const world=new World([building],ground);
   if(!process.argv.includes('--raw')) excavate(ground,info);
   const walls=building.panels.flatMap((p,i)=>p.kind==='wall'?[i]:[]);

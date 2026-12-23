@@ -1,0 +1,410 @@
+import { Beast, prepareBeasts } from './beasts.ts';
+import { Contact } from './contact.ts';
+import { Breath } from './details.ts';
+import { Support } from './support.ts';
+import { TextureCrowd } from './webgl.ts';
+import { backup } from './standin.ts';
+import { Falls } from './falls.ts';
+import { Ranks } from './ranks.ts';
+import { Drill } from './drill.ts';
+import * as T from 'three/webgpu';
+import type { ClientContext, ClientModule } from '../../core/context.ts';
+import { lookOf } from '../../../shared/look.ts';
+import { loadArmy } from './data.ts';
+import { bits, Crowd } from './crowd.ts';
+import { dressUp, PartFlag } from './outfit.ts';
+import { Man, pose, type SoldierPose } from './march.ts';
+
+export const CrowdPose = {
+  snapshot: 0,
+  sit: 1,
+  eat: 2,
+  guard: 3,
+  work: 4,
+  talk: 5,
+  spectate: 6,
+  flee: 7,
+  kneel: 8,
+  cheer: 9,
+  sleep: 10,
+} as const;
+export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
+  active.get(ctx)?.stage(id, CrowdPose[pose]);
+}
+
+const active = new WeakMap<ClientContext, Army>();
+export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undefined {
+  const army = active.get(ctx),
+    m = army?.men[id];
+  return m && m.seen === army?.frame ? m : undefined;
+}
+
+export class Army implements ClientModule {
+  name = 'army';
+  men: (Man | undefined)[] = new Array(65536);
+  frame = 0;
+  private time = 0;
+  private previous = new Int32Array(65536).fill(-1);
+  private first = new Int32Array(512);
+  private point = new T.Vector3();
+  private rotation = new T.Quaternion();
+  private matrix = new T.Matrix4();
+  private frustum = new T.Frustum();
+  private sphere = new T.Sphere(new T.Vector3(), 2);
+  private crowd?: Crowd;
+  private gl?: TextureCrowd;
+  private falls!: Falls;
+  private heavy = false;
+  private contact = new Contact();
+  private overrides = new Uint8Array(65536);
+  stage(id: number, pose: number) {
+    this.overrides[id] = pose;
+  }
+
+  private support!: Support;
+  private breath!: Breath;
+  private limit = 0;
+  drill?: Drill;
+  private ranks!: Ranks;
+  private bands = [12, 24, 40, 55].map((far) => ({ far, end: 0 }));
+  async init(ctx: ClientContext) {
+    active.set(ctx, this);
+    this.support = new Support(ctx);
+    this.breath = new Breath(ctx);
+    this.limit = ctx.tier === 'low' ? 600 : ctx.tier === 'medium' ? 1500 : 3000;
+    if (ctx.params.has('only') && !ctx.params.has('play') && ctx.params.has('army')) this.drill = new Drill(ctx, this.limit);
+    this.ranks = new Ranks(this.limit);
+    ctx.scene.add(this.ranks.mesh);
+    const data = ctx.params.has('armyStandin')
+      ? null
+      : await loadArmy(ctx.assets, ctx.tier === 'low').catch((error) => {
+          console.warn('Unable to load the army pack, using spare models.', error);
+          return null;
+        });
+    this.support.pack = data;
+    if (!data || !('device' in ctx.renderer.backend)) {
+      this.gl = new TextureCrowd(ctx, data ?? backup());
+      return;
+    }
+    prepareBeasts(data);
+    this.crowd = new Crowd(ctx.renderer, data, ctx.tier, !!this.drill && ctx.params.has('armyProfile'));
+    ctx.scene.add(this.crowd.group);
+    this.falls = new Falls(this.crowd);
+  }
+  reset() {
+    const c = this.crowd;
+    if (c) {
+      for (let i = 0; i < c.outfits.length; i++) c.release(i);
+      c.group.visible = false;
+    }
+    this.breath.flush();
+    this.support.reset();
+    this.gl?.flush();
+    this.falls?.reset();
+    this.ranks.flush();
+    this.men.fill(undefined);
+    this.previous.fill(-1);
+    this.overrides.fill(0);
+    this.heavy = false;
+    this.frame = this.time = 0;
+  }
+  events(events: Parameters<NonNullable<ClientModule['events']>>[0], ctx: ClientContext) {
+    const c = this.crowd;
+    if (!c) return;
+    for (const e of events) {
+      if (e.type === 'shot') {
+        this.heavy = e.weapon === 'fiftyCal';
+        const v = ctx.snapshot?.soldiers;
+        if (!v) continue;
+        for (let i = 0; i < v.count; i++) {
+          const m = this.men[v.id[i]];
+          if (!m?.alive || m.distance > 35) continue;
+          const x = m.head[0] - e.origin[0],
+            y = m.head[1] - e.origin[1],
+            z = m.head[2] - e.origin[2];
+          const d = x * e.direction[0] + y * e.direction[1] + z * e.direction[2];
+          if (d > 0 && x * x + y * y + z * z - d * d < 2.75 && m.seen === this.frame) {
+            m.duck = 0.35 + 0.34 * m.offset;
+            m.freeze = m.speed < 1 && m.offset < 0.36 ? 0.44 : 0;
+            m.flinch = 0.65;
+            m.push = -0.35;
+            m.side = x * e.direction[2] - z * e.direction[0] > 0.01 ? 0.17 : -0.17;
+          }
+        }
+      }
+      if (e.type !== 'soldierHit' && e.type !== 'soldierDeath') continue;
+      const m = this.men[e.soldier];
+      if (!m) continue;
+      const cs = Math.cos(m.yaw),
+        sn = Math.sin(m.yaw),
+        [x, , z] = e.impulse;
+      const lateral = x * cs - z * sn,
+        back = x * sn + z * cs,
+        d = Math.max(Math.sqrt(x * x + z * z), 0.001);
+      m.side = (0.38 * lateral) / d;
+      m.push = (0.38 * back) / d;
+      m.flinch = 1;
+      if (e.type === 'soldierDeath') {
+        m.outfit.dress[60] = 0;
+        if (m.slot >= 0) c.redress(m.slot, 60, 61);
+        if (m.drawn === this.frame)
+          this.falls.start(m, c, this.time, e.impulse, e.cause === 'blast' || (e.cause === 'bullet' && this.heavy));
+        m.fall =
+          e.cause === 'blast' || e.cause === 'vehicle'
+            ? 'death_thrown'
+            : Math.abs(lateral) > Math.abs(back)
+              ? 'death_side'
+              : back < 0
+                ? 'death_knees'
+                : m.id % 2
+                  ? 'death_back'
+                  : 'death_spin';
+        continue;
+      }
+      const offset = (e.position[0] - m.position[0]) * cs - (e.position[2] - m.position[2]) * sn;
+      m.recoil.kick(e.part, d, offset, back);
+      m.duck = m.freeze = 0;
+      m.reaction = e.part === 'leg' ? 'hit_leg' : Math.abs(lateral) < 0.35 * d ? 'hit_front' : lateral > 0 ? 'hit_left' : 'hit_right';
+      const outfit = m.outfit,
+        dress = outfit.dress;
+      if (e.part === 'head' && d > 1.5 && outfit.helmet >= 0) {
+        if (!(dress[outfit.helmet] & PartFlag.hidden)) this.falls.drop(m, c, this.time, e.impulse);
+        for (let i = 0; i < outfit.parts.length; i++) if (outfit.flags[i] & PartFlag.helmet) dress[i] |= PartFlag.hidden;
+      }
+      if (e.armor !== 'deflect') {
+        const w = m.wounds++ % 3,
+          o = 47 + w * 4;
+        // Locate the contact on the animated limb, then invert its rigid bind.
+        const rig = this.falls.rig;
+        rig.sample(m, this.time);
+        const joint = e.part === 'head' ? 5 : e.part === 'arm' ? (offset < 0 ? 7 : 14) : e.part === 'leg' ? (offset < 0 ? 20 : 24) : 3;
+        this.point
+          .fromArray(e.position)
+          .sub(rig.p[joint])
+          .applyQuaternion(this.rotation.copy(rig.q[joint]).invert())
+          .multiplyScalar(1 / outfit.look.height)
+          .add(rig.rest[joint]);
+        dress[o] = bits(Math.max(-0.54, Math.min(0.54, this.point.x)));
+        dress[o + 1] = bits(this.point.y);
+        dress[o + 2] = bits(Math.max(-0.16, Math.min(0.13, this.point.z)));
+        dress[o + 3] = bits(e.part === 'head' ? 0.17 : 0.21);
+        dress[62] |= 1 << w;
+      }
+      if (m.slot >= 0) c.redress(m.slot);
+    }
+  }
+  update(dt: number, ctx: ClientContext) {
+    this.support.reset();
+    this.drill?.advance(dt);
+    const c = this.crowd,
+      v = this.drill?.view ?? ctx.snapshot?.soldiers;
+    const data = c?.data ?? this.gl!.data;
+    if (c) c.group.visible = !!v?.count;
+    if (!v?.count) {
+      this.frame++;
+      this.support.finish(ctx, this.time);
+      this.breath.flush();
+      this.gl?.flush();
+      this.ranks.flush();
+      return;
+    }
+    const prev = this.drill?.view ?? ctx.previous?.soldiers ?? v,
+      t = ctx.alpha,
+      cam = ctx.camera,
+      eye = cam.position;
+    this.frame++;
+    this.time += dt;
+    cam.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+      cam.coordinateSystem,
+      cam.reversedDepth
+    );
+    this.first.fill(-1);
+    this.contact.begin(eye.x, eye.z);
+    for (let i = 0; i < prev.count; i++) this.previous[prev.id[i]] = i;
+    let closeCount = 0;
+    for (let i = 0; i < v.count; i++) {
+      const id = v.id[i],
+        j = this.previous[id];
+      let m = this.men[id];
+      if (!m || m.seed !== v.look[i] || m.unit !== v.unit[i]) {
+        if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
+        if (m && m.slot >= 0) c?.release(m.slot);
+        this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], v.look[i])), id, v.unit[i], v.look[i]);
+      }
+      const fresh = m.seen !== this.frame - 1;
+      if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
+      else m.sample(v, i, v, i, 1, dt, true);
+      m.seen = this.frame;
+      const p = m.position,
+        x = p[0] - eye.x,
+        y = p[1] + 1 - eye.y,
+        z = p[2] - eye.z;
+      m.distance = Math.sqrt(x * x + y * y + z * z);
+      this.sphere.center.set(p[0], p[1] + 1, p[2]);
+      if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
+      if (m.distance < 16) closeCount++;
+      m.staging = this.overrides[id] || v.pose?.[i] || 0;
+      if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
+      else m.shiftX = m.shiftZ = m.squeeze = 0;
+      const k = m.distance | 0;
+      m.next = this.first[k];
+      this.first[k] = i;
+    }
+    this.contact.finish(dt);
+    if (c) {
+      c.begin();
+      this.falls.update(dt, ctx, c);
+    }
+    const dense = ctx.tier === 'low' && closeCount > 42;
+    let count = 0,
+      band = 0;
+    for (let k = 0; k < this.first.length && count < this.limit; k++) {
+      if (c && band < this.bands.length && k === this.bands[band].far) {
+        const b = this.bands[band++];
+        b.end = c.shadow.written;
+        c.bands.push(b);
+      }
+      for (let i = this.first[k]; i !== -1 && count < this.limit; ) {
+        const m = this.men[v.id[i]]!,
+          outfit = m.outfit,
+          seat = m.staging,
+          mask = v.shield?.[i] ?? 15;
+        const engine = v.engine?.[i] ?? 0;
+        i = m.next;
+        m.seatX = m.shiftX;
+        m.seatY = 0;
+        m.seatZ = m.shiftZ;
+        if (engine || m.unit === 10 || m.flags & 8 || outfit.look.mount) {
+          const dog = m.unit === 10;
+          let animated = false;
+          if (c && !engine && c.data.part.has(dog ? 'dog_body' : 'horse_body')) {
+            m.beast ??= new Beast(c, m, dog);
+            animated = m.beast.draw(c, m, dog, this.frame, dt);
+          }
+          if (!animated) this.support.add(ctx, m, engine);
+          if (m.unit === 10) {
+            m.head[1] = m.position[1] + 0.66;
+            m.chest[1] = m.position[1] + 0.44;
+            count++;
+            continue;
+          }
+          if (m.alive && (m.flags & 8 || outfit.look.mount)) m.seatY = 1.61 - 0.948 * outfit.look.height;
+        }
+        const fresh = m.drawn !== this.frame - 1;
+        const far = (ctx.tier === 'low' ? 36 : ctx.tier === 'medium' ? 45 : 54) + m.offset * 12;
+        if (m.distance >= far) {
+          this.ranks.add(m);
+          count++;
+          continue;
+        }
+        if (!c) {
+          if (count < this.gl!.capacity) {
+            if (outfit.look.unit === 'manAtArms' || outfit.look.unit === 'porter') m.shield = mask;
+            this.gl!.add(m, ctx, dt, this.time, fresh, seat);
+            m.drawn = this.frame;
+          } else this.ranks.add(m);
+          count++;
+          continue;
+        }
+        if (m.slot < 0) m.slot = c.alloc(outfit);
+        if (m.slot < 0) continue;
+        const near = count < c.budget.near;
+        let level = near && k < 5 ? 0 : near && k < 14 ? 1 : k < 30 ? 2 : 3;
+        if (dense) {
+          // Keep detailed faces in the front row, with a dead band at both edges.
+          const d = m.distance,
+            keep = m.level === 1 ? 0.5 : 0;
+          level =
+            d < 2.45 && count < 1 ? 0 : d < 4.85 + keep && count < 6 ? 1 : d < 7.4 + (m.level === 2 ? 0.5 : 0) && count < 30 ? 2 : 3;
+        }
+        while (level < 3 && c.solid.written + outfit.solid[level] > c.solid.capacity * 0.78) level++;
+        if (fresh || !m.alive) m.transition = 1;
+        else if (level !== m.level) {
+          m.previousLevel = m.level;
+          m.transition = 0;
+        }
+        m.transition = Math.min(1, m.transition + dt * 6);
+        const distant = m.alive && m.distance > far - 3;
+        // Opaque front-to-back drawing lets early depth rejection skip most of the rear ranks.
+        // Fade and broken shield instances alone join the cutout pass on Low.
+        const cutout =
+          ctx.tier === 'low' &&
+          (distant || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0))));
+        const list = cutout ? c.cards : c.solid;
+        const tag = m.slot | (cutout ? 32768 : 0);
+        if (!list.add(tag, level, outfit.solid[level])) {
+          if (!cutout || !c.solid.add(m.slot, level, outfit.solid[level])) {
+            this.ranks.add(m);
+            count++;
+            continue;
+          }
+          m.transition = 1;
+        }
+        if (level <= 1) c.cards.add(m.slot, level, outfit.cards[level]);
+        m.fade = 0;
+        if (distant) {
+          m.fade = (m.distance - far + 3) / 3;
+          this.ranks.add(m, m.fade);
+        } else if (m.alive && m.transition < 1 && list.add(tag | 4096, m.previousLevel, outfit.solid[m.previousLevel])) {
+          m.fade = 1 - m.transition;
+          if (m.previousLevel <= 1) c.cards.add(m.slot | 4096, m.previousLevel, outfit.cards[m.previousLevel]);
+        }
+        if (k < 55 && (!dense || count < 48)) c.shadow.add(m.slot, 3, outfit.solid[3]);
+        if (outfit.look.held === 'falcon' && outfit.heldAt >= 0) {
+          let flying = false;
+          const birds = ctx.snapshot?.birds;
+          if (birds) for (const bird of birds) if (bird.soldier === m.id) flying = true;
+          const word = outfit.dress[outfit.heldAt];
+          if (flying !== !!(word & PartFlag.hidden)) {
+            outfit.dress[outfit.heldAt] = word ^ PartFlag.hidden;
+            c.redress(m.slot, outfit.heldAt, outfit.heldAt + 1);
+          }
+        }
+        if (m.physics || (!m.alive && m.frozen)) {
+          count++;
+          continue;
+        }
+        const o = c.command();
+        if (o < 0) continue;
+        if (
+          outfit.shieldAt >= 0 &&
+          m.shield !== mask &&
+          (mask || m.shield !== 15 || outfit.look.unit === 'manAtArms' || outfit.look.unit === 'porter')
+        ) {
+          m.shield = mask;
+          outfit.dress[61] = 15 ^ mask;
+          c.redress(m.slot, 61, 62);
+        }
+        if (m.flags & 4 && !(outfit.dress[62] & 0xff00)) {
+          outfit.dress[62] |= 0xc000;
+          c.redress(m.slot, 62, 63);
+        }
+        pose(c, m, o, ctx, dt, this.time, fresh, near, seat);
+        if (near && k < 12) {
+          const rig = this.falls.rig;
+          rig.sample(m, this.time);
+          rig.p[5].toArray(m.head);
+          rig.p[3].toArray(m.chest);
+          this.breath.add(ctx, m, this.time);
+        }
+        m.drawn = this.frame;
+        m.level = level;
+        count++;
+      }
+    }
+    this.breath.flush();
+    this.support.finish(ctx, this.time);
+    this.ranks.flush();
+    if (!c) {
+      this.gl!.flush();
+      return;
+    }
+    if (band < this.bands.length) {
+      this.bands[band].end = c.shadow.written;
+      c.bands.push(this.bands[band]);
+    }
+    c.flush(dt, this.time, ctx.environment.wind, eye);
+  }
+}

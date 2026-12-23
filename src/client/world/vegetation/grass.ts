@@ -1,16 +1,18 @@
 import * as THREE from 'three/webgpu';
 import type { Cover, Instances, PlantData } from './data.ts';
-import { PlantMaterial, T, force, gustAt, noise, shared, type Node } from './materials.ts';
+import { PlantMaterial, T, fall, force, gustAt, noise, shared, type Node } from './materials.ts';
 import type { Tier } from './tiers.ts';
 
 const { Fn, If, attribute, cameraViewMatrix, clamp, cos, float, floor, fract, int, ivec2, length, max, min, mix, mod, normalize, positionPrevious, select, sin, smoothstep, sqrt, texture, textureLoad, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } = T;
 const SPAN = 96, STEP = 0.5, N = SPAN / STEP, TREAD = 256, TREAD_STEP = 0.25, TILE = 64, PATCH = 3, MOVERS = 16;
 const LITTER_ROW: Record<string, number> = { liveoak: 0, redoak: 1, pecan: 2, elm: 2, cypress: 3, crepe: 2, juniper: 3, sabal: 2 };
 
+const LOOKS = [[-0.125, -0.125], [0.125, -0.125], [-0.125, 0.125], [0.125, 0.125]];
+
 /** Grass blades and fallen leaves around the camera. Blades come from repeating patches, shaped by a moving window of ground data. */
 export class Grass {
   readonly meshes: THREE.Mesh[] = []; patches = 0; triangles = 0;
-  /** r ground height, g grass density, b grass kind, a fallen leaves (whole part is the sheet row). */
+  /** r ground height, g share of open soil (not paved), b grass kind plus density, a fallen leaves (whole part is the sheet row). */
   private readonly window = new THREE.DataTexture(new Float32Array(N * N * 4), N, N, THREE.RGBAFormat, THREE.FloatType);
   /** r how flat, g and b which way, a unused. */
   private readonly tread = new THREE.DataTexture(new Uint8Array(TREAD * TREAD * 4), TREAD, TREAD, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -18,7 +20,9 @@ export class Grass {
   private readonly movers = Array.from({ length: MOVERS }, () => new THREE.Vector4(0, 0, 0, 0)); private readonly travel = uniform(new THREE.Vector2());
   private readonly rings: { mesh: THREE.Mesh; place: THREE.InstancedBufferAttribute; from: number; to: number; triangles: number }[] = []; private readonly frustum = new THREE.Frustum(); private readonly m = new THREE.Matrix4(); private readonly box = new THREE.Box3();
   private readonly canopy = new Map<number, number[]>();
-  private readonly cover: Cover; private readonly instances: Instances; private readonly plants: PlantData; private readonly ground: (x: number, z: number) => number;
+  private readonly cover: Cover; private readonly instances: Instances; private readonly plants: PlantData; private ground: (x: number, z: number) => number;
+  /** Ground material at a point: 0 dormant grass, 1 green rye, 2 leaf litter, 3 bare soil, 4 rock or paving. Set by index.ts once terrain is up. */
+  soil: ((x: number, z: number) => number) | null = null;
 
   constructor(cover: Cover, instances: Instances, plants: PlantData, tier: Tier, litter: THREE.Texture, litterLayer: number, ground: (x: number, z: number) => number) {
     this.cover = cover; this.instances = instances; this.plants = plants; this.ground = ground; for (const t of [this.window, this.tread]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.NearestFilter; } this.tread.minFilter = this.tread.magFilter = THREE.LinearFilter;
@@ -37,7 +41,7 @@ export class Grass {
     const n = Math.round(density * PATCH * PATCH), per = segments * 2 + 1, a = new Float32Array(n * per * 4), s = new Float32Array(n * per * 4), index: number[] = []; let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) {
       // Blades grow in tufts, which is what stops a lawn from looking like a brush.
-      const tuft = i % 5, base = i - tuft; let x, z; if (tuft === 0) { x = rnd() * PATCH; z = rnd() * PATCH; } else { x = a[base * per * 4] + (rnd() - 0.5) * 0.09; z = a[base * per * 4 + 1] + (rnd() - 0.5) * 0.09; } const r = [rnd(), rnd(), rnd(), rnd()];
+      const tuft = i % 7, base = i - tuft; let x, z; if (tuft === 0) { x = rnd() * PATCH; z = rnd() * PATCH; } else { x = a[base * per * 4] + (rnd() - 0.5) * 0.055; z = a[base * per * 4 + 1] + (rnd() - 0.5) * 0.055; } const r = [rnd(), rnd(), rnd(), rnd()];
       for (let v = 0; v < per; v++) { const o = (i * per + v) * 4, tip = v === per - 1; a.set([x, z, tip ? 0 : v % 2 ? 1 : -1, tip ? 1 : ((v >> 1) / segments) * 0.95], o); s.set(r, o); }
       const b = i * per; for (let k = 0; k < segments; k++) { const q = b + k * 2; if (k < segments - 1) index.push(q, q + 1, q + 3, q, q + 3, q + 2); else index.push(q, q + 1, q + 2); }
     }
@@ -62,33 +66,35 @@ export class Grass {
     const m: Node = new PlantMaterial(), look = varyingProperty('vec4', 'vBladeLook'), vn = varyingProperty('vec3', 'vBladeNormal'), movers = uniformArray(this.movers, 'vec4');
     m.positionNode = Fn((_: Node, builder: Node) => {
       const place = attribute('place', 'vec4'), b = attribute('blade', 'vec4'), s = attribute('seed', 'vec4'), t = b.w, flip = select(place.z.greaterThan(0.5), vec2(b.y, b.x), vec2(b.x, float(PATCH).sub(b.y))), root = place.xy.add(flip), g = this.sample(root);
-      const kind = g.z, dist = length(vec3(root.x, g.x, root.y).sub(shared.eye)), patchy = noise(floor(root.mul(0.7))).mul(0.3).add(T.mx_noise_float(root.mul(0.21)).mul(0.5).add(0.5)).toVar();
-      const lawn = kind.lessThan(1.5), rough = kind.equal(2), wood = kind.equal(3), lush = kind.equal(4), turf = kind.greaterThan(4.5);
-      const tall = select(lawn, mix(0.045, 0.10, patchy), select(rough, mix(0.10, 0.42, patchy.mul(patchy)), select(wood, 0.16, select(lush, 0.38, 0.035)))), share = select(wood, 0.10, select(rough, 0.75, 1));
-      const inner = from ? smoothstep(from * 0.62, from * 0.95, dist) : float(1), outer = float(1).sub(smoothstep(to * 0.70, to, dist)), kept = g.y.mul(share).greaterThan(s.x.mul(0.92).add(0.08));
+      const kind = floor(g.z), dens = fract(g.z).mul(1.02), dist = length(vec3(root.x, g.x, root.y).sub(shared.eye)), broad = T.mx_noise_float(root.mul(0.21)).mul(0.5).add(0.5), clumps = T.mx_noise_float(root.mul(2.3)).mul(0.5).add(0.5), patchy = clamp(broad.mul(0.45).add(clumps.mul(0.65)).sub(0.05), 0, 1).toVar();
+      // 1 dormant lawn, 2 rough grass, 3 under trees, 4 river bank, 5 mown rye.
+      const lawn = kind.lessThan(1.5), rough = kind.equal(2), wood = kind.equal(3), lush = kind.equal(4);
+      const tall = select(lawn, mix(0.022, 0.058, patchy), select(rough, mix(0.045, 0.20, patchy.mul(patchy)), select(wood, 0.10, select(lush, mix(0.08, 0.26, patchy), 0.040)))), share = select(wood, 0.10, 1);
+      const inner = from ? smoothstep(from * 0.62, from * 0.95, dist) : float(1), outer = float(1).sub(smoothstep(to * 0.70, to, dist)), kept = g.y.greaterThan(0.62).and(dens.mul(share).mul(clumps.mul(0.8).add(0.55)).greaterThan(s.x.mul(0.92).add(0.08)));
       const height = tall.mul(s.y.mul(0.8).add(0.55)).mul(inner).mul(outer).mul(select(kept, 1, 0)).mul(float(1).sub(shared.snow.mul(0.35))).toVar();
-      const press = texture(this.tread, root.div(TREAD * TREAD_STEP)).level(0), flat = press.x.mul(smoothstep(30, 26, max(root.x.sub(shared.eye.x).abs(), root.y.sub(shared.eye.z).abs()))), bend = press.yz.mul(2).sub(1).mul(flat).toVar();
-      T.Loop(MOVERS, ({ i }: Node) => { const q = movers.element(i), d = root.sub(q.xy), l = length(d); bend.addAssign(d.div(l.add(0.05)).mul(smoothstep(q.z, q.z.mul(0.35), l)).mul(q.w)); });
+      const press = texture(this.tread, root.div(TREAD * TREAD_STEP)).level(0), flat = press.x.mul(fall(26, 30, max(root.x.sub(shared.eye.x).abs(), root.y.sub(shared.eye.z).abs()))), bend = press.yz.mul(2).sub(1).mul(flat).toVar();
+      T.Loop(MOVERS, ({ i }: Node) => { const q = movers.element(i), d = root.sub(q.xy), l = length(d); bend.addAssign(d.div(l.add(0.05)).mul(fall(q.z.mul(0.35), q.z, l)).mul(q.w)); });
       const a = s.z.mul(6.2832), dir = vec2(sin(a), cos(a)), lean = dir.mul(s.w.mul(1.1).add(0.25)), wide = float(0.0048 * width).mul(select(tall.greaterThan(0.12), 1.35, 1)).mul(max(1, dist.mul(shared.pixel).mul(0.7).div(0.0048 * width)));
       const place3 = (time: Node) => {
         const f = force(), gust = gustAt(vec3(root.x, 0, root.y), time), wv = normalize(shared.wind.xz.add(vec2(1e-4, 0))), sway = wv.mul(f.mul(gust.mul(1.1).add(0.12).add(sin(time.mul(5).add(s.x.mul(6)).add(root.x)).mul(0.13)))).mul(clamp(tall.mul(5), 0.3, 1.2)), off = lean.add(sway).add(bend.mul(2.2)), k = length(off), up = float(1).div(sqrt(k.mul(k).mul(t.mul(t)).add(1)));
         const side = vec2(dir.y, dir.x.negate()).mul(b.z).mul(wide).mul(float(1).sub(t.mul(0.55))).mul(select(height.greaterThan(0.001), 1, 0)), h = height.mul(t);
         return vec3(root.x.add(off.x.mul(t).mul(h).mul(up)).add(side.x), g.x.add(h.mul(up).mul(float(1).sub(flat.mul(0.72)))).sub(select(height.greaterThan(0.001), 0, 5)), root.y.add(off.y.mul(t).mul(h).mul(up)).add(side.y));
       };
-      const green = select(lawn, smoothstep(0.45, 0.8, patchy).mul(0.55).add(0.10), select(rough, 0.14, select(wood, 0.45, select(lush, 0.8, 0.7)))), isGreen = s.w.lessThan(green);
-      look.assign(vec4(t, select(isGreen, 1, 0), s.y, max(flat, 0))); vn.assign(normalize(vec3(lean.x.add(b.z.mul(dir.y).mul(0.5)), 1.5, lean.y.sub(b.z.mul(dir.x).mul(0.5)))));
+      const green = select(lawn, broad.mul(broad).mul(0.10), select(rough, 0.05, select(wood, 0.35, select(lush, 0.45, 0.88)))), isGreen = s.w.lessThan(green);
+      look.assign(vec4(t, select(isGreen, 1, 0), s.y, max(flat, 0))); vn.assign(normalize(vec3(lean.x.add(b.z.mul(dir.y).mul(0.5)), select(tall.lessThan(0.12), 3.2, 1.5), lean.y.sub(b.z.mul(dir.x).mul(0.5)))));
       if (builder.needsPreviousData()) positionPrevious.assign(place3(shared.clockBefore)); return place3(shared.clock);
     })();
-    const tan = mix(vec3(0.200, 0.150, 0.082), vec3(0.335, 0.262, 0.150), look.z), grn = mix(vec3(0.052, 0.082, 0.022), vec3(0.115, 0.150, 0.045), look.z), c = mix(tan, grn, look.y).mul(look.x.mul(0.62).add(0.42)).mul(float(1).sub(look.w.mul(0.22)));
-    m.colorNode = vec4(mix(c.mul(float(1).sub(shared.wet.mul(0.38))), vec3(0.8, 0.83, 0.88), shared.snow.mul(smoothstep(0.25, 0.9, look.x)).mul(0.8)), 1); m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(vn), 0)).xyz); m.through = float(0.7); m.gloss = shared.wet.mul(0.10).add(0.012); return m;
+    // The terrain's own dormant turf is (0.34, 0.24, 0.09). Blades bracket it and fade into it at the root, so a lawn reads as one surface.
+    const tan = mix(vec3(0.27, 0.195, 0.080), vec3(0.50, 0.385, 0.190), look.z), grn = mix(vec3(0.095, 0.115, 0.036), vec3(0.185, 0.205, 0.070), look.z), c = mix(tan, grn, look.y).mul(look.x.mul(0.30).add(0.80)).mul(float(1).sub(look.w.mul(0.22)));
+    m.colorNode = vec4(mix(c.mul(float(1).sub(shared.wet.mul(0.38))), vec3(0.8, 0.83, 0.88), shared.snow.mul(smoothstep(0.25, 0.9, look.x)).mul(0.8)), 1); m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(vn), 0)).xyz); m.through = float(1.15); m.gloss = shared.wet.mul(0.10).add(0.03); return m;
   }
 
   private leafMaterial(litter: THREE.Texture, layer: number, range: number): Node {
     const m: Node = new PlantMaterial(), vu = varyingProperty('vec4', 'vLitter'), vn = varyingProperty('vec3', 'vLitterNormal');
     m.positionNode = Fn(() => {
       const place = attribute('place', 'vec4'), b = attribute('blade', 'vec4'), s = attribute('seed', 'vec4'), loose = s.x.greaterThan(0.90), base = select(place.z.greaterThan(0.5), b.yx, b.xy), drift = select(loose, mod(base.add(this.travel.mul(s.y.mul(0.6).add(0.5))), PATCH), base), root = place.xy.add(drift), g = this.sample(root);
-      const amount = fract(g.w).mul(1.02), row = floor(g.w), dist = length(root.sub(shared.eye.xz)), near = smoothstep(range, range * 0.7, dist), size = s.y.mul(0.045).add(0.055).mul(select(amount.greaterThan(s.z), 1, 0)).mul(near);
-      const gust = gustAt(vec3(root.x, 0, root.y), shared.clock).mul(force()).mul(float(1).sub(shared.wet)), hop = select(loose, sin(this.travel.x.add(this.travel.y).mul(2.4).add(s.w.mul(20))).abs().mul(gust).mul(0.22), 0), a = s.w.mul(40).add(select(loose, this.travel.x.mul(3), 0)), c = cos(a), n = sin(a), q = vec2(b.z.sub(0.5), b.w.sub(0.5)), tilt = s.x.sub(0.45).mul(1.1), curl = q.x.mul(q.x).add(q.y.mul(q.y)).mul(0.5);
+      const drifts = T.mx_noise_float(root.mul(0.9)).mul(0.75).add(0.62), amount = fract(g.w).mul(1.02).mul(clamp(drifts, 0.12, 1.25)), row = floor(g.w), dist = length(root.sub(shared.eye.xz)), near = fall(range * 0.7, range, dist), size = s.y.mul(0.034).add(0.042).mul(select(amount.greaterThan(s.z), 1, 0)).mul(near);
+      const gust = gustAt(vec3(root.x, 0, root.y), shared.clock).mul(force()).mul(float(1).sub(shared.wet)), hop = select(loose, sin(this.travel.x.add(this.travel.y).mul(2.4).add(s.w.mul(20))).abs().mul(gust).mul(0.22), 0), a = s.w.mul(40).add(select(loose, this.travel.x.mul(3), 0)), c = cos(a), n = sin(a), q = vec2(b.z.sub(0.5), b.w.sub(0.5)), tilt = s.x.sub(0.45).mul(0.42), curl = q.x.mul(q.x).add(q.y.mul(q.y)).mul(0.5);
       const p = vec3(q.x.mul(c).sub(q.y.mul(n)), q.y.mul(tilt).add(curl).add(tilt.abs().mul(0.5)), q.x.mul(n).add(q.y.mul(c))).mul(size); vn.assign(normalize(vec3(n.mul(tilt), 1, c.mul(tilt).negate()))); vu.assign(vec4(b.z, b.w, floor(s.z.mul(97).mod(4)), min(row.add(select(s.y.greaterThan(0.86), 1, 0)), 3)));
       return p.add(vec3(root.x, g.x.add(0.006).add(hop), root.y));
     })();
@@ -104,8 +110,18 @@ export class Grass {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const t of this.canopy.get(this.cell(x + a * 16, z + b * 16)) ?? []) {
       const v = this.plants.variants[s[t * 8 + 7]], r = v.radius * s[t * 8 + 4] * 1.25, l = Math.hypot(s[t * 8] - x, s[t * 8 + 2] - z); if (l > r) continue; const k = (1 - (l / r) ** 2) * (v.name === 'liveoak' ? 0.55 : v.name === 'cypress' ? 1 : v.name === 'juniper' ? 0.45 : 0.8); leaves += k * 0.6; if (k > most) { most = k; row = LITTER_ROW[v.name] ?? 0; }
     }
-    if (!kind) leaves *= 0.28; d[o] = this.ground(x, z); d[o + 1] = dens; d[o + 2] = kind; d[o + 3] = row + Math.min(leaves, 0.94);
+    let open = kind ? 1 : 0, paved = !kind;
+    if (this.soil) {
+      // The terrain knows every kerb and path. Four looks per sample put the edge of the grass within a few centimetres of theirs.
+      open = 0; let green = 0, duff = 0, hard = 0; for (const [u, v] of LOOKS) { const g = this.soil(x + u, z + v); if (g < 3) open += 0.25; if (g === 1) green++; else if (g === 2) duff++; else if (g > 3) hard++; }
+      paved = hard > 1;
+      if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); } else if (duff > 1) { kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
+      if (open && kind < 3) dens = Math.max(dens, 0.72);
+    }
+    if (paved) leaves *= 0.28; d[o] = this.ground(x, z); d[o + 1] = open; d[o + 2] = kind + Math.min(dens, 0.97); d[o + 3] = row + Math.min(leaves, 0.94);
   }
+
+  useSoil(soil: (x: number, z: number) => number, ground: (x: number, z: number) => number): void { this.soil = soil; this.ground = ground; this.cx = this.cz = 1e9; }
 
   private follow(eye: THREE.Vector3): void {
     const x = Math.round(eye.x / STEP), z = Math.round(eye.z / STEP); if (x === this.cx && z === this.cz) return; const h = N / 2, all = Math.abs(x - this.cx) >= h || Math.abs(z - this.cz) >= h;
@@ -143,7 +159,7 @@ export class Grass {
       const r = Math.ceil(ring.to / PATCH), px = Math.floor(eye.x / PATCH), pz = Math.floor(eye.z / PATCH); let n = 0;
       for (let j = pz - r; j <= pz + r; j++) for (let i = px - r; i <= px + r; i++) {
         const x = i * PATCH, z = j * PATCH, nx = Math.max(x - eye.x, 0, eye.x - x - PATCH), nz = Math.max(z - eye.z, 0, eye.z - z - PATCH), near = Math.hypot(nx, nz), far = Math.hypot(Math.max(Math.abs(x - eye.x), Math.abs(x + PATCH - eye.x)), Math.max(Math.abs(z - eye.z), Math.abs(z + PATCH - eye.z))); if (near > ring.to || far < ring.from * 0.62 || n >= 1600) continue;
-        let any = false; for (let b = 0; b <= 6 && !any; b += 2) for (let a = 0; a <= 6; a += 2) { const o = (((Math.round(z / STEP) + b) % N + N) % N * N + ((Math.round(x / STEP) + a) % N + N) % N) * 4; if (d[o + 1] > 0.05 || (d[o + 3] % 1) > 0.05) { any = true; break; } } if (!any) continue;
+        let any = false; for (let b = 0; b <= 6 && !any; b += 2) for (let a = 0; a <= 6; a += 2) { const o = (((Math.round(z / STEP) + b) % N + N) % N * N + ((Math.round(x / STEP) + a) % N + N) % N) * 4; if (d[o + 1] > 0.3 || (d[o + 3] % 1) > 0.05) { any = true; break; } } if (!any) continue;
         const y = d[(((Math.round(z / STEP) + 3) % N + N) % N * N + ((Math.round(x / STEP) + 3) % N + N) % N) * 4]; this.box.min.set(x - 0.4, y - 1.5, z - 0.4); this.box.max.set(x + PATCH + 0.4, y + 2, z + PATCH + 0.4); if (!this.frustum.intersectsBox(this.box)) continue;
         ring.place.array.set([x, z, (i * 7 + j * 13) & 1, 0], n * 4); n++;
       }

@@ -1,0 +1,115 @@
+import { Button as B, type VehicleState, type VehicleId, type InputFrame } from './types.ts';
+import type { MovementWorld } from './movement.ts';
+interface Handling {
+  max: number;
+  accel: number;
+  turn: number;
+  hp: number;
+  seats: number;
+  width: number;
+  length: number;
+}
+function car(max: number, accel: number, turn: number, hp: number, seats: number, width: number, length: number) {
+  return { max, accel, turn, hp, seats, width, length };
+}
+export const handling: Record<VehicleId, Handling> = {
+  pickup: car(32, 9, 1.75, 540, 4, 1, 2.45),
+  sedan: car(38, 10, 1.96, 350, 4, 0.9, 2.2),
+  suburban: car(31, 8, 1.6, 660, 4, 1.06, 2.65),
+  golfCart: car(15, 7, 2.6, 135, 4, 0.69, 1.35),
+  dirtBike: car(39, 14, 2.9, 110, 2, 0.36, 1),
+  bus: car(24, 5, 1.04, 1050, 4, 1.29, 5.2),
+  glassBoat: car(14, 4, 0.93, 315, 4, 1.36, 3.2),
+  horse: car(13, 8, 2.54, 150, 1, 0.46, 1.22),
+};
+
+export type VehicleWorld = MovementWorld & { ground?: unknown };
+export type DrivingState = VehicleState & { yaw: number; speed: number };
+type Impact<T> = (state: T, dx: number, dz: number, vx: number, vz: number) => void;
+const level: VehicleWorld = { groundHeight: () => 0 };
+
+/** Client replay of one 30 Hz driver input. The input objects are never changed.
+ * The server can omit yaw/speed on the wire. Quaternion + longitudinal speed
+ * reconstruct the wheel frame without estimating it from a screen position. */
+export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level): DrivingState {
+  const yaw = 2 * Math.atan2(state.rotation[1], state.rotation[3]);
+  const speed = state.driveSpeed ?? -Math.sin(yaw) * state.velocity[0] - Math.cos(yaw) * state.velocity[2];
+  const v: DrivingState = {
+    ...state,
+    position: [...state.position],
+    rotation: [...state.rotation],
+    velocity: [...state.velocity],
+    occupants: [...state.occupants],
+    yaw,
+    speed,
+  };
+  integrateVehicle(v, f, world);
+  return v;
+}
+
+/** Mutating host path. Only the authoritative host can break walls on impact. */
+export function integrateVehicle<T extends DrivingState>(
+  v: T,
+  f: InputFrame | null,
+  W: VehicleWorld,
+  impact?: Impact<T>,
+) {
+  const h = handling[v.kind],
+    p = v.position,
+    boat = v.kind === 'glassBoat';
+  const oldX = p[0],
+    oldZ = p[2],
+    oldYaw = v.yaw;
+  const gas = f && !v.throttleLocked && v.health > 0 ? f.moveY : 0;
+  v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
+  const brake = !!(f && f.buttons & B.crouch);
+  const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
+  v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
+  v.speed = Math.max(-h.max * 0.36, Math.min(v.speed, h.max));
+  v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
+  v.yaw -=
+    (v.steer * h.turn * (drift ? 1.62 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
+    (30 + Math.abs(v.speed) * 0.86);
+  const dx = -Math.sin(v.yaw),
+    dz = -Math.cos(v.yaw);
+  // Rotate the old momentum into the new wheel frame, then bleed
+  // lateral speed slowly under handbrake and quickly when grip returns.
+  const turn = v.yaw - oldYaw;
+  v.slip = ((v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn)) * (drift ? 0.963 : boat ? 0.83 : 0.68);
+  const vx = dx * v.speed - dz * v.slip,
+    vz = dz * v.speed + dx * v.slip;
+  const x = p[0] + vx / 30,
+    z = p[2] + vz / 30;
+  const water = W.waterHeight?.(x, z) ?? -Infinity,
+    floor = W.groundHeight(x, z, p[1] + 0.64);
+  const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
+  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5);
+
+  if (blocked && impact && Math.abs(v.speed) > 4) {
+    impact(v, dx, dz, vx, vz);
+    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5);
+  }
+  if (
+    (boat && W.waterHeight && W.ground !== undefined && water <= floor) ||
+    (!boat && floor > p[1] + 0.64) ||
+    blocked
+  ) {
+    if (Math.abs(v.speed) > 4) v.health = Math.max(0, v.health - v.speed * v.speed * 0.28);
+    v.speed *= -0.21;
+    v.slip = 0;
+  } else {
+    p[0] = x;
+    p[2] = z;
+    v.velocity[1] -= 0.5;
+    p[1] = Math.max(p[1] + v.velocity[1] / 30, boat ? Math.max(floor, water) : floor);
+    if (p[1] <= Math.max(floor, boat ? water : -Infinity)) v.velocity[1] = 0;
+    if (!boat && water > p[1] + 0.65) v.speed *= 0.89;
+  }
+
+  v.velocity[0] = (p[0] - oldX) * 30;
+  v.velocity[2] = (p[2] - oldZ) * 30;
+  v.driveSpeed = v.speed;
+  v.wheelSpin += v.speed / 10.5;
+  v.rotation[1] = Math.sin(v.yaw / 2);
+  v.rotation[3] = Math.cos(v.yaw / 2);
+}

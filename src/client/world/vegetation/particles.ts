@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../../shared/types.ts';
-import { PlantMaterial, T, shared, type Node } from './materials.ts';
+import { PlantMaterial, T, shared, type Node, fall } from './materials.ts';
 
 const { Fn, attribute, cameraViewMatrix, cos, cross, float, fract, max, mix, normalize, positionGeometry, select, sin, smoothstep, texture, varyingProperty, vec2, vec3, vec4 } = T;
 /** Which row of the litter sheet a species drops. */
@@ -36,8 +36,8 @@ export class Particles {
     const fl = varyingProperty('vec4', 'vFlameLook'), fu = varyingProperty('vec2', 'vFlameUv');
     fm.positionNode = Fn(() => { const spot = attribute('spot', 'vec4'), q = positionGeometry.xy.mul(spot.w).mul(vec2(0.75, 1.5)), right = vec3(cameraViewMatrix[0].x, cameraViewMatrix[1].x, cameraViewMatrix[2].x); fl.assign(attribute('look', 'vec4')); fu.assign(positionGeometry.xy.add(0.5)); return spot.xyz.add(right.mul(q.x)).add(vec3(0, q.y.add(spot.w.mul(0.5)), 0)); })();
     // look: kind (0 flame, 1 dust or smoke), age 0..1, seed
-    const swirl = T.mx_noise_float(vec3(fu.x.mul(3).add(fl.z.mul(9)), fu.y.mul(2.2).sub(shared.clock.mul(2.4)), fl.z.mul(31))), body = float(1).sub(fu.x.sub(0.5).abs().mul(2.4).add(fu.y.mul(0.9))).add(swirl.mul(0.55)), heat = smoothstep(0.0, 0.7, body).mul(smoothstep(0, 0.12, fl.y)).mul(smoothstep(1, 0.55, fl.y));
-    const puff = smoothstep(0.5, 0.1, fu.sub(0.5).length().add(swirl.mul(0.12))).mul(smoothstep(0, 0.1, fl.y)).mul(smoothstep(1, 0.3, fl.y)).mul(0.28), flame = mix(vec3(2.6, 0.42, 0.04), vec3(6, 3.0, 0.7), heat).mul(heat);
+    const swirl = T.mx_noise_float(vec3(fu.x.mul(3).add(fl.z.mul(9)), fu.y.mul(2.2).sub(shared.clock.mul(2.4)), fl.z.mul(31))), body = float(1).sub(fu.x.sub(0.5).abs().mul(2.4).add(fu.y.mul(0.9))).add(swirl.mul(0.55)), heat = smoothstep(0.0, 0.7, body).mul(smoothstep(0, 0.12, fl.y)).mul(fall(0.55, 1, fl.y));
+    const puff = fall(0.1, 0.5, fu.sub(0.5).length().add(swirl.mul(0.12))).mul(smoothstep(0, 0.1, fl.y)).mul(fall(0.3, 1, fl.y)).mul(0.28), flame = mix(vec3(2.6, 0.42, 0.04), vec3(6, 3.0, 0.7), heat).mul(heat);
     fm.colorNode = vec4(select(fl.x.lessThan(0.5), flame, vec3(0.22, 0.19, 0.15).mul(puff)), select(fl.x.lessThan(0.5), heat.mul(0.35), puff)); this.glow = new THREE.Mesh(f.g, fm); this.glow.frustumCulled = false; this.glow.renderOrder = 30; this.solid.visible = this.glow.visible = false;
   }
 

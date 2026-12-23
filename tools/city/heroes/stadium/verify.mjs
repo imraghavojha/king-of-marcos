@@ -2,6 +2,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
 import {loadCityTile,Structure} from '../../../../src/shared/city-load.ts';
 import {readMeshes} from '../../../../src/client/world/buildings/mesh-file.ts';
+import {NodeIO} from '@gltf-transform/core';
+import {fileURLToPath} from 'node:url';
 import {selectSet} from './runtime.mjs';
 const buffer=file=>new Uint8Array(readFileSync(file)).buffer;
 for(const slug of ['stadium','strahan','jowers']){
@@ -11,6 +13,16 @@ for(const slug of ['stadium','strahan','jowers']){
   const {buildings:[building]}=loadCityTile(buffer(base+'.panels'));
   const meshes=readMeshes(buffer(base+'.mesh'));
   assert.equal(building.panels.length,data.panels);
+  const glb=await new NodeIO().read(fileURLToPath(new URL('model.glb',dir)));
+  const panelProps=glb.getRoot().listNodes().map(node=>node.getExtras()).filter(p=>p.panel);
+  assert.equal(panelProps.length,data.panels);
+  const setName=slug==='stadium'?'tournament':'prison';
+  if(data.firstSet!=null)panelProps.forEach(({set},i)=>assert.equal(set===setName,i>=data.firstSet));
+  if(slug==='strahan')assert.equal(panelProps.filter(p=>p.set==='bleachers').length,12);
+  if(slug==='stadium')assert.equal(data.banks.length,4);
+  assert(data.windows.every(w=>w.panel>=0&&w.panel<panelProps.length&&w.w>0&&w.h>0));
+  assert(meshes.near.index.length/3<=(slug==='stadium'?150000:60000));
+  assert(meshes.inside.index.length/3<=120000);
   const clean=selectSet(data,building,meshes,false);
   assert.equal(clean.building.panels.length,data.firstSet??data.panels);
   for(const [i,p] of clean.building.panels.entries()){
@@ -37,6 +49,7 @@ for(const slug of ['stadium','strahan','jowers']){
     '', '## Model', '',
     'The compiled model has '+building.panels.length+' panels. '+(data.firstSet!=null?'The removable set starts at panel '+data.firstSet+'. ':'')+(data.volumes.length===1?'There is one baked probe volume.':'There are '+data.volumes.length+' baked probe volumes.'),
     '', '| Mesh | Triangles |','|---|---:|',...Object.entries(meshes).map(([key,g])=>'| '+key+' | '+g.index.length/3+' |'),
+    '', 'The controller adds '+data.windows.length+' transparent panes at runtime. The mesh counts above exclude controller geometry, animated effects and people.',
     '', 'See [build, runtime and survey notes]('+(slug==='stadium'?'':'../stadium/')+'NOTES.md).',''
   ];
   writeFileSync(new URL('PLACES.md',dir),text.join('\n'));

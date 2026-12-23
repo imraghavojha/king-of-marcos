@@ -1,0 +1,15 @@
+{
+ "key": "barber",
+ "group": "town",
+ "slug": "landmark-barber",
+ "panels": 38,
+ "triangles": {
+  "near": 3867,
+  "glass": 8,
+  "inside": 0,
+  "far": 19
+ },
+ "raw": 286212,
+ "gzip": 62782,
+ "notes": []
+}

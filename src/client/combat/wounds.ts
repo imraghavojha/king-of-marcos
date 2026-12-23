@@ -1,0 +1,176 @@
+import * as T from 'three/webgpu';
+import { soldierPose } from '../characters/index.ts';
+import type { ClientContext } from '../core/context.ts';
+import type { Hit, Vec3 } from '../../shared/types.ts';
+import { DECAL_PARTS } from '../render/decals.ts';
+import { lighting } from './lighting.ts';
+import type { EventOf } from './effects.ts';
+import type { Particles } from './particles.ts';
+
+const down:Vec3=[0,-1,0];
+
+class Bleed {
+  point:Vec3=[0,0,0];
+  normal:Vec3=[0,1,0];
+  age=0; life=0; next=0; id=-1; pool=-1; seed=0; size=0;
+  behind=false;
+}
+
+/** Static marks belong to the renderer. Only active drips and spreading pools cost update time. */
+export class Wounds {
+  private readonly ctx:ClientContext;
+  private readonly fx:Particles;
+  private readonly slots:Bleed[];
+  private cursor=0;
+  private readonly pos:Vec3=[0,0,0];
+  private readonly landing:Vec3=[0,0,0];
+  private readonly dir:Vec3=[0,0,0];
+  private readonly v=new T.Vector3();
+  private readonly decals;
+  private readonly hitTime=new Float32Array(65536);
+  private clock=1;
+
+  constructor(ctx:ClientContext,fx:Particles){
+    this.ctx=ctx;
+    this.fx=fx;
+    this.decals=lighting(ctx)?.render.decals;
+    this.slots=Array.from({length:ctx.tier==='low'?32:80},()=>new Bleed());
+  }
+
+  reset(){
+    this.hitTime.fill(0);
+    for(const p of this.slots)p.life=0;
+    this.clock=1;this.cursor=0;
+  }
+
+  private take(point:Vec3,id:number,seed:number,life:number,size:number,behind=false){
+    const p=this.slots[this.cursor];
+    this.cursor=(this.cursor+1)%this.slots.length;
+    p.age=p.next=0;p.id=id;p.life=life;p.seed=seed;p.size=size;p.pool=-1;p.behind=behind;
+    p.point[0]=point[0];p.point[1]=point[1];p.point[2]=point[2];
+    return p;
+  }
+
+  hit(e:EventOf<'soldierHit'>,seed:number,scale:number) {
+    // Multiple pellets in one tick leave a single wound.
+    if (this.clock-this.hitTime[e.soldier]<.065)return;
+    this.hitTime[e.soldier]=this.clock;
+    const m=soldierPose(this.ctx,e.soldier);
+    const pos=this.pos;
+    this.v.fromArray(e.position);
+    if(m) {
+      const center=e.part==='head'?m.head:m.chest;
+      const blend=e.part==='head'?.77:e.part==='torso'?.47:0;
+      this.v.x+=blend*(center[0]-this.v.x);
+      this.v.y+=blend*(center[1]-this.v.y);
+      this.v.z+=blend*(center[2]-this.v.z);
+    }
+    this.v.toArray(pos);
+    this.spray(pos,e.impulse,seed,scale,e.soldier);
+  }
+
+  spray(pos:Vec3,impulse:Vec3,seed:number,scale:number,source=-1) {
+    const d=this.v.fromArray(impulse).normalize().toArray(this.dir);
+    const fx=this.fx,r=fx.random;
+    r.seed=seed;
+    const mist=fx.emit(1,pos,0x74090b,.17,.24,.74);
+    mist.vel.fromArray(d).multiplyScalar(1.46);
+    mist.growth=.41*scale;mist.gravity=1.62;mist.wind=.14;
+    const count=Math.round((this.ctx.tier==='low'?5:9)*scale);
+    for(let i=0;i<count;i++) {
+      const drop=fx.emit(9,pos,i%2?0x700808:0x490709,.009+r.next()*.017,.16+r.next()*.21,.91);
+      drop.vel.set(d[0]+r.signed()*.28,d[1]+r.signed()*.23,d[2]+r.signed()*.28)
+        .multiplyScalar((2.2+r.next()*3.5)*scale);
+      drop.stretch=.013;drop.gravity=9.81;drop.drag=.54;
+    }
+    const wall=this.ctx.world.raycast(pos,d,3.8);
+    const target=this.intercept(pos,d,source,wall?.distance??3.8);
+    if(target>=0) {
+      const chest=soldierPose(this.ctx,target)!.chest;
+      this.take(chest,target,seed,1.35,0,true);
+      fx.emit(12,chest,0x600608,.32,.27,.83).pos.addScaledVector(this.v.fromArray(d),-.18);
+    } else if(wall) {
+      this.mark(wall,.33*scale,seed,.53);
+      if(Math.abs(wall.normal[1])<.5) {
+        const run=this.take(wall.point,-1,seed,.8,0);
+        this.v.fromArray(wall.normal).toArray(run.normal);
+      }
+    } else {
+      const at=this.landing;
+      at[0]=pos[0]+d[0]*1.12;at[1]=pos[1];at[2]=pos[2]+d[2]*1.12;
+      const floor=this.ctx.world.raycast(at,down,3.1);
+      if(floor)this.mark(floor,.21*scale,seed,.44);
+    }
+    if(source>=0)this.take(soldierPose(this.ctx,source)?.chest??pos,source,seed,1.16,0);
+  }
+
+  private intercept(pos:Vec3,d:Vec3,source:number,limit:number) {
+    const army=this.ctx.snapshot?.soldiers;
+    let target=-1;
+    if(!army)return target;
+    for(let i=0;i<army.count;i++) {
+      if(army.id[i]===source || Math.abs(army.x[i]-pos[0])>4 || Math.abs(army.z[i]-pos[2])>4)continue;
+      const m=soldierPose(this.ctx,army.id[i]);
+      if(!m?.alive)continue;
+      const x=m.chest[0]-pos[0],y=m.chest[1]-pos[1],z=m.chest[2]-pos[2];
+      const t=d[0]*x+d[1]*y+d[2]*z;
+      if(t>.12&&t<limit && (x-d[0]*t)**2+(z-d[2]*t)**2<.105 && Math.abs(y-d[1]*t)<.46){
+        limit=t;target=m.id;
+      }
+    }
+    return target;
+  }
+
+  death(e:EventOf<'soldierDeath'>) {
+    if(e.cause==='fire'||e.cause==='fall'||this.v.fromArray(e.position).distanceToSquared(this.ctx.camera.position)>1600)return;
+    const p=this.take(e.position,e.soldier,e.look^e.soldier,5.8,.36+Math.min(.35,this.v.fromArray(e.impulse).length()*.025));
+    p.next=.88;
+  }
+
+  private mark(h:Hit,size:number,seed:number,amount:number) {
+    if (h.surface==='water')return;
+    this.fx.random.seed=seed;
+    this.fx.mark(h.point,h.normal,12,0x640908,size*.5,amount,h);
+  }
+
+  update(dt:number) {
+    this.clock+=dt;
+    for(const p of this.slots) {
+      if(p.age>=p.life)continue;
+      p.age+=dt;
+      if(p.age<p.next)continue;
+      const m=p.id>=0?soldierPose(this.ctx,p.id):undefined;
+      if(p.size===0) {
+        const point=m?.chest??p.point;
+        this.fx.random.seed=p.seed+Math.floor(p.next*100);
+        const drop=this.fx.emit(9,point,0x510708,.013,.4,.86);
+        drop.vel.y=-.57;drop.gravity=9.81;drop.stretch=.015;
+        if(m)drop.pos.addScaledVector(this.v.set(Math.sin(m.yaw),0,Math.cos(m.yaw)),p.behind?-.18:.16);
+        if(p.id<0) {
+          p.point[1]-=.027;
+          this.fx.mark(p.point,p.normal,12,0x610903,.028,.45);
+        } else {
+          const floor=this.ctx.world.raycast(drop.pos.toArray(this.pos),down,2.2);
+          if(floor)this.mark(floor,.046,p.seed,.52);
+        }
+        p.next+=.29;
+        continue;
+      }
+      if(!this.decals){p.life=0;continue;}
+      if(p.pool<0) {
+        const point=m?.chest??p.point;
+        this.v.fromArray(point).toArray(this.pos);this.pos[1]+=.45;
+        const h=this.ctx.world.raycast(this.pos,down,2.75);
+        if(!h || h.normal[1]<.65 || h.surface==='water'){p.life=0;continue;}
+        p.pool=this.decals.add({kind:'bloodPool',position:h.point,normal:h.normal,size:p.size,amount:.12,seed:p.seed,
+          owner:h.building>=0?h.building*65536+h.panel:undefined});
+      }
+      // The renderer recycles the oldest decal. Do not touch a replaced or removed slot.
+      const i=p.pool*DECAL_PARTS,data=this.decals.data;
+      if(data[i+8]!==3 || data[i+9]!==p.seed%1000 || !data[i+3]){p.life=0;continue;}
+      data[i+10]=.12+(.72+this.ctx.environment.wetness*.15)*(1-Math.exp(-.66*(p.age-.88)));
+      this.decals.version++;
+      p.next+=.16;
+    }
+  }
+}

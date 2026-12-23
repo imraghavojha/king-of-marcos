@@ -6,8 +6,9 @@
 import { existsSync, lstatSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import type { CityIndex } from '../../../../src/shared/city.ts';
-import { loadCityTile } from '../../../../src/shared/city-load.ts';
+import type { CityIndex, GroundCut } from '../../../../src/shared/city.ts';
+import { cutGround, loadCityTile } from '../../../../src/shared/city-load.ts';
+import { loadHeight } from '../../../../src/shared/height.ts';
 import { readLooks, writeLooks, type BuildingLook } from '../../../../src/client/world/buildings/look.ts';
 import { writeMeshes } from '../../../../src/client/world/buildings/mesh-file.ts';
 import { buildHero } from '../../buildings/hero.ts';
@@ -23,8 +24,9 @@ async function mirror(from: string, to: string, except: string[]) {
 await mirror(repo.slice(0, -1), stage, ['assets', '.git', 'dist']);
 await mirror(`${repo}assets`, `${stage}/assets`, ['built']);
 await mirror(`${repo}assets/built`, `${stage}/assets/built`, ['city']);
-await mirror(`${repo}assets/built/city`, `${stage}/assets/built/city`, ['buildings']);
+await mirror(`${repo}assets/built/city`, `${stage}/assets/built/city`, ['buildings', 'ground']);
 await mirror(shared.slice(0, -1), mine.slice(0, -1), ['heroes', 'tiles', 'index.json']);
+await mirror(`${repo}assets/built/city/ground`, `${stage}/assets/built/city/ground`, ['height.bin']);
 await mirror(`${shared}heroes`, `${mine}heroes`, []);
 await mirror(`${shared}tiles`, `${mine}tiles`, []);
 
@@ -38,6 +40,7 @@ const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byte
 const kept = `${stage}/heroes.json`, before: string[] = existsSync(kept) ? JSON.parse(await readFile(kept, 'utf8')) : [];
 const all = [...new Set([...before, ...slugs])].filter((s) => existsSync(`${repo}tools/city/heroes/${s}/model.glb`));
 const index = JSON.parse(await readFile(`${shared}index.json`, 'utf8')) as CityIndex & { heroes: Record<string, string> };
+const cutsMade: GroundCut[] = [], sets: NonNullable<CityIndex['sets']> = {};
 const at = new Map(index.buildings.map((b, i) => [b.source, i])), tiles = new Map<string, { id: number; slug: string }[]>(), gone = new Set<number>();
 for (const slug of all) {
   const { replaces } = JSON.parse(await readFile(`${repo}tools/city/heroes/${slug}/hero.json`, 'utf8')) as { replaces: string[] };
@@ -54,7 +57,8 @@ for (const [tile, heroes] of tiles) {
   const list = source.buildings.map((building, i) => { const n = building.panels.length * 4, meta = looks.panels.slice(from, from + n); from += n; return { building, look: looks.looks[i], meta }; });
   const out = list.filter((m) => !gone.has(m.building.id) && !heroes.some((h) => h.id === m.building.id));
   for (const { id, slug } of heroes) {
-    const { building, meshes, info, notes } = await buildHero(slug, id);
+    const { building, meshes, info, notes, sets: named, cuts } = await buildHero(slug, id);
+    cutsMade.push(...cuts); if (Object.keys(named).length) sets[slug] = named;
     await own(`${mine}heroes/${slug}.mesh`, writeMeshes(meshes));
     index.heroes[info.replaces[0]] = slug;
     index.buildings[id] = { ...index.buildings[id], min: building.min, max: building.max, panels: building.panels.length, hero: true };
@@ -70,5 +74,11 @@ for (const [tile, heroes] of tiles) {
   for (const m of out) { meta.set(m.meta, to); to += m.meta.length; }
   await own(`${mine}tiles/${tile}.bin`, new Uint8Array(packTile(out.map((m) => m.building), writeLooks({ looks: out.map((m) => m.look), panels: meta }))));
 }
+index.sets = { ...index.sets, ...sets };
 await own(`${mine}index.json`, JSON.stringify(index));
+// Until the game applies ground cuts itself, bake them into this copy of the height field.
+const land = buffer(await readFile(`${repo}assets/built/city/ground/height.bin`)), field = loadHeight(land);
+cutGround(field as unknown as Parameters<typeof cutGround>[0], cutsMade);
+if (field.fine.values.buffer !== land) throw new Error('The height field no longer shares its buffer; the cuts were lost');
+await own(`${stage}/assets/built/city/ground/height.bin`, new Uint8Array(land));
 await writeFile(kept, JSON.stringify(all));

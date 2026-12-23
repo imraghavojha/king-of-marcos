@@ -1,0 +1,138 @@
+// Runs the game's own sound engine offline with scripted soldiers and events. Nothing here can reach the speakers.
+import { devAssets } from '../../../src/client/core/assets.ts';
+import type { ClientContext } from '../../../src/client/core/context.ts';
+import { settings } from '../../../src/client/core/settings.ts';
+import { Scene } from '../../../src/client/audio/engine.ts';
+import type { Place } from '../../../src/client/audio/space.ts';
+import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
+import type { SimEvent, SurfaceId, UnitId, Vec3, WeaponId } from '../../../src/shared/types.ts';
+
+const A = (a: (typeof ANIMS)[number]) => ANIMS.indexOf(a), U = (u: UnitId) => UNITS.indexOf(u);
+const HOUSE = { pilgrims: 0, redBoar: 3, orsola: 6, guild: 9, lantern: 12, household: 15 };
+type Side = keyof typeof HOUSE;
+interface Man { unit: number; anim: number; x: number; y: number; z: number; vx: number; vz: number; look: number; id: number; pose: number }
+
+class Stage {
+  men: Man[] = []; events: SimEvent[] = []; t = 0; tick = 0; health = 100; ammo = 15; weapon: WeaponId = 'pistol'; reloading = false; at: Vec3 = [0, 0, 0]; speed = 0; heading = 0;
+  scene!: Scene; serial = 1; place: Place = 'street'; indoors = 0; vehicles: any[] = [];
+  add(unit: UnitId, side: Side, x: number, z: number, anim: (typeof ANIMS)[number] = 'idle', vx = 0, vz = 0, y = 0, pose = 0) { const m = { unit: U(unit), anim: A(anim), x, y, z, vx, vz, look: (HOUSE[side] << 10) | Math.floor(Math.random() * 1023), id: this.serial++, pose }; this.men.push(m); return m; }
+  shoot(weapon: WeaponId = this.weapon) { this.weapon = weapon; this.ammo--; this.events.push({ type: 'shot', shooter: 0, weapon, origin: [...this.at], direction: [0, 0, -1], seed: 1 }); }
+  hit(surface: SurfaceId, position: Vec3, energy = 90) { this.events.push({ type: 'impact', position, normal: [0, 1, 0], surface, energy, seed: 1 }); }
+  kill(m: Man | undefined) { if (!m) return; m.anim = A('death'); this.events.push({ type: 'soldierHit', soldier: m.id, position: [m.x, m.y + 1.3, m.z], impulse: [0, 0, 0], part: 'torso', armor: Math.random() < 0.3 ? 'pierce' : 'none' }, { type: 'soldierDeath', soldier: m.id, unit: UNITS[m.unit], look: m.look, position: [m.x, m.y + 1, m.z], yaw: 0, impulse: [0, 0, 0], cause: 'bullet' }); }
+  nearest() { return this.men.filter((m) => m.anim !== A('death')).sort((a, b) => a.x ** 2 + a.z ** 2 - b.x ** 2 - b.z ** 2)[0]; }
+  signal(phase: string) { this.events.push({ type: 'mission', id: this.scene.mission, phase }); }
+}
+interface Script { seconds: number; mission: string; weather?: any; hour?: number; place: Place; indoors: number; music?: boolean; start?(s: Stage): void; step(s: Stage, dt: number, every: (seconds: number, offset?: number) => boolean): void }
+const at = (s: Stage, time: number) => s.t >= time && s.t - 1 / 30 < time;
+const rush = (s: Stage, n: number, x: number, z: number, wide: number, side: Side, units: UnitId[]) => { for (let i = 0; i < n; i++) { const m = s.add(units[i % units.length], side, x + (Math.random() - 0.5) * wide, z - Math.random() * wide * 0.4, 'run'); const d = Math.hypot(m.x, m.z), v = 3 + Math.random(); m.vx = (-m.x / d) * v; m.vz = (-m.z / d) * v; } };
+const meet = (s: Stage, stop = 2.2) => { for (const m of s.men) if (m.anim === A('run') && Math.hypot(m.x - s.at[0], m.z - s.at[2]) < stop) { m.vx = m.vz = 0; m.anim = A('attackHigh'); } };
+
+export const SCENES: Record<string, Script> = {
+  stairwell: { seconds: 26, mission: '01-quiet-hours', place: 'stair', indoors: 1, hour: 6, step(s, _dt, every) {
+    if (at(s, 1.5)) rush(s, 5, 2, -9, 4, 'pilgrims', ['levy', 'levy', 'penitent']);
+    if (at(s, 13)) rush(s, 5, -2, -9, 4, 'redBoar', ['manAtArms', 'levy']);
+    s.speed = s.t < 2 || (s.t > 10.5 && s.t < 12.5) ? 2.4 : 0; meet(s);
+    if (s.t > 3 && s.t < 9.6 && every(0.62)) { s.shoot('pistol'); if (Math.random() < 0.6) s.kill(s.nearest()); else s.hit('concrete', [1, 1, -5]); }
+    if (at(s, 9.9)) s.reloading = true; if (at(s, 11.3)) { s.reloading = false; s.ammo = 15; }
+    if (s.t > 14.2 && s.t < 22 && every(0.8)) { s.shoot('pistol'); if (Math.random() < 0.55) s.kill(s.nearest()); else s.hit(Math.random() < 0.5 ? 'metal' : 'stucco', [-1, 1, -4]); }
+    if (at(s, 16.4)) { s.events.push({ type: 'playerHurt', player: 0, from: [0, 1, -2], amount: 30 }); s.health = 40; }
+  } },
+  charge: { seconds: 44, mission: 'yard', place: 'open', indoors: 0, start(s) { rush(s, 220, 0, -150, 90, 'pilgrims', ['levy', 'levy', 'spearman', 'manAtArms']); rush(s, 60, 60, -150, 50, 'household', ['manAtArms', 'knight']); s.add('drummer', 'pilgrims', -10, -120, 'walk', 0, 1.2); s.add('hornblower', 'household', 30, -90, 'idle'); }, step(s, _dt, every) {
+    meet(s, 3);
+    const horn = s.men.find((m) => m.unit === U('hornblower'))!; if (at(s, 2)) horn.anim = A('cheer'); if (at(s, 3.8)) horn.anim = A('idle');
+    if (at(s, 9)) for (let i = 0; i < 24; i++) s.events.push({ type: 'projectile', kind: 'arrow', id: i, origin: [i * 2 - 24, 2, -110], velocity: [0, 22, 32] });
+    if (at(s, 7.6)) s.events.push({ type: 'rangedWarning', soldier: 1, player: 0, unit: 'longbowman', position: [5, 1.4, -110], ticks: 42 });
+    if (s.t > 13 && s.t < 40 && (s.t % 5) < 3.2 && every(0.0834)) { s.shoot('carbine'); if (Math.random() < 0.35) s.kill(s.nearest()); else if (Math.random() < 0.4) s.hit('dirt', [2, 0, -20]); }
+    if (at(s, 20) || at(s, 30.2)) { s.events.push({ type: 'explosion', position: [4, 0, -17], radius: 6, kind: 'grenade', seed: 1 }); for (let i = 0; i < 8; i++) s.kill(s.nearest()); }
+    if (at(s, 38)) for (const m of s.men) if (m.anim !== A('death')) { m.anim = A('flee'); m.vx = m.x * 0.05; m.vz = -4.5; }
+  } },
+  cavalry: { seconds: 20, mission: 'yard', place: 'street', indoors: 0, start(s) { for (let i = 0; i < 14; i++) s.add('cavalry', 'orsola', 5 + (i % 3) * 2, -130 - i * 3, 'mountedCharge', 0, 12.5); s.add('dog', 'orsola', 3, -120, 'run', 0, 12); }, step(s, _dt, every) {
+    if (s.t > 7 && s.t < 14 && every(1.15)) { s.shoot('huntingRifle'); if (Math.random() < 0.7) s.kill(s.nearest()); }
+  } },
+  collapse: { seconds: 22, mission: 'yard', place: 'street', indoors: 0, step(s) {
+    if (at(s, 1.5)) s.events.push({ type: 'explosion', position: [6, 1, -26], radius: 8, kind: 'dynamite', seed: 1 });
+    if (at(s, 1.6)) for (let i = 0; i < 9; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [6 + i, 2, -28], seed: 1 });
+    if (at(s, 3.4)) for (let i = 0; i < 90; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [i / 6, 1 + i / 12, -30], seed: 1 });
+    if (at(s, 9)) for (let i = 0; i < 20; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [-4 + i / 3, 5, -32], seed: 1 });
+  } },
+  library: { seconds: 52, mission: '12-quiet-floor', place: 'library', indoors: 1, hour: 22.4, music: true, start(s) { s.add('lantern', 'lantern', 9, -7); for (let i = 0; i < 8; i++) s.add('lantern', 'lantern', -14 + i, -16, 'idle', 0, 0, 0, 4); }, step(s) {
+    s.speed = s.t < 18 || (s.t > 26 && s.t < 50) ? 1.3 : 0;
+    if (at(s, 12)) s.signal('alkek/pages'); if (at(s, 20)) s.signal('alkek/pen'); if (at(s, 24)) s.signal('alkek/chair'); if (at(s, 31)) { s.shoot('pistol'); s.kill(s.men[0]); } if (at(s, 39)) s.signal('alkek/cough'); if (at(s, 46)) s.signal('alkek/pen-drops');
+  } },
+  quiet: { seconds: 45, mission: 'yard', place: 'street', indoors: 0, music: true, hour: 9, step(s) { s.speed = s.t % 20 < 14 ? 2.2 : 0; } },
+  fight: { seconds: 60, mission: 'yard', place: 'street', indoors: 0, music: true, step(s, _dt, every) {
+    meet(s); s.speed = s.t % 7 < 2.5 ? 5 : 0;
+    if (every(6)) rush(s, 22, (Math.random() - 0.5) * 40, -38, 24, s.t < 40 ? 'redBoar' : 'household', ['levy', 'manAtArms', 'spearman', 'knight']);
+    const gun = (['carbine', 'pumpShotgun', 'huntingRifle', 'battleRifle'] as const)[Math.floor(s.t / 14) % 4], pace = { carbine: 0.09, pumpShotgun: 0.85, huntingRifle: 1, battleRifle: 0.2 }[gun];
+    if (s.t > 5 && s.t % 4.4 < 2.9 && every(pace)) { s.shoot(gun); if (Math.random() < (pace > 0.5 ? 0.8 : 0.3)) s.kill(s.nearest()); else s.hit((['brick', 'asphalt', 'wood', 'plate', 'glass'] as const)[Math.floor(Math.random() * 5)], [4, 1, -14]); }
+    s.reloading = s.t % 4.4 > 3; s.ammo = 20;
+    if (every(17, 9)) s.events.push({ type: 'explosion', position: [-7, 0, -16], radius: 6, kind: 'grenade', seed: 1 });
+    if (every(5, 2)) s.events.push({ type: 'rangedWarning', soldier: 1, player: 0, unit: 'crossbowman', position: [18, 1, 14], ticks: 44 });
+    if (every(5, 3.5)) s.events.push({ type: 'projectile', kind: 'bolt', id: 1, origin: [18, 1.4, 14], velocity: [-42, 0, -33] });
+  } },
+  // Can you tell who is coming with your eyes closed? Seven seconds each: pilgrims, boar, orsola, guild, lantern, household.
+  contingents: { seconds: 43, mission: 'yard', place: 'street', indoors: 0, step(s, _dt, every) {
+    if (!every(7) && s.tick++) return;
+    const k = Math.min(5, Math.floor(s.t / 7)), side = (['pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const)[k], units = ([['levy', 'penitent'], ['manAtArms', 'crossbowman'], ['cavalry', 'dog'], ['sapper', 'engineer'], ['lantern'], ['knight', 'manAtArms']] as UnitId[][])[k];
+    s.men = [];
+    for (let i = 0; i < 16; i++) s.add(units[i % units.length], side, -16 + (i % 4) * 1.5, -9 - Math.floor(i / 4) * 1.6, units[0] === 'cavalry' ? 'mountedCharge' : 'run', 4.4);
+    s.add('drummer', side, -10, -16, 'walk', 2); if (side !== 'lantern') { const h = s.add('sergeant', side, -6, -10, 'run', 4); h.pose = 0; }
+  } },
+  // Every special unit alone, 3.5 seconds each, in the order of the list. Then the four attacks you must hear coming.
+  warnings: { seconds: 66, mission: 'yard', place: 'street', indoors: 0, step(s, _dt, every) {
+    const list: [UnitId, (typeof ANIMS)[number]][] = [['siphoneer', 'walk'], ['porter', 'walk'], ['censer', 'walk'], ['hookman', 'walk'], ['netter', 'idle'], ['sapper', 'idle'], ['lantern', 'walk'], ['surgeon', 'idle'], ['looter', 'walk'], ['falconer', 'idle'], ['pavise', 'walk'], ['climber', 'climb'], ['duelist', 'idle'], ['hornblower', 'cheer']];
+    const k = Math.floor(s.t / 3.5);
+    if (every(3.5) || s.t < 0.02) { s.men = []; if (k < list.length) s.add(list[k][0], list[k][0] === 'lantern' ? 'lantern' : 'redBoar', 7, -7, list[k][1], list[k][1] === 'walk' ? -1.2 : 0); }
+    if (k === 13 && s.t > 13 * 3.5 + 1.8 && s.men[0]) s.men[0].anim = A('idle');
+    (['crossbowman', 'longbowman', 'firePot', 'netter'] as const).forEach((unit, i) => { if (at(s, 50 + i * 4)) s.events.push({ type: 'rangedWarning', soldier: 1, player: 0, unit, position: [-14, 1.4, 16], ticks: 45 }); });
+  } },
+  // The worst case asked for: sixty shots and blasts a second, for the load test.
+  storm: { seconds: 20, mission: 'yard', place: 'street', indoors: 0, music: true, start(s) { rush(s, 400, 0, -60, 80, 'household', ['levy', 'manAtArms', 'knight', 'cavalry']); }, step(s) {
+    meet(s);
+    for (let i = 0; i < 2; i++) { const a = Math.random() * 6.3, r = 4 + Math.random() * 90, p: Vec3 = [Math.cos(a) * r, 1.5, Math.sin(a) * r], n = Math.random(); if (n < 0.12) s.events.push({ type: 'explosion', position: p, radius: 6, kind: 'grenade', seed: 1 }); else s.events.push({ type: 'shot', shooter: n < 0.4 ? 0 : 5, weapon: (['carbine', 'battleRifle', 'pumpShotgun', 'beltFed'] as const)[i * 2 + (n > 0.6 ? 1 : 0)], origin: p, direction: [0, 0, 1], seed: 1 }); s.hit((['plate', 'flesh', 'brick', 'asphalt'] as const)[Math.floor(Math.random() * 4)], p); }
+    if (Math.random() < 0.3) s.kill(s.nearest());
+  } },
+};
+
+async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume = 1) {
+  const script = SCENES[name], seconds = script.seconds, ac = new OfflineAudioContext(2, seconds * 48000, 48000), stage = new Stage();
+  let seed = 12345; Math.random = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  Object.assign(settings, { volume, music: only === 'fx' ? 0 : 0.7, effects: only === 'music' ? 0 : 1, voices: only === 'music' ? 0 : 1 });
+  const position = { x: 0, y: 1.9, z: 3 }, matrix = new Float32Array(16); matrix[10] = 1; matrix[5] = 1; matrix[0] = 1;
+  const N = 4000, view: any = { count: 0, id: new Uint16Array(N), unit: new Uint8Array(N), anim: new Uint8Array(N), phase: new Float32Array(N), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), yaw: new Float32Array(N), look: new Uint16Array(N), flags: new Uint8Array(N), pose: new Uint8Array(N) };
+  const me: any = { id: 0, character: 'raghav', position: stage.at, velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'pistol', ammo: 15, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0 };
+  const snapshot: any = { tick: 0, players: [me], soldiers: view, vehicles: stage.vehicles, objective: null };
+  const ctx = { tier: new URLSearchParams(location.search).get('tier') ?? 'high', assets: devAssets(), transport: { playerId: 0 }, camera: { position, matrixWorld: { elements: matrix } }, params: new URLSearchParams(), snapshot, previous: snapshot, alpha: 0, world: null,
+    environment: { weather: script.weather ?? 'clear', hour: script.hour ?? 9, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] }, level: { mission: { id: script.mission, objectives: [], areas: {}, weapons: ['carbine', 'pumpShotgun', 'huntingRifle', 'battleRifle'] }, world: { boxes: [], ground: null } }, local: { state: me, position: stage.at } } as unknown as ClientContext;
+  const scene = (stage.scene = new Scene(ac, ctx)), any = scene as any;
+  await scene.open(ac.destination);
+  Object.assign(scene.space, { place: script.place, indoors: script.indoors, width: script.indoors ? 6 : 25 });
+  if (!script.music) scene.music.update = () => {};
+  script.start?.(stage);
+  let busy = 0, peak = 0, sum = 0; const log: string[] = [], dt = 1 / 30, frames = Math.floor(seconds * 30) - 1, places: string[] = [];
+  const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return; await new Promise((r) => setTimeout(r, 1)); } };
+  const frame = async (i: number) => {
+    stage.t = i * dt; snapshot.tick = i;
+    const every = (s: number, o = 0) => Math.floor((stage.t - o) / s) !== Math.floor((stage.t - dt - o) / s) && stage.t >= o;
+    script.step(stage, dt, every);
+    // The player walks on the spot of a treadmill: position moves and the world moves with it.
+    stage.at[2] -= stage.speed * dt; position.z = stage.at[2] + 3;
+    for (const m of stage.men) { m.x += m.vx * dt; m.z += m.vz * dt - (stage.speed * dt); }
+    me.health = stage.health; me.weapon = stage.weapon; me.ammo = stage.ammo; me.reloading = stage.reloading; me.velocity[2] = -stage.speed;
+    view.count = Math.min(N, stage.men.length);
+    for (let k = 0; k < view.count; k++) { const m = stage.men[k]; view.id[k] = m.id; view.unit[k] = m.unit; view.anim[k] = m.anim; view.x[k] = m.x; view.y[k] = m.y; view.z[k] = m.z; view.look[k] = m.look; view.pose[k] = m.pose; }
+    const from = performance.now();
+    if (stage.events.length) { scene.events(stage.events); stage.events = []; }
+    scene.update(dt);
+    const spent = performance.now() - from; busy += spent; sum++; peak = Math.max(peak, scene.mixer.active);
+    if (any.music.playing && places.at(-1)?.split(' ')[1] !== any.music.playing) places.push(`${stage.t.toFixed(1)} ${any.music.playing}`);
+    await settle();
+  };
+  for (let i = 1; i <= frames; i++) void ac.suspend(i * dt).then(async () => { try { await frame(i); } catch (e) { log.push(String((e as Error).stack ?? e)); } await ac.resume(); });
+  await frame(0);
+  const from = performance.now(), result = await ac.startRendering(), wall = performance.now() - from;
+  const l = result.getChannelData(0), r = result.getChannelData(1), pcm = new Float32Array(l.length * 2);
+  for (let i = 0; i < l.length; i++) { pcm[i * 2] = l[i]; pcm[i * 2 + 1] = r[i]; }
+  return { pcm, info: { seconds, wallMs: Math.round(wall), logicMs: +(busy / sum).toFixed(3), channels: peak, played: scene.mixer.played, dropped: scene.mixer.dropped, decodedMB: Math.round(scene.bank.decodedBytes / 1e6), music: places, errors: [...new Set(log)].slice(0, 5) } };
+}
+Object.assign(window, { __scenes: { names: Object.keys(SCENES), render, async save(name: string, only: any, volume: number, file: string) { const { pcm, info } = await render(name, only, volume); await (window as any).__write(file, ''); const bytes = new Uint8Array(pcm.buffer); for (let o = 0; o < bytes.length; o += 3e6) { let s = ''; const part = bytes.subarray(o, o + 3e6); for (let i = 0; i < part.length; i += 32768) s += String.fromCharCode(...part.subarray(i, i + 32768)); await (window as any).__write(file, btoa(s)); } return info; } } });

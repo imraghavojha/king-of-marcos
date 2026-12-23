@@ -1,0 +1,15 @@
+{
+ "key": "little",
+ "group": "town",
+ "slug": "landmark-little",
+ "panels": 57,
+ "triangles": {
+  "near": 5560,
+  "glass": 8,
+  "inside": 0,
+  "far": 40
+ },
+ "raw": 406244,
+ "gzip": 87896,
+ "notes": []
+}

@@ -71,7 +71,7 @@ def arrows():
     save_('bow.draw', [lay((pitch(F(145032, 150), -3 + i), 0), (F(35501, 200, a=1 + i, b=1.8 + i), -14)) for i in range(3)], -28)
     save_('crossbow.loose', [lay((loose(i, 92, .07), 0), (F(219455 if i % 2 else 219457, 80, b=.5), -7), (dart[2 + i % 3], -2), (modal([610, 1430, 2380], [.05, .04, .03], [1, .7, .4], .2, i), -12)) for i in range(4)], -14, bal=(-14, -5, -4.5, -6, -11))
     rat = [N('VCSL/Idiophones/Struck Idiophones/Ratchet/' + f) for f in ('Ratchet1_Crank_rr1_Mid.wav', 'Ratchet1_Crank_rr3_Mid.wav', 'Ratchet2_Crank_v1_rr1_Mid.wav')]
-    save_('crossbow.wind', [lay((pitch(rat[i][:int(1.7 * SR)], -7), 0), (F(35501, 150, a=2 * i, b=2 * i + 1.7), -12), (dart[3], -4, 1.62)) for i in range(3)], -23, win=.3, bal=(-26, -11, -5, -5, -9))
+    pass
     def stick(i, a, L): return lay((a, 0), (thump(170, 95, .15, .025), -3), (modal([330, 610, 930], [.09, .06, .04], [1, .6, .3], .3, i, .002), L), (nz(.06, .004, 1500, 9000, i), -6))
     save_('arrow.wood', [stick(i, dart[i % 5], -8) for i in range(5)], -18, bal=(-20, -7, -4, -6, -12))
     save_('arrow.stone', [lay((crack[i % len(crack)][:7000], 0), (nz(.06, .004, 2500, 12000, i), 0), (modal([2700, 3900], [.02, .02], [1, .6], .1, i), -8)) for i in range(5)], -20, bal=(-30, -16, -7, -3.5, -6))

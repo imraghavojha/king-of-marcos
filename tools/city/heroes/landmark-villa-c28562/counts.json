@@ -1,0 +1,15 @@
+{
+ "key": "villa-c28562",
+ "group": "river",
+ "slug": "landmark-villa-c28562",
+ "panels": 43,
+ "triangles": {
+  "near": 2632,
+  "glass": 0,
+  "inside": 0,
+  "far": 74
+ },
+ "raw": 190580,
+ "gzip": 44469,
+ "notes": []
+}

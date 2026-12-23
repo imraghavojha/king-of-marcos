@@ -27,8 +27,7 @@ function step() {
   ctx.draw();
 }
 for(let i=0;i<4;i++){
-  for(const pool of [fx.particles.pool,fx.debris.pool,fx.fires,fx.plumes.slots,specialists.slots])for(const p of pool)p.life=0;
-  for(const l of fx.lamps)l.intensity=l.lamp.intensity=0;
+  fx.reset();specialists.reset();
   fx.api.render.decals.clear();fx.api.render.snapWeather();
   camera.lookAt(x+14,y+(i===2?4:1.45),z-2);
   for(let j=0;j<5;j++)step();

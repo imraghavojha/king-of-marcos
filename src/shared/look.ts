@@ -185,6 +185,12 @@ const WOOLS: Record<Contingent, readonly number[]> = {
   lantern: [0x1c1d26, 0x23222a, 0x15161c, 0x2a2830], household: [0x5a1c20, 0x4a3a2a, 0x6d6450, 0x2f2a28],
 };
 
+/** What each ordinary head was modelled as: age, darkest and lightest skin (index into SKINS), and whether it grows a beard. */
+const HEAD_KIND: readonly (readonly [age: number, light: number, dark: number, beard: 0 | 1])[] = [
+  [0.08, 0, 1.6, 1], [0.2, 0, 1.8, 1], [0.4, 0.5, 2.4, 1], [0.48, 0, 1.8, 1], [0.9, 0, 1.5, 1], [0.8, 0.3, 2.2, 1], [0.14, 1.6, 3.4, 1], [0.46, 1.8, 3.6, 1],
+  [0.12, 5, 6, 1], [0.44, 4.8, 6, 1], [0.86, 5, 6, 1], [0.35, 1, 2.8, 1], [0.02, 0, 1, 0], [0.18, 0.5, 2.2, 0], [0.5, 1, 3, 0], [0.9, 0, 1.6, 0],
+];
+
 type Weighted<T> = readonly (readonly [T, number])[];
 
 interface Kit {
@@ -378,6 +384,7 @@ function pick<T>(options: Weighted<T>, r: number): T {
 const from = <T>(list: readonly T[], r: number): T => list[Math.min(list.length - 1, Math.floor(r * list.length))];
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
+const HEAD_ODDS: Weighted<number> = [[0, 4], [1, 4], [2, 4], [3, 4], [4, 3], [5, 3], [6, 3], [7, 3], [8, 2], [9, 2], [10, 1.5], [11, 2.5], [12, 2.5], [13, 1.2], [14, 1.4], [15, 0.9]];
 const ARMS_FOR: Record<BodyArmor, ArmArmor> = { tunic: 'cloth', robe: 'cloth', gambeson: 'padded', mail: 'mail', coatOfPlates: 'mail', plate: 'plate' };
 const COVERED = new Set<Helmet>(['great', 'bascinet']);
 /** Units that carry a contingent's look rather than their own. */
@@ -426,8 +433,11 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
   if (isTwoHanded(held) || held === 'firePot') { if (shield !== 'pavise') shield = 'none'; }
   const pads = footman && (body === 'mail' || body === 'gambeson') && r(24) < [0, 0.05, 0.14, 0.22][stage];
 
-  const age = clamp01(Math.pow(r(47), 1.3) * 0.9 + (house.contingent === 'pilgrims' ? 0.1 : 0));
-  const skinRoll = r(26);
+  // The host came from many lands, but most of it marched from one side of the sea.
+  const head = pick(HEAD_ODDS, r(18));
+  const [headAge, light, dark, bearded] = HEAD_KIND[head];
+  const age = clamp01(headAge + (r(47) - 0.5) * 0.12);
+  const skinTone = light + (dark - light) * r(26);
   const grey = clamp01((age - 0.45) * 1.7) * (0.6 + r(48) * 0.4);
   const crested = METAL_HATS.has(helmet) && helmet !== 'skullcap' && (armored || name === 'sergeant' || name === 'manAtArms') && r(49) < habit.crest * (armored || name === 'sergeant' ? 1 : 0.35);
   const [tall, wide] = kit.size ?? [0, 0];
@@ -447,12 +457,12 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     posture: Math.max(-1, Math.min(1, (kit.posture ?? 0) + (r(56) - 0.5) * 0.7 - age * 0.35)),
     height: 1 + (r(14) + r(15) - 1) * 0.075 + tall + (name === 'knight' ? 0.015 : 0),
     girth: 1 + (r(16) + r(17) - 1) * 0.13 + wide + (house.contingent === 'pilgrims' && !kit.fixed ? -0.04 : 0),
-    head: Math.floor(r(18) * HEADS), age,
+    head, age,
     hairstyle: r(57) < clamp01(age - 0.25) * 0.6 ? pick([['bald', 3], ['receding', 6]] as const, r(58)) : house.contingent === 'lantern' || name === 'priest' || name === 'censer' ? pick([['tonsure', 7], ['cropped', 3]] as const, r(58)) : pick([['cropped', 3], ['short', 5], ['long', 3]] as const, r(58)),
-    beard: age < 0.08 ? 'none' : pick([['none', 2], ['stubble', 3], ['moustache', 1], ['short', 3], ['full', 3], ['long', house.contingent === 'pilgrims' ? 2 : 0.6]] as const, r(19)),
+    beard: !bearded ? 'none' : pick([['none', 2], ['stubble', 3], ['moustache', 1], ['short', 3], ['full', 3], ['long', house.contingent === 'pilgrims' ? 2 : 0.6]] as const, r(19)),
     scar: r(59) < 0.22 ? 1 + Math.floor(r(60) * 4) : 0,
-    skin: blend(from(SKINS, Math.pow(skinRoll, 1.25)), from(SKINS, Math.pow(r(61), 1.25)), 0.25),
-    hair: blend(from(HAIRS, skinRoll > 0.7 ? r(27) * 0.3 : r(27)), 0x9a958c, grey),
+    skin: blend(SKINS[Math.floor(skinTone)], SKINS[Math.min(SKINS.length - 1, Math.floor(skinTone) + 1)], skinTone % 1),
+    hair: blend(from(HAIRS, skinTone > 1.8 ? r(27) * 0.34 : r(27)), 0x9a958c, grey),
     cloth: over === 'hoodie' ? from(HOODIES, r(28)) : from(LINENS, r(28)),
     under: from(WOOLS[house.contingent], r(29)),
     leather: from(LEATHERS, r(30)),

@@ -1,0 +1,739 @@
+import * as THREE from 'three/webgpu';
+import type { TierName } from '../../../shared/types.ts';
+import { environment, moving, render, surface } from '../../render/api.ts';
+import { tsl, type Node } from '../../render/tsl.ts';
+import { BONES, type ArmyData } from './data.ts';
+import { DRESS_WORDS, PartFlag } from './outfit.ts';
+
+const {
+  Fn,
+  If,
+  storage,
+  uniform,
+  uniformArray,
+  property,
+  varyingProperty,
+  vertexIndex,
+  texture,
+  float,
+  uint,
+  vec2,
+  vec3,
+  vec4,
+  mat3,
+  mix,
+  smoothstep,
+  normalLocal,
+  positionWorld,
+  positionView,
+  cameraViewMatrix,
+  faceDirection,
+  dot,
+  cross,
+  select,
+} = tsl;
+
+export interface CrowdBuffers {
+  vertices: THREE.StorageBufferAttribute;
+  morphs: THREE.StorageBufferAttribute;
+  bones: THREE.StorageBufferAttribute;
+  dress: THREE.StorageBufferAttribute;
+  parts: THREE.StorageBufferAttribute;
+  fit: THREE.StorageBufferAttribute;
+  slots: number;
+}
+
+// Same order as MATS in tools/characters/army/kitlib.py.
+const M = {
+  skin: 0,
+  mail: 1,
+  steel: 2,
+  iron: 3,
+  linen: 4,
+  wool: 5,
+  quilt: 6,
+  leather: 7,
+  wood: 8,
+  hair: 9,
+  rope: 10,
+  paint: 11,
+  sign: 12,
+  brass: 13,
+  fur: 14,
+  straw: 15,
+  eye: 16,
+  teeth: 17,
+  glass: 18,
+  bone: 19,
+  hide: 20,
+};
+/** Texture repeats per metre, metalness, how much the scan's light and dark shows, normal strength. */
+const LOOK: [number, number, number, number][] = [
+  [26, 0, 0.35, 0.3],
+  [15.6, 1, 1, 1],
+  [2.2, 1, 1, 0.55],
+  [2.6, 1, 1, 0.9],
+  [7, 0, 0.9, 0.9],
+  [6, 0, 0.8, 0.9],
+  [6.25, 0, 1, 1],
+  [3.2, 0, 0.7, 0.8],
+  [1.6, 0, 1, 0.9],
+  [9, 0, 0.8, 0.5],
+  [9, 0, 1, 1],
+  [1.7, 0, 1, 0.8],
+  [1.4, 0.15, 0.6, 0.6],
+  [3, 1, 1, 0.6],
+  [5, 0, 1, 0.8],
+  [9, 0, 1, 1],
+  [1, 0, 0, 0],
+  [1, 0, 0.2, 0.1],
+  [1, 0, 0, 0],
+  [5, 0, 0.6, 0.5],
+  [1, 0, 0.6, 0.34],
+];
+// Same order as SLOTS. Entries with a negative first value are read from the soldier's dress at word -value.
+const TINT: [number, number, number][] = [
+  [0.52, 0.47, 0.37],
+  [-32, 0, 0],
+  [-35, 0, 0],
+  [-36, 0, 0],
+  [-37, 0, 0],
+  [0.5, 0.495, 0.48],
+  [0.6, 0.4, 0.3],
+  [-38, 0, 0],
+  [-40, 0, 0],
+  [0.74, 0.5, 0.2],
+  [0.021, 0.02, 0.02],
+  [-39, 0, 0],
+  [0.42, 0.018, 0.02],
+  [0.68, 0.38, 0.012],
+  [0.66, 0.66, 0.63],
+  [0.33, 0.25, 0.14],
+  [0.06, 0.12, 0.05],
+  [0.2, 0.02, 0.018],
+];
+
+export function armyMaterial(
+  data: ArmyData,
+  b: CrowdBuffers,
+  tier: TierName
+): { solid: THREE.Material; hair: THREE.Material; shadow: THREE.Material; now: { value: number }; then: { value: number } } {
+  const read = (a: THREE.StorageBufferAttribute, type: string): Node => storage(a, type, a.count).toReadOnly();
+  const vertices = read(b.vertices, 'uint'),
+    morphs = read(b.morphs, 'uint'),
+    bones = read(b.bones, 'vec4'),
+    dress = read(b.dress, 'uint'),
+    parts = read(b.parts, 'uvec4'),
+    fit = read(b.fit, 'vec4');
+  const now: Node = uniform(0, 'uint'),
+    then: Node = uniform(0, 'uint'),
+    looks = uniformArray(
+      LOOK.map((v) => new THREE.Vector4(...v)),
+      'vec4'
+    ),
+    tints = uniformArray(
+      TINT.map((v) => new THREE.Vector4(...v, 0)),
+      'vec4'
+    );
+  const { detail, skin, hair, charges } = data.textures;
+
+  const vUv: Node = varyingProperty('vec2', 'aUv'),
+    vBind: Node = varyingProperty('vec3', 'aBind'),
+    vShade: Node = varyingProperty('vec4', 'aShade'),
+    vKind: Node = varyingProperty('vec4', 'aKind'),
+    vNormal: Node = varyingProperty('vec3', 'aNormal'),
+    vBindNormal: Node = varyingProperty('vec3', 'aBindNormal');
+
+  const word = (w: Node, shift: number, bits: number): Node => w.shiftRight(uint(shift)).bitAnd(uint((1 << bits) - 1));
+  const colour = (w: Node): Node => vec3(float(word(w, 0, 10)), float(word(w, 10, 10)), float(word(w, 20, 10))).div(1023);
+  const row = (from: Node, slot: Node, bone: Node, r: number): Node =>
+    bones.element(
+      from
+        .add(slot.mul(uint(BONES)))
+        .add(bone)
+        .mul(uint(3))
+        .add(uint(r))
+    );
+
+  /** Fetches, morphs and skins one vertex. Everything the fragment stage needs leaves through varyings. */
+  const vertexStage = (full: boolean): Node => {
+    const result = Fn(() => {
+      const id = vertexIndex.toVar(),
+        slot = word(id, 19, 12).toVar(),
+        kit = word(id, 14, 5).toVar(),
+        local = id.bitAnd(uint(0x3fff)).toVar(),
+        at = slot.mul(uint(DRESS_WORDS)).toVar();
+      const worn = dress.element(at.add(kit)).toVar(),
+        part = parts.element(worn.bitAnd(uint(0xffff)).mul(uint(3))).toVar(),
+        v = part.x.add(local).mul(uint(6)).toVar();
+      const w0 = vertices.element(v).toVar(),
+        w1 = vertices.element(v.add(uint(1))).toVar(),
+        w3 = vertices.element(v.add(uint(3))).toVar(),
+        w4 = vertices.element(v.add(uint(4))).toVar(),
+        w5 = vertices.element(v.add(uint(5))).toVar();
+      const p = vec3(float(word(w0, 0, 16)), float(word(w0, 16, 16)), float(word(w1, 0, 16)))
+        .div(65535)
+        .mul(2)
+        .sub(1)
+        .mul(data.range)
+        .toVar();
+      const e = vec2(float(word(w1, 16, 8)), float(word(w1, 24, 8)))
+          .div(255)
+          .mul(2)
+          .sub(1)
+          .toVar(),
+        n = vec3(e, float(1).sub(e.x.abs()).sub(e.y.abs())).toVar();
+      If(n.z.lessThan(0), () => {
+        n.xy.assign(
+          vec2(
+            float(1)
+              .sub(e.y.abs())
+              .mul(select(e.x.greaterThanEqual(0), 1, -1)),
+            float(1)
+              .sub(e.x.abs())
+              .mul(select(e.y.greaterThanEqual(0), 1, -1))
+          )
+        );
+      });
+      n.assign(n.normalize());
+      const bind = p.toVar(),
+        about = dress.element(at.add(uint(43))).toVar(),
+        head = word(about, 17, 6).toVar();
+      if (full) {
+        If(worn.bitAnd(uint(PartFlag.skull | PartFlag.jaw)).notEqual(uint(0)), () => {
+          const f = head
+            .mul(uint(4))
+            .add(select(worn.bitAnd(uint(PartFlag.jaw)).notEqual(uint(0)), uint(2), uint(0)))
+            .toVar();
+          p.assign(p.mul(fit.element(f).xyz).add(fit.element(f.add(uint(1))).xyz));
+          // Sweep the fringe away from the eyes without shortening the hair at the ears.
+          If(worn.bitAnd(uint(PartFlag.skull)).notEqual(uint(0)), () => {
+            const fringe = smoothstep(-0.085, -0.142, p.z).mul(smoothstep(0.11, 0.058, p.x.abs()));
+            p.y.addAssign(float(1.693).sub(p.y).max(0).mul(fringe));
+          });
+        });
+        const face = dress.element(at.add(uint(45))).toVar(),
+          face2 = dress.element(at.add(uint(46))).toVar();
+        If(
+          worn
+            .bitAnd(uint(PartFlag.morph))
+            .notEqual(uint(0))
+            .and(face.bitOr(face2.bitAnd(uint(0xffff))).notEqual(uint(0))),
+          () => {
+            const m = part.y.add(local).mul(uint(6)).toVar();
+            for (let i = 0; i < 6; i++) {
+              const w = morphs.element(m.add(uint(i))).toVar(),
+                amount = float(i < 4 ? word(face, i * 8, 8) : word(face2, (i - 4) * 8, 8)).div(255);
+              p.addAssign(
+                vec3(float(word(w, 0, 10)), float(word(w, 10, 10)), float(word(w, 20, 10)))
+                  .sub(511.5)
+                  .div(511.5)
+                  .mul(0.04)
+                  .mul(amount)
+              );
+            }
+          }
+        );
+      }
+      // Soft pleats emerge below the belt. Keep the normal tangent to the curved folds.
+      if (full)
+        If(worn.bitAnd(uint(PartFlag.drape)).notEqual(uint(0)).and(p.y.lessThan(1.01)), () => {
+          const radius = p.xz.length().max(0.05).toVar();
+          const radial = p.xz.div(radius).toVar(),
+            weight = smoothstep(1.01, 0.59, p.y).toVar();
+          const phase = p.x.atan(p.z).mul(11).add(p.y.mul(4)).add(float(slot).mul(0.67)).toVar();
+          const wave = phase.sin().add(phase.mul(2).sin().mul(0.22));
+          p.xz.addAssign(radial.mul(wave.mul(0.012).add(0.017).mul(weight)));
+          const tilt = phase.cos().add(phase.mul(2).cos().mul(0.44)).mul(weight).mul(0.46);
+          n.xz.addAssign(vec2(radial.y.negate(), radial.x).mul(tilt));
+          n.assign(n.normalize());
+        });
+      const lost = dress.element(at.add(uint(63))).toVar();
+      const b0 = word(w3, 0, 8).toVar(),
+        weights = vec4(float(word(w4, 0, 8)), float(word(w4, 8, 8)), float(word(w4, 16, 8)), float(word(w4, 24, 8)))
+          .div(255)
+          .toVar();
+      If(lost.notEqual(uint(0)), () => {
+        weights.assign(vec4(1, 0, 0, 0));
+      });
+      const from = now.toVar(),
+        x = row(from, slot, b0, 0).mul(weights.x).toVar(),
+        y = row(from, slot, b0, 1).mul(weights.x).toVar(),
+        z = row(from, slot, b0, 2).mul(weights.x).toVar();
+      for (let i = 1; i < 4; i++) {
+        const w = weights.element(uint(i));
+        If(w.greaterThan(0), () => {
+          const bone = word(w3, i * 8, 8).toVar();
+          x.addAssign(row(from, slot, bone, 0).mul(w));
+          y.addAssign(row(from, slot, bone, 1).mul(w));
+          z.addAssign(row(from, slot, bone, 2).mul(w));
+        });
+      }
+      const q = vec4(p, 1),
+        world = vec3(dot(x, q), dot(y, q), dot(z, q)).toVar();
+
+      const normal = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)).normalize().toVar();
+      normalLocal.assign(normal);
+      vNormal.assign(normal);
+      vBind.assign(bind);
+      vBindNormal.assign(n);
+      vUv.assign(tsl.unpackHalf2x16(vertices.element(v.add(uint(2)))));
+      vShade.assign(vec4(float(word(w5, 0, 8)).div(255), float(word(w5, 8, 8)).div(255), float(word(w5, 16, 5)), float(word(w5, 21, 5))));
+      vKind.assign(
+        vec4(float(word(w5, 26, 3)), float(slot), float(id.shiftRight(uint(31))), float(worn.shiftRight(uint(16)).bitAnd(uint(127))))
+      );
+      if (full) {
+        const prev = (bone: Node) =>
+          vec3(dot(row(then, slot, bone, 0), q), dot(row(then, slot, bone, 1), q), dot(row(then, slot, bone, 2), q));
+        last.assign(prev(b0).mul(weights.x));
+        for (let i = 1; i < 4; i++) {
+          const w = weights.element(uint(i));
+          If(w.greaterThan(0), () => {
+            last.addAssign(prev(word(w3, i * 8, 8)).mul(w));
+          });
+        }
+      }
+      return world;
+    }, 'vec3')();
+    return result;
+  };
+  const last: Node = property('vec3', 'aLast');
+
+  // ---------------------------------------------------------------- fragment
+  const rough: Node = property('float', 'aRough'),
+    metal: Node = property('float', 'aMetal'),
+    occlusion: Node = property('float', 'aOcclusion'),
+    bump: Node = property('vec3', 'aBump'),
+    glow: Node = property('vec3', 'aGlow'),
+    cover: Node = property('float', 'aCover');
+
+  const divide = Fn(
+    ([kind, x, y]: Node[]) => {
+      const r = float(0).toVar();
+      If(kind.lessThan(0.5), () => {
+        r.assign(0);
+      })
+        .ElseIf(kind.lessThan(1.5), () => {
+          r.assign(select(x.greaterThan(0), 1, 0));
+        })
+        .ElseIf(kind.lessThan(2.5), () => {
+          r.assign(select(y.lessThan(-0.05), 1, 0));
+        })
+        .ElseIf(kind.lessThan(3.5), () => {
+          r.assign(select(x.mul(y.add(0.05)).lessThan(0), 1, 0));
+        })
+        .ElseIf(kind.lessThan(4.5), () => {
+          r.assign(select(x.add(y).abs().lessThan(0.32), 1, 0));
+        })
+        .ElseIf(kind.lessThan(5.5), () => {
+          r.assign(select(y.add(x.abs().mul(0.95)).sub(0.15).abs().lessThan(0.22), 1, 0));
+        })
+        .ElseIf(kind.lessThan(6.5), () => {
+          r.assign(select(y.mul(1.7).add(0.1).fract().lessThan(0.5), 1, 0));
+        })
+        .ElseIf(kind.lessThan(7.5), () => {
+          r.assign(select(y.greaterThan(0.52), 1, 0));
+        })
+        .ElseIf(kind.lessThan(8.5), () => {
+          r.assign(select(x.sub(y).abs().min(x.add(y).abs()).lessThan(0.2), 1, 0));
+        })
+        .Else(() => {
+          r.assign(select(x.abs().max(y.abs()).greaterThan(0.8), 1, 0));
+        });
+      return r;
+    },
+    { kind: 'float', x: 'float', y: 'float', return: 'float' }
+  );
+
+  const fragmentStage = (cards: boolean): Node =>
+    Fn(() => {
+      const kind = vKind.add(0.5).floor().toVar(),
+        mat = uint(vShade.z.add(0.5)).toVar(),
+        tintId = uint(vShade.w.add(0.5)).toVar(),
+        at = uint(kind.y).mul(uint(DRESS_WORDS)).toVar(),
+        look = looks.element(mat).toVar(),
+        own = (n: number | Node): Node => dress.element(at.add(typeof n === 'number' ? uint(n) : n));
+      const about = own(43).toVar(),
+        wearWord = own(42).toVar(),
+        age = own(44).toVar(),
+        dirt = float(word(wearWord, 0, 8)).div(255),
+        wear = float(word(wearWord, 8, 8)).div(255),
+        rust = float(word(wearWord, 16, 8)).div(255);
+      const seed = vec2(float(word(age, 0, 8)), float(word(age, 8, 8)))
+          .div(255)
+          .toVar(),
+        ao = vShade.x.toVar(),
+        edge = vShade.y.toVar(),
+        bind = vBind.toVar();
+      const isSkin = mat.equal(uint(M.skin)),
+        isEye = mat.equal(uint(M.eye));
+      const uvMetric = select(isSkin, vUv.mul(vec2(0.375, 0.52)), vUv)
+        .mul(look.x)
+        .toVar();
+      const d = texture(detail, uvMetric)
+          .depth(mat.min(uint(detail.image.depth - 1)))
+          .toVar(),
+        grime = texture(
+          detail,
+          vec2(bind.x.add(bind.z.mul(0.7)), bind.y.sub(bind.z.mul(0.4)))
+            .mul(0.9)
+            .add(seed)
+        )
+          .depth(uint(M.paint))
+          .toVar(),
+        fine = texture(detail, vec2(bind.x.sub(bind.z), bind.y).mul(3.1).add(seed.yx))
+          .depth(uint(M.leather))
+          .a.toVar();
+      const t = tints.element(tintId).toVar(),
+        base = t.xyz.toVar();
+      If(t.x.lessThan(-1), () => {
+        base.assign(colour(own(uint(t.x.negate().add(0.5)))));
+      });
+      const metalness = look.y.toVar(),
+        r = d.b.toVar();
+
+      // Coats of arms, drawn from the bind pose so they sit still on the cloth.
+      If(kind.x.greaterThan(0.5), () => {
+        const chest = kind.x.lessThan(1.5),
+          c = vec2(0).toVar(),
+          scale = float(1).toVar();
+        If(chest, () => {
+          c.assign(vec2(bind.x.div(0.2).mul(select(vBindNormal.z.lessThan(0), 1, -1)), bind.y.sub(1.235).div(0.2)));
+        })
+          .ElseIf(kind.x.lessThan(2.5), () => {
+            c.assign(vUv.div(0.27));
+          })
+          .ElseIf(kind.x.lessThan(3.5), () => {
+            c.assign(vUv.div(0.5));
+          })
+          .Else(() => {
+            c.assign(vUv.div(0.4));
+          });
+        const second = divide(float(word(about, 5, 4)), c.x, select(chest, c.y.max(-0.9), c.y));
+        base.assign(mix(base, colour(own(33)), second));
+        const a = c
+            .mul(vec2(0.5, -0.5))
+            .mul(select(chest, 1.02, 0.94))
+            .add(0.5)
+            .toVar(),
+          inside = a.x
+            .min(a.y)
+            .greaterThan(0)
+            .and(a.x.max(a.y).lessThan(1))
+            .and(chest.not().or(vBindNormal.z.abs().greaterThan(0.25)));
+        const sd = texture(charges, a.clamp(0.002, 0.998))
+            .depth(word(about, 0, 5))
+            .grad(a.dFdx(), a.dFdy()).r,
+          soft = sd.fwidth().clamp(0.02, 0.4),
+          on = smoothstep(float(0.5).sub(soft), float(0.5).add(soft), sd.sub(grime.a.sub(0.5).abs().mul(wear).mul(0.5)));
+        base.assign(mix(base, colour(own(34)), select(inside, on, 0).mul(0.96)));
+        // Sun and washing take the colour out of raised folds and edges.
+        base.assign(
+          mix(
+            base,
+            base
+              .dot(vec3(0.3, 0.5, 0.2))
+              .add(0.03)
+              .mul(vec3(1.1, 1, 0.85)),
+            wear.mul(0.3).add(fine.sub(0.5).mul(0.5)).clamp(0, 0.6)
+          )
+        );
+      });
+      base.mulAssign(mix(1, d.a.mul(2), look.z));
+
+      const n2 = d.rg.mul(2).sub(1).mul(look.w).toVar(),
+        light = vec3(0).toVar(),
+        covered = float(1).toVar();
+      If(isSkin, () => {
+        const dx = vUv.dFdx(),
+          dy = vUv.dFdy(),
+          tone = own(41).toVar(),
+          layer = word(tone, 24, 4),
+          s = texture(skin, vUv).depth(layer).grad(dx, dy).toVar(),
+          px = vec2(1 / 1024, 1 / 1408).mul(tier === 'low' ? 2 : 1);
+        const c = s.rgb
+          .pow(2.2)
+          .mul(vec3(float(word(tone, 0, 8)), float(word(tone, 8, 8)), float(word(tone, 16, 8))).div(96))
+          .toVar();
+        const hx = texture(skin, vUv.add(vec2(px.x, 0)))
+            .depth(layer)
+            .grad(dx, dy)
+            .a.sub(s.a),
+          hy = texture(skin, vUv.add(vec2(0, px.y)))
+            .depth(layer)
+            .grad(dx, dy)
+            .a.sub(s.a);
+        n2.assign(n2.mul(0.5).add(vec2(hx, hy).mul(-3.2)));
+        const isFace = bind.y.greaterThan(1.44).and(bind.x.abs().lessThan(0.13)),
+          hairTone = colour(own(38)).toVar();
+        If(isFace, () => {
+          const angle = bind.x.abs().atan(bind.z.add(0.05).negate()).toVar(),
+            line = mix(1.722, 1.69, smoothstep(0.5, 1.15, angle))
+              .sub(smoothstep(1.15, 2.6, angle).mul(0.11))
+              .toVar(),
+            style = word(about, 23, 2).toVar(),
+            scalp = smoothstep(line.sub(0.006), line.add(0.01), bind.y).toVar();
+          If(style.equal(uint(1)), () => {
+            c.assign(
+              mix(
+                c,
+                colour(own(38))
+                  .mul(0)
+                  .add(
+                    c
+                      .dot(vec3(0.33))
+                      .mul(vec3(1.35, 1, 0.8))
+                      .mul(1.35)
+                  ),
+                scalp.mul(0.75)
+              )
+            );
+            scalp.mulAssign(0.16);
+          })
+            .ElseIf(style.equal(uint(2)), () => {
+              scalp.mulAssign(smoothstep(0.7, 1.3, angle).mul(0.85).add(0.15));
+            })
+            .ElseIf(style.equal(uint(3)), () => {
+              scalp.mulAssign(smoothstep(1.735, 1.72, bind.y).mul(0.9).add(0.1));
+            });
+          c.assign(mix(c, hairTone.mul(0.55).add(c.mul(0.12)), scalp.mul(0.82)));
+          const stubble = edge.mul(float(word(about, 9, 8)).div(255));
+          c.assign(mix(c, hairTone.mul(0.5).add(c.mul(0.35)), stubble.mul(fine.mul(0.5).add(0.45)).clamp(0, 0.85)));
+          const scar = word(about, 26, 3).toVar();
+          If(scar.greaterThan(uint(0)), () => {
+            const a = vec2(0.028, 1.695).toVar(),
+              z = vec2(0.045, 1.6).toVar();
+            If(scar.equal(uint(2)), () => {
+              a.assign(vec2(-0.05, 1.64));
+              z.assign(vec2(-0.012, 1.585));
+            })
+              .ElseIf(scar.equal(uint(3)), () => {
+                a.assign(vec2(-0.03, 1.72));
+                z.assign(vec2(0.02, 1.69));
+              })
+              .ElseIf(scar.equal(uint(4)), () => {
+                a.assign(vec2(0.055, 1.62));
+                z.assign(vec2(0.03, 1.57));
+              });
+            const ab = z.sub(a),
+              h = bind.xy.sub(a).dot(ab).div(ab.dot(ab)).clamp(),
+              far = bind.xy.sub(a).sub(ab.mul(h)).length().add(fine.sub(0.5).mul(0.0022)),
+              mark = smoothstep(0.0036, 0.0012, far).mul(select(bind.z.lessThan(-0.09), 1, 0));
+            c.assign(mix(c, c.mul(vec3(1.22, 0.86, 0.82)), mark));
+            n2.addAssign(vec2(smoothstep(0.004, 0, far).mul(0.35), 0));
+          });
+          ao.mulAssign(mix(1, 0.62, smoothstep(1.655, 1.71, bind.y).mul(float(word(about, 25, 1)))));
+        });
+        base.assign(c);
+        r.assign(mix(0.58, 0.4, smoothstep(0.42, 0.56, s.a)).add(d.b.sub(0.5).mul(0.4)));
+        // Light bleeding through skin: red creeps past the edge of the shadow.
+        const facing = vNormal.normalize().dot(environment.sunDirection),
+          wrap = facing.add(0.35).div(1.35).max(0).sub(facing.max(0)).max(0);
+        light.assign(
+          c
+            .mul(vec3(0.62, 0.17, 0.08))
+            .mul(wrap)
+            .mul(environment.sunColor)
+            .mul(ao)
+            .mul(0.32)
+        );
+      });
+      If(isEye, () => {
+        const e = vUv.length().toVar(),
+          hue = seed.x,
+          a = vUv.y.atan(vUv.x),
+          fibre = a
+            .mul(23)
+            .sin()
+            .mul(0.5)
+            .add(a.mul(41).add(seed.y.mul(9)).sin().mul(0.3))
+            .mul(0.22)
+            .add(0.85);
+        const iris = mix(
+          vec3(0.075, 0.032, 0.012),
+          mix(vec3(0.1, 0.17, 0.24), vec3(0.09, 0.13, 0.06), smoothstep(0.75, 0.95, hue)),
+          smoothstep(0.55, 0.7, hue)
+        )
+          .mul(fibre)
+          .mul(mix(1.6, 0.6, smoothstep(0.16, 0.45, e)));
+        base.assign(
+          mix(iris, vec3(0.56, 0.5, 0.46).mul(mix(1, vec3(0.9, 0.55, 0.5), smoothstep(0.62, 0.98, e))), smoothstep(0.43, 0.475, e))
+        );
+        base.assign(mix(vec3(0.004), base, smoothstep(0.15, 0.18, e)));
+        base.mulAssign(mix(0.35, 1, smoothstep(0, 0.9, ao)));
+        r.assign(0.07);
+        metalness.assign(0);
+        ao.mulAssign(0.75);
+      });
+      If(mat.equal(uint(M.teeth)), () => {
+        base.assign(select(tintId.equal(uint(0)), vec3(0.42, 0.36, 0.25), vec3(0.22, 0.035, 0.03)).mul(ao.mul(0.8).add(0.1)));
+        r.assign(0.22);
+      });
+      if (cards)
+        If(mat.equal(uint(M.hair)), () => {
+          const h = texture(hair, vUv).toVar();
+          covered.assign(h.g);
+          base.assign(
+            colour(own(38))
+              .mul(h.r.mul(1.7).add(0.2))
+              .mul(mix(0.55, 1, ao))
+          );
+          r.assign(0.46);
+          n2.assign(vec2(h.r.sub(0.5), 0).mul(0.8));
+          metalness.assign(0);
+        });
+      else
+        If(mat.equal(uint(M.hair)).and(tintId.equal(uint(7))), () => {
+          // Brows and lashes sit on the head itself. They darken it instead of being cut out, which keeps the solid pass opaque.
+          const h = texture(hair, vUv).grad(vUv.dFdx(), vUv.dFdy()).toVar();
+          covered.assign(h.g);
+          base.assign(colour(own(38)).mul(0.5));
+          r.assign(0.6);
+          metalness.assign(0);
+          n2.assign(vec2(0));
+        });
+
+      // Steel: bright worn edges, brown rust in the hollows. Everything: mud from the ground up, then blood.
+      const isMetal = metalness.greaterThan(0.5);
+      If(isMetal, () => {
+        const pitted = smoothstep(0.62, 0.3, ao.add(grime.a.sub(0.5).mul(1.3)).sub(rust.mul(0.75)).add(0.1))
+          .mul(smoothstep(0.02, 0.4, rust))
+          .mul(tintId.equal(uint(9)).select(0.25, 1))
+          .toVar();
+        base.assign(mix(base, vec3(0.13, 0.055, 0.022).mul(fine.add(0.5)), pitted.mul(0.8)));
+        metalness.mulAssign(pitted.mul(0.85).oneMinus());
+        r.assign(mix(r.add(wear.mul(0.16)).add(grime.a.sub(0.5).mul(0.25)), 0.85, pitted));
+        r.subAssign(edge.mul(0.1));
+        base.mulAssign(edge.mul(0.3).add(0.88));
+        base.mulAssign(mix(0.5, 1, ao));
+      }).Else(() => {
+        base.assign(
+          mix(
+            base,
+            base.mul(1.45).add(0.015),
+            edge
+              .mul(wear)
+              .mul(0.35)
+              .mul(select(isSkin, 0, 1))
+          )
+        );
+      });
+      const low = smoothstep(0.95, 0.06, bind.y),
+        mud = smoothstep(
+          0.35,
+          0.95,
+          dirt.mul(low.mul(1.05).add(0.3)).add(grime.a.sub(0.5).mul(1.5)).add(fine.sub(0.5).mul(0.7)).add(ao.oneMinus().mul(0.25))
+        )
+          .mul(select(isEye.or(mat.equal(uint(M.teeth))), 0, 1))
+          .mul(select(isSkin, 0.55, 0.9))
+          .toVar();
+      base.assign(mix(base, vec3(0.1, 0.071, 0.045).mul(fine.mul(0.8).add(0.6)), mud));
+      r.assign(mix(r, 0.92, mud));
+      metalness.mulAssign(mud.oneMinus());
+      // When individual links are subpixel, integrate the bright wire and dark gaps
+      // into a neutral steel response instead of tinting all the mail with rust.
+      If(mat.equal(uint(M.mail)), () => {
+        const distant = smoothstep(3, 17, positionView.length());
+        const rings = smoothstep(0.12, 0.69, d.a);
+        const steel = mix(vec3(0.048, 0.052, 0.055), vec3(0.57, 0.59, 0.62), rings);
+        const weave = fine.sub(0.5).mul(0.2).add(grime.a.sub(0.5).mul(0.16));
+        const grey = mix(steel, vec3(0.265, 0.28, 0.3).add(weave), distant);
+        base.assign(mix(base, grey.mul(ao.mul(0.5).add(0.5)), mud.mul(0.72).oneMinus().mul(0.88)));
+        metalness.assign(mix(0.93, 0.58, distant).mul(mud.mul(0.7).oneMinus()));
+        r.assign(mix(mix(0.55, 0.29, rings), 0.47, distant));
+        n2.mulAssign(mix(1.13, 0.6, distant));
+      });
+      const hurt = own(62).toVar();
+      If(hurt.notEqual(uint(0)), () => {
+        const soaked = float(0).toVar(),
+          torn = float(0).toVar();
+        for (let i = 0; i < 3; i++) {
+          const w = own(47 + i * 4),
+            r0 = tsl.uintBitsToFloat(own(50 + i * 4));
+          If(hurt.shiftRight(uint(i)).bitAnd(uint(1)).equal(uint(1)), () => {
+            const c = vec3(tsl.uintBitsToFloat(w), tsl.uintBitsToFloat(own(48 + i * 4)), tsl.uintBitsToFloat(own(49 + i * 4))),
+              away = bind.sub(c),
+              run = away
+                .mul(vec3(1, select(away.y.lessThan(0), 0.45, 1.25), 1))
+                .length()
+                .add(grime.a.sub(0.5).mul(0.13))
+                .add(fine.sub(0.5).mul(0.05));
+            soaked.assign(soaked.max(smoothstep(r0, r0.mul(0.7), run)));
+            torn.assign(torn.max(smoothstep(0.016, 0.008, away.length().add(fine.sub(0.5).mul(0.01)))));
+          });
+        }
+        base.assign(mix(base, vec3(0.085, 0.004, 0.003).mul(fine.mul(0.6).add(0.7)), soaked.mul(0.93)));
+        r.assign(mix(r, 0.24, soaked.mul(0.8)));
+        metalness.mulAssign(soaked.mul(0.9).oneMinus());
+        base.assign(mix(base, vec3(0.012, 0.001, 0.001), torn));
+        const soot = float(word(hurt, 8, 8)).div(255);
+        base.assign(mix(base, base.mul(0.12).add(0.004), smoothstep(0.2, 0.7, soot.add(grime.a.sub(0.5).mul(0.8))).mul(soot)));
+        r.assign(mix(r, 0.95, soot.mul(0.7)));
+      });
+
+      If(uint(kind.w).bitAnd(uint(16)).notEqual(uint(0)), () => {
+        const quadrant = uint(vUv.x.greaterThan(0).select(1, 0)).add(uint(vUv.y.greaterThan(0).select(2, 0)));
+        If(own(61).shiftRight(quadrant).bitAnd(uint(1)).notEqual(uint(0)), () => {
+          covered.assign(0);
+        });
+      });
+      // Complementary, stable pixel masks keep both sides of a detail change opaque.
+      const threshold = float(own(60)).div(255);
+      const pattern = tsl.screenCoordinate.xy.floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.982).fract();
+      If(pattern.lessThan(threshold).notEqual(kind.z.greaterThan(0.5)), () => {
+        covered.assign(0);
+      });
+      // Tangent frame from screen derivatives, so no tangents have to be stored.
+      const back = faceDirection.toVar(),
+        n = vNormal
+          .normalize()
+          .mul(
+            select(
+              vNormal.normalize().dot(positionWorld.sub(tsl.cameraPosition)).greaterThan(0.0).and(back.lessThan(0)),
+              -1,
+              select(back.lessThan(0), -1, 1)
+            )
+          )
+          .toVar();
+      const p1 = positionWorld.dFdx().toVar(),
+        p2 = positionWorld.dFdy().toVar(),
+        u1 = vUv.dFdx().toVar(),
+        u2 = vUv.dFdy().toVar(),
+        q1 = cross(p2, n).toVar(),
+        q2 = cross(n, p1).toVar(),
+        tx = q1.mul(u1.x).add(q2.mul(u2.x)).toVar(),
+        ty = q1.mul(u1.y).add(q2.mul(u2.y)).toVar(),
+        k = tx.dot(tx).max(ty.dot(ty)).max(1e-20).inverseSqrt();
+      bump.assign(tx.mul(k).mul(n2.x).add(ty.mul(k).mul(n2.y)).add(n).normalize());
+      rough.assign(r.clamp(0.06, 1));
+      metal.assign(metalness.clamp());
+      occlusion.assign(ao);
+      glow.assign(light);
+      cover.assign(covered);
+      return vec4(base.clamp(0.002, 0.95), covered);
+    }, 'vec4')();
+
+  const build = (cards: boolean): THREE.MeshStandardNodeMaterial => {
+    const m = new THREE.MeshStandardNodeMaterial({ side: cards || tier !== 'low' ? THREE.DoubleSide : THREE.FrontSide });
+    m.name = cards ? 'Army hair' : 'Army';
+    const color = fragmentStage(cards);
+    // Materialise the skinning node before moving() reads the previous point.
+    const current = vertexStage(true).toVar();
+    m.positionNode = moving(current, current.mul(0).add(last));
+    m.colorNode = color;
+    m.roughnessNode = rough as never;
+    m.metalnessNode = metal as never;
+    m.aoNode = occlusion as never;
+    m.emissiveNode = glow as never;
+    m.normalNode = Fn(() => cameraViewMatrix.transformDirection(bump))() as never;
+    m.alphaTest = cards || tier !== 'low' ? 0.42 : 0;
+    return surface(m, { porosity: 0.7, puddles: 0, snow: 0.55 });
+  };
+  const shadow = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+  shadow.name = 'Army shadow';
+  shadow.positionNode = vertexStage(false);
+  void render;
+  void positionView;
+  void mat3;
+  return { solid: build(false), hair: build(true), shadow, now, then };
+}

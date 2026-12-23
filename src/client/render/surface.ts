@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
+import { pixelNoise } from './gpu.ts';
 import { surfaceNoise } from './noise.ts';
 import type { Cover } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { Fn, If, property, float, vec2, vec3, vec4, mix, smoothstep, diffuseColor, materialRoughness, materialMetalness, normalWorldGeometry, positionWorld, cameraViewMatrix, normalMap, normalViewGeometry, positionPrevious } = tsl;
+const { Fn, If, property, float, vec2, vec3, vec4, mix, smoothstep, diffuseColor, materialRoughness, materialMetalness, normalWorldGeometry, positionWorld, cameraViewMatrix, normalMap, negateOnBackSide, positionPrevious } = tsl;
 
 export interface SurfaceOptions {
   /** How much water soaks in. 0 metal and glass, 0.4 paint, 0.8 stone and asphalt, 1 soil and cloth. */
@@ -20,7 +21,7 @@ export interface SurfaceOptions {
 let cover: Cover | null = null;
 export const useCover = (value: Cover): void => { cover = value; };
 /** 1 under open sky, 0 under any roof. */
-export const skyOpen = (position: Node): Node => Fn(() => cover ? cover.open(position) : float(1))();
+export const skyOpen = (position: Node): Node => Fn(({}: Node, { shaderStage }: Node) => cover ? cover.open(position, shaderStage === 'fragment' ? pixelNoise() : float(0.3)) : float(1))();
 
 /** x wet, y puddle, z snow, w noise. */
 const state: Node = property('vec4', 'kmSurface');
@@ -56,7 +57,7 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
   self.setupDiffuseColor = function (this: Node, builder: Node): void {
     base.setupDiffuseColor.call(this, builder);
     Fn(() => {
-      const up = normalWorldGeometry.y.toConst(), p = positionWorld.toConst();
+      const up = negateOnBackSide(normalWorldGeometry).y.toConst(), p = positionWorld.toConst();
       const plan = mix(vec2(p.x.add(p.z), p.y), p.xz, smoothstep(0.35, 0.7, up.abs())).toConst();
       const pattern = surfaceNoise(plan.mul(0.13)).toConst();
       state.assign(vec4(0, 0, 0, pattern.g)); grime.assign(vec3(0));
@@ -71,7 +72,7 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
         grime.assign(vec3(dirt, soot, blood));
       }
       if (!sheltered) If(environment.wetness.add(environment.snow).greaterThan(0.004), () => {
-        const open = (cover ? cover.open(p) : float(1)).toConst();
+        const open = (cover ? cover.open(p, pixelNoise()) : float(1)).toConst();
         const flat = smoothstep(0.93, 0.995, up).toConst();
         // Walls get wet from the top and in streaks, ground gets wet evenly.
         const streak = surfaceNoise(vec2(p.x.add(p.z).mul(0.9), p.y.mul(0.07))).a;
@@ -86,8 +87,9 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
         color.mulAssign(mix(1, float(1).sub(0.56 * porosity), wet)); 
         color.assign(mix(color, color.mul(vec3(0.52, 0.5, 0.46)), pool.mul(0.8)));
         const lies = smoothstep(0.42, 0.78, up.add(pattern.g.sub(0.5).mul(0.35)));
-        const cold = environment.snow.mul(1.35).sub(surfaceNoise(p.xz.mul(0.31)).r.mul(0.75).add(height.mul(-0.25)).add(0.12)).toConst();
-        const white = smoothstep(0, 0.28, cold).mul(lies).mul(open).mul(snow).mul(pool.oneMinus()).toConst();
+        const drift = surfaceNoise(p.xz.mul(0.047)).r.mul(0.45).add(surfaceNoise(p.xz.mul(0.31)).g.mul(0.35)).add(surfaceNoise(p.xz.mul(2.7)).b.mul(0.2));
+        const cold = environment.snow.mul(1.25).sub(drift.mul(1.05)).sub(height.mul(-0.22)).sub(0.1).toConst();
+        const white = smoothstep(0, 0.2, cold).mul(lies).mul(open).mul(snow).mul(pool.oneMinus()).toConst();
         color.assign(mix(color, vec3(0.74, 0.78, 0.84).mul(surfaceNoise(p.xz.mul(2.3)).b.mul(0.16).add(0.88)), white));
         state.assign(vec4(wet.mul(white.oneMinus()), pool, white, pattern.g));
       });
@@ -104,13 +106,13 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
   })() as typeof material.roughnessNode;
   material.metalnessNode = float(metal ?? materialMetalness).mul(grime.x.max(grime.y).max(grime.z).max(state.z).oneMinus()) as typeof material.metalnessNode;
   material.normalNode = Fn(() => {
-    const own = (normal ?? (material.normalMap ? normalMap(tsl.materialReference('normalMap', 'texture'), tsl.materialReference('normalScale', 'vec2')) : normalViewGeometry)).toVar();
+    const own = (normal ?? (material.normalMap ? normalMap(tsl.materialReference('normalMap', 'texture'), tsl.materialReference('normalScale', 'vec2')) : tsl.normalView)).toVar();
     If(state.y.add(state.z).greaterThan(0.001), () => {
       const drops = rings(positionWorld.xz).mul(environment.rain).mul(0.3);
       const ripple = surfaceNoise(positionWorld.xz.mul(0.8).add(environment.wind.xz.mul(frame.time.mul(0.03)))).rg.sub(0.5).mul(0.02);
       const water = cameraViewMatrix.transformDirection(vec3(drops.x.add(ripple.x), 1, drops.y.add(ripple.y)).normalize());
       own.assign(mix(own, water, state.y).normalize());
-      own.assign(mix(own, normalViewGeometry, state.z.mul(0.75)).normalize());
+      own.assign(mix(own, tsl.normalView, state.z.mul(0.75)).normalize());
     });
     return own;
   })() as typeof material.normalNode;

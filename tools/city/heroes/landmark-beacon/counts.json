@@ -1,0 +1,15 @@
+{
+ "key": "beacon",
+ "group": "town",
+ "slug": "landmark-beacon",
+ "panels": 213,
+ "triangles": {
+  "near": 59397,
+  "glass": 8,
+  "inside": 0,
+  "far": 259
+ },
+ "raw": 4087076,
+ "gzip": 782628,
+ "notes": []
+}

@@ -437,8 +437,8 @@ def ribs(y0, y1, count, z, h, x, w, d, mat, lean=0.0, duty=0.5):
 
 def trigger(y, z, w, mat, reach=0.024, curve=0.006, back=0.0):
     """Curved blade hanging from (y, z)."""
-    p = [(y + .003, z + .003), (y + .0015, z - reach * .3), (y - .0005 - back, z - reach * .62), (y + curve * .55 - back, z - reach)]
-    return sweep([(0, a, b) for a, b in p], [w * .5] * 4, mat, shape=[(-w / 2, -.0016, .0008), (w / 2, -.0016, .0008), (w / 2, .0022, .0012), (-w / 2, .0022, .0012)])
+    p = [(y + .0030, z + .003), (y + .0012, z - reach * .25), (y + .0001 - back, z - reach * .52), (y + curve * .12 - back, z - reach * .78), (y + curve * .5 - back, z - reach)]
+    return sweep([(0, a, b) for a, b in p], [w * .5] * 5, mat, step=None if Q.hi else .0026, shape=[(-w / 2, -.0016, .0008), (w / 2, -.0016, .0008), (w / 2, .0022, .0012), (-w / 2, .0022, .0012)])
 
 
 def guard(pts, w, t, mat):
@@ -530,7 +530,7 @@ def curve(*segs):
     return out
 
 
-def gripform(back, fore, wide, mat, z0, z1, e=2.8, n=None, end=0.0, lean=0.0):
+def gripform(back, fore, wide, mat, z0, z1, e=2.8, n=None, end=0.0, lean=0.0, levels=12):
     """Grip body between a backstrap and a front strap curve. back, fore: (y, z) points. wide: (z, half width) points.
 
     Sections are level, or tilted by `lean` (rise per metre forward) so the ends follow the line of the frame.
@@ -542,11 +542,11 @@ def gripform(back, fore, wide, mat, z0, z1, e=2.8, n=None, end=0.0, lean=0.0):
     c = smooth(sorted([(h, z) for z, h in wide], key=lambda p: p[1]), .0008)
     fw = lambda z: float(np.interp(z, c[:, 1], c[:, 0]))
     n = n or (112 if Q.hi else 28)
-    k = 60 if Q.hi else 12
+    k = 60 if Q.hi else levels
     rs = []
-    levels = [z0 + (z1 - z0) * i / k for i in range(k + 1)]
+    zs = [z0 + (z1 - z0) * i / k for i in range(k + 1)]
     m = (8 if Q.hi else 3) if end else 0
-    plan = [(z0, pi / 2 * i / m, -1) for i in range(m)] + [(z, pi / 2, 0) for z in levels] + [(z1, pi / 2 * i / m, 1) for i in range(m - 1, -1, -1)]
+    plan = [(z0, pi / 2 * i / m, -1) for i in range(m)] + [(z, pi / 2, 0) for z in zs] + [(z1, pi / 2 * i / m, 1) for i in range(m - 1, -1, -1)]
     for z, h, way in plan:
         less = end * (1 - sin(h))
         a, b = fb(z) + less, ff(z) - less

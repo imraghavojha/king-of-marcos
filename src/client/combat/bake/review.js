@@ -14,9 +14,7 @@ const shots=[['siphon',.48],['burst',.24],['censer',1.07],['net',.43],['hook',.3
   ['pavise',.2],['pavise',1.07],['pavise',2.27],['mirror',.13],['snuff',.19],['falcon',.81],
   ['sap',.82],['door',.15],['cover',.24],['looted',.019]];
 for(let i=0;i<shots.length;i++) {
-  for(const pool of [fx.particles.pool,fx.debris.pool,fx.fires,fx.plumes.slots,specialists.slots])for(const p of pool)p.life=0;
-  for(const l of fx.lamps)l.intensity=l.lamp.intensity=0;
-  specialists.blind=0;specialists.glare.style.opacity=0;
+  fx.reset();specialists.reset();
   const [kind,t]=shots[i];
   range.special(kind);
   for(let j=0;j<Math.ceil(t*60);j++)combat.update(1/60,ctx);

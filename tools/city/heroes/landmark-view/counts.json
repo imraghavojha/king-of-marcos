@@ -1,0 +1,15 @@
+{
+ "key": "view",
+ "group": "town",
+ "slug": "landmark-view",
+ "panels": 444,
+ "triangles": {
+  "near": 38999,
+  "glass": 8,
+  "inside": 0,
+  "far": 613
+ },
+ "raw": 2762104,
+ "gzip": 558702,
+ "notes": []
+}

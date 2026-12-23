@@ -100,25 +100,24 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 | Royal box | 1244.903 | -31.11 | -187.996 |
 | Fireworks | 1315.614 | -36.07 | -188.172 |
 | Horse line | 1320.776 | -36.07 | -159.618 |
-| Floodlight | 1211.453 | 0.59 | -226.584 |
-| Floodlight | 1217.496 | 0.59 | -185.021 |
+| Floodlight | 1211.597 | 0.59 | -225.594 |
 | Floodlight | 1223.54 | 0.59 | -143.458 |
-| Floodlight | 1355.043 | 0.24 | -247.463 |
-| Floodlight | 1361.086 | 0.24 | -205.9 |
+| Floodlight | 1355.187 | 0.24 | -246.473 |
 | Floodlight | 1367.13 | 0.24 | -164.337 |
 | Display | 1259.408 | -21.16 | -129.939 |
 | Display | 1336.597 | -21.16 | -141.162 |
 
 ## Model
 
-The compiled model has 1093 panels. The removable set starts at panel 961. There are 6 baked probe volumes.
+The compiled model has 1107 panels. The removable set starts at panel 975. There are 6 baked probe volumes.
 
 | Mesh | Triangles |
 |---|---:|
-| near | 103793 |
-| glass | 528 |
-| inside | 26858 |
-| mid | 94698 |
-| far | 288 |
+| near | 146180 |
+| glass | 0 |
+| inside | 90022 |
+| far | 240 |
+
+The controller adds 50 transparent panes at runtime. The mesh counts above exclude controller geometry, animated effects and people.
 
 See [build, runtime and survey notes](NOTES.md).

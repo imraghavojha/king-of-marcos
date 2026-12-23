@@ -55,6 +55,16 @@ def hunting(sling=False):
     bolt = [cut(rod(.0480, .2060, .0088, 'polished', z=H, c=.001), box(.0085, .1900, H + .0008, .0030, .036, .0050, 'polished', .0004)), box(.0080, .1900, H + .0008, .0022, .034, .0042, 'steel_dark', .0004),
             lathe([(.0120, 0), (.0120, .0052), (.0145, .0074), (.0220, .0092), (.0360, .0108, .004), (.0480, .0118), (.0488, .0110), (.0488, 0)], 'blued', (0, 0, H)), lathe([(.0095, 0), (.0100, .0026), (.0135, .0034), (.0135, 0)], 'polished', (0, 0, H)),
             rod(.0540, .0700, .0108, 'polished', z=H, c=.0012), *swept_handle(.0620, H)]
+    if sling:
+        path = [(0, -.2290, -.0890), (.004, -.2150, -.1080), (.010, -.1500, -.1500), (.014, -.0300, -.1850), (.012, .1000, -.1800), (.008, .2400, -.1300), (.003, .3700, -.0450), (0, .4100, -.0130), (0, .4170, .0060)]
+        body.append(sweep(path, .0140, 'camo', shape=[(-.0140, -.0012, .0008), (.0140, -.0012, .0008), (.0140, .0012, .0008), (-.0140, .0012, .0008)], step=None if Q.hi else .012))
+        for i, j in ((1, 2), (6, 7)):  # plastic sliders where the webbing doubles back
+            a, b = Vector(path[i]), Vector(path[j])
+            p, d = a.lerp(b, .35), (b - a).normalized()
+            u = (Vector((1, 0, 0)) - d * d.x).normalized()
+            w = d.cross(u)
+            body.append(rings([[p + d * s * .0085 + u * x * .0168 + w * z * .0026 for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for s in (-1, 1)], 'polymer_smooth'))
+            body.append(rings([[p + d * (.010 + s * .030) + u * x * .0140 + w * (z * .0010 + .0024) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for s in (0, 1)], 'camo'))
     trig = trigger(.0680, .0170, .0068, 'polished', .0205, .0060)
     return dict(body=body, bolt=bolt, trigger=[trig], glass=lens(.1270, Z, .315, .0250))
 
@@ -63,3 +73,4 @@ META = dict(huntingRifle=dict(
     build=hunting, err=.00009, density=dict(bolt=.8, glass=.05),
     sockets=dict(right=(0, 0, 0), left=(0, .320, .020), muzzle=(0, .750, .062), port=(.0172, .165, .068), magazine=(0, .150, .018), sight=(0, -.0305, .1025)),
     moves=dict(bolt=dict(axis=(0, -1, 0), pivot=(0, 0, .062), angle=62, travel=.098), trigger=dict(axis=(1, 0, 0), pivot=(0, .0680, .0205), angle=14))))
+META['huntingRifleSling'] = dict(META['huntingRifle'], build=lambda: hunting(sling=True))

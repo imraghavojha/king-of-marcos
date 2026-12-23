@@ -12,7 +12,7 @@ class Body:
 
     def __init__(self, S):
         self.S = S
-        self.plan, self.sect = curve(S['plan']), curve(S['sect'])
+        sharp = curve(S['sect']); self.plan = curve(S['plan']); self.sect = lambda y: sum(sharp(np.asarray(y) + d) for d in np.linspace(-.04, .04, 5)) / 5
         self.topc, self.bot = curve(S['top']), curve(S['bot'])
         self.nose, self.tail = curve(S['nose']), curve(S['tail'])
         self.roof = curve(S['roof']); self.gplan = curve(S.get('gplan', [(-9, 1), (9, 1)]))
@@ -46,6 +46,7 @@ class Body:
                 n = S.get('archp', 2.2); d = (np.abs((z - ax)) ** n + np.maximum(np.abs(y - S['tyre']), 0) ** n + 1e-9) ** (1 / n) - S['arch']
                 w = S.get('flareW', 0.05); o = o + fl * np.where(d < w, 0.5 + 0.5 * np.cos(np.pi * np.clip(d / w, 0, 1)), 0) * (y > 0.1)
         for y0, z0, z1, depth, w in S.get('creases', []):  # a ledge: full above the line, easing in below
+            w = max(w, .075); depth = depth * .8  # sharper than a triangle and the edge turns into a saw
             o = o - depth * np.clip((y0 - y) / w + 0.5, 0, 1) * np.clip(1 - (y0 - y) / 0.22, 0, 1) * bump(z, z0, z1, 0.12)
         for y0, z0, z1, depth, w in S.get('grooves', []):
             o = o + depth * bump(y, y0 - w / 2, y0 + w / 2, w * 0.35) * bump(z, z0, z1, 0.05)

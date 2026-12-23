@@ -15,7 +15,7 @@ for(let i=0;i<10;i++) {
   soldiers.x[i]=i-5;soldiers.z[i]=-6;soldiers.phase[i]=.94;soldiers.yaw[i]=Math.PI;
 }
 soldiers.shield[2]=15;
-const snap=ctx.snapshot={tick:1,players:[player],soldiers,vehicles:[],fires:[],smoke:[{position:[0,1,-4],radius:3,ticks:125}],
+const snap=ctx.snapshot={tick:1,players:[player],soldiers,vehicles:[],fires:[],smoke:[{soldier:37,position:[0,1,-4],radius:3,ticks:125}],
   birds:[{soldier:10,position:[0,3,-4],target:0,ticks:90}],lightsOut:175};
 let blackout=false, reportCount=0;
 const reports=new Set();

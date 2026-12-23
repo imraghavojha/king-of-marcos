@@ -63,8 +63,7 @@ export function lounge(g){
     g.box('paint#fff7e6',s*.76,.405,1.62,.32,.022,.22);
     chair(g,s*1.18,-.23,2.55,'carpet#813747');
   }
-  g.box('paint#284858!0.06',0,1.98,-5.73,2.64,1.4,.018);
-  g.text('TXSR',gold,0,1.96,-5.709,1.71,.73);
+
 }
 export function doors(g,x,y,z,a=0){
   g.box(iron,x,y+1.18,z,2.62,2.36,.17,a);
@@ -89,13 +88,36 @@ export function lockerTrim(g){
   g.box(black,0,-.64,.35,.26,.09,.19);
 }
 export function raisedLetters(g){
-  // Extrude the strokes of the same one-off lettering used elsewhere.
-  const before=g.parts.get(white)?.pos.length??0;
-  g.text('EAT EM UP',white,0,-1.16,-.92,10.8,1.91,Math.PI);
-  const letters=g.parts.get(white).pos.slice(before);
-  for(let i=0;i<letters.length;i+=12){
-    const [x,y,z,X,,,,Y]=letters.slice(i,i+12);
-    g.box(ivory,(x+X)/2,(y+Y)/2,z+.14,Math.abs(X-x),Math.abs(Y-y),.278);
+  // Monument letters on a shallow plinth. Work in the visitor's frame,
+  // looking through the doors towards the media wall.
+  const strokes={
+    E:['0030','0006','0333','0636'],A:['0016','1626','2630','0323'],
+    T:['0636','1610'],
+    U:['0601','0110','1020','2031','3136'],P:['0006','0626','2635','3534','3423','2303'],
+  };
+  const base=-2.025;
+  g.box(white,0,base-.083,-.79,11.3,.113,.47);
+  let next=5.32;
+  for(const ch of 'EAT EM UP'){
+    if(ch===' '){next-=.65;continue}
+    const pt=(x,y)=>[next-.33*x,base+.281*y,-.89];
+    if(ch==='M'){
+      const middle=pt(1.5,3);
+      g.beam(white,pt(0,0),pt(0,6),.35,.236);
+      g.beam(white,pt(0,6),middle,.35,.236);
+      g.beam(white,middle,pt(3,6),.35,.236);
+      g.beam(white,pt(3,6),pt(3,0),.35,.236);
+    }else{
+      for(const seg of strokes[ch]){
+        let [x,y,u,v]=[...seg].map(Number);
+        if(ch==='T'&&x===u)x=u=1.5;
+        const from=pt(x,y),to=pt(u,v);
+        const d=Math.hypot(to[0]-from[0],to[1]-from[1]);
+        const dx=.095*(to[0]-from[0])/d,dy=.095*(to[1]-from[1])/d;
+        g.beam(white,[from[0]-dx,from[1]-dy,-.89],[to[0]+dx,to[1]+dy,-.89],.35,.236);
+      }
+    }
+    next-=1.37;
   }
   g.box(iron,0,.11,-.17,11.63,3.91,.045);
   g.box('paint#2a3540',0,.16,-.21,11.44,3.7,.05);
@@ -106,8 +128,11 @@ export function furnish(m){
   // transparent glazing rather than a generic exterior window with a fake room.
   m.windows=[];
   for(const [i,g] of m.panels.entries()){
-    if(i>=m.firstSet)g.props.set=slug==='stadium'?'tournament':'prison';
-    if(g.props.kind==='window'||g.props.panel==='window'){
+    if(i>=m.firstSet){
+      g.props.set=slug==='stadium'?'tournament':'prison';
+      g.props.inside=1;
+    }
+    if(g.props.panel==='window'){
       const [w,h]=g.props.size;
       for(const key of g.parts.keys())if(key.startsWith('glass'))g.parts.delete(key);
       for(const s of sides)g.box(steel,0,s*(h/2-.05),0,w,.094,.119);
@@ -121,11 +146,28 @@ export function furnish(m){
       for(const key of g.parts.keys())if(key.startsWith('glass'))g.parts.delete(key);
       m.windows.push({panel:i,position:m.world([g.at[0],g.at[1]+.24,g.at[2]]),yaw:m.info.yaw,w:g.props.size[0],h:3.7});
     }
+    if(name==='welcome'){
+      g.box('paint#e1dccb',6.94,.1,-.84,2.43,3.9,.15);
+      for(const k of sides)g.box(steel,6.95+k*.93,.29,-.95,.06,2.66,.14);
+      g.box('paint#46606c',6.95,.29,-.951,1.8,2.66,.075);
+    }
     if(name==='locker')lockerTrim(g);
     if(name==='rack')cable(g);
-    if(name==='club sofa')lounge(g);
+    if(name==='club sofa'){
+      lounge(g);
+      g.box('drywall#f0e5d1',0,2.24,-5.814,6.99,4.92,.071);
+      g.box(iron,0,1.98,-5.72,2.78,1.49,.066);
+      g.box('paint#40754b!0.016',0,1.98,-5.678,2.65,1.36,.016);
+      for(const x of range(11))g.box(white,(x-5)*.22,1.98,-5.66,.012,1.16,.012);
+      g.box(red,0,1.98,-5.64,.76,.35,.014);
+      g.text('TXSR',white,0,1.98,-5.61,.62,.21);
+      g.box(wood,2.82,.74,-2.64,1.12,.097,1.12);
+      g.box(iron,2.82,.24,-2.64,.11,1,.11);
+      g.box(iron,2.82,-.186,-2.64,.51,.093,.51);
+      for(const u of sides)chair(g,2.82,-.23,-2.64+.94*u,red);
+    }
     if(name==='soffit'){
-      panels(m,g,[-4.9,-1.64,1.64,4.9],[-1.75,1.75],-.14);
+      panels(m,g,[-5.1,-2.58,0,2.58,5.1],[-2.34,0,2.34],-.2,0xfff4e7);
       vent(g,-2.1,-.105,0);
       g.box(white,-6.1,-.53,0,.21,1.01,7);
     }
@@ -136,7 +178,7 @@ export function furnish(m){
     }
     if(name==='terrace'){
       ceilingServices(g);
-      panels(m,g,[-5,-1.64,1.64,5],[-1.44,1.44],-.65,0xfff8ed);
+      panels(m,g,[-5.17,-2.63,0,2.63,5.17],[-1.88,0,1.88],-.66,0xfff8ed);
     }
     if(name==='training'&&g.at[2]===115&&g.props.size[0]>9){
       for(const s of sides)doors(g,0,-2.28,s*.18,s===1?0:Math.PI);
@@ -152,11 +194,22 @@ export function furnish(m){
         for(const k of range(4))g.box(k===1?red:white,-7+k*2.7,-.53,0,.114,.115,14);
       }
     }
+    if(name==='entry bay'){
+      const high=g.props.size[1]/2;
+      g.box('drywall#f2ebde',0,high-.63,-.48,7.54,1.16,.16);
+      g.box(frost,0,high-1.24,-.52,6.7,.083,.11);
+    }
     if(name==='entry ceiling')panels(m,g,[-1.34,1.34],range(7).map(j=>j*3-9),-.42);
     if((name==='Electrical'||name==='Restroom')&&g.props.panel==='roof'){
       panels(m,g,[-2.8,0,2.8],[-3,0,3],-.22);vent(g,1.55,-.17,1.3);
     }
     if(name==='passage'){
+      for(let j=0;j<20;j++){
+        const u=(j-9.5)*3.23,v=g.at[0]<0?3.3:-3.3;
+        g.box(ivory,u,2.52,v,1.26,.086,.66);
+        g.box(frost,u,2.47,v,1.2,.04,.6);
+        m.lamp(g.at[0]+v,5.05,-u,2500,8.2,0xfff1d9,'diffuser');
+      }
       for(const k of range(10)){
         g.box(steel,0,2.43,k*6-28,.6,.09,1.28);
         g.box(frost,0,2.38,k*6-28,.58,.04,1.24);

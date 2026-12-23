@@ -18,7 +18,7 @@ OUT = CACHE / "parts"
 OUT.mkdir(exist_ok=True)
 
 # Order is the layer order of the detail texture. Mirrored in src/client/characters/army/materials.ts.
-MATS = ["skin", "mail", "steel", "iron", "linen", "wool", "quilt", "leather", "wood", "hair", "rope", "paint", "sign", "brass", "fur", "straw", "eye", "teeth", "glass", "bone"]
+MATS = ["skin", "mail", "steel", "iron", "linen", "wool", "quilt", "leather", "wood", "hair", "rope", "paint", "sign", "brass", "fur", "straw", "eye", "teeth", "glass", "bone", "hide"]
 # Which of the soldier's own colours tints the surface.
 SLOTS = ["white", "field", "cloth", "under", "leather", "metal", "skin", "hair", "wood", "gold", "dark", "coat", "signRed", "signYellow", "signWhite", "rope", "green", "blood"]
 # Vertices with a heraldry mode are painted with the house's arms, projected in the bind pose.

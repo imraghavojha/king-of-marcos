@@ -1,3 +1,4 @@
+import { workroom, stageDressing, wardrobe, brush, studio as studioKit } from './workroom.mjs';
 import {
   Site,
   seq,
@@ -32,7 +33,7 @@ const red = 'brickPainted#a7473f@0.15',
   cream = 'concrete#dad3bf',
   cap = 'membrane#694739';
 const dark = 'paint#2e2e31',
-  wood = 'woodFloor#594238',
+  wood = 'woodFloor#3d3836',
   plaster = 'drywall#ddd2b8',
   ground = 0.26;
 const ring = s.info.footprints[0].map((p) => p.slice());
@@ -423,7 +424,21 @@ for (let i = 0; i < 4; i++) {
   let q = booth.top.at(-4.2 + 2.8 * i, 1.35);
   q.box(0, 0, 0.7, 2.55, 0.8, 0.12, bronze);
   q.box(0, 0.24, 1.14, 0.9, 0.09, 0.64, black);
-  q.box(0, 0.18, 1.14, 0.83, 0.04, 0.55, 'paint#447899!0.3');
+  q.box(0, 0.18, 1.14, 0.83, 0.04, 0.55, 'paint#213349!0.006');
+  for (let j = 0; j < 18; j++) {
+    q.box(
+      -0.362 + j * 0.042,
+      0.152,
+      1.018 + 0.067 * sin(j * i + 0.6),
+      0.025,
+      0.009,
+      0.186 + 0.087 * sin(j),
+      j % 3 ? 'paint#6fa9be!0.012' : 'paint#e99855!0.011',
+      4,
+    );
+    for (let k = 0; k < 3; k++)
+      q.box(-0.36 + j * 0.042, 0.151, 1.29 + k * 0.03, 0.028, 0.012, 0.02, k ? 'paint#e6cd8a!0.009' : 'paint#ace2af!0.018', 4);
+  }
   for (let j = 0; j < 12; j++) q.box(0.061 * j - 0.35, -0.18, 0.78, 0.024, 0.16, 0.07, j % 3 ? steel : light);
   q.chair(0, -0.65, 0, PI);
 }
@@ -437,7 +452,7 @@ for (let k of sides) {
   for (let t of sides) q.box(t * 1.31, 0, 0.41, 0.13, 1, 0.82, bronze);
   q.box(0, 0, 1.08, 0.08, 0.66, 0.28, steel);
   for (let i = 0; i < 12; i++) q.box(0, 2.4, 0.3 + i * 0.19, 3.88, 0.41, 0.13, i % 3 ? oak : 'osb#bc9662');
-  s.lamp(k * 4.5, 15, 4.4, 620);
+  s.lamp(k * 4.5, 15, 4.4, 1230);
 }
 s.place('Scene shop', 0, 15, z);
 slab('scene shop ceiling', -8, 11, 8, 19, 6.51, vinyl, 1, inner);
@@ -452,7 +467,9 @@ for (const [x, y, X, Y, label] of [
   for (let t of [x, X]) s.room(label, [t, y], [t, Y], z, 5.93, m, 0, 1.92);
   const deck = slab(label, x, y, X, Y, gallery, vinyl, 1, inner);
   s.place(label, (x + X) / 2, (y + Y) / 2, z);
-  s.lamp((x + X) / 2, (y + Y) / 2, 3.65, 420);
+  for (let t of sides) s.lamp((x + X) / 2 + t * 1.21, y + 1.54, 3.06, 710, 4.52);
+  if (studio) studioKit(s, deck.global.at(7.5, -14, z));
+  else wardrobe(s, deck.global.at(x + 2.62, y, z));
   if (studio) {
     for (let i = 0; i < 8; i++) deck.global.box(x + 0.5 + i, y + 3, 5.51, 0.06, 5.9, 0.06, steel);
     for (let j of seq(3)) for (let i of seq(9)) deck.global.chair(4 + i * 0.76, -16.4 + j * 0.75, z, PI);
@@ -461,10 +478,10 @@ for (const [x, y, X, Y, label] of [
     for (let j = 1; j <= 3; j++) {
       const q = deck.global.at(x + j * 1.31, y + 0.19, z, PI);
       q.box(0, 0, 1.63, 1.14, 0.12, 1.28, 'steel#b9c2c1');
-      q.box(0, 0.17, 0.91, 1.31, 0.65, 0.12, oak);
+      q.box(0, -0.11, 0.91, 1.31, 0.65, 0.12, oak);
       for (let k of sides)
         for (let i = 0; i < 5; i++)
-          q.rod([0.55 * k, 0.05, 1.14 + i * 0.24], [0.55 * k, 0.18, 1.14 + i * 0.24], 0.062, light, 8);
+          q.rod([0.55 * k, -0.05, 1.14 + i * 0.24], [0.55 * k, -0.15, 1.14 + i * 0.24], 0.062, light, 8);
     }
 }
 // Raised stage and seating decks leave a continuous low orchestra trench, open at both ends.
@@ -475,7 +492,17 @@ for (let i of seq(7))
     const trap = (i === 1 || i === 5) && j === 2,
       x = i * 2 - 7,
       y = j * 2 - 3;
-    const p = slab(trap ? 'trap' : 'stage', x, y, x + 2, y + 2, stage, trap ? 'woodFloor#654f3e' : wood, 0, props);
+    const p = slab(
+      trap ? 'trap' : 'stage',
+      x - 0.009,
+      y - 0.009,
+      x + 2.009,
+      y + 2.009,
+      stage,
+      trap ? 'woodFloor#654f3e' : wood,
+      0,
+      props,
+    );
     if (trap) {
       traps.push(p.id);
       s.place('Trap ' + i, x + 1, y + 1, stage);
@@ -563,6 +590,7 @@ for (let j = 0; j < 3; j++) {
   a.box(0, 0.086, 3.4, 3.93, 0.04, 0.46, bone);
   a.text(j === 2 ? 'TEXAS SLATE' : 'ARBO', 0, 0.119, 3.4, 3, 0.31, wine, true);
   if (j === 2) for (let i of seq(7)) a.box(-1.8 + i * 0.6, 0.076, 4.51, 0.16, 0.05, 1.67, door);
+  brush(a, j, s);
   s.place('Fly ' + j + ' impact', x, y, stage);
   fly.push({ bar: bar.id, flat: flat.id, position: s.world([x, y, stage]) });
 }
@@ -573,7 +601,7 @@ for (let j of seq(14)) {
 s.place('House', 0, -9.42, stage + 0.9);
 s.place('West lobby', -16, 0, z);
 s.route('West lobby', [-24.5, 0, z], [-10.2, 0, z]);
-s.shot('house', [0, -9.46, 4.43], [0, 2, 3.95], 54);
+s.shot('house', [0.1, -8.04, 4.01], [0, 1, 5.21], 68);
 s.shot('scaffold', [2, -6.9, 3.96], [0, 5, 5.7], 64);
 s.shot('lobby', [-22, 0, 1.92], [-12, 2, 2.02]);
 s.shot('shop', [0, 12, 1.93], [5, 17, 1.74]);
@@ -592,7 +620,7 @@ for (let k of sides) {
 }
 s.shot('studio', [4.5, -13.2, 1.85], [10, -16, 1.4]);
 s.shot('vanity', [-11, -8.24, 1.76], [-12.6, -11.9, 1.79]);
-s.shot('booth', [3, -13.85, 7.71], [-1, -8, 7.79]);
+s.shot('booth', [1.23, -12.36, 7.51], [0.02, -9.73, 7.02], 66);
 // The two stairs reach opposite gallery doors. Keep the bridge panels last so cue IDs stay stable.
 for (const [x, y] of [
   [-16.4, 13.25],
@@ -608,6 +636,61 @@ for (const [x, y] of [
   s.route('Booth ' + k, [k * 8, -8, gallery], [k * 8, -10.1, gallery], [k * 5, -10.1, gallery], [0, -10.1, gallery]);
 }
 s.route('Dressing B', [-11, -14, z], [-7, -14, z], [-3, -14, z]);
+stageDressing(s, g, stage);
+workroom(s, g, z);
+s.shot('mirror', [-12.38, -11.46, 1.96], [-12.38, -7.5, 1.84], 54);
+s.shot('mirrorB', [-7.38, -16.46, 1.96], [-7.38, -12.5, 1.84], 54);
+s.shot('studio', [4.86, -12.18, 2.02], [8.52, -14.31, 2.36], 73);
+s.shot('shop', [1.6, 13.1, 1.98], [5, 16.46, 1.97], 61);
+s.shot('vanity', [-10.54, -8.72, 1.94], [-12.36, -11.97, 1.83], 55);
+for (let t of sides) {
+  const q = g.at(-12.47, t * 3.26, 1.97, PI / 2);
+  q.box(0, 0, 0, 1.5, 0.12, 2.14, black);
+  q.box(0, 0.09, 0, 1.39, 0.084, 2.04, t < 0 ? blue : wine);
+  q.text(t < 0 ? 'OTHELLO' : 'TWELFTH NIGHT', 0, 0.15, 0.3, 1.2, 0.2, bone, true);
+  q.box(0, 0.15, -0.33, 1.03, 0.07, 0.074, 'paint#c6a259');
+}
+
+s.lamp(-12.88, 0, 3.96, 1020, 5.5);
+s.lamp(1, -11, 8.65, 490, 4.2);
+s.lamp(-1.6, -11.93, 8.61, 320, 4.6);
+for (const t of sides) {
+  s.lamp(3.8 * t, -1.67, 4.79, 2520, 7.35, 0xffc786);
+  s.lamp(2.7 * t, 7.24, 5.62, 2700, 6.1, 0xffae63);
+  s.lamp(6.02 * t, 4.11, 4.04, 1430, 5.55, 0x67aff3);
+  s.lamp(8.06 * t, 3.17, 3.8, 530, 4, 0xffcaa6);
+  s.lamp(4.14 * t, -8, 5.16, 480, 4.5, 0x659ac7);
+  const door = g.at(t * 10, 0, 3.41, (t * PI) / 2);
+  door.box(0, 0, 0, 1.04, 0.21, 0.36, 'paint#76242b');
+  door.text('EXIT', 0, 0.114, 0, 0.74, 0.202, 'paint#ffae81!0.12');
+}
+s.lamp(7.37, -13.96, 4.22, 901, 5.1, 0xffedcc);
+
+for (let k of sides) {
+  const q = g.at(6.22 * k, 6.18, stage);
+  for (let j = 0; j < 5; j++) {
+    q.rod([-0.56, -0.65, j * 1.13], [0.56, -0.65, j * 1.13 + 1.11], 0.058, oak, 5);
+    q.box(0, -0.65, j * 1.13, 1.37, 0.176, 0.097, oak);
+  }
+  s.lamp(k * 2.8, 1.41, 4.69, 3200, 6.9, 0xffd89d);
+  s.lamp(k * 3.9, 7.8, 5.57, 2450, 5.46, 0xff8d50);
+  s.lamp(k * 2, -7.41, 4.86, 570, 4.57, 0xffca94);
+}
+for (let t of sides) {
+  const f = g.at(t * 5.93, -2.44, stage);
+  f.rod([0, -0.135, 0.32], [0, -0.135, 6.62], 0.034, 'canvas#c39656', 6);
+  if (t === 1)
+    for (let j = 0; j < 7; j++) {
+      const q = g.at((j - 3.12) * 1.71, -2.64, 8.59);
+      for (let i = 0; i < 10; i++) {
+        let v = (j) => [j * 0.171, -0.046, -0.294 * sin((j * PI) / 10)];
+        q.rod(v(i), v(i + 1), 0.022, 'canvas#daa954', 5, 0.022, false);
+      }
+    }
+}
+s.shot('studio', [5.04, -12.46, 2], [8.13, -15.04, 2], 65);
+s.shot('gallery', [0, 1.66, 3.53], [0, -9, 3.97], 62);
+s.shot('house', [0, -8.41, 4.32], [0, 1, 5.27], 64);
 s.extra = {
   traps,
   fly,

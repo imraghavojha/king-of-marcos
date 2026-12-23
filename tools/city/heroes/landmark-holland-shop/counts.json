@@ -1,0 +1,15 @@
+{
+ "key": "hollandShop",
+ "group": "town",
+ "slug": "landmark-holland-shop",
+ "panels": 14,
+ "triangles": {
+  "near": 1478,
+  "glass": 4,
+  "inside": 0,
+  "far": 10
+ },
+ "raw": 102632,
+ "gzip": 24314,
+ "notes": []
+}

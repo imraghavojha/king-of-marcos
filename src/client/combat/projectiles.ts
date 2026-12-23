@@ -79,6 +79,12 @@ export class Flights {
       rocket:make(new T.CylinderGeometry(.029,.042,.41,9),0xc44b32)};
   }
 
+  reset(){
+    this.cursor=0;
+    for(const f of this.slots)f.age=-1;
+    for(const mesh of Object.values(this.meshes)){mesh.count=0;mesh.visible=false;}
+  }
+
   launch(e: EventOf<'projectile'>, released?:WeaponId) {
     const f=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
@@ -120,8 +126,8 @@ export class Flights {
         const hit=this.ctx.world.raycast(this.pos,this.dir,f.vel.length()*dt);
         if (hit) { f.pos.fromArray(hit.point); f.stuck=true; }
         else f.pos.addScaledVector(f.vel,dt);
-        const ground=this.ctx.world.groundHeight(f.pos.x,f.pos.z);
-        if (f.pos.y<=ground) { f.stuck=true; f.pos.y=ground; }
+        const ground=0;
+        if (!this.ctx.level && f.pos.y<=ground) { f.stuck=true; f.pos.y=ground; }
         if (f.stuck && !dart) { f.age=-1; continue; }
         if (f.kind==='dynamite' && (f.trail-=dt)<=0) {
           f.trail+=.039;
@@ -144,6 +150,15 @@ export class Flights {
       d.scale.set(1,f.kind==='bolt'?.56:1,1);
       d.updateMatrix();
       const mesh=this.meshes[f.kind];
+      mesh.setMatrixAt(mesh.count++,d.matrix);
+    }
+    const tanks=this.ctx.snapshot?.tanks;
+    if(tanks) for(const tank of tanks) {
+      const mesh=this.meshes.propane;
+      if(mesh.count===mesh.instanceMatrix.count)break;
+      d.position.fromArray(tank.position);
+      d.position.y+=.26;d.scale.setScalar(1);
+      d.rotation.set(0,Math.atan2(tank.velocity[0],tank.velocity[2]),0);d.updateMatrix();
       mesh.setMatrixAt(mesh.count++,d.matrix);
     }
     for (const k in this.meshes) {

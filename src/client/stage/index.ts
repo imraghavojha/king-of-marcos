@@ -2,98 +2,192 @@ import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
 import { render, type LocalLight } from '../render/api.ts';
-import {piece} from './kit.ts';
-import {ladder,models} from './props.ts';
-import {supplies} from './supplies.ts';
-import {performer,wardrobe} from './people.ts';
-import {Timeline,type Note,type Score} from './score.ts';
-import {common} from './common.ts';
-import {locate,publish} from './lines.ts';
-import {Venues} from './venues.ts';
-import {quietHours} from './missions/01.ts';
-import {tollRoad} from './missions/02.ts';
-import {dineIn} from './missions/03.ts';
-import {newYear} from './missions/04.ts';
-import {stillWater} from './missions/05.ts';
-export {onStageLine,type Speech} from './lines.ts';
-
-const scores:Record<string,Score>={
-  '01-quiet-hours':quietHours,'02-toll-road':tollRoad,'03-dine-in':dineIn,'04-new-year':newYear,'05-still-water':stillWater,
-};
-const catalogue={...models,...supplies};
-interface Item{
-  signature:string; seen:number; object?:T.Object3D; light?:LocalLight; actor?:ReturnType<typeof performer>;
+import { vehicles } from '../vehicles/api.ts';
+import { Canopy } from './canopy.ts';
+import { loadTransport, transport } from './transport.ts';
+import { piece } from './kit.ts';
+import { ladder, models } from './props.ts';
+import { spring } from './spring.ts';
+import { crossing } from './crossing.ts';
+import { effects } from './effects.ts';
+import { street } from './street.ts';
+import { supplies } from './supplies.ts';
+import { performer, wardrobe } from './people.ts';
+import { Timeline, type Note } from './score.ts';
+import { common } from './common.ts';
+import { allowStageRoles, staged } from './blocking.ts';
+import { boss, locate, publish } from './lines.ts';
+import { Venues } from './venues.ts';
+import { scores } from './missions.ts';
+export { onStageLine, type Speech } from './lines.ts';
+const catalogue = { ...models, ...supplies, ...street, ...effects, ...crossing };
+interface Item {
+  signature: string;
+  seen: number;
+  offset?: number;
+  object?: T.Object3D;
+  light?: LocalLight;
+  actor?: ReturnType<typeof performer>;
 }
-function drop(item:Item){
-  item.object?.removeFromParent();item.light?.remove();item.actor?.mesh.skeleton.dispose();
+function drop(item: Item) {
+  item.object?.removeFromParent();
+  item.light?.remove();
+  item.actor?.mesh.skeleton.dispose();
 }
-function make(n:Note,signature:string):Item{
-  if(n.model==='light')return {signature,seen:0,light:render.lights.add({position:n.position,candela:n.cd!,radius:n.radius!,color:n.color})};
-  if(n.model==='actor'){
-    const actor=performer(n.role!);
-    return {signature,seen:0,actor,object:actor.mesh};
+function make(n: Note, signature: string): Item {
+  if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
+  if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
+  if (n.model === 'light')
+    return {
+      signature,
+      seen: 0,
+      light: render.lights.add({ position: n.position, candela: n.cd!, radius: n.radius!, color: n.color }),
+    };
+  if (n.model === 'actor') {
+    const actor = performer(n.role!);
+    let seed = 0;
+    for (const c of n.key) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
+    return { signature, seen: 0, actor, offset: (seed % 19) * 0.23, object: actor.mesh };
   }
-  const object=n.model==='ladder'?piece(signature,p=>ladder(p,n.height!)):piece(n.model,catalogue[n.model]);
-  return {signature,seen:0,object};
+  const object =
+    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model]);
+  return { signature, seen: 0, object };
 }
 
-export function create():ClientModule {
-  const group=new T.Group(), items=new Map<string,Item>(), timeline=new Timeline(),venues=new Venues();
-  const speech=new Map<string,number>();
-  let pending:SimEvent[]=[], serial=0, ready=false;
-  function reset(){
-    timeline.reset();venues.reset();pending=[];speech.clear();publish(null);
-    for(const i of items.values())drop(i);items.clear();
+export function create(): ClientModule {
+  const group = new T.Group(),
+    items = new Map<string, Item>(),
+    timeline = new Timeline(),
+    canopy = new Canopy(),
+    venues = new Venues();
+  const speech = new Map<string, number>();
+  let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
+  let openTrunk: number | undefined;
+  function trunk(id?: number) {
+    if (openTrunk === id) return;
+    if (openTrunk !== undefined) vehicles.openDoor(openTrunk, 'trunk', false);
+    openTrunk = id;
+    if (id !== undefined) vehicles.openDoor(id, 'trunk', true);
   }
-  function present(n:Note,ctx:ClientContext,time:number){
-    const eye=ctx.camera.position,[x,y,z]=n.position;
-    const range=n.model==='light'?68+(n.radius??0):n.model==='actor'&&ctx.tier==='low'?38:76;
-    if((eye.x-x)**2+(eye.z-z)**2+(eye.y-y)**2>range*range||(n.model==='actor'&&!ready))return;
-    const signature=n.model+(n.role??'')+(n.height??'');
-    let item=items.get(n.key);
-    if(!item||item.signature!==signature){
-      if(item)drop(item);
-      item=make(n,signature);items.set(n.key,item);
-      if(item.object){item.object.name='stage/'+n.key;group.add(item.object);}
+  let pending: SimEvent[] = [],
+    serial = 0,
+    ready = false,
+    army = false;
+  function reset(broken: Record<number, number[]> = {}) {
+    timeline.reset();
+    venues.reset(broken);
+    canopy.reset();
+    trunk();
+    pending = [];
+    speech.clear();
+    publish(null);
+    for (const i of items.values()) drop(i);
+    items.clear();
+  }
+  function present(n: Note, ctx: ClientContext, time: number) {
+    const eye = ctx.camera.position,
+      [x, y, z] = n.position;
+    const range = n.model === 'light' ? 68 + (n.radius ?? 0) : n.model === 'actor' && ctx.tier === 'low' ? 38 : 76;
+    if ((eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2 > range * range || (n.model === 'actor' && !ready))
+      return;
+    const signature = n.model + (n.role ?? '') + (n.height ?? '');
+    let item = items.get(n.key);
+    if (!item || item.signature !== signature) {
+      if (item) drop(item);
+      item = make(n, signature);
+      items.set(n.key, item);
+      if (item.object) {
+        item.object.name = 'stage/' + n.key;
+        group.add(item.object);
+      }
     }
-    item.seen=serial;
-    if(item.light)item.light.set({position:n.position,candela:n.cd,color:n.color,radius:n.radius});
-    const obj=item.object;
-    if(!obj)return;
-    obj.position.fromArray(n.position);obj.rotation.set(n.pitch??0,n.yaw,n.roll??0,'YXZ');
-    if(!item.actor)obj.scale.setScalar(n.size??1);
-    item.actor?.animate(n.pose??'wait',time+(obj.id%19)*.23,(speech.get(n.key)??0)>time);
+    item.seen = serial;
+    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius });
+    const obj = item.object;
+    if (!obj) return;
+    obj.position.fromArray(n.position);
+    // Survey heights on the open road may sit below the current terrain pack.
+    if (ctx.level && n.ground) {
+      const floor = ctx.level.world.groundHeight(x, z, y + 0.65);
+      if (Math.abs(floor - y) < 2.5) obj.position.y = floor + 0.015;
+    }
+    obj.rotation.set(n.pitch ?? 0, n.yaw, n.roll ?? 0, 'YXZ');
+    if (!item.actor) obj.scale.setScalar(n.size ?? 1);
+    else item.actor.mesh.castShadow = ctx.tier !== 'low' || (eye.x - x) ** 2 + (eye.z - z) ** 2 < 18 * 18;
+    item.actor?.animate(n.pose ?? 'wait', time + (item.offset ?? 0), (speech.get(n.key) ?? 0) > time);
   }
   return {
-    name:'stage',
-    async init(ctx){
-      if(!ctx.level)return;
-      group.name='Stage';ctx.scene.add(group);
-      await Promise.all([wardrobe().then(()=>{ready=true;}).catch(e=>console.warn('Stage wardrobe',e)),
-        venues.init(ctx).catch(e=>console.warn('Stage venue',e))]);
+    name: 'stage',
+    async init(ctx) {
+      if (!ctx.level) return;
+      army = !!ctx.scene.getObjectByName('Army') || !!ctx.scene.getObjectByName('Army hair');
+      if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
+      group.name = 'Stage';
+      ctx.scene.add(group);
+      const day = Number(ctx.level.mission.id.slice(0, 2));
+      const car = day === 1 || day === 2 ? 'sedan' : null;
+      await Promise.all([
+        car && loadTransport(ctx.assets, car).catch((e) => console.warn('Stage transport', e)),
+        wardrobe()
+          .then(() => {
+            ready = true;
+            allowStageRoles(ctx);
+          })
+          .catch((e) => console.warn('Stage wardrobe', e)),
+        venues.init(ctx).catch((e) => console.warn('Stage venue', e)),
+      ]);
     },
     reset,
-    events(events,ctx){
-      for(const e of events){
-        if(e.type==='mission'&&e.id===ctx.level?.mission.id){
-          if(e.phase==='restore')reset();
+    events(events, ctx) {
+      for (const e of events) {
+        if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
+          if (e.phase === 'restore') timeline.reset();
           pending.push(e);
-        }else if(e.type==='line')pending.push(e);
+        } else if (e.type === 'line' || e.type === 'panelBreak' || e.type === 'collapse') pending.push(e);
       }
     },
-    update(dt,ctx){
-      if(!ctx.level||!ctx.snapshot)return;
-      const f=timeline.read(ctx.level.mission,ctx.snapshot,pending);
-      common(f,ctx.previous,ctx.alpha);
-      scores[f.m.id]?.(f);
-      for(const e of pending)if(e.type==='line'){
-        const line=locate(e,f);publish(line);
-        if(line.source==='actor')speech.set(String(line.entity),f.t+line.duration);
+    update(dt, ctx) {
+      if (!ctx.level || !ctx.snapshot) return;
+      const f = timeline.read(ctx.level.mission, ctx.snapshot, pending);
+      if (f.m.id === '05-still-water') canopy.update(ctx);
+      if (f.m.id === '11-last-mile') {
+        const sedan = f.s.vehicles.find((v) => v.kind === 'sedan');
+        trunk(
+          f.is('Load the fuel', 'Open the trunk') || f.recent('car/jerrycans', 0.71) || f.is('complete')
+            ? sedan?.id
+            : undefined,
+        );
       }
-      venues.receive(pending);venues.update(f,dt);pending.length=0;
+      common(f, ctx.previous, ctx.alpha);
+      scores[f.m.id]?.(f);
+      // Live bosses belong to the army. The same packed kits cover the rehearsal and noncombat appearances.
+      if (army)
+        f.notes = f.notes.filter((n) => {
+          if (n.model !== 'actor' || (n.role !== 'king' && n.role !== 'herald' && n.role !== 'quartermaster'))
+            return true;
+          const i = boss(f.s, n.role);
+          return i < 0 || staged(f.s, i);
+        });
+      for (const e of pending)
+        if (e.type === 'line') {
+          const line = locate(e, f);
+          if (line.source === 'soldier' && typeof line.entity === 'number') {
+            const pose = soldierPose?.(ctx, line.entity);
+            if (pose) line.position = [...pose.head];
+          }
+          publish(line);
+          if (line.source === 'actor') speech.set(String(line.entity), f.t + line.duration);
+        }
+      venues.receive(pending);
+      venues.update(f, dt);
+      pending.length = 0;
       serial++;
-      for(const n of f.notes)present(n,ctx,f.t);
-      for(const [key,item] of items)if(item.seen!==serial){drop(item);items.delete(key);}
-    }
+      for (const n of f.notes) present(n, ctx, f.t);
+      for (const [key, item] of items)
+        if (item.seen !== serial) {
+          drop(item);
+          items.delete(key);
+        }
+    },
   };
 }

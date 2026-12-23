@@ -15,7 +15,7 @@ const [where, goal, look, pitch] = {
 game.pause(true);
 await new Promise(r=>setTimeout(r,250));
 const g=new Game({mission:mission.id,seed:1,players:[{id:0,name:'',character:'raghav'}]},
-  {mission,ground:ground??undefined,tiles,capacity:200});
+  {mission,ground:ground??undefined,tiles,capacity:3000});
 g.runtime.begin(mission.objectives.findIndex(o=>o.id===goal));
 const p=g.s.players[0];
 p.position=[...g.point(where)];

@@ -2,18 +2,20 @@
 
 At the top of the hill the king needs one more pair of hands to get his wounded home.
 
-## First solo pass · 18 minutes planned
+## First solo pass · 19 minutes planned
 
-- **0–5** Step off the bus at the bottom of the hill. The south stairs narrow under the trees. The falcon marks the approach for the bows. Push through the smoke to the three arches, or take the long east switchback to the service canopy.
-- **5–10** Cross to the west foyer. The newspaper rack comes down in the fight. The porter screens the surgeon. Fight back down the display hall for the split stair or double back up the narrow west flight. The rooms above the old auditorium are still classrooms.
-- **10–13** Follow the surviving white ceiling ribs to the dormer. Climb past the last standard. The wind cuts out at the ridge.
-- **13–16** Meet the king. He parries shots. Lower the gun within arm's reach. Take the line, pass its weight between three holds and leave a way through for the litter, the loose horse and finally the king. Release the line.
-- **16–18** Walk down under fluorescent lights. Put the papers back in the rack that fell earlier. Go up one flight to class and move a bag off the next seat.
+- **0–3** Walk with a bearer through the remaining host. Give him water and step between a drawn bow and the line. A shot breaks the truce. The long east approach exchanges the procession for an armed stair and the service porch.
+- **3–6** A stray shaft drops the standard. Force the arches, cross the display hall and reach the bearer. Carry him back to the first bus while the ranks part below. Smoke has taken the south approach.
+- **6–9** Circle east under the lances, open the west way and return through the lower hall. A dropped newspaper rack marks the way back. Take the split stair or the narrow west flight and look through the lecture room's pointed windows.
+- **9–12** The surviving chapel ribs lead to the northwest winding stair. Cross the steel walk and loose the southeast guy. Return to the riggers' ladder. The roof opens onto winter sun.
+- **12–15** Get the standard at the west end. Haul in the lulls, brace against gusts and work it all the way to the east. Lower the gun to approach the king. A shot only postpones the offer.
+- **15–17** Carry the line between cleats. The men on the hill kneel in a ripple as arrows rise from the ground. The litter goes first, then a loose horse. The king walks out last. Release to close the seam or keep holding for five seconds to leave a thread.
+- **17–19** Return down the open hatch, pick up the newspapers and walk to meet the first bus. Hold the door, take a new student back up and make room beside you in classroom 201.
 
-**New** · The king and the sky line. A new attack breaks the offer briefly. Hands can change at any cleat and progress waits for the next person. The king physically walks out of the fight alive.
+**New** · A divided household, a wind-loaded standard and a living king who leaves under his own power. The same first rank can stand aside or break into a fight.
 
-**Optional and recoverable** · The alternate approach trades exposed steps for nets and pavises. A dropped line can be taken again. The crossing and class can be finished with empty guns.
+**Recovery** · A partner can take the line. A fall onto the repair walk leaves the ladder within reach. Both endings reach the same ordinary morning.
 
-**Remember** · He waits for the riderless horse before he takes a step. **Quiet** · Someone asks for the empty seat.
+**Remember** · A riderless horse crossing between the red towers while two thousand people kneel below. **Quiet** · A student asks if the seat is taken.
 
-**Fit** · The ridge follows the roof mesh. Until the upper floors are packed, a household ladder rises at the east end of the hall and the last seat uses the room footprint at grade. Recheck the stair turns, hatch, dormer, classroom and newspaper rack with the final interior. The crack, wounded, loose horse, rack and class need scene and sound bindings. The last beat stays under player control.
+**Fit** · Coordinates use the Old Main hero's building frame and place list. The two lines attach to the spiral landings below the lookouts. Review the changing thresholds whenever terrace collision is rebuilt.

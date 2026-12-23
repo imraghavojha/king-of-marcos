@@ -29,7 +29,8 @@ class Piece {
   spin = new T.Vector3();
   tint = new T.Color();
   life = 0;
-  floor = 0;
+  floor = -Infinity;
+  sample=0;
   surface: SurfaceId = 'concrete';
   kind = 0;
   asleep = false;
@@ -84,15 +85,17 @@ export class Debris {
     p.rotation.set(r.next()*6,r.next()*6,r.next()*6);
     p.spin.set(r.signed()*15,r.signed()*15,r.signed()*15);
     p.asleep=false;
+    p.floor=-Infinity;p.sample=0;
     p.life=life;
     return p;
   }
 
   private ground(p: Piece) {
     const o=this.origin;
-    o[0]=p.pos.x+p.vel.x*.38; o[1]=p.pos.y+.03; o[2]=p.pos.z+p.vel.z*.38;
-    const hit=this.ctx.world.raycast(o,down,8);
-    p.floor=hit?.point[1] ?? this.ctx.world.groundHeight(o[0],o[2]);
+    o[0]=p.pos.x;o[1]=p.pos.y+.065;o[2]=p.pos.z;
+    const hit=this.ctx.world.raycast(o,down,32);
+    p.floor=hit?.point[1]??(this.ctx.level?-Infinity:0);
+    p.sample=p.kind===2?.044:.21;
     p.surface=hit?.surface ?? 'concrete';
   }
 
@@ -110,7 +113,7 @@ export class Debris {
       const link=this.take(pos,1,0x373b3f,6);
       link.vel.copy(right).multiplyScalar(-1.6);
       link.size.set(.022,.008,.014);
-      link.floor=p.floor; link.surface=p.surface;
+      link.floor=p.floor; link.surface=p.surface;link.sample=.12;
     }
   }
 
@@ -121,21 +124,26 @@ export class Debris {
     const wood=surface==='wood', glass=surface==='glass', box=wood || surface==='brick' || surface==='tile';
     const kind=wood?4:glass?3:box?1:0;
     count=Math.min(count,this.pool.length);
+    let floor=-Infinity,material:SurfaceId=surface;
     for (let i=0;i<count;i++) {
       const p=this.take(pos,kind,TINT[surface],size>.1?60:4);
       const s=(wood?.19+r.next()**3*1.04:.36+r.next())*size;
       p.size.set(wood?.105*s:s,glass?.045*s:wood?.063*s:s*.61,wood?s*1.84:s*.83);
       const speed=1.6+Math.min(4,size*10);
       p.vel.set(impulse[0]+r.signed()*speed,impulse[1]+r.next()*speed,impulse[2]+r.signed()*speed);
-      if (i===0) this.ground(p);
-      else {
-        p.floor=this.ctx.world.groundHeight(pos[0]+p.vel.x*.35,pos[2]+p.vel.z*.35);
-        p.surface='concrete';
-      }
+      if (i===0) {this.ground(p);floor=p.floor;material=p.surface;}
+      else {p.floor=floor;p.surface=material;p.sample=.09+r.next()*.27;}
     }
   }
 
+  reset() {
+    this.cursor=0;
+    for(const p of this.pool)p.life=0;
+    for(const group of this.groups){group.count=0;group.visible=false;}
+  }
+
   update(dt: number) {
+    let queries=this.ctx.tier==='low'?9:18;
     const d=this.dummy;
     for (const group of this.groups) group.count=0;
     for (let i=0;i<this.pool.length;i++) {
@@ -143,6 +151,10 @@ export class Debris {
       if (p.life<=0) continue;
       p.life-=dt;
       if (!p.asleep) {
+        p.sample-=dt;
+        if(queries>0 && p.sample<=0 && (p.kind===2 || p.vel.y<0 && p.pos.y-p.floor<1.2)) {
+          this.ground(p);queries--;
+        }
         p.vel.y-=9.81*dt;
         p.pos.addScaledVector(p.vel,dt);
         p.rotation.x+=p.spin.x*dt;
@@ -152,9 +164,11 @@ export class Debris {
         if (p.pos.y<=y && p.vel.y<0) {
           p.pos.y=y;
           p.vel.y*=-restitution(p.surface);
-          p.vel.x*=.65; p.vel.z*=.65;
+          const friction=p.kind===2?.79:.59;
+          p.vel.x*=friction;p.vel.z*=friction;
+          p.sample=0;
           p.spin.multiplyScalar(.57);
-          if (p.vel.y<.49) {
+          if (p.vel.y<.49 && (p.kind!==2 || p.vel.x*p.vel.x+p.vel.z*p.vel.z<.27)) {
             p.asleep=true;
             p.rotation.x=p.kind===2?Math.PI/2:0;
             p.rotation.z=0;

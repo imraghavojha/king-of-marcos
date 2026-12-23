@@ -1,9 +1,9 @@
 # San Marcos Hall
 
-Exterior only. Perimeter traced from the survey. Window spacing, entrance side, stops on the sloping site and roof folds are estimates.
+Survey c33915. Exterior model. The plan, holes and maximum height come from the city survey. Entrance detail, floor division and furnishings are reconstructed. See ../landmark-kit/REPORT.md for references and limits.
 
 World metres, east / up / south. Foot positions unless specified.
 
 | Place | X | Y | Z |
 |---|---:|---:|---:|
-| Entry | -996.893 | 12.089 | 256.923 |
+| Approach | -971.391 | 11.756 | 284.212 |

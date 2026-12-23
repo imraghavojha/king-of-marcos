@@ -1,0 +1,15 @@
+{
+ "key": "tree-c26509",
+ "group": "town",
+ "slug": "landmark-tree-c26509",
+ "panels": 85,
+ "triangles": {
+  "near": 8046,
+  "glass": 8,
+  "inside": 0,
+  "far": 102
+ },
+ "raw": 563844,
+ "gzip": 117348,
+ "notes": []
+}

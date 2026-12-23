@@ -264,7 +264,7 @@ def relief(s, p, look):
     put(('parkerised', 'frame'), lambda q, i: (noise(q, 7000, 1) - .5) * 1.2e-5 + (noise(q, 2500, 2) - .5) * 7e-6)
     put(('blued', 'steel_dark'), lines((4200, 90, 4200), 2.4e-6))
     put(('stainless',), lines((3800, 60, 3800), 5e-6))
-    put(('polished', 'edge'), lines((2600, 2600, 90), 2.2e-6))
+    put(('polished', 'edge'), lines((2600, 2600, 90), 3.6e-6))
     put(('anodised', 'alu'), lambda q, i: (noise(q, 6500, 1) - .5) * 7e-6)
     put(('cast', 'casehard'), lambda q, i: (noise(q, 1700, 1) - .5) * 1.8e-5 + (noise(q, 5000, 2) - .5) * 7e-6)
     put(('polymer', 'bakelite'), lambda q, i: sm(.35, .75, noise(q, 3400, 1)) * 2.6e-5 + (noise(q, 7500, 2) - .5) * 1e-5)
@@ -355,7 +355,7 @@ def colour(s, look, h0):
         c = c * (1 - e) + rgb(*(worn or [min(255, v + 16) for v in base])) * e
         C[i], R[i] = c, rough - polish * np.clip(touch[i] + .6 * edge[i], 0, 1) + .10 * (mid[i] - .5) + .05 * prints[i] - .05 * smear[i]
 
-    metal(on('blued'), look.get('blued', (62, 65, 74)), look.get('blued_rough', .27), brown=look.get('rust', 0))
+    metal(on('blued'), look.get('blued', (78, 80, 86)), look.get('blued_rough', .27), brown=look.get('rust', 0))
     metal(on('steel_dark'), (70, 70, 72), .34)
     metal(on('parkerised'), look.get('parkerised', (74, 74, 72)), .50, (150, 148, 144), .33, metalness=.9)
     metal(on('frame'), (70, 71, 73), .46, (150, 148, 144), .33, metalness=.9)
@@ -384,7 +384,7 @@ def colour(s, look, h0):
     matte(on('polymer'), look.get('polymer', (43, 43, 45)), .58, .20, worn=(64, 64, 66))
     matte(on('polymer_smooth'), (40, 40, 42), .36)
     matte(on('bakelite'), (92, 40, 22), .32)
-    matte(on('rubber'), look.get('rubber', (40, 38, 37)), .80, .12)
+    matte(on('rubber'), look.get('rubber', (30, 29, 29)), .82, .12)
     matte(on('olive'), look.get('olive', (82, 85, 56)), .56, worn=(128, 126, 116), tone=.14)
     matte(on('white', 'enamel'), (214, 212, 204), .40, worn=(180, 176, 168), tone=.05)
     matte(on('red'), (158, 32, 26), .42, worn=(186, 70, 58))
@@ -412,7 +412,7 @@ def colour(s, look, h0):
         C[i] = lin(tap(img, P[i, 1] / .2 + P[i, 0] / .2, P[i, 2] / .2 + P[i, 0] / .3)) * np.array(look.get('leather', (.9, .8, .75)), F)
         C[i] = C[i] * (1 - .5 * edge[i, None]) + rgb(150, 104, 66) * .5 * edge[i, None]
         R[i] = .62 - .2 * touch[i]
-    for m, name, tint, scale, gam in (('walnut', look.get('veneer', 'walnut_veneer_02'), look.get('stain', (.30, .135, .058)), look.get('figure', .62), look.get('contrast', 1.75)),
+    for m, name, tint, scale, gam in (('walnut', look.get('veneer', 'walnut_veneer_02'), look.get('stain', (.150, .068, .034)), look.get('figure', .62), look.get('contrast', 1.75)),
                                       ('ash', look.get('haft', 'ash_veneer'), look.get('haft_stain', (.36, .22, .12)), .6, 1.5)):
         i = on(m)
         if not len(i):
@@ -432,7 +432,7 @@ def colour(s, look, h0):
         oil = np.clip(.8 * touch[i] + .6 * cc[i], 0, 1)[:, None]
         c = c * (1 - .38 * oil)
         e = (np.clip(edge[i] * .8 + .6 * scr[i], 0, 1) * look.get('bare_wood', .7))[:, None]
-        c = c * (1 - e) + np.array(look.get('raw', (.34, .20, .11)), F) * g ** .8 * e
+        c = c * (1 - e) + np.array(look.get('raw', (.27, .165, .095)), F) * g ** .8 * e
         p = s.panel[i][:, None]
         c = c * (1 - .30 * p)
         C[i] = c

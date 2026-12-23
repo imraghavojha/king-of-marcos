@@ -1,0 +1,15 @@
+{
+ "key": "train",
+ "group": "town",
+ "slug": "landmark-train",
+ "panels": 74,
+ "triangles": {
+  "near": 5932,
+  "glass": 8,
+  "inside": 0,
+  "far": 70
+ },
+ "raw": 433620,
+ "gzip": 99536,
+ "notes": []
+}

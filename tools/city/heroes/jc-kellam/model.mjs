@@ -1,3 +1,4 @@
+import { workstation, office, windowDetails } from './offices.mjs';
 import {
   Site,
   seq,
@@ -32,7 +33,7 @@ const tan = 'concrete#bea880@0.43',
   brick = 'brickRed#8d5141',
   red = 'seamMetal#bf877a',
   dark = 'paint#37383c';
-const rug = 'carpet#a58872',
+const rug = 'carpet#c2ac96',
   slats = 'lumber#50392e',
   inner = { inside: 1 };
 const levels = [1.02, 4.96, 8.27, 11.93, 15.59, 19.25, 22.91, 26.57, 30.23, 33.89, 37.55, 42.11];
@@ -193,7 +194,7 @@ for (let i = 0; i <= 11; i++) {
     h = levels[i + 1],
     board = i === 10,
     roof = i === 11;
-  const m = roof ? 'membrane#a89989' : board ? rug : i === 6 ? 'concreteWorn#877e70' : i ? 'carpet#938981' : tile;
+  const m = roof ? 'membrane#a89989' : board ? rug : i === 6 ? 'concreteWorn#877e70' : i ? 'carpet#706861' : tile;
   const foundations = i === 0 ? piers : i === 1 ? piers : i === 2 ? piers : towerFacades[i - 1];
   const floors = [];
   function pad(x, y, X, Y, top = m, foyer = false) {
@@ -281,6 +282,7 @@ for (let i = 0; i <= 11; i++) {
           s.route('Hill entry', [15, q.p[1], z], [7, q.p[1], z]);
         }
         if (i !== 2) {
+          windowDetails(q, i, j);
           s.glass(q, bronze, 'glass#394857', 0);
           q.foot.box(0, 0.18, 1, 2.37, 0.24, 0.085, tan);
         }
@@ -358,6 +360,10 @@ for (let i = 0; i < 11; i++) {
       ['paint#685138', 'paint#796346', 'paint#594535'][(2 * i + j) % 3],
     );
 }
+for (let i = 0; i < 6; i++) {
+  const p = lobby.at(3 + i * 0.7, 23.48, 4.41);
+  p.rod([0, 0, 0], [0, 0, 0.11], 0.066, light, 8);
+}
 const screen = lobby.at(4.66, 22.49, ground, 0.18);
 screen.box(0, 0, 1.92, 2.93, 0.3, 1.78, black);
 screen.box(0, 0.17, 1.92, 2.75, 0.08, 1.59, 'paint#793356!0.4');
@@ -365,20 +371,19 @@ screen.text('TEXAS SLATE', 0, 0.215, 1.97, 2.26, 0.32, bone, true);
 for (let t of sides) {
   const q = lobby.at(-3.3 + t * 6.62, 23.69, ground);
   q.box(0, 0, 0.009, 6.86, 9.47, 0.017, rug);
-  for (let j = 0; j < 50; j++)
+  for (let j = 0; j < 185; j++)
     q.box(
       -3 + s.random() * 6,
       -4 + s.random() * 8,
       0.019,
       0.08 + s.random() * 0.74,
-      0.16,
+      0.31,
       0.014,
       j % 3 ? 'carpet#bda185' : 'carpet#723e31',
     );
   for (let j = 0; j < 3; j++) q.at(t * 1.49, j * 1.26, 0, (-t * PI) / 2).lounge('canvas#968679');
   q.rod([0, 0.48, 0], [0, 0.48, 0.8], 0.065, bronze);
   q.rod([0, 0.48, 0.8], [0, 0.48, 0.87], 0.44, oak, 12);
-  for (let j of seq(3)) s.lamp(-3.3 + 5.8 * t, 16 + j * 4, 4.13, 600, 7);
 }
 lobby.box(-3.3, 26.63, ground + 0.016, 4.18, 3.24, 0.03, 'carpet#532f2c');
 lobby.box(-3.3, 23.65, 4.85, 19.72, 7.63, 0.16, white);
@@ -406,8 +411,7 @@ for (let j of seq(4)) {
 lobby.box(-16, 9.6, 2.11, 13, 0.9, 2.17, wine);
 lobby.box(-16, 9.6, 3.23, 13.18, 1.02, 0.13, tile);
 for (let j = 0; j < 7; j++) lobby.box(-21 + j * 1.66, 9.41, 3.65, 0.75, 0.105, 0.54, black);
-for (let x of [-10, -4, 1, 6]) for (let y of [21, 25.5]) s.lamp(x, y, 3.82, 680, 6, 0xffefdc);
-for (let x of [-7, -1, 5]) s.lamp(x, 14.5, 4.02, 730, 7);
+
 s.place('One Step counter', -16, 11, ground);
 s.place('Bronze screen', 3.6, 24, ground);
 s.banner(-9.77, 26, 4.47, PI);
@@ -420,6 +424,7 @@ for (let i = 0; i < 11; i++) {
     f = slabRows[i];
   const owner = (x, y) => [...f].sort((a, b) => hypot(a.p[0] - x, a.p[1] - y) - hypot(b.p[0] - x, b.p[1] - y))[0];
   const room = (A, B, door = 1.7, m = white) => s.room('office partition', A, B, z, h - 0.18, m, i, door);
+  let jDesk = 0;
   const desk = (x, y, a = 0) => {
     let q = owner(x, y).global.at(x, y, z, a);
     q.box(0, 0, 0.76, 1.77, 0.79, 0.079, oak);
@@ -427,7 +432,10 @@ for (let i = 0; i < 11; i++) {
     q.box(-0.25, 0.13, 1.11, 0.69, 0.084, 0.4, dark);
     q.box(-0.25, 0.13, 0.88, 0.08, 0.08, 0.16, black);
     q.box(0.45, 0.09, 0.82, 0.32, 0.28, 0.041, bone);
+    workstation(q, i, jDesk++);
     q.chair(0, -0.66, 0, PI, 'canvas#4c5159');
+    q.box(0, -0.902, 0.784, 0.461, 0.076, 0.451, 'canvas#35343a');
+    for (let k of sides) q.box(k * 0.277, -0.644, 0.64, 0.061, 0.301, 0.051, black);
   };
   for (const k of sides) {
     const q = owner(cx + k * 1.2, -3).global.at(cx + k * 0.86, -1, z);
@@ -472,12 +480,7 @@ for (let i = 0; i < 11; i++) {
       if (mode === 0) room([cx + k * 9.22, -4.21], [cx + k * 13.51, -4.21], 1.61);
     }
   }
-  if (i > 0 && i < 10)
-    for (let x of [-14, -9, -3, 3, 8])
-      for (let y of [-12.2, 3.51, 8.93]) {
-        owner(x, y).global.box(x, y, h - 0.28, 1.22, 0.61, 0.083, light);
-        s.lamp(x, y, h - 0.47, 250, 5);
-      }
+  office(s, owner, i, z, h);
   s.place('Level ' + (i + 1) + ' crossover', -3, 2.5, z);
   s.route('Crossover ' + i, [-7, 1.96, z], [1, 1.96, z]);
 }
@@ -487,15 +490,16 @@ banquet.box(0, 6.44, 4.11, 23.85, 9.41, 0.36, white);
 for (let j = 0; j < 116; j++) banquet.box(-11.44 + j * 0.199, 6.44, 3.9, 0.147, 9.36, 0.14, slats);
 for (let i = 0; i < 7; i++)
   for (let j = 0; j < 3; j++) banquet.box(-10 + i * 3.31, 3.66 + j * 2.67, 3.82, 2.76, 0.072, 0.081, light);
-for (let j of seq(160))
+for (let j of seq(300))
   banquet.box(
     -12 + s.random() * 23.5,
     2 + s.random() * 9,
     0.009,
     0.19 + s.random() * 1.4,
-    0.16,
+    0.36,
     0.017,
     j % 3 ? 'carpet#b19984' : 'carpet#764233',
+    2,
   );
 for (let x of [-9, -4.5, 0, 4.5])
   for (let y of [4.42, 8.98]) {
@@ -522,6 +526,10 @@ for (let j of seq(9)) {
   for (let k of sides) {
     const q = banquet.at(-7.81 + j * 1.93, -11.79 + 1.65 * k, 0, k < 0 ? PI : 0);
     q.box(0, 0, 0.78, 1.93, 0.78, 0.083, oak);
+    q.box(0, -0.346, 0.593, 1.91, 0.053, 0.29, oak);
+    q.box(0.53, 0.071, 0.835, 0.211, 0.271, 0.021, bone);
+    q.box(0.61, 0.08, 0.854, 0.011, 0.186, 0.017, bronze);
+    q.box(-0.54, 0.1, 0.827, 0.39, 0.16, 0.018, steel);
     for (let d of sides) q.box(0.76 * d, 0, 0.36, 0.066, 0.6, 0.72, steel);
     q.chair(0, 0.77, 0, 0, 'canvas#b69473');
     for (let d of sides) {
@@ -549,24 +557,60 @@ for (let j of [-1, 0, 1]) {
   const q = sink.at(j * 1.67, 0);
   q.box(0, 0.16, 1.93, 1.27, 0.1, 1.8, 'steel#bac4c3');
   q.box(0, 0.54, 0.922, 0.74, 0.38, 0.014, 'paint#a5a3a0');
+  for (let t of sides) q.box(t * 0.16, 0.34, 0.976, 0.071, 0.117, 0.136, 'steel#c69a48');
+  q.box(0, 0.485, 0.945, 0.076, 0.043, 0.012, bronze);
   q.box(0, 0.34, 1.01, 0.054, 0.1, 0.26, 'steel#ca9c58');
   q.box(0, 0.44, 1.12, 0.062, 0.28, 0.065, 'steel#ca9c58');
   for (let k of sides) q.rod([0.77, 0.25, 1.87 + 0.14 * k], [0.77, 0.25, 2.04 + 0.14 * k], 0.087, light, 9);
 }
-s.lamp(-12, -4, stage + 2.53, 460);
+s.lamp(-12, -4, stage + 2.53, 735);
+for (let k of [-1, 0, 1]) {
+  const q = sink.at(k * 1.67, 0.15, 0);
+  q.rod([0.77, 0.08, 1.63], [0.77, 0.08, 2.29], 0.075, 'steel#c9a666', 10);
+  for (let h of [1.78, 2.15]) {
+    q.rod([0.77, 0.09, h - 0.089], [0.77, 0.09, h + 0.089], 0.121, 'paint#ffebd5!0.14', 12);
+  }
+}
+for (let k of [-1, 1]) {
+  const t = lobby.at(-3.3 + 4.4 * k, 24.19, ground);
+  t.box(0, 0, 3.28, 0.096, 5.31, 0.107, light);
+  t.box(0, 0, 3.39, 0.187, 5.31, 0.133, white);
+  for (let j = 0; j < 3; j++) s.lamp(-3.3 + 4.4 * k, 21.4 + j * 2.34, 4.02, 128, 3.7, 0xfff4e8);
+}
+
+for (let i of seq(6)) {
+  const a = PI * (i / 22 + 0.35);
+  const p = lobby.at(6.2 + 8.64 * cos(a), 13.92 + 8.64 * sin(a), ground, a - PI / 2);
+  for (let j of seq(3)) p.box(0, 0, 0.602 + j * 1.215, 1.204, 0.04, 1.2, j % 2 ? 'steel#a28767' : 'steel#887457', 16);
+}
+for (let j = 0; j < 9; j++) {
+  const q = banquet.at(7, 1.42 + j * 1.12, 0, PI / 2);
+  if (j !== 4 && j !== 5) for (let k of seq(6)) q.box(-0.45 + k * 0.17, 0, 1.85, 0.127, 0.16, 3.7, slats);
+}
+for (let i of seq(9)) {
+  const q = banquet.at(-10.31 + i * 2.38, 10.93, 3.11);
+  q.box(0, 0, 0, 2.41, 0.43, 0.51, white);
+  q.box(0, 0, -0.26, 1.58, 0.071, 0.032, light);
+}
+
 s.place('Banquet', -3, 6.7, stage);
 s.place('Conference', -6, -11.75, stage);
 s.place('Viewing', 7.35, 8.2, stage);
 s.place('Restroom', -12, -4, stage);
-s.shot('entry', [-3.3, 48, 1.64], [-3.3, 28.9, 4.2], 39);
+for (let x of [-14, -10, -6, -2, 2, 6]) s.lamp(x, -12, stage + 3.67, 690, 5.76, 0xd6e4fa);
+s.shot('office', [-9.86, -10.98, levels[4] + 1.62], [-5.4, -13.25, levels[4] + 1.16], 62);
+s.shot('breakroom', [-5.21, 0.98, levels[3] + 1.63], [-0.16, 4.75, levels[3] + 1.48], 60);
+s.shot('warning', [-7.1, 2.66, levels[9] + 1.7], [-7.1, -1, levels[9] + 1.52], 68);
+s.shot('joint', [13, 4, levels[5] + 1.68], [9, -1, levels[5] + 1.38], 65);
+s.shot('entry', [-3.3, 50.1, 1.68], [-3.3, 28.9, 4.2], 39);
 s.shot('pond', [-49, 42, 1.53], [-3, 1, 19], 58);
 s.shot('bridge', s.local([138, -34.4, 197]), [-3, 0, 20], 27);
 s.shot('hill', [54, -39, 10], [-3, 0, 19], 51);
-s.shot('lobby', [-5.9, 16.5, 2.64], [0.6, 27.2, 2.63], 54);
-s.shot('screen', [-5.6, 27.21, 2.62], [3, 21, 2.91]);
+s.shot('lobby', [2.68, 17.84, 2.68], [-3.1, 27.2, 2.63], 59);
+s.shot('screen', [-2.9, 26.56, 2.62], [4.63, 21.7, 2.91], 62);
 s.shot('banquet', [-12.6, 2.7, stage + 1.63], [-1, 8, stage + 1.72]);
-s.shot('conference', [-11.71, -14.43, stage + 1.59], [0.1, -11.63, stage + 1.58]);
-s.shot('viewing', [4.73, 5.37, stage + 1.52], [7.96, 9, stage + 1.22], 69);
+s.shot('conference', [4.43, -8.84, stage + 1.54], [-4.28, -11.63, stage + 1.58]);
+s.shot('viewing', [4.69, 5.27, stage + 1.47], [7.96, 9, stage + 1.22], 69);
 s.shot('restroom', [-10.69, -2.77, stage + 1.54], [-14, -4, stage + 1.53]);
 s.shot('roof', [-12, 11, rooftop + 1.65], [3, 3, rooftop + 1.48]);
 s.far.box(-3, -2, 4, 44, 44, 8, stucco);
@@ -594,6 +638,11 @@ stageList('eight and seven', (i) => i >= 6);
 stageList('six', (i) => i === 5);
 stages.push({ name: 'final', ids: s.panels.filter((p) => !p.used).map((p) => p.id) });
 s.extra = {
+  breachPoints: Object.fromEntries(
+    s.panels.filter((p) => p.props.storey >= 2 && ['wall', 'window'].includes(p.props.panel)).map((p) => [p.id, s.world(p.p)]),
+  ),
+  levels: levels.map((n) => s.info.origin[1] + n),
+  floors: s.panels.map((p) => p.props.storey),
   protected: protectedIds,
   stages,
   probes: [

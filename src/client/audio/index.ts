@@ -1,5 +1,33 @@
 import type { ClientModule } from '../core/context.ts';
+import { Scene } from './engine.ts';
 
+/** Sound for the game. `?audio=file` sends nothing to the speakers and lets tools/audio/listen.mjs read the output. */
 export function create(): ClientModule {
-  return { name: 'audio', init() {} };
+  let scene: Scene | null = null, ac: AudioContext | null = null, stopLines = () => {};
+  return {
+    name: 'audio',
+    async init(ctx) {
+      if (typeof AudioContext === 'undefined' || ctx.params.get('audio') === 'off') return;
+      ac = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+      const context = ac, wake = () => { if (context.state === 'suspended' && !document.hidden) void context.resume(); };
+      // Browsers wait for a click or a key before they allow sound.
+      for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, wake, { capture: true, passive: true });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) void context.suspend(); else wake(); });
+      const opened = new Scene(context, ctx);
+      let end: AudioNode = context.destination;
+      if (ctx.params.get('audio') === 'file') {
+        end = new GainNode(context);
+        end.connect(new GainNode(context, { gain: 0 })).connect(context.destination);
+        Object.assign(window, { __audio: { scene: opened, end, context } });
+      }
+      try { await opened.open(end); } catch (error) { console.warn('Playing without sound:', error); return; }
+      scene = opened;
+      wake();
+      // The stage tells who speaks and where. Without it lines come from the speaker's own position.
+      void import('../stage/lines.ts').then((stage) => { stopLines = stage.onStageLine((line) => opened.cues.staged(line)); }, () => {});
+    },
+    events(events) { scene?.events(events); },
+    update(dt) { scene?.update(dt); },
+    reset() { scene?.reset(); },
+  };
 }

@@ -1,0 +1,15 @@
+{
+ "key": "roy",
+ "group": "central",
+ "slug": "landmark-roy",
+ "panels": 66,
+ "triangles": {
+  "near": 10462,
+  "glass": 8,
+  "inside": 0,
+  "far": 28
+ },
+ "raw": 773876,
+ "gzip": 164430,
+ "notes": []
+}

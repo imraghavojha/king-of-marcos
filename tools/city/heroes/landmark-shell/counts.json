@@ -1,0 +1,15 @@
+{
+ "key": "shell",
+ "group": "town",
+ "slug": "landmark-shell",
+ "panels": 22,
+ "triangles": {
+  "near": 2774,
+  "glass": 8,
+  "inside": 0,
+  "far": 10
+ },
+ "raw": 195300,
+ "gzip": 42111,
+ "notes": []
+}

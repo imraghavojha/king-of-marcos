@@ -23,6 +23,8 @@ export const gustAt = Fn(([p, t]: Node) => {
 /** 0 calm, about 0.35 in a breeze, near 1 in a storm. */
 export const force = Fn(() => float(1).sub(exp(length(shared.wind.xz).mul(-0.13))));
 
+/** 1 below `from`, 0 above `to`. The shading language leaves smoothstep with swapped edges undefined, and some compilers return garbage for it. */
+export const fall = (from: Node, to: Node, x: Node) => float(1).sub(smoothstep(from, to, x));
 export const noise = Fn(([p]: Node) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189)));
 export const dither = () => noise(screenCoordinate.xy.add(shared.jitter));
 /** Fade above zero keeps that share of pixels. Below zero keeps exactly the pixels the other level leaves out. */
@@ -104,6 +106,9 @@ export class PlantMaterial extends (THREE as Node).MeshStandardNodeMaterial {
 const found = Object.values((import.meta as Node).glob('../../render/api.ts')) as (() => Promise<Node>)[];
 export const renderApi: Promise<Node | null> = found.length ? found[0]().catch(() => null) : Promise.resolve(null);
 
+const land = Object.values((import.meta as Node).glob('../terrain/index.ts')) as (() => Promise<Node>)[];
+export const terrainApi: Promise<Node | null> = land.length ? land[0]().catch(() => null) : Promise.resolve(null);
+
 /** Snow, rain and burning, applied the same way to meshes and impostors. */
 export const weathered = Fn(([base, up, height, burnt, shade]: Node) => {
   const wet = base.mul(mix(float(1), float(0.62), shared.wet.mul(0.9))), char = mix(wet, vec3(0.012, 0.011, 0.010), clamp(burnt));
@@ -125,17 +130,17 @@ export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THRE
     const tight = max(length(dFdx(v.uv)), length(dFdy(v.uv))).mul((tex.foliage.image as { width: number }).width), soft = max(select(twig, 0.35, 0), smoothstep(0.7, 2.6, tight)), grain = noise(screenCoordinate.xy.add(vec2(v.more.w.mul(97).floor(), v.more.w.mul(1021).floor().mod(89))).add(5).add(shared.jitter.mul(1.3)));
     const cut = t.a.mul(select(twig, 1.2, 1.05)).greaterThan(mix(0.4, grain.mul(0.86).add(0.08), soft));
     m.maskNode = cut.and(fadeKeeps(fade)); m.maskShadowNode = t.a.greaterThan(select(twig, 0.28, 0.4));
-    m.colorNode = vec4(weathered(t.rgb.mul(tintOf(seed)), normalize(v.normal).y.mul(0.6).add(0.25), v.more.x, v.more.y, ao).mul(ao.mul(0.6).add(0.4)), 1);
+    m.colorNode = vec4(weathered(t.rgb.mul(tintOf(seed)), normalize(v.normal).y.mul(0.6).add(0.25), v.more.x, v.more.y, ao).mul(ao.mul(0.4).add(0.6)), 1);
     let n = toView(normalize(v.normal));
     if (tex.foliageNormal) n = normalize(n.add(vec3(texture(tex.foliageNormal, v.uv).depth(layer).xy.mul(2).sub(1).mul(0.75), 0)));
     m.normalNode = n;
     // Leaves let light through, bare twigs do not.
     const leafy = select(layer.lessThan(5).or(layer.greaterThanEqual(10).and(layer.notEqual(15))), 1, 0.12);
-    m.through = float(leafy).mul(0.6).mul(float(1).sub(v.more.y)); m.gloss = float(leafy).mul(0.02).add(shared.wet.mul(0.16));
+    m.through = float(leafy).mul(0.8).mul(float(1).sub(v.more.y)); m.gloss = float(leafy).mul(0.02).add(shared.wet.mul(0.16));
   } else {
     const layer = int(v.layer.add(0.5)), t = texture(tex.bark, v.uv).depth(layer), solid = v.misc.w.greaterThan(noise(screenCoordinate.xy.add(17).add(v.more.w.mul(97).floor()).add(shared.jitter)));
     m.maskNode = solid.and(fadeKeeps(fade)); m.maskShadowNode = T.bool(true);
-    const damp = smoothstep(1.4, 0, v.more.x).mul(0.22); // trunks are darker near the soil
+    const damp = fall(0, 1.4, v.more.x).mul(0.22); // trunks are darker near the soil
     m.colorNode = vec4(weathered(t.rgb.mul(tintOf(seed).mul(0.25).add(0.75)).mul(float(1).sub(damp)), normalize(v.normal).y, v.more.x, v.more.y, ao), 1);
     let n = toView(normalize(v.normal));
     if (tex.barkNormal) {

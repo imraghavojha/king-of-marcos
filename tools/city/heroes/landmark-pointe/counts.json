@@ -1,0 +1,15 @@
+{
+ "key": "pointe",
+ "group": "town",
+ "slug": "landmark-pointe",
+ "panels": 107,
+ "triangles": {
+  "near": 19339,
+  "glass": 8,
+  "inside": 0,
+  "far": 82
+ },
+ "raw": 1343316,
+ "gzip": 269828,
+ "notes": []
+}

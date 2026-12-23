@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'characters/army'))
 from rig import CACHE, Pose, LOCAL, PARENT, quat, euler, leg, arm, curl
 
 dest = Path('src/client/stage')
-atlas = np.array(Image.open('assets/built/army/skin.webp').convert('RGB'))
+atlas = np.array(Image.open('assets/built/characters/army/skin.webp').convert('RGB'))
 pieces, binary = {}, bytearray()
 
 

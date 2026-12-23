@@ -1,0 +1,8 @@
+[
+  {
+    "eval": "const {render}=await import('/src/client/render/api.ts');const center=game.ctx.level.mission.areas.table.center;console.log('PLAY',JSON.stringify([game.ctx.snapshot.lightsOut,game.ctx.snapshot.objective,game.ctx.scene.getObjectByName('Stage').children.map(x=>x.name),render.lights.all.filter(l=>l.position.distanceTo(new game.THREE.Vector3(...center))<5).map(l=>l.candela)]))",
+    "out": "refs/shots/stage/03-company.png",
+    "wait": 1800
+  },
+  { "eval": "game.view.pitch=-.28;game.view.yaw+=.42", "out": "refs/shots/stage/03-company-table.png", "wait": 700 }
+]

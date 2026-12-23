@@ -1,0 +1,123 @@
+import * as THREE from 'three/webgpu';
+import { Layer } from '../render/api.ts';
+import { slice, type Library, type Model } from './library.ts';
+import { LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts';
+
+export interface Reach { /** Metres at which each level gives way to the next, for a 60 degree lens. The last is where cars stop. */ parked: number[]; hero: number[]; shadow: number }
+export const REACH: Record<'low' | 'medium' | 'high', Reach> = {
+  low: { parked: [0, 9, 26, 75, 420], hero: [0, 16, 40, 110, 600], shadow: 90 },
+  medium: { parked: [0, 14, 38, 110, 650], hero: [0, 24, 60, 160, 900], shadow: 160 },
+  high: { parked: [5.5, 19, 52, 140, 900], hero: [13, 32, 80, 200, 1200], shadow: 260 },
+};
+
+interface Draw { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; count: number }
+interface Batch { model: Model; open: Draw[]; clear: Draw[]; shadow: Draw; members: number[] }
+
+/** Many vehicles that share one table of rows. Draws each model once per distance level. */
+export class Pool {
+  readonly group = new THREE.Group();
+  readonly data: Float32Array; readonly texture: THREE.DataTexture;
+  readonly width: number;
+  /** Model per row, or null when the row is free. */
+  readonly models: (Model | null)[];
+  /** Centre and radius of each vehicle, for culling. */
+  readonly spheres: Float32Array;
+  shown = 0; triangles = 0;
+  private readonly look: Look; private readonly batches = new Map<Model, Batch>(); private readonly free: number[] = [];
+  private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
+  private readonly under: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; size: THREE.InstancedBufferAttribute };
+  private readonly live: boolean; private readonly reach: Reach; private readonly library: Library;
+
+  constructor(library: Library, capacity: number, live: boolean, tier: 'low' | 'medium' | 'high') {
+    this.library = library; this.live = live; this.reach = REACH[tier]; this.width = live ? LIVE.width : STILL.width;
+    this.data = new Float32Array(this.width * 4 * capacity); this.models = Array(capacity).fill(null); this.spheres = new Float32Array(capacity * 4);
+    this.texture = new THREE.DataTexture(this.data, this.width, capacity, THREE.RGBAFormat, THREE.FloatType); this.texture.name = live ? 'Vehicles' : 'Parked cars'; this.texture.needsUpdate = true;
+    for (let i = capacity - 1; i >= 0; i--) this.free.push(i);
+    this.look = materials(library, this.texture, live, tier === 'low'); this.group.name = this.texture.name;
+    const geometry = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), slots = new THREE.InstancedBufferAttribute(new Float32Array(200), 1), size = new THREE.InstancedBufferAttribute(new Float32Array(800), 4);
+    geometry.index = quad.index; geometry.setAttribute('position', quad.attributes.position); geometry.setAttribute('normal', quad.attributes.normal); geometry.setAttribute('slot', slots); geometry.setAttribute('under', size); geometry.instanceCount = 0;
+    const mesh = new THREE.Mesh(geometry, shadeMaterial(this.texture, live)); mesh.frustumCulled = false; mesh.renderOrder = -3; mesh.name = 'Shade under cars'; this.group.add(mesh);
+    this.under = { mesh, geometry, slots, size };
+  }
+
+  take(name: string): number {
+    const model = this.library.models.get(name), row = this.free.pop();
+    if (!model || row === undefined) return -1;
+    this.models[row] = model; this.data.fill(0, row * this.width * 4, (row + 1) * this.width * 4);
+    let batch = this.batches.get(model);
+    if (!batch) this.batches.set(model, batch = this.prepare(model));
+    batch.members.push(row);
+    return row;
+  }
+  release(row: number): void {
+    const model = this.models[row]; if (!model) return;
+    const members = this.batches.get(model)!.members; members.splice(members.indexOf(row), 1);
+    this.models[row] = null; this.free.push(row);
+  }
+  clear(): void { this.models.forEach((m, i) => { if (m) this.release(i); }); }
+
+  private prepare(model: Model): Batch {
+    const draw = (range: [number, number], material: THREE.Material, order: number): Draw => {
+      const slots = new THREE.InstancedBufferAttribute(new Float32Array(16), 1); slots.setUsage(THREE.DynamicDrawUsage);
+      const geometry = slice(model, range, slots), mesh = new THREE.Mesh(geometry, material);
+      mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = order; mesh.receiveShadow = true; mesh.visible = false; mesh.name = `${model.name} ${range[1] / 3}`;
+      if (!this.live) mesh.layers.set(Layer.fixed);
+      this.group.add(mesh);
+      return { mesh, geometry, slots, count: 0 };
+    };
+    const batch: Batch = { model, open: [], clear: [], members: [], shadow: draw(model.shadow, this.look.shadow, 0) };
+    model.lods.forEach(([open, clear], i) => {
+      if (i < model.first) return;
+      batch.open[i] = draw(open, this.look.open, 0);
+      if (clear[1]) batch.clear[i] = draw(clear, this.look.clear, 10);
+    });
+    const { shadow } = batch;
+    shadow.mesh.castShadow = true; shadow.mesh.visible = true;
+    if (this.live) shadow.mesh.layers.set(Layer.shadowOnly);
+    // Each shadow map asks for the cars it can see. The main camera must not draw the stand-ins.
+    shadow.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      shadow.count = 0;
+      if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+        this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+        for (const row of batch.members) if (this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
+      }
+      this.finish(shadow);
+    };
+    return batch;
+  }
+  private ball(row: number): THREE.Sphere { const o = row * 4, s = this.spheres; this.sphere.center.set(s[o], s[o + 1], s[o + 2]); this.sphere.radius = s[o + 3]; return this.sphere; }
+  private push(draw: Draw, row: number): void {
+    if (draw.count === draw.slots.array.length) {
+      const bigger = new THREE.InstancedBufferAttribute(new Float32Array(draw.count * 2), 1); bigger.setUsage(THREE.DynamicDrawUsage); (bigger.array as Float32Array).set(draw.slots.array as Float32Array);
+      draw.slots = bigger; draw.geometry.setAttribute('slot', bigger);
+    }
+    (draw.slots.array as Float32Array)[draw.count++] = row;
+  }
+  private finish(draw: Draw): void { draw.geometry.instanceCount = draw.count; if (draw.count) draw.slots.needsUpdate = true; }
+
+  /** Chooses what to draw from this camera. */
+  cull(camera: THREE.PerspectiveCamera): void {
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+    const lens = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom / 0.57735, eye = camera.position, s = this.spheres;
+    this.shown = this.triangles = 0; let shaded = 0; const { slots, size } = this.under;
+    for (const batch of this.batches.values()) {
+      for (const d of batch.open) if (d) d.count = 0;
+      for (const d of batch.clear) if (d) d.count = 0;
+      const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
+      for (const row of batch.members) {
+        const o = row * 4, far = Math.max(0, Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6) * lens / big;
+        if (far > levels[4] || !this.frustum.intersectsSphere(this.ball(row))) continue;
+        let level = model.first; while (level < 4 && far > levels[level]) level++;
+        this.push(batch.open[level], row); if (batch.clear[level]) this.push(batch.clear[level], row);
+        if (far < 70 && shaded < 200 && model.name !== 'glassBoat') {
+          const wide = model.class === 'parked' || model.parts.length > 15 ? 0.9 : 0.62;
+          (slots.array as Float32Array)[shaded] = row; (size.array as Float32Array).set([model.max.x * wide, (model.max.z - model.min.z) / 2, (model.max.z + model.min.z) / 2, Math.min(1, (70 - far) / 25)], shaded++ * 4);
+        }
+        this.shown++; this.triangles += (model.lods[level][0][1] + model.lods[level][1][1]) / 3;
+      }
+      for (const list of [batch.open, batch.clear]) for (const d of list) if (d) { d.mesh.visible = d.count > 0; if (d.count) this.finish(d); }
+    }
+    this.under.mesh.visible = shaded > 0; this.under.geometry.instanceCount = shaded; slots.needsUpdate = size.needsUpdate = true;
+  }
+}

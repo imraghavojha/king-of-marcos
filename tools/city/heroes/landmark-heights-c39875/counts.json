@@ -1,0 +1,15 @@
+{
+ "key": "heights-c39875",
+ "group": "river",
+ "slug": "landmark-heights-c39875",
+ "panels": 103,
+ "triangles": {
+  "near": 5704,
+  "glass": 0,
+  "inside": 0,
+  "far": 192
+ },
+ "raw": 417052,
+ "gzip": 93570,
+ "notes": []
+}

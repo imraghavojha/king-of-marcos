@@ -11,7 +11,7 @@ export const ABILITIES=['siphon','burst','censer','net','hook','grapple','pavise
 export type Ability=typeof ABILITIES[number];
 const lifetime:Record<Ability,number>={siphon:1.31,burst:.01,censer:4.7,net:3.9,hook:.85,grapple:3,pavise:14,
   mirror:.6,snuff:.43,falcon:2.4,sap:1.35,door:3.8,cover:3.8,looted:.25};
-const up:Vec3=[0,1,0];
+const up:Vec3=[0,1,0],down:Vec3=[0,-1,0];
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 const anim=Object.fromEntries(ANIMS.map((a,i)=>[a,i]));
 const spear=UNITS.indexOf('pavise'),sapper=UNITS.indexOf('sapper');
@@ -161,6 +161,12 @@ export class Specialists {
     return true;
   }
   explosion(e:EventOf<'explosion'>) {
+    for(const p of this.slots) {
+      if(p.kind!=='censer'||p.id<0||p.life<=p.age)continue;
+      if(p.from.distanceToSquared(this.tmp.fromArray(e.position))>e.radius*e.radius)continue;
+      this.fx.particles.disperse(p.id);this.fx.plumes.disperse(p.id);
+      p.life=0;
+    }
     if(e.kind==='propane' && this.owner(e.position,'siphoneer')>=0)this.rupture(e.position,e.seed);
   }
   private shatter(p:Action,mask:number) {
@@ -169,6 +175,14 @@ export class Specialists {
     this.fx.debris.burst(this.tmp.toArray(this.at),up,'wood',p.seed^mask,21,.144);
     if(!mask) {p.fall=p.age;p.life=p.age+8;}
     else p.mask=mask;
+  }
+
+  reset(){
+    this.tick=-1;this.cursor=this.blind=0;
+    this.glare.style.opacity='0';this.setBlackout(false);
+    this.phase.fill(0);this.triggered.fill(0);this.shield.fill(0);this.lastSeen.fill(0);
+    for(const p of this.slots)p.life=0;
+    this.draw.start();this.draw.finish();
   }
 
   private read(s:Snapshot) {
@@ -197,9 +211,9 @@ export class Specialists {
       } else if(net?.target===player.id)net.life=0;
     }
     if(s.smoke) for(const cloud of s.smoke) {
-      const v=cloud.position,key=Math.round(v[0]*17)*65537+Math.round(v[2]*17);
+      const v=cloud.position,key=cloud.soldier;
       const p=this.find('censer',key)??this.play('censer',v,v,key,key);
-      p.life=p.age+cloud.ticks/30;p.flight=cloud.radius;
+      p.from.fromArray(v);p.life=p.age+Math.min(.23,cloud.ticks/30);p.flight=cloud.radius;
     }
     if(s.birds) for(const bird of s.birds) {
       const p=this.find('falcon',bird.soldier)??this.play('falcon',bird.position,bird.position,bird.soldier,bird.soldier);
@@ -281,7 +295,7 @@ export class Specialists {
         }
         if (p.step%5===1) fx.light(pos,0xff802b,57,4,.19);
         if(p.age>travel && p.step%5===0) {
-          p.to.toArray(pos);pos[1]=this.ctx.world.groundHeight(pos[0],pos[2]);
+          p.to.toArray(pos);pos[1]=this.ctx.world.raycast(pos,down,3)?.point[1]??pos[1];
           fx.ignite(pos,.59,4,p.seed);
         }
         break;
@@ -295,6 +309,7 @@ export class Specialists {
           smoke.pos.x+=radius*(p.step===1?(i-2)*.36:r.signed()*.82);
           smoke.pos.z+=r.signed()*radius*.47; smoke.pos.y-=.75+r.next()*.54;
           const fog=particles.emit(i%4,smoke.pos.toArray(this.at),0xb8afa0,1.73,2.67,.61);
+          fog.censer=smoke.censer=p.id;
           fog.growth=1.75;fog.pos.y+=.68;fog.wind=.14;
         }
         break;
@@ -350,7 +365,8 @@ export class Specialists {
         case 'door':case 'cover': {
           const t=Math.min(age,p.flight);
           p.pos.copy(p.from).addScaledVector(p.velocity,t);p.pos.y-=4.905*t*t;
-          const floor=this.ctx.world.groundHeight(p.pos.x,p.pos.z)+.07;
+          const point=p.pos.toArray(this.at);point[1]+=.5;
+          const floor=(this.ctx.world.raycast(point,down,5)?.point[1]??(this.ctx.level?-Infinity:0))+.07;
           if(p.pos.y<=floor && p.fall<0) {
             p.flight=age;p.fall=age;
             this.fx.debris.burst(p.pos.toArray(this.at),up,'dirt',p.seed,11,.062);

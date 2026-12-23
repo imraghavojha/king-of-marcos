@@ -39,3 +39,31 @@ for (const slug of process.argv.slice(3)) {
   );
 }
 fs.writeFileSync(city + 'index.json', JSON.stringify(index));
+// The benchmark has no eval hook. Mount the same local set in this fixture’s
+// entry point before its warm-up flight. Keep the shared index.html untouched.
+const entry = join(root, 'index.html');
+if (fs.lstatSync(entry).isSymbolicLink()) fs.unlinkSync(entry);
+const hook = `<script>
+if(new URLSearchParams(location.search).has('venueBench')){
+  // Keep the fixture's ready signal pending until install and the optional fixed camera are in place.
+  Object.defineProperty(window,'__game',{configurable:true,set(value){
+    delete window.__game
+    window.bootedGame=value
+  }})
+}
+</script><script type="module">
+const params=new URLSearchParams(location.search)
+if(params.has('venueBench')){
+  const {install}=await import('/tools/city/heroes/theatre-center/show.mjs')
+  while(!window.bootedGame?.ready)await new Promise(requestAnimationFrame)
+  const game=window.bootedGame
+  const venue=await install(game.ctx,params.get('venueBench'),game.modules.find(m=>m.name==='buildings'))
+  game.modules.push(venue)
+  if(params.has('stillAt')){
+    const [eye,target,fov]=(await (await fetch('/tools/city/heroes/'+params.get('venueBench')+'/site.json')).json()).shots[params.get('stillAt')]
+    game.view.update=()=>{const c=game.ctx.camera;c.position.fromArray(eye);c.lookAt(...target);c.fov=fov;c.updateProjectionMatrix()}
+  }
+  window.__game=game
+}
+</script>`;
+fs.writeFileSync(entry, fs.readFileSync('index.html', 'utf8').replace('<body>', '<body>' + hook));

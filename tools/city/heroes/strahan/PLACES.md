@@ -50,14 +50,15 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 
 ## Model
 
-The compiled model has 519 panels. The removable set starts at panel 480. There are 3 baked probe volumes.
+The compiled model has 534 panels. The removable set starts at panel 495. There are 3 baked probe volumes.
 
 | Mesh | Triangles |
 |---|---:|
-| near | 21556 |
-| glass | 180 |
-| inside | 59358 |
-| mid | 21319 |
+| near | 22572 |
+| glass | 0 |
+| inside | 109038 |
 | far | 96 |
+
+The controller adds 3 transparent panes at runtime. The mesh counts above exclude controller geometry, animated effects and people.
 
 See [build, runtime and survey notes](../stadium/NOTES.md).

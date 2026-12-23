@@ -1,0 +1,15 @@
+{
+ "key": "hillEast",
+ "group": "west",
+ "slug": "landmark-hill-east",
+ "panels": 500,
+ "triangles": {
+  "near": 30296,
+  "glass": 0,
+  "inside": 0,
+  "far": 52
+ },
+ "raw": 2118860,
+ "gzip": 352199,
+ "notes": []
+}

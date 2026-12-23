@@ -1,0 +1,15 @@
+{
+ "key": "matthews",
+ "group": "central",
+ "slug": "landmark-matthews",
+ "panels": 295,
+ "triangles": {
+  "near": 19672,
+  "glass": 0,
+  "inside": 0,
+  "far": 102
+ },
+ "raw": 1364340,
+ "gzip": 248157,
+ "notes": []
+}

@@ -65,6 +65,18 @@ for (const slug of process.argv.slice(2)) {
       throw Error('Inaccessible mark ' + name);
   }
   site.routes.forEach((r) => check(r, true));
+  if (slug === 'theatre-center') {
+    const seats = JSON.parse(fs.readFileSync(dir + 'seats.json'));
+    if (seats.length !== 90 || new Set(seats.map((s) => s.at.join(','))).size !== 90) throw Error('Invalid seating chart');
+    for (const {
+      label,
+      at: [x, y, z],
+    } of seats) {
+      const h = world.groundHeight(x, z, y + 0.39);
+      if (Math.abs(h - y) > 0.05 || world.blocked(x, h, z, 0.33, 1.74)) throw Error('Obstructed seat ' + label);
+    }
+    console.log('All 90 seat marks verified');
+  }
   if (site.traps) {
     const fx = { random: () => 0.5, events: [], crush() {} };
     for (const panel of site.traps) {

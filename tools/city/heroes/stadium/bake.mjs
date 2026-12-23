@@ -11,6 +11,7 @@ for(const slug of process.argv.slice(2)){
   const {near,inside}=readMeshes(new Uint8Array(readFileSync('assets/built/city/buildings/heroes/'+slug+'.mesh')).buffer);
   for(const volume of venue.volumes){
     const {low,high,spacing,name}=volume;
+    if(process.env.VOLUMES&&!process.env.VOLUMES.split(',').includes(name))continue;
     const coords=[],tints=[],glow=[];
     for(const g of [near,inside]){
       const count=venue.firstSet==null?g.index.length:g.ranges[venue.firstSet*2]??g.index.length;

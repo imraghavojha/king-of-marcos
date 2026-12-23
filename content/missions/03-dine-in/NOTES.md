@@ -1,19 +1,18 @@
 # Dine In
 
-A man who counts every mouth at his table has stacked his supplies high enough to bury himself.
+The Quartermaster sets a place for everyone who needs feeding and ends up under the stock he counted.
 
-## First solo pass · 12 minute target
+## First solo plan · 12–15 minutes
 
-- **0–2 min.** Come in from the strip through reflected purple light. A porter stays by the counter. A guard lets the party pass. The Quartermaster asks to see their hands.
-- **2–4 min.** Stand at the booth. The ledger opens. Take bread, listen to the question about home or raise a gun. He wraps a portion for the people who stayed behind. The price is the guns. The answer is no.
-- **4–7 min.** Get across the tables past the porter. Take the double-barrel on the way. The serving cutout breaks the long sightline. Go through to prep while the service entrance opens behind it.
-- **7–11 min.** The Quartermaster comes in from the dining side. Unbuckle the band or shoot the strap on the stacked cases. Pull him back through the counter into the kitchen. With him under the rack, pull its chain or shoot the high latch across the room.
-- **11–12 min.** Return to the pass and take the food that was already wrapped.
+- **0–3 min.** Follow the soup cart along the parking stripes with weapons low. The cooks serve a line of soldiers. A cobbler uses a drive-in tray as a bench. Hold the split sole while he stitches or keep moving. Pass the men staring at the neon.
+- **3–5 min.** The Quartermaster counts mouths at the booth. Take bread to occupy the looters. The price for supper is the guns. Aiming, firing, swinging a blade, walking past the counter or crowding the steward ends the truce early for everyone.
+- **5–7 min.** Fight past the porter. The service grille drops behind the party. A hand bangs against the cooler door. Unpin the catch or wait for the cook to force it open. The damaged prep line leaves just enough room.
+- **7–10 min.** Climb through the roof hatch. Cover the cook crossing to the truck. Shoot out the sign before dropping into the drive-through lane or fight the extra detail in its light. A failed roof crossing opens a loading-door fallback.
+- **10–12 min.** Intercept the cart by the speaker. The line reverses as stock spills. The cobbler draws the door guards away if helped. Otherwise go back through the front.
+- **12–15 min.** Return to the same Quartermaster. Unbuckle or shoot the straps on the flour cases. Lead him into the kitchen and pull the chain or shoot the latch with him under the rack. Take the parcel he wrapped at supper.
 
-**New.** Porter, looter, double-barrel and a shared truce. Aiming, firing, crossing the counter, crowding the steward or walking away from supper breaks it for everyone. Direct damage cannot skip either trap.
+**New.** Porter, looter, double-barrel, a truce shared by the whole party and two traps with separate physical releases. The audience can hear the bargain without touching a menu.
 
-**Optional and recoverable.** Eating pulls the second looter detail out of the fight. Break early and the door guards close in. Use the side window to bypass the booth. A premature shot at the rack leaves the catch intact. Both traps can be worked by hand with empty magazines.
+**Quiet.** The pause while he folds the parcel. **Memory.** He warns his own men about the flour just before the stack goes.
 
-**Quiet.** He pauses with the wrapping folded halfway over the food. **Memory.** The same chain that held the hoard above the kitchen is the last weapon needed.
-
-**Fit.** The current c247026 shell uses temporary front and service door cutouts. Recheck both panel lists, table, counter, cases, rack and chain when the restaurant receives its own interior. Truce poses, ledger, meal and spill need the presentation cues in the script.
+**Fit.** The kitchen, doors, drive-up, hatch and traps use the Tapo Bell room survey. Panels 224 and 75 break with the cases and overhead rack. The cook-line end and cooler surround are cut at the start of the rescue. Leave the open storefront alone.

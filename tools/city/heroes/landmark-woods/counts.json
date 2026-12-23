@@ -1,0 +1,15 @@
+{
+ "key": "woods",
+ "group": "west",
+ "slug": "landmark-woods",
+ "panels": 144,
+ "triangles": {
+  "near": 11024,
+  "glass": 0,
+  "inside": 0,
+  "far": 44
+ },
+ "raw": 769672,
+ "gzip": 144071,
+ "notes": []
+}

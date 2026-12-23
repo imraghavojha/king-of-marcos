@@ -17,6 +17,8 @@ ANKLE = REST[FL][1]
 
 
 def add(name, poses, loop=False, stride=0.0, seconds=None, **info):
+    if "unit" in info:  # Specialists get a class of their own, so nobody else picks their moves by accident.
+        info["stance"], info["cls"] = info.get("cls", "free"), info["unit"]
     CLIPS.append(dict(name=name, poses=poses, loop=loop, stride=round(float(stride), 3), seconds=round(seconds if seconds else len(poses) / FPS, 3), **info))
 
 
@@ -240,6 +242,33 @@ def bodies():
     keyed("ride_charge", 0.5, [(0, {**couch, "root": (0, 0.0, -0.02)}), (0.5, dict(root=(0, 0.045, -0.05), spine=(-4, 22, 0))), (1, dict(root=(0, 0.0, -0.02), spine=(-4, 18, 0)))], "shield", True, anim="mountedCharge", layer="full")
 
 
+def signatures():
+    """One recognisable action for each specialist. `unit` marks who it belongs to."""
+    pl = {**GUARD, **POLE}
+    keyed("hook_pull", 1.5, [(0, pl), (0.28, dict(root=(0, -0.08, -0.12), hips=(-6, 8, 0), spine=(4, 4, 0), rp=(0.12, 0.02, -0.34), rd=(-0.05, 0.42, -0.9), slide=0.42, lf=(-0.12, -0.42, 4, 0, 0), re=(1, -0.1, 0.2), le=(-0.7, -0.2, -0.4)), "out"), (0.4, dict(rd=(0.1, 0.3, -0.95)), "s"), (0.66, dict(root=(0, -0.2, 0.2), hips=(-30, -16, 0), spine=(-14, -14, 0), rp=(0.24, -0.3, 0.2), rd=(0.02, 0.24, -1), slide=0.5), "in"), (1, pl, "s")], "shaft", anim="thrust", cls="pole", unit="hookman", hit=0.45, layer="full")
+    n0 = {**GUARD, "rp": (0.28, -0.28, 0.02), "rd": (-0.4, 0.6, -0.5), "lp": (-0.12, -0.3, -0.34), "ld": (0.8, 0.2, -0.5), "lg": 0.9}; swing = [(0, n0)]
+    for i in range(5):
+        a = i / 4 * 2 * np.pi; swing.append((0.12 + i * 0.09, dict(rp=(0.3 + 0.13 * np.cos(a), 0.3, 0.02 + 0.16 * np.sin(a)), rd=(np.cos(a) * 0.7, 0.4, np.sin(a) * 0.7), re=(1, 0.2, 0.2), root=(0.01, -0.04, 0.05)), "lin"))
+    keyed("net_throw", 1.5, swing + [(0.66, dict(root=(0, -0.1, -0.2), hips=(6, 10, 0), spine=(24, 16, 0), rp=(0.16, 0.14, -0.58), rd=(-0.2, 0.3, -0.9), rg=0.05, lp=(-0.18, -0.02, -0.5), lg=0.05, lf=(-0.12, -0.46, 4, 0, 0)), "in"), (0.8, {}, "lin"), (1, {**n0, "rg": 0.6}, "s")], anim="throw", cls="net", unit="netter", hit=0.64, layer="full")
+    keyed("falcon_loose", 1.3, [(0, dict(lp=(-0.29, -0.13, -0.32), ld=(0.35, 0.95, -0.1), lg=0.9, le=(-0.5, -0.85, 0.1), rg=0.3)), (0.3, dict(root=(0, -0.09, 0.03), spine=(-8, 10, 0), lp=(-0.24, -0.34, -0.3), head=(10, 6, 0)), "s"), (0.5, dict(root=(0, 0, -0.05), spine=(-14, -10, 0), lp=(-0.22, 0.34, -0.42), ld=(0.2, 0.9, 0.3), le=(-0.8, 0.1, 0), head=(8, -26, 0)), "out"), (0.78, {}, "lin"), (1, dict(root=(0, 0, 0), spine=(0, 0, 0), lp=(-0.29, -0.13, -0.32), le=(-0.5, -0.85, 0.1), head=(0, -8, 0)), "s")], anim="throw", cls="falcon", unit="falconer", hit=0.5, layer="full")
+    sp = {**GUARD, **LEVEL, "root": (0, -0.09, -0.02), "spine": (2, 12, 0), "rp": (0.16, -0.3, -0.12), "rd": (-0.06, 0.03, -1)}
+    keyed("siphon_spray", 2.4, [(0, sp), (0.15, dict(root=(0, -0.13, 0.03), rd=(0.16, 0.05, -1), hips=(-30, 6, 0)), "s"), (0.5, dict(hips=(-16, 8, 0), spine=(8, 14, 0), rd=(-0.22, 0.0, -1)), "s"), (0.85, dict(hips=(-32, 6, 0), spine=(-4, 12, 0), rd=(0.18, 0.04, -1)), "s"), (1, sp, "s")], "shaft", anim="shoot", cls="aim", unit="siphoneer", hit=0.15, layer="full")
+    cen = [(i / 4, dict(rp=(0.26 + 0.1 * np.sin(i * np.pi / 2), -0.02, -0.38 + 0.08 * np.cos(i * np.pi / 2)), rd=(-0.8, 0.4 + 0.3 * np.cos(i * np.pi / 2), -0.3), spine=(4 * np.sin(i * np.pi / 2), 3, 0), lp=(-0.12, -0.22, -0.24), ld=(0.6, 0.6, -0.2), lg=0.2)) for i in range(5)]
+    keyed("censer_swing", 2.2, cen, anim="operate", cls="censer", unit="censer", loop=True, layer="full")
+    en = dict(root=(0, 0, 0), hips=(-40, 0, 0), spine=(-12, -2, 0), head=(30, -4, 0), lf=(-0.08, -0.16, -10, 0, 0), rf=(0.12, 0.16, -80, 0, 0), rp=(0.12, -0.02, -0.52), rd=(0.02, 0.12, -1), re=(0.8, -0.5, 0.2), lp=(-0.3, 0.12, 0.24), ld=(0.2, 0.9, 0.2), le=(-0.9, 0.1, 0.4), lg=0.2)
+    keyed("duel_guard", 2.0, [(0, en), (0.5, dict(root=(0.01, -0.02, -0.02), rd=(-0.05, 0.16, -1))), (1, en)], anim="brace", cls="onehand", unit="duelist", loop=True, breathe=0.8, layer="full")
+    keyed("duel_salute", 1.8, [(0, en), (0.25, dict(rp=(0.05, 0.02, -0.25), rd=(0, 1, 0.02), root=(0, 0.01, 0.02), hips=(-10, 0, 0), spine=(0, -3, 0), head=(0, 0, 0), lf=(-0.09, -0.02, 14, 0, 0), rf=(0.1, 0.04, -14, 0, 0)), "s"), (0.55, dict(head=(0, 12, 0), spine=(0, 8, 0)), "s"), (0.75, dict(rp=(0.34, -0.2, -0.4), rd=(0.5, -0.5, -0.7), head=(0, -2, 0), spine=(0, 0, 0)), "out"), (1, en, "s")], anim="cheer", cls="onehand", unit="duelist", layer="full")
+    keyed("duel_lunge", 0.8, [(0, en), (0.25, dict(rp=(0.18, -0.08, -0.3), root=(0, -0.04, 0.05)), "s"), (0.48, dict(root=(0, -0.2, -0.34), hips=(-26, 14, 0), spine=(4, 8, 0), rp=(0.05, 0.04, -0.64), rd=(0, 0.03, -1), lf=(-0.08, -0.74, -4, 0, 0), rf=(0.13, 0.36, -78, 0, 0), lp=(-0.34, -0.12, 0.42)), "snap"), (0.62, {}, "lin"), (1, en, "s")], anim="thrust", cls="onehand", unit="duelist", hit=0.46, layer="full")
+    keyed("lamp_flash", 1.2, [(0, dict(rp=(0.18, -0.2, -0.34), rd=(-0.4, 0.2, -0.9), lp=(-0.2, -0.25, -0.28), ld=(0.4, 0.4, -0.8))), (0.28, dict(root=(0, -0.06, -0.04), spine=(6, -4, 0), rp=(0.1, 0.16, -0.5), rd=(-0.6, 0.1, -0.8), re=(1, -0.1, 0.1), lp=(-0.04, 0.12, -0.42), head=(0, 14, 0)), "out"), (0.7, {}, "lin"), (1, dict(root=(0, 0, 0), spine=(0, 0, 0), rp=(0.18, -0.2, -0.34), lp=(-0.2, -0.25, -0.28), head=(0, 0, 0)), "s")], anim="shoot", cls="lamp", unit="lantern", hit=0.3, layer="full")
+    sh = dict(GUARD, rp=(0.24, -0.14, -0.4), rd=(-0.9, 0.3, 0.1), rg=0.7, sc=(0.0, -0.08, -0.5), sf=(0, 0.05, -1), le=(-0.9, -0.4, 0.1), root=(0, -0.1, -0.05), spine=(4, 18, 0))
+    keyed("porter_bash", 1.1, [(0, sh), (0.35, dict(root=(0, -0.16, 0.12), hips=(-30, 2, 0), spine=(-16, 4, 0), sc=(-0.02, -0.14, -0.36), rp=(0.24, -0.2, -0.26)), "s"), (0.52, dict(root=(0, -0.14, -0.3), hips=(6, 20, 0), spine=(14, 24, 0), sc=(0.02, 0.0, -0.56), rp=(0.2, -0.06, -0.5), lf=(-0.14, -0.5, 4, 0, 0)), "snap"), (0.68, {}, "lin"), (1, sh, "s")], "shield", anim="attackHigh", cls="porter", unit="porter", hit=0.5, layer="full")
+    keyed("porter_hurl", 1.6, [(0, sh), (0.4, dict(root=(0.02, -0.12, 0.12), hips=(-70, -4, 0), spine=(-40, 0, 0), head=(-20, 0, 0), sc=(-0.34, -0.02, 0.1), sf=(-0.8, 0.1, 0.3), rp=(0.1, -0.1, -0.3)), "s"), (0.6, dict(root=(0, -0.12, -0.24), hips=(24, 12, 0), spine=(34, 18, 0), head=(0, 0, 0), sc=(0.0, 0.1, -0.56), sf=(0.1, 0.2, -1), lf=(-0.14, -0.5, 4, 0, 0)), "in"), (0.76, {}, "lin"), (1, sh, "s")], "shield", anim="throw", cls="porter", unit="porter", hit=0.6, layer="full")
+    k = dict(root=(0, -0.5, 0.06), hips=(-6, 14, 0), spine=(0, 34, 0), head=(0, 40, 0), lf=(-0.14, -0.26, 4, 0, 0), rf=(0.12, 0.36, -4, 0.03, 62), rp=(0.1, -0.46, -0.42), rd=(-0.3, -0.7, -0.6), lp=(-0.1, -0.48, -0.4), ld=(0.5, -0.3, -0.8), lg=0.3)
+    keyed("surgeon_treat", 2.0, [(0, k), (0.25, dict(rp=(0.06, -0.5, -0.46), lp=(-0.08, -0.52, -0.38))), (0.5, dict(rp=(0.16, -0.38, -0.36), spine=(4, 30, 0), head=(4, 34, 0))), (0.75, dict(rp=(0.05, -0.5, -0.45))), (1, k)], anim="operate", cls="free", unit="surgeon", loop=True, layer="full")
+    g = dict(GUARD, spine=(-4, 16, 0)); keyed("loot_grab", 1.1, [(0, g), (0.45, dict(root=(0, -0.42, -0.02), hips=(-10, 44, 0), spine=(4, 42, 0), head=(-20, 30, 0), rp=(0.06, -0.62, -0.32), rd=(-0.3, -0.6, -0.7), rg=0.1, lp=(-0.28, -0.3, 0.05)), "s"), (0.58, dict(rg=1.0), "lin"), (1, g, "s")], anim="operate", cls="onehand", unit="looter", hit=0.56, layer="full")
+    keyed("drag_body", 1.4, [(0, dict(root=(0, -0.24, 0.05), hips=(0, 40, 0), spine=(0, 26, 0), head=(30, -10, 0), rp=(0.17, -0.52, -0.24), rd=(-1, 0, 0), lp=(-0.17, -0.52, -0.24), ld=(1, 0, 0), lg=1, lf=(-0.15, -0.16, 6, 0, 0), rf=(0.15, 0.22, -10, 0, 0))), (0.25, dict(root=(0, -0.2, 0.1), rf=(0.15, 0.03, -10, 0, 0), lf=(-0.15, -0.35, 6, 0.0, 0))), (0.5, dict(root=(0, -0.24, 0.05), lf=(-0.15, 0.22, 6, 0, 0), rf=(0.15, -0.16, -10, 0, 0))), (0.75, dict(root=(0, -0.2, 0.1), lf=(-0.15, 0.03, 6, 0, 0), rf=(0.15, -0.35, -10, 0, 0))), (1, dict(root=(0, -0.24, 0.05), lf=(-0.15, -0.16, 6, 0, 0), rf=(0.15, 0.22, -10, 0, 0)))], anim="carry", cls="free", unit="surgeon", loop=True, stride=-0.76, layer="full")
+
+
 LIE_BACK = dict(root=(0, -0.83, 0.75), hips=(0, -88, 0), spine=(0, -4, 0), head=(14, -72, 0))
 
 
@@ -283,17 +312,22 @@ def flee(name, src, **info):
 
 
 def pack(out):
-    q = np.zeros((0, len(STORED) + 1, 4), np.float32); meta = []; start = 0; rows = []
-    for c in CLIPS:
+    from beasts import DOG, HORSE
+    from motion_beasts import clips
+    meta, rows, start = [], [], 0
+    def put(frames, info):
+        nonlocal start
         prev = None
-        for p in c["poses"]:
-            L = p.local(); r = np.array([quat(L[i]) for i in STORED])
-            if prev is not None:
-                r = np.where(((r * prev).sum(1) < 0)[:, None], -r, r)
-            prev = r; rows.append(np.concatenate([r, [[*(p.root - REST[0]), 0]]]))
-        meta.append({k: v for k, v in c.items() if k != "poses"} | dict(start=start, count=len(c["poses"]))); start += len(c["poses"])
+        for r in frames:
+            q = r[:-1]; q = q if prev is None else np.where(((q * prev).sum(1) < 0)[:, None], -q, q); prev = q; rows.append(np.concatenate([q, r[-1:]]))
+        meta.append({**info, "start": start, "count": len(frames)}); start += len(frames)
+    for c in CLIPS:
+        put([np.concatenate([[quat(L[i]) for i in STORED], [[*(p.root - REST[0]), 0]]]) for p in c["poses"] for L in [p.local()]], {k: v for k, v in c.items() if k != "poses"})
+    for c in clips():
+        put(c["frames"], {k: v for k, v in c.items() if k != "frames"})
     a = np.array(rows, np.float32); q16 = np.clip(np.round(a[:, :-1] * 32767), -32767, 32767).astype(np.int16); pos = a[:, -1, :].astype(np.float32); frames = np.concatenate([q16.reshape(len(a), -1).view(np.uint8), pos.view(np.uint8).reshape(len(a), -1)], 1); assert frames.shape[1] == 256, frames.shape
-    (out / "motion.bin").write_bytes(frames.tobytes()); json.dump(dict(bones=[NAMES[i] for i in STORED], names=NAMES, parents=PARENT, rest=[[round(float(x), 5) for x in v] for v in REST], fist={S: [round(float(x), 5) for x in FIST[S]] for S in "LR"}, clips=meta), open(out / "motion.json", "w")); print(len(CLIPS), "clips", len(a), "frames", f"{len(a) * 256 / 1e3:.0f} KB")
+    r5 = lambda R: [[round(float(x), 5) for x in v] for v in R]; skeletons = [dict(name="soldier", names=NAMES, parents=PARENT, rest=r5(REST))] + [dict(name=n, names=s["names"], parents=s["parents"], rest=r5(s["rest"])) for n, s in (("horse", HORSE), ("dog", DOG))]
+    (out / "motion.bin").write_bytes(frames.tobytes()); json.dump(dict(bones=[NAMES[i] for i in STORED], names=NAMES, parents=PARENT, rest=r5(REST), skeletons=skeletons, fist={S: [round(float(x), 5) for x in FIST[S]] for S in "LR"}, clips=meta), open(out / "motion.json", "w")); print(len(meta), "clips", len(a), "frames", f"{len(a) * 256 / 1e3:.0f} KB")
 
 
 def gaits():
@@ -307,7 +341,7 @@ def gaits():
 
 if __name__ == "__main__":
     BVH, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-    for f in (gaits, idles, overlays, attacks, ranged, bodies, deaths, climbing):
+    for f in (gaits, idles, overlays, attacks, ranged, bodies, signatures, deaths, climbing):
         f()
     pack(OUT)
     if len(sys.argv) > 3:

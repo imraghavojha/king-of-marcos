@@ -12,3 +12,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Pole sign | 2127.548 | -25.7 | -371.646 |
 | Dining or sales floor | 2128.532 | -25.556 | -350.268 |
 | Till | 2125.749 | -25.556 | -349.765 |
+| Order here | 2139.639 | -25.642 | -336.615 |
+| Bins | 2111.525 | -25.642 | -349.39 |

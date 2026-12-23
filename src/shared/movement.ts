@@ -5,9 +5,10 @@ export interface MovementWorld {
   groundHeight(x: number, z: number, maxY: number): number;
   blocked?(x: number, y: number, z: number, radius: number, height: number): boolean;
   waterHeight?(x: number, z: number): number;
-  deckAt?(x:number,y:number,z:number):number;
-  deckHeight?(id:number):number;
-  wavePush?(x:number,y:number,z:number):number;
+  deckAt?(x: number, y: number, z: number): number;
+  deckHeight?(id: number): number;
+  missingRoof?(x: number, y: number, z: number): boolean;
+  wavePush?(x: number, y: number, z: number): number;
   ladder?(x: number, y: number, z: number): boolean;
 }
 export interface Motion {
@@ -16,7 +17,7 @@ export interface Motion {
   cooldown: number;
   grace: number;
   buffered: number;
-  action: 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
+  action: 'gap' | 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
   x: number;
   y: number;
   z: number;
@@ -82,7 +83,11 @@ export function stepMovement(
   p.yaw = input.yaw;
   p.pitch = input.pitch;
   p.aiming = !!(b & B.aim);
-  if (p.stance === 'dead' || p.vehicle !== null){delete p.deck;p.swimming=false;return p}
+  if (p.stance === 'dead' || p.vehicle !== null) {
+    delete p.deck;
+    p.swimming = false;
+    return p;
+  }
   const pos = p.position,
     v = p.velocity;
   const x = pos[0],
@@ -90,13 +95,13 @@ export function stepMovement(
     z = pos[2];
   const down = p.stance === 'downed',
     low = !!(b & B.crouch);
-  const deck=world.deckAt?.(x,y,z)??-1;
-  const ground = deck>=0?world.deckHeight!(deck):world.groundHeight(x, z, y + 0.39);
+  const deck = world.deckAt?.(x, y, z) ?? -1;
+  const ground = deck >= 0 ? world.deckHeight!(deck) : world.groundHeight(x, z, y + 0.39);
   const wet = (world.waterHeight?.(x, z) ?? -Infinity) - y;
-  const swimming=deck<0&&wet>1.05&&wet+y-ground>1.35;
-  p.swimming=swimming;
-  const drift=deck>=0?0:world.wavePush?.(x,y,z)??0;
-  const grounded = swimming||y <= ground + 0.055 && v[1] <= 0;
+  const swimming = deck < 0 && wet > 1.05 && wet + y - ground > 1.35;
+  p.swimming = swimming;
+  const drift = deck >= 0 ? 0 : (world.wavePush?.(x, y, z) ?? 0);
+  const grounded = swimming || (y <= ground + 0.055 && v[1] <= 0);
   const sin = Math.sin(p.yaw),
     cos = Math.cos(p.yaw);
   const len = Math.sqrt(input.moveX ** 2 + input.moveY ** 2);
@@ -178,39 +183,111 @@ export function stepMovement(
     }
   }
   const crouch = low || world.blocked?.(x, y, z, radius, 1.75);
-  const height = down || m.ticks ? 0.89 : crouch ? 1.29 : 1.75;
+  const height = down || (m.ticks && m.action !== 'gap') ? 0.89 : crouch ? 1.29 : 1.75;
   if (m.ticks) {
     const drag = m.action === 'dive' ? 0.994 : 0.953;
     v[0] *= drag;
     v[2] *= drag;
-    p.stance = m.action === 'slide' ? 'slide' : 'dive';
-    --m.ticks;
+    if (m.action !== 'gap') {
+      p.stance = m.action === 'slide' ? 'slide' : 'dive';
+      --m.ticks;
+    }
   } else {
     const speed =
-      (p.carrying?.6:1)*(trapped ? 0.32 : down ? 1.3 : crouch ? 2.65 : p.aiming ? 3.1 : sprint ? 7.65 : 4.8) *
+      (p.carrying ? 0.6 : 1) *
+      (trapped ? 0.32 : down ? 1.3 : crouch ? 2.65 : p.aiming ? 3.1 : sprint ? 7.65 : 4.8) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
     const a = grounded ? (len ? 0.49 : 0.64) : 0.091;
     v[0] += (dx * speed - v[0]) * a;
     v[2] += (dz * speed - v[2]) * a;
     p.stance = down ? 'downed' : crouch ? 'crouch' : 'stand';
   }
+  // A running approach to a missing roof section can carry across a
+  // short gap. Require both a supported landing and clearance along the
+  // entire arc. A deliberate crouched drop and an open edge stay drops.
+  if (
+    grounded &&
+    !m.ticks &&
+    !down &&
+    !trapped &&
+    !swimming &&
+    deck < 0 &&
+    !p.aiming &&
+    input.moveY > 0.45 &&
+    (!low || b & B.use) &&
+    v[1] <= 0 &&
+    world.missingRoof
+  ) {
+    const speed = Math.hypot(v[0], v[2]);
+    if (speed > 1.25) {
+      const ux = v[0] / speed,
+        uz = v[2] / speed;
+      const x1 = x + ux * 0.32,
+        z1 = z + uz * 0.32;
+      if (world.groundHeight(x1, z1, y + 0.39) < y - 1.5 && world.missingRoof(x1, y, z1)) {
+        for (let span = 1.2; span <= 4.81; span += 0.2) {
+          const tx = x + ux * span,
+            tz = z + uz * span,
+            top = world.groundHeight(tx, tz, y + 0.48);
+          if (
+            Math.abs(y - top) > 0.48 ||
+            Math.abs(world.groundHeight(tx - ux * 0.23, tz - uz * 0.23, top + 0.4) - top) > 0.35
+          )
+            continue;
+          const ticks = Math.max(12, Math.ceil(span / (7.2 * dt)));
+          let clear = true;
+          for (let j = 1; j <= ticks; j++) {
+            const t = j / ticks,
+              h = y + (top - y) * t + 9 * (ticks * dt) ** 2 * t * (1 - t);
+            if (world.blocked?.(x + ux * span * t, h, z + uz * span * t, radius, 1.75)) {
+              clear = false;
+              break;
+            }
+          }
+          if (!clear) continue;
+          m.action = 'gap';
+          m.ticks = ticks;
+          m.grace = m.buffered = 0;
+          m.x = (ux * span) / (ticks * dt);
+          m.z = (uz * span) / (ticks * dt);
+          v[1] = (top - y) / (ticks * dt) + 9 * dt * (ticks + 1);
+          break;
+        }
+      }
+    }
+  }
+  if (m.action === 'gap' && m.ticks) {
+    v[0] = m.x;
+    v[2] = m.z;
+    p.stance = 'air';
+    m.ticks--;
+  }
   // Split axes let the capsule slide along a wall without catching door jambs.
   for (let axis = 0; axis <= 2; axis += 2) {
-    const nx = pos[0] + (axis === 0 ? v[0] * dt : 0),
-      nz = pos[2] + (axis === 2 ? (v[2]+drift) * dt : 0);
+    const delta = (v[axis] + (axis === 2 ? drift : 0)) * dt;
+    const nx = pos[0] + (axis === 0 ? delta : 0),
+      nz = pos[2] + (axis === 2 ? delta : 0);
     const floor = world.groundHeight(nx, nz, y + 0.39);
     if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) v[axis] = 0;
-    else pos[axis] += (v[axis]+(axis===2?drift:0)) * dt;
+    else pos[axis] += delta;
   }
-  const boarding=world.deckAt?.(pos[0],y,pos[2])??-1;
-  if(boarding>=0&&v[1]<=0){
-    p.deck=boarding;p.swimming=false;pos[1]=world.deckHeight!(boarding);v[1]=0;return p;
+  const boarding = world.deckAt?.(pos[0], y, pos[2]) ?? -1;
+  if (boarding >= 0 && v[1] <= 0) {
+    p.deck = boarding;
+    p.swimming = false;
+    pos[1] = world.deckHeight!(boarding);
+    v[1] = 0;
+    return p;
   }
   delete p.deck;
-  if(swimming){
-    const level=world.waterHeight!(pos[0],pos[2]);
-    const bed=world.groundHeight(pos[0],pos[2],y+.39);
-    if(level-bed>1.35){pos[1]=Math.max(bed,y+Math.max(-.15,Math.min(.24,level-1.24-y)));v[1]=0;return p}
+  if (swimming) {
+    const level = world.waterHeight!(pos[0], pos[2]);
+    const bed = world.groundHeight(pos[0], pos[2], y + 0.39);
+    if (level - bed > 1.35) {
+      pos[1] = Math.max(bed, y + Math.max(-0.15, Math.min(0.24, level - 1.24 - y)));
+      v[1] = 0;
+      return p;
+    }
   }
   v[1] -= 18 * dt;
   const floor = world.groundHeight(pos[0], pos[2], y + 0.39);
@@ -221,6 +298,11 @@ export function stepMovement(
       m.ticks = 8;
       p.stance = 'dive';
     }
+    if (m.action === 'gap') {
+      m.ticks = 0;
+      m.action = '';
+      p.stance = 'stand';
+    }
     pos[1] = floor;
     v[1] = 0;
   } else {
@@ -230,3 +312,5 @@ export function stepMovement(
   }
   return p;
 }
+
+export { stepVehicle } from './vehicle.ts';

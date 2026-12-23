@@ -138,7 +138,7 @@ render.decals.add({ kind: 'blood', position, normal, size: 0.8, seed, amount: 0.
 render.decals.removeOwner(panelKey);   // when that wall breaks
 ```
 
-Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting and the wetness, and never land on people. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
+Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting and the wetness, and never land on people. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
 
 ## Particles
 
@@ -169,7 +169,7 @@ Or from the shell: `node tools/bench/bake-probes.mjs --mesh room.json --out asse
 render.addPass({
   name: 'heat haze',              // shows up in the bench
   stage: 'afterTransparent',      // 'beforeOpaque' | 'afterOpaque' | 'afterTransparent' | 'afterTonemap'
-  render({ renderer, camera, color, depth, dt }) { /* draw into `color` */ },
+  render({ renderer, camera, color, depth, dt }) { /* draw into `color`, a render target, or null for the canvas */ },
 });
 ```
 
@@ -177,7 +177,7 @@ render.addPass({
 
 ## Weather and time
 
-Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
+Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. The first snapshot of a mission always jumps. `wetness` and `snow` follow the weather by themselves (rain soaks the ground in under a minute, it dries over several) and the result is written back to `ctx.environment`. Set either one yourself and it stays yours. For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the address win over the mission. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
 
 ## Measuring
 
@@ -186,4 +186,11 @@ node tools/bench/shot.mjs --query "only=render,terrain&tier=low" --out refs/shot
 npm run bench -- --query "only=render,terrain" --tiers low,high
 ```
 
-The first is quick and unchanged. The second reports real GPU time per pass, main-thread time per module, memory and a fixed flythrough. Quote the second one in reports.
+The first is quick. It takes several pictures from one page load with `--shots list.json`, and two such runs can share the GPU. Its frame times only show whether 60 fps was held.
+
+The second is what to quote. It has the GPU to itself and reports GPU time per pass, main-thread time per module, memory and a fixed flight. Two things to know when you read GPU times from anywhere:
+
+- **The clock moves.** At a steady 60 fps this GPU slows down until it is just fast enough, and the same frame takes about twice as many milliseconds. The bench keeps it busy so that it runs at full speed. `--paced` shows the other number.
+- **Passes overlap.** A pass is on the clock while it waits for the one before it. Subtracting start from end counts work twice. The bench charges each pass from where the last one ended, so the lines add up.
+
+In the page, `await __render.jump({ hour: 16.4, weather: 'clear', wetness: 0.7 })` changes time and weather at once, which is handy in `--shots`.

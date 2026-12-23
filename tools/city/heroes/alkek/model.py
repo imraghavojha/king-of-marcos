@@ -65,7 +65,12 @@ def portal(y,s):
     if s>0:
         p.tube(-1.5,y,5.93,1.71,.19,iron,28)
         p.tube(-1.5,y,3.18,.075,2.76,chrome)
-        p.box(-1.5,y,3.18,.085,3.19,2.73,iron)
+        for a in [0,pi/2]:
+            g.panes.append([g.parts.index(p),-1.5,y,3.18,3.24,2.71,a,1])
+            for t in (-1,1):
+                p.tube(-1.5+1.59*t*cos(a),y+1.59*t*sin(a),3.18,.04,2.72,chrome,8)
+            p.box(-1.5,y,4.18,3.22,.05,.056,iron,a)
+            p.box(-1.5,y,3.19,3.22,.06,.135,iron,a)
         for x in [-4.38,-1.5,1.38]:
             p.box(x,13,3.197,2.39,3.48,.01,maroon)
         for x in [-5.65,-3.05,.05,2.65]:
@@ -89,7 +94,11 @@ for f,z in enumerate(Z):
     H=Z[f+1]
     for x,s in [(L,1),(R,-1)]:
         for y,Y in [(S,A),(B,N)]:
-            if f==1 and x==L and y==S:
+            if f==1 and x==R and y==B:
+                # Glazed wall beside the gates, then the high strip over the reading room.
+                g.wall(f,(x,y),(x,22),z,H,trav,.23,'curtainWall',window=(.13,H-z-.59,.11))
+                g.wall(f,(x,22),(x,Y),z,H,trav,.23,'limestone',window=(3.92,.82,.09))
+            elif f==1 and x==L and y==S:
                 facade(f,(x,y),(x,Y),z,H)
             elif f==0 and x==R and y==B:
                 g.wall(f,(x,y),(x,18),z,H,stone,door=3)
@@ -262,7 +271,7 @@ for x,X,z,H,m in [(33,23,-.94,3.18,granite),(44,36,-3.69,-.94,cement)]:
 p=g.nearest(0,30,0)
 g.floor(0,44,A,68,B,-3.69,plaza,inside=False)
 g.slope(0,(78,-1.5),(68,-1.5),-5.36,-3.69,25,plaza,False,False,rails=False)
-for r,m,h in [(12.2,cement,-3.68),(11.77,'brickRed#995d4b',-3.664)]:p.tube(55,-1.5,h,r,0,m,48)
+for r,m,h in [(12.2,cement,-3.68),(11.77,'brickRed#995d4b',-3.664)]:p.tube(55,-1.5,h-.06,r,0,m,48)
 g.route('Brick circle',(66,0,-3.69),(45,0,-3.69))
 for y in (-13.8,10.8):
     g.wall(0,(45,y),(67,y),-6.1,-2.51,brick,.42,'brick')
@@ -275,6 +284,9 @@ for x,y in ring(-35,6,1.45,4):p.tube(x,y,4.14,.85,7.9,'paint#3d5137',9,.11)
 g.floor(0,23,6,32,10.4,-3,plaza,inside=False)
 g.floor(0,32,6,42,10.4,-3,plaza,inside=False)
 g.route('East gallery',(26.13,8,-3),(26.13,14.5,-3),(18,14.5,-3),(14,14.5,-3))
+for x in (46,52,58,64):
+    for y in (-11.94,8.94):
+        p.box(x,y,-3.675,6,.47,.022,cream)
 g.spot('Brick circle',56.5,-4,-3.69)
 g.route('Mission spawn to stairs',(56.5,-4,-3.69),(50,0,-3.69),(45,0,-3.69),(44,0,-3.69))
 for x,y,z in [(39,-18,-1.25),(48,-19,-2.05),(34,16,-1.0),(54,16,-2.7)]:
@@ -382,7 +394,7 @@ g.block('Screen',1,-1.5,-43,3.18,13,.23,4.78,paper)
 for y in range(-37,-21,2):
     for x in (-7,4):
         p=g.block('Seat row',1,x,y,3.18,7.6,.44,.46,iron)
-        for i in range(12):p.box(x-3.5+i*.63,y+.18,3.63,.59,.13,.44,red)
+        for i in range(12):g.furniture.append([g.parts.index(p),x-3.5+i*.63,y,3.18,pi,0,0,0,'theatre'])
 g.route('Theatre stair approach',(-1.5,-16,3.18),(16,-16,3.18),(16,-42,3.18))
 g.spot('Teaching theatre stage',-1.5,-40,3.63)
 for x in [-13,10]:

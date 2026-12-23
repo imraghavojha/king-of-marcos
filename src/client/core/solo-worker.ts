@@ -1,4 +1,4 @@
-import { loadMission } from '../../../content/missions/index.ts';
+import { missionFor } from '../../../content/missions/campaign.ts';
 import { createSim, type Game } from '../../sim/index.ts';
 import type { InputFrame, SessionConfig, SoldierView } from '../../shared/types.ts';
 
@@ -19,7 +19,7 @@ function trim(view: SoldierView, transfer: ArrayBuffer[]): SoldierView {
 
 self.onmessage = async ({ data }: MessageEvent<ToSolo>) => {
   if (data.type === 'start') {
-    const mission = await loadMission(data.config.mission);
+    const mission = await missionFor(data.config.mission, data.config.campaign);
     sim = await createSim(data.config, { mission, ground: data.ground ?? undefined, tiles: data.tiles });
     postMessage({ type: 'ready' });
     return;

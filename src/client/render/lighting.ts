@@ -1,13 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { eachLight, type Lights } from './lights.ts';
-import { pixelNoise } from './gpu.ts';
+import { isLit, pixelNoise } from './gpu.ts';
 import type { Probes } from './probes.ts';
 import type { Cover, Shadows } from './shadows.ts';
 import { skyIrradiance, skyMirror } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionViewDirection, property, roughness, vec3, mix } = tsl;
+const { negateOnBackSide, cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionViewDirection, property, roughness, vec3, mix, If, smoothstep } = tsl;
 
 /** Share of a pixel's light that came from the sky, probes and reflections. Occlusion and bounce only touch that share. */
 export const indirectShare: Node = property('float', 'kmIndirect');
@@ -32,10 +32,12 @@ class SceneLights extends THREE.LightsNode {
   }
   override setupLights(builder: Node, lightNodes: Node): void {
     super.setupLights(builder, lightNodes);
+    // Smoke, flames and signs do not need any of this.
+    if (!isLit(builder.material)) return;
     const { shadows, cover, probes } = this.sources;
     const { context } = builder;
     const position: Node = context.worldPosition ?? positionWorld;
-    const flat: Node = context.worldNormal ?? normalWorldGeometry;
+    const flat: Node = context.worldNormal ?? negateOnBackSide(normalWorldGeometry);
     const reflected = context.reflectedLight;
     for (const part of [reflected.directDiffuse, reflected.directSpecular, reflected.indirectDiffuse, reflected.indirectSpecular]) part.toStack();
     const direct = (direction: Node, lux: Node): void => (this as Node).setupDirectLight(builder, this, { lightDirection: direction, lightColor: lux });
@@ -48,15 +50,18 @@ class SceneLights extends THREE.LightsNode {
     const baked = probes.light(position, flat).toVar('kmProbe');
     const open = share.mul(baked.a.oneMinus()).toConst();
     // Light that bounced off sunny ground and walls nearby. Baked volumes already contain it.
-    const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(share).mul(0.55);
+    const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5);
     context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).add(bounced).add(baked.rgb));
 
     const view = positionViewDirection, mirror = view.negate().reflect(normalView);
     const wide = roughness.mul(roughness);
     const toward = mix(mirror, normalView, wide.mul(wide)).normalize().transformDirection(cameraWorld).toConst();
-    // Indoors a mirror shows the room, not the sky.
-    const room = baked.rgb.div(Math.PI);
-    context.radiance.addAssign(skyMirror(toward, roughness).mul(open.mul(open).mul(0.6).add(open.mul(0.4))).add(room));
+    // A mirror shows the sky only where nothing stands in the way. Otherwise it shows a wall in ordinary light, or the baked room.
+    const free = share.toVar();
+    If(roughness.lessThan(0.65), () => { free.assign(mix(cover.clearPath(position.add(flat.mul(0.1)), toward, pixelNoise()), share, smoothstep(0.35, 0.65, roughness))); });
+    const wall = environment.groundRadiance.mul(share.mul(1.1).add(0.3));
+    const outside = mix(wall, skyMirror(toward, roughness), free).mul(baked.a.oneMinus());
+    context.radiance.addAssign(outside.add(baked.rgb.div(Math.PI)));
   }
   override setup(builder: Node): Node {
     const model = builder.context.lightingModel;

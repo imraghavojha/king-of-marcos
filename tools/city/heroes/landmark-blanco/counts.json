@@ -1,0 +1,15 @@
+{
+ "key": "blanco",
+ "group": "west",
+ "slug": "landmark-blanco",
+ "panels": 195,
+ "triangles": {
+  "near": 19726,
+  "glass": 0,
+  "inside": 0,
+  "far": 133
+ },
+ "raw": 1427576,
+ "gzip": 279627,
+ "notes": []
+}

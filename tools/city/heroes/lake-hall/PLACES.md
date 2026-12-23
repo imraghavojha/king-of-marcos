@@ -19,3 +19,5 @@ World metres in X, Y, Z order. Heights mark walking surfaces unless noted.
 | Dock | 854.821 | -38.03 | -530.225 |
 | Annex | 883.801 | -34.41 | -566.111 |
 | Annex.002 | 880.484 | -34.41 | -570.297 |
+| Moored boat 2 | 858.364 | -37.95 | -528.975 |
+| Moored boat 12.65 | 850.017 | -37.95 | -522.361 |

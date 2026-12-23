@@ -1,0 +1,15 @@
+{
+ "key": "academy",
+ "group": "west",
+ "slug": "landmark-academy",
+ "panels": 144,
+ "triangles": {
+  "near": 12596,
+  "glass": 0,
+  "inside": 0,
+  "far": 16
+ },
+ "raw": 867004,
+ "gzip": 158393,
+ "notes": []
+}

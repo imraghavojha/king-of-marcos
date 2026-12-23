@@ -1,6 +1,6 @@
-import type {Car} from './state.ts';
-import {onDeck} from './water.ts';
-import {Columns} from './floors.ts';
+import type { VehicleState } from '../shared/types.ts';
+import { onDeck } from './water.ts';
+import { Columns } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
@@ -24,6 +24,8 @@ interface Box {
   cp: number;
   sp: number;
   above: number[];
+  minY: number;
+  maxY: number;
 }
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
@@ -31,14 +33,16 @@ const empty: number[] = [];
 /** Static broad phase. Death only changes the HP mask, so restores need no spatial rebuild. */
 export class World implements MovementWorld {
   boxes: Box[] = [];
-  columns?:Columns;
+  columns?: Columns;
   hp: Float32Array;
   revision = 0;
   ground?: HeightField;
   ladders: Mission['ladders'];
-  ladderState:number[]=[];
+  ladderState: number[] = [];
   private buckets = new Map<number, number[]>();
-  readonly offsets = new Map<number, number>();
+  private entries = new Map<number, number[]>();
+  private feet = new Map<number, number[]>();
+  private offsets = new Map<number, number>();
   private queue: number[] = [];
   private navCache?: Float64Array;
   private navRevision = -1;
@@ -76,15 +80,52 @@ export class World implements MovementWorld {
           s = Math.sin(p.yaw),
           cp = Math.cos(p.pitch),
           sp = Math.sin(p.pitch);
-        const i = this.boxes.push({ b: b.id, id, panel: p, base, c, s, cp, sp, above: [] }) - 1;
+        const vertical = Math.abs(cp) * p.half[1] + Math.abs(sp) * p.half[2];
+        const i =
+          this.boxes.push({
+            b: b.id,
+            id,
+            panel: p,
+            base,
+            c,
+            s,
+            cp,
+            sp,
+            above: [],
+            minY: p.center[1] - vertical,
+            maxY: p.center[1] + vertical,
+          }) - 1;
         const [x, , z] = p.center,
           [w, h, d] = p.half;
         const depth = Math.abs(cp) * d + Math.abs(sp) * h;
         const dx = Math.abs(c) * w + Math.abs(s) * depth + 2,
           dz = Math.abs(s) * w + Math.abs(c) * depth + 2;
+        // Walking and nav probes need neither ray padding nor an entire
+        // street block. Expand by a rotated .4 m capsule on both axes.
+        const rx = dx - 1.4,
+          rz = dz - 1.4;
+        for (let u = Math.floor((x - rx) / 2); u <= Math.floor((x + rx) / 2); u++)
+          for (let v = Math.floor((z - rz) / 2); v <= Math.floor((z + rz) / 2); v++) {
+            const key = u + v * 65536;
+            let list = this.feet.get(key);
+            if (!list) this.feet.set(key, (list = []));
+            list.push(i);
+          }
         for (let u = Math.floor((x - dx) / 8); u <= Math.floor((x + dx) / 8); u++)
           for (let v = Math.floor((z - dz) / 8); v <= Math.floor((z + dz) / 8); v++) {
             const key = u + v * 65536;
+            // Low door sills often meet a lowered terrain cut at the
+            // outside wall. Blend the last stride up to the surveyed sill.
+            if (
+              p.opening &&
+              p.opening[1] + p.half[1] < 0.35 &&
+              p.opening[3] - p.opening[1] > 1.8 &&
+              p.opening[2] - p.opening[0] > 1.05
+            ) {
+              let doors = this.entries.get(key);
+              if (!doors) this.entries.set(key, (doors = []));
+              doors.push(i);
+            }
             let list = this.buckets.get(key);
             if (!list) this.buckets.set(key, (list = []));
             list.push(i);
@@ -94,29 +135,45 @@ export class World implements MovementWorld {
         for (const j of p.supports) this.boxes[base + j]?.above.push(base + id);
       });
     }
-    if(this.boxes.some(b=>b.panel.kind==='stair'||b.panel.kind==='floor'))this.columns=new Columns();
+    if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
   }
-  boats?:Car[];
-  deckAt(x:number,y:number,z:number){
-    if(this.boats)for(const v of this.boats){
-      if(v.kind==='glassBoat'&&v.health&&y>=v.position[1]-.12&&y<=v.position[1]+.54&&onDeck(v,x,z))return v.id;
-    }
+  boats?: readonly VehicleState[];
+  deckAt(x: number, y: number, z: number) {
+    if (this.boats)
+      for (const v of this.boats) {
+        if (
+          v.kind === 'glassBoat' &&
+          v.health &&
+          y >= v.position[1] - 0.12 &&
+          y <= v.position[1] + 0.54 &&
+          onDeck(v, x, z)
+        )
+          return v.id;
+      }
     return -1;
   }
-  deckHeight(id:number){return (this.boats?.[id]?.position[1]??-Infinity)+.45}
-  wavePush(x:number,y:number,z:number){return this.ground?.wavePush(x,y,z)??0}
+  deckHeight(id: number) {
+    return (this.boats?.[id]?.position[1] ?? -Infinity) + 0.45;
+  }
+  wavePush(x: number, y: number, z: number) {
+    return this.ground?.wavePush(x, y, z) ?? 0;
+  }
   waterHeight(x: number, z: number) {
     return this.ground?.waterLevel(x, z) ?? -Infinity;
   }
   ladder(x: number, y: number, z: number) {
     if (this.ladders)
-      for (let i=0;i<this.ladders.length;i++){
-        if(this.ladderState[i])continue;const l=this.ladders[i];
+      for (let i = 0; i < this.ladders.length; i++) {
+        if (this.ladderState[i]) continue;
+        const l = this.ladders[i];
         const f = l.foot;
         if (y >= f[1] - 0.2 && y < f[1] + l.height && (x - f[0]) ** 2 + (z - f[2]) ** 2 < 0.36) return true;
       }
     return false;
+  }
+  underfoot(x: number, z: number) {
+    return this.feet.get(Math.floor(x * 0.5) + 65536 * Math.floor(z * 0.5)) ?? empty;
   }
   nearby(x: number, z: number) {
     return this.buckets.get(cell(x, z)) ?? empty;
@@ -149,7 +206,11 @@ export class World implements MovementWorld {
     for (let t = 0; t <= end + 1; t++) {
       const far = Math.min(t, end);
       if (o[1] + d[1] * far <= g.terrainHeight(o[0] + d[0] * far, o[2] + d[2] * far)) {
-        if(this.columns&&this.groundHeight(o[0]+d[0]*far,o[2]+d[2]*far,o[1]+d[1]*far)<o[1]+d[1]*far-.03)continue;
+        if (
+          this.columns &&
+          this.groundHeight(o[0] + d[0] * far, o[2] + d[2] * far, o[1] + d[1] * far) < o[1] + d[1] * far - 0.03
+        )
+          continue;
         let lo = Math.max(0, far - 1),
           hi = far;
         for (let j = 0; j < 6; j++) {
@@ -162,13 +223,46 @@ export class World implements MovementWorld {
     }
     return Infinity;
   }
+  missingRoof(x: number, y: number, z: number) {
+    for (const i of this.underfoot(x, z)) {
+      if (this.hp[i] > 0) continue;
+      const { panel: p, c, s, cp, sp } = this.boxes[i];
+      if (p.kind !== 'roof' || cp < 0.1) continue;
+      const dx = x - p.center[0],
+        dz = z - p.center[2],
+        v = dx * s + dz * c,
+        dy = (p.half[1] - v * sp) / cp;
+      if (Math.abs(y - p.center[1] - dy) < 0.75 && panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) return true;
+    }
+    return false;
+  }
+  threshold(x: number, z: number, ground: number) {
+    const list = this.entries.get(cell(x, z));
+    if (!list) return ground;
+    for (const i of list) {
+      if (!this.hp[i]) continue;
+      const { panel: p, c, s } = this.boxes[i],
+        hole = p.opening!,
+        sill = p.center[1] + hole[1];
+      const rise = sill - ground;
+      if (rise <= 0 || rise > 1.04) continue;
+      const dx = x - p.center[0],
+        dz = z - p.center[2],
+        side = dx * c - dz * s;
+      if (side < hole[0] || side > hole[2]) continue;
+      const gap = Math.abs(dx * s + dz * c) - p.half[2] - 0.36;
+      if (gap < 1.28) ground = Math.max(ground, sill - (rise * Math.max(0, gap)) / 1.28);
+    }
+    return ground;
+  }
   groundHeight(x: number, z: number, maxY = Infinity) {
-    const terrain=this.ground?.heightAt(x,z,maxY-.4)??0;
-    let best=-Infinity,interior=-Infinity;
-    const list = this.nearby(x, z);
+    const terrain = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0;
+    let best = -Infinity,
+      interior = -Infinity;
+    const list = this.underfoot(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
-      if (this.hp[i] <= 0) continue;
+      if (this.hp[i] <= 0 || this.boxes[i].minY > maxY + 0.01 || this.boxes[i].maxY < interior - 0.01) continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       const dx = x - p.center[0],
         dz = z - p.center[2],
@@ -179,25 +273,25 @@ export class World implements MovementWorld {
       if (isFlat(p.kind) && !panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) continue;
       const top = p.center[1] + dy;
       if (top <= maxY && top > best) best = top;
-      if(top<=maxY && (p.kind==='floor'||p.kind==='stair'))interior=Math.max(interior,top);
+      if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
     }
-    return interior>-Infinity ? best : Math.max(terrain,best);
+    return interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
   }
   blocked(x: number, y: number, z: number, r: number, h: number) {
-    const list = this.nearby(x, z);
+    const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
-      if (this.hp[i] <= 0) continue;
+      if (this.hp[i] <= 0 || this.boxes[i].minY > y + h || this.boxes[i].maxY < y) continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       const dx = x - p.center[0],
         dz = z - p.center[2],
         v = dx * s + dz * c;
       // Walkable surfaces support the feet at the centre. Inflating an
       // adjacent return flight to the capsule radius pins actors at landings.
-      if (isFlat(p.kind)&&cp>.1){
-        const top=(p.half[1]-v*sp)/cp;
-        if(!panelCovers(p,dx*c-dz*s,v*cp-top*sp))continue;
-        if(p.center[1]+top>y+.39&&p.center[1]+top-2*p.half[1]/cp<y+h-.025)return true;
+      if (isFlat(p.kind) && cp > 0.1) {
+        const top = (p.half[1] - v * sp) / cp;
+        if (!panelCovers(p, dx * c - dz * s, v * cp - top * sp)) continue;
+        if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) return true;
         continue;
       }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
@@ -245,6 +339,8 @@ export class World implements MovementWorld {
       for (let j = 0; j < list.length; j++) {
         const i = list[j];
         if (i === ignore || i === hit || this.hp[i] <= 0) continue;
+        const endY = y + dy * this.distance;
+        if (this.boxes[i].minY > Math.max(y, endY) || this.boxes[i].maxY < Math.min(y, endY)) continue;
         const { panel: p, c, s, cp, sp } = this.boxes[i];
         const a = x - p.center[0],
           b = y - p.center[1],
@@ -296,7 +392,22 @@ export class World implements MovementWorld {
       dy = Y - y,
       dz = Z - z,
       d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    return d > 0.01 && this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore) >= 0;
+    if (d <= 0.01) return false;
+    const j = this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore);
+    if (j < 0) return false;
+    // An interaction mark can sit in the near skin of the very wall it
+    // operates. A hand can reach that face, never the far face or beyond.
+    if (d <= 3.5 && this.distance > 0.01) {
+      const box = this.boxes[j],
+        p = box.panel;
+      if (p.kind === 'wall' || p.kind === 'partition' || p.kind === 'door') {
+        const depth = ((X - p.center[0]) * box.s + (Z - p.center[2]) * box.c) * box.cp - (Y - p.center[1]) * box.sp;
+        const side = (this.normal[0] * box.s + this.normal[2] * box.c) * box.cp - this.normal[1] * box.sp;
+        if (Math.abs(side) > 0.99 && depth * side >= 0 && depth * side <= p.half[2] && p.half[2] - depth * side <= 0.15)
+          return false;
+      }
+    }
+    return true;
   }
   collapse(fx: Effects, b: number, ids?: number[]) {
     const base = this.offsets.get(b);
@@ -328,7 +439,7 @@ export class World implements MovementWorld {
         fx.crush(upper.panel);
       }
     }
-    if(this.columns)for(const changed of queue)this.columns.invalidate(this,changed);
+    if (this.columns) for (const changed of queue) this.columns.invalidate(this, changed);
     if (panels.length) fx.events.push({ type: 'collapse', building: box.b, panels, seed: fx.random() });
     return true;
   }

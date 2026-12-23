@@ -1,0 +1,15 @@
+{
+ "key": "towerDeck",
+ "group": "west",
+ "slug": "landmark-tower-deck",
+ "panels": 184,
+ "triangles": {
+  "near": 11927,
+  "glass": 0,
+  "inside": 0,
+  "far": 76
+ },
+ "raw": 834576,
+ "gzip": 153878,
+ "notes": []
+}

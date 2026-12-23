@@ -1,3 +1,6 @@
+import { notices, striped } from '../dorm-kit/interiors.mjs';
+import { cart } from '../dorm-kit/interiors.mjs';
+import { ceiling } from '../theatre-center/lighting.mjs';
 import { Site, seq, sides, PI, sin, cos, black, steel, bone, oak, bronze, light, wine, tile } from '../theatre-center/kit.mjs';
 import { bedroom, stair, reception, lifts, sofa, cream, gold, maple, navy, mat } from '../dorm-kit/interiors.mjs';
 const s = new Site('dorm-tower'),
@@ -110,7 +113,6 @@ for (let t of sides) {
     g.box(0, y, 3.78, 31, 0.39, 0.47, wine);
     for (let x of [-5, 0, 5]) {
       g.box(x, y + 1.08, 3.96, 1.21, 0.61, 0.094, light);
-      s.lamp(x, y + 1.08, z + 3.56, 460);
     }
   }
   for (let j of seq(6)) g.chair(6 * t, -9 + j * 1.5, 0, (-t * PI) / 2, bronze);
@@ -156,6 +158,42 @@ s.far.box(0, 0, 4.5, 31.2, 30.4, 9, sand);
 s.far.box(0, 0, 22.1, 61.22, 17.5, 26.24, sand);
 for (let h of [9.2, 35]) s.far.box(0, 0, h, 61.4, 17.77, 0.71, lace);
 s.banner(2.71, 5, 3.88, PI);
+ceiling(s, () => low, [-6.7, -8, 6.7, 7.2], z + 3.49, z);
+ceiling(s, () => upper.at(-1), [-14, 5, 14, 11.3], h + 3.16, h);
+cart(u.at(-7.6, 10.73, 0, -0.13));
+s.shot('corridor', [-11, 8, h + 1.63], [-4, 11.3, h + 1.52], 64);
+notices(u.at(-9.31, 4.62, 1.86), 'WINTER RESIDENCE');
+for (let x of [-8.2, 1.8, 6.7, 11.4]) {
+  striped(u.at(x, 5.42, 0, PI));
+  u.box(x, 6.61, 0.46, 1.42, 0.72, 0.09, maple);
+  u.box(x, 6.61, 0.24, 0.82, 0.44, 0.43, bronze);
+}
+for (let i of [-1, 1]) {
+  const p = g.at(4.6 * i, -4.75, 0);
+  p.chair(0, 0, 0, 0.7 * i, black);
+  p.box(0, 0, 0.405, 0.62, 0.62, 0.14, oak);
+}
+u.box(-4, 4.04, 1.55, 8.63, 0.27, 3.1, cream);
+g.box(0, 0, 0.052, 3.84, 14.28, 0.028, tile);
+g.box(0, -0.14, 0.052, 12.7, 1.37, 0.026, tile);
+for (let i of seq(32)) u.box(-14.75 + i * 0.95, 7.6, 3.188, 0.024, 6.46, 0.031, bronze, 1);
+for (let i of seq(8)) u.box(0, 4.62 + 0.85 * i, 3.19, 30, 0.023, 0.031, bronze, 1);
+for (let t of sides) {
+  g.box(t * 6.78, 0, 2.37, 0.53, 15, 0.75, wine);
+  g.box(t * 4.89, 6, 2.93, 2.37, 0.19, 0.079, light);
+  g.box(t * 4.76, 6, 1.71, 1.87, 0.25, 2.41, 'paint#809499!0.02');
+  for (let i = 0; i < 2; i++) g.box(t * 4.76 + 0.42 * i, 5.86, 1.71, 0.059, 0.133, 2.41, black);
+}
+s.shot('desk', [-0.25, 1.86, 1.97], [0, 7, 2.06], 53);
+s.shot('lobby', [-1.82, -6.76, 1.94], [0.21, 5.54, 1.95], 57);
+s.shot('lounge', [-10, 7.71, h + 1.59], [-1.78, 4.91, h + 1.43], 61);
+for (let t of sides) {
+  u.box(14.18 * t, 7.86, 1.58, 0.19, 7.62, 3.17, cream);
+  u.box(14.06 * t, 7.86, 1.66, 0.13, 3.18, 2.02, 'paint#9aafbe!0.025');
+  u.box(13.94 * t, 7.86, 1.66, 0.07, 0.091, 2.01, black);
+  u.box(13.94 * t, 7.86, 1.15, 0.077, 3.18, 0.082, black);
+  s.lamp(t * 12, 8, h + 2.87, 660, 5.2);
+}
 s.extra = {
   probes: [
     [-10, -10, 0.5],

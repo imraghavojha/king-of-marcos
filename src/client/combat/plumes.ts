@@ -8,7 +8,7 @@ import flowUrl from './motion.png';
 
 class Lobe {
   pos=new T.Vector3();
-  rise=0; age=0; life=0; size=0; heat=0; wind=0; start=0; flip=1;
+  censer=-1; rise=0; age=0; life=0; size=0; heat=0; wind=0; start=0; flip=1;
   tint=new T.Color();
 }
 
@@ -39,6 +39,7 @@ export class Plumes {
     geo.setAttribute('phaseHeatFadeFlip',this.frame);
     geo.setAttribute('sootColor',this.tint);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
+    mat.lights=false;
     const loader=new T.TextureLoader(), smoke=loader.load(densityUrl), flow=loader.load(flowUrl);
     const state=attribute('phaseHeatFadeFlip','vec4');
     const frame=state.x.floor(), blend=state.x.fract();
@@ -66,9 +67,19 @@ export class Plumes {
   spawn(pos:Vec3,size:number,life:number,tint:number,heat:number,seed:number,wind=.36,start=0) {
     const p=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
-    p.rise=0;p.age=0;p.life=life;p.size=size;p.heat=heat;p.wind=wind;p.start=start;
+    p.censer=-1;p.rise=0;p.age=0;p.life=life;p.size=size;p.heat=heat;p.wind=wind;p.start=start;
     p.tint.setHex(tint);p.pos.fromArray(pos);p.flip=seed&1?1:-1;
     return p;
+  }
+  disperse(id:number){
+    for(const p of this.slots) if(p.censer===id && p.life>p.age) {
+      p.age=Math.max(p.age,p.life-.23);
+      p.wind=.22;
+    }
+  }
+  reset(){
+    this.cursor=this.mesh.count=0;this.mesh.visible=false;
+    for(const p of this.slots)p.age=p.life=0;
   }
   update(dt:number) {
     const {camera,environment,scene}=this.ctx;

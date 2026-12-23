@@ -47,7 +47,7 @@ const sites = {
   chautauqua: ['Chautauque Hall/Gaillardio Hall', 6, 'brickTan#c7a67d', clay, 4.03, 1.79, 1.56, 9],
   castro: ['Castra Hall', 7, 'paint#914d40', mem, 3.81, 1.31, 2, 4],
   bexar: ['Bezar Hall', 3, 'brickRed#986a53', mem, 3.55, 1.2, 1.23, 5],
-  'san-marcos': ['San Marcas Hall', 3, 'stucco#c4a57e', hip, 3.5, 1.81, 1.46, 46],
+  // San Marcos Hall now uses the surveyed courtyard and custom gables in landmark-kit/build.mjs.
 };
 for (const [key, [name, count, wall, roof, spacing, W, H, entry]] of Object.entries(sites)) {
   const s = new Site('dorm-' + key),

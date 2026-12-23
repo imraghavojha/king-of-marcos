@@ -6,9 +6,10 @@
  {"eval":"eye(2656,-30.6,-335.5,2662.7,-31.1,-332.1)","out":"OUT/court.png","wait":840},
  {"eval":"eye(2661,-30.65,-327.9,2666,-30.6,-326)","out":"OUT/prep.png","wait":740},
  {"eval":"eye(2662,-30.65,-350,2657,-29,-336)","out":"OUT/facade.png","wait":980},
- {"eval":"eye(2375,-26.6,-400,2374,-24,-371)","out":"OUT/burger.png","wait":2350},
- {"eval":"eye(2125,-24.3,-384,2147,-22,-362)","out":"OUT/exxen.png","wait":1900},
- {"eval":"eye(2680,-28.5,-723,2697,-26,-751)","out":"OUT/inn.png","wait":2050},
+ {"eval":"eye(2364,-26.6,-393,2363,-22,-368)","out":"OUT/burger.png","wait":2350},
+ {"eval":"eye(2119,-24.3,-393,2136,-21,-365)","out":"OUT/exxen.png","wait":1900},
+ {"eval":"eye(2681,-28.65,-750,2687,-27,-768)","out":"OUT/inn.png","wait":2050},
+ {"eval":"eye(2678,-30.8,-340,2669,-30,-331)","out":"OUT/window.png","wait":1650},
  {"eval":"eye(2566,-23.8,-412,2576,-23,-424)","out":"OUT/toll.png","wait":1900},
  {"eval":"eye(2656,-30.6,-335.5,2662.7,-31.1,-332.1)","wait":1500},
  {"eval":"power.forEach(f=>f(false))","out":"OUT/blackout.png","wait":690}

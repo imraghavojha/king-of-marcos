@@ -16,6 +16,8 @@ class Slice {
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, REACH * 2);
   /** Light space centre, half width, texel size. */
   readonly region: Node = uniform(new THREE.Vector4(0, 0, 1, 1)).setGroup(renderGroup);
+  /** Where along the light the map is centred. The city is far wider than the map is deep. */
+  readonly deep: Node = uniform(0).setGroup(renderGroup);
   stale = true;
   readonly half: number; readonly every: number;
   constructor(half: number, every: number, size: number) {
@@ -48,14 +50,15 @@ export class Shadows {
       const size = quality.shadowSize, layers = this.slices.length;
       const depth = new THREE.DepthTexture(size, size, THREE.FloatType, undefined, undefined, undefined, undefined, undefined, undefined, undefined, layers);
       depth.name = name;
-      depth.compareFunction = reversed ? THREE.GreaterEqualCompare : THREE.LessEqualCompare;
-      depth.minFilter = depth.magFilter = THREE.LinearFilter;
+      // WebGL2 cannot read a comparison texture as plain numbers, so there every lookup compares by hand.
+      if (gpu.webgpu) depth.compareFunction = reversed ? THREE.GreaterEqualCompare : THREE.LessEqualCompare;
+      depth.minFilter = depth.magFilter = gpu.webgpu ? THREE.LinearFilter : THREE.NearestFilter;
       const rt = new THREE.RenderTarget(size, size, { count: 0, depth: layers, depthTexture: depth, generateMipmaps: false });
       return rt;
     };
     this.map = make('Shadows');
     // The WebGL2 fallback cannot copy depth layers, so it redraws everything.
-    this.still = (gpu.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? make('Shadows, still') : null;
+    this.still = gpu.webgpu ? make('Shadows, still') : null;
     this.depth = this.map.depthTexture!;
     this.base = new THREE.ShadowBaseNode(this.holder);
     const material = this.base.getShadowMaterial() as THREE.NodeMaterial;
@@ -96,11 +99,12 @@ export class Shadows {
       // Looking ahead of the player wastes less of the near map on what is behind the camera.
       this.spot.copy(eye).addScaledVector(forward, slice.half * 0.45).applyMatrix4(this.turn);
       const slack = slice.half * (1 - MARGIN) * 0.5;
-      const lost = !(Math.abs(this.spot.x - region.x) < slack && Math.abs(this.spot.y - region.y) < slack);
+      const lost = !(Math.abs(this.spot.x - region.x) < slack && Math.abs(this.spot.y - region.y) < slack && Math.abs(this.spot.z - slice.deep.value) < 200);
       if (lost) {
         region.x = Math.round(this.spot.x / region.w) * region.w; region.y = Math.round(this.spot.y / region.w) * region.w;
         slice.stale = true;
-        slice.camera.position.set(region.x, region.y, REACH).applyMatrix4(this.back);
+        slice.deep.value = Math.round(this.spot.z / 50) * 50;
+        slice.camera.position.set(region.x, region.y, slice.deep.value + REACH).applyMatrix4(this.back);
         slice.camera.matrix.copy(this.back).setPosition(slice.camera.position);
         slice.camera.matrixWorld.copy(slice.camera.matrix);
         slice.camera.matrixWorldInverse.copy(slice.camera.matrixWorld).invert();
@@ -142,10 +146,15 @@ export class Shadows {
   /** Light space position in x and y, depth to compare against in z. */
   private readonly project = (position: Node): Node => this.toLight.mul(tsl.vec4(position, 1)).xyz;
 
-  private depthAt(z: Node): Node {
-    // The camera sits at +REACH and looks down -z.
-    const linear = float(REACH).sub(z).div(REACH * 2);
+  private depthAt(z: Node, slice: Slice): Node {
+    // The camera sits REACH in front of the centre and looks down -z.
+    const linear = float(REACH).sub(z.sub(slice.deep)).div(REACH * 2);
     return this.gpu.renderer.reversedDepthBuffer ? linear.oneMinus() : linear;
+  }
+
+  private plainCompare(at: Node, index: number, depth: Node): Node {
+    const stored = textureLoad(this.depth, ivec2(at.clamp(0, 0.9999).mul(this.quality.shadowSize))).depth(int(index)).r;
+    return (this.gpu.renderer.reversedDepthBuffer ? depth.greaterThanEqual(stored) : depth.lessThanEqual(stored)).select(1, 0);
   }
 
   /** Sun that reaches a point, 0..1. `normal` is the flat surface normal. */
@@ -168,7 +177,7 @@ export class Shadows {
           const p = base.add(tilt.mul(lift)).toConst();
           const at = vec2(p.xy.sub(region.xy).div(region.z)).mul(vec2(0.5, -0.5)).add(0.5).toConst();
           const bias = region.w.mul(0.6).add(0.004);
-          const depth = this.depthAt(p.z.add(bias)).toConst();
+          const depth = this.depthAt(p.z.add(bias), slice).toConst();
           // Blur in metres: contact stays crisp, long shadows go soft because the sun is a disc.
           const wide = float(0.022).toVar();
           if (this.quality.softShadows && taps >= 8) {
@@ -189,7 +198,7 @@ export class Shadows {
           for (let i = 0; i < taps; i++) {
             const r = Math.sqrt((i + 0.5) / taps), a = i * 2.39996;
             const o = vec2(spinA.mul(Math.cos(a) * r).sub(spinB.mul(Math.sin(a) * r)), spinB.mul(Math.cos(a) * r).add(spinA.mul(Math.sin(a) * r))).mul(radius);
-            sum.addAssign(texture(this.depth, at.add(o)).depth(int(index)).compare(depth).r);
+            sum.addAssign(this.gpu.webgpu ? texture(this.depth, at.add(o)).depth(int(index)).compare(depth).r : this.plainCompare(at.add(o), index, depth));
           }
           lit.assign(sum.div(taps));
           if (index === this.slices.length - 1) lit.assign(mix(lit, 1, smoothstep(0.75, 0.9, edge)));
@@ -208,8 +217,7 @@ export class Shadows {
         If(found.lessThan(0.5).and(at.abs().x.max(at.abs().y).lessThan(0.97)), () => {
           found.assign(1);
           // A plain read also works in vertex shaders, where comparison lookups do not.
-          const stored = textureLoad(this.depth, ivec2(at.mul(vec2(0.5, -0.5)).add(0.5).mul(this.quality.shadowSize))).depth(int(index)).r, here = this.depthAt(p.z.add(0.05));
-          lit.assign((this.gpu.renderer.reversedDepthBuffer ? here.greaterThanEqual(stored) : here.lessThanEqual(stored)).select(1, 0));
+          lit.assign(this.plainCompare(at.mul(vec2(0.5, -0.5)).add(0.5), index, this.depthAt(p.z.add(0.05), slice)));
         });
       });
     });
@@ -272,25 +280,36 @@ export class Cover {
     return inside.select(this.region.w.sub(metres), -1e4);
   };
 
-  /** 1 under open sky, 0 under anything. */
-  readonly open = Fn(([position]: Node[]) => {
-    const sum = float(0).toVar();
-    for (const [x, y] of [[-0.13, -0.05], [0.05, -0.13], [0.13, 0.05], [-0.05, 0.13]]) {
-      sum.addAssign(smoothstep(0.55, 0.2, this.heightAt(position.xz.add(vec2(x, y))).sub(position.y)));
+  /** 1 under open sky, 0 under anything. `noise` 0..1 hides the grid of the map, the antialiasing smooths it out. */
+  readonly open = Fn(([position, noise]: Node[]) => {
+    const sum = float(0).toVar(), turn = noise.mul(1.5708).toConst(), a = turn.cos().toConst(), b = turn.sin().toConst(), reach = noise.mul(7.13).fract().mul(0.24).add(0.07).toConst();
+    for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const off = vec2(a.mul(x).sub(b.mul(y)), a.mul(y).add(b.mul(x))).mul(reach);
+      sum.addAssign(float(1).sub(smoothstep(0.2, 0.55, this.heightAt(position.xz.add(off)).sub(position.y))));
     }
     return sum.mul(0.25);
-  }, { position: 'vec3', return: 'float' });
+  }, { position: 'vec3', noise: 'float', return: 'float' });
+
+  /** 1 if a reflection leaving a point reaches the sky, 0 if a building is in the way. */
+  readonly clearPath = Fn(([position, direction, noise]: Node[]) => {
+    const flat = direction.xz.toConst(), blocked = float(0).toVar();
+    for (const reach of [1.6, 5, 14, 34]) {
+      const t = noise.mul(0.7).add(0.65).mul(reach).toConst();
+      blocked.assign(blocked.max(smoothstep(0.2, 0.9, this.heightAt(position.xz.add(flat.mul(t))).sub(position.y).sub(direction.y.mul(t)))));
+    }
+    return blocked.oneMinus().mul(smoothstep(-0.12, 0.02, direction.y));
+  }, { position: 'vec3', direction: 'vec3', noise: 'float', return: 'float' });
 
   /** Share of the sky that light can come from, looking past the buildings around a point. */
   readonly skyShare = Fn(([position, noise]: Node[]) => {
     const total = float(0).toVar(), turn = noise.mul(1.0472).toConst();
-    for (let i = 0; i < 6; i++) {
-      const a = turn.add(i * 1.0472), reach = float((i % 3 + 0.35) * 3.2).add(noise.mul(2.4)).toConst();
+    for (let i = 0; i < 4; i++) {
+      const a = turn.mul(1.5).add(i * 1.5708), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.8).add(0.6)).toConst();
       const rise = this.heightAt(position.xz.add(vec2(a.cos(), a.sin()).mul(reach))).sub(position.y).max(0).div(reach);
       total.addAssign(rise.mul(rise).add(1).sqrt().reciprocal());
     }
-    const covered = this.open(position);
-    return total.div(6).mul(covered.mul(0.72).add(0.28));
+    const covered = this.open(position, noise);
+    return total.div(4).mul(covered.mul(0.72).add(0.28));
   }, { position: 'vec3', noise: 'float', return: 'float' });
 
   /** How far a place sits below its surroundings, in metres. Rain gathers there. */

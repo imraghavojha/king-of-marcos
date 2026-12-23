@@ -1,0 +1,55 @@
+import * as THREE from 'three/webgpu';
+import { render, type LocalLight } from '../render/api.ts';
+import type { Car, Surroundings } from './car.ts';
+import type { Puffs } from './puffs.ts';
+
+const p = new THREE.Vector3(), v = new THREE.Vector3(), way = new THREE.Vector3();
+const jitter = (n: number): number => (Math.random() - 0.5) * n;
+interface Beams { front: LocalLight; back: LocalLight }
+
+/** What a running, skidding or burning vehicle gives off, and the light of its lamps. */
+export class Trail {
+  private readonly beams = new Map<Car, Beams>(); private readonly due = new WeakMap<Car, number[]>(); private readonly puffs: Puffs;
+  constructor(puffs: Puffs) { this.puffs = puffs; }
+  drop(car: Car): void { const b = this.beams.get(car); if (b) { b.front.remove(); b.back.remove(); this.beams.delete(car); } }
+
+  update(car: Car, dt: number, around: Surroundings, wet: number, eye: THREE.Vector3): void {
+    this.lamps(car, around);
+    if (car.position.distanceToSquared(eye) > 110 * 110) return;
+    let due = this.due.get(car); if (!due) this.due.set(car, due = [0, 0, 0, 0]);
+    /** True as often as `rate` per second. */
+    const now = (i: number, rate: number): boolean => { due[i] += dt * rate; if (due[i] < 1) return false; due[i] %= 1; return true; };
+    const speed = Math.abs(car.speed), { puffs } = this;
+    if (car.kind === 'glassBoat') { this.wash(car, now, speed); return; }
+    // Cold December air turns the exhaust white.
+    if (car.engine && car.kind !== 'golfCart' && now(0, speed < 12 ? 9 : 0) && car.point('exhaust', p)) { way.copy(car.forward).multiplyScalar(-1.1); puffs.add({ at: p, velocity: v.set(way.x + jitter(0.3), 0.15, way.z + jitter(0.3)).add(car.velocity).clone(), size: 0.14, grow: around.cold ? 0.85 : 0.4, life: around.cold ? 1.3 : 0.7, color: 0xd8dadd, alpha: (around.cold ? 0.26 : 0.09) + car.throttle * 0.16, lift: 0.25 }); }
+    const slide = Math.abs(car.velocity.dot(p.set(1, 0, 0).applyQuaternion(car.spin)));
+    if (car.grounded && speed > 4 && now(1, Math.min(46, speed * (wet > 0.3 ? 1.6 : 0.5) + slide * 7))) {
+      const wheels = car.spec.wheels, w = wheels[Math.floor(Math.random() * wheels.length)], heavy = Math.min(1, speed / 22);
+      p.set(w.center[0], 0.12, w.center[2] + w.radius).applyMatrix4(car.body);
+      puffs.add(wet > 0.3 ? { at: p, velocity: v.copy(car.velocity).multiplyScalar(0.45).add(way.set(jitter(1.2), 0.9 + heavy, jitter(1.2))).clone(), size: 0.3, grow: 1.5 * heavy + 0.4, life: 0.55, color: 0xb9c0c4, alpha: 0.13 + heavy * 0.12, lift: -2.5 }
+        : { at: p, velocity: v.copy(car.velocity).multiplyScalar(0.3).add(way.set(jitter(0.9), 0.35, jitter(0.9))).clone(), size: 0.35, grow: 1.6, life: 1.1, color: slide > 3 ? 0xc9c7c4 : 0xa28e6e, alpha: slide > 3 ? 0.24 : 0.09, lift: 0.1 });
+    }
+    // Steam, then smoke, then flames. After that the combat module burns the wreck.
+    if (car.health < 0.7 && now(2, car.wrecked ? 5 : car.health < 0.4 ? 13 : 7) && car.point('engine', p)) {
+      const dark = car.health < 0.4 || car.wrecked; p.x += jitter(0.6); p.z += jitter(0.6);
+      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.7).add(way.set(jitter(0.4), 1.1, jitter(0.4))).clone(), size: 0.3, grow: dark ? 1.9 : 1.1, life: dark ? 2.4 : 1.2, color: dark ? 0x2a2725 : 0xd5d6d6, alpha: dark ? 0.42 * (1.15 - car.health) : 0.24, lift: 0.7 });
+    }
+    if (car.health < 0.15 && !car.wrecked && now(3, 16) && car.point('engine', p)) { p.x += jitter(0.7); p.z += jitter(0.7); puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.85).add(way.set(0, 1.4, 0)).clone(), size: 0.38, grow: 0.25, life: 0.45, color: 0xffa040, alpha: 0.7, lift: 1.5, fire: true }); }
+  }
+  private wash(car: Car, now: (i: number, rate: number) => boolean, speed: number): void {
+    if (speed < 0.4 || car.wrecked) return;
+    const heavy = Math.min(1, speed / 6);
+    if (now(0, 5 + speed * 3.2)) { p.set(jitter(0.7), -0.045, 5.2).applyMatrix4(car.body); this.puffs.add({ at: p, velocity: v.copy(car.forward).multiplyScalar(-0.9 * heavy).add(way.set(jitter(0.5), 0, jitter(0.5))).clone(), size: 0.7, grow: 2.2, life: 3.4, color: 0xdfe9e8, alpha: 0.16 + heavy * 0.24, flat: true }); }
+    if (now(1, speed * 3.4)) { const side = Math.random() < 0.5 ? -1 : 1; p.set(side * 0.95, -0.045, -3.9).applyMatrix4(car.body); v.set(side * (0.5 + heavy), 0, 0.2).applyQuaternion(car.spin); this.puffs.add({ at: p, velocity: v.clone(), size: 0.4, grow: 1.5, life: 2.2, color: 0xe6efee, alpha: 0.15 + heavy * 0.24, flat: true }); }
+  }
+  private lamps(car: Car, around: Surroundings): void {
+    const on = car.engine && around.night > 0.4; let b = this.beams.get(car);
+    if (!on) { if (b) { b.front.set({ candela: 0 }); b.back.set({ candela: 0 }); } return; }
+    if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 55, direction: [0, 0, -1], angle: 0.62, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
+    const { points } = car.spec, l = points.headL ?? [0, 1, -1], t = points.tailL ?? [0, 1, 1];
+    p.set(0, l[1], l[2] - 0.25).applyMatrix4(car.body); way.set(0, -0.085, -1).transformDirection(car.body);
+    b.front.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.kind === 'glassBoat' ? 2600 : car.kind === 'dirtBike' || car.kind === 'golfCart' ? 5000 : 15000 });
+    p.set(0, t[1], t[2] + 0.3).applyMatrix4(car.body); way.set(0, -0.25, 1).transformDirection(car.body); b.back.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.braking ? 40 : 9 });
+  }
+}

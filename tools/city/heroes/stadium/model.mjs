@@ -1,5 +1,7 @@
 import {Model,range,turn,pi,sides,offset,bank,kiosk,lockers,racks,C,steel,red,gold,trim,glass,oak,wood,iron,white,black,tan,roof,tile,turf,rubber,light} from './kit.mjs';
 import {northArcade,bleacherDetails,eastDeck} from './finish.mjs';
+import {wildcat,number} from './field.mjs';
+import {returns} from './masonry.mjs';
 import {raisedLetters} from './interiors.mjs';
 import {tournament} from './tournament.mjs';
 const m=new Model(new URL('./',import.meta.url));
@@ -9,7 +11,7 @@ m.place('Midfield',0,.14,mid);
 // Turf is cut along the five yard bands. A whole stripe and its marks disappear together.
 for(let i=-12;i<12;i++){
   const z=mid+(i+.5)*5*yd;
-  const g=m.slab('stripe',0,.14,z,76,5*yd,i%2?'carpet#407f45':turf,{surface:'grass'});
+  const g=m.slab('stripe',0,.14,z,76,5*yd,i%2?'carpet#48894b':'carpet#306e3b',{surface:'grass'});
   for(const s of sides){
     g.mark(white,s*(edge+.46),.135,0,.92,yd*5);
     if(i>=-6&&i<6)g.mark(red,s*28.6,.134,0,4.6,yd*5);
@@ -18,11 +20,10 @@ for(let i=-12;i<12;i++){
     g.mark(white,0,.14,-2.5*yd,edge*2,.102);
     if(i===9)g.mark(white,0,.14,2.5*yd,edge*2,.19);
     for(const s of sides){
-      for(let j=1;j<5;j++)for(const x of [6.1,edge-.41])g.mark(white,s*x,.139,(j-2.5)*yd,.61,.103);
+      for(let j=1;j<5;j++)for(const x of [6.096,edge-.41])g.mark(white,s*x,.139,(j-2.5)*yd,.61,.103);
       if(i%2===0&&i>-10){
         const v=50-Math.abs(i)*5;
-        g.text(String(v),white,s*15,.15,-2.5*yd,3,1.83,-s*turn,true);
-        if(i)g.face(white,[s*15,.15,-2.5*yd+2*Math.sign(i)],[s*15-.43,.15,-2.5*yd+1.68*Math.sign(i)],[s*15+.43,.15,-2.5*yd+1.68*Math.sign(i)]);
+        number(g,v,s,Math.sign(i));
       }
     }
   }else g.mark(red,0,.133,0,edge*2,5*yd);
@@ -39,12 +40,7 @@ for(const s of sides){
   for(const i of sides)p.box(gold,i*2.82,6.1,-s*1.15,.1,8.2,.1);
   for(const i of sides)for(const d of [50,60])g.box('paint#fc7123',i*edge,.35,s*(d*yd-56.5),.11,.44,.11);
 }
-// Angular cat, cut as a layered inlay at midfield.
-const crest=m.panels[12],profile=[[-5,-6],[-1,-3],[2,-3],[5,-1],[6,1],[4,1],[4,3],[2,2],[0,5],[-3,6],[-2,4],[-6,3],[-4,0],[-6,-2],[-3,-2]];
-for(const [k,mat,h] of [[1.08,gold,.16],[1,red,.17]]){
-  profile.forEach(([x,z],i)=>{const [a,b]=profile[(i+1)%profile.length];crest.face(mat,[0,h,-2.286],[k*a,h,k*b-2.286],[k*x,h,k*z-2.286])});
-}
-crest.face(gold,[1,.18,-3.6],[3,.18,-2],[3.4,.18,-2.65]);
+wildcat(m.panels[12]);
 
 function arcade(x,z,yaw,n,w,H,entries=[],material=trim){
   for(let j=0;j<n;j++){
@@ -112,7 +108,7 @@ function stands(front,a,n,pitch,side){
         g.box(C,1.55*s,2.17,0,.18,4.1,18);
         g.box(red,1.55*s,1.13,0,.2,.18,18);
       }
-      g.box(C,0,4.2,3,3.25,.26,12);
+      g.box(C,0,4.2,0,3.25,.26,18);
       // The upper rows span the passage, leaving full headroom at its mouth.
       bank(m,'bridge seats',loc(x,4.56,9.6),a,2.82,22,.38,.8,steel,piers);
       for(const s of sides)g.box(red,1.55*s,2.32,-8.93,.28,4.45,.29);
@@ -193,7 +189,7 @@ for(let j=0;j<10;j++){
   west.push(...below);
   for(let i=0;i<3;i++){
     const y=top+5.6*i,face=[-68,-69,-65.5][i];
-    const a=m.slab('club deck',(-81+face)/2,y,z,face+81,7,'carpet#88817c',{storey:i+1,support:below});
+    const a=m.slab('club deck',(-81+face)/2,y,z,face+81,7,'carpet#c1bbb0',{storey:i+1,support:below});
     const b=m.wall('press rear',-81,z,7,y,y+5.6,tan,turn,{storey:i+1,support:[a]});
     const w=m.wall('spandrel',face,z,7,y,y+1.18,trim,turn,{storey:i+1,support:[a]});
     const win=m.wall('suite glass',face,z,7,y+1.18,y+4.38,glass,turn,{kind:'window',build:'curtainWall',storey:i+1,support:[w]},.07);
@@ -210,7 +206,7 @@ for(let j=0;j<10;j++){
     if(i===1)w.rail(0,.59,.23,6.85,1,0,steel);
     if(i===2)for(const s of sides)lintel.box(gold,s*2.4,.28,.161,2.2,.13,.035);
     const room=m.slab('soffit',-74,y+5.32,z,12.9,7,i===2?'ceilingTile#dad6c6':oak,{kind:'roof',inside:true,support:[b,pier],storey:i+1},.08);
-    for(const x of [-3,0,3])room.box(light,x,-.06,0,.19,.05,1.65);
+
 
     if(i===2){
       for(const x of [-71,-68]){
@@ -283,7 +279,7 @@ for(const s of sides){
       m.slab('training floor',X,.18,z,13.5,6,j<5?rubber:tile);
       const g=m.slab('terrace',X,6.12,z,13.5,6,tile,{storey:1},.36);
       g.box(white,0,-.46,0,13.5,.23,.21);
-      for(const a of [-3.4,3.4])g.box(light,a,-.59,0,2.65,.053,.14);
+
 
       if(j===0)g.rail(0,.18,-2.97,13.5,1.04,0,steel);
       if(j<4&&x===1){
@@ -337,7 +333,7 @@ m.place('Terrace',0,6.12,99);
 m.volume('training',[-30,0,87],[30,6,141]);
 m.volume('hospitality',[-18,6,113],[18,15,141]);
 const frames=[];
-for(const x of [-18,18])frames.push(m.wall('hospitality end',x,127,28,6.1,12,tan,turn,{storey:1}));
+for(const x of [-18,18])frames.push(m.wall('hospitality end',x,127,28,6.1,12,'drywall#e8dfcf',turn,{storey:1}));
 for(let j=-4;j<=4;j++){
   const x=j*4,h=15.5-.011*x*x;
   for(const z of [113,141]){
@@ -345,12 +341,24 @@ for(let j=-4;j<=4;j++){
     if(Math.abs(j)!==2)m.wall('club glass',x,z,3.85,6.1,h,glass,0,{kind:'window',build:'glass',support:[pier]},.08);
   }
   const a=Math.atan(-.022*x);
-  m.slab('barrel roof',x,h,127,31,4.15/Math.cos(a),roof,{kind:'roof',yaw:turn,pitch:-a,storey:2,support:frames.slice(-2)},.55);
+  const segment=m.slab('barrel roof',x,h,127,31,4.15/Math.cos(a),roof,{kind:'roof',yaw:turn,pitch:-a,storey:2,support:frames.slice(-2)},.55);
+  segment.box(trim,15.44,-.13,0,.27,.84,4.17/Math.cos(a));
+  segment.box(white,14.82,-.29,0,1.47,.07,4.17/Math.cos(a));
+  segment.box(red,15.63,.22,0,.21,.22,4.19/Math.cos(a));
+  for(let k=-2;k<=2;k++)segment.box('seamMetal#873f41',0,.31,k*.8,31,.07,.046);
   
 }
 m.far.box(tan,0,3,114,60,6,54);m.far.box(roof,0,11,127,36,7,28);
+for(const x of [-12,-4,4,12]){
+  const deck=m.slab('club terrace',x,10.77,111.5,8,3.6,trim,{support:frames,storey:2});
+  deck.rail(0,.12,-1.68,8,1.07,0,steel);
+  for(let j=0;j<16;j++)deck.box(iron,j*.5-3.8,.61,-1.68,.029,.96,.04);
+  deck.box(red,0,-.04,-1.76,8,.38,.14);
+  deck.box(light,0,-.17,-.87,6.5,.06,.16);
+  m.lamp(x,9.8,110,1750,10,0xfff0d9);
+}
 m.wall('lift tower',-21,121,5,-1,16.6,red,0,{},5);
-const media=m.wall('welcome',0,128,17,6.12,10.4,red,0,{storey:1,build:'drywall'});
+const media=m.wall('welcome',0,128,17,6.12,10.4,'paint#512936',0,{storey:1,build:'drywall'});
 raisedLetters(media);
 for(const x of [-7,0,7]){
   m.lamp(x,9.9,124,1550,9);m.lamp(x,9.9,134,1550,9);
@@ -397,6 +405,7 @@ for(const [z,name] of [[-5,'Electrical'],[14,'Restroom'],[32,'Restroom']]){
 }
 m.place('Breaker',65,.26,-7.9);
 northArcade(m,top);bleacherDetails(m);eastDeck(m,bank,top);
+returns(m);
 m.firstSet=m.panels.length;
 if(!process.argv.includes('--clean'))tournament(m);
 await m.save();

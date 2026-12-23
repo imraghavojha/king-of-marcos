@@ -48,6 +48,14 @@ for f,z in enumerate(Z):
                 p.text(x,y-.078,H-.85,'EXIT',.33,paper)
                 p.text(x,y+.078,H-.85,'UP',.33,paper,pi)
         g.slope(f,(0,-17),(0,17),z,H,7.6,worn,False,False,support=next(q for q in g.parts if q.attrs["storey"]==f and q.name.startswith("Pier.") and q.center[:2]==(-4.31,-15)))
+        p=g.nearest(f,0,-22)
+        for x in (-3.2,3.2):
+            p.box(x,-21,H-.46,.028,.03,.27,iron)
+        p.box(0,-21,H-.986,6.71,.153,.564,maroon)
+        p.text(0,-21.082,H-.863,'UP   '+str(f+2),.28,paper)
+        for x in (-2.46,2.46):
+            p.box(x,-21.084,H-.72,.052,.041,.327,paper)
+            for side in [-1,1]:p.face(paper,(x,-21.113,H-.49),(x+side*.164,-21.113,H-.68),(x,-21.113,H-.645))
         g.spot('Ramp foot',0,-19,z)
         g.spot('Ramp crest',0,19,H)
         g.route('Vehicle ramp',(0,-19,z),(0,-17,z),(0,17,H),(0,19,H))
@@ -83,6 +91,13 @@ for f,z in enumerate(Z):
             p=g.nearest(f,x,y)
             p.box(x,y,z+.015,.23,2.81,.01,paper)
             for k in (-1,1):p.box(x+.36*k,y+.96,z+.015,.23,1.22,.01,paper,k*.69)
+    for x in [-9.6,9.6]:
+        for v in range(-32,37,4):
+            p=g.nearest(f,x,v)
+            p.box(x,v,z+.021,.138,1.86,.005,'paint#d6ac51')
+    for y in (-31,28):
+        p=g.nearest(f,0,y)
+        p.box(0,y,z+.021,6.4,.22,.005,paper)
     g.spot('Overlook',16,-16,z)
     g.route('Deck walk',(9,-26,z),(9,14,z),(9,26,z))
     g.far.box(-1,0,z-.41,37.5,88,1.2,cement)

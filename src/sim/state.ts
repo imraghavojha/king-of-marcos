@@ -33,7 +33,8 @@ export function emptySoldiers(capacity: number) {
     flags: new Uint8Array(capacity),
     shield: new Uint8Array(capacity),
     engine: new Uint8Array(capacity),
-    pose:new Uint8Array(capacity),water:new Uint8Array(capacity),
+    pose: new Uint8Array(capacity),
+    water: new Uint8Array(capacity),
   } satisfies SoldierView;
 }
 export function army(capacity: number) {
@@ -41,7 +42,10 @@ export function army(capacity: number) {
     u = () => new Uint16Array(capacity);
   return {
     view: emptySoldiers(capacity),
-    boss:new Uint8Array(capacity),diver:new Uint8Array(capacity),air:u(),deck:u(),
+    boss: new Uint8Array(capacity),
+    diver: new Uint8Array(capacity),
+    air: u(),
+    deck: u(),
     hp: f(),
     max: f(),
     vx: f(),
@@ -57,11 +61,24 @@ export function army(capacity: number) {
     passive: u(),
     panic: u(),
     target: new Float64Array(capacity),
+    preference: new Uint8Array(capacity),
+    orders: u(),
+    turnX: f(),
+    turnZ: f(),
     aimX: f(),
     aimY: f(),
     aimZ: f(),
     climb: u(),
     jam: u(),
+    anchorX: f(),
+    anchorY: f(),
+    anchorZ: f(),
+    wayX: f(),
+    wayZ: f(),
+    progress: new Uint32Array(capacity),
+    attempt: u(),
+    detour: u(),
+    sentry: u(),
     rage: u(),
     special: u(),
     ally: new Int16Array(capacity).fill(-1),
@@ -71,7 +88,10 @@ export function army(capacity: number) {
     coverX: f(),
     coverZ: f(),
     coverUntil: new Uint32Array(capacity),
-    drag:u(),dragTime:u(),dragSide:f(),pile:u(),
+    drag: u(),
+    dragTime: u(),
+    dragSide: f(),
+    pile: u(),
     deployed: new Uint8Array(capacity),
     groups: [''],
   };
@@ -82,6 +102,8 @@ export type Part = Extract<SimEvent, { type: 'soldierHit' }>['part'];
 export type Blast = Extract<SimEvent, { type: 'explosion' }>['kind'];
 export type Missile = Extract<SimEvent, { type: 'projectile' }>['kind'];
 export interface Projectile {
+  owner?: number;
+  id?: number;
   kind: Missile;
   blast?: Blast;
   position: Vec3;
@@ -111,12 +133,15 @@ export interface Inventory {
   self: boolean;
   grenades: number;
   netSafe: number;
-  meleeTick:number;
-  fireTick:number;
-  hits:[number,number];
+  meleeTick: number;
+  fireTick: number;
+  hits: [number, number];
 }
 export interface Car extends VehicleState {
-  slip?:number;
+  route?: Vec3[];
+  waypoint?: number;
+  cruise?: number;
+  slip?: number;
   tag?: string;
   yaw: number;
   speed: number;
@@ -131,10 +156,10 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     kit: [] as Inventory[],
     vehicles: [] as Car[],
     missiles: [] as Projectile[],
-    people:[] as NonNullable<Snapshot['people']>,
-    ladders:[] as number[],
-    tanks:[] as NonNullable<Snapshot['tanks']>,
-    flood:undefined as Snapshot['flood'],
+    people: [] as NonNullable<Snapshot['people']>,
+    ladders: [] as number[],
+    tanks: [] as NonNullable<Snapshot['tanks']>,
+    flood: undefined as Snapshot['flood'],
     serial: 0,
     duel: null as NonNullable<Snapshot['duel']> | null,
     duelUntil: 0,

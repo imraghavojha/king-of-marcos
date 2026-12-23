@@ -1,0 +1,15 @@
+{
+ "key": "health",
+ "group": "central",
+ "slug": "landmark-health",
+ "panels": 63,
+ "triangles": {
+  "near": 8482,
+  "glass": 8,
+  "inside": 0,
+  "far": 46
+ },
+ "raw": 652104,
+ "gzip": 143317,
+ "notes": []
+}

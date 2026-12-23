@@ -1,7 +1,7 @@
 """Encode everything to Opus and pack it. Output in assets/built/audio:
   sounds.json   what exists: banks, offsets, loop points, gains, subtitles, music structure
   sfx.bin, voice.bin   Ogg Opus files back to back, same for every tier
-  full/<cue>.bin   four stems per section (Medium and High), low/<cue>.bin   two merged stems (Low)
+  medium-high/<cue>.bin   four stems per section, low/<cue>.bin   two merged stems. The folder names tell the packer which tier gets them.
 Run: python pack.py [sfx] [voice] [music] ; no argument does all. Encoded files are cached by content."""
 import os, sys, json, glob, hashlib, subprocess, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +49,7 @@ def music():
         secs = [json.load(open(f'{M}/{cue}/{i}.json')) for i in range(n) if os.path.exists(f'{M}/{cue}/{i}.json')]
         if not secs: print('missing cue', cue); continue
         # one gain for the whole cue, so sections keep their dynamics; measured with every stem open
-        g = target - 10 * np.log10(np.mean([10 ** (s['lufs'] / 10) for s in secs])) + 12.04; full = Bin(f'full/{cue}.bin'); low_ = Bin(f'low/{cue}.bin'); L = []
+        g = target - 10 * np.log10(np.mean([10 ** (s['lufs'] / 10) for s in secs])) + 12.04; full = Bin(f'medium-high/{cue}.bin'); low_ = Bin(f'low/{cue}.bin'); L = []
         for s in secs:
             st_ = {k: load(f"{M}/{cue}/{s['i']}.{k}.wav") for k in s['stems']}; st_ = {k: v * db(g) for k, v in st_.items()}
             pk = max(np.abs(v).max() for v in st_.values())

@@ -1,0 +1,15 @@
+{
+ "key": "joannWing",
+ "group": "central",
+ "slug": "landmark-joann-wing",
+ "panels": 13,
+ "triangles": {
+  "near": 1984,
+  "glass": 4,
+  "inside": 0,
+  "far": 10
+ },
+ "raw": 137036,
+ "gzip": 30171,
+ "notes": []
+}

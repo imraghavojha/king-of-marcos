@@ -122,4 +122,4 @@ if __name__ == '__main__':
         try: car = Car(n, C[n], specs.get(n)).build()
         except Exception:
             import traceback; print('FAILED', n); traceback.print_exc(); continue
-        car.bake(rays=6 if fast else 28); car.write(f'{root}/assets/built/vehicles/raw')
+        car.bake(rays=6 if fast else 28); car.write(f'{root}/data/raw/vehicles/mesh')

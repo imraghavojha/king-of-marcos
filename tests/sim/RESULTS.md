@@ -23,3 +23,47 @@ Each row below used 24 seven-second trials with no response and another 24 with 
 | Looter | 19.17 | 13 | 24 stolen guns recovered by hitting the carrier |
 
 The highest remaining damage after a counter came from the falconer and his crossbowman. The looter did the least direct damage among the armed attackers. Its important consequence is the inaccessible weapon slot until the gun is recovered. No response script went down in the seven-second samples. Longer co-op play and actual level sightlines still need human playtesting.
+
+## Third pass
+
+With the 2,511-panel Alkek tile, four moving players and 96 soldiers, the 360-tick probe measured 25.53 ms to prepare the game from decoded tiles and 1.89 ms for its first tick. The other ticks measured 1.21 ms median, 3.78 ms p95 and 7.02 ms maximum. All 52 sampled ascents and descents succeeded across Alkek, J.C. Kellam, LBJ, its garage, Strahan and the stadium. These checks sample selected flights within each building. Arba Building 2 was not yet available for the third pass.
+
+The final 3,000-soldier mixed run measured 0.85 ms median, 2.53 ms p95 and 6.14 ms maximum. The separate terrain stress run measured 1.55 ms median, 10.85 ms p95 and 17.88 ms maximum with 14 of 500 ticks over 12 ms. No soldier in the 800-actor wall sweep was left behind. Timings vary on the shared machine.
+
+A 20-seed weapon sweep used a pistol only to ignite propane. Careful solo players averaged 9.6 kills against the levy mix but never cleared all 12 using just the three tanks. With the knife they averaged 8.75 kills and cleared 40% of those trials. Closing on armored groups with only a blade still cost every careful player a down.
+
+The browser probe used mission 1 with the renderer, terrain, buildings and debug bodies. The Low median was 3.98 ms main and 5.88 ms GPU. The High median was 5.67 ms main and 9.62 ms GPU. The Low GPU figure exceeded its 5 ms budget. These results exclude finished character and combat modules.
+
+## Fourth pass · compiled finale
+
+The input-only campaign pilot ran seed 1 against the compiled terrain, buildings and three timber walls. The novice group finished 14 in 8:35 and 15 in 9:56. It had two downs in each and no resets. The last regular runs on the updated build finished in 9:55 and 10:17. The tests end when the objective graph succeeds. Some players can still be on a lower floor when a teammate completes the roof crossing.
+
+| Regular four-player run | Peak roster | Peak fully active | Seconds per input decision | Standing still | Longest combat gap | Rear hits with no matched cue / all hits |
+|---|---:|---:|---:|---:|---:|---:|
+| Office Hours | 1,781 | 27 | 11.44 | 2.3% | 202.1 s | 0 / 14 |
+| First Day of Class | 2,133 | 26 | 7.96 | 18.9% | 201.8 s | 0 / 14 |
+
+The two novice runs averaged 10.89 and 8.16 seconds between decisions. One of 25 damage events hit from behind with no matching cue. No observed player exhausted all firearms. No six-second obstruction samples were recorded in either finale run at either skill.
+
+A decision is a weapon change or a rising edge on fire, aim, jump, use, reload, melee, throw or dive, debounced per player for 24 ticks. The interval divides player-seconds by those actions. At one-second samples a living player who moved at most 20 cm counts as standing still. Dry measures the equipped weapon and empty checks all firearms. A cue is a ranged warning or a wind-up in the player's forward half-plane within 1.5 m of the eventual damage source in the previous three seconds. These are measurable proxies for choices and advance notice. They do not prove that someone noticed the warning.
+
+The minute flags in rhythm.ts use 1 for threat, 2 for an input choice, 4 for a kill or new objective and 8 for a staged signal. Five of nine full regular Office Hours minutes and five of ten full First Day minutes recorded all four flags. The white sheet, truce and class sections intentionally keep their authored pacing. No filler spawns were added. The separate minute.ts lot probe recorded 20 wind-ups, 27 target, reload or weapon changes, 29 kills, seven distinct encounters and one hit from the front. It spent 32.7 seconds stationary and 4.6 seconds with its equipped firearm dry.
+
+### Timing
+
+The separate replay process timed every input submission and tick after initial level creation. The two final regular recordings took 17,847 and 18,510 ticks. Office Hours measured 0.048 ms median, 0.124 ms p95 and 5.526 ms maximum. First Day measured 0.087 ms median, 0.228 ms p95 and 6.404 ms maximum. The original pilot runs peaked at 5.228 and 6.794 ms, respectively. Neither exceeded 15 ms in that measurement. These roster sizes include the scripted spectators. Long spikes did occur in other shared-machine measurements, including a 117 ms pause in a replay in the pilot process. The 15 ms bound is not guaranteed under load.
+
+### Repeat
+
+Run from the repository root. The optional RECORD flag saves a local binary input trace under tests/sim for the separate timing replay. Recreate traces on the same build as the replay. The recordings are ignored by git.
+
+```sh
+RECORD=1 tools/heavy.sh node --experimental-strip-types tests/sim/rhythm.ts 14,15 4 1 1
+tools/heavy.sh node --experimental-strip-types tests/sim/replay.ts 14,15 4 1
+tools/heavy.sh node --experimental-strip-types tests/sim/rhythm.ts 14,15 4 0 1
+tools/heavy.sh node --experimental-strip-types tests/sim/rhythm.ts 11,12,13,14,15 1 1 1
+node --experimental-strip-types tests/sim/old-main.ts
+node --experimental-strip-types tests/sim/minute.ts
+```
+
+The compiled stair retest included the newly available Arba Building 2. Soldiers completed 64 of 64 sampled traversals across seven venues, including both directions on all six paired runs at Arba. Its 48-soldier four-player sample measured a 2.46 ms p95 and 9.43 ms maximum. Alkek's 96-soldier sample measured a 3.38 ms p95 and 9.32 ms maximum. This is a selection of routes, not an exhaustive reachability proof.

@@ -1,0 +1,383 @@
+import { BONES, FRAME_WORDS, STORED } from './data.ts';
+
+/** Words per pose command. See `pose` below for the layout. */
+export const COMMAND_WORDS = 36;
+// The 40-joint chain has high register pressure. Small groups let a nearby crowd occupy more cores.
+export const POSE_GROUP = 8;
+export const BONE_WORDS = BONES * 12;
+
+const common = /* wgsl */ `
+const BONES = ${BONES}u;
+fn qmul(a: vec4f, b: vec4f) -> vec4f { return vec4f(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+fn qrot(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+fn qinv(q: vec4f) -> vec4f { return vec4f(-q.xyz, q.w); }
+fn qmix(a: vec4f, b: vec4f, t: f32) -> vec4f { return normalize(mix(a, select(b, -b, dot(a, b) < 0.0), t)); }
+fn turn(axis: vec3f, angle: f32) -> vec4f { return vec4f(axis * sin(angle * 0.5), cos(angle * 0.5)); }
+fn between(a: vec3f, b: vec3f) -> vec4f { let d = dot(a, b); if (d < -0.9999) { return vec4f(0.0, 1.0, 0.0, 0.0); } return normalize(vec4f(cross(a, b), 1.0 + d)); }
+`;
+
+/**
+ * Works out every bone of every moving soldier: blends clips, lays the arm pose over the legs, leans, looks, flinches,
+ * plants feet on the slope and swings cloth. Bones are 3 rows of a 3x4 matrix, already multiplied by the inverse rest pose.
+ */
+export const poseShader = /* wgsl */ `${common}
+struct Frame { dt: f32, time: f32, count: u32, now: u32, wind: vec4f, camera: vec4f };
+@group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var<storage, read> frames: array<u32>;
+@group(0) @binding(2) var<storage, read> commands: array<u32>;
+@group(0) @binding(3) var<storage, read> rest: array<vec4f>;
+@group(0) @binding(4) var<storage, read_write> bones: array<vec4f>;
+@group(0) @binding(5) var<storage, read_write> cloth: array<vec4f>;
+@group(0) @binding(6) var<storage, read_write> appearance: array<u32>;
+
+const STORED = array<u32, 30>(${STORED.map((b) => `${b}u`).join(', ')});
+var<private> L: array<vec4f, ${BONES}>;
+var<private> G: array<vec4f, ${BONES}>;
+var<private> P: array<vec3f, ${BONES}>;
+var<private> skeleton: u32;
+
+fn restAt(b: u32) -> vec3f { return rest[skeleton * BONES + b].xyz; }
+fn parentOf(b: u32) -> i32 { return i32(rest[skeleton * BONES + b].w); }
+fn sampleQ(at: u32, k: u32) -> vec4f { let o = at * ${FRAME_WORDS}u + k * 2u; return vec4f(unpack2x16snorm(frames[o]), unpack2x16snorm(frames[o + 1u])); }
+fn sampleP(at: u32) -> vec3f { let o = at * ${FRAME_WORDS}u + 60u; return vec3f(bitcast<f32>(frames[o]), bitcast<f32>(frames[o + 1u]), bitcast<f32>(frames[o + 2u])); }
+fn half2(w: u32) -> vec2f { return unpack2x16float(w); }
+
+/** Bends a leg so the ankle lands on goal, keeping the knee where it was pointing. */
+fn plant(hip: u32, goal: vec3f) {
+  let a = P[hip]; let k = P[hip + 1u]; let f = P[hip + 2u]; let l1 = distance(a, k); let l2 = distance(k, f);
+  let d = goal - a; let len = clamp(length(d), abs(l1 - l2) + 0.01, (l1 + l2) * 0.998); let x = normalize(d); let old = k - a;
+  var pole = old - x * dot(old, x); let ahead = qrot(G[hip + 2u], vec3f(0.0, 0.0, -1.0)); pole = pole + (ahead - x * dot(ahead, x)) * 0.02; pole = normalize(pole);
+  let along = (l1 * l1 + len * len - l2 * l2) / (2.0 * len); let knee = a + x * along + pole * sqrt(max(l1 * l1 - along * along, 0.0)); let foot = a + x * len;
+  G[hip] = qmul(between(normalize(k - a), normalize(knee - a)), G[hip]); G[hip + 1u] = qmul(between(normalize(f - k), normalize(foot - knee)), G[hip + 1u]); P[hip + 1u] = knee; P[hip + 2u] = foot;
+}
+
+// The prop axes come from rig.py. The weapon is modelled along the first knuckle line.
+const shaftR = vec3f(-0.38009, 0.44920, -0.80855);
+const shaftL = vec3f( 0.38009, 0.44920, -0.80855);
+
+fn swingArm(upper:u32, wrist:vec3f, handRotation:vec4f) {
+  let fore=upper+1u; let hand=upper+2u;
+  let a=P[upper]; let b=P[fore]; let c=P[hand];
+  let l1=distance(a,b); let l2=distance(b,c);
+  let axis=normalize(wrist-a);
+  let len=clamp(distance(wrist,a),0.04,(l1+l2)*0.997);
+  let along=(l1*l1-l2*l2+len*len)/(2.0*len);
+  let hint=b-a+vec3f(select(0.068,-0.068,upper==7u),-0.045,0.035);
+  let elbow=a+axis*along+normalize(hint-axis*dot(axis,hint))*sqrt(max(0.0,l1*l1-along*along));
+  let end=a+axis*len;
+  G[upper]=qmul(between(normalize(b-a),normalize(elbow-a)),G[upper]);
+  G[fore]=qmul(between(normalize(c-b),normalize(end-elbow)),G[fore]);
+  let delta=qmul(handRotation,qinv(G[hand]));
+  P[fore]=elbow; P[hand]=end; G[hand]=handRotation;
+  for(var i=hand+1u;i<=hand+3u;i++){
+    P[i]=end+qrot(delta,P[i]-c); G[i]=qmul(delta,G[i]);
+  }
+}
+
+fn attackGrip(style:u32, drive:f32, seed:f32, preload:f32, spread:f32) {
+  let pole=style==2u;
+  let great=style==3u;
+  let shieldSpear=style==4u;
+  let mid=(P[7]+P[14])*0.5;
+  let bob=sin(frame.time*8.4+seed*32.0)*0.03;
+  let lift=0.18+0.39*seed;
+  var aim=vec3f(0.24-seed*0.25,0.94,-0.38+seed*0.71);
+  var anchor=vec3f(0.315+seed*0.10,lift-0.23+bob,-0.21);
+  if(pole) {
+    aim=vec3f(-0.57,seed*0.73+0.39,-0.78);
+    anchor=vec3f(0.18,-0.19+bob,0.079);
+  } else if(great){
+    aim=vec3f(-0.05,0.9,-0.43); anchor=vec3f(0.065,0.05+bob,-0.32);
+  } else if(shieldSpear){
+    aim=vec3f(-0.11,0.05+seed*.18,-1.0); anchor=vec3f(0.27,-0.09+bob,-0.095);
+  }
+  // A high wind-up withdraws the elbow and rolls the blade back before the strike.
+  let direction=qrot(G[30],shaftR);
+  let desired=normalize(mix(mix(direction,normalize(aim),drive),normalize(vec3f(.1,1.,.46)),preload));
+  let delta=between(direction,desired);
+  let grip=mix(mix(P[30],mid+anchor,drive),mid+vec3f(.32,.28,.08),preload);
+  let hand=qmul(delta,G[16]);
+  let offset=qrot(hand,restAt(30u)-restAt(16u));
+  swingArm(14u,grip-offset,hand);
+  P[30]=P[16]+offset; G[30]=qmul(delta,G[30]);
+  if(pole || great){
+    // Slide the supporting palm along the haft when the reach would hyperextend the elbow.
+    let palm=qmul(between(qrot(G[9],shaftL),desired),G[9]);
+    let offsetL=qrot(palm,(restAt(10u)-restAt(9u))*0.65);
+    let base=P[30]-offsetL-P[7]+qrot(G[3],vec3f(spread,0.,0.));
+    let projection=dot(base,desired);
+    let range=sqrt(max(0.,0.507*0.507-dot(base,base)+projection*projection));
+    let slide=clamp(select(0.49,-0.125,great),-projection-range,-projection+range);
+    swingArm(7u,P[7]+base+desired*slide,palm);
+  }
+}
+
+@compute @workgroup_size(${POSE_GROUP})
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= frame.count) { return; }
+  let c = id.x * ${COMMAND_WORDS}u;
+  let place = vec3f(bitcast<f32>(commands[c]), bitcast<f32>(commands[c + 1u]), bitcast<f32>(commands[c + 2u])); let yaw = bitcast<f32>(commands[c + 3u]);
+  let fa = commands[c + 4u]; let fb = commands[c + 5u]; let ua = commands[c + 6u]; let ub = commands[c + 7u];
+  let t0 = unpack2x16unorm(commands[c + 8u]); let t1 = unpack2x16unorm(commands[c + 9u]); let w0 = unpack2x16unorm(commands[c + 10u]); let bend = half2(commands[c + 11u]);
+  let look = half2(commands[c + 12u]); let lean = half2(commands[c + 13u]); let flinch = vec3f(half2(commands[c + 14u]), half2(commands[c + 15u]).x); let twist = half2(commands[c + 15u]).y;
+  let slope = half2(commands[c + 16u]); let slotFlags = commands[c + 17u]; let slot = slotFlags & 0x1fffu; let fresh = (slotFlags & 0x2000u) != 0u; let near = (slotFlags & 0x4000u) != 0u; let grounded = (slotFlags & 0x8000u) != 0u; skeleton = (slotFlags >> 16u) & 3u;
+  let size = half2(commands[c + 18u]); let speed = half2(commands[c + 19u]); let gaze = half2(commands[c + 20u]);
+
+  appearance[slot*64u+60u] = commands[c+24u];
+  appearance[slot*64u+45u] = commands[c+25u];
+  appearance[slot*64u+46u] = commands[c+26u];
+  // Blend the clips. w0.x is body B over A, w0.y arms over body, bend.x arms B over arms A.
+  for (var k = 0u; k < 30u; k++) {
+    let b = STORED[k];
+    var q = qmix(sampleQ(fa & 0xffffu, k), sampleQ(fa >> 16u, k), t0.x);
+    if (w0.x > 0.0) { q = qmix(q, qmix(sampleQ(fb & 0xffffu, k), sampleQ(fb >> 16u, k), t0.y), w0.x); }
+    if (w0.y > 0.0 && ((b >= 6u && b <= 19u) || b >= 30u)) {
+      var u = qmix(sampleQ(ua & 0xffffu, k), sampleQ(ua >> 16u, k), t1.x);
+      if (bend.x > 0.0) { u = qmix(u, qmix(sampleQ(ub & 0xffffu, k), sampleQ(ub >> 16u, k), t1.y), bend.x); }
+      q = qmix(q, u, w0.y);
+    }
+    L[b] = q;
+  }
+  var root = mix(sampleP(fa & 0xffffu), sampleP(fa >> 16u), t0.x);
+  if (w0.x > 0.0) { root = mix(root, mix(sampleP(fb & 0xffffu), sampleP(fb >> 16u), t0.y), w0.x); }
+  for (var b = 28u; b < BONES; b++) { if (b != 30u && b != 31u) { L[b] = vec4f(0.0, 0.0, 0.0, 1.0); } }
+
+  // Posture, lean, flinch and a turn of the hips against the shoulders when stepping sideways.
+  let X = vec3f(1.0, 0.0, 0.0); let Y = vec3f(0.0, 1.0, 0.0); let Z = vec3f(0.0, 0.0, 1.0);
+  if (skeleton == 0u) {
+    L[0] = qmul(turn(Y, twist), L[0]);
+    let push = qmul(turn(X, -lean.x + flinch.z), qmul(turn(Z, -lean.y - flinch.x), turn(Y, -twist * 0.8 + flinch.y)));
+    let third = normalize(mix(vec4f(0.0, 0.0, 0.0, 1.0), push, 0.34)); L[1] = qmul(third, L[1]); L[2] = qmul(third, L[2]); L[3] = qmul(third, L[3]);
+    let part = qmul(turn(Y, look.x * 0.5), turn(X, look.y * 0.5)); L[4] = qmul(L[4], part); L[5] = qmul(L[5], part);
+    L[28] = qmul(turn(Y, gaze.x), turn(X, gaze.y)); L[29] = L[28];
+  } else { L[4] = qmul(L[4], turn(Y, look.x * 0.5)); L[5] = qmul(L[5], turn(Y, look.x * 0.5)); }
+
+  let kick=half2(commands[c+29u]);let stumble=half2(commands[c+30u]);
+  L[5]=qmul(turn(X,kick.x),L[5]);
+  let struck=select(7u,14u,kick.y>0.);
+  L[struck]=qmul(turn(Z,kick.y),L[struck]);
+  if(skeleton!=0u && commands[c+32u]!=0u) {
+    // When a new mesh arrives before its clips, articulate its real joint chain.
+    for(var b=0u;b<BONES;b++){L[b]=vec4f(0.,0.,0.,1.);}
+    let dog=skeleton==2u;let phase=bitcast<f32>(commands[c+31u])*6.283;
+    let travel=speed.x*(1.-speed.y);
+    root=vec3f(0.,abs(sin(phase))*travel*select(.066,.035,dog)-speed.y*select(.99,.48,dog),0.);
+    L[0]=turn(Z,1.56*speed.y);L[3]=turn(X,-.08*travel*cos(phase*2.));L[5]=turn(Y,.11*sin(frame.time*2.+f32(slot)));
+    L[11]=turn(Z,.25*sin(phase+frame.time));L[12]=turn(X,-.6*travel);
+    for(var i=0u;i<4u;i++){
+      let front=i<2u;let leg=select(20u+4u*(i%2u),7u+7u*i,front);
+      let tick=phase+select(0.,3.14159,i%2u==1u)+select(2.9,0.,front);
+      let lift=max(0.,cos(tick))*travel;
+      L[leg]=turn(X,sin(tick)*.48*travel+.17*lift);
+      L[leg+1u]=turn(X,select(-.71,-.5,front)*lift);
+      L[leg+2u]=turn(X,select(.64,-.54,front)*lift);
+    }
+  }
+  let seat = commands[c+22u];
+  let beat=frame.time*(2.5+bend.y)+bend.y*41.0;
+  let passive=seat!=0u && seat!=7u && commands[c+23u]==0u;
+  if(passive) {
+    if(seat==2u) {
+      let spoon=smoothstep(-.6,.72,sin(beat));
+      L[14]=qmul(turn(X,.4*spoon),L[14]);L[15]=qmul(turn(X,1.1*spoon),L[15]);
+    }
+    if(seat==5u || seat==6u) {
+      L[4]=qmul(turn(Y,sin(beat*.42)*.46),L[4]);
+      L[5]=qmul(turn(X,.1*sin(beat)),L[5]);
+      if(seat==5u){L[15]=qmul(turn(X,.4+.32*sin(beat)),L[15]);}
+    }
+    if(seat==10u) {
+      root=vec3f(0.,-.782,0.);
+      L[0]=qmul(turn(Y,bend.y*.7-.35),turn(Z,select(-1.57,1.57,bend.y>.5)));
+      L[3]=turn(X,-.28);L[4]=turn(X,-.17);
+      L[20]=turn(X,.61);L[21]=turn(X,-.88);
+      L[24]=turn(X,.28);L[25]=turn(X,-.64);
+    }
+  }
+  if ((seat==1u || seat==2u || seat==6u) && passive) {
+    root = vec3f(0.0, -0.46, 0.0);
+    L[0]=turn(X,-.065-.065*sin(beat*.32));
+    for(var leg=20u;leg<=24u;leg+=4u) {
+      L[leg]=turn(X,1.52); L[leg+1u]=turn(X,-1.52); L[leg+2u]=turn(X,0.0);
+    }
+  }
+  G[0] = L[0]; P[0] = restAt(0u) + root;
+  for (var b = 1u; b < BONES; b++) { let p = u32(parentOf(b)); G[b] = qmul(G[p], L[b]); P[b] = P[p] + qrot(G[p], restAt(b) - restAt(p)); }
+
+  // Feet follow the ground instead of a flat floor: lower the hips to the lower foot, then solve each leg.
+  if (grounded && skeleton == 0u) {
+    let left=P[22];let right=P[26];
+    let dl=dot(slope,left.xz);let dr=dot(slope,right.xz);
+    let low=min(left.y,right.y);
+    let correction=clamp(.072-low,-.034,.06)*(1.-smoothstep(.105,.17,low));
+    let sink=min(min(dl,dr),0.)+correction-stumble.x;
+    for(var i=0u;i<BONES;i++){P[i].y+=sink;}
+    let normal=normalize(vec3f(-slope.x,1.,-slope.y));
+    for(var s=0u;s<2u;s++){
+      let foot=22u+4u*s;
+      let start=select(left,right,s==1u);
+      let contact=1.-smoothstep(.087,.157,start.y);
+      let elevation=select(dl,dr,s==1u);
+      let stepUp=select(0.,stumble.y*.19,(s==0u)==(bend.y>.5));
+      let height=mix(start.y+correction,.073,contact)+elevation+stepUp;
+      plant(foot-2u,vec3f(start.x,height,start.z));
+      let flat=between(qrot(G[foot],Y),normal);
+      G[foot]=qmul(qmix(vec4f(0.,0.,0.,1.),flat,contact),G[foot]);
+      G[foot+1u]=qmix(G[foot+1u],G[foot],contact);
+      P[foot+1u]=P[foot]+qrot(G[foot],restAt(foot+1u)-restAt(foot));
+    }
+  }
+  let gripMode=commands[c+27u];
+  if(gripMode!=0u) {
+    let effort=half2(commands[c+28u]);
+    attackGrip(gripMode,effort.x,bend.y,effort.y,(size.y-1.0)*.34);
+  }
+  // Offset the shield face from the hand and rolled sleeve.
+  if(skeleton==0u){P[31] += qrot(G[3],vec3f(0.0,0.0,-0.105));}
+  let planted = bitcast<f32>(commands[c+33u]);
+  if(planted>0.0) {
+    // kit_gear's pavise has a 28 cm strap drop and a 62 cm half-height.
+    P[31]=mix(P[31],vec3f(-.145,.905,-.615),planted);
+    G[31]=qmix(G[31],normalize(vec4f(-.069,.7213,-.5156,-.4573)),planted);
+  }
+  if(commands[c+34u]!=0u){
+    // Keep the bird upright when the handler turns his forearm.
+    let wrist=qmix(G[9],vec4f(0.,0.,0.,1.),.90);
+    swingArm(7u,vec3f(-.31,1.31,-.366),wrist);
+  }
+  // Into the world. Height scales everything, girth widens the trunk and limbs.
+  let face = turn(Y, yaw); let tall = size.x;
+  for (var b = 0u; b < BONES; b++) { P[b] = place + qrot(face, P[b] * tall); G[b] = qmul(face, G[b]); }
+
+  let drop = bitcast<f32>(commands[c+23u]);
+  if(passive && (seat==1u||seat==2u||seat==5u||seat==6u||seat==8u||seat==10u)){
+    // Put carried weapons at rest next to the seat. The audience keeps its hands free.
+    P[30]=place+qrot(face,vec3f(.35,.09,.08));G[30]=qmul(face,between(shaftR,Z));
+    P[31]=place+qrot(face,vec3f(-.36,.38,.1));G[31]=face;
+  }
+  if(drop>0.0) {
+    for(var b=30u;b<=31u;b++) {
+      let side=select(1.0,-1.0,b==31u);
+      P[b]=mix(P[b],place+qrot(face,vec3f(side*0.64,0.085,side*0.32)),drop*drop);
+      G[b]=qmix(G[b],qmul(face,select(between(shaftR,Z),between(normalize(vec3f(-.73,.68,.05)),Y),b==31u)),drop);
+    }
+  }
+  // Cloth bones are pendulums with weight and drag. Tips live in the world, so they lag behind on their own.
+  if (skeleton == 0u) {
+    for (var i = 0u; i < 8u; i++) {
+      let b = 32u + i; let p = u32(parentOf(b)); let o = (slot * 8u + i) * 2u; let down = select(0.36, 0.42, i < 4u) * tall; let anchor = P[p] + qrot(G[p], restAt(b) - restAt(p)) * tall; P[b] = anchor;
+      var hang = vec3f(0.0, -1.0, 0.0); if (i >= 4u && i < 7u) { hang = normalize(vec3f(0.0, -1.0, 0.16)); } if (i == 7u) { hang = vec3f(0.0, -1.0, 0.0); }
+      var home = anchor + qrot(G[p], hang) * down;
+      if(i<4u && drop==0.) {
+        let forward=qrot(face,-Z);let side=qrot(face,X);
+        let kl=dot(P[21]-P[20],forward);
+        let kr=dot(P[25]-P[24],forward);
+        let bendL=select(kr,kl,i==2u);
+        let swing=select(select(min(kl,kr),max(kl,kr),i==0u),bendL,i>=2u);
+        let gait=bitcast<f32>(commands[c+31u])*6.283;
+        let flutter=sin(gait*2.+f32(i)*2.1+beat*.33)*.033;
+        let flare=select(-1.,1.,i==3u)*(.04+.17*abs(swing));
+        home+=forward*(swing*.92+flutter)+side*select(.013*sin(beat+f32(i)),flare,i>=2u);
+      } var tip = cloth[o].xyz; var last = cloth[o + 1u].xyz;
+      if (fresh || !near || distance(tip, anchor) > 2.0) { tip = home; last = home; }
+      let step = min(frame.dt, 0.033); let gust = frame.wind.xyz * (0.55 + 0.45 * sin(frame.time * 2.3 + place.x * 0.7 + place.z * 0.9 + f32(i)));
+      var next = tip + (tip - last) * 0.93 + (vec3f(0.0, -9.8, 0.0) + (home - tip) * select(26.0, 60.0, i < 4u || i == 7u) + gust * select(1.6, 0.25, i < 4u || i == 7u)) * step * step;
+      if (i<4u && drop==0.) {
+        // Limit cloth lag in a sprint. The front hem clears the leading thigh.
+        let drift=next-home;
+        next=home+drift*min(1.,.125/max(.001,length(drift)));
+        if(i==0u) {
+          let forward=qrot(face,-Z);
+          let knee=max(dot(P[21]-anchor,forward),dot(P[25]-anchor,forward));
+          next+=forward*max(0.,knee+.09-dot(next-anchor,forward));
+        }
+      }
+      // Cloaks stay behind the back and the legs.
+      if (i >= 4u && i < 7u) { let back = qrot(face, Z); let legs = max(dot(P[21], back), dot(P[25], back)) + 0.1; let depth = dot(next, back); let floorAt = max(dot(anchor, back) - 0.02, select(-1e9, legs, i >= 5u)); if (depth < floorAt) { next += back * (floorAt - depth); } }
+      let d = normalize(next - anchor); next = anchor + d * down; cloth[o] = vec4f(next, 0.0); cloth[o + 1u] = vec4f(tip, 0.0);
+      let was = normalize(home - anchor); G[b] = qmul(between(was, d), G[p]);
+      if (i >= 4u && i < 6u) { P[b + 1u] = anchor + qrot(G[b], restAt(b + 1u) - restAt(b)) * tall; }
+    }
+  }
+
+  let base = (frame.now + slot * BONES) * 3u; let wide = size.y;
+  for (var b = 0u; b < BONES; b++) {
+    let q = G[b]; var x = qrot(q, X); var y = qrot(q, Y); var z = qrot(q, Z); var g = vec3f(tall);
+    if (skeleton == 0u) {
+      if (b <= 3u || (b >= 32u && b != 39u)) { g = vec3f(wide, 1.0, 1.0 + (wide - 1.0) * 1.35) * tall; }
+      else if (b == 4u) { g = vec3f(1.0 + (wide - 1.0) * 0.6, 1.0, 1.0 + (wide - 1.0) * 0.6) * tall; }
+      else if ((b >= 20u && b <= 21u) || (b >= 24u && b <= 25u)) { g = vec3f(1.0 + (wide - 1.0) * 0.8, 1.0, 1.0 + (wide - 1.0) * 0.8) * tall; }
+      else if ((b >= 7u && b <= 8u) || (b >= 14u && b <= 15u)) { g = vec3f(1.0 + (wide - 1.0) * 0.6) * tall; }
+      if (b >= 6u && b <= 19u) { let out = qrot(G[3], X) * ((wide - 1.0) * 0.17 * tall * select(1.0, -1.0, b <= 12u)); P[b] += out; } if (b == 30u) { P[b] += qrot(G[3], X) * ((wide - 1.0) * 0.17 * tall); } if (b == 31u) { P[b] -= qrot(G[3], X) * ((wide - 1.0) * 0.17 * tall); }
+    }
+    x *= g.x; y *= g.y; z *= g.z; let r = restAt(b); let t = P[b] - (x * r.x + y * r.y + z * r.z);
+    let a = vec4f(x.x, y.x, z.x, t.x); let h = vec4f(x.y, y.y, z.y, t.y); let j = vec4f(x.z, y.z, z.z, t.z);
+    let dest = base + b * 3u;
+    bones[dest] = a; bones[dest + 1u] = h; bones[dest + 2u] = j;
+    if (fresh || commands[c + 21u] != 0u) {
+      let other = (u32(frame.camera.w) + slot * BONES + b) * 3u;
+      bones[other] = a; bones[other + 1u] = h; bones[other + 2u] = j;
+    }
+  }
+}
+`;
+
+/** Arrows and other things fixed to a soldier's bone: parent matrix times a local one. */
+export const attachShader = /* wgsl */ `
+struct Frame { count: u32, now: u32, pad0: u32, pad1: u32 };
+@group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var<storage, read> items: array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> bones: array<vec4f>;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= frame.count) { return; }
+  let o = id.x * 4u; let link = vec4u(bitcast<vec4u>(items[o]));
+  let p = (frame.now + link.x * ${BONES}u + link.y) * 3u; let c = (frame.now + link.z * ${BONES}u + link.w) * 3u;
+  let a = mat3x4f(bones[p], bones[p + 1u], bones[p + 2u]);
+  for (var r = 0u; r < 3u; r++) { bones[c + r] = vec4f(dot(a[r].xyz, vec3f(items[o + 1u].x, items[o + 2u].x, items[o + 3u].x)), dot(a[r].xyz, vec3f(items[o + 1u].y, items[o + 2u].y, items[o + 3u].y)), dot(a[r].xyz, vec3f(items[o + 1u].z, items[o + 2u].z, items[o + 3u].z)), dot(a[r].xyz, vec3f(items[o + 1u].w, items[o + 2u].w, items[o + 3u].w)) + a[r].w); }
+}
+`;
+
+/**
+ * Writes the triangle list. Each entry is one soldier at one level of detail; every part he wears is copied into place with
+ * his slot and the part's place in his kit packed into the vertex number, so the whole army is a single draw.
+ */
+export const indexShader = /* wgsl */ `
+struct Batch { first: u32, count: u32, cards: u32, pad: u32 };
+@group(0) @binding(0) var<uniform> batch: Batch;
+@group(0) @binding(1) var<storage, read> entries: array<vec2u>;
+@group(0) @binding(2) var<storage, read> dress: array<u32>;
+@group(0) @binding(3) var<storage, read> parts: array<vec4u>;
+@group(0) @binding(4) var<storage, read> source: array<u32>;
+@group(0) @binding(5) var<storage, read_write> result: array<u32>;
+@group(0) @binding(6) var<storage, read> verts: array<u32>;
+fn indexAt(s: u32) -> u32 { return (source[s >> 1u] >> ((s & 1u) * 16u)) & 0xffffu; }
+fn side(base: u32, i: u32, mask: u32) -> u32 {
+  let joint = verts[(base + i) * 6u + 3u] & 255u;
+  return (mask >> min(joint,31u)) & 1u;
+}
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+  let at = group.x + group.y * 32768u; if (at >= batch.count) { return; }
+  let e = entries[batch.first + at]; let slot = e.x & 0xfffu; let level = (e.x >> 13u) & 3u; var to = e.y;
+  for (var k = 0u; k < 32u; k++) {
+    let word = dress[slot * 64u + k]; if (word == 0u) { break; }
+    if (((word >> 16u) & 1u) != select(batch.cards,0u,(e.x & 32768u)!=0u)) { continue; }
+    let list = parts[(word & 0xffffu) * 3u + 1u + (level >> 1u)]; let firstIndex = select(list.x, list.z, (level & 1u) == 1u); let n = select(list.y, list.w, (level & 1u) == 1u);
+    let tag = (e.x << 19u) | (k << 14u); let hidden = (word & 0x80000000u) != 0u;
+    let mask = dress[slot * 64u + 63u];
+    if (mask == 0u) {
+      for (var i = lane; i < n; i += 64u) { result[to + i] = select(tag | indexAt(firstIndex + i), tag, hidden); }
+    } else {
+      let base = parts[(word & 0xffffu) * 3u].x;
+      for (var i = lane * 3u; i < n; i += 192u) {
+        let a = indexAt(firstIndex+i); let b = indexAt(firstIndex+i+1u); let c = indexAt(firstIndex+i+2u);
+        let sum = side(base,a,mask) + side(base,b,mask) + side(base,c,mask);
+        let omit = hidden || (sum > 0u && sum < 3u);
+        result[to+i] = select(tag | a,tag,omit); result[to+i+1u] = select(tag | b,tag,omit); result[to+i+2u] = select(tag | c,tag,omit);
+      }
+    }
+    to += n;
+  }
+}
+`;

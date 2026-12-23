@@ -1,0 +1,354 @@
+import type { Beast } from './beasts.ts';
+import { Recoil } from './contact.ts';
+import type { ClientContext } from '../../core/context.ts';
+import type { SoldierView, Vec3 } from '../../../shared/types.ts';
+import { ANIMS } from '../../../shared/constants.ts';
+import { bits, half2, unorm2 } from './crowd.ts';
+import type { MotionData, Clip } from './data.ts';
+import type { Outfit } from './outfit.ts';
+
+export const death = ANIMS.indexOf('death');
+export const wrap = (a: number) => a - Math.floor(a + 0.5);
+export const angle = (a: number) => wrap(a / (2 * Math.PI)) * (2 * Math.PI);
+const clamp = (a: number, max: number) => Math.max(-max, Math.min(max, a));
+
+const choices = new WeakMap<MotionData, Map<string, Clip[]>>();
+
+/** The animation table depends on the kit, with a few per-man gait overrides. */
+function byStance(data: MotionData, stance: string) {
+  let cache = choices.get(data);
+  if (!cache) choices.set(data, (cache = new Map()));
+  let clips = cache.get(stance);
+  if (!clips) {
+    clips = ANIMS.map(
+      (a) =>
+        data.clips.find((c) => c.anim === a && c.cls === stance) ??
+        data.clips.find((c) => c.anim === a && !c.cls) ??
+        data.clips.find((c) => c.anim === a) ??
+        data.clip.get('idle_a')!
+    );
+    cache.set(stance, clips);
+  }
+  return clips.slice();
+}
+
+export interface SoldierPose {
+  id: number;
+  position: Vec3;
+  yaw: number;
+  phase: number;
+  anim: number;
+  head: Vec3;
+  chest: Vec3;
+  alive: boolean;
+}
+
+/** Stable across snapshot reorderings. The first render after culling seeds both motion buffers. */
+export class Man implements SoldierPose {
+  id: number;
+  unit: number;
+  seed: number;
+  position: Vec3 = [0, 0, 0];
+  head: Vec3 = [0, 0, 0];
+  chest: Vec3 = [0, 0, 0];
+  yaw = 0;
+  phase = 0;
+  anim = -1;
+  alive = true;
+  last: Vec3 = [0, 0, 0];
+  lastFall = 0;
+  beast?: Beast;
+  slot = -1;
+  seen = -1;
+  drawn = -1;
+  distance = 0;
+  level = 3;
+  next = -1;
+  travel = 0;
+  turn = 0;
+  speed = 0;
+  gaze = 0;
+  pitch = 0;
+  slopeX = 0;
+  slopeZ = 0;
+  recoil = new Recoil();
+  planted = 0;
+  staging = 0;
+  duck = 0;
+  freeze = 0;
+  trip = 0;
+  shiftX = 0;
+  shiftZ = 0;
+  pressX = 0;
+  pressZ = 0;
+  pass = 0;
+  squeeze = 0;
+  flinch = 0;
+  side = 0;
+  push = 0;
+  wounds = 0;
+  flags = 0;
+  shield = 15;
+  fade = 0;
+  previousLevel = 3;
+  transition = 1;
+  seatX = 0;
+  seatY = 0;
+  seatZ = 0;
+  saved?: Float32Array;
+  physics = false;
+  fall = '';
+  reaction = 'hit_front';
+  elapsed = 0;
+  frozen = false;
+  body: Clip;
+  old: Clip;
+  arms: Clip;
+  ready: Clip;
+  wall: Clip;
+  cycle = 0;
+  oldCycle = 0;
+  blend = 1;
+  guard = 0;
+  drive = 0;
+  clips: Clip[];
+  outfit: Outfit;
+  offset: number;
+
+  constructor(data: MotionData, outfit: Outfit, id: number, unit: number, seed: number) {
+    this.outfit = outfit;
+    this.id = id;
+    this.unit = unit;
+    this.seed = seed;
+    const k = Math.imul(seed ^ (id * 139), 2654435761) >>> 0;
+    this.offset = k / 4294967296;
+    const stance = outfit.stance,
+      look = outfit.look,
+      get = (name: string) => data.clip.get(name) ?? data.clip.get('idle_a')!;
+    this.clips = byStance(data, stance);
+    this.body = this.old = this.clips[0] = get(['idle_a', 'idle_b', 'idle_tired', 'idle_watch'][k % 4]);
+    this.clips[1] = get(look.limp ? 'walk_limp' : ['walk_a', 'walk_b', 'walk_c', 'walk_d', 'walk_e', 'march', 'march_b'][k % 7]);
+    this.clips[2] = get(['run_a', 'run_b', 'run_c', 'run_d', 'run_e'][k % 5]);
+    this.clips[15] = get(k % 2 ? 'flee_a' : 'flee_b');
+    this.fall = ['death_back', 'death_knees', 'death_side', 'death_spin', 'death_sit'][k % 5];
+    this.wall = get(stance === 'spear' ? 'wall_spear' : k % 2 ? 'wall_a' : 'wall_b');
+    this.arms = get('arms_' + stance + '_carry');
+    this.ready = get('arms_' + stance + '_ready');
+  }
+
+  sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
+    const p = this.position,
+      x = prev.x[j] + (v.x[i] - prev.x[j]) * t,
+      z = prev.z[j] + (v.z[i] - prev.z[j]) * t;
+    const y = prev.y[j] + (v.y[i] - prev.y[j]) * t,
+      yaw = prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
+    const dx = x - p[0],
+      dz = z - p[2],
+      d = Math.sqrt(dx * dx + dz * dz),
+      anim = v.anim[i];
+    this.travel = fresh || d > 2 ? 0 : anim === 16 ? Math.abs(y - p[1]) : d;
+    this.speed += (this.travel / Math.max(0.001, dt) - this.speed) * Math.min(1, dt * 10);
+    this.turn += ((fresh ? 0 : clamp((angle(yaw - this.yaw) * 0.04) / Math.max(dt, 0.001), 0.23)) - this.turn) * Math.min(1, dt * 9);
+    this.last[0] = fresh ? x : p[0];
+    this.last[1] = fresh ? y : p[1];
+    this.last[2] = fresh ? z : p[2];
+    this.lastFall = this.alive ? 0 : Math.min(1, this.elapsed * 1.25);
+    p[0] = x;
+    p[1] = y;
+    p[2] = z;
+    this.yaw = yaw;
+    this.phase = v.phase[i];
+    if (prev.anim[j] === anim) {
+      const delta = v.phase[i] - prev.phase[j];
+      this.phase = prev.phase[j] + (this.clips[anim]?.loop ? wrap(delta) : delta) * t;
+    }
+    this.alive = anim !== death;
+    if (this.alive) this.frozen = false;
+    this.elapsed = this.anim === anim ? this.elapsed + dt : fresh && !this.alive ? this.phase * 3 : 0;
+    this.anim = anim;
+    this.flags = v.flags[i];
+    const h = this.outfit.look.height * (this.alive ? (anim === 14 ? 0.68 : 1) : Math.max(0.11, 1 - this.elapsed));
+    if (!this.physics && !this.frozen) {
+      this.head[0] = this.chest[0] = x;
+      this.head[2] = this.chest[2] = z;
+      this.head[1] = y + 1.65 * h;
+      this.chest[1] = y + 1.29 * h;
+    }
+    this.recoil.advance(dt);
+    this.duck = Math.max(0, this.duck - dt);
+    this.freeze = Math.max(0, this.freeze - dt);
+    this.trip = Math.max(0, this.trip - dt);
+    this.flinch = Math.max(0, this.flinch - dt * 3.5);
+  }
+}
+
+function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
+  const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
+  const i = f | 0,
+    j = i + 1 < clip.count ? i + 1 : clip.loop ? 0 : i;
+  a[o] = (clip.start + i) | ((clip.start + j) << 16);
+  return f - i;
+}
+
+export function pose(
+  c: { data: MotionData; commands: Uint32Array },
+  m: Man,
+  o: number,
+  ctx: ClientContext,
+  dt: number,
+  time: number,
+  fresh: boolean,
+  near: boolean,
+  seat: number
+) {
+  const a = c.commands,
+    anim = m.anim,
+    l = m.outfit.look,
+    p = m.position;
+  const wall = anim === 4,
+    hurry = anim === 15 || seat === 7,
+    action = anim >= 5 && anim <= 10;
+  let clip = m.clips[anim] ?? m.clips[0];
+  if (!m.alive) clip = c.data.clip.get(m.fall)!;
+  else if (m.flags & 8 || l.mount) clip = m.clips[anim === 20 || m.speed > 3 ? 20 : 19];
+  else if (hurry) clip = m.clips[15];
+  else if (l.unit === 'hornblower' && anim === 22) clip = c.data.clip.get('horn_blow') ?? clip;
+  else if (l.unit === 'hookman' && anim === 7) clip = c.data.clip.get('pole_thrust') ?? clip;
+  else if (wall) clip = m.speed > 0.12 ? m.clips[1] : m.wall;
+  else if (anim === 11) clip = c.data.clip.get(m.reaction)!;
+  else if (seat === 1 || seat === 2 || seat === 5 || seat === 10) clip = m.clips[0];
+  else if (seat === 8) clip = m.clips[14];
+  else if (seat === 9 || seat === 6) clip = seat === 9 || m.offset > 0.68 ? m.clips[22] : m.clips[0];
+  else if (seat === 4) clip = m.clips[18];
+  else if (seat === 3) clip = m.clips[3];
+  if (clip !== m.body || fresh) {
+    m.old = fresh ? clip : m.body;
+    m.oldCycle = m.cycle;
+    m.blend = fresh ? 1 : 0;
+    m.body = clip;
+    m.cycle = clip.loop ? m.offset + m.phase : 0;
+  }
+  if (clip.stride) m.cycle += m.travel / (clip.stride * l.height);
+  else if (clip.loop) {
+    if (!m.freeze) m.cycle += dt / clip.seconds;
+  } else if (action) {
+    // Hold the apex briefly, then accelerate the swing into the simulation's contact tick.
+    const phase =
+      anim <= 7
+        ? m.phase < 0.44
+          ? m.phase * 1.37
+          : m.phase < 0.74
+            ? 0.603 + (m.phase - 0.44) * 0.28
+            : 0.687 + (m.phase - 0.74) * 1.204
+        : m.phase;
+    m.cycle = phase * (clip.hit ?? 1);
+  } else m.cycle = Math.min(1, m.elapsed / clip.seconds);
+  // Once the simulation releases a strike, let the outgoing weapon follow through.
+  if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
+  m.blend = Math.min(1, m.blend + dt * (action || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
+  const t = m.blend * m.blend * (3 - 2 * m.blend),
+    arm = wall ? m.wall : m.ready;
+  const arms = m.body.layer === 'body' ? 1 : 0,
+    was = m.old.layer === 'body' ? 1 : 0;
+  const stance = m.outfit.stance;
+  const style =
+    stance === 'pole' ? 2 : stance === 'great' ? 3 : stance === 'spear' ? 4 : stance === 'shield' || stance === 'onehand' ? 1 : 0;
+  const charge = style !== 0 && !seat && !hurry && (anim === 2 || (anim === 1 && m.speed > 1.3) || (wall && m.speed > 0.35));
+  const target = wall || anim === 3 || charge || (m.distance < 12 && !seat) ? 1 : 0;
+  m.guard = fresh ? target : m.guard + clamp(target - m.guard, dt * 5);
+  const drive = charge ? 1 : 0;
+  m.drive = fresh ? drive : m.drive + clamp(drive - m.drive, dt * (action ? 10 : 5));
+  const high = anim === 5 && m.phase < 0.94 ? Math.sin(Math.min(1, m.phase / 0.94) * Math.PI) : 0;
+  a[o + 27] = m.alive && !seat && !hurry && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
+  a[o + 28] = half2(m.drive, high * high * 0.86);
+  const fa = key(a, o + 4, m.body, m.cycle),
+    fb = key(a, o + 5, m.old, m.oldCycle);
+  const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
+    ub = key(a, o + 7, arm, m.offset + time / arm.seconds);
+  const cs = Math.cos(m.yaw),
+    sn = Math.sin(m.yaw);
+  if (near && m.alive) {
+    let yaw = 0,
+      pitch = 0,
+      best = 40 * 40;
+    const players = ctx.snapshot?.players;
+    if (players)
+      for (let i = 0; i < players.length; i++) {
+        const pl = players[i];
+        if (pl.stance === 'dead') continue;
+        const q = pl.position,
+          x = q[0] - p[0],
+          z = q[2] - p[2],
+          d = x * x + z * z;
+        if (d >= best) continue;
+        best = d;
+        yaw = angle(Math.atan2(-x, -z) - m.yaw);
+        pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
+      }
+    m.gaze += clamp(clamp(yaw, 0.85) - m.gaze, dt * 3);
+    m.pitch += clamp(clamp(pitch, 0.45) - m.pitch, dt * 2);
+    if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
+      const w = ctx.world,
+        x = p[0],
+        z = p[2];
+      const sx = clamp((w.groundHeight(x + 0.25, z) - w.groundHeight(x - 0.25, z)) * 2, 0.55);
+      const sz = clamp((w.groundHeight(x, z + 0.25) - w.groundHeight(x, z - 0.25)) * 2, 0.55);
+      m.slopeX = cs * sx - sn * sz;
+      m.slopeZ = sn * sx + cs * sz;
+    }
+  }
+  const trip = m.trip > 0.32 ? Math.sin((m.trip - 0.32) * 7.14) : 0;
+  const duck = Math.min(1, m.duck * 4) * (m.freeze ? 0.2 : 1);
+  const f = m.flinch,
+    gaze = near && m.alive ? m.gaze : 0,
+    pitch = near && m.alive ? m.pitch : 0;
+  a[o] = bits(p[0] + m.seatX);
+  a[o + 1] = bits(p[1] + m.seatY);
+  a[o + 2] = bits(p[2] + m.seatZ);
+  a[o + 3] = bits(m.yaw);
+  a[o + 8] = unorm2(fa, fb);
+  a[o + 9] = unorm2(ua, ub);
+  a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
+  a[o + 11] = half2(m.guard, m.offset);
+  a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
+  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31, m.turn) : 0;
+  a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
+  a[o + 15] = half2(m.push * f, 0);
+  a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
+  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + duck * 0.105), trip);
+  a[o + 31] = bits(m.cycle % 1);
+  const plant = l.shield === 'pavise' && m.speed < 0.3 && m.alive ? 1 : 0;
+  m.planted = fresh ? plant : m.planted + clamp(plant - m.planted, dt * 4);
+  a[o + 33] = bits(m.planted);
+  a[o + 34] = l.held === 'falcon' && m.alive ? 1 : 0;
+  a[o + 16] = half2(m.slopeX, m.slopeZ);
+  a[o + 17] =
+    m.slot |
+    (fresh ? 8192 : 0) |
+    (near ? 16384 : 0) |
+    (near && m.alive && anim !== 16 && anim !== 12 && anim !== 14 && m.seatY === 0 && (!seat || seat === 3 || seat === 7 || seat === 9)
+      ? 32768
+      : 0);
+  a[o + 22] = seat;
+  a[o + 23] = !m.alive ? bits(Math.min(1, m.elapsed * 1.8)) : 0;
+  a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
+  const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
+  a[o + 25] = near
+    ? Math.round((seat === 10 ? 1 : blink) * 255) |
+      ((hurry || anim === 14 ? 180 : 0) << 8) |
+      (Math.round(Math.min(m.speed * 31, 160)) << 16) |
+      (Math.round(f * 235) << 24)
+    : 0;
+  a[o + 26] = near
+    ? (action ? 227 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
+      (seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) << 8 : 0)
+    : 0;
+  a[o + 21] = 0;
+  if (!m.alive && m.cycle === 1 && m.blend === 1) {
+    m.frozen = true;
+    a[o + 21] = 1;
+  }
+  a[o + 18] = half2(l.height, l.girth);
+  a[o + 19] = 0;
+  a[o + 20] = half2(gaze * 0.2, pitch * 0.2);
+}

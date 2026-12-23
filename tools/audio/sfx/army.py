@@ -94,14 +94,14 @@ def warn():
     breath_in = F(394732, 120); wood = [ev(i, 1)[0] for i in range(406270, 406277)]; chain = [x[:int(.35 * SR)] for x in ev(431156, 10, 300, thr=.15, gap=.1)]; k = lambda d: np.arange(int(d * SR)) / SR
     # siphoneer: two strokes of a leaking bronze pump, then the roar
     def pump(i): y = np.zeros(int(1.7 * SR)); [add(y, lay((bp(noise(int(.34 * SR), i + j), 500, 4200, 1) * np.sin(np.pi * k(.34) / .34) ** .7, -7), (pitch(F(403353, 200, b=.5), -5 - j), -9), (thump(170, 90, .15, .03), 0, .30), (modal([410, 930, 1720], [.12, .08, .05], [1, .7, .4], .4, i), -9, .30)), t * SR) for j, t in enumerate((0, .55, 1.1))]; return y
-    save_('warn.siphoneer', [pump(i) for i in range(3)], -16, bank='army', win=.1)
+    pass
     roar = F(396890, 40); x = lay((roar[:int(6 * SR)], 0), (lp(noise(6 * SR, 3), 500, 1), -4)); save_('siphon.fire', [make_loop(x, 6)], -13, loop=True, bank='army', bal=(-13, -6, -4, -6, -11))
     # hornblower: a big chest filling, two seconds before the call. Cut him down before it ends
     br = F(434548, 180); inh = [pitch(x, p)[:int(1.7 * SR)] for x, p in ((breath_in[int(.45 * SR):int(2.0 * SR)], -3), (br[int(.95 * SR):int(1.65 * SR)], -5), (breath_in[int(.45 * SR):int(2.0 * SR)], -4.5))]
     save_('warn.hornblower', [lay((fade(x, .12, .06), 0), (F(145032, 200, b=.5), -20, .2)) for x in inh], -17, bank='army', win=.2, bal=(-50, -24, -6, -2.5, -8))
     # netter: weighted net whirling faster and faster overhead
     def whirl(i): d = 1.9; t = k(d); f = np.interp(t, [0, d], [1.9, 4.2 + .3 * i]); ph = np.cumsum(f) / SR; a = np.clip(np.sin(2 * np.pi * ph), 0, 1) ** 2.2; z = bp(noise(len(t), i), 260, 2600, 1) * a * np.interp(t, [0, .3, d], [.3, .7, 1]); z = z / np.abs(z).max(); [add(z, chain[int(q) % len(chain)] * .16, np.argmax(ph >= q + .25)) for q in range(int(ph[-1]))]; return fade(z, .02, .05)
-    save_('warn.netter', [whirl(i) for i in range(3)], -17, bank='army', win=.2); save_('net.land', [lay((nz(.35, .06, 250, 5000, i, .01), 0), (chain[i], -3, .02), (chain[i + 3], -6, .09), (thump(110, 60, .2, .04), -4)) for i in range(3)], -16, bank='army')
+    pass; save_('net.land', [lay((nz(.35, .06, 250, 5000, i, .01), 0), (chain[i], -3, .02), (chain[i + 3], -6, .09), (thump(110, 60, .2, .04), -4)) for i in range(3)], -16, bank='army')
     # falconer: the kite's cry, then wings
     cry = F(33194, 600); e = events(cry, .2, .3, maxd=2.2); e = sorted(e, key=len)[-3:] or [cry]; save_('warn.falconer', [x[:int(2.2 * SR)] / np.abs(x).max() for x in e] + [pitch(e[-1], 2)[:int(1.8 * SR)]], -16, bank='army', win=.2)
     save_('falcon.wing', [pitch(F(413738, 120), -4 + i)[:int(1.0 * SR)] for i in range(3)] , -22, bank='army'); save_('falcon.stoop', [pitch(F(164201, 80), i * 2) for i in range(2)], -17, bank='army')
@@ -109,11 +109,11 @@ def warn():
     def drag(i): d = 2.4; t = k(d); m = lp(np.abs(noise(len(t), i)), 9, 1); m /= m.max(); s = F((340606, 392055, 337399)[i % 3], 300, a=(.3, 12, .1)[i % 3], b=(2.2, 15, .7)[i % 3]); s = np.tile(s, int(np.ceil(len(t) / len(s))))[:len(t)]; z = s * 1.0 + bp(noise(len(t), i + 5), 1900, 6200, 1) * .06 * m ** 2 + modal([890, 1730, 2650, 3900], [.6, .5, .4, .3], [.02, .02, .02, .01], d, i) + bp(noise(len(t), i + 8), 820, 960, 1) * m * .35; return fade(z, .08, .25)
     save_('warn.hookman', [drag(i) for i in range(3)], -18, bank='army', win=.3, bal=(-34, -18, -7, -3, -6)); save_('hook.throw', [lay((F(422506, 100), 0), (chain[i], -3, .05), (chain[i + 1], -5, .18), (chain[i + 4], -8, .3)) for i in range(3)], -17, bank='army'); save_('hook.bite', [lay((K(f'sword/clash/seax-katana-{i + 1}'), 0), (thump(160, 70, .2, .03), -3), (chain[i], -5, .05)) for i in range(3)], -14, bank='army')
     # porter: you feel the steps before you see him
-    save_('warn.porter', [lay((thump(74, 33, .55, .11), 0), (nz(.2, .03, 120, 1500, i), -9), (F(400866, 80, a=.6 * i, b=.6 * i + .5), -15, .05), (steps('boot')[i], -8), (lp(F(400866, 60, a=.6 * i, b=.6 * i + .5), 400), -10, .1)) for i in range(4)], -14, bank='army', win=.1, bal=(-3, -5, -10, -14, -20))
+    pass
     save_('porter.throw', [lay((pitch(F(218895, 80, b=1.2), -4), -2), (pitch(F(422513, 50), -7), 0, .25), (F(400866, 80, b=.5), -10, .2)) for i in range(2)], -15, bank='army')
     # censer bearer: chain swing, small bell, hiss of coals, every 1.6 s
     def cens(i): y = np.zeros(int(3.2 * SR)); [add(y, lay((chain[(i + j) % 10], -8), (chain[(i + j + 3) % 10], -12, .16), (F(413160, 300, a=1.1 * j, b=1.1 * j + .7), -5, .05), (bp(noise(int(.8 * SR), i + j), 1800, 7000, 1) * np.sin(np.pi * k(.8) / .8) ** 2, -16), (pitch(N('VCSL/Idiophones/Struck Idiophones/Hand Bells, Nepalese/HB_3.wav')[:SR], 5), -15, .1)), t * SR, 1 if j else .8) for j, t in enumerate((0, 1.6))]; return y
-    save_('warn.censer', [cens(i) for i in range(3)], -19, bank='army', win=.2)
+    pass
     # pavise: a door-sized shield set down hard
     save_('warn.pavise', [lay((F(145032, 150, b=.6), -10), (wood[i], 0, .5), (thump(105, 48, .4, .07), 2, .5), (modal([140, 236, 370, 610], [.12, .09, .06, .03], [1, .8, .6, .3], .5, i), -3, .5), (nz(.3, .04, 200, 3000, i), -5, .5)) for i in range(3)], -13, bank='army', bal=(-7, -3.5, -6, -11, -16)); save_('pavise.fall', [lay((wood[i + 2], 0), (thump(88, 40, .5, .1), 2), (modal([112, 190, 300], [.2, .14, .1], [1, .8, .5], .6, i), 0), (wood[i + 1], -7, .17), (nz(.4, .07, 150, 2400, i), -4)) for i in range(2)], -12, bank='army')
     # climber: hook bites the parapet, rope creaks, feet on the wall

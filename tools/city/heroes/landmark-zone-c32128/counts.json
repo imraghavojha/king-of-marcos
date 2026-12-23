@@ -1,0 +1,15 @@
+{
+ "key": "zone-c32128",
+ "group": "river",
+ "slug": "landmark-zone-c32128",
+ "panels": 141,
+ "triangles": {
+  "near": 6350,
+  "glass": 0,
+  "inside": 0,
+  "far": 296
+ },
+ "raw": 475148,
+ "gzip": 106759,
+ "notes": []
+}

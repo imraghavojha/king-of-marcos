@@ -1,4 +1,4 @@
-import { loadMission } from '../../../content/missions/index.ts';
+import { missionFor, type Campaign } from '../../../content/missions/campaign.ts';
 import type { CityIndex, CompiledBuilding } from '../../shared/city.ts';
 import { INDEX_PATH, loadCityTile, tilePath } from '../../shared/city-load.ts';
 import { missionTiles } from '../../shared/mission-tiles.ts';
@@ -18,8 +18,8 @@ export interface Level {
 const optional = async <T>(what: string, load: Promise<T>): Promise<T | null> => load.catch((error) => { console.warn(`Playing without ${what}:`, error.message); return null; });
 
 /** Everything the simulation and the local prediction both need to agree on. */
-export async function loadLevel(id: string, assets: AssetStore): Promise<Level> {
-  const mission = await loadMission(id);
+export async function loadLevel(id: string, assets: AssetStore, campaign?: Campaign): Promise<Level> {
+  const mission = await missionFor(id, campaign);
   const [ground, index] = await Promise.all([
     optional('terrain', assets.buffer(GROUND_PATH)),
     optional('buildings', assets.json<CityIndex>(INDEX_PATH)),

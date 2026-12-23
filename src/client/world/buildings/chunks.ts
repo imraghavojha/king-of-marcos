@@ -4,7 +4,9 @@ import { layerOf, type Tint } from './mesh.ts';
 import { FAMILY, RAW, seeded } from './wounds.ts';
 
 /** Everything the page needs to break a panel. The worker sends it. */
-export interface PanelSpec { build: BuildId; kind: Panel['kind']; center: Panel['center']; half: Panel['half']; yaw: number; pitch: number; mass: number; outline: number[] | null; opening: Panel['opening']; outer: { layer: number; tint: Tint }; inner: { layer: number; tint: Tint } }
+export interface PanelSpec { build: BuildId; kind: Panel['kind']; center: Panel['center']; half: Panel['half']; yaw: number; pitch: number; mass: number; outline: number[] | null; opening: Panel['opening']; outer: { layer: number; tint: Tint }; inner: { layer: number; tint: Tint };
+  /** Top of the ground slab under it, or null outside the building. */
+  slab: number | null }
 
 export const SHAPES = ['block', 'rough', 'plate', 'shard'] as const;
 export type Shape = (typeof SHAPES)[number];

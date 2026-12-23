@@ -1,3 +1,4 @@
+import {venueEffects} from './effects.mjs';
 // Use from both the client and the host before the World and intact draw ranges are constructed.
 // Set panels are appended so persistent ids and every permanent support reference survive.
 export function selectSet(data,building,meshes,enabled){
@@ -11,10 +12,25 @@ export function selectSet(data,building,meshes,enabled){
 
 // Supply the renderer API so the same code works during isolated hero reviews.
 export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set=true,standing=()=>true,probes=[]}={}){
-  const lamps=data.lamps.map(({group,...opt})=>render.lights.add({...opt,candela:0,...(group==='fire'?{flicker:.4}:{})}));
+  const lamps=data.lamps.map(({group,...opt})=>render.lights.add({...opt,candela:0,...(group==='fire'?{flicker:.4}:group==='diffuser'?{direction:[0,-1,0],angle:1.52,softness:.46}:{})}));
   const lampsRoot=new THREE.Group();
+  const windows=data.windows??[],glass=new THREE.MeshStandardNodeMaterial({color:0x719db4,roughness:.085,metalness:.22,transparent:true,opacity:.21,side:THREE.DoubleSide,depthWrite:false});
+  const panes=new THREE.InstancedMesh(new THREE.PlaneGeometry(),glass,windows.length);
+  const transform=new THREE.Object3D(),shown=[];
+  panes.renderOrder=10;lampsRoot.add(panes);
+  function glazing(){
+    let changed=false;
+    windows.forEach(({position,yaw,w,h,panel},i)=>{
+      const live=standing(panel);
+      if(live===shown[i])return;
+      changed=true;shown[i]=live;
+      transform.position.fromArray(position);transform.rotation.y=yaw;
+      transform.scale.set(live?w:0,h,1);transform.updateMatrix();panes.setMatrixAt(i,transform.matrix);
+    });
+    if(changed)panes.instanceMatrix.needsUpdate=true;
+  }
   const banks=data.banks.map(({position,target,yaw})=>{
-    const lamp=render.lights.floodlight({position,target,angle:.64,candela:0});
+    const lamp=render.lights.floodlight({position,target,angle:.73,candela:0});
     const mat=new THREE.MeshStandardNodeMaterial({emissive:0xf2f6ff,emissiveIntensity:0,color:0xadb0b4});
     const lenses=new THREE.InstancedMesh(new THREE.PlaneGeometry(.56,.55),mat,40);
     for(let i=0;i<40;i++)lenses.setMatrixAt(i,new THREE.Matrix4().makeTranslation((i%10-4.5)*.76,(Math.floor(i/10)-1.5)*.75,0));
@@ -29,6 +45,20 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
     plane.position.fromArray(position);plane.rotation.y=yaw;lampsRoot.add(plane);return plane;
   });
   ctx.scene.add(lampsRoot);
+  const effects=ctx.camera?venueEffects(THREE,ctx,lampsRoot,data,set,standing,render):null;
+  const warmNames=['bank/westLow','bank/westHigh','bank/north','bank/south'];
+  const warming=new Set();
+  const daylight=()=>ctx.environment&&ctx.environment.hour>6.5&&ctx.environment.hour<18;
+  let sky;
+  function refreshProbes(){
+    sky=daylight();
+    for(const [name,bytes] of (powered?probes:off)){
+      // The stadium was baked on a moonless night. Do not project that sky
+      // onto sunlit balcony faces during daytime free exploration.
+      if(sky&&data.slug==='stadium')render.probes.remove(name);
+      else render.probes.add(name,bytes);
+    }
+  }
   function score(home,away,time,title='TEXAS STARE'){
     paint.fillStyle='#4b0e22';paint.fillRect(0,0,1024,576);
     paint.fillStyle='#eacf91';paint.fillRect(0,0,1024,12);paint.fillRect(0,564,1024,12);
@@ -49,9 +79,16 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
   function power(on){
     powered=on;
     lamps.forEach((l,i)=>{const p=data.lamps[i];l.set({candela:(p.group==='fire'?set:on)?p.candela:0})});
-    for(const [name,bytes] of (on?probes:off))render.probes.add(name,bytes);
+    refreshProbes();
   }
   function update(dt){
+    glazing();if(sky!==daylight())refreshProbes();
+    if(powered&&ctx.camera)lamps.forEach((lamp,i)=>{
+      const spec=data.lamps[i];
+      if(spec.group!=='diffuser')return;
+      const d=lamp.position.distanceTo(ctx.camera.position);
+      lamp.candela=spec.candela*Math.min(1,Math.max(0,(38-d)/14));
+    });
     elapsed=powered&&field?elapsed+dt:0;
     show=Math.max(0,show-dt);
     if(clock>0){
@@ -64,21 +101,24 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
       const k=ok?Math.min(1,Math.max(0,(elapsed-i*.84)/.76)):0;
       const color=show>0?0xff3042:0xf2f6ff;
       lamp.set({candela:k*k*440000,color});lenses.material.emissive.set(color);
-      lenses.material.emissiveIntensity=k*9400;lenses.visible=k>0;
+      const preheated=powered&&ok&&warming.has(warmNames[i]);
+      lenses.material.emissiveIntensity=(preheated?1:k)*9400;lenses.visible=k>0||preheated;
     });
+    effects?.update(dt,powered,banks);
     active=powered&&(!banks.length||elapsed>1.8);
     screens.forEach((mesh,i)=>{mesh.visible=active&&standing(data.screens[i].panel)});
   }
   function events(list){
     for(const e of list){
       if(e.type!=='mission')continue;
+      if(warmNames.includes(e.phase))warming.add(e.phase);
       switch(e.phase){
-        case 'stadium/dark': field=false;show=0;power(false);break;
+        case 'stadium/dark': warming.clear();field=false;show=0;power(false);break;
         case 'stadium/relay': power(true);break;
-        case 'stadium/floodlights': power(true);field=true;score(0,0,'23:59');break;
+        case 'stadium/floodlights': warming.clear();power(true);field=true;score(0,0,'23:59');break;
         case 'stadium/colour': show=6.3;break;
         case 'stadium/countdown': clock=10;score(0,0,'00:10');break;
-        case 'stadium/salvo': clock=-1;score(0,0,'00:00','HAPPY NEW YEAR');break;
+        case 'stadium/salvo': effects?.launch();clock=-1;score(0,0,'00:00','HAPPY NEW YEAR');break;
         case 'stadium/encore': show=2;break;
         case 'strahan/dark': power(false);break;
         case 'strahan/power': power(true);break;
@@ -88,6 +128,7 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
   }
   power(powered);update(0);
   return {score,update,events,power(on){power(on);update(0)},floodlights(on){field=on;update(0)},dispose(){
+    effects?.dispose();panes.geometry.dispose();glass.dispose();panes.dispose();
     ctx.scene.remove(lampsRoot);for(const l of lamps)l.remove();
     for(const {lamp,lenses} of banks){lamp.remove();lenses.geometry.dispose();lenses.material.dispose();lenses.dispose()}
     for(const s of screens)s.geometry.dispose();board.dispose();map.dispose();

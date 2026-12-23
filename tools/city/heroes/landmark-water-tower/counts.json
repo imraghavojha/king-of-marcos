@@ -1,0 +1,15 @@
+{
+ "key": "waterTower",
+ "group": "west",
+ "slug": "landmark-water-tower",
+ "panels": 281,
+ "triangles": {
+  "near": 2130,
+  "glass": 0,
+  "inside": 0,
+  "far": 336
+ },
+ "raw": 231284,
+ "gzip": 52313,
+ "notes": []
+}

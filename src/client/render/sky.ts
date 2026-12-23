@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../shared/types.ts';
 import { AIR, FULL_MOON_LUX, SUN_LUX, moon, siderealTime, sunDirection, transmittance } from './astronomy.ts';
-import { Pass, luma, octDecode, octEncode, target, type Gpu } from './gpu.ts';
+import { Pass, luma, octDecode, octEncode, pixelNoise, readRows, target, type Gpu } from './gpu.ts';
 import { volumeNoise } from './noise.ts';
 import type { Quality } from './quality.ts';
 import { tsl, type Node } from './tsl.ts';
@@ -130,10 +130,12 @@ const domePass = (): Pass => new Pass('Sky dome', Fn(() => {
 /** Clear sky in nits. Directions under the horizon return the horizon. */
 export const clearSky = (dir: Node): Node => {
   const around = dir.z.atan(dir.x).div(2 * Math.PI);
-  return texture(domeTarget.texture, vec2(around, dir.y.clamp(0, 1).asin().div(Math.PI / 2).sqrt().clamp(0.004, 0.997))).level(0).rgb.div(STORE).add(nightGlow(dir));
+  const c = texture(domeTarget.texture, vec2(around, dir.y.clamp(0, 1).asin().div(Math.PI / 2).sqrt().clamp(0.004, 0.997))).level(0).rgb.div(STORE).toConst();
+  // Under a closed deck the air is lit by grey cloud, not by blue sky.
+  return mix(c, luma(c).mul(vec3(0.97, 1, 1.05)), greyAir).add(nightGlow(dir));
 };
 /** Starlight and the glow of towns beyond the hills. More than the real thing, so that night stays playable. */
-const nightLevel = own(0);
+const nightLevel = own(0), greyAir = own(0);
 const nightGlow = (dir: Node): Node => {
   const low = dir.y.clamp(0, 1).oneMinus().pow(6);
   return vec3(0.0022, 0.0034, 0.0062).add(vec3(0.014, 0.0095, 0.006).mul(low)).mul(nightLevel);
@@ -144,9 +146,9 @@ const nightGlow = (dir: Node): Node => {
 const cloud = {
   cover: own(0.3), density: own(1), base: own(1.1), top: own(2.3), cirrus: own(0.4),
   drift: own(new THREE.Vector2()), light: own(new THREE.Vector3()), direction: own(new THREE.Vector3()), tile: own(new THREE.Vector4()),
-  blend: own(0), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
+  blend: own(0), round: own(0), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
 };
-const TILES = 8;
+const TILES = 16;
 
 /** Upper half sphere to a square, spending more of it on the low sky where the clouds are. */
 const domeEncode = (dir: Node): Node => {
@@ -158,11 +160,11 @@ const domeDecode = (at: Node): Node => {
   return vec3(flat.x, float(1).sub(flat.x.abs()).sub(flat.y.abs()).max(0), flat.y).normalize();
 };
 
-const cloudPass = (shapes: THREE.Data3DTexture, steps: number): Pass => {
+const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pass => {
   const shape = Fn(([p, fine]: Node[]) => {
     const h = p.y.sub(cloud.base).div(cloud.top.sub(cloud.base)).toConst();
     const plan = p.xz.add(cloud.drift);
-    const map = volumeNoise(shapes, vec3(plan.mul(0.021), 0.37)).r.mul(0.62).add(volumeNoise(shapes, vec3(plan.mul(0.067), 0.81)).r.mul(0.38)).toConst();
+    const map = volumeNoise(shapes, vec3(plan.mul(0.031), 0.37)).r.mul(0.55).add(volumeNoise(shapes, vec3(plan.mul(0.088), 0.81)).r.mul(0.45)).toConst();
     // Flat bases, round tops. Full cover fills in the gaps instead of growing taller clouds.
     const amount = map.sub(float(0.9).sub(cloud.cover.mul(0.86))).mul(2.6).clamp();
     const profile = smoothstep(0, 0.09, h).mul(smoothstep(amount.mul(0.75).add(0.25), amount.mul(0.35), h));
@@ -172,9 +174,10 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number): Pass => {
     If(fine.greaterThan(0.5).and(solid.greaterThan(0)), () => {
       const detail = volumeNoise(shapes, vec3(plan, p.y.sub(cloud.drift.x.mul(0.1))).xzy.mul(0.92)).toConst();
       const ragged = detail.g.mul(0.5).add(detail.b.mul(0.3)).add(detail.a.mul(0.2));
-      solid.subAssign(mix(ragged, ragged.oneMinus(), h.mul(4).clamp()).mul(0.24).mul(solid.oneMinus().clamp()));
+      solid.subAssign(mix(ragged, ragged.oneMinus(), h.mul(4).clamp()).mul(0.36).mul(solid.oneMinus().clamp()));
     });
-    return solid.max(0).mul(cloud.density).mul(h.mul(0.7).add(0.55));
+    // Real clouds have edges: they go from nothing to solid within metres.
+    return smoothstep(0, 0.34, solid).mul(solid.max(0).mul(0.8).add(0.5)).mul(cloud.density).mul(h.mul(0.7).add(0.55));
   }, { p: 'vec3', fine: 'float', return: 'float' });
 
   return new Pass('Clouds', Fn(() => {
@@ -188,10 +191,12 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number): Pass => {
     };
     const near = reach(cloud.base).toConst(), far = reach(cloud.top).min(near.add(14)).toConst();
     const step = far.sub(near).div(steps).toConst();
-    const jitter = uv().mul(4096).floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
+    // A different pattern for every new picture of the sky, so that blending two of them hides the steps.
+    const jitter = cloud.tile.xy.add(uv().mul(cloud.tile.zw)).mul(size).floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).add(cloud.round.mul(0.618034)).fract();
     const cosine = dir.dot(cloud.direction).toConst();
     const light = vec3(0).toVar(), left = float(1).toVar(), depth = float(0).toVar(), weight = float(0).toVar();
-    const overhead = clearSky(vec3(0, 1, 0)).mul(Math.PI * 0.9).toConst(), below = environment.groundRadiance.mul(Math.PI).toConst();
+    const pale = (c: Node): Node => mix(vec3(luma(c)), c, 0.42);
+    const overhead = pale(clearSky(vec3(0, 1, 0))).mul(Math.PI * 0.9).toConst(), below = pale(environment.groundRadiance).mul(Math.PI).toConst();
     Loop(steps, ({ i }: Node) => {
       const t = near.add(step.mul(float(i).add(jitter))).toConst();
       const p = dir.mul(t).toVar();
@@ -227,12 +232,12 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number): Pass => {
     const fade = away.mul(haze.mul(0.012).add(0.012)).negate().exp().mul(smoothstep(0, 0.035, dir.y));
     // High thin streaks.
     const highAt = dir.xz.mul(reach(float(8.5))).add(cloud.drift.mul(1.7)).toConst();
-    const streak = volumeNoise(shapes, vec3(highAt.x.mul(0.012), highAt.y.mul(0.034), 0.15)).r.mul(volumeNoise(shapes, vec3(highAt.mul(0.058), 0.55)).r).toConst();
+    const streak = volumeNoise(shapes, vec3(highAt.x.mul(0.012), highAt.y.mul(0.034), 0.15)).r.mul(volumeNoise(shapes, vec3(highAt.mul(0.058), 0.55)).r).mul(volumeNoise(shapes, vec3(highAt.x.mul(0.07), highAt.y.mul(0.31), 0.35)).r.mul(0.7).add(0.55)).toConst();
     const thinCloud = smoothstep(float(0.62).sub(cloud.cirrus.mul(0.3)), 0.95, streak.mul(1.35)).mul(cloud.cirrus).mul(smoothstep(0.03, 0.3, dir.y)).toConst();
-    const highLight = cloud.light.mul(phaseM(cosine, 0.6).mul(0.7).add(0.045)).add(overhead.mul(0.12)).mul(thinCloud);
+    const highLight = pale(cloud.light).mul(phaseM(cosine, 0.6).mul(0.8).add(0.075)).add(overhead.mul(0.12)).mul(thinCloud);
     const back = left.toConst();
     const rgb = mix(sky.mul(cover), light, fade).add(highLight.mul(back));
-    return vec4(rgb.mul(STORE), back.mul(thinCloud.mul(0.6).oneMinus()));
+    return vec4(rgb.mul(STORE), back.mul(thinCloud.mul(0.45).oneMinus()));
   })());
 };
 
@@ -286,7 +291,8 @@ export const skyMirror = Fn(([dir, rough]: Node[]) => {
     const l = layout.element(int(index));
     return texture(mirror.texture, oct.mul(l.z).add(l.xy).div(vec2(SHEET_W, SHEET_H))).level(0).rgb;
   };
-  return mix(pick(lower), pick(lower.add(1).min(LEVELS.length - 1)), at.fract()).div(STORE).add(environment.flash.rgb.mul(environment.flash.w).mul(0.2));
+  const c = mix(pick(lower), pick(lower.add(1).min(LEVELS.length - 1)), at.fract()).div(STORE).toConst();
+  return mix(c, vec3(luma(c)), rough.mul(0.55)).add(environment.flash.rgb.mul(environment.flash.w).mul(0.2));
 }, { dir: 'vec3', rough: 'float', return: 'vec3' });
 
 /** Light arriving at a surface from the whole sky, in lux. */
@@ -297,10 +303,13 @@ export const skyIrradiance = Fn(([n]: Node[]) => {
     .add(c[4].mul(n.x.mul(n.y)).add(c[5].mul(n.y.mul(n.z))).add(c[7].mul(n.x.mul(n.z))).mul(0.858086))
     .add(c[6].mul(n.z.mul(n.z).mul(0.743125).sub(0.247708)))
     .add(c[8].mul(n.x.mul(n.x).sub(n.y.mul(n.y))).mul(0.429043));
-  return sum.max(0).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.4).add(0.6)));
+  // In shade the sky is the only light there is. A little more difference between its bright and dark side keeps shapes readable.
+  const even = c[0].mul(0.886227);
+  return mix(even, sum, 1.3).max(even.mul(0.12)).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.4).add(0.6)));
 }, { n: 'vec3', return: 'vec3' });
 
 const PROBE = 16;
+const GREY = new THREE.Vector3(0.2126, 0.7152, 0.0722);
 
 export class Sky {
   private readonly thin = thinPass(); private readonly scatter = spreadPass(); private readonly dome = domePass();
@@ -308,11 +317,12 @@ export class Sky {
   private maps: THREE.RenderTarget[]; private readonly mapA: Node; private readonly mapB: Node;
   private readonly plainPass: Pass; private readonly mirrorPasses: Pass[]; private readonly probe = target('Sky probe', PROBE, PROBE); private readonly probePass: Pass;
   private tile = 0; private started = [0, 0, 0]; private driftAt: THREE.Vector2[] = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
-  private readonly drift = new THREE.Vector2();
+  private readonly drift = new THREE.Vector2(); private readonly tint = new THREE.Vector3();
   private step = 0; private reading = false; private hazeDrawn = -1; private readonly drawn = new THREE.Vector3();
-  private readonly goal = Array.from({ length: 9 }, () => new THREE.Vector3()); private fresh = true;
+  private readonly goal = Array.from({ length: 9 }, () => new THREE.Vector3());
   /** Sky light on level ground and sun light on ground facing the sun, both in lux. */
   skyLux = 10_000; sunLux = 0;
+  readonly skyColor = new THREE.Vector3(1, 1, 1);
   /** Full view of the sky for a direction, in nits, without exposure. */
   readonly background: (dir: Node) => Node;
 
@@ -320,18 +330,19 @@ export class Sky {
 
   constructor(gpu: Gpu, shapes: THREE.Data3DTexture, quality: Quality) {
     this.gpu = gpu; this.quality = quality;
-    this.clouds = cloudPass(shapes, quality.cloudSteps);
+    this.clouds = cloudPass(shapes, quality.cloudSteps, quality.cloudSize);
     const size = quality.cloudSize;
     this.brush = target('Cloud tile', size / TILES, size / TILES);
     this.maps = [0, 1, 2].map((i) => target(`Clouds ${i}`, size, size));
     this.mapA = texture(this.maps[0].texture); this.mapB = texture(this.maps[1].texture);
-    const cloudAt = (dir: Node): Node => {
+    /** `soft` moves the lookup by up to a texel and a half each frame. The antialiasing turns that into a blur. */
+    const cloudAt = (dir: Node, soft: Node = vec2(0)): Node => {
       // Between two finished pictures of the clouds, each slides with the wind so the motion stays smooth.
-      const slide = (shift: Node): Node => domeEncode(vec3(dir.x.add(shift.x.mul(dir.y)), dir.y, dir.z.add(shift.y.mul(dir.y))).normalize());
+      const slide = (shift: Node): Node => domeEncode(vec3(dir.x.add(shift.x.mul(dir.y)), dir.y, dir.z.add(shift.y.mul(dir.y))).normalize()).add(soft);
       return mix(this.mapA.sample(slide(cloud.shiftA)).level(0), this.mapB.sample(slide(cloud.shiftB)).level(0), cloud.blend);
     };
-    const withClouds = (dir: Node, behind: Node): Node => {
-      const c = cloudAt(dir).toConst();
+    const withClouds = (dir: Node, behind: Node, soft?: Node): Node => {
+      const c = cloudAt(dir, soft).toConst();
       const flash = environment.flash.rgb.mul(environment.flash.w).mul(c.a.oneMinus()).mul(0.4);
       return behind.mul(c.a).add(c.rgb.div(STORE)).add(flash);
     };
@@ -339,7 +350,8 @@ export class Sky {
       const sun = environment.solarDirection.dot(dir).toConst();
       const disc = environment.solarColor.mul(smoothstep(0.999986, 0.9999905, sun)).mul(14_000);
       const space = stars(dir).mul(0.055).mul(smoothstep(0, 0.12, dir.y)).mul(nightLevel).add(moonDisc(dir));
-      return withClouds(dir, clearSky(dir).add(disc).add(space));
+      const a = pixelNoise().mul(6.2831853), r = pixelNoise().mul(7.13).fract().sqrt().mul(1.5 / size);
+      return withClouds(dir, clearSky(dir).add(disc).add(space), vec2(a.cos(), a.sin()).mul(r));
     };
     const ambientSky = (dir: Node): Node => {
       const up = vec3(dir.x, dir.y.abs(), dir.z).normalize();
@@ -387,10 +399,14 @@ export class Sky {
     this.sunLux = color.x * 0.2126 + color.y * 0.7152 + color.z * 0.0722;
     nightLevel.value = THREE.MathUtils.smoothstep(-solar[1], 0.02, 0.24);
     haze.value = weather.haze;
+    greyAir.value = THREE.MathUtils.smoothstep(weather.cover, 0.55, 0.92) * 0.88;
     // Clouds high up still see the sun after it has set for us.
     const high = transmittance(Math.max(solar[1] + 0.025, 0.004), weather.haze * 0.45);
     const lift = THREE.MathUtils.smoothstep(solar[1], -0.09, 0.01);
     cloud.light.value.set(...high).multiplyScalar(SUN_LUX * lift);
+    // Light that has rattled around inside a thick grey layer has lost its colour.
+    const plain = cloud.light.value.dot(GREY);
+    cloud.light.value.lerp(new THREE.Vector3(plain * 0.985, plain, plain * 1.03), Math.max(0, weather.cover - 0.5) * 1.8 * Math.min(1, lift));
     cloud.direction.value.copy(environment.solarDirection.value);
     if (lift <= 0) { cloud.light.value.copy(environment.moonColor.value); cloud.direction.value.copy(environment.moonDirection.value); }
     cloud.cover.value = weather.cover; cloud.density.value = weather.density; cloud.cirrus.value = weather.cirrus;
@@ -430,6 +446,7 @@ export class Sky {
       for (let i = 0; i < LEVELS.length; i++) this.drawMirror(i);
       this.probePass.render(gpu, this.probe);
       await this.readProbe();
+      this.settle(1);
       return;
     }
     const step = this.step++ % 32;
@@ -444,9 +461,9 @@ export class Sky {
     if (this.tile === 0) { this.driftAt[2].copy(this.drift); cloud.drift.value.copy(this.drift); }
     cloud.tile.value.set(column / TILES, row / TILES, 1 / TILES, 1 / TILES);
     this.clouds.render(this.gpu, this.brush);
-    this.gpu.renderer.copyTextureToTexture(this.brush.texture, this.maps[2].texture, null, new THREE.Vector2(column * size, row * size));
+    this.gpu.renderer.copyTextureToTexture(this.brush.texture, this.maps[2].texture, null, new THREE.Vector2(column * size, (this.gpu.webgpu ? row : TILES - 1 - row) * size));
     if (++this.tile < TILES * TILES) return;
-    this.tile = 0;
+    this.tile = 0; cloud.round.value = (cloud.round.value + 1) % 64;
     this.maps = [this.maps[1], this.maps[2], this.maps[0]];
     this.driftAt = [this.driftAt[1], this.driftAt[2], this.driftAt[0]];
     this.mapA.value = this.maps[0].texture; this.mapB.value = this.maps[1].texture;
@@ -465,8 +482,7 @@ export class Sky {
   private async readProbe(): Promise<void> {
     this.reading = true;
     try {
-      const raw = await this.gpu.renderer.readRenderTargetPixelsAsync(this.probe, 0, 0, PROBE, PROBE) as Uint16Array;
-      const stride = raw.length / PROBE;
+      const { data: raw, stride } = await readRows<Uint16Array>(this.gpu, this.probe);
       for (const c of this.goal) c.set(0, 0, 0);
       let total = 0;
       const n = new THREE.Vector3(), color = new THREE.Vector3();
@@ -484,14 +500,15 @@ export class Sky {
         basis.forEach((b, i) => this.goal[i].addScaledVector(color, b));
       }
       for (const c of this.goal) c.multiplyScalar(4 * Math.PI / total);
-      if (this.fresh) { this.fresh = false; this.settle(1); }
     } finally { this.reading = false; }
   }
 
   private settle(share: number): void {
-    skyLight.forEach((node, i) => node.value.lerp(this.goal[i], share));
+    // Skylight is less blue than three colour channels make it, and eyes discount part of the rest. Without this, shade turns navy.
+    skyLight.forEach((node, i) => { const g = this.goal[i], even = g.dot(GREY); node.value.lerp(this.tint.set(even, even, even).lerp(g, 0.42), share); });
     const c = skyLight.map((node) => node.value as THREE.Vector3);
     const up = (axis: 'x' | 'y' | 'z'): number => Math.max(0, c[0][axis] * 0.886227 + c[1][axis] * 1.023328 - c[6][axis] * 0.247708 - c[8][axis] * 0.429043);
+    this.skyColor.set(up('x'), up('y'), up('z'));
     this.skyLux = up('x') * 0.2126 + up('y') * 0.7152 + up('z') * 0.0722;
   }
 }

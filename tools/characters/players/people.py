@@ -1,0 +1,284 @@
+"""What each of the four wears. Ids match src/shared/constants.ts."""
+from head import *  # noqa: F401,F403
+
+JEANS = (52, 60, 82)
+
+
+def open_front(v, f, w, half, slope=0.0, y0=1.0, side=(1, 1)):
+    """Opens a jacket down the middle. half is the gap each side at y0, widening by slope per metre upwards."""
+    g = lambda p: half + slope * (p[:, 1] - y0)
+    keep = lambda p: np.where((p[:, 2] < -0.02), np.abs(p[:, 0]) - g(p), 1.0)
+    return cut(v, f, w, keep)
+
+
+def jeans(k, color=JEANS, thread=(168, 118, 60), layer="denim", belt_color=(48, 34, 26), **o):
+    v, f, w = trousers(0.004, 0.016, **o); s = Surface(v, f, w); k.add("body", lip(cloth_chunk(v, f, w, layer, color)))
+    y = 1.012; h = hoop(s, y); k.add("body", band_at(s, h, 0.036, layer, tuple(int(c * 0.95) for c in color), thickness=0.0025))
+    b = band_at(s, h, 0.030, "leather", belt_color, thickness=0.0055); k.add("body", b)
+    for S in (-1, 1):
+        side = [s.near((S * 0.24, yy, 0.0))[0] for yy in np.linspace(0.97, 0.10, 20)]; k.add("body", s.stitch(side, thread)); inner = [s.near((S * (0.03 + 0.09 * (0.8 - yy)), yy, 0.0))[0] for yy in np.linspace(0.78, 0.1, 14)]; k.add("body", s.stitch(inner, thread))
+        k.add("body", s.patch(s.drop(S * 0.083, 0.905, False), (0.062, 0.068), layer, color, thickness=0.0022, n=(7, 8), point=0.016, puff=0.002))
+        c = s.drop(S * 0.083, 0.905, False); o_ = [(-0.058, 0.064), (-0.058, -0.056), (0, -0.074), (0.058, -0.056), (0.058, 0.064), (-0.058, 0.064)]; k.add("body", s.stitch([s.near(c + [x, yy, 0])[0] for x, yy in o_], thread, lift=0.0042))
+        k.add("body", s.stitch([s.near((S * x, yy, -0.2))[0] for x, yy in ((0.06, 0.99), (0.075, 0.955), (0.11, 0.935), (0.15, 0.93))], thread))
+        for x in (0.06, 0.115):
+            for front in (True, False):
+                p = s.drop(S * x, y, front); k.add("body", s.band([p + [0, 0.026, 0], p - [0, 0.026, 0]], 0.012, layer, color, 0.001, 0.0065))
+    k.add("body", s.stitch([s.drop(0.004, yy) for yy in (0.985, 0.95, 0.91, 0.875)], thread)); k.add("body", s.stitch([s.drop(0.03 - 0.02 * smooth(0.92, 0.88, yy), yy) for yy in (0.985, 0.95, 0.92, 0.9, 0.88)], thread))
+    p, n = s.near(s.drop(0, y)); q = [(-0.022, -0.019), (0.022, -0.019), (0.022, 0.019), (-0.022, 0.019)]; k.add("body", rigid_to(tube([p + n * 0.0085 + np.array([x, yy, 0]) for x, yy in q], 0.0026, 6, closed=True, mat="metal", slot=(150, 146, 136)), "pelvis"))
+    return s
+
+
+def rigid_to(c, bone):
+    c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX[bone]] = 1; return c
+
+
+def shoes(k, color, sole=(196, 190, 176), layer="leather", high=0.125, lace=(200, 196, 186), puff=0.0045):
+    import kit_wear
+    p = Part("x"); kit_wear.shoe(p, high, puff)
+    for i, c in enumerate(p.chunks):
+        dark = c.slot == "dark"; c.mat, c.slot = ("rubber", sole) if dark else (layer, color)
+        if dark:
+            # A thicker trainer sole with a lifted toe.
+            top = c.v[:, 1] > 0.008; c.v[top, 1] += 0.011; c.v[:, 1] += 0.012 * smooth(-0.18, -0.26, c.v[:, 2])
+        k.add("body", c)
+    foot = [c for c in p.chunks if c.mat == layer]; sf = Surface(*merge(foot))
+    for S in (-1, 1):
+        for i, z in enumerate(np.linspace(-0.052, -0.125, 6)):
+            top = lambda x: np.array(sf.near((S * (0.2) + x, 0.12, z))[0]); a, b = top(-0.019), top(0.019); c = sf.band([a, top(0), b], 0.006, "webbing", lace, 0.001, 0.0022, step=0.008); k.add("body", c)
+
+
+def merge(chunks):
+    v, f, w, n = [], [], [], 0
+    for c in chunks:
+        v.append(c.v); f += [[i + n for i in q] for q in c.f]; w.append(c.w); n += len(c.v)
+    return np.concatenate(v), f, np.concatenate(w)
+
+
+def tee(k, color, neck=1.492, hem=0.96):
+    v, f, w = shell(0.004, 0.011, low=hem, neck=neck, to=None, grow=0.05, sub=1, arms=0.4, top=lambda p: 1.497 - 0.030 * smooth(-0.02, -0.09, p[:, 2])); s = Surface(v, f, w); k.add("body", cloth_chunk(v, f, w, "jersey", color)); return s
+
+
+def neckband(k, color, y=1.49, r=0.006, layer="rib"):
+    a = np.radians(np.linspace(0, 360, 40, endpoint=False)); base = [(np.sin(t) * 0.079, y - 0.026 * max(0, np.cos(t)) ** 1.5 + 0.010 * abs(np.sin(t)) + 0.006 * max(0, -np.cos(t)), -0.024 - np.cos(t) * 0.079) for t in a]
+    c = tube(base, r, 8, closed=True, sharp=180, mat=layer, slot=color); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); k.add("body", c)
+
+
+SILVER = (186, 184, 178)
+
+
+def waistband(k, s, y, gap, color, layer, thread=None, width=0.04, thickness=0.0035):
+    h = hoop(s, y, 60, gap); k.add("body", band_at(s, h, width, layer, color, gap is None, thickness))
+    if thread:
+        k.add("body", *[band_stitch(s, h + [0, d, 0], thread, thickness + 0.0012) for d in (-width * 0.42, width * 0.42)])
+
+
+def cuffs(k, s, t, color, layer, thread=None, width=0.045, thickness=0.0035):
+    for S in "LR":
+        q = cuff_ring(s, S, t); ax = J["hand" + S] - J["forearm" + S]; k.add("body", band_at(s, q, width, layer, color, True, thickness, axis=ax))
+        if thread:
+            k.add("body", *[band_stitch(s, q + unit(ax) * e, thread, thickness + 0.0016, True, ax) for e in (-width * 0.42, width * 0.42)])
+
+
+def denim_jacket(k, color=(84, 108, 142), under=None):
+    """A washed trucker jacket worn open over a T-shirt."""
+    thread = tuple(int(c * 1.18) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3
+    loose = lambda p, w: 0.017 + 0.005 * smooth(1.2, 1.02, p[:, 1]) * trunk(w); high = lambda p, w: 0.036 + 0.010 * smooth(1.25, 1.02, p[:, 1]) * trunk(w)
+    v, f, w = shell(loose, high, low=0.955, neck=1.488, to=0.97, grow=0.10, stiff=8, bend=0.7, mass=0.4); v = gather(v, w, 0.955, 0.06, 0.002, arms=0.95)
+    v, f, w = open_front(v, f, w, 0.050, 0.05, 0.96); s = Surface(v, f, w); shell_ = lip(cloth_chunk(v, f, w, "denim", color), 0.004); k.add("body", shell_); dark = tuple(int(c * 0.95) for c in color); edge_x = lambda y: 0.060 + 0.05 * (y - 0.96)
+    k.add("body", turn_down_collar(s, 1.484, 0.030, 0.064, dark, "denim", 27, 0.024, 0.030, shell_)); waistband(k, s, 0.977, 0.050, dark, "denim", thread); cuffs(k, s, 0.935, dark, "denim", thread)
+    for S in (-1, 1):
+        edge = [s.drop(S * edge_x(y), y) for y in np.linspace(0.998, 1.44, 16)]; k.add("body", s.band(edge, 0.028, "denim", color, 0.001, 0.003)); k.add("body", *[s.stitch([p + [S * d, 0, 0] for p in edge], thread, lift=0.0048) for d in (-0.011, 0.011)])
+        for y in (1.03, 1.11, 1.19, 1.27, 1.35, 1.425):
+            k.add("body", s.button(s.drop(S * edge_x(y), y), SILVER, h=0.0065))
+        for x0, x1 in ((0.10, 0.108), (0.145, 0.118)):
+            line = [s.drop(S * (x0 + (x1 - x0) * t), 1.0 + 0.23 * t) for t in np.linspace(0, 1, 10)]; k.add("body", s.stitch(line, thread), s.stitch([p + [S * 0.006, 0, 0] for p in line], thread))
+        c = s.drop(S * 0.118, 1.268); k.add("body", s.patch(c, (0.056, 0.030), "denim", color, thickness=0.0055, point=0.014, n=(9, 7), puff=0.002)); k.add("body", s.button(c + [0, -0.024, 0], SILVER, 0.008, h=0.009))
+        k.add("body", s.stitch([s.drop(S * x, y) for x, y in ((0.066, 1.300), (0.12, 1.301), (0.172, 1.304))], thread)); line = [s.drop(S * x, y, False) for x, y in ((0.052, 1.0), (0.062, 1.1), (0.076, 1.2), (0.088, 1.305))]; k.add("body", s.stitch(line, thread), s.stitch([p + [S * 0.006, 0, 0] for p in line], thread), armhole(s, S, thread))
+    yoke = [s.drop(x, 1.315 + 0.01 * abs(x) / 0.17, False) for x in np.linspace(-0.165, 0.165, 24)]; k.add("body", s.stitch(yoke, thread), s.stitch([p + [0, 0.007, 0] for p in yoke], thread)); return s
+
+
+def hoodie(k, color=(128, 128, 126), hem=0.94):
+    """Seen at the front, the neck and the wrists of a jacket, with the hood lying over its collar."""
+    v, f, w = shell(0.010, 0.020, low=hem, neck=1.49, to=0.99, grow=0.06, stiff=6); v = gather(v, w, hem, 0.05, 0.0, arms=0.97); s = Surface(v, f, w); body = cloth_chunk(v, f, w, "jersey", color); k.add("body", body); waistband(k, s, hem + 0.022, None, color, "rib", width=0.05); cuffs(k, s, 0.965, color, "rib", width=0.05); return s, body
+
+
+def hood_down(k, over, color, layer="jersey"):
+    """A hood pushed back: two rolls of cloth from the throat round the neck, hanging in a pocket between the shoulder blades."""
+    a = np.radians(np.linspace(24, 336, 53)); rows = []
+    for t in a:
+        back = max(0, -np.cos(t)); side = abs(np.sin(t)); c = np.array([np.sin(t) * 0.088, 1.478 + 0.026 * back + 0.014 * side - 0.03 * max(0, np.cos(t)), -0.020 - np.cos(t) * (0.082 + 0.012 * back)]); out = unit(np.array([np.sin(t), 0, -np.cos(t)])); prof = []
+        reach = 0.022 + 0.040 * back ** 1.3 + 0.014 * side; hang = 0.018 + 0.150 * back ** 2.2 + 0.018 * side; rise = 0.030 + 0.016 * back
+        for u, (x, y) in enumerate(((0.10, -0.6), (0.12, 0.2), (0.22, 0.85), (0.48, 1.0), (0.78, 0.72), (1.0, 0.1), (1.06, -0.45), (0.92, -0.85), (0.5, -1.0))):
+            p = c + out * (x * reach) + np.array([0, y * rise if y > 0 else y * hang, 0]); q, n = over.near(p); d = (p - q) @ n
+            if u > 3 and d < 0.008:
+                p = q + n * (0.008 if u < 8 else 0.002)
+            p = p + out * 0.0022 * np.sin(t * 9 + u) * back; prof.append(p)
+        rows.append(prof)
+    P = np.transpose(np.array(rows), (1, 0, 2)); c = outward(grid(P, mat=layer, slot=color, sharp=180), (0, 1.40, -0.02)); c.fold = 0.7; w = np.zeros((len(c.v), len(B.NAMES))); base = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); w[:, : base.shape[1]] = base; h = smooth(0.03, 0.10, c.v[:, 2])[:, None] * 0.7; one = np.zeros(len(B.NAMES)); one[B.INDEX["hood"]] = 1; c.w = w * (1 - h) + one * h; k.add("body", c)
+    for S in (-1, 1):
+        p = [over.near((S * 0.032, 1.445, -0.13))[0] + [0, 0.012, -0.006]]; [p.append(over.near(p[0] + [S * 0.004 * i, -0.022 * i, -0.02])[0] + [0, 0, -0.008]) for i in range(1, 7)]; t = tube(p, 0.0028, 6, mat="webbing", slot=(206, 202, 192)); t.w = over.weights(t.v); k.add("body", t)
+
+
+def work_jacket(k, color=(150, 112, 68)):
+    """Duck canvas, blanket-lined, worn open."""
+    thread = tuple(min(255, int(c * 1.22)) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; lo = lambda p, w: 0.027 + 0.007 * smooth(1.2, 1.0, p[:, 1]) * trunk(w); hi = lambda p, w: 0.050 + 0.014 * smooth(1.2, 1.0, p[:, 1]) * trunk(w)
+    v, f, w = shell(lo, hi, low=0.875, neck=1.488, to=0.95, grow=0.085, stiff=14, bend=1.6, mass=0.5); v = gather(v, w, 0.875, 0.03, 0.008, arms=0.93); v, f, w = open_front(v, f, w, 0.058, 0.03, 0.9); s = Surface(v, f, w); c = lip(cloth_chunk(v, f, w, "canvas", color), 0.006); c.fold = 0.8; k.add("body", c); dark = tuple(int(c * 0.96) for c in color)
+    k.add("body", turn_down_collar(s, 1.488, 0.030, 0.062, (74, 50, 34), "rib", 30, 0.028, 0.022, c)); cuffs(k, s, 0.915, dark, "canvas", thread, 0.04, 0.003); h = hoop(s, 0.888, 60, 0.058); k.add("body", band_stitch(s, h, thread), band_stitch(s, h + [0, 0.012, 0], thread))
+    for S in (-1, 1):
+        x = lambda y: 0.070 + 0.03 * (y - 0.9); edge = [s.drop(S * x(y), y) for y in np.linspace(0.885, 1.44, 18)]; k.add("body", s.band(edge, 0.032, "canvas", dark, 0.001, 0.003)); k.add("body", *[s.stitch([p + [S * d, 0, 0] for p in edge], thread, lift=0.0048) for d in (-0.013, 0.013)])
+        for y in np.linspace(0.93, 1.42, 7):
+            k.add("body", s.button(s.drop(S * x(y), y), (150, 128, 88), 0.0085, h=0.006))
+        c = s.drop(S * 0.135, 0.985); k.add("body", s.patch(c, (0.068, 0.078), "canvas", color, thickness=0.004, n=(9, 9), puff=0.006)); o = [(-0.063, 0.072), (-0.063, -0.070), (0.063, -0.070), (0.063, 0.072), (-0.063, 0.072)]; k.add("body", s.stitch([s.near(c + [a, b, 0])[0] for a, b in o], thread, lift=0.007)); c = s.drop(S * 0.118, 1.29); k.add("body", s.patch(c, (0.056, 0.060), "canvas", color, thickness=0.0035, n=(8, 8), point=0.008)); k.add("body", s.patch(c + [0, 0.05, 0], (0.060, 0.020), "canvas", dark, thickness=0.0065, n=(8, 5), point=0.008), s.button(c + [0, 0.037, 0], (150, 128, 88), 0.007, h=0.010)); k.add("body", armhole(s, S, thread))
+    yoke = [s.drop(x, 1.33 - 0.012 * abs(x) / 0.17, False) for x in np.linspace(-0.175, 0.175, 24)]; k.add("body", s.stitch(yoke, thread), s.stitch([p + [0, 0.007, 0] for p in yoke], thread)); mid = [s.drop(0, y, False) for y in np.linspace(0.89, 1.32, 16)]; k.add("body", s.stitch(mid, thread)); return s
+
+
+def flannel(k, color=(150, 42, 34)):
+    v, f, w = shell(0.010, 0.026, low=0.90, neck=1.488, to=0.965, grow=0.10, stiff=5); v = gather(v, w, 0.90, 0.02, 0.006, arms=0.945); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "flannel", color), 0.003); body.fold = 0.9; k.add("body", body); cuffs(k, s, 0.935, tuple(int(c * 0.94) for c in color), "flannel", width=0.055, thickness=0.003)
+    k.add("body", turn_down_collar(s, 1.486, 0.028, 0.05, color, "flannel", 18, 0.018, 0.024, body)); edge = [s.drop(0.0, y) for y in np.linspace(0.905, 1.455, 18)]; k.add("body", s.band(edge, 0.03, "flannel", color, 0.001, 0.0025)); [k.add("body", s.button(s.drop(0, y), (232, 226, 212), 0.0055, "plastic", h=0.0055)) for y in np.linspace(0.96, 1.42, 6)]; return s, body
+
+
+def puffer(k, color=(38, 58, 52), lining=(20, 24, 24)):
+    """A down vest: horizontal baffles that swell between their seams."""
+    chan = 0.072; wave = lambda y: np.sqrt(np.clip(np.sin(np.pi * ((y - 0.90) % chan) / chan), 0, 1)); v, f, w = shell(0.030, 0.036, low=0.905, neck=1.492, to=None, grow=0.02, sub=2, ease=10, arms=0.50); n = unit(relax(normals(v, f), f, 4, 0.5)); arm = w[:, ARM_W].sum(1); y = v[:, 1] + 0.004 * np.sin(v[:, 0] * 30); edge = smooth(0.5, 0.3, arm); a = np.arctan2(v[:, 0], -v[:, 2])
+    pucker = 0.0035 * np.sin(a * 46 + 3 * np.sin(y * 70)) * (1 - wave(y)) + 0.0022 * np.sin(a * 23 + y * 40); v = v + n * ((0.021 * wave(y) + pucker) * edge)[:, None]; v, f, w = open_front(v, f, w, 0.034, 0.06, 0.92); s = Surface(v, f, w); c = lip(cloth_chunk(v, f, w, "nylon", color), 0.022); c.fold = 0.55; c.wear[:] = 0; k.add("body", c)
+    rows = []; ang = np.radians(np.linspace(26, 334, 45))
+    for u in np.linspace(0, 1, 10):
+        th = 2 * np.pi * u; row = []
+        for t in ang:
+            h = 1.500 + 0.012 * (1 - np.cos(t)) - 0.02 * max(0, np.cos(t)); r = 0.098 + 0.013 * np.cos(th) + 0.0012 * np.sin(t * 40); row.append([np.sin(t) * r * 0.95, h + 0.030 * np.sin(th), -0.018 - np.cos(t) * r])
+        rows.append(row)
+    c = outward(grid(rows, mat="nylon", slot=color, sharp=180)); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); c.fold = 0.5; k.add("body", c)
+    for S in (-1, 1):
+        e = [s.drop(S * (0.045 + 0.06 * (y - 0.92)), y) for y in np.linspace(0.925, 1.46, 20)]; k.add("body", s.band(e, 0.012, "metal", (120, 118, 112), 0.002, 0.003)); k.add("body", s.band([s.drop(S * 0.17, 1.00), s.drop(S * 0.125, 1.12)], 0.010, "rubber", lining, 0.004, 0.002))
+    k.add("body", s.patch(s.drop(0.105, 1.335), (0.026, 0.011), "print", (255, 255, 255), thickness=0.004, n=(6, 4), uv=(0.0, 0.76, 0.25, 0.86))); return s
+
+
+def windbreaker(k, color=(96, 26, 36), stripe=(232, 224, 204)):
+    """A nylon team jacket, zipped up."""
+    trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; v, f, w = shell(lambda p, w: 0.015 + 0.010 * smooth(1.25, 1.05, p[:, 1]) * trunk(w), lambda p, w: 0.046 + 0.016 * smooth(1.25, 1.05, p[:, 1]) * trunk(w), low=0.935, neck=1.49, to=0.97, grow=0.15, stiff=4, bend=0.12, mass=0.12, frames=26); v = gather(v, w, 0.935, 0.055, -0.004, arms=0.945); s = Surface(v, f, w); line = lambda p: p[:, 1] - 0.10 * np.abs(p[:, 0]) - 1.352
+    for part_, tint in ((cut(v, f, w, line), stripe), (cut(v, f, w, lambda p: -line(p)), color)):
+        k.add("body", cloth_chunk(*part_, "nylon", tint))
+    waistband(k, s, 0.957, None, tuple(int(c * 0.8) for c in color), "rib", width=0.048); cuffs(k, s, 0.935, tuple(int(c * 0.8) for c in color), "rib", width=0.05); [k.add("body", *[band_at(s, cuff_ring(s, S, t), 0.007, "rib", stripe, True, 0.0042, axis=J["hand" + S] - J["forearm" + S]) for t in (0.925, 0.945)]) for S in "LR"]
+    k.add("body", s.band([s.drop(0, y) for y in np.linspace(0.98, 1.47, 22)], 0.011, "metal", (150, 148, 142), 0.001, 0.003)); rows = []
+    for u in np.linspace(0, 1, 8):
+        rows.append([[np.sin(t) * (0.082 + 0.006 * np.sin(u * np.pi)), 1.475 + 0.012 * (1 - np.cos(t)) - 0.016 * max(0, np.cos(t)) + 0.048 * u, -0.020 - np.cos(t) * (0.084 + 0.006 * np.sin(u * np.pi))] for t in np.linspace(0.05, 2 * np.pi - 0.05, 48)])
+    c = lip(_w(outward(grid(rows, mat="nylon", slot=stripe, sharp=180), (0, 1.5, -0.02)), ["neck", "chest", "clavL", "clavR"]), 0.004); c.fold = 0.4; k.add("body", c)
+    k.add("body", s.patch(s.drop(0.0, 1.21, False), (0.135, 0.058), "print", (255, 255, 255), thickness=0.0012, corner=0.02, n=(16, 9), uv=(1.0, 0.0, 0.0, 0.40)[::1], lift=0.001)); k.add("body", s.patch(s.drop(-0.105, 1.27), (0.045, 0.021), "print", (255, 255, 255), thickness=0.0012, corner=0.02, n=(9, 6), uv=(0.0, 0.42, 0.5, 0.74), lift=0.001))
+    for S in (-1, 1):
+        k.add("body", s.band([s.drop(S * 0.155, 1.0), s.drop(S * 0.120, 1.13)], 0.008, "metal", (130, 128, 122), 0.001, 0.002))
+    return s
+
+
+def _w(c, bones):
+    c.w = nearest_weights(c.v, only=bones); return c
+
+
+# ---------------------------------------------------------------- hunting gear, added as the campaign goes on
+
+def backpack(k, s, color, trim=(30, 30, 30), layer="nylon"):
+    a = np.linspace(0, 2 * np.pi, 44, endpoint=False); sup = lambda t, e: np.sign(t) * np.abs(t) ** e; rows = []; y0, y1 = 1.03, 1.475; face = max(s.drop(x, y, False)[2] for x in (-0.06, 0, 0.06) for y in (1.1, 1.2, 1.3, 1.4)) + 0.004; tilt = -0.03
+    prof = [(0.0, 0.02), (0.0, 0.75), (0.015, 0.93), (0.06, 1.0), (0.16, 1.03), (0.28, 1.0), (0.37, 0.94), (0.42, 0.82), (0.445, 0.6), (0.455, 0.02)]
+    for h, q in prof:
+        d = np.interp(h, [0, 0.1, 0.3, 0.455], [0.135, 0.158, 0.135, 0.085]); rows.append([[sup(np.sin(t), 0.55) * 0.142 * q, y0 + h, face + (y0 + h - 1.25) * tilt + d * 0.5 - sup(np.cos(t), 0.55) * d * 0.5 * q + 0.0025 * np.sin(t * 7 + h * 60)] for t in a])
+    bag = outward(grid(rows, close=True, mat=layer, slot=color, sharp=70), (0, 1.25, face + 0.07)); bag.fold = 0.7; parts = [bag]; sf = Surface(bag.v, bag.f, np.zeros((len(bag.v), len(B.NAMES))) + 0.02)
+    back = lambda x, y: np.array(sf.tree.ray_cast(Vector((x, y, 0.8)), Vector((0, 0, -1)))[0] or (x, y, face + 0.13)); parts += sf.pouch(back(0, 1.135) - [0, 0, 0.004], (0.215, 0.165, 0.042), layer, tuple(int(c * 0.94) for c in color), flap=False, bulge=0.2)
+    arch = [back(0.118 * np.sin(t), 1.30 + 0.135 * np.cos(t) * (1 if np.cos(t) > 0 else 0.35)) for t in np.linspace(-2.0, 2.0, 26)]; parts.append(sf.band(arch, 0.012, "webbing", trim, 0.001, 0.002)); parts.append(sf.band([back(0, 1.06), back(0, 1.02 + 0.01)], 0.03, "webbing", trim, 0.002, 0.002))
+    for S in (-1, 1):
+        parts.append(sf.band([back(S * 0.10, y) for y in np.linspace(1.42, 1.06, 12)], 0.024, "webbing", trim, 0.0015, 0.0018)); e = back(S * 0.10, 1.255); parts.append(box((0.034, 0.026, 0.010), 0.003, mat="plastic", slot=(24, 24, 24)).move(e + [0, 0, 0.007]))
+    bed = np.array([[0.115 * np.cos(t), 1.03 - 0.055 + 0.055 * np.sin(t), face + 0.066] for t in np.linspace(0, 2 * np.pi, 5)]); roll = tube([(-0.165, 0.985, face + 0.062), (-0.16, 0.985, face + 0.062), (0.16, 0.985, face + 0.062), (0.165, 0.985, face + 0.062)], [0.040, 0.052, 0.052, 0.040], 18, mat="fleece", slot=(92, 84, 66), sharp=60); roll.fold = 0.8; parts.append(roll); del bed
+    parts.append(tube([(-0.035, 1.47, face + 0.03), (-0.03, 1.505, face + 0.028), (0.03, 1.505, face + 0.028), (0.035, 1.47, face + 0.03)], 0.007, 6, squash=0.5, mat="webbing", slot=trim))
+    for c in parts:
+        c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["pack"]] = 1
+    k.add("pack", parts)
+    for S in (-1, 1):
+        path = [(S * 0.075, 1.43, face), (S * 0.092, 1.475, 0.06), (S * 0.098, 1.485, 0.0), (S * 0.105, 1.45, -0.09), (S * 0.118, 1.36, -0.15), (S * 0.138, 1.26, -0.15), (S * 0.165, 1.19, -0.09), (S * 0.178, 1.14, 0.0), (S * 0.15, 1.10, 0.09), (S * 0.11, 1.08, face)]
+        k.add("pack", s.band(path[:6], 0.052, layer, tuple(int(c * 0.85) for c in color), 0.002, 0.010), s.band(path[5:], 0.024, "webbing", trim, 0.002, 0.003)); p, n = s.near(path[5]); b_ = box((0.03, 0.036, 0.008), 0.003, mat="plastic", slot=(24, 24, 24)).move(rot=frame((0, 1, 0), n)).move(p + n * 0.010); b_.w = np.repeat(s.weights([p]), len(b_.v), 0); k.add("pack", b_)
+
+
+def holster(k, s, leather=(70, 46, 30)):
+    """On the right hip, with the grip of the sidearm showing."""
+    p, n = s.near((0.21, 0.955, 0.01)); d = unit(np.array([0, -1, -0.12])); out = [tube([p + n * 0.022 - d * 0.02, p + n * 0.024 + d * 0.05, p + n * 0.024 + d * 0.15], [0.030, 0.028, 0.018], 14, squash=0.62, up=(1, 0, 0), mat="leather", slot=leather, sharp=60), tube([p + n * 0.024 - d * 0.015 + [0, 0, 0.012], p + n * 0.026 - d * 0.055 + [0, 0, 0.030], p + n * 0.026 - d * 0.085 + [0, 0, 0.040]], [0.014, 0.015, 0.016], 10, squash=0.7, up=(1, 0, 0), mat="plastic", slot=(28, 28, 28), sharp=60), tube([p + n * 0.044 - d * 0.03 + [0, 0, -0.012], p + n * 0.046 + d * 0.0 + [0, 0, 0.004]], 0.010, 8, squash=0.3, up=(1, 0, 0), mat="leather", slot=leather)]
+    for c in out:
+        c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["pelvis"]] = 0.55; c.w[:, B.INDEX["thighR"]] = 0.45
+    k.add("holster", out)
+
+
+def chest_rig(k, s, color=(94, 88, 62), trim=(38, 36, 30)):
+    """A turkey hunter's chest rig: shell pouches, a radio, blaze-orange tape."""
+    at = lambda x, y: s.drop(x, y); k.add("rig", s.band([at(x, 1.175) for x in np.linspace(-0.165, 0.165, 16)], 0.115, "nylon", color, 0.002, 0.007))
+    for i, x in enumerate((-0.115, -0.038, 0.038, 0.115)):
+        k.add("rig", s.pouch(at(x, 1.170), (0.068, 0.118, 0.034), "nylon", color if i % 3 else tuple(int(c * 1.08) for c in color)))
+    for S in (-1, 1):
+        k.add("rig", s.band([(S * 0.11, 1.23, -0.17), (S * 0.108, 1.36, -0.16), (S * 0.104, 1.47, -0.05), (S * 0.09, 1.485, 0.03), (S * 0.06, 1.42, 0.12), (0, 1.33, 0.14)], 0.034, "webbing", trim, 0.002, 0.004)); k.add("rig", s.band([(S * 0.165, 1.175, -0.12), (S * 0.185, 1.17, -0.02), (S * 0.15, 1.17, 0.08), (0, 1.17, 0.13)], 0.03, "webbing", trim, 0.002, 0.004))
+    k.add("rig", s.band([(-0.109, 1.345, -0.16), (-0.107, 1.375, -0.155)], 0.036, "nylon", (226, 92, 24), 0.007, 0.001))
+
+
+def extras(k, s, shells=(176, 34, 28)):
+    """What a month of it adds: a bandolier of shells, a radio, a knife on the strap."""
+    path = [(-0.125, 1.462, 0.0), (-0.09, 1.40, -0.13), (-0.02, 1.30, -0.17), (0.07, 1.10, -0.16), (0.14, 1.02, -0.10), (0.16, 1.0, 0.02), (0.05, 1.15, 0.13), (-0.08, 1.38, 0.12), (-0.125, 1.462, 0.0)]; k.add("extras", s.band(path, 0.05, "leather", (74, 50, 32), 0.012, 0.004)); q, n = s.taut(path[:5], 0.024, 0.021); d = unit(np.gradient(q, axis=0))
+    for i in range(1, len(q) - 1):
+        u = unit(np.cross(n[i], d[i])); c = tube([q[i] - u * 0.026, q[i] + u * 0.016], 0.0088, 9, mat="plastic", slot=shells, sharp=50); b_ = tube([q[i] + u * 0.016, q[i] + u * 0.026], 0.0092, 9, mat="metal", slot=(196, 160, 90), sharp=50); w_ = np.repeat(s.weights([q[i]]), 1, 0); c.w = np.repeat(w_, len(c.v), 0); b_.w = np.repeat(w_, len(b_.v), 0); k.add("extras", c, b_)
+    r = s.pouch(s.drop(-0.13, 1.37), (0.052, 0.10, 0.03), "nylon", (52, 50, 44), flap=False); k.add("extras", r); p, n = s.near(s.drop(-0.13, 1.37)); a = tube([p + n * 0.02 + [-0.015, 0.04, 0], p + n * 0.02 + [-0.02, 0.19, 0.01]], [0.0045, 0.0028], 7, mat="rubber", slot=(20, 20, 20)); a.w = np.repeat(s.weights([p]), len(a.v), 0); k.add("extras", a)
+
+
+def gear(k, s, pack, **o):
+    backpack(k, s, pack, **o); holster(k, s); chest_rig(k, s); extras(k, s)
+
+
+def band_stitch(s, pts, color, lift=0.0012, closed=False, axis=(0, 1, 0)):
+    return s.band(pts, 0.0022, "stitch", color, line=even(pts, closed, lift, axis))
+
+
+def armhole(s, S, thread):
+    """The seam where a sleeve joins the body."""
+    c = J["upperarmR"] * [S, 1, 1] + np.array([-S * 0.012, 0, 0]); d = unit(np.array([S * 1.0, -0.42, 0.0])); x = unit(np.cross(d, [0, 0, 1.0])); y = np.array([0, 0, 1.0]); out = []
+    for a in np.linspace(-140, 140, 30):
+        r = np.radians(a); e = -x * np.cos(r) * S + y * np.sin(r); e = e if (-x * S)[1] > 0 else x * np.cos(r) * S + y * np.sin(r); h = s.tree.ray_cast(Vector(c + e * 0.2), Vector(-e), 0.2)
+        if h[0] is not None:
+            out.append(np.array(h[0]))
+    return s.stitch(out, thread)
+
+
+# ---------------------------------------------------------------- the four
+
+def load(who):
+    import json
+    p = B.REFS / who / "fit.json"; return json.load(open(p)) if p.exists() else {}
+
+
+# Until there is a photo: plain, believable faces that are nobody's. A fitted face replaces all of it.
+NEUTRAL = {
+    "aadin": dict(race=(1, 0.6, 0.8), weight=0.56, face={"head-fat": 0.2, "head-round": 0.25, "chin-width": 0.2, "nose-width2": 0.15}, tone=(226, 196, 176)),
+    "dhruv": dict(race=(1, 0.5, 0.9), weight=0.42, face={"head-oval": 0.4, "chin-height": 0.15, "nose-scale-vert": 0.15, "cheek-bones": 0.2}, tone=(214, 184, 164)),
+    "mohit": dict(race=(1, 0.7, 0.7), weight=0.48, face={"head-rectangular": 0.3, "chin-bones": 0.2, "eye-scale": 0.08, "nose-hump": 0.12}, tone=(220, 190, 168)),
+}
+
+
+def person(k, who, brow, hair, cover=None, color=(30, 26, 25), glove=None, iris=(58, 36, 22)):
+    """Head, hands and hair. A fitted face from refs/faces/<who>/ wins over the neutral one."""
+    cfg = {**NEUTRAL.get(who, {}), "iris": iris, **load(who)}; h = Head(cfg); k.add("body", h.skin(), h.eyes(), hands(tone=cfg.get("tone"), glove=glove)); h.crown = None
+    if cover:
+        k.add("body", cover(h))
+    k.add("body", h.cards("hair", hair, (0, 0, 1, 0.8), color, tuck=h.crown), h.cards("eyebrows", brow, (0, 0.8, 0.5, 0.2), color), h.cards("eyelashes", "eyelashes01", (0.5, 0.8, 0.5, 0.2), (14, 12, 12))); return h
+
+
+SEEN = lambda p: (p[:, 2] < -0.02) & (np.abs(p[:, 0]) < 0.085)
+
+
+def raghav(k):
+    h = person(k, "raghav", "eyebrow001", "short02", cap, color=(24, 20, 19)); k.add("body", glasses(h)); jeans(k, (48, 54, 70), (92, 98, 116)); shoes(k, (66, 64, 64)); s = tee(k, (24, 24, 26)); neckband(k, (22, 22, 24)); inner = k.items[-2][1]; n = len(k.items); j = denim_jacket(k); covered(inner, j, 0.06, lambda p: SEEN(p) & (p[:, 1] < 1.44)); del n; gear(k, j, (62, 66, 56))
+
+
+def aadin(k):
+    person(k, "aadin", "eyebrow003", "short04", beanie, glove=("leather", (156, 124, 80))); jeans(k, (74, 72, 66), (110, 106, 96), "canvas"); shoes(k, (104, 70, 42), (58, 48, 40), high=0.17, lace=(60, 46, 34), puff=0.0055); s, body = hoodie(k); j = work_jacket(k); covered(body, j, 0.07, lambda p: SEEN(p) & (p[:, 1] < 1.45)); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
+
+
+def dhruv(k):
+    person(k, "dhruv", "eyebrow006", "short02"); jeans(k, (64, 80, 110)); shoes(k, (48, 52, 60), (206, 202, 194)); s, body = flannel(k); j = puffer(k); covered(body, j, 0.08, lambda p: SEEN(p) | (p[:, 1] > 1.44) | (p[:, 1] < 0.93)); gear(k, j, (44, 48, 60))
+
+
+def mohit(k):
+    person(k, "mohit", "eyebrow008", "short04"); jeans(k, (58, 60, 64), (84, 86, 90), "jersey", (40, 40, 42)); shoes(k, (214, 212, 206), (236, 234, 228)); j = windbreaker(k); gear(k, j, (36, 38, 42))
+
+
+PEOPLE = {"raghav": raghav, "aadin": aadin, "dhruv": dhruv, "mohit": mohit}

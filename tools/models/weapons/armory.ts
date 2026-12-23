@@ -10,8 +10,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 export interface PartMotion {
   /** Unit direction of travel, or the axis to turn about. Model space. */
   axis?: [number, number, number];
-  /** Point the part turns about. Model space. */
-  pivot?: [number, number, number];
+  /** Point the part turns about. Model space. Not called pivot, which three.js applies by itself. */
+  hinge?: [number, number, number];
   travel?: number;
   /** Degrees at full stroke. */
   angle?: number;
@@ -62,9 +62,9 @@ export function setPart(root: T.Object3D, name: string, slide: number, swing = 0
   move.fromArray(m.axis);
   part.position.set(0, 0, 0);
   part.quaternion.identity();
-  if (m.angle && m.pivot) {
+  if (m.angle && m.hinge) {
     part.quaternion.setFromAxisAngle(move, swing * T.MathUtils.degToRad(m.angle));
-    about.fromArray(m.pivot);
+    about.fromArray(m.hinge);
     part.position.copy(about).sub(about.applyQuaternion(part.quaternion));
   }
   if (m.travel) part.position.addScaledVector(move.fromArray(m.axis).normalize(), slide * m.travel);

@@ -20,7 +20,7 @@ for (const slug of slugs) {
     shots.push({
       out: parent + '/' + slug + '-' + name + suffix + '.png',
       eval: evalCode + ';game?.takeView(' + JSON.stringify(name) + ')',
-      wait: shots.length === 0 ? 2700 : 1350,
+      wait: shots.length === 0 ? 3400 : 1000,
     });
   for (const name of Object.keys(site.shots))
     if (process.env.VIEWS ? process.env.VIEWS.split(',').includes(name) : true)
@@ -29,11 +29,12 @@ for (const slug of slugs) {
     const name = site.fly ? 'house' : site.stages ? 'banquet' : site.shots.desk ? 'desk' : site.shots.games ? 'games' : 'suite';
     if (site.fly) take(name, 'await game?.damage(' + JSON.stringify(site.fly.map((p) => p.bar)) + ')', '-dropped');
     if (site.stages) {
+      take('warning', 'game?.control?.warn(0)', '-dust');
       if (!process.env.CUES) take('pond', 'game?.control?.lean(.043)', '-lean');
       for (const { name, ids } of site.stages.slice(0, -1))
         take('pond', 'await game?.damage(' + JSON.stringify(ids) + ')', '-' + name.replaceAll(' ', '-'));
     }
-    take(name, 'game?.control?.power(false);game?.control?.occupied(false)', '-off');
+    if (!site.stages) take(name, 'game?.control?.power(false);game?.control?.occupied(false)', '-off');
   }
 }
 const file = parent + '/shots.json';
@@ -41,7 +42,7 @@ writeFileSync(file, JSON.stringify(shots, null, 1));
 const query =
   'only=render,terrain,buildings&play&mission=walk:' +
   start.join(',') +
-  '&tier=low&show&hour=15.2&indoor=17.8&site=' +
+  '&tier=low&show&hour=15.2&indoor=17.76&site=' +
   slugs[0] +
   '&views=' +
   view +
@@ -58,7 +59,7 @@ const r = spawnSync(
     '--shots',
     file,
     '--size',
-    '1152x700',
+    '1000x610',
   ],
   { stdio: 'inherit', env: { ...process.env, GAME_ROOT: resolve(base + '/game'), GAME_CACHE: resolve(base + '/cache') } },
 );

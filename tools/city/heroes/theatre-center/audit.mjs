@@ -19,7 +19,9 @@ for (const slug of slugs) {
   const meshes = readMeshes(read('mesh'));
   const structure = new Structure(b);
   const site = JSON.parse(fs.readFileSync(file('site.json')));
-  const counts = ['near', 'glass', 'inside', 'mid', 'far'].map((k) => meshes[k].index.length / 3);
+  const counts = ['near', 'glass', 'inside', 'mid', 'far'].map((k) =>
+    k === 'mid' && !meshes.mid ? meshes.near.coarse.reduce((a, b) => a + b, 0) / 3 : meshes[k].index.length / 3,
+  );
   if (counts[0] > 60000 || counts[2] > 120000 || counts[4] > 1500) throw Error(slug + ' triangle budget');
   let slope = 0,
     most = 0;

@@ -46,7 +46,7 @@ export const QUALITY: Record<TierName, Quality> = {
     internalPixels: 1920 * 1200, outputPixels: 2880 * 1800, minScale: 0.65, gpuBudgetMs: 13.5,
     cascades: [{ half: 12, every: 1 }, { half: 40, every: 1 }, { half: 130, every: 2 }, { half: 420, every: 4 }],
     shadowSize: 2048, shadowTaps: 8, softShadows: true, contactShadows: true, coverSize: 1024,
-    aoSlices: 2, aoSteps: 5, bounce: true, reflectionSteps: 20, shaftSteps: 18, motionBlurTaps: 10,
+    aoSlices: 2, aoSteps: 5, bounce: true, reflectionSteps: 20, shaftSteps: 16, motionBlurTaps: 8,
     cloudSize: 1024, cloudSteps: 64, bloomLevels: 6, decals: 8192, rain: 12000, maxLights: 384,
   },
 };

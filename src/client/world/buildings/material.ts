@@ -53,35 +53,43 @@ async function loadArrays(assets: AssetStore, tier: TierName, renderer: THREE.We
   return Promise.all([one('a'), one('b')]);
 }
 
-/** Words for signs, one row each. */
+/** Words for signs, one row each. A row is held while any mesh shows it, and only then given to other words. */
 export class SignSheet {
-  static readonly rows = 128;
+  static readonly rows = 256;
   private readonly canvas = document.createElement('canvas');
-  private readonly rowsOf = new Map<string, number>();
+  private readonly held = new Map<string, { row: number; users: number }>();
+  private readonly free = Array.from({ length: SignSheet.rows }, (_, i) => SignSheet.rows - 1 - i);
   readonly map: THREE.CanvasTexture;
   constructor() {
-    this.canvas.width = 1024; this.canvas.height = SignSheet.rows * 32;
+    this.canvas.width = 512; this.canvas.height = SignSheet.rows * 32;
     this.map = new THREE.CanvasTexture(this.canvas);
     this.map.anisotropy = 4;
   }
-  row(text: string): number {
-    const known = this.rowsOf.get(text);
-    if (known !== undefined) return known;
-    const row = this.rowsOf.size % SignSheet.rows, g = this.canvas.getContext('2d')!;
-    for (const [t, r] of this.rowsOf) if (r === row) this.rowsOf.delete(t);
-    this.rowsOf.set(text, row);
+  take(text: string): number {
+    const known = this.held.get(text);
+    if (known) { known.users++; return known.row; }
+    let row = this.free.pop();
+    if (row === undefined) {
+      // Full: take back a row nobody shows. With every row in use, this sign stays blank rather than showing the wrong name.
+      const idle = [...this.held].find(([, h]) => h.users === 0);
+      if (!idle) return SignSheet.rows - 1;
+      this.held.delete(idle[0]);
+      row = idle[1].row;
+    }
+    this.held.set(text, { row, users: 1 });
+    const g = this.canvas.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#000';
-    g.fillRect(0, row * 32, 1024, 32);
+    g.fillRect(0, row * 32, 512, 32);
     g.fillStyle = '#fff';
     g.font = '700 27px "Helvetica Neue", Arial, sans-serif';
     g.textBaseline = 'middle';
-    const width = Math.max(1, g.measureText(text).width);
-    g.setTransform(1000 / width, 0, 0, 1, 12, 0);
+    g.setTransform(500 / Math.max(1, g.measureText(text).width), 0, 0, 1, 6, 0);
     g.fillText(text, 0, row * 32 + 17);
-    g.setTransform(1, 0, 0, 1, 0, 0);
     this.map.needsUpdate = true;
     return row;
   }
+  release(text: string) { const h = this.held.get(text); if (h) h.users--; }
 }
 
 export interface Materials {
@@ -157,7 +165,7 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     m.roughnessNode = b.b; m.metalnessNode = vMetal.mul(0.85);
     m.aoNode = b.a.mul(vInfo.x);
     m.normalNode = bend(b.rg.mul(2).sub(1).mul(1.15), vMetre);
-    m.emissiveNode = nits(vTint, vInfo.z.mul(mix(500, 9000, night)).mul(step(0.05, vState.b)));
+    m.emissiveNode = nits(vTint, vInfo.z.mul(mix(500, 3200, night)).mul(step(0.05, vState.b)));
     if (!loose) m.positionNode = position;
     return surface(m, { porosity: 0.7, height: a.a });
   };
@@ -196,8 +204,8 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     })();
     m.emissiveNode = Fn(() => {
       const p = picture(), warm = mix(vec3(1, 0.74, 0.46), vec3(0.9, 0.95, 1), step(0.82, other));
-      const inside = mix(p.r.night, p.shade.mul(0.55), p.blind).mul(warm).mul(lit).mul(mix(28, 230, night));
-      return mix(inside, vTint.mul(mix(60, 900, night)).mul(step(0.05, vState.b)), sign);
+      const inside = mix(p.r.night, p.shade.mul(0.55), p.blind).mul(warm).mul(lit).mul(mix(28, 62, night));
+      return mix(inside, vTint.mul(mix(60, 260, night)).mul(step(0.05, vState.b)), sign);
     })();
     m.roughnessNode = mix(0.045, 0.5, sign); m.metalnessNode = float(0);
     // Real panes are never quite flat, which is what makes their reflections look like glass.

@@ -1,0 +1,198 @@
+import * as THREE from 'three/webgpu';
+import type { Quat, Vec3, VehicleId, VehicleState } from '../../shared/types.ts';
+import { HEALTH, LOCK, RIDE } from './handling.ts';
+import type { Model } from './library.ts';
+import { GONE, LIVE } from './material.ts';
+import { HERO_PAINT, linear, random, type Finish } from './paint.ts';
+import type { Pool } from './pool.ts';
+import { SPECS, type SpecId, type VehicleSpec, type Wheel } from './specs.ts';
+
+const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), r = new THREE.Quaternion(), m = new THREE.Matrix4(), n = new THREE.Matrix4();
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
+const ease = (x: number, to: number, rate: number, dt: number): number => x + (to - x) * (1 - Math.exp(-rate * dt));
+
+/** A value on a spring. */
+class Spring {
+  at = 0; speed = 0;
+  step(target: number, hz: number, damping: number, dt: number): void {
+    const k = 2 * Math.PI * hz, steps = Math.ceil(dt / 0.008), h = dt / steps;
+    for (let i = 0; i < steps; i++) { this.speed += ((target - this.at) * k * k - 2 * damping * k * this.speed) * h; this.at += this.speed * h; }
+  }
+}
+export interface Surroundings { height(x: number, z: number, from: number): number; night: number; rain: number; time: number; cold: boolean }
+
+/** One vehicle as you see it: where the body leans, where each wheel sits, what is open, dented, dirty or gone. */
+export class Car {
+  readonly kind: SpecId; readonly model: Model; readonly spec: VehicleSpec; readonly row: number; readonly id: number;
+  /** World matrix of the chassis, with suspension. */
+  readonly body = new THREE.Matrix4(); readonly spin = new THREE.Quaternion();
+  readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3(); readonly forward = new THREE.Vector3(0, 0, -1);
+  speed = 0; health = 1; throttle = 0; braking = false; steer = 0; occupied = false; wrecked = false; engine = false; grounded = true;
+  mud = 0; dust: number; blood = 0; burnt = 0;
+  readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
+  private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
+  private readonly heave = new Spring(); private readonly pitch = new Spring(); private readonly roll = new Spring(); private readonly lateral = new Spring(); private readonly dive = new Spring();
+  private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; private readonly push = new THREE.Vector3(); private fresh = true; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
+  private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[];
+
+  constructor(pool: Pool, model: Model, kind: VehicleId, id: number, nth: number) {
+    this.pool = pool; this.model = model; this.kind = kind as SpecId; this.id = id; this.spec = SPECS[this.kind]; this.row = pool.take(model.name);
+    const count = model.parts.length, rnd = random(id * 31 + nth), paints = HERO_PAINT[kind] ?? HERO_PAINT.sedan;
+    this.finish = paints[nth % paints.length]; this.plate = Math.floor(rnd() * 16); this.dust = 0.25 + rnd() * 0.25;
+    this.state = new Float32Array(count * 4); this.swing = new Float32Array(count); this.wanted = new Float32Array(count);
+    this.wheels = this.spec.wheels; this.wheelPart = this.wheels.map((k) => model.part.get(k.name) ?? -1);
+    this.drop = this.wheels.map(() => 0); this.turned = this.wheels.map(() => 0); this.flat = this.wheels.map(() => 0); this.wheelSpin = this.wheels.map(() => 0);
+    this.parts = model.parts.map(() => new THREE.Matrix4());
+  }
+  dispose(): void { this.pool.release(this.row); }
+
+  part(name: string): number { return this.model.part.get(name) ?? -1; }
+  open(name: string, wide: boolean): void { const p = this.part(name); if (p >= 0) this.wanted[p] = wide ? 1.12 : 0; }
+  crack(p: number, amount: number, at: THREE.Vector3): void {
+    if (p < 0 || this.state[p * 4] >= GONE) return;
+    const total = this.state[p * 4] + amount;
+    if (this.state[p * 4] <= 0) this.state.set([at.x, at.y, at.z], p * 4 + 1);
+    // Windscreens are laminated and stay in the frame. The rest is tempered and falls out in crumbs.
+    this.state[p * 4] = total >= 1 && this.model.parts[p].name !== 'glassWS' ? GONE : Math.min(total, 0.98);
+  }
+  lose(p: number): void { if (p < 0) return; this.state[p * 4] = GONE; this.model.parent.forEach((leader, i) => { if (leader === p) this.state[i * 4] = GONE; }); }
+  /** Pushes a panel in around a point given in the vehicle's own frame. */
+  dent(at: THREE.Vector3, radius: number): void {
+    const d = this.pool.data, o = (this.row * this.pool.width + 8) * 4;
+    for (let i = 0; i < LIVE.dents; i++) {
+      const k = o + i * 4;
+      if (d[k + 3] > 0 && Math.hypot(d[k] - at.x, d[k + 1] - at.y, d[k + 2] - at.z) < 0.3) { d[k + 3] = Math.min(0.85, Math.hypot(d[k + 3], radius * 0.7)); return; }
+    }
+    const k = o + (this.nextDent++ % LIVE.dents) * 4; d[k] = at.x; d[k + 1] = at.y; d[k + 2] = at.z; d[k + 3] = Math.min(radius, 0.8);
+  }
+  puncture(i: number): void { this.flat[i] = 1; }
+  toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
+  partMatrix(p: number): THREE.Matrix4 { return this.parts[p]; }
+
+  update(dt: number, from: VehicleState, to: VehicleState, alpha: number, around: Surroundings): void {
+    const { position, velocity, spec } = this;
+    position.set(from.position[0] + (to.position[0] - from.position[0]) * alpha, from.position[1] + (to.position[1] - from.position[1]) * alpha, from.position[2] + (to.position[2] - from.position[2]) * alpha);
+    this.spin.fromArray(from.rotation as Quat).slerp(q.fromArray(to.rotation as Quat), alpha);
+    const jumped = this.fresh || v.fromArray(from.position as Vec3).distanceTo(w.fromArray(to.position as Vec3)) > 6;
+    velocity.set(to.velocity[0], to.velocity[1], to.velocity[2]);
+    this.forward.set(0, 0, -1).applyQuaternion(this.spin); const side = w.set(1, 0, 0).applyQuaternion(this.spin).clone();
+    const yaw = Math.atan2(-this.forward.x, -this.forward.z);
+    if (jumped) { this.lastVelocity.copy(velocity); this.yaw = yaw; }
+    this.speed = velocity.dot(this.forward); this.health = clamp(to.health / HEALTH[this.kind], 0, 1); this.occupied = to.occupants.length > 0; this.wrecked = to.health <= 0;
+    // Snapshots arrive 30 times a second, so acceleration is smoothed before it leans the body.
+    if (dt > 0) {
+      v.copy(velocity).sub(this.lastVelocity).divideScalar(Math.max(dt, 1 / 120)); this.lastVelocity.copy(velocity);
+      if (v.length() > 60) v.setLength(60);
+      this.push.lerp(v, 1 - Math.exp(-dt * 14));
+      let turn = yaw - this.yaw; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI; this.yaw = yaw; this.yawRate = ease(this.yawRate, clamp(turn / dt, -3, 3), 10, dt);
+    }
+    const along = this.push.dot(this.forward), across = -this.yawRate * this.speed;
+    this.throttle = ease(this.throttle, clamp(along / 6, 0, 1), 5, dt); this.braking = along * Math.sign(this.speed) < -4 && Math.abs(this.speed) > 0.6 || (this.occupied && Math.abs(this.speed) < 0.4);
+    this.steer = ease(this.steer, from.steer + (to.steer - from.steer) * alpha, 16, dt); this.engine = this.occupied && !this.wrecked;
+
+    // The simulation's deck is 9 cm higher above the water than the model's.
+    const [hz, damping, lean, dip] = RIDE[this.kind]!, hub: Wheel[] = this.wheels, base = position.y + (this.kind === 'glassBoat' ? 0.09 : 0);
+    if (this.kind === 'glassBoat') {
+      const t = around.time, loose = 0.4 + Math.min(1, Math.abs(this.speed) / 5) * 0.6;
+      this.heave.at = Math.sin(t * 1.05 + this.id) * 0.018 * loose; this.dive.step(clamp(along, -4, 4) * -dip * 3 - Math.abs(this.speed) * 0.0022, hz, damping, dt); this.lateral.step(clamp(across, -4, 4) * lean, hz, damping, dt);
+      this.pitch.at = this.dive.at + Math.sin(t * 0.81 + 1.3) * 0.0045; this.roll.at = this.lateral.at + Math.sin(t * 0.67 + this.id * 2) * 0.008;
+    } else {
+      // Where the ground is under each wheel, seen from the spot the simulation stands on.
+      let high = 0, nose = 0, tilt = 0, air = 0;
+      for (let i = 0; i < hub.length; i++) {
+        const c = hub[i].center, x = position.x + side.x * c[0] - this.forward.x * c[2], z = position.z + side.z * c[0] - this.forward.z * c[2];
+        const under = around.height(x, z, base + 0.7) - base, held = clamp(under, -0.75, 0.6);
+        this.drop[i] = under; high += held / hub.length; nose += held * -Math.sign(c[2]) / hub.length; tilt += held * Math.sign(c[0]) / hub.length;
+        if (under < -0.25) air++;
+      }
+      this.grounded = air < hub.length;
+      const span = spec.wheelbase, track = Math.max(0.3, Math.abs(hub[0].center[0]) * 2), flying = !this.grounded;
+      const sunk = this.flat.reduce((a, b) => a + b, 0) / Math.max(1, hub.length) * 0.07;
+      if (jumped) { this.heave.at = high; this.heave.speed = 0; this.pitch.at = Math.atan((2 * nose) / span); this.roll.at = hub.length > 2 ? Math.atan((2 * tilt) / track) : 0; this.pitch.speed = this.roll.speed = 0; }
+      this.heave.step(flying ? 0 : high - sunk - (this.occupied ? 0.012 : 0), hz, damping, dt); this.pitch.step(flying ? -0.05 : Math.atan((2 * nose) / span), hz * 1.5, damping * 1.4, dt); this.roll.step(flying || hub.length < 3 ? 0 : Math.atan((2 * tilt) / track), hz * 1.5, damping * 1.4, dt);
+      this.dive.step(clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(hub.length < 3 ? clamp(Math.atan(across / -9.81), -0.75, 0.75) : clamp(across, -12, 12) * lean, hub.length < 3 ? 1.6 : hz, hub.length < 3 ? 0.9 : damping, dt);
+    }
+    if (this.kind === 'dirtBike' && !this.occupied) this.lateral.at = 0.2;
+    // Nose up is a positive turn about x, right side up a positive turn about z.
+    const pitch = clamp(this.pitch.at + this.dive.at, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at, -0.9, 0.9);
+    q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
+    this.body.compose(w.set(position.x, base + clamp(this.heave.at, -0.8, 0.8), position.z), q, ONE);
+    this.fresh = false;
+    this.move(dt, to, base, around, jumped);
+  }
+
+  /** Works out every part and writes the row. */
+  private move(dt: number, to: VehicleState, base: number, around: Surroundings, jumped: boolean): void {
+    const { model, body, pool, parts } = this, lock = (LOCK[this.kind] ?? 0.55) * this.steer;
+    const old = pool.data, start = this.row * pool.width * 4;
+    this.wiper = around.rain > 0.05 && this.engine ? this.wiper + dt * (around.rain > 0.6 ? 5.4 : 3.3) : this.wiper % Math.PI > 0.15 ? this.wiper + dt * 3.3 : 0;
+    this.gas = this.engine ? this.gas + dt * (30 + this.throttle * 60) : this.gas;
+    const shudder = this.engine && this.kind !== 'glassBoat' ? Math.sin(this.gas) * 0.0011 * (1 - Math.min(1, Math.abs(this.speed) / 8) * 0.6) : 0;
+    for (let i = 0; i < model.parts.length; i++) {
+      const p = model.parts[i], out = parts[i];
+      this.swing[i] = ease(this.swing[i], this.wanted[i], 7, dt);
+      const wheel = this.wheelPart.indexOf(i);
+      if (wheel >= 0) { this.place(out, i, wheel, base, lock, to, dt); continue; }
+      let angle = this.swing[i], axis = v.fromArray(p.axis);
+      if (p.name === 'steering') angle = -this.steer * (this.spec.steering.turns ?? 3) * 1.25;
+      else if (p.name.startsWith('wiper')) angle = (1 - Math.cos(this.wiper)) * 0.5 * 1.45 * (this.kind === 'bus' && p.name === 'wiperR' ? -1 : 1);
+      else if (p.name === 'propeller') angle = to.wheelSpin * 3 + this.gas * 0.4 * (this.engine ? 1 : 0);
+      else if (p.name === 'fork') { angle = -lock; axis = v.set(0, 0.9, 0.44).normalize(); }
+      const leader = model.parent[i];
+      out.copy(leader >= 0 ? parts[leader] : body);
+      if (Math.abs(angle) > 1e-5) {
+        m.makeRotationAxis(axis, angle); n.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]); m.multiply(n).premultiply(n.makeTranslation(p.pivot[0], p.pivot[1], p.pivot[2])); out.multiply(m);
+      }
+      if (i === 0 && shudder) out.multiply(m.makeRotationZ(shudder));
+    }
+    for (let i = 0; i < parts.length; i++) {
+      const e = parts[i].elements, o = start + (LIVE.parts + i * LIVE.stride) * 4;
+      if (jumped) for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) old[o + 12 + k * 4 + j] = e[k + j * 4];
+      else old.copyWithin(o + 12, o, o + 12);
+      for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) old[o + k * 4 + j] = e[k + j * 4];
+      for (let j = 0; j < 4; j++) old[o + 24 + j] = this.state[i * 4 + j];
+    }
+    const lit = this.engine && around.night > 0.4 ? 1 : 0, [paint, second, metallic, fade, rust] = this.finish;
+    this.blink = Math.abs(this.steer) > 0.7 && this.engine && Math.abs(this.speed) < 9 ? this.blink + dt : 0;
+    const flash = this.blink > 0.35 && this.blink * 1.5 % 1 < 0.55 ? 1 : 0;
+    this.burnt = this.wrecked ? Math.min(1, this.burnt + dt * 0.22) : 0;
+    old.set([...linear(paint), fade, ...linear(second), rust, this.mud, this.dust, this.blood, this.burnt, lit, lit * 0.35 + (this.braking && this.engine ? 1.6 : 0), this.steer < 0 ? flash : 0, this.steer > 0 ? flash : 0,
+      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : 0.25, 1, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), 0], start);
+    const s = pool.spheres, c = this.row * 4; s[c] = this.position.x; s[c + 1] = this.position.y; s[c + 2] = this.position.z; s[c + 3] = model.radius + 0.6;
+  }
+
+  private place(out: THREE.Matrix4, i: number, k: number, base: number, lock: number, to: VehicleState, dt: number): void {
+    const hub = this.wheels[k], p = this.model.parts[i], fork = this.model.parent[i];
+    // The simulation turns every wheel as if it had a 0.35 m radius.
+    this.wheelSpin[k] = -to.wheelSpin * 0.35 / hub.radius; let change = this.wheelSpin[k] - this.turned[k];
+    if (Math.abs(change) > 8) { this.turned[k] = this.wheelSpin[k]; change = 0; }
+    this.turned[k] += change * Math.min(1, dt * 30);
+    // Keep the tyre on the ground as far as the suspension lets it.
+    v.fromArray(p.pivot).applyMatrix4(this.body);
+    const lift = clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.045 - v.y, -hub.travel * 0.55, hub.travel * 0.5);
+    if (fork >= 0) { out.copy(this.parts[fork]).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift * 0.4, p.pivot[2])); }
+    else { out.copy(this.body).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift, p.pivot[2])); if (hub.steers) out.multiply(m.makeRotationAxis(Y, -lock)); }
+    out.multiply(m.makeRotationX(this.turned[k])).multiply(m.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]));
+  }
+
+  /** World matrix of a named seat's hip, looking forward. */
+  seat(i: number, target: THREE.Matrix4): boolean {
+    const s = this.spec.seats[i]; if (!s) return false;
+    target.copy(this.body).multiply(m.makeTranslation(...s.hip)); return true;
+  }
+  point(name: string, target: THREE.Vector3): boolean {
+    const p = this.spec.points[name]; if (!p) return false;
+    target.fromArray(p).applyMatrix4(this.body); return true;
+  }
+  grips(left: THREE.Vector3, right: THREE.Vector3): void {
+    const { hands } = this.spec.seats[0], part = this.part(this.kind === 'dirtBike' ? 'fork' : 'steering');
+    // Hands shuffle on the rim, so they follow only the first part of each turn.
+    const { center, tilt, kind } = this.spec.steering, angle = kind === 'bars' ? 0 : clamp(-this.steer * 1.1, -1.1, 1.1);
+    [left, right].forEach((hand, i) => {
+      hand.fromArray(hands[i]);
+      if (kind === 'bars') { hand.applyMatrix4(part >= 0 ? this.parts[part] : this.body); return; }
+      hand.sub(v.fromArray(center)).applyAxisAngle(w.set(0, Math.sin(tilt), Math.cos(tilt)), angle).add(v.fromArray(center)).applyMatrix4(this.body);
+    });
+  }
+}

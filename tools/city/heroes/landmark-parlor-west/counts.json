@@ -1,0 +1,15 @@
+{
+ "key": "parlorWest",
+ "group": "town",
+ "slug": "landmark-parlor-west",
+ "panels": 60,
+ "triangles": {
+  "near": 20472,
+  "glass": 8,
+  "inside": 0,
+  "far": 10
+ },
+ "raw": 1411980,
+ "gzip": 272800,
+ "notes": []
+}

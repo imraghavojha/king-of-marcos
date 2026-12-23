@@ -131,8 +131,8 @@ function card(mesh, { p, d, roll, size, width = 1, layer, limb, ao, centre, flex
 
 const LODS = [
   { cards: 1, sides: (r) => (r > 0.16 ? 14 : r > 0.07 ? 9 : r > 0.03 ? 6 : r > 0.012 ? 4 : 3), min: 0, tolerance: 0.012, rows: 1 },
-  { cards: 0.48, sides: (r) => (r > 0.16 ? 8 : r > 0.06 ? 5 : 3), min: 0.012, tolerance: 0.05, rows: 1 },
-  { cards: 0.15, sides: (r) => (r > 0.14 ? 5 : 3), min: 0.030, tolerance: 0.14, rows: 1 },
+  { cards: 0.62, sides: (r) => (r > 0.16 ? 8 : r > 0.06 ? 5 : 3), min: 0.012, tolerance: 0.05, rows: 1 },
+  { cards: 0.20, sides: (r) => (r > 0.14 ? 5 : 3), min: 0.030, tolerance: 0.14, rows: 1 },
 ];
 
 function tree(spec, s) {
@@ -160,6 +160,10 @@ function tree(spec, s) {
   const bin = (p) => { const d = norm(sub(p, centre)); return Math.min(7, ((d[1] + 1) / 2 * 8) | 0) * 16 + ((((Math.atan2(d[2], d[0]) / 6.28318 + 1) % 1) * 16) | 0); };
   for (const n of nodes) { const b = bin(n.p); reachAt[b] = Math.max(reachAt[b], len(sub(n.p, centre))); }
   const aoAt = (p) => { const t = len(sub(p, centre)) / Math.max(reachAt[bin(p)] + spec.card.size * 0.5, 1); return clamp((spec.leafy ? 0.22 : 0.62) + (spec.leafy ? 0.78 : 0.38) * smooth(0.25, 1, t)) * (0.82 + 0.18 * clamp(p[1] / H)); };
+  const pads = spec.pads, padOf = (p) => { let best = null, e = 1e9; for (const q of pads) { const d = Math.hypot((p[0] - q.c[0]) / q.r[0], (p[1] - q.c[1]) / q.r[1], (p[2] - q.c[2]) / q.r[0]); if (d < e) { e = d; best = q; } } return [best, e]; };
+  const leafAo = (p) => { if (!pads) return aoAt(p); const [q, e] = padOf(p), under = clamp((p[1] - q.c[1]) / q.r[1] * 0.5 + 0.5); return clamp(0.30 + 0.70 * smooth(0.30, 1.05, e) * (0.60 + 0.40 * under)) * (0.86 + 0.14 * clamp(p[1] / H)); };
+  // Leaves are lit as part of their own bough and a little as part of the whole crown.
+  const heart = (p) => { if (!pads) return centre; const [q] = padOf(p); return mix([q.c[0], q.c[1] - q.r[1] * 0.5, q.c[2]], centre, 0.25); };
   const flexAt = (p, r) => clamp(0.9 * (1 - Math.min(r / 0.09, 1)) * clamp(len(sub(p, [0, p[1], 0])) / R + p[1] / H * 0.35));
 
   // Twig positions are fixed once, then each distance level keeps a subset and grows it to cover the same area.
@@ -173,7 +177,7 @@ function tree(spec, s) {
       at.forEach((p, q) => {
         const end = tip && q === at.length - 1, out = norm(sub(p, centre)), a = rnd() * 6.283, s0 = perp(along), s1 = cross(along, s0), spread = end ? 0.12 : spec.card.spread;
         const d = norm(add(add(add(along, s0, Math.cos(a) * spread), s1, Math.sin(a) * spread), add([0, spec.card.lift ?? 0, 0], out, spec.card.out ?? 0.25)));
-        spots.push({ p, d, limb: c.limb, rank: end ? rnd() * 0.75 : rnd(), roll: rnd() * 6.283, size: spec.card.size * range(0.75, 1.25), layer: spec.card.layers[(rnd() * spec.card.layers.length) | 0], ao: aoAt(add(p, d, spec.card.size * 0.5)) });
+        spots.push({ p, d, limb: c.limb, rank: end ? rnd() * 0.75 : rnd(), roll: rnd() * 6.283, size: spec.card.size * range(0.75, 1.25), layer: spec.card.layers[(rnd() * spec.card.layers.length) | 0], ao: leafAo(add(p, d, spec.card.size * 0.5)), centre: heart(p) });
       });
     }
   }
@@ -189,7 +193,7 @@ function tree(spec, s) {
     }
     const n = Math.max(6, Math.round(spots.length * lod.cards)), grow = Math.min(lod.cards ** -0.5 * (spec.leafy ? 0.94 : 0.86), 2.9);
     // Outermost first: they hide the rest, which then costs nothing to shade.
-    for (const k of spots.slice(0, n).sort((a, b) => b.ao - a.ao)) card(leaf, { p: k.p, d: k.d, roll: k.roll, size: k.size * grow, width: spec.card.width ?? 1, layer: level && spec.card.far !== undefined ? spec.card.far : k.layer, limb: k.limb, ao: k.ao, centre, flex: 0.65, bend: spec.card.bend ?? 0, rows: lod.rows, puff: spec.leafy ? 0.72 : 0.5 });
+    for (const k of spots.slice(0, n).sort((a, b) => b.ao - a.ao)) card(leaf, { p: k.p, d: k.d, roll: k.roll, size: k.size * grow, width: spec.card.width ?? 1, layer: level > 1 && spec.card.far !== undefined ? spec.card.far : k.layer, limb: k.limb, ao: k.ao, centre: k.centre, flex: 0.65, bend: spec.card.bend ?? 0, rows: lod.rows, puff: spec.leafy ? [0.62, 0.74, 0.86][level] : 0.5 });
     if (spec.moss && level < 2) for (let m = 0; m < spec.moss; m++) {
       seed = s * 31 + m; const c = chains[(rnd() * Math.min(chains.length, 60)) | 0], i = 1 + ((rnd() * (c.pts.length - 1)) | 0); if (c.r[i] > 0.11 || c.pts[i][1] < 2) continue;
       const size = range(0.14, 0.30), p = add(c.pts[i], [0, c.r[i] - size * 0.5, 0]); for (const roll of level ? [0.4] : [0.4, 1.97]) card(leaf, { p, d: [0, 1, 0], roll: roll + m, size, layer: CARD.mossball, limb: c.limb, ao: 0.9, centre: add(p, [0, size / 2, 0]), flex: 0.3, puff: 0.6 });
@@ -200,21 +204,33 @@ function tree(spec, s) {
 }
 
 const dome = (R, y0, H, hollow) => (x, y, z) => { const t = (y - y0) / (H - y0); if (t < 0 || t > 1) return 0; const w = Math.hypot(x, z) / R, e = Math.hypot(w, t); return e < 1 && e > hollow ? 0.35 + 0.65 * e : 0; };
-const egg = (R, y0, H, peak, hollow = 0) => (x, y, z) => { const t = (y - y0) / (H - y0); if (t < 0 || t > 1) return 0; const w = t < peak ? Math.sqrt(1 - ((peak - t) / peak) ** 2 * 0.85) : Math.sqrt(Math.max(0, 1 - ((t - peak) / (1 - peak)) ** 2)); const e = Math.hypot(x, z) / (R * w + 1e-3); return e < 1 && e >= hollow ? 0.3 + 0.7 * e : 0; };
+const egg = (R, y0, H, peak, hollow = 0) => (x, y, z) => { const t = (y - y0) / (H - y0); if (t < 0 || t > 1) return 0; const w = t < peak ? Math.sqrt(1 - ((peak - t) / peak) ** 2 * 0.85) : Math.sqrt(Math.max(0, 1 - ((t - peak) / (1 - peak)) ** 2)); const e = Math.hypot(x, z) / (R * w + 1e-3); return e < 1 && e >= hollow ? 0.7 + 0.3 * e : 0; };
+/** A crown made of separate boughs of leaves with sky between them, each carried by its own limb, as old live oaks grow. */
+function boughs(s, H, R, bole) {
+  seed = s * 104729 + 3; const pads = [], up = H - bole, tiers = Math.max(1, Math.round(up / (R * 0.95)));
+  for (let t = 0; t < tiers; t++) {
+    const k = tiers > 1 ? t / tiers : 0, n = Math.round((8.2 - t * 1.4) + rnd()), turn = rnd() * 6.28, wide = 1 - 0.34 * k;
+    for (let i = 0; i < n; i++) { const a = turn + ((i + range(-0.28, 0.28)) / n) * 6.283, q = range(0.50, 0.70) * R * wide, w = range(0.32, 0.46) * R; pads.push({ c: [Math.cos(a) * q, bole + up * (0.18 + 0.60 * k + range(0, 0.22)), Math.sin(a) * q], r: [w, Math.max(range(0.16, 0.24) * up, w * 0.46)] }); }
+    for (let i = 0; i < 3; i++) { const a = turn + i * 2.1 + rnd(), q = range(0.22, 0.38) * R, w = range(0.30, 0.40) * R; pads.push({ c: [Math.cos(a) * q, bole + up * (0.46 + 0.45 * k + range(0, 0.14)), Math.sin(a) * q], r: [w, Math.max(range(0.16, 0.22) * up, w * 0.46)] }); }
+  }
+  const crest = 3 + (s % 2); for (let i = 0; i < crest; i++) { const a = rnd() * 6.28, w = range(0.36, 0.48) * R, h = Math.max(range(0.16, 0.22) * up, w * 0.42); pads.push({ c: [Math.cos(a) * R * 0.27, H - h - rnd() * up * 0.12, Math.sin(a) * R * 0.27], r: [w, h] }); }
+  return pads;
+}
+const inPads = (pads, hollow) => (x, y, z) => { let e = 9; for (const q of pads) e = Math.min(e, Math.hypot((x - q.c[0]) / q.r[0], (y - q.c[1]) / q.r[1], (z - q.c[2]) / q.r[0])); return e < 1 && e > hollow ? 0.4 + 0.6 * e : 0; };
 const lumpy = (f, s, size, cut) => (x, y, z) => { const n = Math.sin(x * size + s) * Math.sin(y * size * 1.3 + s * 2.1) * Math.sin(z * size + s * 1.7) + 0.5 * Math.sin(x * size * 2.3 + s * 3) * Math.sin(z * size * 1.9 + s); return n > cut ? f(x, y, z) : 0; };
 
-const liveoak = (s, H, R, bole) => tree({ name: 'liveoak', H, R, bole, leafy: true, bark: 'liveoak', crown: lumpy(dome(R, bole * 0.62, H, 0.42), s, 1.15, -0.42), points: 1700, step: 0.34, reach: 4.5, kill: 0.70, up: 0.03, wobble: 0.24, boleWobble: 0.1, lean: 0.14, trunkRadius: 0.055 * R + 0.03, tipRadius: 0.0075, flare: 0.42, flareHeight: 0.42, lobes: 5, flute: 0.35, centre: 0.42, moss: 26, tile: 0.8,
-  card: { size: 0.74, every: 0.17, maxRadius: 0.036, spread: 1.0, tip: 3, out: 0.25, lift: 0.12, layers: [CARD.liveoak_a, CARD.liveoak_b], bend: 0.10, far: CARD.liveoak_far } }, s);
+const liveoak = (s, H, R, bole) => { const pads = boughs(s, H, R, bole); return tree({ name: 'liveoak', H, R, bole, pads, leafy: true, bark: 'liveoak', crown: inPads(pads, 0.45), points: 1900, step: 0.32, reach: 5.5, kill: 0.62, up: 0.03, wobble: 0.26, boleWobble: 0.1, lean: 0.14, trunkRadius: 0.055 * R + 0.03, tipRadius: 0.0075, flare: 0.42, flareHeight: 0.42, lobes: 5, flute: 0.35, centre: 0.42, moss: 26, tile: 0.8,
+  card: { size: 0.66, every: 0.17, maxRadius: 0.026, spread: 1.0, tip: 3, out: 0.25, lift: 0.14, layers: [CARD.liveoak_a, CARD.liveoak_b], bend: 0.10, far: CARD.liveoak_far } }, s); };
 const juniper = (s, H, R, stems) => tree({ name: 'juniper', H, R, bole: stems > 1 ? 0.8 : 1.1, stems, splay: 0.35, leafy: true, bark: 'juniper', crown: lumpy(egg(R, 0.55, H, 0.30, 0.35), s, 1.7, -0.4), points: 1300, step: 0.25, reach: 3, kill: 0.52, up: 0.10, wobble: 0.13, trunkRadius: stems > 1 ? 0.10 : 0.17, tipRadius: 0.0065, flare: 0.3, flareHeight: 0.25, lobes: 6, flute: 0.5, centre: 0.36, tile: 0.7, twist: 0.6,
   card: { size: 0.62, every: 0.14, maxRadius: 0.036, spread: 0.85, tip: 3, out: 0.45, lift: 0.35, layers: [CARD.juniper_a, CARD.juniper_b], width: 0.95 } }, s);
 const cypress = (s, H, R) => tree({ name: 'cypress', H, R, bole: H * 0.93, bark: 'cypress', crown: lumpy(egg(R, H * 0.22, H, 0.34), s, 0.9, -0.5), points: 1300, step: 0.42, reach: 4, kill: 0.85, up: 0.04, wobble: 0.13, boleWobble: 0.018, lean: 0.02, trunkRadius: 0.36, tipRadius: 0.0075, flare: 1.35, flareHeight: 0.95, lobes: 7, flute: 0.38, centre: 0.5, tile: 1.1,
-  card: { size: 0.85, every: 0.26, maxRadius: 0.034, spread: 0.85, tip: 2, out: 0.2, lift: 0.05, layers: [CARD.cypress] } }, s);
+  card: { size: 1.15, every: 0.30, maxRadius: 0.036, spread: 0.75, tip: 1, out: 0.2, lift: 0.05, layers: [CARD.cypress], width: 0.9 } }, s);
 const pecan = (s, H, R) => tree({ name: 'pecan', H, R, bole: H * 0.24, bark: 'pecan', crown: lumpy(egg(R, H * 0.26, H, 0.52, 0.12), s, 0.85, -0.45), points: 1150, step: 0.46, reach: 5.5, kill: 1.0, up: 0.10, wobble: 0.15, trunkRadius: 0.30, tipRadius: 0.0085, flare: 0.4, flareHeight: 0.5, centre: 0.5, tile: 0.95,
-  card: { size: 1.0, every: 0.23, maxRadius: 0.034, spread: 0.85, tip: 2, out: 0.25, lift: 0.18, layers: [CARD.pecan, CARD.pecan, CARD.elm] } }, s);
+  card: { size: 1.40, every: 0.30, maxRadius: 0.046, spread: 0.70, tip: 1, out: 0.25, lift: 0.22, layers: [CARD.pecan], width: 0.9 } }, s);
 const elm = (s, H, R) => tree({ name: 'elm', H, R, bole: H * 0.22, bark: 'elm', crown: lumpy(egg(R, H * 0.22, H, 0.45), s, 1.25, -0.45), points: 1150, step: 0.34, reach: 4, kill: 0.72, up: 0.05, wobble: 0.19, lean: 0.1, trunkRadius: 0.19, tipRadius: 0.007, flare: 0.35, flareHeight: 0.35, centre: 0.48, moss: 24, tile: 0.8,
-  card: { size: 0.78, every: 0.18, maxRadius: 0.028, spread: 0.9, tip: 2, out: 0.2, lift: 0.0, layers: [CARD.elm], bend: 0.06 } }, s);
+  card: { size: 1.10, every: 0.24, maxRadius: 0.042, spread: 0.75, tip: 1, out: 0.2, lift: 0.04, layers: [CARD.elm], bend: 0.08, width: 0.9 } }, s);
 const redoak = (s, H, R) => tree({ name: 'redoak', H, R, bole: H * 0.2, bark: 'elm', crown: lumpy(egg(R, H * 0.2, H, 0.42), s, 1.1, -0.4), points: 1050, step: 0.36, reach: 4, kill: 0.78, up: 0.06, wobble: 0.17, trunkRadius: 0.20, tipRadius: 0.0075, flare: 0.35, flareHeight: 0.35, centre: 0.48, tile: 0.8,
-  card: { size: 0.8, every: 0.21, maxRadius: 0.030, spread: 0.9, tip: 2, out: 0.25, lift: 0.05, layers: [CARD.redoak, CARD.elm, CARD.elm] } }, s);
+  card: { size: 1.0, every: 0.24, maxRadius: 0.032, spread: 0.8, tip: 1, out: 0.25, lift: 0.08, layers: [CARD.redoak, CARD.elm, CARD.elm], width: 0.9 } }, s);
 const crepe = (s, H, R, stems) => tree({ name: 'crepe', H, R, bole: H * 0.42, stems, splay: 0.26, bark: 'crepe', crown: egg(R, H * 0.42, H, 0.6), points: 420, step: 0.2, reach: 2.4, kill: 0.36, up: 0.3, wobble: 0.08, boleWobble: 0.03, trunkRadius: 0.052, tipRadius: 0.0055, flare: 0, flareHeight: 0.2, centre: 0.45, tile: 0.55, knuckles: H * 0.56,
   card: { size: 0.62, every: 0.3, maxRadius: 0.018, spread: 0.45, tip: 2, out: 0.15, lift: 0.5, layers: [CARD.crepe] } }, s);
 const shrubLeaf = (s, H, R) => tree({ name: 'shrub', H, R, bole: 0.1, stems: 4, splay: 0.5, leafy: true, bark: 'elm', crown: lumpy(egg(R, 0.12, H, 0.45, 0.3), s, 3, -0.45), points: 260, step: 0.13, reach: 1.6, kill: 0.27, up: 0.05, wobble: 0.15, trunkRadius: 0.022, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,

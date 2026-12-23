@@ -1,0 +1,25 @@
+"""Write tools/audio/CREDITS.md: every outside recording in the game's sound, with its licence. Run after the sound builders."""
+import json, os, sys, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sfx'))
+from lib.bank import WORK, CACHE
+from fsd import info, free
+L = {'http://creativecommons.org/publicdomain/zero/1.0/': 'CC0 1.0', 'http://creativecommons.org/licenses/by/3.0/': 'CC BY 3.0', 'http://creativecommons.org/licenses/by/4.0/': 'CC BY 4.0'}
+LIBS = [('Free Firearm Sound Effects Library', 'Ben Jaszczak and Brian Nelson', 'CC0 1.0', 'github.com/buddingmonkey/FreeFirearmsSFXLibrary', 'every gun'),
+ ('Sidekick sounds, medieval library', 'blkpanfa', 'CC0 1.0', 'github.com/blkpanfa/sidekick-sounds', 'blades and shields'),
+ ('VSCO 2 Community Edition', 'Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell)', 'CC0 1.0', 'github.com/sgossner/VSCO-2-CE', 'orchestra'),
+ ('Versilian Community Sample Library', 'Versilian Studios', 'CC0 1.0', 'github.com/sgossner/VCSL', 'organ, recorders, bells, drums, piano'),
+ ('Shinyguitar, Emilyguitar, Meatbass, War Tuba, Horse Pulse, Cithara Barbarica, Aliexpress Erhu, bigcat cello', 'Karoryfer Samples', 'CC0 1.0', 'github.com/sfzinstruments', 'guitars, basses, low brass'),
+ ('Bagpipe, World percussion', 'FreePats project', 'CC0 1.0', 'github.com/freepats', 'drones and frame drums'),
+ ('VocalSet 1.0', 'Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo', 'CC BY 4.0', 'zenodo.org/records/1193957', 'the wordless choir, cut and layered'),
+ ('Chatterbox Multilingual', 'Resemble AI', 'MIT', 'github.com/resemble-ai/chatterbox', 'the voices of the host and the players'),
+ ('Kokoro 82M', 'hexgrad', 'Apache 2.0', 'huggingface.co/hexgrad/Kokoro-82M', 'synthetic reference speakers; no real person was copied')]
+c = json.load(open(WORK + '/catalog.json')); use = {}
+for k, v in c.items():
+    for s in v['src']:
+        # Builders note an id before they open it, so an id with no file was tried and never used.
+        if s.startswith('fsd:') and os.path.exists(f'{CACHE}/fsd/clips/{s[4:]}.wav'): use.setdefault(s[4:], []).append(k)
+bad = [i for i in use if not free(i) or info[i]['license'] not in L]
+out = ['# Sound and music credits', '', 'The score was written and rendered for this game. Effects without an entry here are synthesised.', '', '## Libraries and tools', '', '| Name | By | Licence | Where | Used for |', '|---|---|---|---|---|'] + ['| ' + ' | '.join(x) + ' |' for x in LIBS]
+out += ['', '## Single recordings', '', 'From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were edited.', '', '| Recording | By | Licence | Used in |', '|---|---|---|---|']
+for i in sorted(use, key=int): v = info[i]; out.append(f"| [{html.unescape(v['title']).replace('|', '/').replace('[', '(').replace(']', ')')[:70]}](https://freesound.org/s/{i}/) | {v['uploader']} | {L.get(v['license'], '?')} | {', '.join(sorted(use[i])[:4])}{' and more' if len(use[i]) > 4 else ''} |")
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'CREDITS.md'), 'w').write('\n'.join(out) + '\n'); print(len(use), 'recordings;', 'NOT FREE: ' + str(bad) if bad else 'all licences allow use')

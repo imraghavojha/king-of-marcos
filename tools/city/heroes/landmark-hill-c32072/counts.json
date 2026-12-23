@@ -1,0 +1,15 @@
+{
+ "key": "hill-c32072",
+ "group": "town",
+ "slug": "landmark-hill-c32072",
+ "panels": 48,
+ "triangles": {
+  "near": 3812,
+  "glass": 4,
+  "inside": 0,
+  "far": 94
+ },
+ "raw": 272672,
+ "gzip": 62442,
+ "notes": []
+}

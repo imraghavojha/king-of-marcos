@@ -1,0 +1,15 @@
+{
+ "key": "masjid",
+ "group": "town",
+ "slug": "landmark-masjid",
+ "panels": 31,
+ "triangles": {
+  "near": 2855,
+  "glass": 0,
+  "inside": 0,
+  "far": 34
+ },
+ "raw": 250920,
+ "gzip": 54301,
+ "notes": []
+}

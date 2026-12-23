@@ -1,0 +1,15 @@
+{
+ "key": "local",
+ "group": "town",
+ "slug": "landmark-local",
+ "panels": 64,
+ "triangles": {
+  "near": 16958,
+  "glass": 8,
+  "inside": 0,
+  "far": 16
+ },
+ "raw": 1171688,
+ "gzip": 232004,
+ "notes": []
+}

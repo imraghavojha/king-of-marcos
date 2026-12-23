@@ -1,0 +1,78 @@
+// Turns one built character into the file the game loads: four levels of detail and baked occlusion.
+// node pack.mjs <work folder> <output folder> <id>...
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { MeshoptSimplifier } from 'meshoptimizer';
+import * as THREE from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+
+await MeshoptSimplifier.ready;
+const [work, out, ...ids] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+
+function npz(path) {
+  const b = readFileSync(path), result = {}, at = b.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  let count = b.readUInt16LE(at + 10), p = b.readUInt32LE(at + 16);
+  while (count--) {
+    const nameLength = b.readUInt16LE(p + 28), size = b.readUInt32LE(p + 24), local = b.readUInt32LE(p + 42), name = b.toString('latin1', p + 46, p + 46 + nameLength).replace('.npy', '');
+    const start = local + 30 + b.readUInt16LE(local + 26) + b.readUInt16LE(local + 28), data = b.subarray(start, start + size), head = data.readUInt16LE(8), type = /'descr': '([^']+)'/.exec(data.toString('latin1', 10, 10 + head))[1];
+    const raw = data.subarray(10 + head), T = { '<f4': Float32Array, '|u1': Uint8Array, '<u4': Uint32Array }[type];
+    result[name] = new T(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    p += 46 + nameLength + b.readUInt16LE(p + 30) + b.readUInt16LE(p + 32);
+  }
+  return result;
+}
+
+const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print'];
+const KINDS = ['cloth', 'skin', 'hair', 'glass'];
+const kindOf = (layer) => (LAYERS[layer] === 'skin' || LAYERS[layer] === 'eye' ? 1 : LAYERS[layer] === 'hair' ? 2 : LAYERS[layer] === 'glass' ? 3 : 0);
+// Share of a kind's triangles kept at each level, for the body as a whole: near on High, near on Low, middle, far.
+const TARGET = [[44000, 15500, 4200, 900], [13000, 6500, 1300, 260], [1800, 1200, 420, 0], [500, 260, 0, 0]];
+
+/** Share of the sky each vertex can see within 25 cm, from the finished, dressed body. */
+function occlusion(d, body) {
+  // Gear comes and goes, so clothes are shaded by clothes alone and gear by everything.
+  const result = new Float32Array(d.p.length / 3), geared = new Uint8Array(d.p.length / 3); for (let t = 0; t < d.tri.length; t += 3) if (d.group[t / 3] !== body) for (let k = 0; k < 3; k++) geared[d.tri[t + k]] = 1;
+  for (const pass of [0, 1]) {
+  const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (kindOf(d.layer[d.tri[t]]) < 2 && (pass || d.group[t / 3] === body)) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(solid), 1));
+  const bvh = new MeshBVH(g), ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), rays = 28, dirs = Array.from({ length: rays }, (_, i) => { const u = (i + 0.5) / rays, a = i * 2.399963, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
+  for (let i = 0; i < result.length; i++) {
+    if (geared[i] !== pass) continue;
+    n.fromArray(d.n, i * 3).normalize(); t.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(); b.crossVectors(n, t); let open = 0;
+    for (const q of dirs) { ray.direction.set(0, 0, 0).addScaledVector(t, q[0]).addScaledVector(b, q[1]).addScaledVector(n, q[2]); ray.origin.fromArray(d.p, i * 3).addScaledVector(n, 0.0035); const hit = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.25); open += hit ? Math.min(1, hit.distance / 0.25) ** 1.5 : 1; }
+    result[i] = open / rays;
+  }
+  }
+  return result;
+}
+
+for (const id of ids) {
+  const d = npz(join(work, 'built', `${id}.npz`)), groups = JSON.parse(readFileSync(join(work, 'built', `${id}.json`))), ao = occlusion(d, groups.indexOf('body')), kinds = [], blobs = []; let bytes = 0;
+  const put = (array) => { const at = bytes; blobs.push(Buffer.from(array.buffer, array.byteOffset, array.byteLength)); bytes += array.byteLength; const pad = (4 - (bytes % 4)) % 4; if (pad) { blobs.push(Buffer.alloc(pad)); bytes += pad; } return at; };
+  for (let kind = 0; kind < KINDS.length; kind++) {
+    const map = new Map(), source = [], perGroup = groups.map(() => []);
+    for (let t = 0; t < d.tri.length; t += 3) { if (kindOf(d.layer[d.tri[t]]) !== kind) continue; for (let k = 0; k < 3; k++) { const v = d.tri[t + k]; if (!map.has(v)) { map.set(v, source.length); source.push(v); } perGroup[d.group[t / 3]].push(map.get(v)); } }
+    const n = source.length; if (!n) continue;
+    const position = new Float32Array(n * 3), normal = new Int8Array(n * 4), uv = new Float32Array(n * 2), joints = new Uint8Array(n * 4), weights = new Uint8Array(n * 4), color = new Uint8Array(n * 4), extra = new Uint8Array(n * 4), traits = new Float32Array(n * 6);
+    source.forEach((v, i) => {
+      for (let k = 0; k < 3; k++) { position[i * 3 + k] = d.p[v * 3 + k]; normal[i * 4 + k] = Math.round(d.n[v * 3 + k] * 127); color[i * 4 + k] = Math.max(0, Math.min(255, Math.round(d.color[v * 3 + k]))); traits[i * 6 + k] = d.n[v * 3 + k]; traits[i * 6 + 3 + k] = d.color[v * 3 + k] / 255; }
+      uv[i * 2] = d.uv[v * 2]; uv[i * 2 + 1] = d.uv[v * 2 + 1]; color[i * 4 + 3] = Math.round(ao[v] * 255); extra[i * 4] = d.layer[v]; extra[i * 4 + 1] = Math.round(Math.min(1, d.wear[v]) * 255); extra[i * 4 + 2] = Math.round(Math.min(1, d.fold[v]) * 255); let rest = 255;
+      for (let k = 3; k >= 0; k--) { joints[i * 4 + k] = d.joints[v * 4 + k]; weights[i * 4 + k] = k ? Math.round(d.weights[v * 4 + k] * 255) : rest; rest -= k ? weights[i * 4 + k] : 0; }
+    });
+    const total = perGroup.reduce((s, g) => s + g.length, 0) / 3, bodyTotal = (perGroup[groups.indexOf('body')]?.length ?? total * 3) / 3;
+    const levels = groups.map((name, g) => TARGET[kind].map((target, level) => {
+      let index = new Uint32Array(perGroup[g]); if (!index.length) return [0, 0];
+      // Stitching is finer than a pixel beyond a few metres.
+      if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
+      const want = Math.floor(Math.min(1, target / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
+      if (level === 3) [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1);
+      else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05, 0.5][level], level === 2 ? ['Prune'] : []);
+      return [put(index), index.length];
+    }));
+    kinds.push({ name: KINDS[kind], vertices: n, position: put(position), normal: put(normal), uv: put(uv), skinIndex: put(joints), skinWeight: put(weights), color: put(color), extra: put(extra), levels });
+  }
+  const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); writeFileSync(join(out, `${id}.bin.gz`), packed); writeFileSync(join(out, `${id}.json`), JSON.stringify({ groups, kinds }));
+  console.log(id, (packed.length / 1e6).toFixed(2), 'MB', kinds.map((k) => `${k.name} ${[0, 1, 2, 3].map((l) => k.levels.reduce((s, g) => s + g[l][1] / 3, 0)).join('/')}`).join('  '));
+}

@@ -35,7 +35,7 @@ function npz(path) {
 
 // Triangle budgets for the four levels.
 const BUDGET = [
-  [/^head_/, [7000, 1700, 260, 48]], [/^(hair|beard)_/, [2600, 1100, 0, 0]], [/^helmet_/, [3400, 800, 190, 48]], [/^crest_/, [700, 260, 70, 18]],
+  [/^head_/, [7000, 1700, 260, 48]], [/^(hair|beard)_(cropped|short|receding)$/, [2600, 1000, 0, 0]], [/^(hair|beard)_/, [4600, 1500, 0, 0]], [/^helmet_/, [3400, 800, 190, 48]], [/^crest_/, [700, 260, 70, 18]],
   [/^body_plate/, [8000, 1700, 330, 80]], [/^body_/, [5400, 1300, 300, 80]], [/^over_(tabard|scapular|apron)/, [2200, 600, 170, 48]], [/^over_/, [5000, 1200, 280, 76]], [/^cloak/, [3600, 1000, 240, 56]], [/^pads/, [2200, 500, 90, 24]],
   [/^arms_plate/, [7000, 1500, 240, 56]], [/^arms_/, [2800, 700, 170, 48]], [/^hands_gauntlet/, [4600, 800, 80, 16]], [/^hands_/, [2600, 500, 72, 16]],
   [/^legs_plate/, [6000, 1300, 220, 56]], [/^legs_/, [3000, 800, 180, 48]], [/^feet_/, [2400, 480, 90, 24]], [/^shield_/, [1800, 420, 80, 20]], [/^held_/, [1500, 380, 90, 24]], [/^pack_/, [2000, 460, 100, 24]], [/^belt_/, [800, 200, 40, 0]],
@@ -72,7 +72,7 @@ const RANGE = 3.2768;
 function process_(name) {
   const words = [], morphs = [];
   const src = npz(join(cache, 'parts', `${name}.npz`)), count = src.p.length / 3, budget = BUDGET.find(([re]) => re.test(name))[1];
-  const cards = /^(hair_(long|tonsure)|beard)_?/.test(name);
+  const cards = /^(hair|beard)_/.test(name);
   // Normals and position drive the simplifier. Material borders stay where they are.
   const attributes = new Float32Array(count * 5); for (let i = 0; i < count; i++) attributes.set([src.n[i * 3], src.n[i * 3 + 1], src.n[i * 3 + 2], src.uv[i * 2], src.uv[i * 2 + 1]], i * 5);
   const teeth = 17, lods = []; let current = new Uint32Array(src.tri);
@@ -81,7 +81,13 @@ function process_(name) {
     if (level > 0 && name.startsWith('head_')) list = list.filter((_, i) => src.mat[list[i - (i % 3)]] !== teeth);
     if (target === 0) list = new Uint32Array(0);
     else if (list.length > target) {
-      if (cards) { const keep = target / list.length, quads = Math.floor(list.length / 6), step = 1 / keep; const kept = []; for (let k = 0; k < quads * keep; k++) { const q = Math.floor(k * step) * 6; for (let j = 0; j < 6; j++) kept.push(list[q + j]); } list = level === 1 ? list : new Uint32Array(kept); } else {
+      if (cards) {
+        // Thin out by whole locks. Losing single segments would leave floating chips.
+        const root = new Int32Array(count).map((_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+        for (let i = 0; i < src.tri.length; i += 3) { const a = find(src.tri[i]); root[find(src.tri[i + 1])] = a; root[find(src.tri[i + 2])] = a; }
+        const locks = new Map(); for (let i = 0; i < list.length; i += 3) { const k = find(list[i]); if (!locks.has(k)) locks.set(k, []); locks.get(k).push(list[i], list[i + 1], list[i + 2]); }
+        const all = [...locks.values()], keep = target / list.length, kept = []; let owed = 0; for (const lock of all) { owed += keep; if (owed >= 1 || all.length === 1) { owed -= 1; kept.push(...lock); } }
+        list = new Uint32Array(kept); } else {
         const uvWeight = name.startsWith('head_') ? 0.6 : 0.02;
         let [reduced] = MeshoptSimplifier.simplifyWithAttributes(list, src.p, 3, attributes, 5, level < 2 ? [0.6, 0.6, 0.6, uvWeight, uvWeight] : [0.2, 0.2, 0.2, 0, 0], null, target, level === 0 ? 0.02 : level === 1 ? 0.08 : 0.5, level < 2 ? [] : ['Permissive', 'Prune']);
         if (level >= 1 && reduced.length > target * 1.3) [reduced] = MeshoptSimplifier.simplifyWithAttributes(list, src.p, 3, attributes, 5, [0.1, 0.1, 0.1, 0, 0], null, target, 1, ['Permissive', 'Prune']);

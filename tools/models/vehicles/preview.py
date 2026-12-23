@@ -5,7 +5,7 @@ import numpy as np
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
 a = sys.argv[sys.argv.index('--') + 1:]; out, name, views = a[0], a[1], a[2:] or ['fq', 'rq']
 bpy.ops.wm.read_factory_settings(use_empty=True)
-f = open(f'{root}/assets/built/vehicles/raw/{name}.raw', 'rb').read(); n = int(np.frombuffer(f, '<u4', 1)[0]); H = json.loads(f[4:4 + n]); o = 4 + n
+f = open(f'{root}/data/raw/vehicles/mesh/{name}.raw', 'rb').read(); n = int(np.frombuffer(f, '<u4', 1)[0]); H = json.loads(f[4:4 + n]); o = 4 + n
 COL = dict(paint=((.08, .16, .3), .15, 0), paint2=((.6, .58, .5), .2, 0), chrome=((.8, .8, .8), .08, 1), trim=((.02, .02, .02), .5, 0), rubber=((.015, .015, .015), .8, 0), tyre=((.02, .02, .02), .85, 0), alloy=((.6, .6, .62), .3, 1), steel=((.3, .3, .3), .5, .5), cloth=((.18, .17, .15), 1, 0), plastic=((.09, .085, .08), .6, 0), leather=((.25, .2, .14), .5, 0),
            carpet=((.05, .05, .05), 1, 0), headliner=((.4, .38, .34), 1, 0), under=((.02, .02, .02), .9, 0), reflector=((.9, .9, .9), .1, 1), lensRed=((.5, .01, .01), .1, 0), lensAmber=((.7, .2, .01), .1, 0), wood=((.3, .2, .11), .8, 0), woodDark=((.16, .1, .06), .8, 0), iron=((.1, .1, .1), .5, .8), rope=((.4, .32, .2), 1, 0), canvas=((.55, .5, .4), 1, 0), alu=((.7, .7, .7), .35, 1), frit=((.01, .01, .01), .1, 0), decal=((.8, .8, .8), .4, 0), hide=((.3, .2, .12), 1, 0), gold=((.8, .3, .1), .4, 0))
 if os.environ.get('MATTE'): COL = {k: (v[0], 1, 0) for k, v in COL.items()}

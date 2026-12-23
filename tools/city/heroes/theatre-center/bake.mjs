@@ -37,7 +37,8 @@ for (const slug of process.argv.slice(2)) {
     bounds: { min: limits(Math.min), max: limits(Math.max) },
     spacing: 1.95,
     rays: 32,
-    bounces: 2,
+    sky: slug === 'theatre-center' ? [11, 14, 20] : [108, 127, 153],
+    bounces: 3,
   });
   fs.writeFileSync(new URL('probes.bin', s.dir), new Uint8Array(bytes));
   console.log(slug, bytes.byteLength, Array.from(new Uint32Array(bytes, 8, 3)));

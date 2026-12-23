@@ -65,7 +65,7 @@ class Inside:
 
     # Walls between rooms.
 
-    def partition(self, name, a, b, z0, z1, storey, doors=(), thick=0.16, dado=(True, True), build="drywall", kind="partition", step=3.4, looks=None, plain=False):
+    def partition(self, name, a, b, z0, z1, storey, doors=(), thick=0.16, dado=(True, True), build="drywall", kind="partition", step=3.4, looks=None, plain=False, supports=None):
         """A wall from a to b with its left side on +y. `doors` are dicts: at (metres from a), wide, high, and leaf
         ('open', 'shut' or None), plus round=True for an arched head and glass text for the leaf."""
         L = looks or self.looks
@@ -87,7 +87,7 @@ class Inside:
             c = point((lo + hi) / 2); mid = (lo + hi) / 2; h = (z0 + z1) / 2
             hole = None
             if q: hole = [q["at"] - q["wide"] / 2 - mid, z0 - h, q["at"] + q["wide"] / 2 - mid, z0 + q["high"] - h]
-            p = self.kit.panel(f"{name}.{i}", kind, build, (c[0], c[1], h), yaw, 0.0, (hi - lo, z1 - z0, thick), storey, opening=hole)
+            p = self.kit.panel(f"{name}.{i}", kind, build, (c[0], c[1], h), yaw, 0.0, (hi - lo, z1 - z0, thick), storey, opening=hole, supports=supports)
             m = p.mesh((a[0], a[1], 0.0), True)
             for side in (0, 1):
                 out = 1 if side == 0 else -1; y = t * out
@@ -102,7 +102,7 @@ class Inside:
                         m.box((u, min(y, y + 0.05 * out), z0 + L.dado_top), (v, max(y, y + 0.05 * out), z0 + L.dado_top + 0.05), L.rail, "x- x+")
                     if L.base: m.box((u, min(y, y + 0.03 * out), z0), (v, max(y, y + 0.03 * out), z0 + 0.18), L.base, "x- x+ z-")
             if q:
-                self._door(p, m, q, z0, t, L, storey, name, i)
+                self._door(p, m, q, z0, t, L, storey, name, i, point(q["at"]))
             for s_, n_ in ((lo, -1), (hi, 1)):
                 if s_ in (0.0, length): m.quad((s_, -t, z0), (s_, t, z0), (s_, t, z1), (s_, -t, z1), L.wall, (n_, 0, 0))
             if plain or z1 - z0 < 3.0: m.quad((lo, -t, z1), (hi, -t, z1), (hi, t, z1), (lo, t, z1), L.trim or L.wall, (0, 0, 1))
@@ -119,7 +119,7 @@ class Inside:
             if b - a > 1e-3: m.upright([(a, top), (b, top), (b, z1), (a, z1)], y, L.wall, out)
         for p, r_ in zip(arc, arc[1:]): m.upright([p, r_, (r_[0], z1), (p[0], z1)], y, L.wall, out)
 
-    def _door(self, p, m, q, z0, t, L, storey, name, i):
+    def _door(self, p, m, q, z0, t, L, storey, name, i, centre):
         s0, s1, top = q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2, z0 + q["high"]
         trim = L.trim or L.wall
         for s, n in ((s0, 1), (s1, -1)): m.quad((s, -t, z0), (s, t, z0), (s, t, top), (s, -t, top), trim, (n, 0, 0))
@@ -153,14 +153,10 @@ class Inside:
             m.box((s - 0.022, lo, z0 + 0.01), (s + 0.022, hi, top - 0.02), style)
             self._panels(m, q, lambda u, v, o: (s + 0.022 * o + 0.004 * o, lo + u, z0 + v), hi - lo, q["high"], (1, 0, 0), L)
         else:
-            d = self.kit.panel(f"{name}.{i}d", "door", q.get("build", "woodDoor"), p.center[:2] + (z0 + q["high"] / 2,), p.yaw, 0.0, (q["wide"], q["high"], 0.05), storey)
-            d.center = add(p.center, (math.cos(p.yaw) * (q["at"] - self._mid(p, q)), math.sin(p.yaw) * (q["at"] - self._mid(p, q)), 0)); d.center = (d.center[0], d.center[1], z0 + q["high"] / 2)
+            d = self.kit.panel(f"{name}.{i}d", "door", q.get("build", "woodDoor"), (*centre, z0 + q["high"] / 2), p.yaw, 0.0, (q["wide"], q["high"], 0.05), storey)
             k = d.mesh(None, True); w2, h2 = q["wide"] / 2, q["high"] / 2
             k.box((-w2 + 0.01, -0.022, -h2 + 0.01), (w2 - 0.01, 0.022, h2 - 0.01), style)
             self._panels(k, q, lambda u, v, o: (-w2 + 0.02 + u, 0.026 * o, -h2 + v), q["wide"] - 0.04, q["high"], (0, 1, 0), L)
-
-    @staticmethod
-    def _mid(p, q): return q["at"] - (p.props["opening"][0] + p.props["opening"][2]) / 2
 
     def _panels(self, m, q, at, w, h, n, L):
         """Six flat panels, or a slim window, or a frosted pane with lettering."""
@@ -175,11 +171,9 @@ class Inside:
             elif style == "half": quad(0.14, 1.0, w - 0.14, h - 0.18, "paint#8fa0a6@0.05")
             m.box(*[tuple(sorted((at(w - 0.1, 0.98, o)[i], add(at(w - 0.05, 1.10, o), mul(nn, 0.05))[i]))[j] for i in range(3)) for j in (0, 1)], DARK) if q.get("knob", True) else None
 
-    def beam_wall(self, *a, **k): return self.partition(*a, **k)
-
     # Stairs.
 
-    def stairs(self, name, foot, head, width, storey, tread, riser=None, under=None, open_sides=(), steps=None, build="woodFloor", rail=None, stringer=None):
+    def stairs(self, name, foot, head, width, storey, tread, riser=None, under=None, open_sides=(), steps=None, build="woodFloor", rail=None, stringer=None, supports=None):
         """One flight. `foot` and `head` are the middles of its lowest and highest edges, on the walking line."""
         riser, stringer = riser or tread, stringer or riser or tread
         rise = head[2] - foot[2]; run = math.dist(foot[:2], head[:2]); n = steps or round(rise / 0.175)
@@ -188,8 +182,8 @@ class Inside:
         d = ((head[0] - foot[0]) / run, (head[1] - foot[1]) / run); long = math.hypot(run, rise)
         yaw = math.atan2(-d[1], -d[0]) - math.pi / 2; tilt = math.atan2(rise, run); t = 0.22
         mid = tuple((foot[i] + head[i]) / 2 for i in range(3)); nrm = (-d[0] * rise / long, -d[1] * rise / long, run / long)
-        p = self.kit.panel(name, "stair", build, add(mid, mul(nrm, -t / 2)), yaw, tilt, (width, long, t), storey)
-        m = p.mesh(None, False); side = (-d[1], d[0])
+        p = self.kit.panel(name, "stair", build, add(mid, mul(nrm, -t / 2)), yaw, tilt, (width, long, t), storey, supports=supports)
+        m = p.mesh(None, True); side = (-d[1], d[0])
         q = lambda s, o, z: p.local((foot[0] + d[0] * s + side[0] * o, foot[1] + d[1] * s + side[1] * o, z))
         vec = lambda x, o, z: tuple(sum(v[i] * e[i] for i in range(3)) for v in ((d[0] * x + side[0] * o, d[1] * x + side[1] * o, z),) for e in self._axes(p))
         w, h, g = width / 2, rise / n, run / max(n - 1, 1)
@@ -234,7 +228,7 @@ class Inside:
         """A level balustrade: a panel, because it stops people."""
         length = math.dist(a, b); yaw = math.atan2(b[1] - a[1], b[0] - a[0])
         p = self.kit.panel(name, "rail", build, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + high / 2), yaw, 0.0, (length, high, 0.08), storey, supports=supports)
-        m = p.mesh(None, False); n = max(2, round(length / 0.13))
+        m = p.mesh(None, True); n = max(2, round(length / 0.13))
         self.banister(m, [(-length / 2 + length * (i + 0.5) / n, 0, -high / 2) for i in range(n)], lambda x, y, zz: (x, y, zz), {**(rail or {}), "high": high - 0.03})
         return p
 
@@ -273,8 +267,10 @@ class Inside:
         m.face([q(-0.22, -0.2, 0.45), q(0.22, -0.2, 0.45), q(0.22, 0.22, 0.45), q(-0.22, 0.22, 0.45)], seat, (0, 0, 1)); m.face([q(-0.22, -0.2, 0.42), q(0.22, -0.2, 0.42), q(0.22, 0.22, 0.42), q(-0.22, 0.22, 0.42)], seat, (0, 0, -1))
         m.beam(q(0, 0.23, 0.48), q(0, 0.27, 0.86), 0.42, 0.03, seat, up=(-s, c, 0))
         for a in (-0.19, 0.19):
-            for b in (-0.17, 0.19): m.beam(q(a, b, 0), q(a * 0.95, b, 0.43), 0.025, 0.025, legs, up=(1, 0, 0), caps=False)
-        if tablet: m.box(*[tuple(sorted((q(0.05, -0.42, 0.68)[i], q(0.36, -0.12, 0.70)[i]))[j] for i in range(3)) for j in (0, 1)], "planks#a5835c@0.15") if abs(math.sin(2 * turn)) < 0.01 else None
+            for b in (-0.17, 0.19): m.tube(q(a, b, 0), q(a * 0.95, b, 0.43), 0.014, legs, 3, caps=False)
+        if tablet:
+            for h, n in ((0.70, 1), (0.685, -1)): m.face([q(0.05, -0.42, h), q(0.36, -0.42, h), q(0.36, -0.12, h), q(0.05, -0.12, h)], "planks#a5835c@0.15", (0, 0, n))
+        if tablet: m.tube(q(0.22, -0.18, 0.44), q(0.24, -0.26, 0.68), 0.014, legs, 3, caps=False)
 
     def shelf(self, name, x0, y0, x1, y1, z, high, storey, material="planks#7d5b3b@0.15", face=(0, 1), seed=1):
         """A bookcase with rows of books on the side it faces."""
@@ -324,4 +320,4 @@ class Inside:
             nx, ny = max(1, round((x1 - x0) / 3.6)), max(1, round((y1 - y0) / 3.6))
             for i in range(nx):
                 for j in range(ny):
-                    self.lamp(x0 + (x1 - x0) * (i + 0.5) / nx, y0 + (y1 - y0) * (j + 0.5) / ny, ceiling, circuit=circuit or name, light=(i + j) % 2 == 0, candela=700, radius=8)
+                    self.lamp(x0 + (x1 - x0) * (i + 0.5) / nx, y0 + (y1 - y0) * (j + 0.5) / ny, ceiling, circuit=circuit or name, light=(i + j) % 2 == 0, candela=1700, radius=9)
