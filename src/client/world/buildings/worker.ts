@@ -1,6 +1,8 @@
 import { loadCityTile } from '../../../shared/city-load.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { buildFar, buildMeshes, contextOf, type Context, type Near } from './facade.ts';
+import type { PanelSpec } from './chunks.ts';
+import type { Dress } from './occupation.ts';
 import { readLooks } from './look.ts';
 import { LETTER_LAYER, signRows } from './parts.ts';
 import { merge, type MeshData } from './mesh.ts';
@@ -10,11 +12,12 @@ import { readMeshes } from './mesh-file.ts';
 
 export type Ask =
   | { kind: 'far'; tiles: [name: string, data: ArrayBuffer][]; heroes: [string, ArrayBuffer][]; origin: Vec3 }
-  | { kind: 'mid'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; origin: Vec3 }
-  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[] };
+  | { kind: 'mid'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; origin: Vec3; gone: [number, number[]][]; army: [number, Dress][] }
+  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[]; army?: Dress }
+  | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] };
 /** `slots` gives building and level for every vertex. `signs` lists the first vertex of each sign and its words. */
 export interface Sent extends MeshData { slots: Uint16Array; signs: [number, string][] }
-export type Reply = { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null } | { ask: number; missing: true } | { ask: number; error: string };
+export type Reply = { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null } | { ask: number; specs: PanelSpec[] } | { ask: number; missing: true } | { ask: number; error: string };
 
 const tiles = new Map<string, Map<number, Context>>();
 const heroes = new Map<string, Record<string, MeshData>>();
@@ -36,6 +39,14 @@ function open(name: string, data: ArrayBuffer | null): Map<number, Context> | nu
 
 const empty = (): MeshData => ({ position: new Float32Array(), normal: new Int8Array(), uv: new Uint16Array(), tint: new Uint8Array(), info: new Uint8Array(), index: new Uint32Array(), ranges: new Uint32Array() });
 
+/** A hero's middle level: the large pieces of each standing panel. Vertices nobody uses are dropped. */
+function coarse(from: { mesh: MeshData; origin: Vec3 }, gone: number[] = []): { mesh: MeshData; origin: Vec3 } {
+  const { mesh } = from, lost = new Set(gone), index: number[] = [], map = new Map<number, number>();
+  for (let p = 0; p < mesh.ranges.length / 2; p++) if (!lost.has(p)) { const at = mesh.ranges[p * 2], n = mesh.coarse?.[p] ?? mesh.ranges[p * 2 + 1]; for (let i = at; i < at + n; i++) { const v = mesh.index[i]; let to = map.get(v); if (to === undefined) map.set(v, (to = map.size)); index.push(to); } }
+  const pick = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array>(a: T, n: number): T => { const b = new (a.constructor as new (n: number) => T)(map.size * n); for (const [v, to] of map) for (let k = 0; k < n; k++) b[to * n + k] = a[v * n + k]; return b; };
+  return { origin: from.origin, mesh: { position: pick(mesh.position, 3), normal: pick(mesh.normal, 4), uv: pick(mesh.uv, 2), tint: pick(mesh.tint, 4), info: pick(mesh.info, 4), index: Uint32Array.from(index), ranges: new Uint32Array() } };
+}
+
 function join(list: { id: number; mesh: MeshData; origin: Vec3 }[], origin: Vec3, level: number): Sent {
   const { data, starts } = merge(list.map((l) => l.mesh), list.map((l) => [l.origin[0] - origin[0], l.origin[1] - origin[1], l.origin[2] - origin[2]] as Vec3));
   const slots = new Uint16Array((data.position.length / 3) * 2);
@@ -45,7 +56,14 @@ function join(list: { id: number; mesh: MeshData; origin: Vec3 }[], origin: Vec3
   return { ...data, ranges: list.length === 1 ? list[0].mesh.ranges : data.ranges, slots, signs };
 }
 
-function answer(ask: Ask): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
+function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
+  const c = open(ask.tile, ask.data)?.get(ask.id);
+  if (!c) return null;
+  const side = (i: number) => { const l = c.skins[i]; return { layer: l?.layer ?? 10, tint: l?.tint ?? [0.4, 0.36, 0.3] as const }; };
+  return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]) }; });
+}
+
+function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
   for (const [slug, data] of ask.heroes) if (!heroes.has(slug)) heroes.set(slug, readMeshes(data));
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {
@@ -53,7 +71,7 @@ function answer(ask: Ask): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
     if (!c) return null;
     const standing = new Uint8Array(c.building.panels.length).fill(1);
     for (const p of ask.broken) standing[p] = 0;
-    const made = c.look.hero ? null : buildMeshes(c, 0, ask.around, ask.broken.length ? standing : undefined);
+    const made = c.look.hero ? null : buildMeshes(c, 0, ask.around, ask.broken.length ? standing : undefined, ask.army);
     const pick = (name: 'solid' | 'glass' | 'inside') => {
       const part = made ? { mesh: made[name], origin: c.origin } : hero(c, name === 'solid' ? 'near' : name);
       const sent = join([{ id: ask.id, ...part }], part.origin, 0);
@@ -64,10 +82,12 @@ function answer(ask: Ask): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
   }
   const contexts: Context[] = [];
   if (ask.kind === 'mid') { const t = open(ask.tile, ask.data); if (!t) return null; contexts.push(...t.values()); } else for (const [name, data] of ask.tiles) contexts.push(...open(name, data)!.values());
-  const level = ask.kind === 'mid' ? 1 : 2;
+  const level = ask.kind === 'mid' ? 1 : 2, gone = new Map(ask.kind === 'mid' ? ask.gone : []), army = new Map(ask.kind === 'mid' ? ask.army : []);
   const parts = contexts.map((c) => {
-    if (c.look.hero) return { id: c.building.id, solid: hero(c, level === 1 ? 'mid' : 'far'), glass: hero(c, 'glass') };
-    const m = level === 1 ? buildMeshes(c, 1, null) : buildFar(c);
+    if (c.look.hero) return { id: c.building.id, solid: level === 1 ? coarse(hero(c, 'near'), gone.get(c.building.id)) : hero(c, 'far'), glass: coarse(hero(c, 'glass'), gone.get(c.building.id)) };
+    const lost = gone.get(c.building.id), standing = lost && new Uint8Array(c.building.panels.length).fill(1);
+    for (const p of lost ?? []) standing![p] = 0;
+    const m = level === 1 ? buildMeshes(c, 1, null, standing, army.get(c.building.id)) : buildFar(c);
     return { id: c.building.id, solid: { mesh: m.solid, origin: c.origin }, glass: { mesh: m.glass, origin: c.origin } };
   });
   return { origin: ask.origin, solid: join(parts.map((p) => ({ id: p.id, ...p.solid })), ask.origin, level), glass: join(parts.map((p) => ({ id: p.id, ...p.glass })), ask.origin, level), inside: null };
@@ -75,6 +95,7 @@ function answer(ask: Ask): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
 
 self.onmessage = ({ data: { ask, body } }: MessageEvent<{ ask: number; body: Ask }>) => {
   try {
+    if (body.kind === 'panels') { const found = specs(body); postMessage((found ? { ask, specs: found } : { ask, missing: true }) satisfies Reply); return; }
     const made = answer(body);
     if (!made) { postMessage({ ask, missing: true } satisfies Reply); return; }
     const move = [made.solid, made.glass, made.inside].flatMap((m) => (m ? [m.position, m.normal, m.uv, m.tint, m.info, m.index, m.slots].map((a) => a.buffer) : []));

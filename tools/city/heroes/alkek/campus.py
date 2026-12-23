@@ -12,7 +12,7 @@ brick='brickTan#c4a27c'
 cream='concrete#cdb99b'
 cement='concrete#afa99f'
 chalk='drywall#e7e3da'
-ceiling='ceilingTile#e1dfd4'
+ceiling='ceilingTile#ebeae6'
 maroon='paint#812c46'
 red='canvas#922e3b'
 gold='paint#ca9946'
@@ -106,6 +106,10 @@ class Campus:
         self.parts=[]
         self.far=Part('far')
         self.lights=[]
+        self.panes=[]
+        self.furniture=[]
+        self.rails=[]
+        self.surfaces=[]
         self.shelves=[]
         self.places=[]
         self.paths=[]
@@ -119,6 +123,11 @@ class Campus:
     def route(self,name,*points):
         self.paths.append([name,[self.world(*p) for p in points]])
     def part(self,name,kind,build,f,x,y,z,w,h,d,a=0,pitch=0,inside=False,support=None,**attrs):
+        # The city pack rounds positions and half extents to 1/1024 m.
+        # Give slabs 6 mm bearing past the seam to avoid cracks in groundHeight.
+        if kind in ('floor','stair','roof'):
+            w+=.012
+            h+=.012
         if support:attrs['supports']=support.name
         if inside:attrs['inside']=1
         p=Part(f'{name}.{len(self.parts)}',(x,y,z),a,pitch,panel=kind,build=build,storey=f,size=[w,h,d],**attrs)
@@ -132,7 +141,8 @@ class Campus:
         return p
     def column(self,f,x,y,z,H,r=.47,m=stone,inside=False):
         p=self.part('Pier','column','concrete',f,x,y,(z+H)/2,2*r,H-z,2*r,inside=inside)
-        p.tube(x,y,z,r,H-z,m,16 if r>.6 else 10,caps=False)
+        finish='paint#e7e2d9' if m in (stone,'paint#dfd5c6') else m
+        p.tube(x,y,z,r,H-z,finish,28 if r>.6 else 12,caps=False)
         if m==stone:p.tube(x,y,z,r+.03,.23,granite,16,caps=False)
         return p
     def wall(self,f,A,B,z,H,m=stone,depth=.28,build='limestone',inside=False,window=None,door=0,bars=1.3,step=5,back=None,name='Bay'):
@@ -166,7 +176,9 @@ class Campus:
                     p.box(u,v,b+rise,W,depth+.04,.075,iron,a)
                 else:
                     pane=self.part('Glazing','window','glass',f,u,v,b+rise/2,W,rise,.04,a,inside=inside,support=p)
-                    pane.box(u,v,b,W,0,rise,glass,a)
+                    # Keep glass collision and removable frames. Use actual transparent panes
+                    # instead of the city shader's imaginary room behind each window.
+                    self.panes.append([len(self.parts)-1,u,v,b,W,rise,a,int(inside)])
                     count=max(1,round(W/bars))
                     for i in range(count+1):
                         pane.box(*xy(u,v,a,W*(i/count-.5),.034),b,.085,.0,rise,iron,a)
@@ -208,6 +220,7 @@ class Campus:
                         u,v=(L+R)/2,(b+t)/2
                         p=self.part('Plate',kind,'slab',f,u,v,z-th/2,R-L,t-b,th,inside=inside,support=support)
                         if clip:p.attrs['outline']=[k for i,j in poly for k in (i-u,j-v)]
+                        self.surfaces.append([len(self.parts)-1,f,z,m,poly])
                         p.face(m,*[(*q,z) for q in poly])
                         p.face(under,*[(*q,z-th) for q in reversed(poly)])
                         for A,B in edges(poly):p.face(cement,(*A,z-th),(*B,z-th),(*B,z),(*A,z))
@@ -228,14 +241,16 @@ class Campus:
             def pt(j,d,h):return (*xy(*A,a,d*width/2,j*run/n),h)
             c=hi if steps else lo
             p.face(mat,pt(i,-1,c),pt(i,1,c),pt(i+1,1,hi),pt(i+1,-1,hi))
-            if steps:p.face(mat,pt(i,-1,lo),pt(i,1,lo),pt(i,1,hi),pt(i,-1,hi))
+            if steps:
+                p.face(mat,pt(i,-1,lo),pt(i,1,lo),pt(i,1,hi),pt(i,-1,hi))
+                p.face('concrete#d1c3aa',pt(i,-1,hi+.005),pt(i,1,hi+.005),pt(i+.14,1,hi+.005),pt(i+.14,-1,hi+.005))
             for k in [-1,1]:
                 face=[pt(i,k,lo-.19),pt(i+1,k,hi-.19),pt(i+1,k,hi),pt(i,k,c)]
                 p.face(mat,*(face if k==1 else reversed(face)))
         p.face(cement,pt(0,1,z-.19),pt(0,-1,z-.19),pt(n,-1,H-.19),pt(n,1,H-.19))
         if rails:
             for s in [-.97,.97]:
-                p.bar(pt(0,s,z+.91),pt(n,s,H+.91),.085,.065,iron)
+                self.rails.append([len(self.parts)-1,pt(0,s,z+.94),pt(n,s,H+.94)])
                 for j in [0,.5,1]:p.box(*pt(j*n,s,z+(H-z)*j),.055,.055,.93,iron,a)
         return p
     def stair(self,f,x,y,z,H,w=2.2,run=4.3,side=1,inside=True,label='Stair'):
@@ -251,9 +266,8 @@ class Campus:
         self.spot(label+' down',x+w/2,y-side,H)
         self.route(label,(x-w/2,y-side,z),(x-w/2,y,z),(x-w/2,Y,m),(x-w/2,Y+side,m),(x+w/2,Y+side,m),(x+w/2,Y,m),(x+w/2,y,H),(x+w/2,y-side,H))
     def light(self,f,x,y,h,cd=680,radius=7,angle=0):
-        p=self.nearest(f,x,y)
-        p.box(x,y,h-.055,1.22,.53,.06,led,angle)
-        self.lights.append([*self.world(x,y,h-.13),cd,radius])
+        if self.info['slug']=='lbj-garage' or cd>=1680 and h>20:
+            self.lights.append([*self.world(x,y,h-.13),cd,radius])
     def exit(self,p,x,y,h,a=0):
         p.box(x,y,h,.69,.095,.29,paper,a)
         p.text(*xy(x,y,a,0,-.05),h+.065,'EXIT',.15,'paint#ec3832!0.8',a)
@@ -267,22 +281,43 @@ class Campus:
         p.box(x,y-.46,z+.18,.69,.065,.14,dark)
     def table(self,f,x,y,z,w=2.6,d=1.05,seats=2,pc=False,m=oak):
         p=self.part('Table','partition','woodPost',f,x,y,z+.37,w,.74,d,inside=True,health=95)
-        p.box(x,y,z+.675,w,d,.07,m)
+        self.furniture.append([len(self.parts)-1,x,y,z,w,d,seats,int(pc),'desk'])
+        p.box(x,y,z+.704,w-.035,d-.035,.032,m)
         for s in (-1,1):
-            p.box(x+s*(w/2-.18),y,z,.095,d*.76,.68,iron)
-            for i in range(seats):
-                u=x+w*((i+.5)/seats-.5)
-                v=y+s*(d/2+.25)
-                p.box(u,v,z+.42,.46,.45,.07,red)
-                p.box(u,v+s*.19,z+.49,.45,.055,.4,red)
-                for side in (-1,1):p.box(u+side*.18,v,z,.04,.32,.42,oak)
-                if pc:
-                    p.box(u,y+s*.13,z+.75,.1,.13,.2,iron)
-                    p.box(u,y+s*.13,z+.87,.55,.07,.34,dark)
-                    p.box(u,y+s*.175,z+.90,.50,.02,.28,'paint#597b91')
-                    p.box(u,y+s*.41,z+.75,.41,.14,.025,iron)
+            for t in (-1,1):
+                p.box(x+s*(w/2-.12),y+t*(d/2-.12),z,.058,.058,.71,iron if pc else m)
         return p
+    def grid(self):
+        slug=self.info['slug']
+        levels={'alkek':[-3,3.18,8.6,13,17.4,21.8,26.2,31.8],
+                'lbj-center':[5.12,9.56,14.27,18.78,23.22,27.65],
+                'lbj-garage':[14.05,17.67,21.29,24.91]}[slug]
+        # Bake to a regular ceiling grid with omissions for voids and outdoor decks.
+        placed=set()
+        for idx,f,z,m,poly in self.surfaces:
+            if f>=len(levels)-1 or z!=levels[f]:continue
+            if slug=='alkek' and (f==5 or (f==1 and m.startswith('concreteWorn'))):continue
+            if slug=='lbj-center' and (f==1 and m.startswith('concrete') or f==3 and m==roof):continue
+            pitch=4.8 if slug=='lbj-garage' else 2.72
+            for i in range(ceil(min(x for x,y in poly)/pitch),ceil(max(x for x,y in poly)/pitch)):
+                for j in range(ceil(min(y for x,y in poly)/pitch),ceil(max(y for x,y in poly)/pitch)):
+                    x,y=i*pitch,j*pitch
+                    if (i,j,f) in placed:continue
+                    if any((b[0]-a[0])*(y-a[1])<(b[1]-a[1])*(x-a[0])-.001 for a,b in edges(poly)):continue
+                    if slug=='alkek':
+                        if x>20.6 or x<-23.45 or (abs(y+1.5)<12.5 and abs(x+1.4)>14):continue
+                        if f<3 and 11.8<x<17.4 and 22<y<31:continue
+                        if f<6 and (x<-16 or x>13) and (y<-42 or y>39):continue
+                    if slug=='lbj-center':
+                        if (f in (2,3) and -19<y<9) or (f==1 and -31<y<-21 and x>10):continue
+                        if f==2 and y<-31 and x>6+.75*(y+80):continue
+                        if f==0 and x>22 and y<4:continue
+                    if slug=='lbj-garage' and abs(x)<4 and abs(y)<18:continue
+                    placed.add((i,j,f))
+                    height=levels[f+1]-.47
+                    self.lights.append([*self.world(x,y,height),1250 if slug!='lbj-garage' else 640,6.2])
     def save(self):
+        self.grid()
         g=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[])],nodes=[],materials=[],meshes=[],accessors=[],bufferViews=[])
         buf=bytearray()
         mats={}
@@ -335,5 +370,5 @@ class Campus:
         data+=b' '*(-len(data)%4)
         glb=pack('<4sIII4s',b'glTF',2,28+len(data)+len(buf),len(data),b'JSON')+data+pack('<I4s',len(buf),b'BIN\0')+buf
         (self.root/'model.glb').write_bytes(glb)
-        (self.root/'fixtures.json').write_text(json.dumps(dict(lights=self.lights,shelves=self.shelves,routes=self.paths),separators=(',',':'))+'\n')
+        (self.root/'fixtures.json').write_text(json.dumps(dict(lights=self.lights,shelves=self.shelves,routes=self.paths,panes=self.panes,furniture=self.furniture,rails=self.rails,surfaces=self.surfaces),separators=(',',':'))+'\n')
         (self.root/'PLACES.md').write_text('# '+self.info['name']+'\n\nWorld metres at foot level, x east, y up, z south.\n\n| Place | x | y | z |\n|---|---:|---:|---:|\n'+''.join('| %s | %.2f | %.2f | %.2f |\n'%p for p in self.places))

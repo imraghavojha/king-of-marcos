@@ -79,7 +79,8 @@ World metres at foot level, x east, y up, z south.
 | Breezeway seal | -408.77 | 3.18 | 45.61 |
 | Library swing door | -413.37 | 3.18 | 33.63 |
 | Theatre lobby | -407.04 | 3.18 | 57.99 |
-| Quad steps | -363.91 | -3.51 | 37.84 |
+| Brick circle | -350.98 | -3.69 | 40.07 |
+| Quad steps | -363.91 | -3.69 | 37.84 |
 | Ask Altek | -412.23 | 3.18 | 24.38 |
 | Coffee | -423.54 | 3.18 | 22.93 |
 | Workstations | -410.74 | -3.00 | 42.35 |

@@ -1,4 +1,4 @@
-import { BUILDS, CITY_ROOT, CITY_VERSION, PANEL_KINDS, isFlat, type CityIndex, type CompiledBuilding, type Panel } from './city.ts';
+import { BUILDS, CITY_ROOT, CITY_VERSION, PANEL_KINDS, isFlat, type CityIndex, type CompiledBuilding, type GroundCut, type Panel } from './city.ts';
 import { SURFACES } from './constants.ts';
 import type { Vec3 } from './types.ts';
 
@@ -167,5 +167,42 @@ export class Structure {
       }
     }
     return fallen.sort((a, b) => panels[a].center[1] - panels[b].center[1] || a - b);
+  }
+}
+
+/** Numeric building id of a hero, or -1. */
+export function heroId(index: CityIndex, slug: string): number {
+  const source = Object.entries(index.heroes ?? {}).find(([, s]) => s === slug)?.[0];
+  return index.buildings.findIndex((b) => b.source === source);
+}
+/** Panel ids of one named set. Throws on a name the hero does not have, so a typo cannot pass unnoticed. */
+export function setPanels(index: CityIndex, slug: string, set: string): number[] {
+  const runs = index.sets?.[slug]?.[set];
+  if (!runs) throw new Error(`${slug} has no set "${set}". It has: ${Object.keys(index.sets?.[slug] ?? {}).join(', ') || 'none'}`);
+  return runs.flatMap(([first, count]) => Array.from({ length: count }, (_, i) => first + i));
+}
+
+/** The part of the sim's World that sets touch. */
+export interface PanelStore { boxes: readonly { b: number; base: number; panel: Panel }[]; hp: Float32Array; revision: number }
+/** Puts panels in place or takes them away without breaking anything. Used by the sim and by client prediction. */
+export function placePanels(world: PanelStore, building: number, panels: readonly number[], present: boolean): void {
+  const base = world.boxes.find((box) => box.b === building)?.base;
+  if (base === undefined) return;
+  for (const p of panels) world.hp[base + p] = present ? world.boxes[base + p].panel.health : 0;
+  world.revision++;
+}
+
+/** Lowers the ground under hero buildings. Call once on the decoded HeightField, before meshes, chunks or a World use it. */
+export function cutGround(field: { fine: { x: number; z: number; width: number; height: number; step: number; values: Int16Array } }, cuts: readonly GroundCut[] | undefined): void {
+  const g = field.fine;
+  for (const { outline, top } of cuts ?? []) {
+    const xs = outline.map((p) => p[0]), zs = outline.map((p) => p[1]), limit = Math.round(top * 100);
+    const column = (x: number) => Math.min(Math.max(Math.ceil((x - g.x) / g.step), 0), g.width - 1), row = (z: number) => Math.min(Math.max(Math.ceil((z - g.z) / g.step), 0), g.height - 1);
+    for (let j = row(Math.min(...zs)); j <= row(Math.max(...zs)); j++) for (let i = column(Math.min(...xs)); i <= column(Math.max(...xs)); i++) {
+      const x = g.x + i * g.step, z = g.z + j * g.step;
+      let odd = false;
+      for (let a = 0, b = outline.length - 1; a < outline.length; b = a++) if (outline[a][1] > z !== outline[b][1] > z && x < ((outline[b][0] - outline[a][0]) * (z - outline[a][1])) / (outline[b][1] - outline[a][1]) + outline[a][0]) odd = !odd;
+      if (odd) g.values[i + j * g.width] = Math.min(g.values[i + j * g.width], limit);
+    }
   }
 }

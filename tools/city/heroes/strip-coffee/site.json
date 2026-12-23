@@ -1,0 +1,98 @@
+{
+ "lights": [
+  {
+   "position": [
+    2018.47,
+    -22.64,
+    -345.945
+   ],
+   "color": 16750641,
+   "candela": 188,
+   "radius": 7,
+   "flicker": 0.065,
+   "grid": true,
+   "panel": 37
+  },
+  {
+   "position": [
+    2031.023,
+    -22.64,
+    -334.904
+   ],
+   "color": 16750641,
+   "candela": 188,
+   "radius": 7,
+   "flicker": 0.065,
+   "grid": true,
+   "panel": 38
+  },
+  {
+   "position": [
+    2009.239,
+    -17.39,
+    -339.594
+   ],
+   "color": 16750641,
+   "candela": 380,
+   "radius": 13,
+   "flicker": 0.19,
+   "grid": true,
+   "panel": 46
+  },
+  {
+   "position": [
+    2024.916,
+    -22.3,
+    -336.785
+   ],
+   "color": 16767660,
+   "candela": 175,
+   "radius": 7,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 39
+  },
+  {
+   "position": [
+    2027.481,
+    -22.3,
+    -339.31
+   ],
+   "color": 16767660,
+   "candela": 175,
+   "radius": 7,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 40
+  }
+ ],
+ "groups": {},
+ "places": {
+  "Entrance": [
+   2019.333,
+   -26.046,
+   -345.069
+  ],
+  "Entrance.001": [
+   2030.16,
+   -26.046,
+   -335.78
+  ],
+  "Pole sign": [
+   2009.239,
+   -26.19,
+   -339.594
+  ],
+  "Dining or sales floor": [
+   2026.209,
+   -26.046,
+   -339.462
+  ],
+  "Till": [
+   2026.187,
+   -26.046,
+   -336.633
+  ]
+ },
+ "routes": []
+}

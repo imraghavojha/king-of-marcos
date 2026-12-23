@@ -2,6 +2,32 @@
 
 A hero building is a model you author that takes the place of one or more real footprints. It uses the same panels, materials, damage and collapse as every other building, so the simulation and the renderer need nothing special.
 
+## Runtime API: sets, lights and ground
+
+A **set** is a named group of panels that can be taken away and put back without breaking: the tournament in the stadium, the prison in the arena. The panels, their trim and their collision go together.
+
+Client, from `src/client/world/buildings/api.ts`. Calls made before the city has loaded are kept and applied then.
+
+```ts
+import { city } from '../world/buildings/api.ts';
+city.showSet('stadium', 'tournament');
+city.hideSet('strahan', 'prison');
+city.swapSet('example', 'before', 'after');
+city.light('strahan', 0);                 // share of rooms with a light on, 0 to 1
+city.occupy('hopkins', { center: [-700, 760], radius: 250, level: 2, contingent: 'redBoar' });   // ordinary buildings; level 0 frees them
+```
+
+These also change this machine's own prediction. The simulation must make the same change itself, with the functions both sides share in `src/shared/city-load.ts`:
+
+```ts
+const id = heroId(index, 'stadium');
+placePanels(world, id, setPanels(index, 'stadium', 'tournament'), false);   // world is the sim's World
+```
+
+- Every set starts out shown. An unknown name throws and lists the real ones.
+- **Naming a set:** give a panel object, or any parent above it, the custom property `set`. The compiler refuses a permanent panel that rests only on a set, because hiding the set would leave it floating.
+- **Ground cuts:** where the surveyed hill runs through your rooms, add `"cuts": [{ "outline": [[x, y], ...], "top": 4.83 }]` to `hero.json`. Outlines use the Blender axes below, `top` is a world height. They end up in `index.json`, and `cutGround(field, index.cuts)` applies them. It must run once on the decoded height field, before the terrain mesh or a World is made from it, on the client and in the simulation alike.
+
 The worked example is `tools/city/heroes/example/`. Copy its `model.py`.
 
 ## Steps

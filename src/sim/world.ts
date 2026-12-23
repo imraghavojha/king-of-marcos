@@ -1,3 +1,6 @@
+import type {Car} from './state.ts';
+import {onDeck} from './water.ts';
+import {Columns} from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
@@ -28,12 +31,14 @@ const empty: number[] = [];
 /** Static broad phase. Death only changes the HP mask, so restores need no spatial rebuild. */
 export class World implements MovementWorld {
   boxes: Box[] = [];
+  columns?:Columns;
   hp: Float32Array;
   revision = 0;
   ground?: HeightField;
   ladders: Mission['ladders'];
+  ladderState:number[]=[];
   private buckets = new Map<number, number[]>();
-  private offsets = new Map<number, number>();
+  readonly offsets = new Map<number, number>();
   private queue: number[] = [];
   private navCache?: Float64Array;
   private navRevision = -1;
@@ -89,14 +94,25 @@ export class World implements MovementWorld {
         for (const j of p.supports) this.boxes[base + j]?.above.push(base + id);
       });
     }
+    if(this.boxes.some(b=>b.panel.kind==='stair'||b.panel.kind==='floor'))this.columns=new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
   }
+  boats?:Car[];
+  deckAt(x:number,y:number,z:number){
+    if(this.boats)for(const v of this.boats){
+      if(v.kind==='glassBoat'&&v.health&&y>=v.position[1]-.12&&y<=v.position[1]+.54&&onDeck(v,x,z))return v.id;
+    }
+    return -1;
+  }
+  deckHeight(id:number){return (this.boats?.[id]?.position[1]??-Infinity)+.45}
+  wavePush(x:number,y:number,z:number){return this.ground?.wavePush(x,y,z)??0}
   waterHeight(x: number, z: number) {
     return this.ground?.waterLevel(x, z) ?? -Infinity;
   }
   ladder(x: number, y: number, z: number) {
     if (this.ladders)
-      for (const l of this.ladders) {
+      for (let i=0;i<this.ladders.length;i++){
+        if(this.ladderState[i])continue;const l=this.ladders[i];
         const f = l.foot;
         if (y >= f[1] - 0.2 && y < f[1] + l.height && (x - f[0]) ** 2 + (z - f[2]) ** 2 < 0.36) return true;
       }
@@ -133,6 +149,7 @@ export class World implements MovementWorld {
     for (let t = 0; t <= end + 1; t++) {
       const far = Math.min(t, end);
       if (o[1] + d[1] * far <= g.terrainHeight(o[0] + d[0] * far, o[2] + d[2] * far)) {
+        if(this.columns&&this.groundHeight(o[0]+d[0]*far,o[2]+d[2]*far,o[1]+d[1]*far)<o[1]+d[1]*far-.03)continue;
         let lo = Math.max(0, far - 1),
           hi = far;
         for (let j = 0; j < 6; j++) {
@@ -146,7 +163,8 @@ export class World implements MovementWorld {
     return Infinity;
   }
   groundHeight(x: number, z: number, maxY = Infinity) {
-    let best = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0;
+    const terrain=this.ground?.heightAt(x,z,maxY-.4)??0;
+    let best=-Infinity,interior=-Infinity;
     const list = this.nearby(x, z);
     for (let j = 0; j < list.length; j++) {
       const i = list[j];
@@ -161,8 +179,9 @@ export class World implements MovementWorld {
       if (isFlat(p.kind) && !panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) continue;
       const top = p.center[1] + dy;
       if (top <= maxY && top > best) best = top;
+      if(top<=maxY && (p.kind==='floor'||p.kind==='stair'))interior=Math.max(interior,top);
     }
-    return best;
+    return interior>-Infinity ? best : Math.max(terrain,best);
   }
   blocked(x: number, y: number, z: number, r: number, h: number) {
     const list = this.nearby(x, z);
@@ -173,6 +192,14 @@ export class World implements MovementWorld {
       const dx = x - p.center[0],
         dz = z - p.center[2],
         v = dx * s + dz * c;
+      // Walkable surfaces support the feet at the centre. Inflating an
+      // adjacent return flight to the capsule radius pins actors at landings.
+      if (isFlat(p.kind)&&cp>.1){
+        const top=(p.half[1]-v*sp)/cp;
+        if(!panelCovers(p,dx*c-dz*s,v*cp-top*sp))continue;
+        if(p.center[1]+top>y+.39&&p.center[1]+top-2*p.half[1]/cp<y+h-.025)return true;
+        continue;
+      }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
       const dy = y + h * 0.5 - p.center[1];
       if (
@@ -301,6 +328,7 @@ export class World implements MovementWorld {
         fx.crush(upper.panel);
       }
     }
+    if(this.columns)for(const changed of queue)this.columns.invalidate(this,changed);
     if (panels.length) fx.events.push({ type: 'collapse', building: box.b, panels, seed: fx.random() });
     return true;
   }

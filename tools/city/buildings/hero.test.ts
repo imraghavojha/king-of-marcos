@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Structure, loadCityTile, rayPanel } from '../../../src/shared/city-load.ts';
+import { Structure, cutGround, heroId, loadCityTile, placePanels, rayPanel, setPanels } from '../../../src/shared/city-load.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { readMeshes, writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { buildHero, parseMaterial } from './hero.ts';
@@ -56,4 +56,19 @@ test('material names', () => {
   assert.equal(read('glass#aabbcc').glass, true);
   assert.deepEqual([read('ashlar#ffffff@0.6!0.2.001').look.dirt, read('ashlar#ffffff@0.6!0.2.001').look.glow], [0.6, 0.2]);
   assert.throws(() => read('marble#ffffff'), /palette/);
+});
+
+test('sets come away and return, and ground cuts stay inside their outline', () => {
+  const index = { version: 1, tileSize: 128, heroes: { a: 'x' }, sets: { x: { stage: [[1, 2]] as [number, number][] } }, buildings: [{ source: 'a', tile: '0_0', min: [0, 0, 0] as Vec3, max: [0, 0, 0] as Vec3, panels: 4, hero: true }] };
+  assert.equal(heroId(index, 'x'), 0);
+  assert.deepEqual(setPanels(index, 'x', 'stage'), [1, 2]);
+  assert.throws(() => setPanels(index, 'x', 'stag'), /stage/);
+  const world = { boxes: panels.map((panel) => ({ b: 0, base: 0, panel })), hp: Float32Array.from(panels, (p) => p.health), revision: 0 }, before = [...world.hp];
+  placePanels(world, 0, [1, 2], false);
+  assert.deepEqual([world.hp[0] > 0, world.hp[1], world.hp[2], world.revision], [true, 0, 0, 1]);
+  placePanels(world, 0, [1, 2], true);
+  assert.deepEqual([...world.hp], before);
+  const fine = { x: 0, z: 0, width: 6, height: 6, step: 2, values: new Int16Array(36).fill(500) };
+  cutGround({ fine }, [{ outline: [[1, 1], [7, 1], [7, 5], [1, 5]], top: 2 }]);
+  assert.deepEqual([...fine.values].flatMap((v, i) => (v === 200 ? [i] : [])), [7, 8, 9, 13, 14, 15]);
 });

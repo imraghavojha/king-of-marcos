@@ -1,3 +1,4 @@
+import { TICK_RATE } from './constants.ts';
 import type { SurfaceId } from './types.ts';
 
 /** 'ground' keeps the road below a bridge, 'top' includes decks. Pass the
@@ -24,6 +25,16 @@ export interface Flood {
   startZ: number; endZ: number;
   /** Y change in the drained reach, m. Set frontZ below startZ to hold it dry. */
   drawdown: number; frontZ: number; crest: number;
+}
+/** Derive both worlds from the same committed simulation tick. Null holds
+ * the dam closed. Omit the release tick entirely outside this encounter. */
+export function sewellStage(out:Flood,tick:number,releaseTick:number|null){
+  out.startZ=42;out.endZ=265;
+  out.frontZ=releaseTick===null?32:32+Math.max(0,tick-releaseTick)*12/TICK_RATE;
+  const settled=out.frontZ>=out.endZ+4;
+  out.drawdown=settled?0:3;
+  out.crest=settled?0:1.35;
+  return out;
 }
 export function floodOffset(z: number, f: Flood): number {
   const edge = Math.max(0, Math.min(1, (z - f.startZ) / 8, (f.endZ - z) / 8));
@@ -216,7 +227,25 @@ export class HeightField {
     const g = this.fine, i = Math.round((x-g.x)/g.step), j = Math.round((z-g.z)/g.step);
     if (i < 0 || j < 0 || i >= g.width || j >= g.height) return -Infinity;
     const v = this.water[i+j*g.width];
-    return v === -32768 ? -Infinity : v*.01 + (x>270 && x<760 ? floodOffset(z,this.flood) : 0);
+    if(v===-32768)return -Infinity;
+    if(x<=270||x>=760)return v*.01;
+    // Stage is linear across the same two-metre rows as the drawn surface.
+    const row=Math.floor((z-g.z)/g.step),z0=g.z+row*g.step,t=(z-z0)/g.step;
+    const a=this.water[i+row*g.width],b=this.water[i+(row+1)*g.width];
+    const base=a===-32768||b===-32768?v:a+(b-a)*t;
+    return base*.01+(1-t)*floodOffset(z0,this.flood)+t*floodOffset(z0+g.step,this.flood);
+  }
+
+  /** Southward drift in m/s during the foaming front. Apply as an external
+   * velocity during collision resolution, not a per-tick impulse. */
+  wavePush(x:number,footY:number,z:number){
+    const f=this.flood;
+    if(f.crest<=0||x<=270||x>=760)return 0;
+    const pulse=Math.max(0,1-Math.abs(z-f.frontZ+1.6)/2.4);
+    if(!pulse)return 0;
+    const depth=this.waterLevel(x,z)-footY;
+    return 6*pulse*Math.max(0,Math.min(1,(depth-.08)/.62,(z-f.startZ)/8,(f.endZ-z)/8));
+
   }
   waterDepth(x: number,z: number,layer: GroundLayer='ground') {
     return Math.max(0,this.waterLevel(x,z)-this.heightAt(x,z,layer));

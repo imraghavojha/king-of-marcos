@@ -79,7 +79,7 @@ test('silent bolt and gunshot lead to different stair fights', () => {
   press(loud,Button.fire,2);
   assert.equal(loud.runtime.id,'Cut the bell rope');
   place(loud,'bell');press(loud,Button.use);
-  assert.equal(loud.runtime.id,'Find the quiet floor');
+  assert.equal(loud.runtime.id,'Get the monks out');
 });
 test('the first suppressed shot is safe for the bell, the second is not', () => {
   const g=start(library);
@@ -151,4 +151,44 @@ test('the king walks through alive, and class waits for a player', () => {
   assert.equal(g.runtime.id,'Make room');
   place(g,'seat');press(g,Button.use);
   assert.equal(g.s.objective,null);
+});
+
+test('the bell column is playable after a missed cut', () => {
+  const g=start(library,'Cut the bell rope');
+  g.s.since=-46*30;
+  press(g,0);
+  assert.equal(g.runtime.id,'Get past the column');
+  place(g,'northStair');
+  press(g,0);
+  assert.equal(g.runtime.id,'Get the monks out');
+});
+test('relief choices stay local to the chosen campaign snapshot', () => {
+  const state=record(record({},'redBoar/dead'),'guild/paroled');
+  const m = officeHours(state);
+  const g=start(m,'Turn the trebuchets');
+  for (const b of batteries) {
+    const i=g.s.army.group.indexOf(g.s.army.groups.indexOf(b.name));
+    g.s.army.hp[i]=0;
+    place(g,b.wall); press(g,Button.use);
+  }
+  place(g,'upper');
+  for(let i=0;i<181;i++)press(g,0);
+  assert.equal(g.runtime.remaining('captains'),2);
+  assert.equal(g.runtime.boss('boarCaptain'),undefined);
+  assert.equal(g.runtime.boss('guildCaptain'),undefined);
+  assert.ok(g.runtime.boss('orsolaCaptain'));
+  assert.ok(g.runtime.boss('pilgrimCaptain'));
+});
+test('the queue assigns the escort who meets it and restores that decision', () => {
+  const g=start(loop, 'Cover the main stair');
+  place(g,'desk');
+  press(g,0);
+  assert.equal(g.runtime.person('first-row')?.mode,'follow');
+  const save=g.save();
+  g.runtime.act({person:'first-row',mode:'wait'});
+  g.restore(save);
+  assert.equal(g.runtime.person('first-row')?.player,0);
+  assert.deepEqual(g.s.objective?.target,g.point('desk'));
+  press(g,0);
+  assert.deepEqual(g.s.objective?.target,g.point('vault'));
 });

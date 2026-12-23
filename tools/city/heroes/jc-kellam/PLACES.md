@@ -2,7 +2,7 @@
 
 The podium follows the pinwheel survey. Five arches and 2024 entrance are assigned to the 216 degree wing by width. Lobby, boardroom, banquet and viewing room finishes follow the facilities photos. Office plans, core locations, plant, hill approach and the seventh-floor construction are inferred. Geometry above the landing of each core remains independently supported until evacuation.
 
-Use the local IDs in collapse.json in order with World.collapse. The ids array is the cue. fallen includes cascades from the real simulation. Stages are pond corner, hill corner, crown, ten and nine, eight and seven, six, final. Final removes both cores after evacuation. Lean is a visual cue only. See the adjacent site.json for routes and pivot.
+Use the local IDs in collapse.json in order with World.collapse. The ids array is the cue. fallen includes cascades from the real simulation. Stages are pond corner, hill corner, crown, ten and nine, eight and seven, six, final. Final removes both cores after evacuation. Use applyStage in lean.mjs on the authority to move upper collider centres with the visible lean. The core remains fixed. See the adjacent site.json for routes and pivot.
 
 World metres, east / up / south. Foot positions unless specified.
 
@@ -37,7 +37,7 @@ World metres, east / up / south. Foot positions unless specified.
 | Hill entry | 133.683 | -25.69 | 53.013 |
 | Plant -1 | 147.953 | 8.15 | 69.629 |
 | Plant 1 | 135.399 | 8.15 | 60.436 |
-| Hill stair | 117.237 | -30.78 | 26.809 |
+| Hill stair | 107.276 | -30.45 | 40.412 |
 | One Step counter | 148.265 | -32.94 | 78.038 |
 | Bronze screen | 124.771 | -32.94 | 76.946 |
 | Level 1 crossover | 142.798 | -32.94 | 63.499 |

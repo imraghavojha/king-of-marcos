@@ -3,7 +3,8 @@ const {ctx,THREE:T}=game;
 const {readMeshes}=await import('/src/client/world/buildings/mesh-file.ts');
 const {loadCityTile}=await import('/src/shared/city-load.ts');
 const {World}=await import('/src/sim/world.ts');
-const {render,markStatic,surface}=await import('/src/client/render/api.ts');
+const {markStatic,surface}=await import('/src/client/render/api.ts');
+const render=window.__render.render;
 const {installVenue,selectSet}=await import('/tools/city/heroes/stadium/runtime.mjs');
 const slug=ctx.params.get('venue')||'stadium',set=ctx.params.has('set'),lit=ctx.params.has('lit');
 let layout,controller;
@@ -59,7 +60,9 @@ for(let i=0;i<100&&!game.predictor.current;i++)await wait(50);
 ctx.transport.close();
 const start=[...game.predictor.current.position];
 const script=game.input.scripted={moveX:0,moveY:1,yaw:layout.yaw-game.view.yaw,pitch:0};
-await wait(950);script.moveY=0;
+game.pause(false);
+for(let i=0;i<36;i++)await new Promise(requestAnimationFrame);
+script.moveY=0;
 const finish=game.predictor.current.position;
 if(!ctx.params.has('profile')){
   const marker=document.createElement('meta');
@@ -67,7 +70,8 @@ if(!ctx.params.has('profile')){
   if(Math.hypot(finish[0]-start[0],finish[2]-start[2])<.3)throw Error('Walk stalled '+JSON.stringify({start,finish}));
 }
 const draw=ctx.draw;
-window.setView=(from,to,hour,field)=>{
+window.setView=(from,to,hour,field,power=true)=>{
+  controller.power(power);
   ctx.draw=()=>{
     ctx.environment.hour=hour;if(materials)materials.night.value=hour>19?1:0;
     ctx.camera.position.fromArray(coord(from));ctx.camera.lookAt(...coord(to));draw();

@@ -7,6 +7,12 @@ import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, t
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
 
+// Sliding one-second window, including ricochets into another player's path.
+export function rangedHit(g:Game,p:PlayerState){
+ const times=g.s.kit[g.playerIndex(p.id)].hits;
+ if(g.s.time-times[0]<30)return false;
+ times[0]=times[1];times[1]=g.s.time;return true;
+}
 export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false) {
   if (p.health <= 0) return;
   if (p.vehicle !== null) {
@@ -248,6 +254,16 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         nearest = t;
       }
     }
+    let tank=-1;
+    for(let j=0;j<g.s.tanks.length;j++){
+      const t=raySphere(o,d,g.s.tanks[j].position,.36);
+      if(t>=start&&t<nearest){tank=j;nearest=t}
+    }
+    if(tank>=0){
+      const hit=g.s.tanks.splice(tank,1)[0];
+      explode(g,hit.position,6.5,'propane',WEAPON_STATS.propane.damage);
+      return;
+    }
     if (bird >= 0) {
       a.disabled[g.s.birds[bird].soldier - 1] = 1;
       g.s.birds.splice(bird, 1);
@@ -378,13 +394,15 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     v.flags[best] &= ~1;
   }
   const f = w ? w.knockback : kick ? 12 : 8;
-  wound(g, best, w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
+  const back=(x-v.x[best])*Math.sin(v.yaw[best])+(z-v.z[best])*Math.cos(v.yaw[best])>.3;
+  const finish=weapon==='knife'&&!v.engine[best]&&(back||g.s.army.stun[best]);
+  wound(g, best,finish?g.s.army.hp[best]: w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
 }
 export function ignite(g: Game, p: Vec3, r = 2) {
   if (g.s.fires.length >= 64 || g.s.fires.some((f) => dist(f.position, p) < 1)) return;
   g.s.fires.push({ position: p, radius: r, ticks: 220 });
 }
-export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210) {
+export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210,enemy=false) {
   const [x, y, z] = o,
     s = g.s,
     a = s.army,
@@ -411,7 +429,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210) 
   }
   for (const p of s.players) {
     const d = Math.sqrt(dist(o, p.position));
-    if (d < r && !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2]))
+    if (d < r && !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2])&&(!enemy||rangedHit(g,p)))
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
   }
   for (const car of s.vehicles) {
@@ -463,6 +481,16 @@ export function launch(
 export function hazards(g: Game) {
   const s = g.s,
     w = g.world;
+  for(const tank of s.tanks){
+    const p=tank.position,v=tank.velocity;
+    const x=p[0]+v[0]/30,z=p[2]+v[2]/30;
+    if(w.blocked(x,p[1]-.28,z,.31,.6)){v[0]*=-.25;v[2]*=-.25}
+    else{p[0]=x;p[2]=z}
+    v[1]-=9.81/30;
+    const floor=w.groundHeight(p[0],p[2],p[1]+.16)+.3;
+    p[1]=Math.max(floor,p[1]+v[1]/30);
+    if(p[1]===floor){v[1]=0;v[0]*=.968;v[2]*=.968}
+  }
   for (let i = s.missiles.length - 1; i >= 0; i--) {
     const m = s.missiles[i],
       p = m.position,
@@ -503,7 +531,7 @@ export function hazards(g: Game) {
             p[1] < y + eyeHeight(player) + 0.23
           ) {
             body = true;
-            if (!m.blast) hurt(g, player, m.damage, m.from, m.kind === 'bolt');
+            if (!m.blast&&rangedHit(g,player)) hurt(g, player, m.damage, m.from, m.kind === 'bolt');
             hit = true;
             break;
           }
@@ -524,7 +552,7 @@ export function hazards(g: Game) {
       }
     }
     if (hit) {
-      if (m.blast) explode(g, p, m.radius, m.blast, m.damage);
+      if (m.blast) explode(g, p, m.radius, m.blast, m.damage,m.enemy);
       else
         g.events.push({
           type: 'impact',

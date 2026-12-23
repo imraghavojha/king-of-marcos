@@ -1,4 +1,46 @@
 {
+ "slug": "strahan",
+ "origin": [
+  634.83,
+  -36.43,
+  83.955
+ ],
+ "yaw": 0.036709222663810166,
+ "windows": [
+  {
+   "panel": 156,
+   "position": [
+    630.943,
+    -30.625,
+    71.289
+   ],
+   "yaw": 1.6075055494587067,
+   "w": 6,
+   "h": 5.129999999999999
+  },
+  {
+   "panel": 158,
+   "position": [
+    631.221,
+    -28.825,
+    78.884
+   ],
+   "yaw": 1.6075055494587067,
+   "w": 6,
+   "h": 8.729999999999999
+  },
+  {
+   "panel": 160,
+   "position": [
+    631.5,
+    -30.625,
+    86.479
+   ],
+   "yaw": 1.6075055494587067,
+   "w": 6,
+   "h": 5.129999999999999
+  }
+ ],
  "lamps": [
   {
    "position": [
@@ -72,8 +114,8 @@
     -32.13,
     71.184
    ],
-   "candela": 5800,
-   "radius": 11,
+   "candela": 9700,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -83,8 +125,8 @@
     -32.13,
     79.179
    ],
-   "candela": 5800,
-   "radius": 11,
+   "candela": 9700,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -94,173 +136,74 @@
     -32.13,
     87.173
    ],
-   "candela": 5800,
-   "radius": 11,
+   "candela": 9700,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
   {
    "position": [
-    586.768,
-    -23.78,
-    55.9
+    590.539,
+    -24.23,
+    68.67
    ],
-   "candela": 68000,
-   "radius": 25,
+   "candela": 420000,
+   "radius": 22,
    "color": 16773852,
    "group": "house"
   },
   {
    "position": [
-    597.761,
-    -23.78,
-    55.496
+    605.929,
+    -24.23,
+    68.105
    ],
-   "candela": 68000,
-   "radius": 25,
+   "candela": 420000,
+   "radius": 22,
    "color": 16773852,
    "group": "house"
   },
   {
    "position": [
-    608.753,
-    -23.78,
-    55.093
+    591.013,
+    -24.23,
+    81.562
    ],
-   "candela": 68000,
-   "radius": 25,
+   "candela": 420000,
+   "radius": 22,
    "color": 16773852,
    "group": "house"
   },
   {
    "position": [
-    587.241,
-    -23.78,
-    68.791
+    606.402,
+    -24.23,
+    80.996
    ],
-   "candela": 68000,
-   "radius": 25,
+   "candela": 420000,
+   "radius": 22,
    "color": 16773852,
    "group": "house"
   },
   {
    "position": [
-    598.234,
-    -23.78,
-    68.388
+    591.486,
+    -24.23,
+    94.453
    ],
-   "candela": 68000,
-   "radius": 25,
+   "candela": 420000,
+   "radius": 22,
    "color": 16773852,
    "group": "house"
   },
   {
    "position": [
-    609.227,
-    -23.78,
-    67.984
+    606.876,
+    -24.23,
+    93.888
    ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    587.715,
-    -23.78,
-    81.683
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    598.707,
-    -23.78,
-    81.279
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    609.7,
-    -23.78,
-    80.875
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    588.188,
-    -23.78,
-    94.574
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    599.181,
-    -23.78,
-    94.17
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    610.173,
-    -23.78,
-    93.767
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    588.662,
-    -23.78,
-    107.465
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    599.654,
-    -23.78,
-    107.062
-   ],
-   "candela": 68000,
-   "radius": 25,
-   "color": 16773852,
-   "group": "house"
-  },
-  {
-   "position": [
-    610.647,
-    -23.78,
-    106.658
-   ],
-   "candela": 68000,
-   "radius": 25,
+   "candela": 420000,
+   "radius": 22,
    "color": 16773852,
    "group": "house"
   },
@@ -270,8 +213,8 @@
     -31.86,
     123.654
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -281,8 +224,8 @@
     -31.86,
     123.361
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -292,8 +235,8 @@
     -31.86,
     122.994
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -303,8 +246,8 @@
     -31.86,
     122.627
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -314,8 +257,8 @@
     -31.86,
     122.15
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -325,8 +268,8 @@
     -31.86,
     121.783
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -336,8 +279,8 @@
     -31.86,
     138.644
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -347,8 +290,8 @@
     -31.86,
     138.351
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -358,8 +301,8 @@
     -31.86,
     137.984
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -369,8 +312,8 @@
     -31.86,
     137.617
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -380,8 +323,8 @@
     -31.86,
     137.139
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -391,8 +334,8 @@
     -31.86,
     136.772
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -402,8 +345,8 @@
     -31.86,
     152.635
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -413,8 +356,8 @@
     -31.86,
     152.341
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -424,8 +367,8 @@
     -31.86,
     151.974
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -435,8 +378,8 @@
     -31.86,
     151.607
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -446,8 +389,8 @@
     -31.86,
     151.13
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
    "color": 16768936,
    "group": "house"
   },
@@ -457,8 +400,52 @@
     -31.86,
     150.763
    ],
-   "candela": 4100,
-   "radius": 10,
+   "candela": 6800,
+   "radius": 9,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    587.537,
+    -32.2,
+    123.717
+   ],
+   "candela": 3400,
+   "radius": 5.5,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    590.975,
+    -32.2,
+    123.591
+   ],
+   "candela": 3400,
+   "radius": 5.5,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    609.074,
+    -32.2,
+    137.937
+   ],
+   "candela": 3400,
+   "radius": 5.5,
+   "color": 16768936,
+   "group": "house"
+  },
+  {
+   "position": [
+    612.512,
+    -32.2,
+    137.81
+   ],
+   "candela": 3400,
+   "radius": 5.5,
    "color": 16768936,
    "group": "house"
   },
@@ -505,12 +492,1277 @@
    "radius": 10,
    "color": 16768936,
    "group": "house"
+  },
+  {
+   "position": [
+    628.793,
+    -23.69,
+    69.967
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    628.903,
+    -23.69,
+    72.965
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    629.013,
+    -23.69,
+    75.963
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    629.123,
+    -23.69,
+    78.961
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    629.233,
+    -23.69,
+    81.959
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    629.343,
+    -23.69,
+    84.957
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    629.453,
+    -23.69,
+    87.955
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.033,
+    -31.77,
+    118.696
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    594.289,
+    -31.77,
+    118.466
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    600.545,
+    -31.77,
+    118.236
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    606.801,
+    -31.77,
+    118.007
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.057,
+    -31.77,
+    117.777
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    619.312,
+    -31.77,
+    117.547
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    625.568,
+    -31.77,
+    117.317
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    631.824,
+    -31.77,
+    117.088
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.08,
+    -31.77,
+    116.858
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.155,
+    -31.77,
+    121.994
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    594.41,
+    -31.77,
+    121.764
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    600.666,
+    -31.77,
+    121.534
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    606.922,
+    -31.77,
+    121.304
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.178,
+    -31.77,
+    121.075
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    619.434,
+    -31.77,
+    120.845
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    625.689,
+    -31.77,
+    120.615
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    631.945,
+    -31.77,
+    120.385
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.201,
+    -31.77,
+    120.156
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.279,
+    -31.77,
+    125.391
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    594.535,
+    -31.77,
+    125.162
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    600.791,
+    -31.77,
+    124.932
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.047,
+    -31.77,
+    124.702
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.303,
+    -31.77,
+    124.472
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    619.558,
+    -31.77,
+    124.243
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    625.814,
+    -31.77,
+    124.013
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.07,
+    -31.77,
+    123.783
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.326,
+    -31.77,
+    123.553
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.401,
+    -31.77,
+    128.689
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    594.656,
+    -31.77,
+    128.459
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    600.912,
+    -31.77,
+    128.23
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.168,
+    -31.77,
+    128
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.424,
+    -31.77,
+    127.77
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    619.679,
+    -31.77,
+    127.54
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    625.935,
+    -31.77,
+    127.311
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.191,
+    -31.77,
+    127.081
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.447,
+    -31.77,
+    126.851
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.584,
+    -31.77,
+    133.686
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    594.84,
+    -31.77,
+    133.456
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.096,
+    -31.77,
+    133.226
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.351,
+    -31.77,
+    132.997
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.607,
+    -31.77,
+    132.767
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    619.863,
+    -31.77,
+    132.537
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.119,
+    -31.77,
+    132.307
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.374,
+    -31.77,
+    132.078
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.63,
+    -31.77,
+    131.848
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.705,
+    -31.77,
+    136.984
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    594.961,
+    -31.77,
+    136.754
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.217,
+    -31.77,
+    136.524
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.472,
+    -31.77,
+    136.294
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.728,
+    -31.77,
+    136.065
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    619.984,
+    -31.77,
+    135.835
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.24,
+    -31.77,
+    135.605
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.496,
+    -31.77,
+    135.375
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.751,
+    -31.77,
+    135.146
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.83,
+    -31.77,
+    140.381
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    595.086,
+    -31.77,
+    140.152
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.341,
+    -31.77,
+    139.922
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.597,
+    -31.77,
+    139.692
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.853,
+    -31.77,
+    139.462
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    620.109,
+    -31.77,
+    139.233
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.365,
+    -31.77,
+    139.003
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.62,
+    -31.77,
+    138.773
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.876,
+    -31.77,
+    138.543
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    588.951,
+    -31.77,
+    143.679
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    595.207,
+    -31.77,
+    143.449
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.463,
+    -31.77,
+    143.22
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.718,
+    -31.77,
+    142.99
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    613.974,
+    -31.77,
+    142.76
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    620.23,
+    -31.77,
+    142.53
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.486,
+    -31.77,
+    142.301
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.741,
+    -31.77,
+    142.071
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    638.997,
+    -31.77,
+    141.841
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    589.098,
+    -31.77,
+    147.676
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    595.354,
+    -31.77,
+    147.447
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.609,
+    -31.77,
+    147.217
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.865,
+    -31.77,
+    146.987
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    614.121,
+    -31.77,
+    146.757
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    620.377,
+    -31.77,
+    146.528
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.633,
+    -31.77,
+    146.298
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    632.888,
+    -31.77,
+    146.068
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    639.144,
+    -31.77,
+    145.838
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    589.219,
+    -31.77,
+    150.974
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    595.475,
+    -31.77,
+    150.744
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.731,
+    -31.77,
+    150.515
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    607.986,
+    -31.77,
+    150.285
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    614.242,
+    -31.77,
+    150.055
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    620.498,
+    -31.77,
+    149.825
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.754,
+    -31.77,
+    149.596
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    633.009,
+    -31.77,
+    149.366
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    639.265,
+    -31.77,
+    149.136
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    589.344,
+    -31.77,
+    154.372
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    595.6,
+    -31.77,
+    154.142
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.855,
+    -31.77,
+    153.912
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    608.111,
+    -31.77,
+    153.683
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    614.367,
+    -31.77,
+    153.453
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    620.623,
+    -31.77,
+    153.223
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    626.878,
+    -31.77,
+    152.993
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    633.134,
+    -31.77,
+    152.764
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    639.39,
+    -31.77,
+    152.534
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    589.465,
+    -31.77,
+    157.67
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    595.721,
+    -31.77,
+    157.44
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    601.976,
+    -31.77,
+    157.21
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    608.232,
+    -31.77,
+    156.98
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    614.488,
+    -31.77,
+    156.751
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    620.744,
+    -31.77,
+    156.521
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    627,
+    -31.77,
+    156.291
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    633.255,
+    -31.77,
+    156.061
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
+  },
+  {
+   "position": [
+    639.511,
+    -31.77,
+    155.832
+   ],
+   "candela": 2500,
+   "radius": 8.2,
+   "color": 16773076,
+   "group": "diffuser"
   }
  ],
  "banks": [],
  "screens": [
   {
-   "panel": 265,
+   "panel": 273,
    "position": [
     598.8,
     -25.58,
@@ -521,7 +1773,7 @@
    "height": 3.08
   },
   {
-   "panel": 265,
+   "panel": 273,
    "position": [
     601.236,
     -25.58,
@@ -532,7 +1784,7 @@
    "height": 3.08
   },
   {
-   "panel": 265,
+   "panel": 273,
    "position": [
     598.615,
     -25.58,
@@ -543,7 +1795,7 @@
    "height": 3.08
   },
   {
-   "panel": 265,
+   "panel": 273,
    "position": [
     596.179,
     -25.58,
@@ -915,6 +2167,6 @@
    ]
   ]
  ],
- "firstSet": 472,
- "panels": 511
+ "firstSet": 480,
+ "panels": 519
 }

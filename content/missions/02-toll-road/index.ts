@@ -1,36 +1,70 @@
 import type { Mission, Action } from '../../../src/sim/mission.ts';
-import { areas, facing, start, uphill, west } from './places.ts';
+import { passage, enable, cue, after, men } from '../01-quiet-hours/passage.ts';
+import { areas, facing, start, uphill, west, ranks, tollGate, camp } from './places.ts';
 import { lines } from './lines.ts';
 
+const scatter: Action[] = [{group:'wall',pose:'flee'},tollGate,cue('toll/broken')];
 const blockade: Action[] = [
+  ...ranks.map(at => ({spawn:{at,unit:'manAtArms' as const,group:'wall',fixed:true,yaw:facing,pose:'guard' as const}})),
+  enable('shieldCrash'),
   { spawn: { at: 'pikes', unit: 'spearman', count: 3, yaw: facing, group: 'pikes', passive: true } },
-  { spawn: { at: 'wall', unit: 'manAtArms', count: 12, yaw: facing, group: 'wall', passive: true } },
-  { spawn: { at: 'gap', unit: 'manAtArms', count: 5, yaw: facing, group: 'wall', passive: true } },
+  { spawn: { at:'gap',unit:'manAtArms',count:4,group:'escort',yaw:facing,passive:true } },
   { spawn: { at: 'flag', unit: 'bearer', yaw: facing, group: 'flag', fixed: true, passive: true } },
   { setProp: 'tollCart', active: true },
 ];
 export default {
   id: '02-toll-road', day: 1, contingent: 'household', start, yaw: west, areas,
-  setup: [{ weather: 'rain', hour: 16.2 }, { setProp: 'axlePin', active: false }, { setProp: 'tollCart', active: false },
+  setup: [enable('shieldCrash',false),enable('winch',false),enable('padlock',false),{ weather: 'rain', hour: 16.2 }, { setProp: 'axlePin', active: false }, { setProp: 'tollCart', active: false },
     { vehicle: 'pickup', at: 'truck', yaw: uphill, tag: 'truck' }],
   props: [
+    { id:'shieldCrash',at:'grille',via:'vehicle',radius:6,actions:scatter },
+    { id:'winch',at:'cable',via:'use',radius:2.6,actions:[cue('tow/hook')] },
+    { id:'padlock',at:'lock',via:'use',radius:2.5,actions:[camp,cue('toll/chain')] },
     { id: 'axlePin', at: 'fuse', via: 'shot', radius: 0.65, actions: [{ blast: 'axle', radius: 6 }] },
-    { id: 'tollCart', at: 'cart', via: 'vehicle', radius: 5, actions: [{ signal: 'toll/broken' }] },
+    { id: 'tollCart', at: 'cart', via: 'vehicle', radius: 5, actions: [cue('cart/splinters')] },
   ],
   objectives: [
+    passage('Find the ambulance','siren',34,'Get the driver out',
+      [lines.stalled,cue('siren/stuck'),men('paint','levy',3)],[
+        after(11,cue('siren/blood')), after(20,men('eastPier','spearman')),after(28,cue('glass/fog'))]),
+    passage('Get the driver out','glass',36,'Shadow the ambulance',
+      [{person:'medic',kind:'wounded',at:'glass',hideAt:'cover'},cue('glass/pry')],[
+        after(6,men('paint','manAtArms',2)),after(18,cue('glass/give')),after(29,{person:'medic',mode:'follow'})]),
+    passage('Shadow the ambulance','cover',46,'Get under the bridge',
+      [lines.reverse,cue('siren/reverse'),{reward:'heal',at:'cover'}], [
+        after(14,cue('wipers/stop')),after(26,cue('bolts/bonnet')),after(34,men('axle','levy',3))]),
+
     { id: 'Get under the bridge', kind: 'reach', area: 'eastPier',
       start: [{ spawn: { at: 'paint', unit: 'levy', count: 5 } }],
       triggers: [{ enter: 'paint', actions: [{ spawn: { at: 'axle', unit: 'spearman', count: 2 } },
-        { spawn: { at: 'island', unit: 'crossbowman', fixed: true } }] }] },
+        cue('bolts/bonnet')] }] },
     { id: 'Stop the ram', kind: 'clear', group: 'ram',
-      start: [lines.wheels, { setProp: 'axlePin', active: true }, { spawn: { at: 'axle', unit: 'ram', contingent: 'guild', group: 'ram', yaw: -west } },
+      start: [lines.wheels,{person:'medic',mode:'hide'},  { setProp: 'axlePin', active: true }, { spawn: { at: 'axle', unit: 'ram', contingent: 'guild', group: 'ram', yaw: -west } },
         { spawn: { at: 'island', unit: 'manAtArms', count: 4 } }],
+      triggers: [after(6,lines.warn,cue('bolts/brace')),after(12,men('island','crossbowman'))],
       finish: [{ setProp: 'axlePin', active: false }, { reward: 'leverAction', at: 'island' }] },
     { id: 'Cross under the span', kind: 'reach', area: 'island', checkpoint: true,
-      start: [{ reward: 'heal', at: 'island' }],
+      start: [lines.warn, cue('bolts/brace'), { reward: 'heal', at: 'eastPier' }],
+      triggers:[after(6,men('tow','crossbowman'))],
       finish: [{ spawn: { at: 'shoulder', unit: 'spearman', count: 2 } },
         { spawn: { at: 'cut', unit: 'levy', count: 6 } }] },
+    {id:'Pick a way through',kind:'reach',area:'south',next:'Run the frontage ditch',
+      triggers:[{enter:'lane',actions:[{goto:'Use the dry shoulder'}]}]},
+    passage('Run the frontage ditch','tow',42,'Hook the tow line',
+      [cue('ditch/fill'),men('shoulder','levy',3)], [after(12,cue('ditch/debris')),after(21,men('island','spearman',2)),
+        after(30,cue('ditch/overflow'))]),
+    passage('Use the dry shoulder','tow',46,'Hook the tow line',
+      [cue('lane/sighted'),men('island','manAtArms',2)], [after(14,lines.warn),after(19,men('south','crossbowman'))]),
+    passage('Hook the tow line','tow',35,'Climb the embankment',
+      [enable('winch'),cue('tow/slack'),{reward:'heal',at:'tow'}],[
+        after(8,men('south','levy',3)),after(18,cue('tow/tight')),after(27,cue('tow/clear')),
+        {used:'winch',enter:'tow',after:28,actions:[{goto:'Climb the embankment'}]}]),
     { id: 'Climb the embankment', kind: 'reach', area: 'shoulder' },
+    passage('Bring the battery uphill','jump',44,'Get it turning',
+      [enable('winch',false),cue('battery/lift'),{reward:'ammo',at:'jump'}],[
+        after(7,men('cut','levy',3)),after(19,cue('battery/slide')),after(28,men('grease','spearman',2))]),
+    passage('Get it turning','truck',34,'Take the pickup',[cue('engine/choke'),men('grease','manAtArms',3)],
+      [after(9,lines.cold),after(20,cue('engine/catch')),after(29,cue('engine/lights'))],{checkpoint:true}),
     { id: 'Take the pickup', kind: 'script', area: 'truck', vehicle: 'truck', failTo: 'Climb onto the freeway',
       start: [lines.keys, ...blockade],
       update(ctx) {
@@ -45,7 +79,7 @@ export default {
       triggers: [
         { used: 'tollCart', actions: [{ goto: 'Open the northbound lanes' }] },
         { cleared: 'flag', actions: [{ goto: 'Open the northbound lanes' }] },
-        { after: 3, actions: [{ alert: true }] },
+        { after: 3, actions: [{ alert: true }] }, { after: 28, actions: [{ goto:'Flank the shields' }] },
         { after: 12, actions: [{ spawn: { at: 'flag', unit: 'crossbowman', fixed: true } }] },
       ],
       update(ctx) {
@@ -57,7 +91,14 @@ export default {
       start: [{ alert: true }, { reward: 'ammo', at: 'stop' }],
       triggers: [{ used: 'tollCart', actions: [{ goto: 'Open the northbound lanes' }] },
         { enter: 'flag', actions: [{ goto: 'Open the northbound lanes' }] }] },
-    { id: 'Open the northbound lanes', kind: 'reach', area: 'open',
-      start: [{ signal: 'toll/retreat' }], finish: [{ signal: 'traffic/north' }] },
+    passage('Open the northbound lanes','nurse',40,'Free the axles',
+      [cue('toll/retreat'), ...scatter, {reward:'heal',at:'nurse'}], [
+        after(8,men('cache','levy',3)),after(19,lines.rope),after(27,men('flag','spearman'))],{checkpoint:true}),
+    passage('Free the axles','lock',39,'Wave the ambulance through',
+      [enable('padlock'),cue('axles/caught')],[after(10,men('nurse','levy',3)),
+        after(24,cue('axles/buckle')),after(34,camp),{used:'padlock',after:30,enter:'lock',actions:[{goto:'Wave the ambulance through'}]}]),
+    passage('Wave the ambulance through','open',46,'complete',
+      [enable('padlock',false),cue('siren/approach'),men('cache','manAtArms',2)],[
+        after(18,cue('siren/through')),after(26,men('nurse','levy',4)),after(44,cue('traffic/north'))]),
   ],
 } satisfies Mission;

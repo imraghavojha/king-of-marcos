@@ -263,10 +263,10 @@ def _strokes(spec):
 
 # Capitals as strokes on a 3 by 5 grid, a..o from the top left.
 GLYPHS = {k: _strokes(v) for k, v in {
-    "A": "mgbio gi", "B": "ambimo".replace("mbimo", "bfhg hlnma") + " am", "C": "cbdjno", "D": "abfl lnma", "E": "camo gh", "F": "cam gh", "G": "cbdjnoih",
-    "H": "am co gi", "I": "ac bn mo", "J": "clnj", "K": "am cgo", "L": "amo", "M": "mahco", "N": "maoc", "O": "bdjnlfb", "P": "maci gi".replace("maci", "mabfhg").replace(" gi", ""),
-    "Q": "bdjnlfb ko", "R": "mabfhg ho", "S": "cbdhlnm", "T": "ac bn", "U": "ajnlc", "V": "anc", "W": "amhoc", "X": "ao cm", "Y": "ahc hn", "Z": "acmo",
-    "0": "bdjnlfb", "1": "dbn mo", "2": "dbfmo", "3": "achlnm", "4": "nbgi", "5": "caghlnm", "6": "cgjnlhg", "7": "acn", "8": "bdhlnjhfb", "9": "mlfbdhf", "-": "gi", "&": "ocbdhjno", "'": "be", ".": "nn", "/": "cm",
+    "A": "mgbio gi", "B": "am abfhg hlnm", "C": "cbdjno", "D": "am abflnm", "E": "camo gh", "F": "cam gh", "G": "cbdjnoih", "H": "am co gi", "I": "bn",
+    "J": "clnj", "K": "am cgo", "L": "amo", "M": "mahco", "N": "maoc", "O": "bdjnlfb", "P": "am abfhg", "Q": "bdjnlfb ko", "R": "am abfhg ho",
+    "S": "cbdhlnm", "T": "ac bn", "U": "ajnlc", "V": "anc", "W": "amhoc", "X": "ao cm", "Y": "ahc hn", "Z": "acmo", "0": "bdjnlfb", "1": "dbn mo",
+    "2": "dbfmo", "3": "achlnm", "4": "nbgi", "5": "caghlnm", "6": "cgjnlhg", "7": "acn", "8": "bdhlnjhfb", "9": "mlfbdhf", "-": "gi", "&": "ocbdhjno", "'": "be", "/": "cm",
 }.items()}
 
 

@@ -1,3 +1,4 @@
+import {pose,changeRole,bossIndex} from './roles.ts';
 import { BOSSES, HOUSES_OF, packLook, stageForDay } from '../shared/look.ts';
 import { teams, utility, tactics, specialStrike } from './specialists.ts';
 import { TICK_DT as dt, UNITS } from '../shared/constants.ts';
@@ -50,6 +51,7 @@ function range(g: Game, i: number) {
   const a = g.s.army,
     b = a.view,
     u = b.unit[i];
+  if(b.flags[i]&8)return reach[U.cavalry];
   if (b.engine[i]) return engineReach[b.engine[i]];
   if (u === U.looter && a.loot[i] && (g.mission.armedLooters ?? (g.mission.day ?? 0) >= 8)) return 38;
   if (u === U.porter && !b.shield[i]) return 2.4;
@@ -65,6 +67,10 @@ export function spawn(g: Game, spec: Spawn) {
     a = s.army,
     v = a.view,
     engine = engines.indexOf(spec.unit as (typeof engines)[number]) + 1;
+  if(spec.boss){
+    const existing=bossIndex(g,spec.boss);
+    if(existing>=0){changeRole(g,existing,spec.role??'foot',spec.at);if(spec.pose)pose(g,existing,spec.pose);return}
+  }
   const u = engine ? U.engineer : U[spec.unit as keyof typeof U];
   const count = Math.round(
     (spec.count ?? 1) * (spec.fixed || engine || u === U.boss ? 1 : 1 + 0.55 * Math.max(0, s.players.length - 1)),
@@ -106,6 +112,14 @@ export function spawn(g: Game, spec: Spawn) {
     a.hp[i] = a.max[i] = engine ? engineHealth[engine] : hp[u];
     a.morale[i] = u === U.levy ? 38 : u === U.knight ? 90 : 62;
     a.delay[i] = v.look[i] % 12;
+    if(spec.boss)a.boss[i]=BOSSES.indexOf(spec.boss)+1;
+    if(spec.role)changeRole(g,i,spec.role);
+    if(spec.pose)pose(g,i,spec.pose);
+    if(spec.diver||spec.submerged)a.diver[i]=spec.submerged?2:1;
+    if(spec.deck){
+      const boat=s.vehicles.find(v=>v.tag===spec.deck);
+      if(boat){a.deck[i]=boat.id+1;v.y[i]=boat.position[1]+.45}
+    }
   }
 }
 
@@ -118,21 +132,41 @@ function select(g: Game) {
   if (v.count > ACTIVE) c.density.fill(0);
   c.buckets.fill(-1);
   c.attacks.fill(0);
-  c.arrows.fill(0);
+  c.arrows.fill(0);c.ram.fill(0);
   c.count = 0;
   for (let i = 0; i < v.count; i++) {
     if (!a.hp[i]) {
+      if(a.pile[i])a.pile[i]--;
       v.phase[i] = Math.min(1, v.phase[i] + dt);
       continue;
     }
-    let d = Infinity,
+    if(v.pose[i]||a.diver[i]===2){
+      if((s.time+i)%4===0){
+        v.phase[i]=(v.phase[i]+.08)%1;
+        if(v.pose[i]===7&&s.players.length){
+          const p=s.players[0].position,dx=v.x[i]-p[0],dz=v.z[i]-p[2],k=.59/Math.max(.1,Math.hypot(dx,dz));
+          const x=v.x[i]+dx*k,z=v.z[i]+dz*k,y=g.world.groundHeight(x,z,v.y[i]+.4);
+          if(!g.world.blocked(x,y,z,.25,1.6)){v.x[i]=x;v.y[i]=y;v.z[i]=z;v.yaw[i]=Math.atan2(-dx,-dz)}
+        }
+      }
+      continue;
+    }
+    let d = Infinity,score=Infinity,
       id = 0;
     for (let k = 0; k < s.players.length; k++) {
       const p = s.players[k];
       if (p.health <= 0) continue;
       const q = p.position,
         r = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2 + (v.y[i] - q[1]) ** 2;
-      if (r < d) {
+      if(v.engine[i]===3&&r<1600)c.ram[k]=1;
+      if(r>=score)continue;
+      let estimate=r;
+      if(s.players.length>1 && r<1024 && g.world.boxes.length){
+        const travel=c.routeCost(g.world,k,q,v.x[i],v.y[i],v.z[i]);
+        estimate=Number.isFinite(travel)?travel*travel:1e6+r;
+      }
+      if (estimate < score) {
+        score=estimate;
         d = r;
         id = k;
       }
@@ -161,7 +195,7 @@ function select(g: Game) {
     sum += n;
   }
   for (let i = 0; i < v.count; i++)
-    if (a.hp[i]) {
+    if (a.hp[i]&&!v.pose[i]&&a.diver[i]!==2) {
       const slot = c.bins[Math.min(511, Math.floor(c.distance[i] * 2))]++;
       c.index[slot] = i;
       if (v.count > ACTIVE) c.density[c.cell(v.x[i], v.z[i])]++;
@@ -174,7 +208,7 @@ function select(g: Game) {
 function strike(g: Game, i: number, p: PlayerState) {
   const a = g.s.army,
     b = a.view,
-    u = b.unit[i],
+    u = b.flags[i]&8?U.cavalry:b.unit[i],
     e = b.engine[i],
     x = b.x[i],
     y = b.y[i],
@@ -248,7 +282,7 @@ export function armyTick(g: Game) {
       p = s.players[k],
       q = p.position;
     if (!a.hp[i]) continue;
-    const u = b.unit[i],
+    const u = b.flags[i]&8?U.cavalry:b.unit[i],
       e = b.engine[i],
       x = b.x[i],
       y = b.y[i],
@@ -379,7 +413,7 @@ export function armyTick(g: Game) {
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
       d <= r &&
-      attacks[k] < (ranged ? 5 : 3) &&
+      attacks[k] < (ranged ? (c.ram[k]||p.markedTicks?1:2) : 3) &&
       e !== 5 &&
       (u !== U.longbowman || s.time % 108 < 10);
     const blocked = can && u !== U.longbowman && e !== 1 && w.covered(x, y + 1.45, z, q[0], q[1] + 1, q[2]);
@@ -394,6 +428,7 @@ export function armyTick(g: Game) {
     if (can && (!blocked || (breach && u !== U.siphoneer && u !== U.engineer) || thinCover)) {
       attacks[k]++;
       a.wind[i] = prep;
+      if(ranged)g.events.push({type:'rangedWarning',soldier:b.id[i],player:p.id,unit:UNITS[u],position:[x,y+1.4,z],ticks:prep});
       a.target[i] = p.id;
       const error = u === U.longbowman ? ((b.look[i] % 7) - 3) * 0.3 : 0;
       a.aimX[i] = q[0] + error;
@@ -474,7 +509,10 @@ export function armyTick(g: Game) {
         }
       }
     }
+    if(b.water[i]&&b.water[i]!==4)pace*=.52;
+    if(a.deck[i]&&p.deck!==a.deck[i]-1)pace=0;
     const route = c.flows[k];
+    if(!pace&&Math.abs(y-q[1])>1.7&&w.columns&&!ranged)pace=speed[u];
     if (
       !breach &&
       u !== U.climber &&
@@ -483,7 +521,7 @@ export function armyTick(g: Game) {
       pace &&
       w.boxes.length &&
       d < 31 &&
-      (a.jam[i] || w.covered(x, y + 1, z, q[0], q[1] + 1, q[2]))
+      (Math.abs(y-q[1])>.9||a.jam[i] || w.covered(x, y + 1, z, q[0], q[1] + 1, q[2]))
     ) {
       route.update(w, ...q);
       const m = route.next(x, z, w, y);

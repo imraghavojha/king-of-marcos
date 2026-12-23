@@ -2,9 +2,21 @@
 
 ## Scope
 
-The compiler consumes the existing geo survey. The generated pack totals 87,490,123 bytes before pack compression. The 40,215,516-byte simulation file contains two terrain grids, 25 cm pavement and land-use runs, water stages and 208,750 extruded collision records in world coordinates. The client adds 219,176 paint strokes, 4,519 furniture placements, broad luminance, a depression mask, polygon contours, wheel paths, and 12 CC0 scans split across two BC7 arrays. The same pack works on all three tiers.
+The compiler consumes the existing geo survey. The generated pack totals 87,537,251 bytes before pack compression. The 40,262,644-byte simulation file contains two terrain grids, 25 cm pavement and land-use runs, water stages and 209,488 extruded collision records in world coordinates. The client adds 219,176 paint strokes, 4,519 furniture placements, broad luminance, a depression mask, polygon contours, wheel paths, and 12 CC0 scans split across two BC7 arrays. The same pack works on all three tiers.
 
 The terrain and road crown share one continuous triangulated surface. Intersecting pavement masks are resolved in the build. Lane markings share the pavement depth. Separate solids model decks, parapets, girders, railings, supports, stairs, abutments, raised walks, kerbs, tracks, parking stops and mapped barriers. The client ray query tests top, bottom and side triangles. The simulation has access to the same data without a rendering dependency. See the [client notes](../../../src/client/world/terrain/README.md) for host integration, mission controls and the asset credit table.
+
+## Third pass · embankments, banks and High Water
+
+The second half of every split kerb and walk top used the reverse winding. Scored tops now preserve the AC collision diagonal and interpolate the two end distances. `node tools/city/ground/normals.mjs` checked 416,107 nondegenerate top triangles, including 162,672 kerb, 40,100 walk and 118,292 barrier triangles. Zero faced downward. All 4,413 routes and 108 landings still pass. The Aquarena check uses the requested northward view at (1458, −240) at 08:12, with the free camera at 1.68 m. It excludes the player rig.
+
+The bank mesh now shares mitred corners and a turfed shoulder that lands on the surveyed dry ground. The render grid and gameplay field share the revised bed and 2 m stage interpolation. Transmittance varies with angle and depth. Green ribbons follow the channel bend, with flex driven by time. Ladder wakes, rippled foam and instanced drifting leaves are cosmetic. Medium-range turf gains up to 4 cm of cosmetic relief, soft cover boundaries, clumps, mowing bands, duff and foot wear. Long-range colour still falls back to coarse land cover. Submerged plants are simplified ribbons, and water and dry land meet at survey-scale precision. The photo camera height of 1.10 m is an estimate.
+
+**Simulation handoff.** See [MISSION7.md](../../../src/client/world/terrain/MISSION7.md). The probe calls the real flood action, ticks a small fixture with an idle player and passive soldier in the surveyed channel, sends snapshots through the codec and restores a checkpoint. At 1.01 m depth, the player's first-tick speed fell from 2.352 to 1.0584 m/s. Both actors sampled 6 m/s peak drift. The player moved 1.852736 m and the soldier 1.852943 m south. Across 59,616 samples at x = 468, z = 80 to 104, the maximum difference against an independent reconstruction of the GPU row equation was under 0.002 mm. The codec preserved the sampled parameters exactly. These checks cover unobstructed flow, not the authored mission or a GPU readback.
+
+**Remaining movement fix outside terrain ownership.** In `src/shared/movement.ts` inside the axis loop, compute `const delta = (v[axis] + (axis === 2 ? drift : 0)) * dt` once. Use that delta in the candidate nx or nz tested by groundHeight and blocked, and in the committed position. Currently the player probes only v * dt and may move up to 20 cm beyond the probe. In `src/sim/water.ts` the soldier already checks z + push. Apply the same maximum step test as movement before accepting the pushed Z. The mission author still controls the actual dam object, release trigger and objective clock.
+
+**Performance.** Isolated wet Sewell medians were 1.185 ms Low and 2.154 ms High. The respective p95 values were 1.206 and 2.434 ms. Peaks were 1.339 and 2.740 ms. Low has almost no headroom and the 1.2 ms limit is not guaranteed frame by frame. The shared screenshot harness can overlap another capture. The official 90-frame render + terrain flythrough during this pass measured 3.15 / 5.32 ms Low and 7.78 / 11.08 ms High median / p95 for all GPU passes. CPU terrain updates were 0.01 ms median on each tier. That flythrough preceded the final shoulder and culling refinements. See `refs/shots/terrain/v3/` for both measurement methods and comparison captures.
 
 ## Second pass
 
@@ -53,7 +65,18 @@ In isolated rain at Sewell Park on the M1 Max, the median GPU costs met the requ
 
 The terrain-only typecheck, nine targeted tests and road check passed. A full check stalled in network tests after five rejected joins and was stopped. The later repository typecheck found missing mission imports and an unrelated type comparison in the building compiler. The logs in `refs/shots/terrain/v2` are `height.txt`, `check.txt` and `check-final.txt`.
 
-The first integrated round was a separate check. The first combined run hit a renderer shader error and one material exceeded the 16-texture WebGPU limit. Moving survey luminance and the coarse fade to vertex data freed fragment texture slots. The renderer’s lighting fix and the terrain changes allowed the second combined capture to finish without GPU validation errors.
+The first combined run hit a renderer shader error and one material exceeded the 16-texture WebGPU limit. Moving survey luminance and the coarse fade to vertex data freed fragment texture slots. The renderer’s lighting fix and the terrain changes allowed the second combined capture to finish without GPU validation errors.
+
+### Shared benchmark
+
+The official `npm run bench` flight used 120 measured frames of `only=render,terrain` in WebGPU rain along the Sewell camera path. The renderer was included. Numbers are milliseconds. They include the complete lighting and post-processing pipeline. The GPU pass queries overlap and must not be added together. The isolated test above is the measure of the terrain rig alone. It does not prove that the integrated renderer will meet a per-module allocation.
+
+| Tier | GPU median / p95 | CPU median / p95 | Terrain update median / p95 | Calls | Triangles |
+| --- | --- | --- | --- | --- | --- |
+| Low | 9.80 / 24.63 | 2.88 / 14.85 | 0.01 / 0.15 | 151 | 176,350 |
+| High | 11.14 / 15.44 | 2.82 / 17.82 | 0.01 / 0.13 | 165 | 430,707 |
+
+The Low whole-frame median misses the 5 ms GPU budget. High fits 14 ms at the median. Both p95 times exceed the full-frame targets. There was heavy CPU contention from other shared builds. The Low run saved its numbers and screenshot before the optional reference-sheet step failed when Playwright refused a second page in a single-page context. High ran separately without that option. See `v2/bench.txt`, `v2/bench-high.txt` and `v2/bench/report.json` under the shot directory. The JSON covers High only.
 
 ## First pass measurements
 

@@ -101,7 +101,15 @@ for(const z of [-19.6,9.2]){
   wall.box(C,0,2.8,0,27,.15,.68);
 }
 m.slab('entry fill',11,.21,-5.2,28,29,tan,{},5);
-m.slab('walk to street',29,.22,-5.2,8,13,tile,{},4.8);
+m.slab('walk to street',31.55,.22,-5.2,13.3,13,tile,{},4.8);
+for(const s of sides){
+  const wing=m.slab('entry wing',2.75,7.55,-5.2+s*17.6,11.8,9.6,roof,{kind:'roof',support:facade});
+  wing.box(trim,5.82,0,0,.22,.42,9.8);
+  const clerestory=m.wall('high return',-3.87,-5.2+s*12.5,16,7.44,15.14,brick,turn,{support:facade});
+  clerestory.box(trim,0,3.58,0,16,.52,.76);
+}
+const lobbyLid=m.slab('entry ceiling',-5.52,13.51,-5.2,5.35,23,white,{kind:'roof',support:facade});
+lobbyLid.box(white,0,-.21,0,5.2,.19,22.7);
 const plaza=m.slab('plaza',11,.26,-5.2,28,24,tile,{},.52);
 plaza.arc(iron,0,.271,0,7.9,.95,0,2*pi,60);
 for(let j=0;j<10;j++){
@@ -135,6 +143,13 @@ for(const s of sides){
 m.place('Rising star',11,.26,-5.2);
 m.lamp(11,5,-5,1900,13,0xff8ebd);
 m.place('Lobby',-6.7,Y,-5);
+const reception=m.wall('event desk',-6.68,-12.6,3.27,Y,1.35,oak,0,{build:'woodDoor'},.87);
+reception.box(iron,0,.56,0,3.5,.1,1);
+reception.box(black,.31,.88,0,.72,.48,.11);
+for(const z of [-9,-1]){
+  const p=m.wall('lobby reveal',-9.33,z,4,Y,5.4,white,turn,{build:'drywall'});
+  p.rail(0,2.5,.23,4,1.1,0,gold);
+}
 m.inside=true;
 for(const [x,z,w,d] of [[-32,-5,70,77],[-22,40,63,14],[-29.4,62,77,30]]){
   for(const j of range(6))m.slab('terrazzo',x+(j-2.5)*w/6,Y,z,w/6,d,tile,{},.45);
@@ -143,7 +158,7 @@ const lobby=m.slab('inlay',-6.6,Y+.018,-5,6.1,21,tile,{},.04);
 star(lobby,0,.032,0,2.86,iron,'granite#888485');
 const sign=m.wall('lobby sign',-8.71,-5,12,6,7.33,red,turn,{support:facade});
 sign.text('STRAHAN ARONA',gold,0,0,.16,10,.83);
-for(const z of [-13,-5,3])m.lamp(-6,4.3,z,5800,11);
+for(const z of [-13,-5,3])m.lamp(-6,4.3,z,9700,9);
 const upper=m.slab('lobby gallery',-7,5.85,-4,6.6,3,tile,{support:facade,storey:1});
 upper.rail(0,.12,-1.4,6.5,1.08,0,gold);
 m.ramp('Lobby stair',[-5.5,Y,6],[-5.5,5.85,-2.5],2.64,facade);
@@ -158,8 +173,10 @@ for(let j=-5;j<=5;j++){
   for(const s of sides)g.box(iron,0,s*.8,0,60,.16,.26);
   for(let i=-13;i<13;i++)g.beam(iron,[i*2.3,i%2?.8:-.8,0],[(i+1)*2.3,i%2?-.8:.8,0],.13);
   if(j%2===0)for(const x of [-11,0,11]){
-    for(const t of range(4))g.box(light,x+t*.7-1,-1,0,.55,.14,.68);
-    m.lamp(X+x,12.65,z,68000,25,0xfff2dc);
+    for(const t of range(4))g.box('paint#fff6de!1',x+t*.7-1,-1,0,.55,.14,.68);
+    // Render one source per cluster rather than a light per lens. Keep the
+    // near-camera light lists small enough to retain the opposite side.
+    if(x!==0&&Math.abs(j)<=2)m.lamp(X+x*.7,12.2,z,420000,22,0xfff2dc);
   }
 }
 // High side walls behind the bowl. Gaps below the ring connect the service circulation.
@@ -250,7 +267,7 @@ for(const x of [-41.5,-36.5,-12]){
   for(const z of [33,41,48,56,63,71])m.wall('service',x,z,4,Y,5,white,turn,{build:'block'});
 }
 for(const z of [38,53,67]){
-  for(const x of [-47,-39,-29,-19,-6,4])m.lamp(x,4.57,z,4100,10);
+  for(const x of [-47,-39,-29,-19,-6,4])m.lamp(x,4.57,z,6800,9);
   const g=m.slab('ceiling',-23,5.2,z,60,14,'ceilingTile#e9e2d8',{kind:'roof',support:m.panels.filter(p=>p.name.startsWith('service')&&Math.abs(p.at[2]-z)<8)});
   for(let i=-5;i<=5;i++)g.box(light,i*5,-.15,0,.25,.07,8);
 }
@@ -266,12 +283,17 @@ for(const [x,z,n] of [[-47,38,6],[-26,53,12]]){
   g.box(oak,0,4.4,0,n*.64,.13,5.1);
   for(const j of range(11))g.box(wood,(j-5)*n*.058,4.31,0,.027,.02,5.1);
   g.box('drywall#dfba88',-n*.5-.24,2.21,0,.24,4.5,8.48);
+  for(const k of sides){
+    g.box('drywall#eae0ce',0,3.52,5.72*k,n*.92,1.94,.47);
+    for(const j of range(n))g.box('paint#ffe2a4!0.6',(j-(n-1)/2)*.89,2.7,5.38*k,.67,.09,.24);
+  }
   g.box(light,-n*.5-.09,3.86,0,.06,.08,8.28);
   for(const s of sides){
     g.box(oak,-n*.5+.11,.56,2.8*s,.7,.12,1.86);
     g.box(iron,-n*.5+.11,.28,2.8*s,.16,.62,.16);
   }
   for(const t of sides)g.box(black,-n*.5,1.96,t*1.47,.09,1.36,2.55);
+  for(const k of sides)m.lamp(x+k*1.72,4.23,z,3400,5.5,0xffdfa8);
   m.place('Team lockers',x,Y+.05,z);
 }
 for(const x of [-32,-26,-19])racks(m,x,33,Y,4);

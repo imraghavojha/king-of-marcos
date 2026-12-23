@@ -75,3 +75,13 @@ const stage = {
   ],
 } satisfies Pick<Mission, 'props' | 'objectives'>;
 ```
+
+## Truces, spectators and people
+
+Set a spawn's `pose` to `sit`, `eat`, `guard`, `work`, `talk`, `spectate` or `flee`. These ranks stay out of the active budget and clear counts until a matching `{group:'supper',pose:'join'}` action. Loud noise and proximity still wake ordinary passive units. A group action can switch directly between poses. Author the truce break in a trigger with `posture` or `melee:true`, or query `ctx.posture(player.id)`, `ctx.melee(player.id)` or `ctx.melee()` in update. Posture values are lowered, aim, reload, fire and melee. Fire and melee report actions that actually happened this tick.
+
+Spawn `{unit:'boss',boss:'champion',role:'mounted',at:'saddle'}`, then use `{boss:'champion',role:'foot'}` to dismount in place. An optional at moves the same actor. Read id, health and role with `ctx.boss('champion')`. Repeated named spawns reuse their original actor. `ctx.nearest('gate')` returns a reachable live player or undefined.
+
+Name mission ladders with id. Use `{ladder:'rail',state:'topple'}` or an array index. States are enable, disable and topple. A blast action also accepts kind and damage. Create people with `{person:'lee',kind:'student',at:'door',hideAt:'desk'}`. Kinds are neighbour, prisoner, student and wounded. Change behavior with `{person:'lee',mode:'follow'}`, hide, wait, carry or drop. Optional player is a player id. Carry requires proximity. Read a person with `ctx.person('lee')`. A follower with hideAt ducks for cover when guns go off.
+
+Soldier spawns accept `deck` (a tagged boat), `diver:true` and `submerged:true`. A diver group surfaces on `{divers:'watch',submerged:false}`.

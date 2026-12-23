@@ -2,8 +2,11 @@
 // npm run bench -- --query "only=render,terrain" [--tiers low,high] [--frames 240] [--path flight.json] [--out folder] [--ref photo.jpg]
 //   --path   [{ "at": [x, y, z], "to": [x, y, z], "fov": 60 }, ...]  Default: turns once around and moves 40 m ahead from the start view.
 //   --still  Keeps the camera of the game instead of flying.
+//   --paced  Keeps the display's 60 Hz. The GPU then lowers its clock, so the same work takes longer. For comparison only.
 //   --out    Saves report.json and one picture per tier. With --ref, also a side-by-side picture.
-// Vsync is off and resolution is fixed, so numbers can be compared between runs. Frames are measured one at a time.
+// The route is flown once first, so that shader compiling is not counted. Vsync is off, resolution is fixed and the GPU always has
+// the next frame waiting, so its clock stays up. GPU passes are charged only from where the pass before them ended: they add up.
+// Other programs that use the GPU still show up. Repeat a run before trusting a difference under 10%.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { arguments_, open } from './page.mjs';
@@ -46,13 +49,13 @@ async function measure({ frames, path, still }) {
     }
     camera.updateProjectionMatrix();
   };
-  const draw = ctx.draw, warm = 50, calls = [], triangles = [], total = [];
+  const draw = ctx.draw, warm = 80, calls = [], triangles = [], total = [];
   await new Promise((done) => {
-    const limit = performance.now() + 45_000;
+    const limit = performance.now() + 50_000;
     ctx.draw = () => {
-      if (r.gpu.backlog > 0) { spent = 0; return; }
+      if (r.gpu.backlog > 1) { spent = 0; return; }
       if (frame === warm) { r.gpu.profiling = true; on = true; }
-      place(Math.max(0, frame - warm) / frames);
+      place(frame < warm ? frame / warm : (frame - warm) / frames);
       const t = performance.now(), before = { calls: renderer.info.render.drawCalls, tris: renderer.info.render.triangles };
       draw();
       const ms = performance.now() - t;
@@ -68,10 +71,9 @@ async function measure({ frames, path, still }) {
   for (const undo of wrapped) undo();
   const sum = (list) => { const s = [...list].sort((x, y) => x - y); return s.length ? { median: +s[s.length >> 1].toFixed(3), p95: +s[Math.floor(s.length * 0.95)].toFixed(3), most: +s[s.length - 1].toFixed(3) } : null; };
   const gpu = Object.fromEntries([...r.gpu.timings].map(([name, list]) => {
-    // Several draws can share a name in one frame, so add them up.
-    const per = Math.max(1, Math.round(list.length / Math.max(1, frame - warm)));
-    const joined = []; for (let i = 0; i + per <= list.length; i += per) joined.push(list.slice(i, i + per).reduce((x, y) => x + y, 0));
-    return [name, sum(joined)];
+    // Work that is spread over many frames, such as clouds, is shown as its average per frame.
+    const spread = list.length < (frame - warm) * 0.8, v = sum(list);
+    return [name, spread ? { ...v, median: +(list.reduce((x, y) => x + y, 0) / Math.max(1, frame - warm)).toFixed(3), spread } : v];
   }));
   const memory = renderer.info.memory, plain = {};
   for (const key in memory) if (typeof memory[key] === 'number') plain[key] = memory[key];
@@ -87,7 +89,7 @@ const show = (result, tier) => {
   const { gpu, main } = result, budget = BUDGET[tier], line = (name, v, limit) => `  ${name.padEnd(24)}${v.median.toFixed(2).padStart(8)}${v.p95.toFixed(2).padStart(8)}${limit ? `   budget ${limit}` : ''}`;
   console.log(`\n${tier}  ${result.backend}  ${result.size} shown at ${result.output}  ${result.frames} frames  ${result.draws?.median} draws  ${result.triangles?.median} triangles  heap ${result.heapMB} MB`);
   console.log(`  ${'GPU ms'.padEnd(24)}  median     p95`);
-  if (gpu.frame) console.log(line('whole frame', gpu.frame, budget.gpu)); else console.log('  no timestamps on this backend');
+  if (gpu.frame) console.log(line('all passes', gpu.frame, budget.gpu)); else console.log('  no timestamps on this backend');
   for (const [name, v] of Object.entries(gpu).filter(([name]) => name !== 'frame').sort((x, y) => y[1].median - x[1].median)) console.log(line(`  ${name}`, v));
   console.log(`  ${'Main thread ms'.padEnd(24)}  median     p95`);
   console.log(line('whole frame', main.all, budget.cpu));
@@ -96,7 +98,7 @@ const show = (result, tier) => {
 
 for (const tier of (args.tiers ?? 'low,high').split(',')) {
   const size = args.size ?? REFERENCE[tier] ?? REFERENCE.high;
-  const session = await open({ query: `${args.query ?? ''}&tier=${tier}&res=${size}&drs=0`, size, flags: FLAGS, kind: 'timing' });
+  const session = await open({ query: `${args.query ?? ''}&tier=${tier}&res=${size}&drs=0`, size, flags: 'paced' in args ? FLAGS.slice(2) : FLAGS, kind: 'timing' });
   try {
     const result = await session.page.evaluate(measure, { frames, path, still: 'still' in args });
     const errors = session.errors();

@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { LocalLight } from '../../render/api.ts';
 import { api, shared, changed, fixed, type Scans } from './finish.ts';
+import { lid } from './prism.ts';
 import { masonry } from './masonry.ts';
 import { trim,gutter } from './trim.ts';
 import { cables } from './wires.ts';
@@ -9,7 +10,7 @@ import { STRIDE, type HeightField } from '../../../shared/height.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 
 const swatches=[0xb3afa3,0x8c9290,0x484748,0xebe6cb,0xf2bd32,0x624439,0x908876,0x865037,
-  0x292c2e,0x912b25,0x246344,0xc03f2a,0xc8d8d9,0xe6e7d5,0x8d2123,0x253c2c,0x703f37,0xac826c,0x866039,0xa78139,0x666538].map(n=>new T.Color(n));
+  0x292c2e,0x912b25,0x246344,0xc03f2a,0xc8d8d9,0xe6e7d5,0x8d2123,0x253c2c,0x703f37,0xac826c,0x866039,0xa78139,0x666538,0x948250].map(n=>new T.Color(n));
 
 export class Batch {
   finishes:number[]=[]; joint:number[]=[];
@@ -20,26 +21,13 @@ export class Batch {
     this.pos.push(...a,...b,...c,...d);
     this.idx.push(i,i+1,i+2,i,i+2,i+3);
     const rgb=swatches[tint];
-    const coat=tint===13?5:this.kind===0&&tint===2?2:tint===0||tint===6?1:tint===1?4:tint===3||tint===4?3:0;
+    const coat=tint===21?6:tint===13?5:this.kind===0&&tint===2?2:tint===0||tint===6?1:tint===1?4:tint===3||tint===4?3:0;
     this.finishes.push(coat,coat,coat,coat);
-    this.joint.push(1,1,1,1);
+    this.joint.push(1,1,1,1,1,1,1,1);
     for(let k=0;k<4;k++)this.col.push(rgb.r*shade,rgb.g*shade,rgb.b*shade);
   }
   prism(a:Vec3,b:Vec3,c:Vec3,d:Vec3,depth:number,tint:number,closed=true){
-    const walk=this.kind===2||this.kind===3;
-    const along=Math.hypot(b[0]-a[0],b[2]-a[2]);
-    const reverse=(b[2]-a[2])*(d[0]-a[0])-(b[0]-a[0])*(d[2]-a[2])<0;
-    if(reverse)[b,d]=[d,b];
-    if(walk){
-      // Centre stations reset the score distance at each expansion joint.
-      const u=reverse?d:b,v=reverse?b:d;
-      const mid=(p:Vec3,q:Vec3):Vec3=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];
-      const m=mid(a,u),n=mid(c,v);
-      for(const [p,q,r,s] of [[a,m,n,v],[u,m,n,c]]){
-        this.face(p,q,r,s,tint);
-        this.joint.splice(-4,4,0,along*.5,along*.5,0);
-      }
-    }else this.face(a,b,c,d,tint);
+    if(lid(this,a,b,c,d,tint,this.kind===2||this.kind===3)) [b,d]=[d,b];
     const lower=([x,y,z]:Vec3):Vec3=>[x,y-depth,z];
     const e=lower(a),f=lower(b),g=lower(c),h=lower(d);
     this.face(a,e,f,b,tint,.86); this.face(c,g,h,d,tint,.86);
@@ -129,7 +117,7 @@ export class Batch {
   mesh(material:T.Material){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(this.pos,3));
-    g.setAttribute('joint',new T.Float32BufferAttribute(this.joint,1));
+    g.setAttribute('joint',new T.Float32BufferAttribute(this.joint,2));
     g.setAttribute('finish',new T.Float32BufferAttribute(this.finishes,1));
     g.setAttribute('tint',new T.Float32BufferAttribute(this.col,3));
     g.setIndex(this.idx);g.computeVertexNormals();g.computeBoundingSphere();
@@ -139,7 +127,7 @@ export class Batch {
   }
 }
 
-interface Chunk {solids:number[]; props:number[]; mesh?:T.Mesh; touched:number}
+interface Chunk {solids:number[]; props:number[]; mesh?:T.Mesh; touched:number; span?:boolean}
 const size=96;
 const key=(i:number,j:number)=>i+j*65536;
 export class Streets {
@@ -161,6 +149,7 @@ export class Streets {
       let c=this.chunks.get(id);
       if(!c)this.chunks.set(id,c={solids:[],props:[],touched:0});
       c[kind].push(p);
+      if(kind==='solids'&&data[p+13]===0)c.span=true;
     };
     for(let p=0;p<h.solids.length;p+=STRIDE)add(h.solids,p,'solids');
     for(let p=0;p<props.length;p+=8)add(props,p,'props');
@@ -183,7 +172,9 @@ export class Streets {
     for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
       if(i*i+j*j>(n+.5)**2)continue;
       const c=this.chunks.get(key(Math.floor(x/size)+i,Math.floor(z/size)+j));
-      if(!c)continue;
+      // Preserve the third ring of tall structures. At this range the
+      // ground atlas already carries the kerb and pavement silhouette.
+      if(!c||ctx.tier==='low'&&!c.span&&i*i+j*j>6)continue;
       c.touched=this.epoch;
       if(night)for(const p of c.props){
         const type=props[p+5];

@@ -305,9 +305,12 @@ def main():
     for key in ("a", "b"):
         for size, first in ((1024, 0), (512, 1)):
             data = b"".join(blocks[key][level] for level in range(first, LEVELS) for blocks, _, _ in built)
-            (OUT / f"{key}{size}.bc7").write_bytes(data)
+            path = OUT / ("low" if size == 512 else "medium/high") / f"{key}.bc7"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
             print(f"{key}{size}.bc7 {len(data) / 1e6:.1f} MB")
-        (OUT / f"{key}512.rgba").write_bytes(b"".join(raw[key] for _, raw, _ in built))
+        (OUT / "raw").mkdir(exist_ok=True)
+        (OUT / "raw" / f"{key}.rgba").write_bytes(b"".join(raw[key] for _, raw, _ in built))
 
     if args.sheet:
         columns, cell = 8, 256

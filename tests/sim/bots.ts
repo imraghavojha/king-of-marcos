@@ -6,7 +6,7 @@ import { arena, config, building, wall } from './arenas.ts';
 
 function trial(id: WeaponId, careful: boolean, seed: number, armored = false) {
   const mission = arena({
-    weapons: [id],
+    weapons: id==='propane'?[id,'pistol']:[id],
     setup: [
       { spawn: { unit: armored ? 'manAtArms' : 'levy', at: [-2, 0, -14], count: 7, yaw: Math.PI } },
       { spawn: { unit: armored ? 'knight' : 'spearman', at: [3, 0, -18], count: 3, yaw: Math.PI } },
@@ -52,6 +52,15 @@ function trial(id: WeaponId, careful: boolean, seed: number, armored = false) {
       f.moveX = careful && !close ? 0.38 * Math.cos(ticks / 50) : 0;
       f.moveY = close && d > 1 ? 1 : careful && d < 8 && !close ? -0.68 : 0;
       f.buttons = (careful ? B.aim : 0) | (!close || d < 1.88 ? B.fire : 0);
+      if(id==='propane'){
+        // The sidearm is used only on a deployed tank.
+        const tank=s.tanks[0];f.weaponSlot=tank?1:0;
+        if(tank){
+          const [x,y,z]=tank.position,dx=p.position[0]-x,dz=p.position[2]-z,distance=Math.hypot(dx,dz);
+          f.yaw=Math.atan2(dx,dz);f.pitch=Math.atan2(y-p.position[1]-1.5,distance);
+          if(distance<6)f.buttons&=~B.fire;
+        }
+      }
     }
     for (const e of g.tick().events) if (e.type === 'shot') shots++;
   }

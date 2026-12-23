@@ -74,8 +74,25 @@ def hydrology():
         else:
             stage = body['level']*100
         lake[z,x] = np.rint(stage)
+        if body['id']=='r5423170':
+            # The DEM blends across both sides of the vertical retaining
+            # wall. Restore a bank shoulder above water on the dry side.
+            jj,ii=np.where(nd.binary_dilation(wet,iterations=2)&~wet)
+            use=(Z+jj*step>42)&(Z+jj*step<183)
+            jj,ii=jj[use],ii[use]
+            distance=sh.distance(sh.points(X+ii*step,Z+jj*step),polygon(body['polygon']))
+            # Leave space under the coping. At 2 m station spacing a raised
+            # dry vertex right on the edge pokes through on the wet side.
+            bank_y=np.interp(distance,[0,.9,1.75],[-42.87,-42.28,-41.69])
+            terrain[jj,ii]=np.where(distance<1.75,bank_y,np.maximum(terrain[jj,ii],bank_y))
+
         d = nd.distance_transform_edt(wet)[z,x]*step
         depth = np.minimum(3.7 if body['kind']=='lake' else 1.95, .22*d) * (1+.09*np.cos(x*.47+z*.22))
+        if body['id']=='r5423170':
+            # Shallow gravel shelves, a deeper, gently meandering thalweg.
+            S=Z+z*step
+            fade=np.clip(np.minimum(S-36,210-S)/20,0,1)
+            depth *= 1+fade*(.16*np.sin(.59*x+.18*z)-.06)
         terrain[z,x] = stage*.01-depth
         land[nd.binary_dilation(wet,iterations=2)] = 4
         land[z,x] = np.where(depth>1.15,3,7)

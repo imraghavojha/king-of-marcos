@@ -39,10 +39,17 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
   }
   score(0,0,'00:00');
   let elapsed=0,active=false,show=0,clock=-1;
+  // Keep the enclosed volume when power fails. Removing it allows the
+  // outdoor sky fallback to light the bowl more brightly during a blackout.
+  const off=probes.map(([name,bytes])=>{
+    const dark=bytes.slice(0);
+    new Uint8Array(dark).fill(0,44);
+    return [name,dark];
+  });
   function power(on){
     powered=on;
     lamps.forEach((l,i)=>{const p=data.lamps[i];l.set({candela:(p.group==='fire'?set:on)?p.candela:0})});
-    for(const [name,bytes] of probes)if(on)render.probes.add(name,bytes);else render.probes.remove(name);
+    for(const [name,bytes] of (on?probes:off))render.probes.add(name,bytes);
   }
   function update(dt){
     elapsed=powered&&field?elapsed+dt:0;

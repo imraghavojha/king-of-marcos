@@ -1,6 +1,7 @@
+import { loadCityTile, tilesNear, tilePath, INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Game } from '../../src/sim/index.ts';
 import { CHARACTERS, UNITS } from '../../src/shared/constants.ts';
-import type { Mission } from '../../src/sim/mission.ts';
+import { navigator } from './c-path.ts';
 import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
 import { pilot } from './c-pilot.ts';
 import { readFileSync } from 'node:fs';
@@ -14,23 +15,35 @@ const trace=process.argv.includes('trace');
 for (const id of CAMPAIGN.slice(10)) {
   if (process.argv[3] && !process.argv[3].includes(id.slice(0,2))) continue;
   const m=await loadMission(id);
-  // Flatten the unconnected floors for the encounter sweep. Test surveyed
-  // geometry separately with c-places. No edits to simulation state or time.
-  const flat:Mission={...m,start:[m.start[0],0,m.start[2]],areas:Object.fromEntries(
-    Object.entries(m.areas).map(([k,a])=>[k,{...a,center:[a.center[0],0,a.center[2]]}]))};
   const quad=id.startsWith('14');
-  const mission=quad?m:flat;
+  const city=true;
+  const mission=m;
+  const buildings=quad?[...fortifications]:[];
+  if(city) {
+    const index=JSON.parse(readFileSync('assets/built/'+INDEX_PATH,'utf8'));
+    const names=new Set(Object.values(m.areas).flatMap(a=>tilesNear(index,a.center[0],a.center[2],a.radius+120)));
+    for(const key of names) {
+      const b=readFileSync('assets/built/'+tilePath(key));
+      buildings.push(...loadCityTile(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)).buildings);
+    }
+  }
   for (const size of process.argv[5]?[Number(process.argv[5])]:[1,4]) for (const skill of process.argv[6]?[Number(process.argv[6])]:[0,1,2]) {
     const times:number[]=[], shots:number[]=[], quiet:number[]=[], failed:string[]=[];
     const start=performance.now();
     let downs=0, restores=0, dry=0, jams=0; const blocked=new Set<string>();
     for (let seed=1;seed<=trials;seed++) {
       const g=new Game({seed,mission:id,players:CHARACTERS.slice(0,size).map((character,id)=>({character,id,name:character}))},
-        {mission, capacity:256,...(quad?{ground,buildings:fortifications}:{})});
-      const bot=pilot(mission,skill,seed);
+        {mission, capacity:3000,...(city||quad?{ground,buildings}:{})});
+      const bot=pilot(mission,skill,seed,city,navigator(g.world));
       let s=g.tick().snapshot, retry=0, fire=0, lull=0, longest=0, empty=false;
-      let previous='', ticks=0, jammed=false;
-      while(s.objective && ++ticks<=30*900 && retry<2) {
+      let previous='', ticks=0, jammed=false, idle=0, last=s.players[0].position.slice();
+      while(s.objective && ++ticks<=30*1650 && retry<2) {
+        if(city && ticks%30===0) {
+          const p=s.players[0].position;
+          idle=Math.hypot(p[0]-last[0],p[2]-last[2])<.1?idle+1:0;
+          last=p.slice();
+          if(idle>45)break;
+        }
         if (trace && previous!==s.objective.id) {
           previous=s.objective.id;
           console.log(Math.round(ticks/30),previous,s.players[0].position.map(Math.round).join(','));
@@ -47,8 +60,10 @@ for (const id of CAMPAIGN.slice(10)) {
         longest=Math.max(longest,lull);
         if (s.players.every(p=>!p.ammo&&!p.reserve)) empty=true;
         if(ticks%30===0) for(let j=0;j<s.soldiers.count;j++) {
-          if(g.s.army.hp[j] && g.s.army.jam[j]>=180 && !(s.soldiers.flags[j]&16)) {
+          if(g.s.army.hp[j] && !g.s.army.passive[j] && g.s.army.jam[j]>=180 && !(s.soldiers.flags[j]&16)) {
             jammed=true;
+            if(trace&&!blocked.has(UNITS[s.soldiers.unit[j]]))
+              console.log('jam',UNITS[s.soldiers.unit[j]],Math.round(s.soldiers.x[j]),Math.round(s.soldiers.z[j]),s.players[0].position.map(Math.round));
             blocked.add(UNITS[s.soldiers.unit[j]]);
           }
         }

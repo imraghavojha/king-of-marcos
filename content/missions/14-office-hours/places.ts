@@ -14,7 +14,7 @@ export const areas = {
   westCast: at([-247, -10.2, 22], 3), westWall: at([-304, -8.4, 35], 6),
   northCast: at([-212, -10.2, 14], 3), northWall: at([-217, -12.2, -42], 6),
   eastCast: at([-189, -10.2, 15], 3), eastWall: at([-133, -7.7, 4], 6),
-  westEnd: at([-329, -6.5, 46]), eastEnd: at([-103, -4.4, -1]),
+  westEnd: at([-328, -6.7, 46]), eastEnd: at([-103, -4.4, -1]),
   upper: at([-74, -2, -5], 7), porch: at([-51, -.8, -8], 8),
 };
 export const batteries = [

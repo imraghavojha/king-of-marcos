@@ -41,7 +41,17 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 | Stand tunnel | 1324.27 | -36.03 | -232.883 |
 | Outer ramp foot | 1358.313 | -36.07 | -248.949 |
 | Outer ramp head | 1365.939 | -23.11 | -196.501 |
-| North access | 1274.47 | -36.04 | -297.389 |
+| North access | 1277.439 | -36.04 | -297.82 |
+| East concourse | 1349.845 | -35.63 | -191.129 |
+| West concourse | 1226.354 | -35.91 | -197.425 |
+| East counter | 1340.841 | -36.01 | -223.167 |
+| West counter | 1231.986 | -36.01 | -207.338 |
+| Field relay | 1319.322 | -36.07 | -232.164 |
+| Pickup tunnel line | 1300.853 | -36.03 | -127.416 |
+| Horse tunnel line | 1297.587 | -36.03 | -126.941 |
+| Lists south turn | 1302.567 | -36.07 | -145.855 |
+| Lists north turn | 1288.61 | -36.07 | -241.845 |
+| Terrace lounge | 1314.44 | -30.09 | -92.003 |
 | South truck gate | 1346.576 | -36.04 | -135.075 |
 | Press stair foot | 1206.923 | -23.11 | -219.862 |
 | Press stair head | 1215.829 | -17.51 | -221.157 |
@@ -67,6 +77,22 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 | Restroom | 1351.888 | -35.95 | -216.689 |
 | Restroom | 1354.478 | -35.95 | -198.876 |
 | Breaker | 1348.737 | -35.95 | -238.361 |
+| Upper aisle foot | 1340.727 | -22.43 | -235.276 |
+| Upper aisle head | 1354.354 | -15.89 | -237.258 |
+| Upper aisle foot | 1342.598 | -22.43 | -222.412 |
+| Upper aisle head | 1356.225 | -15.89 | -224.393 |
+| Upper aisle foot | 1344.469 | -22.43 | -209.547 |
+| Upper aisle head | 1358.095 | -15.89 | -211.528 |
+| Upper aisle foot | 1346.339 | -22.43 | -196.682 |
+| Upper aisle head | 1359.966 | -15.89 | -198.663 |
+| Upper aisle foot | 1348.21 | -22.43 | -183.817 |
+| Upper aisle head | 1361.836 | -15.89 | -185.799 |
+| Upper aisle foot | 1350.08 | -22.43 | -170.953 |
+| Upper aisle head | 1363.707 | -15.89 | -172.934 |
+| East gallery foot | 1363.458 | -23.11 | -238.581 |
+| East gallery head | 1365.257 | -15.89 | -226.212 |
+| East gallery foot | 1370.509 | -23.11 | -190.091 |
+| East gallery head | 1372.308 | -15.89 | -177.721 |
 | Royal stair foot | 1246.19 | -35.03 | -199.299 |
 | Royal stair head | 1246.982 | -31.11 | -193.856 |
 | Royal stair foot | 1249.356 | -35.03 | -177.528 |
@@ -85,14 +111,14 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 
 ## Model
 
-The compiled model has 999 panels. The removable set starts at panel 867. There are 6 baked probe volumes.
+The compiled model has 1093 panels. The removable set starts at panel 961. There are 6 baked probe volumes.
 
 | Mesh | Triangles |
 |---|---:|
-| near | 68251 |
+| near | 103793 |
 | glass | 528 |
 | inside | 26858 |
-| mid | 67498 |
-| far | 264 |
+| mid | 94698 |
+| far | 288 |
 
 See [build, runtime and survey notes](NOTES.md).

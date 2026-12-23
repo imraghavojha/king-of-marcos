@@ -1,0 +1,13 @@
+[
+ {"out":"OUT/bridge.png","wait":3500},
+ {"eval":"walk()","out":"OUT/pickets.png","wait":2450},
+ {"out":"OUT/steps.png","wait":2040},
+ {"eval":"eye(461,-41.28,125,448,-40,134,52)","out":"OUT/arch.png","wait":1450},
+ {"eval":"eye(425,-41.14,145,425,-41.7,156)","out":"OUT/cribs.png","wait":2000},
+ {"eval":"eye(412,-39.77,158,431,-41.67,158)","out":"OUT/pontoon.png","wait":1500},
+ {"eval":"eye(450,-39.7,159,455,-40,168)","out":"OUT/stage.png","wait":1250},
+ {"eval":"eye(363,-37.7,151,388,-38,159)","out":"OUT/courts.png","wait":1500},
+ {"eval":"eye(519,-36.24,199,505,-36,207)","out":"OUT/center.png","wait":1700},
+ {"eval":"eye(441,38,162,442,-42,161,59)","out":"OUT/overview.png","wait":1700},
+ {"eval":"eye(422,-39.3,146,425,-41.7,156);const {city}=await import('/src/client/world/buildings/api.ts');city.hideSet('river-center','span-2')","out":"OUT/breach.png","wait":1880}
+]

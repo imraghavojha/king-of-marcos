@@ -117,7 +117,7 @@ export function styleOf(family: Family, b: Source, p: Place, r: () => number): S
     case 'bungalow':
       if (r() < 0.25) { s.wall = skin('boardBatten', c(CLAPBOARD)); }
       base.accentOn = 'gable'; base.window = r() < 0.6 ? 'pair' : 'sash'; base.overhang = 0.6; base.bay = 3;
-      s.base = skin(r() < 0.5 ? 'brickOld' : 'block', c(['#94604b', '#a8a296']), 0.6);
+      s.base = r() < 0.4 ? skin('brickOld', '#94604b', 0.6) : skin(r() < 0.5 ? 'block' : 'concreteWorn', c(['#a8a296', '#9c968a']), 0.6);
       if (p.dunbar && r() < 0.45) { base.roofBuild = 'trussMetal'; s.roof = skin('corrugated', c(['#92948d', '#a3a49e', '#8a7f74']), 0.7); }
       break;
     case 'victorian':

@@ -1,6 +1,7 @@
 import { loadMission } from '../../../content/missions/index.ts';
 import type { CityIndex, CompiledBuilding } from '../../shared/city.ts';
-import { INDEX_PATH, loadCityIndex, loadCityTile, tilePath, tilesNear } from '../../shared/city-load.ts';
+import { INDEX_PATH, loadCityTile, tilePath } from '../../shared/city-load.ts';
+import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Mission } from '../../sim/mission.ts';
@@ -23,13 +24,7 @@ export async function loadLevel(id: string, assets: AssetStore): Promise<Level> 
     optional('terrain', assets.buffer(GROUND_PATH)),
     optional('buildings', assets.json<CityIndex>(INDEX_PATH)),
   ]);
-  const names = new Set<string>();
-  if (index) {
-    const city = loadCityIndex(index), near = (at: Vec3, r: number) => { for (const t of tilesNear(city, at[0], at[2], r)) names.add(t); };
-    near(mission.start, 160);
-    for (const area of Object.values(mission.areas)) near(area.center, area.radius + 120);
-  }
-  const tiles = await Promise.all([...names].sort().map((name) => assets.buffer(tilePath(name))));
+  const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name))));
   const buildings: CompiledBuilding[] = tiles.flatMap((tile) => loadCityTile(tile).buildings);
   return { mission, ground, tiles, world: new World(buildings, ground ? loadHeight(ground) : undefined, mission.ladders) };
 }

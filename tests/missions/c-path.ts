@@ -1,0 +1,70 @@
+import type { Vec3 } from '../../src/shared/types.ts';
+import type { World } from '../../src/sim/world.ts';
+
+// A slow offline pilot can afford a finer graph than an individual soldier.
+// Edges sample both feet and shoulders, with a separate key at each elevation.
+interface Link { p:Vec3; cost:number; rank:number; prev?:Link }
+function search(w:World, from:Vec3, to:Vec3, tolerance:number):Vec3[] {
+  const heap:Link[]=[];
+  function push(item:Link) {
+    let k=heap.length;
+    while(k && heap[(k-1)>>1].rank>item.rank) {
+      heap[k]=heap[(k-1)>>1]; k=(k-1)>>1;
+    }
+    heap[k]=item;
+  }
+  function pop() {
+    const node=heap[0],tail=heap.pop()!;
+    if(heap.length){
+      let k=0;
+      while(k*2+1<heap.length) {
+        let j=k*2+1;
+        if(j+1<heap.length&&heap[j+1].rank<heap[j].rank)j++;
+        if(heap[j].rank>=tail.rank)break;
+        heap[k]=heap[j];k=j;
+      }
+      heap[k]=tail;
+    }
+    return node;
+  }
+  const seen=new Set<number>();
+  push({p:from,cost:0,rank:0});
+  const dist=(p:Vec3)=>Math.hypot(p[0]-to[0],p[2]-to[2],(p[1]-to[1])*3);
+  let best=heap[0];
+  while(heap.length && seen.size<98000) {
+    const current=pop(),[x,y,z]=current.p;
+    const key=Math.round(2*x)+Math.round(2*z)*65536+Math.round(2*y)*4294967296;
+    if(seen.has(key))continue;
+    seen.add(key);
+    if(dist(current.p)<dist(best.p))best=current;
+    if(Math.hypot(x-to[0],z-to[2])<tolerance&&Math.abs(y-to[1])<1.2){best=current;break;}
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++) {
+      if(!a&&!b)continue;
+      const u=x+a*.5,v=z+b*.5;
+      let foot=y,ok=true;
+      for(const k of [.5,1]){
+        const X=x+a*.5*k,Z=z+b*.5*k,h=w.groundHeight(X,Z,foot+.39);
+        if(h>foot+.39||h<foot-.65||w.blocked(X,h,Z,.337,1.75)){ok=false;break;}
+        foot=h;
+      }
+      if(!ok)continue;
+      const p:Vec3=[u,foot,v],cost=current.cost+(a&&b?.707:.5);
+      push({p,cost,rank:cost+1.65*dist(p),prev:current});
+    }
+  }
+  const route:Vec3[]=[];
+  for(let n:Link|undefined=best;n?.prev;n=n.prev)route.push(n.p);
+  if(process.argv.includes('trace')&&dist(best.p)>4)console.log('path short',to,best.p.map(v=>+v.toFixed(1)));
+  return route.reverse();
+}
+
+export function navigator(w:World) {
+  const routes=new Map<string,Vec3[]>();
+  return (p:Vec3,end:Vec3,id:string,who:number,tolerance=1.15)=>{
+    const key=[id,who,...end].join('/');
+    if(!routes.has(key))routes.set(key,search(w,[...p],end,tolerance));
+    const route=routes.get(key)!;
+    while(route.length&&Math.hypot(route[0][0]-p[0],route[0][2]-p[2])<.23)route.shift();
+    return route[0]??end;
+  };
+}

@@ -1,5 +1,7 @@
 // Optional client companion for all three buildings. Supply the compiled building
 // ID, matching hero.json and fixtures.json, and the KMPB bytes from the asset pack.
+import { boundBooks } from './books.mjs';
+import { interior } from './interior.mjs';
 import * as T from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { markStatic, nits, render, surface } from '../../../../src/client/render/api.ts';
@@ -67,7 +69,7 @@ function scriptorium(root,lights){
       box(0x765c42,-17.25,17.49,-21-i*3,.88,.18,1.98);
       cone(0x5c4938,-17.25,17.64,-20.31-i*3,.16,.16,.92,0,0,Math.PI/2);
     }
-    cone(0x8a683c,14.6,8.07,-26,.028,.028,14.1);
+
     cone(0x9d7337,14.6,15.11,-26,.23,.39,.52);
     cone(0x9d7337,14.6,14.78,-26,.38,.53,.16);
     ball(0x584d3d,14.6,14.68,-26,.095,.131,.095);
@@ -81,6 +83,24 @@ function scriptorium(root,lights){
       }
     }
   });
+  const rope=new T.Group();root.add(rope);
+  batch(rope,({cone})=>cone(0x8a683c,14.6,8.07,-26,.028,.028,14.1));
+  const sideLights=[];
+  // The two mission wicks switch these pools independently.
+  for(const [x,y,z] of [[-10,3.18,-24],[-12.6,13,27],[13,13,-22]]){
+    const lamp=new T.Group();root.add(lamp);
+    batch(lamp,({cone})=>{
+      cone(0x8d6734,x,y+.52,z,.047,.107,1.04);
+      cone(0xb4894d,x,y+1.07,z,.18,.074,.103);
+      cone(0x966938,x,y+1.5,z,.04,.17,.128);
+      for(const s of [-1,1])cone(0x6c5033,x+s*.127,y+1.28,z,.012,.012,.42);
+    });
+    const flame=new T.Group();lamp.add(flame);
+    batch(flame,({ball})=>ball(0xffb451,x,y+1.26,z,.06,.13,.06),6500);
+    const position=root.localToWorld(new T.Vector3(x,y+1.25,z)).toArray();
+    const light=render.lights.add({position,candela:7,color:0xffa252,radius:5.8,flicker:.22});
+    sideLights.push({light,flame});
+  }
   root.updateMatrixWorld(true);
   batch(root,({ball,cone})=>{
     for(const [x,y,z] of candles){
@@ -90,18 +110,17 @@ function scriptorium(root,lights){
       lights.push(render.lights.add({position,candela:2.1,color:0xffa44e,radius:4.15,flicker:.28}));
     }
   },7800);
+  return {rope,sideLights};
 }
 function stacks(scene,info,shelves){
   const colors=bindings.map(v=>new T.Color(v));
-  const max=5400, dummy=new T.Object3D(), pages=new T.InstancedMesh(new T.BoxGeometry(),material(),max);
-  pages.frustumCulled=false;pages.instanceMatrix.setUsage(T.DynamicDrawUsage);pages.count=0;
-  pages.receiveShadow=true;scene.add(pages);
-  const broken=new Set(), falling=[], previous=new T.Vector3(Infinity,0,0);
-  const c=Math.cos(info.yaw),s=Math.sin(info.yaw);
+  const dummy=new T.Object3D(),books=boundBooks(scene,info,shelves);
+  const broken=new Set(), falling=[];
+  let refresh=true;
   function topple(id){
     const row=shelves.find(a=>a[0]===id);
     if(!row||broken.has(id))return;
-    broken.add(id);previous.x=Infinity;
+    broken.add(id);refresh=true;
     const [,x,y,z,w]=row;
     const group=new T.Group();
     group.position.set(x,y,z);group.rotation.y=info.yaw;scene.add(group);
@@ -122,6 +141,7 @@ function stacks(scene,info,shelves){
     for(const f of falling){
       if(f.t>2.4)continue;
       f.t+=dt;
+      dummy.scale.setScalar(1);
       const angle=Math.min(Math.PI/2,1.72*f.t*f.t+.34*f.t);
       f.rack.rotation.x=angle;f.rack.position.y=.315*Math.sin(angle);
       for(let i=0;i<144;i++){
@@ -134,67 +154,78 @@ function stacks(scene,info,shelves){
       }
       f.books.instanceMatrix.needsUpdate=true;f.books.frustumCulled=false;
     }
-    if(previous.distanceToSquared(eye)<.36)return;
-    previous.copy(eye);
-    let n=0;
-    for(const [id,x,y,z,w] of shelves){
-      if(broken.has(id)||Math.abs(eye.y-y-1.3)>2.7)continue;
-      const u=(eye.x-x)*c-(eye.z-z)*s,v=(eye.x-x)*s+(eye.z-z)*c;
-      if(Math.abs(u)>w/2+4.8||Math.abs(v)>5)continue;
-      for(let j=0;j<6;j++)for(let k=0;k<113&&n<max;k++){
-        const dx=(k-56)*.069;
-        if((dx-u)**2+v*v>25)continue;
-        const seed=(Math.imul(id*913+j*991+k,2654435761)>>>8);
-        const h=.215+(seed%31)*.003, d=Math.sign(v)*(.302+(seed%9)*.003);
-        dummy.position.set(x+dx*c+d*s,y+.119+.35*j+h/2,z-dx*s+d*c);
-        dummy.rotation.set(0,info.yaw,0);dummy.scale.set(.058+.001*(seed%10),h,.102);
-        dummy.updateMatrix();pages.setMatrixAt(n,dummy.matrix);
-        pages.setColorAt(n++,colors[(seed>>>4)%8]);
-      }
-    }
-    pages.count=n;pages.instanceMatrix.needsUpdate=true;
-    if(pages.instanceColor)pages.instanceColor.needsUpdate=true;
+    books.update(eye,broken,refresh);refresh=false;
   }
-  return {update,topple,clear(){scene.remove(pages);dispose(pages);for(const f of falling){scene.remove(f.group);dispose(f.group);}}};
+  return {update,topple,clear(){books.dispose();for(const f of falling){scene.remove(f.group);dispose(f.group);}}};
 }
 function dispose(root){
   root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();if(o.isInstancedMesh)o.dispose();}});
 }
 export function installFixtures(ctx,{info,fixtures,building,probes,power=true,occupied=false}){
   const {scene}=ctx, name='campus-'+info.slug;
-  const electrical=[],candles=[],set=new T.Group(),lamps=new T.Group();
+  const fit=interior(ctx,info,fixtures),candles=[],set=new T.Group();
   const bookcase=fixtures.shelves.length?stacks(scene,info,fixtures.shelves):null;
   set.position.set(info.origin[0],0,info.origin[2]);set.rotation.y=info.yaw;
-  scene.add(set,lamps);
-  if(bookcase)scriptorium(set,candles);
-  batch(lamps,({box})=>{
-    for(const [x,y,z,cd,radius] of fixtures.lights){
-      box(0xfff4df,x,y+.03,z,1.18,.035,.48,0,info.yaw);
-      electrical.push(render.lights.add({position:[x,y,z],candela:cd,radius,color:0xfff2de,direction:[0,-1,0],angle:1.36,softness:.62}));
+  scene.add(set);
+  const occupation=bookcase?scriptorium(set,candles):null;
+markStatic(set);
+  // A probe fills its entire world-axis box, including the open street
+  // beyond the diagonal facade. Keep sky illumination on outdoor approaches.
+  const c=Math.cos(info.yaw),s=Math.sin(info.yaw);
+  let grid=false,registered=false;
+  function syncProbes(){
+    const eye=ctx.camera.position;
+    const dx=eye.x-info.origin[0],dz=eye.z-info.origin[2];
+    const x=dx*c-dz*s,y=-dx*s-dz*c;
+    let indoors=false;
+    if(grid&&probes&&eye.y<info.origin[1]+info.ridge){
+      for(const ring of info.footprints){
+        let inside=false;
+        for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+          const [u,v]=ring[j],[a,b]=ring[i];
+          if((v>y)!==(b>y)&&x<u+(a-u)*(y-v)/(b-v))inside=!inside;
+        }
+        if(inside){indoors=true;break;}
+      }
     }
-  },950);
-  markStatic(lamps);markStatic(set);
+    if(indoors===registered)return;
+    registered=indoors;
+    if(indoors)render.probes.add(name,probes);else render.probes.remove(name);
+  }
   function change(on,army){
-    lamps.visible=on;set.visible=army;
-    electrical.forEach((l,i)=>l.set({candela:on?fixtures.lights[i][3]:0}));
+    fit.change(on);set.visible=army;
+
     candles.forEach(l=>l.set({candela:army?2.1:0}));
-    render.probes.remove(name);
-    if(on&&probes)render.probes.add(name,probes);
+    if(occupation)for(const {light,flame} of occupation.sideLights)light.set({candela:army&&flame.visible?7:0});
+    grid=on;syncProbes();
     render.staticChanged();
   }
   change(power,occupied);
-  return {name,change,update(dt){bookcase?.update(dt,ctx.camera.position);},
+  return {name,change,update(dt){syncProbes();fit.update();bookcase?.update(dt,ctx.camera.position);},
     events(events){
+      for(const e of events)if(e.building===building){
+        if(e.type==='panelBreak')fit.break(e.panel);
+        if(e.type==='collapse')for(const id of e.panels)fit.break(id);
+      }
       if(!bookcase)return;
+      for(const e of events)if(e.type==='mission'&&occupation){
+        if(e.phase==='alkek/clapper')occupation.rope.visible=false;
+        const index=['alkek/dark-north','alkek/dark-south'].indexOf(e.phase);
+        if(index>=0){
+          const {light,flame}=occupation.sideLights[index];
+          light.set({candela:0});flame.visible=false;
+        }
+      }
       for(const e of events)if(e.building===building){
         if(e.type==='panelBreak')bookcase.topple(e.panel);
         if(e.type==='collapse')for(const panel of e.panels)bookcase.topple(panel);
       }
     },
     dispose(){
-      for(const l of [...electrical,...candles])l.remove();
+      fit.dispose();for(const l of candles)l.remove();
+      if(occupation)for(const {light} of occupation.sideLights)light.remove();
       render.probes.remove(name);bookcase?.clear();
-      for(const g of [lamps,set]){scene.remove(g);dispose(g);}
+      for(const g of [set]){scene.remove(g);dispose(g);}
       render.staticChanged();
     }};
 }

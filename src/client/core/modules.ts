@@ -9,6 +9,7 @@ const loaders: Record<string, () => Promise<{ create(): ClientModule }>> = {
   characters: () => import('../characters/index.ts'),
   vehicles: () => import('../vehicles/index.ts'),
   combat: () => import('../combat/index.ts'),
+  stage: () => import('../stage/index.ts'),
   audio: () => import('../audio/index.ts'),
   ui: () => import('../ui/index.ts'),
 };

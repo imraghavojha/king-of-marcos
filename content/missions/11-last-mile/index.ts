@@ -30,6 +30,9 @@ export function lastMile(state: Campaign = {}): Mission {
     pass('uphill', { signal: 'car/radiator' }, hunt('avenue', 'falconer'), hunt('avenue', 'dog', 4)),
     pass('bendWest', hunt('hill', 'cavalry', 2)),
     pass('gate', hunt('last', 'spearman', 2), hunt('last', 'dog', 2)),
+    pass('viaduct', hunt('switch','cavalry',2), { signal: 'car/steam' }),
+    pass('switch', hunt('rise','dog',3), hunt('rise','falconer')),
+    pass('rise', hunt('westFork','hookman'), { signal: 'hunt/ridge' }),
     pass('loop', { signal: 'loop/headlights' }),
   ];
   const drive = (id: string, area: Place, next: string, failTo: string, triggers: Trigger[]): Objective => ({
@@ -39,15 +42,16 @@ export function lastMile(state: Campaign = {}): Mission {
     id: '11-last-mile', day: 10, contingent: 'orsola', start, yaw: west, areas,
     weapons: ['leverAction', 'pumpShotgun', 'knife'],
     setup: [
-      { weather: 'clear', hour: 9.2 }, { vehicle: 'sedan', tag: 'blue', at: 'keys', yaw: west },
+      { weather: 'clear', hour: 9.2 }, { setProp: 'free-reins', active: false }, { vehicle: 'sedan', tag: 'blue', at: 'keys', yaw: west },
       { vehicle: 'pickup', tag: 'tail', at: 'exit', yaw: 2.32 },
+      { vehicle: 'sedan', tag: 'river', at: 'spare', yaw: 2.9 },
       ...(freed.kitchen === false ? [] : [{ reward: 'heal', at: 'loading' } as const]),
       ...(freed.stadium === false ? [] : [{ reward: 'repair', at: 'workshop' } as const]),
       ...(freed.square === false ? [] : [{ reward: 'battleRifle', at: 'pawn' } as const]),
     ],
     props: [
       { id: 'free-reins', at: 'loose', via: 'use', radius: 3.2, actions: [
-        { signal: 'orsola/paroled' }, { signal: 'horse/rises' },
+        { person: 'rider', mode: 'hide' }, { signal: 'orsola/paroled' }, { signal: 'horse/rises' },
       ] },
       { id: 'shutters', at: 'lot', via: 'vehicle', radius: 18, actions: [
         { signal: 'market/shutters-down' }, { blast: 'lane', radius: 4 },
@@ -83,21 +87,40 @@ export function lastMile(state: Campaign = {}): Mission {
         checkpoint: true },
       { ...spare('Bring fuel downtown', 'square', 'Pack the cold box'), triggers: downtown },
       { id: 'Pack the cold box', kind: 'interact', area: 'cooler',
-        start: [{ vehicle: 'pickup', at: 'pawn', yaw: 1.68 }, hunt('steps', 'dog', 3),
+        start: [{ person: 'rider', kind: 'wounded', at: 'loose', hideAt: 'steps' }, { vehicle: 'pickup', at: 'pawn', yaw: 1.68 }, hunt('steps', 'dog', 3),
           hunt('escape', 'falconer'), { reward: 'heal', at: 'cooler' }],
-        finish: [{ signal: 'car/ice' }, lines.reins] },
+        finish: [{ signal: 'car/ice' }, { setProp: 'free-reins', active: true }, lines.reins] },
       { id: 'Get back behind wheels', kind: 'script', area: 'square', checkpoint: true,
         triggers: [pass('handoff', { goto: 'Open the trunk' })],
         update(c) {
           if (!c.players.some(p => p.health && p.vehicle !== null)) return;
           if (!c.used('free-reins')) c.act(hunt('steps', 'cavalry', 3));
-          c.act({ goto: 'Run for the bus loop' });
+          c.act({ goto: 'Cross Hopkins under fire' });
         } },
+      { id: 'Cross Hopkins under fire', kind: 'reach', area: 'bank',
+        start: [lines.diverted, { signal: 'road/ambulance' },
+          { spawn: { unit: 'trebuchet', at: 'engine', group: 'battery', pose: 'work' } }],
+        triggers: [
+          pass('eastGate', { signal: 'road/ramp' }),
+          pass('springboard', lines.jump),
+          pass('ditchWest', hunt('bank','dog',3)),
+        ], finish: [{ signal: 'road/river-clear' }] },
+      { id: 'Find the stalled ambulance', kind: 'reach', area: 'infirmary',
+        triggers: [
+          pass('austin', { signal: 'road/turn-north' }, hunt('stadiumRoad','cavalry',3)),
+          pass('stadiumRoad', hunt('cortege','netter'), hunt('infirmary','falconer')),
+        ] },
+      { id: 'Carry the stretcher', kind: 'interact', area: 'ambulance', checkpoint: true,
+        start: [{ person: 'medic', kind: 'wounded', at: 'ambulance', hideAt: 'latch' },
+          { reward: 'heal', at: 'ambulance' }, { vehicle: 'pickup', at: 'cortege', yaw: 1.98 }],
+        finish: [{ signal: 'car/seat-out' }, { person: 'medic', mode: 'follow' }, lines.steam] },
+      { id: 'Clamp the radiator hose', kind: 'interact', area: 'hose',
+        start: [{ reward: 'repair', at: 'infirmary' }], finish: [{ signal: 'car/wire' }] },
       { ...drive('Run for the bus loop', 'handoff', 'Open the trunk', 'Carry the cold box', climb),
         finish: [{ signal: 'car/home' }] },
       { ...spare('Carry the cold box', 'handoff', 'Open the trunk'), triggers: climb },
       { id: 'Open the trunk', area: 'latch', kind: 'interact', start: [lines.latch],
-        finish: [{ signal: 'bus/heater-starts' }] },
+        finish: [{ person: 'medic', mode: 'hide' }, { signal: 'bus/heater-starts' }] },
     ] satisfies Objective[]).map(convoy),
   };
 }

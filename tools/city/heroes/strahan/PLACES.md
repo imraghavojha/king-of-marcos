@@ -11,13 +11,13 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 | Service gate | 569.518 | -36.11 | 107.971 |
 | Service gate | 596.558 | -36.11 | 162.487 |
 | Service gate | 602.507 | -36.11 | 162.268 |
-| Lobby door | 631.324 | -36.11 | 81.682 |
-| Lobby door | 631.603 | -36.11 | 89.277 |
-| Lobby door | 631.882 | -36.11 | 96.872 |
-| Rising star | 646.013 | -36.17 | 88.748 |
-| Lobby | 628.318 | -36.11 | 89.198 |
-| Lobby stair foot | 629.921 | -36.11 | 100.146 |
-| Lobby stair head | 629.609 | -30.58 | 91.652 |
+| Lobby door | 630.943 | -36.11 | 71.289 |
+| Lobby door | 631.221 | -36.11 | 78.884 |
+| Lobby door | 631.5 | -36.11 | 86.479 |
+| Rising star | 645.632 | -36.17 | 78.355 |
+| Lobby | 627.951 | -36.11 | 79.204 |
+| Lobby stair foot | 629.554 | -36.11 | 90.153 |
+| Lobby stair head | 629.242 | -30.58 | 81.659 |
 | Court | 598.707 | -36.05 | 81.279 |
 | Bleacher aisle foot | 587.703 | -36.11 | 73.177 |
 | Bleacher aisle head | 572.113 | -27.96 | 73.75 |
@@ -50,14 +50,14 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 
 ## Model
 
-The compiled model has 496 panels. The removable set starts at panel 457. There are 3 baked probe volumes.
+The compiled model has 519 panels. The removable set starts at panel 480. There are 3 baked probe volumes.
 
 | Mesh | Triangles |
 |---|---:|
-| near | 14932 |
+| near | 21556 |
 | glass | 180 |
-| inside | 58182 |
-| mid | 14697 |
-| far | 84 |
+| inside | 59358 |
+| mid | 21319 |
+| far | 96 |
 
 See [build, runtime and survey notes](../stadium/NOTES.md).

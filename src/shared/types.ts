@@ -33,6 +33,9 @@ export interface InputFrame {
 }
 
 export interface PlayerState {
+  swimming?: boolean;
+  deck?: number;
+  carrying?: string;
   netTicks?: number;
   blindTicks?: number;
   markedTicks?: number;
@@ -57,6 +60,10 @@ export interface PlayerState {
 
 /** Structure of arrays. Only the first `count` entries are valid. */
 export interface SoldierView {
+  /** 0 normal, 1 sit, 2 eat, 3 guard, 4 work, 5 talk, 6 spectate, 7 flee. */
+  pose?: Uint8Array;
+  /** Water state 1 swimming, 2 submerged, 3 sinking, 4 on deck. */
+  water?: Uint8Array;
   /** Remaining shield quadrants (low left, low right, high left, high right). */
   shield?: Uint8Array;
   /** 1 trebuchet, 2 ballista, 3 ram, 4 siege tower, 5 mantlet. */
@@ -90,6 +97,10 @@ export interface VehicleState {
 }
 
 export interface Snapshot {
+  people?: {id:string;kind:'neighbour'|'prisoner'|'student'|'wounded';position:Vec3;mode:'wait'|'follow'|'hide'|'carry';player?:number;hideAt?:Vec3}[];
+  ladders?: number[];
+  tanks?: {position:Vec3;velocity:Vec3}[];
+  flood?: {startZ:number;endZ:number;frontZ:number;drawdown:number;crest:number};
   duel?: { soldier: number; player: number; center: Vec3; radius: number; accepted: boolean } | null;
   props?: { id: string; position: Vec3; active: boolean }[];
   bossPhase?: string;
@@ -108,6 +119,7 @@ export interface Snapshot {
 }
 
 export type SimEvent =
+  | { type:'rangedWarning'; soldier:number; player:number; unit:UnitId; position:Vec3; ticks:number }
   | { type: 'shot'; shooter: PlayerId; weapon: WeaponId; origin: Vec3; direction: Vec3; seed: number }
   | { type: 'impact'; position: Vec3; normal: Vec3; surface: SurfaceId; energy: number; seed: number }
   | { type: 'soldierHit'; soldier: number; position: Vec3; impulse: Vec3; part: 'head' | 'torso' | 'arm' | 'leg'; armor: 'none' | 'deflect' | 'pierce' }

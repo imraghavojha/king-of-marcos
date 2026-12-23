@@ -6,13 +6,14 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, type Material, type Node } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { BUILDS, PANEL_KINDS, isFlat, type BuildId, type CompiledBuilding, type Panel, type PanelKind } from '../../../src/shared/city.ts';
+import { BUILDS, PANEL_KINDS, isFlat, type BuildId, type CompiledBuilding, type GroundCut, type Panel, type PanelKind } from '../../../src/shared/city.ts';
 import { Structure } from '../../../src/shared/city-load.ts';
 import { SURFACES } from '../../../src/shared/constants.ts';
 import type { SurfaceId, Vec3 } from '../../../src/shared/types.ts';
 import { Frame, MeshSink, hex, layerOf, type Look, type MeshData } from '../../../src/client/world/buildings/mesh.ts';
 import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { makePanel } from './builds.ts';
+import overrides from './overrides.json' with { type: 'json' };
 import { packTile } from './pack.ts';
 import { inferSupports } from './support.ts';
 
@@ -31,6 +32,8 @@ export interface HeroInfo {
   /** Real outlines in Blender axes, for tracing. */
   footprints: [number, number][][];
   groundMin: number; eave: number; ridge: number; storeys: number;
+  /** Ground to lower, outlines in Blender axes, `top` in world height. */
+  cuts?: { outline: [number, number][]; top: number }[];
   /** True for the worked example, which never ships. */
   example?: boolean;
 }
@@ -80,7 +83,7 @@ export async function newHero(slug: string, ids: string[]): Promise<HeroInfo> {
 
 interface Props {
   panel?: PanelKind; build?: BuildId; surface?: SurfaceId; storey?: number; health?: number; mass?: number; need?: number;
-  supports?: string; size?: number[]; opening?: number[]; outline?: number[]; inside?: number;
+  supports?: string; set?: string; size?: number[]; opening?: number[]; outline?: number[]; inside?: number;
 }
 
 /** "ashlar#c9b896@0.4!0.2": palette material, colour, dirt, glow. */
@@ -148,22 +151,41 @@ function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: Me
   }
 }
 
-/** A lighter mesh within `error` metres of the original. Small loose parts vanish first. */
-async function simplify(mesh: MeshData, error: number): Promise<MeshData> {
-  await MeshoptSimplifier.ready;
-  if (!mesh.index.length) return { ...mesh, ranges: new Uint32Array() };
-  const [kept] = MeshoptSimplifier.simplify(mesh.index, mesh.position, 3, 0, error, ['Prune', 'ErrorAbsolute']);
-  const map = new Map<number, number>(), index = new Uint32Array(kept.length);
-  kept.forEach((v, i) => { let to = map.get(v); if (to === undefined) map.set(v, to = map.size); index[i] = to; });
-  const pick = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array>(a: T, n: number): T => {
-    const b = new (a.constructor as new (n: number) => T)(map.size * n);
-    for (const [from, to] of map) for (let k = 0; k < n; k++) b[to * n + k] = a[from * n + k];
-    return b;
-  };
-  return { position: pick(mesh.position, 3), normal: pick(mesh.normal, 4), uv: pick(mesh.uv, 2), tint: pick(mesh.tint, 4), info: pick(mesh.info, 4), index, ranges: new Uint32Array() };
+/** Puts each panel's large pieces first and counts them, so the middle level is a prefix of the near mesh. */
+function sortBySize(mesh: MeshData, least: number): MeshData {
+  const index = new Uint32Array(mesh.index.length), panels = mesh.ranges.length / 2, coarse = new Uint32Array(panels), parent = new Uint32Array(mesh.position.length / 3).map((_, i) => i);
+  const root = (i: number) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  // Corners of one box are separate vertices in the same place, so join by position within a panel.
+  for (let p = 0; p < panels; p++) {
+    const from = mesh.ranges[p * 2], count = mesh.ranges[p * 2 + 1], at = new Map<string, number>();
+    for (let i = from; i < from + count; i++) { const v = mesh.index[i], key = `${Math.round(mesh.position[v * 3] * 500)},${Math.round(mesh.position[v * 3 + 1] * 500)},${Math.round(mesh.position[v * 3 + 2] * 500)}`, seen = at.get(key); if (seen === undefined) at.set(key, v); else parent[root(v)] = root(seen); }
+    for (let i = from; i < from + count; i += 3) { parent[root(mesh.index[i + 1])] = root(mesh.index[i]); parent[root(mesh.index[i + 2])] = root(mesh.index[i]); }
+    const boxes = new Map<number, number[]>();
+    for (let i = from; i < from + count; i++) { const v = mesh.index[i], k = root(v), b = boxes.get(k) ?? boxes.set(k, [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]).get(k)!; for (let a = 0; a < 3; a++) { b[a] = Math.min(b[a], mesh.position[v * 3 + a]); b[a + 3] = Math.max(b[a + 3], mesh.position[v * 3 + a]); } }
+    // A long thin bar vanishes at a distance too, so the second largest side decides.
+    const big = (i: number) => { const b = boxes.get(root(mesh.index[i]))!; return [b[3] - b[0], b[4] - b[1], b[5] - b[2]].sort((x, y) => y - x)[1] >= least; };
+    let to = from;
+    for (const want of [true, false]) { for (let i = from; i < from + count; i += 3) if (big(i) === want) for (let k = 0; k < 3; k++) index[to++] = mesh.index[i + k]; if (want) coarse[p] = to - from; }
+  }
+  return { ...mesh, index, coarse };
 }
 
-export interface BuiltHero { info: HeroInfo; building: CompiledBuilding; meshes: Record<string, MeshData>; notes: string[] }
+/** Whole numbers of 1/1024 m zip far better than raw floats and no one can see the difference. */
+export const tidy = (n: number) => Math.round(n * 1024) / 1024;
+
+/** A rough shape for the skyline, when the model has none of its own. */
+async function outline(near: MeshData): Promise<MeshData> {
+  await MeshoptSimplifier.ready;
+  const index: number[] = [];
+  for (let p = 0; p < near.coarse!.length; p++) for (let i = near.ranges[p * 2]; i < near.ranges[p * 2] + near.coarse![p]; i++) index.push(near.index[i]);
+  if (!index.length) return { ...near, ranges: new Uint32Array() };
+  const [kept] = MeshoptSimplifier.simplifySloppy(Uint32Array.from(index), near.position, 3, null, 4500, 0.02), map = new Map<number, number>(), to = new Uint32Array(kept.length);
+  kept.forEach((v, i) => { let n = map.get(v); if (n === undefined) map.set(v, (n = map.size)); to[i] = n; });
+  const pick = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array>(a: T, n: number): T => { const b = new (a.constructor as new (n: number) => T)(map.size * n); for (const [from, at] of map) for (let k = 0; k < n; k++) b[at * n + k] = a[from * n + k]; return b; };
+  return { position: pick(near.position, 3), normal: pick(near.normal, 4), uv: pick(near.uv, 2), tint: pick(near.tint, 4), info: pick(near.info, 4), index: to, ranges: new Uint32Array() };
+}
+
+export interface BuiltHero { info: HeroInfo; building: CompiledBuilding; meshes: Record<string, MeshData>; notes: string[]; sets: Record<string, [number, number][]>; cuts: GroundCut[] }
 
 export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
   const info = await readJson<HeroInfo>(`${HEROES}${slug}/hero.json`);
@@ -198,12 +220,19 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
     solid.solid.panel(i); solid.glass.panel(i); inner.solid.panel(i);
     for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i);
   });
-  const near = solid.solid.finish(panels.length), distant = { solid: new MeshSink(), glass: new MeshSink() };
+  const near = sortBySize(solid.solid.finish(panels.length), 0.28), distant = { solid: new MeshSink(), glass: new MeshSink() };
   for (const node of far) addMesh(node, info, distant, 0);
   const meshes = {
     near, glass: solid.glass.finish(panels.length), inside: inner.solid.finish(panels.length),
-    mid: await simplify(near, 0.06), far: far.length ? distant.solid.finish() : await simplify(near, 0.45),
+    far: far.length ? distant.solid.finish() : await outline(near),
   };
+  for (const m of Object.values(meshes)) for (let i = 0; i < m.position.length; i++) m.position[i] = tidy(m.position[i]);
+  const sets: Record<string, [number, number][]> = {};
+  found.forEach((f, i) => { let up: Node | null = f.node, set: string | undefined; while (up && !set) { set = (up.getExtras() as Props).set; up = up.getParentNode(); } if (!set) return; const runs = (sets[set] ??= []), last = runs[runs.length - 1]; if (last && last[0] + last[1] === i) last[1]++; else runs.push([i, 1]); });
+  for (const [name, runs] of Object.entries((overrides.heroSets as unknown as Record<string, Record<string, [number, number][]>>)[slug] ?? {})) sets[name] ??= runs;
+  const setOf = new Map(Object.entries(sets).flatMap(([name, runs]) => runs.flatMap(([a, n]) => Array.from({ length: n }, (_, i) => [a + i, name] as const))));
+  panels.forEach((p, i) => { const on = p.supports.map((q) => setOf.get(q)).find((n) => n && n !== setOf.get(i)); if (on && p.supports.every((q) => setOf.get(q) === on)) throw new Error(`${slug}/${label(i)} rests only on the set "${on}", so hiding that set would leave it floating`); });
+  const cuts = [...(info.cuts ?? []), ...((overrides.heroCuts as unknown as Record<string, HeroInfo['cuts']>)[slug] ?? [])].map((cut) => ({ top: cut.top, outline: cut.outline.map(([x, y]): [number, number] => { const w = new Frame(info.origin, info.yaw).point(x, 0, -y); return [round(w[0]), round(w[2])]; }) }));
 
   const min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (const { position } of [meshes.near, meshes.glass]) for (let i = 0; i < position.length; i++) {
@@ -219,7 +248,7 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
   test.remove(ground.filter((i) => panels[i].kind !== 'floor' && panels[i].kind !== 'stair'));
   const left = panels.flatMap((p, i) => (test.standing[i] && p.center[1] > info.origin[1] + 1.5 ? [label(i)] : []));
   if (left.length) notes.push(`${left.length} panels still stand with the ground storey gone: ${left.slice(0, 5).join(', ')}`);
-  return { info, building, meshes, notes };
+  return { info, building, meshes, notes, sets, cuts };
 }
 
 export async function heroSlugs(): Promise<string[]> {

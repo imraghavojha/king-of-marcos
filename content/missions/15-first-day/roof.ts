@@ -31,7 +31,7 @@ export function king(c: MissionContext) {
     // A lone player can approach with a lowered weapon. One friend may
     // take the line while the others cover, but firing breaks the offer.
     if (g.s.objective) g.s.objective.target = [v.x[i],v.y[i],v.z[i]];
-    const offered = c.players.some(p => p.health && !p.aiming && !((p.motion?.buttons ?? 0) & Button.fire) &&
+    const offered = c.players.some(p => p.health && c.posture(p.id) === 'lowered' &&
       Math.hypot(p.position[0] - v.x[i], p.position[1] - v.y[i], p.position[2] - v.z[i]) < 3.6);
     save.offer = offered && !shot ? (save.offer ?? 0) + 1 : 0;
     if (save.offer >= 75) c.act({ advanceBoss: true });
@@ -42,11 +42,17 @@ export function king(c: MissionContext) {
   const progress = save.passage ?? 0;
   const cleat = g.point(progress < 180 ? 'standard' : progress < 390 ? 'crown' : 'crack');
   if (g.s.objective) g.s.objective.target = cleat;
+  const handhold = g.s.props.find(p => p.id === 'rope/handhold');
+  if (handhold) handhold.position = cleat;
   const held = c.players.some(p => p.health && ((p.motion?.buttons ?? 0) & Button.use) &&
     Math.hypot(p.position[0] - cleat[0], p.position[1] - cleat[1], p.position[2] - cleat[2]) < 3.5);
   save.passage = (save.passage ?? 0) + (held && !shot ? 1 : 0);
   if (g.s.objective) g.s.objective.progress = Math.min(1, save.passage / 600);
-  if (save.passage >= 180 && mark(c, 'litter')) c.act({ signal: 'sky/litter' });
+  if (save.passage >= 180 && mark(c, 'litter')) {
+    c.act({ person: 'litter', kind: 'wounded', at: 'standard', hideAt: 'crack' });
+    c.act({ person: 'litter', mode: 'hide' });
+    c.act({ signal: 'sky/litter' });
+  }
   if (save.passage >= 390 && mark(c, 'horse')) c.act({ signal: 'sky/unridden-horse' });
   if (save.passage >= 495 && mark(c, 'last')) c.act(lines.crossing);
   if (save.passage < 600) return;
@@ -61,6 +67,7 @@ export function king(c: MissionContext) {
     v.phase[i] = (c.tick % 30) / 30;
     return;
   }
+  a.boss[i] = 0;
   v.count--;
   c.act({ signal: 'king/crossed' });
   c.act({ goto: 'Let go' });

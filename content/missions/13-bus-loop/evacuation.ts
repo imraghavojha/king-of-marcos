@@ -6,7 +6,7 @@ import { areas } from './places.ts';
 
 type Place = keyof typeof areas;
 const routes: Partial<Record<Place, Place[]>> = {
-  link: ['desk', 'vault', 'gallery', 'link'],
+  link: ['desk', 'vault', 'link'],
   ramp: ['ballroom', 'dock', 'awning', 'stop', 'box', 'ramp'],
   terrace: ['switchback', 'pit', 'ramp', 'north', 'terrace'],
 };
@@ -20,6 +20,9 @@ export function shepherd(c: MissionContext, destination: Place, seconds: number,
   status.target = g.point(place);
   status.progress = n / path.length;
   if (!c.inside(place) || c.elapsed < n * seconds / (path.length-1)) return;
+  const person = destination === 'link' ? 'first-row' : destination === 'ramp' ? 'ballroom-row' : 'garage-row';
+  if (n+1 === path.length) c.act({ person, mode: 'hide' });
+  else c.act({ person, mode: 'follow', player: c.nearest(place)?.id });
   c.act({ signal: 'queue/past-' + place });
   if (n + 1 === path.length) c.act({ goto: next });
   else state[key] = n + 1;
@@ -51,7 +54,7 @@ export function approach(o: Objective): Objective {
       if (t === 1 && since(c, 'garage/shut') < 0 && mark(c, 'tower/alongside')) {
         c.act({ signal: 'tower/alongside' });
         c.act({ setProp: 'wheel-stop', active: true });
-        c.act({ spawn: { unit: 'climber', at: 'high', count: 2 } });
+        c.act({ spawn: { unit: 'climber', at: 'upperRamp', count: 2 } });
       }
       if (c.used('wheel-stop')) wound(g, i, a.hp[i], [0, -5, 0], 'crush');
     }

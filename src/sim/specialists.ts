@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { WEAPONS } from '../shared/constants.ts';
 import { anim as A, unit as U, dist, counter } from './state.ts';
 import { exit } from './vehicles.ts';
-import { hurt, ignite, launch } from './combat.ts';
+import { hurt, ignite, launch,rangedHit } from './combat.ts';
 
 export const teams = ['', 'pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const;
 export function blade(p: PlayerState) {
@@ -295,7 +295,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
   const clear = !g.world.covered(...o, q[0], q[1] + 1, q[2]);
   switch (u) {
     case U.hookman: {
-      if (!clear || miss > 1.7 || p.stance === 'dive') {
+      if (!clear || miss > 1.7 || p.stance === 'dive'||!rangedHit(g,p)) {
         counter(s, 'hookEvaded');
         return true;
       }
@@ -336,7 +336,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
         if (g.world.covered(...o, x, o[1], z)) break;
         if (j % 2 === 0) ignite(g, [x, g.world.groundHeight(x, z, o[1]), z], 1.55);
       }
-      if (clear && miss < 2) hurt(g, p, 17, o);
+      if (clear && miss < 2&&rangedHit(g,p)) hurt(g, p, 17, o);
       break;
     case U.lantern: {
       if (a.deployed[i]) return false;

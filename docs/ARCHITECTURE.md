@@ -64,6 +64,7 @@ Intact buildings draw as merged, batched meshes. Only a damaged building splits 
 | `src/client/world/` | Terrain, roads, buildings, vegetation, water, interiors |
 | `src/client/characters/` | Players, soldiers, horses, animation, crowd drawing |
 | `src/client/combat/` | Weapons, hits, effects, debris, blood |
+| `src/client/stage/` | Mission cues made visible: people, props, set pieces, hero building sets |
 | `src/client/vehicles/` | Vehicle models and handling view |
 | `src/client/audio/` | Sound, voices, music |
 | `src/client/ui/` | HUD and menus |

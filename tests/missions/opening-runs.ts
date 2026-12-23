@@ -1,4 +1,4 @@
-// node --experimental-strip-types tests/missions/opening-runs.ts 12 [mission number] [trace]
+// node --experimental-strip-types tests/missions/opening-runs.ts 10 [mission number] [city] [trace]
 import { readFileSync } from 'node:fs';
 import { loadMission, CAMPAIGN } from '../../content/missions/index.ts';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
@@ -19,11 +19,13 @@ function city(m: Mission) {
     return loadCityTile(data.buffer.slice(data.byteOffset,data.byteOffset+data.length) as ArrayBuffer).buildings;
   });
 }
-const runs = Number(process.argv[2] ?? 12), trace = process.argv[4] === 'trace';
+const runs = Number(process.argv[2] ?? 10), trace = process.argv.includes('trace');
+const only = process.argv.slice(3).find(s => /^\d+$/.test(s));
+if (!Number.isInteger(runs) || runs < 1 || (only && !/^[1-5]$/.test(only))) throw Error('Expected a run count and optional mission 1 to 5');
 function run(mission: Mission, skill: number, n: number, seed: number) {
   const players = CHARACTERS.slice(0, n).map((character,id) => ({ character, id, name: character }));
-  const g = new Game({ mission: mission.id, seed, players }, { mission, ground, buildings, capacity: 256 });
-  const drive = pilot(mission, skill, seed);
+  const g = new Game({ mission: mission.id, seed, players }, { mission, ground, buildings, capacity: 3000 });
+  const drive = pilot(mission, skill, seed, g.world);
   let ticks = 1, shots = 0, downs = 0, retries = 0, jams = 0, quiet = 0, gap = 0, dry = 0;
   let {snapshot: s} = g.tick();
   let name = '', duration = 0;
@@ -35,6 +37,7 @@ function run(mission: Mission, skill: number, n: number, seed: number) {
     }
     if (++duration > 30 * (name === 'Hold the courtyard' ? 240 : 125)) break;
     for (let i = 0; i < n; i++) g.input(i, drive(s, i));
+    if (trace && duration % 900 === 0) console.log('  at',s.players[0].position.map(x=>+x.toFixed(2)),s.players[0].health,g.s.used);
     const step = g.tick();
     s = step.snapshot;
     gap++;
@@ -59,7 +62,7 @@ function run(mission: Mission, skill: number, n: number, seed: number) {
 }
 
 for (const [id, key] of CAMPAIGN.slice(0, 5).entries()) {
-  if (process.argv[3] && id+1 !== Number(process.argv[3])) continue;
+  if (only && id + 1 !== Number(only)) continue;
   const m = await loadMission(key);
   if (process.argv.includes('city')) buildings = city(m);
   for (const n of [1,4]) for (const skill of [0,1,2]) {
@@ -68,7 +71,7 @@ for (const [id, key] of CAMPAIGN.slice(0, 5).entries()) {
     const results = Array.from({ length: runs }, (_,i) => run(m,skill,n,i+1));
     const done = results.filter(r => !r.fail);
     const avg = (a: number[]) => +(a.reduce((u,b) => u+b,0) / a.length).toFixed(1);
-    console.log(key,n,skill, 'clear', done.length, 'of', runs, 's',avg(done.map(r=>r.ticks/30)),
+    console.log(key,n,skill, 'clear', done.length, 'of', runs, 's',done.length ? avg(done.map(r=>r.ticks/30)) : 'none',
       'shots',avg(results.map(r=>r.shots)), 'downs',avg(results.map(r=>r.downs)), 'retries',avg(results.map(r=>r.retries)),
       'quiet',avg(results.map(r=>r.quiet/30)), 'jam',avg(results.map(r=>r.jams)), 'dry',avg(results.map(r=>r.dry)),
       'ms', Math.round((performance.now()-then)/runs), [...new Set(results.map(r=>r.fail).filter(Boolean))]);

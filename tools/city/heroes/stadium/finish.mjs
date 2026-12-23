@@ -1,4 +1,4 @@
-import {C,trim,tan,iron,steel,white,red,gold,range,pi,sides} from './kit.mjs';
+import {turn,C,trim,tan,iron,steel,white,red,gold,range,pi,sides} from './kit.mjs';
 
 // Field-facing precast loggia, raised above the top walkway, in three bays.
 export function northArcade(m,level){
@@ -62,4 +62,37 @@ export function bleacherDetails(m){
       }
     }
   }
+}
+
+// A separate cantilever shades the rear of the lower east seats. Leave the
+// intermediate concourse open between the rakers and the two access stairs.
+export function eastDeck(m,bank,lower){
+  const y=13.48,upper=y+18*.38;
+  const columns=[];
+  for(const j of range(7)){
+    const z=-12.5+13*j;
+    const supports=[m.post(60,z,15.26,.49,C),m.post(69,z,19.65,.64,C)];
+    columns.push(...supports);
+    bank(m,'east upper',[56,y,z],turn,10.7,18,.38,.8,steel,supports);
+    const fascia=m.wall('east parapet',56,z,12.98,y-.9,y+.81,trim,turn,{support:supports});
+    fascia.box(C,0,.69,0,13,.26,.51);
+    fascia.box(red,0,-.23,0,13,.46,.31);
+    fascia.rail(0,.86,0,12.91,.67);
+    const cap=m.slab('east walk',72.5,upper,z,4.3,13,C,{storey:2,support:supports});
+    cap.rail(2.03,.12,0,13,1.08,turn);
+    if(j<6)m.ramp('Upper aisle',[56.63,y+.3,z+6.5],[70.4,upper,z+6.5],2.08,supports);
+    const p=columns.at(-1);
+    p.beam(C,[-10,3,0],[0,9.92,0],.61,.56);
+    p.box(C,4.48,3.6,0,.46,14.7,.62);
+    p.beam(C,[.14,2.5,0],[4.56,10.29,0],.37,.45);
+  }
+  for(const z of [-6,43]){
+    // Two flights run beside the back walkway.
+    const cap=m.panels.filter(g=>g.name.startsWith('east walk')).find(g=>Math.abs(g.at[2]-(z+6))<7);
+    m.ramp('East gallery',[79.6,lower,z],[79.6,upper,z+12.5],2.8,columns);
+    const a=m.slab('lower turn',76,lower,z-1.67,10.4,3.48,C,{support:columns,storey:1});
+    const b=m.slab('upper turn',76,upper,z+14.1,10.4,3.3,C,{support:[cap],storey:2});
+    for(const s of [a,b])s.rail(5.12,.12,0,3.26,1.1,turn);
+  }
+  m.far.box(C,65,16.3,26.5,18,6.4,91);
 }

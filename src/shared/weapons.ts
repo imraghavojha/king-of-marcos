@@ -63,7 +63,7 @@ function weapon(
 }
 export const WEAPON_STATS: Record<WeaponId, WeaponSpec> = {
   //                 damage, range, rpm, cone, kick, pen, mag, reload ticks, noise, impulse
-  knife: weapon(100, 1.9, 120, 0, 0, 0, 1, 0, 2, 4),
+  knife: weapon(100, 2.05, 210, 0, 0, 0, 1, 0, 0, 4),
   pistol: weapon(58, 72, 330, 0.025, 0.017, 0.62, 15, 39, 65, 3),
   revolver: weapon(122, 105, 195, 0.021, 0.043, 1.4, 6, 66, 90, 6),
   pumpShotgun: weapon(36, 46, 78, 0.074, 0.065, 1.08, 7, 21, 98, 3.8, 10, true),

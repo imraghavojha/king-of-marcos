@@ -88,7 +88,17 @@ export function create(): ClientModule {
     screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
   };
 
+  /** three.js would do this during the first draw, after the projection has been saved to be put back, and far things would then cover near ones. */
+  const prepare = (camera: THREE.PerspectiveCamera): void => {
+    const { coordinateSystem, reversedDepthBuffer } = ctx.renderer;
+    if (camera.coordinateSystem === coordinateSystem && camera.reversedDepth === reversedDepthBuffer) return;
+    camera.coordinateSystem = coordinateSystem;
+    (camera as unknown as { _reversedDepth: boolean })._reversedDepth = reversedDepthBuffer;
+    camera.updateProjectionMatrix();
+  };
+
   const place = (camera: THREE.PerspectiveCamera): void => {
+    prepare(camera);
     const f = frame, s = screen!;
     f.previousViewProjection.value.copy(f.viewProjection.value);
     f.view.value.copy(camera.matrixWorldInverse); f.cameraWorld.value.copy(camera.matrixWorld);
@@ -195,6 +205,7 @@ export function create(): ClientModule {
         (renderer as { reversedDepthBuffer: boolean }).reversedDepthBuffer = true;
         backend.parameters.reversedDepthBuffer = true;
       }
+      prepare(ctx.camera);
       renderer.shadowMap.enabled = false;
       gpu = new Gpu(renderer);
       const quality = QUALITY[ctx.tier];

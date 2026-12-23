@@ -46,9 +46,12 @@ export function create():ClientModule {
     events(events){scars?.events(events);},
     update(_dt,ctx){
       previewWet.value=ctx.environment.wetness;previewSnow.value=ctx.environment.snow;
+      // Absolute stages survive reconnects and rewinds. Use the current
+      // simulation stage for both prediction and the GPU, with no local clock.
+      if(active&&ctx.snapshot?.flood)Object.assign(active.flood,ctx.snapshot.flood);
       scars?.update(ctx);
       land.update(ctx);
-      streets.update(ctx); springs.update(ctx);
+      streets.update(ctx); springs.update(ctx,_dt);
     },
   };
 }

@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import type { CityIndex } from '../src/shared/city.ts';
 import { INDEX_PATH, tilePath } from '../src/shared/city-load.ts';
 import { GROUND_PATH } from '../src/shared/height.ts';
-import { createSim, registerMission, type Mission } from '../src/sim/index.ts';
+import { missionTiles } from '../src/shared/mission-tiles.ts';
+import { createSim } from '../src/sim/index.ts';
+import { loadMission } from '../content/missions/index.ts';
 import type { RewindSource, SimFactory } from './sim-contract.ts';
 
 const MISSIONS = new URL('../content/missions/', import.meta.url), BUILT = new URL('../assets/built/', import.meta.url);
@@ -21,12 +23,13 @@ async function built(path: string): Promise<ArrayBuffer | null> {
 
 /** The one place that knows how the game's simulation is started on a server. */
 export const createHostedSim: SimFactory = async (config) => {
-  if (listMissions().has(config.mission)) registerMission((await import(new URL(`${config.mission}/index.ts`, MISSIONS).href)).default as Mission);
+  const mission = await loadMission(config.mission);
   const [ground, index] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH)]);
-  const names = index ? [...new Set((JSON.parse(new TextDecoder().decode(index)) as CityIndex).buildings.map((b) => b.tile))] : [];
-  const tiles = (await Promise.all(names.map((name) => built(tilePath(name))))).filter((t) => t !== null);
-  if (tiles.length !== names.length) throw new Error('City tiles are missing from assets/built');
-  const game = await createSim(config, { tiles, ground: ground ?? undefined });
+  const names = index ? missionTiles(JSON.parse(new TextDecoder().decode(index)) as CityIndex, mission) : [];
+  const found = await Promise.all(names.map((name) => built(tilePath(name)))), gone = names.filter((_, i) => !found[i]);
+  if (gone.length) throw new Error(`City tiles are missing from assets/built: ${gone.slice(0, 5).join(', ')}`);
+  const tiles = found.filter((t) => t !== null);
+  const game = await createSim(config, { mission, tiles, ground: ground ?? undefined });
 
   return {
     input: (id, frame) => game.input(id, frame),

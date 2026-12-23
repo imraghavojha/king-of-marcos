@@ -2,6 +2,8 @@ import { BUILDS, CITY_VERSION, PANEL_KINDS, type CompiledBuilding } from '../../
 import { BUILDING_WORDS, HEADER_WORDS, PANEL_BYTES, TILE_MAGIC } from '../../../src/shared/city-load.ts';
 import { SURFACES } from '../../../src/shared/constants.ts';
 
+/** About a millimetre. Rounded floats zip to half the size, and the loader needs no change. */
+const round = (n: number) => Math.round(n * 1024) / 1024 || (n > 0 ? 1 / 1024 : n < 0 ? -1 / 1024 : 0);
 const align = (n: number) => Math.ceil(n / 4) * 4;
 
 /** Throws on anything the loader or the sim could not handle, so a bad building never reaches the game. */
@@ -38,7 +40,7 @@ export function packTile(buildings: CompiledBuilding[], extra: Uint8Array = new 
   const starts = buildings.flatMap((b) => b.panels.map((p) => {
     const start = [supports.length, floats.length];
     supports.push(...p.supports);
-    floats.push(...(p.outline ?? []), ...(p.opening ?? []));
+    floats.push(...[...(p.outline ?? []), ...(p.opening ?? [])].map(round));
     return start;
   }));
   const table = HEADER_WORDS * 4;
@@ -67,7 +69,7 @@ export function packTile(buildings: CompiledBuilding[], extra: Uint8Array = new 
     for (const p of b.panels) {
       const at = panelsAt + panel * PANEL_BYTES, word = at >> 2;
       u8.set([PANEL_KINDS.indexOf(p.kind), SURFACES.indexOf(p.surface), BUILDS.indexOf(p.build), Math.min(p.storey, 255)], at);
-      f32.set([...p.center, ...p.half, p.yaw, p.pitch], word + 1);
+      f32.set([...[...p.center, ...p.half].map(round), ...[p.yaw, p.pitch].map((a) => Math.round(a * 65536) / 65536)], word + 1);
       u16.set([Math.min(Math.round(p.health), 65535), Math.min(Math.round(p.mass), 65535)], (at >> 1) + 18);
       u8.set([Math.round(p.need * 255), p.supports.length, p.outline?.length ?? 0, p.opening ? 1 : 0], at + 40);
       u32.set(starts[panel], word + 11);

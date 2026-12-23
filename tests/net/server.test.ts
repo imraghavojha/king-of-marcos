@@ -22,7 +22,8 @@ const open: (() => unknown)[] = [];
 class Bot extends Player { constructor() { super(); open.push(() => this.stop()); } }
 const badNetwork = async (port: number, line: Line) => { const l = await relay(port, line); open.push(() => l.close()); return l; };
 const failures: string[] = [];
-before(async () => { server = await startServer({ ...quiet, sim: battle, maxRooms: 7, log: (l) => { if (/failed|stopped/.test(l)) failures.push(l); } }); });
+const BATTLES = ['battle-10-cross','battle-10-cross-nolag', 'battle-10', 'battle-50', 'battle-100', 'battle-600', 'battle-1500'];
+before(async () => { server = await startServer({ ...quiet, sim: battle, missions: BATTLES, maxRooms: 7, log: (l) => { if (/failed|stopped/.test(l)) failures.push(l); } }); });
 after(async () => { for (const end of open) await end(); await server.close(); assert.deepEqual(failures, []); });
 
 describe('online', { concurrency: true }, () => {
@@ -133,7 +134,7 @@ test('hostile messages never stop the room', async () => {
 });
 
 test('wrong codes, wrong versions and full servers are refused', async () => {
-  const small = await startServer({ ...quiet, sim: battle, maxRooms: 1 });
+  const small = await startServer({ ...quiet, sim: battle, missions: BATTLES, maxRooms: 1 });
   const why = (options: object) => new Bot().join({ url: direct(small), ...options }).then(() => 'joined', (e: NetError) => e.reason);
   assert.equal(await why({ code: 'ZZZZZ' }), 'not-found');
   const bot = await new Bot().join({ url: direct(small), mission: 'battle-10' });

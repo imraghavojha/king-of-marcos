@@ -22,8 +22,9 @@ writeFileSync(file,JSON.stringify(path.map(([id,...v])=>{
   const point=(x,y,z)=>[X+c*x-s*y,z,Z-s*x-c*y];
   return {at:point(...v),to:point(...v.slice(3)),fov:64};
 })));
+const final=process.argv.includes('--final');
 const start=library?'-424.5,17.4,64&hour=22&candles':'-520,8.25,34.2&hour=16&weather=storm&wetness=1';
-const result=spawnSync('npm',['run','bench','--','--query','only=render,terrain,buildings&play&mission=walk:'+start,'--tiers','low,high','--path',file,'--frames','100','--out','refs/shots/'+scene+'/bench'],{
-  env:{...process.env,GAME_ROOT:resolve('refs/shots/alkek',native?'native':'game'),GAME_CACHE:resolve('refs/shots/alkek',native?'bench-native-vite':'bench-vite')},stdio:'inherit',
+const result=spawnSync('npm',['run','bench','--','--query','only=render,terrain,buildings&play&mission=walk:'+start,'--tiers','low,high','--path',file,'--frames','100','--out','refs/shots/'+scene+(final?'/bench-final':'/bench')],{
+  env:{...process.env,GAME_ROOT:resolve('refs/shots/alkek',final?'final-game':native?'native':'game'),GAME_CACHE:resolve('refs/shots/alkek',final?'bench-final-vite':native?'bench-native-vite':'bench-vite')},stdio:'inherit',
 });
 process.exitCode=result.status??1;

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { loadCityTile } from '../../../src/shared/city-load.ts';
+import { Structure, loadCityTile } from '../../../src/shared/city-load.ts';
+import { cutPanel } from '../../../src/client/world/buildings/chunks.ts';
 import { buildFar, buildMeshes, contextOf } from '../../../src/client/world/buildings/facade.ts';
 import { readLooks, writeLooks } from '../../../src/client/world/buildings/look.ts';
 import type { MeshData } from '../../../src/client/world/buildings/mesh.ts';
+import { panelArea } from './builds.ts';
 import { generate } from './grammar.ts';
 import { familyOf, hash, random } from './style.ts';
 import { loadCity } from './compile.ts';
@@ -34,11 +36,27 @@ function check(name: string, m: MeshData) {
 test('every family builds clean meshes at every level', () => {
   const rows: string[] = [];
   for (const g of samples) {
-    const { family } = g.look, c = contextOf(g.building, g.look, g.meta), t = performance.now(), near = buildMeshes(c, 0, { at: g.building.panels[0].center, radius: 12 }), ms = performance.now() - t, mid = buildMeshes(c, 1, null), far = buildFar(c);
+    const { family } = g.look, c = contextOf(g.building, g.look, g.meta), t = performance.now(), near = buildMeshes(c, 0, [{ at: g.building.panels[0].center, radius: 12 }]), ms = performance.now() - t, mid = buildMeshes(c, 1, null), far = buildFar(c);
     for (const [k, m] of Object.entries({ near: near.solid, glass: near.glass, inside: near.inside, mid: mid.solid, midGlass: mid.glass, far: far.solid, farGlass: far.glass })) check(`${family} ${g.building.id} ${k}`, m);
     rows.push(`${family} ${g.building.panels.length}p: near ${near.solid.index.length / 3} glass ${near.glass.index.length / 3} inside ${near.inside.index.length / 3} mid ${(mid.solid.index.length + mid.glass.index.length) / 3} far ${(far.solid.index.length + far.glass.index.length) / 3} ${ms.toFixed(1)}ms`);
   }
   console.log(rows.join('\n'));
+});
+
+test('broken buildings show clean torn edges, and pieces fill the panel they came from', () => {
+  for (const g of samples) {
+    const c = contextOf(g.building, g.look, g.meta), wall = g.building.panels.findIndex((p) => p.kind === 'wall' && p.half[0] > 0.8), roof = g.building.panels.findIndex((p) => p.kind === 'roof' && !p.outline);
+    const state = new Structure(g.building), gone = [wall, roof].filter((i) => i >= 0);
+    state.remove(gone);
+    const torn = buildMeshes(c, 0, gone.map((i) => ({ at: g.building.panels[i].center, radius: 6 })), state.standing);
+    check(`${g.look.family} torn`, torn.solid); check(`${g.look.family} torn inside`, torn.inside);
+    for (const i of gone) {
+      assert.equal(torn.solid.ranges[i * 2 + 1], 0, 'a broken panel still draws');
+      const p = g.building.panels[i], skin = { layer: 1, tint: [0.4, 0.4, 0.4] as const }, chunks = cutPanel({ ...p, outer: skin, inner: skin }, 5, 1), flat = p.kind === 'roof';
+      const covered = chunks.filter((k) => Math.abs((flat ? k.y : -k.z) - p.half[flat ? 1 : 2]) < (flat ? k.h : k.d) * 0.6).reduce((s, k) => s + k.w * (flat ? k.d : k.h), 0), whole = panelArea(p);
+      assert.ok(chunks.length > 3 && Math.abs(covered - whole) < whole * 0.15, `${g.look.family} ${p.build}: ${chunks.length} pieces cover ${covered.toFixed(2)} of ${whole.toFixed(2)}`);
+    }
+  }
 });
 
 test('looks survive packing', () => {

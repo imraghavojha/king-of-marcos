@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { gzipSync } from 'node:zlib';
-import { CITY_TILE, CITY_VERSION, type CityEntry, type CompiledBuilding } from '../../../src/shared/city.ts';
+import { CITY_TILE, CITY_VERSION, type CityEntry, type CityIndex, type CompiledBuilding, type GroundCut } from '../../../src/shared/city.ts';
 import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { writeLooks, type BuildingLook } from '../../../src/client/world/buildings/look.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -76,7 +76,7 @@ export async function loadCity() {
 const tileOf = ([x, z]: Point) => `${Math.floor(x / CITY_TILE)}_${Math.floor(z / CITY_TILE)}`;
 
 type Made = { building: CompiledBuilding; look: BuildingLook; meta: Uint8Array };
-interface Share { heroes: Record<string, string>; entries: [number, CityEntry][]; families: Record<string, number>; panels: number; floating: number; tiles: string[]; bytes: number; zipped: number; sampled: number }
+interface Share { heroes: Record<string, string>; sets: NonNullable<CityIndex['sets']>; cuts: GroundCut[]; entries: [number, CityEntry][]; families: Record<string, number>; panels: number; floating: number; tiles: string[]; bytes: number; zipped: number; sampled: number }
 
 /** Builds and writes every tile that falls to this worker. Tiles are dealt out so each gets a like amount of work. */
 async function build(part: number, parts: number, only: Set<string> | null): Promise<Share> {
@@ -98,7 +98,7 @@ async function build(part: number, parts: number, only: Set<string> | null): Pro
     loads[to] += amount;
     if (to === part) mine.push(tile);
   }
-  const share: Share = { heroes: {}, entries: [], families: {}, panels: 0, floating: 0, tiles: [], bytes: 0, zipped: 0, sampled: 0 };
+  const share: Share = { heroes: {}, sets: {}, cuts: [], entries: [], families: {}, panels: 0, floating: 0, tiles: [], bytes: 0, zipped: 0, sampled: 0 };
   for (const [n, tile] of mine.entries()) {
     const list: Made[] = [];
     for (const i of members.get(tile)!) {
@@ -106,8 +106,10 @@ async function build(part: number, parts: number, only: Set<string> | null): Pro
       if ((only && !only.has(b.id)) || b.underground || (hero && !hero.first)) { share.entries.push([i, { source: b.id, tile, min: at, max: at, panels: 0, hero: false }]); continue; }
       let made: Made | null = null;
       if (hero) try {
-        const { building, meshes, info } = await buildHero(hero.slug, i);
+        const { building, meshes, info, sets, cuts } = await buildHero(hero.slug, i);
         share.heroes[b.id] = hero.slug;
+        if (Object.keys(sets).length) share.sets[hero.slug] = sets;
+        share.cuts.push(...cuts);
         await replace(`${out}heroes/${hero.slug}.mesh`, writeMeshes(meshes));
         made = { building, look: { family: 'hero', seed: i, skins: [], parts: [], texts: [], hero: hero.slug, origin: info.origin }, meta: new Uint8Array(building.panels.length * 4) };
       } catch (error) { console.log(`Hero ${hero.slug} left out: ${(error as Error).message}`); }
@@ -147,7 +149,7 @@ async function main() {
   })));
   const index = shares.flatMap((s) => s.entries).sort((a, b) => a[0] - b[0]).map(([, e]) => e), tiles = new Set(shares.flatMap((s) => s.tiles));
   const trim = (v: Vec3) => v.map((n) => Math.round(n * 100) / 100) as Vec3;
-  await replace(`${out}index.json`, JSON.stringify({ version: CITY_VERSION, tileSize: CITY_TILE, heroes: Object.assign({}, ...shares.map((s) => s.heroes)), buildings: index.map((e) => ({ ...e, min: trim(e.min), max: trim(e.max) })) }));
+  await replace(`${out}index.json`, JSON.stringify({ version: CITY_VERSION, tileSize: CITY_TILE, heroes: Object.assign({}, ...shares.map((s) => s.heroes)), sets: Object.assign({}, ...shares.map((s) => s.sets)), cuts: shares.flatMap((s) => s.cuts), buildings: index.map((e) => ({ ...e, min: trim(e.min), max: trim(e.max) })) }));
   // Only after the new index is in place, clear tiles it no longer names.
   for (const file of await readdir(`${out}tiles`)) if (/^-?\d+_-?\d+\.bin$/.test(file) && !tiles.has(file.slice(0, -4))) await rm(`${out}tiles/${file}`);
   const sum = (f: (s: Share) => number) => shares.reduce((n, s) => n + f(s), 0), families: Record<string, number> = {};

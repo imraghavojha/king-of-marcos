@@ -37,7 +37,16 @@ export interface BossPhase {
   blocked?: Action[];
   finish?: Action[];
 }
+export type TrucePose='sit'|'eat'|'guard'|'work'|'talk'|'spectate'|'flee';
+export type Posture='lowered'|'aim'|'fire'|'melee'|'reload';
+export type BossRole='mounted'|'foot';
+export type PersonKind='neighbour'|'prisoner'|'student'|'wounded';
 export interface Spawn {
+  pose?:TrucePose;
+  role?:BossRole;
+  deck?:string;
+  diver?:boolean;
+  submerged?:boolean;
   boss?: Boss;
   contingent?: Contingent;
   unit: UnitId | Engine;
@@ -49,6 +58,13 @@ export interface Spawn {
   group?: string;
 }
 export type Action =
+  | {group:string;pose:TrucePose|'join'}
+  | {boss:Boss;role:BossRole;at?:Vec3|string}
+  | {ladder:string|number;state:'disable'|'topple'|'enable'}
+  | {person:string;kind:PersonKind;at:Vec3|string;hideAt?:Vec3|string}
+  | {person:string;mode:'follow'|'hide'|'wait'|'carry'|'drop';player?:number}
+  | {divers:string;submerged:boolean}
+  | {flood:Partial<import('../shared/height.ts').Flood>}
   | { advanceBoss: true }
   | { setProp: string; active: boolean }
   | { director: boolean }
@@ -57,13 +73,15 @@ export type Action =
   | { weather: WeatherId; hour?: number }
   | { line: string; speaker: string }
   | { collapse: number; panels?: number[] }
-  | { blast: Vec3 | string; radius: number }
+  | { blast: Vec3 | string; radius: number; kind?:import('./state.ts').Blast; damage?:number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo'; at: Vec3 | string }
   | { alert: boolean }
   | { signal: string }
   | { checkpoint: true }
   | { goto: string };
 export interface Trigger {
+  posture?:Posture;
+  melee?:boolean;
   after?: number;
   enter?: string;
   noise?: number;
@@ -75,6 +93,11 @@ export interface Trigger {
   actions: Action[];
 }
 export interface MissionContext {
+  posture(player:number):Posture;
+  melee(player?:number):boolean;
+  nearest(at:string|Vec3):PlayerState|undefined;
+  boss(id:Boss):{id:number;health:number;role:BossRole}|undefined;
+  person(id:string):NonNullable<import('../shared/types.ts').Snapshot['people']>[number]|undefined;
   tick: number;
   elapsed: number;
   id: string;
@@ -119,5 +142,5 @@ export interface Mission {
   contingent?: Contingent;
   day?: number;
   armedLooters?: boolean;
-  ladders?: { foot: Vec3; height: number }[];
+  ladders?: { id?:string; foot: Vec3; height: number }[];
 }

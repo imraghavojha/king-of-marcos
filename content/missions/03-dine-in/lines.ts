@@ -1,4 +1,9 @@
 export const lines = {
+  sole: { speaker: 'cobbler', line: 'Would you hold this?' },
+  gift: { speaker: 'cobbler', line: 'Keep the awl.' },
+  cold: { speaker: 'aadin', line: 'Somebody’s in there.' },
+  high: { speaker: 'dhruv', line: 'Try the hatch.' },
+  paid: { speaker: 'cobbler', line: 'This way. I owe you.' },
   peace: { speaker: 'quartermaster', line: 'Hands where I can see them.' },
   seat: { speaker: 'quartermaster', line: 'Sit. There’s enough.' },
   count: { speaker: 'quartermaster', line: 'How many mouths at home?' },

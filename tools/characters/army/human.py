@@ -168,3 +168,7 @@ np.savez_compressed(
     joint_names=np.array(list(J)), joints=np.array(list(J.values())),
 )
 json.dump({k: [round(float(x), 4) for x in v] for k, v in J.items()}, open(CACHE / "joints.json", "w"), indent=0)
+
+# The plain body as an uncompressed mesh, used when baking occlusion.
+_f = np.array([f if len(f) == 4 else f + [f[-1]] for f, g in zip(faces, fgroups) if g == "body"])
+np.savez(CACHE / "body.npz", p=ref_w.astype(np.float32), tri=np.concatenate([_f[:, [0, 1, 2]], _f[:, [0, 2, 3]]]).astype(np.uint32))

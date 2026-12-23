@@ -28,10 +28,25 @@ for f,z in enumerate(Z):
             for y in [-39,-31,-23,-15,-7,1,9,17,25,33,41]:
                 if x>16 and y==1:continue
                 p=g.block('Pier',f,x,y,z,.61,.83,H-z,cement,'column','concrete',inside=False)
-                p.box(x,y,z+1,.63,.85,.36,[maroon,blue,gold][f])
+                p.box(x,y,z+1,.63,.85,.63,[maroon,blue,gold][f])
+                p.text(x,y-.435,z+1.14,str(f+1),.32,paper)
+                p.text(x,y+.435,z+1.14,str(f+1),.32,paper,pi)
+                for side in (-1,1):
+                    p.box(x+side*.321,y,z+.1,.045,.87,.82,'paint#d1a44a')
+                    for k in range(3):p.box(x+side*.352,y,z+.21+k*.26,.019,.89,.105,iron)
                 if abs(x)==4.31:p.box(x*2.59,y,H-.54,13.68,.51,.27,cement)
         for x in [-10,9]:
             for y in range(-32,36,9):g.light(f,x,y,H-.4,460,7)
+            p=g.nearest(f,x,0)
+            p.box(x+2,0,H-.65,.09,78,.09,'paint#a34b39')
+            p.box(x+2.3,0,H-.56,.068,78,.068,chrome)
+            for y in range(-38,40,4):
+                p.box(x+2.14,y,H-.68,.51,.054,.035,iron)
+                p.box(x+2.37,y,H-.68,.04,.038,.44,iron)
+            for y in [-27,26]:
+                p.box(x,y,H-.97,4.55,.15,.63,maroon)
+                p.text(x,y-.078,H-.85,'EXIT',.33,paper)
+                p.text(x,y+.078,H-.85,'UP',.33,paper,pi)
         g.slope(f,(0,-17),(0,17),z,H,7.6,worn,False,False,support=next(q for q in g.parts if q.attrs["storey"]==f and q.name.startswith("Pier.") and q.center[:2]==(-4.31,-15)))
         g.spot('Ramp foot',0,-19,z)
         g.spot('Ramp crest',0,19,H)
@@ -91,7 +106,13 @@ for x,y,z,angle in [(27,3,13.08,.21),(23.1,-15.3,13.49,.04),(35.8,-37,13.94,0),(
         p=g.block('Stop post',0,a,b,z,.19,.19,3.03,iron,'column','steelColumn',angle,False)
         p.box(*xy(x,y,angle,0,v),z+2.79,3.94,.14,.16,iron,angle)
         p.box(a,b,z+1.8,.22,.22,.32,maroon,angle)
-    s.box(*xy(x,y,angle,-1.15,0),z+.46,.11,8,1.7,'paint#48606a',angle)
+    for v in (-2,2):
+        g.panes.append([g.parts.index(s),*xy(x,y,angle,-1.15,v),z+.46,3.86,1.78,angle+pi/2,0])
+        for h in [.43,2.21]:s.box(*xy(x,y,angle,-1.15,v),z+h,.17,3.98,.083,iron,angle)
+        s.box(*xy(x,y,angle,-.05,v),z+2.78,1.83,.25,.091,led,angle)
+    s.box(*xy(x,y,angle,-.97,-3.19),z+.93,.084,1.08,1.29,paper,angle)
+    for i in range(5):
+        s.box(*xy(x,y,angle,-.92,-3.19),z+1.05+.2*i,.031,.95,.06,[gold,maroon,blue,maroon,blue][i],angle)
     for v in [-2,2]:
         s.box(*xy(x,y,angle,-.45,v),z+.46,.61,3.2,.104,iron,angle)
         s.box(*xy(x,y,angle,-.72,v),z+.57,.089,3.2,.48,iron,angle)

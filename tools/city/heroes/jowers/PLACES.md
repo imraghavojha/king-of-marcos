@@ -13,7 +13,7 @@ World metres, X east, Y up, Z south. Heights are foot levels except where an obj
 
 ## Model
 
-The compiled model has 148 panels. There are 1 baked probe volumes.
+The compiled model has 148 panels. There is one baked probe volume.
 
 | Mesh | Triangles |
 |---|---:|

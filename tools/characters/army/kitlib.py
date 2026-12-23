@@ -128,6 +128,7 @@ class Chunk:
         self.wear = np.zeros(len(self.v)) if wear is None else np.asarray(wear, float)
         self.two_sided = two_sided
         self.morph = None
+        self.normals = None
 
     def move(self, offset=(0, 0, 0), rot=None, scale=1.0):
         self.v = self.v * scale
@@ -673,6 +674,8 @@ class Part:
                 acc = unit(near @ fn[ts])
                 for (t, k), nn in zip(lst, acc):
                     cn[t, k] = nn
+            if c.normals is not None:
+                cn = np.asarray(c.normals)[tri]
             seen, idx = {}, np.zeros_like(tri)
             for t, q in enumerate(tri):
                 for k in range(3):

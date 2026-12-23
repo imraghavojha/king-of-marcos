@@ -1,5 +1,6 @@
 import {Model,range,turn,pi,sides,offset,bank,kiosk,lockers,racks,C,steel,red,gold,trim,glass,oak,wood,iron,white,black,tan,roof,tile,turf,rubber,light} from './kit.mjs';
-import {northArcade,bleacherDetails} from './finish.mjs';
+import {northArcade,bleacherDetails,eastDeck} from './finish.mjs';
+import {raisedLetters} from './interiors.mjs';
 import {tournament} from './tournament.mjs';
 const m=new Model(new URL('./',import.meta.url));
 const mid=27,yd=.9144,edge=80*yd/3;
@@ -105,14 +106,17 @@ function stands(front,a,n,pitch,side){
     if(j===n-1)continue;
     const x=u+pitch/2;
     if(gate){
-      const [px,,pz]=loc(x,0,13);
-      const g=m.slab('vomitory',px,.18,pz,3.2,26,C,{yaw:a});
+      const [px,,pz]=loc(x,0,9);
+      const g=m.slab('vomitory',px,.18,pz,3.2,18,C,{yaw:a});
       for(const s of sides){
-        g.box(C,1.55*s,2.17,0,.18,4.1,26);
-        g.box(red,1.55*s,1.13,0,.2,.18,26);
+        g.box(C,1.55*s,2.17,0,.18,4.1,18);
+        g.box(red,1.55*s,1.13,0,.2,.18,18);
       }
-      g.box(C,0,4.2,4,3.25,.26,18);
-      for(const d of [-2,4,10]){g.box(light,0,4,d,.23,.08,2);m.lamp(...loc(x,3.6,13+d))}
+      g.box(C,0,4.2,3,3.25,.26,12);
+      // The upper rows span the passage, leaving full headroom at its mouth.
+      bank(m,'bridge seats',loc(x,4.56,9.6),a,2.82,22,.38,.8,steel,piers);
+      for(const s of sides)g.box(red,1.55*s,2.32,-8.93,.28,4.45,.29);
+      for(const d of [-1,3,7]){g.box(light,0,4,d,.23,.08,2);m.lamp(...loc(x,3.6,9+d))}
       m.place('Stand tunnel',...loc(x,0,0));
     }else m.ramp('Bowl aisle',loc(x,0,0),loc(x,top-.18,27.2),2.32,piers);
   }
@@ -136,18 +140,18 @@ for(const s of sides){
     g.box(trim,s*(s===1?3.5:6.9),.44,0,.46,1.74,7);
     if(s===1)g.beam(C,[3,-5,0],[-3.6,-.12,0],.6,.55);
     if(s===1&&j%2===0){
-      g.box(steel,3.6,3.16,0,.07,5.72,.07);
-      g.box([gold,red,'paint#214d75'][j%3],3.6,5.25,.99,.05,1.25,2.05);
+      g.box(steel,3.6,9.7,0,.07,5.76,.07);
+      g.box([gold,red,'paint#214d75'][j%3],3.6,11.8,.99,.05,1.25,2.05);
     }
     if(j<8&&j%3===0)kiosk(m,s*57,z,.21,-s*turn);
     if(j<8&&j%2===0)m.lamp(s*62,5,z,1400,11);
   }
-  for(const z of [-16,26,68]){
+  for(const z of [-15,68]){
     const x=s===1?73:-73, h=s===1?38.1:38.45;
     const p=m.post(x,z,h-1,.54,steel);
     const b=m.wall('bank',x,z,8,h-3.3,h,iron,-s*turn,{build:'metalSheet',support:[p]},.48);
     for(let i=0;i<10;i++)for(let j=0;j<4;j++)b.box(steel,(i-4.5)*.76,(j-1.5)*.75,.31,.62,.61,.19);
-    m.banks.push({position:m.world([x-s*.45,h-1.65,z]),target:m.world([s*6,.2,z]),yaw:m.info.yaw-s*turn,panel:m.panels.indexOf(b)});
+    m.banks.push({position:m.world([x-s*.45,h-1.65,z]),target:m.world([s*5,.2,27+(z-27)*.8]),yaw:m.info.yaw-s*turn,panel:m.panels.indexOf(b)});
     m.far.box(iron,x,h/2,z,.5,h,.5);m.far.box(iron,x,h-1.65,z,.7,3.3,8);
   }
   m.far.box(C,s*59,6,26,30,12,91);m.far.box(trim,s*51,6,-49,40,12,19,-s*pi/4);
@@ -167,9 +171,19 @@ for(const s of sides){
 for(const z of [-8,7,46,65]){
   const g=m.slab('west lip',-67.58,top,z,1.02,4,C,{support:m.panels.filter(p=>p.name.startsWith('concourse')&&p.at[0]<0)});
 }
-const east=m.wall('letter band',74,27,45,11,14,trim,turn,{support:m.panels.filter(g=>g.name.startsWith('pier')&&g.at[0]===74)});
+const east=m.wall('letter band',74,27,45,17.5,20.54,trim,turn,{support:m.panels.filter(g=>g.name.startsWith('pier')&&g.at[0]===74)});
 east.text('TEXAS STARE BOBCADS',red,0,0,.158,40,1.78);
-m.place('North access',0,.17,-77);
+m.place('North access',3,.17,-77);
+m.place('East concourse',59.3,.58,39);
+m.place('West concourse',-62,.3,15);
+m.place('East counter',55,.2,6);
+m.place('West counter',-55,.2,6);
+m.place('Field relay',35,.14,-6);
+m.place('Pickup tunnel line',1.65,.18,95);
+m.place('Horse tunnel line',-1.65,.18,95);
+m.place('Lists south turn',6,.14,77);
+m.place('Lists north turn',6,.14,-20);
+m.place('Terrace lounge',10,6.12,132);
 m.place('South truck gate',48,.17,94);
 // Three ribbons, with a recessed loge, an overhanging press floor and two open stair ends.
 const west=[];
@@ -193,9 +207,11 @@ for(let j=0;j<10;j++){
     }
 
     if(i===0&&j===5)lintel.text('1981 NATIONAL CHAMPIONS 1982',red,0,0,.16,28,.73);
+    if(i===1)w.rail(0,.59,.23,6.85,1,0,steel);
+    if(i===2)for(const s of sides)lintel.box(gold,s*2.4,.28,.161,2.2,.13,.035);
     const room=m.slab('soffit',-74,y+5.32,z,12.9,7,i===2?'ceilingTile#dad6c6':oak,{kind:'roof',inside:true,support:[b,pier],storey:i+1},.08);
     for(const x of [-3,0,3])room.box(light,x,-.06,0,.19,.05,1.65);
-    m.lamp(-73,y+4.5,z,1500,9);
+
     if(i===2){
       for(const x of [-71,-68]){
         const desk=m.wall('press desk',x,z,6,y,y+.82,oak,turn,{build:'woodDoor',inside:true,support:[a]},.82);
@@ -245,15 +261,21 @@ for(const s of sides){
   for(const x of [3.3,29.8])m.wall('tunnel wall',s*x,114,54,-1,5.9,tan,turn);
   for(const z of [87,115,141]){
     for(const [a,b] of [[3.3,8],[11,23],[26,30]]){
-      const w=m.wall('training',s*(a+b)/2,z,b-a,-1,5.9,z===87?tan:'drywall#e3ded4');
+      const w=m.wall('training',s*(a+b)/2,z,b-a,-1,5.9,z===87?null:'drywall#e3ded4');
+    if(z===87){
+      w.box(tan,0,-2.54,0,b-a,1.82,.28);
+      w.box(trim,0,2.78,0,b-a,1.34,.31);
+      w.box(iron,0,-1.61,0,b-a,.12,.38);
+      w.box(iron,0,2.09,0,b-a,.12,.38);
+      w.box(glass,0,.24,0,b-a,3.7,.07);
+    }
       w.box(red,0,-1,-.16,b-a,.22,.07);
       if(z===87)for(let i=1;i<b-a;i+=2){
-        w.box(iron,-(b-a)/2+i,.48,-.19,1.35,3.5,.16);
-        w.box('paint#314550',-(b-a)/2+i,.48,-.29,1.21,3.31,.07);
+        w.box(iron,-(b-a)/2+i,.24,0,.085,3.72,.16);
       }
     }
   }
-  for(const z of [98,110,122,134])for(const x of [3.3,29.8,15.5])m.post(x*s,z,5.9,.5,trim);
+  for(const z of [98,110,122,134])for(const x of [3.3,29.8,14.8])m.post(x*s,z,5.9,.5,trim);
   for(const j of range(9)){
     const z=90+6*j;
     for(const x of [-1,1]){
@@ -262,7 +284,7 @@ for(const s of sides){
       const g=m.slab('terrace',X,6.12,z,13.5,6,tile,{storey:1},.36);
       g.box(white,0,-.46,0,13.5,.23,.21);
       for(const a of [-3.4,3.4])g.box(light,a,-.59,0,2.65,.053,.14);
-      m.lamp(X,4.9,z,1350,9,0xfff0de);
+
       if(j===0)g.rail(0,.18,-2.97,13.5,1.04,0,steel);
       if(j<4&&x===1){
         g.mark(turf,0,.2,0,3,6);
@@ -324,12 +346,24 @@ for(let j=-4;j<=4;j++){
   }
   const a=Math.atan(-.022*x);
   m.slab('barrel roof',x,h,127,31,4.15/Math.cos(a),roof,{kind:'roof',yaw:turn,pitch:-a,storey:2,support:frames.slice(-2)},.55);
-  m.lamp(x,10,119,1300,9);
+  
 }
 m.far.box(tan,0,3,114,60,6,54);m.far.box(roof,0,11,127,36,7,28);
 m.wall('lift tower',-21,121,5,-1,16.6,red,0,{},5);
 const media=m.wall('welcome',0,128,17,6.12,10.4,red,0,{storey:1,build:'drywall'});
-media.text('EAT EM UP',white,0,-1,-.16,10,1.82,pi);
+raisedLetters(media);
+for(const x of [-7,0,7]){
+  m.lamp(x,9.9,124,1550,9);m.lamp(x,9.9,134,1550,9);
+}
+const welcome=m.wall('reception',10,123,5,6.12,7.27,oak,0,{support:frames,build:'woodDoor'},1.15);
+welcome.box(iron,0,.6,0,5.1,.085,1.25);
+welcome.box(black,0,.88,0,.7,.46,.13);
+for(const x of [-11,11]){
+  const couch=m.wall('lounge',x,135,4,6.12,6.62,'carpet#777777',0,{support:frames,build:'woodDoor'},1.15);
+  couch.box('carpet#707070',0,.45,.47,4,.63,.29);
+  couch.box(wood,0,.2,-1.45,2,.1,.92);
+  for(const k of sides)couch.box(iron,k*.78,.03,-1.45,.12,.46,.74);
+}
 for(const z of [119,136]){
   const g=m.slab('slats',0,10.7,z,30,10,oak,{inside:true,support:[media]},.12);
   for(let i=-58;i<=58;i++)g.box(wood,i*.25,-.066,0,.025,.025,10);
@@ -345,7 +379,7 @@ for(const [z,name] of [[-5,'Electrical'],[14,'Restroom'],[32,'Restroom']]){
     for(const k of sides)m.wall(name,x+s*4.5,z+k*3.2,3.6,-.6,4.3,'block#d2cabc',turn);
   }
   m.slab(name,x,4.42,z,9,10,C,{kind:'roof'});
-  m.lamp(x,3.95,z,900,7);
+
   m.place(name,x,.26,z);
   for(const i of range(5)){
     const g=m.wall(name,x-3+i*1.5,z-4,1.38,.36,2.72,name==='Electrical'?iron:trim,0,{inside:true,build:'metalSheet'},.82);
@@ -362,7 +396,7 @@ for(const [z,name] of [[-5,'Electrical'],[14,'Restroom'],[32,'Restroom']]){
   m.volume(name+z,[60,.2,z-5],[70,4.4,z+5]);
 }
 m.place('Breaker',65,.26,-7.9);
-northArcade(m,top);bleacherDetails(m);
+northArcade(m,top);bleacherDetails(m);eastDeck(m,bank,top);
 m.firstSet=m.panels.length;
 if(!process.argv.includes('--clean'))tournament(m);
 await m.save();

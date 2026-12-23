@@ -1,0 +1,93 @@
+import type { SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
+import type { Mission, Action } from '../../sim/mission.ts';
+import type { Pose } from './people.ts';
+import type { models } from './props.ts';
+import type { supplies } from './supplies.ts';
+
+export type Model=keyof typeof models|keyof typeof supplies|'ladder'|'actor'|'light';
+export type Mark=string|Vec3;
+export interface Note {
+  key:string; model:Model; position:Vec3; yaw:number;
+  pitch?:number; roll?:number; size?:number; height?:number;
+  role?:string; pose?:Pose; talk?:boolean; cd?:number; color?:number; radius?:number;
+}
+type Options=Partial<Omit<Note,'key'|'model'|'position'>>;
+export type Score = (frame:Frame)=>void;
+export function shift([x,y,z]:Vec3,dx=0,dy=0,dz=0,yaw=0):Vec3{
+  return [x+dx*Math.cos(yaw)+dz*Math.sin(yaw),y+dy,z+dz*Math.cos(yaw)-dx*Math.sin(yaw)];
+}
+export const clamp=(v:number)=>Math.min(1,Math.max(0,v));
+export const mix=(p:Vec3,q:Vec3,t:number):Vec3=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
+export const face=(a:Vec3,b:Vec3)=>Math.atan2(a[0]-b[0],a[2]-b[2]);
+
+/** Only observed signals are latched. At a join we can also restore the
+ * current start actions, phase and unconditional time triggers with a clock. */
+export class Timeline{
+  readonly cues=new Map<string,number>();
+  private objective='';
+  private since=0;
+  private last=-1;
+  reset(){this.cues.clear();this.objective='';this.last=-1;}
+  read(m:Mission,s:Snapshot,events:SimEvent[]=[]){
+    const tick=s.tick, id=s.objective?.id??'complete';
+    if(tick<this.last||events.some(e=>e.type==='mission'&&e.id===m.id&&e.phase==='restore'))this.reset();
+    const initial=this.last<0;
+    this.last=tick;
+    const add=(actions:Action[]|undefined,time:number)=>{
+      for(const a of actions??[])if('signal'in a&&!this.cues.has(a.signal))this.cues.set(a.signal,time);
+    };
+    const o=m.objectives.find(o=>o.id===id);
+    if(id!==this.objective){
+      this.objective=id;
+      this.since=tick-Math.round((o?.seconds??0)*(s.objective?.progress??0)*30);
+      if(o===m.objectives[0])this.since=0;
+      add(o?.start,this.since);
+      if(initial && o===m.objectives[0])add(m.setup,0);
+    }
+    const elapsed=Math.max(0,(tick-this.since)/30);
+    for(const t of o?.triggers??[]){
+      if(t.after===undefined||t.after>elapsed||Object.keys(t).some(k=>k!=='actions'&&k!=='after'))continue;
+      add(t.actions,this.since+Math.round(t.after*30));
+    }
+    add(o?.phases?.find(p=>p.id===s.bossPhase)?.enter,tick);
+    for(const e of events)if(e.type==='mission'&&e.id===m.id&&e.phase!=='restore')this.cues.set(e.phase,tick);
+    return new Frame(m,s,this.cues,id,elapsed);
+  }
+}
+export class Frame {
+  notes:Note[]=[];
+  m:Mission;s:Snapshot;id:string;elapsed:number;t:number;step:number;
+  cues:ReadonlyMap<string,number>;
+  constructor(m:Mission,s:Snapshot,cues:ReadonlyMap<string,number>,id:string,elapsed:number){
+    this.m=m;this.s=s;this.cues=cues;this.id=id;this.elapsed=elapsed;this.t=s.tick/30;
+    this.step=id==='complete'?m.objectives.length:m.objectives.findIndex(x=>x.id===id);
+  }
+  is(...ids:string[]){return ids.includes(this.id);}
+  from(id:string){const k=this.m.objectives.findIndex(o=>o.id===id);return k>=0&&this.step>=k;}
+  has(cue:string){return this.cues.has(cue);}
+  age(cue:string){const tick=this.cues.get(cue);return tick===undefined?-1:(this.s.tick-tick)/30;}
+  recent(cue:string,seconds:number){const a=this.age(cue);return a>=0&&a<seconds;}
+  active(id:string){return !!this.s.props?.find(p=>p.id===id)?.active;}
+  at(mark:Mark,x=0,y=0,z=0,yaw=0){
+    const point=typeof mark==='string'?this.s.props?.find(p=>p.id===mark)?.position??this.m.areas[mark]?.center:mark;
+    return point?shift(point,x,y,z,yaw):[NaN,NaN,NaN] as Vec3;
+  }
+  put(key:string,model:Model,mark:Mark,opts:Options={}){
+    const position=this.at(mark);
+    if(Number.isFinite(position[0]))this.notes.push({key,model,position,yaw:0,...opts});
+  }
+  actor(key:string,role:string,mark:Mark,pose:Pose='wait',yaw=0,opts:Options={}){
+    this.put(key,'actor',mark,{role,pose,yaw,...opts});
+  }
+  route(key:string,role:string,a:Mark,b:Mark,progress:number,pose:Pose='walk',up=0){
+    const p=this.at(a),q=this.at(b),f=clamp(progress);
+    this.actor(key,role,shift(mix(p,q,f),0,up),f===0||f===1?'wait':pose,face(p,q));
+  }
+  light(key:string,mark:Mark,cd=100,radius=5,color=0xffba72){
+    if(!this.s.lightsOut && cd>0)this.put(key,'light',mark,{cd,radius,color});
+  }
+  lamp(key:string,mark:Mark,on=true,cd=32){
+    this.put(key,'lamp',mark);const flame=this.at(mark,0,.18);
+    if(on&&!this.s.lightsOut){this.put(key+'wick','flame',flame);this.light(key+'fire',flame,cd,5);}
+  }
+}

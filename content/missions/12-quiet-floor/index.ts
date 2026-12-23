@@ -1,5 +1,6 @@
 import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
 import { host } from '../06-home-court/host.ts';
+import { salvage } from './rescue.ts';
 import { areas, start } from './places.ts';
 import { lines } from './lines.ts';
 import { footsteps, listen } from './acoustics.ts';
@@ -17,9 +18,12 @@ function quiet(id: string, area: keyof typeof areas, start: Action[] = []): Obje
 export default {
   id: '12-quiet-floor', day: 11, start, yaw: 1.55, areas, contingent: 'lantern',
   weapons: ['crossbow', 'knife', 'autoShotgun', 'pistol'],
-  setup: [{ weather: 'clear', hour: 22.4 }, monk('gate'), monk('coffee'),
+  setup: [{ setProp:'cart',active:false }, { weather: 'clear', hour: 22.4 }, monk('gate'), monk('coffee'),
+    { spawn: { unit: 'lantern', at: 'lab', group: 'copyists', pose: 'work', passive: true, fixed: true } },
     { reward: 'ammo', at: 'gallery' }, { reward: 'heal', at: 'commons' }],
   props: [
+    {id:'cart',at:'railNorth',via:'use',repeat:true,actions:[]},
+    {id:'wax',at:'lab',via:'use',actions:[{signal:'cart/waxed'}]},
     { id: 'wick/desk', at: 'candles', via: 'use', radius: 3, actions: [{ signal: 'alkek/dark-north' }] },
     { id: 'wick/lab', at: 'lab', via: 'use', radius: 3, actions: [{ signal: 'alkek/dark-south' }] },
     { id: 'silence', at: 'rope', via: 'shot', radius: .85, actions: [{ signal: 'alkek/clapper' }] },
@@ -43,24 +47,26 @@ export default {
     { ...quiet('Take the southeast stair', 'southStair'), checkpoint: true },
     quiet('Cross the study', 'tutoring', [monk('data'), monk('southDoor')]),
     { ...quiet('Slip past the bell', 'northStair'),
-      next: 'Find the quiet floor', finish: [{ signal: 'alkek/hands-still' }] },
+      next: 'Get the monks out', finish: [{ signal: 'alkek/hands-still' }] },
     // A noisy party can shoot the clapper from the stair, pull the rope out
     // by hand, or let the call finish and fight through the returning column.
     { id: 'Cut the bell rope', kind: 'interact', area: 'bell', timeout: 46, failTo: 'Get past the column',
-      next: 'Find the quiet floor',
-      start: [{ alert: true }, { signal: 'alkek/bell' }, lines.bell, monk('data', false),
+      next: 'Get the monks out',
+      update(c){host(c).s.counters.alarm=1;},
+      start: [{ alert: true }, { group: 'copyists', pose: 'join' }, { signal: 'alkek/bell' }, lines.bell, monk('data', false),
         { spawn: { unit: 'levy', at: 'west', count: 4, contingent: 'pilgrims' } },
-        { reward: 'autoShotgun', at: 'stair' }],
+        { reward: 'autoShotgun', at: 'stair' },
+        {spawn:{unit:'crossbowman',at:'gallery',fixed:true}},
+        {spawn:{unit:'climber',at:'wing',count:2}},{spawn:{unit:'spearman',at:'mats',count:2}}],
       triggers: [
-        { used: 'silence', actions: [{ goto: 'Find the quiet floor' }] },
+        { used: 'silence', actions: [{ goto: 'Get the monks out' }] },
         { after: 14, actions: [{ signal: 'alkek/bell' }, { spawn: { unit: 'hookman', at: 'southDoor', fixed: true } }] },
         { after: 31, actions: [{ signal: 'alkek/bell' }, { spawn: { unit: 'penitent', at: 'stair', count: 2 } }] },
       ], finish: [{ signal: 'alkek/clapper' }] },
     { id: 'Get past the column', kind: 'reach', area: 'northStair',
       start: [{ spawn: { unit: 'censer', at: 'data', fixed: true } },
         { spawn: { unit: 'manAtArms', at: 'tutoring', count: 3 } }, { reward: 'ammo', at: 'bell' }] },
-    { id: 'Find the quiet floor', kind: 'reach', area: 'archive',
-      start: [{ signal: 'alkek/door-shuts' }, { setProp: 'silence', active: false }, { alert: false }] },
+    ...salvage,
     { id: 'Follow the scratching', kind: 'boss', checkpoint: true, update: listen,
       start: [lines.pen, monk('end'), monk('north'), { reward: 'heal', at: 'archive' }],
       phases: [

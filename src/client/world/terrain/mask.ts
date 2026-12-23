@@ -6,7 +6,7 @@ const key=(x:number,z:number)=>x+z*65536;
 // R paved coverage, G material within the surface family, B wear or paint.
 // Canvas data is linear. Do not convert these bytes to sRGB.
 const grass=[0,5,1,2,3,0,2,4,0,0,0,0,0,0,0,0];
-const palette=Uint32Array.from(grass,i=>0xff000000|(i*42<<8));
+const palette=Uint32Array.from(grass,i=>0xff000000|(i*42<<8)|(i?64:0));
 const tint:Record<number,string>={
   8:'#ff0000',9:'#ff2a00',10:'#ff5400',11:'#ff7e00',14:'#ffd200',15:'#ffa800'
 };
@@ -86,18 +86,30 @@ export class Mask {
     c.restore();
   }
   page(x:number,z:number,scale:number){
-    const tile=this.tile,k=key(x/tile,z/tile),width=tile+2,n=width*4;
+    const tile=this.tile,k=key(x/tile,z/tile),width=tile+2,n=width/2+2;
     const base=document.createElement('canvas');
     base.width=base.height=n;
     const pen=base.getContext('2d')!;
     const im=pen.createImageData(n,n),px=new Uint32Array(im.data.buffer);
-    for(let j=0;j<n;j++)this.h.paintRow(x-1,z-1+j*.25,px.subarray(j*n,(j+1)*n),palette);
+    // Interpolate a premultiplied soft-cover weight from the survey
+    // grid. The vector pavement layer below remains centimetre-accurate.
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const u=x-2+2*i,v=z-2+2*j;
+      px[j*n+i]=palette[this.h.materialAt(u,v)];
+    }
     pen.putImageData(im,0,0);
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=width*scale;
     const c=canvas.getContext('2d',{alpha:false})!;
-    c.drawImage(base,-scale/8,-scale/8,width*scale,width*scale);
+    c.drawImage(base,-2*scale,-2*scale,n*2*scale,n*2*scale);
     c.setTransform(scale,0,0,scale,(1-x)*scale,(1-z)*scale);
+    // The outer half of this feathered path follows mapped walking routes.
+    // Paving is drawn last, preserving the hard edge and the road paint.
+    for(const shape of this.shapes.get(k)??[]){
+      if(shape.style!==tint[9]&&shape.style!==tint[10])continue;
+      c.strokeStyle='#000011';c.lineWidth=1.38;c.stroke(shape.path);
+      c.strokeStyle='#000026';c.lineWidth=.72;c.stroke(shape.path);
+    }
     for(const shape of this.shapes.get(k)??[]){
       c.fillStyle=shape.style;c.fill(shape.path,'evenodd');
     }

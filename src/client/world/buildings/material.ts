@@ -1,11 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../shared/types.ts';
 import type { AssetStore } from '../../core/context.ts';
-import { environment, nits, surface, surfaceNoise } from '../../render/api.ts';
+import { nits, surface, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { LAYERS, UV_SCALE } from './mesh.ts';
 
-const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3 } = tsl;
+const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
 
 /** Must match MEAN in tools/city/buildings/textures.py. */
 const MEAN = 0.35;
@@ -27,7 +27,7 @@ export class States {
 async function loadArrays(assets: AssetStore, tier: TierName, renderer: THREE.WebGPURenderer): Promise<[THREE.Texture, THREE.Texture]> {
   const size = tier === 'low' ? 512 : 1024, bc = renderer.hasFeature('texture-compression-bc'), depth = LAYERS.length;
   const one = async (key: 'a' | 'b') => {
-    const bytes = new Uint8Array(await assets.buffer(`${ROOT}/${key}${bc ? `${size}.bc7` : '512.rgba'}`));
+    const bytes = new Uint8Array(await assets.buffer(`${ROOT}/${!bc ? `raw/${key}.rgba` : `${size === 512 ? 'low' : 'medium/high'}/${key}.bc7`}`));
     let map: THREE.Texture;
     if (bc) {
       const mips: { data: Uint8Array; width: number; height: number }[] = [];
@@ -128,6 +128,15 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
   };
 
   const makeSolid = (fading: boolean, loose = false) => {
+    if (loose) {
+      // Pieces carry colour, layer and true size per instance. The texture is laid on along the flattest axis.
+      const look = attribute('look', 'vec4'), at = positionGeometry.mul(attribute('size', 'vec3')), n = normalGeometry.abs();
+      const plane = select(n.x.greaterThan(max(n.y, n.z)), at.zy, select(n.y.greaterThan(n.z), at.xz, at.xy)).add(64).add(look.x.mul(9));
+      return paint(false, true, { tint: varying(look.rgb), layer: flat(look.a), info: vec4(0.95, 0.35, 0, 0), metre: varying(plane), coord: varying(plane.div(metres.element(int(look.a)))), metal: flat(metals.element(int(look.a))), state: vec4(1, 1, 0, 0) });
+    }
+    return paint(fading, false, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState });
+  };
+  const paint = (fading: boolean, loose: boolean, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState }: Record<string, Node>) => {
     const m = new THREE.MeshStandardNodeMaterial(), depth = int(vLayer.add(0.5));
     const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth);
     m.colorNode = Fn(() => {
@@ -159,7 +168,7 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     const seed = fract(pick.mul(255 * 0.618034).add(slotSeed())), other = fract(seed.mul(17.37)), third = fract(seed.mul(41.71));
     const lit = flat(step(seed, state.b.mul(0.8)));
     // A box room behind every pane: follow the view ray to the wall it meets.
-    const room = Fn(() => {
+    const room = () => {
       const n = normalWorldGeometry.normalize().toConst(), right = vec3(0, 1, 0).cross(n).normalize().toConst(), view = positionWorld.sub(cameraPosition).normalize().toConst();
       const d = vec3(view.dot(right), view.y, view.dot(n).negate().max(0.02)).toConst(), o = vec3(vMetre.x.sub(64), vMetre.y.sub(64), 0).toConst();
       const low = vec3(-2.3, -0.95, 0).toConst(), high = vec3(2.3, 1.85, 4.2).toConst(), far = select(d.greaterThan(0), high, low).sub(o).div(select(d.abs().lessThan(1e-4), vec3(1e-4), d)).toConst();
@@ -171,14 +180,14 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
       color.assign(mix(color, mix(vec3(0.12, 0.09, 0.07), vec3(0.25, 0.23, 0.26), third), back.mul(step(w, 0.45)).mul(step(hit.y, mix(-0.3, 1.1, third)))));
       const fall = hit.z.mul(0.22).add(0.35).toConst(), glow = vec2(hit.x, hit.y.sub(1.85)).length().add(hit.z.sub(2).abs().mul(0.5)).mul(0.55).add(0.6).reciprocal().toConst();
       return { color, day: color.div(fall.mul(fall).mul(3).add(1)), night: color.mul(glow) };
-    });
-    const picture = Fn(() => {
+    };
+    const picture = () => {
       const r = room(), slat = fract(vMetre.y.mul(26)).toConst(), flatView = smoothstep(18, 45, positionWorld.sub(cameraPosition).length()).toConst();
       const kind = third.toConst(), drop = select(kind.lessThan(0.34), 9, select(kind.lessThan(0.62), mix(0.3, 1.1, other), -9)).toConst();
       const top = fract(other.mul(7.3)).toConst(), blind = step(vMetre.y.sub(64), 9).mul(step(float(1.45).sub(drop), vMetre.y.sub(64))).toConst();
       const louvre = mix(smoothstep(0.08, 0.3, slat).mul(0.55).add(0.4), 0.78, flatView);
       return { shade: vec3(0.6, 0.57, 0.5).mul(top.mul(0.3).add(0.75)).mul(louvre), blind, r };
-    });
+    };
     m.colorNode = Fn(() => {
       if (fading) dissolve();
       const p = picture(), plain = mix(p.r.day.mul(0.32), p.shade, p.blind), dust = surfaceNoise(positionWorld.xy.add(positionWorld.z).mul(0.7)).r.mul(0.03);
@@ -197,6 +206,5 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     return surface(m, { porosity: 0, snow: 0, puddles: 0 });
   };
   const slotSeed = () => fract(slot.x.mul(0.7548777));
-  void normalGeometry; void environment;
   return { states, signs, night: night as { value: number }, solid: makeSolid(false), solidFading: makeSolid(true), glass: makeGlass(false), glassFading: makeGlass(true), loose: makeSolid(false, true) };
 }

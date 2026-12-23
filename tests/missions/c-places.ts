@@ -11,6 +11,13 @@ const bytes = (path: string) => {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 const ground = loadHeight(bytes(GROUND_PATH)), index = JSON.parse(file(INDEX_PATH).toString());
+// Compare with a future terrain pack that excavates the interiors.
+if (process.argv.includes('--graded')) {
+  const path = '../../tools/city/heroes/alkek/grade.mjs';
+  const { excavate } = await import(path);
+  for (const slug of ['alkek','lbj-center','lbj-garage'])
+    excavate(ground, JSON.parse(readFileSync('tools/city/heroes/'+slug+'/hero.json','utf8')));
+}
 for (const id of CAMPAIGN.slice(10)) {
   const m = await loadMission(id);
   const places = { start: { center: m.start, radius: 1 }, ...m.areas };
@@ -18,6 +25,7 @@ for (const id of CAMPAIGN.slice(10)) {
   const world = new World([...tiles].flatMap(t => loadCityTile(bytes(tilePath(t))).buildings), ground);
   console.log(id, 'blocked / missing floors');
   for (const [key, {center:[x,y,z],radius}] of Object.entries(places)) {
+    if (key === 'rope') continue; // elevated shot prop
     const floor = world.groundHeight(x,z,y+.65);
     const blocked = world.blocked(x,floor,z,.33,1.74);
     if (Math.abs(floor-y)<.85 && !blocked) continue;

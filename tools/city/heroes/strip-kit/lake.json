@@ -1,0 +1,11 @@
+[
+ {"out":"OUT/approach.png","wait":3900},
+ {"eval":"walk()","out":"OUT/walk.png","wait":3200},
+ {"eval":"eye(877,-36.65,-511,877,-37,-528)","out":"OUT/landing.png","wait":1550},
+ {"eval":"eye(826,-37.35,-503,850,-31.5,-544,44)","out":"OUT/hotel.png","wait":2000},
+ {"eval":"eye(850,-32.6,-541,847,-32,-545)","out":"OUT/gallery.png","wait":1650},
+ {"eval":"eye(637,-37.15,-366.5,636,-41.7,-367)","out":"OUT/glass.png","wait":2100},
+ {"eval":"eye(635,-40.66,-366.8,635,-42,-367.8)","out":"OUT/bed.png","wait":1000},
+ {"eval":"eye(660,-36.8,-393,636,-14,-367)","out":"OUT/sky.png","wait":1200},
+ {"eval":"eye(572,-36.56,-142,568,-37.7,-142)","out":"OUT/mooring.png","wait":1500}
+]

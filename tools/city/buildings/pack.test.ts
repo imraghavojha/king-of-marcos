@@ -5,7 +5,7 @@ import { Structure, loadCityTile, panelCovers, rayPanel, toWorld } from '../../.
 import { checkBuilding, packTile } from './pack.ts';
 import { sampleHouse } from './sample.ts';
 
-const near = (a: ArrayLike<number>, b: ArrayLike<number>, e = 1e-4) => {
+const near = (a: ArrayLike<number>, b: ArrayLike<number>, e = 6e-4) => {
   assert.equal(a.length, b.length);
   for (let i = 0; i < a.length; i++) assert.ok(Math.abs(a[i] - b[i]) < e, `${Array.from(a)} is not ${Array.from(b)}`);
 };

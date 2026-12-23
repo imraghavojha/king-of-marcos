@@ -70,10 +70,12 @@ export class Land {
     }
     const mask=materialColor.rgb;
     const hard=mask.r.greaterThan(.5);
-    const paint=mask.b.smoothstep(.36,.69);
+    const paint=mask.b.smoothstep(.36,.69).mul(hard.select(1,0));
     const yellow=mask.g.mul(paint).smoothstep(.008,.021);
-    const code=mask.g.mul(255/42).round();
-    const terrainId=code.min(4);
+    const coverage=mask.r.mul(255/64).clamp();
+    const code=mask.g.mul(255/42).div(hard.select(1,coverage.max(.05))).round();
+    const soft=hard.select(0,1);
+    const terrainId=code.equal(5).select(0,code.min(4));
     const hardId=mix(code.min(5).add(5),float(11),code.greaterThan(4.5).select(1,0));
     const wetBed=hardId.equal(11).and(hard).select(1,0);
     const baseId=hard.select(paint.greaterThan(.1).select(5,hardId),terrainId);
@@ -86,16 +88,26 @@ export class Land {
     const band=rotated.x.div(7.2).fract().sub(.5).abs().smoothstep(.455,.46);
     const inlay=brick.mul(band);
     const layer=mix(baseId,float(9),brick.mul(float(1).sub(band)).round());
-    const seam=mask.r.sub(.5).abs();
-    const tex=sampleGround(this.detail,rotated,layer,inlay.add(walk).clamp(),seam.lessThan(.43));
+    const seam=hard.select(mask.r.sub(.5).abs(),float(.5));
+    const tex=sampleGround(this.detail,rotated,layer,inlay.add(walk).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))));
     const soil=float(1).sub(seam.smoothstep(.08,.43));
     const ground=tex.ground;
+    const meadow=soft.mul(terrainId.equal(0).select(1,0));
+    const tuft=wear.a.mul(.76).add(stain.a.mul(.49)).sub(.58);
+    const rows=rotated.y.mul(1.86).add(stain.a.mul(.62)).sin();
+    const clipped=rows.mul(.091).mul(stain.r.smoothstep(.17,.62));
+    const footfall=mask.b.mul(6).clamp().mul(meadow);
+    const patches=meadow.mul(tuft.mul(.75).add(clipped).sub(footfall.mul(.28)));
+    const duff=soft.mul(terrainId.equal(1).select(1,0));
+    const litter=wear.b.add(stain.a.mul(.52)).smoothstep(1.01,1.13).mul(meadow.add(duff).clamp());
+    const sunken=meadow.mul(footfall.add(float(1).sub(stain.a.smoothstep(.13,.33))).clamp());
     const overhang=ground.c.a.sub(tex.c.a).mul(.24).add(wear.b.sub(.5).mul(.21));
     const turf=float(1).sub(mask.r.sub(overhang).smoothstep(.3,.64));
-    const fringe=soil.mul(turf);
+    const blended=coverage.add(overhang).smoothstep(.06,.88);
+    const fringe=soil.mul(turf).max(soft.mul(blended.oneMinus()).mul(terrainId.greaterThan(.5).select(1,0)));
     const relief=mix(tex.n,ground.n,fringe);
     const albedo=mix(tex.c.rgb,ground.c.rgb,fringe);
-    const rye=hard.select(0,code.equal(5).select(1,0));
+    const rye=hard.select(0,code.equal(5).select(blended,0));
     const palette=mix(vec3(1),vec3(.4,1.13,.47),rye)
       .mul(mix(vec3(1),vec3(1.12,.81,.665),brick.mul(float(1).sub(band))));
     const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
@@ -107,8 +119,10 @@ export class Land {
       .mul(walk.add(brick).clamp()).mul(float(1).sub(dist.smoothstep(6,25)));
     const gum=walk.add(brick).mul(hard.select(1,0)).mul(float(1).sub(mask.r.smoothstep(.66,.904)));
     const shoulder=gum.mul(.28).add(soil.mul(.45)).add(joint.mul(.65)).add(tar.mul(.39)).clamp(0,.7);
-    const road=albedo.mul(palette).mul(grit).mul(mottling).mul(float(1).sub(shoulder))
-      .mul(float(1).sub(wheel.mul(.17))).mul(mix(vec3(1),vec3(.57,1.08,.88),wetBed));
+    const mottled=albedo.mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
+    const worn=mix(mottled,vec3(.28,.19,.108),sunken.mul(.57));
+    const road=mix(worn,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
+      .mul(float(1).sub(wheel.mul(.17))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
     const abrasion=wear.b.mul(.47).add(stain.a.mul(.42)).add(tex.c.a.mul(.28)).sub(wheel.mul(.08));
     const enamel=paint.mul(abrasion.smoothstep(.35,.55));
     const paintTone=mix(vec3(.72,.69,.596),vec3(.86,.51,.045),yellow).mul(wear.a.mul(.35).add(.79));
@@ -118,7 +132,8 @@ export class Land {
     mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
     mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
     const height=tex.c.a.add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
-    const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095);
+    const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095)
+      .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
     mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel),float(1).sub(fade).mul(1.23));
     return finish(mat,height,.81,1);
   }
@@ -126,11 +141,20 @@ export class Land {
   private build(x:number,z:number,size:number) {
     const g=new T.BufferGeometry(), a=[],index=[],morph=[],uvs=[],basin=[],distant=[];
     const tile=this.tile,N=tile/2,s=size/N,h=this.h;
+    // Sub-kerb amplitude. Only lift points surrounded by turf. Sample
+    // the same relief for the coarse diagonal to avoid LOD cracks.
+    const turfHeight=(u:number,v:number)=>{
+      const y=h.terrainHeight(u,v);
+      const {width:w,x,z}=h.fine,idx=(u-x)/2+((v-z)/2)*w,c=h.cover;
+      if(idx<w||idx>=c.length-w||u<x+2||u>x+2*w-4||c[idx]>1||
+        c[idx-1]>1||c[idx+1]>1||c[idx-w]>1||c[idx+w]>1)return y;
+      return y+.02*(1+Math.sin(u*.73+v*.22)*Math.cos(v*1.51));
+    };
     for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
       const u=x+i*s,v=z+j*s;
-      const y=h.terrainHeight(u,v);
+      const y=turfHeight(u,v);
       const dx=(i&1)*s,dz=(j&1)*s;
-      const coarse=(h.terrainHeight(u-dx,v+dz)+h.terrainHeight(u+dx,v-dz))*.5;
+      const coarse=dx||dz?(turfHeight(u-dx,v+dz)+turfHeight(u+dx,v-dz))*.5:y;
       const g0=h.fine;
       const ax=Math.min(g0.width-1,Math.max(0,Math.round((u-g0.x)*.5)));
       const az=Math.min(g0.height-1,Math.max(0,Math.round((v-g0.z)*.5)));

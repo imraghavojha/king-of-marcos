@@ -10,7 +10,23 @@ const death = ANIMS.indexOf('death');
 
 // Uses the same input frames in the worker and the Node trials. No health,
 // ammunition, pose, RNG or simulation clock writes.
-export function pilot(m: Mission, skill: number, seed: number) {
+export function pilot(m: Mission, skill: number, seed: number, world?: import('../../src/sim/world.ts').World) {
+  const progressByPlayer = [0,0,0,0];
+  const routes: Record<string, string[]> = {
+    'Tie off':['dock','ledge'], 'Make for the bank':['dock','ledge'],
+    'Reach the electrical room':['relay'],
+    'Fight up the stand':['turf','approach'],
+    'Take the firing box':['aisle','top'],
+    'Run the firing wire':['top','aisle'],
+    'Reach the fireworks':['turf'],
+    'Walk with the escort': ['queue'], 'Pass under the neon': ['escort'],
+    'Walk in': ['turn','throat'], 'Cross the dining room': [],
+    'Get past the guards': ['turn','throat'], 'Free the cook': ['prep','aisle','hinge'],
+    'Climb out through prep': ['hinge','aisle','hatchTurn'],
+    'Cover the loading door': ['roofTurn'],
+    'Take the side door': ['turn','eastTurn'],
+    'Return to the booth': [], 'Pack the food': ['prep'],
+  };
   const number = Number(m.id.slice(0, 2));
   const risk = seed % 2 === 0;
   const delay = [9, 5, 2][skill];
@@ -26,7 +42,7 @@ export function pilot(m: Mission, skill: number, seed: number) {
     if (player.ammo || player.reserve) dry[i].delete(player.weapon);
     else dry[i].add(player.weapon);
     const obj = m.objectives.find(o => o.id === id);
-    if (last !== id || s.tick < since) { since = s.tick; last = id; }
+    if (last !== id || s.tick < since) { since = s.tick; last = id; progressByPlayer.fill(0); }
     const age = s.tick - since;
     const pulse = (s.tick + i) % 5 === 0 ? B.use : 0;
     const f = { seq: s.tick + 1, moveX: 0, moveY: 0, yaw: player.yaw, pitch: 0, buttons: 0, weaponSlot: 0 };
@@ -34,7 +50,7 @@ export function pilot(m: Mission, skill: number, seed: number) {
     const boat = number === 5;
     const car = s.vehicles[0];
     const boarding = ['Take the pickup', 'Bring out the truck', 'Cast off'].includes(id);
-    const driving = obj.kind === 'chase' || id === 'Break the toll line' || id === 'Look through the glass';
+    const driving = (boat && !!obj.vehicle && !boarding) || obj.kind === 'chase' || id === 'Break the toll line' || id === 'Look through the glass';
     let target = s.objective?.target ?? pos;
     if (boarding || (driving && player.vehicle === null && car?.health)) target = car.position;
     if (player.vehicle !== null) {
@@ -51,9 +67,13 @@ export function pilot(m: Mission, skill: number, seed: number) {
         f.pitch = -0.94;
         return f;
       }
-      if (id === 'Turn for the second pass') {
+      if (id === 'Turn for the second pass' || id === 'Break the final lance') {
         f.moveY = -1;
         return f;
+      }
+      if (boat && obj.kind==='script' && obj.area && distance(car.position,target) < m.areas[obj.area].radius * .7) {
+        f.buttons=B.crouch;
+        f.pitch = -.68; return f;
       }
       const cruise = boat ? (risk ? 10 : 3.2) : number === 4 ? 15 : 23;
       const limit = Math.abs(error) > 0.45 ? 4 : Math.min(cruise, distance(car.position, target) * 0.8 + 2);
@@ -71,19 +91,38 @@ export function pilot(m: Mission, skill: number, seed: number) {
     if (id === 'Lure him over fireworks') target = at('plunger');
     if (id === 'Flank the shields') target = at('flag');
     if (id === 'Lure him over fireworks' && age < 14) { target = at('bench'); f.buttons |= pulse; }
-    if (number === 4 && (id === 'Slip through the concourse' || id === 'Outrun the hounds') && distance(pos,at('breaker')) > 6.4)
-      target = at('switchAisle');
-    if (number === 4 && id === 'Light the field' && distance(pos,at('bank')) > 6) target = at('tunnel');
+    if ((number === 4 || number === 5) && routes[id]) {
+      const path=routes[id];
+      if(progressByPlayer[i] < path.length && distance(pos,at(path[progressByPlayer[i]])) < .48) progressByPlayer[i]++;
+      if(progressByPlayer[i] < path.length) target = at(path[progressByPlayer[i]]);
+    }
+    if (number === 4 && id === 'Light the field' && distance(pos,at('bank')) > 19) target = at('tunnel');
     if (id === 'Light the field' && distance(pos, at('breaker')) < 1.8) target = at('relay');
-    if (number === 5 && boarding && distance(pos,at('boat')) > 29) target = at('booth');
+    if (boat && (id === 'Tie off' || id === 'Make for the bank') && pos[0]<574 && age%22 === 0) f.buttons |= B.jump;
+    if (number === 5 && boarding && distance(pos,at('boat')) > 29) target = at('passage');
+    if (number === 3) {
+      if (id === 'Stay for supper') target = at('booth');
+      if (id === 'Get on the roof' && pos[1] < at('roof')[1] - .25) {
+        f.moveY = 1; f.yaw = bearing(pos,at('hatch')); return f;
+      }
+      let path = routes[id] ?? [];
+      if (id === 'Return to the booth') path = risk ? ['turn','throat'] : ['center'];
+      if (id === 'Bury him under supplies') path = s.bossPhase === 'cases' ? ['center'] : ['center','center','pass','prep'];
+      const k = progressByPlayer[i];
+      if (k < path.length && distance(pos,at(path[k])) < .36) progressByPlayer[i]++;
+      if (progressByPlayer[i] < path.length) target = at(path[progressByPlayer[i]]);
+      if (id === 'Drop into the lane' && pos[1] > -30 && age % 23 === 2) f.buttons |= B.jump;
+      if (['Walk with the escort','Free the cook'].includes(id) && !risk && distance(pos,at(id === 'Free the cook' ? 'ice' : 'cobbler')) < 1.6) f.buttons |= pulse;
+    }
     const d = distance(pos, target);
-    const truce = id === 'Walk in' || id === 'Stay for supper';
+    const truce = ['Follow the soup cart','Walk with the escort','Pass under the neon','Walk in','Stay for supper'].includes(id);
     const quiet = truce || id === 'Slip through the concourse' || (boat && !risk) || (number === 4 && !risk && ['Restore power', 'Light the field', 'Bring out the truck'].includes(id));
     if (risk && ((id === 'Stay for supper' && age > 180) || id === 'Slip through the concourse'))
       f.buttons = B.aim | (number === 4 ? B.fire : 0);
-    const progress = d > (id === 'Take the stairs' || id === 'Help next door' ? 0.2 : 0.8) ? 1 : 0;
+    const progress = d > (number >= 3 || id === 'Take the stairs' || id === 'Help next door' ? 0.2 : 0.8) ? 1 : 0;
     f.yaw = bearing(pos, target);
     f.moveY = progress;
+    if (d < 1.65 && ['Take the firing box','Get him clear','Free the axles'].includes(id)) f.buttons |= pulse;
     if (d < 1.65 && (boarding || driving || obj.kind === 'interact' || obj.kind === 'boss' ||
       id === 'Stay for supper' || id === 'Help next door' || id === 'Reach the fireworks')) f.buttons |= pulse;
 
@@ -92,13 +131,14 @@ export function pilot(m: Mission, skill: number, seed: number) {
     const v = s.soldiers;
     let best = Infinity, foe = -1;
     for (let j = 0; j < v.count && !quiet; j++) {
-      if (v.anim[j] === death || UNITS[v.unit[j]] === 'boss') continue;
+      if (v.pose?.[j] || v.anim[j] === death || UNITS[v.unit[j]] === 'boss') continue;
       const dist = Math.hypot(pos[0] - v.x[j], pos[2] - v.z[j]);
-      if (number === 1 && pos[1] - v.y[j] > 2) continue;
-      if (number === 4 && ['levy','bearer'].includes(UNITS[v.unit[j]]) && dist > 6) continue;
-      if (dist < best && dist < [20, 27, 38][skill]) { best = dist; foe = j; }
+      if (number === 1 && pos[1] - v.y[j] > 2 || number === 3 && Math.abs(pos[1] - v.y[j]) > 2) continue;
+      if (number === 4 && Math.abs(pos[1] - v.y[j]) > 6) continue;
+      if (dist < best && dist < [20, 27, 38][skill] &&
+          !world?.covered(pos[0],pos[1]+1.42,pos[2],v.x[j],v.y[j]+(UNITS[v.unit[j]]==='dog'?.47:1.12),v.z[j])) { best = dist; foe = j; }
     }
-    if (foe >= 0 && !boarding && !(number === 4 && best > 5 && !risk)) {
+    if (foe >= 0 && !boarding && !(number === 4 && best > 5 && !risk && id === 'Bring out the truck')) {
       const j = foe;
       if (s.tick % delay === 0 || angles[i] === undefined) {
         angles[i] = Math.atan2(pos[0] - v.x[j], pos[2] - v.z[j]) +
@@ -106,7 +146,7 @@ export function pilot(m: Mission, skill: number, seed: number) {
       }
       const heading = f.yaw;
       f.yaw = angles[i];
-      f.pitch = Math.atan2(v.y[j] - pos[1] - 0.35, best);
+      f.pitch = Math.atan2(v.y[j] - pos[1] - (UNITS[v.unit[j]]==='dog'?1.08:.35), best);
       const armor = v.shield?.[j] || v.engine?.[j];
       const choices = armor || best > 23 ? [2, 0, 1] : best < 8 ? [1, 0, 2] : [0, 2, 1];
       f.weaponSlot = choices.find(slot => !dry[i].has(['pistol','pumpShotgun','huntingRifle'][slot])) ?? 3;

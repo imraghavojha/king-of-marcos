@@ -8,7 +8,7 @@ import {packTile} from '../../buildings/pack.ts';
 import {excavate} from './grade.mjs';
 import {writeLooks} from '../../../../src/client/world/buildings/look.ts';
 const native=process.argv.includes('--native');
-const out='refs/shots/alkek/'+(process.argv.includes('--review')?'review/':native?'native/':'game/'), city='assets/built/city/',hero='tools/city/heroes/';
+const out='refs/shots/alkek/'+(process.argv.includes('--final')?'final-game/':process.argv.includes('--review')?'review/':native?'native/':'game/'), city='assets/built/city/',hero='tools/city/heroes/';
 const path=a=>out+a;
 const link=(f)=>{if(!existsSync(path(f)))symlinkSync(resolve(f),path(f));};
 for(const dir of [city+'ground',city+'buildings/tiles',city+'buildings/heroes',hero])mkdirSync(path(dir),{recursive:true});
@@ -20,7 +20,7 @@ const infos=[];
 const buildings=['alkek','lbj-center','lbj-garage'].map((slug,id)=>{
   const dir=hero+slug+'/';
   mkdirSync(path(dir),{recursive:true});
-  for(const f of ['hero.json','fixtures.json','indirect.bin','fixtures.mjs','grade.mjs','venue.mjs'])if(existsSync(dir+f))cpSync(dir+f,path(dir+f));
+  for(const f of ['hero.json','fixtures.json','indirect.bin','fixtures.mjs','interior.mjs','books.mjs','decor.mjs','grade.mjs','venue.mjs','runoff.mjs'])if(existsSync(dir+f))cpSync(dir+f,path(dir+f));
   const info=JSON.parse(readFileSync(dir+'hero.json'));
   infos.push(info);
   excavate(h,info);
@@ -61,5 +61,5 @@ export function create(){
 `);
 }else cpSync(hero+'alkek/test-module.mjs',path('src/client/world/buildings/index.ts'));
 writeFileSync(path('vite.config.ts'),readFileSync('vite.config.ts','utf8').replace('export default defineConfig({',`export default defineConfig({
-  optimizeDeps:{include:['three/webgpu','three/tsl','three/addons/utils/BufferGeometryUtils.js']},
+  optimizeDeps:{include:['three/webgpu','three/tsl','three/addons/utils/BufferGeometryUtils.js','three/addons/geometries/RoundedBoxGeometry.js']},
 `));

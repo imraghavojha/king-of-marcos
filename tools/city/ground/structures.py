@@ -257,7 +257,7 @@ def populate(roads,transport,water,read,solids,paint,props,height):
     remove = set(offsets[hits])
     solids[:] = [s for i,s in enumerate(solids) if i not in remove]
     barriers(read('barriers'),height,beam,post)
-    river(water,height,beam,post)
+    river(water,height,beam,post,solid)
     clip_stairs(solids,roads)
     clip_tunnels(solids)
 
@@ -304,12 +304,31 @@ def barriers(data,height,beam,post):
             else: beam(a,c,.43 if kind=='hedge' else .23,h+.25,2 if kind=='kerb' else 6,9,stone)
 
 
-def river(data,height,beam,post):
+def river(data,height,beam,post,solid):
     bank = next(p['polygon'][0] for p in data['polygons'] if p['id']=='r5423170')
-    for (x,z),(u,v) in zip(bank,bank[1:]):
+    # Adjacent wall sections share a mitred cross-section, including the
+    # coping. Positive offsets face inland on this ring.
+    ring = sh.LinearRing(bank).segmentize(1.35)
+    vertices = np.asarray(ring.coords)[:-1]
+    edge = np.roll(vertices,-1,axis=0)-vertices
+    normals = np.column_stack((-edge[:,1],edge[:,0]))/np.linalg.norm(edge,axis=1)[:,None]
+    if ring.is_ccw: normals *= -1
+    mitre = normals+np.roll(normals,1,axis=0)
+    mitre /= np.maximum(.72,(mitre*normals).sum(1))[:,None]
+    def at(i,d,y):
+        x,z = vertices[i]+mitre[i]*d
+        return x,y,z
+    for i,(x,z) in enumerate(vertices):
         if not 43<z<182: continue
-        beam((x,-41.66,z),(u,-41.66,v),.44,1.8,6,9,stone)
-        beam((x,-41.59,z),(u,-41.59,v),.6,.16,6,9,cement)
+        j=(i+1)%len(vertices)
+        for w,y,t,tint in [(.22,-41.66,2.05,stone),(.30,-41.59,.16,cement)]:
+            solid(at(i,w,y),at(j,w,y),at(j,-w,y),at(i,-w,y),t,6,9,tint)
+        # Wrap the bank back to the DEM. The apron follows the same mitres
+        # as the coping, and its outside edge lands on the survey surface.
+        def toe(k):
+            u,_,v=at(k,1.94,0)
+            return (u,height(u,v)+.009,v)
+        solid(at(i,.275,-41.617),at(j,.275,-41.617),toe(j),toe(i),1.15,3,5,21)  # turfed backfill
     # Seating terraces along the east bank and steel swimming ladders.
     for j in range(6):
         x,z = 474.8+j*.52,64-j*.09

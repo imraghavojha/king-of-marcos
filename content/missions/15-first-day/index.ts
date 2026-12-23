@@ -1,7 +1,8 @@
-import { Button } from "../../../src/shared/types.ts";
+import { Button } from '../../../src/shared/types.ts';
 import type { Action, Mission, Spawn } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
-import { areas, start } from './places.ts';
+import { host } from '../06-home-court/host.ts';
+import { areas, start, ladders } from './places.ts';
 import { king, truce } from './roof.ts';
 import { lines } from './lines.ts';
 
@@ -10,12 +11,15 @@ const guard = (unit: Spawn['unit'], at: keyof typeof areas, count = 1): Action =
 });
 export function firstDay(state: Campaign = {}): Mission {
   return {
-    id: '15-first-day', day: 15, start, yaw: .37, areas, contingent: 'household',
+    id: '15-first-day', day: 15, start, yaw: .37, areas, ladders, contingent: 'household',
     weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
-    setup: [{ weather: 'clear', hour: 8.05 }, { vehicle: 'bus', at: 'booth', yaw: .14 },
+    setup: [{ ladder: 0, state: 'disable' }, { weather: 'clear', hour: 8.05 }, { vehicle: 'bus', at: 'booth', yaw: .14 },
       { reward: 'heal', at: 'booth' }, { reward: 'ammo', at: 'foyer' },
       ...(state.bus === 'relief' ? [] : [{ reward: 'fiftyCal', at: 'booth' } as const]),
       ...(state.car === 'home' ? [{ vehicle: 'sedan', at: 'fork' } as const] : [])],
+    props: [
+      { id: 'rope/handhold', at: 'standard', phase: 'king/passage', via: 'use', repeat: true, actions: [] },
+    ],
     objectives: [
       { id: 'Climb the hill', kind: 'reach', area: 'south',
         start: [lines.bus, guard('falconer', 'fork'), guard('longbowman', 'ledge', 2)],
@@ -40,7 +44,12 @@ export function firstDay(state: Campaign = {}): Mission {
         finish: [{ signal: 'paper/rack-falls' }] },
       { id: 'Find the split stair', kind: 'reach', area: 'eastStair',
         start: [{ reward: 'heal', at: 'arch' }, { signal: 'sky/glass' }],
-        triggers: [{ enter: 'upper', actions: [{ goto: 'Follow the white ribs' }] }] },
+        triggers: [{ enter: 'upper', actions: [{ goto: 'Follow the white ribs' }] }],
+        update(c) {
+          const w = host(c).world, [x,y,z] = areas.upper.center;
+          if (c.inside('eastStair') && w.boxes.length && w.groundHeight(x,z,y+.5) < y-2)
+            c.act({ goto: 'Scale the household ladder' });
+        } },
       { id: 'Clear the classroom passage', kind: 'reach', area: 'upper',
         start: [guard('pavise', 'upper'), guard('hookman', 'classroom'), guard('knight', 'eastRoom')] },
       { id: 'Follow the white ribs', kind: 'reach', area: 'ribs',
@@ -50,6 +59,9 @@ export function firstDay(state: Campaign = {}): Mission {
         start: [guard('bearer', 'hatch'), guard('knight', 'hatch', 2), guard('netter', 'loft')] },
       { id: 'Climb to the ridge', kind: 'reach', area: 'tile',
         start: [{ signal: 'sky/updraft' }, { reward: 'heal', at: 'dormer' }],
+        finish: [{ alert: false }, { signal: 'sky/wind-stops' }], next: 'Lower your weapon' },
+      { id: 'Scale the household ladder', kind: 'reach', area: 'tile',
+        start: [{ ladder: 0, state: 'enable' }, { signal: 'sky/ladder' }, guard('knight', 'arch'), guard('bearer', 'hall')],
         finish: [{ alert: false }, { signal: 'sky/wind-stops' }] },
       { id: 'Lower your weapon', kind: 'boss', checkpoint: true, area: 'crown', update: king,
         start: [{ spawn: { unit: 'boss', boss: 'king', at: 'crown', passive: true } }, lines.king],
@@ -70,8 +82,21 @@ export function firstDay(state: Campaign = {}): Mission {
         triggers: [{ after: 8, actions: [{ signal: 'class/bus-brakes' }] }] },
       { id: 'Pick up the papers', kind: 'interact', area: 'rack', update: truce,
         finish: [{ signal: 'paper/rack-upright' }] },
-      { id: 'Make room', kind: 'interact', area: 'seat', update: truce,
-        start: [{ signal: 'class/chairs' }], triggers: [{ enter: 'classroom', actions: [lines.class] }],
+      { id: 'Make room', kind: 'interact', area: 'seat',
+        start: [{ signal: 'class/chairs' }, lines.class],
+        update(c) {
+          truce(c);
+          const w = host(c).world, [x,y,z] = areas.seat.center;
+          const floor = w.boxes.length ? w.groundHeight(x,z,y+.5) : y;
+          if (c.elapsed <= 1/30) c.act({ person: 'classmate', kind: 'student', at: [x,floor,z] });
+          if (floor >= y-2) return;
+          if (c.players.some(p => p.health && Math.hypot(x-p.position[0],z-p.position[2]) < 2.5 &&
+            ((p.motion?.buttons ?? 0) & Button.use))) {
+            c.act(lines.seat);
+            c.act({ signal: 'class/bag-under-chair' });
+            c.act({ goto: 'complete' });
+          }
+        },
         finish: [lines.seat, { signal: 'class/bag-under-chair' }] },
     ],
   };

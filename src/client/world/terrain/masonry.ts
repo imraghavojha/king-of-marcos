@@ -13,8 +13,8 @@ export function masonry(set:Scans){
   const along=mix(p.x,p.z,normalWorld.x.abs().greaterThan(.707).select(1,0));
   const coord=mix(p.xz,vec2(along,p.y),vertical);
   const concrete=asClass(kind,1), asphalt=asClass(kind,2),enamel=asClass(kind,3);
-  const panel=concrete.mul(vertical);
-  const layer=mix(float(6),float(10),panel.round()).sub(asphalt);
+  const panel=concrete.mul(vertical),backfill=asClass(kind,6);
+  const layer=mix(float(6),float(10),panel.round()).sub(asphalt).mul(backfill.oneMinus());
   const f=scan(set,coord.mul(.5),layer);
   const cloud=texture(set.macro,coord.mul(.126));
   const grain=texture(set.macro,coord.mul(vec2(.37,.021)));
@@ -25,7 +25,8 @@ export function masonry(set:Scans){
   const hole=float(1).sub(repeat.sub(vec2(.28,.24)).mul(vec2(1.22,.612)).length().smoothstep(.012,.021));
   const streak=grain.a.smoothstep(.61,.81).mul(repeat.x.smoothstep(.38,.5)).mul(.3);
   const tie=seam.mul(.31).add(hole.mul(.73)).mul(near).add(streak).mul(panel);
-  const tooled=attribute('joint','float').add(cloud.b.sub(.5).mul(.011));
+  const ends=attribute('joint','vec2');
+  const tooled=ends.x.min(ends.y).add(cloud.b.sub(.5).mul(.011));
   const line=float(1).sub(tooled.smoothstep(.002,.013)).mul(concrete).mul(float(1).sub(vertical)).mul(near);
   const shoulder=float(1).sub(tooled.sub(.022).abs().smoothstep(.003,.013)).mul(concrete).mul(.094);
   const rainline=float(1).sub(p.y.add(42.29).add(grain.a.sub(.5).mul(.22)).smoothstep(.08,.42))
@@ -34,13 +35,14 @@ export function masonry(set:Scans){
   const cast=f.c.rgb.mul(tint.div(vec3(.43,.402,.365)).clamp(.58,1.16));
   const stone=mix(cast,f.c.rgb,asphalt).mul(cloud.a.sub(.5).mul(.49).add(1));
   const paint=mix(tint,f.c.rgb,f.c.a.smoothstep(.59,.86).mul(enamel));
-  mat.colorNode=mix(paint,stone,concrete.add(asphalt)).mul(shade).clamp(.02,.85);
-  mat.roughnessNode=mix(float(.61),f.n.b,concrete.add(asphalt)).sub(rainline.mul(.31)).clamp(.16,.99);
+  const turf=f.c.rgb.mul(cloud.a.mul(.92).add(.41)).mul(vec3(.81,.89,.74));
+  mat.colorNode=mix(mix(paint,stone,concrete.add(asphalt)),turf,backfill).mul(shade).clamp(.02,.85);
+  mat.roughnessNode=mix(float(.61),f.n.b,concrete.add(asphalt).add(backfill)).sub(rainline.mul(.31)).clamp(.16,.99);
   mat.metalnessNode=asClass(kind,4);
   mat.aoNode=mix(float(1),f.n.a,concrete.add(asphalt));
   const axis=mix(vec3(1,0,0),vec3(0,0,1),normalWorld.x.abs().greaterThan(.707).select(1,0));
   const bitangent=mix(vec3(0,0,-1),vec3(0,1,0),vertical);
-  const xy=f.n.rg.sub(.5).mul(2).mul(concrete.add(asphalt)).mul(.88);
+  const xy=f.n.rg.sub(.5).mul(2).mul(concrete.add(asphalt).add(backfill)).mul(.88);
   const bump=axis.mul(xy.x).add(bitangent.mul(xy.y));
   mat.normalNode=normalView.add(cameraViewMatrix.mul(vec4(bump,0)).xyz).normalize();
   if(shared){

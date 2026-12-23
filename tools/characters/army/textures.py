@@ -1,0 +1,311 @@
+"""Detail, skin, hair and heraldry textures for the army.
+
+python3 textures.py <ambientCG folder> <MakeHuman system assets folder> <output folder>
+"""
+import glob
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as ndi
+
+SCANS, ASSETS, OUT = map(Path, sys.argv[1:4])
+OUT.mkdir(parents=True, exist_ok=True)
+N = 512
+MATS = ["skin", "mail", "steel", "iron", "linen", "wool", "quilt", "leather", "wood", "hair", "rope", "paint", "sign", "brass", "fur", "straw", "eye", "teeth", "glass", "bone"]
+g = np.random.default_rng(4)
+yy, xx = np.mgrid[0:N, 0:N] / N
+
+
+def noise(freq, octaves=4, seed=0, stretch=(1, 1)):
+    """Tileable noise, zero mean, about unit range."""
+    r = np.random.default_rng(seed); out = np.zeros((N, N)); amp = 1
+    for o in range(octaves):
+        f = freq * 2 ** o; a, b = max(1, int(f * stretch[0])), max(1, int(f * stretch[1])); k = r.normal(0, 1, (min(b, N), min(a, N)))
+        out += amp * ndi.zoom(np.pad(k, 3, "wrap"), (N / k.shape[0], N / k.shape[1]), order=3, mode="grid-wrap")[int(3 * N / k.shape[0]):, int(3 * N / k.shape[1]):][:N, :N]; amp *= 0.5
+    return out / out.std() / 2.5
+
+
+def normal_from(h, strength):
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength; dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
+    l = np.sqrt(dx * dx + dy * dy + 1); return -dx / l, dy / l
+
+
+def pack(nx, ny, rough, alb):
+    return np.stack([np.clip(nx * 0.5 + 0.5, 0, 1), np.clip(ny * 0.5 + 0.5, 0, 1), np.clip(rough, 0, 1), np.clip(alb, 0, 1)], 2)
+
+
+def scan(name, contrast=1.0, rough=None, strength=1.0):
+    p = lambda k: Image.open(glob.glob(str(SCANS / name / f"*_{k}.jpg"))[0])
+    c = np.asarray(p("Color").convert("L").resize((N, N), Image.LANCZOS), float) / 255; n = np.asarray(p("NormalGL").convert("RGB").resize((N, N), Image.LANCZOS), float) / 127.5 - 1
+    ro = np.asarray(p("Roughness").convert("L").resize((N, N), Image.LANCZOS), float) / 255
+    a = 0.5 + (c / c.mean() - 1) * 0.5 * contrast
+    return pack(n[:, :, 0] * strength, n[:, :, 1] * strength, ro if rough is None else rough + (ro - ro.mean()), a)
+
+
+def mail():
+    """Riveted four-in-one: every ring passes through four neighbours. 8 mm rings, the tile is 64 mm."""
+    S = 4; M = N * S // 2; P = M // 8; y, x = np.mgrid[0:M, 0:M].astype(float); h = np.full((M, M), -1.0)
+    rows = 16
+    for r in range(-1, rows + 1):
+        for c in range(-1, 9):
+            cx, cy = (c + (0.5 if r % 2 else 0)) * P, r * P / 2; dx, dy = (x - cx) / P, (y - cy) / P; d = np.sqrt((dx * 1.0) ** 2 + (dy * 1.12) ** 2); ring = np.abs(d - 0.44); wire = 0.105
+            lean = (dx if r % 2 else -dx) * 0.42 + dy * 0.35; z = np.where(ring < wire, np.sqrt(np.clip(1 - (ring / wire) ** 2, 0, 1)) * 0.16 + lean, -1.0); rv = np.exp(-(((dx + 0.0) / 0.075) ** 2 + ((dy - 0.40) / 0.075) ** 2)) * 0.09 * (ring < wire * 1.4); h = np.maximum(h, z + rv)
+    hole = h < -0.9; h2 = np.where(hole, -0.55, h); h2 = ndi.gaussian_filter(h2, 1.2, mode="wrap"); nx, ny = normal_from(h2, P * 0.32)
+    cav = np.clip((h2 + 0.5) / 0.75, 0, 1); alb = np.where(hole, 0.03, 0.18 + 0.62 * cav ** 1.2); d = lambda q: ndi.zoom(ndi.uniform_filter(q, M // N, mode="wrap"), N / M, order=1)
+    return pack(d(nx), d(ny), d(np.where(hole, 0.95, 0.42 - 0.1 * cav)), d(alb))
+
+
+def scratches(count, seed, length=(0.05, 0.4)):
+    r = np.random.default_rng(seed); im = Image.new("L", (N * 3, N * 3), 0); d = ImageDraw.Draw(im)
+    for _ in range(count):
+        x, y, a, l = r.uniform(N, 2 * N), r.uniform(N, 2 * N), r.uniform(0, np.pi), r.uniform(*length) * N
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                d.line([(x + ox, y + oy), (x + ox + np.cos(a) * l, y + oy + np.sin(a) * l)], fill=int(r.uniform(60, 255)), width=1)
+    return ndi.gaussian_filter(np.asarray(im, float)[N:2 * N, N:2 * N] / 255, 0.6)
+
+
+def steel(rough, dent, scr, seed, pit=0.0):
+    h = noise(5, 3, seed) * dent; s = scratches(scr, seed); p = (noise(60, 2, seed + 1) > 0.75) * pit; nx, ny = normal_from(ndi.gaussian_filter(h, 2, mode="wrap") * 3 - s * 0.35 - p * 0.5, 1.0)
+    return pack(nx, ny, rough + noise(4, 4, seed + 2) * 0.09 + s * 0.12 + p * 0.3, 0.5 + noise(6, 4, seed + 3) * 0.05 - s * 0.05 - p * 0.18)
+
+
+def quilt():
+    # Vertical channels stitched every 40 mm; tile is 160 mm.
+    f = scan("Fabric045", 0.8, 0.9, 0.5); u = xx * 4 % 1; bulge = np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)); puck = noise(10, 3, 9, (0.5, 3)) * 0.12 * (1 - bulge); h = bulge * 0.9 + puck; stitch = ((np.abs(u - 0.5) > 0.485) & ((yy * 32 % 1) < 0.6)); nx, ny = normal_from(ndi.gaussian_filter(h, 1.5, mode="wrap") * 14, 1.0)
+    return pack(np.clip(nx * 0.8 + f[:, :, 0] * 2 - 1, -1, 1), np.clip(ny * 0.8 + f[:, :, 1] * 2 - 1, -1, 1), f[:, :, 2], f[:, :, 3] * (0.62 + 0.38 * bulge) - 0.2 * stitch)
+
+
+def fibres(seed, stretch, strength, rough, contrast):
+    h = noise(6, 5, seed, stretch); nx, ny = normal_from(h * strength, 1.0); return pack(nx, ny, rough + h * 0.06, 0.5 + h * contrast)
+
+
+def weave_straw():
+    k = 14; a, b = (xx + yy) * k, (xx - yy) * k; over = (np.floor(a) + np.floor(b)) % 2; u = np.where(over, a % 1, b % 1); h = np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)); nx, ny = normal_from(ndi.gaussian_filter(h, 1, mode="wrap") * 3, 1.0)
+    return pack(nx, ny, 0.8 + 0 * h, 0.32 + 0.24 * h + noise(20, 2, 3) * 0.05)
+
+
+def paint():
+    crack = np.abs(noise(9, 4, 31)) < 0.035; w = scan("Wood051", 0.5, 0.6, 0.5); s = scratches(60, 32); nx, ny = normal_from(-(crack * 0.6 + s * 0.5) + noise(30, 2, 5) * 0.12, 1.4)
+    return pack(np.clip(nx + (w[:, :, 0] * 2 - 1) * 0.35, -1, 1), np.clip(ny + (w[:, :, 1] * 2 - 1) * 0.35, -1, 1), 0.62 + noise(8, 3, 6) * 0.08, 0.5 + noise(5, 4, 7) * 0.05 - crack * 0.16 - s * 0.05)
+
+
+def skin_detail():
+    p = noise(70, 2, 41); h = -np.clip(p - 0.35, 0, 1) * 0.8 + noise(24, 3, 42) * 0.25; nx, ny = normal_from(h, 0.9); return pack(nx, ny, 0.5 + noise(12, 3, 43) * 0.06 - h * 0.05, 0.5 + h * 0.05)
+
+
+flat = lambda r, seed: pack(0 * xx, 0 * xx, r + noise(8, 3, seed) * 0.03, 0.5 + noise(6, 3, seed + 1) * 0.02)
+layers = dict(
+    skin=skin_detail(), mail=mail(), steel=steel(0.3, 0.16, 90, 11), iron=steel(0.5, 0.4, 50, 12, 0.7), linen=scan("Fabric045", 1.1, 0.88, 0.8), wool=scan("Fabric030", 1.0, 0.95, 1.0), quilt=quilt(),
+    leather=scan("Leather037", 1.0, 0.58, 1.3), wood=scan("Wood051", 1.0, 0.68, 1.0), hair=fibres(51, (14, 0.6), 0.6, 0.45, 0.14), rope=scan("Rope001", 1.0, 0.9, 1.0), paint=paint(), sign=steel(0.38, 0.1, 70, 61),
+    brass=steel(0.32, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=flat(0.06, 91), teeth=flat(0.25, 92), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
+)
+
+
+def save(name, rgb, alpha=None, quality=90):
+    q = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(q(rgb)).save(OUT / f"{name}.webp", quality=quality, method=5)
+    if alpha is not None:
+        Image.fromarray(q(alpha)).save(OUT / f"{name}_a.webp", quality=quality, method=5)
+
+
+# leather's scan is dark red and even; recentre so slot colours decide the look
+stack = np.concatenate([layers[m] for m in MATS]); save("detail", stack[:, :, :3], stack[:, :, 3])
+
+# ---------------------------------------------------------------- skin
+SK = ["young_caucasian_male/young_lightskinned_male_diffuse", "young_caucasian_male2/young_lightskinned_male_diffuse2", "middleage_caucasian_male/middleage_lightskinned_male_diffuse", "old_caucasian_male/old_lightskinned_male_diffuse", "old_asian_male/old_lightskinned_male_diffuse2", "young_african_male/young_darkskinned_male_diffuse", "old_african_male/old_darkskinned_male_diffuse", "middleage_caucasian_female/middleage_lightskinned_female_diffuse"]
+col, hgt, means = [], [], []
+for f in SK:
+    a = np.asarray(Image.open(ASSETS / "skins" / f"{f}.png").convert("RGB"), float) / 255; t = np.zeros((1408, 1024, 3)); avg = a[700:900, 400:700].mean((0, 1)); t[:] = avg
+    t[:1400, :768] = a[360:1760, 1280:2048]; patch = lambda y0, y1, x0, x1, w, h: np.asarray(Image.fromarray((a[y0:y1, x0:x1] * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), float) / 255
+    t[1270:1408, 0:300] = avg; t[0:137, 768:1024] = patch(1628, 2048, 778, 1562, 256, 137); t[150:254, 768:1024] = patch(1756, 2040, 40, 742, 256, 104)
+    lum = t.mean(2); hp = lum - ndi.gaussian_filter(lum, 9); r = np.random.default_rng(1).normal(0, 1, lum.shape); pores = ndi.gaussian_filter(r, 0.9); pores /= pores.std(); h = 0.5 + hp / max(lum.mean(), 0.15) * 1.6 + np.clip(-pores - 0.8, 0, 2) * -0.035
+    face = a[900:1200, 1700:1850].mean((0, 1)); col.append(t); hgt.append(h); means.append(face)
+save("skin", np.concatenate(col), np.concatenate(hgt), 88)
+print("skin means (sRGB)", [[round(float(v), 3) for v in m] for m in means])
+
+# ---------------------------------------------------------------- hair atlas: R shade, G coverage
+A = np.zeros((2048, 2048, 2))
+
+
+def place(path, x, y, size):
+    im = Image.open(ASSETS / path).convert("RGBA"); im = im.resize((size, size), Image.LANCZOS); a = np.asarray(im, float) / 255; l = a[:, :, :3].mean(2); m = a[:, :, 3] > 0.5; l = np.clip(0.5 + (l / max(l[m].mean(), 0.02) - 1) * 0.42, 0, 1); l[~m] = 0.5; A[y:y + size, x:x + size, 0] = l; A[y:y + size, x:x + size, 1] = a[:, :, 3]
+
+
+place("hair/short01/short01_diffuse.png", 0, 0, 1024); place("hair/short02/short02_diffuse.png", 1024, 0, 1024); place("hair/short04/short04_diffuse.png", 0, 1024, 1024)
+for i, b in enumerate(("001", "006", "010")):
+    place(f"eyebrows/eyebrow{b}/eyebrow{b}.png", 1024 + 256 * i, 1024, 256)
+place("eyelashes/eyelashes01/eyelashes01.png", 1792, 1024, 256)
+A[:, :, 1] *= 1 - (np.add.outer(np.arange(2048), np.arange(2048)) < 0)
+for s in range(6):
+    # Six locks: bundles of fine strands that thin out towards the tip.
+    w, h = 165, 740; S = 4; im = Image.new("L", (w * S, h * 2), 0); sh = Image.new("L", (w * S, h * 2), 128); d, e = ImageDraw.Draw(im), ImageDraw.Draw(sh); r = np.random.default_rng(100 + s)
+    for k in range(int(150 + 14 * s)):
+        x = r.normal(0.5, 0.2); bend, tip, f = r.normal(0, 0.09), np.clip(0.5 + (x - 0.5) * r.uniform(0.35, 0.9), 0.05, 0.95), r.uniform(0.62, 1.0); t = np.linspace(0, f, 24); p = [((x + (tip - x) * q + bend * np.sin(q * 3 + s)) * w * S, q * h * 2) for q in t]
+        c = int(r.uniform(70, 215)); wd = r.integers(3, 8)
+        for a, b, q in zip(p, p[1:], t):
+            ww = max(1, int(wd * (1 - (q / f) ** 3 * 0.8))); d.line([a, b], fill=255, width=ww); e.line([a, b], fill=c, width=ww)
+    cov = np.asarray(im.resize((w, h), Image.BOX), float) / 255; shade = np.asarray(sh.resize((w, h), Image.BOX), float) / 255; x0 = 1040 + s * 165; A[1300:1300 + h, x0:x0 + w, 1] = cov; A[1300:1300 + h, x0:x0 + w, 0] = shade
+A[:, 2030:, 1] = 0
+save("hair", np.dstack([A[:, :, 0], A[:, :, 1], A[:, :, 0] * 0]), None, 92)
+
+# ---------------------------------------------------------------- heraldry: signed distance fields of sixteen invented devices
+S = 1024
+
+
+def curve(points, closed=True, n=14):
+    p = np.asarray(points, float); m = len(p); out = []
+    for i in range(m if closed else m - 1):
+        a, b, c, d = (p[(i + k) % m] if closed else p[np.clip(i + k, 0, m - 1)] for k in (-1, 0, 1, 2))
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    if not closed:
+        out.append(p[-1])
+    return np.array(out)
+
+
+class Ink:
+    """Drawing in a -1..1 square, y up."""
+
+    def __init__(self):
+        self.im = Image.new("L", (S, S), 0); self.d = ImageDraw.Draw(self.im)
+
+    def _(self, p):
+        return [((x * 0.5 + 0.5) * S, (0.5 - y * 0.5) * S) for x, y in p]
+
+    def poly(self, p, on=1, smooth=False):
+        self.d.polygon(self._(curve(p) if smooth else p), fill=255 * on); return self
+
+    def both(self, p, on=1, smooth=False):
+        self.poly(p, on, smooth); return self.poly([(-x, y) for x, y in p][::-1], on, smooth)
+
+    def dot(self, x, y, r, on=1):
+        q = self._([(x - r, y + r), (x + r, y - r)]); self.d.ellipse([*q[0], *q[1]], fill=255 * on); return self
+
+    def line(self, p, w, on=1, smooth=False):
+        q = curve(p, False) if smooth else np.asarray(p, float); self.d.line(self._(q), fill=255 * on, width=int(w * S / 2), joint="curve")
+        for e in (q[0], q[-1]):
+            self.dot(e[0], e[1], w / 2, on)
+        return self
+
+    def lines(self, p, w, on=1, smooth=False):
+        self.line(p, w, on, smooth); return self.line([(-x, y) for x, y in p], w, on, smooth)
+
+
+def sunOverWater():
+    k = Ink()
+    for i in range(12):
+        a = i * np.pi / 6; c, s = np.cos(a), np.sin(a); r = 0.72 if i % 2 == 0 else 0.6; k.poly([(c * 0.3 - s * 0.085, 0.2 + s * 0.3 + c * 0.085), (c * r, 0.2 + s * r), (c * 0.3 + s * 0.085, 0.2 + s * 0.3 - c * 0.085)])
+    k.dot(0, 0.2, 0.33).dot(0, 0.2, 0.25, 0).dot(0, 0.2, 0.19); k.poly([(-1, -0.28), (1, -0.28), (1, -1), (-1, -1)], 0)
+    for j in range(3):
+        k.line([(x, -0.42 - j * 0.2 + 0.055 * np.sin(x * 9 + j * 1.6)) for x in np.linspace(-0.72 + j * 0.1, 0.72 - j * 0.1, 40)], 0.1)
+    return k
+
+
+def heron():
+    return Ink().poly([(-0.55, 0.0), (-0.2, 0.18), (0.12, 0.16), (0.2, 0.4), (0.06, 0.62), (0.12, 0.82), (0.3, 0.84), (0.38, 0.74), (0.3, 0.64), (0.27, 0.54), (0.38, 0.36), (0.36, 0.08), (0.2, -0.14), (-0.1, -0.22), (-0.4, -0.12), (-0.8, -0.2)], 1, True).poly([(0.34, 0.8), (0.86, 0.68), (0.34, 0.69)]).poly([(0.1, 0.8), (-0.24, 0.9), (0.12, 0.72)]).line([(0.08, -0.15), (0.1, -0.5), (0.06, -0.88)], 0.055).line([(-0.08, -0.15), (0.02, -0.4), (-0.24, -0.5)], 0.055).line([(-0.1, -0.9), (0.24, -0.9)], 0.055).line([(-0.4, -0.02), (-0.05, 0.02), (0.15, 0.02)], 0.035, 0, True).dot(0.24, 0.755, 0.025, 0)
+
+
+def stagHead():
+    k = Ink().both([(0, 0.12), (0.17, 0.16), (0.2, 0.0), (0.15, -0.3), (0.12, -0.68), (0.0, -0.8)], 1, False).both([(0.14, 0.12), (0.5, 0.2), (0.4, 0.02), (0.18, 0.0)], 1, True)
+    k.lines([(0.09, 0.12), (0.2, 0.36), (0.44, 0.48), (0.56, 0.72), (0.5, 0.94)], 0.085, 1, True).lines([(0.25, 0.4), (0.18, 0.6), (0.22, 0.8)], 0.07, 1, True).lines([(0.44, 0.48), (0.68, 0.48), (0.84, 0.66)], 0.07, 1, True).lines([(0.52, 0.66), (0.36, 0.78), (0.34, 0.92)], 0.055, 1, True); return k.both([(0.06, -0.06), (0.14, -0.02), (0.13, -0.1)], 0).both([(0.03, -0.62), (0.075, -0.58), (0.06, -0.68)], 0)
+
+
+def wingedKey():
+    k = Ink().line([(0, 0.32), (0, -0.82)], 0.12).dot(0, 0.52, 0.25).dot(0, 0.52, 0.13, 0).poly([(0.0, -0.5), (0.3, -0.5), (0.3, -0.58), (0.2, -0.6), (0.2, -0.66), (0.3, -0.68), (0.3, -0.8), (0.0, -0.8)])
+    for i in range(5):
+        k.lines([(0.1, 0.16 - i * 0.07), (0.45, 0.32 - i * 0.12), (0.9 - i * 0.1, 0.36 - i * 0.18)], 0.1, 1, True)
+    return k
+
+
+def tower():
+    k = Ink().poly([(-0.42, -0.85), (0.42, -0.85), (0.34, 0.3), (-0.34, 0.3)]).poly([(-0.5, 0.26), (0.5, 0.26), (0.5, 0.44), (-0.5, 0.44)])
+    for x in (-0.5, -0.24, 0.02, 0.28):
+        k.poly([(x, 0.42), (x + 0.21, 0.42), (x + 0.21, 0.68), (x, 0.68)])
+    k.poly([(-0.14, -0.86), (0.14, -0.86), (0.14, -0.48), (0.08, -0.36), (0, -0.3), (-0.08, -0.36), (-0.14, -0.48)], 0).poly([(-0.045, -0.08), (0.045, -0.08), (0.045, 0.14), (-0.045, 0.14)], 0)
+    for y in (-0.66, -0.2):
+        k.line([(-0.36, y), (-0.2, y)], 0.03, 0).line([(0.2, y), (0.36, y)], 0.03, 0)
+    return k
+
+
+def oakLeaf():
+    return Ink().both([(0, 0.92), (0.16, 0.84), (0.2, 0.64), (0.4, 0.62), (0.48, 0.42), (0.32, 0.28), (0.54, 0.18), (0.58, -0.04), (0.36, -0.12), (0.46, -0.28), (0.36, -0.46), (0.14, -0.44), (0.0, -0.56)], 1, True).line([(0, -0.4), (0.03, -0.7), (0.12, -0.92)], 0.085, 1, True).line([(0, 0.7), (0, -0.44)], 0.04, 0).lines([(0, 0.3), (0.26, 0.48)], 0.03, 0).lines([(0, -0.02), (0.34, 0.08)], 0.03, 0).lines([(0, -0.28), (0.22, -0.28)], 0.03, 0)
+
+
+def thornRing():
+    k = Ink(); a = np.linspace(0, 2 * np.pi, 80)
+    for ph in (0, np.pi):
+        k.line([((0.6 + 0.07 * np.sin(5 * t + ph)) * np.cos(t), (0.6 + 0.07 * np.sin(5 * t + ph)) * np.sin(t)) for t in a], 0.075)
+    for i in range(10):
+        t = i * np.pi / 5 + 0.2; c, s = np.cos(t), np.sin(t); q = 0.9 if i % 2 else 0.38; k.poly([(c * 0.6 - s * 0.07, s * 0.6 + c * 0.07), (np.cos(t + 0.16) * q, np.sin(t + 0.16) * q), (c * 0.6 + s * 0.07, s * 0.6 - c * 0.07)])
+    return k
+
+
+def wolfHead():
+    return Ink().poly([(-0.62, -0.86), (-0.5, -0.3), (-0.52, 0.2), (-0.42, 0.5), (-0.4, 0.92), (-0.18, 0.6), (-0.06, 0.88), (0.06, 0.52), (0.3, 0.34), (0.78, 0.18), (0.84, 0.04), (0.74, -0.03), (0.44, -0.04), (0.7, -0.18), (0.6, -0.27), (0.3, -0.26), (0.14, -0.4), (0.2, -0.62), (0.06, -0.56), (0.02, -0.82), (-0.14, -0.6), (-0.26, -0.9), (-0.38, -0.64)]).poly([(0.06, 0.32), (0.24, 0.26), (0.1, 0.2)], 0).line([(0.42, 0.0), (0.2, -0.06)], 0.035, 0).line([(-0.36, 0.3), (-0.3, -0.1), (-0.34, -0.45)], 0.035, 0, True)
+
+
+def twinFish():
+    k = Ink()
+    for s in (1, -1):
+        f = lambda p: [(s * x, s * y) for x, y in p]; k.poly(f([(-0.72, 0.4), (-0.4, 0.62), (0.1, 0.62), (0.5, 0.42), (0.1, 0.22), (-0.4, 0.22)]), 1, True).poly(f([(0.42, 0.42), (0.82, 0.68), (0.72, 0.42), (0.82, 0.16)])).poly(f([(-0.12, 0.58), (0.12, 0.8), (0.18, 0.56)])).dot(s * -0.5, s * 0.46, 0.035, 0).line(f([(-0.34, 0.58), (-0.28, 0.42), (-0.34, 0.26)]), 0.03, 0, True)
+        for x in (-0.12, 0.06, 0.24):
+            k.line(f([(x, 0.52), (x + 0.05, 0.42), (x, 0.32)]), 0.025, 0, True)
+    return k
+
+
+def lantern():
+    k = Ink().poly([(-0.3, -0.62), (0.3, -0.62), (0.3, 0.2), (-0.3, 0.2)]).poly([(-0.42, 0.18), (0.42, 0.18), (0.12, 0.52), (-0.12, 0.52)]).poly([(-0.4, -0.78), (0.4, -0.78), (0.4, -0.6), (-0.4, -0.6)]).poly([(-0.22, -0.52), (0.22, -0.52), (0.22, 0.1), (-0.22, 0.1)], 0).poly([(0, 0.04), (0.13, -0.24), (0.09, -0.42), (0, -0.48), (-0.09, -0.42), (-0.13, -0.24)], 1, True).line([(np.cos(a) * 0.15, 0.66 + np.sin(a) * 0.15) for a in np.linspace(0, 2 * np.pi, 30)], 0.06)
+    for a in (-0.35, 0, 0.35):
+        k.lines([(0.5 * np.cos(a), -0.22 + 0.5 * np.sin(a)), (0.8 * np.cos(a), -0.22 + 0.8 * np.sin(a))], 0.07)
+    return k
+
+
+def gauntlet():
+    k = Ink().poly([(-0.42, -0.9), (0.42, -0.9), (0.28, -0.36), (-0.28, -0.36)]).poly([(-0.34, -0.34), (0.34, -0.34), (0.38, 0.12), (-0.36, 0.12)])
+    for i, h in enumerate((0.66, 0.8, 0.76, 0.6)):
+        x = -0.27 + i * 0.18; k.line([(x, 0.12), (x, h)], 0.15); [k.line([(x - 0.09, y), (x + 0.09, y)], 0.025, 0) for y in (0.16, 0.34, 0.52)]
+    return k.line([(0.32, -0.14), (0.56, 0.06), (0.64, 0.3)], 0.17, 1, True).line([(-0.34, -0.66), (0.34, -0.66)], 0.035, 0)
+
+
+def antlerCrown():
+    k = Ink().poly([(-0.6, -0.6), (0.6, -0.6), (0.6, -0.3), (-0.6, -0.3)]).line([(-0.5, -0.45), (0.5, -0.45)], 0.04, 0); k.lines([(0.5, -0.32), (0.62, 0.1), (0.5, 0.5), (0.62, 0.84)], 0.1, 1, True).lines([(0.6, 0.06), (0.84, 0.26), (0.86, 0.5)], 0.075, 1, True).lines([(0.54, 0.4), (0.34, 0.56), (0.32, 0.76)], 0.07, 1, True).lines([(0.2, -0.32), (0.26, 0.02), (0.14, 0.36)], 0.09, 1, True).lines([(0.24, 0.0), (0.4, 0.2)], 0.06)
+    return k.line([(0, -0.3), (0, 0.5)], 0.09).poly([(0, 0.8), (0.12, 0.56), (0, 0.36), (-0.12, 0.56)])
+
+
+def threeDrops():
+    k = Ink()
+    for x, y in ((-0.42, 0.22), (0.42, 0.22), (0, -0.5)):
+        k.poly([(x, y + 0.56), (x + 0.09, y + 0.24), (x + 0.24, y - 0.02), (x + 0.2, y - 0.24), (x, y - 0.33), (x - 0.2, y - 0.24), (x - 0.24, y - 0.02), (x - 0.09, y + 0.24)], 1, True).line([(x - 0.12, y - 0.02), (x - 0.08, y - 0.18)], 0.045, 0, True)
+    return k
+
+
+def boar():
+    k = Ink().poly([(-0.78, 0.12), (-0.66, 0.36), (-0.3, 0.5), (0.1, 0.52), (0.4, 0.38), (0.62, 0.2), (0.86, -0.02), (0.88, -0.14), (0.72, -0.18), (0.5, -0.12), (0.36, -0.24), (0.1, -0.28), (-0.3, -0.24), (-0.6, -0.26), (-0.76, -0.1)], 1, True).poly([(0.3, 0.42), (0.4, 0.68), (0.5, 0.34)])
+    for i in range(9):
+        x = -0.56 + i * 0.1; k.poly([(x, 0.4), (x + 0.03, 0.66 + 0.03 * np.sin(i)), (x + 0.11, 0.42)])
+    for a, b in (((-0.6, -0.15), (-0.72, -0.62)), ((-0.36, -0.2), (-0.28, -0.62)), ((0.08, -0.2), (0.0, -0.62)), ((0.3, -0.2), (0.44, -0.6))):
+        k.line([a, b], 0.13).line([b, (b[0] + 0.09, b[1])], 0.09)
+    return k.line([(0.64, -0.12), (0.7, 0.06), (0.64, 0.14)], 0.045, 0, True).line([(0.62, -0.14), (0.72, 0.02)], 0.05).dot(0.5, 0.16, 0.03, 0).line([(-0.76, 0.1), (-0.9, 0.26), (-0.8, 0.36)], 0.05, 1, True)
+
+
+def moth():
+    return Ink().both([(0.05, 0.3), (0.36, 0.66), (0.86, 0.62), (0.8, 0.26), (0.5, 0.0), (0.06, -0.02)], 1, True).both([(0.05, -0.04), (0.46, -0.06), (0.62, -0.38), (0.4, -0.64), (0.14, -0.44)], 1, True).line([(0, 0.34), (0, -0.52)], 0.14).lines([(0.02, 0.38), (0.12, 0.64), (0.28, 0.8)], 0.035, 1, True).both([(0.5, 0.5), (0.64, 0.4), (0.5, 0.3), (0.38, 0.4)], 0, True).both([(0.36, -0.22), (0.46, -0.34), (0.36, -0.46), (0.28, -0.34)], 0, True)
+
+
+def ladder():
+    k = Ink().lines([(0.3, -0.9), (0.24, 0.9)], 0.12)
+    for y in np.linspace(-0.68, 0.72, 6):
+        k.line([(-0.28, y), (0.28, y)], 0.09)
+    return k
+
+
+CHARGES = [sunOverWater, heron, stagHead, wingedKey, tower, oakLeaf, thornRing, wolfHead, twinFish, lantern, gauntlet, antlerCrown, threeDrops, boar, moth, ladder]
+sd = []
+for f in CHARGES:
+    m = np.asarray(f().im) > 127; d = (ndi.distance_transform_edt(m) - ndi.distance_transform_edt(~m)) / S; sd.append(np.clip(0.5 + d[2::4, 2::4] * 6, 0, 1))
+save("charges", np.concatenate(sd), None, 95)
+if len(sys.argv) > 4:
+    Image.fromarray((np.concatenate([np.concatenate(sd[i:i + 8], 1) for i in (0, 8)]) > 0.5).astype(np.uint8) * 255).resize((1600, 400)).save(sys.argv[4])

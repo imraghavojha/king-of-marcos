@@ -11,8 +11,8 @@ L,R=-23.45,20.6
 S,N=-53.25,49.5
 A,B=-14,11
 ink='paint#32363e'
-trav='ashlar#c9bdae'
-terr='granite#b5ada9'
+trav='paint#dfd5c6'
+terr='granite#bcbab8'
 plaza='concreteWorn#a18f7a'
 color=['paint#926246','paint#b7a276','paint#454946','paint#6c3037','paint#40616a','paint#535066']
 core=[(-19,-43,-1),(16,-43,-1),(-19,39.5,1),(16,39.5,1)]
@@ -36,21 +36,14 @@ def end(f,y,s,z,H):
 def shelves(f,x,y,z,w):
     p=g.part('Range','partition','woodPost',f,x,y,z+1.11,w,2.22,.62,inside=True,health=135,mass=225)
     g.shelves.append([len(g.parts)-1,*g.world(x,y,z),w])
-    p.box(x,y,z,w,.46,2.18,'paint#574539')
+    p.box(x,y,z,w,.37,2.18,'paint#4e4136')
     for s in (-1,1):
         p.box(x+s*(w-.05)/2,y,z,.066,.65,2.22,'paint#c5bba1')
         p.box(x+s*(w+.024)/2,y,z+1.63,.012,.34,.16,paper)
-    # Coloured grouped spines survive past the close instancing radius.
     for j in range(6):
-        zz=z+.08+j*.35
-        p.box(x,y,zz,w,.635,.035,'paint#c5bba1')
-        for s in [-1,1]:
-            for i in range(12):
-                u=x+s*w*(i/12-.5)
-                v=u+s*w/12
-                h=zz+rng.uniform(.256,.34)
-                d=y-s*.267
-                p.face(rng.choice(color),(u,d,zz+.034),(v,d,zz+.034),(v,d,h),(u,d,h))
+        p.box(x,y,z+.08+j*.35,w,.635,.035,'paint#c5bba1')
+    for i in range(1,round(w)):
+        p.box(x-w/2+i,y,z,.027,.63,2.18,'paint#c5bba1')
     p.box(x,y,z+2.18,w,.65,.05,cream)
 def lift(f,z,H):
     for x,s in [(5,-1),(10,1)]:
@@ -175,6 +168,8 @@ for f,z in enumerate(Z):
             for y in [28,33,37.1]:
                 p=g.table(f,x,y,z,2.3,1.2,1)
                 p.box(x,y,z+.75,2.3,.07,.54,oak)
+                for u in (-1.12,1.12):p.box(x+u,y,z+.75,.06,1.21,.56,oak)
+                p.box(x,y,z+1.29,2.3,.083,.047,cherry)
         for y in [A+3,B-3]:
             for x in [-15 if f==4 else -14.7,12]:
                 g.block('Window seat',f,x,y,z,.83,4,.46,red)
@@ -240,27 +235,38 @@ for t,q in edges(ring(-1.5,-1.5,2.86,12)):
 g.spot('Breezeway seal',-1.5,-1.5,3.18)
 portal(B,1)
 portal(A,-1)
+# Grid of coffers terminating at the deep longitudinal beams.
+for x in [i*3.2-20.5 for i in range(13)]:
+    g.nearest(1,x,0).box(x,-1.5,8.18,.145,24.84,.19,cream)
+for y in [i*3.1-13.9 for i in range(9)]:
+    g.nearest(1,0,y).box(-1.42,y,8.17,43.8,.132,.195,cream)
 # Plaza and flights towards the brick circle
 g.floor(0,-41,A,L,B,3.14,plaza,inside=False)
 g.floor(0,R,A,23,B,3.18,granite,inside=False)
 g.floor(0,33,A,36,B,-.94,cement,inside=False)
-for x,X,z,H,m in [(33,23,-.94,3.18,granite),(44,36,-3.51,-.94,cement)]:
+for x,X,z,H,m in [(33,23,-.94,3.18,granite),(44,36,-3.69,-.94,cement)]:
     for y in [-9.35,-1.5,6.35]:
         p=g.slope(0,(x,y),(X,y),z,H,7.8,m,True,False,rails=False)
         for v in [y-3.8,y+3.8]:
-            p.bar((x,v,z+.74),(X,v,H+.74),.22,.085,iron)
+            g.rails.append([g.parts.index(p),(x,v,z+.84),(X,v,H+.84)])
             for i in range(6):
                 p.box(x+(X-x)*i/5,v,z+(H-z)*i/5,.087,.087,.74,iron)
         if y==-1.5:
             for v in [-1.5]:
-                p.bar((x,v,z+.85),(X,v,H+.85),.08,.06,iron)
+                g.rails.append([g.parts.index(p),(x,v,z+.87),(X,v,H+.87)])
                 for i in range(6):p.box(x+(X-x)*i/5,v,z+(H-z)*i/5,.045,.045,.86,iron)
     for v in [-13.35,-5.4,2.4,10.35]:
         p=g.slope(0,(x,v),(X,v),z+.52,H+.52,.56,stone,False,False,rails=False)
         p.bar((x,v,z-.55),(X,v,H-.55),.54,1.07,stone)
         p.bar((x,v,z+.68),(X,v,H+.68),.3,.12,iron)
 p=g.nearest(0,30,0)
-for r,m,h in [(12.2,cement,-3.57),(11.77,'brickRed#995d4b',-3.55)]:p.tube(55,-1.5,-6,r,h+6,m,48)
+g.floor(0,44,A,68,B,-3.69,plaza,inside=False)
+g.slope(0,(78,-1.5),(68,-1.5),-5.36,-3.69,25,plaza,False,False,rails=False)
+for r,m,h in [(12.2,cement,-3.68),(11.77,'brickRed#995d4b',-3.664)]:p.tube(55,-1.5,h,r,0,m,48)
+g.route('Brick circle',(66,0,-3.69),(45,0,-3.69))
+for y in (-13.8,10.8):
+    g.wall(0,(45,y),(67,y),-6.1,-2.51,brick,.42,'brick')
+    for k in range(5):p.box(47+4.36*k,y,-2.52,4.4,.45,.098,cream)
 for y in [-14,11]:
     g.wall(0,(32 if y>0 else 23,y),(49,y),-4.95,-2.33,brick,.57,'brick')
 p.tube(-35,6,3.14,3.4,.97,brick,32)
@@ -269,8 +275,16 @@ for x,y in ring(-35,6,1.45,4):p.tube(x,y,4.14,.85,7.9,'paint#3d5137',9,.11)
 g.floor(0,23,6,32,10.4,-3,plaza,inside=False)
 g.floor(0,32,6,42,10.4,-3,plaza,inside=False)
 g.route('East gallery',(26.13,8,-3),(26.13,14.5,-3),(18,14.5,-3),(14,14.5,-3))
-g.spot('Quad steps',44,0,-3.51)
-g.route('East ascent',(44,0,-3.51),(36,0,-.94),(33,0,-.94),(23,0,3.18),(10,0,3.18))
+g.spot('Brick circle',56.5,-4,-3.69)
+g.route('Mission spawn to stairs',(56.5,-4,-3.69),(50,0,-3.69),(45,0,-3.69),(44,0,-3.69))
+for x,y,z in [(39,-18,-1.25),(48,-19,-2.05),(34,16,-1.0),(54,16,-2.7)]:
+    p=g.nearest(0,x,y)
+    p.tube(x,y,-5,3.14,z+5,brick,22)
+    p.tube(x,y,z,3.21,.14,cream,22)
+    p.tube(x,y,z+.14,2.95,.055,'paint#524734',22)
+    for i in range(27):p.tube(x+2.45*cos(i*2.4),y+2.45*sin(i*2.4),z+.15,.37,.67+.22*sin(i),'paint#5b7441',6,.26)
+g.spot('Quad steps',44,0,-3.69)
+g.route('East ascent',(44,0,-3.69),(36,0,-.94),(33,0,-.94),(23,0,3.18),(10,0,3.18))
 g.route('From plaza to desk',(-39,-3,3.14),(-22,-3,3.18),(-5,-3,3.18),(-4.4,6,3.18),(-4.4,17,3.18))
 for side in (-1,1):
     y=-1.5+side*14.1
@@ -291,11 +305,19 @@ for i in range(32):
         return (-2+3.5*cos(k*tau/32)*scale,24+2.2*sin(k*tau/32)*scale,h)
     for b,t,m,s in [(3.18,4.21,cherry,1),(4.21,4.31,paper,1.025),(6.38,7.91,'paint#bb8443',1.35)]:
         p.face(m,ellipse(i,b,s),ellipse(i+1,b,s),ellipse(i+1,t,s),ellipse(i,t,s))
-    for j in [1,2,3]:
-        h=rng.uniform(6.44,7.39)
-        p.face(rng.choice([gold,'paint#834b28','paint#e4b46b']),ellipse(i,h,1.354),ellipse(i+1,h,1.354),ellipse(i+.5,h+.47,1.36))
+    # Recessed soffit below the illuminated western frieze.
+    p.face('paint#e2d3b7',ellipse(i,6.38,1.35),ellipse(i,6.38,.98),ellipse(i+1,6.38,.98),ellipse(i+1,6.38,1.35))
+    p.face(cherry,ellipse(i,6.29,1.36),ellipse(i+1,6.29,1.36),ellipse(i+1,6.4,1.36),ellipse(i,6.4,1.36))
 p.face(paper,*[ellipse(i,4.31,1.025) for i in range(32)])
-p.text(-2,21.73,3.53,'Ask Altek',.35,iron)
+for i in range(12):
+    a=tau*i/12
+    p.tube(-2+4*cos(a),24+2.61*sin(a),6.27,.079,.06,led,8)
+    p.tube(-2+4.35*cos(a),24+2.84*sin(a),7.92,.023,.5,iron,6)
+p.box(-2,23,4.48,1.42,.14,.36,paper)
+p.text(-2,22.918,4.608,'WELCOME',.121,maroon)
+for x in [-3,0]:
+    p.box(x,22.76,4.38,.38,.38,.17,oak)
+    for i in range(8):p.tube(x+.12*cos(i),22.76+.1*sin(i),4.46,.056,.25+.1*sin(i),'paint#507450',5,.016)
 for x in [-4,-2,0]:
     p.box(x,23,4.31,.12,.21,.21,iron)
     p.box(x,23,4.46,.62,.095,.38,iron)
@@ -310,7 +332,8 @@ g.spot('Ask Altek',-2,20,3.18)
 p=g.block('Coffee slats',1,-13,16,3.18,4.7,.35,3.52,oak)
 for i in range(25):p.box(-15.28+i*.19,15.79,3.18,.08,.12,3.52,cherry)
 p.box(-15,16,6.7,11.8,1.55,.23,dark)
-p.text(-13,15.67,5.39,'Starducks',.43,paper)
+p.box(-10.69,15.63,3.18,.69,.28,3.52,oak)
+for i,c in enumerate('STARDUCKS'):p.text(-10.69,15.478,6.27-i*.316,c,.238,iron)
 g.block('Bar',1,-16,23,3.18,1.33,10,1.13,cherry).box(-16,23,4.31,1.47,10.2,.07,paper)
 for y in range(19,29,2):
     p.tube(-14.7,y,3.18,.07,.73,chrome,8)
@@ -337,8 +360,14 @@ for x in [11,15.2]:
         g.room(1,x,y,x+4,y+3.48,3.18,8.6,glazed=True)
         g.table(1,x+1,y+1.74,3.18,1.5,.83,1)
 for f,z in [(0,-3),(3,13)]:
-    for x in [-10,-3,4]:
-        for y in [-34,-29,-24,0,5,28,34]:g.table(f,x,y,z,3.4,1.18,2,True)
+    for x in [-12,-6,0,6]:
+        for y in [-35,-31,-27,-23,0,5,28,34]:g.table(f,x,y,z,3.4,1.18,2,True)
+    p=g.nearest(f,-6,-38)
+    for u in [-11.18,4.18]:p.box(u,-39.86,z,11.5,.07,4.13,'paint#d5bb7a')
+    for x in [-10,3]:
+        p.box(x,-39.8,z+1.13,4.4,.08,2.41,paper)
+        p.box(x,-39.77,z+3.54,4.68,.14,.12,iron)
+    p.box(-3.5,-39.8,z+2.81,3.81,.12,1.32,'paint#d5bb7a')
     g.room(f,-17,-40,10,-20,z,Z[f+1],door=3.8,glazed=f==0)
     p=g.block('Help',f,-5,10,z,9,1,1,cherry)
     p.box(-5,10,z+1,9.16,1.17,.07,paper)
@@ -359,7 +388,7 @@ g.spot('Teaching theatre stage',-1.5,-40,3.63)
 for x in [-13,10]:
     g.wall(6,(x,-35),(x,33),26.2,31.8,trav,.24,'block',True)
     for y in range(-31,32,8):
-        g.block('Cases',6,x*.74,y,26.2,1.27,4,1.22,cherry)
+        if x<0 or y!=17:g.block('Cases',6,x*.74,y,26.2,1.27,4,1.22,cherry)
         g.nearest(6,x,y).box(-1.5,y,30.96,23,.43,.67,'lumber#603e32')
 for y in [-35,33]:
     g.wall(6,(-13,y),(10,y),26.2,31.8,trav,.26,'block',True,door=5)

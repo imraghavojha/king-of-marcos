@@ -1,0 +1,33 @@
+import type { SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
+import { BOSSES } from '../../shared/look.ts';
+import { CHARACTERS, UNITS } from '../../shared/constants.ts';
+import { shift, type Frame } from './score.ts';
+
+export interface Speech {
+  mission:string; id:string; speaker:string; position:Vec3; tick:number;
+  duration:number; source:'actor'|'soldier'|'player'|'mark'|'party'; entity?:string|number;
+}
+type Listener=(speech:Speech|null)=>void;
+const listeners=new Set<Listener>();
+/** A null cue cancels all pending voices on reset. */
+export function onStageLine(listener:Listener){listeners.add(listener);return ()=>listeners.delete(listener);}
+export function publish(line:Speech|null){for(const send of listeners)send(line);}
+export function boss(s:Snapshot,speaker:string){
+  const a=s.soldiers;
+  for(let i=0;i<a.count;i++)if(a.unit[i]===UNITS.indexOf('boss')&&BOSSES[a.look[i]&1023]===speaker)return i;
+  return -1;
+}
+export function locate(e:Extract<SimEvent,{type:'line'}>,f:Frame):Speech{
+  const {speaker,id}=e, {s,m}=f;
+  const line={mission:m.id,id,speaker,tick:s.tick,duration:Math.min(7,.52+id.split(/\s+/).length*.35)};
+  const player=s.players.find(p=>p.character===speaker);
+  if(player)return {...line,position:shift(player.position,0,1.6),source:'player',entity:player.id};
+  const actor=f.notes.find(n=>n.key===speaker)??f.notes.find(n=>n.model==='actor'&&n.role===speaker);
+  if(actor)return {...line,position:shift(actor.position,0,actor.pose==='sit'?1.24:1.59),source:'actor',entity:actor.key};
+  const a=s.soldiers,i=boss(s,speaker);
+  if(i>=0)return {...line,position:[a.x[i],a.y[i]+1.58,a.z[i]],source:'soldier',entity:a.id[i]};
+  const marks:Record<string,string>={neighbour:f.from('Carry him to cover')?'clinic':'neighbour',cobbler:'cobbler',herald:'dais',quartermaster:'throne',champion:'saddle',archivist:'desk',driver:'bus',student:'seat',king:'ridge',mechanic:'stadium'};
+  const mark=m.areas[marks[speaker]]?.center;
+  if(mark)return {...line,position:shift(mark,0,1.47),source:'mark'};
+  return {...line,position:shift((!CHARACTERS.some(c=>c===speaker)&&s.objective?.target)||s.players[0]?.position||m.start,0,1.55),source:'party'};
+}

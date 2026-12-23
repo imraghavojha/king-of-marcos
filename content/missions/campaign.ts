@@ -3,7 +3,9 @@
  * before creating the sim. Commit only on mission completion, after discarding
  * signals on a rolled-back timeline. No shared mutable state across sessions.
  * Omitted values give a standalone run the previously liberated stops and all
- * four captains. A captain who died OR accepted terms is off the field.
+ * four captains. A captain who died or accepted terms is off the field.
+ * Signals are <captain>/dead, <captain>/paroled and freed/<stop>.
+ * Neither the worker nor the server needs write access to shared globals.
  */
 export type Captain = 'pilgrims' | 'redBoar' | 'orsola' | 'guild';
 export interface Campaign {
@@ -14,12 +16,29 @@ export interface Campaign {
 }
 
 export function record(state: Campaign, signal: string): Campaign {
+  const [subject, result] = signal.split('/');
+  if ((subject === 'pilgrims' || subject === 'redBoar' || subject === 'orsola' || subject === 'guild')
+      && (result === 'dead' || result === 'paroled')) {
+    return { ...state, captains: { ...state.captains, [subject]: result } };
+  }
+  if (subject === 'freed' && (result === 'kitchen' || result === 'stadium' || result === 'square')) {
+    return { ...state, freed: { ...state.freed, [result]: true } };
+  }
   switch (signal) {
     case 'car/home': return { ...state, car: 'home' };
     case 'car/lost': return { ...state, car: 'lost' };
     case 'bus/loop': return { ...state, bus: 'loop' };
     case 'bus/relief': return { ...state, bus: 'relief' };
-    case 'orsola/paroled': return { ...state, captains: { ...state.captains, orsola: 'paroled' } };
     default: return state;
+  }
+}
+
+/** Same async contract as loadMission. Resolve the saved variant before spawning the party. */
+export async function missionFor(id: string, campaign: Campaign = {}): Promise<import('../../src/sim/mission.ts').Mission> {
+  switch (id) {
+    case '11-last-mile': return (await import('./11-last-mile/index.ts')).lastMile(campaign);
+    case '14-office-hours': return (await import('./14-office-hours/index.ts')).officeHours(campaign);
+    case '15-first-day': return (await import('./15-first-day/index.ts')).firstDay(campaign);
+    default: return (await import('./index.ts')).loadMission(id);
   }
 }

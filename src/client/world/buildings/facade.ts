@@ -3,12 +3,14 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { furnish } from './furniture.ts';
 import { OPENINGS, PARTS, PanelFlag, skinOf, type BuildingLook, type Opening } from './look.ts';
 import { Frame, MeshSink, box, hex, layerOf, polygon, tube, type Look, type MeshData } from './mesh.ts';
+import { dress, type Dress } from './occupation.ts';
 import { addPart } from './parts.ts';
+import { Gaps, wound } from './wounds.ts';
 
 // Panels and looks in, triangles out. Runs in the city worker.
 
-/** Rooms are built only within `radius` of a point. */
-export interface Near { at: Vec3; radius: number }
+/** Rooms are built only near these points: the viewer, and holes in the walls. */
+export type Near = { at: Vec3; radius: number }[];
 export interface Meshes { solid: MeshData; glass: MeshData; inside: MeshData }
 export interface Context {
   building: CompiledBuilding;
@@ -207,15 +209,19 @@ function rail(sink: MeshSink, f: Frame, p: Panel, look: Look, fine: boolean) {
  * Full detail for one building. Each panel owns its index range in every mesh, so a break only blanks a range.
  * Level 1 keeps silhouettes, frames and big fittings and drops the rest.
  */
-export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, standing?: Uint8Array): Meshes {
+export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, standing?: Uint8Array, army?: Dress): Meshes {
   const solid = new MeshSink(), glass = new MeshSink(), inner = new MeshSink(), { panels } = c.building;
   const parts: number[][] = panels.map(() => []);
   c.look.parts.forEach((p, i) => parts[p[1]].push(i));
   const skin = (i: number) => c.skins[i] ?? NONE, id = (name: Parameters<typeof skinOf>[0]) => skin(skinOf(name));
+  const top = Math.max(...panels.map((p) => (p.kind === 'roof' ? p.storey : 0))), rows = new Map<string, [number, number]>();
+  if (army?.level) panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey || p.outline) return; const key = `${p.yaw.toFixed(2)},${(p.center[0] * Math.sin(p.yaw) + p.center[2] * Math.cos(p.yaw)).toFixed(0)}`, row = rows.get(key); if (row) row[1] = i; else rows.set(key, [i, i]); });
+  const firsts = new Set([...rows.values()].map((r) => r[0])), lasts = new Set([...rows.values()].map((r) => r[1]));
+  const gaps = standing && level === 0 ? new Gaps(c.building, standing) : null;
   panels.forEach((p, i) => {
     solid.panel(i); glass.panel(i); inner.panel(i);
     if (standing && !standing[i]) return;
-    const inside = around !== null && Math.hypot(p.center[0] - around.at[0], (p.center[1] - around.at[1]) * 1.6, p.center[2] - around.at[2]) < around.radius + p.half[0];
+    const inside = around !== null && around.some(({ at, radius }) => Math.hypot(p.center[0] - at[0], (p.center[1] - at[1]) * 1.6, p.center[2] - at[2]) < radius + p.half[0]);
     const f = local(c, p), uv = textureOrigin(c, p), outer = skin(c.meta[i * 4]), inward = skin(c.meta[i * 4 + 1]), style = OPENINGS[c.meta[i * 4 + 2]], flags = c.meta[i * 4 + 3];
     const seed = (c.look.seed + i * 37) & 255, hidden = (flags & PanelFlag.indoors) !== 0, out = hidden ? inner : solid;
     switch (p.kind) {
@@ -249,7 +255,7 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
       case 'floor': {
         const outdoors = c.meta[i * 4] === skinOf('base'), ground = p.storey === 0;
         if (outdoors) flat(solid, solid, f, p, outer, inward, outer, uv, true);
-        else if (inside) { flat(inner, ground ? null : inner, f, p, outer, inward, outer, uv, false); if (level === 0 && !standing) furnish(inner, f, p, c, i); }
+        else if (inside) { flat(inner, ground ? null : inner, f, p, outer, inward, outer, uv, false); if (level === 0 && p.storey < Math.max(top, 1)) furnish(inner, f, p, c, i); }
         if (ground && !outdoors) flat(solid, null, f, { ...p, opening: null }, outer, inward, id('base'), uv, true);
         break;
       }
@@ -263,6 +269,8 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
       case 'column': if (hidden && !inside) break; if (!parts[i].some((k) => PARTS[c.look.parts[k][0]] === 'lattice')) column(out, f, p, outer, level); break;
       case 'rail': if (!parts[i].some((k) => ['lattice', 'netting'].includes(PARTS[c.look.parts[k][0]]))) rail(solid, f, p, outer, level === 0); break;
     }
+    if (gaps && ['wall', 'floor', 'roof', 'parapet', 'partition'].includes(p.kind)) wound(solid, f, Frame.of(p), p, gaps, p.kind === 'floor' && p.storey === 0 ? id('base') : outer, inward, c.look.seed + i * 131);
+    if (army?.level) dress(solid, f, p, i, style, flags, c, army, { first: firsts.has(i), last: lasts.has(i) });
     for (const k of parts[i]) addPart(solid, glass, f, p, c.look.parts[k], c, level);
   });
   const n = panels.length;

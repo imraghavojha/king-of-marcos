@@ -3,6 +3,9 @@ const {camera,scene,params,world}=ctx;
 const {ground,setRiver}=await import('/src/client/world/terrain/index.ts');
 const h=ground();
 const points={
+  slope:[1458,-240,1458,-340],
+  bank:[463,99,472,86],
+  field:[460,68,440,114],
   i35:[2524,-427,2563,-395],
   asphalt:[-187,684,-180,685],
   concrete:[-188,697,-173,696],
@@ -21,7 +24,7 @@ const y=Math.max(h.waterLevel(x,z),name==='i35'?h.terrainHeight(x,z):world.groun
 camera.position.set(x,y,z);
 // Rebuild after the renderer has selected WebGPU depth and clip conventions.
 camera.updateProjectionMatrix();
-camera.lookAt(a,y-Math.hypot(a-x,b-z)*(params.has('down')?.51:.105),b);
+camera.lookAt(a,y-Math.hypot(a-x,b-z)*(params.has('down')?.51:name==='slope'?0:.105),b);
 if(params.has('scars')){
   const {markGround}=await import('/src/client/world/terrain/index.ts');
   ['blood','rut','mud','scorch','crater'].forEach((kind,i)=>{

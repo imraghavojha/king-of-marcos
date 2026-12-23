@@ -276,13 +276,15 @@ export function generate(b: Source, id: number, site: Site): Generated {
       for (const flip of [0, Math.PI]) face(base + flip, half, hip ? [[-L - over, -over], [L + over, -over], [L - half, half], [half - L, half]] : [[-L - e, -over], [L + e, -over], [L + e, half], [-L - e, half]]);
       if (hip) for (const flip of [Math.PI / 2, -Math.PI / 2]) face(base + flip, L, [[-half - over, -over], [half + over, -over], [0, half]]);
       else for (const end of [-1, 1]) {
-        const eu = wide ? mu + end * (L + 0.3) : mu, ev = wide ? mv : mv + end * (L + 0.3);
-        if (!outdoors(eu, ev)) continue;
+        /** Height of the other wings' roofs just past this end, above the eave. A gable shows wherever it rises higher. */
+        const covered = (s: number) => { const u = wide ? mu + end * (L + 0.3) : mu + s, v = wide ? mv + s : mv + end * (L + 0.3); return outdoors(u, v) ? -1 : Math.max(-1, ...plan.wings.filter((w) => w !== wing && u > w.u0 && u < w.u1 && v > w.v0 && v < w.v1).map((w) => (w.u1 - w.u0 >= w.v1 - w.v0 ? Math.min(v - w.v0, w.v1 - v) : Math.min(u - w.u0, w.u1 - u)) * slope)); };
         const n = Math.max(1, Math.round((half * 2) / 3.4));
         for (let i = 0; i < n; i++) {
           const x0 = -half + (2 * half * i) / n, x1 = -half + (2 * half * (i + 1)) / n, shape = clip([[-half, 0], [half, 0], [0, peak]], { u0: x0, u1: x1, v0: 0, v1: peak });
           if (shape.length < 3 || Math.abs(area(shape)) < 0.04) continue;
-          const high = Math.max(...shape.map((p) => p[1])), x = (x0 + x1) / 2, yaw = wide ? (end < 0 ? Math.PI / 2 : -Math.PI / 2) : end < 0 ? 0 : Math.PI;
+          const high = Math.max(...shape.map((p) => p[1]));
+          if (covered((x0 + x1) / 2) >= high - 0.15) continue;
+          const x = (x0 + x1) / 2, yaw = wide ? (end < 0 ? Math.PI / 2 : -Math.PI / 2) : end < 0 ? 0 : Math.PI;
           const along = yaw === 0 ? x : yaw === Math.PI ? -x : yaw > 0 ? -x : x;
           const wall = k.add({ kind: 'wall', build: style.build, center: [wide ? mu + end * (L - T / 2) : mu + along, eaveY + high / 2, wide ? mv + along : mv + end * (L - T / 2)], half: [(x1 - x0) / 2, high / 2, T / 2], yaw, storey: top, outline: shape.flatMap(([px, py]) => [px - x, py - high / 2]) },
             { out: style.accentOn === 'gable' ? 'accent' : 'wall', in: 'inside', flags: PanelFlag.eave });

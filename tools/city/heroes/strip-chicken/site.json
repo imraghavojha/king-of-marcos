@@ -1,0 +1,142 @@
+{
+ "lights": [
+  {
+   "position": [
+    2328.569,
+    -24.61,
+    -320.345
+   ],
+   "color": 16007992,
+   "candela": 188,
+   "radius": 7,
+   "flicker": 0.065,
+   "grid": true,
+   "panel": 67
+  },
+  {
+   "position": [
+    2340.975,
+    -24.61,
+    -287.023
+   ],
+   "color": 16007992,
+   "candela": 188,
+   "radius": 7,
+   "flicker": 0.065,
+   "grid": true,
+   "panel": 68
+  },
+  {
+   "position": [
+    2329.38,
+    -19.01,
+    -278.474
+   ],
+   "color": 16007992,
+   "candela": 380,
+   "radius": 13,
+   "flicker": 0.19,
+   "grid": true,
+   "panel": 99
+  },
+  {
+   "position": [
+    2315.48,
+    -25.37,
+    -299.667
+   ],
+   "color": 14020095,
+   "candela": 355,
+   "radius": 9,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 96
+  },
+  {
+   "position": [
+    2318.005,
+    -25.37,
+    -294.594
+   ],
+   "color": 14020095,
+   "candela": 355,
+   "radius": 9,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 97
+  },
+  {
+   "position": [
+    2320.53,
+    -25.37,
+    -289.521
+   ],
+   "color": 14020095,
+   "candela": 355,
+   "radius": 9,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 98
+  },
+  {
+   "position": [
+    2331.927,
+    -24.27,
+    -302.082
+   ],
+   "color": 16767660,
+   "candela": 175,
+   "radius": 7,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 69
+  },
+  {
+   "position": [
+    2328.704,
+    -24.27,
+    -300.478
+   ],
+   "color": 16767660,
+   "candela": 175,
+   "radius": 7,
+   "flicker": 0.02,
+   "grid": true,
+   "panel": 70
+  }
+ ],
+ "groups": {},
+ "places": {
+  "Entrance": [
+   2329.13,
+   -27.666,
+   -319.25
+  ],
+  "Entrance.001": [
+   2340.45,
+   -27.666,
+   -288.135
+  ],
+  "Pole sign": [
+   2329.38,
+   -27.81,
+   -278.474
+  ],
+  "Canopy 3": [
+   2318.005,
+   -27.81,
+   -294.594
+  ],
+  "Dining or sales floor": [
+   2329.866,
+   -27.666,
+   -299.939
+  ],
+  "Till": [
+   2330.765,
+   -27.666,
+   -302.621
+  ]
+ },
+ "routes": []
+}

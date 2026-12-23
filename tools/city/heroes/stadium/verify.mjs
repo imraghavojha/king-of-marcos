@@ -35,7 +35,7 @@ for(const slug of ['stadium','strahan','jowers']){
     ...data.places.map(([label,p])=>'| '+label+' | '+p.join(' | ')+' |'),
     ...[...data.banks,...data.screens].map(({position:p},i)=>'| '+(i<data.banks.length?'Floodlight':'Display')+' | '+p.join(' | ')+' |'),
     '', '## Model', '',
-    'The compiled model has '+building.panels.length+' panels. '+(data.firstSet!=null?'The removable set starts at panel '+data.firstSet+'. ':'')+'There are '+data.volumes.length+' baked probe volumes.',
+    'The compiled model has '+building.panels.length+' panels. '+(data.firstSet!=null?'The removable set starts at panel '+data.firstSet+'. ':'')+(data.volumes.length===1?'There is one baked probe volume.':'There are '+data.volumes.length+' baked probe volumes.'),
     '', '| Mesh | Triangles |','|---|---:|',...Object.entries(meshes).map(([key,g])=>'| '+key+' | '+g.index.length/3+' |'),
     '', 'See [build, runtime and survey notes]('+(slug==='stadium'?'':'../stadium/')+'NOTES.md).',''
   ];

@@ -20,7 +20,7 @@ export default {...config,server:{...config.server,watch:null}};`);
   writeFileSync(root+'/path.json',JSON.stringify(path.map(p=>({at:point(...p.slice(0,3)),to:point(...p.slice(3))}))));
   const start=stadium?point(3,.18,34):point(-36,.39,7);
   const query='only=render,terrain,buildings&play&mission=walk:'+start+'&venue='+venue+'&profile&set&lit&hour='+(stadium?23:'14&weather=overcast');
-  const result=spawnSync('npm',['run','bench','--','--query',query,'--path',root+'/path.json','--tiers','low,high','--out',out+'/bench','--frames','72'],{
+  const result=spawnSync('npm',['run','bench','--','--query',query,'--path',root+'/path.json','--tiers',process.argv[3]??'low,high','--out',out+'/bench'+(process.argv[3]??''),'--frames','72'],{
     stdio:'inherit',env:{...process.env,GAME_ROOT:root,GAME_CACHE:root+'/.cache'}
   });
   process.exitCode=result.status??1;

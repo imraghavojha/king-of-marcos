@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu';
-import { api,shared,fixed } from './finish.ts';
+import { Drift,wakes,currentDirection } from './current.ts';
+import { api,shared } from './finish.ts';
 import { tsl } from '../../render/tsl.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,time,uniform,vec2,vec3,normalView,uv}=tsl;
 import type { ClientContext } from '../../core/context.ts';
@@ -14,11 +15,15 @@ export class Springs {
   private draw=uniform(0);
   private crest=uniform(0);
   private h:HeightField;
+  private drift:Drift;
+  private wake:T.Mesh;
   private patches: {mesh:T.Mesh,range:number}[]=[];
   private lastX=Infinity;
   private lastZ=Infinity;
   constructor(ctx:ClientContext,h:HeightField,detail:T.DataTexture) {
     this.h=h;
+    this.drift=new Drift(ctx.scene);
+    this.wake=wakes(h,detail);ctx.scene.add(this.wake);
     const add=(mesh:T.Mesh,range:number)=>{
       mesh.geometry.computeBoundingSphere();
       this.patches.push({mesh,range});
@@ -48,31 +53,42 @@ export class Springs {
       .mul(float(1).sub(phase)).mul(seeds.g.smoothstep(.31,.59)).mul(float(1).sub(range.smoothstep(4,13)));
     const ripples=flow.rg.sub(.5).mul(.36).add(small.gr.sub(.5).mul(.195));
     const facing=view.y.abs().add(ripples.x).clamp();
-    const glint=float(1).sub(facing).pow(4);
+    const grazing=float(1).sub(facing.smoothstep(.065,.52));
+    const glint=grazing.mul(.88).add(range.smoothstep(14,52).mul(.12)).clamp();
     const depth=positionWorld.y.sub(attribute('bed','float')).max(0);
+    const froth=flow.a.add(small.a.mul(.53)).smoothstep(1.08,1.27)
+      .mul(float(1).sub(depth.smoothstep(.38,1.48))).mul(.29);
     const breakwater=float(1).sub(positionWorld.z.sub(this.front).add(1.6).sub(flow.a).abs().mul(.45).clamp())
       .mul(this.crest.clamp()).mul(flow.a.add(small.a).smoothstep(.49,1.07))
       .mul(positionWorld.x.greaterThan(270).and(positionWorld.x.lessThan(760)).select(1,0));
-    const foam=attribute('falls','float').mul(flow.a.add(small.a).smoothstep(.65,1.22)).add(breakwater).clamp();
+    const foam=attribute('falls','float').mul(flow.a.add(small.a).smoothstep(.65,1.22)).add(breakwater).add(froth).clamp();
     const slope=ripples.add(vec2(rain.mul(.15),rain.mul(-.21)));
-    const shallow=mix(vec3(.018,.224,.152),vec3(.009,.067,.072),depth.mul(.53).clamp());
-    const scatter=mix(shallow,vec3(.18,.425,.52),glint.mul(.37).add(slope.x.abs()).clamp());
+    const shallow=mix(vec3(.028,.18,.146),vec3(.005,.039,.042),depth.mul(.52).clamp());
+    const scatter=mix(shallow,vec3(.055,.123,.132),glint.mul(.49).add(slope.x.abs()).clamp());
     const waterTint=mix(scatter,vec3(.69,.8,.83),foam);
     mat.normalNode=normalView.add(tsl.cameraViewMatrix.mul(tsl.vec4(slope.x,0,slope.y,0)).xyz).normalize();
     mat.roughnessNode=float(.096).add(foam.mul(.29));
     const uv0=tsl.screenUV;
-    const bend=slope.mul(.089).mul(depth.mul(.7).clamp()).mul(float(1).sub(range.smoothstep(18,68)));
+    const bend=slope.mul(.044).mul(depth.mul(.7).clamp()).mul(float(1).sub(range.smoothstep(18,68)));
     const displaced=uv0.add(bend).clamp(.001,.999);
     // Clamp the lookup back to the original UV at foreground silhouettes.
     const refracted=shared
       ?api.sceneColor(mix(uv0,displaced,api.sceneDistance(displaced).sub(tsl.positionView.z.negate()).smoothstep(.03,.24))).rgb
       :tsl.viewportSharedTexture(displaced).rgb;
-    const transmittance=vec3(-.97,-.34,-.42).mul(depth.mul(.91).add(.22)).exp()
-      .mul(float(1).sub(glint.mul(.94))).mul(float(1).sub(foam));
+    const optical=depth.mul(.58).add(depth.smoothstep(1.52,2.48).mul(2.1));
+    const transmittance=vec3(-.61,-.235,-.28).mul(optical).exp()
+      .mul(float(1).sub(glint.mul(.87))).mul(float(1).sub(foam));
     mat.colorNode=waterTint.mul(vec3(1).sub(transmittance)).add(rain.mul(.055));
     mat.emissiveNode=refracted.mul(transmittance).mul(small.a.sub(.5).mul(.42).add(1));
     mat.opacityNode=depth.smoothstep(0,.15).max(.24);
-    const plants=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9});
+    const plants=new T.MeshStandardNodeMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78});
+    const flex=attribute('flex','float');
+    const blade=(t:typeof clock)=>{
+      const flutter=positionLocal.x.mul(2.2).add(positionLocal.z.mul(.71)).sub(t.mul(2.7));
+      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex));
+    };
+    plants.positionNode=shared?api.moving(blade(clock),blade(api.environment.timePrevious)):blade(clock);
+    plants.normalNode=tsl.cameraViewMatrix.mul(tsl.vec4(0,1,0,0)).xyz.normalize();
     const steam=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});
     steam.forceSinglePass=true;
     steam.colorNode=vec3(.77,.83,.84);
@@ -85,7 +101,7 @@ export class Springs {
     // channel so the opaque bed trims the shoreline at the actual waterline.
     for(let row=0;row<g.height-1;row+=96)for(let col=0;col<w-1;col+=96){
       const positions:number[]=[],indices:number[]=[],bed:number[]=[],foam:number[]=[],weed:number[]=[],tint:number[]=[];
-      const mist:number[]=[],tex:number[]=[];
+      const mist:number[]=[],tex:number[]=[],flexes:number[]=[],ribbons:number[]=[];
       const ids=new Map<number,number>();
       const vertex=(id:number,water:number)=>{
         const found=ids.get(id);
@@ -101,22 +117,30 @@ export class Springs {
         const seed=(code^(code>>>17))>>>0;
         const reach=x>360&&x<510&&z>20&&z<195;
         if(y-bed[n]>.38 && (reach?seed%4!==0:seed%11===0)){
-          const count=reach?(ctx.tier==='low'?6:14):(ctx.tier==='low'?3:7);
+          const count=reach?(ctx.tier==='low'?4:9):(ctx.tier==='low'?1:3);
+          const [dx,dz]=currentDirection(z);
           for(let i=0;i<count;i++){
-            const a=x+.9*Math.cos(i*14+seed),b=z+.82*Math.sin(i*8+seed);
-            const k=h.terrainHeight(a,b)-.04;
-            const tipY=k+Math.min(.66+.32*Math.cos(i*.7),y-k-.14), mid=(tipY+k)/2;
-            const stream=reach?.82+.47*Math.sin(a+z*.27):.28;
-            const q=a+.145*Math.sin(seed+i), r=b+stream*.37;
-            weed.push(a-.049,k,b,a+.043,k,b+.047,q+.04,mid,r+.105,
-              a-.049,k,b,q+.04,mid,r+.105,q-.04,mid,r+.08,
-              q-.04,mid,r+.08,q+.04,mid,r+.105,q+.16,tipY,b+stream);
-            tint.push(.012,.053,.013,.019,.069,.016,.078,.19,.028,
-              .012,.053,.013,.078,.19,.028,.061,.164,.026,
-              .061,.164,.026,.078,.19,.028,.167,.326,.042);
+            const phase=seed*.01+i*2.39996;
+            const a=x+Math.cos(phase)*.89,b=z+Math.sin(phase)*.89;
+            const k=h.terrainHeight(a,b)-.025;
+            const length=(reach?1.85:.8)+.65*Math.cos(phase*1.9);
+            if(k>y-.27)continue;
+            const steps=reach?4:2;
+            for(let j=0;j<=steps;j++){
+              const t=j/steps,ix=weed.length/3;
+              const across=.21*Math.sin(phase+t*3.3)*t;
+              const u=a+dx*t*length+dz*across,v=b+dz*t*length-dx*across;
+              const ry=Math.min(y-.105,k+Math.sin(t*1.72)*(.56+.23*Math.cos(phase)));
+              const width=(.058+.026*Math.sin(phase))*(1-.91*t);
+              weed.push(u-dz*width,ry,v+dx*width,u+dz*width,ry+.013,v-dx*width);
+              const green=(.13+.27*t)*(.87+.13*Math.sin(phase));
+              tint.push(.23*green,green,.046,.38*green,green*1.2,.065);
+              flexes.push(t*t,t*t);
+              if(j)ribbons.push(ix-2,ix,ix-1,ix-1,ix,ix+1);
+            }
           }
         }
-        if(seed%27===0 && y>bed[n]+.14){
+        if(seed%(ctx.tier==='low'?61:27)===0 && y>bed[n]+.14){
           for(const [u,v] of [[0,0],[0,1],[1,1],[1,1],[1,0],[0,0]]){
             mist.push(x+(u-.5)*9,y+2.4*v-.36,z+3.3*(u-.5));tex.push(u,v);
           }
@@ -144,8 +168,9 @@ export class Springs {
         const g=new T.BufferGeometry();
         g.setAttribute('position',new T.Float32BufferAttribute(weed,3));
         g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+        g.setAttribute('flex',new T.Float32BufferAttribute(flexes,1));g.setIndex(ribbons);
         g.computeVertexNormals();
-        const leaves=new T.Mesh(g,plants);fixed(leaves);add(leaves,85);
+        const leaves=new T.Mesh(g,plants);add(leaves,ctx.tier==='low'?42:65);
       }
       if(mist.length){
         const g=new T.BufferGeometry();
@@ -155,19 +180,22 @@ export class Springs {
       }
     }
   }
-  update(ctx:ClientContext){
+  update(ctx:ClientContext,dt:number){
+    this.drift.update(dt,ctx.camera.position,this.h);
+    this.wake.visible=!this.h.flood.drawdown||this.h.flood.frontZ>95;
     const {x,z}=ctx.camera.position;
-    if(Math.hypot(x-this.lastX,z-this.lastZ)>18){
+    const mist=Math.max(0,1-Math.abs(7-ctx.environment.hour)*.24);
+    if(Math.hypot(x-this.lastX,z-this.lastZ)>18||Boolean(this.cold.value)!==Boolean(mist)){
       this.lastX=x;this.lastZ=z;
       for(const {mesh,range} of this.patches){
         const b=mesh.geometry.boundingSphere!;
-        mesh.visible=Math.hypot(b.center.x-x,b.center.z-z)<range+b.radius;
+        mesh.visible=(mesh.renderOrder!==20||mist>0)&&Math.hypot(b.center.x-x,b.center.z-z)<range+b.radius;
       }
     }
     const f=this.h.flood;
     this.start.value=f.startZ;this.end.value=f.endZ;this.front.value=f.frontZ;
     this.draw.value=f.drawdown;this.crest.value=f.crest;
     this.rain.value=['rain','storm'].includes(ctx.environment.weather)?1:0;
-    this.cold.value=Math.max(0,1-Math.abs(7-ctx.environment.hour)*.24);
+    this.cold.value=mist;
   }
 }

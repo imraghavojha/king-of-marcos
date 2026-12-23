@@ -1,4 +1,5 @@
 // Small procedural GLB authoring kit. Right handed, Y up, Z towards the south end.
+import {furnish} from './interiors.mjs';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -134,6 +135,7 @@ export class Model {
     this.volumes.push({name,low:low.map((_,j)=>Math.min(...pts.map(p=>p[j]))),high:high.map((_,j)=>Math.max(...pts.map(p=>p[j]))),spacing});
   }
   async save(){
+    furnish(this);
     const doc=new Document(),scene=doc.createScene(),buffer=doc.createBuffer(),materials=new Map();
     const attr=(type,values)=>doc.createAccessor().setType(type).setArray(values).setBuffer(buffer);
     for(const g of [...this.panels,this.far]){
@@ -149,7 +151,7 @@ export class Model {
     }
     const {lamps,banks,screens,volumes,places,firstSet}=this;
     for(const volume of volumes)volume.file=volume.name+'.bin';
-    writeFileSync(new URL('venue.json',this.dir),JSON.stringify({lamps,banks,screens,volumes,places,firstSet,panels:this.panels.length},null,1)+'\n');
+    writeFileSync(new URL('venue.json',this.dir),JSON.stringify({slug:this.info.slug,origin:this.info.origin,yaw:this.info.yaw,windows:this.windows,lamps,banks,screens,volumes,places,firstSet,panels:this.panels.length},null,1)+'\n');
     await new NodeIO().write(fileURLToPath(new URL('model.glb',this.dir)),doc);
   }
 }
@@ -163,6 +165,12 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
   const p=(u,v,w)=>[u,(v-H/2)*c-(w-len/2)*s+.13,(w-len/2)*c+(v-H/2)*s];
   const edge=d=>(width+(opts.flare||0)*d/len)/2;
   const l=edge(0),r=edge(len);
+  if(opts.flare){
+    const half=slab.props.size[1]/2;
+    slab.props.size[0]=2*r;
+    // The hero importer reverses the second outline coordinate for flat panels.
+    slab.props.outline=[-l,half,l,half,r,-half,-r,-half];
+  }
   for(let i=0;i<count;i++){
     const a=depth*i,b=a+depth,y=rise*(i+1),u=edge(a),v=edge(b);
     slab.face(C,p(-u,y,a),p(u,y,a),p(u,y-rise,a),p(-u,y-rise,a));

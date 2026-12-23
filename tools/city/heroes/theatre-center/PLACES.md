@@ -2,7 +2,7 @@
 
 The active Mainstage and Studio are flexible black boxes. The room list is documented. All interior positions, the pit, seating, stage machinery and lights are fight design. The PAC shares this model and reaches 29.55 m above the theatre datum, explaining the compiler height warning. The pond uses terrain water. The bridge decks follow surveyed landings. Fountain spray and bare trees are static approximations.
 
-Use World.collapse with local panels 484 or 504 to open a trap. Fly bars 521 drops panel 522, 523 drops panel 524, 525 drops panel 526 release their flats. The stage cue and lighting controls are in show.mjs. Site coordinates and test paths are in site.json.
+Use World.collapse with local panels 487 or 507 to open a trap. Break a fly bar to release its scenery. Panel pairs (bar to flat) are 524 to 525, 526 to 527, 528 to 529. The stage cue and lighting controls are in show.mjs. Site coordinates and test paths are in site.json.
 
 World metres, east / up / south. Foot positions unless specified.
 
@@ -37,3 +37,5 @@ World metres, east / up / south. Foot positions unless specified.
 | Fly 2 impact | 145.901 | -33.67 | 254.339 |
 | House | 148.071 | -32.77 | 269.201 |
 | West lobby | 130.878 | -35.29 | 262.192 |
+| Upper ring -1 | 127.479 | -29.39 | 248.494 |
+| Upper ring 1 | 159.109 | -29.39 | 239.301 |

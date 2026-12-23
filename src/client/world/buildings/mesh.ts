@@ -41,6 +41,8 @@ export interface MeshData {
   index: Uint32Array;
   /** For each panel id in order: first index and index count. */
   ranges: Uint32Array;
+  /** Heroes only. For each panel: how many of its indices, from the first, still matter at a distance. */
+  coarse?: Uint32Array;
 }
 
 export interface Look {

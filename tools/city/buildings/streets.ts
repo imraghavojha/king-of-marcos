@@ -46,6 +46,7 @@ const shots = Object.entries(VIEWS).filter(([name]) => !only || only.includes(na
           if (d < 12 || d > 60 || (bx * dx + bz * dz) / d < 0.75) continue;
           score += (1 - d / 80) * (!view.use || view.use.test(b.use) ? 1 : 0.15);
         }
+        if (buildings.some((b) => Math.hypot(b.x - x - dx * 9, b.z - z - dz * 9) < 13)) continue;
         score *= 1 - away / view.reach / 2;
         if (score > best.score) best = { score, x, y: y + 1.7, z, yaw };
       }
