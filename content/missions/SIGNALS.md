@@ -1370,13 +1370,11 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | cloth/hung | The cloth drops over the sill and fills with wind. |
 | cloth/front | It hangs over the front steps. |
 | cloth/nets | It hangs over the nets. |
-| cloth/bridge | It hangs over the bridge. |
 | cloth/window/n | The window it hangs from, as a number in WINDOWS of places.ts. |
 | cloth/horn | The engines have seen red. A horn, and the arms are wound back. |
 | host/recall | The same horn, for the ear. |
 | cloth/took/front | Three stones have gone through the canopy and the first three blocks. A slope of rubble leads down from the steps, and the rest run. |
 | cloth/took/nets | The nets are gone from the hill side. |
-| cloth/took/bridge | Nobody is left standing on the bridge. |
 | ward/seen | The hospital on three. Bags swing on their stands. Nobody reaches for a weapon. |
 | ward/shot | Somebody has fired in there. Two of them get up. |
 | van/horn | A van on the hill road sounds its horn and blinks its lights. |
@@ -1406,12 +1404,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | sweeper/off | Somebody has switched it off. |
 | plumb | A mason's line on eight, over a row of chalk marks. |
 | plumb/cut | The line is cut and the lead falls. |
-| phone | An office phone on seven that can be answered. |
+| phone | An office phone on a desk on nine, by the window, that can be answered. |
 | phoneShot | The same phone, for a bullet. |
-| phone/rings | It rings, twice, and its light blinks. |
-| phone/lifted | The engineer beside it takes the receiver off and holds it away from himself. |
-| phone/down | He puts it back. |
-| phone/yours | He has seen somebody, steps aside and points at the phone. |
+| phone/rings | It rings, twice, and its light blinks. Only while the guard does his last round. |
 | phone/answered | A player has taken it. Whoever has been waiting speaks. |
 | phone/shot | It is in pieces, and quiet. |
 | cleaner | The window on six that the window cleaner hangs in front of. |
@@ -1450,11 +1445,14 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | ten/woken | Ten is awake: blankets fly, and everybody looks for his boots. |
 | ten/sky | The ceiling of ten has gone. The sleepers stand among their cots and look at the sky. |
 | eight/desks/n | Desks slide off the hill stairs on eight (0) or off the pond stairs (1): there is a way back up. |
-| guard/pane | On his last round he stops at the window towards the engines and puts his hand flat on it. |
-| guard/handle | He tries the handle of a door, as every night. It is locked. |
-| guard/book | He signs his book on nine: a lamp, a pen that moves. |
+| guard/pane | On his last round he stops at the window towards the engines and puts his hand flat on it. If one of the friends was there first, it is his own hand. |
+| guard/book | He, or a friend for him, signs the book on nine: a lamp, a pen that moves. |
+| mason/hangs | One of theirs hangs from the torn edge below them and calls for help. |
+| mason/up | Somebody has pulled him up. |
+| round/pane | The window he puts his hand on, for a friend who does it for him. |
+| round/book | The book on nine, for a friend who signs it for him. |
 | cloth/torn | The second cloth tears, and somebody has to fetch another. |
-| five/stairs | The third stone has taken both flights between five and three. Dust comes up out of the stairwells. |
+| five/stairs | After the third hit, or some time without one, both flights between five and three are gone. Dust comes up out of the stairwells. |
 | load0 | A bale of cloth in a hamper, to be carried onto the roof of the lift. |
 | load1 | The same, a second one. |
 | five/askew | The house gives a jolt, and whatever stands loose on the red floor slides two metres towards the shaft. Wood over floorboards. |
@@ -1478,8 +1476,13 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | lamp | The surgeon's lamp, for somebody with a steady hand. |
 | ward/light | It has been held until he had finished. |
 | ward/hit | A stone hits the house while he sews. The lamp shakes, and the bags swing. |
-| ward/crack | A crack runs along the ceiling over the front windows, and something trickles onto three men who cannot get up. |
+| ward/crack | A crack runs along the ceiling over the front windows, and something trickles onto the men under it who cannot get up: two, or three when more than two of us play. |
+| post | A bed on its end under that crack, to be leaned on. |
 | ward/lifted | Somebody has the first of them on his back. |
+| ward/plaster | A lump of the ceiling comes down on whoever has just walked under the crack with somebody on their back. |
+| ward/post | Somebody gets his shoulder under a bed that stands on its end. The ceiling groans once, and nothing trickles. |
+| ward/slips | He has let go. It slides back down the wall. |
+| post/wedged | It stands by itself now, between the floor and the crack. |
 | ward/bed/n | Number n lies in the middle of the house, beside the others. |
 | ward/empty | The beds are empty. One man is left, and the surgeon beside him. |
 | rope0 | A rope on a shore on two, at the pond end of the front. It goes out through the window. |
@@ -1509,11 +1512,11 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drive/throw | One of their own engines throws, right over their heads. |
 | drive/kin | A man steps out of the ranks and goes up to the van. |
 | drive/found | He has found who he was looking for, and goes down on his knees at the window. |
-| drive/touched | Somebody has got out and put a hand on his shoulder. He stands up. |
+| drive/touched | Somebody has got out and put a hand on his shoulder: one of the four, or the night guard. He stands up. |
 | drive/through | They are out of the ranks. The sergeant points at the carts. |
 | drive/lena | Everybody has got out, so the sister sits down behind the wheel. |
 | drive/broken | Somebody has fired out of it. From now on it is a chase. |
-| drive/home | They stand at the carts, beside a fire, and he is lifted out. |
+| drive/home | They stand at the carts, beside a fire, and he is lifted out. He turns round to them once more. |
 
 ## 10 · Epiphany
 

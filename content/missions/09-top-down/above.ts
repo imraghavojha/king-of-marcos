@@ -8,6 +8,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { building, DOOR, floorOf, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze } from './people.ts';
 import { fell, living, standing } from './tower.ts';
 import { split } from './lean.ts';
@@ -143,9 +144,9 @@ export function talk(c: C) {
   if (c.used('stay')) mark(c, 'mast/held');
   if (since(c, 'mast/slips') > 0.9 && mark(c, 'said/slips')) c.act(lines.slips);
   if (c.used('radio') && mark(c, 'said/broken')) c.act(since(c, 'warn/0') < 0 ? lines.hello : lines.crackle);
-  if (since(c, 'mast/down') > 1.4 && mark(c, 'said/mast')) c.act(lines.mast);
+  if (since(c, 'mast/down') > 1.4 && !c.used('mast') && mark(c, 'said/mast')) c.act(lines.mast);
   const t = since(c, 'door/heard');
   if (t > 0.4 && !opened(c) && mark(c, 'said/door')) c.act(lines.door);
   if (t > 4.4 && !opened(c) && mark(c, 'said/bar')) c.act(lines.bar);
-  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && mark(c, 'said/sky')) c.act(lines.sky);
+  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && since(c, 'bar/taken') < 12 && calm(c) && living(c).some((p) => floorOf(p) === 10) && mark(c, 'said/sky')) c.act(lines.sky);
 }
