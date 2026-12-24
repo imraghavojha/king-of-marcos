@@ -13,7 +13,7 @@ import type { Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
 import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
-import { claim, loaded, Pulse, SIZE, stage, surplus, type Stage } from './stage.ts';
+import { claim, loaded, SIZE, stage, surplus, type Stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
@@ -100,9 +100,9 @@ export async function film(args: string[], project: string, { ready, made }: { r
   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
   writeFileSync(join(out, 'FILM.md'), text);
   writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone: !args.includes('--shared'), frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
-  // Films are large. The newest four of a mission are enough.
+  // Several people film the same mission, and four were gone within an hour.
   const home = join(REPORTS, 'films', mission);
-  for (const old of surplus(home, 'FILM.md', 4)) { rmSync(join(home, old), { recursive: true, force: true }); rmSync(join(REPORTS, `film-${mission}-${old}`), { recursive: true, force: true }); }
+  for (const old of surplus(home, 'FILM.md', 10)) { rmSync(join(home, old), { recursive: true, force: true }); rmSync(join(REPORTS, `film-${mission}-${old}`), { recursive: true, force: true }); }
   console.log(`\n${text}\n${out}`);
   made?.(out);
   return 0;
@@ -115,9 +115,9 @@ function distinct(list: Fault[]): Fault[] {
   return rank.filter((r) => r.k < 3).sort((a, b) => a.k - b.k).map((r) => r.f);
 }
 
-interface Taken { memory: string; /** What happened to the first try, if this is the second. */ crashed?: string; bodies: { wounds: { who: string; what: string; tick: number; at: number }[]; players: number; soldiers: number; problem: string }; apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
+export interface Taken { memory: string; /** What happened to the first try, if this is the second. */ crashed?: string; bodies: { wounds: { who: string; what: string; tick: number; at: number }[]; players: number; soldiers: number; problem: string }; apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
 /** Real Chrome, real time, silent. The tab films itself, so everything on the screen is in the picture, and the game doesn't notice. */
-async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | 'died' | null> {
+export async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | 'died' | null> {
   const scene = await stage(o.url, o.project, o.alone);
   try {
     const first = await take(scene, o);
@@ -129,7 +129,7 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
   } finally { await scene.close(); }
 }
 async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Taken | { died: string; memory: string } | null> {
-  const pulse = new Pulse(), { page, errors, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
+  const { page, pulse, errors, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
   let last = -1, same = 0;
   try {
     // The film leaves the page every second. As MP4, Chrome keeps everything since the last key picture in the page: the whole film, over 600 MB for

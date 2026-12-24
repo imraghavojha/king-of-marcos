@@ -6,8 +6,9 @@ const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filt
 try {
   const { run, SCENES } = await import('./course.ts'), rows = [], by = (args.by ?? 'b').split(','), all = Object.keys(SCENES), names = typeof args.scenes === 'string' ? args.scenes.split(',').flatMap((n) => all.filter((a) => a === n || (n.endsWith('*') && a.startsWith(n.slice(0, -1))))) : all;
   for (const name of names) for (const which of by) {
-    const r = await run(name, which, { folder: 'assets/built/characters/players', size: Number(args.size ?? 0), every: Number(args.every ?? 6), from: args.from ? Number(args.from) : undefined, cols: args.cols ? Number(args.cols) : undefined, view: typeof args.view === 'string' ? args.view.split(',').map(Number) : undefined, trace: !!args.trace, turn: Number(args.turn ?? 0) }); rows.push(r.row); if (args.log) console.log(name, which, '\n  ' + r.log.join('\n  '));
-    if (r.picture) spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${r.picture.width}x${r.picture.height}`, '-i', '-', '-frames:v', '1', '-update', '1', '-q:v', '3', `${out}/${name}-${which}.jpg`], { input: r.picture.pixels });
+    const r = await run(name, which, { folder: 'assets/built/characters/players', size: Number(args.size ?? 0), every: Number(args.every ?? 6), from: args.from ? Number(args.from) : undefined, cols: args.cols ? Number(args.cols) : undefined, view: typeof args.view === 'string' ? args.view.split(',').map(Number) : undefined, trace: !!args.trace, seed: Number(args.seed ?? 1), turn: Number(args.turn ?? 0) }); rows.push(r.row); if (args.log) console.log(name, which, '\n  ' + r.log.join('\n  '));
+    if (r.picture) spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${r.picture.width}x${r.picture.height}`, '-i', '-', '-frames:v', '1', '-update', '1', '-q:v', '3', `${out}/${name}-${which}${args.seed ? '-' + args.seed : ''}.jpg`], { input: r.picture.pixels });
   }
   console.table(rows);
 } catch (e) { console.error(e); process.exitCode = 1; }
+process.stdout.write('', () => process.exit(process.exitCode ?? 0)); // the engine keeps node awake

@@ -5,6 +5,7 @@ import { Button as B, type UnitId, type Vec3 } from '../../src/shared/types.ts';
 import { Game, type Contingent } from '../../src/sim/index.ts';
 import { GONE, HAND, KNEE } from '../../src/sim/body.ts';
 import { wound } from '../../src/sim/combat.ts';
+import { shownAs, type Gestured } from '../../src/sim/gesture.ts';
 import type { Plea } from '../../src/sim/mercy.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
@@ -125,4 +126,20 @@ test('Lantern Brothers never give up, and in a fight as usual it stays rare', ()
   }
   assert.ok(begun.length <= 3, begun.join());
   for (let n = 1; n < begun.length; n++) assert.ok(begun[n] - begun[n - 1] >= 1500, begun.join());
+});
+test('giving up is seen within half a second, and heard: he throws it down, both arms go up, and he says so', () => {
+  for (const at of [[0, 0, -8], [0, 0, -15]] as Vec3[]) {
+    const g = scene(undefined, at, 1), i = afraid(g), v = g.s.army.view as Gestured, seen: number[] = [];
+    assert.ok(i >= 0);
+    const { kind } = g.s.mercy, id = v.id[i];
+    let calls = 0;
+    run(g, 60, () => {
+      if (v.gesture?.[i] !== seen.at(-1)) seen.push(v.gesture?.[i] ?? 0);
+      for (const e of g.events) if (e.type === 'mission' && e.phase.startsWith('mercy/pleads/')) calls++;
+    });
+    assert.deepEqual(seen.slice(0, 2), [shownAs('letGo'), shownAs(kind === 'beg' ? 'beg' : 'handsUp')], kind);
+    assert.ok(calls >= 1, 'he asks for his life');
+    // He runs with his arms, not with his hands in the air, and the next man in his place has nothing of it.
+    run(g, 900, () => { g.s.kit[0].frame.yaw = Math.PI; if (g.s.mercy.leaves && g.s.mercy.id === id) assert.equal(v.gesture![i], 0); });
+  }
 });

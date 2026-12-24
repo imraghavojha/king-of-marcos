@@ -91,8 +91,8 @@ export const PARTS: Record<string, Draw> = {
   winch(b) {
     if (b.fine === 2) return;
     for (const x of [-1.84, -1.4]) { log(b, dark, [x, TOP, 0.08], [x, TOP + 0.98, 0.34], 0.1); log(b, dark, [x, TOP, 0.64], [x, TOP + 0.98, 0.36], 0.1); b.beam('wood', oak, [x, TOP + 0.06, 0.04], [x, TOP + 0.06, 0.68], 0.12, 0.1); }
-    b.chain([-1.62, TOP + 0.75, 0.5], [-1.62, 14.88, 2.34], 0.05, 0.05); b.chain([-1.62, 14.92, 2.38], [0, 14.98, 2.4], 0.05, 0.04);
-    for (const x of [-1.62, 0]) { b.rod('iron', iron, [[x - 0.05, 14.92, 2.38], [x + 0.05, 14.92, 2.38]], 0.24, 1, 9); b.rod('iron', iron, [[x, 14.92, 2.38], [x, 15.12, 2.4]], 0.05, 1, 5); }
+    b.chain([-1.62, TOP + 0.75, 0.5], [-1.62, 14.88, 2.34], 0.05, 0.05); b.chain([-1.62, 14.92, 2.38], [0, 15.02, 2.12], 0.05, 0.04);
+    for (const [x, z] of [[-1.62, 2.38], [0, 2.1]]) { b.rod('iron', iron, [[x - 0.05, 14.95, z], [x + 0.05, 14.95, z]], 0.24, 1, 9); b.rod('iron', iron, [[x, 14.95, z], [x, 15.14, z]], 0.05, 1, 5); }
   },
   sideL(b) {
     boards(b, 31, 30, (i, t) => { const y = 1.35 + i * 0.335, out = 2.38 + 0.62 * Math.max(0, 1 - y / 6.2); return [-out, y, -2.5 + 5 * t]; }, { miss: 0.12 });
@@ -134,7 +134,7 @@ export const PARTS: Record<string, Draw> = {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -2.3], [x * 1.55, 11.55, -7.4], 0.26, 0.3, 0, 0.1);
     boards(b, 71, 13, (i, t) => [-1.92 + 3.84 * t, TOP - 0.035, -2.75 - i * 0.375], { w: 0.06, h: 0.355, miss: 0, joints: 1 });
     if (b.fine < 2) for (let i = 0; i < 6; i++) b.beam('wood', raw, [-1.5, TOP + 0.012, -3.1 - i * 0.8], [1.5, TOP + 0.012, -3.1 - i * 0.8], 0.09, 0.05);
-    for (const x of both) b.chain([x * 1.8, 16.1, -3], [x * 1.8, 11.9, -7.2], 0.1, 0.18);
+    for (const x of both) b.chain([x * 2.5, 16.1, -3], [x * 2.02, 11.9, -7.4], 0.09, 0.14);
   },
   bridgeTip(b) {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -7.4], [x * 1.55, 11.55, -11.2], 0.26, 0.3, 0, 0.16);
@@ -173,6 +173,11 @@ export const PARTS: Record<string, Draw> = {
     for (const [x, y, z] of [[0.9, 3.2, -1.2], [-1.1, 6.9, -1], [0.7, 10.6, -1.4], [-1.6, 14.5, 1.6]]) { b.beam('wood', 0xff9b3c, [x, y, z], [x, y + 0.2, z], 0.12, 0.12, 0, 0, 60); if (b.fine < 2) { b.rod('iron', iron, [[x, y + 0.2, z], [x, y + 0.75, z]], 0.02, 1, 3); b.beam('iron', iron, [x, y + 0.2, z], [x, y + 0.24, z], 0.18, 0.18); } }
   },
 };
+/** The iron eye: a ring as wide as a head, on a swivel. Origin where the chain ends, it hangs down from there. */
+export function eye(b: Build) {
+  b.rod('iron', 0x6b5a48, Array.from({ length: 17 }, (_, i) => [Math.cos((i / 16) * 6.2832) * 0.19, -0.36 + Math.sin((i / 16) * 6.2832) * 0.19, 0] as Vec3), 0.075, 1, 8);
+  b.rod('iron', iron, [[-0.05, -0.02, 0], [-0.07, -0.14, 0], [0, -0.2, 0], [0.07, -0.14, 0], [0.05, -0.02, 0]], 0.045, 1, 6); b.rod('iron', iron, [[0, 0.05, 0], [0, -0.05, 0]], 0.09, 1, 8);
+}
 /** Origin on its axle, which lies along x. The crank is on the side of the man. */
 export function drum(b: Build) {
   b.rod('wood', oak, [[-0.2, 0, 0], [0.16, 0, 0]], 0.3, 1, 10); b.rod('iron', iron, [[-0.27, 0, 0], [0.3, 0, 0]], 0.06, 1, 6);

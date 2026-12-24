@@ -74,6 +74,10 @@ const kinds = {
   tend: { shown: 49, from: 'knees' },
   /** Signs on a door or a wall 0.67 m before him. */
   chalk: { shown: 50, from: 'feet' },
+  /** Giving up. mercy.ts shows them by itself, because these men are not at peace. */
+  letGo: { shown: 51, from: 'feet' },
+  beg: { shown: 52, from: 'knees' },
+  handsUp: { shown: 53, from: 'feet', walks: true },
 } as const satisfies Record<string, Kind>;
 export type Gesture = keyof typeof kinds;
 export const GESTURES = Object.keys(kinds) as Gesture[];
@@ -146,7 +150,7 @@ const PUTS_DOWN = 14;
 /** Metres in a tick, on the way to where he has to stand. */
 const PACE = 1.1 / 30;
 
-function show(g: Game, i: number, shown: number) {
+export function show(g: Game, i: number, shown: number) {
   const v = g.s.army.view as Gestured;
   (v.gesture ??= new Uint8Array(v.id.length))[i] = shown;
 }

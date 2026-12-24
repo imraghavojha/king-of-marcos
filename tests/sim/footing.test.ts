@@ -62,7 +62,7 @@ test('people sway before they slide: soldiers catch themselves, players are only
   const start = g.s.time + 12;
   let slid = 0;
   for (let t = 0; t < 280; t++) { tick(); if (!slid && g.s.counters['heave/slid']) slid = g.s.time; }
-  const men = seen.filter((x) => !x.e.player), mine = seen.filter((x) => x.e.player), first = men[0].t;
+  const men = seen.filter((x) => !x.e.player && x.e.what !== 'fall'), mine = seen.filter((x) => x.e.player), first = men[0].t;
   assert.ok(slid && first < slid - 90, `the first sways ${((first - start) / 30).toFixed(1)} s after it began, the first slides after ${((slid - start) / 30).toFixed(1)} s`);
   assert.ok(new Set(men.filter((x) => x.t < slid).map((x) => x.e.who)).size >= 9, 'nearly all of them');
   assert.ok(men.every((x) => x.e.what === 'stagger' && Math.hypot(...x.e.push) <= 3.01 && x.e.metres < 0.6));
@@ -70,6 +70,24 @@ test('people sway before they slide: soldiers catch themselves, players are only
   assert.ok(men.filter((x) => x.t > start + 45 && x.t < slid && x.e.push[2] < 0).length > 8);
   assert.ok(mine.length >= 3 && mine.every((x) => x.e.what === 'shove' && x.e.ticks === 0 && x.e.metres === 0), 'nothing is taken from a player');
   void army;
+});
+
+test('they lose their footing one after another, and each is told once that he falls and once that he is up', () => {
+  const keys: Key[] = [{ t: 6, turn: [0, -0.34, 0], ease: 'linear' }, { t: 7, turn: [0, -0.34, 0] }, { t: 9, turn: [0, 0, 0] }];
+  const g = new Game(config(), { mission: arena({ start: [-6, 20, 6], course: floor(keys), setup: [{ spawn: { unit: 'levy', at: [0, 20, 5], count: 14, fixed: true } }] }) }), falls = new Map<number, number>(), ups = new Map<number, number>();
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  for (let t = 0; t < 420; t++) {
+    g.s.players[0].health = 100;
+    for (const e of g.tick().events) if (e.type === 'body' && !e.player) {
+      if (e.what === 'fall' && e.cause === 'floor') { assert.ok(!falls.has(e.who), 'told twice'); falls.set(e.who, g.s.time); assert.ok(e.push[2] < 0, 'downhill'); }
+      if (e.what === 'up') ups.set(e.who, (ups.get(e.who) ?? 0) + 1);
+    }
+  }
+  const when = [...falls.values()].sort((a, b) => a - b);
+  assert.ok(falls.size >= 6, falls.size + ' fell');
+  assert.ok(new Set(when).size >= 4 && when.at(-1)! - when[0] >= 12, 'in these ticks: ' + when);
+  const alive = Array.from({ length: g.s.army.view.count }, (_, i) => i).filter((i) => g.s.army.hp[i] > 0).map((i) => g.s.army.view.id[i]);
+  assert.ok([...falls.keys()].filter((id) => alive.includes(id)).every((id) => ups.get(id) === 1), 'and up again');
 });
 
 test('nobody is swayed over the brink', () => {

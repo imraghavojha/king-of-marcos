@@ -310,6 +310,28 @@ def rises():
         (0.62, dict(root=(0, -0.56, 0.04), hips=(0, 36, 0), spine=(0, 28, 0), head=(0, 0, 0), lf=(-0.17, -0.2, 14, 0, 0), rf=(0.18, -0.1, -24, 0, 0), rp=(0.33, -0.36, 0.0), lp=(-0.24, -0.3, -0.34))), (0.82, dict(root=(0, -0.24, -0.06), hips=(0, 26, 0), spine=(0, 14, 0), lf=(-0.17, -0.2, 14, 0, 0), rf=(0.18, -0.1, -24, 0, 0))), (1, dict(root=(0.01, -0.03, -0.14), lf=(-0.17, -0.2, 14, 0, 0), rf=(0.18, -0.1, -24, 0, 0)))])
 
 
+def mercy():
+    """Giving up, to be read from 3 m and from 30: both hands empty, open and far above the head, wider than the shoulders. Thumbs in, so the palms face you."""
+    R, RD, RE = (0.34, 0.47, -0.15), (-0.94, 0.3, 0.1), (0.95, -0.25, -0.1)
+    left = lambda v: (-v[0], *v[1:])
+    HIGH = dict(rp=R, rd=RD, re=RE, rg=0, lp=left(R), ld=left(RD), le=left(RE), lg=0)
+    at = lambda x, y, z: dict(rp=(R[0] + x, R[1] + y, R[2] + z), lp=(-R[0] - x, R[1] + y, R[2] + z))
+    # The hands open first and are up within a third of a second. His arms come up past the face.
+    record("letGo", 0.45, dict(rp=[(0, (0.26, -0.3, -0.3)), (0.35, (0.36, 0.02, -0.4)), (1, R)], lp=[(0, (-0.26, -0.3, -0.3)), (0.35, (-0.36, 0.02, -0.4)), (1, left(R))]),
+           {**HIGH}, loop=False, layer="arms", cls="letGo")
+    # Walking backwards. The hands shake a little and push: no, no.
+    record("handsUp", 1.8, dict(rp=[(0, R), (0.25, at(0.02, 0.02, -0.05)["rp"]), (0.5, at(0, -0.02, 0.02)["rp"]), (0.75, at(0.02, 0.01, -0.06)["rp"])], lp=[(0, left(R)), (0.25, at(0, -0.01, 0.01)["lp"]), (0.5, at(0.02, 0.02, -0.06)["lp"]), (0.75, at(0, 0, 0)["lp"])]),
+           {**HIGH}, layer="arms", cls="handsUp")
+    # On both knees, leaning back, his face up at whoever stands before him. He shakes his head, and once he bows to the ground and up again.
+    up = dict(root=(0, -0.45, 0.04), spine=(0, -8, 0))
+    record("beg", 5.2, dict(root=[(0, up["root"]), (0.55, up["root"]), (0.68, (0, -0.465, 0.08)), (0.78, (0, -0.465, 0.08)), (0.9, up["root"])],
+           spine=[(0, up["spine"]), (0.2, (5, -8, 0)), (0.36, (-5, -7, 0)), (0.55, up["spine"]), (0.68, (0, 30, 0)), (0.78, (0, 30, 0)), (0.9, up["spine"])],
+           head=[(0, (0, -14, 0)), (0.08, (20, -14, 2)), (0.16, (-20, -14, -2)), (0.24, (20, -14, 2)), (0.32, (-20, -14, -2)), (0.42, (0, -16, 0)), (0.55, (0, -16, 0)), (0.68, (0, 8, 0)), (0.78, (0, 6, 0)), (0.9, (0, -16, 0))],
+           rp=[(0, R), (0.12, at(0.03, 0.02, -0.06)["rp"]), (0.26, at(0, -0.01, 0)["rp"]), (0.4, at(0.03, 0.02, -0.08)["rp"]), (0.55, R), (0.68, (0.32, 0.3, -0.36)), (0.78, (0.32, 0.3, -0.36)), (0.9, R)],
+           lp=[(0, left(R)), (0.12, at(0.0, -0.01, 0)["lp"]), (0.26, at(0.03, 0.02, -0.06)["lp"]), (0.4, at(0, 0, -0.02)["lp"]), (0.55, left(R)), (0.68, (-0.32, 0.3, -0.36)), (0.78, (-0.32, 0.3, -0.36)), (0.9, left(R))]),
+           {**KNEES, **HIGH}, breathe=1.8, breaths=4, cls="beg")
+
+
 def clips(keyed=None, guard=None):
-    for part in (water, hurt, carries, work, rest, fright, rises):
+    for part in (water, hurt, carries, work, rest, fright, rises, mercy):
         part()

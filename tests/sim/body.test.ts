@@ -180,7 +180,7 @@ test('who is off his feet for a second gets up alive, and a real fall still kill
   assert.ok(!(a.hp[1] > 0), 'and he fell fourteen metres');
 });
 test('on a floor that tips he is told to fall once, and to get up once he stands again', () => {
-  const course = { pit: -60, pieces: [{ id: 'floor', at: [0, 20, 0] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [9, 0.2, 14] as Vec3 }], keys: [{ t: 1, turn: [0, 0, 0] as Vec3 }, { t: 3, turn: [0, 0, 0.35] as Vec3 }, { t: 4, turn: [0, 0, 0] as Vec3 }] }] };
+  const course = { pit: -60, pieces: [{ id: 'floor', at: [0, 20, 0] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [16, 0.2, 14] as Vec3 }], keys: [{ t: 1, turn: [0, 0, 0] as Vec3 }, { t: 3, turn: [0, 0, 0.35] as Vec3 }, { t: 4, turn: [0, 0, 0] as Vec3 }] }] };
   const g = new Game(config(5), { capacity: 30, mission: arena({ start: [0, 20, 4], course, setup: Array.from({ length: 12 }, (_, i) => ({ spawn: { unit: 'levy' as UnitId, count: 1, fixed: true, at: [(i % 4) * 1.5 - 3, 20, -4 - Math.floor(i / 4) * 2] as Vec3 } })) }) }), a = g.s.army;
   g.tick();
   g.runtime.act({ piece: 'floor', do: 'start' });
