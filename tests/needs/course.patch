@@ -1,75 +1,51 @@
 diff --git a/src/shared/course.ts b/src/shared/course.ts
-index ec17c7b..f4ca425 100644
+index fb35fce..1b19870 100644
 --- a/src/shared/course.ts
 +++ b/src/shared/course.ts
-@@ -182,6 +182,10 @@ const REST: Key = { t: 0 };
+@@ -228,6 +228,30 @@ const REST: Key = { t: 0 };
  /** Steepest surface anybody can have under his feet: 60 degrees. */
  const STEEP = 0.5;
  
-+/** By definition, the space every piece ever passes through and, last, all of them together: least x, y, z, greatest x, y, z. */
++/**
++ * By definition, the ground no piece ever leaves, whatever happens to it: least x and z, greatest x and z. The last is all of
++ * them together. Nearly every question is about ground far away from that. A piece that is somebody's car can be anywhere.
++ */
 +const REACH = new WeakMap<CourseDef, number[][]>();
-+const away = (box: number[], x: number, z: number, r: number) => x + r < box[0] || x - r > box[3] || z + r < box[2] || z - r > box[5];
++const away = (box: number[], x: number, z: number, r: number) => x + r < box[0] || x - r > box[2] || z + r < box[1] || z - r > box[3];
++function reachOf(def: CourseDef): number[][] {
++  const pieces = def.pieces ?? [], all = [Infinity, Infinity, -Infinity, -Infinity], far = (v: Vec3) => Math.hypot(...v);
++  // Its pivot is always between two of its keys, and however it turns, its blocks are never further from that than this.
++  const box = ({ at, blocks, keys, then, on, vehicle }: Piece): number[] => {
++    if (vehicle !== undefined) return [-Infinity, -Infinity, Infinity, Infinity];
++    const moves = [[0, 0, 0] as Vec3, ...[...keys, ...(then?.keys ?? [])].map((k) => k.move ?? [0, 0, 0] as Vec3)], size = Math.max(0, ...blocks.map((b) => far(b.at) + far(b.half))) + 0.01;
++    if (on !== undefined) {
++      const under = box(pieces.find((p) => p.id === on)!), arm = Math.max(...moves.map((m) => far([at[0] + m[0], at[1] + m[1], at[2] + m[2]]))) + size;
++      return [under[0] - arm, under[1] - arm, under[2] + arm, under[3] + arm];
++    }
++    const x = moves.map((m) => at[0] + m[0]), z = moves.map((m) => at[2] + m[2]);
++    return [Math.min(...x) - size, Math.min(...z) - size, Math.max(...x) + size, Math.max(...z) + size];
++  };
++  const boxes = pieces.map(box);
++  for (const b of boxes) for (let k = 0; k < 2; k++) { all[k] = Math.min(all[k], b[k]); all[k + 2] = Math.max(all[k + 2], b[k + 2]); }
++  return [...boxes, all];
++}
 +
  export class Course {
    readonly def: CourseDef;
    state: CourseState;
-@@ -247,11 +251,18 @@ export class Course {
+@@ -327,6 +351,11 @@ export class Course {
+     memo.push(slot);
+     return slot;
    }
-   /** A replay of a few steps goes back and forth over the same ticks, so the last ones are kept. */
-   private placed(i: number, tick: number): Placed {
--    const { keys, blocks } = this.def.pieces![i], start = this.state.starts[i], memo = this.memo[i],
-+    const { keys } = this.def.pieces![i], start = this.state.starts[i], memo = this.memo[i],
-       last = keys.length ? Math.ceil(keys[keys.length - 1].t / dt) : 0,
-       at = start ? Math.max(0, Math.min(last, tick - start)) : 0;
-     let slot = memo.find((m) => m.tick === at);
-     if (slot) return slot;
-+    slot = this.place(i, at);
-+    if (memo.length > 40) memo.splice(0, 20);
-+    memo.push(slot);
-+    return slot;
-+  }
-+  private place(i: number, at: number): Placed {
-+    const { blocks } = this.def.pieces![i];
-     const pose = this.work(i, at * dt), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
-     const solids = blocks.map((b): Solid => {
-       const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half;
-@@ -262,10 +273,31 @@ export class Course {
-       }
-       return { r, c, h, surface: b.surface ?? 'concrete' };
-     });
--    slot = { tick: at, pose, solids, min, max };
--    if (memo.length > 40) memo.splice(0, 20);
--    memo.push(slot);
--    return slot;
-+    return { tick: at, pose, solids, min, max };
-+  }
-+  /** Nearly every question is about ground no piece ever comes near. Worked out once for a definition. */
 +  private get reach() {
 +    let boxes = REACH.get(this.def);
-+    if (boxes) return boxes;
-+    const all = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-+    boxes = (this.def.pieces ?? []).map(({ keys }, i) => {
-+      const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity], last = keys.length ? Math.ceil(keys[keys.length - 1].t / dt) : 0;
-+      for (let at = 0; at <= last; at++) {
-+        const { min, max } = this.place(i, at);
-+        for (let k = 0; k < 3; k++) {
-+          box[k] = Math.min(box[k], min[k] - 0.1);
-+          box[k + 3] = Math.max(box[k + 3], max[k] + 0.1);
-+        }
-+      }
-+      for (let k = 0; k < 3; k++) {
-+        all[k] = Math.min(all[k], box[k]);
-+        all[k + 3] = Math.max(all[k + 3], box[k + 3]);
-+      }
-+      return box;
-+    });
-+    boxes.push(all);
-+    REACH.set(this.def, boxes);
++    if (!boxes) REACH.set(this.def, (boxes = reachOf(this.def)));
 +    return boxes;
-   }
++  }
    private get count() {
      return this.def.pieces?.length ?? 0;
-@@ -286,8 +318,10 @@ export class Course {
+   }
+@@ -346,8 +375,10 @@ export class Course {
    top(x: number, z: number, limit: number, tick = this.now) {
      let best = -Infinity;
      this.found = -1;
@@ -82,7 +58,7 @@ index ec17c7b..f4ca425 100644
        const { min, max, solids } = this.placed(i, tick);
        if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
        for (const s of solids) {
-@@ -324,10 +358,12 @@ export class Course {
+@@ -384,10 +415,12 @@ export class Course {
    /** Deepest overlap of a body with any piece. `normal` then points the way out. */
    overlap(x: number, y: number, z: number, r: number, h: number) {
      let deep = 0;
@@ -97,12 +73,16 @@ index ec17c7b..f4ca425 100644
        const { min, max, solids } = this.placed(i, this.now);
        if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
        for (const s of solids)
-@@ -358,6 +394,8 @@ export class Course {
+@@ -418,8 +451,10 @@ export class Course {
    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) {
      let hit = -1;
      this.distance = limit;
-+    const all = this.reach[this.count], X1 = x + dx * limit, Z1 = z + dz * limit;
-+    if (Math.max(x, X1) < all[0] || Math.min(x, X1) > all[3] || Math.max(z, Z1) < all[2] || Math.min(z, Z1) > all[5]) return hit;
-     for (let i = 0; i < this.count; i++) {
-       if (!this.here(i)) continue;
+-    for (let i = 0; i < this.count; i++) {
+-      if (!this.here(i)) continue;
++    const { reach, count } = this, mx = x + (dx * limit) / 2, mz = z + (dz * limit) / 2, wide = limit / 2;
++    if (away(reach[count], mx, mz, wide)) return hit;
++    for (let i = 0; i < count; i++) {
++      if (away(reach[i], mx, mz, wide) || !this.here(i)) continue;
        const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
+       if (Math.max(x, X) < min[0] || Math.min(x, X) > max[0] || Math.max(y, Y) < min[1] || Math.min(y, Y) > max[1] || Math.max(z, Z) < min[2] || Math.min(z, Z) > max[2]) continue;
+       for (const s of solids) {
