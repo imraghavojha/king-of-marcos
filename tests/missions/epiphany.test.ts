@@ -986,9 +986,72 @@ test('three of five in any order, they come to her room, and the stairs are kept
   assert.equal(g.s.counters['wire'], undefined, 'it begins without anybody');
   for (const k of [4, 2, 0]) assert.ok(flat(g.runtime.person(HOUSES[k].who)!.position, HERS) < 9, HOUSES[k].who + ' is not with her');
   const events: SimEvent[] = [];
-  for (let n = 0; n < 200 && act(g) === 'wire'; n++) { events.push(...run(g, 1, { at: HERS })); if (n % 5 === 4) for (const i of men(g, 'stairs')) g.s.army.hp[i] = 0; }
+  for (let n = 0; n < 200 && act(g) === 'wire'; n++) { events.push(...run(g, 1, { at: HERS })); if (n % 5 === 4) for (const i of ['stairs', 'unlit', 'beam'].flatMap((k) => men(g, k))) g.s.army.hp[i] = 0; }
   assert.ok(said(events, 'wire/dark') && phases(events).filter((s) => s === 'wire/come').length >= 2);
   assert.equal(act(g), 'drag');
+});
+/** Upstairs with her, so many seconds of her work done. */
+function upstairs(done: number, players = 1): Game {
+  const g = start(players);
+  startAt(g, 'wire');
+  run(g, 1, { at: HERS });
+  g.s.counters.wires = done * 30;
+  return g;
+}
+const floor = (g: Game, group: string) => men(g, group).filter((i) => Math.abs(g.s.army.view.y[i] - HERS[1]) < 0.8);
+test('her stairs: they come up, one with a candle by the near gap and one without by the other, and his way ends at her', () => {
+  const g = upstairs(4);
+  let lit = 0, unlit = 0, east = false;
+  for (let n = 0; n < 18 * 30; n++) {
+    // In the corner of her room, out of everybody's way.
+    run(g, 1 / 30, { at: [-150.5, HERS[1], 665.5] });
+    lit = Math.max(lit, floor(g, 'stairs').length);
+    for (const i of floor(g, 'unlit')) { unlit++; const v = g.s.army.view; if (v.x[i] > -154 && v.z[i] > 651 && v.z[i] < 654.5) east = true; }
+  }
+  assert.ok(lit >= 1, 'the one with the candle does not get up');
+  assert.ok(unlit > 0 && east, 'the one in the dark does not come through the other gap');
+  assert.ok(g.s.counters.wires < 20 * 30 && g.s.counters['said/elbow'] !== undefined, 'he does not get to her');
+});
+/** Lets them carry it up. Everybody who comes without it is taken away. Where it was when it fell. */
+function carryUp(g: Game, at: Vec3 | null, buttons = 0, each?: (n: number) => void) {
+  const events: SimEvent[] = [], beam = () => g.s.props.find((p) => p.id === 'beam')!.position;
+  for (let n = 0; n < 40 * 30 && !said(events, 'ladder/fall'); n++) {
+    for (const k of ['stairs', 'unlit']) for (const i of men(g, k)) g.s.army.hp[i] = 0;
+    events.push(...run(g, 1 / 30, { ...(at ? { at } : {}), buttons }));
+    each?.(n);
+  }
+  return { events, at: [...beam()] as Vec3 };
+}
+test('the beam: up the stairs, across the landing, and it takes whoever stands there along into her room', () => {
+  const g = upstairs(23), mark: Vec3 = [-158.75, HERS[1], 652.5], z: number[] = [];
+  g.s.counters['wire/sent'] = 2;
+  const { events, at } = carryUp(g, HERS);
+  assert.ok(said(events, 'push/beam') && said(events, 'ram/blow') && said(events, 'ladder/fall'));
+  assert.ok(at[2] > 656 && Math.abs(at[1] - HERS[1]) < 0.4, `it lies at ${at}`);
+  assert.ok(men(g, 'beam').length === 4 && up(g, 'beam') === 4, 'they do not let go of it');
+  // The same, and somebody stands in the gap.
+  const h = upstairs(23);
+  h.s.counters['wire/sent'] = 2;
+  const p = h.s.players[0];
+  p.position = [...mark];
+  carryUp(h, null, 0, () => { z.push(p.position[2]); p.health = 100; });
+  assert.ok(z[0] < 653 && z.at(-1)! > 656.5, `from ${z[0]} to ${z.at(-1)}`);
+  assert.ok(z.every((q, i) => !i || q - z[i - 1] < 0.7), 'he is thrown');
+  assert.ok(!h.world.blocked(p.position[0], p.position[1] + 0.05, p.position[2], 0.25, 1.6), 'he is in a wall');
+});
+test('the beam goes over whoever ducks, two of them can carry it, and one cannot', () => {
+  const g = upstairs(23), p = g.s.players[0];
+  g.s.counters['wire/sent'] = 2;
+  p.position = [-158.75, HERS[1], 652.5];
+  carryUp(g, null, Button.crouch, () => { p.health = 100; });
+  assert.ok(Math.abs(p.position[2] - 652.5) < 0.6, `it takes him along to ${p.position[2]}`);
+  const h = upstairs(23);
+  h.s.counters['wire/sent'] = 2;
+  const { at } = carryUp(h, HERS, 0, (n) => { if (n === 60) for (const i of men(h, 'beam').slice(0, 2)) h.s.army.hp[i] = 0; });
+  assert.ok(at[2] > 656, 'two of them cannot');
+  const j = upstairs(23);
+  j.s.counters['wire/sent'] = 2;
+  assert.ok(carryUp(j, HERS, 0, (n) => { if (n === 60) for (const i of men(j, 'beam').slice(0, 3)) j.s.army.hp[i] = 0; }).at[2] < 648, 'one of them can');
 });
 /** Takes hold of it and walks, `hands` of them. Seconds until it is out, or -1. */
 function haulOut(g: Game, hands: number, seconds = 90): number {

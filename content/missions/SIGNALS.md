@@ -1603,7 +1603,11 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | free/saloon, free/taproom, free/harvers, free/barfish, free/root | Whoever was kept there runs, and one more point of the star over the saloon has light. |
 | room/name | They are upstairs with her and take hold of something. |
 | wire/dark | Her window goes out. She needs the fuse. |
-| wire/come | Candles, at the foot of her stairs. |
+| wire/come | One candle at the foot of her stairs, and boots of more than one man. |
+| push/beam | Four men in her back yard take up a beam and come in step. |
+| ram/blow | It hits the wall on the landing while they turn it across. |
+| ladder/fall | They let go of it. It lies on the floor of her room. |
+| beam | The beam itself. It is where it is: on four shoulders, across the landing, on the floor. |
 | captain/leans | He is out of breath, and leans on the sword. |
 | captain/grips | His fist closes over the key, and he gets up. Whoever had a hand on it is pushed off. Once. |
 | belt | The key, on his belt. It is where he is. |

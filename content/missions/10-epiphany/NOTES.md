@@ -15,6 +15,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `breach.ts` | Which panels of a wall a charge takes out |
 | `captain.ts` | The judge once he is the guard. Only this file moves him |
 | `dark.ts` | Who comes while they start the generator. They walk only while it is dark, and whatever is lit stands still |
+| `stairs.ts` | Who comes up her stairs, the way of the beam (`WAY`), and the way round for those without a light (`ROUND`) |
 | `moment.ts` | The big moment. The mast, her star, the platform behind them, the stone, and when each of them moves. `course` is all of it. Who is where, who is pulled in, what they look at |
 | `ring.ts` | The planks in the dome, the iron ring under them, the chain, what it does when it lands |
 | `court.ts` | The wooden door, the knocking, soldiers who wait, riders who ride home, the ten, the names |
@@ -35,7 +36,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `shot` | Stop the trial | one shot | It is her turn. Rope, judge, any shot, walking up, sitting down behind him. If nobody does anything he has her taken in after 47 s, and she bites |
 | `houses` | The lit window | escaping | 0.7 s of nothing, then 280 people run. She lights a bulb, and calls the ranks to the south side. The street empties while you cross it |
 | `list`, `two`, `one` | Three from the list · Two more · One more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
-| `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Whoever comes up carries a candle. Two, two, and then, when she is nearly done, all of them in one procession |
+| `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Twice two of them come: one with a candle by the near gap, one without by the far one, and he wants her, not you. Then all of them in one file, and in front four with a beam, who push everybody on the landing back into her room. See `stairs.ts` |
 | `drag` | Drag the generator out | carrying, with a door to watch | Her cable ends in front of the taproom, the generator stands on the stage at the other end of it. One drags it out in 15 s, two in 8, and one of the freed pushes: slow, but it always gets there. It screams on the boards, and that brings the first group |
 | `power` | Start the generator | sabotage, in the dark | Out in the street now, under the star. Three pulls at the cord, and each of them lights the whole street for a second. First: one man at its far end, who turns his head. Second: twelve, half way. Third: within reach, and then the light stays on. See `dark.ts` |
 | `star` | Follow the star | the big moment | `Act.big`. Eleven quiet seconds under a star that lights up, then the mast, the run over the street, the dome, the planks and down |
@@ -57,6 +58,9 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **The first man stands at `FAR_END` from the moment the thing leaves the stage.** Nobody can see that place from inside the taproom. The view leans towards him for two seconds at the first pull (`gaze`), once.
 - **Whoever starts running there gets `rage` for five seconds.** Without it the first shot puts every one of them behind a wall, and one rifle holds twelve men at bay.
 - **Dark men are posed** (`pose` 3 or 8) until they strike. The counter `tools/lab/zz-acts.ts` calls that "staged" and does not count them as enemies near.
+- **`stairs.ts`: they come out of her back yard, never out of the street.** From there it takes them eight seconds to the top. Out of the street it took twenty, some never found the stairs, and the procession arrived when she was done. When they come is counted in seconds of her work, not of the clock.
+- **The beam goes over whoever crouches**, two can carry it, one cannot. There are two more ways out: the other gap in the wall, and shooting three of the four. It is a prop (`beam`) that is never active, so that the picture knows where it is.
+- **Men who walk by `towards` see no walls**, and her stairs are a man and a half wide. That is why those without a light go exactly to the foot of the stairs first.
 - **Whoever pushes stops while a soldier is within three metres of them**, and goes on with one hand after ten seconds. With nobody within nine metres of the generator nobody pushes.
 - **There is one place with boards over the low wall along the lawn** (`structures`), 0.44 m high, at x -171.5. A second one at x -194.5 was where 21 of the crowd got stuck.
 - **The signs hang on the wall** (`DOORS`, `HERE`), measured: 0.66 m before it is where a hand with chalk belongs. A test looks for anybody who floats or stands in a parked car.
