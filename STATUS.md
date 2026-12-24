@@ -48,7 +48,7 @@ Old: "straight through now" in docs/GAMEPLAY.md, section 7, which has it for nin
 - **08-command-performance:** a minute or so in the shorter game (8:45), for which `queue`, `call` and `play` have room at 8 to 10 s each; `storm`, `wood` and `battle` together are 3:08 of the same pretending in one game, just over the limit.
 - **09-top-down:** six minutes and a fourth kind of play: `roof` is over in 5 s and `cloth`, the red floor, in 10 to 15 s.
 - **10-epiphany:** six minutes, above all in `shot`, where the trial is over in the second in which it begins, and in `court` (10 to 13 s); `houses` is two minutes of plain fight until the machine is helped; the big moment is built without `Act.big`, so the tool cannot see it.
-- **11-last-mile:** a second and third kind of play between `chase` and `gold`, which are all driving, and a big moment; the minutes say little, because the tool had to end four acts in one game and two in the other.
+- **11-last-mile:** a third and fourth kind of play between `chase` and `gold`, which are all driving, and a big moment; the minutes say little, because the tool had to end four acts in one game and two in the other.
 - **12-quiet-floor:** a fourth kind of play and the big moment that PLAN.md puts between `dark` and `door`; until then it is all sneaking, 5:26 to 6:43 without a change.
 - **13-bus-loop:** a change in `queue`, 3:25 to 4:52 of fetching people, where the machine was helped on both times; without help one game took 8:50 and the other did not end.
 - **14-office-hours:** room before the crane, which begins after half a minute in `site`; and `gun` and `learned` are 3:25 each of one kind in the longer game, while the shorter one ends at 7:51.
