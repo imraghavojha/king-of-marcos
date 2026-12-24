@@ -8,6 +8,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { poses } from '../../src/sim/roles.ts';
+import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.ts';
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
@@ -580,6 +581,17 @@ test('life: what goes on is the same after a restore', () => {
   g.restore(save); hold(g, 9);
   assert.equal(once.length, 5);
   assert.deepEqual(men(), once);
+});
+test('the three horses at the picket stand on the road, clear of everything and of each other, with their heads at the rail', () => {
+  const w = start().world, rail = placeOf(things.find((t) => t.id === 'picket')!);
+  for (const { position: [x, y, z], yaw } of tied) {
+    assert.ok(Math.abs(w.groundHeight(x, z, y + 0.9) - y) < 0.05, 'in the air or in the ground');
+    // Head to tail 2.54 m, as in src/shared/vehicle.ts.
+    for (const k of [-1, -0.5, 0, 0.5, 1]) assert.ok(!w.blocked(x + k * Math.sin(yaw), y, z + k * Math.cos(yaw), 0.35, 1.6), 'inside something');
+    const ahead = -Math.sin(yaw) * (rail[0] - x) - Math.cos(yaw) * (rail[2] - z);
+    assert.ok(ahead > 1.27 && ahead < 2.2, `the rail is ${ahead.toFixed(2)} m in front of it`);
+  }
+  for (const a of tied) for (const b of tied) if (a !== b) assert.ok(Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) > 1);
 });
 test('both ladders at the motel carry somebody up and down again', () => {
   const g = start(1, 'motel'), p = g.s.players[0];

@@ -96,6 +96,11 @@ function suitcase(p: Part, [x, y, z]: Vec3, c: number, size: Vec3, turn: number,
   p.box(0x1c1c1d, [x, y + size[1] / 2, z], [size[0] * 1.01, 0.02, size[2] * 1.01], [tilt, turn, 0]); p.ring(0x1c1c1d, [x, y + size[1] + 0.03, z], 0.15, 0.1, [0, turn, 0]);
 }
 /** The gate under the bridge, as carpenters build one who have a hardware store and four days. Origin at the foot of the leaf, x along it. */
+/**
+ * What gets the grain, the weave and the mud of `material()` in ../bowl/kit.ts: cloth and wood that stand on the ground. The mud there reaches
+ * almost a metre up from a model's own foot, so nothing small, nothing that is carried or lies on something, and nothing of tin.
+ */
+export const rough = new Set<string>(['tollTentA', 'tollTentB', 'tollTentC', 'tollFallen', 'tollScrap', 'tollLeaf', 'tollWicket', 'tollPatch', 'tollPallets', 'tollTree', 'tollDesk', 'tollCart', 'tollBatteries', 'tollWashing', 'tollPicket'] satisfies (keyof typeof tollKit)[]);
 export const tollKit = {
   tollLeaf(p: Part) {
     // Roof beams on end, no two alike, sharpened with an axe.
