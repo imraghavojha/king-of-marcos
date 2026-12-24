@@ -5,21 +5,21 @@ step: mission 11, the wagons on foot: playable and measured. Two things before i
 
 Lines of mine in files of the author: `index.ts` (the act `wagons`, then `bed` and `ride`, their areas, props, structures, setup; `handed(c)` in the first tick of `gold`), `places.ts` (road `round`, one more single wagon in front of the wall, the wall's five at 1e7 instead of 130 and ten centimetres lower, so that one can climb them everywhere), `wall.ts` (the guards look out and wake by themselves, `wall/up` is gone), `lines.ts` ("Chained double. We walk."), `11.ts` and `last-mile-kit.ts` (three calls). `guest.ts`, `crew.ts`, `bed.ts` and `riders.ts` are untouched.
 ## Tested
-`shape.ts 11`, one player of the lab. "After" is this branch with `build` of 24 December (b6152d50) in it:
+`shape.ts 11`, one player of the lab. "After" is this branch with `build` 5a86579a in it:
 
 | | before (f295c93c), seeds 1 / 2 | after, seeds 1 / 2 / 3 |
 |---|---|---|
-| length | 16:36 / not through in 20:00 | 15:47 / 7:55 / 14:12, and 3 was helped on twice in `gold` |
+| length | 16:36 / not through in 20:00 | 8:17 / 10:06 / 9:57, nobody helped on |
 | acts | 6 | 8 |
 | kinds of play | 2 | 6: driving, rescue, sneaking, sabotage, escaping, holding |
-| longest at the wheel | 16:20 / 19:47 | 11:17 / 4:49 / 8:18, all of it in `chase`, `run` and `gold` |
-| longest silence | 0:19 | 0:19 |
+| longest at the wheel | 16:20 / 19:47 | 4:53 / 7:11 / 5:03, all of it in `chase` and `run` |
+| longest silence | 0:19 | 0:05 |
 | big moment | none | none, the author's comes in `run` |
 
 - The kinds of play are in `shape.ts` by now.
-- **Not reached:** 10 to 14 minutes. The length hangs on `run`: 225 s when it goes well, 603 s with three defeats. And `gold` can take eight minutes when the truck breaks down in it. Both below. On the build before, seed 2 did not get through at all, because of `run`.
-- My three acts: the wall 51 to 153 s, getting on 14 to 42 s, her minute 41 s. Two players 13:30, four 10:17, nobody helped on (one game each, on the build before).
-- `lab -- 11 --seeds 3`: 33 of 34 games finished, nobody by accident, quiet for 15 s at most, no soldiers inside each other. **Not clean:** one game (trespasser, seed 1) hangs in `run`, on the bug in `guest.ts` below. With the lines there, it finishes.
+- **Not reached:** 10 to 14 minutes in every game. The times also jump with every change in the engine: one build earlier (b6152d50) the same three seeds took 15:47, 7:55 and 14:12, the last one helped on twice in `gold`, and before that seed 2 did not get through at all. The reason is `run`, and `gold` when the truck breaks down in it. Both below.
+- My three acts: the wall 24 to 153 s, getting on 14 to 51 s, her minute 41 s. Two players 13:30, four 10:17, nobody helped on (one game each, on an earlier build).
+- `lab -- 11 --seeds 3`, on build b6152d50: 33 of 34 games finished, nobody by accident, quiet for 15 s at most, no soldiers inside each other. **Not clean:** one game (trespasser, seed 1) hangs in `run`, on the bug in `guest.ts` below. With the lines there, it finishes.
 - `lab -- moments 11`: "no big moment yet", as expected.
 - wagons-11.test.ts 23 of 23: each way in, alone and with four, two far apart, somebody left behind on foot, late joiner and leaver, save and restore, she at the wheel. last-mile.test.ts 19 of 19, life-11.test.ts 21 of 21, b-game, things and speakers green.
 - Red, and red in `build` without me too: stage.test.ts:301 (one of 44, line 333: 1 instead of 0). Red for other missions: c-signals.test.ts (01, 02, 04, 12, 16). Type errors in tools/lab/arrow.ts (`dive`).
@@ -45,12 +45,12 @@ To look at: do her hands and head sit right in the cab (`wheel()` in 11-wagons.t
     counters['her/shut'] = 0;
   }
 ```
-**The author, `index.ts`, act `run`, the most important one:** the lab's player never drives through `run`. In all three games they get to the wall only because they go down: the engine then sets everybody on the ground of its `region`, and that is `before`, at the wall. Mrs. Ybarra stays behind in the street. If they are set down within 34 m, `run` is over, and my act picks her up. If it is 35 m, as in seed 2, they have to walk back half a kilometre for her, with riders after them, and the game hangs. Two things tried in a copy, neither of them is in:
+**The author, `index.ts`, act `run`, the most important one:** the lab's player never drives through `run`. In every game measured they get to the wall only because they go down: the engine then sets everybody on the ground of its `region`, and that is `before`, at the wall. Mrs. Ybarra stays behind in the street. If they are set down within 34 m, `run` is over, and my act picks her up. If it is 35 m, as once in seed 2, they have to walk back half a kilometre for her, with riders after them, and the game hangs. Two things tried in a copy, neither of them is in:
 - `c.near('before', 50)` instead of 34 in `done`: `run` ended in all three games, after 188, 348 and 310 s. One number, and I recommend it for now. (Seed 2 then hung in `gold`, see Lab.)
 - ground along the street in `region` as well: worse. Two of three games were not through in 20 minutes. So the street itself is too hard for one alone on foot. That is the real thing to look at, together with your big moment.
 **`crew.ts`, `bed.ts`, `riders.ts`:** nothing.
 **`src/client/vehicles/specs.ts`:** with four on the truck and her at the wheel there are five. The fifth is drawn on the same place as the fourth. A place `bedBack` in the middle of the tailgate would do.
-**Lab:** when the truck breaks down in `gold`, its people stand beside the next car and shoot for minutes, as long as riders come. The goal points to the car and "drive" is offered. I broke the truck on purpose, seeds 1 to 3, and that is what happened in two of them. The eight minutes of seed 3 are probably the same; that very game I have not traced. Its people also never shoot from the bed, so `ride` is only measured as a ride. How hard the riders are there a person has to say.
+**Lab:** when the truck breaks down in `gold`, its people stand beside the next car and shoot for minutes, as long as riders come. The goal points to the car and "drive" is offered. I broke the truck on purpose, seeds 1 to 3, and that is what happened in two of them. The eight minutes of seed 3 on b6152d50 are probably the same; that very game I have not traced. Its people also never shoot from the bed, so `ride` is only measured as a ride. How hard the riders are there a person has to say.
 **Voices:** thirteen new lines, `says` in `wagons.ts`, and "Chained double. We walk." **Sounds:** the rows from `wall/aims` to `hers/yours` in section 11 of SIGNALS.md.
 ## Open
 Two men of the group `street` were once seen inside each other in `chase` (pacifist, seed 3), not in the last run. Not mine.
