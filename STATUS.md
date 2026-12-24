@@ -1,5 +1,5 @@
-state: working
-step: second brief: film sounds, friends' and phone lines, signals of missions 5 to 7, the bosses' tells
+state: ready
+step: second brief done: film sounds, voices of the friends and the phone, signals of all missions, the bosses' tells, the siege tower
 ## Take over
 **Step 1, the cost.** `src/client/audio/`, `tools/audio/`. A battle on the small laptop costs 8.0 M cycles a frame, it was 65.3 (the audio thread alone 3.2, it was 56.7); the table with all scenes is in `src/client/audio/README.md`. `master.ts` is gone, `core.ts`, `dsp.ts`, `worklet.ts`, `packer.ts` are new.
 **Step 2, hits on exact frames, new mechanics.** `src/client/audio/`, `tools/audio/`. New files `steel.ts` (their blades, which had no sound at all, and the doors they hack at) and `stunt.ts` (hang, pull, leap, climb, squeeze, slide, swept off, held by a hand, and the `heave` pieces). New sounds for them in `tools/audio/sfx/acts.py`, all synthesised. **On the Mac, once, before the pack is built:** `python tools/audio/sfx/acts.py && python tools/audio/pack.py sfx`. Until then these names are missing and the game is silent there, nothing breaks.
@@ -8,9 +8,27 @@ step: second brief: film sounds, friends' and phone lines, signals of missions 5
 **Step 5, a picture for each mission.** `src/client/audio/`, `tools/audio/`. New `picture.ts`: two or three leading sounds, what is silent, how it begins and ends for all 16, and big moments in five steps (warning, first hit, worse, finish, quiet) from the signals that are there already. The table is in the README. New sounds in `tools/audio/sfx/places.py`, all synthesised. **On the Mac, once:** `python tools/audio/sfx/places.py && python tools/audio/pack.py sfx`.
 **Step 6, rooms and speech.** `src/client/audio/`, `tools/audio/`. Words have a bus of their own and room is made for them only in the band where words live (`speak` in `dsp.ts`). Walls count by their material, open doors and corners let sound through. New rooms: a library that rings for 3 s, the wet tunnel under the stadium, a dry field. No new sounds needed.
 **After step 6, the director's signals.** `src/client/audio/`, `tools/audio/`. New `calls.ts`: a call of its own for each of the 8 goals and 8 habits, for the phases of a band and for one that breaks; `music.ts` takes the colour of the goal. The table is in the README. New sounds in `tools/audio/sfx/calls.py`, all synthesised; until they are packed, sounds of today's pack stand in for them. Also mended in `mixer.ts`: the later beats of a call were lost the first time, while its sound was still being decoded.
-**Not in `build` yet when this was written: everything from `4dc1073` on, the director's calls, and `sfx/calls.py` has not run on the Mac.** All scripts together, on the Mac, once: `cd tools/audio && python sfx/acts.py && python sfx/ranks.py && python sfx/places.py && python sfx/calls.py && python pack.py sfx`. They need no recordings.
+**Second brief.** Only `src/client/audio/` and `tools/audio/`. `origin/build` up to `8529f1c` is merged in.
+- Film scenes: `film.ts`, sounds in `sfx/scenes.py` (20).
+- Friends, phone, answers: `cues.ts` picks who speaks, `voice/make.py` makes the voices. It also found that `script.py` had only seen 108 of the lines: most missions write `say('aadin', '...')`. It finds 900 now, with four friends each for `player`. The 26 kinds of people who had no voice are cast.
+- Signals: `signals.ts` (5, 6, 7, 11) and `told.ts` (all others), sounds in `sfx/signals.py` (50).
+- Bosses: `tells.ts`, sounds in `sfx/tells.py` (27). Your own breath near the Archivist is in `body.ts`.
+- The siege tower from the list in the README: `siege.ts`, sounds in `sfx/siege.py` (14).
+
+**On the Mac, once.** The sounds, no recordings needed, about two minutes:
+
+```sh
+cd tools/audio && for s in calls scenes tells signals siege; do python sfx/$s.py || break; done && python pack.py sfx
+```
+
+The voices, with the environment that made the other voices. Can be stopped and started again; `new` instead of nothing makes only friends, phone and film scenes, `--quick` the calm voices in minutes:
+
+```sh
+python tools/audio/voice/make.py
+```
+
 ## Tested
-`tools/cloud/setup.sh`: inputs, packages, simulation tests and lab 01 ran. It ends with NOT READY because of one type error that was there before me: `tests/missions/c-pilot.ts(5,10): Module '"../../content/missions/12-quiet-floor/places.ts"' has no exported member 'soundSources'`.
+`tools/cloud/setup.sh`: inputs, packages, simulation tests and lab 01 ran.
 Step 1, all with made-up sounds of the right length and level, because the pack is not here. **Everything below is numbers, nobody has listened:**
 - `node --test --experimental-strip-types --no-warnings tools/audio/listen/core.test.mjs`: 9 of 9. Starts on the sample, stops, 21 rooms ring as long as they should at both rates, limiter, ducking.
 - `node tools/audio/listen/cost.mjs --tier low --seconds 24`: battle 8.0, storm 8.7, crowd 4.2, empty street 2.9 M cycles a frame, all threads. Before: 65.3, 62.4, 36.8, 19.9.
@@ -40,21 +58,29 @@ Step 6 and everything once more with the real pack (`tools/cloud/setup.sh --audi
 - `rooms.test.mjs`: 5 of 5. `rooms.mjs` on the real maps: the library is a hall in 23 of 25 places, the tunnel is heard in 7 places, all under the stadium.
 - The sounds made here stood too loud beside the recordings, up to 9 dB, the pages of the library too quiet. Set right by the levels of 12 missions, 45 s each: no errors, nothing clipped.
 - Cost, low, real pack: battle 11.3 M cycles a frame, storm 11.5, crowd 5.4, empty street 3.6, all threads. Step 1 said 8.0 with the stand-in and without the steps after it. Before this task: 65.3, 62.4, 36.8, 19.9.
-- All sound tests 34 of 34, `built.mjs` runs bundled on the real server's rules, `tests/net/pack.test.ts` 4 of 4, `tests/sim` 347 of 347, `tsc` only the known error in `tests/missions/c-pilot.ts`.
+- All sound tests 34 of 34, `built.mjs` runs bundled on the real server's rules, `tests/net/pack.test.ts` 4 of 4, `tests/sim` 347 of 347.
 The director's signals, numbers again, **nobody has listened**:
 - `calls.test.mjs`: 10 of 10. The goals and habits are those of `docs/DIRECTOR.md`, every beat sounds and comes from `at`, goals and answers never over each other or over `special/…`, a phase in the frame of its signal. `music.test.mjs`: 4 of 4. All sound tests 46 of 46, `built.mjs` and `tests/net/pack.test.ts` pass.
 - Scene `callshot` against `battle`, from 50 m: the best band of each of the 22 calls stands 8 to 19 dB above the middle of the battle. Worked out from the two recordings apart, with the 5 dB the rest steps back.
 - Missions 9, 10, 13 and 15 with the bot, 60 s each: `encounter/…/kill` and `/hold` came from the director and were heard, no errors, nothing clipped. **The other six goals, `band/…` and `answer/…` did not occur there** and were only played by script.
 - Cost, low: battle with a call every four seconds 12.4 M cycles a frame, without 10.9.
 - `crowd.test.mjs` failed about once in eight runs, also before this: it wanted 13 calls where the phrases, drawn by chance, asked for fewer. It now counts what the phrases ask for.
+Second brief, numbers again, **nobody has listened**:
+- All sound tests: 61 of 61 in eight files, `signals.test.mjs` with 15 is new. `tsc` clean. `built.mjs` runs bundled on the real server's rules.
+- `signals.test.mjs`: every entry names a signal, a place and a sound that exist; nothing a boss says in his code is unknown; every bold one has a sound that goes through a crowd; every line of missions, crew and answers is known to the script that makes the voices; the tower falls at the times of its own course.
+- `signals.mjs`, loudest 0.3 s of 600 signals at their place: from -47 dB (a hand on a latch) to 5 (the dam). The tower against a shout at -13: rolls -15 near and -27 at 120 m, bridge -8, fall -3, rain after it -33.
+- `voice/make.py` ran here from beginning to end with **stand-ins for the speech models**: 72 lines, bad takes made again, phone finished (below 400 Hz 11 dB down, above 3600 Hz 26 or more, line noise at -55 before the first word). **No real voice has been made yet.**
+- Bot, 30 to 60 s each: 04, 05, 06, 07, 09, 10, 12, 13, 14. No errors, nothing clipped. The tower itself, the bosses and most of the later signals were not reached by the bot, only played by test.
+- Cost, low: battle 8.2, storm 9.1, crowd 3.5, empty street 3.4 M cycles a frame.
 ## Pictures, please
 None. This task is sound.
 ## Needs from others
-The sound pack has arrived, thank you. It is used below.
-**`src/sim/director.ts:423`** sends `encounter/none/leave` without `at`. The horn that goes away then comes from nowhere in particular. A place would give it a direction.
+**`src/sim/bosses/archivist.ts`**: `archivist/book` carries no `at`. The book falls at `l.book`, but without a place it is heard at him, and that book is there to teach that he goes where a sound was. A place in the signal is enough, the client uses it already.
+**`src/sim/director.ts`** sends `encounter/none/leave` without `at`. The horn that goes away then comes from nowhere in particular.
 **`tests/TABLE.md:58`** names `tools/audio/listen/master.test.mjs`. It is `core.test.mjs` now.
 ## Open
-- Only `roof` and `run` have recorded words for the first time an answer is seen, from the guild and from Orsola. For the other six habits, and for a friend, there is no line yet that says it; new voices can not be made here.
+- The voices: `voice/make.py` has to run on the Mac. Until then the new lines are only read, and the older 57 that nobody says any more leave the pack when it does.
+- Whisper judges words, not feeling. Whether the friend on the phone is tired and fond, and not only quiet, needs an ear.
 - Somebody has to listen: the leading sounds of each mission (`play.mjs --missions N --cap 45 --pack reports/whole-audio` writes files; `whole.py` makes that pack here), the "Ho!" of computed throats, and whether the room made for words is noticed.
 - `line.dhruv.now-give-it-everything` has 1.7 s of near silence after its last word and holds back the next line for that long.
 - Not measured on the small laptop itself, only on a 2.8 GHz Xeon, offline. `node tools/bench/...` with `?audio=file` on the real one would settle it.
