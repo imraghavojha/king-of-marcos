@@ -247,6 +247,8 @@ const EDGE: Vec3 = [-181.6, -16.7, 660.3];
 function upTo(c: C): Vec3 {
   // For whoever has got furthest. Somebody on the floor below is no nearer, however close.
   const left = (q: P) => flat(q.position, WAIT) + (q.position[1] < -22.6 ? 60 : 0), p = c.players.filter((q) => q.health > 0).sort((a, b) => left(a) - left(b))[0], [x, y, z] = p?.position ?? WAIT;
+  // Up there, and it has not begun: it waits for a friend, or for somebody who looks. So the arrow says where to: straight up.
+  if (p && !c.big && y > -17.4 && flat(p.position, WAIT) < 3) return [WAIT[0], WAIT[1] + 20, WAIT[2]];
   // On its rungs nobody is told to look anywhere else, and not on the last one either: whoever turns round there steps off it.
   if (flat([x, y, z], LADDER) < 1.6 && x < -185.1) return [-183.6, -16.9, 661.2];
   // One step down from the ledge onto the roof between the two houses, and up the snow that lies against the saloon.
@@ -277,7 +279,7 @@ export function moment(c: C) {
     open(c, (kind, x, y, z) => kind === 'rail' && Math.abs(x + 159) < 0.3 && Math.abs(y + 21) < 0.4 && Math.abs(z - 665.7) < 0.5);
   }
   if (since(c, 'mo/go') < TIMES.slam) around(c);
-  if (counters['mo/go'] === undefined) { if (c.big === 'light') return stay(c); if (c.big) begin(c, ROOF); else return gather(c); }
+  if (counters['mo/go'] === undefined) { if (c.big === 'light') return stay(c); if (c.big) begin(c, ROOF); else { together(c); return gather(c); } }
   const t = since(c, 'mo/go');
   // The second one has taken its place.
   if (since(c, 'mo/last') >= 0.4 && mark(c, 'mo/swap')) c.act({ piece: 'star', do: 'remove' });
@@ -374,7 +376,7 @@ export const big: Big = {
     { id: 'whistle', after: 11, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // On from where they are looking already, and the part of it that goes over close to them. Its foot is behind the platform, and nobody
     // turns fast enough to go with its tip.
-    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, 10, 0], half: [1, 8, 1], pull: 1, wider: 12 }, men: 'busy' },
+    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, 8, 0], half: [1, 6, 1], pull: 1, wider: 12 }, men: 'busy' },
     { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
     { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: 'mast', at: [0, LONG, -2], pull: 0.7, wider: 6 }, stand: onto([26, 24, 22, 20]), lost: Infinity, men: 'busy' },
     { id: 'planks', after: 0, when: (c) => c.counters['mo/in'] !== undefined, matters: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 }, stand: [0, 1, 2, 3].map((i): Spot => ({ on: 'bridge', at: spot(i) })), lost: Infinity, men: 'busy' },
@@ -383,8 +385,21 @@ export const big: Big = {
   ],
 };
 
+/** All of them are up there: it begins after two seconds, also with somebody who looks at his boots. She lights it anyway, and the view is led there. */
+function together(c: C) {
+  const { s } = host(c), b = s.acts.big, crew = s.players.filter((p) => p.health > 0);
+  if (c.id === 'star' && b && b.step < 0 && b.since && s.time - b.since > 60 && crew.every(beside)) b.since = Math.min(b.since, s.time - 12 * 30);
+}
 /** Nobody leaves that roof before the way is there. */
-const stay = (c: C) => host(c).s.players.forEach((p, i) => { if (!onDeck(c, p) && !beside(p)) haul(c, p, footing(c, i)); });
+const stay = (c: C) => {
+  // From the gutter one looks into the alley and not at the mast. They have five seconds of light to come to the middle by
+  // themselves, and after that a second and a half each time.
+  mark(c, 'mo/light');
+  host(c).s.players.forEach((p, i) => {
+    const key = 'mo/off/' + p.id, off = (c.counters[key] = onDeck(c, p) ? 0 : (c.counters[key] ?? 0) + 1);
+    if (off && (!beside(p) || (off > 45 && since(c, 'mo/light') > 5))) { haul(c, p, footing(c, i)); c.counters[key] = 0; }
+  });
+};
 function roofs(c: C, t: number) {
   const { counters } = c, all = host(c).s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
   if (counters['mo/in'] !== undefined) return inside(c);

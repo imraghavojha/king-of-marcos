@@ -50,8 +50,10 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - `waiting` is closed until `place`, open until the trial ends, and closed again until somebody has the key. Whoever was in there before the shot does not have to open it twice.
 - **A waypoint that flips on a line is worse than none.** `toHers` and `upTo` say one thing until it is done. Two of them used to change their minds on the second step of a stair and on the last rung of a ladder, and whoever followed the arrow went to and fro or fell.
 - **Nobody is lost** (`stray`): on foot more than 150 m from the Square, or off the north end, a line after 4 s, back at the start after 20 s. Whoever drives is on a trip. Before this a crew waited for minutes for a friend who had walked to the next county.
+- **The roof waits for nobody's eyes.** All of them on the saloon's roof (`platform`), and it begins after two seconds (`together`), looked at or not. The engine alone wants a look or twelve seconds, and whoever finds nothing up there climbs down again. One of them alone sees the arrow point straight up.
+- **Nobody watches from the gutter** (`stay`): at the west edge the camera hangs in the alley and the mast is behind the roof.
 - **A ladder's foot belongs into the wall.** The engine does not climb with somebody who walks away from the foot, and between ladder and wall every step forward is away from it.
-- **`falls` names metres 2 to 18 of the mast, not the mast.** Its foot is behind the platform and its tip too fast, and the lab counts what cannot be seen.
+- **`falls` names metres 2 to 14 of the mast, not the mast.** Its foot is behind the platform and its tip too fast, and the lab counts what cannot be seen.
 - Whoever opens the waiting room at the very beginning (`OPENED`) has no use for the key, but still has to bring him down: nobody walks out past him.
 - **While `big` is `light` nothing of the moment has begun.** `begin` runs with the step `whistle`. After that the clock of the mast decides when a step starts, `after` is 0.
 - **The crowd is pose 8 (`patrol`), never 6.** The renderer plays its own clips for spectators and lets a third of them cheer. In pose 8 a man shows exactly the `anim` he is given. The same is true for the captain.

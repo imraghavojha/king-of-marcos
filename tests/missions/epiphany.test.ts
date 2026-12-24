@@ -1010,3 +1010,18 @@ test('nobody is lost: whoever walks out of town hears it, and is back with the o
   const g = start();
   assert.ok(!said(run(g, 30, { at: [-100, g.world.groundHeight(-100, 680, 0), 680] }), 'moment/hauled'));
 });
+test('all of them on the roof, and nobody looks up: it begins all the same, wherever on that roof they are', () => {
+  for (const spots of [[WAIT, WAIT], [[-185.6, -16.9, 657.6], [-178, -16.9, 655]]] as Vec3[][]) {
+    const g = start(2);
+    startAt(g, 'star');
+    // The boots, not the star.
+    const up = run(g, 6, { at: spots, look: [-182, -30, 640], until: (e) => said(e, 'big/light') });
+    assert.ok(said(up, 'big/light'), 'they stand on the roof and wait for nothing');
+  }
+  // One alone up there, with a friend down in the street, is told where to look: straight up.
+  const h = start(2);
+  startAt(h, 'star');
+  run(h, 2, { at: [WAIT, FAR] });
+  const to = h.s.objective!.target!;
+  assert.ok(to[1] > WAIT[1] + 15 && flat(to, WAIT) < 1, `the arrow points at ${to}`);
+});

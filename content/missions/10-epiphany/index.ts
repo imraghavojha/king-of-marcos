@@ -105,8 +105,9 @@ export default {
     ...four,
     ...stalls,
     ...list.off0,
-    { vehicle: 'horse', at: [-189.6, -24.3, 652], yaw: 0.2 },
+    // One behind the saloon, one behind the whole row. Not both in the alley: there is a ladder everybody has to get to.
     { vehicle: 'horse', at: [-188.6, -24.3, 646], yaw: 2.9 },
+    { vehicle: 'horse', at: [-172, -26, 618], yaw: 1.4 },
     { reward: 'heal', at: 'midRoof' }, { reward: 'ammo', at: 'view' }, { reward: 'ammo', at: 'saloon' }, { reward: 'heal', at: 'taproom' },
     { reward: 'ammo', at: 'harvers' }, { reward: 'heal', at: 'root' }, { reward: 'ammo', at: 'eastRoof' }, { reward: 'heal', at: 'hall' }, { reward: 'ammo', at: 'hall' },
   ],

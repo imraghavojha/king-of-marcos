@@ -81,8 +81,8 @@ export const areas = {
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
   /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
   over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
-  /** What is left of the saloon's sign. The big moment begins with them on it. */
-  platform: polygon([[-185.4, 652.4], [-179.6, 652.4], [-179.6, 661.4], [-185.4, 661.4]], -15.6, 2),
+  /** The saloon's roof around what is left of its sign. The big moment begins with them on it. */
+  platform: polygon([[-186.4, 651.5], [-177, 651.5], [-177, 662], [-186.4, 662]], -15.6, 2),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),
