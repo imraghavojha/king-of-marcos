@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "deck"))
 from core import *  # noqa: E402,F403
 from parts import *  # noqa: E402,F403
+from shell import *  # noqa: E402,F403
 
 Z = [-2.75, 1.2, 5.25, 8.37, 11.49, 14.6]
 XS = [-27.1, -9.0, 9.0, 29.7]
@@ -92,14 +93,8 @@ def in_the_ground():
         G.wall("side0", a, b, Z[0] - SLAB, lambda t, y=y: rise(y(t)) - 0.02, 0, rough, rough, 0.16, held=foot(-1), step=8)
         a, b = (s * 9.0, YS[7]), (s * 9.0, HIGH); a, b = (a, b) if s < 0 else (b, a); y = (lambda t: YS[7] + t) if s < 0 else (lambda t: HIGH - t)
         G.wall("side1", b, a, lambda t, y=y, l=HIGH - YS[7]: rise(y(l - t)) - 0.4, Z[1] - SLAB, 1, rough, rough, 0.2, held=foot(0), step=8)
-    def plinth(name, a, b, k, step=7.9):
-        l = math.dist(a, b); at = lambda t: (a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l); top = Z[k] - SLAB - BEAM
-        n = max(1, round(l / step))
-        for i in range(n):
-            t0, t1 = l * i / n, l * (i + 1) / n; ground = min(G.land(*at(t)) for t in (t0, (t0 + t1) / 2, t1))
-            if ground < top - 0.02: G.wall(name, at(t0), at(t1), ground - 0.5, top, 0, face, rough, 0.3, held=foot(k - 1), step=99)
-    plinth("pw0", (-27.7, S), (-27.7, YS[7]), 0); plinth("pw1", (-27.7, YS[7]), (-27.7, 34.8), 1); plinth("ps0", (9.0, -43.4), (-27.7, -43.4), 0); plinth("ps1", (30.35, -43.4), (9.0, -43.4), 1)
-    plinth("pe1", (30.35, YS[4]), (30.35, -43.4), 1); plinth("pe2", (30.35, 29.0), (30.35, YS[4]), 2)
+    plinth(G, "pw0", (-27.7, S), (-27.7, YS[7]), 0, face); plinth(G, "pw1", (-27.7, YS[7]), (-27.7, 34.8), 1, face); plinth(G, "ps0", (9.0, -43.4), (-27.7, -43.4), 0, face); plinth(G, "ps1", (30.35, -43.4), (9.0, -43.4), 1, face)
+    plinth(G, "pe1", (30.35, YS[4]), (30.35, -43.4), 1, face); plinth(G, "pe2", (30.35, 29.0), (30.35, YS[4]), 2, face)
 
 
 IN0, IN2 = (YS[6] + 0.35, YS[7] - 0.35), (-1.6, 6.2)  # the two ways in: y on the west side, x on the north side
@@ -142,27 +137,9 @@ def cuts():
     return [([(-27.6, -43.3), (9.0, -43.3), (9.0, -37.9), (30.1, -37.9), (30.1, 14.6), (-27.6, 14.6)], Z[0] - 0.4), (box(-11.9, 14.6, 11.9, 30.2), ramp - 0.55), (box(-27.6, -14.5, 30.1, 43.6), Z[1] - 0.4), (box(-30.4, 32.6, -18.0, 46.1), Z[1] - 0.4), (box(-10.0, 36.0, 33.9, 43.4), Z[2] - 0.4)]
 
 
-def verge(name, a, b, wide, material="gravelRoof#8a7f6b@0.4", step=4.0, lift=0.05):
-    """Ground put back beside a wall in the hill, at its surveyed height. a to b runs along the wall with the open side on the left."""
-    l = math.dist(a, b); d = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); n = (-d[1], d[0]); k = max(1, round(l / step)); out = []
-    for i in range(k):
-        t0, t1 = l * i / k, l * (i + 1) / k; q = [(a[0] + d[0] * t + n[0] * o, a[1] + d[1] * t + n[1] * o) for t, o in ((t0, 0), (t1, 0), (t1, wide), (t0, wide))]; h = [G.land(*p) + lift for p in q]; mid = sum(h) / 4; along, across = (h[1] + h[2] - h[0] - h[3]) / 4, (h[2] + h[3] - h[0] - h[1]) / 4
-        c = [(*p, mid + along * e + across * f) for p, (e, f) in zip(q, ((-1, -1), (1, -1), (1, 1), (-1, 1)))]; m0 = (sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4)
-        p = G.tilted(G.id(name), c, 0.3, "slab", 1, supports=",".join(G.under(0, *m0, most=1, reach=40) or G.under(-1, *m0, most=1, reach=40)), need=0.1, health=2500); m = Sloped(p, False); m.face(c, material, (0, 0, 1)); low = [(x, y, z - 0.45) for x, y, z in c]
-        for j in range(4): e = (j + 1) % 4; m.face([c[j], c[e], low[e], low[j]], material, (c[j][0] + c[e][0] - 2 * m0[0], c[j][1] + c[e][1] - 2 * m0[1], 0))
-        out.append((p, m, c))
-    return out
-
-
 def ground():
-    verge("ve", (30.35, 28.9), (30.35, -17.6), 2.9); verge("vn", (-6.5, 43.5), (IN2[0] - 0.4, 43.5), 3.2, step=2.5); verge("vn", (IN2[1] + 0.4, 43.5), (25.4, 43.5), 3.2)
-    for x0, y0, x1, y1, z0, z1, kind in ((-33.6, IN0[0] - 0.6, -27.5, IN0[1] + 0.6, None, Z[0], "w"), (IN2[0] - 0.4, 43.2, IN2[1] + 0.4, 47.4, Z[2], None, "n")):  # concrete aprons at the two ways in
-        n = 3
-        for i in range(n):
-            if kind == "w": ya, yb = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; ym = (ya + yb) / 2; h = G.land(x0, ym) + 0.03; c = [(x0, ya, h), (x1, ya, z1), (x1, yb, z1), (x0, yb, h)]
-            else: xa, xb = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; xm = (xa + xb) / 2; h = G.land(xm, y1) + 0.03; c = [(xa, y0, z0), (xb, y0, z0), (xb, y1, h), (xa, y1, h)]
-            p = G.tilted(G.id("apron"), c, 0.3, "slab", 0 if kind == "w" else 2, supports=G.under(-1 if kind == "w" else 1, (c[0][0] + c[1][0]) / 2, (c[0][1] + c[2][1]) / 2, most=1, reach=40)[0], need=0.1, health=3000); m = Sloped(p, False); m.face(c, "concrete#a29d90@0.35", (0, 0, 1)); low = [(x, y, z - 0.5) for x, y, z in c]
-            for j in range(4): e = (j + 1) % 4; m.face([c[j], c[e], low[e], low[j]], EDGE, (c[j][0] + c[e][0] - c[0][0] - c[2][0], c[j][1] + c[e][1] - c[0][1] - c[2][1], 0))
+    verge(G, "ve", (30.35, 28.9), (30.35, -17.6), 2.9); verge(G, "vn", (-6.5, 43.5), (IN2[0] - 0.4, 43.5), 3.2, step=2.5); verge(G, "vn", (IN2[1] + 0.4, 43.5), (25.4, 43.5), 3.2)
+    apron(G, 0, (-33.6, IN0[0] - 0.6, -27.5, IN0[1] + 0.6), "w"); apron(G, 2, (IN2[0] - 0.4, 43.2, IN2[1] + 0.4, 47.4), "n")
 
 
 def walks():

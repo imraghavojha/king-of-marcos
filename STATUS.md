@@ -1,5 +1,7 @@
 state: ready
-step: 9, Matthews Street Garage, whole. I carry on with 10 woods, 11 tower-deck, 12 pleasant, 13 gary
+step: 10, Woods Street Garage, whole. I carry on with 11 tower-deck, 12 pleasant, 13 gary
+
+**Step 10: `landmark-woods` can go in.** Three levels, a flat bay and a bay that slopes, so people park on the ramp. The upper ramp is open to the sky, as the aerial photograph shows. Four stair houses, two lifts, the way in from Talbot Street.
 
 **Car parks, step 9: `landmark-matthews` can go in.** Six decks in the hill, five straight ramps on top of each other, three stair houses with glass, two lifts that do not run, both ways in level with their streets. A pickup drives from Matthews Street to the roof and back. It needs one thing from you before its parked cars can stand on the decks, see Needs.
 
@@ -13,6 +15,8 @@ step: 9, Matthews Street Garage, whole. I carry on with 10 woods, 11 tower-deck,
 
 **If you already took step 7 or 6 at commit 421f3ad or before, take them again.** That version has mistakes of mine: above 12 buried blocks round the greenhouses, each 0.6 m wide, a player could fall through the ground (1 to 2 m), some pipes hung in the lane, and four planks stood in the air over Thornton's lawn. All fixed, and `clash.py` now looks for the first kind.
 ## Take over
+`tools/city/heroes/landmark-woods/`, all of it, after or with `landmark-matthews`. The same two commands with its name. `yaw` and outline are turned a quarter, so that its ramps run along y; the place is the same.
+
 `tools/city/heroes/landmark-matthews/`, all of it: `python3 tools/city/heroes/landmark-matthews/model.py`, then `hero.ts build landmark-matthews`. It brings cuts (the two lowest decks lie in the hill) and `clear` in `hero.json`. Its folder `deck/` is shared by all five car parks, so it must go in with or before the others.
 
 Earlier sites, all in build already:
@@ -26,6 +30,12 @@ Earlier sites, all in build already:
 Step 8 is `between.py` in each of the two folders: south of West Woods Street in the greenhouses, north of it in Thornton. Nothing extra to take over.
 
 ## Tested
+Woods Street Garage (step 10):
+- 1,085 panels, 20,999 triangles outside, 49,496 inside, 102 far. Same files with two hash seeds. No panel floats.
+- `drive.ts`: 6 of 6. Talbot Street to the roof (400 m), the flat bay to the way out, one ramp flat out at 26.6 m/s, each both ways. Wheels within 1.2 cm of one plane, least free height 2.32 m.
+- `holes.ts` 199,079 points, all with their floor. `fall.ts`: one column 10 of 453 floors, two 20, the whole flat bay row by row 98. `walk.ts` 6 of 6, `reach.ts` 13 of 13 with and without `occupied`, `clash.py` none.
+- Not tested: the same as at Matthews.
+
 Matthews Street Garage (step 9), with the game's own simulation, all scripts in `landmark-matthews/deck/`:
 - 2,248 panels, 46,683 triangles outside, 102,912 inside, 134 far. Two builds with different hash seeds give the same files. No panel floats.
 - `drive.ts`: a pickup with a player at the wheel, real inputs. Four lines, each both ways, 8 of 8 pass: Matthews Street to the roof (882 m in 81 s), Student Center Drive down to Matthews Street, round the roof, one ramp flat out (26.6 m/s). All four wheels stay within 4.1 cm of one plane, the body within 11 cm of the floor, least free height 2.30 m (under the bar).
@@ -77,6 +87,13 @@ Sima Hall:
 - Not tested: anything in the running game, on a graphics chip, or with several players. The look was only judged with `look.ts`, which shows shape and colour, not textures or the game's light.
 ## Pictures, please
 Camera and target in world metres, x y z. Clear weather.
+
+Woods Street Garage:
+43. The corner of Talbot and West Woods Street: from -416.9 9.5 226.2 to -458.0 0.5 197.3, 10:00
+44. The way in at night: from -426.6 -0.8 191.3 to -448.0 -0.9 196.7, 20:00
+45. Up the open ramp: from -457.4 2.7 201.3 to -516.6 4.3 210.7, 16:30. Does one see that it climbs?
+46. Horses at the dead end: from -533.5 -0.6 206.3 to -521.4 -1.3 212.5, 20:00, `occupied` shown
+47. Stair house, doors, pay stations: from -494.4 -0.7 184.9 to -493.4 -0.9 178.6, 20:00
 
 Matthews Street Garage:
 35. From the street: from -428.5 3.3 -166.4 to -464.0 8.3 -144.9, 10:00. Does it read as a real car park, and do the bands of wall turn blue anywhere?
@@ -146,6 +163,7 @@ The ground between:
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 - A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open
+- Woods: the north-east stair stands inside the outline; in the photograph its roof lies 2 m outside it.
 - Matthews: how many decks there are and which ones stop at the hill is my guess from the eave and the slope (`NOTES.md`). A photo would settle it.
 - Matthews: a fall takes everything above a lost column with it, also what stands on the decks. Players on a deck that falls get the game's one second of warning.
 - Thornton House, a question for the story: every face in the hall's photographs has been cut out, and the ovals stand in a jar in the attic. Nothing explains it. Say so if a mission wants the reason, or if it should go.

@@ -2,7 +2,7 @@
 from core import *
 
 LINE, WORN = "paint#cfcdc2@0.45", "concrete#b3afa4@0.4"
-STAIN, RUBBER, SEAL, WATER, LIME, RAW = "concrete#6b675d@0.6", "concrete#55524b@0.5", "slate#2f3031@0.2", "granite#34393a@0", "concrete#c9c5b8@0.2", "concrete#a8a396@0.35"
+STAIN, RUBBER, SEAL, WATER, LIME, RAW = "concrete#6b675d@0.6", "concrete#6f6b61@0.45", "slate#2f3031@0.2", "granite#34393a@0", "concrete#c9c5b8@0.2", "concrete#a8a396@0.35"
 LEAVES = ("canvas#7a5a2c@0.4", "canvas#8b6a30@0.4", "canvas#5f4523@0.4")
 H = {"stain": 0.004, "rubber": 0.007, "line": 0.011, "water": 0.015}
 
@@ -137,7 +137,8 @@ def columns(G, letters="ABCDEFGH", names=True):
     for p in G.columns:
         k, x, y, w, d = p.at
         if w < 0.45: continue
-        m, o_ = p.mesh((0, 0, 0), True), p.mesh((0, 0, 0)); z = G.Z[k]; r = lambda *a: roll(G.label, k, round(x, 1), round(y, 1), *a); hi = 1.32
+        m, o_ = p.mesh((0, 0, 0), True), p.mesh((0, 0, 0)); z = round(G.surface(k, x, y).z(x, y), 4); r = lambda *a: roll(G.label, k, round(x, 1), round(y, 1), *a); hi = 1.32
+        if p.center[2] + p.props["size"][1] / 2 < z + 1.9: continue  # it ends under a ramp
         for sx, sy, ax in ((1, 0, d), (-1, 0, d), (0, 1, w), (0, -1, w)):  # the band, short of the corners
             e = 0.003; n = (sx, sy, 0); t = (-sy, sx); half = ax / 2; o = (x + sx * (w / 2 + e), y + sy * (d / 2 + e)); at = lambda u, h: (o[0] + t[0] * u, o[1] + t[1] * u, z + h); f = lambda u0, u1, h0, h1, mat, m=m, at=at, n=n: m.face([at(u0, h0), at(u1, h0), at(u1, h1), at(u0, h1)], mat, n)
             cut = 0.05 + 0.03 * r("cut", sx, sy); f(-half + cut, half - cut, 0.1, hi, G.colour, o_)
