@@ -1,10 +1,11 @@
 state: ready
-step: north-music and north-agriculture are finished; next is north-pecos
+step: north-music, north-agriculture, north-pecos are finished; next is north-pedernales
 ## Take over
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
 - `tools/city/heroes/north-agriculture` (Agriculture with yard shed and pavilion, c37363 c32794 c32205), needs `north-kit` too
+- `tools/city/heroes/north-pecos` (Pecos, c34424), needs `north-kit`
 
-Not yet: `north-pecos`, `north-pedernales`, `north-trinity`, `north-sabinal`, `north-colorado` hold only survey data (`hero.json`, `ground.json`) and have no model.
+Not yet: `north-pedernales`, `north-trinity`, `north-sabinal`, `north-colorado` hold only survey data (`hero.json`, `ground.json`) and have no model.
 ## Tested
 - `tools/cloud/setup.sh`: Ready after 99 s (types, tests/sim, lab 01 with 9 games), before any of my changes.
 - `npx tsc --noEmit` and `tests/sim`: no failure.
@@ -12,6 +13,8 @@ Not yet: `north-pecos`, `north-pedernales`, `north-trinity`, `north-sabinal`, `n
 - north-music: `quad-kit/walk.ts`, all 16 routes pass. `science-kit/walk.sh` reaches every place in PLACES.md with doors open and with doors shut. Repair shop, percussion and studio have one door only.
 - north-agriculture: `stage.ts` builds 1,726 panels, 57,622 triangles near plus 1,057 glass, 108,563 inside, 156 far. One note left: the two loft stairs still stand when the ground storey is gone.
 - north-agriculture: `quad-kit/walk.ts`, all 15 routes pass. `science-kit/walk.sh` reaches every place in PLACES.md with doors open and with doors shut. The seed bank and the cold store have one way in only.
+- north-pecos: `stage.ts` builds 503 panels, 31,786 triangles near plus 442 glass, 47,478 inside, 26 far. No note.
+- north-pecos: `quad-kit/walk.ts`: 5 of 6 routes pass. The front-door route stops at a railing of the generated Pedernales (c29462), which north-pedernales replaces; it is walked again then. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
 - Not tested: the look and the frame time in the game. I only saw my own software preview.
 ## Pictures, please
 north-music, hour 16, clear sky, camera and target in world metres. Does it read as one building at speed, and is anything flickering or floating?
@@ -29,13 +32,23 @@ north-agriculture, hour 16, clear sky, set `occupied` on; picture 5 once more at
 4. Sale pavilion, open side: camera 79.1, -26.7, -163.3 · target 68.9, -28.7, -143.1
 5. Seedling house under its lamps: camera 16.7, -24.0, -158.8 · target 10.0, -25.7, -173.0
 6. Machine hall from a roll door: camera 15.3, -22.7, -142.7 · target 25.6, -24.5, -146.6
+
+north-pecos, hour 16, clear sky; picture 5 with set `occupied` on. Does the blue bay read at speed, and do the open steps sort well against the tiles?
+1. Court and blue bay: camera -125.4, -16.8, -160.5 · target -119.8, -18.8, -176.2
+2. Covered way and east steps: camera -97.4, -15.8, -168.1 · target -116.4, -18.8, -179.0
+3. North side with the flood staff: camera -104.4, -15.8, -206.5 · target -121.1, -18.8, -190.3
+4. Boat yard: camera -124.5, -18.4, -167.9 · target -132.3, -20.8, -172.2
+5. River stair: camera -116.3, -20.0, -181.3 · target -123.4, -18.8, -187.1
+6. Gauges: camera -128.2, -16.0, -185.7 · target -135.9, -17.0, -189.7
 ## Needs from others
 - `src/client/stage/campus.ts` loads `lights.json` and the probes of `hero.json` for `quad-*` and `old-main` only. Please add `north-*`, else these buildings are dark inside.
 - A piano that sounds when it is hit: `Touch.impact(surface, position, energy)` in `src/client/audio/touch.ts` knows no single objects. `north-music/sounds.json` lists the panels that answer (`instrument`, world `center`, `half` size, `yaw`). Wanted: when `position` lies inside one of these boxes grown by 0.1 m, play that instrument too, louder with `energy`. The CC0 library in `tools/audio/music/sampler.py` has a piano and drums.
 - `docs/CAMPUS.md`: the row of Music can go from **box** to `north-music`; inside and facade detail are guessed.
 - `docs/CAMPUS.md`: the rows of Agriculture, its yard shed and its pavilion can go from **box** to `north-agriculture` (one folder for the three).
+- `docs/CAMPUS.md`: the row of Pecos can go from **box** to `north-pecos`.
 - `hero.json` has `clear` plots for the court, the doors and the yard of Music. If hand-placed plants stand in the court, they should go: the building brings its own oak.
 ## Open
-- Pecos, Pedernales, Trinity, Sabinal, Colorado.
+- Pedernales, Trinity, Sabinal, Colorado.
 - Guessed in north-music: all rooms, windows, the staff on the wall. See its NOTES.md.
 - Guessed in north-agriculture: all rooms, the levels of the glasshouses, the pavilion as a sale ring. See its NOTES.md.
+- Guessed in north-pecos: all rooms and windows, the use as a river office, the river of tile. See its NOTES.md.
