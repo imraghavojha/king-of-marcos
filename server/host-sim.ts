@@ -5,9 +5,10 @@ import { cutGround, INDEX_PATH, tilePath } from '../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../src/shared/height.ts';
 import { missionTiles } from '../src/shared/mission-tiles.ts';
 import { PARKED_PATH, type ParkedFile } from '../src/shared/parked.ts';
-import { createSim } from '../src/sim/index.ts';
+import { createSim, type Game } from '../src/sim/index.ts';
+import type { SessionConfig } from '../src/shared/types.ts';
 import { missionFor } from '../content/missions/campaign.ts';
-import type { RewindSource, SimFactory } from './sim-contract.ts';
+import type { HostedSim, RewindSource, SimFactory } from './sim-contract.ts';
 
 const MISSIONS = new URL('../content/missions/', import.meta.url), BUILT = new URL('../assets/built/', import.meta.url);
 
@@ -23,7 +24,9 @@ async function built(path: string): Promise<ArrayBuffer | null> {
 }
 
 /** The one place that knows how the game's simulation is started on a server. */
-export const createHostedSim: SimFactory = async (config) => {
+export const createHostedSim: SimFactory = async (config) => hosted(await loadGame(config));
+
+export async function loadGame(config: SessionConfig): Promise<Game> {
   const mission = await missionFor(config.mission, config.campaign);
   const [heights, indexFile, lot] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH), built(PARKED_PATH)]);
   const parked = lot ? (JSON.parse(new TextDecoder().decode(lot)) as ParkedFile) : undefined;
@@ -33,10 +36,13 @@ export const createHostedSim: SimFactory = async (config) => {
   const found = await Promise.all(names.map((name) => built(tilePath(name)))), gone = names.filter((_, i) => !found[i]);
   if (gone.length) throw new Error(`City tiles are missing from assets/built: ${gone.slice(0, 5).join(', ')}`);
   const tiles = found.filter((t) => t !== null);
-  const game = await createSim(config, { mission, tiles, ground, parked, cityIndex: index ?? undefined });
+  return await createSim(config, { mission, tiles, ground, parked, cityIndex: index ?? undefined });
+}
 
+/** What a room needs from a game. */
+export function hosted(game: Game): HostedSim {
   return {
-    input: (id, frame) => game.input(id, frame),
+    input: (id, frame, moves) => game.input(id, frame, moves),
     join: (member) => game.join(member),
     leave: (id) => game.leave(id),
     tick() {
@@ -53,4 +59,4 @@ export const createHostedSim: SimFactory = async (config) => {
       return out;
     },
   };
-};
+}

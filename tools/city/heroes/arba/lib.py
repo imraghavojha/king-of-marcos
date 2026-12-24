@@ -399,8 +399,10 @@ class Place(Hero):
                 m.poly([(p[0], p[1], -h + 0.1), (q[0], q[1], -h + 0.1), (q[0], q[1], h - 0.05), (p[0], p[1], h - 0.05)], metal)
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + h), math.atan2(b[1] - a[1], b[0] - a[0]), "rail", "railing", storey, [L, height, 0.05], **props)
 
-    def door_spot(self, a, b, want, width, th=0.12, reach=0.9):
-        """Moves a doorway along its wall until the soldiers' one-metre path grid runs through it and no step of it grazes a jamb. Returns the distance from a."""
+    def door_spot(self, a, b, want, width, th=0.12, reach=0.9, clean=False):
+        """Moves a doorway along its wall until the soldiers' one-metre path grid runs through it. Returns the distance from a.
+
+        `clean` looks on for a place where no step grazes a jamb. Doors under 1.25 m have none at this angle to the grid."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         best = None
@@ -411,6 +413,8 @@ class Place(Hero):
                     continue
                 c = (a[0] + u[0] * at, a[1] + u[1] * at)
                 if self._crosses(c, u, width, th):
+                    if not clean:
+                        return at
                     score = self.traps(c, u, width, th) * 10 + self.traps(c, u, width, th, 0.36) + k * 0.05
                     if best is None or score < best[0]:
                         best = (score, at)

@@ -294,8 +294,12 @@ def fur_collar(k, s, color=(120, 96, 70), hole=(0.088, 0.048, 0.0)):
 
 
 def headscarf(h, color, layer="nylon"):
-    """A scarf wound round head and neck, only the face left free."""
-    ch, line = KW.cowl(layer, color, 0.17, 0.016, wide=(0.090, 0.112, 0.118), open_deg=50, peak=0.012, rolls=0.007, folds=0.010, waves=6, grow=0.08, stiff=2.5, thickness=0.003, seg=88); hem = tube(line, 0.0035, 6, closed=True, squash=0.6, mat=layer, slot=dim(color, 0.92), sharp=180); hem.w = KW.head_neck_weights(hem.v); ch.sharp = 180; hem.sharp = 180; return [ch, hem]
+    """A scarf wound round head and neck, only the face left free. The army's hood in thin cloth, laid closer."""
+    cloth_ = KW.cowl(layer, color, 0.16, wide=(0.092, 0.114, 0.106), face=(50, 1.722, 1.548), peak=0.012, neck=0.96, spare=0.04, stiff=4, bend_=0.5, mass=0.25, frames=28, waves=6, wave=0.010, thickness=0.003, seg=88)[0]
+    out = cloth_ if isinstance(cloth_, list) else [cloth_]
+    for c in out:
+        c.sharp = 180; c.w = c.w if c.w is not None else KW.head_neck_weights(c.v)
+    return out
 
 
 def brimmed(h, color=(94, 74, 52), band=(44, 34, 28)):
