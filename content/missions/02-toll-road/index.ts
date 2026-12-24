@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, strays, truck } from './road.ts';
+import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -91,6 +91,8 @@ const lanes = (c: C): Vec3 | string => {
   const p = c.players.find((q) => q.health > 0)?.position;
   if (!p || p[1] < -30) return 'toll';
   const x = p[0] - 2575.7, z = p[2] + 424, side = 0.786 * x + 0.619 * z, next = Math.floor((along(p) - 22) / 50) * 50;
+  // Under the beam it goes on: the act ends behind it, not on the spot.
+  if (onDeck(p) && along(p) < 9) return deck(0, -30);
   return next < 50 || Math.abs(side) > 13 ? 'toll' : deck(0, next, -25.5 - Math.max(0, next - 40) * 0.0098);
 };
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
@@ -127,6 +129,7 @@ const inPlace = (c: C) => c.inside('dining') || c.used('bar');
 const always: Beat[] = [
   alive('gate', gate),
   alive('caltrops', caltrops),
+  alive('wedged', wedged),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (open(c)) keepFires(c, fires.east); }),
   alive('doors', (c) => { if (!freed(c) && inPlace(c)) free(c); }),
   alive('convoy', convoy),

@@ -6,7 +6,7 @@ import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
-import { deck, GATE, HOOK } from '../../content/missions/02-toll-road/places.ts';
+import { deck, GATE, HOOK, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
 import { open } from '../../content/missions/02-toll-road/road.ts';
 import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/load.ts';
@@ -275,7 +275,7 @@ test('out on the span with their eyes somewhere else, it begins all the same', (
   assert.equal(c.big, 'gives');
 });
 test('spikes on every road out of town stop a truck, and it still drives back', () => {
-  const g = start(1, 'line'), v = g.runtime.vehicle('truck')!;
+  const g = start(1), v = g.runtime.vehicle('truck')!;
   g.runtime.act({ director: false });
   if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
   const go = (seconds: number, moveY: number, yaw = v.yaw) => { for (let i = 0; i < seconds * 30; i++) { v.health = 500; g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); } };
@@ -302,6 +302,33 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
   hold(g, 4);
   assert.ok(!holds(), `still ${holds()}`);
   assert.ok(g.s.players[0].position[1] > TOP - 0.5 && g.s.players[0].position[0] > LIP, 'and he is up');
+});
+test('a truck wedged against a dead car slides free while the driver keeps his foot down', () => {
+  const g = start(1), v = g.runtime.vehicle('truck')!, [x, , z] = wreckAt[7];
+  g.runtime.act({ director: false });
+  if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
+  const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
+  const to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]), at: Vec3 = [x + Math.sin(yaw) * 5, -26, z + Math.cos(yaw) * 5];
+  v.position = [at[0], g.world.groundHeight(at[0], at[2], -24), at[2]]; v.yaw = yaw; v.speed = 0;
+  let far = 0;
+  for (let i = 0; i < 40 * 30; i++) {
+    v.health = 500;
+    // As people do it: forward, and when it does not go, back a little, and forward again.
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: i % 120 < 90 ? 1 : -1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+    far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
+  }
+  assert.ok(far > 12, `it got ${far.toFixed(1)} m away from there`);
+});
+test('on foot, the marker leads through the toll and not to it', () => {
+  const g = start(1), p = g.s.players[0];
+  g.runtime.act({ director: false });
+  stand(g, deck(0, 6));
+  hold(g, 0.3);
+  const to = g.s.objective!.target!, along = 0.619 * (to[0] - 2575.7) - 0.786 * (to[2] + 424);
+  assert.ok(along < -18, `it lies ${along.toFixed(0)} m from the beam`);
+  follow(g, 40, () => act(g) !== 'line');
+  assert.notEqual(act(g), 'line', p.position.join());
 });
 test('whoever ends up on foot under the new bridge walks up the workmen’s stair', () => {
   const g = start(4, 'out'), c = g.runtime;

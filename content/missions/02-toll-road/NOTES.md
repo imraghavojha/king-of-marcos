@@ -9,7 +9,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `load.ts` | The three heaps by the scale, what each does for the rest of the mission, and the engine that boils |
 | `volley.ts` | A posed wall that opens for one volley and closes: on the interstate, at the head of the new ramp, across the gap |
 | `bands.ts` | Two groups with an idea, for the free fight: `tollwall` and `tollworks` |
-| `flyover.ts` | Every moving piece: ramp, slab, trestle, pier, leaf, the truck once it hangs, the two breastworks. Edges and lines to climb |
+| `flyover.ts` | Every piece of the new bridge: ramp, workmen's stair, slab, trestle, pier, leaf, the truck once it hangs, the two breastworks. Edges and lines to climb |
 | `moment.ts` | The big moment: its ten steps, who is where, who is caught, who gets a hand |
 | `fires.ts`, `lines.ts` | Fires; what is said |
 | `index.ts` | The five acts. `always` is what goes on in all of them |
@@ -22,7 +22,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 1. **Past the bridge.** A pickup, an army on both decks, a wall of 126 shields with six crossbows behind it. It opens every eight seconds, 1.5 s, and closes. Through it, round it, or down either bank.
 2. **The burger place.** A car horn under the one lit sign. Eleven people behind a rail. Beside the scale lies what the toll took, in three heaps, and a truck has room for one.
 3. **Open the gate.** Their own chain and a truck; their winch; explosives; or going round, and then the people open it themselves. Hanging the chain on is heard. A truck below 330 of its 540 boils when it pulls: somebody lifts the hood for four seconds while the toll comes, or Walt does it later and worse. Two men with hammers put up a breastwork next to it if nobody stops them.
-4. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, and the road gives way.
+4. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, or walk up the workmen's stair from below. Their sergeant shouts his men off the new part, and the road gives way. The column stands at the other side of the gap and looks across.
 5. **The motel.** Down the ramp, or whatever way they like. It rains, there is light, and a man with a tray.
 
 ## The deck, step by step
@@ -60,6 +60,12 @@ Seconds from the first crack. The clock leads up to `climb`; from there the play
 - **The bands remember nothing of their own.** Everything is in the engine's band state or in `c.counters`, so a restore goes on in the same way.
 - **`builders` never close a way.** A breastwork is 5.4 m wide on a road of 20.
 - **The spare pickup stands on the ramp, nose up.** Beside its foot, people drove it into the grass under the bridge.
-- **Under the new bridge there are legs.** From among them the marker leads out to the road first.
+- **Whoever is under the new bridge** and on foot is led to the stair on the south side of its head. In a car the marker leads out to the road first. The lab once lost six of twelve players down there.
+- **The stair has boards in the middle, boards toward the ramp and a rail outside.** With rails alone everybody who jumped on it fell into the well: 18 falls in 90 seconds for one player. Now it is none, and 6 to 8 seconds up.
+- **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`. In a fight nobody does. So the men back off the span as soon as somebody is on it (`shy`), and after four seconds with everybody out there it begins anyway.
+- **In `line` the marker goes down the middle of the road**, fifty metres at a time (`lanes`). At the sides stand dead cars, and one far marker leads straight into them.
+- **The spikes at the edge of town stop a car and do not kill it.** A dead truck half a kilometre out was the end of the mission for whoever got in again.
+- **A breastwork needs the road it lies on.** The builders step behind it before it goes up, and `offIt` slides everybody down who was lifted up with it. One site, one band.
+- **Nobody runs across the gap in `motel`.** The column stood up and ran once, and 42 men in one tick cost 55 KB/s for each player.
 - **Everything the stage draws comes from the act, the props or a signal in `told`.** The prop of the load that was taken travels with its car, so that everybody can see which one has it.
-- Each piece of the course costs every step of every player and soldier, also from far away. Twelve are enough.
+- Each piece of the course costs every step of every player and soldier, also from far away. Thirteen are enough.
