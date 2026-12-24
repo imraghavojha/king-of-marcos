@@ -1,0 +1,45 @@
+Lab, mission 16, on tonight's ground: 352bcf3e (cloud/trial-ground), 24 December 2026, clean checkout with the new core (ec75bb97) and meshes (7ecc35d7), Linux, 4 processors. Nothing repaired.
+Played with npm run lab -- 16 --budget 3000 (seconds; the lab has no --seconds), so all 36 games got their time.
+
+WHAT IT SAYS
+- Finished: 36 of 36, the control and both strangers among them. de81cabf (one seed, 15 minutes a game): 14 of 14.
+- Standstills: none. Falls: none. Nobody stuck, below the ground or inside a wall; no goal without a way on foot; no soldier frozen. de81cabf: none either.
+- The newly blocked places: they are the new stone sides of stairs. About (-137, -9, 2) and (-137, -9, 4), and at the stairs beside the start, (-373, -4, 43) to (-357, -4, 49), 89.5 of 218,101 m2 in the whole mission. From the start everything
+  else is still reached, no patch over 8.25 m2 is lost, and real legs put down at nine of them get out again. The way on foot is searched in steps of half a metre. No new hole that cannot be left; the deepest is 0.9 m, at (-68, -10, 27).
+- Strangers, who do not look at the marker, lose their way in the same two acts as on de81cabf and finish all the same: hill at (-45, -16, 79) 8:05 and king at (-1, 11, -13) 10:50 (de81cabf: hill (-141, -9, 16) and (-48, -24, 127), king (-23, 0, -10) and (-50, -1, -1)).
+- Not in de81cabf's games: two soldiers in one place for 3 s, wall at (-260, -10, 39) 2:51 and quad at (-320, -4, 4) 3:37, and 40 KB/s for one player, just at the 40 that are allowed, hill at (-137, -9, 9) 3:55, 3 games. Whether that is the ground is being
+  played on the old ground now.
+- There are no big-moment games in mission 16, and no game here is a film.
+
+THE WHOLE OUTPUT
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 16 --budget 3000
+
+Up to 36 games on build 4d176ec6-557235a7
+....................................
+
+16-first-day
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+stranger                  2 of 2                       0      0      0.0   1 2
+control                   1 of 1                       0     35      6.8   4
+wanderer                  3 of 3                       0     37      5.4   
+jumper                    3 of 3                       0     37      9.3   5
+runner                    3 of 3                       1     39      8.4   
+sitter                    3 of 3                       0     38      6.8   
+driver                    3 of 3                       1     39      4.2   
+vandal                    3 of 3                       1     39      5.7   
+backtracker               3 of 3                       0     37      5.5   
+speedrunner               3 of 3                       0     40      5.7   3
+pacifist                  3 of 3                       1     40      5.0   3
+pair                      3 of 3                       5     40      5.7   3
+trespasser                3 of 3                       0     35      4.8   
+stranger 2: found the way in 3 of 5 acts. wall alone (2:25), quad alone (2:32), hill NOT alone (5:42), king NOT alone (4:12), class alone (0:24)
+stranger 1: found the way in 3 of 5 acts. wall alone (2:46), quad alone (2:21), hill NOT alone (3:39), king NOT alone (3:16), class alone (0:27)
+  1  stranger lost       hill                        2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 122 m to go. Followed light "far/signal" 6x, light "fire", voice "mohit: Stop shooting. Stop! They’d stopped!". At the goal there is no light, nobody looks there and no voice comes from there   (-45, -16, 79) 8:05 stranger 1
+  2  stranger lost       king                        2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 32 m to go. Followed gaze "life/receipts/man" 9x, light "life/receipts/lampfire" 7x, light "wardLamp6fire" 7x. At the goal there is light "wardLamp3fire" and light "wardLamp6fire", but it did not draw him   (-1, 11, -13) 10:50 stranger 1
+  3  snapshot            hill                        3 games   40 KB/s for one player, 40 are allowed   (-137, -9, 9) 3:55 pair 1
+  4  soldiers stacked    wall                        1 games   two men in one place for 3 s   (-260, -10, 39) 2:51 control 1
+  5  soldiers stacked    quad                        1 games   two men in one place for 3 s   (-320, -4, 4) 3:37 jumper 1
+
+36 games, 349 minutes of play in 438 s (1257 s of computing). Lists: content/missions/<mission>/LAB.md

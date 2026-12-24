@@ -1,5 +1,6 @@
 state: ready
-step: the lab on tonight's ground, 352bcf3e. Mission 16 is playing, into `ground-16.txt`; 10 and 13 are done.
+step: the lab on tonight's ground, 352bcf3e: 16, 13 and 10 are played. After it the tests on 68b1e00a.
+Mission 16 on 352bcf3e: finished 36 of 36 (de81cabf 14 of 14), standstills 0, falls 0 (de81cabf 0 and 0). The blocked places at (-137, -9, 2) and (-373 to -357, -4, 46) are new stone sides of stairs; nobody hangs there and every way goes round them. New, small: two soldiers in one place, wall (-260, -10, 39) and quad (-320, -4, 4). `ground-16.txt`
 Mission 10 on 352bcf3e: finished 41 of 43 (de81cabf 19 of 21), standstills 0 (de81cabf 0), nobody hangs or falls. Only the two strangers find no way: (-191, -28, 749), (-188, -25, 686), (-170, -25, 696), (-208, -16, 656), all four the same on de81cabf; and, later than was played there, (-149, -26, 668), (-182, -25, 681), (-138, -28, 747), (-220, -25, 704). No films in it. `ground-10.txt`
 Mission 13 on 352bcf3e: finished 36 of 43 (all but the seven big-moment players, who did not finish on de81cabf either: there 14 of 21), standstills 0 (de81cabf 0), nobody hangs or falls. Strangers find no way at (-399, 0, -27) rain and (-598, 13, -49) tower. The big moments end the same way on the old ground. No films in it. `ground-13.txt`
 Tests on 68b1e00a (branch trial): stopped for it after 17 of 45 files, so far nothing new and 7 old red ones, in `tests-68b1e00a.txt`. The other 28 files follow after the lab.
