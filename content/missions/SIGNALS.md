@@ -1334,6 +1334,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | seat/shared | The man beside it unscrews the flask and pours. |
 | saloon/stops | The record is over. The jukebox goes dark, and everybody in the room looks round. |
 | engine | A generator on the little stage, its cord hanging out. |
+| generator | The same one, when it has to go out of the door: heavy. Her cable hangs in front of the taproom, with a spark at its end. |
 | engine/runs | It coughs, shakes and runs, and the lights over the stage come on for the first time in years. |
 | boys/go | Three boys put down what they held and go out by the front door, one after the other. |
 | panel | The panel of the big oven, with one button that is lit. |
@@ -1352,6 +1353,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | now/free-saloon, now/free-taproom, now/free-harvers, now/free-barfish, now/free-root | Nothing new, as above. |
 | pull0, pull1, pull2 | The cord of the same generator, one pull after the other. |
 | engine/stops | It chokes. The lights over the stage go out again. |
+| engine/drags | Four hundred pounds of iron on floorboards. Said again every 1.3 s for as long as it moves. |
 | engine/coughs | It turns over and dies. For one second the whole star over the saloon burns. |
 | star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |

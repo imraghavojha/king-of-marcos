@@ -24,6 +24,8 @@ interface House {
 }
 const by = ([x, y, z]: Vec3, dx: number, dz: number): Vec3 => [x + dx, y, z + dz];
 
+/** Where her cable ends, in front of the taproom. */
+export const OUTSIDE: Vec3 = [-170.4, -25.4, 668.6];
 export const JUKE: Vec3 = [-184.6, -24.6, 648.5], ENGINE: Vec3 = [-169.2, -24.7, 644.4], OVEN: Vec3 = [-151.4, -26.2, 634], PANEL: Vec3 = [-146.6, -25, 655.4], TABLE: Vec3 = [-157, -25.9, 645.2];
 /** Three telephones, one further back than the other. He is behind the last. */
 export const PHONES: Vec3[] = [[-141, -26.2, 655.6], [-142.4, -26.2, 643.6], [-143.4, -26.2, 633.4]];
@@ -120,13 +122,13 @@ function saloon(c: C) {
 }
 // ---- The taproom. A generator. It is on the stage, for everybody to be afraid of, and nobody has dared to pull the cord.
 function taproom(c: C) {
-  const { counters } = c, here = up(c).filter((p) => barAt(p.position) === 1), runs = c.used('engine') || !!counters.pulls, v = host(c).s.army.view;
-  if (runs && mark(c, 'engine') && !counters.pulls) c.act({ signal: 'engine/runs' });
+  const { counters } = c, here = up(c).filter((p) => barAt(p.position) === 1), runs = c.used('engine') || !!counters.pulls || counters['gen/moves'] !== undefined, v = host(c).s.army.view;
+  if (runs && mark(c, 'engine') && c.used('engine')) c.act({ signal: 'engine/runs' });
   if (since(c, 'engine') > 3) free(c, 1);
   if (!runs && (hurt(c, key(1)) || here.some((p) => bang(c, p.position, 3)))) wake(c, 1);
   // They sit with their backs to the door and look at the thing. Whoever climbs over them is noticed.
   if (!runs && here.some((p) => cast(c, key(1)).some((i) => flat(p.position, [v.x[i], 0, v.z[i]]) < 1.1))) wake(c, 1);
-  if (here.some((p) => flat(p.position, ENGINE) < 9)) say(c, 'cord', lines.cord);
+  if (listing(c) && here.some((p) => flat(p.position, ENGINE) < 9)) say(c, 'cord', lines.cord);
   if (runs) {
     if (since(c, 'engine') < 1.1) cast(c, key(1)).forEach((i) => doing(c, i, 'duck', ENGINE));
     else { say(c, 'demon', lines.demon); off(c, 1, STREET, 4.6); }
@@ -237,7 +239,8 @@ export function already(c: C, n: number) {
 }
 export const props = [
   { id: 'engine', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 4, actions: [] as Action[] },
-  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 3.5, actions: [] as Action[] })),
+  { id: 'generator', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, heavy: { to: OUTSIDE, within: 1.2 }, actions: [] as Action[] },
+  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(OUTSIDE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 3.5, actions: [] as Action[] })),
   { id: 'panel', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, actions: [] as Action[] })),
@@ -273,24 +276,89 @@ const COMES: Vec3[] = [[-161.6, -25.8, 640.2], [-157.6, -25.9, 646.4], [-152, -2
 /** When, and who. They have been told that a witch lives up there, and they come in small groups. */
 const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']], [16, ['penitent', 'levy', 'spearman', 'levy']], [29, ['manAtArms', 'levy', 'levy', 'spearman']], [43, ['levy', 'penitent', 'levy', 'levy']]];
 
-// ---- The taproom once more. Her own fuse holds, and the star wants a generator. Every pull at the cord lights it for a
-// second, the whole Square sees that, and somebody comes to look. The third pull catches.
-export const PULLS = 3, REST = 8;
-export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pull') > 1.6;
-/** Right at the generator inside, and from anywhere else by the nearest door. There is a wall between it and her stairs. */
-export function cord(c: C): Vec3 {
-  const p = up(c).sort((a, b) => flat(a.position, ENGINE) - flat(b.position, ENGINE))[0];
-  if (!p || barAt(p.position) === 1) return ENGINE;
+// ---- The generator. Her cable ends at the front door of the taproom, and the thing stands on the stage at the other end of it.
+// It has to be dragged out: one can do it, two do it almost twice as fast, and meanwhile somebody looks after the door. One of
+// those who were freed comes down to push. That is slow, but it gets there even if nobody else takes hold of it.
+/** Off the stage, between the tables, out of the door. It goes north all the way. */
+export const TRACK: Vec3[] = [ENGINE, [-168.6, -25.4, 647], [-168.05, -25.4, 650], [-168.05, -25.4, 660], [-168.35, -25.4, 662.2], [-168.4, -25.4, 664], [-169.95, -25.4, 664.9], [-169.95, -25.4, 666.7], OUTSIDE];
+const PUSH = 0.6, BACK: Vec3 = [-169.2, -25.4, 637];
+const machine = (c: C) => host(c).s.props.find((p) => p.id === 'generator')!;
+export const isOut = (c: C) => c.used('generator');
+/** Where to go for it: the nearest door, then the thing itself, and out with it as soon as somebody has hold of it. */
+export function haulTo(c: C): Vec3 {
+  const at = machine(c).position, p = up(c).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
+  if (since(c, 'gen/held') >= 0 && since(c, 'gen/held') < 2) return OUTSIDE;
+  if (!p || barAt(p.position) === 1 || (at[2] > 658 && p.position[2] > 660)) return [...at];
   return p.position[2] < 643 ? BACK : DOORS[1];
 }
-const BACK: Vec3 = [-169.2, -25.4, 637];
-export function power(c: C) {
-  const { counters } = c, g = host(c), n = counters.pulls ?? 0, a = g.s.army, v = a.view;
-  if (mark(c, 'power')) {
+export function drag(c: C) {
+  const { counters } = c, g = host(c), { world } = g, it = machine(c);
+  if (isOut(c)) return;
+  if (mark(c, 'gen')) {
     // Whoever has had it running this evening: it did not like the cold.
     if (c.used('engine')) c.act({ signal: 'engine/stops' });
     c.act({ setProp: 'engine', active: false });
+    c.act({ setProp: 'generator', active: true });
+    counters['gen/who'] = [1, 0, 2, 3, 4].find((k) => freed(c, k)) ?? 0;
+    for (const key of ['stairs/', 'room/']) mark(c, key + counters['gen/who']);
   }
+  const at = it.position, next = TRACK.find((p) => p[2] > at[2] + 0.4) ?? OUTSIDE, far = Math.max(0.01, flat(at, next)), dx = (next[0] - at[0]) / far, dz = (next[2] - at[2]) / far;
+  if (c.players.some((p) => p.dragging === 'generator')) counters['gen/held'] = c.tick;
+  // Between two boards there is a gap of two millimetres, and whoever puts his foot right there while he pulls is in it up to the knee.
+  for (const p of c.players) if (p.dragging === 'generator' && p.position[1] < at[1] - 0.25) {
+    const floor = Math.max(...[-0.05, 0.05].map((d) => world.groundHeight(p.position[0], p.position[2] + d, at[1] + 0.2)));
+    if (floor > p.position[1] + 0.25) p.position = [p.position[0], floor, p.position[2] + 0.05];
+  }
+  // Down from her room, along the houses and in by the front door. From then on behind it, with both hands.
+  const { who } = HOUSES[counters['gen/who']], h = c.person(who);
+  if (h && counters['gen/there'] === undefined) {
+    if (mark(c, 'gen/from')) [counters['gen/x'], counters['gen/y'], counters['gen/z']] = h.position;
+    const from: Vec3 = [counters['gen/x'], counters['gen/y'], counters['gen/z']], inside = barAt(from) === 1;
+    const way = [from, ...(inside ? [] : [...(from[1] > -23 ? [...IN].reverse() : [IN[0]]), OUTSIDE, ...[...TRACK].reverse().filter((p) => p[2] > at[2] + 1 && p !== OUTSIDE)])];
+    if (go(c, who, 'gen/way', way, 4.3) || flat(h.position, at) < 1.6) mark(c, 'gen/there');
+  } else if (h) {
+    const a = g.s.army, v = a.view, x = at[0] - dx - h.position[0], z = at[2] - dz - h.position[2], d = Math.hypot(x, z), step = Math.min(1, 3 / 30 / Math.max(0.01, d));
+    let close = false;
+    for (let i = 0; i < v.count && !close; i++) close = a.hp[i] > 0 && !v.pose[i] && Math.abs(v.y[i] - at[1]) < 2 && flat([v.x[i], 0, v.z[i]], h.position) < 3;
+    // After ten seconds of that she goes on with one hand.
+    counters['gen/elbow'] = close ? (counters['gen/elbow'] ?? 0) + 1 : 0;
+    const X = h.position[0] + x * step, Z = h.position[2] + z * step;
+    h.position = [X, world.groundHeight(X, Z, h.position[1] + 0.8), Z];
+    if (d < 0.6 && (!close || (counters['gen/elbow'] > 300 && c.tick % 3 === 0)) && since(c, 'gen/held') !== 0 && up(c).some((p) => flat(p.position, at) < 9)) {
+      const k = PUSH / 30, to: Vec3 = [at[0] + dx * k, 0, at[2] + dz * k];
+      it.position = [to[0], Math.max(world.groundHeight(to[0], to[2], at[1] + 0.45), at[1] - 0.25), to[2]];
+    }
+    if (up(c).some((p) => flat(p.position, at) < 7)) say(c, 'gen/push', lines.push(who));
+  }
+  if (at[2] > ENGINE[2] + 0.6) mark(c, 'gen/moves');
+  // Heard for as long as it moves, and from where it is.
+  g.s.props.find((p) => p.id === 'engine')!.position = [...it.position];
+  if (c.tick % 40 === 0) {
+    if (Math.abs(at[2] - (counters['gen/last'] ?? ENGINE[2])) > 0.3) c.act({ signal: 'engine/drags' });
+    counters['gen/last'] = at[2];
+  }
+  // It screams on the floorboards, and that is heard outside.
+  if (at[2] > 649.5 && counters['gen/sent'] === undefined && come(c, 0)) { mark(c, 'gen/sent'); say(c, 'loud', lines.loud); }
+  if (flat(it.position, OUTSIDE) < 1.2) arrive(c);
+}
+/** It stands at the door, and her cable is in it. */
+function arrive(c: C) {
+  const g = host(c), k = g.mission.props!.findIndex((p) => p.id === 'generator');
+  if (!g.s.props[k].active) c.act({ setProp: 'generator', active: true });
+  g.runtime.activate(k);
+  for (const id of ['generator', 'engine']) g.s.props.find((p) => p.id === id)!.position = [...OUTSIDE];
+}
+/** Whoever is set down later in the evening finds it there. */
+export const brought = (c: C) => { if (!isOut(c)) arrive(c); };
+
+// ---- The cord. Every pull lights the star over the roofs for a second, the whole Square sees that, and somebody comes to
+// look. The third pull catches.
+export const PULLS = 3, REST = 8;
+export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pull') > 1.6;
+export function power(c: C) {
+  const { counters } = c, a = host(c).s.army, v = a.view, n = counters.pulls ?? 0;
+  brought(c);
+  if (mark(c, 'power')) { c.act({ setProp: 'engine', active: false }); c.act(lines.plugged); }
   for (let k = 0; k < PULLS; k++) {
     const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > REST);
     if (c.prop(id)!.active !== on && !c.used(id)) c.act({ setProp: id, active: on });
@@ -302,12 +370,14 @@ export function power(c: C) {
     // Nobody of theirs has ever seen a hundred bulbs at once.
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i]) a.stun[i] = Math.max(a.stun[i], 40);
   }
-  if (!n || n >= PULLS || (counters['pull/sent'] ?? 0) >= n || since(c, 'pull') < 1.4) return;
-  const from = [STREET, ...COMES.slice(2), ...COMES.slice(0, 2)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 12));
-  if (!from) return;
-  counters['pull/sent'] = n;
-  LOOK[n - 1].slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'looks', fixed: true } }));
-  if (n === 1) say(c, 'saw', lines.saw);
+  if (n === 1 && counters['pull/sent'] === undefined && since(c, 'pull') > 1.4 && come(c, 1)) { mark(c, 'pull/sent'); say(c, 'saw', lines.saw); }
+}
+/** From wherever nobody looks. False while there is no such place. */
+function come(c: C, n: number): boolean {
+  const g = host(c), from = [STREET, ...COMES.slice(2), ...COMES.slice(0, 2)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 12));
+  if (!from) return false;
+  LOOK[n].slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'looks', fixed: true } }));
+  return true;
 }
 /** Who comes to see what that was. */
 const LOOK: UnitId[][] = [['levy', 'levy', 'spearman', 'levy'], ['penitent', 'levy', 'manAtArms', 'levy']];
