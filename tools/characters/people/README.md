@@ -21,6 +21,9 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `textures.py` | Ten skins (young, middle-aged, old; light and dark), three reliefs, one hair sheet |
 | `clips.py` | 50 clips: captured walks, runs and limps, keyed standing, sitting, helping |
 | `pack.mjs` | Drops what clothes hide, four levels (about 30,000 / 10,000 / 2,300 / 550 triangles), baked occlusion, 0.8 MB each. Refuses to stay silent when a body part is lost |
+| `clips.py` | 55 clips: captured walks, runs and limps, keyed standing, sitting, helping, and in the water |
+| `water_check.py` | Measures `swim`, `afloat`, `vest` and `parcel`: mouth over the water, body on the ground, parcel between arm and ribs |
+| `pack.mjs` | Drops what clothes hide, four levels (about 21,000 / 11,000 / 2,100 / 500 triangles), baked occlusion, 0.7 MB each |
 | `publish.sh` | Into `assets/built/characters/people`, `people.json` last |
 | `repack.sh` | Packs and publishes everybody again after a change in `pack.mjs` |
 | `look.mjs`, `look.ts` | Pictures in the test yard |

@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { cleanHabits, HABITS, type HabitId } from '../shared/habits.ts';
 import { unit as U, type State } from './state.ts';
+import { fit } from '../shared/stride.ts';
 
 // What each player does again and again: section 2 of docs/DIRECTOR.md. Counted in fights. A fight shows a habit or it
 // does not, each that does is worth a quarter, and two in a row that do not halve it. And it has to be told: evidence
@@ -233,7 +234,7 @@ export function habitsTick(g: Game) {
       f = null;
     }
     // Past three or more who are awake, at a run, without a shot. It counts once they are behind him.
-    const runs = p.vehicle === null && Math.hypot(p.velocity[0], p.velocity[2]) > 4.4;
+    const runs = p.vehicle === null && Math.hypot(p.velocity[0], p.velocity[2]) > fit(4.4);
     if (t.passing && (t.fired >= t.passing || p.health <= 0 || p.vehicle !== null)) t.passing = 0;
     else if (t.passing && !close) {
       t.passing = 0;

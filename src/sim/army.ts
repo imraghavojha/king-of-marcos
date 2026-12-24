@@ -37,6 +37,9 @@ import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
+import { fit, heed, horsey, storm, stretch, nudge } from '../shared/stride.ts';
+import { gait } from '../shared/gait.ts';
+import { carryOn, face, gear, keep, legs, nearing, went } from './legs.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
 const profiles: Record<(typeof UNITS)[number], [number, number, number, number, number]> = {
@@ -80,18 +83,24 @@ const hp = column(0),
 /** Health of each kind of man. */
 export const strength: readonly number[] = hp;
 /** A rider whose band sends him through strikes in passing. His horse does not stop for it. */
+/** Cosine from which on his way is no retreat, and how much faster one runs who goes by himself. See `storm`. */
+const TOWARDS = -0.4,
+  MORE = 1.35;
 function rideOn(g: Game, i: number) {
   const b = g.s.army.view,
     to = bandPlace(g, i);
   if (!to || !to.pace) return;
   const dx = to.x - b.x[i],
     dz = to.z - b.z[i],
-    d = Math.hypot(dx, dz),
-    k = Math.min(1, (Math.min(9.5, to.pace) * dt) / Math.max(0.01, d)),
+    d = Math.max(0.01, Math.hypot(dx, dz)),
+    fast = fit(Math.min(9.5, to.pace));
+  legs(g, i, (dx / d) * fast, (dz / d) * fast);
+  const k = Math.min(1, (Math.hypot(went.x, went.z) * dt) / d),
     X = b.x[i] + dx * k,
     Z = b.z[i] + dz * k,
     Y = g.world.groundHeight(X, Z, b.y[i] + 0.4);
   if (Math.abs(Y - b.y[i]) > 0.42 || g.world.blocked(X, Y, Z, 0.42, 2.3)) return;
+  keep(g, i, (X - b.x[i]) / dt, (Z - b.z[i]) / dt);
   b.x[i] = X;
   b.y[i] = Y;
   b.z[i] = Z;
@@ -356,6 +365,9 @@ function select(g: Game) {
   return sum;
 }
 
+/** The pause between two shots. Whoever runs across the open is out there for longer, and is shot at as often on the way as ever. */
+const between = (ticks: number, p: PlayerState) => (gait.on && p.velocity[0] ** 2 + p.velocity[2] ** 2 > 6 ? Math.round(stretch(ticks)) : ticks);
+
 function strike(g: Game, i: number, p: PlayerState) {
   const a = g.s.army,
     b = a.view,
@@ -420,7 +432,7 @@ function strike(g: Game, i: number, p: PlayerState) {
       if (p.motion) p.motion.ticks = 0;
     }
     if (u === U.cavalry) knock(p, dx, dz, 9, 2.6);
-    else if (u !== U.dog) knock(p, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6);
+    else if (u !== U.dog) knock(p, px, pz, nudge(damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6));
     if (u !== U.dog) shoved(g, p, i, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6, false);
   }
 }
@@ -551,7 +563,7 @@ export function armyTick(g: Game) {
       if (s.duel?.accepted) continue;
       a.wind[i] = 0;
       if ((s.time + i) % 8 !== 0 || d < 12) continue;
-      const advance = Math.min(0.78, speed[u] * 8 * dt) / d;
+      const advance = Math.min(0.78, fit(speed[u]) * 8 * dt) / d;
       const fx = (q[0] - x) * advance,
         fz = (q[2] - z) * advance;
       // A reserve rank gets one cheap sideways option, alternating sides
@@ -681,7 +693,9 @@ export function armyTick(g: Game) {
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
-      else if (!ranged && !e) strikeOnTheRun(g, i, p);
+      else if (!e) {
+        if (ranged || !strikeOnTheRun(g, i, p)) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0, p.velocity);
+      }
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
@@ -701,18 +715,31 @@ export function armyTick(g: Game) {
           a.orders[i] = 2;
           a.turnX[i] = x + ((a.aimX[i] - x) / far) * 15;
           a.turnZ[i] = z + ((a.aimZ[i] - z) / far) * 15;
+          // He has struck in passing, so on is where he rides.
+          const now = Math.sqrt(a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i]);
+          if (gait.on && now > 3) {
+            // Past somebody who stands there he wheels as soon as he can.
+            const v = s.players[target].velocity,
+              on = v[0] * v[0] + v[2] * v[2] > 9 ? 11 : 6;
+            a.turnX[i] = x + (a.goX[i] / now) * on;
+            a.turnZ[i] = z + (a.goZ[i] / now) * on;
+          }
         }
-        a.delay[i] = e
-          ? 130
-          : u === U.netter
-            ? 150
-            : u === U.crossbowman
-              ? 93
-              : ranged
-                ? 67
-                : u === U.penitent
-                  ? 15
-                  : 29 + (b.look[i] % 14);
+        // A longer warning takes nothing from the fight: he pauses for less.
+        a.delay[i] = Math.max(
+          5,
+          (e
+            ? 130
+            : u === U.netter
+              ? 150
+              : u === U.crossbowman
+                ? between(93, s.players[target])
+                : ranged
+                  ? between(67, s.players[target])
+                  : u === U.penitent
+                    ? 15
+                    : 29 + (b.look[i] % 14)) - heed(),
+        );
       }
       continue;
     }
@@ -758,6 +785,8 @@ export function armyTick(g: Game) {
       !(regroup && ranged && s.time < s.director.nextVolley) &&
       !circle &&
       !panic &&
+      // Out on the other side first, and round again.
+      !(gait.on && u === U.cavalry && a.orders[i] === 2) &&
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
       d <= r &&
@@ -787,7 +816,7 @@ export function armyTick(g: Game) {
       a.hurl[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
       if (!ranged) guard.strike = s.time + Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
-      else if (!e) guard.shot = s.time + Math.round(rule.shots * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
+      else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
       if (ranged || cry)
         g.events.push({
           type: 'rangedWarning',
@@ -820,6 +849,8 @@ export function armyTick(g: Game) {
       if (u === U.lantern || u === U.siphoneer) b.anim[i] = A.operate;
       if (cry) b.anim[i] = A.cheer;
       b.phase[i] = 0;
+      // His arm goes up in the middle of his run, and the run goes on.
+      if (!ranged && !e) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0, p.velocity);
       continue;
     }
     if (a.cling[i]) continue;
@@ -1011,7 +1042,17 @@ export function armyTick(g: Game) {
         }
       }
     }
-    if (a.orders[i] && !panic) {
+    if (gait.on && u === U.cavalry && a.orders[i] === 2 && !panic) {
+      // On past him. It is over as soon as that spot lies behind the horse: from there it swings round in a bend.
+      const tx = a.turnX[i] - x,
+        tz = a.turnZ[i] - z;
+      if (a.jam[i] > 24 || tx * tx + tz * tz < 4 || tx * a.goX[i] + tz * a.goZ[i] <= 0) a.orders[i] = 0;
+      else {
+        dx = tx;
+        dz = tz;
+        pace = speed[u];
+      }
+    } else if (a.orders[i] && !panic) {
       if (a.jam[i] > 24) a.orders[i] = 0;
       const tx = a.turnX[i] - x,
         tz = a.turnZ[i] - z,
@@ -1091,7 +1132,9 @@ export function armyTick(g: Game) {
       (u === U.penitent || u === U.climber || a.rage[i] > 0) &&
       d > 0.1 &&
       d < 16 &&
-      !!w.lot.ray(x, y + 0.65, z, (q[0] - x) / d, 0, (q[2] - z) / d, d);
+      (!!w.lot.ray(x, y + 0.65, z, (q[0] - x) / d, 0, (q[2] - z) / d, d) ||
+        // On the roof already. The field knows only the way he came up.
+        (gait.on && y - q[1] > 0.4 && !!w.lot.overlap(x, y - 0.4, z, 0.28, 0.3)));
     const hiding =
       !!w.lot &&
       !watching &&
@@ -1172,13 +1215,40 @@ export function armyTick(g: Game) {
     }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
     if (pace && !place && !lined && !sheltering && !panic && !e && !ranged && !watching && dx * (q[0] - x) + dz * (q[2] - z) > 0) pace = chase(g, i, p, d, pace);
-    if (a.maimed[i] & LEGS) pace *= legsLeft(a.maimed[i]);
+    const lame = a.maimed[i] & LEGS ? legsLeft(a.maimed[i]) : 1;
+    if (!gait.on) pace *= lame;
+    // Beside a car a horse gives what it has. Beside somebody on foot everything is measured by him.
+    let gone = u !== U.cavalry ? fit(pace) : horsey(p.vehicle !== null ? pace : fit(pace));
+    const away = ((q[0] - x) * p.velocity[0] + (q[2] - z) * p.velocity[2]) / Math.max(0.1, d);
+    if (gait.on && !panic && u !== U.cavalry && dx * (q[0] - x) + dz * (q[2] - z) > TOWARDS * length * d) gone = storm(pace, away, gear(a, i), lined || place ? 1 : MORE);
+    if (gait.on) gone *= lame;
+    if (gait.on && gone && !e && !a.detour[i]) {
+      // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
+      if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) {
+        // Whoever waits for his turn beside somebody who goes on has a spot that goes on as well.
+        const along = waiting && !place && !lined && d < 12 ? Math.max(0, (dx * p.velocity[0] + dz * p.velocity[2]) / length) : 0;
+        gone = Math.min(gone, along + nearing(g, i, gone, length));
+      } else if (!ranged && !panic && !watching && u !== U.cavalry && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+    }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.
     const avoid = a.detour[i] && a.jam[i] > 15 ? 0.15 : 1;
-    const vx = anchored && !a.detour[i] ? 0 : (dx * pace) / length + avoid * Math.max(-3, Math.min(3, c.dx * 5));
-    const vz = anchored && !a.detour[i] ? 0 : (dz * pace) / length + avoid * Math.max(-3, Math.min(3, c.dz * 5));
+    if (e) {
+      went.x = (dx * gone) / length;
+      went.z = (dz * gone) / length;
+    } else if (anchored && !a.detour[i]) went.x = went.z = 0;
+    else legs(g, i, (dx * gone) / length, (dz * gone) / length);
+    // Only his legs have weight. Making room for others happens at once, or a ring of men would swing itself apart.
+    const push = anchored && !a.detour[i] ? 0 : avoid,
+      legX = went.x,
+      legZ = went.z,
+      vx = legX + push * Math.max(-3, Math.min(3, c.dx * 5)),
+      vz = legZ + push * Math.max(-3, Math.min(3, c.dz * 5));
+    const was = b.yaw[i],
+      // Whoever runs looks where his legs take him, round the bend as well.
+      runs = gait.on && !e && legX * legX + legZ * legZ > 5,
+      onward = runs ? Math.atan2(-legX - (dx * gone) / length, -legZ - (dz * gone) / length) : Math.atan2(-dx, -dz);
     let X = x + vx * dt,
       Z = z + vz * dt;
     if (a.wary[i]) {
@@ -1192,10 +1262,11 @@ export function armyTick(g: Game) {
         ? facing
         : a.slotYaw[i]
       : pace && !waiting && (mood < 0 || (mood === Mood.come && pace > 2)) && !(sheltering && dx * dx + dz * dz < 12)
-        ? Math.atan2(-dx, -dz)
+        ? onward
         : facing;
     if (place) b.yaw[i] = place.yaw ?? facing;
-    else if (own) b.yaw[i] = own.yaw ?? Math.atan2(-dx, -dz);
+    else if (own) b.yaw[i] = own.yaw ?? onward;
+    b.yaw[i] = face(g, i, was, b.yaw[i]);
     b.anim[i] = panic
       ? A.flee
       : e
@@ -1300,7 +1371,10 @@ export function armyTick(g: Game) {
         X = slid[0];
         Z = slid[1];
         floor = slid[2];
-      } else continue;
+      } else {
+        keep(g, i, 0, 0);
+        continue;
+      }
     } else a.jam[i] = 0;
     // A successful wall slide is travel, not an obstructed tick.
     if (a.jam[i] && (X - x) ** 2 + (Z - z) ** 2 > 0.0009) a.jam[i] = 0;
@@ -1337,6 +1411,14 @@ export function armyTick(g: Game) {
           }
         }
       }
+    }
+    if (!e) {
+      // What a wall has taken of his way is gone from his run as well.
+      const gx = (X - x) / dt,
+        gz = (Z - z) / dt,
+        had = vx * vx + vz * vz,
+        kept = had > 0.01 ? Math.max(0, Math.min(1, (gx * vx + gz * vz) / had)) : 1;
+      keep(g, i, legX * kept, legZ * kept, a.coast[i]);
     }
   }
   unstack(g);

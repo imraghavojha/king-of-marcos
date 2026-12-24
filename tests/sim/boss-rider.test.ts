@@ -5,6 +5,7 @@ import { ended, TELL } from '../../src/sim/bosses/basis.ts';
 import type { Fright } from '../../src/sim/bosses/ride.ts';
 import { rider, TAG, type Country } from '../../src/sim/bosses/rider.ts';
 import { face, far, Ring, shoot, walk, type Keys } from './boss-ring.ts';
+import { later } from './clock.ts';
 
 // A field, and a house that is only a line on the ground: what is behind x = 60 counts as inside.
 const LAND: Country = {
@@ -39,7 +40,7 @@ test('whoever stays on the line is ridden down, whoever leaves it when it stands
   assert.ok(stays.hurt[0] > 0 && stays.hurt[0] < 100, 'one ride does not kill anybody');
   for (const d of ['easy', undefined, 'hard'] as const) {
     const leaves = start(1, {}, d);
-    leaves.play(40, dodge());
+    leaves.play(later(40), dodge());
     assert.ok(leaves.count('rider/pass') >= 5, `${d}`);
     assert.deepEqual(leaves.hurt, {}, `${d}`);
     const lines = leaves.when('rider/line'), rides = leaves.when('rider/pass');
@@ -100,7 +101,7 @@ test('whoever takes the horse has won: he whistles twice, and then he gives up h
 });
 test('standing beside her is enough, for whoever does not dare to ride', () => {
   const r = unhorse();
-  r.play(60, (_, q) => {
+  r.play(later(60), (_, q) => {
     const h = q.g.s.vehicles.at(-1)!, d = far(q.p().position, h.position);
     return d > 1.6 ? walk(q, 0, h.position) : {};
   }, (q) => q.count('rider/ignored') > 0 || q.hurt[0] > 60);
@@ -136,7 +137,7 @@ test('dogs come for whoever sits in there for good, but never more than there ar
 });
 test('a rifle works as well: two wounds, and the second takes him out of the saddle', () => {
   const r = start(1), d = dodge();
-  r.play(90, (n, q) => { const k = d(n, q); return k && k.moveX ? k : shoot(q); }, (q) => !!ended(q.g.runtime, 'rider') || q.p().health <= 0);
+  r.play(later(90), (n, q) => { const k = d(n, q); return k && k.moveX ? k : far(q.p().position, q.boss) < 32 ? shoot(q) : { yaw: look(q) }; }, (q) => !!ended(q.g.runtime, 'rider') || q.p().health <= 0);
   assert.equal(r.count('rider/wound/1'), 1);
   assert.equal(r.count('rider/thrown'), 1);
   assert.ok(ended(r.g.runtime, 'rider'));

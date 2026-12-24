@@ -8,8 +8,8 @@ export const STAND = Float32Array.of(-0.277, -0.395, 0.277, -0.395, -0.195, 0.49
 /** Beats of the gaits: when in the cycle each hoof comes down, how long it stays, metres per cycle at which speed, and how high it is lifted. */
 interface Gait { name: 'walk' | 'trot' | 'gallop'; beat: readonly [number, number, number, number]; duty: number; lift: number }
 const WALK: Gait = { name: 'walk', beat: [0.25, 0.75, 0, 0.5], duty: 0.62, lift: 0.11 }, TROT: Gait = { name: 'trot', beat: [0.5, 0, 0, 0.5], duty: 0.42, lift: 0.18 }, GALLOP: Gait = { name: 'gallop', beat: [0.5, 0.38, 0, 0.12], duty: 0.27, lift: 0.3 };
-/** Metres per second. A horse changes up later than it changes down, or it would flicker at the border. */
-export const UP = [2.3, 5.2] as const, DOWN = [1.9, 4.5] as const;
+/** Metres per second. A horse changes up later than it changes down, or it would flicker at the border. The simulation has the same borders, see HORSE in shared/stride.ts: a trot ends at 4.4. */
+export const UP = [2.3, 4.8] as const, DOWN = [1.9, 4.42] as const;
 /** Seconds for one cycle at a speed. */
 export const period = (v: number, g: 0 | 1 | 2) => (g === 0 ? Math.min(1.7, 1.25 / Math.sqrt(Math.max(0.3, v) / 1.4)) : g === 1 ? 0.76 - 0.03 * (Math.min(5.5, v) - 2) : Math.max(0.4, 0.56 - 0.012 * (v - 5)));
 const wrap = (a: number) => a - Math.floor(a), near = (a: number) => a - 2 * Math.PI * Math.floor(a / (2 * Math.PI) + 0.5), smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

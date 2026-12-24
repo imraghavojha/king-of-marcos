@@ -1,3 +1,4 @@
+import { gait } from './clock.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAIN, alive, field, band, go, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
@@ -48,7 +49,8 @@ test('engineers: with big shields before them it is over far sooner from the sid
     return sum;
   };
   const front = mean(false), side = mean(true);
-  assert.ok(side < front / 2, `${side.toFixed(1)} s from the side, ${front.toFixed(1)} s from the front`);
+  // Running round them takes him longer now.
+  assert.ok(side < front / (gait.on ? 1.6 : 2), `${side.toFixed(1)} s from the side, ${front.toFixed(1)} s from the front`);
 });
 test('engineers: behind their wall for a second and a half, a wall burnt down, or both hammers silent, and it is over', () => {
   for (const how of ['behind', 'wall', 'hammers'] as const) {

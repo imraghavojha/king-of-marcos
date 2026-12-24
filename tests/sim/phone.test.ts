@@ -4,6 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import { Button as B, type InputFrame, type SimEvent, type UnitId } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { wired } from './wire.ts';
+import { told } from './clock.ts';
 
 const frame: InputFrame = { seq: 1, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 };
 let seq = 1;
@@ -65,8 +66,8 @@ test('it takes them off a friend: nobody strikes him while it rings', () => {
       run(g, 1, { yaw: 0 });
       toss(g, { pitch: -0.5 });
       ringing(g);
-      run(g, 50);
-    } else run(g, 75);
+      run(g, told(50));
+    } else run(g, told(75));
     return run(g, 80).filter((e) => e.type === 'playerHurt' && e.player === 1).length;
   });
   assert.equal(hits[0], 0);

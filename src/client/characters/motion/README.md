@@ -68,5 +68,5 @@ Changed the legs? Change `legs.ts` and `crowd.wgsl.ts` together. `bench/shader.m
 * The simulation stops people dead. The feet need up to half a second to arrive under them, and for that time the weight is not over the feet.
 * A pushed soldier's weight is outside of his feet until he has stepped, about 0.3 s. That is meant.
 * Lunges, blows, seats and falls keep the feet of their clip. So do men who are not near.
-* A horse on steps is not good: a hoof can slide a metre and sink 37 cm, better than today (2.2 m, 67 cm) and still wrong. At a gallop a knee jolts 30 cm per picture against 12 today.
+* A horse on steps is not good: a hoof can slide 1.3 m and sink 37 cm, better than today (2.2 m, 67 cm) and still wrong. At a gallop a knee jolts 30 cm per picture against 12 today.
 * At the end of a long step a horse's leg can come short, about one time in twenty: the hoof then leaves the ground a little early.

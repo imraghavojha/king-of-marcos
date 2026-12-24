@@ -6,6 +6,7 @@ import { hurt, wound } from '../../src/sim/combat.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { PACE } from './clock.ts';
 
 const phases: string[] = [];
 function run(g: Game, ticks: number, until?: () => boolean) {
@@ -403,10 +404,10 @@ test('a quiet scene is walked, and the client predicts exactly the same steps', 
   const walk = go(0, 60);
   assert.ok(walk > 1.4 && walk < 1.6, walk + ' m/s');
   go(Button.sprint, 20);
-  assert.ok(go(Button.sprint, 60) > 7, 'sprinting is always possible');
+  assert.ok(go(Button.sprint, 60) > PACE.sprint * 0.92, 'sprinting is always possible');
   g.runtime.act({ pace: 'run' });
   g.tick();
   mine = structuredClone(p);
   go(0, 25);
-  assert.ok(go(0, 60) > 4.5, 'and it ends');
+  assert.ok(go(0, 60) > PACE.jog * 0.93, 'and it ends');
 });

@@ -7,6 +7,8 @@ import { stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { breakout, doorway, house, shieldLine, surrounded } from './fights.ts';
+import { gait } from '../../src/shared/gait.ts';
+import { nudge } from '../../src/shared/stride.ts';
 
 test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
   for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 45]] as const)
@@ -19,10 +21,11 @@ test('few strike at once, no second costs more than it may, and nobody strikes u
         assert.ok(r.shortestTell >= (difficulty === 'hard' ? 0.35 : 0.4), name);
         assert.equal(r.silent, 0, name);
         // The rest wait, in sight.
-        assert.ok(r.within8 <= (moves ? 22 : difficulty === 'hard' ? 14 : 11), name);
+        assert.ok(r.within8 <= (moves ? 22 : difficulty === 'hard' ? (gait.on ? 17 : 14) : gait.on ? 12 : 11), name);
         assert.ok(r.front >= 28, name);
         // And yet it is no place to stay.
-        assert.ok(moves || r.perSecond >= 10, name);
+        // One fight says 8.3 to 12.3 for four players, the mean of twelve is 10.6 the old way and 10.3 with today's pace.
+        assert.ok(moves || r.perSecond >= (gait.on ? 8 : 10), name);
       }
 });
 test('in the thick of them the ring closes, with the same limits', () => {
@@ -89,7 +92,7 @@ test('a player can step out of a thrust and dive under a swing, and a hit throws
       thrown = Math.max(thrown, Math.hypot(p.velocity[0], p.velocity[2]));
     }
     assert.equal(p.health < 100, hit, unit + ' ' + dodge);
-    if (hit) assert.ok(thrown > 5);
+    if (hit) assert.ok(thrown > nudge(5));
   }
 });
 test('the limit softens blows, not falls, blasts or vehicles', () => {

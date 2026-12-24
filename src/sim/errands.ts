@@ -1,11 +1,10 @@
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { along, spot } from './population.ts';
+import { onWay, type Walk } from './legs.ts';
 
 /** Somebody on his way to a place, whatever lies in between. */
-export interface Errand {
-  way: number[];
-  done: number;
+export interface Errand extends Walk {
   run: boolean;
 }
 /** Works out the way once. Another order replaces it. */
@@ -35,7 +34,8 @@ export function errandTick(g: Game) {
       n = people.findIndex((h) => h.id === id),
       h = people[n];
     // A new order from the mission or a player ends the errand.
-    if (!h || h.mode !== 'wait' || !along(e.way, (e.done += (e.run ? 4.3 : 1.4) / 30))) {
+    const at = h?.mode === 'wait' ? onWay(e, e.run ? 4.3 : 1.4) : null;
+    if (!h || at === null || !along(e.way, at)) {
       delete errands[id];
       continue;
     }

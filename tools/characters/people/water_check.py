@@ -40,6 +40,10 @@ for name, (P, seconds) in C.items():
         need(0.03 < min(c) and max(c) < 0.13, name, "no room for the jacket under him")
     if name == "parcel":
         d = np.array([(p.G[0].T @ (L[i] - R[i])) for i, p in enumerate(P)]); print(f"        from the right hand to the left {np.round(d.mean(0), 3)}, {np.ptp(np.linalg.norm(d, axis=1)) * 100:.1f} cm more or less; left hand {np.round((L - X[:, 0]).mean(0), 3)} from the hips, right {np.round((R - X[:, 0]).mean(0), 3)}, rib side {np.round((X[:, INDEX['chest']] - X[:, 0]).mean(0), 3)}"); need(np.ptp(np.linalg.norm(d, axis=1)) < 0.03, name, "the parcel stretches")
+        # Where src/client/stage/gestures.ts draws it: 10 by 26 by 34 cm, its lower edge at UNDER from the middle of the left fingers.
+        low = (X[:, INDEX["fingAL"]] + X[:, INDEX["fingBL"]]) / 2 + [0.04, 0.005, 0.07]; box = lambda q: np.max(np.abs(q - low - [0, 0.13, 0]) - [0.05, 0.13, 0.17], axis=1) * 100
+        for what, q, least, most in (("right hand", R, -1.5, 5), ("left elbow", X[:, INDEX["forearmL"]], 3, 14), ("middle of the left forearm", (X[:, INDEX["forearmL"]] + X[:, INDEX["handL"]]) / 2, 2, 9), ("ribs, 17 cm from the spine", X[:, INDEX["spine2"]] - [0.17, 0, 0], -2, 6), ("left thigh, 8 cm thick", X[:, INDEX["thighL"]] - [0.08, 0, 0], -3, 9)):
+            e = box(q); print(f"        {what}: {e.min():.1f} to {e.max():.1f} cm outside of the parcel"); need(e.min() > least and e.max() < most, name, f"{what} and the parcel are not together")
 for b in bad:
     print("BAD", b)
 sys.exit(1 if bad else 0)
