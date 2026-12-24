@@ -63,9 +63,15 @@ async function build(name) {
   const none = new Uint32Array(0);
   const near = pick('open', 2), full = near.length / 3, budget = BUDGET[name];
   const worn = (index, d) => { const w = pick('wear', d); if (!w.length) return index; const r = new Uint32Array(index.length + w.length); r.set(index); r.set(w, index.length); return r; };
+  // Sheet metal keeps its shape to 2 mm, because the wear lies that close above it. Everything else shares what is left.
+  const SKIN = ['paint', 'paint2'], thin = (index, tris) => {
+    const skin = [], rest = []; for (let t = 0; t < index.length; t += 3) (SKIN.includes(head.mats[info[index[t] * 2]]) ? skin : rest).push(index[t], index[t + 1], index[t + 2]);
+    const a = shrink(new Uint32Array(skin), tris * 0.4, 0.0018), b = shrink(new Uint32Array(rest), tris - a.length / 3, 0.02, 0.15), r = new Uint32Array(a.length + b.length); r.set(a); r.set(b, a.length);
+    console.log(`  skin ${skin.length / 3} -> ${a.length / 3}, rest ${rest.length / 3} -> ${b.length / 3}`); return r;
+  };
   const lods = [
-    [worn(budget ? shrink(near, budget - (pick('clear', 2).length + pick('wear', 2).length) / 3, 0.004) : hero || siege ? near : shrink(near, 62000, 0.0015), 2), pick('clear', 2)],
-    [worn(shrink(pick('open', siege ? 2 : 1), Math.min(30000, full * 0.4) - pick('wear', 1).length / 3, 0.006), 1), shrink(pick('clear', 1), 1600, 0.004)],
+    [worn(budget ? thin(near, budget - (pick('clear', 2).length + pick('wear', 2).length) / 3) : hero || siege ? near : shrink(near, 62000, 0.0015), 2), pick('clear', 2)],
+    [worn(shrink(pick('open', siege ? 2 : 1), Math.min(30000, full * 0.4) - pick('wear', 1).length / 3, budget ? 0.012 : 0.006), 1), shrink(pick('clear', 1), 1600, 0.004)],
     [shrink(empty(both(siege ? 1 : 0)), Math.min(7500, full * 0.2), 0.03, 0.2), none],
     [shrink(empty(both(0)), Math.min(1700, full * 0.08), 0.12, 0.08), none],
   ];

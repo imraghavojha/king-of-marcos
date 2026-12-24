@@ -19,6 +19,19 @@ def gradnormal(P, out):
 
 
 class Pickup(Car):
+    def __init__(self, *a):
+        super().__init__(*a); round_box = self.m.box
+        def box(c, half, mat, part='body', r=.01, rot=None, taper=None, seg=1, sub=1, puff=0.0, **kw):
+            """What is too thin for anyone to see its round edges gets twelve triangles in place of a hundred."""
+            if taper or puff or seg > 1 or sub > 1 or r > .0065 or min(half) > .0125 or mat == 'paint': return round_box(c, half, mat, part, r=r, rot=rot, taper=taper, seg=seg, sub=sub, puff=puff, **kw)
+            from lib import rotm
+            q = A([[-1, -1], [1, -1], [1, 1], [-1, 1]]); P, N = [], []
+            for d in range(3):
+                for sg in (-1, 1): p = np.empty((4, 3)); p[:, d] = sg; p[:, (d + 1) % 3] = q[:, 0]; p[:, (d + 2) % 3] = q[:, 1]; n = np.zeros((4, 3)); n[:, d] = sg; P.append(p); N.append(n)
+            P, N = np.vstack(P) * A(half), np.vstack(N); uv = P[:, [0, 1]] + P[:, 2:]; M = np.eye(3) if rot is None else rotm(rot)
+            self.m.add(P @ M.T + A(c), N @ M.T, [[k * 4 + a, k * 4 + b, k * 4 + e] for k in range(6) for a, b, e in ((0, 1, 2), (0, 2, 3))], mat, part, uv, **kw)
+        self.m.box = box
+
     # ------------------------------------------------ tools
     def surf(self, P, out, mat, part='body', **kw): P = A(P); self.m.grid(P, gradnormal(P, out), mat, part, **kw)
 
@@ -41,7 +54,7 @@ class Pickup(Car):
             slope = np.where(w, 4 * t * (1 - np.minimum(t, 1) ** 2) / r, 0)[:, None] * (k['nrm'] @ push)[:, None]
             k['nrm'] = unit(k['nrm'] + q / np.maximum(t * r, 1e-6)[:, None] * slope); k['pos'] = k['pos'] + push * f[:, None]
 
-    def wear(self, P, name, part='body', off=.0016, keep=None, surf=None, detail=2, flipu=False, flipv=False):
+    def wear(self, P, name, part='body', off=.0022, keep=None, surf=None, detail=2, flipu=False, flipv=False):
         """A worn patch that follows the surface: P is a grid of points on it, first axis along the picture, second down."""
         P = A(P); a, b = P.shape[:2]; n = (surf or self.s).normal(P.reshape(-1, 3)); u0, v0, u1, v1 = atlas.wear(name); e = 1.5 / 2048
         u, v = np.meshgrid(np.linspace(0, 1, a), np.linspace(0, 1, b), indexing='ij'); u = 1 - u if flipu else u; v = 1 - v if flipv else v
@@ -88,6 +101,14 @@ class Pickup(Car):
         N2 = unit(N + t * (amp * np.where(np.arange(n) % 2, 1, -1))[:, None, None])
         self.m.grid(P + N * off, N2, mat, part, mirror=mirror, detail=0, edge=np.full(n * 3, edge))
 
+    def shards(self, rim, n, mat, part):
+        """What stays in the frame when the glass is gone. Hidden by it until then."""
+        rng = np.random.default_rng(int(abs(rim[0]).sum() * 1e4)); c = rim.mean(0); k = len(rim); V, T = [], []
+        for i in range(k):
+            if rng.random() < .45: continue
+            a, b = rim[i], rim[(i + 1) % k]; d = (c - (a + b) / 2) * rng.uniform(.12, .5); b_ = len(V); V += [a, b, (a + b) / 2 + d + (b - a) * rng.uniform(-.4, .4)]; T.append([b_, b_ + 1, b_ + 2])
+        if V: N = np.tile(unit(A(n).mean(0)), (len(V), 1)); self.m.add(A(V) - N * .007, N, T, mat, part, mirror=True, detail=2)
+
     def reflector(self, c, w, h, deep, face, part, mirror=True, n=9):
         """A pressed bowl with a rectangular mouth. face is where it looks: -1 forward, 1 back."""
         u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), indexing='ij'); d = deep * (1 - .42 * u ** 2 - .42 * v ** 2)
@@ -108,21 +129,23 @@ class Pickup(Car):
     def lamp(self, chart, uv, part, lens, bulbs, *a, **k):
         if chart.kind != 'cylF': return super().lamp(chart, uv, part, lens, bulbs, *a, **k)
         m, s = self.m, self.s; uv = clean(uv); lo, hi = uv.min(0), uv.max(0); P = chart.fwd(uv); q0, q1 = P.min(0), P.max(0); zf = P[:, 2].min()
+        pane = m.part('glassHeadFR', (.72, .888, -3.0), (0, 1, 0), 'body', kind='glass')  # breaks like a window: paneAt() finds it round this point, half a metre before the lamp, so that only a hit on the lamp counts
         span = lambda u, v: chart.fwd(np.c_[lo[0] + .008 + (hi[0] - lo[0] - .016) * u, lo[1] + .006 + (hi[1] - lo[1] - .012) * v])
         nn = s.normal(P); m.sweep(P - nn * .004, [(-.008, -.01), (.004, -.01), (.004, .006), (-.002, .009), (-.008, .006)], 'chrome' if lens == 'lensClear' else 'trim', part, up=nn, closed=True, mirror=True, detail=1)
         if lens == 'lensClear':
             # Two bowls in one housing: dipped beam outside with its cap, high beam inside, the wall between them.
             zb = q0[2] + .016; mid = q0[0] + (q1[0] - q0[0]) * .5; cy = (q0[1] + q1[1]) / 2; h = (q1[1] - q0[1]) / 2 - .012
             for x0, x1, high in ((q0[0] + .012, mid - .004, 1), (mid + .004, q1[0] - .012, 0)):
-                c = [(x0 + x1) / 2, cy, zb]; self.reflector(c, (x1 - x0) / 2, h, .095, -1, part); self.bulb([c[0], cy, zb + .078], -1, .0115, 'bulbHead', part, float(high), shield=not high)
+                c = [(x0 + x1) / 2, cy, zb]; self.reflector(c, (x1 - x0) / 2, h, .095, -1, part); self.bulb([c[0], cy, zb + .078], -1, .0115, 'bulbHead', pane, float(high), shield=not high)
             m.box([mid, cy, zb + .03], [.005, h, .034], 'reflector', part, r=.003, mirror=True, detail=1)
-            self.lens(span, lens, part, 17, normal=s.normal, off=-.001)
+            self.lens(span, lens, pane, 17, normal=s.normal, off=-.001)
             # A seam in the glass between the two and a moulded frame, as on real sealed units.
-            u = np.linspace(0, 1, 7); q = span(np.full(7, .5), u); m.sweep(q + s.normal(q) * .001, [(-.0035, -.002), (.0035, -.002), (.0025, .003), (-.0025, .003)], 'trim', part, up=s.normal(q), mirror=True, detail=2)
+            u = np.linspace(0, 1, 7); q = span(np.full(7, .5), u); m.sweep(q + s.normal(q) * .001, [(-.0035, -.002), (.0035, -.002), (.0025, .003), (-.0025, .003)], 'trim', pane, up=s.normal(q), mirror=True, detail=2)
+            self.shards(P, nn, 'lensClear', part)
         else:
             c = P.mean(0); m.add(np.vstack([P - nn * .045, c - nn.mean(0) * .06]), np.tile(unit(nn.mean(0)), (len(P) + 1, 1)), [(i, (i + 1) % len(P), len(P)) for i in range(len(P))], 'reflector', part, mirror=True, detail=1)
             m.grid(np.stack([P - nn * .003, P - nn * .045], 1), np.stack([unit(c - P)] * 2, 1), 'reflector', part, closeu=True, mirror=True, detail=1)
-            self.bulb(c - nn.mean(0) * .05, -1, .011, 'bulbTurn', part); self.lens(span, lens, part, 8, normal=s.normal, off=-.001)
+            self.bulb(c - nn.mean(0) * .05, -1, .011, 'bulbTurn', pane); self.shards(P, nn, 'lensAmber', part); self.lens(span, lens, pane, 8, normal=s.normal, off=-.001)
 
     def grille(self, ch, uv, part, bars):
         m, s = self.m, self.s; P = ch.fwd(clean(uv)); lo, hi = P.min(0), P.max(0); zf = P[:, 2].min(); w, cy, h = hi[0], (lo[1] + hi[1]) / 2, (hi[1] - lo[1]) / 2
@@ -149,10 +172,11 @@ class Pickup(Car):
         self.emboss('CHEVROLOT', [0, y, zf - .001], [-1, 0, 0], [0, 1, 0], .017, .003, 'alu', part, detail=2)
 
     def bumper(self, end, y0, y1, prof, ar):
-        super().bumper(end, y0, y1, prof, ar); m = self.m; bs, z0 = self.bz[end]; pn = 'bumper' + end; yc = (y0 + y1) / 2
+        super().bumper(end, y0, y1, prof, ar); m = self.m; next(p for p in m.parts if p['name'] == 'bumper' + end)['pivot'] = [.62 if end == 'F' else -.62, round((y0 + y1) / 2, 3), round(float(self.bz[end][1]), 3)]  # one bracket holds when the other lets go
+        bs, z0 = self.bz[end]; pn = 'bumper' + end; yc = (y0 + y1) / 2
         if end == 'F':
             m.box([0, y1 - .004, z0 + .05], [.8, .006, .05], 'trim', pn, r=.005, detail=1)
-            m.box([0, yc, z0 + .03], [.72, .07, .02], 'under', pn, r=.01, detail=1)
+            m.box([0, yc, z0 + .1], [.72, .07, .02], 'under', pn, r=.01, detail=1)
             for sx in (-1, 1):  # tow hooks, brackets
                 m.tube([(sx * .43, y0 - .03, z0 + .16), (sx * .43, y0 - .045, z0 + .03), (sx * .43, y0 - .02, z0 - .012), (sx * .43, y0 + .012, z0 + .004), (sx * .43, y0 - .002, z0 + .035)], .011, 'iron', seg=7, step=.03, detail=1)
                 m.box([sx * .43, y0 + .02, z0 + .16], [.03, .05, .1], 'iron', r=.008, detail=1)
@@ -176,10 +200,10 @@ class Pickup(Car):
         roll = -.2 if f < 0 else .055; q = (surf.front if f < 0 else surf.rear)([(0, yc)])[0] + A([0, 0, f * .012]); r0, u0 = A([f, 0, 0.]), A([0, 1., 0])
         r = r0 * math.cos(roll) + u0 * math.sin(roll); u = u0 * math.cos(roll) - r0 * math.sin(roll); piv = q + r0 * -.115 + u0 * .06; c = piv + r * .115 - u * .06; n = np.cross(r, u)
         m.box(q, [.165, .085, .005], 'trim', part, r=.004, detail=2)
-        N = 9; a, b = np.meshgrid(np.linspace(-1, 1, N), np.linspace(-1, 1, 5), indexing='ij'); bend = .012 * np.maximum(a - .35, 0) ** 2 * (1 - b) * 1.6 + .003 * np.sin(a * 5 + b * 2)  # a corner folded by a tow hook
-        P = c + a[..., None] * r * .1525 + b[..., None] * u * .0762 + (n * (.008 + bend[..., None])); u0_, v0_, u1_, v1_ = atlas.PLATE
-        UV = np.stack([u0_ + (u1_ - u0_) * (a + 1) / 2, v1_ + (v0_ - v1_) * (b + 1) / 2], -1); m.grid(P, gradnormal(P, n), 'decal', part, uv=UV, detail=1); m.grid(P - n * .0015, -gradnormal(P, n), 'steel', part, detail=2)
-        for sx in ((-1,) if f < 0 else (-1, 1)): m.lathe(c + r * .115 * sx + u * .06 + n * .009, n, [(.008, 0), (.007, .004), (0, .005)], 'steel', part, seg=8, detail=2)
+        N = 9; a, b = np.meshgrid(np.linspace(-1, 1, N), np.linspace(-1, 1, 5), indexing='ij'); bend = .012 * np.maximum(a - .35, 0) ** 2 * (1 - b) * 1.6 + .0015 * np.sin(a * 5 + b * 2)  # a corner folded by a tow hook
+        P = c + a[..., None] * r * .1525 + b[..., None] * u * .0762 + (n * (.0115 + bend[..., None])); u0_, v0_, u1_, v1_ = atlas.PLATE
+        UV = np.stack([u0_ + (u1_ - u0_) * (a + 1) / 2, v1_ + (v0_ - v1_) * (b + 1) / 2], -1); m.grid(P, gradnormal(P, n), 'decal', part, uv=UV, detail=1); m.grid(P - n * .004, -gradnormal(P, n), 'steel', part, detail=2)
+        for sx in ((-1,) if f < 0 else (-1, 1)): m.lathe(c + r * .115 * sx + u * .06 + n * .0125, n, [(.008, 0), (.007, .004), (0, .005)], 'steel', part, seg=8, detail=2)
 
     # ------------------------------------------------ doors
     def doorholes(self, tag, z0, z1):
@@ -196,7 +220,7 @@ class Pickup(Car):
         m.box([c[0] - .008, c[1] + .006, c[2] - .022], [.006, .02, .062], 'chrome', nm, r=.005, seg=2, rot=(0, 0, -.22), detail=1, **kw)  # the paddle
         m.lathe([c[0] - .03, c[1], c[2] + .07], [1, 0, 0], [(.015, 0), (.015, .026), (.0115, .03), (0, .03)], 'chrome', nm, seg=12, detail=2, **kw); m.box([c[0] + .0005, c[1], c[2] + .07], [.0008, .006, .0014], 'under', nm, r=.0005, detail=2, **kw)
         # rubber in the gap, hinges at the front edge, the striker at the back
-        L = s.side(self.even(clean(o), .07)); ln = s.normal(L); m.sweep(L - ln * .013, [(-.009, -.006), (.009, -.006), (.007, .004), (-.007, .004)], 'rubber', up=ln, closed=True, detail=1, **kw)
+        L = s.side(self.even(clean(o), .12)); ln = s.normal(L); m.sweep(L - ln * .013, [(-.009, -.006), (.009, -.006), (.007, .004), (-.007, .004)], 'rubber', up=ln, closed=True, detail=1, **kw)
         for y in (yrk + .13, belt - .13):
             x = float(s.side([(z0, y)])[0][0]) - .045
             m.box([x, y, z0 + .03], [.012, .035, .035], 'paint', nm, r=.004, detail=2, **kw); m.cyl([x + .012, y - .045, z0 + .012], [x + .012, y + .045, z0 + .012], .009, 'steel', nm, seg=7, detail=2, **kw)
@@ -250,15 +274,16 @@ class Pickup(Car):
 
     def taillamp(self, x0, x1, zt, lz, y0, y1):
         """Four rooms behind one moulding that wraps the corner: tail, brake, indicator, reverse."""
-        m = self.m; r = .03; a = np.linspace(0, math.pi / 2, 7); path = np.vstack([[(x0, zt + .004)], np.c_[x1 - r + np.sin(a) * r, zt + .004 - r + np.cos(a) * r], [(x1, lz)]]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+        m = self.m; r = .03; pane = m.part('glassTailRR', ((x0 + x1) / 2, (y0 + y1) / 2, 3.45), (0, 1, 0), 'body', kind='glass'); a = np.linspace(0, math.pi / 2, 7); path = np.vstack([[(x0, zt + .004)], np.c_[x1 - r + np.sin(a) * r, zt + .004 - r + np.cos(a) * r], [(x1, lz)]]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
         at = lambda u: np.c_[np.interp(u * L[-1], L, path[:, 0]), np.interp(u * L[-1], L, path[:, 1])]; inner = lambda p, d: p - np.c_[np.where(p[:, 0] > x0 + .001, d * .9, 0) * np.clip((p[:, 0] - x0) / .04, 0, 1), np.full(len(p), d) * np.clip((p[:, 1] - lz) / .04, 0, 1)]
         cut = [y0, y0 + .07, y0 + .135, y0 + .215, y1]; kinds = [('lensClear', 'bulbReverse', 0.0), ('lensAmber', 'bulbTurn', 0.0), ('lensRed', 'bulbTail', 1.0), ('lensRed', 'bulbTail', 0.0)]; u = np.linspace(0, 1, 12)
         for (lo, hi), (glass, lit, e) in zip(zip(cut[:-1], cut[1:]), kinds):
             q = at(u); b = inner(q, .055); col = lambda p, y: np.c_[p[:, 0], np.full(len(p), y), p[:, 1]]; mid = unit(np.c_[q[:, 0] - b[:, 0], np.zeros(12), q[:, 1] - b[:, 1]] + 1e-6)
             m.grid(np.stack([col(b, lo + .006), col(b, (lo + hi) / 2) - mid * .008, col(b, hi - .006)], 1), np.stack([unit(mid + [0, .5, 0]), mid, unit(mid - [0, .5, 0])], 1), 'reflector', mirror=True, detail=1)
             for y, sy in ((lo + .003, 1), (hi - .003, -1)): m.grid(np.stack([col(q, y), col(b, y)], 1), np.tile([0., sy, 0], (12, 2, 1)), 'reflector', mirror=True, detail=1)
-            self.bulb([(x0 + x1) / 2 + .004, (lo + hi) / 2, zt - .048], 1, .0105, lit, 'body', e)
-            self.lens(lambda a_, v: np.c_[at(a_)[:, 0], lo + .003 + (hi - lo - .006) * v, at(a_)[:, 1]], glass, 'body', 14, .36, edge=e, normal=lambda P: unit(np.c_[np.clip((P[:, 0] - (x1 - r)) / r, 0, 1), np.zeros(len(P)), np.clip((P[:, 2] - (zt + .004 - r)) / r, 0, 1)] + 1e-6))
+            self.bulb([(x0 + x1) / 2 + .004, (lo + hi) / 2, zt - .048], 1, .0105, lit, pane, e)
+            self.lens(lambda a_, v: np.c_[at(a_)[:, 0], lo + .003 + (hi - lo - .006) * v, at(a_)[:, 1]], glass, pane, 14, .36, edge=e, normal=lambda P: unit(np.c_[np.clip((P[:, 0] - (x1 - r)) / r, 0, 1), np.zeros(len(P)), np.clip((P[:, 2] - (zt + .004 - r)) / r, 0, 1)] + 1e-6))
+        ring = np.vstack([np.c_[at(u)[:, 0], np.full(12, y0 + .004), at(u)[:, 1]], np.c_[at(u)[:, 0], np.full(12, y1 - .004), at(u)[:, 1]][::-1]]); self.shards(ring, np.tile([.5, 0, .5], (24, 1)), 'lensRed', 'body')
         edge = at(np.linspace(0, 1, 14)); up = unit(np.c_[np.clip((edge[:, 0] - (x1 - r)) / r, 0, 1), np.zeros(14), np.clip((edge[:, 1] - (zt + .004 - r)) / r, 0, 1)] + 1e-6)
         for y in cut: w = .006 if y in (y0, y1) else .0025; m.sweep(np.c_[edge[:, 0], np.full(14, y), edge[:, 1]] + up * .0005, [(-w, -.01), (w, -.01), (w * .7, .003), (-w * .7, .003)], 'trim', up=up, mirror=True, detail=1)
         for q, n in (((x0, zt + .004), (0, 0, 1)), ((x1, lz), (1, 0, 0))): m.sweep([(q[0], y0 - .005, q[1]), (q[0], y1 + .005, q[1])], [(-.006, -.05), (.006, -.05), (.004, .003), (-.004, .003)], 'trim', up=n, mirror=True, detail=1)
@@ -386,8 +411,8 @@ class Pickup(Car):
         # dash: one long moulding, cracked by the sun, with a hood over the instruments
         prof = spline(A([(-1.02, 1.075), (-.93, 1.105), (-.82, 1.112), (-.765, 1.095), (-.752, 1.06), (-.775, 1.02), (-.79, .93), (-.785, .86), (-.83, .815), (-.98, .8)]), .03); x = np.linspace(-hw, hw, 9)
         self.surf(A([[(a, y, z + .05 * (a / hw) ** 4) for z, y in prof] for a in x]), [0, .5, .85], 'plastic', detail=0)
-        gx = wc[0]; u = np.linspace(-1, 1, 11); hood = A([[(gx + a * .225, 1.105 + .078 * (1 - abs(a) ** 5) * k, -.9 + (.155 + .02 * (1 - a * a)) * t) for t, k in ((0, .3), (.4, .85), (.85, 1), (1, .96), (1, .8), (.93, .74))] for a in u]); self.surf(hood, [0, 1, .2], 'plastic', detail=1)
-        up = unit(A([0, .93, -.36])); gc = A([gx, 1.095, -.772]); m.box(gc - unit(np.cross([1, 0, 0], up)) * .012, [.205, .07, .008], 'trim', r=.006, rot=(-.37, 0, 0), detail=1); m.quad(gc, [.172, 0, 0], up * .0605, atlas.GAUGE[S.get('gauge', 0)], 'gauge', detail=1)
+        gx = wc[0]; u = np.linspace(-1, 1, 11); hood = A([[(gx + a * .225, 1.1 + .172 * (1 - abs(a) ** 5) * k, -.9 + (.155 + .02 * (1 - a * a)) * t) for t, k in ((0, .25), (.4, .82), (.85, 1), (1, .97), (1, .9), (.9, .86))] for a in u]); self.surf(hood, [0, 1, .2], 'plastic', detail=1)
+        up = unit(A([0, .93, -.36])); gc = A([gx, 1.178, -.79]); m.box(gc - unit(np.cross([1, 0, 0], up)) * .012 - up * .02, [.205, .085, .008], 'trim', r=.006, rot=(-.37, 0, 0), detail=1); m.quad(gc, [.172, 0, 0], up * .0605, atlas.GAUGE[S.get('gauge', 0)], 'gauge', detail=1)
         # middle: vents, radio, three knobs, ashtray; right: glovebox with its lock
         zd = -.768; m.box([.02, .965, zd - .012], [.135, .115, .014], 'trim', r=.008, rot=(-.08, 0, 0), detail=1); m.quad([.02, .955, zd + .006], [.092, 0, 0], [0, .029, .002], atlas.RADIO, 'gauge', detail=2)
         for i in range(3): m.lathe([-.05 + i * .07, .893, zd - .002], [0, 0, 1], [(.02, 0), (.018, .016), (.015, .02), (0, .02)], 'plastic', seg=12, detail=2); m.box([-.05 + i * .07, .9, zd + .019], [.0015, .008, .001], 'headliner', r=.0008, detail=2)
@@ -423,7 +448,7 @@ class Pickup(Car):
         g = A([.02, 1.135, -.83]);  # sunglasses, folded open, looking out
         for sx in (-1, 1): t_ = np.linspace(0, TAU, 11)[:-1]; q = np.c_[g[0] + sx * .033 + np.cos(t_) * .026, g[1] + np.sin(t_) * .019, np.full(10, g[2])]; m.add(np.vstack([q, q.mean(0)]), np.tile([0, 0, 1.], (11, 1)), [(i, (i + 1) % 10, 10) for i in range(10)], 'frit', detail=2); m.add(np.vstack([q, q.mean(0)]), np.tile([0, 0, -1.], (11, 1)), [(i, (i + 1) % 10, 10) for i in range(10)], 'frit', detail=2); m.tube(np.vstack([q, q[:1]]), .0022, 'gold', seg=4, smooth=False, detail=2); m.tube([(g[0] + sx * .06, g[1] + .01, g[2]), (g[0] + sx * .062, g[1] + .004, g[2] + .06), (g[0] + sx * .06, g[1] - .018, g[2] + .1)], .002, 'gold', seg=4, detail=2)
         # a cap, thrown there on the first day
-        cp = A([.46, 1.115, -.86]); th = np.linspace(0, TAU, 15); ph = np.linspace(0, math.pi / 2, 5); k = len(m.chunks); D = A([[(cp[0] + math.cos(a) * math.cos(p) * .082, cp[1] + .085 * math.sin(p) ** .8, cp[2] + math.sin(a) * math.cos(p) * .098) for p in ph] for a in th]); self.surf(D, [0, 1, 0], 'cloth', detail=2)
+        cp = A([.46, 1.115, -.86]); th = np.linspace(0, TAU, 15); ph = np.linspace(0, math.pi / 2, 5); k = len(m.chunks); D = A([[(cp[0] + math.cos(a) * math.cos(p) * .082, cp[1] + .07 * math.sin(p) ** .75, cp[2] + math.sin(a) * math.cos(p) * .098) for p in ph] for a in th]); self.surf(D, [0, 1, 0], 'cloth', detail=2)
         c = m.chunks[-1]; c['nrm'] = unit((c['pos'] - cp) * [1, 1.1, 1]); a = np.linspace(-1.1, 1.1, 8) + math.pi / 2 - .5; self.surf(A([[(cp[0] + math.cos(q) * r * (.082 if r <= 1 else .1), cp[1] + .008 - (r - 1) * .02, cp[2] + math.sin(q) * r * .098) for r in (.95, 1.3, 1.62)] for q in a]), [0, 1, 0], 'cloth', detail=2); self.inked(k, 'BOBCAD', .05, .1)
         # behind the seats: a blanket, a first aid tin
         m.box([.35, .78, .67], [.28, .1, .08], 'canvas', r=.06, seg=2, puff=.02, detail=2); m.box([-.4, .76, .68], [.13, .09, .06], 'headliner', r=.012, detail=2)
@@ -470,16 +495,16 @@ class Pickup(Car):
             self.wear(self.sidegrid(np.linspace(d2 + .06, d2 + .3, 4), [rk + .22, rk + .11, rk], sx), 'BLISTER', flipu=sx < 0); self.wear(self.sidegrid(np.linspace(d1 - .19, d1 - .03, 3), [.66, .55, .45], sx), 'BLISTER', 'fenderF' + ('R' if sx > 0 else 'L'), flipu=sx > 0)
             self.wear(self.sidegrid(np.linspace(S['bed'][0] + .02, R - ar - .02, 4), [.53, .465], sx), 'LIP')
             # mud, thrown up and back by each wheel
-            self.wear(self.polar(F, 32, -34, ar + .004, ar + .27, 9, 5, sx), 'MUD', 'fenderF' + ('R' if sx > 0 else 'L'), .0024, lambda p: (p[:, 2] < d1 - .004) & (p[:, 1] > S['botY'] + .01)); self.wear(self.polar(F, 30, -30, ar + .1, ar + .62, 9, 9, sx), 'MUD', dn, .0024, lambda p: (p[:, 2] > d1 + .004) & (p[:, 1] > rk + .004))
-            self.wear(self.polar(R, 40, -26, ar + .004, ar + .56, 12, 8, sx), 'MUD', 'body', .0024, lambda p: (p[:, 1] > S['botY'] + .09) & (p[:, 2] < S['bed'][1] - .01) & ~((p[:, 1] > .725) & (p[:, 2] > S['bed'][1] - .135)))
+            self.wear(self.polar(F, 40, -34, ar + .004, ar + .66, 12, 12, sx), 'MUD', 'fenderF' + ('R' if sx > 0 else 'L'), .0028, lambda p: (p[:, 2] < d1 - .004) & (p[:, 1] > S['botY'] + .01)); self.wear(self.polar(F, 40, -34, ar + .004, ar + .66, 12, 12, sx), 'MUD', dn, .0028, lambda p: (p[:, 2] > d1 + .004) & (p[:, 1] > rk + .004))
+            self.wear(self.polar(R, 40, -26, ar + .004, ar + .56, 12, 8, sx), 'MUD', 'body', .0028, lambda p: (p[:, 1] > S['botY'] + .09) & (p[:, 2] < S['bed'][1] - .01) & ~((p[:, 1] > .725) & (p[:, 2] > S['bed'][1] - .135)))
         # a wall, a key, stones, hail and sun
-        self.wear(self.sidegrid(np.linspace(1.98, 2.7, 9), [.9, .82, .74, .69], 1), 'SCRAPE', off=.002, keep=lambda p: (p[:, 1] < .72) | (p[:, 2] < 2.73)); self.wear(self.sidegrid(np.linspace(-.35, .42, 9), [.8, .72, .64], 1), 'SCRAPE', 'doorFR', .002, flipu=True); self.wear(self.sidegrid(np.linspace(-.55, .2, 8), [.98, .9], -1), 'KEY', 'doorFL', .002); self.wear(self.sidegrid(np.linspace(-2.28, -2.08, 4), [.98, .88, .78], -1), 'SCRAPE', 'fenderFL', .002)
+        self.wear(self.sidegrid(np.linspace(1.98, 2.7, 9), [.9, .82, .74, .69], 1), 'SCRAPE', off=.0024, keep=lambda p: (p[:, 1] < .72) | (p[:, 2] < 2.73)); self.wear(self.sidegrid(np.linspace(-.35, .42, 9), [.8, .72, .64], 1), 'SCRAPE', 'doorFR', .0024, flipu=True); self.wear(self.sidegrid(np.linspace(-.55, .2, 8), [.98, .9], -1), 'KEY', 'doorFL', .0024); self.wear(self.sidegrid(np.linspace(-2.32, -1.95, 6), [.95, .87, .79], -1), 'SCRAPE', 'fenderFL', .0024)
         for x0 in (-.68, -.2, .28): self.wear(self.topgrid(np.linspace(x0, x0 + .4, 5), np.linspace(-2.2, -2.36, 3)), 'CHIPS', 'hood')
         self.wear(self.topgrid(np.linspace(-.34, .16, 6), np.linspace(-1.75, -1.35, 5)), 'PEEL', 'hood'); self.wear(self.topgrid(np.linspace(.22, .62, 5), np.linspace(-1.5, -1.2, 4)), 'PEEL', 'hood', flipu=True); self.wear(self.topgrid(np.linspace(-.5, .05, 6), np.linspace(-.2, .28, 5)), 'PEEL'); self.wear(self.topgrid(np.linspace(.1, .55, 5), np.linspace(.12, .5, 5)), 'PEEL', flipv=True)
         # tailgate: rust run from the latch and the letters, a scrape, mud off the bumper
         g = lambda x, y: self.gateskin(*np.meshgrid(x, y, indexing='ij')); back = type('F', (), {'normal': staticmethod(lambda p: np.tile([0, 0, 1.], (len(p), 1)))}); y0, y1 = S['floorBed'] + .004, S['railY'] - .004
-        self.wear(g(np.linspace(.16, .62, 8), np.linspace(y1 - .1, y0 + .06, 6)), 'SCRAPE', 'tailgate', .0018, surf=back); self.wear(g(np.linspace(-.14, .14, 4), np.linspace(y1 - .08, y1 - .2, 4)), 'DRIP', 'tailgate', surf=back); self.wear(g(np.linspace(-.84, -.62, 4), np.linspace(y0 + .2, y0 + .01, 4)), 'BLISTER', 'tailgate', surf=back); self.wear(g(np.linspace(.66, .85, 4), np.linspace(y0 + .15, y0 + .01, 4)), 'BLISTER', 'tailgate', surf=back, flipu=True)
-        for a, b in ((-.85, 0), (0, .85)): self.wear(g(np.linspace(a, b, 10), np.linspace(y0 + .085, y0 + .004, 4)), 'FILM', 'tailgate', .0022, surf=back)
+        self.wear(g(np.linspace(.16, .62, 8), np.linspace(y1 - .1, y0 + .06, 6)), 'SCRAPE', 'tailgate', .0024, surf=back); self.wear(g(np.linspace(-.14, .14, 4), np.linspace(y1 - .08, y1 - .2, 4)), 'DRIP', 'tailgate', surf=back); self.wear(g(np.linspace(-.84, -.62, 4), np.linspace(y0 + .2, y0 + .01, 4)), 'BLISTER', 'tailgate', surf=back); self.wear(g(np.linspace(.66, .85, 4), np.linspace(y0 + .15, y0 + .01, 4)), 'BLISTER', 'tailgate', surf=back, flipu=True)
+        for a, b in ((-.85, 0), (0, .85)): self.wear(g(np.linspace(a, b, 10), np.linspace(y0 + .085, y0 + .004, 4)), 'FILM', 'tailgate', .0026, surf=back)
         # dirt against the foot of the windscreen, out of reach of the wipers
         for a, b in ((-.74, -.02), (.02, .74)): self.wear(s.front([(p, q) for p in np.linspace(a, b, 8) for q in np.linspace(y0w + .06, y0w + .008, 3)], self.zin).reshape(8, 3, 3), 'FILM', 'glassWS', .003)
         m.meta['keepDecals'] = True

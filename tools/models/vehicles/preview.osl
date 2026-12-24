@@ -54,7 +54,7 @@ shader preview(
   float a = 1; color mark = 0;
   if (isDecal || isGauge) {
     float px = at[0], py = at[1]; if (isDecal && px < .125 && py < .0625) { px += mod(number, 8) / 8; py += floor(number / 8) / 16; }
-    mark = texture(decals, px, 1 - py, "alpha", a, "wrap", "clamp"); if (a > .003) mark = mark;
+    mark = texture(decals, px, 1 - py, "alpha", a, "wrap", "clamp"); for (int i = 0; i < 3; i++) mark[i] = mark[i] <= .04045 ? mark[i] / 12.92 : pow((mark[i] + .055) / 1.055, 2.4); // the game reads this sheet as sRGB
   }
   color grain = tile(wood, at[0] * 1.4, 1 - at[1] * 1.4);
   if (m < 2) {
