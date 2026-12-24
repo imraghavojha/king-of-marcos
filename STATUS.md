@@ -1,5 +1,5 @@
-state: done
-step: north-music, north-agriculture, north-pecos, north-pedernales, north-trinity, north-sabinal, north-colorado are finished; the whole brief is worked through
+state: working
+step: tools/cloud/look.mjs (pictures of the real game without a graphics chip), then Colorado richer; Pecos rail explained below
 ## Take over
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
 - `tools/city/heroes/north-agriculture` (Agriculture with yard shed and pavilion, c37363 c32794 c32205), needs `north-kit` too
@@ -10,6 +10,7 @@ step: north-music, north-agriculture, north-pecos, north-pedernales, north-trini
 - `tools/city/heroes/north-colorado` (Colorado, c23851), needs `north-kit`
 
 ## Tested
+- north-pecos, the stop at 0.68, -12.75, 0.08: the rail in front is panel 317 of building 534, the *generated* Pedernales next door. It only stands there when `north-pedernales` is not staged. Reproduced by staging Pecos alone; with `north-pedernales` staged the rail is gone and all 6 routes pass. `origin/build` (ed2a0a7) holds only north-music, north-agriculture and north-pecos: Pedernales, Trinity, Sabinal and Colorado are missing there, so that Colorado is the generated house too. Taking over the folders named above solves both.
 - `tools/cloud/setup.sh`: Ready after 99 s (types, tests/sim, lab 01 with 9 games), before any of my changes.
 - At the end, with all seven in place: `npx tsc --noEmit` clean, `tests/sim` 291 of 291 pass, `quad-kit/walk.ts` passes all 60 routes.
 - north-music: `stage.ts` builds 2,194 panels, 59,787 triangles near plus 670 glass, 133,054 inside, 112 far. The inside is over the 120,000 of HERO.md. One note left: `lobby.stair` still stands when the ground storey is gone.
