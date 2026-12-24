@@ -13,7 +13,7 @@ Commit 8f79dc73 on trial, clean checkout of its own, four players, seed 1, `even
 | 80 | 6.9 | 17.1 | **4.2** | 0.66 | 2.09 | **0.05** | 5.4 | 5.9 | **1.8** | 0 | 0 | **0** | 13.6, 25.8 | 14.5, 33.9 | **14.3, 31.6** |
 | 150 | 21.1 | 17.9 | **13.1** | 0.87 | 0.64 | **0.41** | 4.8 | 2.3 | **1.6** | 0 | 0 | **0** | 14.7, 31.2 | 14.4, 33.7 | **14.7, 31.2** |
 
-- **What is left at 150 ms is one place:** act `water`, seconds 5 to 9, on foot in the mud, 206 of the 232 corrections, up to 0.64 m. ec0bb15b has 180 there. It is the crowd that pushes on the server only (`push()` in `content/missions/07-high-water/bed.ts`, proven on cloud/encounter-groups), not the walk.
+- **What is left at 150 ms is one place:** act `water`, seconds 5 to 9, on foot in the mud, 206 of the 226 corrections, up to 0.64 m. ec0bb15b has 180 there. It is the crowd that pushes on the server only (`push()` in `content/missions/07-high-water/bed.ts`, proven on cloud/encounter-groups), not the walk.
 - **The wave itself:** in the tour nobody got that far in thirty seconds, so I played `water` alone as well (`--act water --minutes 1.8`, `net8/water/`). It runs through at both pings, no jumps. Over 5 cm: 0.7 → 24.4 a minute at 80 ms, 14.7 → 22.3 at 150, nearly all in the same crowd before the wave. Over 30 cm: 0 → 0.74 and 1.25 → 0.63.
 - **Soldiers near by in the wrong place** at 150 ms: 464 → 667 in 2436 looks, at 80 ms 355 → 391. One game each, cause not looked for.
 - **At `drum`, second 3, a friend is pulled into a vehicle from 6.9 m away** (80 ms). On ec0bb15b too, 7.9 m.
