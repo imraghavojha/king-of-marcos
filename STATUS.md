@@ -1,5 +1,5 @@
 state: working
-step: everything is built and tried; the lab is running, before and after, on build 52c317e
+step: docs/DIRECTOR.md is the design now. The interface of habits.ts and answers.ts is out: src/sim/choice/INTERFACE.md. Next: both files brought in line with sections 2, 3 and 8. **Please take nothing but the interface yet**
 ## Take over
 Steps 2 and 3 of `docs/DIRECTOR.md`, section 9. Your `choice.ts` and `difficulty.ts` stayed as they are; mine of the same name are gone.
 - `src/sim/habits.ts`, `src/sim/answers.ts`, `src/sim/tactics.ts`, `src/sim/choice/`, `content/missions/yard/director.ts`, `tests/sim/choice*`, `tests/sim/habits*`.

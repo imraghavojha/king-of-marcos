@@ -198,6 +198,29 @@ export function lead(g: Game, from: Option[], ask: (from: Option[]) => Sentence 
   m.row = 0;
   return ask(from);
 }
+/** The list from options(), changed if the next encounter carries an answer, otherwise the same list. */
+export function answered(g: Game, from: Option[]): Option[] {
+  const on = carried(g),
+    { goals } = pressureOf(g);
+  if (!on) return from;
+  const { goal } = answer(on.id);
+  if (goal && goals && !goals.includes(goal)) return from;
+  // A group with a plan needs its own men, so it stays as it is.
+  return from.map((o) => (o.plan ? o : { ...o, units: dress(g, on.id, [...o.units]), ...(goal && { goals: [goal] }) }));
+}
+/** Straight after muster() has put this sentence on the ground. Gives the men their orders. Never adds anybody. */
+export function placed(g: Game, x: Sentence) {
+  const m = army(g),
+    on = carried(g),
+    q = g.s.acts.squads.at(-1),
+    { goal } = on ? answer(on.id) : { goal: undefined };
+  if (!on || !q || x.plan || x.band === 'mob' || (goal && goal !== x.goal)) {
+    m.row = 0;
+    return;
+  }
+  m.row++;
+  enlisted(g, on.id, q.first, q.count);
+}
 /** Changes who comes. It never adds a man: what they carry or wait for costs them somebody in the fight. */
 export function dress(g: Game, id: HabitId, units: UnitId[]): UnitId[] {
   const n = units.length,
