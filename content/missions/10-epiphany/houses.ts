@@ -130,8 +130,8 @@ export function toHers(c: C): Vec3 {
   const [x, y, z] = p.position;
   if (barAt(p.position) !== 2) return [-155.3, -25.9, 661.6];
   if (z > 650.7) return [-156.9, -25.9, 649];
-  // On the first step it says up, and keeps saying it.
-  return x < -160.4 && (z < 640.2 || (y > -25.6 && z < 648)) ? [-161.5, -21.6, 647.4] : [-161.5, -25.8, 639.6];
+  // Right to the foot of it, past the corner of the banister. From the first step on it says up, and keeps saying it.
+  return x < -161.1 && (z < 640.4 || (y > -25.6 && z < 648)) ? [-161.5, -21.6, 647.4] : [-162.6, -25.8, 639.4];
 }
 /** She is at her window, and she has done this every winter for nineteen years. */
 export function hers(c: C) {

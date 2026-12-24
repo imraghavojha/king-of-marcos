@@ -257,7 +257,7 @@ export function wire(c: C) {
   counters.elbow = close ? (counters.elbow ?? 0) + 1 : 0;
   if (close) say(c, 'elbow', lines.elbow);
   // After ten seconds of that she goes on with one hand.
-  if ((!close || (counters.elbow > 300 && c.tick % 3 === 0)) && up(c).some((p) => flat(p.position, HERS) < 16)) counters.wires = (counters.wires ?? 0) + 1;
+  if ((!close || (counters.elbow > 300 && c.tick % 3 === 0)) && up(c).some((p) => flat(p.position, HERS) < 16 || barAt(p.position) === 2)) counters.wires = (counters.wires ?? 0) + 1;
   const t = since(c, 'wire'), n = counters['wire/sent'] ?? 0;
   // Round the corner of the house, out of her back yard, or up the street: wherever nobody looks just now.
   const g = host(c), from = n < STAIRS.length && t > STAIRS[n][0] && wired(c) < wires(c) - 6 ? [...COMES.slice(n), ...COMES.slice(0, n)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 9)) : undefined;
