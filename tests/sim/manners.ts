@@ -48,7 +48,7 @@ export function clash(contingent: Contingent | undefined, { from = 0, to = 10, s
       if (target >= 0) { const dx = b.x[target] - p.position[0], dz = b.z[target] - p.position[2], d = Math.hypot(dx, dz); f.yaw = Math.atan2(-dx, -dz) + Math.sin(t * 0.37 + seed) * 0.03; f.pitch = Math.atan2(b.y[target] + 1.15 - p.position[1] - 1.55, d); f.buttons = B.aim | (t % 45 < 4 && !p.reloading ? B.fire : 0) | (p.ammo === 0 ? B.reload : 0); }
     }
     if (officerFalls !== undefined && Math.round(officerFalls * 30) === t) kill(g, (i) => i === 15);
-    if (halfFalls !== undefined && Math.round(halfFalls * 30) === t) kill(g, (i) => i < 15 && i % 2 === 1);
+    if (halfFalls !== undefined && Math.round(halfFalls * 30) === t) kill(g, (i) => i < 15 && i % 2 === 0);
     g.tick();
     each?.(g, second);
     for (const e of g.events) { if (e.type === 'playerHurt' && second >= from) out.lost += e.amount; if (e.type === 'projectile') out.firstThrow = Math.min(out.firstThrow, second); if (e.type === 'soldierDeath' && second >= from) out.fell++; }
@@ -75,10 +75,11 @@ export function clash(contingent: Contingent | undefined, { from = 0, to = 10, s
   out.inLine = line / Math.max(1, frames);
   return out;
 }
-/** Falls where he stands, from the front. */
+/** They fall where they stand, in the middle of the next tick, so that the others hear it. */
 function kill(g: Game, which: (i: number) => boolean) {
-  const a = g.s.army;
-  for (let i = 0; i < a.view.count; i++) if (which(i) && a.hp[i] > 0) fall(g, i);
+  const a = g.s.army, settle = g.world.settle;
+  g.world.settle = () => { g.world.settle = settle; for (let i = 0; i < a.view.count; i++) if (which(i) && a.hp[i] > 0) fall(g, i); };
+  g.s.falls.push({ at: g.s.time + 1, building: 0, panels: [], seed: 0 });
 }
 import { wound } from '../../src/sim/combat.ts';
 const fall = (g: Game, i: number) => wound(g, i, 1e6, [0, 0, 1], 'bullet');

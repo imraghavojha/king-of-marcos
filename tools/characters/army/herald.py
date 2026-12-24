@@ -46,17 +46,19 @@ def chair(x, y):
 @part
 def over_tabardHerald(p):
     q = Part("panel"); W.panel(q, 0.235, 1.435, 0.60, 0.062, "linen", "white", grow=0.05, belted=False, rows=76, cols=45, spread=0.05)
-    A, B = dict(mat="paint", slot="green"), dict(mat="paint", slot="white")
+    A, B = dict(mat="linen", slot="green"), dict(mat="linen", slot="white")  # painted linen, and the weave shows: it takes stains and dust like cloth, varnish would not
     for i, c in enumerate(q.chunks):
         # Only the painted side, with a turned edge: the inside is against his coat.
         sg = -1 if i == 0 else 1; keep = [g for g in c.f if max(g) < 76 * 45]; use = np.unique([k for g in keep for k in g]); at = np.full(len(c.v), -1); at[use] = np.arange(len(use)); c = Chunk(c.v[use], [[int(at[k]) for k in g] for g in keep], c.uv[use], c.mat, c.slot, "none", c.w[use], 80)
+        # Where the folds stand out the paint has rubbed off, and the threads show.
+        nn = weld_normals(c); ridge = ((c.v - C.even(c.v, c.f, 12, 0.6)) * nn).sum(1); ridge = C.even(ridge / max(np.percentile(np.abs(ridge), 95), 1e-6), c.f, 2, 0.5); c.wear = np.maximum(c.wear, smooth(0.15, 0.8, ridge))
         x, y = c.v[:, 0] * (-1 if i == 0 else 1), c.v[:, 1]; p.add(sided(c, chair(x, y - 1.03), B, A))
         # A gold cord sewn round the edge; it has come loose at one corner.
         first, inv = welded(c); v = c.v[first]; f = [[int(inv[j]) for j in g] for g in c.f]; m = np.abs(c.v[:, 0]) / (0.235 + 0.05 * np.maximum(1.435 - c.v[:, 1], 0)); ys = np.linspace(1.42, 0.61, 34); line = []
         for sx, yy in [(-1, a) for a in ys] + [(0, a) for a in np.linspace(-0.9, 0.9, 16)] + [(1, a) for a in ys[::-1]]:
             half = 0.235 + 0.05 * (1.435 - (yy if sx else 0.60)); target = np.array([sx * half, yy]) if sx else np.array([yy * half, 0.602]); near_ = np.flatnonzero(np.linalg.norm(v[:, :2] - target, axis=1) < 0.03); near_ = near_ if len(near_) else np.array([np.argmin(np.linalg.norm(v[:, :2] - target, axis=1))]); line.append(v[near_[np.argmax(v[near_, 2] * (-1 if i == 0 else 1) - 2 * np.linalg.norm(v[near_, :2] - target, axis=1))]])
         sg = -1 if i == 0 else 1; line = np.array(line); line[:, 2] += sg * 0.004; line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4; t = tube(line, 0.0058, 6, **GOLD); kd = C.KDTree(len(c.v)); [kd.insert(a, k) for k, a in enumerate(c.v)]; kd.balance(); t.w = np.array([c.w[kd.find(a)[1]] for a in t.v]); p.add(t)
-    W.shoulder_straps(p, 0.19, 0.056, "paint", "green")
+    W.shoulder_straps(p, 0.19, 0.056, "linen", "green")
     # A zip down from the throat, half open: nobody in his world can say what it is for, and he is fond of it.
     c = q.chunks[0]; tree = make_bvh(c.v, c.f); z = [np.array(tree.ray_cast(Vector((0.0, yy, -0.7)), Vector((0, 0, 1)), 0.7)[0]) + [0, 0, -0.003] for yy in np.linspace(1.425, 1.24, 14)]
     for k, a in enumerate(z):

@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { poses } from '../../../src/sim/roles.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { wound } from '../../../src/sim/combat.ts';
@@ -21,7 +22,8 @@ import { lines } from './lines.ts';
 // The evening. It runs every tick, whichever act the players have walked into, and reads the world instead of a script:
 // a round is over when nobody in it is left, the evening is over when something has broken it.
 
-const CAVALRY = UNITS.indexOf('cavalry');
+const CAVALRY = UNITS.indexOf('cavalry'),
+  FLEES = poses.indexOf('flee');
 const say = (ctx: MissionContext, line: Action) => ctx.act(line);
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 /** True once, when a mark is this many seconds old. */
@@ -150,7 +152,7 @@ function prisoners(ctx: MissionContext) {
 
 // --- The bowl ------------------------------------------------------------------------------------------------------
 
-const LONGEST = [0, 180, 220, 200, 300];
+const LONGEST = [0, 230, 230, 240, 300];
 const BREATH = 15;
 
 /** A boy with a bucket. Nobody pays to watch the next one be short. It also keeps a checkpoint from saving a dying man. */
@@ -322,11 +324,11 @@ function finished(ctx: MissionContext, round: number): boolean {
   const t = since(ctx, 'r' + round),
     c = ctx.counters;
   // Nobody has to win it. Somebody who has already lost it once has to stand it for half as long.
-  if (t > LONGEST[round] * (host(ctx).s.director.recovering && round < 4 ? 0.5 : 1)) return true;
+  if (t > LONGEST[round] * (host(ctx).s.director.recovering && round < 3 ? 0.5 : 1)) return true;
   if (round === 1) {
     // Four pushes from different gates, each made of something else, then one man who asks.
     const few = ctx.players.length;
-    for (const [k, late] of [[1, 30], [2, 62], [3, 96]] as const) {
+    for (const [k, late] of [[1, 24], [2, 48], [3, 74]] as const) {
       const before = k === 1 ? 'r1' : 'r1/' + (k - 1);
       if (c['r1/' + k] !== undefined || since(ctx, before) < 17 || (t < late && ctx.alive('r1') > few)) continue;
       if (k === 1) push(ctx, 'r1', ['penitent', 'levy', 'penitent'], 'west');
@@ -336,7 +338,7 @@ function finished(ctx: MissionContext, round: number): boolean {
       cue(ctx, 'gate/west');
       break;
     }
-    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 135) && mark(ctx, 'r1/c')) {
+    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 98) && mark(ctx, 'r1/c')) {
       const [x, z] = [-4, 26];
       ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'anselm', yaw: east, contingent: 'household', fixed: true } });
       say(ctx, lines.duel);
@@ -364,7 +366,7 @@ function finished(ctx: MissionContext, round: number): boolean {
   if (round === 3) {
     if (t > 40 && mark(ctx, 'r3/b')) push(ctx, 'r3', ['climber', 'climber', 'crossbowman'], 'north');
     if (t > 85 && mark(ctx, 'r3/c')) push(ctx, 'r3', ['siphoneer', 'manAtArms', 'manAtArms'], 'west');
-    if (due(ctx, 'said/foot', 'r3', 48) && ctx.alive('tower')) say(ctx, lines.foot);
+    if (due(ctx, 'said/foot', 'tower/there', 1.5) && ctx.alive('tower')) say(ctx, lines.foot);
     // Its crew does not go home because it has fallen over. They are ashamed of it.
     if (c['tower/down'] !== undefined && since(ctx, 'tower/down') > 6 && mark(ctx, 'r3/d')) push(ctx, 'r3', ['manAtArms', 'penitent', 'sapper', 'manAtArms'], 'south');
     return since(ctx, 'r3/d') > 9 && ctx.alive('r3') <= 1;
@@ -390,12 +392,14 @@ function tower(ctx: MissionContext) {
     c['tower/z'] = v.z[i] - Math.sin(v.yaw[i]) * 6.5;
     c['tower/y'] = v.y[i];
     cue(ctx, 'tower/falls');
+    for (const id of ['lashing0', 'lashing1']) ctx.act({ setProp: id, active: false });
     hush(ctx, 1.4);
     return;
   }
   if (due(ctx, 'tower/landed', 'tower/down', 2.1)) {
     const at: Vec3 = [c['tower/x'], c['tower/y'] + 0.9, c['tower/z']];
     cue(ctx, 'tower/lands');
+    if (c.broken === undefined && ctx.players.some((p) => p.health > 0)) ctx.act({ checkpoint: true });
     ctx.act({ blast: at, radius: 5.5, kind: 'boulder', damage: 170 });
     topple(ctx, at, 6);
     if (c.broken === undefined) please(ctx, 'tower');
@@ -776,6 +780,16 @@ function strays(ctx: MissionContext) {
   say(ctx, lines.back);
   please(ctx, 'bleed');
 }
+/** Whoever has gone home is gone, once nobody can see him walk. */
+function home(ctx: MissionContext) {
+  const { army } = host(ctx).s,
+    v = army.view,
+    at = bowl(RING.x, RING.z);
+  for (let i = 0; i < v.count; i++) {
+    if (army.hp[i] <= 0 || v.pose[i] !== FLEES || army.boss[i] || Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 105) continue;
+    if (ctx.players.every((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 60)) ctx.retire(v.id[i]);
+  }
+}
 /** Everything that is true of the whole evening, wherever anybody is. */
 export function evening(ctx: MissionContext) {
   const g = host(ctx),
@@ -813,6 +827,7 @@ export function evening(ctx: MissionContext) {
   tricks(ctx);
   pads(ctx);
   trapdoors(ctx);
+  if (ctx.tick % 45 === 0) home(ctx);
   rolls(ctx);
   tower(ctx);
   solid(ctx);

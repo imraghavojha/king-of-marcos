@@ -25,6 +25,14 @@ const UNDER = 0.07, TRAPS = 1.06;
 const joist = (u0: number, u1: number, v0: number, v1: number): Block => wood([(u0 + u1) / 2, -UNDER - 0.05, (v0 + v1) / 2], [(u1 - u0) / 2, 0.05, (v1 - v0) / 2]);
 const joists: Piece = { id: 'joists', at: stagePoint(0, 0), yaw: TURN, keys: [{ t: 0 }], blocks: [joist(-7, 7, -5, -TRAPS), joist(-7, 7, TRAPS, 5.3), joist(-7, -4 - TRAPS, -TRAPS, TRAPS), joist(-4 + TRAPS, 4 - TRAPS, -TRAPS, TRAPS), joist(4 + TRAPS, 7, -TRAPS, TRAPS)] };
 
+/**
+ * A flat on a hinge at the top of the west ramp, where his company comes up. It stands open along the side of the ramp. Whoever
+ * holds its rope keeps it shut, and whoever is behind it has to walk round. Behind the scenes everything is held by somebody.
+ */
+export const FLAP = { u: -6.3, v: -5.35, wide: 1.4, high: 1.15 };
+const flap: Piece = { id: 'flap', at: stagePoint(FLAP.u, FLAP.v, -0.3), yaw: TURN, hinge: -Math.PI / 2, keys: [{ t: 0, turn: [Math.PI / 2, 0, 0] }],
+  blocks: [wood([FLAP.wide, FLAP.high + 0.15, 0], [FLAP.wide, FLAP.high + 0.15, 0.05], { look: 'wall' }), wood([FLAP.wide, 1.1, 0.08], [FLAP.wide, 0.06, 0.03])] };
+
 /** The front of a castle, with a gate nobody can open because it is painted on. */
 const wall = (w: number, h: number): Block[] => [
   wood([0, h / 2, 0], [w, h / 2, 0.09], { look: 'brick' }),
@@ -126,4 +134,4 @@ const wrecks: Piece[] = [
     keys: [{ t: 0.05 }, { t: 1.6, move: [0, -2, 0], turn: [0, 0, 0.12] }, { t: 2.7, move: [0, -LOFT, 0], turn: [0.05, 0.1, 0.03], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.8, dust: 0.2 }, { t: 2.6, what: 'break', energy: 1, dust: 0.3 }] },
 ];
 
-export const course: CourseDef = { pieces: [joists, ship, ...TREES.map(tree), tower(-1), tower(1), castle('castle/1'), castle('castle/2'), king, blade(0), blade(1), blade(2), ...wrecks] };
+export const course: CourseDef = { pieces: [joists, flap, ship, ...TREES.map(tree), tower(-1), tower(1), castle('castle/1'), castle('castle/2'), king, blade(0), blade(1), blade(2), ...wrecks] };

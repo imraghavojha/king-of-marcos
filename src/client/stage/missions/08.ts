@@ -5,6 +5,7 @@ import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-pe
 import { RACKS, WORN } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
+import { kingHangs, MOUTH } from '../things/index.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 /** The four who play the party, in the party's clothes. The same five colours hang on the rail in the dressing room. */
@@ -107,6 +108,10 @@ function theMachines(f: Frame, yaw: number) {
     f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
     if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'swords', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
   }
+  // The rope of the flap at the west ramp. It is only a rope: what it holds can be seen.
+  f.put('bolt', 'rope', f.at('bolt', 0, 0.9), { size: 0.85, yaw });
+  f.put('bolt-post', 'post', f.at('bolt', 0.22, -0.3, 0.16));
+  if (f.active('bolt')) f.light('bolt-lamp', f.at('bolt', 0, 1.6, 0.3), 260 * pulse, 2.6, 0xffe2b4);
   for (const p of f.s.props ?? []) {
     if (!p.active && !(p.id === 'lever' && !f.has('trap/open'))) continue;
     if (p.id.startsWith('fly/')) {
@@ -135,7 +140,7 @@ function theMachines(f: Frame, yaw: number) {
   const his = f.s.props?.find((p) => p.id === 'spot')?.position, still = f.age('herald/light/still'), first = f.age('herald/writes/light');
   if (his && lit && still >= 0 && still < 1.8 && still < first) {
     f.light('hisMark', f.at(his, 0, 0.7), 320 + 420 * clamp(still), 2.8, 0xff4a2a);
-    if (still > 0.45) f.put('hisWeight', 'crate', f.at(his, 0, 7.4 * (1 - clamp((still - 0.45) / 0.55) ** 2)), { size: 1.5, yaw: 0.4 });
+    if (still > 0.45) f.put('hisWeight', 'sandbag', f.at(his, 0, 7.4 * (1 - clamp((still - 0.45) / 0.55) ** 2)), { size: 1.5, yaw: 0.4 });
   }
   if (his && f.recent('herald/weight', 1.1)) { const t = f.age('herald/weight'); f.put('hisDust', 'dust', f.at(his, 0, 0.5), { size: 1.2 + t }); f.put('hisHit', 'flash', f.at(his, 0, 0.3), { size: 0.7 * (1 - t / 1.1) }); }
   // Bread, boots and a hat, out of the dark where the seats are.
@@ -145,19 +150,19 @@ function theMachines(f: Frame, yaw: number) {
   if (f.recent('box/climbs', 1.2)) f.put('boxDust', 'dust', stagePoint(0, 3.9, 0.4), { size: 1.4 });
   if (called && f.active('weight')) {
     const t = clamp(f.age('weight/call') / 1.35), drop = clamp((t - 0.45) / 0.55), high = 7.4 * (1 - drop * drop);
-    f.put('weight', 'crate', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), high), { size: 1.5, yaw: 0.4, roll: 0.1 * Math.sin(f.t * 13) });
-    f.put('weightLine', 'rope', f.at(called, 0, high + 1.5), { size: 1.7 });
+    f.put('weight', 'sandbag', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), high), { size: 1.25, yaw: 0.4, roll: 0.1 * Math.sin(f.t * 13) });
+    f.put('weightLine', 'rope', f.at(called, 0, high + 1.1), { size: 1.7 });
     f.light('weightMark', f.at(called, 0, 0.7), 320 + 420 * t, 2.8, 0xff4a2a);
   }
   if (called && f.recent('weight/land', 1.1)) { const t = f.age('weight/land'); f.put('weightDust', 'dust', f.at(called, 0, 0.5), { size: 1.2 + t }); f.put('weightHit', 'flash', f.at(called, 0, 0.3), { size: 0.7 * (1 - t / 1.1) }); }
   if (f.recent('trap/open', 2)) f.put('sawdust', 'dust', f.at('trapEast', 0, 0.69));
 }
 
-/** A crown that used to be a tram bell, a sash, and a tree that is mostly leaves. `at` is the top of a head. */
+/** A crown of card, a sash, and a tree that a sewing class cut out. `at` is the top of a head. */
 function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
-  if (part === 'king') f.put(key, 'bell', f.at(at, 0, 0.12), { yaw, pitch: Math.PI, size: 0.8 });
-  else if (part === 'sergeant') f.put(key, 'band', f.at(at, 0, -0.42), { yaw, roll: 0.7, size: 1.7 });
-  else for (let i = 0; i < 7; i++) { const a = i * 0.9 + yaw; f.put(key + i, 'leaf', f.at(at, 0.3 * Math.cos(a), 0.12 - 0.13 * i, 0.3 * Math.sin(a)), { yaw: a, size: 2.4, roll: 0.2 * Math.sin(f.t * 2 + i) }); }
+  if (part === 'king') f.put(key, 'stageCrown', f.at(at, 0, -0.07), { yaw });
+  else if (part === 'sergeant') f.put(key, 'stageSash', f.at(at, 0, -0.42), { yaw });
+  else f.put(key, 'treeCostume', at, { yaw, roll: 0.015 * Math.sin(f.t * 2) });
 }
 function costumes(f: Frame) {
   for (const part of WORN) {
@@ -172,9 +177,12 @@ function costumes(f: Frame) {
 function thePrompter(f: Frame, yaw: number) {
   if (f.is('bridge', 'page', 'complete')) return;
   const speaks = ['storm', 'wood', 'battle'].some((s) => [0, 1, 2].some((i) => f.recent(`cue/${s}/${i}`, 3))) || ['death/swing', 'death/cut', 'fall/sparks', 'fall/castle'].some((s) => f.recent(s, 3));
-  f.actor('prompter', 'elder', stagePoint(0, 4.35, -0.98), speaks ? 'wave' : 'wait', yaw + Math.PI);
-  f.lamp('promptLamp', stagePoint(0.55, 4.4, 0.02), true, speaks ? 420 : 170);
-  f.put('promptBook', 'ledger', stagePoint(-0.3, 4.15, 0.05), { yaw, pitch: 0.3 });
+  f.actor('prompter', 'elder', stagePoint(0, 4.35, -1.12), speaks ? 'wave' : 'wait', yaw + Math.PI);
+  f.put('promptBox', 'prompterBox', stagePoint(0, 4.35), { yaw: 0.145 });
+  f.put('promptBook', 'prompterBook', stagePoint(-0.05, 4.04, 0.112), { yaw: 0.145, pitch: 0.1 });
+  const lamp = stagePoint(0.36, 4.06, 0.112);
+  f.put('promptLamp', 'prompterLamp', lamp, { yaw: 0.145 });
+  if (!f.s.lightsOut) { f.put('promptLampwick', 'flame', f.at(lamp, 0, 0.2), { size: 0.7 }); f.light('promptLampfire', f.at(lamp, 0, 0.24), speaks ? 420 : 170, 5); }
   if (f.is('wardrobe', 'call', 'play')) f.actor('stagehand', 'janitor', f.at('dockWest', 1.4, 0, 0.6), f.recent('stage/calls', 6) ? 'wave' : 'wait', 2.4, { ground: true });
 }
 
@@ -191,9 +199,10 @@ function theScenes(f: Frame, yaw: number) {
   if (wave >= 0 && wave < LASTS.wave) {
     // Painted boards with foam behind them, as they have done it since there were theatres.
     const u = waveAt(wave), swell = 0.12 * Math.sin(f.t * 7);
-    for (let i = 0; i < 4; i++) { const v = -3.4 + 2.2 * i; f.put('wave' + i, 'setBridge', stagePoint(u - 0.15 * i, v, 0.1 + swell * (i % 2 ? 1 : -1)), { yaw: yaw + Math.PI / 2, size: 0.75 }); f.put('foam' + i, 'spume', stagePoint(u + 0.3, v, 0.05), { size: 1.35 }); }
+    for (let i = 0; i < 4; i++) { const v = -3.4 + 2.2 * i; f.put('wave' + i, 'waves', stagePoint(u - 0.15 * i, v, 0.025), { yaw: 0.145 + Math.PI, roll: 0.3 * swell * (i % 2 ? 1 : -1) }); f.put('foam' + i, 'spume', stagePoint(u + 0.3, v, 0.05), { size: 1.35 }); }
     f.light('waveLight', stagePoint(u, 0.5, 1.4), 900, 5, 0x8fd0ff);
   }
+  if (f.is('storm')) for (let i = 0; i < 8; i++) f.put('waveRail' + i, 'waveRail', stagePoint(i % 2 ? 3.5 : -3.5, -3.4 + 2.2 * (i >> 1)), { yaw: 0.145 + Math.PI });
   if (beam >= 0 && beam < LASTS.beam) { const [u, v] = beamAt(beam); f.lamp('search', stagePoint(u, v, 2.7)); f.light('searchPool', stagePoint(u, v, 1.6), 1900, 4, 0xfff2c0); }
   if (charge >= 0 && charge < LASTS.charge) {
     const v = chargeAt(charge);
@@ -249,25 +258,29 @@ function theFall(f: Frame) {
 function theLife(f: Frame) {
   const L = 'life/', { mirror, trestle, chair, sheet, net, shoes, knife, seat } = HANDS, gone = (id: string) => f.has(L + id + '/off'), man = (id: string, n: number) => scenes.find((s) => s.id === id)!.first[n];
   // The page she turns is the one after the one they are at.
-  if (!f.has(L + 'prompter/dark')) { const t = f.age(L + 'prompter/page'); if (t >= 0 && t < 0.8) f.put('turning', 'paper', stagePoint(-0.3, 4.2, 0.12), { yaw: 0.145, roll: Math.PI * clamp(t / 0.8), size: 0.7 }); }
+  if (!f.has(L + 'prompter/dark')) { const t = f.age(L + 'prompter/page'); if (t >= 0 && t < 0.8) f.put('turning', 'prompterPage', stagePoint(-0.05, 4.04, 0.135), { yaw: 0.145, pitch: 0.1, roll: Math.PI * clamp(t / 0.8) }); }
   if (f.has(L + 'prompter/shows')) f.put('ahead', 'paper', stagePoint(-0.7, 4.45, 0.03), { yaw: 0.5, size: 0.9 });
   // A broom for a staff, a curtain for a robe.
   f.put('mirrorTable', 'table', mirror, { yaw: 1.4 }); f.lamp('mirrorLamp', f.at(mirror, 0, 0.8), true, 210);
   f.put('stick', 'broom', f.at(man('understudy', 0), 0.35, gone('understudy') ? 0.05 : 1), gone('understudy') ? { roll: 1.5 } : { yaw: 1.2, roll: f.recent(L + 'understudy/speech', 7) || f.recent(L + 'understudy/again', 7) ? 0.35 * Math.sin(f.t * 5) : 0.08 });
   // A king on two trestles, and which way his mouth goes.
   const turned = f.has(L + 'smile/turned'), up = turned || f.age(L + 'smile/up') >= 0 && (f.age(L + 'smile/down') < 0 || f.age(L + 'smile/up') < f.age(L + 'smile/down'));
-  if (!f.has('death/king')) { f.put('kingFace', 'sheet', f.at(trestle, 0, 0.8), { pitch: -0.5 }); f.put('kingMouth', 'crook', f.at(trestle, 0, 1.02, 0.1), { roll: up ? Math.PI : 0, size: 0.6 }); }
+  if (!f.has('death/king')) { for (const [key, model] of [['kingFace', 'paperKing'], ['kingJaw', 'paperKingJaw']] as const) f.put(key, model, f.at(trestle, 0, 0, -0.1), { yaw: Math.PI }); f.put('kingMouth', 'paperKingLips', f.at(trestle, 0, MOUTH, -0.045), { yaw: Math.PI, roll: up ? 0 : Math.PI }); }
   const spilt = f.has(L + 'smile/spilt');
   f.put('paintPot', 'bucket', f.at(trestle, -1.9, spilt ? 0.15 : 0, 1.7), { roll: spilt ? 1.5 : 0 });
   if (spilt) f.light('redPaint', f.at(trestle, -1.6, 0.25, 1.6), 90, 1.4, 0xff2010);
   f.light('trestleLamp', f.at(trestle, 0, 2.3), 330, 3.6, GOLD);
   // He comes down with the face he was given.
-  if (f.has('death/king') && !f.has('death/rise')) f.put('bigMouth', 'crook', stagePoint(0, -2.85, 4.05), { yaw: 0.145, roll: turned ? Math.PI : 0, size: 1.5 });
+  if (f.has('death/king')) {
+    const { u, up: high, roll } = kingHangs(f.age('death/king'), f.age('death/rise')), at = (d: number, v: number): Vec3 => stagePoint(u - d * Math.sin(-roll), v, high + d * Math.cos(roll)), big = { yaw: 0.145 + Math.PI, far: 120 };
+    const speaks = f.recent('death/king', 6) || f.recent('death/swing', 3) || f.recent('death/cut', 3) ? 0.2 * Math.abs(Math.sin(f.t * 5) * Math.sin(f.t * 1.7)) : 0;
+    f.put('bigKing', 'paperKing', at(0, -2.87), { ...big, roll }); f.put('bigJaw', 'paperKingJaw', at(-speaks, -2.87), { ...big, roll }); f.put('bigMouth', 'paperKingLips', at(MOUTH, -2.815), { ...big, roll: roll + (turned ? 0 : Math.PI) });
+  }
   // What it costs to get in: boots, a bell, bread, somebody's good hat.
   {
     f.put('ticketTable', 'table', TABLE, { yaw: 0 }); f.lamp('ticketLamp', f.at(TABLE, 0.3, 0.8, -0.2), true, 260);
     for (const [n, thing] of (['boot', 'boot', 'bread', 'flask', 'boot', 'shawl'] as const).entries()) f.put('paid' + n, thing, f.at(TABLE, 0.55 - 0.2 * (n % 3), 0.02, -0.5 - 0.35 * (n >> 1)), { yaw: n });
-    if (f.recent(L + 'ticket/bell', 23)) f.put('refused', 'bell', f.at(TABLE, -0.2, 0.86, 0.1), { size: 0.6 });
+    if (f.recent(L + 'ticket/bell', 23)) f.put('refused', 'handbell', f.at(TABLE, -0.2, 0.8, 0.1), { yaw: 0.4 });
   }
   // A woman with pins between her lips, and a levy who has been told not to breathe.
   if (!f.is('fall', 'bridge', 'page', 'complete')) f.actor('seamstress', 'neighbour', f.at(chair, 0.85, 0, 0.1), f.recent(L + 'needle/ouch', 2) ? 'wave' : 'work', 1.4, { ground: true });
@@ -276,7 +289,7 @@ function theLife(f: Frame) {
   if (!f.has('house/leaves') && !f.is('bridge', 'page', 'complete')) {
     f.actor('regular', 'elder', seat, f.recent('house/roars', 3) || f.recent(L + 'regular/hat', 3) ? 'wave' : 'sit', 0.145);
     if (f.recent(L + 'regular/soup', 14)) f.put('soupCup', 'cup', f.at(seat, 0.2, 0.75, -0.3));
-    const hat = f.age(L + 'regular/hat'); if (hat >= 0 && hat < 1.3) f.put('goodHat', 'shades', f.at(mix(seat, stagePoint(4, 4), hat / 1.3), 0, 1.3 + 1.5 * Math.sin(Math.PI * hat / 1.3)), { roll: 8 * hat });
+    const hat = f.age(L + 'regular/hat'); if (hat >= 0 && hat < 1.3) f.put('goodHat', 'goodHat', f.at(mix(seat, stagePoint(4, 4), hat / 1.3), 0, 1.3 + 1.5 * Math.sin(Math.PI * hat / 1.3)), { roll: 8 * hat });
   }
   // Four pairs, side by side, the way one leaves them at somebody's door. Four cups, and one of them still steams.
   if (!f.has(L + 'shoes/taken')) for (let i = 0; i < 8; i++) f.put('shoe' + i, 'boot', f.at(shoes, -0.6 + 0.36 * (i >> 1) + 0.13 * (i % 2), 0.01), { yaw: 0.05 * (i % 3), size: 0.85 });
@@ -288,7 +301,7 @@ function theLife(f: Frame) {
   f.put('breadKnife', 'knife', f.at(knife, 0.05, cut ? 0.03 : 1.15), { yaw: 0.7, size: 1.4 }); f.light('knifeLight', f.at(knife, 0, 1.7), 120, 2, GOLD);
   // A sheet of iron as tall as a man.
   const roll = Math.min(...['thunder/tries', 'thunder/rolls'].map((s) => f.age(L + s)).filter((t) => t >= 0), 9);
-  f.put('thunderSheet', 'sheet', f.at(sheet, 0, 1.3), { yaw: 0.9, roll: roll < 2.4 ? 0.09 * Math.sin(f.t * 60) * (1 - roll / 2.4) : 0, size: 1.2 }); f.light('sheetLight', f.at(sheet, 0, 2.4), 260, 3.2, GOLD);
+  f.put('thunderSheet', 'thunderSheet', f.at(sheet, 0, 0.45), { yaw: 0.9, pitch: roll < 2.4 ? 0.05 * Math.sin(f.t * 60) * (1 - roll / 2.4) : 0 }); f.light('sheetLight', f.at(sheet, 0, 2.4), 260, 3.2, GOLD);
   // Paper snow. It has been up there since the winter show, and comes down whenever it likes.
   const all = f.age(L + 'snow/falls'), some = f.age(L + 'snow/flakes'), much = all >= 0 && all < 26;
   if (!f.has(L + 'snow/falls')) f.put('snowNet', 'mesh', f.at(net, 0, 1.9), { pitch: 1.57 });
@@ -320,7 +333,7 @@ function theIsland(f: Frame) {
   for (const { part, at } of RACKS) {
     if (part === 'coats') f.put('rail', 'coats', f.at(at, 0, 0, 0.9), { yaw: 0 });
     else if (f.active('coat/' + part)) dress(f, 'rack/' + part, part, f.at(at, 0, 1.75), 0.6);
-    if (part !== 'coats') f.put('hook/' + part, 'post', at, { size: 1.2 });
+    if (part !== 'coats') f.put('hook/' + part, 'costumeStand', at, { yaw: 0.6 });
     if (f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
   }
   f.put('vanity', 'table', f.at('dressingB', -1.2, 0, -1.2), { yaw: 0.145 });

@@ -1,0 +1,76 @@
+diff --git a/content/missions/10-epiphany/cast.ts b/content/missions/10-epiphany/cast.ts
+index 36304c93..6b3e5065 100644
+--- a/content/missions/10-epiphany/cast.ts
++++ b/content/missions/10-epiphany/cast.ts
+@@ -3,6 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+ import { pose } from '../../../src/sim/roles.ts';
+ import { hidden } from '../../../src/sim/director.ts';
+ import { anim } from '../../../src/sim/state.ts';
++import { gesture } from '../../../src/sim/gesture.ts';
+ import { host, mark, since } from '../06-home-court/host.ts';
+ import { flat, slots } from './trial.ts';
+ 
+@@ -15,7 +16,7 @@ const FOREVER = 4e9;
+ /** What a man does where he stands: the pose the picture knows, and the movement under it. */
+ const DO = {
+   stand: [8, anim.idle], work: [8, anim.operate], kneel: [8, anim.kneel], pray: [8, anim.pray], shout: [8, anim.shout], point: [8, anim.point],
+-  cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle],
++  cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle], sleep: [1, anim.idle], chalk: [8, anim.operate],
+ } as const;
+ export type Doing = keyof typeof DO;
+ /** From second `t` on he does this at `at`, facing `to`. Without a place he stays where he was. */
+@@ -61,6 +62,9 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t:
+   if (i === undefined || a.hp[i] <= 0 || !a.view.pose[i] || a.stun[i] || a.vy[i]) return;
+   let now = steps[0], at = steps[0][2];
+   for (const s of steps) { if (s[0] > t) break; now = s; at = s[2] ?? at; }
++  // Whoever sleeps lies down for it, and nobody walks before he is on his feet again. See src/sim/gesture.ts.
++  const there = !at || Math.hypot(at[0] - a.view.x[i], at[2] - a.view.z[i]) < 0.12;
++  if (!gesture(host(c), i, there && (now[1] === 'sleep' || now[1] === 'chalk') ? now[1] : null)) return;
+   if (!at || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
+ }
+ /** On foot to any place, round whatever stands in between, one square of the land after another. True when he is there. */
+diff --git a/content/missions/10-epiphany/life.ts b/content/missions/10-epiphany/life.ts
+index 35290b76..d71d98de 100644
+--- a/content/missions/10-epiphany/life.ts
++++ b/content/missions/10-epiphany/life.ts
+@@ -1,5 +1,6 @@
+ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+ import type { Vec3 } from '../../../src/shared/types.ts';
++import { gestures } from '../../../src/sim/gesture.ts';
+ import { pose } from '../../../src/sim/roles.ts';
+ import { anim } from '../../../src/sim/state.ts';
+ import { host, mark, since } from '../06-home-court/host.ts';
+@@ -74,8 +75,8 @@ function chalk(c: C) {
+   }
+   if (c.counters['chalk/over'] !== undefined) { leave(c, 'billet', [[-128, -27, 668], [-108, -28, 674]], 4.4); return; }
+   if (!cast(c, 'billet').length) return;
+-  const spell = (t - all - 3) % 24, priest = DOORS.flatMap((d, k): Step[] => [...along(k, 0), [k * EACH + 15.6, 'work', by(d, 0.1, 0.8), d]]).concat([[all, 'stand', [-138.3, -26, 665.3]]]);
+-  const clerk = DOORS.flatMap((d, k): Step[] => [...along(k, 1), [k * EACH + 17, 'talk', by(d, 0.95 * (k ? 1 : -1), 0.9), d], [k * EACH + 19.2, 'work', undefined, d]]).concat([[all, 'stand', [-138.3, -26, 664.2]], [all + 0.8, 'stand', [-138.3, -26, 665.3]]]);
++  const spell = (t - all - 3) % 24, priest = DOORS.flatMap((d, k): Step[] => [...along(k, 0), [k * EACH + 15.6, 'chalk', by(d, 0.1, 0.55), by(d, 0.1, 0)]]).concat([[all, 'stand', [-138.3, -26, 665.3]]]);
++  const clerk = DOORS.flatMap((d, k): Step[] => [...along(k, 1), [k * EACH + 17, 'talk', by(d, -0.95, [0.8, 0.62, 0.72, 0.62, 0.62][k]), d], [k * EACH + 19.2, 'chalk', undefined, by(d, -0.95, 0)]]).concat([[all, 'stand', [-138.3, -26, 664.2]], [all + 0.8, 'stand', [-138.3, -26, 665.3]]]);
+   if (t < all + 3) { play(c, 'billet', 0, priest, t, 1.9); play(c, 'billet', 1, [[0, 'talk', by(DOORS[0], -0.95, 0.9), DOORS[0]], ...clerk], t, 1.9); }
+   else {
+     // Whose doors they are is not settled.
+@@ -123,12 +124,12 @@ function watch(c: C) {
+   const over = since(c, 'watch/over'), beside = by(SLEEPER, 1.1, 0.9);
+   if (over < 0) {
+     play(c, 'watch', 0, [[0, 'salute', POSTS[0], out(POSTS[0])], [5, 'stand', undefined, POSTS[1]], [8, 'salute', POSTS[1], out(POSTS[1])], [24, 'stand', undefined, by(POSTS[1], 9, -5)], [27, 'work', beside, SLEEPER], [38, 'stand', undefined, SLEEPER], [39.5, 'salute', POSTS[0], out(POSTS[0])]], t);
+-    play(c, 'sleeper', 0, [[0, 'sit', SLEEPER, by(SLEEPER, 4, 3)]], t);
++    play(c, 'sleeper', 0, [[0, 'sleep', SLEEPER, by(SLEEPER, 4, 3)]], t);
+     return;
+   }
+   // He stands in front of him first, and then he shakes him. The one who sleeps wakes last.
+   play(c, 'watch', 0, [[0, 'work', beside, SLEEPER]], over, 3.4);
+-  play(c, 'sleeper', 0, [[0, 'sit', SLEEPER, by(SLEEPER, 4, 3)], [4.5, 'stand']], over);
++  play(c, 'sleeper', 0, [[0, 'sleep', SLEEPER, by(SLEEPER, 4, 3)], [4.5, 'stand']], over);
+   if (over > 5) rise(c, 'watch');
+   if (over > 7.5) rise(c, 'sleeper');
+ }
+@@ -293,6 +294,7 @@ export const props = [
+ ];
+ /** All ten, every tick, in every act. */
+ export function life(c: C) {
++  gestures(c);
+   if (mark(c, 'life')) {
+     for (const group of GROUPS) engage(c, group);
+     // The window he went out of has been open since last night.

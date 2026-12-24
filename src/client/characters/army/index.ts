@@ -21,6 +21,7 @@ import { loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
+import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -50,6 +51,7 @@ export const CrowdPose = {
   phone: 23,
   slide: 24,
   cling: 25,
+  ...MORE,
 } as const;
 export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
   active.get(ctx)?.stage(id, CrowdPose[pose]);
@@ -62,10 +64,21 @@ export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undef
   return m && m.seen === army?.frame ? m : undefined;
 }
 
+/** How his bones stand in this frame, for what he holds. Only until the next call. See stage/gestures.ts. */
+export function soldierHands(ctx: ClientContext, id: number): Hands | undefined {
+  return active.get(ctx)?.hands(id);
+}
+
 export class Army implements ClientModule {
   name = 'army';
   mounts?: Mounts;
   private readonly main: boolean;
+  hands(id: number): Hands | undefined {
+    const man = this.men[id];
+    if (man?.drawn !== this.frame || !man.alive || this.crowd === undefined) return undefined;
+    this.falls.rig.sample(man, this.time);
+    return { man, rig: this.falls.rig };
+  }
   constructor(main = false) {
     this.main = main;
   }
@@ -349,7 +362,7 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
-      m.staging = this.overrides[id] || seatOf(v.pose?.[i] ?? 0);
+      m.staging = this.overrides[id] || gestured(v, i) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
       const k = m.distance | 0;
@@ -481,7 +494,7 @@ export class Army implements ClientModule {
           }
         }
         // Whoever stirs a pot has laid his weapon aside.
-        const aside = m.alive ? seat >= FIRST_LIFE : m.aside;
+        const aside = m.alive ? seat >= FIRST_LIFE && !armed(seat) : m.aside;
         if (aside !== m.aside) {
           m.aside = aside;
           for (const k of [outfit.heldAt, outfit.shieldAt])
