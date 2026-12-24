@@ -55,6 +55,13 @@ function fight(which: string, players: number, difficulty: 'easy' | undefined | 
     const d = far(p.position, q.boss), away = Math.cos(v.yaw[him] - Math.atan2(q.boss[0] - p.position[0], q.boss[2] - p.position[2])) < 0.2, open = (q.g.s.counters[`boss/${name}/openTo`] ?? 0) > q.t;
     // His breastplate turns a rifle bullet, like that of every knight. Whoever has seen the sparks aims at his legs.
     if (q.events.some((e) => e.type === 'soldierHit' && e.soldier === v.id[him] && e.armor === 'deflect')) sparks[n] = true;
+    // A shield in between: round it, always the same way, at a run.
+    let wall = false;
+    for (let i = 0; i < v.count; i++) if (i !== him && q.g.s.army.hp[i] > 0 && v.shield[i]) {
+      const X = q.boss[0] - p.position[0], Z = q.boss[2] - p.position[2], k = ((v.x[i] - p.position[0]) * X + (v.z[i] - p.position[2]) * Z) / (d * d);
+      if (k > 0 && k < 1 && Math.hypot(v.x[i] - p.position[0] - X * k, v.z[i] - p.position[2] - Z * k) < 0.5) wall = true;
+    }
+    if (wall && d < 14) { const on = Math.atan2(p.position[0] - q.boss[0], p.position[2] - q.boss[2]) + (n % 2 ? -0.7 : 0.7); return walk(q, n, [q.boss[0] + Math.sin(on) * 7, 0, q.boss[2] + Math.cos(on) * 7], B.sprint); }
     if (d < 25 && (away || open)) return { ...shoot(q, n), ...(sparks[n] ? { pitch: Math.atan2(-1.05, d) } : {}) };
     if (d > 20) return walk(q, n, q.boss);
     // Round him, to where he does not look. Everybody a little further round than the one before.

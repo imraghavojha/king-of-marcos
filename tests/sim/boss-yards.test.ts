@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
-import { archivistYard, championYard, heraldYard, riderYard, THROUGH } from '../../content/missions/yard/bosses.ts';
+import { archivistYard, championYard, escortYard, heraldYard, riderYard, THROUGH } from '../../content/missions/yard/bosses.ts';
 import { Button as B, type Vec3 } from '../../src/shared/types.ts';
 import { ended } from '../../src/sim/bosses/basis.ts';
 import { face, far, type Keys } from './boss-ring.ts';
@@ -66,6 +66,24 @@ test('the Herald: bow once, let the sky fall once, read his pages, give him his 
   }, (q) => !!ended(q.g.runtime, 'herald'));
   assert.ok(won, y.said.slice(-12).map((s) => s.what).join(' '));
   assert.equal(ended(y.g.runtime, 'herald'), 'leaves');
+});
+test('on the real stage his porters find their places between him and the only player, and follow him', { skip }, () => {
+  const y = Yard.open(escortYard, 1);
+  let between = 0, all = 0, shields = 9;
+  y.play(25, (_, q) => ({ yaw: face(q.p().position, q.boss) }), (q) => {
+    // Only the wall counts here, so nobody may die of standing still.
+    q.p().health = 100;
+    const a = q.g.s.army, v = a.view, me = q.p().position, wall = [...Array(v.count).keys()].filter((k) => k !== q.slot && a.band[k] && a.hp[k] > 0 && v.shield[k]);
+    if (q.t > 1) shields = Math.min(shields, wall.length);
+    if (q.t < 60) return false;
+    all++;
+    if (wall.some((k) => far([v.x[k], 0, v.z[k]], me) < far(q.boss, me))) between++;
+    return false;
+  });
+  assert.equal(y.count('restore'), 0);
+  assert.equal(y.count('band/escort/form'), 1);
+  assert.equal(shields, 2, 'nobody throws his shield away, however close one starts');
+  assert.ok(all > 600 && between > all * 0.8, `${between} of ${all} ticks`);
 });
 test('the study for the Champion rides on the same field', { skip }, () => {
   const y = Yard.open(championYard);

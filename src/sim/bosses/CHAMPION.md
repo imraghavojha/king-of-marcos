@@ -1,5 +1,7 @@
 # The Champion in three phases: a study for the author of mission 4
 
+**You have designed him since then**, in `content/missions/04-new-year/CHAMPION.md`, and that is what counts. This page is only a second opinion that can be played. Where the two differ, yours is right.
+
 He is yours. Nothing here touches `content/missions/04-new-year`. This is a proposal that can be played, `?mission=yard-champion`
 (after `hooks/yards.patch`), and `champion.ts` is its code. Take it whole, take one phase, or take only the numbers.
 
@@ -20,5 +22,7 @@ What would fit your crowd that changes sides: `ended(c, 'study') === 'yields'` i
 If the crowd is loud, `frights` can make the horse shy at it (`{ at, reach }`, metres): then the crowd takes part in the first phase.
 
 To try one phase in your own mission without the rest: `body`, `charge` and `pass` from `basis.ts` and `ride.ts` are independent of `champion.ts`.
+As you write "no net and no hook in his round": nothing in the study needs one. His shove and his horse throw people, and both go through `control.ts`.
+
 Two warnings. The engine turns every man with a pose away from the army's own mind, so whoever uses `body()` may not also be driven by `10-epiphany/captain.ts`
 or by your present code in the same tick. And his health is split into as many parts as there are phases: a crowd bonus that adds health would break "one wound, one phase".

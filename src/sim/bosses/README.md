@@ -1,7 +1,7 @@
 # The people at the head of the army
 
 `basis.ts` is what they have in common. `archivist.ts`, `rider.ts` and `herald.ts` are three of them, `champion.ts` is a study (see CHAMPION.md),
-`ride.ts` is for whoever sits on a horse. Where the ideas come from, with all timings: STUDY.md. Changes elsewhere that would help: `hooks/`.
+`ride.ts` is for whoever sits on a horse, `escort.ts` for whoever stands round him, `quiet.ts` for the director. Where the ideas come from, with all timings: STUDY.md. Changes elsewhere that would help: `hooks/`.
 
 ## For a mission
 
@@ -25,8 +25,10 @@ Examples with real places: `content/missions/yard/bosses.ts`. Wired into mission
 
 * **Your own machines.** When something of yours has come down on him, `strikes(c, 'herald')`. One wound, whatever he holds in front of him.
 * **After the end** he stays where he is, on his knee or on his way out. Shooting him then is possible and sends `<name>/end/killed`. Remember it if it matters.
+* **The director waits.** While somebody within 70 m fights him, the director sends nobody of his own and has no ideas for those who are there, and for 8 s after the end. Your own `send` and `encounter` come all the same, and so does whoever has been announced already. Nothing to switch on or off.
+* **An escort** is a band, plan `escort`: `escort: true` in the Herald's `Stage`, or `escort(b)` in a boss of your own, on foot. Porters with tall shields stand between him and the nearest player, two for one player, up to four for four, and spearmen at the sides. The wall never strikes. It turns to one player only, slower than one walks round it, is shaken for 2.5 s whenever he is hurt, and goes to pieces with a grenade or a car. Signals `band/escort/form|guard|shaken|broken`.
 * **Do not** also move him yourself, pose him, or give him health.
-* **His breastplate is the engine's**, the same as every knight's: a rifle bullet that hits it squarely glances off, from the front and from behind. Head, arms and legs count. If players stand there firing at his chest, tell them.
+* **His breastplate and helmet are the engine's** (`armour.ts`): a rifle bullet that hits the breastplate squarely glances off, from the front and from behind. Arms, legs and hips count, and after the first wound the helmet is gone and his head counts too.
 * **Do not put him on open ground with nothing round him.** See "How long they last".
 * **Upstairs** the rider cannot follow. He sends dogs if you gave him a kennel.
 
@@ -57,7 +59,10 @@ export function quartermaster(c, kitchen) {
 What you get for it: no blow sooner than 14 ticks after its tell; a blow with a `rule` hurts nobody until it has been seen once; one wound at a time, whatever hit him;
 the same health for one as for four; a wound that shows; giving up; save, restart and late joiner. Everything he remembers goes through `b.get/set/mark/since/put/place`, nothing into a variable.
 
-* **`b.grip(p)`** before anything that takes control away. False means: not now, somebody or something held them less than 20 s ago. That counts for nets and hooks of the army as well.
+* **Control** goes through `../control.ts`, for bosses and soldiers together: one thing at a time, 20 s apart. A blow with `push` does it by itself: it always wounds, and throws only
+  when that is allowed. For a grab, a pull or a lamp of your own: `b.free(p)` may he, `b.grip(p, ticks)` he begins, `b.takes(p)` it happens (false: not now, so do nothing).
+  `b.strike()` says false while somebody has the player in a net or on a hook. While he raises his arm (`b.aims(p)` for your own things) nobody else may seize that player.
+* **`b.warned(ticks)`** for every warning: longer on easy, shorter on hard, by the same factors as for the army, and never under 14 ticks.
 * **`b.opens(ticks, why)`** whenever he cannot do anything. `ward` does not work then.
 * `ward` is for something he visibly carries. From the side and from behind every gun does what it always does.
 * `b.go` finds the way, also for 200 m. `b.step` is one straight step and says whether there was room.
@@ -65,15 +70,17 @@ the same health for one as for four; a wound that shows; giving up; save, restar
 ## How long they last
 
 `tests/sim/boss-fair.ts`: test players on flat, empty ground, who start near him, walk round to where he does not look, and aim at his legs once they have seen sparks.
-Twelve fights each, everything won, nobody went down. Median seconds from the first tick to the end:
+Regular, six fights each, twelve with the escort. Everything won, nobody went down. Median seconds from the first tick to the end:
 
 | | one | two | three | four |
 |---|---|---|---|---|
-| Archivist | 7 | 6 | 6 | 6 |
+| Archivist | 7 | 7 | 6 | 6 |
 | Rider | 12 | 10 | 9 | 9 |
-| Herald | 8 | 4 | 3 | 3 |
-| Champion's study | 14 | 8 | 9 | 9 |
+| Herald | 7 | 4 | 3 | 3 |
+| Herald with an escort | 12 | 6 | 5 | 4 |
+| Champion's study | 14 | 13 | 10 | 10 |
 
+The escort is what players can see that stops bullets. It helps against one. Two or more simply stand on different sides of him, and then it makes no difference worth the name.
 So on open ground a good shot sees hardly anything of what the phases ask. That follows from two rules together: guns stay as deadly as they are, and never more health. What protects the fight is the place:
 shelves, the dark, the width of a field, a stage that is watched from the front. One wound at a time is the only brake in the code, and it is 40 ticks long.
 A guard that turns every bullet until he has made his first move in each phase was tried and taken out again: nothing would have shown why the bullets do not count.

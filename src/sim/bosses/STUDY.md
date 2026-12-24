@@ -20,7 +20,7 @@ What rests on such an excerpt has its address. What has none is general knowledg
 
 ## Behaviour, timing, tell and weakness, here
 
-Ticks are thirtieths of a second, on regular. Hard shortens a tell by 15 percent, easy lengthens it by a quarter. Nothing goes below 14 ticks (0.47 s).
+Ticks are thirtieths of a second, on regular. Hard shortens a tell to 0.7, easy lengthens it to 1.4, as for the whole army (`pressure.ts`). Nothing goes below 14 ticks (0.47 s), and a pass never below 28.
 
 | | Tell | From the fixed aim to the blow | Opening after it | Weakness |
 |---|---|---|---|---|

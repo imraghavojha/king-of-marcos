@@ -96,5 +96,8 @@ export function escort(b: Body, units?: readonly UnitId[]) {
       break;
     }
   });
+  // Until a band is in order each man strikes on his own if somebody is close, and a porter who strikes throws his shield away.
+  const a = g.s.army, k = a.groups.indexOf(group);
+  for (let i = 0; i < a.view.count; i++) if (a.group[i] === k) a.delay[i] = Math.max(a.delay[i], 90);
   c.act({ band: group, plan: 'escort', goal: 'hold' });
 }

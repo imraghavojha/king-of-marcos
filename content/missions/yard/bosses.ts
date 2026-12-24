@@ -11,7 +11,7 @@ import { areas as floors, BLIND_WAY } from '../12-quiet-floor/places.ts';
 import { areas as grounds } from '../15-open-gym/places.ts';
 
 // The people at the head of the army, one at a time and with nobody else about, each in the place that belongs to them.
-// Never shown to players. ?mission=yard-archivist, yard-rider, yard-herald, yard-champion
+// Never shown to players. ?mission=yard-archivist, yard-rider, yard-herald, yard-escort, yard-champion
 
 type C = MissionContext;
 /** Runs in every tick, and never "happens". */
@@ -62,6 +62,11 @@ export const heraldYard: Mission = {
   ],
   props: [{ id: 'spot', at: stagePoint(0, 0), via: 'shot', radius: 0.001, repeat: true, actions: [] }],
   acts: [{ id: 'stage', goal: 'The Herald', region: ['theatre'], beacon: null, quiet: true, beats: [always((c) => herald(c, STAGE))], done: () => false }],
+};
+/** The same evening with men round him who carry tall shields. To compare: which of the two is the better fight? */
+export const escortYard: Mission = {
+  ...heraldYard, id: 'yard-escort',
+  acts: [{ id: 'stage', goal: 'The Herald, guarded', region: ['theatre'], beacon: null, quiet: true, beats: [always((c) => herald(c, { ...STAGE, escort: true }))], done: () => false }],
 };
 
 // ---- A study for the author of mission 4, on the same field. Not his Champion.
