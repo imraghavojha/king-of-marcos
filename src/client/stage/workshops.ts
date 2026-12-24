@@ -101,4 +101,9 @@ export const workshops = {
     for (const h of [0.5, 1.02]) p.rod(yellow, [-1.65, y(-1.65) + h, 0], [1.65, y(1.65) + h, 0], 0.045);
     for (let i = 0; i < 4; i++) { const x = -1.65 + i * 1.1; p.rod(yellow, [x, y(x), 0], [x, y(x) + 1.02, 0], 0.045); }
   },
+  /** The same, level, half as long. */
+  deckRail(p: Part) {
+    for (const h of [0.5, 1.02]) p.rod(yellow, [-0.83, h, 0], [0.83, h, 0], 0.045);
+    for (const x of [-0.8, 0, 0.8]) p.rod(yellow, [x, 0, 0], [x, 1.02, 0], 0.045);
+  },
 };

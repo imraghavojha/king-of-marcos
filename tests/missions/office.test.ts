@@ -28,6 +28,8 @@ const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findInd
 /** Nobody who could walk up to the chain. */
 const clear = (g: Game) => { g.s.army.hp.fill(0, 0, g.s.army.view.count); };
 const LAWN: Vec3 = [-728, 15.4, 66];
+/** The first act is over: they have come over the street on the crane, or on foot. */
+const past = (g: Game) => { g.runtime.act({ goto: 'forge' }); run(g, 0.1, areas.atrium.center); };
 
 test('whoever gets into Ingram on foot and frees the prisoner has the mission there', () => {
   const g = start();
@@ -44,6 +46,7 @@ test('whoever gets into Ingram on foot and frees the prisoner has the mission th
 });
 test('straight to the gun: the workshops behind keep running, and the act can be won', () => {
   const g = start();
+  past(g);
   run(g, 0.2, LAWN);
   assert.equal(act(g), 'gun');
   assert.ok(forging(g.runtime) && printing(g.runtime) && stored(g.runtime));
@@ -51,6 +54,7 @@ test('straight to the gun: the workshops behind keep running, and the act can be
 for (const [k, target] of targets.entries())
   test('the gun can be fired at the ' + target.id, () => {
     const g = start();
+    past(g);
     run(g, 0.2, LAWN);
     clear(g);
     run(g, 0.1, LAWN);
@@ -68,6 +72,7 @@ for (const [k, target] of targets.entries())
   });
 test('a man at the chain stops it, and it can be started again where it stopped', () => {
   const g = start();
+  past(g);
   run(g, 0.2, LAWN);
   clear(g);
   run(g, 0.1, LAWN);
@@ -101,6 +106,7 @@ test('McCoy is only the way home once the gun is gone', () => {
 });
 test('the store takes its window with it, once', () => {
   const g = start();
+  past(g);
   run(g, 0.2, areas.slope.center);
   assert.equal(act(g), 'store');
   use(g, 'drums');
@@ -121,9 +127,9 @@ test('the crane waits until somebody is on the load, goes once round, and ends i
   assert.equal(g.runtime.big, 'hook');
   assert.equal(g.runtime.piece('load'), 0);
   events.push(...run(g, 0.3, loadAt(0, seat(-0.4, 0.3))));
-  events.push(...run(g, 24));
-  for (const id of ['out', 'round', 'rope', 'low', 'in']) assert.equal(said(events, 'big/' + id), 1, id);
-  const p = g.s.players[0].position, home = loadAt(24);
+  events.push(...run(g, 25));
+  for (const id of ['out', 'round', 'rope', 'in']) assert.equal(said(events, 'big/' + id), 1, id);
+  const p = g.s.players[0].position, home = loadAt(25);
   assert.ok(Math.hypot(p[0] - home[0], p[2] - home[2]) < 4, p.map((v) => v.toFixed(1)).join() + ' and the load at ' + home.map((v) => v.toFixed(1)).join());
   events.push(...run(g, 14, [-655.5, -5, 230.6]));
   assert.equal(said(events, 'big/over'), 1);

@@ -320,7 +320,7 @@ def lounge(b, down):
     d.put("modern_arm_chair_01", -0.6, -3.0, R["up"] - 0.5, solid=(0.8, 0.9, 0.6), back=-0.45, loose=True, depth="big")
     d.put("Ottoman_01", 0.35, -2.55, 0.4, z=0.31, rx=90, depth="big")
     # The short wall beside the gym
-    d.wall("notice_board", W, 1.35, R["right"], depth="big")
+    d.wall("notice_board", W, 1.18, R["right"], depth="big")
     d.wall("wall_clock", 3.75, S_, R["up"], 2.55, scale=1.4)
     d.wall("hanging_picture_frame_01", 5.5, S_, R["up"], 1.25)
     d.wall("hanging_picture_frame_02", 1.95, S_, R["up"], 1.45)

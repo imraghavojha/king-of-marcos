@@ -220,3 +220,45 @@ test('somebody who only ever drives straight on gets rid of them too, only later
   run(g, 12, driver('river', 14));
   assert.equal(aboard(g, truck), 0);
 });
+
+test('whoever wins the truck and walks away from it is sent back to it, and the trunk opens for somebody on foot', () => {
+  const { g, truck } = owned();
+  run(g, 0.2);
+  // What the thieves had in mind is still written on it.
+  truck.route = [[0, 0, 0]];
+  const p = g.s.players[0];
+  truck.speed = 0;
+  run(g, 0.2, () => ({ buttons: g.s.time % 2 ? Button.use : 0 }));
+  if (p.vehicle !== null) run(g, 0.1, () => ({ buttons: g.s.time % 2 ? Button.use : 0 }));
+  assert.equal(p.vehicle, null);
+  p.position = [truck.position[0] + 90, 0, truck.position[2]];
+  run(g, 1);
+  const to = g.s.objective!.target!;
+  assert.ok(Math.hypot(to[0] - truck.position[0], to[2] - truck.position[2]) < 1);
+  assert.equal(g.s.counters.lid, undefined);
+  p.position = [truck.position[0] + 5, 0, truck.position[2]];
+  assert.ok(heard(run(g, 6), 'trunk/opens'));
+});
+
+test('nobody runs after a horse for ever: on foot she can be pulled down, and in the end he puts her down himself', () => {
+  for (const near of [true, false]) {
+    const { g } = pursued('guest', 0, 18);
+    assert.equal(g.s.counters.her, 2);
+    const p = g.s.players[0], v = g.s.army.view, by = g.s.counters['her/by'];
+    for (const car of g.s.vehicles) car.occupants.length = 0;
+    p.vehicle = null;
+    p.stance = 'stand';
+    let seconds = 0;
+    for (; seconds < 90 && g.s.counters.her === 2; seconds++) {
+      const i = v.id.indexOf(by);
+      p.position = [v.x[i] + (near ? 2 : 30), 0, v.z[i]];
+      for (let k = 0; k < 6 && g.s.counters.her === 2; k++) {
+        const j = v.id.indexOf(by);
+        p.position = [v.x[j] + (near ? 2 : 30), 0, v.z[j]];
+        run(g, 1 / 6);
+      }
+    }
+    assert.equal(g.s.counters.her, 3);
+    assert.ok(near ? seconds < 8 : seconds > 40 && seconds < 80, String(seconds));
+  }
+});

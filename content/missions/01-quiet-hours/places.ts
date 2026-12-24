@@ -31,7 +31,7 @@ export const front4 = (a: number, c: number, up = 0): Vec3 => [DOOR[0] + a * cos
 /** Beside the line from the porch to the burning wing: s metres along it, t to its left. Nobody stands on the line itself. */
 export const beside = (s: number, t: number): Vec3 => front4(3.9 + 0.75 * s - 0.66 * t, 0.7 + 0.66 * s + 0.75 * t);
 /** Where the neighbours end up, in twos and threes, with room between the groups. */
-export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(2.6, 6.6), beside(3.3, 7.4), beside(5.4, -6.2), beside(6.2, -5.4), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
+export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(2.6, 6.6), beside(3.3, 7.4), beside(5.4, -6.2), beside(5.9, -5.85), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
 /** Where they wait in the court: two by the wall that opens, three beyond it, one alone, two at the far side. */
 export const HUDDLE: Vec3[] = [court(-4.3, 1.5), court(-3.3, 2.3), court(2.3, 1.3), court(3.1, 2.2), court(1.9, 2.9), court(-4, 13.4), court(4.4, 13.8), court(5.4, 13)];
 /** The one warm light over it. */
