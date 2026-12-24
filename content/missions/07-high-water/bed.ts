@@ -5,6 +5,7 @@ import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, down, WAGON } from './places.ts';
+import { beaten, calls, CLEAR, enough, tame } from './drum.ts';
 
 /**
  * The men in the bed. They stand in files of six like people on a platform, and they move as one body: in with the
@@ -26,7 +27,7 @@ export const companyOf = (i: number) => Math.floor(i / (FILES * DEEP));
 export const bearerOf = (k: number) => k * FILES * DEEP + 2 * FILES + 3;
 /** Metres down the bed of the first rank while they wait. The last one stands 47 m nearer to the dam. */
 export const WAIT = 112;
-const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, FOREVER = 4e9;
+const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, PRESS = 1.1, DAWDLE = 0.45, FILE = 2.3, FOREVER = 4e9;
 /** The posture whose picture is exactly the animation given here. */
 const OURS = 8;
 const [walk, runs, idle, brace, stagger, fallen, rises, climbs, flees] = (['walk', 'run', 'idle', 'brace', 'stagger', 'knockdown', 'getUp', 'climb', 'flee'] as const).map((n) => ANIMS.indexOf(n));
@@ -70,6 +71,7 @@ function own(g: Game, i: number) {
 }
 function release(g: Game, i: number, how: 'join' | 'flee') {
   g.s.army.steady[i] = g.s.army.fleeX[i] = g.s.army.fleeZ[i] = 0;
+  g.s.counters['bed/let'] = (g.s.counters['bed/let'] ?? 0) + 1;
   pose(g, i, how);
 }
 
@@ -143,24 +145,37 @@ export function bed(c: C) {
   for (let n = g.s.lures.length - 1; n >= 0; n--) if (g.s.lures[n].slot < MEN && v.pose[g.s.lures[n].slot]) g.s.lures.splice(n, 1);
   // ---- The body as a whole
   let going = 0;
-  const both = since(c, 'dam/second') >= 0;
+  const both = since(c, 'dam/loose') >= 0, led = calls(c) || enough(c), foot = both && !beaten(c) ? PRESS : FOOT;
   if (gone) going = 0;
-  else if (turned(c)) going = head(c) > FOOT && since(c, 'bed/turned') > 2.5 ? -(both ? HURRY : TURNED) : 0;
+  // Back to their files, past whoever beats the drum. Then they stand, and nobody has told them for what.
+  else if (led) going = head(c) < CLEAR ? FILE : 0;
+  // Half of it, and they no longer know what they came for. They stay where the drum has left them.
+  else if (tame(c) || (c.id === 'drum' && c.work('bigDrum') > 0.5)) going = 0;
+  else if (turned(c)) going = head(c) > foot && since(c, 'bed/turned') > 2.5 ? -(both ? (c.id === 'drum' && since(c, 'drum/begun') >= 0 ? DAWDLE : c.id === 'drum' ? TURNED : HURRY) : TURNED) : 0;
   else if (at(c) < WAIT) going = 1.1;
   m['bed/at'] = at(c) + going / 30;
-  if (turned(c) && going === 0 && head(c) <= FOOT) mark(c, 'bed/here');
+  if (turned(c) && going === 0 && head(c) <= foot) mark(c, 'bed/here');
+  if (head(c) > FOOT + 4) delete m['bed/here'];
   if (c.tick % 51 === 0 && !gone && !turned(c)) c.act({ signal: 'drum/beat' });
   for (let k = 0; k < COMPANIES; k++) if (a.hp[bearerOf(k)] <= 0 && !routed(c) && mark(c, 'bed/broke' + k)) c.act({ signal: 'bed/breaks' });
 
   // ---- Each of them
   const near = g.s.players.filter((p) => p.health > 0 && p.position[1] < -42.2).map((p) => { const { s } = along(p.position[0], p.position[2]); return { x: p.position[0], z: p.position[2], s, off: side(p.position[0], p.position[2], s) }; });
-  const facing = turned(c) || gone ? -1 : 1, calm = c.big !== '';
-  let awake = 0, alive = 0;
-  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0) { alive++; if (!v.pose[i]) awake++; }
+  const facing = (turned(c) || gone) && !led && !tame(c) ? -1 : 1, calm = c.big !== '' || tame(c);
+  let awake = 0;
+  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && !v.pose[i]) awake++;
   // Men who move by themselves down here. The files give way to them too.
   const loose: number[] = [];
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.y[i] < -42.2 && (i >= MEN || !v.pose[i])) loose.push(i);
-  const most = (both ? 2 : 5) + 3 * g.s.players.length, rout = routed(c) ? m['bed/rout'] : Infinity;
+  const most = led ? 0 : both ? 1 + g.s.players.length : c.id === 'dam' ? 1 + g.s.players.length : 1 + 2 * g.s.players.length, rout = routed(c) ? m['bed/rout'] : Infinity;
+  // Everybody who is hit wakes, and in ten minutes that would be all of them. Those with nobody in front of them go back to their files.
+  if (awake > most && c.tick % 6 === 0) for (let i = 0; i < MEN && awake > most; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.stun[i] || a.vy[i] || a.climb[i] || v.y[i] > -41.9 || g.s.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < (both ? 2.4 : 5))) continue;
+    // The engine keeps something else in there while he is its own.
+    a.fleeX[i] = a.fleeZ[i] = 0;
+    own(g, i);
+    awake--;
+  }
   room.fill(0);
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && a.fleeX[i]) room[cell(a.fleeX[i], a.fleeZ[i])]++;
   for (let i = 0; i < MEN; i++) {
@@ -195,19 +210,19 @@ export function bed(c: C) {
     }
     x -= p.dz * aside;
     z += p.dx * aside;
-    if (close < 1.7 && awake < most && !calm && !lost && c.tick % 9 === i % 9) { release(g, i, 'join'); awake++; continue; }
+    if (close < 1.7 && awake < most && !calm && !lost && c.tick % 9 === i % 9 && rested(c)) { release(g, i, 'join'); awake++; continue; }
     const far = Math.hypot(x - v.x[i], z - v.z[i]), step = lost ? 0 : Math.min(1, (f.jerk ? 0.13 : 0.11) / Math.max(0.001, far)), moved = far > 0.02;
     v.x[i] += (x - v.x[i]) * step;
     v.z[i] += (z - v.z[i]) * step;
     if (moved || c.tick % 30 === i % 30) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -42.6);
     // One who has just seen a man die looks at him. The others look where they go, and at the end all of them look up.
     turn(v.yaw, i, Math.atan2(-p.dx * facing, -p.dz * facing) + 0.16 * Math.sin(i * 3.1) + f.jerk * (chance(i, 8) - 0.5) * 2.4, f.jerk ? 0.22 : 0.12);
-    const front = m['bed/here'] !== undefined && rank > RANKS - 5;
+    const front = m['bed/here'] !== undefined && rank > RANKS - (both ? 22 : 5);
     if (lost) show(v, i, f.slip < 0.95 ? fallen : rises, f.slip < 0.95 ? f.slip / 0.95 : (f.slip - 0.95) / 0.7);
-    else show(v, i, f.jerk > 0 || close < 1.3 ? stagger : going && moved ? walk : gone ? idle : front || (unitOf(i) !== 'spearman' && i % 3 === 0) ? brace : idle, null, (going && moved ? (both ? 1.35 : 0.75) : f.jerk ? 1.3 : 0.3) / 30);
+    else show(v, i, f.jerk > 0 || close < 1.3 ? stagger : going && moved ? walk : gone ? idle : (front && (!both || (c.tick + rank * 7) % 100 < 74)) || (unitOf(i) !== 'spearman' && i % 3 === 0) ? brace : idle, null, (going && moved ? (both ? 1.35 : 0.75) : f.jerk ? 1.3 : 0.3) / 30);
   }
-  push(c, going, near.length);
-  answer(c, alive, awake);
+  if (!led) push(c, going, near.length);
+  if (!tame(c)) answer(c, awake);
 }
 function turn(yaw: Float32Array, i: number, to: number, most: number) {
   const d = Math.atan2(Math.sin(to - yaw[i]), Math.cos(to - yaw[i]));
@@ -238,8 +253,8 @@ function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number;
   const lies = t % 2.6;
   if (!there && seen && chance(i, turnOf) < (rout ? 0.1 : 0.14) && lies < 1.5) { show(v, i, lies < 0.9 ? fallen : rises, lies < 0.9 ? lies / 0.9 : (lies - 0.9) / 0.6); return; }
   if (there) {
-    // The nearest wall, and somebody else's shoulders.
-    const to = (i % 2 ? 1 : -1) * (wall - 0.55 * (i % 3)), k = (t % TRY) / TRY, up = i % 3 ? 0 : 1;
+    // The nearest wall, and somebody else's shoulders. With the uneven wall from above, two of one row stood in one place for the rest of the evening.
+    const to = (i % 2 ? 1 : -1) * (p.half - 0.4 - 0.12 * chance(i, 13) - 0.55 * (i % 3)), k = (t % TRY) / TRY, up = i % 3 ? 0 : 1;
     off += Math.max(-0.05, Math.min(0.05, to - off));
     a.fleeZ[i] = off;
     if (Math.abs(to - off) > 0.3) { place(c, g, i, s, off, 0, walk, 1.2); return; }
@@ -302,20 +317,40 @@ function push(c: C, going: number, dusual: number) {
     if (Math.abs(y - p.position[1]) < 0.3 && !g.world.blocked(x, y, z, 0.34, 1.6)) { p.position[0] = x; p.position[2] = z; }
   }
 }
+/** At the dam everybody has his hands full. One comes, and then there is time to do something before the next one does. */
+const rested = (c: C) => {
+  if (c.id === 'rain' || c.id === 'bed') return true;
+  const k = 'bed/last', t = since(c, k);
+  if (t >= 0 && t < 9 / host(c).s.players.length) return false;
+  c.counters[k] = c.tick;
+  return true;
+};
 /** Shot at from above, they look up, and a few at a time come out at the stairs. The others put their shields up and stay. */
-function answer(c: C, alive: number, awake: number) {
-  const g = host(c), m = c.counters, a = g.s.army, v = a.view, before = m['bed/alive'] ?? alive;
-  m['bed/alive'] = alive;
-  if (c.big !== '') return;
-  if (before > alive) m['bed/angry'] = Math.min(9, (m['bed/angry'] ?? 0) + (before - alive));
-  const wanted = since(c, 'dam/second') >= 0 ? 2 : since(c, 'bed/here') >= 0 ? 6 : (m['bed/angry'] ?? 0) > 0 ? 4 : 0;
+function answer(c: C, awake: number) {
+  const g = host(c), m = c.counters, a = g.s.army, v = a.view;
+  // Only whoever is hit in his file counts. When those who had come out for it counted as well, each of them brought two more, and it never ended.
+  let files = m['bed/let'] ?? 0, near = 0;
+  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && v.pose[i] === OURS) files++;
+  const before = m['bed/files'] ?? files;
+  m['bed/files'] = files;
+  // At the drum there is enough to do. Nobody comes out of the files there who has not been hit.
+  // And it is not without end: whoever has seen a dozen go up there and not come back stays with his file.
+  if (c.big !== '' || c.id === 'drum' || (m['bed/sent'] ?? 0) >= 6 + 6 * g.s.players.length) return;
+  if (before > files) m['bed/angry'] = Math.min(6, (m['bed/angry'] ?? 0) + (before - files));
+  const wanted = since(c, 'dam/loose') >= 0 ? 1 : since(c, 'bed/here') >= 0 ? 3 : (m['bed/angry'] ?? 0) > 0 ? 3 : 0;
   if (c.tick % 75 || !wanted || awake >= wanted + 2 * (g.s.players.length - 1)) return;
   const p = g.s.players.find((q) => q.health > 0);
   if (!p) return;
+  // There are enough up there already.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 40) near++;
+  if (near >= 3 + 2 * g.s.players.length) return;
   const men: number[] = [];
   // Not one who carries the cloth, and nobody who has just run away from it.
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && v.pose[i] === OURS && !a.fleeX[i] && i !== bearerOf(companyOf(i))) men.push(i);
   men.sort((i, j) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) - Math.hypot(v.x[j] - p.position[0], v.z[j] - p.position[2]));
-  for (const i of men.slice(0, 2)) release(g, i, 'join');
+  if (!rested(c)) return;
+  const more = men.slice(0, c.id === 'bed' ? 2 : 1);
+  for (const i of more) release(g, i, 'join');
+  m['bed/sent'] = (m['bed/sent'] ?? 0) + more.length;
   if (m['bed/angry']) m['bed/angry']--;
 }

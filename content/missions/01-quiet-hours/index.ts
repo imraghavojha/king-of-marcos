@@ -1,6 +1,6 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, away, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } from './places.ts';
+import { areas, away, BOX, BUZZER, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } from './places.ts';
 import { drive, onward, sights } from './drive.ts';
 import { lines } from './lines.ts';
 import { big, course, drivenHome, run, runAreas, way } from './run.ts';
@@ -169,6 +169,7 @@ export default {
     { reward: 'ammo', at: [3516.2, -31.9, -364.2] },
     { reward: 'heal', at: 'gym' },
     { setProp: 'leads', active: false },
+    { setProp: 'box', active: false },
     // Behind the seat of a maintenance truck in Texas.
     { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },
     { reward: 'heal', at: [3617.6, -32.8, -377] },
@@ -178,6 +179,10 @@ export default {
     { id: 'leads', at: 'lounge', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
     { id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] },
     ...lifeProps,
+    // The buzzer in the flat opens the parcel box beside the north door, only while somebody keeps a hand on it. One holds, one
+    // runs down. Alone it jams open after twenty seconds.
+    { id: 'buzzer', at: BUZZER, via: 'use', radius: 2, hold: { open: [{ setProp: 'box', active: true }], shut: [{ setProp: 'box', active: false }], lasts: 4, wedge: 20 }, actions: [{ setProp: 'box', active: true }] },
+    { id: 'box', at: BOX, via: 'use', radius: 1.8, actions: [{ setProp: 'buzzer', active: false }, { reward: 'bottle', at: [BOX[0] + 0.7, BOX[1] - 0.8, BOX[2]] }, { reward: 'heal', at: [BOX[0] - 0.6, BOX[1] - 0.8, BOX[2] + 0.4] }, cue('home/box')] },
   ],
   acts: [
     {

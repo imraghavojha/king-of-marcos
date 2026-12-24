@@ -1,3 +1,4 @@
+import type { Walk } from '../walk.ts';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
 import type { Scene } from '../film.ts';
@@ -52,3 +53,14 @@ export const pins = ending([
     { at: 12.6, seconds: 1.8, speaker: 'student', text: 'There were twelve.' },
   ],
 });
+
+const OVER = ['won', 'caught', 'drawn', 'silent', 'stays'];
+/**
+ * The talk at the bench (content/missions/14-office-hours/bench.ts). Every control stays with the player, because what they do with
+ * their eyes and hands is the answer. The picture only comes nearer, and the white hall behind the lamp goes dark.
+ */
+export const talk: Walk = {
+  on: (f) => f.has('bench/come') && !OVER.some((e) => f.age('bench/' + e) > 1.2),
+  back: 1.3, low: 0.1, lens: 38, pace: 0.5,
+  look: () => ({ stops: -1.15, contrast: 1.34, saturation: 0.86, warmth: 0.08, vignette: 0.5, haze: 1.2, fill: 0.05 }),
+};

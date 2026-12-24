@@ -8,6 +8,8 @@ import '../../src/sim/under.ts';
 
 /** Metres a second a plan reckons with, and the share of his air it may use up. The rest is for corners and mistakes. */
 export const PACE = 2.4, SPEND = 0.8;
+/** At the surface he is measured as somebody who stands (movement.ts), so a jetty just above the water is a wall. */
+const STANDS = 1.75;
 const TALL = 0.92, R = 0.32, CHEST = 0.95;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const DIRS = [...AROUND.map(([a, b]) => [a, b, 0]), [0, 0, 1], [0, 0, -1], ...AROUND.slice(0, 4).flatMap(([a, b]) => [[a, b, 1], [a, b, -1]])];
@@ -39,11 +41,11 @@ export function waysHere(w: World, x: number, y: number, z: number, walk: () => 
     Y = Math.max(ground, Math.min(Y, level - FLOAT));
     if (Math.abs(Y - y) > 1.3 || (X === x && Z === z && Math.abs(Y - y) < 0.1)) return false;
     const swims = deep(w, X, Y, Z, level), up = !swims || Y >= level - FLOAT - 0.12;
-    if ((!swims && Y - ground > 0.1) || (!up && !mayGoUnder(w.under!, X, Y + 0.45, Z)) || w.blocked(X, Y, Z, R, up ? 1.6 : TALL)) return false;
+    if ((!swims && Y - ground > 0.1) || (!up && !mayGoUnder(w.under!, X, Y + 0.45, Z)) || w.blocked(X, Y, Z, R, up ? STANDS : TALL)) return false;
     const far = Math.hypot(X - x, Y - y, Z - z), n = far > 0.9 ? 4 : 2;
     for (let k = 1; k < n; k++) {
       const u = x + ((X - x) * k) / n, v = z + ((Z - z) * k) / n;
-      if (w.blocked(u, Math.max(y + ((Y - y) * k) / n, w.groundHeight(u, v, y + 0.39)), v, R, TALL)) return false;
+      if (w.blocked(u, Math.max(y + ((Y - y) * k) / n, w.groundHeight(u, v, y + 0.39)), v, R, up && top ? STANDS : TALL)) return false;
     }
     if (!up && !(whole(X) && whole(Y) && whole(Z)) && !w.blocked(X, Y - 0.3, Z, 0.8, 1.5) && Y - ground > 0.4) return false;
     out.push(X, Y, Z, far * 4);
@@ -52,8 +54,8 @@ export function waysHere(w: World, x: number, y: number, z: number, walk: () => 
   const coarse = whole(x) && whole(z) && whole(y);
   if (top) add(Math.round(x), Math.floor(y - 0.3), Math.round(z));
   for (const [a, b, c] of DIRS) if (!(coarse && add(x + a, y + c, z + b))) add(x + a / 2, c ? Math.round((y + c / 2) * 2) / 2 : y, z + b / 2);
-  // Out over an edge.
-  if (top) for (const [a, b] of AROUND.slice(0, 4)) {
+  // Out over an edge. The engine lets nobody do that outside an area with `under`.
+  if (top && mayGoUnder(w.under!, x, y + 0.45, z)) for (const [a, b] of AROUND.slice(0, 4)) {
     const X = x + a, Z = z + b, edge = w.groundHeight(X, Z, y + 1.9);
     if (edge > y + 0.39 && !w.blocked(X, edge, Z, R, 1.72) && !w.blocked(x, edge, z, R, 1.72)) out.push(X, edge, Z, 8);
   }
@@ -123,6 +125,8 @@ export class Swimmer {
     let k = this.escape ? 0 : at;
     if (this.escape) while (way.length > 1 && apart(me, way[0]) < 0.5) this.escape.shift();
     else while (k < way.length && apart(me, way[k]) < 0.5) k++;
+    // At the surface, and no plan: the legs try something else.
+    if (k >= way.length && !p.under) return;
     if (k >= way.length) { f.buttons = B.jump; return this.escape ? at : k; }
     if (!p.under && way[k][1] > me[1] - 0.25) return;
     let next = way[k];

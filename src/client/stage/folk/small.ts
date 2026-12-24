@@ -4,8 +4,8 @@ import { BONES, type Folk } from './data.ts';
 import type { Seen } from './troupe.ts';
 
 /**
- * The version for the XPS renderer (src/client/lean): one ordinary skinned mesh per person, about 2,300 triangles, coloured per vertex, no
- * pictures. Attributes: position, normal, uv, skinIndex, skinWeight, color (linear, occlusion multiplied in). The skeleton's matrices are
+ * The version for the XPS renderer (src/client/lean): one ordinary skinned mesh per person, about 2,300 triangles near by and 550 beyond ten
+ * metres, coloured per vertex, no pictures. Attributes: position, normal, uv, skinIndex, skinWeight, color (linear, occlusion multiplied in). The skeleton's matrices are
  * filled from the same pose as in the full game.
  */
 class Matrices extends T.Skeleton {
@@ -21,7 +21,10 @@ class Matrices extends T.Skeleton {
   }
 }
 const material = surface(new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.83 }), { porosity: 0.93, puddles: 0 }),
-  shapes = new WeakMap<Folk, T.BufferGeometry>();
+  shapes = new WeakMap<Folk, T.BufferGeometry[]>();
+/** Metres at which somebody gets the coarse shape, and how much nearer they must come to get the fine one back. */
+const COARSE = 10,
+  SLACK = 1;
 
 /** Skin colours at 64 pixels a sheet are enough here. */
 export interface Paint {
@@ -55,7 +58,9 @@ export async function paint(file: ArrayBuffer, strands: ArrayBuffer): Promise<Pa
 }
 
 function shape(folk: Folk, paint: Paint, level: number): T.BufferGeometry {
-  let g = shapes.get(folk);
+  let made = shapes.get(folk);
+  if (!made) shapes.set(folk, (made = []));
+  let g = made[level];
   if (g) return g;
   const from = folk.body[level].attributes,
     used = new Map<number, number>(),
@@ -107,7 +112,7 @@ function shape(folk: Folk, paint: Paint, level: number): T.BufferGeometry {
   g.setAttribute('color', new T.BufferAttribute(color, 3));
   g.setIndex(index);
   g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 1.7);
-  shapes.set(folk, g);
+  made[level] = g;
   return g;
 }
 
@@ -129,10 +134,12 @@ export class Small {
         mesh.removeFromParent();
         this.meshes.delete(seen);
       }
-    for (const { seen } of list) {
+    for (const { seen, far } of list) {
       let mesh = this.meshes.get(seen);
+      const coarse = this.level > 1 && far > (mesh?.userData.coarse ? COARSE - SLACK : COARSE),
+        g = shape(seen.folk, this.paint, coarse ? 3 : this.level);
       if (!mesh) {
-        mesh = new T.SkinnedMesh(shape(seen.folk, this.paint, this.level), material);
+        mesh = new T.SkinnedMesh(g, material);
         mesh.bindMode = T.DetachedBindMode;
         mesh.bind(new Matrices(), new T.Matrix4());
         mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
@@ -140,6 +147,8 @@ export class Small {
         this.meshes.set(seen, mesh);
         this.group.add(mesh);
       }
+      mesh.geometry = g;
+      mesh.userData.coarse = coarse;
       mesh.castShadow = seen.shade;
       mesh.matrixWorld.copy(seen.world);
       (mesh.skeleton as Matrices).fill(seen.body.matrix);
