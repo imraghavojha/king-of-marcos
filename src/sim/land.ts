@@ -80,6 +80,16 @@ export class Land {
     }
     return false;
   }
+  /** Can near(p, 1) ever find a square, however much of the map is finished? Some floor has to be there, inside an area. */
+  could(p: Vec3) {
+    for (let u = -1; u <= 1; u++)
+      for (let v = -1; v <= 1; v++) {
+        const x = Math.floor(p[0] + u) + 0.5,
+          z = Math.floor(p[2] + v) + 0.5;
+        if (this.open(x, z) && this.columns.match(this.columns.get(this.world, x, z), p[1], 1.5) >= 0) return true;
+      }
+    return false;
+  }
   private add(x: number, y: number, z: number, key: number, part: number) {
     const i = this.count++;
     if (i === this.x.length) {
