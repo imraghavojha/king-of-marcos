@@ -385,7 +385,7 @@ test('kite: it lifts him, a car lifts him higher, two can hold it, and once it i
   assert.equal(said(e, 'life/kite/lifts'), 1);
   same(g, (g) => stand(g, near_, 20), 'the kite');
   // The hunt of the mission has found the field by now and hits whoever stands there, so look at that one tick only.
-  let healed = 0, was = g.s.players[0].health;
+  let healed = 0, was = (g.s.players[0].health = 60);
   e = stand(g, [KITE[0] + 1, KITE[1], KITE[2]], 3, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
   assert.equal(said(e, 'life/kite/used'), 1);
   assert.ok(healed >= 20, `${healed}`);

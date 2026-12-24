@@ -1,6 +1,8 @@
 // One bad player. Knows only the snapshot and the walls, so the same head plays without a browser and in the real renderer.
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../../src/shared/types.ts';
+import { gait } from '../../../src/shared/gait.ts';
 import type { Mission } from '../../../src/sim/mission.ts';
 import type { World } from '../../../src/sim/world.ts';
 import { navigator } from '../c-path.ts';
@@ -39,6 +41,9 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
     // A new gun is the next slot. Empty hands are slot 0.
     const alone = snap.players.length < 2; m.guns ||= armed ? 1 : 0; f.weaponSlot = m.guns ? (t % 240 > 200 && !armed ? 2 : 1) : (t % 20 < 10 ? 1 : 0);
     const walk = (to: Vec3, run = true) => { f.yaw = face(at, nav(at, to, name, i)); f.moveY = 1; if (run) f.buttons |= B.sprint;
+      // Whoever runs cannot turn on the spot any more: he slows down until he is on his line again.
+      const now = Math.hypot(p.velocity[0], p.velocity[2]), off = now > 1.4 ? Math.abs(wrap(f.yaw - Math.atan2(-p.velocity[0], -p.velocity[2]))) : 0;
+      if (gait.on && off > 0.5) { f.buttons &= ~B.sprint; f.moveY = 0.5; }
       // Stuck: jump, as everybody does. Still stuck: a step to the side.
       if (flat(at, m.spot) > 0.7) { m.spot = [...at]; m.hung = 0; } else if (++m.hung > 20) { pulse(B.jump, 9); if (m.hung > 90) f.moveX = m.hung % 120 < 60 ? 1 : -1; if (m.hung > 100) f.buttons &= ~B.sprint; }
       // The plan goes closer round corners than a body fits. Step away for a second, where the real legs can go, then on.
@@ -104,7 +109,7 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
     if (goal === 'home') { const q: Vec3[] = [A.dryer.center, A.arrow.center, A.hedge.center, A.pool.center]; walk(q[Math.floor(t / 900) % q.length], false); return f; }
     const target = snap.objective?.target;
     // Whoever has nothing in his hands takes the first gun that lies about.
-    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => q.reward !== 'ammo' && q.reward !== 'heal' && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
+    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => q.reward in WEAPON_STATS && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
     if (gun) { if (flat(gun.position, at) < 1.6) pulse(B.use, 8); else walk(gun.position); return f; }
     if ((goal === 'run' || goal === 'armed') && target) { if (flat(target, at) < 1.6) pulse(B.use, 8); else walk(target); }
     return f;

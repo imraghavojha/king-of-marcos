@@ -1,3 +1,4 @@
+import { later } from '../sim/clock.ts';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -1074,10 +1075,10 @@ test('the tower on foot: from landing to landing by the crates, and nobody gets 
   g.s.counters['keeper/shows'] = g.s.time - 300;
   p.position = [...FOOT]; p.position[1] = g.world.groundHeight(FOOT[0], FOOT[2], FOOT[1] + 2);
   let most = 0;
-  for (let i = 0; i < 30 * 40 && flat(p.position, LEVER) > 2.2; i++) {
+  for (let i = 0; i < later(30 * 40) && flat(p.position, LEVER) > 2.2; i++) {
     const to = shown(g).objective!.target!, d = [to[0] - p.position[0], to[2] - p.position[2]], high = to[1] - p.position[1] > 0.4;
     p.health = 100;
-    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[1]), pitch: 0, weaponSlot: 0, buttons: high && (Math.hypot(...d) < 2 || Math.hypot(p.velocity[0], p.velocity[2]) < 0.6) && i % 20 === 0 ? Button.jump : 0 });
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[1]), pitch: 0, weaponSlot: 0, buttons: high && (Math.hypot(...d) < 2 || p.velocity[0] * d[0] + p.velocity[2] * d[1] < 1.4 * Math.hypot(...d)) && i % 20 === 0 ? Button.jump : 0 });
     g.tick();
     most = Math.max(most, p.position[1] - TOWER[1]);
   }
@@ -1171,13 +1172,13 @@ test('whoever goes in beside the walk: the arrow leads to steps, and one gets up
   for (const s of [18, 28, 44, 50, 66]) for (const side of [-2.4, 2.4]) {
     const g = from('reeds'), p = g.s.players[0];
     p.position = walk(s, side, LAKE - 1.24).at;
-    let climbed = false;
+    let climbed = false, goal: Vec3 | undefined;
     run(g, 0.4, {});
     const first = shown(g).objective!.target!;
     assert.ok(p.swimming && along(first).s > s - 4 && along(first).s < s + 32, `${s}/${side}: ${along(first).s.toFixed(0)}`);
     // Along the walk to where they begin, and then up.
-    for (let k = 0; k < 150 && !climbed; k++) {
-      const t = shown(g).objective!.target!, w = along(p.position), q = along(t), of = flat(t, walk(q.s, 1.4).at) < flat(t, walk(q.s, -1.4).at) ? 2.6 : -2.6;
+    for (let k = 0; k < later(150) && !climbed; k++) {
+      const t = (goal = p.swimming || !goal ? shown(g).objective!.target! : goal), w = along(p.position), q = along(t), of = flat(t, walk(q.s, 1.4).at) < flat(t, walk(q.s, -1.4).at) ? 2.6 : -2.6;
       const to = Math.abs(w.s - q.s) > 6 ? walk(w.s + Math.sign(q.s - w.s) * 4, of, LAKE).at : t;
       run(g, 0.2, { look: to, forward: 1 });
       climbed = !p.swimming && p.position[1] > LAKE - 0.2;

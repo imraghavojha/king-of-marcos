@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../src/shared/types.ts';
+import { gait } from '../../src/shared/gait.ts';
 import type { World } from '../../src/sim/world.ts';
 
 // A slow offline pilot can afford a finer graph than an individual soldier.
@@ -110,7 +111,7 @@ export function navigator(w: World) {
       t.tries++;
     }
     const route = routes.get(key)!;
-    while (route.length && Math.hypot(route[0][0] - p[0], route[0][2] - p[2]) < 0.125) route.shift();
+    while (route.length && Math.hypot(route[0][0] - p[0], route[0][2] - p[2]) < (gait.on ? 0.42 : 0.125)) route.shift();
     if (t.tries >= 3 && t.idle >= 10 && route.length) {
       return [p[0] + Math.sin(t.idle / 6), p[1], p[2] + Math.cos(t.idle / 6)] as Vec3;
     }
