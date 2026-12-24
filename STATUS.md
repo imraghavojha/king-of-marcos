@@ -1,9 +1,9 @@
 state: working
-step: quiet openings with and without the repair of 67607024: 4 of 14 missions played, no opening lost so far
+step: quiet openings with and without the repair of 67607024: 8 of 14 missions played, no opening lost so far
 
 ## Quiet openings, 67607024 (with) against the same with src/sim of de81cabf (without)
 <!-- quiet -->
-**So far: no opening that could be done quietly before is lost with the repair.** Missions 12, 01, 03, 04; the others are being played.
+**So far: no opening that could be done quietly before is lost with the repair.** Missions 12, 01, 03 to 08; the others are being played.
 
 | mission | through unheard, of 6, without > with | where it became loud and what he was doing |
 |---|---|---|
@@ -11,9 +11,13 @@ step: quiet openings with and without the repair of 67607024: 4 of 14 missions p
 | 01 | 0 > 0 | At 194 to 214 s in `run`: the mission itself wakes the levies when `run` begins, 70 to 107 m from him, wherever he is. The opening in the house, `home`, is unheard 6 > 6 |
 | 03 | 6 > 6 | `among` and `kitchen` unheard in every game. Loud at 533 to 609 s in `supper`, ducked at (2660, -32, -334): the mission wakes the man who finds him |
 | 04 | 6 > 6 | `Below` unheard in every game. Loud at 107 to 115 s in `The bowl`: round 1 begins. All six pairs are the same to the end |
+| 05 | 0 > 0 | `shore` unheard 6 > 6. In `coats` seeds 3, 4 and 6 are loud at 116 to 154 s at the pier (837, -34, -541), ducked: he puts the knife into the clerk's back, the clerk lives, gets up and he shoots. Seeds 1, 2 and 5 are never loud, but still stand in `coats` after 8 minutes. 8 minutes a game here, not 25 |
+| 06 | 0 > 0 | Loud at 131 to 284 s in `doors`, outside the pool, about (624, -36, 135), ducked in 4 of 6: the patrol with the falconer comes upon him from 7 to 28 m, before any shot |
+| 07 | 0 > 0 | Loud at 19 to 32 s in `rain` and `bed` at (472, -40, 150), walking: the mission sends the crossbowmen by itself. 8 minutes a game here, not 25 |
+| 08 | 0 > 0 | Loud at 5 to 6 s in `queue` at (102, -35, 267), walking: the ushers at the west door see him from 19 m |
 
 - Through unheard: to the first men whom the mission itself sends or wakes, without any man of the opening getting up because of him. In mission 12: without the bell.
-- In all four the first difference between a pair of games comes after it has become loud, never in the opening.
+- In all eight the first difference between a pair of games comes after it has become loud, never in the opening.
 - **What this player cannot show:** he never shoots before he is found out. So the openings hardly touch the repair. It works after shots, that is in the later acts.
 <!-- /quiet -->
 
