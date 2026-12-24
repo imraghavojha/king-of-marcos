@@ -40,7 +40,7 @@ function patched() {
 export const home = patched();
 const load = (file: string) => import(pathToFileURL(join(home, 'src/sim', file)).href);
 export const { Game }: typeof import('../../src/sim/index.ts') = await load('index.ts');
-export const { wound, explode, hurt }: typeof import('../../src/sim/combat.ts') = await load('combat.ts');
+export const { wound, explode, hurt, shoot }: typeof import('../../src/sim/combat.ts') = await load('combat.ts');
 export const { limitOf, hunters, hidden }: typeof import('../../src/sim/director.ts') = await load('director.ts');
 export const { choice, alike, useBands, FORMATIONS, CONTROL, crowdOf }: typeof import('../../src/sim/choice.ts') = await load('choice.ts');
 export const { habitOf, taste, keep, recall, HABITS, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');

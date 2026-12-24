@@ -7,7 +7,7 @@ import { pose } from './roles.ts';
 import { ignite } from './combat.ts';
 import { anim, counter, unit as U, type State } from './state.ts';
 import { guardOf } from './pressure.ts';
-import { habitOf, habitsTick, tell, type HabitId } from './habits.ts';
+import { habitOf, habitsTick, taste, tell, type HabitId } from './habits.ts';
 import { mind, type TacticId } from './difficulty.ts';
 import { answer, answersTick, carried, dress, enlisted, throwSmoke, type AnswerId } from './answers.ts';
 
@@ -93,6 +93,8 @@ interface Part {
   post?: boolean;
   smoke?: boolean;
   answer?: AnswerId;
+  /** The halves of a pincer carry the same number. */
+  pair?: number;
   job?: Omit<Job, 'first' | 'ids' | 'way' | 'done' | 'stage' | 'until'>;
   until: number;
 }
@@ -120,6 +122,8 @@ export interface Choice {
   jobs: Job[];
   /** Men who lie in wait: their first slot, its id, and until when. */
   posts: [first: number, id: number, until: number][];
+  /** Halves that wait for each other just out of reach: their number, until when, for whom, and who is on the ground. */
+  pairs: { pair: number; until: number; player: number; halves: [first: number, id: number][] }[];
   /** Men who throw smoke before they come. */
   smokers: [first: number, count: number, id: number, player: number][];
   /** By player id: the last tick somebody took control away from him. */
@@ -134,7 +138,7 @@ export interface Choice {
 }
 export function choice(g: Game): Choice {
   const s = g.s as State & { choice?: Choice };
-  return (s.choice ??= { past: [], due: [], jobs: [], posts: [], smokers: [], held: {}, grip: {}, bands: {}, row: 0, peace: 0 });
+  return (s.choice ??= { past: [], due: [], jobs: [], posts: [], pairs: [], smokers: [], held: {}, grip: {}, bands: {}, row: 0, peace: 0 });
 }
 
 // ---- the players' side of it
@@ -393,8 +397,12 @@ function ideas(g: Game, from: Pool, p: PlayerState): Idea[] {
     here = g.land.near(p.position, 2),
     roofed = here >= 0 && g.land.kind(here) === 'room',
     goals = targets(g, p),
+    // Not a habit, only what anybody can see from over there: does he stand? 0 to 1 after fifteen seconds.
+    stands = Math.min(1, (s.time - taste(g, p.id).since) / 450),
     weigh = (w: Words) => {
-      let v = 0;
+      // Measured with choice-bot.ts: smoke and all at once are what whoever stands still cannot deal with. To lie in
+      // wait for somebody who does not come is a waste of men, and for somebody on his way it is the best there is.
+      let v = w.tactic === 'wait' ? 0.6 - 2.4 * stands : w.tactic === 'screen' ? stands : w.tactic === 'press' ? 0.4 * stands : 0;
       for (const h of habit) {
         const t = TASTE[h.id]!;
         v += h.share * ((t[w.formation] ?? 0) + (t[w.tactic] ?? 0) + (t[w.goal] ?? 0) + (t[w.side] ?? 0));
@@ -527,8 +535,10 @@ export function compose(g: Game): boolean {
       if (second && second.side !== side && units.length > 3) {
         // Both halves arrive together: whoever has the shorter way waits.
         const late = Math.max(-240, Math.min(240, Math.round(((door.cost - second.cost) / 3.3) * 30)));
-        parts.push(part({ units: units.slice(0, half), at: s.time + Math.max(0, -late) }));
-        parts.push(part({ units: units.slice(half), at: s.time + Math.max(0, late), square: second.square, answer: undefined }));
+        parts.push(part({ units: units.slice(0, half), at: s.time + Math.max(0, -late), pair: s.time }));
+        parts.push(part({ units: units.slice(half), at: s.time + Math.max(0, late), square: second.square, answer: undefined, pair: s.time }));
+        c.pairs.push({ pair: s.time, until: s.time + 240 + Math.abs(late) + mind(g).patience * 15, player: target.player.id, halves: [] });
+        if (c.pairs.length > 4) c.pairs.shift();
       } else {
         now = { ...now, tactic: 'press' };
         if (c.past.some((o) => alike(now, o))) continue;
@@ -587,6 +597,7 @@ function put(g: Game, part: Part) {
   const q = s.acts.squads[s.acts.squads.length - 1];
   if (part.answer) enlisted(g, part.answer, q.first, q.count);
   if (part.words.tactic === 'band') bands?.enrol(g, part.words.formation as never, q.first, q.count);
+  c.pairs.find((o) => o.pair === part.pair)?.halves.push([q.first, v.id[q.first]]);
   if (part.job) begin(g, q, part.job);
   else if (part.post) {
     // On his way, not on his heels: they stand there until he comes, or until they have had enough.
@@ -735,6 +746,22 @@ function work(g: Game) {
     if (job.goal === 'truck') g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/fuse', at: [...job.to] });
   }
 }
+/** Two halves that attack one after the other are two small groups. Whoever is there first stands and waits, where he can be seen. */
+function together(g: Game) {
+  const s = g.s,
+    c = choice(g),
+    v = s.army.view;
+  for (let n = c.pairs.length - 1; n >= 0; n--) {
+    const { pair, until, player, halves } = c.pairs[n],
+      p = s.players[g.playerIndex(player)],
+      squads = halves.map(([first, id]) => s.acts.squads.find((q) => q.first === first && mine(g, first, id))),
+      far = squads.map((q) => (q && p ? Math.hypot(v.x[q.first] - p.position[0], v.z[q.first] - p.position[2]) : 0)),
+      coming = c.due.some((o) => o.pair === pair) || far.some((d) => d > 41);
+    // Shots, or a player who walks up to them, and the plan is off.
+    if (!p || p.health <= 0 || s.time > until || squads.some((q) => !q || q.awake) || !coming) c.pairs.splice(n, 1);
+    else squads.forEach((q, k) => far[k] < 36 && (q!.pause = Math.max(q!.pause, s.time + 6)));
+  }
+}
 function patience(g: Game) {
   const s = g.s,
     c = choice(g),
@@ -775,4 +802,5 @@ export function mindTick(g: Game) {
   if (g.s.time >= g.s.acts.calmUntil && c.due.length) arrive(g);
   if (c.jobs.length) work(g);
   if (c.posts.length || c.smokers.length) patience(g);
+  if (c.pairs.length && g.s.time % 4 === 0) together(g);
 }

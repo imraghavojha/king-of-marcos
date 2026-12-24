@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
 import { UNITS } from '../../src/shared/constants.ts';
-import { ANSWERS, active, army, choice, defend, explode, inside, leads, run, strength, town, wound, type Game } from './choice-world.ts';
+import { ANSWERS, active, army, choice, defend, explode, inside, leads, run, shoot, strength, town, wound, type Game } from './choice-world.ts';
 
 const HABIT = { roof: 0, blast: 1, far: 2, still: 3, past: 4, officer: 5, truck: 6 } as const;
 const had = (id: keyof typeof HABIT) => Object.keys(HABIT).map((k) => (k === id ? 95 : 0));
@@ -213,6 +213,45 @@ test('from far away: planks on wheels, one for the whole group, and only once th
   const early = town({ seed: 1, habits: [had('far')], mission: { day: 0 } });
   play(early, 90, () => false);
   assert.ok(!active(early, 'mantlet'));
+});
+test('from far away: whoever walks behind the planks is safe from the front, and not from the side', () => {
+  let front = 0,
+    flank = 0,
+    games = 0;
+  for (let seed = 1; seed <= 12 && games < 5; seed++) {
+    const g = town({ seed, habits: [had('far')] }),
+      v = g.s.army.view,
+      p = g.s.players[0].position;
+    let slots: number[] = [];
+    play(g, 100, () => {
+      const b = army(g).bearers.find((o) => o.id === 'mantlet');
+      if (!b) return false;
+      const wall = b.slots.find((i) => v.engine[i] === 5)!,
+        d = Math.hypot(v.x[wall] - p[0], v.z[wall] - p[2]);
+      if (d > 34 || d < 20 || g.world.covered(p[0], 1.6, p[2], v.x[wall], 1.4, v.z[wall])) return false;
+      slots = [wall, ...men(g, b.slots.filter((i) => i !== wall))];
+      return true;
+    });
+    if (slots.length < 2) continue;
+    games++;
+    const [wall, man] = slots,
+      hit = (from: Vec3) => {
+        const was = g.s.army.hp[man],
+          to: Vec3 = [v.x[man] - from[0], v.y[man] + 1.1 - from[1], v.z[man] - from[2]],
+          l = Math.hypot(...to);
+        inside(g, () => shoot(g, 'carbine', from, [to[0] / l, to[1] / l, to[2] / l]));
+        g.tick();
+        return g.s.army.hp[man] < was;
+      },
+      ahead = [v.x[wall] - v.x[man], v.z[wall] - v.z[man]],
+      l = Math.hypot(ahead[0], ahead[1]);
+    // From where the planks point, and from beside them: a friend or a wall may stand on one of the two sides.
+    if (hit([v.x[man] + (ahead[0] / l) * 15, 1.6, v.z[man] + (ahead[1] / l) * 15])) front++;
+    const beside = (side: number): Vec3 => [v.x[man] - (ahead[1] / l) * side, 1.6, v.z[man] + (ahead[0] / l) * side];
+    if (hit(beside(2.5)) || hit(beside(-2.5))) flank++;
+  }
+  assert.ok(games >= 3, games + ' games');
+  assert.ok(front === 0 && flank === games, JSON.stringify({ games, front, flank }));
 });
 test('no answer and no level makes anybody harder to kill', () => {
   const most: Record<string, number> = {};

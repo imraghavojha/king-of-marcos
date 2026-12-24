@@ -153,7 +153,7 @@ export function match(difficulty: Difficulty, head: Head, seed: number, seconds 
 export function series(difficulty: Difficulty, head: Head, seeds: number, seconds = 150, more?: Parameters<typeof town>[0]) {
   const all = Array.from({ length: seeds }, (_, i) => match(difficulty, head, i + 1, seconds, more)),
     mean = (k: keyof Result) => +(all.reduce((s, r) => s + r[k], 0) / seeds).toFixed(1);
-  return { difficulty, head, alive: Math.round((all.filter((r) => r.lived >= seconds).length / seeds) * 100), lived: mean('lived'), pace: mean('pace'), damage: mean('damage') };
+  return { difficulty, head, alive: Math.round((all.filter((r) => r.lived >= seconds).length / seeds) * 100), lived: mean('lived'), pace: mean('pace'), perMinute: +((all.reduce((s, r) => s + r.damage, 0) / all.reduce((s, r) => s + r.lived, 0)) * 60).toFixed(1) };
 }
 if (process.argv[1]?.endsWith('choice-bot.ts')) {
   const [seeds = 16, seconds = 150] = process.argv.slice(2).map(Number);

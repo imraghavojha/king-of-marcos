@@ -1,0 +1,34 @@
+// What easy, regular and hard mean: how well the enemy thinks. Proved with two people who have the same hands and the
+// same sight (choice-bot.ts): one uses his head, the other stands in the street and shoots at whoever is closest.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { series } from './choice-bot.ts';
+import { FLOOR, MINDS } from './choice-world.ts';
+
+const LEVELS = ['easy', 'regular', 'hard'] as const,
+  row = (head: 'careful' | 'careless', seeds: number) => LEVELS.map((d) => series(d, head, seeds, 150));
+
+// With 200 games each: 79, 57 and 49 seconds (each ± 2) for the careless one, and 93 to 95 of 100 careful ones get through.
+const careful = row('careful', 12),
+  careless = row('careless', 90),
+  table = JSON.stringify({ careful, careless }, null, 1);
+test('whoever does the right thing gets through on every level', () => {
+  for (const r of careful) assert.ok(r.alive >= 78, table);
+});
+test('whoever stands in the street falls sooner the better they think', () => {
+  const [easy, regular, hard] = careless.map((r) => r.lived);
+  assert.ok(easy > regular * 1.15 && regular > hard * 1.03, table);
+  assert.ok(careless[2].alive <= 15, table);
+});
+test('hard is not only slower to beat: as many fall in a minute as on easy', () => {
+  assert.ok(careful[2].pace > careful[0].pace * 0.8, table);
+});
+test('blood in a minute: on hard at least four times as much for whoever does not think', () => {
+  assert.ok(careful[2].perMinute < careless[2].perMinute / 4, table);
+});
+test('no blow comes sooner than one can see it, on any level', () => {
+  assert.ok(FLOOR >= 11, 'ticks: ' + FLOOR);
+  for (const d of LEVELS) assert.ok(MINDS[d].call >= 75 && MINDS[d].windup >= 0.85);
+  // Nothing in the table is about health or damage.
+  for (const key of Object.keys(MINDS.hard)) assert.ok(!/health|hp|damage|armou?r/i.test(key), key);
+});
