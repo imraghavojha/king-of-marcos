@@ -1,0 +1,411 @@
+{
+ "lights": [
+  {
+   "position": [
+    17.25,
+    -14.29,
+    -338.13
+   ],
+   "color": "#ffe9c8",
+   "candela": 1200,
+   "radius": 13,
+   "circuit": "yard"
+  },
+  {
+   "position": [
+    7.19,
+    -14.29,
+    -348.53
+   ],
+   "color": "#ffe9c8",
+   "candela": 1200,
+   "radius": 13,
+   "circuit": "yard"
+  },
+  {
+   "position": [
+    47.16,
+    -13.19,
+    -341.04
+   ],
+   "color": "#f4efe0",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "yard"
+  },
+  {
+   "position": [
+    34.88,
+    -19.84,
+    -274.91
+   ],
+   "color": "#ffe2bd",
+   "candela": 600,
+   "radius": 7,
+   "circuit": "gate"
+  },
+  {
+   "position": [
+    40.88,
+    -17.69,
+    -312.15
+   ],
+   "color": "#f3f0df",
+   "candela": 520,
+   "radius": 8,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    49.07,
+    -17.69,
+    -320.07
+   ],
+   "color": "#f3f0df",
+   "candela": 520,
+   "radius": 8,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    56.69,
+    -17.69,
+    -327.44
+   ],
+   "color": "#f3f0df",
+   "candela": 520,
+   "radius": 8,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    49.22,
+    -15.89,
+    -303.81
+   ],
+   "color": "#ffe9c8",
+   "candela": 1400,
+   "radius": 12,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    54.83,
+    -15.89,
+    -309.23
+   ],
+   "color": "#ffe9c8",
+   "candela": 1400,
+   "radius": 12,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    60.44,
+    -15.89,
+    -314.65
+   ],
+   "color": "#ffe9c8",
+   "candela": 1400,
+   "radius": 12,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    65.9,
+    -15.89,
+    -319.93
+   ],
+   "color": "#ffe9c8",
+   "candela": 1400,
+   "radius": 12,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    45.17,
+    -15.89,
+    -315.47
+   ],
+   "color": "#ffe9c8",
+   "candela": 700,
+   "radius": 12,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    54.52,
+    -15.89,
+    -324.51
+   ],
+   "color": "#ffe9c8",
+   "candela": 700,
+   "radius": 12,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    65.94,
+    -17.34,
+    -331.11
+   ],
+   "color": "#f3f0df",
+   "candela": 620,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    63.44,
+    -17.34,
+    -333.7
+   ],
+   "color": "#f3f0df",
+   "candela": 520,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    71.55,
+    -17.34,
+    -336.53
+   ],
+   "color": "#f3f0df",
+   "candela": 620,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    69.05,
+    -17.34,
+    -339.12
+   ],
+   "color": "#f3f0df",
+   "candela": 520,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    78.02,
+    -17.34,
+    -342.79
+   ],
+   "color": "#f3f0df",
+   "candela": 620,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    75.52,
+    -17.34,
+    -345.37
+   ],
+   "color": "#f3f0df",
+   "candela": 520,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    68.79,
+    -17.54,
+    -327.88
+   ],
+   "color": "#f3f0df",
+   "candela": 460,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    74.4,
+    -17.54,
+    -333.3
+   ],
+   "color": "#f3f0df",
+   "candela": 460,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    80.58,
+    -17.54,
+    -339.28
+   ],
+   "color": "#f3f0df",
+   "candela": 460,
+   "radius": 8,
+   "circuit": "arm"
+  },
+  {
+   "position": [
+    90.63,
+    -15.54,
+    -352.34
+   ],
+   "color": "#ffe9c8",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    97.38,
+    -15.54,
+    -358.87
+   ],
+   "color": "#ffe9c8",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    96.88,
+    -15.54,
+    -345.87
+   ],
+   "color": "#ffe9c8",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    110.59,
+    -15.54,
+    -345.21
+   ],
+   "color": "#ffe9c8",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    109.74,
+    -15.54,
+    -332.57
+   ],
+   "color": "#ffe9c8",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    116.5,
+    -15.54,
+    -339.1
+   ],
+   "color": "#ffe9c8",
+   "candela": 1500,
+   "radius": 12,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    83.21,
+    -16.94,
+    -348.64
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    92.6,
+    -16.94,
+    -338.94
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    102.8,
+    -16.94,
+    -327.24
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    102.57,
+    -16.94,
+    -364.58
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    111.61,
+    -16.94,
+    -355.24
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    122.73,
+    -16.94,
+    -343.74
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    132.42,
+    -16.94,
+    -330.85
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    110.75,
+    -17.71,
+    -321.02
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  },
+  {
+   "position": [
+    118.92,
+    -17.71,
+    -326.97
+   ],
+   "color": "#f3f0df",
+   "candela": 640,
+   "radius": 9,
+   "circuit": "stores"
+  }
+ ]
+}
