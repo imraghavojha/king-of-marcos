@@ -29,7 +29,7 @@ export class Car {
   readonly body = new THREE.Matrix4(); readonly spin = new THREE.Quaternion();
   readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3(); readonly forward = new THREE.Vector3(0, 0, -1);
   speed = 0; health = 1; throttle = 0; braking = false; steer = 0; occupied = false; wrecked = false; engine = false; grounded = true;
-  /** A car with tyres (shared/car.ts): it says itself how it leans and what each wheel does. `rub`: how fast each tyre is dragged over the road, m/s. */ tyres = false; /** Radians it lies on its side, never below 0. */ leaning = 0; readonly rub = [0, 0, 0, 0]; lockNow = 0; private readonly tread = [0, 0, 0, 0];
+  /** A car with tyres (shared/car.ts): it says itself how it leans and what each wheel does. `rub`: how fast each tyre is dragged over the road, m/s. */ tyres = false; /** Radians it lies on its side, never below 0. */ leaning = 0; readonly rub = [0, 0, 0, 0]; private readonly loose = [0, 0]; private pull = 0; private clock = 0; lockNow = 0; private readonly tread = [0, 0, 0, 0];
   /** 1 when the boat's canopy is cut away for its driver. */ cutaway = 0;
   mud = 0; dust: number; blood = 0; burnt = 0;
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
@@ -88,7 +88,7 @@ export class Car {
     }
     const k = o + (this.nextDent++ % LIVE.dents) * 4; d[k] = at.x; d[k + 1] = at.y; d[k + 2] = at.z; d[k + 3] = Math.min(radius, 0.8);
   }
-  puncture(i: number): void { this.flat[i] = 1; }
+  puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
   toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
   partMatrix(p: number): THREE.Matrix4 { return this.parts[p]; }
 
@@ -162,6 +162,8 @@ export class Car {
     // Around its weight, which stands h above the road.
     const middle = w.set(0, h, -ahead).applyQuaternion(this.spin).add(v.set(this.position.x, base, this.position.z));
     this.body.compose(middle.sub(v.set(0, h, -ahead).applyQuaternion(q)), q, ONE);
+    this.loose[0] = mix(was.looseL, is.looseL) / 63; this.loose[1] = mix(was.looseR, is.looseR) / 63; this.clock = around.time;
+    this.pull = clamp(mix(was.yawRate, is.yawRate) * this.speed / 9.81, -1, 1);
     this.lockNow = wheelsOf(to, is, this.rub);
     this.throttle = is.gas; this.braking = this.occupied && (is.brake > 0.15 || Math.abs(this.speed) < 0.4);
     let up = 0;
@@ -247,10 +249,11 @@ export class Car {
     out.multiply(m.makeRotationX(this.turned[k])).multiply(m.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]));
   }
 
-  /** World matrix of a named seat's hip, looking forward. */
+  /** World matrix of a named seat's hip, looking forward. Whoever stands loose on the bed (sim/bed.ts) sways where the bend pulls him. */
   seat(i: number, target: THREE.Matrix4): boolean {
     const s = this.spec.seats[i]; if (!s) return false;
-    target.copy(this.body).multiply(m.makeTranslation(...s.hip)); return true;
+    const loose = this.kind === 'pickup' && i > 1 ? this.loose[i - 2] : 0;
+    target.copy(this.body).multiply(m.makeTranslation(s.hip[0] + loose * (this.pull * 0.2 + Math.sin(this.clock * 6.5 + i * 2) * 0.07), s.hip[1] - loose * 0.05, s.hip[2] + loose * Math.sin(this.clock * 4.7 + i) * 0.05)); return true;
   }
   point(name: string, target: THREE.Vector3): boolean {
     const p = this.spec.points[name]; if (!p) return false;

@@ -13,6 +13,7 @@ import { hasTyres, heft } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
+import { punctures, riders } from './bed.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
 /** What a man or a beast weighs with everything he wears, kg. Everybody else 85. */
@@ -159,6 +160,7 @@ export function drive(g: Game) {
     a = s.army,
     b = a.view,
     W = g.world;
+  punctures(g);
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
     if (W.course) {
@@ -176,7 +178,8 @@ export function drive(g: Game) {
       // As on foot: none while the driver's line is stuck, and all of them when it comes free.
       alone = self ?? (driver < 0 ? (hands.get(v)?.frame ?? patrol(g, v)) : s.kit[driver].frame),
       steps = (!self && driver >= 0 && s.kit[driver].moves) || Array.from({ length: driver < 0 ? (v.owes ?? 1) : 1 }, () => alone),
-      before = v.speed;
+      before = v.speed,
+      was: Vec3 = [...v.velocity];
     delete v.owes;
     if (v.chassis) burden(g, v, v.chassis);
     steps.forEach((step) => {
@@ -276,6 +279,7 @@ export function drive(g: Game) {
     }
     if (v.runaway || s.tanks.length) rolled(g, v, before);
     v.driveSpeed = v.speed;
+    riders(g, v, was, steps.length);
     for (let j = v.occupants.length - 1; j >= 0; j--) {
       const rider = s.players[g.playerIndex(v.occupants[j])];
       if (!rider) continue;

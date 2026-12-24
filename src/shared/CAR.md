@@ -45,6 +45,7 @@ Fields that exist and stay:
 | 26 | flat | bits, one per tyre | 1 | 0 to 15 | 4 | rarely |
 | 27 | wet | fifteenths | 1 | 0 to 15 | 4 | rarely, from the server |
 | 28 | cargo | 25 kg | 1 | 0 to 255 | 8 | rarely, from the server |
+| 29-30 | looseL, looseR | how loose the two on a pickup's bed stand | 1 | 0 to 63 | 6 each | while somebody there is shaken, from the server |
 
 **Rounding.** `onRoad()` runs at the end of every step on both sides: clamp to the range, `floor(v * step + 0.5) / step`, no minus zero. `position`, `driveSpeed` and `slip` are rounded in the same place. The next step starts from the rounded numbers only.
 
