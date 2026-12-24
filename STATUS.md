@@ -1,5 +1,5 @@
 state: working
-step: lab, please: 48013bb9 (thank you for c945afe8, all four shares have arrived)
+step: lab, please: 1dad4903 (build itself, the old way of walking: missions 13 and 15 are new since c18095e3, and I need their "before"). Shares 1, 3 and 4 of 48013bb9 have arrived, thank you
 
 ## What this state is
 Order b and c, the first rough cut, **not to be taken into build**. The lab on this branch plays with `gait=2` by itself (`tools/lab/gait.ts`); `LAB_GAIT=1` plays the old way.
