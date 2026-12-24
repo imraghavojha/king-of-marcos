@@ -1,0 +1,46 @@
+GAME {"mission":"15-open-gym","ping":80,"seed":1,"minutes":3.6,"acts":"stable stampede ride field officers ridge last over","complete":4,"pulls5cm":146.8,"pulls30cm":9.04,"jumps":5,"kbs":20.7,"kbsTop":39.4,"missing":0,"late":0,"twice":0,"waited":8.8,"dropped":0,"statuses":"","wall":85,"stopped":""}
+  PULL put somewhere              1609  >5cm  1528  >30cm 1088  middle 0.32  worst 392.45
+  PULL at the wheel                192  >5cm   162  >30cm   99  middle 0.40  worst 2.92
+  PULL on foot                      18  >5cm    15  >30cm    7  middle 0.20  worst 0.85
+  PULL beside a vehicle              9  >5cm     9  >30cm    0  middle 0.09  worst 0.13
+  PULL getting in or out             4  >5cm     4  >30cm    4  middle 0.92  worst 1.14
+  PULL in a crowd                    3  >5cm     3  >30cm    0  middle 0.18  worst 0.22
+  JERKS a minute: on foot 0.6, riding 140.9 in 3.2 minutes, worst 6.89 m
+  PICTURE a friend is more than 0.5 m away from his place: 172 in 1715 looks
+  PICTURE a soldier near by is in the wrong place: 158 in 1715 looks
+  PICTURE a vehicle is more than 1 m away from its place: 93 in 1715 looks
+  PICTURE told differ: 7 in 1715 looks
+  PICTURE a soldier near by is missing: 5 in 1715 looks
+  PICTURE a soldier who is not there: 5 in 1715 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1715 looks
+  PICTURE a vehicle is missing: 4 in 1715 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 2 in 1715 looks
+  PICTURE another act: 2 in 1715 looks
+  PICTURE props differ: 1 in 1715 looks
+  PICTURE course differ: 1 in 1715 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 49.9s friend 0 0.62 m at the wheel 0 0 0 | undefined
+  AT 51.6s friend 0 1.63 m at the wheel 0 0 0 | undefined
+  AT 51.8s friend 0 1.63 m at the wheel 0 0 0 | undefined
+  AT 52.5s friend 0 1.63 m at the wheel 0 0 0 | undefined
+  AT 53.7s friend 0 1.30 m at the wheel 0 0 0 | undefined
+  AT 62.1s friend 0 1.63 m at the wheel 0 0 0 | undefined
+  AT 62.2s friend 0 1.86 m at the wheel 0 0 0 | undefined
+  AT 63s friend 0 0.99 m at the wheel 0 0 0 | undefined
+  AT 63s friend 0 2.40 m at the wheel 0 0 0 | undefined
+  AT 63.9s friend 0 1.91 m at the wheel 0 0 0 | undefined
+  AT 64.7s friend 0 2.17 m at the wheel 0 0 0 | undefined
+  AT 65.4s friend 0 1.91 m at the wheel 0 0 0 | undefined
+  AT 66s friend 0 1.99 m at the wheel 0 0 0 | undefined
+  AT 66.7s friend 0 2.10 m at the wheel 0 0 0 | undefined
+  AT 67.5s friend 0 1.94 m at the wheel 0 0 0 | undefined
+  AT 68.2s friend 0 1.61 m at the wheel 0 0 0 | undefined
+  AT 68.7s friend 0 2.73 m at the wheel 0 0 0 | undefined
+  AT 69.5s friend 0 2.27 m at the wheel 0 0 0 | undefined
+  AT 69.9s friend 0 0.93 m at the wheel 0 0 0 | undefined
+  AT 70.4s friend 0 1.17 m at the wheel 0 0 0 | undefined
+  AT 71s friend 0 2.03 m at the wheel 0 0 0 | undefined
+  AT 71.6s friend 0 1.82 m at the wheel 0 0 0 | undefined
+  AT 72.2s friend 0 1.82 m at the wheel 0 0 0 | undefined
+  AT 72.8s friend 0 1.98 m at the wheel 0 0 0 | undefined
+  AT 73.3s friend 0 0.99 m at the wheel 0 0 0 | undefined

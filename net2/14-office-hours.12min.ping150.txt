@@ -1,0 +1,45 @@
+GAME {"mission":"14-office-hours","ping":150,"seed":1,"minutes":12.1,"acts":"site forge store gun learned","complete":0,"pulls5cm":11.7,"pulls30cm":2.5,"jumps":13,"kbs":12.8,"kbsTop":29.2,"missing":0,"late":0,"twice":0,"waited":13.1,"dropped":0,"statuses":"","wall":270,"stopped":""}
+  PULL on foot                     327  >5cm   234  >30cm   37  middle 0.07  worst 84.36
+  PULL on a moving piece           131  >5cm    32  >30cm    4  middle 0.03  worst 2.29
+  PULL in a crowd                   46  >5cm    40  >30cm   14  middle 0.21  worst 0.67
+  PULL put somewhere                45  >5cm    34  >30cm   26  middle 1.82  worst 135.91
+  PULL downed                       33  >5cm    21  >30cm   12  middle 0.14  worst 6.05
+  PULL dragged                      28  >5cm    25  >30cm   18  middle 0.42  worst 1.12
+  PULL dragging                     17  >5cm    15  >30cm    4  middle 0.10  worst 0.54
+  PULL dead                         15  >5cm    15  >30cm   15  middle 87.90  worst 138.82
+  JERKS a minute: on foot 4.1, riding 0 in 0 minutes, worst 19.08 m
+  PICTURE a soldier near by is missing: 837 in 5798 looks
+  PICTURE a soldier near by is in the wrong place: 680 in 5798 looks
+  PICTURE a friend is more than 0.5 m away from his place: 323 in 5798 looks
+  PICTURE walls that stand here and not there, or the other way round: 23 in 5798 looks
+  PICTURE a friend is down, or not: 16 in 5798 looks
+  PICTURE told differ: 11 in 5798 looks
+  PICTURE props differ: 5 in 5798 looks
+  PICTURE course differ: 4 in 5798 looks
+  PICTURE another act: 1 in 5798 looks
+  PICTURE panels apart: 3 3 3 3
+  AT 11s friend 0 1.08 m on foot -784.2 -1.4 291.9 | velocity [0,0,0] -> [-3.52,0,-2.74]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":8} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 12.7s friend 0 0.50 m on foot -784.6 -1.4 290.3 | velocity [0,0,0] -> [0.34,0,-1.71]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":6} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 57.6s friend 0 1.57 m on a moving piece -771.2 22 301.3 | velocity [-0.65,0,-1.11] -> [-0.99,0,0]
+  AT 57.9s friend 0 2.29 m on a moving piece -770.6 22 302.5 | position [-770.85,21.97,302.11] -> [-771.77,22.04,300]; velocity [-1.29,0,0] -> [-0.82,0,0]
+  AT 64.3s friend 0 3.80 m downed -707.6 17.3 332.5 | position [-707,19.28,332.51] -> [-708.31,18.79,332.68]; velocity [0,0,0] -> [4.51,-4.2,-0.92]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 75s friend 0 7.98 m on foot -664 -1.2 306.5 | position [-661.45,-0.4,302.76] -> [-663.96,0.23,306.47]; velocity [0,0,0] -> [0,-3.6,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"
+  AT 79.2s friend 0 6.05 m downed -651.3 -5.8 257 | position [-651.29,-3.82,254] -> [-651.12,-4.28,256.88]; velocity [0,0,0] -> [-0.7,-4.2,0.39]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "downed"; health 10 -> 0
+  AT 136.3s friend 0 0.35 m on foot -656.3 -5.1 235.4 | the same
+  AT 156.4s friend 0 0.49 m on foot -639.6 -5.2 235 | the same
+  AT 156.5s friend 0 0.36 m on foot -639.5 -5.2 234.9 | the same
+  AT 260.7s friend 0 0.55 m in a crowd -727.8 0.9 258.4 | crush 1 -> 43690
+  AT 265.2s friend 0 0.36 m in a crowd -725.5 1 256.6 | velocity [1.79,0,-2.05] -> [2.42,0,-2.9]; crush 64 -> 256
+  AT 441.5s friend 0 0.79 m dragged -709.9 2.9 224 | velocity [0,0,0] -> [-1.26,0,-2.94]
+  AT 441.6s friend 0 0.61 m dragged -709.7 2.7 224.5 | the same
+  AT 442.7s friend 0 0.42 m dragged -709.9 2.7 224.8 | velocity [0,0,0] -> [-0.66,0,1.19]
+  AT 443.2s friend 0 0.34 m dragged -710.1 2.4 225.9 | velocity [-0.45,0,1.44] -> [-0.52,0,3.16]
+  AT 443.4s friend 0 0.51 m dragged -710.1 2.4 225.9 | position [-710.04,2.52,225.59] -> [-710.05,2.45,225.9]; velocity [-0.32,0,1.52] -> [0,0,0]
+  AT 443.7s friend 0 1.12 m dragged -709.9 2.1 227 | position [-710.1,2.32,226.39] -> [-710.04,2.42,226]; velocity [-0.25,0,2.46] -> [0.35,0,3.18]
+  AT 443.9s friend 0 0.88 m dragged -710 2.2 226.7 | position [-710.05,2.44,225.9] -> [-710,2.3,226.37]; velocity [0,0,0] -> [0.16,0,1.41]
+  AT 444.7s friend 0 0.49 m dragged -709.8 1.7 228.5 | velocity [0.16,0,1.59] -> [0.32,0,3.18]
+  AT 444.9s friend 0 0.76 m dragged -709.8 1.7 228.4 | position [-709.84,1.8,227.95] -> [-709.79,1.72,228.37]; velocity [0.16,0,1.59] -> [0,0,0]
+  AT 445.2s friend 0 0.38 m dragged -709.8 1.6 228.7 | velocity [0,0,0] -> [0.16,0,1.59]
+  AT 445.3s friend 0 0.33 m dragged -709.8 1.7 228.7 | the same
+  AT 449.2s friend 0 21.35 m on foot -714.3 0.9 249.5 | inputs were lost or folded
+  AT 495.5s friend 0 0.50 m on foot -703.7 9.8 136.9 | the same

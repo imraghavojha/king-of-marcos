@@ -1,5 +1,84 @@
 state: ready
-step: network matrix for missions 13 to 16, all 28 jobs ran. What was measured and built before stands below
+step: network matrix for missions 13 to 16 again, on 8529f1c2. All 28 results are there, two jobs needed a second go. The first matrix and everything before it stand below
+
+## Network matrix again: 0d072bad → 8529f1c2
+
+Fresh checkout of 8529f1c2, same commands, same seed, outputs in `net2/` under the same names as in `net/`. `tests/net/evening.ts` and `friends.ts` have not changed in between, so the numbers can be compared.
+
+**Jobs that stopped on an error: two.** `13-bus-loop.12min.ping20` (after 147 s) and `13-bus-loop.12min.ping80` (after 128 s) were killed by the kernel, exit code 137, without a line of output. The machine was out of memory: such a job grows to 3.5 to 3.7 GB, four of them do not fit into 16. I ran both again, one at a time, and they ended well. The outputs in `net2/` are from that second go. The other 26 ran at the first go, nothing stands under `stopped`, no connection was lost, and nothing took longer than 4 min 31 s.
+
+**One case of `life.ts` fails that was good before**: `15-open-gym back`, "the weapon is not the same". Three times out of three. See below.
+
+Old → new, one number where nothing changed. **=** means that the whole output is the same to the last digit, but for the time it took.
+
+### 1. All acts, 30 seconds in each
+
+| Mission | Ping | Minutes | >5 cm/min | >30 cm/min | Jumps | KB/s | Top 5 s | Not heard | Late |
+|---|---|---|---|---|---|---|---|---|---|
+| 13-bus-loop = | 20 | 2.6 | 6.9 | 0.11 | 0 | 12.9 | 28.4 | 3 | 1 |
+| 13-bus-loop = | 80 | 2.6 | 13.1 | 1.07 | 4 | 13.1 | 22.1 | 0 | 0 |
+| 13-bus-loop = | 150 | 2.6 | 12.0 | 0.78 | 2 | 13.4 | 28.9 | 0 | 0 |
+| 14-office-hours | 20 | 3.1 | 5.5 → 4.5 | 0.46 → 0.00 | 0 | 17.6 → 15.2 | 40.1 → 31.6 | 2 | 0 |
+| 14-office-hours | 80 | 3.1 | 7.8 → 10.3 | 0.79 → 0.71 | 0 | 14.3 → 15.3 | 35.3 → 29.1 | 0 | 0 |
+| 14-office-hours | 150 | 3.1 | 7.4 → 10.2 | 1.64 → 2.03 | 2 → 0 | 18.5 → 16.6 | 37.3 → 38.4 | 0 | 0 |
+| 15-open-gym | 20 | 3.1 → 3.6 | 4.3 → 3.3 | 0.09 → 0.24 | 0 | 21.6 → 23.5 | 39.3 → 39.7 | 2 | 0 |
+| 15-open-gym | 80 | 3.1 → 3.6 | 4.4 → 146.8 | 0.59 → 9.04 | 0 → 5 | 20.7 | 40.2 → 39.4 | 0 | 0 |
+| 15-open-gym | 150 | 3.1 → 3.6 | 4.3 → 14.4 | 0.44 → 1.78 | 0 → 3 | 21.2 → 23.4 | 38.4 → 41.3 | 0 | 0 |
+| 16-first-day = | 20 | 2.6 | 4.3 | 0.22 | 0 | 21.4 | 39.2 | 4 | 0 |
+| 16-first-day = | 80 | 2.6 | 5.0 | 0.00 | 0 | 23.4 | 39.4 | 0 | 0 |
+| 16-first-day = | 150 | 2.6 | 6.8 | 0.52 | 0 | 22.7 | 40.4 | 0 | 0 |
+
+### 2. Twelve minutes
+
+| Mission | Ping | Minutes | >5 cm/min | >30 cm/min | Jumps | KB/s | Top 5 s | Not heard | Late |
+|---|---|---|---|---|---|---|---|---|---|
+| 13-bus-loop = | 20 | 7.7 | 28.0 | 1.87 | 0 | 10.8 | 24.8 | 3 | 3 |
+| 13-bus-loop = | 80 | 10.1 | 10.8 | 2.14 | 5 | 11.2 | 29.7 | 0 | 0 |
+| 13-bus-loop = | 150 | 10.1 | 14.4 | 3.69 | 4 | 11.9 | 30.7 | 0 | 0 |
+| 14-office-hours | 20 | 12.1 | 4.1 → 6.3 | 0.26 → 2.00 | 2 | 13.5 → 12.0 | 26.2 → 32.6 | 2 | 0 |
+| 14-office-hours | 80 | 10.8 → 12.1 | 10.0 → 7.1 | 0.74 → 0.91 | 10 → 9 | 15.3 → 13.4 | 35.3 → 35.0 | 0 | 0 |
+| 14-office-hours | 150 | 12.1 | 20.4 → 11.7 | 5.51 → 2.50 | 9 → 13 | 12.4 → 12.8 | 41.4 → 29.2 | 0 | 0 |
+| 15-open-gym | 20 | 3.4 → 11.1 | 3.5 → 86.7 | 0.33 → 1.88 | 0 → 4 | 22.3 → 19.6 | 39.2 → 38.2 | 2 | 0 |
+| 15-open-gym | 80 | 3.6 → 4.2 | 5.5 → 197.7 | 0.51 → 4.47 | 0 | 23.1 → 21.8 | 40.3 → 39.2 | 0 | 0 |
+| 15-open-gym | 150 | 3.2 → 3.1 | 12.8 → 286.0 | 2.32 → 6.99 | 0 → 2 | 21.8 → 19.8 | 40.3 → 39.8 | 0 | 0 |
+| 16-first-day | 20 | 9.2 → 8.5 | 2.6 → 4.6 | 0.34 → 0.73 | 4 | 27.9 → 27.6 | 39.5 | 4 | 1 |
+| 16-first-day | 80 | 9.7 → 10.2 | 4.9 → 2.7 | 0.63 → 0.27 | 4 | 27.0 → 25.5 | 40.2 → 39.7 | 0 | 0 |
+| 16-first-day | 150 | 8.9 → 11.0 | 6.6 → 9.7 | 1.20 → 2.85 | 7 → 8 | 27.4 → 26.8 | 40.6 → 41.2 | 0 | 0 |
+
+### 3. The life of a room
+
+27 of 28 are good. `life.ts` has a seventh case now, `lost`: the host's line breaks and somebody else goes on. It is good in all four missions.
+
+### Better
+
+- **14-office-hours, tours**: no jump any more with 150 ms (2 → 0), and the soldiers near by that a friend does not see went from 18.1 to 0.7 % of all looks there. With 20 ms no correction over 30 cm is left.
+- **14-office-hours, 150 ms, twelve minutes**: corrections over 30 cm 5.51 → 2.50 a minute, but see "worse".
+- **16-first-day, 80 ms, twelve minutes**: 0.63 → 0.27.
+
+### Worse
+
+- **15-open-gym, clearly.** Corrections over 5 cm a minute: 3.5 → 87, 5.5 → 198 and 12.8 → 286 in the runs of twelve minutes, 4.4 → 147 in the tour with 80 ms. Those over 30 cm and the jumps went up too.
+  - Nearly all of them are "put somewhere": 2505 to 2858 in each run of twelve minutes, the middle one 0.33 m. "At the wheel" comes next, up to 3.50 m.
+  - The mission has a new act since, `ride`, with horses. In the tour with 80 ms the first big one "at the wheel" falls into it (68.7 s). I take the ride to be the cause, but have not proved it.
+  - A friend is more than 0.5 m from his place in 17.6 % of all looks with 150 ms (6.6 before), 9.2 % with 80 (3.2).
+- **15-open-gym `back`**: when the line is there again he holds the same autoShotgun, 10 and 40 rounds. Two seconds later it is a leverAction with 8 and 36. He does nothing meanwhile. I have not looked for the reason.
+- **14-office-hours, twelve minutes**: with 20 ms 0.26 → 2.00 over 30 cm. With 150 ms jumps 9 → 13, and soldiers not seen 0.1 → 14.4 %. With 80 ms the mission was complete after 10.8 minutes before, and now it is not after 12.
+- **16-first-day, 150 ms, twelve minutes**: 1.20 → 2.85 over 30 cm.
+
+### The same
+
+- **13-bus-loop, all six, and the three tours of 16-first-day** are the same to the last digit. So the runs can be repeated exactly, and what differs elsewhere comes from the commit. What was wrong in 13 is still there: a jump of 46.53 m on foot and 17.0 % soldiers not seen, with 80 ms.
+- **The longest jumps on foot are still there**, in twelve minutes with 20, 80 and 150 ms: 14 36.55, 6.11, 12.33 → 96.57, 8.04, 84.36 m. 15 0.54, 0.86, 1.31 → 130.28, 0.99, 0.40 m. 16 22.47, 22.79, 88.45 → 22.82, 111.08, 70.40 m.
+- **16-first-day still takes the crew to the same place** near -23.6 5 -7.9 shortly before the end, 20 to 28 m, and one friend 111 m. Seen with 20 ms (481 s) and 80 ms (577 s). With 150 ms the AT lines end before that.
+- "Not heard" is as before: only with 20 ms, 2 to 4 signals.
+
+### To read them by
+
+- In 14 and 16 the twelve minutes take another course as soon as one thing is different, and there is one run for each number. Small differences there are not a verdict on the repairs, neither the good nor the bad ones. 15 is far beyond that.
+- Twelve jobs reach the 25 AT lines the script prints at most, seven did before.
+- Four jobs of 12 minutes at a time are too many for 16 GB. Two or three are safe.
+
+Nothing was repaired.
 
 ## Network matrix, missions 13 to 16
 

@@ -1,0 +1,49 @@
+GAME {"mission":"13-bus-loop","ping":20,"seed":1,"minutes":7.7,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":28,"pulls30cm":1.87,"jumps":0,"kbs":10.8,"kbsTop":24.8,"missing":3,"late":3,"twice":0,"waited":5.3,"dropped":0,"statuses":"","wall":122,"stopped":""}
+  PULL beside a vehicle            660  >5cm   636  >30cm   33  middle 0.11  worst 0.73
+  PULL on foot                     179  >5cm    92  >30cm   12  middle 0.05  worst 1.29
+  PULL in a crowd                   11  >5cm     7  >30cm    0  middle 0.07  worst 0.10
+  PULL getting in or out            10  >5cm    10  >30cm   10  middle 2.53  worst 6.25
+  PULL at the wheel                 10  >5cm     2  >30cm    2  middle 0.03  worst 0.37
+  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 15.98  worst 35.30
+  PULL dragged                       5  >5cm     5  >30cm    3  middle 0.32  worst 0.32
+  PULL dragging                      3  >5cm     3  >30cm    0  middle 0.13  worst 0.22
+  PULL stunt grip                    2  >5cm     2  >30cm    1  middle 0.72  worst 0.72
+  PULL on a moving piece             2  >5cm     1  >30cm    0  middle 0.05  worst 0.05
+  PULL stunt hang                    1  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL stunt held                    1  >5cm     1  >30cm    0  middle 0.18  worst 0.18
+  PULL stunt lift                    1  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 3.7, riding 8 in 2.9 minutes, worst 15.99 m
+  NOT HEARD mission 13-bus-loop rain (tick 1) x1, mission 13-bus-loop film/rain (tick 1) x1, mission 13-bus-loop bus/horn (tick 1,571,5490,6960) x1
+  PICTURE a soldier near by is in the wrong place: 56 in 3704 looks
+  PICTURE a friend is more than 0.5 m away from his place: 43 in 3704 looks
+  PICTURE a soldier near by is missing: 15 in 3704 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 3704 looks
+  PICTURE told differ: 3 in 3704 looks
+  PICTURE another act: 1 in 3704 looks
+  PICTURE a vehicle is more than 1 m away from its place: 1 in 3704 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 12s friend 0 0.44 m on foot -505.2 5.1 5.6 | the same
+  AT 47.9s friend 0 0.51 m on foot -570.4 12.1 -11.4 | position [-570.33,12.61,-11.51] -> [-570.35,12.13,-11.4]; velocity [-1.02,0,-0.74] -> [-0.86,0,0.52]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-544.35,"y":8.49,"z":7.12} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-544.35,"y":8.49,"z":7.12,"pressing":12}; stance "crouch" -> "stand"
+  AT 48.5s friend 0 0.44 m on foot -570.6 12.2 -11.3 | position [-570.63,12.56,-11.36] -> [-570.55,12.15,-11.31]; velocity [-0.66,0,0] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-544.35,"y":8.49,"z":7.12} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-544.35,"y":8.49,"z":7.12,"pressing":12}; stance "crouch" -> "stand"
+  AT 260.4s friend 0 0.32 m on foot -567.5 14.1 -70 | the same
+  AT 389.6s friend 0 0.40 m beside a vehicle -583.3 13.7 -65.4 | velocity [0,0,-1.75] -> [-3.41,0,-1.75]
+  AT 391s friend 0 0.72 m beside a vehicle -587.6 13.6 -65.5 | velocity [0,0,0] -> [-1.89,0,0]
+  AT 391.5s friend 0 0.37 m beside a vehicle -588.9 13.6 -65.5 | velocity [0,0,0.01] -> [-3.72,0,0]
+  AT 391.7s friend 0 0.39 m beside a vehicle -589.7 13.6 -65.5 | the same
+  AT 392.9s friend 0 0.38 m beside a vehicle -593.2 13.5 -65.5 | velocity [0,0,0] -> [-3.84,0,0]
+  AT 393.2s friend 0 0.31 m beside a vehicle -594 13.4 -65.5 | velocity [-1.89,0,-0.01] -> [-3.72,0,-0.02]
+  AT 394.1s friend 0 0.45 m beside a vehicle -596.9 13.3 -65.5 | velocity [0,0,-0.01] -> [-3.83,0,-0.01]
+  AT 394.5s friend 0 0.32 m beside a vehicle -598 13.2 -65.9 | velocity [0,0,0] -> [0,0,-0.96]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}
+  AT 395.3s friend 0 0.52 m beside a vehicle -600.1 13.2 -67.4 | position [-599.69,13.22,-67.07] -> [-599.99,13.21,-67.33]; velocity [0,0,0] -> [-2.26,0,-2.9]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}
+  AT 395.8s friend 0 0.41 m beside a vehicle -601.6 13.1 -68 | velocity [0,0,0] -> [-1.9,0,-2.64]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}
+  AT 396.5s friend 0 0.46 m beside a vehicle -603.4 13 -68.8 | velocity [0,0,0] -> [-3.46,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}
+  AT 397.6s friend 0 0.37 m beside a vehicle -606.3 12.8 -70.5 | velocity [0,0,0] -> [-3.39,0,-1.18]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71,"pressing":2} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}
+  AT 397.8s friend 0 0.35 m beside a vehicle -606.8 12.8 -70.6 | velocity [0,0,-2.15] -> [-3.08,0,-2.15]
+  AT 397.9s friend 0 0.56 m beside a vehicle -607 12.8 -71.1 | position [-606.77,12.8,-70.63] -> [-606.87,12.8,-70.94]; velocity [0,0,0] -> [-2.37,0,-2.62]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}
+  AT 419.9s friend 0 5.51 m getting in or out -683.5 10.1 -75.1 | position [-678.34,10.02,-77.5] -> [-683.54,10.12,-75.12]; velocity [-5.76,0,1.37] -> [-2.92,0,1.33]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-605.02,"y":25.8,"z":-41.71}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 459.9s friend 0 2.53 m getting in or out -440.3 -2.8 220.3 | position [-440.79,-2.61,221.6] -> [-440.26,-2.79,220.26]; velocity [0.73,0,-0.11] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 225.9s friend 1 5.24 m getting in or out -577.8 13.9 -61 | position [-582.5,13.65,-57.8] -> [-577.79,13.88,-61.02]; velocity [5.55,0,-4.73] -> [-0.88,0,0.58]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-545.21,"y":6.14,"z":6.59} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-545.21,"y":6.14,"z":6.59}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 243.9s friend 1 2.53 m getting in or out -581.2 13.7 -61.4 | position [-579.78,13.82,-59.37] -> [-581.21,13.68,-61.42]; velocity [3.86,0,-2.52] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 364.6s friend 1 0.72 m stunt grip -609.3 25.2 -46.4 | velocity [-0.99,0,2.46] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.58,"face":-0.79,"with":3}
+  AT 391.5s friend 1 0.39 m beside a vehicle -588.9 13.6 -65 | velocity [0,0,-0.01] -> [-3.86,0,-0.01]
+  AT 391.8s friend 1 0.47 m beside a vehicle -589.9 13.6 -65.4 | velocity [0,0,-1.09] -> [-3.61,0,-1.09]

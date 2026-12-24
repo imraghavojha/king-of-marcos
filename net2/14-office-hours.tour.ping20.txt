@@ -1,0 +1,13 @@
+GAME {"mission":"14-office-hours","ping":20,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":4.5,"pulls30cm":0,"jumps":0,"kbs":15.2,"kbsTop":31.6,"missing":2,"late":0,"twice":0,"waited":5.7,"dropped":0,"statuses":"","wall":55,"stopped":""}
+  PULL on foot                      31  >5cm    10  >30cm    0  middle 0.04  worst 0.12
+  PULL on a moving piece            23  >5cm    18  >30cm    0  middle 0.13  worst 0.19
+  PULL put somewhere                19  >5cm    19  >30cm   19  middle 63.06  worst 181.05
+  PULL in a crowd                    5  >5cm     2  >30cm    0  middle 0.04  worst 0.07
+  JERKS a minute: on foot 1.7, riding 0 in 0 minutes, worst 0.3 m
+  NOT HEARD mission 14-office-hours site (tick 1) x1, mission 14-office-hours film/printer (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 246 in 1472 looks
+  PICTURE a friend is more than 0.5 m away from his place: 15 in 1472 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 1472 looks
+  PICTURE a soldier near by is missing: 5 in 1472 looks
+  PICTURE told differ: 3 in 1472 looks
+  PICTURE panels apart: 3 3 3 3

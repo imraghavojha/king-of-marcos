@@ -1,0 +1,44 @@
+GAME {"mission":"14-office-hours","ping":20,"seed":1,"minutes":12.1,"acts":"site forge store","complete":0,"pulls5cm":6.3,"pulls30cm":2,"jumps":2,"kbs":12,"kbsTop":32.6,"missing":2,"late":0,"twice":0,"waited":5.3,"dropped":0,"statuses":"","wall":213,"stopped":""}
+  PULL on foot                     256  >5cm   106  >30cm    5  middle 0.04  worst 96.57
+  PULL on a moving piece           210  >5cm    30  >30cm    3  middle 0.03  worst 0.63
+  PULL on the hook                  83  >5cm    81  >30cm   74  middle 0.42  worst 1.15
+  PULL in a crowd                   30  >5cm    21  >30cm    2  middle 0.08  worst 3.86
+  PULL dragging                     27  >5cm     6  >30cm    0  middle 0.03  worst 0.13
+  PULL put somewhere                10  >5cm     7  >30cm    7  middle 2.83  worst 32.50
+  PULL dragged                       8  >5cm     4  >30cm    0  middle 0.08  worst 0.27
+  PULL downed                        7  >5cm     6  >30cm    1  middle 0.09  worst 2.02
+  PULL dead                          7  >5cm     7  >30cm    7  middle 67.76  worst 107.29
+  JERKS a minute: on foot 2.3, riding 0 in 0 minutes, worst 8.57 m
+  NOT HEARD mission 14-office-hours site (tick 1) x1, mission 14-office-hours film/printer (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 207 in 5792 looks
+  PICTURE a friend is more than 0.5 m away from his place: 112 in 5792 looks
+  PICTURE told differ: 9 in 5792 looks
+  PICTURE a soldier near by is missing: 5 in 5792 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 5792 looks
+  PICTURE a friend is down, or not: 2 in 5792 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 47.1s friend 0 0.39 m on a moving piece -777.9 23.3 266.7 | the same
+  AT 47.1s friend 0 0.39 m on a moving piece -777.8 23.3 266.3 | the same
+  AT 263.8s friend 0 81.66 m dead -763.5 9.4 190.5 | position [-682.04,5.39,186.45] -> [-763.5,9.4,190.5]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-686.57,"y":-3.5,"z":227.97} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dead" -> "stand"; health 0 -> 45; clock 7820 -> 7881
+  AT 65.7s friend 1 2.02 m downed -651 -4 256 | position [-651.14,-3.78,255.23] -> [-651.04,-3.81,256.03]; velocity [0,0,0] -> [0,-1.2,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 188.9s friend 1 0.31 m on foot -722.2 -0.8 263.6 | velocity [-3.95,0,2.7] -> [-6.11,0,14.51]; health 45 -> 42
+  AT 49.4s friend 2 2.14 m on foot -775.9 22.1 290.6 | velocity [-0.53,0,0] -> [-0.56,-0.6,-0.83]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "air"
+  AT 49.5s friend 2 1.08 m on foot -775.6 21.9 291.5 | position [-775.94,21.97,290.56] -> [-775.62,22.08,291.38]; velocity [-0.71,-3.6,-1.46] -> [1.98,-3.6,4.55]
+  AT 134.2s friend 2 20.84 m dead -702.5 -5.4 234.5 | position [-681.68,-5.25,233.63] -> [-702.5,-5.44,234.5]; stance "dead" -> "stand"; health 0 -> 45; clock 3932 -> 3992
+  AT 270.6s friend 2 0.35 m on the hook -711.7 9.2 149.6 | velocity [0.7,0,4.66] -> [2.17,0,-0.38]
+  AT 270.8s friend 2 0.35 m on the hook -711.5 9.2 149.7 | velocity [0.84,0,4.63] -> [2.16,0,-0.4]
+  AT 270.9s friend 2 0.33 m on the hook -711.3 9.2 149.9 | velocity [0.94,0,4.61] -> [2.16,0,-0.44]
+  AT 273.4s friend 2 0.31 m on the hook -705.7 9.3 148.7 | velocity [2.17,0,-0.37] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23,"pressing":2}
+  AT 273.5s friend 2 0.31 m on the hook -705.5 9.3 148.8 | velocity [4.65,0,0.61] -> [0.07,0,0.04]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23,"pressing":5}; crush 336 -> 1704
+  AT 273.5s friend 2 0.31 m on the hook -705.2 9.3 148.8 | velocity [4.66,0,0.58] -> [0,0,0]; crush 340 -> 40
+  AT 274.2s friend 2 0.45 m on the hook -703 9.4 149 | velocity [4.6,0,0.99] -> [-1.8,0,-1.26]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23,"pressing":5}; crush 1 -> 16384
+  AT 274.2s friend 2 0.46 m on the hook -702.8 9.3 149.3 | velocity [4.59,0,1.04] -> [0,0,0]; crush 1 -> 16384
+  AT 274.3s friend 2 0.46 m on the hook -703 9.3 149.1 | velocity [4.57,0,1.12] -> [-1.77,0,-1.31]; motion {"buttons":1,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23} -> {"buttons":1,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23,"pressing":1}
+  AT 274.4s friend 2 0.46 m on the hook -702.8 9.3 149.3 | velocity [-1.77,0,-1.31] -> [0,0,0]; crush 16384 -> 20480
+  AT 274.4s friend 2 0.46 m on the hook -703.1 9.3 149.1 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23,"pressing":1}; crush 16384 -> 20480
+  AT 274.5s friend 2 0.46 m on the hook -702.9 9.3 149.3 | velocity [3.11,0,3.53] -> [0,0,0]
+  AT 274.6s friend 2 0.46 m on the hook -702.9 9.3 149.4 | velocity [3.1,0,3.53] -> [-1.68,0,-1.43]; crush 20480 -> 21504
+  AT 274.8s friend 2 0.46 m on the hook -702.9 9.3 149.4 | velocity [-1.68,0,-1.43] -> [0,0,0]; crush 16384 -> 20480
+  AT 274.8s friend 2 0.46 m on the hook -703.1 9.3 149.2 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-715.39,"y":12.02,"z":123.23,"pressing":1}
+  AT 274.9s friend 2 0.46 m on the hook -702.9 9.3 149.4 | velocity [2.54,0,3.96] -> [0,0,0]
+  AT 275s friend 2 0.46 m on the hook -702.6 9.3 149.6 | velocity [3.62,0,2.99] -> [0,0,0]; crush 20480 -> 36865

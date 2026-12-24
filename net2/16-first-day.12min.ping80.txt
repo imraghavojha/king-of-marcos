@@ -1,0 +1,25 @@
+GAME {"mission":"16-first-day","ping":80,"seed":1,"minutes":10.2,"acts":"wall quad hill king class over","complete":4,"pulls5cm":2.7,"pulls30cm":0.27,"jumps":4,"kbs":25.5,"kbsTop":39.7,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":246,"stopped":""}
+  PULL on foot                     160  >5cm    85  >30cm    9  middle 0.05  worst 111.08
+  PULL downed                        3  >5cm     2  >30cm    0  middle 0.09  worst 0.18
+  PULL dead                          2  >5cm     2  >30cm    2  middle 20.37  worst 20.37
+  JERKS a minute: on foot 3, riding 0 in 0 minutes, worst 18.53 m
+  PICTURE a soldier near by is in the wrong place: 468 in 4891 looks
+  PICTURE a friend is more than 0.5 m away from his place: 115 in 4891 looks
+  PICTURE told differ: 19 in 4891 looks
+  PICTURE walls that stand here and not there, or the other way round: 16 in 4891 looks
+  PICTURE a soldier who is not there: 5 in 4891 looks
+  PICTURE a soldier near by is missing: 5 in 4891 looks
+  PICTURE a friend is down, or not: 3 in 4891 looks
+  PICTURE another act: 1 in 4891 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 154.1s friend 0 18.53 m dead -294.5 -8.8 8.5 | position [-277.79,-9.77,16.46] -> [-294.5,-8.81,8.5]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-320.06,"y":-6.4,"z":39.54} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dead" -> "stand"; health 0 -> 45
+  AT 417s friend 0 0.33 m on foot -28.9 0 -6.9 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-31.12,"y":0.51,"z":-6.07,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-31.12,"y":0.51,"z":-6.07,"pressing":12}
+  AT 577.3s friend 0 28.33 m on foot -22.4 5 -7.9 | position [-0.52,21.8,-12.96] -> [-22.45,4.97,-7.91]; velocity [2.28,0,1.13] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":10.07,"y":23.24,"z":-12.5} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stroll undefined -> true
+  AT 577.3s friend 1 22.50 m on foot -23.5 5 -8.6 | position [-4.69,17.02,-10.93] -> [-23.55,4.97,-8.57]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-16.56,"y":15.12,"z":-8.62} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stroll undefined -> true
+  AT 152.4s friend 2 20.37 m dead -297.5 -8.5 22.5 | position [-278.47,-9.74,15.33] -> [-297.5,-8.54,22.5]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-318.82,"y":-5.97,"z":46.05} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dead" -> "stand"; health 0 -> 45
+  AT 249.4s friend 2 0.31 m on foot -247.2 -10.1 20.1 | velocity [0,0,0] -> [-0.71,0,-2.45]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":4} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 543.9s friend 2 0.33 m on foot -5.4 17 -10.9 | the same
+  AT 577.3s friend 2 22.55 m on foot -23.6 4.9 -7.3 | position [-4.84,17.02,-10.61] -> [-23.57,4.95,-7.26]; velocity [0.02,0,0] -> [0,-0.6,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":9.13,"y":23.25,"z":-12.33} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"; stroll undefined -> true
+  AT 134.7s friend 3 0.51 m on foot -311.1 -7.6 37.2 | the same
+  AT 134.9s friend 3 1.71 m on foot -310.4 -7.7 35.7 | position [-311.12,-7.59,37.19] -> [-310.99,-7.61,36.35]; velocity [0,0,0] -> [3.77,0,-5.12]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-320.42,"y":-6.4,"z":39.66,"pressing":4} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-320.42,"y":-6.4,"z":39.66}
+  AT 577.3s friend 3 111.08 m on foot -24.7 4.8 -7.8 | position [-134.19,-7.63,5.82] -> [-24.66,4.97,-7.82]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-134.65,"y":-7.63,"z":5.42} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; health 87 -> 100; stroll undefined -> true

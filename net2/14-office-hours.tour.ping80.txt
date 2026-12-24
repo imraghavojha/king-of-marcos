@@ -1,0 +1,22 @@
+GAME {"mission":"14-office-hours","ping":80,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":10.3,"pulls30cm":0.71,"jumps":0,"kbs":15.3,"kbsTop":29.1,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":65,"stopped":""}
+  PULL on foot                      95  >5cm    68  >30cm    7  middle 0.07  worst 0.55
+  PULL put somewhere                27  >5cm    25  >30cm   24  middle 47.35  worst 172.97
+  PULL on a moving piece             9  >5cm     1  >30cm    0  middle 0.03  worst 0.08
+  PULL downed                        5  >5cm     2  >30cm    0  middle 0.04  worst 0.27
+  PULL dragged                       4  >5cm     4  >30cm    0  middle 0.19  worst 0.23
+  PULL dragging                      2  >5cm     1  >30cm    0  middle 0.20  worst 0.20
+  JERKS a minute: on foot 2.8, riding 0 in 0 minutes, worst 0.25 m
+  PICTURE a soldier near by is in the wrong place: 187 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 38 in 1475 looks
+  PICTURE a soldier near by is missing: 13 in 1475 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 1475 looks
+  PICTURE told differ: 3 in 1475 looks
+  PICTURE a friend is down, or not: 1 in 1475 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 7.4s friend 0 0.54 m on foot -771.2 -3 299.1 | velocity [-3.67,0,1.65] -> [-2.26,0,1.61]
+  AT 7.4s friend 0 0.42 m on foot -771.6 -3 298.9 | velocity [-3.55,0,0] -> [-2.46,0,0.64]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 57.1s friend 0 0.42 m on foot -769.9 -0.5 264.1 | the same
+  AT 57.1s friend 0 0.55 m on foot -770.1 0.1 264 | the same
+  AT 8s friend 1 0.41 m on foot -771.2 -3 299.1 | the same
+  AT 8s friend 1 0.41 m on foot -771.6 -3 298.9 | the same
+  AT 66.2s friend 2 0.34 m on foot -652.8 -5.1 221.6 | velocity [0,0,0] -> [0.55,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-783.66,"y":8.5,"z":241.62,"pressing":2} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-783.66,"y":8.5,"z":241.62}

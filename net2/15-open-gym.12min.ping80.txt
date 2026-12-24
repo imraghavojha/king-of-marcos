@@ -1,0 +1,41 @@
+GAME {"mission":"15-open-gym","ping":80,"seed":1,"minutes":4.2,"acts":"stable stampede ride field officers ridge last over","complete":4,"pulls5cm":197.7,"pulls30cm":4.47,"jumps":0,"kbs":21.8,"kbsTop":39.2,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":87,"stopped":""}
+  PULL put somewhere              2678  >5cm  2601  >30cm 1922  middle 0.33  worst 11.54
+  PULL at the wheel                 78  >5cm    59  >30cm   37  middle 0.16  worst 2.22
+  PULL on foot                      48  >5cm    43  >30cm   15  middle 0.16  worst 0.99
+  PULL beside a vehicle             24  >5cm    21  >30cm   10  middle 0.10  worst 0.68
+  PULL getting in or out            17  >5cm    17  >30cm   17  middle 0.93  worst 2.54
+  JERKS a minute: on foot 1.6, riding 8.4 in 2.7 minutes, worst 11.51 m
+  PICTURE a soldier near by is in the wrong place: 283 in 2023 looks
+  PICTURE a friend is more than 0.5 m away from his place: 186 in 2023 looks
+  PICTURE a vehicle is more than 1 m away from its place: 116 in 2023 looks
+  PICTURE told differ: 7 in 2023 looks
+  PICTURE a soldier near by is missing: 5 in 2023 looks
+  PICTURE a vehicle is missing: 4 in 2023 looks
+  PICTURE props differ: 1 in 2023 looks
+  PICTURE course differ: 1 in 2023 looks
+  PICTURE another act: 1 in 2023 looks
+  AT 51.8s friend 0 0.62 m at the wheel 0 0 0 | undefined
+  AT 53.2s friend 0 1.66 m at the wheel 0 0 0 | undefined
+  AT 53.7s friend 0 1.31 m at the wheel 0 0 0 | undefined
+  AT 64.7s friend 0 0.32 m at the wheel 0 0 0 | undefined
+  AT 70.4s friend 0 0.41 m at the wheel 0 0 0 | undefined
+  AT 70.5s friend 0 0.41 m at the wheel 0 0 0 | undefined
+  AT 73.3s friend 0 1.63 m at the wheel 0 0 0 | undefined
+  AT 74.7s friend 0 0.41 m at the wheel 0 0 0 | undefined
+  AT 76.5s friend 0 1.63 m at the wheel 0 0 0 | undefined
+  AT 76.5s friend 0 2.03 m at the wheel 0 0 0 | undefined
+  AT 77.1s friend 0 0.87 m at the wheel 0 0 0 | undefined
+  AT 78.5s friend 0 0.92 m getting in or out -1260.5 21.8 -9 | position [-1260.23,21.93,-9.85] -> [-1260.54,21.79,-9.01]; velocity [-0.27,0,-0.27] -> [0,0,0]; stance "driving" -> "stand"; vehicle 3 -> null
+  AT 209.4s friend 0 0.58 m beside a vehicle -1286.6 21.7 205.4 | use null -> "drive"
+  AT 209.8s friend 0 0.32 m on foot -1286.3 21.7 205.5 | use "drive" -> null
+  AT 210.4s friend 0 0.38 m beside a vehicle -1286.6 21.7 205.4 | use null -> "drive"
+  AT 211.4s friend 0 0.34 m beside a vehicle -1285.4 22 206.7 | use null -> "drive"
+  AT 55.3s friend 1 1.59 m at the wheel 0 0 0 | undefined
+  AT 55.4s friend 1 1.63 m at the wheel 0 0 0 | undefined
+  AT 56.9s friend 1 1.63 m at the wheel 0 0 0 | undefined
+  AT 57.1s friend 1 1.63 m at the wheel 0 0 0 | undefined
+  AT 62.9s friend 1 1.63 m at the wheel 0 0 0 | undefined
+  AT 62.9s friend 1 1.63 m at the wheel 0 0 0 | undefined
+  AT 63.6s friend 1 0.33 m at the wheel 0 0 0 | undefined
+  AT 71.1s friend 1 0.82 m at the wheel 0 0 0 | undefined
+  AT 73.3s friend 1 1.63 m at the wheel 0 0 0 | undefined

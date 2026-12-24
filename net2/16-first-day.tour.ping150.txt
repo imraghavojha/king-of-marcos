@@ -1,0 +1,11 @@
+GAME {"mission":"16-first-day","ping":150,"seed":1,"minutes":2.6,"acts":"wall quad hill king class over","complete":4,"pulls5cm":6.8,"pulls30cm":0.52,"jumps":0,"kbs":22.7,"kbsTop":40.4,"missing":0,"late":0,"twice":0,"waited":13.2,"dropped":0,"statuses":"","wall":64,"stopped":""}
+  PULL on foot                      81  >5cm    35  >30cm    4  middle 0.04  worst 0.63
+  PULL put somewhere                17  >5cm    17  >30cm   16  middle 9.92  worst 144.06
+  JERKS a minute: on foot 2.4, riding 0 in 0 minutes, worst 0.24 m
+  PICTURE a friend is more than 0.5 m away from his place: 63 in 1236 looks
+  PICTURE a soldier near by is missing: 19 in 1236 looks
+  PICTURE a soldier near by is in the wrong place: 17 in 1236 looks
+  AT 109.6s friend 2 0.48 m on foot -25.2 5 -1.1 | the same
+  AT 109.6s friend 2 0.56 m on foot -25.1 5.5 -1.3 | the same
+  AT 109.7s friend 2 0.63 m on foot -25 5 -1.1 | the same
+  AT 109.7s friend 2 0.63 m on foot -25 5.8 -1.4 | the same
