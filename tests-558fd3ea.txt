@@ -97,7 +97,7 @@ OLD, RED ON BUILD TOO (16), not caused by the walk
 15. TEST  missions/life-04:229: the shirt; test and mission do not agree, nothing comes over the wall in the first 28 s and the test waits 9.
 16. TEST  missions/c-game:18 and c-signals:9 (seven): stadium/encore is never signalled, and rows are missing in SIGNALS.md. Paper, not play.
 
-SECOND RUN of the whole files with failures: still going, it follows.
+SECOND RUN of the whole files with failures: 13 files, 412 tests, three at once: the same 31 tests red, no other one, none cancelled. So nothing here comes and goes.
 
 MY SHARE: tests/missions, names from a to l
 
