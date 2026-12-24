@@ -1,0 +1,37 @@
+GAME {"mission":"12-quiet-floor","ping":150,"seed":1,"minutes":12.1,"acts":"candles quiet dark","complete":0,"pulls5cm":1.9,"pulls30cm":0.56,"jumps":0,"kbs":6.9,"kbsTop":11.4,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":174,"stopped":""}
+  PULL in a crowd                   48  >5cm    37  >30cm   12  middle 0.14  worst 0.67
+  PULL on foot                      41  >5cm    29  >30cm    7  middle 0.12  worst 1.89
+  PULL dragging                     12  >5cm    11  >30cm    2  middle 0.14  worst 0.35
+  PULL downed                        3  >5cm     3  >30cm    2  middle 0.38  worst 0.58
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 58.44  worst 58.44
+  JERKS a minute: on foot 5.4, riding 0 in 0 minutes, worst 0.36 m
+  PICTURE a soldier near by is in the wrong place: 742 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 423 in 5795 looks
+  PICTURE a soldier near by is missing: 43 in 5795 looks
+  PICTURE told differ: 13 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 6 in 5795 looks
+  PICTURE another act: 1 in 5795 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 80s friend 0 0.36 m in a crowd -407.5 3.2 11.4 | crush undefined -> 256
+  AT 80.3s friend 0 0.31 m in a crowd -409.2 3.2 11.7 | velocity [-4.5,0,0.92] -> [-11.16,0,6.97]; health 32 -> 29; crush 256 -> 64
+  AT 110.6s friend 0 0.67 m in a crowd -391.3 3.2 29.4 | crush 43690 -> undefined
+  AT 368.7s friend 0 0.38 m downed -397.8 17.4 36 | stance "stand" -> "downed"; health 38 -> 0
+  AT 454.1s friend 0 0.31 m dragging -385.5 15.2 88.6 | use "help" -> "drag"; dragging undefined -> 3
+  AT 454.2s friend 0 0.35 m dragging -386 15.2 88.7 | velocity [-3.14,0,0.4] -> [-0.89,0,0.24]; use "drag" -> "help"
+  AT 564.4s friend 0 0.31 m on foot -397.8 -3 14.1 | use null -> "help"
+  AT 587.6s friend 0 1.89 m on foot -401.6 -2.6 15 | velocity [0.11,-0.55,-1.85] -> [-11.35,-0.55,-8]; health 100 -> 62
+  AT 593.1s friend 0 0.45 m on foot -396.5 -3 16.4 | velocity [-0.08,0,-0.21] -> [12.4,0,3.45]; health 62 -> 24
+  AT 521s friend 1 0.66 m in a crowd -401.3 -3 19.3 | crush undefined -> 16
+  AT 521s friend 1 0.61 m in a crowd -400.6 -3 19.4 | velocity [6.67,0,-1.27] -> [5.04,0,-1.05]
+  AT 435s friend 2 0.48 m in a crowd -397.3 -0.7 15.2 | crush undefined -> 1024
+  AT 435.1s friend 2 0.37 m in a crowd -397.5 -0.4 14.7 | position [-397.21,-0.81,15.39] -> [-397.13,-0.89,15.52]; velocity [-2.3,0,-3.92] -> [-1.29,0,-2.34]; crush undefined -> 4096
+  AT 472.8s friend 2 0.34 m in a crowd -396.9 -0.4 14.7 | the same
+  AT 474.7s friend 2 0.50 m in a crowd -395.5 1.4 15.8 | position [-395.64,0.81,14.85] -> [-395.68,0.75,14.76]; velocity [1.85,0,4.63] -> [1.32,0,2.98]; crush undefined -> 16384
+  AT 475.2s friend 2 0.34 m in a crowd -395.7 2.7 18.2 | velocity [-0.36,0,4.74] -> [6.1,0,11.02]; health 15 -> 12; crush 16384 -> 1024
+  AT 477.4s friend 2 0.35 m in a crowd -398.8 3.2 23.1 | position [-398.82,3.18,23.22] -> [-398.84,3.18,23.13]; velocity [0.54,0,1.75] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-397.62,"y":-1.09,"z":16.05,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-397.62,"y":-1.09,"z":16.05}; stance "stand" -> "downed"; health 12 -> 0; crush 336 -> undefined
+  AT 513.7s friend 2 1.07 m on foot -399.7 -2.1 20.8 | position [-399.41,-2.39,19.7] -> [-399.48,-2.39,19.87]; velocity [0.53,3.65,0.4] -> [-1.49,3.65,5.46]; health 45 -> 28
+  AT 517.9s friend 2 0.31 m on foot -400.3 -3 20.3 | velocity [0.55,0,0.75] -> [-2.39,0,9.26]; health 25 -> 22
+  AT 537.6s friend 2 0.37 m on foot -396.9 0.2 14 | the same
+  AT 555.3s friend 2 0.58 m downed -397.3 -3 15.3 | stance "stand" -> "downed"; health 1 -> 0
+  AT 585.5s friend 2 1.89 m on foot -394.8 -2.1 19.2 | velocity [0.41,3.05,-0.24] -> [8.57,3.05,9.88]; health 78 -> 40
+  AT 634.2s friend 3 0.42 m in a crowd -397.1 0.8 12.6 | position [-397.5,0.09,12.76] -> [-397.32,0.09,12.68]; velocity [0.23,0,-0.12] -> [1.43,0,-0.76]; crush 43690 -> undefined

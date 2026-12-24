@@ -1,0 +1,22 @@
+GAME {"mission":"12-quiet-floor","ping":80,"seed":1,"minutes":2.6,"acts":"candles quiet dark door names","complete":0,"pulls5cm":3.6,"pulls30cm":1.19,"jumps":0,"kbs":6.4,"kbsTop":15.3,"missing":0,"late":0,"twice":0,"waited":5.7,"dropped":0,"lost":17,"statuses":"","wall":38,"stopped":""}
+  PULL on foot                      23  >5cm    19  >30cm    3  middle 0.10  worst 0.97
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 20.06  worst 35.14
+  PULL in a crowd                    7  >5cm     6  >30cm    3  middle 0.16  worst 0.65
+  PULL downed                        4  >5cm     4  >30cm    4  middle 0.66  worst 0.71
+  PULL dragging                      4  >5cm     4  >30cm    1  middle 0.22  worst 0.35
+  JERKS a minute: on foot 3.4, riding 0 in 0 minutes, worst 0.39 m
+  PICTURE a friend is more than 0.5 m away from his place: 27 in 1235 looks
+  PICTURE a soldier near by is missing: 13 in 1235 looks
+  PICTURE told differ: 4 in 1235 looks
+  PICTURE a soldier near by is in the wrong place: 3 in 1235 looks
+  AT 104s friend 0 0.66 m downed -416 17.4 5.4 | stance "stand" -> "downed"; health 38 -> 0
+  AT 111.3s friend 0 0.30 m downed -416.3 17.4 5.9 | stance "stand" -> "downed"; health 28 -> 0
+  AT 29.8s friend 1 0.71 m on foot -396.9 -2.6 18.4 | the same
+  AT 107.5s friend 1 0.71 m downed -417.9 17.4 6.1 | stance "stand" -> "downed"; health 38 -> 0
+  AT 112.1s friend 1 0.35 m dragging -417.7 17.4 6 | crush 256 -> 1024; dragging 3 -> undefined
+  AT 107.5s friend 2 0.38 m downed -420.2 17.4 6.1 | stance "stand" -> "downed"; health 38 -> 0; crush 16384 -> undefined
+  AT 114.4s friend 2 0.65 m in a crowd -420.8 17.4 5.9 | health 78 -> 16; crush undefined -> 16
+  AT 114.5s friend 2 0.65 m in a crowd -419.7 17.4 6 | velocity [7.22,0,0.16] -> [4.38,0,0.1]; health 78 -> 16; crush undefined -> 64; use null -> "help"
+  AT 95s friend 3 0.74 m on foot -405.3 17.4 4.6 | the same
+  AT 95.1s friend 3 0.97 m on foot -404.6 17.4 4.6 | the same
+  AT 111.3s friend 3 0.32 m in a crowd -418.4 17.4 5.7 | stance "stand" -> "downed"; health 50 -> 0; crush 256 -> 1024

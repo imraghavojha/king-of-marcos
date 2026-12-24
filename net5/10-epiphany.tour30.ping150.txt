@@ -1,0 +1,31 @@
+GAME {"mission":"10-epiphany","ping":150,"seed":1,"minutes":3.1,"acts":"roofs shot houses star court names","complete":0,"pulls5cm":6.1,"pulls30cm":1.34,"jumps":5,"kbs":14.8,"kbsTop":39.7,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":22,"statuses":"","wall":172,"stopped":""}
+  PULL put somewhere                53  >5cm    48  >30cm   43  middle 9.99  worst 138.00
+  PULL on foot                      24  >5cm    21  >30cm    6  middle 0.24  worst 1.14
+  PULL in a crowd                   22  >5cm    18  >30cm    1  middle 0.07  worst 1.50
+  PULL downed                       12  >5cm    12  >30cm    1  middle 0.24  worst 0.32
+  PULL on a moving piece            10  >5cm     9  >30cm    4  middle 0.24  worst 4.07
+  PULL beside a vehicle              3  >5cm     1  >30cm    0  middle 0.02  worst 0.08
+  PULL stunt hang                    2  >5cm     2  >30cm    2  middle 3.00  worst 3.00
+  PULL stunt grip                    2  >5cm     1  >30cm    0  middle 0.30  worst 0.30
+  JERKS a minute: on foot 5.9, riding 0 in 0 minutes, worst 4.07 m
+  PICTURE a soldier near by is missing: 1791 in 1477 looks
+  PICTURE a soldier near by is in the wrong place: 99 in 1477 looks
+  PICTURE a friend is more than 0.5 m away from his place: 81 in 1477 looks
+  PICTURE told differ: 26 in 1477 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1477 looks
+  PICTURE course differ: 2 in 1477 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 164.7s friend 0 1.01 m on foot -181.2 -24.4 721.6 | velocity [-0.21,4.85,-1.41] -> [-4.71,4.85,3.95]; health 56 -> 12
+  AT 174.9s friend 0 1.02 m on foot -180.7 -25.3 717 | velocity [0.56,-1.75,1.31] -> [-2.61,-1.75,-4.93]; health 46 -> 2; use null -> "help"
+  AT 185.1s friend 0 1.14 m on foot -181.7 -24.8 713 | velocity [-0.43,0.65,1.35] -> [-2.68,0.65,-5.29]; health 78 -> 34
+  AT 140.3s friend 1 3.64 m on a moving piece -180.5 -15.9 681.5 | position [-182.13,-17.11,681.67] -> [-180.31,-15.76,681.45]; velocity [-2.4,-6.6,-0.4] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 141.2s friend 1 2.23 m stunt hang -180.6 -15.8 681.8 | position [-182,-16.97,681.73] -> [-180.32,-15.78,681.45]; velocity [-1.87,-6,1.48] -> [0,0,0]; stance "air" -> "crouch"
+  AT 146.9s friend 1 3.00 m stunt hang -180.4 -16 682 | position [-179.03,-17.04,684] -> [-180.38,-15.95,681.43]; velocity [-0.08,-8.7,0.4] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "mantle" -> "crouch"; stunt {"kind":"hang","on":3,"u":21.63,"t":1,"n":0,"face":1.57} -> undefined
+  AT 148.7s friend 1 3.74 m on a moving piece -180.8 -16.2 681.2 | position [-182.23,-17.48,680.85] -> [-180.4,-16,681.42]; velocity [-2.84,-6.6,-1.32] -> [0,0,0]; stance "air" -> "crouch"
+  AT 164.8s friend 1 0.74 m on foot -180.3 -25.3 723.5 | velocity [0.81,-3.55,-0.78] -> [-0.99,-3.55,5.99]; health 56 -> 12
+  AT 140.9s friend 2 3.75 m on a moving piece -180.6 -15.9 681.4 | position [-182.08,-17.3,680.77] -> [-180.32,-15.78,681.45]; velocity [-2.17,-6.6,-0.35] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 141.8s friend 2 4.07 m on a moving piece -180.9 -15.9 681.4 | position [-182.16,-17.28,680.94] -> [-180.32,-15.8,681.45]; velocity [-3.13,-6.6,-0.3] -> [0,0,0]; stance "air" -> "crouch"
+  AT 159s friend 2 0.32 m downed -178.9 -25.3 721 | velocity [0.5,0,-1.33] -> [0.25,0,2.73]; stance "stand" -> "downed"; health 26 -> 0
+  AT 177.1s friend 2 1.50 m in a crowd -178.6 -24.6 716.9 | velocity [0.15,3.65,1.16] -> [2.78,3.65,-5.03]; health 78 -> 34
+  AT 156.9s friend 3 0.74 m on foot -180.2 -25.3 723.4 | velocity [1.09,-3.6,-5.9] -> [-1.41,-3.6,0.63]; health 83 -> 39
+  AT 177s friend 3 0.88 m on foot -179.3 -24.4 717.1 | velocity [0.54,3.65,1.31] -> [1.47,3.65,-5.63]; health 78 -> 34

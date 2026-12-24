@@ -1,0 +1,31 @@
+GAME {"mission":"12-quiet-floor","ping":80,"seed":1,"minutes":12.1,"acts":"candles quiet dark","complete":0,"pulls5cm":0.9,"pulls30cm":0.39,"jumps":0,"kbs":6.8,"kbsTop":12.8,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":175,"stopped":""}
+  PULL on foot                      31  >5cm    20  >30cm    8  middle 0.13  worst 1.46
+  PULL in a crowd                   17  >5cm     8  >30cm    5  middle 0.03  worst 1.46
+  PULL dragging                      7  >5cm     6  >30cm    0  middle 0.09  worst 0.23
+  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 47.70  worst 59.96
+  PULL downed                        4  >5cm     4  >30cm    4  middle 0.51  worst 0.65
+  JERKS a minute: on foot 4.8, riding 0 in 0 minutes, worst 0.29 m
+  PICTURE a soldier near by is in the wrong place: 331 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 129 in 5795 looks
+  PICTURE a soldier near by is missing: 39 in 5795 looks
+  PICTURE told differ: 7 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 5795 looks
+  PICTURE another act: 1 in 5795 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 68s friend 0 0.35 m in a crowd -396.3 3.2 19.4 | crush 16 -> 1
+  AT 68.3s friend 0 0.31 m in a crowd -396.4 3.2 19.8 | crush 1 -> 43690
+  AT 68.3s friend 0 0.54 m in a crowd -396.5 3.2 20.4 | velocity [-0.42,0,2.61] -> [-0.3,0,1.7]; crush 1 -> undefined
+  AT 352.7s friend 0 0.51 m downed -397.5 17.4 19 | stance "stand" -> "downed"; health 38 -> 0
+  AT 524.2s friend 0 0.65 m downed -397.2 17.4 45.5 | stance "stand" -> "downed"; health 45 -> 0
+  AT 29.8s friend 1 0.71 m on foot -396.9 -2.6 18.4 | the same
+  AT 597.2s friend 1 0.32 m downed -395.6 17.4 39.6 | stance "stand" -> "downed"; health 50 -> 0
+  AT 697.8s friend 1 0.71 m in a crowd -407 3.2 32.4 | stance "stand" -> "downed"; health 11 -> 0; crush undefined -> 16
+  AT 121s friend 2 1.46 m on foot -395.3 -1.8 18 | velocity [1.49,-0.6,4.36] -> [8,-0.6,10.57]; health 100 -> 77; crush 1024 -> undefined
+  AT 135.9s friend 2 1.46 m in a crowd -398.1 -0.1 17.1 | velocity [-2.11,-1.2,2.08] -> [-6.25,-1.2,10.07]; health 77 -> 52; crush undefined -> 64
+  AT 385.1s friend 2 0.31 m on foot -387.2 -3 18.5 | position [-388.09,-3,19.54] -> [-388.06,-3,19.31]; velocity [3.13,0,-3.56] -> [3.44,0,-5.88]; health 38 -> 35; crush 5 -> undefined
+  AT 179.4s friend 3 0.39 m on foot -396.3 -2.6 18.5 | the same
+  AT 185.6s friend 3 0.31 m on foot -396.2 -3 13.7 | velocity [0.17,0,-4.76] -> [0.51,0,-13.75]; health 100 -> 75
+  AT 280.4s friend 3 0.34 m on foot -398.5 -3 15.9 | velocity [0.69,0,-2.36] -> [3.34,0,-10.96]; health 50 -> 25
+  AT 593.4s friend 3 0.46 m downed -397.3 17.4 37.6 | stance "stand" -> "downed"; health 25 -> 0
+  AT 657.9s friend 3 1.14 m on foot -399.5 4.1 31 | velocity [0,2.45,-0.18] -> [-0.44,2.45,-9.17]; health 45 -> 42
+  AT 658s friend 3 0.44 m on foot -399.6 4 30.2 | position [-399.37,4.07,32.11] -> [-399.39,4.07,31.59]; velocity [0,1.25,0.02] -> [-0.69,1.25,-16.4]; health 45 -> 17

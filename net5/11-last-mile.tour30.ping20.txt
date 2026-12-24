@@ -1,0 +1,21 @@
+GAME {"mission":"11-last-mile","ping":20,"seed":1,"minutes":3.1,"acts":"load chase run wagons gold porch over","complete":4,"pulls5cm":13.9,"pulls30cm":0.44,"jumps":0,"kbs":7.9,"kbsTop":12.8,"missing":2,"late":0,"twice":0,"waited":3.7,"dropped":0,"lost":0,"statuses":"","wall":59,"stopped":""}
+  PULL beside a vehicle            180  >5cm   142  >30cm    4  middle 0.14  worst 0.65
+  PULL at the wheel                 23  >5cm    17  >30cm    0  middle 0.06  worst 0.30
+  PULL put somewhere                18  >5cm    18  >30cm   18  middle 54.41  worst 342.93
+  PULL getting in or out             1  >5cm     1  >30cm    1  middle 2.26  worst 2.26
+  PULL on foot                       1  >5cm     1  >30cm    1  middle 0.42  worst 0.42
+  JERKS a minute: on foot 0, riding 1.8 in 1.1 minutes, worst 2.26 m
+  NOT HEARD mission 11-last-mile load (tick 1) x1, mission 11-last-mile film/key (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 32 in 1472 looks
+  PICTURE props differ: 16 in 1472 looks
+  PICTURE a friend is more than 0.5 m away from his place: 10 in 1472 looks
+  PICTURE a soldier near by is missing: 6 in 1472 looks
+  PICTURE told differ: 5 in 1472 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1472 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 13.8s friend 0 0.57 m beside a vehicle -163.4 -25.6 687.3 | velocity [0,0,0] -> [0,0,-0.58]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 117.6s friend 0 2.26 m getting in or out -117.4 -30.5 541.9 | position [-116.87,-28.81,543.32] -> [-117.41,-30.5,541.91]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-117.51,"y":-28.81,"z":542.9} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-117.51,"y":-28.81,"z":542.9}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 13.5s friend 1 0.58 m beside a vehicle -164.3 -25.6 686.8 | velocity [0,0,0] -> [0,0,-0.32]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 117.7s friend 1 0.42 m on foot -117.7 -29.2 542.9 | position [-117.7,-28.81,542.89] -> [-117.7,-28.93,542.89]; velocity [0,0,0] -> [0,-1.8,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-118.17,"y":-28.81,"z":543.2} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-118.17,"y":-28.81,"z":543.2}; stance "stand" -> "air"
+  AT 12.8s friend 2 0.54 m beside a vehicle -168.1 -25.5 687.1 | the same
+  AT 12.9s friend 3 0.65 m beside a vehicle -167.5 -25.5 686.3 | the same

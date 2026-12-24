@@ -1,0 +1,17 @@
+GAME {"mission":"10-epiphany","ping":80,"seed":1,"minutes":3.1,"acts":"roofs shot houses star court names","complete":0,"pulls5cm":1.5,"pulls30cm":0.18,"jumps":1,"kbs":14.6,"kbsTop":38.6,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":167,"stopped":""}
+  PULL put somewhere                47  >5cm    44  >30cm   41  middle 13.56  worst 132.64
+  PULL on foot                      17  >5cm     9  >30cm    0  middle 0.06  worst 0.22
+  PULL in a crowd                    7  >5cm     7  >30cm    1  middle 0.13  worst 0.36
+  PULL on a moving piece             3  >5cm     1  >30cm    1  middle 0.03  worst 3.72
+  PULL stunt grip                    1  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  JERKS a minute: on foot 2.8, riding 0 in 0 minutes, worst 3.72 m
+  PICTURE a soldier near by is in the wrong place: 33 in 1475 looks
+  PICTURE told differ: 28 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 17 in 1475 looks
+  PICTURE a soldier near by is missing: 10 in 1475 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1475 looks
+  PICTURE course differ: 2 in 1475 looks
+  PICTURE props differ: 1 in 1475 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 134.7s friend 2 3.72 m on a moving piece -180.4 -15.4 670.2 | position [-182.14,-16.49,670.56] -> [-180.28,-15.29,670.44]; velocity [-2.21,-6,-0.67] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 156.8s friend 2 0.36 m in a crowd -178.6 -25.3 724.3 | crush 256 -> undefined

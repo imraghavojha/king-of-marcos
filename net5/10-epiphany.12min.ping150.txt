@@ -1,0 +1,12 @@
+GAME {"mission":"10-epiphany","ping":150,"seed":1,"minutes":4.3,"acts":"roofs shot houses star court names over","complete":4,"pulls5cm":0.8,"pulls30cm":0.14,"jumps":0,"kbs":12.9,"kbsTop":39.7,"missing":0,"late":0,"twice":0,"waited":13.1,"dropped":0,"lost":0,"statuses":"","wall":165,"stopped":""}
+  PULL on foot                      17  >5cm    12  >30cm    2  middle 0.10  worst 0.47
+  PULL put somewhere                13  >5cm    13  >30cm   10  middle 4.17  worst 76.01
+  JERKS a minute: on foot 4.1, riding 0 in 0 minutes, worst 0.38 m
+  PICTURE a friend is more than 0.5 m away from his place: 101 in 2057 looks
+  PICTURE a soldier near by is in the wrong place: 90 in 2057 looks
+  PICTURE told differ: 38 in 2057 looks
+  PICTURE a soldier near by is missing: 20 in 2057 looks
+  PICTURE walls that stand here and not there, or the other way round: 13 in 2057 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 212.2s friend 1 0.47 m on foot -178.5 -25.3 723.9 | the same
+  AT 215.2s friend 1 0.30 m on foot -174 -25.3 719.7 | velocity [2.05,0,-1.65] -> [1.36,0,-1.09]; stroll undefined -> true
