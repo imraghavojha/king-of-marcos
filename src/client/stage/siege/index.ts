@@ -3,7 +3,7 @@ import type { ClientContext } from '../../core/context.ts';
 import type { Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { aboard, edge, ladderFoot, LADDERS, ROLL, WINCH } from '../../../../content/missions/13-bus-loop/bridge.ts';
-import { render, type Column, type LocalLight } from '../../render/api.ts';
+import { render, type LocalLight } from '../../render/api.ts';
 import type { Frame } from '../score.ts';
 import { Air, Beam } from '../bowl/air.ts';
 import { Fires } from '../bowl/fires.ts';
@@ -30,15 +30,16 @@ export class Siege {
     if (level?.mission.id !== '13-bus-loop' || !level.world.course) return;
     const { world } = level, floor = (x: number, z: number) => world.groundHeight(x, z, 21.5), land = (x: number, z: number) => world.ground?.heightAt(x, z) ?? 12;
     this.tower = new SiegeTower(ctx.scene, { tier: ctx.tier });
-    // Two more in the rain behind it. Nobody will ever reach them.
-    for (const [a, o, turn, seed] of [[37, 78, 0.16, 3], [-2, 128, -0.1, 4]] as const) {
+    // Two more in the rain, left and right of the way it comes. From everywhere on the roof their heads stand above the wall.
+    for (const [a, o, turn, seed] of [[-40, 65, 0.3, 3], [48, 65, -0.24, 4]] as const) {
       const p = edge(a, o), m = new T.Matrix4().makeRotationY(OUT + turn).multiply(new T.Matrix4().makeRotationZ(seed === 3 ? 0.03 : -0.02)).setPosition(p[0], land(p[0], p[2]) - 0.2, p[2]);
       this.others.push({ tower: new SiegeTower(ctx.scene, { seed, breaks: false, tier: ctx.tier }), motion: { now: m, at: (_, out) => out.copy(m), fall: -1, rolled: 0, floor } });
     }
     // From the parapet, where somebody leans over it.
     const eyes = [2, 12, 21, 30].map((a) => edge(a, 0.3, 26.9)), seen = (at: Vec3) => eyes.some((e) => { const d = [at[0] - e[0], at[1] - e[1], at[2] - e[2]], l = Math.hypot(...d); return !ctx.world.raycast(e, [d[0] / l, d[1] / l, d[2] / l], l - 0.6); });
     this.host = new Host(ctx, floor, seen); this.volley = new Volley(ctx.scene, ctx.tier === 'low' ? 24 : 96); void this.host.init(ctx).catch((e) => console.warn('Siege host', e));
-    this.air = new Air(ctx, []); this.fires = new Fires(ctx, 40);
+    this.air = new Air(ctx, []); // Ten lamps for all the torches are enough, and cost half of what twenty-two do.
+    this.fires = new Fires({ ...ctx, tier: 'low' }, 40);
     this.dress(ctx);
     // What it is pulled by, as long as there is room in front of it.
     const b = new Build(0); for (const x of [-1.6, 1.6]) { b.rope(0x6f5d40, [x, 0.95, -3.4], [x, 1.02, -14], 0.09, 0.22); b.rope(0x6f5d40, [x, 1.02, -14], [x, 1.02, -26], 0.09, 0.05); }
@@ -126,24 +127,15 @@ export class Siege {
     if (hit(LANDS - 0.05)) for (const [k, y] of [2, 6, 10, 14, 18].entries()) { const p = point(motion.at(LANDS, this.tmp), [1.5, y, 0]), at: Vec3 = [p[0], floor(p[0], p[2]), p[2]]; cloud(at, 18, 2.7, 4.8, 2.6, 1.55, 0.85, 12); if (k % 2 === 0) cloud(at, 9, 1.1, 7.5, 5.4, 2.4, 0.6, 1.7); }
     if (fall >= 0) this.was = fall;
     // Oily smoke from what burns in the field. It stands behind the tower, higher than the wall, for everybody on the roof.
-    this.smoke -= dt; if ((on || f.recent('tower/falls', 60)) && this.smoke < 0) { this.smoke = 0.32; const k = Math.floor(t * 3.1) % 3, [a, o, y] = ([[-5, 21, 15], [33, 30, 14.6], [8, 47, 14.8]] as const)[k], at = edge(a + Math.sin(t * 5) * 0.7, o, y); air.puff({ x: at[0], y: at[1], z: at[2], size: 2.2, grow: 1.9, rise: 2.7, dx: 0.8, dz: 0.35, life: 11, alpha: 0.85, tone: 0.07 }); }
-    this.columns(on || f.recent('tower/falls', 90));
+    this.smoke -= dt; if ((on || f.recent('tower/falls', 60)) && this.smoke < 0) { this.smoke = 0.24; const k = Math.floor(t * 3.1) % 3, [a, o, y] = ([[-5, 21, 15], [33, 30, 14.6], [8, 47, 14.8]] as const)[k], at = edge(a + Math.sin(t * 5) * 0.7, o, y); air.puff({ x: at[0], y: at[1], z: at[2], size: 2.4, grow: 2.1, rise: 3.3, dx: 0.9, dz: 0.4, life: 12, alpha: 0.9, tone: 0.07 }); }
     this.volley!.update(f.has('tower/bridge') && !f.has('tower/falls') ? f.age('tower/bridge') - 1.2 : f.has('tower/falls') && f.has('tower/bridge') && f.age('tower/falls') < 90 ? f.age('tower/bridge') - f.age('tower/falls') - 1.2 : -1);
     // Hooves are not here, but four hundred feet in standing water are.
     this.wet -= dt; if (on && motion.rolled && this.wet < 0 && fall < 0 && this.host!.count) { this.wet = 0.5; const p = point(now, [(Math.sin(t * 7) * 3), 0.3, 4]); air.puff({ x: p[0], y: p[1] + 0.4, z: p[2], size: 1.1, grow: 1, rise: 0.25, life: 3.4, alpha: 0.13, tone: 0.8 }); }
     air.update(Math.min(dt, 0.1), [-604, 14, -54], 60);
   }
-  /** Three of the renderer's big columns behind it all. Only these three are ever taken away again. */
-  private columns(on: boolean) {
-    const mine = this.plumes, there = mine.length > 0 && mine.every((c) => render.smoke.includes(c)); if (on === there) return;
-    const rest = render.smoke.filter((c) => !mine.includes(c));
-    if (on && !mine.length) for (const [a, o, width, height, soot] of [[47, 120, 8, 58, 0.75], [-24, 105, 6, 44, 0.6], [70, 210, 14, 95, 0.8]] as const) mine.push({ position: edge(a, o, 12), width, height, soot, seed: a });
-    render.setSmoke(on ? [...rest, ...mine] : rest);
-  }
-  private readonly plumes: Column[] = [];
   private towards(a: Vec3, b: Vec3): Vec3 { const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; return [d[0] / l, d[1] / l, d[2] / l]; }
   private readonly tmp = new T.Matrix4(); private readonly eye = new T.Vector3();
   /** The torches near the tower matter most, wherever the camera is. */
   private eyeOf(f: Frame, now: T.Matrix4) { const p = f.s.players.find((q) => q.health > 0)?.position ?? [now.elements[12], 0, now.elements[14]]; return this.eye.set((p[0] + now.elements[12]) / 2, 14, (p[2] + now.elements[14]) / 2); }
-  dispose() { this.columns(false); this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); this.volley?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung]) o?.removeFromParent(); }
+  dispose() { this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); this.volley?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung]) o?.removeFromParent(); }
 }

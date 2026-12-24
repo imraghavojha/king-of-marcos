@@ -2,6 +2,8 @@ import type { World } from './world.ts';
 import { panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
 
+/** Numbers for each box in World.bounds. */
+export const STRIDE = 10;
 // Heights of walkable surfaces in a column. Half-metre edge samples stop
 // opposite neighbours from connecting across a thin wall. All players share
 // these samples, but each floods the reachable surfaces from its own feet.
@@ -46,20 +48,23 @@ export class Columns {
     if (this.tags[k] === tag) return k;
     this.tags[k] = tag;
     this.ramp[k] = 0;
-    const near = w.underfoot(x, z);
+    const near = w.underfoot(x, z),
+      { bounds } = w;
     let nb = 0,
       nf = 0,
       base = Infinity;
     for (let j = 0; j < near.length; j++) {
-      const i = near[j];
-      if (!w.active(i)) continue;
-      const { panel: p, c, s, cp, sp } = w.boxes[i],
+      const i = near[j],
+        o = i * STRIDE;
+      // Most of a tall house stands beside this column. The list of numbers says so without a look at the panels themselves.
+      const dx = x - bounds[o],
+        dz = z - bounds[o + 1],
+        side = dx * bounds[o + 5] - dz * bounds[o + 6];
+      if (Math.abs(side) > bounds[o + 7] + 0.285) continue;
+      const depth = dx * bounds[o + 6] + dz * bounds[o + 5];
+      if (Math.abs(depth) > bounds[o + 9] + 0.285 || !w.active(i)) continue;
+      const { panel: p, cp, sp } = w.boxes[i],
         h = p.half;
-      const dx = x - p.center[0],
-        dz = z - p.center[2],
-        side = dx * c - dz * s;
-      if (Math.abs(side) > h[0] + 0.285) continue;
-      const depth = dx * s + dz * c;
       if (Math.abs(depth) > Math.abs(cp) * h[2] + Math.abs(sp) * h[1] + 0.285) continue;
       const flat = isFlat(p.kind);
       const t = cp > 0.1 ? (h[1] - depth * sp) / cp : h[1];

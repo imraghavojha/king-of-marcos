@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
-import { Flow } from './navigation.ts';
+import { Ways } from './navigation.ts';
 
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
 // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
@@ -133,7 +133,8 @@ export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false
   }
 }
 
-const flows = new WeakMap<Game, Flow[]>();
+/** They belong to the crowd, which is a new one after every checkpoint. A way from before it leads over ground that is not there any more. */
+const flows = new WeakMap<object, Ways>();
 const tangent = Array.from({ length: 10 }, (_, i) => {
   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 11;
   return [Math.cos(a), Math.sin(a)];
@@ -152,9 +153,9 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
     dz = to[2] - z;
   const far = Math.hypot(dx, dz);
   if ((w.boxes.length || w.lot) && (Math.abs(to[1] - y) > 0.9 || w.covered(x, y + 0.5, z, to[0], to[1] + 0.5, to[2]))) {
-    let own = flows.get(g);
-    if (!own) flows.set(g, (own = Array.from({ length: 4 }, () => new Flow())));
-    const f = own[lane & 3];
+    let own = flows.get(g.crowd);
+    if (!own) flows.set(g.crowd, (own = new Ways(4)));
+    const f = own.flows[lane & 3];
     f.update(w, ...to);
     const j = f.next(x, z, w, y);
     if (j >= 0) {

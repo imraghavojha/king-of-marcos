@@ -268,10 +268,14 @@ def hall(b, down):
                 except (KeyError, TypeError):
                     hole = None
                 if hole:
-                    if hole[0] + c.x > x0 + 0.5:
-                        x1 = min(x1, c.x + hole[0] - 0.08)
+                    # The brick ends at a doorway, on whichever side of it there is more of it. Never across.
+                    left, right = c.x + hole[0] - 0.08, c.x + hole[2] + 0.08
+                    if min(x1, left) - x0 >= x1 - max(x0, right):
+                        x1 = min(x1, left)
                     else:
-                        x0 = max(x0, c.x + hole[2] + 0.08)
+                        x0 = max(x0, right)
+                if x1 - x0 < 0.05:
+                    continue
                 pts = [(x0 - c.x, y, -c.z), (x1 - c.x, y, -c.z), (x1 - c.x, y, CEILING - 0.02 - c.z), (x0 - c.x, y, CEILING - 0.02 - c.z)]
                 s.quad(pts, (0, 1, 0), "brick#8a5240", [(q[0] + c.x, q[2]) for q in pts], (0.6, 0.6, 1, 0.85))
                 d.raw(s.save(), c.x, c.y, c.z, 0.0, name, depth="big")

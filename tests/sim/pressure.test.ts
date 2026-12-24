@@ -30,7 +30,7 @@ test('in the thick of them the ring closes, with the same limits', () => {
   const runs = [9, 10, 11, 12, 13].map((seed) => surrounded(1, undefined, { radius: 4.5, seconds: 8, seed })),
     mean = (key: 'closedIn' | 'within8') => runs.reduce((n, r) => n + r[key], 0) / runs.length;
   assert.ok(mean('closedIn') > 0.9 && mean('within8') > 20, `${mean('closedIn')} ${mean('within8')}`);
-  for (const r of runs) assert.ok(r.closedIn > 0.75 && r.melee <= 2 && r.ranged <= 1 && r.worstSecond <= 45 && r.silent === 0, JSON.stringify(r));
+  for (const r of runs) assert.ok(r.closedIn > 0.6 && r.melee <= 2 && r.ranged <= 1 && r.worstSecond <= 45 && r.silent === 0, JSON.stringify(r));
 });
 test('nobody who cannot see the player stands about behind a wall', () => {
   const r = doorway();

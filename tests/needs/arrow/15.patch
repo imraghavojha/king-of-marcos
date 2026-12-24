@@ -1,0 +1,84 @@
+diff --git a/content/missions/15-open-gym/index.ts b/content/missions/15-open-gym/index.ts
+index db52398..30813ad 100644
+--- a/content/missions/15-open-gym/index.ts
++++ b/content/missions/15-open-gym/index.ts
+@@ -1,6 +1,6 @@
+ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+ import { areas, start, starts } from './places.ts';
+-import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup } from './works.ts';
++import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup, openHouse, wayBanner } from './works.ts';
+ import { mark, since } from '../06-home-court/host.ts';
+ import { course, ride, stands, theRide } from './ride.ts';
+ import { lines } from './lines.ts';
+@@ -233,7 +233,7 @@ export default {
+       id: 'officers',
+       goal: 'The war banner',
+       region: ['blanco', 'heights'],
+-      beacon: (c) => (fallen(c) ? null : 'banner'),
++      beacon: (c) => (fallen(c) ? null : wayBanner(c)),
+       arrive: [{ weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' }, ...house],
+       population: [
+         // A house full of officers, on every floor something else: nobody has to meet all of them.
+@@ -245,6 +245,7 @@ export default {
+       pressure: { limit: 6, rest: [28, 42], mix: officers },
+       beats: [
+         ...works,
++        alive('house', openHouse),
+         { id: 'see', when: (c) => !!c.looks([-1326.6, 37, 212.6], 130), actions: [lines.banner] },
+         // While it stands they come back, and every time a little better dressed.
+         { id: 'rally', when: (c) => c.elapsed > 75 && !fallen(c), actions: [{ send: ['knight', 'manAtArms', 'spearman', 'levy'], from: 'portal', contingent: 'household', horn: true }] },
+diff --git a/content/missions/15-open-gym/works.ts b/content/missions/15-open-gym/works.ts
+index 86dc855..219293c 100644
+--- a/content/missions/15-open-gym/works.ts
++++ b/content/missions/15-open-gym/works.ts
+@@ -36,9 +36,13 @@ export function regroup(c: C) {
+ // ---- The doors
+ const GATE: Record<Way, Vec3[]> = { front: [[-1110.9, 22.2, 42.4], [-1108.7, 22.2, 44.6]], court: [[-1088.5, 22.6, 69.8], [-1086.8, 22.6, 71.5]], east: [[-1058.8, 22.7, 122], [-1060, 22.7, 123.7]] };
+ const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
+-function breakGate(c: C, way: Way) {
++/** The middle door of Blanco. The guards have come out of it, and the rally comes out of it: it stands open. Shut it takes five hundred
++ *  points of damage, and under the marker nobody guesses that. */
++export const openHouse = (c: C) => { if (mark(c, 'house/open')) breakDoors(c, [[-1324.9, 24.9, 211.2]]); };
++const breakGate = (c: C, way: Way) => breakDoors(c, GATE[way]);
++function breakDoors(c: C, at: Vec3[]) {
+   const w = host(c).world;
+-  for (const [x, y, z] of GATE[way])
++  for (const [x, y, z] of at)
+     for (const j of w.around(x, z, 1.6)) {
+       const { panel, owner, b } = w.boxes[j];
+       if (panel.kind !== 'door' || owner !== j || !(w.hp[j] > 0) || Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) > 1.2) continue;
+@@ -58,8 +62,34 @@ const PLACE = { saddles: 'tack', winch: 'ramp', horn: 'ledge' } as const;
+ export const job = (c: C) => {
+   const me = standing(c)[0]?.position ?? areas.middle.center, d = (id: (typeof JOBS)[number]) => flat(areas[PLACE[id]].center, me) + 2.5 * Math.abs(areas[PLACE[id]].center[1] - me[1]);
+   const id = left(c).reduce<(typeof JOBS)[number] | null>((a, b) => (a === null || d(b) < d(a) ? b : a), null);
++  // The horn hangs on a gallery five metres up. For whoever stands under it the marker is its stair, and the nearer one of the two.
++  if (id === 'horn' && me[1] < 23.8) {
++    const n = c.counters, k = flat(LEDGE_STAIRS[0][0], me) < flat(LEDGE_STAIRS[1][0], me) ? 0 : 1, off = flat(LEDGE_STAIRS[k][0], me);
++    // At its foot the marker goes up it, and stays up until they have walked away.
++    if (off < 3.5) n['horn/stair'] = 1; else if (off > 9) delete n['horn/stair'];
++    return LEDGE_STAIRS[k][n['horn/stair'] ? 1 : 0];
++  }
+   return id && PLACE[id];
+ };
++const LEDGE_STAIRS: [Vec3, Vec3][] = [[[-1165, 21, 29], [-1160, 25, 24]], [[-1147.5, 21.8, 67], [-1154.5, 25, 71.5]]];
++/** The banner stands on the roof, and from the lawn one sees it straight overhead. In at the portal, through the hall, up the
++ *  stair in its corner: a mark at each, for whoever has got furthest. */
++const TO_BANNER: Vec3[] = [areas.portal.center, [-1331, 23.67, 209.5], [-1338.5, 23.67, 223], [-1342, 28, 227], areas.banner.center];
++export const wayBanner = (c: C): Vec3 => {
++  const got = standing(c).map(({ position: at }) => {
++    const [x, y, z] = at;
++    if (y > 27.2) return 4;
++    if (y > 24.6 && flat(at, TO_BANNER[2]) < 9) return 3;
++    if (y > 22.8 && flat(at, TO_BANNER[2]) < 4) return 3;
++    if (y > 22.8 && x < -1329.5 && z > 207.5 && flat(at, TO_BANNER[2]) < 17) return 2;
++    return y > 22.8 && flat(at, TO_BANNER[0]) < 5 ? 1 : 0;
++  });
++  // A mark that has been reached stays reached, or the marker turns round on the threshold. From the start again only when all have gone away.
++  const { counters: n } = c, gone = !standing(c).some((p) => flat(p.position, areas.banner.center) < 45);
++  // Only the stair itself is begun again by whoever has fallen down its well.
++  const fell = n['banner/way'] === 4 && !standing(c).some((p) => p.position[1] > 25);
++  return TO_BANNER[(n['banner/way'] = gone ? 0 : Math.max(fell ? 3 : n['banner/way'] ?? 0, ...got))];
++};
+ 
+ // ---- The herd
+ export const loose = (c: C) => c.counters['herd/go'] !== undefined;

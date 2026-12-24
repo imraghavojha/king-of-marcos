@@ -1,0 +1,36 @@
+// How he carries himself. The takes were made by a man with empty hands who ran at one pace; what a pace, a start and a stop do to the trunk of
+// somebody with a pack is added here: how far he leans, how low his hips ride, how the trunk swings on when the legs brake. From behind one
+// should know a walk, a jog and a sprint by the outline alone.
+import { B } from '../players/data.ts';
+import { clamp, mix, qeuler, qinvmul, qmul, smooth } from '../players/maths.ts';
+import type { Pose } from '../players/skeleton.ts';
+
+const q0 = new Float32Array(4), q1 = new Float32Array(4), was = new Float32Array(4);
+/** Between a walk, a jog and a sprint. */
+const by = (v: number, walk: number, jog: number, sprint: number) => (v < 1.6 ? walk * smooth(0, 1.6, v) : v < 3.5 ? mix(walk, jog, smooth(1.6, 3.5, v)) : mix(jog, sprint, smooth(3.5, 6, v)));
+
+export class Carriage {
+  /** Metres the hips ride lower than in the take, and metres each foot stands further out. */
+  drop = 0; wide = 0;
+  /** Lean of the trunk, radians, forward. */
+  get pitch() { return this.lean + this.swing; }
+  private lean = 0; private swing = 0; private swingV = 0; private ahead = 0; private vf = 0; private set = false;
+  forget() { this.set = false; this.lean = this.swing = this.swingV = this.ahead = this.drop = 0; }
+  /** `forward`: metres per second along the way the hips face. */
+  step(dt: number, pose: Pose, speed: number, forward: number, weight: number) {
+    if (!this.set) { this.set = true; this.vf = forward; }
+    const a = clamp((forward - this.vf) / Math.max(dt, 1e-3), -14, 14); this.vf = forward; this.ahead += (a - this.ahead) * (1 - Math.exp(-13 * dt));
+    this.lean += (by(speed, 0.03, 0.13, 0.27) + clamp(this.ahead * 0.014, 0, 0.13) - this.lean) * (1 - Math.exp(-7 * dt));
+    // The legs brake, the trunk wants to go on, and comes back a little too far.
+    const h = Math.min(dt, 1 / 30), w = 9; this.swingV += ((clamp(-this.ahead * 0.024, 0, 0.21) - this.swing) * w * w - 2 * 0.5 * w * this.swingV) * h; this.swing += this.swingV * h;
+    const low = by(speed, 0.004, 0.03, 0.055) + clamp(-this.ahead * 0.0105, 0, 0.085) + clamp(this.ahead * 0.004, 0, 0.03); this.drop += (low - this.drop) * (1 - Math.exp(-(low > this.drop ? 13 : 6) * dt)); this.wide = by(speed, 0.012, 0.034, 0.024);
+    const { local, root } = pose, all = (this.lean + this.swing) * weight; root[1] -= this.drop;
+    // The hips tip a little and the legs do not go with them.
+    was.set(local.subarray(0, 4)); qeuler(q0, 0, 0, -(this.lean * 0.3 + this.swing * 0.25) * weight, 0); qmul(local, 0, q0, 0, local, 0);
+    for (const t of [B.thighL, B.thighR]) { qmul(q1, 0, was, 0, local, t * 4); qinvmul(local, t * 4, local, 0, q1, 0); }
+    // Shoulders against hips, more than the takes have it: a rifle and a pack hide half of it.
+    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, yaw * 0.6 * weight, -all * k, 0); qmul(local, o, q0, 0, local, o); }
+    root[2] += all * 0.1;
+  }
+}
+const BACK: [number, number][] = [[B.spine1, 0.34], [B.spine2, 0.26], [B.chest, 0.18]];

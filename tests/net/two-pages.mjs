@@ -3,22 +3,29 @@
 //   node tests/net/two-pages.mjs [folder for the pictures]        One job in the picture queue, about three minutes on the chip.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { takeTurn } from '../../tools/bench/page.mjs';
 
 const out = process.argv[2] ?? 'reports/net/two-pages', port = 9100 + Math.floor(Math.random() * 400), said = [];
 await mkdir(out, { recursive: true });
-let game, vite, browser, end;
+let game, vite, browser, end, copy;
 const note = (text) => { said.push(text); console.log(text); };
 try {
   // Nothing is started before it is our turn, so that a long queue costs nobody anything.
   end = await takeTurn('picture');
-  game = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', 'server/main.ts'], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  // Others save files all the time, and a page that loads for a minute would get half of the old and half of the new. So it has its own copy.
+  const root = resolve('.');
+  copy = await mkdtemp(join(tmpdir(), 'kom-two-pages-'));
+  for (const name of ['src', 'content', 'server', 'index.html', 'package.json', 'tsconfig.json', 'vite.config.ts']) await cp(join(root, name), join(copy, name), { recursive: true });
+  for (const name of ['assets', 'node_modules', 'tools', 'public']) await symlink(join(root, name), join(copy, name)).catch(() => {});
+  game = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', 'server/main.ts'], { cwd: copy, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve, reject) => { game.stdout.once('data', resolve); game.once('exit', (code) => reject(new Error(`Server stopped with ${code}`))); });
   // Page and rooms at one address, as on the real server. So the link needs nothing but the code.
-  vite = await createServer({ logLevel: 'error', server: { port: port + 600, strictPort: false, hmr: false, proxy: { '/ws': { target: `ws://127.0.0.1:${port}`, ws: true } } } });
+  vite = await createServer({ root: copy, configFile: join(copy, 'vite.config.ts'), cacheDir: join(copy, '.vite'), logLevel: 'error', resolve: { preserveSymlinks: true }, server: { watch: null, fs: { allow: [copy, root] }, port: port + 600, strictPort: false, hmr: false, proxy: { '/ws': { target: `ws://127.0.0.1:${port}`, ws: true } } } });
   await vite.listen();
   const base = `http://localhost:${vite.config.server.port}`;
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] });
@@ -101,5 +108,6 @@ try {
   note('good');
 } catch (error) { for (const [n, page] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries()) await page.screenshot({ path: `${out}/failed-${n}.png`, timeout: 10_000 }).catch(() => {}); note(`FAILED ${String(error.stack ?? error).slice(0, 1200)}`); process.exitCode = 1; } finally {
   await browser?.close(); await vite?.close(); await end?.(); game?.kill();
+  if (copy) await rm(copy, { recursive: true, force: true });
 }
 process.exit(process.exitCode ?? 0);
