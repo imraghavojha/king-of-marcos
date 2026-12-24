@@ -1,5 +1,5 @@
-state: working
-step: finished. Missions 2, 3 and 5 to 10 each have a patch in `src/client/stage/things/swaps/` that puts their things in.
+state: done
+step: finished. Things for missions 2, 3 and 5 to 10. 8 and 9 are in `build` already; the others have a patch in `src/client/stage/things/swaps/`, fitted to `build` e5d77a3.
 
 # The things missions play with
 
@@ -12,13 +12,13 @@ step: finished. Missions 2, 3 and 5 to 10 each have a patch in `src/client/stage
 
 ## Tested
 
-- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look.
-- With `shared.patch` and each mission's patch applied: `tsc` is clean, and `tests/stage/stage.test.ts` has the same four failures as without them (23, 34, 36, 56). The patches were taken out again.
-- `tools/cloud/setup.sh` on `build` 77ac5f7, before any change of mine: 644 tests, 633 pass, 11 fail.
+- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen them yet.
+- All seven patches (02, 03, 05, 06, 07, 09, 10) applied together on `build` e5d77a3: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 41 pass, 11 skipped, 5 fail (1, 23, 34, 36, 56). Without the patches the same numbers and the same five. The patches were taken out again.
+- `tools/cloud/setup.sh` on `build` 77ac5f7, before any change of mine: 644 tests, 633 pass, 11 fail. I have not run the whole suite again on e5d77a3.
 
 ## Pictures, please
 
-After applying `shared.patch` and `08.patch`:
+Missions 8 and 9 as they are in `build`; the others after applying their patch:
 
 1. Mission 8, scene `death`, 4 s after the king has come down. Camera (147.5, -31.6, 266), target (146, -30, 255.5). Night, inside. Is it one king, or a board in front of a pile of blocks?
 2. Mission 8, scene `storm`, 1.3 s after `event/wave`. Camera (147.5, -32, 267), target (146.5, -33, 257). Do the waves read as painted sea?
@@ -39,14 +39,12 @@ After applying `shared.patch` and `08.patch`:
 
 ## Needs from others
 
-- Coordinator, once: `git apply src/client/stage/things/swaps/shared.patch` (two lines in `score.ts`, two in `index.ts`).
-- Author of mission 8: `git apply src/client/stage/things/swaps/08.patch`. It replaces crown, sash, tree, their stands, the prompter's things, the waves with their rail, both kings with mouth, the thunder sheet, the falling weights, the refused bell and the good hat.
-- Author of mission 9: `git apply src/client/stage/things/swaps/09.patch`. Cake, night candles, robot, plumb line, chalk, telephone, cradle, copier, bowl and mugs.
+- Nothing more for missions 8 and 9 except one line: `09.patch` gives the watcher on storey 12 a real coat instead of `shawl`.
 - Author of mission 10: `git apply src/client/stage/things/swaps/10.patch`. Snowmen with helmet, blessing, cake, crown, cups, swept snow, basket, rope of coats.
 - The same author, one line for the third state of the snowman, in `content/missions/10-epiphany/life.ts`, `snowman()`: in the branch that ends in `rise(c, 'snowmen'); }` put `tell(c, 'snow/trodden');` in front of the brace. The patch waits 2.5 s after that signal and then shows him trodden down. Without the line nothing breaks; he only stays whole.
-- Author of mission 6: `git apply src/client/stage/things/swaps/06.patch`. Treadmill, mascot's head, both balls, strokes, laces, leash and bowl, coats, blanket.
+- Author of mission 6: `git apply src/client/stage/things/swaps/06.patch`. Treadmill, mascot's head, balls (also the 24 in the cage, in a lighter version), dumbbells, strokes, laces, leash and bowl, coats, blanket.
 - The same author, if you want to: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
-- Author of mission 5: `git apply src/client/stage/things/swaps/05.patch`. All four buoys and bells, the coat in its three states, coats of the cloakroom, booth bell, cups, sounding line, towels, blanket.
+- Author of mission 5: `git apply src/client/stage/things/swaps/05.patch`. All four buoys and bells, the coat in its three states, coats of the cloakroom, booth bell, cups, sounding line, towels.
 - Author of mission 7: `git apply src/client/stage/things/swaps/07.patch`. Pin, wedges, crate of wedges, life jackets, the table with river, dam and pegs, a cup, the bundle at the ford.
 - Author of mission 3: `git apply src/client/stage/things/swaps/03.patch`. Bowls, loaves, candles, bags, pennies, net, letter, pots, onions, sacks, folded coats, fire cans. `fireCan` has glowing holes but no flames: add your own at 0.5 m if you want them.
 - Author of mission 2: `git apply src/client/stage/things/swaps/02.patch`. A mug and a towel for the steward. The rest of that mission is already drawn in `toll-kit.ts`.
