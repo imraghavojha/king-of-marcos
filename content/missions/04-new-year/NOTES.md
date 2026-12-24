@@ -45,3 +45,31 @@ Measured before: 36 games without one encounter outside the arena, and somebody 
 | 10 | In the dark under the wall, thirty metres on. Walter had got out. Then he counted, and went back in. | Nobody. A cart, blankets, a bottle, one blanket on the slope, a candle at the gap. | Look at it: a loose wire, and its lamps come on. A blanket for each of you. Drive it. Hit it: the horn goes and the old man loses count. | Two blankets, for those he went back for. |
 
 Taken from others, as an idea, from memory, and never as a text or a picture: soldiers who go on with their own evening until they notice somebody (the guards of Thief and Hitman), a stranger whose small favour comes back an hour later (Red Dead Redemption 2), a room that tells who has lived in it (Gone Home).
+
+## The road
+
+`road.ts`, after "Out". `src/client/stage/missions/04-road.ts` draws the fires, the grave, the cart, the torches and how the ten walk, `tests/missions/road-04.test.ts` plays every way of it. No round, no wave, no boss, and nothing falls down. At most seven men are ever on their feet against the players, and only after a blow.
+
+**What it is.** A car park full of people who had one order this evening, and it is over. You bring up to ten others through the middle of them. The rule is never said: whoever walks with empty hands is let through.
+
+| | |
+|---|---|
+| Between the fires | 225 m in 3:20. Past all of them, and close to the ones who may be asked about you. |
+| Round the south, or the north | 3:55 and 3:50. In the dark: running is not seen there, and a rider sees 1.6 m of whoever is flat on the ground. |
+| A cart, or a truck | The golf cart takes three, the pickup six. Whoever cannot walk goes first, so the rest are faster. Above 3.3 m/s it is looked at like somebody running. The bank is too steep, the last part is on foot. |
+
+**The seven fires** have an uneasiness each, 0 to 1.3. Running, and a weapon in the hand, count within 24 m and in sight, a blow counts most. At 0.3 heads turn, at 0.65 they stand, at 1 a few of them come. It goes on to the next fire at 0.78 of its strength, so it always runs out somewhere, and it cools in seconds. Three seconds after the last blow the players' hands go down by themselves, six later so do theirs. Four of the fires have something of their own: a cart that is too heavy for three (help, and all fires are easier with you), a grave between two parking bays, the wounded, and one who writes a letter.
+
+**The ten** walk in twos on the trail of whoever leads. One is lame: 1.15 m/s, or 1.3 with somebody right beside him. One sleeps on somebody's back: 1.35. Everybody is as fast as the slowest. 24 m ahead of them they stop and call, for 45 seconds in all; after that they find their own way. If the one who leads only stands there and a friend walks on, they go with the friend. If he goes down on his knees, they do too.
+
+**The reversal.** Three riders who never got the news come under the bridge and ask at the fire nearest to you. The man there gets up, looks at them, looks at you, and decides after six seconds. `love`, plus 15 if you helped with the cart, plus 10 for the Champion, plus 6 if he can see none of the ten, minus up to 58 for how uneasy his fire is. From 20 he sends them to the river. From −6 he has been asleep, and they ride past slowly and find only what gives itself away. Below that he points. Then there are four answers left: down in the dark, a cart that does not drive off ("Blankets."), somebody who stays in front of the one they want with empty hands for three seconds, or the Champion. Otherwise they take one, and nine arrive.
+
+**The Champion** walks on their trail at 0.95 m/s and falls further and further behind. They get up and salute, without a word. If `spared` is not set he is not there.
+
+**The end.** Up on the bridge over the road, with the town in front. It is over eleven seconds after everybody is there. Whoever is alone needs 2:38 at a walk and 0:41 at a run, and the run wakes every fire on the way.
+
+What was looked at first, and what came of it:
+- *The Last of Us Part II*, the stadium: people in it are busy with their own things and do not turn round for the player. Here every man at a fire has a gesture of his own, and none of them waits for you. ([about its rooms](https://www.gamesradar.com/the-last-of-us-2-out-of-bounds-video-reveals-the-inner-workings-of-the-wlf-stadium-base))
+- *Children of Men*, the ceasefire: both sides let them through without being told, and it starts again as soon as somebody shoots. Here the quiet belongs to the walking. It ends with one blow, and it comes back. ([the scene, retold](https://www.gradesaver.com/children-of-men/study-guide/summary-part-v-12100-14000))
+- *1917*, the wood: hundreds sit there and listen, and nobody looks at the one who comes in. Here nobody comments on the ten either. The first thing said about it is said by one of them. ([the scene, retold](https://www.gradesaver.com/1917-film/study-guide/summary-part-4))
+- Not taken: a long camera, and a voice that explains. Only texts about these three were read here. Nobody has watched them again for this.

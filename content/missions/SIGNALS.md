@@ -600,6 +600,33 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | cart/blanket | Somebody has taken one. |
 | cart/lamps | A loose wire: its lamps come on. |
 | cart/horn | It has been hit, and the horn does not stop. |
+| road/begin | The last act: out of the door, into the car park. Fires, low voices, no order. |
+| road/turn0 to turn6 | Heads turn at one of the seven fires. Talk stops there. |
+| road/up0 to up6 | They stand up at that fire. |
+| road/enough | It is over. They sit down again. |
+| road/asks | One who goes from fire to fire holds somebody by the sleeve and asks for Thomas. |
+| road/lift/asks | Three of them have something too heavy half way up to a cart. |
+| road/helped | It is on the cart. |
+| road/wait | The ones who are being led have fallen behind and call. |
+| road/ride | Those who cannot walk are lifted into a cart or a truck. |
+| road/in, road/out | One lies down in it. They get out again. |
+| road/room | The first one gets up for the Champion and steps aside. The others do it without a sound. |
+| road/come | Three horses under the bridge, far away, with torches. |
+| road/ask | They stop at a fire. |
+| road/looks | The man there looks at you. Nothing else is to be heard. |
+| road/away | He sends them to the river. |
+| road/silent | He has not seen anything. |
+| road/tells | He points. |
+| road/found | They have one of yours in front of them. |
+| road/sir | They see who is walking there, and sit up straight. |
+| road/let | Somebody has stayed where he was, and they give it up. |
+| road/taken | They take one with them. |
+| road/under | A hand on the edge of a blanket. |
+| road/strikes | Somebody has struck one of the riders. |
+| road/leave | The horses go. |
+| road/up | Up on the road. It is dark and there is wind. |
+| road/town | The first one sees the lights. |
+| road/end | All of them are there. Eleven seconds of nothing. |
 
 ## 05 · Still Water
 
