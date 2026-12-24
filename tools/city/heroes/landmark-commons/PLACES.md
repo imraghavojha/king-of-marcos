@@ -1,9 +1,66 @@
-# Commons Hall
+# Commons Hall: places
 
-Survey c23587. Exterior model. The plan, holes and maximum height come from the city survey. Entrance detail, floor division and furnishings are reconstructed. See ../landmark-kit/REPORT.md for references and limits.
+World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
-World metres, east / up / south. Foot positions unless specified.
+## Ways in
 
-| Place | X | Y | Z |
-|---|---:|---:|---:|
-| Approach | -125.647 | -24.492 | 171.224 |
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| front door | -132.7 | -16.05 | 114.12 | red doors deep in the big arch, six steps up from the lawn |
+| west door | -153.86 | -16.05 | 122.82 | red door of the small west wing |
+| east door | -115.69 | -16.05 | 117.77 | red door of the small east wing |
+| side door | -143.61 | -19.35 | 153.14 | at ground level on the west side, into the mezzanine |
+| dock | -127.12 | -22.65 | 162.12 | two roll-up doors over the yard |
+| dock person door | -124.15 | -22.65 | 161.68 |  |
+| arcade door | -117.64 | -22.65 | 142.83 | under the glass gallery |
+| fire stair | -114.58 | -16.05 | 146.42 | steel stair from the yard to the gallery |
+
+## Main floor
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| great hall | -133.37 | -16.05 | 126.05 | open timber roof, two rows of posts |
+| great hall west | -145.74 | -16.05 | 127.88 |  |
+| great hall east | -118.43 | -16.05 | 123.84 |  |
+| foyer | -132.24 | -16.05 | 117.29 |  |
+| cloakroom | -139.79 | -16.05 | 117.5 |  |
+| long room | -141.36 | -16.05 | 140.37 | second dining room |
+| long room south | -138.28 | -16.05 | 161.15 |  |
+| servery | -131.76 | -16.05 | 136.93 | counters |
+| passage | -129.69 | -16.05 | 140.67 | between the two back stairs |
+| kitchen | -127.83 | -16.05 | 150.5 |  |
+| kitchen south | -128.24 | -16.05 | 160.67 |  |
+| dish room | -119.79 | -16.05 | 135.16 | end of the dish belt |
+| bakery | -119.58 | -16.05 | 154.34 |  |
+| chef's office | -119.41 | -16.05 | 143.19 |  |
+| gallery north | -116.33 | -16.05 | 134.65 | glass gallery over the arcade |
+| gallery south | -112.81 | -16.05 | 158.39 |  |
+| west wing | -156.8 | -16.05 | 124.87 | manager's office |
+| east wing | -109.28 | -16.05 | 118.04 | staff room |
+
+## Upstairs
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| minstrel gallery | -131.64 | -11.75 | 121.35 | looks down into the hall |
+| map room | -131.67 | -11.75 | 117.71 |  |
+| small dining room | -136.03 | -11.75 | 118.36 |  |
+| balcony | -132.65 | -11.75 | 114.52 | three bays over the front door |
+
+## Cellar
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| receiving hall | -128.83 | -22.65 | 156.72 | two floors high |
+| boiler | -140.77 | -22.65 | 144.33 |  |
+| dry store | -138.72 | -22.65 | 158.18 |  |
+| cold stores | -119.43 | -22.65 | 155.33 |  |
+| mezzanine west | -138.72 | -19.35 | 158.18 | lockers and laundry |
+| steel bridge | -129.94 | -19.35 | 149.2 | across the receiving hall |
+| mezzanine east | -119.43 | -19.35 | 155.33 | over the cold stores |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`outside` 6, `walk` 4
