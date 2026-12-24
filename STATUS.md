@@ -1,7 +1,30 @@
-state: ready
-step: all nine missions of the last list have their things and a patch: 3, 4, 12, 14, 15, 16, 1, 11, 13.
+state: working
+step: the last round: for every mission the three things in the player's hands that are still wrong, worst first. The list is below.
 
 # The things missions play with
+
+## The last round: three for each mission, worst first
+
+Measured, not guessed: every act of all sixteen missions was run for 20 s, and for each thing with a use key I listed what the stage draws within 1.7 m of it (`none` = nothing at all). Seconds are how long one holds the key.
+
+| | Mission | 1 | 2 | 3 |
+|---|---|---|---|---|
+| 1 | 10 | generator, 4 s + dragging + 3 x 3.5 s: a chemical drum with a car rim and 4 m of wire | bar on the door of the forty, 6 s: a cupboard latch | the chain that holds the ring: a clevis pin in the air |
+| 2 | 9 | aerial, 5 + 14 s: a tower crane's mast at 42 % | radio: a crate, two car batteries, a broom | crowbar: a halberd's staff at 55 % |
+| 3 | 5 | grate, 14 s: none | lever of the sky ride: none | the boat key on its stand: a square post |
+| 4 | 1 | battery and leads, 55 s: a battery, no leads | entry phone, 20 s: a crate with a knob | parcel lockers: a wooden crate |
+| 5 | 15 | halyard of the banner, 6 s: none | winch of the ramp, 2.8 s: none | saddles, 2.2 s: none; and the horn, a cupboard latch |
+| 6 | 3 | bolt of the cooler, 13 s: a clevis pin | chain and catch over the hall: the same latch | cobbler's bench, 3 s: a table and a boot |
+| 7 | 2 | open hood, 9 s twice and 4 s: a lid with nothing under it | windlass of the gate, 6 s | tow hook on their chain: a cupboard latch at 190 % |
+| 8 | 6 | lock of the pens, 4 x 3.5 s: a cupboard latch | iron box of the horn, 2.5 s: a suitcase | locker, 2.5 s: the same suitcase |
+| 9 | 14 | the gun on the table, carried through the talk | her bench and chain, 2.2 s: a table | the tap, 1.4 s |
+| 10 | 4 | lashings of the tower, 2 x 3.5 s: a torch | guy winch of the mast, 3 s | switchgear, 2.5 s: a box on two legs |
+| 11 | 12 | alarm cable at the door, 4 s: a rope chain | the list and its lectern: a crate and a ledger at 150 % | the bench with the names: two crates and two planks |
+| 12 | 7 | the big drum and its beaters, 14 s | the timber one carries: 60 triangles | his armour on the table, 9 s |
+| 13 | 8 | the lighting board | ropes on their pins, four places: a rope beside a square post | crank of the deck |
+| 14 | 16 | bar of the stockade, 6 s: none | the rope held to the end: a rope beside a square post | powder kegs and fire basket: crates |
+| 15 | 11 | her cooler, all mission long: 228 triangles | the hamper that knocks | the casks they throw |
+| 16 | 13 | the iron eye, 1.3 s under fire: a cupboard latch at 200 % | the bus's cable: a chain | the winch upstairs |
 
 ## Take over
 
