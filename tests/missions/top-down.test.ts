@@ -939,6 +939,20 @@ test('the archive: loud, somebody outside pulls, and it still goes on', built, a
   assert.ok(t.p.health > 0);
 });
 
+test('the archive: with nobody left at the windlass nothing is pulled', built, async () => {
+  const t = await later('saws', spot(2, -1.4, 3)), { has, g } = t, a = g.s.army;
+  t.wait(2);
+  const code = a.groups.indexOf('windlass'), two = [...a.group].flatMap((q, i) => (q === code && a.hp[i] > 0 ? [i] : []));
+  assert.equal(two.length, 2);
+  for (const i of two) assert.ok(floorOf({ position: [a.view.x[i], a.view.y[i], a.view.z[i]] } as unknown as PlayerState) === 2, 'they stand on the canopy');
+  t.wait(0.5, () => ({ buttons: Button.fire }));
+  assert.ok(two.every((i) => a.view.pose[i] === 4), 'and have their backs to the house');
+  for (const i of two) a.hp[i] = 0;
+  assert.ok(t.until(() => has('two/leans'), 5));
+  t.wait(20);
+  assert.ok(!t.heard.some((h) => h.startsWith('two/gives')));
+});
+
 test('the last man: over the bridge between lowered crossbows, or not', built, async () => {
   for (const shoots of [false, true]) {
     // Whoever has him on his back has no hand free. It is the friend who raises his gun.

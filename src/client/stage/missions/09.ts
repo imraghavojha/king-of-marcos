@@ -4,6 +4,7 @@ import { tell } from '../film/scenes/top-down.ts';
 import { clamp, face, type Frame, type Score } from '../score.ts';
 import { floors, openings } from './09-floors.ts';
 import { free, life } from './09-life.ts';
+import { ways } from './09-ways.ts';
 
 export const topDown: Score = (f) => {
   tell(f.has('guard/found'));
@@ -19,6 +20,7 @@ export const topDown: Score = (f) => {
   sling(f);
   dust(f);
   life(f);
+  ways(f);
 };
 
 // ---- Roof
@@ -60,9 +62,11 @@ function cloths(f: Frame) {
     if (!f.has(cue)) return;
     hung.push(w.at);
     if (f.has('kellam/fall/' + (w.level === 6 ? 5 : 6))) return;
+    // Torn off, the last one is a rag on the sill.
+    const torn = f.has('cloth/torn') && f.age(cue) > f.age('cloth/torn') && f.age(cue) - f.age('cloth/torn') < 45 ? clamp(f.age('cloth/torn') / 1.2) : 0;
     // It falls open, and then the wind has it.
     const t = f.age(cue), open = clamp(t / 0.7), front = w.side === 'front', yaw = front ? TO.engines : TO.hill, size = 0.34;
-    f.put('far/' + cue, 'curtain', spot(w.level, front ? w.x : 11.15, front ? 12.35 : w.y, 0.7 - 1.15 * open), { yaw, size: size * (0.35 + 0.65 * open), pitch: 0.1 + 0.06 * Math.sin(f.t * 3.1 + i) + 0.5 * (1 - open), roll: 0.03 * Math.sin(f.t * 2.3 + i), far: 230 });
+    f.put('far/' + cue, 'curtain', spot(w.level, front ? w.x : 11.15, front ? 12.35 : w.y, 0.7 - 1.15 * open), { yaw, size: size * (0.35 + 0.65 * open) * (1 - 0.72 * torn), pitch: 0.1 + 0.06 * Math.sin(f.t * 3.1 + i) + 0.5 * (1 - open), roll: 0.03 * Math.sin(f.t * 2.3 + i), far: 230 });
     if (t < 9) f.light('red/' + i, spot(w.level, front ? w.x : 9.2, front ? 10.4 : w.y, 1.6), 260, 6, 0xff3a22);
   });
   openings([...hung, ...free]);

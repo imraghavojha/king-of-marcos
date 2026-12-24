@@ -3,7 +3,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, clearance, floorOf, inTower, spot } from './places.ts';
+import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { run } from './people.ts';
@@ -17,6 +17,8 @@ type At = [x: number, y: number];
 /** Ropes on the shores: when all three saws are through, somebody pulls, and the front of the house sits down. */
 export const ROPES: At[] = [[-9.4, 10], [5.4, 10.2], [-4.9, -9.6]];
 export const CAPSTAN: At = [-1.2, 13.4];
+/** The windlass stands on the canopy in front of the windows, or on the lawn if there is no canopy any more. Two men are at it. */
+export const windlass = (fallen: boolean, x = 0): Vec3 => spot(2, CAPSTAN[0] + x, fallen ? 24 : 17, fallen ? -3.94 : 0);
 /** The cot of the last man, and where they put him down. */
 export const COT: At = [-1.2, 3];
 const here = (c: C, level: number) => living(c).filter((p) => floorOf(p) === level);
@@ -94,6 +96,21 @@ export const cutRope = (c: C, k: number) => c.used('rope' + k);
 const pulled = (c: C, k: number) => since(c, 'rope/gone/' + k) >= 0;
 const left = (c: C) => ROPES.map((_, k) => k).filter((k) => !cutRope(c, k) && !pulled(c, k));
 /** Nothing is left to pull on: cut, or pulled. */
+const at2 = (c: C) => {
+  const a = host(c).s.army, code = a.groups.indexOf('windlass'), men: number[] = [];
+  if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0) men.push(i);
+  return men;
+};
+/** They have their hands full and their backs to the house. */
+function winds(c: C) {
+  const { army: a } = host(c).s, men = at2(c);
+  for (const i of men) {
+    if (a.view.pose[i] !== 4) pose(host(c), i, 'work');
+    a.calm[i] = a.passive[i] = 1;
+    a.view.anim[i] = since(c, 'two/alarm') >= 0 ? anim.operate : anim.idle;
+  }
+  return men.length;
+}
 const over = (c: C) => since(c, 'two/slack');
 export const sawsDone = (c: C) => since(c, 'two/seen') >= 0 && (since(c, 'two/stands') > 2.5 || over(c) > 45);
 /** The middle column is as good as through. Nobody pulls any more, and it goes all the same, if nobody gets the shore back under it. */
@@ -139,12 +156,22 @@ export function archive(c: C) {
   const n = c.counters, down = here(c, 2);
   if (down.length && c.id !== 'lift' && mark(c, 'two/seen')) {
     c.act({ signal: 'two/saws' });
+    for (const s of [-1, 1]) c.act({ spawn: { unit: 'engineer', at: windlass(taken(c, 'front'), 1.4 * s), group: 'windlass', fixed: true, pose: 'work', yaw: TO.back } });
     c.act({ weaponsLowered: false });
   }
   if (!down.length || c.tick % 30 === 0) posts(c);
   const live = down.length > 0 && over(c) < 0 && !warned(c, 6);
   ROPES.forEach((_, k) => { const q = c.prop('rope' + k); if (q && !c.used(q.id) && q.active !== live) c.act({ setProp: q.id, active: live }); });
-  if (since(c, 'two/seen') < 0 || over(c) >= 0) return;
+  if (since(c, 'two/seen') < 0) return;
+  const hands = winds(c);
+  if (over(c) >= 0) return;
+  // Nobody is left at the windlass. That is the other way to stop it, and it can be seen from every window at the front.
+  if (!hands && since(c, 'two/seen') > 1 && mark(c, 'two/nobody')) {
+    mark(c, 'two/slack');
+    c.act({ signal: 'two/nobody' });
+    run(c, 'saws', 'life/listener/0');
+    return;
+  }
   const loud = since(c, 'two/alarm');
   if (loud < 0) {
     const g = host(c), v = g.s.army.view;
@@ -274,7 +301,7 @@ export function belowTalk(c: C) {
   if (ok && since(c, 'ward/asked') > 4 && mark(c, 'said/lamp')) c.act(lines.lamp);
   if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
   if (ok && t > 5 && mark(c, 'said/ropes')) c.act(lines.ropes);
-  if (since(c, 'two/slack') > 0.8 && !c.counters['ward/cracked'] && mark(c, 'said/slack')) c.act(lines.slack);
+  if (since(c, 'two/slack') > 0.8 && !c.counters['ward/cracked'] && !c.counters['two/nobody'] && mark(c, 'said/slack')) c.act(lines.slack);
   if (since(c, 'two/leans') > 1.6 && mark(c, 'said/leans')) c.act(lines.shore);
   if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
   if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
