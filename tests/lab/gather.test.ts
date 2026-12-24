@@ -19,3 +19,10 @@ test('the same failure in the same act is one problem, told by the earliest game
   const found = gather([game('runner', 1, { failures: [fail('soldiers stacked', 10), fail('cannot finish', 900)] as never }), game('sitter', 2, { failures: [fail('cannot finish', 300)] as never }), game('jumper', 3, { failures: [fail('stuck', 5, [0, 0, 0]), fail('stuck', 5, [90, 0, 0])] as never })]);
   assert.deepEqual(found.map((p) => [p.rule, p.games, p.tick]), [['cannot finish', 2, 300], ['stuck', 1, 5], ['stuck', 1, 5], ['soldiers stacked', 1, 10]]);
 });
+test('a place that is not a number costs no results: it is where the player was, and it says so', () => {
+  // As it comes out of the other process, where NaN and Infinity turn into null.
+  const sent = JSON.parse(JSON.stringify(game('runner', 9, { track: [[1, 2], [3, 4], [5, 6]], failures: [{ rule: 'too few ways in', act: 'cell', what: 'no way', at: [7, -Infinity, NaN], tick: 16 }] as never }))) as Result, [p] = gather([sent]);
+  assert.deepEqual(p.at, [7, 0, 4]);
+  assert.match(p.what, /no way .*not a number/);
+  assert.deepEqual(p.at.map((v) => +v.toFixed(2)), [7, 0, 4]);
+});

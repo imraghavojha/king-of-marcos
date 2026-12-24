@@ -14,7 +14,7 @@ let alarm;
 const session = await open({ query: `only=render,terrain,characters,combat&play&mission=yard&hour=${args.hour ?? 15}&gear=${args.gear ?? 2}&character=${args.who ?? 'raghav'}&gait=${args.gait ?? 1}&${args.query ?? 'tier=medium'}`, size });
 try {
   alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 240) * 1000);
-  say('page is open'); console.error(session.errors().slice(0, 5)); const { page } = session, began = Date.now(); let pieces = Promise.resolve();
+  const { page } = session, began = Date.now(); let pieces = Promise.resolve(); say('page is open'); page.on('pageerror', (e) => say('page: ' + e)); page.on('console', (m) => { if (m.type() === 'error') say('page: ' + m.text().slice(0, 300)); }); console.error(session.errors().slice(0, 5));
   await page.exposeFunction('__piece', (b) => { pieces = pieces.then(() => appendFileSync(raw, Buffer.from(b, 'base64'))); return pieces; });
   await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 60000 }).catch(() => { throw new Error(`No player appeared. The page said: ${JSON.stringify(session.errors().slice(0, 5))}`); });
   say('player is there'); page.on('console', (m) => { if (m.text().startsWith('FILM')) say(m.text()); });
@@ -27,6 +27,6 @@ try {
   }, { view: args.view ?? 'play', who: args.who ?? 'raghav', weapon: args.weapon ?? 'carbine', gait: Number(args.gait ?? 1), legs: args.legs?.split(','), width, height, seconds: Number(args.seconds ?? 200) });
   const rows = await page.evaluate(() => window.__scene.rows); await pieces;
   writeFileSync(`${out}/${name}.json`, JSON.stringify(rows.map((r) => ({ ...r, t: +r.t.toFixed(4), v: +r.v.toFixed(3), yaw: +r.yaw.toFixed(3), p: r.p.map((x) => +x.toFixed(3)) }))));
-  await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-i', raw, '-c', 'copy', '-movflags', '+faststart', `${out}/${name}.mp4`]);
+  await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-r', '60', '-i', raw, '-vf', 'setpts=N/60/TB', '-r', '60', '-c:v', 'h264_videotoolbox', '-b:v', '12M', '-movflags', '+faststart', `${out}/${name}.mp4`]);
   console.log(name, frames, 'pictures', ((Date.now() - began) / 1000).toFixed(0), 's; errors:', JSON.stringify(session.errors().slice(0, 5)));
 } finally { clearTimeout(alarm); await session.close(); rmSync(raw, { force: true }); }

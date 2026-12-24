@@ -23,14 +23,17 @@ function spell(re) {
 
 // Whatever pack this machine has: the one it plays, or what was made here for want of it. The newest names are in the one with everything.
 const PACK = ['reports/whole-audio', 'assets/built/audio', 'reports/standin-audio'].map((d) => `${root}${d}/sounds.json`).find((f) => fs.existsSync(f));
-
+test('every lead of a mission is a sound that there is', { skip: !PACK && 'there are no packed sounds here, and no stand-in for them (tools/audio/listen/standin.py)' }, () => {
+  const sounds = JSON.parse(fs.readFileSync(PACK, 'utf8')).sfx;
+  assert.deepEqual(CAMPAIGN.flatMap((id) => { const p = PICTURES[id.slice(0, 2)]; return [...p.leads.map((l) => l.id), p.end.id].filter((s) => !sounds[s]).map((s) => `${id}: no sound ${s}`); }), []);
+});
 test('sixteen missions, no two alike, and nothing in them that does not exist', async () => {
-  const seen = new Set(), sounds = JSON.parse(fs.readFileSync(PACK, 'utf8')).sfx, wrong = [];
+  const seen = new Set(), wrong = [];
   for (const id of CAMPAIGN) {
     const key = id.slice(0, 2), p = PICTURES[key], mission = await loadMission(id), acts = (mission.acts ?? []).map((a) => a.id), big = (mission.acts ?? []).flatMap((a) => (a.big?.steps ?? []).map((s) => `big/${s.id ?? s.name}`)).concat('big/over');
     assert.ok(p, id); assert.ok(p.leads.length >= 2 && p.leads.length <= 3, `${id}: ${p.leads.length} leads`); assert.ok(Object.keys(p.silent).length, `${id}: something is silent`);
     const set = p.leads.map((l) => l.id).sort().join(); assert.ok(!seen.has(set), set); seen.add(set);
-    for (const s of [...p.leads.map((l) => l.id), p.end.id]) { if (!sounds[s]) wrong.push(`${id}: no sound ${s}`); if (specOf(s) === specOf('no such thing')) wrong.push(`${id}: ${s} has no rule`); }
+    for (const s of [...p.leads.map((l) => l.id), p.end.id]) { if (specOf(s) === specOf('no such thing')) wrong.push(`${id}: ${s} has no rule`); }
     if (acts.length) for (const l of p.leads) if (l.acts && !acts.some((a) => l.acts.test(a))) wrong.push(`${id}: ${l.id} in ${l.acts}, acts ${acts}`);
     const known = (s) => written.has(s) || big.includes(s) || single.has(s) || made.some((m) => s.startsWith(m));
     for (const re of [...STAGES.map((s) => p[s]), ...p.leads.flatMap((l) => [l.off, l.on])]) if (re) for (const s of spell(re)) if (!known(s) && ![...written, ...big].some((w) => w.startsWith(s))) wrong.push(`${id}: no signal ${s}`);

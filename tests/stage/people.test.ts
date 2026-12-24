@@ -1,11 +1,12 @@
 // Behaviour of the civilians with the real packs, without a graphics chip.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { around, POSES, type Pose } from '../../src/client/stage/folk/mind.ts';
+import { Small, type Paint } from '../../src/client/stage/folk/small.ts';
 import { Casting } from '../../src/client/stage/folk/roles.ts';
 import { facing, gather, heard, onStage, performer, strike, wardrobe } from '../../src/client/stage/people.ts';
 import type { Frame, Note } from '../../src/client/stage/score.ts';
@@ -17,6 +18,13 @@ const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../..
 camera.position.set(0, 1.6, 8);
 const here = existsSync(new URL('../../assets/built/characters/people/people.json', import.meta.url)), packed = { skip: !here && 'the finished people are not in the cloud pack (assets/built/characters/people)' };
 if (here) await wardrobe(ctx);
+
+/** Everybody leaves after each test, also after one that failed. */
+afterEach(() => {
+  for (const o of [...scene.children]) if (o.name.startsWith('stage/')) o.removeFromParent();
+  gather({ notes: [], s: { players: [], soldiers: { count: 0 } } as unknown as Snapshot } as unknown as Frame, ctx, 1 / 60);
+  scene.updateMatrixWorld();
+});
 
 type Extra = { player?: Vec3; fire?: Vec3; walk?: number };
 /** Plays `seconds` of a scene at 60 frames a second and returns everybody. */
@@ -70,6 +78,12 @@ test('nobody is on stage twice while somebody else is free, and everybody stays 
   keys.forEach((k, i) => out.push(c.pick(k, i % 2 ? 'student' : 'someone', there, keys.slice(0, i))!));
   assert.equal(new Set(out).size, all.length, out.join());
   assert.deepEqual(keys.map((k, i) => c.pick(k, i % 2 ? 'student' : 'someone', there, keys)), out);
+});
+
+test('who plays whom does not depend on who was loaded first', () => {
+  const ids = ['robe', 'vest', 'hoodie', 'scarf', 'cook', 'denim', 'runner', 'office'], keys = Array.from({ length: 6 }, (_, i) => 'k' + i);
+  const cast = (order: string[]) => { const c = new Casting(), there = new Map(order.map((id) => [id, 1])); return keys.map((k, i) => c.pick(k, ['someone', 'resident', 'student'][i % 3], there, keys.slice(0, i))); };
+  assert.deepEqual(cast(ids), cast([...ids].reverse()));
 });
 
 test('people who only wait do not move alike and do not stand still', packed, () => {
@@ -138,4 +152,15 @@ test('sixty people cost the processor little', packed, () => {
   let ms = Infinity;
   for (let k = 0; k < 40; k++) { const t = performance.now(); for (const s of out) { s.body.update(1 / 60, wish, 0, [0, 0, 0], 0); s.body.put(s.rows, 0, s.world, [0, 0, 0]); } ms = Math.min(ms, performance.now() - t); }
   console.log(`60 people: ${ms.toFixed(2)} ms a frame`); assert.ok(ms < 3, `${ms.toFixed(2)} ms`); stop();
+});
+
+test('for the XPS people become coarse beyond ten metres, and do not flicker at the border', () => {
+  const { out, end } = play([['s', 'someone', 'wait', [0, 0, 0]]], 0.2), group = new T.Group(), paint: Paint = { skin: () => [0.8, 0.6, 0.5], hair: () => 1 }, small = new Small(group, paint, 2), [seen] = out;
+  const at = (far: number) => { small.flush([{ seen, far }]); const m = group.children[0] as T.SkinnedMesh, n = m.geometry.index!.count / 3; assert.equal(m.geometry.attributes.color.count, m.geometry.attributes.position.count); return n; };
+  const near = at(5), border = at(9.5), far = at(12), back = at(9.5), again = at(8);
+  assert.ok(near > 1500 && far < 1200 && far > 200, `${near} and ${far} triangles`);
+  assert.deepEqual([border, back, again], [near, far, near]);
+  small.flush([]);
+  assert.equal(group.children.length, 0);
+  end();
 });

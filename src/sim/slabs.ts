@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { UNITS } from '../shared/constants.ts';
 import { anim as A, counter, unit as U } from './state.ts';
 import { launch } from './combat.ts';
+import { HAND } from './body.ts';
 import { mayControl, spared } from './control.ts';
 import { guardOf, rules, warned } from './pressure.ts';
 
@@ -35,7 +36,7 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
     b = a.view,
     c = g.crowd,
     q = p.position;
-  if (a.delay[i] || spared(g, p, i) || d < 3 || d > 19 || !throws.has(b.unit[i]) || b.flags[i] & 8 || !p.health) return false;
+  if (a.delay[i] || spared(g, p, i) || d < 3 || d > 19 || !throws.has(b.unit[i]) || a.maimed[i] & HAND || b.flags[i] & 8 || !p.health) return false;
   const rule = rules(g),
     guard = guardOf(g, p);
   if (c.arrows[k] >= rule.ranged || s.time < guard.shot) return false;

@@ -6,7 +6,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, leave, play, rise, round, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
-import { things } from './camp.ts';
+import { ringed, things } from './camp.ts';
 import { clear, please } from './crowd.ts';
 import { bowl, local, south } from './places.ts';
 
@@ -30,6 +30,17 @@ const where = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return
 const closest = (c: C, p: Vec3) => c.players.filter((q) => q.health > 0).sort((a, b) => flat(a.position, p) - flat(b.position, p))[0];
 /** It is still a show. */
 const show = (c: C) => c.counters.broken === undefined;
+/** Where each of them goes when it is over. Nobody goes through the lists. */
+const WAYS: Record<string, P[]> = {
+  'life/falls': [[59.4, 2.2], [52, -5.6], [38, -5.6]],
+  'life/dogs': [[52, -10], [50, -6], [38, -5.6]],
+  'life/keeper': [[52, -10], [50, -6], [38, -5.6]],
+  'life/odds': [[38.8, 30], [41, 46], [48, 45.6]],
+  'life/groom': [[29, 70], [12, 76]],
+  'life/ankles': [[48, 44], [48, 60]],
+  'life/waltz': [[70.2, 8], [66, 3.4], [59.4, 2.2], [52, -5.6], [38, -5.6]],
+};
+const home = (c: C, group: string, pace = 2.6) => leave(c, group, WAYS[group].map((p) => at(p)), pace);
 /** One movement of a man who follows his steps, from its beginning (0) to its end (1). */
 function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'getUp' | 'stagger', k: number) {
   const v = host(c).s.army.view;
@@ -118,7 +129,7 @@ function pull(c: C) {
 
 // ---- 2. The bay behind the north cell. Two of the levy are up there tonight, and one of them has heard that it is all in how you fall.
 export const FALLS: P[] = [[64.4, 5.2], [66.3, 5.2]];
-const STAGGERS: P = [69, 6.2], TO_RING: P[] = [[59.4, 2.2], [52, -5.6], [38, -5.6]], REHEARSAL = 30;
+const STAGGERS: P = [69, 6.2], REHEARSAL = 30;
 function falls(c: C) {
   const n = c.counters, [t] = round(c, 'falls', REHEARSAL), [a, b] = cast(c, 'life/falls'), [A, B] = FALLS, mid = at(B), deal = since(c, 'falls/deal');
   if (heard(c, 'life/fall')) tell(c, 'falls/deal');
@@ -131,7 +142,7 @@ function falls(c: C) {
   const over = since(c, 'falls/over');
   if (over >= 0) {
     // The one on the floor needs longer. Nobody who has just been shown how to fall is anybody's enemy.
-    if (n['falls/cross'] === undefined) leave(c, 'life/falls', TO_RING.map((p) => at(p)), 2.4);
+    if (n['falls/cross'] === undefined) home(c, 'life/falls');
     else if (over > 1.8) rise(c, 'life/falls');
     else if (over > 0.8 && a !== undefined && mark(c, 'falls/first')) rise(c, 'life/falls', a);
     return;
@@ -205,7 +216,7 @@ function walter(c: C) {
 
 // ---- 4. The north end. The Guild keeps something under the grass. It has three names, and it is hungry.
 export const KENNEL: P[] = [[46.8, -17.2], [48.4, -19.4], [51, -19.8]], TABLE: P = [50.6, -16.2], SCRAPS: Vec3 = bowl(51.6, -15.4, 0.8);
-const MEAL = 46, TO_GRASS: P[] = [[52, -10], [50, -6], [38, -5.6]];
+const MEAL = 46;
 const inFront = (k: number): P => { const [x, z] = KENNEL[k], d = Math.hypot(TABLE[0] - x, TABLE[1] - z); return [x + ((TABLE[0] - x) / d) * 1.3, z + ((TABLE[1] - z) / d) * 1.3]; };
 function dogs(c: C) {
   const n = c.counters, [t] = round(c, 'dogs', MEAL), here = at(KENNEL[1]), pack = cast(c, 'life/dogs'), [keeper] = cast(c, 'life/keeper');
@@ -219,7 +230,7 @@ function dogs(c: C) {
   }
   const over = since(c, 'dogs/over');
   if (over >= 0) {
-    if (n['dogs/cross'] === undefined) for (const group of ['life/keeper', 'life/dogs']) leave(c, group, TO_GRASS.map((p) => at(p)), 2.6);
+    if (n['dogs/cross'] === undefined) for (const group of ['life/keeper', 'life/dogs']) home(c, group);
     // Whoever has fed them has nothing to fear from them. From him, yes.
     else { if (n['dogs/fed'] === undefined) rise(c, 'life/dogs'); else pack.forEach((i) => doing(c, i, 'sit', keeper === undefined ? undefined : where(c, keeper))); if (over > 2) rise(c, 'life/keeper'); }
     return;
@@ -281,7 +292,7 @@ function tame(c: C) {
 
 // ---- 5. By the barrels, outside the lists. The Boar will bet on anything, and tonight it bets on you. Not much, and not for you.
 export const BARREL: P = [37.4, 19.4];
-const BOOKS: P[] = [[36.9, 20.9], [38.8, 20.3]], THROWS: P = [26.4, 22];
+const BOOKS: P[] = [[36.9, 20.9], [38.8, 20.3]], PAYS: P = [36, 17.6];
 function odds(c: C) {
   const n = c.counters, [t] = round(c, 'odds', 28), men = cast(c, 'life/odds'), here = at(BARREL), bet = n['odds/bet'];
   if (n['odds/over'] === undefined) {
@@ -291,7 +302,7 @@ function odds(c: C) {
     if (n['odds/over'] !== undefined) c.act({ setProp: 'life/bet', active: false });
   }
   if (n['odds/over'] !== undefined) {
-    if (n['odds/cross'] === undefined) leave(c, 'life/odds', [at([38.8, 30]), at([41, 46]), at([48, 45.6])], 2.6);
+    if (n['odds/cross'] === undefined) home(c, 'life/odds');
     else if (since(c, 'odds/over') > 0.7) rise(c, 'life/odds');
     return;
   }
@@ -307,7 +318,7 @@ function odds(c: C) {
     delete n['odds/bet'];
     n['odds/paid'] = c.tick;
     c.act({ signal: fell ? 'odds/lost' : 'odds/won' });
-    if (!fell) { please(c, 'crash'); c.act({ reward: 'heal', at: clear(c, ...THROWS) }); }
+    if (!fell) { please(c, 'crash'); c.act({ reward: 'heal', at: at(PAYS) }); }
     if (bet < 4) c.act({ setProp: 'life/bet', active: true });
   }
   const near = seen(c, here, 7), laid = since(c, 'odds/laid'), paid = since(c, 'odds/paid'), ring: Vec3 = bowl(14, 28);
@@ -335,7 +346,7 @@ function girths(c: C) {
     else if (!show(c) || since(c, 'r2') > 5) mark(c, 'girth/over');
     if (n['girth/over'] !== undefined) c.act({ setProp: 'life/girth', active: false });
   }
-  if (n['girth/over'] !== undefined) { leave(c, 'life/groom', [at([29, 70]), at([12, 76])], 4.2); return; }
+  if (n['girth/over'] !== undefined) { home(c, 'life/groom', 4.2); return; }
   if (groom === undefined) return;
   if (heard(c, 'life/girth')) {
     const thief = closest(c, at(RACK)), him = where(c, groom);
@@ -352,13 +363,15 @@ function girths(c: C) {
   if (near && since(c, 'girth/look') >= 0 && since(c, 'girth/look') < 2) { doing(c, groom, 'stand', near.position); return; }
   play(c, 'life/groom', 0, [[0, 'work', at(SEWS), at(RACK)], [15, 'stand'], [18, 'stand', at(TROUGH), at(off(TROUGH, 1, -0.6))], [22, 'duck', undefined, at(off(TROUGH, 1, -0.6))], [28, 'stand'], [29, 'stand', at(SEWS), at(RACK)], [34, 'eat', undefined, at(RACK)]], t);
 }
-/** At the first charge the saddle goes one way and the rider the other. */
+/** On the way from the door to the gate the saddle goes one way and the rider the other. What happens inside the lists is not ours. */
 function slips(c: C) {
-  const n = c.counters, g = host(c), a = g.s.army;
-  if (n['girth/loose'] === undefined || n['girth/slips'] !== undefined || n.round !== 2) return;
-  const rides = last(c, 'rider/rides0');
-  if (rides < (n.r2 ?? Infinity) || c.tick - rides < 10) return;
-  const i = [...Array(a.view.count).keys()].find((k) => a.view.id[k] === n['lane/who0'] && a.hp[k] > 0);
+  const n = c.counters, g = host(c), a = g.s.army, code = a.groups.indexOf('r2');
+  if (n['girth/loose'] === undefined || n['girth/slips'] !== undefined || n.round !== 2 || code < 0) return;
+  const i = [...Array(a.view.count).keys()].find((k) => {
+    if (a.group[k] !== code || a.hp[k] <= 0) return false;
+    const [x, , z] = local(where(c, k)), out = ringed(x, z);
+    return out > 1.15 && out < 1.75;
+  });
   if (i === undefined) return;
   tell(c, 'girth/slips');
   wound(g, i, 9999, [0, 0, 0], 'fall');
@@ -366,7 +379,7 @@ function slips(c: C) {
 
 // ---- 7. On the way up, by the wall. The home team's trainer. They have told him to do his work, so he does it, for whoever sits down.
 export const COUCH: P = [46.8, 32], PATIENTS: P[] = [[45.9, 34], [47.8, 34.2]];
-const SPONGE: P[] = [[46.6, 43.2], [41, 46], [36.6, 43.4]], BOTTLE: P = [27, 38.6];
+const SPONGE: P[] = [[46.6, 43.2], [41, 46], [36.6, 43.4]], BOTTLE: P = [35, 43.2];
 function ankles(c: C) {
   const h = c.person('trainer'), n = c.counters, men = cast(c, 'life/ankles');
   if (!h) return;
@@ -376,7 +389,7 @@ function ankles(c: C) {
     // One of them has his boot off.
     if (men[0] !== undefined && over > 1.2 && mark(c, 'tape/first')) rise(c, 'life/ankles', men[0]);
     if (over > 2.8) rise(c, 'life/ankles');
-  } else if (!show(c)) leave(c, 'life/ankles', [at([48, 44]), at([48, 60])], 2.8);
+  } else if (!show(c)) home(c, 'life/ankles');
   else men.forEach((i, k) => {
     const guest = seen(c, here, 5);
     if (n['tape/asks'] !== undefined && since(c, 'tape/asks') < 3 && guest) doing(c, i, k ? 'point' : 'sit', here);
@@ -390,7 +403,7 @@ function ankles(c: C) {
   if (friend && n.field !== undefined) {
     const leg = Math.min(n['tape/leg'] ?? 0, SPONGE.length - 1);
     if (stroll(c, h, at(SPONGE[leg]), 2)) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
-    if (n['tape/leg'] === SPONGE.length) for (const k of [1, 2, 3]) if (since(c, 'over/' + k) > 1.5 && n.round === k && mark(c, 'tape/bottle' + k)) { c.act({ signal: 'tape/bottle' }); c.act({ reward: 'heal', at: clear(c, ...BOTTLE) }); }
+    if (n['tape/leg'] === SPONGE.length) for (const k of [1, 2, 3]) if (since(c, 'over/' + k) > 1.5 && n.round === k && mark(c, 'tape/bottle' + k)) { c.act({ signal: 'tape/bottle' }); c.act({ reward: 'heal', at: at(BOTTLE) }); }
     return;
   }
   const guest = seen(c, here, 4.5);
@@ -414,7 +427,7 @@ function waltz(c: C) {
     if (n['waltz/over'] !== undefined) c.act({ setProp: 'life/bow', active: false });
   }
   if (n['waltz/over'] !== undefined) {
-    if (n['waltz/cross'] === undefined) leave(c, 'life/waltz', [at([70.2, 8]), at([66, 3.4]), at([59.4, 2.2]), at([52, -5.6]), at([38, -5.6])], 2.6);
+    if (n['waltz/cross'] === undefined) home(c, 'life/waltz');
     // Three seconds in which nobody has seen anything.
     else if (since(c, 'waltz/over') > 3) rise(c, 'life/waltz');
     else for (const i of [a, b]) if (i !== undefined) doing(c, i, 'stand', bowl(72, 13.8));
@@ -445,21 +458,21 @@ function waltz(c: C) {
   play(c, 'life/waltz', 0, [[22, 'talk', bowl(70.2, 13), bowl(70.2, 14.6)], [26, 'point', undefined, bowl(70.2, 14.6)], [31, 'salute', undefined, bowl(70.2, 14.6)], [34, 'stand', undefined, bowl(70.2, 14.6)]], t);
   play(c, 'life/waltz', 1, [[22, 'stand', bowl(70.2, 14.6), bowl(70.2, 13)], [28, 'talk', undefined, bowl(70.2, 13)], [31, 'salute', undefined, bowl(70.2, 13)], [34, 'stand', undefined, bowl(70.2, 13)]], t);
 }
-/** They come up in the last round with a mace and a spear, and then they see who it is. */
+/** They come up in the last round with a mace and a spear, and then they see who it is. They stay outside the gate. */
 function salutes(c: C) {
   const n = c.counters, a = host(c).s.army;
   if (n['waltz/bowed'] === undefined || n.round !== 4 || n['waltz/done'] !== undefined) return;
   const code = a.groups.indexOf('squires'), men = [...Array(a.view.count).keys()].filter((i) => code >= 0 && a.group[i] === code && a.hp[i] > 0);
   if (!men.length && n['waltz/salutes'] === undefined) return;
   if (mark(c, 'waltz/salutes')) { for (const i of men) pose(host(c), i, 'patrol'); engage(c, 'squires'); c.act({ signal: 'waltz/salutes' }); }
-  if (!show(c) || n.yield !== undefined || hurt(c, 'squires') || since(c, 'waltz/salutes') > 45) { mark(c, 'waltz/done'); if (show(c) && n.yield === undefined) rise(c, 'squires'); return; }
-  for (const i of cast(c, 'squires')) { const p = closest(c, where(c, i)); if (p && (flat(p.position, where(c, i)) < 4.5 || towards(c, i, p.position, 1.4))) doing(c, i, 'salute', p.position); }
+  if (!show(c) || n.yield !== undefined || hurt(c, 'squires') || since(c, 'waltz/salutes') > 45) { mark(c, 'waltz/done'); if (!show(c)) c.act({ group: 'squires', pose: 'flee' }); else if (n.yield === undefined) rise(c, 'squires'); return; }
+  for (const i of cast(c, 'squires')) { const p = closest(c, where(c, i)); if (p) doing(c, i, 'salute', p.position); }
 }
 
 // ---- 9. The east gate. He has let people in and out here for thirty-one seasons, and the two numbers have always been the same.
 export const DESK: P = [76, -4.4], OUTSIDE: P = [86, -5];
 function clicker(c: C) {
-  const h = c.person('usher'), n = c.counters, late = n.midnight !== undefined;
+  const h = c.person('usher'), n = c.counters, late = c.id === 'Out';
   if (!h) return;
   if (heard(c, 'life/lamp')) { c.act({ setProp: 'life/lamp', active: false }); tell(c, 'count/lamp'); }
   if (loud(c, h.position, 14)) { if (since(c, 'count/shy') < 0 || since(c, 'count/shy') > 6) { n['count/n'] = 0; c.act({ signal: 'count/lost' }); } n['count/shy'] = c.tick; }
@@ -472,9 +485,10 @@ function clicker(c: C) {
   }
   if (since(c, 'count/shy') >= 0 && since(c, 'count/shy') < 6) { h.mode = 'hide'; return; }
   // A lamp that is held up at a door is something everybody understands. They come one after the other, unless they already run with somebody.
+  if (late) mark(c, 'count/out');
   if (late && n['count/lamp'] !== undefined) host(c).s.people.filter((q) => q.kind === 'prisoner').forEach((q, k) => {
     const key = 'call/' + q.id, leg = n[key] ?? 0;
-    if (q.mode !== 'wait' || leg === 4 || since(c, 'midnight') < 6 + 1.5 * k) return;
+    if (q.mode !== 'wait' || leg === 4 || since(c, 'count/out') < 6 + 1.5 * k) return;
     if (mark(c, 'call')) c.act({ signal: 'count/come' });
     const door = local(q.position)[2] > 24 ? 32 : 15, way: P[] = [[59, door], [53.6, door - 2], [53.6, -5.8], off(OUTSIDE, (k % 3) * 1.4, (k % 4) * 1.3)];
     // The door is remembered by the way: once he is out of the cell it no longer matters which it was.
@@ -546,5 +560,13 @@ export function life(c: C) {
   if (c.counters.life === undefined && c.id !== 'Below' && c.id !== 'The bowl') return;
   if (mark(c, 'life')) { for (const a of PEOPLE) c.act(a); for (const group of GROUPS) engage(c, group); for (const id of [...OFFERS, ...OUTDOORS]) c.act({ setProp: 'life/' + id, active: true }); }
   if (!show(c) && mark(c, 'life/late')) for (const id of OFFERS) c.act({ setProp: 'life/' + id, active: false });
+  // The tower is a scene of its own. Whoever has been borrowed for the last round is given back, those who were on their way home go on
+  // with it, and nothing else of this is heard or moves until it is over.
+  if (c.id === 'The tower') {
+    tame(c);
+    salutes(c);
+    for (const group in WAYS) home(c, group);
+    return;
+  }
   for (const does of [line, falls, walter, dogs, odds, girths, ankles, waltz, clicker, cart]) does(c);
 }

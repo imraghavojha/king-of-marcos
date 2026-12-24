@@ -1,7 +1,7 @@
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { poses } from '../../../src/sim/roles.ts';
-import { gestures } from '../03-dine-in/table.ts';
+import { bring, gestures } from '../03-dine-in/table.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { scatter } from './works.ts';
@@ -24,6 +24,7 @@ export const stands: Vec3[] = [[-652.1, FLOOR, 225], [-650.8, FLOOR, 225.1], [-6
 
 export const words = {
   rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
+  here: say('master', 'Come here. Slowly. Where I can see your hands.'),
   smiths: say('master', 'You come through my door on a beam. Are you smiths?'),
   sent: say('master', 'Has somebody sent you for my scholar?'),
   missed: say('student', 'Did anybody notice I was gone? At school, I mean.'),
@@ -58,7 +59,7 @@ export type End = (typeof ENDS)[number];
 export const ended = (c: C): End | '' => ENDS[(c.counters['bn/end'] ?? 0) - 1] ?? '';
 const finish = (c: C, way: End) => { if (!ended(c)) { c.counters['bn/end'] = ENDS.indexOf(way) + 1; mark(c, 'bn/ended'); c.act(cue('bench/' + way)); } };
 /** The scene is on, and nobody has spoiled it yet. */
-export const talking = (c: C) => (c.big === 'rule' || c.big === 'talk') && !ended(c);
+export const talking = (c: C) => ['rule', 'come', 'talk'].includes(c.big) && !ended(c);
 /** He has turned to his fire. The one moment in which nobody watches their hands and eyes. */
 export const away = (c: C) => (c.counters['bn/back'] ?? 0) > c.tick;
 
@@ -184,10 +185,16 @@ export function bench(c: C) {
     const near = c.players.reduce((a, p, i) => (flat(p.position, PROOF) < flat(c.players[a].position, PROOF) ? i : a), 0);
     c.act(cue('bench/by/' + near));
     if (talking(c)) speak(c, words.takes); }
-  if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else { watched(c); if (c.big === 'talk' && !ended(c)) asks(c); } }
+  if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else if (c.big === 'talk') {
+    // Whoever has not come by now is led there. A talk across a hall is none.
+    if (mark(c, 'bn/near')) c.players.forEach((p, i) => { if (p.health > 0 && flat(p.position, MASTER) > NEAR + 1.4) bring(c, i, stands[i % 4], MASTER); });
+    watched(c); if (!ended(c)) asks(c);
+  } }
   if (ended(c)) { for (const id of ['proof', 'lay']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); after(c); }
 }
 
+/** As near as he wants them, metres. */
+const NEAR = 4.6;
 const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [2.2, 1.6, 2.2] as Vec3, wider: -6, back: -0.25 };
 /** Add to the act `forge`. It begins when somebody comes near the bench, on the crane's heels or on foot. */
 export const rule: Big = {
@@ -195,7 +202,9 @@ export const rule: Big = {
   late: stands,
   steps: [
     { id: 'rule', matters: { ...ALL, pull: 1 }, truce: true, drawn: 'loud', stand: stands, men: 'look', actions: [cue('bench/rule'), words.rule] },
-    { id: 'talk', after: 3.6, atMost: 6, matters: { ...ALL, pull: 0.35 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/talk')] },
+    // Round the machine, six seconds at a walk, and he does not take his eyes off them.
+    { id: 'come', after: 3.4, atMost: 5, matters: { ...ALL, pull: 0.5 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/come'), words.here] },
+    { id: 'talk', after: 1.2, when: (c) => !!c.near(MASTER, NEAR), atMost: 15, matters: { ...ALL, pull: 0.35 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/talk')] },
     // Long enough for the last word, and then it belongs to the boiler or to the bell.
     { id: 'end', after: 0.1, when: (c) => !!ended(c), atMost: 110, matters: { ...ALL, pull: 0.6 }, truce: true, drawn: 'loud', men: 'busy', lasts: 3 },
     { id: 'loud', onlyDrawn: true, matters: { ...ALL, pull: 0.2 }, men: 'fight', lasts: 1 },
