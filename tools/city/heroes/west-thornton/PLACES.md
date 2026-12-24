@@ -105,3 +105,6 @@ The house was somebody's home first. The dining table is the conference table no
 
 ## Sources
 Only the project's own survey data. No photographs, drawings or texts from outside were used.
+
+## The lawn and the street (step 8, `between.py`)
+Known: the slope, the sidewalks, the big trees. Guessed: the low street wall with its gap, the stones across the lawn, three tables, the washer boxes, the shuttle stop ("Stop 4", an invented line), the cast plate. The set `occupied` adds a watch behind the wall at the crossing, two spiked beams beside the street, a kettle and a line of drying coats. The road itself stays free, for the cars. South of the street it goes on in `west-greenhouses/between.py`.

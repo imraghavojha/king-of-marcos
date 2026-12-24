@@ -1,5 +1,13 @@
 state: done
-step: all 8. Steps 6 (Thornton House), 7 (research greenhouses) and 8 (the ground between them and Sima Hall's fence) can go in together. I act on the pictures when you send what you see
+step: all 8, and Sima Hall changed after your pictures 1 to 7. All three folders can go in together. I act on the next pictures when you send what you see
+
+**Sima Hall, your seven points:**
+- North Street: sheathing is `drywall#83868a`, its tape a dull grey blue. The pale blue came from the layer `paint`, which mirrors the sky. The bands are `stucco#b7a688`, warm and without shine.
+- Trees: `clear` now covers the whole site, 0.9 m past the fence, and all ground cuts. By the survey seven trees go: the one that hovered in the yard (30.8, 12.1 in the model's axes) and two oaks before the hall are among them. It needs a new run of `settle.mjs`.
+- Roof (`roof.py`, new): the north end is finished, on the south end the roofers stopped halfway: vapour barrier, insulation, new strips. A lift motor house one can enter, four condensers with pipes on sleepers, a duct, fans, vents, drains, puddles, rolls, a hoist, walkway pads. It was not quite empty before, but too little, and as pale as the roof itself.
+- Old Main lies on the other side, beyond North Street and 790 m away. My picture and the place in `PLACES.md` had it wrong.
+- Sixth floor (`work.py`, new): masons at the mixer, drillers in the middle, fitters at the south windows. Bare on purpose: x 13 to 19, y -15 to -8, and the aisle along the east windows.
+- Windows: Sima Hall has no `glass` material any more. Its few new panes are clear, with a cross of tape and a label, so nothing can hang behind them. Thornton House needs one line from you, see Needs.
 
 **If you already took step 7 or 6 at commit 421f3ad or before, take them again.** That version has mistakes of mine: above 12 buried blocks round the greenhouses, each 0.6 m wide, a player could fall through the ground (1 to 2 m), some pipes hung in the lane, and four planks stood in the air over Thornton's lawn. All fixed, and `clash.py` now looks for the first kind.
 ## Take over
@@ -39,26 +47,28 @@ Thornton House:
 - Not tested: the running game, textures and light.
 
 Sima Hall:
-- `model.py`: 2,951 panels, 59,902 triangles outside (limit 60,000), 115,044 inside (limit 120,000), 930 far. Two builds in a row give the same file. No panel floats.
+- `model.py`: 2,966 panels, 59,980 triangles outside (limit 60,000), 118,421 inside (limit 120,000), 930 far. Two builds with different hash seeds give the same five files. No panel floats.
 - `quad-kit/walk.ts sima-hall` from the stage: 13 of 13 routes finish.
 - `science-kit/walk.sh sima-hall`: every place in `PLACES.md` is reached from the street, with `occupied` and without it. With `--ways`, only the hoist deck depends on a single door, as intended.
 - Every floor has at least three separate ways from north to south (own script on the simulation's collision; not in the folder).
 - Supports: one lost column takes the columns above it. Four in a line on level 2 take 250 panels, on level 4 189. One lost wall takes no floor (tried on an outer, a core and a partition panel). Taking out `occupied` takes nothing else.
 - The stage prints one note: 14 panels stand with the ground storey gone. They lean on the lift shaft, whose walls stand on the ground slab, and that check leaves the slab in.
-- `clash.py`: none of 259 solid things stands in a wall, a doorway or over a hole.
-- `tests/sim` 291 of 291 and `tsc --noEmit` clean, both on the final state.
+- `clash.py`: none of 269 solid things stands in a wall, a doorway or over a hole.
+- After the changes to your pictures: walk, reach, `clash.py`, `tests/sim` (300 of 300, with the current `build` merged) and `tsc --noEmit` ran again. The other Sima Hall checks below are from before; no floor, column or stair has changed since.
 - Sight from the street: `look.ts --people people.json` puts figures on the open floors and says how much of each one shows. From across North Street, a person at the slot edge shows 60 % on level 5, 59 % on 6 and 48 % on 7. From the south-east corner, people in the hall show 38 to 78 %, except one at the foot of the ramp (8 %).
 - What stays hidden: slot levels 3 and 4 lie behind the terrace, and people more than about 3 m from a slot edge behind the slab. Straight before the street gate, the skip and the wall being cast hide the hall floor; its gallery and the terrace show.
 - Not tested: anything in the running game, on a graphics chip, or with several players. The look was only judged with `look.ts`, which shows shape and colour, not textures or the game's light.
 ## Pictures, please
 Camera and target in world metres, x y z. Clear weather.
-1. North Street: from -748.9 -1.8 284.8 to -791.7 11 268.1, 10:00. Is the brick tone right, and do the two tones differ too much?
-2. James Street: from -757.0 6.4 222.6 to -791.6 12 262.1, 10:00. Does the grey sheathing read as a building site, not as finished cladding?
-3. South-east, low: from -758.1 -1.2 298.6 to -791.9 10 282.1, 16:30. Is the open hall under the terrace deep and dark enough, or black?
-4. Academy Street through the trees: from -857.9 9 281.1 to -801.7 14 270.0, 10:00. Which survey trees stand inside the fence?
-5. Roof toward Old Main: from -793.7 31.1 272.1 to -844.8 22 207.3, 17:15. Can you see Old Main over the parapet?
-6. The yard close up: from -778.1 3 298.3 to -785.1 -1.5 297.2, 10:00. Does the gravel lie clean on the ground, with no grass coming through?
-7. Inside, sixth floor: from -807.6 22.3 264.9 to -794.0 21.8 292.1, 20:00. Do the strings of bulbs light enough to fight by?
+1. Again, North Street: from -748.9 -1.8 284.8 to -791.7 11 268.1, 10:00. Is the sheathing grey now, and are the bands dull enough?
+3. Again after `settle.mjs`: from -758.1 -1.2 298.6 to -791.9 10 282.1, 16:30. Is the view into the hall free?
+5. Roof toward Old Main, right direction now: from -789.0 31.3 262.2 to -4.1 16 -10.6, 17:15. Can one see it over the parapet?
+5b. Roof along its length: from -788.4 31.1 251.2 to -801.9 29.8 282.0, 10:00. Condensers, pipes, puddles: do the puddles read as water?
+5c. Where the roofers stopped: from -788.6 31.2 292.8 to -793.9 29.6 282.1, 16:30
+6. Again after `settle.mjs`, the yard: from -778.1 3 298.3 to -785.1 -1.5 297.2, 10:00. No tree and no grass left?
+7. Sixth floor, by night this time: from -807.6 22.3 264.9 to -794.0 21.8 292.1, 20:00. Enough light to fight by?
+7b. The drillers: from -804.9 22.3 272.5 to -797.8 21.2 278.0, 16:30
+7c. The fitters: from -798.3 22.3 285.6 to -802.6 21.3 291.0, 16:30. Do the taped panes read as glass?
 8. Horses in the hall: from -778.8 0.2 287.8 to -783.6 -0.8 279.2, 20:00, `occupied` shown. Do the horses read, and is the lantern enough?
 9. Slot, by day: from -747.7 -0.1 271.8 to -791.7 13 270.1, 16:30, `occupied` shown, a few people on levels 5 to 7 near the edge. Do they read as people moving?
 10. Loading deck, level 7: from -793.7 26.7 271.1 to -786.6 25 266.2, 16:30. Is it clear that one can step out there?
@@ -90,6 +100,11 @@ The ground between:
 33. Thornton's lawn from the porch: from -730.3 5.2 260.2 to -751.5 -2.2 278.0, 16:30, `occupied` shown. Stones, wall, watch; is the lawn too open?
 34. The shuttle stop: from -752.7 -1.2 283.6 to -752.0 -1.4 276.0, 20:00. Lamp under the roof
 ## Needs from others
+- **Office windows: one line in the shader, for all heroes.** I looked at `material.ts` and `look.ts`: there is no kind for offices to choose. Curtain, blind or nothing comes from a random number out of the panel's number and the building's place in memory, which no model knows. Please add in `makeGlass`:
+  - after `shop = step(0.95, vInfo.y)`: `, office = step(0.5, vInfo.y).mul(sized.oneMinus())`
+  - in `cloth`, after `.mul(shop.oneMinus())`: `.mul(office.oneMinus())`
+
+  Then every hero pane with dirt 0.5 to 0.84, such as `glass#93a4ad@0.6`, has off-white blinds or nothing, and all others stay as they are. Thornton House is already marked `@0.6`; until the line is in, its curtains stay. `tsc` is clean with it; how it looks I cannot see here, and I left the file as it was.
 - **Plants.** All three `hero.json` have `clear`, and step 8 made it larger: please run `tools/models/vegetation/settle.mjs` again, so that trees and grass leave the sites.
 - **Glass that gives people away** (greenhouses). Today a breaking pane makes a sound for the players, but nobody in the simulation hears it. When a `panelBreak` names a panel of surface `glass`, `lure(game, point, reach)` from `src/sim/lure.ts` should run, as it does for a thrown bottle. A bottle reaches 14 m; I suggest 24 m for a pane.
 - **A clear pane** (greenhouses). `makeGlass` in `src/client/world/buildings/material.ts` is opaque and paints a room behind every pane. A second kind, clear with a reflection, would finish the houses. Its name goes into `CLEAR` in `west-greenhouses/plan.py`, nothing else changes. Until then the panes show bars, mist and old paint, and one looks through between.

@@ -100,7 +100,7 @@ def quarters():
 
 
 def watch():
-    """Top floor: a post at the west windows, toward Old Main, and one at the south-east corner over the street. The middle stays free."""
+    """Top floor: a post at the west windows, over James Street, and one at the south-east corner over the street. The middle stays free."""
     k = 7
     sacks("o.sacks0", k, -10.4, -13.4, 0.0, 2.6); sacks("o.sacks1", k, -7.0, -13.0, math.pi / 2, 1.95, 3); sacks("o.sacks2", k, 23.6, 6.4, -0.5, 2.6); sacks("o.sacks3", k, 20.4, 6.6, 1.57, 1.95, 3)
     q = KIT.panel("o.spyglass", "rail", "woodPost", (-10.2, -14.8, Z[k] + 0.7), 0, 0, (0.5, 1.4, 0.5), k, supports=carriers(k, [(-10.2, -14.8)]), need=0.4, set=SET, health=60); m = q.mesh((-10.2, -14.8, Z[k]), True)
@@ -108,7 +108,7 @@ def watch():
     m.tube((0.0, 0.35, 1.45), (0.0, -0.1, 1.42), 0.035, "paint#c9a24a@0.2", 8); m.tube((0.0, -0.1, 1.42), (0.0, -0.6, 1.39), 0.05, "canvas#3a2618@0.3", 8); m.tube((0.0, -0.6, 1.39), (0.0, -0.66, 1.387), 0.055, "paint#c9a24a@0.2", 8)
     p, m = solid("o.brazier", (-13.2, -13.2), (0.6, 0.6, 0.9), k=k, set_=SET); m.tube((0, 0, 0.05), (0, 0, 0.86), 0.29, "rust#6e4028@0.3", 11, caps=False); m.lathe([(0.27, 0.78), (0.15, 0.84), (0.0, 0.86)], (0, 0, 0), "charred#ff7a2a@0.2!0.7", 9); m.lathe([(0.27, 0.86), (0.27, 0.05)], (0, 0, 0), CHAR, 11); KIT.light((-13.2, -13.2, Z[k] + 1.4), FLAME, 700, 12, SET, flicker=0.3)
     p, m = solid("o.arrows", (22.0, 8.0), (1.2, 0.5, 0.55), "woodFloor", 0.0, k=k, set_=SET); m.box((-0.6, -0.25, 0), (0.6, 0.25, 0.5), TIMBER, "z- z+"); m.box((-0.56, -0.21, 0.3), (0.56, 0.21, 0.32), CHAR, "z- x- x+ y- y+"); [m.beam((-0.5 + 0.1 * i, -0.1 + 0.07 * (i % 4), 0.32), (-0.52 + 0.105 * i, -0.14 + 0.08 * (i % 4), 0.86), 0.02, 0.02, LUMBER) for i in range(11)]; lantern(m, (0.0, 0.33, 0.0)); KIT.light((21.6, 7.2, Z[k] + 1.0), FLAME, 380, 10, SET)
-    KIT.place("Occupation: set `occupied`", "Watch post, west", (-9.0, -14.6, Z[k]), "spyglass at the window toward Old Main"); KIT.place("Occupation: set `occupied`", "Watch post, south-east", (24.6, 7.6, Z[k]), "over the front yard and North Street")
+    KIT.place("Occupation: set `occupied`", "Watch post, west", (-9.0, -14.6, Z[k]), "spyglass at the window, over James Street and the hill"); KIT.place("Occupation: set `occupied`", "Watch post, south-east", (24.6, 7.6, Z[k]), "over the front yard and North Street")
 
 
 def cloth(m, w, h, both, seed):

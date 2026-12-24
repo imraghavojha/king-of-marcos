@@ -12,7 +12,7 @@ from halls import Hall, cells  # noqa: E402,F401
 from kit import Arch, Facade, add, area2, clip, mul  # noqa: E402,F401
 from lab import Frame  # noqa: E402,F401
 
-PANE = "glass#93a4ad"
+PANE = "glass#93a4ad@0.6"  # 0.6 marks an office pane: STATUS.md asks the shader to hang no curtains there. Until then it changes nothing
 
 
 def roll(*key):

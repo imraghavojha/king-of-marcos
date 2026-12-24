@@ -52,7 +52,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Glass store | -803.42 | 20.6 | 291.95 | window units on frames |
 | Top floor, middle | -797.84 | 25.0 | 280.03 | bare |
 | Roof | -794.69 | 29.4 | 270.07 |  |
-| Roof, view to Old Main | -809.02 | 29.4 | 265.26 |  |
+| Roof, view to Old Main | -787.97 | 29.4 | 262.18 | over the parapet toward North Street, 790 m away |
+| Lift motor house | -814.44 | 29.4 | 279.78 | one door, thick walls, a ladder to its roof |
 
 ## For mission 14
 
@@ -70,7 +71,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Cooking fire | -768.36 | -2.44 | 288.08 | burns in the blue skip in the front yard; its light flickers |
 | Sleeping places, west room | -807.94 | 7.4 | 259.87 | five beds in a row |
 | Sleeping places, east room | -792.42 | 7.4 | 252.51 | four beds under the windows |
-| Watch post, west | -810.12 | 25.0 | 258.84 | spyglass at the window toward Old Main |
+| Watch post, west | -810.12 | 25.0 | 258.84 | spyglass at the window, over James Street and the hill |
 | Watch post, south-east | -788.43 | 25.0 | 292.77 | over the front yard and North Street |
 | Banners in the slot | -789.06 | 7.4 | 268.16 | on its two side walls, floors 5 and 6; the opening is free |
 | Standard | -777.76 | 7.4 | 261.33 | on the terrace, over North Street |
