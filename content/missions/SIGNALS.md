@@ -605,7 +605,13 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | tie/cut | A third of the curtain sags. |
 | curtain/fall | The house curtain comes down on its own weight. |
 | board | The dimmer board in the booth, under a small lamp. |
-| coats | A rail with our own jackets on it. |
+| coat/coats | A rail with our own jackets on it, lit while they hang there. |
+| coat/king | A crown on a hook. It used to be a tram bell. |
+| coat/sergeant | A red sash on a hook. |
+| coat/tree | A tree on a hook, mostly leaves. |
+| worn/king | Not a target. Carries the crown, which sits on whoever wears it. |
+| worn/sergeant | Not a target. Carries the sash. |
+| worn/tree | Not a target. Carries the leaves. |
 | spot | The white pool of the follow spot, at the moving prop position. |
 | weight | A stage weight hangs over its landing mark in a red work light, then drops. |
 | weight/call | The light stops, turns red, and a rope runs overhead. |
@@ -615,6 +621,25 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | bus/aboard2 | The second sits down. |
 | bus/aboard3 | The third sits down. |
 | bus/aboard4 | All four are in. |
+| wears/* | Somebody has put on that coat: `coats`, `king`, `sergeant` or `tree`. |
+| stage/calls | A stagehand at the west stairs waves the party up. |
+| men/stop | Somebody who was after the party stops in the middle of a step. There is an actor in front of him. |
+| scene/storm | The stage goes blue. A mast with a sail and a ship's side come down on ropes and begin to roll. |
+| scene/wood | The stage goes green. Four painted trees come down one after the other. |
+| scene/battle | The stage goes red. Two painted towers come down. |
+| cue/storm/* | The candle in the prompter's box flares, and the prompter waves. |
+| cue/wood/* | The same. |
+| cue/battle/* | The same. |
+| event/wave | Lightning twice, and painted waves with foam behind them cross the stage from left to right. |
+| event/beam | A lantern on a line goes over the stage and looks for somebody. |
+| event/charge | A row of painted shields runs from the back wall to the footlights. |
+| event/arrows | A dozen arrows from the back of the stage. They stay in the boards for a moment. |
+| event/takes | It has met somebody, who is pushed over and bruised. |
+| herald/steps | He throws his book down and goes into the empty light himself. |
+| herald/pratfall | A machine has gone off under him while he played your part. He lies on his back, in dust. |
+| house/claps | The house claps, as one claps for somebody's children. |
+| house/coughs | Somebody in the house coughs. |
+| house/leaves | Sixty people get up and go for the side doors. |
 
 ## 09 · Top Down
 

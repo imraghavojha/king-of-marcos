@@ -1,0 +1,100 @@
+import type { Vec3 } from '../../../src/shared/types.ts';
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { ANIMS } from '../../../src/shared/constants.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas } from './places.ts';
+import { lines } from './lines.ts';
+
+// What everybody wears, and what that makes them. In somebody else's coat and with empty hands one can walk through a whole
+// army that has come to see a play. Which coat decides who bows, who obeys, and how one gets the four off that stage.
+type C = MissionContext;
+/** Your own coat. The king's. A sergeant's. A tree. */
+export const PARTS = ['coats', 'king', 'sergeant', 'tree'] as const;
+export type Part = (typeof PARTS)[number];
+export const RACKS: { part: Part; at: keyof typeof areas; say: Action }[] = [
+  { part: 'coats', at: 'dressingA', say: lines.coats }, { part: 'king', at: 'rackKing', say: lines.asKing }, { part: 'sergeant', at: 'rackSergeant', say: lines.asSergeant }, { part: 'tree', at: 'rackTree', say: lines.asTree },
+];
+/** What this player goes as, or nothing. */
+export const part = (c: C, id: number): Part | undefined => PARTS[(c.counters['wears/' + id] ?? 0) - 1];
+/** Somebody has put something on. From then on all of them have. */
+export const costume = (c: C) => c.counters['cast/coats'] !== undefined;
+/** The army knows that they are not actors. */
+export const loud = (c: C) => c.counters['play/stopped'] !== undefined;
+/** They are in the play: in costume, nobody has noticed, and no fight on. */
+export const played = (c: C) => costume(c) && !loud(c);
+/** For a while nobody acts. Then it is a play again, if they still have a part in it. */
+export const boo = (c: C) => { c.counters['brawl'] = c.tick; };
+const brawl = (c: C) => since(c, 'brawl') >= 0 && since(c, 'brawl') < 18 && (since(c, 'brawl') < 2 || c.alive('extras') + c.alive('company') > 1);
+/** The acts in which there is somebody to act for. */
+const ACTING = ['queue', 'wardrobe', 'play', 'storm', 'wood', 'battle'];
+
+/** Who has taken what. Told by its own prop, and the nearest hand has it. */
+export function dresses(c: C) {
+  const m = c.counters, told = host(c).s.told, open = ACTING.includes(c.id);
+  for (const { part: which, at, say } of RACKS) {
+    // One coat of each. It is back on the hook once everybody has gone from there, for whoever wants another part.
+    const taken = which !== 'coats' && c.players.some((p) => part(c, p.id) === which);
+    const hook = c.prop('coat/' + which), free = taken ? false : open && !c.near(areas[at].center as Vec3, 5) ? true : !open ? false : hook?.active;
+    if (hook && hook.active !== free) c.act({ setProp: hook.id, active: !!free });
+    const when = told.find((t) => t.id === 'coat/' + which)?.at;
+    if (when === undefined || when <= (m['coat/' + which] ?? -1)) continue;
+    m['coat/' + which] = when;
+    const who = c.near(areas[at].center as Vec3, 4) ?? c.players[0], first = !costume(c);
+    c.act({ setProp: 'coat/' + which, active: false });
+    m['wears/' + who.id] = PARTS.indexOf(which) + 1;
+    c.act({ signal: 'wears/' + which });
+    if (first) { mark(c, 'cast/coats'); c.act({ signal: 'part/coats' }); }
+    c.act(say);
+  }
+  // The others do not stand about: each of them takes what is left, and can change it like anybody else. So does somebody who joins late.
+  if (costume(c)) for (const p of c.players) if (m['wears/' + p.id] === undefined) {
+    const free = PARTS.findIndex((_, i) => !c.players.some((q) => m['wears/' + q.id] === i + 1));
+    m['wears/' + p.id] = Math.max(0, free) + 1;
+  }
+  shows(c);
+}
+/** Hands down as long as they act. Whoever raises a gun in front of sixty people has stopped acting. */
+export function hands(c: C, caught: () => void) {
+  const g = host(c), m = c.counters, want = played(c) && !brawl(c) && ACTING.includes(c.id);
+  if (want && m['hands'] === 1 && !g.s.weaponsLowered) { m['hands'] = 0; return caught(); }
+  if (want === !!m['hands']) return;
+  m['hands'] = want ? 1 : 0;
+  // The step into a big moment lowers them by itself, and is not ours.
+  if (want || g.s.weaponsLowered) c.act({ weaponsLowered: want });
+}
+
+/** Three things nobody has to be told about: a crown, a sash, a tree. They sit on whoever has them, wherever that is. */
+export const WORN = ['king', 'sergeant', 'tree'] as const;
+function shows(c: C) {
+  for (const which of WORN) {
+    const who = costume(c) ? c.players.find((p) => part(c, p.id) === which) : undefined, prop = c.prop('worn/' + which);
+    if (!prop) continue;
+    if (prop.active !== !!who) c.act({ setProp: prop.id, active: !!who });
+    if (who) prop.position = [who.position[0], who.position[1] + 1, who.position[2]];
+  }
+}
+
+/**
+ * What the coat does to the men. Whoever was after somebody in a leather jacket finds an actor in his place, and stops:
+ * one does not hit an actor on the evening of the play. Before a crown they kneel. For a sergeant they stand up straight.
+ * At a tree nobody looks. As soon as somebody has stopped acting they remember what they are for.
+ */
+const HELD = 4e9, NOT = ['company', 'extras', 'herald/company'];
+export function manners(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, on = played(c) && g.s.weaponsLowered;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || (v.flags[i] & 8)) continue;
+    const group = a.groups[a.group[i]] ?? '';
+    if (group.startsWith('seats')) continue;
+    const held = v.pose[i] === 8 && a.steady[i] === HELD;
+    if (!on) { if (held && (c.id !== 'page') && !NOT.includes(group)) { pose(g, i, 'join'); a.steady[i] = 0; } continue; }
+    if (!v.pose[i] && a.passive[i] === 0) { pose(g, i, 'patrol'); a.steady[i] = HELD; a.calm[i] = 1; c.act({ signal: 'men/stop' }); }
+    if (!v.pose[i]) continue;
+    const p = c.near([v.x[i], v.y[i], v.z[i]], 4.5), as = p && part(c, p.id);
+    if (as && as !== 'tree') v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+    if (as === 'king') v.anim[i] = ANIMS.indexOf('kneel');
+    else if (as === 'sergeant') v.anim[i] = ANIMS.indexOf('brace');
+    else if (v.pose[i] === 8 && a.steady[i] === HELD) v.anim[i] = ANIMS.indexOf('idle');
+  }
+}

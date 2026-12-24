@@ -164,10 +164,10 @@ function gently(c: C, tick: () => void) {
 }
 
 /** His company, from under the stage. More of them for more players, never stronger ones. */
-export function company(c: C, wave: number) {
+export function company(c: C, wave: number, least = 2) {
   const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0;
   for (const [k, unit] of (['levy', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy'] as const).entries())
-    if (k < 2 + n) c.act({ spawn: { unit, at: (west !== (k > 2) ? areas.dockWest : areas.dockEast).center as Vec3, group: 'company' } });
+    if (k < least + n) c.act({ spawn: { unit, at: (west !== (k > 2) ? areas.dockWest : areas.dockEast).center as Vec3, group: 'company' } });
   c.act({ signal: 'company/enters' });
 }
 /** The house is on somebody's side. It throws what it has at whoever stands nearest to the footlights. */

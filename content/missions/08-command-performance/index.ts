@@ -1,6 +1,8 @@
-import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, bars, building, gaps, rooms, seats, start } from './places.ts';
-import { along, bus, cast, depart, evening, everybody, freed, next, stopped, ties } from './show.ts';
+import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
+import { RACKS, WORN, costume, loud } from './wardrobe.ts';
+import { over, pool, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
 import { stagePoint } from './machines.ts';
 import { course } from './sets.ts';
@@ -13,6 +15,20 @@ const cue = (signal: string): Action => ({ signal });
 const enable = (setProp: string, active = true): Action => ({ setProp, active });
 /** Runs the evening in whatever act this is. A beat's condition is asked every tick, so this one never comes true. */
 const always = { id: 'evening', when: (c: C) => (evening(c), false), actions: [] };
+/** Everybody who has something to do in this house. The same men in the two acts that go through it. */
+const HOUSE: Group[] = [
+    { id: 'lobby', kind: 'guard', at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
+    { id: 'carpenters', kind: 'stragglers', at: areas.shop.center, count: 3, units: ['engineer'], pose: 'sit' },
+    { id: 'wardrobe', kind: 'stragglers', at: areas.dressingB.center, count: 1, units: ['levy'], pose: 'work', calm: true },
+    { id: 'lampCrew', kind: 'guard', at: areas.booth.center, count: 2, units: ['engineer', 'levy'], pose: 'work' },
+    { id: 'wings', kind: 'guard', at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
+    { id: 'props', kind: 'stragglers', at: areas.dockEast.center, count: 2, units: ['levy', 'drummer'] },
+    { id: 'studio', kind: 'camp', at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
+];
+/** At the foot of the stage, behind the west wing. */
+const wings = 'dockWest';
+/** The light. While there is none, where he reads. */
+const light = (c: C) => pool(c) ?? (areas.lectern.center as [number, number, number]);
 const outOfDoors = (c: C) => c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 const household: Encounter[] = [
   { id: 'ushers', contingent: 'household', units: ['manAtArms', 'levy', 'levy', 'spearman'] },
@@ -37,7 +53,7 @@ export default {
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
     ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
     { person: 'driver', kind: 'neighbour', at: [144.5, -36, 321.2] },
-    ...['weight', 'spot', 'mark', 'thrown'].map((id) => enable(id, false)),
+    ...['weight', 'spot', 'mark', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
@@ -50,11 +66,13 @@ export default {
     { id: 'lever', at: 'lever', via: 'use', radius: 2.6, repeat: true, actions: [enable('lever', false)] },
     ...ties.map((id, i) => ({ id, at: stagePoint(4 * (i - 1), 3, 5), via: 'shot' as const, radius: 0.55, actions: [cue('tie/cut')] })),
     { id: 'board', at: 'dimmer', via: 'use', radius: 2.4, actions: [cue('booth/dark')] },
-    { id: 'coats', at: 'dressingA', via: 'use', radius: 2.4, actions: [cue('part/coats'), lines.coats] },
+    // Getting dressed takes a moment, and one can change one's mind.
+    ...RACKS.map(({ part, at }) => ({ id: 'coat/' + part, at, via: 'use' as const, radius: 2.2, repeat: true, work: 1.6, actions: [] })),
     // Not targets. They carry the light, the falling weight and the middle of the play to the client.
     { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'mark', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
+    ...WORN.map((w) => ({ id: 'worn/' + w, at: 'lectern', via: 'shot' as const, radius: 0.001, repeat: true, actions: [] })),
     { id: 'thrown', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
   ],
   acts: [
@@ -87,16 +105,21 @@ export default {
       done: (c) => c.inside('theatre'),
     },
     {
-      id: 'play', goal: 'The four on stage', region: ['pond'], beacon: (c) => along(c)[0]?.position ?? null, quiet: true,
-      population: [
-        { id: 'lobby', kind: 'guard', at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
-        { id: 'carpenters', kind: 'stragglers', at: areas.shop.center, count: 3, units: ['engineer'], pose: 'sit' },
-        { id: 'wardrobe', kind: 'stragglers', at: areas.dressingB.center, count: 1, units: ['levy'], pose: 'work' },
-        { id: 'lampCrew', kind: 'guard', at: areas.booth.center, count: 2, units: ['engineer', 'levy'], pose: 'work' },
-        { id: 'wings', kind: 'guard', at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
-        { id: 'props', kind: 'stragglers', at: areas.dockEast.center, count: 2, units: ['levy', 'drummer'] },
-        { id: 'studio', kind: 'camp', at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
+      id: 'wardrobe', goal: 'Find a costume', region: ['pond'], beacon: (c) => (costume(c) ? wings : 'dressingA'), quiet: true,
+      population: HOUSE,
+      beats: [
+        always,
+        { id: 'laugh', gap: 6, once: false, when: (c) => !stopped(c) && ((c.tick / 30) % 23) < 1, actions: [cue('house/laugh')] },
+        { id: 'places', gap: 1.5, when: (c) => costume(c) && !loud(c), actions: [cue('stage/calls'), lines.places] },
       ],
+      pressure: { limit: 12, rest: [20, 35], mix: household },
+      nudge: (c) => [costume(c) ? lines.places : lines.idleWardrobe],
+      // In a costume and at the stairs, or on that stage in whatever they have on.
+      done: (c) => stopped(c) || c.players.some(onBoards) || (costume(c) && !!c.near(wings, 3.2)),
+    },
+    {
+      id: 'play', goal: 'The four on stage', region: ['pond'], beacon: onstage, quiet: true,
+      population: HOUSE,
       beats: [
         always,
         { id: 'us', when: (c) => !!c.looks([146.4, -32.6, 258], 26), actions: [cue('moment/play'), lines.us] },
@@ -106,6 +129,21 @@ export default {
       pressure: { limit: 12, rest: [20, 35], mix: household },
       nudge: () => [lines.idlePlay],
       done: freed,
+    },
+    {
+      id: 'storm', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
+      done: (c) => over(c, 'storm'),
+    },
+    {
+      id: 'wood', goal: 'The second scene', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
+      done: (c) => over(c, 'wood'),
+    },
+    {
+      id: 'battle', goal: 'The third scene', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
+      done: (c) => over(c, 'battle'),
     },
     {
       id: 'herald', goal: 'Silence the Herald', region: ['pond'],

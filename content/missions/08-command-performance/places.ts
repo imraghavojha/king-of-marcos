@@ -40,6 +40,8 @@ export const areas = {
   shop: mark([144.543, -35.29, 245.037]),
   dressingA: mark([135.642, -35.29, 270.592]),
   dressingB: mark([141.806, -35.29, 274.745]),
+  /** Where the other costumes hang. */
+  rackKing: mark([140.9, -35.29, 273.6], 2), rackSergeant: mark([134.4, -35.29, 268.9], 2), rackTree: mark([143.2, -35.29, 246.2], 2),
   studio: mark([156.154, -35.29, 272.649]),
   /** Where the four actors are kept, at the east end of the studio. */
   actors: mark([159.6, -35.29, 272.4], 2),

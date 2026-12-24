@@ -1,5 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
+import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
+import { RACKS, WORN } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { boss } from '../lines.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -8,7 +10,7 @@ const CAST = ['owner', 'roommate', 'student', 'prisoner'];
 const FOOT = 0xffb964, GOLD = 0xffcf8a, WHITE = 0xf4fbff, FIRE = 0xff8a36;
 /** The bill on the west bridge, nailed to the third pier, turned to whoever comes from the bank. */
 export const BILL: Vec3 = [93.7, -33.5, 269.2];
-export const onStageNow = (f: Frame) => f.is('queue', 'play') && !f.has('play/stops');
+export const onStageNow = (f: Frame) => f.is('queue', 'wardrobe', 'play') && !f.has('play/stops');
 
 /** Seat and heading of the bus that carries people home. */
 export function carriage(f: Frame) {
@@ -78,7 +80,7 @@ function theStage(f: Frame, yaw: number) {
 function theLight(f: Frame) {
   const mark = f.s.props?.find((p) => p.id === 'mark' && p.active)?.position, i = boss(f.s, 'herald'), a = f.s.soldiers;
   if (!mark) return;
-  const full = i >= 0 && Math.hypot(a.x[i] - mark[0], a.z[i] - mark[2]) < 1.1, beat = 1 + 0.08 * Math.sin(f.t * 5), t = f.age('mark/waits'), open = t < 0 ? 1 : clamp(t / 0.5);
+  const full = (i >= 0 && Math.hypot(a.x[i] - mark[0], a.z[i] - mark[2]) < 1.1) || (f.is('storm', 'wood', 'battle') && f.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - mark[0], p.position[2] - mark[2]) < 1.5)), beat = 1 + 0.08 * Math.sin(f.t * 5), t = f.age('mark/waits'), open = t < 0 ? 1 : clamp(t / 0.5);
   // From high above, so that it is a pool on the floor, and once more low down, so that it is seen from the wings.
   f.light('mark', f.at(mark, 0, 3.1), (full ? 1500 : 520) * beat * open, full ? 4.8 : 4, full ? 0xffc04a : 0xbcd4ff);
   f.light('markFloor', f.at(mark, 0, 0.35), (full ? 420 : 150) * open, full ? 2.6 : 1.7, full ? 0xffb030 : 0x9cc0ff);
@@ -88,7 +90,7 @@ function theLight(f: Frame) {
 
 /** A gold rag and a gold lamp hang on everything that can still hurt him. Both are gone once he has seen it. */
 function theMachines(f: Frame, yaw: number) {
-  const gone = !f.is('queue', 'play', 'herald'), spent = (by: string) => gone || f.has('herald/by/' + by), pulse = 1 + 0.22 * Math.sin(f.t * 3.1);
+  const gone = !f.is('queue', 'wardrobe', 'play', 'storm', 'wood', 'battle', 'herald'), spent = (by: string) => gone || f.has('herald/by/' + by), pulse = 1 + 0.22 * Math.sin(f.t * 3.1);
   const since = f.age('rig/swung'), going = since >= 0 && since < SWING.seconds, back = since >= SWING.seconds ? clamp((since - SWING.seconds) / 2.6) : 1;
   const u = going ? swingAt(since) : since >= 0 ? SWING.reach - 2 * SWING.reach * back : -SWING.reach, up = going || since < 0 ? swingHeight(u) : 3.35 + 1.6 * Math.sin(Math.PI * back);
   const bridge = stagePoint(u, SWING.lane, up);
@@ -99,7 +101,7 @@ function theMachines(f: Frame, yaw: number) {
     const at = f.at(id, 0, 1.15);
     f.put(id, model, at, { size: model === 'wheel' ? 1.1 : 0.85, yaw, roll: id === 'rig/deck' && f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 });
     f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
-    if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
+    if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
   }
   for (const p of f.s.props ?? []) {
     if (!p.active && !(p.id === 'lever' && !f.has('trap/open'))) continue;
@@ -113,7 +115,6 @@ function theMachines(f: Frame, yaw: number) {
       f.put('lever', 'lever', f.at(p.position, 0, 0, 0.18, yaw), { yaw, pitch: -0.67 });
       if (!spent('trap')) { f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), 210 * pulse, 3, GOLD); f.light('trapGlow', f.at('trapEast', 0, 0.12), 90 * pulse, 1.8, GOLD); }
     } else if (p.id === 'board') { f.put('sliders', 'sliders', f.at(p.position, 0, -0.1), { yaw }); f.light('boardLight', f.at(p.position, 0, 0.5), 130, 2.6, GOLD); }
-    else if (p.id === 'coats') f.light('coatLight', f.at(p.position, 0, 1.9), 420, 4.4, GOLD);
   }
   // The house curtain hangs over the footlights on three ties. Every tie that goes lets a third of it sag.
   const cut = [0, 1, 2].filter((n) => !f.active('tie/' + n)).length, fall = f.has('curtain/fall') ? clamp(f.age('curtain/fall') / 0.9) : 0;
@@ -148,6 +149,61 @@ function theMachines(f: Frame, yaw: number) {
   if (f.recent('trap/open', 2)) f.put('sawdust', 'dust', f.at('trapEast', 0, 0.69));
 }
 
+/** A crown that used to be a tram bell, a sash, and a tree that is mostly leaves. `at` is the top of a head. */
+function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
+  if (part === 'king') f.put(key, 'bell', f.at(at, 0, 0.12), { yaw, pitch: Math.PI, size: 0.8 });
+  else if (part === 'sergeant') f.put(key, 'band', f.at(at, 0, -0.42), { yaw, roll: 0.7, size: 1.7 });
+  else for (let i = 0; i < 7; i++) { const a = i * 0.9 + yaw; f.put(key + i, 'leaf', f.at(at, 0.3 * Math.cos(a), 0.12 - 0.13 * i, 0.3 * Math.sin(a)), { yaw: a, size: 2.4, roll: 0.2 * Math.sin(f.t * 2 + i) }); }
+}
+function costumes(f: Frame) {
+  for (const part of WORN) {
+    const at = f.s.props?.find((p) => p.id === 'worn/' + part && p.active)?.position;
+    // The simulation says roughly where. The one who stands there says exactly.
+    const who = at && [...f.s.players].sort((p, q) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) - Math.hypot(q.position[0] - at[0], q.position[2] - at[2]))[0];
+    if (who && who.health > 0 && who.vehicle === null) dress(f, 'on/' + part, part, f.at(who.position, 0, who.stance === 'crouch' ? 1.22 : 1.76), who.yaw);
+  }
+}
+
+/** She sits in a hole in the floor with a candle and the only copy that has every page. */
+function thePrompter(f: Frame, yaw: number) {
+  if (f.is('bridge', 'page', 'complete')) return;
+  const speaks = ['storm', 'wood', 'battle'].some((s) => [0, 1, 2].some((i) => f.recent(`cue/${s}/${i}`, 3)));
+  f.actor('prompter', 'elder', stagePoint(0, 4.35, -0.98), speaks ? 'wave' : 'wait', yaw + Math.PI);
+  f.lamp('promptLamp', stagePoint(0.55, 4.4, 0.02), true, speaks ? 420 : 170);
+  f.put('promptBook', 'ledger', stagePoint(-0.3, 4.15, 0.05), { yaw, pitch: 0.3 });
+  if (f.is('wardrobe', 'play')) f.actor('stagehand', 'janitor', f.at('dockWest', 1.4, 0, 0.6), f.recent('stage/calls', 6) ? 'wave' : 'wait', 2.4, { ground: true });
+}
+
+/** Three sets, three colours, and what goes over the boards in each. The ropes and the carpentry are the simulation's: sets.ts. */
+const COLOUR: Record<string, [back: number, side: number]> = { storm: [0x3f78ff, 0x9ec4ff], wood: [0x4aa85a, 0xc8e07a], battle: [0xff4a26, 0xffa04a] };
+function theScenes(f: Frame, yaw: number) {
+  if (!f.is('storm', 'wood', 'battle')) return;
+  const [back, side] = COLOUR[f.id], up = clamp(f.age('scene/' + f.id) / 2.5);
+  // Lightning, twice, whenever the thunder sheet is shaken.
+  const bang = f.is('storm') ? f.age('event/wave') : -1, bolt = bang >= 0 && (bang < 0.09 || (bang > 0.17 && bang < 0.3)) ? 5 : 1;
+  f.light('backdrop', stagePoint(0, -3.2, 3.6), 1500 * up * bolt, 9, back);
+  for (const s of [-1, 1]) f.light('tint' + s, stagePoint(5.4 * s, 0.4, 3.2), 620 * up, 6, side);
+  const wave = f.age('event/wave'), beam = f.age('event/beam'), charge = f.age('event/charge'), arrows = f.age('event/arrows');
+  if (wave >= 0 && wave < LASTS.wave) {
+    // Painted boards with foam behind them, as they have done it since there were theatres.
+    const u = waveAt(wave), swell = 0.12 * Math.sin(f.t * 7);
+    for (let i = 0; i < 4; i++) { const v = -3.4 + 2.2 * i; f.put('wave' + i, 'setBridge', stagePoint(u - 0.15 * i, v, 0.1 + swell * (i % 2 ? 1 : -1)), { yaw: yaw + Math.PI / 2, size: 0.75 }); f.put('foam' + i, 'spume', stagePoint(u + 0.3, v, 0.05), { size: 1.35 }); }
+    f.light('waveLight', stagePoint(u, 0.5, 1.4), 900, 5, 0x8fd0ff);
+  }
+  if (beam >= 0 && beam < LASTS.beam) { const [u, v] = beamAt(beam); f.lamp('search', stagePoint(u, v, 2.7)); f.light('searchPool', stagePoint(u, v, 1.6), 1900, 4, 0xfff2c0); }
+  if (charge >= 0 && charge < LASTS.charge) {
+    const v = chargeAt(charge);
+    for (let i = 0; i < 6; i++) { const at = stagePoint(-3 + 1.2 * i, v + 0.1 * (i % 2), 1.05 + 0.08 * Math.abs(Math.sin(f.t * 11 + i))); f.put('front' + i, 'shield', at, { yaw, size: 1.2 }); f.put('lance' + i, 'pole', f.at(at, 0, -0.3), { yaw, pitch: -1.2 }); }
+    f.put('banner', 'warBanner', stagePoint(0, v - 0.5, 0.2), { yaw });
+    f.put('rush', 'dust', stagePoint(0, v - 0.7, 0.3), { size: 2 });
+  }
+  if (arrows >= 0 && arrows < 4) for (let i = 0; i < 12; i++) {
+    const t = clamp((arrows - 0.05 * (i % 5)) / 0.95), u = -6 + i * 1.05, end = stagePoint(u + 0.4, 4.6 + 0.3 * (i % 3), 0.2), from = stagePoint(u, -5.2, 3 + 0.3 * (i % 4));
+    f.put('arrow' + i, 'arrow', f.at(mix(from, end, t), 0, 0.9 * Math.sin(Math.PI * t)), { yaw, pitch: 1.35 + 0.8 * t });
+  }
+  if (f.recent('herald/pratfall', 1.5)) f.put('pratfall', 'dust', stagePoint(0, 0, 0.4), { size: 1.6 });
+}
+
 /** Everything that says where to go before anybody has said a word. */
 function theIsland(f: Frame) {
   const flicker = (n: number) => 1 + 0.13 * Math.sin(f.t * 9 + n * 2.3) + 0.08 * Math.sin(f.t * 23 + n);
@@ -165,7 +221,13 @@ function theIsland(f: Frame) {
   // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
   for (const [n, [x, z]] of [[136.1, 232.6], [126.3, 242.1], [122.4, 270.9], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [159.3, 285.8], [161.4, 235.5], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.
-  f.put('rail', 'coats', f.at('dressingA', 0, 0, 0.9), { yaw: 0 });
+  // One rail, three hooks. What hangs there is lit, and gone once somebody wears it.
+  for (const { part, at } of RACKS) {
+    if (part === 'coats') f.put('rail', 'coats', f.at(at, 0, 0, 0.9), { yaw: 0 });
+    else if (f.active('coat/' + part)) dress(f, 'rack/' + part, part, f.at(at, 0, 1.75), 0.6);
+    if (part !== 'coats') f.put('hook/' + part, 'post', at, { size: 1.2 });
+    if (f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
+  }
   f.put('vanity', 'table', f.at('dressingB', -1.2, 0, -1.2), { yaw: 0.145 });
   for (let i = 0; i < 4; i++) f.put('mask' + i, 'mask', f.at('dressingB', -1.62 + i * 0.28, 0.83, -1.15), { yaw: i * 0.3 });
   f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), 420, 4.4, GOLD);
@@ -213,6 +275,9 @@ export const performance: Score = (f) => {
   theFire(f);
   if (f.is('page', 'complete')) return;
   theStage(f, yaw);
+  theScenes(f, yaw);
+  thePrompter(f, yaw);
+  costumes(f);
   theLight(f);
   theMachines(f, yaw);
 };

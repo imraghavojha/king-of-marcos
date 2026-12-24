@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { areas } from '../../content/missions/08-command-performance/places.ts';
+import { SCENES, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
+import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
+import { stagePoint } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
 import { current, full, hiding, hits, lit, rigs, silenced, spent, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
@@ -29,6 +32,10 @@ function evening(act = '') {
   const put = (at: Vec3) => s.do({ do: 'teleport', player: 0, to: at });
   return { s, g, c, heard, step, put };
 }
+const pull = (g: ReturnType<typeof evening>['g'], id: string) => g.runtime.activate(g.s.props.findIndex((p) => p.id === id));
+const middle = areas.lectern.center as Vec3;
+const four = (c: ReturnType<typeof evening>['c']) => c.person(cast.find((_, k) => c.counters['off/' + k] === undefined) ?? '')?.position;
+
 test('a shot outside does not end the play, the first one in the hall gets applause, the second ends it', () => {
   const { c, heard, step, put } = evening();
   step(10);
@@ -36,25 +43,143 @@ test('a shot outside does not end the play, the first one in the hall gets appla
   assert.ok(!stopped(c), 'a shot on the bank ended the play');
   put(areas.balcony.center);
   step(120);
-  assert.equal(c.id, 'play');
+  assert.equal(c.id, 'wardrobe');
   step(1, { buttons: Button.fire });
   step(20);
   assert.ok(heard.includes('house/applause') && !stopped(c));
   step(100);
   step(1, { buttons: Button.fire });
-  step(5);
-  assert.ok(stopped(c) && (c.id as string) === 'herald');
+  step(60);
+  assert.ok(stopped(c) && freed(c), 'they still think it is part of it');
+  assert.equal(c.id, 'storm');
 });
 
-test('in the coats, one of the four walks off after the other while the party stands in', () => {
-  const { g, c, heard, step, put } = evening('play');
+test('every coat gets the four off that stage, each in its own way, and nobody in the house notices', () => {
+  const took: Record<string, number> = {};
+  for (const { part: which, at } of RACKS) {
+    const { g, c, heard, step, put } = evening('wardrobe');
+    put(areas[at].center);
+    step(5);
+    pull(g, 'coat/' + which);
+    step(5);
+    assert.equal(part(c, 0), which);
+    assert.ok(g.s.weaponsLowered);
+    put(areas.dockWest.center);
+    step(30);
+    assert.equal(c.id, 'play');
+    const from = g.s.time;
+    for (let i = 0; i < 80 && c.id === 'play'; i++) { const h = four(c); if (h) put([h[0], h[1], h[2]]); step(8); }
+    assert.ok(freed(c), which + ': somebody is still up there');
+    took[which] = g.s.time - from;
+    assert.ok(!stopped(c) && !heard.includes('play/stops'), which + ': the house noticed');
+  }
+  assert.ok(took.sergeant < took.coats && took.king < took.coats, JSON.stringify(took));
+});
+
+test('whoever was after somebody finds an actor in his place, and remembers it once the actor draws', () => {
+  const { g, c, step, put, s } = evening('wardrobe');
+  put(areas.rackKing.center);
+  s.do({ do: 'spawn', units: ['levy', 'levy', 'manAtArms'], at: [140.9, -35.29, 271] });
+  step(20);
+  pull(g, 'coat/king');
+  step(10);
+  const v = g.s.army.view, mine = [...Array(v.count).keys()].filter((i) => g.s.army.hp[i] > 0 && g.s.army.groups[g.s.army.group[i]] === 'lab');
+  assert.ok(mine.length && mine.every((i) => v.pose[i]), 'they are still after a king');
+  s.do({ do: 'god', on: false });
+  const before = g.s.players[0].health;
+  step(150);
+  assert.ok(g.s.players[0].health >= before, 'they hit a king');
+  step(3, { buttons: Button.fire });
   step(5);
-  g.runtime.activate(g.s.props.findIndex((p) => p.id === 'coats'));
-  step(5);
-  assert.ok(g.s.weaponsLowered);
-  for (let i = 0; i < 40 && !freed(c); i++) { const h = c.person(cast.find((_, k) => c.counters['off/' + k] === undefined)!)!; put([h.position[0], h.position[1], h.position[2]]); step(15); }
-  assert.ok(freed(c), 'somebody is still up there');
-  assert.ok(!heard.includes('play/stops') || heard.indexOf('play/stops') > heard.lastIndexOf('cast/leaves'), 'the house noticed');
+  assert.ok(!played(c) && mine.some((i) => !v.pose[i]), 'nobody minds a king with a gun');
+});
+
+/** Into the first cue of a scene, dressed for it. */
+function onStage(act: string, coat = 'coats') {
+  const e = evening(act), { g, c, step, put } = e;
+  put(stagePoint(5.5, 3));
+  c.counters['cast/coats'] = 1; c.counters['wears/0'] = RACKS.findIndex((r) => r.part === coat) + 1;
+  step(30 * 12, {}, () => pool(c) !== null);
+  assert.ok(pool(c), act + ': no light came on');
+  assert.ok(played(c) && g.s.weaponsLowered, act + ': they stand there with guns');
+  return e;
+}
+test('a cue in every scene can be followed, spoiled or left to him, and each of them goes on', () => {
+  for (const s of SCENES) {
+    // Followed: the light goes over the boards with whoever is in it, and the house claps.
+    let { g, c, heard, step, put } = onStage(s.id);
+    const low = s.cues[0].need === 'low' ? { buttons: Button.crouch } : {};
+    for (let i = 0; i < 30 * 20 && !heard.includes('house/claps'); i++) { const at = pool(c); if (at) put(at); step(1, low); }
+    assert.ok(heard.includes('house/claps') && !heard.includes('herald/steps'), s.id + ' followed: ' + heard.join(' '));
+    // Left to him: he cannot leave it empty.
+    ({ g, c, heard, step, put } = onStage(s.id));
+    put(stagePoint(6.8, 4.6));
+    step(30 * 18, {}, () => heard.includes('house/coughs'));
+    assert.ok(heard.includes('herald/steps') && heard.includes('house/coughs'), s.id + ' left: ' + heard.join(' '));
+    assert.ok(g.s.weaponsLowered);
+    // Spoiled: the rope with the lamp. The house roars and his extras forget themselves, until they have had enough.
+    ({ g, c, heard, step, put } = onStage(s.id));
+    step(80);
+    const rope = rigs.find((r) => r.by === lamp(c));
+    assert.ok(rope && c.prop(rope.prop)?.active, s.id + ' has no rope to pull');
+    pull(g, rope.prop);
+    step(5);
+    assert.ok(heard.includes('house/roars') && c.counters['house'] > 0 && !g.s.weaponsLowered, s.id + ' spoiled: ' + heard.join(' '));
+    assert.ok(c.alive('extras') + c.alive('company') > 2);
+    step(30 * 25, {}, () => g.s.weaponsLowered);
+    assert.ok(g.s.weaponsLowered, s.id + ': the play did not go on');
+  }
+});
+test('nothing a scene does can put somebody down who is standing in the way', () => {
+  for (const s of SCENES) {
+    const { g, c, s: session, step, put } = onStage(s.id);
+    session.do({ do: 'god', on: false });
+    for (let i = 0; i < 30 * 70 && c.id === s.id; i++) { if (i % 20 === 0) put(stagePoint(2.5 * Math.sin(i), 0.5)); step(1); assert.ok(g.s.players[0].health > 0, s.id + ' at ' + i); }
+    assert.notEqual(c.id, s.id, 'it never ended by itself');
+  }
+});
+test('whoever comes in with a gun gets the same three scenes, and the same evening goes on', () => {
+  const { c, heard, step, put } = evening('play');
+  put(areas.balcony.center);
+  for (const n of [1, 2]) { step(100 * n); step(1, { buttons: Button.fire }); step(20); }
+  assert.ok(stopped(c));
+  put(stagePoint(6.5, 4.4));
+  for (let i = 0; i < 90 && c.id !== 'herald'; i++) { for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
+  assert.equal(c.id, 'herald', heard.join(' '));
+  for (const s of SCENES) assert.ok(heard.includes('scene/' + s.id));
+});
+
+test('four can all have a part, and somebody who comes late gets one as well', () => {
+  const s = new Session({ mission: '08-command-performance', seed: 3, act: 'wardrobe', players: ['raghav', 'mohit', 'dhruv'].map((character, id) => ({ id, character: character as 'raghav', name: '' })) }, level()), g = s.game, c = g.runtime;
+  for (const p of g.s.players) p.position = [...areas.dressingA.center] as Vec3;
+  g.tick();
+  pull(g, 'coat/king');
+  for (let i = 0; i < 5; i++) g.tick();
+  assert.equal(new Set(g.s.players.map((p) => part(c, p.id))).size, 3);
+  assert.ok(g.join({ id: 3, character: 'aadin', name: '' }));
+  for (let i = 0; i < 5; i++) g.tick();
+  assert.equal(new Set(g.s.players.map((p) => part(c, p.id))).size, 4);
+  assert.ok(g.s.weaponsLowered && played(c));
+  // Whoever leaves takes the part along, and the evening goes on.
+  g.leave(0);
+  for (let i = 0; i < 30; i++) g.tick();
+  assert.ok(played(c));
+});
+test('saved in the middle of any act, it goes on from there, and twice the same way', () => {
+  for (const act of mission.acts!.map((a) => a.id)) {
+    const { g, step, put } = evening(act);
+    if (!['queue', 'bridge', 'page'].includes(act)) put(stagePoint(5.5, 3));
+    step(30 * 8);
+    // The runtime reads the state through the game, so this is what a checkpoint sees.
+    const saved = g.save(), look = () => JSON.stringify([g.runtime.id, g.s.players.map((p) => p.position), g.s.counters, g.s.people.map((h) => h.position)]);
+    const at = g.runtime.id;
+    for (let i = 0; i < 150; i++) g.tick();
+    const once = look();
+    g.restore(saved);
+    assert.equal(g.runtime.id, at);
+    for (let i = 0; i < 150; i++) g.tick();
+    assert.equal(look(), once, act + ' goes on differently');
+  }
 });
 
 const him = (g: ReturnType<typeof evening>['g']) => { const v = g.s.army.view, i = v.id.indexOf(g.runtime.boss('herald')!.id); return { i, at: [v.x[i], v.y[i], v.z[i]] as Vec3 }; };
@@ -116,10 +241,11 @@ test('nothing kills the first time: the first blow of the staff leaves everybody
   step(30 * 10);
   s.do({ do: 'god', on: false });
   let raised = -1, struck = -1;
-  for (let i = 0; i < 30 * 90 && struck < 0; i++) {
+  for (let i = 0; i < 30 * 180 && struck < 0; i++) {
     alone();
-    const { at } = him(g);
-    put([at[0], at[1], at[2] + 1.3]);
+    // Close to him, and never where a machine would call him away.
+    const { at } = him(g), round = Array.from({ length: 12 }, (_, k): Vec3 => [at[0] + 1.5 * Math.sin(k / 1.91), at[1], at[2] + 1.5 * Math.cos(k / 1.91)]).find((q) => rigs.every((r) => near(q, r.hand) > 3.4));
+    put(round ?? middle);
     g.s.players[0].health = 40;
     step(1);
     if (raised < 0 && heard.includes('herald/first/staff')) raised = i;
@@ -156,7 +282,11 @@ test('every act has a finite picture, and every signal and prop a line in SIGNAL
   const list = readFileSync(new URL('../../content/missions/SIGNALS.md', import.meta.url), 'utf8').split('## 08 ·')[1].split('\n## ')[0], named = new Set([...list.matchAll(/^\| ([^ |]+) \|/gm)].map((m) => m[1]));
   const used = new Set((mission.props ?? []).map((p) => p.id));
   JSON.stringify(mission, (_k, v) => { if (v && typeof v === 'object' && typeof v.signal === 'string') used.add(v.signal); return v; });
-  assert.deepEqual([...used].filter((s) => !named.has(s)), []);
+  // What is said by code, not by the mission's own list. A name put together from two parts has a star in the table.
+  const dir = new URL('../../content/missions/08-command-performance/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) for (const [, a, b, plus] of readFileSync(new URL(file, dir), 'utf8').matchAll(/signal: (?:'([^']+)'|`([^`$]+)[^`]*`)( \+)?/g)) used.add(b ? b + '*' : plus ? a + '*' : a);
+  const known = (s: string) => named.has(s) || [...named].some((n) => (n.endsWith('*') && s.startsWith(n.slice(0, -1))) || (s.endsWith('*') && n.startsWith(s.slice(0, -1))));
+  assert.deepEqual([...used].filter((s) => !known(s)), []);
   const people = [0, 1, 2, 3].map((i) => ({ id: 'cast' + i, kind: 'neighbour', mode: 'wait', position: [146, -33.67, 258], health: 100 }));
   for (const id of [...mission.acts!.map((a) => a.id), 'complete']) for (const cues of [[], [...named]]) {
     const s = { tick: 9000, players: [], people, vehicles: [{ id: 1, kind: 'bus', health: 100, position: [142, -36, 324], rotation: [0, 0.7, 0, 0.7] }], soldiers: { count: 0 }, objective: id === 'complete' ? null : { id, target: null, progress: 0 }, props: mission.props!.map((p) => ({ id: p.id, position: typeof p.at === 'string' ? mission.areas[p.at].center : p.at, active: true })) } as unknown as Snapshot;
