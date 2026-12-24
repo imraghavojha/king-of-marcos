@@ -54,7 +54,9 @@ function theFour(f: Frame) {
 /** Lit from in front and below by a row of footlights, and by nothing else: what is not on the stage is velvet black. */
 function theStage(f: Frame, yaw: number) {
   const playing = onStageNow(f);
-  for (const u of [-3.4, 0, 3.4]) f.light('footlight' + u, stagePoint(u, 4.7, 0.42), 640, 6.5, FOOT);
+  // The evening is over: nothing in there is worth going back for, and the light is outside.
+  const out = f.is('bridge', 'page', 'complete');
+  if (!out) for (const u of [-3.4, 0, 3.4]) f.light('footlight' + u, stagePoint(u, 4.7, 0.42), 640, 6.5, FOOT);
   f.put('readerStand', 'lecternStand', 'lectern', { yaw });
   f.put('script', 'paper', stagePoint(0, 0.49, 1.135), { yaw, pitch: -1.23 });
   if (playing) {
@@ -68,7 +70,7 @@ function theStage(f: Frame, yaw: number) {
   const i = boss(f.s, 'herald'), a = f.s.soldiers;
   if (i < 0) return;
   const him: Vec3 = [a.x[i], a.y[i] + 1.28, a.z[i]];
-  if (!playing) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
+  if (!playing && !out) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
   if (f.recent('herald/staff', 0.61)) f.put('swing', 'staff', him, { yaw: a.yaw[i] + 10.3 * f.age('herald/staff') });
   if (f.recent('herald/parry', 0.42)) f.put('strike', 'flash', him, { size: 0.34 });
   if (f.recent('herald/raises', 0.62) || (f.recent('herald/first/staff', 1.6))) { const t = f.age('herald/raises'); f.put('raised', 'staff', f.at(him, 0, 0.75), { yaw: a.yaw[i] + 1.57, pitch: 0.4, roll: -1.1 + 0.2 * Math.sin(t * 20) }); f.light('raisedLight', f.at(him, 0, 1.2), f.recent('herald/first/staff', 1.6) ? 900 : 420, 3.4, 0xff5a30); }
@@ -317,7 +319,10 @@ function theIsland(f: Frame) {
   f.put('bill', 'playbill', BILL, { yaw: turn + 0.05 * Math.sin(f.t * 1.7), size: 1.25 });
   f.light('billLight', f.at(BILL, -0.7, 0.5, -0.5), 24 * flicker(4), 2.6, GOLD);
   // One warm door on every side.
-  for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), 1300 * flicker(n + 7), 7.5, FOOT);
+  const home = f.is('bridge', 'page', 'complete');
+  for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), (home ? (door === 'southDoor' ? 3200 : 260) : 1300) * flicker(n + 7), 7.5, FOOT);
+  // On the way home there are lanterns on the causeway, one after the other, all the way to the bus.
+  if (home) for (const [n, [x, y, z]] of ([[153.4, -35.3, 293], [154.3, -35.4, 299.5], [155.5, -35.5, 306], [156.3, -35.6, 312.5], [156.6, -35.8, 319]] as Vec3[]).entries()) f.lamp('homeward' + n, [x, y, z], true, 420 * flicker(n + 31));
   // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
   for (const [n, [x, z]] of [[136.1, 232.6], [126.3, 242.1], [122.4, 270.9], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [159.3, 285.8], [161.4, 235.5], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.
@@ -326,11 +331,11 @@ function theIsland(f: Frame) {
     if (part === 'coats') f.put('rail', 'coats', f.at(at, 0, 0, 0.9), { yaw: 0 });
     else if (f.active('coat/' + part)) dress(f, 'rack/' + part, part, f.at(at, 0, 1.75), 0.6);
     if (part !== 'coats') f.put('hook/' + part, 'costumeStand', at, { yaw: 0.6 });
-    if (f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
+    if (!home && f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
   }
   f.put('vanity', 'table', f.at('dressingB', -1.2, 0, -1.2), { yaw: 0.145 });
   for (let i = 0; i < 4; i++) f.put('mask' + i, 'mask', f.at('dressingB', -1.62 + i * 0.28, 0.83, -1.15), { yaw: i * 0.3 });
-  f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), 420, 4.4, GOLD);
+  if (!home) f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), 420, 4.4, GOLD);
 }
 
 function theBus(f: Frame) {
