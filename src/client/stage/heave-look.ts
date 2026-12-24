@@ -164,6 +164,122 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   barrel(put, r, sink, f) { tube(sink, f, [0, 0, 0], [0, 0.88, 0], 0.28, look('steel', r() < 0.5 ? '#3f5a4a' : '#5a3a2c', 0.8), 14); for (const y of [0.02, 0.29, 0.58, 0.84]) tube(sink, f, [0, y, 0], [0, y + 0.025, 0], 0.295, STEEL, 14); void put; },
   crate(put) { put([-0.4, 0, -0.4], [0.4, 0.8, 0.4], OAK); },
 };
+// ---- What an apartment house shows where it breaks. Origin at the cut, out towards +z, y up. Every one is another one, by the dice.
+const JOIST = look('lumber', '#b58c5a', 0.35), SPLINTER = look('lumber', '#d9b888', 0.1), OSB = look('osb', '#b9935c', 0.4), GYPSUM = look('drywall', '#d8d3c6', 0.25), SIDING = look('lapSiding', '#a9a08c', 0.5),
+  WOOL = [look('insulation', '#d8b45a', 0.2), look('insulation', '#d99aa2', 0.2)], CABLES = [look('paint', '#d9d6cc', 0.2), look('paint', '#c9a02c', 0.2), BLACK, look('paint', '#a8b4b8', 0.2)], PANE = look('paint', '#8fa9ad', 0.1), CURTAIN = ['#8d5a4a', '#c9c1a8', '#56697a'].map((c) => look('canvas', c, 0.4));
+/** Something thin that is seen from both sides. */
+function leaf(sink: MeshSink, f: Frame, points: Vec3[], normal: Vec3, l: Look) {
+  const flat = Math.abs(normal[1]) > 0.7, uv = points.map(([x, y, z]): [number, number] => [x, flat ? z : y + z * 0.5]);
+  polygon(sink, f, points, normal, l, uv);
+  polygon(sink, f, points, normal.map((v) => -v) as Vec3, l, uv);
+}
+/** The splintered end of a piece of timber: three or four spikes that go on where it broke. */
+function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random) {
+  for (let i = 0, n = 3 + Math.floor(r() * 2); i < n; i++) {
+    const at = y - h / 2 + ((i + 0.5) * h) / n, t = h / n / 2, long = 0.05 + r() ** 2 * 0.24;
+    tube(sink, f, [x + (r() - 0.5) * w * 0.4, at, z - 0.02], [x + (r() - 0.5) * w * 1.2, at + (r() - 0.5) * 0.05, z + long], Math.min(t, w * 0.45) * (0.5 + r() * 0.4), SPLINTER, 4);
+  }
+}
+/** Board that broke, with its paper still hanging on: from x to X along the cut, at depth z0, ragged by up to `far`. `hang`: the way the paper falls. */
+function tornBoard(sink: MeshSink, f: Frame, x: number, X: number, y: number, z0: number, thick: number, far: number, l: Look, r: Random, fringe = false) {
+  for (let u = x; u < X - 0.01; ) {
+    const v = Math.min(X, u + 0.1 + r() * 0.26), out = z0 + far * (0.15 + r() ** 1.6 * 0.85);
+    box(sink, f, [u, y - thick, z0 - 0.04], [v, y, out], l);
+    if (fringe && r() < 0.75) { const drop = 0.03 + r() * 0.13, on = 0.02 + r() * 0.07; leaf(sink, f, [[u, y - 0.001, out], [v, y - 0.001, out], [v - (v - u) * r() * 0.5, y - drop, out + on], [u + (v - u) * r() * 0.4, y - drop * (0.4 + r() * 0.6), out + on]], [0, 0.6, 0.8], PAPER); }
+    u = v;
+  }
+}
+Object.assign(THINGS, {
+  /** Two metres of a floor's edge, its top at y 0: subfloor, carpet, joists broken off at different lengths, and the ceiling of the room below, which hangs. */
+  joists(put, r, sink, f) {
+    tornBoard(sink, f, -1, 1, 0, 0, 0.022, 0.42, OSB, r);
+    tornBoard(sink, f, -1, 1, 0.014, 0, 0.014, 0.3, CARPET, r);
+    const n = r() < 0.5 ? 5 : 6;
+    for (let i = 0; i < n; i++) {
+      const x = -0.88 + (1.76 * i) / (n - 1) + (r() - 0.5) * 0.06, long = 0.08 + r() ** 1.3 * 0.52, sag = r() < 0.3 ? 0.12 + r() * 0.2 : r() * 0.05, j = new Frame(f.point(x, -0.145, 0), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]) + (r() - 0.5) * 0.12, -sag);
+      box(sink, j, [-0.021, -0.12, -0.12], [0.021, 0.12, long], JOIST);
+      splinters(sink, j, [0, 0, long], 0.042, 0.22, r);
+    }
+    // The ceiling below is not as brave as the joists. A part of it hangs by its paper.
+    tornBoard(sink, f, -1, 1, -0.27, 0, 0.016, 0.34, GYPSUM, r, true);
+    if (r() < 0.8) { const x = -0.7 + r() * 0.9, w = 0.35 + r() * 0.4, d = 0.3 + r() * 0.4, z = 0.1 + r() * 0.15, tip = 0.12 + r() * 0.2; for (const k of [0, 0.013]) leaf(sink, f, [[x, -0.285, z + k], [x + w, -0.285, z + k], [x + w - 0.08 * r(), -0.285 - d * (0.6 + r() * 0.4), z + tip + k], [x + 0.1 * r(), -0.285 - d, z + tip * 0.7 + k]], [0, 0.4, 0.92], k ? PAPER : GYPSUM); }
+  },
+  /** A wall one looks at, 2 m wide and 2.6 m high, that has lost most of its skin: siding behind, studs, and in front what is left of the drywall. It stands in the plane of the cut. */
+  studs(put, r, sink, f) {
+    for (let y = 0; y < 2.6; y += 0.2) { const a = -1 + r() ** 2 * 0.35, b = 1 - r() ** 2 * 0.35; if (r() < 0.9) box(sink, f, [a, y, -0.13], [b, Math.min(2.6, y + 0.205), -0.11], SIDING); }
+    box(sink, f, [-1, 0, -0.1], [1, 0.04, 0], JOIST);
+    box(sink, f, [-1, 2.56, -0.1], [1 - r() * 0.5, 2.6, 0], JOIST);
+    for (let i = 0; i < 5; i++) { const x = -0.95 + 0.475 * i, top = r() < 0.25 ? 1.1 + r() * 1.1 : 2.56; box(sink, f, [x - 0.02, 0.04, -0.1], [x + 0.02, top, -0.005], JOIST); if (top < 2.5) splinters(sink, new Frame(f.point(x, top, -0.05), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), -1.5), [0, 0, 0], 0.04, 0.08, r); }
+    // Whole at the foot or at the top, never in the middle.
+    const up = r() < 0.6;
+    for (let x = -1; x < 0.99; ) {
+      const X = Math.min(1, x + 0.12 + r() * 0.24), h = 0.25 + r() * (up ? 1.1 : 0.7), k = (r() - 0.5) * 0.25;
+      const edge = up ? [h, Math.max(0.1, h + k)] : [2.6 - h, 2.6 - Math.max(0.1, h + k)], foot = up ? 0 : 2.6;
+      for (const z of [0, 0.014]) leaf(sink, f, [[x, foot, z], [X, foot, z], [X, edge[1], z], [x, edge[0], z]], [0, 0, 1], z ? DRYWALL : GYPSUM);
+      if (r() < 0.7) { const d = 0.05 + r() * 0.14, s = up ? 1 : -1; leaf(sink, f, [[x, edge[0], 0.015], [X, edge[1], 0.015], [X - 0.03, edge[1] + s * d * 0.5 - d * 0.6, 0.05 + d * 0.6], [x + 0.04, edge[0] + s * d * 0.3 - d * 0.6, 0.04 + d * 0.4]], [0, 0.3, 0.95], PAPER); }
+      x = X;
+    }
+    if (r() < 0.8) { const x = -0.93 + 0.475 * Math.floor(r() * 4), y = up ? 1.3 + r() * 0.5 : 0.2; wool(sink, new Frame(f.point(x + 0.22, y, -0.06), 0), [0.19, 0.45, 0.06], 6, r); }
+  },
+  /** The end of a wall that runs on towards +z and was cut there, 2.6 m high and as thick as a hand is long: drywall towards -x, siding towards +x. */
+  wallend(put, r, sink, f) {
+    for (let y = 0; y < 2.6; y += 0.2) box(sink, f, [0.05, y, -0.05], [0.07, Math.min(2.6, y + 0.205), 0.04 + r() ** 1.5 * 0.5], SIDING);
+    for (let y = 0; y < 2.58; ) { const Y = Math.min(2.6, y + 0.12 + r() * 0.3), out = 0.03 + r() ** 1.5 * 0.42; box(sink, f, [-0.07, y, -0.05], [-0.055, Y, out], GYPSUM); if (r() < 0.6) { const d = 0.04 + r() * 0.12; leaf(sink, f, [[-0.071, y, out], [-0.071, Y, out], [-0.09 - d * 0.4, Y - 0.04, out + d], [-0.08 - d * 0.6, y + 0.03, out + d * 0.6]], [-0.9, 0, 0.4], PAPER); } y = Y; }
+    box(sink, f, [-0.05, 0, -0.05], [0.05, 2.6, -0.01], JOIST);
+    for (const y of [0.02, 2.58]) { const out = 0.1 + r() * 0.35; box(sink, f, [-0.05, y - 0.02, -0.01], [0.05, y + 0.02, out], JOIST); splinters(sink, f, [0, y, out], 0.08, 0.04, r); }
+    wool(sink, new Frame(f.point(0, 0.5 + r() * 1.4, 0.06), 0), [0.045, 0.3, 0.1], 5, r);
+  },
+  /** Insulation that has come out of a wall or a ceiling and hangs there, about 0.8 m. */
+  wool(put, r, sink, f) { wool(sink, f, [0.21, 0.4, 0.13], 8, r); },
+  /** Cables out of a wall. They bend out and hang down, and one still has its socket. */
+  wires(put, r, sink, f) {
+    const n = r() < 0.5 ? 3 : 4, last = Math.floor(r() * n);
+    for (let i = 0; i < n; i++) {
+      const l = CABLES[(i + Math.floor(r() * 2)) % 4], long = 0.5 + r() * 0.7, out = 0.08 + r() * 0.2, side = (r() - 0.5) * 0.35, x = (i - (n - 1) / 2) * 0.05;
+      let a: Vec3 = [x, 0, -0.05];
+      for (let k = 1; k <= 7; k++) { const u = k / 7, b: Vec3 = [x + side * u + Math.sin(u * 5 + i) * 0.03, 0.05 * Math.sin(u * 3) - long * u * u, out * Math.min(1, u * 2.2) + 0.04 * Math.sin(u * 6 + i * 2)]; tube(sink, f, a, b, 0.0055, l, 5, k === 7); a = b; }
+      if (i === last) { box(sink, f, [a[0] - 0.036, a[1] - 0.12, a[2] - 0.025], [a[0] + 0.036, a[1], a[2] + 0.02], WHITE); for (const y of [0.035, 0.085]) box(sink, f, [a[0] - 0.012, a[1] - y - 0.012, a[2] + 0.018], [a[0] + 0.012, a[1] - y + 0.012, a[2] + 0.024], DARK); }
+      else for (const s of [-1, 0, 1]) tube(sink, f, a, [a[0] + s * 0.012, a[1] - 0.03 - r() * 0.02, a[2] + s * 0.006], 0.0018, [RUST, STEEL, look('steel', '#b06a3a', 0.1)][s + 1], 4);
+    }
+  },
+  /** What is left of a window, in the plane of the cut, its sill at y 0: 1.2 m wide, broken off at half its height, glass in the corners, and the curtain blows out. */
+  halfwindow(put, r, sink, f) {
+    const h = [0.65 + r() * 0.6, 0.65 + r() * 0.6], s = r() < 0.5 ? -1 : 1, z = 0.035;
+    box(sink, f, [-0.62, -0.03, -z - 0.03], [0.62, 0.03, z + 0.05], WHITE);
+    for (const [k, x] of [-0.6, 0.6].entries()) { box(sink, f, [x - 0.03, 0.03, -z], [x + 0.03, h[k], z], WHITE); splinters(sink, new Frame(f.point(x, h[k], 0), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), -1.5), [0, 0, 0], 0.05, 0.05, r); }
+    box(sink, f, [-0.02, 0.03, -z * 0.7], [0.02, 0.35 + r() * 0.4, z * 0.7], WHITE);
+    for (const [x, X] of [[-0.57, -0.02], [0.02, 0.57]]) for (let i = 0, n = 5; i < n; i++) { const a = x + ((X - x) * i) / n, b = x + ((X - x) * (i + 1)) / n, near = Math.min(a - x, X - b) / (X - x); if (r() < 0.85) leaf(sink, f, [[a, 0.03, 0], [b, 0.03, 0], [a + (b - a) * r(), 0.08 + r() * (near < 0.05 ? 0.55 : 0.2), 0]], [0, 0, 1], PANE); }
+    const l = CURTAIN[Math.floor(r() * 3)], x0 = s * 0.55, top = h[s < 0 ? 0 : 1] - 0.03, wide = 0.2 + r() * 0.2, folds = 5;
+    tube(sink, f, [x0 + s * 0.08, top + 0.02, z + 0.03], [x0 - s * (wide + 0.12), top - 0.05 - r() * 0.1, z + 0.05], 0.009, FRAME, 5);
+    for (let i = 0; i < folds; i++) for (let k = 0; k < 4; k++) {
+      const at = (u: number, v: number): Vec3 => [x0 - s * wide * u * (1 + 0.25 * v), top - v * (top + 0.25), z + 0.05 + 0.03 * Math.sin(u * 14) + 0.32 * v * v];
+      leaf(sink, f, [at(i / folds, k / 4), at((i + 1) / folds, k / 4), at((i + 1) / folds, (k + 1) / 4), at(i / folds, (k + 1) / 4)], [0, 0, 1], l);
+    }
+  },
+  /** A lamp on one cable, from the ceiling: 0.5 to 0.9 m. The shade is crooked. */
+  bulb(put, r, sink, f) {
+    const long = 0.5 + r() * 0.4, x = (r() - 0.5) * 0.1, tilt = new Frame(f.point(x, -long, 0), r() * 6, (r() - 0.5) * 0.5), l = CURTAIN[Math.floor(r() * 3)];
+    tube(sink, f, [0, 0, 0], [x, -long, 0], 0.005, BLACK, 5); tube(sink, tilt, [0, 0, 0], [0, -0.07, 0], 0.02, BLACK, 8); tube(sink, tilt, [0, -0.07, 0], [0, -0.15, 0], 0.032, LAMP, 8);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * Math.PI, b = ((i + 1) / 10) * 2 * Math.PI, m = (a + b) / 2; leaf(sink, tilt, [[0.07 * Math.sin(a), -0.01, 0.07 * Math.cos(a)], [0.07 * Math.sin(b), -0.01, 0.07 * Math.cos(b)], [0.17 * Math.sin(b), -0.19, 0.17 * Math.cos(b)], [0.17 * Math.sin(a), -0.19, 0.17 * Math.cos(a)]], [0.87 * Math.sin(m), 0.5, 0.87 * Math.cos(m)], l); }
+  },
+} satisfies typeof THINGS);
+/** A batt of insulation that has come loose: it bends out, hangs down, gets thinner and frays. `n`: pieces along its length. */
+function wool(sink: MeshSink, f: Frame, [w, h, d]: Vec3, n: number, r: Random) {
+  const l = WOOL[r() < 0.6 ? 0 : 1], lean = (r() - 0.5) * 0.5, across = 5, rows: Vec3[][][] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, thick = d * 0.5 * (1 - 0.65 * u) * (0.8 + r() * 0.4), z = d * (0.25 + 1.5 * Math.sin(u * 1.9) * (0.6 + 0.4 * u)), y = h - 2 * h * u ** 1.15, wide = w * (1 - 0.35 * u) * (0.85 + r() * 0.3);
+    rows.push([1, -1].map((s) => Array.from({ length: across + 1 }, (_, k): Vec3 => { const x = (k / across) * 2 - 1, rim = Math.sqrt(Math.max(0.03, 1 - x * x)); return [lean * u * h + x * wide + (r() - 0.5) * w * 0.12, y + (r() - 0.5) * h * 0.09 - (u > 0.95 ? r() * h * 0.3 : 0), z + s * thick * rim + (r() - 0.5) * d * 0.14]; })));
+  }
+  for (let i = 0; i < n; i++) for (const [side, normal] of [[0, 1], [1, -1]] as const) for (let k = 0; k < across; k++) {
+    const a = rows[i][side], b = rows[i + 1][side], tip = (k + 0.5) / across - 0.5;
+    leaf(sink, f, [a[k], a[k + 1], b[k + 1], b[k]], [tip * 1.2, 0.15 + (r() - 0.5) * 0.5, normal * 0.9], l);
+  }
+  // Fibres stand off everywhere, most of them at the edges and at the lower end.
+  for (let i = 0; i < n * 9; i++) {
+    const u = 0.1 + 0.9 * Math.sqrt(r()), at = rows[Math.min(n, Math.round(u * n))][r() < 0.7 ? 0 : 1][r() < 0.6 ? (r() < 0.5 ? 0 : across) : Math.floor(r() * across)], a = r() * 6.3, long = w * (0.1 + r() ** 2 * 0.38), t = w * 0.05;
+    leaf(sink, f, [[at[0] - t * Math.sin(a), at[1], at[2] - t * Math.cos(a)], [at[0] + t * Math.sin(a), at[1], at[2] + t * Math.cos(a)], [at[0] + long * Math.cos(a), at[1] - long * (0.3 + r()), at[2] + long * 0.5 * Math.abs(Math.sin(a))]], [Math.cos(a) * 0.4, 0.3, 0.86], l);
+  }
+}
 function thing(sink: MeshSink, f: Frame, model: string, r: Random) {
   const make = THINGS[model];
   if (!make) throw new Error('Nothing is called ' + model + '. There are ' + Object.keys(THINGS).join(', '));

@@ -164,3 +164,45 @@ test('for the XPS people become coarse beyond ten metres, and do not flicker at 
   assert.equal(group.children.length, 0);
   end();
 });
+
+/** Where the middle of a closed hand is in the world. */
+function fist(s: ReturnType<typeof onStage>[number], left: boolean) {
+  const { body, world } = s, h = left ? 9 : 16, [x, y, z] = body.motion.grips.hand.place;
+  return new T.Vector3(left ? -x : x, y, z).multiplyScalar(body.size(h)).applyQuaternion(new T.Quaternion().fromArray(body.q, h * 4)).add(new T.Vector3().fromArray(body.p, h * 3)).multiplyScalar(body.tall).applyMatrix4(world);
+}
+test('one pulls the other along and the hands meet, standing and running, whoever they are', () => {
+  for (const walk of [0, 1.2, 3])
+    for (const [a, b] of [['robe', 'rancher'], ['heavy', 'cardigan'], ['nurse', 'denim']]) {
+      let worst = 0;
+      const { end } = play([['a', a, 'lead', [0, 0, 0], 0], ['b', b, 'led', [1.2, 0, 1.4], 0]], 2.5, { walk }, (t) => { const all = onStage(); if (t > 1.2 && all.length === 2) worst = Math.max(worst, fist(all.find((s) => s.folk.who.id === a)!, false).distanceTo(fist(all.find((s) => s.folk.who.id === b)!, true))); });
+      end();
+      assert.ok(worst < 0.09, `${a} and ${b} at ${walk} m/s: hands ${(worst * 100).toFixed(0)} cm apart`);
+    }
+});
+test('whoever films sees the picture, and the fingers are round the phone', () => {
+  const { out: [s], end } = play([['f', 'runner', 'film', [0, 0, 0]]], 2), { grips } = s.body.motion, hand = new T.Quaternion().fromArray(s.body.q, 64), out = new T.Vector3().fromArray(grips.axes.out).applyQuaternion(hand), to = new T.Vector3(s.body.p[15] - s.body.p[48], s.body.p[16] + 0.06 - s.body.p[49], s.body.p[17] - 0.05 - s.body.p[50]).normalize();
+  assert.equal(s.body.holds, 'phone');
+  assert.ok(out.dot(to) > 0.94, `the screen is turned ${((Math.acos(out.dot(to)) * 180) / Math.PI).toFixed(0)} degrees away`);
+  end();
+});
+test('whoever has given up does not look up at a bang', () => {
+  let least = 9;
+  const { end } = play([['g', 'someone', 'floorHug', [0, 0, 0]]], 5, { player: [1, 0, -1] }, (t) => { if (Math.abs(t - 2) < 0.009) heard([3, 0, -4], 1); const s = onStage()[0]; if (t > 1 && s) { const q = s.body.q.subarray(20, 24); least = Math.min(least, -new T.Vector3(0, 0, -1).applyQuaternion(new T.Quaternion(q[0], q[1], q[2], q[3])).y); } });
+  assert.ok(least > 0.2, 'the head came up');
+  end();
+});
+test('whoever pushes has both hands on the car, and whoever learns lines holds the script', () => {
+  let near = 9, far = 0, low = 9, high = 0;
+  const { end } = play([['p', 'roommate', 'push', [0, 0, 0]]], 7, {}, (t) => { const s = onStage()[0]; if (t > 1 && s) for (const left of [true, false]) { const h = fist(s, left); near = Math.min(near, -h.z); far = Math.max(far, -h.z); low = Math.min(low, h.y); high = Math.max(high, h.y); } });
+  end();
+  assert.ok(near > 0.4 && far - near < 0.16 && low > 0.85 && high < 1.35, `hands ${near.toFixed(2)} to ${far.toFixed(2)} m ahead, ${low.toFixed(2)} to ${high.toFixed(2)} m high`);
+  const { out: [s], end: stop } = play([['l', 'coach', 'lines', [0, 0, 0]]], 2);
+  assert.equal(s.body.holds, 'script');
+  assert.ok(fist(s, true).distanceTo(fist(s, false)) < 0.42);
+  stop();
+});
+test('whoever shakes trembles, and does not stop', () => {
+  const restless = (pose: Pose) => { let was: number[] | null = null, sum = 0; const { end } = play([['s', 'someone', pose, [0, 0, 0]]], 4, {}, (t) => { const s = onStage()[0]; if (t < 1.5 || !s) return; const now = [...s.body.q.subarray(60, 64)]; if (was) sum += now.reduce((a, v, i) => a + Math.abs(v - was![i]), 0); was = now; }); end(); return sum; };
+  const calm = restless('cold'), shakes = restless('shake');
+  assert.ok(shakes > calm * 1.8, `${shakes.toFixed(2)} against ${calm.toFixed(2)}`);
+});

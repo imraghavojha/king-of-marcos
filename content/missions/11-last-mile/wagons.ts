@@ -74,7 +74,7 @@ export const campProps: Prop[] = [
 /** Two on top of the wagons, who see the whole street, and two who walk round. */
 export const campPeople: Group[] = [
   ...[-4.8, 4.8].map((side): Group => ({ id: 'wall/top', kind: 'guard', at: spot(side, 0, 1.75), perch: true, count: 1, units: ['crossbowman'], yaw: AWAY + Math.PI })),
-  { id: 'camp/round', kind: 'patrol', count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
+  { id: 'camp/round', kind: 'patrol', pastime: true, count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
 ];
 export const campSetup: Action[] = [{ setProp: 'pin', active: false }, { setProp: 'oxen', active: false }];
 

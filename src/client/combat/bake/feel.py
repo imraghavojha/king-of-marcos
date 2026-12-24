@@ -1,10 +1,10 @@
 """Silent recordings of every gun against advancing men, and a strip of the frames around the first shot.
 python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'
 Explosions: guns dynamite,propane,grenadeLauncher with 'lob=.1&near=16&units=...'. The strip then starts at the blast.
-A gun can carry words: carbine.hip, pistol.low.empty, pumpShotgun.dark, carbine.cut, pistol.swap (see feel.js).
+A gun can carry words: carbine.hip, pistol.low.empty, carbine.cut, pistol.swap (see feel.js).
 With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
 python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
-import base64, json, subprocess as sp, sys
+import base64, json, subprocess as sp, sys, tempfile, time
 from pathlib import Path
 import io
 from PIL import Image, ImageDraw
@@ -15,10 +15,24 @@ guns = ALL if guns == 'all' else guns
 blast = 'lob=' in extra or 'fake=' in extra
 only = '' if 'only=' in extra else 'only=render,terrain,buildings,vegetation,characters,vehicles,combat&'
 mission = '' if 'mission=' in extra else '&mission=yard'
+def lines(proc, name):
+    # Through a file, not a pipe: on macOS Node writes to pipes in the background and drops what is left when it exits, which cut off the last films.
+    rest = b''
+    with open(name, 'rb') as f:
+        while True:
+            over = proc.poll() is not None
+            piece = f.read(1 << 22)
+            if not piece:
+                if over: break
+                time.sleep(.05); continue
+            *whole, rest = (rest + piece).split(b'\n')
+            for line in whole: yield line.decode(errors='replace') + '\n'
+    if rest: yield rest.decode(errors='replace') + '\n'
 for attempt in range(3):
-    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL},dynamite,propane&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+    told = tempfile.NamedTemporaryFile(prefix='feel-', suffix='.log')
+    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL},dynamite,propane&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=told, stderr=sp.STDOUT)
     films, frames, log = {}, {}, (out / 'log.txt').open('w')
-    for line in proc.stdout:
+    for line in lines(proc, told.name):
         if line.startswith('PLAY frame '):
             part = line.split()
             if len(part) != 6: print('damaged line', len(line), flush=True); continue
@@ -40,7 +54,7 @@ for attempt in range(3):
         else:
             log.write(line); log.flush()
             if line.startswith('PLAY '): print(line[:900].rstrip(), flush=True)
-    code = proc.wait(); log.close()
+    code = proc.wait(); log.close(); told.close()
     # Several dev servers starting together can rebuild the shared module cache under each other. That says nothing about the game.
     if films or 'PLAY gun' in (out / 'log.txt').read_text() or 'Outdated Optimize Dep' not in (out / 'log.txt').read_text(): break
 hitches = [l for l in (out / 'log.txt').read_text().splitlines() if l.startswith('PLAY hitches ')]

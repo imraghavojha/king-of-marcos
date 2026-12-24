@@ -40,6 +40,15 @@ The buzzer in the flat opens the parcel box beside the north door, only while so
 
 The act is `quiet`: no director and no filler groups. Men who stand about near the shutter pull the view away from the wing.
 
+## What lies on the way
+
+`dropped.ts`, from the court to the truck: six cars that wanted to leave, a loose horse that shies away and can be ridden by whoever catches it, a neighbour at a pickup that will not start, and about fifty things people dropped. It appears with the signal `run/dressed`, when the big moment begins and nobody can see the car park.
+
+- Cars are real ones, locked. Lamps, arrows, the stone, phones and water are drawn in `src/client/stage/missions/01.ts` from the same places (`onCar`).
+- Small things come from the kit of Arba. After a change in `THINGS`: `node --experimental-strip-types tools/missions/m1/dropped.ts --live`.
+- `SOLID` is what one bumps into. All of it can be jumped, and the lane left of the car in the post stays free.
+- The horn that is stuck needs a sound for `run/dressed`; until then that car is silent.
+
 ## The errand
 
 Three ways from the shutter to the lounge, each with a sight and a find:

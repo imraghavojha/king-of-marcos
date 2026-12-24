@@ -258,9 +258,6 @@ const redoak = (s, H, R) => tree({ name: 'redoak', H, R, bole: H * 0.2, bark: 'e
   card: { size: 1.0, every: 0.24, maxRadius: 0.032, spread: 0.8, tip: 1, out: 0.25, lift: 0.08, layers: [CARD.redoak, CARD.elm, CARD.elm], width: 0.9 } }, s);
 const crepe = (s, H, R, stems) => tree({ name: 'crepe', H, R, bole: H * 0.42, stems, splay: 0.26, bark: 'crepe', crown: egg(R, H * 0.42, H, 0.6), points: 420, step: 0.2, reach: 2.4, kill: 0.36, up: 0.3, wobble: 0.08, boleWobble: 0.03, trunkRadius: 0.052, tipRadius: 0.0055, flare: 0, flareHeight: 0.2, centre: 0.45, tile: 0.55, knuckles: H * 0.56,
   card: { size: 0.62, every: 0.3, maxRadius: 0.018, spread: 0.45, tip: 2, out: 0.15, lift: 0.5, layers: [CARD.crepe] } }, s);
-const shrubLeaf = (s, H, R) => tree({ name: 'shrub', H, R, bole: 0.1, stems: 4, splay: 0.5, leafy: true, bark: 'elm', crown: lumpy(egg(R, 0.12, H, 0.45, 0.3), s, 3, -0.45), points: 260, step: 0.13, reach: 1.6, kill: 0.27, up: 0.05, wobble: 0.15, trunkRadius: 0.022, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
-  core: { c: [0, H * 0.47, 0], r: [R * 0.46, H * 0.27, R * 0.46], lump: 0.07 },
-  card: { size: 0.40, every: 0.09, maxRadius: 0.02, spread: 0.95, tip: 2, out: 0.4, lift: 0.2, layers: [CARD.shrub] } }, s);
 const shrubBare = (s, H, R) => tree({ name: 'thicket', H, R, bole: 0.15, stems: 5, splay: 0.45, bark: 'elm', crown: egg(R, 0.2, H, 0.6), points: 240, step: 0.17, reach: 1.8, kill: 0.36, up: 0.12, wobble: 0.18, trunkRadius: 0.02, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
   card: { size: 0.5, every: 0.18, maxRadius: 0.02, spread: 0.8, tip: 1, out: 0.3, lift: 0.2, layers: [CARD.elm] } }, s);
 
@@ -347,6 +344,26 @@ const bush = (name, s, layer, H, R, count, size, ragged) => {
     return { p: [d[0] * rx * w, mid + d[1] * ry * w, d[2] * rx * w], d: norm([d[0], d[1] + 0.25 * ragged, d[2]]), ao: 0.45 + 0.55 * clamp(y * 0.6 + 0.55), ...(y > 0.2 && rnd() < 0.30 * ragged ? { long: 1.3, free: 1 } : {}) };
   }, H, R, (bark, leaf, level) => { core(leaf, level, { c: [0, mid, 0], r: [rx * 0.70, ry * 0.72, rx * 0.70], lump: 0.03 + 0.05 * ragged, s }); legs(bark, level, s, 5, [R * 0.18, R * 0.18], H * 0.18, 0.009); });
 };
+/**
+ * A bush nobody planted: yaupon, cenizo, agarita. Fifteen to twenty thin stems rise from the ground side by side, lean apart, fork near the top and carry
+ * their leaves at the ends. The crown is several lopsided heads with sky between them, and below it stand last year's dead twigs.
+ */
+const wild = (s, H, R, { layer = CARD.yaupon, stems = 17, spray = 0.30, per = 7, open = 0.5, name = 'shrub' } = {}) => custom(name, H, R, 0.05, (bark, leaf, level) => {
+  seed = s * 911 + 7; const heads = []; for (let k = 0; k < 4; k++) { const a = k * 1.9 + s, q = R * range(0.25, 0.55); heads.push([Math.cos(a) * q, H * range(0.52, 0.78), Math.sin(a) * q, R * range(0.38, 0.56), H * range(0.20, 0.30)]); }
+  const keep = [1, 0.55, 0.24][level], grow = [1, 1.3, 1.95][level];
+  for (let k = 0; k < stems; k++) {
+    // Every stem has its own place in the ground and its own head to reach.
+    const a = k * 2.39996 + s, q = R * 0.24 * Math.sqrt((k + 0.5) / stems), h = heads[k % 4], b = rnd() * 6.283, e = Math.sqrt(rnd()), foot = [Math.cos(a) * q, -0.06, Math.sin(a) * q], tip = [h[0] + Math.cos(b) * h[3] * e, h[1] + h[4] * range(-0.5, 1) * Math.sqrt(1 - e * e * 0.8), h[2] + Math.sin(b) * h[3] * e];
+    const bow = [gauss() * 0.04, 0, gauss() * 0.04], at = (t) => { const p = mix(foot, tip, t); const lean = t * t; return [foot[0] + (tip[0] - foot[0]) * (0.35 * t + 0.65 * lean) + bow[0] * 4 * t * (1 - t), p[1], foot[2] + (tip[2] - foot[2]) * (0.35 * t + 0.65 * lean) + bow[2] * 4 * t * (1 - t)]; }, thick = range(0.007, 0.013), flex = (p) => 0.35 * clamp(p[1] / H);
+    const line = [0, 0.3, 0.6, 0.85, 1].map(at); if (level < 2) tube(bark, { pts: line, r: [thick, thick * 0.9, thick * 0.7, thick * 0.45, 0.002], limb: 0 }, { layer: BARK.elm, sides: level ? 3 : 4, picks: level ? [0, 2, 4] : [0, 1, 2, 3, 4], tile: 0.35, flex, ao: (p) => 0.45 + 0.5 * clamp(p[1] / H) });
+    for (let f = 0; f < per; f++) {
+      const t = 1 - open * (f / per) ** 1.3 * range(0.8, 1.1), p = at(t), w = f * 2.4 + k, up = range(0.15, 0.8), out = norm([p[0], 0.001, p[2]]), d = norm([Math.cos(w) * 0.8 + out[0] * 0.5, up, Math.sin(w) * 0.8 + out[2] * 0.5]), size = spray * range(0.72, 1.2), roll = rnd() * 6.283, reach = f ? range(0.03, 0.13) : 0, use = rnd() < keep || f === 0 && level < 2; if (!use) continue;
+      const root = add(p, d, reach); if (reach > 0.05 && !level) tube(bark, { pts: [p, root], r: [thick * 0.4, 0.002], limb: 0 }, { layer: BARK.elm, sides: 3, picks: [0, 1], tile: 0.3, flex, ao: () => 0.6 });
+      card(leaf, { p: add(root, d, -size * 0.12), d, roll, size: size * grow, layer, limb: 1 + (k % 31), ao: 0.42 + 0.58 * clamp((p[1] / H - 0.35) * 1.2 + Math.hypot(p[0], p[2]) / R * 0.35), centre: [h[0], h[1] - h[4] * 1.2, h[2]], flex: 0.5, bend: 0.06, puff: 0.55 });
+    }
+  }
+  for (let k = 0; k < Math.round(9 * [1, 0.5, 0][level]); k++) { const a = rnd() * 6.283, q = R * range(0.1, 0.5), p = [Math.cos(a) * q, H * range(0.05, 0.3), Math.sin(a) * q]; card(leaf, { p, d: norm([Math.cos(a) * 0.9, range(0.1, 0.9), Math.sin(a) * 0.9]), roll: rnd() * 6.283, size: range(0.22, 0.36), layer: CARD.elm, limb: 0, ao: 0.45, centre: [0, 0, 0], flex: 0.2, puff: 0.4 }); }
+});
 const boxHedge = hedge(31, { name: 'box' }), boxBall = bush('box', 32, CARD.box, 0.95, 0.60, 112, 0.25, 0.25);
 /** Fans on long stalks that come straight out of the ground. */
 const palmetto = (s, H) => custom('palmetto', H, 0.9, 0.05, (_, leaf, level) => { seed = s; const n = [13, 9, 6][level]; for (let k = 0; k < n; k++) { const a = k * 2.39996 + s, el = 1.35 - 0.95 * (k / n) ** 0.8; card(leaf, { p: [Math.cos(a) * 0.05, -0.05, Math.sin(a) * 0.05], d: norm([Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)]), roll: 1.5708 + gauss() * 0.35, size: H * range(0.85, 1.1), layer: CARD.sabal, limb: 0, ao: 0.95 - 0.3 * (k / n), centre: [0, -0.2, 0], flex: 0.3, bend: 0.10, rows: [4, 2, 1][level], puff: 0.45 }); } });
@@ -386,7 +403,7 @@ const VARIANTS = [
   elm(1, 10, 4.2), elm(2, 12, 4.2), elm(3, 8.5, 3.6), elm(4, 6, 2.5),
   redoak(1, 10, 4.4), redoak(2, 11.5, 4.6), redoak(3, 7.5, 3.4),
   crepe(1, 4.2, 1.7, 5), crepe(2, 3.6, 1.5, 4), sabal(1, 6), sabal(2, 9),
-  shrubLeaf(1, 1.3, 0.85), shrubLeaf(2, 1.9, 1.1), shrubBare(1, 1.8, 1.1), shrubBare(2, 2.5, 1.3),
+  wild(1, 1.25, 0.9), wild(2, 1.9, 1.15, { stems: 21, spray: 0.34 }), shrubBare(1, 1.8, 1.1), shrubBare(2, 2.5, 1.3),
   cane(1), cane(2), agave, yucca(1, 0), yucca(2, 0.7), pear(1), pear(2), bunch(1, 0.85, false), bunch(2, 0.6, false), bunch(3, 0.7, true), knees,
   boxHedge, boxBall, rosemary, nandina(51, 1.15), nandina(52, 0.85), muhly, pampas(1), pampas(2), reed(3, 1.9), reed(4, 1.35), reed(5, 2.3), weedy(61, 0.34), weedy(62, 0.55), pansies(1), pansies(2), vine(1), vine(2), sapling(1, 3.4, 0.95), sapling(2, 2.3, 0.7), sapling(3, 4.6, 1.3), rice(1), rice(2),
   patch('drift', CARD.drift, 1.55, 0.55, 0.055, 1), patch('drift', CARD.drift, 1.25, 1.05, 0.05, 2), patch('drift', CARD.drift, 1.5, 0.30, 0.035, 3), patch('mulch', CARD.mulch, 1.45, 1.25, 0.05, 1), patch('soil', CARD.soil, 1.35, 0.80, 0.014, 1), patch('soil', CARD.soil, 1.7, 1.5, 0.016, 2),
@@ -394,6 +411,7 @@ const VARIANTS = [
   hedge(71, { shoots: 9 }), hedge(72, { bite: [0.12, 0.52, 1, 0.24], shoots: 4 }), hedge(73, { sag: 0.10, shoots: 6 }), hedge(74, { bite: [-0.2, 0.74, -1, 0.20], shoots: 8 }),
   bush('ball', 75, CARD.box, 1.0, 0.58, 112, 0.26, 0.45), bush('yaupon', 76, CARD.yaupon, 1.15, 0.68, 118, 0.33, 0.8), bush('yaupon', 77, CARD.yaupon, 1.0, 0.75, 118, 0.33, 1), bush('yaupon', 78, CARD.yaupon, 1.4, 0.62, 118, 0.34, 0.9),
   nandina(79, 1.0), palmetto(80, 1.15), palmetto(81, 0.85), border(82, 0.36), border(83, 0.28),
+  wild(3, 0.85, 0.8, { layer: CARD.nandina, stems: 13, spray: 0.27, per: 6 }), wild(4, 1.55, 0.85, { stems: 15, per: 8, open: 0.62 }), wild(5, 1.1, 1.2, { layer: CARD.shrub, stems: 19, spray: 0.32 }), wild(6, 2.4, 1.2, { stems: 16, spray: 0.36, open: 0.42 }),
 ];
 
 function pack(kind) {

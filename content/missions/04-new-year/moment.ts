@@ -76,6 +76,8 @@ export const course: CourseDef = {
         { model: 'barrel', at: [1.3, 13.98, 1.4], half: [0.32, 0.45, 0.32], grip: 0.2 },
         { model: 'crate', at: [1.5, 13.98, -1.3], half: [0.4, 0.35, 0.4], grip: 0.26 },
         { model: 'crate', at: [0.4, 13.98, 1.75], half: [0.35, 0.3, 0.3], grip: 0.23 },
+        // A basket of coals. Drawn by stage/bowl/tower.ts, which knows it as the fourth.
+        { model: 'barrel', at: [-1.55, 13.98, -1.7], half: [0.3, 0.45, 0.3], grip: 0.3 },
       ],
       cues: [{ t: 0, what: 'crack', energy: 0.7 }, { t: 1, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: HIT, what: 'hit', energy: 1 }, { t: HIT + 0.9, what: 'crack', at: [0, 5, 0], energy: 0.7 }, { t: HIT + 1.5, what: 'creak', at: [0, 10, 0], energy: 1 }, { t: HIT + 1.9, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: DOWN, what: 'hit', at: [-2, 14, 0], energy: 1 }],
     },

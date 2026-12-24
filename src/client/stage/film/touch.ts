@@ -38,7 +38,15 @@ export class Touch {
     }
   }
   private find(a: Arm, ctx: ClientContext, from: Vec3, f: Vec3, r: Vec3, speed: number) {
-    for (const h of this.asked ?? this.holds) {
+    if (this.asked) {
+      // The place a little outside his shoulder: the first one within reach put both hands in front of his belly, where nobody sees them.
+      let best: Handhold | null = null, least = Infinity;
+      for (const h of this.asked) {
+        const x = h.at[0] - from[0], y = h.at[1] - from[1], z = h.at[2] - from[2], out = x * r[0] + z * r[2], far = Math.hypot(x, y, z), cost = Math.abs(out - 0.1);
+        if (far < (h.reach ?? 0.62) && out > -0.05 && x * f[0] + z * f[2] > 0 && cost < least) { best = h; least = cost; }
+      }
+      if (best) { this.take(a, best.at, best.normal, best.along); a.reach = best.reach ?? 0; return; }
+    } else for (const h of this.holds) {
       const d: Vec3 = [h.at[0] - from[0], h.at[1] - from[1], h.at[2] - from[2]], far = Math.hypot(...d);
       if (far < (h.reach ?? 0.62) && d[0] * r[0] + d[2] * r[2] > -0.05 && d[0] * f[0] + d[2] * f[2] > 0) { this.take(a, h.at, h.normal, h.along); a.reach = h.reach ?? 0; return; }
     }

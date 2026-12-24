@@ -4,7 +4,7 @@ import { solid } from '../06-home-court/solid.ts';
 import { calm, cue, does, faces, on, pressed, up, type C } from '../06-home-court/small.ts';
 import { areas, FLOOR, hall, HALL, inHall } from './places.ts';
 import { wears } from './life.ts';
-import { lines } from './lines.ts';
+import { say } from './talk.ts';
 
 // The way in. Upstairs they let in whoever comes in a wet coat, and inside one man looks round.
 
@@ -26,9 +26,11 @@ export function knock(c: C) {
     cue(c, 'door/knock');
   } else if (t > 1.3 && mark(c, 'door/said/' + k['door/knock'])) {
     if (k['door/wet']) { mark(c, 'door/open'); cue(c, 'door/opens'); }
-    else if (k['door/tries'] < 3) { cue(c, 'door/sign'); c.act(lines.sign); }
+    else if (k['door/tries'] < 3) cue(c, 'door/sign');
     else { mark(c, 'door/open'); mark(c, 'door/forced'); cue(c, 'door/opens'); c.act({ group: 'ushers', pose: 'join' }); }
   }
+  // Whoever has walked past the desk hears it here.
+  if (k['door/tries'] > 0 && t > 1.3 && t < 4) say(c, 'sign', { fresh: 6 });
   on(c, 'knock', t < 0 || t > 2.5);
 }
 
@@ -43,14 +45,15 @@ export function watches(c: C) {
   if (c.tick >= k['choir/begins'] && (c.tick - k['choir/begins']) % (ROUND * 30) === 0) cue(c, 'choir/turns');
   faces(c, 'precentor', looks ? DOOR : areas.boat.center);
   does(c, 'precentor', looks ? 'spectate' : 'guard');
+  // On the last steps to the key the room itself is about to say more than that.
+  if (k['choir/times'] === 1 && since(c, 'choir/seen') < 2 && !c.near('stand', 9)) say(c, 'kneel', { shout: true });
   if (!looks || t < 0.9 || since(c, 'choir/seen') >= 0 && since(c, 'choir/seen') < 6) return;
   const moves = up(c).some((p) => { const [x, y, z] = inHall(p.position); return y > FLOOR - 1 && Math.abs(x) < 20 && z < 5.8 && p.stance !== 'crouch' && Math.hypot(p.velocity[0], p.velocity[2]) > 1; });
   if (!moves) return;
   k['choir/seen'] = c.tick;
   k['choir/times'] = (k['choir/times'] ?? 0) + 1;
   cue(c, 'choir/sees');
-  if (k['choir/times'] === 1) c.act(lines.kneel);
-  else if (mark(c, 'choir/ushers')) { cue(c, 'choir/ushers'); c.act({ group: 'ushers', pose: 'join' }); }
+  if (k['choir/times'] > 1 && mark(c, 'choir/ushers')) { cue(c, 'choir/ushers'); c.act({ group: 'ushers', pose: 'join' }); }
 }
 /** He and the two who keep the door. */
 export function keepers(c: C) {
