@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Button as B } from '../../src/shared/types.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { archivist, def as archivistDef } from '../../src/sim/bosses/archivist.ts';
-import { body, CHANGE, ended, GRIP, TELL, type Def } from '../../src/sim/bosses/basis.ts';
+import { body, CHANGE, ended, TELL, type Def } from '../../src/sim/bosses/basis.ts';
 import { def as studyDef, study } from '../../src/sim/bosses/champion.ts';
 import { def as heraldDef, herald } from '../../src/sim/bosses/herald.ts';
 import { def as riderDef, PASS, rider } from '../../src/sim/bosses/rider.ts';
@@ -87,7 +87,7 @@ test('nobody is held twice within twenty seconds, whoever held them first', () =
     const b = body(c, PLAIN);
     if (!b) return;
     asked++;
-    if (b.grip(c.players[0])) got.push(c.tick);
+    if (b.grip(c.players[0], 20)) { got.push(c.tick); b.takes(c.players[0]); }
   });
   // Somebody else's net first.
   r.play(1);
@@ -96,8 +96,8 @@ test('nobody is held twice within twenty seconds, whoever held them first', () =
   r.play(45);
   assert.ok(asked > 1000);
   assert.ok(got.length >= 1 && got.length <= 2, `${got.length} times`);
-  for (let k = 1; k < got.length; k++) assert.ok(got[k] - got[k - 1] >= GRIP);
-  assert.ok(got[0] >= 30 + GRIP, 'the net counts as well');
+  for (let k = 1; k < got.length; k++) assert.ok(got[k] - got[k - 1] >= 600);
+  assert.ok(got[0] >= 30 + 600, 'the net counts as well');
 });
 test('somebody who comes later is told where the fight stands, and gets four seconds to look round', () => {
   for (const [name, run] of ALL) {

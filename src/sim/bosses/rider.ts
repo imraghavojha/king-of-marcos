@@ -1,8 +1,7 @@
 import type { Vec3 } from '../../shared/types.ts';
-import { changeRole } from '../roles.ts';
 import { hurt } from '../combat.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
-import { charge, clear, frights, pass, rearing, rears, riding, shows, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, mounts, pass, rearing, rears, riding, shows, thrown, type Fright, type Pass } from './ride.ts';
 
 // The captain of Saint Orsola and her horse, mission 15.
 //   field   a line, shown, and then ridden to its end. A falcon over somebody makes him surer of the line. Out of it, or into a house.
@@ -115,10 +114,13 @@ function cut(b: Body) {
       const dx = q.position[0] - at[0], dz = q.position[2] - at[2], d = Math.hypot(dx, dz);
       return d < 5.5 && Math.abs(q.position[1] - at[1]) < 1.6 && (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw)) / Math.max(d, 0.1) > 0.3 && b.sees(q);
     });
-    if (!p || b.open) return;
+    if (!p || b.open || b.spared(p)) return;
     b.mark('cutAt');
     b.chose(p);
     b.say('tell/cut');
+  } else if (t < tell) {
+    const p = b.standing().find((q) => q.id === b.get('last', -1));
+    if (p) b.aims(p);
   } else if (t === tell) {
     const at = b.at;
     b.say('blow/cut');
@@ -185,7 +187,7 @@ function house(b: Body, l: Country) {
 
 function foot(b: Body, l: Country) {
   const { g, c } = b, tag = l.tag ?? TAG, horse = c.vehicle(tag), at = b.at;
-  const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || !!horse.gone;
+  const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || horse.held !== undefined;
   if (b.blow()) return;
   if (b.open) {
     b.act(b.since('thrownAt') < 40 ? 'knockdown' : 'getUp', Math.min(0.99, b.since('thrownAt') / 75));
@@ -207,8 +209,7 @@ function foot(b: Body, l: Country) {
       const h = horse!, d = flat(h.position, at);
       if (d < 1.8) {
         // Up again, and with everything he has lost so far.
-        h.gone = true;
-        changeRole(g, b.i, 'mounted', [...h.position]);
+        mounts(b, h);
         b.set('calling', 0);
         b.say('mounts');
         b.set('ignored', 0);

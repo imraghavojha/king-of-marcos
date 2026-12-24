@@ -1,4 +1,4 @@
-import type { PlayerState, Vec3 } from '../../shared/types.ts';
+import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import { hurt } from '../combat.ts';
 import { knock } from '../pressure.ts';
 import { changeRole } from '../roles.ts';
@@ -67,7 +67,7 @@ export function thrown(b: Body, tag: string) {
     old.yaw = yaw;
     old.speed = 0;
     old.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
-    delete old.gone;
+    delete old.held;
   } else c.act({ vehicle: 'horse', at, yaw, tag });
   b.del('ride');
   b.still();
@@ -75,8 +75,18 @@ export function thrown(b: Body, tag: string) {
   b.say('thrown');
 }
 
+/** He is in the saddle again, and she is no longer a horse of her own. Below the world is where the engine keeps what is gone. */
+export function mounts(b: Body, horse: VehicleState) {
+  const at: Vec3 = [...horse.position];
+  horse.held = -1;
+  horse.position = [at[0], -900, at[2]];
+  changeRole(b.g, b.i, 'mounted', at);
+}
+
 /** One pass at somebody. Call `pass` every tick; it returns 'done' in the tick in which he may think of something else. */
 export function charge(b: Body, p: PlayerState) {
+  // Whoever is in a net is not ridden down as well.
+  if (b.spared(p)) return;
   b.mark('ride');
   b.set('leg', 0);
   b.put('line', p.position);
@@ -88,13 +98,14 @@ export function charge(b: Body, p: PlayerState) {
 export const riding = (b: Body) => b.has('ride');
 /** How long he shows it, on this difficulty. */
 export function shows(b: Body, s: Pass) {
-  const d = b.g.s.difficulty;
-  return Math.max(TELL, Math.round(s.tell * (d === 'hard' ? 0.85 : d === 'easy' ? 1.25 : 1)));
+  // Whatever the difficulty, one sees her gather herself before the line stands still.
+  return Math.max(b.warned(s.tell), s.fixed + 6);
 }
 export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped' | 'done' {
   const t = b.since('ride'), tell = shows(b, s), at = b.at, { g } = b;
+  const whom = b.c.players.find((p) => p.id === b.get('last', -1) && p.health > 0);
+  if (whom && b.get('leg') < 2) b.aims(whom);
   if (t <= tell) {
-    const whom = b.c.players.find((p) => p.id === b.get('last', -1) && p.health > 0);
     if (whom && t <= tell - Math.max(TELL, s.fixed)) {
       const d = Math.max(1, flat(whom.position, at)), dx = (whom.position[0] - at[0]) / d, dz = (whom.position[2] - at[2]) / d, side = s.lead ?? 0;
       b.put('line', [whom.position[0] - dz * side, whom.position[1], whom.position[2] + dx * side]);
@@ -112,6 +123,8 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
       if (g.world.blocked(x, y, z, 0.42, 2.4)) break;
     }
     b.put('line', [at[0] + dx * end, at[1], at[2] + dz * end]);
+    // From here on nobody else seizes him, until the horse is past.
+    if (whom && !b.has('struck/' + whom.id)) b.grip(whom, Math.ceil((d / s.speed) * 30) + 20);
     b.set('leg', 1);
     b.mark('ranAt');
     b.say('pass');
@@ -130,7 +143,7 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
       b.mark('struck/' + p.id);
       b.set('hit', 1);
       hurt(g, p, s.damage, [before[0], before[1] + 1.8, before[2]], false, true);
-      knock(p, p.position[0] - before[0], p.position[2] - before[2], 6);
+      if (b.takes(p)) knock(p, p.position[0] - before[0], p.position[2] - before[2], 6);
       b.say('struck');
     }
     if (!free) return 'stopped';
@@ -141,8 +154,8 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
   }
   // Round again, at a walk.
   const over = b.since('endedAt');
-  const whom = b.pick(80);
-  if (whom) b.turn(whom.position, 2.4);
+  const next = b.pick(80);
+  if (next) b.turn(next.position, 2.4);
   b.act('mounted');
   if (over < s.wheel) return 'wheels';
   b.del('ride');

@@ -14,18 +14,21 @@ const WHO: Record<string, (c: C) => void> = {
   archivist: (c) => archivist(c, { floor: 0, way: [[0, 0, -20], [12, 0, -20], [12, 0, -32], [-12, 0, -32]], book: [-9, 0, -13], desk: [0, 0, -27] }),
   rider: (c) => rider(c, { at: [0, 0, -40], yaw: Math.PI, field: { center: [0, 0, -20], radius: 40 }, through: [[160, 0, 0], [170, 0, 0]], inside: (p) => p[0] > 150 }),
   herald: (c) => herald(c, { desk: [0, 0, -6], marks: [[4, 0, -5], [-4, 0, -5]], empty: [-5, 0, -2], wings: [[-9, 0, -4], [9, 0, -4]], radius: 12, door: [0, 0, -14] }),
+  // The same with a wall of shields round him, see escort.ts.
+  walled: (c) => herald(c, { desk: [0, 0, -6], marks: [[4, 0, -5], [-4, 0, -5]], empty: [-5, 0, -2], wings: [[-9, 0, -4], [9, 0, -4]], radius: 12, door: [0, 0, -14], escort: true }),
   study: (c) => study(c, { at: [0, 0, -35], yaw: Math.PI, middle: [0, 0, -15] }),
 };
 /** What makes them move, and for how many ticks. */
 const MOVE: [RegExp, number][] = [[/^rider\/line$|^study\/line$/, 22], [/\/tell\/(staff|sabre|cut|swing|late|shove|rush)$/, 16], [/^herald\/light\/still$/, 18]];
 
-function fight(name: string, players: number, difficulty: 'easy' | undefined | 'hard', seed: number) {
+function fight(which: string, players: number, difficulty: 'easy' | undefined | 'hard', seed: number) {
   // Another place and another reaction in every fight. The seed of the game alone changes next to nothing.
   let roll = seed;
   const any = () => (roll = (Math.imul(roll, 1664525) + 1013904223) >>> 0) / 4294967296;
   const starts = [[0, 0, 0], [3, 0, 1], [-3, 0, 1], [0, 0, 4]].map((p) => [p[0] + any() * 6 - 3, 0, p[2] + any() * 6]) as [number, number, number][];
   const late = starts.map(() => LATE + Math.floor(any() * 8) - 3);
-  const r = new Ring(WHO[name], players, starts, {}, seed, difficulty);
+  const r = new Ring(WHO[which], players, starts, {}, seed, difficulty);
+  const name = which === 'walled' ? 'herald' : which;
   let downs = 0, lost = false;
   const was: boolean[] = [], sparks: boolean[] = [];
   const keys = (n: number, q: Ring): Keys => { const k = play(n, q); return k && { weaponSlot: q.g.s.kit[n].slot, ...k }; };
@@ -47,7 +50,7 @@ function fight(name: string, players: number, difficulty: 'easy' | undefined | '
     const v = q.g.s.army.view, him = q.slot, quiet = name === 'archivist' ? B.crouch : 0;
     // His men first, the near ones.
     let man = -1, near = 11;
-    for (let i = 0; i < v.count; i++) if (i !== him && q.g.s.army.hp[i] > 0 && !q.g.s.army.passive[i]) { const m = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]); if (m < near) [man, near] = [i, m]; }
+    for (let i = 0; i < v.count; i++) if (i !== him && q.g.s.army.hp[i] > 0 && !q.g.s.army.passive[i] && !v.shield[i]) { const m = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]); if (m < near) [man, near] = [i, m]; }
     if (man >= 0) return { yaw: face(p.position, [v.x[man], 0, v.z[man]]), pitch: Math.atan2(-0.35, near), buttons: B.aim | B.fire };
     const d = far(p.position, q.boss), away = Math.cos(v.yaw[him] - Math.atan2(q.boss[0] - p.position[0], q.boss[2] - p.position[2])) < 0.2, open = (q.g.s.counters[`boss/${name}/openTo`] ?? 0) > q.t;
     // His breastplate turns a rifle bullet, like that of every knight. Whoever has seen the sparks aims at his legs.

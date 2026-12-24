@@ -1,7 +1,8 @@
-import type { PlayerState, Vec3 } from '../../shared/types.ts';
+import type { PlayerState, UnitId, Vec3 } from '../../shared/types.ts';
 import { Button } from '../../shared/types.ts';
 import { hurt, wound } from '../combat.ts';
 import { pose, poses } from '../roles.ts';
+import { escort } from './escort.ts';
 import { body, CHANGE, flat, strikes, type Blow, type Body, type C, type Def } from './basis.ts';
 
 // The Herald, mission 8. He writes the next scene while you play it, and what you improvise becomes true.
@@ -26,6 +27,8 @@ export interface Stage {
   door: Vec3;
   /** A prop of the mission that is moved to wherever the light stands, and switched on and off with it. Without it nobody sees the light. */
   light?: string;
+  /** Men with shields stand between him and whoever comes. See escort.ts. */
+  escort?: true | readonly UnitId[];
 }
 export const SCENES = ['light', 'army', 'duel'] as const;
 export const TRUTHS = ['falls', 'bows', 'gift', 'sky'] as const;
@@ -151,6 +154,8 @@ function begins(b: Body, s: Stage) {
     scene = 'army';
   }
   else if (scene === 'army' && b.c.alive(COMPANY) > 1 + on.length) scene = 'light';
+  // Not while somebody is in a net: then he has something to look at himself.
+  if (p && b.spared(p)) return void b.set('next', b.c.tick + 15);
   b.del('walks');
   b.mark('scene');
   b.set('what', SCENES.indexOf(scene));
@@ -172,6 +177,7 @@ function begins(b: Body, s: Stage) {
 function light(b: Body, s: Stage, left: number) {
   const p = b.c.players.find((q) => q.id === b.get('last', -1) && upon(s, q));
   if (!p || !b.taught('light')) return;
+  b.aims(p);
   if (left > STILL) {
     const at = b.place('light'), k = Math.min(1, 0.16);
     b.put('light', [at[0] + (p.position[0] - at[0]) * k, p.position[1], at[2] + (p.position[2] - at[2]) * k]);
@@ -240,6 +246,7 @@ function shine(b: Body, s: Stage) {
 export function herald(c: C, s: Stage) {
   const b = body(c, def(s));
   if (!b) return;
+  if (s.escort) escort(b, s.escort === true ? undefined : s.escort);
   play(b, s);
   shine(b, s);
 }

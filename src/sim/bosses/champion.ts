@@ -109,7 +109,7 @@ function foot(b: Body) {
     if (b.turn(p.position, 5) < 0.4 && b.strike('rush', p.position, p)) return;
   }
   if (d < 2.8 && b.sees(p)) {
-    if (b.turn(p.position, 5) < 0.5) b.strike(against === 'close' && d < 2.2 ? 'shove' : against === 'rolls' ? 'late' : 'swing', p.position, p);
+    if (b.turn(p.position, 5) < 0.5) b.strike(against === 'close' && d < 2.2 && b.free(p) ? 'shove' : against === 'rolls' ? 'late' : 'swing', p.position, p);
     else b.act('brace');
   } else b.go(p.position, against === 'far' ? 4.4 : 3.2, 2.2);
 }

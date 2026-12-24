@@ -4,8 +4,10 @@ import type { MissionContext } from '../mission.ts';
 import type { Game } from '../index.ts';
 import { hurt } from '../combat.ts';
 import { bossIndex } from '../roles.ts';
-import { knock } from '../pressure.ts';
+import { mayControl, reach, spared, took } from '../control.ts';
+import { knock, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
+import { quiet } from './quiet.ts';
 
 // What all the people at the head of the army have in common. See README.md in this folder.
 // Nothing is kept outside the saved counters, so a checkpoint, a restart and a late joiner all find the same fight.
@@ -16,12 +18,12 @@ export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Ticks. No blow of a boss lands sooner than this after its tell, on any difficulty. */
 export const TELL = 14;
-/** Ticks between two things that take a player's control away, whoever does them. */
-export const GRIP = 600;
 /** Ticks after a wound in which he only gets away. */
 export const CHANGE = 40;
 /** Ticks for which somebody who has just joined is not chosen. */
 const NEW = 120;
+/** The bits of armour.ts that say what he wears on his head. */
+const HEAD = 3 << 2;
 const PATROL = 8;
 /** Corners of his way that he remembers. */
 const CORNERS = 4;
@@ -163,14 +165,17 @@ export class Body {
 
   // ---- Blows
   /** Ticks that this blow is announced, here and now. */
-  tell(b: Blow) {
-    const d = this.g.s.difficulty;
-    return Math.max(TELL, Math.round(b.tell * (d === 'hard' ? 0.85 : d === 'easy' ? 1.25 : 1)));
-  }
+  tell(b: Blow) { return this.warned(b.tell); }
+  /** A warning of this many ticks on this difficulty, as for everybody in the army, but never as short as theirs may be. */
+  warned(ticks: number) { return Math.max(TELL, Math.round(ticks * rules(this.g).tell)); }
   get busy() { return this.has('blow'); }
   strike(id: string, at: ArrayLike<number>, whom?: PlayerState) {
     const n = this.def.blows.findIndex((b) => b.id === id);
     if (n < 0 || this.busy || this.open) return false;
+    const b = this.def.blows[n];
+    // Never two things at once: not while somebody whom it would meet is in a net or on a hook.
+    if (this.standing().some((p) => (p === whom || flat(p.position, at) < b.reach + 1) && this.spared(p))) return false;
+    if (whom && b.push) this.grip(whom, this.tell(b));
     this.set('blow', n);
     this.mark('blowAt');
     this.put('blow', at);
@@ -186,6 +191,7 @@ export class Body {
     const whom = this.c.players.find((p) => p.id === this.get('whom', -1) && p.health > 0);
     if (whom && b.fixed !== undefined && t < long - Math.max(TELL, b.fixed)) this.put('blow', whom.position);
     const to = this.place('blow');
+    if (whom && t < long) this.aims(whom);
     if (t <= long) {
       if (b.shape === 'spot' || t < 4 || (b.fixed !== undefined && t < long - Math.max(TELL, b.fixed))) this.turn(to, 9);
       v.anim[this.i] = t < long * 0.7 ? anim.brace : anim.attackHigh;
@@ -210,7 +216,8 @@ export class Body {
       if (b.shape === 'spot' ? flat(p.position, to) > b.reach : d > b.reach || (d > 0.5 && (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d < (b.arc ?? 0.18))) continue;
       if (this.g.world.covered(at[0], at[1] + 1.3, at[2], x, y + 1, z)) continue;
       hurt(this.g, p, b.damage, [at[0], at[1] + 1.4, at[2]], false, true);
-      if (b.push) knock(p, dx, dz, b.push);
+      // The wound is one thing, being thrown another.
+      if (b.push && this.takes(p)) knock(p, dx, dz, b.push);
       hits.push(p);
     }
     if (b.rule) this.teach(b.rule);
@@ -218,14 +225,29 @@ export class Body {
     if (b.rest > 0) this.opens(b.rest, b.id);
   }
 
-  // ---- Taking control away
-  /** Nothing has held him for 20 s, and nothing holds him now. */
-  free(p: PlayerState) { return !held(this.g, p) && this.c.tick - (this.c.counters['grip/' + p.id] ?? -GRIP) >= GRIP; }
-  /** Call this when a boss is about to hold somebody. False: not now. */
-  grip(p: PlayerState) {
-    if (!this.free(p) || p.health <= 0) return false;
-    this.c.counters['grip/' + p.id] = this.c.tick;
+  // ---- Taking control away. The rules are those of control.ts, for bosses and soldiers together.
+  /** May he try to seize, pull, blind or throw him now? */
+  free(p: PlayerState) { return mayControl(this.g, p, this.i); }
+  /** Call this when he begins to, with the ticks until it is decided. False: not now. The others hold back meanwhile. */
+  grip(p: PlayerState, ticks: number) {
+    if (!this.free(p)) return false;
+    reach(this.g, p, this.i, ticks);
     return true;
+  }
+  /** It is about to happen. True if he has begun it with grip(), or may do it out of hand. Counts as done from here on. */
+  takes(p: PlayerState) {
+    const c = this.g.s.controls[p.id], his = !!c && c.by === this.id && this.g.s.time <= c.until;
+    if (!his && !this.free(p)) return false;
+    took(this.g, p);
+    return true;
+  }
+  /** Somebody else has hold of him, or is about to. Nobody starts a blow now. */
+  spared(p: PlayerState) { return spared(this.g, p, this.i); }
+  /** For as long as this is called every tick, control.ts sees that he is about to strike this player, and lets nobody else seize him. */
+  aims(p: PlayerState) {
+    const a = this.g.s.army;
+    a.target[this.i] = p.id;
+    a.press[this.i] = 2;
   }
 
   // ---- Legs
@@ -309,18 +331,11 @@ export class Body {
   }
 }
 
-/** What has hold of a player right now. */
-export function held(g: Game, p: PlayerState) {
-  return !!p.netTicks || p.hooked !== undefined || !!p.floored || g.s.hook?.player === p.id || p.stunt?.kind === 'held';
-}
-
 /** 1: straight at his face. -1: into his back. */
 const facing = (yaw: number, d: ArrayLike<number>) => (d[0] * Math.sin(yaw) + d[2] * Math.cos(yaw)) / Math.max(0.001, Math.hypot(d[0], d[2]));
 
-/** Everybody who is held is remembered, whoever holds him, so that no boss adds to it. */
 function watch(b: Body) {
-  const { g, c } = b;
-  for (const p of c.players) if (held(g, p)) c.counters['grip/' + p.id] = c.tick;
+  const { g } = b;
   // Somebody new, or everybody after a restart, is told where the fight stands. Cues are for the others.
   let told = g.events.some((e) => e.type === 'mission' && e.phase === 'restore');
   for (let id = 0; id < 8; id++) {
@@ -405,6 +420,7 @@ function suffer(b: Body) {
         b.still();
         // It shows: first the helmet goes, then he limps. The client draws both from what it gets anyway.
         v.flags[i] &= ~2;
+        a.armour[i] &= ~HEAD;
         b.say('wound/' + (w + 1));
       } else {
         b.finish('yields');
@@ -445,18 +461,20 @@ export function body(c: C, def: Def): Body | null {
   if (a.hp[i] > 0 || b.get('hp') > 0) suffer(b);
   if (!(a.hp[i] > 0)) {
     b.finish('dead');
+    quiet(b);
     return null;
   }
   // He belongs to his own file. Posed men are left alone by everything else, see blind.ts and captain.ts.
   if (v.pose[i] !== PATROL) v.pose[i] = PATROL;
   a.passive[i] = a.calm[i] = 1;
   a.steady[i] = 4e9;
-  a.startle[i] = a.flinch[i] = a.stun[i] = a.wind[i] = a.special[i] = a.dazed[i] = a.burn[i] = 0;
+  a.startle[i] = a.flinch[i] = a.stun[i] = a.wind[i] = a.press[i] = a.special[i] = a.dazed[i] = a.burn[i] = 0;
   a.vx[i] = a.vy[i] = a.vz[i] = 0;
   v.flags[i] &= ~4;
   // A trapdoor, a stair that is gone: he falls like anybody else, and gets up.
   const under = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
   if (under < v.y[i] - 0.05) v.y[i] = Math.max(under, v.y[i] - 0.28);
+  quiet(b);
   // With hooks/wounds.patch the engine itself stops here.
   c.counters['floor/' + v.id[i]] = b.end ? 0 : b.wounds < def.phases.length - 1 ? a.max[i] * (1 - (b.wounds + 1) / def.phases.length) : (a.max[i] / def.phases.length) * (def.gives ?? 0.4);
   return b;
