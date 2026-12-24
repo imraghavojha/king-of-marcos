@@ -2,6 +2,12 @@
 
 c6c73111 of `cloud/try-11-12`, clean checkout, `setup.sh --no-check`. The before is b588af37. Nothing was repaired.
 
+## In short
+- **Tests:** 66 of 67 pass. One in `wagons-11` fails, and it passes without the repair.
+- **As asked: alone 2.6 downs in ten minutes** (4.0 before, goal 1 to 2.5), **with four 0.8** (goal 2 to 4.5). All games finished. `run` lasts 7:34 alone and 6:40 with four, not 3 to 4 minutes.
+- **But in all of these games the lab skips the chase** (it steps into the truck in the second it is stolen). **With a chase it is 3.6 alone, and three of eight games do not finish in 20 minutes** (section 4). The cause is again `hunt`, the riders of the engine: 29 of 32 downs in `run`.
+- **The 32 m are not the reason:** 0 of 1289 seconds. In three of eight games Mrs. Ybarra stands stuck at a wreck on the Square, and he waits for her (section 3).
+
 ## 1. The tests
 
 | file | tests | pass | fail |
@@ -44,13 +50,13 @@ The cause is whoever took the most health in the ten seconds before. `hunt` are 
 | **`run`, all** | **7** | **11** | **6** |
 | `run`: rider, lance (`hunt`, the engine's hunters) | 4 | 4 | 5 |
 | `run`: rider, lance (`pack`) | - | 4 | - |
-| `run`: crossbowman, bolt (`director: boars/burn`) | - | - | 1 |
-| `run`: rider, lance (`director: horn/kill`) | - | 1 | - |
-| `run`: sergeant, blow (`street`) | - | 1 | - |
 | `run`: crossbowman, bolt (`director: mob/kill`) | 1 | - | - |
 | `run`: crossbowman, bolt (`director: corner/burn`) | 1 | - | - |
-| `run`: levy, blow (`street`) | 1 | - | - |
+| `run`: crossbowman, bolt (`director: boars/burn`) | - | - | 1 |
 | `run`: crossbowman, bolt (`street`) | - | 1 | - |
+| `run`: levy, blow (`street`) | 1 | - | - |
+| `run`: rider, lance (`director: horn/kill`) | - | 1 | - |
+| `run`: sergeant, blow (`street`) | - | 1 | - |
 | **`wagons`, all** | **28** | **12** | **6** |
 | `wagons`: crossbowmen on the wagon wall, volley | 11 | 3 | 3 |
 | `wagons`: rider, lance (`hunt`, the engine's hunters) | 6 | 1 | - |
@@ -59,11 +65,11 @@ The cause is whoever took the most health in the ten seconds before. `hunt` are 
 | `wagons`: spearman, spear (`wall`) | 4 | - | - |
 | `wagons`: pavise, bolt (`street`) | 3 | - | - |
 | `wagons`: crossbowman, bolt (`director: boars/kill`) | 1 | - | 1 |
-| `wagons`: spearman, spear (`run/street`) | - | 1 | - |
 | `wagons`: crossbowman, bolt (`camp/watch`) | - | - | 1 |
+| `wagons`: spearman, spear (`run/street`) | - | 1 | - |
 | **`bed`, all** | **2** | **3** | **0** |
-| `bed`: crossbowman, bolt (`wall/top`) | - | 2 | - |
 | `bed`: rider, lance (`hunt`, the engine's hunters) | 2 | - | - |
+| `bed`: crossbowman, bolt (`wall/top`) | - | 2 | - |
 | `bed`: crossbowman, bolt (`director: boars/kill`) | - | 1 | - |
 | **`ride`, all** | **0** | **0** | **1** |
 | `ride`: man on the bed of his own car (`pack`), blow | - | - | 1 |
@@ -209,6 +215,108 @@ He is also not mostly on foot there any more: 35 % of `run`, 64 % at the wheel. 
 
 What it is instead: for 1136 of the 1289 seconds (88 %) Mrs. Ybarra stands on the road, for 146 a rider has her. While she stands there the marker is on the nearest car (`toward()` in `guest.ts`). He gets in, the marker is now 0.6 m away, and the lab's player gets out of a car as soon as the goal is nearer than 5 m (`steer()` in `tools/lab/players.ts`). In seed 6 he does that fifteen times.
 
-**Behind it is a fault of the game: she cannot come.** In seeds 3, 6 and 7, which make 813 of the 1289 seconds, she stands at the same place on the Square, about (-135, 669), in mode `follow`, and does not move for as long as I looked, up to 100 s, with him or the car 8 to 10 m away. In seeds 3 and 7 I looked closer: her place is `blocked()`, and there are wrecks 1.8 m and 0.6 m from her. It looks as if she gets out of a broken car into the wreck of it or of another one. After four seconds `guest.ts` puts her on `kerb(c, p.position)`, and she is still at the same place. It ends when the lab puts the players further, which it does twice in each of the three. A person can get her by driving to within 7 m of her, if he comes upon that. Seeds 3, 6 and 7 with this script: `run` from 156 s, 203 s and 255 s.
+**Behind it is a fault of the game: she cannot come.** In seeds 3, 6 and 7, which make 813 of the 1289 seconds, she stands at the same place on the Square, about (-135, 669), in mode `follow`, and does not move for as long as I looked, up to 100 s, with the car 8 to 11 m away and him beside it or beside her. In seeds 3 and 7 I looked closer: her place is `blocked()`, and there are wrecks 1.8 m and 0.6 m from her. It looks as if she gets out of a broken car into the wreck of it or of another one. After four seconds `guest.ts` puts her on `kerb(c, p.position)`, and she is still at the same place. It ends when the lab puts the players further, which it does twice in each of the three. A person can get her by driving to within 7 m of her, if he comes upon that. Seeds 3, 6 and 7 : from second 156, 203 and 255 of the game.
 
 Counted in each tick by a listener in a scratch copy of c6c73111; its eight games have the same length and the same downs as those above.
+
+## 4. With a chase it looks different, and worse
+The same eight games alone, but the lab's player does not step into the truck in the second it is stolen: only the word `meant` in `tools/lab/players.ts:437` was taken out, in a scratch copy. That is how the lab played until 40a6aa55, and how a person plays who does not press the key in that second. I was not asked for these games. They belong here because the numbers of section 2 rest on the skipped chase.
+
+| | goal | new, with a chase | new, chase skipped (section 2) |
+|---|---|---|---|
+| downs in ten minutes | 1 to 2.5 | **3.6** | 2.6 |
+| downs | | 50 | 26 |
+| of these by `hunt` | | 35 | 5 |
+| length of `chase`, mean and range | | 3:58, 1:44 to 7:54 | none |
+| length of `run`, mean and range | 3 to 4 min | **9:49**, 6:02 to 14:42 | 7:34, 5:23 to 9:38 |
+| `run`: wheel / bed / foot / ground | | 38 / 0 / 60 / 1 % | 64 / 0 / 35 / 1 % |
+| finished in 20 minutes | | **5 of 8** | 8 of 8 |
+| helped by the lab | | 6 of 8, 14 times | 5 of 8, 10 times |
+| restarts | | 19 | 6 |
+| saw the last blow coming | | 30 of 50 | 10 of 26 |
+
+**The riders of the engine are back:** 29 of the 32 downs in `run` are `hunt`, and he counts as outside for 4645 of 4709 seconds. `alone.ts` stops the director for whoever is on foot, but `hunt()` in `src/sim/director.ts` is called on its own by the engine, and does not ask `director.enabled`. When the chase is skipped he drives most of `run`; with a chase he is on foot for 60 % of it. Seeds 3 and 8 are still in `wagons` after 20 minutes, seed 4 in `bed`.
+
+| seed | length | downs | in ten min | `run` | wheel | bed | foot | ground | finished | helped | restarts |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 13:29 | 6 | 4.4 | 7:12 | 18 % | 5 % | 75 % | 1 % | yes | 2 | 2 |
+| 2 | 18:27 | 7 | 3.8 | 11:33 | 22 % | 3 % | 73 % | 1 % | yes | - | 2 |
+| 3 | 20:00 | 7 | 3.5 | 14:42 | 19 % | 0 % | 80 % | 1 % | NO, in wagons | 3 | 3 |
+| 4 | 20:00 | 8 | 4.0 | 9:34 | 25 % | 0 % | 74 % | 1 % | NO, in bed | 1 | 4 |
+| 5 | 13:59 | 4 | 2.9 | 6:43 | 35 % | 5 % | 60 % | 1 % | yes | - | 1 |
+| 6 | 18:32 | 6 | 3.2 | 8:05 | 24 % | 4 % | 71 % | 1 % | yes | 4 | 2 |
+| 7 | 13:33 | 4 | 3.0 | 6:02 | 29 % | 5 % | 65 % | 1 % | yes | 1 | 1 |
+| 8 | 20:00 | 8 | 4.0 | 14:38 | 31 % | 0 % | 68 % | 1 % | NO, in wagons | 3 | 4 |
+
+| act and cause | new |
+|---|---|
+| `chase`: rider, lance (`hunt`, the engine's hunters) | 3 |
+| `run`: rider, lance (`hunt`, the engine's hunters) | 29 |
+| `run`: spearman, spear (`street`) | 1 |
+| `run`: crossbowman, bolt (`street`) | 1 |
+| `run`: dog, bite (`street`) | 1 |
+| `wagons`: rider, lance (`hunt`, the engine's hunters) | 3 |
+| `wagons`: crossbowmen on the wagon wall, volley | 3 |
+| `wagons`: rider, lance (`pack`) | 1 |
+| `wagons`: crossbowman, bolt (`wall/top`) | 1 |
+| `wagons`: spearman, spear (`street`) | 1 |
+| `wagons`: sergeant, blow (`run/street`) | 1 |
+| `bed`: spearman, spear (`wall`) | 1 |
+| `bed`: crossbowman, bolt (`camp/watch`) | 1 |
+| `bed`: spearman, spear (`wagons/street`) | 1 |
+| `ride`: man on the bed of his own car (`pack`), blow | 1 |
+| `gold`: rider, lance (`camp/meet`) | 1 |
+
+### Every down, new, alone, with a chase
+| seed | act, second | place (x, z) | by what, health taken in the ten seconds before | last blow | saw it coming | he was |
+|---|---|---|---|---|---|---|
+| 1 | `run` 159 | road `river`, 1559 m along, 15 m beside it (36, -221) | dog, bite (`street`) 1 | dog, bite (`street`), 1.0 m | no, last 8 s before | on foot, 63 s after he got out |
+| 1 | `run` 208 | road `river`, 1638 m along (-37, -261) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 4.2 m | yes | on foot, 112 s after he got out |
+| 1 | `run` 404 | road `river`, 945 m along (346, 132) | rider, lance (`hunt`, the engine's hunters) 27 | rider, lance (`hunt`, the engine's hunters), 2.3 m | no, last 10 s before | on foot, 156 s after he got out |
+| 1 | `bed` 9 | at the wagon wall (-1124, 6) | spearman, spear (`camp/watch`) 25; spearman, spear (`wall`) 20 + 12 | spearman, spear (`wall`), 2.8 m | no, last 3 s before | on foot, 240 s after he got out |
+| 1 | `bed` 26 | at the wagon wall (-1134, -9) | spearman, spear (`wagons/street`) 25 + 7 | spearman, spear (`wagons/street`), 2.3 m | no, last 2 s before | on foot, 257 s after he got out |
+| 1 | `bed` 86 | at the wagon wall (-1125, 12) | crossbowman, bolt (`camp/watch`) 25 | crossbowman, bolt (`camp/watch`), 18.3 m | yes | on foot |
+| 2 | `run` 33 | road `river`, 590 m along (121, 380) | rider, lance (`hunt`, the engine's hunters) 34 | rider, lance (`hunt`, the engine's hunters), 2.9 m | yes | driving, 0 km/h |
+| 2 | `run` 107 | road `river`, 591 m along (121, 372) | rider, lance (`hunt`, the engine's hunters) 12 | rider, lance (`hunt`, the engine's hunters), 1.9 m | no, last 2 s before | on foot, 74 s after he went down in his car |
+| 2 | `run` 299 | road `river`, 1245 m along (317, -101) | rider, lance (`hunt`, the engine's hunters) 40 + 40 + 20 | rider, lance (`hunt`, the engine's hunters), 2.1 m | yes | on foot, 164 s after he got out |
+| 2 | `run` 385 | road `river`, 1639 m along (-38, -261) | spearman, spear (`street`) 25 + 4 | spearman, spear (`street`), 2.5 m | yes | on foot, 28 s after he got out |
+| 2 | `run` 413 | road `river`, 1639 m along (-38, -261) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 1.1 m | no, last 4 s before | on foot, 56 s after he got out |
+| 2 | `ride` 38 | road `round`, 432 m along (-1248, 71) | man on the bed of his own car (`pack`), blow 7 + 7 + 7 + 2 | man on the bed of his own car (`pack`), blow, 1.1 m | no, never | driving, 34 km/h |
+| 2 | `gold` 18 | road `round`, 461 m along (-1247, 99) | rider, lance (`camp/meet`) 40 + 25 | rider, lance (`camp/meet`), 1.1 m | yes | on foot, 32 s after he went down in his car |
+| 3 | `run` 280 | road `river`, 1639 m along (-39, -261) | rider, lance (`hunt`, the engine's hunters) 40 + 6 | rider, lance (`hunt`, the engine's hunters), 1.9 m | yes | on foot, 192 s after he got out |
+| 3 | `run` 314 | road `river`, 1638 m along (-37, -261) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 2.7 m | yes | on foot, 226 s after he got out |
+| 3 | `run` 469 | road `river`, 1789 m along (-181, -231) | rider, lance (`hunt`, the engine's hunters) 4 | rider, lance (`hunt`, the engine's hunters), 1.6 m | yes | on foot, 84 s after he got out |
+| 3 | `run` 594 | road `river`, 1796 m along (-189, -232) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 4.0 m | yes | on foot, 209 s after he got out |
+| 3 | `run` 832 | road `river`, 2420 m along (-732, -191) | crossbowman, bolt (`street`) 34 + 10 | crossbowman, bolt (`street`), 9.7 m | yes | on foot, 21 s after he got out |
+| 3 | `wagons` 21 | at the wagon wall (-1104, 12) | crossbowmen on the wagon wall, volley 14 + 9 | crossbowmen on the wagon wall, volley, 6.1 m | yes | on foot, 12 s after he got out |
+| 3 | `wagons` 43 | at the wagon wall (-1114, 4) | crossbowmen on the wagon wall, volley 14; crossbowman, bolt (`camp/watch`) 24; rider, lance (`hunt`, the engine's hunters) 40; sergeant, blow (`run/street`) 22 | sergeant, blow (`run/street`), 1.8 m | yes | on foot, 34 s after he got out |
+| 4 | `chase` 176 | road `river`, 307 m along (-26, 524) | rider, lance (`hunt`, the engine's hunters) 40 + 40 + 8 | rider, lance (`hunt`, the engine's hunters), 3.9 m | yes | on foot |
+| 4 | `chase` 204 | road `river`, 304 m along (-30, 525) | rider, lance (`hunt`, the engine's hunters) 40 + 5 + 12 | rider, lance (`hunt`, the engine's hunters), 2.6 m | yes | on foot |
+| 4 | `run` 264 | road `river`, 2341 m along (-676, -246) | rider, lance (`hunt`, the engine's hunters) 32 | rider, lance (`hunt`, the engine's hunters), 1.9 m | yes | on foot, 167 s after he got out |
+| 4 | `run` 307 | road `river`, 2421 m along (-733, -190) | rider, lance (`hunt`, the engine's hunters) 17 | rider, lance (`hunt`, the engine's hunters), 4.0 m | only 0.2 s before | on foot, 209 s after he got out |
+| 4 | `run` 432 | road `river`, 2225 m along, 26 m beside it (-586, -298) | rider, lance (`hunt`, the engine's hunters) 32 | rider, lance (`hunt`, the engine's hunters), 3.8 m | only 0.4 s before | on foot, 82 s after he got out |
+| 4 | `run` 462 | road `river`, 2277 m along, 14 m beside it (-632, -287) | rider, lance (`hunt`, the engine's hunters) 17 | rider, lance (`hunt`, the engine's hunters), 2.8 m | yes | on foot, 113 s after he got out |
+| 4 | `wagons` 12 | road `hill`, 1679 m along (-1064, 8) | rider, lance (`hunt`, the engine's hunters) 32 | rider, lance (`hunt`, the engine's hunters), 3.4 m | no, last 7 s before | driving, 4 km/h |
+| 4 | `wagons` 20 | road `hill`, 1677 m along (-1062, 10) | rider, lance (`hunt`, the engine's hunters) 32 + 40 + 17 | rider, lance (`hunt`, the engine's hunters), 2.6 m | no, last 5 s before | on foot, 8 s after he went down in his car, up again by himself for 6 s |
+| 5 | `run` 210 | road `river`, 2076 m along (-447, -324) | rider, lance (`hunt`, the engine's hunters) 20 | rider, lance (`hunt`, the engine's hunters), 3.0 m | yes | on foot, 42 s after his car broke |
+| 5 | `run` 242 | road `river`, 2057 m along (-429, -320) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 1.9 m | yes | on foot, 74 s after his car broke |
+| 5 | `run` 376 | road `river`, 2469 m along (-764, -152) | rider, lance (`hunt`, the engine's hunters) 20 | rider, lance (`hunt`, the engine's hunters), 2.6 m | yes | on foot, 106 s after he got out |
+| 5 | `wagons` 45 | road `hill`, 1676 m along (-1063, 8) | rider, lance (`pack`) 40; rider, lance (`hunt`, the engine's hunters) 5; spearman, spear (`run/street`) 12 | spearman, spear (`run/street`), 2.0 m | yes | on foot, 2 s after his car broke |
+| 6 | `chase` 239 | road `river`, 367 m along, 28 m beside it (-46, 482) | rider, lance (`hunt`, the engine's hunters) 40 + 1 | rider, lance (`hunt`, the engine's hunters), 4.0 m | yes | on foot |
+| 6 | `run` 162 | road `river`, 1454 m along (120, -169) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 1.4 m | only 0.1 s before | driving, 8 km/h |
+| 6 | `run` 233 | road `river`, 1638 m along (-38, -259) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 3.2 m | yes | on foot, 16 s after he got out |
+| 6 | `run` 249 | road `river`, 1639 m along (-40, -262) | rider, lance (`hunt`, the engine's hunters) 40 + 5 + 12 | rider, lance (`hunt`, the engine's hunters), 3.8 m | yes | on foot, 33 s after he got out, up again by himself for 14 s |
+| 6 | `wagons` 27 | at the wagon wall (-1102, 20) | crossbowmen on the wagon wall, volley 14 + 14 + 14 + 14 + 4 | crossbowmen on the wagon wall, volley, 23.0 m | no, last 2 s before | on foot, 24 s after he got out |
+| 6 | `wagons` 41 | at the wagon wall (-1114, 22) | crossbowmen on the wagon wall, volley 14 + 14 + 14 + 1 | crossbowmen on the wagon wall, volley, 11.1 m | no, last 7 s before | on foot, 38 s after he got out, up again by himself for 12 s |
+| 7 | `run` 316 | road `river`, 2417 m along (-731, -193) | rider, lance (`hunt`, the engine's hunters) 20 | rider, lance (`hunt`, the engine's hunters), 2.0 m | yes | on foot, 154 s after he got out |
+| 7 | `wagons` 11 | road `hill`, 1679 m along (-1064, 9) | spearman, spear (`street`) 17 | spearman, spear (`street`), 1.2 m | no, last 2 s before | driving, 0 km/h |
+| 7 | `wagons` 43 | at the wagon wall (-1115, 16) | sergeant, blow (`run/street`) 23 + 23; crossbowman, bolt (`wall`) 22; levy, blow (`run/street`) 17; sergeant, pressed (`run/street`) 3 + 3; crossbowmen on the wagon wall, volley 9 | crossbowmen on the wagon wall, volley, 11.1 m | no, last 19 s before | on foot, 32 s after he went down in his car |
+| 7 | `wagons` 201 | at the wagon wall (-1114, 5) | crossbowman, bolt (`wall/top`) 18 | crossbowman, bolt (`wall/top`), 23.9 m | only 0.4 s before | on foot, 135 s after he got out |
+| 8 | `run` 133 | road `river`, 1396 m along (174, -150) | rider, lance (`hunt`, the engine's hunters) 13 | rider, lance (`hunt`, the engine's hunters), 1.4 m | no, last 41 s before | on foot, 58 s after he got out |
+| 8 | `run` 215 | road `river`, 1638 m along (-38, -259) | rider, lance (`hunt`, the engine's hunters) 40 + 17 | rider, lance (`hunt`, the engine's hunters), 2.4 m | yes | on foot, 140 s after he got out |
+| 8 | `run` 318 | road `river`, 1190 m along (358, -62) | rider, lance (`hunt`, the engine's hunters) 40 + 32 | rider, lance (`hunt`, the engine's hunters), 2.3 m | yes | on foot, 76 s after he got out |
+| 8 | `run` 358 | road `river`, 1192 m along (358, -65) | rider, lance (`hunt`, the engine's hunters) 17 | rider, lance (`hunt`, the engine's hunters), 2.2 m | no, last 15 s before | on foot, 116 s after he got out |
+| 8 | `run` 554 | road `river`, 1774 m along (-167, -229) | rider, lance (`hunt`, the engine's hunters) 30 | rider, lance (`hunt`, the engine's hunters), 3.7 m | yes | on foot, 76 s after his car broke |
+| 8 | `run` 603 | road `river`, 1775 m along (-168, -230) | rider, lance (`hunt`, the engine's hunters) 12 | rider, lance (`hunt`, the engine's hunters), 2.6 m | no, last 2 s before | on foot, 125 s after his car broke |
+| 8 | `run` 747 | road `river`, 2385 m along, 25 m beside it (-688, -202) | rider, lance (`hunt`, the engine's hunters) 32 | rider, lance (`hunt`, the engine's hunters), 2.3 m | yes | on foot, 78 s after he got out |
+| 8 | `run` 763 | road `river`, 2381 m along, 24 m beside it (-686, -207) | rider, lance (`hunt`, the engine's hunters) 17 | rider, lance (`hunt`, the engine's hunters), 1.8 m | yes | on foot, 94 s after he got out, up again by himself for 14 s |
