@@ -82,13 +82,13 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | 0 to 60 km/h, s | 4.1 | 4.2 | 4.7 | 9.4 | – |
 | 0 to 100 km/h, s | 9.3 | 9.2 | 10.4 | – | – |
 | top, km/h | 121 | 142 | 118 | 88 | 46 |
-| 60 km/h to 0, m | 17.7 | 16.6 | 18.5 | 20.6 | – |
-| 60 mph to 0, m | 44.1 | 41.4 | 45.7 | – | – |
-| nose down when braking, degrees | 2.1 | 2.4 | 2.8 | 1.2 | 2.1 |
-| nose up under gas, degrees | 1.4 | 1.7 | 1.6 | 0.6 | 1.9 |
+| 60 km/h to 0, m | 17.6 | 16.6 | 18.5 | 20.7 | – |
+| 60 mph to 0, m | 44.0 | 41.3 | 45.7 | – | – |
+| nose down when braking, degrees | 2.1 | 2.4 | 2.8 | 1.2 | 2.2 |
+| nose up under gas, degrees | 1.3 | 1.6 | 1.6 | 0.6 | 1.9 |
 | turning circle, m | 11.4 | 9.2 | 11.5 | 18.2 | 5.7 |
-| bend at 50 km/h, g | 0.85 | 0.93 | 0.81 | 0.63 | 0.50 |
-| lean in it, degrees | 6.6 | 5.5 | 7.0 | 3.9 | 4.4 |
+| bend at 50 km/h, g | 0.86 | 0.94 | 0.80 | 0.64 | 0.50 |
+| lean in it, degrees | 6.6 | 5.5 | 6.9 | 4.0 | 4.4 |
 | tug at the handbrake at 60: tail out, degrees | 43 | 55 | 44 | 16 | 78 |
 | back in line after, s | 1.3 | 1.4 | 1.3 | 0.9 | 1.2 |
 | handbrake held until it stands: turned, degrees | 152 | 152 | 153 | 115 | 151 |
