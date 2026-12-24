@@ -1,36 +1,31 @@
 state: ready
-step: the second critique of the bowl; the critique of all sixteen endings was finished before it
+step: critique/09.md is ready. critique/10.md is being written now.
 
 ## Take over
-- `critique/04-second.md`: the owner's four questions, nine changes, what to leave alone.
-- `tests/needs/cart.patch`: for the owner of mission 4. Riders fall at the carts (`riders.ts`, two places).
-- `critique/endings.md`: unchanged but for one line, mission 4 checked again on 5a86579a.
+- `critique/09.md`: for the author of mission 9. Five changes with file and number.
+- `critique/10.md`: follows.
 
 Nothing in the missions was touched.
 
-## The four answers in short
-1. Rounds 2 and 3: yes. Round 1: only who comes. Round 4: no.
-2. One gets to the Champion's end, but does not notice that there is something to decide. In six evenings chance, a late blow, the clock or nobody decided it. Only the duellist in the party of four may have meant it.
-3. The lanes of fire: yes, 5 hits in 112. The carts: one thinks of them, and then the horse goes round them.
-4. The road home after "Have you seen Thomas?", the third wave of round 2, the 36 seconds in which the tower rolls.
-
-## What a player gains most from
-1. "He looks to the king. The king is looking at them.", before the first blow can fall, not after it.
-2. Round 4 never ends by the clock while he is on foot.
-3. `cart.patch`.
+## All changes, sorted by what a player gains
+1. **09, `cloth`:** the stairs fall with the third cloth instead of the second. Tried: one more shot with their engines, and the act is no longer. No cloth over the bridge, or the best scene of the evening has nobody in it.
+2. **09, `down`:** the guard's last round, 80 to 91 seconds without anything to do, becomes 54 to 63. Ten of them are a mistake: he stops 1.5 m from the window, the code wants 1.4.
+3. **09, `ward` and `saws`:** two beds instead of three, the beam 6 seconds instead of 11.
+4. **09, `drive`:** "I think that was thank you." belongs at the carts, right before the house falls. "Somebody drive. Slowly." not while we have to stand still.
+5. **09, `lift`:** whoever is on four hears about the lift and never sees it. Close the flight from four to three.
 
 ## Tested
-On 5a86579a: six whole evenings (lab's person alone twice and as four, the owner's fighter alone twice, a party of four), and 20 games up to the end of round 2 with players who do one thing each.
-With `cart.patch`: `gladiator.test.ts`, 15 of 15. Riders fall in 10 of 10 lanes for somebody right at a cart (one game), before 16 of 24, and 2 of 27 under mercy. The whole evening was not played with the patch.
-No other change was tried.
+Mission 9 on b6c51938: three whole evenings, the lab's person alone (seeds 1 and 2) and as four (seed 3). Nobody had to be pushed on.
+Changes 1 to 3 were built in a copy that is thrown away: two whole evenings alone, with four only up to the red floor (my time limit). The tests of the mission were not run with them.
+Changes 4 and 5 were not tried. No picture, no sound.
 
 ## Pictures, please
-One, for the cart: a rider falling at 2.4 metres from the middle of the cart. Does it look as if he had hit it?
+None.
 
 ## Needs from others
-- **Owner of mission 4:** `critique/04-second.md`. His fighter runs against the foot of the tower for more than a minute in round 3, in both games; probably the test player, not the mission.
-- **Authors of 12 and 13, and of 02 and 10, together:** see `critique/endings.md`, numbers 2 and 3.
+- Whoever owns the engine: `tests/needs/gestures.patch` is in the build and can go.
+- `tests/needs/cart.patch` is for the owner of mission 4, if it is not in yet.
 
 ## Open
-- `gestures.patch` is in the engine since 45635bb, so `tests/needs/gestures.patch` can go.
-- The first critique of mission 4 is not on this branch, so I have not compared the two.
+- The first critique of mission 4 is not on this branch.
+- Mission 5 with four players, seed 3, calculates very slowly.
