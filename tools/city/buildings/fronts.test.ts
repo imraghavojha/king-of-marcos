@@ -9,7 +9,7 @@ import { generate, type Generated } from './grammar.ts';
 const { buildings, site } = await loadCity();
 const HOMES = new Set(['bungalow', 'victorian', 'ranch', 'suburban', 'duplex']), SHOPS = new Set(['strip', 'downtown', 'fuel', 'fastFood', 'bigBox']);
 const kindOf = (p: readonly number[]) => PARTS[p[0]], base = skinOf('base');
-const homes = { tall: 0, flights: 0, blank: new Set<string>(), short: [] as string[] }, shops = { windows: 0, empty: 0, strings: 0, away: new Set<string>() };
+const homes = { tall: 0, flights: 0, blank: new Set<string>(), short: [] as string[] }, shops = { windows: 0, empty: [] as string[], strings: 0, away: new Set<string>() };
 
 function home(id: string, i: number, g: Generated) {
   const { panels } = g.building, { ground } = site(i), dressed = new Set(g.look.parts.filter((p) => ['pilaster', 'louvre'].includes(kindOf(p))).map((p) => p[1]));
@@ -32,7 +32,7 @@ function shop(id: string, i: number, g: Generated) {
     shops.strings++;
     if ((-Math.sin(q.yaw) * x - Math.cos(q.yaw) * z) / Math.hypot(x, z) < -0.3) shops.away.add(id);
   }
-  g.building.panels.forEach((p, n) => { if (p.kind === 'window' && p.storey === 0 && OPENINGS[g.meta[n * 4 + 2]] === 'storefront') { shops.windows++; if ((count.get(n) ?? 0) < 2) shops.empty++; } });
+  g.building.panels.forEach((p, n) => { if (p.kind === 'window' && p.storey === 0 && OPENINGS[g.meta[n * 4 + 2]] === 'storefront') { shops.windows++; if ((count.get(n) ?? 0) < 2) shops.empty.push(id); } });
 }
 buildings.forEach((b, i) => {
   // A house on level ground has neither a tall base nor a long flight.
@@ -51,7 +51,7 @@ test('long flights of steps reach the ground', () => {
 });
 test('every shop has something in every window', () => {
   assert.ok(shops.windows > 1200, `only ${shops.windows} shop windows looked at`);
-  assert.equal(shops.empty, 0);
+  assert.deepEqual(shops.empty, []);
 });
 test('the lamps of a bar look at the street', () => {
   assert.ok(shops.strings > 200, `only ${shops.strings} strings of lamps looked at`);

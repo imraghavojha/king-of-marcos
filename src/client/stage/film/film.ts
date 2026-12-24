@@ -54,6 +54,8 @@ export interface Scene {
   /** Large, over the picture. */
   title?: { at: number; until: number; text: string };
   star?: Performance;
+  /** The picture is what the player sees, so their own body is not in it. */
+  unseen?: boolean;
   /** The picture's own look, on top of the mission's. It goes when the camera goes. */
   grade?: Look;
   lines?: Line[];
@@ -214,12 +216,14 @@ export class Film implements FilmControl {
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
     if (id !== this.me) return false;
     { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
+    // Seen through his own eyes: his hands would stand right in front of the lens.
+    const own = !!this.scene?.unseen && this.active; if (own || this.hidden) group.visible = !own; this.hidden = own; if (own) return true;
     const star = this.scene?.star, p = group.position;
     if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return false; }
     this.actor.play(star, this.t, this.place, animator, rig, [p.x, p.y, p.z]);
     return this.actor.weight > 0;
   }
-  me = 0;
+  me = 0; private hidden = false;
   /** This player's head in the world, from the last frame. */
   private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */

@@ -363,6 +363,17 @@ function crack(g: Game, i: number) {
   }
 }
 
+/** Their plan has come to nothing. As if an officer had fallen, or worse. */
+export function waver(g: Game, i: number, from: readonly number[], worse: boolean) {
+  const a = g.s.army;
+  a.sourceX[i] = from[0];
+  a.sourceZ[i] = from[2];
+  a.wind[i] = a.press[i] = 0;
+  if (worse && a.view.look[i] % 5) {
+    a.morale[i] = 4;
+    run(g, i, 200 + (temper(g, i, 61) % 120));
+  } else crack(g, i);
+}
 const inSquad = (g: Game, i: number) => g.s.squads[g.s.players[g.crowd.near[i]]?.id];
 function decide(g: Game, i: number) {
   const s = g.s,

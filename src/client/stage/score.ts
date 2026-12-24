@@ -162,6 +162,8 @@ export class Timeline {
       } else add(t.actions, at);
     }
     add(o?.phases?.find((p) => p.id === s.bossPhase)?.enter, tick);
+    // What the simulation remembers counts for more than what this screen happened to see.
+    for (const { id, at } of s.told ?? []) this.cues.set(id, at);
     return new Frame(m, s, this.cues, id, elapsed);
   }
 }

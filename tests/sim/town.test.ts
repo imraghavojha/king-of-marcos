@@ -787,3 +787,19 @@ test('men who flee go round a house, away from whoever is nearest', () => {
   run(g, 240);
   assert.ok(Math.hypot(v.x[i] - near.position[0], v.z[i] - near.position[2]) > 20, `${v.x[i]} ${v.z[i]}`);
 });
+test('signals are remembered with their tick, and a checkpoint forgets what came after it', () => {
+  const g = town({ population: [] });
+  run(g, 10);
+  g.runtime.act({ signal: 'gate/opens' });
+  run(g, 5);
+  const saved = g.save(),
+    at = (id: string) => g.tick().snapshot.told!.find((t) => t.id === id)?.at;
+  assert.equal(at('gate/opens'), 10);
+  g.runtime.act({ signal: 'gate/falls' });
+  g.runtime.act({ signal: 'gate/opens' });
+  run(g, 5);
+  assert.ok(at('gate/falls')! > 10 && at('gate/opens')! > 10);
+  g.restore(saved);
+  assert.equal(at('gate/opens'), 10);
+  assert.equal(at('gate/falls'), undefined);
+});
