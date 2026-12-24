@@ -455,6 +455,16 @@ export class Land {
     for (let i = to; i >= 0; i = this.from[i]) steps.push(i);
     return this.corners(steps.reverse());
   }
+  private last?: { from: number; to: number; limit: number; revision: number; cuts: number; way: readonly number[] | undefined };
+  /** spread() to a square and the route there. Whoever thinks about the same way again before anything has changed gets the one he had. */
+  way(from: number, to: number, limit: number) {
+    const { last: l, revision, cuts } = this;
+    if (l && l.from === from && l.to === to && l.limit === limit && l.revision === revision && l.cuts === cuts) return l.way;
+    this.spread(from, limit, to);
+    const way = this.route(to);
+    this.last = { from, to, limit, revision, cuts, way };
+    return way;
+  }
   /** Only the points where a way turns: x, y, z of each. */
   corners(steps: ArrayLike<number>) {
     const out: number[] = [...this.point(steps[0])];

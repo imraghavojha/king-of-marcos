@@ -504,7 +504,7 @@ export const spot: [number, number, number] = [0, 0, 0];
 /** The lower end of the straight piece that `spot` lies on. */
 let low = 0;
 /** Puts the point so many metres down the way into `spot`. False past its end. */
-export function along(way: number[], metres: number) {
+export function along(way: readonly number[], metres: number) {
   for (let k = 3; k < way.length; k += 3) {
     const dx = way[k] - way[k - 3],
       dz = way[k + 2] - way[k - 1],

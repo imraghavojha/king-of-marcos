@@ -1,5 +1,5 @@
 state: ready
-step: points 1 to 4 are ready, and the rest of a restart as point 5. Going on with what else is slow
+step: points 1 to 7 are ready. Going on with the last long steps and the final tables
 
 ## Take over
 
@@ -10,6 +10,8 @@ One commit and one patch per point, tables in `tests/needs/speed/README.md`. All
 3. `tests/needs/speed/3-course.patch` (`src/shared/course.ts`): whether a body is in a moving piece is answered up to three times faster. `loose()` itself is mended on `build` already. The same game to the last digit.
 4. `tests/needs/speed/4-ways.patch` (`src/sim/navigation.ts`, `lure.ts`, one line each in `land.ts` and mission 9): twelve men led to twelve places cost 0.1 to 0.2 ms a step, was 1 to 2. Nobody has to lead four at a time any more. The same game to the last digit.
 5. `tests/needs/speed/5-restart-rest.patch` (`src/sim/floors.ts`, `world.ts`, `population.ts`, `director.ts`): the rest of a restart. The same game to the last digit.
+6. `tests/needs/speed/6-ground.patch` (`src/shared/height.ts`, `src/sim/world.ts`): the height of the ground beside ramps, stairs and dams, three times faster. The same game to the last digit.
+7. `tests/needs/speed/7-same-way.patch` (`src/sim/land.ts`, `choice.ts`, `population.ts`): looking for a post along the players' way searches the city once and not six times. 15 to 22 ms → 4 to 9. The same game to the last digit.
 
 ## Tested
 

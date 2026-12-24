@@ -179,8 +179,7 @@ function post(g: Game, p: PlayerState, wanted?: Vec3) {
     goal = to ? land.near(to, 8) : -1;
   if (from < 0 || goal < 0) return -1;
   if (wanted) return flat(wanted, p.position) > 24 && hidden(g, ...land.point(goal)) ? goal : -1;
-  land.spread(from, 400, goal);
-  const way = land.route(goal);
+  const way = land.way(from, goal, 400);
   if (!way) return -1;
   const spots: number[] = [];
   for (let m = 30; m <= 80 && along(way, m); m += 10) {

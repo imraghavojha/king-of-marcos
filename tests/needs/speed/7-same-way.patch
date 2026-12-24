@@ -1,0 +1,48 @@
+diff --git a/src/sim/choice.ts b/src/sim/choice.ts
+index 431d2ebb..9dfad8ae 100644
+--- a/src/sim/choice.ts
++++ b/src/sim/choice.ts
+@@ -179,8 +179,7 @@ function post(g: Game, p: PlayerState, wanted?: Vec3) {
+     goal = to ? land.near(to, 8) : -1;
+   if (from < 0 || goal < 0) return -1;
+   if (wanted) return flat(wanted, p.position) > 24 && hidden(g, ...land.point(goal)) ? goal : -1;
+-  land.spread(from, 400, goal);
+-  const way = land.route(goal);
++  const way = land.way(from, goal, 400);
+   if (!way) return -1;
+   const spots: number[] = [];
+   for (let m = 30; m <= 80 && along(way, m); m += 10) {
+diff --git a/src/sim/land.ts b/src/sim/land.ts
+index bccfa7e1..f84c8406 100644
+--- a/src/sim/land.ts
++++ b/src/sim/land.ts
+@@ -455,6 +455,16 @@ export class Land {
+     for (let i = to; i >= 0; i = this.from[i]) steps.push(i);
+     return this.corners(steps.reverse());
+   }
++  private last?: { from: number; to: number; limit: number; revision: number; cuts: number; way: readonly number[] | undefined };
++  /** spread() to a square and the route there. Whoever thinks about the same way again before anything has changed gets the one he had. */
++  way(from: number, to: number, limit: number) {
++    const { last: l, revision, cuts } = this;
++    if (l && l.from === from && l.to === to && l.limit === limit && l.revision === revision && l.cuts === cuts) return l.way;
++    this.spread(from, limit, to);
++    const way = this.route(to);
++    this.last = { from, to, limit, revision, cuts, way };
++    return way;
++  }
+   /** Only the points where a way turns: x, y, z of each. */
+   corners(steps: ArrayLike<number>) {
+     const out: number[] = [...this.point(steps[0])];
+diff --git a/src/sim/population.ts b/src/sim/population.ts
+index d8bb403d..8236fb1e 100644
+--- a/src/sim/population.ts
++++ b/src/sim/population.ts
+@@ -504,7 +504,7 @@ export const spot: [number, number, number] = [0, 0, 0];
+ /** The lower end of the straight piece that `spot` lies on. */
+ let low = 0;
+ /** Puts the point so many metres down the way into `spot`. False past its end. */
+-export function along(way: number[], metres: number) {
++export function along(way: readonly number[], metres: number) {
+   for (let k = 3; k < way.length; k += 3) {
+     const dx = way[k] - way[k - 3],
+       dz = way[k + 2] - way[k - 1],
