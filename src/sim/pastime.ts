@@ -27,7 +27,8 @@ interface Scene {
 }
 interface Past {
   scene?: Scene;
-  last?: Pastime;
+  /** The last two, which they do not do again at once. */
+  last: Pastime[];
   /** Not before this tick again. */
   next: number;
   n: number;
@@ -116,8 +117,10 @@ const make: Record<Pastime, Maker> = {
     const middle: Vec3 = past.fire?.at ?? [0, 0, 0];
     if (!past.fire) {
       for (const i of men) place(g, i).forEach((c, k) => (middle[k] += c / men.length));
-      const ground = g.land.near(middle, 2);
-      if (ground < 0 || g.land.kind(ground) === 'room' || g.land.kind(ground) === 'roof') return;
+      // Only missions made of acts have a map.
+      const { land } = g as { land?: Game['land'] },
+        ground = land?.near(middle, 2) ?? 0;
+      if (land && (ground < 0 || land.kind(ground) === 'room' || land.kind(ground) === 'roof')) return;
       const y = g.world.groundHeight(middle[0], middle[2], middle[1] + 0.5);
       if (Math.abs(y - middle[1]) > 0.3 || g.world.blocked(middle[0], y, middle[2], 0.6, 1.8)) return;
       middle[1] = y;
@@ -208,7 +211,7 @@ const make: Record<Pastime, Maker> = {
     let best = -1,
       least = 9;
     for (let j = 0; j < v.count; j++) {
-      if (a.hp[j] > 0 || v.anim[j] !== anim.death || v.unit[j] === U.dog || v.engine[j] || Math.abs(v.y[j] - from[1]) > 0.8 || past.done.includes(v.id[j])) continue;
+      if (a.hp[j] > 0 || v.unit[j] === U.dog || v.engine[j] || Math.abs(v.y[j] - from[1]) > 0.8 || past.done.includes(v.id[j])) continue;
       const d = Math.hypot(v.x[j] - from[0], v.z[j] - from[2]);
       if (d < least) [least, best] = [d, j];
     }
@@ -262,7 +265,7 @@ function wishes(g: Game, q: Squad, men: number[], past: Past, key: number) {
   if (team === 2) (table.dice *= 2), (table.argue *= 1.5), (table.pray = 0);
   // They do not play, quarrel or steal.
   if (team === LANTERN) table.dice = table.argue = table.chest = table.car = 0;
-  if (past.last) table[past.last] = 0;
+  past.last.forEach((what, k) => (table[what] *= k ? 0.12 : 0));
   return PASTIMES.map((what, k) => ({ what, w: table[what] && table[what] * (0.35 + dice(key, past.n, 20 + k)) }))
     .filter((c) => c.w > 0)
     .sort((a, b) => b.w - a.w);
@@ -290,7 +293,14 @@ function near(g: Game, x: number, z: number) {
   return g.s.players.some((p) => p.health > 0 && (p.position[0] - x) ** 2 + (p.position[2] - z) ** 2 < REACH * REACH);
 }
 
-function begin(g: Game, q: Squad, past: Past, key: number) {
+/** By hand: this group does this now, if there is room for it. For a film or a mission. Seconds: as long as it usually takes. */
+export function perform(g: Game, q: Squad, what: Pastime) {
+  const key = g.s.army.view.id[q.first],
+    past = (pasts(g)[key] ??= { next: 0, n: 0, done: [], last: [] });
+  if (!past.scene) begin(g, q, past, key, what);
+  return past.scene?.what === what;
+}
+function begin(g: Game, q: Squad, past: Past, key: number, only?: Pastime) {
   const s = g.s,
     v = s.army.view,
     men: number[] = [];
@@ -301,7 +311,7 @@ function begin(g: Game, q: Squad, past: Past, key: number) {
   }
   if (!men.length) return;
   const halts = q.going !== 'walk' || q.pause > s.time + 20;
-  for (const { what } of wishes(g, q, men, past, key)) {
+  for (const { what } of only ? [{ what: only }] : wishes(g, q, men, past, key)) {
     // A patrol on its way stops only for something that lies there.
     if (!halts && what !== 'fallen' && what !== 'car') continue;
     const cast = make[what](g, q, men, past, key);
@@ -315,12 +325,12 @@ function begin(g: Game, q: Squad, past: Past, key: number) {
       if (gesture(g, i, does, { until, yaw, to })) scene.men.push([i, v.id[i]]);
     }
     past.scene = scene;
-    past.last = what;
+    past.last = [what, ...past.last].slice(0, 2);
     if (cast.mark !== undefined) past.done.push(cast.mark);
     if (q.going === 'walk') q.pause = Math.max(q.pause, until + 60);
     return;
   }
-  past.next = s.time + 150;
+  if (!only) past.next = s.time + 150;
 }
 
 /** One tick of the two with the chest. As soon as both have hold of it. */
@@ -378,7 +388,7 @@ export function pastimes(g: Game) {
     if (!near(g, v.x[q.first], v.z[q.first]) || !own(g, q)) continue;
     // Not all of them in the same tick, and not the moment one comes near.
     if (!past) {
-      all[key] = { next: s.time + Math.floor(dice(key, 0, 7) * 20), n: 0, done: [] };
+      all[key] = { next: s.time + Math.floor(dice(key, 0, 7) * 20), n: 0, done: [], last: [] };
       continue;
     }
     begin(g, q, past, key);

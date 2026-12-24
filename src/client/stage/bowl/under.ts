@@ -76,7 +76,7 @@ export class Under {
     }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setIndex(index); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new T.MeshStandardNodeMaterial(), p: Node = positionWorld.xz, broad: Node = surfaceNoise(p.mul(0.09)), mid: Node = surfaceNoise(p.mul(0.51)), fine: Node = surfaceNoise(p.mul(2.7));
+    const m = new T.MeshStandardNodeMaterial(); m.userData.lean = { color: 0x3f372c }; const p: Node = positionWorld.xz, broad: Node = surfaceNoise(p.mul(0.09)), mid: Node = surfaceNoise(p.mul(0.51)), fine: Node = surfaceNoise(p.mul(2.7));
     const chaff: Node = smoothstep(0.62, 0.78, surfaceNoise(p.mul(vec2(1.9, 5.3))).b.add(broad.r.sub(0.5).mul(0.5))), damp: Node = smoothstep(0.5, 0.68, broad.g.add(mid.r.sub(0.5).mul(0.5)));
     m.colorNode = mix(mix(vec3(0.026, 0.02, 0.0145), vec3(0.062, 0.049, 0.035), mid.g.mul(0.6).add(fine.r.mul(0.4))), vec3(0.17, 0.125, 0.055), chaff.mul(0.55)).mul(damp.mul(-0.45).add(1));
     m.roughnessNode = mix(float(0.96), 0.42, damp); m.metalnessNode = float(0);

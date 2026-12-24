@@ -13,6 +13,7 @@ Outer doors now sit on the soldiers' path grid: before, both east doors and the 
 Kitchen fault solved: the corner sofa closed the grid cell between living room and hall by 5 cm, so soldiers never got from there to the rest of the flat.
 **D, ways: live.** `ways.py` dresses corridors and stair halls of all four blocks (before, only building 2 had anything, whatever this file said). Every floor has its colour (`FLOORS`), doors and pictures are dealt without repeats (`DOORS`, `DECOR`, `Deal`), wear is `WallMarks` in `skins.py`, which also holds the linings of walls, floors and ceilings. New pieces: `arba-props/ways.py`. Cameras: `ways.json`, `doors.json`, `sheet.json`.
 Open: `route.ts` stops at the door of bedroom 2. Cause: soldiers slide only along world x and z (`src/sim/army.ts`), Arba stands at 45 degrees; reported to the lead with a remedy. Plants come from `plants.json` alone; after a build run `node tools/models/vegetation/planted.mjs`.
+Things for one mission in the open: a folder `arba-<name>` with only a `props.live.json`, see "Things in the open" in `arba-props/README.md` (mission 1 uses `arba-run`). `extra.txt` lists pieces to pack that no block places. The rooms round the camera are built at the first frame.
 Traps: a trial build shows the published props unless the address has `trial` (`shots.mjs` adds it); textures must end in `.bin`, or the lab does not copy them and Arba stands empty. Next: point 4 and 5 of the lead's list (view through the clubhouse windows, lounge lane, gym, canopies), then E.
 
 ## Second pass, December 23

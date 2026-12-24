@@ -1,6 +1,6 @@
 import type * as T from 'three/webgpu';
-import { clamp, ease, qblend, qeuler, qinvmul, qmul, rotate, smooth, wrap, type Flat } from '../../characters/players/maths.ts';
-import { BONES, FACE, FACES, FRAME, STORED, type Clip, type Motion, type Who } from './data.ts';
+import { clamp, ease, qblend, qeuler, qinvmul, qmul, qturn, rotate, smooth, wrap, type Flat } from '../../characters/players/maths.ts';
+import { BONES, FACE, FACES, FRAME, STORED, type Clip, type GripName, type Motion, type Who } from './data.ts';
 
 const SPINE2 = 2, CHEST = 3, NECK = 4, HEAD = 5, EYES = [28, 29], SKIRTS = [32, 33, 34, 35], HOOD = 49;
 /** Arms from the collar bones to the thumbs, as the clips store them. */
@@ -9,6 +9,11 @@ const ARMS = [6, 19];
 const FINGERS = [
   { a: 10, b: 11, thumb: 12, index: [40, 41, 52], rest: [[54, 55, 56], [57, 58, 59], [60, 61, 62]], thumbs: [42, 53] },
   { a: 17, b: 18, thumb: 19, index: [43, 44, 64], rest: [[66, 67, 68], [69, 70, 71], [72, 73, 74]], thumbs: [45, 65] },
+];
+/** Finger bones in the order of a grip: four fingers with three joints, then the thumb. Left, right. */
+const GRIPPED = [
+  [40, 41, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 12, 42, 53],
+  [43, 44, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 19, 45, 65],
 ];
 const TWISTS = [{ hand: 9, twist: 46, upper: 7, root: 63, fore: 8 }, { hand: 16, twist: 47, upper: 14, root: 75, fore: 15 }];
 /** Clips where left and right mean something: a prop in the right hand, or somebody at one side. */
@@ -30,6 +35,10 @@ export interface Wish {
   talk: boolean;
   /** Seconds a change of pose takes. */
   fade: number;
+  /** Where a hand has to be, in metres from between the feet: to the right, up, backwards. */
+  reach?: { L?: readonly [number, number, number]; R?: readonly [number, number, number] } | null;
+  /** Bows the whole trunk forwards, in radians. */
+  lean?: number;
   /** Stays as it was put: lying, hanging or held by something. */
   still: boolean;
 }
@@ -43,12 +52,18 @@ export class Body {
   /** Three rows of four per bone, in the body's own frame and at its own height. */
   readonly matrix: Flat = new Float32Array(BONES * 12);
   readonly face = new Float32Array(FACES);
-  private readonly motion: Motion;
+  readonly motion: Motion;
   private readonly offset: Flat = new Float32Array(BONES * 3);
   private readonly scale: Flat = new Float32Array(BONES).fill(1);
   readonly tall: number;
   /** What is in the right hand at the moment. */
-  holds: 'phone' | 'bag' | null = null;
+  holds: 'phone' | 'bag' | 'case' | null = null;
+  private readonly gripped: { name: GripName; k: number }[] = [
+    { name: 'hand', k: 0 },
+    { name: 'hand', k: 0 },
+  ];
+  private readonly reached = [0, 0];
+  private leaned = 0;
   private clip: Clip | null = null;
   private arms: Clip | null = null;
   private armed = 0;
@@ -108,6 +123,11 @@ export class Body {
     if (root) for (let c = 0; c < 3; c++) root[c] = (frames[a + 112 + c] * (1 - t) + frames[b + 112 + c] * t) / 8192;
   }
 
+  /** How large a bone is against the shared body. */
+  size(bone: number) {
+    return this.scale[bone];
+  }
+
   /** Somebody or something near made a noise, 0 to 1. */
   startle(amount: number) {
     if (this.flinch > 0.35) this.flinch = 0;
@@ -140,6 +160,7 @@ export class Body {
     }
     this.armed = ease(this.armed, arms ? 1 : 0, 6, dt);
     const now = arms ?? clip;
+    this.close(now, wish, dt);
     this.holds = this.fading > this.fade * 0.5 ? this.holds : (now.prop ?? (now.carries === 'bag' ? 'bag' : null));
     if (this.arms && this.armed > 0.01) {
       this.sample(this.arms, this.armPhase, this.kept, ARMS[0], ARMS[1], null);
@@ -168,6 +189,8 @@ export class Body {
       this.lift(6, -0.2 * jolt);
       this.lift(13, 0.2 * jolt);
     }
+    this.leaned = ease(this.leaned, wish.lean ?? 0, 5, dt);
+    if (Math.abs(this.leaned) > 0.004) for (const i of [1, 2, 3]) this.bend(i, -this.leaned / 3);
     this.hang(dt, speed);
     this.fingers(clip);
     this.solve(wish, dt, at, yaw);
@@ -245,8 +268,35 @@ export class Body {
         }
       for (const t of f.thumbs) qblend(local, t * 4, ONE, 0, local, f.thumb * 4, 0.35);
     });
-    // The turn of the wrist spreads along the forearm, and the top of the sleeve swings without wringing.
-    for (const t of TWISTS) {
+    // Around a thing they close as it is shaped. The left hand is the mirror image of the right one.
+    const { grips } = this.motion;
+    if (grips)
+      this.gripped.forEach(({ name, k }, side) => {
+        if (k < 0.01) return;
+        grips[name].q.forEach((g, n) => {
+          const m = side ? 1 : -1;
+          t2[0] = g[0];
+          t2[1] = g[1] * m;
+          t2[2] = g[2] * m;
+          t2[3] = g[3];
+          qblend(local, GRIPPED[side][n] * 4, local, GRIPPED[side][n] * 4, t2, 0, k);
+        });
+      });
+    for (const t of TWISTS) this.wring(t);
+  }
+  /** What the hands close on, and how far they have closed. */
+  private close(now: Clip, wish: Wish, dt: number) {
+    this.gripped.forEach((g, side) => {
+      const S = side ? 'R' : 'L',
+        want = wish.reach?.[S] ? 'hand' : now.grip?.[S];
+      if (want && (g.name === want || g.k < 0.05)) g.name = want;
+      g.k = ease(g.k, want && g.name === want && this.fading < this.fade * 0.6 ? 1 : 0, 9, dt);
+    });
+  }
+  /** The turn of the wrist spreads along the forearm, and the top of the sleeve swings without wringing. */
+  private wring(t: (typeof TWISTS)[number]) {
+    const { local } = this;
+    {
       this.part(t.hand, t.fore, t.hand, t1);
       qblend(local, t.twist * 4, ONE, 0, t1, 0, 0.55);
       this.part(t.upper, t.upper, t.fore, t1);
@@ -318,6 +368,89 @@ export class Body {
     }
     for (const e of EYES) qeuler(local, e * 4, l.eye * l.on, l.up * l.on, 0);
     for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
+    let moved = false;
+    TWISTS.forEach((t, side) => {
+      const goal = wish.reach?.[side ? 'R' : 'L'];
+      this.reached[side] = ease(this.reached[side], goal ? 1 : 0, 6, dt);
+      if (goal && this.reached[side] > 0.01) {
+        this.stretch(t, side, goal, this.reached[side]);
+        moved = true;
+      }
+    });
+    if (this.holds === 'phone' && this.gripped[1].k > 0.02) {
+      this.face_phone(this.gripped[1].k);
+      moved = true;
+    }
+    if (moved) {
+      for (const t of TWISTS) this.wring(t);
+      for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
+    }
+  }
+  /** Turns a bone to `Q` in the body's frame, blended by k. Its parent has to be up to date. */
+  private set(i: number, Q: Flat, k: number) {
+    qblend(this.q, i * 4, this.q, i * 4, Q, 0, k);
+    qinvmul(this.local, i * 4, this.q, this.motion.parent[i] * 4, this.q, i * 4);
+    this.joint(i);
+  }
+  /** Shoulder and elbow bring the hand to a place, the elbow low and outside. Too far away is as far as the arm goes. */
+  private stretch(t: (typeof TWISTS)[number], side: number, goal: readonly number[], k: number) {
+    const { p, q, tall } = this,
+      r = this.motion.rest,
+      a = t.upper * 3,
+      e = t.fore * 3,
+      h = t.hand * 3,
+      l1 = Math.hypot(r[e] - r[a], r[e + 1] - r[a + 1], r[e + 2] - r[a + 2]),
+      l2 = Math.hypot(r[h] - r[e], r[h + 1] - r[e + 1], r[h + 2] - r[e + 2]) + 0.055;
+    let x = goal[0] / tall - p[a],
+      y = goal[1] / tall - p[a + 1],
+      z = goal[2] / tall - p[a + 2];
+    const d = Math.hypot(x, y, z) || 1e-6,
+      L = clamp(d, Math.abs(l1 - l2) + 0.03, (l1 + l2) * 0.985);
+    x /= d;
+    y /= d;
+    z /= d;
+    let px = side ? 0.45 : -0.45,
+      py = -1,
+      pz = 0.35;
+    const s = px * x + py * y + pz * z;
+    px -= x * s;
+    py -= y * s;
+    pz -= z * s;
+    const n = Math.hypot(px, py, pz) || 1,
+      along = (l1 * l1 + L * L - l2 * l2) / (2 * L),
+      off = Math.sqrt(Math.max(0, l1 * l1 - along * along)) / n,
+      ux = x * along + px * off,
+      uy = y * along + py * off,
+      uz = z * along + pz * off,
+      fx = x * L - ux,
+      fy = y * L - uy,
+      fz = z * L - uz;
+    const cross = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx],
+      up = [r[e] - r[a], r[e + 1] - r[a + 1], r[e + 2] - r[a + 2]],
+      fore = [r[h] - r[e], r[h + 1] - r[e + 1], r[h + 2] - r[e + 2]],
+      rest = cross(up[0], up[1], up[2], fore[0], fore[1], fore[2]),
+      bend = cross(ux, uy, uz, fx, fy, fz);
+    qturn(t1, 0, up, rest, ux, uy, uz, bend[0], bend[1], bend[2]);
+    this.set(t.upper, t1, k);
+    this.joint(t.fore);
+    qturn(t1, 0, fore, rest, fx, fy, fz, bend[0], bend[1], bend[2]);
+    this.set(t.fore, t1, k);
+    // The hand goes on where the forearm points.
+    t1.set(q.subarray(t.fore * 4, t.fore * 4 + 4));
+    this.joint(t.hand);
+    this.set(t.hand, t1, k * 0.8);
+  }
+  /** The wrist turns until whoever holds the phone sees its picture. */
+  private face_phone(k: number) {
+    const { p } = this,
+      { s, out } = this.motion.grips.axes,
+      h = 16 * 3,
+      e = HEAD * 3,
+      x = p[e] - p[h],
+      y = p[e + 1] + 0.06 - p[h + 1],
+      z = p[e + 2] - 0.05 - p[h + 2];
+    qturn(t1, 0, out, s, x, y, z, 0, 1, 0);
+    this.set(16, t1, k * 0.92);
   }
   /** Works the joints out again after somebody set an arm by hand. */
   again() {

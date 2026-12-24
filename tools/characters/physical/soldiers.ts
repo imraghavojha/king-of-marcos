@@ -21,13 +21,14 @@ import { Picture, sheet, type V } from './picture.ts';
 export const KINDS: UnitId[] = ['levy', 'manAtArms', 'knight', 'crossbowman'];
 type Told = Omit<BodyEvent, 'type' | 'who'>;
 interface Scene { part?: 'head' | 'torso' | 'leg'; /** Knockback of the weapon that kills him. */ force?: number; seconds: number; anim: (t: number) => string; events: [t: number, e: Told | 'dies'][]; view: V }
-const bullet = (part: Told['part'], z: number, more: Partial<Told> = {}): Told => ({ what: 'stagger', part, push: [0, 0, z], ticks: 9, metres: z * 0.159, cause: 'bullet', ...more }), side: V = [1.2, 0.14, 4.4], front: V = [0.5, 0.14, 4.2];
+const bullet = (part: Told['part'], z: number, more: Partial<Told> = {}): Told => ({ what: 'stagger', part, push: [0, 0, z], ticks: 9, metres: Math.abs(z) * 0.159, cause: 'bullet', ...more }), side: V = [1.2, 0.14, 4.4], front: V = [0.5, 0.14, 4.2];
 // He looks towards +z (yaw half a turn): whoever shoots at him stands there, so the push goes to -z.
 export const SCENES: Record<string, Scene> = {
   arm: { seconds: 3.4, view: front, anim: (t) => (t < 0.5 || t > 1.1 ? 'idle' : 'stagger'), events: [[0.5, bullet('armR', -1.6)]] },
   leg: { seconds: 4.4, view: front, anim: (t) => (t < 0.5 ? 'idle' : 'idle'), events: [[0.5, bullet('legL', -1.2)], [0.9, { what: 'kneel', part: 'legL', push: [0, 0, 0], ticks: 60, metres: 0 }], [3.2, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   torso: { seconds: 3.4, view: side, anim: () => 'idle', events: [[0.5, bullet('torso', -2.4)]] },
   shoved: { seconds: 3, view: side, anim: () => 'idle', events: [[0.5, { what: 'shove', part: 'torso', push: [0, 0, -2.6], ticks: 9, metres: 0.41, cause: 'hands' }]] },
+  pellets: { seconds: 3.6, view: side, anim: () => 'idle', events: [[0.5, { ...bullet('legR', -3.7), what: 'kneel', ticks: 60 }], [0.5, { ...bullet('legL', -3.7), what: 'kneel', ticks: 60 }], [0.5, bullet('legL', -10, { ticks: 6 })], [0.5, { ...bullet('legL', -3.7), what: 'kneel', ticks: 60 }], [2.6, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   thrown: { seconds: 4.2, view: side, anim: (t) => (t < 0.5 ? 'idle' : t < 1.9 ? 'knockdown' : t < 3.4 ? 'getUp' : 'idle'), events: [[0.5, { what: 'fall', part: 'torso', push: [0, 1.4, -4], ticks: 42, metres: 0.9, cause: 'blast' }], [1.9, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   headshot: { seconds: 3.4, part: 'head', view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
   diesLeg: { seconds: 4.4, part: 'leg', view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
@@ -49,7 +50,7 @@ export async function run(name: string, unit: UnitId, which: 'a' | 'b', o: { fol
   const crowd = { data: d, budget: { near: 240 }, commands: new Uint32Array(64), setBones: (_: number, rows: Float32Array) => drawn.set(rows), redress() {}, solid: { add: () => true }, alloc: () => -1, hide() {}, outfits: [] as unknown[] } as unknown as Crowd;
   const m = new Man(d, dressUp(d, lookOf(unit, 33)), 5, UNITS.indexOf(unit), 33); m.position = [0, 0, 0]; m.yaw = Math.PI; m.slot = 1; m.distance = 5; crowd.outfits[1] = m.outfit; while (!engine()) await new Promise((r) => setTimeout(r, 5));
   const falls = new Falls(crowd), many = new ArmyBodies(ctx, crowd, falls, () => m), dt = 1 / 60, time0 = 3, done = new Set<unknown>(), tiles: Picture[] = [], last = new Float32Array(84), older = new Float32Array(84), matrix = new Float32Array(80 * 16);
-  const body = which === 'b'; many.update(0, ctx, time0, 0); const own = many.bodies[0]; if (own) own.body.logging = true; let rx = 0, rz = 0, time = time0, was = -1, since = 0, jump = 0, jumpAt = 0, joint = 0, far = 0, steps = 0, low = 9;
+  const body = which === 'b'; for (let i = 0; i < 12; i++) many.update(0, ctx, time0, 0); const own = many.bodies[0]; if (own) own.body.logging = true; let rx = 0, rz = 0, time = time0, was = -1, since = 0, jump = 0, jumpAt = 0, joint = 0, far = 0, steps = 0, low = 9;
   for (let f = 0; f * dt < scene.seconds; f++) {
     const t = f * dt; m.seen = f; m.drawn = f - 1; if (body) for (const x of scene.events) if (!done.has(x) && x[0] <= t + 1e-6) { done.add(x); happens(x[1]); } time += dt; m.anim = ANIMS.indexOf(scene.anim(t) as never); if (was !== m.anim) { was = m.anim; since = t; } m.phase = Math.min(1, (t - since) / 1.4); m.elapsed = t - since; if (f % 2 === 0) { m.position[0] += rx / 30; m.position[2] += rz / 30; rx *= 0.79; rz *= 0.79; } m.recoil.advance(dt); m.flinch = Math.max(0, m.flinch - dt * 3.5); const e = Math.exp(-dt * 5); m.staggerX *= e; m.staggerZ *= e;
     m.unease = 1; march(crowd as never, m, 0, ctx, dt, time, f === 0, true, 0); 

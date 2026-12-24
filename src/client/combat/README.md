@@ -82,6 +82,8 @@ The host continues an interrupted reload by the same rule (`half` in src/sim/pla
 
 Films in the real game take several stances in one run: `feel.py OUT 'carbine,carbine.hip,pistol.low.empty,carbine.cut,pistol.swap,carbine.dark' 'tier=high&reload&seconds=4.6'`. With `GAME_ROOT` and `GAME_CACHE` it films a private copy.
 
+Still open here: the free hand grips a magazine with open fingers (hands belong to the players' modules). The camera stands further back than in the references, from the hip most of all. The big pack hides the left elbow, so an arm reaching behind the back cannot be read. Reloading while running, in vehicles and with `?gait=2` has not been looked at.
+
 Cost: no new pipeline, texture or upload, one extra gun drawn for .15 s after a change of weapon, a few springs per player on the processor. Not measured in milliseconds.
 
 ## An explosion, step by step

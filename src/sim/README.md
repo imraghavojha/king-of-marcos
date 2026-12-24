@@ -196,6 +196,12 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 [mercy.ts](mercy.ts). Now and then one of them begs, throws his weapon down and backs away, plays dead, or drags a wounded friend out. One such scene at a time, at least 50 s apart, never the Lantern Brothers. Whoever is let go leaves for good once nobody sees him. Whoever is shot has up to three others at the player's throat, and for four minutes nobody gives up. `mission` events `mercy/beg|drops|dead|helps|spared|shot`. `remaining()` does not count men who have given up.
 
+**It is seen before it is understood.** Whoever begs or gives up opens his hands first: what he carried falls at his feet, both arms go up within half a second (`letGo`), and only then he is on his knees (`beg`) or backs off with his hands up (`handsUp`), looking at you. The signal `mercy/pleads/<contingent>` comes 0.3 s after the start and then every 2.8 s, for his voice. No line of text anywhere.
+
+## Before they notice anybody
+
+[pastime.ts](pastime.ts), used through [MISSIONS.md](MISSIONS.md#population). Every group that waits, halts or has lost the players takes up one thing after another: `fire`, `chest`, `argue`, `pray`, `car`, `fallen`, `dice`, `small`. 15 to 70 s each, 4 to 12 s between two, never one of its last two again if there is a choice. What suits them depends on what they were placed for and on their contingent. It begins within 105 m of a player, so it is under way when he comes round the corner. It asks `gesture.ts` for the movements and touches neither the shared dice nor anybody who is awake. `pastimeOf(g, squad)` for tests and the lab.
+
 ## Chase
 
 [chase.ts](chase.ts). When a player leaves, those called out run at 5.9 m/s (levies), 5.4 (mail) or 4.6 (plate) for five seconds and strike while they run, then they are out of breath. So a jog (4.8) is not safe and a sprint is. Dogs run 8.2 for as long. A shield wall breaks up when he turns his back on it.

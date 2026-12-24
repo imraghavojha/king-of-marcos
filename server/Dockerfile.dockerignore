@@ -6,6 +6,8 @@
 !content
 !server
 !assets/built/city
+!assets/built/vehicles/parked.json
+!tools/city/heroes/arba-club/fixtures.json
 !dist
 dist/*.zip
 dist/**/*.map

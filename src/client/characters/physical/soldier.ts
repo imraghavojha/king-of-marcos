@@ -60,7 +60,7 @@ export class SoldierBody {
   }
   event(e: BodyEvent) {
     const b = this.body, [x, y, z] = e.push, speed = Math.hypot(x, z), part = (e.part ?? 'torso') as Place;
-    if (e.what === 'up') { this.fell = false; b.knee(false); this.rise(); return; } if (e.what === 'kneel') { b.shove(this.want, part, x, 0, z, e.at, 0.4, e.metres); b.knee(true); return; }
+    if (e.what === 'up') { this.fell = false; b.knee(false); this.rise(); return; } if (e.what === 'kneel') { const k = Math.min(1, 1.2 / (speed || 1)); b.shove(this.want, part, x * k, 0, z * k, e.at, 0.4, e.metres); b.knee(true); return; }
     if (e.what === 'fall') { this.fell = true; b.bound = false; b.shove(this.want, part, x, y, z, e.at, 0.5, e.metres); b.lose(struggle(e.ticks || 20, e.push), e.metres || 0.4); return; }
     // Somebody who already kneels or sits has no balance to keep on two feet. That is not built yet: his clips answer.
     if (e.what !== 'stagger' && e.what !== 'shove' || b.state === 'off' && this.want.p[1] - this.man!.position[1] < 0.7 * this.man!.outfit.look.height) return; b.bound = !this.fell;
@@ -99,8 +99,11 @@ const P1 = Array.from({ length: ALL }, () => new Vector3()), Q1 = Array.from({ l
 
 /** As many as the machine can carry. Somebody new gets the body of whoever needs it least. */
 export class SoldierBodies {
-  readonly pool: SoldierBody[]; private readonly api: typeof RAPIER; private readonly rest = new Float32Array(BONES * 3); private readonly parents: number[];
-  constructor(api: typeof RAPIER, rig: Rig, most: number) { this.api = api; this.parents = rig.parents; for (let i = 0; i < BONES; i++) rig.rest[i].toArray(this.rest, i * 3); this.pool = Array.from({ length: most }, () => this.another()); }
+  readonly pool: SoldierBody[] = []; private readonly api: typeof RAPIER; private readonly rest = new Float32Array(BONES * 3); private readonly parents: number[];
+  constructor(api: typeof RAPIER, rig: Rig, most: number) { this.api = api; this.parents = rig.parents; for (let i = 0; i < BONES; i++) rig.rest[i].toArray(this.rest, i * 3); this.most = most; }
+  private readonly most: number;
+  /** One more in each picture until all are there: twelve at once would be felt. */
+  grow() { if (this.pool.length < this.most) this.pool.push(this.another()); }
   private another() { return new SoldierBody(this.api, this.rest, this.parents); }
   /** Instead of one that has gone wrong. */
   again(s: SoldierBody) { s.leave(); this.pool[this.pool.indexOf(s)] = this.another(); }

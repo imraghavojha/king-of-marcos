@@ -115,7 +115,14 @@ const cover = COVER.map(([kind, a, o, turn]): Panel => {
   const half = SIZES[kind] as Vec3, at = edge(a, o, 24.91), stone = kind === 'sandbags' || kind === 'blocks', oak = kind === 'crates' || kind === 'table';
   return { kind: 'wall', surface: stone ? 'concrete' : oak ? 'wood' : 'metal', build: stone ? 'slab' : oak ? 'woodPost' : 'metalSheet', storey: 0, center: [at[0], at[1] + half[1], at[2]], half: [...half], yaw: 2.352 + turn, pitch: 0, health: oak ? 260 : 4000, mass: 300, need: 0, supports: [], outline: null, opening: null };
 });
+/** Along the opening of the car ramp in the top deck. One step backwards while shooting, and one was a floor lower. */
+export const RAMP: { at: Vec3; yaw: number }[] = [
+  ...Array.from({ length: 12 }, (_, i) => ({ at: edge(5.3 + i * 1.66, -13.55), yaw: 2.352 })),
+  ...Array.from({ length: 4 }, (_, i) => ({ at: edge(4.5, -14.7 - i * 1.66), yaw: 0.781 })),
+];
+const ramp = RAMP.map(({ at: [x, y, z], yaw }): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x, y + 0.52, z], half: [0.83, 0.54, 0.035], yaw, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null }));
 export const structures: CompiledBuilding[] = [
+  { id: 130004, name: 'Rail at the ramp', hero: false, enterable: false, min: [-640, 24, -85], max: [-580, 27, -10], panels: ramp },
   { id: 130003, name: 'What they hid behind', hero: false, enterable: false, min: [-660, 24, -90], max: [-570, 27, 20], panels: cover },
   { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },
   { id: 130001, name: 'Back pavement', hero: false, enterable: false, min: [-574, 13, -44], max: [-533, 15, -6], panels: [...pavement(-565.4, 14.02, -14.6, 5.4, 3), ...pavement(-545.9, 13.68, -29.9, 5.6, 5)] },
