@@ -141,6 +141,9 @@ export function person(g: Game, seed: number, i = 0) {
           if (t > stepUntil) { stepUntil = t + 16 + rnd() * 34; step = rnd() < 0.3 ? 0 : rnd() < 0.5 ? -1 : 1; }
           const away = foe.d < 6 ? -1 : foe.d > 22 && !foe.ranged ? 0.7 : foe.d > 13 ? 0.3 : 0, y = Math.atan2(at[0] - foe.at[0], at[2] - foe.at[2]);
           move = [-Math.sin(y) * away + Math.cos(y) * step * 0.7, -Math.cos(y) * away - Math.sin(y) * step * 0.7];
+          // Nobody steps off an edge while he aims.
+          const deep = (x: number, z: number) => world.groundHeight(at[0] + x * 0.8, at[2] + z * 0.8, at[1] + 0.8) < at[1] - 1;
+          if (p.stance !== 'air' && deep(...move)) { move = [Math.cos(y) * -step * 0.7, Math.sin(y) * step * 0.7]; step = -step; stepUntil = t + 20; if (deep(...move)) move = [0, 0]; }
           // Nobody walks backwards into a wall twice.
           if (world.blocked(at[0] + move[0] * 0.8, at[1] + 0.1, at[2] + move[1] * 0.8, 0.3, 1.5)) { step = -step || 1; stepUntil = t + 20; }
         }
