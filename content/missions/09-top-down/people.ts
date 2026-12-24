@@ -5,7 +5,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, flat, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { blow, taken } from './cloth.ts';
-import { highest, hurl, living, lowest, warned } from './tower.ts';
+import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
 import { lines } from './lines.ts';
 
 // Who lives here, as far as it needs more than a group in the act.
@@ -92,7 +92,7 @@ export function guard(c: C) {
   }
   if (since(c, 'guard/found') > 5.5 && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
   // Wherever the floor has taken them, he has found another way by the time they look round.
-  const friend = living(c)[0];
+  const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
   if (friend && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;

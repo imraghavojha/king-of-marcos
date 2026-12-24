@@ -53,7 +53,7 @@ const tower = box(-21.2, -20, 15.2, 16.4), podium = [
   [-25.6, -24.4], [-15.2, -24.4], [-15.2, -33.7], [6.7, -33.7], [6.7, -24.4], [19.5, -24.4], [19.5, -13.2], [36.8, -13.2], [36.8, 9.2], [19.5, 9.2],
   [19.5, 20.8], [7.7, 20.8], [7.7, 29.6], [-14.3, 29.6], [-14.3, 20.8], [-25.6, 20.8],
 ].map(([x, y]) => flat(x, y));
-/** The ground around it: a ring with the tower cut out, so that its height does not matter. */
+/** The ground around it: a ring with the tower cut out. */
 const ring = (() => {
   const round = Array.from({ length: 25 }, (_, i): [number, number] => {
     const a = (i / 24) * Math.PI * 2 + 0.4;
@@ -80,7 +80,8 @@ export const areas = {
   upper: slab(tower, levels[6] - 0.6, levels[11] - 0.6),
   red: slab(tower, levels[3] - 0.6, levels[6] - 0.6),
   low: slab(podium, -42, levels[3] - 0.6),
-  around: polygon(ring, -30),
+  // The hill rises to -18. Whoever is still falling past the upper floors is not outside yet.
+  around: slab(ring, -45, -15),
   // ---- Roof
   roofA: mark(coreA(12)),
   roofB: mark(coreB(12)),

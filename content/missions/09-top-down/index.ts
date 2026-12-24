@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { AWAY, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { drops, fell, finale, follow, highest, linger, living, lowest, remap, tilt, tilted } from './tower.ts';
+import { drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
 import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep } from './people.ts';
 import { open } from './floors.ts';
@@ -15,7 +15,7 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 /** One of them has his feet on a floor under this one. Whoever is still falling has not arrived anywhere. */
-const below = (c: C, level: number) => living(c).some((p) => p.stance !== 'air' && Math.abs(p.velocity[1]) < 3 && floorOf(p) < level);
+const below = (c: C, level: number) => standing(c).some((p) => p.stance !== 'air' && Math.abs(p.velocity[1]) < 3 && floorOf(p) < level);
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });
 
@@ -194,7 +194,7 @@ export default {
       ],
       nudge: (c) => (highest(c) > 3 ? [lines.van] : [lines.idleOut]),
       settle: [],
-      done: (c) => living(c).length > 0 && living(c).every((p) => p.stance !== 'air' && clearance(p.position[0], p.position[2]) > AWAY),
+      done: (c) => standing(c).length > 0 && living(c).every((p) => p.stance !== 'air' && clearance(p.position[0], p.position[2]) > AWAY),
     },
     {
       id: 'look',

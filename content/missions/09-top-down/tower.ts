@@ -9,7 +9,9 @@ import { stages } from './stages.ts';
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
 // floors below it, because what falls lands on the floor underneath.
 type C = MissionContext;
-export const living = (c: C) => c.players.filter((p) => p.health > 0);
+/** Whoever is on the ground can still be picked up, so the building waits for them as well. Not for the dead: they come back beside a friend. */
+export const living = (c: C) => c.players.filter((p) => p.health > 0 || p.stance === 'downed');
+export const standing = (c: C) => c.players.filter((p) => p.health > 0);
 export const lowest = (c: C) => Math.min(13, ...living(c).map((p) => floorOf(p)));
 export const highest = (c: C) => Math.max(0, ...living(c).map((p) => floorOf(p)));
 
@@ -120,7 +122,7 @@ function stage(c: C, n: number) {
   for (const q of [...piles, ...FURNITURE]) if (q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
 }
 export function follow(c: C) {
-  if (!living(c).length) return;
+  if (!standing(c).length) return;
   // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
   // It hits four seconds after the opening has handed over.
   if (c.tick > 30 * 11.6) strike(c, 0);

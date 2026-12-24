@@ -94,7 +94,7 @@ function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
       if (q.kind !== 'floor' && q.kind !== 'roof') continue;
       g.s.players.forEach((p, i) => {
         const [x, y, z] = before[i], c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = x - q.center[0], dz = z - q.center[2];
-        if (p.health > 0 && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
+        if ((p.health > 0 || p.stance === 'downed') && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
       });
     }
   }
@@ -160,6 +160,27 @@ test('every stage waits for the last of four, whichever stairs the others took',
   t.calm(30);
   assert.deepEqual(fallen(), [0, 1, 2, 3, 4]);
   assert.ok(g.s.players.every((p) => p.health > 0));
+});
+
+test('nobody is left behind: somebody downed on eight holds the floors and the end until he is up or gone', built, async () => {
+  const t = await tower(2), { g } = t, [a, b] = g.s.players, { hurt } = await import('../../src/sim/combat.ts');
+  t.calm(1);
+  for (const id of ['throw/0', 'fell/0', 'fell/1', 'guard/found', 'cloth/done']) g.s.counters[id] = g.s.time;
+  // Behind the part of the floor that tips.
+  t.put(b, spot(8, -3, -0.6));
+  t.put(a, spot(8, -3.9, -0.6));
+  t.calm(1);
+  hurt(g, b, 1000, [b.position[0], b.position[1], b.position[2] + 1]);
+  assert.equal(b.stance, 'downed');
+  t.put(a, spot(1, 60, 0, 6));
+  for (let k = 0; k < 30 * 60 && b.stance === 'downed'; k++) {
+    if (k % 15 === 0) g.s.army.hp.fill(0);
+    const before = g.s.players.map((p) => [...p.position] as Vec3), events = t.step();
+    assert.deepEqual(fellUnder(g, events, before), []);
+    if (b.stance !== 'downed') break;
+    assert.notEqual(t.act(), 'look');
+    assert.ok(!t.heard.some((h) => h === 'kellam/fall/4'), 'eight stands while he lies on it');
+  }
 });
 
 test('the one who joins late starts beside a friend, and the tower waits for him as well', built, async () => {
