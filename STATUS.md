@@ -1,5 +1,5 @@
-state: working
-step: the two standstills on 28841ca6: mission 6 is the mission's marker and not the walk; mission 11 is being looked at
+state: ready
+step: the two standstills on 28841ca6: neither is the walk. Mission 6 is the mission's marker, on ec0bb15b as well; mission 11 is the clock of the lab, he drives on 8 seconds later
 
 ## The two standstills on cloud/new-walk 28841ca6
 
@@ -10,11 +10,33 @@ step: the two standstills on 28841ca6: mission 6 is the mission's marker and not
 | ec0bb15b | 1 of 4: seed 4, at 599.4, -35.5, 47.3. The lab played seed 1 only and did not see it |
 | 28841ca6 with the old walk (LAB_GAIT=1) | 1 of 4: seed 4, at 572.9, -35.9, 82.0 |
 
-- **Where.** (601.0, -35.6, 47.2), inside the hall, 6 m behind the north gate. He does not stand: in 7:48 he goes 454 m to and fro and hops, always between z 42 and 50.
+- **Where.** (601.0, -35.6, 47.2), inside the hall, 6 m behind the north gate. He does not stand: in 7:48 he goes 454 m to and fro and hops, nearly always between z 41 and 51.
 - **What he tries.** To go where the marker is. It jumps 3178 times (2494 on ec0bb15b), always between the north gate (599.6, 41.3) and the middle of the court (598.7, 82.8).
 - **What stops him.** `wayIn` in `content/missions/06-home-court/index.ts:27`: `if (d(ways[0].at) < 6)`. Within 6 m of the gate the marker says "into the hall", one step further "back to the gate". The dock has the same line, and that is where the old walk is caught: 572.9 is 6 m from it.
-- **Not the wall, not a climb, not the slower start, not the bot.** The floor is free: from the same spot the legs go south for 12 m, with the new walk as with the old one, and the lab's plan finds the way to the court.
-- **Counter-check, in a copy only.** In at 6 m and out at 12 is not enough: seed 1 and seed 4 are caught again, only in a wider band. Once somebody has been within 6 m of a door the marker stays inside: 8 of 8 games go on, seed 1 in 2:34 instead of never. That is what I would change in `wayIn`.
+- **Not the wall, not a climb, not the slower start, not the bot.** The floor is free: from z 44 at x 597 and 598 the legs go 12 m straight south, with the new walk as with the old one. At x 602 and 604 something stands at z 54.7, for both alike, and the lab's plan leads round it to the court. So there is no wall to show in a test.
+- **Counter-check, in a copy only.** In at 6 m and out at 12 is not enough: seed 1 on 28841ca6 and seed 4 on ec0bb15b are caught again, only in a wider band. Once somebody has been within 6 m of a door the marker stays inside: 8 of 8 games go on, seed 1 in 2:34 instead of never. That is what I would change in `wayIn`.
+
+`wayIn` is still the same on cloud/new-walk 558fd3ea.
+
+### 2. Mission 11, "pacifist": the clock of the lab, not the walk
+| seeds 1 to 4 | stopped in `run` | seconds in `run` |
+|---|---|---|
+| 28841ca6 | 1 of 4: seed 1, the game of the lab to the tick (18664) | seed 1 stopped after 420 (441 with a longer clock), seeds 2 and 4: 468 and 437 |
+| ec0bb15b | 0 of 4 | 402 to 410 |
+| 28841ca6 with the old walk (LAB_GAIT=1) | 0 of 4 | 286 to 442 |
+
+Seed 3 on 28841ca6 says nothing about `run`: the lab ends that game as "onward" the moment `run` begins. So it is 1 of 3 that played it.
+
+- **Where.** (-893.4, 15.6, -105.3), on the roof of a car, 2 m above the marker. She was put down beside that car 36 s before.
+- **What he tries.** To drive on with her. He has "drive" on offer and has stood there for 2 s when the lab stops the game.
+- **What stops him: the clock.** `tools/lab/play.ts:131` counts a signal as news only the first time. His last new one is at tick 11463; after that she is taken, falls and comes back again, and none of it counts, though he covers about a kilometre.
+- **Counter-check, in a copy only.** The same game with 15 minutes on that clock instead of 4: he gets in at 18911, 8 s after the stop, and is at the wagons at 19314. His longest time without news is 260 s, 20 more than allowed. In the other six games that played `run` it is 85 to 127 s.
+- **Why this one and not the others.** All six of those hear the winner of the joust on the way (`life/joust/chirps`): one call every 40 s, heard within 90 m. He is at 90 m when it calls, and it does not count. That is chance, and any change to the walk shifts it.
+- **The wait on the roof is the bot, on both commits.** He often stands on a car for about 11 s with "drive" on offer before he presses. Read in the code, not tried: near the goal `players.ts:428` presses only once its plan is that car.
+- **Not the wall, not a climb, not the slower start.** On foot he makes 3.4 m/s here, 2.9 to 3.5 in those six. No wall to show in a test here either.
+- **What I would change,** in the lab and not in the mission: let `guest/taken`, `guest/falls` and `guest/back` count every time, or count the way made towards the goal as news.
+
+How it was measured: 16 games with the settings of the lab, then 25 to compare (old walk, longer clock, two versions of `wayIn`), all played here. The changed copies are not in the repo. One seed more or less out of four is no difference between two commits.
 
 ## Take over
 - `content/missions/04-new-year/road.ts`, `NOTES.md`, `tests/missions/road-04.test.ts`: the marker, and "Leave it" once.
