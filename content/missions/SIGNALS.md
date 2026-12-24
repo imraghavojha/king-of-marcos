@@ -1921,6 +1921,75 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | tower/falls | It goes over along the drive. |
 | tower/lands | Timber and dust on the road. |
 
+**Life** (`13-bus-loop/life.ts`, drawn by `stage/missions/13-life.ts`)
+
+| Signal or prop | What the player sees |
+|---|---|
+| life/begins | Nothing. The rounds are counted from here. |
+| tally | Where the driver is while he counts. Nobody can use it. |
+| count/again | He leaves his door and goes along the line, one finger for each. |
+| count/more | At the end of it he points twice at the same man and holds his head. |
+| count/right | The number is right. A hand goes up. |
+| count/home | He is back at his door. |
+| nineteenth | The last one in the line. He is wearing the wrong helmet. |
+| count/handed | He puts his helmet and his bolts down on the kerb. |
+| count/ran | He runs. The helmet stays. |
+| count/rides | He gets in with the others. |
+| waiter | Where the woman from the shelter is. Nobody can use it. |
+| card | The number on the shelter's board, lit from above. |
+| number/up | It hangs in the windscreen of the bus. She takes her bag. |
+| number/aboard | She sits behind the driver. |
+| number/ducks | She crouches beside the bench. |
+| number/gone | She goes towards Jackson. |
+| attendant | Where the man at the parapet is. Nobody can use it. |
+| look/warns | His lamp swings and is red, both arms up. The arrows follow in 4.5 s. |
+| pan | A saucepan on the wall. |
+| look/pan | It rings. |
+| look/hides | He is down behind the wall, his lamp is out. |
+| look/leaves | He takes the stairs. |
+| button | The button on the post, on the side of the student centre. |
+| sign | The sign on the other side, to be shot at. |
+| cross/red | The hand is lit. They wait. |
+| cross/white | The man is lit. It blinks for its last three seconds. |
+| cross/pressed | The button lights up. |
+| cross/angry | They shout across the street, and stay on the kerb. |
+| cross/dark | Splinters under a dead sign. |
+| soup | The cart, wherever it is just now. |
+| soup/up | He sets off up the ramp. |
+| soup/down | He sets off down the ramp. |
+| soup/empty | He takes the lid off and points into it. |
+| soup/rolls | It runs down the ramp, shaking. |
+| soup/crash | It lies on its side at the foot. |
+| soup/flees | He runs, the cart stays. |
+| kettle | A pot on a stove. It steams, less and less. |
+| camp/tea | It is empty. |
+| mat | A mat at the white line. |
+| camp/key | It is turned over. A key lies by the stove. |
+| camp/spilt | The pot and two cups lie on their sides, the stove is out. |
+| camp/shoes | The four pairs are gone. |
+| bay/0 | The lamp over the first part of the deck, by the stairs, flickers and burns for eight seconds. |
+| bay/1 | The same with the second. |
+| bay/2 | The same with the third. |
+| bay/3 | The same with the fourth, by the ramp. |
+| lamp/met | He points up at the lamp. |
+| lamp/both | It is dark for both of you. |
+| fuse | A box with a lever on the wall by the stairs. |
+| lamp/off | The lever hangs down, the four small red lights are weak. |
+| lamp/flees | He runs, and one lamp after the other goes on. |
+| seat | The free chair, the last on the left. |
+| drill/guest | A ticket lies on it. |
+| drill/met | The sergeant at the wheel points at the free chair. |
+| drill/stop | They get off one after another. One chair falls. |
+| case | The last of the eleven bags. |
+| cases/open | It stands open. |
+| cases/fall | They fall from the middle to both ends. |
+| cases/taken | Two are left. |
+| timetable | The page in the case at the stop. |
+| hours/torn | Half of it is left. |
+| hours/comes | The light at the stop is brighter. |
+| hours/went | It is as before. |
+| hours/flee | They duck, then run. |
+
 ## 14 · Office Hours
 
 Made of acts, see its NOTES.md. The gun's direction is the place of the inactive prop `aim`.
@@ -2100,6 +2169,41 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | life/lamp/yours | You send them, and it gives all five back. |
 | life/lamp/over | He runs. |
 | life/lamp/still | It answers all the same. |
+
+**Officers** (blanco.ts, NOTES.md "Officers"). The first five are props. Sounds are wanted where it says so; most of this act is heard before it is seen.
+
+| Signal or prop | What the player sees |
+|---|---|
+| hall/bell | A dinner bell on the landing of the front stair. Shot, or struck by the boy: the whole house gets up. Sound: a hand bell, fast, through every floor. |
+| hall/hammer | The hammer that belongs to it. Taken, the bell stays silent. |
+| hall/plan | Four sheets on a table with pins: the house on the day somebody comes. |
+| hall/switch | The main switch in the cellar. |
+| hall/strings | The end of two strings with pans on them, across the builders' stair. |
+| hall/in | The first of the players is inside. The lawn becomes quiet. Sound: forks on plates, one floor up. |
+| hall/hm | One of them turns his head. He is not sure yet. Sound: "Hm?" |
+| hall/boy/wakes | The boy at the rail wakes up and looks down into the lounge, for six seconds. |
+| hall/shout | Somebody has seen or heard them. Sound: one shout, and chairs. |
+| hall/silent | The boy stands at the bell and looks for the hammer. |
+| hall/told | He had to go up and say it himself. |
+| hall/stopped | The boy does not reach the bell. |
+| hall/watch/up | The captain's watch runs to the head of a stair. Sound: boots overhead. |
+| hall/mess/up | The three from the table hold the front door. |
+| hall/post/west | The watch goes to the front stair. Sound: boots overhead, going that way. |
+| hall/post/east | The watch goes to the back stair. |
+| hall/post/mast | They run up to the mast. |
+| hall/post/south | They run to the south edge of the roof and look down at what is left of their stair. |
+| hall/cask/west | A cask on the rail of the front stair. 1.3 s of creaking, then it falls down the well, 1.6 s. Sound: wood creaks, then a boom on every floor. |
+| hall/cask/east | The same at the back stair. |
+| hall/odd | Something fell over. The man at the head of the stair goes and looks. |
+| hall/burns | The clerk holds the first sheet into the candle. 14 s. |
+| hall/burnt | All four sheets are gone. |
+| hall/dark | The light goes out on every floor. Sound: a big switch, then nothing hums any more. |
+| hall/lantern | Two of the watch go down with a lantern. |
+| hall/light | The light is back. |
+| hall/pans/n | Somebody ran into a string. Sound: every pan of a kitchen, down a shaft. |
+| hall/edge/looks | The man on the roof kneels at the parapet and looks down over the balconies. |
+| hall/crash | The builders' stair at the south wall folds up. Sound: steel, for two seconds. |
+| hall/bag | Those on the lawn stop at the doors and turn round. They do not come in. |
 
 ## 16-first-day · First Day
 

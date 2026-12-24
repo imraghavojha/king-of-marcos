@@ -142,7 +142,8 @@ export function maim(g: Game, i: number, where: Limb, damage: number, push: Vec3
     const team = teamOf(g, i);
     if (team === 5 || b.unit[i] === U.penitent || a.rage[i]) return;
     a.morale[i] -= 18;
-    if (chance(g, i, 3) < 55) run(g, i, 170 + (b.look[i] % 90));
+    // Two in three go on with their fists.
+    if (chance(g, i, 3) < 33) run(g, i, 170 + (b.look[i] % 90));
   } else if (where === 'legL' || where === 'legR') {
     const again = (a.maimed[i] & LEGS) > 0;
     a.maimed[i] |= where === 'legL' ? LEG_L : LEG_R;

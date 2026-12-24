@@ -158,6 +158,8 @@ export interface Inventory {
   cooldown: number;
   reload: number;
   stage: number;
+  /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
+  half?: Partial<Record<WeaponId, 1 | 2>>;
   streak: number;
   since: number;
   bleed: number;
@@ -179,6 +181,8 @@ export interface Inventory {
   hits: [number, number];
 }
 export interface Car extends VehicleState {
+  /** Its driver got off in this tick, having come with so many steps. It still takes them, or it would fall behind the ground it stands on. */
+  owes?: number;
   route?: Vec3[];
   waypoint?: number;
   cruise?: number;

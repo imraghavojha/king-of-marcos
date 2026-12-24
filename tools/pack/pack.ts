@@ -55,7 +55,13 @@ async function cityAreas(built: string, areas: Rules['areas']): Promise<(path: s
     // A landmark lies with its own tile. In one large pack, a model of 100 KB would cost whoever needs it a whole shard.
     for (const b of index.buildings) { const slug = b.hero && index.heroes?.[b.source], area = byTile.get(b.tile); if (slug && area && !byModel.has(slug)) byModel.set(slug, area); }
   }
+  // Tiles of the lean renderer: houses carry the name of their city tile, ground the place of its corner in steps of 64 m.
+  const leanArea = (path: string): string | null => {
+    const house = /^lean\/town\/(.+?)(-far)?\.bin$/.exec(path)?.[1], ground = /^lean\/ground\/(-?\d+)_(-?\d+)\./.exec(path); if (house) return byTile.get(house) ?? null; if (!ground) return null;
+    const x = Number(ground[1]) * 64 + 32, z = Number(ground[2]) * 64 + 32, name = Object.entries(areas).find(([, [x0, z0, x1, z1]]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)?.[0]; return name ? `area-${name}` : null;
+  };
   return (path) => {
+    if (path.startsWith('lean/')) return leanArea(path);
     const model = /^city\/buildings\/heroes\/(.+)\.mesh$/.exec(path)?.[1];
     if (model) return byModel.get(model) ?? 'landmarks';
     return byTile.get(/^city\/buildings\/tiles\/(.+)\.bin$/.exec(path)?.[1] ?? '') ?? null;
@@ -140,10 +146,12 @@ export async function pack({ built, dist, rules, places, log = console.log }: Pa
     const { placeFiles } = await import('./places.ts');
     places = await placeFiles(JSON.parse(await readFile(join(built, 'city/buildings/index.json'), 'utf8')));
   }
-  for (const { place, paths: needs } of places ?? []) {
+  for (const { place, paths: needs, lean } of places ?? []) {
     const lost = needs.filter((p) => !files[p]);
     if (lost.length) throw new Error(`${place} needs files that are not in any pack: ${lost.slice(0, 5).join(', ')}`);
     packs.push({ name: `place-${place}`, tier: 'all', shards: [...new Set(needs.map((p) => files[p].s))].sort((a, b) => a - b) });
+    // What the lean renderer has ready-made around the start. Some of a town's edge has no files, and that is no mistake.
+    const ready = (lean ?? []).filter((p) => files[p]); if (ready.length) packs.push({ name: `lean-${place}`, tier: 'low', shards: [...new Set(ready.map((p) => files[p].s))].sort((a, b) => a - b) });
   }
 
   // Everything the page itself needs, so it opens with no connection.

@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BEDS, BROOM, beside, GOAL, LAMP, LINE, MARE, PANE, spotOn, sweeps, swept, TREAD, WAITS, WALL, WASH } from '../../../../content/missions/15-open-gym/life.ts';
 import { face, mix, type Frame, type Model } from '../score.ts';
+import { hall } from './15-blanco.ts';
 
 // What the ten small situations of this mission are done with (content/missions/15-open-gym/life.ts). The people and horses in them are
 // soldiers, persons and vehicles of the simulation. Here is only what they hold, and what stays behind. Everything follows from
@@ -20,6 +21,7 @@ function man(f: Frame, at: Vec3, r: number): { at: Vec3; yaw: number } | null {
 }
 
 export function life(f: Frame) {
+  hall(f);
   if (f.is(...BEFORE)) {
     if (near(f, LINE[0], 55)) line(f);
     if (near(f, TREAD.at, 45)) rome(f);
