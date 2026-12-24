@@ -59,9 +59,11 @@ export function keepers(c: C) {
   for (const [i, x] of [-3.1, 1.5].entries()) if (i < 1 + Math.min(1, c.players.length)) c.act({ spawn: { unit: 'lantern', at: hall(x, FLOOR, 5.3), group: 'ushers', pose: 'guard', wakes: 'hurt', fixed: true, yaw: HALL, contingent: 'lantern' } });
 }
 
-/** From the lobby round the outside of the corner, where a stub of wall ends, and not at the wall. */
+/** The side way out of the lobby has been nailed up. It ends at a wall anyhow, and now nobody goes and looks. */
+export const boards = solid(30007, 'boards', 'wood', [{ at: hall(32.2, 0.2, 3.5), half: [0.06, 1.15, 1.35], yaw: HALL }]);
+/** From the lobby out at the corner of the front, and up the slope beside it: there is no step in it that one has to climb. */
 export function wayDoor(c: C): Vec3 {
   const all = up(c).map((p) => inHall(p.position)).filter((p) => Math.abs(p[0]) < 60 && Math.abs(p[2]) < 40);
-  return all.length && all.every(([x, y, z]) => x > 2 && x < 44 && z > -9 && z < 5.4 && y < 2.4) ? CORNER : areas.hillDoor.center;
+  return all.length && all.every(([x, y, z]) => x > -34 && x < 34.6 && z > -9 && z < 5.4 && y < 1) ? CORNER : areas.hillDoor.center;
 }
-const CORNER = hall(37.5, 1.2, 6);
+const CORNER = hall(37.6, 0.3, 0);

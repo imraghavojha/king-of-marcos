@@ -6,7 +6,6 @@ export const lines = {
   many: say('aadin', 'How many is that? No, don’t count.'),
   back: say('mohit', 'There’s a tunnel from the pool. I had weights here Tuesdays.'),
   bread: say('raghav', 'Bread goes in there. So can we.'),
-  chained: say('dhruv', 'They chained it. From inside. Who chains a fire door?'),
   shot: say('dhruv', 'Okay. So now they’re coming out here.'),
   idleOut: say('mohit', 'Any door. I don’t care which.'),
   // The pens
@@ -29,6 +28,12 @@ export const lines = {
   idleOutside: say('neighbour', 'We’re still back here, you know.'),
   idlePens: say('aadin', 'There’s still people in there.'),
   march: say('mohit', 'They’re leaving. All of them. Go, go.'),
+  // One is missing
+  seven: say('neighbour', 'Five, six, seven. Seven. Where’s the kid?'),
+  inhaler: say('neighbour', 'It’s in twenty-two. My inhaler. I can’t run without it, I tried.'),
+  breathes: say('neighbour', 'Okay. Okay. I can run now. Sort of.'),
+  round: say('mohit', 'Not the hallway. The weight room goes through. Tuesdays, remember?'),
+  idleMissing: say('neighbour', 'She was right behind me at the pool.'),
   // Small things
   laces: say('neighbour', 'Under, then pull. No. Your other left.'),
   saint: say('neighbour', 'Are they gone? I’ve been sitting like this since half-time.'),
@@ -40,6 +45,7 @@ export const lines = {
   chain: say('neighbour', 'That chain held six dogs. It’ll hold them.'),
   wax: say('neighbour', 'And I’m not putting out the sign.'),
   cage: say('raghav', 'Sixty balls. Tell me when. Please tell me when.'),
+  now: say('aadin', 'Okay. So now we just… sit here?'),
   idleReady: say('neighbour', 'Weights go in front of the south gate. Come on, push.'),
   plan: say('raghav', 'One more hole. Drop the scoreboard on that tunnel.'),
   up: say('mohit', 'Up! It’s closing, get up!'),

@@ -176,7 +176,7 @@ const floor = inside.map(({ at }) => hall(at[0] + MID, at[1] + FLOOR, at[2]));
 const wet = [on(SX + 2.6, 0.1, 1.2), on(SX, 0.9, 2.2), on(SX - 2.6, 0.1, 2), on(SX + 2.8, 0.1, 2.8)];
 const above = [on(2.4, TOP + 0.05, 1.4), on(3.4, TOP + 0.05, 3), on(1, TOP + 0.05, 4.2), on(4, TOP + 0.05, -0.4)];
 /** Where the surface rises, in the metres of the room as it lies at last: off the open end, where the water is deep. On all other sides the bank is near. */
-export const RISES: Vec3 = [14.6, 5.1, -1];
+export const RISES: Vec3 = [13, 5.1, -1];
 /** The view is led to the shaft of grey light with the glass at its upper end. What happens is all round them: the room fills. */
 const WATER = { at: [G.x, 2, G.z] as Vec3, half: [5.5, 1.9, 5] as Vec3 };
 export const big: Big = {

@@ -36,6 +36,20 @@ const sees = (c: C, id: string, at: Vec3, reach: number) => {
   const yaw = g.s.army.view.yaw[m.i], d = flat(m.at, at), x = at[0] - m.at[0], z = at[2] - m.at[2];
   return d < 2.4 || (d < reach && (-Math.sin(yaw) * x - Math.cos(yaw) * z) / d > 0.3 && !g.world.covered(m.at[0], m.at[1] + 1.5, m.at[2], at[0], at[1] + 1.2, at[2]));
 };
+/** A man with a lantern. If he sees one of them, or you upright, he calls, and those who are not far come. Standing still would be worse. */
+export function watch(c: C, id: string, key: string, them: Vec3[], on_: (p: Vec3) => boolean, from: 'pool' | 'laneEnd') {
+  const m = calm(c, id);
+  if (since(c, key) >= 0 || !m) return;
+  const seen = them.some((p) => on_(p) && sees(c, id, p, 13));
+  if (!seen && !up(c).some((p) => on_(p.position) && p.stance !== 'crouch' && sees(c, id, p.position, 9)) && !violence(c, m.at, 16)) return;
+  mark(c, key);
+  cue(c, key);
+  if (seen && mark(c, 'say/seen')) c.act(lines.seen);
+  c.act({ group: id, pose: 'join' });
+  // In the changing room only the first of them brings somebody. The others are company enough.
+  if (c.id === 'missing' && !mark(c, 'one/called')) return;
+  c.act({ send: ['levy', 'levy', ...(c.players.length > 1 ? ['spearman' as const] : []), ...(c.players.length > 2 ? ['manAtArms' as const, 'levy' as const] : [])], from, group: 'called/' + id });
+}
 export function lead(c: C) {
   const k = c.counters, n = waved(c), last = since(c, 'out/waved');
   // Late ones come down from wherever they were.
@@ -45,19 +59,8 @@ export function lead(c: C) {
     if (host(c).s.counters.wake !== undefined) { scatter(c); cue(c, 'hall/empties'); }
   }
   if (c.tick % 15 === 0) scattered(c);
-  LANES.forEach((l, i) => {
-    if (since(c, 'out/seen/' + i) >= 0 || !calm(c, l.id)) return;
-    const on_ = (p: Vec3) => p[2] > l.z[0] && p[2] < l.z[1];
-    const them = eight.some((id) => { const h = c.person(id); return !!h && on_(h.position) && sees(c, l.id, h.position, 13); });
-    const us = up(c).some((p) => on_(p.position) && p.stance !== 'crouch' && sees(c, l.id, p.position, 9));
-    if (!them && !us && !violence(c, calm(c, l.id)!.at, 16)) return;
-    // He calls, and those who are not far come. The eight go on. Standing still would be worse.
-    mark(c, 'out/seen/' + i);
-    cue(c, 'out/seen/' + i);
-    if (them) c.act(lines.seen);
-    c.act({ group: l.id, pose: 'join' });
-    c.act({ send: ['levy', 'levy', ...(c.players.length > 1 ? ['spearman' as const] : []), ...(c.players.length > 2 ? ['manAtArms' as const, 'levy' as const] : [])], from: i ? 'pool' : 'laneEnd', group: 'called' + i });
-  });
+  const walking = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
+  LANES.forEach((l, i) => watch(c, l.id, 'out/seen/' + i, walking, (p) => p[2] > l.z[0] && p[2] < l.z[1], i ? 'pool' : 'laneEnd'));
   // One after the other, and running.
   if (n) groups[(n - 1) % 2].forEach((id, i) => { if (last > i * 0.4 && mark(c, `out/go/${n}/${id}`)) c.act({ person: id, to: place(n - 1, i), pace: 'run' }); });
   const ready = n === 0 ? c.elapsed > 2 : there(c, n - 1) || last > 15;
@@ -67,15 +70,28 @@ export function lead(c: C) {
   on(c, 'bar', n === 4 && (there(c, 3) || last > 15) && !c.used('bar'));
   if (c.used('bar') && mark(c, 'out/opens')) {
     cue(c, 'out/opens');
-    for (let r = 0; r < 4; r++) c.act({ spawn: { at: [598, -36.1, 176 + r * 5], unit: 'levy', count: 14, yaw: 0, pose: 'guard', group: 'host2', fixed: true } });
-    c.act({ spawn: { at: [598, -36.1, 172], unit: 'bearer', yaw: 0, pose: 'guard', group: 'host2', fixed: true } });
-    c.act({ herd: 'host2', way: [[598, -36.1, 166]], pace: 1.6, width: 5 });
+    // The first row looks where it is going. Those behind it look at the back in front of them.
+    c.act({ spawn: { at: [598, -36.1, 173], unit: 'levy', count: 6, yaw: 0, pose: 'guard', wakes: 'hurt', group: 'van', fixed: true } });
+    for (let r = 0; r < 4; r++) c.act({ spawn: { at: [598, -36.1, 178 + r * 5], unit: 'levy', count: 12, yaw: 0, pose: 'guard', wakes: 'hurt', group: 'host2', fixed: true } });
+    c.act({ spawn: { at: [598, -36.1, 174.5], unit: 'bearer', yaw: 0, pose: 'guard', wakes: 'hurt', group: 'host2', fixed: true } });
+    c.act({ herd: 'van', way: [[598, -36.1, 163]], pace: 1.6, width: 4 });
+    c.act({ herd: 'host2', way: [[598, -36.1, 168]], pace: 1.6, width: 5 });
   }
 }
 /** Back, all of them, and up under the wall of the west stand. */
 export function back(c: C) {
-  if (mark(c, 'back')) for (const id of eight) c.act({ person: id, to: benches[id], pace: 'run' });
+  if (mark(c, 'back')) {
+    for (const id of eight) c.act({ person: id, to: benches[id], pace: 'run' });
+    // The corridor ends at iron. They turn round and go where the ram is.
+    for (const herd of ['van', 'host2']) c.act({ herd, way: [[598.2, -36.1, 174]], pace: 4, width: 1.6 });
+  }
   if (c.tick % 15 === 0 && c.id === 'ready') scattered(c);
-  if (since(c, 'back') > 12 && mark(c, 'back/shut')) { const a = host(c).s.army, v = a.view, ids: number[] = []; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'host2') ids.push(v.id[i]); for (const id of ids) c.retire(id); }
+  if (since(c, 'back') > 12 && mark(c, 'back/shut')) { const a = host(c).s.army, v = a.view, ids: number[] = []; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] === 'host2' || a.groups[a.group[i]] === 'van')) ids.push(v.id[i]); for (const id of ids) c.retire(id); }
   for (const id of ['wave', 'bar']) on(c, id, false);
+}
+/** Whoever is hit steps out of the column, and the column walks on. Only its first row turns round. */
+export function column(c: C) {
+  const a = host(c).s.army, v = a.view, n = a.groups.indexOf('host2');
+  if (n < 1 || c.tick % 5) return;
+  for (let i = 0; i < v.count; i++) if (a.group[i] === n && a.hp[i] >= a.max[i] && !v.pose[i]) v.pose[i] = 3;
 }

@@ -4,7 +4,8 @@ import { polygon } from '../../../src/sim/region.ts';
 
 // c38384, the hall. Marks from tools/city/heroes/strahan/PLACES.md, and the rest measured in the compiled building.
 export const building = 5;
-export const start: Vec3 = [652, -36.2, 90];
+/** In the yard behind the pool. The front is all glass, and two hundred men look at it. */
+export const start: Vec3 = [638, -36.1, 150];
 /** The hall lies a little askew in the town. In its own metres x runs from the west stand to the east stand, z to the south, y = 0 is the court. */
 export const HALL = 0.0367;
 const O: Vec3 = [598.71, -36.05, 81.28], cos = Math.cos(HALL), sin = Math.sin(HALL);
@@ -20,12 +21,13 @@ export const row = (x: number) => Math.max(0, (Math.abs(x) - 11.6) * 0.523);
 export const seat = (x: number, z: number): Vec3 => court(x, row(x) + 0.12, z);
 
 export const areas = {
-  // ---- The ground of each act
-  outside: box(29, 100, -75, 100, -36, 9),
+  // ---- The ground of each act. None of it reaches down to the slope the houses stand on: whoever is sent for would be put there now and
+  // then, and would walk round the house under its floors for half a minute.
+  outside: box(29, 100, -75, 100, -32.3, 5.3),
   yard: box(-100, -30.5, -75, 75, -37, 9),
-  northSide: box(-30.5, 29, -75, -38, -36, 9),
-  jowers: box(-34, 60, 37, 105, -36, 9),
-  hall: box(-30.5, 29, -38, 37, -30, 9),
+  northSide: box(-30.5, 29, -75, -38, -32.1, 5.2),
+  jowers: box(-34, 60, 37, 105, -35.4, 1.5),
+  hall: box(-30.5, 29, -38, 37, -28.8, 8),
   // ---- Outside
   star: at([645.632, -36.17, 78.355], 5),
   front: at([631.221, -36.11, 78.884], 3),
@@ -45,8 +47,6 @@ export const areas = {
   lockers: at([610.793, -36.06, 137.874]), weights: at([607.244, -36.11, 122.994]), concourse: at([570.021, -36.11, 90.338]),
   /** Where the ones he calls come from: the end of the lane between the two houses, and the pool. */
   laneEnd: at([628, -36.1, 110], 3), pool: at([616.5, -36.1, 138.5], 3),
-  /** On top of the hall, with everything that belongs to it. */
-  roof: polygon([court(-31, 0, -42), court(37, 0, -42), court(37, 0, 42), court(-31, 0, 42)].map((p): [number, number] => [p[0], p[2]]), -19.5, 3.2),
   /** The scorer's table, with the buzzer on it. */
   scorer: at([605.9, -36.05, 83.2], 2),
   /** On the bridge, near enough to the board to read it. */

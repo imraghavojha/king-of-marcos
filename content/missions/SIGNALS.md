@@ -430,6 +430,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | boat/dead | The starter turns once and stops. An empty hook where the key should be. |
 | hall/lamps | Lamps on the floor of the lobby, in a row in front of the glass tanks. |
 | door | The hill door of the ballroom, bolted from inside. It stands as long as the prop does. |
+| boards | The side way out of the lobby, nailed up with four boards. It leads to a wall anyhow. |
 | knock | The hill door, to knock on. |
 | door/knock | Three knuckles on wood. The singing behind it goes on. |
 | door/sign | A flap in the door opens, a finger points at the sign beside it, and the flap shuts. |
@@ -597,6 +598,54 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | strahan/power | The arena lights come back. |
 | front/open | The front doors stand open, and the low sun lies in the lobby. Outside two columns go by and take no notice. |
 | front/coats | The freed people stop under the star. On a rail hang the coats of the guards. |
+| keys | A ring of keys on the belt of the jailer. It can be taken while he kneels over his shoe, or off the floor. |
+| keys/rattle | He is on his feet and has a hand on his belt. Keys, at every step. |
+| keys/thrown | He throws the ring down and runs. |
+| keys/have | The ring is in a hand of ours. Very quiet if he still kneels. |
+| keys/jingle | Four keys, tried one after another. |
+| hall/empties | Those who are left in the hall drop what they hold and run for the doors, to tell the others. |
+| wave | An open hand, at the head of the passage and then at the last door. The next four come when they see it. |
+| out/wave/n | Bare feet and socks, four people, one after another, as quietly as they can. Four times. |
+| out/seen/n | A lantern swings round. A shout, and boots from the lane or the pool. Once for each lantern. |
+| bar | An iron bar across the last door of the passage. |
+| out/opens | The bar comes off, the door opens, and the car park behind it is full of torches, all of them coming this way. |
+| out/shut | The door is thrown shut again. Seven people run back up the passage. |
+| one/gives | The last door gives. They walk in, two by two, and fill the corridor. |
+| one/seen/cross, one/seen/look0, one/seen/look1 | A lantern in the changing room or between the weights has found somebody. The first of them calls. |
+| one/found | Somebody sits on the floor behind the last lockers and breathes far too fast. |
+| locker | Number twenty-two, at the other end of the room, behind the lantern. |
+| one/locker | A tin door. It is louder than one would like. |
+| one/breathes | Two short hisses, and a long breath. |
+| one/home | Eight. Somebody counts them again. |
+| rack | The weights, on their rack, beside the south gate. |
+| chain | The chain of the dogs, beside the north gate. |
+| wax | A bucket of floor wax in front of the west stand. |
+| cage | Sixty basketballs in a cage on wheels, high in the west stand. |
+| ready/rack | Iron on maple: the rack stands across the gate. |
+| ready/chain | A chain through two handles, twice, and a lock. |
+| ready/wax | A bucket is tipped out. The floor shines. |
+| ready/cage | Small wheels, then a brake. It stands at the edge of the steps. |
+| host/doors | Fists on all doors at the same time, and then none. |
+| rack/holds | Somebody runs against the south gate, and swears. They go away again. |
+| chain/holds | The north gate gives as far as the chain does. They go away again. |
+| wax/slips | Shoes that find no hold, and a man in iron on his back. |
+| balls | The brake of the cage. |
+| balls/go | Sixty basketballs, down twenty rows in the dark, and what stands at the bottom goes over. |
+| zero/nothing | 0:00, and no horn. They have all stopped and look up at the clock. |
+| button | The buzzer under a hand. |
+| zero/click | A click. Again, a click. |
+| torch/looks | One of those with a torch turns his head, because somebody ran. |
+| wait/over | One of them shouts an order, and it begins again. |
+| horns/dead | The cut end of a cable knocks against tin, high over the roof, in the wind. |
+| hatch | The ladder over the west steps. |
+| ladder/open | A square of evening falls down on the steps. |
+| roof/up | Wind. Below on the lawn behind the hall burn all their fires. |
+| cutter/turns | A man with a sword and a pair of shears in his belt turns round and salutes. |
+| cutter/down | A sword slides down the roof, for a long time. |
+| splice | Two ends of a cable at the foot of the horns. |
+| splice/begins | Tape, teeth, and a spark. |
+| rope | The rope of the banner over the front. |
+| rope/down | A rope through two hands, and the whole banner comes along. |
 
 Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Each is quiet, near, and never louder than what matters.
 

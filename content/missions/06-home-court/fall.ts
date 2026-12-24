@@ -49,7 +49,8 @@ function crush(c: C, hit: (at: Vec3) => boolean, push: Vec3) {
   for (const i of dead) wound(g, i, g.s.army.boss[i] ? 200 : g.s.army.hp[i], push, 'crush');
 }
 /** Where somebody is in so many seconds, if he goes on like this. */
-const ahead = (p: P, s: number): Vec3 => [p.position[0] + p.velocity[0] * s, p.position[1], p.position[2] + p.velocity[2] * s];
+/** An order to sweep counts 0.4 s later: where he will be by then. */
+export const ahead = (p: P, s: number): Vec3 => [p.position[0] + p.velocity[0] * s, p.position[1], p.position[2] + p.velocity[2] * s];
 /** Runs in every tick of the acts from the board on. */
 export function fall(c: C) {
   const t = c.piece('board');
@@ -103,7 +104,7 @@ export function wayUp(c: C): Vec3 {
   if (onSteps || (p[1] > 6.6 && Math.hypot(x - 25.6, p[2] - 10.2) < 2)) return court(side * 24, WALK, LINE);
   const foot: Vec3 = court(side * 11, 0, 9.4);
   // Under the seats: out again, by the tunnel or round the end.
-  if (x > 11.4 && p[1] < row(p[0]) - 0.9) return p[2] > 13 ? court(side * 10, 0, 17) : Math.abs(p[2] - 0.4) > 1.4 ? court(side * 20.6, 0, 0.4) : court(side * 9.5, 0, 0.4);
+  if (x > 11.4 && p[1] < row(p[0]) - 0.9) return p[2] > 13 ? court(side * 10, 0, 17) : Math.abs(p[2] - 0.4) > 0.9 ? court(side * Math.max(x, 12), 0, 0.4) : court(side * 9.5, 0, 0.4);
   if (p[1] < 0.6 && Math.hypot(x - 11, p[2] - 9.4) > 2.2) return foot;
   return p[1] < 3 ? court(side * 18, row(18) + 0.1, 9.4) : court(side * 25.6, row(25.6) + 0.1, 10.2);
 }

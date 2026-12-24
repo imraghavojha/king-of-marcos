@@ -71,6 +71,8 @@ function shore(f: Frame) {
   // In front of the tanks, one for each of them.
   if (!f.has('room/slides')) for (let i = 0; i < 7; i++) f.lamp('lobby' + i, hall(-9 + i * 1.7, 0.23, 1.2 + (i % 2) * 0.5), true, i % 2 ? 0 : 120);
   f.lamp('hillLamp', hall(-0.1, FLOOR, 7.4), true, 130);
+  // Four boards across a side way that leads nowhere.
+  if (f.active('boards')) for (let i = 0; i < 4; i++) f.put('board' + i, 'propTimber', hall(32.2 + (i % 2) * 0.05, 0.55 + i * 0.52, 3.5), { yaw: HALL + Math.PI / 2, roll: [0.05, -0.09, 0.03, -0.14][i], size: 0.55 });
   // The hill door, and beside it a sign that was made for another party.
   const opens = f.age('door/opens'), shut = f.active('door');
   if (shut || opens >= 0) f.put('hillDoorLeaf', 'door', hall(-0.8 + (shut ? 0 : 0.85), FLOOR, 6.15 - (shut ? 0 : 0.8)), { yaw: HALL + (shut ? 0 : 1.45) });

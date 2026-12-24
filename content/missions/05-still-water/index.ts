@@ -4,7 +4,7 @@ import { mark, since } from '../06-home-court/host.ts';
 import { pressed } from '../06-home-court/small.ts';
 import { along, areas, pocket, STRINGS, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
-import { door, keepers, knock, open, watches, wayDoor } from './choir.ts';
+import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, knocks, over, wayDown } from './house.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer } from './walk.ts';
@@ -67,7 +67,7 @@ export default {
   yaw,
   areas,
   course,
-  structures: [bandstand, door],
+  structures: [bandstand, door, boards],
   objectives: [],
   setup: [
     { weather: 'fog', hour: 7.1 },
@@ -82,6 +82,7 @@ export default {
     { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
     // Shut until somebody knocks in a wet coat.
     { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
+    { id: 'boards', at: hall(32.2, 1.2, 3.5), via: 'vehicle', actions: [] },
     { id: 'knock', at: hall(-0.8, FLOOR + 1, 7), via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'key', at: 'key', via: 'use', radius: 2.4, actions: [cue('key/taken')] },
     ...BELLS.flatMap((at, i) => [

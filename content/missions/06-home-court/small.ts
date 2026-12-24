@@ -20,6 +20,16 @@ export function calm(c: C, id: string) {
   const q = squad(c, id), { army } = host(c).s;
   return q && !q.awake && army.hp[q.first] > 0 ? { i: q.first, q, at: [army.view.x[q.first], army.view.y[q.first], army.view.z[q.first]] as Vec3 } : undefined;
 }
+/** Everybody of a group stops where he is and is nobody's enemy. Old wounds do not count: the engine wakes a squad that has less life than it remembers. */
+export function rest(c: C, id: string) {
+  const { s } = host(c), a = s.army, n = a.groups.indexOf(id);
+  for (const q of s.acts.squads) if (n > 0 && a.group[q.first] === n) {
+    let life = 0;
+    for (let i = q.first; i < q.first + q.count; i++) life += Math.max(0, a.hp[i]);
+    Object.assign(q, { awake: false, calm: true, hired: false, going: undefined, way: [], life });
+    a.calm.fill(1, q.first, q.first + q.count);
+  }
+}
 /** Only for somebody who is not fighting, and only when it is new. */
 export function does(c: C, id: string, pose: Pose) {
   const m = calm(c, id), n = ['sit', 'eat', 'guard', 'work', 'talk', 'spectate'].indexOf(pose) + 1;

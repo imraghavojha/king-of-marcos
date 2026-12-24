@@ -16,17 +16,23 @@ export const HIGH = 5.6;
 const slab = (x0: number, x1: number, z0: number, z1: number, top: number): Block => ({ at: [(x0 + x1) / 2, top - 0.08, (z0 + z1) / 2], half: [(x1 - x0) / 2, 0.08, (z1 - z0) / 2], ...wood });
 /** A landing, boarded up down to the ground. */
 const solidTo = (x0: number, x1: number, top: number): Block => ({ at: [(x0 + x1) / 2, top / 2 - 0.4, 6.35], half: [(x1 - x0) / 2, top / 2 + 0.4, 1.65], ...wood });
+/** Tops of the landings, and in front of each a crate that somebody has put there since: a full pull up is more than an old man manages. */
+const STEPS = [1.7, 3.3, 4.9];
+const CRATES: [x: number, top: number][] = [[5.15, 0.85], [2.1, 2.5], [-0.9, 4.1]];
+/** The whole way up, in the order in which one stands on it: across, and how high. */
+const STAIR: [x: number, top: number][] = [CRATES[0], [3.5, STEPS[0]], CRATES[1], [0.5, STEPS[1]], CRATES[2], [-2.8, STEPS[2]]];
 /** The stairs are gone, and what held them is not: three landings, each as high as somebody can pull himself up. */
 export const tower: Piece = {
   id: 'tower', at: TOWER, yaw: ROPE, keys: [],
   blocks: [
-    slab(-4.5, 4.5, 0, 4.6, HIGH), solidTo(1.5, 4.5, 1.4), solidTo(-1.5, 1.5, 2.8), solidTo(-4.5, -1.5, 4.2),
+    slab(-4.5, 4.5, 0, 4.6, HIGH), solidTo(1.5, 4.5, STEPS[0]), solidTo(-1.5, 1.5, STEPS[1]), solidTo(-4.5, -1.5, STEPS[2]),
+    ...CRATES.map(([x, top], i): Block => ({ at: [x, top - 0.45, 6.3], half: [i ? 0.6 : 0.65, 0.45, 0.75], ...wood })),
     // The house of the engine under it, nailed up since the fall.
     { at: [0, HIGH / 2 - 0.5, 2.45], half: [4.4, HIGH / 2 + 0.2, 2.35], ...wood },
     // A rail on both sides and at the back, open where one comes up and where the cabins stand.
     ...[-4.45, 4.45].map((x): Block => ({ at: [x, HIGH + 0.95, 2.5], half: [0.05, 0.05, 2.5], ...steel })),
     { at: [1.5, HIGH + 0.95, 4.5], half: [3, 0.05, 0.05], ...steel },
-    { at: [0, 2.8 + 0.95, 7.95], half: [1.5, 0.05, 0.05], ...steel }, { at: [-3, 4.2 + 0.95, 7.95], half: [1.5, 0.05, 0.05], ...steel }, { at: [-4.45, 4.2 + 0.95, 6.5], half: [0.05, 0.05, 1.5], ...steel },
+    { at: [0, STEPS[1] + 0.95, 7.95], half: [1.5, 0.05, 0.05], ...steel }, { at: [-3, STEPS[2] + 0.95, 7.95], half: [1.5, 0.05, 0.05], ...steel }, { at: [-4.45, STEPS[2] + 0.95, 6.5], half: [0.05, 0.05, 1.5], ...steel },
     ...[-3.6, 0, 3.6].map((x): Block => ({ at: [x, HIGH + 0.95, 0.05], half: [0.75, 0.05, 0.05], ...steel })),
     // The wheel with the rope on it.
     { at: [0, HIGH + 3.1, 1], half: [1.7, 0.08, 0.9], ...steel }, { at: [0, HIGH + 1.6, 1.9], half: [0.12, 1.6, 0.12], ...steel },
@@ -146,6 +152,6 @@ export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefi
 function step(c: C): Vec3 {
   const p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
   if (!p) return FOOT;
-  const y = p.position[1] - TOWER[1], n = y < 1.2 ? 0 : y < 2.6 ? 1 : y < 4 ? 2 : 3;
-  return n > 2 ? LEVER : toWorld({ r: turn(ROPE), p: TOWER }, [3 - n * 3, 1.42 * (n + 1) - 0.02 * n, 6.3]);
+  const y = p.position[1] - TOWER[1], next = STAIR.find(([, top]) => y < top - 0.2);
+  return next ? toWorld({ r: turn(ROPE), p: TOWER }, [next[0], next[1] + 0.02, 6.3]) : LEVER;
 }

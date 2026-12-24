@@ -1,9 +1,9 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
-import { cue, flat, on, pressed, up, violence, type C } from './small.ts';
+import { cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
 import { EDGE, FOOT, HATCH, HORNS, roofAt } from './ladder.ts';
 import { areas, court, inHall, HALL, WALK } from './places.ts';
-import { wayUp } from './fall.ts';
+import { ahead, wayUp } from './fall.ts';
 import { lines } from './lines.ts';
 
 // Zero, and no horn. One of them has understood what sends the others home, has gone up to it and cut it. Below everybody stands where he
@@ -30,8 +30,7 @@ export function among(c: C) {
     if (since(c, id + '/goes') > 26 && mark(c, id + '/stops')) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
   });
   const g = (i: number) => a.groups.indexOf('torch' + i), nearest = (p: ArrayLike<number>, reach: number, all = false) => FILES.map((_, i) => ({ i, d: Math.min(99, ...Array.from({ length: v.count }, (_x, j) => (a.group[j] === g(i) && a.hp[j] > 0 ? Math.hypot(v.x[j] - p[0], v.z[j] - p[2]) : 99))) })).filter((x) => x.d < reach && k['torch/up/' + x.i] === undefined).sort((x, y) => x.d - y.d).slice(0, all ? 9 : 1);
-  const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; for (const q of s.acts.squads) if (a.group[q.first] === g(i)) { q.calm = false; a.calm.fill(0, q.first, q.first + q.count); } c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
-  for (let i = 0; i < FILES.length; i++) if (k['torch/up/' + i] === undefined) for (const q of s.acts.squads) if (a.group[q.first] === g(i)) { q.awake = false; q.calm = true; a.calm.fill(1, q.first, q.first + q.count); }
+  const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
   if (since(c, 'wait') < 2) return;
   for (const p of up(c)) {
     if (inHall(p.position)[1] > 3) continue;
@@ -61,8 +60,7 @@ export function wait(c: C) {
     for (const name of names) {
       c.act({ group: name, pose: 'guard' });
       c.counters['wait/' + name] = 1;
-      const n = a.groups.indexOf(name);
-      for (const q of s.acts.squads) if (a.group[q.first] === n) { q.awake = false; q.calm = true; a.calm.fill(1, q.first, q.first + q.count); }
+      rest(c, name);
     }
   }
   if (c.counters['wait/over'] !== undefined) return;
@@ -101,14 +99,16 @@ export function climb(c: C) {
   if (mark(c, 'ladder/open')) { c.act({ course: 'ladder', open: true }); cue(c, 'ladder/open'); }
   on(c, 'hatch', open);
   on(c, 'rope', c.id === 'star');
-  if (pressed(c, 'hatch')) for (const p of up(c)) if (!p.stunt && flat(p.position, FOOT) < 2.4 && Math.abs(p.position[1] - FOOT[1]) < 2) c.act({ sweep: 'rungs', near: [...p.position], radius: 0.4 });
+  if (pressed(c, 'hatch')) for (const p of up(c)) if (!p.stunt && flat(p.position, FOOT) < 2.4 && Math.abs(p.position[1] - FOOT[1]) < 2) c.act({ sweep: 'rungs', near: ahead(p, 0.4), radius: 0.9 });
   if (pressed(c, 'rope')) for (const p of up(c)) if (!p.stunt && flat(p.position, EDGE) < 3.2 && above(p.position)) { c.act({ sweep: 'banner', near: [...p.position], radius: 0.4 }); cue(c, 'rope/down'); break; }
   if (someone(c).length && mark(c, 'roof/up')) cue(c, 'roof/up');
   void s;
 }
 /** To the ladder, through the hatch, over the ridge. */
 export function wayHorn(c: C): Vec3 {
-  if (someone(c).length) return HORNS;
+  if (someone(c).some((p) => !p.stunt)) return HORNS;
+  // Still on the rungs: up, and nowhere else.
+  if (up(c).some((p) => p.stunt?.kind === 'climb')) return HATCH;
   const all = up(c).map((p) => ({ p, h: inHall(p.position) })).sort((a, b) => b.h[1] - a.h[1])[0];
   if (all && all.h[1] > WALK - 0.6 && all.h[0] < -20) return FOOT;
   const to = wayUp(c);

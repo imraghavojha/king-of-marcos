@@ -2,15 +2,11 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from './host.ts';
 import { calm, cue, move, on, pressed, squad, violence, type C } from './small.ts';
 import { areas } from './places.ts';
-import { solid } from './solid.ts';
-import { HALL } from './places.ts';
 import { BARS } from './life.ts';
 import { lines } from './lines.ts';
 
 // Eight people, four pens, one ring of keys, and it hangs on the belt of a man who is learning to tie his shoes. While he kneels at the
 // bars somebody can take it off him, and then he has no idea until he needs it. Or he is woken, and then it has to be taken from him.
-/** The three doors of the front, chained from the inside for as long as nobody is inside. */
-export const front = solid(30017, 'front', 'metal', ([[630.943, 71.289], [631.221, 78.884], [631.5, 86.479]] as const).map(([x, z]) => ({ at: [x - 0.25, -36.11, z] as Vec3, half: [0.06, 1.25, 1.7] as Vec3, yaw: HALL })));
 export const have = (c: C) => c.counters['keys/have'] !== undefined;
 /** After so long on his feet he throws them down and runs: a chase after one man round a hall full of others is no goal. */
 const KEEPS = 40;

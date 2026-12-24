@@ -28,11 +28,12 @@ const send = (c: C, from: string, units: UnitId[], more: UnitId[], group: string
 /** Everybody of theirs stops, looks up, and waits for the rest of the order. */
 export function halt(c: C, seconds: number) { c.counters['halt/until'] = c.tick + Math.round(seconds * 30); }
 export const halted = (c: C) => (c.counters['halt/until'] ?? 0) > c.tick;
-/** Held still: no step and no blow. Whoever is hit does not wait. */
+/** No step and no blow: they brace, and look round for the others, as after a bang (src/sim/nerve.ts). */
 export function halts(c: C) {
-  const a = host(c).s.army;
+  const { s } = host(c), a = s.army;
   if (!halted(c)) return;
-  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.boss[i]) { a.hold[i] = Math.max(a.hold[i], 6); a.wind[i] = 0; }
+  const until = Math.min(c.counters['halt/until'], c.tick + 22);
+  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.boss[i]) { a.deaf[i] = Math.max(a.deaf[i], until); a.wind[i] = 0; }
 }
 
 /** Each pen has its own idea to beat, not just more men. The plans are those of src/sim/groups. */

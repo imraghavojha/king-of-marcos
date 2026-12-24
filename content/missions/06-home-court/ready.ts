@@ -4,7 +4,7 @@ import { cue, flat, on, pressed, up, type C } from './small.ts';
 import { court, inHall, row, seat } from './places.ts';
 import { lines } from './lines.ts';
 
-// Before they are at the doors: four things that somebody who works here knows, and time for three. Each of them comes back once, on
+// Before they are at the doors: four things that somebody who works here knows, and then nothing more to do but listen to the ram. Each of them comes back once, on
 // the bridge or in the dark, so whoever holds the hall later holds it with what he did here.
 export interface Thing { id: string; at: Vec3; work: number }
 const high = (p: Vec3, y: number): Vec3 => [p[0], p[1] + y, p[2]];
@@ -16,13 +16,14 @@ export const things: Thing[] = [
   /** Floor wax, in front of the west stand. Nobody told them it was wet. */
   { id: 'wax', at: high(court(-9.4, 0, -11.6), 0.8), work: 6 },
   /** Sixty basketballs in a cage, pushed to the edge of the upper rows. */
-  { id: 'cage', at: high(seat(-20.8, -3.6), 0.8), work: 6 },
+  { id: 'cage', at: high(seat(-20.8, -5), 0.8), work: 6 },
 ];
-export const BALLS: Vec3 = high(seat(-20.8, -3.6), 0.9);
+export const BALLS: Vec3 = high(seat(-20.8, -5), 0.9);
 export const done = (c: C, id: string) => c.used(id);
 export const count = (c: C) => things.filter((t) => done(c, t.id)).length;
-/** With more hands there is time for all of it. */
-export const enough = (c: C) => count(c) >= (c.players.length > 2 ? 4 : 3);
+/** Everything is where it should be, and they are not in yet. Seconds after the first of it, and at the latest. */
+const QUIET = 66, LATEST = 104;
+export const enough = (c: C) => { const t = since(c, 'ready/at'); return (count(c) === things.length && t > QUIET && since(c, 'ready/all') > 9) || t > LATEST; };
 export const next = (c: C): Vec3 | null => {
   const all = up(c);
   if (!all.length) return null;
@@ -30,6 +31,7 @@ export const next = (c: C): Vec3 | null => {
 };
 export function ready(c: C) {
   mark(c, 'ready/at');
+  if (count(c) === things.length && mark(c, 'ready/all')) c.act(lines.now);
   for (const t of things) {
     on(c, t.id, !done(c, t.id) && c.big === '' && (c.id === 'ready' || c.id === 'board'));
     if (done(c, t.id) && mark(c, 'ready/' + t.id)) { cue(c, 'ready/' + t.id); if (c.id === 'ready' && t.id !== 'rack') c.act(lines[t.id as 'chain' | 'wax' | 'cage']); }
