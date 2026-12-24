@@ -44,6 +44,7 @@ test('a horse, a friend or somebody who waits before the lens: it comes in front
   const back = (others: NonNullable<ChaseCamera['others']>) => after(1.5, [], {}, (c) => { c.others = others; }).lens.p[2], rider = back({ vehicles: [horse], players: [] }), friend = back({ vehicles: [], players: [man({ id: 1, position: [0.2, 0, 1.8] })] }), waits = back({ vehicles: [], players: [], people: [{ position: [0.2, 0, 1.8] }] }), alone = back({ vehicles: [], players: [man()] });
   assert.ok(rider < 1.8, `horse: ${rider}`); assert.ok(friend < 1.5, `friend: ${friend}`); assert.ok(waits < 1.5, `somebody: ${waits}`); assert.ok(alone > 2.9, `he himself: ${alone}`);
 });
-test('a scene may turn the view, but tilt it no more than five degrees', () => {
-  const { camera } = after(4, [], {}, (c) => { c.guide = { at: [0, 14, -10], pull: 1, wider: 0, back: 0 }; }); assert.ok(camera.pitch + 0.08 > 0.05 && camera.pitch + 0.08 <= 0.0875, `${camera.pitch + 0.08}`);
+test('a big moment high up lifts the view until one sees it, slowly, and never straight up', () => {
+  const { camera } = after(4, [], {}, (c) => { c.guide = { at: [0, 14, -10], pull: 1, wider: 0, back: 0 }; }); assert.ok(camera.pitch > 0.5 && camera.pitch <= 0.6, `${camera.pitch}`);
+  const soon = after(0.5, [], {}, (c) => { c.guide = { at: [0, 14, -10], pull: 1, wider: 0, back: 0 }; }).camera; assert.ok(soon.pitch < 0.3, `${soon.pitch} after half a second`);
 });

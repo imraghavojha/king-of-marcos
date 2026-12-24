@@ -45,8 +45,6 @@ export class ChaseCamera {
   private hidden = 0;
   private over = 0;
   private before = 9;
-  /** Radians a scene has tilted the view since a hand last moved it. */
-  private tilted = 0;
   /** 0 with room behind him, 1 with a wall at his back. The lens then comes in over the shoulder, higher and wider, and nearer to his head: further out he would be beside the picture. */
   private tight = 0;
   /** Metres the lens hangs behind him, x and z. */
@@ -107,14 +105,12 @@ export class ChaseCamera {
     const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most * (1 + lost)) * lean * dt;
     // Straight above or below there is no side to turn to.
     if (flat > 0.8) this.yaw += step(side, 0.08, 1.7);
-    // Up and down no more than five degrees that no hand has asked for: more shows ceilings and turns the stomach.
-    const tilt = Math.max(-0.087, Math.min(0.087, this.tilted + step(up, 0.05, 0.9))) - this.tilted;
-    this.tilted += tilt;
-    this.pitch += tilt;
+    // Up as far as it stands. Only the big moments pull, they are often 20 to 35 degrees up, and nobody may miss one: that weighs more than a ceiling in the picture.
+    this.pitch += step(up, 0.05, 0.9);
   }
 
   turn(yaw: number, pitch: number) {
-    if (Math.abs(yaw) + Math.abs(pitch) > 0.0004) this.idle = this.tilted = 0;
+    if (Math.abs(yaw) + Math.abs(pitch) > 0.0004) this.idle = 0;
     this.yaw += yaw;
     this.pitch = Math.max(-1.35, Math.min(1.3, this.pitch + pitch));
   }
