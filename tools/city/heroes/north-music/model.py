@@ -11,6 +11,7 @@ import hall  # noqa: E402,F401
 import front  # noqa: E402,F401
 import west  # noqa: E402,F401
 import east  # noqa: E402,F401
+import wings  # noqa: E402,F401
 from base import h  # noqa: E402
 
 h.finish()

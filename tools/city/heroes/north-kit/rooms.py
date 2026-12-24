@@ -27,14 +27,14 @@ def legs(q, w, d, top, size=0.04, material=STEEL, inset=0.05):
         for v in (-1, 1): q.box((u * (w / 2 - inset) - size / 2, v * (d / 2 - inset) - size / 2, 0), (u * (w / 2 - inset) + size / 2, v * (d / 2 - inset) + size / 2, top), material, "z- z+")
 
 
-def papers(q, x, y, z, n=3, seed=1, w=0.21, d=0.29):
+def papers(q, x, y, z, n=2, seed=1, w=0.21, d=0.29):
     r = Dice(seed)
     for i in range(n):
         a = r(-0.35, 0.35); s = sub(q, x + r(-0.04, 0.04) * i, y + r(-0.03, 0.03) * i, z + 0.002 + i * 0.004, a); s.box((-w / 2, -d / 2, 0), (w / 2, d / 2, 0.003), r.pick((PAPER, PAPER, "paint#d9cba6@0.1", "paint#b9c6c9@0.1")), "z-")
-        for k in range(4): s.quad((-w * 0.4, d * (0.36 - 0.13 * k), 0.0035), (w * (0.1 + 0.25 * r()), d * (0.36 - 0.13 * k), 0.0035), (w * 0.2, d * (0.38 - 0.13 * k), 0.0035), (-w * 0.4, d * (0.38 - 0.13 * k), 0.0035), "paint#6b6862@0.1", (0, 0, 1))
+        for k in range(2): s.quad((-w * 0.4, d * (0.36 - 0.13 * k), 0.0035), (w * (0.1 + 0.25 * r()), d * (0.36 - 0.13 * k), 0.0035), (w * 0.2, d * (0.38 - 0.13 * k), 0.0035), (-w * 0.4, d * (0.38 - 0.13 * k), 0.0035), "paint#6b6862@0.1", (0, 0, 1))
 
 
-def mug(q, x, y, z, tone=CREAMY): q.lathe([(0.032, 0), (0.038, 0.09), (0.033, 0.09), (0.0, 0.02)], tone, (x, y, z), 9); q.ring((x + 0.045, y, z + 0.045), 0.024, 0.005, tone, (0, 1, 0), 8, 3)
+def mug(q, x, y, z, tone=CREAMY): q.lathe([(0.032, 0), (0.038, 0.09), (0.033, 0.09), (0.0, 0.02)], tone, (x, y, z), 9); q.ring((x + 0.045, y, z + 0.045), 0.024, 0.005, tone, (0, 1, 0), 5, 3)
 
 
 def books(q, x0, x1, y, z, deep=0.18, tall=0.26, seed=1, lean=True):
@@ -53,7 +53,7 @@ def desk(q, w=1.5, d=0.72, high=0.74, top="planks#94704a@0.12", body=GREY, seed=
         a, b = sorted((s * (w / 2 - 0.06), s * (w / 2 - 0.46))); q.box((a, -d / 2 + 0.04, 0.08), (b, d / 2 - 0.08, high - 0.035), body, "z+")
         for k in range(3): z0 = 0.1 + k * 0.2; q.box((a + 0.015, -d / 2 + 0.028, z0), (b - 0.015, -d / 2 + 0.04, z0 + 0.185), body, "y+"); q.box((a + 0.13, -d / 2 + 0.01, z0 + 0.13), (b - 0.13, -d / 2 + 0.028, z0 + 0.145), STEEL)
     if screen: computer(sub(q, r(-0.2, 0.0) * w * 0.5, 0.05, high, r(-0.15, 0.15)), seed)
-    papers(q, r(-0.42, -0.3) * w, -0.1, high, 3, seed + 3); papers(q, r(0.25, 0.36) * w, 0.05, high, 4, seed + 5); mug(q, w * 0.22, -0.18, high, r.pick((CREAMY, "paint#7a2b2a@0.1", "paint#3f5f6e@0.1")))
+    papers(q, r(-0.42, -0.3) * w, -0.1, high, 2, seed + 3); papers(q, r(0.25, 0.36) * w, 0.05, high, 2, seed + 5); mug(q, w * 0.22, -0.18, high, r.pick((CREAMY, "paint#7a2b2a@0.1", "paint#3f5f6e@0.1")))
     for i in range(3): q.box((w * 0.33 - 0.1, d / 2 - 0.2, high + i * 0.05), (w * 0.33 + 0.14, d / 2 - 0.05, high + 0.045 + i * 0.05), r.pick(BOX[2:] + ("canvas#4a2b28@0.3",)), "z-") if seed % 2 else None
     if lamp: x = -w * 0.4; q.lathe([(0.08, 0), (0.08, 0.015), (0.015, 0.03)], DARK, (x, 0.2, high), 10); q.tube((x, 0.2, high + 0.02), (x + 0.02, 0.24, high + 0.3), 0.008, DARK, 5); q.tube((x + 0.02, 0.24, high + 0.3), (x + 0.2, 0.12, high + 0.45), 0.008, DARK, 5); q.lathe([(0.09, -0.06), (0.03, 0.02), (0.0, 0.03)], "paint#4d5f52@0.1", (x + 0.2, 0.12, high + 0.43), 10); q.lathe([(0.0, -0.055), (0.085, -0.058)], "paint#fff0d0@0!0.9", (x + 0.2, 0.12, high + 0.43), 10)
 
@@ -68,7 +68,7 @@ def computer(q, seed=1):
 
 def swivel(q, cloth="canvas#37404a@0.2"):
     """An office chair on castors; the sitter looks to -y."""
-    for i in range(5): a = 2 * math.pi * i / 5; q.beam((0, 0, 0.1), (0.27 * math.cos(a), 0.27 * math.sin(a), 0.06), 0.04, 0.03, DARK); q.tube((0.27 * math.cos(a), 0.27 * math.sin(a) - 0.02, 0.028), (0.27 * math.cos(a), 0.27 * math.sin(a) + 0.02, 0.028), 0.028, RUBBER, 7)
+    for i in range(5): a = 2 * math.pi * i / 5; q.beam((0, 0, 0.1), (0.27 * math.cos(a), 0.27 * math.sin(a), 0.06), 0.04, 0.03, DARK); q.tube((0.27 * math.cos(a), 0.27 * math.sin(a) - 0.02, 0.028), (0.27 * math.cos(a), 0.27 * math.sin(a) + 0.02, 0.028), 0.028, RUBBER, 4)
     q.tube((0, 0, 0.1), (0, 0, 0.44), 0.025, STEEL, 7); q.box((-0.24, -0.23, 0.44), (0.24, 0.23, 0.52), cloth); q.box((-0.03, 0.22, 0.46), (0.03, 0.27, 0.75), DARK); q.box((-0.22, 0.2, 0.62), (0.22, 0.26, 1.02), cloth)
     for s in (-1, 1): q.box((s * 0.27 - 0.025, -0.12, 0.68), (s * 0.27 + 0.025, 0.14, 0.71), DARK); q.box((s * 0.27 - 0.015, 0.0, 0.48), (s * 0.27 + 0.015, 0.03, 0.68), DARK)
 
@@ -134,7 +134,7 @@ def mirror(q, w=1.2, h=1.6, z=0.5, bulbs=False):
     q.box((-w / 2 - 0.03, -0.03, z - 0.03), (w / 2 + 0.03, 0, z + h + 0.03), OAK, "y+"); q.quad((-w / 2, -0.031, z), (w / 2, -0.031, z), (w / 2, -0.031, z + h), (-w / 2, -0.031, z + h), "steel#c3cccc@0", (0, -1, 0))
     if bulbs:
         for i in range(5):
-            for s in (-1, 1): q.lathe([(0.0, -0.035), (0.03, -0.02), (0.035, 0.0), (0.03, 0.02), (0.0, 0.035)], "paint#fff0d0@0!0.9", (s * (w / 2 + 0.0), -0.06, z + 0.1 + i * (h - 0.2) / 4), 7)
+            for s in (-1, 1): q.lathe([(0.0, -0.035), (0.035, 0.0), (0.0, 0.035)], "paint#fff0d0@0!0.9", (s * (w / 2 + 0.0), -0.06, z + 0.1 + i * (h - 0.2) / 4), 7)
 
 
 def basin(q, n=2, w=0.9):
@@ -179,7 +179,7 @@ def coats(q, w=1.6, n=6, seed=1):
         if r() < 0.7: t = r(0.75, 1.05); c = r.pick(CLOTHS); q.m.grid([[q.at((u + s * (0.05 + 0.15 * min(1, v * 3)), -0.05 - 0.07 * math.cos(s * 1.4) * min(1, v * 3) - 0.015 * math.sin(s * 9 + i), 1.66 - v * t)) for s in (-1, -0.6, -0.2, 0.2, 0.6, 1)] for v in (0, 0.12, 0.35, 0.7, 1.0)], c, q.way((0, -1, 0)))
 
 
-def stool(q, high=0.62, seat=WOOD): q.lathe([(0.0, high - 0.04), (0.17, high - 0.04), (0.17, high), (0.0, high)], seat, sides=12); [q.tube((0.17 * math.cos(a), 0.17 * math.sin(a), 0), (0.11 * math.cos(a), 0.11 * math.sin(a), high - 0.04), 0.012, STEEL, 5, caps=False) for a in (0.6, 2.7, 4.8)]; q.ring((0, 0, high * 0.35), 0.15, 0.008, STEEL, sides=10, tube=3)
+def stool(q, high=0.62, seat=WOOD): q.lathe([(0.0, high - 0.04), (0.17, high - 0.04), (0.17, high), (0.0, high)], seat, sides=9); [q.tube((0.17 * math.cos(a), 0.17 * math.sin(a), 0), (0.11 * math.cos(a), 0.11 * math.sin(a), high - 0.04), 0.012, STEEL, 3, caps=False) for a in (0.6, 2.7, 4.8)]; q.ring((0, 0, high * 0.35), 0.15, 0.008, STEEL, sides=7, tube=3)
 
 
 def foam(q, w, h, z=0.6, tone="paint#3c3d42@0.2", pitch=0.3):
@@ -195,7 +195,7 @@ def foam(q, w, h, z=0.6, tone="paint#3c3d42@0.2", pitch=0.3):
 def board(q, w=2.4, h=1.2, z=0.95, green=False, writing=(), seed=1):
     """A chalkboard or a whiteboard at y = 0, with lines of text or five-line staves drawn by `writing`."""
     q.box((-w / 2 - 0.04, -0.02, z - 0.04), (w / 2 + 0.04, 0, z + h + 0.04), OAK if green else STEEL, "y+"); q.quad((-w / 2, -0.021, z), (w / 2, -0.021, z), (w / 2, -0.021, z + h), (-w / 2, -0.021, z + h), "paint#34473d@0.35" if green else "paint#eef0ed@0.05", (0, -1, 0)); q.box((-w / 2, -0.08, z - 0.06), (w / 2, -0.02, z - 0.035), OAK if green else STEEL); ink = "paint#d9dccf@0.1" if green else "paint#2f4a6e@0.05"
-    for i, t in enumerate(writing): q.text(t, (0, -0.0215, z + h - 0.2 - i * 0.19), 0.1, ink, fit=w * 0.9, font="serif")
+    for i, t in enumerate(writing): q.text(t, (0, -0.0215, z + h - 0.2 - i * 0.19), 0.1, ink, fit=w * 0.9)
     r = Dice(seed)
     for i in range(4): u = r(-w * 0.4, w * 0.4); q.beam((u, -0.055, z - 0.028), (u + 0.09, -0.055, z - 0.028), 0.012, 0.012, r.pick((PAPER, "paint#a8543f@0.1", "paint#3f5f6e@0.1")))
 

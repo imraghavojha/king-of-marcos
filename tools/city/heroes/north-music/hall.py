@@ -49,7 +49,7 @@ def desk(p):
     p.face([(-0.75, -0.3, 0.78), (0.75, -0.3, 0.78), (0.75, 0.3, 0.92), (-0.75, 0.3, 0.92)], "paint#2f3135@0.15", (0, -0.2, 1)); p.box((-0.75, 0.28, 0.74), (0.75, 0.32, 0.92), DARK); p.face([(-0.75, -0.3, 0.74), (0.75, -0.3, 0.74), (0.75, -0.3, 0.78), (-0.75, -0.3, 0.78)], DARK, (0, -1, 0))
     for i in range(22):
         u = -0.7 + i * 0.066; v = -0.22 + ((i * 7) % 5) * 0.03; zz = 0.78 + (v + 0.3) * 0.233; p.box((u - 0.012, v - 0.018, zz), (u + 0.012, v + 0.018, zz + 0.02), "paint#d8d4c8@0.1" if i % 8 else "paint#a8322a@0.1", "z-")
-        for j in range(4): p.box((u - 0.01, 0.02 + j * 0.06, 0.857 + j * 0.014), (u + 0.01, 0.04 + j * 0.06, 0.875 + j * 0.014), ("paint#c9a24a@0.1", "paint#5f86a0@0.1", "paint#8fa06a@0.1", "paint#d8d4c8@0.1")[j], "z-")
+        for j in range(2): p.box((u - 0.01, 0.02 + j * 0.09, 0.857 + j * 0.014), (u + 0.01, 0.04 + j * 0.06, 0.875 + j * 0.014), ("paint#c9a24a@0.1", "paint#5f86a0@0.1", "paint#8fa06a@0.1", "paint#d8d4c8@0.1")[j], "z-")
     p.box((0.85, -0.05, 0.74), (1.2, 0.0, 1.1), DARK); p.quad((0.87, -0.055, 0.77), (1.18, -0.055, 0.77), (1.18, -0.055, 1.08), (0.87, -0.055, 1.08), "paint#4d6f7c@0!0.25", (0, -1, 0)); p.tube((-1.05, 0.2, 0.74), (-1.05, 0.1, 1.12), 0.012, DARK, 5); p.tube((-1.05, 0.1, 1.12), (-0.88, 0.0, 1.06), 0.03, BRASS, 7, 0.05)
 solid("balcony.desk", -3.0, 5.62, z, 2.6, 0.8, 0.95, 2, desk); b.chair(-3.2, 5.2, z, math.pi, seat=DARK); lamp_light(-3.6, 5.7, z + 1.3, "hall", 60, 3)
 
@@ -84,9 +84,9 @@ for j, (y, z, pitch) in enumerate(((6.4, 10.9, 0.10), (10.6, 10.5, 0.14), (14.8,
         for d, n in ((0.0, -1), (0.05, 1)): m.grid([[at(-3.2 + 6.4 * a / 6, -1.6 + 3.2 * c, d) for a in range(7)] for c in (0, 1)], BIRCH if n < 0 else "planks#8a6a44@0.3", (0, 0, n))
         for v in (-1.6, 1.6): [m.quad(at(-3.2 + 6.4 * a / 6, v), at(-3.2 + 6.4 * (a + 1) / 6, v), at(-3.2 + 6.4 * (a + 1) / 6, v, 0.05), at(-3.2 + 6.4 * a / 6, v, 0.05), OAKW, (0, v, 0)) for a in range(6)]
         for u in (-2.6, 2.6): m.tube(at(u, 0, 0.05), (x + u, y, ROOF - 0.3), 0.012, STEEL, 4, caps=False)
-def spot(m, x, y, z, aim): e = add((x, y, z), mul(aim, 0.34)); m.tube((x, y, z), e, 0.07, DARK, 8, 0.1); m.face([add(e, (0.085 * math.cos(math.pi * k / 4), 0, 0.085 * math.sin(math.pi * k / 4))) for k in range(8)], "paint#ffe9c4@0!1.2", aim); m.tube((x, y, z + 0.05), (x, y, z + 0.2), 0.012, DARK, 4)
+def spot(m, x, y, z, aim): e = add((x, y, z), mul(aim, 0.34)); m.tube((x, y, z), e, 0.07, DARK, 6, 0.1); m.face([add(e, (0.085 * math.cos(math.pi * k / 3), 0, 0.085 * math.sin(math.pi * k / 3))) for k in range(6)], "paint#ffe9c4@0!1.2", aim); m.tube((x, y, z + 0.05), (x, y, z + 0.2), 0.012, DARK, 4)
 for y, aimy in ((12.7, 0.75), (17.0, 0.6), (21.2, 0.15)):
-    for i in range(6): x0 = -10.8 + i * 3.6; m = b.above(x0 + 1.8, y, 9); [m.tube((x0, y + d, 9.2 + e), (x0 + 3.6, y + d, 9.2 + e), 0.025, DARK, 6, caps=False) for d, e in ((-0.2, 0), (0.2, 0), (0, 0.32))]; [m.beam((x0 + k * 0.9, y - 0.2 if k % 2 else y + 0.2, 9.2), (x0 + (k + 1) * 0.9, y, 9.52), 0.02, 0.02, DARK, caps=False) for k in range(4)]; m.tube((x0 + 1.8, y, 9.5), (x0 + 1.8, y, ROOF - 0.3), 0.015, STEEL, 4, caps=False); [spot(m, x0 + k, y, 8.98, (0.12 * (-1) ** i, aimy * 0.8, -0.8)) for k in (0.7, 2.6)]
+    for i in range(6): x0 = -10.8 + i * 3.6; m = b.above(x0 + 1.8, y, 9); [m.tube((x0, y + d, 9.2 + e), (x0 + 3.6, y + d, 9.2 + e), 0.025, DARK, 4, caps=False) for d, e in ((-0.2, 0), (0.2, 0), (0, 0.32))]; [m.beam((x0 + k * 0.9, y - 0.2 if k % 2 else y + 0.2, 9.2), (x0 + (k + 1) * 0.9, y, 9.52), 0.02, 0.02, DARK, caps=False) for k in range(4)]; m.tube((x0 + 1.8, y, 9.5), (x0 + 1.8, y, ROOF - 0.3), 0.015, STEEL, 4, caps=False); [spot(m, x0 + k, y, 8.98, (0.12 * (-1) ** i, aimy * 0.8, -0.8)) for k in (0.7, 2.6)]
 for x, y in ((-6, 22.0), (0, 21.0), (6, 22.0), (-4, 26.5), (4, 26.5)): lamp_light(x, y, 8.4, "stage", 2600, 13, "#ffe6c0")
 for x in (-7, 0, 7):
     for y in (8.5, 12.7): lamp_light(x, y, 8.6, "hall", 1300, 12)

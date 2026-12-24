@@ -23,7 +23,7 @@ def page(p, x, y, z, w=0.21, h=0.29, up=(0, 0.25, 0.97), right=(1, 0, 0), staves
 
 def music_stand(p, high=1.05, sheets=1, tone=DARK):
     for i in range(3): a = 2 * math.pi * i / 3 + 0.4; p.beam((0, 0, 0.12), (0.24 * math.cos(a), 0.24 * math.sin(a), 0.01), 0.02, 0.012, tone, caps=False)
-    p.tube((0, 0, 0.1), (0, 0, high), 0.011, tone, 5, caps=False); up = (0, 0.42, 0.907); q = lambda u, v, o=0.0: (u, 0.05 + up[1] * v - 0.907 * o, high - 0.02 + up[2] * v + 0.42 * o)
+    p.tube((0, 0, 0.1), (0, 0, high), 0.011, tone, 4, caps=False); up = (0, 0.42, 0.907); q = lambda u, v, o=0.0: (u, 0.05 + up[1] * v - 0.907 * o, high - 0.02 + up[2] * v + 0.42 * o)
     p.sheet([q(-0.25, 0), q(0.25, 0), q(0.25, 0.33), q(-0.25, 0.33)], tone, (0, -0.907, 0.42)); p.face([q(-0.25, 0, 0), q(0.25, 0, 0), q(0.25, 0, 0.05), q(-0.25, 0, 0.05)], tone, (0, 0.2, 1))
     for i in range(sheets): page(p, *q(-0.11 * (sheets - 1) + 0.22 * i, 0.01, 0.004 + 0.002 * i), up=up)
 
@@ -32,7 +32,7 @@ def seat_row(m, w, d, h, n, cloth=RED, seed=1, back=OAK):
     """Folding hall seats side by side, tipped up, looking to +y. Middle of the mesh is the middle of the panel."""
     b = -h / 2; pitch = w / n; dice = Dice(seed)
     for i in range(n + 1):
-        u = -w / 2 + pitch * i; m.box((u - 0.022, -d / 2 + 0.05, b), (u + 0.022, d / 2 - 0.02, b + 0.55), "paint#2c2826@0.2", "z-"); m.box((u - 0.03, -d / 2 + 0.05, b + 0.55), (u + 0.03, d / 2 - 0.02, b + 0.59), back, "z-")
+        u = -w / 2 + pitch * i; m.box((u - 0.022, -d / 2 + 0.05, b), (u + 0.022, d / 2 - 0.02, b + 0.55), "paint#2c2826@0.2", "z- z+"); m.face([(u - 0.03, -d / 2 + 0.05, b + 0.56), (u + 0.03, -d / 2 + 0.05, b + 0.56), (u + 0.03, d / 2 - 0.02, b + 0.56), (u - 0.03, d / 2 - 0.02, b + 0.56)], back, (0, 0, 1))
     for i in range(n):
         u0, u1 = -w / 2 + pitch * i + 0.028, -w / 2 + pitch * (i + 1) - 0.028; y0, y1 = -d / 2 + 0.05, -d / 2 - 0.05
         for (a, za), (c, zc), o, mat in (((y0 + 0.05, b + 0.36), (y1 + 0.05, b + h), 1, cloth), ((y0, b + 0.3), (y1, b + h), -1, back)): m.face([(u0, a, za), (u1, a, za), (u1, c, zc), (u0, c, zc)], mat, (0, o, 0.1 * o))
@@ -55,13 +55,13 @@ def grand(p, lid=0.62):
         if i: q0, q1 = (a[0] * 0.95, a[1] * 0.97), (b[0] * 0.95, b[1] * 0.97); p.quad((*q0, 0.86), (*q1, 0.86), (*q1, hi), (*q0, hi), EBONY, mul(n, -1)); p.quad((*a, hi), (*b, hi), (*q1, hi), (*q0, hi), EBONY, (0, 0, 1))
     inner = [q for q in rim if q[1] > -1.0]; plate = [(-0.72, -0.98), (0.72, -0.98), *[(x * 0.95, y * 0.97) for x, y in rim[2:]]]
     for x, y in ((0.0, 0.0),): p.face([(*q, 0.88) for q in plate], "paint#a87d34@0.1", (0, 0, 1)); p.face([(*q, lo) for q in rim], EBONY, (0, 0, -1))
-    for i in range(22):  # strings, the bass crossing over
-        t = i / 21; x0 = -0.62 + 1.28 * t; x1 = -0.55 + 0.62 * t; y1 = (1.86 if t < 0.3 else 1.86 - (t - 0.3) * 1.9) - c; p.quad((x0 - 0.004, -0.75, 0.905), (x0 + 0.004, -0.75, 0.905), (x1 + 0.004, y1, 0.905), (x1 - 0.004, y1, 0.905), COPPER if t < 0.3 else SILVER, (0, 0, 1))
+    for i in range(14):  # strings, the bass crossing over
+        t = i / 13; x0 = -0.62 + 1.28 * t; x1 = -0.55 + 0.62 * t; y1 = (1.86 if t < 0.3 else 1.86 - (t - 0.3) * 1.9) - c; p.quad((x0 - 0.004, -0.75, 0.905), (x0 + 0.004, -0.75, 0.905), (x1 + 0.004, y1, 0.905), (x1 - 0.004, y1, 0.905), COPPER if t < 0.3 else SILVER, (0, 0, 1))
     for x, y, a in ((-0.35, 0.2, 0.05), (0.05, 0.05, 0.25), (0.35, -0.2, 0.45)): p.beam((x, -0.85, 0.915), (x - a * 0.7, y + 0.6, 0.915), 0.04, 0.04, "paint#8f6a2c@0.1")
     p.box((-0.72, -1.0, 0.86), (0.72, -0.9, 0.965), EBONY)  # fall board with the keys in front of it
     p.box((-0.76, -1.4, 0.60), (0.76, -1.0, 0.70), EBONY); p.box((-0.62, -1.39, 0.70), (0.62, -1.24, 0.722), IVORY, "z-"); p.box((-0.62, -1.24, 0.70), (0.62, -1.0, 0.722), IVORY, "z-")
     for s in (-1, 1): p.box((s * 0.62, -1.4, 0.70), (s * 0.76, -1.0, 0.86), EBONY, "z-")
-    for i in range(52): u = -0.62 + 1.24 * i / 52; p.quad((u - 0.001, -1.39, 0.7225), (u + 0.001, -1.39, 0.7225), (u + 0.001, -1.0, 0.7225), (u - 0.001, -1.0, 0.7225), "paint#8f8a7c@0", (0, 0, 1))
+    for i in range(0, 52, 2): u = -0.62 + 1.24 * i / 52; p.quad((u - 0.001, -1.39, 0.7225), (u + 0.001, -1.39, 0.7225), (u + 0.001, -1.0, 0.7225), (u - 0.001, -1.0, 0.7225), "paint#8f8a7c@0", (0, 0, 1))
     for i in range(51):
         if i % 7 not in (1, 4): u = -0.62 + 1.24 * (i + 1) / 52; p.box((u - 0.0055, -1.23, 0.722), (u + 0.0055, -1.0, 0.735), EBONY, "z- y+")
     p.box((-0.33, -0.86, 0.99), (0.33, -0.83, 1.22), EBONY); [page(p, u, -0.87, 1.0, up=(0, 0.1, 0.99)) for u in (-0.12, 0.11)]
@@ -69,7 +69,7 @@ def grand(p, lid=0.62):
     p.face([up(x, y, 0.025) for x, y in sheet], EBONY, (-sa, 0, ca)); p.face([up(x, y) for x, y in sheet], EBONY, (sa, 0, -ca))
     for a, b in zip(sheet, sheet[1:]): p.quad(up(*a), up(*b), up(*b, 0.025), up(*a, 0.025), EBONY, (b[1] - a[1], a[0] - b[0], 0))
     p.tube((0.66, -0.35, hi), up(0.42, -0.35), 0.012, EBONY, 6)
-    for x, y in ((-0.62, -1.12), (0.62, -1.12), (-0.28, 0.98)): p.lathe([(0.05, 0.1), (0.055, 0.2), (0.05, 0.4), (0.08, 0.6)], EBONY, (x, y, 0), 8); p.tube((x - 0.02, y, 0.05), (x + 0.02, y, 0.05), 0.05, BRASS, 10)
+    for x, y in ((-0.62, -1.12), (0.62, -1.12), (-0.28, 0.98)): p.lathe([(0.05, 0.1), (0.05, 0.4), (0.08, 0.6)], EBONY, (x, y, 0), 7); p.tube((x - 0.02, y, 0.05), (x + 0.02, y, 0.05), 0.05, BRASS, 7)
     for s in (-0.1, 0.1): p.box((s - 0.015, -0.93, 0.12), (s + 0.015, -0.90, 0.6), EBONY)
     p.box((-0.15, -0.95, 0.08), (0.15, -0.86, 0.16), EBONY); [p.beam((s, -0.95, 0.1), (s, -1.1, 0.07), 0.03, 0.012, BRASS) for s in (-0.07, 0, 0.07)]
 
@@ -95,7 +95,7 @@ def upright(p, wood="planks#3a2218@0.08", music=True, open_=True, high=1.22):
     for s in (-0.08, 0.02, 0.12): p.beam((s, -0.02, 0.07), (s, -0.14, 0.05), 0.035, 0.014, BRASS)
 
 
-WAIST = [(0.0, 0.0), (0.34, 0.01), (0.47, 0.08), (0.5, 0.18), (0.45, 0.30), (0.35, 0.40), (0.31, 0.50), (0.32, 0.58), (0.38, 0.66), (0.40, 0.76), (0.36, 0.87), (0.22, 0.97), (0.0, 1.0)]
+WAIST = [(0.0, 0.0), (0.36, 0.015), (0.49, 0.12), (0.47, 0.27), (0.34, 0.41), (0.31, 0.53), (0.38, 0.65), (0.40, 0.78), (0.30, 0.94), (0.0, 1.0)]
 
 
 def viol(p, size=0.76, deep=0.12, wood=MAPLE, front=SPRUCE, pin=0.3, neck=0.62, bow=True):
@@ -105,12 +105,12 @@ def viol(p, size=0.76, deep=0.12, wood=MAPLE, front=SPRUCE, pin=0.3, neck=0.62, 
         for a, b in zip(ring, ring[1:] + ring[:1]): p.face([(mid[0], y + n * deep * 0.12, mid[1]), (a[0], y, a[1]), (b[0], y, b[1])], mat, (0, n, 0))
     for a, b in zip(ring, ring[1:] + ring[:1]): p.quad((a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1]), wood, (b[1] - a[1], 0, a[0] - b[0]))
     top = pin + size; f = y0 - deep * 0.16; w = size * 0.035; p.beam((0, y0 - 0.01, top - size * 0.04), (0, y0 + 0.015, top + size * neck), w * 1.3, w, wood); p.beam((0, f - 0.012, pin + size * 0.62), (0, y0 - 0.012 - size * 0.01, top + size * neck), w * 1.25, w * 0.5, EBONY)
-    p.box((-w * 0.8, y0 - 0.005, top + size * neck), (w * 0.8, y0 + w * 1.6, top + size * (neck + 0.16)), wood); p.lathe([(0, 0), (w, w * 0.6), (w, w * 1.4), (0, w * 2)], wood, (0, y0 + w * 0.6, top + size * (neck + 0.15)), 8)
+    p.box((-w * 0.8, y0 - 0.005, top + size * neck), (w * 0.8, y0 + w * 1.6, top + size * (neck + 0.16)), wood); p.lathe([(0, 0), (w, w * 0.6), (w, w * 1.4), (0, w * 2)], wood, (0, y0 + w * 0.6, top + size * (neck + 0.15)), 6)
     for s in (-1, 1):
-        for k in (0, 1): p.tube((s * w * 0.5, y0 + 0.01, top + size * (neck + 0.04 + 0.06 * k)), (s * w * 3.2, y0 + 0.01, top + size * (neck + 0.05 + 0.06 * k)), size * 0.012, EBONY, 5)
+        for k in (0, 1): p.tube((s * w * 0.5, y0 + 0.01, top + size * (neck + 0.04 + 0.06 * k)), (s * w * 3.2, y0 + 0.01, top + size * (neck + 0.05 + 0.06 * k)), size * 0.012, EBONY, 3)
         x = s * size * 0.125; p.quad((x - size * 0.012, f + deep * 0.05, pin + size * 0.36), (x + size * 0.012, f + deep * 0.05, pin + size * 0.36), (x + size * 0.012 - s * size * 0.04, f + deep * 0.05, pin + size * 0.58), (x - size * 0.012 - s * size * 0.04, f + deep * 0.05, pin + size * 0.58), EBONY, (0, -1, 0))
     p.box((-size * 0.085, f - size * 0.045, pin + size * 0.43), (size * 0.085, f - 0.002, pin + size * 0.455), OAK); p.face([(-size * 0.02, f - 0.014, pin + size * 0.08), (size * 0.02, f - 0.014, pin + size * 0.08), (size * 0.045, f - 0.02, pin + size * 0.3), (-size * 0.045, f - 0.02, pin + size * 0.3)], EBONY, (0, -1, 0))
-    for i in range(4): u = (i - 1.5) * size * 0.022; p.beam((u, f - 0.018, pin + size * 0.28), (u * 0.6, y0 - 0.026, top + size * neck), 0.003, 0.003, SILVER, up=(0, 1, 0), caps=False)
+    for i in range(4 if size > 0.5 else 2): u = (i - (1.5 if size > 0.5 else 0.5)) * size * 0.022; p.beam((u, f - 0.018, pin + size * 0.28), (u * 0.6, y0 - 0.026, top + size * neck), 0.003, 0.003, SILVER, up=(0, 1, 0), caps=False)
     if pin > 0.05: p.tube((0, 0, 0), (0, 0, pin + 0.02), 0.008, STEEL, 5, caps=False)
     if bow: p.beam((size * 0.42, f - 0.03, pin + size * 0.2), (size * 0.36, f - 0.03, pin + size * 0.2 + 0.72), 0.012, 0.008, MAPLE, up=(0, 1, 0))
 
@@ -127,9 +127,9 @@ def harp(p, gold="planks#a77f3a@0.08"):
 
 
 def kettledrum(p, r=0.36, cover=False):
-    p.lathe([(0.05, 0.22), (r * 0.62, 0.3), (r * 0.92, 0.5), (r, 0.76)], COPPER, sides=16); p.lathe([(r, 0.76), (r + 0.025, 0.77), (r + 0.025, 0.82), (r, 0.83)], STEEL, sides=14); p.lathe([(r, 0.825), (0.0, 0.827)], "canvas#5a5348@0.3" if cover else SKIN, sides=16)
-    for i in range(6): a = math.pi * i / 3; c, s = math.cos(a), math.sin(a); p.tube((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03), s * (r + 0.03), 0.64), 0.008, STEEL, 4, caps=False); p.beam((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03) + 0.04 * s, s * (r + 0.03) - 0.04 * c, 0.86), 0.012, 0.01, STEEL)
-    for i in range(3): a = 2 * math.pi * i / 3 + 0.3; c, s = math.cos(a), math.sin(a); p.beam((c * r * 0.9, s * r * 0.9, 0.6), (c * r * 0.75, s * r * 0.75, 0.05), 0.03, 0.02, STEEL, up=(c, s, 0)); p.tube((c * r * 0.75 - 0.02 * s, s * r * 0.75 + 0.02 * c, 0.035), (c * r * 0.75 + 0.02 * s, s * r * 0.75 - 0.02 * c, 0.035), 0.035, RUBBER, 8)
+    p.lathe([(0.05, 0.22), (r * 0.62, 0.3), (r * 0.92, 0.5), (r, 0.76)], COPPER, sides=12); p.lathe([(r, 0.76), (r + 0.025, 0.77), (r + 0.025, 0.82), (r, 0.83)], STEEL, sides=12); p.lathe([(r, 0.825), (0.0, 0.827)], "canvas#5a5348@0.3" if cover else SKIN, sides=12)
+    for i in range(6): a = math.pi * i / 3; c, s = math.cos(a), math.sin(a); p.tube((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03), s * (r + 0.03), 0.64), 0.008, STEEL, 3, caps=False); p.beam((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03) + 0.04 * s, s * (r + 0.03) - 0.04 * c, 0.86), 0.012, 0.01, STEEL, caps=False)
+    for i in range(3): a = 2 * math.pi * i / 3 + 0.3; c, s = math.cos(a), math.sin(a); p.beam((c * r * 0.9, s * r * 0.9, 0.6), (c * r * 0.75, s * r * 0.75, 0.05), 0.03, 0.02, STEEL, up=(c, s, 0)); p.tube((c * r * 0.75 - 0.02 * s, s * r * 0.75 + 0.02 * c, 0.035), (c * r * 0.75 + 0.02 * s, s * r * 0.75 - 0.02 * c, 0.035), 0.035, RUBBER, 6)
 
 
 def marimba(p, long=2.3):
@@ -137,26 +137,26 @@ def marimba(p, long=2.3):
     for s in (-1, 1): p.box((s * long / 2 - 0.03, -0.1 if s > 0 else -0.42, 0.1), (s * long / 2 + 0.03, 0.3 if s > 0 else 0.42, 0.88), DARK); p.box((s * long / 2 - 0.05, -0.3, 0.04), (s * long / 2 + 0.05, 0.36, 0.1), DARK)
     p.box((-long / 2, -0.02, 0.24), (long / 2, 0.02, 0.29), DARK); n = 30
     for i in range(n):
-        x = -long / 2 + 0.07 + (long - 0.14) * i / (n - 1); t = i / (n - 1); l = 0.42 - 0.22 * t; p.box((x - 0.03, -0.02 - l * 0.92, 0.87), (x + 0.03, -0.02, 0.895), "planks#5e2c1c@0.05"); p.tube((x, -l * 0.5, 0.84), (x, -l * 0.5, 0.84 - 0.56 * (1 - t) - 0.1), 0.026, BRASS, 6)
-        if i % 7 not in (2, 6): p.box((x + 0.01, 0.03, 0.90), (x + 0.065, 0.03 + l * 0.85, 0.925), "planks#5e2c1c@0.05")
+        x = -long / 2 + 0.07 + (long - 0.14) * i / (n - 1); t = i / (n - 1); l = 0.42 - 0.22 * t; p.box((x - 0.03, -0.02 - l * 0.92, 0.87), (x + 0.03, -0.02, 0.895), "planks#5e2c1c@0.05", "z- y+"); p.tube((x, -l * 0.5, 0.84), (x, -l * 0.5, 0.84 - 0.56 * (1 - t) - 0.1), 0.026, BRASS, 5, caps=False)
+        if i % 7 not in (2, 6): p.box((x + 0.01, 0.03, 0.90), (x + 0.065, 0.03 + l * 0.85, 0.925), "planks#5e2c1c@0.05", "z-")
     for k in range(2): p.beam((-0.2 + 0.1 * k, -0.3, 0.905), (0.1 + 0.12 * k, -0.05, 0.93), 0.008, 0.008, OAK); p.lathe([(0, 0), (0.02, 0.015), (0.02, 0.03), (0, 0.045)], RED, (0.1 + 0.12 * k, -0.05, 0.91), 7)
 
 
-def drum(p, r, h, z=0.0, shell=RED, legs=0, axis="z"):
+def drum(p, r, h, z=0.0, shell=RED, legs=0, axis="z", lugs=6):
     """A drum on its end, or lying on its side with its heads to the left and right."""
     if axis == "z":
-        p.lathe([(r, z), (r, z + h)], shell, sides=16)
-        for v in (z, z + h): p.lathe([(r + 0.012, v - 0.02), (r + 0.012, v + 0.02)], SILVER, sides=16)
-        p.lathe([(r + 0.012, z + h + 0.02), (r - 0.01, z + h + 0.004), (0, z + h + 0.004)], SKIN, sides=16)
-        for i in range(8): a = math.pi * i / 4; p.tube((math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z), (math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z + h), 0.005, SILVER, 3, caps=False)
+        p.lathe([(r, z), (r, z + h)], shell, sides=12)
+        for v in (z, z + h): p.lathe([(r + 0.012, v - 0.02), (r + 0.012, v + 0.02)], SILVER, sides=12)
+        p.lathe([(r + 0.012, z + h + 0.02), (0, z + h + 0.004)], SKIN, sides=12)
+        for i in range(lugs): a = 2 * math.pi * i / lugs; p.tube((math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z), (math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z + h), 0.005, SILVER, 3, caps=False)
         for i in range(legs): a = 2 * math.pi * i / legs; p.tube((math.cos(a) * (r + 0.02), math.sin(a) * (r + 0.02), z + h * 0.5), (math.cos(a) * (r + 0.05), math.sin(a) * (r + 0.05), 0), 0.009, SILVER, 5)
     else:
-        for x, n in ((-h / 2, -1), (h / 2, 1)): p.ring((x, 0, z + r), r, 0.018, SILVER, (1, 0, 0), 18, 4); p.face([(x, r * math.cos(2 * math.pi * i / 18), z + r + r * math.sin(2 * math.pi * i / 18)) for i in range(18)], SKIN, (n, 0, 0))
+        for x, n in ((-h / 2, -1), (h / 2, 1)): p.ring((x, 0, z + r), r, 0.018, SILVER, (1, 0, 0), 18, 3); p.face([(x, r * math.cos(2 * math.pi * i / 18), z + r + r * math.sin(2 * math.pi * i / 18)) for i in range(18)], SKIN, (n, 0, 0))
         for i in range(18): a, b = 2 * math.pi * i / 18, 2 * math.pi * (i + 1) / 18; p.face([(-h / 2, r * math.cos(a), z + r + r * math.sin(a)), (-h / 2, r * math.cos(b), z + r + r * math.sin(b)), (h / 2, r * math.cos(b), z + r + r * math.sin(b)), (h / 2, r * math.cos(a), z + r + r * math.sin(a))], shell, (0, math.cos((a + b) / 2), math.sin((a + b) / 2)))
 
 
 def cymbal(p, r, z, lean=0.12, foot=True):
-    q = Prop(p.m, *p.at((0, 0, z)), 0.0, lean); q.lathe([(r, 0), (r * 0.3, 0.02), (r * 0.12, 0.05), (0, 0.055)], BRASS, sides=16); q.lathe([(0, 0.04), (r * 0.3, 0.012), (r, -0.004)], BRASS, sides=16)
+    q = Prop(p.m, *p.at((0, 0, z)), 0.0, lean); q.lathe([(r, 0), (r * 0.3, 0.02), (r * 0.12, 0.05), (0, 0.055)], BRASS, sides=14); q.lathe([(0, 0.04), (r * 0.3, 0.012), (r, -0.004)], BRASS, sides=14)
     if foot: p.tube((0, 0, 0.3), (0, 0, z + 0.07), 0.01, SILVER, 5); [p.beam((0, 0, 0.35), (0.28 * math.cos(a), 0.28 * math.sin(a), 0.01), 0.016, 0.012, SILVER) for a in (0.4, 2.5, 4.6)]
 
 
@@ -169,15 +169,15 @@ def kit_drums(p, shell="paint#6a1f28@0.05"):
 
 def horn(p, z=0.0, r=0.19, metal=BRASS):
     """A french horn hanging or lying flat against -y: a coil of tube and a wide bell."""
-    p.ring((0, 0, z), r, 0.011, metal, (0, 1, 0), 16, 5); p.ring((0.02, 0.012, z - 0.02), r * 0.72, 0.009, metal, (0, 1, 0), 14, 5); p.ring((-0.03, -0.01, z + 0.03), r * 0.4, 0.008, metal, (0, 1, 0), 10, 5); bent(p, [(r * 0.98, 0, z), (r * 1.02, 0, z - r * 0.7), (r * 0.8, -0.01, z - r * 1.25)], 0.014, metal)
-    q = Prop(p.m, *p.at((r * 0.8, -0.01, z - r * 1.2)), math.atan2(p.s, p.c), 0); [q.tube((-i * 0.035, -0.012 * i, -i * 0.045), (-(i + 1) * 0.035, -0.012 * (i + 1), -(i + 1) * 0.045), (0.016, 0.024, 0.04, 0.075)[i], metal, 12, (0.024, 0.04, 0.075, 0.155)[i], caps=False) for i in range(4)]; q.tube((-0.14, -0.048, -0.18), (-0.105, -0.036, -0.135), 0.15, "steel#8d6d2e@0.1", 12, 0.04, caps=False)
+    p.ring((0, 0, z), r, 0.011, metal, (0, 1, 0), 14, 3); p.ring((0.02, 0.012, z - 0.02), r * 0.72, 0.009, metal, (0, 1, 0), 12, 3); p.ring((-0.03, -0.01, z + 0.03), r * 0.4, 0.008, metal, (0, 1, 0), 9, 3); bent(p, [(r * 0.98, 0, z), (r * 1.02, 0, z - r * 0.7), (r * 0.8, -0.01, z - r * 1.25)], 0.014, metal, 5)
+    q = Prop(p.m, *p.at((r * 0.8, -0.01, z - r * 1.2)), math.atan2(p.s, p.c), 0); [q.tube((-i * 0.035, -0.012 * i, -i * 0.045), (-(i + 1) * 0.035, -0.012 * (i + 1), -(i + 1) * 0.045), (0.016, 0.024, 0.04, 0.075)[i], metal, 10, (0.024, 0.04, 0.075, 0.155)[i], caps=False) for i in range(4)]; q.tube((-0.14, -0.048, -0.18), (-0.105, -0.036, -0.135), 0.15, "steel#8d6d2e@0.1", 10, 0.04, caps=False)
     bent(p, [(-r * 0.9, 0, z + 0.05), (-r * 1.25, -0.03, z + r * 0.9)], 0.006, SILVER, 5)
 
 
 def tuba(p, metal=BRASS):
     """Upright on its bell rim."""
-    p.lathe([(0.21, 0.0), (0.17, 0.06), (0.1, 0.2), (0.075, 0.42), (0.06, 0.6)], metal, sides=16); p.lathe([(0.2, 0.012), (0.0, 0.2)], "steel#7a5c28@0.2", sides=12)
-    bent(p, [(0, 0, 0.6), (0.02, 0, 0.74), (0.1, 0, 0.82), (0.22, 0, 0.8), (0.28, 0, 0.7), (0.28, 0, 0.35), (0.22, 0, 0.24), (0.14, 0, 0.26), (0.13, 0, 0.62)], 0.042, metal, 8); bent(p, [(-0.08, -0.06, 0.62), (-0.08, -0.06, 0.3), (0.0, -0.07, 0.24), (0.14, -0.07, 0.3), (0.14, -0.07, 0.6), (0.0, -0.08, 0.72), (-0.16, -0.06, 0.66), (-0.2, -0.05, 0.5)], 0.016, metal, 6)
+    p.lathe([(0.21, 0.0), (0.17, 0.06), (0.1, 0.2), (0.075, 0.42), (0.06, 0.6)], metal, sides=12); p.lathe([(0.2, 0.012), (0.0, 0.2)], "steel#7a5c28@0.2", sides=12)
+    bent(p, [(0, 0, 0.6), (0.02, 0, 0.74), (0.1, 0, 0.82), (0.22, 0, 0.8), (0.28, 0, 0.7), (0.28, 0, 0.35), (0.22, 0, 0.24), (0.14, 0, 0.26), (0.13, 0, 0.62)], 0.042, metal, 6); bent(p, [(-0.08, -0.06, 0.62), (-0.08, -0.06, 0.3), (0.0, -0.07, 0.24), (0.14, -0.07, 0.3), (0.14, -0.07, 0.6), (0.0, -0.08, 0.72), (-0.16, -0.06, 0.66), (-0.2, -0.05, 0.5)], 0.016, metal, 4)
     for i in range(3): p.tube((-0.03 + i * 0.055, -0.08, 0.34), (-0.03 + i * 0.055, -0.08, 0.56), 0.02, SILVER, 8)
 
 
@@ -216,7 +216,7 @@ def microphone(p, high=1.7, reach=0.0):
 
 def organ_pipe(m, x, y, z, r, tall, metal="steel#a9a79c@0.08", foot=0.45, mouth=1):
     """One speaking pipe: a cone for a foot, a flattened mouth with its lips toward -y (or +y with mouth = -1), and the body."""
-    m.tube((x, y, z), (x, y, z + foot), r * 0.28, metal, 8, r, caps=False); m.tube((x, y, z + foot), (x, y, z + tall), r, metal, 10, caps=False); m.tube((x, y, z + tall - 0.01), (x, y, z + tall), r * 1.03, metal, 10, r * 0.85, caps=False); m.face([(x + r * 0.86 * math.cos(2 * math.pi * i / 10), y + r * 0.86 * math.sin(2 * math.pi * i / 10), z + tall - 0.004) for i in range(10)], "paint#1a1918@0.2", (0, 0, 1)); f = y - mouth * r * 1.01; w = r * 0.62
+    m.tube((x, y, z), (x, y, z + foot), r * 0.28, metal, 7, r, caps=False); m.tube((x, y, z + foot), (x, y, z + tall), r, metal, 9, caps=False); m.face([(x + r * 0.98 * math.cos(2 * math.pi * i / 7), y + r * 0.98 * math.sin(2 * math.pi * i / 7), z + tall - 0.004) for i in range(7)], "paint#1a1918@0.2", (0, 0, 1)); f = y - mouth * r * 1.01; w = r * 0.62
     m.face([(x - w, f, z + foot + 0.02), (x + w, f, z + foot + 0.02), (x + w, f, z + foot + 0.02 + r * 0.5), (x - w, f, z + foot + 0.02 + r * 0.5)], "paint#1a1918@0.2", (0, -mouth, 0)); m.face([(x - w, f, z + foot + 0.02 + r * 0.5), (x + w, f, z + foot + 0.02 + r * 0.5), (x + w * 0.05, f - mouth * 0.002, z + foot + r * 3.4), (x - w * 0.05, f - mouth * 0.002, z + foot + r * 3.4)], "steel#c4c1b4@0.05", (0, -mouth, 0.1))
     m.face([(x - w, f, z + foot), (x + w, f, z + foot), (x + w * 0.1, f + mouth * r * 0.7, z + 0.04), (x - w * 0.1, f + mouth * r * 0.7, z + 0.04)], "steel#c4c1b4@0.05", (0, -mouth, -0.2))
 
@@ -226,6 +226,6 @@ def console(p, wood="planks#6a4529@0.1"):
     p.box((-0.85, 0.2, 0), (0.85, 0.75, 1.25), wood, "z-"); [p.box((s * 0.85, -0.25, 0), (s * 0.78, 0.2, 1.1), wood, "z-") for s in (-1, 1)]; p.box((-0.9, 0.15, 1.25), (0.9, 0.8, 1.29), wood)
     for k in range(3):
         y, z = -0.12 + k * 0.13, 0.72 + k * 0.09; p.box((-0.5, y, z), (0.5, y + 0.14, z + 0.03), IVORY); [p.box((-0.49 + i * 0.0272, y + 0.06, z + 0.03), (-0.478 + i * 0.0272, y + 0.14, z + 0.042), EBONY, "z-") for i in range(36) if i % 7 not in (2, 6)]
-        for s in (-1, 1): p.box((s * 0.5, y, z - 0.02), (s * 0.78, y + 0.14, z + 0.035), wood); [p.tube((s * (0.56 + i * 0.065), 0.17, z + 0.1), (s * (0.56 + i * 0.065), 0.12, z + 0.1), 0.017, IVORY, 7) for i in range(4)]
+        for s in (-1, 1): p.box((s * 0.5, y, z - 0.02), (s * 0.78, y + 0.14, z + 0.035), wood); [p.tube((s * (0.56 + i * 0.065), 0.17, z + 0.1), (s * (0.56 + i * 0.065), 0.12, z + 0.1), 0.017, IVORY, 5) for i in range(4)]
     for i in range(20): u = -0.62 + 1.24 * i / 19; p.beam((u, -0.32, 0.09), (u, 0.18, 0.12), 0.034, 0.03, OAK if i % 7 not in (1, 4) else EBONY)
     p.box((-0.6, -0.72, 0.52), (0.6, -0.42, 0.57), wood); [p.box((s * 0.6, -0.7, 0), (s * 0.55, -0.44, 0.52), wood, "z- z+") for s in (-1, 1)]; [page(p, u, 0.2, 1.3, up=(0, 0.2, 0.98)) for u in (-0.12, 0.12)]
