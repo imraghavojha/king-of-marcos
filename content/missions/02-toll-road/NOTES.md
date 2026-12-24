@@ -96,7 +96,7 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 | 18.3 | `slips` | It slips by a metre. The bows on the pier shoot across the gap |
 | about 21 | `truck` | Someone has the lip. The truck groans for 1.1 s, goes past, and burns below |
 | + 3 | `hand` | Walt and Teo each pull one. The other two get up by themselves |
-| all up | `falls` | The slab goes |
+| all up | `falls` | The slab groans for 1.4 s, long enough to turn round, and goes |
 | + 3 | `look` | Eight seconds to turn round |
 
 ## The scenes it is built on
@@ -112,6 +112,7 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **The car on the deck changes its name.** Whatever they came in gets the tag `deck`, and `c.vehicle('one')` is gone from then on. The convoy has to live with that (`road.ts`).
 - **The lines `cab` and `slab` are shut until `hangs`.** Open on a level road, everybody who walks over it takes hold of it.
 - **The truck piece is removed when it blows up.** It rides on the slab and would come up again with it. The stage draws the wreck.
+- **`falls` waits for whoever was up first.** They have been looking at the men behind them. At half a second they only heard it. And what they are to look at (`gap`) begins eight metres out: nearer, the edge hides it.
 - **Nobody hangs for ever.** 5.5 s after the truck has gone, whoever is still at the lip is pulled up, whatever his hands do. A test has three of four players do nothing at all.
 - **`held` with a number of its own keeps a car from being driven:** 90 is hers while she will not open, 91 a car without a battery. `heave.ts` uses the numbers of its pieces, which are small.
 - **Somebody who is not there yet comes by himself.** `ines` and `batteries` live in every act. In any act after theirs, she is home and the batteries are in, whoever skipped them. So `gate`, `out` and `motel` need not ask how it came about.
