@@ -1,5 +1,5 @@
 state: working
-step: the three unfinished games are explained and the lab's player is repaired; replays on the final walk and the swap test of 04 are running
+step: downs on e0ef4115 are being played, missions 01 to 08; the question about the unfinished games is answered as far as known, 04 stays open
 
 ## Why three games alone did not reach the end on 28841ca6
 Two causes in the lab's player, one old defect of the game that the old walk has as well, and one fight that has become longer. The wall he leans on is in none of the three.
@@ -15,7 +15,7 @@ He pressed the key for a car only when the goal was more than 40 m away. In 01 t
 Whoever steps over the edge of a car's roof stays in the air 1 cm below it, for ever, whatever direction he holds. Only a jump gets him off (0.7 s). Measured with nobody but the player, 4 starts from 2 cars, up to 37 s: 5a86579a (old walk), ec0bb15b and 28841ca6 all hang. Cause: `freePosition` in `movement.ts`. With his feet up to 15 cm outside the edge the nearest free place is back on the roof, so he is put there and his speed is taken, in every step again. So the new walk did not bring it. It creeps along the edge more slowly, though: forward 0 to 0.2 m in 8 s, on the old walk 0.7 to 1.8 m.
 In the games: 01 seed 3 hung 56 s in all (18 s at once, [3619.7, -31.0, -376.8]), 02 seed 1 68 s (16 s at once, [2413.5, -27.2, -385.1]); on ec0bb15b up to 13 s in a game, on the old walk 8 s in 01 seed 2. The lab's player never jumped there. A person will, after a moment of wondering.
 
-**3. 04 `The bowl`, seed 2: no standstill.** He fights all the time inside the ring (x 1270 to 1330, z -237 to -170), pushes without moving 2% of the time, and is never longer than 17 s within three metres. The act took 13:23 with 8 downs in it and a restart in the last round. But it is no single unlucky game: it is longer in all four seeds, 621, 803, 891 and 642 s against 513, 605, 518 and 344 s on ec0bb15b. Whether the walk does that or the men who no longer take a step back for flight (`chase.ts`) is being played now.
+**3. 04 `The bowl`, seed 2: no standstill.** He fights all the time inside the ring (x 1270 to 1330, z -237 to -170), pushes without moving 2% of the time, and is never longer than 17 s within three metres. The act took 13:23 with 8 downs in it and a restart in the last round. But it is no single unlucky game: it is longer in all four seeds, 621, 803, 891 and 642 s against 513, 605, 518 and 344 s on ec0bb15b. Whether the walk does that or the men who no longer take a step back for flight (`chase.ts`) is open.
 
 **02 `out`, seed 1 (5:33):** downs, not a standstill: six of them, and a restart. `gate` after 5:46 as well: five downs and two restarts. On ec0bb15b seed 4 did not finish either, with 18 downs.
 
@@ -27,13 +27,28 @@ In the games: 01 seed 3 hung 56 s in all (18 s at once, [3619.7, -31.0, -376.8])
 | 01 seed 2 | not finished | 10:37 |
 | 01 seed 3 | not finished | 10:38 |
 | 01 seed 4 | 13:06 | 12:12 |
+| 02 seed 1 | not finished | 7:24 |
 | 02 seed 2 | 7:14 | 7:19 |
 | 02 seed 3 | 8:53 | 10:00 |
 | 02 seed 4 | 8:13 | 11:46 |
 
-In all four games of 01 he drives now, for a minute and a half, and hangs for no longer than a second. 02 seed 1 is being played again.
+In all four games of 01 he drives now, for a minute and a half, and hangs for no longer than a second. 
+
+**The same on the tip of `cloud/new-walk` (2f6ebf13) with the repair,** alone, as far as I had come when the downs on e0ef4115 went first:
+
+| | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| 01 | 8:42 | 9:36 | 17:54 |
+| 02 | 10:00 | 8:36 | not played yet |
+| 04 | not finished, 7 downs | not finished, 10 downs | 18:06, 4 downs |
+
+04 is the one that is left: `The bowl` takes 831, 872 and 654 s there. In 01 seed 3 he gets out of the truck again and walks; not looked at yet. The swap test of 04 (walk or enemies) has not been played yet and follows.
 
 **Said wrongly before:** I wrote that ec0bb15b and 28841ca6 cannot be compared cleanly because the lab's player changed. That was not all: the missions (01, 02, a barrel in 04) and `src/sim` (`chase.ts`, `army.ts`, `navigation.ts`, `pastime.ts`, `gesture.ts`) changed between them too. The differences are those of the build and not of the walk alone.
+
+**The roof on the final walk:** the same. W held for five seconds from the middle of the roof, 3 cars, walking and sprinting in 8 directions: hanging on after 5 s in 43 of 47 starts on 2f6ebf13, 28841ca6 and ec0bb15b, in 40 of 47 on the old walk, where a sprint got him off a little more often (5 of 24 against 2 of 24). In real games the old walk hung as well: 14 s at once in 02 seed 1, [2408.6, -27.2, -387.4].
+
+**A test that fails without my doing:** `tests/lab/quiet.test.ts`, "no way round: something flies to his other side, and then he goes", 98 instead of 0 steps run, on 28841ca6 and on 2f6ebf13, with the repair and without it. The other 115 of `tests/lab` that I ran pass with it.
 
 **Needs from others:** `src/shared/movement.ts`, `freePosition`: whoever is already falling beside a roof should be let go outwards and not be lifted back onto it.
 
