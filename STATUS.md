@@ -33,7 +33,7 @@ All on commit `04a5f07`; after it only SIGNALS.md and this file changed.
 - `command.test.ts`: 30 of 30. Every way through, a late joiner, crews of 1, 2 and 4, save and restore in the middle of every act, more players meet more men and never one with more health.
 - Played to the end with my own script: alone 10:45, 10:31, 12:21; **four players 8:01, which is under the ten minutes**. Nobody went down in these four.
 - "Helped once" in seed 2: the player walks round the back after a blow and reaches the lever in the second the lab loses patience. In seed 3 of my script the player fights archers at the south door for 100 s while the four already sit in the bus. In both the way was open.
-- Shared tests: `c-signals` is right for 08. In `stage.test.ts`, `indoors.test.ts` and `people.test.ts` 6 tests fail, the same ones as on `build` without my work. The other missions' tests ran into my time limit of 9 minutes; the 11 failures up to there are in other missions, and I did not compare those with `build`.
+- Shared tests: `c-signals` is right for 08. In `stage.test.ts`, `indoors.test.ts` and `people.test.ts` 6 tests fail. All 6 fail on `build` at `3f38f4c` too, which holds only step 1 of this mission. The other missions' tests ran into my time limit of 9 minutes; the 12 failures up to there are in other missions, and I did not compare those with `build`.
 
 ## Pictures, please
 
