@@ -42,6 +42,8 @@ export const lines = {
   idleSky: say('raghav', 'It’s right under us. Under the light.'),
   /** Under the light. */
   knock: say('dhruv', 'That’s not him. That’s somebody knocking.'),
+  breath: say('mohit', 'Big breath. Head down, and kick.'),
+  hook: say('aadin', 'Hook! Get your head under!'),
   box: say('raghav', 'My mom was a mermaid here. That’s a whole theater down there.'),
   prods: say('dhruv', 'He got me with a pole. A pole!'),
   real: say('student', 'Are you real? Say something real.'),

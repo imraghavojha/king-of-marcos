@@ -650,23 +650,16 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | deep/turns | The lamp under the water turns towards a noise. |
 | deep/loses | It swims on over the place and has lost them. |
 | deep/bumps | A blow from below. The hull jumps sideways. |
-| under | The light, straight below. A swimmer can go down to it. |
-| gap | A dark gap under the two boats in the narrows. |
-| dive/down | Down, along the crack, close enough to look through, and up again. |
-| dive/through | Under two keels, and lamps above them. |
+| dive/down | Somebody goes under in the open lake: at a bell, or over the light. Everybody each time. |
+| dive/through | The same in the narrows, under two keels with lamps on them. |
 | house/opens | The crack is wider. In its light stand rows of seats, a stage and a curtain of weed, four metres down. |
 | house/knock | Metal on metal, three times, from below. It is no bell. |
-| rows | In the first tin box: out again over the rows of seats. Short, and under their boats. |
-| pit | In the same box: along the wall through the pit in front of the stage. Long and dark. |
-| stage | In the box at the prompter’s side: across the stage to the room behind it. |
-| fetch | In the room behind the stage: back over the stage for the trident. |
-| dive/rows | A breath, and down over the seats. |
-| dive/pit | A breath, and down into the dark. |
-| dive/stage | A breath, and across the stage. |
-| dive/fetch | A breath, and back. |
+| dive/rows | A breath, and down out of the first tin box, over the seats. |
+| dive/stage | The same out of the second, across the stage. |
+| dive/fetch | The same out of the third, behind the stage. |
 | house/air/n | A head comes up in tin box n: a gasp, and an echo close by. |
-| house/pole | A boat hook comes through the hole in the lid, feels about, and goes again. |
-| house/prods | A pole from above, into the ribs. |
+| house/pole | A boat hook comes through the hole in the lid, feels about for four seconds, and goes again. Two seconds after the first sound it hits whoever has his head above the water: the ear has to warn him. |
+| house/prods | A pole from above, into the ribs: in a tin box, or in their lamplight under water. |
 | house/touch | In the dark something lies that is not a wall. It breathes in. |
 | house/found | She stops knocking. |
 | swimmer | She who has been knocking since midnight. Where she is, first behind the stage and later behind them. |

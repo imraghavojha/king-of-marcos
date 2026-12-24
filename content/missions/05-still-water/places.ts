@@ -30,6 +30,8 @@ const S: Vec3 = [645, LAKE, -375];
 export const STAGE = -0.489;
 const sc = Math.cos(STAGE), ss = Math.sin(STAGE);
 export const house = (x: number, y: number, z: number): Vec3 => [S[0] + x * sc + z * ss, LAKE + y, S[2] - x * ss + z * sc];
+/** The same the other way. */
+export const inHouse = ([x, y, z]: Vec3): Vec3 => { const a = x - S[0], b = z - S[2]; return [a * sc - b * ss, y - LAKE, a * ss + b * sc]; };
 /** Three places with air in them, and one can only dive out of each: the lamp box, the prompter's side, and the room behind the stage. */
 export const POCKETS = [[-8.5, -2.5], [8.5, 6], [-6, 11]] as const;
 export const pocket = (i: number, x = 0, z = 0): Vec3 => house(POCKETS[i][0] + x, -1.3, POCKETS[i][1] + z);
@@ -122,6 +124,11 @@ export const areas = {
   walk: polygon([[739, -268], [742, -246], [700, -214], [664, -186], [640, -178], [626, -181], [630, -202], [664, -236], [706, -268]], LAKE, 8),
   landing: at([633, -36.9, -184], 4.5),
   theatre: water(S[0], S[2], 17),
+  /** Under the boats across the narrows. */
+  narrows: water(543.5, -184, 26),
   // Herons. They stand still until somebody comes.
   heron1: at([884, -38.4, -503], 1), heron2: at(hall(18, -4.2, -18), 1), heron3: at([576, -38.5, -168], 1),
 } satisfies Record<string, Area>;
+/** Where one can go under: at the bells, over the theatre, and in the narrows. The engine is about to rename the field, so both names are here. */
+const WET = [water(BELLS[0][0], BELLS[0][2], 20), water(BELLS[1][0], BELLS[1][2], 20), water(S[0], S[2], 27), areas.narrows];
+export const WATERS = { dive: WET, under: WET };
