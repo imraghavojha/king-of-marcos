@@ -2,7 +2,7 @@ Tests on 4d65fd8e (cloud/next): tests/missions/*.test.ts and tests/lab/*.test.ts
 Two clean checkouts in folders of their own, tools/cloud/setup.sh --no-check, packs as in inputs.json, node v22.24.0. Four files at a time. Nothing repaired.
 
 part 1 of 4, tests/lab: 21 files, 136 tests, 134 passed, 2 failed, 0 skipped; new 2, pack 0, old 0
-part 2 of 4, tests/missions, first half: 26 files, running, 26 files to go
+part 2 of 4, tests/missions, first half: 26 files, 355 tests, 345 passed, 10 failed, 0 skipped; new 0, pack 0, old 10
 part 3 of 4, tests/missions, second half: 27 files, running, 27 files to go
 part 4 of 4, the nine longest mission files: 9 files, running, 9 files to go
 
@@ -16,4 +16,15 @@ lab/shape:7  06-home-court: tools/lab/shape.ts knows what kind of play each act 
 
 PACK (0): red only because a built file is not in the pack
 
-OLD (0): red on 2e34ca2f as well
+OLD (10): red on 2e34ca2f as well
+missions/life-04:230  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+missions/c-game:18  every flag of the campaign is still earned somewhere in its mission
+missions/c-signals:9  01-quiet-hours staging cues have a description
+missions/c-signals:9  02-toll-road staging cues have a description
+    IT SAYS SOMETHING ELSE NOW. Two cues more without a line in content/missions/SIGNALS.md: 'stall/push' and 'harold/knock' (cart/pull and cars/horns are old). TEST or list: the game is not touched, the list lacks two lines.
+missions/c-signals:9  04-new-year staging cues have a description
+missions/c-signals:9  12-quiet-floor staging cues have a description
+missions/home-13:40  the driver counts aloud after every group, and never says zero to people who are there
+missions/home-13:52  six seconds after the tower stands, those on the deck come by themselves
+missions/home-13:60  the first act stays quiet for somebody who walks, until he is seen
+missions/home-13:68  one drives home oneself: the marker is the bus, the wreck, one at the door, and home
