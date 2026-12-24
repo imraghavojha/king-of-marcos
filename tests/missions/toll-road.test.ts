@@ -181,9 +181,15 @@ test('the builders raise a breastwork, unless somebody stops the hammers', () =>
     hold(g, stop ? 25 : 50, 0, () => k.state.starts.some((s, i) => s > 0 && SITES.some((q) => k.piece(q.id) === i)));
     assert.equal(k.state.starts[east] > 0, !stop, stop ? 'dead men do not build' : 'it stands');
     if (stop) continue;
-    hold(g, 5);
-    const { hp, view: v } = g.s.army, [x, y, z] = SITES[1].at;
-    for (let i = 0; i < v.count; i++) assert.ok(!(hp[i] > 0 && Math.hypot(v.x[i] - x, v.z[i] - z) < 2.9 && v.y[i] > y + 0.7), 'nobody was lifted up with it and stands on top');
+    // They vault over it when they go for somebody. Nobody is lifted up with it and stays there.
+    const { hp, view: v } = g.s.army, [x, y, z] = SITES[1].at, up: Record<number, number> = {};
+    hold(g, 12, 0, () => {
+      for (let i = 0; i < v.count; i++) {
+        up[i] = hp[i] > 0 && Math.hypot(v.x[i] - x, v.z[i] - z) < 2.9 && v.y[i] > y + 0.7 ? (up[i] ?? 0) + 1 : 0;
+        assert.ok(up[i] < 60, `man ${i} stands on top of it`);
+      }
+      return false;
+    });
   }
 });
 test('the road gives way: in the truck, alone, and up the slab', () => {
@@ -226,16 +232,18 @@ test('three of the four do nothing at all, and it still ends', () => {
   assert.ok(ended(g), c.big);
   assert.ok(everybodyUp(g));
 });
-test('somebody who comes late, in the middle of it, is in the middle of it', () => {
-  const g = start(1, 'out'), c = g.runtime;
-  hold(g, 1);
-  drive(g);
-  follow(g, 40, () => c.big === 'climb');
-  assert.ok(g.join({ id: 7, name: '', character: 'mohit' }));
-  follow(g, 80, () => ended(g));
-  assert.equal(g.s.players.length, 2);
-  assert.ok(ended(g), c.big);
-  assert.ok(everybodyUp(g));
+test('somebody who comes late, at any part of it, is in the middle of it and gets up as well', () => {
+  for (const step of ['groans', 'trestle', 'hangs', 'climb', 'truck', 'falls']) {
+    const g = start(1, 'out'), c = g.runtime;
+    hold(g, 1);
+    drive(g);
+    follow(g, 60, () => c.big === step);
+    assert.ok(g.join({ id: 7, name: '', character: 'mohit' }));
+    follow(g, 80, () => ended(g));
+    assert.equal(g.s.players.length, 2);
+    assert.ok(ended(g), `${step}: ${c.big}`);
+    assert.ok(everybodyUp(g), `${step}: ${g.s.players.map((p) => p.position.map((v) => v.toFixed(1)).join()).join(' | ')}`);
+  }
 });
 for (const [id, wait] of [['line', 12], ['strip', 14], ['gate', 9], ['out', 12], ['motel', 8]] as const)
   test('saved and restored in the middle of it: ' + id, () => {
@@ -267,14 +275,24 @@ test('saved and restored while they hang over the edge', () => {
   follow(g, 20, () => ended(g));
   assert.ok(ended(g), c.big);
 });
-test('out on the span with their eyes on something beside it, it begins all the same; turned away, it waits', () => {
-  for (const [yaw, begins] of [[Math.PI / 2 - 1.1, true], [EAST, false]] as const) {
-    const g = start(2, 'out'), c = g.runtime;
-    c.act({ director: false });
-    stand(g, [2618, TOP, Z]);
-    for (let i = 0; i < 6 * 30 && c.big === ''; i++) { for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); } g.tick(); }
-    assert.equal(c.big !== '', begins, `looking ${yaw.toFixed(1)}`);
+test('whoever will not look at it is waited for, twelve seconds in all, however often he steps off', () => {
+  const g = start(2, 'out'), c = g.runtime, on: Vec3 = [2618, TOP, Z], off: Vec3 = [LIP + 6, TOP, Z];
+  c.act({ director: false });
+  let out = 0;
+  for (let i = 0; i < 40 * 30 && c.big === ''; i++) {
+    if (i % 150 === 0) stand(g, i % 300 ? off : on);
+    if (i % 300 < 150) out++;
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: EAST, pitch: 0, weaponSlot: 0, buttons: 0 }); }
+    g.tick();
   }
+  assert.equal(c.big, 'groans');
+  assert.ok(out > 11.5 * 30 && out < 14 * 30, `after ${(out / 30).toFixed(1)} s out there`);
+  // And a warning before anything gives.
+  const events = hold(g, 2.5);
+  assert.equal(events.filter((e) => e.type === 'heave').length, 3);
+  assert.equal(c.big, 'groans');
+  hold(g, 0.5);
+  assert.equal(c.big, 'gives');
 });
 test('spikes on every road out of town stop a truck, and it still drives back', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!;

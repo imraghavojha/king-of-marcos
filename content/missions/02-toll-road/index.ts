@@ -338,7 +338,7 @@ export default {
         { id: 'down', when: (c) => !c.big, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'manAtArms' : 'levy', at: rampAt(44 + i, side), count: 2, group: 'down', yaw: EAST, pose: 'guard' } })) },
         alive('deck', moment),
         alive('truck', tough),
-        alive('volley', (c) => (!c.big || c.big === 'gives' ? exit(c) : ['climb', 'slips', 'hand'].includes(c.big) && across(c))),
+        alive('volley', (c) => (!c.big || c.big === 'groans' || c.big === 'gives' ? exit(c) : ['climb', 'slips', 'hand'].includes(c.big) && across(c))),
         alive('foot', (c) => { if (c.near('foot', 9)) mark(c, 'ramp/foot'); }),
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },

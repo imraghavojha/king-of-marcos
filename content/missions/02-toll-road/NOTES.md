@@ -34,10 +34,10 @@ Seconds from the first crack. The clock leads up to `climb`; from there the play
 | 0 | `gives` | The slab shudders. A wheel is through the deck: no car on it leaves it |
 | 3.4 | `trestle` | The planks in front fold with thirty shields on them |
 | 7.8 | `hangs` | The slab drops at its far end, the truck slides to the torn edge and is caught by its axle |
-| 10 | `abyss` | One second of nothing but the road, 13 m down, in the headlights |
-| 12.2 | `climb` | Out through the back window, over the bed, tailgate |
-| 14.7 | `slips` | It slips by a metre. The bows on the pier shoot across the gap |
-| about 18 | `truck` | Someone has the lip. The truck groans for 1.1 s, goes past, and burns below |
+| 10.6 | `abyss` | One second of nothing but the road, 13 m down, in the headlights |
+| 13.2 | `climb` | Out through the back window, over the bed, tailgate |
+| 15.7 | `slips` | It slips by a metre. The bows on the pier shoot across the gap |
+| about 19 | `truck` | Someone has the lip. The truck groans for 1.1 s, goes past, and burns below |
 | + 3 | `hand` | Walt and Teo each pull one. The other two get up by themselves |
 | all up | `falls` | The slab goes |
 | + 3 | `look` | Eight seconds to turn round |
@@ -62,9 +62,12 @@ Seconds from the first crack. The clock leads up to `climb`; from there the play
 - **The spare pickup stands on the ramp, nose up.** Beside its foot, people drove it into the grass under the bridge.
 - **Whoever is under the new bridge** and on foot is led to the stair on the south side of its head. In a car the marker leads out to the road first. The lab once lost six of twelve players down there.
 - **The stair has boards in the middle, boards toward the ramp and a rail outside.** With rails alone everybody who jumped on it fell into the well: 18 falls in 90 seconds for one player. Now it is none, and 6 to 8 seconds up.
-- **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`. In a fight nobody does. So the men back off the span as soon as somebody is on it (`shy`), and after four seconds with everybody out there it begins anyway.
+- **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`. In a fight nobody does. So the men back off the span as soon as somebody is on it (`shy`), and after two seconds with everybody out there and somebody looking more or less west, it begins. Whoever turns his back on it is waited for, up to twelve seconds.
 - **In `line` the marker goes down the middle of the road**, fifty metres at a time (`lanes`). At the sides stand dead cars, and one far marker leads straight into them.
 - **The spikes at the edge of town stop a car and do not kill it.** A dead truck half a kilometre out was the end of the mission for whoever got in again.
+- **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
+- **Whoever hangs on the broken edge after the moment** and does not get up in four seconds is helped up (`afterwards`).
+- **`start(1, 'line')` in the test file begins at the burger place.** For the first act it is `start(1)`.
 - **A breastwork needs the road it lies on.** The builders step behind it before it goes up, and `offIt` slides everybody down who was lifted up with it. One site, one band.
 - **Nobody runs across the gap in `motel`.** The column stood up and ran once, and 42 men in one tick cost 55 KB/s for each player.
 - **Everything the stage draws comes from the act, the props or a signal in `told`.** The prop of the load that was taken travels with its car, so that everybody can see which one has it.

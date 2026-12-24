@@ -36,9 +36,16 @@ export const big: Big = {
   late: four('span', -5),
   steps: [
     {
-      id: 'gives',
+      // A warning, and time to turn round for whoever would not look. Nothing has given yet but the plank under a wheel.
+      id: 'groans',
       matters: { on: 'span', at: [0, 1.2, -SPAN], half: [4.6, 2.2, 12], pull: 0.7 },
-      actions: [{ piece: 'span', do: 'start' }, lines.moves],
+      actions: [{ signal: 'deck/groans' }, lines.moves],
+      stand: four('span', -8),
+    },
+    {
+      id: 'gives', after: 2.6,
+      matters: { on: 'span', at: [0, 1.2, -SPAN], half: [4.6, 2.2, 12], pull: 0.8 },
+      actions: [{ piece: 'span', do: 'start' }],
       stand: four('span', -8),
     },
     {
@@ -109,11 +116,20 @@ export function shy(c: C) {
     if (a.hp[i] > 0 && !v.pose[i] && v.y[i] > TOP - 6 && v.x[i] > PIER_AT - 16 && v.x[i] < LIP + 50 && Math.abs(v.z[i] - Z) < 5.4) up.push(i);
   // Somebody of theirs who knows says so, while whoever comes up the ramp is still on the way.
   if (up.length && near.some((p) => p.position[0] < LIP + 26) && mark(c, 'said/part')) c.act(lines.part);
-  // All of them out there, and somebody looks more or less west: near enough. Who turns his back on it is waited for, as big.ts does.
-  const g = host(c), waits = g.s.acts.big, all = c.players.filter((p) => p.health > 0), there = all.every((p) => onSpan(p.position) && p.position[1] > TOP - 1) && all.some((p) => Math.sin(p.yaw) > 0.2);
-  c.counters['span/all'] = there ? (c.counters['span/all'] ?? 0) + 1 : 0;
-  if (waits && waits.since && c.counters['span/all'] > 60) waits.since = Math.min(waits.since, g.s.time - 360);
+  // The engine waits twelve seconds for somebody to look, and starts from nothing whenever they step off. Here their seconds out there add up.
+  const g = host(c), waits = g.s.acts.big;
+  if (out && waits?.since) {
+    c.counters['span/all'] = (c.counters['span/all'] ?? 0) + 1;
+    waits.since = Math.min(waits.since, g.s.time - c.counters['span/all']);
+  }
   if (out) for (const i of up) a.panic[i] = Math.max(a.panic[i], 60);
+}
+/** What one hears and feels while it only groans: the same as the cues of a piece that moves, but nothing moves yet. */
+function groans(c: C) {
+  if (c.big !== 'groans') return;
+  const g = host(c), age = g.s.time - g.s.acts.big!.since;
+  const cue = ([[2, 'creak', 0.7, -8], [26, 'crack', 0.3, -13], [48, 'creak', 0.9, -11]] as const).find(([t]) => t === age);
+  if (cue) g.events.push({ type: 'heave', piece: 'span', what: cue[1], position: [LIP + cue[3], TOP, Z], energy: cue[2], seed: 0.37 });
 }
 /** The truck on the span: the one somebody drove there. If they came on foot, the motel's own comes up behind them. */
 function caught(c: C) {
@@ -163,6 +179,7 @@ export function moment(c: C) {
   if (!now || now === 'over') return;
   const g = host(c), { counters } = c, step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
   const car = caught(c), crew = alive(c);
+  groans(c);
   // They ran up behind the truck, and stay behind the edge.
   if (mark(c, 'deck/friends')) for (const [id, kind, side] of [['walt', 'neighbour', 1.4], ['teo', 'student', -1.4]] as const) {
     c.act({ person: id, kind, at: rampAt(26, side) });
