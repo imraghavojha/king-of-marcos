@@ -1,19 +1,19 @@
 diff --git a/content/missions/index.ts b/content/missions/index.ts
-index 59bc355..70f5bcc 100644
+index 342053c9..99f9a07c 100644
 --- a/content/missions/index.ts
 +++ b/content/missions/index.ts
-@@ -12,6 +12,8 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
-   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower })),
-   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
-   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
+@@ -11,6 +11,8 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
+   'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archers })),
+   'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falcon })),
+   'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smoke })),
 +  'yard-bodies': () => import('./yard/bodies.ts').then((m) => ({ default: m.bodies })),
 +  'yard-stairs': () => import('./yard/bodies.ts').then((m) => ({ default: m.stairs })),
-   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
-   '02-toll-road': () => import('./02-toll-road/index.ts'),
-   '03-dine-in': () => import('./03-dine-in/index.ts'),
+   // One thing to try each, right where you stand. ?mission=yard-kick
+   'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
+   'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),
 diff --git a/content/missions/yard/bodies.ts b/content/missions/yard/bodies.ts
 new file mode 100644
-index 0000000..167e014
+index 00000000..167e0149
 --- /dev/null
 +++ b/content/missions/yard/bodies.ts
 @@ -0,0 +1,51 @@

@@ -58,8 +58,8 @@ export async function build(game: any, o: Options) {
       const film = new VideoEncoder({ error: (e) => { failed = e; }, output: (c) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); parts.push(send(btoa(s))); } });
       film.configure({ codec: 'avc1.64002a', width: o.width, height: o.height, bitrate: 14e6, framerate: 60, avc: { format: 'annexb' }, latencyMode: 'quality' });
       const until = seen.time + seconds; rolling = true;
-      await new Promise<void>((done) => { grab = () => { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); n++; rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } }; });
-      await film.flush(); await Promise.all(parts); if (failed) throw failed; return n;
+      await new Promise<void>((done) => { grab = () => { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); if (n++ % 120 === 0) console.log('FILM', n, seen.leg.name, 'waiting for the encoder:', film.encodeQueueSize, film.state); rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } }; });
+      console.log('FILM is over', n); await film.flush(); console.log('FILM is packed', parts.length); await Promise.all(parts); if (failed) throw failed; return n;
     },
   };
 }

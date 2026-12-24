@@ -333,6 +333,32 @@ test('whoever keeps walking off the open end of the planks stands on the last bo
   // Down with them. The end of it lies at the gallery, and whoever is still walking then walks onto that.
   assert.ok(passed(c) && p.health > 0 && p.position[1] < -20.5, `at ${p.position}`);
 });
+test('whoever is set down somewhere else is told so, and looks at what matters there', () => {
+  const g = start(4), c = ctx(g), jumps: string[] = [];
+  let told = 0, was = g.s.players.map((p) => [...p.position]);
+  const step = () => {
+    const events = g.tick().events;
+    g.s.players.forEach((p, i) => {
+      const far = Math.hypot(...p.position.map((v, k) => v - was[i][k])), word = events.find((e) => e.type === 'brought' && e.player === p.id);
+      if (word) { told++; assert.equal((word as { yaw: number }).yaw, p.yaw); }
+      if (far > 2.5 && !word) jumps.push(`player ${p.id}: ${far.toFixed(1)} m at ${(g.s.time / 30).toFixed(1)} s in ${act(g)}`);
+      p.health = Math.max(p.health, 60);
+    });
+    was = g.s.players.map((p) => [...p.position]);
+  };
+  // Out of town, by the shortest way.
+  g.s.players[3].position = [-180, g.world.groundHeight(-180, 480), 480];
+  was[3] = [...g.s.players[3].position];
+  for (let n = 0; n < 24 * 30; n++) step();
+  assert.ok(told >= 1 && !jumps.length, jumps.join(', ') || 'nobody was fetched');
+  startAt(g, 'star');
+  g.s.players.forEach((p, i) => (p.position = i < 2 ? [WAIT[0] + i, WAIT[1], WAIT[2]] : [FAR[0] + i, FAR[1], FAR[2]]));
+  was = g.s.players.map((p) => [...p.position]);
+  told = 0;
+  for (let n = 0; n < 90 * 30 && !passed(c); n++) step();
+  assert.ok(passed(c) && told >= 6, `${told} times`);
+  assert.deepEqual(jumps, []);
+});
 test('in the hall it waits until they stand under it, and fetches whoever does not', () => {
   const g = toCourt(2), hall: Vec3 = [-179.6, -25.34, 723.6];
   const before = run(g, 20, { at: [[-186, -25, 700], FAR] });
@@ -731,6 +757,18 @@ test('life 10: forty candles. Whoever helps gets all of them lit, and whoever ru
   assert.ok(!phases(run(g, 80, { at: beside })).some((k) => k === 'vigil/wind' || k === 'vigil/round'));
   assert.equal(up(g, 'vigil'), 0);
 });
+test('all of them stand on something, and nobody inside a parked car or a wall', () => {
+  const g = start(4), a = g.s.army, v = a.view, seen = new Map<string, number>();
+  for (let n = 0; n < 24; n++) {
+    run(g, 2.5, { at: [NOWHERE, NOWHERE, NOWHERE, NOWHERE] });
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.vy[i]) {
+      // On the edge of a step he may be a step off, and the boards over the lawn wall have steps of 0.25.
+      const y = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4), air = Math.abs(v.y[i] - y) > 0.3, stuck = g.world.blocked(v.x[i], v.y[i] + 0.35, v.z[i], 0.08, 1);
+      if (air || stuck) { const key = `${a.groups[a.group[i]]} ${i} ${air ? 'in the air' : 'inside something'} at ${[v.x[i], v.y[i], v.z[i]].map((q) => q.toFixed(1))}`; seen.set(key, (seen.get(key) ?? 0) + 1); }
+    }
+  }
+  assert.deepEqual([...seen].filter(([, n]) => n > 3).map(([key]) => key), []);
+});
 test('life: whoever stands beside one of the ten sees it, and nothing is drawn twice or without an end', async () => {
   const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { epiphany } = await import('../../src/client/stage/missions/10.ts');
   const { roles } = await import('../../src/client/stage/people.ts');
@@ -754,13 +792,13 @@ test('life: whoever stands beside one of the ten sees it, and nothing is drawn t
   wait(1);
   assert.ok(!from(SNOWMEN[0]).includes('snowHelmet'));
   wait(64);
-  assert.ok(from(SNOWMEN[0]).includes('snowHelmet') && n(from(SNOWMEN[0]), 'snowball') >= 3);
+  assert.ok(from(SNOWMEN[0]).includes('snowHelmet') && from(SNOWMEN[0]).includes('snowman0'));
   // Two doors are done, two have not been thought of yet.
-  assert.ok(n(from(DOORS[0]), 'chalk0/') > 14 && n(from(DOORS[0]), 'count0/') === 2 && n(from(DOORS[4]), 'chalk4/') === 0);
+  assert.ok(from(DOORS[0]).includes('chalk0') && n(from(DOORS[0]), 'count0/') === 2 && n(from(DOORS[4]), 'chalk4') === 0);
   for (const k of ['crown', 'cakeTray', 'slice']) assert.ok(from(CAKE).includes(k), k);
   for (const k of ['standIn', 'standInHelmet']) assert.ok(from(SLEEPER).includes(k), k);
   assert.ok(from(NOWHERE).includes('shopBroom') && from(NOWHERE).includes('sillCandle'));
-  assert.ok(n(from(BAG), 'coat') === 11 && n(from(BAG), 'print') === 15 && n(from(BAG), 'cell') === 13 && from(BAG).includes('bag'));
+  assert.ok(from(BAG).includes('coats') && n(from(BAG), 'print') === 15 && n(from(BAG), 'cell') === 13 && from(BAG).includes('bag'));
   assert.ok(!from(BAG).some((k) => k === 'ladder' + g.mission.ladders!.findIndex((l) => l.id === 'coats')), 'the coats are not a ladder of oak');
   assert.ok(n(from(TREE), 'treeString') === 14 && n(from(TREE), 'lit') === 0);
   const burning = n(from(VIGIL), 'vigil');

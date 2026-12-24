@@ -195,6 +195,18 @@ const bowl = (p: import('./kit.ts').Part, k: typeof import('./kit.ts'), on: numb
   p.rod(k.brass, [0, on + 0.05, 0], [0, on + 0.053, 0], 0.15);
 };
 
+/** A parcel of a coat, 34 by 26 by 10 cm. The clip `parcel` of the same file has it upright under the arm, the origin at its lower edge. Before that
+ * is in their pack it lies flat on the arms of `haul`. */
+const parcel = (p: import('./kit.ts').Part, k: typeof import('./kit.ts'), upright: boolean) => {
+  const [w, h, d] = upright ? [0.1, 0.26, 0.34] : [0.34, 0.1, 0.26],
+    y = h / 2;
+  p.box(k.paper, [0, y, 0], [w, h, d], undefined, 0.02);
+  p.box(k.oak, [0, y, 0], [w + 0.006, h + 0.006, 0.012]);
+  p.box(k.oak, [0, y, 0], upright ? [w + 0.006, 0.012, d + 0.006] : [0.012, h + 0.006, d + 0.006]);
+};
+/** From the fingers under it to the middle of its lower edge: towards the ribs, and back. */
+const UNDER = [0.04, 0.005, 0.07] as const;
+
 /** What army/index.ts tells about one man: how his bones stand in this frame. */
 export interface Hands {
   man: Man;
@@ -236,23 +248,24 @@ export class Things {
     [this.three, this.kit, this.asked] = [three, kit, hands];
   }
   /** Keys on the stage of the people who carry something. people.ts asks for each of its people whether this has them. */
-  readonly bearers = new Set<string>();
+  readonly bearers = new Map<string, string>();
   private bowls = new Map<string, T.Mesh>();
   private scene?: T.Object3D;
   private people(ctx: ClientContext, people: ReadonlyArray<{ id: string; holds?: string }> | undefined) {
     if (this.bearers.size) this.bearers.clear();
-    for (const p of people ?? []) if (p.holds === 'bowl') this.bearers.add('person:' + p.id);
+    for (const p of people ?? []) if (p.holds) this.bearers.set('person:' + p.id, p.holds);
     if (this.bearers.size && !this.kit && !this.loading) void this.load();
     this.scene = ctx.scene;
     for (const [key, mesh] of this.bowls)
-      if (!this.bearers.has(key)) {
+      if (this.bearers.get(key) !== mesh.userData.what) {
         mesh.removeFromParent();
         this.bowls.delete(key);
-      } else mesh.visible = (mesh.userData.waits = (mesh.userData.waits ?? 0) + 1) < 3; // Whoever is not on stage shows no bowl either.
+      } else mesh.visible = (mesh.userData.waits = (mesh.userData.waits ?? 0) + 1) < 3; // Whoever is not on stage shows nothing either.
   }
   /** The arms for it: which clip there is. */
-  arms(clips: Record<string, unknown>) {
-    return clips.bowl ? 'bowl' : 'haul';
+  arms(clips: Record<string, unknown>, key = '') {
+    const what = this.bearers.get(key) ?? 'bowl';
+    return clips[what] ? what : 'haul';
   }
   /** His hands in this frame, in the world. Called when his body has been worked out. */
   serve(key: string, body: { p: ArrayLike<number>; tall: number }, world: T.Matrix4, clips: Record<string, unknown>) {
@@ -260,19 +273,32 @@ export class Things {
     const { r, l, a, b } = this.tools!;
     let mesh = this.bowls.get(key);
     if (!mesh) {
-      const alone = !!clips.bowl,
+      const what = this.bearers.get(key)!,
+        alone = !!clips[what],
         k = this.kit;
-      mesh = k.piece('gesture/bowl/' + alone, (p) => {
+      mesh = k.piece(`gesture/${what}/${alone}`, (p) => {
+        if (what === 'parcel') return parcel(p, k, alone);
         if (!alone) p.box(k.oak, [0, 0, 0], [0.36, 0.018, 0.2]);
         // Fingers under it, thumbs along the rim: measured on the clip.
         bowl(p, k, alone ? 0.012 : 0.009);
       });
+      mesh.userData.what = what;
+      mesh.userData.under = alone && what === 'parcel';
       this.bowls.set(key, mesh);
       this.scene.add(mesh);
     }
     const at = (out: Vector, i: number) => out.set(body.p[i * 3], body.p[i * 3 + 1], body.p[i * 3 + 2]).add(b.set(body.p[i * 3 + 3], body.p[i * 3 + 4], body.p[i * 3 + 5])).multiplyScalar(body.tall / 2);
     // Between the roots and the middle joints of the fingers of both hands. It stays level, whatever the arms do.
-    a.copy(at(r, 17)).add(at(l, 10)).multiplyScalar(0.5).applyMatrix4(world);
+    at(r, 17);
+    at(l, 10);
+    if (mesh.userData.under) {
+      // Under the arm whose hand is lower, which is the left one unless the clip is seen in a mirror.
+      a.copy(l.y < r.y ? l : r);
+      a.x -= Math.sign(a.x) * UNDER[0];
+      a.y += UNDER[1];
+      a.z += UNDER[2];
+    } else a.copy(r).add(l).multiplyScalar(0.5);
+    a.applyMatrix4(world);
     mesh.position.copy(a);
     mesh.userData.waits = 0;
     mesh.visible = true;

@@ -1,9 +1,10 @@
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
+import { airAt, lungs, PACE, waysHere } from './dive.ts';
 
 // Half-metre search over the floors a player can stand on, with everything a player can do: steps, ledges, any drop, ladders and swimming.
 // Began as tests/missions/b-path.ts, which only knows authored routes.
-interface Node { p: Vec3; cost: number; rank: number; from?: Node }
+interface Node { p: Vec3; cost: number; rank: number; from?: Node; /** Seconds since his last air, in a mission with `dive`. */ held?: number }
 export interface Route {
   points: Vec3[];
   reached: boolean;
@@ -66,17 +67,18 @@ function moves(w: World, x: number, y: number, z: number): number[] {
   return out;
 }
 
-export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number, y: number, rise: number) => boolean): Route {
+export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number, y: number, rise: number) => boolean, held = 0): Route {
   let grid = grids.get(w);
   // Cars move and walls fall. Legs that run into something new find another way, so a plan may be a little out of date. A verdict may not.
   const course = courseState(w, true);
   if (!grid || fresh || grid.course !== course || (grid.revision !== w.revision && ++grid.plans > 10) || grid.plans > 60) { grid = new Grid(); grid.revision = w.revision; grid.course = course; grids.set(w, grid); }
   grid.plans++;
-  const heap: Node[] = [], seen = new Set<number>();
+  const heap: Node[] = [], seen = new Set<number>(), dry = w.dive ? new Map<number, number>() : null, wet = !!dry && !airAt(w, from);
   const left = (p: Vec3) => Math.hypot(p[0] - to[0], p[2] - to[2], (p[1] - to[1]) * 1.5);
   const push = (p: Vec3, cost: number, before?: Node) => {
     if (!Number.isFinite(p[1])) return;
     const n: Node = { p, cost, rank: cost + left(p) * greed, from: before };
+    if (dry) { n.held = airAt(w, p) ? 0 : before ? before.held! + Math.hypot(p[0] - before.p[0], p[1] - before.p[1], p[2] - before.p[2]) / PACE : held; if (before && n.held > lungs(w)) return; }
     let k = heap.length;
     for (; k && heap[(k - 1) >> 1].rank > n.rank; k = (k - 1) >> 1) heap[k] = heap[(k - 1) >> 1];
     heap[k] = n;
@@ -93,7 +95,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
   // Somebody who is already under something low starts from there.
   const shut = (x: number, y: number, z: number) => w.blocked(x, y, z, 0.32, LOW);
   // Pressed against a rail, the search would start inside its margin. Step clear of it first.
-  if (shut(...from)) search: for (const r of [0.2, 0.4, 0.6, 0.9]) for (let k = 0; k < 12; k++) {
+  if (!wet && shut(...from)) search: for (const r of [0.2, 0.4, 0.6, 0.9]) for (let k = 0; k < 12; k++) {
     const x = from[0] + Math.cos(k * 0.524) * r, z = from[2] + Math.sin(k * 0.524) * r, y = w.groundHeight(x, z, from[1] + 0.5);
     if (Math.abs(y - from[1]) < 0.9 && !shut(x, y, z)) { from = [x, y, z]; break search; }
   }
@@ -105,8 +107,10 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
   let best: Node = heap[0], reached = false;
   while (heap.length && seen.size < limit) {
     const n = pop(), [x, y, z] = n.p, key = spot(x, y, z);
-    if (seen.has(key)) continue;
+    // Under water a longer way with more air left is another way.
+    if (dry ? (dry.get(key) ?? Infinity) <= n.held! + 1.5 : seen.has(key)) continue;
     seen.add(key);
+    dry?.set(key, n.held!);
     if (left(n.p) < left(best.p)) best = n;
     if (Math.hypot(x - to[0], z - to[2]) < near && Math.abs(y - to[1]) < 1.7) { best = n; reached = true; break; }
     for (const [k, l] of (w.ladders ?? []).entries()) {
@@ -117,7 +121,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
       for (const r of [0.9, 1.4, 1.7]) for (let j = 0; j < 12; j++) { const X = l.foot[0] + Math.cos(j * 0.524) * r, Z = l.foot[2] + Math.sin(j * 0.524) * r, h = w.groundHeight(X, Z, top + 0.5); if (h > top - 1.6 && !shut(X, h, Z)) push([X, h, Z], n.cost + l.height * 1.5, n); }
     }
     let ways = grid.moves.get(key);
-    if (!ways) grid.moves.set(key, (ways = moves(w, x, y, z)));
+    if (!ways) grid.moves.set(key, (ways = dry ? waysHere(w, x, y, z, () => moves(w, x, y, z)) : moves(w, x, y, z)));
     for (let k = 0; k < ways.length; k += 4) if (!shunned?.(ways[k], ways[k + 2], ways[k + 1], ways[k + 1] - y)) push([ways[k], ways[k + 1], ways[k + 2]], n.cost + ways[k + 3], n);
   }
   const points: Vec3[] = [];
