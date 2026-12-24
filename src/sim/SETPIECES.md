@@ -57,7 +57,7 @@ Give a step a `play`: something that has to be won before the next step comes. C
 | `ring` | Shields in a circle that gets smaller, from the first `radius` to the second. Inside it is the group `against`, to be beaten |
 | `burden` | Somebody has to be carried to `to`. They circle, and one after another dares. A friend who aims at them keeps them off |
 
-- They are behind the camera in a `chase`. Show them first, in a step of 2 s, and keep the near end of `gap` under 2 m, or nobody ever sees who is after him.
+- They are behind the camera in a `chase`. Show them first, in a step of 3 s with no `beacon` yet, or it turns him away from them, and keep the near end of `gap` under 2 m, or nobody ever sees who is after him.
 - In `hide` he must see them: a gap beside what he hides behind, on the side of the camera (his right), with nothing standing behind his back. Film it. The lab only knows that the place can be seen.
 - `lost: 'id'` names the step that follows when it goes wrong. Mark that one `onlyDrawn: true`. Without `lost` the step begins again at its `stand`, so give it one. The third time it goes wrong the story goes on all the same, or a friend who has left his keyboard would hold up everybody.
 - Give the next step `after: 0`, or it comes 4 s after the play is won.

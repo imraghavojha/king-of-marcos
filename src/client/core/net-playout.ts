@@ -52,6 +52,8 @@ export class Playout {
   viewTick(now: number) { return Math.max(0, this.tick - 1 + Math.min(1, (now - this.releasedAt) / TICK_MS)); }
 
   push(packet: StatePacket, now: number) {
+    // Somebody whose line is stuck has gone on for his own eyes.
+    for (const p of packet.players) if (p.behind && p.id !== this.self) p.position = p.position.map((v, i) => (i === 1 ? v : v + (p.velocity[i] * p.behind!) / TICK_RATE)) as Vec3;
     this.pending.push(packet);
     this.lateness.push({ base: now - packet.tick * TICK_MS, at: now });
     if (this.lateness.length > SAMPLES) this.lateness.shift();
@@ -99,7 +101,8 @@ export class Playout {
       return this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
     });
     const vehicles = before.vehicles.map((v): VehicleState => (
-      mine && mine.vehicle === v.id ? latest.vehicles.find((q) => q.id === v.id) ?? v : this.move('v', v, before.tick, after?.vehicles.find((q) => q.id === v.id), after?.tick ?? 0, tick)
+      // Whoever drives it sees it where his own machine expects it, see mirror.ts.
+      mine && mine.vehicle === v.id && v.occupants[0] === this.self ? latest.vehicles.find((q) => q.id === v.id) ?? v : this.move('v', v, before.tick, after?.vehicles.find((q) => q.id === v.id), after?.tick ?? 0, tick)
     ));
     const snapshot: Snapshot = { ...before.world, tick, players, vehicles, objective: before.objective, soldiers: this.soldiers(tick) };
     return { snapshot, events };

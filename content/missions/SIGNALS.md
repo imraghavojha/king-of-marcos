@@ -1274,6 +1274,14 @@ Acts: candles, quiet, dark, door, names.
 | tower/bridge | It rolls the last five metres and drives the bridge through the parapet. |
 | bridge/men | Eight men come over the bridge, two by two. |
 | eye | The iron eye on the tower's rear beam, and the cable that hangs up to it from the bus. |
+| bridge/more | The second wave comes out from under the roof. |
+| winch/turns | A man on the fighting floor winds the eye up out of reach. |
+| winch/free | Nobody holds the winch any more. The eye drops back to where it was. |
+| ladders/up | Two ladders against the parapet, left of the bridge. |
+| ladderFar | The head of the ladder further from the bridge. Whoever pushes is rid of it. |
+| ladderNear | The head of the one beside the bridge. |
+| ladderFar/topple | It goes over backwards, with everybody on it. |
+| ladderNear/topple | The same. |
 | hook/on | The cable is in. |
 | bridge/tips | The whole tower leans, and everything on it slides. |
 | tower/falls | It goes over along the drive. |
@@ -1285,6 +1293,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 
 | Signal or prop | What the player sees |
 |---|---|
+| crane/hangs | The load hangs at the edge of the seventh floor. Its lamp blinks. |
+| crane/out | The brake lets go. The gangway drags off the floor, the bars fall shut. |
+| crane/shot | Crossbows from the street ahead. |
+| crane/rope | One of the two ropes goes. The load drops eight metres and hangs askew. |
+| crane/low | The drum of the winch slips. Down to the street, over their heads. |
+| crane/in | Through the corner of the porch and the roll-up door, into the forge. |
+| crane/home | It stands. Dust, and the rope swinging in the hole. |
 | film/printer | A trigger grows on a printer. The officer watches her work. Then the house from across the street. |
 | forge/hammer | Two blows. The light behind the big window jumps with them. |
 | bell/runs | A smith drops his tongs and makes for the bell. |

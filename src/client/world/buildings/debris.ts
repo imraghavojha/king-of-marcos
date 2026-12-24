@@ -17,8 +17,8 @@ const SHARE: Record<Shape, number> = { block: 0.09, rough: 0.15, board: 0.2, fla
 /** Cells of the height map of the rubble. */
 const CELL = 0.4;
 const NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-/** Values per piece: position 3, velocity 3, turn 4, spin 3, size 3, floor, weight class, bounces, seconds it has been toppling (0: it falls), turn it topples to 4, height it topples to. */
-const STRIDE = 25;
+/** Values per piece: position 3, velocity 3, turn 4, spin 3, size 3, floor, weight class, bounces, seconds it has been toppling (0: it falls), turn it topples to 4, height it topples to, height it cannot rise above. */
+const STRIDE = 26;
 
 /** Called when something heavy comes down, for sound: at most a few in a picture, the heaviest first. The position is borrowed. */
 export type Knock = (what: 'wood' | 'stone' | 'brick' | 'plaster' | 'glass' | 'metal', at: Vec3, kilograms: number, speed: number) => void;
@@ -202,6 +202,8 @@ export class Debris {
     }
     // One look down for the whole panel. The pile map does the rest.
     const ground = this.floorAt(spec.center, spec.slabs);
+    // A roof or an upper floor close above the wall. Nothing flies up through it.
+    const crown = spec.center[1] + (flat ? 0 : spec.half[1]), sx0 = Math.sin(spec.yaw) * 0.6, sz0 = Math.cos(spec.yaw) * 0.6, over = Math.max(this.floorAt([spec.center[0] + sx0, crown + 2.4, spec.center[2] + sz0], spec.slabs), this.floorAt([spec.center[0] - sx0, crown + 2.4, spec.center[2] - sz0], spec.slabs)), lid = !flat && over > crown - 0.15 ? Math.max(crown, over - 0.2) : Infinity;
     const lx = (r() - 0.5) * 1.4, lz = (r() - 0.5) * 1.4, tx = (r() - 0.5) * 1.1, ty = (r() - 0.5) * 0.5, tz = (r() - 0.5) * 1.1;
     for (const c of chunks) {
       const k = SHAPES.indexOf(c.shape), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
@@ -222,7 +224,7 @@ export class Debris {
       a[at + 6] = q.x; a[at + 7] = q.y; a[at + 8] = q.z; a[at + 9] = q.w;
       const loose = from ? 7 / c.heavy : 1.1;
       a[at + 10] = tx + (r() - 0.5) * loose; a[at + 11] = ty + (r() - 0.5) * loose; a[at + 12] = tz + (r() - 0.5) * loose;
-      a[at + 13] = sx; a[at + 14] = sy; a[at + 15] = sz; a[at + 16] = ground; a[at + 17] = c.heavy; a[at + 18] = a[at + 19] = 0;
+      a[at + 13] = sx; a[at + 14] = sy; a[at + 15] = sz; a[at + 16] = ground; a[at + 17] = c.heavy; a[at + 18] = a[at + 19] = 0; a[at + 25] = lid;
       const look = mesh.geometry.attributes.look.array as Float32Array, size = mesh.geometry.attributes.size.array as Float32Array;
       look[i * 4] = c.tint[0]; look[i * 4 + 1] = c.tint[1]; look[i * 4 + 2] = c.tint[2]; look[i * 4 + 3] = c.layer;
       size[i * 3] = sx; size[i * 3 + 1] = sy; size[i * 3 + 2] = sz;
@@ -280,7 +282,9 @@ export class Debris {
         const l = 1 / Math.hypot(a[at + 6], a[at + 7], a[at + 8], a[at + 9]);
         for (let n = 6; n < 10; n++) a[at + n] *= l;
         // It touches down with its lowest corner, not with its middle.
-        const tall = this.tall(a, at), low = a[at + 1] - tall;
+        const tall = this.tall(a, at);
+        if (a[at + 4] > 0 && a[at + 1] + tall > a[at + 25]) { a[at + 1] = Math.min(a[at + 1], Math.max(a[at + 25] - tall, a[at + 1] - a[at + 4] * step)); a[at + 4] = 0; }
+        const low = a[at + 1] - tall;
         // High above everything known there is nothing to ask.
         if (a[at + 4] < 0 && low < a[at + 16] + 3) {
           // Only what was under it a moment ago can stop it. The edge of the roof above a falling wall is not its floor.

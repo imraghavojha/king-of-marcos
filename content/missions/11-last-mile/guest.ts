@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { aboard, driven, forget, own, ours, point, type Car } from './bed.ts';
+import { aboard, driven, forget, loose, own, ours, point, type Car } from './bed.ts';
 import { areas, HALVES, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
 import { spotOn } from './riders.ts';
@@ -39,8 +39,18 @@ const seat = (c: C, car: Car) => {
   c.counters.her = HER.car;
   c.counters['her/car'] = car.id;
 };
-const stand = (c: C, at: Vec3) => {
-  const g = host(c), y = g.world.groundHeight(at[0], at[2], at[1] + 1.5);
+/** Beside the street and not in somebody's hallway, wherever the car ended. */
+const kerb = (c: C, at: Vec3): Vec3 => {
+  const { t, at: n, off } = here(c, at);
+  if (off < 5 || off > 60) return at;
+  for (const k of [0, 2, -2, 4, -4, 7]) for (const side of [3.2, -3.2]) {
+    const p = spotOn(c, t, n + k, side, at[1]);
+    if (p) return p.at;
+  }
+  return at;
+};
+const stand = (c: C, from: Vec3) => {
+  const g = host(c), at = kerb(c, from), y = g.world.groundHeight(at[0], at[2], at[1] + 1.5);
   c.counters.her = HER.road;
   c.counters['her/down'] = c.tick;
   if (!c.person(NAME)) c.act({ person: NAME, kind: 'neighbour', at: [at[0], y, at[2]] });
@@ -82,6 +92,8 @@ function here(c: C, at: Vec3) {
   });
   return all.reduce((a, b) => (b.off < a.off - 0.5 ? b : a));
 }
+/** Seconds until a horse with two on it has had enough. */
+const LASTS = 75;
 function gallop(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, i = thief(c);
   if (i < 0) {
@@ -112,6 +124,20 @@ function gallop(c: C) {
     v.y[i] += (q.at[1] - v.y[i]) * 0.5;
     v.yaw[i] = q.yaw;
   }
+  // On foot: a hand on her coat is enough. And nobody is hunted for ever: in the end he puts her down and is glad.
+  const walker = clear && c.players.some((o) => o.health > 0 && o.vehicle === null && Math.hypot(o.position[0] - v.x[i], o.position[2] - v.z[i]) < 5);
+  counters['her/pull'] = walker ? (counters['her/pull'] ?? 0) + 1 : 0;
+  if (counters['her/pull'] > 45 || c.tick - counters['her/since'] > LASTS * 30) {
+    delete counters['her/by'];
+    counters['her/pull'] = 0;
+    loose(g, i);
+    v.flags[i] |= 8;
+    stand(c, [v.x[i], v.y[i], v.z[i]]);
+    counters['her/safe'] = c.tick + 25 * 30;
+    c.act({ signal: 'guest/falls' });
+    if (mark(c, 'said/down')) c.act(lines.down);
+    return;
+  }
   // Beside him, with a hand free: whoever is not driving can simply take her back. The driver has to slow him down.
   const beside = !clear ? undefined : driven(c).find((o) => Math.hypot(o.position[0] - v.x[i], o.position[2] - v.z[i]) < 4.2);
   counters['her/reach'] = beside ? (counters['her/reach'] ?? 0) + (beside.occupants.length > 1 ? 2 : 1) : 0;
@@ -141,9 +167,11 @@ const show = (c: C) => {
 };
 /** Farther than a street can be seen the goal is the street itself: a point on it, that far ahead of you, whichever street you are on. */
 const SEEN = 62, LEAD = 20;
-export function lane(c: C, to: Vec3, end: 'west' | 'thief' = 'west'): Vec3 {
+export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Vec3 {
   const p = c.nearest(to), g = host(c);
   if (!p || Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN) return to;
+  // Back to something that stands still: straight there, whichever way the street goes.
+  if (end === 'any') return to;
   const past = (p.position[0] - areas.wall.center[0]) * OUT[0] + (p.position[2] - areas.wall.center[2]) * OUT[1] > 0;
   let best: { x: number; z: number; off: number } | undefined;
   for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : (['river', 'hill', 'south'] as const)) {
@@ -161,6 +189,9 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' = 'west'): Vec3 {
 }
 /** Where to, with her and without: to her, with her to the nearest car, and in the car to the end of this part. */
 export function toward(c: C, goal: keyof typeof areas): Vec3 {
+  const t = truck(c);
+  // Still in the trunk, and you have walked away from it. Something there is knocking.
+  if (state(c) === HER.trunk && t && !ours(c, t)) return lane(c, [...t.position], 'any');
   if (state(c) === HER.car || state(c) === HER.trunk) return lane(c, areas[goal].center);
   const p = state(c) === HER.road ? c.person(NAME) : undefined;
   if (p?.mode !== 'follow') return lane(c, her(c));
@@ -174,7 +205,7 @@ export function guest(c: C) {
   if (s === HER.trunk) {
     if (!t || counters.stolen === undefined) return;
     // Nobody has time to listen as long as somebody is standing on it.
-    if (!ours(c, t) && t.route) return;
+    if (!ours(c, t) && (aboard(c, t)[0] !== undefined || !c.near([...t.position], 25))) return;
     if (!aboard(c, t).some((i) => i !== undefined) && mark(c, 'knock')) c.act({ signal: 'trunk/knock' });
     const k = since(c, 'knock');
     if (k > 1.4 && mark(c, 'said/knock')) c.act(lines.knock);
@@ -210,7 +241,17 @@ export function guest(c: C) {
     if (since(c, 'said/down') > 0 && mark(c, 'said/back')) c.act(lines.back);
     return;
   }
-  const walker = c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 30);
+  // She comes along when you are near, and she does not give up because you walk faster.
+  const walker = c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < (p.mode === 'follow' ? 80 : 30));
   if (walker && p.mode !== 'follow') c.act({ person: NAME, mode: 'follow', player: walker.id });
   else if (!walker && p.mode === 'follow') c.act({ person: NAME, mode: 'wait' });
+  // She has tried a door that does not open. Out again.
+  const far = walker ? Math.hypot(walker.position[0] - p.position[0], walker.position[2] - p.position[2]) : 0, moved = Math.hypot(p.position[0] - (counters['her/px'] ?? 0), p.position[2] - (counters['her/pz'] ?? 0)) > 1.5;
+  if (far < 7 || moved) {
+    [counters['her/px'], counters['her/pz']] = [p.position[0], p.position[2]];
+    counters['her/still'] = c.tick;
+  } else if (c.tick - (counters['her/still'] ?? c.tick) > 120) {
+    p.position = [...kerb(c, p.position)];
+    counters['her/still'] = c.tick;
+  }
 }

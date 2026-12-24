@@ -123,7 +123,7 @@ def pack_herald(p):
 
 @part
 def cloak_herald(p):
-    chunks, corners, _ = W.cape(length=1.24, wide=(138, 98), throw=0.34, flare=0.42, folds=10.5, wave=0.085, mass=1.2, stiff=8, bend_=5, seed=4, thickness=0.008, mat="wool", slot="blood", ragged=0.006, collar_=0, lift=(0.092, 0.115), arm=0.062)
+    chunks, corners, _ = W.cape(length=1.24, wide=(138, 98), throw=0.34, flare=0.42, folds=10.5, wave=0.085, mass=1.2, stiff=8, bend_=5, seed=4, thickness=0.008, mat="wool", slot="blood", ragged=0.006, collar_=0, lift=(0.096, 0.140), arm=0.080)
     c = chunks[0]; y = c.uv[:, 1]; low = y.max(); parts = sided(c, (low - 0.075) - y, dict(mat="rope", slot="gold"), dict(mat="wool", slot="blood"))
     fringe = parts[0]; k = fringe.uv[:, 0]; cut = smooth(low - 0.045, low, fringe.uv[:, 1]); fringe.v[:, 1] -= 0.012 * cut * np.abs(np.sin(k * 130)); p.add(parts)
     # The heading of the curtain at his neck: brass rings, some with nothing left to hold, and the cord that runs through them.

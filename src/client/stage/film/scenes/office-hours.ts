@@ -7,12 +7,13 @@ import { ending, opening, take } from '../compose.ts';
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
 const PRINT: Vec3 = [-645.6, -3.92, 218.7];
 
-/** January 11. A small part, printed in the dark. Then the house it comes from, and four people on the bank across the street. */
+/** January 11. A small part, printed in the dark. Then the building site across the street from the house it comes from, and four people below it. */
 export const printer = opening('Office Hours', [
   take(3.8, { from: [-644.98, -3.72, 219.42], to: [-645.08, -3.76, 219.3], look: PRINT, lens: 25, lensTo: 20, sharp: PRINT, range: 0.25, hand: 0.5 }),
   take(3.4, { from: [-648.6, -3.35, 219.2], to: [-648.75, -3.38, 219.35], look: [-651.6, -3.45, 222.4], lens: 24, lensTo: 21, sharp: [-651.6, -3.45, 222.4], range: 0.7, hand: 0.9 }),
-  take(5.4, { from: [-562.4, 1, 203.7], to: [-562.2, 0.5, 203.7], look: [-626, 1.6, 216], lookTo: [-626, 0.4, 217], lens: 38, lensTo: 45, hand: 0.8 }),
-], { facing: 1.72, grade: { stops: -0.35, saturation: 0.8, contrast: 1.28, vignette: 0.42 } });
+  // North Street, and what hangs over it: seven open floors, and at the edge of the topmost one something that waits.
+  take(5.8, { from: [-719.5, -3.2, 309.5], to: [-720.6, -2.6, 308.6], look: [-757, 14, 276], lookTo: [-770, 21, 270], lens: 46, lensTo: 41, hand: 0.8 }),
+], { facing: 1.09, grade: { stops: -0.35, saturation: 0.8, contrast: 1.28, vignette: 0.42 } });
 
 /** The gun's own frame: x to its right, y up, z behind it. It is read once, at the shot. */
 const onGun = (ctx: ClientContext) => {

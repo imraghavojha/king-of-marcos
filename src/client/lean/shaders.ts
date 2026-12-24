@@ -28,6 +28,8 @@ uniform vec3 uEye, uSunDir, uSun, uSkyUp, uSkySide, uBounce, uFog, uFogSun;
 uniform vec4 uAir;
 /** Mist that lies on the ground like water: thickness a metre, height of its surface, how soft that is, how much lower the dense part begins. */
 uniform vec4 uMist;
+/** 1 while the camera stands under a roof: mist stays outside, and what is close by gets no open sky. */
+uniform float uIndoor;
 /** The nearest lamps, fires and flashes: place and reach, colour in the units of the sky, direction and edge of the cone (-2: all round). */
 uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
 #ifdef FINE
@@ -39,25 +41,32 @@ ${LAMP}
 ${ROOM}
 #endif
 void light(vec3 p, vec3 n, float sky, float shine) {
+  vec3 to = p - uEye; float far = length(to), close = uIndoor * (1. - smoothstep(9., 18., far));
   vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
   vSun = uSun * max(dot(n, uSunDir), 0.);
 #ifdef FINE
   vPos = p; vNormal = n;
 #else
-  if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; }
+  vAmb *= 1. - close * .6; float within = close;
+  if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; within = max(within, r.a); }
   for (int i = 0; i < uLamps; i++) vAmb += lamp(i, p, n);
 #endif
-  vec3 to = p - uEye; float far = length(to); vec3 dir = to / max(far, 1e-3);
+  vec3 dir = to / max(far, 1e-3);
   float rise = (p.y - uEye.y) * uAir.y, start = exp(-max((uEye.y - uAir.z) * uAir.y, -1.)), depth = far * (uAir.x * start * (abs(rise) < 1e-3 ? 1. : (1. - exp(-clamp(rise, -60., 60.))) / rise) + uAir.w);
   if (uMist.x > 0.) {
     float a = (uEye.y - uMist.y) / uMist.z, up = (p.y - uEye.y) / uMist.z; if (abs(up) < .02) up = .02;
     for (int i = 0; i < 2; i++) { float h = i == 0 ? a : a + uMist.w / uMist.z, k = h + up; depth += max((k - (k > 20. ? k : log(exp(k) + 1.)) - h + (h > 20. ? h : log(exp(h) + 1.))) / up, 0.) * (i == 0 ? 1. : 1.3) * uMist.x * far; }
   }
-  float air = 1. - exp(-depth);
+  depth *= mix(1., smoothstep(5., 26., far), uIndoor); float air = 1. - exp(-depth);
   float glow = max(dot(dir, uSunDir), 0.); glow *= glow; vAir = mix(uFog, uFogSun, glow * glow) * air; vKeep = 1. - air;
   vec3 r = reflect(dir, n); float edge = 1. - max(-dot(dir, n), 0.); edge *= edge; edge *= edge;
   float spot = max(dot(r, uSunDir), 0.); spot *= spot; spot *= spot; spot *= spot; spot *= spot;
   vShine = (mix(uSkySide, uSkyUp, clamp(r.y, 0., 1.)) * (.05 + .95 * edge) + uSun * spot * .6) * shine;
+#ifndef FINE
+  vShine *= 1. - within * .88;
+#else
+  vShine *= 1. - close * .8;
+#endif
   // A little off the surface, so that it does not shade itself.
   vec3 off = p + n * .05; vNear = (uNear * vec4(off, 1.)).xyz; vFar = (uFar * vec4(p + n * .3, 1.)).xyz;
 }`;

@@ -88,7 +88,8 @@ export function lastMile(state: Campaign = {}): Mission {
           { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },
         ],
         nudge: () => [lines.idleChase],
-        done: (c) => { const t = truck(c); return !t || !(t.health > 0) || ours(c, t); },
+        // Sitting in it before anybody has stolen it is not winning it back.
+        done: (c) => { const t = truck(c); return c.counters.stolen !== undefined && (!t || !(t.health > 0) || ours(c, t)); },
       },
       {
         id: 'run',

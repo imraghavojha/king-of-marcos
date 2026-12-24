@@ -19,7 +19,7 @@ function boards(b: Build, seed: number, count: number, at: (i: number, t: number
     let from = 0;
     for (let j = 0; j < n; j++) {
       const to = j === n - 1 ? 1 : (j + 1) / n + (r() - 0.5) * 0.24, gone = r() < miss, slip = (r() - 0.5) * 0.09;
-      const color = [oak, dark, raw, grey, oak][Math.floor(r() * 5)];
+      const color = [oak, 0x47331f, 0x67502f, 0x54483a, 0x503925][Math.floor(r() * 5)];
       if (!gone) { const p = at(i, from + 0.004), q = at(i, to - 0.004); p[1] += slip * r(); q[1] += slip; b.beam('wood', color, p, q, h, w * (0.86 + 0.2 * r()), lean + (r() - 0.5) * 0.09, b.fine ? 0 : 0.09); }
       from = to;
     }
@@ -112,7 +112,7 @@ export const PARTS: Record<string, Draw> = {
     boards(b, 51, 24, (i, t) => { const y = 1.4 + i * 0.4; return [-2.2 + 4.4 * t, y, -2.62 - 0.75 * Math.max(0, 1 - y / 5.4)]; }, { miss: 0.1, w: 0.33 });
     hides(b, 52, (u, y) => [u, y, -2.76 - 0.75 * Math.max(0, 1 - (y - 1) / 5.4)], [-1, 0, 0], [0, -1, -0.09], [11.2, 9.1, 6.9, 4.6], 3, 4.7, 0.04);
     // Its skirt: an apron of split logs, so that nobody gets at the wheels.
-    if (b.fine < 2) for (let i = 0; i < 13; i++) log(b, i % 3 ? oak : grey, [-2.5 + i * 0.417, 2.6 + 0.2 * Math.sin(i * 2), -3.2], [-2.6 + i * 0.433, 0.3, -4.05], 0.2);
+    if (b.fine < 2) for (let i = 0; i < 17; i++) log(b, i % 3 ? oak : grey, [-2.5 + i * 0.3125, 2.75 + 0.25 * Math.sin(i * 2), -3.15], [-2.6 + i * 0.325, 0.28 + 0.08 * Math.sin(i * 5), -4.05], 0.29);
   },
   back(b) {
     // A shop's awning over the way in, and whatever cloth there was.
