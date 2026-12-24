@@ -242,8 +242,8 @@ const EDGE: Vec3 = [-181.6, -16.7, 660.3];
 /** How to get up there: by her plank from the balcony, or for whoever is down in the street by the ladder behind the saloon. */
 function upTo(c: C): Vec3 {
   const p = c.players.filter((q) => q.health > 0).sort((a, b) => flat(a.position, WAIT) - flat(b.position, WAIT))[0], [x, y, z] = p?.position ?? WAIT;
-  // On its rungs nobody is told to look anywhere else.
-  if (y < -16.9 && flat([x, y, z], LADDER) < 1.9) return [-184.4, -16.9, 661.2];
+  // On its rungs nobody is told to look anywhere else, and not on the last one either: whoever turns round there steps off it.
+  if (flat([x, y, z], LADDER) < 1.9 && x < -185.2) return [-183.6, -16.9, 661.2];
   // Not along the edge.
   if (y > -20.4 && x < -161.2) return x > -167 && z > 660.5 ? [-168.5, -19.7, 657.5] : WAIT;
   if (y > -22.6 && x > -161.6) return x > -157.4 && z < 665.2 ? [-156.7, -21.4, 665.9] : [-163.4, -19.7, 664.5];
@@ -270,7 +270,7 @@ export function moment(c: C) {
     open(c, (kind, x, y, z) => kind === 'rail' && Math.abs(x + 159) < 0.3 && Math.abs(y + 21) < 0.4 && Math.abs(z - 665.7) < 0.5);
   }
   if (since(c, 'mo/go') < TIMES.slam) around(c);
-  if (counters['mo/go'] === undefined) { if (c.big === 'light') return; if (c.big) begin(c, ROOF); else return gather(c); }
+  if (counters['mo/go'] === undefined) { if (c.big === 'light') return stay(c); if (c.big) begin(c, ROOF); else return gather(c); }
   const t = since(c, 'mo/go');
   // The second one has taken its place.
   if (since(c, 'mo/last') >= 0.4 && mark(c, 'mo/swap')) c.act({ piece: 'star', do: 'remove' });
@@ -365,8 +365,9 @@ export const big: Big = {
     { id: 'light', matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.95, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // What comes for it comes in from the left.
     { id: 'whistle', after: 11, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
-    // After its tip, all the way into the dome.
-    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.95, wider: 6 }, men: 'busy' },
+    // On from where they are looking already, and the part of it that goes over close to them. Its foot is behind the platform, and nobody
+    // turns fast enough to go with its tip.
+    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, 12, 0], half: [1, 8, 1], pull: 1, wider: 12 }, men: 'busy' },
     { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
     { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: 'mast', at: [0, LONG, -2], pull: 0.7, wider: 6 }, stand: onto([26, 24, 22, 20]), lost: Infinity, men: 'busy' },
     { id: 'planks', after: 0, when: (c) => c.counters['mo/in'] !== undefined, matters: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 }, stand: [0, 1, 2, 3].map((i): Spot => ({ on: 'bridge', at: spot(i) })), lost: Infinity, men: 'busy' },
@@ -375,11 +376,12 @@ export const big: Big = {
   ],
 };
 
+/** Nobody leaves that roof before the way is there. */
+const stay = (c: C) => host(c).s.players.forEach((p, i) => { if (!onDeck(c, p) && !beside(p)) haul(c, p, footing(c, i)); });
 function roofs(c: C, t: number) {
   const { counters } = c, all = host(c).s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
   if (counters['mo/in'] !== undefined) return inside(c);
-  // Nobody leaves that roof before the way is there.
-  if (t < TIMES.slam) all.forEach((p, i) => { if (!onDeck(c, p) && !beside(p)) haul(c, p, footing(c, i)); });
+  if (t < TIMES.slam) stay(c);
   if (now('run', TIMES.slam + 0.4)) c.act({ signal: 'mast/lies' });
   if (t > TIMES.slam + 1.2) say(c, 'bridge', lines.bridge);
   if (t > TIMES.slam + 3.4) say(c, 'move', lines.move);
