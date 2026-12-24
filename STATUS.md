@@ -1,5 +1,5 @@
 state: working
-step: quiet openings with and without the repair of 67607024: all 14 played, no opening is lost. But look at mission 14, `store`, and mission 15, `duel` and `officers`, before you decide; counter-check with new seeds is running
+step: quiet openings with and without the repair of 67607024: all 14 played, no opening is lost. My warning about missions 14 and 15 is not confirmed by new seeds. One small extra (one shot before sneaking) is running
 
 ## Quiet openings, 67607024 (with) against the same with src/sim of de81cabf (without)
 <!-- quiet -->
@@ -28,19 +28,19 @@ step: quiet openings with and without the repair of 67607024: all 14 played, no 
 - In all 14 the first difference between a pair of games comes after it has become loud, never in the opening.
 - **What this player cannot show:** he never shoots before he is found out. So the openings hardly touch the repair. It works after shots, that is in the later acts.
 
-### Found on the way: mission 14, the act `store`, takes much longer with the repair
-Not an opening, but the same games. Seconds in `store`:
+### On the way: do the later acts get harder? Not shown
+An earlier version of this page warned of mission 14, `store`, and mission 15, `duel` and `officers`. **Six new seeds do not confirm it.** Seconds in the act, without > with; + means not through when the time was up:
 
-| seed | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|
-| without | 121 | 80 | 94 | 99 | 101 | 379 |
-| with | 408 | not through after 1313 | not through after 290, then stopped | not through after 1304 | 99 | 493 |
+| act | seeds 1 to 6 (25 minutes a game) | seeds 7 to 12 (12 minutes a game) |
+|---|---|---|
+| 14 `store` | 121 > 408, 80 > 1313+, 94 > 291+, 100 > 1304+, 101 > 99, 378 > 493 | 358 > 544+, 94 > 70, 157 > 152, 524+ > 229, 543+ > 543+, 208 > 525+ |
+| 15 `duel` | 70 > 145, 54 > 178, 30 > 98, 81 > 179, 28 > 77, 89 > 73 | 144 > 148, 168 > 28, 94 > 148, 107 > 123, 107 > 59, 78 > 185 |
+| 15 `officers` | 177 > 1041+, 147 > 878, 829 > 1191+, 977+ > 458, 156 > 837, 205 > 368 | 201+ > 352+, 228+ > 165, 306+ > 377+, 349+ > 334+, 302+ > 353+, 143 > 332+ |
 
-- Without it 6 of 6 get through, with it 3 of 6. Where he hangs with it: about (-712, 11, 122), 34 m past the window he is to shoot (-713, 12, 156), fighting (seeds 2 and 4).
-- It is not a harder fight by the minute: men up within 30 m, arrows and health lost per minute are about the same or lower. It lasts longer, so he goes down more often: 0 to 1 times without, 3 to 5 with, in seeds 1, 2 and 4.
-- The same direction in mission 15, `duel` and `officers`. Seconds, without > with, seeds 1 to 6: `duel` 70 > 145, 54 > 178, 30 > 98, 81 > 179, 28 > 77, 89 > 73; `officers` 177 > 1041+, 147 > 878, 829 > 1191+, 977+ > 458, 156 > 837, 205 > 367 (+: not through when the time was up). In `duel` more men are up round him, 1.8 on average without and 3.9 with (seeds 1 to 3), and he goes down 1, 1, 0 times without and 3, 5, 2 with.
-- All other acts together show nothing: about as many get longer as shorter.
-- Not known yet whether that is the repair or chance, nor how much of it is this player, who is made for sneaking and not for fighting. Seeds 7 to 12 of both missions are being played to find out.
+- `store`: through 6 > 3 of 6 with the first seeds, 4 > 3 of 6 with the new ones. He gets stuck there without the repair too (seeds 10 and 11).
+- `duel`: 59 > 125 s on average with the first seeds, 116 > 115 s with the new ones.
+- I had picked these three because they stood out among some 80 acts. In all acts of the 14 missions together about as many got longer as shorter. A small difference in either direction cannot be ruled out with 12 seeds.
+- The repair does do its work there: men who had heard a shot became sure of him again 56 and 19 times in `store` (seeds 1 and 2) and 26 and 5 times in `duel` (seeds 2 and 5). Without it: never.
 <!-- /quiet -->
 
 ## The final walk, cloud/new-walk 558fd3ea, seeds 1 to 4
