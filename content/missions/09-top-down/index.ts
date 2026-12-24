@@ -1,5 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, BARRICADE, building, clearance, course, OPEN, spot, start, starts, structures, TO, floorOf } from './places.ts';
+import { areas, piles, building, clearance, course, OPEN, spot, start, starts, structures, TO, floorOf } from './places.ts';
 import { drops, fell, finale, follow, highest, linger, living, lowest, remap, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
 import { banner, climbers, empty, guard, hospital, run, runners, sewers, sidestep } from './people.ts';
@@ -54,7 +54,7 @@ const talk: Beat[] = [
   once('late-call', (c) => !c.used('radio') && highest(c) < 11, [cue('radio/calls'), lines.after]),
   once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'], [lines.quiet], 6),
   once('desks', (c) => !tilted(c) && !!c.near('eightA', 4.5), [lines.desks], 2),
-  once('groan', (c) => since(c, 'eight/on') > 1, [lines.groan]),
+  once('groan', (c) => since(c, 'eight/thrown') > 0.8, [lines.groan]),
   once('slide', (c) => since(c, 'tilt/go') > 2, [lines.slide]),
   once('alive', (c) => since(c, 'tilt/go') > 11, [lines.alive]),
   once('coffee', (c) => since(c, 'guard/found') > 3 && since(c, 'guard/found') < 30, [cue('guard/thermos'), lines.coffee]),
@@ -89,7 +89,7 @@ export default {
     { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [cue('radio/on')] },
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
-    { id: 'desks', at: spot(8, -6.2, -1.3, 0.9), via: 'use', radius: 2.4, work: 3, actions: [{ collapse: BARRICADE }] },
+    ...piles.map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },
   ],
   acts: [
@@ -99,8 +99,8 @@ export default {
       region: ['crown'],
       beacon: 'radio',
       population: [
-        { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [4, 5, 6, 8], units: ['levy', 'engineer', 'priest', 'manAtArms'], pose: 'eat' },
-        { id: 'servers', kind: 'guard', at: spot(11, 8.6, 0), count: [2, 2, 3, 4], units: ['manAtArms', 'levy'] },
+        { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'priest', 'manAtArms'], pose: 'eat' },
+        { id: 'servers', kind: 'guard', at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
       pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
       beats: [
@@ -119,10 +119,10 @@ export default {
       beacon: (c) => c.person('guard')?.position ?? 'nineEast',
       arrive: [cue('nine/knock')],
       population: [
-        { id: 'sleepers', kind: 'camp', at: spot(10, -11.6, 3.4), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'climber', 'levy'], pose: 'sit' },
+        { id: 'sleepers', kind: 'camp', at: spot(10, -11.6, 3.4), count: [6, 8, 10, 12], units: ['levy', 'engineer', 'climber', 'levy'], pose: 'sit' },
         { id: 'dressed', kind: 'guard', at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
-        { id: 'desks', kind: 'guard', at: spot(8, -3, 3.8), count: [4, 5, 6, 8], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
-        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [3, 4, 5, 6], units: ['engineer', 'siphoneer', 'levy'] },
+        { id: 'desks', kind: 'guard', at: spot(8, -3, 3.8), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
+        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
       ],
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: [
@@ -147,7 +147,7 @@ export default {
       beacon: 'loom',
       arrive: [cue('five/glow')],
       population: [
-        { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [3, 4, 5, 6], units: ['levy', 'engineer', 'crossbowman'] },
+        { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
         { id: 'stores', kind: 'guard', at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },
       ],

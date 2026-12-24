@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, HINGE, inTower, levels, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
 import { stages } from './stages.ts';
 
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
@@ -57,6 +57,8 @@ const corners = [[-22, 0.4, -9, 16.5], [3, -20, 15, -8]];
 /** Seconds between the stone and the fall. Their hill engine without its sling costs them the time of another stone. */
 const DUST = 7;
 export const patience = (c: C) => DUST + (c.used('sling') ? 9 : 0);
+/** Somebody who runs has it on his heels. The further below they are, the less it waits. */
+const haste = (c: C, n: number) => Math.max(0.25, 1 - 0.25 * Math.max(0, from[n] - 1 - highest(c)));
 
 /** Is anybody on it, or where it lands? */
 export function occupied(c: C, n: number) {
@@ -102,10 +104,12 @@ function stage(c: C, n: number) {
     c.act({ signal: 'stone/hit' });
     c.act({ signal: 'kellam/warn/' + n });
   }
-  if (since(c, 'warn/' + n) < patience(c) * (n ? 1 : 0.35) || occupied(c, n)) return;
+  if (since(c, 'warn/' + n) < patience(c) * (n ? haste(c, n) : 0.35) || occupied(c, n)) return;
   mark(c, 'fell/' + n);
   clear(c, n);
   fall(c, n);
+  // What was piled up on a floor goes with it.
+  for (const q of piles) if ((n === 3 && q.level > 8) || (n === 4 && q.level === 8) || (n === 5 && q.level === 6)) c.act({ collapse: q.id });
 }
 export function follow(c: C) {
   if (!living(c).length) return;
@@ -121,7 +125,7 @@ export function follow(c: C) {
   for (let n = 2; n < 6; n++) {
     if (fell(c, n)) continue;
     // Floors nobody is on any more, and nothing above them that still stands.
-    if (highest(c) < from[n] && (n === 2 || since(c, 'fell/' + (n - 1)) > 4)) strike(c, n);
+    if (highest(c) < from[n] && (n === 2 || since(c, 'fell/' + (n - 1)) > 4 * haste(c, n))) strike(c, n);
     break;
   }
   // What comes first in the building comes first in time, however fast they are.
@@ -148,23 +152,23 @@ const onTilt = (x: number, y: number) => Math.abs(x - HINGE.x) < HINGE.half && y
 export function tilt(c: C) {
   if (!tilted(c)) {
     if (warned(c, 4)) return;
-    let on = 0, clear = true;
+    let on = false, there = false, clear = true;
     for (const p of living(c)) {
       const n = floorOf(p), [x, y] = inTower(p.position[0], p.position[2]);
       // Everybody on eight or already well below, and nobody where it comes down.
       if (n > 8 || ((n === 7 || n === 6) && Math.abs(x - HINGE.x) < HINGE.half + 1 && y > HINGE.y - 0.5)) clear = false;
-      if (n === 8 && onTilt(x, y)) on++;
+      if (n !== 8) continue;
+      there = true;
+      if (onTilt(x, y)) on = true;
     }
-    if (on && mark(c, 'eight/on')) c.act({ signal: 'eight/groan' });
-    if (!on || !clear || since(c, 'eight/on') < 6) {
-      delete c.counters['eight/thrown'];
-      return;
-    }
+    if (!there || !clear) return;
+    // The stone is under way as soon as they come out of the stairs. The floor holds until somebody is on it.
     if (mark(c, 'eight/thrown')) {
+      c.act({ signal: 'eight/groan' });
       c.act({ signal: 'stone/loose' });
-      hurl(c, 'engineWest', spot(8, -3, 12.2, 1.4), FLIGHT);
+      hurl(c, 'engineWest', spot(8, -3, 12.2, 1.4), 1.6);
     }
-    if (since(c, 'eight/thrown') < FLIGHT) return;
+    if (since(c, 'eight/thrown') < 1.6 || !on) return;
     mark(c, 'tilt/go');
     c.act({ signal: 'stone/hit' });
     c.act({ signal: 'eight/goes' });
@@ -180,7 +184,7 @@ export function tilt(c: C) {
   }
   // The jolt takes the desks off the stairs. Now both ways are open for good, and the map is told what lies where.
   if (c.piece('eight') > 5.4 && mark(c, 'tilt/rest')) {
-    c.act({ collapse: 90001 });
+    c.act({ collapse: piles[1].id });
   }
 }
 

@@ -125,17 +125,21 @@ export const areas = {
   van: mark([93, -23.2, 22.4], 6, 6),
 } satisfies Record<string, Area>;
 
-// ---- Desks piled across the way down from eight, at the pond stair. Wood: it can be pulled, kicked or shot away.
+// ---- Furniture piled on three flights, so that the way down crosses the floors: unused furniture on nine at the hill stair, desks on eight
+// at the pond stair, cabinets on six at the hill stair. Wood: it can be pulled, kicked or shot away by whoever insists.
 const wood = (level: number, x: number, y: number, up: number, half: Vec3, health: number, turn = 0): Panel => ({
-  kind: 'partition', surface: 'wood', build: 'woodPost', center: spot(level, x, y, up), half, yaw: TURN + turn, pitch: 0, storey: 7, health, mass: 60, supports: [], need: 0, outline: null, opening: null,
+  kind: 'partition', surface: 'wood', build: 'woodPost', center: spot(level, x, y, up), half, yaw: TURN + turn, pitch: 0, storey: level - 1, health, mass: 60, supports: [], need: 0, outline: null, opening: null,
 });
-export const BARRICADE = 90001;
-export const structures: CompiledBuilding[] = [
-  {
-    id: BARRICADE, name: 'Desks on the eighth floor', hero: false, enterable: false, min: [138, -8, 54], max: [152, -4, 68],
-    panels: [wood(8, -6.15, -1.9, 0.62, [1.0, 0.6, 0.34], 260), wood(8, -6.2, -1.75, 1.72, [0.95, 0.46, 0.3], 200, 0.12)],
-  },
-];
+export const piles = [{ id: 90001, level: 9, x: 2.02 }, { id: 90002, level: 8, x: -6.18 }, { id: 90003, level: 6, x: 2.02 }];
+export const structures: CompiledBuilding[] = piles.map(({ id, level, x }) => {
+  const [X, Z] = flat(x, -1.9), y = levels[level - 1];
+  return {
+    id, name: 'Furniture on floor ' + level, hero: false, enterable: false, min: [X - 2, y - 1, Z - 2], max: [X + 2, y + 3, Z + 2],
+    panels: [wood(level, x, -1.9, 0.62, [1.0, 0.6, 0.34], 260), wood(level, x, -1.75, 1.72, [0.95, 0.46, 0.3], 200, 0.12),
+      // Mattresses and doors on their edge, between this flight and the one that goes up beside it.
+      wood(level, x - 0.95, -2.55, 0.95, [1.1, 1.35, 0.07], 260, Math.PI / 2)],
+  };
+});
 
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;
