@@ -116,6 +116,7 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 - Near straight ahead the foot gives only what the tyres hold. In a full bend, with the handbrake or the tail out, all of it.
 - Walls take three times the energy that one blow of the front would give them in the damage rules, as they did before: missions count on cars that go through houses.
 - No tyre temperature, no wear, no clutch, no locked differential. One tyre curve for all kinds of tyre.
+- Cars that drive themselves pull the handbrake where a corner is tighter than their wheels turn (`patrol` in `src/sim/vehicles.ts`).
 - A spin dies down sooner than in a real car, and part of the counter-steer comes by itself.
 
 **A child and somebody good.** `tests/sim/driving/child.ts` drives 975 m of winding road, bends down to 38 m. Nine children know only full left, full right and full gas, and see a third of a second late. Somebody good lifts off and brakes before the bend.
@@ -124,8 +125,12 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 |---|---|---|---|---|
 | children who arrive, of 9 | 9 | 9 | 9 | 9 |
 | spins | 0 | 0 | 0 | 0 |
-| seconds off the road, mean (before, with the old cars) | 3.1 (2.2) | 3.4 (4.2) | 3 (1.6) | 0.7 (0.3) |
-| somebody good: seconds, metres from the middle at worst | 49, 2.0 | 49, 2.0 | 50, 1.9 | 56, 2.7 |
+| seconds until they arrive, mean (with the old cars) | 52 (34) | 65 (31) | 53 (35) | 70 (44) |
+| seconds off the road, mean (with the old cars) | 2.8 (2.2) | 3.1 (4.2) | 2.2 (1.6) | 0.7 (0.3) |
+| somebody good: seconds (with the old cars) | 49 (46) | 49 (45) | 50 (46) | 56 (51) |
+| somebody good: metres from the middle at worst | 2.1 | 1.9 | 2.9 | 3.3 |
+
+A child takes half as long again as before, in the saloon twice as long: leaving the road now costs speed, and gathering it takes longer. With the old cars full gas everywhere was as fast as driving well. Whether that is fun or a nuisance at eight years old, nobody has tried.
 
 ## On the line
 

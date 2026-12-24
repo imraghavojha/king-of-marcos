@@ -22,7 +22,7 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - **Cost:** 15 steps on the map of mission 1 take 0.105 ms. The old cars: 0.02 ms.
 - **Mission 11 lost something with the new cars, and the lab did not notice.** Three tests of `last-mile.test.ts` failed with the switch on and pass in the build. "The steering wheel gets rid of them": the mission asks for 9 m/s² to the side, tyres hold about 8, so nobody could be shaken off the bed any more. Mended by `src/shared/car-mission-11.patch`, for the owner of the mission. "Their truck throws you aside": the rule works, the test put the player where the slower truck does not come by; same patch. "Every street can be driven": cars that drive themselves now take the hairpin with the handbrake, mended here. With the patch all 20 pass in both positions.
 - The other tests with vehicles, in both positions of the switch, on build b6c5193: one fails, `crew.test.ts` "alone a friend rings". It fails in the build as well.
-- Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. Table in `src/shared/CAR.md`.
+- Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. They take 52 to 70 s, with the old cars 31 to 44: leaving the road costs speed now. Table in `src/shared/CAR.md`.
 - Prediction is exact to the last digit through the real codec as long as nobody else touches the car (`tests/net/car-exact.test.ts`).
 - Type check: `tools/lab/arrow.ts` (`dive`), so in the build.
 ## Pictures, please
