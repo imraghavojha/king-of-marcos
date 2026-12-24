@@ -1,41 +1,159 @@
 Tests on 68b1e00a (branch trial, the joined state for the first players), 24 December 2026
-Clean checkout with its own packs, Linux, 4 processors, node 22.24, every file a process of its own, four at once. src/shared/movement.ts is f656a794. Nothing repaired.
+Clean checkout with its own packs, Linux, 4 processors, node 22.24, every file a process of its own. The first 17 files ran four at once, the other 28 one at a time beside the lab. src/shared/movement.ts is f656a794. Nothing repaired.
 
-NOT COMPLETE: 17 of 45 files. I stopped the run for the lab on tonight's ground (352bcf3e), which goes before it. The other 28 follow; nothing is known about them yet:
-    fire-12, every-7, all, every-8, every-6, every-3, every-5, sim/boss-yards, explore, ground-15, every-4, first-day, sim/town, gym, caught, sim/manner, last-mile,
-    b-game, sim/course, sim/nerve, sim/courage, sim/acts, c-game, sim/specialists, c-signals, sim/mission-tools, sim/fifth, sim/falls
+COMPLETE: 45 of 45 files, none stopped by its time limit, none skipped a test.
 
-THE BARE LIST, of the 17 files that have run to their end
+THE BARE LIST
 
-- tests/missions: 17 of 34 files, 577 tests, 570 passed, 7 failed, 0 skipped. tests/sim: none of the eleven yet.
+- tests/missions, a to l: 34 files, 746 tests, 731 passed, 15 failed, 0 skipped. tests/sim, eleven files: 175 tests, 175 passed.
 - NEW: none.
-- OLD, red on build and on de81cabf too (7): home-13:40 :52 :60 :68, home-court:429, life-04:230, life-13:152.
-- GONE since de81cabf (1): dine-in:661, running spills the bowl. Its new neighbour, a walk is safe and a sprint spills, passes too.
+- OLD, red on build and on de81cabf too (15), each with the same words as on de81cabf: c-game:18, c-signals:9 (7 missions: 01, 02, 03, 04, 09, 12, 16), home-13:40 :52 :60 :68, home-court:429, life-04:230, life-13:152.
+- GONE since de81cabf (3): dine-in:661, running spills the bowl; fire-12:54, the fire with everybody out alive; all:46, mission 14 stands on ground that can be walked on.
 
+THE REASONS: nothing is new, so there is none to give here. Those of the 15 old ones stand in tests-558fd3ea.txt and tests-de81cabf.txt.
+fire-12:54 passes here with its one seed. On de81cabf it failed in 3 of 8 seeds, so one pass does not show that it is repaired; I have not played the other seeds on 68b1e00a.
+
+SECOND RUN of the red files: still going, it follows.
 
 MY SHARE: tests/missions, names from a to l
 
 file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      32       0        0     22.1
+tests/missions/b-game.test.ts                  4       4       0        0      4.6
+tests/missions/blanco-15.test.ts              28      28       0        0     82.4
+tests/missions/c-game.test.ts                  2       1       1        0      0.9
+tests/missions/c-signals.test.ts              16       9       7        0      1.0
+tests/missions/caught.test.ts                  4       4       0        0      8.8
+tests/missions/command.test.ts                37      37       0        0    101.7
+tests/missions/dine-in.test.ts                89      89       0        0    271.7
+tests/missions/epiphany.test.ts               72      72       0        0    270.0
+tests/missions/every-1.test.ts                 6       6       0        0     39.9
+tests/missions/every-2.test.ts                 6       6       0        0     39.4
+tests/missions/every-3.test.ts                 6       6       0        0     24.6
+tests/missions/every-4.test.ts                 6       6       0        0     15.8
+tests/missions/every-5.test.ts                 6       6       0        0     20.4
+tests/missions/every-6.test.ts                 6       6       0        0     25.6
+tests/missions/every-7.test.ts                 6       6       0        0     29.8
+tests/missions/every-8.test.ts                 6       6       0        0     25.3
+tests/missions/explore.test.ts                 3       3       0        0     17.2
+tests/missions/fire-12.test.ts                10      10       0        0    138.8
+tests/missions/first-day.test.ts              15      15       0        0     15.9
+tests/missions/gladiator.test.ts              15      15       0        0     63.0
+tests/missions/ground-15.test.ts               3       3       0        0     13.4
+tests/missions/gym.test.ts                    24      24       0        0      9.0
 tests/missions/home-13.test.ts                 4       0       4        0      0.7
 tests/missions/home-court.test.ts             65      64       1        0    165.1
-tests/missions/life-16.test.ts                41      41       0        0    167.5
-tests/missions/epiphany.test.ts               72      72       0        0    270.0
-tests/missions/dine-in.test.ts                89      89       0        0    271.7
-tests/missions/life-14.test.ts                37      37       0        0    115.2
-tests/missions/life-13.test.ts                29      28       1        0    130.6
-tests/missions/blanco-15.test.ts              28      28       0        0     82.4
-tests/missions/command.test.ts                37      37       0        0    101.7
-tests/missions/life-04.test.ts                44      43       1        0     91.1
-tests/missions/life-15.test.ts                39      39       0        0     85.6
-tests/missions/life-12.test.ts                27      27       0        0     60.9
-tests/missions/life-11.test.ts                21      21       0        0     62.8
+tests/missions/last-mile.test.ts              20      20       0        0      9.1
 tests/missions/life-01.test.ts                17      17       0        0     82.7
-tests/missions/every-2.test.ts                 6       6       0        0     39.4
-tests/missions/every-1.test.ts                 6       6       0        0     39.9
-tests/missions/gladiator.test.ts              15      15       0        0     63.0
-17 files                                     577     570       7        0
+tests/missions/life-04.test.ts                44      43       1        0     91.1
+tests/missions/life-11.test.ts                21      21       0        0     62.8
+tests/missions/life-12.test.ts                27      27       0        0     60.9
+tests/missions/life-13.test.ts                29      28       1        0    130.6
+tests/missions/life-14.test.ts                37      37       0        0    115.2
+tests/missions/life-15.test.ts                39      39       0        0     85.6
+tests/missions/life-16.test.ts                41      41       0        0    167.5
+34 files                                     746     731      15        0
 
 EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  every flag of the campaign is still earned somewhere in its mission
+  test at tests/missions/c-game.test.ts:18, the line that failed: 30
+  | 04-new-year never signals stadium/encore, so stadium can no longer be freed
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/door',
+  | +   'buzzer',
+  | +   'box'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'cart/pull',
+  | +   'cars/horns'
+  | + ]
+  | - []
+
+not ok  03-dine-in staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'lantern'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love'
+  | + ]
+  | - []
+
+not ok  09-top-down staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mason/hangs',
+  | +   'mason/up'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
 
 not ok  the driver counts aloud after every group, and never says zero to people who are there
   test at tests/missions/home-13.test.ts:40, the line that failed: 13
@@ -57,6 +175,12 @@ not ok  every camera of the film stands in free air and sees what it looks at
   test at tests/missions/home-court.test.ts:429, the line that failed: 441
   | "Cannot read properties of null (reading 'add')"
 
+not ok  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  test at tests/missions/life-04.test.ts:230, the line that failed: 231
+  | Expected values to be strictly equal:
+  | 
+  | false !== true
+
 not ok  3 lookout: every flight of arrows is announced before it is heard
   test at tests/missions/life-13.test.ts:152, the line that failed: 158
   | Expected values to be strictly equal:
@@ -65,13 +189,19 @@ not ok  3 lookout: every flight of arrows is announced before it is heard
   | + 'queue/down'
   | - 'look/warns'
 
-not ok  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
-  test at tests/missions/life-04.test.ts:230, the line that failed: 231
-  | Expected values to be strictly equal:
-  | 
-  | false !== true
-
 
 BESIDES MY SHARE: the same ten files of tests/sim as before, and the new falls.test.ts
 
-none of them has run yet
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      2.5
+tests/sim/boss-yards.test.ts                   7       7       0        0     17.7
+tests/sim/courage.test.ts                      8       8       0        0      3.4
+tests/sim/course.test.ts                      30      30       0        0      5.7
+tests/sim/fifth.test.ts                       16      16       0        0      0.9
+tests/sim/manner.test.ts                       7       7       0        0      8.8
+tests/sim/mission-tools.test.ts               15      15       0        0      0.9
+tests/sim/nerve.test.ts                        7       7       0        0      4.5
+tests/sim/specialists.test.ts                 22      22       0        0      1.8
+tests/sim/town.test.ts                        40      40       0        0     24.9
+tests/sim/falls.test.ts                        1       1       0        0      1.4
+11 files                                     175     175       0        0
