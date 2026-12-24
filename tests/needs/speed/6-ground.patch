@@ -37,10 +37,10 @@ index 15daff0e..65d0e682 100644
        if (kind > 3 && kind !== 7 && kind !== 9) continue;
        if (layer==='tunnel' && kind!==7) continue;
 diff --git a/src/sim/world.ts b/src/sim/world.ts
-index 94c4b8a9..678d2392 100644
+index 0fb62abe..0b02f882 100644
 --- a/src/sim/world.ts
 +++ b/src/sim/world.ts
-@@ -569,7 +569,7 @@ export class World implements MovementWorld {
+@@ -570,7 +570,7 @@ export class World implements MovementWorld {
      }
      const g = this.ground;
      if (g)

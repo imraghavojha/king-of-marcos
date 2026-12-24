@@ -271,6 +271,8 @@ export function mapTick(g: Game, steps = 250) {
   // A house that comes down changes thousands of squares. Nobody notices whether the last way is open a second later.
   g.land.settle(steps);
 }
+/** So many metres behind a wall that fell there can be ground that nobody could reach before. */
+const BEHIND = 30;
 /** After a checkpoint: the undamaged town, and then everything that was broken by then. */
 export function remap(g: Game) {
   const w = g.world,
@@ -285,8 +287,10 @@ export function remap(g: Game) {
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
   // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now,
   // and when a save is loaded into a new game, where nobody waits for a step. Nothing here may ask what was broken before the restart:
-  // the same checkpoint has to go on in the same way every time.
-  const all = !g.ran || g.s.players.some((p) => !on(p));
+  // the same checkpoint has to go on in the same way every time. In the water, in the air or far outside the map he has no ground either,
+  // and the whole map would not give him any: that wall has to be near him.
+  const beside = ({ position: [x, , z] }: PlayerState) => w.stale.some(([x0, z0, x1, z1]) => x > Math.min(x0, x1) - BEHIND && x < Math.max(x0, x1) + BEHIND && z > Math.min(z0, z1) - BEHIND && z < Math.max(z0, z1) + BEHIND);
+  const all = !g.ran || g.s.players.some((p) => !on(p) && beside(p));
   mapTick(g, all ? Infinity : undefined);
 }
 export function actTick(g: Game) {

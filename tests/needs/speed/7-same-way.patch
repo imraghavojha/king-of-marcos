@@ -13,10 +13,10 @@ index 431d2ebb..9dfad8ae 100644
    const spots: number[] = [];
    for (let m = 30; m <= 80 && along(way, m); m += 10) {
 diff --git a/src/sim/land.ts b/src/sim/land.ts
-index bccfa7e1..f84c8406 100644
+index ce22d63a..9ea21a9b 100644
 --- a/src/sim/land.ts
 +++ b/src/sim/land.ts
-@@ -455,6 +455,16 @@ export class Land {
+@@ -457,6 +457,16 @@ export class Land {
      for (let i = to; i >= 0; i = this.from[i]) steps.push(i);
      return this.corners(steps.reverse());
    }
@@ -34,10 +34,10 @@ index bccfa7e1..f84c8406 100644
    corners(steps: ArrayLike<number>) {
      const out: number[] = [...this.point(steps[0])];
 diff --git a/src/sim/population.ts b/src/sim/population.ts
-index d8bb403d..8236fb1e 100644
+index 207ff56f..d6621bfb 100644
 --- a/src/sim/population.ts
 +++ b/src/sim/population.ts
-@@ -504,7 +504,7 @@ export const spot: [number, number, number] = [0, 0, 0];
+@@ -506,7 +506,7 @@ export const spot: [number, number, number] = [0, 0, 0];
  /** The lower end of the straight piece that `spot` lies on. */
  let low = 0;
  /** Puts the point so many metres down the way into `spot`. False past its end. */

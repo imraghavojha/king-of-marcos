@@ -1,5 +1,5 @@
 diff --git a/src/shared/course.ts b/src/shared/course.ts
-index 22bcb68b..47e9ba78 100644
+index 5e5970a3..e4b53e95 100644
 --- a/src/shared/course.ts
 +++ b/src/shared/course.ts
 @@ -183,6 +183,8 @@ interface Solid {
@@ -20,10 +20,10 @@ index 22bcb68b..47e9ba78 100644
 +  private asked: number[];
 +  private from: number[] = [];
 +  private over: number[] = [];
+   /** The last moment between two ticks that somebody drew, by piece. */
+   private between: ({ tick: number; start: number; then: number; under: Pose | null; held: number; opens: CourseState['opens']; pose: Pose } | undefined)[] = [];
    /** By piece, how many ticks its keys and its `then` take. */
-   private lasts: [number, number][];
-   private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, ends: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
-@@ -279,6 +286,8 @@ export class Course {
+@@ -281,6 +288,8 @@ export class Course {
      this.def = def;
      this.state = { starts: (def.pieces ?? []).map(() => 0), thens: (def.pieces ?? []).map(() => 0), held: [], gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
      this.memo = (def.pieces ?? []).map(() => []);
@@ -32,7 +32,7 @@ index 22bcb68b..47e9ba78 100644
      this.lasts = (def.pieces ?? []).map((p) => [Math.max(Math.ceil(length(p.keys) / dt), p.vehicle ? 21 : 0), Math.ceil(length(p.then?.keys) / dt)]);
      def.pieces?.forEach((p, i) => this.index.set(p.id, i));
      for (const e of [...(def.edges ?? []), ...(def.lines ?? [])])
-@@ -344,12 +353,16 @@ export class Course {
+@@ -352,12 +361,16 @@ export class Course {
     * comes first: a piece at rest gives the same one until the end of the mission. Then the last few ticks, for replays.
     */
    private placed(i: number, tick: number): Placed {
@@ -51,7 +51,7 @@ index 22bcb68b..47e9ba78 100644
      if (last && last.one === one && last.two === two && last.held === held && last.on === on && last.open === open) return last;
      const memo = this.memo[i];
      for (let k = memo.length - 1; k >= 0; k--) {
-@@ -358,13 +371,14 @@ export class Course {
+@@ -366,13 +379,14 @@ export class Course {
      }
      const pose = this.work(i, tick), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
      const solids = def.blocks.map((b): Solid => {
@@ -68,7 +68,7 @@ index 22bcb68b..47e9ba78 100644
      });
      if (memo.length > 40) memo.splice(0, 20);
      const slot: Placed = { one, two, held, on, open, pose, solids, min, max };
-@@ -405,8 +419,8 @@ export class Course {
+@@ -413,8 +427,8 @@ export class Course {
    }
    private here(i: number) {
      // A step that comes late over a bad line belongs to a tick in which the piece was still there.
@@ -79,7 +79,7 @@ index 22bcb68b..47e9ba78 100644
    }
    /** By piece, the panels of its building that it takes along. Filled in by World.install. */
    taken: number[][] = [];
-@@ -423,6 +437,7 @@ export class Course {
+@@ -431,6 +445,7 @@ export class Course {
        const { min, max, solids } = this.placed(i, tick);
        if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
        for (const s of solids) {
@@ -87,7 +87,7 @@ index 22bcb68b..47e9ba78 100644
          // Straight down through the block, from far above.
          const X = x - s.c[0], Z = z - s.c[2];
          let near = -Infinity, far = Infinity, axis = 0, sign = 1;
-@@ -464,27 +479,35 @@ export class Course {
+@@ -472,27 +487,35 @@ export class Course {
        if (!this.here(i)) continue;
        const { min, max, solids } = this.placed(i, this.now);
        if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
