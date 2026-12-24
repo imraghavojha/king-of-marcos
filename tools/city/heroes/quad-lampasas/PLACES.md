@@ -26,7 +26,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Lost orchestra | -50.11 | 3.18 | 12.61 | no way up yet, see NOTES |
+| Lost orchestra | -50.11 | 3.18 | 12.61 | up the stair in the corridor |
 | The quilt | -57.54 | 3.18 | 13.27 |  |
 | The watcher | -41.65 | 3.18 | 9.97 | telescope on Old Main |
 | Upper corridor | -49.22 | 3.18 | 14.9 |  |

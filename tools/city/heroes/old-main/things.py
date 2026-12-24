@@ -64,6 +64,15 @@ def last(kit):
     kit.panels[:] = [p for p in kit.panels if p not in LATE] + LATE; LATE.clear()
 
 
+def door_in(b, name, door, looks):
+    """A door in the middle of one finished partition. The panel keeps number, name, size and place and gets an opening. `door` as in Inside.partition, without `at`."""
+    kit = b.kit; p = next(q for q in kit.panels if q.name == name); w, tall, t = p.props["size"]; d = (math.cos(p.yaw), math.sin(p.yaw)); x, y, zc = p.center; n = len(kit.panels)
+    b.partition("made", (x - d[0] * w / 2, y - d[1] * w / 2), (x + d[0] * w / 2, y + d[1] * w / 2), zc - tall / 2, zc + tall / 2, p.props["storey"], [{"at": w / 2, **door}], thick=t, looks=looks, plain=True)
+    made = kit.panels[n:]; del kit.panels[n:]; p.meshes = {(o, inside, str(i)): m for i, q in enumerate(made) for (o, inside, _), m in q.meshes.items()}  # drawn as three pieces, worn by the one
+    for q in made: kit.names.discard(q.name)
+    p.props["opening"] = [round(v, 4) for v in (-door["wide"] / 2, -tall / 2, door["wide"] / 2, door["high"] - tall / 2)]; return p
+
+
 def doorway(b, f, name, split, door, face, frame):
     """A door beside the window of an outer wall that another block has covered. The wall keeps name, number and window and ends at `split`;
     the rest up to its old end is `name`a, with the opening. Measures along the facade f, `door` is (from, to, floor, head)."""

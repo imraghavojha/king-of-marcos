@@ -19,7 +19,7 @@ import { buildHero } from '../../buildings/hero.ts';
 interface Kept { panels: Record<string, string>; carried: Record<string, string>; outside: string; triangles: number[]; places: string[]; sets: Record<string, string[]>; circuits: string[]; frame: string; stands: Record<string, [number, number, number, number, number]>; sides?: string; whole?: Record<string, Whole> }
 /** A panel before it was cut: what it is, its box in the building's axes, its opening, and its triangles seen from outside. */
 interface Whole { is: string; low: number[]; high: number[]; opening: number[] | null; tris: string[] }
-interface Cut { hidden: number[]; panels: Record<string, { hole?: number[]; door?: string }>; asked?: Record<string, { hole: number[] }> }
+interface Cut { hidden: number[]; panels: Record<string, { hole?: number[]; door?: string; opening?: number[] }>; asked?: Record<string, { hole: number[] }> }
 
 export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
   const here = fileURLToPath(new URL(`../${slug}/`, import.meta.url)), root = new URL('../../../../', import.meta.url), at = (f: string) => here + f;
@@ -92,12 +92,13 @@ export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
   if (last.whole && process.env.RECORD !== '1') test(`${slug}: the ${cutNames.length} panels of cut.json lost their hole or door and nothing else`, () => {
     assert.deepEqual(cutNames.filter((n) => !last.whole![n]), []);
     for (const n of cutNames) {
-      const old = last.whole![n], pieces = [n, ...'abc'.split('').map((l) => n + l)].filter((m) => names.includes(m)).map(box), { hole, door } = cut.panels[n], area = (b: Whole) => (b.high[0] - b.low[0]) * (hole ? b.high[1] - b.low[1] : b.high[2] - b.low[2]);
+      const old = last.whole![n], pieces = [n, ...'abc'.split('').map((l) => n + l)].filter((m) => names.includes(m)).map(box), { hole, door, opening } = cut.panels[n], area = (b: Whole) => (b.high[0] - b.low[0]) * (hole ? b.high[1] - b.low[1] : b.high[2] - b.low[2]);
       assert.equal(pieces[0].is, old.is, n);
       for (const p of pieces) { assert.equal(p.is.replace(/^\d+/, ''), old.is.replace(/^\d+/, ''), n); for (const k of [0, 1, 2]) assert.ok(p.low[k] > old.low[k] - 0.002 && p.high[k] < old.high[k] + 0.002, `${n} has grown`); }
       const left = pieces.reduce((s, p) => s + area(p), 0), gone = hole ? (hole[2] - hole[0]) * (hole[3] - hole[1]) : 0;
       assert.ok(Math.abs(area(old) - gone - left) < 0.03, `${n}: ${area(old).toFixed(2)} square metres, ${gone.toFixed(2)} cut, ${left.toFixed(2)} left`);
       if (hole) for (const p of pieces) assert.ok(p.high[0] < hole[0] + 0.002 || p.low[0] > hole[2] - 0.002 || p.high[1] < hole[1] + 0.002 || p.low[1] > hole[3] - 0.002, `${n} reaches into its hole`);
+      if (opening) { assert.equal(pieces.length, 1, n); assert.equal(old.opening, null); assert.deepEqual(pieces[0].opening, opening); assert.deepEqual([pieces[0].low, pieces[0].high], [old.low, old.high], `${n} has moved`); }
       if (door) assert.ok(names.includes(door) && names.indexOf(door) >= Object.keys(last.panels).length, door);
       // What is missing or new among the triangles of the outer side lies wholly inside the house, where nobody outdoors sees it.
       const before = new Set(old.tris), after = new Set(pieces.flatMap((p) => p.tris)), [x0, y0, x1, y1] = cut.hidden;

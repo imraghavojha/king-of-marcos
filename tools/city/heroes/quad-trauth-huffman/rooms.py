@@ -10,7 +10,7 @@ from pathlib import Path
 from halls import switchback
 from inside import STEEL, Looks
 from props import BRASS, CARD, DARKWOOD, GOLD, INK, IRON, LINEN, LUMBER, MUGS, PAPER, RED, T3, WOOD, WOOLS, Pen, dice
-from things import (BLACK, BRIGHTS, E, IVORY, N, OAK, S, W, allowed, armchair, bags, basket, bear, bedstead, bench, cabinet, carve, dress, drum, fiddle, frame, globe, globeofearth, horn, inner, ladder, last, oval,
+from things import (BLACK, BRIGHTS, E, IVORY, N, OAK, S, W, allowed, armchair, bags, basket, bear, bedstead, bench, cabinet, carve, door_in, dress, drum, fiddle, frame, globe, globeofearth, horn, inner, ladder, last, oval,
                     pendant, portrait, radiator, radio, rifle, sconce, standard, stove, suitcase, telephone, telescope, typewriter, umbrella)
 
 A, B, D, C, TOP = 12.2, 15.7, 0.6, -4.4, 14.8
@@ -43,9 +43,9 @@ def rooms(h):
 
 def names(kit):
     g = "Trauth-Huffman, over the arch"
-    for n, q, note in (("The count, middle of the room", (18.4, 6.6, A), "down the stair from the bunks" if LOWER else "no way in yet, see NOTES"), ("Window to the Quad", (18.4, 2.6, A), "signal lamp; looks north over the forecourt"), ("Window to town", (15.2, 9.9, A), "telescope; looks down the road"), ("Bunks", (14.6, 5.8, B), "up the stair in the waiting hall, through the thin wall into the drill hall, through the window"), ("Behind the banners", (23.2, 5.6, B), "twelve coats, twelve suitcases")): kit.place(g, n, q, note)
+    for n, q, note in (("The count, middle of the room", (18.4, 6.6, A), "down the stair from the bunks" if LOWER else "no way in yet, see NOTES"), ("Window to the Quad", (18.4, 2.6, A), "signal lamp; looks north over the forecourt"), ("Window to town", (15.2, 9.9, A), "telescope; looks down the road"), ("Bunks", (14.6, 5.8, B), "up the stair in the waiting hall, through the drill hall and its window"), ("Behind the banners", (23.2, 5.6, B), "twelve coats, twelve suitcases")): kit.place(g, n, q, note)
     for n, q, note in (("The long exam", (31.6, -13.5, D), "break a window beside the forecourt to walk in"), ("What you may not take in", (31.0, 4.6, D), ""), ("Waiting hall", (40.6, -2.2, D), ""), ("Advising", (4.6, -1.6, D), "break a window beside the forecourt to walk in"), ("Corridor of the advisers", (-28.0, 0, D), "")): kit.place("Trauth-Huffman, ground floor", n, q, note)
-    for n, q, note in (("Stair, foot", (39.3, -1.6, D), "in the waiting hall"), ("Stair, first floor", (40.1, -1.4, 5.4), ""), ("Stair, second floor", (40.1, -1.4, 10.0), ""), ("Stair, head", (40.1, -1.4, TOP), "the wall to the drill hall is drywall and falls to a few shots"), ("Drill hall", (31.5, 2.0, TOP), "")): kit.place("Trauth-Huffman, stair in the west wing", n, q, note)
+    for n, q, note in (("Stair, foot", (39.3, -1.6, D), "in the waiting hall"), ("Stair, first floor", (40.1, -1.4, 5.4), ""), ("Stair, second floor", (40.1, -1.4, 10.0), ""), ("Stair, head", (40.1, -1.4, TOP), "a door leads to the drill hall"), ("Drill hall", (31.5, 2.0, TOP), "")): kit.place("Trauth-Huffman, stair in the west wing", n, q, note)
 
 
 def walls(b):
@@ -314,10 +314,10 @@ def second(b, z):
 
 
 def third(b, z):
-    """The drill hall is next door, and there is no door. The wall is thin, and someone has drawn what is missing. The drawing hangs on the wall and falls with it."""
-    p = next(q for q in b.kit.panels if q.name == "u2.w.6"); y = p.center[1]; s = Pen(p.mesh(None, True), 0, -0.08, z - p.center[2], math.pi); chalk = "paint#f2efe4@0.05"
-    s.pin(-0.62, 0.0, 0.62, 2.2, "paint#54605a@0.2", 0.008); [s.bar(a, c, 0.035, 0.004, chalk, up=(0, 1, 0)) for a, c in (((-0.5, 0.016, 0.02), (-0.5, 0.016, 2.08)), ((-0.51, 0.016, 2.08), (0.5, 0.016, 2.1)), ((0.5, 0.016, 2.1), (0.49, 0.016, 0.02)))]; s.shape(oval(0.36, 1.02, 0.05, 0.05, 8), chalk, 0.016); s.write("DOOR", 0, 1.5, 0.2, chalk, 0.016, fit=0.8); s.write("ORDERED 1987", 0, 1.3, 0.07, chalk, 0.016, fit=0.8)
-    s = b.wall(36.38, y - 2.6, z, W); s.poster(0, 1.2, 1.3, 0.95, PAPER, None, ("TO THE ARCH", "THIS WALL IS THIN.", "KNOCK HARD."), INK, 0.12); q = b.pen(37.0, y + 2.0, z); q.box(-0.3, -0.25, 0, 0.3, 0.25, 0.4, LUMBER); q.bar((-0.1, 0, 0.42), (0.35, 0.3, 0.42), 0.03, 0.03, WOOD); q.box(0.3, 0.2, 0.4, 0.44, 0.4, 0.5, IRON)  # a hammer, for the polite
+    """The drill hall is next door. The door to it was ordered in 1987 and has just come. Whoever hung it has left the tools."""
+    y = next(q for q in b.kit.panels if q.name == "u2.w.6").center[1]; door_in(b, "u2.w.6", {"wide": 1.0, "high": 2.15, "leaf": "open", "bullseye": True}, BARE)
+    s = b.wall(36.38, y + 1.12, z, W); s.note(0, 1.6, ("DOOR", "ORDERED 1987", "DELIVERED TODAY"), 0.5, 0.36, "paint#d8c07a@0.12")
+    s = b.wall(36.38, y - 2.6, z, W); s.poster(0, 1.2, 1.3, 0.95, PAPER, None, ("TO THE ARCH", "WE HAVE A DOOR NOW.", "KNOCK ANYWAY."), INK, 0.12); q = b.pen(37.0, y + 2.4, z); q.box(-0.3, -0.25, 0, 0.3, 0.25, 0.4, LUMBER); q.bar((-0.1, 0, 0.42), (0.35, 0.1, 0.42), 0.03, 0.03, WOOD); q.box(0.3, 0.02, 0.4, 0.44, 0.2, 0.5, IRON); [q.box(0.55, -0.5 + 0.09 * i, 0, 0.62, -0.44 + 0.09 * i, 1.0 + 0.2 * (i % 2), LUMBER) for i in range(3)]
     s = b.wall(42.4, 1.52, z, N); s.poster(0, 1.2, 1.4, 0.9, "paint#d8c9a2@0.12", None, ("BAND PRACTISES", "NEXT DOOR", "PLEASE CRY SOFTLY"), INK, 0.11); bench(b.pen(44.6, -4.6, z, math.pi / 2), 0, 0, 2.0, 0); horn(b.pen(44.4, -1.6, z), 0, 0)
 
 

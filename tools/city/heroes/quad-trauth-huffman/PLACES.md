@@ -13,10 +13,10 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| The count, middle of the room | -335.96 | 6.25 | 143.61 | no way in yet, see NOTES |
+| The count, middle of the room | -335.96 | 6.25 | 143.61 | down the stair from the bunks |
 | Window to the Quad | -336.54 | 6.25 | 139.65 | signal lamp; looks north over the forecourt |
 | Window to town | -332.31 | 6.25 | 146.41 | telescope; looks down the road |
-| Bunks | -332.32 | 9.75 | 142.27 | up the stair in the waiting hall, through the thin wall into the drill hall, through the window |
+| Bunks | -332.32 | 9.75 | 142.27 | up the stair in the waiting hall, through the drill hall and its window |
 | Behind the banners | -340.85 | 9.75 | 143.32 | twelve coats, twelve suitcases |
 
 ## Trauth-Huffman, ground floor
@@ -36,7 +36,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Stair, foot | -357.83 | -5.35 | 138.55 | in the waiting hall |
 | Stair, first floor | -358.59 | -0.55 | 138.87 |  |
 | Stair, second floor | -358.59 | 4.05 | 138.87 |  |
-| Stair, head | -358.59 | 8.85 | 138.87 | the wall to the drill hall is drywall and falls to a few shots |
+| Stair, head | -358.59 | 8.85 | 138.87 | a door leads to the drill hall |
 | Drill hall | -349.59 | 8.85 | 140.97 |  |
 
 ## Light circuits
