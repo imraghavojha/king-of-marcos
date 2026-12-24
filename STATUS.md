@@ -1,10 +1,20 @@
 state: ready
-step: tests of tests/missions, a to l, on ec0bb15b (cloud/new-walk) are done: `tests-ec0bb15b.txt`. 33 files, 740 tests, 722 passed, 18 failed, 0 skipped; in tests/sim 3 more, in course.
-12 are new, sorted there: 5 faults of the game, 4 tests that expect the old walk, 2 that trip over something else, 1 missing row. **Look at two before it goes live**: whoever walks straight
-at a wall slides along it at 1.5 m/s (`src/shared/movement.ts:630`), and mission 14 has no gatemen (`14-office-hours/places.ts:44` lies outside the act's ground). Nothing repaired.
-Lab share 2 of 4 on ec0bb15b is on `cloud/lab-ec0bb15b-2-of-4`. Older runs: `tests-5a86579a.txt`, `tests-552917bc.txt`, `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
+step: the tests that expected the old walk are adapted, on a branch of their own from cloud/new-walk (544f4c44): `cloud/encino-tests`, one commit, see "Take over". The list for 28841ca6
+was not begun and is left out, as you said; my whole share of the tests follows on the final commit of the walk. Last full run: `tests-ec0bb15b.txt`.
+Lab share 2 of 4 on fa32be4e is on `cloud/lab-fa32be4e-2-of-4`. Older runs: `tests-5a86579a.txt`, `tests-552917bc.txt`, `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
+- **`cloud/encino-tests`** (622c4840, one commit on 544f4c44, only files in tests/missions): the tests that expected the old walk. All pass with both walks. Each was also run against a
+  game broken on purpose, and fails there.
+  - `life-04`, the candle: he runs until he has 95 % of his full sprint (1.2 s now), however long that takes. It fails if the candle stays lit or if reading takes no longer in the dark.
+  - `home-court`, the student: her way is measured (36 m in 11.5 s), she has to run it, lean for the 12 s of LEANS, and zero has to come before the clock (70.1 s, without her 80).
+    The old limit of 68 s is gone and not moved. It fails if she walks, if her leaning counts for less, or if she stays up there.
+  - `life-11`, the light: what he gains is counted over the whole four seconds, with the blows given back. A blow of 25 put into the same tick breaks the old test and not this one.
+  - `life-01`, the lamp: nothing to do. The merged build already waits for up to 120 s there; it passes.
+  - Not touched, because you did not name it: `life-11:389`, the kite, looks at one tick in the same way and can trip over the same blow.
+- **For the author of `06-home-court/roof.ts`** (`home-court:848`; nothing changed there). Where the files stop after 26 s and take the pose `guard`, I would also set `army.calm` to 1 for the
+  men of that file, so that they look at whoever stands there and do not get up; running past them twice, a shot or a blow still wakes them, because `join` and a wound clear it again.
+  Tried in a throwaway copy: standing still for 40 s he is noticed at 0 of 10 places instead of 8, and `home-court:848` passes with all other tests of that scene.
 - `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.
 - **Take everything of mine again.** Build (2f74582) holds older versions of my files: no central plant, no housing office, both halls with invisible stair landings, and the `hero.json`
   of the first seven without the cuts that keep the hill out of the rooms. I compared every file: each one that differs in build is an earlier version from this branch, nobody else
