@@ -21,6 +21,8 @@ interface Library {
   change(power: boolean, occupied: boolean): void;
   events(events: SimEvent[]): void;
   update(dt: number): void;
+  /** Everything broken is whole again. */
+  mend(): void;
   dispose(): void;
 }
 async function library(ctx: ClientContext, building: number) {
@@ -121,9 +123,8 @@ export class Venues {
   private async resetBus() {
     if (!this.mountBus) return;
     const version = ++this.generation;
-    this.bus?.dispose();
-    this.bus = undefined;
-    const controller = await this.mountBus();
+    this.bus?.mend();
+    const controller = this.bus ?? (await this.mountBus());
     if (version !== this.generation) {
       controller.dispose();
       return;
@@ -139,6 +140,8 @@ export class Venues {
   }
   private createLibrary?: () => Library;
   private library?: Library;
+  /** What the checkpoint says is broken has not been told to the library yet. */
+  private rewound = true;
   private campus?: CampusSet;
   private district?: District;
   private occupied?: boolean;
@@ -287,8 +290,8 @@ export class Venues {
         this.mountBus = undefined;
         console.warn('Bus loop reset', e);
       });
-    this.library?.dispose();
-    this.library = undefined;
+    this.library?.mend();
+    this.rewound = true;
     // A reset must not fire the pyrotechnics. Age out the old countdown in darkness.
     if (this.day === 4) {
       this.venue?.events([{ type: 'mission', id: '04-new-year', phase: 'stadium/dark' }]);
@@ -412,8 +415,9 @@ export class Venues {
       this.campus.tick(dt, f.s);
     }
     if (this.createLibrary) {
-      if (!this.library) {
-        this.library = this.createLibrary();
+      this.library ??= this.createLibrary();
+      if (this.rewound) {
+        this.rewound = false;
         const building = heroId(this.index!, 'alkek');
         for (const panel of this.broken[building] ?? [])
           events.push({ type: 'panelBreak', building, panel, point: [0, 0, 0], impulse: [0, 0, 0], seed: 0 });

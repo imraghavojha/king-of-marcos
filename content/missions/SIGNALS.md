@@ -790,7 +790,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | keeper/shows | The old man has one hand on the hood. With the other he points up, out over the lake. |
 | keeper/gone | He sits down beside his lamp, and does not get up again. Out over the lake somebody calls a name. |
 | cable/lights | Three small lamps hang in the fog over the lake, close together, quite still. |
-| lever | The brake in the empty cabin of the sky ride. |
+| lever | The brake in the empty cabin of the sky ride. With friends on the stairs it goes when they are in, or when nobody has got in for ten seconds. |
 | flap | The hand on the hood of the last lamp, while somebody still steers by it. |
 | ferry | Where the skipper's boat is, coming home out of the fog. |
 | others | A boat of theirs behind its bell. One sees a lamp and hears where it is. |

@@ -40,16 +40,17 @@ function printer(f: Frame) {
   // Six rows. What is big lies at the back, and in front there are only screws. When somebody runs through it, it flies.
   const fly = (n: number, [x, y, z]: Vec3): Vec3 => [x + odd(n) * 1.1 * out, y + Math.abs(odd(n + 7)) * 0.5 * Math.sin(Math.PI * gone), z + odd(n + 3) * 0.9 * out];
   const turn = (n: number) => out * odd(n + 5) * 3;
-  put('sheet', 'sheet', [0, 0.012, 0.05], 0, { pitch: -Math.PI / 2, size: 1.75 });
-  (['rail', 'rail', 'wheel', 'crate', 'crate'] as Model[]).forEach((m, i) => put('big' + i, m, fly(i, [-1.35 + i * 0.62, 0.05, -0.75]), turn(i), { size: m === 'wheel' ? 0.26 : m === 'rail' ? 0.2 : 0.34 - i * 0.03 }));
-  for (let i = 0; i < 6; i++) put('spool' + i, 'spool', fly(10 + i, [-1.35 + i * 0.5, 0.21 * (0.5 - i * 0.05), -0.3]), turn(10 + i), { size: 0.5 - i * 0.05 });
-  for (let i = 0; i < 9; i++) put('pin' + i, 'pin', fly(20 + i, [-1.4 + i * 0.35, 0.035, 0.1]), 0.2 + turn(20 + i), { size: 0.4 - i * 0.02, roll: Math.PI / 2 });
-  for (let i = 0; i < 3; i++) put('row' + i, 'pinRow', fly(30 + i, [-1.05 + i * 1.02, 0.018, 0.42]), turn(30 + i), { size: 1.35 - i * 0.1 });
+  put('sheet', 'partCloth', [0, 0, 0]);
+  // Ten big ones, four motors and three fans, nine pulleys, sixty-three small ones, sixteen screws: a hundred and five.
+  ([['partFrame', -1.4], ['partPosts', -0.92], ['partBed', -0.52], ['partSpool', -0.13], ['partHead', 0.13], ['partPower', 0.42], ['partBoard', 0.7]] as [Model, number][]).forEach(([m, x], i) => put('big' + i, m, fly(i, [x, 0.012, -0.46]), turn(i)));
+  for (let i = 0; i < 7; i++) put('spool' + i, i < 4 ? 'partMotor' : 'partFan', fly(10 + i, [-1.55 + i * 0.17, 0.012, 0.02]), 0.1 * odd(i) + turn(10 + i));
+  for (let i = 0; i < 9; i++) put('pin' + i, 'partPulley', fly(20 + i, [-0.3 + i * 0.16, 0.012, 0.03]), 0.2 + turn(20 + i), { size: 1 - i * 0.07 });
+  (['partBearings', 'partNuts', 'partSprings'] as Model[]).forEach((m, i) => put('row' + i, m, fly(30 + i, [-1.08 + i * 1.07, 0.012, 0.38]), turn(30 + i)));
   // The last row is the screws, and at the end of it is a gap, with a cup beside it so that nobody sweeps it up.
-  for (let i = 0; i < 16; i++) if (i < 15 || found) put('screw' + i, 'pin', fly(40 + i, [-1.45 + i * 0.185, 0.02, 0.72]), 1.3 + turn(40 + i), { size: 0.15 - i * 0.004, roll: Math.PI / 2 });
+  for (let i = 0; i < 16; i++) if (i < 15 || found) put('screw' + i, 'partScrew', fly(40 + i, [-1.45 + i * 0.185, 0.012, 0.72]), 1.3 + turn(40 + i), { size: 1.3 - i * 0.02 });
   put('cup', 'cup', fly(60, [1.62, 0.015, 0.72]), turn(60));
   put('list', 'ledger', [-1.9, 0.03, 0.6], 0.3, { size: 0.55 });
-  if (!found) f.put('life/printer/screw', 'pin', f.at(SCREW, 0, 0.03), { yaw: 0.9, size: 0.2, roll: Math.PI / 2, far: 14 });
+  if (!found) f.put('life/printer/screw', 'partScrew', f.at(SCREW, 0, 0.002), { yaw: 0.9, far: 14 });
   // His box. It is shut as long as there is something missing.
   put('box', 'tools', [-1.9, 0, 2.05], 0.2, { size: 0.9 });
   const heap = from(f, 'printer', STACK, 0.12);
@@ -108,10 +109,10 @@ function flag(f: Frame) {
 function stamp(f: Frame) {
   const over = f.has('life/stamp/over'), put = from(f, 'stamp', TABLE, -0.75, 45), blown = since(f, 'life/stamp/over', 1.6), used = f.has('life/stamp');
   put('table', 'table', [0, 0, 0], 0);
-  put('ink', 'cup', [0.42, 0.8, -0.1]); put('book', 'ledger', [-0.36, 0.83, 0.02], 0.2, { size: 0.75 });
+  put('ink', 'stampPad', [0.42, 0.798, -0.1]); put('book', 'ledger', [-0.36, 0.83, 0.02], 0.2, { size: 0.75 });
   // It goes up, it comes down, and it is the wrong date.
   const down = f.recent('life/stamp/down', 1.2) && !over ? Math.sin(Math.PI * clamp(f.age('life/stamp/down') / 0.5)) * 0.3 : 0;
-  put('stamp', 'plunger', [0.08, 0.9 + down, 0.05], 0, { size: 0.32 });
+  put('stamp', 'officeStamp', [0.08, 0.798 + down, 0.05]);
   put('lampFoot', 'lamp', [-0.53, 0.8, -0.2], 0.6);
   f.light('life/stamp/lamp', f.at(TABLE, 0, 1.7, 0), 520, 6, 0xffe2b8, 70);
   // Permits. Done on the left, refused on the right, and the right-hand heap is the higher one.
@@ -145,7 +146,7 @@ function wait(f: Frame) {
   const put = from(f, 'wait', DESK, 0, 50), over = f.has('life/wait/over'), done = f.has('life/wait');
   put('desk', 'table', [0, 0, 0]);
   put('bell', 'bell', [0.45, 0.8, 0.1], 0, { size: 0.35 }); put('book', 'ledger', [-0.3, 0.83, 0], 0.1, { size: 0.8 });
-  put('stamp', 'plunger', [0.1, 0.9, 0.12], 0, { size: 0.32 }); put('lamp', 'lamp', [-0.52, 0.8, -0.2], 0.4);
+  put('stamp', 'officeStamp', [0.1, 0.798, 0.12]); put('lamp', 'lamp', [-0.52, 0.8, -0.2], 0.4);
   f.light('life/wait/glow', f.at(DESK, -0.4, 1.5, 0), 380, 6, 0xffe2b8, 60);
   // The numbers he has not called yet. The pile has never been smaller.
   for (let i = 0; i < 9; i++) put('slip' + i, 'leaf', over ? [odd(i) * 1.9, 0.02, 0.8 + odd(i + 3) * 1.2] : [0.3, 0.806 + i * 0.008, -0.18], odd(i) * (over ? 3 : 0.25), { size: 0.7 });
@@ -175,25 +176,24 @@ function wait(f: Frame) {
 // ---- 6. Days without an accident
 function hats(f: Frame) {
   const down = f.has('life/hats/over'), put = from(f, 'hats', HATS, 0, 40), falls = since(f, 'life/hats/over', 0.5);
-  for (const s of [-1, 1]) put('post' + s, 'post', [s * 0.95, 0, -0.12]);
-  put('board', 'paper', [0, 1.75, -0.12], 0, { size: 2.6 });
+  for (const s of [-1, 1]) put('post' + s, 'hatPost', [s * 0.6, 0, 0]);
+  put('board', 'dayBoard', [0, 1.6, -0.12]);
   // Six strokes, and somebody's sleeve across them.
-  for (let i = 0; i < 6; i++) put('day' + i, 'stripe', [-0.3 + i * 0.12, 1.68, -0.08], 0, { roll: Math.PI / 2 + 0.1 * odd(i), size: 0.12 });
+  for (let i = 0; i < 6; i++) put('day' + i, 'stripe', [-0.3 + i * 0.12, 1.6, -0.108], 0, { roll: Math.PI / 2 + 0.1 * odd(i), size: 0.12 });
   put('shelf', 'plank', [0, 1.02 - 0.96 * falls, 0], Math.PI / 2, { size: 0.86, roll: 0.3 * falls * (1 - falls) });
   // Seven hats. An eighth nail without one, and one is gone when you have taken it.
-  for (let i = 0; i < 7; i++) if (!(i === 3 && f.has('life/hats'))) put('hat' + i, 'helmet', [-0.84 + i * 0.28 + odd(i) * 0.7 * falls, 1.06 * (1 - falls) + 0.02, 0.5 * Math.abs(odd(i + 2)) * falls], odd(i), { roll: down ? odd(i + 5) * falls : 0 });
+  for (let i = 0; i < 7; i++) if (!(i === 3 && f.has('life/hats'))) put('hat' + i, 'hardHat', [-0.84 + i * 0.28 + odd(i) * 0.7 * falls, 1.025 * (1 - falls) + 0.02, 0.5 * Math.abs(odd(i + 2)) * falls], Math.PI + odd(i) * (0.3 + 0.7 * falls), { roll: down ? odd(i + 5) * falls : 0 });
   // What it was wiped for lies under a sheet beside it, with the hat on top and a candle at the head.
-  put('sheet', 'sheet', [2.1, 0.25, 0.2], 0.1, { pitch: -Math.PI / 2, size: 0.95 });
-  put('under', 'case', [2.1, -0.05, 0.2], 0.1, { size: 1.2 });
-  put('hisHat', 'helmet', [2.45, 0.28, 0.15], 0.6);
+  put('under', 'underSheet', [2.1, -0.055, 0.2], 0, { roll: -0.03 });
+  put('hisHat', 'hardHatWhite', [2.4, 0.18, 0.2], 1.4);
   put('candle', 'candle', [3.15, -0.09, 0.3], 0, { size: 1.3 });
   f.light('life/hats/flame', f.at(HATS, 3.15, 0.28, 0.3), 60, 4, 0xffb25e, 60);
 }
 
 // ---- 7. Three floors down
-/** Two sheets folded against each other. */
 function plane(f: Frame, key: string, at: Vec3, yaw: number, pitch: number, size = 1) {
-  for (const s of [-1, 1]) f.put(`life/planes/${key}${s}`, 'leaf', f.at(at, s * 0.06 * size, 0, 0, yaw), { yaw, pitch, roll: s * 0.75, size: size * 0.8, far: 60 });
+  // In the air it leans into its circle. On the floor it has fallen on one wing.
+  f.put(`life/planes/${key}-1`, 'formPlane', at, { yaw, pitch, roll: pitch ? 0.3 : -0.35, size, far: 60 });
 }
 /** Round and round, and always a little lower. */
 function glide(start: Vec3, end: Vec3, s: number, turns: number, wide: number): { at: Vec3; yaw: number } {
@@ -234,16 +234,17 @@ function hours(f: Frame) {
   put('desk', 'crate', [0, 0, -0.85], 0); put('book', 'ledger', [-0.2, 0.5, -0.85], 0.2, { size: 0.8 }); put('cup', 'cup', [0.32, 0.485, -0.8]); put('lamp', 'lamp', [-0.35, 0.48, -0.95]);
   f.light('life/hours/glow', f.at(PROF, 0, 1.6, -0.6, yaw), 420, 5, 0xffe2b8, 40);
   // What they have come about: which way round does it go in?
-  put('part', 'pinRow', [0.05, 0.49, -1], 0.5, { size: 0.7 });
+  put('part', 'partMotor', [0.05, 0.482, -1], 0.5);
   // The clock. It has said twenty to four since the power went, and it is always office hours.
-  const hour = five >= 0 ? 5 : 3.67, minute = five >= 0 ? 0 : 40, wall = face(CLOCK, PROF), at = f.at(CLOCK, 0, 1.75, 0, wall);
-  f.put('life/hours/clock', 'shield', at, { yaw: wall, pitch: Math.PI / 2, size: 0.6, far: 26 });
-  for (const [k, turn, long] of [['hour', hour / 12, 0.055], ['minute', minute / 60, 0.085]] as const) {
-    const a = turn * 2 * Math.PI, reach = long * 0.9;
-    f.put('life/hours/' + k, 'stripe', f.at(at, -Math.sin(a) * reach, Math.cos(a) * reach, -0.03, wall), { yaw: wall, roll: Math.PI / 2 + a, size: long, far: 26 });
-  }
+  const hour = five >= 0 ? 5 : 3.67, minute = five >= 0 ? 0 : 40;
+  // On the wall behind the place where one reaches for it, a metre further on. The wall runs aslant.
+  const wall = 2.297, at: Vec3 = [CLOCK[0] + 1.065, CLOCK[1] + 1.85, CLOCK[2] - 0.1];
+  f.put('life/hours/clock', 'wallClock', at, { yaw: wall, far: 26 });
+  f.put('life/hours/hour', 'clockHour', at, { yaw: wall, roll: (hour / 12) * 2 * Math.PI, far: 26 });
+  f.put('life/hours/minute', 'clockMinute', at, { yaw: wall, roll: (minute / 60) * 2 * Math.PI, far: 26 });
   // A line on the floor at the door, and a sheet above it: what has to stay outside.
-  f.put('life/hours/sign', 'paper', f.at(BOWS, 0, 1.35, 0.35), { yaw: Math.PI / 2, far: 26 });
+  f.put('life/hours/sign', 'noBowSign', f.at(BOWS, -0.062, 1.15, 0.35), { yaw: Math.PI / 2, far: 26 });
+  f.put('life/hours/signFoot', 'post', f.at(BOWS, 0, 0, 0.35), { yaw: Math.PI / 2, far: 26 });
   f.put('life/hours/line', 'stripe', f.at(BOWS, -0.5, 0.005, 0), { yaw: Math.PI / 2, size: 0.6, far: 26 });
 }
 
@@ -255,9 +256,9 @@ function fish(f: Frame) {
     const down = f.has('life/fish/down/' + k) || k < 3 || (helped && f.age('life/fish') > 14 + k);
     if (!down) continue;
     const at = bucket(k), tips = over && k === 6;
-    f.put('life/fish/bucket' + k, 'bucket', f.at(at, 0, tips ? 0.16 : 0), { yaw: odd(k), roll: tips ? 1.5 : 0, far: 60 });
+    f.put('life/fish/bucket' + k, tips ? 'fishBucketEmpty' : 'fishBucket', f.at(at, 0, tips ? 0.16 : 0), { yaw: odd(k), roll: tips ? 1.5 : 0, far: 60 });
     // Round and round, one in each, and two in the third. Nobody has died of this war yet in this row.
-    for (let n = 0; n < (k === 2 ? 2 : 1); n++) { const a = f.t * (1.1 + 0.2 * odd(k)) + n * Math.PI + k; f.put(`life/fish/fish${k}${n}`, 'fish', f.at(at, 0.06 * Math.sin(a), 0.3, 0.06 * Math.cos(a)), { yaw: a, size: 0.42, far: 20 }); }
+    for (let n = 0; n < (k === 2 ? 2 : 1); n++) { const a = f.t * (1.1 + 0.2 * odd(k)) + n * Math.PI + k, wet = !tips; f.put(`life/fish/fish${k}${n}`, 'smallCarp', wet ? f.at(at, 0.06 * Math.sin(a), 0.238, 0.06 * Math.cos(a)) : f.at(at, -0.55, 0.012, 0.1), { yaw: wet ? a - Math.PI / 2 : 0.4, roll: wet ? 0 : 1.45 + 0.12 * Math.sin(f.t * 9) * Math.max(0, Math.sin(f.t * 1.3)), far: 20 }); }
   }
   f.put('life/fish/tray', 'tray', f.at(bucket(0), 1.1, 0, 0.1), { yaw: 0.4, far: 30 });
   // Their names, on a sheet of paper. Every one of them has been ticked, once they are out.
@@ -269,7 +270,7 @@ function fish(f: Frame) {
 function aim(f: Frame) {
   const over = f.has('life/aim/over'), away = face(shooter(1), MARK), shot = f.age('life/aim/shot');
   f.put('life/aim/mark', 'crate', f.at(MARK), { yaw: away, size: 1.4, far: 60 });
-  f.put('life/aim/paper', 'playbill', f.at(MARK, 0.05, 1.05, 0), { yaw: away, size: 1.05, far: 60 });
+  f.put('life/aim/paper', 'targetSheet', f.at(MARK, 0, 1.0, 0), { yaw: away + Math.PI, far: 60 });
   // All that has been hit so far is what stands beside it, and what stands behind it, and a boot.
   for (const [i, m] of (['junkBottle', 'bucket', 'boot'] as Model[]).entries()) f.put('life/aim/hit' + i, m, f.at(MARK, 0.5 + 0.7 * i, 0.12, -1.5 + 0.8 * odd(i)), { yaw: i, roll: 1.4, size: m === 'bucket' ? 0.9 : 1.2, far: 40 });
   f.put('life/aim/box', 'ammo', f.at(CARTRIDGES), { yaw: 0.3, far: 40 });

@@ -1,3 +1,4 @@
+import { MOST_MISSED } from '../../src/shared/constants.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Predictor } from '../../src/client/core/predict.ts';
@@ -264,19 +265,58 @@ test('the dead slide with the floor they lie on, and do not stay in the air when
 });
 
 test('whoever is stuck on a bad line is not crushed by a floor that has moved on without him', () => {
-  const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 3, move: [0, 6, 0] }])] } }) }), p = g.s.players[0], k = g.s.kit[0];
-  for (let t = 0; t < 5; t++) g.tick();
-  g.runtime.act({ piece: 'floor', do: 'start' });
-  for (let t = 0; t < 30; t++) g.tick();
-  // For 50 ticks nothing arrives from him, then all of it at once.
-  for (let t = 0; t < 50; t++) { k.moves = []; g.tick(); }
-  assert.equal(p.health, 100, 'nothing touches him where he was');
-  k.moves = Array.from({ length: 51 }, () => ({ ...k.frame }));
-  g.tick();
-  delete k.moves;
-  for (let t = 0; t < 40; t++) g.tick();
-  assert.equal(p.health, 100);
-  assert.ok(Math.abs(p.position[1] - 26) < 0.3, 'he stands on it again, at ' + p.position[1]);
+  for (const stall of [50, MOST_MISSED + 25]) {
+    const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 3, move: [0, 6, 0] }])] } }) }), p = g.s.players[0], k = g.s.kit[0];
+    for (let t = 0; t < 5; t++) g.tick();
+    g.runtime.act({ piece: 'floor', do: 'start' });
+    for (let t = 0; t < 30; t++) g.tick();
+    // For so long nothing arrives from him, then all of it at once: within what the room makes up for, and far beyond.
+    for (let t = 0; t < stall; t++) { k.moves = []; g.tick(); }
+    assert.equal(p.health, 100, 'nothing touches him where he was');
+    k.moves = Array.from({ length: stall + 1 }, () => ({ ...k.frame }));
+    g.tick();
+    delete k.moves;
+    for (let t = 0; t < 40; t++) g.tick();
+    assert.equal(p.health, 100);
+    assert.ok(Math.abs(p.position[1] - 26) < 0.3, `after ${stall} he stands on it again, at ${p.position[1]}`);
+  }
+});
+
+test('a wave takes everybody whose steps are late, whatever happens to their clocks', () => {
+  const lines = [{ id: 'away', kind: 'sweep' as const, points: [[0, 0, 0], [0, 0, 25]] as Vec3[] }];
+  // So many of his steps are lost for good, before the wave is announced or just after. In every tick of a second once.
+  for (const [before, after] of [[0, 0], [12, 0], [20, 0], [0, 12], [0, 45], [0, MOST_MISSED + 25]]) for (let phase = 0; phase < 30; phase++) {
+    const g = new Game(config(), { mission: arena({ course: { lines } }) }), p = g.s.players[0], k = g.s.kit[0], step = () => { delete k.moves; g.tick(); };
+    const lose = (n: number) => { for (let t = 0; t < n; t++) { k.moves = []; g.tick(); } };
+    for (let t = 0; t < 40 + phase; t++) step();
+    lose(before);
+    g.runtime.act({ sweep: 'away' });
+    lose(after);
+    let taken = false;
+    for (let t = 0; t < 60 && !taken; t++) { step(); taken = p.stunt?.kind === 'swept'; }
+    assert.ok(taken, `${before} steps lost before and ${after} after, begun at ${phase}`);
+  }
+});
+
+test('whoever has pulled a friend up steps back, and the two do not stand in one another', () => {
+  const course: CourseDef = { ...wide, edges: [{ ...wide.edges![0], alone: false }] };
+  const beside = (g: Game) => (g.s.players[1].position = [0, 20, 0.5]), pull = (more: Partial<CourseDef> = {}) => {
+    let last: Vec3 = [0, 0, 0], biggest = 0;
+    const run = online({ ...course, ...more }, [0, 20, 0.4], 118, hanging, {}, { 1: (t, g) => {
+      const q = g.s.players[1];
+      if (t > 60 && last[1]) biggest = Math.max(biggest, Math.hypot(...q.position.map((v, i) => v - last[i])));
+      last = [...q.position];
+      return t < 50 ? (beside(g), {}) : { buttons: q.stunt?.n ? 0 : B.use };
+    } });
+    const [a, b] = run.g.s.players;
+    assert.ok(run.kinds.has('lift') && !a.stunt && !b.stunt && Math.abs(a.position[1] - 20) < 0.02 && Math.abs(b.position[1] - 20) < 0.02, 'both stand up there, also if he lets go of the key meanwhile');
+    return { apart: Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]), biggest };
+  };
+  const free = pull();
+  assert.ok(free.apart > 0.8 && free.apart < 1.3, `${free.apart.toFixed(2)} m apart`);
+  assert.ok(free.biggest < 0.12, `he walks, and does not jump: ${free.biggest.toFixed(2)} m in a tick`);
+  const wall = pull({ pieces: [...course.pieces!, { id: 'wall', at: [0, 21, 1.45], keys: [], blocks: [{ at: [0, 0, 0], half: [2, 1, 0.1] }] }] });
+  assert.ok(wall.apart < 0.8, 'with a wall behind him he goes as far as there is room: ' + wall.apart.toFixed(2));
 });
 
 test('a floor that breaks is announced, and everybody falls in the same tick, also with a late step', () => {
