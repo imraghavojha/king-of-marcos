@@ -112,6 +112,7 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **Nobody hangs for ever.** 5.5 s after the truck has gone, whoever is still at the lip is pulled up, whatever his hands do. A test has three of four players do nothing at all.
 - **`held` with a number of its own keeps a car from being driven:** 90 is hers while she will not open, 91 a car without a battery. `heave.ts` uses the numbers of its pieces, which are small.
 - **Somebody who is not there yet comes by himself.** `ines` and `batteries` live in every act. In any act after theirs, she is home and the batteries are in, whoever skipped them. So `gate`, `out` and `motel` need not ask how it came about.
+- **Walt goes by whether the cart gets anywhere,** not by whether somebody has touched it. He used to wait seven seconds after every touch, so whoever tapped the shafts now and then kept him waiting for ever: 13 of 33 games of the lab ended there.
 - **Her window can be used from both sides,** so the point stands above the roof (1.7 m). Inside the car, the car itself is in the way.
 - **Something of the city lies on the road at `deck(1, -159)`.** No car goes there.
 - **A mission may send signals that have a sound already.** `car/alarm`, `cars/horns`, `battery/…` and `host/recall` are in `cues.ts`. The event `horn` is the riders' horn: call no prop that.

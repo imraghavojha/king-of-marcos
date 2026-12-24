@@ -809,6 +809,18 @@ test('the batteries: one pulls, both hoods, and with somebody at the second it t
   const alone = took(false), two = took(true);
   assert.ok(two < alone * 0.7, `${two} ticks with a hand, ${alone} without`);
 });
+for (const [how, holds] of [['only fiddles with it', (t: number) => t % 40 < 12], ['holds it and stands there', () => true]] as const)
+  test('the batteries: the cart gets there with somebody who ' + how, () => {
+    const g = start(1, 'batteries'), c = g.runtime, p = g.s.players[0];
+    c.act({ director: false });
+    for (let i = 0; i < 110 * 30 && !there(c); i++) {
+      for (const k of men(g, 'keepers', 'hoods', 'toll', 'rush')) c.retire(g.s.army.view.id[k]);
+      const cart = c.prop('cart/pull')!.position;
+      if (Math.hypot(p.position[0] - cart[0], p.position[2] - cart[2]) > 2) stand(g, [cart[0], cart[1], cart[2] - 1]);
+      hold(g, 1 / 30, holds(i) ? Button.use : 0);
+    }
+    assert.ok(there(c));
+  });
 test('whoever skips her and the batteries finds both seen to on the other side', () => {
   const g = start(1, 'ines'), c = g.runtime;
   hold(g, 1);

@@ -46,30 +46,30 @@ function walt(c: C, to: Vec3, pace: number) {
 function pulls(c: C) {
   const g = host(c), n = c.counters, cart = c.prop('cart/pull')!;
   if (!c.used('cart/pull') && !cart.active) c.act({ setProp: 'cart/pull', active: true });
-  if (g.s.players.some((p) => p.dragging === 'cart/pull')) {
-    n['cart/hands'] = c.tick;
+  // What counts is whether it gets anywhere, and not whether somebody has touched it: people let go again, or hold it and stand there.
+  const left = flat(cart.position, CARS_AT), theirs = left < (n['cart/left'] ?? left) - 0.004;
+  if (left < (n['cart/least'] ??= left) - 0.5) {
+    n['cart/least'] = left;
+    n['cart/last'] = c.tick;
     if (mark(c, 'cart/moves')) c.act({ signal: 'cart/moves' });
-    walt(c, cart.position, 3);
-  } else if (n['cart/walt'] === undefined) {
-    // Nobody takes it, or nobody any more: he spits in his hands.
-    n['cart/hands'] ??= c.tick;
-    if (walt(c, cart.position, 3) && since(c, 'cart/hands') > (n['cart/moves'] === undefined ? 16 : 7)) {
+  }
+  n['cart/last'] ??= c.tick;
+  if (theirs) walt(c, cart.position, 3);
+  else if (n['cart/walt'] === undefined) {
+    // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
+    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? 16 : 7)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
-      if (mark(c, 'cart/moves')) c.act({ signal: 'cart/moves' });
+    }
+  } else {
+    walt(c, CARS_AT, 0.85);
+    const h = c.person('walt');
+    if (h) {
+      const dx = h.position[0] - cart.position[0], dz = h.position[2] - cart.position[2], d = Math.hypot(dx, dz);
+      if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
     }
   }
-  if (n['cart/walt'] !== undefined) {
-    if (g.s.players.some((p) => p.dragging === 'cart/pull')) { delete n['cart/walt']; n['cart/hands'] = c.tick; }
-    else {
-      walt(c, CARS_AT, 0.85);
-      const h = c.person('walt');
-      if (h) {
-        const dx = h.position[0] - cart.position[0], dz = h.position[2] - cart.position[2], d = Math.hypot(dx, dz);
-        if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
-      }
-    }
-  }
+  n['cart/left'] = flat(cart.position, CARS_AT);
   if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 3) {
     mark(c, 'cart/there');
     if (cart.active) c.act({ setProp: 'cart/pull', active: false });
