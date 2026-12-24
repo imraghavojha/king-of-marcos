@@ -4,11 +4,12 @@
 # Every port has its own server, so a trial build on another port leaves the game on 8080 alone.
 # The new server has to answer on a spare port before the old one is stopped. If it doesn't, nothing changes for anyone.
 # tools/release.sh 8081 <commit>   builds exactly that commit instead of the files as they lie here, with the built files of this Mac (assets/built).
+# tools/release.sh 8080 same 8081   puts exactly the game that was tested on 8081 on 8080 as well, without building anything.
 set -e
 cd "$(dirname "$0")/.."
 # Reports from the lab stay in the project, not in the copy.
 export LAB_REPORTS="${LAB_REPORTS:-$PWD/reports}"
-if [ -n "$2" ]; then
+if [ -n "$2" ] && [ "$2" != same ]; then
   commit=$(git rev-parse --short=8 "$2^{commit}") here="$PWD" clean="$HOME/.cache/kingofmarcos/commits/$(git rev-parse --short=8 "$2^{commit}")"
   if [ ! -e "$clean/.git" ]; then git worktree prune; mkdir -p "$(dirname "$clean")"; git worktree add -q --detach "$clean" "$commit"; fi
   # Whatever git doesn't know: clones, so that a build there can't reach the files here.
@@ -22,6 +23,10 @@ fi
 port=${1:-8080} releases="$HOME/.cache/kingofmarcos/releases"
 copy="$releases/$(date +%Y%m%d-%H%M%S)"
 project="$PWD"
+if [ "$2" = same ]; then
+  from=$(cat "$releases/${3:?the port it was tested on}.copy"); echo "Taking $from"
+  cp -cR "$from" "$copy"; rm -f "$copy/server.log" "$copy/trial.log" "$copy/node_modules"
+else
 # Freeze first, build from that. Other people change the files all the time, and the page and the server must be the same game.
 work=$(mktemp -d "${TMPDIR:-/tmp}/king-of-marcos-release-XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -48,8 +53,10 @@ rsync -a tools/lab "$copy/tools/"
 rsync -a tests/missions "$copy/tests/"
 # npm run server serves dist/ of the project. A checkout of one commit needs none.
 [ ! -d "$project/.git" ] || rsync -a --delete dist/ "$project/dist/"
+fi
 cd "$project"
-ln -s "$PWD/node_modules" "$copy/node_modules"
+# The real folder and not a link to a link: the checkout of a commit goes away, and the server must be able to start again without it.
+ln -s "$(readlink -f "$PWD/node_modules")" "$copy/node_modules"
 cd "$copy"
 cat > serve.sh <<'KEEP'
 #!/bin/sh

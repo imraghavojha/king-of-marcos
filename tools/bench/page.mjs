@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\u0000').split('--').filter(Boolean).map((part) => {
+export const arguments_ = () => Object.fromEntries(('\u0000' + process.argv.slice(2).join('\u0000')).split('\u0000--').map((part) => part.replace(/^\u0000/, '')).filter(Boolean).map((part) => {
   const [key, ...rest] = part.split('\u0000');
   return [key, rest.filter(Boolean).join(' ') || 'true'];
 }));

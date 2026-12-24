@@ -2,6 +2,7 @@
 //   node tools/guard/guard.mjs status            battery, level, free space, what is frozen
 //   node tools/guard/guard.mjs storage --dry     what would be removed, without removing anything
 //   node tools/guard/guard.mjs done <folder>     "I made this folder and nobody needs it any more"
+//   node tools/guard/guard.mjs first <process>   this one before others while power is short: only for the check of a release that people wait for
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -62,6 +63,8 @@ function heavyJobs(list) {
   }
   // First whoever has a turn on the graphics chip, and of those whoever may go first: asleep they block all who stand in line behind them. Then the oldest.
   const turn = new Map((existsSync(INSIDE) ? readdirSync(INSIDE) : []).map((name) => [+name.split('_')[1], name.startsWith('0_') ? 0 : 1]));
+  // `guard.mjs first <process>`: the check of a release that people wait for changes places with somebody else. No more run than before.
+  for (const pid of read('first').split(/\s+/).filter(Boolean)) turn.set(+pid, -1);
   for (const job of jobs) job.rank = Math.min(2, ...job.family.map((pid) => turn.get(pid) ?? 2));
   return jobs.sort((a, b) => a.rank - b.rank || b.age - a.age);
 }
@@ -189,6 +192,9 @@ else if (what === 'done') {
   const at = real(value ?? '');
   if (!at || !allowed(at)) { console.error('Only folders in /tmp, refs/perf, the release folder or the audio cache can be given up like this.'); process.exit(1); }
   appendFileSync(join(HOME, 'done.txt'), `${at}\n`); console.log(`${at} goes at the next cleaning.`);
+} else if (what === 'first') {
+  if (!processes().has(+value)) { console.error('No such process.'); process.exit(1); }
+  write('first', value); console.log(`${value} changes places with somebody at the next look, within a minute or two.`);
 } else {
   console.log(`battery ${run('/usr/bin/pmset', ['-g', 'batt']).match(/\d+%[^;]*;[^;]*/)?.[0]}\nlevel ${read('level', '0')}, frozen ${new Set(frozen().map((f) => f.job)).size} jobs\nfree ${freeGb().toFixed(0)} GB\nheavy jobs now:`);
   for (const j of heavyJobs(processes())) console.log(`  ${j.pid} ${Math.round(j.age)}s ${j.command.slice(0, 120)}`);
