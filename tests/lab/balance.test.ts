@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { HARDNESS, jobs, offers, play } from '../../tools/lab/balance.ts';
+import { route } from '../../tools/lab/balance-road.ts';
 import { PLAYERS } from '../../tools/lab/players.ts';
 
 test('every round has every mission, twelve rounds have everything', () => {
@@ -27,4 +29,17 @@ test('a game is counted as it was played, twice the same, on the difficulty that
   const kinds = { beat: all.beats, prop: all.props, gift: all.gifts.map((k) => k.name) };
   for (const name of Object.keys(one.used)) { const [kind, ...rest] = name.split(' '), list = kinds[kind as keyof typeof kinds]; if (list) assert.ok(list.includes(rest.join(' ')), name); }
   assert.ok(Object.keys(one.used).some((n) => n.startsWith('beat ')));
+});
+
+const survey = { skip: !existsSync('data/geo/roads.json') && 'the survey of the roads is not here' };
+test('whoever drives keeps to the road and arrives with a whole car', survey, async () => {
+  const level = await levelFor('11-last-mile'), { mission } = level(), way = route(mission.areas.start?.center ?? mission.start, mission.areas.ovens.center)!;
+  const long = way.slice(1).reduce((n, [x, z], i) => n + Math.hypot(x - way[i][0], z - way[i][1]), 0), straight = Math.hypot(mission.start[0] - mission.areas.ovens.center[0], mission.start[2] - mission.areas.ovens.center[2]);
+  assert.ok(long > straight && long < straight * 1.6, `${long.toFixed(0)} m of road for ${straight.toFixed(0)} m`);
+  // Straight at the goal stands an embankment: the car was a wreck there, every time.
+  const { parts } = play({ mission: '11-last-mile', who: 'person', crew: 2, hardness: 'regular', seed: 1 }, level, 110 * 30), drive = parts.find((p) => p.id === 'Drive to the kitchens');
+  assert.equal(drive?.how, 'done');
+  assert.ok(drive.ticks < 90 * 30, `${drive.ticks / 30} s`);
+  // The step for whoever has lost the car is never needed.
+  assert.deepEqual(parts.map((p) => p.id).slice(0, 4), ['Take the blue sedan', 'Drive to the kitchens', 'Load the fuel', 'Take Thorpe or Aquarena']);
 });
