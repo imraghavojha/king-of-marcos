@@ -19,7 +19,7 @@ def cast(sex, age, **p):
 F = lambda **k: {n.replace("_", "-"): v for n, v in k.items()}
 
 
-@cast("f", 63, weight=0.72, muscle=0.35, cup=0.55, firm=0.35, belly=0.12, race=(1, 0.05, 0), sheet="old_f", tone=(246, 236, 230), hair="bob02", color=(176, 170, 162), browc=(120, 108, 98), iris=(86, 104, 112), size=(1.62, 1.0, 0.92, 0.90, 0.90),
+@cast("f", 63, weight=0.72, muscle=0.35, cup=0.55, firm=0.35, belly=0.12, race=(1, 0.05, 0), sheet="old_f", tone=(246, 236, 230), hair="bob02", part=-0.020, hem=1.548, volume=1.15, wave=0.25, color=(176, 170, 162), browc=(120, 108, 98), iris=(86, 104, 112), size=(1.62, 1.0, 0.92, 0.90, 0.90),
       face=F(head_oval=0.3, cheek_bones=0.3, cheek_volume=-0.25, nose_scale_vert=0.25, nose_point=-0.15, mouth_scale_horiz=-0.1, mouth_upperlip_volume=-0.35, chin_width=0.15, eye_height2=-0.15))
 def robe(k, p):
     """Came down in her dressing gown and slippers."""
@@ -77,7 +77,7 @@ def oneshoe(k, p):
     person(k, p, arms="short", chest=1.36, wide=0.17, feet=True); jeans(k, (54, 66, 92)); n = len(k.items); shoes(k, (196, 192, 184), trim=(60, 72, 96)); one_side(k, n, 1); sleep_shirt(k, (84, 92, 84), hem=0.93)
 
 
-@cast("f", 34, weight=0.45, muscle=0.45, cup=0.4, firm=0.6, race=(0.1, 0, 1), sheet="young_f", tone=(246, 228, 204), hair="bob02", color=(24, 20, 20), iris=(44, 28, 20), size=(1.60, 1.01, 0.89, 0.88, 0.87),
+@cast("f", 34, weight=0.45, muscle=0.45, cup=0.4, firm=0.6, race=(0.1, 0, 1), sheet="young_f", tone=(246, 228, 204), hair="bob02", part=0.004, hem=1.556, volume=0.8, color=(24, 20, 20), iris=(44, 28, 20), size=(1.60, 1.01, 0.89, 0.88, 0.87),
       face=F(head_round=0.3, cheek_volume=0.15, nose_scale_vert=-0.15, nose_width2=0.1, eye_scale=0.05, mouth_scale_horiz=-0.1, chin_height=-0.1))
 def parka(k, p):
     """A parka with a fur edge over flowered pyjamas, trainers without socks."""
@@ -105,7 +105,7 @@ def bun(k, p):
     person(k, p, feet=True); leggings(k, (40, 42, 48), low=0.07); s, _ = W_hoodie(k, (128, 126, 128), 0.86); hood_down(k, s, (120, 118, 120))
 
 
-@cast("f", 6, weight=0.45, muscle=0.4, cup=0.0, race=(1, 0.3, 0.2), sheet="young_f", tone=(250, 232, 220), hair="bob02", color=(92, 64, 44), iris=(60, 44, 30), size=(1.16, 1.30, 0.94, 1.0, 1.0),
+@cast("f", 6, weight=0.45, muscle=0.4, cup=0.0, race=(1, 0.3, 0.2), sheet="young_f", tone=(250, 232, 220), hair="bob02", part=0.0, hem=1.542, volume=0.9, color=(92, 64, 44), iris=(60, 44, 30), size=(1.16, 1.30, 0.94, 1.0, 1.0),
       face=F(eye_scale=0.15, cheek_volume=0.2))
 def child(k, p):
     """Six years old, in pyjamas with flowers and a jumper. Carried, or at somebody's hand."""
@@ -163,7 +163,7 @@ def maintenance(k, p):
     person(k, dict(p, glove=("leather", (150, 122, 84)))); jeans(k, (44, 50, 60), (66, 72, 82), "canvas"); shoes(k, (88, 66, 44), (56, 50, 44), boot=True, trim=(70, 52, 36), lace=(60, 46, 34), gum=(40, 36, 32)); shirt(k, (62, 72, 88), "canvas"); m = len(k.items); vest_hivis(k); tuck(k, 0, m, added(k, m))
 
 
-@cast("f", 71, weight=0.62, muscle=0.35, cup=0.5, firm=0.3, race=(0.1, 0, 1), sheet="old_f", tone=(240, 220, 196), hair="bob02", color=(120, 116, 114), browc=(90, 84, 80), iris=(44, 30, 24), size=(1.55, 1.02, 0.90, 0.88, 0.88),
+@cast("f", 71, weight=0.62, muscle=0.35, cup=0.5, firm=0.3, race=(0.1, 0, 1), sheet="old_f", tone=(240, 220, 196), hair="bob02", part=0.022, hem=1.572, volume=1.2, wave=0.45, color=(120, 116, 114), browc=(90, 84, 80), iris=(44, 30, 24), size=(1.55, 1.02, 0.90, 0.88, 0.88),
       face=F(head_round=0.35, cheek_volume=0.1, nose_width2=0.15, mouth_upperlip_volume=-0.3, eye_height2=-0.2))
 def cardigan(k, p):
     """A hand-knitted cardigan over a house dress, thick stockings."""
@@ -212,7 +212,7 @@ def coach(k, p):
     person(k, p, cover=lambda h: cap(h, (92, 32, 40), "canvas")); joggers(k, (60, 62, 68)); shoes(k, (206, 204, 198), trim=(92, 32, 40)); W_wind(k, (92, 32, 40), (212, 204, 186))
 
 
-@cast("f", 47, weight=0.55, muscle=0.45, cup=0.5, firm=0.5, race=(1, 0, 0.05), sheet="mid_f", tone=(248, 232, 222), hair="bob02", color=(142, 100, 66), browc=(104, 78, 56), iris=(76, 92, 80), size=(1.70, 0.99, 0.92, 0.90, 0.90),
+@cast("f", 47, weight=0.55, muscle=0.45, cup=0.5, firm=0.5, race=(1, 0, 0.05), sheet="mid_f", tone=(248, 232, 222), hair="bob02", part=-0.014, hem=1.538, volume=1.05, wave=0.12, color=(142, 100, 66), browc=(104, 78, 56), iris=(76, 92, 80), size=(1.70, 0.99, 0.92, 0.90, 0.90),
       face=F(head_oval=0.35, cheek_bones=0.3, nose_scale_vert=0.1, mouth_upperlip_volume=-0.15, chin_height=0.1))
 def blazer(k, p):
     """A lecturer: a dark coat, a pale blouse, trousers."""

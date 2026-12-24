@@ -4,7 +4,6 @@ const say = (speaker: string, line: string): Action => ({ speaker, line });
 const he = (line: string) => say('quartermaster', line);
 export const lines = {
   // Among them
-  low: say('player', 'Guns down. All the way down.'),
   thanks: say('levy', 'God give you a dry bed.'),
   sole: say('cobbler', 'Would you hold this?'),
   gift: say('cobbler', 'Keep the awl.'),
@@ -108,7 +107,7 @@ export const lines = {
   // He counts what is in your gun
   behind: he('Shields! Let them shoot. I’m counting.'),
   five: he('Five left in that one.'),
-  two: he('Two.'),
+  two: he('Two left.'),
   none: he('That’s all of them. Now!'),
   saving: he('You’re saving them. Sensible. Forward!'),
   shelf: he('Mind the flour!'),
@@ -165,6 +164,7 @@ export const lines = {
   inside: say('marshal', 'Into the house! Nobody gets out of that house!'),
   walks: say('cook', 'They think we’re still in there. Walk. Don’t run.'),
   there: say('marshal', 'At the van! They’re at the van!'),
+  outHere: say('marshal', 'Not in the house! They’re out here!'),
   // With the light
   taco: say('player', 'Nobody ever tell anyone I drove this.'),
   light: say('marshal', 'The light! After the light!'),
@@ -208,9 +208,9 @@ export const lines = {
 /** What he asks. Everybody can see what he could know, and he knows more. */
 export interface Question { ask: Action; yes: Action; no: Action; none: Action }
 export const questions = {
-  loaded: { ask: he('The long one, by your knee. Is it loaded?'), yes: he('Thank you. I heard you do it, by the third fire.'), no: he('I heard you do it. By the third fire.'), none: he('I’ll write down yes.') },
+  loaded: { ask: he('The long one, by your knee. Is it loaded?'), yes: he('I know. I counted them going in.'), no: he('It is. I counted them going in.'), none: he('It is. I counted them going in.') },
   road: { ask: he('I had eleven men on the toll road. Was that you?'), yes: he('Eleven suppers. I’d laid them already.'), no: he('It’s on your sleeve.'), none: he('Eleven suppers. I’d laid them already.') },
-  all: { ask: he('So this is all of you? Nobody else?'), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
+  all: { ask: he('So this is all of you? Nobody at home, either?'), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
   others: { ask: he('Somebody’s waiting up for you tonight. Aren’t they?'), yes: he('Then I’ll need the bigger pot.'), no: he('That’s sad. I’ll write it down.'), none: he('Somebody always is.') },
   order: { ask: he('That friend of yours. Gives the orders, yes?'), yes: he('Every table has one.'), no: he('Nobody? God help you.'), none: he('Loyal. That’s expensive.') },
   lead: { ask: he('And you. You give the orders?'), yes: he('Then I’ll talk to you.'), no: he('Modest.'), none: he('Hm.') },

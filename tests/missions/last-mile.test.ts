@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter } from '../../src/sim/vehicles.ts';
+import { unit } from '../../src/sim/state.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
@@ -357,4 +358,14 @@ test('their truck throws you aside, it does not park on you', () => {
   }
   assert.ok(hits >= 1);
   assert.ok(longest < 3, String(longest));
+});
+
+test('whoever steps onto the bed leaves his horse behind, and whoever takes her has one again', () => {
+  const { g, truck } = pursued('bed', 0, 20), v = g.s.army.view;
+  const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => g.s.army.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1).map(([, i]) => i);
+  assert.ok(men.length > 0);
+  for (const i of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
+  g.s.counters['her/safe'] = 0;
+  assert.ok(takes(g.runtime as never)(men[0], truck));
+  assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
 });
