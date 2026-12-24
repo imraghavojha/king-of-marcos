@@ -172,7 +172,8 @@ const gone = (level: number) => (level === 11 ? 2 : level >= 9 ? 3 : level >= 7 
 const BOARD = { x: 141.7, z: 64.99, yaw: 5.651 };
 /** Wherever the pond half went: with four storeys of its own, and with the walls and lamps of the floor it leant on. */
 export function swept(f: Frame, level: number, x: number, _y: number) {
-  return f.has('eight/goes') && ((level >= 7 && level <= 10 && x < HALF.crack + 0.4) || (level === 6 && x < -8.5));
+  // And on eight whatever stood behind the boards: the room there has to be free for whoever comes over the gap, and for the eye behind him.
+  return f.has('eight/goes') && ((level === 8 && x < 8 && _y > 0.3 && _y < 9.2) || (level >= 7 && level <= 10 && x < HALF.crack + 0.4) || (level === 6 && x < -8.5));
 }
 const flicker = (t: number, k: number) => 0.84 + 0.1 * Math.sin(t * 11 + k * 3) + 0.06 * Math.sin(t * 27 + k * 5);
 

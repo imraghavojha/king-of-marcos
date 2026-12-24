@@ -3,7 +3,7 @@ import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/ty
 import { host, mark, since } from '../06-home-court/host.ts';
 import { beside, depthOf, eaters, HEAD, indoors, room } from './places.ts';
 import { lines, questions, type Ask } from './lines.ts';
-import { letGo } from './sign.ts';
+import { talks } from './voice.ts';
 
 // Supper. He asks, and the answer is what somebody does: a nod, a shake of the head, where the eyes go, where the hands
 // are, whether the bowl gets empty, whether anybody is still on the bench. Eight men eat around it. Every spoon that is
@@ -60,8 +60,10 @@ export const covered = (c: C) => (c.counters['tb/covered'] ?? 0) > c.tick;
 export const spoons = (c: C) => c.counters.spoons ?? 0;
 function uneasy(c: C, by: number) {
   // Somebody has turned a bowl over for one who is not coming back. He has been told.
-  c.counters.unease = Math.max(c.counters['bowls/turned'] === undefined ? 0 : -1, Math.min(eaters.length + 0.5, (c.counters.unease ?? 0) + by));
+  c.counters.unease = Math.max((c.counters['bowls/turned'] === undefined ? 0 : -1) - (c.counters.credit ?? 0), Math.min(eaters.length + 0.5, (c.counters.unease ?? 0) + by));
 }
+/** Something that speaks for them: from here on he is one spoon more patient. */
+export function credit(c: C) { c.counters.credit = (c.counters.credit ?? 0) + 1; uneasy(c, -1); }
 function room8(c: C) {
   const want = Math.min(eaters.length, Math.max(0, Math.floor(c.counters.unease ?? 0))), n = spoons(c);
   if (want === n || c.tick - (c.counters['spoon/at'] ?? -99) < 12) return;
@@ -132,11 +134,16 @@ function answer(c: C, ask: Ask, i: number, says: number) {
   if (ask === 'absent') { if (says === YES) n['tb/covered'] = c.tick + 16 * 30; else uneasy(c, 1); }
   if (ask === 'terms') { finish(c, says === YES ? 'deal' : says === NO ? 'refused' : 'silent'); if (says === NO && spoons(c) > 5) line = lines.silence; }
   if (!caught) c.act(line);
+  // One of them has been told that this would come, and it was the truth. He counts that as well.
+  const ready = !!says && !lie && !caught && n['hint/' + ask] !== undefined && mark(c, `hint/${ask}/used`), first = ready && mark(c, 'said/ready');
+  if (ready) credit(c);
+  if (first) c.act(lines.ready);
   c.act(cue('answer/' + (says === YES ? 'yes' : says === NO ? 'no' : 'none')));
   // He writes it down, and as long as he writes he sees nothing.
   n['tb/writes'] = c.tick + Math.round((spoken(line) * 0.55 + 3.2) * 30);
-  n['tb/next'] = c.tick + Math.round((spoken(line) + 1.6) * 30);
+  n['tb/next'] = c.tick + Math.round((spoken(line) + (first ? spoken(lines.ready) : 0) + 1.6) * 30);
   if (ask !== 'terms') c.act(cue('ledger/tally'));
+  n['tb/said'] = c.tick;
   delete n['tb/ask'];
 }
 
@@ -170,6 +177,9 @@ export function askRound(c: C, r: number) {
     if (t > talk + (ask === 'terms' ? 7 : 4.4) + chews) answer(c, ask, Math.max(0, to), 0);
     return;
   }
+  // Nobody asks into a sentence. And between an answer and the next question he looks at the bowls once.
+  if (talks(c)) return;
+  if (r < 3 && since(c, 'ate') < 0 && since(c, 'sat') > 11 && since(c, 'tb/said') >= 0 && n['said/eat'] === undefined) { if (since(c, 'tb/said') > 4.2) { mark(c, 'said/eat'); c.act(lines.eat); n['tb/next'] = c.tick + Math.round((spoken(lines.eat) + 1.4) * 30); } return; }
   if ((n['tb/next'] ?? 0) > c.tick || (!r && since(c, 'sat') < 2 && since(c, 'tb/since') < 15)) return;
   // Somebody is not in his place, and he can count to four.
   const away = c.players.findIndex((p, i) => p.health > 0 && !atTable(p) && c.players.some((q, k) => k !== i && sits(q)));
@@ -254,5 +264,4 @@ export function endSupper(c: C, otherwise: How) {
   if (way === 'drawn') c.act(lines.drawn);
   if (way === 'spoons') c.act(lines.silence);
   if (way === 'slipped') c.act(lines.slipped);
-  letGo(c);
 }

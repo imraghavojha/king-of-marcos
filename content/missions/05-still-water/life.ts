@@ -4,7 +4,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID } from './places.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from '../06-home-court/small.ts';
-import { lines } from './lines.ts';
+import { say } from './talk.ts';
 
 // Ten small things that would happen on this New Year's morning if nobody came. Each runs by itself, none is needed, and
 // none of these men begins a fight. NOTES.md has one line for each: why, what goes on, what one can do, what stays.
@@ -18,10 +18,11 @@ export function ticket(c: C) {
   // The light is out as long as somebody is about, and is lit again ten seconds after the last of them.
   if (c.near('booth', 13)) { if (k['ticket/dark'] === undefined) cue(c, 'booth/dark'); k['ticket/dark'] = c.tick; }
   else if (since(c, 'ticket/dark') > 10) { delete k['ticket/dark']; cue(c, 'booth/light'); }
-  else if (k['ticket/dark'] === undefined && beat(c, 'ticket', 24, 6)) cue(c, 'booth/looks');
+  else if (k['ticket/dark'] === undefined && beat(c, 'ticket', 20, 8)) cue(c, 'booth/looks');
   if (pressed(c, 'shutter')) { k['ticket/knocks'] = (k['ticket/knocks'] ?? 0) + 1; k['ticket/knock'] = c.tick; on(c, 'shutter', false); cue(c, 'booth/knock'); }
   const t = since(c, 'ticket/knock');
-  if (t > 1.4 && k['ticket/knocks'] === 1 && mark(c, 'ticket/says')) { cue(c, 'booth/looks'); c.act(lines.ticket); }
+  if (t > 1.4 && k['ticket/knocks'] === 1 && mark(c, 'ticket/says')) cue(c, 'booth/looks');
+  if (t > 1.8 && k['ticket/knocks'] === 1) say(c, 'ticket');
   if (t > 1.4 && k['ticket/knocks'] === 2 && mark(c, 'ticket/gives')) { cue(c, 'booth/gives'); c.act({ reward: 'heal', at: [booth[0] - 2, booth[1] - 0.2, booth[2] + 0.9] }); }
   // A third time she does not open.
   on(c, 'shutter', t < 0 || t > 3.5);
@@ -58,7 +59,7 @@ export function flock(c: C) {
   }
   // He stops, turns round, and puts a finger to his lips. So do they. Then they come on.
   if (man && !fed) {
-    if (beat(c, 'flock', 13, 8)) { man.q.pause = Math.max(man.q.pause, c.tick + 100); cue(c, 'flock/hush'); k['flock/hush'] = c.tick; }
+    if (c.tick % 600 === 270) { man.q.pause = Math.max(man.q.pause, c.tick + 100); cue(c, 'flock/hush'); k['flock/hush'] = c.tick; }
     if (since(c, 'flock/hush') >= 0 && since(c, 'flock/hush') < 3) { does(c, 'feeder', 'guard'); faces(c, 'feeder', at); }
   }
   const to = fed ? fed.position : man?.at;
@@ -170,14 +171,14 @@ export function cups(c: C) {
   }
   // Whoever has drunk with him is shown where to go: he looks up at the windows for a while.
   if (shared >= 0 && shared < 12) { faces(c, 'waiter', areas.key.center); return does(c, 'waiter', 'talk'); }
-  if (beat(c, 'cups', 40, 1)) cue(c, 'cup/pours');
-  if (beat(c, 'cups', 40, 9)) cue(c, 'cup/drinks');
+  if (beat(c, 'cups', 40, 7)) cue(c, 'cup/pours');
+  if (beat(c, 'cups', 40, 14)) cue(c, 'cup/drinks');
   if (beat(c, 'cups', 40, 27)) cue(c, 'cup/gives');
   if (beat(c, 'cups', 40, 30)) cue(c, 'cup/answers');
   faces(c, 'waiter', areas.boat.center);
-  does(c, 'waiter', t > 9 && t < 14 ? 'eat' : 'sit');
+  does(c, 'waiter', t > 14 && t < 19 ? 'eat' : 'sit');
   // Full until it goes into the lake.
-  on(c, 'cup', t > 3 && t < 27 && (shared < 0 || shared > 40));
+  on(c, 'cup', t > 8 && t < 27 && (shared < 0 || shared > 40));
 }
 
 // ---- 7 The fourth bell. Somebody rowed out at night and could not bear it any longer.
@@ -217,7 +218,8 @@ export function skipper(c: C) {
   if (theirs && !flatNow) { k['skipper/flat'] = c.tick; cue(c, 'skipper/flat'); }
   if (!theirs && flatNow && since(c, 'skipper/flat') > 4) { delete k['skipper/flat']; cue(c, 'skipper/up'); }
   if (d < 14 && !flatNow && mark(c, 'skipper/waves')) cue(c, 'skipper/waves');
-  if (pressed(c, 'skiff') && mark(c, 'skipper/gives')) { heal(c, at, 12, 40); cue(c, 'skipper/gives'); if (k['coat/off'] === undefined) c.act(lines.coat); }
+  if (pressed(c, 'skiff') && mark(c, 'skipper/gives')) { heal(c, at, 12, 40); cue(c, 'skipper/gives'); }
+  if (k['skipper/gives'] !== undefined && k['coat/off'] === undefined) say(c, 'coat', { fresh: 5 });
   on(c, 'skiff', k['skipper/gives'] === undefined);
   // He poles, stops to listen, and poles on. For company he waits a while. At the far end he puts somebody ashore.
   const listens = (c.tick - k.skipper) % 600 > 510, waits = d < 11 && since(c, 'skipper/waves') < 15, rests = k['skipper/turns'] !== undefined && since(c, 'skipper/turns') < 9;

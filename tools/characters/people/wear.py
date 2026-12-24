@@ -71,6 +71,78 @@ def long_hair(h, name, color, seed=4, wisps=420, tuck=None):
     return out
 
 
+TIE = A3(0, 1.690, 0.072)  # where a ponytail is bound
+
+
+def combed(h, style, color, seed=4, part=0.016, hem=1.545, volume=1.0, wave=0.0):
+    """Long hair, grown card by card from the scalp: a parting, an under layer on the skin, the hair itself, a soft edge of short fine hairs along the
+    forehead and single ones that leave the outline. style: 'down' ends at `hem` metres, 'tail' is drawn back into a ponytail."""
+    g = np.random.default_rng(seed); V, N, U, F, C, W = [], [], [], [], [], []; tail = style == "tail"; tie = TIE + [0, 0, 0]; hit = h.bvh.find_nearest(Vector(tie)); tie = np.array(hit[0]) + np.array(hit[1]) * 0.012
+    line = lambda z: part * smooth(0.05, -0.06, z)  # the parting runs from the crown to the forehead, a little to one side
+
+    def way(p, n, sway):
+        if tail:
+            d = tie - p; d = d + [0, 0.25 * smooth(0.10, 0.02, np.linalg.norm(d)) * 0, 0]
+        else:
+            s = 1.0 if p[0] > line(p[2]) else -1.0; low = smooth(1.735, 1.660, p[1]); d = np.array([s * (1.0 - 0.9 * low), -0.25 - 1.6 * low, 0.42 * smooth(0.02, -0.08, p[2]) * (1 - 0.6 * low) + (0.30 * smooth(0.0, 0.06, p[2]))])
+        return unit(d - n * (d @ n)) + np.cross(n, d) * sway
+
+    def grow(p, n, clear, reach, sway, step=0.013):
+        path = [p - n * 0.001]; x = p + n * 0.001; run = 0.0; d = unit(way(p, n, sway) + n * 0.35)
+        for i in range(40):
+            q, m, _, dist = h.bvh.find_nearest(Vector(x)); q, m = np.array(q), np.array(m); out = (x - q) @ m; near = smooth(0.075, 0.035, out)
+            aim = unit(way(x, m, sway) * near + np.array([-0.10 * np.sign(x[0]) * smooth(1.60, 1.55, x[1]), -1.0, 0.0]) * (1 - near) * (not tail) + 1e-6); d = unit(d * 0.55 + aim * 0.45 + wave * np.array([np.sin(run * 95 + seed), 0, np.cos(run * 80 + p[0] * 60)]) * 0.35); x = x + d * step; run += step
+            q, m, _, dist = h.bvh.find_nearest(Vector(x)); q, m = np.array(q), np.array(m); out = (x - q) @ m; need = clear * smooth(0.0, 0.035, run) * volume + 0.0012
+            if x[1] < 1.60 and not tail:  # beside the jaw and the neck it hangs straight from the widest place above
+                need = max(need, 0.010)
+            if out < need:
+                x = x + m * (need - out)
+            if not tail and x[2] < -0.070 and 1.55 < x[1] < 1.708 and abs(x[0]) < 0.064:  # nothing before the eyes
+                x[0] = (0.064 if x[0] >= line(x[2]) else -0.064); x[2] += 0.004
+            path.append(x.copy())
+            if run > reach or (not tail and x[1] < hem + g.uniform(-0.010, 0.012)) or (tail and np.linalg.norm(x - tie) < 0.016):
+                break
+        return np.array(path)
+
+    def card(path, n0, width, columns, shade, steps, wild, taper=0.55):
+        if len(path) < 3:
+            return
+        L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); t = np.linspace(0, L[-1], steps + 1); P = np.stack([np.interp(t, L, path[:, k]) for k in range(3)], 1); T = unit(np.gradient(P, axis=0)); col = g.integers(*columns); a = [(col + 0.04) / 8, (col + 0.96) / 8]; a = a[::-1] if g.random() < 0.5 else a; tilt = g.normal(0, wild); j = len(V); from_ = 0.0 if L[-1] > 0.05 else g.uniform(0, 0.3)
+        for s in range(steps + 1):
+            q, m, _, dist = h.bvh.find_nearest(Vector(P[s])); m = np.array(m); r = unit(P[s] - SKULL); nn = unit(m * 0.5 + r * 0.5 if dist < 0.05 else r * [1, 0.2, 1]); side = unit(np.cross(T[s], nn)); side = unit(side * np.cos(tilt) + nn * np.sin(tilt)); u = s / steps; w_ = width * (0.55 + 0.45 * smooth(0, 0.25, u)) * (1 - (1 - taper) * smooth(0.55, 1, u)) / 2
+            for e in (-1, 1):
+                V.append(P[s] + side * w_ * e); N.append(unit(nn + side * e * 0.55 + g.normal(0, 0.05, 3))); U.append((a[0] if e < 0 else a[1], (0.02 + 0.95 * (from_ + (1 - from_) * u)) * 0.5)); C.append(np.clip(np.array(color, float) * shade * lerp(0.80, 1.06, smooth(0, 0.35, u)), 0, 255)); W.append(P[s][1])
+        for s in range(steps):
+            F.append([j + 2 * s, j + 2 * s + 1, j + 2 * s + 3, j + 2 * s + 2])
+
+    far = 0.30 if not tail else 0.26
+    scalp = lambda v: scalp_mask(v); middle = lambda v: scalp_mask(v) * np.exp(-((v[:, 0] - part) / 0.020) ** 2) * smooth(1.70, 1.73, v[:, 1]); front = lambda v: np.exp(-((scalp_mask(v) - 0.42) / 0.26) ** 2) * smooth(1.60, 1.63, v[:, 1])
+    for field, count, seed_, clear, width, columns, shade, steps, wild in ((scalp, 150, 1, 0.0025, 0.017, (0, 6), 0.72, 6, 0.10), (scalp, 230, 2, 0.0075, 0.014, (0, 6), 0.95, 8, 0.20), (middle, 70, 3, 0.0110, 0.012, (0, 6), 1.04, 8, 0.22), (scalp, 90, 5, 0.0125, 0.010, (6, 8), 1.08, 7, 0.45)):
+        P0, N0, _, _, _ = roots(h, field, count, seed + seed_, 0.30)
+        for p, n in zip(P0, N0):
+            card(grow(p, n, clear * g.uniform(0.7, 1.25), far, g.normal(0, 0.10)), n, width * g.uniform(0.8, 1.2), columns, shade * g.uniform(0.86, 1.14), steps, wild)
+    # The edge at the forehead and the temples: hundreds of short fine hairs, thinner the further out they stand.
+    P0, N0, _, _, _ = roots(h, front, 330, seed + 7, 0.25)
+    for p, n in zip(P0, N0):
+        card(grow(p, n, 0.0022, g.uniform(0.022, 0.050), g.normal(0, 0.28), 0.006), n, g.uniform(0.0035, 0.0060), (6, 8), g.uniform(0.85, 1.05), 3, 0.35)
+    # Loose ones that nobody combed.
+    P0, N0, _, _, _ = roots(h, scalp, 46, seed + 9, 0.5)
+    for p, n in zip(P0, N0):
+        card(grow(p, n, 0.016, g.uniform(0.05, 0.13), g.normal(0, 0.6)) + n * 0.002, n, 0.0045, (6, 8), 1.1, 5, 0.6)
+    if tail:
+        for i in range(74):
+            a, r = g.uniform(0, 2 * np.pi), 0.010 * np.sqrt(g.random()); s0 = tie + [np.cos(a) * r, np.sin(a) * r, 0.0]; L = g.uniform(0.17, 0.25); w = np.array([np.cos(a), 0.2 * np.sin(a), 0]) * g.uniform(0.004, 0.020); t = np.linspace(0, 1, 12)[:, None]; path = s0 + [0, 0, 1] * (0.045 * np.sin(np.minimum(t * 2.2, 1.57)) - 0.012 * t) + np.array([0, -1, 0]) * L * t ** 1.35 + w * np.sin(t * 2.2) * 1.5; card(path, A3(0, 0, 1), 0.013, (0, 6) if i % 4 else (6, 8), g.uniform(0.82, 1.12), 7, 0.9, 0.4)
+    c = Chunk(V, F, U, mat="hair", slot=color, sharp=180); c.normals = np.array(N); c.colors = np.array(C); w = np.zeros((len(V), len(B.NAMES))); low = smooth(1.56, 1.47, np.array(W)) * 0.75; w[:, B.INDEX["head"]] = 1 - low; w[:, B.INDEX["neck"]] = low * 0.55; w[:, B.INDEX["chest"]] = low * 0.45; c.w = w; out = [stranded(c)]
+    if tail:
+        b = tube([tie + [np.cos(q) * 0.013, np.sin(q) * 0.013, 0.010] for q in np.linspace(0, 2 * np.pi, 14, endpoint=False)], 0.0038, 7, closed=True, mat="jersey", slot=(40, 38, 44), sharp=180); head_rigid(b); out.append(b)
+    return out
+
+
+def tint_scalp(c, color, base):
+    """The skin under fair hair is fair. The players' scalp is made for black hair."""
+    k = (scalp_mask(base) * 0.80)[:, None]; c.colors = c.colors * (1 - k) + np.array(color, float) * 0.62 * k
+
+
 def full_beard(h, color, count=3300, length=0.009, moustache=False, seed=9):
     """Many thin hairs with gaps between them. Broad locks would hang down in stripes."""
     flow = lambda p, n: np.array([p[0] * 0.6, -1.0, 0.1]); lip_ = lambda v: np.exp(-((v[:, 1] - 1.5965) / 0.006) ** 2) * (np.abs(v[:, 0]) < 0.030) * (v[:, 2] < -0.12)
@@ -82,7 +154,13 @@ def person(k, p, arms="hands", feet=False, legs=None, cover=None, chest=1.44, wi
     hair, color = p.get("hair", "crop"), tuple(p.get("color", (34, 27, 24))); cfg = dict(face=p.get("face", {}), tone=p.get("tone", (255, 255, 255)), beard=p.get("beard", 0.6 if p["sex"] == "m" else 0.0), iris=p.get("iris", (62, 42, 28)), hat=cover is not None, scalp={"bald": 0.12, "wreath": 0.25}.get(hair, 0.90 if hair in B_SHORT else 0.75)); tone = cfg["tone"]
     if sum(color) > 330:
         cfg["scalp"] = min(cfg["scalp"], 0.35)
-    h = Head(cfg); eyes = h.eyes(); k.add("body", h.skin(chest, wide), eyes, h.teeth()); h.crown = None
+    grown = hair in ("bob01", "bob02", "long01", "braid01", "ponytail01") and cover is None
+    if grown:
+        cfg["scalp"] = 0.0
+    h = Head(cfg); eyes = h.eyes(); face_ = h.skin(chest, wide); h.crown = None
+    if grown:
+        tint_scalp(face_, color, face_.carry(B.to_world(B._ref.copy())))
+    k.add("body", face_, eyes, h.teeth())
     if arms == "hands":
         k.add("body", hands(tone=tone, glove=p.get("glove")))
     else:
@@ -102,7 +180,7 @@ def person(k, p, arms="hands", feet=False, legs=None, cover=None, chest=1.44, wi
     elif hair == "wreath":
         k.add("hair", wreath(h, color)); k.add("hairfar", locks_far(h, color))
     elif hair != "bald" and hair != "none":
-        k.add("hair", long_hair(h, hair, color, tuck=h.crown)); k.add("hairfar", clear_face(h.cards("hair", hair, SHEET[hair], color, tuck=h.crown)))
+        k.add("hair", combed(h, "tail" if hair == "ponytail01" else "down", color, seed=p["age"], part=p.get("part", 0.016), hem=p.get("hem", 1.545), volume=p.get("volume", 1.0), wave=p.get("wave", 0.0)) if grown else long_hair(h, hair, color, tuck=h.crown)); k.add("hairfar", clear_face(h.cards("hair", hair, SHEET[hair], color, tuck=h.crown)))
     return h
 
 

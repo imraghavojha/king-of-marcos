@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
-import { LAY, MASTER, PROOF, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
+import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
 import { life } from './14-life.ts';
 
@@ -31,6 +31,13 @@ export const officeHours: Score = (f) => {
       if (s > 0 && snapped) { const q = f.age('crane/rope') - 0.4, swing = 0.9 * Math.exp(-Math.max(0, q) * 0.16) * Math.sin(w * 2.1); for (let i = 0; i < 2; i++) f.put('rope+' + i, 'wireRope', f.at(under, 0.3 + Math.sin(swing) * i * 6, -0.7 - Math.cos(swing) * i * 6, 0, a), { yaw: a, roll: swing * (1 + i * 0.3), far: 260 }); continue; }
       for (let i = 0; i < n; i++) f.put('rope' + s + i, 'wireRope', f.at(under, s * (snapped ? 0.12 : 0.28) * (1 - i / n * 0.6), -0.7 - i * step, 0, a), { size: step / 6, far: 260 });
     }
+    // The torn rope comes down over the load: twice across the deck at the height of their heads, and then it hangs over the rail.
+    const lash = f.age('crane/rope') - 0.3;
+    if (lash > 0 && f.is('site')) {
+      const turn = a + (lash < 2.6 ? 5.2 * Math.sin(lash * 2.7) * Math.exp(-lash * 0.55) : 0.35), drop = lash < 2.6 ? 1.15 + 0.7 * Math.abs(Math.sin(lash * 4.1)) * Math.exp(-lash * 0.7) : 0.4;
+      for (let i = 0; i < 5; i++) { const out = 0.35 + i * 0.62, y = 4.6 - (4.6 - drop) * Math.min(1, i / 2.4) - (lash > 2.6 ? i * 0.35 : 0); f.put('lash' + i, 'wireRope', f.at(loadAt(t, seat(0, 0)), Math.cos(turn - a) * out, y, Math.sin(turn - a) * out, a), { size: 0.13, yaw: turn, roll: i < 2 ? 0.25 : 1.35, far: 90 }); }
+      if (lash < 0.5) f.light('lashSpark', [hook[0], hook[1], hook[2]], 26000 * (1 - lash * 2), 15, 0xfff0c8, 200);
+    }
     const blink = f.t % 1.6 < 0.8;
     f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
     if (f.is('site')) {
@@ -48,9 +55,10 @@ export const officeHours: Score = (f) => {
 
   // ---- The forge: seen from the bank across the street, through the big window, before anything else is
   if (hot) {
-    const [x, y, z] = areas.forge.center;
-    f.light('forge', [x, y + 1.5, z], 5200 + 900 * Math.sin(w * 7) + 4200 * hit, 17, FORGE, 150);
-    f.light('forgeRoof', [-648, -2.2, 221], 1900 + 2200 * hit, 15, FORGE, 150);
+    // While they talk the bellows rest, and the hall behind the lamp goes dark.
+    const [x, y, z] = areas.forge.center, low = talk && f.has('bench/come') ? Math.max(0.16, 1 - f.age('bench/come') * 0.5) : 1;
+    f.light('forge', [x, y + 1.5, z], (5200 + 900 * Math.sin(w * 7) + 4200 * hit) * low, 17, FORGE, 150);
+    f.light('forgeRoof', [-648, -2.2, 221], (1900 + 2200 * hit) * low, 15, FORGE, 150);
     // It comes up through the well of the lobby and out over the forecourt.
     f.light('glow', [-629, 0.6, 214], 12000 + 16000 * hit, 22, 0xff9440, 150);
     f.light('door', [-622.6, -2.6, 220.4], 6500 + 7000 * hit, 17, 0xff9a48, 150);
@@ -66,7 +74,8 @@ export const officeHours: Score = (f) => {
   // The table between them and the prisoner, the one on the right with a gun on it, and on the left what nobody is to look at.
   const floor = -5.07, top = floor + 0.8;
   if (hot) f.put('greenTank', 'greenTank', [TANK[0], floor, TANK[2]], { yaw: face(TANK, MASTER) });
-  f.put('layTable', 'table', [LAY[0], floor, LAY[2]], { yaw: 0.72 }); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
+  // His table, two of them end to end. They stand on one side of it and he on the other.
+  TABLE.forEach((at, i) => f.put('talkTable' + i, 'table', at)); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
   if (f.has('bench/laid')) f.put('shopGun', 'shopGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
   else if (f.has('bench/taken')) {
     // In both hands, held out a little, until it is put down.
@@ -75,7 +84,7 @@ export const officeHours: Score = (f) => {
   } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
   if (talk) {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
-    f.light('talkLamp', [-651.3, -2.6, 222.9], 2600, 5.5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
+    f.light('talkLamp', [-651.45, -2.85, 223.45], 3200, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
   if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }

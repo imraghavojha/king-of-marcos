@@ -93,7 +93,9 @@ export async function loadShared(assets: AssetStore, small = false): Promise<Sha
     assets.json<{ parents: number[]; rest: number[][]; tips: Motion['tips']; clips: Clip[] }>(`${PATH}/motion.json`), assets.buffer(`${PATH}/motion.bin`),
     flat(assets, 'skin.webp', false, small ? 1024 : undefined), flat(assets, 'pores.webp', false, small ? 1024 : undefined), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'), assets.json<StoredGrips>(`${PATH}/grips.json`),
   ]);
-  const moves = gait.on ? { info: await assets.json<MovesFile>(`${PATH}/moves.json`), bin: new Int16Array(await assets.buffer(`${PATH}/moves.bin`)) } : undefined;
+  // Without the recordings he still walks, with the older clips.
+  const moves = gait.on ? await Promise.all([assets.json<MovesFile>(`${PATH}/moves.json`), assets.buffer(`${PATH}/moves.bin`)]).then(([info, bin]) => ({ info, bin: new Int16Array(bin) }))
+    .catch((error: unknown) => { console.warn('The recorded walk is missing, the players use the older clips:', error); return undefined; }) : undefined;
   return { grips: grips(held), motion: { moves, frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, pores, detail, folds, print };
 }
 

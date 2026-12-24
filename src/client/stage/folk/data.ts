@@ -21,10 +21,23 @@ export interface Clip {
   stride: number;
   at: 'move' | 'stand' | 'low' | 'once';
   /** What is in the right hand. */
-  prop?: 'phone';
+  prop?: 'phone' | 'case' | 'script';
   carries?: 'bag' | 'child';
+  /** How the hands close, see grips.json. */
+  grip?: { L?: GripName; R?: GripName };
+}
+export type GripName = 'phone' | 'handle' | 'cloth' | 'hand';
+/** The right hand round a thing: a turn for each of fifteen finger bones, and where the middle of the thing is from the wrist, on the resting body. */
+export interface Grip {
+  q: number[][];
+  place: number[];
+}
+export interface Grips extends Record<GripName, Grip> {
+  /** Of the resting right hand: along the fingers, towards the thumb side, out of the palm. */
+  axes: { f: number[]; s: number[]; out: number[] };
 }
 export interface Motion {
+  grips: Grips;
   frames: Int16Array;
   clips: Record<string, Clip>;
   parent: number[];
@@ -132,8 +145,8 @@ export async function loadSheets(assets: AssetStore, tier: string): Promise<Shee
 }
 
 export async function loadMotion(assets: AssetStore): Promise<Motion> {
-  const [info, frames] = await Promise.all([assets.json<{ parents: number[]; rest: number[][]; clips: Clip[] }>(PATH + '/motion.json'), assets.buffer(PATH + '/motion.bin')]);
-  return { frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
+  const [info, frames] = await Promise.all([assets.json<{ parents: number[]; rest: number[][]; clips: Clip[]; grips: Grips }>(PATH + '/motion.json'), assets.buffer(PATH + '/motion.bin')]);
+  return { grips: info.grips, frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
 }
 export const loadCast = (assets: AssetStore) => assets.json<{ people: Who[] }>(PATH + '/people.json').then((x) => x.people);
 

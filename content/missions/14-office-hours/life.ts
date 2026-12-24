@@ -1,4 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import { UNITS, WEAPONS } from '../../../src/shared/constants.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure, stepTo } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
@@ -7,6 +8,7 @@ import { host, mark, reach, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, leave, one, play, rise, round, seen, tell, type Step } from '../10-epiphany/cast.ts';
 import { flat, slots } from '../10-epiphany/trial.ts';
 import { areas, targets } from './places.ts';
+import { rest } from './bench.ts';
 import { way, wayMen } from './way.ts';
 import { fired } from './works.ts';
 
@@ -151,7 +153,7 @@ function flag(c: C) {
     const slow = k === n % 3 ? 2.4 : 0.15 * k;
     play(c, me, k + 1, [[0, 'stand', recruit(k), areas.gun.center], [UP + 0.3 + slow, 'duck', undefined, areas.gun.center], [13.2 + 0.3 * k, 'stand'], [14.5, 'work', undefined, FLAGMAN], [18, 'stand', undefined, areas.gun.center]], t);
   }
-  if (c.id === 'gun' && t > UP && c.counters['life/flag/times'] !== n && reach(c, FLAGMAN) < 90) { c.counters['life/flag/times'] = n; c.act({ signal: 'life/flag/up' }); }
+  if (c.id === 'gun' && t > UP && c.counters['life/flag/times'] !== n && reach(c, FLAGMAN) < 90) { c.counters['life/flag/times'] = n; c.counters['life/flag/shown'] = c.tick; c.act({ signal: 'life/flag/up' }); }
 }
 
 // ---- 4. Between the gun and the camp. Nobody touches the gun without a stamp. The stamp is right, the date is wrong, and the queue is long.
@@ -381,9 +383,21 @@ export const lifeProps = [
 export const lifeOff: Action[] = lifeProps.map((p) => ({ setProp: p.id, active: false }));
 
 /** All of it, every tick, in every act. */
+/** The way home. What the printers have made is in their hands by now, and it is the first time that they shoot back: badly, and many of them. A looter only shoots with what he has found lying about (src/sim/specialists.ts), and there nothing lies about. */
+const PRINTED = WEAPONS.indexOf('battleRifle') + 1;
+function guns(c: C) {
+  if (c.id !== 'learned' || c.tick % 15) return;
+  const a = host(c).s.army, v = a.view, looter = UNITS.indexOf('looter');
+  // Every second one, counted as they come. The three behind Comanche have a rifle of their own.
+  for (let i = 0; i < v.count; i++) if (v.unit[i] === looter && a.hp[i] > 0 && !a.groups[a.group[i]].startsWith('life/') && mark(c, 'printed/' + v.id[i])) {
+    c.counters['printed/of'] = (c.counters['printed/of'] ?? 0) + 1; if (c.counters['printed/of'] % 2 && !a.loot[i] && !a.disabled[i]) a.loot[i] = PRINTED;
+  }
+}
 export function life(c: C) {
   if (mark(c, 'life')) for (const group of GROUPS) engage(c, group);
   for (const does of [printer, wedge, flag, stamp, wait, hats, planes, hours, fish, aim]) does(c);
   // The way through the gun. It comes last, so that a red flag goes before it.
   way(c);
+  guns(c);
+  rest(c);
 }

@@ -55,8 +55,10 @@ kill "$tried" 2>/dev/null || true
 if [ "$answered" = no ]; then echo "The new build's server doesn't start. The game on port $port is unchanged."; head -20 "$copy/trial.log"; exit 1; fi
 old=$(cat "$releases/$port.pid" 2>/dev/null || true)
 [ -n "$old" ] && kill "$old" 2>/dev/null || true
-PORT=$port HOST=127.0.0.1 TRUST_PROXY=1 nohup sh serve.sh > "$copy/server.log" 2>&1 &
-echo $! > "$releases/$port.pid"
+# In a session of its own. When the program that called this script ends or starts again, the game goes on.
+PORT=$port HOST=127.0.0.1 TRUST_PROXY=1 node -e '
+const log = require("fs").openSync("server.log", "w"), child = require("child_process").spawn("sh", ["serve.sh"], { detached: true, stdio: ["ignore", log, log] });
+child.unref(); console.log(child.pid);' > "$releases/$port.pid"
 echo "$copy" > "$releases/$port.copy"
 up=no
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 1; curl -sf -o /dev/null "http://127.0.0.1:$port/" && up=yes && break; done

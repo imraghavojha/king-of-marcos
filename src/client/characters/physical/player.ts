@@ -2,7 +2,7 @@
 // changed in place. Asleep it costs two copies. How to read the order of things: README.md.
 import { BONES as ALL } from '../players/data.ts';
 import { clamp, qblend, qinvmul, qmul, rotate, smooth } from '../players/maths.ts';
-import type { Pose as Drawn, Rig } from '../players/skeleton.ts';
+import { Pose as Drawn, type Rig } from '../players/skeleton.ts';
 import { left, newRising, Risings } from '../motion/rise.ts';
 import type { Body, Truth } from './body.ts';
 import type { Ground } from './ground.ts';
@@ -10,14 +10,18 @@ import { BONES, newPose, apart, still, type Pose } from './parts.ts';
 import type { Physics } from './physics.ts';
 
 const t3 = new Float32Array(3), turn = new Float32Array(4);
-export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; dead: boolean; aims: number }
+export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; /** Ticks the game still keeps him down. */ ticks?: number; dead: boolean; aims: number }
 
 /** Takes in which somebody comes up from the floor. Only one was made for it and it begins on his back; two in which somebody goes down over his knees or on his side serve for the rest, backwards. */
 const WAYS = [['getUp', 1, 0.62], ['deathKnees', -1, 0.6], ['deathSide', -1, 0.6]] as const, EACH = 40;
+/** Seconds he may fight before he goes down, when the game has him on the floor for so many ticks: most of them, for down there nothing happens. What lifts him or sweeps him away leaves him less. */
+export const struggle = (ticks: number, push: readonly number[]) => clamp((ticks / 30) * 0.7, 0.4, 1.35) * (1 - 0.6 * smooth(1.5, 3.5, push[1])) * (1 - 0.45 * smooth(4.5, 8, Math.hypot(push[0], push[2])));
 const shelves = new WeakMap<Rig, Risings>();
 export class PlayerBody {
   private readonly rig: Rig; readonly body: Body; readonly want: Pose = newPose();
   readonly truth: Truth = { acts: true, falls: false, dead: false, aims: 0, x: 0, z: 0, vx: 0, vz: 0 };
+  /** Whether we have seen him on his feet since he last had this body; how he stood then. */
+  stood = false; private over = 0; private readonly kept = new Drawn();
   /** Getting up: seconds since it began, or -1. */
   rising = -1; private rose = 0; private lift = 0; private readonly rise = newRising(); private readonly from: Pose = newPose(); private readonly clip: Pose = newPose(); private long = 1; private readonly shift = new Float32Array(3); private readonly gap = new Float32Array(BONES * 4); private scratch: Drawn; private yaw = 0; private readonly p = [0, 0, 0]; private was = false;
   constructor(physics: Physics, rig: Rig, scratch: Drawn, size = 1, mass = 80, pack = false) {
@@ -29,12 +33,16 @@ export class PlayerBody {
 
   /** The finished pose of the animator, before anything is hung on the hands. */
   before(dt: number, pose: Drawn, s: State, ground?: Ground) {
-    this.p[0] = s.x; this.p[1] = s.y; this.p[2] = s.z; this.yaw = s.yaw; this.into(pose, this.want); const t = this.truth; t.falls = s.floored || s.dead; t.acts = !t.falls; t.dead = s.dead; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz;
+    this.p[0] = s.x; this.p[1] = s.y; this.p[2] = s.z; this.yaw = s.yaw; const t = this.truth; t.falls = s.floored || s.dead;
+    // The game may let him go before he has hit the ground. As long as his player asks nothing of him he finishes his fall.
+    if (t.falls) this.over = 0.75; else if (this.over > 0) { const b = this.body; this.over = this.was && s.aims < 0.3 && Math.hypot(s.vx, s.vz) < 0.6 && (b.losing || (b.state === 'down' && b.grounded < 0.3)) ? this.over - dt : 0; t.falls = this.over > 0; }
+    // While he fights for his balance the animator already lies on the floor. What his body wants then is still how he stood.
+    if (!t.falls) { this.kept.p.set(pose.p); this.kept.q.set(pose.q); this.stood = true; this.into(pose, this.want); } else if (this.stood && this.body.state !== 'down') this.into(this.kept, this.want); else this.into(pose, this.want); t.acts = !t.falls; t.dead = s.dead; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz;
     const b = this.body;
     if (this.rising >= 0) { this.rose += dt; this.rising += dt * (Math.hypot(s.vx, s.vz) > 1 ? 1.6 : 1.15) * smooth(-0.04, 0.22, this.rose); if (t.falls) this.rising = -1; }
     if (b.state === 'off' && this.rising < 0) { b.watch(this.want, dt); if (ground && !t.falls && t.aims < 0.5) b.sense(this.want, ground); }
     // The game has let him go: he gets up from however he lies.
-    if (this.was && !t.falls) { if (b.state === 'down') this.getUp(); } this.was = t.falls;
+    if (this.was && !t.falls) { if (b.state === 'down' || b.losing) this.getUp(); } this.was = t.falls;
   }
   /** For somebody the game knocks down without a push from anywhere. */
   floor() { if (this.body.state === 'off') this.body.collapse(this.want); }

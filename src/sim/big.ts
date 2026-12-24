@@ -174,7 +174,7 @@ export function bigRaise(g: Game, i: number) {
 }
 
 /** Its act does not end before it is over, whatever else is true and wherever somebody walks. */
-export const bigHolds = (g: Game) => !!bigOf(g) && !g.s.acts.big?.over;
+export const bigHolds = (g: Game) => !!bigOf(g) && !bigOf(g)!.pass && !g.s.acts.big?.over;
 /** The act has been left all the same, by an order of the author. */
 export function bigLeave(g: Game) {
   const { s } = g;
@@ -184,7 +184,11 @@ export function bigLeave(g: Game) {
     delete p.reaching;
     delete p.play;
   }
-  if (s.acts.big.step >= 0 && !s.acts.big.over) s.weaponsLowered = false;
+  if (s.acts.big.step >= 0 && !s.acts.big.over) {
+    // Left in the middle: what it had taken away it gives back.
+    s.weaponsLowered = false;
+    s.director.enabled = s.acts.big.director;
+  }
   s.acts.big = null;
 }
 export function bigTick(g: Game) {
@@ -211,7 +215,7 @@ export function bigTick(g: Game) {
     if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < WAIT)) return;
     b.director = s.director.enabled;
     s.director.enabled = false;
-    for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
+    if (!big.pass) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
     return enter(g, 0);
   }
   const step = big.steps[b.step], age = (s.time - b.since) / 30, c = g.runtime;
@@ -246,7 +250,7 @@ export function bigTick(g: Game) {
       return enter(g, big.steps.findIndex((o) => o.id === step.drawn));
     }
   } else for (const p of s.players) delete p.reaching;
-  if (s.time % 15 === 0) {
+  if (s.time % 15 === 0 && !big.pass) {
     const from = step.stand?.length ? spot(g, step.stand[0]) : null,
       // What has closed behind them stays closed.
       closed = big.steps.flatMap((o, i) => (o.behind && (i < b.step || (i === b.step && age > 3)) ? [o.behind] : []));

@@ -29,8 +29,10 @@ export function rangedHit(g: Game, p: PlayerState) {
   return true;
 }
 /** `soft`: blows, arrows and fire, which together can take only so much per second. Falls, blasts and vehicles are not. */
-export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
-  if (p.health <= 0) return;
+export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
+  // A mission may hold a copy of him, from a list of its own. The blow is for the man himself.
+  const p = g.s.players[g.playerIndex(whom.id)];
+  if (!p || p.health <= 0) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);

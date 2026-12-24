@@ -135,6 +135,8 @@ Measured December 24 with `refs/shots/army/crush/parts.mjs`: High, 1920x1200, a 
 | One texture read instead of four past 19 m | 0 | out |
 | No seams, patches or steel extras at all | 0.1 at most | they stay |
 
+All together, old against new in one page (`parts-3`): the army's share of the frame falls from 18.5 to 4.5 ms in the crush and from 7.1 to 2.2 from afar. That run was on a tired Mac, where the town alone took 15.9 instead of 12.9 ms, so compare shares, not totals. On Low nothing changed: a dense crowd already has its own ladder there.
+
 **Never let a discard, an alpha test or a mask into the opaque army material.** One is enough to make this chip shade every man behind another. Fades belong in the cards list. Triangles are the next cost: about 2 ms per million. The town without any soldier is 12.9 to 13.5 ms of the same frame.
 
 ## Limits

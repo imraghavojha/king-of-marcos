@@ -76,6 +76,25 @@ Doorway approaches use a short ramp up to a low sill, shared by prediction and t
 The parking test exercises prediction and a real encoder/decoder round trip with loss and rollback. Run `tools/heavy.sh node --experimental-strip-types tests/sim/bots.ts 1 --parked` for the additional 22-car crowd probe.
 
 
+## Cars and players on foot
+
+[cars.ts](cars.ts), with `?car=2` or `KOM_CAR=2` (the switch is in [solid.ts](../shared/solid.ts)). A car is solid and heavy for a player on foot, and it never kills him: a friend may be at the wheel.
+
+| Speed it meets him with | What happens |
+| --- | --- |
+| under 0.6 m/s | It stands. It is a wall, whoever sits in it |
+| under 3 m/s | It pushes him along or aside. No harm |
+| 3 to 7 m/s | He stumbles, 5 health |
+| over 7 m/s | He is thrown along and lies for 1.2 s, 10 to 20 health, never below 1 |
+
+A blow along its side counts a third. The same player is hit at most once in 4 s, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, or stands on a moving floor. A car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
+
+- `{ cars: 'soft' }` switches it off in a mission, `{ cars: 'solid' }` on again.
+- `meetCars()` runs at the end of the tick. `bump(g, vehicle)` then says which share of its speed the car owes, to be read before it drives on: 0.04 for a push, 0.08 for a stumble, 0.12 for a knock-down, 1 when he is wedged between it and a wall.
+- His own machine is told through `swept`, `floored` and his speed. A push grows and fades over a few ticks, because that machine carries on with the last one until it hears of the next. Whoever is thrown gets no push on top.
+
+Tests: `tests/sim/cars.test.ts`, and four players at 80 and 150 ms in `tests/net/cars.test.ts`.
+
 ## Prompt, pickups and late joins
 
 Read `player.use` on the authoritative snapshot for the E prompt. The post-tick query calls the same interaction function as a press and checks cover, available seats, prop activation, current boss position, reload time on a captured engine and eligibility to revive. It returns `null` when no action is available. `take` means a weapon, `help` means revive or cut a net, `carry` lifts a wounded person, `drop` puts them down, `drag` pulls somebody along or would if he walks backwards as now, `free` (held 0.4 s) takes a friend off a hook, `pull` (use or melee, five times) tears himself off one, `jam` (held 0.8 s) puts a brick on a pedal, `drive` boards or exits and `work` operates a prop, engine or objective. Traversing a broken deck lip uses movement, with no E prompt.
@@ -176,6 +195,12 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 ## Fear and mercy
 
 [mercy.ts](mercy.ts). Now and then one of them begs, throws his weapon down and backs away, plays dead, or drags a wounded friend out. One such scene at a time, at least 50 s apart, never the Lantern Brothers. Whoever is let go leaves for good once nobody sees him. Whoever is shot has up to three others at the player's throat, and for four minutes nobody gives up. `mission` events `mercy/beg|drops|dead|helps|spared|shot`. `remaining()` does not count men who have given up.
+
+**It is seen before it is understood.** Whoever begs or gives up opens his hands first: what he carried falls at his feet, both arms go up within half a second (`letGo`), and only then he is on his knees (`beg`) or backs off with his hands up (`handsUp`), looking at you. The signal `mercy/pleads/<contingent>` comes 0.3 s after the start and then every 2.8 s, for his voice. No line of text anywhere.
+
+## Before they notice anybody
+
+[pastime.ts](pastime.ts), used through [MISSIONS.md](MISSIONS.md#population). Every group that waits, halts or has lost the players takes up one thing after another: `fire`, `chest`, `argue`, `pray`, `car`, `fallen`, `dice`, `small`. 15 to 70 s each, 4 to 12 s between two, never one of its last two again if there is a choice. What suits them depends on what they were placed for and on their contingent. It begins within 105 m of a player, so it is under way when he comes round the corner. It asks `gesture.ts` for the movements and touches neither the shared dice nor anybody who is awake. `pastimeOf(g, squad)` for tests and the lab.
 
 ## Chase
 

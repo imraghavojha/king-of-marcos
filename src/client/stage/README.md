@@ -99,6 +99,13 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `cold`, `mouth`, `head` (both hands on it), `shawl`, `film` (phone up), `call`, `talk`, `point`, `beckon`, `help` (both arms), `cough`, `breathless`, `bang` (on a door), `listen` (at a door), `child`, `bag`, `comfort` (an arm round somebody on the left) | Standing |
 | `hug` | Two within 2.6 m who both ask for it hold on to each other. They find each other |
 | `kerb`, `despair` (kerb, head in the hands), `huddle` (kerb, wrapped up), `floor`, `floorHug`, `sit` (chair height, as before), `tend` (kneels, hands at work), `lie` (on the back, hurt), `hide`, `cower`, `yield` (on the knees, hands on the head) | Low |
+| `lead` with `led` | One pulls the other along by the hand. Put them within 2.6 m of each other: `led` is placed behind `lead` and goes the same way. **`lead` alone has a child at the hand** |
+| `clutch` | Holds on to the arm of whoever is nearest, with both hands |
+| `case` | Drags a suitcase that is too heavy, and brings it along. `yaw` is the way they go; moving, they walk backwards with the face to it |
+| `push` | Leans into the back of a car and heaves three times, without moving. The hands are 0.6 m ahead at the height of the chest |
+| `lines` | Learns lines: eyes on a script, then up with the words on the lips. The script is in the hands |
+| `shake` | Arms round themselves and cannot stop trembling. With `comfort` 0.42 m to the right of them somebody holds them |
+| `start` | Sits in a car, turns the key, hits the wheel. The place is 0.5 m below the hips on the driver's seat, `yaw` the car's |
 | `walk`, `run`, `flee` (looks back), `glance` (walks quickly and looks back), `limp`, `pace`, `support` (an arm round somebody beside them), `carry` | Moving. The steps follow the distance covered, so any speed works, and most standing poses keep their arms while walking |
 
 Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.

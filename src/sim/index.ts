@@ -26,6 +26,8 @@ import { direct, hunt, press } from './director.ts';
 import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
 import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
+import { gestures } from './gesture.ts';
+import { pastimes } from './pastime.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
@@ -295,7 +297,11 @@ export class Game implements Sim {
     this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
-    if (this.world.course && this.s.course) this.world.course.state = this.s.course;
+    if (this.world.course && this.s.course) {
+      this.world.course.state = this.s.course;
+      // Whether a wall has left with its piece is a question about a tick. Asked for the one before the restart, the map would remember a wrong answer.
+      this.world.course.now = this.s.time;
+    }
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
     // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
@@ -452,6 +458,9 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
+    if (this.mission.acts) pastimes(this);
+    // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
+    if ((s as { gestures?: unknown }).gestures) gestures(this);
     if (s.vehicles.length) {
       meetCars(this);
       brushed(this);

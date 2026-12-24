@@ -13,6 +13,9 @@ export function play(sim: Game) {
     for (const p of sim.s.players) p.health = 100;
     // The moment itself waits until somebody looks at it. Nobody does here.
     if (n === 20 * 30 && !state.starts[1]) { sim.runtime.act({ piece: 'keep', do: 'start' }); sim.runtime.act({ signal: 'tower/bridge' }); }
+    if (n === 7 * 30) sim.runtime.act({ signal: 'tower/street' });
+    if (n === 24.5 * 30) sim.runtime.act({ signal: 'tower/burns' });
+    if (n === 34 * 30) sim.runtime.act({ signal: 'hook/taut' });
     if (n === 24 * 30) for (const signal of ['ladders/up', 'winch/turns']) sim.runtime.act({ signal });
     if (state.starts[1] && sim.s.time > state.starts[1] + 75) stood++;
     if (stood > 14 * 30 && !went) { went = true; for (const signal of ['big/tips', 'bridge/tips']) sim.runtime.act({ signal }); sim.runtime.act({ piece: 'keep', do: 'then' }); }

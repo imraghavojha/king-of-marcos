@@ -17,14 +17,14 @@ export const lines = {
   seen: say('student', 'Don’t shoot the green tank. Seriously. Do not shoot the green tank.'),
   free: say('student', 'I told them it’s a water heater. It’s not a water heater. Run!'),
   boom: say('student', 'I’ve been wanting to do that since Tuesday.'),
-  printers: say('mohit', 'Those are triggers. They’re printing triggers.'),
+  printers: say('mohit', 'Those are firing pins. They’re printing firing pins.'),
   idleForge: say('raghav', 'Somebody in there is giving them orders. In English. Follow the light.'),
   // The store
   store: say('student', 'Yellow smoke, out of Supple. The aquarium hall. They’ve put the whole chemistry store in there.'),
-  far: say('student', 'One shot, through the window. From further away than that!'),
+  far: say('student', 'One shot, through the window.'),
   tap: say('student', 'That’s open. That’s really open. Out, out, out!'),
   gone: say('aadin', 'My ears. Whose idea was that?'),
-  idleStore: say('student', 'The window that’s glowing. You can’t miss it.'),
+  idleStore: say('student', 'The window. Shoot it.'),
   // The gun
   gun: say('dhruv', 'That’s a cannon. That is an actual cannon, pointing at Old Main.'),
   hoist: say('student', 'It’s loaded. The chain hoist turns it. Start it and keep them off it!'),

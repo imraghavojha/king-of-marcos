@@ -212,7 +212,7 @@ export class Film implements FilmControl {
   update(dt: number, ctx: ClientContext) { if (this.scene) { this.carry(); this.set?.update?.(this.t, dt, this.actor, ctx); } }
 
   /** Before the notes of this frame are drawn. */
-  staged(f: Frame) { if (this.scene) this.set?.staged?.(f, this.t); }
+  staged(f: Frame) { if (this.touch) this.touch.asked = this.walks?.holds ?? null; if (this.scene) this.set?.staged?.(f, this.t); }
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
     if (id !== this.me) return false;
     { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }

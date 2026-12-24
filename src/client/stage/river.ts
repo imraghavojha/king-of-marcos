@@ -62,7 +62,7 @@ export const river = {
     p.box(iron, [-0.21, 0.6, 0.05], [0.3, 0.13, 0.13], [0, 0, 0.17], 0.015);
   },
   // What holds the middle: a post out of somebody's porch, beaten through the foot of the wall, with a ring for a rope.
-  pin(p: Part) {
+  gatePin(p: Part) {
     p.rod(oak, [0, 0, -0.5], [0, 0.03, 0.62], 0.27);
     for (const z of [0.1, 0.5]) p.rod(iron, [0, 0.01, z - 0.035], [0, 0.012, z + 0.035], 0.31);
     p.box(0xd6b98a, [0, 0.03, 0.63], [0.2, 0.2, 0.03], undefined, 0.02);
@@ -163,7 +163,7 @@ export const river = {
     p.box(iron, [0.23, 0.68, 0.12], [0.3, 0.14, 0.14], [0, 0, 0.2], 0.015);
   },
   /** One metre of chain along z: links turned against each other. */
-  chain(p: Part) {
+  towChain(p: Part) {
     for (let i = 0; i < 6; i++) p.ring(iron, [0, 0, -0.42 + i * 0.167], 0.12, 0.2, i % 2 ? [1.571, 0, 0] : [1.571, 0, 1.571]);
   },
   /** Trunks and porch beams, thrown on a heap. */

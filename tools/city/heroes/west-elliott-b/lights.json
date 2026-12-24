@@ -1234,6 +1234,61 @@
   },
   {
    "position": [
+    -470.6,
+    8.73,
+    49.4
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "promenade"
+  },
+  {
+   "position": [
+    -479.6,
+    8.62,
+    56.6
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "promenade"
+  },
+  {
+   "position": [
+    -458.4,
+    8.05,
+    47.0
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "promenade"
+  },
+  {
+   "position": [
+    -468.8,
+    8.43,
+    63.4
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "promenade"
+  },
+  {
+   "position": [
+    -482.6,
+    8.55,
+    68.6
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "promenade"
+  },
+  {
+   "position": [
     -547.45,
     8.71,
     96.9

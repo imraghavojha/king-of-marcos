@@ -49,8 +49,29 @@ export function contact(g: Game, i: number, e: Told) {
 export function contactPlayer(g: Game, p: PlayerState, e: Told) {
   g.events.push({ type: 'body', who: p.id, player: true, ticks: 0, metres: 0, ...e });
 }
+/** The floor tips and he has lost his footing. In every tick in which he slides, with the way he goes in m/s. Told once. */
+export function slips(g: Game, i: number, push: Vec3) {
+  const a = g.s.army;
+  if (a.slid[i] || a.thrown[i]) return;
+  a.slid[i] = 1;
+  contact(g, i, { what: 'fall', cause: 'floor', push });
+}
+/** Whoever slid gets up as soon as he is his own master again: he has found a hold, the floor is level, or he has left it. */
+function footingBack(g: Game) {
+  const a = g.s.army,
+    b = a.view;
+  for (let i = 0; i < b.count; i++) {
+    if (!a.slid[i] || (a.hp[i] > 0 && a.stun[i])) continue;
+    // Nobody gets up in the air.
+    if (a.hp[i] > 0 && g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4) < b.y[i] - 0.6) continue;
+    a.slid[i] = 0;
+    // Thrown by then, the end of his flight says it.
+    if (a.hp[i] > 0 && !a.thrown[i]) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
+  }
+}
 /** At the end of a tick: one stagger for each man, and not more than anybody can see. */
 export function tellBodies(g: Game) {
+  if (g.world.course) footingBack(g);
   const list = g.events.filter((e): e is BodyEvent => e.type === 'body');
   if (list.length < 2) return;
   const drop = new Set<BodyEvent>(),

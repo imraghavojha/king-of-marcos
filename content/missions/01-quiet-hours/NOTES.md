@@ -10,9 +10,9 @@ Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armo
 
 | Act | You are | It ends when | Goal on screen |
 |---|---|---|---|
-| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s, 20 s less for each thing found | none |
-| run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | Get out |
-| armed | crossing the complex for jump leads, with the first gun in your hands | the leads are taken from the lounge of the clubhouse and somebody is at the truck | Cables from the clubhouse |
+| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found five of the six wrong things; or after 170 s, up to 190 s if nobody stands where the horn can be seen | none |
+| run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | After them |
+| armed | crossing the complex for jump leads, with the first gun in your hands | somebody who has the leads is at the truck. They are taken in the lounge of the clubhouse and go to everybody who comes within 6 m | Cables from the clubhouse |
 | truck | holding a car park while a dead battery charges | the battery holds | Get it running |
 | drive | on Aquarena, with something going on every hundred metres | somebody is up on the interstate | The overpass |
 | overpass | looking at the host | you have taken it in: looked that way for 6.5 s in all, walked up to the rider, or fired. After 26 s otherwise | none |
@@ -39,6 +39,15 @@ The buzzer in the flat opens the parcel box beside the north door, only while so
 `run.ts`, six steps: the corner falls, the wall opens under three storeys that lean, the ceiling of the passage comes down, the car park with riders crossing, the wing you came out of goes, quiet. It takes real wall panels out of building 3 by boxes. If that building is rebuilt, the mission says at load when a box catches nothing, and `npm run lab -- moments 01` says whether everybody still sees it.
 
 The act is `quiet`: no director and no filler groups. Men who stand about near the shutter pull the view away from the wing.
+
+## What lies on the way
+
+`dropped.ts`, from the court to the truck: six cars that wanted to leave, a loose horse that shies away and can be ridden by whoever catches it, a neighbour at a pickup that will not start, and about fifty things people dropped. It appears with the signal `run/dressed`, when the big moment begins and nobody can see the car park.
+
+- Cars are real ones, locked. Lamps, arrows, the stone, phones and water are drawn in `src/client/stage/missions/01.ts` from the same places (`onCar`).
+- Small things come from the kit of Arba. After a change in `THINGS`: `node --experimental-strip-types tools/missions/m1/dropped.ts --live`.
+- `SOLID` is what one bumps into. All of it can be jumped, and the lane left of the car in the post stays free.
+- The horn that is stuck needs a sound for `run/dressed`; until then that car is silent.
 
 ## The errand
 

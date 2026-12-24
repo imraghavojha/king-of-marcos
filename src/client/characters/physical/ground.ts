@@ -6,10 +6,13 @@ export interface Thing {
   x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; vx: number; vz: number;
 }
 export interface Ground {
+  /** Whose turn it is: Body.who. */ who?: number;
   /** Height of the floor at a place, not higher than `max`. */
   floor(x: number, z: number, max: number): number;
   /** 1 is asphalt, 0.35 mud, 0.12 ice. */
   grip(x: number, z: number): number;
+  /** Speed of the floor under a place, into `out`. False where nothing moves. */
+  drift?(x: number, y: number, z: number, out: Float32Array): boolean;
   /** Fills `out` with the nearest things within `r` metres and returns how many. */
   near(x: number, y: number, z: number, r: number, out: Thing[]): number;
 }
