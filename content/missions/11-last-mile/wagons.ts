@@ -40,8 +40,10 @@ export const COVER = spot(11, -32, -0.4);
 /** Where both chains are locked, on the inside, and whose wagon that is. */
 export const PIN = spot(2.4, 1.95, 0.6), GATE = 2;
 /** The two that pulled it there. They have not been taken out of the yoke. */
-export const YOKE = spot(-4.6, 7), HEADS = Math.atan2(-(YOKE[0] - spot(-9, 16)[0]), -(YOKE[2] - spot(-9, 16)[2])) + Math.PI;
-export const BEAM = spot(-8.6, 17.5, 0.2), FIRE = spot(-8.2, 26, 0.2), LINES = spot(11.5, 27, -0.2), TENTS = [spot(12, 12), spot(12.4, 19)];
+export const YOKE = spot(-4.6, 7);
+/** The way they run: past the men on the beam, up the street, and out to the first grass. */
+export const BOLT = [YOKE, spot(-4.9, 14), spot(-4.4, 24), spot(-4, 40), spot(-3, 56), spot(1, 72), spot(1.5, 84)];
+export const BEAM = spot(-8.6, 17.5, 0.2), FIRE = spot(-8.2, 26, 0.2), LINES = spot(11.5, 27, -0.2), TENTS = [spot(12.4, 12.5, -0.4), spot(12.8, 19, -0.3)];
 export const seatOn = (k: number): Vec3 => { const [x, y, z] = BEAM; return [x + OUT[0] * (k - 1) * 0.9, y, z + OUT[1] * (k - 1) * 0.9]; };
 export const campAreas: Record<string, Area> = { camp: { center: spot(0, 20), radius: 21 } };
 /** On both lawns a ditch, and behind it stakes, pointed at the street. A person climbs over. Nothing with wheels does. */
@@ -50,9 +52,17 @@ const stake = ([a, b]: [Vec3, Vec3]): Panel => ({
   kind: 'partition', surface: 'wood', build: 'woodPost', storey: 1, center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.55, (a[2] + b[2]) / 2], half: [Math.hypot(b[0] - a[0], b[2] - a[2]) / 2, 0.6, 0.18],
   yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]), pitch: 0, health: 1e7, mass: 90, need: 0, supports: [], outline: null, opening: null,
 });
-export const campStructures: CompiledBuilding[] = [{
-  id: WALL + 90, name: 'Stakes', hero: false, enterable: false, min: [-1140, 17, -10], max: [-1095, 25, 35], panels: STAKES.map(stake),
-}];
+/** Open towards the street. Cloth: one can hide behind it, and shoot through it. */
+export const TENT_YAW = Math.atan2(OUT[1], -OUT[0]) + Math.PI;
+const LEAN = Math.atan2(1.7, 2.3);
+const tent = ([x, y, z]: Vec3): Panel[] => [-1, 1].map((side) => ({
+  kind: 'rail', surface: 'cloth', build: 'woodPost', storey: 0, center: [x + side * 0.87 * Math.cos(TENT_YAW), y + 1.13, z - side * 0.87 * Math.sin(TENT_YAW)], half: [2.1, 1.38, 0.05],
+  yaw: TENT_YAW + Math.PI / 2, pitch: -side * LEAN, health: 14, mass: 60, need: 0, supports: [], outline: null, opening: null,
+}));
+export const campStructures: CompiledBuilding[] = [
+  { id: WALL + 90, name: 'Stakes', hero: false, enterable: false, min: [-1140, 17, -10], max: [-1095, 25, 35], panels: STAKES.map(stake) },
+  { id: WALL + 91, name: 'Tents', hero: false, enterable: false, min: [-1150, 17, -30], max: [-1115, 25, 10], panels: TENTS.flatMap(tent) },
+];
 export const campProps: Prop[] = [
   { id: 'pin', at: PIN, via: 'use', radius: 1.6, work: 9, actions: [] },
   { id: 'oxen', at: [YOKE[0], YOKE[1] + 1, YOKE[2]], via: 'use', radius: 2.7, actions: [] },
