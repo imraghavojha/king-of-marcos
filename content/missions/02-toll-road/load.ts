@@ -28,7 +28,7 @@ export function load(c: C) {
   const g = host(c), { counters } = c, has = loadOf(c);
   if (!has) {
     // Offered as soon as something with a bed stands beside it, until they are through the gate.
-    const car = ['strip', 'ines', 'cart', 'gate'].includes(c.id) ? g.s.vehicles.find((v) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban') && flat(v.position, LOT) < 15 && Math.abs(v.speed) < 3) : undefined;
+    const car = ['strip', 'ines', 'batteries', 'gate'].includes(c.id) ? g.s.vehicles.find((v) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban') && flat(v.position, LOT) < 15 && Math.abs(v.speed) < 3) : undefined;
     const taken = LOADS.findIndex((id) => c.used('load/' + id));
     if (taken >= 0 && car) {
       counters.load = taken;

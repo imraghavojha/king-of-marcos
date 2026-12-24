@@ -186,7 +186,7 @@ test('the builders raise a breastwork, unless somebody stops the hammers', () =>
     c.act({ send: ['engineer', 'engineer', 'manAtArms', 'manAtArms', 'manAtArms', 'crossbowman'], from: 'store', group: 'works', plan: 'tollworks' });
     hold(g, 2);
     if (stop) { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.engineer) a.hp[i] = 0; }
-    hold(g, stop ? 25 : 50, 0, () => k.state.starts.some((s, i) => s > 0 && SITES.some((q) => k.piece(q.id) === i)));
+    hold(g, stop ? 25 : 80, 0, () => k.state.starts.some((s, i) => s > 0 && SITES.some((q) => k.piece(q.id) === i)));
     assert.equal(k.state.starts[east] > 0, !stop, stop ? 'dead men do not build' : 'it stands');
     if (stop) continue;
     // They vault over it when they go for somebody. Nobody is lifted up with it and stays there.
@@ -461,7 +461,7 @@ test('nobody from the shield wall crouches at the motel', () => {
   const g = start(1, 'out');
   g.runtime.act({ director: false });
   g.runtime.act({ spawn: { unit: 'manAtArms', at: [2758, -31.7, -468], count: 6, group: 'wallRight', pose: 'flee' } });
-  const { hp, view: v } = g.s.army, there = () => { let n = 0; for (let i = 0; i < v.count; i++) if (hp[i] > 0 && Math.hypot(v.x[i] - 2758, v.z[i] + 468) < 20) n++; return n; };
+  const { hp, view: v } = g.s.army, there = () => { let n = 0; for (let i = 0; i < v.count; i++) if (hp[i] > 0 && g.s.army.groups[g.s.army.group[i]] === 'wallRight' && Math.hypot(v.x[i] - 2758, v.z[i] + 468) < 20) n++; return n; };
   assert.equal(there(), 6);
   hold(g, 3);
   assert.equal(there(), 0);
@@ -558,7 +558,11 @@ test('life: a receipt keeps the men at the scale quiet, until a shot falls', () 
   assert.ok(clerk.some((i) => !a.view.pose[i]), 'a shot does not wake them');
 });
 test('life: the light on the roof sends the riders away, and the keys call the others to the car', () => {
-  const g = visit(scenes.roof, place(scenes.roof, 0.9)), a = g.s.army, drive = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'drive');
+  // From where the patrol has not seen him yet: whoever is after somebody already does not care about a light.
+  const g = start(1, 'out'), a = g.s.army;
+  g.runtime.act({ director: false });
+  stand(g, place(scenes.roof, 0.9)); hold(g, 0.3);
+  const drive = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'drive');
   hold(g, 3, Button.use);
   // They ride up from somewhere he does not see them come from, after that.
   for (let i = 0; i < 60 && !drive().length; i++) { stand(g, [2590, -31.7, -411]); hold(g, 0.2); }

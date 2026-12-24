@@ -330,8 +330,12 @@ export function pullBack(c: C) {
 /** A horn on the bridge: everybody back to the wall that has just been driven through. What is left at the burger place are those who write and those who count. */
 export function calledOff(c: C) {
   if (c.elapsed < 1 || c.elapsed > 16) return;
-  if (mark(c, 'called/off')) { c.act({ signal: 'toll/recall' }); c.act(lines.recall); }
+  if (mark(c, 'called/off')) { c.act({ signal: 'host/recall' }); c.act(lines.recall); }
   letGo(c);
+}
+/** Two engines catch, and every lamp on the lot goes on at once. They have seen this morning what comes after that. */
+export function engines(c: C) {
+  if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c);
 }
 function letGo(c: C) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');

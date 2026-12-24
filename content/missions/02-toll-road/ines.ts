@@ -48,8 +48,8 @@ export const pickers: Action[] = [
 ];
 export const patrolWay: Vec3[] = [south(-13.5, -112), south(-13.5, -140), south(-13.5, -164), south(6.4, -165), south(6.4, -128), south(6.4, -106)];
 export const props = [
-  { id: 'ines', at: [SEDAN[0], SEDAN[1] + 1.7, SEDAN[2]] as Vec3, via: 'use' as const, radius: 3.7, work: 1.6, actions: [] as Action[] },
-  { id: 'horn', at: [stoppedAt[HORN][0], stoppedAt[HORN][1] + 1.7, stoppedAt[HORN][2]] as Vec3, via: 'use' as const, radius: 2.8, work: 0.5, actions: [] as Action[] },
+  { id: 'ines/window', at: [SEDAN[0], SEDAN[1] + 1.7, SEDAN[2]] as Vec3, via: 'use' as const, radius: 3.7, work: 1.6, actions: [] as Action[] },
+  { id: 'horn/stuck', at: [stoppedAt[HORN][0], stoppedAt[HORN][1] + 1.7, stoppedAt[HORN][2]] as Vec3, via: 'use' as const, radius: 2.8, work: 0.5, actions: [] as Action[] },
 ];
 export const closed: Action[] = [{ vehicle: 'sedan', at: SEDAN, yaw: NORTH, tag: 'ines' }, ...props.map(({ id }): Action => ({ setProp: id, active: false }))];
 
@@ -159,18 +159,22 @@ export function ines(c: C) {
   if (c.id !== 'ines') return;
   posts(c);
   if (!opened(c)) {
-    for (const id of ['ines', 'horn']) if (!c.used(id) && !c.prop(id)!.active) c.act({ setProp: id, active: true });
-    if (c.used('horn') && mark(c, 'horn/stuck')) c.act({ signal: 'horn/stuck' });
-    if (c.used('horn') && since(c, 'horn/stuck') < 14 && c.tick % 60 === 0) lure(g, stoppedAt[HORN], 62);
+    for (const id of ['ines/window', 'horn/stuck']) if (!c.used(id) && !c.prop(id)!.active) c.act({ setProp: id, active: true });
+    if (c.used('horn/stuck')) {
+      mark(c, 'horn/at');
+      // Fourteen seconds, and whoever hears it walks over to see which one of them it was.
+      if (since(c, 'horn/at') < 14 && c.tick % 60 === 0) { c.act({ signal: 'cars/horns' }); lure(g, stoppedAt[HORN], 62); }
+    }
     if (car && !car.health) { mark(c, 'ines/open'); return stepsOut(c, car.position); }
-    if (!c.used('ines')) return;
+    if (!c.used('ines/window')) return;
     mark(c, 'ines/open');
     if (car) { delete car.held; c.counters['ines/in'] = car.id + 1; }
     c.act({ signal: 'ines/open' });
+    c.act({ signal: 'car/alarm' });
     c.act(lines.inesOpens);
     // She has never used the button for that. Everybody turns round, and then they have understood.
     lure(g, SEDAN, 60);
-    c.act({ setProp: 'horn', active: false });
+    c.act({ setProp: 'horn/stuck', active: false });
     return;
   }
   if (since(c, 'ines/open') > 3.2 && mark(c, 'ines/alarm')) {
