@@ -74,12 +74,13 @@ for f in (f_w2, f_n, f_up, f_us):
 b.tiled("m.floor", [(-13.1, -10.52, -1.26, -4.8), (-13.1, -4.8, -1.26, 10.94)], M, 0.5, "slab", 0, LINO)
 STAIR_A, STAIR_B = (-9.0, -4.5, -4.45, -3.22), (1.28, 4.5, 2.62, 9.2)
 flat(b, "a.floor", [(-13.1, -4.52), (-1.56, -4.52), (-1.56, 10.94), (-13.1, 10.94)], A, 1, "carpet#6b6a58@0.35", CREAM, kind="floor", holes=[STAIR_A], build="slab", inside=True, step=3.9)
-flat(b, "l.floor", [C1, C2, w(0.0, -8.0), w(8.35, -8.0), (8.06, 11.57), NW, (0.75, 9.9), (0.75, 10.94), (-1.26, 10.94)], M, 1, OAK, "block#c9c3b2@0.35", kind="floor", holes=[STAIR_B], build="slab", inside=True, step=3.9)
-flat(b, "b.floor", [(3.6, -4.1), w(-0.15, -8.0), w(8.35, -8.0), (8.06, 11.57), (0.8, 9.6), (0.8, 4.9)], B, 0, "concreteWorn#8d8779@0.45", None, kind="floor", build="slab", inside=True, thick=0.4)
+flat(b, "l.floor", [C1, C2, w(0.35, -0.2), w(0.35, -7.75), w(8.35, -7.55), (8.06, 11.57), NW, (0.75, 9.9), (0.75, 10.94), (-1.26, 10.94)], M, 1, OAK, "block#c9c3b2@0.35", kind="floor", holes=[STAIR_B], build="slab", inside=True, step=3.9)
+LOWER = [(3.75, -4.05), w(0.35, -0.2), w(0.35, -2.55), w(1.45, -2.55), w(1.45, -5.75), w(8.35, -5.75), (8.06, 11.57), (0.8, 9.6), (0.8, 4.9)]  # the hill keeps the south end
+flat(b, "b.floor", LOWER, B, 0, "concreteWorn#8d8779@0.45", None, kind="floor", build="slab", inside=True, thick=0.4)
 flat(b, "roof.s", grow([WA, (-1.26, -10.82), C1, WB], [1.0, 1.0, 0, 1.0]), A, 1, REDROOF, SOFFIT, FASCIA)
-flat(b, "roof.t", grow([C1, C2, SW, SE, NE, NW, N2, N1], [0.8, 0.8, 0.9, 1.1, 0.9, 0.5, 0.9, 0]), A - 0.06, 2, lambda x, y: "concrete#a89f8d@0.45", SOFFIT, FASCIA)
+flat(b, "roof.t", grow([C1, C2, SW, SE, NE, NW, N2, N1], [0.8, 0.8, 0.9, 1.1, 0.9, 0.5, 0.9, 0]), A - 0.03, 2, lambda x, y: "concrete#a89f8d@0.45", SOFFIT, FASCIA)
 flat(b, "roof.r", grow([(-13.4, -4.817), (-1.26, -4.817), (-1.26, 11.24), (-13.4, 11.24)], 1.25), R, 2, REDROOF, SOFFIT, FASCIA)
-for i, (x, y) in enumerate(((3.35, -3.4), (3.0, 0.6), (3.0, 4.2), (3.4, 9.6))):
+for i, (x, y) in enumerate(((3.35, -3.4), (3.0, 0.6), (3.0, 4.2), (3.3, 7.4))):
     for tag, z0, z1, st in (("m", M, A - 0.36, 1), ("b", B, M - 0.3, 0)):
         if tag == "b" and i == 0: continue
         kit.panel(f"post.{tag}{i}", "column", "steelColumn", (x, y, (z0 + z1) / 2), 0, 0, (0.13, z1 - z0, 0.13), st).mesh((0, 0, 0), True).tube((x, y, z0), (x, y, z1), 0.065, POST, 12, caps=False)
@@ -99,11 +100,11 @@ for k, (z0, z1) in enumerate(((M, A - 0.3), (A, R - 0.3), (R, 8.05))):
 
 from rooms import army, outside, places, rooms  # noqa: E402
 F = dict(w1=f_w1, w2=f_w2, s=f_s, c0=f_c0, n=f_n, up=f_up, us=f_us, e=f_e, se=f_se, i=f_i, c=f_c, n2=f_n2, ne=f_ne)
-rooms(h, w, SOFFIT, STEELRAIL); outside(h, site, F, w, POST, SOFFIT, FASCIA, STEELRAIL); army(h, site, F, w); places(kit, w)
+rooms(h, w, SOFFIT, STEELRAIL); outside(h, site, F, w, LOWER, POST, SOFFIT, FASCIA, STEELRAIL); army(h, site, F, w); places(kit, w)
 def far(m):
     for ring, z0, z1 in (([WA, (-1.26, -10.82), C1, WB], -0.9, A), ([(-13.4, -4.817), (-1.26, -4.817), (-1.26, 11.24), (-13.4, 11.24)], -3.4, R), ([C1, C2, SW, SE, NE, NW, N1], -3.4, A)):
         for p, q in zip(ring, ring[1:] + ring[:1]): m.quad((*p, z0), (*q, z0), (*q, z1), (*p, z1), BUFF, (q[1] - p[1], p[0] - q[0], 0))
     for name in ("roof.s", "roof.t", "roof.r"):
         for p in kit.panels:
             if p.name.startswith(name + "."): x, y, z = p.center; a, c = p.props["size"][0] / 2, p.props["size"][1] / 2; m.face([(x - a, y - c, z + 0.15), (x + a, y - c, z + 0.15), (x + a, y + c, z + 0.15), (x - a, y + c, z + 0.15)], REDROOF, (0, 0, 1)) if not p.props.get("outline") else None
-kit.far.append(far); site.write(storeys=3, clear=[[[-20, -6], [-13, -6], [-13, 13], [-20, 13]], [[-16, -13.5], [16.5, -13.5], [16.5, -4], [-16, -4]], [[-13, 11], [11, 11], [11, 15], [-13, 15]], [[8, -9], [18, -9], [12, 13], [8, 13]]]); kit.write()
+kit.far.append(far); site.write(storeys=3, open=[[-13.7, -1.4, 0.5, -13.0, 0.8, 2.9], [-1.6, -6.8, 0.5, -1.2, -4.9, 2.9], [3.2, -6.4, 0.5, 5.2, -4.4, 2.9], [3.2, 10.2, -2.8, 6.0, 11.8, -0.4], [8.7, 6.2, -2.8, 10.6, 8.6, -0.4], [-1.5, 2.5, 3.7, -1.1, 4.4, 6.0]], clear=[[[-20, -6], [-13, -6], [-13, 13], [-20, 13]], [[-16, -13.5], [16.5, -13.5], [16.5, -4], [-16, -4]], [[-13, 11], [11, 11], [11, 15], [-13, 15]], [[8, -9], [18, -9], [12, 13], [8, 13]]]); kit.write()

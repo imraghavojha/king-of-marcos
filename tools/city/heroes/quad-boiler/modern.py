@@ -147,3 +147,56 @@ def bookcase(seed=1, shelves=5, wood="planks#7d5b3b@0.2"):
         m.box((-w / 2, d / 2 - 0.02, -h / 2), (w / 2, d / 2, h / 2), wood, "z-"); [m.box((u, -d / 2, -h / 2), (u + 0.03, d / 2, h / 2), wood, "z-") for u in (-w / 2, w / 2 - 0.03)]; f = (h - 0.1) / shelves; r = rnd(seed)
         for k in range(shelves + 1): z = -h / 2 + 0.06 + k * f; m.box((-w / 2, -d / 2, z), (w / 2, d / 2, z + 0.025), wood); k < shelves and books(m, -w / 2 + 0.05, -w / 2 + 0.05 + (w - 0.1) * (0.55 + 0.45 * next(r)), z + 0.025, -d / 2 + 0.04, seed * 10 + k)
     return fill
+
+
+# ---- What hangs on walls. (x, y) is a point on the wall, `face` the way it looks.
+
+def drawings(b, x, y, z, face, w=2.4, seed=1, low=1.0, rows=1):
+    """Plans of buildings pinned straight to the wall, side by side: walls, rooms, a north arrow, a title in the corner."""
+    m = b.on(x + face[0] * 0.4, y + face[1] * 0.4, z); r = (-face[1], face[0]); n = (*face, 0); g = rnd(seed); at = lambda u, v, o=0.004: (x + r[0] * u + face[0] * o, y + r[1] * u + face[1] * o, z + v)
+    def sheet(u0, v0, sw, sh):
+        tone, ink = (("paint#ece7d8@0.12", "paint#3a4450@0.1"), ("paint#5f83a3@0.15", "paint#e4e9ea@0.05"), ("paint#ece7d8@0.12", "paint#7b3a2c@0.1"))[int(next(g) * 3)]; m.face([at(u0, v0), at(u0 + sw, v0), at(u0 + sw, v0 + sh), at(u0, v0 + sh)], tone, n)
+        ln = lambda p, q, t=0.007: m.beam(at(u0 + p[0] * sw, v0 + p[1] * sh, 0.006), at(u0 + q[0] * sw, v0 + q[1] * sh, 0.006), t, 0.001, ink, up=n, caps=False); a, c, d, e = 0.12 + 0.1 * next(g), 0.2 + 0.1 * next(g), 0.62 + 0.2 * next(g), 0.7 + 0.18 * next(g); k = a + (d - a) * (0.35 + 0.3 * next(g)); l = c + (e - c) * (0.35 + 0.3 * next(g))
+        for p, q in (((a, c), (d, c)), ((d, c), (d, e)), ((d, e), (a, e)), ((a, e), (a, c))): ln(p, q, 0.011)
+        for p, q in (((k, c), (k, l)), ((a, l), (d, l)), (((k + d) / 2, l), ((k + d) / 2, e)), ((0.04, 0.05), (0.96, 0.05)), ((0.96, 0.05), (0.96, 0.95)), ((0.96, 0.95), (0.04, 0.95)), ((0.04, 0.95), (0.04, 0.05)), ((0.7, 0.05), (0.7, 0.14)), ((0.7, 0.14), (0.96, 0.14))): ln(p, q, 0.004)
+        for i in range(3): ln((0.73, 0.075 + i * 0.022), (0.86 + 0.07 * next(g), 0.075 + i * 0.022), 0.005)
+        for p, q in ((0.03, 0.97), (0.97, 0.97)): m.beam(at(u0 + p * sw, v0 + q * sh, 0.004), at(u0 + p * sw, v0 + q * sh, 0.014), 0.012, 0.012, "paint#a3261f@0.1")
+    u = -w / 2
+    while u < w / 2 - 0.45: sw = min(0.55 + 0.35 * next(g), w / 2 - u); [sheet(u, low + k * 0.72 + 0.05 * next(g), sw - 0.05, 0.6) for k in range(rows)]; u += sw
+
+
+def view(b, x, y, z, face, w=0.9, h=0.62, seed=1, low=1.3, tint=0):
+    """A framed picture of hills over a river, in one of three moods."""
+    sky, far, near, water = (("paint#c9d4d2@0.1", "paint#8fa3a0@0.1", "paint#5e7350@0.1", "paint#7ba0a8@0.1"), ("paint#e8d3a8@0.1", "paint#b98d6a@0.1", "paint#6b5238@0.1", "paint#c8b184@0.1"), ("paint#d8d5cc@0.1", "paint#a5a29a@0.1", "paint#55534e@0.1", "paint#c1beb5@0.1"))[tint]
+    m, at, r = b.hung(x, y, z + low, face, w, h, "paint#2a2624@0.1", "paint#efeade@0.1"); n = (*face, 0); g = rnd(seed); a, c, e, f = -w / 2 + 0.1, w / 2 - 0.1, 0.1, h - 0.1; m.face([at(a, e, 0.034), at(c, e, 0.034), at(c, f, 0.034), at(a, f, 0.034)], sky, n)
+    for k, (tone, top) in enumerate(((far, 0.62), (near, 0.42))):
+        p = next(g) * 6; us = [a + (c - a) * i / 14 for i in range(15)]; v = [e + (f - e) * (top + 0.1 * math.sin(p + 5 * i / 14) + 0.05 * math.sin(p * 2 + 13 * i / 14)) for i in range(15)]; [m.face([at(us[i], e, 0.0355 + k * 0.0015), at(us[i + 1], e, 0.0355 + k * 0.0015), at(us[i + 1], v[i + 1], 0.0355 + k * 0.0015), at(us[i], v[i], 0.0355 + k * 0.0015)], tone, n) for i in range(14)]
+    m.face([at(a, e, 0.039), at(c, e, 0.039), at(c * 0.4, e + (f - e) * 0.2, 0.039), at(a * 0.2, e + (f - e) * 0.24, 0.039)], water, n)
+
+
+def coats(b, x, y, z, face, n=4, seed=1):
+    """A board with hooks: coats, a hat, an umbrella."""
+    m = b.on(x + face[0] * 0.4, y + face[1] * 0.4, z); r = (-face[1], face[0]); g = rnd(seed); w = n * 0.26; at = lambda u, v, o=0.0: (x + r[0] * u + face[0] * o, y + r[1] * u + face[1] * o, z + v); m.beam(at(-w / 2, 1.72, 0.015), at(w / 2, 1.72, 0.015), 0.03, 0.12, WOOD)
+    for i in range(n):
+        u = -w / 2 + 0.13 + i * 0.26; m.beam(at(u, 1.7, 0.03), at(u, 1.72, 0.1), 0.016, 0.016, STEEL); k = next(g)
+        if k < 0.6: c = ("canvas#39454f@0.3", "canvas#6b3a2c@0.3", "canvas#74683f@0.3", "canvas#2f2d2c@0.3")[int(next(g) * 4)]; s = 0.95 + 0.25 * next(g); m.grid([[at(u + a * (0.1 + 0.09 * t ** 0.5), 1.7 - s * t, 0.03 + (0.06 + 0.06 * min(1, t * 4)) * math.cos(a * 1.35)) for a in (-1.15, -0.8, -0.4, 0, 0.4, 0.8, 1.15)] for t in (0, 0.06, 0.2, 0.5, 1)], c, (*face, 0.2))
+        elif k < 0.8: m.lathe([(0.15, 0), (0.09, 0.02), (0.085, 0.1), (0, 0.12)], at(u, 1.68, 0.11), "canvas#8a7448@0.35", 12)
+
+
+def carton(m, x, y, z, w, d, h, turn=0.0, tape=True):
+    c, s = math.cos(turn), math.sin(turn); q = lambda a, b, e: (x + a * c - b * s, y + a * s + b * c, z + e); K = "canvas#a98658@0.35"; m.beam(q(-w / 2, 0, h / 2), q(w / 2, 0, h / 2), d, h, K, up=(0, 0, 1))
+    if tape: m.beam(q(-w / 2 - 0.001, 0, h + 0.001), q(w / 2 + 0.001, 0, h + 0.001), 0.05, 0.002, "canvas#cbb186@0.2"); m.face([q(-0.12, -d / 2 - 0.002, h * 0.35), q(0.08, -d / 2 - 0.002, h * 0.35), q(0.08, -d / 2 - 0.002, h * 0.7), q(-0.12, -d / 2 - 0.002, h * 0.7)], PAPER, (s, -c, 0))
+
+
+def glass_case(fill, base=WOOD):
+    """A museum case: plinth, glass, and `fill(m, w, d, z, h)` drawn inside it."""
+    def draw(m, w, d, h): q = -h / 2; m.box((-w / 2 + 0.04, -d / 2 + 0.04, q), (w / 2 - 0.04, d / 2 - 0.04, q + 0.08), BLACK, "z-"); m.box((-w / 2, -d / 2, q + 0.08), (w / 2, d / 2, q + 0.8), base); m.box((-w / 2 + 0.03, -d / 2 + 0.03, q + 0.8), (w / 2 - 0.03, d / 2 - 0.03, q + 0.805), "canvas#6b2a2c@0.2", "z-"); [m.beam((a, c, q + 0.8), (a, c, h / 2), 0.022, 0.022, BRASS_) for a in (-w / 2 + 0.012, w / 2 - 0.012) for c in (-d / 2 + 0.012, d / 2 - 0.012)]; [m.beam((-w / 2, c, h / 2 - 0.011), (w / 2, c, h / 2 - 0.011), 0.022, 0.022, BRASS_) for c in (-d / 2 + 0.012, d / 2 - 0.012)]; [m.beam((a, -d / 2, h / 2 - 0.011), (a, d / 2, h / 2 - 0.011), 0.022, 0.022, BRASS_) for a in (-w / 2 + 0.012, w / 2 - 0.012)]; m.box((-w / 2 + 0.015, -d / 2 + 0.015, q + 0.81), (w / 2 - 0.015, d / 2 - 0.015, h / 2 - 0.012), "glass#b9c8c4", "z-"); fill(m, w, d, q + 0.805, h / 2 - q - 0.83)
+    return draw
+
+
+BRASS_ = pl.BRASS
+
+
+def theodolite(m, x, y, z, s=1.0, body=BRASS_):
+    """An old surveyor's instrument on its foot."""
+    [m.tube((x, y, z + 0.07 * s), (x + 0.09 * s * math.cos(a), y + 0.09 * s * math.sin(a), z + 0.01), 0.011 * s, body, 6) for a in (0.3, 2.4, 4.5)]; m.lathe([(0.03 * s, 0.06 * s), (0.075 * s, 0.08 * s), (0.08 * s, 0.1 * s), (0.03 * s, 0.11 * s), (0.025 * s, 0.14 * s), (0, 0.14 * s)], (x, y, z), body, 16); [m.beam((x + o * 0.05 * s, y, z + 0.13 * s), (x + o * 0.055 * s, y, z + 0.26 * s), 0.018 * s, 0.014 * s, body) for o in (-1, 1)]; m.tube((x - 0.055 * s, y, z + 0.135 * s), (x + 0.055 * s, y, z + 0.135 * s), 0.01 * s, body, 6); m.tube((x, y - 0.13 * s, z + 0.24 * s), (x, y + 0.12 * s, z + 0.27 * s), 0.02 * s, body, 12); m.tube((x, y - 0.17 * s, z + 0.235 * s), (x, y - 0.12 * s, z + 0.241 * s), 0.027 * s, BLACK, 12); pl.hoop(m, (x + 0.03 * s, y, z + 0.255 * s), (1, 0, 0), 0.062 * s, 0.005 * s, body, 20)
