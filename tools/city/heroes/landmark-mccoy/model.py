@@ -359,7 +359,7 @@ def west(k):
 for k in (1, 2, 3): west(k)
 def back(k):
     """Rooms on the uphill side and their corridor."""
-    px(f"s{k}g", k, GS, X0 + 0.4, 24.0, [D(-28.0, 1.5), O(-17.0, 2.4), D(-13.8), O(-7.5, 2.6), O(5.4, 2.6), O(14.0, 2.4)]); px(f"s{k}c", k, CS, X0 + 0.4, H1[0] - 0.12, [D(-29.0), D(-20.4)]); px(f"s{k}c2", k, CS, H1[2] + 0.12, 24.5, [D(-13.6), D(-10.0), D(-1.8, 1.5), D(5.2), D(11.0), O(14.0, 2.0), D(17.2), D(22.4)])
+    px(f"s{k}g", k, GS, X0 + 0.4 if k < 3 else WX + 0.35, 24.0, [*([D(-28.0, 1.5)] if k < 3 else []), O(-17.0, 2.4), D(-13.8), O(-7.5, 2.6), O(5.4, 2.6), O(14.0, 2.4)]); px(f"s{k}c", k, CS, X0 + 0.4, H1[0] - 0.12, [D(-29.0), D(-20.4)]); px(f"s{k}c2", k, CS, H1[2] + 0.12, 24.5, [D(-13.6), D(-10.0), D(-1.8, 1.5), D(5.2), D(11.0), O(14.0, 2.0), D(17.2), D(22.4)])
     py(f"s{k}a", k, H1[0] - 0.12, YB + 0.4, H1[1] - 0.12, [D(-17.0)]); py(f"s{k}b", k, TX0 + (0 if k == 1 else 0.0), YB + 0.4 if k == 1 else TY + 0.4, CS, [D(-10.2)]); py(f"s{k}d", k, TX1 + (0 if k == 1 else 0.0), YB + 0.4 if k == 1 else TY + 0.4, CS, [D(-10.0)]); py(f"s{k}e", k, 15.6, YB + 0.4, CS, [D(-18.4)]); py(f"s{k}f", k, 24.5, YB + 0.4, GS, [D(-19.6), D(-11.0), O(-7.3, 2.0)]); py(f"s{k}h", k, 27.1, YB + 0.4, -9.4, [D(-18.2), O(-14.4, 2.0)])
     if k < 4: px(f"s{k}i", k, -12.9, 27.1, X1 - 0.4, [D(30.0)]); px(f"s{k}j", k, -16.1, 27.1, X1 - 0.4, [D(30.0)])
     else: px(f"s{k}i", k, -14.0, 27.1, X1 - 0.4, [D(30.0)])
@@ -380,6 +380,9 @@ px("d.h", 3, GN, WX + 0.1, ZW, [D(-16.0)]); py("d.h2", 3, RAKE, GN, YN - 0.4, [O
 # Level 5: boardroom, dean, offices, all behind the terrace roofs.
 px("e.n", 4, GN, ZW, ZE + 0.6, [D(-10.7, 1.5), D(-6.6), D(1.6, 1.5), D(8.0), D(12.4), D(17.2)]); py("e.t1", 4, -8.7, GN, SET - 0.4, [D(9.6)]); py("e.t2", 4, 4.6, GN, SET - 0.4, [D(13.2)]); py("e.t3", 4, 10.6, GN, SET - 0.4, [D(9.6)]); py("e.w", 4, ZW, GS, GN, [D(-4.6), O(1.2, 2.5), D(6.6)]); px("e.w2", 4, 2.6, WX + 0.4, ZW, [D(-16.6)]); px("e.w3", 4, -0.2, WX + 0.4, ZW, [D(-16.6)]); px("e.w4", 4, GN, WX + 0.4, ZW, [D(-16.6)])
 
+def under(x, y, z):
+    """The floor panel you stand on at this point."""
+    near = min(abs(f[4] - z) for f in b.floors); return min((f for f in b.floors if abs(f[4] - z) < near + 0.05), key=lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]))[5]
 for part in ("seats.py", "dress.py", "outside.py", "occupied.py", "places.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 
@@ -391,9 +394,13 @@ def far(m):
         lo = max(foot, -3.6) if foot is not None else L[ks[0]]; roofs = {"fa": LOWP, "fb": LOWP, "fc": LOWP, "hc": LOWP, "ic": LOWP, "gc": 7.75, "hb": 12.1}
         hi = roofs.get(f_.name, HILL if f_.name[0] == "t" and f_.name != "t4" else 7.6 if f_.name.startswith("bay") else MAINP if ks[-1] == 4 else LV[ks[-1] + 1])
         side(f_.a, f_.b, lo, hi, mat)
-        if f_.length > 6 or f_.name.startswith("arc"):
-            for k in ks:
-                if k > 1 or f_.name.startswith("arc"): a, z = f_.point(0 if f_.length < 6 else 1.6, 0.05), f_.point(f_.length - (0 if f_.length < 6 else 1.6), 0.05); m.quad((a[0], a[1], L[k] + 1.2), (z[0], z[1], L[k] + 1.2), (z[0], z[1], L[k] + 2.9), (a[0], a[1], L[k] + 2.9), "paint#6b665c@0.2" if f_.length > 6 else "paint#3e4446@0.1", ((a[1] - z[1]), (z[0] - a[0]), 0))
+        def strip(s0, s1, z0, z1, m_, out=0.05): a, z = f_.point(s0, out), f_.point(s1, out); m.quad((a[0], a[1], z0), (z[0], z[1], z0), (z[0], z[1], z1), (a[0], a[1], z1), m_, ((a[1] - z[1]), (z[0] - a[0]), 0))
+        for k in ks:
+            if f_.name.startswith("arc"): strip(0, f_.length, L[k] + 1.2, L[k] + 3.0, "paint#3e4446@0.1")
+            elif k > 1 and f_.length > 6:
+                if f_.name == "ra": [strip(c - 2.6, c + 2.6, L[k] + 0.55, L[k] + 3.85, "paint#4a4f50@0.1") for c in (3.7, 10.3)]
+                else: n = max(1, round(f_.length / 7)); [strip(f_.length * (q + 0.5) / n - 1.5, f_.length * (q + 0.5) / n + 1.5, L[k] + 1.05, L[k] + 3.25, "paint#4a4f50@0.1") for q in range(n)]
+            if k == 2 and f_.name[0] != "r": strip(0, f_.length, L[2], L[2] + 0.93, "paint#5a463c@0.2")
     for ring, z in ((ring5, TOP), ([(X0, YN), (NX, YN), (NX, YF), (RX0, YF), (RX0, SET), (WX, SET), (WX, WY1), (X0, WY1)], L[4]), ([(X0, WY1), (WX, WY1), (WX, WY0), (X0, WY0)], L[3]), ([(TX0, TY), (TX1, TY), (TX1, YB), (TX0, YB)], L[2]), (BAY, L[2]), ([ARC1, T1, T2, T3], HILL)):
         for q in cells(ring, 60): m.face([(*v, z) for v in q], RED, (0, 0, 1))
     def block(x0, y0, x1, y1, lo, hi, mat=BUFF, top=RED):
@@ -401,7 +408,7 @@ def far(m):
     block(PX0, PY0, RX1, YF, TOP, 24.0); block(*TW, TOP, T6); block(SX0, SY0, SX1, SY1, TOP, SC); block(H1[0] - 0.4, H1[1] - 0.4, H1[2] + 0.4, -6.3, TOP, 23.0)
     for (y0, z0), (y1, z1) in zip(bow, bow[1:]): m.face([(SX0, y0, z0), (SX1, y0, z0), (SX1, y1, z1), (SX0, y1, z1)], "paint#7d878c@0.15", (0, 0, 1))
     for x in (SX0, SX1): m.face([(x, *q) for q in bow], "paint#8a9297@0.2", (x - 3, 0, 0))
-    m.quad((RX0, YF - 0.3, L[1]), (RX1, YF - 0.3, L[1]), (RX1, YF - 0.3, 9.5), (RX0, YF - 0.3, 9.5), "paint#2c2c2b@0.1", (0, 1, 0)); side((RX0, YF), (RX1, YF), 9.5, L[3], BUFF); m.face([(*q, KZ) for q in disc(KR, 10)], "paint#c9ccce@0.1", (0, 0, 1))
+    block(RX0, RY, RX1, 24.8, -1.0, 1.9, STONE, STONE); m.quad((RX0, YF - 0.3, L[1]), (RX1, YF - 0.3, L[1]), (RX1, YF - 0.3, 9.5), (RX0, YF - 0.3, 9.5), "paint#2c2c2b@0.1", (0, 1, 0)); side((RX0, YF), (RX1, YF), 9.5, L[3], BUFF); m.face([(*q, KZ) for q in disc(KR, 10)], "paint#c9ccce@0.1", (0, 0, 1))
 kit.far.append(far)
 h.finish()
 if "--count" in sys.argv:
@@ -410,4 +417,4 @@ if "--count" in sys.argv:
     n, mats_ = Counter(), Counter()
     for p in kit.panels:
         for (_, i, tag), m in p.meshes.items(): n[("in " if i else "out ") + re.sub(r"[\d.\-]+.*", "", p.name) + ("/" + tag if tag else "")] += m.triangles; [mats_.update({("in " if i else "out ") + s_: len(q[2]) // 3}) for s_, q in m.parts.items()]
-    print(n.most_common(30)); print(mats_.most_common(20)); print(Counter(p.kind for p in kit.panels))
+    print([q for q in n.most_common(200) if q[0].startswith("out")][:26]); print([q for q in n.most_common(200) if q[0].startswith("in ")][:26]); print(mats_.most_common(20)); print(Counter(p.kind for p in kit.panels))

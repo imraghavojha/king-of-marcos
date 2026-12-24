@@ -1,0 +1,356 @@
+{
+ "lights": [
+  {
+   "position": [
+    -603.91,
+    6.66,
+    135.87
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -587.83,
+    6.06,
+    145.41
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -578.68,
+    5.1,
+    152.55
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -568.84,
+    4.58,
+    160.09
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -558.62,
+    5.18,
+    169.14
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -600.03,
+    7.59,
+    123.57
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -594.9,
+    8.38,
+    112.93
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -530.31,
+    5.27,
+    161.48
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -557.03,
+    8.07,
+    104.13
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -544.77,
+    6.21,
+    113.45
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -533.64,
+    5.37,
+    121.94
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -580.21,
+    8.71,
+    102.16
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -578.39,
+    4.52,
+    143.91
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -580.96,
+    4.52,
+    142.01
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -558.17,
+    6.97,
+    108.73
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -576.09,
+    6.97,
+    103.28
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -574.78,
+    11.37,
+    101.51
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -525.51,
+    2.67,
+    143.78
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -521.95,
+    3.27,
+    138.96
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -583.65,
+    11.37,
+    135.98
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -585.96,
+    6.97,
+    105.19
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -554.96,
+    11.37,
+    119.66
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -544.84,
+    11.37,
+    127.16
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -547.34,
+    20.17,
+    156.18
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -572.44,
+    20.17,
+    144.79
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -579.36,
+    20.17,
+    139.68
+   ],
+   "color": "#ffcf96",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -590.5,
+    8.52,
+    138.09
+   ],
+   "color": "#ffc98a",
+   "candela": 900,
+   "radius": 9,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -594.35,
+    8.52,
+    135.23
+   ],
+   "color": "#ffc98a",
+   "candela": 900,
+   "radius": 9,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -593.85,
+    8.52,
+    138.59
+   ],
+   "color": "#ffc98a",
+   "candela": 900,
+   "radius": 9,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -590.88,
+    8.52,
+    134.57
+   ],
+   "color": "#ffc98a",
+   "candela": 900,
+   "radius": 9,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -555.78,
+    13.09,
+    112.52
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "terrace"
+  },
+  {
+   "position": [
+    -537.61,
+    13.09,
+    125.97
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "terrace"
+  }
+ ]
+}

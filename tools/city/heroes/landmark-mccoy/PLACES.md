@@ -143,3 +143,9 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Room above the entrance | -587.9 | 22.52 | 130.55 | sees Comanche Street and the bus loop |
 | Plant tower, floor | -572.24 | 22.52 | 108.55 |  |
 | Plant tower, lookout | -572.24 | 28.42 | 108.55 | highest floor of the building |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`porch` 18, `terrace` 2, `walk` 12
