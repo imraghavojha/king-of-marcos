@@ -46,6 +46,7 @@ export const { BANDS }: typeof import('../../src/sim/choice.ts') = await load('c
 export const { doings, wits, TACTICS, WITS, mindTick }: typeof import('../../src/sim/tactics.ts') = await load('tactics.ts');
 export const { habitOf, taste, keep, recall, HABITS, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');
 export const { army, active, ANSWERS, leads }: typeof import('../../src/sim/answers.ts') = await load('answers.ts');
+const { combinations }: typeof import('../../src/sim/director.ts') = await load('director.ts');
 export const { LEVELS }: typeof import('../../src/sim/difficulty.ts') = await load('difficulty.ts');
 export const { warned, RULES }: typeof import('../../src/sim/pressure.ts') = await load('pressure.ts');
 export const { registerPlan }: typeof import('../../src/sim/bands.ts') = await load('bands.ts');
@@ -78,13 +79,16 @@ export interface TownOptions {
   mission?: Partial<Mission>;
   habits?: (readonly number[] | undefined)[];
 }
-/** The director's own groups and nothing else, unless `act` says otherwise. */
+/** The director's own groups of ordinary men and nothing else, unless `act` says otherwise: not those with a plan of
+ * their own from groups/, whatever is registered there. For them write `bands: undefined`. */
 export function town({ players = 1, seed = 1, difficulty = 'regular', start = [-15, 0, 15], act = {}, mission = {}, habits = [] }: TownOptions = {}, truck = false) {
-  const c = config(seed, players);
+  const c = config(seed, players),
+    pressure = { limit: 12, mobs: false, specials: false, ...act.pressure };
+  if (!('bands' in pressure)) pressure.bands = (pressure.mix ?? combinations).map((m) => m.id);
   const g = new Game(
     { ...c, difficulty, players: c.players.map((p, i) => ({ ...p, habits: habits[i] })) },
     {
-      mission: arena({ start, areas, ...mission, acts: [{ id: 'town', region: ['town'], beacon: 'gate', population: [], quiet: true, pressure: { limit: 12, mobs: false, specials: false }, done: () => false, ...act }] }),
+      mission: arena({ start, areas, ...mission, acts: [{ id: 'town', region: ['town'], beacon: 'gate', population: [], quiet: true, done: () => false, ...act, pressure }] }),
       buildings: [building(...panels)],
       capacity: 1500,
     },
@@ -133,7 +137,7 @@ export interface Heard {
 }
 const counted = new WeakMap<Game, number>();
 /** The encounter that began in this tick. The players only hear who and what for. */
-export function words(g: Game, events: ReturnType<Game['tick']>['events']): Heard | undefined {
+export function words(g: Game, events: Readonly<ReturnType<Game['tick']>['events']>): Heard | undefined {
   const count = TACTICS.reduce((n, t) => n + (g.s.counters['tactic/' + t] ?? 0), 0),
     fresh = count > (counted.get(g) ?? 0);
   counted.set(g, count);

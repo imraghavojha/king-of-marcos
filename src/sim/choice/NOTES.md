@@ -25,7 +25,11 @@ The pages themselves could not be opened from here, only what a search shows of 
 
 ## What was measured, and changed because of it
 
-- An ambush against somebody who stands still is worth nothing: he lasted 117 s against it, 50 s against smoke. So how long he has been standing counts for the choice, on every level as far as the officer sees it.
+- An ambush against somebody who stands still is worth nothing, smoke is worth a lot. So how long he has been standing counts for the choice, on every level as far as the officer sees it.
 - A crossbow that watches the roofs shot 2 s after it came into sight. Hence the four seconds.
-- With a truck in the street every third group wanted to burn it. Goals wear out now, and after two fires nobody tries again.
-- 120 games of five minutes with one to four players: 4,349 encounters, none like one of the two before it, 11 from the same side as the last. 94 rests of 32 s on average, and nobody new in any of them.
+- With a truck in the street every third group wanted to burn it. After two fires nobody tries again.
+- **Keeping apart**: the best grenade gets 2.0 men and not 3.3 (330 seeds). Whoever it lands on is dead either way.
+- **Planks**: of 40 men behind them 6 were hit from the front all the same, because nobody walks right behind them all the time, and 37 from beside.
+- **Rest**: over 220 games of ten minutes there was any damage in 5 of 190 rests, and in 7 of 205 without this folder. It comes in the first seconds, from one of the three or four who may still be alive when a rest begins. After twenty seconds there was none. Nobody new came in any of them.
+- **The answers do not make it harder for somebody who does not think.** They change what happens, not how long he lasts (measured on the build before, 56 to 70 s with and 59 s without).
+- **Cost** with four players and 300 awake men: 0.001 ms for a tick on average, 0.014 at the 99th percentile, 0.8 to 1 KB in the save, nothing in the snapshot but signals. The whole tick: 1.20 and 1.22 ms before, 1.24 and 1.23 after.

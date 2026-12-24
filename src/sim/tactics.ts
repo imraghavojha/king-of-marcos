@@ -100,11 +100,14 @@ const TASTE: Record<HabitId, Partial<Record<string, number>>> = {
   wheels: { burn: 1.2, hold: 0.5, engineers: 0.6 },
   indoors: { door: 1.2, smoke: 0.6 },
 };
+/** The plans in groups/ and what BANDS in choice.ts calls them. */
+const NAMES: Partial<Record<string, string>> = { shieldWall: 'shields', drumOfficer: 'drum', ridersFoot: 'riders', hookmen: 'hooks', archersFoot: 'archers', falconDogs: 'falcon', smokeRush: 'smoke' };
 /** Fifteen seconds on the same few metres, 0 to 1. Not a habit, only what anybody can see from over there. */
 const stands = (g: Game, p: PlayerState) => Math.min(1, (g.s.time - taste(g, p.id).since) / 450);
 /** How good an idea this is, against these people, as far as he sees it. For compose(), where less than nothing is a cost. */
 export function merit(g: Game, p: PlayerState, words: readonly string[]) {
   let v = 0;
+  words = words.map((w) => NAMES[w] ?? w);
   for (const [id, by] of Object.entries(TASTE) as [HabitId, Partial<Record<string, number>>][]) {
     let t = 0;
     for (const w of words) t += by[w] ?? 0;

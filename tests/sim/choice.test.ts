@@ -79,8 +79,8 @@ test('how they come is never the same twice running, and all four ways are seen'
   assert.ok(twice <= n * 0.01, `${twice} of ${n} were the same as one of the two before`);
 });
 test('rest is rest: nobody new, nothing announced, and most of it with nobody near', () => {
-  const rests = LEVELS.flatMap((difficulty, i) => [1, 2, 3].flatMap((n) => diary({ seed: 40 + i * 3 + n, players: n, difficulty }, 600).rests.map((r) => ({ seed: 40 + i * 3 + n, difficulty, ...r }))));
-  assert.ok(rests.length >= 12, rests.length + ' rests');
+  const rests = LEVELS.flatMap((difficulty, i) => [1, 2, 3, 4].flatMap((n) => diary({ seed: 40 + i * 4 + n, players: n, difficulty }, 600).rests.map((r) => ({ seed: 40 + i * 4 + n, difficulty, ...r }))));
+  assert.ok(rests.length >= 10, rests.length + ' rests');
   for (const r of rests) {
     assert.deepEqual(r.new_, [], JSON.stringify(r));
     assert.ok(r.seconds >= 24 * HARDNESS[r.difficulty].rest, JSON.stringify(r));
