@@ -1,4 +1,4 @@
-state: working, on mission 12: results in m12-new.md, job 1 of 3 done, 27 of 27 tests pass (mission 3 is ready)
+state: working, on mission 12: results in m12-new.md, jobs 1 and 2 of 3 done: 27 of 27 tests pass; `slide` above 50 % for everybody, but "goes down" only 52 % (mission 3 is ready)
 step: the bowl and the missed moments with the new walk. One new finding that the new walk brings, in `among`
 
 ## Take over
