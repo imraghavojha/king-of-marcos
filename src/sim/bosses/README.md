@@ -21,7 +21,7 @@ done: (c) => ended(c, 'archivist') !== null,     // 'dead' | 'yields' | 'talks' 
 | `rider(c, Country)` | where he waits, the field, the way through the house **measured for a horse (2.4 m high)**, what counts as inside; if wanted **pens and company**, kennel, frights of your own, tag of the horse | `yields` |
 | `herald(c, Stage)` | desk, marks, one empty mark, wings, radius, door; if wanted the id of a prop that carries the light | `leaves`, `yields` |
 
-Examples with real places: `content/missions/yard/bosses.ts`. Wired into missions 12, 15 and 8 and tried: `hooks/`.
+Examples with real places: `content/missions/yard/bosses.ts`. Mission 8 uses the Herald in its `fight.ts`. Wired into 12 and 15 and tried: `hooks/`.
 
 * **Your own machines.** When something of yours has come down on him, `strikes(c, 'herald')`. One wound, whatever he holds in front of him.
 * **Keep calling him as long as he is there**, in later acts too. In `acts`, whoever walks into the ground of the next act ends this one, beaten or not, unless the next act says `enter: 'done'`. Once nobody calls him any more, a wounded boss walks off like a patrol, straight ahead and for ever. To let him begin in one act only: `if (c.id === 'field' || phaseOf(c, 'rider') >= 0) rider(c, COUNTRY)`.
