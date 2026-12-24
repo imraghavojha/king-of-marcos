@@ -47,6 +47,9 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 
 - **`ines` is quiet on purpose** (`quiet: true`). Neither the director nor the street sends anybody. What was awake is called off for the first 16 s (`calledOff`). Without that, somebody with ten men behind him is asked to creep.
 - **After the batteries the road belongs to the drivers.** Engines catch, those around the cars let go (`engines`), and the director waits until somebody is near the gate or 50 s are over. Before, one and the same fight on foot went from the lot to the gate for five minutes.
+- **When the gate falls, whoever kept it runs** (`gateLost`), only on the town side of x 2600. And at the foot of the ramp nobody new comes from the streets (`hush`). That is the room before the deck. Before, the men of three acts followed one player for minutes, and one game went down twelve times in `out`.
+- **In `out` the marker goes through the open gate first** (`stretch`). What they built beside it still stands. Straight at the ramp, a car pushed against that for four minutes.
+- **In `gate` the marker shows a car that can pull before it shows the chain,** to somebody on foot. Without it `gate` took longer in eight games of the lab.
 - **No horses at the gate** (`under` in place of `push`). One rider after another was the whole fight, up to 3:46.
 - **A new act brings new people into the streets.** `<act>/street` in the lab's lists is the engine's own. Two more acts were two more helpings of them. `quiet: true` keeps them out until `{ director: true }`.
 
