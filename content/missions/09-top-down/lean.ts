@@ -117,8 +117,9 @@ export function lean(c: C) {
   if (!split(c)) return gather(c);
   const t = c.piece('half'), at = (key: string, seconds: number) => t >= seconds && mark(c, 'lean/' + key);
   if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) {
-    // The stone goes through the thin walls between the desks.
-    drop(c, panels(c, 8, 8, (x, _, kind) => kind === 'partition' && x < HALF.crack), false);
+    // The stone goes through all the thin walls between the desks. After that the room is open from the windows to the crack, and nobody
+    // stands behind one of them while the other half goes.
+    drop(c, panels(c, 8, 8, (_, y, kind) => kind === 'partition' && y > 0), false);
     for (const piece of TIPPING) c.act({ piece, do: 'start' });
   }
   if (at('swap', 0.01)) swap(c);
@@ -236,9 +237,8 @@ function swap(c: C) {
   }
   // Whatever is left on top of it goes.
   drop(c, panels(c, 11, 12, (x) => x < HALF.crack - 0.05), false);
-  // The outer wall of six on that side, and the walls on the other side somebody would jump against.
+  // The outer wall of six on that side.
   drop(c, panels(c, 6, 6, (x, _, kind) => x < -10 && /wall|window|partition/.test(kind)), false);
-  drop(c, panels(c, 8, 8, (x, y, kind) => kind === 'partition' && x > -3.5 && x < 2 && y > 0), false);
   c.act({ collapse: piles[1].id });
   c.act({ signal: 'eight/goes' });
   eachSoldier(c, (i, x, y, z) => {
