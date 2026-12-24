@@ -201,8 +201,8 @@ test('whoever goes down during the alarm begins again in a quiet house, with the
   g.s.counters['blind/s'] = 2;
   run(g, 1, at);
   assert.ok(alarmed(g.runtime as never));
-  // What the engine does after a restart: it counts.
-  g.s.director.recovering++;
+  // What the engine does after a restart: it says so.
+  (g as unknown as { restored: boolean }).restored = true;
   run(g, 0.1, at);
   assert.ok(!alarmed(g.runtime as never));
   assert.ok(Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 14, 'far away');

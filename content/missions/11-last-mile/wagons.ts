@@ -304,7 +304,7 @@ function astray(c: C) {
   if (loud(c) || near < 22 || near < (counters['camp/near'] ?? Infinity) - 4) { counters['camp/near'] = near; counters['camp/astray'] = 0; return; }
   const t = (counters['camp/astray'] = (counters['camp/astray'] ?? 0) + 1);
   if (t !== 300 && t !== 720) return;
-  c.act(t === 300 ? says.front : says.stands);
+  c.act(says.stands);
 }
 /** On foot, a long way off, and no car in sight: after eight seconds somebody has picked them up. Whoever has a car drives. */
 function stragglers(c: C) {
@@ -534,11 +534,15 @@ export function handed(c: C) {
 
 // ---- What index.ts takes from here
 export const opened = (c: C) => since(c, 'camp/open') > 0.4 || round(c);
+/** Beside the gardens, where the ditch ends. */
+const YARD = spot(14, -1);
 /** With the truck: behind the wagon that stands across the street. On foot: the pin, from whichever side. */
 export function inside(c: C): Vec3 {
   const foot = up(c).some((p) => p.vehicle === null && flat(p.position, PIN) < 130), lost = !seated(c);
   // Whoever has her and is still about is worth a chase. Whoever has her at the other end of town will be sorry: `bitten`.
   if (lost && flat(her(c), PIN) < 160 && c.counters.her === HER.taken && !foot) return toward(c, 'before');
+  // On foot first past the end of the ditch, and only then to the pin. Up the middle of the street they shoot.
+  if (foot && !lost && !up(c).some((p) => p.vehicle === null && past(p.position) > -1 && flat(p.position, PIN) < 40)) return YARD;
   return foot || lost ? PIN : lane(c, COVER);
 }
 export const behind = (c: C): Vec3 => { const car = carOf(c); return seated(c) && car ? [...car.position] : her(c); };
@@ -550,4 +554,5 @@ export function onward(c: C): Vec3 {
   const n = Math.min(t.x.length - 1, here(c, car) + 15);
   return [t.x[n], car.position[1], t.z[n]];
 }
-export const hints = (c: C): Action[] => [(c.tick >> 5) % 2 ? says.front : says.stands];
+// `wall.ts` says the first of the two when they arrive. Each of them once: said again it is no hint any more.
+export const hints = (c: C): Action[] => (mark(c, 'said/yards') ? [says.front] : mark(c, 'said/stands') ? [says.stands] : []);

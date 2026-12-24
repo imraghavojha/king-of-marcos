@@ -49,7 +49,7 @@ export const climbs: Big = {
     { id: 'banner', after: 5, matters: box(0.9, -5.6, SEVEN + 1.5, [1.5, 1.7, 1.4], 1, 6), stand: STANDS.brink, late: STANDS.brink, men: 'busy', actions: [cue('fire/near'), { piece: 'near7', do: 'start' }, { piece: 'near6', do: 'start', in: T.near + T.six }, { piece: 'near5', do: 'start', in: T.near + T.five }, words.cloth] },
     // Past three floors, and at each of them the shelves come over the edge.
     { id: 'slide', after: 2.4, when: (c) => sliding(c, 'cloth'), atMost: 10, matters: box(0.4, 3.4, SIX - 1, [2.2, 5.6, 9], 1, 9, 0.6), men: 'busy', actions: [cue('fire/slide')] },
-    { id: 'smoke', after: 1, when: (c) => down(c, FIVE), atMost: 7, matters: { on: 'cane', at: [0, 1.1, 0.4], half: [1, 1.1, 1.6], pull: 1, wider: 2 }, stand: STANDS.five, late: STANDS.five, men: 'busy', actions: [cue('fire/smoke'), { piece: 'cane', do: 'start' }, words.hand] },
+    { id: 'smoke', after: 1, when: arrives, atMost: 6, matters: { on: 'cane', at: [0, 1.1, 0.4], half: [1, 1.1, 1.6], pull: 1, wider: 2 }, stand: STANDS.five, late: STANDS.five, men: 'busy', actions: [cue('fire/smoke'), { piece: 'cane', do: 'start' }, words.hand] },
     { id: 'rows', after: 5.4, place: 'corner', when: minds, atMost: 12, matters: box(-8, 16, FIVE + 1.4, [2.6, 1.5, 1.6], 1, 5), stand: STANDS.corner, late: STANDS.corner, behind: 'landed', men: 'busy', actions: [cue('fire/rows'), ...ROWS.map((_, k): Action => ({ piece: 'row' + k, do: 'start', in: DOMINO * k }))] },
     { id: 'cane', after: 4.4, when: minds, atMost: 12, matters: { on: 'cane', at: [0, 1.1, 0], half: [1.1, 1.1, 1.1], pull: 1, wider: 2 }, late: STANDS.between, men: 'busy', actions: [cue('fire/cane'), { piece: 'cane', do: 'then' }] },
     // Four metres and forty, onto a cloth that two men hold who have never dropped anything.
@@ -82,6 +82,12 @@ const sliding = (c: C, line: string) => crew(c).some((p) => swept(c, p, line));
 const landed = (p: PlayerState) => !p.stunt && p.stance !== 'air' && Math.abs(p.velocity[1]) < 2;
 const level = (p: PlayerState, y: number) => Math.abs(p.position[1] - y) < 1;
 const down = (c: C, y: number) => crew(c).every((p) => landed(p) && level(p, y));
+/** All are on floor 5, or the first has stood there for a moment and the others are on their way. He has the hole behind him, and what happens there he does not see. */
+function arrives(c: C) {
+  const { counters } = c, first = crew(c).some((p) => landed(p) && level(p, FIVE));
+  counters['fire/first'] = first ? (counters['fire/first'] ?? 0) + 1 : 0;
+  return down(c, FIVE) || (counters['fire/first'] > 20 && crew(c).every((p) => swept(c, p, 'cloth') || level(p, FIVE)));
+}
 /** Among the others again, in the blink of an eye. */
 function haul(c: C, p: PlayerState, to: Vec3, look: Vec3) {
   const g = host(c);
@@ -144,7 +150,7 @@ function players(c: C) {
       if (y < SEVEN - 1.2 || (v > HOLE.north + 0.2 && u > HOLE.west - 0.2 && !p.stunt)) haul(c, p, STANDS.brink[i % 4], at(0.9, 3, SEVEN));
     } else if (past(c, 'banner') && !past(c, 'smoke') && y > FIVE + 1.4) {
       // Whoever runs at it has it. Whoever falls gets hold of it. And under whoever does neither the last of the floor goes.
-      const late = is('slide') && t('slide') > 1.6 + 0.5 * i, near = t('near') > 1.9 && level(p, SEVEN) && v > HOLE.north - 1.1 && u > -2.6 && u < 4.2;
+      const late = is('slide') && t('slide') > 0.6 + 0.35 * i, near = t('near') > 1.9 && level(p, SEVEN) && v > HOLE.north - 1.1 && u > -2.6 && u < 4.2;
       if (near || late || (over && y < SEVEN - 0.6)) take(c, p, 'cloth');
     } else if (past(c, 'smoke') && !past(c, 'sheet')) {
       if (y < FIVE - 1.2) haul(c, p, (is('cane') ? STANDS.ledge : STANDS.five)[i % 4], at(-3, 14, FIVE));
@@ -324,9 +330,22 @@ function begins(c: C) {
   // The author's way down, from floor 4 on.
   c.counters.down = DOWN.findIndex((p) => p[1] < FOUR + 1);
 }
+/** It waits until somebody stands before the scribe, and "Out" sends them all away from him. So nobody waits for ever: once the
+ * room has been empty for a moment everybody is there again, wherever he has run to, and it begins. */
+const EMPTY = 1.6;
+function gathers(c: C) {
+  const { counters } = c;
+  if (c.big || c.id !== 'fire') return;
+  const up = crew(c), here = up.some((p) => inside(fireAreas.scribes, ...p.position));
+  counters['fire/empty/t'] = here || !up.length ? 0 : (counters['fire/empty/t'] ?? 0) + 1;
+  if (counters['fire/empty/t'] < EMPTY * 30) return;
+  counters['fire/empty/t'] = 0;
+  up.forEach((p, i) => haul(c, p, STANDS.list[i % 4], DESK));
+}
 /** Every tick of the act. */
 export function fire(c: C) {
   begins(c);
+  gathers(c);
   if (past(c, 'line') && mark(c, 'fire/lit')) c.act({ piece: 'spark', do: 'start' });
   if (past(c, 'spark') && mark(c, 'fire/goes')) c.act({ piece: 'spark', do: 'then' });
   const { counters } = c;

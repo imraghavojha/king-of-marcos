@@ -34,6 +34,13 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
+| lot/search | A rider with a torch begins to search the rows of cars, at a walk. Where he is: `searcher(t)` in dropped.ts. |
+| lot/found | He has seen somebody. |
+| fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
+| fire/outB | The same, another car. |
+| fire/hazard | The same, another car. |
+| fire/pole | The same, another car. |
+| fire/far | The same, another car. |
 | run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
@@ -1873,19 +1880,19 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | life/priest/looks, life/priest/gap | His lamp comes out to the landing. He stands before the gap |
 | life/priest/volume, life/priest/back, life/priest/finds | Taken, put back, found: he laughs without a sound |
 | slot | One of the three books on the ground outside, through the flap |
-| life/slot/comes, /pushes, /falls, /back, /hides, /runs, /home | A woman in soft shoes. `falls`: a book on stone |
-| life/slot/thanks, /carries, /laid/1 to 12, /pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
+| life/slot/comes, pushes, falls, back, hides, runs, home | A woman in soft shoes. `falls`: a book on stone |
+| life/slot/thanks, carries, laid/1 to 12, pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
 | shoes | The row at the foot of the stair, as often as one likes |
 | life/shoes/off/0, life/shoes/on/0 | Player 0 has left his shoes there, or put them on again |
 | mic, micShot | The microphone at the desk on 2. The same, shot |
 | life/voice/1 to 4 | A chime and a woman's voice out of a ceiling, 11 s: closes in fifteen, ten, five minutes; closed, good night |
 | life/voice/dead | It breaks off |
 | board | The chessboard, only while he is away |
-| life/chess/sends, /answers, /moves, /wax, /moved, /stares, /mate | A lamp in the window and one across the Quad, and what happens on the board |
+| life/chess/sends, answers, moves, wax, moved, stares, mate | A lamp in the window and one across the Quad, and what happens on the board |
 | lookout | What the student on the half landing has to give |
-| life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
+| life/tally/holds, waves, takes, gives, hides, out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
 | plug | The plug of the headphones on 6 |
-| life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
+| life/phones/hums, loud, off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
 
 ### The fire
 
@@ -2170,6 +2177,12 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | ride/glass | One bay of the west glass goes, brick and all. |
 | ride/sun | Out, three metres down, into the low sun. |
 | ride/grass | Up the slope onto the field. |
+| pass/forms | Far out on the grass riders come out of the dust, and form a line. |
+| pass/hit | One of them has ridden somebody down. |
+| pass/refuses | A horse stops before timber, and her rider does not. |
+| pass/turns | They are through, and wheel. |
+| pass/two | They come again, half of them from the left, and then the others from the right. |
+| pass/over | They ride home. Nobody is on the field but one. |
 | captain/comes | One rider out of the dust the herd has left, against the light. He rides up, stops, and waits. |
 | rider/end/yields | Somebody holds his horse, or sits on her. He sees it and kneels. |
 | captain/leaves | He has had enough. He turns his horse and rides off the field the way he came. |
@@ -2325,6 +2338,7 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
 | Cue or prop | What it is |
 |---|---|
 | life/`<id>` | Prop, use. Active only while there is something to do and somebody stands within 7 m: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
+| life/shirts, laces, english, relief, lesson, chess, receipts, birds, dog, phones | The ten of them, each a prop with its own name |
 | life/lesson/2 | The second free chair |
 | life/`<id>`/used | Somebody has lent a hand. For `chess` once for each move |
 | life/`<id>`/spoiled | A shot beside it, or worse. For `shirts` 9 s, `laces`, `receipts` and `dog` 14 s, `phones` 9 s, then it goes on. For the others it is over |

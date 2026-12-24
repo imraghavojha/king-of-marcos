@@ -172,12 +172,13 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       if (mark(c, `on/${id}/sways`)) c.act({ signal: 'bed/sways' });
       continue;
     }
-    if (t < CLIMB) continue;
+    if (t < CLIMB || c.tick < (counters['air/until'] ?? 0)) continue;
     if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
     // One after the other. Three axes at once are nothing anybody could answer.
     const turn = `car/${car.id}/blow`;
     if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
-      if (c.tick - (counters[turn] ?? -99) < 66) continue;
+      // Four people have eight eyes and four guns. Alone he needs his hands for the wheel.
+      if (c.tick - (counters[turn] ?? -99) < (c.players.length > 2 ? 40 : c.players.length > 1 ? 54 : 78)) continue;
       counters[k + '/b'] = counters[turn] = c.tick;
     }
     const beat = c.tick - counters[k + '/b'];
