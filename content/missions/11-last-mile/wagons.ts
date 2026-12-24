@@ -4,10 +4,11 @@ import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, on, pressed, up } from '../06-home-court/small.ts';
-import { bang, cast, doing, leave, one, seen, towards } from '../10-epiphany/cast.ts';
+import { bang, cast, doing, one, seek, seen, towards } from '../10-epiphany/cast.ts';
 import { brought } from '../10-epiphany/trial.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
 import { truck } from './crew.ts';
@@ -197,12 +198,23 @@ function alarm(c: C) {
   }
   if (since(c, 'camp/alarm') > 1 && mark(c, 'camp/up')) { for (const group of GROUPS) c.act({ group, pose: 'join' }); c.act({ director: true }); }
 }
+/** Off the beam and away, each to a place of his own and round the tents. Once nobody can see them they are gone. */
+function scatter(c: C) {
+  const g = host(c), v = g.s.army.view;
+  for (const i of cast(c, 'camp/jury')) {
+    if (g.s.army.stun[i] || g.s.army.vy[i]) continue;
+    const id = v.id[i], k = id % 3, there = seek(c, 'camp/jury/way/' + id, i, spot(-20 - k * 2, 36 + k * 1.7), 3.2 - k * 0.3);
+    if (there) doing(c, i, 'duck', BEAM);
+    if (c.tick % 15 === 0 && since(c, 'camp/jury/off') > 3 && hidden(g, v.x[i], v.y[i], v.z[i])) g.runtime.retire(id);
+  }
+}
 /** Three men on a beam and a farrier. You have met. None of them fights, and what they think of you is your own doing. */
 function gossip(c: C) {
   const { counters } = c, sour = ago(c, 'life/jury/spoiled') < Infinity, off = counters['camp/jury/off'] !== undefined, you = seen(c, BEAM, 13), men = cast(c, 'camp/jury');
-  for (const id of ['camp/jury', 'camp/smith']) for (const i of cast(c, id)) own(host(c), i);
+  // Not even when they are hurt: the engine would hand them a spear.
+  for (const id of ['camp/jury', 'camp/smith']) for (const i of members(c, id)) { const g = host(c); if (!g.s.army.view.pose[i]) g.s.army.view.pose[i] = 8; own(g, i); }
   if (!off && (loud(c) && bang(c, BEAM, 9) || members(c, 'camp/jury').some((i) => host(c).s.army.hp[i] < host(c).s.army.max[i]))) mark(c, 'camp/jury/off');
-  if (off) leave(c, 'camp/jury', [spot(-11, 34, 0.3), spot(-26, 40, 0.3)]);
+  if (off) scatter(c);
   else {
     if (you && !loud(c) && mark(c, 'camp/met')) cue(c, sour ? 'camp/jury/shouts' : fans(c) ? 'camp/jury/points' : 'camp/jury/looks');
     // Whoever shot at them by the river is remembered. A second and a half, and then everybody knows.

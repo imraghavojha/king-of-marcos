@@ -324,3 +324,21 @@ test('somebody left behind on foot a kilometre away is behind the wagon a few se
   run(h, 11, { at: [spot(8, -30), undefined], each: alone });
   assert.ok(flat(q.position, COVER) > 300);
 });
+test('the three on the beam run when one of them is hurt, each his own way, and nobody fights', () => {
+  const g = start(1), a = g.s.army, v = a.view, jury = () => { const k = a.groups.indexOf('camp/jury'), out: number[] = []; for (let i = 0; i < v.count; i++) if (a.group[i] === k && a.hp[i] > 0) out.push(i); return out; };
+  run(g, 1, { at: [spot(8, -30)], each: alone });
+  assert.equal(jury().length, 3);
+  a.hp[jury()[0]] -= 5;
+  let together = 0, longest = 0;
+  run(g, 40, { at: [spot(8, -30)], each: (g) => {
+    alone(g);
+    const men = jury();
+    together = men.some((i) => men.some((j) => j > i && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.22)) ? together + 1 : 0;
+    longest = Math.max(longest, together);
+  } });
+  assert.ok(longest < 60, `${longest} ticks in one place`);
+  for (const i of jury()) {
+    assert.ok(v.pose[i], 'no soldier');
+    assert.ok(flat([v.x[i], 0, v.z[i]], BEAM) > 15, 'away from the beam');
+  }
+});
