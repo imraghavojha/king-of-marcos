@@ -6,7 +6,7 @@ step: Mission 12 on 352bcf3e: 36 of 40 finished without the moment games, de81ca
 patches: 352bcf3e, the three closed-in patches: NONE IS A TRAP FOR A PLAYER. He can get into all three, and one jump at the border takes him out again, always. All of it was tried in the simulation of mission 12 (the car exits in 13), from every side; details in ground-12-patches.txt.
   A  (-473.0, 4.8, 58.6), 3.4 m2: can be reached, no trap.  B  (-462.4, 4.2, 66.8), 7.1 m2: can be reached, no trap.  C  (-476.5, 4.6, 73.5), 9.7 m2: can be reached, no trap.
   Whoever does not know it, and runs about and jumps now and then, is out after 1 jump (median), 9 of 10 after 2, the slowest of 180 after 4 jumps and 8 s.
-  The one thing to know: a NEIGHBOUR whom a player carries in and puts down there does not come out by himself (0 of 36). He cannot get in by himself either (0 of 36), and the player can carry him out again (32 of 32).
+  A NEIGHBOUR who follows does not come out by himself if he is in there (0 of 36), but he does not get in by himself either (0 of 36). Corrected: he was set in by the script, not put down by a player. In missions 12 and 13 a player cannot lift anybody, so he cannot be brought in there. Script: traps.ts.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
