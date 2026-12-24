@@ -23,11 +23,13 @@ export const seat = (x: number, z: number): Vec3 => court(x, row(x) + 0.12, z);
 export const areas = {
   // ---- The ground of each act. None of it reaches down to the slope the houses stand on: whoever is sent for would be put there now and
   // then, and would walk round the house under its floors for half a minute.
-  outside: box(29, 100, -75, 100, -32.3, 5.3),
-  yard: box(-100, -30.5, -75, 75, -37, 9),
-  northSide: box(-30.5, 29, -75, -38, -32.1, 5.2),
+  outside: box(29, 100, -75, 100, -35.8, 1.8),
+  yard: box(-100, -30.5, -75, 75, -37.5, 3.5),
+  northSide: box(-30.5, 29, -75, -38, -35.7, 1.7),
   jowers: box(-34, 60, 37, 105, -35.4, 1.5),
-  hall: box(-30.5, 29, -38, 37, -28.8, 8),
+  hall: box(-30.5, 29, -38, 37, -35.4, 1.5),
+  /** Everything between the four walls of the court, up to the last row. The floor above the lobby belongs to nobody. */
+  bowl: box(-25.5, 25.5, -20, 20, -28.8, 8),
   // ---- Outside
   star: at([645.632, -36.17, 78.355], 5),
   front: at([631.221, -36.11, 78.884], 3),

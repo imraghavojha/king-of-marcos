@@ -133,7 +133,7 @@ export default {
       // The one with the shoes has them on his belt.
       id: 'keys',
       goal: 'Get his keys',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => c.prop('keys')?.position ?? BARS,
       quiet: true,
@@ -149,7 +149,7 @@ export default {
     {
       id: 'pens',
       goal: 'Open four pens',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => { const s = nextPen(c); return s ? `gate${s}` : null; },
       quiet: true,
@@ -166,7 +166,7 @@ export default {
       // Four, and then four, past two men with lanterns. See lead.ts.
       id: 'out',
       goal: 'Lead them out',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => ahead(c),
       quiet: true,
@@ -186,7 +186,7 @@ export default {
       // Seven. See missing.ts.
       id: 'missing',
       goal: 'Find the student',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => wayBack(c),
       quiet: true,
@@ -204,7 +204,7 @@ export default {
       // They come home by the same road. There is no other house, so this one has to hold. See ready.ts.
       id: 'ready',
       goal: 'Make it hold',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => next(c),
       quiet: true,
@@ -224,7 +224,7 @@ export default {
       // One hole is left, and it is the big one. One way, and it is up. See fall.ts.
       id: 'board',
       goal: 'Drop the scoreboard',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (c.big === '' ? wayUp(c) : wayOut(c)),
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
@@ -241,7 +241,7 @@ export default {
     {
       id: 'dark',
       goal: 'Hold until zero',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : 'seats'),
       pressure: { limit: 8, mobs: false, specials: false },
@@ -262,7 +262,7 @@ export default {
       // Zero, and nobody goes home. See roof.ts.
       id: 'zero',
       goal: 'Press it by hand',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: 'scorer',
       quiet: true,
@@ -279,7 +279,7 @@ export default {
       // It is cut, up there. See roof.ts.
       id: 'roof',
       goal: 'Up to the horn',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => wayHorn(c),
       quiet: true,
@@ -295,7 +295,7 @@ export default {
     {
       id: 'star',
       goal: 'Everybody to the star',
-      region: ['hall', ...AROUND],
+      region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => wayDown(c) ?? areas.star.center,
       quiet: true,
