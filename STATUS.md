@@ -1,5 +1,21 @@
-state: ready
-step: the final walk, 558fd3ea: mission 11 no longer stands still; mission 6 does in 2 of 4, at the marker of the mission, where the old walk was caught on 28841ca6
+state: working
+step: quiet openings with and without the repair of 67607024: 4 of 14 missions played, no opening lost so far
+
+## Quiet openings, 67607024 (with) against the same with src/sim of de81cabf (without)
+<!-- quiet -->
+**So far: no opening that could be done quietly before is lost with the repair.** Missions 12, 01, 03, 04; the others are being played.
+
+| mission | through unheard, of 6, without > with | where it became loud and what he was doing |
+|---|---|---|
+| 12 | 0 > 0 | The bell at 88 s in all twelve games. At 52 s and 68 s a brother comes down the stairs towards him at (-371, -1, 47) and (-374, -1, 44); he crouches still 4 m in front of him, and the brother goes and rings. 5 of 6 pairs of games are the same to the end, seed 5 parts at 354 s in `fire` |
+| 01 | 0 > 0 | At 194 to 214 s in `run`: the mission itself wakes the levies when `run` begins, 70 to 107 m from him, wherever he is. The opening in the house, `home`, is unheard 6 > 6 |
+| 03 | 6 > 6 | `among` and `kitchen` unheard in every game. Loud at 533 to 609 s in `supper`, ducked at (2660, -32, -334): the mission wakes the man who finds him |
+| 04 | 6 > 6 | `Below` unheard in every game. Loud at 107 to 115 s in `The bowl`: round 1 begins. All six pairs are the same to the end |
+
+- Through unheard: to the first men whom the mission itself sends or wakes, without any man of the opening getting up because of him. In mission 12: without the bell.
+- In all four the first difference between a pair of games comes after it has become loud, never in the opening.
+- **What this player cannot show:** he never shoots before he is found out. So the openings hardly touch the repair. It works after shots, that is in the later acts.
+<!-- /quiet -->
 
 ## The final walk, cloud/new-walk 558fd3ea, seeds 1 to 4
 - **Mission 11, "pacifist":** it does not stand still any more, in none of the 4 games, and the old walk (LAB_GAIT=1) does not either.
