@@ -1,5 +1,5 @@
 diff --git a/content/missions/03-dine-in/lines.ts b/content/missions/03-dine-in/lines.ts
-index ffab5d9..cc34182 100644
+index ffab5d9..22e195d 100644
 --- a/content/missions/03-dine-in/lines.ts
 +++ b/content/missions/03-dine-in/lines.ts
 @@ -94,7 +94,7 @@ export const lines = {
@@ -34,7 +34,7 @@ index ffab5d9..cc34182 100644
  /** What he asks. Everybody can see what he could know, and he knows more. */
  export interface Question { ask: Action; yes: Action; no: Action; none: Action }
 +/** He waits for an answer, so nobody may talk it away. */
-+const asks = (line: string) => ({ ...he(line), must: true });
++const asks = (l: ReturnType<typeof he>) => ({ ...l, must: true });
  export const questions = {
 -  loaded: { ask: he('The long one, by your knee. Is it loaded?'), yes: he('Thank you. I heard you do it, by the third fire.'), no: he('I heard you do it. By the third fire.'), none: he('I’ll write down yes.') },
 -  road: { ask: he('I had eleven men on the toll road. Was that you?'), yes: he('Eleven suppers. I’d laid them already.'), no: he('It’s on your sleeve.'), none: he('Eleven suppers. I’d laid them already.') },
@@ -48,17 +48,17 @@ index ffab5d9..cc34182 100644
 -  boy: { ask: he('He lay under her van with a lamp. Whose is he?'), yes: he('Yours. Then he’ll have a name, and you’d know it. Never mind. Sit, boy, eat.'), no: he('Nobody’s. Then he can peel.'), none: he('Nobody’s. Then he can peel.') },
 -  absent: { ask: he('There’s a bowl getting cold. Washing hands, is that it?'), yes: he('Good. Most of mine don’t.'), no: he('No. Then somebody fetch.'), none: he('Somebody go and look.') },
 -  terms: { ask: he('Leave the guns here, and I’ll feed every one of you until spring.'), yes: lines.deal, no: lines.refused, none: he('You’d rather not say. That’s also an answer.') },
-+  loaded: { ask: asks('The long one, by your knee. Is it loaded?'), yes: he('Thank you. I heard you do it, by the third fire.'), no: he('I heard you do it. By the third fire.'), none: he('I’ll write down yes.') },
-+  road: { ask: asks('I had eleven men on the toll road. Was that you?'), yes: he('Eleven suppers. I’d laid them already.'), no: he('It’s on your sleeve.'), none: he('Eleven suppers. I’d laid them already.') },
-+  all: { ask: asks('So this is all of you? Nobody else?'), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
-+  others: { ask: asks('Somebody’s waiting up for you tonight. Aren’t they?'), yes: he('Then I’ll need the bigger pot.'), no: he('That’s sad. I’ll write it down.'), none: he('Somebody always is.') },
-+  order: { ask: asks('That friend of yours. Gives the orders, yes?'), yes: he('Every table has one.'), no: he('Nobody? God help you.'), none: he('Loyal. That’s expensive.') },
-+  lead: { ask: asks('And you. You give the orders?'), yes: he('Then I’ll talk to you.'), no: he('Modest.'), none: he('Hm.') },
-+  eaten: { ask: asks('My man who just went out. Did he eat?'), yes: he('Good. I worry about him.'), no: he('No. Not since the road.'), none: he('Then he didn’t.') },
-+  van: { ask: asks('Her van, out by the road. She says it doesn’t run. Does it?'), yes: he('Thank you. I’ll have some men stand by it.'), no: he('Pity. I could use a van.'), none: he('I’ll have some men stand by it.') },
-+  heard: { ask: asks('You heard that just now.'), yes: he('My cooler does that. It’s a woman.'), no: he('Then you’re deaf. I’ve no bread for the deaf.'), none: he('Of course you did. You stopped chewing.') },
-+  boy: { ask: asks('He lay under her van with a lamp. Whose is he?'), yes: he('Yours. Then he’ll have a name, and you’d know it. Never mind. Sit, boy, eat.'), no: he('Nobody’s. Then he can peel.'), none: he('Nobody’s. Then he can peel.') },
-+  absent: { ask: asks('There’s a bowl getting cold. Washing hands, is that it?'), yes: he('Good. Most of mine don’t.'), no: he('No. Then somebody fetch.'), none: he('Somebody go and look.') },
-+  terms: { ask: asks('Leave the guns here, and I’ll feed every one of you until spring.'), yes: lines.deal, no: lines.refused, none: he('You’d rather not say. That’s also an answer.') },
++  loaded: { ask: asks(he('The long one, by your knee. Is it loaded?')), yes: he('Thank you. I heard you do it, by the third fire.'), no: he('I heard you do it. By the third fire.'), none: he('I’ll write down yes.') },
++  road: { ask: asks(he('I had eleven men on the toll road. Was that you?')), yes: he('Eleven suppers. I’d laid them already.'), no: he('It’s on your sleeve.'), none: he('Eleven suppers. I’d laid them already.') },
++  all: { ask: asks(he('So this is all of you? Nobody else?')), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
++  others: { ask: asks(he('Somebody’s waiting up for you tonight. Aren’t they?')), yes: he('Then I’ll need the bigger pot.'), no: he('That’s sad. I’ll write it down.'), none: he('Somebody always is.') },
++  order: { ask: asks(he('That friend of yours. Gives the orders, yes?')), yes: he('Every table has one.'), no: he('Nobody? God help you.'), none: he('Loyal. That’s expensive.') },
++  lead: { ask: asks(he('And you. You give the orders?')), yes: he('Then I’ll talk to you.'), no: he('Modest.'), none: he('Hm.') },
++  eaten: { ask: asks(he('My man who just went out. Did he eat?')), yes: he('Good. I worry about him.'), no: he('No. Not since the road.'), none: he('Then he didn’t.') },
++  van: { ask: asks(he('Her van, out by the road. She says it doesn’t run. Does it?')), yes: he('Thank you. I’ll have some men stand by it.'), no: he('Pity. I could use a van.'), none: he('I’ll have some men stand by it.') },
++  heard: { ask: asks(he('You heard that just now.')), yes: he('My cooler does that. It’s a woman.'), no: he('Then you’re deaf. I’ve no bread for the deaf.'), none: he('Of course you did. You stopped chewing.') },
++  boy: { ask: asks(he('He lay under her van with a lamp. Whose is he?')), yes: he('Yours. Then he’ll have a name, and you’d know it. Never mind. Sit, boy, eat.'), no: he('Nobody’s. Then he can peel.'), none: he('Nobody’s. Then he can peel.') },
++  absent: { ask: asks(he('There’s a bowl getting cold. Washing hands, is that it?')), yes: he('Good. Most of mine don’t.'), no: he('No. Then somebody fetch.'), none: he('Somebody go and look.') },
++  terms: { ask: asks(he('Leave the guns here, and I’ll feed every one of you until spring.')), yes: lines.deal, no: lines.refused, none: he('You’d rather not say. That’s also an answer.') },
  } satisfies Record<string, Question>;
  export type Ask = keyof typeof questions;

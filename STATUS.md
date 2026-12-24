@@ -7,7 +7,7 @@ step: The words of all sixteen missions. All four parts are ready: tool, table (
 
 ## Tested
 - `npx tsc --noEmit`: only what the newest build brings itself (`tools/lab/arrow.ts`, no `dive` in `World`). The same with all patches in.
-- With the rule: `tests/client/turns.test.ts` (new, 6), `tests/sim/crew.test.ts`, `tests/net/codec.test.ts` pass. `tools/audio/listen/signals.test.mjs`: 3 fail (written-down signals, voices, signals sent), and the same 3 fail without it. `tests/stage/speakers.test.ts` fails with and without it as well (`tests/needs/speaker.patch`).
+- All patches together on the newest build: `tests/client/turns.test.ts` (new, 6), `tests/sim/crew.test.ts`, `tests/net/codec.test.ts`, `tests/stage/speakers.test.ts` pass. `tools/audio/listen/signals.test.mjs`: 3 fail (written-down signals, names in the tables, signals sent), and the same 3 fail in build without them.
 - With the new sentences, mission tests: 21 files. The six failures are in build without them as well (`blanco-15` 1, `home-court` 1, `command` 1, `top-down` 1, `life-13` 2). Reruns on the newest build are going on.
 
 ## Pictures, please
