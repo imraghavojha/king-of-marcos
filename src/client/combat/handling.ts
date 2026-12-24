@@ -19,12 +19,13 @@ const REST:Six=[0,0,0,0,0,0];
 const WORK:Record<Loading,{ open:Six; fill:Six; close:Six }>={
   // Rolled so that the well looks at the free hand, stock still under the arm.
   rifle:   {open:[.3,-.16,.6,-.01,-.045,.05],  fill:[.2,-.12,.5,-.01,-.03,.035],  close:[.1,.06,-.26,0,-.03,.03]},
-  // Up in front of the face, where one can see the well and the street behind it.
-  pistol:  {open:[.46,.1,.34,-.02,.035,.075],  fill:[.38,.06,.28,-.02,.045,.085], close:[.12,-.04,-.16,-.01,.02,.05]},
+  // Up beside the face and out to the right: one sees the well and the street behind it, and the camera sees both past the shoulder.
+  pistol:  {open:[.5,.2,.4,.13,.07,.06],       fill:[.42,.16,.34,.14,.08,.07],    close:[.14,-.04,-.2,.07,.04,.05]},
   shells:  {open:[-.1,-.2,-.62,0,-.04,.04],    fill:[-.04,-.16,-.56,0,-.03,.05],  close:[.08,.02,-.1,0,-.02,.03]},
-  break:   {open:[-.36,-.1,.2,0,-.07,.02],     fill:[-.28,-.08,.16,0,-.055,.03],  close:[.16,.02,-.06,0,-.02,.04]},
+  // Forward and out, so that the stock swings past the neck and not through it.
+  break:   {open:[-.34,-.1,.2,.05,-.1,-.07],    fill:[-.26,-.08,.16,.05,-.085,-.06], close:[.16,.02,-.06,.02,-.02,0]},
   // Muzzle to the sky and the cases fall out. Then down, to load by feel.
-  cylinder:{open:[.85,.16,.3,-.02,.04,.07],    fill:[-.34,.12,.42,-.02,.02,.07],  close:[.1,-.06,-.24,0,.02,.04]},
+  cylinder:{open:[.9,.2,.3,.13,.09,.06],       fill:[-.3,.24,.46,.13,.06,.06],    close:[.12,-.06,-.3,.06,.04,.04]},
   belt:    {open:[.14,-.12,.26,0,-.09,.05],    fill:[.08,-.1,.2,0,-.08,.05],      close:[.05,.02,-.08,0,-.05,.04]},
   string:  {open:[-.5,-.04,.06,0,-.16,.05],    fill:[-.2,-.04,.1,0,-.08,.04],     close:[.03,0,0,0,-.02,.02]},
   none:    {open:REST,fill:REST,close:REST},
@@ -184,12 +185,12 @@ const CHAIN:[peak:number,rate:number,damp:number][]=[
 ];
 /** Where head, chest and hips go to while the hands load. Pitch, yaw, roll of the chest, then of the head, then right, up and back of the hips. */
 const STOOP:Record<Loading,[...number[]]>={
-  rifle:   [-.05,-.3,-.05, -.36,.06,.1,  .012,-.018,.004],
-  pistol:  [.02,-.16,0,    -.2,.02,.05,  .008,-.008,0],
-  shells:  [-.07,-.34,-.08,-.4,.1,.14,   .014,-.02,.006],
-  break:   [-.09,-.26,-.03,-.46,.04,.06, .01,-.024,.004],
-  cylinder:[.01,-.2,0,     -.26,.02,.06, .008,-.01,0],
-  belt:    [-.12,-.22,-.05,-.48,.08,.1,  .01,-.035,.008],
+  rifle:   [-.15,-.32,-.05, -.46,.06,.1,  .012,-.018,.004],
+  pistol:  [-.07,-.2,-.02, -.3,.02,.06,  .008,-.008,0],
+  shells:  [-.16,-.36,-.08,-.48,.1,.14,   .014,-.02,.006],
+  break:   [-.17,-.28,-.03,-.5,.04,.06, .01,-.024,.004],
+  cylinder:[-.1,-.22,0,    -.38,.02,.06, .008,-.01,0],
+  belt:    [-.2,-.22,-.05,-.48,.08,.1,  .01,-.035,.008],
   string:  [-.26,-.06,0,   -.34,0,0,     0,-.055,.02],
   none:    [0,0,0,0,0,0,0,0,0],
 };

@@ -4,10 +4,10 @@
  */
 /** The baked light of furnished rooms, exactly as the full game samples it: rgb, and in a how much of a place belongs to a room. */
 const ROOM = `
-uniform sampler3D uProbes; uniform vec3 uVolLow[4], uVolScale[4], uRoomGain; uniform vec4 uVolRows[4]; uniform int uVolumes;
+uniform sampler3D uProbes; uniform vec3 uVolLow[4], uVolScale[4], uRoomGain; uniform vec4 uVolRows[4]; uniform int uVolumes, uVolFrom;
 vec4 roomLight(vec3 p, vec3 n) {
   vec4 r = vec4(0.);
-  for (int s = 0; s < uVolumes; s++) {
+  for (int s = uVolFrom; s < uVolumes; s++) {
     vec3 at = (p + n * .25 - uVolLow[s]) * uVolScale[s], room = min(at, uVolRows[s].xyz - 1. - at); float edge = min(room.x, min(room.y, room.z)) + .5; if (r.a > .99 || edge <= 0.) continue;
     at = (clamp(at, vec3(0.), uVolRows[s].xyz - 1.) + vec3(.5, uVolRows[s].w + .5, .5)) / vec3(192., 128., 64.); vec4 a = textureLod(uProbes, at, 0.), b = textureLod(uProbes, at + vec3(1. / 3., 0., 0.), 0.), c = textureLod(uProbes, at + vec3(2. / 3., 0., 0.), 0.);
     float share = min(edge * 2., 1.) * (1. - r.a); r += vec4(max(vec3(a.w + dot(a.xyz, n), b.w + dot(b.xyz, n), c.w + dot(c.xyz, n)), vec3(a.w, b.w, c.w) * .12) * uRoomGain * share, share);
@@ -32,7 +32,7 @@ uniform vec4 uMist;
 uniform float uIndoor;
 /** The nearest lamps, fires and flashes: place and reach, colour in the units of the sky, direction and edge of the cone (-2: all round). */
 uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
-#ifdef FINE
+#if defined(FINE) && !defined(BARE)
 out vec3 vPos, vNormal;
 #endif
 out vec3 vAmb, vSun, vAir, vShine, vNear, vFar; out float vKeep;
@@ -45,7 +45,9 @@ void light(vec3 p, vec3 n, float sky, float shine) {
   vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
   vSun = uSun * max(dot(n, uSunDir), 0.);
 #ifdef FINE
+#ifndef BARE
   vPos = p; vNormal = n;
+#endif
 #else
   vAmb *= 1. - close * .6; float within = close;
   if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; within = max(within, r.a); }
@@ -83,8 +85,8 @@ float sun() {
 }
 /** Light to picture in one step: a film curve that has the screen's gamma in it. */
 vec4 show(vec3 c) { c = max(c * uExposure, 0.); return vec4(c / (c + .155) * 1.019, 1.); }
-#ifdef FINE
-/** Walls and ground have few corners, so lamps are worked out where they shine. */
+#if defined(FINE) && !defined(BARE)
+/** Walls and ground have few corners, so lamps are worked out where they shine. BARE is for pieces that no lamp and no furnished room reaches, which is most of a street: a small chip runs a short program on twice as many pixels at a time. */
 in vec3 vPos, vNormal;
 #ifdef ROOMS
 in float vSky;
@@ -361,7 +363,7 @@ void main() {
 
 export const SHADERS = {
   water: [waterVertex, waterFragment, {}], pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
-  town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
+  town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], townLamps: [townVertex, townFragment, { FINE: 1 }], townBare: [townVertex, townFragment, { FINE: 1, BARE: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], groundBare: [groundVertex, groundFragment, { FINE: 1, BARE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
   men: [menVertex, menFragment, {}], menFar: [menVertex, menFragment, { FAR: 1 }],
   bark: [plantVertex, plantFragment, { UVS: '16.', FIRST: '0.' }], leaf: [plantVertex, plantFragment, { LEAF: 1, UVS: '16.', FIRST: '16.' }], cards: [cardVertex, cardFragment, {}],
   sky: [skyVertex, skyFragment, {}], last: [skyVertex, lastFragment, {}], meter: [skyVertex, meterFragment, {}], spots: [spotVertex, spotFragment, {}],

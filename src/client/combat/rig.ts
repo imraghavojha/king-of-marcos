@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { kickCurve, SIGNATURES } from './signatures.ts';
+import { kickCurve, shoveCurve, SIGNATURES } from './signatures.ts';
 import { WEAPONS } from '../../shared/constants.ts';
 import { Button } from '../../shared/types.ts';
 import { eyeHeight } from '../../shared/movement.ts';
@@ -13,6 +13,9 @@ import { frame } from '../render/uniforms.ts';
 
 const clamp=T.MathUtils.clamp;
 const unit=(x:number)=>clamp(x,0,1);
+const SHORT=new Set<WeaponId>(['pistol','revolver']);
+/** Seconds until the hand goes to pump, bolt or lever. The animator waits just as long. */
+const CYCLE=.11;
 const isThrown=(w:WeaponId)=>w==='propane'||w==='grenade'||w==='dynamite'||w==='firework';
 
 export class Rig {
@@ -59,11 +62,16 @@ export class Rig {
     this.root.add(this.models[this.weapon]);
     this.parent.add(this.root);
     ctx.scene.add(this.parent);
+    this.leaving.visible=false;ctx.scene.add(this.leaving);
   }
 
   equip(w:WeaponId) {
     if (w===this.weapon) return;
-    this.root.remove(this.models[this.weapon]);
+    const old=this.models[this.weapon];
+    this.root.remove(old);
+    // What he held goes to the hip or over the shoulder and is not simply gone.
+    this.leaving.clear();this.leave=1;
+    if(this.parent.visible&&!isThrown(this.weapon)){this.leaving.add(old);this.leave=0;this.toHip=SHORT.has(this.weapon);}
     this.root.add(this.models[w]);
     this.weapon=w;
     this.age=10; this.rounds=0; this.eject=-1;
@@ -71,6 +79,13 @@ export class Rig {
     this.heft.equip(w);this.heft.jump([-.22,.34,.62,.01,-.04,.05]);this.fresh=true;
   }
   private fresh=false;
+  /** The gun he had before, on its way out of the hands: 0 to 1. Its place is kept from his feet, so it runs along with him. */
+  private readonly leaving=new T.Group();
+  private leave=1; private toHip=false;
+  private readonly held=new T.Vector3();
+  private readonly turned=new T.Quaternion();
+  private readonly tilt=new T.Quaternion();
+  private readonly euler=new T.Euler();
   private low=false; private aiming=false; private pace=0;
 
   shot(e:EventOf<'shot'>, fx:Effects) {
@@ -91,18 +106,27 @@ export class Rig {
     this.recoil(0);
   }
 
+  /** How far the hand is with bolt, pump or lever after a shot, 0 to 1 and back. Self-loading guns: 0. */
+  private working(t:number) {
+    const w=this.weapon,by=w==='huntingRifle'||w==='fiftyCal'||w==='pumpShotgun'||w==='leverAction';
+    return by?Math.sin(Math.PI*unit((t-CYCLE)/Math.min(.59,46/WEAPON_STATS[w].rpm))):0;
+  }
+
   /** Gun in the hands `t` seconds after the shot. */
   private recoil(t:number) {
     const w=this.weapon,feel=SIGNATURES[w],h=this.heft.at;
-    const phase=t/feel.recovery,kick=kickCurve(t,feel.recovery)*(1+this.carried);
+    const phase=t/feel.recovery,kick=kickCurve(t,feel.recovery)*(1+this.carried),shove=shoveCurve(t,feel.recovery*.7)*(1+this.carried);
+    // A stock turns about the shoulder, a pistol about the wrist: what lifts the muzzle lifts the hands too. Then the hand that works
+    // the action rocks the gun against the other.
+    const turn=Math.sin(feel.rise*kick)*(SHORT.has(w)?.1:.17),rock=this.working(t);
     const swing=Math.sin(Math.PI*unit(phase));
     const slash=w==='knife'?swing:w==='poleaxe'?1.28*swing:0;
     const side=w==='poleaxe'?-1:1;
     const toss=isThrown(w)?swing:0;
     const roll=feel.roll*kick*(w==='beltFed' && this.rounds%2?-1:1);
-    this.root.rotation.set(feel.rise*kick+h[0]-.56*slash-.38*toss,h[1]+side*slash+.31*toss,
-      h[2]-.47*side*slash+roll);
-    this.root.position.set(roll*.12+h[3],h[4]-.075*toss,feel.push*kick+h[5]-.28*slash-.14*toss);
+    this.root.rotation.set(feel.rise*kick+h[0]+rock*(w==='leverAction'?.17:.1)-.56*slash-.38*toss,h[1]+side*slash+.31*toss,
+      h[2]-.47*side*slash+roll-rock*(w==='pumpShotgun'?.1:.2));
+    this.root.position.set(roll*.12+h[3],h[4]+turn-.02*rock-.075*toss,feel.push*shove+h[5]+.015*rock-.28*slash-.14*toss);
   }
 
   /** Fire leaves the muzzle where it is drawn this frame, and moves along with whoever holds the gun. */
@@ -137,10 +161,29 @@ export class Rig {
     this.age=10;this.eject=-1;this.mount=undefined;
     this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);
     this.heft.reset();this.load.reset();this.brace.reset();this.pulled=this.fresh=false;
+    this.leave=1;this.leaving.clear();
     this.hide();
   }
 
-  hide() { this.parent.visible=false; }
+  hide() { this.parent.visible=this.leaving.visible=false; }
+
+  /** Down and back in a seventh of a second. He can shoot long before that, and then the old gun is gone at once. */
+  private putAway(p:PlayerState,feet:Vec3,dt:number) {
+    if(this.leave<1){
+      this.leave=this.age<1?1:Math.min(1,this.leave+dt/.15);
+      const t=this.leave,k=t*t*(3-2*t),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw),tall=eyeHeight(p)/1.62;
+      // Short ones go to the right hip, muzzle down. Long ones up beside the pack, muzzle to the sky, in a curve outside the elbow.
+      const x=this.toHip?.24:.22,y=(this.toHip?.93:1.2)*tall,z=this.toHip?.04:.24,out=Math.sin(Math.PI*k)*(this.toHip?.05:.16);
+      this.leaving.position.set(this.held.x+(x*cos+z*sin-this.held.x)*k+out*cos,this.held.y+(y-this.held.y)*k,this.held.z+(z*cos-x*sin-this.held.z)*k-out*sin);
+      this.leaving.position.x+=feet[0];this.leaving.position.y+=feet[1];this.leaving.position.z+=feet[2];
+      this.tilt.setFromEuler(this.euler.set(this.toHip?-1.35:1.3,p.yaw,0,'YXZ'));
+      this.leaving.quaternion.slerpQuaternions(this.turned,this.tilt,k);
+      if(this.leave>=1)this.leaving.clear();
+    }
+    this.leaving.visible=this.leave<1;
+    // The new one is under way behind it.
+    this.root.visible=this.leave>.45;
+  }
 
   pose(p:PlayerState,dt:number,ctx:ClientContext,fx:Effects) {
     this.equip(p.weapon);
@@ -151,7 +194,7 @@ export class Rig {
     }
     // In a vehicle the characters module says when a passenger has the gun out.
     group.visible=p.stance!=='dead' && !this.mount?.userData.hidden && !this.mount?.userData.empty && (p.vehicle===null || !!this.mount?.userData.armed);
-    if (!group.visible) { this.fired.length=0; return; }
+    if (!group.visible) { this.fired.length=0; this.leaving.visible=false; return; }
     if (this.mount) {
       this.mount.getWorldPosition(group.position);
       this.mount.getWorldQuaternion(group.quaternion);
@@ -173,7 +216,7 @@ export class Rig {
     const thrown=isThrown(w);
     model.visible=!thrown || t>.48;
     this.age+=dt;
-    if(!this.cycled&&this.age>=.11){this.cycled=true;this.tell(fx,'cycle');}
+    if(!this.cycled&&this.age>=CYCLE){this.cycled=true;this.tell(fx,'cycle');}
     if (this.eject>=0 && this.age>=this.eject) { this.case(fx,0); this.eject=-1; }
     if(this.fresh){this.fresh=false;this.tell(fx,'draw');}
     // Nothing left: the finger notices before the head does.
@@ -206,7 +249,7 @@ export class Rig {
     this.recoil(t);
     // Slides and bolts are already back on the frame of the shot. Nothing that quick can be seen starting.
     const travel=t<.03?1:Math.max(0,1-(t-.03)/.055);
-    const handCycle=Math.sin(Math.PI*unit((t-.11)/Math.min(.59,46/spec.rpm)));
+    const handCycle=this.working(t);
     const rack=Math.sin(Math.PI*chamber);
     const shell=model.getObjectByName('shell');
     if (shell) {
@@ -252,6 +295,12 @@ export class Rig {
     }
     const belt=model.getObjectByName('belt');
     if (belt) { belt.position.x=.013*travel; belt.position.y=.043*lift; belt.visible=!(open>.5&&insert<.45&&chamber===0); }
+    const feet=ctx.local?.state===p?ctx.local.position:p.position;
+    this.putAway(p,feet,dt);
+    if(this.leave>=1){
+      this.root.updateWorldMatrix(true,false);
+      this.root.getWorldPosition(this.held);this.held.x-=feet[0];this.held.y-=feet[1];this.held.z-=feet[2];this.root.getWorldQuaternion(this.turned);
+    }
     this.blaze(p,dt,fx);
   }
 }

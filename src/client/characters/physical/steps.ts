@@ -36,12 +36,12 @@ export class Steps {
   alarm = 0;
   /** A step that met something too high for it. The body stumbles over it. */
   tripped = false;
-  private wait = 0;
+  private wait = 0; private homing = false;
   size = 1;
 
   /** From the places the animation has the feet in. */
   begin(size: number) {
-    this.size = size; this.count = 0; this.alarm = 0; this.wait = 0; this.out = 0; this.tripped = false;
+    this.size = size; this.count = 0; this.alarm = 0; this.wait = 0; this.out = 0; this.tripped = this.homing = false;
     for (const f of this.feet) { f.x = f.sx = f.hx; f.z = f.sz = f.hz; f.y = f.sy = f.hy; f.yaw = f.syaw = f.hyaw; f.at = 1; f.heel = 0; f.bad = 0; f.planted = !f.up; }
     if (!this.feet[0].planted && !this.feet[1].planted) this.feet[0].planted = this.feet[1].planted = true;
     // A foot in the air when it begins finishes its step under him.
@@ -65,7 +65,8 @@ export class Steps {
     for (const f of this.feet) if (f.at < 1) this.swing(f, h, ground, floor);
     // Where he would like to press: beyond the capture point, seen from where he wants to be, which sends him back.
     let qx = cx + (cx - wx) * 0.55, qz = cz + (cz - wz) * 0.55;
-    const both = L.planted && R.planted;
+    const both = L.planted && R.planted || this.homing && this.moving; if (L.planted && R.planted) this.homing = false;
+    if (!L.planted) { L.x = L.sx; L.z = L.sz; } if (!R.planted) { R.x = R.sx; R.z = R.sz; }
     if (both) {
       const lx = R.x - L.x, lz = R.z - L.z, d2 = lx * lx + lz * lz || 1e-6; let u = ((qx - L.x) * lx + (qz - L.z) * lz) / d2; const lo = L.bad * 0.75, hi = 1 - R.bad * 0.75; u = Math.max(Math.min(lo, hi), Math.min(Math.max(lo, hi), u));
       this.edge(L.x + lx * u, L.z + lz * u, qx, qz);
@@ -76,7 +77,9 @@ export class Steps {
     else { const f = L.planted ? L : R; ox = cx - f.x; oz = cz - f.z; }
     const far = Math.hypot(ox, oz); this.out = Math.max(0, far - EDGE);
     this.alarm += (Math.min(1, this.out * 3.2) - this.alarm) * Math.min(1, h * (this.out * 3.2 > this.alarm ? 14 : 2.6));
-    if (!both || this.wait > 0) return;
+    // A foot in the air still looks for a better place, until shortly before it comes down.
+    if (this.moving && !this.homing) for (let i = 0; i < 2; i++) { const f = this.feet[i]; if (f.at >= 0.62 || f.at < 0.08) continue; const left = f.took * (1 - f.at), grow = Math.exp(W * left), l = far || 1; this.beside(i, this.px + (cx - this.px) * grow + ox / l * 0.05, this.pz + (cz - this.pz) * grow + oz / l * 0.05, yaw, keen); const k = Math.min(1, h * 9); f.tx += (this.ax - f.tx) * k; f.tz += (this.az - f.tz) * k; f.ty = ground.floor(f.tx, f.tz, floor + 0.5); }
+    if (this.moving || this.wait > 0) return;
     const speed = Math.hypot(vx - rvx, vz - rvz), dx = ox / (far || 1), dz = oz / (far || 1);
     if (this.out > 0.015) {
       // The foot that lands furthest along the way without crossing the other leg.
@@ -87,16 +90,20 @@ export class Steps {
         const f = this.feet[i], o = this.feet[1 - i], side = i ? 1 : -1, across = ((tx - o.x) * rightX + (tz - o.z) * rightZ) * side, behind = (o.x - f.x) * dx + (o.z - f.z) * dz;
         const s = Math.min(0.12, across) * 4 + Math.max(-0.4, Math.min(0.4, behind)) - o.bad * 0.35; if (s > score) { score = s; best = f; }
       }
-      const i = best === L ? 0 : 1, o = this.feet[1 - i], side = i ? 1 : -1, across = ((tx - o.x) * rightX + (tz - o.z) * rightZ) * side;
-      // Beside the other foot, never on it. When the way leads across, the foot passes in front or behind.
-      if (across < 0.13) { const along = (tx - o.x) * -Math.sin(yaw) + (tz - o.z) * -Math.cos(yaw); if (Math.abs(along) > 0.16 || across > -0.05) { tx += rightX * side * (0.13 - across) * 0.85; tz += rightZ * side * (0.13 - across) * 0.85; } else { const w = along < 0 ? -0.2 : 0.2; tx += -Math.sin(yaw) * w; tz += -Math.cos(yaw) * w; } }
-      const l = Math.hypot(tx - o.x, tz - o.z), most = LONGEST * this.size * (1 - 0.45 * best.bad) * (0.6 + 0.4 * keen); if (l > most) { tx = o.x + (tx - o.x) * most / l; tz = o.z + (tz - o.z) * most / l; }
-      this.go(best, tx, tz, best.yaw + turn(yaw - best.yaw) * 0.8, took, 0.06 + 0.07 * Math.min(1, l), ground, floor + 0.5); this.count++;
+      const i = best === L ? 0 : 1; this.beside(i, tx, tz, yaw, keen);
+      this.go(best, this.ax, this.az, best.yaw + turn(yaw - best.yaw) * 0.8, took, 0.06 + 0.07 * Math.min(1, this.along), ground, floor + 0.5); this.count++;
     } else if (speed < 0.3 && Math.hypot(cx - wx, cz - wz) < 0.16) {
       // Quiet again: the feet go home, one after the other.
       let f = L, far_ = 0; for (const g of this.feet) { const d = Math.hypot(g.hx - g.x, g.hz - g.z) + Math.abs(turn(g.hyaw - g.yaw)) * 0.18; if (d > far_) { far_ = d; f = g; } }
-      if (far_ > 0.07) this.go(f, f.hx, f.hz, f.hyaw, 0.30 + Math.min(0.12, far_ * 0.3), 0.045 + far_ * 0.06, ground, floor + 0.5);
+      if (far_ > 0.07) { this.homing = true; this.go(f, f.hx, f.hz, f.hyaw, 0.30 + Math.min(0.12, far_ * 0.3), 0.045 + far_ * 0.06, ground, floor + 0.5); }
     }
+  }
+  /** The place for foot `i` nearest to a wish: beside the other foot, never on it, and no further than a leg goes. When the way leads across, it passes in front or behind. */
+  private ax = 0; private az = 0; private along = 0;
+  private beside(i: number, tx: number, tz: number, yaw: number, keen: number) {
+    const f = this.feet[i], o = this.feet[1 - i], side = i ? 1 : -1, rightX = Math.cos(yaw), rightZ = -Math.sin(yaw), across = ((tx - o.x) * rightX + (tz - o.z) * rightZ) * side;
+    if (across < 0.13) { const along = (tx - o.x) * -Math.sin(yaw) + (tz - o.z) * -Math.cos(yaw); if (Math.abs(along) > 0.16 || across > -0.05) { tx += rightX * side * (0.13 - across) * 0.85; tz += rightZ * side * (0.13 - across) * 0.85; } else { const w = along < 0 ? -0.2 : 0.2; tx += -Math.sin(yaw) * w; tz += -Math.cos(yaw) * w; } }
+    const l = this.along = Math.hypot(tx - o.x, tz - o.z), most = LONGEST * this.size * (1 - 0.45 * f.bad) * (0.6 + 0.4 * keen); if (l > most) { tx = o.x + (tx - o.x) * most / l; tz = o.z + (tz - o.z) * most / l; } this.ax = tx; this.az = tz;
   }
   /** On the way to rest: feet are where the animation wants them. */
   get home() { let d = 0; for (const f of this.feet) d = Math.max(d, f.at < 1 ? 1 : Math.hypot(f.hx - f.x, f.hz - f.z)); return d < 0.08; }

@@ -500,6 +500,10 @@ export function playerTick(g: Game, i: number) {
     k.reload = 0;
   }
   if (p.reloading) {
+    // Remembered in every tick, so it does not matter who breaks it off, or how.
+    const far = k.stage === 2 && !w.perShell ? 2 : k.stage === 1 && !p.ammo ? 1 : 0;
+    if (far) (k.half ??= {})[p.weapon] = far;
+    else if (k.half) delete k.half[p.weapon];
     if (--k.reload > 0) return;
     const step = w.reload[k.stage];
     if (step.action === 'insert') {
@@ -516,11 +520,13 @@ export function playerTick(g: Game, i: number) {
       return;
     }
     p.reloading = false;
+    if (k.half) delete k.half[p.weapon];
   }
-  if (armed && p.reserve > 0 && p.ammo < w.magazine && (pressed & B.reload || !p.ammo)) {
+  const half = k.half?.[p.weapon] ?? 0;
+  if (armed && ((half === 2 && p.ammo > 0) || (p.reserve > 0 && p.ammo < w.magazine && (pressed & B.reload || !p.ammo)))) {
     p.reloading = true;
-    k.stage = 0;
-    k.reload = w.reload[0].ticks;
+    k.stage = half === 2 && !p.ammo ? 0 : half;
+    k.reload = w.reload[k.stage].ticks;
     return;
   }
   if (b & B.fire && k.cooldown <= 0 && (!armed || p.ammo > 0)) {
