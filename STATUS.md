@@ -1,9 +1,34 @@
-state: ready
-step: the critique (`critique/09.md` on `cloud/education-commons`) is in, except the act `lean`. 76 tests pass, 43 of 43 lab games finish, the big moment is seen in 21 of 21. Three of six strangers without a marker get lost, as before
+state: working
+step: the gameplay pass on `cloud/play-09`. `down` is finished and can be taken. `lift` and `last` are written and in this branch, but not measured yet: please leave them until they are named here
 
 ## Take over
 
-### New: the critique (`critique/09.md` on `cloud/education-commons`), all of it but the act `lean`
+### The gameplay pass, act by act
+
+Every commit stands on the one before it. The numbers come from `tools/lab/zz-acts.ts`, eight games alone (seeds 1 to 8) and four with four players (seeds 1 to 4), the same seeds before and after.
+
+**0. `1d28b614`: the finished state of `cloud/top-down`, on the new walk.** The numbers "before" are from here.
+
+**1. `down`: `787e1dea`, and `b25127f8` for what one sees.** Files: `crate.ts` (new), `index.ts`, `above.ts`, `NOTES.md`, section 09 of `SIGNALS.md`, `tests/missions/top-down-crate.test.ts`; then `src/client/stage/missions/09-ways.ts` alone.
+
+*Why nothing came:* nobody was ever placed on the way down, and `hush` in `above.ts` takes out whoever is still awake on nine. So it was no fault, it was empty.
+
+*Now:* two of them carry a chest with a lamp on it down the same stairs. They stop on the way, talk, and one goes back for the hammer. One can wait at the edge of their light, go through a hole, take them from behind without a sound, or fight. If they are gone, the lamp can be carried.
+
+| `down` | alone, before | alone, after | four, before | four, after |
+|---|---|---|---|---|
+| seconds | 55 | 62 | 51 | 55 |
+| any of theirs near, % of the time | 65 | 81 | 40 | 68 |
+| awake enemy near, % | 0 | 2 | 4 | 9 |
+| attacked, % | 0 | 0.2 | 0.2 | 0.2 |
+| health lost a minute | 0 | 0 | 0 | 0 |
+| longest nothing, s | 11 | 12 | 14 | 9 |
+
+The counter takes the two with the chest for men on a stage, not for enemies, as long as they have noticed nobody, so "awake enemy near" hardly moves. I therefore looked at them directly in six of the twelve games (alone 1 to 4, four 1 and 2): the chest came in all six, was within 18 m for 45 to 69 % of the act and within 9 m for 9 to 40 %, and 0.1 to 3.8 m away at the nearest. In four of the six they noticed somebody and it came to blows, and somebody took the lamp.
+
+*The disobedient:* whoever runs past is on eight before they start, and never meets them. Whoever stands still is passed by. Whoever shoots is heard, and both are up there within 2 s. Whoever goes back walks into them, and they wonder first. 86 of 86 of my tests pass on `787e1dea`.
+
+### Before that: the critique (`critique/09.md` on `cloud/education-commons`), all of it but the act `lean`
 
 It was read against an older build (`b6c51938`), so some of it was already mended. What was done, in its order:
 
