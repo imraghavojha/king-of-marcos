@@ -49,12 +49,13 @@ function crush(c: C, hit: (at: Vec3) => boolean, push: Vec3) {
   for (const i of dead) wound(g, i, g.s.army.boss[i] ? 200 : g.s.army.hp[i], push, 'crush');
 }
 /** Where somebody is in so many seconds, if he goes on like this. */
-const ahead = (p: P, s: number): Vec3 => [p.position[0] + p.velocity[0] * s, p.position[1], p.position[2] + p.velocity[2] * s];
+/** An order to sweep counts 0.4 s later: where he will be by then. */
+export const ahead = (p: P, s: number): Vec3 => [p.position[0] + p.velocity[0] * s, p.position[1], p.position[2] + p.velocity[2] * s];
 /** Runs in every tick of the acts from the board on. */
 export function fall(c: C) {
   const t = c.piece('board');
   if (t <= 0) return;
-  const pose = poseOf(c, 'board'), [x, y, z] = inHall(pose.p), all = upright(c);
+  const pose = poseOf(c, 'board'), [x, y, z] = inHall(pose.p), all = upright(c).filter((p) => inHall(p.position)[1] < 13.4);
   if (mark(c, 'board/table')) c.act({ collapse: building, panels: mess });
   if (t > 0.1 && t < 3.2 && c.tick % 6 === 0) for (const p of all) { const [X, Y] = inHall(p.position); if (!p.stunt && Math.abs(X) > 3.2 && Math.abs(X) < 21.8 && Y > WALK - 5) c.act({ sweep: X < 0 ? 'inWest' : 'inEast', near: ahead(p, 0.4), radius: 1.4 }); }
   // The shutters behind them. Not onto somebody: it would push him out over the rail.
@@ -94,16 +95,18 @@ export function wayOut(c: C): Vec3 {
   return toWorld(pose, [0, 1.95, 0]);
 }
 /** From the floor of the hall to the bridge: aisle, top row, steps. */
-export function wayUp(c: C): Vec3 {
+export function wayUp(c: C, west = false): Vec3 {
   const p = upright(c).map((q) => inHall(q.position)).sort((a, b) => b[1] - a[1])[0];
   if (!p) return court(-1, WALK, LINE);
-  const west = p[0] < 8, side = west ? -1 : 1;
+  // Once the bridge is broken only one of its ends leads anywhere. Whoever is up on the other one comes down again first.
+  if (west && p[0] > 0 && p[1] > 0.6) return p[1] > row(26) + 0.35 ? court(25.6, row(25.6) + 0.1, 10.2) : p[1] > row(18) + 0.8 ? court(18, row(18) + 0.1, 9.4) : court(10, 0, 9.4);
+  const side = west || p[0] < 8 ? -1 : 1;
   const x = Math.abs(p[0]), onSteps = p[1] > row(26) + 0.35 && Math.abs(p[0]) > 21;
   if (p[1] > WALK - 0.8) return court(-1, WALK, LINE);
   if (onSteps || (p[1] > 6.6 && Math.hypot(x - 25.6, p[2] - 10.2) < 2)) return court(side * 24, WALK, LINE);
   const foot: Vec3 = court(side * 11, 0, 9.4);
   // Under the seats: out again, by the tunnel or round the end.
-  if (x > 11.4 && p[1] < row(p[0]) - 0.9) return p[2] > 13 ? court(side * 10, 0, 17) : Math.abs(p[2] - 0.4) > 1.4 ? court(side * 20.6, 0, 0.4) : court(side * 9.5, 0, 0.4);
+  if (x > 11.4 && p[1] < row(p[0]) - 0.9) return p[2] > 13 ? court(side * 10, 0, 17) : Math.abs(p[2] - 0.4) > 0.9 ? court(side * Math.max(x, 12), 0, 0.4) : court(side * 9.5, 0, 0.4);
   if (p[1] < 0.6 && Math.hypot(x - 11, p[2] - 9.4) > 2.2) return foot;
   return p[1] < 3 ? court(side * 18, row(18) + 0.1, 9.4) : court(side * 25.6, row(25.6) + 0.1, 10.2);
 }

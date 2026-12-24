@@ -15,3 +15,5 @@ const SAYS: Record<keyof typeof CASES, string> = {
   stall: 'a line that is dead for three seconds costs nothing but these three seconds',
 };
 for (const name of Object.keys(CASES)) test(SAYS[name], { skip }, async () => assert.deepEqual(await life(name, '13-bus-loop'), []));
+// Missions that change their walls by hand, and one that begins in cars.
+for (const [mission, name] of [['04-new-year', 'late'], ['09-top-down', 'down'], ['02-toll-road', 'late']] as const) test(`${mission}: ${SAYS[name]}`, { skip }, async () => assert.deepEqual(await life(name, mission), []));

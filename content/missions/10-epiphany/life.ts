@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { bang, cast, dismiss, doing, engage, hurt, leave, one, play, rise, round, seen, tell, towards, type Step } from './cast.ts';
+import { bang, cast, caught, dismiss, doing, engage, hurt, leave, one, play, rise, round, seen, tell, towards, type Step } from './cast.ts';
 import { BOARDS } from './places.ts';
 import { flat, say, stopped } from './trial.ts';
 import { lit } from './houses.ts';
@@ -23,7 +23,7 @@ function snowman(c: C) {
   if (c.used('snowman')) tell(c, 'snow/straight');
   if (c.used('helmet')) tell(c, 'snow/knocked');
   if (c.counters['snow/over'] === undefined) {
-    const player = seen(c, by(MAN, 0.6, 1.6), 8.5);
+    const player = caught(c, by(MAN, 0.6, 1.6), 8.5);
     if (hurt(c, 'snowboy') || hurt(c, 'snowmen') || bang(c, MAN, 34) || c.used('helmet')) { mark(c, 'snow/over'); rise(c, 'snowmen'); }
     else if (stopped(c) && since(c, 'stopped') > 2.5) mark(c, 'snow/over');
     else if (player) {
@@ -68,7 +68,7 @@ function chalk(c: C) {
   mark(c, 'chalk');
   const t = since(c, 'chalk'), all = DOORS.length * EACH;
   if (c.counters['chalk/over'] === undefined) {
-    const v = host(c).s.army.view, met = cast(c, 'billet').some((i) => seen(c, [v.x[i], v.y[i], v.z[i]], 9) || bang(c, [v.x[i], 0, v.z[i]], 45));
+    const v = host(c).s.army.view, met = cast(c, 'billet').some((i) => caught(c, [v.x[i], v.y[i], v.z[i]], 9) || bang(c, [v.x[i], 0, v.z[i]], 45));
     // Neither of them has ever held anything longer than a pen.
     if (met || hurt(c, 'billet') || since(c, 'stopped') > 1.2) { mark(c, 'chalk/over'); c.act({ signal: 'chalk/stop' }); }
   }
@@ -118,7 +118,7 @@ function watch(c: C) {
   const [t] = round(c, 'watch', 46), v = host(c).s.army.view, [awake] = cast(c, 'watch'), out = (p: Vec3): Vec3 => by(p, 6, 30);
   if (c.counters['watch/over'] === undefined) {
     if (hurt(c, 'watch') || hurt(c, 'sleeper') || bang(c, SLEEPER, 26)) mark(c, 'watch/over');
-    else if (stopped(c) ? since(c, 'stopped') > 2 : awake !== undefined && seen(c, [v.x[awake], v.y[awake], v.z[awake]], 8.5)) mark(c, 'watch/over');
+    else if (stopped(c) ? since(c, 'stopped') > 2 : awake !== undefined && caught(c, [v.x[awake], v.y[awake], v.z[awake]], 8.5)) mark(c, 'watch/over');
   }
   const over = since(c, 'watch/over'), beside = by(SLEEPER, 1.1, 0.9);
   if (over < 0) {
@@ -153,7 +153,7 @@ function shop(c: C) {
   if (lazy === undefined) return;
   // He gets up for him every time, and lets himself down again every time.
   if (close) doing(c, lazy, 'stand', [x, 0, z]); else play(c, 'lazy', 0, [[0, 'sit', LAZY, by(LAZY, 1, 9)]], t);
-  if (c.counters['lazy/over'] === undefined && (hurt(c, 'lazy') || bang(c, LAZY, 26) || since(c, 'stopped') > 1.5 || seen(c, [v.x[lazy], v.y[lazy], v.z[lazy]], 6))) mark(c, 'lazy/over');
+  if (c.counters['lazy/over'] === undefined && (hurt(c, 'lazy') || bang(c, LAZY, 26) || since(c, 'stopped') > 1.5 || caught(c, [v.x[lazy], v.y[lazy], v.z[lazy]], 6))) mark(c, 'lazy/over');
   if (since(c, 'lazy/over') > 2.5) rise(c, 'lazy');
 }
 /** Slowly, on his own two feet. */
@@ -299,7 +299,7 @@ export function life(c: C) {
     const pane = host(c).world.boxes.find((q) => q.panel.kind === 'window' && flat(q.panel.center, ROPE) < 0.6 && Math.abs(q.panel.center[1] - ROPE[1]) < 1.5);
     if (pane) c.act({ collapse: pane.b, panels: [pane.id] });
     // Whoever is set down later in the evening finds what is left of it.
-    if (c.id !== 'roofs' && c.id !== 'shot') {
+    if (!['market', 'reader', 'place', 'shot'].includes(c.id)) {
       for (const group of ['snowboy', 'snowmen', 'billet', 'watch', 'sleeper', 'lazy']) dismiss(c, group);
       for (const signal of ['snow/helmet', 'snow/straight', 'chalk/0', 'count/0', 'chalk/1', 'count/1', 'chalk/2']) tell(c, signal);
     }

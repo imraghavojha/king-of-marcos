@@ -12,8 +12,10 @@ import { answers, lines, list } from './lines.ts';
 type C = MissionContext;
 /** Seconds from one name to the next. */
 const TURN = 17;
-export const AWNING = 1, SHOT_JUDGE = 2, SHOT = 3, WALKED = 4, BEHIND = 5, OPENED = 6;
+export const AWNING = 1, SHOT_JUDGE = 2, SHOT = 3, WALKED = 4, BEHIND = 5, OPENED = 6, BIT = 7;
 export const stopped = (c: C) => c.counters.how !== undefined;
+/** People are still only standing about, whoever comes. See market.ts. */
+const early = (c: C) => c.id === 'market' || c.id === 'reader';
 export const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const slots = (c: C, name: string) => {
   const a = host(c).s.army, k = a.groups.indexOf(name), out: number[] = [];
@@ -90,19 +92,22 @@ export function stop(c: C, how: number, from: ArrayLike<number>) {
   c.counters.how = how;
   mark(c, 'stopped');
   c.act({ signal: 'trial/ends' });
-  c.act({ signal: 'trial/' + ['', 'awning', 'judge', 'shot', 'walked', 'behind', 'opened'][how] });
+  c.act({ signal: 'trial/' + ['', 'awning', 'judge', 'shot', 'walked', 'behind', 'opened', 'bit'][how] });
   c.act({ setProp: 'awning', active: false });
+  c.act({ weaponsLowered: false });
   scatter(c, from);
   // Whatever happens to those who did it, it stays done.
   c.act({ checkpoint: true });
 }
+/** Whoever has done it by standing there has a moment. Nobody up there has thought of this. */
+export const close = (c: C) => c.counters.how === WALKED || c.counters.how === BEHIND || c.counters.how === BIT;
 /** What happens on the stage in the ten seconds after. */
 function after(c: C) {
   const { how } = c.counters, t = since(c, 'stopped');
   // She does not wait for anybody. In the last act she comes back.
   if (c.counters['hers/runs'] !== undefined && c.id !== 'names' && c.counters['hers/there'] === undefined && go(c, 'okafor', 'hers/way', FLIGHT, 4.6)) mark(c, 'hers/there');
   if (t > 12) return;
-  const runs = how === SHOT ? 4.2 : how === AWNING ? 0.5 : how === OPENED ? 3 : 1.4;
+  const taken = c.counters['hear/taken'] !== undefined, runs = how === BIT ? 0.2 : how === SHOT ? (taken ? 1 : 4.2) : how === AWNING ? 0.5 : how === OPENED ? 3 : 1.4;
   const free = c.counters['hers/runs'] !== undefined;
   if (how === AWNING) {
     if (mark(c, 'canvas')) {
@@ -116,7 +121,7 @@ function after(c: C) {
   }
   if (how === SHOT_JUDGE && t > 1.1) say(c, 'judge', c.players.some((p) => p.position[1] > -20) ? lines.roof : lines.there);
   if (how === SHOT) {
-    if (t > 0.8) say(c, 'inside', lines.inside);
+    if (t > 0.8 && !taken) say(c, 'inside', lines.inside);
     if (!free && t > 0.9) {
       // They drag her towards the door, and get as far as the end of the stage.
       const h = c.person('okafor');
@@ -128,6 +133,7 @@ function after(c: C) {
     }
     if (t > runs - 0.3) say(c, 'bit', lines.bit);
   }
+  if (how === BIT) say(c, 'bit', lines.bit);
   if (how === WALKED && t > 1.3) say(c, 'who', lines.who);
   if (how === BEHIND && t > 0.4) say(c, 'you', lines.you);
   if (t >= runs && mark(c, 'hers/runs')) {
@@ -135,7 +141,7 @@ function after(c: C) {
     c.act({ person: 'called', to: NORTH_DOOR, pace: 'run' });
   }
   // From here on they are four men with halberds and a bad evening.
-  if (t > runs + (how === AWNING ? 3.6 : 1) && mark(c, 'guards/up')) c.act({ group: 'guards', pose: how === OPENED ? 'guard' : 'join' });
+  if (t > runs + (how === AWNING || close(c) ? 3.6 : 1) && mark(c, 'guards/up')) c.act({ group: 'guards', pose: how === OPENED ? 'guard' : 'join' });
 }
 
 /** Watches for the five ways. */
@@ -161,21 +167,63 @@ function listen(c: C) {
     if (Math.abs(y - DOCK[1]) > 3) continue;
     const d = flat(p.position, DOCK), seat = flat(p.position, JUDGE);
     // Behind his chair, and he makes room before he looks.
-    if (seat < 3.4 && z > JUDGE[2] - 0.6 && d > 3) {
+    if (!early(c) && seat < 3.4 && z > JUDGE[2] - 0.6 && d > 3) {
       if (mark(c, 'chair')) { c.act({ signal: 'judge/chair' }); c.act(lines.sit); }
-    } else if (d < 9.5 && d > 4 && z < 700 && g.s.army.view.count) say(c, 'row', lines.row);
-    if (d < 3.1) {
+    } else if (!early(c) && d < 9.5 && d > 4 && z < 700 && g.s.army.view.count) say(c, 'row', lines.row);
+    if (d < 3.1 && !early(c)) {
       say(c, 'took', lines.took);
       return stop(c, WALKED, [x, y, z]);
     }
   }
-  if (since(c, 'chair') > 2.6) return stop(c, BEHIND, JUDGE);
+  // He dictates, and wants to hear it. Then it is quiet, and then he looks. Whoever gets up again before that is looked at at once.
+  const sits = since(c, 'chair');
+  lines.dictates.forEach(([at, line], i) => { if (sits >= at) say(c, 'clerk' + i, line); });
+  if (sits > 13.6 || (sits > 2.6 && !standing.some((p) => flat(p.position, JUDGE) < 5))) return stop(c, BEHIND, JUDGE);
+}
+
+/**
+ * Somebody has a place to do it from, and now it is her turn again. One can end it in any second of this. Nobody has to:
+ * at the end of it he has her taken inside, the hoods come off, and if there is still nobody she sees to it herself.
+ */
+const VERDICT = 47, HOLDS = 7.5;
+function hearing(c: C) {
+  const { counters } = c;
+  // He is busy with his clerk, and she waits.
+  if (counters.chair !== undefined) return true;
+  if (counters.hear === undefined) {
+    // Whoever is being asked finishes first.
+    if (c.elapsed < 1.5 || (counters.name && c.tick - counters.nameAt > 30 && c.tick - counters.nameAt < 345)) return false;
+    mark(c, 'hear');
+    c.act({ person: 'called', to: NORTH_DOOR, pace: 'walk' });
+    [counters.name, counters.nameAt] = [list.length, c.tick];
+    c.act({ speaker: 'reader', line: list[0] });
+    c.act({ signal: 'trial/name' });
+  }
+  const t = since(c, 'hear');
+  before(c, counters.hear);
+  lines.hearing.forEach(([at, line], i) => { if (t >= at) say(c, 'hear' + i, line); });
+  if (t > 21 && mark(c, 'hear/laugh')) c.act({ signal: 'trial/laugh' });
+  if (t < VERDICT) return true;
+  if (mark(c, 'hear/taken')) { c.act({ signal: 'trial/taken' }); c.act({ weaponsLowered: false }); }
+  if (t > VERDICT + 0.9) { drag(c); say(c, 'now', lines.now); }
+  if (t > VERDICT + HOLDS) stop(c, BIT, DOCK);
+  return true;
+}
+/** Towards the door, against somebody who has carried ladders for nineteen years. */
+function drag(c: C) {
+  const h = c.person('okafor'), g = host(c);
+  if (h) {
+    const d = Math.max(0.1, flat(NORTH_DOOR, h.position)), x = h.position[0] + ((NORTH_DOOR[0] - h.position[0]) / d) * 0.012, z = h.position[2] + ((NORTH_DOOR[2] - h.position[2]) / d) * 0.012;
+    h.position = [x, g.world.groundHeight(x, z, h.position[1] + 0.5), z];
+  }
+  guards(c, h?.position ?? DOCK, true);
 }
 
 export function trial(c: C) {
   if (stopped(c)) return after(c);
   listen(c);
   if (stopped(c)) return after(c);
+  if ((c.id === 'shot' && hearing(c)) || c.counters.chair !== undefined) return;
   read(c);
   if ((c.counters.name ?? 0) >= 5 && since(c, 'said/five') < 0 && c.tick - c.counters.nameAt > 75) say(c, 'five', lines.five);
 }

@@ -62,6 +62,9 @@ export class Mirror {
     // Everything stands as it was built. The next answer says what belongs there now.
     this.sets = {};
     this.expected.clear();
+    this.predictor.forget();
+    this.drive.forget();
+    this.confirmed = this.last = null;
   }
   /** Online, at the top of each frame: takes the newest answer of the server. */
   answer(net: NetTransport): boolean {

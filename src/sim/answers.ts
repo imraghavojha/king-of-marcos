@@ -247,7 +247,9 @@ function nearest(g: Game, ok: (i: number) => boolean, reach: number) {
 
 /** The answer the next group may carry: never in the first fight of a mission, and in two encounters of three. */
 export function carried(g: Game) {
-  const { on, row, last } = army(g);
+  const { on, row, last, bearers } = army(g);
+  // Never two at once, whoever brings the second: as long as men of another answer stand there, there is no new one.
+  if (on && bearers.some((b) => b.id !== on.id && b.slots.some((i, k) => g.s.army.view.id[i] === b.ids[k] && g.s.army.hp[i] > 0))) return null;
   // After a minute and a half without one nobody remembers how many there were in a row.
   return begun(g) && (row < 2 || g.s.time - last > 2700) ? on : null;
 }
@@ -264,7 +266,7 @@ export function answered(g: Game, all: Option[]): Option[] {
     { goals } = switches(g),
     m = army(g),
     no = (why: string) => ((m.why = why), all);
-  if (!on) return no(begun(g) ? 'two in a row' : 'first fight');
+  if (!on) return no(!begun(g) ? 'first fight' : m.row < 2 ? 'another one is still there' : 'two in a row');
   const { goal } = answer(on.id),
     was = g.s.acts.said.slice(-2);
   // Never two at once: as long as men of the last answer stand there, nobody brings another one.
