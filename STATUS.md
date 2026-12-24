@@ -1,5 +1,5 @@
 state: ready
-step: the small situations: 3, 4, 12, 14, 15, 16 and 1 are done, each with its patch. 11 and 13 are left.
+step: all nine missions of the last list have their things and a patch: 3, 4, 12, 14, 15, 16, 1, 11, 13.
 
 # The things missions play with
 
@@ -17,6 +17,8 @@ step: the small situations: 3, 4, 12, 14, 15, 16 and 1 are done, each with its p
 | `15.patch` | `build` | the groom's broom, a halter rope from the ring under the mare's chin to the hand that leads her (also under the window), a goal with a net, a ball, boots, a splint, the war banner after the dryer and its half, sewing things, a signal lantern that opens |
 | `16.patch` | `build` | flat iron, ironing board, white shirts (held, on the board, on the line, burnt), a lace, a bench, a door as a blackboard, a board and eight chessmen, a paper on every sword, bowl, leash, telephones |
 | `01.patch` | `build` | pram, monitor with bars, ice machine and its ice, star on a pole, cooking fire with pot and plates, garage lamp, gauze |
+| `11.patch` | `build` | parking meter with handle and flag, white shields, a STOP paddle, anvil, saddle pocket, lance and pennant, half a tent in the air (and as a heap when it has come down), a cord with nine bulbs |
+| `13.patch` | `build` | soup cart with wheels that turn, five kinds of bags, kettle on a gas ring, mat, four pairs of shoes, blankets, saucepan, crossing with a hand and a man, fuse box, lid as a steering wheel, bus stop with its page, the number 12 |
 | `05.patch` | `build` and `cloud/lake-court` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
 | `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
 | `07.patch` | `build` | brace, king post, wedge, pin, dam, paddles, the jacket in the lake. This is the one that was called `07-high-water` until your acts came into `build`; the old `07.patch` is gone |
@@ -27,12 +29,7 @@ step: the small situations: 3, 4, 12, 14, 15, 16 and 1 are done, each with its p
 
 ## Tested
 
-- `04.patch` and `12.patch` together with the other six on b8bc33e: `tsc` is clean; `life-04` 43 and `life-12` 27 pass, with and without; `stage.test.ts` 57 tests, 44 pass, none fails, 13 skipped, as before. These tests do not look at what is drawn.
-- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen any of them yet.
-- All six patches for `build` applied together on b8bc33e: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 44 pass, none fails, 13 are skipped, the same as without the patches.
-- Mission tests with the six in, all pass: `toll-road` 75, `dine-in` 74, `epiphany` 70, `home-court` 65, `still-water` 64, `life-04` 43, `water` 30, `water-life` 22, `west` 11.
-- `07-high-water.patch` on its branch (ae679e9) merged with an older `build` (c18095e): `tsc` is clean; `water` 37, `water-lake` 14, `water-life` 22, `water-shallows` 7, all pass.
-- Not run again: `top-down`, `b-game` and `command`, where one test each failed on e5d77a3 with and without my patches. Nor the whole suite.
+- Tests: being written.
 
 ## Pictures, please
 
@@ -67,16 +64,40 @@ When the Mac has power again. Missions 8 to 10 as they are in `build`; the other
 27. Mission 4, the slate on the barrel at bowl (37.4, 19.4) from 1.5 m. Can one see who is the favourite?
 28. Mission 12, storey 4, the chessboard at (-384, 13.8, 66) from 1 m by lamplight. Can one tell the men from one another?
 29. Mission 12, storey 4, the chest on its way between its two men, from the side. Do their hands meet the loops of rope?
+30. Mission 14, the printer on its sheet, from 2 m, standing. Parts laid out by size, or rubbish?
+31. Mission 15, the groom leading the mare, from the side, 4 m. Does the rope go from the ring under her chin to his hand?
+32. Mission 16, the chessboard on its bench from 1 m, and the ironing board with a shirt on it.
+33. Mission 1, the ice machine at (3471.9, -31.4, -333.6) from 2.5 m in front of it, while ice falls. Does the helmet stand on the grate?
+34. Mission 1, the pram at (3539.8, -31.9, -263.1) from 2 m. A pram, and nobody in it?
+35. Mission 11, the meter at (-157, -26.2, 698) from its west side, 1.5 m, before and after `life/shrine/used`. Does the flag come up behind the glass?
+36. **Mission 11, the tent in the air** from the street at (-1280, 23, 60), with the man on the ground in the picture. Half a tent, or a striped wing? Does the rope reach the knot?
+37. Mission 11, the three shields and the STOP paddle from the car at 40 m, at 15 m/s. Can one count the shields, can one read the word?
+38. Mission 13, the line of bags at (-551, 14.3, -19.2) before and 3 s after `cases/fall`. Do they lie on the floor, along the line?
+39. Mission 13, the cart on the ramp, half way up, from the side. Do its wheels stand on the ramp?
+40. Mission 13, the sign at (-498.2, 9.9, -80.2) from the other pavement: hand, man, and shot dead.
 
 ## Needs from others
 
-- Coordinator: `03.patch` first, then `02`, `04`, `05`, `06`, `09` and `12` onto `build`. All go in as they are, in any order.
-- Author of mission 7: `07-high-water.patch`.
+- Coordinator: `03.patch` first, then `01`, `02`, `04` to `07`, `09`, `11` to `16` onto `build`. All go in as they are, in any order. `03-dine-in.patch` is for the branch of that author and takes the place of `03`.
+- Author of mission 13: `7 lamp: it goes out while he stands still` and `10 hours: then it comes, and they kneel` in `life-13.test.ts` fail here on `build` 1dad4903, with and without my patch.
+- Author of the speed measurements: `tests/needs/speed/ways.ts` asks `navigation.ts` for `Ways`, which it does not have. It is the only line `tsc` prints on `build`.
+- Author of mission 16: the queen in the chess game goes from (0, 3) to (2, -2), which no queen may. From (2, 3) she could.
+- Author of mission 1: a wish that is still open is the bandaged hand. The stage does not know where a soldier's hand is; beside the nurse lies a roll of gauze.
 - Author of mission 6: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
-- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All 153 together take about 0.5 s in the cloud, with a cold start.
+- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All together take about 0.5 s in the cloud, with a cold start.
 
 ## Open
 
+What hung in the air or stood in the ground is put right in the patches; the marks of the missions are as they were:
+
+- Mission 13: the saucepan hung 0.6 m inside the parapet, now it stands on it; so did the strokes, now they are on the wall. The fuse box had no wall, now it has a post. The bus stop stood 41 cm in the verge, its candles too. The posts at the crossing stood 37 cm in the pavement, so its button is 40 cm higher now than the place where one presses it. The bags fell sideways, now they fall along the line.
+- Mission 13: her line needs a number, and none is written anywhere. I took 12.
+- Mission 11: the tent flew with its far edge up, away from the wind. Now the edge towards the man is the high one. When it has come down it is a heap. The shields showed their backs to the road, now the white side.
+- Mission 11: the drum is still the one of the kit. It is a drum, and `life-11.test.ts` asks for it by name.
+- Mission 1: star, fire and lamp stood 6 to 7 cm in the grass, the nurse's box hung 9 cm over it.
+- Mission 14: the clock hung 1.2 m in front of its wall, the sign on the door had no post.
+- Mission 15: the mare's bucket and blanket hung 48 and 34 cm over the ground, the pilgrim's staff stood half a metre through the deck, the broom leaned on nothing and lies now. The treadmill there is part of the map; I left it.
+- Mission 16: the door that is a blackboard stood 12 cm in the ground.
 - Mission 4: the trainer's candle and rolls hung 10 cm above his table, because the ground there is lower. The patch puts them on it and turns the table by a quarter. The golf cart is a vehicle with a model of its own; I left it.
 - Mission 4: the loose girth lies on the side of the pegs now, 1 m from where it lay.
 - Mission 12: `MIC` in life.ts is 26 cm beside the counter, over the floor. The patch moves the drawing onto the counter, the place where one shoots or listens stays.
