@@ -1,0 +1,18 @@
+09-top-down late: 
+  three seconds after the fourth came: 192 panels stand differently for friend 0
+  three seconds after the fourth came: 192 panels stand differently for friend 1
+  three seconds after the fourth came: 192 panels stand differently for friend 2
+  three seconds after the fourth came: 192 panels stand differently for friend 3 (15 s)
+09-top-down loading: 
+  after twenty seconds of loading: 44 panels stand differently for friend 0
+  after twenty seconds of loading: 44 panels stand differently for friend 1
+  after twenty seconds of loading: 44 panels stand differently for friend 2 (9 s)
+09-top-down back: good (64 s)
+09-top-down host: good (13 s)
+09-top-down lost: good (12 s)
+09-top-down down: good (9 s)
+09-top-down asleep: 
+  the tab is in front again: 84 panels stand differently for friend 0
+  the tab is in front again: 84 panels stand differently for friend 1
+  the tab is in front again: 84 panels stand differently for friend 2 (15 s)
+09-top-down stall: good (5 s)

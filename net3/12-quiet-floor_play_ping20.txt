@@ -1,0 +1,25 @@
+GAME {"mission":"12-quiet-floor","ping":20,"seed":1,"minutes":12.1,"acts":"candles quiet dark door","complete":0,"pulls5cm":2.8,"pulls30cm":0.22,"jumps":4,"kbs":7.2,"kbsTop":13.7,"missing":4,"late":4,"twice":0,"waited":4.2,"dropped":16,"lost":3,"statuses":"","wall":130,"stopped":""}
+  PULL on foot                     209  >5cm   108  >30cm   10  middle 0.05  worst 26.83
+  PULL downed                       15  >5cm    14  >30cm    0  middle 0.08  worst 0.28
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 19.12  worst 34.94
+  PULL in a crowd                    3  >5cm     1  >30cm    0  middle 0.04  worst 0.25
+  PULL dragging                      3  >5cm     3  >30cm    0  middle 0.12  worst 0.12
+  JERKS a minute: on foot 3.9, riding 0 in 0 minutes, worst 13.49 m
+  NOT HEARD mission 12-quiet-floor candles (tick 1) x1, mission 12-quiet-floor film/pen (tick 1) x1, mission 12-quiet-floor monk/stops (tick 1,284,440,12379,12441) x1, line He’s stopped writing. mohit (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 144 in 5792 looks
+  PICTURE a friend is more than 0.5 m away from his place: 35 in 5792 looks
+  PICTURE a soldier near by is missing: 13 in 5792 looks
+  PICTURE told differ: 12 in 5792 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 5792 looks
+  PICTURE props differ: 1 in 5792 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 44s friend 0 0.44 m on foot -396.9 -0.1 14.2 | velocity [0,0,-1.15] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1}
+  AT 81.8s friend 0 0.44 m on foot -396.9 -0.2 14.2 | the same
+  AT 461.6s friend 0 4.91 m on foot -393.3 13 65 | inputs were lost or folded
+  AT 461.6s friend 1 26.83 m on foot -393 13 65.8 | inputs were lost or folded
+  AT 471.7s friend 1 0.37 m on foot -385.7 17.6 84.6 | the same
+  AT 102.7s friend 2 0.36 m on foot -396.9 0.3 14.1 | the same
+  AT 461.6s friend 2 7.06 m on foot -393.7 13 63.5 | inputs were lost or folded
+  AT 723.3s friend 2 0.95 m on foot -415 13.7 93.5 | position [-415.5,13.49,92.7] -> [-415.21,13.48,93.13]; velocity [-0.88,4.25,0.3] -> [3.3,4.25,6.45]; health 66 -> 63
+  AT 435.8s friend 3 0.33 m on foot -385.1 15.4 88.2 | the same
+  AT 461.6s friend 3 13.47 m on foot -398.3 13 55.2 | inputs were lost or folded

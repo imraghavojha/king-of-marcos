@@ -1,0 +1,25 @@
+GAME {"mission":"10-epiphany","ping":80,"seed":1,"minutes":2.9,"acts":"roofs shot houses court names over","complete":4,"pulls5cm":5.6,"pulls30cm":1.05,"jumps":0,"kbs":21.4,"kbsTop":39.8,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":72,"stopped":""}
+  PULL on foot                     113  >5cm    53  >30cm    6  middle 0.05  worst 0.79
+  PULL put somewhere                10  >5cm     9  >30cm    9  middle 9.40  worst 43.68
+  PULL in a crowd                    5  >5cm     5  >30cm    5  middle 0.41  worst 0.43
+  PULL beside a vehicle              2  >5cm     1  >30cm    0  middle 0.18  worst 0.18
+  PULL downed                        1  >5cm     0  >30cm    0  middle 0.02  worst 0.02
+  JERKS a minute: on foot 0.7, riding 0 in 0 minutes, worst 0.32 m
+  PICTURE a soldier near by is in the wrong place: 129 in 1403 looks
+  PICTURE a friend is more than 0.5 m away from his place: 21 in 1403 looks
+  PICTURE told differ: 17 in 1403 looks
+  PICTURE a soldier near by is missing: 5 in 1403 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1403 looks
+  PICTURE a friend is down, or not: 1 in 1403 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 58.9s friend 0 0.33 m in a crowd -208.9 -24.7 682.3 | crush undefined -> 4096
+  AT 59.3s friend 0 0.43 m in a crowd -210.1 -24.7 682.8 | crush 4096 -> 1024
+  AT 59.3s friend 0 0.41 m in a crowd -209.8 -24.7 683 | velocity [-2.43,0,0.92] -> [6.37,0,8.23]; health 100 -> 97; crush 4096 -> 1024
+  AT 65.1s friend 0 0.36 m in a crowd -210 -24.7 696.1 | crush undefined -> 4096
+  AT 65.3s friend 0 0.43 m in a crowd -211 -24.7 695.8 | velocity [-4.6,0,-1.38] -> [-2.56,0,-0.77]; crush undefined -> 16384
+  AT 108.8s friend 0 0.79 m on foot -176.6 -25.3 720.4 | velocity [-3.49,0,1.6] -> [-1.41,0,0.64]; stroll undefined -> true
+  AT 108.9s friend 1 0.57 m on foot -175.6 -25.3 719.9 | velocity [-3.49,0,1.6] -> [-1.13,0,0.52]; stroll undefined -> true
+  AT 138.8s friend 1 0.52 m on foot -178 -25 718.4 | velocity [-1.17,0,0.15] -> [-0.95,0,0.32]
+  AT 108.7s friend 2 0.32 m on foot -173 -25.3 718.8 | velocity [2.28,0,-1.33] -> [1.51,0,-0.89]; stroll undefined -> true
+  AT 105.8s friend 3 0.42 m on foot -176.4 -25.3 725 | the same
+  AT 108.7s friend 3 0.36 m on foot -176.5 -25.3 720.3 | velocity [2.4,0,-1.07] -> [1.59,0,-0.71]; stroll undefined -> true

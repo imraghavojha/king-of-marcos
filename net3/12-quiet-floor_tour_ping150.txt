@@ -1,0 +1,16 @@
+GAME {"mission":"12-quiet-floor","ping":150,"seed":1,"minutes":2.6,"acts":"candles quiet dark door names","complete":0,"pulls5cm":8,"pulls30cm":0.8,"jumps":0,"kbs":8.3,"kbsTop":13.3,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":41,"stopped":""}
+  PULL on foot                     148  >5cm    70  >30cm    7  middle 0.05  worst 0.64
+  PULL put somewhere                19  >5cm    18  >30cm   16  middle 14.53  worst 50.72
+  JERKS a minute: on foot 2.7, riding 0 in 0 minutes, worst 0.39 m
+  PICTURE a soldier near by is in the wrong place: 164 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 86 in 1236 looks
+  PICTURE a soldier near by is missing: 10 in 1236 looks
+  PICTURE another act: 1 in 1236 looks
+  PICTURE told differ: 1 in 1236 looks
+  AT 32.5s friend 0 0.35 m on foot -396.9 6 14 | the same
+  AT 73.5s friend 0 0.33 m on foot -399 8.5 15.8 | the same
+  AT 147.1s friend 0 0.39 m on foot -396.9 -0.1 14.1 | the same
+  AT 147.1s friend 0 0.40 m on foot -396.9 0.3 14.1 | the same
+  AT 146.4s friend 1 0.39 m on foot -396.9 0.3 14.1 | the same
+  AT 20.8s friend 2 0.50 m on foot -401.9 3.2 21.8 | position [-401.94,3.18,21.74] -> [-401.93,3.18,21.82]
+  AT 146.5s friend 2 0.64 m on foot -396.9 0.3 14.1 | position [-396.87,-0.26,14.4] -> [-396.9,-0.19,14.24]; velocity [-0.02,0,0] -> [-0.02,0,-0.4]

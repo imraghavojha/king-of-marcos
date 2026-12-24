@@ -1,0 +1,40 @@
+GAME {"mission":"12-quiet-floor","ping":80,"seed":1,"minutes":12.1,"acts":"candles quiet dark door","complete":0,"pulls5cm":5.7,"pulls30cm":1.31,"jumps":0,"kbs":6.8,"kbsTop":11.5,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":139,"stopped":""}
+  PULL on foot                     345  >5cm   217  >30cm   37  middle 0.07  worst 1.61
+  PULL in a crowd                   15  >5cm    15  >30cm    7  middle 0.28  worst 0.77
+  PULL downed                       14  >5cm    14  >30cm   11  middle 0.33  worst 0.56
+  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 33.93  worst 43.47
+  PULL dragging                      2  >5cm     2  >30cm    2  middle 0.42  worst 0.42
+  JERKS a minute: on foot 5, riding 0 in 0 minutes, worst 0.29 m
+  PICTURE a soldier near by is in the wrong place: 315 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 143 in 5795 looks
+  PICTURE a soldier near by is missing: 10 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 9 in 5795 looks
+  PICTURE told differ: 9 in 5795 looks
+  PICTURE a friend is down, or not: 3 in 5795 looks
+  PICTURE props differ: 1 in 5795 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 38.9s friend 0 0.40 m on foot -394.4 1.6 16 | the same
+  AT 49.9s friend 0 0.53 m on foot -396.9 -0.2 14.2 | the same
+  AT 141.1s friend 0 0.40 m on foot -396.9 0.3 14.1 | the same
+  AT 141.2s friend 0 0.34 m on foot -396.9 0.5 14.3 | the same
+  AT 193.2s friend 0 0.71 m on foot -396.3 2.8 18.4 | the same
+  AT 193.3s friend 0 0.88 m on foot -396.4 3.5 18.5 | position [-396.26,2.91,18.65] -> [-396.26,2.97,18.76]; velocity [0,0,0] -> [0,0,3.22]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-396.65,"y":0.87,"z":15.11,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-396.65,"y":0.87,"z":15.11}
+  AT 207.4s friend 0 0.38 m on foot -400.3 13 37.5 | velocity [-1.71,0,0] -> [0,0,1.66]
+  AT 235.7s friend 0 0.32 m downed -397.4 17.4 43 | stance "stand" -> "downed"; health 38 -> 0
+  AT 239.8s friend 0 0.46 m downed -397.5 17.4 46.2 | stance "stand" -> "downed"; health 28 -> 0
+  AT 312.1s friend 0 0.50 m on foot -392.3 17.4 80 | the same
+  AT 312.1s friend 0 0.63 m on foot -392.7 17.4 79.5 | the same
+  AT 316.1s friend 0 1.61 m on foot -395.1 18.2 70.5 | position [-395.22,17.4,72.11] -> [-395.15,17.4,71.89]; velocity [0,0,0] -> [1.71,0,-6.48]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-385.23,"y":11.49,"z":87.21,"pressing":7} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-385.23,"y":11.49,"z":87.21,"pressing":12}
+  AT 328.1s friend 0 0.42 m downed -397.6 17.4 17.6 | stance "stand" -> "downed"; health 38 -> 0
+  AT 358.8s friend 0 0.38 m downed -396 17.4 9.1 | stance "stand" -> "downed"; health 52 -> 0
+  AT 21.2s friend 1 0.37 m on foot -401.9 3.2 21.7 | the same
+  AT 21.2s friend 1 0.58 m on foot -401.6 3.2 21.3 | the same
+  AT 50.7s friend 1 0.40 m on foot -396.9 0.3 14.1 | the same
+  AT 50.8s friend 1 0.56 m on foot -396.9 -0.2 14.3 | the same
+  AT 235.7s friend 1 0.32 m downed -397.5 17.4 41.4 | stance "stand" -> "downed"; health 4 -> 0
+  AT 243.9s friend 1 0.32 m downed -396.9 17.4 44.1 | stance "stand" -> "downed"; health 28 -> 0
+  AT 415.1s friend 1 0.33 m on foot -396.5 -1.9 16.6 | the same
+  AT 415.1s friend 1 0.73 m on foot -396.5 -1.6 16.6 | the same
+  AT 490.2s friend 1 0.43 m on foot -401.9 8.6 21.7 | the same
+  AT 490.3s friend 1 0.43 m on foot -401.9 8.6 21.2 | the same
+  AT 490.3s friend 1 0.49 m on foot -401.9 8.6 21.5 | the same

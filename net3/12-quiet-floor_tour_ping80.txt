@@ -1,0 +1,18 @@
+GAME {"mission":"12-quiet-floor","ping":80,"seed":1,"minutes":2.6,"acts":"candles quiet dark door names","complete":0,"pulls5cm":5.5,"pulls30cm":0.98,"jumps":0,"kbs":7.4,"kbsTop":10.6,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":41,"stopped":""}
+  PULL on foot                      88  >5cm    42  >30cm    5  middle 0.05  worst 0.58
+  PULL put somewhere                20  >5cm    19  >30cm   16  middle 10.44  worst 71.71
+  PULL in a crowd                   12  >5cm     9  >30cm    4  middle 0.22  worst 0.78
+  JERKS a minute: on foot 2.2, riding 0 in 0 minutes, worst 0.39 m
+  PICTURE a soldier near by is in the wrong place: 77 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 31 in 1235 looks
+  PICTURE a soldier near by is missing: 23 in 1235 looks
+  PICTURE told differ: 2 in 1235 looks
+  AT 21.2s friend 1 0.37 m on foot -401.9 3.2 21.7 | the same
+  AT 21.2s friend 1 0.58 m on foot -401.6 3.2 21.3 | the same
+  AT 82.5s friend 1 0.78 m in a crowd -396.6 4.5 16.5 | velocity [0.63,0,1.81] -> [2.38,0,13.68]; health 62 -> 59; crush 4096 -> 1024
+  AT 82.8s friend 1 0.40 m in a crowd -396.7 4.1 17.4 | crush undefined -> 20485
+  AT 83.8s friend 1 0.36 m in a crowd -397.8 3.2 19.8 | position [-397.36,3.22,19.19] -> [-397.31,3.28,19.07]; crush 16389 -> 4096
+  AT 144.2s friend 2 0.39 m on foot -396.9 -0.1 14.1 | the same
+  AT 94.4s friend 3 0.34 m in a crowd -387.7 13 84 | crush undefined -> 1024
+  AT 136s friend 3 0.42 m on foot -403.6 -3 22.7 | the same
+  AT 136s friend 3 0.43 m on foot -403.5 -3 23.4 | the same

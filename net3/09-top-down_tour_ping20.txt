@@ -1,0 +1,18 @@
+GAME {"mission":"09-top-down","ping":20,"seed":1,"minutes":3.6,"acts":"roof knocking down lean down lean cloth out look over","complete":4,"pulls5cm":5.2,"pulls30cm":0.22,"jumps":0,"kbs":14.3,"kbsTop":35.7,"missing":21,"late":0,"twice":0,"waited":3.6,"dropped":16,"lost":0,"statuses":"","wall":125,"stopped":""}
+  PULL on foot                      85  >5cm    38  >30cm    3  middle 0.05  worst 0.60
+  PULL put somewhere                64  >5cm    63  >30cm   61  middle 4.20  worst 60.31
+  PULL beside a vehicle             21  >5cm    17  >30cm    0  middle 0.11  worst 0.16
+  PULL on a moving piece            17  >5cm     9  >30cm    0  middle 0.05  worst 0.27
+  PULL in a crowd                    5  >5cm     5  >30cm    0  middle 0.10  worst 0.17
+  JERKS a minute: on foot 0.6, riding 0 in 0 minutes, worst 0.38 m
+  NOT HEARD panelBreak 75 104 (tick 1) x1, panelBreak 75 819 (tick 1) x1, collapse 75 820 (tick 1) x1, panelBreak 75 956 (tick 1) x1, panelBreak 75 1043 (tick 1) x1, collapse 75 1044 (tick 1) x1, panelBreak 75 1065 (tick 1) x1, panelBreak 75 1403 (tick 1) x1, panelBreak 75 1425 (tick 1) x1, panelBreak 75 1526 (tick 1) x1, panelBreak 75 1529 (tick 1) x1, panelBreak 75 1628 (tick 1) x1, panelBreak 75 1658 (tick 1) x1, panelBreak 75 1712 (tick 1) x1, collapse 75 1713 (tick 1) x1, panelBreak 75 1714 (tick 1) x1, mission 09-top-down roof/wind (tick 1) x1, mission 09-top-down roof/flags (tick 1) x1, mission 09-top-down roof (tick 1) x1, mission 09-top-down film/roof (tick 1) x1, collapse 75 762,764,766,794,996,998,1000,1002,1232,1258,1260,1262,1264,1448,1450,1452,1454 (tick 1) x1
+  PICTURE walls that stand here and not there, or the other way round: 156 in 1712 looks
+  PICTURE a soldier near by is in the wrong place: 97 in 1712 looks
+  PICTURE props differ: 14 in 1712 looks
+  PICTURE a friend is more than 0.5 m away from his place: 8 in 1712 looks
+  PICTURE a soldier near by is missing: 3 in 1712 looks
+  PICTURE told differ: 3 in 1712 looks
+  PICTURE panels apart: 192 192 192 192
+  AT 71.2s friend 0 0.35 m on foot 150.2 -8.2 68.9 | velocity [-3.28,0,1.46] -> [2.86,2,2.28]; health 60 -> 51
+  AT 116s friend 2 0.60 m on foot 150.6 -18.4 51.3 | velocity [0,0,0] -> [-0.78,0,4.41]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 69.3s friend 3 0.38 m on foot 147.2 -7.2 67.4 | velocity [0.6,0,-2.44] -> [2.38,2,1.82]; health 100 -> 92

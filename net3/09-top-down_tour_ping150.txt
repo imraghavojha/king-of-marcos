@@ -1,0 +1,27 @@
+GAME {"mission":"09-top-down","ping":150,"seed":1,"minutes":3.6,"acts":"roof knocking down lean down lean cloth out look over","complete":4,"pulls5cm":6.5,"pulls30cm":0.9,"jumps":8,"kbs":14,"kbsTop":33,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":136,"stopped":""}
+  PULL put somewhere               126  >5cm   114  >30cm  101  middle 3.66  worst 65.83
+  PULL on foot                      96  >5cm    52  >30cm    0  middle 0.06  worst 0.22
+  PULL beside a vehicle             15  >5cm    10  >30cm    0  middle 0.06  worst 0.18
+  PULL on a moving piece            11  >5cm     8  >30cm    2  middle 0.14  worst 0.69
+  PULL stunt hang                    7  >5cm     7  >30cm    7  middle 3.32  worst 5.32
+  PULL stunt skid                    2  >5cm     2  >30cm    2  middle 4.92  worst 4.92
+  JERKS a minute: on foot 2.2, riding 0 in 0 minutes, worst 5.33 m
+  PICTURE walls that stand here and not there, or the other way round: 160 in 1717 looks
+  PICTURE a soldier near by is in the wrong place: 159 in 1717 looks
+  PICTURE a friend is more than 0.5 m away from his place: 89 in 1717 looks
+  PICTURE a soldier near by is missing: 15 in 1717 looks
+  PICTURE props differ: 11 in 1717 looks
+  PICTURE told differ: 7 in 1717 looks
+  PICTURE ladders differ: 1 in 1717 looks
+  PICTURE panels apart: 315 315 285 315
+  AT 68.8s friend 0 0.57 m on a moving piece 146.1 -7.4 70.4 | the same
+  AT 68.8s friend 0 0.69 m on a moving piece 146.5 -7.4 69.9 | the same
+  AT 125.9s friend 0 1.25 m stunt skid 141.4 -7.7 64.5 | the same
+  AT 126s friend 0 4.92 m stunt skid 138.9 -7.4 60.8 | position [140.89,-8.32,63.84] -> [139.03,-7.31,60.87]; velocity [0.08,-6.6,0.3] -> [0.08,-0.6,0.23]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-3.98,"y":0,"z":-3.8} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; netTicks undefined -> 0
+  AT 132.6s friend 0 3.31 m stunt hang 139.3 -7.4 61.2 | position [140.85,-7.81,63.73] -> [139.03,-7.29,60.86]; velocity [1.45,-3.6,2.65] -> [0,0,0]; stance "air" -> "crouch"
+  AT 135.4s friend 0 3.32 m stunt hang 139.7 -7.4 61.2 | position [140.99,-7.95,64] -> [139.03,-7.29,60.86]; velocity [3.65,-4.2,1.18] -> [0,0,0]; stance "air" -> "crouch"
+  AT 139.8s friend 0 3.30 m stunt hang 139.2 -7.4 61.2 | position [140.94,-7.81,63.91] -> [139.05,-7.35,60.89]; velocity [2.13,-3.6,3.19] -> [0.37,-1.2,0.55]
+  AT 148s friend 0 3.39 m stunt hang 139.3 -7.4 61.2 | position [140.85,-7.69,63.75] -> [139.03,-7.29,60.86]; velocity [1.9,-3,3.09] -> [0,0,0]; stance "air" -> "crouch"
+  AT 138.8s friend 2 2.63 m stunt hang 138.8 -7.4 63.7 | position [139.66,-8.97,65.27] -> [138.11,-7.39,63.2]; velocity [-1.18,-7.65,-0.86] -> [3.21,0,1.95]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "mantle" -> "stand"; stunt {"kind":"hang","on":0,"u":5.08,"t":1,"n":0,"face":0.94} -> undefined
+  AT 127.4s friend 3 5.32 m stunt hang 135.5 -7.4 64.4 | position [140.41,-8.49,63.89] -> [135.97,-7.35,63.51]; velocity [-0.7,-6,0.28] -> [-0.46,-1.2,0.69]
+  AT 132.1s friend 3 4.43 m stunt hang 136.6 -7.4 63.7 | position [140.75,-8.67,63.94] -> [136.01,-7.31,63.48]; velocity [0.66,-6.6,0.34] -> [0.34,-0.6,0.08]

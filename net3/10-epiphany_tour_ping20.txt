@@ -1,0 +1,17 @@
+GAME {"mission":"10-epiphany","ping":20,"seed":1,"minutes":3.1,"acts":"roofs houses star court names","complete":0,"pulls5cm":18.6,"pulls30cm":0.26,"jumps":0,"kbs":21.8,"kbsTop":39.8,"missing":17,"late":2,"twice":0,"waited":3.7,"dropped":16,"lost":0,"statuses":"","wall":127,"stopped":""}
+  PULL on foot                     229  >5cm   206  >30cm    3  middle 0.07  worst 0.43
+  PULL put somewhere                51  >5cm    49  >30cm   45  middle 10.25  worst 133.47
+  PULL beside a vehicle              9  >5cm     3  >30cm    0  middle 0.04  worst 0.11
+  PULL in a crowd                    5  >5cm     4  >30cm    0  middle 0.13  worst 0.17
+  PULL on a moving piece             2  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 5.6, riding 0 in 0 minutes, worst 0.38 m
+  NOT HEARD mission 10-epiphany roofs (tick 1) x1, mission 10-epiphany film/epiphany (tick 1) x1, panelBreak 328 172 (tick 1) x1, mission 10-epiphany vigil/round (tick 1,2252,4503) x1, panelBreak 2354 855 (tick 1) x1, collapse 2354 858 (tick 1) x1, panelBreak 2354 856 (tick 1) x1, collapse 2354 859 (tick 1) x1, panelBreak 2354 857 (tick 1) x1, collapse 2354 860 (tick 1) x1, panelBreak 328 797 (tick 1) x1, panelBreak 328 801 (tick 1) x1, panelBreak 328 805 (tick 1) x1, panelBreak 328 832 (tick 1) x1, panelBreak 328 837 (tick 1) x1, panelBreak 328 841 (tick 1) x1, panelBreak 794 810 (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 38 in 1472 looks
+  PICTURE a soldier near by is missing: 11 in 1472 looks
+  PICTURE a friend is more than 0.5 m away from his place: 10 in 1472 looks
+  PICTURE told differ: 9 in 1472 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 1472 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 118.1s friend 2 0.33 m on foot -165.8 -25.4 662.3 | position [-165.7,-25.39,662.2] -> [-165.86,-25.79,662.37]; velocity [2.09,0,-2.04] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-155.18,"y":-20.74,"z":661.08} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-155.18,"y":-20.74,"z":661.08,"pressing":12}
+  AT 120.6s friend 2 0.43 m on foot -165.9 -25.8 662.3 | position [-165.86,-25.39,662.24] -> [-165.87,-25.79,662.35]; velocity [-1.14,0,-1] -> [-0.09,0,-0.59]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-155.18,"y":-20.74,"z":661.08} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-155.18,"y":-20.74,"z":661.08,"pressing":12}
+  AT 120.7s friend 2 0.40 m on foot -165.8 -25.4 662.4 | position [-165.96,-25.39,662.29] -> [-165.87,-25.79,662.33]; velocity [-2.14,0,-0.42] -> [-0.09,0,-0.59]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-155.18,"y":-20.74,"z":661.08} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-155.18,"y":-20.74,"z":661.08,"pressing":12}

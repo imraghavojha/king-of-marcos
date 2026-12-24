@@ -1,0 +1,44 @@
+GAME {"mission":"11-last-mile","ping":150,"seed":1,"minutes":12.1,"acts":"load chase","complete":0,"pulls5cm":8.8,"pulls30cm":1.28,"jumps":0,"kbs":9.1,"kbsTop":13.5,"missing":27,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":283,"stopped":""}
+  PULL on foot                     359  >5cm   219  >30cm   12  middle 0.07  worst 1.49
+  PULL at the wheel                108  >5cm    70  >30cm   33  middle 0.14  worst 2.21
+  PULL beside a vehicle             87  >5cm    76  >30cm    8  middle 0.19  worst 1.92
+  PULL getting in or out            11  >5cm    11  >30cm   11  middle 2.29  worst 4.30
+  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 866.13  worst 866.13
+  PULL swimming                      1  >5cm     1  >30cm    0  middle 0.11  worst 0.11
+  JERKS a minute: on foot 1.2, riding 7.9 in 6.1 minutes, worst 5.17 m
+  NOT HEARD projectile 47 bolt (tick 5589) x2, projectile 50 bolt (tick 5699) x2, projectile 51 bolt (tick 5809) x2, projectile 52 bolt (tick 5919) x3, projectile 53 bolt (tick 5982) x3, projectile 54 bolt (tick 6029) x3, projectile 55 bolt (tick 6139) x3, projectile 56 bolt (tick 6249) x3, projectile 57 bolt (tick 6312) x3, projectile 58 bolt (tick 6359) x3, projectile 59 bolt (tick 6422) x3, projectile 60 bolt (tick 6532) x3, projectile 61 bolt (tick 6752) x3, projectile 62 bolt (tick 6799) x3, projectile 63 bolt (tick 6862) x3, projectile 64 bolt (tick 6909) x3, projectile 65 bolt (tick 7019) x3, projectile 66 bolt (tick 7082) x3, projectile 67 bolt (tick 7129) x3, projectile 68 bolt (tick 7302) x3, projectile 69 bolt (tick 7349) x3, projectile 70 bolt (tick 7412) x3, projectile 71 bolt (tick 7459) x3, projectile 72 bolt (tick 7569) x3, projectile 73 bolt (tick 8009) x3, projectile 74 bolt (tick 8072) x3, projectile 75 bolt (tick 8119) x3
+  PICTURE a soldier near by is in the wrong place: 1826 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 485 in 5795 looks
+  PICTURE a soldier near by is missing: 41 in 5795 looks
+  PICTURE told differ: 34 in 5795 looks
+  PICTURE a vehicle is more than 1 m away from its place: 11 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 5795 looks
+  PICTURE a vehicle is missing: 3 in 5795 looks
+  PICTURE props differ: 2 in 5795 looks
+  PICTURE a friend is down, or not: 1 in 5795 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 14.9s friend 0 0.53 m beside a vehicle -166.4 -25.6 687.7 | position [-166.79,-25.55,687.43] -> [-165.88,-25.58,687.67]; velocity [0,0,0.33] -> [0,0,0.09]
+  AT 87.2s friend 0 2.84 m getting in or out -2.1 -31.6 406.5 | position [-2.94,-31.62,409.34] -> [-2.08,-31.58,406.49]; velocity [2.69,0,-6.75] -> [0.3,0,-0.06]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-95.14,"y":-30.14,"z":542.02} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-95.14,"y":-30.14,"z":542.02}; stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 4
+  AT 95.9s friend 0 0.81 m at the wheel 103 -35.4 385.1 | sedan 12.6 m/s, expected 11.3
+  AT 95.9s friend 0 0.42 m at the wheel 103.2 -35.4 385 | sedan 8.6 m/s, expected 7.7
+  AT 95.9s friend 0 0.56 m at the wheel 103.4 -35.4 385 | sedan 6.7 m/s, expected 6.0
+  AT 96s friend 0 0.41 m at the wheel 103.5 -35.4 385 | sedan 3.9 m/s, expected 3.5
+  AT 103.3s friend 0 2.21 m at the wheel 104.3 -35.4 387.2 | sedan 12.4 m/s, expected 9.8
+  AT 103.4s friend 0 0.78 m at the wheel 104.6 -35.4 386.2 | sedan 5.7 m/s, expected 5.1
+  AT 105.9s friend 0 2.09 m at the wheel 92.1 -35.1 386.7 | sedan 6.7 m/s, expected 0.8
+  AT 105.9s friend 0 4.30 m getting in or out 96.3 -35 386.6 | position [92.69,-34.95,387.39] -> [96.3,-34.99,386.61]; velocity [-5.99,0,3.06] -> [0,0,0]; vehicle 4 -> 19
+  AT 107.8s friend 0 2.09 m at the wheel 93.1 -35.1 386.9 | sedan 0.2 m/s, expected 0.0
+  AT 108.9s friend 0 1.13 m getting in or out 93.3 -35.1 388.4 | position [92.7,-34.95,387.48] -> [93.32,-35.12,388.4]; velocity [-0.12,0,0.03] -> [0,0,0]; stance "driving" -> "stand"; vehicle 19 -> null
+  AT 291.4s friend 0 0.69 m on foot -48.2 -26 151.5 | position [-47.49,-26.18,151.38] -> [-47.97,-26.18,151.47]; velocity [0,3.05,0] -> [-1.81,3.05,0.13]
+  AT 431.2s friend 0 1.46 m on foot 86.3 -34 391.4 | velocity [1.09,0,0.49] -> [1.9,2,8.63]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":119.13,"y":-35.29,"z":262.96} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":119.13,"y":-35.29,"z":262.96}; stance "stand" -> "air"; health 93 -> 53
+  AT 14.3s friend 1 0.33 m beside a vehicle -168.8 -25.5 686.6 | use null -> "drive"
+  AT 14.8s friend 1 1.92 m beside a vehicle -168.1 -25.5 688 | position [-168,-25.5,686.69] -> [-166.88,-25.54,686.87]; velocity [-1.64,0,0.94] -> [0,0,0.94]
+  AT 117.2s friend 1 2.37 m getting in or out 68.8 -34.2 397.3 | position [66.9,-34.13,399.43] -> [68.83,-34.16,397.32]; velocity [2.27,0,-1.31] -> [0.09,0,-0.04]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 4
+  AT 121.1s friend 1 0.36 m at the wheel 93.9 -35.2 393.6 | sedan 15.1 m/s, expected 15.2
+  AT 121.9s friend 1 0.34 m at the wheel 101.1 -35.3 390.9 | sedan 15.2 m/s, expected 16.2
+  AT 123s friend 1 1.68 m at the wheel 118.3 -35.7 383.9 | sedan 3.1 m/s, expected 2.3
+  AT 145s friend 1 0.39 m at the wheel 294.8 -36.5 198.5 | sedan 16.8 m/s, expected 15.1
+  AT 147.3s friend 1 0.34 m at the wheel 309.4 -36.7 183.8 | sedan 13.8 m/s, expected 15.5
+  AT 159.4s friend 1 0.30 m at the wheel 406.4 -39.8 48.9 | sedan 13.1 m/s, expected 11.8
+  AT 167.2s friend 1 0.35 m at the wheel 389.3 -38.9 -27.6 | sedan 14.4 m/s, expected 16.0
+  AT 196.8s friend 1 0.35 m at the wheel 33.5 -32.2 -196.8 | sedan 14.1 m/s, expected 15.7

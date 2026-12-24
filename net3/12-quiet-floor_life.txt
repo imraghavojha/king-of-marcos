@@ -1,0 +1,8 @@
+12-quiet-floor late: good (9 s)
+12-quiet-floor loading: good (8 s)
+12-quiet-floor back: good (18 s)
+12-quiet-floor host: good (9 s)
+12-quiet-floor lost: good (8 s)
+12-quiet-floor down: good (4 s)
+12-quiet-floor asleep: good (5 s)
+12-quiet-floor stall: good (3 s)

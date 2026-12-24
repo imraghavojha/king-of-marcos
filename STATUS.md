@@ -1,5 +1,5 @@
 state: ready
-step: network matrix on 86eaa4c4 is running, net3/ is PARTIAL. Balance (balance/) and the old matrix (net/, 0d072bad) are finished. net2/ was stopped as you asked
+step: network matrix old (0d072bad) against new (86eaa4c4) is finished: net/, net3/. Balance of missions 01 to 04 is finished: balance/
 ## Measured: balance, missions 01 to 04
 Clean checkout of build 8529f1c2. **All 144 games ran and all 144 are in the table**; none ended with an error, none was stopped (the slowest took 146 s). Four at a time. `balance/all-01-04.txt`, `balance/sum-01-04.txt`.
 ```
@@ -26,40 +26,63 @@ What I see in it, three seeds for each cell, bots only:
 - **Mission 04: not one encounter in 36 games of five minutes**, and yet the most downs of the four (4.2). Alone 6.7 / 8.7 / 8.7 on easy / regular / hard, with four players 1.2 / 2.8 / 4.0: it is hardest for one.
 - Mission 01 the other way round: alone 0.0 / 0.7 / 1.3, with four players 2.8 / 6.3 / 4.8.
 - Easy against regular: hardly any difference alone and with two (2.3 to 2.9, 2.1 to 2.2), a clear one with three and four (0.7 to 2.1, 1.5 to 2.8). Mission 03 is almost free of downs on every level.
-## Measured: network, missions 09 to 12, commit 0d072bad
-All 28 jobs ran; none ended with an error, none took more than twenty minutes. Outputs in `net/`. Each cell is one run.
-`--tour 30`:
-```
-mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
-09-top-down               20     1      3.6      19.3       6.65     80  14.0     34.1         21     0
-09-top-down               80     1      3.6      15.7       2.72     19  13.7     29.9          0     0
-09-top-down              150     1      3.6      40.2       6.10     40  15.2     38.7          0     0
-10-epiphany               20     1      3.1       6.2       2.21     21  23.3     39.6         17     2
-10-epiphany               80     1      3.1       9.8       3.27     23  23.4     39.9          0     0
-10-epiphany              150     1      3.1      17.7       6.13     35  23.6     40.3          0     0
-11-last-mile              20     1      3.1      45.4       1.30      0  13.0     29.8          2     0
-11-last-mile              80     1      3.1      21.6       2.48      2  10.8     26.0          0     0
-11-last-mile             150     1      3.1      41.8       2.40      2  11.9     26.4          0     0
-12-quiet-floor            20     1      2.6       3.4       0.11      0   6.8      9.8          4     2
-12-quiet-floor            80     1      2.6       5.7       0.36      0   7.2      9.7          0     0
-12-quiet-floor           150     1      2.6       6.7       0.78      0   7.6     10.7          0     0
-```
-`--minutes 12` (a run ends when the mission is finished):
-```
-mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
-09-top-down               20     1      4.5       9.8       1.45     16  13.9     33.0         21     0
-09-top-down               80     1      3.9       8.9       1.94     18  13.6     39.5          0     0
-09-top-down              150     1      3.5      69.2      14.90     26  13.9     33.4          0     0
-10-epiphany               20     1      5.2       4.4       2.27     36  19.4     39.6         17     4
-10-epiphany               80     1      3.6       4.0       1.19      5  20.5     39.9          0     0
-10-epiphany              150     1      9.7       8.2       2.56     29  15.8     40.3          0     0
-11-last-mile              20     1     12.1       6.8       0.70      6  10.1     29.8          2     0
-11-last-mile              80     1     12.1      10.6       2.45      9   8.6     17.9          1     6
-11-last-mile             150     1     12.1      12.2       2.89      7   9.9     25.0          0     0
-12-quiet-floor            20     1     12.1       3.2       0.38      0   6.6     10.9          4     4
-12-quiet-floor            80     1     12.1       5.4       0.86      1   7.2     12.0          0     0
-12-quiet-floor           150     1     12.1      16.2       4.30      1   8.1     16.5          0     0
-```
+## Measured: network, missions 09 to 12, old (0d072bad, `net/`) against new (86eaa4c4, `net3/`)
+**All 28 jobs ran on both sides. No job stopped on an error, none took more than twenty minutes** (the longest 284 s). `net2/` was stopped after your correction and is not on the branch. The plain tables of `evening.ts sum` are in `net/sum-tour.txt`, `net/sum-play.txt`, `net3/sum-tour.txt`, `net3/sum-play.txt`.
+Test files on 86eaa4c4, each once: `life.test.ts` 8 of 8, `moments.test.ts` 19 of 19, `together.test.ts` 12 of 12. **Nothing fails, nothing was skipped.** Outputs: `net3/test-*.txt`. They play mission 13 and small stages, not 09 to 12.
+
+Old → new. `tour` is 30 s in every act, `play` up to 12 minutes or until the mission is finished.
+
+| run | mission | ping | >5cm/min | >30cm/min | of these on foot | jumps | jerks/min | KB/s | not heard | late | minutes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| tour | 09-top-down | 20 | 17.4 → 5.2 | 6.65 → 0.22 | 5.78 → 0.22 | 80 → 0 | 13.1 → 0.6 | 14.0 → 14.3 | 21 → 21 | 0 → 0 | 3.6 → 3.6 |
+| tour | 09-top-down | 80 | 12.0 → 8.6 | 2.72 → 0.70 | 1.96 → 0.31 | 19 → 1 | 6.3 → 4.6 | 13.7 → 12.9 | 0 → 0 | 0 → 0 | 3.6 → 3.6 |
+| tour | 09-top-down | 150 | 38.1 → 6.5 | 6.10 → 0.90 | 4.04 → 0.00 | 40 → 8 | 8.7 → 2.2 | 15.2 → 14.0 | 0 → 0 | 0 → 0 | 3.6 → 3.6 |
+| tour | 10-epiphany | 20 | 3.8 → 18.6 | 2.21 → 0.26 | 0.18 → 0.26 | 21 → 0 | 7.8 → 5.6 | 23.3 → 21.8 | 17 → 17 | 2 → 2 | 3.1 → 3.1 |
+| tour | 10-epiphany | 80 | 7.7 → 10.9 | 3.27 → 2.09 | 0.20 → 1.09 | 23 → 12 | 7.8 → 5.3 | 23.4 → 22.4 | 0 → 0 | 0 → 0 | 3.1 → 3.1 |
+| tour | 10-epiphany | 150 | 15.2 → 11.5 | 6.13 → 1.91 | 1.64 → 1.05 | 35 → 5 | 12.3 → 5.2 | 23.6 → 23.1 | 0 → 0 | 0 → 0 | 3.1 → 3.1 |
+| tour | 11-last-mile | 20 | 13.7 → 19.5 | 1.30 → 0.78 | 0.00 → 0.00 | 0 → 0 | 4.4 → 1.2 | 13.0 → 12.9 | 2 → 2 | 0 → 0 | 3.1 → 3.1 |
+| tour | 11-last-mile | 80 | 17.4 → 23.1 | 2.48 → 3.26 | 0.30 → 1.00 | 2 → 2 | 3.2 → 1.4 | 10.8 → 14.1 | 0 → 0 | 0 → 0 | 3.1 → 3.1 |
+| tour | 11-last-mile | 150 | 13.9 → 10.5 | 2.40 → 2.10 | 0.65 → 0.19 | 2 → 2 | 3.6 → 3.5 | 11.9 → 12.8 | 0 → 0 | 0 → 0 | 3.1 → 3.1 |
+| tour | 12-quiet-floor | 20 | 1.6 → 3.6 | 0.11 → 0.10 | 0.11 → 0.10 | 0 → 0 | 5.0 → 4.0 | 6.8 → 7.1 | 4 → 4 | 2 → 2 | 2.6 → 2.6 |
+| tour | 12-quiet-floor | 80 | 3.7 → 5.5 | 0.36 → 0.98 | 0.36 → 0.98 | 0 → 0 | 3.7 → 2.2 | 7.2 → 7.4 | 0 → 0 | 0 → 0 | 2.6 → 2.6 |
+| tour | 12-quiet-floor | 150 | 4.6 → 8.0 | 0.78 → 0.80 | 0.39 → 0.80 | 0 → 0 | 3.0 → 2.7 | 7.6 → 8.3 | 0 → 0 | 0 → 0 | 2.6 → 2.6 |
+| play | 09-top-down | 20 | 7.1 → 3.8 | 1.45 → 0.40 | 1.01 → 0.32 | 16 → 1 | 5.6 → 1.5 | 13.9 → 13.3 | 21 → 21 | 0 → 0 | 4.5 → 3.3 |
+| play | 09-top-down | 80 | 8.8 → 5.4 | 1.94 → 0.79 | 1.32 → 0.32 | 18 → 0 | 3.2 → 1.9 | 13.6 → 14.6 | 0 → 0 | 0 → 0 | 3.9 → 3.5 |
+| play | 09-top-down | 150 | 69.2 → 12.3 | 14.90 → 0.37 | 3.48 → 0.07 | 26 → 1 | 6.7 → 0.9 | 13.9 → 12.6 | 0 → 0 | 0 → 0 | 3.5 → 3.9 |
+| play | 10-epiphany | 20 | 4.4 → 4.3 | 2.27 → 1.19 | 0.05 → 0.08 | 36 → 4 | 8.7 → 5.1 | 19.4 → 18.9 | 17 → 17 | 4 → 2 | 5.2 → 3.1 |
+| play | 10-epiphany | 80 | 3.9 → 5.6 | 1.19 → 1.05 | 1.02 → 1.05 | 5 → 0 | 1.8 → 0.7 | 20.5 → 21.4 | 0 → 0 | 0 → 0 | 3.6 → 2.9 |
+| play | 10-epiphany | 150 | 8.1 → 6.2 | 2.56 → 1.13 | 1.07 → 0.96 | 29 → 4 | 4.3 → 3.1 | 15.8 → 19.3 | 0 → 0 | 0 → 0 | 9.7 → 5.2 |
+| play | 11-last-mile | 20 | 5.5 → 7.4 | 0.70 → 0.73 | 0.19 → 0.18 | 6 → 0 | 2.8 → 2.3 | 10.1 → 9.5 | 2 → 36 | 0 → 0 | 12.1 → 12.1 |
+| play | 11-last-mile | 80 | 9.8 → 8.8 | 2.45 → 0.78 | 0.66 → 0.14 | 9 → 1 | 2.1 → 1.5 | 8.6 → 11.7 | 1 → 0 | 6 → 0 | 12.1 → 12.1 |
+| play | 11-last-mile | 150 | 10.7 → 8.8 | 2.89 → 1.28 | 0.50 → 0.29 | 7 → 0 | 3.0 → 1.2 | 9.9 → 9.1 | 0 → 27 | 0 → 0 | 12.1 → 12.1 |
+| play | 12-quiet-floor | 20 | 3.1 → 2.8 | 0.38 → 0.22 | 0.36 → 0.22 | 0 → 4 | 5.6 → 3.9 | 6.6 → 7.2 | 4 → 4 | 4 → 4 | 12.1 → 12.1 |
+| play | 12-quiet-floor | 80 | 5.3 → 5.7 | 0.86 → 1.31 | 0.81 → 1.01 | 1 → 0 | 6.3 → 5.0 | 7.2 → 6.8 | 0 → 0 | 0 → 0 | 12.1 → 12.1 |
+| play | 12-quiet-floor | 150 | 15.9 → 5.3 | 4.30 → 0.72 | 2.04 → 0.72 | 1 → 0 | 3.3 → 4.6 | 8.1 → 7.7 | 0 → 0 | 0 → 0 | 12.1 → 6.6 |
+
+**The test itself has changed between the two commits**, so not every column compares the game alone:
+- `>5cm`: the new test leaves out who is put somewhere, gets in or out, or is dead. I have worked out the old numbers by the same rule here; `net/sum-*.txt` has them as they were printed.
+- `>30cm` and `jumps`: the new test no longer judges anybody who is dragged, held, lifted, or on a rope, nor passengers. A part of the gain is this. **"Of these on foot" (on foot and in a crowd) is the fair column**, nearly the same rule on both sides.
+- `not heard`: the new test also counts projectiles, hooks and `moved`. The 36 and 27 in mission 11 are crossbow bolts (and at 20 ms the two of tick 1), so they are not a loss against the old state. The numbers at 20 ms (21, 17, 2, 4) are the same on both sides and all from tick 1, before anybody has begun.
+- One run for each cell. A difference in a single row can be chance.
+
+**Better**
+- Mission 09, clearly and in all six runs: corrections over 30 cm on foot from 1.0 to 5.8 a minute down to 0 to 0.3, jumps from 199 to 11 in all.
+- Jumps over 2.5 m, all 24 runs together: 376 → 45 (a part of it is the rule above).
+- Jerks of the picture: fewer in 23 of 24 runs.
+- Mission 09, somebody away for more than two minutes: 192 panels differed for two friends, now good.
+
+**Worse, or not mended**
+- Mission 09, `late`: "three seconds after the fourth came: 192 panels stand differently for friend 0" (1, 2 and 3 as well). Before, only a told thing was missing there. The number is the one that the case `back` had before.
+- Mission 09, `loading` (a new case, so no old value): "after twenty seconds of loading: 44 panels stand differently for friend 0" (1 and 2 as well).
+- Mission 09, `asleep`, the same as before: "the tab is in front again: 84 panels stand differently for friend 0" (1 and 2 as well).
+- Mission 09, walls: in all six runs on both sides everybody had at some moment at least 190 panels that stood differently. In the new run `play` at 150 ms two friends had 940.
+- Mission 10, `stall`: "after three dead seconds: friend 1 knows 14 of 15 things that were told". It was good before.
+- Small corrections (5 to 30 cm) on foot are more frequent in some runs: mission 10 `tour` at 20 ms, 14 → 206 of them. In all, `>5cm` is lower in 14 runs and higher in 10.
+- Mission 12 at 80 ms and mission 10 `tour` at 80 ms: more corrections over 30 cm on foot than before (0.36 → 0.98, 0.81 → 1.01, 0.20 → 1.09).
+- Mission 11, driver at the wheel: 27 → 60 corrections over 30 cm in six runs, but the worst is smaller (4.0 → 2.2 m). How long somebody drove differs from run to run.
+- Mission 11 `tour` at 80 ms: one correction of 1828 m on foot, on both sides (1837 m before). Probably the jump of the tour to another act; I have not looked into it.
+
+`life.ts`, all other cases: good, on both sides.
 ## Take over
 - `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
 - Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.

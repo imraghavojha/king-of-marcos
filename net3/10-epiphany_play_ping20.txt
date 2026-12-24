@@ -1,0 +1,31 @@
+GAME {"mission":"10-epiphany","ping":20,"seed":1,"minutes":3.1,"acts":"roofs houses star court names over","complete":4,"pulls5cm":4.3,"pulls30cm":1.19,"jumps":4,"kbs":18.9,"kbsTop":39.8,"missing":17,"late":2,"twice":0,"waited":3.7,"dropped":16,"lost":0,"statuses":"","wall":106,"stopped":""}
+  PULL on foot                      60  >5cm    23  >30cm    0  middle 0.04  worst 0.18
+  PULL put somewhere                33  >5cm    33  >30cm   33  middle 6.51  worst 44.98
+  PULL on a moving piece            17  >5cm     8  >30cm    8  middle 0.04  worst 4.87
+  PULL beside a vehicle             15  >5cm     4  >30cm    0  middle 0.04  worst 0.11
+  PULL in a crowd                   13  >5cm     9  >30cm    1  middle 0.08  worst 0.33
+  PULL stunt hang                    6  >5cm     6  >30cm    4  middle 2.16  worst 2.44
+  PULL stunt grip                    2  >5cm     1  >30cm    1  middle 0.80  worst 0.80
+  JERKS a minute: on foot 5.1, riding 0 in 0 minutes, worst 4.87 m
+  NOT HEARD mission 10-epiphany roofs (tick 1) x1, mission 10-epiphany film/epiphany (tick 1) x1, panelBreak 328 172 (tick 1) x1, mission 10-epiphany vigil/round (tick 1,2252,4503) x1, panelBreak 2354 855 (tick 1) x1, collapse 2354 858 (tick 1) x1, panelBreak 2354 856 (tick 1) x1, collapse 2354 859 (tick 1) x1, panelBreak 2354 857 (tick 1) x1, collapse 2354 860 (tick 1) x1, panelBreak 328 797 (tick 1) x1, panelBreak 328 801 (tick 1) x1, panelBreak 328 805 (tick 1) x1, panelBreak 328 832 (tick 1) x1, panelBreak 328 837 (tick 1) x1, panelBreak 328 841 (tick 1) x1, panelBreak 794 810 (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 38 in 1504 looks
+  PICTURE a friend is more than 0.5 m away from his place: 11 in 1504 looks
+  PICTURE told differ: 9 in 1504 looks
+  PICTURE a soldier near by is missing: 7 in 1504 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1504 looks
+  PICTURE course differ: 1 in 1504 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 99.8s friend 0 2.14 m stunt hang -180.3 -15.7 667.8 | position [-181.72,-16.89,668.44] -> [-180.29,-15.65,667.86]; velocity [-0.16,-5.4,0.88] -> [0,0,0]; stance "air" -> "crouch"
+  AT 101.1s friend 0 2.46 m on a moving piece -180.3 -15.7 667.9 | position [-182.09,-16.89,667.03] -> [-180.28,-15.65,667.86]; velocity [-2.9,0,-0.42] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "crouch"
+  AT 120.4s friend 0 0.33 m in a crowd -178.9 -25.3 724.4 | crush 64 -> undefined
+  AT 103.7s friend 1 2.54 m on a moving piece -180.3 -15.8 681.5 | position [-178.62,-16.79,682.5] -> [-180.31,-15.75,681.46]; velocity [2.19,-6,0.36] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 104.4s friend 1 2.34 m on a moving piece -180.3 -15.8 681.5 | position [-178.49,-16.57,681.82] -> [-180.31,-15.78,681.45]; velocity [3.28,-4.8,0.67] -> [0,0,0]; stance "air" -> "crouch"
+  AT 105.1s friend 1 2.35 m on a moving piece -180.3 -15.9 681.5 | position [-178.47,-16.59,681.68] -> [-180.32,-15.79,681.45]; velocity [3.38,-4.8,0.77] -> [0,0,0]; stance "air" -> "crouch"
+  AT 105.7s friend 1 2.93 m on a moving piece -180.3 -15.9 681.5 | position [-178.46,-16.48,683.08] -> [-180.33,-15.81,681.45]; velocity [3.61,-4.8,3.08] -> [0,0,0]; stance "air" -> "crouch"
+  AT 106.4s friend 1 2.44 m stunt hang -180.3 -15.9 681.4 | position [-178.68,-16.88,682.8] -> [-180.34,-15.83,681.44]; velocity [1.24,-6,0.27] -> [0,0,0]; stance "air" -> "crouch"
+  AT 111.2s friend 1 2.16 m stunt hang -180.4 -15.8 682.7 | position [-181.9,-17.02,682.55] -> [-180.4,-15.7,682.69]; velocity [0.26,-7.15,4.05] -> [0,0,0]; stance "air" -> "crouch"
+  AT 95.9s friend 2 0.34 m on a moving piece -180 -16.5 659.9 | the same
+  AT 99.7s friend 2 4.87 m on a moving piece -180.3 -15.3 670.4 | position [-178.29,-16.37,674.56] -> [-180.28,-15.29,670.44]; velocity [2.74,-7.2,-0.63] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 100.4s friend 2 2.27 m stunt hang -180.3 -15.3 670.4 | position [-178.62,-16.55,669.92] -> [-180.28,-15.29,670.44]; velocity [0.27,-6,-0.58] -> [0,0,0]; stance "air" -> "crouch"
+  AT 104.1s friend 2 2.63 m on a moving piece -180.3 -15.8 681.4 | position [-178.59,-16.8,682.67] -> [-180.31,-15.77,681.45]; velocity [2.15,-6,-0.13] -> [0,0,0]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 116.8s friend 2 0.80 m stunt grip -178.8 -18.1 727.9 | velocity [-1.9,0,-1.24] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":1,"t":0,"n":0,"u":3.37,"face":1.77,"with":1}
