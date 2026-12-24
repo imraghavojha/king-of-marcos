@@ -1,0 +1,55 @@
+GAME {"mission":"13-bus-loop","ping":150,"seed":2,"minutes":2.7,"acts":"rain tower out","complete":0,"pulls5cm":3.2,"pulls30cm":1.11,"jumps":0,"kbs":8.7,"kbsTop":11.5,"missing":0,"late":0,"twice":2,"waited":12.1,"dropped":0,"lost":0,"statuses":"","wall":189,"stopped":""}
+  PULL stunt grip                   19  >5cm    18  >30cm    8  middle 0.21  worst 1.33
+  PULL at the wheel                  9  >5cm     8  >30cm    1  middle 0.09  worst 1.85
+  PULL put somewhere                 8  >5cm     8  >30cm    8  middle 94.94  worst 99.31
+  PULL in a crowd                    6  >5cm     2  >30cm    1  middle 0.05  worst 0.48
+  PULL on foot                       4  >5cm     1  >30cm    0  middle 0.04  worst 0.16
+  PULL getting in or out             2  >5cm     2  >30cm    2  middle 5.76  worst 5.76
+  JERKS a minute: on foot 3.3, riding 11.6 in 0.7 minutes, worst 5.84 m
+  STEP position | here     -Infinity # | there     -Infinity #: 43 of 16791, worst 0.125 m, player 3 act tower at [-610.179,25.668,-48.527] from speed [0,0,0] stand input {"seq":3251,"moveX":0,"moveY":0,"yaw":-0.448,"pitch":0.145,"buttons":0,"weaponSlot":1} speeds [-0.001,0,-0.001] [0,0,0], others [[-609.697,24.909,-42.105],[-612.01,24.909,-38.113],[-609.849,22.987,-46.627]]: here [-610.198,25.723,-48.546], server [-610.281,25.682,-48.63]; ground     -Infinity 25.70 |     -Infinity 25.70
+  STEP velocity stunt | here     -Infinity # | there     -Infinity #: 6 of 16791, worst 0.117 m, player 0 act out at [-608.966,25.8,-45.368] from speed [4.962,0,-1.406] mantle input {"seq":3964,"moveX":-0.268,"moveY":0.339,"yaw":-1.313,"pitch":-0.475,"buttons":128,"weaponSlot":0} speeds [3.367,0,-0.955] [0,0,0], others [[-608.806,22.61,-45.521],[-609.296,24.91,-45.035],[-609.065,22.91,-45.782]]: here [-608.801,25.8,-45.415], server [-608.801,25.8,-45.415]; ground     -Infinity 13.31 |     -Infinity 13.31
+  STEP velocity crush | here     -Infinity # | there     -Infinity #: 2 of 16791, worst 0.005 m, player 2 act tower at [-604.499,25.2,-52.378] from speed [1.553,0,-2.302] stand input {"seq":2756,"moveX":-0.189,"moveY":0.78,"yaw":-0.893,"pitch":0.272,"buttons":0,"weaponSlot":0} speeds [1.361,0,-1.962] [1.25,0,-2.08], others [[-610.842,25.091,-43.319],[-610.781,25.2,-47.131],[-608.585,25.2,-46.683]]: here [-604.454,25.2,-52.444], server [-604.454,25.2,-52.444]; ground     -Infinity 25.20 |     -Infinity 25.20
+  STEP velocity | here     -Infinity # | there     -Infinity #: 1 of 16791, worst 0.005 m, player 2 act tower at [-604.454,25.2,-52.444] from speed [1.25,0,-2.08] stand input {"seq":2757,"moveX":-0.268,"moveY":0.756,"yaw":-0.99,"pitch":0.309,"buttons":0,"weaponSlot":0} speeds [1.116,0,-1.718] [1.016,0,-1.843], others [[-610.842,25.253,-43.319],[-610.716,25.2,-47.196],[-608.556,25.2,-46.7]]: here [-604.417,25.2,-52.501], server [-604.417,25.2,-52.501]; ground     -Infinity 25.20 |     -Infinity 25.20
+  PICTURE a friend is more than 0.5 m away from his place: 76 in 1285 looks
+  PICTURE a soldier near by is in the wrong place: 50 in 1285 looks
+  PICTURE a soldier near by is missing: 10 in 1285 looks
+  PICTURE props differ: 7 in 1285 looks
+  PICTURE told differ: 5 in 1285 looks
+  PICTURE a vehicle is more than 1 m away from its place: 4 in 1285 looks
+  PICTURE course differ: 1 in 1285 looks
+  JERK friend 0 142.32s 5.84 m riding along
+  JERK friend 0 142.3s 5.80 m riding along
+  JERK friend 0 137.05s 0.29 m dive
+  JERK friend 0 124.77s 0.27 m held
+  JERK friend 0 133.73s 0.24 m grip
+  JERK friend 0 124.8s 0.22 m held
+  JERK friend 1 142.21s 5.66 m driving
+  JERK friend 1 142.19s 5.64 m driving
+  JERK friend 1 137.07s 0.30 m dive
+  JERK friend 1 131.31s 0.24 m hang
+  JERK friend 1 162.02s 0.23 m driving
+  JERK friend 1 122.19s 0.17 m grip
+  JERK friend 2 121.48s 0.21 m hang
+  JERK friend 2 116.81s 0.20 m hang
+  JERK friend 2 111.11s 0.18 m hang
+  JERK friend 2 22.31s 0.16 m air
+  JERK friend 2 136.88s 0.16 m hang
+  JERK friend 2 139.54s 0.15 m hang
+  JERK friend 3 122.19s 0.60 m held
+  JERK friend 3 122.16s 0.59 m held
+  JERK friend 3 122.29s 0.32 m held
+  JERK friend 3 122.14s 0.29 m held
+  JERK friend 3 72.83s 0.28 m dive
+  JERK friend 3 141.98s 0.21 m grip
+  AT 117.5s friend 0 1.04 m stunt grip -609.9 24.9 -45.6 | velocity [-0.08,0,1.24] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1.2,"face":-0.79,"with":2}
+  AT 126.3s friend 0 0.85 m stunt grip -609.5 24.9 -45.3 | velocity [0.72,0,-0.33] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.6,"face":-0.79,"with":1}
+  AT 133.7s friend 0 1.33 m stunt grip -609.5 25 -45.3 | velocity [3.37,0,-0.95] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.66,"face":-0.79,"with":3}
+  AT 142.3s friend 0 5.76 m getting in or out -592.7 13.6 -45.6 | position [-597.08,13.39,-49.93] -> [-592.68,13.62,-45.65]; velocity [2.68,0,-0.73] -> [-0.24,0,-0.33]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-608.61,"y":25.8,"z":-45.25,"wish":10938} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-608.61,"y":25.8,"z":-45.25,"wish":10938}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 122.2s friend 1 0.93 m stunt grip -610.1 24.9 -45.8 | velocity [1.51,0,0.64] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1.45,"face":-0.79,"with":2}
+  AT 128.4s friend 1 0.58 m stunt grip -609.7 24.9 -45.5 | velocity [-0.36,0,-2.17] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.91,"face":-0.79,"with":3}
+  AT 142.2s friend 1 5.73 m getting in or out -593.7 13.6 -44.9 | position [-596.86,13.39,-49.76] -> [-593.66,13.62,-44.89]; velocity [2.58,0,-1.04] -> [-0.06,0,-0.09]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-608.39,"y":25.8,"z":-45.07,"wish":10936} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-608.39,"y":25.8,"z":-45.07,"wish":10936}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 162s friend 1 1.85 m at the wheel -745.3 13.3 13.3 | bus 15.2 m/s, expected 15.8
+  AT 94.6s friend 2 0.48 m in a crowd -604.1 25.2 -53 | velocity [1.7,0,-2.22] -> [0.94,0,-1.26]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":10030} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":9142}; crush undefined -> 4436
+  AT 127.3s friend 2 0.54 m stunt grip -610.3 24.9 -44.2 | position [-610.5,24.91,-44.69] -> [-610.45,24.91,-44.54]; velocity [-0.01,0,0.01] -> [0.41,0,1.08]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":9293}; stance "crouch" -> "stand"; stunt {"kind":"grip","on":0,"t":30,"n":11,"u":0.89,"face":-0.79,"with":3} -> undefined; use "help" -> null
+  AT 133.1s friend 2 0.63 m stunt grip -609.3 24.9 -45.1 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":7474}; stance "crouch" -> "stand"; stunt {"kind":"grip","on":0,"t":29,"n":0,"u":0.77,"face":-0.79,"with":0} -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.29,"face":-0.79,"with":1}
+  AT 142s friend 3 1.17 m stunt grip -609.6 24.9 -45.3 | velocity [1.74,0,-2.8] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.71,"face":-0.79,"with":2}

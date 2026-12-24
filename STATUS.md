@@ -1,5 +1,26 @@
 state: ready
-step: the build for the first players (8f79dc73), mission 07: done. This machine lends its processors (tools/cloud/runner.sh)
+step: the commit for the first players (ea9eb35b), mission 13: done. This machine lends its processors (tools/cloud/runner.sh)
+
+## Measured: the commit for the first players (ea9eb35b, `net8/`), mission 13
+**On the network of mission 13 nothing speaks against putting it in front of players tonight.** Both games ran to the end without an error, nothing the players were told was lost or late, no jumps.
+
+Commit ea9eb35b on trial, clean checkout of its own, four players, seed 1, `evening.ts 13-bus-loop --ping <p> --tour 30 --pulls --steps --jerks`. Corrections and jerks are per player and minute.
+*old* is the old walk on 552917bc, *walk* the new walk alone on 558fd3ea (0aec911a is the same to the last digit).
+
+| ping | >5 cm/min | | | | >30 cm/min | | | | jerks/min on foot | | | | jumps | | | | KB/s, top 5 s | | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | old | ec0bb15b | walk | **ea9eb35b** | old | ec0bb15b | walk | **ea9eb35b** | old | ec0bb15b | walk | **ea9eb35b** | old | ec0bb15b | walk | **ea9eb35b** | old | ec0bb15b | walk | **ea9eb35b** |
+| 80 | 3.6 | 1.2 | 1.4 | **5.5** | 0 | 0 | 0 | **0.22** | 2.1 | 3.4 | 1.3 | **2** | 0 | 0 | 0 | **0** | 11.7, 17.8 | 12.2, 17.1 | 12.3, 16.9 | **12.5, 17.6** |
+| 150 | 1.5 | 1.5 | 2.3 | **3** | 0 | 0 | 0.11 | **0.34** | 2.8 | 3.3 | 2.4 | **2.5** | 0 | 0 | 0 | **0** | 12.4, 16.6 | 13.7, 24.1 | 13.2, 23.4 | **13.6, 23.9** |
+
+- **The higher number at 80 ms is one place:** act `out`, seconds 8 to 10, beside the bus [−602, 13.4, −45], 43 corrections, most about 5 cm, the worst 0.85 m. I played seed 2 as well for that: nothing there, 2.8 a minute in all.
+- **At 150 ms, act `out`, second 13:** the bus is corrected by 1.39 m at the wheel, at 11 m/s. With seed 2 the bus has none over 30 cm, and 1.7 a minute in all.
+
+**The bridge, played alone** (`--act tower --minutes 2.6`, `net8/tower/`), because the tour does not get that far:
+- **The edge of the parking deck is still the worst place,** as on the walk alone: 23 corrections in a grip at 80 ms (seed 1, up to 1.26 m) and 15 at 150 ms (seed 2, up to 1.33 m). They come when somebody pulls up a friend who hangs there. `src/sim/heave.ts`, for the owner of the engine; it slides, nobody is stuck.
+- **At 150 ms with seed 1 the bridge never began.** All four came up to the deck, but nobody up to the wall; three fell or went down again and were on the way up once more when the time was over. In the other two games it began after 69 and 72 s and ran through to the end. No fault of the line that I could see; whether people find the wall more easily I cannot say.
+
+**What this cannot say.** Bots, one or two games for each cell. Other missions were not played on this commit.
 
 ## Measured: the build for the first players (8f79dc73, `net8/`), mission 07
 **On the network of mission 07 nothing speaks against putting it in front of players tonight.** Both games ran to the end without an error, nothing was lost or late, no jumps.
