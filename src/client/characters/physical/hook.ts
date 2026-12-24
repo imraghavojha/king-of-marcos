@@ -65,15 +65,15 @@ export class Hook {
   update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
     const p = s.state; if (!this.fit(p, s) || ctx.film?.active) { if (this.awake && this.body?.busy) this.fade = 1; this.rest(); this.leave(dt, a); return; }
-    if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); }
+    if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
     const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id;
     st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; st.ticks = p.floored ?? 0; st.floored = st.ticks > 0; st.dead = p.stance === 'dead'; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); if (!this.awake) this.late = st.floored || st.dead ? 1 : 0; this.awake = true;
     // He has no body yet when somebody joins and finds him already lying there: then the animator has him, until he gets up.
     if ((st.floored || st.dead) && !me.busy && !this.told.length) { this.late += dt; if (this.late < 0.1 && !st.dead) { me.before(dt, a.pose, st, ground); me.floor(); } else return; } else if (!st.floored) this.late = 0;
     me.before(dt, a.pose, st, ground);
     for (const e of this.told) this.tell(e, st); this.told.length = 0;
-    if (!me.busy) { this.leave(dt, a); return; }
-    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); if (armed) this.grip(a, mount, st.aims); this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.fade = 0;
+    if (!me.busy) { this.aim = st.aims; this.leave(dt, a); return; }
+    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); this.aim += (st.aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(st.aims - this.aim) < 0.02) this.aim = st.aims; if (armed) this.grip(a, mount, this.aim); this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.fade = 0;
   }
   private readonly pose = () => this.body!.want; private readonly truth = () => this.body!.truth;
   /** A body that has gone wrong is thrown away and the animation goes on: nobody may vanish because of it. */
@@ -81,7 +81,7 @@ export class Hook {
     const b = this.body!.body, p = b.out.p, st = this.state; if (b.state === 'off') return true; const far = Math.hypot(p[0] - st.x, p[1] - st.y - 0.6, p[2] - st.z); if (far < 4) return true; // a NaN is not less than anything
     console.warn(`The body of player ${this.id} was lost and is made again (${far.toFixed(1)} m).`); this.lost++; this.physics!.world.free(); this.physics = null; this.body = null; this.awake = false; this.fade = 0; return false;
   }
-  lost = 0;
+  lost = 0; /** How far the gun is on its way from his hand to where the game aims it. */ private aim = 0;
   /** Whether his weight is on his own feet, or on the floor. The game calls it a dive for a moment longer than it keeps him down. */
   private fit(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'dead' && this.body?.body.state === 'down')); }
   private tell(e: Told, st: State) {
@@ -100,8 +100,8 @@ export class Hook {
   /** While he aims the gun stays exactly where the game has it and his arms go back to it. Otherwise it goes with his right hand, and the left one comes along as long as it has nothing better to do. */
   private grip(a: Animator, mount: Object3D, aims: number) {
     const pose = a.pose, b = this.body!.body, st = this.state, h = B.handR, up = b.state !== 'down';
-    if (aims < 0.5) { rotate(v, 0, pose.q, h * 4, this.relP[0], this.relP[1], this.relP[2]); for (let i = 0; i < 3; i++) gunP[i] = pose.p[h * 3 + i] + v[i]; qmul(gunQ, 0, pose.q, h * 4, this.relQ, 0); Y[1] = Math.sin(a.yaw / 2); Y[3] = Math.cos(a.yaw / 2); rotate(v, 0, Y, 0, gunP[0], gunP[1], gunP[2]); mount.position.set(st.x + v[0], st.y + v[1], st.z + v[2]); qmul(q, 0, Y, 0, gunQ, 0); mount.quaternion.fromArray(q); }
-    for (let i = aims < 0.5 ? 0 : 1; i >= 0; i--) { const hand = b.hands[i], on = up ? Math.max(aims, 1 - clamp(hand.on)) : 0; if (on > 0.02) this.reach(a, i, on); }
+    if (aims < 1) { rotate(v, 0, pose.q, h * 4, this.relP[0], this.relP[1], this.relP[2]); for (let i = 0; i < 3; i++) gunP[i] = pose.p[h * 3 + i] + v[i] + (gunP[i] - pose.p[h * 3 + i] - v[i]) * aims; qmul(q, 0, pose.q, h * 4, this.relQ, 0); qblend(gunQ, 0, q, 0, gunQ, 0, aims); Y[1] = Math.sin(a.yaw / 2); Y[3] = Math.cos(a.yaw / 2); rotate(v, 0, Y, 0, gunP[0], gunP[1], gunP[2]); mount.position.set(st.x + v[0], st.y + v[1], st.z + v[2]); qmul(q, 0, Y, 0, gunQ, 0); mount.quaternion.fromArray(q); }
+    for (let i = aims > 0.01 ? 1 : 0; i >= 0; i--) { const hand = b.hands[i], on = up ? Math.max(aims, 1 - clamp(hand.on)) : 0; if (on > 0.02) this.reach(a, i, on); }
   }
   private reach(a: Animator, i: number, on: number) {
     const { pose } = a, { rig } = this, h = KEPT[i], fore = i ? B.forearmR : B.forearmL, up = i ? B.upperarmR : B.upperarmL, p = pose.p; rotate(v, 0, gunQ, 0, this.gripP[i][0], this.gripP[i][1], this.gripP[i][2]); const x = p[h * 3] + (gunP[0] + v[0] - p[h * 3]) * on, y = p[h * 3 + 1] + (gunP[1] + v[1] - p[h * 3 + 1]) * on, z = p[h * 3 + 2] + (gunP[2] + v[2] - p[h * 3 + 2]) * on;

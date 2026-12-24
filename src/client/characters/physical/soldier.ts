@@ -21,7 +21,7 @@ export class SoldierBody {
   readonly truth: Truth = { acts: true, falls: false, dead: false, aims: 0, x: 0, z: 0, vx: 0, vz: 0 }; readonly matrices = new Float32Array(ALL * 12);
   /** Until when the game says he falls. */ private fell = false; private lx = 0; private lz = 0; private had = false; private fresh = false;
   constructor(body: Body) { this.body = body; }
-  take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.fit(size, mass); this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; }
+  take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; }
   leave() { if (this.man) this.man.physics = false; this.man = undefined; this.body.end(); this.back = -1; }
   /** His clip pose in the world. Call after Man.sample. */
   before(dt: number, rig: Rig, time: number) {

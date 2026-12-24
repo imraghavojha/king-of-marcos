@@ -29,12 +29,12 @@ export class Bridge {
   private readonly stores = new WeakMap<object, Store>();
   private readonly bones = new WeakMap<THREE.Skeleton, { gl: WebGLTexture; rows: number; stamp: number }>(); private readonly morphs = new WeakMap<THREE.BufferGeometry, { gl: WebGLTexture; width: number; count: number } | null>();
   private readonly solid: Item[] = []; private readonly clear: Item[] = []; private readonly casters: Item[] = []; private stamp = 0;
-  private readonly white: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
+  private readonly white: WebGLTexture; /** Stands in for a picture that is still being unpacked. */ private readonly nothing: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
   draws = 0; triangles = 0; objects = 0;
   /** For measuring: called with the name of each kind before the first of it is drawn. */
   onKind: ((name: string) => void) | null = null;
   constructor(gl: GL) {
-    this.gl = gl; this.white = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    this.gl = gl; const one = (v: number): WebGLTexture => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([v, v, v, v])); return t; }; this.white = one(255); this.nothing = one(0);
     // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
     for (const k of [0, 4, 8, 12, 128 | 8, 2, 2 | 8, 2 | 64, 1 | 8, 1, 1 | 8 | 256, 1 | 256, 16, 16 | 8, 16 | 4, 16 | 4 | 8, 16 | 2, 32 | 4, 4 | 8 | 32]) this.program(k, false); for (const k of [0, 1, 2, 32 | 4]) this.program(k, true);
     const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('sigh', 2 | 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('prop', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
@@ -103,10 +103,18 @@ export class Bridge {
   private leave(source: object, s: Store): void { if (--s.users > 0) return; this.gl.deleteBuffer(s.gl); if (this.stores.get(source) === s) this.stores.delete(source); }
   private forget(g: THREE.BufferGeometry): void { const s = this.shapes.get(g); if (!s) return; for (const { source, store } of s.buffers.values()) this.leave(source, store); if (s.index) this.leave(s.indexSource!, s.index); this.gl.deleteVertexArray(s.vao); this.shapes.delete(g); }
 
+  private readonly unpacked = new WeakMap<THREE.Texture, ImageBitmap | null>();
+  /** Unpacks a picture file away from the page's own thread and sends it to the chip. A small laptop stands still for half a second if that happens at the first explosion. */
+  prepare(t: THREE.Texture): void {
+    const image = t.image as unknown; if (!(image instanceof HTMLImageElement)) { this.picture(t); return; } if (this.unpacked.has(t)) return; this.unpacked.set(t, null);
+    void fetch(image.currentSrc || image.src).then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((b) => { this.unpacked.set(t, b); this.picture(t); this.unpacked.set(t, null); b.close(); }, (e) => { this.unpacked.delete(t); this.plain.add(t); console.warn('A picture could not be unpacked ahead:', String(e)); });
+  }
+  private readonly plain = new WeakSet<THREE.Texture>();
   /** A picture as three.js describes it: an image, a canvas, plain numbers or compressed blocks. */
   picture(t: THREE.Texture): WebGLTexture {
     const { gl } = this, had = this.pictures.get(t); if (had && had.version === t.version) return had.gl;
-    const image = t.image as (TexImageSource & { width: number; height: number; data?: ArrayBufferView | null }) | undefined, packed = t as THREE.CompressedTexture, ready = packed.isCompressedTexture ? !!packed.mipmaps?.length : !!image && (image.width > 0 || (image as unknown as HTMLImageElement).naturalWidth > 0); if (!ready) return had?.gl ?? this.white;
+    if (t.image instanceof HTMLImageElement && !this.unpacked.get(t) && !this.plain.has(t)) { this.prepare(t); return had?.gl ?? this.nothing; }
+    const image = (this.unpacked.get(t) ?? t.image) as (TexImageSource & { width: number; height: number; data?: ArrayBufferView | null }) | undefined, packed = t as THREE.CompressedTexture, ready = packed.isCompressedTexture ? !!packed.mipmaps?.length : !!image && (image.width > 0 || (image as unknown as HTMLImageElement).naturalWidth > 0); if (!ready) return had?.gl ?? this.white;
     const id = had?.gl ?? gl.createTexture()!; this.pictures.set(t, { gl: id, version: t.version }); if (!had) t.addEventListener('dispose', () => { gl.deleteTexture(id); this.pictures.delete(t); });
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, id); const srgb = t.colorSpace === THREE.SRGBColorSpace; let mips = true;
     if (packed.isCompressedTexture) {

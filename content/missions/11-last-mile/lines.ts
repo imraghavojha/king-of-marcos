@@ -15,7 +15,7 @@ export const lines = {
   taken: { speaker: 'aadin', line: 'They’ve got Mrs. Ybarra!' },
   down: { speaker: 'ybarra', line: 'Well? Stop the car.' },
   back: { speaker: 'ybarra', line: 'I bit one of them.' },
-  wall: { speaker: 'mohit', line: 'Wagons. Fast, or around.' },
+  wall: { speaker: 'mohit', line: 'Chained double. We walk.' },
   through: { speaker: 'ybarra', line: 'Again!' },
   rival: { speaker: 'raghav', line: 'They got another truck.' },
   gold: { speaker: 'ybarra', line: 'Left at the porch light.' },

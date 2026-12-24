@@ -10,3 +10,4 @@ try {
   }
   console.table(rows);
 } catch (e) { console.error(e); process.exitCode = 1; }
+process.stdout.write('', () => process.exit(process.exitCode ?? 0)); // the engine keeps node awake

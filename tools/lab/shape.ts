@@ -35,7 +35,7 @@ export const KINDS: Record<string, string> = {
   '08-command-performance': 'queue sneaking, wardrobe pretending, call pretending, play rescue, storm pretending, wood pretending, battle pretending, swords sabotage, death pretending, herald duel, fall escaping, bridge rescue, page -',
   '09-top-down': 'roof holding, knocking fight, door sneaking+rescue, down -, lean escaping+climbing, cloth sabotage, lift climbing, ward rescue, saws sabotage+sneaking, last rescue, drive driving+pretending, out escaping, look -',
   '10-epiphany': 'market pretending, reader pretending, place climbing+sneaking, shot rescue, houses escaping, list rescue+sabotage, two rescue+sabotage, one rescue+sabotage, wire holding, drag holding+sabotage, power sabotage, star escaping+climbing, court duel+rescue, names -',
-  '11-last-mile': 'load -, chase driving, run driving+rescue, wagons driving, gold driving, porch -',
+  '11-last-mile': 'load -, chase driving, run driving+rescue, wagons sneaking+sabotage, bed escaping, ride holding, gold driving, porch -',
   '12-quiet-floor': 'candles sneaking, quiet sneaking, dark sneaking, fire escaping+climbing, door holding+escaping+rescue, names -',
   '13-bus-loop': 'rain fight, queue rescue, tower holding+sabotage, out driving, counted -',
   '14-office-hours': 'site climbing, forge rescue+pretending+sabotage, store sabotage, gun holding, learned escaping, last -',

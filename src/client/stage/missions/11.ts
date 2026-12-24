@@ -1,8 +1,10 @@
 import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
+import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
+import { DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { life } from './11-life.ts';
+import { atWheel, camp, pulled, wheel } from './11-wagons.ts';
 
 type Car = Frame['s']['vehicles'][number];
 const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
@@ -16,6 +18,7 @@ export const lastMile: Score = (f) => {
   const { vehicles, soldiers } = f.s, truck = vehicles[0], eye = f.s.players[0]?.position ?? f.at('cooler');
   const close = (p: Vec3 | readonly number[], r: number) => f.s.players.some((q) => Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < r) || Math.hypot(eye[0] - p[0], eye[2] - p[2]) < r;
   life(f);
+  camp(f);
 
   // A pennon on every lance, so that you see them two bends ahead.
   for (let i = 0; i < soldiers.count; i++) {
@@ -56,7 +59,8 @@ export const lastMile: Score = (f) => {
       if (d < near && f.age('guest/taken') >= 0 && f.age('guest/taken') < last(f)) [rider, near] = [i, d];
     }
     const car = vehicles.filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - guest.position[0], a.position[2] - guest.position[2]) - Math.hypot(b.position[0] - guest.position[0], b.position[2] - guest.position[2]))[0];
-    if (rider >= 0) {
+    if (car && rider < 0 && atWheel(f)) wheel(f, car);
+    else if (rider >= 0) {
       // Across his saddle, and not quietly.
       const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
       f.actor('ybarra/taken', 'shawl', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
@@ -72,6 +76,8 @@ export const lastMile: Score = (f) => {
   const out11 = Math.atan2(OUT[0], OUT[1]);
   WAGONS.forEach((s, k) => {
     const at = wagon(s, -1.05 + 1.05);
+    // Two oxen have it: 11-wagons.ts.
+    if (k === GATE && pulled(f)) return;
     if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, k % 2 ? 'housewain' : 'haywain', at, { yaw: out11, ground: true, far: 260 });
     else shards(f, k, at, OUT);
   });
@@ -81,8 +87,6 @@ export const lastMile: Score = (f) => {
     if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, n % 2 ? 'housewain' : 'haywain', [x, y, z], { yaw, ground: true, far: 170 });
     else shards(f, k, [x, y, z], [Math.sin(yaw), Math.cos(yaw)]);
   });
-  if (!f.has('wall/breaks') && close(areas.wall.center, 200))
-    for (const s of [-7.2, -2.4, 2.4, 7.2]) f.put('chain' + s, 'torchPole', f.at(wagon(s), -OUT[0] * 1.2, 0, -OUT[1] * 1.2), { ground: true, far: 200 });
 
   // Before the engine runs somebody has to look under the hood.
   if (truck && f.has('cooler/up') && !f.has('engine/starts')) f.lamp('hood', on(f, truck, 0, 1.2, -2.2), true, 30);

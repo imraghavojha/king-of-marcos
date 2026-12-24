@@ -6,7 +6,7 @@ import { toLocal, toWorld, type Course } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import { strike } from '../shared/movement.ts';
 import { joltNow } from '../shared/footing.ts';
-import { contact, contactPlayer, reel } from './body.ts';
+import { contact, contactPlayer, reel, slips } from './body.ts';
 import { letGo } from './drag.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
@@ -341,7 +341,9 @@ export function heaveTick(g: Game) {
     }
     // One in three finds something to hold on to, as long as it is not too steep. Some have a pillar to cling to.
     const holds = clings(c, on, spot, now) ?? (b.look[i] % 3 === 0 && slip < 0.95);
-    if (holds && slip >= 0.35) {
+    // One goes after another, between 15 and 18 degrees, not all at a command.
+    const slides = slip >= 0.3 + (b.look[i] % 11) * 0.02;
+    if (holds && slides) {
       spot[0] = b.x[i];
       spot[1] = b.y[i];
       spot[2] = b.z[i];
@@ -352,7 +354,7 @@ export function heaveTick(g: Game) {
     b.x[i] = keptX[i] = spot[0];
     b.y[i] = spot[1];
     b.z[i] = keptZ[i] = spot[2];
-    if (slip < 0.35) {
+    if (!slides) {
       if (!clings(c, on, spot, now)) sways(g, i, on, spot);
       continue;
     }
@@ -362,6 +364,7 @@ export function heaveTick(g: Game) {
       continue;
     }
     if (!a.stun[i]) counter(s, 'heave/slid');
+    slips(g, i, [c.normal[0] * c.normal[1] * slip * 12.6, 0, c.normal[2] * c.normal[1] * slip * 12.6]);
     a.stun[i] = Math.max(a.stun[i], 8);
     a.wind[i] = 0;
     b.pose[i] = 0;

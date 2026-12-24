@@ -23,7 +23,8 @@ export class Carriage {
     this.lean += (by(speed, 0.03, 0.13, 0.27) + clamp(this.ahead * 0.014, 0, 0.13) - this.lean) * (1 - Math.exp(-7 * dt));
     // The legs brake, the trunk wants to go on, and comes back a little too far.
     const h = Math.min(dt, 1 / 30), w = 9; this.swingV += ((clamp(-this.ahead * 0.024, 0, 0.21) - this.swing) * w * w - 2 * 0.5 * w * this.swingV) * h; this.swing += this.swingV * h;
-    const low = by(speed, 0.004, 0.03, 0.055) + clamp(-this.ahead * 0.0105, 0, 0.085) + clamp(this.ahead * 0.004, 0, 0.03); this.drop += (low - this.drop) * (1 - Math.exp(-(low > this.drop ? 13 : 6) * dt)); this.wide = by(speed, 0.012, 0.034, 0.024);
+    // Where the man of the take already sits deep, in a plant or a hard stop, nothing is added.
+    const room = smooth(-0.2, -0.06, pose.root[1]), low = (by(speed, 0.004, 0.03, 0.055) + clamp(-this.ahead * 0.0105, 0, 0.085) + clamp(this.ahead * 0.004, 0, 0.03)) * (0.15 + 0.85 * room); this.drop += (low - this.drop) * (1 - Math.exp(-(low > this.drop ? 13 : 6) * dt)); this.wide = by(speed, 0.012, 0.034, 0.024);
     const { local, root } = pose, all = (this.lean + this.swing) * weight; root[1] -= this.drop;
     // The hips tip a little and the legs do not go with them.
     was.set(local.subarray(0, 4)); qeuler(q0, 0, 0, -(this.lean * 0.3 + this.swing * 0.25) * weight, 0); qmul(local, 0, q0, 0, local, 0);
