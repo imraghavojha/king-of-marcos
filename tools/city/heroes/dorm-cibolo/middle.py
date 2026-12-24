@@ -6,7 +6,7 @@ for g, s_, n_, doors in ((A, 1, 2, True), (B, -1, 2, True), (A, -1, 3, False), (
     if doors: r.wall(f"{g.name}cc{s_}", g.F(0.0, s_ * C2), g.F(u, s_ * C2), Z, HI[0], 0, [{"at": q, **suitedoor("open"), "faces": (1, -1), "hinge": e, "swing": 1 if s_ > 0 else -1} for q, e in ((1.95, 1), (u - 1.95, 0))])
     for q in (0.0, u / 2, u):
         if not doors: column(f"{g.name}col{q:.0f}", *g.F(max(q - 0.02, 0.0) - (0.35 if q == u else 0), s_ * (C2 + 0.12)), 0, g.F.angle, 0.21, collar=TILEWALL if g is B else None)
-for i, (u, v) in enumerate(((-3.4, -7.4), (6.4, -7.0))): column(f"mcol{i}", *T_(u, v), 0, 0, 0.24, collar=BIRCH)
+for i, (u, v) in enumerate(((-2.4, -6.1), (2.5, -6.1))): column(f"mcol{i}", *T_(u, v), 0, 0, 0.24, collar=BIRCH)
 column("inner", *T_(2.62, -15.95), 0, 0, 0.26, collar=TILEWALL)
 
 # Hall. The desk is a smaller bow than Alamito's; what draws the eye is the table beside it.
@@ -66,5 +66,8 @@ FL = turned(T_, 2.6, -14.9)
 for k in range(1, 7):
     floorlounge(FL, k, ("study", "game", "tv")[(k - 1) % 3], 6.0, True); [lamp(turned(T_, u, v), k, 1.6, 0.16, 560, 9.0) for u, v in ((-0.8, -7.0), (3.8, -6.8), (6.6, -9.4))]; streaks(T_, -2.4, -9.6, 6.4, -5.8, L[k], 14, k + 3)
     MW = by(A.F, -0.075, 4.05, "u-"); m = b.on(*MW(0, 0.5), L[k]); r.quadon(m, MW, -2.9, L[k] + 0.1, 2.9, HI[k], 0.002, MAROON); r.cork(m, MW, L[k] + 1.1, 2.2, 1.1, seed=k + 90, title=("WHO HAS A CAR", "SUPPER AT SIX", "PIANO TUESDAY", "QUIET HOURS", "FREE PLANTS", "KEYS FOUND")[k - 1], fit=1.9)
+    for g, s_, text in ((A, -1, ("TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN")[k - 1]), (B, 1, None)):  # the two walls behind the lounge: one broad band of the floor's own colour, and its number
+        Q = by(g.F, -0.075, s_ * (C2 + TV[g]) / 2, "u-"); half = (TV[g] - C2) / 2 - 0.12; m = b.on(*Q(0, 0.5), L[k]); tone = ("paint#24405a@0.1", "paint#7a5a2a@0.1", "paint#3f5a48@0.1", "paint#6b2c33@0.1", "paint#2f5a63@0.1", "paint#55406b@0.1")[k - 1]; r.quadon(m, Q, -half, L[k] + 0.9, half, L[k] + 2.3, 0.002, tone)
+        if text: m.text(text, Q(-0.6, 0.004, L[k] + 1.22), 0.78, "paint#e8dfd0@0.05", 0.01, right=Q.way(-1, 0), fit=3.4)
     column(f"mc{k}", *T_(2.62, -15.95), k, 0, 0.26); plant(f"lplant{k}", *T_(2.6 + (1.5 if k % 2 else -1.5), -14.7), L[k], k, 1.1, k)
 towerseats()
