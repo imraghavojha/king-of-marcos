@@ -85,7 +85,8 @@ export function offers(mission: Mission): { gifts: { name: string; at: Vec3 }[];
   for (const a of written(mission, 'reward')) { const at = place(mission, a.at); gifts.set(`${String(a.reward)} at ${Math.round(at[0])}, ${Math.round(at[2])}`, at); }
   for (const a of written(mission, 'vehicle')) if ('at' in a) cars.add(String(a.tag ?? a.vehicle));
   for (const act of mission.acts ?? []) for (const kind of act.cars ?? []) cars.add(kind);
-  const beats = [...(mission.acts ?? []).flatMap((a) => (a.beats ?? []).map((b) => `${a.id}/${b.id}`)), ...mission.objectives.flatMap((o) => (o.triggers ?? []).map((_, i) => `${o.id}/${i + 1}`))];
+  // A beat without actions does its work inside its condition. It never fires, and that says nothing.
+  const beats = [...(mission.acts ?? []).flatMap((a) => (a.beats ?? []).filter((b) => b.actions.length).map((b) => `${a.id}/${b.id}`)), ...mission.objectives.flatMap((o) => (o.triggers ?? []).map((_, i) => `${o.id}/${i + 1}`))];
   const guns = new Set<string>([...(mission.weapons ?? ['pistol', 'pumpShotgun', 'huntingRifle', 'knife']), ...[...gifts.keys()].map((n) => n.split(' at ')[0]).filter((n) => n in WEAPON_STATS)]);
   return { gifts: [...gifts].map(([name, at]) => ({ name, at })), props: (mission.props ?? []).map((p) => p.id), cars: [...cars], beats, guns: [...guns] };
 }

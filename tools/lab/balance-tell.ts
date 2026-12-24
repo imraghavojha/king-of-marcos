@@ -39,7 +39,7 @@ function ground(level: () => SimOptions & { mission: Mission }, side: Side): { a
       const area = mission.areas[name], mine = squares.map((_, n) => n).filter((n) => inside(area, land.x[squares[n]], land.y[squares[n]], land.z[squares[n]]));
       return { name, metres: mine.length, seen: mine.filter((n) => times[n] > 0).length, at: area.center };
     });
-    return { act: id, metres: squares.length, seen: times.filter((n) => n > 0).length / squares.length, often: times.filter((n) => n >= games * 0.05).length / squares.length, empty: areas.filter((a) => a.metres >= 60 && a.seen / a.metres < 0.05).map(({ name, metres, at }) => ({ name, metres, at })) };
+    return { act: id, metres: squares.length, seen: times.filter((n) => n > 0).length / squares.length, often: times.filter((n) => n >= games * 0.05).length / squares.length, empty: areas.filter((a) => a.metres >= 200 && a.seen / a.metres < 0.05).map(({ name, metres, at }) => ({ name, metres, at })) };
   });
 }
 
@@ -47,9 +47,12 @@ function ground(level: () => SimOptions & { mission: Mission }, side: Side): { a
 function uses(side: Side, mission: Mission) {
   const { gifts, props, cars, beats, guns } = offers(mission), share = (name: string, games: Played[]) => (games.length ? games.filter((g) => g.used[name]).length / games.length : NaN);
   const line = (kind: string, name: string, games = side.all) => ({ kind, name, share: share(`${kind} ${name}`, games), games: games.length });
+  // A beat that waits in several acts under the same name is one thing. Old missions number theirs, and there the same number is not the same beat.
+  const same = new Map<string, string[]>();
+  for (const n of beats) { const name = hasActs(mission) ? n.slice(n.lastIndexOf('/') + 1) : n; same.set(name, [...(same.get(name) ?? []), n]); }
   return [
     ...gifts.map((k) => line('gift', k.name)), ...props.map((n) => line('prop', n)), ...cars.map((n) => line('car', n)),
-    ...beats.map((n) => { const act = n.slice(0, n.lastIndexOf('/')); return line('beat', n, side.all.filter((g) => g.parts.some((p) => p.id === act))); }),
+...[...same].map(([name, all]) => { const acts = all.map((n) => n.slice(0, n.lastIndexOf('/'))), games = side.all.filter((g) => g.parts.some((p) => acts.includes(p.id))); return { kind: 'beat', name: all.length > 1 ? name : all[0], share: games.length ? games.filter((g) => all.some((n) => g.used[`beat ${n}`])).length / games.length : NaN, games: games.length }; }),
     // A knife makes no shot, so nobody can tell from here.
     ...guns.filter((n) => !['knife', 'poleaxe'].includes(n)).map((n) => line('gun', n)),
   ].filter((u) => u.games >= 10);
@@ -85,11 +88,15 @@ export async function tell(args: string[]) {
   out.push(...head('mission', 'games', 'to the end', 'length, middle (10–90 %)', 'downs', 'restarts', 'lost to them', 'ammunition', 'calm', 'hard', 'every half minute'));
   for (const s of sides) {
     const n = s.people.length, whole = s.people.filter((g) => g.finished).map((g) => g.seconds), ticks = s.people.flatMap((g) => g.parts), all = ticks.reduce((a, p) => a + p.ticks, 0), long = Math.min(40, Math.round(at(s.people.filter((g) => !whole.length || g.finished).map((g) => g.line.length), 0.5)));
-    out.push(row(s.mission, n, percent(whole.length / n), `${clock(at(whole, 0.5))} (${clock(at(whole, 0.1))}–${clock(at(whole, 0.9))})`, one(mean(s.people.map((g) => g.parts.reduce((a, p) => a + p.downs, 0) / g.job.crew))), one(mean(s.people.map((g) => g.parts.reduce((a, p) => a + p.restarts, 0)))), clock(mean(s.people.map((g) => g.parts.reduce((a, p) => a + p.redo, 0) / 30))), percent(at(s.people.map(last).filter((v) => !Number.isNaN(v)), 0.5)), percent(ticks.reduce((a, p) => a + p.calm * p.ticks, 0) / all), percent(ticks.reduce((a, p) => a + p.hot * p.ticks, 0) / all), spark(Array.from({ length: long }, (_, k) => mean(s.people.map((g) => g.line[k]).filter((v) => v !== undefined))))));
+    out.push(row(s.mission, n, percent(whole.length / n), `${clock(at(whole, 0.5))} (${clock(at(whole, 0.1))}–${clock(at(whole, 0.9))})`, one(mean(s.people.map((g) => g.parts.reduce((a, p) => a + p.downs, 0) / g.job.crew))), one(mean(s.people.map((g) => g.parts.reduce((a, p) => a + p.restarts, 0)))), clock(mean(s.people.map((g) => g.parts.reduce((a, p) => a + p.redo, 0) / 30))), percent(at(s.people.filter((g) => !whole.length || g.finished).map(last).filter((v) => !Number.isNaN(v)), 0.5)), percent(ticks.reduce((a, p) => a + p.calm * p.ticks, 0) / all), percent(ticks.reduce((a, p) => a + p.hot * p.ticks, 0) / all), spark(Array.from({ length: long }, (_, k) => mean(s.people.map((g) => g.line[k]).filter((v) => v !== undefined))))));
   }
   out.push('', '### How hard, and for how many', '', 'Restarts for each game, and the share that got to the end by itself.', '', ...head('mission', ...HARDNESS, 'one', 'two', 'three', 'four'));
+  // Ten minutes of one player, so that groups and long games compare.
+  const per = (list: Played[], what: (p: Part) => number) => (list.reduce((n, g) => n + g.parts.reduce((a, p) => a + what(p), 0), 0) / list.reduce((n, g) => n + g.seconds * g.job.crew, 0)) * 600, fights = sides.filter((s) => s.people.some((g) => g.parts.some((p) => p.downs))).flatMap((s) => s.people);
+  const overall = (name: string, list: Played[]) => row(name, list.length, one(per(list, (p) => p.downs)), Math.round(per(list, (p) => p.hurt)), one(mean(list.map((g) => g.parts.reduce((a, p) => a + p.restarts, 0)))), percent(list.filter((g) => g.finished).length / list.length));
   const cell = (list: Played[]) => `${one(mean(list.map((g) => g.parts.reduce((a, p) => a + p.restarts, 0))))}, ${percent(list.filter((g) => g.finished).length / list.length)}`;
   for (const s of sides) out.push(row(s.mission, ...HARDNESS.map((h) => cell(s.people.filter((g) => g.job.hardness === h))), ...[1, 2, 3, 4].map((c) => cell(s.people.filter((g) => g.job.crew === c)))));
+  out.push('', 'All missions together, for ten minutes of one player:', '', ...head('', 'games', 'downs', 'health lost', 'restarts for each game', 'to the end'), ...HARDNESS.map((h) => overall(h, fights.filter((g) => g.job.hardness === h))), ...[1, 2, 3, 4].map((c) => overall(`${c} playing`, fights.filter((g) => g.job.crew === c))));
   out.push('', '### The others', '', 'All missions together. Those who misbehave do so for three minutes, and then play like people.', '', ...head('who', 'games', 'to the end', 'restarts', 'downs for each player', 'rules broken for each game'));
   for (const who of [...new Set(games.map((g) => g.job.who))].sort()) { const l = games.filter((g) => g.job.who === who); out.push(row(who, l.length, percent(l.filter((g) => g.finished).length / l.length), one(mean(l.map((g) => g.parts.reduce((a, p) => a + p.restarts, 0)))), one(mean(l.map((g) => g.parts.reduce((a, p) => a + p.downs, 0) / g.job.crew))), one(mean(l.map((g) => g.broken.length))))); }
   out.push('', '### Which rule breaks how often', '', 'Share of all games of a mission in which it broke at least once. The rules are those of the lab, without the one about slow steps.', '');
