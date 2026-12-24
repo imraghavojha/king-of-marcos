@@ -16,11 +16,15 @@ tests/missions/first-day.test.ts
 tests/missions/gladiator.test.ts
 tests/missions/quiet-hours.test.ts
 tests/missions/water.test.ts
+tests/missions/still-water.test.ts
+tests/missions/dine-in.test.ts
 tests/missions/top-down.test.ts
 tests/missions/top-down-1.test.ts
 tests/missions/top-down-2.test.ts
 tests/missions/top-down-4.test.ts
 tests/sim/town.test.ts
+tests/sim/answers-fair.test.ts
+tests/sim/answers-shapes.test.ts
 tests/lab/balance.test.ts
 tests/lab/moments.test.ts
 # In real time, and with real files
@@ -35,3 +39,5 @@ tools/city/buildings/yards.test.ts
 tools/city/buildings/doors.test.ts
 tools/city/buildings/fronts.test.ts
 tools/city/buildings/roofs.test.ts
+# Walks through every room of a large building
+tools/city/heroes/quad-evans/places.test.ts
