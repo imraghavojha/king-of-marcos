@@ -468,6 +468,25 @@ patch that is in is deleted here.
 | `cobblerBench` | Bench with a boot on the iron foot, hammer, knife, tacks, soles, six pairs under it | 1.18 × 1.044 × 0.614 | 3401 | standing |  | foot; the cobbler at +z |
 | `awl` | The awl one is given | 0.031 × 0.032 × 0.138 | 166 | the hand | is taken | the end of its handle, point to -z |
 
+### The last round: missions 2, 6 and 14
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `openHood` | The mouth of a dead car: engine, radiator, air filter, an empty tray with two loose leads, the bonnet up on its rod | 1.34 × 1.064 × 1.173 | 3530 | standing |  | hinge of the bonnet, the nose at -z; replaces `tollHood` where that stands |
+| `gateWindlass` | Drum with cable on a sledge of beams, a wheel of arms on each side, teeth and pawl | 1.8 × 1.526 × 1.738 | 3916 | standing |  | ground; axle along x, 0.95 up; the gate at -z |
+| `towHook` | Forged hook with a tongue, three links and a tag | 0.233 × 0.081 × 0.691 | 1190 | the hand |  | on the road; the point at -z, the chain comes from +z |
+| `towLength` | One metre of heavy chain | 0.074 × 1.027 × 0.075 | 1056 | the hand | `pitch`, `size` | its upper end, hangs down |
+| `penLock` | Hasp, padlock, two metres of chain and a board with a count | 2.017 × 0.422 × 0.13 | 3710 | standing |  | middle of the hasp; back at z = 0 |
+| `doorChain` | A chain twice through the handles, a padlock in the middle | 1.049 × 0.498 × 0.124 | 3946 | standing |  | height of the handles; back at z = 0 |
+| `longBar` | A roof beam of 4.7 m with iron ends, grips of rope, a plate over the split | 4.71 × 0.277 × 0.223 | 2140 | standing | lifted, shakes, falls | its middle, along x |
+| `barStand` | Post with two hooks for such a bar and a strut into the floor | 0.28 × 1.4 × 0.94 | 1292 | standing |  | foot; the bars at 0.5 and 1.25, 0.08 to -z |
+| `pipeGun` | One of theirs: a pipe on a banister, printed trigger, nine notches, sling out of a car | 1.246 × 0.064 × 0.315 | 1442 | the hand | is taken and laid down | on its side, along x, muzzle at -x |
+| `gunBench` | Vice, pipes, printed triggers in a row, a board of tools with one missing, lamp on two arms | 1.3 × 1.45 × 0.69 | 3821 | standing |  | foot; whoever works at +z; the bulb at (0.23, 1.38, 0.12) |
+| `legIron` | Cuff, padlock, 1.5 m of chain to a ring in the floor | 0.249 × 0.08 × 1.673 | 3702 | standing |  | the cuff; the ring at -z |
+| `legIronOpen` | The same, open | 0.249 × 0.08 × 1.673 | 3702 | standing | takes the place of the shut one | the same |
+| `drumTap` | Pipe, valve, spout with a hose and a gauge, on the lid of a drum | 0.611 × 1.332 × 0.359 | 1754 | standing |  | the lid; front at -z |
+| `drumTapWheel` | The red wheel on it | 0.16 × 0.158 × 0.03 | 810 | the hand | `roll` turns | `f.at(tap, 0, 0.3, -0.13, yaw)` |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
