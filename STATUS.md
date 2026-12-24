@@ -1,5 +1,5 @@
-state: pictures
-step: All three built. First pictures from the game answered: stone of Commons, window panes, survey trees, cameras. New pictures wanted.
+state: working
+step: `build` merged. New: south-admissions, then south-chill-plant, then the rooms of quad-academic, quad-nueces, quad-brazos. The test that nothing moves in the three quad buildings stands before the first change to them.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
