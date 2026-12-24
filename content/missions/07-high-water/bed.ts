@@ -56,8 +56,10 @@ function chance(i: number, salt: number) {
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   return ((h ^ (h >>> 12)) >>> 0) / 4294967296;
 }
-/** Two fractions, 0 to 1, spread so evenly that no two of three hundred men are close to each other in both. */
-export const PACE = (i: number) => (i * 0.7548777) % 1, LANE = (i: number) => (i * 0.5698403) % 1;
+/** Two fractions, 0 to 1, spread so evenly that men who start near each other never share a lane. The second is the golden ratio: with another one, every seventh man had the same. */
+export const PACE = (i: number) => (i * 0.7548777) % 1, LANE = (i: number) => (i * 0.618034) % 1;
+/** His place at the wall of the narrows. Side and row come from i % 6, so fifty of them share a line: one each 60 cm, in no order one could see. */
+const SLOT = (i: number) => ((Math.floor(i / 6) * 19) % 50) / 50;
 /** Takes a man out of the engine's hands, or keeps him there. */
 function own(g: Game, i: number) {
   const a = g.s.army;
@@ -229,10 +231,12 @@ const TRY = 3.4, OUT = 5;
 function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number; off: number }[], rout: boolean) {
   const a = g.s.army, v = a.view, m = c.counters, t = c.tick / 30 + i * 0.77, turnOf = Math.floor(t / 2.6);
   let s = a.fleeX[i], off = a.fleeZ[i];
-  const p = down(s), wall = p.half - 0.35 - 0.8 * chance(i, 13), aim = NARROWS[0] + (NARROWS[1] - NARROWS[0]) * chance(i, 1), there = !rout && s > aim - 1;
+  const p = down(s), wall = p.half - (rout ? 0.6 : 0.35 + 0.8 * chance(i, 13)), aim = NARROWS[0] + (NARROWS[1] - NARROWS[0]) * SLOT(i), there = !rout && s > aim - 1;
+  // Further off than this nobody sees more of him than that he runs, and a man who goes straight on costs nothing on the wire.
+  const seen = !rout || g.s.players.some((q) => Math.hypot(q.position[0] - v.x[i], q.position[2] - v.z[i]) < 30);
   // Down in the mud, for a second and a half.
   const lies = t % 2.6;
-  if (!there && chance(i, turnOf) < (rout ? 0.1 : 0.14) && lies < 1.5) { show(v, i, lies < 0.9 ? fallen : rises, lies < 0.9 ? lies / 0.9 : (lies - 0.9) / 0.6); return; }
+  if (!there && seen && chance(i, turnOf) < (rout ? 0.1 : 0.14) && lies < 1.5) { show(v, i, lies < 0.9 ? fallen : rises, lies < 0.9 ? lies / 0.9 : (lies - 0.9) / 0.6); return; }
   if (there) {
     // The nearest wall, and somebody else's shoulders.
     const to = (i % 2 ? 1 : -1) * (wall - 0.55 * (i % 3)), k = (t % TRY) / TRY, up = i % 3 ? 0 : 1;
@@ -251,15 +255,13 @@ function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number;
   const usual = (rout ? 4.1 : 2.9) + 1.5 * PACE(i);
   let pace = usual;
   // Backs in front of him: the more of them, the slower. Counted over three metres, so that he does not stutter, and past the nearest one.
-  // Further off he keeps his way and his pace: nobody sees more of it, and a man who goes straight costs nothing on the wire.
   let full = 0;
-  const seen = !rout || g.s.players.some((q) => Math.hypot(q.position[0] - v.x[i], q.position[2] - v.z[i]) < 30);
   if (!seen) pace /= 1.4;
   else for (let n = 1; n < 4; n++) { const at = cell(s + n, off); full += room[at] + room[at - 1] + room[at + 1]; }
   pace /= 1 + 0.28 * Math.round(full / 4);
   if (full > 2 && !rout) off += (chance(i, turnOf + 40) < 0.5 ? -1 : 1) * 0.02;
   // In the rout each has his part of the width and keeps it, into the water as well.
-  off += rout ? Math.max(-0.03, Math.min(0.03, ((LANE(i) * 2 - 1) * wall - off) * 0.02)) : ((chance(i, turnOf + 9) * 2 - 1) * wall * 0.8 - off) * 0.012;
+  off += rout ? Math.max(-0.03, Math.min(0.03, ((LANE(i) * 2 - 1) * wall - off) * 0.02)) : ((LANE(i + turnOf * 7) * 2 - 1) * wall * 0.8 - off) * 0.012;
   let hit = 0;
   for (const q of near) {
     const ds = s - q.s, d = Math.hypot(ds, off - q.off);

@@ -80,6 +80,7 @@ export function dam(c: C) {
   const g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
   if (over(c)) return;
+  rail(c);
   blasts(c);
   const n = count(c);
   wedges.forEach((_, k) => { if (out(c, k) && mark(c, 'jet/' + k + '/' + (c.counters['mended/' + k] ?? 0))) c.act(cue('dam/jet' + k)); });
@@ -165,10 +166,11 @@ function release(c: C) {
     if (!Number.isFinite(level)) { wound(g, i, 9999, [way.dx * 3, 1, way.dz * 3], 'fall'); continue; }
     v.y[i] = level - 1.05 + 0.24 * Math.sin(c.tick * 0.14 + i);
     // Slow turns and long tumbles. Each change of mind of three hundred men has to go to every screen.
+    // Far from everybody he only drifts.
     const t = (c.tick + i * 5) % 75;
-    if (t % 15 === 0) v.yaw[i] += 0.9 * Math.sin(i);
-    v.anim[i] = t < 45 ? stagger : knocked;
-    v.phase[i] = t < 45 ? (t % 30) / 30 : (t - 45) / 30;
+    if (seen && t % 15 === 0) v.yaw[i] += 0.9 * Math.sin(i);
+    v.anim[i] = t < 45 || !seen ? stagger : knocked;
+    v.phase[i] = t < 45 || !seen ? ((c.tick + i * 5) % 30) / 30 : (t - 45) / 30;
     if ((c.tick + i * 7) % 311 === 0) wound(g, i, 9999, [way.dx * 5, 2, way.dz * 5], 'fall');
   }
 }
@@ -186,6 +188,19 @@ export function unstack(c: C) {
       pose(g, j, 'spectate');
       break;
     }
+  }
+}
+/** Between the road and the crown there is a wall. Whoever has pushed against it for five seconds stands at it and looks down. */
+function rail(c: C) {
+  if (c.tick % 75) return;
+  const g = host(c), a = g.s.army, v = a.view, m = c.counters;
+  for (let i = MEN; i < v.count; i++) {
+    const key = 'rail/' + i;
+    if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.boss[i] || v.z[i] < 34 || v.z[i] > 40 || Math.abs(v.x[i] - 464) > 14) { delete m[key]; continue; }
+    const at = Math.round(v.x[i] * 4) * 1000 + Math.round(v.z[i] * 4), near = Math.min(...g.s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2])));
+    if (Math.abs((m[key] ?? 0) % 1e7 - at) > 1.5) m[key] = at;
+    else if (m[key] < 1e7) m[key] += 1e7;
+    else { delete m[key]; if (near > 4) pose(g, i, 'spectate'); }
   }
 }
 /** Nobody gives an order any more. Those further off sit down where they are, the others go. Asked again and again, because habit is strong. */

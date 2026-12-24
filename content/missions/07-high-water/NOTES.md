@@ -59,6 +59,11 @@ Nobody ever has more health, and nothing needs two people at once.
 - The men in the bed are soldiers 0 to 299. `...column` must stay first in `setup`. Hook and stage count on it.
 - They belong to `bed.ts` as long as they have pose 8, `steady` far in the future and `max` equal to `hp`. A man who is let go (`release`) belongs to the engine.
 - `fleeX` is how far down the bed a man is who has left his file, `fleeZ` how far from its middle. Everything else is in counters. No variables in the files.
+- `PACE` and `LANE` in bed.ts keep three hundred running men out of each other. With random numbers two of them always share a place somewhere. A sidestep (`round`) is for the picture only: stored, it adds up until all of them run in one line.
+- A man whom the front has passed belongs to `release()` in dam.ts. bed.ts leaves him alone, or two rules pull at him.
+- `passive` is not a mark of the water. Men on guard have it too.
+- `bed`, `dam`, `water` and `after` share their ground. Only `bed` begins by walking.
+- Whoever runs beyond x 572 gets an arrow along University Drive, round the arena.
 - `down()` changes evenly along the bed. When its direction jumped from metre to metre, 300 running men cost 45 KB/s and trembled.
 - `key.move` of a piece is along the axes of the map, not of the piece. `flow()` in course.ts translates.
 - `water` and `after` have `enter: 'done'`. Nobody gets there by walking.

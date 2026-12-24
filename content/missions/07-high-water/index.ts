@@ -98,7 +98,7 @@ export default {
     {
       id: 'bed',
       goal: 'The road bridge',
-      region: ['park', 'lawn'],
+      region: ['park', 'lawn', 'damhead'],
       beacon: (c) => back(c) ?? areas.crown.center,
       population: [
         { id: 'east', kind: 'camp', at: areas.campEast.center, count: [5, 6, 8, 9], contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
