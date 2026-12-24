@@ -65,4 +65,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`outside` 10, `walk` 4
+`archive` 6, `candles` 4, `children` 18, `corridor` 17, `corridor low` 18, `first` 18, `interview` 4, `lawn` 3, `lawn hall` 16, `lecture` 8, `library` 24, `lounge` 3, `low` 3, `observers` 2, `occupied` 3, `offices` 23, `outside` 10, `stairs` 8, `studio` 2, `tables` 6, `walk` 4, `wood shop` 4, `workshop` 11

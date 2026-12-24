@@ -37,7 +37,7 @@ def pier(g):
 
 def bicycle(m, x, y, z, turn, tone, lean=0.12):
     """One bicycle against the rail, front wheel to +y."""
-    c, s = math.cos(turn), math.sin(turn); at = lambda u, v, w: (x + (u + lean * w) * c - v * s, y + (u + lean * w) * s + v * c, z + w); n = 10; r = 0.33
+    c, s = math.cos(turn), math.sin(turn); at = lambda u, v, w: (x + (u + lean * w) * c - v * s, y + (u + lean * w) * s + v * c, z + w); n = 9; r = 0.33
     for v in (-0.52, 0.52):
         ring = [(v + r * math.cos(2 * PI * i / n), r + r * math.sin(2 * PI * i / n)) for i in range(n)]; inner = [(v + (q - v) * 0.86, r + (w - r) * 0.86) for q, w in ring]
         for i in range(n): j = (i + 1) % n; [m.quad(at(o * 0.012, *ring[i]), at(o * 0.012, *ring[j]), at(o * 0.012, *inner[j]), at(o * 0.012, *inner[i]), "paint#1a1a1b@0.3", (o * c, o * s, 0)) for o in (-1, 1)]
@@ -83,6 +83,11 @@ def build(g):
     x = -28.1; s.pad(x - 1.2, YD, x + 1.2, YD + 1.3, L, 2.6, PAVE, CONC); z = land(x, YD + 4.4); n = max(2, round((L - z) / 0.17) + 1); s.steps((x, YD + 1.3 + 0.3 * (n - 1), z), (x, YD + 1.3, L), 2.0, n, CONC, deep=0.5); [s.pipe_rail((x + o * 0.95, YD + 1.3 + 0.3 * (n - 1), z), (x + o * 0.95, YD + 1.3, L)) for o in (-1, 1)]; [s.pipe_rail((x + o * 1.12, YD + 1.3, L), (x + o * 1.12, YD, L)) for o in (-1, 1)]
     s.pad(XE, 3.4, 38.9, 6.4, F1, 0.5, PAVE, CONC); z = land(40.2, 4.9); n = max(2, round((z - F1) / 0.17) + 1); s.steps((38.9, 4.9, F1), (38.9 + 0.33 * (n - 1), 4.9, z), 2.6, n, CONC) if z - F1 > 0.12 else None
     z = land(18.4, -27.6); s.pad(16.6, -28.6, 17.9, -26.7, F2 + 2.0, 0.9, PAVE, CONC); abs(z - F2 - 2) > 0.22 and s.steps((17.9 + 0.33 * max(1, round(abs(z - F2 - 2) / 0.17)), -27.6, z), (17.9, -27.6, F2 + 2.0), 1.7, max(2, round(abs(z - F2 - 2) / 0.17) + 1), CONC)
+    # Stepped beds against the uphill walls: bark, grasses, a concrete edge. They also cover the hollow the rooms behind them need.
+    beds = [(XE, y0, XE + 4.6, y0 + 2.75) for y0 in (6.9, 9.65, 12.4, 15.15, 17.9)] + [(XE, -0.0, XE + 4.6, 2.9)] + [(x0, -4.7, x0 + 2.95, 0.0) for x0 in [16.6 + 2.95 * i for i in range(7)]] + [(16.6, y0, 21.2, y0 + 2.6) for y0 in (-17.7, -15.1, -12.5, -9.9, -7.3)] + [(16.6, y0, 21.2, y0 + 2.9) for y0 in (-26.5, -23.6, -20.6)] + [(8.9, -28.9, 13.42, -25.9), (8.9, -25.9, 13.42, -22.75), (12.0, -33.4, 16.6, -28.92), (8.9, -33.4, 12.0, -28.92), (16.6, -33.4, 21.2, -28.7), (XE, -4.7, XE + 4.6, -0.0)] + [(-38.3, y0, -33.66, y0 + 2.45) for y0 in (-18.2, -15.75, -13.2)]
+    for i, (x0, y0, x1, y1) in enumerate(beds):
+        hs = [raw(x0 + (x1 - x0) * a / 4, y0 + (y1 - y0) * c / 4) for a in range(5) for c in range(5)]; top = sorted(hs)[-4] + 0.06; s.pad(x0, y0, x1, y1, top, top - min(hs) + 0.9, "gravelRoof#6e5a44@0.5", CONC, cut=5.0); m = P.Held(kit.panels[-1])
+        for k in range(3): P.tuft(m, r.uniform(x0 + 0.6, x1 - 0.6), r.uniform(y0 + 0.5, y1 - 0.5), top, r.uniform(0.3, 0.5), i * 7 + k)
     lawn(g, rail, leg); roof(g, rail, leg); road(g)
     # Lanterns and pipes.
     for x, y, zz, n in ((-9.3, YU, F2 + 2.7, (0, -1)), (-4.5, YU, F2 + 2.7, (0, -1)), (0.0, 18.9, L + 2.6, (-1, 0)), (4.4, YS, L + 2.7, (0, 1)), (XW, 2.4, L + 2.7, (-1, 0)), (XE, 6.0, F1 + 2.7, (1, 0)), (-28.1 + 1.3, YD, L + 2.7, (0, 1)), (-19.0, 3.327, F2 + 2.7, (0, 1)), (16.585, -26.6, F2 + 4.0, (1, 0))): q = min((w for w in kit.panels if w.kind == "wall"), key=lambda w: math.dist(w.center, (x, y, zz))); P.box_light(P.Held(q), crew, (x, y, zz), n)

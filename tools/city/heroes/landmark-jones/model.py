@@ -61,8 +61,6 @@ def land(x, y):
     return g
 
 
-hero = json.loads((HERE / "hero.json").read_text()); hero["cuts"] = [{"outline": [[round(x, 3), round(y, 3)] for x, y in ring], "top": round(hero["origin"][1] + top, 3)} for ring, top in CUTS]
-(HERE / "hero.json").write_text(json.dumps(hero, indent=1) + "\n")
 CREW = P.Crew(h, 23)
 import outside  # noqa: E402
 
@@ -192,6 +190,7 @@ if "--bare" not in sys.argv:
 for fam, col, js in (("rk.", "ck", (0, 1, 2)), ("k.", "cl", (1, 2))):
     for p in [p for p in kit.panels if p.name.startswith(fam)]:
         x, y = p.center[:2]; j = min(js, key=lambda q: abs(COLY[q] - y)); n = sum(c < XS for c in COLX) if col == "cl" else len(COLX); p.props["supports"] = ",".join(f"{col}{i}{j}" for i in sorted(range(n), key=lambda i: abs(COLX[i] - x))[:2])
+P.dig(h, HERE, CUTS, raw)
 P.sills(h, main, low)
 P.far_away(h, main, low, CV)
 h.finish()

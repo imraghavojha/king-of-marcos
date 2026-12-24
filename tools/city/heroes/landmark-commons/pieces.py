@@ -55,7 +55,14 @@ class Crew:
             high = [f for f in b.floors if f[4] > z + 1.3]
             if not high: return b.on(x, y, z)
             out = lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]); return min(high, key=lambda f: (round(out(f), 1), f[4]))[5].mesh((0, 0, 0), True)
-        b.above = above; hung = b.hung
+        plain = b.on
+
+        def on(x, y, z):
+            """The floor really under the point. The kit takes the nearest in height, and a picture at 1.5 m then belongs to some stair landing elsewhere."""
+            low = [f for f in b.floors if z - 3.2 < f[4] < z + 0.25]
+            if not low: return plain(x, y, z)
+            out = lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]); return min(low, key=lambda f: (round(out(f), 1), z - f[4]))[5].mesh((0, 0, 0), True)
+        b.above = above; b.on = on; hung = b.hung
 
         def slanted(x, y, z, face, w, h, frame, field, deep=0.03):
             """The kit's frame is a box along the axes; on a wall that runs askew its edges are drawn one by one."""
@@ -504,6 +511,42 @@ def tray(m, at, right, up, w, h, tone="steel#b4b8b9@0.22", bend=0.05):
     for (u0, v0), (u1, v1) in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))): m.beam(at_(u0, v0, 0.008), at_(u1, v1, 0.008), 0.018, 0.02, "steel#cfd2d3@0.12", up=n, caps=False)
     for (u0, v0), (u1, v1) in (((-a, b * 0.1), (a, b * 0.1)), ((0, b * 0.1), (0, b))): m.beam(at_(u0, v0, 0.003), at_(u1, v1, 0.003), 0.014, 0.008, "steel#8f9395@0.25", up=n, caps=False)
     for u, v in ((-a + 0.03, -b + 0.03), (a - 0.03, -b + 0.03), (a - 0.03, b - 0.03), (-a + 0.03, b - 0.03)): m.quad(at_(u - 0.011, v - 0.011, 0.02), at_(u + 0.011, v - 0.011, 0.02), at_(u + 0.011, v + 0.011, 0.02), at_(u - 0.011, v + 0.011, 0.02), "steel#b08a3c@0.2", n)
+
+
+def dig(h, here, cuts, raw, grid=2.0):
+    """Writes the cuts of hero.json. The game lowers whole corners of a 2 m grid, so earth slopes into a room from the first corner outside
+    its outline. Where floors or paving of this building lie over the hollow, the next corners go down too and the slope stays out of sight."""
+    import json
+    info = json.loads((here / "hero.json").read_text()); ox, oy, oz = info["origin"]; c, s = math.cos(info["yaw"]), math.sin(info["yaw"]); local = lambda X, Z: ((X - ox) * c - (Z - oz) * s, -(X - ox) * s - (Z - oz) * c); world = lambda x, y: (ox + x * c - y * s, oz - x * s - y * c)
+    def within(p, ring):
+        odd = False
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < (x1 - x0) * (p[1] - y0) / (y1 - y0) + x0: odd = not odd
+        return odd
+    slabs = []
+    for p in h.kit.panels:
+        if p.kind == "floor" and not p.props.get("set"): w, d, deep = p.props["size"]; slabs.append((p.center, math.cos(p.yaw), math.sin(p.yaw), w / 2 + 0.45, d / 2 + 0.45, p.center[2] + deep / 2))
+    def hidden(x, y):
+        g = raw(x, y)
+        for (cx, cy, _), co, si, a, d, top in slabs:
+            u, v = (x - cx) * co + (y - cy) * si, -(x - cx) * si + (y - cy) * co
+            if abs(u) < a and abs(v) < d and top > g - 0.35: return True
+        return any(top < g and within((x, y), ring) for ring, top in cuts)
+    more, near = {}, [i * 0.5 - grid for i in range(int(grid * 4) + 1)]
+    for ring, top in cuts:
+        corners = [world(*q) for q in ring]; X0, X1, Z0, Z1 = min(q[0] for q in corners), max(q[0] for q in corners), min(q[1] for q in corners), max(q[1] for q in corners)
+        for j in range(math.floor(Z0 / grid) - 1, math.ceil(Z1 / grid) + 2):
+            for i in range(math.floor(X0 / grid) - 1, math.ceil(X1 / grid) + 2):
+                X, Z = i * grid, j * grid; q = local(X, Z)
+                if within(q, ring) or raw(*q) <= top + 0.05 or more.get((i, j), 1e9) <= top: continue
+                around = [local(X + a, Z + d) for a in near for d in near]
+                if any(within(p, ring) for p in around) and all(hidden(*p) for p in around): more[i, j] = top
+    out = [(ring, top) for ring, top in cuts]
+    for (i, j), top in sorted(more.items(), key=lambda q: (q[1], q[0][1], q[0][0])):
+        if out and len(out[-1]) == 3 and out[-1][1] == top and out[-1][2][1] == j and out[-1][2][2] == i - 1: out[-1] = (None, top, (out[-1][2][0], j, i))
+        else: out.append((None, top, (i, j, i)))
+    ring = lambda q: q[0] or [local(X, Z) for X, Z in ((q[2][0] * grid - 0.2, q[2][1] * grid - 0.2), (q[2][2] * grid + 0.2, q[2][1] * grid - 0.2), (q[2][2] * grid + 0.2, q[2][1] * grid + 0.2), (q[2][0] * grid - 0.2, q[2][1] * grid + 0.2))]
+    info["cuts"] = [{"outline": [[round(x, 3), round(y, 3)] for x, y in ring(q)], "top": round(oy + q[1], 3)} for q in out]; (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); print(f"  dug {len(more)} more corners under own floors")
 
 
 def sills(h, *shells):

@@ -21,8 +21,9 @@ from inside import Looks  # noqa: E402
 BRICK, BRICK2, CONC, CAP = "brickTan#cdbb98@0.3", "brickTan#bfab87@0.35", "concrete#cfc5b1@0.35", "stucco#e2d8c2@0.3"
 FRAME, RED, DARK, GLASSY = "paint#1f2022@0.1", "membrane#a4574c@0.4", "paint#1b1b1c@0.25", "glass#39434a"
 WALL = "paint#e7e2d4@0.1"; IR = {"top": "steel#2c2d2f@0.3", "bars": "steel#2c2d2f@0.35", "steel": True}
-b.looks = LOOK = Looks(WALL, None, None, "paint#6f5a45@0.12", "planks#a9825a@0.1", "paint#3b3a38@0.1")
-BLOCKY = Looks("block#d8d0bd@0.15", None, None, "paint#4e5a62@0.15", "paint#c98f3a@0.12", "paint#4e4a45@0.15"); KIDS = Looks("paint#efe3bd@0.1", None, None, "paint#c98f3a@0.12", "paint#5b8a8a@0.12", "paint#8a5a3a@0.12"); QUIET = Looks("paint#d5dad6@0.1", None, None, "paint#3f5663@0.12", "paint#3f5663@0.12", "paint#2f3a42@0.12"); BOOKS = Looks("paint#ece4d2@0.08", None, None, "planks#6d4d33@0.12", "planks#7d5a3c@0.12", "planks#6d4d33@0.12")
+b.looks = LOOK = Looks(WALL, "planks#a87c50@0.12", "planks#7c5a3b@0.12", "paint#6f5a45@0.12", "planks#a9825a@0.1", None)
+BLOCKY = Looks("block#d8d0bd@0.15", "block#a9a07f@0.2", "paint#4e5a62@0.15", "paint#4e5a62@0.15", "paint#c98f3a@0.12", None); KIDS = Looks("paint#efe3bd@0.1", "paint#e3b867@0.12", "paint#5b8a8a@0.12", "paint#c98f3a@0.12", "paint#5b8a8a@0.12", None); QUIET = Looks("paint#d5dad6@0.1", "paint#7f938a@0.15", "paint#3f5663@0.12", "paint#3f5663@0.12", "paint#3f5663@0.12", None); BOOKS = Looks("paint#ece4d2@0.08", None, None, "planks#6d4d33@0.12", "planks#7d5a3c@0.12", "planks#6d4d33@0.12")
+for q in (LOOK, BLOCKY, KIDS, QUIET): q.base = None
 halls.WHITEWALL = WALL
 L, F1, F2, F3, RA, TOPA, TOPB, TOPD, PENT = -4.6, -0.2, 4.2, 8.6, 13.0, 13.5, 8.95, 4.95, 15.9
 XW, XA, XE = -33.3, -5.896, 37.086  # west end, west face of the upper block, east face
@@ -55,8 +56,6 @@ def land(x, y):
     return g
 
 
-hero = json.loads((HERE / "hero.json").read_text()); hero["cuts"] = [{"outline": [[round(x, 3), round(y, 3)] for x, y in ring], "top": round(hero["origin"][1] + top, 3)} for ring, top in CUTS]
-(HERE / "hero.json").write_text(json.dumps(hero, indent=1) + "\n")
 CREW = P.Crew(h, 68)
 import outside  # noqa: E402
 
@@ -140,11 +139,11 @@ for i, x in enumerate((-27.0, -20.2)):
 outside.pier(globals())
 
 # ---- Inner walls that shape the levels.
-D = lambda at, wide=1.3, high=2.3, leaf="open", **m: dict(at=at, wide=wide, high=high, leaf=leaf, **m)
+D = lambda at, wide=1.3, high=2.3, leaf="open", **m: dict(at=at, wide=wide, high=high, leaf=leaf, **{"panels": "slim", **m})
 H = lambda z: z + 4.1
 
 
-def wall(name, a, c, z, st, doors=(), look=BLOCKY, t=0.2, build="block", top=None, **m): b.partition(name, a, c, z, H(z) if top is None else top, st, list(doors), t, kind=m.pop("kind", "partition"), build=build, looks=look, **m)
+def wall(name, a, c, z, st, doors=(), look=BLOCKY, t=0.2, build="block", top=None, **m): b.partition(name, a, c, z, H(z) if top is None else top, st, list(doors), t, kind=m.pop("kind", "partition"), build=build, looks=look, **{"step": 5.0, **m})
 
 
 OPEN = dict(leaf=None)
@@ -160,6 +159,8 @@ wall("k2n", (-2.5, 3.5), (16.5, 3.5), F2, 2, [D(2.1, 1.6), D(14.1, 1.6)]); wall(
 wall("k2h", (-4.5, YU + 0.45), (-4.5, -0.6), F2, 1, [D(1.3, 1.8, **OPEN), D(7.0, 1.9), D(16.0, 1.4)]); wall("k2w", (-13.4, YU + 0.45), (-13.4, 3.2), F2, 1, [D(2.6, 1.5), D(11.6, 1.5), D(18.6, 1.5)], LOOK, kind="wall"); wall("k2l", (-33.2, -3.4), (-13.5, -3.4), F2, 1, look=LOOK, kind="wall"); wall("k1l", (-33.2, -3.4), (-13.5, -3.4), F1, 0, [D(2.9, 1.5)], LOOK, kind="wall"); wall("k2c", (-4.4, -15.3), (13.4, -15.3), F2, 1, [D(4.4, 1.6), D(12.6, 1.6)])
 # Top level: glass and shelves instead of a corridor.
 wall("k3p", (16.7, 3.5), (XE - 0.1, 3.5), F3, 3, [D(1.2, 1.3), D(8.6, 1.9, **OPEN), D(13.0, 1.2), D(18.0, 1.2)], BOOKS)
+
+for k, (z, st) in enumerate(((L, 0), (F1, 0), (F2, 1), (F3, 3))): wall(f"kx{k}", (16.56, -0.44 if k < 3 else 0.05), (16.56, 3.42), z, st, look=LOOK, kind="wall")
 
 # ---- Places.
 W_, G_, O_, T_, U_ = "Ways in", "Lowest level", "First level", "Lawn level", "Top level and roofs"; pl = lambda grp, name, x, y, z, note="": kit.place(grp, name, (x, y, z), note)
@@ -178,6 +179,7 @@ for p in kit.panels:
     if fam not in ("h", "ha", "hs", "hv", "ib", "ih", "ic", "ia", "is", "j", "rd", "rb", "rc", "ra"): continue
     x, y = p.center[:2]; z = p.center[2]; near = [c for c in COLS if -0.2 < z - c[3] < 0.4]; row = min(near, key=lambda c: abs(c[2] - y) + 0.12 * abs(c[1] - x))[2]
     p.props["supports"] = ",".join(c[0] for c in sorted((c for c in near if abs(c[2] - row) < 0.1), key=lambda c: abs(c[1] - x))[:2])
+P.dig(h, HERE, CUTS, raw)
 P.sills(h, UP, LA, LD, LB, LV, LK, PN)
 P.far_away(h, UP, LA, LD, LB, LV, LK, PN, also=("ia.",))
 h.finish()
