@@ -107,7 +107,7 @@ def frames(F, tag, L, W, z, eave, ridge, bays, skip=(), web=True):
             for a, b, w in (((0, y(0.0), eave - 0.03), (0, y(half), ridge - 0.07), 0.07), ((0, y(0.13), eave - 0.22), (0, y(half), eave - 0.05), 0.045)): m.beam(a, b, 0.05, w, GALV, caps=False)
             if web:
                 pts = [(half * t, (eave - 0.22 + 0.17 * t) if i % 2 else (eave + rise * half * t - 0.07)) for i, t in enumerate((0.16, 0.34, 0.5, 0.67, 0.83, 1.0))]
-                for a, b in zip(pts, pts[1:]): m.beam((0, y(a[0]), a[1]), (0, y(b[0]), b[1]), 0.028, 0.028, GALV, caps=False)
+                for a, b in zip(pts, pts[1:]): p.mesh(F(u, v, 0), True).beam((0, y(a[0]), a[1]), (0, y(b[0]), b[1]), 0.028, 0.028, GALV, caps=False)
             if k < bays:  # gutter and purlins to the next post
                 d = L / bays; o = -0.06 if k == 0 else 0
                 m.box((o, min(y(-0.1), y(0.04)), eave - 0.06), (d, max(y(-0.1), y(0.04)), eave + 0.05), ALU, "x- x+")

@@ -1,12 +1,27 @@
-state: ready
-step: 7 of 8 can go in: the research greenhouses (`west-greenhouses`), and 6, Thornton House (`west-thornton`). I carry on with 8, the ground between them and the fence. Sima Hall (1 to 5) is finished; I will act on its pictures
+state: done
+step: all 8. Steps 6 (Thornton House), 7 (research greenhouses) and 8 (the ground between them and Sima Hall's fence) can go in together. I act on the pictures when you send what you see
+
+**If you already took step 7 or 6 at commit 421f3ad or before, take them again.** That version has mistakes of mine: above 12 buried blocks round the greenhouses, each 0.6 m wide, a player could fall through the ground (1 to 2 m), some pipes hung in the lane, and four planks stood in the air over Thornton's lawn. All fixed, and `clash.py` now looks for the first kind.
 ## Take over
 `tools/city/heroes/sima-hall/`, all of it. Build it with `python3 tools/city/heroes/sima-hall/model.py`, then `hero.ts build sima-hall` or the stage. It replaces `c289924` and brings its own ground cuts in `hero.json`.
 
 `tools/city/heroes/west-thornton/`, all of it: `python3 tools/city/heroes/west-thornton/model.py`, then `hero.ts build west-thornton`. It replaces `c23881` and `c32966` and brings cuts and `clear` in `hero.json`.
 
 `tools/city/heroes/west-greenhouses/`, all of it: `python3 tools/city/heroes/west-greenhouses/model.py`, then `hero.ts build west-greenhouses`. It replaces `c64502`, `c64503`, `c23273`, `c30460` and `c36008`, brings cuts and `clear`, and imports `west-thornton/common.py`, so the two folders go in together.
+
+Step 8 is `between.py` in each of the two folders: south of West Woods Street in the greenhouses, north of it in Thornton. Nothing extra to take over.
+
 ## Tested
+All three sites again after step 8:
+- Greenhouses with the ground around: 900 panels, 59,975 triangles outside (limit 60,000, so it is full), 36,749 inside, 1,226 far. 15 of 15 routes finish. Every place is reached with `occupied`; without it every place but the blind, which is hidden then.
+- Thornton with its lawn: 865 panels, 33,922 outside, 56,407 inside, 327 far. 15 of 15 routes finish, every place is reached with and without `occupied`.
+- `clash.py`: nothing in either. Sima Hall has no floor under the ground.
+- Two builds with different hash seeds give the same five files, for both. `tests/sim` 291 of 291, `tsc --noEmit` clean.
+- For the reach check I widened the searched area to all places, because `science-kit/walk.sh` looks only 14 m around the outlines.
+- Not tested: the running game. Nobody has seen these sites with real textures, plants and light yet.
+
+The numbers below are from the steps before 8.
+
 Greenhouses:
 - `model.py`: 778 panels, 58,897 triangles outside (limit 60,000), 32,847 inside, 1,226 far. Two builds with different hash seeds give the same five files. No panel floats.
 - `quad-kit/walk.ts west-greenhouses`: 11 of 11 routes finish.
@@ -67,14 +82,21 @@ Greenhouses:
 26. Wild rice tanks: from -751.6 -2.0 359.5 to -743.1 -3.0 358.3, 16:30. Does the dark surface read as water?
 27. Potting shed: from -758.6 -1.5 315.1 to -757.1 -2.3 305.8, 16:30, `occupied` shown. Light, and whether it is too full
 28. Lab front: from -712.0 -3.3 325.4 to -726.7 -1.3 346.8, 10:00, `occupied` shown. Corrugated walls, banner, sign
+The ground between:
+29. The lane from the street: from -749.6 -2.0 278.8 to -762.8 -2.8 295.2, 10:00, `occupied` shown. Does it read as a held road? The new asphalt meets the ground's own paint here
+30. The steps through the old wall: from -779.7 -0.9 319.4 to -781.9 -2.2 325.6, 16:30. Wall, bed and agaves; does grass grow through the bed?
+31. From the blind: from -791.2 3.6 319.0 to -771.8 -2.8 307.0, 20:00, `occupied` shown. Is it too good a lookout? The violet should show below
+32. The contractor's lot: from -779.6 -2.2 371.9 to -777.2 -3.0 357.2, 10:00. Pipes and spoil on the pale ground
+33. Thornton's lawn from the porch: from -730.3 5.2 260.2 to -751.5 -2.2 278.0, 16:30, `occupied` shown. Stones, wall, watch; is the lawn too open?
+34. The shuttle stop: from -752.7 -1.2 283.6 to -752.0 -1.4 276.0, 20:00. Lamp under the roof
 ## Needs from others
+- **Plants.** All three `hero.json` have `clear`, and step 8 made it larger: please run `tools/models/vegetation/settle.mjs` again, so that trees and grass leave the sites.
 - **Glass that gives people away** (greenhouses). Today a breaking pane makes a sound for the players, but nobody in the simulation hears it. When a `panelBreak` names a panel of surface `glass`, `lure(game, point, reach)` from `src/sim/lure.ts` should run, as it does for a thrown bottle. A bottle reaches 14 m; I suggest 24 m for a pane.
 - **A clear pane** (greenhouses). `makeGlass` in `src/client/world/buildings/material.ts` is opaque and paints a room behind every pane. A second kind, clear with a reflection, would finish the houses. Its name goes into `CLEAR` in `west-greenhouses/plan.py`, nothing else changes. Until then the panes show bars, mist and old paint, and one looks through between.
 - The circuits `grow`, `house`, `heat`, `porch` and `garage` should follow the town's power. The violet should burn all night while there is power.
 - `occupied` has to be hidden everywhere but in its mission.
 - `src/client/stage/campus.ts`, near line 135: lamps of the circuit `occupied` (all three sites) should follow the set, as `camp` and `chapel` do. Now they follow the power and would burn with the set hidden.
 - Paint the ground inside the site fence as gravel or dirt.
-- Run `tools/models/vegetation/settle.mjs` again. All three `hero.json` now have `clear`, so trees and grass leave the site, the houses and the yard.
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 - A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open

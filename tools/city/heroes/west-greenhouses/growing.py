@@ -71,11 +71,11 @@ def house_one():
     for tag, u, v, w, d in spots(0): bench(f"g.a{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: trays(m, n, a, b, h, tag))
     bench("g.ax", H1, 6.62, 2.1, z, 3.2, 0.95, lambda m, n, a, b, h: trays(m, n, a, b, h, "x", 0.35), math.pi / 2)
     for tag, u, v, w, d in spots(1):  # leafy crops under violet bars
-        bench(f"g.b{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: grid_pots(m, n, a, b, h, tag, 0.47, 0.13, 0.2, lambda x, y, zz, i, j, nx, ny: bush(m, x, y, zz, 0.42, 0.36, 6, f"{tag}{i}{j}", GREENS, leafw=0.13), material=WHITEPOT))
+        bench(f"g.b{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: grid_pots(m, n, a, b, h, tag, 0.55, 0.14, 0.2, lambda x, y, zz, i, j, nx, ny: bush(m, x, y, zz, 0.42, 0.36, 6, f"{tag}{i}{j}", GREENS, leafw=0.13), material=WHITEPOT))
     def thirst(m, n, a, b, h, tag):
         def one(x, y, zz, i, j, nx, ny):
             t = min(4, int(5 * (i + 0.6 * roll(tag, i, j)) / nx)); high = 0.5 - 0.06 * t; bush(m, x, y, zz, high, 0.26 - 0.03 * t, 5, f"{tag}{i}{j}", (DRY[t], DRY[min(4, t + 1)]), 0.25 + 0.2 * t, 0.05)
-        grid_pots(m, n, a, b, h, tag, 0.4, 0.11, 0.2, one)
+        grid_pots(m, n, a, b, h, tag, 0.45, 0.12, 0.2, one)
         for j in range(3): y = -b + 0.2 + (2 * b - 0.4) * j / 2; n.tube((-a, y, h + 0.24), (a * 0.2, y, h + 0.23), 0.008, "paint#17181a@0.2", 4, caps=False)
     for tag, u, v, w, d in spots(2): bench(f"g.c{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: thirst(m, n, a, b, h, tag))
     warm(z)

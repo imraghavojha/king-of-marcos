@@ -173,7 +173,7 @@ def staff():
 
 
 def glass_light(x, y):
-    m = ROOM.above(x, y, CEIL - 1); m.lathe([(0.0, -0.09), (0.16, -0.06), (0.2, 0.0)], (x, y, CEIL - 0.42), "paint#fff1d6@0!0.55", 12); m.tube((x, y, CEIL - 0.42), (x, y, CEIL), 0.012, "steel#8a7242@0.25", 5, caps=False); m.lathe([(0.0, -0.05), (0.08, 0.0)], (x, y, CEIL - 0.002), "steel#8a7242@0.25", 8)
+    m = ROOM.above(x, y, CEIL - 1.45); m.lathe([(0.0, -0.09), (0.16, -0.06), (0.2, 0.0)], (x, y, CEIL - 0.42), "paint#fff1d6@0!0.55", 12); m.tube((x, y, CEIL - 0.42), (x, y, CEIL), 0.012, "steel#8a7242@0.25", 5, caps=False); m.lathe([(0.0, -0.05), (0.08, 0.0)], (x, y, CEIL - 0.002), "steel#8a7242@0.25", 8)
 
 
 def back():

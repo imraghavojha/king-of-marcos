@@ -202,3 +202,12 @@ def lay(ground, ring, material, mesh, lift=0.03, holes=()):
         def z(x, y): u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / e; v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / e; return az + u * (bz - az) + v * (cz - az) + lift
         mesh.face([(x, y, z(x, y)) for x, y in poly], material, (0, 0, 1)); count += 1
     return count
+
+
+def barrier(kit, ground, name, x, y, turn, low, set_=None):
+    """A concrete road barrier, the kind the street crew left when school closed."""
+    cast = "concrete#b4afa3@0.45"; z = min(ground(x + a * math.cos(turn), y + a * math.sin(turn)) for a in (-1.1, 1.1)) - 0.03; foot = min(z, low)
+    p = kit.panel(name, "parapet", "concrete", (x, y, (z + 0.84 + foot) / 2), turn, 0.0, (2.4, z + 0.84 - foot, 0.5), 0, set=set_, health=2500); m = p.mesh((x, y, z))
+    q = [(-0.29, 0), (-0.29, 0.1), (-0.13, 0.36), (-0.09, 0.84), (0.09, 0.84), (0.13, 0.36), (0.29, 0.1), (0.29, 0)]
+    for a, b in zip(q, q[1:]): m.quad((-1.2, *a), (1.2, *a), (1.2, *b), (-1.2, *b), cast, (0, a[0] + b[0], 0.3))
+    for s in (-1.2, 1.2): m.face([(s, *v) for v in q], cast, (s, 0, 0))

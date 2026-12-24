@@ -521,6 +521,29 @@
    "radius": 14,
    "circuit": "occupied",
    "flicker": 0.4
+  },
+  {
+   "position": [
+    -781.01,
+    0.03,
+    335.87
+   ],
+   "color": "#ff4a3a",
+   "candela": 12,
+   "radius": 3,
+   "circuit": "house"
+  },
+  {
+   "position": [
+    -760.95,
+    -1.98,
+    300.92
+   ],
+   "color": "#ffb668",
+   "candela": 420,
+   "radius": 9,
+   "circuit": "occupied",
+   "flicker": 0.15
   }
  ]
 }

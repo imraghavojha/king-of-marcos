@@ -5,8 +5,8 @@ import growing
 
 
 def skin(name, ring, material, lift=0.03):
-    """A cover on the ground, hung on a small block far below it, so that nothing can shoot it away."""
-    x, y = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring); p = KIT.panel(name, "floor", "concrete", (x, y, LOW - 0.6), 0.0, 0.0, (0.6, 0.6, 0.2), 0); return lay(land, ring, material, p.mesh((0, 0, 0)), lift)
+    """A cover on the ground, hung on a small block far below it, so that nothing can shoot it away. Never a `floor`: the simulation forgets the ground above one."""
+    x, y = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring); p = KIT.panel(name, "column", "concrete", (x, y, LOW - 0.6), 0.0, 0.0, (0.6, 0.2, 0.6), 0); return lay(land, ring, material, p.mesh((0, 0, 0)), lift)
 
 
 PATH = "concreteWorn#b9b09d@0.5"
@@ -60,7 +60,7 @@ def pallets():
         g = land(x, y); h = 0.13 * n + (0.75 if load else 0); p, m = planted(f"y.pallet{i}", (x, y), g, (1.2, 1.0, h), "woodDoor", t)
         for k in range(n):
             zz = 0.13 * k; m.box((-0.6, -0.5, zz + 0.09), (0.6, 0.5, zz + 0.125), RAW)
-            for yy in (-0.45, 0, 0.45): m.box((-0.58, yy - 0.05, zz), (0.58, yy + 0.05, zz + 0.09), RAW, "z- z+")
+            for yy in (-0.45, 0, 0.45): (m if yy < 0 else p.mesh((x, y, g), True)).box((-0.58, yy - 0.05, zz), (0.58, yy + 0.05, zz + 0.09), RAW, "z- z+")
         b = 0.13 * n
         if load == 1: m.box((-0.52, -0.44, b), (0.52, 0.44, b + 0.72), "paint#d9dcd6@0.35", "z-"); m.box((-0.55, -0.47, b + 0.24), (0.55, 0.47, b + 0.28), GALV); m.lathe([(0.1, 0), (0.1, 0.06), (0, 0.06)], (0, 0, b + 0.72), IRON, 7)
         if load == 2: [m.box((-0.56 + 0.38 * a, -0.45 + 0.46 * c, b + 0.24 * k), (-0.2 + 0.38 * a, -0.02 + 0.46 * c, b + 0.24 * k + 0.23), pick((BLACKPOT, POT, "paint#54594f@0.4"), a, c, k), "z-") for k in range(3) for a in range(3) for c in range(2) if k < 2 or roll(a, c) < 0.5]
@@ -83,7 +83,7 @@ def sign():
     for s in (-1.2, 1.2): m.box((s - 0.06, -0.06, -0.3), (s + 0.06, 0.06, 1.7), "steel#5b5f5e@0.3", "z-")
     m.box((-1.14, -0.035, 0.7), (1.14, 0.035, 1.65), "paint#4a1c24@0.2")
     for o, r in ((0.036, (-1, 0, 0)), (-0.036, (1, 0, 0))):
-        for t, zz, h in (("RESEARCH GREENHOUSES", 1.38, 0.15), ("TEXAS SLATE UNIVERSITY", 1.17, 0.1), ("DEPARTMENT OF BIOLOGY", 1.0, 0.085), ("VISITORS RING AT THE LAB", 0.82, 0.075))[: 4 if o > 0 else 2]: small(m, t, (0, o, zz), h, "paint#e6dcc0@0.1", r, fit=2.1)
+        for t, zz, h in (("RESEARCH GREENHOUSES", 1.38, 0.15), ("TEXAS SLATE UNIVERSITY", 1.17, 0.1), ("DEPARTMENT OF BIOLOGY", 1.0, 0.085), ("VISITORS RING AT THE LAB", 0.82, 0.075))[: 4 if o > 0 else 2]: small(m if zz > 1.3 else p.mesh((x, y, g - 0.2), True), t, (0, o, zz), h, "paint#e6dcc0@0.1", r, fit=2.1)
 
 
 def lamps():

@@ -53,7 +53,7 @@ def globes(posts, F, L, v, z, spots, candela=420, circuit="house"):
 
 def fan(host, F, u, v, z, r=0.55):
     """A round exhaust fan in a square housing on an end wall, facing out along -u."""
-    m = host.mesh(F(0, 0, 0)); a = r + 0.08
+    m = alike(host, F).mesh(F(0, 0, 0)); a = r + 0.08
     for y0, y1, z0, z1 in ((-a, a, r, a), (-a, a, -a, -r), (-a, -r, -r, r), (r, a, -r, r)): m.box((u - 0.3, v + y0, z + z0), (u + 0.02, v + y1, z + z1), GALV)
     m.tube((u - 0.16, v, z), (u - 0.06, v, z), 0.09, IRON, 7)
     for i in range(5): t = i * 1.2566 + 0.3; c, s = math.cos(t), math.sin(t); q = [(u - 0.13, v + 0.08 * c - 0.05 * s, z + 0.08 * s + 0.05 * c), (u - 0.09, v + 0.08 * c + 0.05 * s, z + 0.08 * s - 0.05 * c), (u - 0.08, v + (r - 0.03) * c + 0.14 * s, z + (r - 0.03) * s - 0.14 * c), (u - 0.15, v + (r - 0.03) * c - 0.1 * s, z + (r - 0.03) * s + 0.1 * c)]; m.face(q, "paint#5a6164@0.3", (-1, 0, 0)); m.face(q[::-1], "paint#5a6164@0.3", (1, 0, 0))
@@ -63,8 +63,14 @@ def fan(host, F, u, v, z, r=0.55):
 def pipes(F, L, v, z, walls, side):
     """Two hot water pipes low on the long block walls."""
     for p in walls:
-        a, b = sorted(((q[0] - F.x) * F.c + (q[1] - F.y) * F.s for q in (corner(p, -1), corner(p, 1)))); m = p.mesh(F(0, 0, 0), True)
+        a, b = sorted(((q[0] - F.x) * F.c + (q[1] - F.y) * F.s for q in (corner(p, -1), corner(p, 1)))); m = alike(p, F).mesh(F(0, 0, 0), True)
         for zz in (z + 0.18, z + 0.36): m.tube((a, v, zz), (b, v, zz), 0.035, "paint#b7b9b2@0.4", 6, caps=False)
+
+
+def alike(p, F):
+    """The panel itself when it lies in the frame's axes, else the nearest post, which always does."""
+    if abs(math.remainder(p.yaw - F.angle, 2 * math.pi)) < 0.01: return p
+    return min((q for q in KIT.panels if ".post" in q.name and q.kind == "column" and abs(math.remainder(q.yaw - F.angle, 2 * math.pi)) < 0.01), key=lambda q: math.dist(q.center[:2], p.center[:2]))
 
 
 def corner(p, s): w = p.props["size"][0] / 2 * s; return (p.center[0] + w * math.cos(p.yaw), p.center[1] + w * math.sin(p.yaw))
@@ -170,12 +176,13 @@ def potting_shed():
     # Tools hang on the wall of the small rooms, under the stair a row of cans.
     host = next(p for p in KIT.panels if p.name.startswith("h.i.") and p.kind == "wall" and not p.props.get("opening") and p.props["size"][0] > 1.6) if any(p.name.startswith("h.i.") and not p.props.get("opening") and p.props["size"][0] > 1.6 for p in KIT.panels) else None
     if host:
-        m = host.mesh(F(0, 0, 0), True); c = (host.center[0] - F.x) * -F.s + (host.center[1] - F.y) * F.c; x = WX + 0.02; m.box((x, c - 0.75, 1.95 + z), (x + 0.03, c + 0.75, 2.03 + z), RAW)
+        c = (host.center[0] - F.x) * -F.s + (host.center[1] - F.y) * F.c; m = host.mesh(F(WX, c, z), True)  # the wall runs along -v: its x is -v, its y is u
+        m.box((-0.75, 0.02, 1.95), (0.75, 0.05, 2.03), RAW)
         for i in range(6):
-            y = c - 0.62 + 0.25 * i; m.tube((x + 0.05, y, z + 0.62), (x + 0.05, y, z + 1.98), 0.015, RAW, 5); k = i % 3
-            if k == 0: m.box((x + 0.04, y - 0.1, z + 0.32), (x + 0.06, y + 0.1, z + 0.64), GALV)
-            elif k == 1: m.box((x + 0.04, y - 0.18, z + 0.58), (x + 0.06, y + 0.18, z + 0.62), IRON); [m.box((x + 0.045, y - 0.17 + 0.055 * t, z + 0.5), (x + 0.055, y - 0.16 + 0.055 * t, z + 0.6), IRON) for t in range(7)]
-            else: m.box((x + 0.03, y - 0.13, z + 0.42), (x + 0.07, y + 0.13, z + 0.62), "canvas#b08c4a@0.4")
+            x = 0.62 - 0.25 * i; m.tube((x, 0.07, 0.62), (x, 0.07, 1.98), 0.015, RAW, 5); k = i % 3
+            if k == 0: m.box((x - 0.1, 0.06, 0.32), (x + 0.1, 0.08, 0.64), GALV)
+            elif k == 1: m.box((x - 0.18, 0.06, 0.58), (x + 0.18, 0.08, 0.62), IRON); [m.box((x - 0.17 + 0.055 * t, 0.065, 0.5), (x - 0.16 + 0.055 * t, 0.075, 0.6), IRON) for t in range(7)]
+            else: m.box((x - 0.13, 0.05, 0.42), (x + 0.13, 0.09, 0.62), "canvas#b08c4a@0.4")
     m = floor_mesh("h.floor", F, 4.6, 7.4)
     for i in range(3): u, v = 4.25, 7.0 + 0.36 * i; m.lathe([(0.12, 0), (0.12, 0.26), (0.05, 0.3), (0, 0.3)], (u, v, z), ("paint#4d7f86@0.3", GALV, "paint#a8432f@0.3")[i], 8); m.tube((u + 0.1, v, z + 0.05), (u + 0.33, v, z + 0.33), 0.018, GALV, 5); m.tube((u - 0.1, v, z + 0.24), (u + 0.05, v, z + 0.4), 0.012, GALV, 4)
     m.tube((5.4, 10.2, z + 0.03), (5.4, 10.2, z + 0.07), 0.05, IRON, 6)

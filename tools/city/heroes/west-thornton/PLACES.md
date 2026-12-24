@@ -24,6 +24,16 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Plan of the campus | -725.22 | 3.66 | 245.97 | on the dining table in the meeting room |
 | Fire on the drive | -751.31 | 3.03 | 244.97 | between the house and the garage; it flickers |
 | Porch breastwork | -731.55 | 3.51 | 256.13 | sacks on both sides of the steps |
+| Watch at the crossing | -747.38 | -3.32 | 280.78 | sacks behind the street wall; sees Sima Hall's street gate and the greenhouses' forecourt |
+| Kettle on the lawn | -742.06 | -1.92 | 277.57 | a small fire; coats dry on a line behind it |
+
+## Between
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Gap in the street wall | -754.15 | -2.58 | 273.81 | stones lead from here across the lawn to the porch |
+| Shuttle stop | -753.04 | -3.0 | 279.21 | a roof, a bench, no bus before January |
+| Lawn below the house | -743.49 | -1.46 | 271.78 | three tables, a big tree, a wall to kneel behind; otherwise open |
 
 ## Ways in
 
@@ -62,7 +72,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`garage` 6, `house` 27, `occupied` 6, `porch` 3, `walk` 1
+`garage` 6, `house` 27, `occupied` 7, `porch` 3, `walk` 3
 
 # Thornton House and its garage (c23881, c32966)
 
