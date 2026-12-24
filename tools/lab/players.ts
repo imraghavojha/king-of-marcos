@@ -1,3 +1,4 @@
+import { gait, PACE, PUSH } from '../../src/shared/gait.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Game } from '../../src/sim/index.ts';
@@ -107,9 +108,24 @@ export class Body {
       if (Math.abs(q[1] - p[1]) < 0.35 && this.straight(p, q)) { next = q; this.at = k; break; }
     }
     this.walk(f, s, i, bearing(p, next), run);
+    if (gait.on) this.corner(f, s, i, next);
     // Up a ledge: face it and jump.
     if (next[1] > p[1] + 0.45 && flat(p, next) < 1.6 && t % 8 === 0) f.buttons |= B.jump;
     return left;
+  }
+  /**
+   * Whoever runs cannot turn on the spot (src/shared/gait.ts). Without this he would circle round the next point of his way for ever. A person
+   * slows down before a sharp corner, and as soon as he is off his line.
+   */
+  private corner(f: InputFrame, s: Snapshot, i: number, next: Vec3) {
+    const { position: p, velocity: v } = s.players[i], now = Math.hypot(v[0], v[2]), d = flat(p, next);
+    if (now < 1.4 || s.tick < this.detourUntil) return;
+    const k = Math.min(this.points.length - 1, Math.max(this.at, this.points.indexOf(next)) + 3), on = this.points[k], u0 = (next[0] - p[0]) / (d || 1), u1 = (next[2] - p[2]) / (d || 1);
+    const far = on ? flat(next, on) : 0, bend = far > 0.3 ? Math.acos(Math.max(-1, Math.min(1, (u0 * (on[0] - next[0]) + u1 * (on[2] - next[2])) / far))) : 0;
+    const off = Math.acos(Math.max(-1, Math.min(1, (u0 * v[0] + u1 * v[2]) / now)));
+    // How fast he may be there, and so how fast he may be here.
+    const there = bend > 0.5 ? 1.2 / Math.sin(bend / 2) : 9, here = Math.min(Math.sqrt(there * there + 2 * 6 * d), off > 0.5 ? Math.max(1.2, Math.sqrt(PUSH.bend * d) * 0.6) : 9);
+    if (here < (f.buttons & B.sprint ? PACE.sprint : PACE.jog)) { f.buttons &= ~B.sprint; f.moveY = Math.min(1, here / PACE.jog); }
   }
   /** Can the legs go straight there? */
   straight(p: Vec3, q: Vec3) {
