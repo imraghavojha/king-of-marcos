@@ -1278,6 +1278,17 @@
   },
   {
    "position": [
+    -125.08,
+    -27.41,
+    274.26
+   ],
+   "color": "#ffdcae",
+   "candela": 420,
+   "radius": 7,
+   "circuit": "stairs"
+  },
+  {
+   "position": [
     -145.86,
     -24.51,
     277.27

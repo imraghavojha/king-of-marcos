@@ -4,7 +4,7 @@
 # A wing is a corridor along u with a side frame for each side of it, so that a room only knows one drawing: u along the
 # corridor, v from its middle (0) to the outer wall. The plan of a side is a string, one letter for each bay of 3.5 m:
 #   x a closed room   PP two open rooms with a bath between them   BB the big bathroom   LL a lounge, open to the corridor
-#   D a passage to an outer door   S a stair   W the laundry (any length)   - wall only, nothing behind it   . no wall at all
+#   D a passage to an outer door   S a stair   H the head of a stair that goes no further   W the laundry (any length)   - wall only, nothing behind it   . no wall at all
 PITCH, HALF, TW = 3.5, 0.9, 0.16; VC = HALF + TW / 2  # the corridor is 1.8 m wide between its walls
 DOORW, DOORH = 1.1, 2.12; CLOSET = 0.8  # the closets are this deep
 
@@ -40,12 +40,16 @@ class Wing:
     def build(self):
         for k, plan in self.plans.items():
             for sd in (0, 1): self.side(k, sd, plan[sd])
-            self.fires[k] = [self.free(k, u, 0.05, 1.05) for u in self.fire if self.plans[k][0][int(u // PITCH)] != "."]
-            for i, u in enumerate(self.fires[k]): self.firedoor(f"{self.tag}{k}f{i}", u, k)
+            self.fires[k] = []
+            for i, u in enumerate(self.fire):
+                if self.plans[k][0][int(u // PITCH)] == ".": continue
+                can = lambda u, sd: next((d for d in (1, -1) if all(e <= u + min(0.1 * d, 0.94 * d) or a >= u + max(0.1 * d, 0.94 * d) for a, e in self.spans(k, sd)) and all(e <= u - 0.1 or a >= u + 0.1 for a, e in self.spans(k, sd))), 0)
+                u = min((q for q in (u + j * 0.05 * o for j in range(90) for o in (1, -1)) if can(q, 0) and can(q, 1)), key=lambda q: abs(q - u)); self.fires[k].append(u); self.firedoor(f"{self.tag}{k}f{i}", u, k, can(u, 0), can(u, 1))
+    def spans(self, k, sd): return [(a - 0.04, e + 0.04) if sd == 0 else (self.long - e - 0.04, self.long - a + 0.04) for a, e in self.gaps_[k, sd]]
     def free(self, k, near, before, after, sides=(0, 1)):
         """The place along the corridor nearest to `near` where no door stands on these sides from u - before to u + after, measured on side 0."""
-        spans = [(a - 0.1, e + 0.1) if sd == 0 else (self.long - e - 0.1, self.long - a + 0.1) for sd in sides for a, e in self.gaps_[k, sd]]
-        return min((u for u in (near + i * 0.05 * o for i in range(120) for o in (1, -1)) if 0.6 < u < self.long - 1.2 and all(e <= u - before or a >= u + after for a, e in spans)), key=lambda u: abs(u - near))
+        spans = [q for sd in sides for q in self.spans(k, sd)]
+        return min((u for u in (near + i * 0.05 * o for i in range(260) for o in (1, -1)) if 0.6 < u < self.long - 1.2 and all(e <= u - before or a >= u + after for a, e in spans)), key=lambda u: abs(u - near))
 
     def side(self, k, sd, plan):
         S, D = self.sides[sd], self.depth[sd]; T = f"{self.tag}{k}{'ab'[sd]}"; doors, i, cuts, gaps = [], 0, set(), []
@@ -59,7 +63,7 @@ class Wing:
             elif c == "P": doors += [D_(u0 + 0.76, hinge=0, swing=1), D_(u0 + w - 0.76, hinge=1, swing=1)]
             elif c == "B": doors += [D_(u0 + 0.8, door=TEAL, swing=1, hinge=0), D_(u0 + w - 0.8, door=TEAL, swing=1, hinge=1)]
             elif c == "L": doors.append(O_(u0 + w / 2, 3.0, 2.3))
-            elif c == "S": doors.append(O_(u0 + w / 2, 2.4, 2.3))
+            elif c in "SH": doors.append(O_(u0 + w / 2, 2.4, 2.3))
             elif c == "D": doors.append(O_(u0 + w / 2, 1.7, 2.3))
             elif c == "W": doors += [O_(u0 + 1.3, 1.4), O_(u0 + w - 1.3, 1.4)]
             elif c == ".": gaps.append((u0, u0 + w))
@@ -85,16 +89,16 @@ class Wing:
         Pt(f"{T}m", S, (c, v1 - 0.02), (c, D), k)
         for o, t in ((-1, "l"), (1, "r")):
             q = (c + o * 2.06, v0), (c + o * 2.06, bv + TW / 2)  # the closet beyond it is open on two sides: one steps round the bed there
-            Pt(f"{T}{t}", S, *q, k, [D_((v0 + bv) / 2 - v0, door=TEAL, swing=o * (1 if bv - v0 > 1.5 else 1), hinge=1)] if bv - v0 > 1.3 else ())
+            Pt(f"{T}{t}", S, *q, k, [D_(bv - 0.73 - v0, door=TEAL, swing=o * (1 if bv - v0 > 1.5 else 1), hinge=1)] if bv - v0 > 1.3 else ())
         if bv - v0 > 1.3: Pt(f"{T}b", S, (c - 1.98, bv), (c + 1.98, bv), k)
         Pt(f"{T}c", S, (c, bv + 0.08), (c, v1 - 0.1), k)
     def stair(self, S, u0, k):
         if k < len(L) - 1 or self.tag in ROOFSTAIR: lab.switchback(h, f"st.{self.tag}.{k}", *stairframe(S, u0), L[k], LV[k + 1], k)
-    def firedoor(self, name, u, k):
+    def firedoor(self, name, u, k, left=1, right=1):
         """A pair of steel doors across the corridor, held open against its walls."""
         F = self.F; Pt(name, F, (u, HALF), (u, -HALF), k, [O_(HALF, 1.56, 2.14)], FIRE)
         m = b.on(*F(u, 0), L[k])
-        for o in (-1, 1): F.box(m, (u + 0.1, o * 0.86 - 0.022, L[k] + 0.01), (u + 0.9, o * 0.86 + 0.022, L[k] + 2.1), FIREDOOR, "z-"); v = o * 0.835; [m.face([F(u + 0.62, v, L[k] + 1.1), F(u + 0.76, v, L[k] + 1.1), F(u + 0.76, v, L[k] + 1.8), F(u + 0.62, v, L[k] + 1.8)], "paint#1a1d1f@0.05", F.way(0, -o))]
+        for o, d in ((-1, right), (1, left)): x0, x1 = sorted((u + 0.1 * d, u + 0.9 * d)); y0, y1 = sorted((u + 0.62 * d, u + 0.76 * d)); F.box(m, (x0, o * 0.86 - 0.022, L[k] + 0.01), (x1, o * 0.86 + 0.022, L[k] + 2.1), FIREDOOR, "z-"); v = o * 0.835; m.face([F(y0, v, L[k] + 1.1), F(y1, v, L[k] + 1.1), F(y1, v, L[k] + 1.8), F(y0, v, L[k] + 1.8)], "paint#1a1d1f@0.05", F.way(0, -o))
     def cells(self, k, a, z):
         """The bays of this wing that lie on an outer wall from a to z, as metres along that wall, with their letters."""
         n = math.dist(a, z); d = ((z[0] - a[0]) / n, (z[1] - a[1]) / n); out = []
@@ -237,3 +241,12 @@ def fargable(m, F, long, half, z0, zr, wall_, out=0.55):
     sl = (zr - z0) / half; e, ze = half + out, z0 - out * sl
     for o in (1, -1): m.quad((*F(-0.4, o * e), ze), (*F(long + 0.4, o * e), ze), (*F(long + 0.4, 0), zr), (*F(-0.4, 0), zr), ROOFM, (*F.way(0, o * 0.3), 1) if len(F.way(0, 1)) == 2 else (F.way(0, o * 0.3)[0], F.way(0, o * 0.3)[1], 1))
     for u, d in ((0, -1), (long, 1)): m.face([(*F(u, -half), z0), (*F(u, half), z0), (*F(u, 0), zr)], wall_, F.way(d, 0))
+
+
+# ---- Walks for quad-kit/walk.ts: the ways a player takes, checked with the game's own movement.
+def climb(F, k0, k1):
+    """Up a switchback from storey k0 to k1, and round its open edge on every storey."""
+    out_ = []
+    for k in range(k0, k1): r_ = (LV[k + 1] - L[k]) / 2 / math.tan(math.radians(34)); zm = (L[k] + LV[k + 1]) / 2; out_ += [(*F(-0.4, -0.95), L[k]), (*F(-0.76, -0.3), L[k]), (*F(-0.81, r_ + 0.8), zm), (*F(0.81, r_ + 0.8), zm), (*F(0.76, -0.3), LV[k + 1]), (*F(0.4, -0.95), LV[k + 1])]
+    return out_
+def walks(ways): (HERE / "walks.json").write_text(json.dumps({n_: [[round(float(v), 2) for v in p] for p in ps] for n_, ps in ways.items()}, indent=1) + "\n")

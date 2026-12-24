@@ -11,7 +11,7 @@ DARK = Looks("paint#4c1520@0.15", None, None, "paint#8c8f8c@0.1", TURQ, None); D
 YW, XE = -11.75, 31.35  # the office behind the desk
 def P2(name, a, z, k, doors=(), look=None, **more): Pt(name, E, a, z, k, doors, look, **more)
 # Level 1: the mail room by the stair, games in the middle, the boiler room in the corner.
-P2("b0a", (20.2, -9.18), (20.2, -13.4), 0, [O_(2.35, 2.6)]); P2("b0b", (20.2, -13.4), (XE, -13.4), 0, [D_(2.6), D_(9.2, door=FIREDOOR)]); P2("b0c", (26.6, -9.18), (26.6, -13.4), 0); P2("b0d", (XE, -13.4), (XE, -11.95), 0)
+P2("b0a", (20.2, -9.18), (20.2, -10.2), 0); P2("b0b", (20.2, -13.4), (XE, -13.4), 0, [D_(2.6), D_(9.2, door=FIREDOOR)]); P2("b0c", (26.6, -9.18), (26.6, -13.4), 0); P2("b0d", (XE, -13.4), (XE, -11.95), 0)
 P2("b0e", (15.75, -22.6), (21.3, -22.6), 0, [O_(4.2, 1.6)])
 # Level 2: the office, and the maroon wall behind the desk.
 P2("b1a", (21.0, YW), (XE, YW), 1, [D_(0.8, swing=-1), D_(9.4, swing=-1)], DARK); P2("b1b", (XE, -9.05), (XE, YW), 1); P2("b1c", (21.0, -9.18), (21.0, YW), 1)

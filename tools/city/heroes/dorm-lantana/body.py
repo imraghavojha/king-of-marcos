@@ -13,7 +13,7 @@ STAIRW = dict(w=1.4, h=1.9, sill=0.55, cols=1, rows=2, frame=ALU, pane=GLASS, de
 TALL = dict(w=2.7, h=2.05, sill=0.45, cols=3, rows=1, frame=ALU, pane=GLASS, deep=0.2)
 def turq(w=1.9, **more): return dict(w=w, h=2.25, door=True, cols=2 if w > 1.5 else 1, rows=1, frame=TURQ, solid=TURQ, deep=0.2, build="metalDoor", **more)
 def open_(w=1.9): return turq(w, open="leaf")
-LOOKS = {"x": ROOM, "P": ROOM, "B": HIGH, "L": TALL, "S": STAIRW, "D": open_(1.7), "W": HIGH, "-": None}
+LOOKS = {"x": ROOM, "P": ROOM, "B": HIGH, "L": TALL, "S": STAIRW, "H": STAIRW, "D": open_(1.7), "W": HIGH, "-": None}
 sh = Shell(h, L, TOP, TAN, OUT, SHELL); WALLS = {}
 def bays(wing, a, z, more={}):
     """The windows of a wing on one outer wall. Where the hill stands higher than a sill there is none."""

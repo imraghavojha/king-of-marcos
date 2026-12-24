@@ -257,7 +257,7 @@ def fill_wing(wing, seed, force={}, floor=(DARKTER, GREYTER), tile=WTILE, stall=
         elif c == "B": bathroom(S, u0, w, D, k, num, floor, tile, stall, band)
         elif c == "x":
             m = on(S, u0 + w / 2, D - 1.2, k); z = L[k]
-            for o in ((-1, 1) if num % 2 else (1,)): S.box(m, (u0 + w / 2 + o * 1.17 - 0.48, D - 2.75, z + 0.36), (u0 + w / 2 + o * 1.17 + 0.48, D - 0.65, z + 0.52), (BLACKF, MAPLEF)[num % 2], "z+"); S.box(m, (u0 + w / 2 + o * 1.17 - 0.46, D - 2.72, z + 0.52), (u0 + w / 2 + o * 1.17 + 0.46, D - 0.68, z + 0.68), NAVY, "z-")
+            for o in (1 if num % 2 else -1,): S.box(m, (u0 + w / 2 + o * 1.17 - 0.48, D - 2.75, z + 0.36), (u0 + w / 2 + o * 1.17 + 0.48, D - 0.65, z + 0.52), (BLACKF, MAPLEF)[num % 2], "z+"); S.box(m, (u0 + w / 2 + o * 1.17 - 0.46, D - 2.72, z + 0.52), (u0 + w / 2 + o * 1.17 + 0.46, D - 0.68, z + 0.68), NAVY, "z-")
 
 
 # ---- Shared rooms of the three halls.

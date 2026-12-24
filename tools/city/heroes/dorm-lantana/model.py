@@ -40,7 +40,7 @@ XB = 12.26 - 10 * PITCH  # west of here the lowest storey is hill
 east = Wing("e", lab.Frame(CX, -9.03, math.pi / 2), 12, (6.43, 6.43), {
     0: ("xPPxWWWWWxxS", "xxPPxxxxxDxx"), 1: ("xPPxBBxxPPxS", "xPPxxxPPxxxx"), 2: ("xxxPPBBxPPxS", "xxPPxxLLxPPx"), 3: ("xPPxBBPPxxxS", "xxxPPxxxPPxx")}, ends=(True, True), fire=(17.6,))
 west = Wing("w", lab.Frame(12.26, CY, math.pi), 16, (6.48, 6.48), {
-    0: ("xPPxxxPPxx......", "......xxxxBBxPPx"), 1: ("xxPPxxxPPxxxPPxS", "xPPxxxxBBxPPxxxx"), 2: ("xPPxxLLxPPxxxxxS", "xxxPPxxBBxxxPPxx"), 3: ("xxxPPxxxxPPxPPxS", "xPPxxxPPBBxxxPPx")}, ends=(True, True), fire=(20.9, 45.4))
+    0: ("xPPxxxPPxS......", "......xxxxBBxPPx"), 1: ("xxPPxxxPPHxxPPxS", "xPPxxxxBBxPPxxxx"), 2: ("xPPxxLLxPPxxxxxS", "xxxPPxxBBxxxPPxx"), 3: ("xxxPPxxxxPPxPPxS", "xPPxxxPPBBxxxPPx")}, ends=(True, True), fire=(20.9, 45.4))
 ROOFSTAIR = (); ROOMNOTE = {}; east.hundred, west.hundred = 0, 50
 plan_units(east); plan_units(west)
 MAIN = lab.Frame(17.6, -13.05, 0)  # the stair in the block, which also climbs to the flat roof

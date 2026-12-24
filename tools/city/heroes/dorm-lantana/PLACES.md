@@ -68,6 +68,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Room 163 | -114.23 | -29.41 | 275.91 |  |
 | Room 165 | -117.69 | -29.41 | 276.41 |  |
 | Bath between 163 and 165 | -116.39 | -29.41 | 273.16 |  |
+| Stair at the end of the west wing | -125.3 | -29.41 | 272.68 |  |
 | Bathroom, west wing | -110.17 | -29.41 | 267.26 |  |
 | Room 156 | -101.74 | -29.41 | 264.45 |  |
 | Room 154 | -98.28 | -29.41 | 263.95 |  |
@@ -194,4 +195,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`baths` 37, `laundry` 4, `level1` 13, `level2` 11, `level3` 19, `level4` 14, `lobby` 9, `occupied` 16, `rooms` 16, `stairs` 10, `vending` 3, `walk` 12
+`baths` 37, `laundry` 4, `level1` 13, `level2` 11, `level3` 19, `level4` 14, `lobby` 9, `occupied` 16, `rooms` 16, `stairs` 11, `vending` 3, `walk` 12
