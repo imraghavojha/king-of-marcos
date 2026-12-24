@@ -167,17 +167,17 @@ const wet = [on(SX + 2.6, 0.1, 1.2), on(SX, 0.9, 2.2), on(SX - 2.6, 0.1, 2), on(
 const above = [on(2.4, TOP + 0.05, 1.4), on(3.4, TOP + 0.05, 3), on(1, TOP + 0.05, 4.2), on(4, TOP + 0.05, -0.4)];
 /** Where the surface rises, in the metres of the room as it lies at last: off the open end, where the water is deep. On all other sides the bank is near. */
 export const RISES: Vec3 = [14.6, 5.1, -1];
-/** A shaft of grey light with the glass at its upper end. */
-const LIGHT = { at: [G.x, 2, G.z] as Vec3, half: [1.6, 1.4, 1.66] as Vec3 };
+/** The view is led to the shaft of grey light with the glass at its upper end. What happens is all round them: the room fills. */
+const WATER = { at: [G.x, 2, G.z] as Vec3, half: [5.5, 1.9, 5] as Vec3 };
 export const big: Big = {
   place: 'stand',
   late: floor,
   steps: [
     // Everybody in there stops at once. The first thing one hears is the water in the lobby.
-    { id: 'listen', matters: { at: hall(MID + 1.6, FLOOR + 1.7, BAY), half: [3, 1.6, 0.3], pull: 1, wider: 1 }, actions: [{ signal: 'hall/listen' }, lines.listen], stand: floor, men: 'busy' },
-    { id: 'gives', after: 7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.3], pull: 1, wider: 1 }, actions: [{ piece: 'room', do: 'start' }, lines.gives], stand: floor, behind: 'hill', men: 'busy' },
-    { id: 'slides', after: 6.7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.4], pull: 1, wider: 4 }, stand: inside, men: 'busy' },
-    { id: 'flood', after: 6.4, matters: { on: 'room', ...LIGHT, pull: 0.9, wider: 6 }, actions: [lines.up], stand: wet, men: 'busy' },
+    { id: 'listen', matters: { at: hall(MID + 1.6, FLOOR + 1.6, BAY), half: [3.2, 1.7, 0.3], pull: 1, wider: 0 }, actions: [{ signal: 'hall/listen' }, lines.listen], stand: floor, men: 'busy' },
+    { id: 'gives', after: 7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.3], pull: 1, wider: 1 }, actions: [{ piece: 'room', do: 'start' }, lines.gives], late: inside, stand: floor, behind: 'hill', men: 'busy' },
+    { id: 'slides', after: 6.7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.4], pull: 1, wider: 4 }, late: inside, stand: inside, behind: 'hole', men: 'busy' },
+    { id: 'flood', after: 6.4, matters: { on: 'room', ...WATER, pull: 0.9, wider: 6 }, actions: [lines.up], late: wet, stand: wet, men: 'busy' },
     { id: 'out', after: 5, when: outside, atMost: 14, matters: { on: 'room', at: [0, TOP, 1], half: [HALF, 0.3, 5], pull: 0.8, wider: 8 }, actions: [{ signal: 'room/roof' }], late: above, stand: above, lost: 16, men: 'busy' },
     { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: 1 }, actions: [{ signal: 'deep/passes' }], late: above, stand: above, men: 'flee', lasts: 8 },
   ],

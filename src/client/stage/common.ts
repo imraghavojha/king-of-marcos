@@ -94,6 +94,10 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
                   ? 'hide'
                   : 'wait';
     const pos = mix(before, p.position, alpha);
+    if (p.id === 'ybarra') {
+      f.actor('ybarra', 'elder', pos, walk ? 'run' : 'wave', walk ? face(before, p.position) : facing('ybarra', pos), { ground: true });
+      continue;
+    }
     if (p.id.startsWith('held') && f.m.id === '10-epiphany') {
       const k = Number(p.id.slice(4));
       const listening = f.is('Open the waiting room') && k % 3 === 0;

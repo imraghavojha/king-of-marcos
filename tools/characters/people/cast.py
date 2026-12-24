@@ -105,6 +105,13 @@ def bun(k, p):
     person(k, p, feet=True); leggings(k, (40, 42, 48), low=0.07); s, _ = W_hoodie(k, (128, 126, 128), 0.86); hood_down(k, s, (120, 118, 120))
 
 
+@cast("f", 6, weight=0.45, muscle=0.4, cup=0.0, race=(1, 0.3, 0.2), sheet="young_f", tone=(250, 232, 220), hair="bob01", color=(92, 64, 44), iris=(60, 44, 30), size=(1.16, 1.30, 0.94, 1.0, 1.0),
+      face=F(eye_scale=0.15, cheek_volume=0.2))
+def child(k, p):
+    """Six years old, in pyjamas with flowers and a jumper. Carried, or at somebody's hand."""
+    person(k, p, feet=True); pyjamas(k, (206, 188, 192), "floral"); s, _ = W_hoodie(k, (178, 96, 74), 0.90); hood_down(k, s, (170, 90, 70))
+
+
 # ---------------------------------------------------------------- already dressed
 
 @cast("m", 20, weight=0.42, muscle=0.5, race=(0.4, 0, 1), sheet="young_m", tone=(238, 214, 188), beard=0.3, hair="swept", color=(22, 19, 19), iris=(42, 28, 20), size=(1.75, 1.0, 0.97, 0.98, 0.98),
@@ -153,7 +160,7 @@ def office(k, p):
       face=F(head_square=0.3, head_fat=0.2, nose_volume=0.25, nose_width2=0.3, chin_width=0.2))
 def maintenance(k, p):
     """Campus maintenance: dark work clothes, a reflective vest."""
-    person(k, p, glove=("leather", (150, 122, 84))); jeans(k, (44, 50, 60), (66, 72, 82), "canvas"); shoes(k, (88, 66, 44), (56, 50, 44), boot=True, trim=(70, 52, 36), lace=(60, 46, 34), gum=(40, 36, 32)); shirt(k, (62, 72, 88), "canvas"); vest_hivis(k)
+    person(k, dict(p, glove=("leather", (150, 122, 84)))); jeans(k, (44, 50, 60), (66, 72, 82), "canvas"); shoes(k, (88, 66, 44), (56, 50, 44), boot=True, trim=(70, 52, 36), lace=(60, 46, 34), gum=(40, 36, 32)); shirt(k, (62, 72, 88), "canvas"); vest_hivis(k)
 
 
 @cast("f", 71, weight=0.62, muscle=0.35, cup=0.5, firm=0.3, race=(0.1, 0, 1), sheet="old_f", tone=(240, 220, 196), hair="bob01", color=(120, 116, 114), browc=(90, 84, 80), iris=(44, 30, 24), size=(1.55, 1.02, 0.90, 0.88, 0.88),

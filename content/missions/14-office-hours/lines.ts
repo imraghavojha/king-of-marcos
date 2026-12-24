@@ -13,17 +13,20 @@ export const lines = {
   printers: say('mohit', 'Those are triggers. They’re printing triggers.'),
   idleForge: say('raghav', 'Somebody in there is giving them orders. In English. Follow the light.'),
   // The store
-  store: say('student', 'Yellow smoke, behind Supple. That’s the chemistry store. All of it.'),
+  store: say('student', 'Yellow smoke, out of Supple. The aquarium hall. They’ve put the whole chemistry store in there.'),
   far: say('student', 'One shot, through the window. From further away than that!'),
+  tap: say('student', 'That’s open. That’s really open. Out, out, out!'),
   gone: say('aadin', 'My ears. Whose idea was that?'),
   idleStore: say('student', 'The window that’s glowing. You can’t miss it.'),
   // The gun
   gun: say('dhruv', 'That’s a cannon. That is an actual cannon, pointing at Old Main.'),
   hoist: say('student', 'It’s loaded. The chain hoist turns it. Start it and keep them off it!'),
+  front: say('mohit', 'Nobody wants to be in front of it. Look at them go!'),
   jam: say('student', 'They’ve stopped the chain! Start it again!'),
   wagons: say('student', 'Now it’s on the powder wagons. Light it, or let it turn!'),
   camp: say('mohit', 'That’s their camp, right down the barrel.'),
   watch: say('raghav', 'Watchtower. All the way round. Light it!'),
+  myself: say('student', 'Fine. I’ll do it myself!'),
   fire: say('student', 'Stand to the side. The side!'),
   idleGun: say('student', 'Chain hoist first. Then the fuse.'),
   // Learned

@@ -10,7 +10,7 @@ import { ending, opening, take } from '../compose.ts';
 // The roof in the tower's own metres: x to the hill, up from the roof, z away from the engines.
 const roof = { origin: spot(12, 0, 0), yaw: TO.engines };
 const on = (x: number, y: number, up: number): Vec3 => [x, up, -y];
-/** Where somebody has put down a coffee: on the edge beam, which the building draws from y 15.52 to 15.88 and 0.92 above the roof. The collision does not know it. */
+/** Where somebody has put down a coffee: on the edge beam, from y 15.52 to 15.88 and 0.92 above the roof. */
 const CUP = { x: -6.3, y: 15.67, up: 0.921 }, EDGE = 15.88;
 /** Something hits the building, far down. Each time harder. The third one is too much for the cup. */
 const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
@@ -19,7 +19,7 @@ const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
 export const above = opening('Top Down', [
   take(4.5, { from: on(-6.05, 15.17, 1.206), to: on(-6.08, 15.23, 1.176), look: on(CUP.x, CUP.y, 0.986), lookTo: on(CUP.x, CUP.y + 0.05, 0.976), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
   // After it, over the edge. Three of them, and one arm is already on its way up.
-  take(2.6, { from: on(-6.5, 14.9, 1.75), to: on(-6.4, 15.75, 1.5), look: on(-3, 24, -14), lookTo: on(-2, 60, -36), lens: 40, lensTo: 30, hand: 1.6 }),
+  take(2.6, { from: on(-6.5, 15.3, 1.95), to: on(-6.4, 15.75, 1.5), look: on(-3, 24, -9), lookTo: on(-2, 60, -36), lens: 40, lensTo: 30, hand: 1.6 }),
   // And whoever is up here, with a red standard on the corner in front of them.
   take(3.4, { from: on(1.2, 7.4, 2.9), to: on(-2, 8.7, 2.15), look: on(-14, 9.9, 2.6), lens: 46, lensTo: 48, hand: 0.9 }),
 ], {

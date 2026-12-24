@@ -8,6 +8,7 @@ import { Player, Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
 import { HABITS, turning, watch, type Habit } from '../../tools/lab/moments.ts';
+import { planMoment } from '../../tools/lab/plan.ts';
 import { Lens, project, sight, type Eye } from '../../tools/lab/view.ts';
 
 const wall = (x: number, z: number, w: number, h: number): Panel => ({ kind: 'wall', center: [x, h, z], half: [w, h, 0.2], yaw: 0, pitch: 0, storey: 0, surface: 'brick', build: 'brick', health: 900, mass: 100, supports: [], need: 0, outline: null, opening: null }) as unknown as Panel;
@@ -154,4 +155,18 @@ test('the first hit and the finish are never forgiven', () => {
   // Nothing falls in this one: somebody is lost, somebody speaks.
   for (const s of steps) delete s.actions;
   assert.deepEqual([...turning(m, 'fall')], ['fall', 'finish']);
+});
+
+test('the film of a moment: from ten seconds before the warning to five after the look back, with a picture of each step', () => {
+  const m = stepped(), p = planMoment(m.id, () => ({ mission: m }), 'test')!;
+  assert.deepEqual(p.steps!.map((s) => s.id), ['warning', 'fall', 'look back']);
+  const [first] = p.steps!, last = p.steps!.at(-1)!;
+  // This mission is over with its moment, so there are no five seconds after it.
+  assert.equal(p.from, Math.max(0, first.from - 300)); assert.ok(p.to >= last.to && p.to <= last.to + 150, `${p.to} ${last.to}`);
+  p.moments.forEach((x, i) => { const s = p.steps![i]; assert.equal(x.what, s.id); assert.ok(x.tick >= s.from + 25 && x.tick <= s.to, `${s.id} at ${x.tick}, ${s.from} to ${s.to}`); });
+  assert.ok(p.steps!.every((s) => s.seen > 0.5)); assert.equal(p.marks.length, p.to - p.from); assert.ok(!('marks_' in p));
+  const again = new Player(p.recording, { mission: m }); while (!again.done) again.next(); assert.equal(again.apart, null);
+});
+test('no film of a moment that does not exist or that nobody gets into', () => {
+  const none = mission({ keys: [] }); assert.equal(planMoment(none.id, () => ({ mission: none }), 'test'), null);
 });

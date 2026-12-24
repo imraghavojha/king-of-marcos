@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { launch } from '../../../src/sim/combat.ts';
-import { anim, type Car } from '../../../src/sim/state.ts';
+import { launch, wound } from '../../../src/sim/combat.ts';
+import { anim, type Car, unit } from '../../../src/sim/state.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { ahead, along, leg, on, progress } from './places.ts';
@@ -9,7 +9,7 @@ import { lines } from './lines.ts';
 // The drive. Model: the first drive in The Last of Us. Every hundred metres something is going on, and it has a cause.
 // Most of it happens whether somebody looks or not. All distances are metres from the lot, see `out` in places.ts.
 //
-//  100 family     They load a car and wave. The riders behind you were after you.
+//  100 family     They load a car and wave. The riders are there before you are.
 //  230 patrol     A police car on its side. Its lights still turn.
 //  330 column     Thirty men cross the road. Through them, or behind them.
 //  430 house      The end of a block burns from the ground to the roof.
@@ -34,11 +34,16 @@ const lead = (c: C): Car | undefined =>
     .sort((a, b) => along(b.position, reached(c)).s - along(a.position, reached(c)).s)[0];
 /** Where the way goes on. By River Road as well, for whoever leaves by the back gate. */
 export function onward(c: C): Vec3 {
-  const p = (lead(c) ?? c.vehicle('truck'))?.occupants.length ? lead(c)!.position : c.players.find((q) => q.health > 0)?.position;
+  const car = lead(c),
+    truck = c.vehicle('truck'),
+    p = car?.position ?? c.players.find((q) => q.health > 0)?.position;
   if (!p) return on(1e4).at;
+  // It runs, and nobody sits in it. That is the way, until somebody is really gone without it.
+  if (!car && truck && truck.health > 0 && far(p, truck.position) < 70) return truck.position;
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
-  return on(Math.max(reached(c) - 20, here.s) + 42).at;
+  // Shorter round the corner of building 4, or people cut it.
+  return on(Math.max(reached(c) - 20, here.s) + (here.s < 110 ? 24 : 42)).at;
 }
 /** Counts how far they have come. Never less than before. */
 function measure(c: C) {
@@ -78,23 +83,25 @@ function gallop(c: C, i: number, s: number, side: number, turn = 0, hop = 0) {
 const ride = (c: C, group: string, count: number, s: number) =>
   c.act({ spawn: { unit: 'cavalry', at: on(s, 5).at, count, fixed: true, group, contingent: 'orsola', pose: 'guard', yaw: on(s).yaw } });
 
-/** They come from behind, pass on both sides, and the family is where they pass. Then they are yours. */
+/** They come round the corner ahead, in front of everybody's eyes, and the family is in between. Then they are yours. */
 function overrun(c: C) {
-  if (reached(c) < S.family + 26) return;
+  if (reached(c) < S.family - 58 || reached(c) > S.family + 120) return;
   if (mark(c, 'drive/overrun')) {
-    ride(c, 'overrun', 4, S.family - 34);
+    ride(c, 'overrun', 4, S.family + 42);
     c.act({ signal: 'road/overrun' });
   }
   const t = since(c, 'drive/overrun');
-  if (t > 3.4) {
-    if (mark(c, 'drive/after')) {
-      c.act({ group: 'overrun', pose: 'join' });
-      c.act({ blast: on(S.family + 4, 7).at, radius: 3, kind: 'firePot', damage: 0 });
-    }
+  if (t > 4.6) {
+    if (mark(c, 'drive/after')) c.act({ group: 'overrun', pose: 'join' });
     return;
   }
-  men(c, 'overrun').forEach((i, k) => gallop(c, i, S.family - 34 + 14 * t - 3.5 * k, [2.4, 5, 3.4, 0.6][k % 4]));
-  if (t > 1.9) for (const person of ['father', 'daughter']) if (c.person(person) && mark(c, 'drive/' + person)) c.act({ person, mode: 'hide' });
+  // Two of them have torches for whoever will not open, and a car full of blankets.
+  if (t > 3.2 && mark(c, 'drive/burns')) {
+    c.act({ blast: on(S.family + 4, 7).at, radius: 3, kind: 'firePot', damage: 0 });
+    c.vehicle('theirs')!.health = 0;
+  }
+  men(c, 'overrun').forEach((i, k) => gallop(c, i, S.family + 42 - 15 * t + 3.5 * k, [3, 5.4, -2.6, 4][k % 4], Math.PI));
+  if (t > 2.1) for (const person of ['father', 'daughter']) if (c.person(person) && mark(c, 'drive/' + person)) c.act({ person, mode: 'hide' });
 }
 /** A stone comes down on an empty car ahead of them. The car turns over once in the air and lies across the right lane. */
 function stone(c: C) {
@@ -112,7 +119,10 @@ function stone(c: C) {
   if (t < 0) return;
   if (mark(c, 'drive/hit')) c.act({ blast: to, radius: 4, damage: 0 });
   if (t > 1) {
-    if (mark(c, 'drive/lies')) c.act({ blast: on(S.stone + 5, 2.6).at, radius: 3, kind: 'propane', damage: 0 });
+    if (mark(c, 'drive/lies')) {
+      car.health = 0;
+      c.act({ blast: on(S.stone + 5, 2.6).at, radius: 3, kind: 'propane', damage: 0 });
+    }
     return;
   }
   const { at, yaw } = on(S.stone + 5 * t, 1.4 + 1.2 * t),
@@ -142,8 +152,8 @@ function overtake(c: C) {
   if (counters['drive/beside'] === undefined) {
     if (reached(c) < S.riders || !car) return;
     mark(c, 'drive/beside');
-    counters['drive/at'] = reached(c) - 32;
-    ride(c, 'beside', 4, reached(c) - 32);
+    counters['drive/at'] = reached(c) - 23;
+    ride(c, 'beside', 4, reached(c) - 23);
     c.act({ signal: 'road/riders' });
   }
   const t = since(c, 'drive/beside');
@@ -180,6 +190,23 @@ function arrows(c: C) {
     }
   }
 }
+/** A spear stops a car once. Then it is broken, and the car keeps something of its speed. */
+function spears(c: C) {
+  const g = host(c),
+    a = g.s.army,
+    v = a.view;
+  for (const car of g.s.vehicles) {
+    const key = 'drive/hp' + car.id,
+      lost = (c.counters[key] ?? car.health) - car.health;
+    c.counters[key] = car.health;
+    if (lost < 95 || !car.occupants.length) continue;
+    for (let i = 0; i < v.count; i++)
+      if (a.hp[i] > 0 && v.unit[i] === unit.spearman && far(car.position, [v.x[i], 0, v.z[i]]) < 4.6) wound(g, i, 400, [-Math.sin(car.yaw) * 7, 3, -Math.cos(car.yaw) * 7], 'vehicle');
+    car.speed = 7;
+    // It would have cost a fifth of the truck. Three of them in two minutes, and nobody would ever arrive.
+    car.health = c.counters[key] = Math.min(car.health + 45, car.health + lost);
+  }
+}
 /** Every tick of the drive. */
 export function drive(c: C) {
   measure(c);
@@ -195,13 +222,16 @@ export function drive(c: C) {
     c.act({ vehicle: 'sedan', at: on(S.stone, 1.4).at, yaw: on(S.stone).yaw, tag: 'hit' });
     c.vehicle('hit')!.held = 0;
     c.act({ vehicle: 'suburban', at: on(S.family + 4, 7).at, yaw: on(S.family + 4).yaw + 0.12, tag: 'theirs' });
+    c.vehicle('theirs')!.held = 0;
     c.act({ vehicle: 'bus', at: on(S.bus, 1).at, yaw: on(S.bus).yaw + 1.35, tag: 'bus' });
+    c.vehicle('bus')!.held = 0;
   }
   overrun(c);
   stone(c);
   hunters(c);
   overtake(c);
   arrows(c);
+  spears(c);
 }
 /** Once, when they are s metres down the road. Whoever joins the road further on does not get what lies behind. */
 const at = (id: string, s: number, actions: Action[], reach = 160) => ({ id, when: (c: C) => reached(c) > s && reached(c) < s + reach, actions });
@@ -215,7 +245,7 @@ export const sights = [
     { person: 'daughter', kind: 'student', at: on(S.family + 2.4, 5.2).at, hideAt: on(S.family + 8, 13).at },
     { signal: 'road/family' },
   ]),
-  at('stop', S.family - 42, [lines.stop]),
+  at('stop', 22, [lines.stop]),
   at('patrol', 110, [{ signal: 'road/patrol' }]),
   // Behind each other across the road, already walking. When somebody gets there the road is full of them.
   at('column', S.column - 135, [

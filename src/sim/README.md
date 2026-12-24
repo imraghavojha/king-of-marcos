@@ -128,7 +128,8 @@ Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides:
 * **Against somebody who shoots from one spot** (`casts[id].camp`, complete after about eight seconds): men in his line step behind something, half of the mass drifts round him, those behind him come first, marksmen shoot more often, and smoke pots land between him and them. The next group comes through the smoke.
 * **A dozen dead on the same ground,** and the rest draw back and come from another side for 30 s.
 * **A few** ([squad.ts](squad.ts)). Two to twelve men are a squad, not a crowd (`squads[id]`). A quarter of them, shields first, keep the player busy. The others go round him on both sides. Whoever is aimed at breaks out of the line or behind something. Against somebody who shoots they throw smoke, gather in it 6 m from him and come out of it together, also when he reloads or most of them stand where he does not look. If he gets 8 m away from where they began, they have to start again. They hit no harder and strike no more at once than anybody else. `tests/sim/squads.ts` measures it.
-* **Ring.** A player who goes in among them is closed in. Men without a turn close around him, move to where the ring is thinnest and step into the way of someone who runs. Bodies stop him: `player.crush` holds how tightly each of eight directions is closed, two bits each, and `stepMovement` obeys it on host and client alike. Wedged between five or more, he is carried to and fro. Diving or sliding into them knocks them over.
+* **Room** ([space.ts](space.ts)). Round every living player there are about 1.85 m that only those enter who strike, grab or carry out an order, or whose turn is next: one more than may strike at once. The others stop at the edge, shout, raise what they carry, dare a step and jump back. The edge is uneven and breathes. The player's shot opens it by 0.75 m, a blast nearby by 1.6 m, for two and a half seconds; reloading pulls it in by 0.3 m. Behind him, where the lens is, at most two men come closer than 3.65 m. Two players back to back share one ring. Not for riders, dogs, commanders, men in a band, a shield wall that pushes, those who hold on to a tipping floor, or a stampede. Nobody is pushed through a wall, so corridors stay tight.
+* **Pushing through.** Whoever runs into the edge makes them stumble aside, iron and shields more slowly. Where more than three stand packed in front of him (`guards[id].mass`) he only gets on step by step, about 2 m/s through nine hundred. `player.crush` holds how tightly each of eight directions is closed, two bits each, and `stepMovement` obeys it on host and client alike. Bodies slow him down and never stop him; an arm round his neck and a crowd in flight do. Diving or sliding into them knocks them over. `tests/sim/breach.ts` counts who stands where.
 * **Shove and grab.** 14 ticks of warning, no real damage. A grab lasts 42 ticks and ends when that man is hurt or the player dives.
 * **Behind.** An attack that starts outside the player's view begins with 11 ticks of shouting and sends `rangedWarning` with the soldier's own unit. The event is therefore no longer only for marksmen.
 * **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. It takes a step every 24 ticks, turns slowly and closes gaps, stands with the front for about 13 s, then pushes to contact for about 13 s and withdraws.
@@ -147,7 +148,7 @@ Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides:
 | Action | |
 |---|---|
 | `{ herd: 'group', way: [a, b, c], width: 9 }` | Stampede: they run along the points at 5 m/s (`pace`), each in his own lane, and carry players with them. Whoever reaches the end unseen is gone |
-| `{ herd: 'group', way: [a], press: true, width: 12 }` | Press: they push slowly towards the point, body against body. For a breach. Whoever is hurt or roused leaves the herd and fights. Men within 4 m of a player push in on him, so a gap shot into the mass closes |
+| `{ herd: 'group', way: [a], press: true, width: 12 }` | Press: they push slowly towards the point, body against body. For a breach. Whoever is hurt or roused leaves the herd and fights. Men within 4.6 m of a player close in on him up to the edge of his room, so a gap shot into the mass closes |
 | `{ herd: 'group', way: null }` | It ends |
 
 The points are joined by straight lines, so put one at every corner. `player.swept` is the velocity with which a crowd takes a player along, `player.crush` what its bodies close. Both are obeyed by `stepMovement`, so the client predicts them.
@@ -165,6 +166,14 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 ## Noticing
 
 [wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others. Two of a troop walk over at once, and eight in all.
+
+## Watching the roofs
+
+[lookout.ts](lookout.ts). Men with `army.skyward` (from `{ orders: group, lookUp: 3 }` or an answer) shade their eyes and look along the roofs while they stand. Who sees a player more than 2.2 m above him points at him for 2.8 s and sends `mission` with phase `lookout/points` and `at`; those within 12 m turn and look up too. Then the troop does without an arm for 7 s. Animations `spot` and `point`.
+
+## Nobody walks on the spot
+
+`balk()` in [recovery.ts](recovery.ts). Who gets nowhere for a second stops moving his legs. After two and a half he gives up, shouts or stands for a while, and tries another way (`army.balked`). After three times in one place, unseen, he is put back on the map. Right under or over a player with no way there, he steps back until he can see him, points, shouts and throws (`army.aloof`). `tests/sim/stuck.ts` counts such men in all missions, with bots.
 
 ## Far ranks
 

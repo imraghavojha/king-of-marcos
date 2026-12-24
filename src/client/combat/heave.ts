@@ -59,16 +59,17 @@ export function heave(e:Heave,ctx:ClientContext) {
     g.vel.set(Math.cos(a)*out,1.5+r.next()*4.5*force,Math.sin(a)*out);g.gravity=9.81;g.drag=.5;g.spin=r.signed()*12;if(down)g.floor=floor+.03;
   }
   // A sheet pressed out along the ground. In the open air it is a puff on every side.
-  for(let i=0,n=(crack?9:16+22*force)*few;i<n;i++) {
-    const a=(i+r.next())*6.283/n,out=crack?1.6+r.next()*1.8:(5+8*force)*(.55+r.next()*.6),d=p.emit(TILE.smoke,at,i%3?pale:tint,.35+force*.7,1+r.next()*(crack?.8:1.4),crack?.45:.5,0,r.next()*.05);
-    d.pos.x+=Math.cos(a)*reach*(crack?.1:.55);d.pos.z+=Math.sin(a)*reach*(crack?.1:.55);d.pos.y+=r.next()*.5;
-    d.vel.set(Math.cos(a)*out,.4+r.next()*(crack?1.2:1.7*force),Math.sin(a)*out);d.drag=2.9;d.growth=crack?1:1.6+force*2.4;d.gravity=.12;d.wind=.6;
+  const dry=1-Math.max(ctx.environment.wetness>.6?.6:0,ctx.environment.weather==='rain'||ctx.environment.weather==='storm'?.85:0);
+  for(let i=0,n=(crack?7:12+14*force)*few*(.4+.6*dry);i<n;i++) {
+    const a=(i+r.next())*6.283/n,out=crack?1.6+r.next()*1.8:(5+8*force)*(.55+r.next()*.6),edge=reach*(crack?.1:.55);
+    fx.haze.puff([at[0]+Math.cos(a)*edge,at[1]+.2+r.next()*.5,at[2]+Math.sin(a)*edge],[Math.cos(a)*out,.4+r.next()*(crack?1.2:1.7*force),Math.sin(a)*out],
+      .5+force*.9,.8+r.next()*(crack?.6:1.2),i%3?pale:tint,(crack?.45:.52)*dry,crack?1.1:1.8+force*2.4,2.5).drag=2.7;
   }
   if(crack)return;
   if(down) { const ring=p.emit(TILE.wave,[low[0],floor+.05,low[2]],pale,reach,.42,.4);ring.flat=true;ring.growth=reach*2+16*force; }
   // What hangs in the air afterwards: low, torn, and gone with the wind.
-  for(let i=0,n=(6+7*force)*few;i<n;i++) {
-    const d=p.emit(TILE.smoke,across(at,.8),i%2?tint:pale,1.6+force*1.4,3+r.next()*2.6,.26,0,.1+r.next()*.5);
-    d.pos.y+=.4+r.next()*1.4;d.vel.set(r.signed()*1.4,.25+r.next()*.5,r.signed()*1.4);d.drag=.5;d.growth=2.2+force*2;d.wind=.9;
+  for(let i=0,n=(4+5*force)*few*(.4+.6*dry);i<n;i++) {
+    const cloud=fx.haze.puff([at[0]+r.signed()*reach*.8,at[1]+.5+r.next()*1.6,at[2]+r.signed()*reach*.8],[r.signed()*1.6,.4+r.next()*.7,r.signed()*1.6],1.8+force*1.6,2+r.next()*1.6,i%2?tint:pale,.4*dry,2.2+force*2.2,1.7);
+    cloud.drag=.5;cloud.wind=1;cloud.age=-.1-r.next()*.5;
   }
 }

@@ -11,6 +11,9 @@ const FINGERS = [
   { a: 17, b: 18, thumb: 19, index: [43, 44, 64], rest: [[66, 67, 68], [69, 70, 71], [72, 73, 74]], thumbs: [45, 65] },
 ];
 const TWISTS = [{ hand: 9, twist: 46, upper: 7, root: 63, fore: 8 }, { hand: 16, twist: 47, upper: 14, root: 75, fore: 15 }];
+/** Clips where left and right mean something: a prop in the right hand, or somebody at one side. */
+const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB', 'armRound', 'point']);
+const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19], [20, 24], [21, 25], [22, 26], [23, 27]];
 const HANDS = new Set([9, 10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 16, 17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]);
 
 const t0 = new Float32Array(4), t1 = new Float32Array(4), t2 = new Float32Array(4), v0 = new Float32Array(3), ONE = Float32Array.of(0, 0, 0, 1);
@@ -44,6 +47,8 @@ export class Body {
   private readonly offset: Flat = new Float32Array(BONES * 3);
   private readonly scale: Flat = new Float32Array(BONES).fill(1);
   readonly tall: number;
+  /** What is in the right hand at the moment. */
+  holds: 'phone' | 'bag' | null = null;
   private clip: Clip | null = null;
   private arms: Clip | null = null;
   private armed = 0;
@@ -59,6 +64,9 @@ export class Body {
   private flinch = 9;
   private hit = 0;
   private readonly seed: number;
+  private readonly habit: Record<'stoop' | 'lean' | 'turn' | 'chin' | 'tilt' | 'left' | 'right' | 'out', number>;
+  private mirrored = false;
+  private changes = 0;
   constructor(motion: Motion, who: Who, seed: number) {
     this.motion = motion;
     this.seed = seed;
@@ -75,6 +83,9 @@ export class Body {
     for (const i of [7, 14, 63, 75]) this.offset[i * 3] *= shoulders;
     // A small foot would float.
     this.sole = (1 - feet) * rest[22 * 3 + 1];
+    // Nobody holds themselves like anybody else: how bent, how crooked, how far the arms hang from the body. Age bows the back.
+    const own = (n: number) => (((seed * (n * 2 + 7919)) % 211) / 211 - 0.5) * 2;
+    this.habit = { stoop: -(0.02 + Math.max(0, who.age - 50) * 0.0055 + 0.05 * own(1)), lean: 0.035 * own(2), turn: 0.09 * own(3), chin: 0.07 * own(4) + Math.max(0, who.age - 50) * 0.003, tilt: 0.06 * own(5), left: 0.07 * own(6), right: 0.07 * own(7), out: 0.06 + 0.06 * own(8) };
     this.phase = this.armPhase = (seed % 97) / 97;
     this.blink = (seed % 31) / 10;
   }
@@ -117,15 +128,19 @@ export class Body {
       }
       if (!both) this.phase = clip.at === 'move' ? 0 : ((this.seed * 7919) % 101) / 101;
       this.clip = clip;
+      this.mirrored = clip.at !== 'move' && !SIDED.has(clip.name) && ((this.seed >> (this.changes++ % 13)) & 1) === 1;
     }
     // A step covers as much ground as the body does, so shoes hold the floor at any speed and height.
     this.phase += clip.stride ? (speed * dt) / (Math.abs(clip.stride) * this.tall) : (dt * (0.86 + (this.seed % 29) / 100)) / clip.seconds;
     this.sample(clip, this.phase, this.local, 0, STORED - 1, this.root);
+    if (this.mirrored) this.mirror();
     if (arms) {
       this.arms = arms;
       this.armPhase += (dt * 0.93) / arms.seconds;
     }
     this.armed = ease(this.armed, arms ? 1 : 0, 6, dt);
+    const now = arms ?? clip;
+    this.holds = this.fading > this.fade * 0.5 ? this.holds : (now.prop ?? (now.carries === 'bag' ? 'bag' : null));
     if (this.arms && this.armed > 0.01) {
       this.sample(this.arms, this.armPhase, this.kept, ARMS[0], ARMS[1], null);
       for (let j = ARMS[0]; j <= ARMS[1]; j++) qblend(this.local, j * 4, this.local, j * 4, this.kept, j * 4, this.armed);
@@ -136,6 +151,7 @@ export class Body {
       for (let j = 0; j < STORED; j++) qblend(this.local, j * 4, this.from, j * 4, this.local, j * 4, k);
       for (let c = 0; c < 3; c++) this.root[c] = this.fromRoot[c] + (this.root[c] - this.fromRoot[c]) * k;
     }
+    if (!wish.still) this.posture(clip);
     // A bang goes through the whole body: knees, back, shoulders, then the head turns. It dies away within a second.
     this.flinch += dt;
     const jolt = wish.still ? 0 : this.hit * smooth(0, 0.09, this.flinch) * smooth(1.15, 0.25, this.flinch);
@@ -160,14 +176,48 @@ export class Body {
   }
   private readonly kept: Flat = new Float32Array(BONES * 4);
 
+  /** The same clip seen in a mirror. */
+  private mirror() {
+    const q = this.local;
+    for (const [a, b] of PAIRS)
+      for (let c = 0; c < 4; c++) {
+        const s = c === 1 || c === 2 ? -1 : 1,
+          v = q[a * 4 + c];
+        q[a * 4 + c] = q[b * 4 + c] * s;
+        q[b * 4 + c] = v * s;
+      }
+    for (let i = 0; i <= 5; i++) {
+      q[i * 4 + 1] *= -1;
+      q[i * 4 + 2] *= -1;
+    }
+    this.root[0] *= -1;
+  }
+  private posture(clip: Clip) {
+    const h = this.habit,
+      k = clip.at === 'low' ? 0.5 : 1;
+    this.tip(2, h.stoop * 0.5 * k, h.turn * 0.5, h.lean * k);
+    this.tip(3, h.stoop * 0.5 * k, h.turn * 0.5, -h.lean * 0.5 * k);
+    this.tip(5, h.chin - h.stoop * 0.6 * k, 0, h.tilt);
+    this.tip(6, 0, 0, h.left);
+    this.tip(13, 0, 0, h.right);
+    // Arms that hang, hang wider on a broad person. Arms that do something stay where they are.
+    if (clip.name === 'restR' || clip.name === 'restL' || clip.at === 'move') {
+      this.tip(7, 0, 0, -h.out);
+      this.tip(14, 0, 0, h.out);
+    }
+  }
+  private tip(i: number, x: number, y: number, z: number) {
+    qeuler(t0, 0, y, x, z);
+    t2.set(this.local.subarray(i * 4, i * 4 + 4));
+    qmul(this.local, i * 4, t0, 0, t2, 0);
+  }
+
   /** Turns a bone about its own left-to-right axis. Negative bows forwards, for a thigh positive lifts it. */
   private bend(i: number, a: number) {
-    qeuler(t0, 0, 0, a, 0);
-    qmul(this.local, i * 4, t0, 0, this.local.slice(i * 4, i * 4 + 4), 0);
+    this.tip(i, a, 0, 0);
   }
   private lift(i: number, a: number) {
-    qeuler(t0, 0, 0, 0, a);
-    qmul(this.local, i * 4, t0, 0, this.local.slice(i * 4, i * 4 + 4), 0);
+    this.tip(i, 0, 0, a);
   }
 
   /** Skirts, gowns and hoods lag behind the body. */

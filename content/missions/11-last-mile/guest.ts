@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { aboard, driven, forget, own, ours, point, type Car } from './bed.ts';
-import { areas, roads } from './places.ts';
+import { areas, HALVES, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
 import { spotOn } from './riders.ts';
 import { nearest, track } from './wheel.ts';
@@ -132,8 +132,45 @@ export const grab = (c: C) => ({
   can: (car: Car) => state(c) === HER.car && c.counters['her/car'] === car.id && (c.counters['her/safe'] ?? 0) <= c.tick,
   do: takes(c),
 });
+/** For the stage: where she is, and whether she is out of the trunk. Nobody can use it. */
+const show = (c: C) => {
+  const p = c.prop('her');
+  if (!p) return;
+  p.active = state(c) !== HER.trunk;
+  p.position = [...her(c)];
+};
+/** Farther than a street can be seen the goal is the street itself: a point on it, that far ahead of you, whichever street you are on. */
+const SEEN = 62, LEAD = 20;
+export function lane(c: C, to: Vec3, end: 'west' | 'thief' = 'west'): Vec3 {
+  const p = c.nearest(to), g = host(c);
+  if (!p || Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN) return to;
+  const past = (p.position[0] - areas.wall.center[0]) * OUT[0] + (p.position[2] - areas.wall.center[2]) * OUT[1] > 0;
+  let best: { x: number; z: number; off: number } | undefined;
+  for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : (['river', 'hill', 'south'] as const)) {
+    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), at = Math.min(t.x.length - 1, n + (off > 25 ? 4 : LEAD));
+    if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
+  }
+  // A wagon stands across one half there. The mark is on the other half.
+  for (const [x, , z, yaw] of HALVES) if (Math.hypot(x - best!.x, z - best!.z) < 16) {
+    const side = Math.sign((x - best!.x) * -Math.cos(yaw) + (z - best!.z) * Math.sin(yaw)) || 1;
+    best!.x += Math.cos(yaw) * side * 2.4;
+    best!.z -= Math.sin(yaw) * side * 2.4;
+    break;
+  }
+  return [best!.x, g.world.groundHeight(best!.x, best!.z, p.position[1] + 6), best!.z];
+}
+/** Where to, with her and without: to her, with her to the nearest car, and in the car to the end of this part. */
+export function toward(c: C, goal: keyof typeof areas): Vec3 {
+  if (state(c) === HER.car || state(c) === HER.trunk) return lane(c, areas[goal].center);
+  const p = state(c) === HER.road ? c.person(NAME) : undefined;
+  if (p?.mode !== 'follow') return lane(c, her(c));
+  const far = (v: Car) => Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]);
+  const car = host(c).s.vehicles.filter((v) => v.health > 0 && far(v) < 70 && Math.abs(v.speed) < 3).sort((a, b) => far(a) - far(b))[0];
+  return car ? [...car.position] : lane(c, areas[goal].center);
+}
 export function guest(c: C) {
   const { counters } = c, g = host(c), t = truck(c), s = state(c);
+  show(c);
   if (s === HER.trunk) {
     if (!t || counters.stolen === undefined) return;
     // Nobody has time to listen as long as somebody is standing on it.

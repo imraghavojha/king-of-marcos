@@ -390,7 +390,7 @@ def myrtle():
 
 
 CARDS = {
-    'box': lambda: sprig(62, '022', (0.066, 0.094), (0.40, 0.56, 0.27), 13, 17), 'yaupon': lambda: sprig(64, '001', (0.062, 0.092), (0.50, 0.62, 0.42), 11, 13, 0.075, 0.03, 1.15, 0.50),
+    'box': lambda: sprig(62, '022', (0.066, 0.094), (0.40, 0.56, 0.27), 17, 25, 0, 0.05, 1.1, 0.50), 'yaupon': lambda: sprig(64, '001', (0.062, 0.092), (0.50, 0.62, 0.42), 14, 20, 0.055, 0.03, 1.15, 0.50),
     'inside': inside, 'strap': strap, 'nandina': heavenly, 'rosemary': rosemary, 'plume': plume, 'muhly': muhly, 'ivy': ivy, 'weed': weed,
     'pansy_y': lambda: pansy(((0.86, 0.62, 0.05), (0.92, 0.72, 0.12), (0.85, 0.83, 0.74)), (0.10, 0.03, 0.05)), 'pansy_p': lambda: pansy(((0.16, 0.055, 0.30), (0.23, 0.07, 0.36), (0.13, 0.10, 0.42)), (0.04, 0.012, 0.07)),
     'cattail_a': lambda: cattail(91, 0.10), 'cattail_b': lambda: cattail(97, -0.05), 'rice': rice, 'drift': lambda: pile('drift'), 'mulch': lambda: pile('mulch'),

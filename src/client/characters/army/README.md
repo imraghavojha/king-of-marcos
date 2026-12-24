@@ -23,10 +23,26 @@ Each man has an `unease` between 0 and 1. It jumps to 1 when he fights, runs or 
 All of it is worked out in `material.ts` from the bind pose, so it stays where it is when he moves, and from his own seed, so no two match.
 
 - **Mud** climbs to a line of his own around the knee, with lumps, a dark lip under its edge and a wet band above it. Drops thin out towards the chest. It is laid on from the front or the side, whichever the surface faces, and the two are scattered into each other.
-- **Cloth** takes long folds from the drape layer. Wool and linen get all of it, leather and quilting under a third. Hems are torn in the vertex stage by `look.tear`.
+- **Grain.** `fine` and `grit` come from the clods layer (`eye`), which uses the whole range. Never take a mask from the alpha of `leather`: it is flat (standard deviation 0.002), and until December 24 that turned every edge into fog. `blot` is the stain map of `paint`, spread out, because it is faint as well (0.057).
+- **Cloth.** The weave is read twice, the second time three times as coarse, which is what shows at 2 m. Folds from the drape layer hang from the belt down and are weak over the shoulders. Stains have a darker rim and are brown, not grey. Hems are torn in the vertex stage by `look.tear`.
+- **How a coat is made** is drawn from the bind pose within 11 m, on parts with `PartFlag.drape`: back seam, side seams, armholes, yoke, stitched hem, and up to three patches with whip stitches. Each is also a height in metres in `dented`, so it catches light. Lines are never thinner than a pixel, they fade. Bits 29 and 30 of dress word 43 are the strap across the back and which shoulder it hangs from. If the bind pose of a trunk piece moves, these move off the garment.
+- **Heads.** Shorn scalps use the fur layer for short hairs and are matt. The nape is red and dirty. Every fourth man has dried blood on his face.
+- **Colour** is in `CLOTHS`, `DYED` and `BRIGHT` in `src/shared/look.ts`: three cloths per contingent, one dark, one in its colour, one pale. Count a crowd with `refs/shots/army/crush/count.mjs`. The share of metal hats was kept, because armour follows the look.
 - **Under-layers** (`PartFlag.under`) are drawn up to 2.6 cm slimmer between hip and knee when a skirt covers them, so a stride does not push plate through cloth.
 - **Steel.** The top byte of dress word 44 is polish, high for whoever wears a breastplate or plate arms. It lowers roughness, tarnish, rust and soot. Dents are a height in metres, one at most per 17 cm cell, turned into a slope with screen derivatives, so they bend whatever the plate reflects. Below the horizon the renderer's reflection is one even colour, so the material adds a bright far edge, dark ground at his feet and legs of others. Dents, the mirrored ground and the bright edge against the sun are not on Low.
 - **Who wears it:** `HARNESS` in `src/shared/look.ts`. Combat goes by unit, not by the drawn kit.
+
+## Work in progress
+
+Seven points from the lead, December 24. The comparison is `node refs/shots/army/crush/crush.mjs <folder>`: he runs into 900 men, same seed and input every time, stills at fixed ticks. `PACK=<assets tree>` looks at a pack before it goes live. Backs at rest: `crush/backs.mjs` through `demo/stage.mjs`.
+
+1. Cloth from behind, 2. hair and heads, 3. colours by contingent: see above.
+4. Life before contact, and a real start: heads first, then weapons. Open. Clips exist (`life.py`), never judged in the game.
+5. `shock()` is called on explosions since December 24.
+6. Close-ups at half a metre: the man at the dryer (mission 1), the netter (mission 3). Open.
+7. Atlas for the lean renderer. Open.
+
+Hood, leather hood, apron, cloak and the four commanders are modelled by a cloud session (branch `cloud/army-looks`, `kit_wear.py`, `kit_boss.py`).
 
 ## Passive poses
 

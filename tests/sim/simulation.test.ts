@@ -359,7 +359,7 @@ test('escort and chase distinguish a nearby player from a rider', () => {
   advance(g, 1, frame(B.use));
   assert.equal(g.s.objective, null);
 });
-test('pickup throws levy but stops at a braced spear', () => {
+test('pickup throws levy but nearly stops at a braced spear', () => {
   for (const unit of ['levy', 'spearman'] as const) {
     const g = new Game(config(), {
       mission: arena({
@@ -370,7 +370,8 @@ test('pickup throws levy but stops at a braced spear', () => {
     advance(g, 1, frame(B.use, 1));
     if (unit === 'levy')
       assert.ok(g.events.some((e) => e.type === 'soldierDeath' && e.cause === 'vehicle' && e.impulse[1] > 5));
-    else assert.equal(g.s.vehicles[0].speed, 0);
+    // The spear breaks on it. A little of its speed is left, see vehicles.ts.
+    else assert.ok(g.s.vehicles[0].speed <= 4 && g.events.some((e) => e.type === 'mission' && e.phase === 'spear/breaks'));
   }
 });
 test('co-op scales future waves and does not multiply bosses or fixed spawns', () => {

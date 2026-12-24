@@ -17,6 +17,7 @@ from rooms import BLACK, CHROME, OAK, R, STEEL, WALNUT  # noqa: E402
 ring = snap([tuple(p) for p in json.loads((HERE / "hero.json").read_text())["footprints"][0]])
 TOP, CEILING = 3.55, 3.3
 TAUPE, STONE, WHITE = "stucco#b0a797@0.3", "ledgestone#a18c7b@0.35", "paint#eeeae1@0.35"
+CLOSED = ("w9.3", "w2.0")  # an inner wall ends in the middle of these
 BROKEN = ("w17.0", "w17.2")  # windows towards the pool that are gone two minutes after the attack
 GREY, FEATURE, FLOOR = "drywall#d4d1ca@0", "drywall#3d4653@0", "woodFloor#a39a8e@0.2"
 
@@ -40,9 +41,15 @@ class Club(Block):
                 mid = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
                 w = L / count
                 door = next((d for d in DOORS if math.dist(d[0], mid) < w / 2 + 0.05), None)
-                hole = None
+                hole, name_ = None, f"w{i}.{j}"
                 if door:
-                    hole = (-door[1] / 2, 0.0, door[1] / 2, 2.35)
+                    # Beside the middle if the soldiers' one-metre path grid misses it there, and up to 0.4 m wider
+                    tries = [(wide, off * 0.05 * sg) for wide in (door[1], door[1] + 0.2, door[1] + 0.4) for off in range(12) for sg in (1, -1) if wide / 2 + off * 0.05 < w / 2 - 0.25]
+                    wide, off = next((t for t in tries if self._crosses((mid[0] + u[0] * t[1], mid[1] + u[1] * t[1]), u, t[0], 0.28)), (door[1], 0.0))
+                    print(f"{door[2]}: {wide:.1f} m wide, {off:+.2f} m from the middle")
+                    hole = (off - wide / 2, 0.0, off + wide / 2, 2.35)
+                elif name_ in CLOSED:
+                    hole = None
                 elif w > 2.4:
                     hole = (-0.95, 0.75, 0.95, 2.85)
                 elif w > 1.5:
@@ -67,11 +74,11 @@ class Club(Block):
                 inner = furnish.paint_of(mid[0] + u[1] * 0.5, mid[1] - u[0] * 0.5, GREY)
                 self.wall_panel(name, A, B, low, TOP, 0, TAUPE, inner, 0.28, hole, "wall", "studStucco", trim, need=0.34)
                 if hole and not door and name not in BROKEN:
-                    self.fill_panel(name + "g", name, "grid", blind=[0, 0.4, 0, 0.7][k % 4])
+                    self.fill_panel(name + "g", name, "grid", blind=[0, 0.4, 0, 0.7][k % 4], glass=False)  # no pane: behind the usual one lies a painted room, and here the rooms are real
                 elif door and door[3] == "shut":
-                    self.fill_panel(name + "g", name, "slider")
+                    self.fill_panel(name + "g", name, "slider", glass=False)
                 if door:
-                    self.mark("Clubhouse", door[2], *mid, 0.0, f"{door[1]:.1f} m wide")
+                    self.mark("Clubhouse", door[2], mid[0] + u[0] * off, mid[1] + u[1] * off, 0.0, f"{wide:.1f} m wide")
 
     def rects_(self):
         """The plan as rectangles, for floors, ceilings and roofs."""
