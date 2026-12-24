@@ -1,0 +1,26 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":2.3,"acts":"rain bed dam water after over","complete":4,"pulls5cm":4.4,"pulls30cm":1.22,"jumps":0,"kbs":19.9,"kbsTop":39.7,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":98,"stopped":""}
+  PULL on foot                      27  >5cm    16  >30cm    0  middle 0.07  worst 0.19
+  PULL in a crowd                   24  >5cm    15  >30cm    7  middle 0.06  worst 1.14
+  PULL on a moving piece             5  >5cm     0  >30cm    0  middle 0.03  worst 0.05
+  PULL stunt grip                    4  >5cm     2  >30cm    2  middle 0.90  worst 1.31
+  PULL stunt swept                   2  >5cm     2  >30cm    0  middle 0.07  worst 0.07
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 71.25  worst 71.25
+  PULL swimming                      1  >5cm     1  >30cm    1  middle 0.61  worst 0.61
+  JERKS a minute: on foot 5.5, riding 0 in 0 minutes, worst 0.78 m
+  PICTURE a soldier near by is in the wrong place: 400 in 1095 looks
+  PICTURE a soldier near by is missing: 35 in 1095 looks
+  PICTURE a friend is more than 0.5 m away from his place: 13 in 1095 looks
+  PICTURE told differ: 6 in 1095 looks
+  PICTURE course differ: 5 in 1095 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 1095 looks
+  PICTURE panels apart: 0 3 0 2
+  AT 87s friend 1 0.61 m swimming 461.1 -42.8 47 | the same
+  AT 73.8s friend 2 1.14 m in a crowd 464.6 -43.8 121.8 | crush 4160 -> 640
+  AT 73.8s friend 2 1.13 m in a crowd 464.6 -43.8 120.7 | velocity [0.31,0,-7.25] -> [0.19,0,-4.26]; crush 4160 -> 64
+  AT 74.3s friend 2 0.45 m in a crowd 463.5 -43.3 118.8 | position [464.17,-43.55,119.47] -> [464.57,-43.55,119.02]; crush 4 -> undefined
+  AT 74.5s friend 2 0.43 m in a crowd 463.1 -43.3 118.6 | position [463.34,-43.38,119.17] -> [463.79,-43.37,118.68]; crush 4 -> 21504
+  AT 74.6s friend 2 0.43 m in a crowd 462.4 -43.2 118.6 | velocity [-4.77,0,-0.48] -> [-2.91,0,-0.29]
+  AT 74.7s friend 2 0.43 m in a crowd 462.7 -43.2 118.6 | velocity [-4.78,0,-0.47] -> [-3.83,0,-0.37]; crush undefined -> 21504
+  AT 75s friend 2 0.41 m in a crowd 461.4 -43.1 118.6 | crush 21504 -> 1
+  AT 113.4s friend 3 1.31 m stunt grip 433.5 -42.1 208.3 | position [432.07,-41.75,207.74] -> [432.7,-41.93,208]; velocity [-1.25,0,-0.32] -> [17.28,-4.57,7.24]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":460.52,"y":-41.35,"z":45.34} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":460.52,"y":-41.35,"z":45.34}; stance "stand" -> "crouch"; stunt undefined -> {"kind":"grip","on":0,"t":1,"n":0,"u":1.49,"face":0.64,"with":1}
+  AT 115s friend 3 0.90 m stunt grip 433.9 -41.4 208.6 | stunt {"kind":"grip","on":0,"t":50,"n":0,"u":1.49,"face":0.64,"with":1} -> undefined; use "help" -> null

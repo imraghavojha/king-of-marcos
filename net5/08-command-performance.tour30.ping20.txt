@@ -1,0 +1,26 @@
+GAME {"mission":"08-command-performance","ping":20,"seed":1,"minutes":6.6,"acts":"queue wardrobe play storm play storm play storm wood storm wood battle swords death herald fall bridge page over","complete":4,"pulls5cm":2.2,"pulls30cm":0.41,"jumps":0,"kbs":10.6,"kbsTop":24.8,"missing":23,"late":1,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":144,"stopped":""}
+  PULL put somewhere               116  >5cm   116  >30cm  114  middle 6.34  worst 43.44
+  PULL on foot                      30  >5cm    24  >30cm    5  middle 0.06  worst 0.65
+  PULL in a crowd                   28  >5cm    20  >30cm    2  middle 0.07  worst 0.36
+  PULL dragging                      6  >5cm     6  >30cm    1  middle 0.11  worst 0.43
+  PULL downed                        3  >5cm     3  >30cm    1  middle 0.14  worst 0.38
+  PULL on a moving piece             3  >5cm     2  >30cm    1  middle 0.06  worst 0.39
+  JERKS a minute: on foot 0.9, riding 92.3 in 2.3 minutes, worst 3.9 m
+  NOT HEARD panelBreak 106 12 (tick 1) x1, panelBreak 106 28 (tick 1) x1, panelBreak 106 63 (tick 1) x1, panelBreak 106 74 (tick 1) x1, panelBreak 106 82 (tick 1) x1, collapseWarning 106 85,377,378 (tick 1) x1, panelBreak 106 89 (tick 1) x1, panelBreak 106 100 (tick 1) x1, panelBreak 106 114 (tick 1) x1, panelBreak 106 176 (tick 1) x1, panelBreak 106 192 (tick 1) x1, mission 08-command-performance queue (tick 1) x1, mission 08-command-performance film/playbill (tick 1) x1, mission 08-command-performance play/drum (tick 1) x1, mission 08-command-performance life/prompter/page (tick 1,421) x1, mission 08-command-performance life/understudy/speech (tick 1) x1, mission 08-command-performance life/smile/up (tick 1) x1, mission 08-command-performance life/ticket/boots (tick 1) x1, mission 08-command-performance life/needle/stitch (tick 1) x1, mission 08-command-performance life/shoes/steam (tick 1) x1, mission 08-command-performance life/knife/creaks (tick 1) x1, mission 08-command-performance life/thunder/tries (tick 1) x1, mission 08-command-performance life/snow/flakes (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 315 in 3152 looks
+  PICTURE a friend is more than 0.5 m away from his place: 27 in 3152 looks
+  PICTURE props differ: 18 in 3152 looks
+  PICTURE told differ: 9 in 3152 looks
+  PICTURE a soldier near by is missing: 8 in 3152 looks
+  PICTURE another act: 2 in 3152 looks
+  PICTURE course differ: 1 in 3152 looks
+  AT 232.3s friend 0 0.43 m dragging 147.4 -35.3 249.3 | use "drag" -> "help"; dragging 3 -> undefined
+  AT 215.2s friend 1 0.65 m on foot 148.5 -33.6 259.2 | velocity [-4.73,0,0.69] -> [-0.89,1,4.02]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":152.21,"y":-33.67,"z":259.38} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":152.21,"y":-33.67,"z":259.38}; stance "stand" -> "air"; health 100 -> 96
+  AT 66.8s friend 2 0.39 m on foot 147.7 -33.6 255.9 | velocity [-1.39,0,-1.67] -> [5.11,2.2,-2.11]; health 100 -> 96
+  AT 84s friend 2 0.39 m on a moving piece 149.4 -33.7 260.6 | velocity [0,0,0] -> [6.5,2.2,-0.44]; health 96 -> 92
+  AT 66.9s friend 3 0.55 m on foot 149.1 -33.6 259.4 | velocity [-0.17,0,-2.17] -> [6.34,2.2,-2.61]; health 100 -> 96
+  AT 140.5s friend 3 0.36 m in a crowd 147.1 -35.3 251.6 | velocity [0,0,-1.2] -> [8.24,0,7.53]; health 11 -> 8
+  AT 184.5s friend 3 0.38 m downed 139.1 -33.9 256.8 | velocity [-0.46,-0.6,3.32] -> [-0.28,0,1.51]; stance "air" -> "downed"; health 11 -> 0
+  AT 213.9s friend 3 0.47 m on foot 148.8 -33.6 252.6 | velocity [2.87,0,-3.77] -> [7.55,2.2,0.6]; health 78 -> 74
+  AT 220.8s friend 3 0.31 m in a crowd 143 -35.3 250.3 | velocity [0.09,0,2.16] -> [8.98,0,-5.9]; health 17 -> 14
+  AT 344.1s friend 3 0.36 m on foot 141.1 -35.3 271.9 | velocity [-3.68,0,-1.42] -> [-10.63,0,-11.2]; health 44 -> 41

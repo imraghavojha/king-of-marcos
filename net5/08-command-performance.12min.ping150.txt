@@ -1,0 +1,38 @@
+GAME {"mission":"08-command-performance","ping":150,"seed":1,"minutes":12.1,"acts":"queue wardrobe play storm wood battle swords death herald","complete":0,"pulls5cm":1.7,"pulls30cm":0.46,"jumps":0,"kbs":9.5,"kbsTop":17.7,"missing":0,"late":0,"twice":0,"waited":12.6,"dropped":0,"lost":25,"statuses":"","wall":253,"stopped":""}
+  PULL on foot                      30  >5cm    23  >30cm    5  middle 0.13  worst 1.35
+  PULL put somewhere                29  >5cm    29  >30cm   28  middle 28.45  worst 97.78
+  PULL downed                       22  >5cm    14  >30cm    4  middle 0.16  worst 0.58
+  PULL in a crowd                   12  >5cm    10  >30cm    2  middle 0.13  worst 0.72
+  PULL on a moving piece            11  >5cm    11  >30cm    0  middle 0.14  worst 0.28
+  PULL knocked over                  9  >5cm     9  >30cm    8  middle 0.78  worst 0.93
+  PULL dragging                      2  >5cm     1  >30cm    0  middle 0.17  worst 0.17
+  JERKS a minute: on foot 0.5, riding 0 in 0 minutes, worst 0.25 m
+  PICTURE a soldier near by is in the wrong place: 785 in 5795 looks
+  PICTURE a soldier near by is missing: 663 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 183 in 5795 looks
+  PICTURE props differ: 153 in 5795 looks
+  PICTURE told differ: 35 in 5795 looks
+  PICTURE a friend is down, or not: 20 in 5795 looks
+  PICTURE course differ: 8 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 7 in 5795 looks
+  PICTURE another act: 1 in 5795 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 115.6s friend 0 0.58 m downed 137.9 -35.3 250.1 | stance "stand" -> "downed"; health 32 -> 0
+  AT 594s friend 0 0.87 m knocked over 144.9 -33.7 259.3 | velocity [0,0,0] -> [-4.23,1.8,2.46]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"; health 100 -> 94; floored undefined -> 19
+  AT 600s friend 0 0.78 m knocked over 147.9 -33.6 258.5 | velocity [0,0,0] -> [5.24,2.4,1.26]; health 94 -> 88; floored undefined -> 20
+  AT 706.8s friend 0 0.31 m on foot 165.6 -35.3 261 | velocity [-1.41,0,-4.35] -> [3.78,0,-11.71]; health 37 -> 34; crush 16384 -> undefined
+  AT 600s friend 1 0.78 m knocked over 148.1 -33.6 257.5 | velocity [0,0,0] -> [5.24,2.4,1.26]; health 100 -> 94; floored undefined -> 20
+  AT 215.1s friend 2 0.58 m downed 141 -35.3 272.2 | stance "stand" -> "downed"; health 22 -> 0; crush 256 -> undefined
+  AT 393.5s friend 2 0.37 m downed 155.7 -34.9 258.3 | stance "stand" -> "downed"; health 15 -> 0
+  AT 444.8s friend 2 0.72 m in a crowd 127.1 -35.3 250.5 | velocity [0,-4.15,0] -> [-12,-4.15,-0.18]; health 45 -> 42; crush undefined -> 16
+  AT 447.4s friend 2 0.77 m on foot 127.1 -35.3 251.8 | velocity [-0.11,0,1.52] -> [-6.16,0,8.18]; health 42 -> 19
+  AT 594.2s friend 2 0.93 m knocked over 144.7 -33.7 258.3 | position [145.49,-33.67,257.85] -> [144.73,-33.67,258.29]; velocity [0,0,0] -> [-2.39,-1.8,1.39]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"; health 45 -> 39; floored undefined -> 13
+  AT 600s friend 2 0.78 m knocked over 147.8 -33.6 258 | velocity [0,0,0] -> [5.24,2.4,1.26]; health 39 -> 33; floored undefined -> 20
+  AT 53.1s friend 3 1.35 m on foot 144.6 -34.5 252.2 | velocity [-2.29,0,-4] -> [4.22,2.2,-4.44]; health 100 -> 96
+  AT 54.8s friend 3 0.41 m on foot 146.1 -35.3 247.9 | velocity [0.66,0,-4.29] -> [-4.77,0,-15]; health 96 -> 93
+  AT 332.3s friend 3 0.31 m in a crowd 146.1 -35.3 265.3 | velocity [2.82,0,-1.28] -> [-6.08,0,0.08]; health 45 -> 20
+  AT 334.1s friend 3 0.58 m downed 148.8 -35.3 263.8 | stance "stand" -> "downed"; health 20 -> 0
+  AT 451.5s friend 3 0.41 m on foot 127.9 -35.3 255.3 | velocity [0.28,0,-4.17] -> [4.23,0,-8.84]; health 20 -> 17
+  AT 594s friend 3 0.91 m knocked over 144.4 -33.6 259.7 | velocity [0.5,0,1.82] -> [-4.16,2.4,4.53]; health 40 -> 34; floored undefined -> 20
+  AT 600s friend 3 0.69 m knocked over 146.9 -33.6 258.3 | velocity [3.82,0,-0.37] -> [9.06,2.4,0.88]; health 34 -> 28; floored undefined -> 20
+  AT 612s friend 3 0.35 m knocked over 148.6 -33.7 262.2 | floored undefined -> 66

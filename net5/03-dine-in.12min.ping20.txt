@@ -1,0 +1,11 @@
+GAME {"mission":"03-dine-in","ping":20,"seed":1,"minutes":4.4,"acts":"among supper house lane home over","complete":4,"pulls5cm":0.9,"pulls30cm":0,"jumps":0,"kbs":10.3,"kbsTop":21.4,"missing":17,"late":32,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":106,"stopped":""}
+  PULL on foot                      23  >5cm    14  >30cm    0  middle 0.06  worst 0.27
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 5.37  worst 9.64
+  PULL stunt squeeze                 4  >5cm     1  >30cm    0  middle 0.02  worst 0.16
+  JERKS a minute: on foot 0.2, riding 0 in 0 minutes, worst 0.19 m
+  NOT HEARD panelBreak 385 114 (tick 1) x1, panelBreak 385 121 (tick 1) x1, panelBreak 385 123 (tick 1) x1, panelBreak 385 149 (tick 1) x1, panelBreak 385 157 (tick 1) x1, panelBreak 385 177 (tick 1) x1, panelBreak 385 217 (tick 1) x1, mission 03-dine-in among (tick 1) x1, mission 03-dine-in film/soup (tick 1) x1, mission 03-dine-in life/till/ticket (tick 1,781,1561,2341,3121,3901) x1, mission 03-dine-in life/bowls/wipe (tick 1,301,601,1561,1861,2161,3121,3421,3721) x1, mission 03-dine-in life/glow/fill (tick 1,1261,2521,3781) x1, mission 03-dine-in life/letter/write (tick 1,961,1921,2881,3841) x1, mission 03-dine-in life/leave/pack (tick 1,1441) x1, mission 03-dine-in life/car/served (tick 1,1561,3121) x1, mission 03-dine-in life/tooth/next (tick 1,781,1561,2341,3121,3901) x1, mission 03-dine-in life/stew/stir (tick 1,1201,2401,3601,4801) x1
+  PICTURE a soldier near by is in the wrong place: 164 in 2092 looks
+  PICTURE told differ: 28 in 2092 looks
+  PICTURE a friend is more than 0.5 m away from his place: 7 in 2092 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 2092 looks
+  PICTURE panels apart: 1 1 1 1

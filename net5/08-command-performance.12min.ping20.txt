@@ -1,0 +1,25 @@
+GAME {"mission":"08-command-performance","ping":20,"seed":1,"minutes":9.4,"acts":"queue wardrobe play storm wood battle swords death herald fall bridge page over","complete":4,"pulls5cm":0.8,"pulls30cm":0.03,"jumps":0,"kbs":9.4,"kbsTop":23.2,"missing":23,"late":1,"twice":0,"waited":4.6,"dropped":0,"lost":11,"statuses":"","wall":243,"stopped":""}
+  PULL put somewhere               107  >5cm   105  >30cm  105  middle 4.09  worst 32.93
+  PULL on foot                      10  >5cm     6  >30cm    1  middle 0.19  worst 0.31
+  PULL on a moving piece             9  >5cm     6  >30cm    0  middle 0.07  worst 0.23
+  PULL dragging                      7  >5cm     6  >30cm    0  middle 0.12  worst 0.23
+  PULL in a crowd                    7  >5cm     6  >30cm    0  middle 0.08  worst 0.25
+  PULL getting in or out             4  >5cm     4  >30cm    1  middle 0.26  worst 14.45
+  PULL downed                        3  >5cm     3  >30cm    0  middle 0.08  worst 0.14
+  PULL knocked over                  3  >5cm     2  >30cm    0  middle 0.06  worst 0.11
+  JERKS a minute: on foot 1.3, riding 191 in 1.2 minutes, worst 14.45 m
+  NOT HEARD panelBreak 106 12 (tick 1) x1, panelBreak 106 28 (tick 1) x1, panelBreak 106 63 (tick 1) x1, panelBreak 106 74 (tick 1) x1, panelBreak 106 82 (tick 1) x1, collapseWarning 106 85,377,378 (tick 1) x1, panelBreak 106 89 (tick 1) x1, panelBreak 106 100 (tick 1) x1, panelBreak 106 114 (tick 1) x1, panelBreak 106 176 (tick 1) x1, panelBreak 106 192 (tick 1) x1, mission 08-command-performance queue (tick 1) x1, mission 08-command-performance film/playbill (tick 1) x1, mission 08-command-performance play/drum (tick 1) x1, mission 08-command-performance life/prompter/page (tick 1,421) x1, mission 08-command-performance life/understudy/speech (tick 1) x1, mission 08-command-performance life/smile/up (tick 1) x1, mission 08-command-performance life/ticket/boots (tick 1) x1, mission 08-command-performance life/needle/stitch (tick 1) x1, mission 08-command-performance life/shoes/steam (tick 1) x1, mission 08-command-performance life/knife/creaks (tick 1) x1, mission 08-command-performance life/thunder/tries (tick 1) x1, mission 08-command-performance life/snow/flakes (tick 1) x1
+  PICTURE a soldier near by is missing: 384 in 4522 looks
+  PICTURE a soldier near by is in the wrong place: 357 in 4522 looks
+  PICTURE a friend is more than 0.5 m away from his place: 34 in 4522 looks
+  PICTURE a soldier who is not there: 24 in 4522 looks
+  PICTURE props differ: 23 in 4522 looks
+  PICTURE told differ: 7 in 4522 looks
+  PICTURE a friend is down, or not: 6 in 4522 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 4522 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 4 in 4522 looks
+  PICTURE course differ: 2 in 4522 looks
+  PICTURE another act: 1 in 4522 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 548.5s friend 0 14.45 m getting in or out 141.5 -35.9 323.4 | position [154.74,-35.71,317.35] -> [141.55,-35.9,323.39]; velocity [0.56,0,4.53] -> [-0.5,0,0.01]; stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 205.2s friend 1 0.31 m on foot 155.2 -35.3 255.5 | velocity [0.38,0,-0.07] -> [7.86,0,9.32]; health 26 -> 23

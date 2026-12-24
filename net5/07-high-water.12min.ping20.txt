@@ -1,0 +1,18 @@
+GAME {"mission":"07-high-water","ping":20,"seed":1,"minutes":2.6,"acts":"rain bed dam water after over","complete":4,"pulls5cm":1.2,"pulls30cm":0.21,"jumps":0,"kbs":19.5,"kbsTop":39.3,"missing":3,"late":0,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":100,"stopped":""}
+  PULL on foot                      11  >5cm     2  >30cm    0  middle 0.03  worst 0.20
+  PULL on a moving piece             4  >5cm     3  >30cm    0  middle 0.06  worst 0.06
+  PULL in a crowd                    2  >5cm     1  >30cm    0  middle 0.09  worst 0.09
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 87.13  worst 87.13
+  PULL swimming                      2  >5cm     2  >30cm    1  middle 0.44  worst 0.44
+  PULL stunt grip                    2  >5cm     2  >30cm    1  middle 0.64  worst 0.64
+  PULL stunt swept                   2  >5cm     2  >30cm    0  middle 0.23  worst 0.23
+  JERKS a minute: on foot 5.4, riding 0 in 0 minutes, worst 0.92 m
+  NOT HEARD mission 07-high-water rain (tick 1) x1, mission 07-high-water film/turtle (tick 1) x1, mission 07-high-water storm/gutters (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 232 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 7 in 1236 looks
+  PICTURE a soldier near by is missing: 3 in 1236 looks
+  PICTURE told differ: 3 in 1236 looks
+  PICTURE course differ: 2 in 1236 looks
+  PICTURE props differ: 1 in 1236 looks
+  AT 103.7s friend 1 0.44 m swimming 467.5 -43.5 73.4 | position [467.5,-44.18,73.39] -> [467.5,-43.94,73.39]; swimming false -> true
+  AT 130.6s friend 1 0.64 m stunt grip 433.6 -42.2 208.4 | velocity [2.08,0,-0.01] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1.7,"face":0.65,"with":0}

@@ -1,0 +1,9 @@
+03-dine-in late: 
+  the third stands 16 m from the nearest friend (10 s)
+03-dine-in loading: good (8 s)
+03-dine-in back: good (26 s)
+03-dine-in host: good (13 s)
+03-dine-in lost: good (11 s)
+03-dine-in down: good (8 s)
+03-dine-in asleep: good (14 s)
+03-dine-in stall: good (4 s)

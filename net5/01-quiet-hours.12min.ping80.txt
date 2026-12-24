@@ -1,0 +1,43 @@
+GAME {"mission":"01-quiet-hours","ping":80,"seed":1,"minutes":9.5,"acts":"home run armed truck drive overpass over","complete":4,"pulls5cm":4.6,"pulls30cm":1.64,"jumps":0,"kbs":11.6,"kbsTop":36.9,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":275,"stopped":""}
+  PULL at the wheel                 77  >5cm    63  >30cm   18  middle 0.15  worst 0.78
+  PULL on foot                      55  >5cm    42  >30cm    9  middle 0.11  worst 1.69
+  PULL in a crowd                   47  >5cm    43  >30cm   27  middle 0.31  worst 1.64
+  PULL getting in or out            39  >5cm    39  >30cm   39  middle 1.25  worst 3.19
+  PULL beside a vehicle             28  >5cm     8  >30cm    2  middle 0.03  worst 0.31
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 10.42  worst 10.42
+  JERKS a minute: on foot 2.1, riding 22.1 in 2.8 minutes, worst 3.16 m
+  PICTURE a soldier near by is in the wrong place: 250 in 4539 looks
+  PICTURE a friend is more than 0.5 m away from his place: 83 in 4539 looks
+  PICTURE walls that stand here and not there, or the other way round: 16 in 4539 looks
+  PICTURE told differ: 9 in 4539 looks
+  PICTURE a soldier who is not there: 3 in 4539 looks
+  PICTURE a vehicle is more than 1 m away from its place: 2 in 4539 looks
+  PICTURE another act: 2 in 4539 looks
+  PICTURE props differ: 2 in 4539 looks
+  PICTURE course differ: 2 in 4539 looks
+  PICTURE panels apart: 14 1 4 4
+  AT 111.6s friend 0 0.52 m on foot 3535.8 -25.4 -273.9 | velocity [3.4,0,2.59] -> [4.54,0,3.64]; stroll true -> undefined
+  AT 232.4s friend 0 0.62 m on foot 3560.8 -31.1 -358 | velocity [0,2.45,0] -> [-3.93,2.45,-4.54]; health 100 -> 87
+  AT 239s friend 0 0.42 m on foot 3562.6 -31.3 -361.4 | velocity [0,0.65,0] -> [-3.58,0.65,4.82]; health 87 -> 74
+  AT 264.8s friend 0 0.36 m in a crowd 3616 -32.6 -372.9 | crush 1024 -> 1
+  AT 348.6s friend 0 0.69 m on foot 3570.3 -31.8 -366.8 | velocity [0.07,0,0.02] -> [8.11,2.6,-4.02]; health 43 -> 15
+  AT 349.4s friend 0 0.50 m in a crowd 3570.5 -31.9 -365.6 | velocity [0.81,0,1.35] -> [0.47,0,0.78]; crush 16384 -> 4
+  AT 423.1s friend 0 0.43 m in a crowd 3520.1 -32.6 -390.7 | crush undefined -> 16384
+  AT 423.4s friend 0 0.31 m in a crowd 3519.3 -32.5 -390.6 | velocity [-2.41,0,1.07] -> [2.34,0,-6.57]; health 100 -> 97
+  AT 481.1s friend 0 0.36 m in a crowd 3244.6 -32.6 -220.2 | crush undefined -> 4096
+  AT 481.2s friend 0 0.36 m in a crowd 3244.1 -32.6 -220.2 | velocity [-4.78,0,-0.36] -> [-3.19,0,-0.26]; crush undefined -> 16384
+  AT 481.7s friend 0 1.58 m in a crowd 3243 -32.6 -220 | crush 16384 -> 43690
+  AT 482.9s friend 0 1.28 m in a crowd 3241.1 -32.6 -218.3 | crush 43690 -> 336
+  AT 520.5s friend 0 0.31 m in a crowd 3035 -30.4 -197.3 | velocity [0.44,0,-0.25] -> [1.09,0,0.76]; health 97 -> 94; crush undefined -> 1
+  AT 522s friend 0 0.31 m beside a vehicle 3036.1 -30.4 -197.7 | velocity [0.21,0,-0.13] -> [5.27,0,7.31]; health 94 -> 91
+  AT 522.1s friend 0 0.31 m beside a vehicle 3036.3 -30.4 -198.2 | velocity [0.23,0,-0.14] -> [5.14,0,-5.03]; health 94 -> 66
+  AT 523.6s friend 0 0.31 m in a crowd 3032.7 -30.4 -204 | velocity [-4.22,0,-2.28] -> [-6.16,0,-11.07]; health 66 -> 63; crush 16384 -> 1; use null -> "drive"
+  AT 524s friend 0 3.15 m getting in or out 3029.5 -30.2 -203.7 | position [3032.66,-30.38,-204.24] -> [3029.47,-30.15,-203.74]; velocity [-1.63,0,-1.11] -> [0.06,0,0.02]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3620.92,"y":-30.94,"z":-376.12} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3620.92,"y":-30.94,"z":-376.12}; stance "stand" -> "driving"; vehicle null -> 3
+  AT 546.7s friend 0 0.42 m at the wheel 2744.1 -32.3 -391.3 | sedan 14.6 m/s, expected 16.5
+  AT 546.8s friend 0 0.72 m at the wheel 2743.8 -32.3 -391.6 | sedan 13.1 m/s, expected 14.7
+  AT 549.3s friend 0 0.35 m at the wheel 2721 -32.1 -419.8 | sedan 14.8 m/s, expected 14.8
+  AT 549.5s friend 0 0.31 m at the wheel 2719.4 -32.1 -422.2 | sedan 12.6 m/s, expected 14.3
+  AT 554.2s friend 0 0.40 m at the wheel 2668.3 -32.2 -470 | sedan 16.8 m/s, expected 15.6
+  AT 554.3s friend 0 0.63 m at the wheel 2666.9 -32.4 -470.2 | sedan 13.9 m/s, expected 13.9
+  AT 554.5s friend 0 0.43 m at the wheel 2665.4 -32.6 -470.4 | sedan 9.2 m/s, expected 10.8
+  AT 560.7s friend 0 1.22 m getting in or out 2609.3 -26.8 -444.4 | position [2608.44,-26.27,-445.06] -> [2609.27,-26.76,-444.38]; velocity [-0.4,0,0.31] -> [0,0,0]; stance "driving" -> "stand"; vehicle 3 -> null

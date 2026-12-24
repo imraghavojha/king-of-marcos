@@ -1,0 +1,30 @@
+GAME {"mission":"08-command-performance","ping":80,"seed":1,"minutes":6.6,"acts":"queue wardrobe storm play storm play storm wood battle swords death herald fall bridge page over","complete":4,"pulls5cm":0.9,"pulls30cm":0.3,"jumps":0,"kbs":10.8,"kbsTop":20.8,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":144,"stopped":""}
+  PULL put somewhere               122  >5cm   121  >30cm  114  middle 4.46  worst 32.36
+  PULL on foot                      13  >5cm    12  >30cm    4  middle 0.14  worst 1.24
+  PULL getting in or out             6  >5cm     6  >30cm    5  middle 1.32  worst 2.52
+  PULL on a moving piece             6  >5cm     5  >30cm    2  middle 0.14  worst 0.99
+  PULL downed                        4  >5cm     3  >30cm    0  middle 0.26  worst 0.27
+  PULL in a crowd                    1  >5cm     1  >30cm    1  middle 0.31  worst 0.31
+  PULL knocked over                  1  >5cm     1  >30cm    0  middle 0.21  worst 0.21
+  JERKS a minute: on foot 0.8, riding 221.1 in 1.8 minutes, worst 16.86 m
+  PICTURE a soldier near by is in the wrong place: 709 in 3155 looks
+  PICTURE a friend is more than 0.5 m away from his place: 70 in 3155 looks
+  PICTURE props differ: 68 in 3155 looks
+  PICTURE told differ: 18 in 3155 looks
+  PICTURE a soldier near by is missing: 13 in 3155 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 8 in 3155 looks
+  PICTURE course differ: 2 in 3155 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 3155 looks
+  PICTURE panels apart: 0 2 0 0
+  AT 40.5s friend 0 1.01 m on foot 153.2 -33.7 255.3 | velocity [0,0,0] -> [6.5,2.2,-0.44]; health 100 -> 96
+  AT 57.7s friend 0 1.24 m on foot 154.9 -33.9 257.3 | velocity [0.21,-1.8,-1.2] -> [6.72,2.2,-1.65]; health 96 -> 92
+  AT 81s friend 0 0.31 m in a crowd 145.9 -35.3 251.2 | velocity [-4.11,0,-2.45] -> [-0.38,0,-10.64]; health 92 -> 89; crush undefined -> 16384
+  AT 353.9s friend 0 0.97 m getting in or out 154.7 -35.7 316.7 | stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 40.1s friend 1 0.95 m on a moving piece 151.6 -33.7 260.4 | velocity [1.71,0,-1.34] -> [8.22,2.2,-1.78]; health 100 -> 96
+  AT 57.7s friend 1 0.95 m on foot 154.4 -33.7 258.5 | velocity [0.69,0,4.66] -> [7.19,2.2,4.22]; health 96 -> 92
+  AT 74.1s friend 1 0.99 m on a moving piece 150.9 -33.7 261.9 | velocity [1.94,0,-0.98] -> [8.45,2.2,-1.42]; health 58 -> 54
+  AT 196.2s friend 1 0.33 m on foot 147.5 -35.3 268.6 | velocity [-4.5,0,1] -> [-9.48,0,11.91]; health 63 -> 60
+  AT 376.3s friend 1 2.52 m getting in or out 42.8 -34.3 284.1 | position [45.45,-34.16,284.38] -> [42.77,-34.26,284.1]; velocity [-4.15,0,-2.77] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 353.9s friend 2 0.88 m getting in or out 148.3 -36 324.9 | stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 376.3s friend 2 1.32 m getting in or out 42.9 -34.3 284 | position [45.71,-34.16,283.07] -> [42.77,-34.26,284.1]; velocity [-4.12,0,-2.75] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 376.3s friend 3 2.52 m getting in or out 43.3 -34.3 284.4 | position [44.52,-34.15,282.27] -> [43.12,-34.27,284.33]; velocity [-4.17,0,-2.78] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null

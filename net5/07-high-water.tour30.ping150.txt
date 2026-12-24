@@ -1,0 +1,17 @@
+GAME {"mission":"07-high-water","ping":150,"seed":1,"minutes":2.6,"acts":"rain bed dam bed dam water after over","complete":4,"pulls5cm":0.8,"pulls30cm":0.57,"jumps":0,"kbs":17.9,"kbsTop":39.6,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":97,"stopped":""}
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 36.64  worst 67.74
+  PULL on foot                       5  >5cm     3  >30cm    1  middle 0.06  worst 0.41
+  PULL stunt swept                   3  >5cm     3  >30cm    3  middle 1.09  worst 1.33
+  PULL on a moving piece             2  >5cm     0  >30cm    0  middle 0.02  worst 0.02
+  PULL downed                        1  >5cm     1  >30cm    1  middle 0.42  worst 0.42
+  JERKS a minute: on foot 4.1, riding 0 in 0 minutes, worst 0.77 m
+  PICTURE a soldier near by is in the wrong place: 449 in 1236 looks
+  PICTURE a soldier near by is missing: 38 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 36 in 1236 looks
+  PICTURE course differ: 17 in 1236 looks
+  PICTURE told differ: 15 in 1236 looks
+  AT 46.3s friend 0 0.41 m on foot 475.9 -44 111.2 | velocity [4.53,0,1.44] -> [14.82,0,-4.73]; health 100 -> 97; crush 1024 -> undefined
+  AT 105.6s friend 0 1.09 m stunt swept 464.9 -43.3 70.7 | the same
+  AT 105.9s friend 0 1.33 m stunt swept 465.9 -43.2 72.2 | the same
+  AT 105.9s friend 0 0.59 m stunt swept 465.7 -43.2 71.6 | position [465.67,-43.26,71.62] -> [464.49,-43.24,70.34]; velocity [4.86,0.15,7.81] -> [7.53,-0.14,4.48]; stunt {"kind":"swept","on":0,"u":23.79,"t":9,"n":0,"face":-3.08} -> {"kind":"swept","on":0,"t":3,"n":0,"u":22.44,"face":-3.08}
+  AT 59.5s friend 2 0.42 m downed 475.5 -44.4 108 | stance "stand" -> "downed"; health 15 -> 0

@@ -1,0 +1,16 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":2.6,"acts":"rain bed dam water after over","complete":4,"pulls5cm":1.6,"pulls30cm":0.33,"jumps":0,"kbs":19.1,"kbsTop":39.8,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":98,"stopped":""}
+  PULL put somewhere                17  >5cm    17  >30cm   16  middle 13.39  worst 90.49
+  PULL on foot                      12  >5cm     9  >30cm    0  middle 0.08  worst 0.14
+  PULL stunt swept                   4  >5cm     3  >30cm    0  middle 0.07  worst 0.12
+  PULL in a crowd                    3  >5cm     3  >30cm    3  middle 0.37  worst 0.44
+  JERKS a minute: on foot 2.1, riding 0 in 0 minutes, worst 0.84 m
+  PICTURE a soldier near by is in the wrong place: 531 in 1235 looks
+  PICTURE a soldier near by is missing: 24 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 16 in 1235 looks
+  PICTURE course differ: 8 in 1235 looks
+  PICTURE told differ: 5 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1235 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 34.9s friend 3 0.31 m in a crowd 474.5 -44.2 112.6 | velocity [0.1,0,-4.53] -> [8.39,0,-8.02]; health 100 -> 97; crush undefined -> 1344
+  AT 35s friend 3 0.37 m in a crowd 474.3 -44.2 112.5 | velocity [2.33,0,-1.78] -> [6.56,0,-3.56]; health 100 -> 97; crush undefined -> 84
+  AT 35s friend 3 0.44 m in a crowd 474.8 -44.1 112.7 | velocity [2.33,0,-1.78] -> [6.56,0,-3.56]; health 100 -> 97

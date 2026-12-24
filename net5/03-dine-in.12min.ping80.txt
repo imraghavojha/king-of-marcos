@@ -1,0 +1,24 @@
+GAME {"mission":"03-dine-in","ping":80,"seed":1,"minutes":4.8,"acts":"among supper house lane home over","complete":4,"pulls5cm":2.3,"pulls30cm":0.53,"jumps":0,"kbs":11,"kbsTop":21.1,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":106,"stopped":""}
+  PULL on foot                      47  >5cm    30  >30cm    4  middle 0.09  worst 0.94
+  PULL in a net                      7  >5cm     7  >30cm    4  middle 0.33  worst 0.61
+  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 3.14  worst 5.06
+  PULL stunt squeeze                 2  >5cm     2  >30cm    1  middle 0.84  worst 0.84
+  PULL beside a vehicle              1  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 0.4, riding 0 in 0 minutes, worst 0.17 m
+  PICTURE a soldier near by is in the wrong place: 225 in 2279 looks
+  PICTURE told differ: 51 in 2279 looks
+  PICTURE a friend is more than 0.5 m away from his place: 26 in 2279 looks
+  PICTURE a soldier near by is missing: 11 in 2279 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 2279 looks
+  PICTURE course differ: 1 in 2279 looks
+  PICTURE props differ: 1 in 2279 looks
+  PICTURE panels apart: 3 3 0 0
+  AT 152.1s friend 0 0.84 m stunt squeeze 2661.3 -32.3 -333.1 | the same
+  AT 152.2s friend 0 0.80 m on foot 2661.3 -32.3 -332.1 | velocity [0.37,0,0.36] -> [-2.32,0,2.77]; motion {"buttons":1,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":1,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "stand"; stunt {"kind":"squeeze","on":0,"t":1443,"n":0,"u":5.04,"face":0} -> undefined
+  AT 150s friend 1 0.39 m on foot 2659.5 -32.3 -328 | velocity [0.06,0,0.79] -> [-0.02,0,1.68]; stroll true -> undefined
+  AT 276.8s friend 1 0.33 m in a net 2710.4 -31.6 -368.2 | use null -> "help"; netTicks undefined -> 70
+  AT 277s friend 1 0.41 m in a net 2710.1 -31.6 -367.9 | use "help" -> null; netTicks 63 -> 0
+  AT 152.1s friend 2 0.78 m on foot 2660.3 -32.3 -335.1 | velocity [0,0,0] -> [-0.13,0,-0.25]; stance "crouch" -> "stand"; stunt {"kind":"squeeze","on":0,"t":1153,"n":0,"u":3.01,"face":0} -> undefined
+  AT 277.1s friend 2 0.37 m in a net 2708.8 -31.6 -368 | velocity [-0.22,0,0.11] -> [-1.97,0,1.26]; use "help" -> null; netTicks 63 -> 0
+  AT 152.1s friend 3 0.94 m on foot 2660.4 -32.3 -334.5 | velocity [-0.66,0,-0.66] -> [2.3,0,-1.85]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 278.7s friend 3 0.61 m in a net 2705.5 -31.1 -368.2 | netTicks 11 -> 0

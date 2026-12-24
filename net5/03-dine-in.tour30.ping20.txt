@@ -1,0 +1,16 @@
+GAME {"mission":"03-dine-in","ping":20,"seed":1,"minutes":2.6,"acts":"among supper house lane home","complete":0,"pulls5cm":1.9,"pulls30cm":0.42,"jumps":0,"kbs":10.1,"kbsTop":21.5,"missing":17,"late":12,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":65,"stopped":""}
+  PULL put somewhere                50  >5cm    20  >30cm   20  middle 0.04  worst 53.51
+  PULL on foot                      21  >5cm    17  >30cm    3  middle 0.08  worst 0.99
+  PULL beside a vehicle              4  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL stunt squeeze                 1  >5cm     1  >30cm    1  middle 0.61  worst 0.61
+  JERKS a minute: on foot 0.7, riding 0 in 0 minutes, worst 0.36 m
+  NOT HEARD panelBreak 385 114 (tick 1) x1, panelBreak 385 121 (tick 1) x1, panelBreak 385 123 (tick 1) x1, panelBreak 385 149 (tick 1) x1, panelBreak 385 157 (tick 1) x1, panelBreak 385 177 (tick 1) x1, panelBreak 385 217 (tick 1) x1, mission 03-dine-in among (tick 1) x1, mission 03-dine-in film/soup (tick 1) x1, mission 03-dine-in life/till/ticket (tick 1,781,1561) x1, mission 03-dine-in life/bowls/wipe (tick 1,301,601,1561) x1, mission 03-dine-in life/glow/fill (tick 1,1261) x1, mission 03-dine-in life/letter/write (tick 1,961) x1, mission 03-dine-in life/leave/pack (tick 1,1441) x1, mission 03-dine-in life/car/served (tick 1,1561) x1, mission 03-dine-in life/tooth/next (tick 1,781,1561) x1, mission 03-dine-in life/stew/stir (tick 1,1201) x1
+  PICTURE a soldier near by is in the wrong place: 162 in 1232 looks
+  PICTURE told differ: 24 in 1232 looks
+  PICTURE a soldier near by is missing: 11 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 6 in 1232 looks
+  PICTURE props differ: 1 in 1232 looks
+  AT 63.5s friend 0 0.30 m on foot 2660.6 -32.3 -333.6 | velocity [0.15,0,0] -> [0.15,0,-2.67]
+  AT 63.6s friend 1 0.32 m on foot 2658.5 -32.3 -333.9 | velocity [0,0,1.03] -> [-3.45,0,1.03]
+  AT 63.5s friend 3 0.61 m stunt squeeze 2658.4 -32.3 -335.7 | the same
+  AT 63.6s friend 3 0.99 m on foot 2658.9 -32.3 -334.8 | velocity [0.87,0,0.85] -> [1.26,0,2.82]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "stand"; stunt {"kind":"squeeze","on":1,"t":418,"n":0,"u":1.26,"face":0} -> undefined
