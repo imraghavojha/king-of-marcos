@@ -56,7 +56,8 @@ export class Watch {
   private freed: number[] = [];
   /** By soldier: when he began to draw back his arm, and when he last did. */
   private arms = new Map<number, { from: number; last: number }>();
-  private warned: { soldier: number; player: number; at: number }[] = [];
+  private warned: { from: Vec3; unit: string; player: number; at: number }[] = [];
+  private walls: { from: Vec3; at: number }[] = [];
   private act = { id: '', from: 0 };
   private counts = { near: 0, sides: 0, fight: 0, apart: 0, apartN: 0 };
   constructor(s: Session, seed: number) {
@@ -65,7 +66,8 @@ export class Watch {
   }
 
   after(s: Snapshot, events: readonly SimEvent[], frames: readonly InputFrame[]) {
-    const t = this.s.tick, { out } = this, act = actOf(s), v = s.soldiers;
+    // At the very end no act runs any more. What happens then belongs to the last one.
+    const t = this.s.tick, { out } = this, act = actOf(s) || this.act.id, v = s.soldiers;
     if (act !== this.act.id) { this.leave(t); this.act = { id: act, from: t }; out.track.push({ act, way: [] }); }
     if (isRestore(events)) { out.retries++; this.post = []; this.cause = []; this.held = []; this.slot = []; }
 
@@ -76,7 +78,8 @@ export class Watch {
     for (const e of events) {
       if (e.type === 'mission') this.group(e.phase);
       else if (e.type === 'playerDowned') out.downs++;
-      else if (e.type === 'rangedWarning') { this.warned.push({ soldier: e.soldier, player: e.player, at: t }); this.because(s, e.player, 'a warning', t); }
+      else if (e.type === 'collapseWarning') this.walls.push({ from: [...e.position], at: t });
+      else if (e.type === 'rangedWarning') { this.warned.push({ from: [...e.position], unit: e.unit, player: e.player, at: t }); this.because(s, e.player, 'a warning', t); }
       else if (e.type === 'playerHurt') { this.blow(s, e, events, t, act); this.because(s, e.player, 'a wound', t); }
       else if (e.type === 'explosion') s.players.forEach((p) => { if (flat(p.position, e.position) < e.radius + 6) this.because(s, p.id, 'a blast', t); });
       else if (e.type === 'shot') { const i = s.players.findIndex((p) => p.id === e.shooter); if (i >= 0) (this.busy[i] ??= { shot: -99, blow: -99 }).shot = t; }
@@ -180,16 +183,21 @@ export class Watch {
     const held = this.held[i];
     const x = e.from[0] - p.position[0], z = e.from[2] - p.position[2], d = Math.hypot(x, z);
     let j = -1, best = 2.5;
-    for (let k = 0; k < v.count; k++) { const far = Math.hypot(v.x[k] - e.from[0], v.z[k] - e.from[2]); if (far < best) { best = far; j = k; } }
+    // A blow starts at the striker's shoulder. What comes from above or below him is not his.
+    for (let k = 0; k < v.count; k++) if (Math.abs(v.y[k] + 1.42 - e.from[1]) < 0.6) { const far = Math.hypot(v.x[k] - e.from[0], v.z[k] - e.from[2]); if (far < best) { best = far; j = k; } }
+    // An arrow comes from where it was shot, and who shot it may have gone on. A fire comes from the fire.
+    const shot = this.warned.filter((w) => t - w.at < 200 && t - w.at >= 10 && flat(w.from, e.from) < 2.5), mine = shot.find((w) => w.player === p.id), fire = s.fires?.some((o) => flat(o.position, e.from) < 0.5);
     const id = j < 0 ? -1 : v.id[j], arm = this.arms.get(id), blast = events.some((o) => o.type === 'explosion' && flat(o.position, p.position) < o.radius + 3);
-    const warned = this.warned.some((w) => w.player === p.id && t - w.at < 150 && t - w.at >= 10 && (w.soldier === id || j < 0));
     const raised = !!arm && t - arm.last <= 3 && arm.last - arm.from + 1 >= 10;
     // Without a man at the place it came from it was a fall, a fire, a stone. Those have no arm to raise.
-    const told = warned || raised ? 'told' : j < 0 || blast ? 'unclear' : 'untold';
-    const by = blast ? 'a blast' : j < 0 ? (d < 1 ? 'a fall or fire' : 'something thrown') : UNITS[v.unit[j]];
+    // A wall that comes down has its own warning: it creaks.
+    const wall = !mine && !raised && (j < 0 || e.amount >= 60) ? this.walls.find((w) => t - w.at < 400 && flat(w.from, e.from) < 12) : undefined;
+    if (wall) { this.out.blows.push({ at: t / 30, player: i, act, by: 'a falling wall', told: t - wall.at >= 10 ? 'told' : 'untold', behind: false, amount: e.amount }); return; }
+    const told = fire ? 'unclear' : mine || raised || (held && held.what.endsWith(`#${id}`)) ? 'told' : j < 0 || blast || shot.length ? 'unclear' : 'untold';
+    const by = fire ? 'a fire' : blast ? 'a blast' : mine ? mine.unit : shot.length ? `${shot[0].unit}, meant for a friend` : j < 0 ? (d < 1 ? 'a fall or fire' : 'something thrown') : UNITS[v.unit[j]];
     this.out.blows.push({ at: t / 30, player: i, act, by, told, behind: d > 0.5 && Math.abs(wrap(Math.atan2(-x, -z) - p.yaw)) > 1.75, amount: e.amount });
     // The man who holds him may hurt him. Anybody else may not.
-    if (held && t > held.from && j >= 0 && !held.what.includes(`#${id}`)) held.loss.struck = true;
+    if (held && t > held.from && j >= 0 && !held.what.endsWith(`#${id}`)) held.loss.struck = true;
   }
 }
 

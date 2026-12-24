@@ -81,6 +81,8 @@ const material = surface(new THREE.MeshStandardNodeMaterial({ map, normalMap, ro
 
 It wraps the colour, roughness, metalness and normal the material already has, so call it last. Rain and snow only land where the sky can see: roofs, awnings and porches keep the ground below dry without any work from you. Characters pass their own per-instance nodes for `dirt`, `blood` and `soot`.
 
+Water collects by itself: puddles in low places from a wetness of about 0.5, soaked edges around them, and pale patches where higher ground has dried. `seep` (0 to 1) says how readily water stands in the dips of the material itself, for example footprints in mud; it uses `height`. Turf turns to mud in patches above a wetness of 0.3 (`world/terrain/land.ts`). `basin` puts water where it should run instead of where the noise wants it. Car parks with their drains, trails and dry spots are a table in `world/terrain/lots.ts`; only the one next to the camera is drawn that way.
+
 Do not add your own wetness or snow on top. If you need the raw values: `environment.wetness`, `environment.snow`, `environment.rain`, `environment.wind`, `environment.time`, `environment.sunDirection` are uniform nodes, and `skyOpen(positionWorld)` is 1 under open sky and 0 under cover.
 
 ### Textures left for you
@@ -232,9 +234,20 @@ For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the ad
 - the sky glows around the sun, and there is more haze. The air is peach and nearly white around the sun and blue grey away from it (`farGlow` in `fog.ts`);
 - the last step (`drain` in `post.ts`) takes most of the colour out of deep shade and turns yellow light toward orange. In the films this is measured against, the darkest third of a picture is almost grey. Blue is left alone.
 
+- whoever turns his back to the sun is lit by what stands in front of him: grass, clods, people and walls all show him their sunny side. Nothing checks whether that ground lies in shadow itself. Strength: `environment.bounce`, 2.3;
+- the extra contrast spares the deepest shade (`look.foot` in `post.ts`), so dark cloth keeps its colour and folds. Dark coats end up around 20 of 255, common wool around 28.
+
 Polished metal keeps the dot of sun on it up to about 60 m, at any hour. `metalness` above 0.8 with `roughness` 0.35 to 0.5 shines brightest and steadiest there; smoother metal has a dot smaller than a pixel and flickers a little.
 
 Nothing has to be set by hand. A mission gets this look through its hour and its weather.
+
+### Dusk and dawn
+
+A mission may set any hour at any time. The picture then glides there: 28 seconds, or 15 in `mist`. Only a step of more than three hours is a cut, with the whole sky painted in one frame, so put it behind a fade. The game itself uses the new hour at once.
+
+- One picture of the clouds takes 256 small tiles. While the hour glides, four tiles are painted per frame instead of one, about 0.6 ms more on High.
+- Clouds are stored as a share of the light of the moment (`cloudLevel` in `sky.ts`) and get today's light when they are shown. In absolute numbers the white clouds of an hour ago would hang in a black sky.
+- `deckShare` says how closed the grey cover is, by day and by night. Haze in front of it takes the colour of the cover, not of the clear sky above it.
 
 ## Cost
 

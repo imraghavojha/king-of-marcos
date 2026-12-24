@@ -816,11 +816,11 @@ export function armyMaterial(
         const stain = smoothstep(0.3, 0.66, grime.a.add(fine.sub(0.5).mul(0.45)).add(edge.mul(0.12)));
         const collar = smoothstep(1.36, 1.5, bind.y).mul(0.3),
           hem = smoothstep(0.75, 0.25, bind.y).mul(dirt.mul(0.35).add(0.12));
-        base.mulAssign(mix(1, 0.44, stain.mul(dirt.mul(0.7).add(0.32))).mul(collar.add(hem).oneMinus()));
+        base.mulAssign(mix(1, 0.5, stain.mul(dirt.mul(0.7).add(0.25))).mul(collar.add(hem).oneMinus()));
         // Folds hold the dark. The baked occlusion alone is too kind to thick wool.
         base.mulAssign(mix(0.36, 1, smoothstep(0.2, 0.95, ao)));
         // Homespun drinks light. Wet through at the shoulders and hems, greasy where hands wipe.
-        base.mulAssign(select(mat.equal(uint(M.leather)), 0.6, 0.62));
+        base.mulAssign(select(mat.equal(uint(M.leather)), 0.66, 0.84));
         const grease = smoothstep(0.55, 0.8, grime.a.add(smoothstep(0.16, 0.0, bind.y.sub(1.0).abs()).mul(0.28)));
         base.mulAssign(grease.mul(0.4).oneMinus());
         r.assign(mix(r.max(select(mat.equal(uint(M.leather)), 0.5, 0.82)), 0.55, grease.mul(select(mat.equal(uint(M.leather)), 0.8, 0.15))));
@@ -858,7 +858,14 @@ export function armyMaterial(
           .mul(0.92)
           .toVar();
       // How high he waded is his own. Below the line it is mud, above it a wet dark band climbs the wool.
-      const waded = seed.y.mul(0.2).add(dirt.mul(0.26)).add(0.31).toVar(),
+      // Plate sheds it: there it stays in the joints, and only one leg in two went in up to the shin.
+      const plated = isMetal.and(shine.greaterThan(0.3)).and(mat.equal(uint(M.mail)).not()),
+        dipped = tsl.hash(seed.x.mul(853).add(select(bind.x.greaterThan(0), 7, 3))).greaterThan(0.5),
+        waded = select(
+          plated,
+          select(dipped, 0.36, 0.1).add(smoothstep(0.75, 0.25, ao).mul(0.3)),
+          seed.y.mul(0.2).add(dirt.mul(0.26)).add(0.31)
+        ).toVar(),
         depth = waded.sub(bind.y).add(clod.mul(0.42)).toVar(),
         wetness = smoothstep(-0.2, 0, depth).mul(dirtable).toVar(),
         crust = smoothstep(-0.006, 0.012, depth).mul(dirtable).toVar(),

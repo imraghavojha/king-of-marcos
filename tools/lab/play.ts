@@ -29,7 +29,7 @@ export interface Result {
 type Level = () => SimOptions & { mission: Mission };
 type Drive = (s: Snapshot, heard: SimEvent[]) => InputFrame;
 /** Seconds of computing after which a game is given up. Not minutes on the clock, because other work may slow this down. */
-const ENOUGH = 60;
+const ENOUGH = 60, /** When a mission is played to its end, and not only two acts further. */ WHOLE = 180;
 
 /** The old missions have players that know their script. They leave with the missions. */
 async function scripted(mission: Mission, seed: number, world: World): Promise<Drive | null> {
@@ -57,6 +57,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     mission: job.mission, seed, ...(who === 'vandal' && seed % 2 === 0 && { weapons: heavy }),
     players: [{ id: 0, character: 'raghav', name: '' }, ...(who === 'pair' ? [{ id: 1, character: 'aadin' as const, name: '' }] : [])],
   };
+  const enough = job.brief ? ENOUGH : WHOLE;
   const session = new Session(recipe, level()), rules = new Rules(session), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
   session.every = 150;
   let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game), big: false };
@@ -64,7 +65,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
   /** Milliseconds a step really took. Another program on the same core makes the clock run on, but not our own computing. */
   const timed = <T>(work: () => T): [T, number] => { const c = process.cpuUsage(), t = performance.now(), out = work(), wall = performance.now() - t, { user, system } = process.cpuUsage(c); return [out, Math.min(wall, (user + system) / 1000)]; };
   const step = (s: Session, frames: InputFrame[]) => {
-    if (s.tick % 300 === 0 && used() > ENOUGH) throw new TooLong(`more than ${ENOUGH} s of computing, stopped at ${Math.round(s.tick / 30)} s of play in "${actOf(snapshot)}"`);
+    if (s.tick % 300 === 0 && used() > enough) throw new TooLong(`more than ${enough} s of computing, stopped at ${Math.round(s.tick / 30)} s of play in "${actOf(snapshot)}"`);
     const [now, ms] = timed(() => s.step(frames));
     ({ snapshot, events } = now);
     if (isComplete(events)) done = true;

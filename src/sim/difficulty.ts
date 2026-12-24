@@ -1,52 +1,41 @@
 import type { Game } from './index.ts';
 
-// What easy, regular and hard mean: the enemy decides better or worse. He never has more life and his weapons never do
-// more damage. How many strike at once, and how long a warning lasts (never under 0.35 s), is in RULES in pressure.ts.
-// The table with the reasons is in choice/README.md, the proof in tests/sim/choice-level.test.ts.
+// Easy, regular and hard have the same weapons, the same wounds and the same health on both sides. They differ in how
+// well the army works together, and in how long it lets the players breathe. Warnings, blows and shots: pressure.ts.
 
-export type TacticId = 'press' | 'waves' | 'pincer' | 'screen' | 'wait';
-
-export interface Mind {
-  /** Coordination: what their officers can do with a group. */
-  tactics: readonly TacticId[];
-  /** Men in one group, and in the same measure the time until the next. Never more men in a minute: a bad officer sends them in driblets, a good one waits and sends them together. */
-  mass: number;
-  /** Groups with a plan of their own at the same time. */
-  bands: number;
-  /** 0 to 1: how much of what is good about an idea they see. The rest is chance. */
-  judgement: number;
-  /** 0 to 1: how often an officer orders the first thing that comes to his mind, and how often one man spoils a plan. */
-  clumsy: number;
-  /** Ticks between a call and those it announces. */
-  call: number;
-  /** Seconds they lie in wait, or for each other. */
-  patience: number;
-  /** Use of the ground: how much they prefer a way in that nobody watches, 0 to 1. Below 0.1 they never come from behind. */
-  ground: number;
-  /** Supplies for the players: ticks between two gifts while it is quiet, and during a fight. */
-  gifts: readonly [quiet: number, fight: number];
-  /** Length of a rest, and men in the field, as a share of what the act says. */
-  rest: number;
+export interface Level {
+  /** Factor on men after the players at once. */
   men: number;
-  /** A habit is answered from here on, 0 to 1. */
-  notices: number;
+  /** Factor on the rest after a peak. */
+  rest: number;
+  /** How often somebody spoils the plan: leaves early, takes the wrong side. */
+  clumsy: number;
+  /** Two groups at once: never, once a fight has warmed up, or from the second on. Counted in encounters since the rest. */
+  pairs: number;
+  /** Seconds the second of two groups comes too late, at most. */
+  late: number;
+  /** They also come from where he does not look. */
+  behind: boolean;
+  /** Seconds between two gifts for a weak team: in a rest, in a fight. */
+  gifts: readonly [number, number];
+  /** Metres to the gift at most. */
+  giftWithin: number;
 }
+export const LEVELS = {
+  easy: { men: 0.85, rest: 1.3, clumsy: 0.4, pairs: Infinity, late: 9, behind: false, gifts: [10, 25], giftWithin: 24 },
+  regular: { men: 1, rest: 1, clumsy: 0.2, pairs: 3, late: 5, behind: true, gifts: [15, 40], giftWithin: 34 },
+  hard: { men: 1.1, rest: 0.75, clumsy: 0.05, pairs: 1, late: 0, behind: true, gifts: [35, Infinity], giftWithin: 34 },
+} as const satisfies Record<string, Level>;
+const ORDER = ['easy', 'regular', 'hard'] as const;
 
-const ALL = ['press', 'waves', 'pincer', 'screen', 'wait'] as const;
-export const MINDS = {
-  easy: { tactics: ['press', 'waves'], mass: 0.75, bands: 1, judgement: 0.15, clumsy: 0.4, call: 147, patience: 12, ground: 0, gifts: [330, 840], rest: 1.3, men: 0.85, notices: 0.68 },
-  regular: { tactics: ALL, mass: 1, bands: 1, judgement: 0.6, clumsy: 0.2, call: 105, patience: 22, ground: 0.45, gifts: [450, 1200], rest: 1, men: 1, notices: 0.55 },
-  hard: { tactics: ALL, mass: 1.6, bands: 2, judgement: 1, clumsy: 0.05, call: 75, patience: 40, ground: 1, gifts: [600, 1650], rest: 0.75, men: 1.1, notices: 0.42 },
-} as const satisfies Record<string, Mind>;
-const LEVELS = ['easy', 'regular', 'hard'] as const;
-
-/** Whoever has to begin an act again faces a worse officer, and with every further try fewer men, see strengthOf(). */
-export function mind(g: Game): Mind {
-  const level = LEVELS.indexOf(g.s.difficulty) - (g.s.acts.retries ? 1 : 0);
-  return MINDS[LEVELS[Math.max(0, level)]];
+/** How well they work together now. Every new try at an act takes one step down. */
+export function levelOf(g: Game): Level {
+  return LEVELS[ORDER[Math.max(0, ORDER.indexOf(g.s.difficulty) - g.s.acts.retries)]];
 }
-/** Share of the men an act allows. One more player means a quarter more men, and otherwise other ideas. */
-export function strengthOf(g: Game) {
-  const crew = Math.max(1, g.s.players.filter((p) => p.health > 0).length);
-  return MINDS[g.s.difficulty].men * (1 + 0.25 * (crew - 1)) * Math.max(0.4, 0.67 ** g.s.acts.retries);
+/** Only when they cannot get any clumsier do fewer of them come. */
+export function menFactor(g: Game) {
+  const over = Math.max(0, g.s.acts.retries - ORDER.indexOf(g.s.difficulty));
+  return LEVELS[g.s.difficulty].men * Math.max(0.4, 0.75 ** over);
 }
+/** One more player brings a quarter more men. The rest of the difference is what they do. See choice.ts. */
+export const crewFactor = (players: number) => 1 + 0.25 * (Math.max(1, players) - 1);

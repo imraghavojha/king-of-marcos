@@ -1072,6 +1072,26 @@ def pads(p):
 
 
 @part
+def scarf(p):
+    # Two loose turns of wool round the neck, one end thrown forward over the chest. The one bright thing a poor man owns.
+    g = np.random.default_rng(12); chunks = []
+    for lift, wide, thick_, turn in ((1.492, 0.112, 0.027, 0.3), (1.522, 0.1, 0.024, 2.1)):
+        a = np.linspace(0, 2 * np.pi, 56, endpoint=False); path = np.stack([np.sin(a) * wide * 1.06, lift - 0.026 * np.cos(a) + 0.007 * np.sin(a * 3 + turn), -0.035 - np.cos(a) * wide * 1.02], 1)
+        c = tube(path, thick_ * (1 + 0.16 * np.sin(a * 5 + turn)), 14, squash=0.8, up=(0, 1, 0), closed=True, mat="wool", slot="field", sharp=80)
+        r = np.arctan2(c.v[:, 1] - lift, np.linalg.norm(c.v[:, [0, 2]] - [0, -0.035], axis=1) - wide); z = np.arctan2(c.v[:, 0], c.v[:, 2]); c.v = c.v + weld_normals(c) * (0.0045 * np.sin(r * 5 + z * 4 + turn))[:, None]; chunks.append(c)
+    rows = []
+    for t in np.linspace(0, 1, 22):
+        y = lerp(1.49, 1.12, t); w = lerp(0.03, 0.062, smooth(0, 0.35, t)); front = over_body(trunk, [max(y, 1.05)], [8], TORSO, 0.058, 0)[0][0]; z = min(front[2], -0.165 if t < 0.2 else 9)
+        rows.append([(0.05 + x * w + 0.008 * np.sin(t * 5), y - 0.012 * abs(x), z - 0.008 * np.sin(x * 5 + t * 2) - 0.004) for x in np.linspace(-1, 1, 11)])
+    e = thick(outward(grid(rows, mat="wool", slot="field", sharp=80), (0.05, 1.3, 0.1)), 0.006); chunks.append(e)
+    for x in np.linspace(-0.055, 0.055, 9):  # fringe
+        q = np.array(rows[-1][int(round((x / 0.062 + 1) * 5))]); chunks.append(tube([q, q + [g.normal(0, 0.003), -0.02, -0.001], q + [g.normal(0, 0.007), -0.045, 0]], [0.004, 0.0035, 0.0015], 4, mat="wool", slot="field"))
+    for c in chunks:
+        c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR", "spine2"])
+    p.add(chunks)
+
+
+@part
 def cloak(p):
     # Clasped at the collar bones, thrown back over the shoulders and hanging behind the arms.
     seg, rows = 60, 42; s = np.linspace(-1, 1, seg); pts = []

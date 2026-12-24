@@ -3,7 +3,8 @@ import type { Pressure } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { counter, unit as U, type State } from './state.ts';
 import { habitOf, type HabitId } from './habits.ts';
-import { mind, type TacticId } from './difficulty.ts';
+import type { Goal, Option, Sentence } from './choice.ts';
+import { wits, type Tactic } from './tactics.ts';
 import { HOLD, hold } from './nerve.ts';
 import { guardOf } from './pressure.ts';
 
@@ -21,10 +22,9 @@ export interface Answer {
   opens: string;
   /** Said once in a mission by whoever is closest, when he sees it for the first time. */
   line: string;
-  /** How a group that carries it comes. */
-  side?: 'ahead' | 'left' | 'right' | 'behind';
-  tactic?: TacticId;
-  goal?: 'door';
+  /** What a group that carries it wants, and how it comes. Left out: `kill`, in any way. */
+  goal?: Goal;
+  tactic?: Tactic;
 }
 export const ANSWERS: readonly Answer[] = [
   {
@@ -58,13 +58,13 @@ export const ANSWERS: readonly Answer[] = [
     line: 'They’re watching the roofs. Nobody’s watching the street.',
   },
   {
-    id: 'run', day: 0, side: 'ahead', tactic: 'wait',
+    id: 'run', day: 0, goal: 'hold',
     shows: 'A post with dogs across the way you are going, barking before you are there.',
     opens: 'They all stand in front of you. The way round and the way back are empty, and dogs die from one hit.',
     line: 'Dogs up ahead. They put them all in front.',
   },
   {
-    id: 'wheels', day: 1, side: 'ahead', tactic: 'wait',
+    id: 'wheels', day: 1, goal: 'hold',
     shows: 'A block of spears stands across the road and does not step aside.',
     opens: 'They stand shoulder to shoulder and look down the road. Get out and come from the side.',
     line: 'Spears across the road. Get out, go around the side!',
@@ -139,7 +139,7 @@ export const pressureOf = (g: Game): Switches => g.mission.acts?.[g.s.step]?.pre
 function review(g: Game) {
   const s = g.s,
     m = army(g),
-    { notices } = mind(g),
+    { notices } = wits(g),
     { answers = true, learn = true } = pressureOf(g),
     mood = s.acts.mood,
     fresh = mood === 'build' && m.mood !== 'build';
@@ -176,15 +176,37 @@ export function carried(g: Game): Active | undefined {
   // Never the first group of a mission, and never more than two in a row.
   return g.s.director.waves && row < 2 ? on.find((a) => a.brought < TRIES) : undefined;
 }
+/**
+ * Asks the director for an encounter that can carry the answer, and otherwise for any. `ask` makes a sentence out of
+ * these options, see compose(). It takes the place of an ordinary group and never comes on top.
+ */
+export function lead(g: Game, from: Option[], ask: (from: Option[]) => Sentence | null): Sentence | null {
+  const m = army(g),
+    on = carried(g),
+    { goals } = pressureOf(g);
+  if (on) {
+    const { goal = 'kill', tactic } = answer(on.id),
+      before = g.s.acts.said.at(-1),
+      // What they just did they do not do again, answer or not.
+      own = (goals && !goals.includes(goal)) || before?.goal === goal ? [] : from.filter((o) => !o.plan && o.band !== before?.band).map((o) => ({ ...o, goals: [goal] })),
+      x = own.length ? ask(own) : null;
+    if (x) {
+      m.row++;
+      return { ...x, units: dress(g, on.id, x.units), how: { answer: on.id, ...(tactic && wits(g).tactics.includes(tactic) && { tactic }) } };
+    }
+  }
+  m.row = 0;
+  return ask(from);
+}
 /** Changes who comes. It never adds a man: what they carry or wait for costs them somebody in the fight. */
 export function dress(g: Game, id: HabitId, units: UnitId[]): UnitId[] {
   const n = units.length,
     day = g.mission.day ?? 99;
-  if (id === 'far') return ['mantlet' as UnitId, ...units.filter((u) => u !== 'cavalry' && u !== 'dog').concat('levy', 'levy').slice(0, Math.max(2, n - 1))];
+  // Horses and dogs keep no distance, throw nothing, bar no door and follow no officer.
+  units = units.map((u) => (u === 'dog' || u === 'cavalry' ? 'levy' : u));
+  if (id === 'far') return ['mantlet' as UnitId, ...units.concat('levy', 'levy').slice(0, Math.max(2, n - 1))];
   if (id === 'roof') return (day ? ['crossbowman', 'climber', 'crossbowman', 'levy'] : ['crossbowman', 'levy', 'crossbowman', 'levy']).slice(0, Math.max(3, n - 1)) as UnitId[];
   if (id === 'run') return Array.from({ length: Math.max(3, n) }, (_, i) => (i % 5 < 2 ? 'dog' : i % 2 ? 'levy' : 'spearman'));
-  // Nobody can bar a door with a dog.
-  if (id === 'indoors') return units.map((u) => (u === 'dog' || u === 'cavalry' ? 'levy' : u));
   if (id === 'wheels') return Array.from({ length: Math.max(3, n) }, () => 'spearman');
   if (id === 'officer') {
     // The coat, somebody beside him, and the plain man: so that they are together even in the first half of a pincer.
