@@ -4,14 +4,53 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 | File | What is in it |
 |---|---|
-| `index.ts` | the five acts, the steps of the supper, who stands where |
+| `index.ts` | the eight acts, the steps of the supper, who stands where |
 | `table.ts` | the supper: gestures, spoons, questions, contradictions, the ways it can end |
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
+| `kitchen.ts` | before supper: four bowls, a tray that slides, who sits where |
+| `boy.ts` | the boy under her van, and the van that has to be pushed |
 | `boss.ts` | the Quartermaster afterwards |
+| `lane.ts` | the camp searches the wrong house |
+| `ride.ts` | the delivery car, the light, the car wash, the two riders who come back |
 | `hall.ts` | the camp, who is brought back, what follows the last word, the cook and her van, the net |
-| `life.ts` | ten small situations in the camp, which run whether anybody comes or not |
+| `life.ts` | thirteen small situations, which run whether anybody comes or not |
 | `lines.ts`, `places.ts` | words, places |
 | `tests/missions/dine-in.test.ts` | every way through |
+
+## The shape
+
+| Act | What it is | Straight through |
+|---|---|---|
+| `among` | in under their eyes | 1:15 to 1:35 |
+| `kitchen` | pretending: they take you for the help | 1:25 to 1:55 |
+| `supper` | talking, then the roof | 1:10 to 1:35 |
+| `house` | quiet, the Quartermaster, the cook | 0:30 to 1:35 |
+| `lane` | past them while they search the wrong house, then the van that will not start | 1:15 to 1:25 |
+| `ride` | driving: the light draws them off her | 0:55 to 1:05 |
+| `wash` | nobody sees anybody, and then out of the car | 0:35 |
+| `home` | hiding, hoping, the net | 0:40 to 1:25 |
+
+**One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
+
+**The kitchen.** The one at the pot sees hands, not faces. Four bowls, one after the other: by the window, for the cook in the cooler, by the wall, his. Running, jumping and turning fast make the tray slide, which everybody can see before it goes over. What is told there can be used at the table: the one by the window says that he has a list about the toll road, the cook says that her van does not run, the one by the wall walks out and covers for you later. He asks about it, and he asks whoever was not told. Nobody has to carry anything: sit down, or raise a gun, and supper begins.
+
+**The boy.** Between two questions a man brings a boy who lay under her van with a lamp. "Whose is he?" Say he is yours and he comes along: he sits at the wheel, and the van needs pushing only half as long. Say nothing or no, and he is put to the pots, and runs when the roof comes.
+
+**Room round the big moment.** Before it: the table, nearly a minute without a shot. After it, 16 s of silence: he has his men count off. One, two, four. Then he comes. Whoever fires into the silence has him at once. The camp is kept out for 14 s after that.
+
+**She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 38 s.
+
+**The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
+
+**The van.** It has to be pushed 14 m. One needs 18 s, four half as long, and everybody can let go at any time. If nobody pushes, it catches after 60 s all the same.
+
+**The light.** As long as it is lit they run after it. Along the shops the plug falls out, the sign and the engine die, and they turn back to her. The plug lies behind the car. If it stays out, they reach the end of the row, she is followed, and nobody hopes for headlights at the end.
+
+**The car wash** is still running. The belt has the car, the brushes close, foam, no sight. Men feel their way along the car. Speaking softly means: no shots, no blows. The doors open after ten seconds, and the light goes on without anybody in it. Whoever stays in his seat is pulled out.
+
+**The end.** Two riders come back. One has a look round, one stays with the empty car. What they were after is the lamp: they take it off and ride away with it, and the camp goes after that. So it gets quiet, and somebody has promised to come. Two lights, side by side, as far apart as on a car. Then they are further apart.
+
+What was changed against the assignment, and why: the chase is not only about getting away but about being followed, because a chase that one wins by losing them would have hurt her. The sign goes out half way, so that the kind of play changes once inside the drive. They leave the car in the foam, because otherwise the wash is only a tunnel.
 
 ## The scenes it is built on
 
@@ -39,14 +78,14 @@ The pages could not be opened from the machine this was written on, only what a 
 
 ## The supper
 
-Seconds after sitting down, one person who does nothing: first question 2 to 5, all eight spoons down after about 44, the sign on the roof 4 s after the last word, through it after 6, on the floor after 12.
+Four rounds: the gun and the soup, the boy, her van and who else there is, the terms. One person who does nothing: first question 2 to 5 s after sitting down, all eight spoons down after 50 to 80, the sign on the roof 4 s after the last word, through it after 6, on the floor after 12.
 
 **Unease** (`unease`) goes from 0 to 8. Its whole part is the number of spoons that are down.
 
 | Raises it | By |
 |---|---|
-| time | 1 in 11 s |
-| no answer | 1 |
+| time, except while the boy stands there | 1 in 14 s |
+| no answer | 0.8 |
 | a lie he can check: the gun, the toll road, the knocking | 2 |
 | before supper: his pennies taken, a bowl kicked | 1, 0.7 |
 | two answers that do not agree | 2.4 |
@@ -86,7 +125,7 @@ Ways by wit: his book lies in the wreck, 3.5 s of `use` and he gives up. The str
 ## Groups
 
 - The camp: 300 people, almost all asleep in a pose. Two rows on both sides of the lane, one in seven a guard.
-- The company: four files of eight, a sergeant each. In the lane as many files join as there are players. The others have eaten with you.
+- The company: four files of eight, a sergeant each. In the lane as many files join as there are players, ten seconds apart, once the camp has noticed. The others have eaten with you.
 - The men on the roof: they have the sign on ropes all evening, come down with it and sit where they landed.
 - The house: cutters, ladder, carts, a wall of shields. Each group has one idea.
 
@@ -103,7 +142,7 @@ Nobody has more health, and nothing needs two at once.
 
 ## Life
 
-After docs/LIFE.md. Rain, half past nine in the evening, an army that eats on a car park. Each one is a timetable in `life.ts` (from this second on, this man is here and does this), begins with the mission and repeats. Somebody in the way is waited for. 17 soldiers and two people from the town, none of whom ever fights. Nobody needs any of it.
+After docs/LIFE.md. Rain, half past nine in the evening, an army that eats on a car park. Each one is a timetable in `life.ts` (from this second on, this man is here and does this), begins with the mission and repeats. Somebody in the way is waited for. 22 soldiers and two people from the town, none of whom ever fights. Nobody needs any of it.
 
 | | Where, and why | What goes on | What one can do | What stays |
 |---|---|---|---|---|
@@ -117,14 +156,17 @@ After docs/LIFE.md. Rain, half past nine in the evening, an army that eats on a 
 | 8 `car` | south of the soup cart. A flat battery, two old people since noon | he queues, carries the bowl across, hands it in, waits, fetches the next | carry the second bowl: they eat together, and he has shells in the boot | two bowls on the roof |
 | 9 `tooth` | off the lane, under a lamp. Nobody in this army has ever met a dentist | she pulls, a friend holds the shoulders, the next one no longer wants to. Paid in onions | hold the light: something for the pain | a chair, onions |
 | 10 `stew` | the kitchen. He was told that it must not burn | he stirs, tastes, salts. The roof comes down and they fight next door, and he stirs | taste: something warm. Shoot the pot: steam on everybody within 3.2 m, and he runs | a pot on its side |
+| 11 `tins` | the corner behind the stoves. They cannot read, so they go by the picture | one holds up a tin with a dog on it, the other writes, they open it, he tastes | turn the tin round: they sort those out, and one spoon goes down later | three tins to one side |
+| 12 `doors` | the pavement where the sign goes out. What is taken is written down | two with a shopping cart knock at each shut shop, wait, push a receipt under the door | take something from the cart: you get a receipt too | a slip before every door |
+| 13 `shirts` | in front of the car wash. He has found out what it is for | he wrings, hangs up, warms himself at the brushes. When the riders come he runs | hold the other end of the line: afterwards the two riders see you from 9 m, not 13 | four shirts |
 
-Soldiers' days: 1, 5, 10. People of the town: 8, 9. Last night: 2, 3. Warning and help: 6, 7. Beautiful: 4. A shot in the car park, or the roof, ends 1, 3, 5, 6, 7 and 9: they run. The one with the bowl goes to his friend and stays, the old man behind his car, and the three with the letter stay if somebody has held their shield.
+Soldiers' days: 1, 5, 10, 11, 12, 13. People of the town: 8, 9. Last night: 2, 3. Warning and help: 6, 7. Beautiful: 4. A shot in the car park, or the roof, ends 1, 3, 5, 6, 7 and 9: they run. The tins end with it too; the cart and the shirts only when one of them is hurt. The one with the bowl goes to his friend and stays, the old man behind his car, and the three with the letter stay if somebody has held their shield.
 
 Together: one holds the shield or the light while the others look round; one carries the soup while another asks the speaker. All of it works alone.
 
 ## Nobody walks off
 
-From the camp or the fight: 135 to 142 m from the table two riders are in front of him, a net after 2.4 s, and he is set down where he belongs. Turning round in time is enough. From supper: two men at the door bring him back to the bench. The end is the net, for everybody, and mission 4 begins in it.
+From the camp or the fight: 135 to 142 m from the table two riders are in front of him, a net after 2.4 s, and he is set down where he belongs. Turning round in time is enough. From supper: two men at the door bring him back to the bench. After the car has gone nobody is brought back any more: the end is wherever they are, and it takes its shape from the place. The end is the net, for everybody, and mission 4 begins in it.
 
 ## What did not work
 
@@ -133,6 +175,10 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 - Washroom walls. Whoever stood behind them did not see the sign. They fall with the roof.
 - Three of the eight sat by the washroom walls. One could hardly be seen from the bench, and the walls killed two.
 - Everybody whose pose was broken by noise got up and fought, the ones who had decided to eat as well. `settle` in boss.ts keeps them seated.
+- A marker that goes on ahead at 11 m and comes back at 11 m. Somebody walked to and fro beside the car for 85 s. It comes back at 22 m now.
+- A second car nearby with a flat battery. People sat down in it and waited. Nobody can stay in it now.
+- The creaking of the sign and of the belt counted as noise and gave people away who had done nothing. In the wash and in the lane only shots, blasts and blows count.
+- One act for the drive and the wash: whoever fell in the foam drove the whole way again.
 - Letting the camp run on for ever: 43 KB/s. Whoever is 34 m away is gone: about 10.
 
 ## Not judged here

@@ -40,7 +40,7 @@ export function fooled(c: C) {
   const files = FILES.flatMap((f) => slotsOf(c, f)).filter((i) => !v.pose[i] || v.pose[i] === 8);
   let eyes = false;
   for (const [k, i] of [...slotsOf(c, 'house'), ...files].entries()) {
-    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at), d = depthOf(at), side = x < 0 ? -11 : 11;
+    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at), d = depthOf(at), side = (x < 0 ? -1 : 1) * (10.4 + (k % 4) * 0.8);
     // Round the corner of the house, then along its front, where the windows were.
     const to = d > -11 && Math.abs(x) < 10 ? room(side, d) : d > -11 ? room(side, -14) : room(((k * 5) % 13) - 6, -13.5 - (k % 3) * 1.3);
     const runs = walk(c, i, to, 4.4, HEAD, anim.brace) > 0.4;

@@ -524,7 +524,7 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   const e = stay(w, 6, [laundry.line], Button.use);
   assert.ok(said(e, 'life/shirts/held') && line(e, lines.warm) && part(w, 'shirts') === 'thanks');
   stay(w, BELT.out + 1, [laundry.line]);
-  assert.ok(w.s.counters['life/shirts/off'] !== undefined, 'when the riders come he is gone');
+  assert.ok(w.s.counters['life/shirts/off'] !== undefined || ctx(w).id === 'home', 'when the riders come he is gone');
 });
 
 test('life: a shot. Most run, one does not leave his friend, and nobody from the town is hurt by it', () => {
@@ -905,6 +905,22 @@ test('wash: saved in the foam and loaded again, and whoever falls there does not
   for (let k = 0; k < 30 * 30 && !(g.s.players[0].health > 0); k++) g.tick();
   stay(g, 0.5);
   assert.ok(ctx(g).id === 'wash' && along(g.s.players[0].position)[0] > -25, `${ctx(g).id} ${along(g.s.players[0].position)[0]}`);
+});
+test('home: whoever walks up to the empty car afterwards is not sitting in it again', () => {
+  const { g } = washing(), p = g.s.players[0];
+  stay(g, BELT.idea + 1.2);
+  for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, () => (p.health = 100));
+  stay(g, 1, [bay(20, 12)]);
+  while ((g.s.time - g.s.counters['wash/in']) / 30 < BELT.ends + 1) stay(g, 1, [bay(20, 12)], 0, () => (p.health = 100));
+  const rest = [...car(g).position] as Vec3;
+  for (let k = 0; k < 12; k++) {
+    const yaw = (k * Math.PI) / 6;
+    p.position = at(g, [rest[0] + Math.sin(yaw) * 3, rest[1], rest[2] + Math.cos(yaw) * 3]);
+    p.velocity = [0, 0, 0];
+    for (let t = 0; t < 45; t++) { g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }); g.tick(); p.health = 100; assert.equal(p.stunt ?? null, null, 'from ' + k * 30); }
+  }
+  stay(g, 3, [bay(20, 12)]);
+  assert.ok(apart(rest, car(g).position) < 0.1, 'and the car stays where it is');
 });
 test('home: low under the roof nobody finds them, and the two lights are not hers. In the open it is over sooner', () => {
   for (const [spot, buttons] of [[bay(0.5, 2.6), Button.crouch], [bay(16), 0]] as const) {

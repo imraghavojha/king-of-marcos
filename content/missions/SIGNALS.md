@@ -110,6 +110,16 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | camp/hush | He has called them off. |
 | guard/open | The two at the door step aside, and one explains how to nod. |
 | door/told | He has seen it done. |
+| kitchen/open | They are taken for the help. The hatch is lit, four trays. |
+| door/round | The one at the door sends whoever is one of too few round to the kitchen. |
+| tray/up/<id> | A tray on the counter: window, cold, wall or his. |
+| tray/<id>/<i> | Player i carries it. |
+| tray/slides/<i> | It slides on his hands. A moment later it goes over, or not. |
+| tray/spilt/<i> | It has gone over. A new one is filled. |
+| tray/down/<id> | It is where it belongs. |
+| cooler/knock | From inside the cooler, softly. She has seen the tray. |
+| wall/back | The one by the wall gets up and goes out. |
+| his/looks | The Quartermaster looks at who has brought it. |
 | sole | The shoe somebody holds for the cobbler. |
 | camp/awl | He gives his awl away. |
 | roof/heave | The men on the roof pull. The ropes jump, the sign gives a hand's breadth. |
@@ -123,6 +133,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | answer/yes | A nod was seen. |
 | answer/no | A shake of the head was seen. |
 | answer/none | Nobody moved. |
+| boy/in | A man brings a boy with a lamp to the table. |
 | bowl/<i> | A spoonful, on `use`, four at most. The bowl stops steaming. |
 | hand/<i> | A hand went under the table. |
 | guards/eat | Bread goes round. |
@@ -139,6 +150,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | sign/roof | It lies on the roof, over the table. |
 | sign/through | It comes through, with rain and violet light. |
 | sign/down | The rest of it. |
+| hall/quiet | Rain through the hole. He has his men count off, and one does not answer. A shot ends it. |
 | booths/tip | Tables go over. |
 | guards/stay | Those who had not put their spoon down keep their seats. |
 | host/out | He comes from behind his flour: somebody's gun is empty, or somebody is in his kitchen. |
@@ -163,10 +175,39 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | stray/horn | Two riders in front of somebody who walks away. |
 | stray/back | He is set down where he came from. |
 | lane/roll | The camp is awake. |
+| lane/search | The whole camp runs to the front of the hall. They are behind it. |
+| lane/loud | Somebody has seen or heard them. They turn round. |
+| wall/points | The one who was by the wall sends them the wrong way. |
+| push/at | Her van does not start. It wants pushing. |
+| push/creak | It moves. |
+| push/cough | It nearly catches. The headlights come up and go out. |
+| van/catches | It runs. Its lights stay on. |
 | camp/riders | Riders leave for the hall, because he was told that somebody is there. |
 | cobbler/divert | The cobbler sends them the wrong way. |
 | meal/load | Her van drives off. |
+| delivery/locked | A door handle. She has not given them the key yet. |
+| delivery/lit | The box on the roof of the delivery car goes on, violet. |
+| ride/on | Somebody drives. They leave her and run after the light. |
+| ride/horn | Two riders behind the car. |
+| ride/gate | Under the interstate pikes close one half of the road. |
+| ride/horn2 | Two more, from the side. |
+| light/out | The sign goes out, and the engine with it. The plug lies behind the car. |
+| light/turn | They stop, look round, and go back towards her. |
+| light/plug | The plug is in again. A moment later it is lit. |
+| light/on | It is lit again. They turn round once more. |
+| her/followed | It stayed dark too long. They have gone after her. |
+| wash/in | The belt takes the car. |
+| wash/foam | Foam. Nobody sees anybody. |
+| wash/door/<i> | A car door, softly: player i is out. |
+| wash/horses | The riders have reached the mouth of the wash, and stop. |
+| wash/found | A hand has found somebody. |
+| wash/kept | Somebody is still in his seat, and the doors do not close any more. |
 | camp/silence | Nobody is there any more. |
+| home/search | Two riders come back, a lantern each. |
+| light/taken | They lift the sign off the car and ride away with it, lit. |
+| home/past | They are gone. |
+| home/seen | They have seen somebody. |
+| home/lights | Two lights side by side. After 6.5 s they are further apart than on any car. |
 | horn | From far away. |
 | film/caught | The net. The players cannot act from here on. |
 | speak | The button of the drive-through speaker, 0.8 s. The cook answers from the cooler. |
@@ -178,9 +219,22 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | secondBowl | A second bowl at the soup cart, for the car. |
 | holdLight | A light for the one who pulls teeth, 4 s. |
 | taste | The pot in the kitchen, 1 s. |
+| turnTin | The tin with the dog on it, 1.2 s. |
+| cart | The shopping cart. It moves. |
+| otherEnd | The other end of his line, 3 s. |
+| take/window | The tray for the one by the window, on the counter. |
+| take/cold | The tray for the cook in the cooler, on the counter. |
+| take/wall | The tray for the one by the wall, on the counter. |
+| take/his | The tray for the Quartermaster, on the counter. |
+| give/window | Where it is wanted: the one by the window. |
+| give/cold | Where it is wanted: the cook in the cooler. |
+| give/wall | Where it is wanted: the one by the wall. |
+| give/his | Where it is wanted: the Quartermaster. |
+| plug | The plug of the sign, behind the car. |
+| push | The back of her van. It moves with it. |
 | spill | The same pot, with a bullet. |
 | cooler/knack | Up, and then turn. The bolt gives 5 s sooner, for whoever has listened to the speaker. |
-| life/<id>/off | Shots, or the roof: whoever was busy here runs. `<id>` is speaker, bowls, glow, letter, nets, leave, car, tooth or stew. |
+| life/<id>/off | Shots, or the roof: whoever was busy here runs. `<id>` is speaker, bowls, glow, letter, nets, leave, car, tooth, stew, tins, doors or shirts. |
 | life/speaker/order | He bows to the speaker and says what he would like. |
 | life/speaker/answer | It answers, a crackling voice. He is two steps back, the others laugh. |
 | life/till/ticket | The till at the drive-up window prints another order nobody will cook. Every 26 s. |
@@ -222,7 +276,21 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | life/stew/salt | Salt. |
 | life/stew/share | He holds out the ladle. |
 | life/stew/spilt | The pot goes over, steam, 3.2 m. |
-| now/<name> | over, tipped, beaten, cases, rack, cook, wrap: true already. |
+| life/tins/tin | A tin from the shelf. |
+| life/tins/dog | This one has a dog on it. |
+| life/tins/open | They open it. |
+| life/tins/taste | He tastes it. He should not have. |
+| life/tins/shown | Somebody has turned it round for them. |
+| life/tins/apart | They put those to one side. |
+| life/doors/knock | They knock at a shut shop. |
+| life/doors/slip/<n> | A receipt under door 0, 1 or 2. |
+| life/doors/receipt | You get one as well. |
+| life/shirts/wring | He wrings a shirt. |
+| life/shirts/hang | He hangs it up. |
+| life/shirts/warm | He warms his hands at the brushes. |
+| life/shirts/held | Somebody holds the other end. |
+| now/<name> | over, tipped, beaten, cases, rack, cook, wrap, runs, lit, dark, drive, boy, taken: true already. |
+| now/bowl/<id>/<n> | Where a bowl is: 0 not filled, 1 on the counter, 2 carried, 3 served. |
 
 ## 04 · Gladiator
 

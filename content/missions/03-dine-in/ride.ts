@@ -183,6 +183,12 @@ function out(c: C, i: number) {
   c.act(cue('wash/door/' + i));
 }
 
+/** Everybody is out, so the seats are gone. Otherwise whoever walks past the car is sitting in it again. */
+function shut(c: C, now: boolean) {
+  if (!now || !mark(c, 'seats/shut')) return;
+  c.players.forEach((p, i) => { if (seat(c, p)) out(c, i); });
+  c.act({ course: 'seats', open: false });
+}
 /** The belt, the foam and the men who feel their way through it. */
 function wash(c: C) {
   const g = host(c), { counters: n } = c, t = inWash(c), v = c.vehicle(TAG)!, a = g.s.army, b = a.view;
@@ -219,6 +225,9 @@ function wash(c: C) {
   c.players.forEach((p, i) => { if (seat(c, p) && t > BELT.idea + 1 && (wantsOut(c, i) || p.health <= 0)) out(c, i); });
   if (t > BELT.out + 1 && inside(c).length && mark(c, 'wash/kept')) c.act(cue('wash/kept'));
   if (t > BELT.out + 3) c.players.forEach((p, i) => { if (seat(c, p)) { out(c, i); mark(c, 'wash/taken'); } });
+  shut(c, t > BELT.idea + 2 && !inside(c).length);
+  // As soon as nobody is near the car any more, the foam has done what it is there for. Slowly and low is quicker than waiting.
+  if (t > 17 && !caught && !inside(c).length && alive(c).every((p) => flat(p.position, v.position) > 5.5) && mark(c, 'wash/clear') && mark(c, 'wash/alone')) c.act(lines.good);
   if (t > BELT.gone - 3 && n['wash/taken'] === undefined && !caught && mark(c, 'wash/alone')) c.act(lines.good);
 }
 
@@ -261,7 +270,7 @@ export function ride(c: C) {
   if (idle > 0) mark(c, 'ride/lost');
 }
 export const rideOver = (c: C) => c.counters['wash/near'] !== undefined || since(c, 'ride/lost') > 0.5;
-export const washOver = (c: C) => c.counters['wash/near'] === undefined || since(c, 'wash/alone') > 4 || since(c, 'wash/taken') > 4 || (since(c, 'wash/found') > 5 && inWash(c) > BELT.gone - 3) || inWash(c) > 60;
+export const washOver = (c: C) => c.counters['wash/near'] === undefined || since(c, 'wash/alone') > 4 || since(c, 'wash/clear') > 1.5 || since(c, 'wash/taken') > 4 || (since(c, 'wash/found') > 5 && inWash(c) > BELT.gone - 3) || inWash(c) > 60;
 /** The car, then the way with it, then out of it. */
 export function heading(c: C): Vec3 {
   const v = c.vehicle(TAG);
@@ -278,6 +287,7 @@ export function heading(c: C): Vec3 {
  * One goes through behind the wash and comes back. The other one stays with the car that came out by itself. What they were
  * after is the light, and they take it with them, and the whole camp follows that. So it gets quiet. */
 export function hide(c: C) {
+  shut(c, true);
   // After the camp has gone: these two have only just turned round.
   if (!atWash(c) || c.elapsed < 0.4 || c.counters['hide/over'] !== undefined) return;
   const g = host(c), v = g.s.army.view;
