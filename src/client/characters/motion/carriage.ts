@@ -12,6 +12,8 @@ const by = (v: number, walk: number, jog: number, sprint: number) => (v < 1.6 ? 
 export class Carriage {
   /** Metres the hips ride lower than in the take, and metres each foot stands further out. */
   drop = 0; wide = 0;
+  /** Lean of the trunk, radians, forward. */
+  get pitch() { return this.lean + this.swing; }
   private lean = 0; private swing = 0; private swingV = 0; private ahead = 0; private vf = 0; private set = false;
   forget() { this.set = false; this.lean = this.swing = this.swingV = this.ahead = this.drop = 0; }
   /** `forward`: metres per second along the way the hips face. */

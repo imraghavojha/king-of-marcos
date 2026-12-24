@@ -2,6 +2,7 @@
 // own chase camera, and packs the pictures into a film as they come.
 import * as THREE from 'three/webgpu';
 import { ChaseCamera } from '../../../src/client/core/camera.ts';
+import { bodies } from '../../../src/client/characters/players/api.ts';
 import { gait } from '../../../src/shared/gait.ts';
 import type { CharacterId, Vec3, WeaponId } from '../../../src/shared/types.ts';
 import type { World } from '../../../src/sim/world.ts';
@@ -32,28 +33,32 @@ export async function build(game: any, o: Options) {
   for (const b of STAIRS) box(b, stone); box(KERB, stone); for (const b of WALLS) box(b, wall);
   const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
   const legs = o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
-  const animator = () => m.bodies ? [...m.bodies.values()][0]?.animator : [...(game.modules.map((x: { bodies?: Map<number, { animator: unknown }> }) => x.bodies).find(Boolean)?.values() ?? [])][0]?.animator;
-  if (o.gait === 3) { const a = animator(), trial = await (await import('./procedural.ts')).procedural(a.rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); a.walk = trial.hook; }
+  const animator = () => bodies.get(0)?.animator;
+  if (o.gait === 3) { for (let i = 0; i < 600 && !animator(); i++) await new Promise(requestAnimationFrame); const a = animator()!, trial = await (await import('./procedural.ts')).procedural((a as unknown as { rig: import('../../../src/client/characters/players/skeleton.ts').Rig }).rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); (a as unknown as { walk: unknown }).walk = trial.hook; }
   // The lens must see walls the way it does in the game.
   const lens = { distance: Infinity, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
     ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
   const rows: Row[] = []; let rolling = false, passed: object | null = null;
+  /** Puts the lens where the picture is taken from. The body chooses its level of detail by it, so it has to stand there before he is drawn. */
+  const place = () => {
+    if (o.view === 'play') { cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion); cam.fov = eye.fov; }
+    else { const p = seen.position, a = seen.yaw + ({ side: Math.PI / 2, front: Math.PI * 0.85, quarter: 0.7, low: 0.25 }[o.view] ?? 0), d = o.view === 'low' ? 2.6 : 3.6; cam.position.set(p[0] + Math.sin(a) * d, p[1] + (o.view === 'low' ? 0.5 : 1.15), p[2] + Math.cos(a) * d); cam.lookAt(p[0], p[1] + (o.view === 'low' ? 0.6 : 0.9), p[2]); cam.fov = 46; }
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  };
   m.events = () => {};
   m.update = (dt: number, c: unknown) => {
     if (rolling && !walker.done) walker.step(dt);
     const held = { ...ctx.snapshot, players: [{ ...seen.state, yaw: seen.yaw, pitch: seen.pitch }], soldiers: { ...ctx.snapshot.soldiers, count: 0 }, vehicles: [] }, level = { ...ctx.level, world: Object.assign(Object.create(ctx.level.world), { groundHeight: walker.world.groundHeight }) };
     passed = Object.create(c as object, { snapshot: { value: held }, previous: { value: { ...held, players: [{ ...seen.before, yaw: seen.yaw, pitch: seen.pitch }] } }, alpha: { value: seen.alpha }, local: { value: null }, level: { value: level } });
-    if (seen.shot) game.modules.forEach((x: { name: string; bodies?: Map<number, { animator: { shot(k: number): void } }> }) => x.bodies?.forEach((b) => b.animator.shot(0.012)));
-    run(dt, passed); chase.yaw = seen.yaw; chase.pitch = seen.pitch - 0.05; chase.update(dt, seen.state, seen.position, lens, eye);
+    if (seen.shot) bodies.get(0)?.animator.shot(0.012);
+    place(); run(dt, passed); chase.yaw = seen.yaw; chase.pitch = seen.pitch - 0.05; chase.update(dt, seen.state, seen.position, lens, eye);
   };
   const arms = game.modules.find((x: { name: string }) => x.name === 'combat'), shoot = arms?.update.bind(arms); if (arms) { arms.events = () => {}; arms.update = (dt: number, c: unknown) => shoot(dt, passed ?? c); }
   const draw = ctx.draw as () => void; let grab: (() => void) | null = null;
   let turn = 0;
   ctx.draw = () => {
     if (rolling && turn++ % o.every) return;
-    if (o.view === 'play') { cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion); cam.fov = eye.fov; }
-    else { const p = seen.position, a = seen.yaw + ({ side: Math.PI / 2, front: Math.PI * 0.85, quarter: 0.7, low: 0.25 }[o.view] ?? 0), d = o.view === 'low' ? 2.6 : 3.6; cam.position.set(p[0] + Math.sin(a) * d, p[1] + (o.view === 'low' ? 0.5 : 1.15), p[2] + Math.cos(a) * d); cam.lookAt(p[0], p[1] + (o.view === 'low' ? 0.6 : 0.9), p[2]); cam.fov = 46; }
-    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); draw(); grab?.();
+    place(); draw(); grab?.();
   };
   return {
     rows,

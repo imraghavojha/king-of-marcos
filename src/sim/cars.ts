@@ -25,7 +25,10 @@ const BODY = 0.31,
   GRAZE = 1 / 3,
   /** Seconds before a car that comes from behind makes itself heard. */
   HEARD = 1.1,
-  FASTEST = 9;
+  FASTEST = 9,
+  /** Metres in front of it where it begins to push. His own machine carries on with the last push until it hears of the
+   * next one, 80 to 150 ms later. So a push grows and fades instead of coming and going. */
+  AHEAD = 0.3;
 const eighth = (n: number) => Math.round(n * 8) / 8;
 
 const bumps = new WeakMap<Game, Map<number, number>>();
@@ -54,8 +57,12 @@ export function meetCars(g: Game) {
   for (const p of s.players) {
     const pushed = `car/push/${p.id}`;
     // Usually herd.ts has done it. Before the fight begins nobody else does.
-    if (s.counters[pushed] !== undefined && s.counters[pushed] === s.time - 1 && s.openingHold) delete p.swept;
+    const lately = s.counters[pushed] === s.time - 1,
+      was = lately ? [s.counters[`${pushed}/x`], s.counters[`${pushed}/z`]] : [0, 0];
+    if (lately && s.openingHold) delete p.swept;
     if (!cars.on || s.softCars || away(g, p)) continue;
+    let push = [0, 0],
+      most = 0.5;
     for (const v of s.vehicles) {
       const [vx, , vz] = v.velocity,
         speed = Math.hypot(vx, vz);
@@ -73,7 +80,7 @@ export function meetCars(g: Game) {
         side = -ox * fz + oz * fx,
         front = h.length + BODY - along,
         flank = h.width + BODY - Math.abs(side);
-      if (front <= 0 || flank <= 0 || along < -h.length - BODY) {
+      if (front <= (speed < STUMBLE ? -AHEAD : 0) || flank <= 0 || along < -h.length - BODY) {
         if (speed > DOWN && front <= 0 && flank > -0.3 && -front / speed < HEARD && p.health > 0 && behindBy(p, -ox, -oz) > 0.3) warn(g, v, p);
         continue;
       }
@@ -111,11 +118,11 @@ export function meetCars(g: Game) {
       go = [fx * carry + sx * off, fz * carry + sz * off];
       if (!ahead && !beside && !other) pays(g, v, 1);
       else pays(g, v, 0.04);
-      const most = Math.hypot(go[0], go[1]),
-        k = most > FASTEST ? FASTEST / most : 1;
-      p.swept = [eighth(go[0] * k), eighth(go[1] * k)];
-      if (!p.swept[0] && !p.swept[1]) delete p.swept;
-      s.counters[pushed] = s.time;
+      const len = Math.hypot(go[0], go[1]),
+        k = (len > FASTEST ? FASTEST / len : 1) * (front < 0 ? 1 + front / AHEAD : 1);
+      // Whoever is thrown flies by himself. A push on top of it his own machine would count twice.
+      if (!p.floored) push = [go[0] * k, go[1] * k];
+      most = Math.max(0.5, speed * 0.25);
       // It was too fast for that, or it was put on top of him. Then he is set beside it.
       const deep = Math.min(front, flank);
       if (deep > 0.35 && (beside || other)) {
@@ -129,16 +136,27 @@ export function meetCars(g: Game) {
       }
       break;
     }
+    const dx = push[0] - was[0],
+      dz = push[1] - was[1],
+      k = Math.min(1, most / (Math.hypot(dx, dz) || 1)),
+      x = eighth(was[0] + dx * k),
+      z = eighth(was[1] + dz * k);
+    if (!x && !z) continue;
+    // In a crowd that pushes him too, the car is the stronger one.
+    p.swept = [x, z];
+    s.counters[pushed] = s.time;
+    s.counters[`${pushed}/x`] = x;
+    s.counters[`${pushed}/z`] = z;
   }
 }
 function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, out: Vec3, at: Vec3) {
   const s = g.s,
     down = blow >= DOWN,
     speed = Math.max(0.1, Math.hypot(to[0], to[2])),
-    // Not further than eight or nine metres, however fast it was.
-    along = (Math.min(blow, 13) * (down ? 0.75 : 0.9)) / speed,
+    // The faster the farther, from two metres up to four or five.
+    along = (Math.min(blow, 16) * 0.95) / speed,
     aside = down ? 2.6 : 1.8,
-    push: Vec3 = [to[0] * along + out[0] * aside, down ? 3 : 0, to[2] * along + out[2] * aside];
+    push: Vec3 = [to[0] * along + out[0] * aside, down ? Math.min(5, 3 + (blow - DOWN) * 0.2) : 0, to[2] * along + out[2] * aside];
   strike(p, push[0], push[2], push[1]);
   if (down) {
     p.floored = LIES;
