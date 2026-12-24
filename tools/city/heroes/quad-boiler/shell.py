@@ -115,6 +115,7 @@ def sash(m, arch, sill, y, pane=(0.36, 0.46), frame=SASH, glass=PANE, seed=1, br
     if vent and nz > 4:  # the part that tilts, held open on a stay
         a, b, z0, z1 = x0 + w, x1 - w, sill + h * (nz - 3), sill + h * (nz - 1)
         if z1 < spring: [m.box((u, y - 0.05, z0), (v, y + 0.012, z1), frame, "z- z+") for u, v in ((a - 0.02, a + 0.02), (b - 0.02, b + 0.02))]; [m.box((a, y - 0.05, v - 0.02), (b, y + 0.012, v + 0.02), frame, "x- x+") for v in (z0, z1)]
+    if broken + board == 0 and arch.kind != "flat": [m.upright([(x0, sill), (x1, sill), *pts[::-1]], y - 0.03, glass, o) for o in (1, -1)]; return  # one sheet up into the arch
     for j in range(nz):
         z0, z1 = sill + h * j, sill + h * (j + 1); run = x0
         for i in range(nx + 1):

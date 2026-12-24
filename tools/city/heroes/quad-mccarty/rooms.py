@@ -3,24 +3,13 @@ import math
 
 import plant as pl
 import signs
+from parish import CLOTH, amp, costumes, low_table, piano, seat, stack
 from modern import bookcase, carton, coats, desk, fridge, kitchen, plant_pot, sofa, view
 from plant import BLACK, BRASS, GREEN, GREY, IRON, PAPER, RED, STEEL, WHITE, WOOD, YELLOW, put
 from shell import rnd
 from shops import monitor, mug, papers
 
 PI = math.pi; N, S, E, W = (1, 0), (-1, 0), (0, -1), (0, 1); OAK, PINE, DARK = "planks#8f6a40@0.3", "planks#b08a58@0.3", "planks#5e452f@0.35"
-CLOTH = ("canvas#6b3a34@0.45", "canvas#5d6a4a@0.45", "canvas#7a6a4a@0.45", "canvas#3f5560@0.45")
-
-
-def low_table(m, w, d, hh): m.box((-w / 2, -d / 2, hh / 2 - 0.05), (w / 2, d / 2, hh / 2), OAK); m.box((-w / 2 + 0.06, -d / 2 + 0.06, -0.05), (w / 2 - 0.06, d / 2 - 0.06, -0.03), OAK); [m.box((x - 0.03, y - 0.03, -hh / 2), (x + 0.03, y + 0.03, hh / 2 - 0.05), OAK, "z- z+") for x in (-w / 2 + 0.06, w / 2 - 0.06) for y in (-d / 2 + 0.06, d / 2 - 0.06)]
-
-
-def piano(m, w, d, hh):
-    q = -hh / 2; K = "planks#3f2a1c@0.25"; m.box((-w / 2, -d / 2 + 0.3, q), (w / 2, d / 2, hh / 2), K, "z-"); m.box((-w / 2, -d / 2, q + 0.6), (w / 2, -d / 2 + 0.3, q + 0.7), K); m.box((-w / 2 - 0.02, -d / 2 + 0.27, hh / 2 - 0.03), (w / 2 + 0.02, d / 2, hh / 2), K); [m.box((u, -d / 2, q), (u + 0.07, -d / 2 + 0.3, q + 0.6), K, "z- z+") for u in (-w / 2, w / 2 - 0.07)]
-    m.box((-w / 2 + 0.08, -d / 2 + 0.02, q + 0.7), (w / 2 - 0.08, -d / 2 + 0.17, q + 0.722), "paint#ece7d8@0.1", "z-"); n = 36
-    for i in range(n):
-        if i % 7 not in (2, 6): x = -w / 2 + 0.08 + (w - 0.16) * (i + 1) / n; m.box((x - 0.007, -d / 2 + 0.08, q + 0.722), (x + 0.007, -d / 2 + 0.17, q + 0.734), BLACK, "z-")
-    m.box((-0.3, -d / 2 + 0.24, q + 0.84), (0.3, -d / 2 + 0.29, q + 1.06), K); m.face([(-0.2, -d / 2 + 0.235, q + 0.85), (0.02, -d / 2 + 0.235, q + 0.85), (0.02, -d / 2 + 0.25, q + 1.12), (-0.2, -d / 2 + 0.25, q + 1.12)], PAPER, (0, -1, 0.1)); m.face([(0.03, -d / 2 + 0.235, q + 0.85), (0.24, -d / 2 + 0.235, q + 0.85), (0.24, -d / 2 + 0.25, q + 1.12), (0.03, -d / 2 + 0.25, q + 1.12)], PAPER, (0, -1, 0.1)); [m.beam((-0.18 + j * 0.23, -d / 2 + 0.232, q + 0.9 + i * 0.035), (0.0 + j * 0.23, -d / 2 + 0.232, q + 0.9 + i * 0.035), 0.002, 0.005, BLACK, caps=False) for i in range(6) for j in range(2)]
 
 
 def tennis(m, w, d, hh):
@@ -33,16 +22,6 @@ def tennis(m, w, d, hh):
         m.beam((x, -d / 2 + 0.2, -hh / 2 + 0.25), (x, d / 2 - 0.2, -hh / 2 + 0.25), 0.03, 0.03, IRON)
     for x, y, a, t in ((-w / 2 + 0.3, 0.3, 0.6, RED), (w / 2 - 0.35, -0.35, 2.5, "paint#2a2a2c@0.2")): m.tube((x, y, z), (x, y, z + 0.012), 0.08, t, 14); m.beam((x + 0.07 * math.cos(a), y + 0.07 * math.sin(a), z + 0.012), (x + 0.17 * math.cos(a), y + 0.17 * math.sin(a), z + 0.012), 0.028, 0.022, PINE)
     m.lathe([(0, 0), (0.016, 0.006), (0.02, 0.02), (0.016, 0.034), (0, 0.04)], (-0.5, -0.2, z), "paint#e8a13a@0.05", 8)
-
-
-def stack(n, tone):
-    """Metal chairs, one on another."""
-    def fill(m, w, d, hh):
-        q = -hh / 2
-        for i in range(n): z, y = q + 0.44 + i * 0.075, -i * 0.012; m.box((-0.2, -0.2 + y, z), (0.2, 0.2 + y, z + 0.03), tone); m.box((-0.2, 0.2 + y, z + 0.22), (0.2, 0.225 + y, z + 0.4), tone); [m.beam((u, 0.21 + y, z), (u, 0.215 + y, z + 0.4), 0.02, 0.02, STEEL) for u in (-0.18, 0.18)]
-        for u in (-0.18, 0.18):
-            for v in (-0.18, 0.18): m.beam((u * 1.08, v * 1.08, q), (u, v, q + 0.44 + (n - 1) * 0.075), 0.022, 0.022, STEEL)
-    return fill
 
 
 def drums(m, w, d, hh):
@@ -65,7 +44,6 @@ def rooms(h, F, G, U, C, roof):
     # ---- Study corner on the west: two tables under the slope, a long seat below the windows.
     for i, x in enumerate((-11.9, -9.2)): m = b.on(x, 7.4, F); P(f"study{i}", x, 7.35, 1.6, 0.8, F, 0.74, E, low_table); [b.chair(x + u, 7.35 + v * 0.62, F, t, CLOTH[(i + j) % 4]) for j, (u, v, t) in enumerate(((-0.4, 1, 0), (0.4, 1, 0.2), (-0.35, -1, PI), (0.45, -1, PI - 0.3)))]; papers(m, x - 0.3, 7.3, F + 0.74, 6 + i, 4); m.lathe([(0.07, 0), (0.06, 0.02), (0.01, 0.03), (0.01, 0.36), (0, 0.36)], (x + 0.5, 7.55, F + 0.74), GREEN, 10); m.lathe([(0.13, 0.3), (0.05, 0.42), (0, 0.42)], (x + 0.5, 7.55, F + 0.74), GREEN, 12)
     monitor(b.on(-9.2, 7.4, F), -9.35, 7.45, F + 0.74, 0.2, True)
-    def seat(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, hh / 2 - 0.09), PINE, "z-"); [m.box((-w / 2 + i * w / 4 + 0.01, -d / 2 + 0.01, hh / 2 - 0.09), (-w / 2 + (i + 1) * w / 4 - 0.01, d / 2 - 0.02, hh / 2), CLOTH[i % 4]) for i in range(4)]; [m.box((-w / 2 + i * w / 4 + 0.08, -d / 2 - 0.012, -hh / 2 + 0.05), (-w / 2 + (i + 1) * w / 4 - 0.08, -d / 2, hh / 2 - 0.14), OAK, "y+") for i in range(4)]
     P("window.seat", -8.9, 10.62, 6.0, 0.5, F, 0.5, E, seat); P("study.books", -5.25, 6.55, 1.7, 0.32, F, 2.1, S, bookcase(9, 5)); m = b.on(-8, 5.7, F); [carton(m, -7.4 - i * 0.6, 5.65, F, 0.45, 0.4, 0.3 + 0.12 * i, 0.1 * i) for i in range(4)]
     # ---- Loft: beanbags, the lamp string, the desk for sound and light at the rail.
     m = b.on(-6, 0, U); [m.lathe([(0.0, 0), (0.4, 0.02), (0.46, 0.18), (0.36, 0.42), (0.16, 0.6), (0.1, 0.66), (0, 0.66)], (x, y, U), c, 14) for x, y, c in ((-10.8, -3.2, CLOTH[0]), (-9.6, -3.9, CLOTH[3]), (-10.6, -1.7, CLOTH[2]), (-8.3, 3.3, CLOTH[1]))]; m.box((-10.6, -3.1, U), (-8.6, -1.1, U + 0.01), "carpet#4e5a48@0.5", "z-")
@@ -80,7 +58,6 @@ def rooms(h, F, G, U, C, roof):
     b.cork(3.6, -4.91, F, W, 2.0, 1.1, 7); b.poster(-1.5, -4.91, F, W, ("SING",), ("FRIDAY  SEVEN", "BRING A FRIEND", "BRING SOCKS")); b.poster(8.0, 4.91, F, E, ("FIRE EXIT",), ("STAGE LEFT",), 0.6, 0.5); pl.extinguisher(b, 5.2, -4.91, F, W)
     P("drums", 11.5, 0.6, 1.7, 1.4, G, 1.25, S, drums, build="metalSheet"); m = b.on(11, 0, G); m.box((10.5, -0.6, G), (12.5, 1.8, G + 0.012), "carpet#6a3a34@0.5", "z-")
     for x, y in ((10.35, -1.5), (10.35, 1.0), (10.5, 2.7)): m.lathe([(0.13, 0), (0.12, 0.02), (0.012, 0.03), (0.012, 1.45), (0, 1.45)], (x, y, G), IRON, 10); m.tube((x, y, G + 1.45), (x - 0.18, y, G + 1.5), 0.011, IRON, 5); m.lathe([(0, 0), (0.028, 0.02), (0.02, 0.05), (0.012, 0.16), (0, 0.16)], (x - 0.2, y, G + 1.43), BLACK, 8)
-    def amp(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, hh / 2), BLACK, "z-"); m.box((-w / 2 + 0.03, -d / 2 - 0.006, -hh / 2 + 0.03), (w / 2 - 0.03, -d / 2, hh / 2 - 0.12), "canvas#4a4640@0.4", "y+"); [m.tube((-w / 2 + 0.08 + i * 0.07, -d / 2 - 0.02, hh / 2 - 0.06), (-w / 2 + 0.08 + i * 0.07, -d / 2, hh / 2 - 0.06), 0.014, STEEL, 6) for i in range(int(w / 0.09))]
     P("amp0", 12.2, -1.4, 0.65, 0.35, G, 0.6, S, amp); P("amp1", 12.2, 2.4, 0.65, 0.35, G, 0.9, S, amp); [P(f"speaker{i}", 10.15, y, 0.5, 0.45, G, 1.3, S, amp) for i, y in enumerate((-2.75, 3.3))]
     q = b.on(13, 0, G)  # curtain, drawn half way, and a plain cross of two boards on the wall
     for y0, y1 in ((-4.7, -1.7), (2.9, 4.7)): n = round((y1 - y0) / 0.1); q.grid([[(13.45 + 0.05 * math.sin(i * 1.3), y0 + (y1 - y0) * i / n, zz) for i in range(n + 1)] for zz in (G + 0.03, 5.6)], "canvas#5a2428@0.35", (-1, 0, 0))
@@ -121,8 +98,7 @@ def rooms(h, F, G, U, C, roof):
     # ---- Store and backstage, level with the stage.
     for i, x in enumerate((10.2, 10.82, 11.44)): P(f"store{i}", x, 10.2, 0.44, 0.5, G, 1.5 + 0.075 * (i % 3), E, stack(13 + i % 3, ("paint#7a2f34@0.3", "paint#4f5d63@0.3", "paint#b08a4a@0.3")[i % 3]), build="metalSheet")
     P("props", 13.45, 7.4, 3.0, 0.5, G, 1.9, S, pl_rack(8)); m = b.on(11, 7, G); [carton(m, 10.15, 7.0 + i * 0.75, G, 0.5, 0.45, 0.4, 0.15 * i) for i in range(3)]; carton(m, 10.15, 7.35, G + 0.4, 0.42, 0.4, 0.35, 0.2); m.lathe([(0.0, 0), (0.3, 0.02), (0.55, 0.3), (0.35, 0.95), (0.12, 1.5), (0, 1.75)], (12.6, 9.9, G), "canvas#3f5f3f@0.35", 9); b.lamp(11.6, 7.6, 3.95, 0.4, 1.2, "room", 420, 6)
-    def rail_(m, w, d, hh): m.tube((-w / 2, 0, hh / 2), (w / 2, 0, hh / 2), 0.02, STEEL, 6); [(m.tube((u, 0, -hh / 2 + 0.05), (u, 0, hh / 2), 0.018, STEEL, 6), m.beam((u, -d / 2, -hh / 2 + 0.05), (u, d / 2, -hh / 2 + 0.05), 0.04, 0.04, STEEL)) for u in (-w / 2 + 0.05, w / 2 - 0.05)]; r = rnd(9); [m.grid([[(-w / 2 + 0.15 + i * 0.13 + 0.03 * math.sin(k * 2), a * (0.05 + 0.16 * t ** 0.5), hh / 2 - 0.06 - (0.9 + 0.3 * next(r)) * t) for a, k in ((-1, 0), (-0.5, 1), (0, 2), (0.5, 3), (1, 4))] for t in (0, 0.2, 1)], ("canvas#e4dcc4@0.3", "canvas#7a2f34@0.35", "canvas#5d6a4a@0.35", "canvas#3f5560@0.35", "canvas#b08a4a@0.35")[int(next(r) * 5)], (1, 0, 0)) for i in range(int((w - 0.3) / 0.13))]
-    P("costumes", 12.9, -5.55, 1.6, 0.55, G, 1.65, E, rail_, build="metalSheet"); P("mirror", 9.95, -7.2, 1.5, 0.4, G, 0.75, N, low_table); m = b.on(10, -7.2, G); m.box((9.83, -7.8, G + 0.95), (9.86, -6.6, G + 1.75), "paint#a9b9ba@0"); [m.lathe([(0, -0.03), (0.03, 0), (0, 0.03)], (9.89, -7.86 + 1.32 * (i % 2), G + 1.0 + 0.22 * (i // 2)), "paint#ffe2a8@0!1", 8) for i in range(8)]; b.lamp(12.2, -7.4, 3.95, 0.4, 0.8, "room", 380, 6); b.chair(10.6, -7.2, G, PI / 2, CLOTH[0])
+    P("costumes", 12.9, -5.55, 1.6, 0.55, G, 1.65, E, costumes, build="metalSheet"); P("mirror", 9.95, -7.2, 1.5, 0.4, G, 0.75, N, low_table); m = b.on(10, -7.2, G); m.box((9.83, -7.8, G + 0.95), (9.86, -6.6, G + 1.75), "paint#a9b9ba@0"); [m.lathe([(0, -0.03), (0.03, 0), (0, 0.03)], (9.89, -7.86 + 1.32 * (i % 2), G + 1.0 + 0.22 * (i // 2)), "paint#ffe2a8@0!1", 8) for i in range(8)]; b.lamp(12.2, -7.4, 3.95, 0.4, 0.8, "room", 380, 6); b.chair(10.6, -7.2, G, PI / 2, CLOTH[0])
 
 
 def pl_rack(seed): return lambda m, w, d, hh: pl.rack(m, w, d, hh, seed)
