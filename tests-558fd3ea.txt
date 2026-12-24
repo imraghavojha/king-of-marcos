@@ -1,15 +1,55 @@
 Tests on 558fd3ea (cloud/new-walk, the final commit of the new walk): tests/sim, tests/core, tests/lab and tests/sim.test.ts.
-24 December 2026. Clean checkout, src/shared/movement.ts has the SHA-1 f656a794, packs of its own inputs.json in place, node v22.24.0.
+24 December 2026. Clean checkout, src/shared/movement.ts has the SHA-1 f656a794, packs of its own inputs.json in place, node v22.24.0,
+4 processors, each file by itself, four at once, limit 8 minutes, longest file 57 s (tests/sim/answers-bots.test.ts), 183 s in all.
 
-109 files, 933 tests: 917 passed, 16 failed, 0 skipped. My last list, on 28841ca6, had 927 tests and 23 failures.
+109 files, 933 tests: 917 passed, 16 failed, 0 skipped. My last list, on 28841ca6, had 927 tests and 23 failures: 10 are gone, 13 still
+fail, 3 are new. The files that fail were run twice more: the same failures every time.
+NONE OF THE 16 IS OLD: on build (b62c332c) with the old walk not one of them is red. boss-gait and stride do not exist there.
+EVERY ONE HAS A REASON: 4 are the GAME, 12 the TEST. Repaired nothing.
 
-FIRST REASON, AHEAD OF THE REST BECAUSE IT CONCERNS MISSION 15:
-  boss-yards:35  GAME. The Orsola captain rides into the gym and stays stuck behind its front doors, at -1119/57. Played four ways besides the test's own:
-                 twice he is held there for 12 s and comes through 25 s late, twice he never gets free again (99 s, until I stopped). One commit earlier,
-                 0aec911a, he rides through in 28 s every time. The cause is therefore 558fd3ea itself, src/sim/horse.ts, not the walk.
-                 0aec911a has the same movement.ts.
+BEFORE IT GOES LIVE
+  The walk itself: no failure left that is a fault of movement.ts. The walls, the door, the theatre trap, the crowd, the soldiers' damage
+  and the pursuers are all green again.
+  THE HORSE IS THE PROBLEM: with 558fd3ea the boss of mission 15 can get stuck for good (boss-yards:35). That commit holds nothing but the
+  long horse. 0aec911a, one before it, has the same walk, and there he rides through.
 
-THIS IS THE BARE LIST. The reasons, GAME or TEST, and what is red with the old walk on build too, follow in this file.
+THE GAME (4)
+
+  boss-yards:35    GAME, NEW, BLOCKS MISSION 15. The Orsola captain rides into the gym after the player and stays stuck behind its front doors, at
+                   -1119/57. Played four ways besides the test's own: twice he is held there for 12 s and comes out 25 s late, twice he never
+                   gets free again (99 s, until I stopped; in the way of the test 107 s). On 0aec911a he is through in 28 s every time.
+                   Cause: src/sim/horse.ts. Played in his yard (content/missions/yard/bosses.ts), which mission 15 takes its ground and
+                   its rider from, not in the whole mission.
+  quiet:33         GAME. A bottle does not give a sneaking player enough time. Six places for the guard, three players: he gets past without a
+                   fight 18 times of 18 with the old walk, 6 with the new, and only 4 by the bottle alone. The guard is back as soon as before
+                   (LOOK = 150, src/sim/lure.ts), but sneaking is slower. On 544f4c44 LOOK = 300 made it 12 of 18. The test itself also needs
+                   the lab's player not to throw the bottle at the guard (aim() in tools/lab/quiet.ts), as he does at its one place.
+  course:112       GAME, AND OLDER THAN THE WALK. Three men fall 20 m from a tipping floor and hang 4 to 42 cm above the ground, alive, until the player
+                   comes down himself. Cause: src/sim/army.ts:870 to 877. Who has nobody within reach of his height stands and shakes his
+                   shield, and the `continue` there skips his fall. In a scratch copy with falling men let past it the test passes. In a game with
+                   96 men 20 hang like that for a while, 17 with the old walk; the test only never met it before.
+                   Corrected: on 28841ca6 I wrote that they hang for good, and named line 1377. Both were wrong.
+  boss-rules:55    GAME, small, AND OLDER THAN THE WALK. While a boss raises his arm somebody else may throw a net: in 14 of 30 games for some ticks,
+                   210 of 11088, with the old walk in 8 of 30, 64 of 10090. Cause: after a net nobody may take control for 20 s. If a boss
+                   begins his warning in the last of those ticks, grip() in src/sim/bosses/basis.ts is refused and never asked again. The
+                   20 s end during the warning, and mayControl() does not see him, because a boss is not in g.crowd. It takes a boss and
+                   a man with a net at once.
+
+THE TEST (12)
+
+  boss-gait:47     TEST, NEW, chance. It counts 9 attacks in four fights: 4 hits. Over 30 fights he is hit in 8 of 77 with the old walk and in 13 of 73
+                   with the new, 0.10 and 0.18; 0.3 more is allowed. One commit earlier 0.08 and 0.15, so the horse did not change it either.
+  stride:41        TEST, NEW. The heaviest soldier, with the great shield, stops within 0.58 m, the test wants more than 0.6. It was 0.93. Since
+                   57b2bf99 soldiers in a fight brake 1.6 times as hard on purpose (PUSH.hurry), the limit is from before. The other
+                   three stop within 0.85 to 1.04 m.
+  mission-tools:98 TEST. 20 ticks after a stand he is at 0.84 m, 1 is asked. He is there 24 ticks after it, with 1.12. Old walk 1.88.
+  plays:163        TEST, chance. In its one seed two blows alone and two with a friend. Over ten seeds 23 alone and 4 with a friend: he does help.
+  course: 79, 91, 104, 130, 163, 173, 216, 301    TEST. He is not at the edge yet when they jump or let go. With 8 ticks more to the edge, and a
+                   sprint and a later jump for 79 and 130, all eight pass. The file is still the one that counts at the old speed.
+
+WHAT IS RED WITH THE OLD WALK ONLY, for your information: on this commit with the old walk boss-yards "on the field his line has room on both
+sides" has 3 rides where 4 are asked. On 0aec911a it has them. Nobody plays that way any more.
+
 
 GONE (10; the line is the one in the file today)
   moments:125           players find the place where it waits, even without a goal, and see every step
@@ -42,3 +82,521 @@ NEW (3)
   boss-gait:47          bots that react after 0.6 s are hit about as often as they were
   boss-yards:35         the rider follows into the gym, right through it and out at the other end
   stride:41             the heavier, the later he is at his speed, the longer he runs out, the wider he turns
+
+TESTS THAT ARE NEW: 6 more than on 28841ca6, all pass. horse 3, and moments:125 is four tests now instead of one. No test is gone.
+
+FILES
+file                                       tests  passed  failed  skipped  seconds
+tests/core/crowd-camera.test.ts                1       1       0        0      0.7
+tests/core/first-visit.test.ts                 2       2       0        0      0.5
+tests/core/names.test.ts                       2       2       0        0      0.3
+tests/core/play.test.ts                        7       7       0        0      0.9
+tests/core/save.test.ts                        2       2       0        0      0.2
+tests/lab/anatomy.test.ts                      6       6       0        0      0.2
+tests/lab/balance.test.ts                      4       4       0        0     52.5
+tests/lab/curve.test.ts                        5       5       0        0      0.7
+tests/lab/gather.test.ts                       3       3       0        0      0.2
+tests/lab/judge.test.ts                        5       5       0        0      1.6
+tests/lab/moments.test.ts                     28      28       0        0     41.3
+tests/lab/numbers.test.ts                      9       9       0        0      2.1
+tests/lab/picture.test.ts                      6       6       0        0      7.3
+tests/lab/quiet.test.ts                        4       3       1        0      1.4
+tests/lab/reports.test.ts                      1       1       0        0      0.4
+tests/lab/rules.test.ts                       11      11       0        0      3.4
+tests/lab/session.test.ts                      4       4       0        0      3.6
+tests/lab/shape.test.ts                       16      16       0        0      1.9
+tests/lab/share.test.ts                        5       5       0        0      0.3
+tests/lab/stage.test.ts                        3       3       0        0      2.3
+tests/lab/stranger.test.ts                     4       4       0        0     19.2
+tests/sim/acts.test.ts                        22      22       0        0      2.7
+tests/sim/answers-bots.test.ts                 2       2       0        0     57.3
+tests/sim/answers-fair.test.ts                 5       5       0        0     30.5
+tests/sim/answers-shapes.test.ts               7       7       0        0     48.6
+tests/sim/answers.test.ts                      8       8       0        0     11.4
+tests/sim/armour.test.ts                       3       3       0        0      1.0
+tests/sim/balk.test.ts                         2       2       0        0      1.2
+tests/sim/bands.test.ts                        7       7       0        0      1.8
+tests/sim/big.test.ts                         10      10       0        0      3.0
+tests/sim/blocks.test.ts                       6       6       0        0      1.7
+tests/sim/body.test.ts                        11      11       0        0      1.3
+tests/sim/boss-archivist.test.ts              15      15       0        0      1.9
+tests/sim/boss-basis.test.ts                  23      23       0        0      4.2
+tests/sim/boss-champion.test.ts                4       4       0        0      1.1
+tests/sim/boss-gait.test.ts                    6       5       1        0     25.9
+tests/sim/boss-herald.test.ts                 12      12       0        0      2.5
+tests/sim/boss-places.test.ts                  9       9       0        0     25.1
+tests/sim/boss-rider.test.ts                  10      10       0        0      2.6
+tests/sim/boss-rules.test.ts                  18      17       1        0      5.4
+tests/sim/boss-yards.test.ts                   7       6       1        0     29.7
+tests/sim/burden.test.ts                       6       6       0        0      0.7
+tests/sim/cars.test.ts                        12      12       0        0      1.1
+tests/sim/charges.test.ts                      7       7       0        0      0.6
+tests/sim/chase-pace.test.ts                   6       6       0        0      2.9
+tests/sim/chase.test.ts                        4       4       0        0      2.2
+tests/sim/control.test.ts                      1       1       0        0      4.0
+tests/sim/courage.test.ts                      8       8       0        0      4.1
+tests/sim/course.test.ts                      28      19       9        0      7.0
+tests/sim/crew.test.ts                         8       8       0        0     15.8
+tests/sim/director.test.ts                    12      12       0        0     39.2
+tests/sim/drag.test.ts                        11      11       0        0      1.5
+tests/sim/fifth.test.ts                       16      16       0        0      1.0
+tests/sim/footing.test.ts                      6       6       0        0      1.4
+tests/sim/fourth.test.ts                      14      14       0        0      1.1
+tests/sim/gait.test.ts                         5       5       0        0      2.4
+tests/sim/gesture.test.ts                     20      20       0        0      1.9
+tests/sim/groups-all.test.ts                  42      42       0        0     13.7
+tests/sim/groups-archers.test.ts               7       7       0        0      3.3
+tests/sim/groups-director.test.ts             11      11       0        0     21.4
+tests/sim/groups-drum.test.ts                  6       6       0        0      2.4
+tests/sim/groups-engineers.test.ts             6       6       0        0      3.6
+tests/sim/groups-falcon.test.ts                5       5       0        0      1.5
+tests/sim/groups-hears.test.ts                 2       2       0        0      1.1
+tests/sim/groups-helpers.test.ts               4       4       0        0      1.4
+tests/sim/groups-hooks.test.ts                 7       7       0        0      1.7
+tests/sim/groups-ready.test.ts                 6       6       0        0      3.8
+tests/sim/groups-residents.test.ts             8       8       0        0     16.5
+tests/sim/groups-ride.test.ts                  1       1       0        0      1.0
+tests/sim/groups-riders.test.ts                5       5       0        0      2.3
+tests/sim/groups-shields.test.ts               8       8       0        0      1.9
+tests/sim/groups-smoke.test.ts                 5       5       0        0      1.9
+tests/sim/groups-unseen.test.ts                3       3       0        0      1.9
+tests/sim/guide.test.ts                        2       2       0        0      4.6
+tests/sim/habits.test.ts                      16      16       0        0      6.0
+tests/sim/herd.test.ts                         8       8       0        0      3.3
+tests/sim/hero-sets.test.ts                    5       5       0        0      0.9
+tests/sim/hook.test.ts                         8       8       0        0      1.2
+tests/sim/horse.test.ts                        3       3       0        0      1.4
+tests/sim/interactions.test.ts                 8       8       0        0      0.9
+tests/sim/kick.test.ts                        12      12       0        0      0.9
+tests/sim/lanes.test.ts                        5       5       0        0      1.0
+tests/sim/lookout.test.ts                      1       1       0        0      0.7
+tests/sim/lost.test.ts                         5       5       0        0      2.1
+tests/sim/manner.test.ts                       7       7       0        0     13.1
+tests/sim/mercy.test.ts                        7       7       0        0      3.6
+tests/sim/mission-tools.test.ts               15      14       1        0      1.3
+tests/sim/nerve.test.ts                        7       7       0        0      6.5
+tests/sim/occupied.test.ts                     2       2       0        0      0.5
+tests/sim/parking.test.ts                     13      13       0        0      1.3
+tests/sim/pastime.test.ts                     10      10       0        0      3.8
+tests/sim/phone.test.ts                        6       6       0        0      1.5
+tests/sim/plays.test.ts                       11      10       1        0      6.4
+tests/sim/pressure.test.ts                    13      13       0        0      8.5
+tests/sim/reload-half.test.ts                  1       1       0        0      0.9
+tests/sim/shock.test.ts                        4       4       0        0      1.3
+tests/sim/simulation.test.ts                  27      27       0        0      1.9
+tests/sim/slabs.test.ts                        4       4       0        0      1.4
+tests/sim/slide.test.ts                        2       2       0        0      0.7
+tests/sim/specialists.test.ts                 22      22       0        0      2.4
+tests/sim/squad.test.ts                        4       4       0        0      4.3
+tests/sim/stairs.test.ts                       1       1       0        0      5.6
+tests/sim/stride.test.ts                      10       9       1        0      1.6
+tests/sim/toss.test.ts                        10      10       0        0      1.6
+tests/sim/town.test.ts                        40      40       0        0     18.3
+tests/sim/truck.test.ts                        6       6       0        0      1.2
+tests/sim/under.test.ts                       26      26       0        0      3.4
+tests/sim/water-and-traps.test.ts              5       5       0        0      1.7
+tests/sim.test.ts                              2       2       0        0      0.7
+
+EVERY FAILING TEST, WORD FOR WORD (paths as printed; duration included)
+
+--- tests/sim/boss-yards.test.ts:35  GAME
+not ok 3 - the rider follows into the gym, right through it and out at the other end
+  ---
+  duration_ms: 3386.420225
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/boss-yards.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/boss-yards.test.ts:40:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/lab/quiet.test.ts:33  GAME
+not ok 3 - no way round: something flies to his other side, and then he goes
+  ---
+  duration_ms: 323.25618
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/lab/quiet.test.ts:33:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    98 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 98
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/lab/quiet.test.ts:35:145)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:112  GAME
+not ok 5 - a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  ---
+  duration_ms: 333.61621
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: 'the men fell'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:125:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/boss-rules.test.ts:55  GAME
+not ok 3 - nobody raises a hand against somebody in a net, and nobody throws a net while he raises his
+  ---
+  duration_ms: 187.26972
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/boss-rules.test.ts:55:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(!mayControl(q.g, q.p(), 60))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///home/user/king-of-marcos/tests/sim/boss-rules.test.ts:68:76
+    Ring.play (file:///home/user/king-of-marcos/tests/sim/boss-ring.ts:41:18)
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/boss-rules.test.ts:65:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/boss-gait.test.ts:47  TEST
+not ok 5 - bots that react after 0.6 s are hit about as often as they were
+  ---
+  duration_ms: 4797.435745
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/boss-gait.test.ts:47:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   'rider cut, in the house: 0.10 -> 0.44'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'rider cut, in the house: 0.10 -> 0.44'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/boss-gait.test.ts:55:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/stride.test.ts:41  TEST
+not ok 2 - the heavier, the later he is at his speed, the longer he runs out, the wider he turns
+  ---
+  duration_ms: 1.333596
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/stride.test.ts:41:1'
+  failureType: 'testCodeFailure'
+  error: '{"t":1.2333333333333338,"way":2.2187677409241373,"back":0.5785286394839614}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/stride.test.ts:48:48)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/mission-tools.test.ts:98  TEST
+not ok 5 - wounded are carried, dropped, and followers find a hideout
+  ---
+  duration_ms: 8.397147
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/mission-tools.test.ts:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(g.runtime.person('hurt') .position[2] < -1)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/mission-tools.test.ts:113:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/plays.test.ts:163  TEST
+not ok 9 - burden: with somebody on his shoulders they come close and dare, and a friend with a gun keeps them off
+  ---
+  duration_ms: 864.742059
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/plays.test.ts:163:1'
+  failureType: 'testCodeFailure'
+  error: 'fewer with a friend beside him: 2 and 2'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/plays.test.ts:183:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:79  TEST
+not ok 2 - he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  ---
+  duration_ms: 189.270761
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:79:1'
+  failureType: 'testCodeFailure'
+  error: '1.0986328125,18,-0.340087890625'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:83:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+
+--- tests/sim/course.test.ts:91  TEST
+not ok 3 - stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  ---
+  duration_ms: 177.387633
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:91:1'
+  failureType: 'testCodeFailure'
+  error: '0,20,0.05322265625'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:95:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:104  TEST
+not ok 4 - he jumps from one lip to the next, and up again
+  ---
+  duration_ms: 81.578824
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:104:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:107:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:130  TEST
+not ok 6 - he jumps from a sinking slab to one that rises, and takes its speed with him
+  ---
+  duration_ms: 117.248913
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    0,0,-3.9599609375
+
+    -1 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: -1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:136:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:163  TEST
+not ok 9 - alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  ---
+  duration_ms: 58.352712
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:163:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:166:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:173  TEST
+not ok 10 - a friend does the same, and may let go
+  ---
+  duration_ms: 94.742341
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:173:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:177:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:216  TEST
+not ok 13 - shot while he hangs he falls, and below the pit he is dead
+  ---
+  duration_ms: 23.050384
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:216:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'hang'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'hang'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:219:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/course.test.ts:301  TEST
+not ok 18 - whoever has pulled a friend up steps back, and the two do not stand in one another
+  ---
+  duration_ms: 49.65826
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/course.test.ts:301:1'
+  failureType: 'testCodeFailure'
+  error: 'both stand up there, also if he lets go of the key meanwhile'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    pull (file:///home/user/king-of-marcos/tests/sim/course.test.ts:312:12)
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/course.test.ts:315:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
