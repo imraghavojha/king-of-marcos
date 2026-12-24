@@ -45,6 +45,8 @@ export function mayControl(g: Game, p: PlayerState, i: number) {
     if (g.crowd.distance[j] > 60) break;
     if (j !== i && a.hp[j] > 0 && a.target[j] === p.id && (a.wind[j] || a.press[j])) return false;
   }
+  // A commander is led by the story and not in that list.
+  for (let j = 0; j < a.view.count; j++) if (a.boss[j] && j !== i && a.hp[j] > 0 && a.target[j] === p.id && a.press[j]) return false;
   return !s.missiles.some((m) => m.enemy && dist(m.position, p.position) < 625);
 }
 /** He begins. The others hold back until it is decided. */
