@@ -28,17 +28,14 @@ export function apart(g: Game, i: number, k: number) {
   const mine = g.s.army.aboard[i] - 1;
   return mine !== on[k] && ((mine >= 0 && c.age(mine) > 0) || (on[k] >= 0 && c.age(on[k]) > 0));
 }
-/** Metres a second downwards from which a man is falling. Then he does nothing else until he is down. */
-export const FALLS = -1;
 /** He has left the floor with nothing under him. Whoever fights across a gap stands still, and he would stand still in the air. */
 export function dropping(g: Game, i: number, k: number) {
   const a = g.s.army,
     b = a.view,
     y = b.y[i];
-  if (b.engine[i] || a.climb[i] || a.deck[i] || a.thrown[i] || b.water[i] || (!a.cling[i] && a.vy[i] > FALLS && !apart(g, i, k))) return false;
+  if (b.engine[i] || a.climb[i] || a.deck[i] || a.thrown[i] || b.water[i] || (!a.cling[i] && !apart(g, i, k))) return false;
   const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.4);
-  // For a man who walks that is a step, for one who falls the last bit of his way.
-  if (under > y - 0.42 && a.vy[i] > FALLS) return false;
+  if (under > y - 0.42) return false;
   a.cling[i] = a.wind[i] = a.hurl[i] = 0;
   a.vy[i] -= 0.6;
   const to = y + a.vy[i] / 30;
