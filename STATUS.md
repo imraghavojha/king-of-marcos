@@ -1,5 +1,5 @@
 state: ready
-step: under water, second round. Ready: 4 the army, 5 the pens, the name. Now: 1 the picture
+step: under water, second round. Ready: 1 the picture, 4 the army, 5 the pens, the name. Now: 2 what one feels, 3 the body
 
 ## Take over
 
@@ -10,8 +10,13 @@ step: under water, second round. Ready: 4 the army, 5 the pens, the name. Now: 1
 
 - **4, the army has lost him**: `src/sim/lost.ts`, `tests/sim/lost.test.ts`. What they do is in UNDER.md. They need two lines in `src/sim/index.ts` (`sim.patch`).
 
+- **1, the picture**: `src/client/render/under.ts`, `tests/render/under.test.ts`, a section in the renderer's README, `render.patch` (16 lines in `render/index.ts`). Green distance, columns of light, the net of light on the bed, the hole of sky with the mirror around it, lamps in the surface, bubbles, specks, white foam on the way in, a wet lens on the way out, the pool in a bell, and torches as lights for the soldiers who search.
+
 ## Tested
 
+- **Nobody has seen the picture yet.** What is known: all its shaders pass Chrome's own compiler, on a chip that only checks and draws nothing (Low with mission 5, High with mission 7), 60 frames without an error; a shader broken on purpose was reported.
+- Without `under`: 55 of 55 shaders byte for byte those of `build`, and as many passes per frame.
+- **The 1 ms is not measured.** There is no graphics chip here. The bench shows `Water rays` and `Under water` by name.
 - No soldier knows where he is: two games, the same until he is down, then he swims 25 m east in one and west in the other. Every soldier does the same to the last digit for 30 s.
 - Ten places on the real banks of missions 5 and 7, with men put there: they search in all ten, nobody stands in the water, 0.2 to 0.5 ms a tick, six stones each time.
 
@@ -19,6 +24,10 @@ step: under water, second round. Ready: 4 the army, 5 the pens, the name. Now: 1
 - `tests/sim/under.test.ts` 26, `tests/net/under.test.ts` 2, all pass. The patches alone and together on a clean copy.
 
 ## Pictures, please
+
+Three films, mission 5 with `under` over the lake, on the small laptop, with the time of the passes `Water rays` and `Under water`:
+
+1. **Noon, clear, one take of 20 s.** He swims at the surface, goes under, swims 10 m along the bed, looks straight up for three seconds, comes up. Decides: does the green swallow shape without hiding the way; are the columns and the net of light too strong; is there one round hole of sky; is the waterline over the lens a moment or a flicker.
 
 ## Needs from others
 

@@ -2,7 +2,7 @@
 
 All of it is against `build` at c18095e3, which has swimming under water with its old name `dive`. The patches take that name out as well. `git apply --3way src/sim/under-hooks/<name>` from the top of the project.
 
-First take the files that belong to nobody else: `src/shared/under.ts`, `src/sim/under.ts`, `src/sim/lost.ts`, `tools/lab/under.ts`, `tests/sim/under.test.ts`, `tests/sim/lost.test.ts`, `tests/net/under.test.ts`, `src/sim/UNDER.md`, and remove the same six with `dive` in the name (`DIVING.md`, `dive-hooks/`).
+First take the files that belong to nobody else: `src/shared/under.ts`, `src/sim/under.ts`, `src/sim/lost.ts`, `src/client/render/under.ts`, `tools/lab/under.ts`, `tests/sim/under.test.ts`, `tests/sim/lost.test.ts`, `tests/net/under.test.ts`, `tests/render/under.test.ts`, `src/sim/UNDER.md`, and remove the same six with `dive` in the name (`DIVING.md`, `dive-hooks/`).
 
 **`movement`, `sim`, `mission`, `client` and `lab` go in together**, because the name changes in all of them. `codec` changes the layout on the wire (version 9); without it everything works and costs a few bytes more.
 
@@ -12,6 +12,7 @@ First take the files that belong to nobody else: `src/shared/under.ts`, `src/sim
 | `sim.patch` | `src/sim/index.ts`, `players.ts` | the new names; the army thinks inside `sought()`; torches in the snapshot |
 | `mission.patch` | `src/sim/mission.ts` | `under`, `pockets`, `breath` on a mission |
 | `client.patch` | `src/client/core`: `level`, `camera`, `context`, `game` | the new names |
+| `render.patch` | `src/client/render/index.ts`, `README.md` | makes the water when the mission has `under`, calls its pass between the solid and the transparent picture, and gives transparent things water instead of fog; no rain in front of a lens under water |
 | `lab.patch` | `tools/lab`: `route`, `players`, `person` | the new names |
 | `codec.patch` | `src/shared/codec.ts` | `under` and `air` in the table of a player |
 
