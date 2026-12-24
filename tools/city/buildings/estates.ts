@@ -1,3 +1,4 @@
+import { dealLooks } from './builders.ts';
 import type { Point } from './footprint.ts';
 import type { Source } from './style.ts';
 
@@ -12,6 +13,8 @@ export interface Estate {
   middle: Point;
   /** Middle of the roof colours, as the aircraft saw them. */
   roof: string;
+  /** Row in ESTATE_LOOKS. */
+  look: number;
 }
 
 const FLATS = new Set(['apartment', 'terrace']);
@@ -52,13 +55,15 @@ export function findEstates(buildings: readonly Source[], middles: readonly Poin
   });
   const groups = new Map<number, number[]>();
   kinds.forEach((k, i) => { if (!k) return; const at = find(i), list = groups.get(at); if (list) list.push(i); else groups.set(at, [i]); });
-  const out: (Estate | null)[] = buildings.map(() => null);
+  const out: (Estate | null)[] = buildings.map(() => null), all: Estate[] = [];
   for (const ids of groups.values()) {
     if (ids.length < 3) continue;
     const mid = (f: (i: number) => number) => ids.map(f).sort((a, b) => a - b)[ids.length >> 1], channel = (k: number) => mid((i) => rgb(buildings[i].roofColor)[k]).toString(16).padStart(2, '0');
     const kind = kinds[ids[0]] === 'park' ? 'park' : ids.filter((i) => kinds[i] === 'flats').length * 2 >= ids.length ? 'flats' : 'cottages';
-    const estate: Estate = { id: buildings[ids[0]].id, kind, size: ids.length, middle: [ids.reduce((n, i) => n + middles[i][0], 0) / ids.length, ids.reduce((n, i) => n + middles[i][1], 0) / ids.length], roof: `#${channel(0)}${channel(1)}${channel(2)}` };
+    const estate: Estate = { id: buildings[ids[0]].id, kind, size: ids.length, middle: [ids.reduce((n, i) => n + middles[i][0], 0) / ids.length, ids.reduce((n, i) => n + middles[i][1], 0) / ids.length], roof: `#${channel(0)}${channel(1)}${channel(2)}`, look: 0 };
+    all.push(estate);
     for (const i of ids) out[i] = estate;
   }
+  dealLooks(all);
   return out;
 }
