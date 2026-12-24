@@ -20,8 +20,15 @@ import { lastMile } from './lastmile.ts';
 import { busLoop } from './busloop.ts';
 import { sport } from './sport.ts';
 import { tower } from './tower.ts';
+import { cases } from './cases.ts';
+import { grips } from './grips.ts';
+import { locks } from './locks.ts';
+import { bolts } from './bolts.ts';
+import { beams } from './beams.ts';
+import { rigging } from './rigging.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop };
+export const things = { ...cases, ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging };
+
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 

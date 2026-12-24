@@ -86,7 +86,13 @@ function plaster(c: C) {
 export function wardGoal(c: C): Vec3 | string {
   const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
   if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
-  const carried = lying.findIndex((id, k) => !fetched(c, k) && c.person(id)?.mode === 'carry');
+  const carries = (id: string) => c.person(id)?.mode === 'carry', carried = lying.findIndex((id, k) => !fetched(c, k) && carries(id));
+  // As long as somebody has his hands free the marker is for him: who still lies there, and then the bed frame that holds the ceiling up.
+  const post = c.prop('post'), held = (c.counters['hold/post'] ?? 0) > 0 || !post?.active, next = lying.find((id, k) => !fetched(c, k) && c.person(id) && !carries(id));
+  if (carried >= 0 && living(c).length > lying.filter(carries).length + (held && post?.active ? 1 : 0)) {
+    if (next) return c.person(next)!.position;
+    if (!held && living(c).length > 2) return [post!.position[0], post!.position[1] - 0.9, post!.position[2]];
+  }
   return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(lying[k])!.position;
 }
 /** He is in the middle of something, and has two hands. */

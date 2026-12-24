@@ -182,7 +182,7 @@ export default {
       arrive: [cue('film/roof')],
       population: [
         { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
-        { id: 'servers', kind: 'guard', at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
+        { id: 'servers', kind: 'guard', pastime: true, at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
       pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
       beats: [
@@ -205,7 +205,7 @@ export default {
       arrive: [cue('nine/knock')],
       population: [
         { id: 'sleepers', kind: 'camp', at: spot(10, -2.4, 3), count: [5, 6, 8, 9], units: ['levy', 'engineer', 'sapper', 'levy'], pose: 'sit', calm: true },
-        { id: 'dressed', kind: 'guard', at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
+        { id: 'dressed', kind: 'guard', pastime: true, at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
         { id: 'desks', kind: 'guard', at: spot(8, -9, 5), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
       ],
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
@@ -272,9 +272,9 @@ export default {
       arrive: [cue('five/glow')],
       population: [
         { id: 'racks', kind: 'guard', at: spot(7, 4, -11), count: [3, 4, 5, 6], units: ['engineer', 'levy', 'levy'], pose: 'spectate', calm: true, yaw: TO.ponds },
-        { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
+        { id: 'papers', kind: 'looters', pastime: true, at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
-        { id: 'stores', kind: 'guard', at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },
+        { id: 'stores', kind: 'guard', pastime: true, at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },
       ],
       pressure: { limit: 9, mobs: false, specials: false, every: [14, 22], rest: [18, 28], mix: stairs },
       beats: [
@@ -318,7 +318,7 @@ export default {
         { id: 'bridge', kind: 'guard', at: spot(3, 28, -2), count: [6, 7, 8, 10], units: ['crossbowman', 'crossbowman', 'pavise'] },
         { id: 'saws', kind: 'guard', at: spot(2, -2, 5), count: [4, 5, 6, 7], units: ['engineer', 'sapper', 'engineer'], pose: 'work', calm: true },
         { id: 'mess', kind: 'camp', at: spot(1, -15, 14), count: 6, units: ['levy', 'engineer', 'levy'], pose: 'eat', calm: true },
-        { id: 'pondmen', kind: 'patrol', at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
+        { id: 'pondmen', kind: 'patrol', pastime: true, at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       beats: [...always, away, alive('alone', alone)],
       nudge: (c) => [c.used('lamp') ? (since(c, 'ward/moved') < 0 ? lines.crack : lines.ropes) : lines.lamp],

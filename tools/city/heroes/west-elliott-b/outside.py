@@ -41,6 +41,7 @@ for x, y in ((-9.6, -23.0), (-9.7, 23.6), (9.4, -8.0), (9.6, 9.0), (3.2, -24.6))
 for y in (-14.6, 5.6, 12.4): s.bench(-7.95, y, D0, math.pi / 2)
 s.bin(-7.95, 7.2, D0); s.pot(-7.8, -20.8, D0, 0.5); s.pot(-7.8, 20.8, D0, 0.5); s.pot(-7.8, -7.6, D0, 0.5)
 exec(compile((HERE / "promenade.py").read_text(), "promenade.py", "exec"))
+exec(compile((HERE / "plaza.py").read_text(), "plaza.py", "exec"))
 # The roof: the plant house of the aerial picture, vents, and the two dishes of the language laboratory.
 over = lambda x, y: min((p for p in kit.panels if p.name.startswith("brim")), key=lambda p: math.dist(p.center[:2], (x, y))).name; RZ = E.roof + 0.3
 def on_roof(name, x0, y0, x1, y1, high, build, draw): p = kit.panel(name, "parapet", build, ((x0 + x1) / 2, (y0 + y1) / 2, RZ + high / 2), 0, 0, (x1 - x0, high, y1 - y0), 3, supports=over((x0 + x1) / 2, (y0 + y1) / 2)); draw(p.mesh((*p.center[:2], RZ)), x1 - x0, y1 - y0, high)

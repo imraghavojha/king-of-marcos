@@ -54,6 +54,9 @@ export class Body {
   private detourUntil = 0;
   private planned = -999;
   private patience = 75;
+  /** The last search ended nowhere. */
+  private blind = false;
+  private last: Vec3 | null = null;
   private course = '';
   private to: Vec3 | null = null;
   private busy = 0;
@@ -92,11 +95,15 @@ export class Body {
     const moved = !this.to || Math.hypot(this.to[0] - to[0], this.to[1] - to[1], this.to[2] - to[2]) > 3, lost = t - this.since > 75 && t - this.planned > this.patience;
     // Something fell into the way, or opened one. Everybody can see that.
     const course = courseState(this.w), changed = course !== this.course;
-    if (changed) this.patience = 75;
-    if (moved || lost || changed || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
+    // After a cabin that rides through the air there is no way, wherever it is by now, and its own ride is no news either.
+    const step = this.last ? flat(this.last, to) : 0, rides = this.blind && step > 0 && step < 15 && t - this.planned <= this.patience;
+    this.last = [...to];
+    if (changed && !rides) this.patience = 75;
+    if ((moved && !rides) || lost || (changed && !rides) || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
       const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, 25_000);
       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
+      this.blind = !found.reached;
       this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
     }
     if (this.w.under) { const at = (this.swimmer ??= new Swimmer(this.w)).steer(f, s.players[i], this.points, this.at, t); if (at !== undefined) { this.at = at; this.since = t; return left; } }

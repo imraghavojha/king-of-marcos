@@ -9,7 +9,7 @@ try {
   }
   for (const name of Object.keys(CASES).filter((n) => !process.env.ONLY || n.includes(process.env.ONLY))) {
     const r = await hook(name, folder); cases.push(r); need(r['off cm'] <= 25.5, `${name}: ${r['off cm']} cm from where the game has him`); need(r['jump cm'] <= 45, `${name}: jumps ${r['jump cm']} cm in a frame at ${r.at}`);
-    if (CASES[name].aiming) need(r['gun moved mm'] < 0.5 && r['gun turned'] < 0.002 && r['hand off gun mm'] < 12, `${name}: the aim is not left alone`); if (CASES[name].blow && !CASES[name].dead) need(r['busy frames'] > 10, `${name}: nothing happened`); if (!CASES[name].dead && !CASES[name].out && !CASES[name].floored) need(r['quiet at the end'], `${name}: never comes to rest`);
+    if (CASES[name].dead || CASES[name].out < 9) need(r['head at the end'] < 0.42, `${name}: sits there dead`); need(r['lowest cm'] > -12, `${name}: ${r['lowest cm']} cm in the ground`); if (CASES[name].aiming) need(r['gun moved mm'] < 0.5 && r['gun turned'] < 0.002 && r['hand off gun mm'] < 12, `${name}: the aim is not left alone`); if (CASES[name].blow && !CASES[name].dead) need(r['busy frames'] > 10, `${name}: nothing happened`); if (!CASES[name].dead && !CASES[name].out && !CASES[name].floored) need(r['quiet at the end'], `${name}: never comes to rest`);
   }
   console.table(rows); console.table(cases);
 } catch (e) { bad.push(e.stack ?? String(e)); }

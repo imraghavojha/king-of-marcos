@@ -110,4 +110,5 @@ for (const [turn, id] of chosen.entries()) {
   } catch (error) { failed = true; console.log(`${id}: ${String(error).slice(0, 400)}`); } finally { await session.close(); }
 }
 await end?.();
-process.exit(failed ? 1 : 0);
+// On this system a pipe loses what has not been read yet when the program ends.
+process.stdout.write('', () => process.exit(failed ? 1 : 0));

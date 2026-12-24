@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { quantizeInput } from '../../shared/codec.ts';
 import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { toWorld } from '../../shared/course.ts';
+import { footing, newFooting } from '../../shared/footing.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { cleanHabits, habitsTold } from '../../shared/habits.ts';
@@ -38,6 +39,7 @@ const reasons: Partial<Record<string, string>> = {
 };
 const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
 
+const underfoot = newFooting();
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
@@ -278,6 +280,7 @@ export async function run(params: URLSearchParams) {
         const course = level?.world.course, gaze = course?.state.gaze;
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
+        view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;

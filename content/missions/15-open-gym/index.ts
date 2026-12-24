@@ -98,17 +98,17 @@ export default {
       arrive: [cue('film/broom')],
       population: [
         { id: 'smokers', kind: 'camp', at: 'plaza', count: [4, 5, 6, 7], units: ['levy', 'spearman', 'levy', 'priest'] },
-        { id: 'porters', kind: 'patrol', at: 'arcade', count: [3, 4, 4, 5], units: ['levy', 'levy', 'manAtArms'], route: ['arcade', 'corner', 'street', 'plaza'] },
-        { id: 'eastmen', kind: 'guard', at: 'corner', count: [2, 2, 3, 3], units: ['spearman', 'crossbowman'] },
-        { id: 'desk', kind: 'guard', at: 'desk', count: [2, 3, 3, 4], units: ['manAtArms', 'levy'] },
+        { id: 'porters', kind: 'patrol', pastime: true, at: 'arcade', count: [3, 4, 4, 5], units: ['levy', 'levy', 'manAtArms'], route: ['arcade', 'corner', 'street', 'plaza'] },
+        { id: 'eastmen', kind: 'guard', pastime: true, at: 'corner', count: [2, 2, 3, 3], units: ['spearman', 'crossbowman'] },
+        { id: 'desk', kind: 'guard', pastime: true, at: 'desk', count: [2, 3, 3, 4], units: ['manAtArms', 'levy'] },
         { id: 'grooms', kind: 'camp', at: 'middle', count: [5, 6, 7, 9], units: ['levy'], pose: 'work', calm: true },
-        { id: 'trackmen', kind: 'guard', at: 'track', count: [2, 3, 3, 4], units: ['crossbowman', 'levy'] },
-        { id: 'smiths', kind: 'camp', at: 'weights', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'levy'], pose: 'work' },
-        { id: 'chapel', kind: 'stragglers', at: 'chapel', count: 4 },
+        { id: 'trackmen', kind: 'guard', pastime: true, at: 'track', count: [2, 3, 3, 4], units: ['crossbowman', 'levy'] },
+        { id: 'smiths', kind: 'camp', pastime: true, at: 'weights', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'levy'], pose: 'work' },
+        { id: 'chapel', kind: 'stragglers', pastime: true, at: 'chapel', count: 4 },
         { id: 'washers', kind: 'stragglers', at: 'pool', count: 3 },
         { id: 'sleepers', kind: 'camp', at: 'upper', count: [4, 5, 6, 7], units: ['knight', 'levy', 'knight'], pose: 'sit' },
         { id: 'breakfast', kind: 'camp', at: 'harris', count: [4, 5, 6, 8], units: ['knight', 'levy', 'manAtArms', 'levy'], pose: 'eat' },
-        { id: 'trailmen', kind: 'patrol', at: 'trail', count: [3, 4, 5, 6], units: ['spearman', 'levy', 'dog'] },
+        { id: 'trailmen', kind: 'patrol', pastime: true, at: 'trail', count: [3, 4, 5, 6], units: ['spearman', 'levy', 'dog'] },
       ],
       pressure: { limit: 8, rest: [25, 38], mix: grooms },
       beats: [
@@ -133,7 +133,7 @@ export default {
         { id: 'waterers', kind: 'camp', at: 'pool', count: [4, 5, 6, 7], units: ['levy'], pose: 'work', calm: true },
         { id: 'poolmen', kind: 'guard', at: 'ramp', count: [2, 2, 3, 4], units: ['spearman', 'levy'] },
         { id: 'hornman', kind: 'guard', at: 'ledge', count: [1, 1, 2, 2], units: ['crossbowman'] },
-        { id: 'tackmen', kind: 'patrol', at: 'tack', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'lobby', 'tack'] },
+        { id: 'tackmen', kind: 'patrol', pastime: true, at: 'tack', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'lobby', 'tack'] },
       ],
       pressure: { limit: 6, rest: [30, 45], mix: grooms },
       beats: [
@@ -195,8 +195,8 @@ export default {
       beacon: (c) => (over(c) ? null : 'far'),
       breath: 16,
       population: [
-        { id: 'grounds', kind: 'stragglers', at: 'shed', count: 3 },
-        { id: 'touchmen', kind: 'patrol', at: 'touch', count: [3, 4, 5, 5], units: ['spearman', 'levy', 'crossbowman'] },
+        { id: 'grounds', kind: 'stragglers', pastime: true, at: 'shed', count: 3 },
+        { id: 'touchmen', kind: 'patrol', pastime: true, at: 'touch', count: [3, 4, 5, 5], units: ['spearman', 'levy', 'crossbowman'] },
       ],
       pressure: { limit: 8, rest: [14, 22], mix: hunt },
       beats: [
@@ -246,7 +246,7 @@ export default {
       quiet: true,
       arrive: [{ weather: 'clear', hour: 18.2 }, { reward: 'heal', at: 'freedom' }],
       population: [
-        { id: 'roadmen', kind: 'stragglers', at: 'road', groups: 2, count: 3 },
+        { id: 'roadmen', kind: 'stragglers', pastime: true, at: 'road', groups: 2, count: 3 },
         { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims', pose: 'eat', calm: true },
       ],
       beats: [

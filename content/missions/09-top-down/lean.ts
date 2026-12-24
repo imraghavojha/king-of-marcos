@@ -169,21 +169,21 @@ export function lean(c: C) {
   breach(c, t);
   mason(c, t);
   // Nobody goes down with it. Whoever is still on it is drawn up the slope and across by the others, without a cut. Only who lies under it is set back.
-  if ((t >= AT.haul || (t > AT.last + 2 && living(c).some((p) => inHalf(c, p) && floorOf(p) < 8))) && t < AT.goes) living(c).forEach((p, i) => {
-    // By now it may go at any time. Whoever is not across, for whatever reason, is.
-    if (inHalf(c, p) && t >= AT.haul + 6) haul(c, p, SAFE[i % 4] as Vec3);
-    else if (underHalf(c, p) && landed(p) && t >= AT.haul) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1));
-    else if (inHalf(c, p) && c.tick % 15 === i) c.act({ sweep: toLocal(host(c).world.course!.pose(host(c).world.course!.piece('half')), p.position)[1] > 2.6 ? 'across' : 'acrossBelow', near: [...p.position], radius: 1.1 });
+  if (t > AT.last + 2 && t < AT.goes) living(c).forEach((p, i) => {
+    if (underHalf(c, p) && landed(p) && t >= AT.haul) return haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1));
+    if (!inHalf(c, p) || c.tick % 15 !== i) return;
+    const { course } = host(c).world, below = toLocal(course!.pose(course!.piece('half')), p.position)[1] < 2.6;
+    // From seven there is no way up on one's own legs. On eight there is, and he has the time for it.
+    if (below || t >= AT.haul) c.act({ sweep: below ? 'acrossBelow' : 'across', near: [...p.position], radius: 0.4 });
   });
   // Somebody in the air is not across yet, and neither is he who has come down on the slope of seven.
   const over = living(c).every((p) => landed(p) && !p.stunt && !inHalf(c, p) && !underHalf(c, p));
   if (t > AT.last + 2 && (over || t >= AT.haul + 6)) mark(c, 'lean/back');
   // They are across. What still holds on to the other half pulls the edge up behind them.
-  if (since(c, 'lean/back') >= 0.3 && over && t < AT.goes - 3) for (const { id } of BRINK) if ((id !== 'brinkGap' || since(c, 'mason/up') > 1.2) && mark(c, 'lean/' + id)) {
+  if (since(c, 'lean/back') >= 0.3 && over && t < AT.goes - 3) for (const { id } of BRINK) if (mark(c, 'lean/' + id)) {
     c.act({ piece: id, do: 'start' });
-    if (id === 'brinkGap') c.act({ course: 'reach', open: false });
     c.act({ course: id + 'Rim', open: true });
-    if (RIMS.every((rim) => c.counters['lean/' + rim.slice(0, -3)] !== undefined)) for (const lip of LIPS) c.act({ course: lip, open: false });
+    for (const lip of LIPS) c.act({ course: lip, open: false });
   }
   // Whoever has fallen on to six or seven is pulled up once, or he would miss the end. If he goes down again he means it.
   if (since(c, 'lean/back') >= 0 && t < AT.goes) living(c).forEach((p, i) => { if (floorOf(p) < 8 && landed(p) && !p.stunt && !inHalf(c, p) && mark(c, 'lean/up/' + p.id)) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
@@ -197,10 +197,12 @@ export function lean(c: C) {
   // It hangs until they have faced it for a breath, and nobody has to: after `anyway` it goes all the same. Whoever is looking for the way on would only wait. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
   if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
-  if (t >= AT.still + 5.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && (since(c, 'mason/up') > 2.5 || since(c, 'lean/back') > 14) && mark(c, 'lean/seen')) {
+  if (t >= AT.still + 5.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && since(c, 'mason/up') > 2.5 && over && mark(c, 'lean/seen')) {
     const { course } = host(c).world;
     for (const id of TIPPING) course!.state.starts[course!.piece(id)] = c.tick - Math.round((AT.goes - 0.4) * 30);
   }
+  // The last chance. By now somebody has been drawn across three times and has walked back down each time.
+  if (t >= AT.goes - 0.6 && t < AT.goes + 0.2) living(c).forEach((p, i) => { if (inHalf(c, p) || (p.stunt?.kind === 'swept' && inTower(p.position[0], p.position[2])[0] < HALF.crack)) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
   if (at('goes', AT.goes)) {
     c.act({ signal: 'eight/falls' });
     const { course } = host(c).world, i = course!.piece('half');
@@ -348,8 +350,11 @@ function mason(c: C, t: number) {
     else if (mark(c, 'mason/hangs')) c.act({ course: 'reach', open: true }), c.act({ person: 'mason', hang: 'reach' }), c.act({ signal: 'mason/hangs' });
   }
   if (since(c, 'mason/hangs') > 0.5 && him.hang && c.near(him.position, 9) && since(c, 'lean/back') > 0.4 && mark(c, 'said/overHere')) c.act(lines.overHere);
+  // Nobody gives him a hand: he gets up by himself, and it takes him long. See handTick() in src/sim/heave.ts.
+  if (him.hang && since(c, 'lean/back') > 12) c.counters['hang/mason'] = Math.max(901, c.counters['hang/mason'] ?? 0);
   if (since(c, 'mason/hangs') > 0.5 && !him.hang && mark(c, 'mason/up')) {
     c.act({ signal: 'mason/up' });
+    c.act({ course: 'reach', open: false });
     c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
   }
   if (since(c, 'mason/up') > 2 && mark(c, 'said/pulled')) c.act(lines.pulled);

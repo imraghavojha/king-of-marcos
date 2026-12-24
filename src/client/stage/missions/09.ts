@@ -1,11 +1,14 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { Course, toWorld } from '../../../shared/course.ts';
+import { HALF, LAMPS, NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { tell } from '../film/scenes/top-down.ts';
 import { clamp, face, type Frame, type Score } from '../score.ts';
 import { floors, openings } from './09-floors.ts';
 import { free, life } from './09-life.ts';
 import { ways } from './09-ways.ts';
 
+/** The pieces as they are at this tick, for things that hang on them. */
+const tipping = new Course(course);
 export const topDown: Score = (f) => {
   tell(f.has('guard/found'));
   if (f.has('kellam/fall/6') || f.is('complete')) return after(f);
@@ -21,7 +24,18 @@ export const topDown: Score = (f) => {
   dust(f);
   life(f);
   ways(f);
+  stayed(f);
 };
+
+// ---- People who were still at work when the tower was taken, on nine, before anything leans. Drawing only, tools/characters/people.
+function stayed(f: Frame) {
+  if (!f.is('knocking', 'door', 'down') || !f.s.players.some((p) => Math.abs(p.position[1] - levels[8]) < 5)) return;
+  // Two at the window towards the engines. One films what comes, the other has stopped believing it.
+  f.actor('stayed/films', 'student', spot(9, 1, 11), 'film', TO.engines);
+  f.actor('stayed/sees', 'office', spot(9, 2.1, 10.9), 'mouth', TO.engines + 0.25);
+  // And one who will not go without the suitcase, and does not get it as far as the stairs.
+  f.actor('stayed/case', 'elder', spot(9, 5.6, 4.2), 'case', TO.hill);
+}
 
 // ---- Roof
 function roof(f: Frame) {
@@ -32,14 +46,14 @@ function roof(f: Frame) {
   if (!f.has('stone/hit')) f.put('standard', 'flag', areas.corner.center, { size: 2.4, yaw: TO.hill + 0.12 * Math.sin(f.t * 2.1), roll: 0.05 * Math.sin(7 * f.t), pitch: 0.03 * Math.sin(5 * f.t) });
   // Somebody has run a radio off a car battery, on a crate, and left the lamp on.
   const at = areas.radio.center, live = f.active('radio'), call = f.has('radio/calls') ? f.age('radio/calls') : 99;
-  f.put('radioCrate', 'crate', at, { yaw: 0.6, size: 1.25 });
-  f.put('radioPower', 'battery', f.at(at, 0.62, 0, 0.1), { yaw: 0.9 });
-  f.put('radioBody', 'battery', f.at(at, 0, 0.62), { yaw: 0.6, size: 1.15 });
-  f.put('radioMast', 'broom', f.at(at, 0.1, 0.9), { size: 0.5 });
+  // It stands in the corner and looks out of it.
+  const looks = -0.75, post = f.at(at, 0.22, 0, -0.22), taken = f.has('radio/on') && f.age('radio/on') < 1.4;
+  f.put('radioBody', 'radioPost', post, { yaw: looks });
+  f.put('radioHand', 'radioHandset', f.at(post, -0.3, taken ? 0.75 : 0.615, taken ? -0.2 : -0.1, looks), { yaw: looks + 0.5, roll: taken ? 0.8 : 0 });
   // It speaks: the light on it goes with the words.
   const speaks = live && call % 8 < 3.4 && Math.sin(f.t * 17) + Math.sin(f.t * 7.3) > -0.3;
-  if (live || f.recent('radio/on', 8)) f.put('radioLed', 'led', f.at(at, -0.1, 0.78, 0.14, 0.6), { yaw: 0.6, size: speaks ? 1.6 : 0.8 });
-  f.lamp('radioLamp', f.at(at, -0.3, 0.62, 0.12), true, 150);
+  if (live || f.recent('radio/on', 8)) f.put('radioLed', 'led', f.at(post, 0.06, 0.69, -0.17, looks), { yaw: looks, size: speaks ? 1 : 0.5 });
+  f.lamp('radioLamp', f.at(post, 0.33, 0.605, -0.08, looks), true, 150);
   if (live) f.light('radioGlow', f.at(at, 0, 1.3, 0.4), 260 + (speaks ? 160 : 0), 7, 0xffb868);
 }
 
@@ -107,6 +121,13 @@ function lean(f: Frame) {
   if (!f.has('eight/goes') || falling > 5) return;
   const t = f.age('eight/goes'), first = f.s.players[0]?.position;
   if (!first) return;
+  // One of the lamps over the slope still burns. It hangs from the ceiling of the half, swings with every jolt and throws its light about.
+  if (f.s.course) {
+    tipping.state = f.s.course;
+    const [x, y] = LAMPS[0], pose = tipping.pose(tipping.piece('things'), f.s.tick), at = toWorld(pose, [x - HALF.x, levels[8] - levels[6] - 0.3, HALF.y - y]), jolt = [0.8, 4.4, 7.9, 11.1, 15.8].reduce((a, s) => (t > s ? t - s : a), 9);
+    const a = (0.06 + 0.5 * Math.exp(-0.45 * jolt)) * Math.sin(3.1 * jolt), away = spot(8, 0, 0), to = spot(8, 1, 0.5), dim = 0.8 + 0.2 * Math.sin(f.t * 31) * Math.exp(-1.6 * jolt);
+    if (falling < 1.5) f.light('slopeLamp', [at[0] + (to[0] - away[0]) * a * 0.95, at[1] - 0.95 * Math.cos(a) - 0.1, at[2] + (to[2] - away[2]) * a * 0.95], 620 * dim, 11, 0xffe2b0);
+  }
   // Daylight and dust stand in the crack along its whole length.
   for (let i = 0; i < 9; i++) {
     const y = i < 6 ? 1.2 + 2 * i : -9.4 - 2 * (i - 6), k = (t * 0.5 + i * 0.37) % 1;
@@ -165,7 +186,7 @@ function guard(f: Frame) {
       n.yaw = TO.engines;
       n.pose = 'wait';
       n.rightHand = f.at(wall, 0.3, 1.24, -0.2 - 0.12 * hit, n.yaw);
-      f.put('wrench', 'staff', f.at(wall, 0.34, 1.26, -0.22 - 0.12 * hit, n.yaw), { yaw: n.yaw + Math.PI / 2, size: 0.18 });
+      f.put('wrench', 'pipeWrench', f.at(wall, 0.3, 1.26, -0.22 - 0.12 * hit, n.yaw), { yaw: n.yaw, pitch: 0.3 - 0.3 * hit });
       return;
     }
   }
