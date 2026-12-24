@@ -1,27 +1,28 @@
 state: working
-step: downs on the new walk (28841ca6), missions 9 to 16, 3 of 8 played. The critiques of 9 and 10 are finished.
+step: downs on the new walk (28841ca6), missions 9 to 16, 4 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the new walk, 28841ca6, missions 9 to 16
-3 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
+4 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
 
 | mission | downs per ten minutes alone | minutes | with four | minutes |
 |---|---|---|---|---|
 | 09-top-down | ▼ **0.4** (0.9 / 0.0) | 11:34, 1 restarts / 10:52 | ▼ **0.4** (0.3 / 0.5) | 9:28 / 9:32 |
 | 10-epiphany | ▼ **0.8** (0.8 / 0.9) | 12:57 / 10:48 | ▼ **1.1** (1.2 / 1.1) | 10:44 / 16:36, helped 4 |
 | 11-last-mile | ▲ **5.2** (5.4 / 5.0) | 9:13, 2 restarts / 12:06, helped 2, 1 restarts | **2.8** (1.7 / 3.7) | 13:02, 1 restarts / 15:42, helped 1, 1 restarts |
-| 12-quiet-floor | not played yet | | | |
+| 12-quiet-floor | ▼ **0.0** (0.0 / 0.0) | 8:19 / 7:03 | ▼ **0.2** (0.0 / 0.5) | 6:14 / 5:18 |
 | 13-bus-loop | not played yet | | | |
 | 14-office-hours | not played yet | | | |
 | 15-open-gym | not played yet | | | |
 | 16-first-day | not played yet | | | |
-| **all played** | **2.1** | | **1.6** | |
+| **all played** | **1.7** | | **1.4** | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
 - **09-top-down** alone too few, 0.4: `cloth` 1; with four too few, 0.4: `cloth` 2, `lift` 1.
 - **10-epiphany** alone too few, 0.8: `court` 2; with four too few, 1.1: `houses` 9, `court` 3.
 - **11-last-mile** alone too many, 5.2: `run` 7, `bed` 3, `gold` 1.
+- **12-quiet-floor** alone too few, 0.0: nobody goes down at all; with four too few, 0.2: `dark` 1.
 
 **Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1.
 
