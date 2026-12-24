@@ -1,10 +1,10 @@
 state: working
-step: unrest: missions 01 and 02 pushed, 03 to 08 are running
+step: unrest: missions 01 to 04 pushed, 05 to 08 are running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
-**Interim, missions 01 and 02 of 01 to 08; the others are running. No answer yet.** So far the bar holds: alone 1.2 > 1.1 downs in ten minutes, and every game was finished with the repair and without it.
+**Interim, missions 01 to 04 of 01 to 08; the others are running. No answer yet.** So far the bar holds: alone 1.3 > 1.2 downs in ten minutes, no mission above 2.1 alone, and all 32 games were finished.
 
 Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the middle figure pools both seeds by time.
 
@@ -12,10 +12,14 @@ Commit 67607024 as checked out, against the same commit with `src/sim` of de81ca
 |---|---|---|---|---|---|---|
 | 01-quiet-hours | 1.8 > **0.9** | 0.8 > 0.9 / 2.6 > 0.8 | 1.9 > **3.5** | 2.5 > 3.7 / 1.4 > 3.3 | 13.9 > 11.6; 9.1 > 10.4 | 0 > **0** |
 | 02-toll-road | 0.5 > **1.4** | 0.0 > 0.0 / 0.9 > 2.7 | 1.2 > **1.2** | 2.1 > 1.4 / 0.2 > 1.1 | 10.3 > 7.2; 11.2 > 9.0 | 0 > **0** |
-| **all so far** | **1.24 > 1.06** | | **1.53 > 2.45** | | 12.1 > 9.4; 10.2 > 9.7 | 0 > **0** of 8 each |
+| 03-dine-in | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 10.2 > 11.0; 9.9 > 9.8 | 0 > **0** |
+| 04-new-year | 2.1 > **2.1** | 1.3 > 1.3 / 2.9 > 2.9 | 1.8 > **1.8** | 3.1 > 3.1 / 0.2 > 0.2 | 16.4 > 16.4; 16.4 > 16.4 | 0 > **0** |
+| **all so far** | **1.28 > 1.19** | | **1.31 > 1.70** | | 12.7 > 11.6; 11.7 > 11.4 | 0 > **0** of 16 each |
 
 - **Mission 01 with four gets harder with both seeds:** 2.5 > 3.7 and 1.4 > 3.3. Alone it does not.
-- Alone these are one to four falls in a game. One fall more or less moves a cell by about one.
+- **03 is no test of this:** nobody falls in any of its eight games, with the repair or without.
+- **04 is the same game to the last number, with and without:** nobody there gets into the state that the repair mends. The two checkouts are right, their `src/sim` differs in three files.
+- Alone these are zero to five falls in a game. One fall more or less moves a cell by about half to one.
 
 ## Measured: the final version of the new walk (558fd3ea, `net9/`)
 **Is there anything in it that speaks against going live today? No: in missions 01 and 04 the final walk is on the line as good as ec0bb15b or better, in the mean of the two seeds at both pings, and what is worse in single acts is small.**
