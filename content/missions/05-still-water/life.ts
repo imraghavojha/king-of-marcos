@@ -1,8 +1,9 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, booth, COAT, hall, LAKE } from './places.ts';
+import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID } from './places.ts';
 import { pressed } from './quiet.ts';
 import { lines } from './lines.ts';
 
@@ -138,6 +139,28 @@ export function disguise(c: C) {
     s.army.calm.fill(taken ? 1 : 0, m.q.first, m.q.first + m.q.count);
   }
 }
+
+/** A dance hall goes down the hill, and nobody up there has ever seen one do that. Whoever did not go with it stands and looks after it, spear or tray in hand. */
+const LEFT = ['clerk', 'guest', 'feeder', 'sounder', 'waiter', 'slow', 'stairs', 'pier', 'lobbymen'];
+export function emptied(c: C) {
+  if (!['slides', 'flood', 'out', 'below'].includes(c.big) || !mark(c, 'left/stares')) return;
+  const g = host(c), { s } = g, v = s.army.view;
+  for (const id of LEFT) {
+    const q = squad(c, id);
+    if (!q) continue;
+    let stays = 0;
+    for (let i = q.first; i < q.first + q.count; i++) {
+      const [x, y] = inHall([v.x[i], v.y[i], v.z[i]]);
+      // Whoever is up in the room himself has other worries.
+      if (s.army.hp[i] <= 0 || (y > FLOOR - 1.5 && Math.abs(x - MID) < HALF + 0.3)) continue;
+      pose(g, i, 'spectate'); s.army.calm[i] = 1; stays++;
+      v.yaw[i] = Math.atan2(v.x[i] - LOWER[0], v.z[i] - LOWER[2]);
+    }
+    if (stays) { q.awake = false; q.calm = true; }
+  }
+}
+/** Where the room comes to rest, for whoever looks after it. */
+const LOWER: Vec3 = [861, LAKE, -524];
 
 // ---- 5 The sounding line. Somebody has to know how deep it is before the boats go out.
 export const LINE: Vec3 = hall(21.6, -3.62, -16.5);

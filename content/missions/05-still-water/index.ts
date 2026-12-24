@@ -4,7 +4,7 @@ import { mark, since } from '../06-home-court/host.ts';
 import { areas, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
 import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
-import { cloakroom, coat, CRUMBS, cups, CUP, disguise, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
+import { cloakroom, coat, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
 import { lines } from './lines.ts';
 
 // The quiet one. They came out of this lake, and something is still open down there. PLAN.md has the reasons, NOTES.md
@@ -142,7 +142,7 @@ export default {
         { id: 'sounder', kind: 'guard', at: hall(20.3, -3.62, -16.4), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'work', yaw: HALL, calm: true },
       ],
       beats: [
-        alive('before', ...before, choir, building, flock, cloakroom, disguise, sounding),
+        alive('before', ...before, choir, building, flock, cloakroom, disguise, sounding, emptied),
         { id: 'pray', when: (c) => c.big === '' && !!c.near('lobby', 9), actions: [lines.pray] },
         { id: 'upstairs', when: (c) => c.big === '' && (c.used('key') || !!c.near('lobby', 6) || !!c.near('terrace', 6)) && !c.inside('ballroom'), gap: 5, actions: [lines.upstairs] },
       ],

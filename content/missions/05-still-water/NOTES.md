@@ -43,6 +43,8 @@ Ten small situations, in `life.ts`. It is seven in the morning on New Year's Day
 
 Three from soldiers' days (3, 4, 10), two from the town (1, 8), two from last night (2, 7), two that warn (5, 9), one that is only strange (6). The light one is 3. In `far` the pier can now be passed without a shot in two ways.
 
+And when the room goes down the hill, everybody of theirs who did not go with it stops and looks after it, spear or tray in hand. Nobody up there has ever seen a house do that.
+
 ## What I studied, and what was taken
 - **Uncharted 3, the cruise ship.** The environment moves while one is on it, and turns on its side in the middle of a fight; it is simulated and played, not shown ([PlayStation Blog](https://blog.playstation.com/2011/06/06/uncharted-3-drakes-deception-e3-2011-preview/), [CGW](https://www.cgw.com/Publications/CGW/2012/Volume-35-Issue-2-Feb-Mar-2012-/Drakes-Deception.aspx), [Naughty Dog at GDC 2012](https://www.naughtydog.com/blog/naughty_dog_at_gdc_2012)). Taken: small things slide first, the floor becomes a wall, glass overhead is danger and then the way out. I found no source with exact seconds for the ballroom itself. The seconds here are our own, from what the seven players in the lab could follow.
 - **Silent Hill 2, the walk down.** It is long, nothing keeps you there and nothing happens, and that is the point ([Unwinnable](https://unwinnable.com/?p=49300), [GamesRadar](https://gamesradar.com/silent-hill-opening)). Taken: one minute, one sound beside you, no enemy.

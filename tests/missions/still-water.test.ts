@@ -513,6 +513,17 @@ test('the cloakroom: in his coat one is one of them until one shoots, and four n
   run(loud, 1, { at: AWAY });
   assert.equal(poseIs(loud, 'clerk'), 1);
 });
+test('the room goes down the hill, and whoever is left up there stands and looks after it', () => {
+  const g = from('hall'), a = g.s.army, i = a.group.indexOf(a.groups.indexOf('stairs'));
+  assert.equal(a.view.pose[i], 3);
+  g.runtime.act({ group: 'stairs', pose: 'join' });
+  use(g, 'key');
+  run(g, 40, { at: ON_STAND, until: (e) => said(e, 'room/slides') });
+  run(g, 0.3);
+  assert.equal(a.view.pose[i], 6);
+  const to = [a.view.x[i] - 861, a.view.z[i] + 524], d = Math.hypot(...to);
+  assert.ok((Math.sin(a.view.yaw[i]) * to[0] + Math.cos(a.view.yaw[i]) * to[1]) / d > 0.9, 'he looks after it');
+});
 test('the sounding line: hauled up by one or by two, and he lets it down no more', () => {
   const times: number[] = [];
   for (const n of [1, 2]) {
