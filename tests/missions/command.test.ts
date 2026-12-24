@@ -264,9 +264,11 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     let most = 0;
     // The boards and what is under them. The gantries have their own room.
     const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && ['extras', 'company'].includes(a.groups[a.group[i]]) && a.view.y[i] < STAGE + 3).length;
-    for (let i = 0; i < 30 * 95 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
+    for (let i = 0; i < 30 * 115 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
-    step(20);
+    // It begins when somebody looks, and by itself after twelve seconds if nobody does.
+    step(30 * 14, {}, () => c.big !== '');
+    assert.equal(c.big, 'king', crew + ': the last scene does not begin');
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
     const up = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company' && a.view.y[i] > STAGE + 3).map((i) => a.view.id[i]);
     for (let i = 0; i < 30 * 12; i++) { const were = up(); step(1); for (const id of were) { const k = a.view.id.indexOf(id); assert.ok(k < 0 || a.view.y[k] > STAGE + 3, `${crew}: ${id} jumps off the gantry`); } }

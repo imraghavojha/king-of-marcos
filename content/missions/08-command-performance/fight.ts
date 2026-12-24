@@ -1,6 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { ANIMS } from '../../../src/shared/constants.ts';
+import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
 import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
 import { bossIndex } from '../../../src/sim/roles.ts';
@@ -205,6 +205,13 @@ export function high(c: C) {
   const { army: a } = host(c).s, v = a.view, group = a.groups.indexOf('company'), out: number[] = [];
   for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && v.y[i] > STAGE + 3) out.push(i);
   return out;
+}
+/** How many are still to be fought on the stage. A crossbow stays at the foot of the ramp or on its gantry as long as it can see somebody, and runs when the others do. */
+export function coming(c: C) {
+  const { army: a } = host(c).s, v = a.view, ours = [a.groups.indexOf('company'), a.groups.indexOf('extras')], far = [UNITS.indexOf('crossbowman'), UNITS.indexOf('pavise')];
+  let n = 0;
+  for (let i = 0; i < v.count; i++) if (ours.includes(a.group[i]) && a.hp[i] > 0 && !v.pose[i] && (!far.includes(v.unit[i]) || Math.abs(v.y[i] - STAGE) < 0.8)) n++;
+  return n;
 }
 /** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
 export const archers = (c: C) => [2, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;

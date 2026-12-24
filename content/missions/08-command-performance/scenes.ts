@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, stagePoint, STAGE } from './machines.ts';
-import { company, house, rigs, type By } from './fight.ts';
+import { coming, company, house, rigs, type By } from './fight.ts';
 import { boo, clears, loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
@@ -64,7 +64,7 @@ export const over = (c: C, id: string) => c.counters[id + '/done'] !== undefined
 /** Metres. */
 const POOL = 1.5;
 /** Seconds: before the first cue, until he does it himself, between two, for each event, and for a fight. */
-const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 85;
+const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 105;
 export const LASTS: Record<Event, number> = { wave: 2.6, beam: 3.2, charge: 2.2, arrows: 1.6 };
 /** What the light is doing: it waits, he has it, it has gone wrong. */
 const OPEN = 0, HIS = 1, WRONG = 2;
@@ -118,17 +118,17 @@ export function scenes(c: C) {
     if (cue.real) {
       house(c);
       // Whoever has gone down in it and begins again meets one lot fewer each time, never weaker men.
-      const lots = Math.max(2, 4 - g.s.acts.retries), time = REAL - 18 * (4 - lots);
+      const lots = Math.max(2, 5 - g.s.acts.retries), time = REAL - 18 * (5 - lots);
       if (m[k + 'event'] === undefined && w > 1) starts(c, s);
       // The next lot comes when this one is nearly beaten, or when it has had its time. Whoever is quick is through sooner.
-      const few = 2 + c.players.length;
+      const few = 2 + c.players.length, here = coming(c);
       for (let n = 1; n <= lots; n++) {
         const age = n < 2 ? w : since(c, k + 'wave' + (n - 1));
-        if (age > 3 && (n < 2 || left <= few || age > 16) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }
+        if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }
         if (m[k + 'wave' + n] === undefined) break;
       }
       // The last few see that they are the last few.
-      if (w > time || (since(c, k + 'wave' + lots) > 5 && left <= few)) ends(c, s, 'spoiled');
+      if (w > time || (since(c, k + 'wave' + lots) > 9 && here <= few)) ends(c, s, 'spoiled');
       return;
     }
     if (w > 3 && (w > BRAWL || c.alive('extras') + c.alive('company') < 2)) ends(c, s, 'spoiled');
