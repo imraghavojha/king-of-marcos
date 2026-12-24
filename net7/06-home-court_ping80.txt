@@ -1,0 +1,52 @@
+GAME {"mission":"06-home-court","ping":80,"seed":1,"minutes":6.1,"acts":"doors keys pens out missing ready board dark zero box roof star","complete":0,"pulls5cm":5.1,"pulls30cm":0.14,"jumps":0,"kbs":9.2,"kbsTop":15.3,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":144,"stopped":""}
+  PULL carried by a crowd           74  >5cm    59  >30cm    1  middle 0.08  worst 0.49
+  PULL on foot                      55  >5cm    44  >30cm    1  middle 0.13  worst 0.38
+  PULL put somewhere                44  >5cm    44  >30cm   44  middle 14.92  worst 74.80
+  PULL in a crowd                    8  >5cm     7  >30cm    1  middle 0.09  worst 0.50
+  PULL on a moving piece             4  >5cm     2  >30cm    0  middle 0.14  worst 0.14
+  JERKS a minute: on foot 9.3, riding 0 in 0 minutes, worst 1.22 m
+  STEP position | here  piece   -Infinity # | there  piece   -Infinity #: 143 of 40894, worst 0.273 m, player 3 act dark at [596.803,-29.335,80.18] from speed [-0.95,0,-1.662] stand input {"seq":6662,"moveX":0.78,"moveY":0.551,"yaw":2.069,"pitch":-0.146,"buttons":0,"weaponSlot":1} speeds [-0.955,0,-1.784] [-0.955,0,-1.784], others [[592,-36.055,85.818],[596.788,-29.331,79.765],[596.847,-29.346,81.395]]: here [596.801,-29.334,80.119], server [596.831,-29.606,80.114]; ground  piece   -Infinity -29.33 |  piece   -Infinity -29.33
+  STEP position | here     -Infinity # | there     -Infinity #: 131 of 40894, worst 0.234 m, player 3 act dark at [596.92,-30.051,79.975] from speed [-0.969,0,-1.91] stand input {"seq":6665,"moveX":0.709,"moveY":0.63,"yaw":2.111,"pitch":-0.091,"buttons":0,"weaponSlot":1} speeds [-0.962,0,-1.935] [-0.962,0,-1.935], others [[592.076,-36.055,85.815],[596.819,-29.604,79.798],[596.971,-30.055,81.354]]: here [596.918,-30.051,79.909], server [596.969,-30.28,79.903]; ground     -Infinity -30.05 |     -Infinity -30.05
+  STEP position stunt | here     -Infinity # | there     -Infinity #: 4 of 40894, worst 0.169 m, player 3 act board at [596.513,-25,85.517] from speed [3.032,0,-0.113] dive input {"seq":6193,"moveX":-0.157,"moveY":0.787,"yaw":-1.736,"pitch":-0.461,"buttons":0,"weaponSlot":1} speeds [0,0,0.009] [5.069,0,-0.177], others [[589.014,-25,85.697],[592.011,-25,85.555],[594.333,-25,85.506]]: here [596.513,-25,85.518], server [596.682,-25,85.511]; ground     -Infinity -25.00 |     -Infinity -25.00
+  STEP position stance motion stunt | here     -Infinity # | there     -Infinity #: 3 of 40894, worst 2.440 m, player 3 act star at [623.04,-20.581,77.99] from speed [0.494,0,0.655] stand input {"seq":10752,"moveX":0.543,"moveY":0.071,"yaw":-1.048,"pitch":-0.051,"buttons":128,"weaponSlot":2} speeds [0.509,0,0.671] [72.766,-0.871,12.323], others [[630.01,-36.093,78.754],[630.195,-35.175,78.72],[630.628,-36.093,78.394]]: here [623.057,-20.582,78.013], server [625.465,-20.61,78.401]; ground     -Infinity -20.75 |     -Infinity -20.75
+  STEP position motion | here  piece   -Infinity # | there  piece   -Infinity #: 3 of 40894, worst 0.147 m, player 3 act dark at [596.547,-26.483,80.885] from speed [-0.909,0,-0.299] stand input {"seq":6648,"moveX":0.52,"moveY":0.181,"yaw":1.782,"pitch":-0.435,"buttons":0,"weaponSlot":1} speeds [-0.927,0,-0.59] [-0.829,0,-0.588], others [[591.678,-36.055,85.604],[596.501,-26.418,79.347],[596.551,-26.488,80.999]]: here [596.559,-26.481,80.859], server [596.561,-26.629,80.859]; ground  piece   -Infinity -26.48 |  piece   -Infinity -26.48
+  STEP position stance motion | here  piece   -Infinity # | there  piece   -Infinity #: 3 of 40894, worst 0.254 m, player 3 act dark at [599.236,-30.115,79.168] from speed [-0.275,0,-0.889] stand input {"seq":6710,"moveX":0.291,"moveY":0.906,"yaw":2.105,"pitch":-0.377,"buttons":4,"weaponSlot":1} speeds [0,7.2,0] [-1.004,0,-0.793], others [[592.707,-36.055,86.588],[599.295,-30.158,81.376],[599.228,-30.116,79.18]]: here [599.246,-29.86,79.198], server [599.217,-30.11,79.169]; ground  piece   -Infinity -30.12 |  piece   -Infinity -30.12
+  STEP position stance motion | here     -Infinity # | there     -Infinity #: 2 of 40894, worst 0.013 m, player 3 act dark at [597.517,-30.263,82.682] from speed [-2.364,0,2.301] stand input {"seq":6850,"moveX":-0.205,"moveY":0.929,"yaw":2.071,"pitch":-0.396,"buttons":0,"weaponSlot":1} speeds [-2.432,0,2.241] [-2.14,0,2.063], others [[588.29,-36.11,82.974],[597.076,-30.215,83.896],[599.17,-30.132,84.12]]: here [597.518,-30.261,82.752], server [597.528,-30.268,82.746]; ground     -Infinity -30.26 |     -Infinity -30.26
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 2 of 40894, worst 0.075 m, player 0 act dark at [588.684,-36.11,83.695] from speed [-0.028,0,-0.702] stand input {"seq":6907,"moveX":0.583,"moveY":-0.811,"yaw":1.244,"pitch":-0.026,"buttons":0,"weaponSlot":1} speeds [-0.025,0,-0.72] [-0.12,0,1.528], others [[599.491,-30.149,83.289],[602.705,-31.679,84.533],[599.484,-30.158,83.875]]: here [588.684,-36.11,83.671], server [588.684,-36.11,83.671]; ground     -Infinity -36.11 |     -Infinity -36.11
+  STEP position stance motion stunt | here  piece   -Infinity # | there  piece   -Infinity #: 1 of 40894, worst 1.520 m, player 3 act dark at [595.106,-25,85.788] from speed [1.54,0,0.164] crouch input {"seq":6516,"moveX":0.472,"moveY":0.276,"yaw":-0.554,"pitch":-0.144,"buttons":0,"weaponSlot":1} speeds [0.881,0,0.04] [23.01,-2.964,-39.716], others [[591.266,-36.055,85.669],[594.385,-25,84.841],[597.754,-25.299,83.91]]: here [595.246,-25,85.798], server [595.983,-25.099,84.472]; ground  piece   -Infinity -36.05 |  piece   -Infinity -36.05
+  STEP position stunt | here  piece   -Infinity # | there  piece   -Infinity #: 1 of 40894, worst 0.005 m, player 3 act dark at [596.511,-25.304,84.344] from speed [1.661,-0.622,-1.885] dive input {"seq":6522,"moveX":0.055,"moveY":-0.22,"yaw":-0.249,"pitch":-0.239,"buttons":0,"weaponSlot":1} speeds [1.661,-0.529,-1.988] [1.721,-0.486,-2.099], others [[591.561,-36.055,85.455],[594.793,-25,84.826],[597.708,-25.826,83.288]]: here [596.566,-25.322,84.277], server [596.568,-25.32,84.273]; ground  piece   -Infinity -25.90 |  piece   -Infinity -25.90
+  STEP position motion | here     -Infinity # | there     -Infinity #: 1 of 40894, worst 0.015 m, player 3 act dark at [597.544,-30.273,82.801] from speed [-1.976,0,1.799] stand input {"seq":6852,"moveX":-0.157,"moveY":0.937,"yaw":2.064,"pitch":-0.334,"buttons":0,"weaponSlot":1} speeds [-1.89,0,1.599] [-2.168,0,1.869], others [[588.212,-35.928,83.028],[597.456,-30.243,84.047],[599.927,-30.142,84.153]]: here [597.563,-30.271,82.85], server [597.553,-30.277,82.86]; ground     -Infinity -30.27 |     -Infinity -30.27
+  PICTURE a soldier near by is in the wrong place: 41 in 2915 looks
+  PICTURE a friend is more than 0.5 m away from his place: 27 in 2915 looks
+  PICTURE a soldier near by is missing: 23 in 2915 looks
+  PICTURE told differ: 17 in 2915 looks
+  PICTURE props differ: 15 in 2915 looks
+  PICTURE another act: 3 in 2915 looks
+  PICTURE course differ: 1 in 2915 looks
+  JERK friend 0 238.93s 1.14 m swept
+  JERK friend 0 350.07s 1.08 m swept
+  JERK friend 0 350.1s 1.05 m swept
+  JERK friend 0 238.97s 1.00 m swept
+  JERK friend 0 217.77s 0.27 m dive
+  JERK friend 0 295.83s 0.26 m stand
+  JERK friend 1 350.13s 1.18 m swept
+  JERK friend 1 350.17s 1.14 m swept
+  JERK friend 1 219.13s 0.41 m swept
+  JERK friend 1 219.17s 0.39 m swept
+  JERK friend 1 329.77s 0.26 m stand
+  JERK friend 1 329.43s 0.26 m stand
+  JERK friend 2 350.82s 1.13 m swept
+  JERK friend 2 350.85s 1.09 m swept
+  JERK friend 2 236.32s 0.74 m swept
+  JERK friend 2 236.35s 0.67 m swept
+  JERK friend 2 321.29s 0.26 m stand
+  JERK friend 2 321.25s 0.26 m stand
+  JERK friend 3 360.12s 1.22 m swept
+  JERK friend 3 360.16s 1.19 m swept
+  JERK friend 3 218.92s 0.76 m swept
+  JERK friend 3 218.96s 0.73 m swept
+  JERK friend 3 293.66s 0.26 m stand
+  JERK friend 3 196.89s 0.24 m mantle
+  AT 229s friend 0 0.49 m carried by a crowd 589.3 -36.1 82.4 | velocity [-0.65,-4.15,0.49] -> [-0.89,-4.15,1.02]; crush 43265 -> 53569; swept [0.88,0.13] -> [0.63,0]
+  AT 234.5s friend 0 0.50 m in a crowd 587 -35.5 87.7 | velocity [0.05,0,0.55] -> [0.09,0,1.79]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":595.95,"y":-23.62,"z":83.32,"wish":8388} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":595.95,"y":-23.62,"z":83.32,"wish":8795}; crush 43690 -> undefined
+  AT 161.6s friend 3 0.38 m on foot 600.6 -35.8 100.2 | the same
