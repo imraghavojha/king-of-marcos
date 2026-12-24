@@ -194,7 +194,8 @@ export function ball(c: C) {
     // Two who take turns, and it goes in: that was the game.
     if (k['ball/in'] && k['ball/turns'] > 1 && mark(c, 'ball/game')) { cue(c, 'ball/game'); heal(c, LINE, 9, 40); }
   }
-  on(c, 'ball', c.id !== 'doors' && c.big === '' && (t < 0 || t > ROLLS));
+  // The line lies between two gates. Nobody throws a ball who wanted to open one.
+  on(c, 'ball', c.id !== 'doors' && c.big === '' && c.used('cell/SW') && c.used('cell/SE') && (t < 0 || t > ROLLS));
 }
 
 // ---- 8 The coach's dog. They took his dogs. This one has come back every time, so they have tied him up.

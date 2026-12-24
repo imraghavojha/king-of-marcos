@@ -607,6 +607,19 @@ test('the ball: whoever looks at the ring hits it, and two who take turns have a
   run(g, 3, { at: AWAY });
   assert.ok(said(throws(1, HOOP), 'ball/game'));
 });
+test('no small thing is in the way of one that matters', () => {
+  const g = from('pens'), near = (id: string) => ctx(g).prop(id)!;
+  run(g, 1, { at: court(8, 0, 0) });
+  assert.ok(!near('ball').active, 'two gates beside it are still shut');
+  const props = level().mission.props!, small = ['register', 'belt', 'saint', 'coat', 'ringBox', 'ball', 'leash', 'horn', 'phones'], spot = (id: string) => near(id).position, wide = (id: string) => (props.find((q) => q.id === id) as { radius: number }).radius;
+  for (const id of small) for (const q of props) if (!small.includes(q.id) && !(id === 'ball' && /cell.S/.test(q.id)) && !(id === 'register' && q.id === 'buzzer')) assert.ok(flat(spot(id), spot(q.id)) > wide(id) + wide(q.id) || Math.abs(spot(id)[1] - spot(q.id)[1]) > 3, `${id} and ${q.id}`);
+  use(g, 'cell/SW'); use(g, 'cell/SE');
+  run(g, 0.2, { at: court(8, 0, 0) });
+  assert.ok(near('ball').active);
+  const h = from('dark');
+  run(h, 0.2, { at: UP });
+  assert.ok(!ctx(h).prop('register')!.active && ctx(h).prop('buzzer')!.active);
+});
 test('the dog: untied he runs to the pen, then up to his master, and in the dark he knows the door first', () => {
   const g = begin();
   run(g, 1, { at: AWAY });

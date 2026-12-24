@@ -1,45 +1,51 @@
-state: working
-step: life in the places we have (docs/LIFE.md): ten small situations in mission 5, then ten in mission 6. Both missions in acts are done.
+state: ready
+step: life in the places we have (docs/LIFE.md): ten small situations each in missions 5 and 6. Both missions in acts were finished before.
 ## Take over
-Mission 6 is new, everything of it:
-- `content/missions/06-home-court/`, `src/client/stage/missions/06.ts`, `src/client/stage/film/scenes/home-court.ts`
-- `tests/missions/home-court.test.ts`, the part for 06 in `tests/missions/b-game.test.ts`, section 06 of `content/missions/SIGNALS.md`
+Everything I own, on top of `build` at 68df7536:
+- **Mission 5**: `content/missions/05-still-water/` (new `life.ts`; `index.ts`, `quiet.ts`, `places.ts`, `lines.ts`, `NOTES.md`), `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`
+- **Mission 6**: `content/missions/06-home-court/` (new `life.ts`, `small.ts`; `index.ts`, `army.ts`, `lines.ts`, `NOTES.md`), `src/client/stage/missions/06.ts`, `tests/missions/home-court.test.ts`
+- Sections 05 and 06 of `content/missions/SIGNALS.md`
 
-Mission 5 has changed since you took it over: `content/missions/05-still-water/` (`index.ts`, `places.ts`, `room.ts`, `NOTES.md`) and `tests/missions/still-water.test.ts`. Whoever hangs on to the broken edge is put into the room and not into the hole; nobody rings (`phone: false`).
+The table "Life" in the NOTES.md of each mission has one line for each of the twenty: place, cause, what goes on, how to use or spoil it, what stays. Mission 5 now imports `06-home-court/small.ts`, so the two belong together.
 
-The branch contains `build` up to 8e9ab0e. The NOTES.md of both missions say what they are, what was studied, and where they differ from the plan.
+Also new in 5: when the room goes down the hill, everybody of theirs who did not go with it stands and looks after it. Before, players shot at them and missed the end of the big moment.
 ## Tested
-All on the merged state, with the final files.
-- **`lab -- 06 --seeds 3 --budget 420 --draw`**: 41 of 41 games finished, 206 minutes of play, nobody by accident, at most 5 s of unwanted quiet. One rule broken in one game, so exit 1: "soldier frozen", one man under the east stand walks on the spot (sitter 2, `pens`, 2:43). The player is not held up by it. Not solved, see below.
-- **`lab -- 05 --seeds 3 --budget 300 --draw`**: 39 of 41 finished, 231 minutes, nobody by accident, no quiet, exit 1. The two that did not finish (pair 2 at `far`, pacifist 1 at `lake`) are the lab's players and not the mission: from the very save where the second one gives up, a swimmer who holds forward is at the bell after 6 s, rings it out, and the next act begins. With the two changes to `tools/lab/players.ts` described below, tried in a copy, the same command gives 41 of 41, no broken rule, exit 0.
-- **`lab -- moments 06 --draw`**: all seven players saw it with seeds 1, 2, 3, 4, 5, 6, 11 and 12 (56 of 56). Seeds 5, 6, 11 and 12 were not used for tuning, except that seeds 5 and 6 each showed one miss first, which was then mended. **`moments 05 --draw`**: 28 of 28, seeds 1 to 4.
-- **`home-court.test.ts` 35 of 35, `still-water.test.ts` 29 of 29.** Every way in and through, the reversal, a late joiner, a crew of four, save and restore in the middle of every act and of the big moment. New: every bag can be picked up, the next wave waits, nobody fights on after the horn, swimming to all three bells, two boats aground.
-- **`lab -- numbers 06`**: exit 0. 10 to 15 named groups in 10 minutes, five different ones in a game, never the same one again within two, no wound without a tell, nobody sent back to a checkpoint. `numbers 05`: exit 1 for "Wounds without a tell, 0 of 0": nobody is wounded in there, so the line says nothing.
-- `b-game` 4 of 4, `every-1` to `every-8` 6 of 6 each.
-- Failing, not mine. The first three groups fail in the same way in an untouched copy of `build`: `c-game` (5, blue sedan, east lane, trunk, scout, medic), `all` (`11-last-mile stands on ground…`), `stage` (`12-quiet-floor…`, `blackout, toppling…`, `wardrobe…`, `civilian wrist…`). `c-signals` for missions 1, 4 and 11, not compared with the copy, but these are not my missions. Types: `c-pilot.ts(5,10)`, `c-places.ts(6,10)` and `(36,33)`.
+On the merged state.
+- **`home-court.test.ts` 49 of 49, `still-water.test.ts` 41 of 41.** For each small situation: it runs without a player, it can be used, it can be spoiled, what stays. Also: nobody of them wakes by himself, none of the things to use is within reach of one that matters, everything of it is gone when the siege begins.
+- **`lab -- moments 06 --draw`** 28 of 28, **`moments 05 --draw`** 28 of 28, seeds 1 to 4 each. Not every seed is clean in 5: seed 8 missed two of seven. Before the small things it was 54 of 56 with seeds 1 to 8, and it is 54 of 56 now.
+- **`lab -- 05 --seeds 3 --budget 300 --draw`**: 40 of 41 finished, 228 minutes, nobody by accident, no quiet, exit 1. The one (pacifist 1, `far`) is a fault of the lab's swimmer. With the two changes to `tools/lab/players.ts` below, tried in a copy before the merge: 41 of 41, no broken rule.
+- **`lab -- 06 --seeds 3 --budget 420 --draw`**: 41 of 41 finished, 203 minutes, nobody by accident, at most 2 s of unwanted quiet, exit 1 for one broken rule in one game: "goal out of reach" (pair 3, 2:30). Played back: the check fell one second after the cable had given in the big moment, while the bridge was breaking up under the player. The game went on and was finished.
+- `b-game` 4 of 4, `every-1` to `every-8` 6 of 6 each. Types: clean.
+- Failing, not mine: `all` (`14-office-hours stands on ground…`), `c-signals` for missions 1 and 4, `stage` (`12-quiet-floor…`, `blackout, toppling…`, `wardrobe…`, `civilian wrist…`).
+- The lab's players do not look for small things and never use them. That they are harmless is shown by the lab, that they work by the tests, that they are any good by neither.
 ## Pictures, please
-Films of real play, mission 6:
-1. From `pens`, 60 s. Are there shafts of light and dust, do the faces at the bars stand out, and does one see that the pens are answered from different sides?
-2. From `board`, until it is quiet, about 100 s. Does the drop feel like one? Do the eighty below read as a crowd that looks up? Are the shutting rows read as danger, or as a push from nowhere?
-3. From `dark`, 80 s, sitting in the west stand. Is the light of the clock enough to play by, and does one see and hear which door it is?
+**First, one film of 60 s for each mission in which nobody shoots:**
+1. Mission 5, `hall`, from the shore side: past the man with the birds (hall metres -28, -18), along the jetty to the man with the line, then the two cups by the boat. Does one see that they were at it before one came?
+2. Mission 6, `doors`: start at the wall by the star, 15 s on the father with the parcel until he is sent back; then through the lobby (the box with the telephones, 629.4, 86.8); then from the west tunnel at (586, 74.7), without stepping onto the court, one round of the jailer (30 s). Does one understand the laces without the line?
 
-Films of real play, mission 5, if they have not been made yet:
-1. From `shore`, 60 s, walking to the hill door. Is the fog dense enough that one looks for the lamp?
-2. From `hall`, starting at the bandstand, 70 s. Do the lamps on the floor stay on the floor when the room tips? Does the pillar of light show the way out?
-3. From `sky`, 45 s, in the boat, looking down half of the time. Are the five faces under the glass readable?
+Stills, mission 6, only where I had to guess a place in the hand or on a head:
+- The mascot, from (609.5, -34.6, 139) to (613.4, -35, 139.3): does the ball sit on his shoulders, or float?
+- The treadmill, from (610, -34.4, 122.5) to (613.6, -35.2, 119.4): is it a treadmill?
+- The dog at the north gate, from (597.5, -35.2, 37.5) to (600.6, -36, 40.2): does he lie or sit, or does he stand in the pose of a man?
+Mission 5: the player's view of the skipper's boat from 8 m, `lake`, at (836, -508).
 
-Stills: scene `zero` (opening of 6) at 6.0 s: is it clear that these are prisoners and not a crowd? Scene `lights` (end of 6) at 11.0 s: the hand at the switch.
-One camera in play, mission 6, `pens`, 15.3 h, overcast: from (589.3, -34.3, 97.6) to (606.5, -29.0, 75.0). Does the light fall in shafts?
+Still wanted from before, films of real play in mission 6: from `pens` 60 s, from `board` until it is quiet (about 100 s), from `dark` 80 s sitting in the west stand. Questions: does the drop feel like one, are the shutting rows read as danger, is the light of the clock enough to play by?
 ## Needs from others
 - **`src/client/stage/film/index.ts`**: `import { lights, zero } from './scenes/home-court.ts';`, `court: zero` in `SCENES`, `'06-home-court': lights` in `ENDS`, `'06-home-court': ['court']` in `SETS`. The mission already sends `film/court`. Until then mission 6 starts and ends without a film, and nothing breaks.
-- **`tools/lab/players.ts`**, two faults that let two games of mission 5 fail:
+- **`tools/lab/players.ts`**, two faults that let one game in forty of mission 5 fail (pacifist 1; which one varies):
   1. `seeker` has one `drive` for the whole crew. When two players each drive something, every call finds the other one's place, "stuck" starts again at zero, and nobody ever gets out. One per player: `drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }))`, and in `steer` use and set `drives[i]`.
   2. In `Body.go` a swimmer in deep water never ticks off a point of the way, because the way lies on the bed of the lake. In the `while`: `(s.players[i].swimming || Math.abs(p[1] - this.points[this.at][1]) < 1.6)`. And in `left`, no height for swimmers.
-- **`src/client/audio/cues.ts`**: no rule matches these. Mission 5: `hall/bell`, `bell/0…2`, `hand/rings` (a mission about listening needs at least these), `room/slides`, `room/splash`, `glass/falls`, `deep/takes`. Mission 6, the most needed first: `door/0…2` (in the dark one listens for the door), `host/returns`, `dogs/loose`, `front/locked`, `seats/shut`, `seats/out`, `names/on`, `names/n`, `breaker/on`, `breaker/off`, `pen/*`. What each should be is in SIGNALS.md.
+- **`src/client/audio/cues.ts`**: no rule matches these. Mission 5: `hall/bell`, `bell/0…2`, `hand/rings` (a mission about listening needs at least these), `room/slides`, `room/splash`, `glass/falls`, `deep/takes`. Mission 6, the most needed first (`hound/growls` belongs beside the doors, it is a warning): `door/0…2` (in the dark one listens for the door), `host/returns`, `dogs/loose`, `front/locked`, `seats/shut`, `seats/out`, `names/on`, `names/n`, `breaker/on`, `breaker/off`, `pen/*`. What each should be is in SIGNALS.md.
 - **Engine, soldiers under a stand**: at (617, -36, 73) in mission 6 a man who is up walks on the spot between the beams. `recovery.ts` does not get him out.
 - **Engine, `src/sim/groups`**: with a `pavise` in a drum or hook band he stopped at shooting range, and the band stayed `loose` and never began. I suspect that `place` gives him nothing while the band is loose. Suspected, not proven. I use a man-at-arms instead.
-- `tests/missions/c-pilot.ts(5,10)` imports `soundSources`, which `12-quiet-floor/places.ts` does not export.
+- **`src/client/audio/cues.ts`, the small things**: none of their signals has a rule, so all of them are silent. The ones that lose most by it: `horn/toot`, `horn/answer` (two hundred men laugh), `phones/lights/n` (a telephone hums in a box), `phones/answers`, `names/right`, `names/again`, `names/true/n`, `ball/in`, `ball/rim`, `mill/mile`, `hound/scratches`; in mission 5 `coat/knock`, `coat/rings`, `line/runs`, `flock/up`, `booth/bolts`. What each should be is in SIGNALS.md. Do not name anything `belt/…`: that is a knife there.
+- **Voices** for five new lines, all by `neighbour`: `ticket` and `coat` in mission 5, `laces`, `saint` and `father` in mission 6 (`lines.ts` of each).
+- **Residents (`src/client/stage/people.ts`)**, who I need and what stands in for them now. Mission 5: the woman of the ticket booth in a work vest (only a hand and a light so far), an old skipper in shirt sleeves (`elder`), his passenger under a blanket (`resident`). Mission 6: a father in a winter jacket with a parcel under his arm (`elder`), a mascot in a maroon jersey and long sleeves under the ball (`someone`, a basketball is put where his head is), and one who kneels and holds up something small (`tend`).
+- **A player who wears a Brother's coat** (mission 5, signals `coat/taken/<player>` and `coat/off/<player>`): the guards are fooled by it, but nobody can see it on him. Wanted: a cowl over the player model from the first signal to the second.
+- **A treadmill as a model**: now put together out of four boxes, two rails and a console.
+
 ## Open
-- **Nobody has seen either mission with eyes or heard it.** Light, dust, faces, readability in the dark, the sound of the doors: all of that is written and none of it is judged.
-- Not judged, because bots cannot: whether the drop feels like one, whether 80 s of dark are tense or long, whether anybody grasps unaided that the order of the pens matters, whether a minute of fog frightens or bores, whether the turn at the third bell is understood. The bots show that it works and is fair. They do not show that it is fun.
-- In mission 6 a player who refuses twice still loses one step of the big moment, as the lab allows. Weakest: `drops`, down to 0 % for one who turns away exactly then, 74 % in the middle.
+- **Nobody has seen either mission with eyes or heard it.** Light, faces, readability in the dark, the sound of the doors, and now twenty small situations: all of that is written and none of it is judged. The gestures are poses of soldiers and residents that exist; whether a man kneeling at bars reads as "laces" I do not know.
+- Whether anybody notices the small things, or stops for them, only players can say.
+- Not judged, because bots cannot: whether the drop feels like one, whether 80 s of dark are tense or long, whether anybody grasps unaided that the order of the pens matters, whether a minute of fog frightens or bores. The bots show that it works and is fair. They do not show that it is fun.
+- The small things make both missions a little easier for whoever looks for them (no horn, a dog that warns, nine seconds and not twelve, two more things to throw). Not measured how much.
