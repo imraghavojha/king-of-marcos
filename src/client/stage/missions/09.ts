@@ -97,17 +97,18 @@ function lean(f: Frame) {
       f.put('shore' + i, 'pole', spot(8, -3.1, y, 0.02), { yaw: TO.hill, pitch: -0.62, size: 1.25, far: 26 });
       f.put('shoreFoot' + i, 'plank', spot(8, -3.2, y, 0.04), { yaw: TO.engines, size: 0.7, far: 20 });
     }
-  if (!f.has('eight/goes') || f.age('eight/goes') > 26) return;
+  const falling = f.has('eight/falls') ? f.age('eight/falls') : 0;
+  if (!f.has('eight/goes') || falling > 5) return;
   const t = f.age('eight/goes'), first = f.s.players[0]?.position;
   if (!first) return;
   // Daylight and dust stand in the crack along its whole length.
   for (let i = 0; i < 9; i++) {
     const y = i < 6 ? 1.2 + 2 * i : -9.4 - 2 * (i - 6), k = (t * 0.5 + i * 0.37) % 1;
-    if (t < 25) f.put('crack' + i, 'dust', spot(8, -1.4 - 1.6 * clamp((t - 3) / 9), y, 0.3 + 2.6 * k), { yaw: TO.engines + i, size: 0.7 + 0.8 * k, far: 40 });
+    if (falling < 4) f.put('crack' + i, 'dust', spot(8, -1.4 - 1.6 * clamp((t - 3) / 9), y, 0.3 + 2.6 * k), { yaw: TO.engines + i, size: 0.7 + 0.8 * k, far: 40 });
   }
   if (t > 4) f.light('crackLight', spot(8, -1.6, 5, 2.4), 900 * clamp((t - 4) / 3), 13, 0xdfe8f0);
   // Everything that was on the desks goes down the slope.
-  if (t > 3.6 && t < 22)
+  if (t > 3.6 && !falling)
     for (let i = 0; i < 20; i++) {
       const k = ((t - 3.6) * 0.22 + i * 0.171) % 1, y = -8 + ((i * 7.3) % 19);
       f.put('slope' + i, 'leaf', spot(8, -2 - 13 * k, y > -8 && y < 0.6 ? y + 9 : y, 2.4 - 4.6 * k * clamp((t - 4) / 7) + 0.3 * Math.sin(i + 6 * k)), { pitch: 9 * k + i, roll: 7 * k, yaw: i });

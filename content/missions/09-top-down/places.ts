@@ -274,8 +274,8 @@ export const course: CourseDef = {
     },
   ],
   edges: [
-    // The torn side of the half that stays. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
-    ...([['lip', 0.7, 11.6], ['lipBack', -15.2, -8.4]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
+    // The torn side of the half that stays, as far as there is room to stand above it: desks stand at both ends. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
+    ...([['lip', 0.7, 7.8], ['lipBack', -12.3, -8.8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
       id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],

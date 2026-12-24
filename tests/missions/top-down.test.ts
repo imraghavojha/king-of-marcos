@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
+import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, floorOf, inTower, ladders, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, course, floorOf, HALF, inTower, ladders, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
@@ -86,13 +87,13 @@ test('what is open from the start is where the mission thinks it is', built, asy
 });
 
 /** Which floor under somebody's feet went in this tick. */
-function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
+function fellUnder(g: Game, events: SimEvent[], before: Vec3[], beyond = -99) {
   const base = g.world.panelBase(building)!, out: string[] = [];
   for (const e of events) {
     if ((e.type !== 'collapse' && e.type !== 'panelBreak') || e.building !== building) continue;
     for (const id of e.type === 'collapse' ? e.panels : [e.panel]) {
       const { panel: q } = g.world.boxes[base + id];
-      if (q.kind !== 'floor' && q.kind !== 'roof') continue;
+      if ((q.kind !== 'floor' && q.kind !== 'roof') || inTower(q.center[0], q.center[2])[0] < beyond) continue;
       g.s.players.forEach((p, i) => {
         const [x, y, z] = before[i], c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = x - q.center[0], dz = z - q.center[2];
         if ((p.health > 0 || p.stance === 'downed') && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
@@ -129,8 +130,9 @@ for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
       falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
       // In one single step the half that leans takes the place of the real floors, under everybody's feet and at the same height.
       const swap = out.events.some((e) => e.type === 'mission' && e.phase === 'eight/goes');
-      if (!swap) assert.deepEqual(fellUnder(g, out.events, before), []);
-      else g.s.players.forEach((p, i) => p.health > 0 && assert.ok(p.position[1] > levels[7] - 0.3 && p.position[1] < levels[8], 'whoever is alive is on eight when the piece takes over, ' + p.position[1]));
+      // In that one step the piece takes the place of the pond half, and only of that.
+      assert.deepEqual(fellUnder(g, out.events, before, swap ? HALF.crack : -99), []);
+      if (swap) g.s.players.forEach((p, i) => p.health > 0 && assert.ok(p.position[1] > levels[7] - 0.3 && p.position[1] < levels[8], 'whoever is alive is on eight when the piece takes over, ' + p.position[1]));
       // And it only goes down once nobody is on it.
       if (g.runtime.piece('half') > 20) assert.deepEqual(g.s.players.filter((p) => riding(g, p)).map((p) => p.id), []);
       // The staging sees the same game: everything somewhere, and nothing there twice.
@@ -359,6 +361,19 @@ test('the half that leans takes everybody along, and nobody down with it', built
   assert.ok(hung || floorOf(short) >= 7, 'whoever walks off without a jump hangs from the lip or lands one floor down, he is on ' + floorOf(short));
   for (const p of g.s.players) assert.ok(p.health > 0 && p.stance !== 'downed' && floorOf(p) >= 6, `player ${p.id}: ${p.health} on ${floorOf(p)}`);
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
+});
+
+test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
+  const t = await tower(1), { g } = t, tight: string[] = [];
+  await leaned(t);
+  for (const e of course.edges!.filter((e) => LIPS.includes(e.id))) {
+    const length = Math.hypot(e.b[0] - e.a[0], e.b[2] - e.a[2]), [ox, oz] = e.out;
+    for (let u = 0.2; u <= length - 0.15; u += 0.1) {
+      const k = u / length, x = e.a[0] + (e.b[0] - e.a[0]) * k - 0.5 * ox, z = e.a[2] + (e.b[2] - e.a[2]) * k - 0.5 * oz, y = e.a[1] + 0.02;
+      if (g.world.blocked(x, y, z, 0.31, 1.29) || [0, 0.1].every((d) => Math.abs(g.world.groundHeight(x + d, z + d, y + 0.4) - y) > 0.3)) tight.push(`${e.id} ${inTower(x, z).map((v) => v.toFixed(1))}`);
+    }
+  }
+  assert.deepEqual(tight, []);
 });
 
 test('from the roof to nine and back without either of the stairs', built, async () => {

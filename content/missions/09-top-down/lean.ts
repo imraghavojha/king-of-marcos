@@ -70,8 +70,9 @@ function haul(c: C, p: PlayerState, at: Vec3) {
 /** The panels the piece takes the place of. By position, because panel numbers change with the model. */
 function panels(c: C, from: number, to: number, take: (x: number, y: number, kind: string) => boolean) {
   const w = host(c).world, list: number[] = [];
-  for (const q of w.boxes) {
-    if (q.b !== building || q.owner !== q.id + w.panelBase(building)!) continue;
+  for (const [i, q] of w.boxes.entries()) {
+    // A desk has the number of the floor it stands on, and nobody here wants that floor for it.
+    if (q.b !== building || q.owner !== i) continue;
     const { kind, center, half } = q.panel, n = storey(/floor|roof|stair/.test(kind) ? center[1] + 0.3 : center[1] - half[1] + 0.3);
     if (n >= from && n <= to && take(...inTower(center[0], center[2]), kind)) list.push(q.id);
   }

@@ -6,7 +6,7 @@ Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the b
 
 - **0–2 · The radio.** The roof. A stone takes the corner with the red standard on it, which is the first lesson. Answer the radio beside the plant room, or just leave: both are right.
 - **2–5 · Whoever is knocking.** Past the feast on eleven and the cots on ten. In a window one of theirs raises a red banner and his own side hits him, which is the second lesson. On nine somebody knocks: the night guard, with the last of a thermos.
-- **5–7 · Eight.** The stairs are blocked with desks, so the way leads across the floor, and the front half of it tips. Slide, shoot, jump the gap or go over the edge to seven or six.
+- **5–7 · Eight.** Desks on the stairs, and boards across the whole floor: a room with no way on. When the last of them is in it, a stone splits the building. Half the tower leans over the ponds with everybody in it. Desks and men slide; run up the slope and jump the gap. Then turn round.
 - **7–11 · The red floor.** Five is where the standards are sewn. Take a roll, hang it in any window on six, five or four. A horn, three stones.
 - **11–15 · Get outside.** The hospital on three, the saws on two. Out by the bridge, the front steps, the ground floor, or down the nets.
 - **The end.** From the car park, with the others. It goes dark before the tower reaches the ground.
@@ -17,9 +17,11 @@ Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the b
 
 **The cloth.** Three rolls on five, and there is always another. `cloth.ts` has the windows' three sides and what each takes away: the front loses three blocks and gets a slope of rubble, the hill side loses its nets and climbers, the bridge loses its guards. Alone, the guard hangs one if you don't.
 
-**The eighth floor** is a piece of the course that tips, not a part of the building. It starts only when everybody is on eight or well below and somebody stands on it. A pair that has split up still gets it.
+**Half the tower leans.** `lean.ts`. The pond half of storeys seven to ten is one piece of the course, `half` in `places.ts`, with 21 loose things on its floors. It waits seventy metres under the ground until it takes the place of the real panels, all in one step. It tips in three jolts, 0.8, 4.4 and 11.1 s, each further than the last. A sprint and a jump make it from the far wall. Jump short and the edge catches you, or the guard's hand if you found him. Whoever is still on it at 19.2 s is pulled across: nobody goes down with it. From 20 s it hangs quite still until they have faced it for a second (after six seconds half of them are enough), and at 34 s it goes anyway. Whoever dawdles on the way into the room is fetched after 25 s. If somebody has already got further down, the moment is left out and the boards go, so that nobody is shut in.
 
-**Ways down.** Two stairwells all the way, blocked in turn on nine, eight and six, and every heap can be pulled apart. The nets on the hill side are ladders for you too.
+**No floor under anybody.** `brace` in `tower.ts`: what carries a floor somebody alive stands on cannot be broken, by any weapon of either side.
+
+**Ways down.** Two stairwells all the way, blocked in turn on nine, eight and six; the heaps on nine and six can be pulled apart. On the hill side stones have been through the roof, eleven and ten, and a ladder stands in each hole: a third way from the roof to nine and back that needs neither stairs. The nets are ladders for you too, the one on eight once the building has split.
 
 **Ways out.** The bridge on three, the front steps, the panes on the pond side, and the timber ramp out of the ground floor under the bridge, which is the short way to the van. Outside means 25 metres from the walls, or beside the van, and he stays out until he is back within ten (`AWAY`, `BACK` in `places.ts`). It falls when all are out and one of them stops at the van or turns round to it.
 
@@ -33,4 +35,4 @@ Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the b
 
 **Never** · Falling people, or faces in the dust. Whoever of theirs is still up there is gone before a stage goes.
 
-**Checks** · `tests/missions/top-down.test.ts` plays crews of one, two and four to the end and looks at every floor under every foot.
+**Checks** · `tests/missions/top-down.test.ts` plays crews of one, two and four to the end and looks at every floor under every foot. `npm run lab -- moments 09`: can the leaning half be missed? Its number is for the whole moment; how much is seen of the hanging and of the fall by themselves is in STATUS.md of the round that built it.

@@ -461,14 +461,20 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | nine/knock | Three knocks and three more, on a pipe. The guard's torch moves with them. |
 | nine/quiet | The knocking has stopped. |
 | pile9 | Unused office furniture is heaped across the hill stairs on nine. It can be pulled apart. |
-| pile8 | Desks are stacked across the pond stairs on eight. They can be pulled apart, or come loose when the floor goes. |
+| pile8 | Desks are stacked across the pond stairs on eight, too heavy to pull. They go down with their half of the building. |
 | pile6 | Rubble and shelves lie across the hill stairs on six. They can be pulled apart. |
 | guard/found | The night guard puts down his pipe and stands up. |
 | guard/thermos | He pours the last of a thermos into its lid and holds it out. |
 | banner/up | One of theirs climbs in at the window with a red banner, and is hit by his own side's stone. |
-| eight/groan | The lamps on eight begin to swing, and stop hanging straight. |
-| eight/goes | The front half of the eighth floor tips towards the engines. Desks, chairs and men slide. |
-| eight/open | Where the window wall was there is daylight, with the floors below open to it. |
+| eight/groan | The lamps on eight begin to swing, and stop hanging straight. A stone is in the air. |
+| eight/goes | The building splits along the boards on eight. Daylight in the crack; the pond half of four storeys has come loose. |
+| eight/slides | It drops a second step. Desks, chairs and men slide down the floor. |
+| eight/hangs | The third step. Nobody can stand still on it any more, and the way out is up and over the gap. |
+| eight/hauled | A friend has somebody by the collar and pulls him across. |
+| eight/falls | The half that has hung there goes over into the ponds, outwards, and is gone in four seconds. |
+| ladder/up11/disable | The ladder in the hole on eleven goes with its floor. |
+| ladder/up10/disable | The ladder in the hole on ten goes with its floor. |
+| ladder/up9/disable | The ladder in the hole on nine goes with its floor. |
 | five/glow | Red light comes up the stairs from the fifth floor. |
 | five/seen | A whole floor of standards on lines and tables. The people sewing drop their needles and leave by the other stairs. |
 | roll0 | A roll of red cloth lies ready on a table. |
