@@ -35,8 +35,8 @@ test('from any speed to any other he gets there, and on the way legs push no har
   const wants = [[0, 0], [PACE.walk, 0], [0, PACE.sprint], [-PACE.sprint, 0], [PACE.jog * 0.6, -PACE.jog * 0.8]];
   for (const from of wants) for (const to of wants) for (const grip of [1, 0.4]) {
     const v: [number, number, number] = [from[0], -3, from[1]], top = Math.max(Math.hypot(...from), Math.hypot(...to));
-    // Whoever is faster brakes harder. That is the hardest there is.
-    const hardest = Math.max(PUSH.start, PUSH.late, PUSH.brake + PUSH.harder * top, PUSH.bend);
+    // Whoever is faster brakes harder, and hardest who turns back. That is the most there is.
+    const hardest = Math.max(PUSH.start, PUSH.late, (PUSH.brake + PUSH.harder * top) * PUSH.back, PUSH.bend);
     let ticks = 0;
     for (; ticks < 300 && (v[0] !== to[0] || v[2] !== to[1]); ticks++) {
       const [x, , z] = v;
@@ -53,9 +53,12 @@ test('sideways, backwards and uphill are slower, and nothing in between is faste
   assert.equal(facing(1), 1);
   assert.ok(Math.abs(facing(0) - SIDEWAYS) < 1e-9 && Math.abs(facing(-1) - BACKWARDS) < 1e-9);
   for (let a = -1; a < 1; a += 0.01) assert.ok(facing(a) >= BACKWARDS - 1e-9 && facing(a + 0.01) >= facing(a) - 1e-9 && facing(a + 0.01) - facing(a) < 0.01, `${a}`);
-  assert.equal(steepness(0), 1);
-  for (let r = -2; r < 2; r += 0.05) assert.ok(steepness(r) <= 1 && steepness(r) >= 0.6, `${r}`);
-  assert.ok(steepness(0.6) < steepness(-0.6), 'up is harder than down');
+  for (const pace of [PACE.walk, PACE.jog, PACE.sprint]) {
+    assert.equal(steepness(0, pace), 1);
+    for (let r = -2; r < 2; r += 0.05) assert.ok(steepness(r, pace) <= 1 && steepness(r, pace) >= 0.4, `${r} at ${pace}`);
+    assert.ok(steepness(-0.6, pace) < steepness(0.6, pace), 'down, everybody is careful');
+  }
+  for (const r of [-0.6, 0.6]) assert.ok(steepness(r, PACE.sprint) < steepness(r, PACE.jog) && steepness(r, PACE.jog) < steepness(r, PACE.walk), 'the faster, the more of it is lost');
 });
 test('in the game he reaches each pace and no more, and stands still soon after the keys are up', () => having(() => {
   for (const [name, buttons, pace] of [['jog', 0, PACE.jog], ['sprint', B.sprint, PACE.sprint], ['aim', B.aim, PACE.aim], ['crouch', B.crouch, PACE.crouch]] as const) {
