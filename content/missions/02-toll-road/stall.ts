@@ -75,6 +75,11 @@ export function stall(c: C) {
     n['stall/more'] = (n['stall/more'] ?? 0) + 0.55 / 30;
     if (mark(c, 'said/waltPushes')) { c.act({ signal: 'stall/walt' }); c.act(lines.stallWalt); }
   }
+  // It takes too long, and there are eight people under those blankets.
+  if (since(c, 'stall/at') > 26) {
+    n['stall/more'] = (n['stall/more'] ?? 0) + 0.7 / 30;
+    if (mark(c, 'stall/all')) { c.act({ signal: 'stall/all' }); c.act(lines.stallAll); }
+  }
   const k = pushed(c), x = n['stall/x'] + (TO - n['stall/x']) * k, z = n['stall/z'] + (LANE - n['stall/z']) * Math.min(1, k * 6);
   v.position = [x, g.world.groundHeight(x, z, v.position[1] + 0.8), z];
   v.yaw = EAST;

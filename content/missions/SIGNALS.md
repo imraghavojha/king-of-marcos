@@ -123,6 +123,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | people/out | Eleven people run for their cars, once both of them start. |
 | fare/lanterns | A clerk with a list, a man with a lantern and three to six others come along the road. Guns are down from here on. |
 | fare/count | He has reached the next head. Once for each. |
+| fare/brick | He has taken a brick out of somebody's hand. |
 | fare/pay, fare/given | He holds out his hand; something is in it. |
 | fare/paper, fare/paid | He holds out the receipt; somebody has it. |
 | fare/over, fare/broken | It ended with a receipt; or with a raised gun, and he runs. |
@@ -142,6 +143,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | gate/falls | Two leaves of roof beams and the wicket, into the road. |
 | stall/dies | The first car stops in the opening: headlights out, four weak hazards, steam. Prop `stall/push` is its back bumper and moves with it. |
 | stall/walt | Nobody has pushed for 14 s, so Walt does. |
+| stall/all | It takes too long: the people under the blankets get out and push as well. |
 | stall/starts | It catches. |
 | convoy/go | The two cars start. |
 | convoy/afoot | One is lost, its people run. |

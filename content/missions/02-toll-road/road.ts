@@ -123,6 +123,12 @@ function jams(c: C) {
   c.counters.strain = 0;
   c.act({ collapse: barrier.id, panels: [WICKET] });
   c.act({ signal: 'gate/jams' });
+  // The chain comes with it, and lies on the road again.
+  const v = host(c).s.vehicles[c.counters.towing];
+  delete v?.route;
+  delete c.counters.towing;
+  c.counters.offered = 0;
+  c.act({ signal: 'chain/off' });
   c.act(lines.jams);
 }
 export function gate(c: C) {
@@ -153,6 +159,8 @@ export function gate(c: C) {
       if (mark(c, 'said/hooked')) c.act(lines.hooked);
       return;
     }
+    // Walt has been waiting beside it with nothing to do.
+    if (jammed(c) && hook.active && since(c, 'gate/jam') > 14 && since(c, 'said/again') > 0 && mark(c, 'said/waltHooks')) { c.act({ setProp: 'hook', active: false }); c.act(lines.waltHooks); return; }
     if (!!near !== hook.active) c.act({ setProp: 'hook', active: !!near });
     counters.offered = near ? 1 : 0;
     return;
@@ -353,9 +361,9 @@ export function scatter(c: C) {
   if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c);
 }
 /** The gate lies in the road. Whoever stood there to keep it shut has nothing left to do here, and does not want to be asked about it. */
-export function gateLost(c: C) {
+export function gateLost(c: C, still = false) {
   // Those at the ramp and the pumps, on the other side, know nothing of it.
-  if (open(c) && c.elapsed > 0.5 && c.elapsed < 14) letGo(c, 2600);
+  if (open(c) && c.elapsed > 0.5 && (c.elapsed < 14 || still)) letGo(c, 2600);
 }
 function letGo(c: C, west = Infinity) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');

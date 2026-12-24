@@ -19,8 +19,11 @@ const PLACES: Record<string, Vec3> = { walt: [2400.4, -29, Z], rosa: [2402.2, -2
 export const SPOT: Vec3 = [2408.6, -29.05, Z];
 /** Where they come from: the first of these that nobody sees. */
 const FROM: Vec3[] = [[2450, -30.2, -407], [2456, -30.4, -414], [2468, -30.6, -424]];
+/** At the side window of the first car. Eight people lie in there under blankets. */
+const WINDOW: Vec3 = [2414.6, -29.3, -388];
 const POSTS: Vec3[] = [[2404, -29.5, -396.4], [2412.8, -29.6, -396.6], [2399.4, -29.3, -394.6], [2417.6, -29.7, -394.8], [2408.4, -29.6, -398], [2396.4, -29.2, -392.4]];
-const PACE = 2.6, HEAD = 2.1, KEYS = 93;
+const LOCKED = ['one', 'two', 'paid'];
+const PACE = 2.6, HEAD = 2.4, KEYS = 93;
 
 /** What one can do with him: pay, and take the receipt. */
 export const props = ['fare/pay', 'fare/paper'].map((id) => ({ id, at: SPOT, via: 'use' as const, radius: 2.6, work: 0.5, actions: [] as Action[] }));
@@ -77,7 +80,7 @@ function ends(c: C, how: 'fare/over' | 'fare/broken') {
   if (!mark(c, how)) return;
   c.act({ weaponsLowered: false });
   for (const { id } of props) c.act({ setProp: id, active: false });
-  for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v?.held === KEYS) delete v.held; }
+  for (const id of LOCKED) { const v = c.vehicle(id); if (v?.held === KEYS) delete v.held; }
   c.act({ signal: how });
   if (how === 'fare/broken') turns(c);
   // Everybody into the cars, whatever the paper says.
@@ -117,13 +120,13 @@ export function fare(c: C) {
   const up = c.players.filter((p) => p.health > 0), clerk = [...men(c, 'fare/clerk')], guards = [...men(c, 'fare')];
   const gone = up.length > 0 && up.every((p) => flat(p.position, SPOT) > 45);
   if (c.tick % 5 === 0) hush(c);
-  // The keys are in his hand until he has counted.
-  for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v && v.held === undefined && !v.occupants.length) v.held = KEYS; }
+  // The keys are in his hand until he has counted, and whoever has paid already has locked himself in. Their own truck is open: driving off is an answer.
+  for (const id of LOCKED) { const v = c.vehicle(id); if (v && v.held === undefined && !v.occupants.length) v.held = KEYS; }
   // One gun up, one of them hurt, the chain on the gate, or nobody left to count.
   if (!g.s.weaponsLowered || clerk.length < 2 || guards.length < Math.min(POSTS.length, 2 + c.players.length) || n.hooked !== undefined || n.towing !== undefined || gone) return ends(c, 'fare/broken');
 
   const heads: { at: Vec3; who?: C['players'][number] }[] = [...['walt', 'rosa', 'teo'].map((id) => ({ at: PLACES[id] })), ...[...up].sort((a, b) => a.id - b.id).map((p) => ({ at: inRow(p) ? p.position : SPOT, who: p })), { at: PLACES.ines }];
-  const k = n['fare/n'] ?? 0, head = heads[k] ?? { at: SPOT }, at: Vec3 = [head.at[0], head.at[1], FRONT];
+  const k = n['fare/n'] ?? 0, peeps = n['fare/counted'] !== undefined && n['fare/looked'] === undefined, head = heads[k] ?? { at: peeps ? c.vehicle('one')?.position ?? WINDOW : SPOT }, at: Vec3 = peeps ? WINDOW : [head.at[0], head.at[1], FRONT];
   let there = false;
   for (const { i, k: me } of guards) stands(c, i, POSTS[me], SPOT);
   for (const { i, k: me } of clerk) {
@@ -148,15 +151,28 @@ export function fare(c: C) {
     if (mark(c, 'fare/head')) {
       c.act({ signal: 'fare/count' });
       const line = who ? lines.fareArmed : [lines.fareOne, lines.fareTwo, lines.fareTeo][k] ?? lines.fareInes;
-      if (mark(c, 'said/head/' + (who ? 'armed' : k > 2 ? 'last' : k))) c.act(line);
+      // With a brick in his hand nobody gets into a car afterwards: at the driver's door the game takes it for the pedal.
+      const p = who && g.s.players.find((q) => q.id === who.id && q.holding === 'brick');
+      if (p) { delete p.holding; c.act({ signal: 'fare/brick' }); if (mark(c, 'said/head/armed')) c.act(lines.fareBrick); }
+      else if (mark(c, 'said/head/' + (who ? 'armed' : k > 2 ? 'last' : k))) c.act(line);
     }
     if (since(c, 'fare/head') < HEAD) return;
     delete n['fare/head'];
     if ((n['fare/n'] = k + 1) >= heads.length) mark(c, 'fare/counted');
     return;
   }
-  says(c, 'fare/counted', [[0.4, lines.fareYesterday], [2.6, lines.farePrice], [6, lines.fareCard], [8, lines.fareWhat]]);
-  if (since(c, 'fare/counted') < 9) return;
+  // He wants to see the wagons as well. It ends sooner if somebody stands in his light.
+  if (n['fare/looked'] === undefined) {
+    says(c, 'fare/counted', [[0.3, lines.fareWagons], [2.8, lines.fareBlankets]]);
+    if (there) mark(c, 'fare/peeps');
+    const before = c.players.find((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - WINDOW[0], p.position[2] - WINDOW[2]) < 1.8);
+    if (before && since(c, 'fare/peeps') > 1 && since(c, 'fare/peeps') < 4) { mark(c, 'fare/looked'); c.act(lines.fareLight); return; }
+    says(c, 'fare/peeps', [[4, lines.fareBoot], [7.5, lines.fareMyBoot], [10.5, lines.fareOneBoot]]);
+    if (since(c, 'fare/peeps') < 12.5 && since(c, 'fare/counted') < 24) return;
+    mark(c, 'fare/looked');
+  }
+  says(c, 'fare/looked', [[1.6, lines.fareYesterday], [3.8, lines.farePrice], [7.2, lines.fareCard], [9.2, lines.fareWhat]]);
+  if (since(c, 'fare/looked') < 10.2) return;
   // Somebody empties a pocket into his hand. If nobody does, Ines has an idea.
   if (mark(c, 'fare/asks')) c.act({ setProp: 'fare/pay', active: true });
   if (n['fare/given'] === undefined) {

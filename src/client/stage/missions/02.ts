@@ -216,6 +216,8 @@ export const tollRoad: Score = (f) => {
   // Nobody has pushed. So Walt does, and somebody else steers.
   const back = f.s.props?.find((p) => p.id === 'stall/push')?.position;
   if (dead && back && f.has('stall/walt')) f.actor('person:walt', 'neighbour', [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], 'work', -Math.PI / 2, { ground: true });
+  // And everybody who had been lying under a blanket: two more at the back, one at each side.
+  if (dead && back && f.has('stall/all')) [[0.15, -0.45], [-0.75, 0.8], [2, -1.35], [2.4, 1.35]].forEach(([x, z], i) => f.actor('pushes' + i, 'neighbour', [back[0] + x, back[1] - 1.2, back[2] + z], 'work', -Math.PI / 2, { ground: true }));
   // The clerk counts in the light of two cars and one lantern, and it is in his way.
   const purse = f.s.props?.find((p) => (p.id === 'fare/pay' || p.id === 'fare/paper') && p.active)?.position;
   if (purse) f.light('fareLight', purse, 380, 5, CANDLE);
@@ -324,7 +326,7 @@ export const tollRoad: Score = (f) => {
     }
   }
   // The chain, link by link: slack on the road, or tight between the ring and whatever pulls.
-  const hooked = f.has('chain/on') && !f.has('chain/off') && !down;
+  const hooked = f.has('chain/on') && !(f.has('chain/off') && f.age('chain/off') <= f.age('chain/on')) && !down;
   const puller = hooked ? [...f.s.vehicles].filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - RING[0], a.position[2] - RING[2]) - Math.hypot(b.position[0] - RING[0], b.position[2] - RING[2]))[0] : undefined;
   if (!down && near(f, HOOK, 90)) {
     let end: Vec3 = f.at(HOOK, 0, 0.12);

@@ -858,6 +858,12 @@ for (const n of [1, 4]) test(`counted: ${n} in the row stand still, pay, take th
   assert.ok(!g.s.weaponsLowered && c.alive('fare') > 0 && c.counters['fare/turns'] === undefined, 'they stay beside the cars and leave everybody alone');
   for (const id of ['one', 'two']) assert.equal(c.vehicle(id)!.held, undefined, 'the keys are back');
 });
+test('counted: he takes the brick out of their hand, so that they can get into a car afterwards', () => {
+  const g = row(), c = g.runtime, p = g.s.players[0];
+  p.holding = 'brick';
+  hold(g, 80, 0, () => c.counters['fare/counted'] !== undefined);
+  assert.equal(p.holding, undefined);
+});
 test('counted: nobody has to do anything, and nobody who only watches is stuck there', () => {
   const g = start(1, 'fare');
   stand(g, [2398, -28.7, -376]);
@@ -914,6 +920,30 @@ function dies(n = 1) {
 const quietly = (g: Game) => { for (const i of men(g, 'rush', 'toll')) g.runtime.retire(g.s.army.view.id[i]); };
 /** Behind it, wherever it is. */
 const behind = (g: Game, k = 0) => { const p = g.s.players[k], at = g.runtime.prop('stall/push')!.position; p.position = [at[0] - 0.9, g.world.groundHeight(at[0] - 0.9, at[2] + k * 0.9, at[1]), at[2] + k * 0.9]; p.velocity = [0, 0, 0]; };
+test('counted: he looks into the wagons, finds a boot, and whoever stands in his light spares them that', () => {
+  const looks = (inHisLight: boolean) => {
+    const g = row(), c = g.runtime;
+    hold(g, 80, 0, () => c.counters['fare/counted'] !== undefined);
+    if (inHisLight) stand(g, [2414.6, -29.3, -389]);
+    hold(g, 40, 0, () => c.counters['fare/looked'] !== undefined);
+    assert.ok(c.counters['fare/looked'] !== undefined && g.s.weaponsLowered);
+    return c.counters['fare/peeps/2'] !== undefined;
+  };
+  assert.ok(looks(false), 'one boot, no charge');
+  assert.ok(!looks(true), 'blankets');
+});
+test('the first pull takes the chain off with the small door, and if nobody hangs it on again Walt does', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2;
+  stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
+  hold(g, 0.3); hold(g, 2, Button.use, () => c.counters.towing !== undefined);
+  hold(g, 40, 0, () => jammed(c));
+  hold(g, 1);
+  assert.ok(c.counters.towing === undefined && c.prop('hook')!.active, 'it lies on the road, and is offered again');
+  stand(g, [2520, -31.2, -407]);
+  hold(g, 80, 0, () => open(c));
+  assert.ok(open(c), 'nobody has to do anything');
+});
 test('the car dies in the gate: pushed by two it is over sooner than by one, and by one sooner than by Walt', () => {
   const took = (hands: number) => {
     const g = dies(2), c = g.runtime, from = c.tick, at = c.vehicle('one')!.position[0];
@@ -933,6 +963,17 @@ test('the car dies in the gate: pushed by two it is over sooner than by one, and
   };
   const [walt, one, two] = [took(0), took(1), took(2)];
   assert.ok(two < one * 0.75 && one < walt * 0.7, `${two}, ${one}, ${walt} ticks`);
+});
+test('the car dies in the gate: it never takes a minute, and whoever comes back there finds something to shoot with', () => {
+  const g = dies(), c = g.runtime, from = c.counters['stall/at'];
+  stand(g, [2566, -31.2, -404]);
+  for (let i = 0; i < 30 * 60 && stalled(c); i++) { hold(g, 1 / 30); quietly(g); }
+  assert.ok(!stalled(c) && c.counters['stall/all'] !== undefined, 'everybody is out and pushes');
+  assert.ok(c.tick - from < 30 * 55);
+  for (const id of ['stall', 'out'] as const) {
+    const h = start(1, id), p = h.s.players[0].position;
+    assert.ok(h.s.pickups.some((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < 30), id);
+  }
 });
 test('the car dies in the gate: a bumper does it as well', () => {
   const g = dies(), c = g.runtime, v = c.vehicle('truck')!, one = c.vehicle('one')!;
