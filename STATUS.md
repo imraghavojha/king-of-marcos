@@ -35,7 +35,7 @@ To look at: do her hands and head sit right in the cab (`wheel()` in 11-wagons.t
 **`crew.ts`, `bed.ts`, `riders.ts`:** nothing.
 **`tools/lab/shape.ts`, KINDS['11-last-mile']:** `load -, chase driving, run driving+rescue, wagons sneaking+sabotage, bed escaping, ride holding, gold driving, porch -`.
 **`src/client/vehicles/specs.ts`:** with four on the truck and her at the wheel there are five. The fifth is drawn on the same place as the fourth. A place `bedBack` in the middle of the tailgate would do.
-**Lab:** without a car of their own in `gold`, its people stand beside the next one for up to two minutes and fight, although the goal points to it and "drive" is offered. That is what seed 2 looks like there. Its people also never shoot from the bed, so `ride` is only measured as a ride. How hard the riders are there a person has to say.
+**Lab:** without a car of their own in `gold`, its people stand beside the next one for up to two minutes and fight, although the goal points to it and "drive" is offered. Seen when I broke the truck on purpose, seeds 1 to 3. Seed 2 probably hangs there for the same reason; that very game I have not traced. Its people also never shoot from the bed, so `ride` is only measured as a ride. How hard the riders are there a person has to say.
 **Voices:** thirteen new lines, `says` in `wagons.ts`, and "Chained double. We walk." **Sounds:** the rows from `wall/aims` to `hers/yours` in section 11 of SIGNALS.md.
 ## Open
 Two men of the group `street` were once seen inside each other in `chase` (pacifist, seed 3), not in the last run. Not mine.
