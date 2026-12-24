@@ -342,7 +342,7 @@ for k in (2, 3, 4):
 
 exec(compile((HERE / "roof.py").read_text(), "roof.py", "exec"))
 exec(compile((HERE / "plant.py").read_text(), "plant.py", "exec"))
-for part in ("dress.py", "works.py", "rooms.py", "occupied.py"):
+for part in ("dress.py", "works.py", "rooms.py", "occupied.py", "lived.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 if (HERE / "outside.py").exists(): exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 exec(compile((HERE / "bearing.py").read_text(), "bearing.py", "exec"))

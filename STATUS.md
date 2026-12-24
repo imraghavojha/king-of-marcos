@@ -1,16 +1,17 @@
 state: ready
-step: name back to MITTE, new brick, windows without curtains, the hall visible from outside, trees; `build` is merged. Next: my own critique of the rooms, floor by floor
+step: all points of the last message done, the rooms gone through floor by floor. Waiting for the pictures
 ## Take over
 `tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Outside, five levels of rooms, the glass joint to the twin, 179 lamps in 16 circuits, places, and the set `occupied` with the great gun aimed at Old Main. `NOTES.md` says what is sure and what is guessed.
 ## Tested
 All on the model as pushed.
-- `model.py`: 3,127 panels, near 56,422, glass 372, inside 100,944, far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
-- Both Mitte buildings staged together, twin at 010005d: my 17 routes pass, and one walk from my forecourt reaches all 268 named places of the two buildings, through the joint. With all closed doors left closed, nine stay out: my clean room group and six of the twin (roofs and annex), which have doors.
+- `model.py`: 3,202 panels, near 58,670, glass 372, inside 116,878, far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
+- Both Mitte buildings staged together, twin at 11bdc23: my 17 routes pass, and one walk from my forecourt reaches all 268 named places of the two buildings, through the joint. With all closed doors left closed, nine stay out: my clean room group and six of the twin (roofs and annex), which have doors.
+- Rooms, floor by floor, in my own renderer at eye level. Found and changed: seven offices on the fourth floor had one row of desks and bare carpet (now screens, filing blocks, long tables, boards on wheels, bookcases); the lift lobbies and the upper link were empty (planters with benches, standing boards, machines); the corridors were bare (lockers, framed drawings); three rooms toward the link and the preparation room were thin; the directory in the hall had a column through its text. Nearly all of it is waist or chest high, so it is cover too. A clash test finds no new piece in a wall, a column or a doorway.
 - Windows: a test reads the compiled panes and runs the shader's own formula over every seed and five angles. Curtains: 0.001 % of the cases. Off-white blinds 52 %, nothing 48 %.
 - `quad-kit/walk.ts landmark-roy` on this branch alone: 15 of 17 routes, the two into the twin need the new twin.
 - `science-kit/walk.sh landmark-roy 34,-20,2.5 --shut`: with all closed doors left closed everything is reached but the clean room, its gowning room and the powder in it, which are meant to be shut. `--ways`, all four parts: no named place hangs on a single door.
 - `collapse.ts`: the worst single wall or column costs 20 floors, roofs and walls; a row of 12 columns along a corridor takes its strip down through all four storeys. Without the set `occupied` nothing else falls.
-- `tsc --noEmit` clean. `tests/sim` 291 of 291; `tests/core`, `lab`, `characters` 34 of 34. Not run: `tests/missions`, `net`, `render`.
+- `tsc --noEmit` clean. `tests/sim` 302 of 302, `tests/core` 13 of 13, `tests/lab` 32 of 32. `tests/characters` fails here (1 of 1) because `assets/built/characters/players/raghav_home.json` is not in the repository; it says nothing about this building. Not run: `tests/missions`, `net`, `render`.
 - I looked at it only in a crude renderer of my own (shapes and colours, no light). Looks, lamps and the night are not judged, and nobody has played in it.
 ## Pictures, please
 Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 80; the third floor, the forge and the gun bay also by night with the circuits `works` and `machine` off.
@@ -41,6 +42,10 @@ Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 8
 | Hall with the set | -788.2, 19.5, 86.5 | -777.0, 22.3, 79.9 |
 | Plan of attack | -799.3, 19.9, 68.0 | -804.7, 19.5, 62.1 |
 | Tower banner, forecourt | -772.6, 19.3, 107.6 | -775.0, 29.3, 82.1 |
+| Offices, fourth floor | -790.1, 33.9, 40.3 | -778.4, 32.7, 39.6 |
+| Lift lobby, second floor | -778.4, 24.2, 77.1 | -767.6, 23.3, 66.7 |
+| Link, fourth floor | -800.3, 34.1, 39.8 | -817.8, 32.9, 31.7 |
+| Lockers, entrance corridor | -800.1, 19.4, 57.3 | -787.2, 18.7, 71.6 |
 | Joint, entrance floor, steps and ramp | -810.6, 19.5, 40.0 | -816.7, 17.5, 29.3 |
 | Joint, second floor, ramp over the well | -812.2, 22.9, 25.7 | -811.1, 22.3, 33.6 |
 | Joint, from the twin's side | -817.8, 18.2, 29.7 | -810.1, 18.1, 34.0 |
@@ -48,8 +53,8 @@ Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 8
 To know: the four fields, the link and the tower slot have frames without a drawn pane (`clear`, as in Ingram), so that one sees the hall and the stairs. The other windows use the game's glass.
 ## Needs from others
 - `mitte-joann`: nothing to change at the joint. Our openings stand on yours: middle -818.15, 29.18, 3.0 by 3.0 m, floors 16.50 and 21.30, no doors. Our window on the third floor sits opposite yours at y 27.25 to 28.80. Your bridge ends beside the head of the long outside stair, so I left out three pieces of my white rail there; please keep the 1 m between your rail and the stair free.
-- The name is MITTE again here (wall, sign, notes). `content/names.ts` needs nothing. `mitte-joann` wrote MITTA into `TITLE` because of my earlier note and has to take it back; I have told that session.
-- Brick of the pair: both use `brickTan#d0b9a2@0.22`; reveals and low walls here `brickTan#c8b19a@0.3`. I have sent the twin exactly these strings.
+- The name is MITTE again here (wall, sign, notes). `content/names.ts` needs nothing. `mitte-joann` wrote MITTA into `TITLE` because of my earlier note and has to take it back; I have told that session, but at 11bdc23 it still reads MITTA.
+- Brick of the pair: here `brickTan#d0b9a2@0.22`; reveals and low walls `brickTan#c8b19a@0.3`. I have sent the twin exactly these strings; at 11bdc23 it still has `brickTan#c9b594@0.25`, so the two do not match yet.
 - `src/client/world/buildings/material.ts`: there is no kind for offices on `build`. `kind` comes from a hash of panel number and building, so a hero cannot choose it, and four panes in ten get curtains. I got round it in my folder (`panes.py`: each pane states its size and says it sits near the middle of its window, so curtains start outside it). For all buildings a proper kind would be better. Proposal: panes of heroes with a dirt value from 0.6 to 0.84 (`glass#93a4ad@0.7`, which means nothing today) are offices: `const office = step(0.6, vInfo.y).mul(sized.oneMinus())`, then multiply `cloth` by `office.oneMinus()` and take `select(kind.lessThan(0.3), 1, select(kind.lessThan(0.6), mix(0.2, 0.7, other), 0))` for `drawn` when it is set. Then `panes.py` can go.
 - For everybody with open (`clear`) panes: rooms marked `inside` are drawn only within 7 m (`INSIDE` in `index.ts`). From further off one looks through an empty shell at the sky. My glass corner and the link had that. `seen.py` in my folder finds what shows from outside and moves it to the outside mesh. The twin's glass front has the same `clear` panes.
 - `tools/city/ground/structures.py`: it gives the stairs `w470323297`, `w474907077` and `w474907078` dark rails of its own. My white pipe rails from the pictures stand 0.25 m outside them. Leaving its rails out for these three ids would be better.
@@ -58,7 +63,7 @@ To know: the four fields, the link and the tower slot have frames without a draw
 - `docs/CAMPUS.md`: the row of c64495 is no longer a shell. It lies outside my folder, so I left it alone.
 ## Open
 - The long stair keeps the even slope of the terrain; the pictures show landings. That is in the ground builder, not here.
-- Outside is at 56,400 of 60,000 triangles, because the hall now counts there; inside has 19,000 to spare.
+- Outside is at 58,700 of 60,000 triangles, because the hall now counts there; inside at 116,900 of 120,000. Both are nearly full.
 - Trees: `clear` in `hero.json` now also frees the ramp east of the forecourt, the head of the long stair and the outside stair to the machine hall. It takes effect with `settle.mjs`. Trees beside the paths stay.
 - The big north window still has its glass while the gun looks through it. Hiding a set cannot put a pane back, so the first shot has to break it.
 - `site.json` and `counts.json` in the folder come from the old shell. Nothing of mine reads them; I did not make them, so they are still there.
