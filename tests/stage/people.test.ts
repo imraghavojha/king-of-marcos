@@ -1,0 +1,140 @@
+// Behaviour of the civilians with the real packs, without a graphics chip.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import * as T from 'three/webgpu';
+import type { ClientContext } from '../../src/client/core/context.ts';
+import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
+import { around, POSES, type Pose } from '../../src/client/stage/folk/mind.ts';
+import { Casting } from '../../src/client/stage/folk/roles.ts';
+import { facing, gather, heard, onStage, performer, strike, wardrobe } from '../../src/client/stage/people.ts';
+import type { Frame, Note } from '../../src/client/stage/score.ts';
+
+const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer,
+  scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(60, 1.7, 0.1, 500),
+  ctx = { tier: 'high', scene, camera, local: null, assets: { ensure: async () => {}, buffer: read, json: async (p: string) => JSON.parse(new TextDecoder().decode(await read(p))) } } as unknown as ClientContext;
+camera.position.set(0, 1.6, 8);
+await wardrobe(ctx);
+
+type Extra = { player?: Vec3; fire?: Vec3; walk?: number };
+/** Plays `seconds` of a scene at 60 frames a second and returns everybody. */
+function play(cast: [key: string, role: string, pose: Pose, at: Vec3, yaw?: number][], seconds: number, extra: Extra = {}, each: (t: number) => void = () => {}) {
+  strike();
+  const actors = cast.map(([key, role]) => {
+    const a = performer(role);
+    a.mesh.name = 'stage/' + key;
+    scene.add(a.mesh);
+    return a;
+  });
+  let player = extra.player;
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    const notes = cast.map(([key, role, pose, at, yaw]) => ({ key, model: 'actor', role, pose, position: [...at] as Vec3, yaw: yaw ?? 0 })) as Note[];
+    if (extra.fire) notes.push({ key: 'fire', model: 'blaze', position: extra.fire, yaw: 0, size: 6 });
+    gather({ notes, s: { players: player ? [{ id: 1, position: player }] : [], soldiers: { count: 0 } } as unknown as Snapshot } as unknown as Frame, ctx, 1 / 60);
+    each(t);
+    actors.forEach((a, i) => {
+      const n = notes[i];
+      a.mesh.position.set(n.position[0], n.position[1], n.position[2] - (extra.walk ?? 0) * t);
+      a.mesh.rotation.set(0, n.yaw, 0);
+      a.animate(n.pose!, t, false);
+    });
+    scene.updateMatrixWorld();
+  }
+  const out = onStage().slice(-cast.length);
+  // Whoever has left the scene is forgotten with the next picture.
+  const end = () => {
+    actors.forEach((a) => a.mesh.removeFromParent());
+    gather({ notes: [], s: { players: [], soldiers: { count: 0 } } as unknown as Snapshot } as unknown as Frame, ctx, 1 / 60);
+    scene.updateMatrixWorld();
+    assert.equal(onStage().length, 0, 'somebody stayed behind');
+  };
+  return { out, end };
+}
+/** Lowest and highest point of a person in the pose they are in. */
+function reach(s: ReturnType<typeof onStage>[number]) {
+  const { position, skinIndex, skinWeight } = s.folk.body[2].attributes, m = s.body.matrix;
+  let low = 9, high = -9;
+  for (const i of new Set(s.folk.body[2].index!.array)) {
+    let y = 0;
+    for (let c = 0; c < 4; c++) { const o = skinIndex.getComponent(i, c) * 12 + 4; y += skinWeight.getComponent(i, c) * (m[o] * position.getX(i) + m[o + 1] * position.getY(i) + m[o + 2] * position.getZ(i) + m[o + 3]); }
+    low = Math.min(low, y); high = Math.max(high, y);
+  }
+  return { low, high };
+}
+const turnOf = (q: Float32Array, i: number) => { const [x, y, z, w] = q.subarray(i * 4, i * 4 + 4); return Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)); };
+
+test('nobody is on stage twice while somebody else is free, and everybody stays who they are', () => {
+  const all = ['robe', 'nightcoat', 'hoodie', 'runner', 'denim', 'scarf', 'office', 'vest', 'shawl', 'parka'], there = new Map(all.map((id) => [id, 1])), c = new Casting(), keys = Array.from({ length: 10 }, (_, i) => 'person:runner' + i), out: string[] = [];
+  keys.forEach((k, i) => out.push(c.pick(k, i % 2 ? 'student' : 'someone', there, keys.slice(0, i))!));
+  assert.equal(new Set(out).size, all.length, out.join());
+  assert.deepEqual(keys.map((k, i) => c.pick(k, i % 2 ? 'student' : 'someone', there, keys)), out);
+});
+
+test('people who only wait do not move alike and do not stand still', () => {
+  const { out, end } = play(Array.from({ length: 6 }, (_, i) => ['w' + i, 'someone', 'wait', [i * 1.2, 0, 0]]), 3), first = out.map((s) => s.body.q.slice());
+  for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) { let d = 0; for (let k = 0; k < 28 * 4; k++) d += Math.abs(first[i][k] - first[j][k]); assert.ok(d > 1.2, `${i} and ${j} stand alike (${d.toFixed(2)})`); }
+  end();
+});
+
+test('a body keeps its place when the player walks round it, and only the head follows from near by', () => {
+  const far = play([['a', 'someone', 'stand', [0, 0, 0], 0.4]], 4, { player: [9, 0, -9] }), yaw = far.out[0].world.elements.slice(0, 12); far.end();
+  const near = play([['a', 'someone', 'stand', [0, 0, 0], 0.4]], 9, { player: [1.6, 0, -1.6] });
+  yaw.forEach((v, i) => assert.ok(Math.abs(v - near.out[0].world.elements[i]) < 0.02, 'the whole body turned'));
+  near.end();
+  assert.equal(facing('person:x', [0, 0, 0]), facing('person:x', [0, 0, 0]));
+});
+
+test('with a fire to one side most heads are turned to it most of the time', () => {
+  let toFire = 0, n = 0;
+  const cast = Array.from({ length: 6 }, (_, i) => ['f' + i, 'someone', 'stand', [i * 3, 0, 0], 0] as [string, string, Pose, Vec3, number]);
+  const { end } = play(cast, 24, { fire: [-30, 0, -14] }, (t) => { if (t > 2) for (const s of onStage()) { n++; if (turnOf(s.body.q, 5) > 0.35) toFire++; } });
+  assert.ok(toFire / n > 0.45, `only ${Math.round((toFire / n) * 100)}% of the time`);
+  end();
+});
+
+test('a bang near by makes everybody start, one far away does not', () => {
+  const hips = () => onStage().map((s) => s.body.p[1]);
+  for (const [at, starts] of [[[4, 0, -6], true], [[400, 0, 0], false]] as const) {
+    let before: number[] = [], least: number[] = [];
+    const { end } = play([['b0', 'someone', 'stand', [0, 0, 0]], ['b1', 'someone', 'stand', [2, 0, 0]]], 3, {}, (t) => { if (t >= 2 && !before.length) { before = hips(); least = hips(); heard([...at] as Vec3, 1); } else if (before.length) hips().forEach((y, i) => (least[i] = Math.min(least[i], y))); });
+    before.forEach((y, i) => assert.equal(y - least[i] > 0.035, starts, `${starts ? 'did not start' : 'started'}: ${(y - least[i]).toFixed(3)}`));
+    end();
+  }
+});
+
+test('somebody running past is let through', () => {
+  const player: Vec3 = [0.2, 0, 6];
+  let most = 0;
+  const { end } = play([['g', 'someone', 'stand', [0, 0, 0]]], 2.4, { player }, () => { player[2] -= 5 / 60; most = Math.max(most, Math.abs(onStage().at(-1)?.world.elements[12] ?? 0)); });
+  assert.ok(most > 0.35 && most < 1.1, `stepped ${most.toFixed(2)} m aside`);
+  end();
+});
+
+test('two who hug stand close and face each other, wherever the mission put them', () => {
+  const notes = [{ key: 'a', model: 'actor', role: 'someone', pose: 'hug', position: [0, 0, 0], yaw: 2 }, { key: 'b', model: 'actor', role: 'someone', pose: 'hug', position: [1.4, 0, 0.5], yaw: 2 }] as Note[];
+  gather({ notes, s: { players: [], soldiers: { count: 0 } } as unknown as Snapshot } as unknown as Frame, ctx, 1 / 60);
+  const [a, b] = notes;
+  assert.ok(Math.abs(Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) - 0.34) < 0.01);
+  assert.ok(Math.abs(Math.abs(a.yaw - b.yaw) - Math.PI) < 0.01);
+});
+
+test('in every pose the feet or the seat are on the ground, in every size', () => {
+  const bad: string[] = [];
+  for (const pose of POSES) {
+    if (['sit', 'write', 'wrap', 'eat', 'hug', 'hugged'].includes(pose)) continue;
+    const { out, end } = play([['p-' + pose, 'someone', pose, [0, 0, 0]], ['q-' + pose, 'someone', pose, [2, 0, 0]]], 1.6);
+    for (const s of out) { const { low, high } = reach(s); if (low < -0.36 || low > 0.09 || high > 2.35) bad.push(`${pose} (${s.folk.who.id}): ${low.toFixed(2)} to ${high.toFixed(2)}`); }
+    end();
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('sixty people cost the processor little', () => {
+  // Poses and matrices, which is nearly all of it.
+  const { out, end: stop } = play(Array.from({ length: 60 }, (_, i) => ['m' + i, 'someone', 'wait', [(i % 10) * 1.5 - 7, 0, -(i / 10 | 0) * 2]]), 0.2), wish = { clip: 'cold', arms: 'phoneFilm', look: [3, 1, -9], mood: [0, 0, 0, 0.4, 0, 0], talk: false, fade: 0.5, still: false };
+  // The fastest of forty frames: a busy machine slows some of them, never all.
+  let ms = Infinity;
+  for (let k = 0; k < 40; k++) { const t = performance.now(); for (const s of out) { s.body.update(1 / 60, wish, 0, [0, 0, 0], 0); s.body.put(s.rows, 0, s.world, [0, 0, 0]); } ms = Math.min(ms, performance.now() - t); }
+  console.log(`60 people: ${ms.toFixed(2)} ms a frame`); assert.ok(ms < 3, `${ms.toFixed(2)} ms`); stop();
+});

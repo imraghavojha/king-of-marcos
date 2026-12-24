@@ -37,6 +37,8 @@ export interface Motion {
 export const STROLL = 1.5;
 /** Metres per second backwards with a friend by the collar. */
 export const HAUL = 1.6;
+/** How fast something heavy moves with so many hands on it. */
+export const pull = (hands = 1) => HAUL * (hands > 2 ? 2.1 : hands > 1 ? 1.75 : 1);
 /** What a crowd leaves of somebody's speed. */
 export const PRESSED = [1, 0.55, 0.16, 0];
 export function crowdLeaves(crush: number, x: number, z: number) {
@@ -175,6 +177,7 @@ export function stepMovement(
     p.motion = Object.assign(motion, state.motion ?? newMotion());
     if (state.stroll === undefined) delete p.stroll;
     if (state.dragging === undefined) delete p.dragging;
+    if (state.hands === undefined) delete p.hands;
     if (state.draggedBy === undefined) delete p.draggedBy;
     if (state.floored === undefined) delete p.floored;
     if (state.crush === undefined) delete p.crush;
@@ -433,7 +436,7 @@ export function stepMovement(
     const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
-      const pace = (floored ? 0 : hauling ? Math.min(speed, HAUL) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
+      const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       v[0] += (dx * pace - v[0]) * a;
       v[2] += (dz * pace - v[2]) * a;
     }

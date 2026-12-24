@@ -250,6 +250,18 @@ test('whatever anybody presses on moving ground, both machines agree and nobody 
   }
 });
 
+test('the dead slide with the floor they lie on, and do not stay in the air when it is gone', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 20, 6], course: { pieces: [{ ...floor([{ t: 1, turn: [0, -0.7, 0] }]), then: { keys: [{ t: 1, turn: [0, -0.7, 0] }], cues: [{ t: 1, what: 'break' }] } }] }, setup: [{ spawn: { unit: 'levy', at: [0, 20, 2], count: 2, fixed: true } }] }) }), b = g.s.army.view;
+  g.tick();
+  g.s.army.hp.fill(0, 0, 2);
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  for (let t = 0; t < 45; t++) g.tick();
+  assert.ok(b.z[0] < 1 && b.y[0] < 20.2 && b.y[0] > 10, `${b.y[0]}, ${b.z[0]}`);
+  g.runtime.act({ piece: 'floor', do: 'then' });
+  for (let t = 0; t < 200; t++) g.tick();
+  assert.ok(Math.abs(b.y[0]) < 0.01 && Math.abs(b.y[1]) < 0.01, 'on the ground');
+});
+
 test('a checkpoint brings the ground back too', () => {
   const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 1, move: [0, -9, 0] }])] } }) });
   const saved = g.save();

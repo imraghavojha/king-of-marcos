@@ -17,11 +17,11 @@ const { origin: [ox, oy, oz], yaw } = JSON.parse(readFileSync(new URL('../arba-c
 const at = (x: number, y: number): Vec3 => [ox + x * c - y * q, oy + 0.06, oz - x * q - y * c];
 // In the building's own axes, see arba-club/furnish.py
 const ways: Record<string, [number, number][]> = {
-  'pool front to lounge to front doors': [[2.62, -5.4], [2.62, -2.6], [5.4, 0.6], [2.4, 4.2], [2.0, 8.8], [2.0, 11.6]],
-  'building 4 to lounge through the computer room': [[19.2, -2.2], [16.6, -2.1], [10.2, -1.2], [7.6, -0.9], [5.4, 0.6]],
-  'building 4 to lounge through the office': [[19.2, -2.2], [16.4, -1.9], [14.75, -0.2], [14.75, 2.6], [12.4, 4.4], [10.0, 6.1], [7.6, 6.1], [5.4, 0.6]],
+  'pool front to lounge to front doors': [[3.75, -5.4], [3.75, -2.6], [5.4, 0.6], [3.0, 4.2], [3.21, 8.8], [3.21, 11.6]],
+  'building 4 to lounge through the computer room': [[19.2, -0.79], [16.6, -0.8], [10.2, -1.2], [7.6, -0.9], [5.4, 0.6]],
+  'building 4 to lounge through the office': [[19.2, -3.66], [16.4, -3.6], [14.75, -0.2], [14.75, 2.6], [12.4, 4.4], [10.0, 6.1], [7.6, 6.1], [5.4, 0.6]],
   'mail room to office': [[18.6, 8.6], [14.9, 7.0], [11.4, 6.9]],
-  'west door through the games room to the pool': [[-17.0, -9.6], [-13.6, -9.4], [-6.0, -9.5], [-2.4, -13.9], [0.6, -13.9]],
+  'west door through the games room to the pool': [[-17.0, -8.5], [-13.6, -8.6], [-6.0, -9.5], [-2.6, -14.17], [0.6, -14.17]],
   'games room to bar to lounge': [[-3.95, -8.6], [-3.95, -5.4], [-2.2, -1.2], [2.0, 0.4]],
   'games room to breakfast to bar': [[-12.55, -8.6], [-12.4, -5.6], [-10.4, -2.0], [-3.6, -1.4]],
   'bar to gym to lounge': [[-5.65, -1.4], [-5.65, 2.0], [-4.4, 2.86], [-1.7, 2.7], [1.9, 2.6]],

@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAMPAIGN } from '../../content/missions/index.ts';
-import { UNITS } from '../../src/shared/constants.ts';
+import { UNITS, CHARACTERS } from '../../src/shared/constants.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import { actOf, isComplete, isRestore, led, place } from '../../src/lab/adapter.ts';
@@ -57,7 +57,7 @@ const wordsOf = (line: string) => line.split(/\s+/).length, flat = (a: Vec3, b: 
 const SILENT = /^(director|habits|answer\/.*\/over|encounter|goal\/.*\/gone|restore)/;
 
 export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 420): Curve {
-  const who = (['raghav', 'aadin', 'cooper', 'nikhil'] as const).slice(0, turn.crew).map((character, id) => ({ id, character, name: '' }));
+  const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: turn.mission, seed: turn.seed, players: who } as Recipe, level()), { game } = session, people = who.map((_, i) => person(game, turn.seed + i * 31, i)), cpu = process.cpuUsage();
   const c: Curve = { ...turn, seconds: 0, finished: false, danger: [], hurt: [], noise: [], speed: [], talk: [], big: [], empty: [], kind: [], acts: [], helped: [], downs: [], restarts: [], idle: who.map(() => 0), alone: who.map(() => 0), fell: who.map(() => 0) };
   const first = game.s, busy = who.map(() => -999), fired = who.map(() => -999);
@@ -248,7 +248,7 @@ export async function curve(args: string[], project: string): Promise<number> {
   const turns: Turn[] = missions.flatMap((mission) => sizes.flatMap((crew) => Array.from({ length: crew === 1 ? seeds : 1 }, (_, i) => ({ mission, seed: i + 1, crew, minutes }))));
   const games: Curve[] = [];
   mkdirSync(out, { recursive: true });
-  await pool<Turn, Curve>(fileURLToPath(import.meta.url), turns, simBuild(), (t, c) => { games.push(c); console.log(`${t.mission}, ${t.crew} player${t.crew > 1 ? 's' : ''}, seed ${t.seed}: ${clock(c.seconds)}${c.finished ? '' : ', not to the end'}${c.helped.length ? `, helped on ${c.helped.length} times` : ''}`); }, true);
+  await pool<Turn, Curve>(fileURLToPath(import.meta.url), turns, simBuild(), (t, c) => { games.push(c); console.log(`${t.mission}, ${t.crew} player${t.crew > 1 ? 's' : ''}, seed ${t.seed}: ${clock(c.seconds)}${c.finished ? '' : ', not to the end'}${c.helped.length ? `, helped on ${c.helped.length} times` : ''}`); }, true, turns.length > 8 ? 2 : 3);
   writeFileSync(join(out, all ? 'all.json' : `${missions[0]}.json`), JSON.stringify(games));
   const show = missions.map((m) => games.filter((g) => g.mission === m && g.crew === Math.min(...sizes))), faults: string[] = [];
   const twins = show.flatMap((a, i) => show.slice(i + 1).map((b) => ({ a: a[0], b: b[0], r: alike(a[0], b[0]) }))).filter((p) => p.r > 0.75).sort((a, b) => b.r - a.r);

@@ -2,13 +2,14 @@ import * as THREE from 'three/webgpu';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { MotionData } from '../characters/army/data.ts';
 import { render } from '../render/api.ts';
+import { GRADES } from '../render/grade.ts';
 import { environment as shared, frame } from '../render/uniforms.ts';
 import { Bridge } from './bridge.ts';
 import { LeanBuildings } from './buildings.ts';
 import { LeanCrowd } from './crowd.ts';
 import { leanFiles } from './files.ts';
 import { Ground, type GroundIndex } from './ground.ts';
-import { Hours, openAir } from './light.ts';
+import { EXPOSED, Hours, openAir } from './light.ts';
 import { LeanRenderer, type Knobs, type Lamp, type LeanFrame } from './renderer.ts';
 
 /** Colours of the ground by the numbers in the height map, for where there is no picture of it. */
@@ -42,10 +43,11 @@ class Lean implements ClientModule {
     const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0]; lean.bridge = new Bridge(gl);
     const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, (height?.heightAt(start[0], start[2], 'terrain') ?? 0) - 1), LeanBuildings.open(gl, { ...ctx, assets: files } as ClientContext), lean.load(files)]);
+    const mission = ctx.params.get('mission') ?? ctx.level?.mission.id; if (mission && GRADES[mission.slice(0, 2)]) render.setGrade(mission.slice(0, 2));
     this.fixed = Number(ctx.params.get('share') ?? 0); this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
-    lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); lean.finish();
-    this.frame = { eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals };
-    ctx.draw = () => this.draw(ctx); Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
+    lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); await lean.ground.prepare(); lean.finish();
+    this.frame = { eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals, grade: { film: [], pull: [], gain: [1, 1, 1], shadows: [0, 0, 0], highlights: [0, 0, 0], grain: 0 } };
+    render.lights.cells = false; ctx.draw = () => this.draw(ctx); Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
   }
   /** The first pictures upload and compile a lot, so the title card stays until they flow. */
   settled(): boolean { return this.frames > 40 && this.lean.settled && this.slow === 0; }
@@ -53,9 +55,11 @@ class Lean implements ClientModule {
   private eye = 1; private shut = 0;
   private light(ctx: ClientContext, dt: number, snap: boolean): void {
     const e = ctx.environment, l = { ...this.hours.update(e.weather, e.hour, dt, snap, render.weatherSeconds) }, s = l.sunDirection, open = openAir(l), seen = this.seen = this.lean.measured / open;
-    if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 24; } if (snap) this.shut = 24;
+    if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 40; this.lean.hasty = 8; } if (snap) { this.shut = 40; this.lean.hasty = 8; }
     if (seen > 0) { const goal = Math.min(12, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.85 : seen < MIDDLE ? (MIDDLE / seen) ** 0.5 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6)); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
     l.exposure *= this.eye; l.gains = [l.gains[0] * this.eye, l.gains[1] * this.eye]; const c = 0.155 / 1.019; l.haze = l.haze.map((v, i) => { if (i > 2) return v; const x = c * v / (1 - Math.min(v, 1.0) / 1.019 + 1e-6) * this.eye; return x / (x + 0.155) * 1.019; }); if (this.frame) { this.frame.light = l; this.frame.skies = this.hours.skies; this.frame.skyMix = this.hours.mix; }
+    // The mission's grade, or a scene's, on top of what the hour asks for.
+    const g = render.grade, [contrast, foot, colour, ...pull] = l.look, bright = 2 ** g.stops / EXPOSED; if (this.frame) this.frame.grade = { film: [contrast * g.contrast, contrast * g.contrast * foot, colour * g.saturation, g.vignette], pull, gain: [(1 + g.warmth * 0.16) * bright, (1 + g.tint * 0.08) * bright, (1 - g.warmth * 0.18) * bright], shadows: g.shadows, highlights: g.highlights, grain: g.grain }; l.air = [l.air[0] * g.haze / l.hazed, l.air[1], l.air[2], l.air[3]];
     // A few modules ask for these on the processor.
     frame.exposure.value = l.exposure; shared.sunDirection.value.set(s[0], s[1], s[2]); shared.sunColor.value.set(l.sun[0] * Math.PI, l.sun[1] * Math.PI, l.sun[2] * Math.PI); for (let i = 0; i < 3; i++) render.skyNits[i] = l.skyUp[i];
   }

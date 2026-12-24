@@ -2,6 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { concourse } from '../bowl/concourse.ts';
 
 /** venues.ts warms these four banks for a mission that switches them on by hand. This one does not. */
 export const banks = ['westLow', 'westHigh', 'north', 'south', 'eastLow', 'eastHigh'];
@@ -47,6 +48,7 @@ function under(f: Frame) {
     f.put('breakerLever', 'lever', f.at(p, 0, 0, 0.16, south), { yaw: south, pitch: -0.96 });
     f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
+  concourse(f);
 }
 
 /**
@@ -193,7 +195,7 @@ function ending(f: Frame) {
   }
   // The shells light the bowl. Four of them, then the smoke has it.
   const s = f.age('stadium/salvo');
-  if (s < 7) f.light('sky', bowl(-6, 27, 27), 160000 * Math.abs(Math.sin(s * 2.9)) * clamp((7 - s) / 3), 95, [0xffb35c, 0xff5a4a, 0xfff0d0][Math.floor(s * 1.4) % 3]);
+  if (s < 7) f.light('sky', bowl(-6, 27, 27), 70000 * Math.abs(Math.sin(s * 2.9)) * clamp((7 - s) / 3), 95, [0xffb35c, 0xff5a4a, 0xfff0d0][Math.floor(s * 1.4) % 3]);
 }
 
 export const newYear: Score = (f) => {

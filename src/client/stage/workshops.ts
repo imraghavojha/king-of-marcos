@@ -42,7 +42,7 @@ export const workshops = {
     const skins = [0x7d6a50, 0x5f6e6b, 0x8a7a62, 0x6a4f3c, 0x91897a];
     const boards = (x0: number, x1: number, z: number, y0: number, y1: number, side = 0) => { for (let i = 0, x = x0; x < x1 - 0.05; i++) { const w = Math.min(0.42 + ((i * 7) % 3) * 0.13, x1 - x), at = x + w / 2, h = y1 - y0 - ((i * 5) % 3) * 0.04; p.box(skins[(i * 3 + Math.round(z)) % 5], side ? [side * 2.6, y0 + h / 2, -at] : [at, y0 + h / 2, z], side ? [0.07, h, w - 0.02] : [w - 0.02, h, 0.07], [0, 0, 0.008 * Math.sin(i * 4)]); x += w; } };
     boards(-2.6, -0.92, -3.4, 0, 2.5); boards(0.92, 2.6, -3.4, 0, 2.5); boards(-0.92, 0.92, -3.4, 0, 0.84); boards(-0.92, 0.92, -3.4, 2.36, 2.52);
-    for (const s of sides) { boards(0, 3.4, 0, 0, 2.5, s); p.box(oak, [s * 0.95, 1.6, -3.43], [0.08, 1.6, 0.06]); }
+    for (const s of sides) { boards(s > 0 ? 1.4 : 0, 3.4, 0, 0, 2.5, s); p.box(oak, [s * 0.95, 1.6, -3.43], [0.08, 1.6, 0.06]); }
     for (const y of [0.85, 1.6, 2.35]) p.box(oak, [0, y, -3.43], [1.86, 0.06, 0.05]); p.box(oak, [0, 1.6, -3.43], [0.05, 1.5, 0.05]);
     for (let i = 0; i < 7; i++) p.box(i % 2 ? weld : rust, [-2.5 + i * 0.83, 2.6 + (i % 2) * 0.02, -1.75], [0.86, 0.035, 3.9], [0.03, 0, 0]);
     // Somebody has chalked a skull on it, and under it a saint.

@@ -82,9 +82,9 @@ try {
       if (run % 30 === 0) { still = Math.hypot(...p.position.map((x, i) => x - last[i])) < 0.15 ? still + 1 : 0; last = [...p.position]; }
       if (retries > 5) { status = 'blocked'; break; }
       const f = bot(s, 0), busy = !!(f.buttons & 3), moving = Math.hypot(f.moveX, f.moveY) > 0.05;
-      let yaw = f.yaw, pitch = busy ? f.pitch : -0.05;
+      let yaw = f.yaw, pitch = busy || bot.note.goal === 'king' ? f.pitch : -0.05;
       // He looks at what he came for: the light, the stand, the box.
-      if (!busy && !moving) { const at = s.objective.target ?? m.areas.throne.center; yaw = Math.atan2(p.position[0] - at[0], p.position[2] - at[2]); pitch = 0.05; }
+      if (!busy && !moving && bot.note.goal !== 'king') { const at = s.objective.target ?? m.areas.throne.center; yaw = Math.atan2(p.position[0] - at[0], p.position[2] - at[2]); pitch = 0.05; }
       // Up on the tower he keeps his hands off the mouse, like somebody who has just seen it move. Then the game may turn his head.
       if (id === 'The tower' && !moving && !(f.buttons & 3)) { yaw = view.yaw; pitch = view.pitch; }
       input.scripted = { moveX: f.moveX, moveY: f.moveY, yaw: wrap(yaw - view.yaw) * (busy ? 0.45 : 0.14), pitch: (pitch - view.pitch) * 0.2 };

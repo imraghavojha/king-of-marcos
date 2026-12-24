@@ -8,8 +8,6 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { readFileSync } from 'node:fs';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
 import { lookout, toSnow, walls } from '../../content/missions/10-epiphany/places.ts';
-import { mess, toShelter } from '../../content/missions/06-home-court/places.ts';
-import { boardAt } from '../../content/missions/06-home-court/board.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { areas as river, ladders } from '../../content/missions/07-high-water/places.ts';
@@ -110,36 +108,7 @@ test('10 both ladders carry a player between street and roof', () => {
   }
 });
 
-const freed = (n: number, from: string, routes: Record<string, Vec3[]>, meet: string, seconds: number, before?: (g: Game) => void) => {
-  const m = at(n), ids = Object.keys(routes), ends = Object.values(routes).map((r) => r.at(-1)!), g = play(m, [...ends, m.areas[meet].center], 60), a = g.s.army;
-  before?.(g);
-  begin(g, from);
-  if (n === 6) for (const s of ['NW', 'SW', 'NE', 'SE']) g.runtime.activate(m.props!.findIndex((q) => q.id === 'cell/' + s));
-  else for (const id of ids) g.runtime.act({ person: id, mode: 'hide' });
-  for (let i = 0; i < 30 * seconds; i++) { a.hp.fill(0); for (const p of g.s.players) p.health = 100; step(g, 1); }
-  ids.forEach((id, i) => { const p = g.runtime.person(id)!.position; assert.ok(Math.hypot(p[0] - ends[i][0], p[2] - ends[i][2]) < 0.8, id + ' stopped at ' + p.map((v) => v.toFixed(1))); });
-};
-test('06 everyone who is freed reaches safety', chain(6), () => freed(6, 'Open the pens', toShelter, 'court', 14));
-
-test('06 the scoreboard is cover once it has landed, and only then', chain(6), () => {
-  const m = at(6), g = play(m, [boardAt], 50), [x, y, z] = boardAt, solid = () => g.world.blocked(x, y + 0.1, z + 1.6, 0.3, 1.2);
-  g.s.players[0].position = [...m.areas.shelter.center];
-  begin(g, 'Shoot the scoreboard down');
-  step(g, 5);
-  g.world.collapse(g, 5, mess);
-  assert.ok(!solid(), 'solid before it falls');
-  g.runtime.activate(m.props!.findIndex((q) => q.id === 'winch'));
-  step(g, 60);
-  assert.ok(solid(), 'not solid after it lands');
-});
-
-test('06 a timed scene waits for somebody to stand up', chain(6), () => {
-  const m = at(6), id = 'Fight from the seats', g = play(m, [m.areas.perch.center], 50), p = g.s.players[0];
-  p.position = [...m.areas.perch.center];
-  begin(g, id);
-  for (let i = 0; i < 30 * 84; i++) { p.health = 0; p.stance = 'downed'; g.s.army.hp.fill(0); g.s.retry = false; step(g, 1); if (g.runtime.id !== id) break; }
-  assert.equal(g.runtime.id, id, id + ' moved on with everyone on the floor');
-});
+// Mission 6 has its own file: home-court.test.ts, mission 5 too: still-water.test.ts.
 
 test('09 every dressed floor of the tower stands where the stage expects it', () => {
   const floors = JSON.parse(readFileSync('src/client/stage/missions/09-floors.json', 'utf8')) as Record<string, { spots: number[][] }>;

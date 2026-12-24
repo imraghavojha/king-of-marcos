@@ -7,7 +7,7 @@
 // "unseen": from behind, by somebody he had not had in view for a second and a half.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { UNITS } from '../../src/shared/constants.ts';
+import { UNITS, CHARACTERS } from '../../src/shared/constants.ts';
 import type { Snapshot } from '../../src/shared/types.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { Session } from '../../src/lab/session.ts';
@@ -16,8 +16,8 @@ import { person } from './person.ts';
 
 interface Blow { tick: number; amount: number; unseen: boolean; by: string; sent: boolean }
 export async function downs(mission: string, { seed = 1, crew = 1, minutes = 5, level = 'regular' as 'easy' | 'regular' | 'hard' } = {}) {
-  const players = (['raghav', 'aadin', 'cooper', 'nikhil'] as const).slice(0, crew).map((character, id) => ({ id, character, name: '' }));
-  const session = new Session({ mission, seed, players, difficulty: level } as ConstructorParameters<typeof Session>[0], (await levelFor(mission))()), { game } = session;
+  const players = CHARACTERS.slice(0, crew).map((character, id) => ({ id, character, name: '' }));
+  const session = new Session({ mission, seed, players, difficulty: level }, (await levelFor(mission))()), { game } = session;
   const people = players.map((_, i) => person(game, seed + i * 31, i)), seen = players.map(() => new Map<number, number>()), blows: Blow[][] = players.map(() => []);
   const out: string[] = [], sentences: string[][] = [];
   let hurt = 0, unseen = 0, count = 0, stopped = '';

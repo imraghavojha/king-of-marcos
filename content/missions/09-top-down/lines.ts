@@ -17,9 +17,10 @@ export const lines = {
   coffee: say('neighbour', 'Last of the coffee. Go on, I’ve had six days of it.'),
   sister: say('neighbour', 'She’s here? She drove here? In the van?'),
   idleKnock: say('raghav', 'He’s still knocking. Listen at the stairs.'),
-  desks: say('dhruv', 'They’ve stacked half an office on these stairs. Go across!'),
+  desks: say('dhruv', 'Stairs are blocked. And somebody’s boarded up the rest.'),
   groan: say('mohit', 'Guys? The floor just moved.'),
-  slide: say('raghav', 'Hold on to something!'),
+  slide: say('raghav', 'It’s going over. The whole side’s going over!'),
+  jump: say('dhruv', 'Up! Get up there and jump!'),
   alive: say('aadin', 'Everybody? Say something. Anything.'),
   // Red cloth
   red: say('mohit', 'They throw at red. That’s a whole floor of red.'),

@@ -3,7 +3,7 @@ import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
 import { render } from '../../../render/api.ts';
 import { Banners, type Banner } from '../banners.ts';
-import { ending, face, take } from '../compose.ts';
+import { cab, ending, take } from '../compose.ts';
 import type { SetPiece } from '../film.ts';
 
 /** Where Aquarena comes out under the interstate. The host stands on it, a kilometre deep. */
@@ -31,7 +31,8 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
  * among them the bridge is a line against the sun, and he is not even a dot.
  */
 export const title = ending([
-  take(3.8, { place: face(HOST), from: [0.12, 0.015, -0.94], to: [0.08, 0.02, -0.78], look: [0, 0.005, 0], lens: 27, lensTo: 25, sharp: [0.02, 0.02, -0.1], range: 0.06, hand: 1.6, grade: { stops: 0.75, contrast: 1.14, haze: 0.7 } }),
+  // From the dashboard. Outside, the roof is in the way of his face.
+  take(3.8, { place: cab(HOST), from: [0.46, -0.13, -0.72], to: [0.4, -0.1, -0.64], look: [0.03, -0.035, 0], lens: 25, lensTo: 23.5, sharp: [0.02, 0.02, -0.1], range: 0.07, hand: 1.6, grade: { stops: 0.8, contrast: 1.14, haze: 0.5, fill: 0.32 } }),
   take(4.0, { from: [2549, -22.4, -419.5], to: [2546.6, -21.5, -419], look: [2450, -28.8, -416.5], lens: 34, lensTo: 30, hand: 1, grade: { haze: 0.3, warmth: 0.22, stops: 0.15 } }),
   take(3.0, { from: [2518.6, -29.7, -421.5], to: [2517.9, -29.65, -420.2], look: [2504, -29.4, -416], lens: 27, lensTo: 25, hand: 1.2, grade: { haze: 0.8, warmth: 0.24, stops: 0.3 } }),
   take(3.8, { from: [2445.2, -28.2, -424.6], to: [2446.8, -27.95, -423.8], look: [2600, -19, -338], lens: 36, lensTo: 33, hand: 1.1 }),

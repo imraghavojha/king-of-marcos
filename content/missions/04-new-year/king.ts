@@ -17,7 +17,8 @@ const HOME: [number, number][] = [[-43.6, 23.4], [-43.6, 30.6], [-47.4, 22.6], [
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 const inBox = (p: PlayerState) => {
   const [x, y, z] = local(p.position);
-  return p.health > 0 && y > 3.4 && x < -40.5 && x > -50 && z > 18 && z < 36;
+  // Also whoever has only got as far as the rows under it: four pairs of hands come over the edge and pull him up.
+  return p.health > 0 && x < -40.5 && x > -50 && z > 18 && z < 36 && (y > 3.4 || (y > 1.4 && x < -42 && z > 21 && z < 33));
 };
 const looks = (p: PlayerState) => {
   const x = SEAT[0] - p.position[0],
@@ -34,8 +35,17 @@ function hold(ctx: MissionContext, guests: PlayerState[]) {
     group = a.groups.indexOf('king');
   for (const p of guests) {
     const k = s.kit[s.players.indexOf(p)];
-    c['held/x' + p.id] ??= p.position[0];
-    c['held/z' + p.id] ??= p.position[2];
+    if (c['held/x' + p.id] === undefined) {
+      // In front of him, two metres away, and they turn his head as well.
+      const at = bowl(-43.9, 27 + p.id * 0.9, 5.2);
+      c['held/x' + p.id] = at[0];
+      p.position = at;
+      p.motion = newMotion();
+      delete p.stunt;
+      c['held/z' + p.id] = at[2];
+      p.yaw = k.frame.yaw = Math.atan2(at[0] - SEAT[0], at[2] - SEAT[2]);
+      host(ctx).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+    }
     p.position = [c['held/x' + p.id], p.position[1], c['held/z' + p.id]];
     p.velocity = [0, p.velocity[1], 0];
     // Both arms. He can look, and he can try.
@@ -47,9 +57,11 @@ function hold(ctx: MissionContext, guests: PlayerState[]) {
   for (let i = 0; i < v.count; i++) {
     if (a.group[i] !== group || a.hp[i] <= 0) continue;
     const p = guests[n % guests.length],
-      side = n++ * (Math.PI / 2) + Math.PI / 4,
-      x = p.position[0] + Math.cos(side) * 0.95,
-      z = p.position[2] + Math.sin(side) * 0.95,
+      // One on each arm, two more a step behind them. Nobody between him and the king, and nobody behind his back.
+      [turn, far] = ([[1.45, 0.85], [-1.45, 0.85], [1.9, 1.75], [-1.9, 1.75]] as const)[n++ % 4],
+      side = Math.atan2(SEAT[2] - p.position[2], SEAT[0] - p.position[0]) + turn,
+      x = p.position[0] + Math.cos(side) * far,
+      z = p.position[2] + Math.sin(side) * far,
       d = Math.hypot(x - v.x[i], z - v.z[i]);
     a.passive[i] = 1;
     a.wind[i] = 0;
