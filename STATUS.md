@@ -1,9 +1,9 @@
 state: working
-step: downs on the new walk (28841ca6), missions 9 to 16, 4 of 8 played. The critiques of 9 and 10 are finished.
+step: downs on the new walk (28841ca6), missions 9 to 16, 5 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the new walk, 28841ca6, missions 9 to 16
-4 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
+5 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
 
 | mission | downs per ten minutes alone | minutes | with four | minutes |
 |---|---|---|---|---|
@@ -11,11 +11,11 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 4 of 8 played. The cri
 | 10-epiphany | ▼ **0.8** (0.8 / 0.9) | 12:57 / 10:48 | ▼ **1.1** (1.2 / 1.1) | 10:44 / 16:36, helped 4 |
 | 11-last-mile | ▲ **5.2** (5.4 / 5.0) | 9:13, 2 restarts / 12:06, helped 2, 1 restarts | **2.8** (1.7 / 3.7) | 13:02, 1 restarts / 15:42, helped 1, 1 restarts |
 | 12-quiet-floor | ▼ **0.0** (0.0 / 0.0) | 8:19 / 7:03 | ▼ **0.2** (0.0 / 0.5) | 6:14 / 5:18 |
-| 13-bus-loop | not played yet | | | |
+| 13-bus-loop | ▲ **2.6** (1.6 / 3.3) | 12:08, helped 1, 1 restarts / 15:04, helped 3, 1 restarts | **3.4** (4.3 / 2.7) | 10:59, helped 1, 1 restarts / 17:20 not to the end, helped 3, 1 restarts |
 | 14-office-hours | not played yet | | | |
 | 15-open-gym | not played yet | | | |
 | 16-first-day | not played yet | | | |
-| **all played** | **1.7** | | **1.4** | |
+| **all played** | **1.9** | | **1.9** | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
@@ -23,8 +23,9 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 4 of 8 played. The cri
 - **10-epiphany** alone too few, 0.8: `court` 2; with four too few, 1.1: `houses` 9, `court` 3.
 - **11-last-mile** alone too many, 5.2: `run` 7, `bed` 3, `gold` 1.
 - **12-quiet-floor** alone too few, 0.0: nobody goes down at all; with four too few, 0.2: `dark` 1.
+- **13-bus-loop** alone too many, 2.6: `tower` 3, `out` 2, `rain` 1, `queue` 1.
 
-**Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1.
+**Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1; 13-bus-loop with four, 3.4: `tower` 27, `queue` 6, `out` 5.
 
 **How:** `npm run lab -- curve <nn> --crews 1,4 --seeds 2` on a clean checkout of 28841ca6. That command plays four players only once, whatever `--seeds` says (`curve.ts`, "together once"), so seed 2 with four comes from the same `play()`, called by a script of mine outside the repository. Nothing in the checkout was changed. Two games a cell: a single number can easily be off by one.
 
