@@ -965,6 +965,20 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | hound/up | He takes the stairs three at a time. |
 | hound/growls | Low, from the bench. He looks at a door, three seconds before it opens. |
 | horn | A horn on a post beside a fire. It steams. |
+| bread | A loaf on the table where they had their soup. |
+| throw | The loaf in a hand of ours, held out, while the dog is near enough. |
+| leaf | The iron handle of the pool door, on the inside. |
+| leaf/shut, leaf/opens | Two heavy leaves fall shut over a stone floor, and later they are pushed open again. |
+| scent/lifts | At the end of the lane a dog stops walking. |
+| scent/hears | Far down the lane a dog blows through its nose, twice, and a chain runs out. |
+| scent/gate | The same nose at the gate, close to the ground, quick. |
+| scent/runs | It gives tongue, once, and there are claws on tiles. |
+| scent/claws | It stands up against the door, and scratches. |
+| scent/up | It has seen somebody: a growl and a chain that falls. |
+| scent/calls | The man with the lantern shouts for the others. |
+| bread/have, bread/thrown | A crust breaks. It lands on stone and rolls. |
+| scent/eats | A dog that eats, and a man who pulls at the rope for nothing. |
+| scent/over | The chain goes away, or there is nobody left to hold it. |
 | horn2 | Its twin, on the wall of the north side. Only there for a crew. |
 | blow, blow2 | The horn in a hand of ours, up at the mouth for as long as somebody holds on. |
 | horn/call | The same horn, and this time a man who can: long, and over all the roofs. |

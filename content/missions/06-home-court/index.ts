@@ -8,6 +8,7 @@ import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN,
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
+import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { lines } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
@@ -45,7 +46,7 @@ export default {
   start,
   yaw: Math.PI / 2,
   areas,
-  course,
+  course: { ...course, pieces: [...course.pieces!, ...LEAVES] },
   structures: [galleries],
   objectives: [],
   setup: [
@@ -56,7 +57,7 @@ export default {
     ...diners.map(({ at, yaw }, i): Action => ({ spawn: { at, yaw, unit: i === 3 ? 'sergeant' : 'levy', pose: 'eat', group: 'mess', fixed: true, wakes: 'seen' } })),
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
-    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
+    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
@@ -89,6 +90,9 @@ export default {
     { id: 'ball', at: LINE, via: 'use', radius: 1.9, repeat: true, actions: [] },
     { id: 'leash', at: [LEASH[0], LEASH[1] + 0.7, LEASH[2]], via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'horn', at: HORN, via: 'use', radius: 2, repeat: true, actions: [] },
+    { id: 'bread', at: BREAD, via: 'use', radius: 1.7, repeat: true, actions: [] },
+    { id: 'throw', at: BREAD, via: 'use', radius: 3, repeat: true, actions: [] },
+    { id: 'leaf', at: LEAF, via: 'use', radius: 1.1, repeat: true, actions: [] },
     { id: 'phones', at: PHONES, via: 'use', radius: 2.2, repeat: true, actions: [] },
   ],
   acts: [
@@ -185,9 +189,10 @@ export default {
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => ahead(c),
-      quiet: true,
+      quiet: 'no waves',
+      population: [pack],
       beats: [
-        alive('out', once('all/free', freeAll), register, saint, pilgrim, father, ring, ball, hound, phones, horn, pens, strays, gone, dusk(16.1), lead),
+        alive('out', once('all/free', freeAll), register, saint, pilgrim, father, ring, ball, hound, phones, horn, pens, strays, gone, dusk(16.1), lead, scent),
         { id: 'fled', when: (c) => c.elapsed > 0.8 && c.counters.wake !== undefined, actions: [lines.fled] },
         { id: 'four', gap: 2, when: (c) => c.elapsed > 2, actions: [lines.four] },
         { id: 'ahead', gap: 3, when: (c) => c.elapsed > 5 && !waved(c), actions: [lines.ahead] },
@@ -208,7 +213,7 @@ export default {
       quiet: true,
       population: LOOK.map((l) => ({ id: l.id, kind: 'patrol' as const, at: l.route[0], count: 1, units: ['lantern' as const], calm: true as const, route: l.route })),
       beats: [
-        alive('missing', once('all/free', freeAll), register, father, ring, ball, hound, pens, strays, gone, dusk(16.3), missing),
+        alive('missing', once('all/free', freeAll), register, father, ring, ball, hound, pens, strays, gone, dusk(16.3), missing, lost),
         { id: 'seven', when: (c) => c.elapsed > 2.5, actions: [lines.seven] },
         { id: 'round', gap: 1, when: (c) => since(c, 'one/runs') > 2.5, actions: [lines.round] },
       ],
@@ -226,7 +231,7 @@ export default {
       quiet: true,
       arrive: [cue('host/returns')],
       beats: [
-        alive('ready', once('all/free', freeAll), back, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, ram, ready, dusk(16.4)),
+        alive('ready', once('all/free', freeAll), back, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, ram, ready, lost, dusk(16.4)),
         { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
         { id: 'shut', gap: 3, when: (c) => c.elapsed > 6, actions: [lines.shut] },
         { id: 'fortress', gap: 3, when: (c) => c.elapsed > 10, actions: [lines.fortress] },
