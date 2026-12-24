@@ -1,7 +1,9 @@
-state: ready
-step: life in the places we have, ten small situations (docs/LIFE.md), done
+state: working
+step: length and shape, 1: the new parts (three pins, the drum, the lake)
 
 Mission 7, High Water. Branch `cloud/high-water`, with `build` 8e9ab0e in it.
+
+**Not here yet:** section 7 of docs/GAMEPLAY.md. `origin/build` is still 8e9ab0e, which this branch already has. I work from the measure as you wrote it in the message. Please push `build`.
 
 ## Take over
 - `content/missions/07-high-water/`
