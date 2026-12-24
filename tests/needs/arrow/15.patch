@@ -1,56 +1,110 @@
+diff --git a/content/missions/15-open-gym/blanco.ts b/content/missions/15-open-gym/blanco.ts
+index 73f2308..ea879c2 100644
+--- a/content/missions/15-open-gym/blanco.ts
++++ b/content/missions/15-open-gym/blanco.ts
+@@ -458,19 +458,47 @@ export function hall(c: C) {
+   strings(c, heard); siege(c, heard);
+   mess(c, heard); boy(c, heard); clerk(c, heard); roof(c, heard); lantern(c, heard); watch(c, heard); light(c); threshold(c);
+ }
+-/** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
++/** There is one marker for the four of them. It goes by one, and by somebody else only when `off` says he is `by` further on: two on the same
++ *  landing would throw it to and fro between them. */
++const leads = (c: C, key: string, all: PlayerState[], off: (p: PlayerState) => number, by: number) => {
++  const was = all.find((p) => p.id === c.counters[key]), best = all.reduce<PlayerState | undefined>((a, p) => (a && off(a) <= off(p) ? a : p), was);
++  const p = was && best && off(was) - off(best) < by ? was : best;
++  if (p) c.counters[key] = p.id;
++  return p;
++};
++/** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope.
++ *  What it has said once it goes on saying until they are clearly somewhere else: `way/roof`, `way/in`, `way/next`. */
+ export function beacon(c: C): Vec3 | string | null {
+   if (fallen(c)) return null;
+-  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find(indoors) ?? alive[0];
+-  if (high || !p) return 'banner';
+-  if (!indoors(p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
+-  const side = sideOf(p.position[0], p.position[2]), held = post(c);
+-  const other = side === 'west' ? 'east' : 'west', y = p.position[1], broken = !whole(c, side, y) && whole(c, other, y);
+-  const stair = STAIRS[broken || (c.counters['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
++  const m = c.counters, alive = c.players.filter(up), high = alive.some((p) => p.position[1] > ROOF - (m['way/roof'] ? 2.4 : 0.8) && inside(HOUSE, p.position[0], ROOF, p.position[2]));
++  if (high) m['way/roof'] = 1; else delete m['way/roof'];
++  if (high || !alive.length) return 'banner';
++  const within = alive.filter((p) => indoors(p) || (m['way/in'] && Object.values(doorstep).some((at) => flat(at, p.position) < 6)));
++  if (!within.length) { delete m['way/in']; delete m['way/next']; const { position: at } = alive[0]; return flat(at, doorstep.back) + 12 < flat(at, doorstep.portal) ? doorstep.back : doorstep.portal; }
++  m['way/in'] = 1;
++  const { position: at } = leads(c, 'way/up', within, (p) => -p.position[1], 2)!, y = at[1];
++  const side = sideOf(at[0], at[2]), held = post(c), other = side === 'west' ? 'east' : 'west', broken = !whole(c, side, y) && whole(c, other, y);
++  const stair = STAIRS[broken || (m['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
+   // Floor by floor. A light three ceilings up says nothing about where the stair is: first to it, then up to the next landing, then out.
+-  const floor = FLOORS.reduce((a, b) => (Math.abs(b - p.position[1]) < Math.abs(a - p.position[1]) ? b : a)), near = flat(p.position, stair.well) < 3.4;
+-  const next = near ? FLOORS.find((y) => y > p.position[1] + 0.7) : floor;
+-  return next === undefined ? stair.out : [stair.foot[0], next, stair.foot[2]];
++  const floor = FLOORS.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)), off = flat(at, stair.well), next = off < 3.4 ? FLOORS.find((f) => f > y + 0.7) ?? ROOF : floor;
++  // On the flight itself one is now a step nearer, now a step further. It goes back down only for somebody who has lost a floor, or walked away.
++  const to = off < 8 && m['way/next'] > next && y > m['way/next'] - 4.4 ? m['way/next'] : next;
++  m['way/next'] = to;
++  return to === ROOF ? stair.out : [stair.foot[0], to, stair.foot[2]];
++}
++/** And out again, when the banner is down: for as long as most of them are under that roof. Behind its walls the ridge is no way, and from the
++ *  foot of the builders' shaft it points through one. Down or up the stair to the lawn, and out where they came in. */
++export function leave(c: C): Vec3 | null {
++  const m = c.counters, alive = c.players.filter(up), within = alive.filter((p) => indoors(p) && p.position[1] < ROOF - 1.4);
++  if (within.length * 2 < alive.length + (m['way/out'] ? 0 : 1) || !within.length) { delete m['way/out']; delete m['way/last']; return null; }
++  m['way/out'] = 1;
++  const LAWN = FLOORS[2], lawn = (p: PlayerState) => Math.abs(p.position[1] - LAWN) * 6 + flat(p.position, doorstep.portal), { position: at } = leads(c, 'way/down', within, lawn, 8)!, y = at[1];
++  // Two steps past the glass, or they stop in the door.
++  if (Math.abs(y - LAWN) < (m['way/last'] ? 2.2 : 0.8)) { m['way/last'] = 1; return [-1322.6, LAWN, 209.2]; }
++  delete m['way/last'];
++  const side = sideOf(at[0], at[2]), stair = STAIRS[whole(c, side, y) ? side : side === 'west' ? 'east' : 'west'];
++  if (flat(at, stair.well) > 3.4) return [stair.foot[0], FLOORS.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)), stair.foot[2]];
++  return [stair.foot[0], y < LAWN ? FLOORS.find((f) => f > y + 0.7)! : FLOORS.findLast((f) => f < y - 0.7)!, stair.foot[2]];
+ }
+ 
+ const high = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
 diff --git a/content/missions/15-open-gym/index.ts b/content/missions/15-open-gym/index.ts
-index db52398..30813ad 100644
+index f9349a1..99843f5 100644
 --- a/content/missions/15-open-gym/index.ts
 +++ b/content/missions/15-open-gym/index.ts
-@@ -1,6 +1,6 @@
- import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
- import { areas, start, starts } from './places.ts';
--import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup } from './works.ts';
-+import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup, openHouse, wayBanner } from './works.ts';
- import { mark, since } from '../06-home-court/host.ts';
+@@ -5,7 +5,7 @@ import { mark, since } from '../06-home-court/host.ts';
  import { course, ride, stands, theRide } from './ride.ts';
  import { lines } from './lines.ts';
-@@ -233,7 +233,7 @@ export default {
-       id: 'officers',
-       goal: 'The war banner',
-       region: ['blanco', 'heights'],
--      beacon: (c) => (fallen(c) ? null : 'banner'),
-+      beacon: (c) => (fallen(c) ? null : wayBanner(c)),
-       arrive: [{ weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' }, ...house],
+ import { life, lifeProps } from './life.ts';
+-import { hallProps, officers } from './blanco.ts';
++import { hallProps, leave, officers } from './blanco.ts';
+ 
+ // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
+ type C = MissionContext;
+@@ -223,15 +223,15 @@ export default {
+       // Every act may use these roads. Only the banner makes them the way home.
+       enter: 'done',
+       region: ['heights', 'blanco'],
+-      beacon: 'ridge',
++      beacon: (c) => leave(c) ?? 'ridge',
+       breath: 12,
+-      arrive: [{ weather: 'clear', hour: 18.2 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
++      arrive: [{ weather: 'clear', hour: 18.2 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { vehicle: 'suburban', at: [-1321.5, 23.6, 96.5], yaw: 0.4 }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
        population: [
-         // A house full of officers, on every floor something else: nobody has to meet all of them.
-@@ -245,6 +245,7 @@ export default {
-       pressure: { limit: 6, rest: [28, 42], mix: officers },
+         { id: 'roadmen', kind: 'stragglers', at: 'road', groups: 2, count: 3 },
+         { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims' },
+         { id: 'bendmen', kind: 'guard', at: 'bend', count: [2, 3, 3, 4], units: ['spearman', 'levy'] },
+       ],
+-      cars: ['suburban'],
++      // The car stands on the way up, see arrive. Where the street gave it a place, it was often the pit behind the house, and out of that nobody drives.
+       pressure: { limit: 4, rest: [40, 60], mix: grooms },
        beats: [
          ...works,
-+        alive('house', openHouse),
-         { id: 'see', when: (c) => !!c.looks([-1326.6, 37, 212.6], 130), actions: [lines.banner] },
-         // While it stands they come back, and every time a little better dressed.
-         { id: 'rally', when: (c) => c.elapsed > 75 && !fallen(c), actions: [{ send: ['knight', 'manAtArms', 'spearman', 'levy'], from: 'portal', contingent: 'household', horn: true }] },
 diff --git a/content/missions/15-open-gym/works.ts b/content/missions/15-open-gym/works.ts
-index 86dc855..f613e9d 100644
+index 77cb2b9..72ee7a5 100644
 --- a/content/missions/15-open-gym/works.ts
 +++ b/content/missions/15-open-gym/works.ts
-@@ -36,9 +36,13 @@ export function regroup(c: C) {
- // ---- The doors
- const GATE: Record<Way, Vec3[]> = { front: [[-1110.9, 22.2, 42.4], [-1108.7, 22.2, 44.6]], court: [[-1088.5, 22.6, 69.8], [-1086.8, 22.6, 71.5]], east: [[-1058.8, 22.7, 122], [-1060, 22.7, 123.7]] };
- const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
--function breakGate(c: C, way: Way) {
-+/** The middle door of Blanco. The guards have come out of it, and the rally comes out of it: it stands open. Shut it takes five hundred
-+ *  points of damage, and under the marker nobody guesses that. */
-+export const openHouse = (c: C) => { if (mark(c, 'house/open')) breakDoors(c, [[-1324.9, 24.9, 211.2]]); };
-+const breakGate = (c: C, way: Way) => breakDoors(c, GATE[way]);
-+function breakDoors(c: C, at: Vec3[]) {
-   const w = host(c).world;
--  for (const [x, y, z] of GATE[way])
-+  for (const [x, y, z] of at)
-     for (const j of w.around(x, z, 1.6)) {
-       const { panel, owner, b } = w.boxes[j];
-       if (panel.kind !== 'door' || owner !== j || !(w.hp[j] > 0) || Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) > 1.2) continue;
-@@ -58,8 +62,34 @@ const PLACE = { saddles: 'tack', winch: 'ramp', horn: 'ledge' } as const;
+@@ -57,9 +57,27 @@ const PLACE = { saddles: 'tack', winch: 'ramp', horn: 'ledge' } as const;
+ /** Where the nearest one is that is not done. */
  export const job = (c: C) => {
    const me = standing(c)[0]?.position ?? areas.middle.center, d = (id: (typeof JOBS)[number]) => flat(areas[PLACE[id]].center, me) + 2.5 * Math.abs(areas[PLACE[id]].center[1] - me[1]);
-   const id = left(c).reduce<(typeof JOBS)[number] | null>((a, b) => (a === null || d(b) < d(a) ? b : a), null);
+-  const id = left(c).reduce<(typeof JOBS)[number] | null>((a, b) => (a === null || d(b) < d(a) ? b : a), null);
++  // One job at a time: the marker leaves it only when it is done, or when another one is a good deal nearer. Three steps to one side are no reason.
++  const todo = left(c), was = todo.find((id) => JOBS.indexOf(id) === c.counters['way/job']), best = todo.reduce<(typeof JOBS)[number] | null>((a, b) => (a === null || d(b) < d(a) ? b : a), null);
++  const id = was && best && d(was) < d(best) + 15 ? was : best;
++  if (id) c.counters['way/job'] = JOBS.indexOf(id);
 +  // The horn hangs on a gallery five metres up. For whoever stands under it the marker is its stair, and the nearer one of the two.
 +  if (id === 'horn' && me[1] < 23.8) {
 +    const n = c.counters, k = flat(LEDGE_STAIRS[0][0], me) < flat(LEDGE_STAIRS[1][0], me) ? 0 : 1, off = flat(LEDGE_STAIRS[k][0], me);
@@ -58,27 +112,16 @@ index 86dc855..f613e9d 100644
 +    if (off < 3.5) n['horn/stair'] = 1; else if (off > 9) delete n['horn/stair'];
 +    return LEDGE_STAIRS[k][n['horn/stair'] ? 1 : 0];
 +  }
++  // Between the corridor and the winch stands the wall of the pool, askew, with one gap in it. First that, and then the winch.
++  if (id === 'winch' && me[1] > 20.4) {
++    const n = c.counters, over = me[0] - me[2] + 1257;
++    if (over < 0) n['winch/in'] = 1; else if (over > 5) delete n['winch/in'];
++    if (!n['winch/in'] && flat(me, WALL_GAP) < 30) return WALL_GAP;
++  }
    return id && PLACE[id];
  };
++const WALL_GAP: Vec3 = [-1183, 21.09, 74.2];
 +const LEDGE_STAIRS: [Vec3, Vec3][] = [[[-1165, 21, 29], [-1160, 25, 24]], [[-1147.5, 21.8, 67], [-1154.5, 25, 71.5]]];
-+/** The banner stands on the roof, and from the lawn one sees it straight overhead. In at the portal, through the hall, up the
-+ *  stair in its corner: a mark at each, for whoever has got furthest. */
-+const TO_BANNER: Vec3[] = [areas.portal.center, [-1331, 23.67, 209.5], [-1338.5, 23.67, 223], [-1342, 28, 227], areas.banner.center];
-+export const wayBanner = (c: C): Vec3 => {
-+  const got = standing(c).map(({ position: at }) => {
-+    const [x, y, z] = at;
-+    if (y > 27.2) return 4;
-+    if (y > 24.6 && flat(at, TO_BANNER[2]) < 9) return 3;
-+    if (y > 22.8 && flat(at, TO_BANNER[2]) < 4) return 3;
-+    if (y > 22.8 && x < -1329.5 && z > 207.5 && flat(at, TO_BANNER[2]) < 17) return 2;
-+    return y > 22.8 && flat(at, TO_BANNER[0]) < 5 ? 1 : 0;
-+  });
-+  // A mark that has been reached stays reached, or the marker turns round on the threshold. From the door again only when all have gone away, or have fallen to the floor below.
-+  const { counters: n } = c, gone = !standing(c).some((p) => p.position[1] > 21.5 && flat(p.position, areas.banner.center) < 45);
-+  // The stair is begun again by whoever has slipped off it.
-+  const fell = n['banner/way'] === 4 && !standing(c).some((p) => p.position[1] > 25);
-+  return TO_BANNER[(n['banner/way'] = gone ? 0 : Math.max(fell ? 3 : n['banner/way'] ?? 0, ...got))];
-+};
  
  // ---- The herd
  export const loose = (c: C) => c.counters['herd/go'] !== undefined;
