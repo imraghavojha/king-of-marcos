@@ -1,7 +1,7 @@
 import { ANIMS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, doors, eaters, glow, HEAD, laundry, leavers, letter, nets, off, riggers, room, speaker, stew, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leavers, letter, nets, off, riggers, room, speaker, stew, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
@@ -338,6 +338,26 @@ function hers(f: Frame) {
   for (const s of [-1, 1]) f.light('hers' + s, bay(far + (t > 6.5 ? 0.6 * s : 0), s * Math.min(6, wide), 1 + Math.min(1.2, Math.max(0, t - 6.5) * 0.7) + 0.05 * Math.sin(f.t * 6 + s)), t < 6.5 ? 1500 : 900 * flicker(f, s), t < 6.5 ? 14 : 8, t < 6.5 ? 0xffe9c8 : FIRE);
 }
 
+/** The dark hall, once everybody has run out. Dust falls where it creaks, and a party with lanterns goes along the wall. */
+function counting(f: Frame) {
+  const since0 = f.age('hall/creaks'), t = since0 >= 0 ? since0 : f.t;
+  if (f.active('keys')) {
+    f.put('herKeys', 'keys', HOOK, { yaw, size: 1.5, roll: 0.06 * Math.sin(f.t * 1.7) });
+    f.light('herKeysLight', off(HOOK, 0, 0.5, 0.35), 240 + 60 * Math.sin(f.t * 2.2), 3, WARM);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (t + i * 2.3) % 9.2;
+    if (a < 1.6) f.put('trickle' + i, 'dust', room([-2.6, 0.9, -0.2, 2.4][i], [-3.6, -5.1, -1.9, -6.4][i], 3.1 - a * 1.9), { size: 0.35 + a * 0.25 });
+  }
+  if (!f.is('keys') || f.has('party/gone')) return;
+  const v = f.s.soldiers;
+  let k = 0;
+  for (let j = 0; j < v.count && k < 4; j++) {
+    const at: Vec3 = [v.x[j], v.y[j], v.z[j]];
+    if (v.anim[j] === DEAD || v.pose?.[j] !== 8 || !indoors(at, 0.4) || counted.some((q) => Math.hypot(q[0] - at[0], q[2] - at[2]) < 0.8)) continue;
+    f.lamp('party' + k++, [at[0], at[1] + 1.35, at[2]], true, 1000);
+  }
+}
 export const dineIn: Score = (f) => {
   // West of the interstate nobody sees the house any more.
   bringing(f);
@@ -386,6 +406,7 @@ export const dineIn: Score = (f) => {
   }
 
   // ---- It is over
+  if (f.is('keys', 'lane')) counting(f);
   if (broken) {
     const age = Math.max(f.age('truce/broken'), f.age('truce/over')), tipped = since(f, 'booths/tip', 'tipped');
     if (age >= 0 && age < 1.2) f.light('flashTable', room(-1.35, -3.3, 1.2), 1600 * (1 - age / 1.2), 7, 0xffd9a0);
@@ -396,7 +417,7 @@ export const dineIn: Score = (f) => {
       for (let i = 0; i < 5; i++) f.put('spilt' + i, 'cup', room(-3 + i * 1.1, -3.4 - ((i * 3) % 4) * 0.8, 0.04), { yaw: i, roll: 1.5, size: 1.4 });
     }
     // The warm light goes when the violet one comes in.
-    f.light('hallBroken', room(2.6, -3.4, 2.4), (fell > T.through ? 420 : 1050) * (Math.sin(f.t * 13) * Math.sin(f.t * 5.1) > 0.35 ? 0.25 : 1), 9, WARM);
+    f.light('hallBroken', room(2.6, -3.4, 2.4), (f.is('keys') ? 170 : fell > T.through ? 420 : 1050) * (Math.sin(f.t * 13) * Math.sin(f.t * 5.1) > 0.35 ? 0.25 : 1), 9, WARM);
     // His book, in the wreck. It lies open, and somebody has put a lamp beside it.
     if (f.active('book')) { f.put('bookLeft', 'ledger', f.at('book', 0, 0.12), { yaw: yaw + 0.4 }); f.lamp('bookLamp', f.at('book', 0.45, 0, 0.2), true, 260); }
   }

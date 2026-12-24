@@ -3,6 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { fooled, loud } from './lane.ts';
+import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { stores } from './boss.ts';
 import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
@@ -137,7 +138,7 @@ export default {
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
     { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
-    ...handles, plugProp, pushProp,
+    ...handles, plugProp, pushProp, keysProp,
   ],
   acts: [
     {
@@ -267,7 +268,19 @@ export default {
         { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 40, actions: [send(['firePot', 'crossbowman'], 'line')] },
       ],
       nudge: (c) => [free(c) ? lines.idleOut : lines.idleHouse, cue('cooler/bang')],
-      done: (c) => c.id === 'house' && ((free(c) && since(c, 'cook/out') > 2 && outdoors(c)) || (free(c) && !!c.near('van', 14))),
+      done: (c) => c.id === 'house' && free(c) && since(c, 'cook/out') > 2,
+    },
+    {
+      // The hall they have eaten in, dark. He asks for a count again, and this time somebody can be three.
+      id: 'keys',
+      goal: 'Her keys',
+      region: ['indoors', 'top', ...camp],
+      enter: 'done',
+      beacon: wanted,
+      quiet: true,
+      beats: [...always, alive('keys', keys)],
+      nudge: (c) => [have(c) ? lines.idleSit : lines.idleKeys],
+      done: keysDone,
     },
     {
       id: 'lane',

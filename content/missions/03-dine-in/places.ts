@@ -146,6 +146,12 @@ export const HEAD: Vec3 = room(-1.55, -2.5, 1.25);
 export const BENCH = { left: -1.99, right: -1.11, from: -8.3, to: -2.95 };
 /** Where they stand after a restart, and where somebody comes in who was still outside. */
 export const beside: Vec3[] = [room(-2.05, -8.35), room(-0.75, -8.3), room(-3.3, -6.6), room(0.3, -5.2)];
+/** Later: against the wall by the counter, between two men who sit there. */
+export const GAP: Vec3 = room(1.8, -3.05);
+/** One, two and four. Three is the gap. */
+export const counted: readonly Vec3[] = [room(0.3, -6.1), room(3.25, -3.1), room(0.3, -3.1)];
+/** Where he has hung up her keys: on the wall by the counter, beside the man who counts his sacks. */
+export const HOOK: Vec3 = room(2.6, -0.9, 1.1);
 /** Tables and benches. They go over when everybody jumps up. */
 export const furniture = { collapse: 1965, panels: [8, 9, 10, 11, 17, 18, 19, 20, 21, 22] };
 /** The men on the roof who take the sign down for the king. */

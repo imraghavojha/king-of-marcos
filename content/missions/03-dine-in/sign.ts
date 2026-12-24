@@ -3,7 +3,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { belt } from './ride.ts';
 import { mark } from '../06-home-court/host.ts';
-import { BENCH, furniture, room, yaw } from './places.ts';
+import { BENCH, furniture, room, yaw, GAP } from './places.ts';
 
 // The violet sign over the door, and the two benches. The sign is the building's own: the men on the roof have it on ropes
 // all evening. It leans, lies down on the roof, is dragged over the long table, and the roof was not made for that.
@@ -24,6 +24,8 @@ const keys: Key[] = [
   // And the rest of it.
   { t: T.down, turn: [0.09, -1.93, 0.05], move: way(-1, 2.95, -1.75), ease: 'fall' },
 ];
+/** One place on the floor, from either side. */
+const gapLine = { id: 'gap', kind: 'squeeze' as const, speed: 1.2, shut: true, points: [room(1, -2.15), room(1.5, -3), GAP, room(2.1, -3), room(2.6, -2.15)] };
 export const course: CourseDef = {
   pieces: [
     {
@@ -45,7 +47,7 @@ export const course: CourseDef = {
   lines: [...([['left', BENCH.left, -2.75], ['right', BENCH.right, -0.1]] as const).map(([id, x, out]) => ({
     id: 'bench/' + id, kind: 'squeeze' as const, speed: 1.35,
     points: [room(id === 'left' ? x - 0.06 : -0.75, BENCH.from), room(x, -7.75), room(x, BENCH.to - 0.05), room(out, BENCH.to + (id === 'left' ? 0.65 : 0.35))],
-  })), belt.line],
+  })), belt.line, gapLine],
 };
 
 /** What it does to the house: the roof over the table, and the thin walls of the washrooms, so that nothing stands between anybody and it. The same whether somebody sits under it or not. */
