@@ -12,7 +12,7 @@ try {
   const { page } = session; let pieces = Promise.resolve(); alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 235) * 1000);
   page.on('pageerror', (e) => console.error('page:', String(e).slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('FILM')) console.error(m.text().slice(0, 300)); });
   await page.exposeFunction('__piece', (b) => { pieces = pieces.then(() => appendFileSync(raw, Buffer.from(b, 'base64'))); return pieces; });
-  await page.waitForFunction(() => window.__game?.ctx.local && window.__game.ctx.scene.getObjectByName('player:0'), null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__game?.ctx.local && window.__game.ctx.scene.getObjectByName('player:0'), null, { timeout: 100000 }).catch(async () => { throw new Error('Did not start. ' + JSON.stringify(await page.evaluate(() => ({ game: !!window.__game, ready: window.__game?.ready, local: !!window.__game?.ctx?.local, snapshot: !!window.__game?.ctx?.snapshot, modules: window.__game?.modules?.map((m) => m.name), text: document.body.innerText.slice(0, 300) })).catch(String)) + ' ' + JSON.stringify(session.errors().slice(0, 8))); });
   const rows = await page.evaluate(async ({ width, height, seconds }) => {
     const g = window.__game, { ctx, input } = g, real = performance.now.bind(performance); input.scripted = { moveX: 0, moveY: 0, yaw: ctx.local.yaw, pitch: -0.04 };
     for (let calm = 0, last = real(), until = last + 30000; calm < 15 && last < until;) { await new Promise(requestAnimationFrame); const t = real(); calm = t - last < 90 ? calm + 1 : 0; last = t; }

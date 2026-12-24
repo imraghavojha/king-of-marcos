@@ -63,13 +63,31 @@ Tried on our bones and our course (`film.mjs --gait 3`, film `procedural-1`). Go
 
 Largest jolt and slide of a foot over the whole course come from `measure.ts`; run it for both gaits instead of trusting an old table.
 
+## State on 24 December, 13:15, and what is next
+
+Runs only with `?gait=2`, alone. Agreed with the lead: a trial group in the evening, everybody when these five are done.
+
+| | Who | State |
+|---|---|---|
+| Played in real missions (1, 4, 13) | Locomotion | **not done.** The film tool `mission.mjs` got no picture yet; at a machine load of 200 to 300 it is not known whether that is the load or the walk |
+| Switch as a constant, wire format | Level engine | being made |
+| Soldiers' half | cloud, moving-bodies | ready by their account, 299 of 299 lab games |
+| `moves.bin`, `moves.json` in the core pack | coordinator | paths given; without them the game shows the older clips and says so |
+| `npm run check` on everything together | whoever assembles | not run |
+
+Done since the first films: a gun low in one hand and a free arm that swings (`relax()` in animator.ts), an arm that pumps in the sprint, braking hard first and soft at the end, a lens a little nearer that follows a moment late, sliding along turned walls (stood still for 69 of 99 steps, now none), blows that make him stagger, feet that go onto the middle of a tread.
+
+Seams with others: `animator.adopt(pose)` and `animator.going` for physical/, `animator.carried` for what swings on him ("Players again"; when their springs are live, `dangle()` goes except for the folds), `GunMotion.body` and `load` for combat/, `footfall()` in audio/steps.ts, `strike()` in movement.ts for everybody who hits a player.
+
 ## What still looks wrong
 
-1. Stairs and slopes: the hips wander (between 31 and 100 cm over the course's stairs by the measure), steps do not fit the treads.
-2. Side steps, backwards and aiming still use a walk that is turned round. Legs cross. Needs recorded side steps.
+1. Stairs: feet stand on the treads now by the measure (worst slide 13 cm before, 3 now). **Not seen in a film yet.** Speed on stairs is a guess.
+2. Side steps, backwards and aiming still use a walk that is turned round. Legs cross. Needs recorded side steps: 100STYLE has them.
 3. Crouched walking is the old clip.
 4. Turning on the spot is steps by formula.
-5. The pack: springs come from "Players again".
-6. Hands on walls and rails, a shoulder in the crowd, mud: not begun.
-7. Sprint: 3.1 to 3.3 steps a second by the measure against 3.5 in Red Dead.
-8. A player who walks along a wall turned by 8 degrees stops dead (mission 12, reported by its owner). Not looked at yet.
+5. The start after a turn back leans too far to the side.
+6. The pack moves almost as one piece with the back.
+7. Hands on walls and rails, a shoulder in the crowd, mud, posture by health and tiredness, a key for walking, walking outside of quiet scenes when nothing is wrong: not begun. `Button.walk` and `motion.tired` have their place on the wire already.
+8. Sprint: 3.1 to 3.3 steps a second by the measure against 3.5 in Red Dead.
+9. No reference yet for: stops and turns in Red Dead, stairs anywhere but Uncharted 4, anything in GTA IV.
+10. How it feels to play: nobody has played it.

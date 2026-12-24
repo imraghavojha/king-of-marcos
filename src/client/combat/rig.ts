@@ -71,7 +71,7 @@ export class Rig {
     this.root.remove(old);
     // What he held goes to the hip or over the shoulder and is not simply gone.
     this.leaving.clear();this.leave=1;
-    if(this.parent.visible&&!isThrown(this.weapon)){this.leaving.add(old);this.leave=0;this.toHip=SHORT.has(this.weapon);}
+    if(this.seen&&!isThrown(this.weapon)){this.leaving.add(old);this.leave=0;this.toHip=SHORT.has(this.weapon);}
     this.root.add(this.models[w]);
     this.weapon=w;
     this.age=10; this.rounds=0; this.eject=-1;
@@ -82,6 +82,8 @@ export class Rig {
   /** The gun he had before, on its way out of the hands: 0 to 1. Its place is kept from his feet, so it runs along with him. */
   private readonly leaving=new T.Group();
   private leave=1; private toHip=false;
+  /** Whether the last picture had the gun in it. `visible` cannot say: everything is hidden before each picture. */
+  private seen=false;
   private readonly held=new T.Vector3();
   private readonly turned=new T.Quaternion();
   private readonly tilt=new T.Quaternion();
@@ -161,7 +163,7 @@ export class Rig {
     this.age=10;this.eject=-1;this.mount=undefined;
     this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);
     this.heft.reset();this.load.reset();this.brace.reset();this.pulled=this.fresh=false;
-    this.leave=1;this.leaving.clear();
+    this.leave=1;this.leaving.clear();this.seen=false;
     this.hide();
   }
 
@@ -194,7 +196,8 @@ export class Rig {
     }
     // In a vehicle the characters module says when a passenger has the gun out.
     group.visible=p.stance!=='dead' && !this.mount?.userData.hidden && !this.mount?.userData.empty && (p.vehicle===null || !!this.mount?.userData.armed);
-    if (!group.visible) { this.fired.length=0; this.leaving.visible=false; return; }
+    if (!group.visible) { this.fired.length=0; this.leaving.visible=this.seen=false; return; }
+    this.seen=true;
     if (this.mount) {
       this.mount.getWorldPosition(group.position);
       this.mount.getWorldQuaternion(group.quaternion);
