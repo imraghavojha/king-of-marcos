@@ -15,7 +15,7 @@ import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settl
 import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
-import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
+import { course, landing, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
 import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
@@ -517,7 +517,7 @@ export default {
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
       beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
-      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
         { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
         { id: 'stores', kind: 'camp', at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
@@ -537,6 +537,8 @@ export default {
         // The first of them are over already.
         { id: 'down', when: (c) => !c.big, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'manAtArms' : 'levy', at: rampAt(44 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
         // Somebody alone meets half of them, and one rider instead of three.
+        // Whoever got to the first box emptied it, and the other walked on with nothing.
+        { id: 'boxToo', when: (c) => c.players.length > 1, actions: [{ reward: 'ammo', at: [2590.4, -31.9, -407] }, { reward: 'ammo', at: [2641.4, -32, -418.4] }] },
         { id: 'downToo', when: (c) => !c.big && c.players.length > 1, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'levy' : 'manAtArms', at: rampAt(46.5 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
         alive('deck', moment),
         alive('truck', tough),

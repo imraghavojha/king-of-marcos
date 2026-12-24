@@ -389,18 +389,21 @@ export function gateLost(c: C, still = false) {
 }
 /** The two ways up onto the deck begin here: the ramp, and the workmen's stair under it. */
 const STAIR: Vec3 = [2637, -32, -423];
-export const below = (c: C) => !!c.near('foot', 26) || !!c.near(STAIR, 12);
-/** One or two at the foot of either. The men from the houses are wanted on the deck, where everybody is counted before it goes on. Those at the ramp itself stay. */
+export const below = (c: C) => !!c.near('foot', 26) || c.players.some((p) => {
+  const [x, y, z] = p.position;
+  return p.health > 0 && p.vehicle === null && (onStair(x, y, z) || (y < -28 && Math.hypot(x - STAIR[0], z - STAIR[2]) < 26));
+});
+/** One or two at the foot of either. The men from the houses are wanted on the deck, where everybody is counted before it goes on. Those at the ramp itself stay, and so do the ones on the bridge: of the column only the squad down on the road goes, and of those at the corner only who has followed somebody away from it. */
 export function calledUp(c: C) {
   if (c.big || c.players.length > 2 || !below(c) && since(c, 'ramp/called') < 0) return;
   if (mark(c, 'ramp/called')) { c.act({ signal: 'ramp/called' }); c.act(lines.called); }
   // For as long as they stand there. The houses of every act so far still wake at a noise.
-  if (since(c, 'ramp/called') < 14 || below(c)) letGo(c, Infinity, (group) => group.endsWith('/street') || group === 'works' || group === 'toll');
+  if (since(c, 'ramp/called') < 14 || below(c)) letGo(c, Infinity, (group, x, y) => group.endsWith('/street') || group === 'works' || group === 'toll' || (group === 'column' && y < -29.5) || (group === 'cornermen' && x < 2700));
 }
-function letGo(c: C, west = Infinity, whom?: (group: string) => boolean) {
+function letGo(c: C, west = Infinity, whom?: (group: string, x: number, y: number) => boolean) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || v.x[i] > west || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column || (whom && !whom(a.groups[a.group[i]] ?? ''))) continue;
+    if (!(a.hp[i] > 0) || v.x[i] > west || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || (whom ? !whom(a.groups[a.group[i]] ?? '', v.x[i], v.y[i]) : a.group[i] === column)) continue;
     let near = Infinity;
     for (const p of c.players) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]));
     if (near > 80) { c.retire(v.id[i]); continue; }

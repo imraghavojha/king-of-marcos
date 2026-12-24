@@ -11,7 +11,7 @@ import { poses } from '../../src/sim/roles.ts';
 import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.ts';
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
-import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
+import { course, landing, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
 import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
@@ -491,6 +491,19 @@ test('one or two at the foot of the ramp, or of the stair: the men from the hous
     }
     return [stays, near('cornermen').length, g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
   };
+  const u = start(1, 'out'), up = u.s.players[0];
+  hold(u, 6);
+  for (const [x, group] of [[2650, 'column'], [2654, 'column'], [2652, 'cornermen']] as const) u.runtime.act({ spawn: { unit: 'levy', at: [x, -32, -430], group, yaw: 0 } });
+  stand(u, landing);
+  up.reserve = 0;
+  up.health = 40;
+  hold(u, 1);
+  assert.ok(up.reserve > 0 && up.health === 100, `the workmen's things on the landing: ${up.reserve}, ${up.health}`);
+  hold(u, 14);
+  const squad = men(u, 'column'), at = u.s.army.view;
+  assert.equal(squad.filter((i) => at.y[i] < -29.5 && !at.pose[i] && Math.hypot(at.x[i] - 2637, at.z[i] + 423) < 30).length, 0, 'the squad on the road goes');
+  assert.ok(squad.filter((i) => at.y[i] > -29.5 && at.pose[i] === 3).length > 40, 'and those on the bridge stay');
+  assert.equal(men(u, 'cornermen').filter((i) => at.x[i] < 2700 && !at.pose[i]).length, 0, 'whoever followed from the corner goes as well');
   const h = start(2, 'out'), a = h.s.army;
   hold(h, 6);
   for (const x of [2650, 2654]) h.runtime.act({ spawn: { unit: 'levy', at: [x, -32, -406], group: 'toll', yaw: 0 } });
