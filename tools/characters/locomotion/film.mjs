@@ -1,19 +1,20 @@
-// Films the player on the fixed course of docs/LOCOMOTION.md from behind, uninterrupted, 60 pictures a second, without sound.
-// GPU_FIRST=1 node tools/characters/locomotion/film.mjs --name before [--gait 2] [--view play|side|front|quarter|low] [--legs sprint,circle] [--size 1280x720]
+// Films the player on the fixed course of docs/LOCOMOTION.md from behind, uninterrupted, 30 or 60 pictures a second, without sound.
+// GPU_FIRST=1 node tools/characters/locomotion/film.mjs --name before [--gait 2] [--view play|side|front|quarter|low] [--legs sprint,circle] [--every 1: 60 pictures a second instead of 30] [--size 1280x720]
 // Writes refs/shots/locomotion/<name>.mp4 and <name>.json: time, leg of the course, place, speed and yaw of every picture.
 import { execFile } from 'node:child_process';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { arguments_, open } from '../../bench/page.mjs';
 
-const args = arguments_(), out = args.out ?? 'refs/shots/locomotion', name = args.name ?? 'try', size = args.size ?? '1280x720', [width, height] = size.split('x').map(Number), raw = `/tmp/locomotion-${process.pid}.h264`;
+const args = arguments_(), out = args.out ?? 'refs/shots/locomotion', name = args.name ?? 'try', size = args.size ?? '1280x720', [width, height] = size.split('x').map(Number), every = Number(args.every ?? 2), raw = `/tmp/locomotion-${process.pid}.h264`;
 mkdirSync(out, { recursive: true });
 const started = Date.now(), say = (t) => console.error(((Date.now() - started) / 1000).toFixed(0).padStart(4), t);
 // Nobody else gets a picture while this runs, so it gives up by itself.
-const alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 240) * 1000 + 60000);
+let alarm;
 const session = await open({ query: `only=render,terrain,characters,combat&play&mission=yard&hour=${args.hour ?? 15}&gear=${args.gear ?? 2}&character=${args.who ?? 'raghav'}&gait=${args.gait ?? 1}&${args.query ?? 'tier=medium'}`, size });
 try {
-  say('page is open'); console.error(session.errors().slice(0, 5)); const { page } = session, began = Date.now(); let pieces = Promise.resolve();
+  alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 240) * 1000);
+  const { page } = session, began = Date.now(); let pieces = Promise.resolve(); say('page is open'); page.on('pageerror', (e) => say('page: ' + e)); page.on('console', (m) => { if (m.type() === 'error') say('page: ' + m.text().slice(0, 300)); }); console.error(session.errors().slice(0, 5));
   await page.exposeFunction('__piece', (b) => { pieces = pieces.then(() => appendFileSync(raw, Buffer.from(b, 'base64'))); return pieces; });
   await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 60000 }).catch(() => { throw new Error(`No player appeared. The page said: ${JSON.stringify(session.errors().slice(0, 5))}`); });
   say('player is there'); page.on('console', (m) => { if (m.text().startsWith('FILM')) say(m.text()); });
@@ -23,9 +24,9 @@ try {
     const real = performance.now.bind(performance); for (let calm = 0, last = real(), until = last + 30000; calm < 15 && last < until;) { await new Promise(requestAnimationFrame); const t = real(); calm = t - last < 90 ? calm + 1 : 0; last = t; }
     let fake = real(); performance.now = () => fake; const loop = () => { fake += 1000 / 60; requestAnimationFrame(loop); }; requestAnimationFrame(loop); console.log('FILM rolls');
     return scene.play((b) => window.__piece(b), o.seconds);
-  }, { view: args.view ?? 'play', who: args.who ?? 'raghav', weapon: args.weapon ?? 'carbine', gait: Number(args.gait ?? 1), legs: args.legs?.split(','), width, height, seconds: Number(args.seconds ?? 200) });
+  }, { view: args.view ?? 'play', who: args.who ?? 'raghav', weapon: args.weapon ?? 'carbine', gait: Number(args.gait ?? 1), legs: args.legs?.split(','), width, height, seconds: Number(args.seconds ?? 200), every });
   const rows = await page.evaluate(() => window.__scene.rows); await pieces;
   writeFileSync(`${out}/${name}.json`, JSON.stringify(rows.map((r) => ({ ...r, t: +r.t.toFixed(4), v: +r.v.toFixed(3), yaw: +r.yaw.toFixed(3), p: r.p.map((x) => +x.toFixed(3)) }))));
-  await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-i', raw, '-c', 'copy', '-movflags', '+faststart', `${out}/${name}.mp4`]);
+  await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-r', `${60 / every}`, '-i', raw, '-vf', `setpts=N/${60 / every}/TB`, '-r', `${60 / every}`, '-c:v', 'h264_videotoolbox', '-b:v', '12M', '-movflags', '+faststart', `${out}/${name}.mp4`]);
   console.log(name, frames, 'pictures', ((Date.now() - began) / 1000).toFixed(0), 's; errors:', JSON.stringify(session.errors().slice(0, 5)));
 } finally { clearTimeout(alarm); await session.close(); rmSync(raw, { force: true }); }

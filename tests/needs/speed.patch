@@ -1,0 +1,57 @@
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+index 01e3b49..16578bb 100644
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -461,8 +461,11 @@ export class Course {
+       for (const s of solids)
+         for (let j = 0; j < n; j++) {
+           const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1], X = x - s.c[0], Z = z - s.c[2];
+-          const o = [0, 1, 2].map((k) => s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z);
+-          const q = o.map((v, k) => Math.max(-s.h[k], Math.min(s.h[k], v)));
++          // Asked for every man and every step: no lists before it is known that he touches it at all.
++          const { r: m, h: e } = s, o0 = m[0] * X + m[1] * Y + m[2] * Z, o1 = m[3] * X + m[4] * Y + m[5] * Z, o2 = m[6] * X + m[7] * Y + m[8] * Z;
++          if (Math.abs(o0) - e[0] >= r || Math.abs(o1) - e[1] >= r || Math.abs(o2) - e[2] >= r) continue;
++          const o = [o0, o1, o2];
++          const q = o.map((v, k) => Math.max(-e[k], Math.min(e[k], v)));
+           let d = Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]), n0: number[];
+           if (d >= r) continue;
+           if (d > 1e-6) n0 = o.map((v, k) => (v - q[k]) / d);
+diff --git a/src/shared/height.ts b/src/shared/height.ts
+index 15daff0..3693070 100644
+--- a/src/shared/height.ts
++++ b/src/shared/height.ts
+@@ -73,6 +73,8 @@ export class HeightField {
+   readonly water: Int16Array;
+   readonly flood: Flood = { startZ: 42, endZ: 265, drawdown: 0, frontZ: 0, crest: 0 };
+   private readonly buckets = new Map<number,number[]>();
++  /** West, east, north and south edge of every solid, a centimetre wider than it is. Most of a bucket is not under a point. */
++  private readonly edges: Float64Array;
+   private readonly rows: Uint32Array;
+   private readonly spans: Uint32Array;
+ 
+@@ -125,7 +127,13 @@ export class HeightField {
+     this.solids = new Float32Array(data, offset);
+     if (this.solids.length % STRIDE) throw new Error('Truncated ground solids');
+     const a = this.solids;
++    this.edges = new Float64Array(a.length/STRIDE*4);
+     for (let p=0; p<a.length; p+=STRIDE) {
++      for (let k=0; k<4; k+=2) {
++        const q=p+k;
++        this.edges[p/4+k]=Math.min(a[q],a[q+3],a[q+6],a[q+9])-.01;
++        this.edges[p/4+k+1]=Math.max(a[q],a[q+3],a[q+6],a[q+9])+.01;
++      }
+       const x0 = Math.floor(Math.min(a[p],a[p+3],a[p+6],a[p+9])/16);
+       const x1 = Math.floor(Math.max(a[p],a[p+3],a[p+6],a[p+9])/16);
+       const z0 = Math.floor(Math.min(a[p+2],a[p+5],a[p+8],a[p+11])/16);
+@@ -157,8 +165,11 @@ export class HeightField {
+   private floor(x: number,z: number,layer: GroundLayer) {
+     if (layer === 'terrain') return -1;
+     const limit = typeof layer === 'number' ? layer + .4 : Infinity;
++    const e = this.edges;
+     let best = -Infinity, index = -1;
+     for (const p of this.nearby(x,z)) {
++      const k = p/4;
++      if (x < e[k] || x > e[k+1] || z < e[k+2] || z > e[k+3]) continue;
+       const kind = this.solids[p+13];
+       if (kind > 3 && kind !== 7 && kind !== 9) continue;
+       if (layer==='tunnel' && kind!==7) continue;

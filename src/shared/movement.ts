@@ -1,8 +1,8 @@
-import { chest, stepDive, TALL } from './dive.ts';
+import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
-import { drive, facing, gait, PACE, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
@@ -33,6 +33,10 @@ export interface Motion {
   buffered: number;
   leavingLadder?: boolean;
   pressing?: number;
+  /** Where he wants to go and how fast, two whole numbers in one, see `wished` in gait.ts. For the body that is drawn: it starts and stops with him and not after him. */
+  wish?: number;
+  /** Steps in which he still staggers from a blow. His keys count for little meanwhile. Set by `strike`. */
+  thrown?: number;
   action: 'gap' | 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
   x: number;
   y: number;
@@ -44,6 +48,13 @@ export interface Motion {
  */
 export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
+/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
+export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
+  p.velocity[0] = vx;
+  p.velocity[2] = vz;
+  if (up) p.velocity[1] = up;
+  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
+}
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
 /** Metres per second backwards with a friend by the collar. */
@@ -70,6 +81,7 @@ export const newMotion = (): Motion => ({
 });
 
 export function eyeHeight(p: PlayerState) {
+  if (p.under) return 0.72;
   switch (p.stance) {
     case 'slide':
     case 'dive':
@@ -156,7 +168,7 @@ const grid = (v: number) => Math.round(v * GRID) / GRID;
 export function onGrid(p: PlayerState) {
   for (let i = 0; i < 3; i++) {
     // Height is rounded up. A quarter of a millimetre under a floor is under it, for whoever asks who stands there.
-    p.position[i] = i === 1 ? Math.ceil(p.position[i] * GRID - 1e-4) / GRID : grid(p.position[i]);
+    p.position[i] = i === 1 ? Math.ceil(p.position[i] * GRID - 1e-4) / GRID + 0 : grid(p.position[i]);
     p.velocity[i] = grid(p.velocity[i]);
   }
   const m = p.motion, { stunt } = p;
@@ -174,7 +186,8 @@ export function onGrid(p: PlayerState) {
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
   const p = walk(state, input, world, out);
-  if (world.crew) makeRoom(p, world);
+  // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
+  if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);
   onGrid(p);
   return p;
 }
@@ -253,6 +266,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (state.air === undefined) delete p.air;
   }
   const m = (p.motion ??= newMotion());
+  if (m.wish !== undefined) delete m.wish;
+  const staggers = m.thrown;
+  if (m.thrown && !--m.thrown) delete m.thrown;
   if (p.netTicks) p.netTicks--;
   const floored = !!p.floored;
   if (floored && !--p.floored!) delete p.floored;
@@ -304,6 +320,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       else if (stepStunt(p, input, pressed, wish, course, (at, h) => !world.blocked?.(...at, radius, h))) {
         // The clips there are, until each of these has its own.
         const kind = (p.stunt as typeof p.stunt | undefined)?.kind;
+        stillUnder(p, world);
         m.action = kind === 'hang' || kind === 'climb' || kind === 'held' ? 'ladder' : kind === 'pull' || kind === 'lift' ? 'climb' : '';
         return p;
       }
@@ -336,7 +353,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     // Caught between two of them there is no way out. The host decides what that costs.
     wedged = course.overlap(pos[0], pos[1], pos[2], radius, 1.29) > 0.03 && course.moving(course.found);
   }
-  if (world.dive && stepDive(p, input, b, pressed, world)) return p;
+  if (world.under && stepUnder(p, input, b, pressed, world)) return p;
   const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
   const clearance =
     p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
@@ -516,7 +533,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       if (gait.on && grounded && !swimming) {
         const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz) : pace;
-        drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt);
+        m.wish = packWish(dx * on, dz * on);
+        if (staggers) stagger(v, dx * on, dz * on);
+        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt);
       } else {
         v[0] += (dx * pace - v[0]) * a;
         v[2] += (dz * pace - v[2]) * a;

@@ -16,6 +16,7 @@ import { clamp, ease, wrap } from './maths.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
 import { Held } from './held.ts';
 import { Speech } from './speech.ts';
+import { Hook } from '../physical/hook.ts';
 
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 /** Metres at which each level of detail takes over, for a 60 degree lens. */
@@ -52,13 +53,15 @@ export class Body {
   private armed = false; private held = new Held(); private buttons = 0; private wounds = 0; private health = 100; private id: number;
 
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
-    this.id = id; this.rig = rig; this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
+    this.id = id; this.rig = rig; this.flesh = new Hook(id, rig); this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
     this.group.name = `player:${id}`; this.mount.name = `weaponMount:${id}`;
     this.dress(person, wardrobe.look, ctx);
     ctx.scene.add(this.group, this.mount);
   }
 
+  /** What pushes and hits do to him as a body, with ?body=2. See ../physical/README.md. */
+  readonly flesh: Hook;
   look: Look = 'street';
   /** Puts clothes on: takes the old body off the stage and builds the new one on the same bones. */
   dress(person: Person, look: Look, ctx: ClientContext) {
@@ -81,7 +84,7 @@ export class Body {
   hush() { this.speech = null; }
 
   event(e: SimEvent) {
-    const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
+    this.flesh.event(e); const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw, e.amount); this.mark(yaw, e.amount); }
@@ -94,12 +97,13 @@ export class Body {
     // The thing in his hand flies when he lets go of the key, not when he presses it.
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
-    if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); }
+    if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
     a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
+    this.flesh.update(dt, ctx, a, s, this.mount);
     this.held.update(p.holding ?? null, a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
@@ -181,7 +185,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       breath.update(dt);
       for (const [id, body] of bodies) if (!seen.has(id)) { body.dispose(ctx); bodies.delete(id); }
     },
-    reset() { for (const body of bodies.values()) { body.animator.reset(); body.hush(); } },
+    reset() { for (const body of bodies.values()) { body.animator.reset(); body.flesh.rest(); body.hush(); } },
   };
 }
 /** Sheet metal and headliner. */

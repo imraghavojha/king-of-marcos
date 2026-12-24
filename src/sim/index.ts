@@ -17,8 +17,9 @@ import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
-import { installDive } from '../shared/dive.ts';
-import { breath, diveTick, unseen } from './dive.ts';
+import { installUnder } from '../shared/under.ts';
+import { sought, torches } from './lost.ts';
+import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
@@ -28,6 +29,8 @@ import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
+import { brushed, maimedList, tellBodies } from './body.ts';
+import { meetCars } from './cars.ts';
 import './groups/index.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
@@ -125,6 +128,8 @@ export class Game implements Sim {
   private checkpoint?: Checkpoint;
   private walls: Walls;
   private restored = false;
+  /** It has made its first step. */
+  ran = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
   private roster = new Map<number, Member>();
   constructor(config: SessionConfig, opts: SimOptions = {}) {
@@ -144,7 +149,7 @@ export class Game implements Sim {
     );
     this.walls = new Walls(this.world, opts.cityIndex);
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
-    installDive(this.world, this.mission);
+    installUnder(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
     this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
@@ -314,6 +319,8 @@ export class Game implements Sim {
       // In a car he may change seats. What counts is where the car is.
       const [x, y, z] = (seat === null ? p : this.s.vehicles[seat]).position;
       if (Math.hypot(x - at[0], y - at[1], z - at[2]) < 1.3 + 1.2 * steps) continue;
+      // He stands there now, on what is there now, and not where it was a few ticks ago.
+      if (this.world.course) p.clock = this.s.time;
       if (!this.events.some((e) => e.type === 'brought' && e.player === id)) this.events.push({ type: 'moved', player: id });
     }
   }
@@ -351,6 +358,7 @@ export class Game implements Sim {
     for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
   }
   tick() {
+    this.ran = true;
     remember(this);
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
@@ -400,7 +408,7 @@ export class Game implements Sim {
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
-    if (this.world.dive) diveTick(this);
+    if (this.world.under) underTick(this);
     heaveTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
@@ -415,7 +423,7 @@ export class Game implements Sim {
     unseen(this, 1, hazards);
     mapTick(this);
     if (!s.openingHold) {
-      unseen(this, 0, (g) => {
+      sought(this, (g) => {
         specialistTick(g);
         armyTick(g);
       });
@@ -444,6 +452,11 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
+    if (s.vehicles.length) {
+      meetCars(this);
+      brushed(this);
+    }
+    tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
@@ -491,6 +504,7 @@ export class Game implements Sim {
     snap.hour = s.hour;
     snap.people = s.people;
     snap.tanks = s.tanks;
+    snap.maimed = maimedList(this);
     snap.phones = s.phones;
     snap.ladders = s.ladders;
     snap.flood = s.flood;
@@ -503,6 +517,7 @@ export class Game implements Sim {
     snap.lightsOut = s.lightsOut;
     remember(this);
     snap.told = s.told;
+    if (this.world.under) torches(this, snap);
     return this.output;
   }
 }

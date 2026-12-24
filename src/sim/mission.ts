@@ -129,6 +129,7 @@ export type Action =
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
   | { encounter: { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string } }
   /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
+  | { cars: 'soft' | 'solid' }
   | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
   | { goto: string };
@@ -184,7 +185,7 @@ export interface MissionContext {
   /** Seconds since a piece of the course began to move, 0 before. */
   piece(id: string): number;
   inside(area: string): boolean;
-  /** Air left in somebody's lungs, 1 to 0. Always 1 in a mission without `dive`. */
+  /** Air left in somebody's lungs, 1 to 0. Always 1 in a mission without `under`. */
   breath(player: number): number;
   remaining(group?: string): number;
   act(action: Action): void;
@@ -380,10 +381,10 @@ export interface Mission {
   heroSets?: import('../shared/city.ts').HeroSets;
   /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
   course?: import('../shared/course.ts').CourseDef;
-  /** Where one can go under water. See DIVING.md. */
-  dive?: readonly Area[];
-  /** Boxes in which the water stands at a level of its own: air to breathe, a dry room. Only with `dive`. */
-  pockets?: readonly import('../shared/dive.ts').Pocket[];
+  /** Where one can go under water. See UNDER.md. */
+  under?: readonly Area[];
+  /** Boxes in which the water stands at a level of its own: air to breathe, a dry room. Only with `under`. */
+  pockets?: readonly import('../shared/under.ts').Pocket[];
   /** Seconds of air. Default 14. */
   breath?: number;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];

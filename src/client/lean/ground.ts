@@ -1,8 +1,11 @@
 import type { AssetStore } from '../core/context.ts';
 import { unzip } from './files.ts';
 import { buffer, sees, vertexArray, type GL, type Program } from './gl.ts';
-import { TOWN_VERTEX } from './town.ts';
+import { TOWN_VERTEX, type Touch } from './town.ts';
+/** What reaches a tile, with the programs for it. `begin` starts a picture. */
+type Lights = Touch & { begin(): Program };
 
+const /** Patches along a tile, and cells of 2 m along a patch. */ PATCHES = 4, CELLS = 8;
 const S = 64, N = 33, BLOCK = 512, STEP = 16, EDGE = BLOCK / STEP + 1;
 export interface Surface { height(x: number, z: number): number; /** Level of the water that covers this place, or less than the ground. */ water(x: number, z: number): number; colour(x: number, z: number): ArrayLike<number> }
 interface Tile { key: string; i: number; j: number; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; box: number[]; /** Its places among the fine and the coarse pictures, or -1. */ fine: number; far: number; /** Its place among the maps of how much sky the ground sees, or 0 for open land. */ open: number; wants: string[]; water: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null; streets: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null }
@@ -18,8 +21,8 @@ class Album {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, set.levels, this.format, set.size, set.size, layers);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); if (soft) gl.texParameteri(gl.TEXTURE_2D_ARRAY, soft.TEXTURE_MAX_ANISOTROPY_EXT, 2);
   }
-  put(data: ArrayBuffer): number {
-    const { gl, set } = this, layer = this.free.pop()!; let at = 0; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map); for (let l = 0; l < set.levels; l++) { const s = set.size >> l, n = Math.max(1, s >> 2) ** 2 * 8; gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, this.format, new Uint8Array(data, at, n)); at += n; } return layer;
+  put(data: Uint8Array): number {
+    const { gl, set } = this, layer = this.free.pop()!; let at = 0; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map); for (let l = 0; l < set.levels; l++) { const s = set.size >> l, n = Math.max(1, s >> 2) ** 2 * 8; gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, this.format, data, at, n); at += n; } return layer;
   }
 }
 
@@ -43,11 +46,13 @@ export class Ground {
   constructor(gl: GL, assets: AssetStore, surface: Surface, index: GroundIndex, reach = 330, close = 90, far = 1100) {
     this.gl = gl; this.assets = assets; this.surface = surface; this.index = index;
     this.sky = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sky); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, OPEN, OPEN, 181); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, OPEN, OPEN, 1, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(OPEN * OPEN).fill(255)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); this.reach = reach; this.close = close; this.far = far; this.albums = { fine: new Album(gl, index.fine, 26), far: new Album(gl, index.far, 150) }; for (const t of index.streets) this.kerbs.add(t);
-    const fine: number[] = [], rough: number[] = []; for (const [s, out] of [[1, fine], [2, rough]] as const) for (let j = 0; j + s < N; j += s) for (let i = 0; i + s < N; i += s) { const a = j * N + i; out.push(a, a + s * N, a + s, a + s, a + s * N, a + s * N + s); }
+    const fine: number[] = [], rough: number[] = []; // In patches of 16 m, so that a lamp costs nothing beyond the patches it shines on.
+    for (const [s, out] of [[1, fine], [2, rough]] as const) for (let patch = 0; patch < PATCHES * PATCHES; patch++) for (let v = 0; v < CELLS; v += s) for (let u = 0; u < CELLS; u += s) { const j = Math.floor(patch / PATCHES) * CELLS + v, i = patch % PATCHES * CELLS + u, a = j * N + i; out.push(a, a + s * N, a + s, a + s, a + s * N, a + s * N + s); }
     // In stretches of 64 m, so that those with a tile of their own can be left out.
     const wide: number[] = [], k = S / STEP; for (let v = 0; v < BLOCK / S; v++) for (let u = 0; u < BLOCK / S; u++) for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const a = (v * k + j) * EDGE + u * k + i; wide.push(a, a + EDGE, a + 1, a + 1, a + EDGE, a + EDGE + 1); }
     this.fineCount = fine.length; this.roughCount = rough.length; this.fine = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(fine)); this.rough = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(rough)); this.wide = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(wide));
   }
+  private readonly states = new Array<number>(PATCHES * PATCHES).fill(-1);
   get settled(): boolean { return this.busy === 0 && this.left === 0; }
 
   /** Builds and loads what is near and missing, `most` tiles a call, and forgets what is far behind. */
@@ -84,33 +89,44 @@ export class Ground {
     const vb = buffer(gl, gl.ARRAY_BUFFER, Float32Array.from(v)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(index)); return { vao: vertexArray(gl, vb, 16, [[0, 4, gl.FLOAT, 0]], ib), buffers: [vb, ib], count: index.length };
   }
   private block(key: string, x: number, z: number): void { const { vao, buffers, y } = this.mesh(x, z, EDGE, STEP); this.blocks.set(key, { x, z, vao, buffers, y }); }
+  private readonly worker = new Worker(new URL('./picture.ts', import.meta.url), { type: 'module' }); private readonly waiting = new Map<number, (b: Uint8Array | null) => void>(); private asks = 0;
+  private packed(data: ArrayBuffer): Promise<Uint8Array | null> {
+    this.worker.onmessage ??= ({ data: m }: MessageEvent<{ id: number; out?: Uint8Array; error?: string }>) => { if (m.error) console.warn('A picture of the ground is broken:', m.error); this.waiting.get(m.id)?.(m.out ?? null); this.waiting.delete(m.id); };
+    const id = ++this.asks; this.worker.postMessage({ id, data }, [data]); return new Promise((done) => this.waiting.set(id, done));
+  }
   private async load(t: Tile, what: 'fine' | 'far' | 'streets'): Promise<void> {
-    this.busy++; const { gl, assets } = this, end = { fine: 'bc1', far: 'far', streets: 'streets' }[what];
+    this.busy++; const { gl, assets } = this, end = { fine: 'webp', far: 'far.webp', streets: 'streets' }[what];
     try {
-      const data = await assets.buffer(`lean/ground/${t.key}.${end}`).then(unzip); if (this.tiles.get(t.key) !== t) return;
-      if (what !== 'streets') { if (this.albums[what].free.length) t[what] = this.albums[what].put(data); }
-      else { const n = new Uint32Array(data, 0, 2), vb = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(data, 8, n[0] * 20)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data, 8 + n[0] * 20, n[1])); t.streets = { vao: vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib), buffers: [vb, ib], count: n[1] }; }
+      const file = await assets.buffer(`lean/ground/${t.key}.${end}`);
+      if (what !== 'streets') { const picture = await this.packed(file); if (this.tiles.get(t.key) === t && picture && this.albums[what].free.length) t[what] = this.albums[what].put(picture); }
+      else { const data = await unzip(file); if (this.tiles.get(t.key) !== t) return; const n = new Uint32Array(data, 0, 2), vb = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(data, 8, n[0] * 20)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data, 8 + n[0] * 20, n[1])); t.streets = { vao: vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib), buffers: [vb, ib], count: n[1] }; }
       t.wants.splice(t.wants.indexOf(what), 1);
     } catch (error) { console.warn('No ground for', t.key, (error as Error).message); } finally { this.busy--; }
   }
 
-  /** `photo` for tiles with a picture, `plain` for all others. Each is called with a program that has its light already. */
-  draw(photo: (map: WebGLTexture) => Program, plain: () => Program, seen: Float32Array, x: number, z: number, drawn: (triangles: number) => void): void {
-    const { gl } = this; let p: Program | null = null; const visible: Tile[] = [];
+  /** `photo` for tiles with a picture, `plain` for all others. */
+  draw(photo: (map: WebGLTexture) => Lights, plain: Lights, seen: Float32Array, x: number, z: number, drawn: (triangles: number) => void): void {
+    const { gl } = this; let touch: Lights = plain, p = plain.begin(); const reach = (b: number[]): void => { p = touch.set(p, touch.of(b[0], b[1], b[2], b[3], b[4], b[5])); }; const visible: Tile[] = []; let layer = (t: Tile): number => t.fine;
     for (const t of this.tiles.values()) { const b = t.box; if (sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) visible.push(t); }
-    const one = (t: Tile): void => { const near = (t.box[0] + 32 - x) ** 2 + (t.box[2] + 32 - z) ** 2 < 12100; p!.vec('uCorner', t.box[0], 0, t.box[2]); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, near ? this.fine : this.rough); const n = near ? this.fineCount : this.roughCount; gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0); drawn(n / 3); };
-    for (const what of ['fine', 'far'] as const) { const list = visible.filter((t) => t[what] >= 0 && (what === 'fine' || t.fine < 0)); if (!list.length) continue; p = photo(this.albums[what].map); for (const t of list) { p.float('uLayer', t[what]).float('uOpenLayer', t.open); one(t); } }
-    p = plain(); for (const t of visible) if (t.fine < 0 && t.far < 0) one(t);
+    const one = (t: Tile): void => {
+      const b = t.box, near = (b[0] + 32 - x) ** 2 + (b[2] + 32 - z) ** 2 < 12100, n = (near ? this.fineCount : this.roughCount) / (PATCHES * PATCHES), whole = touch.of(b[0], b[1], b[2], b[3], b[4], b[5]), { states } = this; gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, near ? this.fine : this.rough);
+      const pass = (state: number, first: number, count: number): void => { p = touch.set(p, state); if (touch !== plain) p.float('uLayer', layer(t)).float('uOpenLayer', t.open); p.vec('uCorner', b[0], 0, b[2]); gl.drawElements(gl.TRIANGLES, count * n, gl.UNSIGNED_SHORT, first * n * 2); drawn(count * n / 3); };
+      if (!whole) { pass(0, 0, PATCHES * PATCHES); return; } const w = S / PATCHES;
+      for (let k = 0; k < PATCHES * PATCHES; k++) { const X = b[0] + k % PATCHES * w, Z = b[2] + Math.floor(k / PATCHES) * w; states[k] = sees(seen, X, b[1], Z, X + w, b[4], Z + w) ? touch.of(X, b[1], Z, X + w, b[4], Z + w) : -1; }
+      for (let k = 0; k < states.length; k++) { const state = states[k]; if (state < 0) continue; let first = -1; for (let q = k; q <= states.length; q++) { const same = q < states.length && states[q] === state; if (same) { states[q] = -1; if (first < 0) first = q; } else if (first >= 0) { pass(state, first, q - first); first = -1; } } }
+    };
+    for (const what of ['fine', 'far'] as const) { const list = visible.filter((t) => t[what] >= 0 && (what === 'fine' || t.fine < 0)); if (!list.length) continue; touch = photo(this.albums[what].map); p = touch.begin(); layer = (t) => t[what]; for (const t of list) one(t); }
+    touch = plain; p = plain.begin(); for (const t of visible) if (t.fine < 0 && t.far < 0) one(t);
     const each = (S / STEP) ** 2 * 6, row = BLOCK / S;
     for (const b of this.blocks.values()) {
-      if (!sees(seen, b.x, b.y[0] - 1, b.z, b.x + BLOCK, b.y[1] + 1, b.z + BLOCK)) continue; p.vec('uCorner', b.x, 0, b.z); gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.wide); let first = -1;
+      if (!sees(seen, b.x, b.y[0] - 1, b.z, b.x + BLOCK, b.y[1] + 1, b.z + BLOCK)) continue; reach([b.x, b.y[0], b.z, b.x + BLOCK, b.y[1], b.z + BLOCK]); p.vec('uCorner', b.x, 0, b.z); gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.wide); let first = -1;
       for (let k = 0; k <= row * row; k++) { const own = k < row * row && !this.tiles.has(`${b.x / S + k % row}_${b.z / S + Math.floor(k / row)}`); if (own && first < 0) first = k; if (!own && first >= 0) { gl.drawElements(gl.TRIANGLES, (k - first) * each, gl.UNSIGNED_SHORT, first * each * 2); drawn((k - first) * each / 3); first = -1; } }
     }
   }
   get hasWater(): boolean { for (const t of this.tiles.values()) if (t.water) return true; return false; }
   drawWater(p: Program, seen: Float32Array, drawn: (triangles: number) => void): void { const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.water || !sees(seen, b[0], b[1], b[2], b[3], b[4] + 6, b[5])) continue; p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.water.vao); gl.drawElements(gl.TRIANGLES, t.water.count, gl.UNSIGNED_SHORT, 0); drawn(t.water.count / 3); } }
-  drawStreets(p: Program, seen: Float32Array, drawn: (triangles: number) => void): void {
-    const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.streets || !sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) continue; p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.streets.vao); gl.drawElements(gl.TRIANGLES, t.streets.count, gl.UNSIGNED_INT, 0); drawn(t.streets.count / 3); }
+  drawStreets(p: Program, seen: Float32Array, drawn: (triangles: number) => void, touch: Touch): void {
+    const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.streets || !sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) continue; p = touch.set(p, touch.of(b[0], b[1], b[2], b[3], b[4], b[5])); p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.streets.vao); gl.drawElements(gl.TRIANGLES, t.streets.count, gl.UNSIGNED_INT, 0); drawn(t.streets.count / 3); }
   }
 }
 let HEIGHTS = new Float32Array(0);

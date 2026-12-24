@@ -79,3 +79,26 @@ The three around the gun fit together. Two can share them: one raises the flag, 
 - `wedge` writes `gun/turn`, the same counter the hoist writes. So the hoist goes on where the wedge has stopped, and a wedge is of no use once the chain has run.
 - The flag and the queue take men out of a fight by giving them a pose and `steady`. Both give it back when they end. Whoever adds a third thing that holds men by the gun has to ask `life/flag/<man>` first, as `stamp` does.
 - What a player has on their head is not drawn. The hat is missing from the shelf, that is all.
+
+### In front of the gun
+
+A way through `gun` without a shot (`way.ts`, drawn by `14-way.ts`, held to it by `tests/missions/way-14.test.ts`). It hangs on `life.ts`.
+
+**The thought.** Wherever the barrel points everybody runs, so the only empty place on the lawn is the one before the muzzle. Whoever stands there is no longer an enemy but a target, and an army that likes to watch stops to see the master hit him.
+
+| Seconds of the hoist | What happens | What one does |
+|---|---|---|
+| 0 | The barrel moves. Everybody stops, makes a ring round the empty place before it, and points there, the master too. 7 s, then they fight as always | Go there |
+| 0 to 9 | They cheer. The ring gets closer. The barrel goes round | Go with it. 13 m from the gun: 1.3 m/s, a walk |
+| 9 to 13, the wagons | The arm goes down, all of them put their hands over their ears, **and the match goes out**. They laugh | Whoever has jumped aside has 2.6 s to come back |
+| 13 to 21 | It turns twice as fast | 2.6 m/s, a jog, past the recruits and the queue |
+| 21 to 25, the camp | The arm goes down, and this time it burns | 3.5 s to step aside. Whoever stays is hit: 75 |
+| after | They have hit their own camp, and run | |
+
+- Out of the line: 2.2 s in which they shout and point back at it, then they fight. Back in it: 0.4 s, and they watch again.
+- A shot by anybody ends it, and for 5 s nobody falls for it. The master dead: it is over for good, and everything is as it was before.
+- He only lights it when something is behind you. A ball that hits nothing has to be accounted for on paper. Whoever comes late gets the tower. After the wedge it is the wagons, at the second match.
+- If one of them has stopped the chain, they start it again themselves after 2.5 s: they want to see it.
+- With friends one in the line is enough for all. The others are left alone, and one of them can light the fuse. Then nobody is hit.
+- The three targets, the turning and the prisoner's own match after the full turn are untouched. The master uses her door: he sets `fuse/hers`.
+- Men who watch have a mark `way/man/<id>`, a pose and `steady`, like those under the flag. The flag goes first.

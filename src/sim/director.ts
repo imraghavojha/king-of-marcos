@@ -38,12 +38,14 @@ export function hidden(g: Game, x: number, y: number, z: number) {
       dz = z - pz,
       d = Math.sqrt(dx * dx + dz * dz);
     if (d < 12) return false;
-    if (-dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) < -0.16 * d) continue;
+    const c = Math.cos(p.yaw),
+      sin = Math.sin(p.yaw);
+    if (-dx * sin - dz * c < -0.16 * d) continue;
     for (let shoulder = -1; shoulder <= 1; shoulder += 2)
       for (let side = -1; side <= 1; side++)
         for (let h = 0; h < 3; h++) {
-          const ox = px + shoulder * 0.8 * Math.cos(p.yaw),
-            oz = pz - shoulder * 0.8 * Math.sin(p.yaw);
+          const ox = px + shoulder * 0.8 * c,
+            oz = pz - shoulder * 0.8 * sin;
           const rx = x + (side * 0.52 * dz) / d - ox,
             ry = y + 0.1 + h * 1.28 - py - 1.65,
             rz = z - (side * 0.52 * dx) / d - oz;
@@ -273,8 +275,6 @@ export function limitOf(g: Game) {
 /** The part of it that people who live here may fill. The rest is for what the director has in mind. */
 const RESIDENTS = 0.6;
 export const residentsOf = (g: Game) => limitOf(g) * (g.s.director.enabled ? RESIDENTS : 1);
-/** Nobody joins a fight in which so many are already, unless he is hurt or stands right beside it. */
-export const mostOf = (g: Game) => limitOf(g) * 1.4;
 /** Men the director has sent who are still alive and near, or on their way. */
 function sent(g: Game) {
   const a = g.s.army,

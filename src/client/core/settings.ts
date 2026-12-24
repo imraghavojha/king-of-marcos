@@ -18,10 +18,12 @@ export interface Settings {
   fov: number;
   shake: number;
   motionBlur: boolean;
+  /** A small sign for the air that is left under water. Without it the picture and the heart say so. */
+  breathSign: boolean;
 }
 
 const KEY = 'kom-settings';
-const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, effects: 1, voices: 1, night: false, mono: false, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1, motionBlur: true };
+const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, effects: 1, voices: 1, night: false, mono: false, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1, motionBlur: true, breathSign: false };
 
 function load(): Settings {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }

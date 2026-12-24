@@ -4,7 +4,7 @@ import { WEAPON_STATS } from '../shared/weapons.ts';
 import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { mannered } from './manner.ts';
-import { hunters, mostOf } from './director.ts';
+import { contact, reel } from './body.ts';
 
 // What a man does in the first second after something terrible happens near him.
 //
@@ -123,6 +123,7 @@ function pressureWave(g: Game, o: Vec3, radius: number) {
     a.vx[i] += dx * push;
     a.vz[i] += dz * push;
     a.stun[i] = Math.max(a.stun[i], 5 + Math.round(3 * near));
+    contact(g, i, { what: 'stagger', cause: 'blast', at: o, push: [a.vx[i], 1.5 * near, a.vz[i]], ticks: a.stun[i], metres: reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) });
   }
   counter(s, 'blast/wave');
 }
@@ -414,6 +415,7 @@ function crack(g: Game, i: number) {
         b.flags[i] &= ~1;
       }
       hold(g, i, HOLD.yield, 210 + (h >>> 11) % 120);
+      contact(g, i, { what: 'yield', push: [0, 0, 0], ticks: a.holdTicks[i] });
       return;
     }
     counter(s, 'courage/run');
@@ -552,7 +554,7 @@ export function nerveTick(g: Game) {
       if (up && b.pose[i]) {
         // Being hurt is reason enough. Otherwise only so many step forward at once.
         if (a.roused[i] > 0 || a.unrest[i] > 1) troop(g, i);
-        if (free < 0) free = g.mission.acts ? Math.min(room(g, 8), Math.max(0, Math.ceil(mostOf(g)) - hunters(g))) : room(g, 8);
+        if (free < 0) free = room(g, 8);
         // One shot far off is none of his business. A fight that goes on is.
         up = a.hp[i] < a.max[i] || a.sworn[i] > 0 || ((a.roused[i] > 0 || a.unrest[i] > 1) && free > 0);
         if (!up && a.unrest[i] < 9) a.unrest[i]++;

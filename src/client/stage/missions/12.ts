@@ -1,11 +1,12 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
 
 const WARM = 0xffa54a;
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
-export const dark = (f: Frame) => f.has('alkek/dark') && f.age('alkek/dark') >= 0 && !(f.has('alkek/candles') && f.age('alkek/candles') < f.age('alkek/dark'));
+export const dark = (f: Frame) => f.has('fire/line') || f.has('alkek/dark') && f.age('alkek/dark') >= 0 && !(f.has('alkek/candles') && f.age('alkek/candles') < f.age('alkek/dark'));
 const flicker = (t: number, k: number) => 0.86 + 0.09 * Math.sin(t * 9 + k * 4) + 0.05 * Math.sin(t * 23 + k);
 /** A candle on a table: a pool of light of three metres and nothing beyond it. Every one of them is a man. */
 function candle(f: Frame, key: string, at: Vec3, cd = 34, radius = 5.5) {
@@ -15,6 +16,7 @@ function candle(f: Frame, key: string, at: Vec3, cd = 34, radius = 5.5) {
 }
 
 function bell(f: Frame) {
+  if (f.has('fire/bell')) return;
   const strike = f.age('alkek/bell'), cut = f.has('rope/cut') || f.has('rope/shot');
   const roll = strike < 0 ? 0 : 0.5 * Math.exp(-strike * 0.3) * Math.sin(strike * 6);
   f.put('bronze', 'bronze', [-396.6, 14.75, 16.1], { roll, size: 1.94 });
@@ -88,6 +90,7 @@ function door(f: Frame) {
 export const quietFloor: Score = (f) => {
   house(f);
   life(f, dark(f));
+  fire(f);
   steps(f);
   door(f);
   const names = f.is('names', 'complete');

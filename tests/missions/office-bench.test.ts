@@ -64,6 +64,10 @@ test('a look at the tank is a question first, and the second look opens it, with
   assert.ok(line(e, words.over), 'he asks first'); assert.equal(ended(ctx(g)), 'caught');
   const at = g.s.time, f = play(g, 12, { until: (x) => said(x, 'boiler/burst') }); assert.ok(said(f, 'boiler/burst')); const left = (g.s.time - at) / 30; assert.ok(left > 3 && left < 6.5, `${left.toFixed(1)} s`);
 });
+test('nine metres away the talk waits, and whoever does not come is led to him', () => {
+  const g = start(2); g.s.players.forEach((p, i) => { p.position = [[-653.6, -5.07, 231.8], [-657.6, -5.07, 229.4]][i] as Vec3; });
+  play(g, 8); assert.equal(ctx(g).big, 'come'); const e = play(g, 14, { until: (x) => line(x, words.smiths) }); assert.ok(line(e, words.smiths)); for (const p of g.s.players) assert.ok(Math.hypot(p.position[0] - MASTER[0], p.position[2] - MASTER[2]) < 6.5);
+});
 test('a glance to the left and back costs nothing', () => {
   const g = start(), e = play(g, 14, { look: (h) => (ctx(h).big === 'talk' && h.s.time % 150 < 14 ? TANK : null) }); assert.ok(!line(e, words.over)); assert.equal(ended(ctx(g)), '');
 });

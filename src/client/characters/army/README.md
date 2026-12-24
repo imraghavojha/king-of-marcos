@@ -92,7 +92,7 @@ Both the gameplay army and the staging company share a dialogue queue per scene.
 The file layout is in [PACK.md](../../../../tools/characters/army/PACK.md) and the joint frame in [SKELETON.md](../../../../tools/characters/army/SKELETON.md). The game loads the characters pack through the asset store. Missing or unreadable assets select a small procedural backup. Use `&armyStandin` to exercise that path.
 
 - The CPU joins snapshots by id, unwraps yaw and looping phase, bins visible soldiers by distance and fills reusable command arrays. Movement clips use metres travelled per stride. Look, wind, fear, injuries, speech, blink and posture modify the base pose.
-- WebGPU evaluates local rotations, two-bone leg IK, cloth and inverse binds in compute. A second dispatch rebuilds only the index lists whose kits, visibility or detail changed. One opaque draw, one cutout draw for hair, damaged shields and detail changes and one shadow draw per active cascade cover the meshes. Each packed vertex id contains 14 local vertex bits, 5 kit bits, 12 slot bits and one crossfade bit. The previous and current palettes use the same slot across reordered and culled frames.
+- WebGPU evaluates local rotations, two-bone leg IK, cloth and inverse binds in compute. A second dispatch rebuilds only the index lists whose kits, visibility or detail changed. Two opaque draws (men close by with both sides of their cloth, the ranks behind with front sides only), one cutout draw for hair, damaged shields and detail changes and one shadow draw per active cascade cover the meshes. Each packed vertex id contains 14 local vertex bits, 5 kit bits, 12 slot bits and one crossfade bit. The previous and current palettes use the same slot across reordered and culled frames.
 - Distance changes use complementary pixel masks. Living commanders and specialists have priority over passive ranks when the tier fills up. Their final mesh fades out between 120 and 123 m. Beyond the mesh budget an instanced atlas draws unlit material masks through the same daylight, weather and fog pipeline. `outline()` in `ranks.ts` picks one of 8 bodies (headgear and skirt, eight step positions each) and one of 16 loads (shield, pole, ladder, lamp, banner and so on) from the kit the man really wears, so he keeps his outline when the mesh takes over. Cloth and house colour share one instance attribute: whole steps and fraction. The atlas is 576 x 960, 2.9 MB with mipmaps, against 2.1 MB before, and costs two texture reads instead of one.
 - WebGL2 samples a two-frame bone texture filled from the same clips. It uses four ordinary outfits plus dedicated specialist and commander meshes, with 48 reserved extra palette rows. It supports the talk morph and omits the WebGPU cloth, other facial morphs, wounds and physical falls.
 - Nearby deaths use a bounded joint-distance solver with terrain contacts and a coarse height cache for body piles. Limits are 6, 10 and 16 active bodies on Low, Medium and High. More distant deaths use a baked fall. Sleeping bodies stop generating pose commands and stay in the shared draw lists. Their indices and vertices are still processed when visible. Loose helmets have 96 extra slots.
@@ -121,6 +121,21 @@ npm run bench -- --query 'only=render,characters&army=press&armyProfile&hour=11'
 ```
 
 The other free-camera sources are `army=column`, `charge`, `wall`, `rout` and `ranks`. They only run with `only` and without `play`. The distance parameter places the first row in metres. Ranks start at 42 m and use the full tier count of 600, 1,500 or 3,000. The near animation budgets are 60, 120 and 220. The triangle budget can move a soldier to a cheaper mesh before the animation budget is exhausted.
+
+## Speed
+
+Measured December 24 with `refs/shots/army/crush/parts.mjs`: High, 1920x1200, a frozen moment among 900 men, variants interleaved in one GPU turn. Main pass in the crush, in milliseconds.
+
+| Idea | Effect | |
+|---|---|---|
+| No discard in the opaque pass (`nearFade = false`) | 24.6 to 16.9 | in |
+| Detail by height on screen, with a number of men per level | 14.5 to 12.5 for the last step, 2.1 before | in |
+| Front sides only | 0.7 for everybody | in, for the ranks behind |
+| Last frame's place from the strongest bone | 0.3 | in |
+| One texture read instead of four past 19 m | 0 | out |
+| No seams, patches or steel extras at all | 0.1 at most | they stay |
+
+**Never let a discard, an alpha test or a mask into the opaque army material.** One is enough to make this chip shade every man behind another. Fades belong in the cards list. Triangles are the next cost: about 2 ms per million. The town without any soldier is 12.9 to 13.5 ms of the same frame.
 
 ## Limits
 
