@@ -27,7 +27,7 @@ What is new in it:
 | snapshot, `water` | 2 | Mine. 44 and 48 KB/s, 40 are allowed, for some four seconds, when the player is in the middle of the whole running army. All other games are at 39 or less |
 
 - `npm run lab -- moments 07 --draw --seed 1` to `4`: 28 of 28, all seven players see it. Seeds 5 to 7, before the last changes to how the men run: 21 of 21.
-- `tests/missions/water.test.ts`: 28 tests. 26 of 26 in one run, then two more added and passed by themselves. They cover: from the crown, from the mud, with explosives; a crew of four; one who never moves, one on the bank, one who falls off the bridge, one who joins in the middle; the reversal; save and restore in the middle of every act and of a group's plan; each group with and without the man it depends on.
+- `tests/missions/water.test.ts`: 28 of 28. They cover: from the crown, from the mud, with explosives; a crew of four; one who never moves, one on the bank, one who falls off the bridge, one who joins in the middle; the reversal; save and restore in the middle of every act and of a group's plan; each group with and without the man it depends on.
 - `tests/sim/bands`, `big`, `course`: 35 of 35.
 - `tests/stage`: 57 tests, 50 pass, 2 fail, 5 are skipped here. `b-game`, `c-game`, `c-signals`, `command`, `epiphany`: 73 tests, 70 pass, 3 fail. All five failures are the same on plain `build` 52c317e. They are listed under "Needs from others".
 
@@ -41,7 +41,7 @@ Three films of real play. No stills needed.
 
 ## Needs from others
 - **Sound, `src/client/audio/cues.ts`.** These signals of mine have none: `pin/bare`, `pin/out`, `wedge/out`, `bed/breaks`, `bed/turns`, `crew/runs`, `wave/hits`, `wave/takes`, `mast/falls`, `bridge/struck`, `bridge/breaks`, `hand/ramp`, and `band/<bank, wedge, cloth>/<phase>`. SIGNALS.md says what each looks like. Most wanted: `pin/out` (wood coming out of mud, then nothing), `band/wedge/drive` (a hammer, once a second), `band/bank/step-out` (a crossbow drawn).
-- **Legs, `shared/movement.ts`.** East of Strahan Arena something hangs 1.6 m above the slope, around (603, 108) and (598, 88). `tools/lab/route.ts` expects that one ducks there by oneself; one does not, crouching by hand works. Three runners and a pair were stuck there for minutes. I lead people round it, the place is still there for others.
+- **Legs, `shared/movement.ts`.** East of Strahan Arena something hangs 1.6 m above the slope, around (603, 108) and (598, 88). `tools/lab/route.ts` expects that one ducks there by oneself; one does not, crouching by hand works. In three games with one player and one with a pair, the bots were stuck there for minutes. I lead people round it, the place is still there for others.
 - **Lab, `src/lab/adapter.ts`, `trespass`.** It counts acts with `enter: 'done'` as acts one can walk into. I got round it with shared ground.
 - **Soldiers at the parapet, around (473, 38).** They walk on the spot when the player is behind the dam. I let them stand and look. A way over the wall would be better.
 - Mission 12: `tests/missions/c-pilot.ts` imports `soundSources`, which `places.ts` no longer exports. The type check of the whole project is red because of it. Also in `tests/stage`: "12-quiet-floor starts from any act without stale props".
