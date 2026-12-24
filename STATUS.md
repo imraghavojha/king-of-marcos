@@ -1,5 +1,5 @@
-state: working
-step: merged with `build` of December 24 (52c317e) and moved onto its base; the last check, `lab -- all` before and after, is running
+state: done
+step: merged with `build` of December 24 (52c317e) and moved onto its base; one decision for a person under Open
 
 ## Take over
 New files only, nothing of anybody else's is changed on this branch.
@@ -25,11 +25,12 @@ New files only, nothing of anybody else's is changed on this branch.
 ## Tested
 All after the merge.
 - `npx tsc --noEmit`: only the error in `c-pilot.ts` that `build` has too.
-- `tests/sim`: (last full run follows)
+- `tests/sim`: 429 tests pass, 82 of them about the bosses, none skipped. In a clean checkout with all five patches those 82 and the tests of missions 8, 12 and 15, 110 in all, pass too.
 - `tests/missions` with all five patches: 275 pass, 6 fail. On `build` alone the same six fail. They are the cues without a description in 1, 3 and 4, and three others by their names: the falling floor for four players, "nobody starts with a gun", and the late joiner at the tower.
 - **Cost**, 300 awake men, 4 players: whole tick 1.30 ms with nobody, 1.24 to 1.32 with one of them, which is the noise of this machine. He alone takes 0.03 to 0.04 ms on average, at worst 0.40. In a saved game 1.5 to 1.7 KB. The escort was not measured on its own; it is two to six ordinary men in a band.
 - **Lab with the patches**, 2 seeds, `build` → patched: mission 8 23/23 → 23/23, mission 12 22/23 → 22/23 (the same sitter gets stuck in "quiet" on both), mission 15 20/23 → 20/23 (three get stuck in "officers" on both). No finding of a new kind that stops a game; what differs is men walking on the spot or standing in one another, one to three games each, on both sides.
-- **`npm run lab -- all`**: (running)
+- **`npm run lab -- all`**: `build` against the branch with all five patches: 81 of 227 games each, 273 and 276 minutes of play. The two tables are the same line for line, finished games and problems. The time was not enough for the others, and three to ten games a mission are few. Afterwards I changed only the rider and the patch for 15, and played 15 again on its own (above).
+- **What the lab's games show of the bosses**, one game each, looked at by signals. Mission 8: the Herald is fought to his end by the `control` and the `runner`. Mission 12: both get past the Archivist with two blows and no wound, so there only the tests speak for his second and third phase. Mission 15: a `pair` beats the captain, the `control` wounds him twice and then walks on without beating him, and one `runner` gets stuck before he comes, as on `build`.
 - **How long they last**, `boss-fair.ts`, flat ground, regular: all fights won, nobody went down. Median seconds for one / two / three / four players: Archivist 7/7/6/6, rider 12/10/9/9, Herald 7/4/3/3, Herald with an escort 12/6/5/4, study 14/13/10/10.
 
 ## Pictures, please
