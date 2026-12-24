@@ -23,7 +23,11 @@ In mission 15 `life/groom`, `life/tread` and `life/wash` stood still as well, an
 Before the patch 11, 12, 14 and 16 were green (21, 27, 37, 41), and so were top-down-life, water-life and water-shallows.
 
 ## Tested
-The run of all simulation tests with the patch is still going; its numbers follow in the next commit.
+With the patch: all life files (table above; 11 21, 12 27, 14 37, 16 41, top-down-life 15, water-life 22), epiphany 72 of 72, and all 78 files in `tests/sim`: 732 pass, 2 fail.
+The two fail in exactly the same way without the patch, so they are on the shared state already:
+- `tests/sim/course.test.ts` 16, "whoever is stuck on a bad line is not crushed by a floor that has moved on without him": "he stands on it again, at 0".
+- `tests/sim/pressure.test.ts` 2, "in the thick of them the ring closes, with the same limits": 0.864 and 26.34.
+Not looked into. The new test in the patch fails without the engine line and passes with it.
 
 ## Pictures, please
 None.
@@ -33,6 +37,7 @@ None.
 - **Or, without the engine, the authors of 4, 13 and 15:** `gestures(c)` at the top of `life(c)`, as in mission 1.
 - **Author of 14:** `gatemen` in `site` from `northStreet` to `woodsWest`. In three of six games they shoot the player during the opening film.
 - **Author of 12:** the monk `steps` begins at `[-390, 3.18, 48]`. Now he sees the player at second 0, under the film.
+- **Whoever owns `src/sim`:** the two red tests above, `course` 16 and `pressure` 2.
 - The critiques of 05 to 08 are with their authors, in `critique/`.
 
 ## Open
