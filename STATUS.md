@@ -1,5 +1,16 @@
 state: working
-step: for the author of mission 13, not to be taken in by itself: all five of the critic's changes were already done here when the word came to leave them. They lie on this branch up to 8db32378, merged with build 007efdee. I change nothing in mission 13 any more
+step: measuring eade428d of cloud/set-pieces for the author of the big moments: 1 of 4 is here (tests), then moments, network, lab. Mission 13 below is not to be taken in by itself, it is for its author
+
+# Measured for the big moments: eade428d (cloud/set-pieces)
+
+Clean checkout, `tools/cloud/setup.sh --no-check`. The files are the raw output, unchanged; only a line that begins with `########` stands before each run. Nothing was repaired.
+
+1. **`sp-tests.txt`:** nine files, seven pass whole, two have one failure each, and **a0f92bb3 fails both the same.** `home-court` 28, "every camera of the film stands in free air and sees what it looks at": `Cannot read properties of null (reading 'add')`; the test gives `dress` a `null`, and `counts` (`film/scenes/home-court.ts:28`, the same on both commits) adds its clock to it. `top-down-way` 19, "the drive: he looks in, they make room, and they are home; whoever gets out is driven after": `drive/lena` is heard although he stays in the car, `true !== false`. `top-down-3.test.ts` does not exist on eade428d, and `scatter.test.ts` not on a0f92bb3. On a0f92bb3 I ran only the two files that fail.
+2. **`sp-moments.txt`:** not there yet
+3. **`sp-lab.txt`:** not there yet
+4. **`sp-net.txt`:** not there yet
+
+---
 
 # For the author of mission 13: what lies on this branch
 
