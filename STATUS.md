@@ -1,5 +1,10 @@
 state: working
-step: what is new in the lab between 2f6ebf13 and de81cabf. Both causes are found, both are the lab's player. The repair works in both games and is being checked on the whole of share 3; it comes on cloud/blanco-lab. (Mission 15 itself is done, everything below "Take over" is unchanged.)
+step: big moments on 843a01ac, all missions, seed 1: being played. The full table comes to this place.
+
+## Big moments on 843a01ac (first result, more follows)
+
+- **Mission 1: the lab's newer player, not the game.** On de81cabf nobody missed anything. On 843a01ac four of the first six kinds of player miss something, "plays along" among them ("front" 41 %, "wing" 38 %, "quiet" 17 %). The same commit with the older player of de81cabf: none of the six misses anything.
+- **Why:** when his way leads away from the moment, the newer player looks back for 0.8 s at most and then keeps his eyes on the way for 2.5 s, even while the game draws the view to the moment (`tools/lab/person.ts`, `BACKWARDS` and `FORWARDS`).
 
 ## Lab, 2f6ebf13 to de81cabf
 **Mission 14, "goes down" and "looks away": it is the lab's player, not the game.** A person gets up there.
