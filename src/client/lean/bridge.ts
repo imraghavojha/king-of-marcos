@@ -21,7 +21,7 @@ export interface Lit { apply(p: Program): void; near(p: Program, x: number, y: n
 interface Store { gl: WebGLBuffer; version: number; size: number; users: number }
 interface Shape { vao: WebGLVertexArrayObject; /** What each attribute was bound to. */ buffers: Map<string, { source: object; store: Store }>; index: Store | null; indexSource: object | null; indexType: number; count: number; keys: string; box: THREE.Sphere }
 interface Item { object: THREE.Mesh; material: THREE.Material; group: { start: number; count: number } | null; key: number; far: number; /** The ball it lies in, if anybody knows. */ x: number; y: number; z: number; r: number }
-const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3, breath: 11, kind: 12, own: 11, stand: 12, spot: 11, way: 12, strength: 11 };
+const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3, breath: 11, blaze: 11, armyCurrent: 11, armyColor: 3, armyState: 12, kind: 12, own: 11, stand: 12, spot: 11, way: 12, strength: 11 };
 const FLAGS = { SKIN: 1, INSTANCED: 2, MAP: 4, VCOLOR: 8, GLOW: 16, CUT: 32, PIECE: 64, FINISH: 128, MORPH: 256 } as const;
 
 export class Bridge {
@@ -69,7 +69,8 @@ export class Bridge {
     }
     this.objects++;
     const put = (m: THREE.Material, group: Item['group']): void => {
-      const look = m.userData.lean as LeanLook | undefined; if (!m.visible || look?.skip || (m.transparent && m.opacity < 0.004)) return; const item: Item = { object: o, material: m, group, key: this.keyOf(o, m), far, x: bx, y: by, z: bz, r: br };
+      const look = m.userData.lean as LeanLook | undefined; if (!m.visible || look?.skip || (m.transparent && m.opacity < 0.004)) return; const item: Item = { object: o, material: m, group, key: this.keyOf(o, m), far, x: bx, y: by, z: bz, r: br }; if (this.strange.has(m) && (m.transparent || m.blending === THREE.AdditiveBlending)) return; // Lit air, glass and stains nobody has described would be plain sheets before the lens.
+     
       if (o.castShadow && far < 30 && !m.transparent && !(look?.kind && MOVED.has(look.kind))) this.casters.push(item); if (out || o.layers.mask === 4) return; (m.transparent || m.blending === THREE.AdditiveBlending ? this.clear : this.solid).push(item);
     };
     if (Array.isArray(o.material)) for (const part of g.groups) { const m = o.material[part.materialIndex ?? 0]; if (m) put(m, part); } else put(o.material, null);
@@ -79,7 +80,7 @@ export class Bridge {
     const kind = look?.kind ? KIND[look.kind] : BY_NAME[m.name] ?? BY_THING[o.name] ?? 0;
     // A colour worked out by a node usually starts from the colours of the corners.
     const strange = !kind && !look && !!(m as unknown as { colorNode?: unknown }).colorNode, corners = a.color && (m.vertexColors || strange && a.color.itemSize >= 3);
-    if (strange && !corners && !s.map && !this.strange.has(m)) { this.strange.add(m); this.unknown.push(`${o.name || o.parent?.name || o.type} / ${m.name || m.type}: ${Object.keys(a).join(' ')}`); }
+    if (strange && !corners && !s.map && !this.strange.has(m)) { this.strange.add(m); this.unknown.push(`${path(o)} / ${m.name || m.type}: ${Object.keys(a).join(' ')}`); }
     return kind * 4096 | ((o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0) | ((o as THREE.InstancedMesh).isInstancedMesh ? 2 : 0) | (s.map || look?.map ? 4 : 0) | (corners ? 8 : 0) | (unlit ? 16 : 0) | (m.alphaTest > 0 ? 32 : 0) | (!kind && a.look && a.size ? 64 : 0) | (a.finish && a.finish.itemSize === 3 ? 128 : 0) | (o.morphTargetInfluences?.length && a.position.count < 60000 ? 256 : 0);
   }
 
@@ -194,9 +195,11 @@ export class Bridge {
   drawClear(light: Lit): void { this.paint(this.clear, light, null); }
   drawShadows(clip: Mat): void { this.paint(this.casters, null, clip); }
 }
+/** Where a thing without a name hangs. For the tools. */
+const path = (o: THREE.Object3D): string => { const names: string[] = []; for (let p: THREE.Object3D | null = o; p && names.length < 3; p = p.parent) if (p.name) names.push(p.name); const g = (o as THREE.Mesh).geometry, r = g?.boundingSphere?.radius; return `${names.join(' < ') || o.type}${r ? ` (${g.type}, ${r.toFixed(1)} m)` : ''}`; };
 const KIND_NAMES = Object.keys(KIND);
 /** These put their corners somewhere only their own shader knows. They throw no shadow here. */
-const MOVED = new Set(['banner', 'hole', 'arrow', 'breath', 'puff', 'flame', 'steam']);
+const MOVED = new Set(['banner', 'hole', 'arrow', 'breath', 'puff', 'flame', 'steam', 'rank']);
 /** A person by his bones reaches farther than his mesh at rest. */
 const PERSON = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.9);
 /** Pieces of real walls carry both a tint and their own notes. Which building they belong to does not matter here. */

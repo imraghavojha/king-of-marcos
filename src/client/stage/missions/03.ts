@@ -456,7 +456,9 @@ export const dineIn: Score = (f) => {
     // The warm light goes when the violet one comes in.
     f.light('hallBroken', room(2.6, -3.4, 2.4), (f.is('keys') ? 170 : fell > T.through ? 420 : 1050) * (Math.sin(f.t * 13) * Math.sin(f.t * 5.1) > 0.35 ? 0.25 : 1), 9, WARM);
     // His book, in the wreck. It lies open, and somebody has put a lamp beside it.
-    if (f.active('book')) { f.put('bookLeft', 'ledger', f.at('book', 0, 0.12), { yaw: yaw + 0.4 }); f.lamp('bookLamp', f.at('book', 0.45, 0, 0.2), true, 260); }
+    // It lies there from the beginning. The lamp is lit when somebody can get at it.
+    if (f.active('book') || (f.is('house') && !f.has('book/taken') && !f.has('host/beaten') && !f.has('now/beaten'))) f.put('bookLeft', 'ledger', f.at('book', 0, 0.12), { yaw: yaw + 0.4 });
+    if (f.active('book')) { f.lamp('bookLamp', f.at('book', 0.45, 0, 0.2), true, 260); }
   }
   // The sacks are open. While that hangs in the air nobody should fire, and everybody can see how far it goes.
   const dust = f.age('dust/up'), lit = f.age('dust/lit');

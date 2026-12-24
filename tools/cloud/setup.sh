@@ -6,13 +6,14 @@
 #   tools/cloud/setup.sh --army      also Blender and the soldiers' build cache, in data/army: export ARMY_CACHE=$PWD/data/army
 #   tools/cloud/setup.sh --vehicles  also Blender, zsh and the vehicles' raw meshes
 #   tools/cloud/setup.sh --blender   also Blender, for scripts that import bpy
+#   tools/cloud/setup.sh --play      also everything one needs to see and hear the game: walls, plants, weapons, sound
 #   --no-check                       leaves out the checks at the end
 # Run it again at any time: what is there already is kept. Written for README.md in this folder.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "$(uname)" = Linux ] || { echo "This is for cloud machines. On the Mac everything is here already."; exit 1; }
 want=(core meshes arba) blender=no check=yes
-for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --vehicles) blender=yes; want+=(vehicles blender);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
+for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --play) want+=(audio play);; --vehicles) blender=yes; want+=(vehicles blender);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
 # A pack that this commit's list does not know yet is no reason to stop.
 known=(); for k in "${want[@]}"; do if grep -q "\"$k\": {" tools/cloud/inputs.json; then known+=("$k"); else echo "no pack \"$k\" in inputs.json yet, going on without it"; fi; done; want=("${known[@]}")
 began=$SECONDS logs=$(mktemp -d) sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
@@ -76,7 +77,8 @@ if [ $blender = yes ]; then
 fi
 say "unpacked: $(du -sh assets/built | cut -f1) of built files"
 # Files that the game asks for and that nobody has put anywhere: better known now than by somebody who plays.
-node tools/cloud/asked.mjs || echo "Tell the coordinator in STATUS.md, under Needs from others."
+# Without --play the walls, plants, weapons and sounds are not here, and nobody needs them for the simulation.
+if [[ " ${want[*]} " == *" play "* ]]; then node tools/cloud/asked.mjs || echo "Tell the coordinator in STATUS.md, under Needs from others."; fi
 [ $check = yes ] || exit 0
 
 quick() { node --test --experimental-strip-types --no-warnings 'tests/sim/*.test.ts'; }

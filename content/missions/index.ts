@@ -20,6 +20,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-corner': () => import('./yard/corner.ts').then((m) => ({ default: m.corner })),
   'yard-hunted': () => import('./yard/hunted.ts').then((m) => ({ default: m.hunted })),
   'yard-deck': () => import('./yard/deck.ts').then((m) => ({ default: m.deck })),
+  'yard-bodies': () => import('./yard/bodies.ts').then((m) => ({ default: m.bodies })),
   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower_ })),
   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),

@@ -73,7 +73,8 @@ export const course: CourseDef = {
     { id: 'roller', at: WAY[0], yaw: HEADING[0], blocks, keys: roll, cues: [6, 22, 38, 54, 68, ROLL - 6].map((t) => ({ t, what: 'creak' as const, at: [0, 6, 0] as Vec3, energy: 0.5 })) },
     {
       id: 'keep', at: SHORT, yaw: YAW, blocks,
-      loose: [{ model: 'barrel', at: [1.5, TOP, 1.4], half: [0.3, 0.45, 0.3], grip: 0.14 }, { model: 'barrel', at: [-1.5, TOP, 1.7], half: [0.3, 0.45, 0.3], grip: 0.17 }, { model: 'crate', at: [-1.3, TOP, -1.2], half: [0.35, 0.35, 0.35], grip: 0.2 }, { model: 'crate', at: [1.1, TOP, -5.6], half: [0.35, 0.35, 0.35], grip: 0.16 }, { model: 'barrel', at: [-1.2, TOP, -8.2], half: [0.3, 0.45, 0.3], grip: 0.13 }],
+      // All of it at the sides. Whatever stands on the line from the deck to the eye stops people, and fills the picture.
+      loose: [{ model: 'barrel', at: [1.85, TOP, 1.95], half: [0.3, 0.45, 0.3], grip: 0.14 }, { model: 'barrel', at: [-1.85, TOP, 1.95], half: [0.3, 0.45, 0.3], grip: 0.17 }, { model: 'crate', at: [1.5, TOP, -4.4], half: [0.35, 0.35, 0.35], grip: 0.16 }, { model: 'barrel', at: [-1.55, TOP, -7.4], half: [0.3, 0.45, 0.3], grip: 0.13 }],
       keys: [{ t: 0.5, move: [0, 0, 0] }, { t: 1.9, move: RAM, ease: 'fall' }],
       cues: [{ t: 0, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 1.9, what: 'hit', at: [0, TOP, -11], energy: 0.9 }],
       then: {

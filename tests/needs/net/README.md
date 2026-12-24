@@ -6,7 +6,8 @@ On build `4866962e`. Nothing of this is applied in this branch: take what you wa
 git apply tests/needs/net/1-load.patch
 ```
 
-Every patch brings its own test in `tests/net`, which fails without it. Each applies alone, except where "needs" says otherwise.
+Every patch brings its own test in `tests/net`, which fails without it. 1, 2 and 3 apply alone. 1b and 4 need 1. 5 and 6 are written on top of all
+before them and only apply in that order.
 No patch touches `src/shared/movement.ts`, the movement of soldiers or any speed.
 
 **The rule** (without a bad line nothing changes): 33 recordings of all sixteen missions on the unpatched build, played again with the patch.
@@ -17,7 +18,10 @@ State and events are compared at every mark, to the last digit.
 | `1-load` | engine, server side: `src/sim/players.ts` | | 33 of 33 the same |
 | `1b-dragged-on-the-load` | engine, client: `src/client/core` | 1 | 33 of 33 the same |
 | `2-told` | engine: `src/sim/index.ts` | | state 33 of 33 the same; six more `moved` events in two recordings, see below |
-| `3-locked-door` | engine: `src/sim/vehicles.ts` | | being played |
+| `3-locked-door` | engine: `src/sim/vehicles.ts` | | 33 of 33 the same |
+| `4-horse` | engine, vehicles: `drive()` in `src/sim/vehicles.ts` | 1 | 33 of 33 the same, played with 1 to 5 together |
+| `5-use-key` | engine: `src/sim/vehicles.ts`, client: `src/client/core/mirror.ts` | 1 to 4 | 33 of 33 the same, played with 1 to 5 together |
+| `6-hung-by-hand` | engine: `src/sim/index.ts`; the author of 02 for information | 1 to 5 | being played with all together |
 
 Before and after of the replays: `before-after/`. The evenings are `tests/net/evening.ts`, seed 1.
 
@@ -78,3 +82,51 @@ were played on `e5d77a39`, twelve minutes at ping 150. Corrections beside the va
 On `4866962e` the test shows it: 57 corrections at 80 ms and 46 at 150 ms, up to 3.05 m → 0.
 
 **One difference to know:** online this also holds on a good line, he is no longer put beside the door. Alone at home nothing changes. Test: `locked.test.ts`.
+
+## 4 The horse (15 `ride`)
+**Was the suspicion true? Half of it.** `aboard()` in `src/shared/vehicle.ts` is right. The steps in `drive()` in `src/sim/vehicles.ts` are the cause.
+`drive()` set the clock of every vehicle to the tick before this one, also in ticks in which its driver's steps did not arrive. The horse waited, its clock did not.
+When the steps came, `aboard()` looked for the pen in the wrong place, and the horse fell behind until the mission carried it back.
+It is the same fault as with the passengers of the crane. The mission already counts on a clock that waits (`late` in `ride.ts`), it only never did.
+
+**Repair.** The vehicle goes on from the tick it had come to, on the piece that carries it, like its driver in patch 1.
+
+**Proof.** The ride alone, use key held back in the saddle, so that only this fault is left:
+
+| ping | jerks a minute while riding | corrections of the horse over 30 cm | the worst of them |
+|---|---|---|---|
+| 80 | 14.0 → 8.6 | 8 → 3 | 3.57 → 0.58 m |
+| 150 | 45.9 → 8.7 | 71 → 33 | 3.76 → 2.11 m |
+
+**What is left:** nearly all corrections are 0.31 to 0.44 m, one tick at 10 to 12 m/s, when a step is lost for good. They slide. The other jerks of about 0.21 m come
+at the ramp of the pool, for all four, and on a clean line as well: the way of the pens has kinks there. That is for the author of 15, not for the network.
+Test: `horse.test.ts`.
+
+## 5 The use key (08 `page`, 15 `ride`)
+**Cause.** Two. In 08 the mission puts whoever gets out back into the bus in the same tick, but on the last seat, so everybody behind him moves up.
+In between, the seats had already been handed out without him. And whoever really gets in, out or on to another seat was moved there from one frame to the next.
+
+**Repair.** Online, whoever is put back in the same tick has his old seat, and nobody moves. For real changes the eye glides over, in 0.35 s, whoever pressed the key.
+
+**Proof.** Everybody presses all the time, patches 1 to 5 together, jerks a minute while riding, and the worst:
+
+| ping | 08 `page` before | after | 15 `ride` before | after |
+|---|---|---|---|---|
+| 20 | 183.3, 3.91 m | **0** | 30.6, 1.95 m | 18.7, 0.22 m |
+| 80 | 209.9, 5.10 m | **0** | 27.4, 3.11 m | 14.0, 0.21 m |
+| 150 | 203.7, 5.02 m | **0** | 90.5, 6.50 m | 13.8, 0.22 m |
+
+What is left in 15 is the 0.21 m of the ramp.
+**Not covered:** the figures of the friends are placed by seat number in `src/client/characters/players`. When somebody really changes seats in an ordinary car, his figure
+still hops. There is no graphics chip here, so I have not touched it. Alone at home nothing changes, also not in 08. Test: `seats.test.ts`.
+
+## 6 The hang that his own screen does not know (02 `out/9`)
+**Cause.** Not the edge and not `grab()`. The mission hangs him there by hand: `reach()` in `content/missions/02-toll-road/moment.ts`, for whoever has let go or run back
+over the lip. It sets only the hang, not the place, and the next ticks pull him over. So nothing had moved in the mission's turn, nobody was told, and his own screen let him run on.
+
+**Repair.** Online, a hang, grip or pull on an edge that a mission sets by hand counts as a place, and is told once like any other.
+
+**Proof.** 02, seven minutes at ping 150. Before, he was hung there and heard nothing; the worst correction was 4.80 m (300.1 s, friend 0).
+After, six hangs set by hand are told, each once, and the eye blinks over them. The worst jerk on foot in the whole evening goes from 4.64 to 0.32 m.
+**What is left:** about 1.1 m where the climb goes over into the hang, and up to 1.8 m when the mission pulls somebody up. Both slide. The mission pushes the climbers on a little
+in every tick, and his own machine does not know that. Test: `hung.test.ts`.

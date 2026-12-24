@@ -78,8 +78,8 @@ export class Hook {
   private readonly pose = () => this.body!.want; private readonly truth = () => this.body!.truth;
   /** A body that has gone wrong is thrown away and the animation goes on: nobody may vanish because of it. */
   private sound() {
-    const b = this.body!.body, p = b.out.p, st = this.state; if (b.state === 'off') return true; const far = Math.hypot(p[0] - st.x, p[1] - st.y - 0.6, p[2] - st.z); if (far < 4) return true; // a NaN is not less than anything
-    console.warn(`The body of player ${this.id} was lost and is made again (${far.toFixed(1)} m).`); this.lost++; this.physics!.world.free(); this.physics = null; this.body = null; this.awake = false; this.fade = 0; return false;
+    const b = this.body!.body, p = b.out.p, st = this.state; const broken = this.physics!.broken; if (b.state === 'off' && !broken) return true; const far = Math.hypot(p[0] - st.x, p[1] - st.y - 0.6, p[2] - st.z); if (far < 4 && !broken) return true; // a NaN is not less than anything
+    console.warn(`The body of player ${this.id} was lost and is made again (${far.toFixed(1)} m).`); this.lost++; if (!broken) this.physics!.world.free(); this.physics = null; this.body = null; this.awake = false; this.fade = 0; return false;
   }
   lost = 0; /** How far the gun is on its way from his hand to where the game aims it. */ private aim = 0;
   /** Whether his weight is on his own feet, or on the floor. The game calls it a dive for a moment longer than it keeps him down. */

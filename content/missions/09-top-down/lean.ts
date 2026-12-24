@@ -18,7 +18,7 @@ import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts'
 // walls: the piece `half` takes them out of the building when it starts.
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
-const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, goes: HANGS, down: HANGS + 3.7 };
+const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 36, goes: HANGS, down: HANGS + 3.7 };
 /**
  * What the picture is about: the torn edge, as much of it as is seen past the wall of the stairs. It rises while the half goes over. Whoever has crossed has
  * the open storey of seven in front of him in the end, and no longer eight.
@@ -153,10 +153,10 @@ export function lean(c: C) {
   if (t > AT.last + 2 && (t >= AT.haul || !living(c).some((p) => inHalf(c, p)))) mark(c, 'lean/back');
   // Whoever has fallen on to six or seven is pulled up once, or he would miss the end. If he goes down again he means it.
   if (since(c, 'lean/back') >= 0 && t < AT.goes) living(c).forEach((p, i) => { if (floorOf(p) < 8 && landed(p) && mark(c, 'lean/up/' + p.id)) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
-  // It hangs until they have faced it for a breath, and nobody has to: at HANGS it goes anyway. Nothing moves in between, so the
+  // It hangs until they have faced it for a breath, and nobody has to: after `anyway` it goes all the same. Whoever is looking for the way on would only wait. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
   if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
-  if (t >= AT.still + 5.5 && t < AT.goes - 1 && since(c, 'lean/turned') > 1.2 && mark(c, 'lean/seen')) {
+  if (t >= AT.still + 5.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && mark(c, 'lean/seen')) {
     const { course } = host(c).world;
     for (const id of TIPPING) course!.state.starts[course!.piece(id)] = c.tick - Math.round((AT.goes - 0.4) * 30);
   }

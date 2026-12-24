@@ -18,11 +18,13 @@ import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
 import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
+import { needs } from '../../content/missions/03-dine-in/voice.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
 const level = await levelFor('03-dine-in');
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
-const start = (players = 1, seed = 3) => new Game({ seed, mission: '03-dine-in', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
+/** Everybody says at once whatever he wants to say, so that a test can hear who that is. `voices`: one after the other, as in the game. */
+const start = (players = 1, seed = 3, voices = false) => { const g = new Game({ seed, mission: '03-dine-in', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level()); if (!voices) g.s.counters['mouth/off'] = 1; return g; };
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 const said = (events: SimEvent[], phase: string) => events.some((e) => e.type === 'mission' && e.phase === phase);
 const line = (events: SimEvent[], a: object) => events.some((e) => e.type === 'line' && 'line' in a && e.id === a.line);
@@ -57,8 +59,8 @@ function dine(g: Game, seconds: number, guests: Guest[], until?: (e: SimEvent[])
   return events;
 }
 /** Everybody just inside the door, a step from the benches. */
-function inside(players = 1, seed = 3) {
-  const g = start(players, seed);
+function inside(players = 1, seed = 3, voices = false) {
+  const g = start(players, seed, voices);
   g.s.players.forEach((p, i) => { const at = room(-2 + (i % 2) * 1.25, -8.9 - (i >> 1) * 0.8); p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]]; });
   return g;
 }
@@ -101,7 +103,7 @@ test('nearly away: everybody says yes, he puts the pen down, and then he hears t
   const g = inside(), events = dine(g, 90, [{ say: (a) => (a === 'terms' ? 'nod' : honest(a)), eats: true }], ended);
   assert.equal(how(ctx(g)), 'deal');
   assert.ok(line(events, lines.deal) && said(events, 'truce/broken'));
-  assert.ok(said(dine(g, 8, [{}]), 'sign/through'), 'it comes all the same');
+  assert.ok(said(dine(g, 11, [{}]), 'sign/through'), 'it comes all the same');
 });
 test('a lie he can check costs two spoons, a lie nobody contradicts costs none', () => {
   const lied = inside(), told = inside();
@@ -188,10 +190,10 @@ test('the sign: it leans, lies down on the roof, comes through and tears loose, 
   const g = inside(), clear = room(3, -1.4);
   dine(g, 20, [{ buttons: (t) => (t > 200 ? Button.aim : 0) }], ended);
   const at: Record<string, number> = {}, from = g.s.time, hurt: SimEvent[] = [];
-  const events = dine(g, 22, [{ stays: clear }], (e) => { for (const x of e) if (x.type === 'mission' && at[x.phase] === undefined) at[x.phase] = (g.s.time - from) / 30; return said(e, 'big/over'); });
+  const events = dine(g, 26, [{ stays: clear }], (e) => { for (const x of e) if (x.type === 'mission' && at[x.phase] === undefined) at[x.phase] = (g.s.time - from) / 30; return said(e, 'big/over'); });
   for (const e of events) if (e.type === 'playerHurt') hurt.push(e);
   assert.ok(at['sign/lean'] < at['sign/roof'] && at['sign/roof'] < at['sign/through'] && at['sign/through'] < at['sign/down'], JSON.stringify(at));
-  assert.ok(at['sign/roof'] > 3, 'there is a warning of three seconds');
+  assert.ok(at['sign/roof'] > 6, 'there is a warning of three seconds, after everybody has finished his sentence');
   assert.ok(said(events, 'big/over') && ctx(g).id !== 'among');
   assert.equal(hurt.length, 0);
   // It lies where the table was, and the sky is over it.
@@ -202,7 +204,7 @@ test('the sign: it leans, lies down on the roof, comes through and tears loose, 
 test('somebody who stays under it is hurt, and plays on from beside it', () => {
   const g = inside(), under = room(-1.4, -4.6);
   dine(g, 20, [{ buttons: (t) => (t > 200 ? Button.aim : 0) }], ended);
-  const events = dine(g, 16, [{ stays: under }]);
+  const events = dine(g, 19, [{ stays: under }]);
   assert.ok(events.some((e) => e.type === 'playerHurt'));
 });
 
@@ -304,7 +306,11 @@ test('stepping back behind his flour he does not end up inside his own shield', 
   assert.ok(most < 45, `${most / 30} s in one place`);
 });
 test('his book in your hands: he gives up without a shot', () => {
-  const g = fight(), book = areas.book.center;
+  const g = fight(), book = areas.book.center, prop = () => g.s.props.find((p) => p.id === 'book')!;
+  assert.ok(!prop().active, 'first he has to have come out once');
+  dine(g, 40, [{ stays: room(3, -4) }], (e) => said(e, 'host/out'));
+  dine(g, 0.1, [{ stays: room(3, -4) }]);
+  assert.ok(prop().active);
   const events = dine(g, 9, [{ stays: [book[0], book[1] - 0.6, book[2]], buttons: () => Button.use }], (e) => said(e, 'host/beaten'));
   assert.ok(said(events, 'book/taken') && line(events, lines.ledger) && line(events, lines.bookBeaten) && beaten(g, events));
 });
@@ -586,8 +592,8 @@ function serve(g: Game, seconds: number, until: () => boolean, opts: { runs?: tr
   return events;
 }
 /** At the back door, with the act begun. */
-function helping(players = 1, seed = 3) {
-  const g = start(players, seed);
+function helping(players = 1, seed = 3, voices = false) {
+  const g = start(players, seed, voices);
   g.s.players.forEach((p, i) => { const at = room(0.4 + (i % 2) * 0.9, 7.6 - (i >> 1)); p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]]; });
   g.tick();
   g.tick();
@@ -730,7 +736,7 @@ test('ride: her van has to be pushed, half as far with the boy at the wheel, fas
   assert.ok(four < one * 0.55, String(four));
   assert.ok(Math.abs(late - PUSH.late) < 2, 'nobody pushed: ' + late);
 });
-test('quiet: after the sign he has them count off, and only then comes for them. A shot, and it is over', () => {
+test('quiet: after the sign he has them count off, and only then comes for them. No gun goes off into it', () => {
   const run = (shoots: boolean) => {
     const g = inside(1);
     let events = dine(g, 100, [{ say: honest, eats: true }], ended), t = 0;
@@ -745,8 +751,8 @@ test('quiet: after the sign he has them count off, and only then comes for them.
   };
   const calm = run(false), hasty = run(true);
   assert.ok(calm.said.every((t, i, all) => t > 0 && (!i || t > all[i - 1])), calm.said.join());
-  assert.ok(calm.up > 28 && calm.up < 31, String(calm.up));
-  assert.ok(hasty.up > 19 && hasty.up < 23.5 && hasty.said[4] < 0, hasty.up + ' ' + hasty.said.join());
+  assert.ok(calm.up > 30 && calm.up < 33, String(calm.up));
+  assert.ok(Math.abs(hasty.up - calm.up) < 2.2 && hasty.said[4] > 0, hasty.up + ' ' + hasty.said.join());
 });
 test('house: she does not walk past him. He is beaten, or drawn away, or she has had enough', () => {
   const g = start();
@@ -883,7 +889,7 @@ test('lane: they search the wrong house until somebody shoots, is looked at for 
       if (t === 12) assert.ok(slotsAt(g, 'house', 6) > 5, 'they stand before the house: ' + slotsAt(g, 'house', 6));
     }
     assert.ok(line(events, lines.inside));
-    assert.equal(line(events, lines.there), n['lane/loud'] !== undefined);
+    assert.equal(line(events, lines.there) || line(events, lines.outHere), n['lane/loud'] !== undefined);
     assert.equal(c.id, 'lane');
     return n['lane/loud'] === undefined ? Infinity : (n['lane/loud'] - n['lane/at']) / 30;
   };
@@ -1132,6 +1138,52 @@ test('lane: it runs, take that one, and where to: one after the other, and only 
   }
   const id = (x: object) => (x as { line: string }).line, two = at0[id(lines.van2)], three = at0[id(lines.van3)];
   assert.ok(two > 1 && three - two > 3.5 && left > three, [two, three, left].join(' '));
+});
+
+// ---- One mouth
+/** Everything that is said, and whether anybody was cut short. */
+function talk(g: Game, seconds: number, step: (g: Game) => SimEvent[], until?: (e: SimEvent[]) => boolean) {
+  const events: SimEvent[] = [], said: { at: number; who: string; text: string }[] = [];
+  for (let k = 0; k < seconds * 30 && !until?.(events); k++) for (const e of step(g)) { events.push(e); if (e.type === 'line') said.push({ at: g.s.time / 30, who: e.speaker, text: e.id }); }
+  const cut = said.filter((x, i) => said[i + 1] && said[i + 1].at - x.at < needs(x.text) - 0.05);
+  return { events, said, cut, heard: (l: object) => said.find((x) => 'line' in l && x.text === l.line)?.at ?? -1 };
+}
+test('voices: from the last answer to the last man he misses nobody talks into anybody, and the roof comes down without a word', () => {
+  for (const n of [1, 4]) {
+    const g = inside(n, 3, true), guests = Array.from({ length: n }, () => ({ say: honest, eats: true as const }));
+    const first: { at: number; text: string }[] = [];
+    let seen = 0;
+    dine(g, 130, guests, (list) => { for (; seen < list.length; seen++) { const e = list[seen]; if (e.type === 'line') first.push({ at: g.s.time / 30, text: e.id }); } return ended(list); });
+    const { said: after, heard } = talk(g, 34, (x) => stay(x, 1 / 30, x.s.players.map((_, i) => room(3, -1.4 - i)), 0, () => x.s.players.forEach((p) => (p.health = 100))));
+    const all = [...first, ...after];
+    for (const [i, x] of all.entries()) if (all[i + 1] && x.text !== (lines.whole as { line: string }).line) assert.ok(all[i + 1].at - x.at > needs(x.text) - 0.1, `${n}: "${x.text}" has ${(all[i + 1].at - x.at).toFixed(1)} s before "${all[i + 1].text}"`);
+    const order = [lines.up1, lines.up2, lines.countOff, lines.countOne, lines.countTwo, lines.countFour, lines.countThree].map(heard);
+    assert.ok(order.every((t, i) => t > 0 && (!i || t > order[i - 1])), order.join());
+    // Nothing between the order to get up and "it is not done": that is what the picture is for.
+    const through = after.filter((x) => x.at > order[0] && x.at < order[1]);
+    assert.equal(through.length, 0, through.map((x) => x.text).join(' '));
+    assert.ok(order[1] - order[0] > 7, String(order[1] - order[0]));
+    assert.equal(after.filter((x) => x.at > order[2] && x.at < order[6]).length, 3, 'nobody talks into the count');
+  }
+});
+test('voices: what somebody has to know waits for its turn, what is said by the way is not said', () => {
+  const g = start(1, 3, true);
+  stay(g, 2);
+  // The van, a friend who will not fight, and the man in front of the house, all in one tick: before, only the last could be read.
+  act(g, 'lane');
+  stay(g, 12, [areas.behind.center]);
+  g.s.counters['van/go'] = g.s.time;
+  const { said: heard, cut } = talk(g, 14, (x) => stay(x, 1 / 30, [areas.behind.center]));
+  assert.deepEqual([heard.some((x) => x.text === (lines.van2 as { line: string }).line), heard.some((x) => x.text === (lines.van3 as { line: string }).line), cut.length], [true, true, 0], heard.map((x) => x.text).join(' '));
+  assert.ok(!heard.some((x) => x.text === (lines.friend as { line: string }).line));
+});
+test('voices: nobody hears about something twice after a saved game, and a sentence that waited still comes', () => {
+  const g = helping(1, 3, true);
+  const a = talk(g, 60, (x) => serve(x, 1 / 30, () => false)), saved = g.save();
+  assert.ok(a.cut.length === 0, a.cut.map((x) => x.text).join(' '));
+  const b = talk(g, 8, (x) => x.tick().events).said.map((x) => x.text);
+  g.restore(saved);
+  assert.deepEqual(talk(g, 8, (x) => x.tick().events).said.map((x) => x.text), b);
 });
 
 // ---- A part for the third and the fourth friend

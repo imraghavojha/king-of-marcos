@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
-import { board, driven, loose, own, point, room, type Car } from './bed.ts';
+import { board, driven, loose, own, saddle, point, room, type Car } from './bed.ts';
 import { roads, type RoadId } from './places.ts';
 import { nearest, track, type Track } from './wheel.ts';
 import { lines } from './lines.ts';
@@ -98,7 +98,7 @@ export function riders(c: C, grab?: Grab) {
         drop(c, id);
         own(g, i);
         loose(g, i);
-        v.flags[i] |= 8;
+        saddle(g, i, true);
         continue;
       }
       counters[k + '/car'] = other.id;
@@ -106,7 +106,7 @@ export function riders(c: C, grab?: Grab) {
     }
     const s = street(c, car), at = counters[k + '/at'], side = counters[k + '/side'] * s.way, gap = (s.at - at) * 2 * s.way;
     own(g, i);
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     // He is level with your door, not with your bumper.
     const want = gap - 1, reach = Math.min(GALLOP, Math.max(4, car.speed + (want > 0 ? Math.min(7, want * 0.8) : Math.max(-6, want))));
     const next = at + (s.way * reach) / 60, wide = handling[car.kind].width + 1.4, lane = s.side + side * (Math.abs(want) < 7 ? wide : 3.6);
@@ -120,7 +120,7 @@ export function riders(c: C, grab?: Grab) {
         if (gap > 60) c.retire(id);
         else {
           loose(g, i);
-          v.flags[i] |= 8;
+          saddle(g, i, true);
         }
       }
       continue;
