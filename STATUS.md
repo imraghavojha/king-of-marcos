@@ -14,20 +14,19 @@ step: the lead's five points, the ways in and the ten situations are built and t
 
 **Life in the places.** Ten situations, one line each in NOTES.md. Three of soldiers, two of townspeople, two traces, two that help or warn, one strange.
 
-**Faults that were there before, found on the way.** A car of the convoy pushed along whoever ran in front of it. And the marker went by the first player in the list: with two, it told the one in the truck to leave the ramp, because the other was still in town, and the truck scraped along the rail for two and a half minutes. It goes by whoever is furthest along now. And whoever climbed the stair on foot was fought back down it, two steps from the big moment, by riders on horseback and the whole wall: now nobody comes across, and a horse shies at the first step.
+**Faults that were there before, found on the way.** Men strolled along the top of a breastwork instead of climbing over it. Since men glide along walls, all who walked along the rail ended up in one slot beside a tent, one inside the other. A car of the convoy pushed along whoever ran in front of it. And the marker went by the first player in the list: with two, it told the one in the truck to leave the ramp, because the other was still in town, and the truck scraped along the rail for two and a half minutes. It goes by whoever is furthest along now. And whoever climbed the stair on foot was fought back down it, two steps from the big moment, by riders on horseback and the whole wall: now nobody comes across, and a horse shies at the first step.
 
 `tests/missions/strip.test.ts` is the same file in `build` and here, without the three supper tests.
 ## Tested
-On commit 6820773, which has `build` 3f38f4c in it. Mission 2 in `build` was my commit 0d99844 without a change, so my later state replaced it in the merge.
+On commit 7181b59, which has `build` 8529f1c in it. In the first of the two merges mission 2 in `build` was my commit 0d99844 without a change, so my later state replaced it.
 
 | Command | Result |
 |---|---|
-| `npm run lab -- 02 --seeds 3 --budget 300` | 28 games, **28 finished**, none by accident, **no rule broken**, at most 30 KB/s. 146 minutes of play. No time for 13 of the 41 |
-| the same with `--who pacifist,trespasser,pair,speedrunner,backtracker,driver` | 19 of 19 finished, no rule broken |
-| the same with `--who wanderer,jumper,runner,sitter,vandal` | 16 of 16 finished, no rule broken. With this all 41 games of the list were played on this code |
-| `npm run lab -- moments 02 --draw` | all seven players saw every part, one commit earlier |
-| `npm run lab -- curve 02` | "nothing to complain about", one commit earlier |
-| `tests/missions/toll-road.test.ts` | 56 of 56, run in parts. New: each of the ten situations passed by, used and spoiled; what a receipt, the light and the keys do; the same after a restore; both ladders; the convoy; the marker for two; patrols, riders on the stair, the quiet of the motel |
+| `npm run lab -- 02 --seeds 3 --budget 300` | 31 games, **31 finished**, none by accident, **no rule broken**, at most 28 KB/s. 150 minutes of play. No time for 10 of the 41 |
+| the same with `--who pair,trespasser,pacifist,speedrunner,backtracker,driver,vandal` | 22 of 22 finished, no rule broken. Of the 41 only seed 3 of `jumper`, `runner` and `sitter` was not played on this commit |
+| `npm run lab -- moments 02 --draw` | all seven saw it. One part missed is allowed: whoever aims elsewhere saw nothing of `falls`, whoever looks away 37% of it |
+| `npm run lab -- curve 02` | "nothing to complain about", three commits earlier |
+| `tests/missions/toll-road.test.ts` | 58 of 58, run in parts. New: each of the ten situations passed by, used and spoiled; what a receipt, the light and the keys do; the same after a restore; both ladders; the convoy; the marker for two; patrols, riders on the stair, slots in the camp, the quiet of the motel |
 | `tests/missions/strip.test.ts`, `every-2.test.ts` for 02 | 13 of 13, 3 of 3 |
 | `tests/stage/stage.test.ts` | 42 pass, 4 fail, none of them about 02, see "Needs from others". The rest skip themselves |
 | `npx tsc --noEmit` | clean |
@@ -36,14 +35,14 @@ On commit 6820773, which has `build` 3f38f4c in it. Mission 2 in `build` was my 
 
 | Crew | Seed | Result | Knocked out | Longest act |
 |---|---|---|---|---|
-| 1 | 1 | 247 s | 1 | `out` 122 s |
-| 1 | 2 | 708 s | 3 | `out` 578 s |
-| 1 | 3 | **not finished**, in `out` | 4, one checkpoint | `gate` 387 s |
-| 2 | 1 | **not finished**, in the motel already | 1 | `out` 594 s |
-| 2 | 2 | 692 s | 6, one checkpoint | `gate` 367 s |
-| 4 | 3 | 399 s | 3 | `out` 288 s |
+| 1 | 1 | 355 s | 0 | `gate` 166 s |
+| 1 | 2 | 210 s | 0 | `out` 88 s |
+| 1 | 3 | 699 s | 3 | `out` 538 s |
+| 2 | 1 | 270 s | 1 | `out` 117 s |
+| 2 | 2 | 515 s | 1 | `out` 399 s |
+| 4 | 3 | 281 s | 1 | `out` 117 s |
 
-No wound of 186 without a tell (16 more not known), nobody of 10 struck while helpless. BAD: the same group again within two, 2 times alone and 7 together. In the first round the four were knocked out 16 times. In the middle of this one, before the marker and the stair were mended, 2 of the six finished.
+All six finished. That is one run: the same six on 6820773, before men could glide along walls, gave 4 of 6, with 18 times knocked out instead of 6. No wound of 112 without a tell (13 more not known), nobody of 4 struck while helpless. BAD: the same group again within two, 4 times together.
 ## Pictures, please
 All in rain, at the hour the acts set. x, y, z in world metres.
 
@@ -96,6 +95,7 @@ What goes on by itself sends no signal, because it is counted from the tick: a p
 - Men the director or the street life sends stop in one another: `director` at (2726.5, -27.5, -615.5), `strip/street` at (2442.5, -26.7, -292.4), where a patrol halts on two who sit there already. Seen in the first round only.
 - Two street patrols walk the same way, one inside the other: `line/street` at (2533, -31, -478) after five minutes in `line`. Worked around for this mission only (`through` in `road.ts`).
 - Riders follow people up a stair 1.4 m wide. Worked around here as well (`shies`). Wanted: no path for `cavalry` over pieces that are stairs.
+- Whoever is stunned while falling lands unhurt: `army.ts:578` has no `wound` as line 1255 has. And `heave.ts:309` stuns him anew on every steep slab, so he lies there for ever. Worked around for the trestle (`fell` in `moment.ts`).
 - Fear without a way out: a rider with `panic` gallops on the spot, two of them at (2620, -32, -430) and (2637, -25, -421).
 - The director repeats itself: `special/horn` is the most frequent group by far, and `numbers` calls that BAD.
 
@@ -106,7 +106,7 @@ What goes on by itself sends no signal, because it is counted from the tick: a p
 - **Whether it is fun, or funny: not judged.** Machines show that the ten situations run, end and get in nobody's way. Whether anybody smiles at a stocking in the soup needs a person.
 - **From the truck at 15 m/s one sees `kettle` and `stocking` for a second or two.** They are for whoever stops or walks.
 - The driver sits in a car that was not made to have somebody in it when nobody drives. The driver may stick out of it.
-- **`gate` and `out` can still take six to ten minutes each,** and the same crew needs four minutes on one seed and twelve on the next. I made `out` smaller for somebody alone: two of its groups did not count the players at all. The lab's person turns to everybody they see, twenty metres from the ramp. Whether a real one walks past them, only a real one can show.
-- With seed 2 the first of two players sees a fifth of `trestle`: they aim at somebody behind them while it breaks. With seed 5 "runs back" missed `hangs` and `abyss` when I last tried it.
+- **`out` can still take nine minutes,** and the same crew needs four minutes on one seed and twelve on the next. I made `out` smaller for somebody alone: two of its groups did not count the players at all. The lab's person turns to everybody they see, twenty metres from the ramp. Whether a real one walks past them, only a real one can show.
+- With seed 2 the first of two players sees a fifth of `trestle`: they aim at somebody behind them while it breaks. Whoever aims elsewhere the whole time misses `falls`, and with seed 8 so does whoever goes down. The lab allows one part.
 - The way over the motel's roof works, but nothing in the yard says so except the light up there.
 - The marker in `line` changes every fifty metres. I do not know whether that looks like help or like nerves.
