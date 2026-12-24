@@ -1,6 +1,14 @@
 Lab, mission 10, on tonight's ground: 352bcf3e (cloud/trial-ground), 24 December 2026, clean checkout with the new core (ec75bb97) and meshes (7ecc35d7), Linux, 4 processors. Nothing repaired.
 
-FIRST, npm run lab -- 10, the whole output. It stops after about 80 s and has played 4 of its 43 games in that time. A run over all 43 is going and follows below.
+WHAT IT SAYS
+- Finished: 41 of 43. All 40 disobedient and big-moment players and the control. The two who did not are the strangers, who do not look at the marker: still on their way when the 25 minutes were up.
+- Standstills, by the lab's own rules: none. Nobody stuck, nobody below the ground, nobody inside a wall, no goal without a way on foot, no soldier frozen, nothing crashed, no step too slow.
+- Beside de81cabf (cloud/lab-de81cabf-*, 21 games of 15 minutes, one seed): there 19 of 21, the same two strangers late, and no standstill either.
+- Places where somebody finds no way, strangers only: (-191, -28, 749) houses 4:35, (-188, -25, 686) two 9:55, (-170, -25, 696) wire 12:55, (-208, -16, 656) houses 9:35. These four are the same on de81cabf, to the metre
+  and the second. Later than the 15 minutes that were played there, so nobody knows whether they are new: (-149, -26, 668) drag 16:30, (-182, -25, 681) power 20:50, (-138, -28, 747) wire 20:40, (-220, -25, 704) drag 24:20.
+- No game here is a film: the newer film player has made none of these numbers.
+
+FIRST, npm run lab -- 10, the whole output. It stops after about 80 s and has played 4 of its 43 games in that time. The run over all 43 stands below it, and what it says against de81cabf at the top.
 
 > lab
 > node --experimental-strip-types --no-warnings tools/lab/run.ts 10
@@ -20,3 +28,44 @@ stranger 2: found the way in 7 of 11 acts. market alone (0:19), reader alone (0:
   3  stranger lost       drag                        1 games   81 s without getting nearer, still 73 m to go. Followed light "bulbOut" 14x, light "bulbIn" 8x, light "evening" 4x. At the goal there is light "bulbOut", but it did not draw him   (-220, -25, 704) 24:20 stranger 2
 
 4 games, 42 minutes of play in 80 s (148 s of computing). No time for 39 more. Lists: content/missions/<mission>/LAB.md
+
+
+SECOND, npm run lab -- 10 --budget 1700, the whole output, all 43 games.
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 10 --budget 1700
+
+Up to 43 games on build 4d176ec6-557235a7
+...........................................
+
+10-epiphany
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+control                   1 of 1                       0     29      3.2   
+stranger                  0 of 2                       0      0      0.0   1 2 3 4 5
+moment, plays along       1 of 1                       0      0      0.0   
+moment, looks away        1 of 1                       0      0      0.0   
+moment, stops             1 of 1                       0      0      0.0   
+moment, runs back         1 of 1                       0      0      0.0   
+moment, shoots elsewhere  1 of 1                       0      0      0.0   
+moment, goes down         1 of 1                       0      0      0.0   
+wanderer                  3 of 3                       0     30      2.9   
+moment, stays behind      1 of 1                       0      0      0.0   
+jumper                    3 of 3                       0     31      2.7   
+sitter                    3 of 3                       0     31      2.5   
+runner                    3 of 3                       0     27      2.6   
+vandal                    3 of 3                       0     24      2.8   
+backtracker               3 of 3                       0     31      2.4   
+driver                    3 of 3                       0     27      2.5   
+speedrunner               3 of 3                       0     28      2.5   
+pacifist                  3 of 3                       0     31      2.3   
+pair                      3 of 3                       0     27      2.9   
+trespasser                3 of 3                       0     23      2.4   
+stranger 2: found the way in 7 of 11 acts. market alone (0:19), reader alone (0:01), place alone (0:28), shot alone (0:32), houses NOT alone (8:44), list alone (0:33), two alone (0:32), one alone (3:02), wire NOT alone (6:52), drag NOT alone (3:40), power NOT alone (0:17)
+stranger 1: found the way in 7 of 13 acts. market alone (0:19), reader alone (0:01), place alone (0:29), shot alone (0:43), houses NOT alone (4:07), list alone (2:43), two NOT alone (2:08), one alone (0:16), wire NOT alone (3:34), drag NOT alone (2:52), power NOT alone (5:20), star alone (2:02), court NOT alone (0:26)
+  1  stranger lost       houses                      2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 114 m to go. Followed light "droppedLight" 8x, light "vigilLight" 5x, light "hersOut" 3x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him   (-191, -28, 749) 4:35 stranger 1
+  2  stranger lost       wire                        2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 39 m to go. Followed light "taperLight" 12x, light "bulbOut" 4x, light "droppedLight" 4x. At the goal there is light "taperLight" and light "herTorch", but it did not draw him   (-170, -25, 696) 12:55 stranger 1
+  3  stranger lost       drag                        2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 26 m to go. Followed light "bulbOut" 4x, light "droppedLight" 3x, light "engineLight" 2x. At the goal there is light "kingLampfire" and light "bulbIn", but it did not draw him   (-149, -26, 668) 16:30 stranger 1
+  4  stranger lost       two                         1 games   81 s without getting nearer, still 35 m to go. Followed light "hersOut" 4x, light "bulbIn" 2x, light "bulbOut" 2x. At the goal there is light "candleIn", but it did not draw him   (-188, -25, 686) 9:55 stranger 1
+  5  stranger lost       power                       1 games   81 s without getting nearer, still 17 m to go. Followed light "droppedLight" 5x, light "evening" 4x, light "smallLight" 3x. At the goal there is light "engineLight" and light "bulbOut", but it did not draw him   (-182, -25, 681) 20:50 stranger 1
+
+43 games, 578 minutes of play in 623 s (1918 s of computing). Lists: content/missions/<mission>/LAB.md

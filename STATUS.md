@@ -1,7 +1,7 @@
 state: ready
-step: the lab on tonight's ground, 352bcf3e.
-Mission 10 on 352bcf3e: only 4 of 43 games so far (`npm run lab -- 10` stops after 80 s), the control finishes, nobody stuck or below the ground; a stranger lost his way three times. All 43 are playing now, see `ground-10.txt`.
-Mission 13 on 352bcf3e: comes next, into `ground-13.txt`.
+step: the lab on tonight's ground, 352bcf3e. Mission 10 is done, mission 13 is playing.
+Mission 10 on 352bcf3e: finished 41 of 43 (de81cabf 19 of 21), standstills 0 (de81cabf 0), nobody hangs or falls. Only the two strangers find no way: (-191, -28, 749), (-188, -25, 686), (-170, -25, 696), (-208, -16, 656), all four the same on de81cabf; and, later than was played there, (-149, -26, 668), (-182, -25, 681), (-138, -28, 747), (-220, -25, 704). No films in it. `ground-10.txt`
+Mission 13 on 352bcf3e: playing, into `ground-13.txt`.
 Tests on 68b1e00a (branch trial): stopped for it after 17 of 45 files, so far nothing new and 7 old red ones, in `tests-68b1e00a.txt`. The other 28 files follow after the lab.
 Before that: my whole share of the tests on de81cabf (the candidate for the trial build): done, with reasons and a second run (the same 18 red), in `tests-de81cabf.txt`.
 34 files a to l: 745 tests, 727 passed, 18 failed; eleven files of tests/sim: 175 tests, all passed. Of the 18 red ones 16 are old (red on build too). The other two: dine-in:661 is the test's fault (its runner
