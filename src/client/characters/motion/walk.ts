@@ -5,6 +5,8 @@ import type { Shown } from '../players/animator.ts';
 import { clamp, ease, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { AHEAD, Mover, Moves, type Way } from './moves.ts';
+import { Strides } from './strides.ts';
+import type { World } from '../../../sim/world.ts';
 
 const all = new WeakMap<Rig, Moves>(), wish = { x: 0, z: 0 }, v: [number, number, number] = [0, 0, 0];
 const TICK = 1 / 30;
@@ -20,7 +22,13 @@ export class Walk {
   private spin = 0; private mover: Mover; private way: Way = { vx: 0, vz: 0, yaw: 0, ahead: new Float32Array(AHEAD.length * 3) };
   private hadX = 0; private hadZ = 0; private changed = false; private rests = 9; private stopped = 0; private away = false;
   constructor(rig: Rig) { let m = all.get(rig); const { info, bin } = rig.motion.moves!; if (!m) all.set(rig, (m = new Moves(bin, info, rig, new Pose()))); this.mover = new Mover(m, rig, new Pose(), new Pose()); }
-  down(n: number) { return this.mover.down[n as 0 | 1]; }
+  private strides = new Strides(); private carries = (n: number) => this.mover.down[n]; private feet = new Float32Array(6);
+  /** The legs of this frame. `feet`: where the animator drew the shoes last, for the first frame. */
+  legs(dt: number, rig: Rig, pose: Pose, s: Shown, vx: number, vz: number, world: World | null, gives: number, drawn: { fx: number; fz: number; fyaw: number }[]) {
+    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.feet, world, gives);
+    // The animator's own feet go on from here when the takes are over.
+    this.strides.foot.forEach((f, n) => { drawn[n].fx = f.x; drawn[n].fz = f.z; drawn[n].fyaw = f.yaw; });
+  }
   get phase() { return this.mover.phase; }
 
   /** Which way the hips face this frame. False: not his business, the animator turns him as it always did. */
@@ -33,7 +41,7 @@ export class Walk {
     const goes = wants > 0.1 ? Math.atan2(-wish.x, -wish.z) : speed > 0.8 ? Math.atan2(-vx, -vz) : this.yaw;
     // Going another way than he aims is for the old clips: there are no recorded side steps yet.
     const takes = this.rests < 0.45 && (free || Math.abs(wrap(goes - s.yaw)) < 0.6);
-    if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); } else if (!takes && this.on) { this.leave(); this.ended = true; }
+    if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); this.strides.forget(); } else if (!takes && this.on) { this.leave(); this.ended = true; }
     this.weight = ease(this.weight, this.on && !p.aiming ? 1 : 0, 9, dt);
     // Having stopped he stays as he stands until the player looks somewhere else.
     if (this.rests === 0) { this.stopped = s.yaw; this.away = free; } else if (!free || Math.abs(wrap(s.yaw - this.stopped)) > 0.5) this.away = false;

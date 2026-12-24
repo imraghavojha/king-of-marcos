@@ -5,7 +5,7 @@ import { Build, rand } from './build.ts';
 // walks on or runs into comes from content/missions/13-bus-loop/bridge.ts: posts at (2.05, 2.35), floors at 0.9, 4, 8, 11.95 and 15.2,
 // the bridge out to z -11.55. What is drawn beyond that hangs on the outside, where nobody stands.
 const oak = 0x5a4029, dark = 0x33241a, raw = 0x7c603f, grey = 0x5b5145, iron = 0x35322e, rope = 0x6f5d40;
-const HIDES = [0x5b2c1a, 0x6b3520, 0x4a2418, 0x74452b, 0x3c2219, 0x6a4a34];
+const HIDES = [0x6e3318, 0x854223, 0x54281a, 0x8f5730, 0x43261b, 0x7d5a3c, 0x97683f];
 const wine = 0x5a1518, linen = 0x857659;
 export const TOP = 11.95;
 /** Wheels taller than a man. */
@@ -35,11 +35,11 @@ function ladder(b: Build, a: Vec3, c: Vec3, wide: Vec3) {
   for (let i = 1; i < n; i++) { const t = i / n, m: Vec3 = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t]; b.rod('wood', i % 5 ? oak : raw, [[m[0] - wide[0] * 1.15, m[1], m[2] - wide[2] * 1.15], [m[0] + wide[0] * 1.15, m[1] + 0.012 * (i % 3), m[2] + wide[2] * 1.15]], 0.05, 1, b.fine ? 3 : 5); }
 }
 /** Rows of skins like tiles, the lowest first. `miss` of them have been shot or torn away. */
-function hides(b: Build, seed: number, top: (u: number, y: number) => Vec3, right: Vec3, down: Vec3, rows: number[], columns: number, wide: number, miss: number, more: Parameters<Build['sheet']>[8] = {}) {
+function hides(b: Build, seed: number, top: (u: number, y: number) => Vec3, right: Vec3, down: Vec3, rows: number[], columns: number, wide: number, miss: number, more: Parameters<Build['sheet']>[8] = {}, long = 2.5) {
   const r = rand(seed);
   rows.slice().sort((x, y) => x - y).forEach((y, row) => {
     for (let i = 0; i < columns; i++) {
-      const keep = r() >= miss, u = (i + 0.5 - columns / 2) / columns + (r() - 0.5) * 0.05 + (row % 2 ? 0.04 : -0.04), w = (wide / columns) * (1.1 + 0.2 * r()), h = 2.5 + r() * 0.75, color = HIDES[Math.floor(r() * HIDES.length)];
+      const keep = r() >= miss, u = (i + 0.5 - columns / 2) / columns + (r() - 0.5) * 0.05 + (row % 2 ? 0.04 : -0.04), w = (wide / columns) * (1.1 + 0.2 * r()), h = long * (1 + r() * 0.3), color = HIDES[Math.floor(r() * HIDES.length)];
       if (keep) b.sheet('hide', color, top(u * wide, y + (r() - 0.5) * 0.25), right, down, w, h, seed * 97 + row * 11 + i, { bulge: 0.08 + r() * 0.08, curl: 0.12 + r() * 0.2, ragged: 0.07 + r() * 0.08, ...more });
     }
   });
@@ -96,7 +96,7 @@ export const PARTS: Record<string, Draw> = {
   },
   sideL(b) {
     boards(b, 31, 30, (i, t) => { const y = 1.35 + i * 0.335, out = 2.38 + 0.62 * Math.max(0, 1 - y / 6.2); return [-out, y, -2.5 + 5 * t]; }, { miss: 0.12 });
-    hides(b, 32, (u, y) => [-2.52 - 0.62 * Math.max(0, 1 - (y - 1) / 6.2), y, -u], [0, 0, 1], [-0.07, -1, 0], [11.5, 9.2, 6.9, 4.4], 2, 4.9, 0.12);
+    hides(b, 32, (u, y) => [-2.52 - 0.62 * Math.max(0, 1 - (y - 1) / 6.2), y, -u], [0, 0, 1], [-0.07, -1, 0], [11.5, 10, 8.4, 6.8, 5.2, 3.6], 3, 5, 0.1, {}, 1.95);
     // The winch that has held the bridge up all the way: two men and a wheel with handles, on a shelf outside.
     for (const z of [-0.9, 0.9]) { log(b, oak, [-2.2, 9.2, z], [-3.9, 9.2, z], 0.18); log(b, grey, [-2.35, 7.6, z], [-3.75, 9.1, z], 0.13); }
     boards(b, 33, 4, (i, t) => [-2.65 - i * 0.37, 9.33, -1.1 + 2.2 * t], { w: 0.05, h: 0.34, miss: 0, joints: 1 });
@@ -106,7 +106,7 @@ export const PARTS: Record<string, Draw> = {
   },
   sideR(b) {
     boards(b, 41, 30, (i, t) => { const y = 1.35 + i * 0.335, out = 2.38 + 0.62 * Math.max(0, 1 - y / 6.2); return [out, y, -2.5 + 5 * t]; }, { miss: 0.17, w: 0.24 });
-    hides(b, 42, (u, y) => [2.52 + 0.62 * Math.max(0, 1 - (y - 1) / 6.2), y, u], [0, 0, -1], [0.07, -1, 0], [11.5, 6.6], 2, 4.9, 0.45);
+    hides(b, 42, (u, y) => [2.52 + 0.62 * Math.max(0, 1 - (y - 1) / 6.2), y, u], [0, 0, -1], [0.07, -1, 0], [11.5, 9.9, 6.6, 5], 3, 5, 0.45, {}, 1.95);
     if (b.fine === 2) return;
     // The town, used as armour: a stop sign, a speed limit, a car door, the street it came up.
     b.plate('paint', 0x8d1d1b, [2.62, 8.3, 0.9], [0, 0.12, -1], [0.02, 1, 0.1], poly(8, 0.42, 0.39), 0.02, 0x9b9b98);
@@ -117,7 +117,7 @@ export const PARTS: Record<string, Draw> = {
   },
   front(b) {
     boards(b, 51, 24, (i, t) => { const y = 1.4 + i * 0.4; return [-2.2 + 4.4 * t, y, -2.62 - 0.75 * Math.max(0, 1 - y / 5.4)]; }, { miss: 0.1, w: 0.33 });
-    hides(b, 52, (u, y) => [u, y, -2.76 - 0.75 * Math.max(0, 1 - (y - 1) / 5.4)], [-1, 0, 0], [0, -1, -0.09], [11.2, 9.1, 6.9, 4.6], 3, 4.7, 0.04);
+    hides(b, 52, (u, y) => [u, y, -2.76 - 0.75 * Math.max(0, 1 - (y - 1) / 5.4)], [-1, 0, 0], [0, -1, -0.09], [11.3, 9.9, 8.4, 6.9, 5.4, 3.9], 4, 4.8, 0.04, {}, 1.95);
     // Its skirt: an apron of split logs, so that nobody gets at the wheels.
     if (b.fine < 2) for (let i = 0; i < 17; i++) log(b, i % 3 ? oak : grey, [-2.5 + i * 0.3125, 2.75 + 0.25 * Math.sin(i * 2), -3.15], [-2.6 + i * 0.325, 0.28 + 0.08 * Math.sin(i * 5), -4.05], 0.29);
   },
@@ -147,18 +147,18 @@ export const PARTS: Record<string, Draw> = {
   },
   headFront(b) {
     boards(b, 81, 4, (i, t) => [-2.45 + 4.9 * t, 15.5 + i * 0.4, -2.78], { w: 0.35, miss: 0.08 });
-    hides(b, 82, (u, y) => [u, y, -2.9], [-1, 0, 0], [0, -1, -0.05], [17.15], 3, 5, 0, { ragged: 0.13, curl: 0.3 });
-    b.sheet('cloth', wine, [-1.55, 14.95, -3.08], [-1, 0, 0], [0, -1, 0], 1, 3.6, 83, { ragged: 0.1, sway: 0.2, bulge: 0.05 }); b.sheet('cloth', wine, [1.6, 14.95, -3.08], [-1, 0, 0], [0, -1, 0], 1, 3.1, 84, { ragged: 0.12, sway: 0.22, bulge: 0.05 });
+    hides(b, 82, (u, y) => [u, y, -2.88 - (17.2 - y) * 0.05], [-1, 0, 0], [0, -1, -0.05], [17.2, 16.35, 15.45], 5, 5.1, 0.03, { ragged: 0.12, curl: 0.2, bulge: 0.12, sway: 0.03 }, 1.35);
+    b.sheet('cloth', 0x43201a, [-2.02, 14.5, -3.05], [-1, 0, 0], [0, -1, 0], 0.62, 2.3, 83, { ragged: 0.16, sway: 0.16, bulge: 0.05 }); b.sheet('cloth', linen, [2.05, 14.5, -3.05], [-1, 0, 0], [0, -1, 0], 0.55, 1.8, 84, { ragged: 0.18, sway: 0.18, bulge: 0.05 });
   },
   headSides(b) {
-    for (const x of both) { boards(b, 85 + x, 4, (i, t) => [x * 2.48, 15.5 + i * 0.4, -2.7 + 5.4 * t], { w: 0.35, miss: 0.12 }); hides(b, 88 + x, (u, y) => [x * 2.6, y, x * u], [0, 0, -x], [0.05 * x, -1, 0], [17.1], 3, 5.5, 0.12, { ragged: 0.14, curl: 0.28 }); boards(b, 95 + x, 2, (i, t) => [x * 2.36, 12.25 + i * 0.42, -1.3 + 3.8 * t], { w: 0.36, miss: 0, joints: 1 }); }
+    for (const x of both) { boards(b, 85 + x, 4, (i, t) => [x * 2.48, 15.5 + i * 0.4, -2.7 + 5.4 * t], { w: 0.35, miss: 0.12 }); hides(b, 88 + x, (u, y) => [x * (2.58 + (17.2 - y) * 0.05), y, x * u], [0, 0, -x], [0.05 * x, -1, 0], [17.15, 16.2, 15.4], 5, 5.6, 0.07, { ragged: 0.12, curl: 0.2 }, 1.35); boards(b, 95 + x, 2, (i, t) => [x * 2.36, 12.25 + i * 0.42, -1.3 + 3.8 * t], { w: 0.36, miss: 0, joints: 1 }); }
     boards(b, 91, 4, (i, t) => [-2.45 + 4.9 * t, 15.5 + i * 0.4, 2.78], { w: 0.35, miss: 0.1 });
-    hides(b, 92, (u, y) => [u, y, 2.9], [1, 0, 0], [0, -1, 0.05], [17.05], 3, 5, 0.2, { ragged: 0.13, curl: 0.25 });
+    hides(b, 92, (u, y) => [u, y, 2.88 + (17.1 - y) * 0.05], [1, 0, 0], [0, -1, 0.05], [17.1, 16.1], 4, 5, 0.14, { ragged: 0.12, curl: 0.2 }, 1.5);
   },
   roof(b) {
     for (const x of both) { log(b, oak, [x * 2.3, 18.65, -3.1], [x * 2.3, 18.65, 3.1], 0.24); for (const z of [-2.9, -1, 1, 2.9]) log(b, grey, [x * 3.05, 18.35, z], [0, 20.15, z], 0.13); }
     log(b, dark, [0, 20.1, -3.2], [0, 20.15, 3.3], 0.22);
-    for (const x of both) { boards(b, 101 + x, 6, (i, t) => { const u = i / 5; return [x * (3.05 - 2.9 * u), 18.45 + 1.7 * u, -3.1 + 6.2 * t]; }, { w: 0.05, h: 0.46, miss: 0.16, lean: -x * 0.52 }); for (const z of [-1.95, 0.1, 2]) if (x + z !== 1.1) b.sheet('hide', HIDES[Math.floor(z + 3) % 6], [x * 0.12, 20.28, z], [0, 0, x], [x * 0.86, -0.51, 0], 2.15, 3.3 + 0.25 * z, 105 + z * 3 + x, { ragged: 0.12, curl: 0.22, sway: 0.1 }); }
+    for (const x of both) { boards(b, 101 + x, 6, (i, t) => { const u = i / 5; return [x * (3.05 - 2.9 * u), 18.45 + 1.7 * u, -3.1 + 6.2 * t]; }, { w: 0.05, h: 0.46, miss: 0.08, lean: -x * 0.52 }); for (const z of [-1.95, 0.1, 2]) if (x + z !== 1.1) b.sheet('hide', HIDES[Math.floor(z + 3) % 6], [x * 0.12, 20.28, z], [0, 0, x], [x * 0.86, -0.51, 0], 2.15, 3.3 + 0.25 * z, 105 + z * 3 + x, { ragged: 0.12, curl: 0.22, sway: 0.1 }); }
     log(b, raw, [0, 20.1, 0], [0.06, 22.9, 0], 0.11); b.sheet('cloth', wine, [0.95, 22.7, 0], [1, 0.04, 0.12], [0, -1, 0], 1.75, 1.25, 111, { nails: false, sway: 0.34, ragged: 0.2, bulge: 0.16 });
   },
   shot(b) {

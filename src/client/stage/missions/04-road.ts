@@ -85,6 +85,8 @@ function walkers(f: Frame) {
       f.put('road/over' + k, 'shawl', f.at(who.position, 0, 0.3), { yaw: yaw + 0.2 * Math.sin(k * 2.1), size: 1.25, pitch: -1.5, far: 60 });
       return;
     }
+    // He does not put him down when the others stop: he would not get him up again.
+    if (k === bears && f.s.people?.some((p) => p.id === PEOPLE[asleep] && p.mode === 'drag')) { note.pose = 'carry'; return; }
     if (who.mode === 'hide') { note.pose = 'cower'; return; }
     if (walks) { note.pose = k === lame ? 'limp' : k === bears ? 'carry' : k % 3 === 0 ? 'cold' : 'walk'; return; }
     // Up there they turn to the lights. One sits down first, and then some of the others do.
