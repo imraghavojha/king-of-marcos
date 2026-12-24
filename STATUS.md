@@ -1,5 +1,44 @@
-state: working
-step: answers of the army on a clean 77ac5f7d: 32 games, four at a time; results follow in balance4/
+state: ready
+step: answers of the army on 77ac5f7d, 32 of 32 games ran; lines and summary in balance4/, table below
+## The army's answers: 77ac5f7d
+Clean checkout of `77ac5f7d` in its own folder, `tools/cloud/setup.sh --no-check` there (new packs fetched), `tools/lab/answers.ts` of that commit, one player, 12 minutes at most, four games at a time. Every ANSWERS line unshortened: `balance4/all.txt`; summary: `balance4/sum.txt`.
+- **32 of 32 games ran**, exit code 0, one line each, nothing on the error output. None is missing. Nothing repaired.
+- **An answer was seen in 19 of 32 games (59%).** Two answers at once: never.
+
+```
+mission                   games  seen in  groups sent  two at once
+01-quiet-hours                8      75%          3.4          0 s
+02-toll-road                  8      63%          2.0          0 s
+03-dine-in                    8      38%          1.4          0 s
+06-home-court                 8      63%          1.5          0 s
+all                          32      59%          2.1          0 s
+```
+| habits | seen in |
+|---|---|
+| still,blast | 5 of 8 |
+| far,officer | 6 of 8 |
+| roof,indoors | 5 of 8 |
+| run,wheels | 3 of 8 |
+
+**Only in 15 of the 32 was it an answer to one of the habits the player came with.** In the other four the army answered something the bot did itself: 01 seed 1 with roof,indoors and with run,wheels (both saw `still`), 02 seed 2 with still,blast and with roof,indoors (both saw `officer`). The two games of each pair have the same line apart from the word for the habits, so there the habits brought along made no difference that shows. Seen at all: officer in 9 games, still in 6, indoors in 3, wheels in 2. **Never seen: far, roof, blast, run.**
+
+The 13 games without an answer seen: in 8 the army never had a habit to answer (`wanted` 0); in 3 one was wanted, but no group came or heard of it meanwhile (`became` empty); in 2 a group took it on and nobody saw it (03 seed 1, still,blast and far,officer).
+
+**Why a group did not take one on** (`became`, counted only while there is a habit to answer): 65 groups took one on, 56 of them men who live in the act (`at home`) and 9 sent by the director (`answer`); 42 did not:
+
+| reason | groups | in games | what it means in `src/sim/answers.ts` |
+|---|---|---|---|
+| somebody else was sent | 17 | 6 | a group with an answer could have come, but the one that came did not carry it |
+| not asked: drum 4, horn 3, bell 2, fuse 1, dogs 1 | 11 | 8 | the group came another way than through `answered()`, for example as a special band, so nobody asked it; the word is its band |
+| two in a row | 8 | 6 | the two before it had an answer, the third comes without on purpose |
+| no place | 4 | 4 | no place found for such a group in time |
+| not in this act | 1 | 1 | the act does not want that goal |
+| the same goal again | 1 | 1 | one of the last two groups had the same goal |
+
+Of the 51 groups that came while an answer was wanted, 9 carried one; nearly all of what is seen comes from the men who live there. "Somebody else was sent" is 12 times in 02-toll-road and 5 times in 01. In 06-home-court no group was counted but those at home.
+
+Eight games a mission, two seeds: one game is 13 points in the table. Many games are over long before 12 minutes (02 seed 1 after 3.7 in three of four games, 03 after 4.4 to 6.4, 06 after 4.0 to 4.9), so there is less time for an answer.
+
 ## Network matrix: 86eaa4c4 against 0d072bad
 Clean checkout of `86eaa4c4` in its own folder, the same 28 commands, four at a time, afterwards the three test files. Outputs in `net3/`, same names as in `net/`; the tests are `net3/test.<name>.txt`.
 - **No job stopped on an error.** 28 of 28 ran with exit code 0, nothing on the error output, no `stopped`. The longest took 7 min 13 s (02-toll-road.12min.ping20). Nothing repaired.
