@@ -1,5 +1,5 @@
 state: ready
-step: the tests on de81cabf (cloud/new-walk, candidate for the trial build): the bare list is in `tests-de81cabf.txt`, 16 red, 10 of them old, 0 new since 558fd3ea; the reasons follow. 2f6ebf13 was left out, not begun. The buildings below are unchanged since 6c2f55b
+step: the tests on de81cabf (cloud/new-walk, candidate for the trial build) are done, see `tests-de81cabf.txt`: 16 red, 10 old, 6 not old (GAME 2, only how the player is drawn; TEST 4), none new since 558fd3ea, 11 gone. Nothing in this share speaks against it. 2f6ebf13 was left out. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
