@@ -200,6 +200,7 @@ def thresholds(h, land, prefixes, skip=(), cuts=None, over="concreteWorn#a39b8b@
         o = p.props.get("opening")
         if p.kind != "wall" or not o or o[3] - o[1] < 2.1 or not p.name.startswith(tuple(prefixes)) or (skip and p.name.startswith(tuple(skip))): continue
         e = p.center[2] + o[1]; c, s_ = math.cos(p.yaw), math.sin(p.yaw); u = (o[0] + o[2]) / 2; n = (-s_, c); t = p.props["size"][2] / 2; x, y = p.center[0] + c * u + n[0] * t, p.center[1] + s_ * u + n[1] * t; w = o[2] - o[0] + 0.5; g = land(x + n[0] * 0.3, y + n[1] * 0.3); g2 = land(x + n[0] * 1.6, y + n[1] * 1.6)
+        if e - g > 2.2: continue  # a tall window or a door upstairs
         def slab(far, top, deep): cx, cy = x + n[0] * far / 2, y + n[1] * far / 2; s.pad(cx - w / 2, cy - far / 2, cx + w / 2, cy + far / 2, top, deep, over, side, turn=p.yaw)
         if max(g, g2) > e - 0.015:
             slab(1.7, e - 0.005, 0.5); ring = [(x + n[0] * d_ + c * a, y + n[1] * d_ + s_ * a) for d_, a in ((0.0, -w / 2 + 0.12), (0.0, w / 2 - 0.12), (1.58, w / 2 - 0.12), (1.58, -w / 2 + 0.12))]
