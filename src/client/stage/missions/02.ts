@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Slate blue rain and headlights. Everything warm in the picture is a fire, a lamp or a car, and every one of them is a decision.
@@ -12,19 +13,28 @@ function fire(f: Frame, key: string, at: Vec3, cd = 1500, radius = 12) {
   f.put(key + 'can', 'bucket', at, { size: 1.9, ground: true });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
 }
-/** Turns a vehicle's place into a function of metres: right, up, forward is minus. */
-const frame = (f: Frame, v: { position: Vec3; rotation: readonly number[] }) => {
-  const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
-  return { yaw, at: (x: number, y: number, z: number) => f.at(v.position, x, y, z, yaw) };
-};
+/** Turns a vehicle's place into a function of metres: right, up, forward is minus. It may stand on its nose. */
+const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
+  at: (x: number, y: number, z: number): Vec3 => {
+    const [a, b, c, w] = v.rotation, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
+    return [v.position[0] + x + w * tx + b * tz - c * ty, v.position[1] + y + w * ty + c * tx - a * tz, v.position[2] + z + w * tz + a * ty - b * tx];
+  },
+});
+/** The three leaves of the gate: middle, and which model. Their panels stand in places.ts. */
+const LEAF = [[-414.6, 'tollLeaf'], [-409.8, 'tollLeaf'], [-406.1, 'tollWicket']] as const;
 
 export const tollRoad: Score = (f) => {
-  const late = f.is('motel', 'complete'), down = f.has('gate/falls'), fell = f.age('gate/falls');
+  // Their winch is of no use once the gate lies in the road, and that is in every snapshot: whoever joins later sees it down as well.
+  const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), fell = f.has('gate/falls') ? f.age('gate/falls') : 99;
+  const outside = f.has('people/out') || !f.active('bar'), broken = f.has('deck/trestle') || late;
 
   // ---- Cars. Lights first: they are half of the picture.
   for (const [k, v] of f.s.vehicles.entries()) {
-    if (v.health <= 0) continue;
-    const { at } = frame(f, v), used = v.occupants.length > 0 || k === 0 || (k <= 2 && f.has('convoy/go'));
+    // On the hanging span the engine is dead and the lamps are not. They shine on what is under it.
+    const hangs = f.has('deck/trestle') && !f.has('deck/boom') && onSpan(v.position);
+    if (v.health <= 0 && !hangs) continue;
+    const { at } = frame(v), used = hangs || v.occupants.length > 0 || k === 0 || (k <= 2 && (f.has('convoy/go') || f.is('out', 'motel')));
+    if (hangs && Math.sin(f.t * 31) + Math.sin(f.t * 7.3) > 1.55) continue;
     if (!used) {
       // Left in a hurry: hazards, and one of them is dying.
       if (k > 2 && Math.sin(f.t * 6.3 + k) > 0) f.light('hazard' + k, at(0.7, 0.8, 2.3), 380, 6, 0xff9a20);
@@ -56,7 +66,7 @@ export const tollRoad: Score = (f) => {
   if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
 
   // ---- The strip: one sign, and people behind glass
-  if (!f.is('out', 'motel', 'complete')) {
+  if (near(f, areas.bar.center, 190)) {
     f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xffd9a8);
     f.light('dining', [2377.6, -25.6, -363], 1500, 11, 0xffe2b8);
     f.light('diningDoor', [2388.6, -25.8, -358.6], 1300, 9, 0xffd7a0);
@@ -64,10 +74,10 @@ export const tollRoad: Score = (f) => {
     f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
     f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
     f.lamp('clerkLamp', f.at('clerk', 0.4, 0.82), true, 420);
-    if (f.active('bar')) f.put('barAcross', 'rail', f.at('bar', 0, 1.05), { yaw: 0.48 });
+    if (!outside) f.put('barAcross', 'rail', f.at('bar', 0, 1.05), { yaw: 0.48 });
     // Phones by size, shoes by size. Somebody has a system.
     for (let i = 0; i < 5; i++) f.put('sorted' + i, 'crate', [2396 + i * 1.25, -28.8, -372.6 + (i % 2) * 0.3], { yaw: i * 0.09, ground: true });
-    if (!f.has('people/out')) for (let i = 0; i < 8; i++) {
+    if (!outside) for (let i = 0; i < 8; i++) {
       const a = 0.7 + i * 0.52, at: Vec3 = [2376.6 + Math.cos(a) * (2.4 + (i % 3) * 0.7), -28.1, -363 + Math.sin(a) * (2 + (i % 2) * 0.8)];
       f.actor('held' + i, ROLES[i], at, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', a + 2, { ground: true });
     }
@@ -102,7 +112,7 @@ export const tollRoad: Score = (f) => {
   const puller = hooked ? [...f.s.vehicles].filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - RING[0], a.position[2] - RING[2]) - Math.hypot(b.position[0] - RING[0], b.position[2] - RING[2]))[0] : undefined;
   if (!down && near(f, HOOK, 90)) {
     let end: Vec3 = f.at(HOOK, 0, 0.12);
-    if (puller) { const { at } = frame(f, puller), a = at(0, 0.6, 2.6), b = at(0, 0.6, -2.6); end = Math.hypot(a[0] - RING[0], a[2] - RING[2]) < Math.hypot(b[0] - RING[0], b[2] - RING[2]) ? a : b; }
+    if (puller) { const { at } = frame(puller), a = at(0, 0.6, 2.6), b = at(0, 0.6, -2.6); end = Math.hypot(a[0] - RING[0], a[2] - RING[2]) < Math.hypot(b[0] - RING[0], b[2] - RING[2]) ? a : b; }
     const long = Math.hypot(end[0] - RING[0], end[2] - RING[2]), tight = f.recent('chain/taut', 3), sag = puller ? (tight ? 0.02 : clamp((13 - long) / 8) * 0.9) : 0.95, links = 14;
     for (let i = 0; i <= links; i++) {
       const t = i / links, p = mix(RING, end, t), low = Math.min(p[1], p[1] - sag * Math.sin(Math.PI * Math.min(1, t * 1.15)));
@@ -110,11 +120,14 @@ export const tollRoad: Score = (f) => {
     }
     if (f.active('hook')) { f.put('hookEnd', 'latch', f.at(HOOK, 0, 0.2), { size: 1.9 }); f.light('hookLight', f.at(HOOK, 0, 0.9), 900, 6, 0xffd08a); }
   }
-  // The leaves, standing. Then they lean, let go, and lie in the road for the rest of the mission.
-  if (near(f, areas.gate.center, 170)) for (const [k, z] of [-414.6, -409.8, -405.6].entries()) {
+  // The leaves, standing: beams on end with a fire behind every gap. They lean the way the chain pulls, let go, and lie in the road for the rest of the mission.
+  if (near(f, areas.gate.center, 170)) for (const [k, [z, model]] of LEAF.entries()) {
     const t = down ? clamp((fell - k * 0.12) / 1.5) : 0, strain = !down && f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
-    f.put('leaf' + k, 'tollLeaf', [2551 - 0.3 * t, -31.35, z], { yaw: 1.57, pitch: strain + t * t * t * 1.5 });
+    // Once it is down it bounces, once.
+    const jump = down && fell - k * 0.12 > 1.5 ? 0.07 * Math.max(0, 1 - Math.abs((fell - k * 0.12 - 1.72) / 0.22)) : 0;
+    f.put('leaf' + k, model, [2551 - 0.3 * t, -31.35 + 0.12 * t, z], { yaw: 1.57, pitch: -(strain + t * t * t * 1.54 - jump) });
   }
+  if (down && fell > 1.5 && fell < 3) for (const [k, [z]] of LEAF.entries()) f.put('gateSpray' + k, 'spume', [2548.4, -31.3, z], { size: 2.2 });
 
   // ---- East of the bridge
   if (f.has('gate/falls') || f.is('out', 'motel', 'complete')) {
@@ -124,6 +137,23 @@ export const tollRoad: Score = (f) => {
     f.light('motelYard', [2749, -28.6, -449], 2600, 16, 0xffe0ae);
     f.light('motelDoor', [2756.4, -29.4, -460.4], 1500, 9, 0xffe0ae);
     f.light('lounge', [2765, -29.3, -470], 1700, 12, 0xffdca0);
+    // The new exit. Two fires on the pier, a lamp on every second post of the trestle, and the wall between them is black.
+    if (near(f, [LIP, TOP, Z], 210)) {
+      for (const side of [-1, 1]) fire(f, 'pierFire' + side, [PIER_AT - 1.6, TOP, Z + side * 3.6], 2300, 16);
+      if (!broken) for (const [k, x] of [1, 6, 11].entries()) for (const side of [-1, 1]) f.lamp(`post${k}${side}`, [LIP - SPAN - x, TOP + 0.98, Z + side * 3.7], true, 260);
+      // Work lights at the foot, on a stand, pointing up it. This is the way.
+      for (const side of [-1, 1]) f.light('foot' + side, rampAt(76, side * 4.2).map((v, i) => v + (i === 1 ? 2.2 : 0)) as Vec3, 1500, 15, HEAD);
+      f.light('half', rampAt(34, 4.1).map((v, i) => v + (i === 1 ? 1.2 : 0)) as Vec3, 900, 12, 0xff9a20);
+    }
+    // What is left of it burns under the bridge that is not there any more.
+    const boom = f.age('deck/boom');
+    if (boom >= 0 || late) {
+      const wreck = f.s.vehicles.filter((v) => !(v.health > 0) && Math.abs(v.position[0] - LIP + 14) < 16 && Math.abs(v.position[2] - Z) < 9)[0];
+      if (wreck) {
+        f.put('deckBlaze', 'blaze', [wreck.position[0], wreck.position[1] + 0.6, wreck.position[2]], { size: 2.6, far: 220 });
+        f.light('deckFire', [wreck.position[0], wreck.position[1] + 3, wreck.position[2]], (boom >= 0 && boom < 0.5 ? 26000 : 8200) * flicker(f, 7), 38, FIRE, 220);
+      }
+    }
     f.actor('lamp', 'owner', [2744.5, -32, -437.5], late ? 'wait' : 'wave', face([2744.5, -32, -437.5], convoyWay[10]), { ground: true });
   }
   if (f.has('convoy/in') || late) for (let i = 0; i < 9; i++) {

@@ -118,15 +118,20 @@ const leaf: Piece = {
 
 /** The torn edge stands up as the span leaves it. Nobody walks over it backwards. */
 const rim: Piece = {
-  id: 'rim', at: at(LIP), yaw: WEST, keys: [{ t: 0, move: [0, -1.2, 0] }, { t: 0.3, ease: 'fall' }], cues: [{ t: 0, what: 'crack', energy: 0.5 }],
-  blocks: Array.from({ length: 5 }, (_, i): Block => ({ at: [(i - 2) * 1.76, 0.22 + (i % 2) * 0.1, 0.04], half: [0.89, 0.5, 0.09], look: 'concrete', torn: ['x0', 'x1'] })),
+  id: 'rim', at: at(LIP), yaw: WEST, keys: [{ t: 0, move: [0, -1.2, 0] }, { t: FALLS, move: [0, -1.2, 0] }, { t: FALLS + 0.3, ease: 'fall' }], cues: [{ t: FALLS, what: 'crack', energy: 0.5 }],
+  blocks: Array.from({ length: 5 }, (_, i): Block => ({ at: [(i - 2) * 1.76, -0.12 + (i % 2) * 0.1, 0.04], half: [0.89, 0.5, 0.09], look: 'concrete', torn: ['x0', 'x1'] })),
+};
+/** When the last cable goes, what is left of the bars in the concrete springs up along the lip. One looks through them and does not step through them. */
+const rods: Piece = {
+  id: 'rods', at: at(LIP), yaw: WEST, keys: [{ t: 0, move: [0, -2.4, 0] }, { t: 0.25, move: [0, 0.06, 0], ease: 'fall' }, { t: 0.4, ease: 'stop' }], cues: [{ t: 0.05, what: 'crack', energy: 0.6 }],
+  blocks: Array.from({ length: 15 }, (_, i): Block => ({ at: [(i - 7) * 0.61, 0.8 + ((i * 7) % 5) * 0.05, 0.02 + ((i * 3) % 4) * 0.02], half: [0.016, 1.05 + ((i * 7) % 5) * 0.05, 0.016], look: 'steel', surface: 'metal' })),
 };
 /** Metres of lip for one man. */
 export const REACH = 2.1;
 /** Middle of the truck once it lies against the bars, in the metres of the span. */
 export const CAUGHT = BARS + 2.55;
 export const course: CourseDef = {
-  pieces: [road, span, bars, last, scaffold, trestle, pier, leaf, rim],
+  pieces: [road, span, bars, last, scaffold, trestle, pier, leaf, rim, rods],
   // Two hands at the lip, and on either side of them room for whoever needs none. One hand pulls one man at a time.
   edges: ([['lipNorth', 0, 'walt'], ['lipSouth', -REACH, 'teo'], ['farNorth', REACH, undefined], ['farSouth', -REACH * 2, undefined]] as const).map(([id, x, hand]) => ({ id, on: 'ramp', a: [x, 0, 0], b: [x + REACH, 0, 0], out: [0, -1], reach: 2.4, ...(hand && { hand }) })),
   // Out of the cab, over the bed, down behind the tailgate.

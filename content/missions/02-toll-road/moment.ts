@@ -41,7 +41,8 @@ export const big: Big = {
       stand: four('span', -8),
     },
     {
-      id: 'hangs', after: 4.4,
+      // Whoever ran back off the span is on it again when it drops.
+      id: 'hangs', after: 4.4, lost: 8,
       matters: { on: 'span', at: [0, 0.4, -SPAN + 1.5], half: [4, 1.8, 5], pull: 0.8, wider: 6 },
       actions: [{ piece: 'scaffold', do: 'start' }, lines.still],
       stand: four('span', -9),
@@ -54,7 +55,7 @@ export const big: Big = {
     },
     {
       id: 'climb', after: 2.2, atMost: 9, when: (c) => alive(c).every((p) => p.stunt?.kind !== 'squeeze'),
-      matters: { on: 'ramp', at: [0, 0.4, 0.8], half: [2.6, 1.5, 1.4], pull: 0.8, wider: 3 },
+      matters: { on: 'span', at: [0, 1, -4.5], half: [4.2, 2.2, 6], pull: 0.9, wider: 3 },
       actions: [lines.climb],
       stand: four('span', -9.5),
       lost: 40,
@@ -62,18 +63,18 @@ export const big: Big = {
     {
       id: 'falls', after: 1.6, atMost: 16,
       when: (c) => { const up = (p: PlayerState) => hanging(p) || lifted(p); return alive(c).every(up) || (alive(c).some(up) && mark(c, 'deck/first') && false) || since(c, 'deck/first') > 4; },
-      matters: { at: [2616, -27, Z], half: [9, 5.5, 5], pull: 1, wider: 8, back: 0.6 },
-      actions: [{ piece: 'last', do: 'start' }, { signal: 'deck/falls' }],
+      matters: { at: [2616.5, -25, Z], half: [10.5, 7, 5], pull: 1, wider: 8, back: 0.6 },
+      actions: [{ piece: 'last', do: 'start' }, { piece: 'rim', do: 'start' }, { signal: 'deck/falls' }],
       stand: four('ramp', 2.4),
-      men: 'busy',
+      men: 'flee',
     },
     {
       id: 'look', after: 5, atMost: 10, when: (c) => alive(c).every(lifted),
-      matters: { at: [2611, -23.5, Z], half: [9, 5, 5], pull: 0.7, wider: 6, back: 0.8 },
-      actions: [{ piece: 'rim', do: 'start' }, lines.liked, { signal: 'deck/over' }],
+      matters: { at: [2606, -16.4, Z], half: [9, 6, 6], pull: 1, wider: 6, back: 0.8 },
+      actions: [lines.liked, { signal: 'deck/over' }],
       stand: four('ramp', 2.4),
-      men: 'busy',
-      lasts: 9,
+      men: 'flee',
+      lasts: 8,
     },
   ],
 };
@@ -133,6 +134,18 @@ function tailgate(c: C, p: PlayerState, i: number) {
   host(c).events.push({ type: 'brought', player: p.id, yaw: -QUARTER });
 }
 
+/** Whoever has run back off the span misses it otherwise: the head of the ramp has tipped under them, and they are on it again. */
+function back(c: C, p: PlayerState, i: number) {
+  const k = host(c).world.course!;
+  p.position = toWorld(k.pose(piece('span'), c.tick), [i % 2 ? 1.4 : -1.4, 0.05, -5 - i]);
+  p.velocity = [0, 0, 0];
+  p.motion = newMotion();
+  delete p.stunt;
+  p.stance = 'stand';
+  p.yaw = host(c).s.kit[host(c).s.players.indexOf(p)].frame.yaw = QUARTER;
+  host(c).events.push({ type: 'brought', player: p.id, yaw: QUARTER });
+}
+
 export function moment(c: C) {
   const now = c.big;
   if (!now || now === 'over') return;
@@ -143,7 +156,8 @@ export function moment(c: C) {
     c.act({ person: id, kind, at: rampAt(26, side) });
     c.act({ person: id, to: [LIP + 3.2, TOP, Z - side], pace: 'run' });
   }
-  if (order >= step('trestle')) for (const v of g.s.vehicles) if (onSpan(v.position)) v.throttleLocked = true;
+  // From the first crack on a wheel is stuck in it. Nobody backs out of this one.
+  for (const v of g.s.vehicles) if (onSpan(v.position)) v.throttleLocked = true;
   if (car && counters['deck/boom'] === undefined && last < 0) {
     // It slides, and comes to lie straight.
     if (order >= step('trestle')) {
@@ -183,7 +197,9 @@ export function moment(c: C) {
     const at = local(c, p.position);
     if (at[1] < -1.2 || Math.abs(at[0]) > 4.8 || at[2] < -SPAN - 0.5) tailgate(c, p, i);
   });
-  if (now === 'hangs') mark(c, 'deck/hangs');
+  if (now === 'hangs' && mark(c, 'deck/hangs')) alive(c).forEach((p, i) => { if (p.vehicle === null && p.position[0] > LIP - 1.5 && p.position[0] < LIP + 60 && p.position[1] > TOP - 8) back(c, p, i); });
+  // Everybody is over it. The last bars spring up behind them, and nobody steps off backwards.
+  if (last > LANDS && alive(c).every(lifted) && mark(c, 'deck/rods')) c.act({ piece: 'rods', do: 'start' });
   if (now === 'falls' || last >= 0) {
     if (last < 0 && c.piece('last') > 0 && mark(c, 'deck/last')) for (const id of ['span', 'bars']) c.act({ piece: id, do: 'remove' });
     if (car && last > 1 && (car.position[1] < TOP - 12.4 || last > LANDS) && mark(c, 'deck/boom')) {

@@ -17,6 +17,19 @@ export const tollKit = {
     p.box(tar, [1.6, 1.15, -0.13], [0.5, 0.5, 0.05]);
     p.ring(steel, [1.6, 1.05, -0.24], 0.42);
   },
+  /** The wicket beside it: 2.6 m of whatever was left. Two house doors, a road sign and three beams to hold them. */
+  tollWicket(p: Part) {
+    for (const x of [-1.2, 0, 1.2]) p.box(x ? WET : oak, [x, 2.3, 0.04], [0.2, 4.6 + x * 0.1, 0.2], undefined, 0.02);
+    for (const s of sides) {
+      p.box(s > 0 ? 0x6d3b35 : 0xb9b5a6, [s * 0.6, 1.1, -0.06], [0.98, 2.1, 0.06], [0, 0, s * 0.02], 0.015);
+      for (const y of [0.65, 1.5]) p.box(s > 0 ? 0x5c312c : 0xa19d8f, [s * 0.6, y, -0.095], [0.62, 0.6, 0.02], [0, 0, s * 0.02]);
+      p.egg(steel, [s * 0.22, 1.05, -0.13], [0.07, 0.07, 0.07]);
+    }
+    p.box(0x2f6b45, [0.05, 2.95, -0.09], [2.3, 1.3, 0.03], [0, 0, -0.05]);
+    p.box(0xd9ddd6, [0.05, 2.95, -0.108], [2.16, 1.16, 0.01], [0, 0, -0.05]);
+    p.box(0x2f6b45, [0.05, 2.95, -0.115], [2.08, 1.08, 0.01], [0, 0, -0.05]);
+    for (const y of [0.4, 2.2, 3.9]) p.box(DARK, [0, y, 0.2], [2.6, 0.22, 0.14], undefined, 0.02);
+  },
   /** A garage door, two road signs and a mattress: what fills the gap beside the wrecks. */
   tollPatch(p: Part) {
     for (let i = 0; i < 4; i++) p.box(0xa9a79e, [0, 0.5 + i * 0.95, 0], [2.6, 0.9, 0.06], [0.03 * (i % 2 ? 1 : -1), 0, 0.02 * i]);
@@ -31,7 +44,7 @@ export const tollKit = {
     p.box(tar, [0, 0.6, -2.02], [1.4, 0.3, 0.12]);
     for (const s of sides) for (const z of [-1.3, 1.35]) p.rod(tar, [s * 0.7, 0.3, z], [s * 0.88, 0.3, z], 0.5);
   },
-  /** Timber shield wall on wheels that stands behind the gate. */
+  /** Their winch behind the gate: a drum with cable between two posts, a wheel of spokes at each end. */
   tollWinch(p: Part) {
     for (const s of sides) { p.box(WET, [s * 0.55, 0.6, 0], [0.16, 1.2, 0.5], undefined, 0.02); p.rod(steel, [s * 0.5, 0.95, 0], [s * 0.86, 0.95, 0], 0.07); for (let i = 0; i < 4; i++) p.rod(wood, [s * 0.8, 0.95, 0], [s * 0.8, 0.95 + Math.cos(i * 1.57 + 0.4) * 0.62, Math.sin(i * 1.57 + 0.4) * 0.62], 0.06); }
     p.rod(DARK, [-0.5, 0.95, 0], [0.5, 0.95, 0], 0.32);

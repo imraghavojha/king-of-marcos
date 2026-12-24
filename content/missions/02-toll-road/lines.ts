@@ -11,6 +11,8 @@ export const lines = {
   walked: say('player', 'Okay. So we walk.'),
   idleLine: say('player', 'We can’t sit here. Through them or down the bank.'),
   tires: say('player', 'That’s all four tires. Out. Back the way we came.'),
+  volley: say('sergeant', 'Open! Loose! Close up!'),
+  gap: say('player', 'They open up to shoot. That’s when we go.'),
   // The strip
   horn: say('player', 'Somebody’s leaning on a horn. Under that sign.'),
   clerk: say('clerk', 'One wagon, no horses. Write it down.'),

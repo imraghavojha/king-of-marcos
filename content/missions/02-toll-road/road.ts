@@ -134,6 +134,7 @@ export const freed = (c: C) => c.counters.freed !== undefined;
 export function free(c: C) {
   if (!mark(c, 'freed')) return;
   c.act({ signal: 'people/out' });
+  if (c.prop('bar')?.active) c.act({ setProp: 'bar', active: false });
   for (const [id, car] of Object.entries(PEOPLE)) {
     const v = c.vehicle(car);
     if (v) c.act({ person: id, to: v.position, pace: 'run' });
