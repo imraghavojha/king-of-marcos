@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { feetOf, ORDER, OUT, Ranks, track, type Track } from '../crowd.ts';
 import type { Ground } from '../feet.ts';
 import { legsPlanted, legsToday } from '../legs.ts';
-import { judge, newFilm, row, type Film } from '../measure.ts';
+import { judge, newFilm, row, sum, type Film } from '../measure.ts';
 import { clipsHere, HERE } from './today.ts';
 import { ramp, stairs } from './scenes.ts';
 
@@ -28,16 +28,16 @@ export function clips() {
 export async function film(planted: boolean, w: Walk): Promise<Film> {
   const { Rig, Pose } = await import('../../players/skeleton.ts'), { info, frames } = clips(), named = Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), rest = Float32Array.from(info.rest.flat() as number[]), rig = new Rig({ frames, clips: named, parent: info.parents, rest, tips: info.tips } as never, {} as never), pose = new Pose(), other = new Pose();
   const all: Record<string, Track> = {}; for (const k of ['walk', 'run', 'stand']) all[k] = track((phase, foot, out) => { rig.sample(other, named[k], phase, 1, 0); rig.solve(other, 0, 28); const j = (foot ? 27 : 23) * 3; out[0] = other.p[j]; out[1] = other.p[j + 1] - rest[j + 1]; out[2] = other.p[j + 2]; }, named[k].stride);
-  const ranks = new Ranks(1), o = ranks.orders, ground = w.ground ?? flat, dt = 1 / 60, out = newFilm(dt); let cycle = 0, vx = 0, vz = 0, last = w.at(0), blend = 0;
+  const ranks = new Ranks(1), o = ranks.orders, ground = w.ground ?? flat, dt = 1 / 60, out = newFilm(dt); let cycle = 0, vx = 0, vz = 0, last = w.at(0); const share: Record<string, number> = { stand: 0, walk: 0, run: 0 };
   for (let f = 0; f * dt < w.seconds; f++) {
     // Snapshots come 30 times a second and are shown in between.
     const t = f * dt, a = w.at(Math.floor(t * 30) / 30), b = w.at((Math.floor(t * 30) + 1) / 30), k = t * 30 - Math.floor(t * 30), now: [number, number, number, number] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k];
     const [x, z, yaw, push] = now, ya = ground(a[0], a[1], 9), yb = ground(b[0], b[1], 9), y = ya + (yb - ya) * k, travel = Math.hypot(x - last[0], z - last[1]); if (f) { vx += ((x - last[0]) / dt - vx) * Math.min(1, dt * 14); vz += ((z - last[1]) / dt - vz) * Math.min(1, dt * 14); } else { vx = (b[0] - a[0]) * 30; vz = (b[1] - a[1]) * 30; } last = now;
-    const speed = Math.hypot(vx, vz), name = speed > 3 ? 'run' : speed > 0.35 ? 'walk' : 'stand', clip = named[name], stride = Math.abs(clip.stride) || 1; cycle += name === 'stand' ? dt / clip.seconds : travel / stride; blend = Math.min(1, Math.max(0, blend + (name === 'stand' ? -6 : 6) * dt)); const e = blend * blend * (3 - 2 * blend);
-    let mixed = rig.sample(pose, named.stand, cycle, 1 - e, 0); mixed = rig.sample(pose, name === 'stand' ? named.walk : clip, cycle, e, mixed); rig.solve(pose, 0, 28);
+    const speed = Math.hypot(vx, vz), name = speed > 3 ? 'run' : speed > 0.35 ? 'walk' : 'stand', clip = named[name], stride = Math.abs(clip.stride) || 1; cycle += name === 'stand' ? dt / clip.seconds : travel / stride; let sum = 0; for (const n in share) { share[n] = f ? Math.min(1, Math.max(0, share[n] + (n === name ? 7 : -7) * dt)) : +(n === name); sum += share[n]; }
+    let mixed = 0; for (const n in share) if (share[n] > 0) mixed = rig.sample(pose, named[n], cycle, share[n] / sum, mixed); rig.solve(pose, 0, 28);
     const P = pose.p.slice(0, 84), G = pose.q.slice(0, 112); let hips = yaw;
     if (planted) {
-      o[0] = x; o[1] = y; o[2] = z; o[3] = yaw; o[4] = vx; o[5] = vz; o[6] = 1; o[7] = 1; feetOf(all[name], cycle, true, o, 0); o[9] = stride / Math.max(speed, 0.3); o[20] = 0; o[21] = push; ranks.step(0, dt, ground); hips = ranks.out[11]; ranks.out[1] -= 0; legsPlanted(P, G, rest, ranks.out, 0);
+      o[0] = x; o[1] = y; o[2] = z; o[3] = yaw; o[4] = vx; o[5] = vz; o[6] = 1; o[7] = 1; feetOf(all[name], cycle, true, o, 0); o[9] = stride / Math.max(speed, 0.3); o[20] = 0; o[21] = push; ranks.step(0, dt, ground); hips = ranks.out[11]; legsPlanted(P, G, rest, ranks.out, 0);
     } else { const c = Math.cos(yaw), s = Math.sin(yaw), sx = Math.max(-0.55, Math.min(0.55, (ground(x + 0.25, z, 9) - ground(x - 0.25, z, 9)) * 2)), sz = Math.max(-0.55, Math.min(0.55, (ground(x, z + 0.25, 9) - ground(x, z - 0.25, 9)) * 2)); legsToday(P, G, rest, c * sx - s * sz, s * sx + c * sz); }
     // Today the whole man is moved by the push. With planted feet only the hips are, see the hook for compute.ts.
     const c = Math.cos(hips), s = Math.sin(hips), joints = new Float32Array(84), soles = new Float32Array(12), put = (to: Float32Array, i: number, px: number, py: number, pz: number, moved: number) => { to[i] = x + px * c + pz * s; to[i + 1] = y + py; to[i + 2] = z - px * s + pz * c + moved; };
@@ -50,7 +50,7 @@ export async function film(planted: boolean, w: Walk): Promise<Film> {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!clipsHere()) { console.log('No clips here: assets/built/characters/players is missing. Nothing was measured.'); process.exit(1); }
-  for (const planted of [false, true]) { const rows = [], steps = []; for (const w of WALKS) { const v = judge(await film(planted, w), (w.ground ?? flat) as Ground, 14); rows.push(row(w.name, v)); steps.push(...v.steps); } console.log(planted ? 'With crowd.ts' : 'Today'); console.table(rows); console.log(`${steps.length} steps, ${steps.filter((s) => s.slide > 0.01).length} slide more than 1 cm, mean ${(steps.reduce((n, s) => n + s.slide, 0) / steps.length * 100).toFixed(2)} cm`); }
+  for (const planted of [false, true]) { const rows = [], steps = []; for (const w of WALKS) { const v = judge(await film(planted, w), (w.ground ?? flat) as Ground, 14); rows.push(row(w.name, v)); steps.push(...v.steps); } console.log(planted ? 'With crowd.ts' : 'Today'); console.table(rows); console.log(sum(steps)); }
   // Cost: 220 men who walk, turn and stop.
   const ranks = new Ranks(220), o = ranks.orders; let ms = 0; for (let f = 0; f < 660; f++) { if (f === 60) ms = performance.now(); for (let i = 0; i < 220; i++) { const k = i * ORDER, v = i % 3 ? 1.4 : 0; o[k] = i; o[k + 2] = -v * f / 60; o[k + 3] = i % 5 ? 0 : Math.sin(f / 40 + i); o[k + 5] = -v; o[k + 6] = 1; o[k + 7] = 1; o[k + 8] = (f / 60 + i * 0.13) % 1; o[k + 9] = 1; o.set([0, 0.6, 0.5, 0.6, -0.1, -0.1, 0, 0.1, 0.1, 0], k + 10); ranks.step(i, 1 / 60, flat); } }
   console.log(`${((performance.now() - ms) / 600).toFixed(3)} ms per frame for 220 men, ${OUT} numbers each`);

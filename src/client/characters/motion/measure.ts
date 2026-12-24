@@ -24,7 +24,7 @@ export const ON = 0.02;
 /** Slower than this over the floor, a foot is meant to stand. */
 const STILL = 0.18;
 
-export interface Step { foot: 0 | 1; from: number; to: number; /** Metres the shoe was dragged while it was down. */ slide: number }
+export interface Step { foot: 0 | 1; from: number; to: number; /** Metres the shoe was dragged while it was down, from the first touch to the last. */ slide: number; /** The same for the middle half of that time only: no skimming in, no rolling off. What is left here is a planted foot that moves. */ core: number }
 export interface Verdict {
   steps: Step[];
   /** Metres. Largest and mean slide of a step. */
@@ -79,14 +79,16 @@ export function judge(film: Film, floor: Floor, skip = 14): Verdict {
   const moved = (f: number, p: number) => Math.hypot(soles[f][p * 3] - soles[f - 1][p * 3], soles[f][p * 3 + 2] - soles[f - 1][p * 3 + 2]);
   let standing = 0, off = 0;
   for (let foot = 0; foot < 2; foot++) {
-    const heel = foot * 2, ball = heel + 1; let open: Step | null = null;
+    const heel = foot * 2, ball = heel + 1; let open: Step | null = null, path: number[] = [];
+    const close = () => { if (open) { const a = Math.floor(path.length / 4), b = path.length - a; for (let i = a; i < b; i++) open.core += path[i]; } open = null; path = []; };
     for (let f = skip; f < n; f++) {
       // Rolling over the heel or the ball is no sliding: as long as one point stands still, the shoe does.
       const a = high(f, heel), b = high(f, ball), h = high(f - 1, heel), c = high(f - 1, ball), down: number[] = []; if (a < ON && h < ON) down.push(moved(f, heel)); if (b < ON && c < ON) down.push(moved(f, ball));
       const low = Math.min(a, b); if (-low > v.sink) { v.sink = -low; v.sinkAt = f * dt; }
-      if (down.length) { if (!open) steps.push(open = { foot: foot as 0 | 1, from: f, to: f, slide: 0 }); open.to = f; open.slide += Math.min(...down); } else open = null;
+      if (down.length) { if (!open) steps.push(open = { foot: foot as 0 | 1, from: f, to: f, slide: 0, core: 0 }); open.to = f; open.slide += Math.min(...down); path.push(Math.min(...down)); } else close();
       if (f + 2 < n && Math.max(moved(f, ball), moved(f - 1, ball), moved(f + 1, ball), moved(f + 2, ball)) < STILL * dt && low > v.float && low < 0.3) { v.float = low; v.floatAt = f * dt; }
     }
+    close();
   }
   for (const s of steps) if (s.slide > v.slide) { v.slide = s.slide; v.slideAt = s.from * dt; } v.slideMean = steps.length ? steps.reduce((q, s) => q + s.slide, 0) / steps.length : 0;
   for (let f = skip; f < n; f++) {
@@ -107,8 +109,11 @@ export function judge(film: Film, floor: Floor, skip = 14): Verdict {
   v.offShare = standing ? off / standing : 0; return v;
 }
 
+/** One sentence about many steps. */
+export const sum = (steps: readonly Step[]) => { const n = Math.max(1, steps.length), over = (k: 'slide' | 'core') => steps.filter((s) => s[k] > 0.01).length, mean = (k: 'slide' | 'core') => (steps.reduce((q, s) => q + s[k], 0) / n * 100).toFixed(2), most = (k: 'slide' | 'core') => (steps.reduce((q, s) => Math.max(q, s[k]), 0) * 100).toFixed(1); return `${steps.length} steps. From touch to lift: ${over('slide')} slide more than 1 cm, mean ${mean('slide')}, worst ${most('slide')} cm. While planted: ${over('core')} more than 1 cm, mean ${mean('core')}, worst ${most('core')} cm.`; };
+
 const cm = (x: number) => +(x * 100).toFixed(1);
 /** One line of a table, in centimetres and radians per second. */
 export const row = (name: string, v: Verdict, names?: readonly string[]) => ({
-  scene: name, steps: v.steps.length, 'slide max': cm(v.slide), 'slide mean': cm(v.slideMean), 'floats': cm(v.float), 'sinks': cm(v.sink), 'jump': cm(v.jump), 'snap': cm(v.snap), 'joint': `${names?.[v.snapJoint] ?? v.snapJoint} ${v.snapAt.toFixed(2)}`, 'spin': +v.spin.toFixed(0), 'off feet': cm(v.off), 'off %': Math.round(v.offShare * 100), 'hip knock': cm(v.knock),
+  scene: name, steps: v.steps.length, 'slide max': cm(v.slide), 'slide mean': cm(v.slideMean), 'planted': cm(v.steps.length ? v.steps.reduce((q, s) => q + s.core, 0) / v.steps.length : 0), 'floats': cm(v.float), 'sinks': cm(v.sink), 'jump': cm(v.jump), 'snap': cm(v.snap), 'joint': `${names?.[v.snapJoint] ?? v.snapJoint} ${v.snapAt.toFixed(2)}`, 'spin': +v.spin.toFixed(0), 'off feet': cm(v.off), 'off %': Math.round(v.offShare * 100), 'hip knock': cm(v.knock),
 });

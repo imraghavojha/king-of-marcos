@@ -22,7 +22,7 @@ export const O = {
   /** Where blows and neighbours have pushed his body against the snapshot. */ push: 20,
 } as const;
 
-/** What comes out for a man, in the units of the skeleton and in the frame of his hips: for each foot x, z, height, turn. Then slope left and right under the shoes, how far the hips go down, where the hips look in the world, how far the chest has to turn against them, and how high each foot is over its own floor. */
+/** What comes out for a man, in the units of the skeleton and in the frame of his hips: for each foot x, z, height, turn. Then slope left and right under the shoes, how far the hips go down, where the hips look in the world, how far the chest has to turn against them, how high each foot is over its own floor, and how much of all this counts (1: feet are planted, 0: the clip has them). */
 export const OUT = 16;
 
 const TAU = Math.PI * 2;
@@ -79,17 +79,18 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
       }
       // A new place on the way does not move the foot: the start is put where the same curve leads through the point where it is.
       if (before > 0 && before < 0.45) { const w = Math.min(1, Math.max(0, (before - 0.07) / 0.77)), v = w * w * w * (10 - 15 * w + 6 * w * w); men[f + SX] = (men[f + X] - men[f + TX] * v) / (1 - v); men[f + SZ] = (men[f + Z] - men[f + TZ] * v) / (1 - v); }
-      const q = Math.min(1, Math.max(0, (t - 0.07) / 0.77)), u = q * q * q * (10 - 15 * q + 6 * q * q), rise = men[f + TH] - men[f + SH], base = men[f + SH] + rise * (rise > 0 ? smooth(0, 0.6, t) : smooth(0.15, 0.95, t));
+      const q = Math.min(1, Math.max(0, (t - 0.07) / 0.77)), u = q * q * q * (10 - 15 * q + 6 * q * q), rise = men[f + TH] - men[f + SH], base = men[f + SH] + rise * (rise > 0 ? smooth(0, 0.5, t) : smooth(0.4, 0.97, t));
       const px = men[f + SX] + (men[f + TX] - men[f + SX]) * u, pz = men[f + SZ] + (men[f + TZ] - men[f + SZ]) * u; men[f + X] = px; men[f + Z] = pz; men[f + H] = base; men[f + YAW] = men[f + SYAW] + near(men[f + TYAW] - men[f + SYAW]) * smooth(0.05, 0.82, t);
-      lift = (men[f + OWN] > 0 ? Math.max(0.03, men[f + OWN] * 4 * t * (1 - t)) : Math.max(0.03, orders[k + 2] * size - Math.max(0, base - men[m + LEVEL]))) * smooth(0, 0.2, t) * (1 - smooth(0.75, 0.98, t));
+      lift = Math.max(Math.abs(rise) > 0.07 ? 0.07 : 0.045, men[f + OWN] > 0 ? men[f + OWN] * 4 * t * (1 - t) : orders[k + 2] * size - Math.max(0, base - men[m + LEVEL])) * smooth(0, 0.2, t) * (1 - smooth(0.75, 0.98, t));
       if (t >= 1) { men[f + X] = men[f + TX]; men[f + Z] = men[f + TZ]; men[f + H] = men[f + TH]; men[f + YAW] = men[f + TYAW]; }
     }
     // Into the frame of the hips. Without the lock the clip's own place comes back.
     const lock = men[m + LOCK], wx = men[f + X] - orders[i], wz = men[f + Z] - orders[i + 2], a = o + n * 4, e = 1 - lock;
-    out[a] = ((wx * c - wz * s) / size) * lock + orders[k] * e; out[a + 1] = ((wx * s + wz * c) / size) * lock + orders[k + 1] * e; out[a + 2] = ((men[f + H] - y + lift) / size) * lock + (orders[k + 2]) * e; out[a + 3] = near(men[f + YAW] + side * 0.1 - hips) * lock; out[o + 8 + n] = men[f + T] >= 1 ? men[f + TILT] * lock : men[f + TILT] * lock * smooth(0.5, 1, men[f + T]); out[o + 13 + n] = lift / size;
+    out[a] = ((wx * c - wz * s) / size) * lock + orders[k] * e; out[a + 1] = ((wx * s + wz * c) / size) * lock + orders[k + 1] * e; out[a + 2] = ((men[f + H] - y + lift) / size) * lock + (orders[k + 2]) * e; out[a + 3] = near(men[f + YAW] - hips); out[o + 8 + n] = men[f + T] >= 1 ? men[f + TILT] * lock : men[f + TILT] * lock * smooth(0.5, 1, men[f + T]); out[o + 13 + n] = lift / size;
     const w = men[f + T] >= 1 ? 1 : 0.15 + 0.85 * smooth(0.5, 1, men[f + T]); carried += men[f + H] * w; weight += w;
   }
   men[m + LOCK] += (orders[i + 7] - men[m + LOCK]) * Math.min(1, dt * (orders[i + 7] > men[m + LOCK] ? 8 : 16));
+  out[o + 15] = men[m + LOCK];
   // The hips ride between both footholds, and not on the edges of the steps.
   const want = Math.max(y - 0.45, Math.min(y + 0.45, carried / weight)), h = Math.min(dt, 1 / 30); men[m + CLIMB] += ((want - men[m + LEVEL]) * 196 - 28 * men[m + CLIMB]) * h; men[m + LEVEL] += men[m + CLIMB] * h; if (Math.abs(men[m + LEVEL] - y) > 0.6) { men[m + LEVEL] = y; men[m + CLIMB] = 0; }
   const low = Math.min(men[m + H], men[m + 16 + H]); out[o + 10] = ((Math.min(men[m + LEVEL], low + 0.12) - y) / size) * men[m + LOCK]; out[o + 11] = hips; out[o + 12] = near(yaw - hips);

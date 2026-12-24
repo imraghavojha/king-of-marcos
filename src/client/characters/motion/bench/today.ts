@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { judge, newFilm, row, type Film, type Verdict } from '../measure.ts';
+import { judge, newFilm, row, type Film, type Verdict, sum } from '../measure.ts';
 import { play, SCENES, type Scene } from './scenes.ts';
 import type { Animator as AnimatorType, Shown } from '../../players/animator.ts';
 
@@ -45,6 +45,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return row(name, v, names);
   });
   console.table(rows); const worst = (k: 'slide' | 'float' | 'sink' | 'jump' | 'snap' | 'off' | 'knock') => (Math.max(...all.map((v) => v[k])) * 100).toFixed(1), steps = all.flatMap((v) => v.steps);
-  console.log(`${steps.length} steps, ${steps.filter((s) => s.slide > 0.01).length} slide more than 1 cm, mean ${(steps.reduce((n, s) => n + s.slide, 0) / steps.length * 100).toFixed(2)} cm. Worst: slide ${worst('slide')}, floats ${worst('float')}, sinks ${worst('sink')}, snap ${worst('snap')}, off feet ${worst('off')}, hip knock ${worst('knock')} cm, spin ${Math.max(...all.map((v) => v.spin)).toFixed(0)} rad/s`);
+  console.log(`${sum(steps)} Worst: slide ${worst('slide')}, floats ${worst('float')}, sinks ${worst('sink')}, snap ${worst('snap')}, off feet ${worst('off')}, hip knock ${worst('knock')} cm, spin ${Math.max(...all.map((v) => v.spin)).toFixed(0)} rad/s`);
   console.log(`${(clock.ms / clock.frames).toFixed(4)} ms per player and frame`);
 }
