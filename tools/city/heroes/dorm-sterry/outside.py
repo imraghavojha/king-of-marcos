@@ -80,6 +80,14 @@ def roofs():
     for i in range(60): x, y = (q.uniform(-19, -8.5), q.uniform(-31, 31)) if i % 2 else (q.uniform(13, 19), q.uniform(-31, 31)); leaves(x, y, x, y, 1, TOP, roofmesh(x, y, TOP))
     for i in range(26): x, y = q.uniform(-7, 7), q.uniform(-9, 9); leaves(x, y, x, y, 1, MID_ROOF, roofmesh(x, y, MID_ROOF))
 roofs()
+def roofstair():
+    """An iron stair along the wall of the west wing, from the roof of the block over the parapet to the roof of the wing."""
+    x, y0, y1, zt = WX1 + 0.7, -8.75, -3.55, TOP + PAR + 0.06; IRONW = "steel#5a5650@0.45"; q = kit.slab("st.roof.land", x - 0.68, y1, x + 0.62, y1 + 1.3, zt, 0.12, "steelDeck", 4, IRONW, IRONW, edge=IRONW, inside=False, supports="st.roof.p0,st.roof.p1")
+    for i, y in enumerate((y1 + 0.1, y1 + 1.2)): z0 = MID_ROOF; p = kit.panel(f"st.roof.p{i}", "column", "steelColumn", (x + 0.52, y, (z0 + zt - 0.12) / 2), 0, 0, (0.1, zt - 0.12 - z0, 0.1), 3, supports=min(LIDS, key=lambda l: math.dist(l.center[:2], (x + 0.52, y))).name); t = (zt - 0.12 - z0) / 2; p.mesh(None).box((-0.05, -0.05, -t), (0.05, 0.05, t), IRONW, "z- z+")
+    p = b.stairs("st.roof.a", (x, y0, MID_ROOF), (x, y1, zt), 1.2, 3, IRONW, IRONW, under=IRONW, open_sides=(-1,), rail=lab.RAILS, build="steelDeck", supports=q.name); p.meshes = {(a, False, t): m for (a, _, t), m in p.meshes.items()}
+    r = kit.panel("st.roof.r", "rail", "railing", (x + 0.6, y1 + 0.65, zt + 0.5), math.pi / 2, 0, (1.3, 1.0, 0.05), 4, supports=q.name); m = r.mesh(None); [m.tube((-0.65, 0, z), (0.65, 0, z), 0.02, IRONW, 5, caps=False) for z in (0.0, 0.48)]; [m.tube((u, 0, -0.5), (u, 0, 0.48), 0.02, IRONW, 5, caps=False) for u in (-0.63, 0.63)]
+    p = kit.slab("st.roof.step", WX1 - 0.95, y1 + 0.1, WX1 - 0.36, y1 + 1.2, TOP + 0.3, 0.3, "steelDeck", 4, IRONW, None, edge=IRONW, inside=False)
+roofstair()
 
 
 def far(m):

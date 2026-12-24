@@ -66,7 +66,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Lower court | -79.66 | -28.29 | 331.87 |  |
 | Upper court | -119.25 | -28.06 | 337.64 |  |
 | Roof of the block | -99.45 | -20.27 | 334.75 | from both wings on level 4, between the domes |
-| Flat roof, west wing | -99.35 | -17.24 | 321.6 | no stair leads there |
+| Flat roof, west wing | -99.35 | -17.24 | 321.6 | from the roof of the block, up an iron stair |
 | Flat roof, east wing | -97.36 | -17.24 | 349.1 | from the lobby stair |
 
 ## Level 1

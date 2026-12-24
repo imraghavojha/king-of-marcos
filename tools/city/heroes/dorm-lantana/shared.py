@@ -85,7 +85,7 @@ class Wing:
         """Two bedrooms at the window. Behind them, toward the corridor, a lobby each, closets that open to the bedroom, and one bath with a door to both."""
         c, v0, v1 = u0 + PITCH, VC + TW / 2, D - self.bed; bv = v1 - CLOSET
         if bv - v0 <= 1.3:  # no bath: a door joins the two rooms at the closets
-            Pt(f"{T}m", S, (c, v0), (c, D), k, [D_(2.15 - v0, "open", swing=1 if u0 % (4 * PITCH) else -1, hinge=0)]); [Pt(f"{T}{t}", S, (c + o * 2.06, v0), (c + o * 2.06, v0 + CLOSET), k) for o, t in ((-1, "l"), (1, "r"))]; return
+            Pt(f"{T}m", S, (c, v0), (c, D), k, [D_(2.15 - v0, "open", swing=1 if u0 % (4 * PITCH) else -1, hinge=0)]); [Pt(f"{T}{t}", S, (c + o * 2.06, v0), (c + o * 2.06, v0 + (CLOSET if self.bed > 3.8 else 0.48)), k) for o, t in ((-1, "l"), (1, "r"))]; return
         Pt(f"{T}m", S, (c, v1 - 0.02), (c, D), k)
         for o, t in ((-1, "l"), (1, "r")):
             q = (c + o * 2.06, v0), (c + o * 2.06, bv + TW / 2)  # the closet beyond it is open on two sides: one steps round the bed there
