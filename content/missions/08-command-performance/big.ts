@@ -78,11 +78,11 @@ export const fall: Big = {
   late: wide,
   steps: [
     { id: 'sparks', behind: 'below', matters: at(3.4, -3.4, 2.2, [2.2, 2.2, 0.4]), stand: wide, men: 'flee', actions: [cue('fall/sparks'), { collapse: building, panels: [bars[1], bars[2]] }, { piece: 'wreck/batten', do: 'start', in: 1.2 }, lines.burns] },
-    { id: 'mast', ...hot, after: 8, matters: at(-3.4, -3.6, 2.2, [2.8, 2.2, 0.4]), actions: [cue('fall/mast'), { piece: 'wreck/mast', do: 'start' }] },
+    { id: 'mast', ...hot, after: 10, matters: at(-3.4, -3.6, 2.2, [2.8, 2.2, 0.4]), actions: [cue('fall/mast'), { piece: 'wreck/mast', do: 'start' }] },
     { id: 'trees', ...hot, after: 6.5, matters: at(0, -1.5, 2.1, [5, 2.1, 0.4]), actions: [cue('fall/trees'), { piece: 'wreck/tree0', do: 'start' }, { piece: 'wreck/tree1', do: 'start' }] },
-    { id: 'castle', ...hot, after: 6.8, matters: at(GATE.u, GATE.foot, 2, [2.6, 2, 0.4]), actions: [cue('fall/castle'), { piece: 'wreck/castle', do: 'start' }, lines.light2] },
+    { id: 'castle', ...hot, behind: 'upstage', after: 6.8, matters: { on: 'wreck/castle', at: [0, GATE.top / 2, 0], half: [GATE.wide + 1.8, GATE.top / 2, 0.15], pull: 0.9, wider: 9, back: 0.8 }, actions: [cue('fall/castle'), { piece: 'wreck/castle', do: 'start' }, lines.light2] },
     { id: 'grid', ...hot, after: GATE.falls + 3.8, matters: at(0, -4, 2.2, [4, 2.2, 0.6]), actions: [cue('fall/grid'), { piece: 'wreck/grid', do: 'start' }] },
-    { id: 'look back', after: 6.5, stand: wide, matters: at(0, -3.4, 2.2, [4, 2.2, 0.6], 0.9), men: 'flee', lasts: 6 },
+    { id: 'look back', after: 8, stand: wide, matters: at(0, -3.4, 2.2, [4, 2.2, 0.6], 0.9), men: 'flee', lasts: 6 },
   ],
 };
 export function falling(c: C) {

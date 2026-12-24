@@ -22,6 +22,8 @@ export const areas = {
   wings: mark([146.4, -33.67, 257.9], 9, 2.5),
   // Where the two big moments can begin: the whole stage and the pit into its corners, where a charge likes to push people.
   moment: mark([146.57, -33.67, 258.89], 9.8, 2.5),
+  // The back of the stage, from about v -1.8 on: it burns, and the grid comes down there. A large circle, because an edge should be straight.
+  upstage: mark([143.53, -33.67, 238.11], 18.2, 2.5),
   busStop: mark([142, -36, 324], 7, 4),
   spare: mark([118, -35.6, 322], 5, 4),
   westDoor: mark([121.036, -35.315, 263.861]),
