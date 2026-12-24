@@ -32,6 +32,19 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 
 ## The table
 
+### Mission 7, high water
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `dropPin` | The pin: a porch post, 1.4 m, with bands, ring and rag | 0.34 × 0.63 × 1.42 | 2152 | standing | comes out towards +z, `roll` while they work | its middle, the end one sees towards +z |
+| `oakWedge` | Oak wedge, 1 m, beaten blunt, with its hammer | 0.679 × 1.303 × 1.023 | 560 | standing | trembles: `roll` | its middle, beaten end towards +z |
+| `wedgeCrate` | Six smaller ones in a crate | 0.891 × 0.323 × 0.568 | 1920 | standing |  | ground |
+| `lifeJacket` | Orange, three rolls of foam, straps, whistle | 0.5 × 0.62 × 0.4 | 2396 | standing | worn, lies, hangs | middle of the chest, front towards -z |
+| `tableRiver` | The river on a board: clay, sand, moss | 1.2 × 0.255 × 0.72 | 3580 | standing | tips over: `roll` | middle of the board; the water comes from -z |
+| `stickDam` | The dam on it, of sticks and mud | 0.56 × 0.15 × 0.07 | 1424 | the hand | falls: `pitch` to 1.45 | its foot: `f.at(river, 0, 0.036)` |
+| `stickPeg` | Whittled peg with red thread; three hold the dam | 0.027 × 0.1 × 0.034 | 348 | the hand | is pulled: `roll` | its foot |
+| `tableWater` | Brown water between the banks | 0.5 × 0.02 × 0.3 | 746 | the hand | rises, runs out | surface |
+
 ### Mission 8, theatre
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
@@ -155,3 +168,4 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Cake of the kings: a large roll in the middle, smaller ones round it, pearl sugar and sliced almonds ([one recipe](https://dirndlkitchen.com/swiss-kings-cake/), [another](https://eatlittlebird.com/dreikoenigskuchen/)). Its crown: thin gold card out of the box ([a bakery](https://www.confiserie.ch/en/dreikonigskuchen-krone)); one in a museum is 17 cm across ([record](https://smb.museum-digital.de/pdf/object/98648.pdf?lang=en)), ours 22, because it has to go over a grown man's hair.
 - Treadmill: step of 0.16 to 0.25 m, about 2.1 m by 0.9 m, 1.4 to 1.7 m high ([one maker's sheet](https://cdn.shopify.com/s/files/1/0680/1801/files/TRM_631.pdf), [a comparison](https://barbend.com/treadmill-size-guide/)). Its look and its keys are invented.
 - Bell buoy: the large ones at sea are 8 feet wide and 20 feet high with a bell of 225 pounds, rung by the waves ([Smithsonian](https://si.edu/object/navigational-bell-buoy%3Anmah_842594)). Ours is drawn smaller, for a lake, and its proportions are a guess.
+- Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source.

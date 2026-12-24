@@ -1,5 +1,5 @@
 state: ready
-step: missions 8 (theatre), 9 (tower), 10 (snow), 6 (home court) and 5 (still water) are ready, each with the patch that puts its things in. Mission 7 is next.
+step: missions 8 (theatre), 9 (tower), 10 (snow), 6 (home court), 5 (still water) and 7 (high water) are ready, each with the patch that puts its things in. What missions 2 and 3 need is next.
 
 # The things missions play with
 
@@ -32,6 +32,8 @@ After applying `shared.patch` and `08.patch`:
 10. Mission 6, the mascot between his candles at (613.4, -36.06, 139.3), from 2.5 m on the altar's side (camera at x 610.9, y -34.9). Does the head sit on his shoulders, or do they show through?
 11. Mission 6, the pilgrim at (613.6, -36.11, 119.4) from behind and to the side, 3 m. Do his feet stand on the belt, and can one read 25.9?
 12. Mission 5, the fourth bell with the coat, from a boat 5 m away, dusk and fog as they are. A coat round a bell?
+13. Mission 7, the table in the east camp from 1.5 m, before anybody has touched it. Does one see at once that it is this river and this dam?
+14. Mission 7, the pin at (464.2, -43.15) in `water`, from where the player stands, night. Does it still catch the eye?
 
 ## Needs from others
 
@@ -43,10 +45,11 @@ After applying `shared.patch` and `08.patch`:
 - Author of mission 6: `git apply src/client/stage/things/swaps/06.patch`. Treadmill, mascot's head, both balls, strokes, laces, leash and bowl, coats, blanket.
 - The same author, if you want to: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
 - Author of mission 5: `git apply src/client/stage/things/swaps/05.patch`. All four buoys and bells, the coat in its three states, coats of the cloakroom, booth bell, cups, sounding line, towels, blanket.
+- Author of mission 7: `git apply src/client/stage/things/swaps/07.patch`. Pin, wedges, crate of wedges, life jackets, the table with river, dam and pegs, a cup, the bundle at the ford.
 
 ## Open
 
 - NOTES.md of mission 10 gives the king a pint measure for a crown, my brief a paper crown. The patch puts the paper one on; NOTES would need that word changed.
 - NOTES.md of mission 9 says the cake's candles are missing; my brief says they lie beside it. The patch puts a carton of small ones there. Whoever wants them missing leaves out the line with `cakeCandles`.
 - The king in the shop now stands upright at the place of the trestles, 3 m high and 2.1 m wide, so that the carpenter paints his mouth at 1.5 m. I have not measured whether the shop has a wall closer than that.
-- Order: 7, then what missions 2 and 3 still need.
+- Order: now then what missions 2 and 3 still need.
