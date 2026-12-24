@@ -31,7 +31,7 @@ NOTES
   10 of the 12 are the PACK: this branch's inputs.json still names the older core (93b2f705). With the core of 352bcf3e (ec75bb97) and the code of 4d65fd8e the 9 in people.test.ts and players-ground are green,
   and of players-hands only `the hand closes in 800 ms` is left: that is the TEST, it starts to count before the hand begins to close (417 ms from the least bend, 500 allowed).
   physical stays red with both: 21.5 mm from hand to weapon when shoved while aiming, 12 allowed, measured on 352bcf3e.
-  Under PACK stands nothing, because no test of this part looks at the built files of mission 6's hall or of the stadium. That is no proof that they are right.
+  Under PACK stands nothing: no test of this part went red over mission 6's hall or the stadium. The pack still holds the OLDER built files of both, so whatever ran here ran with those, and the new models are not tested by this. The models' own tests are under tools/city, not in this part.
   NOT TESTED: the 13 skipped, the same 13 as on 2e34ca2f. 11 in tests/stage/stage.test.ts, whose objectives are gone: mission 5 once, 6 four times, 9 three times, 11 once, 12 twice. So this file says nothing about these places in
   missions 6 and 9, which are new in this build. The other two lack built files: indoors (no town) and wear (clothes).
   All of it on the old ground. tests/sim was not run with the new ground of 352bcf3e.
