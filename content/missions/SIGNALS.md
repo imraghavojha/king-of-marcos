@@ -560,16 +560,31 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | booth/dark | Every lamp in the theatre goes out for half a minute. |
 | herald/staff | The staff sweeps a full circle around him. |
 | herald/parry | A shot rings off his staff. |
-| herald/dodge | He steps out of the way of something that has hit him before. |
-| herald/hit1 | He is down for four seconds, in dust. |
-| herald/hit2 | He is down for four seconds, in dust. |
-| herald/hit3 | He is down for four seconds, in dust. |
+| herald/hit1 | He looks for his hat, and his castle comes down out of the loft in front of him. |
+| herald/hit2 | The same once more. Two torches have fallen over. |
+| herald/hit3 | He is on one knee, and has nothing left to say. |
 | herald/by/swing | The hanging bridge has hit him. Its gold lamp goes out. |
 | herald/by/deck | The turntable has thrown him. The lamp at the crank goes out. |
 | herald/by/trap | The floor has opened under him. The lamp at the lever goes out. |
 | herald/by/flats | A flat has come down on him. The lamps on the other bars go out. |
 | herald/by/weight | His own weight has hit him. The lamp at that rope goes out. |
 | herald/by/curtain | The house curtain has come down on him. |
+| herald/alone | He has no actors left. He closes the script and looks at the party. |
+| mark/waits | An empty light on the boards, cold and thin, over a chalk cross: the place that belongs to the machine somebody stands at. |
+| mark/full | He has walked into it. It turns gold and wide, and so does the lamp at the machine. |
+| herald/raises | He lifts the staff over his head. It comes down in less than a second. |
+| herald/first/staff | The first time he holds it up there more than twice as long, in a red light. |
+| herald/writes/* | He reads the next scene aloud: a light, soldiers, or himself. |
+| herald/light/still | His light stands still and turns red. A second later something heavy comes down in it. |
+| herald/weight | It lands in his light, in a burst of dust. |
+| castle/up | His painted castle goes back up on its ropes. |
+| company/enters | His company comes up the ramps from under the stage. |
+| box/climbs | He climbs out of the prompter's box, hat first, after the floor has let him down. |
+| trap/knocks | The lever moves, the floor knocks once and stays shut: nobody stands on it. |
+| house/throws | Bread and boots fly out of the seats at one of his men. |
+| house/roars | The whole house is on its feet: something has come down on him. |
+| mark | Not a target. Carries the light over the place that belongs to a machine. |
+| thrown | Not a target. Carries the place the seats throw at. |
 | herald/silent | He lies still, and for the first time tonight nobody is talking. |
 | fly/0 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
 | fly/1 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
