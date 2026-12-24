@@ -850,6 +850,12 @@ test('lane: a man of the company who steps back into the row behind him does not
     makeRoom(ctx(g));
   }
   assert.ok(Math.min(...row.map((i) => Math.hypot(v.x[i] - v.x[one], v.z[i] - v.z[one]))) > 0.4);
+  // Two squads of the camp's own on one way: their leaders do not share a place either.
+  const [p, q] = row, k = a.groups.indexOf('house') < 0 ? a.groups.push('house') - 1 : a.groups.indexOf('house');
+  for (const i of [p, q]) { a.group[i] = k; v.pose[i] = 8; }
+  v.x[q] = v.x[p]; v.z[q] = v.z[p];
+  for (let t = 0; t < 8; t++) makeRoom(ctx(g));
+  assert.ok(Math.hypot(v.x[p] - v.x[q], v.z[p] - v.z[q]) >= 0.38);
 });
 test('lane: they search the wrong house until somebody shoots, is looked at for a second, or the van coughs', () => {
   const loudAfter = (what: 'waits' | 'shoots' | 'stands' | 'pushes') => {
