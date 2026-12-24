@@ -81,7 +81,7 @@ export function strays(c: C) {
   if (c.id === 'home' || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
-    const far = flat(p.position, areas.booth.center), limit = c.id === 'among' ? 142 : 135;
+    const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
     if (p.health <= 0 || (far < limit && n['stray/' + i] === undefined)) return;
     if (n['stray/' + i] === undefined) {
       n['stray/' + i] = c.tick;
@@ -101,7 +101,7 @@ export function strays(c: C) {
     n.fetched = (n.fetched ?? 0) + 1;
     thin(c, ['fetch'], 0);
     c.act(cue('stray/back'));
-    const to = c.id === 'among' ? areas.porch.center : areas.van.center;
+    const to = c.id === 'among' || c.id === 'kitchen' ? areas.porch.center : areas.van.center;
     bring(c, i, [to[0] + i * 0.8, to[1], to[2] - 1], c.id === 'among' ? HEAD : areas.road.center);
   });
 }
@@ -114,7 +114,7 @@ export function aftermath(c: C) {
     // The hand was quicker than any answer.
     endSupper(c, (c.counters['big/drawn'] ?? 0) > (c.counters['drawn/was'] ?? 0) ? 'drawn' : 'silent');
   } else if (!over(c)) {
-    if (c.id === 'among' || c.id === 'supper') return;
+    if (c.id === 'among' || c.id === 'kitchen' || c.id === 'supper') return;
     endSupper(c, 'late');
   }
   const t = since(c, 'truce/end'), at = (key: string, when: number, ...what: Action[]) => { if (t >= when && mark(c, key)) for (const x of what) c.act(x); };

@@ -1,5 +1,5 @@
-state: done
-step: life in the places we have: ten small situations for mission 3 (docs/LIFE.md), staged, tested, one line each in NOTES.md. Films are asked for below; nobody has seen it yet
+state: working
+step: length and shape, part 1a: the new act `kitchen` (help carrying the bowls before supper) runs, with its tests; staging, the chase and the car wash are next
 ## Take over
 - `content/missions/03-dine-in/` (new: `life.ts`)
 - `src/client/stage/missions/03.ts`

@@ -123,7 +123,7 @@ const speakerScene: Scene = {
   watch(c, s) {
     // She has been telling them all evening how the bolt goes. They bow.
     const t = s.t % 22, asked = c.used('speak');
-    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && c.id !== 'home')) c.act(lines.bolt);
+    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && c.id !== 'home' && c.id !== 'kitchen')) c.act(lines.bolt);
     if (once(c, 'till/open', asked)) { s.say('till'); c.act({ reward: 'ammo', at: till.front }); }
   },
 };

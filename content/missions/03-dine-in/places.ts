@@ -191,6 +191,12 @@ export const leavers = { bundle: room(1.4, 15, -0.33), corner: room(7.6, 11.6, -
 export const tooth = { chair: at(2708.4, -369.4, -31.65), she: at(2709.3, -368.9, -31.64), light: at(2707.9, -368.2, -31.65), holds: at(2708, -370.3, -31.65), next: at(2705.9, -371, -31.65), last: at(2705.3, -372.4, -31.65) };
 /** The big pot in the kitchen, and the shelf with the salt. */
 export const stew = { pot: room(5.15, 1.9), man: room(4.35, 2.2), shelf: room(4.7, 4.9) };
+/** Where the four bowls stand that go out, one after the other along the counter. */
+export const trays: Vec3[] = [3.5, 4.1, 4.7, 5.3].map((d) => room(5.35, d, 0.95));
+/** He sits by himself, with his face to the wall. */
+export const mourner: Vec3 = room(5.3, -5.1);
+/** Round the house to the back door, for a marker that goes ahead. */
+export const round: Vec3[] = [room(9.4, -11.5), room(9.6, 11.4), room(0.4, 11.6), room(0.4, 7.4)];
 
 // The loaded trolley closes the grill side of the service pass. It is
 // visible at supper, so players can learn the open gap on the way out.

@@ -11,6 +11,7 @@ import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
 import { areas, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon } from '../../content/missions/03-dine-in/places.ts';
+import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { how, over, plan, spoons } from '../../content/missions/03-dine-in/table.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
@@ -214,11 +215,14 @@ test('a shot in the car park: they fight, he says leave them, and supper is serv
 test('through the kitchen he is a guest as well', () => {
   const g = start();
   const events = dine(g, 3, [{ stays: room(0.4, 5) }]);
-  assert.ok(said(events, 'supper') && g.s.weaponsLowered);
+  assert.ok(said(events, 'kitchen') && g.s.weaponsLowered);
+  assert.ok(line(events, lines.helpBack));
 });
 test('whoever stops in the doorway or in the kitchen is called, and then shown to the bench', () => {
   for (const [where, buttons] of [[room(0, -9), 0], [room(0.4, 5), 0], [room(0, -9), Button.aim]] as const) {
-    const g = inside(), events = dine(g, 18, [{ stays: where, buttons: () => buttons }], (e) => said(e, 'big/seat') || e.some((x) => x.type === 'brought'));
+    const g = inside();
+    enterAct(g, g.mission.acts!.findIndex((a) => a.id === 'supper'));
+    const events = dine(g, 18, [{ stays: where, buttons: () => buttons }], (e) => said(e, 'big/seat') || e.some((x) => x.type === 'brought'));
     assert.ok(events.some((e) => e.type === 'brought'), 'he stands there for ever');
     dine(g, 3, [{}]);
     assert.notEqual(ctx(g).big, '', 'supper has not begun');
@@ -526,4 +530,127 @@ test('life: save and restore in the middle of it, alone and with four', () => {
     stay(g, 21);
     assert.equal(print(), first);
   }
+});
+
+// ---- Help in the kitchen
+/** Takes the kitchen's word for everything: this player goes to the counter, takes what stands there and brings it where it belongs. */
+function serve(g: Game, seconds: number, until: () => boolean, opts: { runs?: true; only?: number; head?: Head } = {}) {
+  const events: SimEvent[] = [], c = ctx(g), walked = g.s.players.map(() => 0);
+  for (let k = 0; k < seconds * 30 && !until(); k++) {
+    g.s.players.forEach((p, i) => {
+      if (p.health > 0 && c.id === 'kitchen' && (opts.only === undefined || opts.only === i)) {
+        const has = BOWLS.find((id) => bowl(c, id) === 2 && g.s.counters[`tray/${id}/by`] === i), up = BOWLS.findIndex((id) => bowl(c, id) === 1), waits = served(c, 'cold') && g.s.counters['cold/sends'] === undefined && g.s.counters['tray/cold/by'] === i;
+        const to = has ? goes[has].at : waits ? goes.cold.at : up >= 0 ? room(4.7, 3.5 + up * 0.6) : room(3.6, 3.4), d = Math.hypot(to[0] - p.position[0], to[2] - p.position[2]);
+        // As long as it takes to walk there, and then there: the ways of the house are the business of the lab.
+        walked[i] = d > 0.8 ? walked[i] + 1 : 0;
+        if (walked[i] * 1.5 > d * 30) p.position = [to[0], g.world.groundHeight(to[0], to[2], room(0, 0)[1] + 0.4), to[2]];
+        delete p.stunt;
+        const asked = g.s.time - (g.s.counters['asks/at'] ?? 1e9), pitch = opts.head === 'nod' && asked > 40 && asked < 80 ? Math.sin(asked / 4) * 0.2 : 0, yaw = deep + (opts.head === 'shake' && asked > 40 && asked < 80 ? Math.sin(asked / 4) * 0.3 : 0);
+        g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: opts.runs && has ? 1 : 0, yaw, pitch, buttons: (d < 0.8 && g.s.time % 20 === 0 ? Button.use : 0) | (opts.runs && has ? Button.sprint : 0), weaponSlot: 0 });
+      } else g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: deep, pitch: 0, buttons: 0, weaponSlot: 0 });
+    });
+    events.push(...g.tick().events);
+  }
+  return events;
+}
+/** At the back door, with the act begun. */
+function helping(players = 1, seed = 3) {
+  const g = start(players, seed);
+  g.s.players.forEach((p, i) => { const at = room(0.4 + (i % 2) * 0.9, 7.6 - (i >> 1)); p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]]; });
+  g.tick();
+  g.tick();
+  assert.equal(ctx(g).id, 'kitchen');
+  return g;
+}
+const reach = (id: string) => (g: Game) => () => ctx(g).id === id;
+
+test('kitchen: four bowls, one after the other, alone and with four, and then he says sit', () => {
+  for (const n of [1, 4]) {
+    const g = helping(n), events = serve(g, 150, reach('supper')(g));
+    assert.equal(ctx(g).id, 'supper', `${n}: ${JSON.stringify(BOWLS.map((id) => bowl(ctx(g), id)))}`);
+    for (const id of BOWLS) assert.ok(served(ctx(g), id), id);
+    for (const l of [lines.toWindow, lines.list, lines.toCold, lines.hatch2, lines.toWall, lines.wall, lines.toHim, lines.notMine]) assert.ok(line(events, l), JSON.stringify(l));
+    assert.ok(g.s.weaponsLowered && !over(ctx(g)));
+    // With four hands more than one bowl is on its way at once.
+    const at = (phase: string) => events.findIndex((e) => e.type === 'mission' && e.phase === phase);
+    assert.equal(at('tray/up/wall') < at('tray/down/window'), n === 4);
+    const then = dine(g, 16, [{}], (e) => line(e, lines.seatServed));
+    assert.ok(line(then, lines.seatServed));
+  }
+});
+test('kitchen: what somebody was told there is asked for at the table, and never of a table that knows nothing', () => {
+  for (const [head, eaten, van] of [['nod', 'wall/covered', 'van/watched'], ['shake', 'wall/betrayed', 'van/believed'], ['still', 'wall/betrayed', 'van/watched']] as const) {
+    const g = helping();
+    serve(g, 150, reach('supper')(g));
+    const events = dine(g, 110, [{ say: (ask) => (ask === 'eaten' || ask === 'van' ? head : honest(ask)), eats: true }], ended);
+    assert.ok(line(events, questions.eaten.ask) && line(events, questions.van.ask), 'he has not asked');
+    assert.ok(!line(events, questions.heard.ask), 'she is no news to somebody who brought her soup');
+    assert.ok(g.s.counters[eaten] !== undefined && g.s.counters[van] !== undefined, head);
+  }
+  const g = inside();
+  enterAct(g, g.mission.acts!.findIndex((a) => a.id === 'supper'));
+  const events = dine(g, 100, [{ say: honest, eats: true }], ended);
+  assert.ok(line(events, questions.heard.ask) && !line(events, questions.eaten.ask) && !line(events, questions.van.ask));
+  // It is somebody else he asks about her van: those two should have talked to each other.
+  for (const n of [2, 3, 4]) for (let by = 0; by < n; by++) assert.notEqual(plan(n, { van: by })[1][0][1], by);
+});
+test('kitchen: whoever has lied to him twice is not believed about the van', () => {
+  const g = helping();
+  serve(g, 150, reach('supper')(g));
+  const events = dine(g, 110, [{ say: (ask) => (ask === 'loaded' ? 'shake' : ask === 'road' || ask === 'van' ? 'shake' : 'nod'), eats: true }], ended);
+  assert.ok(line(events, lines.doubt) && g.s.counters['van/watched'] !== undefined && g.s.counters['van/believed'] === undefined);
+});
+test('kitchen: what he was told has its price afterwards, at the van and in the house', () => {
+  for (const [told, watched] of [[['wall/covered', 'van/believed'], false], [['wall/betrayed', 'van/watched'], true]] as const) {
+    const g = start(2);
+    g.tick();
+    for (const key of told) g.s.counters[key] = g.s.time;
+    enterAct(g, g.mission.acts!.findIndex((a) => a.id === 'house'));
+    const spots = [room(3, -1.4), room(2.6, -3.2)];
+    stay(g, 4.5, spots);
+    assert.equal(count(g, /^mourner$/, true) > 0, watched);
+    const events = stay(g, 29.5, spots);
+    assert.equal(count(g, /^posted$/) > 0, watched);
+    assert.equal(line(events, lines.wrongWay), !watched);
+  }
+});
+test('kitchen: running spills it, three times at most, and it costs soup and not the mission', () => {
+  const g = helping(), events = serve(g, 200, reach('supper')(g), { runs: true });
+  const spilt = events.filter((e) => e.type === 'mission' && e.phase.startsWith('tray/spilt')).length;
+  assert.equal(spilt, 3);
+  assert.ok(events.some((e) => e.type === 'mission' && e.phase.startsWith('tray/slides')), 'it falls without having slid');
+  assert.ok(line(events, lines.spilt) && line(events, lines.spilt2));
+  assert.equal(ctx(g).id, 'supper');
+});
+test('kitchen: the two who have run off. A nod, a shake of the head, or nothing', () => {
+  for (const [head, answer] of [['nod', lines.missingYes], ['shake', lines.missingNo], ['still', lines.missingNone]] as const) {
+    const g = helping(), events = serve(g, 60, () => g.s.counters['asks/done'] !== undefined, { head });
+    assert.ok(line(events, lines.missing) && line(events, answer), head);
+    assert.equal(g.s.counters['leavers/told'] !== undefined, head === 'nod');
+  }
+});
+test('kitchen: nobody has to. Sit down, wait, have a gun up, come in at the front: supper begins all the same', () => {
+  const sat = inside(), first = dine(sat, 14, [{}], (e) => said(e, 'supper'));
+  assert.ok(said(first, 'supper') && line(first, lines.helpFront), 'sitting down');
+  const slow = helping(), late = serve(slow, 100, reach('supper')(slow), { only: 9 });
+  assert.ok(ctx(slow).id === 'supper' && line(late, lines.enough), 'waiting');
+  const armed = helping();
+  dine(armed, 3, [{ stays: room(0.4, 5), buttons: () => Button.aim }], (e) => said(e, 'supper'));
+  assert.equal(ctx(armed).id, 'supper', 'a gun');
+  // One sits, three do nothing.
+  const one = inside(4);
+  dine(one, 25, [{}, { stays: room(3, 4) }, { stays: room(2, 5) }, { stays: room(1, 6) }], (e) => said(e, 'supper'));
+  assert.equal(ctx(one).id, 'supper', 'one of four');
+});
+test('kitchen: a bowl in the hands of somebody who goes down, leaves or is loaded again', () => {
+  const g = helping(2);
+  serve(g, 40, () => BOWLS.some((id) => bowl(ctx(g), id) === 2 && g.s.counters[`tray/${id}/by`] === 0), { only: 0 });
+  const id = BOWLS.find((b) => bowl(ctx(g), b) === 2) as Bowl;
+  const saved = g.save();
+  serve(g, 6, () => false, { only: 0 });
+  g.restore(saved);
+  assert.equal(bowl(ctx(g), id), 2);
+  g.s.players[0].health = 0;
+  stay(g, 0.2);
+  assert.equal(bowl(ctx(g), id), 1, 'it stands on the counter again');
 });
