@@ -130,6 +130,9 @@ function comeIn(c: C, at: Vec3) {
     // Through the opening first, so that nobody walks into the wedged door.
     const key = 'in/' + v.id[i], leg = counters[key] ?? 0, way: Vec3[] = [[-163.9, -25.7, 667.4], [-163.9, -25.4, 663.9]], goal = p && flat(p.position, at) < 9 ? p.position : at;
     if (here[2] < 664.6 && leg < 2 && (here[2] < 650 || here[2] > 660)) counters[key] = 2;
-    if (seek(c, key, i, leg < 2 && goal[2] < 665.5 ? way[leg] : goal, 3.4) && leg < 2) counters[key] = leg + 1;
+    if (!seek(c, key, i, leg < 2 && goal[2] < 665.5 ? way[leg] : goal, 3.4)) continue;
+    if (leg < 2) counters[key] = leg + 1;
+    // Nobody is there but the thing. So that is what screamed.
+    else doing(c, i, 'stand', at);
   }
 }
