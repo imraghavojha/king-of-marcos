@@ -45,7 +45,7 @@ Before is 034954b, after is 6cfc980. Machines play these games; two or three of 
 | games together that reach the end in 12 min | 0 of 3 | 1 of 3 |
 | `moments 15` | all seven saw it | all seven saw it. 61 of 64 steps within 6 points. Only "stays behind" differs: corner 72 instead of 92 % for the first player, 86 instead of 66 % for the second, sun 62 instead of 55 % |
 
-The table's fight rows are the rule of `curve.ts`, applied between the first and the last second of the act. `curve` itself still prints two long fights: 6:39 from `ridge`, and 5:01 "from officers", of which 56 s are in the house and the rest in `ridge`.
+The table's fight rows are the rule of `curve.ts`, applied between the first and the last second of the act. (`curve.ts` helped here too early when the beacon moved on: 724 s in seed 1. That is mended in 4866962e.) `curve` itself still prints two long fights: 6:39 from `ridge`, and 5:01 "from officers", of which 56 s are in the house and the rest in `ridge`.
 
 **The machine that stayed twelve minutes.** With more time I got one of 36 on the old version, not five of 23. By replaying games second by second I found three causes:
 - The act began 190 m from the door with an empty gun, and the streets were filled by chance. One game spent four minutes on the grass with `pistol 0/0`. Before, nobody saw that, because the lab's help put the player beside the rope. Now the field runs home, there is ammunition and a horse, and nobody stands on the lawn by chance.
@@ -66,11 +66,10 @@ One film, 75 s, act `officers`, nobody shoots before second 45. I have seen none
 | 60–75 | (-1277, 26.5, 253.5) | the plan on the table (-1279.6, 27.4, 250.9), and the clerk burning it |
 
 ## Needs from others
-**tools/lab** (found while measuring, still true in c18095e and b8bc33e)
+**tools/lab** (found while measuring, still true in 4866962e)
 1. `route.ts`, `moves()`: a climb is checked at its upper end, but not for the ceiling between head and ledge. From a table on Blanco's top floor it "climbs" 1.8 m through the slab onto the roof, and machines push at the ceiling for minutes. Fix: the column from `y + 1.72` to `up` has to be free.
 2. `players.ts`, `Body.go`: stuck is whoever covers less than 0.9 m in 12 ticks, that is 2.25 m/s. With the new gait everybody who crouches or climbs a steep stair is stuck, jumps and swerves, and falls into wells. Up the siege stair with `gait.on`: 1 of 12, today 11 of 12. **Before the gait is switched on this has to follow it, or every lab number with stairs in it is wrong.**
-3. `curve.ts`: `least` is not reset when the target of an act moves. An act with a moving beacon gets "helped" although the player gets on.
-4. `players.ts`, `seeker`: progress is the flat distance. On a spiral stair it does not shrink, and after 25 s he tries something else.
+3. `players.ts`, `seeker`: progress is the flat distance. On a spiral stair it does not shrink, and after 25 s he tries something else.
 
 **Voices** for the new lines in blanco.ts: home, door, back, quiet, bell, silent, casks, plan, pans, dark, crash, bag, idleDoor, idleHall, idleRoof.
 **Sounds:** where SIGNALS.md, "Officers", says "Sound". The act stands on four of them: the bell through all floors, boots overhead that go one way, the cask (creak, then boom), and forks on plates.
