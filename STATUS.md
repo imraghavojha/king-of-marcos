@@ -1,5 +1,5 @@
 state: working
-step: groups form in time (patch unseen) and show their idea. Last checks: lab, tests of the missions, cost
+step: merged with the build that has the groups. Two patches left (ready, men). Last checks: lab, missions, cost
 ## Take over
 - `src/sim/groups/` as a whole, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. Nothing outside of these was touched.
 - `git apply src/sim/groups/missions.patch` for the yard: `?mission=yard-shields`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hooks`, `yard-archers`, `yard-falcon`, `yard-smoke`.

@@ -29,7 +29,7 @@ export interface Front {
 const NEAR = 10,
   WAITS = 38,
   PATIENCE = 750;
-/** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/unseen.patch. */
+/** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/ready.patch. */
 export interface Patient<S> extends Plan<S> {
   stays(c: Band, state: S): boolean;
 }
@@ -138,7 +138,7 @@ export function gathered(c: Band, f: Front, lead = c.men) {
   const [x, , z] = c.centre(lead.length ? lead : c.men),
     d = off(f, p[0], p[2]);
   // Close by, but round a corner: they stand there in order and wait for him, and not for ever. Without
-  // patches/unseen.patch the base sends every man on by himself. Then the middle goes with them, as before.
+  // patches/ready.patch the base sends every man on by himself. Then the middle goes with them, as before.
   const together = Math.hypot(x - f.x, z - f.z) < 3,
     o = c.data.about,
     // Something to do that is not him. They go there first, and then wait as long as it takes.

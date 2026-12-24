@@ -10,7 +10,6 @@ Each file here is one plan of the frame in [bands.ts](../bands.ts), and register
 | `types.ts`, `list.ts` | a card for each plan: how dangerous, what it needs, what helps against it. `men(id, players)`: who comes, taken from `BANDS` |
 | `fits.ts` | `fits(g, id, at, player)`: 0 to 1, how well a place suits a plan. About 40 looks at the ground |
 | `patches/` | what a plan cannot do in the frame as it is. Each works without the others and brings its test |
-| `missions.patch` | the lines of the yard for `content/missions/index.ts` |
 
 ## Who chooses
 
@@ -61,10 +60,8 @@ Three existing signals are used where they fit: `horses/line/group`, `garage/pic
 
 | | Why |
 |---|---|
-| `hears` | A plan thinks every fifth tick and misses four bangs in five. With this it is told by `explode()`. The riders already have their answer to it: **without this patch a loud noise does not scare the horses** |
-| `unseen` | **The most important one.** A group walks on out of sight until it stands in front of the player, and only then forms, often at 3 to 14 m. With this it gets ready round the corner from 34 m on, keeps its order and waits for him up to 25 s, and those with something to do (hold, burn) do it. The plans know this already (`patient()`) and do without it as before |
-| `men` | Who comes, in `choice.ts`: big shields for those the idea depends on. Without them most groups are shot before they have done anything (numbers in its test, `groups-shown`) |
-| `ride` | A horse stops for half a second in the middle of a charge so that its rider can strike |
+| `ready` | **The important one.** A group walks on out of sight until it stands in front of the player, and only then forms: 4 to 16 m from him when the director sends it between houses. With this it gets ready round the corner, 21 to 34 m away, keeps its order and waits for him up to 25 s. The plans know this already (`patient()`) and do without it as before |
+| `men` | Who comes, in `choice.ts`: big shields for those the idea depends on. In the open most groups are otherwise shot before they have done anything (numbers in its test, `groups-shown`) |
 
 ## If you write another plan
 

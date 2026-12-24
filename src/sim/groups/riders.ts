@@ -79,11 +79,7 @@ const ready = (c: Band, s: State) => {
   const v = c.g.s.army.view;
   return c.in('rider').filter((i) => Math.hypot(v.x[i] - s.px, v.z[i] - s.pz) < 4).length;
 };
-interface Hearing<S> extends Plan<S> {
-  /** Nobody calls this yet. It needs patches/hears.patch. */
-  hears(c: Band, s: S, at: Vec3): void;
-}
-const riders: Hearing<State & { fled: boolean }> = {
+const riders: Plan<State & { fled: boolean }> = {
   id: 'riders',
   roles: [
     { id: 'rider', units: ['cavalry'], least: 1 },
