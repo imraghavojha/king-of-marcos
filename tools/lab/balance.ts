@@ -102,6 +102,8 @@ function rounds(g: Game, i: number): [number, number] {
 /** Plays one mission from the beginning as far as it goes. An act that cannot be passed is written down as such, and the next one begins. */
 export function play(job: Job, level: () => SimOptions & { mission: Mission }, most = GAME): Played {
   const cpu = process.cpuUsage(), cost = () => { const { user, system } = process.cpuUsage(cpu); return (user + system) / 1e6; };
+  // Asking for the time costs time.
+  let spent = 0;
   const parts = new Map<string, Part & { list: number[]; seen: Set<string> }>(), used: Record<string, number> = {}, use = (name: string, n = 1) => { used[name] = (used[name] ?? 0) + n; };
   const line: number[] = [], heat = new Heat(), broken: Played['broken'] = [], told = new Set<string>();
   const names = (['raghav', 'aadin', 'raghav', 'aadin'] as const).slice(0, job.crew).map((character, id) => ({ id, character, name: '' }));
@@ -166,8 +168,9 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
         }
         if (isComplete(events)) { leave('done'); finished = from === undefined; break games; }
         if (now !== act) { leave('done'); act = now; entered = news = tick; failed = 0; continue; }
-        const how = failed >= LOST ? 'lost' : tick - news > STUCK && !(bot && !forever && tick < MISBEHAVE + STUCK) ? 'stuck' : tick - entered > ACT || cost() > COMPUTING ? 'late' : null;
-        if (how) { leave(how); if (cost() > COMPUTING || !next()) break games; break; }
+        if (!(tick % 30)) spent = cost();
+        const how = failed >= LOST ? 'lost' : tick - news > STUCK && !(bot && !forever && tick < MISBEHAVE + STUCK) ? 'stuck' : tick - entered > ACT || spent > COMPUTING ? 'late' : null;
+        if (how) { leave(how); if (spent > COMPUTING || !next()) break games; break; }
         if (tick >= most) leave('late');
       }
     } catch (error) { crash = error instanceof Error ? `${error.message} ${error.stack?.split('\n')[1]?.trim().replace(/\(?file:\/\/.*\/(src|content|tools)\//, '($1/') ?? ''}` : String(error); leave('late'); broken.push({ rule: 'crash', act, what: crash }); break; }

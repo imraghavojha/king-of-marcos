@@ -5,9 +5,11 @@ import { CAMPAIGN } from '../../content/missions/index.ts';
 import { Interest } from '../../server/interest.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { SCORES } from '../../src/client/stage/missions.ts';
+import { roles } from '../../src/client/stage/people.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
+import { BOSSES } from '../../src/shared/look.ts';
 import type { SimEvent, Snapshot } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { Game, type SimOptions } from '../../src/sim/index.ts';
@@ -18,6 +20,8 @@ import { levelFor } from '../../tools/lab/level.ts';
 // they can run side by side, and each level is read from the disk once for all of its tests.
 const skip = existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh';
 const crew = (n: number) => CHARACTERS.slice(0, n).map((character, id) => ({ id, character, name: '' }));
+/** Everybody the stage can show: its own cast, and those company.ts dresses as people of the army. Anybody else would come as the student. */
+const CAST = new Set<string>([...roles, ...BOSSES, 'scribe', 'sleeper', 'survivor', 'soldier', 'netter']);
 type Level = () => SimOptions & { mission: Mission };
 const game = (level: Level, players = 1) => { const l = level(); return new Game({ mission: l.mission.id, seed: 4, players: crew(players) }, l); };
 
@@ -59,11 +63,12 @@ function same(a: ReturnType<typeof state>, b: ReturnType<typeof state>, why: str
 /** Four play the mission act by act, somebody leaves and comes back in each, and everything that is wrong is written down. */
 async function campaign(level: Level) {
   const g = game(level, 4), m = g.mission, ids = steps(m), score = (await SCORES[m.id]?.()) ?? (() => {});
-  const wrong = { late: [] as string[], four: [] as string[] }, watcher = new Timeline(), frame = new WorldFrame();
+  const wrong = { late: [] as string[], four: [] as string[] }, strangers = new Set<string>(), watcher = new Timeline(), frame = new WorldFrame();
   const look = (t: Timeline, s: Snapshot, events: SimEvent[]) => {
     const f = t.read(m, s, events);
     common(f, null, 1);
     score(f);
+    for (const n of f.notes) if (n.model === 'actor' && !CAST.has(n.role!)) strangers.add(`${n.key.replace(/\d+/g, '#')} is a "${n.role}", and nobody plays that`);
     return new Set(f.notes.map((n) => n.key.replace(/\d+/g, '#') + ':' + n.model));
   };
   // A tick begins by forgetting the events of the last one, and what the test does between two ticks sends some as well.
@@ -126,6 +131,7 @@ async function campaign(level: Level) {
       if (missing || extra) wrong.late.push(`${at}: ${missing && 'does not see ' + missing}${missing && extra && ', '}${extra && 'still sees ' + extra}`);
     });
   }
+  wrong.four.push(...strangers);
   if (compared < ids.length - 1) wrong.late.push(`only ${compared} of ${ids.length} acts were looked at`);
   return wrong;
 }
