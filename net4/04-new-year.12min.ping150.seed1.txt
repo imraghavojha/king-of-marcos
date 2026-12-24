@@ -1,0 +1,44 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":12.1,"acts":"Below The bowl","complete":0,"pulls5cm":70.8,"pulls30cm":12.69,"jumps":3,"kbs":8.2,"kbsTop":14.2,"missing":0,"late":0,"twice":0,"waited":12.8,"dropped":0,"lost":21,"statuses":"","wall":127,"stopped":""}
+  PULL on foot                    1381  >5cm  1206  >30cm  148  middle 0.12  worst 72.11
+  PULL in a crowd                 1247  >5cm  1021  >30cm  276  middle 0.13  worst 2.49
+  PULL beside a vehicle            692  >5cm   559  >30cm   60  middle 0.12  worst 2.16
+  PULL dragging                    162  >5cm   113  >30cm   32  middle 0.10  worst 0.70
+  PULL at the wheel                 24  >5cm    15  >30cm    3  middle 0.08  worst 0.50
+  PULL downed                       18  >5cm     9  >30cm    5  middle 0.05  worst 1.05
+  PULL getting in or out             6  >5cm     6  >30cm    6  middle 2.64  worst 3.01
+  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 20.77  worst 30.50
+  PULL dead                          1  >5cm     1  >30cm    1  middle 18.53  worst 18.53
+  JERKS a minute: on foot 3.4, riding 11.1 in 0.8 minutes, worst 18.53 m
+  PICTURE walls that stand here and not there, or the other way round: 577 in 5793 looks
+  PICTURE a soldier near by is in the wrong place: 516 in 5793 looks
+  PICTURE a friend is more than 0.5 m away from his place: 489 in 5793 looks
+  PICTURE props differ: 70 in 5793 looks
+  PICTURE told differ: 18 in 5793 looks
+  PICTURE a soldier near by is missing: 15 in 5793 looks
+  PICTURE a friend is down, or not: 1 in 5793 looks
+  PICTURE panels apart: 11 6 11 7
+  AT 35.2s friend 0 1.20 m on foot 1357.3 -36 -216.5 | velocity [0,0,-0.46] -> [2.57,0,-0.46]
+  AT 85.5s friend 0 1.52 m on foot 1355.3 -36 -216.8 | velocity [0,0,-0.92] -> [-4.41,0,-0.92]
+  AT 89.1s friend 0 2.24 m on foot 1345.8 -36.1 -215 | position [1347.98,-35.95,-215.06] -> [1347.37,-36.06,-215.06]; velocity [0,0,0.1] -> [-6.78,0,0.1]
+  AT 113.9s friend 0 0.78 m on foot 1306.7 -36.1 -198.3 | position [1306.97,-36.07,-197.39] -> [1307.38,-36.07,-198.04]; health 91 -> 84
+  AT 120.6s friend 0 0.53 m dragging 1296.3 -36.1 -190 | use "drag" -> "help"; dragging 1 -> undefined
+  AT 122.1s friend 0 0.41 m on foot 1297 -36.1 -190.9 | velocity [1.32,0,4.58] -> [-4.09,0,15.29]; health 84 -> 82; crush 16 -> undefined
+  AT 124.5s friend 0 0.33 m on foot 1301 -35.6 -193.4 | velocity [-2.59,0,0.65] -> [-0.58,0,-8.13]; health 82 -> 80; crush 64 -> undefined
+  AT 126.1s friend 0 0.41 m in a crowd 1302.1 -36.1 -193.1 | velocity [0.54,0,0.48] -> [-10.87,0,-3.26]; health 80 -> 78
+  AT 130.2s friend 0 0.98 m on foot 1299.5 -35.3 -192.7 | velocity [-0.16,0,0.23] -> [-12.08,0,-1.13]; health 78 -> 76
+  AT 131.8s friend 0 0.40 m in a crowd 1301.6 -36.1 -190.4 | crush undefined -> 21504
+  AT 131.8s friend 0 0.42 m in a crowd 1301.2 -36.1 -190.7 | velocity [-3.21,0,-1.24] -> [-2.25,0,-0.81]; crush 16 -> undefined
+  AT 136s friend 0 0.31 m in a crowd 1300.4 -36.1 -192.3 | velocity [-4.48,0,-4.75] -> [-5.04,0,-4.98]; health 69 -> 67; crush 25 -> undefined
+  AT 138.7s friend 0 0.44 m in a crowd 1301.2 -36.1 -192.6 | crush undefined -> 84
+  AT 139.2s friend 0 0.31 m in a crowd 1302.5 -36.1 -192.3 | velocity [2.61,0,-0.38] -> [1.14,0,8.5]; health 67 -> 65; crush 21 -> 84
+  AT 140.8s friend 0 0.30 m on foot 1301.2 -36.1 -191.6 | velocity [0.14,0,0.03] -> [-4.75,0,-7.45]; health 58 -> 56; crush 84 -> undefined
+  AT 145.6s friend 0 0.73 m on foot 1300.5 -35.3 -190.9 | velocity [0.06,0,0.06] -> [-5.17,0,7.39]; health 56 -> 46
+  AT 148.8s friend 0 0.57 m in a crowd 1301.2 -36.1 -191.6 | crush 4096 -> 64
+  AT 148.9s friend 0 0.57 m in a crowd 1302.2 -36.1 -192.2 | velocity [6.66,0,-3.73] -> [3.87,0,-2.14]; crush 16384 -> undefined
+  AT 149s friend 0 0.43 m in a crowd 1302 -36.1 -192.1 | velocity [6.57,0,-3.9] -> [5.85,0,-3.48]; crush 16384 -> 64
+  AT 150.2s friend 0 0.31 m on foot 1301 -36.1 -193.2 | velocity [-0.95,0,-2.01] -> [-5.47,0,-1.23]; health 46 -> 44
+  AT 153s friend 0 0.53 m dragging 1299.2 -36.1 -191.6 | use "drag" -> "help"; dragging 2 -> undefined
+  AT 155s friend 0 0.31 m on foot 1301.9 -36.1 -193.3 | velocity [-1.03,0,-1.49] -> [-2.41,0,7.4]; health 44 -> 34
+  AT 166.6s friend 0 0.31 m dragging 1298 -36.1 -179.2 | velocity [1.13,0,0.82] -> [-1.39,0,9.32]; health 34 -> 25; use "help" -> "drag"; dragging undefined -> 3
+  AT 166.9s friend 0 0.54 m dragging 1298.7 -36.1 -179 | velocity [1.44,0,0.75] -> [-0.42,0,4.87]; health 34 -> 25
+  AT 168.3s friend 0 1.74 m on foot 1302 -35.3 -178.5 | velocity [0.92,1.85,-0.81] -> [10.78,1.85,6.03]; health 25 -> 23

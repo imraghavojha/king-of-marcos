@@ -1,0 +1,45 @@
+GAME {"mission":"15-open-gym","ping":150,"seed":1,"minutes":12.1,"acts":"stable ready stampede ride field duel officers","complete":0,"pulls5cm":11.2,"pulls30cm":3.72,"jumps":7,"kbs":12.7,"kbsTop":28.1,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":308,"stopped":""}
+  PULL at the wheel                272  >5cm   174  >30cm  102  middle 0.09  worst 6.05
+  PULL on foot                     260  >5cm   165  >30cm   16  middle 0.07  worst 1.46
+  PULL dragging                    112  >5cm    84  >30cm   25  middle 0.12  worst 1.71
+  PULL getting in or out            36  >5cm    36  >30cm   36  middle 0.92  worst 1.70
+  PULL in a crowd                   27  >5cm    25  >30cm    6  middle 0.22  worst 0.92
+  PULL beside a vehicle             11  >5cm     9  >30cm    0  middle 0.19  worst 0.24
+  PULL put somewhere                10  >5cm    10  >30cm   10  middle 18.96  worst 45.57
+  PULL downed                       10  >5cm     8  >30cm    5  middle 0.31  worst 0.60
+  JERKS a minute: on foot 2.9, riding 281 in 2.1 minutes, worst 5.45 m
+  PICTURE a soldier near by is in the wrong place: 564 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 345 in 5795 looks
+  PICTURE a vehicle is more than 1 m away from its place: 90 in 5795 looks
+  PICTURE told differ: 12 in 5795 looks
+  PICTURE a soldier near by is missing: 4 in 5795 looks
+  PICTURE a soldier who is not there: 3 in 5795 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 3 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 5795 looks
+  PICTURE a friend is down, or not: 2 in 5795 looks
+  PICTURE panels apart: 0 1 0 2
+  AT 199s friend 0 1.96 m at the wheel -1144.7 21.1 61.9 | horse 0.0 m/s, expected 0.0
+  AT 200.4s friend 0 1.58 m at the wheel -1154.1 21.1 52.5 | horse 0.0 m/s, expected 0.0
+  AT 206.9s friend 0 2.96 m at the wheel -1201 20.6 76 | horse 0.0 m/s, expected 0.0
+  AT 207s friend 0 4.03 m at the wheel -1201 21 76 | horse 0.0 m/s, expected 0.0
+  AT 207.4s friend 0 1.72 m at the wheel -1205.6 21.4 75.8 | horse 0.0 m/s, expected 0.0
+  AT 208s friend 0 0.51 m at the wheel -1210.2 22 75.8 | horse 0.0 m/s, expected 0.0
+  AT 208.1s friend 0 2.29 m at the wheel -1210.2 22 75.8 | horse 0.0 m/s, expected 0.0
+  AT 208.1s friend 0 1.32 m at the wheel -1212.8 21.6 76 | horse 0.0 m/s, expected 0.0
+  AT 208.7s friend 0 2.44 m at the wheel -1218.3 18.3 76.6 | horse 0.0 m/s, expected 0.0
+  AT 208.8s friend 0 0.37 m at the wheel -1218.3 18.3 76.6 | horse 0.0 m/s, expected 3.0
+  AT 208.8s friend 0 0.35 m at the wheel -1218.3 18.3 76.6 | horse 0.0 m/s, expected 0.0
+  AT 208.8s friend 0 0.32 m at the wheel -1218.3 18.3 76.6 | horse 0.0 m/s, expected 0.0
+  AT 208.9s friend 0 0.41 m at the wheel -1218.3 18.3 76.6 | horse 0.0 m/s, expected 0.0
+  AT 208.9s friend 0 0.76 m at the wheel -1218.3 18.3 76.6 | horse 0.0 m/s, expected 0.0
+  AT 209.5s friend 0 1.63 m at the wheel -1224.7 17.7 72.3 | horse 0.0 m/s, expected 0.0
+  AT 209.5s friend 0 0.83 m at the wheel -1225.5 17.8 70 | horse 0.0 m/s, expected 0.0
+  AT 209.6s friend 0 0.41 m at the wheel -1225.5 18 68.8 | horse 0.0 m/s, expected 0.0
+  AT 209.7s friend 0 0.41 m at the wheel -1225.5 18 68.4 | horse 0.0 m/s, expected 0.0
+  AT 213.5s friend 0 1.62 m at the wheel -1229.9 21.9 27.6 | horse 0.0 m/s, expected 0.0
+  AT 213.6s friend 0 1.63 m at the wheel -1230.9 21.9 26.3 | horse 0.0 m/s, expected 0.0
+  AT 213.7s friend 0 2.03 m at the wheel -1231.7 21.9 25.4 | horse 0.0 m/s, expected 0.0
+  AT 216.2s friend 0 1.50 m at the wheel -1249.5 21.9 0.7 | horse 0.0 m/s, expected 0.0
+  AT 216.6s friend 0 0.60 m at the wheel -1253.3 21.8 -3.6 | horse 0.0 m/s, expected 0.0
+  AT 219s friend 0 0.92 m getting in or out -1259.5 21.8 -7.9 | position [-1259.27,21.93,-8.8] -> [-1259.5,21.79,-7.91]; stance "driving" -> "stand"; vehicle 3 -> null
+  AT 219.6s friend 0 0.73 m getting in or out -1259.3 21.9 -8.8 | position [-1259.35,21.79,-8.09] -> [-1259.27,21.93,-8.8]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-1136.94,"y":22.16,"z":57.89} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1136.94,"y":22.16,"z":57.89}; stance "stand" -> "driving"; vehicle null -> 3

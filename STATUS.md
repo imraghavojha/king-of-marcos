@@ -1,5 +1,5 @@
 state: working
-step: mission 15 on the network on a clean f295c93c, then mission 04 with three seeds; outputs follow in net4/
+step: 13 of 13 jobs on f295c93c ran, outputs in net4/; still looking at what stops the friends in mission 04, table follows
 ## The army's answers: 77ac5f7d
 Clean checkout of `77ac5f7d` in its own folder, `tools/cloud/setup.sh --no-check` there (new packs fetched), `tools/lab/answers.ts` of that commit, one player, 12 minutes at most, four games at a time. Every ANSWERS line unshortened: `balance4/all.txt`; summary: `balance4/sum.txt`.
 - **32 of 32 games ran**, exit code 0, one line each, nothing on the error output. None is missing. Nothing repaired.
