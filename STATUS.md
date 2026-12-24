@@ -1,10 +1,17 @@
 state: working
-step: gameplay pass, mission 5: act `lake` is finished (33e9b222). Now `house`: logic is in place and measured once, tests are missing. Then `reeds`.
+step: gameplay pass, mission 5: `lake`, `house` and `reeds` are written, tested (86 of 86) and pushed. Now the official measurement of all three together (eight alone, four with four), then lab, network and big moments, then the report.
 ## Take over
 In this order, each a commit of its own:
 
 1. **bf858cc6**: my finished state of mission 5 merged into 12bb555c. The new walk's numbers were kept.
 2. **33e9b222, act `lake`**: `quiet.ts`, `index.ts`, `room.ts` (one condition), NOTES.md of mission 5, `tests/missions/still-water.test.ts`.
+
+3. **df27b15f and d44ad370, act `house`** (two commits, the second one after the first measurement): `pit.ts` (new), `house.ts`, `quiet.ts`, `index.ts`, SIGNALS.md 05, NOTES.md, tests.
+4. **b5a4bcc5**: small stage change for it (the empty place in the pit, its back on the way), only `stage/missions/05.ts`.
+5. **ecb499a5, act `reeds`**: `reeds.ts` (new), `walk.ts`, `index.ts`, SIGNALS.md 05, NOTES.md, tests.
+6. **d5252fd9**: small stage change for it (the reeds part round him).
+
+Numbers for `house` and `reeds` follow as soon as the measurement is through.
 
 ### `lake`
 **Why no danger came.** Two reasons. The search boats rowed their round and turned only to a very loud motor; a bell that fell silent meant nothing to them. And in `room.ts` a loop let everybody within 40 m of the wreck panic, on every tick until the end of the act, so also the men on a boat that arrived there later.
