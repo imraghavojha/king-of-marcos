@@ -1,8 +1,13 @@
 state: ready
-step: signals done up to build b6152d50; the next archive of voices follows when 3, 5, 6, 7 and 13 to 16 have been changed after their critics
+step: fourth archive of voices, .beg and .argue, signals of build b6c51938; 2, 5, 6, 7, 8 and 13 follow after their critics
 ## Take over
+**172 more takes**: `voices-calm-4.tar` in the conversation, 9.8 MB, 6.8 minutes, sha256 `08b6f718d91139ee9b55b9e8836fc568f3a597640e76fbba4f19382db78ef974`. **Merge this branch first**: the old `cloud.py` refuses the names of the soldiers, and the old `script.py` does not know 15 lines of mission 15. Then as before: `cd tools/audio && python voice/cloud.py take voices-calm-4.tar && JOBS=8 python voice/finish.py && python pack.py voice`.
+- 132 lines of `build` b6c51938: 1, 3, 4, 9, 14 and 15, and 10, 11 and 12, which nobody had named and which had 28 without a voice. 55 lines of 2, 5, 6, 7, 8 and 13 wait for their critics.
+- **`<contingent>.beg`**, five each for pilgrims, boar, orsola, guild and household (the pack calls redBoar `boar`, and so does the game). In English, because he speaks to whoever has the gun; 1.06 to 1.42 s with the breath before and after. `Voices.mercy` takes them without a change. `generate.py` makes acted takes of the same lines on the Mac when it runs next, and those go first.
+- **`<contingent>.argue`**, three quarrels each, two voices, 2.07 to 3.25 s. `host.ts` plays them in the quiet, three times in ten in place of `.calm`, and only if another of his own stands within three metres.
+**Signals of `build` b6c51938, no new sound files:** the camp at the wagon wall in 11, the four small fires, pot, leaks and moths in 3, the stuck horn and the loose horse in 1, `captain/leaves` in 15. Seven entries of 3 are gone, because the mission does not send them any more.
 **Signals of `build` b6152d50, no new sound files.** 4: all 44 names `road/...` (seven fires, each heard from its own place when the talk stops and when they get up; the three horses). 14: `bench/...`. 15: the casks in the stairwell (1.3 s of creaking, then the fall, then the boom) and the hammer; `hall/crash` is steel now and `hall/in` forks on plates, as SIGNALS.md says. 1: `home/box`. 2: nine things that had no written reason.
-**Cast:** `prisoner` and `rider`. **`voice/script.py` did not see the lines of `blanco.ts`** (15 of them, the helper is called `line` there). It does now, and a test looks after it. 122 lines of b6152d50 wait for the next archive, the four of mission 1 among them.
+**Cast:** `prisoner` and `rider`. **`voice/script.py` did not see the lines of `blanco.ts`** (15 of them, the helper is called `line` there). It does now, and a test looks after it.
 **50 more voices** for the new lines of `build` b8bc33e0: `voices-calm-3.tar` in the conversation, 3.4 MB, sha256 `ed5769979e23d6c0508913cebf17449ffedc8fecbe0647e3a68807956ddb426b`. It comes on top of `voices-calm-2.tar` and is taken in the same way. With both, every line of b8bc33e0 has a calm voice. Not a prerelease: creating one was refused (403), so it goes by the conversation like the others. The acted takes stay with the Mac.
 **The fire of 12** (`fire/*`, river-side): `sfx/blaze.py` makes six new sounds, first of all the bell that falls through the house. Not in `build` yet, the sounds are ready.
 **6, `cobbler/stands`** was silent and is heard now: it ends the nine seconds in which his keys can be taken. Both it and `cobbler/kneels` come from where he is.
@@ -16,7 +21,7 @@ step: signals done up to build b6152d50; the next archive of voices follows when
 **`lib/phone.py`: several phone lines at once.** Each call to the phone codec has a folder of its own under `work/call` and takes it away afterwards. `JOBS=8 python voice/finish.py` is safe again.
 ## Tested
 - Nobody has listened to anything here. These are numbers.
-- `tools/audio/listen/*.test.mjs`: 87 of 87 (18 of them for water and steps). New: every signal that the code of a mission really sends has a sound or a written reason (`listen/sent.mjs`, not only what is in SIGNALS.md); the chest is heard where it is and ends; the snoring begins and ends in the seconds of the host; what covers a foot is louder than the foot.
+- `tools/audio/listen/*.test.mjs`: 89 of 89 (18 of them for water and steps). New: every signal that the code of a mission really sends has a sound or a written reason (`listen/sent.mjs`, not only what is in SIGNALS.md); the chest is heard where it is and ends; the snoring begins and ends in the seconds of the host; what covers a foot is louder than the foot.
 - At the distance at which the host stops counting feet, against your own step on carpet (-41 dBFS): the sleeper -24 at 7.5 m, the chest -21 at 5.5 m, the books -13 at 22 m, the music -24 at 30 m, the ceiling -22 at 80 m.
 - Under water, loudest 0.3 s before the dull filter: pressure on the ears -31 dBFS, own arms -30, bubbles -32, heart -35 with full lungs and -21 with empty ones, chest -32 to -23, choking -20, first breath after 7 s -19, after 12 s -14.
 - Steps by distance: 1.7 to 2.1 a second at 1.6 m/s, 2.5 to 2.9 at 3.5, 3.3 to 3.8 at 6. With feet: every step at the moment and in the place of its foot, none besides.
@@ -25,10 +30,11 @@ step: signals done up to build b6152d50; the next archive of voices follows when
 - The fire at the distance of the act: the bell -4 dBFS and the loudest of the mission, floors -8, shelves -9, the stick in the smoke -11 at 4 m and -13 at 12 m, the pen that starts it all -37.
 - `built.mjs`: plays as it is shipped. `cost.mjs --tier low`: 7.4 million cycles a frame in a battle, 2.4 in the quiet.
 - Phone lines: the fault came up here with the old file and `JOBS=8` ("Command ffmpeg ... friend.ogg" failed). With the new one all 15 phone lines were made one at a time and five times with eight at once: the same to the last sample every time, nothing left in `work/call`.
+- Voices of the fourth archive: 171 of 172 understood at three quarters or better. The one is "Sir." of the rider, one syllable, not at any of more than twenty tries: listen to it first. Loudest 300 ms after packing: `.beg` -15.3 to -15.5 dBFS, `.pain` of the same people -15.1 to -15.3; `.argue` -22, `.calm` -24. Taken, finished and packed in a private copy, 172 of 172.
 ## Pictures, please
 None.
 ## Needs from others
-- **tools/lab/arrow.ts** (not mine): `tsc` stops there in `build` b6152d50, `Property 'dive' does not exist on type 'World'`. The field is called `under` now.
+- **tools/lab/arrow.ts** (not mine): `tsc` stops there in `build` b6c51938, `Property 'dive' does not exist on type 'World'`. The field is called `under` now.
 - **Locomotion:** `import { footfall } from '../../audio/steps.ts'` and one call at the moment a foot begins to carry him, `footfall(playerId, 0 | 1, x, y, z)` with the place of the sole in the world: today that is where `stand()` in `animator.ts` sets `f.planted = true`, in `motion/feet.ts` where `step` ends with `f.down = true`. Call it for every such moment and for all four players; what is no step the sound leaves out itself, and speed, stance and ground it knows.
 - 12: `SIGNALS.md` does not say that the sleeper snores without a signal. If his times change (`snores` in `life.ts`), a test here says so.
 - 15: `SIGNALS.md` says `life/beds/snoren`, the code sends `life/beds/snore0` to `snore2`. The sound follows the code.

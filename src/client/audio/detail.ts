@@ -53,9 +53,16 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // Three rooms and a table, and all of it is crockery. Whoever listens knows who carries what, and to whom.
   '03': {
-    'light/dead': near('ahead', ['light.clunk', 2], ['film.engine.dies', -4, 0.05]), 'wash/sleeps': { ...t(['film.engine.dies', 2], ['light.clunk', 3, 0.5]), cut: 'sig.brushes' }, 'call/her': near('ahead', ['tire.gravel', 4, 0, OPEN], ['tire.roll', 4, 0.5, OPEN]), 'cart/rattle': near('handcart', ['cart.pass', 0], ['gear', -4, 0.3]), handcart: near('handcart', ['cart.roll', 2]), 'soap/up': near('ahead', ['splash.big', -14], ['shelf.creak', 0, 0.3]),
-    // Whoever has heard you, and whoever has seen you: two different things, and one can still do something about the first.
-    'late/looks': near('ahead', ['tell.flinches', 5, 0, WARN], ['mail.move', 14, 0.15, URGENT]), 'late/seen': near('ahead', ['strike.shout', 4, 0, WARN], ['blade.draw', 5, 0.4, URGENT]), 'call/lit': t(['light.clunk', 7, 0, BIG], ['sig.lamps.hum', 5, 0.05, OPEN], ['sig.brushes', 2, 0.6, OPEN], ['light.clunk', 4, 0.3, OPEN]),
+    // Four small fires along the lane. Whoever sits down there is warm and hears something; when the sergeant comes, the talk stops.
+    'warm/#': t(['fire.small', -3], ['cloth.snap', -10, 0.2]), 'hint/*': line, ...Object.fromEntries(([[2713, -31.4, -378.8], [2694.5, -31.4, -380.9], [2672.6, -32.1, -356.5], [2652.8, -32, -355.3]] as [number, number, number][]).map((at, k) => [`warm/shut/${k}`, { ...still(1.2, ['tell.hears.thing', 1, 0, URGENT], ['spoon', 8, 0.5]), at }])),
+    'warden/talks': near('ahead', ['plate.move', 13, 0, URGENT], ['mail.move', 13, 0.3], ['tell.asks', 2, 0.5, OPEN]), 'life/told#/sits': t(['cloth.snap', -10], ['mail.move', 8, 0.2]), 'life/told#/wood': t(['imp.wood', 1], ['fire.catch', -8, 0.25]), 'life/told#/calls': t(['call.two', -3, 0, OPEN]), 'life/told#/tells': line, 'life/told#/off': t(['tell.flinches', 0], ...steps(3, 'foot.gravel', 14, 0.24, 0.3)), 'life/told#/hush': still(0.8, ['spoon', 6, 0.3]),
+    // The kitchen, when there are more hands than trays.
+    'pot/ladle': near('stir', ['spoon', 8], ['imp.metal', -2, 0.2]), 'pot/rises': near('stir', ['steam', 2, 0, URGENT], ['drop.gutter', 4, 0.2], ['drop.gutter', 4, 0.4], ['steam', 3, 0.9, URGENT]), 'pot/over': near('stir', ['steam', 7, 0, WARN], ['splash.big', -6, 0.05, OPEN], ['hit.clang', -6, 0.2]),
+    'leak/at/#': near('above', ['drips', 5, 0, URGENT], ['drop.gutter', 6, 0.3], ['drop.gutter', 6, 0.7]), 'leak/dry/#': near('ahead', ['drop.gutter', 1], ['drop.gutter', -3, 0.7]), 'life/stew/away': t(['foot.concrete', 14], ['foot.concrete', 13, 0.45], ['shelf.creak', -1, 0.9]),
+    'crate/#': near('me', ['break.glass', -16], ['gear', 2, 0.02]), 'crate/out/#': near('me', ['cloth.snap', -4]),
+    // Ten men who go after a lantern. Seen from the car it is a joke, and it is heard as one: a few feet, and then nobody knows why he has stopped.
+    'moths/up': near('lantern', ['lantern.shutter', 3], ...again(5, 0.35, ['mail.move', 14, 0.6]), ['shelf.creak', 0, 0.8]), 'moths/turn': near('lantern', ['mail.move', 14], ['plate.move', 11, 0.15], ['tell.grumbles', 1, 1.1]), 'moths/down': near('lantern', ['imp.metal', -3], ['cloth.snap', -9, 0.4], ['mail.move', 12, 0.6]), 'soap/told': line,
+    'light/dead': near('ahead', ['light.clunk', 2], ['film.engine.dies', -4, 0.05]), handcart: near('handcart', ['cart.roll', 2]), 
     'door/told': look, 'door/round': line, 'kitchen/open': t(['shutter', 0], ['sig.lamps.hum', -6, 0.3]), 'tray/up/*': t(...TRAY), 'tray/window/#': t(...TRAY), 'tray/cold/#': t(...TRAY), 'tray/wall/#': t(...TRAY), 'tray/his/#': t(...TRAY),
     'tray/slides/#': t(['drag.loop', -5, 0, URGENT], ['spoon', 10, 0.15, URGENT]), 'tray/spilt/#': t(['hit.clang', 3, 0, URGENT], ['splash.big', -10, 0.03], ['break.glass', -4, 0.05], ['spoon', 6, 0.4]), 'tray/down/*': t(...DOWN),
     'cooler/knock': near('cooler', ['knock', -4], ['knock', -4, 0.3], ['knock', -3, 0.6]), 'his/looks': still(1.2), 'his/word': line, 'boy/in': t(['shelf.creak', 0], ['foot.wood', 12, 0.5], ['foot.wood', 10, 0.75]), 'keys/have': t(['sig.keys.tries', -4]),
@@ -198,6 +205,14 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // From a car, going past: short, and louder than on foot.
   '11': {
+    // The camp in front of the wagon wall, on foot. The wall says when it shoots, the men on the beam say what they think, and the chains say that it is open.
+    'camp/alarm': near([-1146.5, 20.4, 5.2], ['strike.shout', 6, 0, WARN], ...again(6, 0.24, ['hit.clang', 2, 0.35, WARN]), ['mail.move', 15, 0.5], ['mail.move', 15, 0.8]), 'camp/jury/looks': near([-1139.4, 20.6, 9.9], ['tell.hears.thing', 3, 0, URGENT]), 'camp/jury/points': near([-1139.4, 20.6, 9.9], ['call.down', -3, 0, URGENT]),
+    'camp/jury/shouts': near([-1139.4, 20.6, 9.9], ['strike.shout', 5, 0, WARN], ['strike.shout', 4, 0.12, WARN, 0.92], ['strike.shout', 4, 0.27, WARN, 1.08]), 'camp/jury/3': near([-1139.4, 20.6, 9.9], ...again(5, 0.36, ['shield.clack', 7, 0, OPEN]), ...again(5, 0.36, ['shield.clack', 6, 0.05, OPEN, 0.9])),
+    'wagons/loose': near([-1120.4, 20.3, 8.4], ['sig.pin.out', 5, 0, URGENT], ['imp.metal', 5, 0.35], ['chain', 8, 0.6, OPEN], ['chain', 7, 1.3, OPEN, 0.9], ['imp.metal', 4, 2.3, OPEN]),
+    'oxen/bolt': near([-1131, 20.4, 10.5], ['heave.creak.wood', 5, 0, WARN], ...again(8, 0.21, ['horse.walk', 6, 0.15, OPEN, 0.72]), ['heave.creak.wood', 5, 0.8, OPEN, 0.85], ['heave.break.wood', 5, 2, BIG], ['heave.hit.wood', 5, 2.4, OPEN]),
+    'hers/wheel': near('ahead', ['engine.start', 5, 0, BIG], ['heave.creak.metal', 3, 0.9, OPEN, 1.5], ['car.horn', 4, 1.3, BIG]), 'hers/up': near('me', ['strike.shout', -8], ['foot.metal', 16, 0.25], ['foot.metal', 16, 0.5]), 'camp/mare': mute('only where she stands'),
+    'camp/mare/runs': { hits: [['imp.grass', 3], ['horse.neigh', 3, 0.1, OPEN]], bed: ['horse.gallop.grass', 3, 0.3, OPEN], for: 40, at: 'camp/mare', follows: true }, 'camp/mare/stands': stops('camp/mare/runs', 'horse.gallop.grass', near('camp/mare', ['horse.snort', 4], ['horse.harness', 3, 0.5])),
+    'riders/meet': near('ahead', ['horse.neigh', 4, 0, WARN], ['horse.gallop.grass', 5, 0.2, BIG], ['horse.gallop.grass', 4, 0.45, BIG, 0.93]), 'hers/brakes': still(0.7, ['tire.skid', 5, 0.7, BIG], ['tire.skid', 4, 0.75, BIG, 0.92], ['body.fall', 4, 1.3], ['imp.metal', 3, 1.4], ['body.fall', 2, 1.6]), 'hers/yours': near('ahead', ['gear', 9], ['heave.creak.metal', -6, 0.05], ['engine.tick', 2, 0.8]),
     // The wide streets: what one passes at forty miles an hour has to be heard before it is seen, or behind one.
     'life/smith/hiss': t(['forge.hammer', 0], ['steam', 3, 0.15], ['steam', 0, 1.1]), 'life/smith/misses': near('behind', ['hit.clang', 6, 0, OPEN], ['strike.shout', 2, 0.25, OPEN]), 'life/smith/used': t(['gear', 8], ['hit.clang', -4, 0.3], ['gear', 6, 0.7]), 'life/smith/spoiled': t(['hit.clang', 3, 0, OPEN], ['tell.flinches', 3, 0.1]), 'life/smith': mute('heard as life/smith/used'),
     'life/mare/runs': { hits: [['horse.neigh', 2, 0, OPEN]], bed: ['horse.gallop.grass', 3, 0, OPEN], for: 40, at: 'life/mare', follows: true }, 'life/mare/stands': stops('life/mare/runs', 'horse.gallop.grass', t(['horse.snort', 4])), 'life/mare/used': stops('life/mare/runs', 'horse.gallop.grass', t(['horse.harness', 4])), 'life/mare/spoiled': stops('life/mare/runs', 'horse.gallop.grass', t(['horse.neigh', 6, 0, BIG], ['tell.hooves', 4, 0.5, OPEN])), 'life/mare': mute('heard as life/mare/used'),
@@ -268,6 +283,8 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // The first night. Three men and a car that answers, one who sleeps on the stairs, a door that is too heavy for three.
   '01': {
+    // The horn of the car at the post, stuck since before they came. One finds the way to it by ear, and after a minute and a half its battery is flat.
+    'run/dressed': goes(90, ['sig.horn.stuck', -8, 0, OPEN], [], [3589.1, -31.2, -339.6]), 'run/horse': near('ahead', ['horse.snort', 6, 0, URGENT], ['horse.neigh', 1, 0.25, OPEN], ['horse.harness', 5, 0.3], ['horse.gallop.road', 0, 0.5, OPEN]),
     'home/box': near('box', ['shelf.creak', 2, 0, URGENT], ['imp.metal', -2, 0.25], ['cloth.snap', -8, 0.5], ['shell.shotgun', 0, 0.7]),
     'life/car/answers': t(['sig.car.chirp', 3, 0, BIG], ['sig.car.chirp', 3, 0.9, OPEN], ['sig.car.chirp', 3, 1.8, OPEN], ['sig.car.chirp', 3, 2.7, OPEN], ['sig.car.chirp', 3, 3.6, OPEN]), 'life/monitor/speaks': t(['film.buzz', 2], ['tell.grumbles', 4, 0.2]), 'life/door/open': t(['shelf.creak', 3]), 'life/door/shut': t(['car.door', 4, 0, URGENT]), 'life/door/wedged': t(['imp.wood', 1], ['shelf.creak', 1, 0.2]),
     'life/chalk': t(['cloth.snap', -14]), 'life/chalk/again': t(...again(5, 0.45, ['chalk', 2])), 'life/star': t(['light.clunk', -4]), 'life/star/off': t(['sig.lamps.out', -2, 0, OPEN]), 'life/star/on': t(['light.clunk', 1, 0, OPEN], ['sig.lamps.hum', -4, 0.1]), 'life/star/spoiled': t(['tell.flinches', 3], ...steps(5, 'mail.move', 13, 0.26, 0.2)),
@@ -300,6 +317,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // What is on the list of a mission that has only a plan so far.
   '15': {
+    'captain/leaves': near('ahead', ['horse.snort', 5, 0, URGENT], ['horse.harness', 5, 0.3], ['horse.gallop.grass', 4, 1, OPEN]),
     // A cask on the rail: 1.3 seconds of wood that creaks, 1.6 in which it falls, and then every floor hears it. Whoever stands below has the creaking to get away.
     'hall/cask/west': near([-1341.4, 30.4, 225.2], ['heave.creak.wood', 9, 0, WARN], ['heave.creak.wood', 8, 0.65, WARN, 1.15], ['boulder.pass', 3, 1.4, BIG], ['heave.boom', 5, 2.9, BIG], ['heave.break.wood', 7, 2.9, BIG]), 'hall/cask/east': near([-1274.3, 30.4, 270.3], ['heave.creak.wood', 9, 0, WARN], ['heave.creak.wood', 8, 0.65, WARN, 1.15], ['boulder.pass', 3, 1.4, BIG], ['heave.boom', 5, 2.9, BIG], ['heave.break.wood', 7, 2.9, BIG]),
     'hall/hammer': near('hall/hammer', ['cloth.snap', -10], ['gear', -4, 0.1]), 'hall/switch': mute('heard as hall/dark'),
