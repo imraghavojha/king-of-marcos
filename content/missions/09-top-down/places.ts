@@ -106,7 +106,7 @@ export const areas = {
   /** Behind the door that no longer opens, and in front of it. */
   post: mark(spot(9, -5.4, -12.3), 3), door: mark(spot(9, -5.4, -9.8), 2.2),
   /** The desk with his book on it. */
-  book: mark(spot(9, 1.7, 4.3), 2), pane: mark(spot(9, -3.6, 12.6), 2),
+  book: mark(spot(9, 1.7, 4.3), 2), pane: mark(spot(9, -3.6, 12.6), 2), handle: mark(spot(9, 8.4, 1.4), 2),
   bar: mark(spot(10, 1.7, 4.3), 2.2),
   /** The part of the eighth floor that goes, and the part that stays. */
   leans: part(8, -16.2, 0.8, -2.2, 11.4), stays: part(8, -0.6, 0.8, 10, 11.4),

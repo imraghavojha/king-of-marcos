@@ -121,10 +121,12 @@ export function guard(c: C) {
   }
   if (since(c, 'guard/signs') > 1 && (by(pane) || since(c, 'guard/signs') > 30) && mark(c, 'guard/pane')) c.act({ signal: 'guard/pane' });
   if (since(c, 'guard/pane') > 1.2 && mark(c, 'said/thumps')) c.act(lines.thumps);
-  if (since(c, 'guard/pane') > 6.5 && mark(c, 'guard/desk')) c.act({ person: 'guard', to: 'book', pace: 'walk' });
+  if (since(c, 'guard/pane') > 6.5 && mark(c, 'guard/east')) c.act({ person: 'guard', to: 'handle', pace: 'walk' });
+  if (since(c, 'guard/east') > 1 && (by(areas.handle.center) || since(c, 'guard/east') > 20) && mark(c, 'guard/handle')) c.act({ signal: 'guard/handle' }), c.act(lines.handle);
+  if (since(c, 'guard/handle') > 4.5 && mark(c, 'guard/desk')) c.act({ person: 'guard', to: 'book', pace: 'walk' });
   if (since(c, 'guard/desk') > 1 && by(at) && mark(c, 'guard/book')) c.act({ signal: 'guard/book' });
   if (since(c, 'guard/book') > 2.6 && mark(c, 'said/nothing')) c.act(lines.nothing);
-  if ((!waits || since(c, 'guard/book') > 6 || since(c, 'guard/signs') > 58) && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
+  if ((!waits || since(c, 'guard/book') > 6 || since(c, 'guard/signs') > 84) && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;

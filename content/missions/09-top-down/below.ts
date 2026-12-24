@@ -33,10 +33,10 @@ export const surgeon = (c: C) => {
 };
 /** What has been said, and that there is nothing left to stay for. */
 export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/moved') > 9 || since(c, 'ward/asked') > 130;
-/** Two of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
-export const LYING: At[] = [[-7.6, 9.6], [6.6, 9.4]];
-const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6]];
-const two = [0, 1].map((k) => 'bed' + k);
+/** Three of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
+export const LYING: At[] = [[-7.6, 9.6], [6.6, 9.4], [-1.6, 10.2]];
+const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6], [-0.2, 0.2]];
+const lying = LYING.map((_, k) => k).map((k) => 'bed' + k);
 const fetched = (c: C, k: number) => since(c, 'ward/bed/' + k) >= 0;
 export function fetch(c: C) {
   // Whoever has followed them down here stops at the door like everybody else.
@@ -44,9 +44,9 @@ export function fetch(c: C) {
   if (since(c, 'ward/shot') >= 0 || since(c, 'ward/lit') < 1.2 || since(c, 'ward/pact') >= 0) return;
   if (mark(c, 'ward/crack')) {
     c.act({ signal: 'ward/crack' });
-    two.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
+    lying.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
   }
-  two.forEach((person, k) => {
+  lying.forEach((person, k) => {
     const h = c.person(person);
     if (!h || fetched(c, k)) return;
     if (h.mode === 'carry' && mark(c, 'ward/lifted')) c.act({ signal: 'ward/lifted' });
@@ -58,13 +58,13 @@ export function fetch(c: C) {
     mark(c, 'ward/bed/' + k);
     c.act({ signal: 'ward/bed/' + k });
   });
-  if (two.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+  if (lying.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
 }
 export function wardGoal(c: C): Vec3 | string {
-  const k = two.findIndex((id, k) => !fetched(c, k) && c.person(id));
+  const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
   if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
-  const carried = two.findIndex((id, k) => !fetched(c, k) && c.person(id)?.mode === 'carry');
-  return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(two[k])!.position;
+  const carried = lying.findIndex((id, k) => !fetched(c, k) && c.person(id)?.mode === 'carry');
+  return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(lying[k])!.position;
 }
 /** He is in the middle of something, and has two hands. */
 export function light(c: C) {
@@ -94,10 +94,19 @@ const pulled = (c: C, k: number) => since(c, 'rope/gone/' + k) >= 0;
 const left = (c: C) => ROPES.map((_, k) => k).filter((k) => !cutRope(c, k) && !pulled(c, k));
 /** Nothing is left to pull on: cut, or pulled. */
 const over = (c: C) => since(c, 'two/slack');
-export const sawsDone = (c: C) => since(c, 'two/seen') >= 0 && over(c) > 3.5;
+export const sawsDone = (c: C) => since(c, 'two/seen') >= 0 && (since(c, 'two/stands') > 2.5 || over(c) > 45);
+/** The middle column is as good as through. Nobody pulls any more, and it goes all the same, if nobody gets the shore back under it. */
+export const BEAM: At = [1.9, 6.6];
+export function beam(c: C) {
+  const q = c.prop('beam'), on = over(c) > 2 && c.id === 'saws' && !warned(c, 6);
+  if (on && mark(c, 'two/leans')) c.act({ signal: 'two/leans' });
+  if (q && !c.used('beam') && q.active !== on) c.act({ setProp: 'beam', active: on });
+  if (c.work('beam') > 0.5 && mark(c, 'two/presses')) c.act({ signal: 'two/presses' });
+  if (c.used('beam') && mark(c, 'two/stands')) c.act({ signal: 'two/stands' });
+}
 export function sawsGoal(c: C): Vec3 | string {
   const p = standing(c)[0], open = left(c);
-  if (over(c) >= 0) return 'surgeon';
+  if (over(c) >= 0) return since(c, 'two/leans') >= 0 && !c.used('beam') ? spot(2, ...BEAM) : 'surgeon';
   if (!open.length || !p) return spot(2, ...CAPSTAN);
   // From above there is one way to go, whichever is nearer in a straight line.
   if (floorOf(p) !== 2) return spot(2, ...ROPES[open[0]]);
@@ -188,7 +197,7 @@ export function empties(c: C) {
   unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
   [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
   // Gone with the others. The engine would still let somebody lift them, so they are no longer wounded either.
-  for (const person of two) {
+  for (const person of lying) {
     const h = c.person(person);
     if (!h) continue;
     c.act({ person, mode: 'hide' });
@@ -265,6 +274,8 @@ export function belowTalk(c: C) {
   if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
   if (ok && t > 5 && mark(c, 'said/ropes')) c.act(lines.ropes);
   if (since(c, 'two/slack') > 0.8 && !c.counters['ward/cracked'] && mark(c, 'said/slack')) c.act(lines.slack);
+  if (since(c, 'two/leans') > 1.6 && mark(c, 'said/leans')) c.act(lines.shore);
+  if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
   if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
   if (pact(c) && c.near(spot(3, ...COT), 5) && mark(c, 'said/last')) c.act(lines.last);
   if (since(c, 'bridge/lowers') > 1.5 && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);

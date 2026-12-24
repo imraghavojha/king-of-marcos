@@ -12,7 +12,7 @@ import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADS, riding } from './shaft.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
-import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, wardDone, wardGoal } from './below.ts';
+import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, wardDone, wardGoal } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -95,7 +95,7 @@ const tower: Beat[] = [
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
   alive('mast', mast), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
-  alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('bearers', bearers), alive('belowTalk', belowTalk),
+  alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('beam', beam), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
 ];
 /** What they say about it, wherever they are when it happens. */
@@ -136,7 +136,7 @@ export default {
     { person: 'guard', kind: 'neighbour', at: 'post' },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
-    ...['hang', 'mast', 'answer', 'bar', 'door', 'lamp', 'hook', 'brake', ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
+    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'hook', 'brake', ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
@@ -160,6 +160,7 @@ export default {
     { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
     { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, work: 5, actions: [cue('lift/hook')] },
     ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
+    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, work: 9, actions: [cue('two/beam')] },
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),

@@ -99,10 +99,10 @@ export function sleepers(c: C) {
 
 /**
  * Nine is quiet. Whoever was after them on the roof has lost them, or stops in the middle of the room and listens like everybody else.
- * Until somebody wakes ten, or the last round is done.
+ * Whoever wakes ten has those to deal with for a while, and then it is quiet again.
  */
 export function hush(c: C) {
-  if (!heard(c) || split(c) || since(c, 'ten/woken') >= 0 || c.tick % 3) return;
+  if (!heard(c) || split(c) || (since(c, 'ten/woken') >= 0 && since(c, 'ten/woken') < 25) || c.tick % 3) return;
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || v.y[i] < spot(8, 0, 0)[1] - 1 || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
