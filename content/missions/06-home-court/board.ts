@@ -11,8 +11,8 @@ import { building, court, HALL, LINE, row, WALK, WIDE } from './places.ts';
 export const CLOCK = 80;
 /** Middle of the board as it hangs, and half its size. */
 const REST = 10.47, HALF: Vec3 = [2.5, 1.95, 2.5], HOIST = 13.6;
-/** Seconds after the brake has gone. */
-export const T = { level: 4.6, snaps: 8.6, drops: 15.3, swings: 16.3, runs: 24.2, hits: 26.1, lies: 27 };
+/** Seconds after the brake has gone. It swings for ten seconds: whoever looks away for twelve when it drops still sees it run into the stands. */
+export const T = { level: 4.6, snaps: 8.6, drops: 15.3, swings: 16.3, runs: 26.6, hits: 28.5, lies: 29.4 };
 /** Where it ends up: across the mouth of the tunnel, leaning against the first rows. */
 export const boardAt: Vec3 = court(-11.4, 0, 0.5);
 const END: Vec3 = [-11.4, 2.05, 0.5];
@@ -28,7 +28,7 @@ function hangs(t: number): { at: Vec3; roll: number; pitch: number } {
   const y0 = hangs(T.drops - 0.001).at[1];
   if (t < T.swings) { const u = (t - T.drops) / (T.swings - T.drops); return { at: [0.7 * u * u, y0 - 4.6 * u * u, 0], roll: 0.1 * u, pitch: 0.07 * (1 - u) }; }
   // One cable. It swings out to the east first, over their heads, and back.
-  const long = HOIST - (y0 - 4.6) - HALF[1], w = 1.28, angle = Math.min(1, after / 0.9) * 0.36 * Math.sin(w * after + 0.35), run = Math.max(0, Math.min(1, (t - T.runs) / (T.hits - T.runs)));
+  const long = HOIST - (y0 - 4.6) - HALF[1], w = 0.98, angle = Math.min(1, after / 0.9) * 0.36 * Math.sin(w * after + 0.35), run = Math.max(0, Math.min(1, (t - T.runs) / (T.hits - T.runs)));
   if (t <= T.hits) {
     const x = long * Math.sin(angle) + 0.45, y = HOIST - long * Math.cos(angle) - HALF[1] + 0.12 * Math.exp(-after * 2) * Math.sin(after * 14), k = run * run;
     return { at: [x + (END[0] + 0.7 - x) * k, y + (END[1] + 1.1 - y) * k * run, END[2] * run], roll: angle * 0.42 * (1 - run) + 0.2 * run, pitch: 0.03 * Math.sin(after * 1.7) * (1 - run) };
@@ -56,7 +56,7 @@ const board: Piece = {
   cues: [
     { t: 0, what: 'crack', at: [0, 2, 0], energy: 0.6 }, { t: 1.7, what: 'creak', at: [0, 2, 0], energy: 0.8 }, { t: T.level, what: 'hit', at: [0, 2, 0], energy: 0.5 }, { t: 5.2, what: 'creak', at: [2, 2, 2], energy: 1 },
     { t: T.snaps, what: 'crack', at: [2.4, 2, 2.4], energy: 1 }, { t: 9.4, what: 'creak', at: [-2, 2, 0], energy: 0.9 }, { t: 11.6, what: 'crack', at: [-2.4, 2, 2.4], energy: 0.6 },
-    { t: T.drops, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.swings, what: 'hit', at: [0, 2, 0], energy: 1 }, { t: 17.2, what: 'creak', at: [0, 2, 0], energy: 1 },
+    { t: T.drops, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.swings, what: 'hit', at: [0, 2, 0], energy: 1 }, { t: 17.2, what: 'creak', at: [0, 2, 0], energy: 1 }, { t: 20.6, what: 'creak', at: [2, 2, 0], energy: 0.9 }, { t: 23.8, what: 'creak', at: [-2, 2, 0], energy: 1 },
     { t: T.runs, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.hits, what: 'hit', at: [-2.4, -1, 0], energy: 1 }, { t: T.lies, what: 'hit', at: [0, -1.9, 0], energy: 1 },
   ],
 };

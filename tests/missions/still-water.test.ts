@@ -9,7 +9,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
-import { BELLS, FLOOR, hall, STAND, start as START } from '../../content/missions/05-still-water/places.ts';
+import { BELLS, FLOOR, HALF, hall, STAND, start as START } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -134,6 +134,19 @@ test('whoever is not in the room when it breaks is brought in, and those on thei
   assert.ok(alive(g, 'choir') > 10);
   run(g, 80, { until: (e) => said(e, 'big/over') });
   assert.equal(alive(g, 'choir'), 0);
+});
+
+test('whoever hangs on to the broken edge does not stay in the hole: he is put into the room, on its floor, while it slides', () => {
+  const g = begin();
+  run(g, 1, { at: LOBBY });
+  run(g, 24, { at: ON_STAND, until: (e) => said(e, 'big/gives') });
+  run(g, 12, { at: ON_STAND, until: (e) => said(e, 'big/slides') });
+  const course = g.world.course!, inRoom = () => toLocal(course.pose(course.piece('room'), g.s.time), g.s.players[0].position);
+  const events = run(g, 4, { at: hall(-4.6, 0.2, 2.9), until: (e) => e.some((x) => x.type === 'brought') });
+  assert.ok(events.some((e) => e.type === 'brought'));
+  run(g, 2);
+  const [x, y, z] = inRoom();
+  assert.ok(Math.abs(x) < HALF && y > -0.5 && y < 3 && z > -6 && z < 6.2, `at ${[x, y, z].map((v) => v.toFixed(1))} of the room`);
 });
 
 test('three bells: a hand on the clapper, or nobody left to ring it', () => {

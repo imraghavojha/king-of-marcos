@@ -27,7 +27,8 @@ export const big: Big = {
     { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'busy' },
     // Everything they came for is under them now, and it looks up.
     { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
-    { id: 'runs', after: T.runs - T.drops - 1.1, matters: { at: court(-15, 3.4, 3), half: [4.2, 3.2, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }, lines.runs], late: top, stand: top, lost: 5, men: 'busy' },
+    // The rows over the tunnel, where it goes in. Any deeper and the box lies in the concrete, where nobody can look.
+    { id: 'runs', after: T.runs - T.drops - 1.1, matters: { at: court(-14, 4.7, 2), half: [2.5, 1.9, 4], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }, lines.runs], late: top, stand: top, lost: 5, men: 'busy' },
     { id: 'shuts', after: 4, when: (c) => c.piece('board') > T.hits + 2.9, atMost: 8, matters: { at: court(-19.8, 5.7, 5.2), half: [4.3, 3.5, 3.9], pull: 1, wider: 3 }, actions: [lines.up], late: low, stand: low, lost: 9, men: 'busy' },
     { id: 'quiet', after: 8, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 13 },
   ],

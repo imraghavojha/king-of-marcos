@@ -96,7 +96,7 @@ const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: Unit
   { at: 7, from: 'weights', units: ['levy', 'levy', 'sergeant'] },
   { at: 12, from: 'northGate', units: ['penitent', 'penitent'], crew: 2 },
   { at: 19, from: 'northGate', units: ['levy', 'levy', 'manAtArms'] },
-  // They try the front once, and find it locked: by now the student from the north-east pen is always free. The rest take the other doors.
+  // They try the front once, and find it locked: by now the janitor from the north-east pen is always free. The rest take the other doors.
   { at: 25, from: 'lobby', units: ['levy', 'levy'] },
   { at: 28, from: 'weights', units: ['crossbowman', 'pavise', 'manAtArms'], plan: 'shields', crew: 3 },
   { at: 31, from: 'northGate', units: ['drummer', 'sergeant', 'levy', 'levy', 'levy'], plan: 'drum' },
