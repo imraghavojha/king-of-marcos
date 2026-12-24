@@ -441,7 +441,8 @@ test('life: a penny taken and a bowl kicked cost something at the table, a bowl 
   stay(g, 2, [till.front], Button.use);
   assert.ok(g.s.counters.unease >= 1);
   stay(g, 0.2, [room(-2, -8.9)]);
-  assert.ok(line(dine(g, 4, [{}]), lines.pennies), 'he has counted them');
+  // Supper begins as soon as he has come to rest on the bench.
+  assert.ok(line(dine(g, 6, [{}]), lines.pennies), 'he has counted them');
   const k = start(), kick = stay(k, 1, [bowls[4]]);
   assert.ok(said(kick, 'life/bowls/kick') && k.s.counters.unease > 0.5 && part(k, 'bowls') === 'kicked');
   stay(k, 12, [areas.fire.center]);
