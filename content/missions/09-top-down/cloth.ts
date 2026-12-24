@@ -1,9 +1,8 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
-import { pose } from '../../../src/sim/roles.ts';
-import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
+import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { building, inTower, spot, storey, TARGETS, WINDOWS, type Side } from './places.ts';
-import { hurl, living } from './tower.ts';
+import { drop, hurl, living } from './tower.ts';
 import { lines } from './lines.ts';
 
 // Their engines throw at whatever hangs red. A roll from the fifth floor, any window on six, five or four, a horn, three stones.
@@ -42,7 +41,7 @@ export function hang(c: C, i: number) {
   c.act({ signal: 'cloth/' + side });
   // The glass goes first.
   const panes = g.world.boxes.filter((q) => q.b === building && q.panel.kind === 'window' && g.world.hp[q.owner] > 0 && Math.hypot(q.panel.center[0] - at[0], q.panel.center[1] - at[1], q.panel.center[2] - at[2]) < 1.6).map((q) => q.id);
-  if (panes.length) c.act({ collapse: building, panels: panes });
+  drop(c, panes);
 }
 export function cloth(c: C) {
   const n = c.counters, busy = since(c, 'cloth/hung') >= 0 && since(c, 'cloth/hung') < 9;
@@ -113,8 +112,7 @@ function land3(c: C, side: Side, k: number) {
   c.act({ signal: 'cloth/took/' + side });
   if (!first) return;
   // What the stones have not reached does not stay to see whether there are more.
-  const g = host(c), group = { front: 'front', nets: 'climbers', bridge: 'bridge' }[side], code = g.s.army.groups.indexOf(group);
-  eachSoldier(c, (i) => { if (g.s.army.group[i] === code) pose(g, i, 'flee'); });
+  mark(c, 'run/' + { front: 'front', nets: 'climbers', bridge: 'bridge' }[side]);
   if (side === 'front') c.act(lines.front);
   if (side === 'nets') c.act(lines.nets);
   if (side === 'bridge') c.act(lines.bridge);

@@ -1,8 +1,8 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, BARRICADE, clearance, course, spot, start, starts, storey, structures, TO } from './places.ts';
-import { drops, fell, finale, follow, highest, linger, living, lowest, tilt, tilted } from './tower.ts';
+import { drops, fell, finale, follow, highest, linger, living, lowest, remap, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, climbers, empty, guard, hospital, openings } from './people.ts';
+import { banner, climbers, empty, guard, hospital, openings, run, runners } from './people.ts';
 import { open } from './floors.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -32,6 +32,7 @@ const block = (x: number, y: number, group: string, unit: 'manAtArms' | 'spearma
 /** The tower does what it does in every act, and so do the people in it. */
 const tower: Beat[] = [
   alive('openings', (c) => { openings(c); open(c); }),
+  alive('map', remap),
   alive('drops', drops),
   alive('follow', follow),
   alive('tilt', tilt),
@@ -42,6 +43,7 @@ const tower: Beat[] = [
   alive('guard', guard),
   alive('helper', helper),
   alive('hospital', hospital),
+  alive('runners', runners),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
 ];
 /** What they say about it, wherever they are when it happens. */
@@ -150,11 +152,11 @@ export default {
       pressure: { limit: 9, mobs: false, specials: false, every: [14, 22], rest: [18, 28], mix: stairs },
       beats: [
         ...always,
-        { id: 'sewers', when: (c) => lowest(c) <= 5 && !!c.near('five', 14) && mark(c, 'five/seen'), actions: [{ group: 'sewers', pose: 'flee' }, cue('five/seen'), lines.red] },
+        { id: 'sewers', when: (c) => lowest(c) <= 5 && !!c.near('five', 14) && mark(c, 'five/seen') && (run(c, 'sewers'), true), actions: [cue('five/seen'), lines.red] },
         { id: 'watch', gap: 8, when: (c) => since(c, 'five/seen') > 14, actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'four' }] },
       ],
       nudge: () => [lines.idleRed],
-      settle: [{ group: 'sewers', pose: 'flee' }],
+      settle: [],
       done: (c) => answered(c) >= 0 || living(c).some((p) => storey(p.position[1]) < 4),
     },
     {
@@ -179,7 +181,7 @@ export default {
         { id: 'saws', gap: 2, when: (c) => !!c.near('two', 30) && lowest(c) === 2, actions: [lines.saws] },
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
-        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => { const d = clearance(p.position[0], p.position[2]); return d > 1 && d < 25; }), actions: [{ group: 'wounded', pose: 'flee' }, { group: 'ranks', pose: 'flee' }, cue('ranks/look-up'), lines.further] },
+        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => { const d = clearance(p.position[0], p.position[2]); return d > 1 && d < 25; }) && (run(c, 'wounded', 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
       ],
       nudge: (c) => (highest(c) > 3 ? [lines.van] : [lines.idleOut]),
       settle: [],
@@ -191,10 +193,13 @@ export default {
       enter: 'done',
       quiet: true,
       beacon: () => null,
-      arrive: [{ group: 'ranks', pose: 'flee' }, { group: 'front', pose: 'flee' }, { group: 'bridge', pose: 'flee' }, { group: 'wounded', pose: 'flee' }, { director: false }, cue('look/back'), cue('stone/loose')],
+      arrive: [{ director: false }, cue('look/back'), cue('stone/loose')],
       beats: [
+        alive('map', remap),
         alive('drops', drops),
         alive('fall', (c) => {
+          run(c, 'wounded', 'front', 'ranks', 'bridge');
+          runners(c);
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
           if (c.elapsed > 2.5) finale(c);
         }),

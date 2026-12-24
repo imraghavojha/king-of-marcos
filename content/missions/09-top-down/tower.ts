@@ -1,6 +1,6 @@
-import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { hurt, launch } from '../../../src/sim/combat.ts';
+import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { areas, building, clearance, HINGE, inTower, levels, spot, storey } from './places.ts';
 import { stages } from './stages.ts';
@@ -12,7 +12,41 @@ export const living = (c: C) => c.players.filter((p) => p.health > 0);
 export const lowest = (c: C) => Math.min(13, ...living(c).map((p) => storey(p.position[1])));
 export const highest = (c: C) => Math.max(0, ...living(c).map((p) => storey(p.position[1])));
 
-export const fall = (n: number): Action[] => [{ collapse: building, panels: stages[n] }, { signal: 'kellam/fall/' + n }];
+/**
+ * Takes panels out of the tower at once, with whatever hangs on them, in one event for everybody's screen. The dust before it
+ * has been the warning, and nobody of ours is under it, so the engine's own warning and its crushing are left out.
+ */
+export function drop(c: C, panels: number[]) {
+  const g = host(c), w = g.world, base = w.panelBase(building)!, gone = new Set<number>();
+  const sink = { push: (e: { type: string; panel?: number; panels?: number[] }) => { for (const id of e.panels ?? (e.panel === undefined ? [] : [e.panel])) gone.add(id); return 0; } };
+  const fx = { events: sink, random: () => g.random(), crush: (p: { center: Vec3; half: Vec3; mass: number }) => under(c, p) };
+  for (const id of panels) if (w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
+  if (gone.size) g.events.push({ type: 'collapse', building, panels: [...gone], seed: Math.floor(g.random()) });
+  // The map of where men can walk looks again, but not at everything within one step.
+  for (const [x0, z0, x1, z1] of w.stale)
+    for (let x = Math.floor(x0 / TILE); x <= Math.floor(x1 / TILE); x++) for (let z = Math.floor(z0 / TILE); z <= Math.floor(z1 / TILE); z++) c.counters[`map/${x}/${z}`] = 1;
+  w.stale.length = 0;
+}
+const TILE = 5;
+export function remap(c: C) {
+  for (const k in c.counters) {
+    if (!k.startsWith('map/')) continue;
+    const [, x, z] = k.split('/').map(Number);
+    delete c.counters[k];
+    host(c).world.stale.push([x * TILE + 1, z * TILE + 1, x * TILE + TILE - 1.01, z * TILE + TILE - 1.01]);
+    return;
+  }
+}
+/** Theirs who stand right under a slab. */
+function under(c: C, p: { center: Vec3; half: Vec3; mass: number }) {
+  if (p.mass < 200) return;
+  const g = host(c), r = Math.min(2.5, Math.max(p.half[0], p.half[2]));
+  eachSoldier(c, (i, x, y, z) => { if (y < p.center[1] && y > p.center[1] - 5 && Math.hypot(x - p.center[0], z - p.center[2]) < r) wound(g, i, 400, [0, -6, 0], 'crush'); });
+}
+const fall = (c: C, n: number) => {
+  drop(c, stages[n]);
+  c.act({ signal: 'kellam/fall/' + n });
+};
 export const fell = (c: C, n: number) => since(c, 'fell/' + n) >= 0;
 export const warned = (c: C, n: number) => since(c, 'warn/' + n) >= 0;
 
@@ -71,7 +105,7 @@ function stage(c: C, n: number) {
   if (since(c, 'warn/' + n) < patience(c) * (n ? 1 : 0.35) || occupied(c, n)) return;
   mark(c, 'fell/' + n);
   clear(c, n);
-  for (const a of fall(n)) c.act(a);
+  fall(c, n);
 }
 export function follow(c: C) {
   if (!living(c).length) return;
@@ -97,11 +131,13 @@ export function follow(c: C) {
 /** The end, once the last of them is out. */
 export function finale(c: C) {
   if (fell(c, 6) || occupied(c, 6)) return;
-  // Whatever is left of it above goes along.
-  for (let n = 0; n < 6; n++) if (mark(c, 'fell/' + n)) for (const a of fall(n)) c.act(a);
-  mark(c, 'fell/6');
-  clear(c, 6);
-  for (const a of fall(6)) c.act(a);
+  // Whatever is left of it above goes first, one after the other, and takes the rest along.
+  if (since(c, 'fell/last') >= 0 && since(c, 'fell/last') < 0.45) return;
+  const n = [0, 1, 2, 3, 4, 5, 6].find((k) => !fell(c, k))!;
+  mark(c, 'fell/' + n);
+  c.counters['fell/last'] = c.tick;
+  clear(c, n);
+  fall(c, n);
 }
 
 // ---- The eighth floor goes with everybody on it
@@ -110,7 +146,6 @@ export const tilted = (c: C) => since(c, 'tilt/go') >= 0;
 /** On the part that tips, in tower metres from the hinge. */
 const onTilt = (x: number, y: number) => Math.abs(x - HINGE.x) < HINGE.half && y > HINGE.y && y < HINGE.y + HINGE.long;
 export function tilt(c: C) {
-  const g = host(c);
   if (!tilted(c)) {
     if (warned(c, 4)) return;
     let on = 0, clear = true;
@@ -138,11 +173,7 @@ export function tilt(c: C) {
   }
   if (c.piece('eight') > 0 && mark(c, 'tilt/open')) {
     // From here on the piece is the floor. What stood on it and what hung above it comes down around them, not on them.
-    g.world.collapse(
-      { s: g.s, events: g.events, random: () => g.random(), crush: () => {} } as unknown as Parameters<typeof g.world.collapse>[0],
-      building,
-      TILT_FLOORS,
-    );
+    drop(c, TILT_FLOORS);
     c.act({ signal: 'eight/open' });
     c.act({ course: 'lip7', open: true });
     c.act({ course: 'lip6', open: true });
@@ -150,9 +181,6 @@ export function tilt(c: C) {
   // The jolt takes the desks off the stairs. Now both ways are open for good, and the map is told what lies where.
   if (c.piece('eight') > 5.4 && mark(c, 'tilt/rest')) {
     c.act({ collapse: 90001 });
-    const a = spot(8, HINGE.x - 10, HINGE.y), b = spot(8, HINGE.x + 10, HINGE.y + 12), d = spot(8, HINGE.x - 10, HINGE.y + 12), e = spot(8, HINGE.x + 10, HINGE.y);
-    const xs = [a, b, d, e].map((p) => p[0]), zs = [a, b, d, e].map((p) => p[2]);
-    g.world.stale.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
   }
 }
 
@@ -193,7 +221,7 @@ function besides(c: C, [x, y, z]: Vec3, level: number) {
   c.counters['beside/level'] = level;
   if (!near.length) return;
   c.act({ blast: near[0].at, radius: 2.6, damage: 0, kind: 'boulder' });
-  c.act({ collapse: building, panels: near.slice(0, 4).map((q) => q.id) });
+  drop(c, near.slice(0, 4).map((q) => q.id));
 }
 
 // ---- Falling. The engine lets everybody roll it off, whatever the height. From a tower that will not do.

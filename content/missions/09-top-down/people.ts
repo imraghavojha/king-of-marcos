@@ -4,7 +4,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, building, levels, NET, nets, spot, storey, TO } from './places.ts';
 import { taken } from './cloth.ts';
-import { highest, hurl, living, lowest, warned } from './tower.ts';
+import { drop, highest, hurl, living, lowest, warned } from './tower.ts';
 import { lines } from './lines.ts';
 
 // Who lives here, as far as it needs more than a group in the act.
@@ -19,7 +19,7 @@ export function openings(c: C) {
   };
   for (const [level, x, y] of HOLES) at('floor', spot(level, x, y), 0.9);
   for (const n of nets) for (const kind of ['window', 'wall']) at(kind, spot(n.level, 10.6, n.y, 1.83), 0.8);
-  c.act({ collapse: building, panels });
+  drop(c, panels);
 }
 /** Middle of a slab that a stone has taken out, on 10, 7 and 6. */
 export const HOLES: [level: number, x: number, y: number][] = [[10, 5, 2.7], [7, -11, -9.9], [6, 5, -9.9]];
@@ -151,4 +151,29 @@ export function banner(c: C) {
     c.act({ blast: at, radius: 3.4, damage: 260, kind: 'boulder' });
   }
   if (t > 7.4 && t < 20 && mark(c, 'said/banner') && c.near(at, 30)) c.act(lines.bearer);
+}
+
+// ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
+const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, wounded: 12, sewers: 16, climbers: 6 };
+const FLEE = 7;
+export function run(c: C, ...groups: string[]) {
+  for (const id of groups) mark(c, 'run/' + id);
+}
+export function runners(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, [ex, , ez] = areas.steps.center;
+  for (const id in RUN) {
+    if (since(c, 'run/' + id) < 0) continue;
+    const code = a.groups.indexOf(id), want = Math.floor(((c.tick - c.counters['run/' + id]) + 1) / RUN[id]) - Math.floor((c.tick - c.counters['run/' + id]) / RUN[id]);
+    for (let n = 0; n < want; n++) {
+      let next = -1, far = -1;
+      for (let i = 0; i < v.count; i++) {
+        if (a.group[i] !== code || !(a.hp[i] > 0) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
+        const d = Math.hypot(v.x[i] - ex, v.z[i] - ez);
+        if (d > far) [far, next] = [d, i];
+      }
+      if (next < 0) break;
+      c.counters['ran/' + v.id[next]] = 1;
+      pose(g, next, 'flee');
+    }
+  }
 }
