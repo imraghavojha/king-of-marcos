@@ -146,3 +146,9 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | garage door | -1342.71 | 17.95 | 233.22 |  |
 | east back door | -1279.84 | 18.04 | 276.35 |  |
 | bike room door | -1314.32 | 17.95 | 252.19 |  |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`outside` 73, `walk` 4

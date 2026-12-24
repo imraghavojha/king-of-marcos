@@ -2,7 +2,7 @@
 # Runs inside model.py. u runs along a wing from west to east, v from the back wall (the garage side) toward the lawn.
 
 # ---- Finishes.
-CREAM, LEDGE, BUFF, PLINTH = "stucco#e2d9c3@0.3", "stucco#ece8dd@0.25", "brickTan#c3a57c@0.3", "concrete#aca597@0.35"
+CREAM, LEDGE, BUFF, PLINTH = "stucco#ddd0b3@0.22", "paint#f3f0e6@0.12", "brickTan#c3a57c@0.3", "concrete#aca597@0.35"
 SASH, PANE, CAP = "paint#2b2723@0.1", "glass#55656b@0.6", "stucco#e6e1d4@0.35"
 WALL, SKIRT, TRIM, DOOR, INSET = "paint#e9e1cd@0.08", "paint#8c8272@0.12", "paint#6d6357@0.06", "planks#a77f55@0.08", "paint#946f49@0.06"
 ROOF, CARPET, STREAK, TILE, PLANK, CEIL = "gravelRoof#b3786c@0.35", "carpet#4d5560@0.25", "carpet#6b6f73@0.2", "tileFloor#bdb5a5@0.12", "woodFloor#94887a@0.14", "ceilingTile#e4e0d5@0.08"
@@ -64,17 +64,17 @@ def bend(p, q, n):
     a = math.atan2(n[1] - q[1], n[0] - q[0]) - math.atan2(q[1] - p[1], q[0] - p[0]); return -math.tan(((a + math.pi) % (2 * math.pi) - math.pi) / 2)
 
 # ---- Outer walls. `bays(k, n)` gives (s0, s1, opening or None) along an edge for storey k; storeys that have no room behind them are blind.
-FRONTS = {}; DOORS_OUT = []
+FRONTS = {}; DOORS_OUT = []; PIECES = []  # every piece of outer wall, for outside.py to dress
 sh = Shell(h, L, TOP, CREAM, thick=T, build="studStucco")
-def front(name, ks, bays, foot, paint=None, trim=None):
+def front(name, ks, bays, foot, paint=None):
     i = next(i for i, q in enumerate(RING) if q[0] == name); a, z = OUTLINE[i], OUTLINE[(i + 1) % len(RING)]
     f = Facade(kit, name, a, z, bend(OUTLINE[i - 1], a, z), bend(a, z, OUTLINE[(i + 2) % len(RING)])); FRONTS[name] = (f, ks, foot, paint or (lambda k, s: CREAM))
     for n, k in enumerate(ks):
         row = bays(k, f.length); lo, hi = L[k], LV[k + 1]; last = k == 4
         for j, (s0, s1, o) in enumerate(row):
             sh.wall = (paint or (lambda k, s: CREAM))(k, (s0 + s1) / 2); sh.build = "studStucco"
-            p = sh.bay(f, k, j, s0, s1, lo, hi + PAR if last else hi, o, last, hi, CAP if last else None, True, j == 0, j == len(row) - 1, foot if n == 0 else lo, PLINTH if n == 0 else None)
-            if trim: trim(f, f.mesh(p), k, s0, s1, lo, hi, o, f.mitre0 if j == 0 else 0, f.mitre1 if j == len(row) - 1 else 0)
+            p = sh.bay(f, k, j, s0, s1, lo, hi + PAR if last else hi, o, last, hi, None, True, j == 0, j == len(row) - 1, foot if n == 0 else lo, PLINTH if n == 0 else None)
+            PIECES.append((name, f, p, k, s0, s1, lo, hi, o, f.mitre0 if j == 0 else 0, f.mitre1 if j == len(row) - 1 else 0, n == 0))
             if o and (o.get("door") or o.get("open")): DOORS_OUT.append((f, o["at"], o["w"], lo, k))
     return f
 def even_(n, step, look=lambda i: None): c = max(1, round(n / step)); return [(n * i / c, n * (i + 1) / c, dict(look(i), at=n * (i + 0.5) / c) if look(i) else None) for i in range(c)]
