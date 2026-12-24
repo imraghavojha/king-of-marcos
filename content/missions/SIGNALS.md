@@ -154,6 +154,59 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | camp/silence | Nobody is there any more. |
 | horn | From far away. |
 | film/caught | The net. The players cannot act from here on. |
+| speak | The button of the drive-through speaker, 0.8 s. The cook answers from the cooler. |
+| pennies | The money beside the bags at the window, 1.5 s. He will have counted it. |
+| turnBowl | One of the eleven bowls, 2.5 s. |
+| liftFriend | An arm for the one by the wall who cannot walk alone, 3 s. |
+| holdShield | The shield over the letter, 4 s. |
+| cutCords | The heap of nets, 4 s. |
+| secondBowl | A second bowl at the soup cart, for the car. |
+| holdLight | A light for the one who pulls teeth, 4 s. |
+| taste | The pot in the kitchen, 1 s. |
+| spill | The same pot, with a bullet. |
+| cooler/knack | Up, and then turn. The bolt gives 5 s sooner, for whoever has listened to the speaker. |
+| life/<id>/off | Shots, or the roof: whoever was busy here runs. `<id>` is speaker, bowls, glow, letter, nets, leave, car, tooth or stew. |
+| life/speaker/order | He bows to the speaker and says what he would like. |
+| life/speaker/answer | It answers, a crackling voice. He is two steps back, the others laugh. |
+| life/till/ticket | The till at the drive-up window prints another order nobody will cook. Every 26 s. |
+| life/till/till | The till springs open. Shells were under the tray. |
+| life/bowls/wipe | He wipes the rain out of a bowl. |
+| life/bowls/kick | Somebody has walked through the row. A bowl on asphalt. |
+| life/bowls/turned | One lies the wrong way up. He takes a moment. |
+| life/glow/fill | A bowl of rain under the violet sign. |
+| life/glow/carry | He carries it over with both hands, slowly. |
+| life/glow/show | Here it is only water. |
+| life/glow/pour | He pours it out and goes back for more. |
+| life/glow/lift | The friend gets up. |
+| life/letter/write | A quill, somebody dictating. |
+| life/letter/drip | The shield sinks, it rains on the page. |
+| life/letter/hold | Up again. |
+| life/letter/point | They point the riders the wrong way. |
+| life/nets/throw/<n> | A net on number 0 or 1. |
+| life/nets/free | He is out of it at last. |
+| life/nets/torn | It has come apart in the air. Both look at the heap. |
+| life/nets/gives | At the end: the first net on a player falls to pieces. |
+| life/leave/pack | Two behind the house, packing. |
+| life/leave/seen | They see somebody. |
+| life/leave/go | They go. Two coats and a crossbow stay. |
+| life/car/served | An old man from the car gets his soup. |
+| life/car/carry | He carries it across the car park. |
+| life/car/handed | In through the window. |
+| life/car/empty | Back for the next one. |
+| life/car/yours | Somebody else carries the second bowl. |
+| life/car/given | Two bowls on the roof, steam. |
+| life/car/lost | It never got there. He fetches another one. |
+| life/car/locked | A door handle, twice. The battery is flat. |
+| life/tooth/next | The next one sits down. |
+| life/tooth/open | Her head torch, a friend holds his shoulders. |
+| life/tooth/out | Out. |
+| life/tooth/paid | An onion, for her trouble. |
+| life/tooth/thanks | Somebody has held the light. She has something for them. |
+| life/stew/stir | A ladle in the big pot. |
+| life/stew/taste | He tastes. |
+| life/stew/salt | Salt. |
+| life/stew/share | He holds out the ladle. |
+| life/stew/spilt | The pot goes over, steam, 3.2 m. |
 | now/<name> | over, tipped, beaten, cases, rack, cook, wrap: true already. |
 
 ## 04 · Gladiator

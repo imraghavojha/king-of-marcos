@@ -1,6 +1,6 @@
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, till, tooth, wagon, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, tooth, wagon, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -122,15 +122,15 @@ function life(f: Frame) {
   f.light('speakerLamp', low(speaker.post, 1.5), said < 3.2 ? 420 * (0.6 + 0.4 * Math.abs(Math.sin(f.t * 19))) : 90, said < 3.2 ? 5 : 3, 0x9effc4);
   for (let i = 0; i < 3; i++) f.put('offer' + i, i ? 'cup' : 'bread', off(speaker.post, 0.55 + 0.1 * i, 0.25 * i - 0.2), { ground: true, yaw: i });
 
-  // 2 Bags that were ordered last night. Beside each of them a penny, and out of the till a ticket for every order since.
+  // 2 Bags that were ordered last night, in a row under the window. Beside each of them a penny, and out of the till a
+  // ticket for every order since.
   for (let i = 0; i < 9; i++) {
-    const at = room(-7.25 - (i % 2) * 0.2, -4.5 + i * 0.3, 1.06);
-    f.put('order' + i, 'parcel', at, { yaw: yaw + 0.2 * Math.sin(i * 5), size: 0.52 });
-    if (!f.has('pennies')) f.put('penny' + i, 'drainCover', room(-7.55, -4.5 + i * 0.3, 1.05), { size: 0.045, yaw: i });
+    f.put('order' + i, 'parcel', room(-6.85 - (i % 2) * 0.2, 2.6 + i * 0.28, -0.1), { ground: true, yaw: yaw + 0.2 * Math.sin(i * 5), size: 0.52 });
+    if (!f.has('pennies')) f.put('penny' + i, 'drainCover', room(-7.25, 2.6 + i * 0.28, -0.1), { ground: true, size: 0.045, yaw: i });
   }
   const orders = Math.min(6, Math.max(1, Math.floor(f.t / 26)));
-  for (let i = 0; i < orders; i++) f.put('ticket' + i, 'paper', room(-7.75, -3.3 + 0.03 * Math.sin(i * 3), 0.95 - i * 0.17), { yaw: yaw + Math.PI / 2, roll: Math.PI / 2, size: 0.42 });
-  small('tillLight', low(till.sill, 0.7), f.recent('life/till/till', 3) ? 420 : 190);
+  for (let i = 0; i < orders; i++) f.put('ticket' + i, 'paper', room(-6.55, 3.7 + 0.03 * Math.sin(i * 3), 1.2 - i * 0.17), { yaw: yaw + Math.PI / 2, roll: Math.PI / 2, size: 0.42 });
+  small('tillLight', room(-7.1, 3.7, 1.6), f.recent('life/till/till', 3) ? 420 : 190);
 
   // 3 Eleven bowls, each with its bread. One may be the wrong way up by now.
   for (const [i, at] of bowls.entries()) {

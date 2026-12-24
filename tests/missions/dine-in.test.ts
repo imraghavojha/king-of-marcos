@@ -280,6 +280,20 @@ test('when he comes out he comes out: off his corner, onto the floor, and toward
   }
 });
 const beaten = (g: Game, events: SimEvent[]) => said(events, 'host/beaten') && !ctx(g).boss('quartermaster');
+test('stepping back behind his flour he does not end up inside his own shield', () => {
+  const g = fight();
+  let same = 0, most = 0;
+  dine(g, 40, [{ stays: room(3, -4) }], () => {
+    const him = ctx(g).boss('quartermaster'), a = g.s.army, v = a.view, i = him ? v.id.indexOf(him.id) : -1;
+    // The worst that can happen: one of them stands exactly where he wants to be.
+    if (g.s.time % 300 === 0 && i >= 0) for (let j = 0; j < v.count; j++) if (a.hp[j] > 0 && a.groups[a.group[j]] === 'shields') { v.x[j] = v.x[i]; v.z[j] = v.z[i]; v.y[j] = v.y[i]; break; }
+    let close = false;
+    if (i >= 0) for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]) < 0.25) close = true;
+    most = Math.max(most, (same = close ? same + 1 : 0));
+    return false;
+  });
+  assert.ok(most < 45, `${most / 30} s in one place`);
+});
 test('his book in your hands: he gives up without a shot', () => {
   const g = fight(), book = areas.book.center;
   const events = dine(g, 9, [{ stays: [book[0], book[1] - 0.6, book[2]], buttons: () => Button.use }], (e) => said(e, 'host/beaten'));
