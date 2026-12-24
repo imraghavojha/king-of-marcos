@@ -19,6 +19,8 @@ Regular, two players, downs in ten minutes for each player:
 | 552917bc without `ready.patch` | 12 | the same games, tick for tick | | | | |
 | 552917bc without `chase.ts` | 30 | 2.3 | 0.9 | 1.4 | 121 | 0.7 |
 | 552917bc with `chase.patch` | 30 | 2.0 | 0.7 | 1.3 | 109 | 0.7 |
+| b6c5193 | 10 | 1.9 | | | | 0.7 |
+| b6c5193 with `chase.patch` | 10 | 1.1 | | | | 0.1 |
 
 Tried and left out: the same, but whoever follows a player who steps back still gets out of breath. 1.7 in 15 games, against 1.5 with the short change in the same 15. No better, and longer.
 
