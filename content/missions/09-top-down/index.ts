@@ -8,7 +8,7 @@ import { banner, climbers, curious, empty, guard, hospital, rubble, run, runners
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
-import { CHAIR, CRADLE, life, PANE, things } from './life.ts';
+import { CHAIR, life, things } from './life.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -111,7 +111,6 @@ export default {
     block(-13, 52, 'ranks', 'spearman'), block(-3, 53, 'ranks', 'levy'), block(7, 52, 'ranks', 'manAtArms'),
     block(-13, 62, 'ranks', 'levy'), block(-3, 63, 'ranks', 'spearman'), block(7, 62, 'ranks', 'levy'),
     { person: 'guard', kind: 'neighbour', at: 'nineEast' },
-    { person: 'cleaner', kind: 'neighbour', at: spot(6, PANE[0], PANE[1] - 0.75, CRADLE) },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
     { setProp: 'hang', active: false },

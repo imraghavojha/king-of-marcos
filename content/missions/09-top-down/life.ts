@@ -180,12 +180,17 @@ const play = (id: string) => plays.find((p) => p.id === id)!;
 const where = (c: C, i: number): At => { const v = host(c).s.army.view; return inTower(v.x[i], v.z[i]); };
 /** In front of him, at this height. */
 const hand = (c: C, i: number, ahead: number, up: number): Vec3 => { const v = host(c).s.army.view; return [v.x[i] - ahead * Math.sin(v.yaw[i]), v.y[i] + up, v.z[i] - ahead * Math.cos(v.yaw[i])]; };
-/** A thing that has a place of its own and can be used while it is there. */
-function lies(c: C, id: string, at: Vec3, active: boolean) {
+/**
+ * A thing that has a place of its own and can be used while it is there. Only for somebody on its own floor, and never while the
+ * tower splits: whatever can be used draws people, and nothing in here may draw them away from that.
+ */
+function lies(c: C, id: string, level: number, at: Vec3, active = true, once = false) {
   const q = host(c).s.props.find((q) => q.id === id);
   if (!q || c.used(id)) return;
-  if (q.active !== active) c.act({ setProp: id, active });
-  if (q.position.some((v, k) => Math.abs(v - at[k]) > 0.004)) c.act({ moveProp: id, at });
+  const on = active && !(since(c, 'lean/groans') >= 0 && !settled(c)) && living(c).some((p) => floorOf(p) === level);
+  if (q.active !== on) c.act({ setProp: id, active: on });
+  // Where it stands when nobody is near is nobody's business, but it must not stay in the air.
+  if ((on || once || c.tick % 15 === 0) && q.position.some((v, k) => Math.abs(v - at[k]) > 0.004)) c.act({ moveProp: id, at });
 }
 /** Those of a group who have not noticed anything. */
 function unaware(c: C, group: string, visit: (i: number) => void) {
@@ -204,9 +209,9 @@ function boots(c: C) {
   const [i] = q.men, { key } = q, taken = q.step >= 4 && q.step <= 7 && !(q.step === 7 && q.t > 40);
   // `active` is only for the eye here: while he has them on nobody sees a pair standing anywhere.
   const worn = (q.step === 4 && q.t > 90) || q.step === 5 || (q.step === 6 && q.t < 60), held = taken && !worn;
-  if (since(c, key + '/down') < 0) lies(c, 'pair', !taken ? spot(10, ...BOOTS.cot, 0.02) : i >= 0 && (q.step !== 4 || !q.t) && !(q.step === 6 && q.t) ? hand(c, i, 0.35, 0.8) : spot(10, ...by(sits, 0.3, -0.3), 0.02), !taken || held);
+  if (since(c, key + '/down') < 0) lies(c, 'pair', 10, !taken ? spot(10, ...BOOTS.cot, 0.02) : i >= 0 && (q.step !== 4 || !q.t) && !(q.step === 6 && q.t) ? hand(c, i, 0.35, 0.8) : spot(10, ...by(sits, 0.3, -0.3), 0.02), !taken || held);
   if (i < 0) {
-    if (since(c, key + '/caught') < 0 && mark(c, key + '/down') && taken) lies(c, 'pair', spot(10, ...by(sits, 0.3, -0.3), 0.02), true);
+    if (since(c, key + '/caught') < 0 && mark(c, key + '/down') && taken) lies(c, 'pair', 10, spot(10, ...by(sits, 0.3, -0.3), 0.02), true, true);
     return;
   }
   if (since(c, key + '/caught') < 0) {
@@ -217,13 +222,14 @@ function boots(c: C) {
     mark(c, key + '/caught');
     // He can hardly call the others: they are their boots. What he had out of their pockets stays where he was.
     c.act({ signal: taken ? 'boots/dropped' : 'boots/caught' });
-    if (taken && mark(c, key + '/down')) lies(c, 'pair', spot(10, ...where(c, i), 0.02), true);
+    if (taken && mark(c, key + '/down')) lies(c, 'pair', 10, spot(10, ...where(c, i), 0.02), true, true);
     c.act({ reward: 'ammo', at: spot(10, ...where(c, i), 0.05) });
   }
   if (since(c, key + '/caught') < 1) stay(c, i, 'flinch');
   else downstairs(c, i, key + '/way', near(where(c, i), [-7.1, 1.7]) < near(where(c, i), [1.1, 1.7]) ? 1 : 0);
 }
 function cake(c: C) {
+  lies(c, 'cake', 10, spot(10, ...CAKE, 0.9), !warned(c, 3));
   if (c.used('cake') && mark(c, 'life/cake')) eats(c, spot(10, ...CAKE));
 }
 
@@ -240,7 +246,7 @@ export function sweeps(metres: number): At {
 }
 function sweeper(c: C) {
   const n = c.counters;
-  if (warned(c, 3)) return lies(c, 'sweeper', spot(9, ...SWEEPS[0], 0.1), false);
+  if (warned(c, 3)) return lies(c, 'sweeper', 9, spot(9, ...SWEEPS[0], 0.1), false);
   if (c.used('sweeper')) {
     // Whoever switches it off hears from the man it kept company, if he is there to see it.
     const q = host(c).s.props.find((q) => q.id === 'sweeper'), him = c.person('guard');
@@ -252,10 +258,10 @@ function sweeper(c: C) {
   const ahead = spot(9, ...sweeps((n['life/sweeper'] ?? 0) + 0.45));
   if (!living(c).some((p) => Math.abs(p.position[1] - ahead[1]) < 1 && Math.hypot(p.position[0] - ahead[0], p.position[2] - ahead[2]) < 0.5)) n['life/sweeper'] = (n['life/sweeper'] ?? 0) + SWEEP;
   else if (since(c, 'life/sweeper/bump') < 0 && mark(c, 'life/sweeper/bump')) c.act({ signal: 'sweeper/bump' });
-  // Nobody has to be told where it is while he is still upstairs.
-  if (lowest(c) < 11) lies(c, 'sweeper', spot(9, ...sweeps(n['life/sweeper']), 0.1), true);
+  lies(c, 'sweeper', 9, spot(9, ...sweeps(n['life/sweeper']), 0.1), true);
 }
 function candles(c: C) {
+  lies(c, 'candles', 9, spot(9, CANDLES[0], CANDLES[1] + 0.3, 0.9), !warned(c, 3));
   if (!c.used('candles') || !mark(c, 'life/candles')) return;
   const him = c.person('guard'), at = spot(9, ...CANDLES);
   if (him && c.counters['guard/found'] && Math.hypot(him.position[0] - at[0], him.position[2] - at[2]) < 14 && Math.abs(him.position[1] - at[1]) < 2) c.act(lines.candles);
@@ -263,7 +269,7 @@ function candles(c: C) {
 
 // ---- Eight
 function plumb(c: C) {
-  if (split(c) || highest(c) < 8) lies(c, 'plumb', spot(8, ...PLUMB, 1), false);
+  lies(c, 'plumb', 8, spot(8, ...PLUMB, 1), !split(c));
   // The bob is lead, and heavier than a brick.
   if (c.used('plumb') && mark(c, 'life/plumb')) c.act({ reward: 'brick', at: spot(8, ...PLUMB, 0.05) });
 }
@@ -274,8 +280,8 @@ function phone(c: C) {
   if (!q) return;
   const [i] = q.men, { key } = q, answered = c.used('phone'), shot = c.used('phoneShot');
   const gone = warned(c, 4);
-  lies(c, 'phone', spot(7, ...PHONE, 1), !gone && !shot);
-  lies(c, 'phoneShot', spot(7, ...PHONE, 0.95), !gone && !answered);
+  lies(c, 'phone', 7, spot(7, ...PHONE, 1), !gone && !shot);
+  lies(c, 'phoneShot', 7, spot(7, ...PHONE, 0.95), !gone && !answered);
   if (answered && mark(c, key + '/answered')) c.act(lines.hold);
   if (i < 0) return;
   if (since(c, key + '/spoiled') >= 0) {
@@ -304,7 +310,10 @@ const DOWN = 0.55 / 30;
 /** Height over the floor of the window he is at: high enough to look in over the sill. */
 export const CRADLE = 0.32;
 function cleaner(c: C) {
-  const n = c.counters, p = c.person('cleaner');
+  const n = c.counters;
+  // He has let himself down from the roof in time, and hangs in front of six when they come out of the worst of it.
+  if (settled(c) && highest(c) >= 5 && mark(c, 'life/cleaner/comes')) c.act({ person: 'cleaner', kind: 'neighbour', at: spot(6, PANE[0], PANE[1] - 0.75, CRADLE) });
+  const p = c.person('cleaner');
   if (!p || since(c, 'life/cleaner/home') >= 0) return;
   const low = lowest(c), gave = c.used('cleaner');
   n['life/cleaner'] ??= levels[5] + CRADLE;
@@ -318,7 +327,7 @@ function cleaner(c: C) {
   p.position = [X, Y - levels[5] + n['life/cleaner'] - (ducks ? 0.75 : 0), Z];
   p.mode = 'wait';
   const at = spot(6, PANE[0], PANE[1] + 0.95, 1.2);
-  lies(c, 'cleaner', at, highest(c) >= 6 && low <= 7 && wipes && to === levels[5]);
+  lies(c, 'cleaner', 6, at, highest(c) >= 6 && low <= 7 && wipes && to === levels[5]);
   if (gave && mark(c, 'life/cleaner/gave')) c.act({ reward: 'heal', at: spot(6, PANE[0] + 0.3, PANE[1] + 1.3, 0.05) });
   if (!shy && to === levels[5] && living(c).some((q) => floorOf(q) === 6 && c.posture(q.id) === 'fire' && near(PANE, inTower(q.position[0], q.position[2])) < 7) && mark(c, 'life/cleaner/shy')) c.act({ signal: 'six/lets-go' });
   // Once he is down he goes round the building, the long way, while nobody is looking, and is at the van before them.
@@ -334,7 +343,7 @@ function copies(c: C) {
   const p = play('copier'), q = perform(c, p), n = c.counters, key = 'life/copier', at = spot(4, ...COPIER.at, 1.12);
   if (!q) return;
   const wild = since(c, key + '/seen') >= 0;
-  lies(c, 'copier', at, wild && !warned(c, 6));
+  lies(c, 'copier', 4, at, wild && !warned(c, 6));
   // It works for anybody. The light and the noise of it bring whoever is on this floor and has not seen them yet.
   if (c.used('copier') && mark(c, key + '/pressed')) {
     c.act({ signal: 'copier/flash' });
@@ -369,7 +378,7 @@ function listener(c: C) {
     c.act({ signal: 'two/runs' });
     run(c, 'saws', 'life/listener/0');
   };
-  lies(c, 'shore', spot(2, ...COLUMNS[1], 1), !warned(c, 6) && since(c, key + '/over') < 0);
+  lies(c, 'shore', 2, spot(2, ...COLUMNS[1], 1), !warned(c, 6) && since(c, key + '/over') < 0);
   if (since(c, key + '/over') >= 0) return;
   const still = q.step % 3 === 1 && q.t > 0;
   // They have all been waiting for one sound. Any will do.
@@ -403,12 +412,12 @@ function seventh(c: C) {
   if (i < 0 || since(c, key + '/spoiled') >= 0) {
     if (i >= 0 && mark(c, key + '/up')) pose(host(c), i, 'join');
     // What he had in his hands is on the ground, and what stood there stands there.
-    if (mark(c, key + '/dropped') && !down && i >= 0) lies(c, 'bowl', spot(1, ...where(c, i), 0.02), false);
+    if (mark(c, key + '/dropped') && !down && i >= 0) lies(c, 'bowl', 1, spot(1, ...where(c, i), 0.02), false, true);
     return;
   }
   if (since(c, key + '/eaten') >= 0) return;
   const at = where(c, i);
-  lies(c, 'bowl', down ? spot(1, ...MESS.bowl, 0.62) : q.step < 1 || q.step > 5 ? spot(1, ...by(pot, 0.5, 0.35), 0.02) : hand(c, i, 0.42, 1.02), down);
+  lies(c, 'bowl', 1, down ? spot(1, ...MESS.bowl, 0.62) : q.step < 1 || q.step > 5 ? spot(1, ...by(pot, 0.5, 0.35), 0.02) : hand(c, i, 0.42, 1.02), down);
   // He has a ladle. He ducks, and looks whether it is over, and it has to go on, because it gets cold.
   if (comes(c, 1, at, 4.6) && since(c, key + '/ducks') < 0) mark(c, key + '/ducks');
   const t = since(c, key + '/ducks');
@@ -431,11 +440,11 @@ export function life(c: C) {
 }
 /** What of it can be used. Where most of them are is decided above. */
 export const things = [
-  { id: 'pair', at: spot(10, ...BOOTS.cot, 0.02), via: 'shot' as const, radius: 0.01, actions: [] },
-  { id: 'cake', at: spot(10, ...CAKE, 0.9), via: 'use' as const, radius: 1.9, actions: [{ signal: 'cake/cut' }] },
-  { id: 'candles', at: spot(9, CANDLES[0], CANDLES[1] + 0.3, 0.9), via: 'use' as const, radius: 1.8, actions: [{ signal: 'candles/lit' }] },
-  { id: 'sweeper', at: spot(9, ...SWEEPS[0], 0.1), via: 'use' as const, radius: 1.5, actions: [{ signal: 'sweeper/off' }] },
-  { id: 'plumb', at: spot(8, ...PLUMB, 1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'plumb/cut' }] },
+  { id: 'pair', at: spot(10, ...BOOTS.cot, 0.02), via: 'shot' as const, radius: 0.01, active: false, actions: [] },
+  { id: 'cake', at: spot(10, ...CAKE, 0.9), via: 'use' as const, radius: 1.9, active: false, actions: [{ signal: 'cake/cut' }] },
+  { id: 'candles', at: spot(9, CANDLES[0], CANDLES[1] + 0.3, 0.9), via: 'use' as const, radius: 1.8, active: false, actions: [{ signal: 'candles/lit' }] },
+  { id: 'sweeper', at: spot(9, ...SWEEPS[0], 0.1), via: 'use' as const, radius: 1.5, active: false, actions: [{ signal: 'sweeper/off' }] },
+  { id: 'plumb', at: spot(8, ...PLUMB, 1), via: 'use' as const, radius: 1.7, active: false, actions: [{ signal: 'plumb/cut' }] },
   { id: 'phone', at: spot(7, ...PHONE, 1), via: 'use' as const, radius: 1.9, active: false, actions: [{ signal: 'phone/answered' }] },
   { id: 'phoneShot', at: spot(7, ...PHONE, 0.95), via: 'shot' as const, radius: 0.3, active: false, actions: [{ signal: 'phone/shot' }] },
   { id: 'cleaner', at: spot(6, PANE[0], PANE[1] + 0.95, 1.2), via: 'use' as const, radius: 1.9, active: false, actions: [{ signal: 'six/window' }] },

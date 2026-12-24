@@ -125,8 +125,8 @@ function cradle(f: Frame) {
   const add = (key: string, model: Model, x: number, y: number, z: number, more: { yaw?: number; pitch?: number; roll?: number; size?: number } = {}) => f.put('life/' + key, model, f.at(base, x, y, z, inward), { far: 60, ...more, yaw: inward + (more.yaw ?? 0) });
   for (const s of [-1, 0, 1]) add('deck' + s, 'plank', 0, -0.05, 0.2 * s, { yaw: Math.PI / 2 });
   add('rail', 'rail', 0, -0.02, 0.34, { size: 1.15 });
-  // Two ropes that go up to the roof, for as far as anybody can see.
-  for (const s of [-1, 1]) for (const k of [0, 1, 2, 3]) add(`rope${s}${k}`, 'rope', 1.24 * s, 2.7 * k, 0, { size: 1.38 });
+  // It hangs from the sill of the floor above. He knows better than to trust the roof.
+  for (const s of [-1, 1]) for (const k of [0, 1]) add(`rope${s}${k}`, 'rope', 1.24 * s, 2.15 * k, 0, { size: 1.1 });
   add('bucket', 'bucket', -0.9, 0, 0.1, { size: 0.8 });
   if (!f.has('six/window')) add('lunch', 'bag', 0.95, 0, 0.1, { size: 0.7 });
   if (wipes) add('wiper', 'broom', 0.28 + 0.12 * Math.sin(f.t * 5), 0.95 + 0.25 * Math.sin(f.t * 2.4), -0.42, { size: 0.42, pitch: -0.5 });
