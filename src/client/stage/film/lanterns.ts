@@ -13,6 +13,7 @@ export class Lanterns {
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending });
     // A small flame with a wide glow, as wet air makes it.
     const r = tsl.uv().sub(0.5).length().mul(2); m.colorNode = nits(0xffa448, 5200).mul(tsl.smoothstep(0.16, 0.02, r).mul(9).add(tsl.smoothstep(1, 0, r).pow(3).mul(0.34)));
+    m.userData.lean = { kind: 'glow', color: 0xffa448, glow: 5200 };
     this.mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), m, count); this.mesh.frustumCulled = false; this.mesh.renderOrder = 21; this.mesh.name = 'Lanterns'; ctx.scene.add(this.mesh);
     this.lights = Array.from({ length: 3 }, () => render.lights.add({ position: [0, -999, 0], color: 0xffa04a, candela: 0, radius: 16, shadow: false }));
   }

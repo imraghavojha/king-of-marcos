@@ -393,7 +393,8 @@ export function unstackPosed(g: Game) {
     if (!a.hp[i] || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
-      room = b.pose[i] >= 7 ? 0.55 : b.pose[i] === 3 || !b.pose[i] ? 0.3 : 0;
+      // Not the stands, where they sit by the thousand and nobody moves.
+      room = b.pose[i] >= 7 ? 0.55 : b.pose[i] === 6 ? 0 : 0.3;
     if (room)
       for (let m = u - 1; m <= u + 1; m++)
         for (let o = v - 1; o <= v + 1; o++)

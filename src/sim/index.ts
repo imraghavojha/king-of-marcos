@@ -1,4 +1,7 @@
 import { remember } from './told.ts';
+import { jobTick } from './jobs.ts';
+import { answersTick } from './answers.ts';
+import { habitsTick, recall, tell } from './habits.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
 import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
@@ -226,6 +229,7 @@ export class Game implements Sim {
       motion: newMotion(),
     });
     s.kit.push(inventory([...guns], yaw));
+    recall(this, member.id, member.habits ?? this.mission.habits);
     return true;
   }
   leave(id: number) {
@@ -315,8 +319,11 @@ export class Game implements Sim {
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
       const retries = this.s.director.recovering + 1,
-        again = this.s.acts.retries + 1;
+        again = this.s.acts.retries + 1,
+        { said } = this.s.acts;
       this.restore();
+      // The players remember what came before they fell. So nothing of that comes first now.
+      this.s.acts.said = said;
       this.s.director.recovering = retries;
       withdrawReserves(this);
       if (this.mission.acts) retryAct(this, again);
@@ -376,6 +383,9 @@ export class Game implements Sim {
     }
     waterTick(this);
     if (!s.openingHold) {
+      habitsTick(this);
+      answersTick(this);
+      jobTick(this);
       if (this.mission.acts) {
         press(this);
         hunt(this);
@@ -388,6 +398,7 @@ export class Game implements Sim {
     if (this.mission.acts) actTick(this);
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
+    tell(this);
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);

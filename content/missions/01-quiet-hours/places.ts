@@ -28,6 +28,12 @@ export const DOOR: Vec3 = [3584.8, -32.2, -367.3];
 export const PORCH: Vec3 = [3587, -32.2, -364];
 /** Metres from there along the same straight axes: a out of building 4, c along its front. */
 export const front4 = (a: number, c: number, up = 0): Vec3 => [DOOR[0] + a * cos + c * sin, DOOR[1] + up, DOOR[2] - a * sin + c * cos];
+/** Beside the line from the porch to the burning wing: s metres along it, t to its left. Nobody stands on the line itself. */
+export const beside = (s: number, t: number): Vec3 => front4(3.9 + 0.75 * s - 0.66 * t, 0.7 + 0.66 * s + 0.75 * t);
+/** Where the neighbours end up, in twos and threes, with room between the groups. */
+export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(2.6, 6.6), beside(3.3, 7.4), beside(5.4, -6.2), beside(6.2, -5.4), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
+/** Where they wait in the court: two by the wall that opens, three beyond it, one alone, two at the far side. */
+export const HUDDLE: Vec3[] = [court(-4.3, 1.5), court(-3.3, 2.3), court(2.3, 1.3), court(3.1, 2.2), court(1.9, 2.9), court(-4, 13.4), court(4.4, 13.8), court(5.4, 13)];
 /** The one warm light over it. */
 export const LAMP: Vec3 = front4(-1.2, -2.2, 3.1);
 /** The middle of the passage behind the hole, and where it comes out. */
@@ -97,6 +103,8 @@ export const areas: Record<string, Area> = {
   riverLights: { center: [3640, -31.5, -203], radius: 12 },
   frontLights: { center: [3460, -31, -411], radius: 12 },
   glovebox: { center: [3461.85, -32.53, -296.75], radius: 1.5 },
+  // The lounge of the clubhouse, behind the glass front towards the pool.
+  lounge: { center: [3514.8, -31.9, -363.34], radius: 3, height: 1.6 },
   office: { center: [3514.41, -31.9, -371.88], radius: 3.5, height: 1.6 },
   // The corner of building 3 that everybody sees who comes from home.
   corner: { center: [3553, -21.5, -313], radius: 2 },
@@ -106,7 +114,14 @@ export const areas: Record<string, Area> = {
   lane3: { center: [3587.6, -32, -340], radius: 4 },
   lane4: { center: [3586.4, -32.1, -352], radius: 4 },
   lane5: { center: [3585.4, -32.2, -363], radius: 4 },
-  // Behind the steel door of building 4.
+  // Three ways from the shutter to the office. Through building 4, over the pool deck, around the north.
+  four: { center: [3559, -31.94, -372], radius: 9, height: 1.8 },
+  deck4: { center: [3558, -32.15, -340], radius: 11 },
+  north: { center: [3568, -32.23, -410], radius: 13 },
+  northBack: { center: [3547, -32.3, -393], radius: 8 },
+  hurt: { center: [3552, -31.94, -376.5], radius: 2, height: 1.8 },
+  homesick: { center: [3545, -31.94, -372], radius: 1.2, height: 1.8 },
+  // Behind the shutter of building 4.
   hall: { center: [3583.6, -32, -370], radius: 3 },
   tv: { center: [3520.2, -25.36, -295.6], radius: 3.2, height: 1.4 },
   // Far down Aquarena, where the interstate crosses it.

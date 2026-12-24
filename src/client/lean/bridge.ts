@@ -1,0 +1,173 @@
+import * as THREE from 'three/webgpu';
+import { Program, planes, sees, type GL, type Mat } from './gl.ts';
+import { BY_NAME, KIND, THING_SHADERS } from './things.ts';
+
+/**
+ * Draws what the game's modules put into their three.js scene: props, people, weapons, film sets, loose pieces, sparks. three.js itself draws
+ * nothing. A thing needs no code of its own here. Materials written in the shader language say what they roughly look like in
+ * `userData.lean`; without it, their plain colour is used.
+ */
+export interface LeanLook {
+  color?: THREE.ColorRepresentation; /** Unlit and bright, in nits. */ glow?: number; opacity?: number; skip?: boolean; /** Soft round spot instead of the whole square. */ spot?: boolean;
+  /** One of the kinds in things.ts, and the pictures and tables it reads. */
+  kind?: keyof typeof KIND; map?: THREE.Texture; map2?: THREE.Texture; rows?: THREE.Texture; rig?: THREE.Texture; looks?: THREE.Texture; live?: boolean;
+}
+export interface Lit { apply(p: Program): void }
+
+/** One list of numbers on the chip. Many shapes may read it: a car's levels share their corners. */
+interface Store { gl: WebGLBuffer; version: number; size: number; users: number }
+interface Shape { vao: WebGLVertexArrayObject; /** What each attribute was bound to. */ buffers: Map<string, { source: object; store: Store }>; index: Store | null; indexSource: object | null; indexType: number; count: number; keys: string; box: THREE.Sphere }
+interface Item { object: THREE.Mesh; material: THREE.Material; group: { start: number; count: number } | null; key: number; far: number }
+const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3 };
+const FLAGS = { SKIN: 1, INSTANCED: 2, MAP: 4, VCOLOR: 8, GLOW: 16, CUT: 32, PIECE: 64, FINISH: 128, MORPH: 256 } as const;
+
+export class Bridge {
+  private readonly gl: GL; private readonly shapes = new WeakMap<THREE.BufferGeometry, Shape>(); private readonly pictures = new WeakMap<THREE.Texture, { gl: WebGLTexture; version: number }>(); private readonly programs = new Map<number, Program>();
+  private readonly stores = new WeakMap<object, Store>();
+  private readonly bones = new WeakMap<THREE.Skeleton, { gl: WebGLTexture; rows: number; stamp: number }>(); private readonly morphs = new WeakMap<THREE.BufferGeometry, { gl: WebGLTexture; width: number; count: number } | null>();
+  private readonly solid: Item[] = []; private readonly clear: Item[] = []; private readonly casters: Item[] = []; private stamp = 0;
+  private readonly white: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
+  draws = 0; triangles = 0; objects = 0;
+  constructor(gl: GL) {
+    this.gl = gl; this.white = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
+    for (const k of [0, 4, 8, 12, 128 | 8, 2, 2 | 8, 2 | 64, 1 | 8, 1, 1 | 8 | 256, 1 | 256, 16, 16 | 8, 16 | 4, 16 | 4 | 8, 16 | 2, 32 | 4, 4 | 8 | 32]) this.program(k, false); for (const k of [0, 1, 2, 32 | 4]) this.program(k, true);
+    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
+  }
+  finish(): void { for (const p of this.programs.values()) p.finish(); }
+  private program(key: number, depth: boolean): Program {
+    const k = key + (depth ? 1 << 20 : 0); let p = this.programs.get(k);
+    if (!p) { const d: Record<string, number> = depth ? { DEPTH: 1 } : {}; d.KIND = key >> 12; for (const [n, bit] of Object.entries(FLAGS)) if (key & bit) d[n] = 1; this.programs.set(k, p = new Program(this.gl, `thing ${k}`, THING_SHADERS[0], THING_SHADERS[1], d)); }
+    return p;
+  }
+
+  /** Goes through the scene once a frame and lists what this camera may see. */
+  gather(scene: THREE.Scene, vp: Mat, eye: ArrayLike<number>, seen: Float32Array): void {
+    this.stamp++; this.solid.length = this.clear.length = this.casters.length = 0; this.draws = this.triangles = this.objects = 0; planes(seen, vp);
+    const visit = (o: THREE.Object3D): void => {
+      if (!o.visible) return;
+      const mesh = o as THREE.Mesh;
+      if ((mesh.isMesh || (o as THREE.Sprite).isSprite) && mesh.geometry && mesh.material) this.list(mesh, eye, seen);
+      for (const c of o.children) visit(c);
+    };
+    for (const c of scene.children) visit(c);
+    this.solid.sort((a, b) => a.key - b.key || a.far - b.far); this.clear.sort((a, b) => a.object.renderOrder - b.object.renderOrder || b.far - a.far);
+  }
+  private list(o: THREE.Mesh, eye: ArrayLike<number>, seen: Float32Array): void {
+    const g = o.geometry, count = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).count : (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? (g as THREE.InstancedBufferGeometry).instanceCount : 1;
+    if (!count || !g.attributes.position) return; const e = o.matrixWorld.elements; let far = Math.hypot(e[12] - eye[0], e[13] - eye[1], e[14] - eye[2]), out = false;
+    if (count === 1 || !(o as THREE.InstancedMesh).isInstancedMesh) {
+      if (!g.boundingSphere) g.computeBoundingSphere(); const s = this.sphere; s.copy((o as THREE.SkinnedMesh).isSkinnedMesh ? PERSON : g.boundingSphere!).applyMatrix4(o.matrixWorld); const { x, y, z } = s.center, r = s.radius;
+      if (Number.isFinite(r) && o.frustumCulled) { far = Math.hypot(x - eye[0], y - eye[1], z - eye[2]); if (far - r > 420 || r < far * 0.0014) return; out = !sees(seen, x - r, y - r, z - r, x + r, y + r, z + r); if (out && (!o.castShadow || far - r > 26)) return; }
+    }
+    this.objects++;
+    const put = (m: THREE.Material, group: Item['group']): void => {
+      const look = m.userData.lean as LeanLook | undefined; if (!m.visible || look?.skip || (m.transparent && m.opacity < 0.004)) return; const item: Item = { object: o, material: m, group, key: this.keyOf(o, m), far };
+      if (o.castShadow && far < 30 && !m.transparent) this.casters.push(item); if (out || o.layers.mask === 4) return; (m.transparent || m.blending === THREE.AdditiveBlending ? this.clear : this.solid).push(item);
+    };
+    if (Array.isArray(o.material)) for (const part of g.groups) { const m = o.material[part.materialIndex ?? 0]; if (m) put(m, part); } else put(o.material, null);
+  }
+  private keyOf(o: THREE.Mesh, m: THREE.Material): number {
+    const s = m as THREE.MeshStandardMaterial, a = o.geometry.attributes, look = m.userData.lean as LeanLook | undefined, unlit = look?.glow !== undefined || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial || (m as unknown as { isMeshBasicNodeMaterial?: boolean }).isMeshBasicNodeMaterial;
+    const kind = look?.kind ? KIND[look.kind] : BY_NAME[m.name] ?? 0;
+    return kind * 4096 | ((o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0) | ((o as THREE.InstancedMesh).isInstancedMesh ? 2 : 0) | (s.map || look?.map ? 4 : 0) | (m.vertexColors && a.color ? 8 : 0) | (unlit ? 16 : 0) | (m.alphaTest > 0 ? 32 : 0) | (!kind && a.look && a.size ? 64 : 0) | (a.finish && a.finish.itemSize === 3 ? 128 : 0) | (o.morphTargetInfluences?.length && a.position.count < 60000 ? 256 : 0);
+  }
+
+  // ---- what three.js holds, on this chip
+  private shape(g: THREE.BufferGeometry): Shape {
+    const { gl } = this; let s = this.shapes.get(g); const a = g.attributes as Record<string, THREE.BufferAttribute>;
+    if (!s) {
+      s = { vao: gl.createVertexArray()!, buffers: new Map(), index: null, indexSource: null, indexType: gl.UNSIGNED_SHORT, count: 0, keys: '', box: new THREE.Sphere() }; this.shapes.set(g, s); g.addEventListener('dispose', () => this.forget(g)); if (!a.normal && a.position) g.computeVertexNormals();
+      if (g.index) { const i = g.index.array as Uint16Array | Uint32Array; gl.bindVertexArray(null); s.index = this.store(g.index, i, gl.ELEMENT_ARRAY_BUFFER); s.index.users++; s.indexSource = g.index; gl.bindVertexArray(s.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s.index.gl); s.indexType = i instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; s.count = i.length; } else s.count = a.position.count;
+    }
+    for (const [name, usual] of Object.entries(AT)) {
+      const b = a[name]; if (!b) continue; const at = placeOf(a, name, usual); if (at < 0) continue; const inter = b as unknown as { isInterleavedBufferAttribute?: boolean; data?: THREE.InterleavedBuffer; offset?: number }, source = inter.isInterleavedBufferAttribute ? inter.data! : b, had = s.buffers.get(name); if (had && had.source === source && had.store.version === source.version) continue;
+      const array = source.array as Float32Array; if (!array.length) continue; const store = this.store(source, array, gl.ARRAY_BUFFER); if (had?.source === source && had.store === store) continue; if (had) this.leave(had.source, had.store); store.users++; s.buffers.set(name, { source, store });
+      const bytes = array.BYTES_PER_ELEMENT, stride = inter.isInterleavedBufferAttribute ? inter.data!.stride * bytes : 0, type = array instanceof Float32Array ? gl.FLOAT : (array as unknown) instanceof Uint8Array ? gl.UNSIGNED_BYTE : (array as unknown) instanceof Int8Array ? gl.BYTE : (array as unknown) instanceof Uint16Array ? gl.UNSIGNED_SHORT : (array as unknown) instanceof Int16Array ? gl.SHORT : gl.UNSIGNED_INT;
+      gl.bindVertexArray(s.vao); gl.bindBuffer(gl.ARRAY_BUFFER, store.gl); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, b.itemSize, (b as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? gl.HALF_FLOAT : type, b.normalized ?? false, stride, (inter.offset ?? 0) * bytes); gl.vertexAttribDivisor(at, (b as unknown as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? 1 : 0);
+    }
+    return s;
+  }
+  /** The numbers of one attribute on the chip, sent again only where they changed. */
+  private store(source: THREE.BufferAttribute | THREE.InterleavedBuffer, array: Float32Array | Uint16Array | Uint32Array, target: number): Store {
+    const { gl } = this; let s = this.stores.get(source); if (s && s.version === source.version) return s; gl.bindVertexArray(null);
+    if (!s || s.size !== array.byteLength) { if (s) gl.deleteBuffer(s.gl); const users = s?.users ?? 0; s = { gl: gl.createBuffer()!, version: source.version, size: array.byteLength, users }; this.stores.set(source, s); gl.bindBuffer(target, s.gl); gl.bufferData(target, array, (source.usage ?? 0) === THREE.StaticDrawUsage ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); return s; }
+    gl.bindBuffer(target, s.gl); const ranges = source.updateRanges ?? []; if (ranges.length) for (const r of ranges) gl.bufferSubData(target, r.start * array.BYTES_PER_ELEMENT, array, r.start, r.count); else gl.bufferSubData(target, 0, array); s.version = source.version; source.clearUpdateRanges?.(); return s;
+  }
+  private leave(source: object, s: Store): void { if (--s.users > 0) return; this.gl.deleteBuffer(s.gl); if (this.stores.get(source) === s) this.stores.delete(source); }
+  private forget(g: THREE.BufferGeometry): void { const s = this.shapes.get(g); if (!s) return; for (const { source, store } of s.buffers.values()) this.leave(source, store); if (s.index) this.leave(s.indexSource!, s.index); this.gl.deleteVertexArray(s.vao); this.shapes.delete(g); }
+
+  /** A picture as three.js describes it: an image, a canvas, plain numbers or compressed blocks. */
+  picture(t: THREE.Texture): WebGLTexture {
+    const { gl } = this, had = this.pictures.get(t); if (had && had.version === t.version) return had.gl;
+    const image = t.image as (TexImageSource & { width: number; height: number; data?: ArrayBufferView | null }) | undefined, packed = t as THREE.CompressedTexture, ready = packed.isCompressedTexture ? !!packed.mipmaps?.length : !!image && (image.width > 0 || (image as unknown as HTMLImageElement).naturalWidth > 0); if (!ready) return had?.gl ?? this.white;
+    const id = had?.gl ?? gl.createTexture()!; this.pictures.set(t, { gl: id, version: t.version }); if (!had) t.addEventListener('dispose', () => { gl.deleteTexture(id); this.pictures.delete(t); });
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, id); const srgb = t.colorSpace === THREE.SRGBColorSpace; let mips = true;
+    if (packed.isCompressedTexture) {
+      const ext = gl.getExtension('EXT_texture_compression_bptc')!, s3 = gl.getExtension('WEBGL_compressed_texture_s3tc')!, s3s = gl.getExtension('WEBGL_compressed_texture_s3tc_srgb')!, format = ({ [THREE.RGBA_BPTC_Format]: srgb ? ext.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_BPTC_UNORM_EXT, [THREE.RGB_S3TC_DXT1_Format]: srgb ? s3s.COMPRESSED_SRGB_S3TC_DXT1_EXT : s3.COMPRESSED_RGB_S3TC_DXT1_EXT, [THREE.RGBA_S3TC_DXT5_Format]: srgb ? s3s.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT : s3.COMPRESSED_RGBA_S3TC_DXT5_EXT } as Record<number, number>)[packed.format as number];
+      if (!format) return this.white; packed.mipmaps.forEach((m, i) => { const d = m.data as Uint8Array | null; if (d) gl.compressedTexImage2D(gl.TEXTURE_2D, i, format, m.width, m.height, 0, d); }); mips = packed.mipmaps.length > 1; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, packed.mipmaps.length - 1);
+    } else {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); const inside = srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8;
+      if (image!.data) { const d = image!.data as Uint8Array; if (d instanceof Float32Array) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, image!.width, image!.height, 0, gl.RGBA, gl.FLOAT, d); mips = false; } else if (d.length === image!.width * image!.height) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, image!.width, image!.height, 0, gl.RED, gl.UNSIGNED_BYTE, d); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } else gl.texImage2D(gl.TEXTURE_2D, 0, inside, image!.width, image!.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+      else gl.texImage2D(gl.TEXTURE_2D, 0, inside, gl.RGBA, gl.UNSIGNED_BYTE, image!);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    const wrap = (w: number): number => (w === THREE.RepeatWrapping ? gl.REPEAT : w === THREE.MirroredRepeatWrapping ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap(t.wrapS)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap(t.wrapT));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, t.magFilter === THREE.NearestFilter ? gl.NEAREST : gl.LINEAR); return id;
+  }
+  private skeleton(o: THREE.SkinnedMesh): { gl: WebGLTexture; rows: number } {
+    const { gl } = this, k = o.skeleton, n = k.boneInverses.length || k.bones.length; let s = this.bones.get(k);
+    if (!s) { s = { gl: gl.createTexture()!, rows: n, stamp: -1 }; this.bones.set(k, s); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.gl); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 4, n); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); }
+    if (s.stamp !== this.stamp) { s.stamp = this.stamp; k.update(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.gl); const data = k.boneMatrices as Float32Array; if (data) { if (data.length >= n * 16) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, n, gl.RGBA, gl.FLOAT, data.subarray(0, n * 16)); else { this.flat.set(data); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, n, gl.RGBA, gl.FLOAT, this.flat.subarray(0, n * 16)); } } }
+    return s;
+  }
+  /** Faces and folds: every shape is a stretch of rows with the way each vertex moves. */
+  private morph(g: THREE.BufferGeometry): { gl: WebGLTexture; width: number; count: number } | null {
+    let m = this.morphs.get(g); if (m !== undefined) return m; const { gl } = this, list = g.morphAttributes.position; if (!list?.length) { this.morphs.set(g, null); return null; }
+    const n = list[0].count, width = 1024, rows = Math.ceil(n / width), count = Math.min(6, list.length), data = new Float32Array(width * rows * count * 4); for (let k = 0; k < count; k++) { const a = list[k]; for (let i = 0; i < n; i++) { const o = (k * rows * width + i) * 4; data[o] = a.getX(i); data[o + 1] = a.getY(i); data[o + 2] = a.getZ(i); } }
+    const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, rows * count, 0, gl.RGBA, gl.FLOAT, data); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
+    m = { gl: t, width: rows, count }; this.morphs.set(g, m); return m;
+  }
+
+  private paint(list: Item[], light: Lit | null, clip: Mat | null): void {
+    const { gl } = this; let last: Program | null = null, side = -1, blend = '';
+    for (const { object: o, material: mat, group, key: full } of list) {
+      const key = clip ? full & 3 | ((full & 36) === 36 ? 36 : 0) | (full >> 12 === KIND.car ? KIND.car * 4096 : 0) : full, p = this.program(key, !!clip).finish(), m = mat as THREE.MeshStandardMaterial, look = mat.userData.lean as LeanLook | undefined;
+      if (p !== last) { p.use(); last = p; if (clip) p.mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8); }
+      const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
+      if (!clip) {
+        const adds = mat.blending === THREE.AdditiveBlending || (mat.blending === THREE.CustomBlending && mat.blendDst === THREE.OneFactor), b = mat.transparent || adds ? `${adds ? 'add' : 'mix'}${mat.depthWrite}` : 'none'; if (b !== blend) { blend = b; if (b === 'none') gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, adds ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } gl.depthMask(b === 'none' || mat.depthWrite); }
+        if (look?.color !== undefined) this.color.set(look.color); else if (m.color) this.color.copy(m.color); else this.color.setRGB(1, 1, 1);
+        p.vec('uColor', this.color.r, this.color.g, this.color.b, look?.opacity ?? mat.opacity).float('uCut', mat.alphaTest).float('uGlow', look?.glow ?? 0).vec('uShine', 1 - (m.roughness ?? 0.9), m.metalness ?? 0, 0).int('uSpot', look?.spot ? 1 : 0); const e = m.emissive; if (e) { const k = m.emissiveIntensity ?? 1; p.vec('uEmit', e.r * k, e.g * k, e.b * k); } else p.vec('uEmit', 0, 0, 0);
+      }
+      if (key & 4) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.picture(look?.map ?? m.map!)); }
+      if (look?.map2) this.on(4, look.map2); if (look?.rows) { this.on(6, look.rows); if (look.rig) this.on(7, look.rig); if (look.looks) this.on(8, look.looks); p.int('uLive', look.live ? 1 : 0); }
+      if (!clip) p.float('uSide', mat.side === THREE.DoubleSide ? 1 : 0);
+      const g = o.geometry, s = this.shape(g); if (key & 1) { const b = this.skeleton(o as THREE.SkinnedMesh); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.gl); const k = (o as THREE.SkinnedMesh); this.m.copy(k.bindMatrixInverse).multiply(this.m.identity()); this.f32.set(k.bindMatrix.elements); p.mat('uBind', this.f32); this.f32.set(k.bindMatrixInverse.elements); p.mat('uUnbind', this.f32); }
+      if (key & 256) { const f = this.morph(g), w = o.morphTargetInfluences!; if (f) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, f.gl); p.int('uMorphRows', f.width).int('uMorphCount', f.count).vec('uMorphA', w[0] ?? 0, w[1] ?? 0, w[2] ?? 0, w[3] ?? 0).vec('uMorphB', w[4] ?? 0, w[5] ?? 0); } else p.int('uMorphCount', 0); }
+      this.f32.set(o.matrixWorld.elements); p.mat('uModel', this.f32); gl.bindVertexArray(s.vao); let instances = 0;
+      if (key & 2) { const im = o as THREE.InstancedMesh; instances = im.count; this.instances(s, im); } else if ((g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) instances = (g as THREE.InstancedBufferGeometry).instanceCount;
+      const from = Math.max(group?.start ?? 0, g.drawRange.start), count = Math.min(s.count - from, group?.count ?? Infinity, g.drawRange.count); if (count <= 0) continue; this.draws++; this.triangles += count / 3 * Math.max(1, instances);
+      if (s.index) { const at = from * (s.indexType === gl.UNSIGNED_INT ? 4 : 2); if (instances) gl.drawElementsInstanced(gl.TRIANGLES, count, s.indexType, at, instances); else gl.drawElements(gl.TRIANGLES, count, s.indexType, at); } else if (instances) gl.drawArraysInstanced(gl.TRIANGLES, from, count, instances); else gl.drawArrays(gl.TRIANGLES, from, count);
+    }
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.cullFace(gl.BACK); gl.bindVertexArray(null);
+  }
+  private readonly tables = new WeakMap<THREE.InstancedMesh, { gl: WebGLBuffer; version: number; tint: WebGLBuffer | null; tinted: number }>();
+  private instances(s: Shape, o: THREE.InstancedMesh): void {
+    const { gl } = this; let t = this.tables.get(o); const a = o.instanceMatrix, c = o.instanceColor;
+    if (!t) { t = { gl: gl.createBuffer()!, version: -1, tint: null, tinted: -1 }; this.tables.set(o, t); gl.bindBuffer(gl.ARRAY_BUFFER, t.gl); gl.bufferData(gl.ARRAY_BUFFER, (a.array as Float32Array).byteLength, gl.DYNAMIC_DRAW); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, t.gl); if (t.version !== a.version) { t.version = a.version; gl.bufferSubData(gl.ARRAY_BUFFER, 0, a.array as Float32Array, 0, o.count * 16); }
+    for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(6 + i); gl.vertexAttribPointer(6 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(6 + i, 1); }
+    if (c) { if (!t.tint) { t.tint = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, t.tint); gl.bufferData(gl.ARRAY_BUFFER, (c.array as Float32Array).byteLength, gl.DYNAMIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, t.tint); if (t.tinted !== c.version) { t.tinted = c.version; gl.bufferSubData(gl.ARRAY_BUFFER, 0, c.array as Float32Array, 0, o.count * 3); } gl.enableVertexAttribArray(10); gl.vertexAttribPointer(10, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(10, 1); }
+    else { gl.disableVertexAttribArray(10); gl.vertexAttrib3f(10, 1, 1, 1); } void s;
+  }
+  private on(unit: number, t: THREE.Texture): void { const { gl } = this, id = this.picture(t); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, id); }
+  drawSolid(light: Lit): void { this.paint(this.solid, light, null); }
+  drawClear(light: Lit): void { this.paint(this.clear, light, null); }
+  drawShadows(clip: Mat): void { this.paint(this.casters, null, clip); }
+}
+/** A person by his bones reaches farther than his mesh at rest. */
+const PERSON = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.9);
+/** Pieces of real walls carry both a tint and their own notes. Which building they belong to does not matter here. */
+const placeOf = (a: Record<string, unknown>, name: string, usual: number): number => (a.tint && a.info ? name === 'info' ? 11 : name === 'slot' ? -1 : usual : usual);
+

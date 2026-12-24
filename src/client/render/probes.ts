@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { tsl, type Node } from './tsl.ts';
 
-const { Fn, If, uniform, renderGroup, texture3D, vec3, vec4 } = tsl;
+const { Fn, If, uniform, renderGroup, texture3D, vec3, vec4, float } = tsl;
 
 /**
  * File layout, little endian: 'KMPB', version, counts x y z (uint32), origin x y z, spacing x y z (float32), then per probe
@@ -81,6 +81,20 @@ export class Probes {
       row += ny;
     }
   }
+
+  /** Is this place inside one of the rooms whose light is baked? */
+  holds(p: THREE.Vector3): boolean {
+    return this.shown.some((v) => v && (['x', 'y', 'z'] as const).every((k, i) => p[k] > v.origin[k] - v.spacing[k] * 0.5 && p[k] < v.origin[k] + v.spacing[k] * (v.counts[i] - 0.5)));
+  }
+  /** The same for a pixel, 0 to 1 with a soft edge. */
+  readonly within = (position: Node): Node => {
+    let share: Node = float(0);
+    for (let s = 0; s < SLOTS; s++) {
+      const local = position.sub(this.low[s]).mul(this.scale[s]).toConst(), room = local.min(this.rows[s].xyz.sub(1).sub(local)).toConst();
+      share = share.max(room.x.min(room.y).min(room.z).add(0.5).mul(2).clamp());
+    }
+    return share;
+  };
 
   /** rgb: light arriving at the surface in lux. a: how much of it the volume is responsible for, 0 outside all volumes. */
   readonly light = Fn(([position, normal]: Node[]) => {

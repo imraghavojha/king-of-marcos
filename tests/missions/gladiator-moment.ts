@@ -17,9 +17,9 @@ for (let k = 0; k < 30 * 130 && g.runtime.id; k++) {
   for (const [i, p] of g.s.players.entries()) {
     const to = p.position[1] > LADDER[1] + 9 ? bowl(TOWER.x - 6, TOWER.z) : Math.hypot(p.position[0] - LADDER[0], p.position[2] - LADDER[2]) < 1.2 ? bowl(TOWER.x - 3, TOWER.z) : LADDER, yaw = Math.atan2(p.position[0] - to[0], p.position[2] - to[2]);
     const wants = habit === 'climbs' || (habit === 'mixed' && i === 0), away = habit === 'runs';
-    g.input(p.id, { seq: k, moveX: 0, moveY: g.runtime.id === 'The tower' && (wants || away) ? (g.s.counters['tm/up'] && !away ? 0 : 1) : 0, yaw: away ? 0.4 : yaw, pitch: 0, weaponSlot: 0, buttons: wants || away ? B.sprint : habit === 'fights' && k % 7 === 0 ? B.fire : 0 });
+    g.input(p.id, { seq: k, moveX: 0, moveY: g.runtime.id === 'The tower' && (wants || away) ? (g.s.counters['tm/midnight'] && !away ? 0 : 1) : 0, yaw: away ? 0.4 : yaw, pitch: 0, weaponSlot: 0, buttons: wants || away ? B.sprint : habit === 'fights' && k % 7 === 0 ? B.fire : 0 });
   }
-  const events = g.tick().events, t = g.s.counters['tm/up'] ? ((g.s.time - g.s.counters['tm/up']) / 30).toFixed(1) : '-';
+  const events = g.tick().events, t = g.s.counters['tm/midnight'] ? ((g.s.time - g.s.counters['tm/midnight']) / 30).toFixed(1) : '-';
   for (const e of events) if (e.type === 'mission' && !/crowd|marshal|gate/.test(e.phase)) console.log((g.s.time / 30).toFixed(1).padStart(6), t.padStart(5), '   ', e.phase);
   if (g.runtime.id !== act) act = g.runtime.id;
   const every = Math.floor(g.s.time / 30);

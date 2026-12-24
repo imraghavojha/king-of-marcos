@@ -148,7 +148,7 @@ export class Heaving {
         specs.push({ build: 'concrete', kind: half[1] < half[2] ? 'floor' : 'wall', center, half, yaw, pitch: 0, mass: 900, outline: null, opening: null, outer: side, inner: side, slabs: [] });
       }
     }
-    city.rubble(specs, e.seed, [0, -1, 0]);
+    city.rubble(specs, e.seed, [0, -1, 0], e.dust !== 0);
   }
   /** False while parts of buildings are still being cut out. */
   get settled() {

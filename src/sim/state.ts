@@ -277,6 +277,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       said: [] as import('./choice.ts').Said[],
       /** When men who live here may next be given a plan. */
       nextIdea: 0,
+      /** Since when there has been nothing new to send. 0: there is. */
+      dry: 0,
       /** Encounters since the last rest. */
       wave: 0,
       /** By player: when somebody was last sent for him. */

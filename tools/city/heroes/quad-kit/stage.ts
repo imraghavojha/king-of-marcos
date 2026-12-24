@@ -50,7 +50,8 @@ for (const slug of all) {
   tiles.set(tile, [...(tiles.get(tile) ?? []), { id: ids[0], slug }]);
 }
 for (const id of (process.env.HIDE ?? '').split(',').filter(Boolean)) gone.add(at.get(id)!);
-for (const id of gone) { const { tile } = index.buildings[id]; if (!tiles.has(tile)) tiles.set(tile, []); index.buildings[id].panels = 0; }
+// A building that is gone can have been the last one in its tile. Then the city has no such tile any more.
+for (const id of gone) { const { tile } = index.buildings[id]; if (!tiles.has(tile) && existsSync(`${shared}tiles/${tile}.bin`)) tiles.set(tile, []); index.buildings[id].panels = 0; }
 for (const [tile, heroes] of tiles) {
   const source = loadCityTile(buffer(await readFile(`${shared}tiles/${tile}.bin`))), looks = readLooks(source.extra);
   let from = 0;

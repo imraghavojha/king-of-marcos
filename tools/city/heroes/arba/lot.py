@@ -7,7 +7,17 @@ import random
 from dress import Dress
 
 HEDGE = (3503.7, -318.4)  # areas.hedge of mission 1. The horse beside it shows between carport roof and tree from the home balcony
+DRAINS = ((3508.0, -326.0), (3489.5, -309.5))  # the same as in src/client/world/terrain/lots.ts, where the water stands
 SOIL, KERB = "teddy", "concrete#aaa59a@0.6"
+
+
+def grid(X, Z):
+    """The joints of the cast panels run along whole multiples of 2.25 of these two numbers (terrain/land.ts, `rotated`)."""
+    return X - 0.14 * Z, Z + 0.14 * X
+
+
+def ungrid(u, v):
+    return (u + 0.14 * v) / 1.0196, (v - 0.14 * u) / 1.0196
 
 
 def ground_spot(b, d, on):
@@ -51,20 +61,140 @@ def island(b):
     return d, put, (cx, cy)
 
 
-def paving(b, put, hedge):
-    """Repairs and leaves, away from the horse. Few, large and dark: they give the paving a scale."""
+# Rows of bays in building 2's axes, read off the parked cars: y of the middle, first bay, last bay, metres a bay, where the noses point.
+ROWS = [("facade", -30.0, -9.5, 34.0, 2.82, 1), ("aisle", -44.0, -3.0, 28.6, 2.71, -1), ("carport 2", -60.0, -21.6, 43.6, 2.72, -1), ("carport 1", -37.1, -12.7, 0.7, 4.44, 1),
+        ("hedge north", -40.6, -29.2, -23.4, 2.8, -1), ("hedge south", -50.6, -30.6, -5.0, 2.8, 1)]
+
+
+def paving(b, d, put, hedge):
+    """A car park in December, twelve years old. Marks lie on the slab, the slab itself and its water belong to terrain/lots.ts."""
+    from marks import Marks
     r = random.Random(4)
     cx, cy = hedge
-    for x, y, t in ((cx + 7.5, cy + 7.4, 0.2), (cx - 5.5, cy + 6.2, 1.4), (cx + 14.5, cy - 7.5, 0.1), (cx - 1.0, cy + 13.6, 0.05)):
-        put("tar_patch", x, y, t, depth="big", scale=r.uniform(0.9, 1.3))
-    for x, y, t in ((cx + 3.0, cy + 10.0, 0.5), (cx + 6.6, cy + 11.4, 0.35), (cx - 6.0, cy + 1.5, 1.9), (cx + 10.0, cy + 1.0, 1.2), (cx - 3.0, cy - 7.0, 0.3), (cx + 18.0, cy + 4.0, 2.6)):
+    number = 201
+    ponds = [b.local(X, Z) for X, Z in DRAINS]
+    horse = lambda x, y, m=2.6: math.hypot(x - cx - 3.3, y - cy) < m
+    wet = lambda x, y, m=3.7: min(math.hypot(x - p, y - q) for p, q in ponds) < m
+    for title, y, x0, x1, step, nose in ROWS:
+        k = Marks(d, "hedge.island")
+        n = round((x1 - x0) / step) + 1
+        deep = 5.0
+        for i in range(n + 1):
+            x = x0 + (i - 0.5) * step
+            if r.random() > 0.06:
+                k.add(f"mark_line_{r.randrange(2)}", x, y, 0.11, deep + r.uniform(-.1, .1), r.uniform(-.004, .004))
+        for i in range(n):
+            x = x0 + i * step
+            head = y + nose * (deep / 2)
+            if title != "carport 1":
+                k.number(number, x, y - nose * (deep / 2 - 0.42), math.pi if nose < 0 else 0.0)  # read by whoever drives in
+                put("wheel_stop", x, head - nose * 0.35, r.uniform(-.03, .03), depth="big")
+            number += 1
+            # An engine has stood over the front half of every bay for twelve years
+            for _ in range(r.choice((1, 1, 2, 3))):
+                q = r.uniform(0.5, 1.25)
+                k.add(f"mark_oil_{r.randrange(3)}", x + r.gauss(0, 0.22), y + nose * r.uniform(0.3, 1.7), q, q * r.uniform(1, 1.35), r.uniform(0, 6.28))
+            if not wet(x, y):
+                k.add("mark_dirt", x, y + nose * 0.4, step * 1.15, deep * 0.95, 0.0, r.random() < 0.5)
+            # Tyres turning out into the aisle
+            if r.random() < 0.55 and not wet(x, y - nose * 4.8, 5.5):
+                side = r.choice((-1, 1))
+                out = y - nose * (deep / 2 + 2.3)
+                k.add("mark_arc", x + side * 1.7, out, 4.7, 4.7, 0.0 if nose < 0 else math.pi, side * nose > 0)
+        k.done()
+    # Where everybody drives: two bands along each aisle, and the turn at its end
+    k = Marks(d, "hedge.island")
+    for y, x0, x1 in ((-33.5, -17.0, 36.0), (-54.6, -33.0, 40.0), (-48.6, 0.0, 34.0)):
+        for off in (-0.78, 0.78):
+            x = x0
+            while x < x1:
+                L = r.uniform(7, 11)
+                if not horse(x + L / 2, y + off, 5.5) and not wet(x + L / 2, y + off, 5):
+                    k.add("mark_tread", x + L / 2, y + off + r.uniform(-.12, .12), 0.62, L * 1.12, math.pi / 2 + r.uniform(-.012, .012), r.random() < .5)
+                x += L
+    for x, y, t in ((-31.5, -36.0, 0.5), (-31.0, -56.4, 2.0), (35.0, -36.5, -1.0), (36.5, -53.0, 3.6), (-14.0, -54.0, 1.1), (6.5, -34.4, 2.6)):
+        k.add("mark_arc", x, y, 7.5, 7.5, t, r.random() < .5)
+    for _ in range(26):
+        x, y = r.uniform(-34, 38), r.uniform(-64, -28)
+        if not horse(x, y, 4.5) and not wet(x, y, 5.5):
+            q = r.uniform(2.4, 5.5)
+            k.add("mark_dirt", x, y, q, q * r.uniform(.6, 1.3), r.uniform(0, 6.28), r.random() < .5)
+    for x, y, t in ((-19.5, -54.6, math.pi / 2), (20.0, -33.5, -math.pi / 2)):
+        k.add("mark_arrow", x, y, 0.95, 2.4, t)
+    # Silt along the kerb of the island and along the lawn
+    x0, x1, y0, y1 = cx - 2.55, cx + 2.15, cy - 0.95, cy + 0.75
+    k.add("mark_edge", (x0 + x1) / 2, y1 + 0.24, x1 - x0, 0.5, 0.0)
+    k.add("mark_edge", (x0 + x1) / 2, y0 - 0.24, x1 - x0, 0.5, math.pi)
+    k.add("mark_edge", x0 - 0.24, cy - 0.1, 1.7, 0.5, math.pi / 2)
+    for i in range(9):
+        k.add("mark_edge", -11.0 + i * 5.1, -27.0, 5.2, 0.7, math.pi, i % 2 == 0)
+    k.done()
+    # Things
+    for X, Z in DRAINS:
+        put("drain", *b.local(X, Z), 0.0, depth="big")
+    for x, y, t in ((cx + 7.5, cy + 7.6, 0.0), (cx + 14.5, cy - 9.6, 0.0)):
+        put("tar_patch", x, y, t, depth="big", scale=1.1)
+    for x, y, t in ((cx + 6.6, cy + 10.6, 0.35), (cx + 11.0, cy + 1.6, 1.2), (cx - 5.0, cy - 8.8, 0.3), (cx + 22.0, cy - 5.0, 2.6), (cx + 33.0, cy + 9.6, 0.6)):
         put("tar_seam", x, y, t, depth="big", scale=r.uniform(0.9, 1.5))
-    # Leaves in the lee of the kerb and of the carport's posts
-    put("leaves", cx - 2.6, cy + 0.85, 0.0)
-    put("leaves", cx - 2.7, cy - 1.0, math.pi)
-    for x, y in ((cx + 6.9, cy + 9.5), (cx + 16.3, cy + 9.4)):
-        put("leaves", x, y, r.uniform(0, 6))
-    put("shopping_cart", cx + 5.4, cy + 11.9, 2.3, depth="big")
+    put("speed_bump", -32.6, -53.0, math.pi / 2, h=-0.004, depth="big")
+    put("shopping_cart", cx - 4.0, cy + 1.2, 2.0, depth="big")
+    # Leaves: on the lee side of kerbs, in corners, under the carport
+    put("leaves_line", (x0 + x1) / 2 - 0.9, y1 + 0.02, 0.0)
+    put("leaves_line", (x0 + x1) / 2 - 1.2, y0 - 0.02, math.pi)
+    put("leaves_line", x0 - 0.02, cy - 0.1, math.pi / 2, scale=0.8)
+    for i in range(13):
+        put("leaves_line", -9.0 + i * 3.1 + r.uniform(-.5, .5), -26.95, math.pi, scale=r.uniform(0.8, 1.2))
+    for title, y, xa, xb, step, nose in ROWS:
+        n = round((xb - xa) / step) + 1
+        for i in range(n):
+            if title != "carport 1" and r.random() < 0.6:
+                put("leaves_line", xa + i * step + r.uniform(-.3, .3), y + nose * 2.06, math.pi if nose > 0 else 0.0, scale=r.uniform(0.7, 0.95))
+    joints(b, put, r, horse)
+
+
+def joints(b, put, r, horse):
+    """Weeds in the joints of the cast panels, 2.25 m apart, on the grid the terrain draws."""
+    made = 0
+    for _ in range(4000):
+        if made >= 70:
+            break
+        x, y = r.uniform(-34, 38), r.uniform(-64, -27)
+        X, _, Z = b.world(x, y)
+        u, v = grid(X, Z)
+        u, v = round(u / 2.25) * 2.25, v + r.uniform(-1, 1)
+        X, Z = ungrid(u, v)
+        x, y = b.local(X, Z)
+        # In the wheel tracks nothing grows
+        if horse(x, y, 3) or min(math.hypot(x - p, y - q) for p, q in (b.local(*w) for w in DRAINS)) < 3.8 or min(abs(y + 33.5), abs(y + 54.6), abs(y + 48.6)) < 1.6:
+            continue
+        ax, ay = b.local(*ungrid(u, v + 1))
+        put("weed_joint", x, y, math.atan2(ay - y, ax - x), depth="home" if made % 3 else "big", scale=r.uniform(0.7, 1.4))
+        made += 1
+
+
+def lamp(b, d):
+    """The one lamp of the car park that burns: in front of the hedge, on the side away from the horse, so its light crosses the picture."""
+    import grounds as g
+    cx, cy = b.local(*HEDGE)
+    x, y = cx - 4.6, cy + 3.4
+    g.lamp_post(b, "hedge lamp", x, y, 6.2, 1, math.atan2(cy - y, cx + 2.0 - x), candela=9000)
+    t = math.atan2(cy - y, cx + 2.0 - x)
+    hx, hy, hz = x + 0.75 * math.cos(t), y + 0.75 * math.sin(t), b.ground(x, y) + 6.2 - 0.25
+    # Down and a little forwards, over the hedge to the horse
+    aim = (0.42 * math.cos(t), 0.42 * math.sin(t))
+    b.lights.pop()
+    # The sky at 6:41 already gives some 25 lux. A street lamp's pool has to be several times that to be one.
+    b.lamp(hx, hy, hz, 9000, 0xffb469, 24, "hedge lamp", False, direction=(*aim, -0.9), angle=0.98, softness=0.7, far=70, shadow=True)
+    b.lights[-1]["face"] = [0.17, 0.08]
+    b.mark("Mission", "Lamp post at the hedge", x, y, b.ground(x, y) + 5.9, "burns before dawn and goes out with the power")
+
+
+def awake(b, d):
+    """In one of the cars by the hedge somebody left the inside light on."""
+    x, y = -26.4, -40.6
+    z = b.ground(x, y)
+    b.lamp(x, y + 0.1, z + 1.16, 16, 0xffd9a0, 3.2, "hedge.island", False, far=60)
+    d.raw("dome_light", x, y + 0.1, z + 1.30, 0.0, "hedge.island", depth="big")
 
 
 def bins(b):
@@ -85,5 +215,7 @@ def bins(b):
 
 def build(b):
     d, put, hedge = island(b)
-    paving(b, put, hedge)
+    paving(b, d, put, hedge)
+    lamp(b, d)
+    awake(b, d)
     bins(b)

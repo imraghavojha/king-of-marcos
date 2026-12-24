@@ -32,6 +32,15 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/jam | Three empty cars across the road, one with its hazard lights on. |
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
+| run/stone | A stone is thrown at building 3. |
+| run/door | They have turned round and seen it. Behind them somebody finds the key. |
+| big/corner | The run, 1: the east corner of the court breaks, a gas main burns in it. |
+| big/front | 2: the wall beside them opens, three storeys lean over the way out. |
+| big/slab | 3: the ceiling of the passage comes down in front of them. |
+| big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
+| big/wing | 5: the whole wing behind them goes. |
+| big/quiet | 6: dust, and the shutter goes up. |
+| office/cables | Jumper cables off their hook in the office. |
 | film/title | The engine dies. One rider. The host. The title. |
 
 ## 02 · Toll Road
@@ -66,40 +75,76 @@ Made of acts, see its PLAN.md. Everything lasting is drawn from the act and the 
 
 ## 03 · Dine In
 
-Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it is sent once, when the last player is held.
+Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it is sent once, when the last player is held. `now/<name>` repeats every second what has happened and stays so, for whoever joins late or comes back after a restart. Where the sign is, the client reads from the course (`sign`), not from a signal. `<i>` is a player, 0 to 3.
 
 | Signal or prop | What the player sees |
 |---|---|
-| film/soup | Soup, a paper cup, a mail glove, the line, the violet sign. Then control. |
+| film/soup | Soup, a paper cup, a mail glove, the line, the men who have the violet sign on ropes. Then control. |
 | camp/shadow | They look up, then at each other. |
-| guard/open | The two at the door step aside. |
+| camp/rude | A gun was up on the way in. The camp runs, the guards fight. Supper takes place all the same. |
+| camp/hush | He has called them off. |
+| guard/open | The two at the door step aside, and one explains how to nod. |
+| door/told | He has seen it done. |
 | sole | The shoe somebody holds for the cobbler. |
 | camp/awl | He gives his awl away. |
-| bread | The loaf on the table. |
-| guards/eat | Bread goes round. |
+| roof/heave | The men on the roof pull. The ropes jump, the sign gives a hand's breadth. |
+| roof/dust | Plaster in the soup. |
+| roof/dust2 | More of it. |
+| supper/laid | Four bowls, a loaf, eight candles. |
 | ledger/open | The book is opened. |
-| ledger/tally | He writes a number down. |
-| spoon/down | One of the eight stops eating. Eight times. |
+| ledger/tally | He writes a number down. While he writes he sees nothing. |
+| ask/<i> | He turns to this player and asks. The light over that seat goes up. |
+| ask/all | The last question, to everybody. |
+| answer/yes | A nod was seen. |
+| answer/no | A shake of the head was seen. |
+| answer/none | Nobody moved. |
+| bowl/<i> | A spoonful, on `use`, four at most. The bowl stops steaming. |
+| hand/<i> | A hand went under the table. |
+| guards/eat | Bread goes round. |
+| spoon/down | One of the eight stops eating. His candle goes out. |
+| spoon/up | One of them goes on eating. |
+| spoons/<n> | How many are down, 0 to 8. At 8 it is over. |
 | meal/wrap | He wraps a portion while he talks. |
 | cooler/bang | A fist against the cooler door. Repeats. |
-| truce/broken | A gun is up, ours. |
+| supper/<end> | How it ended: drawn, spoons, deal, refused, silent, slipped, late. |
+| truce/broken | It ends because of us. |
 | truce/over | They have finished eating. |
+| camp/run | The mess line runs from the noise. |
+| sign/lean | The sign leaves its feet. |
+| sign/roof | It lies on the roof, over the table. |
+| sign/through | It comes through, with rain and violet light. |
+| sign/down | The rest of it. |
 | booths/tip | Tables go over. |
+| guards/stay | Those who had not put their spoon down keep their seats. |
+| host/out | He comes from behind his flour: somebody's gun is empty, or somebody is in his kitchen. |
+| host/back | He goes back to it. |
+| dust/up | He has cut the sacks open. White cloud, 3.4 m, 13 s. No shot in it, his or yours. |
+| dust/a | One sack. |
+| dust/b | The second. |
+| dust/c | The third. |
+| dust/lit | Somebody has fired into it. |
+| book | His book in the wreck. Hold `use` for 3.5 s. |
+| book/taken | It is in somebody's hands. He gives up. |
+| host/beaten | He sits down and counts. |
 | kitchen/grate | The grille of the service pass comes down. |
 | breakerPin | The bent pin in the cooler door. |
 | cooler/unpin | It is out. |
 | cooler/open | The cook. |
 | cutBand | The strap around the flour. |
-| cases/spill | Flour, on whoever stands there. |
+| cases/spill | Flour, on whoever stands there. His cover is gone. |
 | pullChain | The chain of the hanging rack. |
 | shootLatch | Its latch, with a bullet. |
 | rack/fall | The rack comes down. |
-| host/beaten | He sits down and counts. |
+| stray/horn | Two riders in front of somebody who walks away. |
+| stray/back | He is set down where he came from. |
 | lane/roll | The camp is awake. |
+| camp/riders | Riders leave for the hall, because he was told that somebody is there. |
 | cobbler/divert | The cobbler sends them the wrong way. |
 | meal/load | Her van drives off. |
 | camp/silence | Nobody is there any more. |
+| horn | From far away. |
 | film/caught | The net. The players cannot act from here on. |
+| now/<name> | over, tipped, beaten, cases, rack, cook, wrap: true already. |
 
 ## 04 · Gladiator
 
@@ -242,63 +287,63 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 ## 05 · Still Water
 
-| Signal or prop | What the player sees |
+`n` is a number from 0. Cues `room/…` come from the piece `room`, whose pose says where it is.
+
+| Signal or prop | What the player sees or hears |
 |---|---|
-| lamp/shutters | A blade of amber light slips through the ticket shutters. |
-| lamp/turn | The beam swings across the approach. |
-| lamp/shed | The boat shed catches the last of the beam. |
-| watch/answer | A distant lamp flashes twice in response to the wake or gunshot. |
-| boat/knot | A tight wet knot strains against the near cleat. |
-| boat/loose | The boat eases away as the knot gives. |
-| glass/print | A wet handprint blooms under the well and fades. |
-| lamp/out | The nearest amber lamp is hooded. |
-| lamp/sweep | A narrow light grazes the tops of the reeds. |
-| diver/submerge | A hood vanishes leaving a circle of bubbles. |
-| diver/cross | A human shadow crosses the viewing well from starboard. |
-| diver/knock | A knuckle taps once from below. |
-| glass/drag | Fingers drag away towards the stern. |
-| bubbles/bow | The trail reappears just beyond the bow. |
-| patrol/oars | Another glass boat and two low silhouettes emerge in the fog. |
-| patrol/beam | A lamp from the patrol sweeps across the intended drift line. |
-| patrol/port | Oar blades cut the surface to port. |
-| diver/line | A diver lifts a sounding cord above the surface. |
-| patrol/astern | The lantern recedes into the wake. |
-| patrol/horn | The patrol bows out of the fog with its lamp raised. |
-| patrol/volley | Bolts leave white streaks across the wake. |
-| patrol/wash | A second wake slaps the hull sideways. |
-| line/slip | A cord scrapes the gunwale and falls away. |
-| vent/rush | Bubbles black out the central glass from underneath. |
-| glass/faces | The bubbles part around two faces looking up. |
-| vent/silence | All bubbles stop at once. |
-| glass/sky | A distant sky opens below the glass with a thin branching crack across it. Keep the real sky fogged. |
-| glass/reach | A hand reaches up from the wrong side of that sky. |
-| glass/fade | The crack thins into the white streak of the next vent. |
-| motor/miss | The prop wash starts skipping. |
-| motor/dead | The wake collapses behind a still propeller. |
-| rope/tight | A wet line pulls taut across the stern. |
-| rope/cut | The first fibres fray alongside the shaft. |
-| motor/choke | The prop turns once and catches again. |
-| diver/hand | A hand holds the last knot up against the glass. |
-| rope/free | The severed end spirals down. |
-| motor/start | A small clean stream of bubbles comes back under the stern. |
-| vent/boil | The south channel begins bubbling on the opposite side of the hull. |
-| diver/surface | A hooded head breaks the wake. |
-| lamp/false | A reflected lantern appears before its source. |
-| net/float | Two cork floats drift apart across the bow. |
-| net/rise | Dark mesh rises between them. |
-| net/knife | A blade appears just above the mesh. |
-| net/fall | The mesh sinks back under the keel. |
-| lamp/pair | Two separate lights resolve above the lower steps. |
-| chain/taut | A chain comes up dripping across the channel. |
-| chain/dip | The middle begins to sag into the water. |
-| chain/slack | The chain drops clear of the bow. |
-| lamp/steps | One of the two lamps moves up the stairs. |
-| glass/leak | A crack in the physical pane takes water as the boat is lost. |
-| rope | Loop the line over the lower cleat. |
-| boat/moored | The line goes tight and the hull settles. |
-| hood | Slide the brass hood down over the last lamp. |
-| lamp/snuff | The wick dies with a thread of smoke. |
-| watch/dark | The answering lights disappear one by one. |
+| film/still | The opening, eleven seconds: the lake, a knock on the glass from below, and them. |
+| shore/fog | Fog down to ten metres. Two street lamps, and between them nothing. |
+| hall/bell | One stroke of a big bell, from the hall. Every twenty seconds. |
+| heron/n | A heron that stood like a post opens its wings and goes. |
+| steps/beside | One footstep on wet asphalt, a few metres to the left, and never anybody there. |
+| steps/stop | Half a step too many, after they have all stopped. |
+| booth/dark | Behind the shutter of the booth something puts out its light. |
+| shore/alarm | The bell, very fast. Lamps on the water turn towards the shore. |
+| fog/back | The booth again, from the front. |
+| boat/dead | The starter turns once and stops. An empty hook where the key should be. |
+| hall/lamps | Lamps on the floor of the lobby, in a row in front of the glass tanks. |
+| hall/listen | The choir stops. Below the floor water runs. |
+| bandstand | The low stage in the ballroom. Not to be touched. |
+| key | The boat key on its cork, on the hook of the music stand. |
+| key/taken | The hook swings. |
+| glass/falls | The roof light bursts. Grey light stands in the room like a pillar. |
+| room/slides | The rest of the hall tears off behind them. Lamps roll along the floor. |
+| room/splash | Black water up to the windows, and through them. |
+| room/roof | Out under the open sky. The roof lies on the lake like a raft. |
+| deep/passes | Beside the roof the lake lifts, longer than the roof, slides past and sinks. |
+| room/leaves | The roof goes down. Lamps go on burning under it. |
+| room/gone | A piece of the hall is missing and nothing is left on the water. |
+| lake/begins | Three bells, each with its own note, near, further, far. |
+| belln | A hand on the clapper of bell n. It is still. |
+| bell/n | One stroke of bell n. Its lamp swings with it. |
+| bell/hush/n | The note is cut off. Its lamp goes out. |
+| pulln | A pull at the rope of bell n. |
+| bell/rings/n | Bell n rings by itself for nine seconds. |
+| lake/listens | All lamps on the water stand still. Oars come out of it. |
+| lake/calls | Two short strokes on wood. A lamp turns towards where the noise was. |
+| lake/settles | The lamps go back to their round. |
+| follower | One lamp low over the water. Not to be touched, only shot. |
+| follower/lamp | It is lit, twenty metres behind them. |
+| follower/out | Shot out. The ring on the water spreads. |
+| boat/drifts | An empty boat comes out of the fog, side first. |
+| lake/dark | Every lamp on the lake goes out in the same moment. |
+| sky/opens | A crack of daylight opens on the ground of the lake and shines up through the water. |
+| sky/closes | It fades to a thread. |
+| hand/bell | Somebody takes out a hand bell. |
+| hand/rings | It rings, small and quick. |
+| follower/under | The lamp behind them goes under, still burning, and moves. |
+| taken | Where the last boat was. Not to be touched. |
+| deep/takes | A boat goes down as if pulled by a rope, with everybody in it, and the water closes. |
+| deep/turns | The lamp under the water turns towards a noise. |
+| deep/loses | It swims on over the place and has lost them. |
+| deep/bumps | A blow from below. The hull jumps sideways. |
+| under | The light, straight below. A swimmer can go down to it. |
+| gap | A dark gap under the two boats in the narrows. |
+| dive/down | Down, along the crack, close enough to look through, and up again. |
+| dive/through | Under two keels, and lamps above them. |
+| far/lamp | One lamp on the far bank. |
+| hood | The brass hood of the last lamp, on a chain. |
+| lamp/snuff | A thread of smoke. |
 
 ## 06 · Home Court
 
@@ -644,7 +689,17 @@ Acts: candles, quiet, dark, door, names.
 | alkek/dark | Every candle goes out |
 | alkek/candles | They light them again |
 | alkek/still | It is over. Only wind |
-| blind/chain | The Archivist's chain on the carpet, every 1.3 s while he walks |
+| wick/out | Somebody has snuffed a desk candle |
+| wick/desk | The candle of the brother at the desk. `wick/desk/lit`: he has fetched a new light |
+| wick/kettle | The same, by the coffee bar |
+| wick/maps | The same, on floor 3 |
+| wick/ringer | The same, beside the rope on floor 4 |
+| wick/reader | The same, in the lab |
+| monk/sighs | His candle is out. He sighs and gets up |
+| monk/finds-him | He has found one of his own on the ground |
+| novice/rings | A small handbell on floor 5: they have seen your lamp |
+| blind/near | He is within six metres. Your own heart and breath |
+| blind/cane | The Archivist's iron-shod stick, left, right, while he walks |
 | blind/hears | He stops. He has heard something |
 | blind/lifts | He raises his arm |
 | blind/strikes | A blow with an iron staff |

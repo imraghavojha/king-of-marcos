@@ -1,4 +1,5 @@
 import type { ClientModule } from './context.ts';
+import { wantsLean } from '../lean/wanted.ts';
 
 // Loaded on demand so that a broken file in one folder never stops work in another.
 const loaders: Record<string, () => Promise<{ create(): ClientModule }>> = {
@@ -14,9 +15,12 @@ const loaders: Record<string, () => Promise<{ create(): ClientModule }>> = {
   ui: () => import('../ui/index.ts'),
 };
 
+/** The lean renderer draws the world by itself and stands in for four modules. */
+const replaced = ['terrain', 'buildings', 'vegetation'];
+
 /** `?only=render,terrain` loads just those modules, so each owner can work alone. */
 export async function createModules(params: URLSearchParams): Promise<ClientModule[]> {
   const only = params.get('only')?.split(',');
-  const names = Object.keys(loaders).filter((name) => !only || only.includes(name));
-  return Promise.all(names.map(async (name) => (await loaders[name]()).create()));
+  const lean = wantsLean(params), names = Object.keys(loaders).filter((name) => (!only || only.includes(name)) && !(lean && replaced.includes(name)));
+  return Promise.all(names.map(async (name) => (await (lean && name === 'render' ? import('../lean/module.ts') : loaders[name]())).create()));
 }

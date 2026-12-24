@@ -1,0 +1,35 @@
+import * as THREE from 'three/webgpu';
+
+/**
+ * Takes the place of three.js's renderer for modules that were written for the full game. They may ask it what the machine can do and hand it
+ * textures, but it draws nothing: the lean renderer reads the scene they build and draws it its own way.
+ */
+export class StandIn {
+  readonly isWebGPURenderer = true; readonly isStandIn = true;
+  readonly domElement: HTMLCanvasElement; readonly coordinateSystem = THREE.WebGLCoordinateSystem; readonly reversedDepthBuffer = false;
+  readonly shadowMap = { enabled: false, type: 0 }; toneMapping = THREE.NoToneMapping; toneMappingExposure = 1;
+  readonly info = { render: { drawCalls: 0, triangles: 0, calls: 0, frameCalls: 0 }, memory: { geometries: 0, textures: 0 } };
+  /** Nothing here has a buffer, and nothing is a WebGPU device. */
+  readonly backend = { isLean: true, has: () => false, get: () => ({}) };
+  /** Pictures that must be on the graphics chip before they are first seen. */
+  readonly waiting: THREE.Texture[] = [];
+  private loop: ((t: number) => void) | null = null; private ratio = 1; private running = false;
+  constructor(canvas: HTMLCanvasElement) { this.domElement = canvas; }
+  async init(): Promise<this> { return this; }
+  hasFeature(name: string): boolean { return name === 'texture-compression-bc'; }
+  initTexture(texture: THREE.Texture): void { this.waiting.push(texture); }
+  setPixelRatio(ratio: number): void { this.ratio = ratio; }
+  getPixelRatio(): number { return this.ratio; }
+  /** The canvas keeps the size the lean renderer gives it. */
+  setSize(): void {}
+  getSize(target: THREE.Vector2): THREE.Vector2 { return target.set(this.domElement.width, this.domElement.height); }
+  getDrawingBufferSize(target: THREE.Vector2): THREE.Vector2 { return target.set(this.domElement.width, this.domElement.height); }
+  getAnimationLoop(): ((t: number) => void) | null { return this.loop; }
+  async setAnimationLoop(loop: ((t: number) => void) | null): Promise<void> {
+    this.loop = loop; if (this.running || !loop) return; this.running = true;
+    const beat = (t: number): void => { if (!this.loop) { this.running = false; return; } requestAnimationFrame(beat); this.loop(t); }; requestAnimationFrame(beat);
+  }
+  render(): void {} compute(): void {} async computeAsync(): Promise<void> {} setRenderTarget(): void {} getRenderTarget(): null { return null; } setMRT(): void {} dispose(): void {}
+}
+/** For `game.ts`, which knows only the real one. */
+export const standIn = (canvas: HTMLCanvasElement): THREE.WebGPURenderer => new StandIn(canvas) as unknown as THREE.WebGPURenderer;

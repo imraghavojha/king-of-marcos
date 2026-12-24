@@ -112,6 +112,8 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   surface(hair, { porosity: 0.5, puddles: 0, snow: 0.3 });
 
   const glass = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false }); glass.colorNode = vec3(0.02); glass.roughnessNode = float(0.03); glass.metalnessNode = float(0); glass.opacityNode = max(0.1, fade.mul(0.14));
+  // What the lean renderer reads instead of the shaders above.
+  cloth.userData.lean = { kind: 'cloth', map2: shared.folds }; skin.userData.lean = { kind: 'skin', map: shared.skin }; hair.userData.lean = { kind: 'hair', map: person.hair }; glass.userData.lean = { color: 0x020202, opacity: 0.16 };
   return { cloth, skin, hair, glass, state: { dirt, blood, fade, bends, push, stubble, wounds } };
 }
 const int13: Node = tsl.int(13), int0: Node = tsl.int(0);
