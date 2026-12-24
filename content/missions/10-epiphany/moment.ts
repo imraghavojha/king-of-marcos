@@ -4,6 +4,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { atHisPlace, mode, who } from './captain.ts';
+import { toHers } from './houses.ts';
 import { lines } from './lines.ts';
 import { DOME } from './places.ts';
 import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
@@ -241,15 +242,18 @@ export const passed = (c: C) => c.counters['mo/done'] !== undefined;
 const EDGE: Vec3 = [-181.6, -16.7, 660.3];
 /** How to get up there: by her plank from the balcony, or for whoever is down in the street by the ladder behind the saloon. */
 function upTo(c: C): Vec3 {
-  const p = c.players.filter((q) => q.health > 0).sort((a, b) => flat(a.position, WAIT) - flat(b.position, WAIT))[0], [x, y, z] = p?.position ?? WAIT;
+  // For whoever has got furthest. Somebody on the floor below is no nearer, however close.
+  const left = (q: P) => flat(q.position, WAIT) + (q.position[1] < -22.6 ? 60 : 0), p = c.players.filter((q) => q.health > 0).sort((a, b) => left(a) - left(b))[0], [x, y, z] = p?.position ?? WAIT;
   // On its rungs nobody is told to look anywhere else, and not on the last one either: whoever turns round there steps off it.
-  if (flat([x, y, z], LADDER) < 1.9 && x < -185.2) return [-183.6, -16.9, 661.2];
-  // Not along the edge.
-  if (y > -20.4 && x < -161.2) return x > -167 && z > 660.5 ? [-168.5, -19.7, 657.5] : WAIT;
-  if (y > -22.6 && x > -161.6) return x > -157.4 && z < 665.2 ? [-156.7, -21.4, 665.9] : [-163.4, -19.7, 664.5];
-  return LADDER;
+  if (flat([x, y, z], LADDER) < 1.6 && x < -185.1) return [-183.6, -16.9, 661.2];
+  // One step down from the ledge onto the roof between the two houses, and up the snow that lies against the saloon.
+  if (y > -21.2 && (x < -161 || (x < -159 && z < 664.4))) return y < -18 && (x > -168 || Math.abs(z - 657.5) > 1.3) ? [-168.8, -20.5, 657.5] : WAIT;
+  // Along her plank.
+  if (y > -22.6 && x > -161.6) return x > -157.4 && z < 665.2 ? [-156.7, -21.4, 665.9] : [-162.2, -19.7, 665];
+  // She has said it: a plank, off her balcony. The ladder is for whoever stands in front of it.
+  return flat([x, y, z], LADDER) < 13 ? LADDER : toHers(c);
 }
-const LADDER: Vec3 = [-186.6, -24.3, 661.2];
+const LADDER: Vec3 = [-186.1, -24.3, 661.2];
 /** Where the arrow points while it lasts. Null: it has nothing to say. */
 export function pointer(c: C): Vec3 {
   if (c.counters['ring/down'] !== undefined) return CLEAR;
