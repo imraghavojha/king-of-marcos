@@ -1,4 +1,3 @@
-import { gait, PACE, PUSH } from '../../src/shared/gait.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Game } from '../../src/sim/index.ts';
@@ -55,11 +54,6 @@ export class Body {
   private detourUntil = 0;
   private planned = -999;
   private patience = 75;
-  private wider = 1;
-  /** Steps up that he did not get on, how often, and until when he leaves them alone. */
-  private no: { at: Vec3; times: number; until: number }[] = [];
-  private held: Vec3 = [1e9, 0, 0];
-  private heldAt = 0;
   /** The last search ended nowhere. */
   private blind = false;
   private last: Vec3 | null = null;
@@ -98,20 +92,15 @@ export class Body {
   go(f: InputFrame, s: Snapshot, i: number, to: Vec3, near = 1, run = false): number {
     const p = s.players[i].position, t = s.tick, left = Math.hypot(flat(p, to), Math.max(0, Math.abs(p[1] - to[1]) - 1.5));
     if (left < near) return left;
-    const moved = !this.to || Math.hypot(this.to[0] - to[0], this.to[1] - to[1], this.to[2] - to[2]) > 3, hops = gait.on && this.hopping(p, t), lost = (t - this.since > 75 && t - this.planned > this.patience) || hops;
+    const moved = !this.to || Math.hypot(this.to[0] - to[0], this.to[1] - to[1], this.to[2] - to[2]) > 3, lost = t - this.since > 75 && t - this.planned > this.patience;
     // Something fell into the way, or opened one. Everybody can see that.
     const course = courseState(this.w), changed = course !== this.course;
     // After a cabin that rides through the air there is no way, wherever it is by now, and its own ride is no news either.
     const step = this.last ? flat(this.last, to) : 0, rides = this.blind && step > 0 && step < 15 && t - this.planned <= this.patience;
     this.last = [...to];
     if (changed && !rides) this.patience = 75;
-    if (moved && !rides) [this.wider, this.no] = [1, []];
     if ((moved && !rides) || lost || (changed && !rides) || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
-      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost, t));
-      // Whoever found no way looks further the next time. At a wall he would otherwise plan to stand where he stands, for ever.
-      if (!found.reached) this.wider *= 4;
-      // And if a step he failed at is on the only way there is, he has to try it again.
-      if (!found.reached && this.wider > 12) this.no = [];
+      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, 25_000);
       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
       this.blind = !found.reached;
@@ -126,45 +115,9 @@ export class Body {
       if (Math.abs(q[1] - p[1]) < 0.35 && this.straight(p, q)) { next = q; this.at = k; break; }
     }
     this.walk(f, s, i, bearing(p, next), run);
-    if (gait.on) this.corner(f, s, i, next);
     // Up a ledge: face it and jump.
     if (next[1] > p[1] + 0.45 && flat(p, next) < 1.6 && t % 8 === 0) f.buttons |= B.jump;
     return left;
-  }
-  /**
-   * Whoever runs cannot turn on the spot (src/shared/gait.ts). Without this he would circle round the next point of his way for ever. A person
-   * slows down before a sharp corner, and as soon as he is off his line.
-   */
-  private corner(f: InputFrame, s: Snapshot, i: number, next: Vec3) {
-    const { position: p, velocity: v } = s.players[i], now = Math.hypot(v[0], v[2]), d = flat(p, next);
-    if (now < 1.4 || s.tick < this.detourUntil) return;
-    const k = Math.min(this.points.length - 1, Math.max(this.at, this.points.indexOf(next)) + 3), on = this.points[k], u0 = (next[0] - p[0]) / (d || 1), u1 = (next[2] - p[2]) / (d || 1);
-    const far = on ? flat(next, on) : 0, bend = far > 0.3 ? Math.acos(Math.max(-1, Math.min(1, (u0 * (on[0] - next[0]) + u1 * (on[2] - next[2])) / far))) : 0;
-    const off = Math.acos(Math.max(-1, Math.min(1, (u0 * v[0] + u1 * v[2]) / now)));
-    // How fast he may be there, and so how fast he may be here.
-    // At the end of his way he wants to stand, or he runs past it, turns, and runs past it again.
-    const there = next === this.points.at(-1) ? 1.2 : bend > 0.5 ? 1.2 / Math.sin(bend / 2) : 9, here = Math.min(Math.sqrt(there * there + 2 * 6 * d), off > 0.5 ? Math.max(1.2, Math.sqrt(PUSH.bend * d) * 0.6) : 9);
-    if (here < (f.buttons & B.sprint ? PACE.sprint : PACE.jog)) { f.buttons &= ~B.sprint; f.moveY = Math.min(1, here / PACE.jog); }
-  }
-  /** Eight seconds in the same three metres, on the way somewhere else. Up and down is no way. */
-  private hopping(p: Vec3, t: number) {
-    if (flat(p, this.held) > 3 || t < this.heldAt) [this.held, this.heldAt] = [[...p], t];
-    if (t - this.heldAt < 240) return false;
-    this.heldAt = t;
-    return true;
-  }
-  /** How far to look for a way, and where it does not go although the plan says so: a step up that he did not get on. */
-  private learnt(p: Vec3, lost: boolean, t: number): [number?, number?, boolean?, ((x: number, z: number, y: number, rise: number) => boolean)?] {
-    if (!gait.on) return [25_000];
-    const ledge = lost ? this.points.find((q, k) => k > 0 && q[1] > this.points[k - 1][1] + 0.45 && flat(p, q) < 3) : undefined;
-    if (ledge) {
-      // One miss is bad luck: he came too fast, or jumped too soon. After the second one he goes another way, and after half a minute he has forgotten.
-      let known = this.no.find((q) => flat(q.at, ledge) < 2 && Math.abs(q.at[1] - ledge[1]) < 1);
-      if (!known) this.no.push((known = { at: ledge, times: 0, until: 0 }));
-      if (++known.times > 1) known.until = t + 900;
-    }
-    const no = this.no.filter((q) => q.until > t).map((q) => q.at);
-    return [25_000 * Math.min(12, this.wider), 1.6, false, no.length ? (x, z, _, rise) => rise > 0.45 && no.some((q) => Math.abs(q[0] - x) < 9 && Math.abs(q[2] - z) < 9) : undefined];
   }
   /** Can the legs go straight there? */
   straight(p: Vec3, q: Vec3) {
@@ -374,7 +327,6 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
   const bodies = [0, 1, 2, 3].map((i) => { const b = new Body(g.world, seed + 101 * i); b.smooth = smooth; return b; }), tried = new Map<string, number>();
   let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, busy = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }));
   /** Whoever has got out of a car that would not go does not get into the same one again at once. */
-  const knocks = [0, 1, 2, 3].map(() => ({ car: -1, times: 0, at: 0 }));
   const dead = [0, 1, 2, 3].map(() => ({ car: -1, until: 0 })), wont = (i: number, car: { id: number } | undefined, t: number) => car?.id === dead[i].car && t < dead[i].until && t > dead[i].until - 700;
   return {
     /** Ticks spent at the goal with nothing left to do. */
@@ -403,20 +355,14 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
           return f;
         }
       }
-      const beside = [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], boards = p.use === 'drive' && !wont(i, beside, s.tick);
-      // The marker stands on the car itself or at its door: he is meant to get in, not to climb onto its roof.
-      const meant = !!target && !!beside && flat(beside.position, target) < 2.5;
+      const boards = p.use === 'drive' && !wont(i, [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], s.tick);
+      const foe = s.weaponsLowered || !fight ? -1 : body.enemy(s, i, 32);
       const away = target ? Math.hypot(flat(p.position, target), Math.max(0, Math.abs(p.position[1] - target[1]) - 1.5)) : 0;
-      // With the weapon at his cheek he is half as fast as he was. Whoever has far to go keeps it for those who are close.
-      const foe = s.weaponsLowered || !fight ? -1 : body.enemy(s, i, gait.on && away > 25 ? 15 : 32);
       if (plan && (s.tick > plan.until || s.tick < plan.until - 1000)) { tried.set(plan.key, (tried.get(plan.key) ?? 0) + 1); plan = null; }
       // Far to go and a car beside the road: anybody would take it. Not a third time, though.
       const ride = away > 60 && foe < 0 && (tried.get('ride') ?? 0) < 2 ? s.vehicles.find((c) => c.health > 0 && c.kind !== 'horse' && !wont(i, c, s.tick) && flat(c.position, p.position) < 18) : undefined;
       if (ride) {
-        const left = body.go(f, s, i, ride.position, 2.6, true);
-        if (left < 3.4 || boards) f.buttons |= body.tap(s, i, 10);
-        // A person who stands beside a car and is offered no seat goes on after two seconds. The others wait out their time, as they always have.
-        if (smooth && left < 3.4 && !boards) { const waits = (tried.get('ride waits') ?? 0) + 1; tried.set('ride waits', waits); if (waits > 60) { dead[i] = { car: ride.id, until: s.tick + 699 }; tried.set('ride', (tried.get('ride') ?? 0) + 1); tried.delete('ride waits'); tried.delete('ride at'); return f; } }
+        if (body.go(f, s, i, ride.position, 2.6, true) < 3.4 || boards) f.buttons |= body.tap(s, i, 10);
         if ((tried.get('ride at') ?? s.tick) + 450 < s.tick) { tried.set('ride', (tried.get('ride') ?? 0) + 1); tried.delete('ride at'); } else tried.set('ride at', tried.get('ride at') ?? s.tick);
         return f;
       }
@@ -430,8 +376,6 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
         plan ??= interest(s, p.position, target);
         if (plan) {
           const left = body.go(f, s, i, plan.at, plan.shoot ? 9 : 0.9, true);
-          // Here, and it asks for nothing: a person looks at something else instead of waiting for it.
-          if (smooth && left < (plan.shoot ? 9 : 0.9) && !p.use) { const waits = (tried.get(`waits ${plan.key}`) ?? 0) + 1; tried.set(`waits ${plan.key}`, waits); if (waits > 60) { tried.delete(`waits ${plan.key}`); plan.until = s.tick; } }
           if (plan.shoot && fight && left < 14 && body.sees(p.position, ...plan.at)) body.shootAt(f, s, i, plan.at);
         }
       }
@@ -439,16 +383,9 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       if (p.carrying) { plan = null; if (target && body.go(f, s, i, target, 3, false) < 3.5) f.buttons |= body.tap(s, i, 10); return f; }
       if (p.use === 'carry' && plan?.key.startsWith('person')) f.buttons |= body.tap(s, i, 10);
       if (p.use && p.use !== 'drive' && p.use !== 'carry') f.buttons |= body.tap(s, i, 10);
-      else if (boards && (meant || plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
+      else if (boards && (plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
       // Work that wants the key held.
       if (p.use === 'work' && s.tick % 300 > 150) f.buttons |= B.use;
-      // A car that puts him out again as soon as he sits: he walks away after the third time.
-      if (gait.on && p.use === 'drive' && f.buttons & B.use) {
-        const car = [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], n = knocks[i];
-        if (car && (n.car !== car.id || s.tick - n.at > 150 || s.tick < n.at)) [n.car, n.times] = [car.id, 0];
-        n.at = s.tick;
-        if (car && ++n.times >= 3) { dead[i] = { car: car.id, until: s.tick + 600 }; n.times = 0; }
-      }
       if (foe >= 0) { idle = 0; body.shoot(f, s, i, foe); }
       return f;
     },
