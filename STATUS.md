@@ -1,5 +1,5 @@
 state: ready
-step: tests on 28841ca6 (the new walk, second version) for the merged state, see tests-28841ca6.txt; all five car parks stay ready
+step: four tests adapted to the new walk, commit 74c7161c on cloud/sima-hall-tests; next my share of the tests on the final commit of the walk; all five car parks stay ready
 
 **Tests on 28841ca6** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 108 files, 927 tests, 904 passed, 23 failed, 0 skipped; 16 new since ec0bb15b, 3 gone. **Before it goes live:** in a crowd he stands still for 49 of 209 ticks instead of 7 (herd:127, the softer first step); the wall is mended only for whoever stands square to it, a door and the theatre trap still let him slip (plays:94, water-and-traps:66); soldiers are milder by the new brake, 57 damage for 66 (squad:7, squad:17). Older than the walk: a man who falls can hang above the ground alive (course:112). Ten of the new ones are the test. Word for word in `tests-28841ca6.txt`. Nothing repaired.
 
@@ -35,6 +35,14 @@ step: tests on 28841ca6 (the new walk, second version) for the merged state, see
 
 **If you already took step 7 or 6 at commit 421f3ad or before, take them again.** That version has mistakes of mine: above 12 buried blocks round the greenhouses, each 0.6 m wide, a player could fall through the ground (1 to 2 m), some pipes hung in the lane, and four planks stood in the air over Thornton's lawn. All fixed, and `clash.py` now looks for the first kind.
 ## Take over
+
+**Tests for the new walk: `74c7161c` on `cloud/sima-hall-tests`**, one commit on 544f4c44, only files in `tests/`. No limit is moved, all four hold with the old walk too, the type check is clean, and each one fails when I break what it guards.
+- `drag:25`: he gets a second to get going, then the same four seconds with the same 6 to 6.6 m.
+- `water-and-traps:110`: he walks until he is 2 m out, for two seconds at most, instead of for a number of ticks.
+- `boss-rules:106`: it never saw the second blow. It stopped looking 120 ticks after the first one, and the second falls after 130 with the old walk, 169 with the new. Now another player stays where he is, is hit, and shows when it falls; whoever walks away is watched until then.
+- `moments:125`: chance, with the old walk as well. With nothing to do he strolls anywhere within 25 m, and from far off the tower is small: 3 of 100 games miss with the old walk, 5 of 100 with the new. Now four players in a walled yard: 0 of 100 with either. It is four tests now, so there are three more in all.
+- **`quiet:33` is left as it is: the test is right, and I take back that it is the test's fault.** A bottle no longer gives a sneaking player enough time. Six places for the guard, three players: with the old walk he gets past 18 times of 18, with the new one 6, and only 4 of them by the bottle alone. The guard is back after the same 10 seconds, but sneaking is slower (`LOOK = 150` in `src/sim/lure.ts`). With 240 / 300 / 360 it is 9 / 12 / 14 of 18 by the bottle alone. The test also needs `aim()` in `tools/lab/quiet.ts` to leave out throws that hit the guard on the way, as happens at its one place, 22 m; with that and 300 it passes, with 240 not.
+- Still red on 544f4c44 in these files, and the game's: `boss-rules:55`, `water-and-traps:66`. A hint for the second: in the trap he waits to press against the side (`m.pressing`, `src/shared/movement.ts:440`). Without that condition he gets out in time, but then he is also made to climb where he should not (`water-and-traps:110`).
 `tools/city/heroes/landmark-woods/`, all of it, after or with `landmark-matthews`. The same two commands with its name. `yaw` and outline are turned a quarter, so that its ramps run along y; the place is the same.
 
 `tools/city/heroes/landmark-tower-deck/`, all of it, after or with `landmark-matthews` (its `deck/` has grown). The same two commands with its name. `hero.ts` notes 8.6 m instead of 11.9 m: the survey has no laser point there, see NOTES.md.

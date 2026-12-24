@@ -51,9 +51,8 @@ STILL THERE
                    that is turned by 1 degree he slips 0.9 m in 7 s from two of five starting points, by 5 degrees 2.5 to 3.0 m from all. With
                    the old walk 0.06 to 0.12 m. Without the sliding rule (movement.ts, SLIDES) it passes.
   water-and-traps:66    GAME, the same rule. Out of the trap of the theatre in 15 / 54 / 53 and 71 ticks. Without the rule it passes.
-  quiet:33         Now the TEST: the lab's bottle flies from 5 cm further back, hits the guard instead of passing him (health 80 to 72), and there is
-                   a fight, in eight seeds of eight. What I wrote on ec0bb15b, that a bottle does not last for the slower sneaking, is neither
-                   answered nor shown by it: src/sim/lure.ts is the same.
+  quiet:33         CORRECTED LATER ON 24 DECEMBER: GAME. The bottle hits the guard at this one place because the lab throws badly, but at six places with three
+                   players he gets past 18 / not measured / 6 times of 18 (the last on 544f4c44): the guard is back before a sneaking player is past.
   course:79, 130, boss-rules:106, moments:125   TEST, as on ec0bb15b. The two of course pass with a sprint and a later jump, boss-rules with 12 s for 8.
 
 TESTS THAT ARE NEW: 5, all pass (pastime 2, chase 1, rules 1, stairs 1). No test is gone. Repaired nothing.
