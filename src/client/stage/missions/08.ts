@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
-import { RACKS, WORN } from '../../../../content/missions/08-command-performance/wardrobe.ts';
+import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
 import { kingHangs, MOUTH } from '../things/index.ts';
@@ -163,14 +163,6 @@ function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
   if (part === 'king') f.put(key, 'stageCrown', f.at(at, 0, -0.07), { yaw });
   else if (part === 'sergeant') f.put(key, 'stageSash', f.at(at, 0, -0.42), { yaw });
   else f.put(key, 'treeCostume', at, { yaw, roll: 0.015 * Math.sin(f.t * 2) });
-}
-function costumes(f: Frame) {
-  for (const part of WORN) {
-    const at = f.s.props?.find((p) => p.id === 'worn/' + part && p.active)?.position;
-    // The simulation says roughly where. The one who stands there says exactly.
-    const who = at && [...f.s.players].sort((p, q) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) - Math.hypot(q.position[0] - at[0], q.position[2] - at[2]))[0];
-    if (who && who.health > 0 && who.vehicle === null) dress(f, 'on/' + part, part, f.at(who.position, 0, who.stance === 'crouch' ? 1.22 : 1.76), who.yaw);
-  }
 }
 
 /** She sits in a hole in the floor with a candle and the only copy that has every page. */
@@ -390,7 +382,6 @@ export const performance: Score = (f) => {
   theDeath(f);
   theFall(f);
   thePrompter(f, yaw);
-  costumes(f);
   theLight(f);
   theMachines(f, yaw);
 };

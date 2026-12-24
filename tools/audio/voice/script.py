@@ -20,6 +20,8 @@ CAST.update({'bethann': ('af_jessica', -1, .5), 'imani': ('af_kore', -1, .5), 'l
  'spearman': ('hm_omega', -1, .5), 'porter': ('pm_alex', -2.5, .5), 'penitent': ('pm_santa', -2, .4)})
 # Heard, and never seen speaking: the loudspeaker of the library, a boy who is asleep, a sergeant with a flag, a priest who calls numbers.
 CAST.update({'ceiling': ('af_bella', -1, .3), 'sleeper': ('am_puck', 1.5, .4), 'flagman': ('am_fenrir', -1.5, .8), 'usher': ('bm_fable', -2, .5)})
+# Mission 4 on the way home: one who cannot walk any more, and one with a list and a horse.
+CAST.update({'prisoner': ('af_sky', -2, .5), 'rider': ('im_nicola', -2.5, .4)})
 FRIENDS = ('raghav', 'aadin', 'dhruv', 'mohit')
 def slug(t): return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', t.lower())))[:60]
 def spelled(t): return t.replace('’', "'").replace('…', '...')
@@ -36,6 +38,9 @@ def missions():
     for f in sorted(glob.glob(ROOT + '/content/missions/*/*.ts')):
         s = open(f, encoding='utf8').read(); a, b = Q.format(1), Q.format(2)
         for m in re.finditer(r'speaker:\s*' + a + r'\s*,\s*line:\s*' + b + r'|\bsay\(\s*' + Q.format(3) + r'\s*,\s*' + Q.format(4), s): yield (m['t1'] or m['t3'], plain(m['t2'] or m['t4'] or ''))
+        # Mission 15 calls the same helper `line`.
+        if re.search(r'const line = \(speaker: string, line: string\)', s):
+            for m in re.finditer(r'\bline\(\s*' + a + r'\s*,\s*' + b, s): yield m['t1'], plain(m['t2'])
         # `he('...')` where he is one person, a list of lines handed to one person, and a list somebody reads from.
         for own in re.finditer(r"const (\w+) = \((?:line|text)[^)]*\)[^=]*=> say\('(\w+)', \w+\)", s):
             for m in re.finditer(r'\b' + own[1] + r'\(\s*' + a, s): yield own[2], plain(m['t1'])

@@ -41,7 +41,7 @@ try {
       const steps = tick < 0 ? 1 : Math.min(3, S.tick - tick); tick = S.tick;
       for (let n = 0; n < steps; n++) move = play({ position: p.position, yaw: view.yaw, pitch: view.pitch, reloading: p.reloading }, S.soldiers, B);
       // In the flood he only stands there and is taken along.
-      const quiet = performance.now() - t0 < 2500 || ${men === 'flood' || men === 'breach' || men === 'watch'};
+      const quiet = performance.now() - t0 < 2500 || ${men === 'flood' || men === 'breach' || men === 'watch' || men === 'pair' || men === 'plea'};
       // Per display frame. The game adds these to the view every frame, two per tick at 60 Hz.
       input.scripted.yaw = quiet ? 0 : move.turn / 2; input.scripted.pitch = quiet ? 0 : move.tilt / 2;
       input.scripted.moveX = quiet ? 0 : move.moveX; input.scripted.moveY = quiet ? 0 : move.moveY;

@@ -1,6 +1,6 @@
 // Shared by the bench tools: one Chrome page showing the game, and a turn on the GPU.
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { mkdir, readdir, rm, rmdir, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,9 +13,24 @@ export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\
 }));
 
 const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
-const PICTURES_AT_ONCE = 3, OVERTAKE = 12 * 60_000;
+const PICTURES_AT_ONCE = 3, OVERTAKE = 30 * 60_000;
+/** Each timing empties the chip first, which costs everybody minutes. So timings go one after the other: when one ends, the next one in line follows at once, for at most a quarter of an hour. */
+const BATCH = '/tmp/king-of-marcos-gpu.batch', TOGETHER = 15 * 60_000;
+const batch = () => { try { const [from, last] = readFileSync(BATCH, 'utf8').split(' ').map(Number); return Date.now() - last < 6000 && Date.now() - from < TOGETHER ? from : 0; } catch { return 0; } };
 /** Longest turn, not counting time in which the guard has frozen the job. Films of real play need about six minutes. A page that hangs would keep everyone waiting. */
 const LONGEST = Number(process.env.GPU_TURN_MINUTES ?? 12) * 3;
+
+let asked = 0, stopped = new Set();
+/** Frozen or suspended processes among these. They keep their place in line, but nobody waits behind them. Looked at every five seconds. */
+function asleep(names) {
+  if (Date.now() - asked < 5000 || !names.length) return stopped;
+  asked = Date.now();
+  try {
+    const out = execFileSync('/bin/ps', ['-o', 'pid=,stat=', '-p', names.map((n) => n.split('_')[1]).join(',')], { encoding: 'utf8' });
+    stopped = new Set(out.split('\n').filter((l) => /^\s*\d+\s+T/.test(l)).map((l) => l.trim().split(/\s+/)[0]));
+  } catch { stopped = new Set(); }
+  return stopped;
+}
 
 let looked = 0, tight = false;
 /** Little memory left: pages of the game crash then, first the ones that are being filmed. Looked at every ten seconds. */
@@ -47,7 +62,7 @@ async function living(folder) {
 
 /**
  * One GPU, many agents. First come, first served. Timings get the GPU to themselves; pictures may share it.
- * While pictures are being taken, a picture may pass the timings ahead of it, until one of those has waited twelve minutes.
+ * While pictures are being taken, a picture may pass the timings ahead of it, until one of those has waited half an hour.
  * `near` is called once, when at most two others are ahead: time to load what the job needs. Whoever loads earlier keeps half a
  * gigabyte for nothing, and with thirty in line that was all the memory there is.
  * Returns a function that ends the turn.
@@ -72,9 +87,13 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
       if (!waited) console.error('Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). This starts by itself.');
       waited += 5000; await new Promise((r) => setTimeout(r, 5000)); continue;
     }
-    const line = await living(LINE), ahead = line.slice(0, line.indexOf(name));
+    const all = await living(LINE), before = asleep(all.slice(0, all.indexOf(name)));
+    let line = all.filter((n) => n === name || !before.has(n.split('_')[1]));
+    // Right after a timing the other timings come first, but nobody goes ahead of a release check.
+    if (batch() && line.some((n) => n.endsWith('_timing')) && !line[0].startsWith('0_')) line = [...line.filter((n) => n.endsWith('_timing')), ...line.filter((n) => !n.endsWith('_timing'))];
+    const ahead = line.slice(0, line.indexOf(name));
     if (near && ahead.length <= 2) { near(); near = null; }
-    const pass = kind === 'picture' && ahead.length > 0 && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
+    const pass = kind === 'picture' && ahead.length > 0 && !batch() && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
     const seats = short() ? 1 : room;
     if (pass) {
       const inside = await living(INSIDE);
@@ -95,6 +114,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
   }
   await rm(join(LINE, name), { force: true });
   near?.();
+  const first = batch() || Date.now();
   let beats = 0;
   const beat = setInterval(() => {
     const now = new Date(); utimes(LOCK, now, now).catch(() => {});
@@ -102,7 +122,11 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
     console.error(`Stopped: this job had the GPU for ${LONGEST / 3} minutes and others are waiting. Does the page hang? Split long recordings, or set GPU_TURN_MINUTES.`);
     quit();
   }, 20_000);
-  return async () => { clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit); leave(); };
+  return async () => {
+    clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit);
+    if (kind === 'timing') writeFileSync(BATCH, `${first} ${Date.now()}`);
+    leave();
+  };
 }
 
 /**

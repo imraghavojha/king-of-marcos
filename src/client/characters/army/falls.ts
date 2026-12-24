@@ -379,6 +379,17 @@ export class Falls {
     const k = cell(x, z);
     this.pile.set(k, Math.max(this.pile.get(k) ?? -Infinity, y + m.dying!.support + 0.21));
   }
+  /** For bodies that lie down without this file (characters/physical/army.ts): how much higher the dead make the ground, and one more of them. `p`: joints, three numbers each. */
+  heap(x: number, z: number, ground: number) {
+    const top = this.pile.get(cell(x, z)) ?? -Infinity;
+    return top > ground && top < ground + 0.85 ? top - ground : 0;
+  }
+  lie(p: ArrayLike<number>) {
+    for (const i of [0, 3, 4, 20, 24]) {
+      const k = cell(p[i * 3], p[i * 3 + 2]);
+      this.pile.set(k, Math.max(this.pile.get(k) ?? -Infinity, p[i * 3 + 1] + 0.09));
+    }
+  }
   constructor(c: Crowd) {
     this.rig = new Rig(c.data);
     this.pool = Array.from({ length: c.budget.near === 60 ? 6 : c.budget.near === 120 ? 10 : 16 }, () => new Fall());

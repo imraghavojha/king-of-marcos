@@ -1,0 +1,53 @@
+diff --git a/content/missions/03-dine-in/lines.ts b/content/missions/03-dine-in/lines.ts
+index 9b5f662..4708be8 100644
+--- a/content/missions/03-dine-in/lines.ts
++++ b/content/missions/03-dine-in/lines.ts
+@@ -43,7 +43,7 @@ export const lines = {
+   missingNo: say('marshal', 'No. Nobody ever has.'),
+   missingNone: say('marshal', 'Doesn’t matter. They’ll be cold by morning.'),
+   hatch: say('cook', 'You’re not one of his. You’re not, are you?'),
+-  hatch2: say('cook', 'Listen. My van’s out by the road, and it’s full of kids. If he asks, it doesn’t run.'),
++  hatch2: say('cook', 'If he asks, my van doesn’t run.'),
+   hatch3: say('cook', 'Go. Go, he counts how long it takes.'),
+   wall: say('spearman', 'My brother was on that road. I need some air. Tell him I’ve eaten.'),
+   notMine: he('You’re not one of mine.'),
+@@ -98,7 +98,7 @@ export const lines = {
+   bookBeaten: he('Take the cook. Take the bread. Give it here.'),
+   beaten: he('Thirty-one sacks. Thirty. Let me count.'),
+   idleHouse: say('player', 'That cooler. Somebody’s banging on the door.'),
+-  idleOut: say('player', 'We’ve got to get out of here. Back door, roof, I don’t care.'),
++  idleOut: say('player', 'I’d take the roof, honestly.'),
+   // Her keys, and who is three
+   out: say('sergeant', 'Out! It’s all coming down! Out!'),
+   keys: say('cook', 'He’s got my keys! By the counter, he hangs up everything!'),
+@@ -123,8 +123,8 @@ export const lines = {
+   idleSit: say('player', 'There’s a gap between those two. Down.'),
+   // The lane
+   van1: say('cook', 'Not in the van. It’s full of kids. Here, take the bag.'),
+-  van2: say('cook', 'They’ll come after me. They come after anything with a light on it.'),
+-  van3: say('cook', 'Take the delivery car. Keep the sign lit. I’ll pick you up at the car wash.'),
++  van2: say('cook', 'They chase lights. Take the taco car.'),
++  van3: say('cook', 'Meet me at the car wash.'),
+   finder: say('levy', 'This one was under the van, sir. He bites.'),
+   shove: say('cook', 'I wasn’t lying. It really doesn’t run. Get behind it and push!'),
+   shoveBoy: say('cook', 'It really doesn’t run. He’ll steer. Get behind it and push!'),
+@@ -155,8 +155,8 @@ export const lines = {
+   curious: say('levy', 'Was that you, with the light?'),
+   onHer: say('cook', 'They’re behind me again. What happened to your light?'),
+   again: say('player', 'It’s on! Get in, get in!'),
+-  idlePlug: say('player', 'It’s the plug. In the boot, it’s always the plug.'),
+-  idleDrive: say('player', 'West. Under the interstate, past the shops.'),
++  idlePlug: say('player', 'It’s the plug. It’s always the plug.'),
++  idleDrive: say('player', 'Car wash is under the interstate, right?'),
+   steering: say('player', 'I’m not steering. That’s not me, I’m not steering!'),
+   eats: say('levy', 'It’s eating them.'),
+   idea: say('player', 'It’ll go on without us. Out. Quietly.'),
+@@ -190,7 +190,7 @@ export const lines = {
+   ourCart: say('levy', 'That’s our cart! Hey! That’s our cart!'),
+   morning: say('levy', 'Is it morning?'),
+   clean: say('player', 'Cleanest cart in Texas.'),
+-  idleCart: say('player', 'Pull. It only has to get to the brushes.'),
++  idleCart: say('player', 'The brushes do the rest. Pull.'),
+   quiet: say('player', 'Where did everybody go?'),
+   truce: say('marshal', 'You broke bread, and then you broke his arm.'),
+   truceSat: say('marshal', 'He’s still sitting there, counting. The king won’t like that.'),

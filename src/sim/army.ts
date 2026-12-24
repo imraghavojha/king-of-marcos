@@ -19,7 +19,7 @@ import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
-import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+import { apart, clinging, dropping, hurl, mayHurl, slabTick } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
@@ -27,6 +27,7 @@ import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { merciful, mercyTick } from './mercy.ts';
+import { chase, strikeOnTheRun } from './chase.ts';
 import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, shoved, sway } from './body.ts';
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
@@ -600,9 +601,18 @@ export function armyTick(g: Game) {
       a.vx[i] *= 0.79;
       a.vz[i] *= 0.79;
       a.vy[i] -= 0.6;
-      b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
+      const under = w.groundHeight(b.x[i], b.z[i], y + 0.4);
+      const to = y + a.vy[i] * dt;
+      b.y[i] = Math.max(under, to);
+      // On the ground he does not go on falling, or getting up after a second would kill him.
+      if (to <= under) {
+        const hard = a.vy[i] < -12;
+        a.vy[i] = 0;
+        if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
+      }
       continue;
     }
+    if (w.course && !a.aboard[i] && dropping(g, i, k)) continue;
     if ((a.maimed[i] & GONE || s.mercy.slot === i || s.mercy.friend === i) && merciful(g, i, p, d)) continue;
     if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {
@@ -671,6 +681,7 @@ export function armyTick(g: Game) {
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
+      else if (!ranged && !e) strikeOnTheRun(g, i, p);
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
@@ -1160,6 +1171,7 @@ export function armyTick(g: Game) {
       continue;
     }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
+    if (pace && !place && !lined && !sheltering && !panic && !e && !ranged && !watching && dx * (q[0] - x) + dz * (q[2] - z) > 0) pace = chase(g, i, p, d, pace);
     if (a.maimed[i] & LEGS) pace *= legsLeft(a.maimed[i]);
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a

@@ -24,8 +24,8 @@ export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 export const PUSH = {
   /** From standing, and what is left of it at full sprint. */
   start: 8.5, late: 2.6,
-  /** Against the way he goes: letting go of the keys, or turning back. */
-  brake: 8.5,
+  /** Against the way he goes: letting go of the keys, or turning back. Hard first and soft at the end: so much, and more for every metre per second he has. */
+  brake: 5.5, harder: 1.3,
   /** Across it: how tight a bend can be. Radius = speed² / bend. */
   bend: 9,
 };
@@ -63,7 +63,7 @@ export function drive(v: [number, number, number], wantX: number, wantZ: number,
   }
   let most = PUSH.start;
   if (now > 0.25) {
-    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake;
+    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake + PUSH.harder * now;
     most = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (PUSH.bend * PUSH.bend));
   }
   // The last of it comes softly, or he would jerk as he arrives at his pace.
@@ -74,3 +74,6 @@ export function drive(v: [number, number, number], wantX: number, wantZ: number,
 /** The speed he wants, in eighths of a metre per second, as one whole number. 0 is standing. */
 export const packWish = (x: number, z: number) => { const a = Math.round(x * 8), b = Math.round(z * 8); return a || b ? (a + 64) * 128 + b + 64 : 0; };
 export function wished(wish: number | undefined, out: { x: number; z: number }) { out.x = wish ? ((wish >> 7) - 64) / 8 : 0; out.z = wish ? ((wish & 127) - 64) / 8 : 0; }
+
+/** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
+export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }

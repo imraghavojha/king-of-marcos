@@ -1,5 +1,6 @@
 import type { Game } from './index.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
+import { withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
 import { mayControl, took } from './control.ts';
 import { topple } from './kick.ts';
@@ -48,8 +49,29 @@ export function contact(g: Game, i: number, e: Told) {
 export function contactPlayer(g: Game, p: PlayerState, e: Told) {
   g.events.push({ type: 'body', who: p.id, player: true, ticks: 0, metres: 0, ...e });
 }
+/** The floor tips and he has lost his footing. In every tick in which he slides, with the way he goes in m/s. Told once. */
+export function slips(g: Game, i: number, push: Vec3) {
+  const a = g.s.army;
+  if (a.slid[i] || a.thrown[i]) return;
+  a.slid[i] = 1;
+  contact(g, i, { what: 'fall', cause: 'floor', push });
+}
+/** Whoever slid gets up as soon as he is his own master again: he has found a hold, the floor is level, or he has left it. */
+function footingBack(g: Game) {
+  const a = g.s.army,
+    b = a.view;
+  for (let i = 0; i < b.count; i++) {
+    if (!a.slid[i] || (a.hp[i] > 0 && a.stun[i])) continue;
+    // Nobody gets up in the air.
+    if (a.hp[i] > 0 && g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4) < b.y[i] - 0.6) continue;
+    a.slid[i] = 0;
+    // Thrown by then, the end of his flight says it.
+    if (a.hp[i] > 0 && !a.thrown[i]) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
+  }
+}
 /** At the end of a tick: one stagger for each man, and not more than anybody can see. */
 export function tellBodies(g: Game) {
+  if (g.world.course) footingBack(g);
   const list = g.events.filter((e): e is BodyEvent => e.type === 'body');
   if (list.length < 2) return;
   const drop = new Set<BodyEvent>(),
@@ -142,7 +164,8 @@ export function maim(g: Game, i: number, where: Limb, damage: number, push: Vec3
     const team = teamOf(g, i);
     if (team === 5 || b.unit[i] === U.penitent || a.rage[i]) return;
     a.morale[i] -= 18;
-    if (chance(g, i, 3) < 55) run(g, i, 170 + (b.look[i] % 90));
+    // Two in three go on with their fists.
+    if (chance(g, i, 3) < 33) run(g, i, 170 + (b.look[i] % 90));
   } else if (where === 'legL' || where === 'legR') {
     const again = (a.maimed[i] & LEGS) > 0;
     a.maimed[i] |= where === 'legL' ? LEG_L : LEG_R;
@@ -249,6 +272,33 @@ export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: numbe
     }
   }
   contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by, push, metres: speed * 0.035 });
+}
+/** A moving car that brushes a player on foot. Only told, once in half a second: nothing is taken from him and nobody is moved. */
+export function brushed(g: Game) {
+  const s = g.s;
+  for (const v of s.vehicles) {
+    const [vx, , vz] = v.velocity,
+      speed = Math.hypot(vx, vz);
+    if (speed < 1.5) continue;
+    for (const p of s.players) {
+      const [x, y, z] = p.position;
+      if (p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.stance === 'air' || y > v.position[1] + 1 || y < v.position[1] - 1.5 || !withinVehicle(v, x, z, 0.55)) continue;
+      // Not one who walks along behind it: it has to come towards him, or past him.
+      if ((x - v.position[0]) * vx + (z - v.position[2]) * vz < -1.2 * speed) continue;
+      const key = `brush/${p.id}`;
+      if (s.time - (s.counters[key] ?? -99) < 15) continue;
+      s.counters[key] = s.time;
+      const ox = x - v.position[0],
+        oz = z - v.position[2],
+        along = (ox * vx + oz * vz) / speed,
+        // Away from its side, and a good part of the way it goes.
+        ax = ox - (vx / speed) * along,
+        az = oz - (vz / speed) * along,
+        l = Math.max(0.2, Math.hypot(ax, az)),
+        k = Math.min(9, speed * 0.6);
+      contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'vehicle', at: [x - (ax / l) * 0.3, y + 0.95, z - (az / l) * 0.3], push: [(ax / l) * k * 0.7 + (vx / speed) * k * 0.7, 0, (az / l) * k * 0.7 + (vz / speed) * k * 0.7] });
+    }
+  }
 }
 /** For whoever joins late: [{ id, what }], see BODY.md. */
 export function maimedList(g: Game) {

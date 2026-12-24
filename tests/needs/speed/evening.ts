@@ -1,6 +1,7 @@
 // Whole evenings with four players: recorded once, then played again on any state of the code.
 //   node --experimental-strip-types --no-warnings tests/needs/speed/evening.ts record 09-top-down --into <folder>
 //   node ... evening.ts replay <folder> 09 [--runs 2] [--times <folder>]   Is it the same game to the last digit, and how long does each step take?
+//        [--at-once]   The map after a restart within one step, as it was before point 2. With it everything else has to be the same to the last digit.
 //   node ... evening.ts why <folder> 09 [--over 12] [--times <folder>]     Which functions the long steps spend their time in, and the whole evening.
 //   node ... evening.ts top <folder>                                     What `why` has found: the ten dearest functions, and the long steps with their causes.
 //   node ... evening.ts table <times before> <times after>               Two states of the code beside each other, one line per mission.
@@ -14,11 +15,20 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import type { InputFrame, SimEvent, Snapshot } from '../../../src/shared/types.ts';
 import { acts, actOf, isComplete, led } from '../../../src/lab/adapter.ts';
 import { Player, Session, type Recipe, type Recording } from '../../../src/lab/session.ts';
+import { Game } from '../../../src/sim/index.ts';
+import { Land } from '../../../src/sim/land.ts';
 import { levelFor, ROOT, simBuild } from '../../../tools/lab/level.ts';
 import { disobey, seeker } from '../../../tools/lab/players.ts';
 
 const [mode, ...args] = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
 const EVERY = 15;
+if (args.includes('--at-once')) {
+  const { restore } = Game.prototype, { settle } = Land.prototype;
+  Game.prototype.restore = function (...a) {
+    Land.prototype.settle = function () { settle.call(this, Infinity); };
+    try { restore.apply(this, a); } finally { Land.prototype.settle = settle; }
+  };
+}
 /** The recording of the lab, and a running sum over everything the players hear and are told, which is not part of the state. */
 interface Evening extends Recording { heard: number[] }
 type Out = { snapshot: Snapshot; events: SimEvent[] };

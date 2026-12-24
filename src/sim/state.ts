@@ -158,6 +158,8 @@ export interface Inventory {
   cooldown: number;
   reload: number;
   stage: number;
+  /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
+  half?: Partial<Record<WeaponId, 1 | 2>>;
   streak: number;
   since: number;
   bleed: number;
@@ -179,6 +181,8 @@ export interface Inventory {
   hits: [number, number];
 }
 export interface Car extends VehicleState {
+  /** Its driver got off in this tick, having come with so many steps. It still takes them, or it would fall behind the ground it stands on. */
+  owes?: number;
   route?: Vec3[];
   waypoint?: number;
   cruise?: number;
@@ -209,6 +213,12 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** The mission has said that cars do nothing to players on foot. See cars.ts. */
+    softCars: false,
+    /** [vehicle, share of its speed it owes for somebody on foot], from the last tick. See bump() in cars.ts. */
+    bumps: [] as [id: number, share: number][],
+    /** Where every car was at the end of the last tick, x and z by its id. */
+    carsWere: {} as Record<number, [x: number, z: number]>,
     /** The one man, if any, who has had enough. See mercy.ts. */
     mercy: { next: 1200, slot: -1, id: 0, friend: -1, friendId: 0, kind: '', since: 0, leaves: 0, to: [0, 0, 0] } as import('./mercy.ts').Mercy,
     /** For each player and contingent, by player id times 8 plus contingent. See manner.ts. */

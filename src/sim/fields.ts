@@ -68,6 +68,9 @@ export function crowdings(n: number) {
     /** Wounds that last, and whether he has given up. Bits in body.ts. */
     maimed: new Uint8Array(n),
     kneeUntil: new Uint32Array(n),
+    /** Ticks he has run after somebody, and until when he is out of breath. See chase.ts. */
+    breath: new Uint8Array(n),
+    blown: new Uint32Array(n),
     /** Until this tick his ears ring: he ducks where he is, hears no order and strikes nobody. */
     deaf: new Uint32Array(n),
     /** Until this tick a commander does not let himself be stabbed again. */
@@ -86,6 +89,8 @@ export function crowdings(n: number) {
     herd: new Uint8Array(n),
     /** Ticks for which he holds on to something, because the floor has tipped. */
     cling: new Uint8Array(n),
+    /** 1: he has lost his footing on a floor that tips, and is not on his feet again yet. */
+    slid: new Uint8Array(n),
     /** What he is about to throw at somebody he cannot reach. */
     hurl: new Uint8Array(n),
     /** What stands between him and the player. 1 at eye level, 2 at the knee, 8 once he has looked. */

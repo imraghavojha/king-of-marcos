@@ -70,10 +70,10 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   assert.equal(act(), 'Out');
   assert.ok(said.includes('mast/lands'));
   run(300, bowl(0, 147), () => midnight() > 218);
-  // The walk through the camp is an act of its own (road.ts), and it begins in silence.
-  assert.equal(act(), 'The road');
+  assert.ok(act() === 'Out' && !said.includes('stadium/encore'));
   run(4, bowl(0, 147));
-  assert.ok(!act() && said.includes('stadium/encore') && said.includes('complete'));
+  // The walk through the camp is an act of its own (road.ts), and it begins in silence.
+  assert.ok(act() === 'The road' && !said.includes('stadium/encore'));
 });
 test('each way of breaking it works, once', { skip: !installed }, () => {
   for (const [prop, cause] of [['breaker', 'break/breaker'], ['wire', 'break/show'], ['mastWinch', 'break/mast']]) {

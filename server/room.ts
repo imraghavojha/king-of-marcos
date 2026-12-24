@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { CHARACTERS, MAX_PLAYERS, TICK_RATE } from '../src/shared/constants.ts';
+import { CHARACTERS, MAX_PLAYERS, MOST_MISSED, TICK_RATE } from '../src/shared/constants.ts';
 import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
 import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
 import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
@@ -23,8 +23,8 @@ const WAIT_TICKS = 30;
 const GO_ON_TICKS = 15;
 /** One input is kept back for the next small delay, once there has been one. */
 const CUSHION = 1, QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
-/** A machine that stands still for longer than this many ms does not make up for it. But so many steps of the players still count. */
-const LONG_PAUSE = 250, MOST_MISSED = 60;
+/** A machine that stands still for longer than this many ms does not make up for it. The steps of the players still count, see MOST_MISSED. */
+const LONG_PAUSE = 250;
 /** Steps beyond one for each tick: some for a clock that runs fast, and no more, or somebody could run at double speed. */
 const SPARE_STEPS = 10, SPARE_PER_TICK = 1 / 30;
 const MAX_WAITING_EVENTS = 3000, COSMETIC_TICKS = 10;
