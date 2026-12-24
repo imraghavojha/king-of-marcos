@@ -1,9 +1,8 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
-import { guardOf, rules } from '../pressure.ts';
-import { UNITS } from '../../shared/constants.ts';
+import { guardOf } from '../pressure.ts';
 import type { Band } from './types.ts';
-import { age, become, fence, idle, line, march, measure, say, send, shake, shatter, shift, spot, stab, stairs, turn, type Kind, type Quarry } from './core.ts';
+import { age, bear, become, clear, draw, fence, idle, line, march, measure, say, send, shake, shatter, shift, spot, stairs, track, turn, type Kind } from './core.ts';
 
 // A front of shields with two or three crossbows behind it. It comes a step at a time, on a beat you can hear.
 // Then the shields swing aside like shutters, all together, the crossbows shoot once between them, and for a second
@@ -55,22 +54,13 @@ function places(g: Game, b: Band, out: number, moving: boolean) {
   });
   return shields;
 }
-const clear = (g: Game, b: Band, q: Quarry) =>
-  !g.world.covered(b.x, b.y + 1.5, b.z, q.p.position[0], q.p.position[1] + 1.1, q.p.position[2]);
-
 export const wall: Kind = {
   id: 'shieldWall',
+  front: true,
   start(g, b) {
     b.parts = b.men.map((i) => (g.s.army.view.unit[i] === U.crossbowman ? BOW : SHIELD));
     b.next = g.s.time + BEAT;
-    const { army: a } = g.s;
-    // They carry the big shields before them instead of planting them.
-    for (const i of b.men)
-      if (a.view.unit[i] === U.pavise) {
-        a.view.shield[i] = 15;
-        a.view.flags[i] |= 1;
-        a.deployed[i] = 1;
-      }
+    bear(g, b);
   },
   tick(g, b, q) {
     const s = g.s,
@@ -140,43 +130,14 @@ export const wall: Kind = {
         if (bows.length) {
           become(g, b, 'striking');
           say(g, b, 'bolts/brace/group');
-          const rule = rules(g);
-          guardOf(g, q.p).shot = s.time + rule.shots;
-          for (const i of bows) {
-            if (a.stun[i]) continue;
-            stab(g, i, q.p, TELL[level]);
-            a.delay[i] = 0;
-            g.events.push({ type: 'rangedWarning', soldier: v.id[i], player: q.p.id, unit: UNITS[v.unit[i]], position: [v.x[i], v.y[i] + 1.4, v.z[i]], ticks: TELL[level] });
-          }
+          draw(g, b, bows, q.p, TELL[level]);
         } else b.next = s.time + 60;
       }
       return;
     }
     if (b.state === 'striking') {
       places(g, b, 1, false);
-      // Everybody they can see gets his share. The first bolt goes where he stands, the others beside him.
-      const seen = s.players.filter((p) => {
-        const dx = p.position[0] - b.x,
-          dz = p.position[2] - b.z,
-          d = Math.hypot(dx, dz);
-        return p.health > 0 && d < 30 && -dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw) > 0.7 * d;
-      });
-      bows.forEach((i, n) => {
-        const left = a.wind[i];
-        if (left < 8 || !seen.length) return;
-        const p = seen[n % seen.length],
-          row = Math.floor(n / seen.length),
-          far = Math.max(0.5, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i])),
-          rx = (p.position[2] - v.z[i]) / far,
-          rz = -(p.position[0] - v.x[i]) / far,
-          // Behind somebody who is moving, never in his way. A step aside is enough.
-          runs = p.velocity[0] * rx + p.velocity[2] * rz,
-          off = row * 1.1 * (Math.abs(runs) > 0.8 ? -Math.sign(runs) : row & 1 ? 1 : -1);
-        a.target[i] = p.id;
-        a.aimX[i] = p.position[0] + rx * off;
-        a.aimY[i] = p.position[1] + 1;
-        a.aimZ[i] = p.position[2] + rz * off;
-      });
+      track(g, b, bows);
       if (t > TELL[level] + 2 || !bows.some((i) => a.wind[i])) {
         // Shot, or shot down before he could.
         if (t > 14) become(g, b, 'open');

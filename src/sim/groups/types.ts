@@ -96,4 +96,6 @@ export interface Band {
   /** A place it is about: where the arrows will fall, where the riders start, where the stakes stand. */
   atX: number;
   atZ: number;
+  /** A tick, or a set of bits, that the group remembers. See its file. */
+  mark: number;
 }

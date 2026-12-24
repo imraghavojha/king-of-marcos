@@ -1,6 +1,6 @@
 import type { Game } from '../index.ts';
 import type { State, Army } from '../state.ts';
-import type { PlayerState, Vec3 } from '../../shared/types.ts';
+import type { PlayerState, SimEvent, Vec3 } from '../../shared/types.ts';
 import { UNITS } from '../../shared/constants.ts';
 import { anim as A, counter, unit as U, LIMIT } from '../state.ts';
 import { hurt, launch } from '../combat.ts';
@@ -19,6 +19,21 @@ interface More {
   bandSerial?: number;
   /** By player id: the last tick at which something had hold of him, and what. See control.ts. */
   grips?: Record<number, { at: number; by: string }>;
+  /** What engineers have built. See engineers.ts. */
+  works?: Work[];
+  /** What happened after the groups had their turn in the last tick. */
+  heard?: SimEvent[];
+}
+export interface Work {
+  /** It is a mantlet of the army: slot and id. */
+  slot: number;
+  id: number;
+  band: number;
+  x: number;
+  z: number;
+  yaw: number;
+  /** Tick at which it falls to pieces, once those who built it are gone. */
+  until: number;
 }
 export const state = (g: Game) => g.s as State & More;
 export const bands = (g: Game) => (state(g).bands ??= []);
@@ -26,6 +41,22 @@ export const bands = (g: Game) => (state(g).bands ??= []);
 export function bandOf(g: Game) {
   const a = g.s.army as Army & { band?: Uint16Array };
   return (a.band ??= new Uint16Array(a.view.id.length));
+}
+/** How much of this tick's news they knew when it was their turn. */
+let known = 0;
+export function begin(g: Game) {
+  known = g.events.length;
+}
+/** At the end of a tick: a hook that comes off, a blast from a script. They hear of it in the next one. */
+export function groupsHear(g: Game) {
+  const s = state(g);
+  if (!s.bands?.length) return;
+  s.heard = g.events.slice(known).filter((e) => e.type === 'explosion' || e.type === 'unhook' || e.type === 'soldierDeath').map((e) => structuredClone(e));
+}
+export function* news(g: Game): Generator<SimEvent> {
+  const s = state(g);
+  if (s.heard) yield* s.heard;
+  for (let n = 0; n < known; n++) yield g.events[n];
 }
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** A number that is the same for him every time, from his looks. */
@@ -53,6 +84,9 @@ export function send(i: number, x: number, z: number, yaw: number, pace: number,
   ordered[i] = 1;
 }
 
+export function dismiss(i: number) {
+  ordered[i] = 0;
+}
 /** Everything a group needs to know about whom it is after. */
 export interface Quarry {
   p: PlayerState;
@@ -67,7 +101,8 @@ export interface Quarry {
 export function quarry(g: Game, b: Band): Quarry | null {
   const s = g.s;
   let k = g.playerIndex(b.target);
-  if (k < 0 || s.players[k].health <= 0 || (s.time + b.id * 7) % 45 === 0) {
+  // Once they have shown whom it is for, it stays for him.
+  if (k < 0 || s.players[k].health <= 0 || (b.state !== 'striking' && (s.time + b.id * 7) % 45 === 0)) {
     // Whoever is closest, but not somebody else at every step.
     let best = Infinity,
       chosen = -1;
@@ -98,6 +133,8 @@ export function become(g: Game, b: Band, to: GroupState) {
   b.since = g.s.time;
   counter(g.s, `group/${b.kind}/${to}`);
   if (to === 'striking') b.strikes++;
+  // Open means open: no arm that is already up comes down.
+  if (to === 'open') for (const i of b.men) g.s.army.wind[i] = 0;
   if (to !== 'broken') say(g, b, `group/${b.kind}/${to}`);
 }
 export const age = (g: Game, b: Band) => g.s.time - b.since;
@@ -179,7 +216,7 @@ export function shatter(g: Game, b: Band, why: Why, flee = 62, stand = 22) {
 }
 
 /** Who has fallen, been kicked out or gone his own way since the last tick, and what that did to the others. */
-export function muster(g: Game, b: Band, worth: (n: number) => number) {
+export function muster(g: Game, b: Band, worth: (n: number) => number, front: boolean) {
   const s = g.s,
     a = s.army,
     v = a.view,
@@ -187,9 +224,7 @@ export function muster(g: Game, b: Band, worth: (n: number) => number) {
     f = [-Math.sin(b.yaw), -Math.cos(b.yaw)];
   // Half of them down breaks any group, wherever the shots came from.
   const one = 100 / Math.max(2, 0.55 * b.of);
-  // What fell on them at the very end of the last tick has left no word. Two at once is a blast.
-  let gone = 0;
-  for (let n = 0; n < b.men.length; n++) if (v.id[b.men[n]] === b.ids[n] && a.hp[b.men[n]] <= 0) gone++;
+  const told = [...news(g)];
   for (let n = b.men.length - 1; n >= 0; n--) {
     const i = b.men[n];
     if (v.id[i] === b.ids[n] && a.hp[i] > 0 && !a.thrown[i]) {
@@ -214,7 +249,7 @@ export function muster(g: Game, b: Band, worth: (n: number) => number) {
       why = 'kick';
       cost = Math.max(cost, 30);
     } else {
-      const e = g.events.find((e) => e.type === 'soldierDeath' && e.soldier === b.ids[n]);
+      const e = told.find((e) => e.type === 'soldierDeath' && e.soldier === b.ids[n]);
       if (e?.type === 'soldierDeath') {
         const from = e.impulse[0] * f[0] + e.impulse[2] * f[1],
           far = Math.hypot(e.impulse[0], e.impulse[2]);
@@ -227,14 +262,11 @@ export function muster(g: Game, b: Band, worth: (n: number) => number) {
         } else if (e.cause === 'fire') {
           why = 'fire';
           cost *= 1.3;
-        } else if (far > 0.1 && from > -0.3 * far) {
+        } else if (front && far > 0.1 && from > -0.3 * far) {
           // Struck from the side or from behind.
           why = 'flank';
           cost *= 1.4;
         }
-      } else if (gone > 1) {
-        why = 'blast';
-        cost = Math.max(cost * 1.7, 34);
       }
     }
     if (b.state === 'open') cost *= 1.35;
@@ -244,13 +276,98 @@ export function muster(g: Game, b: Band, worth: (n: number) => number) {
     b.parts.splice(n, 1);
     if (b.state !== 'forming' || cost > 40) shake(g, b, cost, why);
   }
-  for (const e of g.events)
+  for (const e of told)
     if (e.type === 'explosion') {
       const d = Math.hypot(e.position[0] - b.x, e.position[2] - b.z);
       if (d < e.radius + 3) shake(g, b, 22, 'blast');
     }
 }
 
+/** Can somebody who stands there see him? */
+export const sees = (g: Game, x: number, y: number, z: number, p: PlayerState) =>
+  !g.world.covered(x, y + 1.5, z, p.position[0], p.position[1] + 1.1, p.position[2]);
+export const clear = (g: Game, b: Band, q: Quarry) => sees(g, b.x, b.y, b.z, q.p);
+/** The men with this part, in their order. */
+export const part = (b: Band, k: number) => b.men.filter((_, n) => b.parts[n] === k);
+/** Free ground for something fast: no step, no wall, no deep water. Metres of it, from there in this direction. */
+export function runway(g: Game, x: number, y: number, z: number, dx: number, dz: number, far: number, r = 0.42, h = 2.3) {
+  const w = g.world;
+  if (!w.boxes.length && !w.ground && !w.lot) return far;
+  for (let t = 0; t <= far; t += 0.8) {
+    const X = x + dx * t,
+      Z = z + dz * t,
+      Y = w.groundHeight(X, Z, y + 0.45);
+    if (Math.abs(Y - y) > 0.42 || w.blocked(X, Y, Z, r, h) || w.waterHeight(X, Z) > Y + 0.5) return Math.max(0, t - 0.8);
+    y = Y;
+  }
+  return far;
+}
+/** The nearest place he cannot see, within `far` metres. For people who do not need to see him. Up to 48 looks: ask seldom. */
+export function hideout(g: Game, x: number, y: number, z: number, p: PlayerState, far = 9): Vec3 | null {
+  const w = g.world;
+  if (!w.boxes.length && !w.lot) return null;
+  for (let r = 0; r <= far; r += r ? 2.25 : 1.5)
+    for (let n = 0; n < (r ? 10 : 1); n++) {
+      const X = x + Math.sin((n * Math.PI) / 5) * r,
+        Z = z + Math.cos((n * Math.PI) / 5) * r,
+        Y = w.groundHeight(X, Z, y + 0.8);
+      if (Math.abs(Y - y) > 1.2 || w.blocked(X, Y, Z, 0.35, 1.7) || w.sheltered(X, Y + 1.9, Z, Y + 40)) continue;
+      if (!w.covered(X, Y + 1.2, Z, p.position[0], p.position[1] + 1.5, p.position[2])) continue;
+      if (r && w.covered(x, y + 0.6, z, X, Y + 0.6, Z)) continue;
+      return [X, Y, Z];
+    }
+  return null;
+}
+/** Big shields go up and stay up: they are carried, not planted. */
+export function bear(g: Game, b: Band) {
+  const { army: a } = g.s;
+  for (const i of b.men)
+    if (a.view.unit[i] === U.pavise) {
+      a.view.shield[i] = 15;
+      a.view.flags[i] |= 1;
+      a.deployed[i] = 1;
+    }
+}
+/** They take aim, all of them at once, and say so. */
+export function draw(g: Game, b: Band, men: readonly number[], p: PlayerState, ticks: number) {
+  const { army: a } = g.s,
+    v = a.view;
+  guardOf(g, p).shot = g.s.time + rules(g).shots;
+  for (const i of men) {
+    if (a.stun[i]) continue;
+    stab(g, i, p, ticks, true);
+    a.delay[i] = 0;
+  }
+}
+/**
+ * Everybody they can see gets his share. The first shot goes where he stands, the others beside him: behind somebody
+ * who is moving, never in his way, so a step aside is enough. Fixed for the last eight ticks.
+ */
+export function track(g: Game, b: Band, men: readonly number[], cone = 0.7, far = 30) {
+  const { army: a, players } = g.s,
+    v = a.view,
+    seen = players.filter((p) => {
+      const dx = p.position[0] - b.x,
+        dz = p.position[2] - b.z,
+        d = Math.hypot(dx, dz);
+      return p.health > 0 && d < far && -dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw) > cone * d;
+    });
+  if (seen.length)
+    men.forEach((i, n) => {
+      if (a.wind[i] < 8) return;
+      const p = seen[n % seen.length],
+        row = Math.floor(n / seen.length),
+        d = Math.max(0.5, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i])),
+        rx = (p.position[2] - v.z[i]) / d,
+        rz = -(p.position[0] - v.x[i]) / d,
+        runs = p.velocity[0] * rx + p.velocity[2] * rz,
+        off = row * 1.1 * (Math.abs(runs) > 0.8 ? -Math.sign(runs) : row & 1 ? 1 : -1);
+      a.target[i] = p.id;
+      a.aimX[i] = p.position[0] + rx * off;
+      a.aimY[i] = p.position[1] + 1;
+      a.aimZ[i] = p.position[2] + rz * off;
+    });
+}
 /** One step of the whole front towards somebody, by the way a man on foot would take. False when there is none. */
 export function march(g: Game, b: Band, q: Quarry, step: number) {
   const w = g.world,
@@ -433,9 +550,10 @@ const reach: Record<number, [metres: number, damage: number, push: number]> = {
   [U.spearman]: [3.3, 25, 9],
   [U.manAtArms]: [1.9, 21, 9],
   [U.sergeant]: [1.8, 20, 7],
+  [U.dog]: [1.5, 13, 0],
 };
 /** Blades of a line that the player has walked into. Not more of them at a time than anywhere else in the game. */
-export function fence(g: Game, b: Band, men: readonly number[]) {
+export function fence(g: Game, b: Band, men: readonly number[], round = false) {
   const s = g.s,
     a = s.army,
     v = a.view,
@@ -455,14 +573,41 @@ export function fence(g: Game, b: Band, men: readonly number[]) {
         d = Math.hypot(dx, dz);
       if (d > (reach[v.unit[i]]?.[0] ?? 1.7) || d >= near || Math.abs(p.position[1] - v.y[i]) > 1.2) continue;
       // Only what is in front of the line. Its back is its weak side.
-      if (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw) < 0.25 * d) continue;
+      if (!round && -dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw) < 0.25 * d) continue;
       near = d;
       best = i;
     }
     if (best < 0 || busy >= rule.melee) continue;
     guard.strike = s.time + rule.gap;
-    stab(g, best, p, v.unit[best] === U.spearman ? 20 : 22);
+    // Out of a rush he cries first: he may well come from behind.
+    stab(g, best, p, (v.unit[best] === U.spearman ? 20 : 22) + (round ? 8 : 0), round);
   }
+}
+/**
+ * At him, all of them, each from his own side. Every one has his own place around him, so they close in instead of
+ * queueing up, and no more of them strike at a time than anywhere else in the game.
+ */
+export function rush(g: Game, b: Band, men: readonly number[], p: PlayerState, pace = 5.4) {
+  const v = g.s.army.view,
+    [x, y, z] = p.position,
+    n = men.length,
+    base = n ? Math.atan2(v.x[men[0]] - x, v.z[men[0]] - z) : 0;
+  men.forEach((i, m) => {
+    const d = Math.hypot(v.x[i] - x, v.z[i] - z);
+    // Upstairs, behind a wall: there he finds his way by himself.
+    if (Math.abs(v.y[i] - y) > 1.4 || (d < 12 && !sees(g, v.x[i], v.y[i], v.z[i], p))) return;
+    const far = Math.max(1.35, Math.min(2.6, 0.32 * n)),
+      side = ((m + 1) >> 1) * (m & 1 ? 1 : -1) * Math.min(1, 5 / n),
+      a = base + side,
+      // Straight on at first, to his own place only when he is near.
+      k = Math.max(0, Math.min(1, (9 - d) / 5)),
+      gx = x + Math.sin(a) * far,
+      gz = z + Math.cos(a) * far,
+      sx = x + ((v.x[i] - x) / Math.max(1, d)) * far,
+      sz = z + ((v.z[i] - z) / Math.max(1, d)) * far;
+    send(i, sx + (gx - sx) * k, sz + (gz - sz) * k, Math.atan2(v.x[i] - x, v.z[i] - z), pace, A.brace);
+  });
+  fence(g, b, men, true);
 }
 
 /** army.ts, for every man who belongs to a group, after everything that can happen to a body and before he thinks for himself. */
@@ -480,7 +625,7 @@ export function banded(g: Game, i: number) {
     a.wind[i]--;
     b.phase[i] = 1 - a.wind[i] / Math.max(1, a.windup[i]);
     const ranged = u === U.crossbowman || u === U.longbowman;
-    b.anim[i] = ranged ? A.shoot : u === U.spearman || u === U.hookman || u === U.cavalry ? A.thrust : A.attackHigh;
+    b.anim[i] = ranged ? A.shoot : u === U.spearman || u === U.hookman || u === U.cavalry ? A.thrust : u === U.dog ? A.attackLow : A.attackHigh;
     const p = s.players[g.playerIndex(a.target[i])];
     if (!p) a.wind[i] = 0;
     else if (!a.wind[i]) {
@@ -547,14 +692,17 @@ export function loose(g: Game, i: number, at: Vec3, kind: 'bolt' | 'arrow', dama
     t = kind === 'arrow' ? Math.max(0.95, lift || d / 23) : Math.max(0.12, d / 47);
   launch(g, kind, o, [dx / t, (at[1] - o[1]) / t + 4.905 * t, dz / t], true, damage, 9.81, undefined, 0, 210, b.id[i]);
 }
-export function clearOrders(b: Band) {
-  for (const i of b.men) ordered[i] = 0;
+/** Before anybody gives an order, none is left: not from the last tick, and not from a game that has been put back. */
+export function clearOrders() {
+  ordered.fill(0);
 }
 export type Kind = {
   id: GroupId;
   /** Gives everybody his part. */
   start(g: Game, b: Band): void;
   tick(g: Game, b: Band, q: Quarry): void;
+  /** They stand shoulder to shoulder and look one way, so a shot from the side counts more. */
+  front?: boolean;
   /** How much one man counts for the others. 1 by default. */
   worth?(g: Game, b: Band, n: number): number;
   /** Of a hundred, how many run and how many stand when it is over. */

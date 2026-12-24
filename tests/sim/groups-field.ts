@@ -106,6 +106,17 @@ export function go(g: Game, k: number, x: number, z: number) {
   f.moveY = (-dx * Math.sin(f.yaw) - dz * Math.cos(f.yaw)) / d;
   return false;
 }
+/** Does smoke hang between his eyes and that place? */
+export function smoked(g: Game, k: number, x: number, z: number) {
+  const p = g.s.players[k].position,
+    dx = x - p[0],
+    dz = z - p[2],
+    l = Math.max(0.01, dx * dx + dz * dz);
+  return g.s.smoke.some((c) => {
+    const t = Math.max(0, Math.min(1, ((c.position[0] - p[0]) * dx + (c.position[2] - p[2]) * dz) / l));
+    return Math.hypot(p[0] + dx * t - c.position[0], p[2] + dz * t - c.position[2]) < c.radius * 0.8;
+  });
+}
 export type Step = (t: number, g: Game, k: number) => void;
 /** Runs the game. Every player does what `hands` says. Returns everything that happened. */
 export function run(g: Game, seconds: number, hands?: Step, until?: (events: SimEvent[], t: number) => boolean | void) {
@@ -139,7 +150,7 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
     let best = -1,
       cost = Infinity;
     for (let i = 0; i < v.count; i++) {
-      if (!(a.hp[i] > 0) || g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.35, v.z[i])) continue;
+      if (!(a.hp[i] > 0) || g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.35, v.z[i]) || smoked(g, k, v.x[i], v.z[i])) continue;
       const dx = v.x[i] - p.position[0],
         dz = v.z[i] - p.position[2],
         d = Math.hypot(dx, dz),
@@ -161,3 +172,15 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
     else if (fires(g) && t > ready && off < 0.05 + 0.2 / d && t % 12 < 5) f.buttons |= B.fire;
   };
 }
+/** Why it broke, or undefined. */
+export const why = (events: (SimEvent & { t: number })[], id: GroupId) => phases(events, `group/${id}/broken/`)[0]?.phase.split('/')[3];
+/** What hurt somebody, in all. */
+export const pain = (events: SimEvent[]) => events.reduce((n, e) => n + (e.type === 'playerHurt' ? e.amount : 0), 0);
+
+/** Men who have turned their backs or gone down on their knees. */
+export const beaten = (g: Game) => alive(g).filter((i) => g.s.army.panic[i] > 0 || ANIMS[g.s.army.view.anim[i]] === 'flee').length;
+/** A mission that sets something off by itself, so that it happens inside a tick as in the game. */
+export const bang = (after: number, x: number, z: number, kind: 'dynamite' | 'firework' = 'dynamite', radius = 5): Partial<Mission> => ({
+  objectives: [{ id: 'x', kind: 'survive', seconds: 999, triggers: [{ after, actions: [{ blast: 'there', radius, kind, damage: 145 }] }] }],
+  areas: { there: { center: [x, 0.4, z], radius: 1 } },
+});
