@@ -27,20 +27,19 @@ The pages themselves could not be opened from here, only what a search shows of 
 
 | | The habit, before → answered | The opposite, before → answered |
 |---|---|---|
-| `still` | 10.1 → 10.4 (+2 ± 11 %) | moves about: 18.9 → 16.2 (−14 ± 6) |
-| `officer` | 18.9 → 16.3 (−14 ± 6) | shoots the one they look at: 18.5 → 16.2 (−13 ± 7) |
-| `far` | 12.4 → 14.3 (+15 ± 9) | close, with grenades: 32.7 → 28.1 (−14 ± 6) |
-| `blast` | 9.6 → 8.0 (−17 ± 5) | rifle: 18.9 → 17.6 (−7 ± 6) |
-| `wheels` | 12.3 → 11.6 (−6 ± 0.5) | on foot: 19.5 → 19.6 (+1 ± 6) |
-| `run` | 5.0 → 5.0 (0) | another street: 4.0 → 4.1 (+1 ± 1) |
-| `indoors` | 16.1 → 15.8 (−2 ± 7) | in the street: 18.9 → 18.8 (0) |
-| `roof` | 15.1 → 22.4 (+49 ± 14) | in the street: 18.9 → 21.8 (+15 ± 9) |
+| `still` | 11.7 → 10.6 (−9 ± 12 %) | moves about: 17.8 → 16.7 (−6 ± 7) |
+| `officer` | 17.4 → 14.5 (−17 ± 5) | shoots the one they look at: 17.9 → 15.6 (−13 ± 6) |
+| `far` | 11.9 → 14.8 (+25 ± 13) | close, with grenades: 29.5 → 25.2 (−15 ± 6) |
+| `blast` | 10.2 → 9.1 (−11 ± 6) | rifle: 17.8 → 19.1 (+7 ± 7) |
+| `wheels` | 12.3 → 11.5 (−7 ± 0.5) | on foot: 19.9 → 20.9 (+5 ± 8) |
+| `run` | 5.0 → 5.0 (0) | another street: 4.0 → 4.1 (+3 ± 1) |
+| `indoors` | 16.2 → 18.2 (+13 ± 10) | in the street: 17.8 → 17.9 (0) |
+| `roof` | 13.3 → 22.2 (+67 ± 16) | in the street: 17.8 → 21.9 (+23 ± 8) |
 
-- **No answer costs a third.** The dearest is keeping apart.
-- **No opposite is clearly better than before.** The street against the watch on the roofs is closest to it. `still`, `officer` and `far` are clearly a little worse. Except for the officer, and for the roof once it is answered, the opposite is still far better than the habit.
-- **`roof` is a present**, and `far` perhaps. More men come up to somebody on a roof, and he shoots them. Bots do not feel cornered.
-- On the base before (52c317e, seeds 501 to 580) smoke cost 26 ± 8 %, and `roof` gave 20 ± 10. The groups are others now, and with them the numbers.
-- **Whoever changes his ways does better.** The army has heard of the habit in the last mission and learns by itself from there, 240 s, 24 games each. He does the opposite from the moment a friend says so until they give it up. In place of 8.5 he is worth 10.7 (+2.3 ± 0.7) with grenades, 9.0 and not 8.3 (+0.7 ± 0.3) on the roof, 4.0 and not 2.9 (+1.0 ± 0.6) standing still, 6.9 and not 6.4 (+0.5 ± 0.4) indoors. The officer's hunter was answered in 3 games of 24 and the one who shoots from afar in none.
+- **No answer costs a third.** The dearest is the false officer.
+- **Of the opposites only the street against the watch on the roofs is clearly better than before.** `officer` and `far` are a little worse, the others as good as they were. Except for the officer, and for the roof and the house once they are answered, the opposite is still far better than the habit.
+- **`roof` is a present to a bot, and `far` probably.** More men come up to somebody on a roof, and he shoots them. Bots do not feel cornered.
+- **Whoever changes his ways when a friend says so does better, where it can be compared.** The army has heard of the habit in the last mission and learns by itself from there, 240 s, 30 games each: `blast` +1.7 ± 0.6 on 8.9, `still` +0.9 ± 0.3 on 7.8, `indoors` +0.5 ± 0.2 on 10.2, `roof` +0.1 ± 0.1 on 9.3, `officer` −0.5 ± 0.3 on 14.5. Nobody was answered for `far`. For `run` and `wheels` it cannot be said this way: they count ways through the town, and on foot one is slower than in a truck.
 
 **How long it takes.** A fight lasts about a minute here, so on regular the first answer comes after four to five minutes, and after two to three with a strong habit from the last mission. In the small test town nobody ever learned `far`: its streets are too short for 35 m. Officers are rare among the ordinary groups, so `officer` is rare as well.
 
@@ -49,11 +48,12 @@ The pages themselves could not be opened from here, only what a search shows of 
 - **Soldiers saw through their own smoke.** They always know where a player is. So they are held back now while it stands, if he has left the spot.
 - **"Go around!" was bad advice** against the planks: whoever walked around them did worse than whoever ignored them. A grenade behind them is best by far. The line says that now.
 - **Two crossbows on the street do nothing to somebody on a roof**: he is behind the edge, and they were shot. Now two of the group climb.
-- **A shout was noted and not seen.** Who waits, who has an enemy within 4.5 m, who is in a rage or on the run does not lift his arm. The one who shouts is chosen among the others, or they wait for up to three seconds.
+- **A shout was noted and not seen.** Who waits, who has an enemy within 4.5 m, who is in a rage or on the run does not lift his arm. The one who shouts is chosen among the others, or they wait for up to five seconds. In 80 games, ten for each habit, 78 were told and 75 with a shout one could see.
 - **Keeping apart**: the best grenade gets 2.0 men and not 3.3 (330 seeds). Whoever it lands on is dead either way.
 - **Planks**: of 40 men behind them 6 were hit from the front all the same, and 37 from beside.
-- **The false officer shouted where nobody saw it.** He did so as soon as he was there. Of 29 shouts a player who looks about him saw one, and in 11 groups nobody was told. Now the first shout waits up to seven seconds for somebody to see it: 12 of 17, and 9 of 11 groups.
-- **Only groups that can carry an answer, or all of them?** With all of them in the list the habit came off worse in all six cases tried (30 games each, so each by itself proves little), and the answers came nearly as often. With the eight groups that have a plan they come less often: once or twice in two minutes.
+- **The false officer shouted where nobody saw it.** He did so as soon as he was there. Of 29 shouts a player who looks about him saw one, and in 11 groups nobody was told. Now the first shout waits until somebody sees it: 12 of 15, and 10 of 12 groups.
+- **Only groups that can carry an answer, or all of them?** With all of them in the list the habit came off worse in all six cases tried (30 games each, so each by itself proves little). But in the missions half of all groups cannot carry one, 43 of 151 because they have a plan and 32 because they are horses or dogs. So until an answer has been seen once only those come who can, and after that all of them.
+- **In the missions answers are rare.** An army that knows all eight habits, 64 games of the lab, 318 minutes: 24 groups with an answer, seen 20 times, in 10 of 16 missions. The director is switched off, or there is no act, for half of the time.
 - **Difficulty**: two players with the same hands, one careful and one who stands in the street, 150 s, 80 games each. With an army that knows all eight habits 98, 99 and 94 of 100 careful ones get through on easy, regular and hard, and 93, 96 and 94 with one that knows nothing (± 1 to 3). The other one lasts 96, 90 and 81 s, and 95, 96 and 81 (± 4).
 - **Rhythm**: 40 games of five minutes. The careful one had 1.6 rests in a game and 1.5 without, the other one 4.0 and 3.8 (± 0.2).
 - **Cost** with four players and 300 awake men: 0.001 to 0.002 ms for a tick on average, 0.022 at the 99th percentile, 1.5 to 1.6 KB in the save, nothing in the snapshot but signals.
