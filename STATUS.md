@@ -1,5 +1,5 @@
 state: ready
-step: 2 of 3, balance in bulk, a round on build 30f4a17d is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
+step: 2 of 3, balance in bulk, a round on build 38c5015f is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
 ## Take over
 - `tools/lab/balance.ts`, `tools/lab/balance-road.ts`, `tools/lab/balance-tell.ts`: `play`, `tell`, `ask`; `--people 1` plays only people
 - `tests/run.mjs` (leaves out the copies of tests that lie with patches in `*/hooks/`), `tests/missions/top-down*.test.ts` and `tower.ts` (mission 9 in six files, so that they share the cores), `tests/missions/{b-game,c-signals,command,every,home-court,references}*`, `tests/sim/{nerve,specialists,fights}*`, `tests/stage/people-in-mission.test.ts`

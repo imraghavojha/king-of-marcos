@@ -103,8 +103,8 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
     if (armed && fight(12)) return f;
     if (goal === 'home') { const q: Vec3[] = [A.dryer.center, A.arrow.center, A.hedge.center, A.pool.center]; walk(q[Math.floor(t / 900) % q.length], false); return f; }
     const target = snap.objective?.target;
-    // Whoever has nothing in his hands takes the first gun that lies about.
-    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => q.reward !== 'ammo' && q.reward !== 'heal' && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
+    // Whoever has nothing in his hands takes the first gun that lies about. A brick is none.
+    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => !['ammo', 'heal', 'brick', 'bottle', 'phone'].includes(q.reward) && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
     if (gun) { if (flat(gun.position, at) < 1.6) pulse(B.use, 8); else walk(gun.position); return f; }
     if ((goal === 'run' || goal === 'armed') && target) { if (flat(target, at) < 1.6) pulse(B.use, 8); else walk(target); }
     return f;

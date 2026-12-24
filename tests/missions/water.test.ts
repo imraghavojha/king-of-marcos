@@ -358,8 +358,10 @@ test('crossbows keep to their bank, shoot in volleys, and stop when the shield i
   const g = start();
   startAt(g, 'bed');
   const at: Vec3 = [481, -41.4, 100];
-  run(g, 40, { at, until: () => !!bandOf(g, 'bank')?.formed });
-  const b = bandOf(g, 'bank')!, v = g.s.army.view;
+  // Not those whom the director may send with the same plan: the mission's own, on the bank opposite.
+  const a = g.s.army, v = a.view, theirs = () => g.s.bands.find((q) => q.plan === 'bank' && q.slots.some((i) => a.groups[a.group[i]]?.startsWith('bolts')));
+  run(g, 40, { at, until: () => !!theirs()?.formed });
+  const b = theirs()!;
   assert.ok(b?.formed, 'they never formed');
   const events = run(g, 16, { at });
   assert.ok(said(events, 'band/bank/volley'));

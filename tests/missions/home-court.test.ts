@@ -421,7 +421,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights`);
 });
 test('every camera of the film stands in free air and sees what it looks at', async () => {
-  const { zero, lights, ZERO, OFF } = await import('../../src/client/stage/film/scenes/home-court.ts'), { Timeline } = await import('../../src/client/stage/score.ts');
+  const { Group } = await import('three/webgpu'), { zero, lights, ZERO, OFF } = await import('../../src/client/stage/film/scenes/home-court.ts'), { Timeline } = await import('../../src/client/stage/score.ts');
   const early = begin(), late = from('star');
   run(early, 1);
   for (const [name, scene, g] of [['zero', zero, early], ['lights', lights, late]] as const) {
@@ -432,7 +432,7 @@ test('every camera of the film stands in free air and sees what it looks at', as
       assert.ok(!g.world.covered(...eye, eye[0] + (aim[0] - eye[0]) * t, eye[1] + (aim[1] - eye[1]) * t, eye[2] + (aim[2] - eye[2]) * t), `${name} ${i} looks at a wall`);
     }
     // Whoever walks through the picture has a floor under his feet, and nothing stands twice.
-    const set = scene.dress!(null as never, null as never), time = new Timeline();
+    const set = scene.dress!(new Group(), null as never), time = new Timeline();
     for (let t = 0; t < scene.shots.at(-1)!.eye.at(-1)![0]; t += 0.25) {
       const f = time.read(g.mission, shown(g), []);
       set.staged!(f, t);

@@ -252,7 +252,12 @@ test('a stage takes nothing from the house next door, however old the tower in t
 
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
-  await leaned(t);
+  // While it leans. Later the torn edge stands up, as high as a chest, and there is nothing left to hang from.
+  crownless(t);
+  t.put(g.s.players[0], spot(8, 3, 3));
+  for (let k = 0; k < 30 * 30 && !(g.runtime.piece('half') > 12); k++) t.step();
+  const open = () => LIPS.filter((id) => !g.world.course!.state.shut.includes(id));
+  assert.ok(open().length > 0);
   for (const e of course.edges!.filter((e) => LIPS.includes(e.id))) {
     const length = Math.hypot(e.b[0] - e.a[0], e.b[2] - e.a[2]), [ox, oz] = e.out;
     const at = (u: number, d: number): Vec3 => { const k = u / length; return [e.a[0] + (e.b[0] - e.a[0]) * k - d * ox, e.a[1] + 0.02, e.a[2] + (e.b[2] - e.a[2]) * k - d * oz]; };
@@ -265,6 +270,8 @@ test('wherever somebody hangs from the torn edge, there is room to be pulled up'
     }
   }
   assert.deepEqual(tight, []);
+  for (let k = 0; k < 30 * 60 && g.s.counters['lean/rest'] === undefined; k++) t.step();
+  assert.deepEqual(open(), []);
 });
 
 test('from the roof to nine and back without either of the stairs', built, async () => {
