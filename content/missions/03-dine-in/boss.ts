@@ -14,7 +14,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Behind the trolley: from the table nobody can hit him, from beside the counter somebody can. Later beside the stoves. */
-const COVER: Vec3 = room(-2.45, 1.95), STOVE: Vec3 = room(0.2, 5.6);
+const COVER: Vec3 = room(-2.45, 1.95), STOVE: Vec3 = room(0.2, 5.6), /** Open floor between the two. His corner is narrow, and left to himself he climbs the units in it. */ FLOOR: Vec3 = room(-0.3, 3.15);
 const HIDES = 1, OUT = 2, DUST = 3;
 const OUT_FOR = 6.5, /** Seconds without a shot after which he has had enough of waiting. */ BORED = 17, DUST_FOR = 13, DUST_AGAIN = 15, CLOUD = 3.4;
 export const beaten = (c: C) => c.counters.beaten !== undefined;
@@ -61,7 +61,7 @@ function towards(c: C, i: number, to: Vec3, pace: number) {
   }
   const dx = n['host/x'] - at[0], dz = n['host/z'] - at[2], d = Math.hypot(dx, dz) || 1, k = Math.min(1, pace / 30 / d), X = at[0] + dx * k, Z = at[2] + dz * k, Y = world.groundHeight(X, Z, at[1] + 0.5);
   v.yaw[i] = Math.atan2(-dx, -dz);
-  if (Math.abs(Y - at[1]) < 0.7 && !world.blocked(X, Y, Z, 0.28, 1.7)) [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
+  if (Y - at[1] < 0.7 && at[1] - Y < 1.3 && !world.blocked(X, Y, Z, 0.28, 1.7)) [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
   v.anim[i] = anim.walk;
   v.phase[i] = (v.phase[i] + pace * 0.017) % 1;
 }
@@ -104,11 +104,24 @@ export function stores(c: C) {
     if (t > 2.5 && (dry || inside || (guns.length && quiet > BORED))) {
       c.act(dry ? lines.none : inside ? lines.behind : lines.saving);
       c.act(cue('host/out'));
+      enter(c, OUT);
+      n['host/walks'] = c.tick;
+    }
+  } else if (mode === OUT && n['host/walks'] !== undefined) {
+    // On his own feet as far as the open floor. Then he is a man like the others.
+    a.stun[i] = a.vx[i] = a.vz[i] = 0;
+    const walks = since(c, 'host/walks');
+    towards(c, i, FLOOR, 3.4);
+    if (flat(at, FLOOR) < 0.5 || walks > 3) {
+      if (walks > 3) [v.x[i], v.y[i], v.z[i]] = [FLOOR[0], g.world.groundHeight(FLOOR[0], FLOOR[2], FLOOR[1] + 0.5), FLOOR[2]];
+      delete n['host/walks'];
       pose(g, i, 'join');
       a.steady[i] = 0;
-      enter(c, OUT);
+      n['host/at'] = c.tick;
     }
   } else if (mode === OUT) {
+    // Caught on something: down from it, and round it.
+    if (a.jam[i] > 45) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; a.jam[i] = 0; n['host/walks'] = c.tick; return; }
     // Under half he goes to his stoves, and opens the sacks.
     if (a.hp[i] < a.max[i] * 0.62) { enter(c, DUST); c.act(cue('host/back')); }
     else if (t > OUT_FOR && !inside && n['fell/cases'] === undefined && !guns.some(empty)) { enter(c, HIDES); c.act(cue('host/back')); }

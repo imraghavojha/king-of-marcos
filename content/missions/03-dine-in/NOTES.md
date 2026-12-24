@@ -95,7 +95,7 @@ Nobody has more health, and nothing needs two at once.
 | Players | At the table | Afterwards |
 |---|---|---|
 | 1 | is asked everything, and can only contradict himself | one file, two shields |
-| 2 | one is asked about the others by a different door than the other. One can leave: "washing hands" is good for 16 s, the bolt needs 13 | two files, three shields |
+| 2 | both are asked whether there are more of them, in different words. One can leave: "washing hands" is good for 16 s, the bolt needs 13 | two files, three shields |
 | 3 | the third is asked about the toll road | three files, four shields |
 | 4 | the fourth is asked who gives the orders, and then the first is asked the same | four files |
 
