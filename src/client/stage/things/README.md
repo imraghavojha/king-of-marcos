@@ -100,6 +100,17 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `chalkBlessing` | C + M + B, 0.97 m wide, does not shine | 0.99 × 0.32 × 0.002 | 306 | the hand | while it is written: `blessing` from `snow.ts`, one `chalkTick` each | foot of the letters, on the wall, read from -z |
 | `chalkStroke` | One metre of chalk, broken where the wall is rough; it does not shine | 1 × 0.002 × 0.034 | 30 | the hand | `size` is its length | its middle, lying |
 
+### Mission 5, still water
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `bellBuoy` | Small steel buoy with a tower, rust and gulls | 1.62 × 2.98 × 1.62 | 3602 | standing | rises and falls | waterline; deck 0.44 m up, pin 2.05 m |
+| `buoyBell` | Its bell with a clapper for a hand | 0.42 × 0.6 × 0.42 | 1324 | standing | swings: `roll` | the pin: `f.at(buoy, 0, 2.05, 0)` |
+| `buoyCoat` | Wet coat round that bell, sleeves knotted; also over a motor | 0.557 × 0.685 × 0.6 | 1948 | standing | swings with it, slides down | the same pin |
+| `coatAfloat` | The coat on the water, arms out | 1.48 × 0.129 × 1.001 | 968 | standing | drifts | surface |
+| `ticketBell` | Brass call bell with a card | 0.2 × 0.076 × 0.105 | 714 | the hand |  | sill; to be read from -z |
+| `soundingLine` | Cord with marks, and its lead | 0.576 × 0.076 × 0.415 | 1880 | standing |  | boards |
+
 ### Mission 6, home court
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
@@ -143,3 +154,4 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Window cleaner's cradle: rail between 0.9 and 1.1 m, a knee rail and a toe board ([guideline for suspended access equipment](https://www.ontario.ca/page/technical-guideline-suspended-access-equipment-construction-projects)). The rail towards the glass is lower, as on older ones.
 - Cake of the kings: a large roll in the middle, smaller ones round it, pearl sugar and sliced almonds ([one recipe](https://dirndlkitchen.com/swiss-kings-cake/), [another](https://eatlittlebird.com/dreikoenigskuchen/)). Its crown: thin gold card out of the box ([a bakery](https://www.confiserie.ch/en/dreikonigskuchen-krone)); one in a museum is 17 cm across ([record](https://smb.museum-digital.de/pdf/object/98648.pdf?lang=en)), ours 22, because it has to go over a grown man's hair.
 - Treadmill: step of 0.16 to 0.25 m, about 2.1 m by 0.9 m, 1.4 to 1.7 m high ([one maker's sheet](https://cdn.shopify.com/s/files/1/0680/1801/files/TRM_631.pdf), [a comparison](https://barbend.com/treadmill-size-guide/)). Its look and its keys are invented.
+- Bell buoy: the large ones at sea are 8 feet wide and 20 feet high with a bell of 225 pounds, rung by the waves ([Smithsonian](https://si.edu/object/navigational-bell-buoy%3Anmah_842594)). Ours is drawn smaller, for a lake, and its proportions are a guess.

@@ -68,8 +68,8 @@ function apart(m: Make, gap: number): number[][] {
   const groups = new Map<number, number[]>(); for (let i = 0; i < n; i++) groups.set(find(i), [...(groups.get(find(i)) ?? []), i]);
   return [...groups.values()].sort((a, b) => b.length - a.length);
 }
-/** What is worn or lies about in several pieces. The tree is a hat and two boards, the ropes are two, and the ashes lie under the pot. Five signs of chalk are five. */
-const PIECES: Partial<Record<ThingName, number>> = { treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5 };
+/** What is worn or lies about in several pieces. The tree is a hat and two boards, the ropes are two, and the ashes lie under the pot. Five signs of chalk are five, and a card stands beside the bell. */
+const PIECES: Partial<Record<ThingName, number>> = { treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5, ticketBell: 2 };
 test('nothing on them hangs in the air', () => each((n, m) => { if (WRITTEN.has(n)) return; const g = apart(m, 0.005); return g.length !== (PIECES[n] ?? 1) && `${g.length} pieces that do not touch: ${g.slice(1, 6).map((x) => { const { low, high } = extent(m.out.position.slice(m.starts[x[0]] * 3, (m.starts[x[0] + 1] ?? 1e9) * 3)); return `${x} at ${low.map((l, i) => ((l + high[i]) / 2).toFixed(2))}`; }).join('; ')}`; }));
 
 test('the README has a row for each, with its real numbers', () => {
