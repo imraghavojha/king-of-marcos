@@ -1,5 +1,5 @@
 state: ready
-step: mission 11, the wagons on foot: playable and measured. Open: `run` before it, for its author (Needs from others)
+step: mission 11, the wagons on foot: playable and measured. Two things before it are for its author: a bug in guest.ts and `run` (Needs from others)
 ## Take over
 Everything on this branch. New: `content/missions/11-last-mile/wagons.ts`, `src/client/stage/missions/11-wagons.ts`, `src/client/stage/missions/11-wagons-kit.ts`, `tests/missions/wagons-11.test.ts`. How it works and what was studied: NOTES.md, "The wagons".
 
@@ -17,9 +17,9 @@ Lines of mine in files of the author: `index.ts` (the act `wagons`, then `bed` a
 | big moment | none | none, the author's comes in `run` |
 
 - The tool as it is in the repository does not know `bed` and `ride` and counts 2 kinds.
-- **Not reached:** 10 to 14 minutes. The length hangs on `run`: 225 s when it goes well, 603 s with three defeats. And `gold` can take eight minutes when the truck breaks down in it. Both below. On the build before, seed 2 did not get through at all, for the first of the two reasons.
+- **Not reached:** 10 to 14 minutes. The length hangs on `run`: 225 s when it goes well, 603 s with three defeats. And `gold` can take eight minutes when the truck breaks down in it. Both below. On the build before, seed 2 did not get through at all, because of `run`.
 - My three acts: the wall 51 to 153 s, getting on 14 to 42 s, her minute 41 s. Two players 13:30, four 10:17, nobody helped on (one game each, on the build before).
-- `lab -- 11 --seeds 3`: LABROW
+- `lab -- 11 --seeds 3`: 33 of 34 games finished, nobody by accident, quiet for 15 s at most, no soldiers inside each other. **Not clean:** one game (trespasser, seed 1) hangs in `run`, on the bug in `guest.ts` below. With the lines there, it finishes.
 - `lab -- moments 11`: "no big moment yet", as expected.
 - wagons-11.test.ts 23 of 23: each way in, alone and with four, two far apart, somebody left behind on foot, late joiner and leaver, save and restore, she at the wheel. last-mile.test.ts 19 of 19, life-11.test.ts 21 of 21, b-game, things and speakers green.
 - Red, and red in `build` without me too: stage.test.ts:301 (one of 44, line 333: 1 instead of 0). Red for other missions: c-signals.test.ts (01, 02, 04, 12, 16). Type errors in tools/lab/arrow.ts (`dive`).
