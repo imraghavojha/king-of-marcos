@@ -13,6 +13,9 @@ try {
   if (args.ease) await page.addInitScript((difficulty) => localStorage.setItem('kom-save', JSON.stringify({ version: 2, done: [], campaign: {}, character: 'raghav', name: '', difficulty })), args.ease);
   await page.goto(`${args.url}?${args.query ?? 'lean&play&mission=01-quiet-hours'}`); await page.waitForFunction(() => window.__game?.ready, null, { timeout: 150_000 }); say(`ready after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await page.addScriptTag({ content: readFileSync(args.pilot, 'utf8') }); await page.evaluate((who) => { window.hand = window.__pilot.start(who); }, args.who ?? 'good');
+  // A build whose parts do not fit together still runs, only without cars or furniture. Its film and its numbers would be worth nothing.
+  await page.waitForTimeout(4000); const lacks = await page.evaluate((mission) => { let rooms = 0, cars = 0; const s = window.__game.ctx.scene; s.traverse((o) => { if (/^arba /.test(o.name)) rooms++; if (o.parent?.name === 'Parked cars' && o.geometry?.instanceCount > 0) cars++; }); return mission && [!rooms && 'furniture', !cars && 'parked cars', !s.getObjectByName('player:0') && 'the player'].filter(Boolean).join(', '); }, /01-quiet/.test(args.query ?? '01-quiet'));
+  if (lacks || [...errors.keys()].some((e) => !/404/.test(e))) throw new Error(`not a whole game: ${lacks || [...errors.keys()][0]}`);
   let ff, frames = 0, list = [];
   if (args.film) { mkdirSync(`${out}/frames`); const cdp = await page.context().newCDPSession(page); cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => { cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); list.push(metadata.timestamp); writeFileSync(`${out}/frames/${String(frames++).padStart(6, '0')}.jpg`, Buffer.from(data, 'base64')); }); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, everyNthFrame: Number(args.every ?? 2) }); }
   const begun = Date.now(), all = []; let told = 0, over = 0;

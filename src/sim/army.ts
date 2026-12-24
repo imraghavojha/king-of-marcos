@@ -211,6 +211,19 @@ export function spawn(g: Game, spec: Spawn) {
 }
 
 /** A posed man who has had enough: away from the nearest player, and along whatever is in the way. Every fourth tick. */
+/** Is somebody up there already, or on his way to the same spot? Then this one waits. */
+function taken(g: Game, i: number, x: number, y: number, z: number) {
+  const a = g.s.army,
+    b = a.view;
+  for (let j = 0; j < b.count; j++) {
+    if (j === i || !(a.hp[j] > 0)) continue;
+    const X = a.climb[j] ? a.aimX[j] : b.x[j],
+      Z = a.climb[j] ? a.aimZ[j] : b.z[j],
+      Y = a.climb[j] ? a.aimY[j] : b.y[j];
+    if ((X - x) ** 2 + (Z - z) ** 2 < 0.2 && Math.abs(Y - y) < 1) return true;
+  }
+  return false;
+}
 const conducted: Conduct = { x: 0, z: 0, pace: 0 };
 const ASIDE = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
 function runFrom(g: Game, i: number) {
@@ -585,7 +598,7 @@ export function armyTick(g: Game) {
     if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {
       const lip = w.climbExit(x, y, z, q[0] - x, q[2] - z);
-      if (lip) {
+      if (lip && !taken(g, i, lip[0], lip[1], lip[2])) {
         a.wind[i] = a.special[i] = a.detour[i] = a.jam[i] = 0;
         a.paths.delete(i);
         a.climb[i] = 18;
@@ -965,7 +978,7 @@ export function armyTick(g: Game) {
         const tx = x + (q[0] - x) * Math.min(1, 1.5 / h),
           tz = z + (q[2] - z) * Math.min(1, 1.5 / h);
         const top = w.groundHeight(tx, tz, q[1] + 0.43);
-        if (top > y + 1.8 && !w.blocked(tx, top, tz, 0.28, 1.66)) {
+        if (top > y + 1.8 && !w.blocked(tx, top, tz, 0.28, 1.66) && !taken(g, i, tx, top, tz)) {
           a.climb[i] = 18;
           a.aimX[i] = tx;
           a.aimZ[i] = tz;
@@ -1217,7 +1230,8 @@ export function armyTick(g: Game) {
           top > y + 0.39 &&
           top <= y + heightLimit &&
           !w.blocked(tx, top, tz, 0.28, 1.66) &&
-          !w.blocked(x, top, z, 0.28, 1.66)
+          !w.blocked(x, top, z, 0.28, 1.66) &&
+          !taken(g, i, tx, top, tz)
         ) {
           a.climb[i] = 18;
           if (car) counter(s, 'sim/carClimb');

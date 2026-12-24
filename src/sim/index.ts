@@ -38,8 +38,9 @@ import { interact, inventory, playerTick } from './players.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
-import { drive, exit, parkedFootprints } from './vehicles.ts';
+import { enter, drive, exit, parkedFootprints } from './vehicles.ts';
 import { World } from './world.ts';
+import { Walls } from './panels.ts';
 export { emptySoldiers } from './state.ts';
 export type {
   Mission,
@@ -122,6 +123,7 @@ export class Game implements Sim {
   land!: Land;
   events: SimEvent[] = [];
   private checkpoint?: Checkpoint;
+  private walls: Walls;
   private restored = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
   private roster = new Map<number, Member>();
@@ -140,6 +142,7 @@ export class Game implements Sim {
       opts.ground && 'byteLength' in opts.ground ? loadHeight(opts.ground) : opts.ground,
       this.mission.ladders,
     );
+    this.walls = new Walls(this.world, opts.cityIndex);
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
     installDive(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
@@ -208,7 +211,9 @@ export class Game implements Sim {
     if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
     this.roster.set(member.id, member);
     const own = s.time ? undefined : this.mission.starts?.[i];
-    const [x, y, z] = own ?? (s.time && s.players.length ? s.players[0].position : this.mission.start);
+    // Whoever comes later comes to a friend who is on his feet, or into the car if they are driving. On the road he would only see them leave.
+    const friend = s.time ? (s.players.find((q) => q.health > 0 && q.vehicle !== null) ?? s.players.find((q) => q.health > 0) ?? s.players[0]) : undefined;
+    const [x, y, z] = own ?? friend?.position ?? this.mission.start;
     const yaw = this.mission.yaw ?? 0,
       side = i % 2 ? 1 : -1;
     let X = own ? x : x + side * Math.ceil(i / 2) * 1.22;
@@ -243,6 +248,7 @@ export class Game implements Sim {
     });
     s.kit.push(inventory([...guns], yaw));
     recall(this, member.id, member.habits ?? this.mission.habits);
+    if (friend && friend.vehicle !== null) enter(this, s.players[i]);
     return true;
   }
   leave(id: number) {
@@ -280,6 +286,7 @@ export class Game implements Sim {
     this.world.hp = this.s.hp;
     this.world.hiddenHp = this.s.hiddenHp;
     this.world.restoreFalls(this.s.falls);
+    this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
@@ -466,6 +473,7 @@ export class Game implements Sim {
     this.unsaid(before);
     // Others have moved them since their step.
     for (const p of s.players) onGrid(p);
+    this.walls.check(this.events, s.heroSets);
     for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;

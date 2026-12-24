@@ -76,3 +76,24 @@ test('two who were pushed past each other find back to their own sides', () => {
   for (let t = 0; t < 400; t++) { a.calm.fill(1); g.tick(); }
   assert.ok(b.x[1] - b.x[0] > 1, `${b.x[0]} and ${b.x[1]}`);
 });
+test('who marches past a man who stands goes round him, and stops beside him, not in him', () => {
+  const g = new Game(config(3), {
+    capacity: 8,
+    mission: {
+      ...arena({ setup: [
+        { spawn: { unit: 'levy', count: 1, at: [0, 0, -40], fixed: true, pose: 'patrol', group: 'a' } },
+        { spawn: { unit: 'sergeant', count: 1, at: [0, 0, -34], fixed: true, pose: 'guard', group: 'b' } },
+      ] }),
+      objectives: [{ id: 'x', kind: 'survive', seconds: 1e6, start: [], update(ctx) {
+        const { view } = (ctx as unknown as { g: Game }).g.s.army;
+        // Up to the very place where the other one stands.
+        view.x[0] = 0; view.z[0] = Math.min(-34, -40 + ctx.tick * 0.04); view.yaw[0] = Math.PI; view.anim[0] = view.z[0] < -34 ? 1 : 0;
+      } }],
+    },
+  });
+  const a = g.s.army, b = a.view;
+  g.s.players[0].position = [60, 0, -20];
+  for (let t = 0; t < 400; t++) { a.calm.fill(1); g.tick(); }
+  assert.ok(Math.hypot(b.x[0] - b.x[1], b.z[0] - b.z[1]) > 0.35, `${b.x[0]},${b.z[0]} and ${b.x[1]},${b.z[1]}`);
+  assert.ok(Math.abs(b.x[1]) < 0.05 && Math.abs(b.z[1] + 34) < 0.05, 'he has not moved');
+});
