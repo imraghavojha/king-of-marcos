@@ -1,5 +1,5 @@
 diff --git a/content/missions/10-epiphany/houses.ts b/content/missions/10-epiphany/houses.ts
-index 94edc1f..9abde3e 100644
+index 94edc1f..ce92844 100644
 --- a/content/missions/10-epiphany/houses.ts
 +++ b/content/missions/10-epiphany/houses.ts
 @@ -11,6 +11,14 @@ import { lines } from './lines.ts';
@@ -17,7 +17,7 @@ index 94edc1f..9abde3e 100644
  
  /** The army has pulled the front wall of one roof down with its own hooks, long before anybody came. */
  export function opened(c: C) {
-@@ -133,11 +141,14 @@ export function stray(c: C) {
+@@ -133,12 +141,17 @@ export function stray(c: C) {
  /** Are her stairs still there, and the floor they lead to? A charge takes them away like everything else in this street. */
  export const stairs = (c: C) => ([[641.5, -24.4], [643.5, -23], [645.2, -21.9], [646.6, -21.5], [647.4, -21.5]] as const).every(([z, y]) => host(c).world.groundHeight(-161.4, z, y + 0.6) > y - 0.7);
  const TOP: Vec3 = [-161.5, -21.6, 646.6], BELOW: Vec3 = [-158.5, -25.8, 642.5];
@@ -28,13 +28,17 @@ index 94edc1f..9abde3e 100644
  export function down(c: C, to: Vec3): Vec3 {
 -  const p = standing(c).sort((a, b) => flat(a.position, to) - flat(b.position, to))[0], [x, y, z] = p?.position ?? to;
 -  if (to[1] > -24 || x < -166 || z > 667 || !stairs(c)) return to;
+-  const inside = barAt([x, y, z]) === 2;
 +  const p = nearest(c, 'way/down', to), [x, y, z] = p?.position ?? to;
 +  // On the way up to her nobody is sent down.
 +  if (UPWARDS.includes(to) || to[1] > -24 || x < -166 || z > 667 || !stairs(c)) return to;
-   const inside = barAt([x, y, z]) === 2;
++  // On the sill nobody is in and nobody is out: it is what he was before. With one line for both the marker once turned round in every tick, for eighteen minutes.
++  const n = c.counters, sill = Math.abs(x + 155) < 2.5 && z > 662 && z < 665.6, inside = sill && n['way/inside'] !== undefined ? n['way/inside'] === 1 : barAt([x, y, z]) === 2;
++  n['way/inside'] = inside ? 1 : 0;
    if (y > -20.6) return [-154.5, -21.5, 641.4];
    // The room below lies right under this one. So first to where they begin, and as soon as somebody stands there, on down.
-@@ -149,15 +160,15 @@ export function down(c: C, to: Vec3): Vec3 {
+   if (inside && y > -21.7 && flat([x, 0, z], TOP) > 2.2) return TOP;
+@@ -149,15 +162,15 @@ export function down(c: C, to: Vec3): Vec3 {
  }
  /** How to get to her: in under her window, through the wall, and up the stairs at the back. Or over the roofs, for whoever is up there. */
  export function toHers(c: C): Vec3 {
@@ -56,7 +60,7 @@ index 94edc1f..9abde3e 100644
  /** She is at her window, and she has done this every winter for nineteen years. */
  export function hers(c: C) {
 diff --git a/content/missions/10-epiphany/index.ts b/content/missions/10-epiphany/index.ts
-index 9cf1811..1c0de50 100644
+index ea845d8..a1d31b0 100644
 --- a/content/missions/10-epiphany/index.ts
 +++ b/content/missions/10-epiphany/index.ts
 @@ -77,6 +77,16 @@ const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): A
