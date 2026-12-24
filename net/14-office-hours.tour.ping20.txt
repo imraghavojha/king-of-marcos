@@ -1,0 +1,17 @@
+GAME {"mission":"14-office-hours","ping":20,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over last over","complete":4,"pulls5cm":5.5,"pulls30cm":0.46,"jumps":0,"kbs":17.6,"kbsTop":40.1,"missing":2,"late":0,"twice":0,"waited":5.7,"dropped":0,"statuses":"","wall":81,"stopped":""}
+  PULL on foot                      64  >5cm    36  >30cm    5  middle 0.06  worst 1.31
+  PULL put somewhere                20  >5cm    20  >30cm   20  middle 74.12  worst 124.92
+  PULL on a moving piece             9  >5cm     4  >30cm    0  middle 0.04  worst 0.12
+  JERKS a minute: on foot 2.2, riding 0 in 0 minutes, worst 0.32 m
+  NOT HEARD mission 14-office-hours site (tick 1) x1, mission 14-office-hours film/printer (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 306 in 1472 looks
+  PICTURE a friend is more than 0.5 m away from his place: 21 in 1472 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 1472 looks
+  PICTURE a soldier near by is missing: 5 in 1472 looks
+  PICTURE told differ: 3 in 1472 looks
+  PICTURE panels apart: 3 3 3 3
+  AT 183.4s friend 0 0.64 m on foot -580.9 2.2 145.3 | inputs were lost or folded
+  AT 183.4s friend 1 1.31 m on foot -580.2 2.2 144.9 | inputs were lost or folded
+  AT 183.4s friend 2 0.46 m on foot -581 2.1 146.3 | inputs were lost or folded
+  AT 96.7s friend 3 0.36 m on foot -721.4 10.2 143.1 | the same
+  AT 183.4s friend 3 0.58 m on foot -581.4 2.3 144.4 | inputs were lost or folded

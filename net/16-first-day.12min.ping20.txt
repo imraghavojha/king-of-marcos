@@ -1,0 +1,27 @@
+GAME {"mission":"16-first-day","ping":20,"seed":1,"minutes":9.2,"acts":"wall quad hill king class over","complete":4,"pulls5cm":2.6,"pulls30cm":0.34,"jumps":4,"kbs":27.9,"kbsTop":39.5,"missing":4,"late":1,"twice":0,"waited":5.4,"dropped":0,"statuses":"","wall":306,"stopped":""}
+  PULL on foot                     146  >5cm    74  >30cm   11  middle 0.05  worst 22.47
+  PULL dragged                       9  >5cm     7  >30cm    0  middle 0.08  worst 0.21
+  PULL dragging                      4  >5cm     2  >30cm    0  middle 0.06  worst 0.13
+  PULL dead                          2  >5cm     2  >30cm    2  middle 22.06  worst 22.06
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.14  worst 0.14
+  JERKS a minute: on foot 4.4, riding 0 in 0 minutes, worst 8.39 m
+  NOT HEARD mission 16-first-day ladder/hatch/disable (tick 1) x1, mission 16-first-day ladder/household/disable (tick 1,15680) x1, mission 16-first-day wall (tick 1) x1, mission 16-first-day film/siege (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 61 in 4432 looks
+  PICTURE walls that stand here and not there, or the other way round: 28 in 4432 looks
+  PICTURE a friend is more than 0.5 m away from his place: 20 in 4432 looks
+  PICTURE a soldier near by is missing: 5 in 4432 looks
+  PICTURE told differ: 2 in 4432 looks
+  PICTURE panels apart: 7 7 7 7
+  AT 248.1s friend 0 22.06 m dead -134.5 -6.7 -18.5 | position [-127.99,-6.6,2.57] -> [-134.5,-6.68,-18.5]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-321.13,"y":-6.39,"z":39.38} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dead" -> "stand"; health 0 -> 45
+  AT 523.9s friend 0 20.72 m on foot -22.4 5 -7.9 | position [-5.78,17.02,-10.6] -> [-22.45,4.97,-7.91]; velocity [-1.81,0,-0.09] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-17.53,"y":14.46,"z":-8.51} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; health 45 -> 100; stroll undefined -> true
+  AT 267.9s friend 1 0.80 m on foot -135.7 -7.8 5.6 | position [-134.99,-7.63,5.93] -> [-135.37,-7.69,5.73]; velocity [-0.23,0,0.38] -> [-5.61,-1.2,-2.37]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-134.99,"y":-6.95,"z":7.01} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":-134.99,"y":-6.95,"z":7.01}; stance "stand" -> "air"; health 100 -> 64
+  AT 389.4s friend 1 0.35 m on foot -21.3 10.7 -3.4 | the same
+  AT 389.9s friend 1 0.35 m on foot -21.3 10.4 -3.5 | velocity [0.09,-1.2,0] -> [0.51,0,-0.1]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":-22.35,"y":8.57,"z":-0.95} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-22.35,"y":8.57,"z":-0.95,"pressing":12}; stance "air" -> "stand"
+  AT 394s friend 1 0.35 m on foot -21.3 10.4 -3.5 | the same
+  AT 394s friend 1 0.33 m on foot -21.3 10.7 -3.5 | velocity [1,0,-0.17] -> [1.19,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-22.35,"y":8.57,"z":-0.95,"pressing":2} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-22.35,"y":8.57,"z":-0.95}
+  AT 398.7s friend 1 0.35 m on foot -20.9 10.7 -3.5 | the same
+  AT 399s friend 1 0.35 m on foot -20.4 10.7 -3.6 | the same
+  AT 523.9s friend 1 22.47 m on foot -23.5 5 -8.6 | position [-4.14,16.09,-11.84] -> [-23.55,4.97,-8.57]; velocity [0,-7.2,0] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-4.74,"y":18.07,"z":-11.45} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "stand"; health 30 -> 100; stroll undefined -> true
+  AT 250.7s friend 2 8.34 m dead -125.5 -5.8 -6.5 | position [-127.4,-6.52,1.58] -> [-125.5,-5.77,-6.5]; stance "dead" -> "stand"; health 0 -> 45
+  AT 523.8s friend 2 21.75 m on foot -23.6 5 -7.3 | position [-5.8,17.02,-10.58] -> [-23.57,4.97,-7.26]; velocity [-2.21,0,-0.34] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-9.83,"y":22.45,"z":-11.05} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stroll undefined -> true
+  AT 523.8s friend 3 21.83 m on foot -24.7 4.9 -7.8 | position [-12.31,22.73,-10.44] -> [-24.66,4.97,-7.82]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-11.8,"y":23.43,"z":-9.77} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; health 57 -> 100; stroll undefined -> true

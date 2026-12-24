@@ -1,0 +1,17 @@
+GAME {"mission":"15-open-gym","ping":80,"seed":1,"minutes":3.1,"acts":"stable stampede field officers ridge last over","complete":4,"pulls5cm":4.4,"pulls30cm":0.59,"jumps":0,"kbs":20.7,"kbsTop":40.2,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":80,"stopped":""}
+  PULL put somewhere                25  >5cm    25  >30cm   24  middle 132.60  worst 465.25
+  PULL on foot                      25  >5cm    19  >30cm    6  middle 0.09  worst 0.88
+  JERKS a minute: on foot 0.1, riding 0 in 0 minutes, worst 0.16 m
+  PICTURE a soldier near by is in the wrong place: 203 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 29 in 1475 looks
+  PICTURE a soldier who is not there: 5 in 1475 looks
+  PICTURE a soldier near by is missing: 5 in 1475 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 1475 looks
+  PICTURE told differ: 1 in 1475 looks
+  PICTURE panels apart: 0 0 1 2
+  AT 34s friend 0 0.50 m on foot -1104 21.2 80.2 | velocity [-3.77,0,-2.59] -> [-3.52,2,-8.59]; health 68 -> 52
+  AT 35s friend 0 0.51 m on foot -1107.8 21.2 76.9 | velocity [-3.84,0,-2.48] -> [-3.6,2,-8.47]; health 52 -> 36
+  AT 34s friend 1 0.64 m on foot -1103 21.2 79 | velocity [-3.99,0,-2.2] -> [-3.75,2,-8.2]; health 68 -> 52
+  AT 28.2s friend 2 0.30 m on foot -1122.5 21.1 68.6 | the same
+  AT 35.4s friend 2 0.64 m on foot -1109.7 21.2 79.7 | velocity [-3.6,0,-2.82] -> [-9.01,2,-0.21]; health 68 -> 52
+  AT 34.1s friend 3 0.88 m on foot -1103.3 21.1 78.3 | position [-1102.78,21.09,79.5] -> [-1102.74,21.09,78.68]; velocity [-4.03,0,-2.17] -> [-3.95,0,-4.07]; health 68 -> 52

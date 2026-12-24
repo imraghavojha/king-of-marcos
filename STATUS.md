@@ -1,5 +1,66 @@
 state: ready
-step: missions 05 to 08 measured, 144 of 144 games are in the table. The brief for habits.ts and answers.ts was finished before, its report stands below
+step: network matrix for missions 13 to 16, all 28 jobs ran. What was measured and built before stands below
+
+## Network matrix, missions 13 to 16
+
+Fresh checkout of 0d072bad in a folder of its own, inputs from `tools/cloud/setup.sh --no-check`, nothing of this branch in it. Four jobs at a time, one run each with seed 1. The full output of each job, errors included, is in `net/`: `<mission>.tour.ping<P>.txt`, `<mission>.12min.ping<P>.txt`, `<mission>.life.txt`.
+
+**Every job ran. None ended with an error (exit code 0, nothing under `stopped`), none lost a connection, none took more than twenty minutes.** The longest was `13-bus-loop.12min.ping150` with 5 min 47 s.
+
+### 1. All acts, 30 seconds in each
+
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+13-bus-loop               20     1      2.6       6.9       0.11      0  12.9     28.4          3     1
+13-bus-loop               80     1      2.6      13.1       1.07      4  13.1     22.1          0     0
+13-bus-loop              150     1      2.6      12.0       0.78      2  13.4     28.9          0     0
+14-office-hours           20     1      3.1       5.5       0.46      0  17.6     40.1          2     0
+14-office-hours           80     1      3.1       7.8       0.79      0  14.3     35.3          0     0
+14-office-hours          150     1      3.1       7.4       1.64      2  18.5     37.3          0     0
+15-open-gym               20     1      3.1       4.3       0.09      0  21.6     39.3          2     0
+15-open-gym               80     1      3.1       4.4       0.59      0  20.7     40.2          0     0
+15-open-gym              150     1      3.1       4.3       0.44      0  21.2     38.4          0     0
+16-first-day              20     1      2.6       4.3       0.22      0  21.4     39.2          4     0
+16-first-day              80     1      2.6       5.0       0.00      0  23.4     39.4          0     0
+16-first-day             150     1      2.6       6.8       0.52      0  22.7     40.4          0     0
+```
+
+### 2. Twelve minutes
+
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+13-bus-loop               20     1      7.7      28.0       1.87      0  10.8     24.8          3     3
+13-bus-loop               80     1     10.1      10.8       2.14      5  11.2     29.7          0     0
+13-bus-loop              150     1     10.1      14.4       3.69      4  11.9     30.7          0     0
+14-office-hours           20     1     12.1       4.1       0.26      2  13.5     26.2          2     0
+14-office-hours           80     1     10.8      10.0       0.74     10  15.3     35.3          0     0
+14-office-hours          150     1     12.1      20.4       5.51      9  12.4     41.4          0     0
+15-open-gym               20     1      3.4       3.5       0.33      0  22.3     39.2          2     0
+15-open-gym               80     1      3.6       5.5       0.51      0  23.1     40.3          0     0
+15-open-gym              150     1      3.2      12.8       2.32      0  21.8     40.3          0     0
+16-first-day              20     1      9.2       2.6       0.34      4  27.9     39.5          4     1
+16-first-day              80     1      9.7       4.9       0.63      4  27.0     40.2          0     0
+16-first-day             150     1      8.9       6.6       1.20      7  27.4     40.6          0     0
+```
+
+### 3. The life of a room
+
+All six cases (`late`, `back`, `host`, `down`, `asleep`, `stall`) are good in all four missions, 24 of 24.
+
+### To read them by
+
+- **Only two of the twelve runs under 2 took the twelve minutes**: 14-office-hours with 20 and 150, which were not through by then. The other ten ended when the mission was complete, 15-open-gym after 3.2 to 3.6 minutes.
+- **One run for each number.** 13-bus-loop has 28.0 corrections over 5 cm a minute with 20 ms and 10.8 with 80. 636 of those with 20 ms are "beside a vehicle". One run does not show whether that comes from the ping or from what they happened to do.
+- **`jumps` does not say how far.** On foot, from the AT lines:
+  - `16-first-day.12min.ping150`, 265.8 s: friend 0 88.45 m and friend 1 60.74 m in the same moment, "inputs were lost or folded".
+  - `13-bus-loop.12min.ping80`, 330.1 s: friend 0 34.38 m, "inputs were lost or folded".
+  - `14-office-hours.12min.ping20`: friend 3 36.55 m at 227.2 s, friend 2 21.89 m at 666.7 s, the latter from "downed" to "stand".
+  - 16-first-day, all three runs of twelve minutes: 18 to 23 m for three or four friends at once, to the same place near -23.6 5 -7.9, about half a minute before the end (503, 524 and 549 s). That looks as if the mission puts them there and it is counted as "on foot". I have not looked into it.
+- **Soldiers near by that a friend does not see**: 17.0 % of all looks in `13-bus-loop.12min.ping80`, 18.1 % in `14-office-hours.tour.ping150`, 10.7 % and 7.0 % in 13's tours with 80 and 150. Below 2 % everywhere else.
+- **"Not heard" only happens with 20 ms**, in all eight of those runs. Each time signals of tick 1 are among them: the first act and its film, in 16-first-day also two ladders. In 13-bus-loop it is `bus/horn` too, which sounds several times, and the output does not say which one was missed.
+- The script prints at most 25 AT lines for a job, and only those over 0.3 m. Seven jobs reach the 25: there are more than one can read there. `16-first-day.tour.ping80` has none.
+
+Nothing was repaired.
 
 ## Balance of missions 05 to 08
 

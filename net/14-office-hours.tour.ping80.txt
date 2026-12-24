@@ -1,0 +1,19 @@
+GAME {"mission":"14-office-hours","ping":80,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":7.8,"pulls30cm":0.79,"jumps":0,"kbs":14.3,"kbsTop":35.3,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":76,"stopped":""}
+  PULL on foot                      66  >5cm    42  >30cm    8  middle 0.06  worst 0.54
+  PULL put somewhere                22  >5cm    22  >30cm   18  middle 69.04  worst 173.36
+  PULL on a moving piece            14  >5cm    12  >30cm    0  middle 0.06  worst 0.10
+  PULL in a crowd                    4  >5cm     3  >30cm    0  middle 0.10  worst 0.18
+  JERKS a minute: on foot 2.4, riding 0 in 0 minutes, worst 0.26 m
+  PICTURE a soldier near by is in the wrong place: 161 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 33 in 1475 looks
+  PICTURE told differ: 6 in 1475 looks
+  PICTURE a soldier near by is missing: 5 in 1475 looks
+  PICTURE props differ: 1 in 1475 looks
+  AT 7.4s friend 0 0.54 m on foot -771.2 -3 299.1 | velocity [-3.67,0,1.65] -> [-2.26,0,1.61]
+  AT 7.4s friend 0 0.42 m on foot -771.6 -3 298.9 | velocity [-3.55,0,0] -> [-2.46,0,0.64]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 48.8s friend 0 0.31 m on foot -782.2 3.1 240.9 | the same
+  AT 51.9s friend 0 0.42 m on foot -763 3.4 236.9 | the same
+  AT 8s friend 1 0.41 m on foot -771.2 -3 299.1 | the same
+  AT 8s friend 1 0.41 m on foot -771.6 -3 298.9 | the same
+  AT 59.3s friend 3 0.37 m on foot -679.1 -5.2 227.2 | the same
+  AT 86.4s friend 3 0.45 m on foot -682.6 -5.2 224.8 | velocity [-4.17,0,-2.25] -> [-8.2,2.6,-10.3]; health 100 -> 60

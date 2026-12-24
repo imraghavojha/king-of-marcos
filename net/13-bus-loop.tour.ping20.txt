@@ -1,0 +1,11 @@
+GAME {"mission":"13-bus-loop","ping":20,"seed":1,"minutes":2.6,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":6.9,"pulls30cm":0.11,"jumps":0,"kbs":12.9,"kbsTop":28.4,"missing":3,"late":1,"twice":0,"waited":5.8,"dropped":0,"statuses":"","wall":80,"stopped":""}
+  PULL put somewhere                56  >5cm    42  >30cm   24  middle 0.09  worst 89.93
+  PULL on foot                      42  >5cm    21  >30cm    1  middle 0.05  worst 0.44
+  JERKS a minute: on foot 2, riding 0 in 1.1 minutes, worst 0.34 m
+  NOT HEARD mission 13-bus-loop rain (tick 1) x1, mission 13-bus-loop film/rain (tick 1) x1, mission 13-bus-loop bus/horn (tick 1,571) x1
+  PICTURE a soldier near by is in the wrong place: 30 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 13 in 1232 looks
+  PICTURE a soldier near by is missing: 7 in 1232 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1232 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 12s friend 0 0.44 m on foot -505.2 5.1 5.6 | the same

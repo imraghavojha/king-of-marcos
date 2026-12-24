@@ -1,0 +1,6 @@
+16-first-day late: good (16 s)
+16-first-day back: good (38 s)
+16-first-day host: good (12 s)
+16-first-day down: good (11 s)
+16-first-day asleep: good (15 s)
+16-first-day stall: good (5 s)

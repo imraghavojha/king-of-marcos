@@ -1,0 +1,6 @@
+13-bus-loop late: good (16 s)
+13-bus-loop back: good (34 s)
+13-bus-loop host: good (16 s)
+13-bus-loop down: good (20 s)
+13-bus-loop asleep: good (14 s)
+13-bus-loop stall: good (7 s)

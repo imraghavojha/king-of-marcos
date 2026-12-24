@@ -1,0 +1,16 @@
+GAME {"mission":"15-open-gym","ping":20,"seed":1,"minutes":3.1,"acts":"stable stampede field officers field officers ridge last over","complete":4,"pulls5cm":4.3,"pulls30cm":0.09,"jumps":0,"kbs":21.6,"kbsTop":39.3,"missing":2,"late":0,"twice":0,"waited":5.7,"dropped":0,"statuses":"","wall":76,"stopped":""}
+  PULL put somewhere                33  >5cm    22  >30cm   20  middle 104.05  worst 452.31
+  PULL on foot                      24  >5cm    19  >30cm    1  middle 0.19  worst 0.35
+  PULL beside a vehicle              4  >5cm     4  >30cm    0  middle 0.11  worst 0.11
+  PULL getting in or out             1  >5cm     1  >30cm    1  middle 3.08  worst 3.08
+  JERKS a minute: on foot 0.3, riding 120 in 0 minutes, worst 3.1 m
+  NOT HEARD mission 15-open-gym stable (tick 1) x1, mission 15-open-gym film/broom (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 104 in 1472 looks
+  PICTURE a friend is more than 0.5 m away from his place: 8 in 1472 looks
+  PICTURE a soldier near by is missing: 4 in 1472 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 1472 looks
+  PICTURE another act: 1 in 1472 looks
+  PICTURE told differ: 1 in 1472 looks
+  PICTURE panels apart: 0 0 1 0
+  AT 151.3s friend 0 3.08 m getting in or out -1327 22.9 161.1 | position [-1324.01,22.55,160.27] -> [-1327.01,22.91,161.09]; velocity [0.06,0,7.28] -> [0,0,-0.25]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 4
+  AT 30.7s friend 3 0.35 m on foot -1108.9 21.2 45.1 | velocity [0,0,0] -> [5.82,2,1.47]; health 68 -> 52

@@ -1,0 +1,13 @@
+GAME {"mission":"15-open-gym","ping":150,"seed":1,"minutes":3.1,"acts":"stable stampede field officers field officers ridge last over","complete":4,"pulls5cm":4.3,"pulls30cm":0.44,"jumps":0,"kbs":21.2,"kbsTop":38.4,"missing":0,"late":0,"twice":0,"waited":13.1,"dropped":0,"statuses":"","wall":78,"stopped":""}
+  PULL put somewhere                24  >5cm    23  >30cm   20  middle 294.41  worst 434.78
+  PULL on foot                      20  >5cm    14  >30cm    2  middle 0.07  worst 2.04
+  PULL in a crowd                    2  >5cm     2  >30cm    2  middle 1.07  worst 1.07
+  JERKS a minute: on foot 1.2, riding 0 in 0 minutes, worst 0.37 m
+  PICTURE a soldier near by is in the wrong place: 181 in 1477 looks
+  PICTURE a friend is more than 0.5 m away from his place: 57 in 1477 looks
+  PICTURE a soldier near by is missing: 8 in 1477 looks
+  PICTURE told differ: 2 in 1477 looks
+  AT 26.7s friend 1 1.07 m in a crowd -1113.5 21.1 52.4 | velocity [2.63,0,3.68] -> [0.89,0,1.26]; crush undefined -> 43690
+  AT 27.2s friend 1 0.67 m in a crowd -1112.9 21.1 53.2 | crush 43690 -> undefined
+  AT 76.5s friend 1 0.30 m on foot -1126.4 20.8 59.2 | the same
+  AT 88.5s friend 3 2.04 m on foot -1177.6 14 103.3 | position [-1176.06,15.15,102.54] -> [-1176.82,14.27,103.09]; velocity [0,0,0] -> [-4.06,0,1.39]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":6} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
