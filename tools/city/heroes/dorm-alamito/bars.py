@@ -4,7 +4,7 @@ RENDERS = ("stucco#dcdad4@0.25", "stucco#bcbcb9@0.25", "stucco#90918f@0.25"); BA
 PINK, STRIP, CAP = "membrane#b4655c@0.3", "membrane#b7b2a9@0.3", "seamMetal#8f9294@0.2"
 SASH, PANE, DARKPANE = "paint#1d1f21@0.1", "glass#4d5e69@0.6", "glass#27313a@0.6"; BLIND = "paint#dcdad2@0.1"
 WALL, SKIRT, TRIM, DOOR, INSET = "paint#e4e2dc@0.06", "paint#55575a@0.1", "paint#6d6f72@0.05", "planks#b99a72@0.06", "paint#a88a63@0.06"
-MAROON, BIRCH, WHITETOP = "paint#5e2029@0.06", "planks#cdb083@0.06", "granite#e9e7e1@0.03"
+MAROON, BIRCH, WHITETOP = "paint#682630@0.06", "planks#cdb083@0.06", "granite#e9e7e1@0.03"
 PLANK, CARPET, STREAK, TILE, CEIL = "woodFloor#8b7f71@0.12", "carpet#2b394b@0.2", "carpet#41566f@0.2", "tileFloor#b5b1a8@0.1", "ceilingTile#e2e0da@0.06"
 CONC, WALK, KERB = "concrete#a7a298@0.3", "concrete#b3ab9e@0.35", "concrete#a19a8d@0.35"
 halls.WHITEWALL = WALL
@@ -14,6 +14,9 @@ ground = json.loads((HERE / "ground.json").read_text())
 def land(x, y):
     g, st, R = ground["rows"], ground["step"], ground["reach"]; u, v = (x + R) / st, (y + R) / st; i, j = min(max(int(u), 0), len(g) - 2), min(max(int(v), 0), len(g) - 2); u, v = u - i, v - j
     return (g[j][i] * (1 - u) + g[j][i + 1] * u) * (1 - v) + (g[j + 1][i] * (1 - u) + g[j + 1][i + 1] * u) * v
+def sunk(z, hh):
+    """Middle and height of a thing on the lawn: its panel goes down to where the earth surely is."""
+    lo = min(z, 0.5); return (z + hh + lo) / 2, z + hh - lo
 def turned(F, u, v, a=0.0): return lab.Frame(*F(u, v), F.angle + a)
 def by(F, u, v, way): return lab.Frame(*F(u, v), F.angle + {"u+": -math.pi / 2, "u-": math.pi / 2, "v+": 0.0, "v-": math.pi}[way])
 
@@ -67,6 +70,12 @@ def wall(name, a, z, ks, bays, mitre=(1, 1), foot=None, paint=None, top=None, in
             if o and o.get("door"): DOORS_OUT.append((f, o["at"], o["w"], lo))
     sh.wall, sh.build = keep
     return f
+def bend(p, q, n):
+    """The mitre of a corner that is not square: half the turn, positive on an outside corner."""
+    a = math.atan2(n[1] - q[1], n[0] - q[0]) - math.atan2(q[1] - p[1], q[0] - p[0]); return -math.tan(((a + math.pi) % (2 * math.pi) - math.pi) / 2)
+def skin(p, q, k, mat, z0=0.0, z1=None):
+    """Colour on the inner face of an outer wall that runs from p to q clockwise. Returns a frame that looks into the room and has its middle on it."""
+    F = lab.Frame((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, math.atan2(q[1] - p[1], q[0] - p[0]) + math.pi); w = math.dist(p, q) / 2; m = b.on(*F(0, T + 0.4), L[k]); G = turned(F, 0, T + 0.004); r.quadon(m, G, -w, L[k] + z0, w, z1 or HI[k], 0.0, mat); return G, m
 def cut(n, step=4.6): c = max(1, math.ceil(n / step)); return [(n * i / c, n * (i + 1) / c, None) for i in range(c)]
 def one_(n, o, room=0.3):
     """One opening in the middle of a short wall."""
@@ -164,13 +173,13 @@ def corridor(g, k, OPEN, first):
     for (s, i), st in OPEN.items():
         H = g.H(s); G = turned(H, min(g.U(s, i), g.U(s, i + 1)), 0); deep = DEEP(g); n = f"{g.name}p{k}{'l' if s > 0 else 'r'}{i}"; P = g.P
         W = lambda tag, u0, v0, u1, v1, doors=(), left=1, right=1: r.wall(n + tag, G(u0, v0), G(u1, v1), z, hi, k, doors, left=left, right=right)
-        W("a", 0, 0.07, 0, deep, left=0); W("b", 2 * P, 0.07, 2 * P, deep, right=0); lean = {"at": 1.13, "wide": 0.96, "high": 2.08, "leaf": "open", "panels": "none", "angle": 84}
+        W("a", 0, 0.07, 0, deep, left=0); W("b", 2 * P, 0.07, 2 * P, deep, right=0); lean = {"at": 1.13, "wide": 1.1, "high": 2.08, "leaf": "open", "panels": "none", "angle": 84}
         W("c", P, 0.07, P, deep, [{**lean, "hinge": 1, "swing": -1}])
         for m_ in range(2): o = m_ * P; W(f"d{m_}", o + 1.62, 0.07, o + 1.62, VB + 0.07, [{**lean, "hinge": 0, "swing": 1}]); W(f"e{m_}", o + 1.55, VB, o + P - 0.07, VB); ROOMS.append((turned(G, o, 0), P, deep, k, st[m_], len(ROOMS), g.name)); BATHS.append((turned(G, o, 0), P, k, len(BATHS), st[m_]))
 
 def legstart(g, k, sides=(1, -1), look=None):
     """The wall that closes the rooms of a leg toward the middle."""
-    for s in sides: r.wall(f"{g.name}st{k}{'l' if s > 0 else 'r'}", g.F(0, s * C2), g.F(0, s * (g.W / 2 - T)), L[k], HI[k], k, left=(look or 1) if s > 0 else 0, right=(look or 1) if s < 0 else 0)
+    for s in sides: r.wall(f"{g.name}st{k}{'l' if s > 0 else 'r'}", g.F(0, s * C2), g.F(0, s * (g.W / 2 - T)), L[k], HI[k], k, left=(look or 1) if s > 0 else (1 if look else 0), right=(look or 1) if s < 0 else (1 if look else 0))
 def legstairs(g):
     G = stairframe(g)
     for k in range(6): switchback(h, f"{g.name}s{k}", G, 0, 0, L[k], L[k + 1], k, **SW)
@@ -185,13 +194,13 @@ def lamp(F, k, w=1.2, d=0.3, cd=520, rad=8.5, circuit=None, light=True, color="#
 def dressroom(G, P, deep, k, st, i, leg):
     z = L[k]; rnd = random.Random(i * 17 + 5); m = b.on(*G(P / 2, 4.0), z); metal = i % 2 == 0; maple = i % 3 != 1; lone = i % 5 == 2  # some rooms were single
     for q, (u, way) in enumerate(((0.09, "u+"), (P - 0.09, "u-"))):
-        if q and lone and st != "s": continue
+        if q and lone: continue
         state = {"b": "slats" if (i + q) % 5 == 4 else "bare", "h": "messy" if (i + q) % 2 else "bare", "l": "made" if q == 0 else "bare", "s": "bare"}[st]; keep = st == "l" and q == 0
         r.bed(m, by(G, u, deep - 1.08, way), z, state, metal, i + q); D = by(G, u, deep - 2.68, way); r.desk(m, D, z, "books laptop lamp mug" if keep else "paper" if st == "h" and q else "", maple, i + q); x, y = D(0.0, 1.0); r.chair(m, lab.Frame(x, y, D.angle + math.pi + rnd.uniform(-0.6, 0.6)), z, R_.MAPLE if maple else "paint#4b4d50@0.1", None if (i + q) % 3 else R_.NAVY)
         if keep: kit.light((*D(0.35, 0.4), z + 1.35), "#ffd19a", 170, 4.0, "rooms")
         if st in "lh" and q == 0 or (st == "b" and (i + q) % 4 == 0): r.poster(m, by(G, u - 0.02 if q == 0 else u + 0.02, deep - 1.2, way), z + 1.35, seed=i + q)
     r.dresser(m, by(G, 2.35, VB + 0.08, "v+"), z, 2 if st == "h" else 0, maple, i)
-    if deep > 6.0 and not lone: r.dresser(m, by(G, 0.09, VB + 0.55, "u+"), z, 0, maple, i + 1)
+    if deep > 6.0 and not lone and st != "s": r.dresser(m, by(G, 0.09, VB + 0.55, "u+"), z, 0, maple, i + 1)
     if st in "lh" or i % 5 == 0: r.lightstring(m, G(0.1, deep - 0.03, z + 2.9), G(P - 0.1, deep - 0.03, z + 2.9), 10, st == "l", seed=i, fallen=st == "h", out=G.way(0, -1))
     if st == "h": r.suitcase(m, turned(G, P / 2, deep - 1.6, rnd.uniform(-0.5, 0.5)), z, True, i) if i % 2 else r.heap(m, turned(G, P / 2, deep - 1.5), z, i, 3); r.carton(m, by(G, P - 0.12, VB + 0.45, "u-"), z, open_=True, fill=R_.CLOTHS[i % 6])
     if st == "l": r.flat(m, G, 1.1, deep - 2.3, 2.3, deep - 0.5, z + 0.006, ("carpet#6d4a3c@0.2", "carpet#5e6d58@0.2")[i % 2]); r.fridge(m, by(G, 0.09, 1.95, "u+"), z)
@@ -209,9 +218,9 @@ def dresscorridors(g, k, first):
         for i in range(n * 2):  # streaks in the carpet
             u = 0.6 + (g.long - 2.2) * i / (2 * n); v = rnd.uniform(-0.75, 0.7); r.flat(b.on(*F(u, 0), z), F, u, v, u + rnd.uniform(0.8, 1.7), v + rnd.uniform(0.03, 0.09), z + 0.005, STREAK if i % 3 else "carpet#1f2936@0.2")
     for i in range(int(g.long // 6)): lamp(turned(F, 3.0 + 6.0 * i, 0), k, 1.3, 0.16, 520, 8.0, light=True)
-    for u in (0.35, 24.6): r.firedoor(f"{g.name}fd{k}{u:.0f}", turned(F, u, 0), 0.9, z, HI[k], k)
+    for u in ((0 if k else 3) * g.P + 1.4, 7 * g.P + 1.4): r.firedoor(f"{g.name}fd{k}{u:.0f}", turned(F, u, 0), 0.9, z, HI[k], k)
     for u in (1.4, g.long - 5.4): r.exit(b.above(*F(u, 0), z), turned(F, u, 0, math.pi / 2), HI[k])
-    for s, u in ((g.side, first[g.side] * g.P + 2.45), (-g.side, 21.0 + 0.6)):
+    for s, u in ((s, (first[s] if s == g.side else 6) * g.P + (2.5 if s > 0 else 0.95)) for s in (1, -1)):
         H = turned(F, u, s * (C2 - 0.07), 0 if s < 0 else math.pi); r.cork(b.on(H.x, H.y, z), H, z + 1.15, 1.5, 1.0, seed=k * 3 + (s > 0), title=("FLOOR NEWS", None, "RIDES HOME", None, "LOST: ONE CAT", None, None)[k] if k != 4 else "ONE CAT LOST", fit=1.3)
 def dressdoors():
     for H, u, k, s, i, leg in SHUT:
@@ -233,7 +242,7 @@ def tower():
             wall(f"{tag}{i}", F(*p), F(*q), range(7), bays, mit, foot, lambda k, s: GREY, last=False)
         d = [(u0, back), (u0, pr), (u1, pr), (u1, back)]; dr = [None, None, None, {"at": (u1 - u0) / 2, "wide": 1.2}] if tag == "ts" else [None] * 4
         for i, (p, q) in enumerate(zip(d, d[1:] + d[:1])):  # the storey over the roof
-            f = Facade(kit, f"{tag}7{i}", F(*p), F(*q), 1, 1); n = f.length; row = [(0, n / 2 - 0.9, None), (n / 2 - 0.9, n / 2 + 0.9, door(1.2, 2.1, pane="glass#30363a@0.6", at=n / 2)), (n / 2 + 0.9, n, None)] if dr[i] else cut(n, 5.2); FRONTS.append((f, (7,), None, lambda k, s: GREY, None)); sh.wall, sh.build = GREY, "studStucco"
+            f = Facade(kit, f"{tag}7{i}", F(*p), F(*q), 1, 1); n = f.length; row = [(0, n / 2 - 0.9, None), (n / 2 - 0.9, n / 2 + 0.9, door(1.2, 2.1, pane="glass#30363a@0.6", at=n / 2)), (n / 2 + 0.9, n, None)] if dr[i] else cut(n, 5.2); FRONTS.append((f, (7,), None, lambda k, s: GREY, None)); DOORS_OUT.extend([(f, n / 2, 1.2, TOP)] if dr[i] else []); sh.wall, sh.build = GREY, "studStucco"
             for j, (s0, s1, o) in enumerate(row): sh.bay(f, 7, j, s0, s1, TOP, TT, o, False, TT, None, True, j == 0, j == len(row) - 1, TOP, None); f.mesh(kit.panels[-1 if not o else -2]) if False else None
         o_ = 0.0; made = sheet(F, tag + "roof", rect(u0 + 0.02, back + 0.02, u1 - 0.02, pr - 0.02), TT + 0.1, 8, PINK, CEIL, kind="roof", build="steelDeck", shown=False)
     u0, u1 = glass; n = u1 - u0

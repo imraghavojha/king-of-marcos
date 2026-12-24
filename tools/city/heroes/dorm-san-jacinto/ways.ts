@@ -52,7 +52,7 @@ const near_ = (p: number[], d: number, high: number) => { const out: number[] = 
 const spots = all.map(([, , p]) => near_(p, 0.8, 0.8)), only = all.map(() => [] as number[][]), seen = new Uint8Array(I.length), queue = new Int32Array(I.length);
 let tried = 0;
 for (const d of doors) {
-  const shut = near_(d, 0.95, 1.6);
+  const shut = near_(d, 0.62, 1.6);
   if (!shut.length) continue;
   tried++; seen.fill(0); for (const n of shut) seen[n] = 2;
   if (seen[0]) continue;
