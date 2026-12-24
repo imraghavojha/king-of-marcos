@@ -97,7 +97,8 @@ function field(b: Body, l: Country) {
     if (b.go(flat(to, home) < l.field.radius ? to : home, 7.5, 2) || b.since('ridesOff') > 90) b.mark('ridesOff');
     return;
   }
-  dogs(b, l, b.t > 450);
+  // Only for somebody who hides from him here. Whoever has gone on is gone.
+  dogs(b, l, b.t > 450 && b.standing().some((q) => flat(q.position, l.field.center) < l.field.radius + 50));
   // Along the edge, looking for a line.
   const n = b.get('round'), a = n * 1.05, at: Vec3 = [l.field.center[0] + Math.sin(a) * l.field.radius * 0.7, l.field.center[1], l.field.center[2] + Math.cos(a) * l.field.radius * 0.7];
   if (b.go(at, 6, 2.5) || b.since('roundAt') > 200) {
