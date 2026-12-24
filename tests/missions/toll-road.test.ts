@@ -635,3 +635,17 @@ test('in the motel act everybody whose road is gone goes home, also those whom f
   hold(g, 22);
   assert.equal(near(), 0);
 });
+
+test('no rider follows anybody up the stair', () => {
+  const g = start(1, 'out'), c = g.runtime, top: Vec3 = [LIP + 9, TOP - 3.4, Z + 5.4];
+  c.act({ spawn: { unit: 'cavalry', at: [2646, -32.1, -421], count: 4, group: 'horse', yaw: Math.PI / 2 } });
+  const v = g.s.army.view, code = g.s.army.groups.indexOf('horse'), p = g.s.players[0];
+  p.position = [...top];
+  let high = -99;
+  for (let t = 0; t < 20 * 30; t++) {
+    if (Math.hypot(p.position[0] - top[0], p.position[2] - top[2]) > 4) p.position = [...top];
+    hold(g, 1 / 30);
+    for (let i = 0; i < v.count; i++) if (g.s.army.group[i] === code && g.s.army.hp[i] > 0) high = Math.max(high, v.y[i]);
+  }
+  assert.ok(high < -29.8, 'a horse stands on the stair, at ' + high.toFixed(1));
+});

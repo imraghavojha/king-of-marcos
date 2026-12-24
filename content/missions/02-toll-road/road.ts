@@ -3,9 +3,11 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
+import { unit } from '../../../src/sim/state.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts';
+import { onStair } from './flyover.ts';
 import { boils, dropHood } from './load.ts';
 import { lines } from './lines.ts';
 
@@ -327,6 +329,11 @@ export function pullBack(c: C) {
     if (c.elapsed > 6 && near > 20 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
     else if (near > 6 && !v.pose[i]) pose(g, i, 'flee');
   }
+}
+/** No horse goes up a scaffold. Two steps, and it shies and bolts with whoever sits on it. Before, riders came up behind people who were one step from the top. */
+export function shies(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (v.unit[i] === unit.cavalry && a.hp[i] > 0 && !v.pose[i] && onStair(v.x[i], v.y[i], v.z[i])) pose(g, i, 'flee');
 }
 /** Men so far behind that nobody will meet them again. Hundreds of them are only weight. */
 export function dismiss(c: C, far: number, group?: string) {
