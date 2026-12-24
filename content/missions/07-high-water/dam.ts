@@ -212,20 +212,16 @@ function rail(c: C) {
     else { delete m[key]; if (near > 4) pose(g, i, 'spectate'); }
   }
 }
-/** As in life.ts: held where he is by a scene. */
-const FOREVER = 4e9;
 /** Whoever runs away runs until something stops him, and then the next one stands in the same place. The second one sits down beside him. */
 function tired(c: C) {
   const g = host(c), a = g.s.army, v = a.view, runs: number[] = [];
-  // Two of a patrol have the same way to the same point. The second one keeps half a pace to the side, a hand's breadth at a time.
-  if (c.tick % 3 === 0) {
-    const round: number[] = [];
-    for (let i = 300; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === 8 && !v.engine[i] && a.steady[i] !== FOREVER) round.push(i);
-    for (const i of round) for (const j of round) {
-      if (j >= i || Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.4 || Math.abs(v.y[i] - v.y[j]) > 0.6) continue;
-      const side = v.yaw[i] + (i % 2 ? 1.57 : -1.57), x = v.x[i] - Math.sin(side) * 0.07, z = v.z[i] - Math.cos(side) * 0.07;
-      if (!g.world.blocked(x, v.y[i], z, 0.3, 1.6)) [v.x[i], v.z[i]] = [x, z];
-      break;
+  // Two who have lost him go back one by one, in the same second and on the same way. The second one ties his shoe first. The
+  // engine sees to that only when somebody is near, and here one sees them from the bridge.
+  if (c.tick % 15 === 0) {
+    const round = g.s.acts.squads.filter((q) => !q.awake && q.going === 'walk' && q.pause <= g.s.time && a.hp[q.first] > 0 && v.pose[q.first] === 8);
+    for (const q of round) if (round.some((o) => o.first < q.first && o.pause <= g.s.time && Math.hypot(v.x[o.first] - v.x[q.first], v.z[o.first] - v.z[q.first]) < 0.6)) {
+      q.pause = g.s.time + 60;
+      for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i] === 8) v.anim[i] = ANIMS.indexOf('idle');
     }
   }
   if (c.tick % 45) return;

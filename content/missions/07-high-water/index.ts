@@ -67,6 +67,8 @@ export default {
     { flood: closed },
     { setProp: 'pin', active: false },
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
+    // Nobody needs it before the wall stands, and whoever tried it earlier had the whole act behind him without seeing it.
+    { setProp: 'bigDrum', active: false },
     ...['lake/tent', 'lake/push', 'lake/tube'].map((setProp) => ({ setProp, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
@@ -196,7 +198,7 @@ export default {
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => back(c) ?? SKIN,
       quiet: true,
-      arrive: [{ director: false }],
+      arrive: [{ director: false }, { setProp: 'bigDrum', active: true }],
       beats: [
         always,
         { id: 'stands', when: (c) => c.elapsed > 1.5 && !beaten(c), actions: [lines.second] },

@@ -212,6 +212,20 @@ test('the bus: whoever creeps is held, whoever drives has it', () => {
   w.s.vehicles.find((o) => o.tag === 'gate')!.health = 0;
   assert.ok(said(holdUse(w, beside(TOW), 'wedge1', 34), 'wedge1'));
 });
+test('the drum: nobody beats it before the wall stands, and once they have heard enough he may leave', () => {
+  const early = start(), g = start(), at: Vec3 = [SKIN[0], SKIN[1], SKIN[2] - 1];
+  run(early, 1, { at: LAWN });
+  assert.ok(!said(run(early, 20, { at, buttons: Button.use }), 'bigDrum'), 'too early');
+  for (const k of [0, 1, 2]) { g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'wedge' + k)); run(g, 0.2, { at: LAWN }); }
+  // Until they lean on it. Then he is interrupted for so long that they come back, and gives them the rest.
+  run(g, 25, { at: LAWN });
+  const beat = (seconds: number) => run(g, seconds, { at, buttons: Button.use });
+  assert.ok(!said(beat(6), 'drum/turns'));
+  assert.equal(act(g), 'drum');
+  run(g, 60, { at: LAWN });
+  assert.ok(!said(beat(7.9), 'drum/turns'), 'there is no room yet');
+  assert.ok(said(run(g, 25, { at: LAWN, until: (e) => said(e, 'drum/turns') }), 'drum/turns'), 'he had to stay');
+});
 test('the drum: they come past him on both sides, and nobody touches him', () => {
   const g = start();
   for (const k of [0, 1, 2]) { g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'wedge' + k)); run(g, 0.2, { at: LAWN }); }
