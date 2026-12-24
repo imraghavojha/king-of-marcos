@@ -1,5 +1,5 @@
 state: ready
-step: four tests adapted to the new walk, commit 74c7161c on cloud/sima-hall-tests; next my share of the tests on the final commit of the walk; all five car parks stay ready
+step: tests on 558fd3ea (the new walk, final): the bare list is in tests-558fd3ea.txt, the reasons are being worked on; all five car parks stay ready
 
 **Tests on 28841ca6** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 108 files, 927 tests, 904 passed, 23 failed, 0 skipped; 16 new since ec0bb15b, 3 gone. **Before it goes live:** in a crowd he stands still for 49 of 209 ticks instead of 7 (herd:127, the softer first step); the wall is mended only for whoever stands square to it, a door and the theatre trap still let him slip (plays:94, water-and-traps:66); soldiers are milder by the new brake, 57 damage for 66 (squad:7, squad:17). Older than the walk: a man who falls can hang above the ground alive (course:112). Ten of the new ones are the test. Word for word in `tests-28841ca6.txt`. Nothing repaired.
 
