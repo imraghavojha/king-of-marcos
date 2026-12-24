@@ -1,12 +1,13 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, barrier, clock, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { areas, barrier, clock, closed, deck, fires, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, remains, spears, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { volley } from './volley.ts';
+import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
 import { offIt } from './bands.ts';
 import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
@@ -152,6 +153,7 @@ const always: Beat[] = [
   alive('convoy', convoy),
   alive('load', load),
   alive('strays', strays),
+  alive('life', life),
   alive('shy', shy),
   alive('offIt', (c) => offIt(game(c))),
   { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
@@ -179,7 +181,8 @@ export default {
   yaw: SOUTH,
   areas,
   course,
-  structures: [barrier, closed, queue, camp],
+  structures: [barrier, closed, queue, camp, parked],
+  ladders,
   // Four flat sheets on poles. Ours is in camp.ts.
   heroSets: { 'strip-tapo': { camp: false } },
   objectives: [],
@@ -199,6 +202,7 @@ export default {
     ...[-5.4, -3.2, -1.1, 1.1, 3.2, 5.4].map((side): Action => ({ spawn: { unit: 'crossbowman', at: deck(side, 30.2), group: 'bows', yaw: NORTH, pose: 'guard', fixed: true } })),
     ...[-22.5, 0, 6].map((side): Action => ({ spawn: { unit: 'sergeant', at: deck(side, 32.2), group: piece(deck(side, 34)), yaw: NORTH, pose: 'guard', fixed: true } })),
     ...nothingYet,
+    ...lifeClosed,
     host(-6, 338, 90), host(6, 338, 90), host(0, 352, 90),
     // One who carries the colours or gives the orders for every thirty.
     ...Array.from({ length: 10 }, (_, i): Action => ({ spawn: { unit: i % 2 ? 'sergeant' : 'bearer', at: deck(-9 + (i % 5) * 4.5, 329 + (i > 4 ? 10 : 0), -28.2), group: 'host', yaw: SOUTH, pose: 'guard', fixed: true } })),
@@ -208,6 +212,7 @@ export default {
     { spawn: { unit: 'sergeant', at: [PIER_AT, TOP, Z], group: 'pier', yaw: EAST, pose: 'guard', fixed: true } },
     // Parked on the ramp, nose up, with room to pass it.
     { vehicle: 'pickup', at: rampAt(73, 2.9), yaw: Math.PI / 2, tag: 'spare' },
+    ...lifeSetup,
     { setProp: 'hook', active: false },
     { reward: 'brick', at: deck(6.4, 82, -26) },
     { reward: 'propane', at: deck(5.6, 80, -26) },
@@ -228,6 +233,7 @@ export default {
   props: [
     { id: 'bar', at: 'bar', via: 'use', radius: 2.4, work: 1.2, actions: [cue('bar/off')] },
     ...loads,
+    ...lifeProps,
     { id: 'hook', at: HOOK, via: 'use', radius: 2.4, actions: [] },
     { id: 'windlass', at: [2554.6, -30.6, -411], via: 'use', radius: 2.4, work: 6, actions: [cue('windlass/turned')] },
     { id: 'pumps', at: [2708.6, -30.6, -373.1], via: 'shot', radius: 1.3, actions: [] },
@@ -292,7 +298,6 @@ export default {
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
         { id: 'lot', kind: 'camp', at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
         { id: 'penned', kind: 'looters', at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
-        { id: 'washer', kind: 'looters', at: 'washer', count: [2, 3, 3, 4], units: ['looter', 'crossbowman'], contingent: 'redBoar' },
         { id: 'inn', kind: 'patrol', at: 'innLot', count: [4, 5, 6, 7] },
         { id: 'corner', kind: 'guard', at: 'frontage', count: [3, 4, 5, 5], units: ['pavise', 'crossbowman', 'levy'], contingent: 'redBoar' },
         { id: 'fires', kind: 'camp', at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },

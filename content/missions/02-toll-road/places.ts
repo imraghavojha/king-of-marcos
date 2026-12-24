@@ -85,6 +85,11 @@ export const areas = {
   foot: spot([2739, -32, -418], 5, 3),
 };
 
+/** The yard has one open side, and a parapet runs round its roof. Its people have put up two ladders to watch the road from the roof: one in the yard, one outside, west of the wing. */
+export const ladders = [
+  { id: 'yard', foot: [2741, -31.96, -450] as Vec3, height: 5.05 },
+  { id: 'wing', foot: [2738, -31.99, -454] as Vec3, height: 5.08 },
+];
 /** Doors of the motel that stand open: people have been running in all day. */
 export const motelDoors = { collapse: 69, panels: [432, 441, 449, 481, 487, 645] };
 
@@ -97,7 +102,7 @@ export const ranks: Vec3[] = [0, 1, 2].flatMap((rank) =>
 export const tollGate = { collapse: 1965, panels: [248, 67, 166, 167, 168, 0, 1, 2, 3, 68, 169, 170, 171, 4, 5, 6, 7, 38] };
 
 // The gate: wrecks dragged into a row from bank to bank, and between them two leaves of roof beams with a bar across.
-const panel = (x: number, y: number, z: number, half: Vec3, surface: Panel['surface'], build: Panel['build'], health: number): Panel => ({
+export const panel = (x: number, y: number, z: number, half: Vec3, surface: Panel['surface'], build: Panel['build'], health: number): Panel => ({
   kind: 'wall', surface, build, storey: 0, center: [x, y, z], half, yaw: Math.PI / 2, pitch: 0, health, mass: 900, need: 0, supports: [], outline: null, opening: null,
 });
 const rows = [-427.6, -423.4, -419.2, -402.8, -398.6, -394.4, -390.2, -386];

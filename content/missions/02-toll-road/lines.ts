@@ -24,6 +24,8 @@ export const lines = {
   doors: say('walt', 'Shop doors. Wire them on the front.'),
   chest: say('rosa', 'That’s my insulin. That’s everybody’s everything.'),
   gas: say('walt', 'Propane. Okay. Nobody rear-end me.'),
+  receipt: say('keeper', 'This one is for the paper. And this one is for the pen.'),
+  drill: say('sergeant', 'You. Always you. Again!'),
   // The gate
   steam: say('walt', 'She’s boiling! Get the hood up, there’s a jug behind the seat!'),
   waltFixes: say('walt', 'Fine. I got it. I got it. Ow.'),

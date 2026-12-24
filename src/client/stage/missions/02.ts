@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
+import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
 import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -38,7 +39,98 @@ const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
 /** The three leaves of the gate: middle, and which model. Their panels stand in places.ts. */
 const LEAF = [[-414.6, 'tollLeaf'], [-409.8, 'tollLeaf'], [-406.1, 'tollWicket']] as const;
 
+/** Ten small things that go on without anybody, see life.ts of the mission. Its clock is the tick, and so is this one. Soldiers draw themselves. */
+function living(f: Frame) {
+  const seen = (at: Vec3, far = 95) => near(f, at, far), t = (id: Id) => turn(id, f.t), has = (id: Id, what: string) => f.has(`life/${id}/${what}`), used = (id: Id) => has(id, 'used'), spoiled = (id: Id) => has(id, 'spoiled');
+  const phase = f.t % 1;
+
+  // Somebody's stocking has been in the soup. He holds it up, looks round and hangs it back.
+  if (f.is('line') && seen(deck(-4, 15.4)) && !f.has('down/pot')) {
+    const u = t('stocking'), pot = deck(-4, 15.4, -25.61), tip = used('stocking') ? clamp(f.age('life/stocking/used') / 0.5) : 0;
+    if (!tip && !spoiled('stocking')) {
+      if (u > 12.5 && u < 25) { const line = deck(-5.4, 14.7, -24.1), hand = f.at(deck(-3.35, 16, -25.61), 0, 1.75); f.put('stocking', 'tollStocking', u < 18.5 ? hand : mix(hand, line, clamp((u - 18.5) / 2.5)), { yaw: 0.6 + 0.2 * Math.sin(f.t * 3) }); }
+      else f.put('stocking', 'tollStocking', deck(-5.4, 14.7, -24.1), { yaw: NORTH + 0.08 * Math.sin(f.t * 1.7) });
+    }
+    if (tip && f.age('life/stocking/used') < 14) for (let i = 0; i < 4; i++) f.put('spilt' + i, 'steam', f.at(pot, 0.7 * Math.cos(i * 1.6), 0.4 + 0.25 * i, 0.7 * Math.sin(i * 1.6)), { size: 2 + 0.4 * i });
+  }
+  // Four people were playing cards here. The kettle does not know that they have run.
+  if (f.is('line') && seen(KETTLE)) {
+    if (spoiled('kettle')) f.put('kettleAll', 'tollScrap', KETTLE, { yaw: 1, ground: true });
+    else {
+      const u = t('kettle'), sings = !used('kettle') && u > 30 && u < 42, at = f.at(KETTLE, 0, 0, 0);
+      f.put('kettleAll', 'tollKettle', at, { ground: true });
+      f.put('kettlePot', 'tollKettlePot', f.at(at, used('kettle') ? 0.2 : -0.35 + (sings ? 0.006 * Math.sin(f.t * 60) : 0), used('kettle') ? 0.02 : 0.18, used('kettle') ? 0.5 : 0));
+      f.light('stove', f.at(at, -0.35, 0.45), used('kettle') ? 60 : 130 * flicker(f, 4), 3, 0x9ab4ff);
+      if (!used('kettle')) f.put('kettleSteam', 'steam', f.at(at, -0.15 + 0.1 * phase, 0.55 + 0.2 * phase), { size: sings ? 1.5 : 0.35 + u * 0.012 });
+    }
+  }
+  // He has paid. The wipers are the only thing here that hurries.
+  if (seen(PAID) && f.is('strip', 'gate')) {
+    const car = f.s.vehicles.find((v) => v.health > 0 && Math.hypot(v.position[0] - PAID[0], v.position[2] - PAID[2]) < 0.6);
+    f.put('receipts', 'tollReceipts', RECEIPTS, { yaw: 0.5, ground: true });
+    if (!used('receipt') && !spoiled('receipt')) lantern(f, 'receiptLamp', f.at(RECEIPTS, -0.2, 0.7, 0.1), 330, 5);
+    if (car && !car.occupants.length) {
+      const { at } = frame(car), swing = 0.55 + 0.62 * Math.sin(f.t * 4.2);
+      for (const x of [-0.52, 0.12]) f.put('wiper' + x, 'tollWiper', at(x, 0.93, -1.02), { yaw: PAID_YAW, pitch: -0.95, roll: swing });
+      f.light('paidBeam', at(0, 0.8, -4.5), 1500, 13, HEAD);
+      if (!spoiled('receipt') || f.age('life/receipt/spoiled') < 5) f.actor('driver', 'office', at(-0.36, 0.02, 0.2), spoiled('receipt') ? 'cower' : 'sit', PAID_YAW);
+    }
+  }
+  // A shield that has to be clean by tomorrow, and a machine that is stronger than the man.
+  if (seen(HOSE) && f.is('strip', 'gate')) {
+    const u = t('wash'), on = !spoiled('wash') && !used('wash') && u < 19, slips = clamp((u - 16) / 1.5), away = spoiled('wash') || used('wash');
+    f.put('washer', 'tollWasher', [2349, -28.34, -373.2], { yaw: 0.4, ground: true });
+    f.put('washed', 'tollShield', away ? f.at(SHIELD, 0.3, 0.05) : f.at(SHIELD, 0.5 * slips, 0.25 * (1 - slips)), { yaw: -2.6, pitch: away || slips >= 1 ? 1.5 : 0.12 + slips * 1.3 });
+    if (on) for (let i = 0; i < 5; i++) { const k = (i + (f.t * 5) % 1) / 5; f.put('jet' + i, 'steam', mix(f.at(HOSE, 0.25, 1.05), f.at(SHIELD, 0, 0.7), k), { size: 0.16 + 0.34 * k }); }
+    if (on) f.put('jetSpray', 'spume', f.at(SHIELD, -0.1, 0.5), { size: 0.7 });
+    f.light('washLight', f.at(HOSE, 0.6, 2.6, 0.8), 620, 8, 0xdfe9ff);
+  }
+  // Everybody's telephones, in one crate. One of them rings.
+  if (seen(PHONES) && f.is('strip', 'gate') && !spoiled('phones')) {
+    const u = t('phones'), rings = !used('phones') && u < 14, on = rings && (u % 2) < 1.35, k = Math.floor(f.t / 40);
+    f.put('phones', 'tollPhones', PHONES, { yaw: 0.2, ground: true });
+    if (on) { const at = f.at(PHONES, 0.14 * Math.sin(k * 5), 0.41, 0.1 * Math.cos(k * 3)); f.put('ringing', 'tollPhoneLit', at, { yaw: k * 1.7 + 0.05 * Math.sin(f.t * 90) }); f.light('ringLight', f.at(at, 0, 0.35), 260, 5.5, 0xb9d4ff); }
+    if (used('phones') && f.age('life/phones/used') < 4) f.light('ringLight', f.at(PHONES, 0, 0.7), 320, 6, 0xb9d4ff);
+  }
+  if (seen(DRUM) && f.is('strip', 'gate')) { f.put('drum', 'tollDrum', DRUM, { yaw: 0.4, ground: true }); lantern(f, 'drillLamp', f.at(DRUM, 0.7, 0, -0.4), 420, 8); }
+  // Under the bridge, where it is dry: a car that was on its way from a church.
+  if (seen(WEDDING) && f.is('strip', 'gate', 'out')) {
+    const rattles = f.recent('life/wedding/rattle', 2.5) || (t('wedding') > 33 && t('wedding') < 34.5), shake = rattles ? 0.05 * Math.sin(f.t * 40) : 0;
+    f.put('weddingCar', 'sedan', WEDDING, { yaw: WEDDING_YAW });
+    f.put('wedding', 'tollWedding', WEDDING, { yaw: WEDDING_YAW });
+    f.put('cans', 'tollCans', f.at(CANS, 0, rattles ? Math.abs(shake) : 0, 0), { yaw: WEDDING_YAW + shake, ground: true, ...(spoiled('wedding') && { roll: 0.2 }) });
+    f.light('weddingDome', f.at(WEDDING, 0, 1.05, 0.2, WEDDING_YAW), 150, 3.4, 0xffd9a0);
+  }
+  // Two who have found out what the button does.
+  if (seen(CAR) && (f.has('gate/falls') || f.is('out'))) {
+    const u = t('window'), held = used('window') || (u > 9 && u < 20), high = held ? 0.24 : 0.2 + 0.2 * Math.sin(u * 1.4), at = (x: number, y: number, z: number) => f.at(CAR, x, y, z, CAR_YAW), age = f.age('life/window/used');
+    f.put('windowCar', 'sedan', CAR, { yaw: CAR_YAW });
+    f.put('pane', 'tollPane', at(-0.8, 0.86 + high - 0.2, 0.05), { yaw: CAR_YAW });
+    f.put('fob', 'tollFob', KEYS, { ground: true });
+    if (used('window') && age < 9 ? age % 0.7 < 0.35 : false) hazards(f, 'windowHazard', at, CAR_YAW, 1.5707 - f.t * 6.3);
+    f.light('windowDome', at(0, 1.05, 0.2), 210, 4, 0xffd9a0);
+  }
+  if (!f.is('out', 'motel', 'complete')) return;
+  // Two nights on a roof with a flashlight: three short ones for "come", and without a pause for "not now".
+  if (seen(ROOF, 170)) {
+    const u = t('roof'), ducks = f.recent('life/roof/ducks', 15), warns = f.recent('life/roof/warns', 8), calls = u > 14 && u < 17 && u % 1 < 0.5, points = used('roof');
+    const on = !ducks && (points || (warns ? f.t % 0.36 < 0.18 : calls)), look = points ? face(ROOF, areas.pumps.center) : face(ROOF, areas.corner.center);
+    f.put('watch', 'tollWatch', f.at(ROOF, -0.9, 0, 0.8), { yaw: look, far: 150 });
+    f.actor('watcher', 'resident', ducks ? f.at(ROOF, -0.5, 0, 0.5) : f.at(ROOF, 0.2, 0, -0.5), ducks ? 'lie' : on || calls || warns ? 'point' : u > 24 ? 'sit' : 'shawl', look);
+    if (on) { const hand = f.at(ROOF, 0.2, 1.35, -1.05, look); f.put('watchFlash', 'tollPhoneLit', hand, { pitch: 1.57, yaw: look, size: 1.3, far: 200 }); f.light('watchBeam', f.at(ROOF, 0, 1.2, -3, look), points ? 1600 : 1100, 15, HEAD, 200); }
+  }
+  // Eleven rooms, and every evening each of them gets clean towels. So it is evening.
+  if (seen(TROLLEY)) {
+    f.put('trolley', 'tollTrolley', TROLLEY, { yaw: 0.7, ground: true });
+    const { at, from, does, door } = towelsAt(f.t), left = 6 - (used('towels') ? 1 : 0), carries = !spoiled('towels') && does !== 'walks';
+    for (let i = 0; i < left - (spoiled('towels') ? 0 : door + (does === 'puts' ? 1 : 0)); i++) f.put('towel' + i, 'tollTowel', f.at(TROLLEY, 0.05, 0.88 + i * 0.058, 0, 0.7), { yaw: 0.7 + 0.06 * Math.sin(i * 5) });
+    for (let i = 0; i <= door; i++) if (i < door || does === 'puts') f.put('given' + i, 'tollTowel', f.at(DOORS[i], 0.2, 0.02, 0.55), { yaw: 0.6 + i, ground: true });
+    if (!spoiled('towels')) { f.actor('keeperOfRooms', 'janitor', at, does === 'walks' ? 'walk' : does === 'knocks' ? 'bang' : does === 'puts' ? 'tend' : 'listen', does === 'walks' ? face(from, DOORS[door]) : -2.5, { ground: true }); if (carries && does !== 'puts') f.put('inHand', 'tollTowel', f.at(at, 0.1, 1.05, -0.32, -2.5), { yaw: -2.5 }); }
+  }
+}
+
 export const tollRoad: Score = (f) => {
+  living(f);
   // Their winch is of no use once the gate lies in the road, and that is in every snapshot: whoever joins later sees it down as well.
   const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), fell = f.has('gate/falls') ? f.age('gate/falls') : 99;
   const outside = f.has('people/out') || !f.active('bar'), broken = f.has('deck/trestle') || late;
@@ -52,7 +144,7 @@ export const tollRoad: Score = (f) => {
     if (hangs && Math.sin(f.t * 31) + Math.sin(f.t * 7.3) > 1.55) continue;
     if (!used) {
       // Left in a hurry: hazards, and one of them is dying.
-      if (k > 2) { const nose = at(0, 0, -1); hazards(f, 'hazard' + k, at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, k % 2 === 1); }
+      if (k > 2 && Math.hypot(v.position[0] - PAID[0], v.position[2] - PAID[2]) > 1) { const nose = at(0, 0, -1); hazards(f, 'hazard' + k, at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, k % 2 === 1); }
       continue;
     }
     f.light('beam' + k, at(0, 0.95, -7.5), 3600, 24, HEAD);
@@ -128,7 +220,7 @@ export const tollRoad: Score = (f) => {
     lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
     if (!outside) f.put('barAcross', 'rail', f.at('bar', 0, 1.05), { yaw: 0.48 });
     // Phones by size, shoes by size. Somebody has a system.
-for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.6 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
+    for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.6 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
     if (!outside) for (let i = 0; i < 8; i++) {
       const a = 0.7 + i * 0.52, at: Vec3 = [2376.6 + Math.cos(a) * (2.4 + (i % 3) * 0.7), -28.1, -363 + Math.sin(a) * (2 + (i % 2) * 0.8)];
       f.actor('held' + i, ROLES[i], at, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', a + 2, { ground: true });

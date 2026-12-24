@@ -287,6 +287,88 @@ export const tollKit = {
     p.rod(0x141516, [1.7, 0.1, 0.1], [1.7, 0.29, 0.1], 0.62); p.rod(0x6b6c69, [1.7, 0.09, 0.1], [1.7, 0.3, 0.1], 0.36); p.rod(0x7a2420, [1.62, 0.32, 0], [1.8, 0.36, 0.3], 0.03);
   },
 
+  // ---- Small things that go on, see life.ts of the mission
+  /** Four camp stools round a cooler with a hand of cards on it, and beside it a stove with a kettle. Somebody has just got up. */
+  tollKettle(p: Part) {
+    p.box(0x2c5470, [0.75, 0.2, 0.1], [0.62, 0.38, 0.42], [0, 0.3, 0], 0.04); p.box(0x8f8f86, [0.75, 0.41, 0.1], [0.65, 0.05, 0.45], [0, 0.3, 0], 0.02);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) p.box(k === 1 ? 0x7d2a28 : 0x9b9483, [0.75 + 0.2 * Math.cos(i * 1.57) + 0.035 * k, 0.442 + 0.002 * k, 0.1 + 0.13 * Math.sin(i * 1.57)], [0.062, 0.002, 0.09], [0, i + k * 0.25, 0]);
+    for (const [k, a] of [0.3, 1.9, 3.3, 4.9].entries()) {
+      const x = 0.75 + 0.85 * Math.cos(a), z = 0.1 + 0.8 * Math.sin(a), lies = k === 2;
+      if (lies) { p.box(0x3f4a34, [x, 0.12, z], [0.36, 0.03, 0.34], [1.3, a, 0]); for (const s of sides) p.rod(IRON, [x - 0.2, 0.05, z + s * 0.16], [x + 0.24, 0.1, z - s * 0.12], 0.022); continue; }
+      p.box([0x3f4a34, 0x54332f, 0, 0x3b4654][k], [x, 0.4, z], [0.36, 0.025, 0.34], [0, a, 0], 0.01); for (const s of sides) for (const t of sides) p.rod(IRON, [x + s * 0.15, 0.4, z + t * 0.14], [x - s * 0.15, 0, z + t * 0.14], 0.022);
+    }
+    p.box(0x3c4636, [-0.35, 0.09, 0], [0.42, 0.13, 0.32], undefined, 0.02); p.rod(0x3f5a3a, [-0.35, 0.09, 0.34], [-0.35, 0.09, 0.62], 0.12); p.rod(IRON, [-0.35, 0.155, 0], [-0.35, 0.175, 0], 0.24);
+    for (let i = 0; i < 8; i++) p.egg(0x5a86ff, [-0.35 + 0.08 * Math.cos(i * 0.785), 0.185, 0.08 * Math.sin(i * 0.785)], [0.03, 0.04, 0.03], undefined, 160);
+    for (const [x, z] of [[0.52, -0.12], [0.98, 0.34], [1.35, 0.5]]) p.turn(0x6d7270, [x, x > 1.2 ? 0 : 0.435, z], [[0, 0], [0.04, 0], [0.045, 0.09], [0.038, 0.09], [0.034, 0.01]]);
+  },
+  tollKettlePot(p: Part) {
+    p.turn(0x5d6262, [0, 0, 0], [[0, 0], [0.12, 0], [0.135, 0.06], [0.1, 0.15], [0.04, 0.175], [0, 0.18]]); p.rod(0x5d6262, [0.1, 0.07, 0], [0.2, 0.15, 0], 0.035); p.ring(IRON, [0, 0.2, 0], 0.2, 0.16); p.egg(0x22201e, [0, 0.19, 0], [0.035, 0.035, 0.035]);
+  },
+  /** One wiper. Turns round its origin, the blade lies along +y. */
+  tollWiper(p: Part) { p.rod(0x17181a, [0, 0, 0], [0, 0.26, -0.012], 0.018); p.box(0x101112, [0, 0.33, -0.02], [0.016, 0.5, 0.02]); },
+  /** A crate with a spike full of receipts, a pad, an ink pot, and a stone so that it all stays there. */
+  tollReceipts(p: Part) {
+    p.box(WET, [0, 0.34, 0], [0.62, 0.68, 0.46]); for (const y of [0.1, 0.34, 0.58]) p.box(DARK, [0, y, -0.236], [0.63, 0.035, 0.015]); p.rod(IRON, [0.12, 0.68, 0], [0.12, 0.98, 0], 0.01);
+    for (let i = 0; i < 22; i++) p.box(i % 6 ? 0xa69a7e : 0x9c8a86, [0.12 + 0.006 * w(i), 0.69 + i * 0.009, 0.006 * w(i, 3)], [0.11, 0.003, 0.17], [0.03 * w(i), i * 0.7, 0.05 * w(i, 5)]);
+    p.box(0xa69a7e, [-0.15, 0.7, 0.05], [0.14, 0.03, 0.2], [0, 0.3, 0]); p.turn(0x1b1c22, [-0.2, 0.68, -0.14], [[0, 0], [0.03, 0], [0.034, 0.04], [0.016, 0.055]]); p.fragment(0x56534d, [-0.13, 0.75, 0.05], [0.11, 0.06, 0.09], [0.3, 1, 0.2]);
+  },
+  /** A fruit crate on a folded cloak, full of telephones, all face up. In front of it a cap, a candle end, three coins. */
+  tollPhones(p: Part) {
+    p.box(WINE, [0, 0.02, 0], [1.2, 0.04, 0.95], [0, 0.1, 0]); p.box(0x2e0e11, [0.05, 0.05, 0.02], [0.95, 0.03, 0.75], [0, 0.1, 0]);
+    p.box(WET, [0, 0.14, 0], [0.72, 0.03, 0.5]); for (const s of sides) { p.box(WET, [0, 0.25, s * 0.25], [0.74, 0.2, 0.02]); p.box(WET, [s * 0.36, 0.25, 0], [0.02, 0.2, 0.5]); for (const t of sides) p.box(DARK, [s * 0.34, 0.27, t * 0.23], [0.04, 0.3, 0.04]); }
+    for (let i = 0; i < 34; i++) p.box([0x141518, 0x1d2430, 0x2b2226, 0x20262a][i % 4], [0.27 * w(i), 0.19 + 0.006 * i, 0.17 * w(i, 3)], [0.075, 0.009, 0.15], [0.16 * w(i, 5), i * 1.3, 0.16 * w(i, 7)], 0.003);
+    p.egg(0x3a3f33, [-0.5, 0.09, 0.3], [0.24, 0.1, 0.26]); p.rod(0x9a8f76, [0.5, 0.05, 0.3], [0.5, 0.1, 0.3], 0.05); for (let i = 0; i < 3; i++) p.rod(brass, [0.3 + i * 0.06, 0.05, 0.38 + 0.02 * w(i)], [0.3 + i * 0.06, 0.056, 0.38 + 0.02 * w(i)], 0.03);
+  },
+  /** The one that rings. */
+  tollPhoneLit(p: Part) { p.box(0x141518, [0, 0, 0], [0.078, 0.009, 0.155], undefined, 0.004); p.box(0xb9d4ff, [0, 0.0065, 0], [0.068, 0.003, 0.142], undefined, 0.002, 420); },
+  /** A pressure washer on its two wheels, its hose lying about. */
+  tollWasher(p: Part) {
+    p.box(0x74601f, [0, 0.42, 0], [0.4, 0.46, 0.36], undefined, 0.05); p.box(0x1d1e20, [0, 0.72, 0], [0.34, 0.12, 0.3], undefined, 0.03); for (const s of sides) { p.rod(0x17181a, [s * 0.2, 0.14, 0.14], [s * 0.27, 0.14, 0.14], 0.28); p.rod(IRON, [s * 0.17, 0.3, 0.18], [s * 0.17, 1.02, 0.28], 0.028); }
+    p.rod(IRON, [-0.17, 1.02, 0.28], [0.17, 1.02, 0.28], 0.03); p.line(0x17181a, [[0.2, 0.4, -0.1], [0.7, 0.03, -0.3], [1.1, 0.03, 0.5], [0.6, 0.03, 0.9], [1.2, 0.03, 1.4], [1.4, 0.4, 1.6]], 0.026);
+  },
+  /** A heater shield, caked on its lower half. Leans back against nothing: somebody holds it. Origin at its point. */
+  tollShield(p: Part) {
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.095, low = 0.62 * (Math.abs(x) / 0.33) ** 2; p.box(i < 3 ? WINE : i === 3 ? 0x7a6a3a : 0x35506a, [x, (0.95 + low) / 2, 0.35 * x * x], [0.098, 0.95 - low, 0.022], [0, -x * 0.7, 0]); p.box(0x3b2f23, [x, low + (0.42 - low * 0.5) / 2, 0.35 * x * x - 0.014], [0.1, Math.max(0.05, 0.42 - low * 0.5), 0.012], [0, -x * 0.7, 0]); }
+    p.egg(steel, [0, 0.58, -0.03], [0.13, 0.13, 0.08]);
+  },
+  /** What makes a car a wedding car, for the sedan at the same place: a bow, ribbons, a cake on the roof with one slice gone, a veil over the mirror. */
+  tollWedding(p: Part) {
+    for (const s of sides) { p.line(0x8f8a80, [[0, 0.72, -2.2], [s * 0.34, 0.88, -1.5], [s * 0.66, 1, -0.75]], 0.05); p.egg(0x8f8a80, [s * 0.12, 0.79, -2.14], [0.24, 0.16, 0.05], [0, 0, s * 0.5]); p.box(0x8f8a80, [s * 0.05, 0.6, -2.2], [0.05, 0.26, 0.01], [0, 0, s * 0.3]); }
+    p.rod(0x8a857b, [0.1, 1.43, 0.45], [0.1, 1.44, 0.45], 0.42);
+    for (const [y, wide, gap] of [[1.44, 0.34, 1], [1.56, 0.24, 1], [1.66, 0.15, 0]]) for (let i = 0; i < 12; i++) if (!gap || i > 1) { const a = i * 0.524; p.box(i % 3 ? 0x99948a : 0x8d8579, [0.1 + wide * 0.31 * Math.cos(a), y + 0.055, 0.45 + wide * 0.31 * Math.sin(a)], [wide * 0.42, 0.11, wide * 0.3], [0, -a, 0], 0.012); }
+    p.egg(0x5a2a2c, [0.1, 1.8, 0.45], [0.05, 0.05, 0.05]); for (let i = 0; i < 6; i++) p.box(0x7f7c75, [0.86 + 0.03 * w(i), 0.98 - i * 0.1, -0.72 + i * 0.05 + 0.03 * w(i, 3)], [0.03, 0.14, 0.32], [0.1 * w(i), 0.15 * w(i, 5), 0.1]);
+    for (const x of [0.86, 1.02]) { p.box(0x868177, [x + 0.35, 0.045, 0.7 + x * 0.2], [0.075, 0.05, 0.2], [0, 0.5 * x, 0], 0.02); p.rod(0x868177, [x + 0.38, 0, 0.78 + x * 0.2], [x + 0.38, 0.07, 0.78 + x * 0.2], 0.015); }
+  },
+  /** Cans on strings, tied to a bumper at -z, and the longest string somebody has laid to where one can reach it. */
+  tollCans(p: Part) {
+    for (let i = 0; i < 7; i++) { const x = 0.42 * w(i), z = 0.4 + 0.22 * i; p.rod([0x6f7270, 0x74382c, 0x53605f][i % 3], [x - 0.05, 0.05, z], [x + 0.05, 0.05, z + 0.03 * w(i, 3)], 0.085); p.line(0x8a8272, [[0.2 * w(i, 3), 0.42, -0.35], [x * 0.7, 0.2, z * 0.4], [x, 0.06, z - 0.03]], 0.008); }
+  },
+  /** A field drum on its side strap, two sticks across it. */
+  tollDrum(p: Part) {
+    p.rod(WINE, [0, 0.16, 0], [0, 0.66, 0], 0.5); for (const y of [0.15, 0.67]) p.ring(0x7a6a3a, [0, y, 0], 0.54, 0.54, [Math.PI / 2, 0, 0]); p.rod(0x8b7f66, [0, 0.665, 0], [0, 0.675, 0], 0.48);
+    for (let i = 0; i < 12; i++) { const a = i * 0.524, b = a + 0.26; p.rod(ROPE, [0.265 * Math.cos(a), 0.17, 0.265 * Math.sin(a)], [0.265 * Math.cos(b), 0.65, 0.265 * Math.sin(b)], 0.014); }
+    for (const s of sides) { p.rod(WET, [s * 0.05 - 0.2, 0.69, -0.12], [s * 0.05 + 0.2, 0.7, 0.14 * s], 0.022); p.box(DARK, [s * 0.16, 0.08, 0], [0.06, 0.16, 0.42]); }
+  },
+  /** A key with its fob on a tin of oil. */
+  tollFob(p: Part) { p.rod(0x3a4a5c, [0, 0, 0], [0, 0.72, 0], 0.42); for (const y of [0.05, 0.36, 0.7]) p.ring(IRON, [0, y, 0], 0.44, 0.44, [Math.PI / 2, 0, 0]); p.box(0x17181a, [0, 0.735, 0], [0.045, 0.02, 0.075], [0, 0.5, 0], 0.008); p.box(steel, [0.03, 0.73, 0.06], [0.01, 0.004, 0.06], [0, 0.5, 0]); p.egg(0xff3a2c, [0, 0.747, -0.012], [0.01, 0.006, 0.01], undefined, 130); },
+  /** A side window. Its lower edge is the origin; goes up and down in its door. */
+  tollPane(p: Part) { p.box(0x2b3a40, [0, 0.2, 0], [0.01, 0.4, 0.86], [0, 0, 0.1], 0.004); p.box(0x5d6d73, [0.002, 0.395, 0], [0.012, 0.012, 0.86]); },
+  /** Where somebody has kept watch for two nights: a garden chair under a beach umbrella, a blanket, a thermos. */
+  tollWatch(p: Part) {
+    p.box(0x7c7a70, [0, 0.42, 0], [0.5, 0.04, 0.46], undefined, 0.01); p.box(0x7c7a70, [0, 0.74, 0.25], [0.5, 0.56, 0.035], [0.2, 0, 0], 0.01); for (const s of sides) for (const t of sides) p.rod(0x7c7a70, [s * 0.21, 0.42, t * 0.18], [s * 0.25, 0, t * 0.24], 0.032);
+    p.box(0x3d4c5c, [0.05, 0.47, 0.02], [0.56, 0.05, 0.5], [0.04, 0.1, 0], 0.02); p.rod(0x3f5a3a, [0.42, 0, 0.1], [0.42, 0.28, 0.1], 0.09); p.rod(0x7a7a74, [0.42, 0.28, 0.1], [0.42, 0.33, 0.1], 0.08); p.rod(0x74736d, [0.36, 0, 0.42], [0.3, 2.15, 0.3], 0.035);
+    for (let i = 0; i < 8; i++) { const a = i * 0.785; p.box(i % 2 ? 0x7d7468 : 0x6b2f2c, [0.3 + 0.52 * Math.cos(a), 1.98, 0.3 + 0.52 * Math.sin(a)], [1.08, 0.018, 0.78], [0, -a, -0.3]); }
+  },
+  /** A housekeeping trolley: two shelves, a bag, and the towels. */
+  tollTrolley(p: Part) {
+    for (const y of [0.24, 0.86]) p.box(0x5c6466, [0, y, 0], [0.95, 0.04, 0.5], undefined, 0.01); for (const s of sides) for (const t of sides) { p.rod(0x6c7476, [s * 0.45, 0.1, t * 0.22], [s * 0.45, 1.02, t * 0.22], 0.028); p.rod(0x17181a, [s * 0.45, 0.06, t * 0.2], [s * 0.45, 0.06, t * 0.25], 0.12); }
+    p.egg(0x3b4654, [-0.68, 0.6, 0], [0.42, 0.8, 0.46]); for (let i = 0; i < 5; i++) p.rod(0x8b867a, [-0.32 + i * 0.12, 0.27, -0.12], [-0.32 + i * 0.12, 0.27, 0.12], 0.11); p.rod(0x35506a, [0.34, 0.26, 0.08], [0.34, 0.5, 0.08], 0.09);
+  },
+  /** One towel, folded in three. */
+  tollTowel(p: Part) { p.box(0x8f8a7e, [0, 0.03, 0], [0.4, 0.055, 0.28], undefined, 0.02); p.box(0x7f796d, [0, 0.03, -0.12], [0.405, 0.03, 0.05], undefined, 0.012); },
+  /** A stocking, wet. Hangs from its origin. */
+  tollStocking(p: Part) { p.box(0x6b3a2a, [0, -0.3, 0], [0.13, 0.6, 0.035], [0.05, 0, 0.02], 0.015); p.box(0x5b3024, [0.03, -0.6, -0.07], [0.12, 0.1, 0.24], [0.3, 0, 0], 0.02); },
+
   // ---- What a road gives you to build with
   /** Four metres of guard rail on bent posts, set across the lanes with sandbags on its feet. Along x. */
   tollRail(p: Part) {
