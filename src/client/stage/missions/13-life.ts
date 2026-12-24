@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BAYS, BENCH, BURNS, BUTTON, CABIN, CARD, CASES, COUNTS, CREST, DOOR, FAR, FOOT, FREE, FUSE, GIFTS, HAND, HOURS, KETTLE, KERBSIDE, LAMPS, LAST, MAT, NEAR, PAN, POSTS, SEATS, SIGN, STOP, WHEEL } from '../../../../content/missions/13-bus-loop/life.ts';
 import { edge } from '../../../../content/missions/13-bus-loop/bridge.ts';
+import { STAND } from '../../../../content/missions/13-bus-loop/turn.ts';
 import { face, type Frame, type Model } from '../score.ts';
 
 // What the ten small situations around the loop are done with (content/missions/13-bus-loop/life.ts). Soldiers are in the simulation.
@@ -37,6 +38,7 @@ export function life(f: Frame, bay: Bay, yaw: number) {
   if (near(CABIN, 45)) drill(f, put);
   if (near(CASES[5], 45)) luggage(f, put);
   if (near(STOP, 80)) hours(f, put);
+  standing(f, put);
 }
 
 // ---- The line. What the nineteenth has put down, or dropped.
@@ -194,4 +196,19 @@ function hours(f: Frame, put: Put) {
   const lit = f.recent('hours/comes', 12) && !f.recent('hours/went', 12) ? 520 : 260;
   f.light('life/stopLight', by(post, 0, 2.2, 0), lit, 6, 0xffe2b0, 90);
   for (let i = 0; i < 6; i++) { const at = by(HOURS, 0.35 * Math.cos(i * 1.05), 0, 0.35 * Math.sin(i * 1.05)); put('vow' + i, i % 3 === 2 ? 'bread' : 'candle', at, i, 1); if (i % 3 !== 2) put('vowFlame' + i, 'flame', by(at, 0, 0.1, 0), 0, 0.07); }
+}
+
+// ---- The other line. A stop sign on a foot, light enough to be carried, wherever the simulation has it (content/missions/13-bus-loop/turn.ts).
+function standing(f: Frame, put: Put) {
+  const [x, y, z] = f.at('stopsign');
+  if (!Number.isFinite(x)) return;
+  // The prop is at the height of a hand. In somebody's hands the post is held upright before the chest, and sways with the steps.
+  const up = f.age('other/up'), down = f.age('other/down'), carried = up >= 0 && (down < 0 || up < down) && !f.has('other/over');
+  const who = carried ? [...f.s.players].sort((a, b) => flat(a.position, [x, y, z]) - flat(b.position, [x, y, z]))[0] : undefined;
+  const turn = who ? who.yaw : face(STAND, [-576, 13.8, -50]), sway = who ? 0.05 * Math.sin(f.t * 5) * Math.min(1, Math.hypot(who.velocity[0], who.velocity[2]) / 2) : 0;
+  const foot: Vec3 = who ? [who.position[0] - 0.42 * Math.sin(who.yaw), who.position[1] + 0.35, who.position[2] - 0.42 * Math.cos(who.yaw)] : [x, y - 0.9, z];
+  put('otherPost', 'pole', foot, turn, 0.75, { roll: sway, far: 90 });
+  put('otherSign', 'shield', by(foot, -2.45 * sway, 2.45, 0), turn, 0.8, { roll: sway, far: 90 });
+  put('otherCard', 'playbill', by(foot, -1.55 * sway, 1.55, 0), turn, 0.8, { roll: sway, far: 60 });
+  if (f.has('other/stands') && !f.has('other/over')) f.light('life/otherLight', by(foot, 0, 2.2, 0), 420, 7, 0xffe2b0, 90);
 }

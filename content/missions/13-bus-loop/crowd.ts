@@ -5,7 +5,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, busWay, groups, ids, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
-import { alsoCame, other } from './turn.ts';
+import { other } from './turn.ts';
 
 // Everything with a mind of its own: the three groups and the bus. The tower is in bridge.ts. All memory is in the saved counters.
 type C = MissionContext;
@@ -56,9 +56,11 @@ export function people(c: C) {
         mark(c, 'met/' + id);
         c.act(lines.found[id]);
       } else if (held(c)) {
-        // They can see the line from where they are. Nobody has to fetch the last ones.
+        // They can see the bus from where they are, and who stands in front of it. Not past those.
+      } else if (since(c, 'other/over') > 1.5) {
+        // Now or never. Nobody has to climb up there for the last ones, but the war has begun again.
         call(c, id);
-        mark(c, 'other/also');
+        if (mark(c, 'alone')) c.act(lines.alone);
       } else if (c.id !== 'rain' && c.elapsed > 210 + k * 25) {
         // Nobody came. They have watched the bus for long enough.
         call(c, id);
@@ -77,11 +79,8 @@ export function people(c: C) {
     const y = g.world.groundHeight(at[0], at[2], at[1] + 0.9);
     h.position = [at[0], Math.abs(y - at[1]) < 1.2 ? y : at[1], at[2]];
     if (!end) continue;
-    if (mark(c, 'line/' + id)) {
-      c.act({ signal: 'queue/' + id });
-      if (held(c) && counters['met/' + id] === undefined && counters['other/also'] !== undefined) c.act(alsoCame);
-    }
-    // The last ones stand in the line, but nobody gets past the king's men to the door.
+    if (mark(c, 'line/' + id)) c.act({ signal: 'queue/' + id });
+    // Whoever was on the way already stands in the line, but nobody gets past the king's men to the door.
     if (held(c) && ids.every((o) => o === id || queued(c, o))) continue;
     if (mark(c, 'in/' + id)) {
       // Whoever is in the line stays in it, whatever happens to those who fetched them.

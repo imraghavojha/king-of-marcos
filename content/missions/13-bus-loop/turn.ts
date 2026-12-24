@@ -7,10 +7,10 @@ import { pose } from '../../../src/sim/roles.ts';
 import { called, held, queued } from './crowd.ts';
 import { ids, type GroupId } from './places.ts';
 
-// The turn in the middle of `queue`. A line draws a line: once two groups have been fetched the last one comes by itself, because it
-// can see everybody standing there, and so do a few of the king's men. They have learned in this town that there is something at the
-// end of a queue, so they put themselves behind the stop sign, in front of the bus door, and wait. While they stand there no arrow
-// falls, and the last group cannot be counted in. Four ways: carry the sign somewhere else and they follow it, tell the first of
+// The turn in the middle of `queue`. A line draws a line: once two groups are on their way, a few of the king's men see it too. They
+// have learned in this town that there is something at the end of a queue, so they put themselves behind the stop sign, in front of
+// the bus door, and wait. While they stand there nobody shoots, and the last group does not dare to come past them. Once they are
+// gone it comes by itself, and the war is back: from fetching to pretending to covering. Four ways: carry the sign somewhere else and they follow it, tell the first of
 // them what the line is for, fight them beside eighteen people, or leave them standing until they have had enough. See NOTES.md, "The other line".
 // All memory is in the counters and in the place of one prop, so that a checkpoint and somebody who joins late have all of it.
 type C = MissionContext;
@@ -20,7 +20,6 @@ const lines = {
   comes: say('driver', 'Don’t shoot! They’re not attacking. They’re standing in line.'),
   hush: say('driver', 'Hear that? Nothing. Nobody shoots at a line with his own people in it.'),
   sign: say('driver', 'They stand where my stop sign stands. So put it somewhere else!'),
-  also: say('student', 'We saw a line. So we got in it.'),
   up: say('aadin', 'Slowly. They’re following a stop sign.'),
   waits: say('dhruv', 'Not so fast, you’re losing them.'),
   led: say('raghav', 'Stay. Good line.'),
@@ -234,12 +233,11 @@ export function other(c: C) {
   const on = since(c, 'other/on'), idle = carried ? 0 : Math.max(0, since(c, since(c, 'other/down') >= 0 ? 'other/down' : 'other/touch'));
   if (on > 150 || (since(c, 'other/touch') >= 0 ? idle > 30 : counters['other/late'] ? on > 44 : seen > 50)) { c.act({ signal: 'other/bored' }); end(c, BORED, lines.bored); }
 }
-/** Said by whoever came without being fetched. */
-export const alsoCame = lines.also;
-
 /** Where the way leads while they stand there. Null: wherever the mission says. */
 export function aside(c: C): Vec3 | null {
-  if (!held(c) || since(c, 'other/stands') < 0 || since(c, 'other/fight') >= 0) return null;
+  if (!held(c)) return null;
+  // They are on their way, or it has come to blows: the line is where one is needed, and not up there with the last ones.
+  if (since(c, 'other/stands') < 0 || since(c, 'other/fight') >= 0) return STAND;
   if (bearer(c) < 0) return sign(c);
   const [first] = cast(c, OTHERS);
   if (first !== undefined && flat(spot(c, first), sign(c)) > LOST - 1) return spot(c, first);

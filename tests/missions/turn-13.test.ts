@@ -87,9 +87,10 @@ test('a second line forms once two groups are on their way, and only then', () =
   run(g, 1, { at: LOOP });
   assert.ok(told(g).includes('other/comes'));
   assert.equal(men(g).length, 4);
-  // The last ones have seen the line, and nobody has to go up there.
-  run(g, 1, { at: LOOP });
-  assert.ok(g.s.counters['go/deck'] !== undefined);
+  // The last ones have seen who stands there. They wait until the line is gone, and then nobody has to go up there for them.
+  for (let s = 0; s < 120 && held(g.runtime); s++) { assert.equal(g.s.counters['go/deck'], undefined); run(g, 1, { at: LOOP }); }
+  run(g, 3, { at: LOOP });
+  assert.ok(g.s.counters['go/deck'] !== undefined && g.s.counters['met/deck'] === undefined);
 });
 test('they come from where nobody looks, walk, and stand one behind the other', () => {
   const g = start();
@@ -152,7 +153,7 @@ for (const players of [1, 4]) {
   test(`nothing, ${crew}: after a while they have had enough`, () => {
     const g = stands(players);
     for (let s = 0; s < 80 && held(g.runtime); s++) run(g, 1, { at: LOOP });
-    finishes(g, BORED, 20);
+    finishes(g, BORED);
   });
 }
 test('they do not care about a war that is not about them', () => {
@@ -172,6 +173,17 @@ test('the war around them stops while they stand there, and goes on afterwards',
   assert.ok(enemy().every((i) => flat(where(g, i), at) < 6));
   for (let s = 0; s < 80 && held(g.runtime); s++) run(g, 1, { at: LOOP });
   assert.ok(enemy().every((i) => !g.s.army.view.pose[i]), 'they have forgotten the war');
+});
+test('somebody can still fetch the last ones while the others lead the line away', () => {
+  const g = stands(2), [x, y, z] = groups.deck.way[0];
+  run(g, 0.3, { who: 1, at: [x - 2.2, y, z + 1] });
+  assert.ok(g.s.counters['met/deck'] !== undefined);
+  run(g, 0.3, { who: 1, at: LOOP });
+  // They stand in the line, but they are not counted in before the door is free.
+  for (let s = 0; s < 45 && !told(g).includes('queue/deck'); s++) run(g, 1, { at: LOOP });
+  if (held(g.runtime)) assert.ok(!everybody(g.runtime));
+  for (let s = 0; s < 90 && g.s.objective?.id === 'queue'; s++) run(g, 1, { at: LOOP });
+  assert.ok(everybody(g.runtime));
 });
 test('whoever runs loses them, and they wait until the sign comes back or stands', () => {
   const g = stands(1, undefined, [-583, 13.8, -44]);
