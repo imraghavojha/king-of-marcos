@@ -1,7 +1,8 @@
 import { BONES, FRAME_WORDS, STORED } from './data.ts';
+import { LEG_WORDS, planted } from '../motion/crowd.wgsl.ts';
 
 /** Words per pose command. See `pose` below for the layout. */
-export const COMMAND_WORDS = 36;
+export const COMMAND_WORDS = 36 + LEG_WORDS;
 // The 40-joint chain has high register pressure. Small groups let a nearby crowd occupy more cores.
 export const POSE_GROUP = 8;
 export const BONE_WORDS = BONES * 12;
@@ -50,7 +51,7 @@ fn plant(hip: u32, goal: vec3f) {
   let along = (l1 * l1 + len * len - l2 * l2) / (2.0 * len); let knee = a + x * along + pole * sqrt(max(l1 * l1 - along * along, 0.0)); let foot = a + x * len;
   G[hip] = qmul(between(normalize(k - a), normalize(knee - a)), G[hip]); G[hip + 1u] = qmul(between(normalize(f - k), normalize(foot - knee)), G[hip + 1u]); P[hip + 1u] = knee; P[hip + 2u] = foot;
 }
-
+${planted.functions}
 // The prop axes come from rig.py. The weapon is modelled along the first knuckle line.
 const shaftR = vec3f(-0.38009, 0.44920, -0.80855);
 const shaftL = vec3f( 0.38009, 0.44920, -0.80855);
@@ -120,7 +121,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let fa = commands[c + 4u]; let fb = commands[c + 5u]; let ua = commands[c + 6u]; let ub = commands[c + 7u];
   let t0 = unpack2x16unorm(commands[c + 8u]); let t1 = unpack2x16unorm(commands[c + 9u]); let w0 = unpack2x16unorm(commands[c + 10u]); let bend = half2(commands[c + 11u]);
   let look = half2(commands[c + 12u]); let lean = half2(commands[c + 13u]); let flinch = vec3f(half2(commands[c + 14u]), half2(commands[c + 15u]).x); let twist = half2(commands[c + 15u]).y;
-  let slope = half2(commands[c + 16u]); let slotFlags = commands[c + 17u]; let slot = slotFlags & 0x1fffu; let fresh = (slotFlags & 0x2000u) != 0u; let near = (slotFlags & 0x4000u) != 0u; let grounded = (slotFlags & 0x8000u) != 0u; skeleton = (slotFlags >> 16u) & 3u;
+  let slope = half2(commands[c + 16u]); let slotFlags = commands[c + 17u]; let slot = slotFlags & 0x1fffu; let fresh = (slotFlags & 0x2000u) != 0u; let near = (slotFlags & 0x4000u) != 0u; let grounded = (slotFlags & 0x8000u) != 0u; skeleton = (slotFlags >> 16u) & 3u;${planted.flag}
   let size = half2(commands[c + 18u]); let speed = half2(commands[c + 19u]); let gaze = half2(commands[c + 20u]);
 
   appearance[slot*64u+60u] = commands[c+24u];
@@ -148,7 +149,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   // Posture, lean, flinch and a turn of the hips against the shoulders when stepping sideways.
   let X = vec3f(1.0, 0.0, 0.0); let Y = vec3f(0.0, 1.0, 0.0); let Z = vec3f(0.0, 0.0, 1.0);
   if (skeleton == 0u) {
-    L[0] = qmul(turn(Y, twist), L[0]);
+    L[0] = qmul(turn(Y, twist), L[0]);${planted.back}
     let push = qmul(turn(X, -lean.x + flinch.z), qmul(turn(Z, -lean.y - flinch.x), turn(Y, -twist * 0.8 + flinch.y)));
     let third = normalize(mix(vec4f(0.0, 0.0, 0.0, 1.0), push, 0.34)); L[1] = qmul(third, L[1]); L[2] = qmul(third, L[2]); L[3] = qmul(third, L[3]);
     let part = qmul(turn(Y, look.x * 0.5), turn(X, look.y * 0.5)); L[4] = qmul(L[4], part); L[5] = qmul(L[5], part);
@@ -208,7 +209,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   for (var b = 1u; b < BONES; b++) { let p = u32(parentOf(b)); G[b] = qmul(G[p], L[b]); P[b] = P[p] + qrot(G[p], restAt(b) - restAt(p)); }
 
   // Feet follow the ground instead of a flat floor: lower the hips to the lower foot, then solve each leg.
-  if (grounded && skeleton == 0u) {
+  ${planted.legs}if (grounded && skeleton == 0u) {
     let left=P[22];let right=P[26];
     let dl=dot(slope,left.xz);let dr=dot(slope,right.xz);
     let low=min(left.y,right.y);

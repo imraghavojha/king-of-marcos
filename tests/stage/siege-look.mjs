@@ -5,9 +5,9 @@ const [out = 'refs/shots/siege/a', size = '1280x720'] = process.argv.slice(2); m
 // Metres along the parapet, out from it, and up. Eye, then what it looks at.
 const V = {
   roof: [[13, -9.5, 26.7], [15, 10, 28.5]], wide: [[-14, -21, 28.4], [17, 14, 25]], down: [[21.5, -0.4, 27], [13, 26, 14]], left: [[23, -11.5, 26.6], [-11, -4.5, 25.4]], right: [[3, -11.5, 26.6], [36, -5, 25.4]],
-  bridge: [[15, 2.4, 27], [15, 11, 27]], foot: [[25.5, 12, 15.1], [15, 9.5, 21.5]], field: [[12, 0.6, 27.2], [24, 27, 13]], edge: [[13.5, -4.2, 26.75], [15.5, 11, 27.6]], back: [[7, 24, 17], [15, 11, 22]], haze: [[9, -1, 28.4], [26, 80, 20]], cover: [[14, -14.5, 26.5], [13, 8, 27.4]], under: [[19.5, 3.2, 15.2], [15, 10, 26]],
+  bridge: [[15, 2.4, 27], [15, 11, 27]], foot: [[25.5, 12, 15.1], [15, 9.5, 21.5]], field: [[9, -4.2, 28], [11, 38, 15]], gap: [[13, -8.5, 27.1], [21, 8, 26.6]], hides: [[13.4, 3.2, 27.2], [15.4, 8, 28.6]], floor: [[14.6, 8.6, 27], [15.4, 13, 27.4]], second: [[19, -6.5, 27], [37, 24, 25]], edge: [[13.5, -4.2, 26.75], [15.5, 11, 27.6]], back: [[7, 24, 17], [15, 11, 22]], haze: [[9, -1, 28.4], [26, 80, 20]], cover: [[14, -14.5, 26.5], [13, 8, 27.4]], under: [[19.5, 3.2, 15.2], [15, 10, 26]],
 };
-const RUN = [['comes', 'rolling', ['edge', 'field', 'down']], ['stands', 'stands', ['edge', 'field', 'wide', 'down', 'left', 'right', 'bridge', 'foot', 'back', 'cover', 'under']], ['goes', 'falls', ['edge', 'edge', 'edge', 'edge', 'field', 'edge', 'field', 'edge']], ['after', 'lies', ['roof', 'down', 'wide', 'foot']]];
+const RUN = [['comes', 'rolling', ['field', 'gap', 'edge']], ['stands', 'stands', ['hides', 'edge', 'gap', 'second', 'field', 'bridge', 'floor', 'back', 'edge', 'cover', 'gap']], ['goes', 'falls', ['edge', 'cover', 'edge', 'gap', 'edge', 'field', 'edge', 'field']], ['after', 'lies', ['roof', 'down', 'wide', 'foot']]];
 const { open } = await import('../../tools/bench/page.mjs');
 const session = await open({ query: 'play&mission=13-bus-loop&tier=' + (process.env.TIER ?? 'high') + '&seed=1301', size }), { page } = session;
 try {

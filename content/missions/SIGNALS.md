@@ -1934,10 +1934,12 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | bus/doors | The doors fold shut. |
 | bus/loop | The bus stands at Tower Hall. |
 | tower/here | It stands in front of the garage, its bridge in the air. |
+| tower/street | Somebody looks over the wall of the roof: the whole street full of men and torches, twelve metres below. Their noise all at once. |
 | tower/comes | The queue turns round and looks up. |
 | tower/bridge | It rolls the last five metres and drives the bridge through the parapet. |
 | bridge/men | Eight men come over the bridge, two by two. |
 | eye | The iron eye on the tower's rear beam, and the cable that hangs up to it from the bus. |
+| tower/burns | Lee throws his petrol can. 1.3 s later it bursts on the side of the tower, and from then on the fire climbs, until the whole thing burns as it goes over. It burns on in the road for a minute. |
 | bridge/more | The second wave comes out from under the roof. |
 | winch/turns | A man on the fighting floor winds the eye up out of reach. |
 | winch/free | Nobody holds the winch any more. The eye drops back to where it was. |
@@ -1946,6 +1948,11 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | ladderNear | The head of the one beside the bridge. |
 | ladderFar/topple | It goes over backwards, with everybody on it. |
 | ladderNear/topple | The same. |
+| bus/driven | One of the crew has the wheel. The driver stands behind the front seats and counts. |
+| bus/wreck | The bus goes into what is left of the tower. Planks, hides and sparks to both sides. |
+| bus/jump | One more has thrown himself out of its way. |
+| door/on | A man hangs on to the outside of the door. |
+| door/off | He does not any more. |
 | hook/on | The cable is in. |
 | bridge/tips | The whole tower leans, and everything on it slides. |
 | tower/falls | It goes over along the drive. |
