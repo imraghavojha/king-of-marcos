@@ -1,5 +1,5 @@
 state: working
-step: the critic's five changes for mission 2 are ALL built, first version, on top of build dd508b90. Seen without help, `out` alone 73 to 75 s, nobody down (two whole games: 10:48 and 11:33); with four the deck is reached in one to two minutes, before never in fifteen. MISSING: one test is red (alone, the three who should come when the cart rolls do not come in the test; in the games they do); the test file has not run whole since the last edits; strip, every-2, stage, moments and `lab -- 2 --seeds 3` have not run since; whole games with four are not finished; the before/after table, SIGNALS.md, NOTES.md and the voices list are not written. Not ready to go in
+step: the critic's five changes for mission 2 are all built, on top of build dd508b90. Green: toll-road 107 of 107, strip 13 of 13, every-2 6 of 6, moments (all seven saw it, least `falls` 54 %); stage 76 pass, 4 fail, 11 skipped, and the same four fail on untouched build. MISSING: `lab -- 2 --seeds 3` and eight whole games without help are running now; then the before/after table, the voices list and the line numbers. `ready` follows when the lab is clean
 ## Mission 4, measured for the coordinator
 Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh --no-check`. Nothing repaired. Raw output at the top of this branch.
 
