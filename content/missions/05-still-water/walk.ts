@@ -4,6 +4,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, violence, type C } from '../06-home-court/small.ts';
 import { along, DECK, LAKE, LAST, LONG, ROTTEN, STRINGS, walk, WALK_WAY } from './places.ts';
+import { bruise } from './pit.ts';
 import { say } from './talk.ts';
 
 // The boardwalk. Strings across it with a bell at each end, men who hold them and do not dare to turn round, planks that no longer
@@ -102,7 +103,7 @@ export function strings(c: C) {
       if (ids.length) cue(c, 'deep/takes');
       for (const id of ids) c.retire(id);
       for (const back of [2, 6]) falls(c, planksAt(s - back, 1));
-      for (const p of up(c)) if (flat(p.position, at) < 4.5) { p.health = Math.max(15, p.health - 18); if (!p.stunt) p.velocity[1] = 3; }
+      for (const p of up(c)) if (flat(p.position, at) < 4.5) { bruise(c, p, 18, 15, stand(i).at); if (!p.stunt) p.velocity[1] = 3; }
       mark(c, 'rammed');
     }
   });
@@ -143,7 +144,7 @@ export function breaks(c: C) {
   STRINGS.forEach((s, i) => { if (s < at && s >= k['walk/from'] && c.alive('reed' + i)) c.act({ group: 'reed' + i, pose: 'flee' }); });
   // Whoever it has caught up with goes with the wave.
   for (const { p, s, off } of there) if (p.swimming && !p.stunt && s < at + 2 && off < 6 && s > LAST - 8 && c.tick % 20 === 0) {
-    if (mark(c, 'ashore/' + p.id)) { p.health = Math.max(15, p.health - 20); cue(c, 'walk/wave'); }
+    if (mark(c, 'ashore/' + p.id)) { bruise(c, p, 20, 15, walk(at, 0, LAKE).at); cue(c, 'walk/wave'); }
     c.act({ sweep: 'ashore', near: [...p.position], radius: 1.4 });
   }
 }

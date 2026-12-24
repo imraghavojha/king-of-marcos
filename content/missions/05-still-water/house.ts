@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, type C } from '../06-home-court/small.ts';
 import { areas, BOX, house, inHouse, LAKE, pocket, POCKETS, STAGE, WALK_WAY } from './places.ts';
+import { bruise, HERS, knocked } from './pit.ts';
 import { byWater, launch, take } from './quiet.ts';
 import { say, told } from './talk.ts';
 
@@ -106,7 +107,7 @@ function hook(c: C) {
 function prod(c: C, p: PlayerState, by: number) {
   if (since(c, 'prod/' + p.id) >= 0 && since(c, 'prod/' + p.id) < 3) return;
   c.counters['prod/' + p.id] = c.tick;
-  p.health = Math.max(Math.min(p.health, 12), p.health - by);
+  bruise(c, p, by, 12, [p.position[0], LAKE + 1, p.position[2]]);
   cue(c, 'house/prods');
   mark(c, 'prodded');
 }
@@ -146,9 +147,9 @@ export function knocks(c: C) {
   const k = c.counters, there = up(c).some((p) => boxOf(p) === 2);
   k.knocks ??= c.tick;
   if (mark(c, 'swimmer/sits')) move(c, 'swimmer', SEAT);
-  if (!there && k['house/found'] === undefined && (c.tick - k.knocks) % 210 === 60) cue(c, 'house/knock');
+  if (!there && k['house/found'] === undefined && (c.tick - k.knocks) % 210 === 60) { cue(c, 'house/knock'); knocked(c, HERS); }
   // Whoever brushes past it in the dark has woken it a little. It is nearer later on.
-  for (const p of up(c)) if (p.under && flat(p.position, COIL) < 2.5 && mark(c, 'house/touch')) cue(c, 'house/touch');
+  if (k['house/stirs'] === undefined) for (const p of up(c)) if (p.under && flat(p.position, COIL) < 2.5 && mark(c, 'house/touch')) cue(c, 'house/touch');
   if (there && mark(c, 'house/found')) cue(c, 'house/found');
   const t = since(c, 'house/found');
   // They come up out of a long breath. She lets them have a few of the next ones between two sentences.

@@ -767,6 +767,15 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | house/prods | A pole from above, into the ribs: in a tin box, or in their lamplight under water. |
 | house/touch | In the dark something lies that is not a wall. It breathes in. |
 | house/found | She stops knocking. |
+| house/stirs | After the first tin box. A long drag over sand, and the place in the pit is empty. |
+| sleeper | Its back, three metres behind its head, from the moment it has left the pit until she is free. Not to be touched. |
+| house/comes | It has heard legs that kick. It turns, and two seconds later it can be there. |
+| house/takes | It pushes him in passing, all the air goes out of him, and it lets go. |
+| house/brush | It goes past under the second tin box. The water lifts everybody in it, once. |
+| pipen | The pipe through tin box n. One knocks on it. |
+| house/pipe | Three knocks on the pipe, by one of the crew, right beside him. What sleeps in the pit goes to its far end. |
+| house/listens | It lies at the far end of the pipe, in front of the first row, and listens. |
+| house/brings | It comes up under her tin box, quietly, and a great bubble goes up into it. |
 | swimmer | She who has been knocking since midnight. Where she is, first behind the stage and later behind them. |
 | house/trident | Iron off a wooden floor. The mermaid’s trident, and it is heavy. |
 | grate | The grate that holds her foot, to be levered open. |
