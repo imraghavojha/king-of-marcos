@@ -1,0 +1,52 @@
+0.0s stable/- riders -
+0.1s stable/- riders - -
+0.2s stable/- riders - - -
+0.2s stable/- riders - - - -
+11.4s ready/- riders - - - -
+37.9s stampede/- riders - - - -
+49.0s ride/- riders - - - -
+49.0s ride
+49.0s ride/{"step":-1,"over":false} riders - - - -
+59.8s ride/{"step":0,"over":false} riders - - - -
+59.8s ride/saddles
+60.2s ride/- riders - - - -
+60.2s ride
+60.3s ride/{"step":-1,"over":false} riders - - - -
+120.2s field/- riders - - - -
+150.2s duel/- riders - - - -
+151.2s rider/ward
+151.2s rider/hurt
+151.7s rider/rule/horse
+151.7s rider/rears
+153.7s rider/falcon
+156.7s rider/tell/pass
+156.7s rider/first/pass
+157.4s rider/line
+158.5s rider/pass
+158.8s rider/rears
+158.8s rider/open/rears
+160.6s rider/tell/pass
+160.6s rider/first/pass
+161.3s rider/line
+162.4s rider/pass
+163.4s rider/struck
+164.1s rider/open/wheel
+167.1s rider/tell/pass
+167.3s rider/line
+168.1s rider/pass
+170.2s rider/open/wheel
+171.4s rider/wound/1
+172.7s rider/phase/house
+172.7s rider/falcon
+172.7s rider/tell/pass
+173.0s rider/line
+173.7s rider/pass
+176.4s rider/open/wheel
+178.0s rider/tell/pass
+178.5s rider/line
+179.0s rider/pass
+180.2s officers/- riders - - - -
+210.2s ridge/- riders - - - -
+240.2s last/- riders - - - -
+241.0s over/- riders - - - -
+CHECK minutes 4.6 riding 0.0 a minute in 0.0 minutes, worst 0.38, acts stable ready stampede ride field duel officers ridge last over

@@ -1,0 +1,173 @@
+  0.00 min  ACT Below
+  0.10 min  back
+  0.10 min  back/open
+  0.13 min  bars
+  0.13 min  bars/rattle
+  0.14 min  bars
+  0.14 min  bars/rattle
+  0.25 min    round - for -1 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 3 (27,39,h0 hp 80 posed) | 0:61,13,h0 100 stand knife ; 1:61,18,h0 100 stand knife ; 2:61,14,h0 100 stand knife ; 3:62,19,h1 100 air knife
+  0.41 min  hands/cut
+  0.48 min  bars
+  0.48 min  bars/rattle
+  0.50 min    round - for -1 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 3 (27,39,h0 hp 80 posed) | 0:63,12,h0 100 stand knife ; 1:42,45,h0 100 stand knife ; 2:41,45,h1 100 stand knife ; 3:43,45,h0 100 stand knife
+  0.64 min  ACT The bowl
+  0.69 min  round/1
+  0.75 min    round 1 for 4 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 3 (31,40,h0 hp 46) | 0:52,26,h0 100 stand knife ; 1:32,42,h0 93 stand knife ; 2:27,45,h1 100 air knife ; 3:28,45,h0 100 stand knife
+  1.00 min    round 1 for 19 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 8 (12,30,h0 hp 22) | 0:43,32,h0 100 stand knife ; 1:10,33,h0 79 stand knife ; 2:14,29,h0 100 stand knife ; 3:11,30,h0 86 stand knife
+  1.25 min    round 1 for 34 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 6 (10,31,h0 hp 37) | 0:59,35,h0 100 stand knife ; 1:12,31,h0 63 stand knife ; 2:17,32,h0 100 stand knife ; 3:15,27,h0 72 stand knife
+  1.50 min    round 1 for 49 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 6 (16,32,h0 hp 13) | 0:44,17,h0 91 crouch knife ; 1:13,35,h0 31 stand knife ; 2:13,36,h1 100 air knife ; 3:14,32,h0 46 stand knife
+  1.75 min    round 1 for 64 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 11 (11,31,h0 hp 56) | 0:41,22,h1 91 air knife ; 1:11,33,h1 9 air knife ; 2:12,39,h0 85 stand knife ; 3:6,32,h1 38 air poleaxe
+  1.90 min  friend 1 down
+  2.00 min    round 1 for 79 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (11,28,h0 hp 1) | 0:7,29,h0 84 stand knife ; 1:7,32,h0 0 downed knife ; 2:6,30,h0 63 stand knife ; 3:9,32,h0 25 stand poleaxe
+  2.25 min    round 1 for 94 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 9 (7,30,h0 hp 1) | 0:10,31,h0 67 stand knife ; 1:12,31,h0 63 stand knife ; 2:12,31,h0 37 stand knife ; 3:6,29,h0 28 stand poleaxe
+  2.48 min  friend 2 down
+  2.50 min    round 1 for 109 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 12 (10,32,h0 hp 1) | 0:11,31,h0 44 stand knife ; 1:13,29,h0 54 stand knife ; 2:11,32,h0 0 downed knife ; 3:5,33,h1 21 air poleaxe
+  2.73 min  friend 3 down
+  2.75 min    round 1 for 124 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 12 (11,30,h0 hp 1) | 0:6,43,h0 34 stand knife ; 1:3,44,h1 47 air knife ; 2:6,41,h0 0 downed knife ; 3:6,42,h0 0 downed poleaxe
+  2.81 min  friend 0 down
+  3.00 min    round 1 for 139 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 12 (10,42,h0 hp 1) anselm 1 (4,37,h0 hp 106) | 0:12,41,h0 0 downed knife ; 1:11,45,h0 23 stand knife ; 2:6,41,h0 0 downed knife ; 3:6,42,h0 0 downed poleaxe
+  3.10 min  friend 1 down
+  3.25 min    round 1 for 154 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 12 (7,46,h0 hp 1) anselm 1 (-2,45,h0 hp 82) | 0:11,42,h0 0 dead knife ; 1:11,42,h0 0 downed knife ; 2:-3,47,h0 24 stand knife ; 3:2,41,h0 35 stand poleaxe
+  3.50 min    round 1 for 169 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (9,39,h0 hp 1) anselm 1 (-1,45,h0 hp 82) | 0:15,47,h0 45 stand knife ; 1:9,50,h0 0 downed knife ; 2:8,50,h0 15 stand knife ; 3:16,45,h0 19 air poleaxe
+  3.50 min  friend 2 down
+  3.69 min  round/over
+  3.75 min    round 1 for 184 s (over), retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (14,22,h0 hp 1 posed) anselm 1 (17,32,h0 hp 82 posed) | 0:7,44,h0 33 stand knife ; 1:13,57,h0 45 stand knife ; 2:10,41,h0 78 stand knife ; 3:10,42,h0 12 stand poleaxe
+  3.94 min  round/2
+  3.94 min  moment/water
+  3.94 min  champion/watches
+  4.00 min    round 2 for 4 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (26,-43,h0 hp 1 posed) anselm 1 (68,1,h0 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 4 (7,51,h0 hp 98) | 0:12,48,h0 85 stand knife ; 1:14,51,h0 85 stand knife ; 2:11,48,h0 85 stand knife ; 3:14,46,h0 85 stand poleaxe
+  4.25 min    round 2 for 19 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (45,-103,h0 hp 1 posed) anselm 1 (73,-11,h0 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 3 (0,20,h0 hp 98) | 0:0,26,h0 59 stand knife ; 1:5,44,h1 85 air knife ; 2:-1,27,h0 59 stand knife ; 3:0,27,h0 85 stand poleaxe
+  4.50 min    round 2 for 34 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (62,-167,h1 hp 1 posed) anselm 1 (120,-46,h-1 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 2 (1,41,h0 hp 98) | 0:9,44,h0 100 air knife ; 1:8,41,h0 59 stand knife ; 2:9,41,h1 59 air knife ; 3:8,39,h0 85 stand poleaxe
+  4.75 min    round 2 for 49 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (80,-231,h0 hp 1 posed) anselm 1 (175,-84,h0 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 6 (-1,20,h0 hp 98) | 0:2,19,h0 100 stand knife ; 1:1,36,h0 59 stand knife ; 2:4,22,h0 59 stand knife ; 3:4,22,h1 85 air poleaxe
+  5.00 min    round 2 for 64 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (97,-295,h0 hp 1 posed) anselm 1 (230,-119,h-1 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 5 (23,37,h0 hp 74) | 0:25,31,h0 100 stand knife ; 1:27,29,h0 59 stand knife ; 2:25,31,h0 59 stand knife ; 3:29,24,h0 85 stand poleaxe
+  5.25 min    round 2 for 79 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (113,-359,h0 hp 1 posed) anselm 1 (285,-157,h0 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 5 (5,16,h0 hp 74) | 0:3,18,h0 100 stand knife ; 1:3,18,h0 59 stand knife ; 2:3,20,h0 59 stand knife ; 3:3,18,h0 85 stand poleaxe
+  5.50 min    round 2 for 94 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (131,-423,h0 hp 1 posed) anselm 1 (341,-193,h0 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 2 (15,48,h0 hp 98) | 0:25,34,h0 100 stand knife ; 1:30,33,h0 59 stand knife ; 2:26,33,h0 47 stand knife ; 3:26,33,h0 85 stand poleaxe
+  5.75 min    round 2 for 109 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (147,-488,h0 hp 1 posed) anselm 1 (395,-232,h1 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2 2 (0,20,h0 hp 74) | 0:2,44,h1 100 air knife ; 1:1,44,h0 59 stand knife ; 2:14,51,h0 47 stand knife ; 3:2,44,h0 57 stand poleaxe
+  6.00 min    round 2 for 124 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (165,-552,h0 hp 1 posed) anselm 1 (449,-269,h2 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 5 (-4,29,h0 hp 24) r2 6 (4,16,h0 hp 98) | 0:-2,31,h0 100 stand knife ; 1:0,28,h0 59 stand knife ; 2:0,28,h0 47 stand knife ; 3:-2,22,h0 23 stand poleaxe
+  6.25 min    round 2 for 139 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (182,-616,h0 hp 1 posed) anselm 1 (505,-306,h2 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (22,19,h0 hp 80) r2 4 (22,21,h0 hp 50) | 0:21,23,h0 100 air knife ; 1:21,21,h2 57 air knife ; 2:18,22,h0 47 stand knife ; 3:22,21,h0 13 stand poleaxe
+  6.27 min  friend 3 down
+  6.50 min    round 2 for 154 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (198,-680,h0 hp 1 posed) anselm 1 (559,-344,h3 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (11,30,h0 hp 80) r2 3 (31,37,h0 hp 50) | 0:8,26,h0 100 stand knife ; 1:10,28,h0 29 stand knife ; 2:11,27,h1 47 air knife ; 3:9,27,h0 0 downed poleaxe
+  6.75 min    round 2 for 169 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (216,-744,h0 hp 1 posed) anselm 1 (615,-380,h3 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (4,22,h0 hp 80) r2 3 (33,35,h0 hp 50) | 0:3,18,h0 92 stand knife ; 1:3,14,h0 19 stand knife ; 2:3,13,h0 47 stand knife ; 3:3,15,h0 0 downed poleaxe
+  6.83 min  friend 1 down
+  7.00 min    round 2 for 184 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (234,-808,h0 hp 1 posed) anselm 1 (671,-416,h4 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (-5,25,h0 hp 56) r2 2 (33,26,h0 hp 50) | 0:-4,20,h0 48 stand knife ; 1:-5,21,h0 0 downed knife ; 2:-3,18,h0 47 stand knife ; 3:1,19,h0 0 downed poleaxe
+  7.25 min    round 2 for 199 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (252,-872,h0 hp 1 posed) anselm 1 (726,-452,h6 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (2,16,h0 hp 1) r2 2 (27,22,h0 hp 50) | 0:3,13,h1 44 mantle knife ; 1:3,14,h0 78 stand knife ; 2:5,16,h0 39 stand knife ; 3:4,16,h0 0 downed poleaxe
+  7.50 min    round 2 for 214 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (269,-936,h0 hp 1 posed) anselm 1 (782,-489,h7 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (21,26,h0 hp 1) r2 1 (20,12,h0 hp 26) | 0:22,25,h0 56 stand knife ; 1:25,17,h0 78 stand knife ; 2:23,25,h0 31 stand knife ; 3:27,22,h0 26 stand poleaxe
+  7.59 min  friend 3 down
+  7.61 min  round/over
+  7.75 min    round 2 for 229 s (over), retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (286,-1000,h0 hp 1 posed) anselm 1 (837,-525,h9 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (32,50,h0 hp 1 posed) r2 1 (60,23,h10 hp 26 posed) | 0:23,10,h0 26 stand knife ; 1:24,9,h0 78 stand knife ; 2:24,9,h0 31 stand knife ; 3:23,10,h0 0 downed poleaxe
+  7.86 min  round/3
+  7.86 min  moment/water
+  7.86 min  tower/rolls
+  8.00 min    round 3 for 9 s, retries 0 | tower 1 (14,-14,h0 hp 1700) r1 10 (303,-1064,h0 hp 1 posed) anselm 1 (893,-561,h10 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (53,113,h-1 hp 1 posed) r2 1 (122,39,h-1 hp 26 posed) r3 16 (18,-12,h0 hp 100) | 0:28,35,h0 100 crouch propane ; 1:17,-14,h0 64 stand knife ; 2:28,30,h0 85 stand knife ; 3:23,57,h0 85 driving poleaxe veh
+  8.25 min    round 3 for 24 s, retries 0 | tower 1 (14,3,h0 hp 1628) r1 10 (320,-1128,h-1 hp 1 posed) anselm 1 (949,-597,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (87,155,h-1 hp 1 posed) r2 1 (187,40,h-1 hp 26 posed) r3 16 (13,-3,h0 hp 100) | 0:11,-2,h0 78 stand propane ; 1:13,0,h0 34 stand knife ; 2:17,4,h0 68 air poleaxe ; 3:18,24,h0 68 driving poleaxe veh
+  8.33 min  friend 1 down
+  8.46 min  tower/stands
+  8.50 min    round 3 for 39 s, retries 0 | tower 1 (13,17,h0 hp 1470) r1 10 (338,-1193,h0 hp 1 posed) anselm 1 (1005,-633,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (124,204,h-1 hp 1 posed) r2 1 (252,47,h-1 hp 26 posed) r3 16 (12,-2,h0 hp 100) | 0:16,13,h0 22 stand propane ; 1:16,12,h0 0 downed knife ; 2:12,5,h0 68 air poleaxe ; 3:11,7,h0 51 stand poleaxe
+  8.65 min  friend 3 down
+  8.75 min    round 3 for 54 s, retries 0 | tower 1 (13,17,h0 hp 1470) r1 10 (355,-1256,h0 hp 1 posed) anselm 1 (1060,-669,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (159,249,h-1 hp 1 posed) r2 1 (317,56,h3 hp 26 posed) r3 22 (13,13,h0 hp 100) | 0:19,15,h0 26 stand propane ; 1:15,14,h1 74 air knife ; 2:16,11,h2 51 air poleaxe ; 3:16,13,h0 0 downed poleaxe
+  8.97 min  friend 0 down
+  9.00 min    round 3 for 69 s, retries 0 | tower 1 (13,17,h0 hp 1326) r1 10 (372,-1321,h0 hp 1 posed) anselm 1 (1116,-705,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (174,276,h0 hp 1 posed) r2 1 (383,65,h3 hp 26 posed) r3 20 (10,18,h0 hp 100) | 0:16,21,h0 0 downed propane ; 1:10,16,h0 68 stand knife ; 2:15,16,h1 61 air poleaxe ; 3:17,22,h0 53 stand poleaxe
+  9.16 min  tower/cut0
+  9.25 min    round 3 for 84 s, retries 0 | tower 1 (13,17,h0 hp 513) r1 10 (389,-1385,h1 hp 1 posed) anselm 1 (1171,-742,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (178,273,h0 hp 1 posed) r2 1 (449,71,h5 hp 26 posed) r3 19 (6,21,h0 hp 76) | 0:8,38,h0 0 downed propane ; 1:10,36,h0 57 stand knife ; 2:6,35,h0 45 stand poleaxe ; 3:8,39,h0 21 stand poleaxe
+  9.42 min  friend 3 down
+  9.50 min    round 3 for 99 s, retries 0 | tower 1 (13,17,h0 hp 513) r1 10 (406,-1449,h2 hp 1 posed) anselm 1 (1226,-779,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (224,294,h1 hp 1 posed) r2 1 (515,75,h7 hp 26 posed) r3 25 (8,35,h0 hp 76) | 0:7,54,h0 0 downed propane ; 1:9,55,h1 49 air knife ; 2:6,55,h0 29 stand poleaxe ; 3:5,43,h0 0 downed poleaxe
+  9.69 min  friend 1 down
+  9.72 min  friend 2 down
+  9.75 min    round 3 for 114 s, retries 0 | tower 1 (13,17,h0 hp 513) r1 10 (423,-1513,h2 hp 1 posed) anselm 1 (1281,-816,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (270,341,h1 hp 1 posed) r2 1 (581,78,h8 hp 26 posed) r3 25 (4,52,h0 hp 76) | 0:-2,66,h0 0 downed propane ; 1:-3,66,h0 0 downed knife ; 2:-4,68,h0 0 downed poleaxe ; 3:5,43,h0 0 dead poleaxe
+  9.75 min  restore no 1: back to round 3
+ 10.00 min    round 3 for 15 s, retries 1 | tower 1 (14,-7,h0 hp 1700) r1 10 (310,-1091,h-1 hp 1 posed) anselm 1 (917,-576,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (60,140,h-1 hp 1 posed) r2 1 (141,24,h-1 hp 26 posed) r3 16 (-37,-7,h0 hp 100) | 0:24,25,h0 100 stand propane ; 1:12,-14,h1 100 air knife ; 2:18,21,h0 100 stand poleaxe ; 3:29,48,h0 100 driving poleaxe veh
+ 10.25 min    round 3 for 30 s, retries 1 | tower 1 (13,10,h0 hp 1622) r1 10 (328,-1156,h0 hp 1 posed) anselm 1 (973,-611,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (85,200,h-1 hp 1 posed) r2 1 (207,12,h-1 hp 26 posed) r3 16 (-9,-2,h0 hp 100) | 0:12,4,h0 100 stand propane ; 1:14,6,h1 92 air knife ; 2:13,6,h0 98 stand poleaxe ; 3:14,11,h0 100 driving poleaxe veh
+ 10.35 min  tower/stands
+ 10.50 min    round 3 for 45 s, retries 1 | tower 1 (13,17,h0 hp 1526) r1 10 (345,-1219,h0 hp 1 posed) anselm 1 (1029,-648,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (111,248,h0 hp 1 posed) r2 1 (273,12,h3 hp 26 posed) r3 22 (5,8,h0 hp 100) | 0:15,15,h0 76 stand propane ; 1:19,20,h0 90 stand knife ; 2:7,21,h0 87 stand poleaxe ; 3:16,16,h0 100 stand poleaxe
+ 10.63 min  tower/cut0
+ 10.72 min  tower/cut1
+ 10.72 min  tower/falls
+ 10.75 min    round 3 for 60 s, retries 1 | r1 10 (362,-1284,h0 hp 1 posed) anselm 1 (1084,-684,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (340,9,h3 hp 26 posed) r3 22 (16,17,h0 hp 100) | 0:17,23,h0 61 stand propane ; 1:18,18,h0 90 stand knife ; 2:17,21,h0 74 stand poleaxe ; 3:15,18,h0 100 stand poleaxe
+ 10.76 min  tower/lands
+ 11.00 min    round 3 for 75 s, retries 0 | r1 10 (379,-1348,h1 hp 1 posed) anselm 1 (1139,-721,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (406,5,h3 hp 26 posed) r3 26 (16,25,h0 hp 100) | 0:19,36,h0 100 stand propane ; 1:13,28,h0 86 stand knife ; 2:12,31,h1 53 air poleaxe ; 3:9,32,h1 90 air poleaxe
+ 11.25 min    round 3 for 90 s, retries 0 | r1 10 (396,-1412,h1 hp 1 posed) anselm 1 (1194,-758,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (472,1,h5 hp 26 posed) r3 32 (12,26,h0 hp 52) | 0:11,25,h0 83 stand propane ; 1:11,27,h0 50 stand knife ; 2:16,28,h0 38 stand poleaxe ; 3:10,25,h0 90 stand poleaxe
+ 11.50 min    round 3 for 105 s, retries 0 | r1 10 (413,-1476,h2 hp 1 posed) anselm 1 (1249,-795,h11 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (538,-4,h7 hp 26 posed) r3 28 (-1,15,h0 hp 100) | 0:31,30,h0 48 stand propane ; 1:9,26,h0 22 stand knife ; 2:13,28,h0 16 stand poleaxe ; 3:31,31,h0 49 stand poleaxe
+ 11.59 min  friend 1 down
+ 11.60 min  friend 2 down
+ 11.75 min    round 3 for 120 s, retries 0 | r1 10 (430,-1540,h2 hp 1 posed) anselm 1 (1304,-833,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (604,-9,h9 hp 26 posed) r3 28 (4,10,h0 hp 100) | 0:43,32,h0 48 stand propane ; 1:3,23,h0 0 downed knife ; 2:11,24,h0 0 downed poleaxe ; 3:5,26,h0 22 stand poleaxe
+ 11.85 min  friend 3 down
+ 12.00 min    round 3 for 135 s, retries 0 | r1 10 (447,-1604,h2 hp 1 posed) anselm 1 (1359,-870,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,270,h-1 hp 1 posed) r2 1 (670,-12,h9 hp 26 posed) r3 28 (4,12,h0 hp 100) | 0:5,29,h0 58 stand propane ; 1:4,30,h0 0 downed knife ; 2:4,31,h0 86 stand poleaxe ; 3:5,30,h0 78 stand poleaxe
+CHECK {"ping":150,"seed":1,"minutes":12,"acts":"Below The bowl","complete":0,"wipes":1,"pulls5cm":71.1,"pulls30cm":12.71}
+ 12.25 min    round 3 for 150 s, retries 0 | r1 10 (465,-1669,h2 hp 1 posed) anselm 1 (1414,-906,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (737,-17,h10 hp 26 posed) r3 28 (7,20,h0 hp 100) | 0:16,36,h0 39 stand propane ; 1:16,35,h0 67 stand knife ; 2:16,36,h0 68 stand poleaxe ; 3:16,35,h0 69 stand poleaxe
+ 12.50 min    round 3 for 165 s, retries 0 | r1 10 (481,-1732,h2 hp 1 posed) anselm 1 (1469,-944,h12 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,270,h-1 hp 1 posed) r2 1 (803,-22,h10 hp 26 posed) r3 28 (2,15,h0 hp 100) | 0:13,30,h0 22 stand propane ; 1:26,31,h0 38 stand knife ; 2:12,29,h0 37 stand poleaxe ; 3:12,29,h0 35 air poleaxe
+ 12.55 min  friend 0 down
+ 12.75 min    round 3 for 180 s, retries 0 | r1 10 (498,-1797,h2 hp 1 posed) anselm 1 (1524,-980,h13 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,269,h-1 hp 1 posed) r2 1 (869,-26,h10 hp 26 posed) r3 28 (4,12,h0 hp 100) | 0:10,25,h0 0 downed propane ; 1:10,25,h0 9 stand knife ; 2:9,26,h0 20 stand poleaxe ; 3:8,27,h0 13 stand poleaxe
+ 12.77 min  friend 1 down
+ 12.82 min  friend 3 down
+ 13.00 min    round 3 for 195 s, retries 0 | r1 10 (515,-1861,h5 hp 1 posed) anselm 1 (1580,-1017,h13 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (117,270,h-1 hp 1 posed) r2 1 (935,-30,h9 hp 26 posed) r3 28 (5,12,h0 hp 100) | 0:11,24,h0 76 stand propane ; 1:10,25,h0 0 downed knife ; 2:10,25,h0 22 stand poleaxe ; 3:10,27,h0 76 stand poleaxe
+ 13.09 min  round/over
+ 13.25 min    round 3 for 210 s (over), retries 0 | r1 10 (533,-1925,h8 hp 1 posed) anselm 1 (1635,-1054,h14 hp 82 posed) champion 1 (13,63,h0 hp 1700 posed) r2/dogs 3 (132,311,h0 hp 1 posed) r2 1 (1002,-33,h8 hp 26 posed) r3 27 (-28,-17,h0 hp 100 posed) | 0:12,25,h0 88 air propane ; 1:13,29,h0 78 crouch knife ; 2:14,10,h0 13 stand poleaxe ; 3:12,26,h1 72 air poleaxe
+ 13.34 min  round/4
+ 13.34 min  moment/water
+ 13.34 min  champion/enters
+ 13.34 min  champion/choice/cloak
+ 13.44 min  champion/salute
+ 13.46 min  champion/charge
+ 13.46 min  champion/reels
+ 13.50 min    round 4 for 10 s, retries 0 | r1 10 (550,-1989,h10 hp 1 posed) anselm 1 (1691,-1091,h12 hp 82 posed) champion 1 (13,22,h0 hp 1214) r2/dogs 3 (131,312,h0 hp 1 posed) r2 1 (1068,-37,h8 hp 26 posed) r3 27 (-78,-51,h-1 hp 100 posed) squires 5 (9,34,h0 hp 100) | 0:18,43,h0 88 stand crossbow ; 1:14,29,h0 69 stand knife ; 2:17,27,h1 85 air poleaxe ; 3:17,33,h0 85 stand poleaxe
+ 13.62 min  champion/salute
+ 13.64 min  champion/charge
+ 13.65 min  champion/hits
+ 13.65 min  champion/foot
+ 13.65 min  champion/down
+ 13.72 min  champion/shout
+ 13.73 min  champion/open
+ 13.74 min  cover/5
+ 13.74 min  champion/hit
+ 13.74 min  champion/down
+ 13.75 min    round 4 for 25 s, retries 0 | r1 10 (567,-2054,h14 hp 1 posed) anselm 1 (1745,-1127,h10 hp 82 posed) champion 1 (8,32,h0 hp 486) r2/dogs 3 (132,311,h0 hp 1 posed) r2 1 (1134,-42,h6 hp 26 posed) r3 27 (-128,-94,h0 hp 100 posed) squires 3 (-9,28,h1 hp 90) | 0:17,35,h0 88 stand crossbow ; 1:12,33,h0 100 stand knife ; 2:11,33,h0 85 stand poleaxe ; 3:5,30,h1 85 air poleaxe
+ 13.75 min  dog/5
+ 13.80 min  champion/shout
+ 13.81 min  champion/open
+ 13.82 min  champion/hit
+ 13.82 min  champion/down
+ 13.83 min  champion/foul
+ 13.83 min  champion/hit
+ 13.83 min  moment/yield
+ 13.87 min  champion/dead
+ 13.96 min  round/over
+ 13.96 min  evening/breaks
+ 13.96 min  break/crowd
+ 14.00 min    round 4 for 40 s (over) broken cause 4, retries 0 | r1 10 (584,-2117,h25 hp 1 posed) anselm 1 (1801,-1164,h7 hp 82 posed) r2/dogs 3 (131,312,h0 hp 1 posed) r2 1 (1200,-46,h6 hp 26 posed) r3 27 (-177,-139,h0 hp 100 posed) squires 1 (-12,28,h0 hp 90 posed) | 0:11,29,h0 88 stand crossbow ; 1:11,29,h0 87 driving knife veh ; 2:12,28,h0 85 driving poleaxe veh ; 3:12,29,h0 72 driving poleaxe veh
+ 14.04 min  ACT The tower
+ 14.04 min  ring/burns
+ 14.04 min  moment/tower
+ 14.25 min    round 4 for 55 s (over) broken cause 4, retries 0 | r1 10 (601,-2182,h29 hp 1 posed) anselm 1 (1856,-1201,h6 hp 82 posed) r2/dogs 3 (132,311,h0 hp 1 posed) r2 1 (1267,-51,h5 hp 26 posed) r3 27 (-223,-187,h-4 hp 100 posed) squires 1 (-18,35,h0 hp 90) | 0:-27,48,h0 88 stand crossbow ; 1:-24,45,h0 87 stand crossbow ; 2:-27,39,h0 85 stand poleaxe ; 3:-26,40,h0 72 stand poleaxe
+ 14.39 min  moment/hauled
+ 14.39 min  moment/hauled
+ 14.39 min  moment/hauled
+ 14.39 min  moment/hauled
+ 14.41 min  moment/hauled
+ 14.42 min  moment/hauled
+ 14.44 min  moment/hauled
+ 14.44 min  moment/hauled
+ 14.45 min  moment/hauled
+ 14.46 min  moment/hauled
+ 14.46 min  moment/hauled
+ 14.49 min  moment/hauled
+ 14.50 min  moment/hauled
+ 14.50 min    round 4 for 70 s (over) broken cause 4, retries 0 | r1 10 (619,-2245,h29 hp 1 posed) anselm 1 (1912,-1238,h7 hp 82 posed) r2/dogs 3 (131,312,h0 hp 1 posed) r2 1 (1333,-55,h10 hp 26 posed) r3 27 (-267,-237,h-1 hp 10 posed) squires 1 (-27,42,h0 hp 90) | 0:-30,38,h14 88 stand crossbow ; 1:-31,39,h14 87 stand crossbow ; 2:-29,41,h14 85 stand poleaxe ; 3:-31,41,h14 72 stand poleaxe
+ 14.52 min  moment/hauled
+ 14.55 min  moment/hauled
+ 14.56 min  moment/hauled
+ 14.56 min  tower/struck
+ 14.56 min  moment/hauled
+ 14.58 min  moment/hauled
+ 14.59 min  moment/hauled
+ 14.59 min  moment/hauled
+ 14.60 min  moment/hauled
+ 14.60 min  moment/hauled
+ 14.62 min  tower/over
+ 14.75 min    round 4 for 85 s (over) broken cause 4, retries 0 | r1 10 (638,-2309,h27 hp 1 posed) anselm 1 (1967,-1274,h7 hp 82 posed) r2/dogs 3 (132,311,h0 hp 1 posed) r2 1 (1399,-60,h4 hp 26 posed) r3 27 (-309,-287,h-1 hp 10 posed) squires 1 (-26,39,h0 hp 90) | 0:5,44,h0 52 dive crossbow ; 1:-4,45,h0 87 dive crossbow ; 2:1,45,h0 70 dive poleaxe ; 3:5,45,h0 36 dive poleaxe
+ 14.88 min  moment/lookback
+ 15.00 min    round 4 for 100 s (over) broken cause 4, retries 0 | r1 10 (654,-2373,h23 hp 1 posed) anselm 1 (2022,-1312,h6 hp 82 posed) r2/dogs 3 (132,311,h0 hp 1 posed) r2 1 (1465,-65,h4 hp 26 posed) r3 27 (-357,-334,h-1 hp 10 posed) squires 1 (-26,39,h0 hp 90) | 0:41,47,h0 70 stand crossbow ; 1:42,47,h0 87 stand crossbow ; 2:47,50,h0 70 stand poleaxe ; 3:47,47,h0 70 stand poleaxe
+ 15.03 min  ACT Out
+ 15.25 min    round 4 for 115 s (over) broken cause 4, retries 0 | r1 10 (670,-2438,h31 hp 1 posed) anselm 1 (2076,-1349,h6 hp 82 posed) r2/dogs 3 (131,312,h0 hp 1 posed) r2 1 (1532,-70,h4 hp 26 posed) r3 26 (424,-393,h1 hp 45 posed) squires 1 (-26,39,h0 hp 90) Out/2 6 (8,127,h6 hp 105 posed) Out/1 2 (-8,-112,h1 hp 145 posed) Out/0 5 (17,157,h-1 hp 80 posed) Out/street 462 (88,54,h1 hp 105 posed) director 4 (31,63,h0 hp 88 posed) | 0:40,19,h0 70 air firework ; 1:73,37,h1 87 stand crossbow ; 2:73,37,h1 70 stand poleaxe ; 3:72,38,h1 70 stand poleaxe
+ 15.50 min  ACT over
+ 15.50 min    round 4 for 130 s (over) broken cause 4, retries 0 | r1 10 (686,-2502,h36 hp 1 posed) anselm 1 (2131,-1387,h6 hp 82 posed) r2/dogs 3 (132,311,h0 hp 1 posed) r2 1 (1598,-74,h5 hp 26 posed) r3 26 (467,-444,h1 hp 45 posed) squires 1 (-26,39,h0 hp 90) Out/2 6 (11,111,h6 hp 105 posed) Out/1 2 (-8,-112,h1 hp 145 posed) Out/0 5 (17,157,h-1 hp 80 posed) Out/street 462 (99,40,h0 hp 105 posed) director 4 (39,45,h0 hp 88) | 0:79,13,h1 70 air firework ; 1:85,13,h0 87 stand crossbow ; 2:81,5,h0 70 stand poleaxe ; 3:84,8,h0 70 stand poleaxe
+LATER {"ping":150,"seed":1,"minutes":15.5,"acts":"Below The bowl The tower Out over","complete":4,"wipes":1}

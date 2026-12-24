@@ -1,0 +1,135 @@
+  0.00 min  ACT Below
+  0.10 min  back
+  0.10 min  back/open
+  0.24 min  bars
+  0.24 min  bars/rattle
+  0.25 min    round - for -1 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 3 (27,39,h0 hp 80 posed) | 0:61,14,h0 100 stand knife ; 1:61,18,h0 100 stand knife ; 2:61,18,h0 100 stand knife ; 3:61,18,h1 100 air knife
+  0.38 min  bars
+  0.38 min  bars/rattle
+  0.39 min  bars
+  0.39 min  bars/rattle
+  0.43 min  hands/cut
+  0.49 min  ACT The bowl
+  0.50 min    round - for -1 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 3 (27,39,h0 hp 80 posed) | 0:62,18,h0 100 stand knife ; 1:40,46,h0 100 stand knife ; 2:40,44,h0 100 stand knife ; 3:41,44,h1 100 stand knife
+  0.53 min  round/1
+  0.75 min    round 1 for 13 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 2 (34,41,h0 hp 46) | 0:43,34,h0 100 crouch knife ; 1:12,32,h0 93 stand knife ; 2:21,36,h0 100 stand knife ; 3:34,33,h0 93 stand knife
+  1.00 min    round 1 for 28 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 8 (37,42,h1 hp 22) | 0:37,43,h0 100 stand knife ; 1:18,27,h1 93 air knife ; 2:30,29,h0 100 stand knife ; 3:14,30,h0 77 stand knife
+  1.25 min    round 1 for 43 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 6 (14,32,h0 hp 22) | 0:38,43,h0 71 stand knife ; 1:14,31,h0 89 air knife ; 2:21,38,h0 84 stand knife ; 3:23,39,h0 47 stand poleaxe
+  1.50 min    round 1 for 58 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 6 (14,31,h0 hp 22) | 0:58,39,h9 58 stand knife ; 1:13,32,h0 59 stand knife ; 2:18,34,h0 84 stand knife ; 3:31,38,h0 47 stand poleaxe
+  1.67 min  farBars
+  1.67 min  far/open
+  1.75 min    round 1 for 73 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 11 (13,30,h0 hp 25) | 0:44,17,h0 58 crouch knife ; 1:11,30,h0 36 stand knife ; 2:13,38,h0 84 air knife ; 3:49,32,h0 47 stand poleaxe
+  1.99 min  friend 1 down
+  2.00 min    round 1 for 88 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 10 (16,33,h0 hp 1) | 0:18,28,h0 58 stand knife ; 1:14,32,h0 0 downed knife ; 2:13,28,h0 70 stand knife ; 3:18,29,h0 47 stand poleaxe
+  2.25 min    round 1 for 103 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (13,29,h0 hp 8) | 0:15,28,h0 51 stand knife ; 1:16,24,h0 0 downed knife ; 2:16,28,h0 43 stand knife ; 3:16,23,h0 38 stand poleaxe
+  2.50 min    round 1 for 118 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (12,29,h0 hp 8) | 0:3,11,h0 51 stand knife ; 1:4,11,h0 0 downed knife ; 2:6,16,h0 31 stand knife ; 3:4,13,h0 20 stand poleaxe
+  2.67 min  friend 2 down
+  2.73 min  friend 3 down
+  2.75 min    round 1 for 133 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (3,17,h0 hp 8) | 0:-8,1,h1 31 air knife ; 1:-7,4,h0 0 downed knife ; 2:-3,8,h0 0 downed knife ; 3:-8,3,h0 0 downed poleaxe
+  2.88 min  friend 0 down
+  2.88 min  crowd/count
+  3.00 min    round 1 for 148 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (-3,11,h0 hp 8) anselm 1 (-6,15,h0 hp 106) | 0:-17,10,h0 31 stand knife ; 1:-16,10,h0 0 downed knife ; 2:-3,8,h0 0 downed knife ; 3:-8,3,h0 0 downed poleaxe
+  3.01 min  friend 0 down
+  3.01 min  crowd/count
+  3.23 min  round/over
+  3.25 min    round 1 for 163 s (over), retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (-4,16,h0 hp 8 posed) | 0:-8,20,h0 25 stand knife ; 1:-8,16,h0 74 stand knife ; 2:-8,18,h0 36 stand knife ; 3:-8,21,h0 45 stand poleaxe
+  3.48 min  round/2
+  3.48 min  moment/water
+  3.48 min  champion/watches
+  3.50 min    round 2 for 1 s, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (-25,-39,h4 hp 8 posed) champion 1 (13,63,h0 hp 1700 posed) r2 2 (4,72,h0 hp 98) | 0:7,34,h0 85 stand knife ; 1:9,29,h0 85 stand knife ; 2:5,35,h0 85 stand knife ; 3:12,29,h0 85 stand poleaxe
+  3.68 min  evening/breaks
+  3.68 min  break/prisoners
+  3.75 min    round 2 for 16 s broken cause 3, retries 0 | tower 1 (14,-24,h0 hp 520 posed) r1 15 (-49,-100,h1 hp 8 posed) champion 1 (13,63,h0 hp 1700 posed) r2 4 (-2,32,h0 hp 98) | 0:4,43,h0 85 stand knife ; 1:4,43,h0 85 stand knife ; 2:6,45,h0 85 stand knife ; 3:4,43,h0 85 stand poleaxe
+  3.95 min  tower/rolls
+  4.00 min    round 2 for 31 s broken cause 3, retries 0 | tower 1 (14,-20,h0 hp 1700) r1 15 (-71,-162,h0 hp 8 posed) champion 1 (13,63,h0 hp 1700 posed) r2 3 (2,17,h0 hp 50) lanterns 6 (-7,31,h0 hp 73) r3 6 (5,9,h0 hp 100) | 0:-5,25,h0 59 stand knife ; 1:22,48,h0 100 stand knife ; 2:-2,29,h0 82 stand knife ; 3:-8,29,h0 85 stand poleaxe
+  4.18 min  champion/enters
+  4.20 min  champion/salute
+  4.22 min  champion/charge
+  4.25 min    round 2 for 46 s broken cause 3, retries 0 | tower 1 (14,-3,h0 hp 1700) r1 15 (-97,-224,h0 hp 8 posed) champion 1 (15,33,h0 hp 1700) r2 1 (6,20,h0 hp 2) lanterns 12 (-10,27,h0 hp 73) r3 6 (-4,7,h0 hp 100) | 0:12,18,h0 8 stand knife ; 1:15,17,h0 100 stand knife ; 2:13,13,h0 13 stand knife ; 3:15,16,h1 14 air poleaxe
+  4.26 min  friend 0 down
+  4.27 min  champion/hits
+  4.28 min  champion/spent
+  4.32 min  friend 2 down
+  4.39 min  champion/salute
+  4.39 min  friend 3 down
+  4.41 min  champion/charge
+  4.45 min  champion/hits
+  4.47 min  champion/spent
+  4.49 min  friend 1 down
+  4.50 min    round 2 for 61 s broken cause 3, retries 0 | tower 1 (13,14,h0 hp 1700) r1 14 (-124,-284,h-2 hp 8 posed) champion 1 (18,16,h0 hp 1700) r2 1 (23,39,h0 hp 2) lanterns 12 (10,18,h0 hp 73) r3 6 (12,20,h0 hp 100) | 0:16,26,h0 0 downed knife ; 1:16,28,h0 0 downed knife ; 2:15,25,h0 44 stand knife ; 3:14,27,h0 78 stand poleaxe
+  4.55 min  tower/stands
+  4.60 min  friend 2 down
+  4.61 min  champion/salute
+  4.63 min  champion/reads
+  4.63 min  champion/charge
+  4.67 min  champion/hits
+  4.68 min  champion/spent
+  4.75 min    round 2 for 76 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700) r1 14 (-151,-345,h-2 hp 8 posed) champion 1 (17,20,h0 hp 1700) r2 1 (26,32,h0 hp 2) lanterns 18 (17,22,h0 hp 73) r3 6 (17,21,h0 hp 76) | 0:26,29,h0 51 stand knife ; 1:26,26,h0 45 stand knife ; 2:19,23,h0 72 stand knife ; 3:27,28,h0 82 stand poleaxe
+  4.95 min  friend 2 down
+  4.96 min  champion/salute
+  4.98 min  champion/reads
+  4.98 min  champion/charge
+  5.00 min  champion/hits
+  5.00 min    round 2 for 91 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700) r1 14 (-178,-405,h-1 hp 8 posed) champion 1 (12,32,h0 hp 1700) lanterns 24 (17,30,h0 hp 49) r3 6 (15,26,h0 hp 76) | 0:10,31,h0 41 stand knife ; 1:16,35,h0 45 stand knife ; 2:13,31,h0 0 downed knife ; 3:12,31,h0 21 stand poleaxe
+  5.01 min  champion/spent
+  5.08 min  friend 1 down
+  5.10 min  friend 3 down
+  5.12 min  champion/salute
+  5.14 min  champion/reads
+  5.14 min  champion/charge
+  5.18 min  champion/spent
+  5.25 min    round 2 for 106 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700) r1 14 (-204,-467,h0 hp 8 posed) champion 1 (9,29,h0 hp 1700) lanterns 30 (11,24,h0 hp 49) r3 6 (9,28,h0 hp 76) | 0:-2,32,h0 22 stand knife ; 1:-1,33,h0 0 downed knife ; 2:-1,34,h0 75 stand knife ; 3:6,31,h0 0 downed poleaxe
+  5.28 min  champion/salute
+  5.30 min  champion/charge
+  5.35 min  champion/spent
+  5.38 min  friend 0 down
+  5.43 min  ACT The tower
+  5.43 min  ring/burns
+  5.43 min  moment/tower
+  5.50 min    round 2 for 121 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700 posed) r1 14 (-228,-528,h2 hp 8 posed) champion 1 (-5,43,h0 hp 1700 posed) lanterns 30 (9,6,h0 hp 49 posed) r3 6 (9,9,h0 hp 76 posed) | 0:-9,26,h0 78 stand knife ; 1:-9,28,h0 0 downed knife ; 2:-9,27,h0 66 stand knife ; 3:6,31,h0 0 downed poleaxe
+  5.51 min  champion/waits
+  5.55 min  champion/salute
+  5.57 min  champion/charge
+  5.68 min  champion/spent
+  5.75 min    round 2 for 136 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700 posed) r1 14 (-251,-591,h6 hp 8 posed) champion 1 (17,97,h0 hp 1700 posed) lanterns 36 (37,-54,h0 hp 49 posed) r3 6 (37,-49,h0 hp 76 posed) | 0:-25,41,h1 90 air knife ; 1:-24,41,h0 78 stand knife ; 2:-27,37,h0 66 stand knife ; 3:-24,42,h1 45 air poleaxe
+  5.78 min  moment/hauled
+  5.78 min  moment/hauled
+  5.78 min  moment/hauled
+  5.78 min  moment/hauled
+  5.81 min  moment/hauled
+  5.81 min  moment/hauled
+  5.81 min  moment/hauled
+  5.83 min  moment/hauled
+  5.84 min  champion/waits
+  5.85 min  moment/hauled
+  5.85 min  moment/hauled
+  5.86 min  moment/hauled
+  5.88 min  moment/hauled
+  5.91 min  moment/hauled
+  5.91 min  moment/hauled
+  5.95 min  moment/hauled
+  5.95 min  tower/struck
+  5.95 min  moment/hauled
+  5.97 min  champion/waits
+  5.98 min  moment/hauled
+  5.98 min  moment/hauled
+  5.99 min  moment/hauled
+  5.99 min  moment/hauled
+  6.00 min    round 2 for 151 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700 posed) r1 14 (-273,-653,h12 hp 8 posed) champion 1 (29,115,h0 hp 1700 posed) lanterns 42 (59,-106,h0 hp 49 posed) r3 6 (56,-102,h0 hp 76 posed) | 0:-37,38,h13 90 stand knife ; 1:-34,40,h13 78 air knife ; 2:-37,41,h12 70 stand knife ; 3:-36,42,h13 64 stand poleaxe
+  6.01 min  tower/over
+  6.10 min  champion/waits
+  6.13 min  champion/salute
+  6.15 min  champion/reads
+  6.15 min  champion/charge
+  6.25 min    round 2 for 166 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700 posed) r1 14 (-297,-715,h14 hp 8 posed) champion 1 (24,126,h0 hp 1700 posed) lanterns 48 (86,-167,h1 hp 49 posed) r3 6 (83,-162,h1 hp 76 posed) | 0:49,45,h0 90 dive knife ; 1:45,45,h0 78 dive knife ; 2:50,45,h0 70 dive knife ; 3:46,46,h0 70 dive poleaxe
+  6.26 min  champion/spent
+  6.28 min  moment/lookback
+  6.42 min  champion/waits
+  6.43 min  ACT Out
+  6.50 min    round 2 for 181 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700 posed) r1 14 (-324,-775,h20 hp 8 posed) champion 1 (-4,180,h-1 hp 1700 posed) lanterns 48 (98,-232,h1 hp 49 posed) r3 6 (94,-227,h1 hp 76 posed) Out/1 2 (-12,-86,h0 hp 145 posed) Out/2 6 (-50,169,h-1 hp 105 posed) Out/street 428 (8,103,h0 hp 70 posed) Out/0 5 (31,161,h-1 hp 80 posed) | 0:49,39,h1 90 air knife ; 1:55,35,h0 78 stand knife ; 2:56,34,h0 70 stand knife ; 3:56,34,h0 70 stand poleaxe
+  6.55 min  champion/waits
+  6.69 min  champion/waits
+  6.75 min    round 2 for 196 s broken cause 3, retries 0 | tower 1 (13,17,h0 hp 1700 posed) r1 14 (-354,-835,h34 hp 8 posed) champion 1 (-33,239,h-1 hp 1700 posed) lanterns 48 (104,-298,h0 hp 49 posed) r3 6 (100,-293,h0 hp 76 posed) Out/1 2 (-12,-86,h0 hp 145 posed) Out/2 6 (-47,151,h-1 hp 105 posed) Out/street 428 (8,103,h0 hp 70 posed) Out/0 5 (31,161,h-1 hp 80 posed) director 4 (86,15,h0 hp 106) | 0:80,3,h0 90 stand knife ; 1:85,14,h0 41 stand knife ; 2:76,26,h1 70 air knife ; 3:71,33,h0 47 stand poleaxe
+  6.82 min  champion/waits
+  6.92 min  ACT over
+CHECK {"ping":150,"seed":2,"minutes":6.9,"acts":"Below The bowl The tower Out over","complete":4,"wipes":0,"pulls5cm":36.2,"pulls30cm":9.92}

@@ -1,0 +1,51 @@
+0.0s stable/- riders -
+0.2s stable/- riders - -
+0.4s stable/- riders - - -
+0.6s stable/- riders - - - -
+12.1s ready/- riders - - - -
+39.3s stampede/- riders - - - -
+50.4s ride/- riders - - - -
+50.4s ride
+50.4s ride/{"step":-1,"over":false} riders - - - -
+59.5s ride/{"step":0,"over":false} riders - - - -
+59.5s ride/saddles
+60.7s ride/- riders - - - -
+60.7s ride
+60.7s ride/{"step":-1,"over":false} riders - - - -
+120.7s field/- riders - - - -
+123.2s field/- riders - - - horse5
+146.5s field/- riders - - - -
+150.7s duel/- riders - - - -
+152.2s rider/rule/horse
+152.2s rider/rears
+154.2s rider/falcon
+156.1s rider/tell/pass
+156.1s rider/first/pass
+156.8s rider/line
+157.9s rider/pass
+160.6s rider/open/wheel
+164.1s rider/tell/pass
+164.4s rider/line
+165.1s rider/pass
+167.3s rider/open/wheel
+168.9s rider/tell/pass
+169.2s rider/line
+169.9s rider/pass
+172.2s rider/falcon
+172.2s rider/open/wheel
+173.8s rider/tell/pass
+174.1s rider/line
+174.8s rider/pass
+176.6s rider/open/wheel
+180.5s rider/tell/pass
+180.7s officers/- riders - - - -
+210.7s ridge/- riders - - - -
+226.1s ridge/- riders - - - suburban16
+240.7s last/- riders - - - suburban16
+241.5s over/- riders - - - suburban16
+263.3s over/- riders - - - -
+RIDING field/- horse at the wheel : 8 jerks in 0.39 minutes, worst 1.36 m, first 124.5s last 134.1s
+RIDING ridge/- suburban at the wheel : 4 jerks in 0.24 minutes, worst 2.12 m, first 227.5s last 241.4s
+RIDING last/- suburban at the wheel : 0 jerks in 0.01 minutes, worst 0.00 m, first 0.0s last 0.0s
+RIDING over/- suburban at the wheel : 0 jerks in 0.36 minutes, worst 0.00 m, first 0.0s last 0.0s
+CHECK minutes 4.6 riding 11.9 a minute in 1.0 minutes, worst 2.12, acts stable ready stampede ride field duel officers ridge last over

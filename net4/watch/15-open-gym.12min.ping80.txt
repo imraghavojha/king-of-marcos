@@ -1,0 +1,213 @@
+0.0s stable/- riders -
+0.2s stable/- riders - -
+0.4s stable/- riders - - -
+0.6s stable/- riders - - - -
+12.1s ready/- riders - - - -
+77.1s stampede/- riders - - - -
+88.1s ride/- riders - - - -
+88.1s ride
+88.2s ride/{"step":-1,"over":false} riders - - - -
+100.2s ride/{"step":0,"over":false} riders - - - -
+100.2s ride/saddles
+113.2s ride/{"step":1,"over":false} riders horse3 horse4 horse5 horse6
+113.2s ride/go
+121.1s ride/{"step":2,"over":false} riders horse3 horse4 horse5 horse6
+121.1s ride/corner
+124.1s ride/{"step":3,"over":false} riders horse3 horse4 horse5 horse6
+126.8s ride/{"step":4,"over":false} riders horse3 horse4 horse5 horse6
+128.2s ride/water
+129.0s ride/glass
+130.1s ride/{"step":5,"over":false} riders horse3 horse4 horse5 horse6
+130.1s ride/sun
+132.7s ride/{"step":6,"over":false} riders horse3 horse4 horse5 horse6
+132.7s ride/grass
+134.9s ride/{"step":7,"over":false} riders horse3 horse4 horse5 horse6
+141.2s ride/{"step":7,"over":false} riders horse3 horse4 horse5 -
+141.2s ride/{"step":7,"over":false} riders horse3 horse4 - -
+141.3s ride/{"step":7,"over":false} riders - horse4 - -
+141.3s ride/{"step":7,"over":false} riders - - - -
+141.5s ride/{"step":7,"over":false} riders - - - horse6
+141.6s ride/{"step":7,"over":false} riders - - horse5 horse6
+141.6s ride/{"step":7,"over":false} riders horse3 - horse5 horse6
+141.6s ride/{"step":7,"over":false} riders horse3 horse4 horse5 horse6
+142.2s ride/{"step":7,"over":false} riders horse3 horse4 horse5 -
+142.2s ride/{"step":7,"over":false} riders horse3 horse4 - -
+142.3s ride/{"step":7,"over":false} riders - - - -
+142.5s field/- riders - - - -
+142.6s field/- riders horse3 horse4 - -
+146.9s duel/- riders horse3 horse4 - -
+148.2s duel/- riders horse3 - - -
+148.3s duel/- riders - - - -
+148.5s rider/rule/horse
+148.5s rider/rears
+148.6s duel/- riders - horse4 - -
+148.6s duel/- riders horse3 horse4 - -
+149.2s duel/- riders horse3 - - -
+149.3s duel/- riders - - - -
+149.6s duel/- riders - horse4 - -
+149.9s duel/- riders horse3 horse4 - -
+150.2s duel/- riders horse3 - - -
+150.3s duel/- riders - - - -
+150.5s rider/falcon
+150.5s rider/tell/pass
+150.5s rider/first/pass
+150.6s duel/- riders - horse4 - -
+150.7s duel/- riders horse3 horse4 - -
+151.1s rider/line
+151.2s duel/- riders horse3 - - -
+151.3s duel/- riders - - - -
+151.6s duel/- riders - horse4 - -
+151.7s duel/- riders horse3 horse4 - -
+152.0s duel/- riders - horse4 - -
+152.2s duel/- riders - - - -
+152.3s rider/pass
+152.4s duel/- riders horse3 - - -
+152.6s duel/- riders horse3 horse4 - -
+153.6s duel/- riders - horse4 - -
+154.2s duel/- riders - - - -
+154.3s rider/open/wheel
+154.9s duel/- riders - horse4 - -
+155.2s duel/- riders - - - -
+156.2s duel/- riders - horse4 - -
+157.2s duel/- riders - - - -
+157.3s rider/tell/pass
+157.5s rider/line
+158.3s rider/pass
+159.2s duel/- riders - horse4 - -
+160.2s duel/- riders - - - -
+161.6s rider/open/wheel
+163.2s rider/tell/pass
+163.5s rider/line
+164.2s rider/pass
+165.2s rider/struck
+166.4s rider/ward
+166.4s rider/hurt
+166.4s rider/open/wheel
+168.3s rider/tell/pass
+168.5s rider/falcon
+168.5s rider/line
+169.3s rider/pass
+170.0s rider/struck
+171.4s rider/open/wheel
+173.1s rider/tell/pass
+173.3s rider/line
+174.1s rider/pass
+176.8s rider/open/wheel
+178.4s rider/tell/pass
+178.7s rider/line
+179.4s rider/pass
+181.8s rider/open/wheel
+183.4s rider/tell/pass
+183.7s rider/line
+184.4s rider/pass
+185.6s rider/struck
+186.5s rider/falcon
+187.0s rider/open/wheel
+188.6s rider/tell/pass
+188.9s rider/line
+189.6s rider/pass
+191.4s rider/struck
+192.3s rider/open/wheel
+195.7s rider/tell/pass
+196.0s rider/line
+196.7s rider/pass
+198.9s rider/open/wheel
+200.5s rider/tell/pass
+200.8s rider/line
+201.5s rider/pass
+201.8s rider/struck
+204.5s rider/falcon
+207.9s rider/open/wheel
+209.5s rider/tell/pass
+209.8s rider/line
+210.5s rider/pass
+213.0s rider/open/wheel
+214.6s rider/tell/pass
+214.9s rider/line
+215.6s rider/pass
+218.0s rider/struck
+218.3s rider/open/wheel
+220.0s rider/tell/pass
+220.2s rider/line
+221.0s rider/pass
+222.5s rider/falcon
+224.1s rider/open/wheel
+225.8s rider/tell/pass
+226.0s rider/line
+226.8s rider/pass
+228.9s rider/open/wheel
+232.1s rider/tell/pass
+232.6s rider/line
+233.1s rider/pass
+235.3s rider/open/wheel
+236.9s rider/tell/pass
+237.2s rider/line
+237.9s rider/pass
+240.5s rider/falcon
+241.9s rider/open/wheel
+244.9s rider/tell/pass
+245.4s rider/line
+245.9s rider/pass
+248.2s rider/open/wheel
+249.8s rider/tell/pass
+250.1s rider/line
+250.8s rider/pass
+258.0s rider/open/wheel
+258.5s rider/falcon
+259.6s rider/tell/pass
+259.9s rider/line
+260.6s rider/pass
+264.4s rider/struck
+265.1s rider/open/wheel
+266.2s rider/hurt
+266.8s rider/tell/pass
+267.0s rider/line
+267.8s rider/pass
+268.3s rider/hurt
+268.4s rider/rears
+268.4s rider/open/rears
+271.5s rider/tell/pass
+271.8s rider/line
+272.5s rider/pass
+274.7s rider/open/wheel
+276.3s rider/tell/pass
+276.5s rider/falcon
+276.6s rider/line
+277.0s officers/- riders - - - -
+407.6s officers/- riders - horse2 - -
+418.2s officers/- riders - - - -
+497.9s ridge/- riders - - - -
+521.6s ridge/- riders suburban8 - - -
+598.9s ridge/- riders suburban8 suburban8 - -
+600.2s ridge/- riders suburban8 - - -
+600.6s ridge/- riders suburban8 suburban8 - -
+601.6s ridge/- riders suburban8 - - -
+601.9s ridge/- riders suburban8 suburban8 - -
+602.9s ridge/- riders suburban8 - - -
+603.2s ridge/- riders suburban8 suburban8 - -
+604.2s ridge/- riders suburban8 - - -
+604.6s ridge/- riders suburban8 suburban8 - -
+605.6s ridge/- riders suburban8 - - -
+605.9s ridge/- riders suburban8 suburban8 - -
+606.9s ridge/- riders suburban8 - - -
+607.2s ridge/- riders suburban8 suburban8 - -
+608.2s ridge/- riders suburban8 - - -
+608.6s ridge/- riders suburban8 suburban8 - -
+609.6s ridge/- riders suburban8 - - -
+609.9s ridge/- riders suburban8 suburban8 - -
+610.9s ridge/- riders - - - -
+661.1s last/- riders - - - -
+661.9s over/- riders - - - -
+RIDING ride/{"step":7,"over":false} horse at the wheel : 101 jerks in 0.47 minutes, worst 1.85 m, first 136.5s last 143.0s
+RIDING ride/{"step":1,"over":false} horse at the wheel : 100 jerks in 0.52 minutes, worst 2.48 m, first 114.6s last 121.7s
+RIDING ride/{"step":5,"over":false} horse at the wheel : 48 jerks in 0.17 minutes, worst 0.54 m, first 131.6s last 134.0s
+RIDING ride/{"step":3,"over":false} horse at the wheel : 42 jerks in 0.18 minutes, worst 0.97 m, first 125.5s last 127.7s
+RIDING ride/{"step":4,"over":false} horse at the wheel : 39 jerks in 0.22 minutes, worst 0.96 m, first 128.6s last 130.7s
+RIDING ride/{"step":6,"over":false} horse at the wheel : 36 jerks in 0.15 minutes, worst 1.73 m, first 134.2s last 135.7s
+RIDING ride/{"step":2,"over":false} horse at the wheel : 30 jerks in 0.20 minutes, worst 0.96 m, first 122.5s last 124.7s
+RIDING duel/- horse at the wheel : 26 jerks in 0.21 minutes, worst 1.99 m, first 150.0s last 160.6s
+RIDING ridge/- suburban riding along : 18 jerks in 0.15 minutes, worst 4.06 m, first 600.3s last 611.3s
+RIDING ridge/- suburban at the wheel : 9 jerks in 1.49 minutes, worst 2.97 m, first 523.0s last 565.5s
+RIDING officers/- horse at the wheel : 5 jerks in 0.18 minutes, worst 2.66 m, first 409.0s last 418.0s
+RIDING field/- horse at the wheel : 4 jerks in 0.14 minutes, worst 0.99 m, first 144.0s last 144.0s
+CHECK minutes 11.1 riding 112.0 a minute in 4.1 minutes, worst 4.06, acts stable ready stampede ride field duel officers ridge last over

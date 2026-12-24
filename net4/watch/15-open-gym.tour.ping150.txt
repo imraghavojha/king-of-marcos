@@ -1,0 +1,63 @@
+0.0s stable/- riders -
+0.4s stable/- riders - -
+0.8s stable/- riders - - -
+1.1s stable/- riders - - - -
+13.6s ready/- riders - - - -
+42.0s stampede/- riders - - - -
+53.0s ride/- riders - - - -
+53.0s ride
+53.0s ride/{"step":-1,"over":false} riders - - - -
+61.2s ride/- riders - - - -
+61.2s ride
+61.3s ride/{"step":-1,"over":false} riders - - - -
+85.5s field/- riders - - - -
+89.5s duel/- riders - - - -
+91.0s rider/rule/horse
+91.0s rider/rears
+91.2s ride/{"step":-1,"over":false} riders - - - -
+121.2s field/- riders - - - -
+123.6s field/- riders - - horse5 -
+123.6s field/- riders horse9 - horse5 -
+123.7s field/- riders horse9 horse6 horse5 -
+131.1s field/- riders horse9 - horse5 -
+137.2s field/- riders horse9 - - -
+143.0s field/- riders - - - -
+151.2s duel/- riders - - - -
+151.2s rider/falcon
+152.9s rider/tell/pass
+152.9s rider/first/pass
+153.6s rider/line
+154.7s rider/pass
+155.0s rider/struck
+155.1s rider/struck
+155.1s rider/struck
+155.3s rider/struck
+157.3s rider/open/wheel
+160.3s rider/tell/pass
+160.8s rider/line
+161.3s rider/pass
+164.0s rider/struck
+164.2s rider/struck
+165.0s rider/open/wheel
+166.9s rider/tell/pass
+167.1s rider/line
+167.9s rider/pass
+169.2s rider/open/wheel
+169.2s rider/falcon
+169.3s rider/wound/1
+170.6s rider/phase/house
+170.6s rider/tell/pass
+170.9s rider/line
+171.6s rider/pass
+174.0s rider/open/wheel
+176.4s rider/tell/pass
+176.7s rider/line
+177.4s rider/pass
+178.4s rider/struck
+179.5s rider/open/wheel
+181.2s officers/- riders - - - -
+211.2s ridge/- riders - - - -
+241.2s last/- riders - - - -
+242.0s over/- riders - - - -
+RIDING field/- horse at the wheel : 25 jerks in 0.67 minutes, worst 2.58 m, first 125.2s last 144.4s
+CHECK minutes 4.6 riding 37.1 a minute in 0.7 minutes, worst 2.58, acts stable ready stampede ride field duel ride field duel officers ridge last over

@@ -1,5 +1,47 @@
-state: working
-step: 13 of 13 jobs on f295c93c ran, outputs in net4/; still looking at what stops the friends in mission 04, table follows
+state: ready
+step: mission 15 on f295c93c against 86eaa4c4 and mission 04 with three seeds, 13 of 13 jobs ran; outputs in net4/, tables below
+## Mission 15 on the network: 86eaa4c4 against f295c93c, and what stops mission 04
+Clean checkout of `f295c93c` (the newest commit of build when I fetched), `tools/cloud/setup.sh --no-check`, Blanco Hall is there. `tests/net/evening.ts`, `friends.ts` and `life.ts` are the same in both commits, so the rules of counting are the same and nothing had to be recounted. Outputs in `net4/`, old ones: `net3/15-open-gym.*` in commit `9ccf212f` of `cloud/director-learns` (no longer at the tip of that branch), measured there with a Blanco Hall built by hand.
+- **13 of 13 jobs ran**, exit code 0, nothing on the error output, no `stopped`. The longest took 10 min 46 s (15-open-gym.12min.ping80; the old one 3 min 33 s). Nothing repaired.
+- **`life.ts` 15-open-gym: 8 of 8 good**, as before.
+
+### 15-open-gym, old → new
+All rates a minute. "At the wheel" is the number of corrections over 30 cm on a horse or in a car. "Riding" is jerks of the picture a minute, in so many minutes of riding.
+
+| run | ping | minutes | friends who finished | >5 cm | >30 cm | jumps | at the wheel >30 cm | riding: jerks a minute | worst jerk, m | friend in the wrong place, of 1000 looks | KB/s | not heard | inputs lost |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tour | 20 | 4.6 → 4.6 | 4 → 4 | 5.2 → 2.6 | 0.47 → 0.64 | 0 → 0 | 3 → 0 | 4.9 in 3.7 → 0 in 0 | 2.95 → 0.38 | 4 → 5 | 19.5 → 14.8 | 2 → 2 | 0 → 0 |
+| tour | 80 | 4.6 → 4.6 | 4 → 4 | 8.4 → 8.3 | 1.04 → 0.67 | 0 → 0 | 0 → 1 | 7.2 in 1.1 → 11.9 in 1 | 3.62 → 2.12 | 12 → 15 | 19.3 → 16.5 | 0 → 0 | 0 → 0 |
+| tour | 150 | 4.6 → 4.6 | 4 → 4 | 13.7 → 3.7 | 8.21 → 0.71 | 14 → 0 | 119 → 0 | 40.9 in 3.3 → 37.1 in 0.7 | 6.53 → 2.58 | 119 → 48 | 20 → 16.7 | 0 → 0 | 0 → 0 |
+| 12 min | 20 | 12.1 → 12.1 | 0 → 0 | 5.9 → 5 | 1.06 → 0.71 | 0 → 4 | 18 → 15 | 25 in 2.4 → 158.5 in 3.1 | 2.24 → 3.06 | 21 → 27 | 15.5 → 12.6 | 2 → 2 | 0 → 2 |
+| 12 min | 80 | 12.1 → 11.1 | 0 → 4 | 12 → 5.1 | 2.62 → 1.02 | 14 → 0 | 28 → 20 | 7.3 in 3.9 → 112 in 4.1 | 13.11 → 4.06 | 46 → 43 | 15.6 → 15.4 | 0 → 0 | 41 → 0 |
+| 12 min | 150 | 12.1 → 12.1 | 0 → 0 | 13.1 → 11.2 | 6.08 → 3.72 | 10 → 7 | 130 → 102 | 20.3 in 2.2 → 281 in 2.1 | 12.33 → 5.45 | 69 → 60 | 16.1 → 12.7 | 0 → 0 | 25 → 0 |
+
+- **Better:** in all three 12-minute runs fewer corrections, over 5 cm and over 30 cm. At 80 the friends now finish (11.1 minutes) where they stayed in `officers`. At 20 and 150 they still stay in `officers`. Hardly any inputs are lost any more, and less is sent.
+- **Worse: during the ride the picture jerks.** Jerks while riding, in the 12-minute runs: 25 → 158, 7 → 112, 20 → 281 a minute. I replayed the three evenings and noted where (`net4/watch/`): nearly all fall into the ride itself, in every one of its steps from `go` to the grass, for all four friends together 446 at ping 20, 396 at 80 and 553 at 150, each in 1.9 minutes on horseback. That is three and a half to five a second for each of them, up to 5.45 m. A jerk is counted when the way from one frame to the next changes by more than 15 cm at once. It happens at ping 20 as well, so it is not the line alone. I have not looked for the cause.
+- **The tours do not show the ride.** They give every act 30 seconds and in none of the three does the ride get under way: it ends before the step `go`, and nobody sits on a horse in it. So 8.21 → 0.71 in the tour at 150 does not prove that the ride is mended; in the old tour they rode 3.3 minutes, now 0.7. In the tours the old and the new numbers do not measure the same thing.
+- The 4 jumps at ping 20: the one that is listed (136 m) comes one second after a restart from the checkpoint (9:11). The list of 25 ends before the others.
+
+### 04-new-year, twelve minutes, three seeds
+
+| ping | seed | minutes | stays in | far cell opened | finishes later | >5 cm | >30 cm | jumps |
+|---|---|---|---|---|---|---|---|---|
+| 80 | 1 | 7.5 | finished | 1.8 min | — | 32.6 | 6.61 | 0 |
+| 80 | 2 | 7.3 | finished | 1.4 min | — | 35.7 | 8.9 | 1 |
+| 80 | 3 | 7.3 | finished | 1.3 min | — | 39.6 | 12.17 | 0 |
+| 150 | 1 | 12.1 | **The bowl** | never | yes, after 15.5 min | 70.8 | 12.69 | 3 |
+| 150 | 2 | 7 | finished | 1.7 min | — | 36.2 | 9.83 | 5 |
+| 150 | 3 | 12.1 | **The bowl** | never | yes, after 19.3 min | 51.9 | 11.82 | 2 |
+
+**They stay in `The bowl`, in two of six games, and what stops them is the clock.** For this I replayed the six games with an observer that only reads at the server, and let them go on for 13 minutes more (`net4/watch/`). The replays agree with the measured games.
+1. **The four games that finish take the short way.** In the first round a friend opens the cell on the far side (`far/open`). Then the evening breaks open 12 s after the second round begins (`break/prisoners`), and they are at the tower at 5.4 to 6.0 minutes.
+2. **In the two that stay nobody opens it**, so all four rounds have to be fought. In seed 1 a friend stands about two metres from it at 1:15 and walks on. The test players use things they happen to look at, so whether it is opened is chance; that it is the ping I cannot show.
+3. **No round is ever won there.** Rounds 1, 2 and 3 end in both games only because their longest time is over (`LONGEST` in `evening.ts`: 180, 220, 200 s), with men still standing: about 10 and Sir Anselm at the end of the first, 4 and 7 riders and dogs in the second, 28 and 7 in the third. With the pauses the fourth round cannot begin before about 11.3 minutes, and it may take 300 s itself. **On this way twelve minutes are not enough, even if nothing goes wrong.**
+4. What costs more time: seed 1 loses all four in round 3 (9:45, back to its beginning; round 4 begins at 13:20). Seed 3 reaches the champion at 11:16, he still has all his 1700 points three and a half minutes later: for two minutes nothing they do costs him any, and from 13:26 on they are up in the east stand while he waits in the ring (`champion/waits`); at 14:59 all are down, back to the start of round 4, and then they beat him in 1:20.
+5. Nothing is stuck for good: left alone both finish.
+
+Seen by the way: the men who go home after a round are never taken away. They walk on outside the stadium, those of round 1 are 2 to 3 km away at the end and still counted among the living.
+
 ## The army's answers: 77ac5f7d
 Clean checkout of `77ac5f7d` in its own folder, `tools/cloud/setup.sh --no-check` there (new packs fetched), `tools/lab/answers.ts` of that commit, one player, 12 minutes at most, four games at a time. Every ANSWERS line unshortened: `balance4/all.txt`; summary: `balance4/sum.txt`.
 - **32 of 32 games ran**, exit code 0, one line each, nothing on the error output. None is missing. Nothing repaired.
