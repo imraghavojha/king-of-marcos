@@ -144,8 +144,21 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Plant tower, floor | -572.24 | 22.52 | 108.55 |  |
 | Plant tower, lookout | -572.24 | 28.42 | 108.55 | highest floor of the building |
 
+## Occupied by the paymasters
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Coin machine | -563.27 | 4.92 | 148.03 | in the trading room, under the wall of screens; nobody else has one |
+| Great scale | -559.16 | 4.92 | 147.35 | trading room |
+| Counting tables | -563.71 | 4.92 | 145.1 | trading room, under the balcony |
+| Pay queue in the atrium | -567.15 | 4.92 | 129.24 |  |
+| Chests in the strong room | -572.71 | 0.52 | 141.79 |  |
+| Chief paymaster | -563.55 | 18.12 | 148.58 | boardroom |
+| Sacks on the gallery | -575.51 | 9.32 | 132.63 | over the atrium floor |
+| Sacks on the canopy | -593.1 | 9.32 | 137.4 | over the main steps |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`atrium` 8, `hall1` 6, `hall2` 6, `level1` 27, `level2` 33, `level3` 40, `level4` 40, `level5` 31, `lobby` 9, `porch` 18, `roof` 7, `stairs` 16, `terrace` 2, `trading` 6, `walk` 12
+`atrium` 8, `hall1` 6, `hall2` 6, `level1` 27, `level2` 33, `level3` 40, `level4` 40, `level5` 31, `lobby` 9, `occupied` 15, `porch` 18, `roof` 7, `stairs` 16, `terrace` 2, `trading` 6, `walk` 12
