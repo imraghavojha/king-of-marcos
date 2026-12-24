@@ -199,21 +199,6 @@ def helmet_sallet(p):
     p.add(bound(chunks + strap, "head"))
 
 
-@part
-def helmet_crown(p):
-    # A war crown: a hinged gold circlet with leaves, over the bare head.
-    W, F, B = 0.1, 0.133, 0.129
-    band = thick(head_shell([(1.694, W, F, B), (1.71, W * 1.006, F * 1.006, B * 1.006), (1.724, W * 0.995, F * 0.995, B * 0.995)], 48, **BRASS), 0.003)
-    chunks = [band] + [tube(rim_loop(y, W * 1.01, F * 1.01, B * 1.01, 48), 0.0028, 6, closed=True, **BRASS) for y in (1.695, 1.723)]
-    for i in range(12):
-        q = rim_loop(1.722, W, F, B, 2, i * 30, i * 30 + 1)[0]; n = unit(q * [1, 0, 1] - [0, 0, SKULL[2]]); big = i % 2 == 0
-        o = [(-0.011, 0), (0.011, 0), (0.008, 0.012), (0.017, 0.02), (0.012, 0.029), (0.004, 0.027), (0.0, 0.042), (-0.004, 0.027), (-0.012, 0.029), (-0.017, 0.02), (-0.008, 0.012)] if big else [(-0.007, 0), (0.007, 0), (0.007, 0.012), (0, 0.02), (-0.007, 0.012)]
-        r = np.stack([np.cross([0, 1, 0], n), [0, 1, 0], n], 1); chunks.append(slab(o, 0.003, 0.0008, **BRASS).move(rot=r).move(q))
-        if big:
-            chunks.append(revolve([(0.0065, 0), (0.0055, 0.003), (0.002, 0.005), (0.0002, 0.0055)], 10, mat="glass", slot="blood" if i % 4 == 0 else "field").move(rot=frame(n)).move(q + n * 0.003 - [0, 0.0135, 0]))
-    p.add(bound(chunks, "head"))
-
-
 def soft_head(rows, noise=0.0, seg=40, **k):
     ch = head_shell(rows, seg, sharp=80, **k)
     n = weld_normals(ch); f = np.sin(ch.v[:, 0] * 90 + ch.v[:, 1] * 60) * np.sin(ch.v[:, 2] * 75 - ch.v[:, 1] * 110)

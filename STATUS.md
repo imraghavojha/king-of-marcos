@@ -1,5 +1,5 @@
 state: ready
-step: the Champion is ready; now the king, then Herald, Archivist
+step: the Champion and the king are ready; now the Herald, then the Archivist
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -27,6 +27,10 @@ step: the Champion is ready; now the king, then Herald, Archivist
   - His colour is verdigris in slot `cloth`: roll and mantling, sash, edge of the cap.
   - `pack_champion` no longer has the antlers; they belong to the helm and go with it.
 - `body_plate` again (7999/1698/326/80): the lower collar plate now lies on the shoulders and covers the mail at the nape, which came through as a dark lens before.
+- **The king**, in `king.py`. Build: `run.py -- boss body_king arms_king cloak_king helmet_crown pack_king`. Triangles: `body_king` 6992/1700/333/79, `arms_king` 2800/695/170/48, `cloak_king` 3599/997/240/56, `helmet_crown` 2840/800/158/48, `pack_king` 1638/1638/418/89. No plate anywhere.
+  - From behind: a broad black fur collar with a soft edge, a heavy brown cloak with three or four large folds and a torn, uneven hem, straw in the wool, grey hair under a thin hoop. With the cloak off: a patch on each elbow, in long white stitches.
+  - From the side: the cloak closes over the arm, the hand comes out from under it. From the front: a long madder gown with moulted fur down the opening, a belt that has become too long, his ring on a chain, bread in a cloth at his belt, one gold clasp and one knot.
+  - `helmet_crown` is now a hoop to travel with, crooked, one leaf gone, and it lies on `hair_receding`. Without it (`helmet: 'none'`) nothing is missing below. It moved from `kit_wear.py` to `king.py`, so it is built with `boss`, no longer with `wear`.
 ## Tested
 - `tools/cloud/setup.sh --army` on an untouched `origin/build` (8e9ab0e): NOT READY. `tsc`: three errors in `tests/missions/c-pilot.ts:5` and `c-places.ts:6,36`. `tests/sim`: 587 of 592 pass, 5 fail. None of it is in my folders.
 - Blender 5.3.1 with numpy builds `helmet_hood` in 4 s.
@@ -35,11 +39,14 @@ step: the Champion is ready; now the king, then Herald, Archivist
 - `fit.py` cloak over mail, 30 poses: 0.9 % comes through on average, 5.6 % in the worst pose (before: 6 % and 25 %).
 - `fit.py` apron over gambeson and hose, 30 poses: 0.3 % on average, 2.7 % worst (before 1.2 % and 4.5 %, and it had no back).
 - `fit.py` Champion's arms over his breastplate, 25 poses: 15 % of the covered points come through on average, 30 % in the worst (axe raised), up to 4 cm. The ordinary harness has 6 % and 16 %. The two are not quite comparable, his breastplate is a single sheet and has fewer points below; but it is more, because his shoulders are larger. In the pictures it is steel going under steel at the edge of the armhole, no hole.
+- `fit.py`, 25 poses, mean and worst: king's gown over the hose 3.2 % and 16 % (the ordinary robe: 9 % and 28 %), sleeves over the gown 12 % and 30 % (ordinary sleeves over the robe: 18 % and 47 %), cloak over both 1.7 % and 5 %. In a long stride the heel behind still comes through the hem.
+- `fit.py` counts many stretched edges at the gown's opening (17159, the robe has 5771). In the pictures the opening parts and the fur stays on its own side; I saw no spike, but I looked at three poses, not at all 25.
 ## Pictures, please
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others
 - `tools/cloud/inputs.json` still names the release `cloud-inputs-1224-0026`, which has no army archive, and has no `army` entry at all. `setup.sh --army` then skips the soldiers' cache without a word (`have` compares two empty strings). The archive is in `cloud-inputs-1224-0334`; I fetched it by hand and checked it against GitHub's digest (sha256 f63e825e...). Please commit the new `inputs.json`.
 - `look.ts`: please no cloak together with `helmet_hood` or `leatherHood` (lantern unit, 25 %). The cape of a hood and the cloak want the same place on the shoulders and cut each other.
 - `look.ts`, the Champion: `helmet:'champion'`, `body:'plateChampion'`, `arms:'plateChampion'`, `over:'none'`, pack `champion`, and `cloth` verdigris, about 0x2c8f7f, which nobody else should get. On foot and beaten: `helmet:'championCap'`, `arms:'plateChampionBare'`, pack `championFoot`. Until then the game shows him in the army's great helm and without antlers.
+- `look.ts`, the king: `body:'king'`, `arms:'king'`, `over:'none'`, `hands:'bare'`, `legs:'hose'`, `feet:'shoes'`, `helmet:'crown'`, `cloth` a madder red gone brown (about 0x6b2a24), pack `king`, and `cloak_king` in place of `cloak`. `outfit.ts` only knows one `cloak`: a boss needs a way to name his own.
 ## Open
 - The cache has no `motion.bin`, so I test the clothes in poses made with `rig.py` and `poses.py`, not in the packed clips.

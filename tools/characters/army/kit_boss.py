@@ -120,21 +120,6 @@ def pack_archivist(p):
 
 
 @part
-def pack_king(p):
-    # Ermine on the shoulders, gilt on the plate.
-    c = neck_cape("fur", "white", 0.21, 0.045, stiff=8, grow=0.03, heavy=0.5); keep = c.v[:, 1] < 1.515; f = [q for q in c.f if keep[q].all()]; use = np.unique(np.array(f)); at = np.full(len(c.v), -1); at[use] = np.arange(len(use)); c = Chunk(c.v[use], [[int(at[i]) for i in q] for q in f], c.uv[use], "fur", "white", "none", c.w[use], 80); c = thick(soft(c, 0.004), 0.012); p.add(c)
-    n = weld_normals(c); g = np.random.default_rng(4); pick_ = g.choice(len(use), 46, replace=False)
-    for i in pick_:
-        q = c.v[i] + n[i] * 0.003; s = tube([q + [0, 0.014, 0], q, q - [0, 0.018, 0]], [0.002, 0.006, 0.001], 5, mat="fur", slot="dark"); s.w = np.repeat(c.w[i][None], len(s.v), 0); p.add(s)
-    ch = chest_curve(1.415, 0.12, 52, 0.092, 19); body(p, *[q_ for i, q in enumerate(ch[1:-1]) for q_ in ([revolve([(0.0005, 0.009), (0.009, 0.006), (0.014, 0)], 8, mat="glass", slot="blood" if i % 4 else "field").move(rot=frame((0, 0.25, -1))).move(q)] if i % 2 else [ring(q, 0.012, (0, 0.2, -1), 0.0045, 10, **BRASS)])])
-    for S, s in (("R", 1), ("L", -1)):
-        sh, el = J["upperarm" + S], J["forearm" + S]; d = unit(el - sh); x = unit(np.cross(d, [0, 0, -1.0])); x = x if x[0] * s > 0 else -x; y = np.cross(d, x)
-        for k in (0.03, 0.078, 0.126):
-            r = 0.0865 - k * 0.12; pts = [sh + d * k + (np.cos(a) * x + np.sin(a) * y) * r for a in np.radians(np.linspace(-112, 112, 21))]; c = tube(pts, 0.0032, 5, **BRASS); w = np.clip(0.4 - k * 3, 0, 1); c.w = rigid(len(c.v), "clav" + S) * w + rigid(len(c.v), "upperarm" + S) * (1 - w); p.add(c)
-    b = over_body(trunk, [0.99], np.linspace(0, 360, 28, endpoint=False), TORSO + ["thighL", "thighR"], 0.082, 1)[0]; on(p, "pelvis", *[box((0.036, 0.034, 0.012), 0.003, **BRASS).move(rot=np.stack([np.cross([0, 1, 0], unit(q * [1, 0, 1] - [0, 0, -0.02])), [0, 1, 0], unit(q * [1, 0, 1] - [0, 0, -0.02])], 1)).move(q) for q in b])
-
-
-@part
 def pack_pilgrimCaptain(p):
     # She carries the shoes of everyone who died on the way.
     c = neck_cape("wool", "cloth", 0.27, 0.05, stiff=4, grow=0.09); c.v = np.where((c.v[:, 1] > 1.5)[:, None], c.v * [1, 1, 1] + (c.v - [0, 1.5, -0.05]) * [0.14, 0, 0.14], c.v); p.add(c)
@@ -223,5 +208,7 @@ def pack_lanternCaptain(p):
 
 # The four at the head of the army are figures of their own, each in his own file.
 import champion  # noqa: E402
+import king  # noqa: E402
 
-PARTS.update(champion.PARTS)
+for who in (champion, king):
+    PARTS.update(who.PARTS)
