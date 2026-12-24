@@ -16,21 +16,24 @@ Everything is drawn by code, comes out the same every time and shares one materi
 Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
-Before that, three lines in two shared files, once: `git apply src/client/stage/things/swaps/shared.patch`.
-
-```ts
-// src/client/stage/score.ts
-import type { ThingName } from './things/index.ts';
-export type Model = … | ThingName …
-// src/client/stage/index.ts
-import { build, isThing } from './things/index.ts';
-if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };   // in make(), before the line with 'sedan'
-```
-
-Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on. Each patch has been compiled and has run through
-`tests/stage/stage.test.ts` with the shared one.
+`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 and 9
+use them. For the other missions: `git apply src/client/stage/things/swaps/10.patch` and so on, in any order. All of them
+together have been compiled and have run through `tests/stage/stage.test.ts`. A patch that is in can be deleted.
 
 ## The table
+
+### Mission 7, high water
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `dropPin` | The pin: a porch post, 1.4 m, with bands, ring and rag | 0.34 × 0.63 × 1.42 | 2152 | standing | comes out towards +z, `roll` while they work | its middle, the end one sees towards +z |
+| `oakWedge` | Oak wedge, 1 m, beaten blunt, with its hammer | 0.679 × 1.303 × 1.023 | 560 | standing | trembles: `roll` | its middle, beaten end towards +z |
+| `wedgeCrate` | Six smaller ones in a crate | 0.891 × 0.323 × 0.568 | 1920 | standing |  | ground |
+| `lifeJacket` | Orange, three rolls of foam, straps, whistle | 0.5 × 0.62 × 0.4 | 2396 | standing | worn, lies, hangs | middle of the chest, front towards -z |
+| `tableRiver` | The river on a board: clay, sand, moss | 1.2 × 0.255 × 0.72 | 3580 | standing | tips over: `roll` | middle of the board; the water comes from -z |
+| `stickDam` | The dam on it, of sticks and mud | 0.56 × 0.15 × 0.07 | 1424 | the hand | falls: `pitch` to 1.45 | its foot: `f.at(river, 0, 0.036)` |
+| `stickPeg` | Whittled peg with red thread; three hold the dam | 0.027 × 0.1 × 0.034 | 348 | the hand | is pulled: `roll` | its foot |
+| `tableWater` | Brown water between the banks | 0.5 × 0.02 × 0.3 | 746 | the hand | rises, runs out | surface |
 
 ### Mission 8, theatre
 
@@ -100,6 +103,33 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `chalkBlessing` | C + M + B, 0.97 m wide, does not shine | 0.99 × 0.32 × 0.002 | 306 | the hand | while it is written: `blessing` from `snow.ts`, one `chalkTick` each | foot of the letters, on the wall, read from -z |
 | `chalkStroke` | One metre of chalk, broken where the wall is rough; it does not shine | 1 × 0.002 × 0.034 | 30 | the hand | `size` is its length | its middle, lying |
 
+### Mission 5, still water
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `bellBuoy` | Small steel buoy with a tower, rust and gulls | 1.62 × 2.98 × 1.62 | 3602 | standing | rises and falls | waterline; deck 0.44 m up, pin 2.05 m |
+| `buoyBell` | Its bell with a clapper for a hand | 0.42 × 0.6 × 0.42 | 1324 | standing | swings: `roll` | the pin: `f.at(buoy, 0, 2.05, 0)` |
+| `buoyCoat` | Wet coat round that bell, sleeves knotted; also over a motor | 0.557 × 0.685 × 0.6 | 1948 | standing | swings with it, slides down | the same pin |
+| `coatAfloat` | The coat on the water, arms out | 1.48 × 0.129 × 1.001 | 968 | standing | drifts | surface |
+| `ticketBell` | Brass call bell with a card | 0.2 × 0.076 × 0.105 | 714 | the hand |  | sill; to be read from -z |
+| `soundingLine` | Cord with marks, and its lead | 0.576 × 0.076 × 0.415 | 1880 | standing |  | boards |
+
+### Mission 6, home court
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `treadmill` | A treadmill whose rails and buttons are worn by hands | 0.9 × 1.46 × 2.06 | 3654 | standing | its belt: `treadMarks`; its figures: one of the next two | floor; belt 0.16 m up; whoever walks looks towards -z |
+| `treadMarks` | The print on its belt | 0.34 × 0.002 × 1.16 | 16 | standing | 0 to 0.36 m towards +z, again and again | the treadmill's own |
+| `treadFigures` | Lit figures: 25.9 miles | 0.41 × 0.06 × 0.05 | 64 | the hand |  | the treadmill's own |
+| `treadFiguresDone` | Lit figures: 26.2 | 0.41 × 0.06 × 0.05 | 74 | the hand |  | the treadmill's own |
+| `mascotHead` | Basketball of foam and cloth with a grin and gauze eyes, open below | 0.57 × 0.565 × 0.58 | 3252 | standing | sits on shoulders, is pushed up, rolls | its middle, face towards -z |
+| `basketball` | 0.24 m, worn on one side | 0.244 × 0.244 × 0.244 | 1256 | the hand | flies, rolls | its middle |
+| `basketballPlain` | The same with a third of the triangles, for a cage of them | 0.243 × 0.243 × 0.243 | 484 | the hand | rolls | its middle |
+| `dumbbell` | Thirty kilos, knurled bar, painted heads | 0.4 × 0.17 × 0.17 | 708 | the hand |  | underneath |
+| `dogBowl` | Tin bowl with water | 0.24 × 0.063 × 0.24 | 540 | the hand |  | floor |
+| `dogLeash` | Clothes-line round a post, down to a collar | 0.16 × 0.544 × 0.932 | 1036 | the hand | goes when he is free | the knot, 0.7 m up; the dog is towards -z |
+| `shoeLace` | A bow, as you show it to somebody | 0.203 × 0.185 × 0.018 | 644 | the hand |  | the knot |
+
 ### Tables and floors, missions 2 to 10
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
@@ -115,6 +145,16 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `netHeap` | Cast net on a heap | 0.874 × 0.226 × 0.726 | 2496 | standing |  | ground |
 | `netThrown` | The same in the air, 3 m across | 3.05 × 0.7 × 3.05 | 3888 | standing | flies, sinks | its middle, opening downwards |
 | `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.012 × 0.282 | 382 | the hand |  | lying, upper edge towards -z |
+| `looseCoat` | A coat over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
+| `coatHeap` | A coat somebody has dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
+| `groundBlanket` | Striped blanket, 1.5 by 1.05 m, just left | 1.5 × 0.07 × 1.06 | 2234 | standing |  | ground |
+| `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.373 × 0.445 | 1692 | standing |  | foot; for a cart or a stove |
+| `stewPotSpilt` | The same kicked over: pot, stand, ashes, what was in it | 2.19 × 0.549 × 0.839 | 2910 | standing |  | ground, where the fire was |
+| `fireCan` | Half an oil drum with punched holes that glow; flames are not in it | 0.594 × 0.595 × 0.594 | 1412 | standing |  | ground, rim 0.6 m up |
+| `takeawayBag` | Brown paper bag with a ticket and a spot of grease | 0.24 × 0.27 × 0.16 | 338 | the hand |  | foot |
+| `flourSack` | Twenty-five kilos in printed cotton, one seam open | 0.72 × 0.2 × 0.46 | 1714 | standing |  | ground, lying |
+| `foldedCoat` | A coat folded as one was taught to, badge half off | 0.42 × 0.12 × 0.35 | 1054 | standing |  | underneath |
+| `foldedTowel` | Clean towel with red stripes | 0.3 × 0.05 × 0.2 | 488 | the hand |  | underneath |
 
 ## Where the sizes come from
 
@@ -125,3 +165,6 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Copier: outside sizes of floor-standing A3 machines, about 0.57 to 0.73 m wide, 0.68 to 0.7 m deep, 0.85 to 1.2 m high ([buyer's guide](https://www.expertmarket.com/uk/photocopiers/what-size-is-a-floorstanding-copier)). Its make and its buttons are invented.
 - Window cleaner's cradle: rail between 0.9 and 1.1 m, a knee rail and a toe board ([guideline for suspended access equipment](https://www.ontario.ca/page/technical-guideline-suspended-access-equipment-construction-projects)). The rail towards the glass is lower, as on older ones.
 - Cake of the kings: a large roll in the middle, smaller ones round it, pearl sugar and sliced almonds ([one recipe](https://dirndlkitchen.com/swiss-kings-cake/), [another](https://eatlittlebird.com/dreikoenigskuchen/)). Its crown: thin gold card out of the box ([a bakery](https://www.confiserie.ch/en/dreikonigskuchen-krone)); one in a museum is 17 cm across ([record](https://smb.museum-digital.de/pdf/object/98648.pdf?lang=en)), ours 22, because it has to go over a grown man's hair.
+- Treadmill: step of 0.16 to 0.25 m, about 2.1 m by 0.9 m, 1.4 to 1.7 m high ([one maker's sheet](https://cdn.shopify.com/s/files/1/0680/1801/files/TRM_631.pdf), [a comparison](https://barbend.com/treadmill-size-guide/)). Its look and its keys are invented.
+- Bell buoy: the large ones at sea are 8 feet wide and 20 feet high with a bell of 225 pounds, rung by the waves ([Smithsonian](https://si.edu/object/navigational-bell-buoy%3Anmah_842594)). Ours is drawn smaller, for a lake, and its proportions are a guess.
+- Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source.

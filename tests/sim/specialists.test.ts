@@ -350,8 +350,10 @@ test('contingents change movement and the Guild breaks through occupied building
   assert.ok(Math.abs(hunters.s.army.view.x[0]) > 1.5);
   const day = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 11 }] });
   const night = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 23 }] });
-  run(day, 170);
-  run(night, 170);
+  // They come when he looks away.
+  for (const g of [day, night]) g.s.kit[0].frame.yaw = Math.PI;
+  run(day, 140);
+  run(night, 140);
   assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45);
   const g = new Game(config(), {
     mission: arena({ contingent: 'guild', setup: [{ spawn: { unit: 'engineer', at: [0, 0, -6] } }] }),
