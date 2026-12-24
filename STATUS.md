@@ -1,5 +1,5 @@
-state: ready
-step: network matrix on 8529f1c2, 28 of 28 jobs ran; outputs in net2/, new and old tables beside each other below
+state: working
+step: network matrix on a clean 86eaa4c4: 28 jobs and three test files; outputs follow in net3/, table against 0d072bad here
 ## Network matrix again: 8529f1c2 beside 0d072bad
 Clean checkout of `8529f1c2` in its own folder, the same 28 commands, four at a time. One file per job in `net2/`, with the same names as in `net/`. In the tables: old → new, `=` where nothing changed.
 - **No job stopped on an error.** 28 of 28 ran with exit code 0, nothing on the error output, no `stopped`. The longest took 7 min 14 s (02-toll-road.12min.ping20). Nothing repaired.
