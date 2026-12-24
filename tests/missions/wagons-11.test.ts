@@ -352,5 +352,6 @@ test('whoever stands about in a garden is told of a way in, and whoever goes on 
   run(h, 0.2, { at: [spot(-13, -60)], each: alone });
   // Measured from here, not from the first moment behind the wagon.
   delete h.s.counters['camp/near'];
-  assert.equal(told(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } })), 0);
+  // The first of the two everybody hears once, three seconds after they have seen the wall. The second is only for whoever stands about.
+  assert.equal(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } }).filter((x) => x.type === 'line' && /all the way through/.test(x.id)).length, 0);
 });

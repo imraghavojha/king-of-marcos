@@ -1747,6 +1747,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | engine/starts | Under the hood something catches. The engine coughs three times and runs. |
 | crew/up | Three men get up from the kerb at once and run. Mail, boots, no word. |
 | crew/drives | Two doors slam, the gears scream, and a truck that is not theirs leaves with its tyres smoking. |
+| crew/shoves | Somebody has hold of the door of the truck that is just being stolen, and is pushed off it by the man on the bed. A hand on a jacket, a door |
 | crew/aims | On their bed one winds and lays his crossbow on the tailgate. Three quarters of a second until the string. |
 | crew/stalls | Far ahead the engine of their truck coughs and dies. They shout at each other, and one gets out his whip. |
 | crew/brushes | Their truck brushes somebody aside who stood in its way. Sheet metal against a shoulder. |
@@ -1765,7 +1766,8 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | riders/falls | A rider goes down. The horse runs on without him. |
 | bed/lands | Two boots land on the bed behind you. The springs give. |
 | bed/sways | He loses his footing and grabs the edge. |
-| bed/raises | Behind your head somebody raises an axe. Eight tenths of a second. |
+| bed/steps | His boot comes forward on the metal, right behind the cab. The truck gives a little. 1.2 s before the blow |
+| bed/raises | Behind your head somebody raises an axe. Nine tenths of a second. |
 | bed/falls | He goes over the side with a shout that stays behind. |
 | spear/breaks | A pike breaks on the grille. The car nearly stops. |
 | trunk/knock | Three knocks from inside a wicker trunk, a pause, three more, less patient. |
@@ -1909,6 +1911,12 @@ Acts: candles, quiet, dark, fire, door, names.
 | readers/free | Four voices stop reading in the middle of a sentence |
 | cable/cut | A click, and the green lamp is out |
 | door/alarm | The door alarm, until `door/opens` |
+| bar/west, bar/east | The two ways into the lobby that one can stop with a table, 1.6 s of pushing. Active while the alarm rings |
+| bar/west/stands, bar/east/stands, bar/west/breaks, bar/east/breaks | The table stands in the way; 17 s later it is wood |
+| hold/west/comes, hold/east/comes, hold/stair/comes | Men, from there. Boots on carpet, then on stone, eight seconds before they are in the lobby |
+| hold/west/knocks, hold/east/knocks, hold/stair/knocks | They stand before a way that is shut, and hit it |
+| hold/fire | The fire has come down the south-west stair. Nobody comes that way any more |
+| readers/hold, readers/gives | The four readers lean against the way in the east. 24 s after the push they cannot any longer |
 | door/off | Somebody has switched it off |
 | door/opens | The lock lets go |
 | names/read | A page is turned |
@@ -1936,8 +1944,8 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | life/priest/looks, life/priest/gap | His lamp comes out to the landing. He stands before the gap |
 | life/priest/volume, life/priest/back, life/priest/finds | Taken, put back, found: he laughs without a sound |
 | slot | One of the three books on the ground outside, through the flap |
-| life/slot/comes, /pushes, /falls, /back, /hides, /runs, /home | A woman in soft shoes. `falls`: a book on stone |
-| life/slot/thanks, /carries, /laid/1 to 12, /pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
+| life/slot/comes, pushes, falls, back, hides, runs, home | A woman in soft shoes. `falls`: a book on stone |
+| life/slot/thanks, carries, laid/1 to 12, pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
 | shoes | The row at the foot of the stair, as often as one likes |
 | life/shoes/off/0, life/shoes/on/0 | Player 0 has left his shoes there, or put them on again |
 | mic, micShot | The microphone at the desk on 2. The same, shot |
@@ -1948,7 +1956,7 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | lookout | What the student on the half landing has to give |
 | life/tally/holds, waves, takes, gives, hides, out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
 | plug | The plug of the headphones on 6 |
-| life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
+| life/phones/hums, loud, off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
 
 ### The fire
 
