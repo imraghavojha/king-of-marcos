@@ -132,7 +132,7 @@ export default {
       beacon: 'radio',
       arrive: [cue('film/roof')],
       population: [
-        { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'priest', 'manAtArms'], pose: 'eat' },
+        { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
         { id: 'servers', kind: 'guard', at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
       pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
