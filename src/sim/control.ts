@@ -40,13 +40,11 @@ export function mayControl(g: Game, p: PlayerState, i: number) {
     a = s.army,
     c = controlOf(g, p);
   if (s.time < c.next || s.time < c.until || helpless(g, p) || p.health <= 0 || (p.stunt && p.stunt.kind !== 'skid')) return false;
-  for (let n = 0; n < g.crowd.count; n++) {
-    const j = g.crowd.index[n];
-    if (g.crowd.distance[j] > 60) break;
-    if (j !== i && a.hp[j] > 0 && a.target[j] === p.id && (a.wind[j] || a.press[j])) return false;
-  }
-  // A commander is led by the story and not in that list.
-  for (let j = 0; j < a.view.count; j++) if (a.boss[j] && j !== i && a.hp[j] > 0 && a.target[j] === p.id && a.press[j]) return false;
+  // All of them, and not only the crowd: a boss who is moved by his own rules is not in it.
+  const v = a.view,
+    [x, , z] = p.position;
+  for (let j = 0; j < v.count; j++)
+    if (j !== i && a.hp[j] > 0 && a.target[j] === p.id && (a.wind[j] || a.press[j]) && (v.x[j] - x) ** 2 + (v.z[j] - z) ** 2 < 3600) return false;
   return !s.missiles.some((m) => m.enemy && dist(m.position, p.position) < 625);
 }
 /** He begins. The others hold back until it is decided. */
