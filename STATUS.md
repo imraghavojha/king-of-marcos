@@ -1,5 +1,33 @@
-state: ready
-step: critique/09.md and critique/10.md are both ready.
+state: working
+step: downs on the new walk (28841ca6), missions 9 to 16, 1 of 8 played. The critiques of 9 and 10 are finished.
+
+<!-- walk -->
+# Downs on the new walk, 28841ca6, missions 9 to 16
+1 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
+
+| mission | downs per ten minutes alone | minutes | with four | minutes |
+|---|---|---|---|---|
+| 09-top-down | ▼ **0.4** (0.9 / 0.0) | 11:34, 1 restarts / 10:52 | ▼ **0.4** (0.3 / 0.5) | 9:28 / 9:32 |
+| 10-epiphany | not played yet | | | |
+| 11-last-mile | not played yet | | | |
+| 12-quiet-floor | not played yet | | | |
+| 13-bus-loop | not played yet | | | |
+| 14-office-hours | not played yet | | | |
+| 15-open-gym | not played yet | | | |
+| 16-first-day | not played yet | | | |
+| **all played** | **0.4** | | **0.4** | |
+
+**Outside the bar, and in which act they go down** (both games together):
+
+- **09-top-down** alone too few, 0.4: `cloth` 1; with four too few, 0.4: `cloth` 2, `lift` 1.
+
+**Inside it:** none so far.
+
+**How:** `npm run lab -- curve <nn> --crews 1,4 --seeds 2` on a clean checkout of 28841ca6. That command plays four players only once, whatever `--seeds` says (`curve.ts`, "together once"), so seed 2 with four comes from the same `play()`, called by a script of mine outside the repository. Nothing in the checkout was changed. Two games a cell: a single number can easily be off by one.
+
+**`setup.sh` on this commit ends with NOT READY:** 21 of 800 quick tests fail. No file is missing, all 21 are assertions about how people move and fight: catching a lip, jumping between slabs, being pulled up by a neighbour, dragging and carrying somebody, holding a door, nets, blows, a crowd that presses, eight men against a good shot, the theatre traps, a damaged deck. The types pass and the lab plays.
+
+<!-- /walk -->
 
 ## Take over
 - `critique/09.md`: for the author of mission 9. Five changes with file and number.
