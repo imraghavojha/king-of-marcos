@@ -133,7 +133,7 @@ for x, y in ((3.2, 25.6),):  # the tall flues of the gas kilns come through the 
     for dx in (-3.6, 0, 3.4): p = kit.panel(s.name("flue"), "parapet", "metalSheet", (x + dx, y + 2.2, RW + 1.5), 0, 0, (0.5, 3.0, 0.5), 2); m = p.mesh((x + dx, y + 2.2, RW)); m.tube((0, 0, 0), (0, 0, 2.7), 0.24, "steel#8a8c8a@0.4", 10, caps=False); m.lathe([(0.24, 2.7), (0.4, 2.72), (0.38, 2.8), (0.0, 3.0)], (0, 0, 0), "steel#7a6a5a@0.5", 10)
 
 # ---- Doorsteps, level with the floor, so that every door opens onto ground.
-for x0, y0, x1, y1 in ((-22.6, -27.6, -19.0, -25.85), (-39.4, -6.0, -37.55, -1.0), (-39.4, -20.2, -37.55, -15.4), (-39.4, 14.8, -37.55, 19.6), (-22.6, 32.3, -19.0, 34.0), (-16.0, 32.3, -9.6, 34.0), (41.0, 19.6, 44.9, 21.2)): s.pad(x0, y0, x1, y1, 0.06, 0.5, WALK, WALK, cut=9)
+for x0, y0, x1, y1 in ((-22.6, -27.6, -19.0, -25.85), (-39.4, -6.0, -37.55, -1.0), (-39.4, -20.2, -37.55, -15.4), (-39.4, 14.8, -37.55, 19.6), (-22.6, 32.3, -19.0, 34.0), (-16.0, 32.3, -9.6, 34.0), (41.0, 19.6, 44.9, 21.2)): s.pad(x0, y0, x1, y1, 0.09, 0.5, WALK, WALK, cut=9)
 sheet("step.k", [(-6.7, 33.0), (-6.7, 35.0), (12.4, 36.0), (12.4, 34.2)], 0.06, 0.5, "slab", 0, WALK, None, shown=True, edge=WALK, step=7); p, q = S(0.05, -11.6), S(1.9, -14.6)
 sheet("step.s", [S(0.05, -14.6), S(0.05, -11.6), S(1.7, -11.6), S(1.7, -14.6)][::-1], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK); sheet("step.e", [S(-17.6, -26.3), S(-17.6, -24.5), S(-13.0, -24.5), S(-13.0, -26.3)], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK); sheet("step.c", [S(-24.8, -4.6), S(-24.8, -1.8), S(-22.9, -1.8), S(-22.9, -4.6)], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK)
 exec(compile((HERE / "yard.py").read_text(), "yard.py", "exec"))
