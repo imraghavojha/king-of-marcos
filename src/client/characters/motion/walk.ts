@@ -5,6 +5,7 @@ import type { Shown } from '../players/animator.ts';
 import { clamp, ease, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { AHEAD, Mover, Moves, type Way } from './moves.ts';
+import { Carriage } from './carriage.ts';
 import { Strides } from './strides.ts';
 import type { World } from '../../../sim/world.ts';
 
@@ -22,10 +23,10 @@ export class Walk {
   private spin = 0; private mover: Mover; private way: Way = { vx: 0, vz: 0, yaw: 0, ahead: new Float32Array(AHEAD.length * 3) };
   private hadX = 0; private hadZ = 0; private changed = false; private rests = 9; private stopped = 0; private away = false;
   constructor(rig: Rig) { let m = all.get(rig); const { info, bin } = rig.motion.moves!; if (!m) all.set(rig, (m = new Moves(bin, info, rig, new Pose()))); this.mover = new Mover(m, rig, new Pose(), new Pose()); }
-  private strides = new Strides(); private carries = (n: number) => this.mover.down[n]; private feet = new Float32Array(6);
+  readonly strides = new Strides(); private carries = (n: number) => this.mover.down[n]; private feet = new Float32Array(6);
   /** The legs of this frame. `feet`: where the animator drew the shoes last, for the first frame. */
   legs(dt: number, rig: Rig, pose: Pose, s: Shown, vx: number, vz: number, world: World | null, gives: number, drawn: { fx: number; fz: number; fyaw: number }[]) {
-    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.feet, world, gives);
+    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.feet, world, gives - this.carriage.drop, this.carriage.wide);
     // The animator's own feet go on from here when the takes are over.
     this.strides.foot.forEach((f, n) => { drawn[n].fx = f.x; drawn[n].fz = f.z; drawn[n].fyaw = f.yaw; });
   }
@@ -34,14 +35,14 @@ export class Walk {
   /** Which way the hips face this frame. False: not his business, the animator turns him as it always did. */
   turn(dt: number, s: Shown, able: boolean, sinceShot: number, vx: number, vz: number, yaw: number): boolean {
     this.started = this.ended = false; const p = s.state;
-    if (!able) { this.leave(); this.weight = ease(this.weight, 0, 12, dt); this.loose = ease(this.loose, 0, 16, dt); this.away = false; return false; }
+    if (!able) { this.ended = this.on; this.leave(); this.weight = ease(this.weight, 0, 12, dt); this.loose = ease(this.loose, 0, 16, dt); this.away = false; return false; }
     wished(p.motion?.wish, wish); const wants = Math.hypot(wish.x, wish.z), speed = Math.hypot(vx, vz), free = !p.aiming && sinceShot > 1.1 && s.zoom < 0.3;
     this.changed = Math.abs(wish.x - this.hadX) + Math.abs(wish.z - this.hadZ) > 0.6; this.hadX = wish.x; this.hadZ = wish.z;
     if (wants > 0.1 || speed > 0.25) this.rests = 0; else this.rests += dt;
     const goes = wants > 0.1 ? Math.atan2(-wish.x, -wish.z) : speed > 0.8 ? Math.atan2(-vx, -vz) : this.yaw;
     // Going another way than he aims is for the old clips: there are no recorded side steps yet.
     const takes = this.rests < 0.45 && (free || Math.abs(wrap(goes - s.yaw)) < 0.6);
-    if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); this.strides.forget(); } else if (!takes && this.on) { this.leave(); this.ended = true; }
+    if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); this.strides.forget(); this.carriage.forget(); } else if (!takes && this.on) { this.leave(); this.ended = true; }
     this.weight = ease(this.weight, this.on && !p.aiming ? 1 : 0, 9, dt);
     // Having stopped he stays as he stands until the player looks somewhere else.
     if (this.rests === 0) { this.stopped = s.yaw; this.away = free; } else if (!free || Math.abs(wrap(s.yaw - this.stopped)) > 0.5) this.away = false;
@@ -57,7 +58,8 @@ export class Walk {
     const w = this.way; w.vx = v[0] = vx; w.vz = v[2] = vz; w.yaw = this.yaw; let x = 0, z = 0, yaw = this.yaw, spin = this.spin, m = 0;
     for (let i = 1; i <= AHEAD[AHEAD.length - 1]; i++) { drive(v, wish.x, wish.z, 1, TICK); x += v[0] * TICK; z += v[2] * TICK; [yaw, spin] = spring(yaw, spin, want, k, TICK); if (i === AHEAD[m]) { w.ahead[m * 3] = x; w.ahead[m * 3 + 1] = z; w.ahead[m * 3 + 2] = yaw; m++; } }
   }
-  pose(dt: number, out: Pose, shown: Pose) { this.way.yaw = this.yaw; this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; }
+  pose(dt: number, out: Pose, shown: Pose) { this.way.yaw = this.yaw; this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1); }
+  readonly carriage = new Carriage();
 }
 /** One step towards an angle, without swinging over. Near a half turn he keeps to the side he has begun to turn to. */
 function spring(x: number, v0: number, to: number, w: number, dt: number): [number, number] {

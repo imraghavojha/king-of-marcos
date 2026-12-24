@@ -378,9 +378,10 @@ export class Army implements ClientModule {
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
       band = 0,
-      // Men drawn so far at the two finest levels.
+      // Men drawn so far at the three finer levels.
       fine = 0,
-      rich = 0;
+      rich = 0,
+      some = 0;
     for (let k = 0; k < this.first.length && count < this.limit; k++) {
       if (c && band < this.bands.length && k === this.bands[band].far) {
         const b = this.bands[band++];
@@ -447,7 +448,7 @@ export class Army implements ClientModule {
         // lens cannot eat everything. Whoever has a level keeps it a little longer, or he would flicker on the border.
         const tall = (cam.projectionMatrix.elements[5] * 972 * outfit.look.height) / Math.max(0.3, m.distance),
           keep = (l: number) => (m.level <= l && !fresh ? 0.92 : 1);
-        let level = near && fine < 12 && tall > 468 * keep(0) ? 0 : near && rich < 70 && tall > 180 * keep(1) ? 1 : tall > 67 * keep(2) ? 2 : 3;
+        let level = near && fine < 6 && tall > 560 * keep(0) ? 0 : near && rich < 36 && tall > 215 * keep(1) ? 1 : some < 260 && tall > 105 * keep(2) ? 2 : 3;
         if (dense) {
           // Keep detailed faces in the front row, with a dead band at both edges.
           const d = m.distance,
@@ -455,9 +456,13 @@ export class Army implements ClientModule {
           level =
             d < 2.45 && count < 1 ? 0 : d < 4.85 + keep && count < 6 ? 1 : d < 7.4 + (m.level === 2 ? 0.5 : 0) && count < 30 ? 2 : 3;
         }
-        while (level < 3 && c.solid.written + outfit.solid[level] > c.solid.capacity * 0.78) level++;
+        for (; level < 3; level++) {
+          const into = level >= 2 ? c.rear : c.solid;
+          if (into.written + outfit.solid[level] <= into.capacity * 0.78) break;
+        }
         if (level === 0) fine++;
         else if (level === 1) rich++;
+        else if (level === 2) some++;
         // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
         const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
         m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
@@ -472,7 +477,7 @@ export class Army implements ClientModule {
         // Opaque front-to-back drawing lets early depth rejection skip most of the rear ranks.
         // Fading meshes and damaged shields join the cutout pass.
         const cutout = distant || veiled || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0)));
-        const list = cutout ? c.cards : c.solid;
+        const list = cutout ? c.cards : level >= 2 ? c.rear : c.solid;
         const tag = m.slot | (cutout ? 32768 : 0);
         if (!list.add(tag, level, outfit.solid[level])) {
           if (!cutout || !c.solid.add(m.slot, level, outfit.solid[level])) {

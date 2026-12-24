@@ -24,6 +24,7 @@ export const stands: Vec3[] = [[-652.1, FLOOR, 225], [-650.8, FLOOR, 225.1], [-6
 
 export const words = {
   rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
+  door: say('master', 'That was my door.'),
   here: say('master', 'Come here. Slowly. Where I can see your hands.'),
   smiths: say('master', 'You come through my door on a beam. Are you smiths?'),
   sent: say('master', 'Has somebody sent you for my scholar?'),
@@ -91,7 +92,9 @@ function watched(c: C) {
   n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
   if (n['bn/gone'] > 105) { speak(c, words.enough); return finish(c, 'silent'); }
   if (away(c)) return;
-  const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
+  // Only a look that somebody makes: standing, and not in the first two seconds, because one way in leads past the tank. The pull of
+  // the view goes to the master, so it never does this for them.
+  const eyes = since(c, 'bn/near') > 2 && c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) < 0.8 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
   n['bn/eyes'] = Math.max(0, (n['bn/eyes'] ?? 0) + (eyes ? 1 : -0.25));
   // The first time he only asks. That is the warning, and there is no second one.
   if (n['bn/eyes'] > 34 && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
@@ -185,6 +188,8 @@ export function bench(c: C) {
     const near = c.players.reduce((a, p, i) => (flat(p.position, PROOF) < flat(c.players[a].position, PROOF) ? i : a), 0);
     c.act(cue('bench/by/' + near));
     if (talking(c)) speak(c, words.takes); }
+  // First things first. A load of steel has just come through it.
+  if (c.big === 'rule' && c.counters['crane/in'] !== undefined && since(c, 'bn/begins') > 2.6 && mark(c, 'bn/said/door')) c.act(words.door);
   if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else if (c.big === 'talk') {
     // Whoever has not come by now is led there. A talk across a hall is none.
     if (mark(c, 'bn/near')) c.players.forEach((p, i) => { if (p.health > 0 && flat(p.position, MASTER) > NEAR + 1.4) bring(c, i, stands[i % 4], MASTER); });

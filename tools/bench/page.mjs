@@ -17,6 +17,18 @@ const PICTURES_AT_ONCE = 3, OVERTAKE = 12 * 60_000;
 /** Longest turn, not counting time in which the guard has frozen the job. Films of real play need about six minutes. A page that hangs would keep everyone waiting. */
 const LONGEST = Number(process.env.GPU_TURN_MINUTES ?? 12) * 3;
 
+let asked = 0, stopped = new Set();
+/** Frozen or suspended processes among these. They keep their place in line, but nobody waits behind them. Looked at every five seconds. */
+function asleep(names) {
+  if (Date.now() - asked < 5000 || !names.length) return stopped;
+  asked = Date.now();
+  try {
+    const out = execFileSync('/bin/ps', ['-o', 'pid=,stat=', '-p', names.map((n) => n.split('_')[1]).join(',')], { encoding: 'utf8' });
+    stopped = new Set(out.split('\n').filter((l) => /^\s*\d+\s+T/.test(l)).map((l) => l.trim().split(/\s+/)[0]));
+  } catch { stopped = new Set(); }
+  return stopped;
+}
+
 let looked = 0, tight = false;
 /** Little memory left: pages of the game crash then, first the ones that are being filmed. Looked at every ten seconds. */
 function short() {
@@ -72,7 +84,8 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
       if (!waited) console.error('Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). This starts by itself.');
       waited += 5000; await new Promise((r) => setTimeout(r, 5000)); continue;
     }
-    const line = await living(LINE), ahead = line.slice(0, line.indexOf(name));
+    const all = await living(LINE), before = asleep(all.slice(0, all.indexOf(name)));
+    const line = all.filter((n) => n === name || !before.has(n.split('_')[1])), ahead = line.slice(0, line.indexOf(name));
     if (near && ahead.length <= 2) { near(); near = null; }
     const pass = kind === 'picture' && ahead.length > 0 && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
     const seats = short() ? 1 : room;

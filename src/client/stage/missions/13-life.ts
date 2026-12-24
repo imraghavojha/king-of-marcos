@@ -50,8 +50,8 @@ function line(f: Frame, put: Put) {
 // ---- The number
 function number(f: Frame, put: Put, bay: Bay, yaw: number) {
   const up = f.has('number/up'), aboard = f.has('number/aboard'), home = f.is('complete');
-  if (up && !home) { put('card', 'paper', bay(0.55, 1.45, -5.95), yaw, 1.25); f.light('life/cardLight', bay(0.55, 1.5, -6.3), 60, 2, 0xffe2b0); }
-  else if (!up) { put('card', 'paper', by(CARD, 0, 0.15, 0), 1.05, 1.1); f.light('life/cardLight', by(CARD, 0.4, 0.5, 0.2), 90, 2.4, 0xffe2b0); }
+  if (up && !home) { put('card', 'lineCard', bay(0.55, 1.45, -5.95), yaw); f.light('life/cardLight', bay(0.55, 1.5, -6.3), 60, 2, 0xffe2b0); }
+  else if (!up) { put('card', 'lineCard', by(CARD, 0, 0.15, 0), 1.05); f.light('life/cardLight', by(CARD, 0.4, 0.5, 0.2), 90, 2.4, 0xffe2b0); }
   if (aboard) {
     // Behind the driver, with both hands on what she has with her.
     if (!home) f.actor('waiter', 'elder', bay(0.93, 0.63, f.is('queue', 'tower') ? -2.9 : 2.84), 'sit', yaw);
@@ -70,10 +70,15 @@ function number(f: Frame, put: Put, bay: Bay, yaw: number) {
 // ---- The parapet
 function lookout(f: Frame, put: Put) {
   const at = f.at('attendant'), out = edge(-6, 8, 21.29), warns = f.recent('look/warns', 4.6), pan = f.recent('look/pan', 1.6), hides = f.recent('look/hides', 40) && !f.has('look/leaves');
-  put('pan', 'bucket', by(PAN, 0, 0, 0), 0.4, 0.62, { roll: pan ? Math.PI + 0.12 * Math.sin(f.t * 40) : Math.PI, far: 60 });
+  // Upside down on top of the wall.
+  put('pan', 'alarmPan', edge(-5.2, -0.02, 22.182), 2.352, 1, { roll: pan ? 0.06 * Math.sin(f.t * 40) : 0, far: 60 });
   // One stroke on the wall for each time.
   const n = 11;
-  for (let i = 0; i < n; i++) put('tally' + i, 'stripe', edge(-3.1 + 0.09 * i, -0.62, 22.05), 2.352, 0.075, { roll: i % 5 === 4 ? 0.6 : Math.PI / 2, far: 16 });
+  // Four upright on the inside of the wall, the fifth across them.
+  for (let i = 0; i < n; i++) {
+    if (i % 5 === 4) put('tally' + i, 'chalkStroke', edge(-3.1 + 0.09 * (i - 2.5), -0.146, 22.05), 2.352, 0.36, { pitch: -Math.PI / 2, far: 16 });
+    else put('tally' + i, 'chalkStroke', edge(-3.1 + 0.09 * i, -0.144, 22.05), 2.352 - Math.PI / 2, 0.15, { roll: Math.PI / 2, far: 16 });
+  }
   // His lamp hangs on the outside. Red is all it can say.
   const swing = warns ? 0.25 * Math.sin(f.t * 9) : 0;
   put('alarm', 'lamp', edge(-6 + swing, 0.25, 22.1), 0, 1, { far: 80 });
@@ -87,31 +92,36 @@ function lookout(f: Frame, put: Put) {
 function crossing(f: Frame, put: Put) {
   const dark = f.has('cross/dark'), white = f.recent('cross/white', 10) && !dark;
   for (let i = 0; i < 7; i++) put('zebra' + i, 'stripe', [NEAR[0] + 1.4 + i * 1.85, NEAR[1] - 0.02 - i * 0.075, NEAR[2]], Math.PI / 2, 1.5, { far: 70 });
-  for (const [k, at] of [by(BUTTON, 0, -1, 0), by(SIGN, 0, -2.5, 0)].entries()) {
+  // Where the pavement is: 0.63 below the button, 2.58 below the other sign.
+  for (const [k, at] of [by(BUTTON, 0, -0.627, 0), by(SIGN, 0, -2.584, 0)].entries()) {
     const broken = dark && k === 1, head = by(at, 0, 2.5, 0), turn = face(head, k ? NEAR : FAR);
-    put('pole' + k, 'pole', at, 0, 0.78, { far: 70 });
-    put('signBox' + k, 'crate', by(head, 0, -0.22, 0), turn, 0.42, { roll: broken ? 0.5 : 0, far: 70 });
+    // The button looks at whoever waits on this side, the sign at the other one.
+    put('pole' + k, 'crossingPost', at, face(at, k ? FAR : NEAR), 1, { far: 70 });
+    put('signBox' + k, 'crossingSign', f.at(at, 0, 2.45, -0.17, turn), turn, 1, { roll: broken ? 0.5 : 0, far: 70 });
     if (dark) continue;
     // Red stands. White blinks for the last three seconds, and that is the only thing they hurry for.
     const on = !white || f.age('cross/white') < 7 || f.t % 0.7 < 0.4;
     if (on) f.light('life/sign' + k, f.at(head, 0, 0, -0.4, turn), white ? 420 : 300, 6, white ? WHITE : RED, 90);
-    put('signLed' + k, 'led', f.at(head, 0, 0, -0.26, turn), turn + Math.PI, on ? 3 : 0.5, { far: 70 });
+    if (on) put('signLed' + k, white ? 'crossingMan' : 'crossingHand', f.at(at, 0, 2.45, -0.236, turn), turn, 1, { far: 70 });
+    else put('signLed' + k, 'led', f.at(at, 0, 2.45, -0.236, turn), turn + Math.PI, 0.5, { far: 70 });
   }
   if (dark) for (let i = 0; i < 4; i++) put('signGlass' + i, 'plaster', by(SIGN, 0.4 * Math.sin(i * 2.3), -2.47, 0.4 * Math.cos(i * 1.7)), i, 0.12, { pitch: 1.5 });
-  put('buttonLed', 'led', by(BUTTON, 0.08, 0, -0.1), face(BUTTON, NEAR) + Math.PI, f.recent('cross/pressed', 2) ? 2.4 : 1.2);
+  put('buttonLed', 'led', f.at(by(BUTTON, 0, -0.627, 0), 0.045, 1.05, -0.09, face(BUTTON, NEAR)), face(BUTTON, NEAR) + Math.PI, f.recent('cross/pressed', 2) ? 2.4 : 1.2);
 }
 
 // ---- The soup cart. It is the one from mission 3, and there is a ladle in it, and nothing else.
 function soup(f: Frame, put: Put) {
   const hand = f.at('soup'), at = by(hand, 0, -HAND, 0), up = face(FOOT, CREST), rolls = f.has('soup/rolls'), crash = f.has('soup/crash');
   // On the ramp it lies back as far as the ramp does.
-  const on = Math.min(1, Math.max(0, (at[1] - FOOT[1]) / (CREST[1] - FOOT[1]))), pitch = on > 0.02 && on < 0.98 ? Math.atan2(CREST[1] - FOOT[1], flat(FOOT, CREST)) : 0;
+  const climbs = Math.min(1, Math.max(0, (at[1] - FOOT[1]) / (CREST[1] - FOOT[1]))), pitch = climbs > 0.02 && climbs < 0.98 && !crash ? Math.atan2(CREST[1] - FOOT[1], flat(FOOT, CREST)) : 0;
   const shakes = rolls && !crash ? 0.05 * Math.sin(f.t * 31) : 0;
-  put('soupCart', 'crate', by(at, 0, crash ? 0.2 : 0.42, 0), up, 1.05, { pitch, roll: crash ? 1.35 : shakes, far: 70 });
-  for (const side of [-1, 1]) put('soupWheel' + side, 'wheelRim', f.at(at, side * 0.55, crash ? 0.1 : 0.3, 0, up), up + Math.PI / 2, 0.7, { roll: crash && side > 0 ? 1.4 : 0, far: 50 });
-  const lid = f.recent('soup/empty', 4), pot = crash ? f.at(at, 1.1, 0.16, -1.2, up) : by(at, 0, 0.95 + shakes, 0);
-  put('soupPot', 'bucket', pot, 0.4, 1.35, { roll: crash ? 1.5 : 0, far: 50 });
-  put('soupLid', 'lid', crash ? f.at(at, -1.3, 0.03, -1.7, up) : lid ? f.at(at, 0.5, 1.1, 0.1, up) : by(pot, 0, 0.42, 0), 0, 0.8, { roll: lid ? 1.2 : 0 });
+  // What is on it leans with it, and its wheels turn as far as it has come. On its side it lies 29 cm above its middle line.
+  const roll = crash ? 1.55 : shakes, foot = by(at, 0, crash ? 0.29 : 0, 0), on = (y: number, z: number) => f.at(foot, -y * Math.sin(roll), y * Math.cos(roll) * Math.cos(pitch) - z * Math.sin(pitch), y * Math.cos(roll) * Math.sin(pitch) + z * Math.cos(pitch), up);
+  put('soupCart', 'soupCart', foot, up, 1, { pitch, roll, far: 70 });
+  for (const side of [-1, 1]) put('soupWheel' + side, 'cartAxle', on(0.12, 0.3 * side), up, 1, { pitch: pitch - (crash ? 0 : flat(at, FOOT) / 0.12), roll, far: 50 });
+  const lid = f.recent('soup/empty', 4);
+  put('soupPot', 'soupPotEmpty', crash ? f.at(at, 1.1, 0.2, -1.2, up) : on(0.421, 0), up, 1, { pitch, roll: crash ? 1.5 : shakes, far: 50 });
+  put('soupLid', 'potLid', crash ? f.at(at, -1.3, 0.01, -1.7, up) : lid ? f.at(at, 0.5, 1.0, 0.1, up) : on(0.421 + 0.312, 0), up, 1, { pitch: crash || lid ? 0 : pitch, roll: crash ? 0 : lid ? 1.2 : shakes });
 }
 
 // ---- Four parking bays. The white lines are the walls.
@@ -119,20 +129,20 @@ function camp(f: Frame, put: Put) {
   const wide = face(BAYS, [BAYS[0] + 1, BAYS[1], BAYS[2] - 1]), shoes = !f.has('camp/shoes'), tea = f.has('camp/tea'), spilt = f.has('camp/spilt');
   for (let k = 0; k < 4; k++) {
     const room = edge(0 + 2.6 * k, -35, 21.29);
-    put('bed' + k, 'shawl', by(room, 0, 0.05, 0), wide + 0.1 * Math.sin(k * 5), 1.7, { pitch: -Math.PI / 2 });
-    put('pillow' + k, k % 2 ? 'bag' : 'coats', edge(0.2 + 2.6 * k, -36.2, 21.3), wide + k, 0.55);
+    put('bed' + k, k === 2 ? 'blanketHeap' : 'groundBlanket', by(room, 0, 0.002, 0), wide + 0.1 * Math.sin(k * 5));
+    put('pillow' + k, k % 2 ? 'bag' : 'coatHeap', edge(0.2 + 2.6 * k, -36.2, 21.292), wide + k, 0.6);
     // In front of each room, beside each other, heels to the line.
-    if (shoes) for (const side of [0, 1]) put(`shoe${k}${side}`, 'boot', edge(-1.3 + 0.55 * k + 0.17 * side, -30.6, 21.31), 2.35 + 0.08 * Math.sin(k * 3 + side), 0.9 + 0.08 * (k % 3), { far: 25 });
+    if (shoes) for (const side of [0, 1]) put(`shoe${k}${side}`, (['runShoe', 'riderBoot', 'turnShoe', 'runShoe'] as const)[k], edge(-1.3 + 0.55 * k + 0.17 * side, -30.6, 21.291), 2.35 + 0.08 * Math.sin(k * 3 + side), 0.9 + 0.08 * (k % 3), { far: 25 });
   }
-  put('mat', 'paper', by(MAT, 0, 0.02, 0), 2.35, 2.2, { pitch: f.has('camp/key') ? 0.5 : 0 });
+  put('mat', f.has('camp/key') ? 'doorMatTurned' : 'doorMat', by(MAT, 0, 0.002, 0), 2.35);
   if (f.has('camp/key')) put('mats key', 'keys', by(KETTLE, 0.7, 0.03, 0.4), 1, 1);
-  put('stove', 'can', by(KETTLE, 0, 0, 0), 0, 1.2);
-  put('kettle', 'flask', spilt ? by(KETTLE, 0.4, 0.06, 0.2) : by(KETTLE, 0, 0.2, 0), 0.7, 1.3, { roll: spilt ? 1.5 : 0 });
-  for (let k = 0; k < 4; k++) put('cup' + k, 'cup', by(KETTLE, 0.45 * Math.cos(k * 1.3 + 1), 0.02, 0.45 * Math.sin(k * 1.3 + 1)), k, 1, { roll: spilt && k < 2 ? 1.5 : 0 });
+  put('stove', 'campStove', KETTLE);
+  put('kettle', 'campKettle', spilt ? by(KETTLE, 0.4, 0.096, 0.2) : by(KETTLE, 0, 0.15, 0), 0.7, 1, { roll: spilt ? 1.5 : 0 });
+  for (let k = 0; k < 4; k++) put('cup' + k, 'tinMug', by(KETTLE, 0.45 * Math.cos(k * 1.3 + 1), spilt && k < 2 ? 0.045 : 0.002, 0.45 * Math.sin(k * 1.3 + 1)), k, 1, { roll: spilt && k < 2 ? 1.5 : 0 });
   // Somebody was here a short time ago. The longer one waits, the less it steams. The rounds begin in the first act already,
   // and nobody comes up here before the second.
   const warm = Math.max(0, 1 - f.age('life/begins') / 600);
-  if (!tea && !spilt && warm > 0) put('kettleSteam', 'steam', by(KETTLE, 0, 0.62 + 0.08 * Math.sin(f.t * 1.3), 0), 0, 0.12 + 0.3 * warm);
+  if (!tea && !spilt && warm > 0) put('kettleSteam', 'steam', by(KETTLE, 0.1, 0.42 + 0.08 * Math.sin(f.t * 1.3), 0), 0, 0.12 + 0.3 * warm);
   f.light('life/stoveLight', by(KETTLE, 0, 0.35, 0), spilt ? 0 : 70, 3.4, 0xffa050, 45);
 }
 
@@ -149,8 +159,10 @@ function lamps(f: Frame, put: Put) {
   // What people bring to something that sees them.
   for (let i = 0; i < 5; i++) put('gift' + i, (['candle', 'bread', 'cup', 'candle', 'helmet'] as const)[i], by(GIFTS, 0.4 * Math.cos(i * 1.4), 0.02, 0.4 * Math.sin(i * 1.4)), i, 1);
   if (!off) for (const i of [0, 3]) put('giftFlame' + i, 'flame', by(GIFTS, 0.4 * Math.cos(i * 1.4), 0.12, 0.4 * Math.sin(i * 1.4)), 0, 0.08);
-  put('fuseBox', 'case', by(FUSE, 0, 0, 0), 2.35, 0.5, { pitch: Math.PI / 2 });
-  put('fuseLever', 'lever', by(FUSE, 0, 0.1, 0), 2.35, 0.4, { roll: off ? 2.4 : 0 });
+  // There is no wall here: it has a post of its own, and looks at the lamps.
+  const fuse = by(FUSE, 0, -1.23, 0), looks = 2.352 + Math.PI;
+  put('fuseBox', 'fuseBox', fuse, looks);
+  put('fuseLever', 'fuseHandle', f.at(fuse, 0, 1.23, -0.06, looks), looks, 1, { roll: off ? 2.4 : 0 });
 }
 
 // ---- A bus of chairs
@@ -162,10 +174,11 @@ function drill(f: Frame, put: Put) {
     put('seat' + k, 'chair', over ? by(at, 0.2, 0.25, 0.3) : at, east, 1, { roll: over ? 1.5 : 0 });
   }
   put('wheelChair', 'chair', by(WHEEL, -0.1, 0, 0), east);
-  // The wheel is a pot lid, and it goes round in the curves.
+  // The wheel is a pot lid on a broomstick, and it goes round in the curves.
   const curve = stop ? 0 : t > 21 && t < 24 ? 0.7 : t > 28 && t < 31 ? -0.7 : 0;
-  put('steering', 'wheelRim', by(WHEEL, 0.65, 0.95, 0), east, 0.55, { pitch: 0.5, roll: curve });
-  for (let i = 0; i < 6; i++) put('chalk' + i, 'stripe', by(CABIN, 2.6 - i * 1.2, 0.015, i % 2 ? 1.25 : -1.25), 0, 0.6);
+  put('column', 'lidColumn', by(WHEEL, 0.65, 0, 0), east);
+  put('steering', 'lidWheel', by(WHEEL, 0.65, 0.93, 0), east, 1, { pitch: -0.9, roll: curve });
+  for (let i = 0; i < 6; i++) put('chalk' + i, 'chalkStroke', by(CABIN, 2.6 - i * 1.2, 0.006, i % 2 ? 1.25 : -1.25), 0.02 * Math.sin(i * 4), 1.1);
   put('fare', 'helmet', by(WHEEL, 0.2, 0.02, 0.75), 0, 1, { roll: Math.PI });
   if (f.has('drill/guest')) put('ticket', 'paper', by(FREE, 0, 0.5, 0), east + 0.3, 0.45);
 }
@@ -178,20 +191,20 @@ function luggage(f: Frame, put: Put) {
     if (taken && k !== 4 && k !== 10) continue;
     // One pushes the next one, from the middle to both ends.
     const tips = fall < 0 ? 0 : Math.min(1, Math.max(0, (fall - 0.16 * Math.abs(k - 5)) / 0.35)), side = k < 5 ? 1 : -1, open = k === 10 && f.has('cases/open');
-    const model = (['bag', 'parcel', 'kit', 'bag', 'case'] as const)[k % 5], big = [1, 1.35, 1.2, 0.85, 0.5][k % 5];
-    put('case' + k, model, by(at, 0, 0.02, 0), along + 0.12 * Math.sin(k * 7), big, { roll: side * tips * 1.4, pitch: open ? 0.35 : 0, far: 45 });
+    const model = open ? 'caseTrolleyOpen' : (['caseTrolley', 'backpack', 'caseLeather', 'caseDuffel', 'caseViolin'] as const)[k % 5], thick = [0.11, 0.1, 0.09, 0.15, 0.055][k % 5], lies = 1.52 * tips;
+    // They fall along the line, over their lower edge.
+    put('case' + k, model, by(at, 0, 0.002 + thick * Math.sin(lies), 0), along + 0.12 * Math.sin(k * 7), 1, { pitch: open ? 0 : side * lies, far: 45 });
   }
   if (!taken) for (const k of [2, 7]) put('slip' + k, 'paper', by(CASES[k], 0, 0.5, 0), along, 0.35);
 }
 
 // ---- The book of hours
 function hours(f: Frame, put: Put) {
-  const torn = f.has('hours/torn'), turn = face(HOURS, STOP), post = by(HOURS, 0, -0.05, 0);
-  put('stopPost', 'pole', post, 0, 0.75, { far: 80 });
-  put('stopSign', 'shield', by(post, 0, 2.45, 0), turn, 0.8, { far: 80 });
-  put('stopCase', 'playbill', by(post, 0, 1.55, 0), turn, torn ? 0.6 : 1.1, { far: 50 });
-  if (torn) put('stopLeft', 'paper', by(post, 0.5, 0.02, -0.4), 1.1, 0.5);
+  const torn = f.has('hours/torn'), turn = face(HOURS, STOP), post = by(HOURS, 0, 0.413, 0);
+  // The verge is forty centimetres higher than the mark.
+  put('stopPost', torn ? 'busStopTorn' : 'busStop', post, turn, 1, { far: 80 });
+  if (torn) f.put('life/stopLeft', 'hoursPage', by(post, 0.5, 0, -0.4), { ground: true, yaw: 1.1 });
   const lit = f.recent('hours/comes', 12) && !f.recent('hours/went', 12) ? 520 : 260;
   f.light('life/stopLight', by(post, 0, 2.2, 0), lit, 6, 0xffe2b0, 90);
-  for (let i = 0; i < 6; i++) { const at = by(HOURS, 0.35 * Math.cos(i * 1.05), 0, 0.35 * Math.sin(i * 1.05)); put('vow' + i, i % 3 === 2 ? 'bread' : 'candle', at, i, 1); if (i % 3 !== 2) put('vowFlame' + i, 'flame', by(at, 0, 0.1, 0), 0, 0.07); }
+  for (let i = 0; i < 6; i++) { const at = by(post, 0.35 * Math.cos(i * 1.05), 0, 0.35 * Math.sin(i * 1.05)); put('vow' + i, i % 3 === 2 ? 'bread' : 'candle', at, i, 1); if (i % 3 !== 2) put('vowFlame' + i, 'flame', by(at, 0, 0.1, 0), 0, 0.07); }
 }

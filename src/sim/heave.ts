@@ -1,9 +1,10 @@
 import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
-import { HANG, hands, OFF, start as onLine, type StuntKind } from '../shared/stunts.ts';
+import { HANG, hands, OFF, start as onLine, stepBack, type StuntKind } from '../shared/stunts.ts';
 import { anim as A, counter, LIMIT } from './state.ts';
 import { toLocal, toWorld, type Course } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
+import { strike } from '../shared/movement.ts';
 import { letGo } from './drag.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
@@ -145,6 +146,16 @@ function room(g: Game, on: number, u: number): number | null {
       if (k >= rim && k <= length - rim && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
   return null;
 }
+/** Room behind somebody who holds a friend, in tenths of a metre: ground at about that height, and nothing in the way. */
+function behind(g: Game, on: number, u: number): number {
+  let free = 0;
+  for (let n = 1; n <= 11; n++) {
+    const at = lip(g, on, u, -0.35 - n / 10), y = g.world.groundHeight(at[0], at[2], at[1] + 0.45);
+    if (Math.abs(y - at[1]) > 0.45 || g.world.blocked(at[0], y + 0.02, at[2], 0.31, 1.29)) break;
+    free = n;
+  }
+  return free;
+}
 /** Somebody who hangs within reach of this player's hand, a friend or a person of the story. */
 export function hanging(g: Game, p: PlayerState): { on: number; u: number; who: PlayerState | string } | null {
   const c = g.world.course;
@@ -203,7 +214,10 @@ function handTick(g: Game) {
           p.stunt = { ...s0, kind: 'hang', t: 8, with: undefined };
           if (h) delete h.grip;
           if (q) delete q.stunt;
-        } else if (Math.abs(way) < 0.01) p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+        } else if (Math.abs(way) < 0.01) {
+          p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+          if (q?.stunt) q.stunt = { ...q.stunt, t: 0, n: behind(g, s0.on, s0.u) };
+        }
         else {
           const u = s0.u + Math.max(-0.035, Math.min(0.035, way));
           p.stunt = { ...s0, u };
@@ -229,11 +243,14 @@ function handTick(g: Game) {
       const p = s.players[g.playerIndex(h.grip)];
       if (p?.stunt?.kind !== 'held' && p?.stunt?.kind !== 'lift') {
         delete h.grip;
-        // He makes room.
-        const e = p && c.def.edges ? nearestEdge(g, p.position) : null;
+        // He makes room, if he could not step back.
+        const e = p && c.def.edges && flat(h.position, p.position) < 0.6 ? nearestEdge(g, p.position) : null;
         if (e) h.position = [h.position[0] + e.tx * 1.5 - e.ox * 0.9, h.position[1], h.position[2] + e.tz * 1.5 - e.oz * 0.9];
       }
-      else h.position = lip(g, p.stunt.on, p.stunt.u, -0.4);
+      else {
+        const { kind, on, u, t } = p.stunt, back = kind === 'lift' ? stepBack(behind(g, on, u), t) : 0, at = lip(g, on, u, -0.4 - back), y = back ? g.world.groundHeight(at[0], at[2], at[1] + 0.45) : at[1];
+        h.position = [at[0], Math.abs(y - at[1]) < 0.45 ? y : at[1], at[2]];
+      }
     }
     if (h.hang) {
       const on = c.def.edges!.findIndex((e) => e.id === h.hang), u = c.edge(on).length / 2, key = 'hang/' + h.id;
@@ -283,8 +300,8 @@ export function heaveTick(g: Game) {
   if (now % 4 === 0)
     for (const p of s.players) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
-      // On a bad line he is still where he was some ticks ago, and so is the ground around him.
-      c.now = Math.min(now, (p.clock ?? now) + 1);
+      // His place belongs to the tick of his last step, which on a bad line is a few before this one or after it. So does the ground around him.
+      c.now = p.clock ?? now;
       if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
       c.now = now;
     }
@@ -450,7 +467,7 @@ function loose(g: Game) {
         // Each thing hits a man once.
         s.counters[key] = 1;
         hurt(g, p, Math.min(14, 3 + speed * 1.5), at);
-        p.velocity = [push[0], 2, push[2]];
+        strike(p, push[0], push[2], 2);
         g.events.push({ type: 'impact', position: at, normal: [0, 1, 0], surface: 'wood', energy: 40, seed: g.random() });
       }
       for (let n = 0; n < b.count; n++)

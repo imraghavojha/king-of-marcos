@@ -19,6 +19,8 @@ export type EntityId = number;
 export const Button = {
   fire: 1 << 0, aim: 1 << 1, jump: 1 << 2, sprint: 1 << 3, crouch: 1 << 4, reload: 1 << 5,
   melee: 1 << 6, use: 1 << 7, throwItem: 1 << 8, swapShoulder: 1 << 9, dive: 1 << 10,
+  /** Held down: he walks, whatever goes on around him. */
+  walk: 1 << 11,
 } as const;
 
 export interface InputFrame {

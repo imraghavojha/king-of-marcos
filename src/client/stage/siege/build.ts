@@ -55,7 +55,7 @@ export class Build {
   sack(color: number, at: Vec3, along: Vec3, l: number, w: number, h: number, seed: number) {
     const r = rand(seed), axis = v(along).normalize(), side = UP.clone().cross(axis).normalize(), c = new T.Color(color), dark = c.clone().multiplyScalar(0.5), sides = [12, 7, 4][this.fine], n = [8, 4, 2][this.fine], ring: number[][] = [], tilt = (r() - 0.5) * 0.14, q = Array.from({ length: 3 }, () => r() * 6.28), k = new T.Color();
     for (let i = 0; i <= n; i++) {
-      const t = i / n, fat = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.985, Math.max(0.015, t)))), 0.34), end = Math.abs(t - 0.5) * 2;
+      const t = i / n, fat = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.985, Math.max(0.03, t)))), 0.2), end = Math.abs(t - 0.5) * 2;
       ring.push(Array.from({ length: sides }, (_, j) => {
         const a = (j / sides) * 6.2832, ca = Math.cos(a), sa = Math.sin(a), sq = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 0.62), lump = 1 + 0.06 * Math.sin(a * 3 + q[0] + t * 5) + 0.05 * Math.sin(t * 13 + q[1] + a);
         const y = sq(sa) * (h / 2) * fat * lump * (sa < 0 ? 0.86 : 1) - 0.03 * h * Math.sin(Math.PI * t), x = sq(ca) * (w / 2) * (0.55 + 0.45 * fat) * lump;
@@ -92,7 +92,7 @@ export class Build {
    * what is not held. `top` is the middle of the upper edge, `right` and `down` its directions, `out` the side that faces the world.
    */
   sheet(kind: 'hide' | 'cloth', color: number, top: Vec3, right: Vec3, down: Vec3, w: number, h: number, seed: number, { bulge = 0.09, curl = 0.16, ragged = 0.09, sway = 0.05, stripe = 0, nails = true }: { bulge?: number; curl?: number; ragged?: number; sway?: number; stripe?: number; nails?: boolean } = {}) {
-    const r = rand(seed), R = v(right).normalize(), D = v(down).normalize(), N = D.clone().cross(R).normalize(), o = v(top), nx = [13, 5, 2][this.fine], ny = [11, 5, 2][this.fine], k = KIND[kind], base = new T.Color(color), dark = base.clone().multiplyScalar(0.42), pale = new T.Color(0xc9bda2), start = this.pos.length / 3;
+    const r = rand(seed), R = v(right).normalize(), D = v(down).normalize(), N = D.clone().cross(R).normalize(), o = v(top), nx = [10, 5, 2][this.fine], ny = [9, 5, 2][this.fine], k = KIND[kind], base = new T.Color(color), dark = base.clone().multiplyScalar(0.42), pale = new T.Color(0xc9bda2), start = this.pos.length / 3;
     const wave = (t: number, f: number, p: number) => Math.sin(t * f + p) * 0.6 + Math.sin(t * f * 2.3 + p * 1.7) * 0.4, phase = Array.from({ length: 8 }, () => r() * 6.28), lift = r(), p = new T.Vector3(), c = new T.Color();
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const s = i / nx - 0.5, t = j / ny, rim = Math.min(1, Math.min(i, nx - i, ny - j) / (this.fine ? 1 : 2));

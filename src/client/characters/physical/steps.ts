@@ -36,6 +36,8 @@ export class Steps {
   alarm = 0;
   /** A step that met something too high for it. The body stumbles over it. */
   tripped = false;
+  /** Metres more that he puts up with before he steps, once it has gone quiet. */
+  patience = 0;
   private wait = 0; private homing = false;
   size = 1;
 
@@ -47,7 +49,8 @@ export class Steps {
     // A foot in the air when it begins finishes its step under him.
     for (const f of this.feet) if (!f.planted) this.go(f, f.hx, f.hz, f.hyaw, 0.2, 0.03, null, f.hy + 1);
   }
-  startle(late = REACT) { if (this.out < 0.02) this.wait = late; }
+  /** The harder the push the sooner the foot: the leg is dragged along before he has thought of it. */
+  startle(speed = 1) { if (this.out < 0.02) this.wait = Math.max(0.06, REACT - Math.max(0, speed - 1.2) * 0.04); }
   get moving() { return this.feet[0].at < 1 || this.feet[1].at < 1; }
 
   private go(f: Foot, x: number, z: number, yaw: number, took: number, high: number, ground: Ground | null, max: number) {
@@ -81,9 +84,9 @@ export class Steps {
     if (this.moving && !this.homing) for (let i = 0; i < 2; i++) { const f = this.feet[i]; if (f.at >= 0.62 || f.at < 0.08) continue; const left = f.took * (1 - f.at), grow = Math.exp(W * left), l = far || 1; this.beside(i, this.px + (cx - this.px) * grow + ox / l * 0.05, this.pz + (cz - this.pz) * grow + oz / l * 0.05, yaw, keen); const k = Math.min(1, h * 9); f.tx += (this.ax - f.tx) * k; f.tz += (this.az - f.tz) * k; f.ty = ground.floor(f.tx, f.tz, floor + 0.5); }
     if (this.moving || this.wait > 0) return;
     const speed = Math.hypot(vx - rvx, vz - rvz), dx = ox / (far || 1), dz = oz / (far || 1);
-    if (this.out > 0.015) {
+    if (this.out > 0.015 + this.patience) {
       // The foot that lands furthest along the way without crossing the other leg.
-      const took = (0.30 - 0.09 * Math.min(1, this.out * 2.5)) * (1.25 - 0.25 * keen), grow = Math.exp(W * took), rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+      const took = (0.30 - 0.12 * Math.min(1, this.out * 2)) * (1.25 - 0.25 * keen), grow = Math.exp(W * took), rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
       let tx = this.px + (cx - this.px) * grow + dx * 0.05, tz = this.pz + (cz - this.pz) * grow + dz * 0.05;
       let best = this.feet[0], score = -1e9;
       for (let i = 0; i < 2; i++) {

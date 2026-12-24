@@ -529,9 +529,9 @@ export class Course {
     const y = this.top(at[0], at[2], at[1] + 0.12, tick);
     return y > at[1] - 0.12 ? this.found : -1;
   }
-  /** Moves a point with piece i from the tick before to this one. */
-  carry(i: number, at: Vec3, tick = this.now) {
-    const from = this.placed(i, tick - 1), to = this.placed(i, tick);
+  /** Moves a point with piece i from the tick before, or from `since`, to this one. */
+  carry(i: number, at: Vec3, tick = this.now, since = tick - 1) {
+    const from = this.placed(i, since), to = this.placed(i, tick);
     if (from === to) return false;
     const [x, y, z] = toWorld(to.pose, toLocal(from.pose, at));
     at[0] = x;

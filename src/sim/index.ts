@@ -29,7 +29,7 @@ import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
-import { maimedList, tellBodies } from './body.ts';
+import { brushed, maimedList, tellBodies } from './body.ts';
 import './groups/index.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
@@ -316,6 +316,8 @@ export class Game implements Sim {
       // In a car he may change seats. What counts is where the car is.
       const [x, y, z] = (seat === null ? p : this.s.vehicles[seat]).position;
       if (Math.hypot(x - at[0], y - at[1], z - at[2]) < 1.3 + 1.2 * steps) continue;
+      // He stands there now, on what is there now, and not where it was a few ticks ago.
+      if (this.world.course) p.clock = this.s.time;
       if (!this.events.some((e) => e.type === 'brought' && e.player === id)) this.events.push({ type: 'moved', player: id });
     }
   }
@@ -446,6 +448,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
+    if (s.vehicles.length) brushed(this);
     tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.

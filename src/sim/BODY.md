@@ -20,6 +20,7 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 
 * `who`: soldier id, or player id with `player: true`. `by`: the soldier who shoved him, or ran or fell into him.
 * `part`: `head`, `torso`, `armL`, `armR`, `legL`, `legR`, his own left and right. `at`: where he was touched. For a blast: where it was.
+* A car that brushes a player on foot is a `shove` with cause `vehicle` and `ticks` 0, at most twice a second. The car itself still goes through him: that is for whoever owns vehicles.
 * `push`: metres per second at the moment of contact, world axes, with its upward part for a blast.
 * `cause`: `bullet`, `blast`, `vehicle`, `hands`, `body`, `kerb` (the ground fell away).
 * A stagger loses 21% of its speed with every tick, so `metres` is about 0.159 × speed. A man in a pose or a herd is told with `metres` 0.
@@ -31,7 +32,7 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 
 ## Not told yet
 
-Men who slide or cling on tipping floors (heave.ts), and players brushed by a car (vehicles.ts).
+Men who slide or cling on tipping floors (heave.ts).
 
 ## The other side promises
 

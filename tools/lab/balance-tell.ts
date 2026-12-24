@@ -79,7 +79,7 @@ export async function tell(args: string[]) {
   // The games of this build, or of the one that is asked for: numbers of two builds never go into one table.
   const asked = args.indexOf('--build') < 0 ? '' : args[args.indexOf('--build') + 1], build = asked || simBuild(), file = join(FOLDER, `${build}.jsonl`);
   if (!existsSync(file)) { console.error(`No games for build ${build}. There are: ${existsSync(FOLDER) ? readdirSync(FOLDER).join(', ') : 'none'}`); process.exit(1); }
-  const games = readGames(file), sides: Side[] = CAMPAIGN.map((mission) => { const all = games.filter((g) => g.job.mission === mission); return { mission, all, people: all.filter((g) => g.job.who === 'person') }; }).filter((s) => s.all.length);
+  const games = readGames(file).filter((g) => !g.cut), sides: Side[] = CAMPAIGN.map((mission) => { const all = games.filter((g) => g.job.mission === mission); return { mission, all, people: all.filter((g) => g.job.who === 'person') }; }).filter((s) => s.all.length);
   if (args[0] === 'ask') return void ask(sides.filter((s) => args.slice(1).some((w) => s.mission.startsWith(w))), levelFor);
 
   const out: string[] = [], hours = games.reduce((n, g) => n + g.seconds, 0) / 3600, seeds = new Set(games.map((g) => g.job.seed)).size;

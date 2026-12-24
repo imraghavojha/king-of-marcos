@@ -14,12 +14,14 @@ interface Step {
   /** What is left between the drawn place and the one of the take, and how fast that changes. */
   ox: number; oz: number; oyaw: number; dx: number; dz: number;
   /** Taken up before the take did: a step of its own, 0 to 1, or 1 when there is none. */
-  own: number; sx: number; sz: number; took: number;
+  /** Seconds since the take wants it down. */ asked: number; own: number; sx: number; sz: number; took: number;
+  /** Where the take had it a picture ago, and how fast it goes there. */
+  tx: number; tz: number; wx: number; wz: number;
   /** Floor under it, eased. */
   floor: number; high: number;
   shoe: Foot;
 }
-const step = (): Step => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, down: false, since: 1, ox: 0, oz: 0, oyaw: 0, dx: 0, dz: 0, own: 1, sx: 0, sz: 0, took: 0.2, floor: 0, high: 0, shoe: { load: 1, tilt: 0, y: 0, base: 0, clear: 0 } as Foot });
+const step = (): Step => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, down: false, since: 1, ox: 0, oz: 0, oyaw: 0, dx: 0, dz: 0, asked: 0, own: 1, sx: 0, sz: 0, took: 0.2, tx: 0, tz: 0, wx: 0, wz: 0, floor: 0, high: 0, shoe: { load: 1, tilt: 0, y: 0, base: 0, clear: 0 } as Foot });
 const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(3), v1 = new Float32Array(3), was = new Float32Array(6);
 
 export class Strides {
@@ -27,36 +29,38 @@ export class Strides {
   forget() { this.set = false; }
 
   /** `at`: where the body is, `vx vz` how fast it goes, `carries` what the take says, `shown` where the shoes were drawn when it takes over: x, z, yaw of both. */
-  draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, shown: Float32Array, world: World | null, gives: number) {
+  draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, shown: Float32Array, world: World | null, gives: number, wide: number) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), y = at[1], first = !this.set, inv = 1 / Math.max(dt, 1e-3), speed = Math.hypot(vx, vz), ground = (x: number, z: number, most: number) => { const h = world ? world.groundHeight(x, z, most) : y; return h < y - 0.9 ? NaN : h; };
     if (first) { this.set = true; this.level = y; this.levelV = this.lower = this.lowerV = 0; }
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; for (let c = 0; c < 3; c++) was[n * 3 + c] = pose.p[o + c] - pose.p[o - 6 + c]; }
     // The way he goes, in the body frame: only along it are the steps made longer.
     const ux = speed > 0.3 ? (vx * cy - vz * sy) / speed : 0, uz = speed > 0.3 ? (vx * sy + vz * cy) / speed : -1; let held = 0, under = 0;
     for (let n = 0; n < 2; n++) {
-      const f = this.foot[n], o = (n ? B.toeR : B.toeL) * 3, other = this.foot[1 - n]; let px = pose.p[o], pz = pose.p[o + 2]; const along = (px * ux + pz * uz) * (stretch - 1); px += ux * along; pz += uz * along;
+      const f = this.foot[n], o = (n ? B.toeR : B.toeL) * 3, other = this.foot[1 - n]; let px = pose.p[o], pz = pose.p[o + 2]; const along = (px * ux + pz * uz) * (stretch - 1); px += ux * along + (n ? wide : -wide); pz += uz * along;
       const tx = at[0] + px * cy + pz * sy, tz = at[2] - px * sy + pz * cy; rotate(v0, 0, pose.q, (n ? B.footR : B.footL) * 4, 1, 0, 0); const tyaw = yaw + Math.atan2(-v0[2], v0[0]), high = Math.max(0, pose.p[o + 1] - gives - 0.0084);
       if (first) { f.x = shown[n * 3]; f.z = shown[n * 3 + 1]; f.yaw = shown[n * 3 + 2]; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = f.dz = f.vx = f.vz = 0; f.down = true; f.since = 0.2; f.own = 1; const h = ground(f.x, f.z, y + 0.4); f.floor = Number.isNaN(h) ? y : h; f.shoe.tilt = 0; }
-      f.since += dt; const wants = carries(n), far = Math.hypot(tx - f.x, tz - f.z), hx = f.x - at[0], hz = f.z - at[2], reach = Math.hypot(hx, hz), behind = speed > 0.3 ? -(hx * vx + hz * vz) / speed : 0;
+      if (first) { f.wx = vx; f.wz = vz; } else { f.wx = (tx - f.tx) * inv; f.wz = (tz - f.tz) * inv; } f.tx = tx; f.tz = tz;
+      f.since += dt; const wants = carries(n); f.asked = wants ? f.asked + dt : 0; const far = Math.hypot(tx - f.x, tz - f.z), hx = f.x - at[0], hz = f.z - at[2], reach = Math.hypot(hx, hz), behind = speed > 0.3 ? -(hx * vx + hz * vz) / speed : 0;
       if (f.down) {
         // It leaves with the take, or sooner when the body has gone too far for it.
         const lost = far > 0.3 + 0.03 * speed || behind > 0.62 || reach > 0.75; if ((!wants && f.since > 0.05) || (lost && f.since > 0.06 && (!other.down || other.since > 0.05))) {
-          f.down = false; f.since = 0; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = -f.vx; f.dz = -f.vz;
-          if (wants) { f.own = 0; f.sx = f.ox; f.sz = f.oz; f.took = clamp(0.16 + far * 0.12, 0.17, 0.3); } else f.own = 1;
+          f.down = false; f.since = 0; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = -f.wx; f.dz = -f.wz;
+          if (wants) { f.own = 0; f.sx = f.x; f.sz = f.z; f.took = clamp(0.16 + far * 0.12, 0.17, 0.3); } else f.own = 1;
         }
       }
       if (!f.down) {
         let lift = 0;
-        if (f.own < 1) { f.own = Math.min(1, f.own + dt / f.took); const t = smooth(0.08, 0.92, f.own); f.ox = f.sx * (1 - t); f.oz = f.sz * (1 - t); lift = Math.sin(Math.PI * f.own) * (0.045 + Math.min(0.06, Math.hypot(f.sx, f.sz) * 0.09)); f.oyaw = ease(f.oyaw, 0, 12, dt); }
+        if (f.own < 1) { f.own = Math.min(1, f.own + dt / f.took); const t = f.own * f.own * f.own * (10 - 15 * f.own + 6 * f.own * f.own); f.ox = (f.sx - tx) * (1 - t); f.oz = (f.sz - tz) * (1 - t); f.dx = f.dz = 0; lift = Math.sin(Math.PI * f.own) * (0.045 + Math.min(0.06, Math.hypot(f.sx - tx, f.sz - tz) * 0.09)); f.oyaw = ease(f.oyaw, 0, 12, dt); }
         else {
           const w = 13, e = Math.exp(-w * dt), jx = f.dx + f.ox * w, jz = f.dz + f.oz * w; f.dx = e * (f.dx - jx * w * dt); f.ox = e * (f.ox + jx * dt); f.dz = e * (f.dz - jz * w * dt); f.oz = e * (f.oz + jz * dt); f.oyaw = ease(f.oyaw, 0, 12, dt);
           // A shoe that has further to go than the take thinks is lifted a little, or it would skim.
           lift = Math.min(0.07, Math.hypot(f.ox, f.oz) * 0.22) * smooth(0, 0.08, f.since);
         }
-        const x = tx + f.ox, z = tz + f.oz; f.vx = (tx - (f.x - 0)) * 0 + (x - f.x) * inv; f.vz = (z - f.z) * inv; f.x = x; f.z = z; f.yaw = tyaw + f.oyaw; f.high = ease(f.high, lift, 30, dt);
+        const x = tx + f.ox, z = tz + f.oz; f.vx = (x - f.x) * inv; f.vz = (z - f.z) * inv; f.x = x; f.z = z; f.yaw = tyaw + f.oyaw; f.high = ease(f.high, Math.max(lift, smooth(0.9, 2.6, Math.hypot(f.vx, f.vz)) * 0.04 - high), 30, dt);
         // Down when the take says so. The place is the one it has reached, only not half over an edge.
-        if (wants && f.own >= 1 && f.since > 0.07 && Math.hypot(f.ox, f.oz) < 0.4) { f.down = true; f.since = 0; this.settle(f, y, ground); }
-      } else { f.vx = f.vz = 0; f.high = ease(f.high, 0, 30, dt); }
+        // After a change of take it may still be on its way: then it lands first, softly.
+        const calm = Math.hypot(f.vx, f.vz) < 1.1 && high < 0.045; if (wants && f.own >= 1 && f.since > 0.07 && Math.hypot(f.ox, f.oz) < 0.4 && (calm || f.asked > 0.12)) { f.down = true; f.since = 0; this.settle(f, y, ground); }
+      } else { const e = Math.exp(-55 * dt); f.x += f.vx * dt * e; f.z += f.vz * dt * e; f.vx *= e; f.vz *= e; f.high = ease(f.high, 0, 30, dt); }
       // The floor: the shoe in the air already clears the step it is coming to.
       const most = y + 0.45, dx = -Math.sin(f.yaw), dz = -Math.cos(f.yaw); let h = ground(f.x, f.z, most); if (Number.isNaN(h)) h = f.floor; let tilt = 0;
       if (f.down) { const a = ground(f.x + dx * 0.07, f.z + dz * 0.07, h + 0.25), b = ground(f.x - dx * 0.15, f.z - dz * 0.15, h + 0.25), k = (a - b) / 0.22; if (Math.abs(k) < 0.55 && Math.abs(h - (a * 0.15 + b * 0.07) / 0.22) < 0.03) tilt = Math.atan(k); }
