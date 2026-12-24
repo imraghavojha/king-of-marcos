@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -22,6 +22,16 @@ export const quietHours: Score = (f) => {
     f.notes = f.notes.filter((n) => n.key !== 'person:neighbour');
     f.actor('person:neighbour', 'neighbour', neighbour.position, 'film', face(neighbour.position, f.at('hedge')));
     f.light('neighbourPhone', f.at(neighbour.position, 0, 1.35), 9, 1.6, 0xbfd8ff);
+  }
+
+  // The parcel box by the north door. The light on it is green for as long as somebody upstairs keeps a hand on the buzzer.
+  if (act === 0) {
+    const open = f.active('box') || f.has('home/box');
+    f.put('buzzer', 'control', BUZZER, { yaw: 0.8 });
+    f.put('parcelBox', 'crate', f.at(BOX, 0, -0.9, 0), { yaw: 0.8 });
+    f.put('parcelLed', 'led', f.at(BOX, 0, -0.3, 0), { size: 0.5 });
+    f.light('parcelLight', f.at(BOX, 0, 0.1, 0), open ? 26 : 7, 3, open ? 0x58ff7a : 0xff4a32);
+    f.light('buzzerLight', BUZZER, open ? 9 : 4, 1.6, open ? 0x58ff7a : 0xffb060);
   }
 
   // The mechanic has his head under the hood until it runs.

@@ -43,7 +43,7 @@ class Lean implements ClientModule {
   private fixed = 0;
 
   async init(ctx: ClientContext): Promise<void> {
-    const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
+    const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'film'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0], around = Array.from({ length: 24 }, (_, i) => height?.heightAt(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2), 'terrain') ?? 0).sort((a, b) => a - b); lean.bridge = new Bridge(gl);
     const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, { ...ctx, assets: files } as ClientContext), lean.load(files)]);
     const mission = ctx.params.get('mission') ?? ctx.level?.mission.id; if (mission && GRADES[mission.slice(0, 2)]) render.setGrade(mission.slice(0, 2));

@@ -1200,6 +1200,10 @@ export function armyMaterial(
     m.emissiveNode = glow as never;
     m.normalNode = Fn(() => cameraViewMatrix.transformDirection(bump))() as never;
     m.alphaTest = cards ? 0.4 : 0;
+    // Otherwise the renderer adds a discard for whatever is close to the lens, and one discard anywhere in a shader makes the chip shade
+    // every man who stands behind another: 8 ms with 900 men. Whoever fills the lens is thinned out by `between()` in index.ts and drawn
+    // with the cards.
+    m.userData.nearFade = false;
     return surface(m, { porosity: 0.7, puddles: 0, snow: 0.55 });
   };
   const shadow = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });

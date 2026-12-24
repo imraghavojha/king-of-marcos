@@ -9,6 +9,7 @@ import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
 import { rolled, runaway } from './truck.ts';
+import { ownTick } from './own-tick.ts';
 
 export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
   g.s.vehicles.push({
@@ -143,7 +144,6 @@ export function drive(g: Game) {
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
     if (W.course) {
-      v.clock = s.time - 1;
       // Into the depths with it.
       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
     }
@@ -158,8 +158,9 @@ export function drive(g: Game) {
       // As on foot: none while the driver's line is stuck, and all of them when it comes free.
       steps = (!self && driver >= 0 && s.kit[driver].moves) || [self ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame)],
       before = v.speed;
-    steps.forEach((step, n) => {
-    if (W.course) v.clock = s.time - steps.length + n;
+    steps.forEach((step) => {
+    // Counted like the steps of whoever drives.
+    if (W.course) v.clock = ownTick(v.clock, s.time, W.course, p);
     integrateVehicle(
       v,
       step,

@@ -48,7 +48,7 @@ export class Siege {
     const d = new Build(0); drum(d); this.drum = own(d.bake(), 'drum'); const c = new Build(0); c.chain([0, 0, 0], [0.001, -1, 0], 0.05, 0); this.hung = own(c.bake(), 'chain');
     for (let i = 0; i < 2; i++) this.inside.push(render.lights.add({ position: [0, -500, 0], color: 0xff7c2c, candela: 0, radius: 9, flicker: 0.3 }));
     // One cold light against all the warm ones, set up beside the generator and turned on the tower.
-    const lamp = edge(-1.8, -8.6, 27.2); this.search = render.lights.add({ position: lamp, direction: [0, 0, 1], angle: 0.2, softness: 0.5, candela: 0, radius: 90, color: 0xdfe9ff, shadow: true });
+    const lamp = edge(-1.8, -8.4, 27.78); this.search = render.lights.add({ position: lamp, direction: [0, 0, 1], angle: 0.2, softness: 0.5, candela: 0, radius: 90, color: 0xdfe9ff, shadow: true });
     this.beam = new Beam(ctx, lamp, edge(15, 14, 28), 0.3, 4.4);
     for (const [a, o] of [[-2.2, -8.8], [44, -7]] as const) this.work.push(render.lights.add({ position: edge(a, o, 27.1), direction: this.towards(edge(a, o, 27.1), a < 0 ? edge(9, -6, 24.9) : edge(33, -7, 24.9)), angle: 1.05, softness: 0.8, candela: 0, radius: 26, color: 0xffe3b4, shadow: false }));
   }
@@ -113,9 +113,10 @@ export class Siege {
     this.inside.forEach((l, k) => l.set({ position: point(now, k ? [-0.4, 9.7, -0.6] : [0.4, 5.6, 0.4]), candela: stands && on ? (k ? 1500 : 1900) * (0.88 + 0.12 * Math.sin(t * 9 + k * 2)) : 0 }));
     // The work lamps run on petrol and cough. The searchlight looks for the tower's head, and finds the dust when it is gone.
     const dead = f.has('tower/falls') && f.age('tower/falls') > 2.6, cough = Math.sin(t * 23) * Math.sin(t * 3.1) > 0.86 ? 0.35 : 1, up = f.is('tower') || f.recent('tower/falls', 60);
-    for (const [k, l] of this.work.entries()) l.set({ candela: up ? (k ? 5200 : 13000) * cough : 0 });
-    const lamp = edge(-1.8, -8.6, 27.2), sway = Math.sin(t * 0.31) * 0.5 + Math.sin(t * 0.83) * 0.2, aim = dead ? edge(22 + sway * 6, 13, 16) : point(now, [sway * 1.6, 13.6 + sway * 1.4, -1]), way: Vec3 = [aim[0] - lamp[0], aim[1] - lamp[1], aim[2] - lamp[2]], far = Math.hypot(...way) || 1;
-    this.search!.set({ candela: up && on && far < 80 ? 150000 * cough : 0 }); this.search!.direction.set(way[0] / far, way[1] / far, way[2] / far);
+    for (const [k, l] of this.work.entries()) l.set({ candela: up ? (k ? 16000 : 38000) * cough : 0 });
+    const lamp = edge(-1.8, -8.4, 27.78), sway = Math.sin(t * 0.31) * 0.5 + Math.sin(t * 0.83) * 0.2, aim = dead ? edge(22 + sway * 6, 13, 16) : point(now, [sway * 1.6, 13.6 + sway * 1.4, -1]), way: Vec3 = [aim[0] - lamp[0], aim[1] - lamp[1], aim[2] - lamp[2]], far = Math.hypot(...way) || 1;
+    // It stands in a drum of its own on top of the lamps, and the light begins in front of the glass, or its own housing shades it.
+    this.search!.set({ position: [lamp[0] + (way[0] / far) * 0.6, lamp[1] + (way[1] / far) * 0.6, lamp[2] + (way[2] / far) * 0.6], candela: up && on && far < 80 ? (dead ? 45000 : 190000) * cough : 0 }); this.search!.direction.set(way[0] / far, way[1] / far, way[2] / far);
     const long = Math.min(34, far + 5); this.beam!.aim(lamp, [lamp[0] + (way[0] / far) * long, lamp[1] + (way[1] / far) * long, lamp[2] + (way[2] / far) * long]); this.beam!.set(up && on && far < 80 ? 95 * cough : 0);
     // Water and dirt where it comes down: first a sheet thrown out to the sides, then a bank that stands in the rain and sinks.
     const hit = (mark: number) => this.was < mark && fall >= mark && fall < mark + 1; if (fall < 0) this.was = -1;
@@ -136,7 +137,7 @@ export class Siege {
   private columns(on: boolean) {
     const mine = this.plumes, there = mine.length > 0 && mine.every((c) => render.smoke.includes(c)); if (on === there) return;
     const rest = render.smoke.filter((c) => !mine.includes(c));
-    if (on && !mine.length) for (const [a, o, width, height, soot] of [[33, 74, 7, 62, 0.95], [-16, 96, 9, 84, 0.8], [58, 150, 15, 130, 0.9]] as const) mine.push({ position: edge(a, o, 12), width, height, soot, seed: a });
+    if (on && !mine.length) for (const [a, o, width, height, soot] of [[47, 120, 8, 58, 0.75], [-24, 105, 6, 44, 0.6], [70, 210, 14, 95, 0.8]] as const) mine.push({ position: edge(a, o, 12), width, height, soot, seed: a });
     render.setSmoke(on ? [...rest, ...mine] : rest);
   }
   private readonly plumes: Column[] = [];

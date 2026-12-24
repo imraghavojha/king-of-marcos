@@ -213,7 +213,7 @@ function dust(f: Frame) {
   const first = f.s.players[0]?.position;
   if (!first) return;
   const [x, y] = inTower(first[0], first[2]), inside = Math.abs(x + 3) < 14 && Math.abs(y + 2) < 14 && first[1] < levels[10] + 2;
-  if (inside && (f.recent('stone/hit', 2) || f.recent('lobby/pillars', 2) || f.recent('eight/groan', 3))) f.put('powder', 'dust', f.at(first, 0, 2.4 - (f.t % 1.2) * 2, -1.21), { yaw: f.t });
+  if (inside && (f.recent('stone/hit', 2) || f.recent('lobby/pillars', 2) || f.recent('five/askew', 1.5) || f.recent('eight/groan', 3))) f.put('powder', 'dust', f.at(first, 0, 2.4 - (f.t % 1.2) * 2, -1.21), { yaw: f.t });
   // A stone beside you costs nothing: a window wall, wind, and every paper in the room.
   if (f.recent('stone/beside', 5))
     for (let i = 0; i < 18; i++) {

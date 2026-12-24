@@ -16,6 +16,7 @@ import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
+import { ownTick } from './own-tick.ts';
 
 export function inventory(guns: WeaponId[], yaw: number): Inventory {
   const clips = guns.map((id) => WEAPON_STATS[id].magazine);
@@ -422,8 +423,8 @@ export function playerTick(g: Game, i: number) {
   const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
-  moves.forEach((move, n) => {
-    if (world.course) p.clock = g.s.time - moves.length + n;
+  moves.forEach((move) => {
+    if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
     stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
   });
   if (world.course) stuntChanged(g, p, before);

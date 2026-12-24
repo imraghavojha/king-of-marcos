@@ -6,6 +6,7 @@ import * as T from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { around, POSES, type Pose } from '../../src/client/stage/folk/mind.ts';
+import { Small, type Paint } from '../../src/client/stage/folk/small.ts';
 import { Casting } from '../../src/client/stage/folk/roles.ts';
 import { facing, gather, heard, onStage, performer, strike, wardrobe } from '../../src/client/stage/people.ts';
 import type { Frame, Note } from '../../src/client/stage/score.ts';
@@ -138,4 +139,15 @@ test('sixty people cost the processor little', packed, () => {
   let ms = Infinity;
   for (let k = 0; k < 40; k++) { const t = performance.now(); for (const s of out) { s.body.update(1 / 60, wish, 0, [0, 0, 0], 0); s.body.put(s.rows, 0, s.world, [0, 0, 0]); } ms = Math.min(ms, performance.now() - t); }
   console.log(`60 people: ${ms.toFixed(2)} ms a frame`); assert.ok(ms < 3, `${ms.toFixed(2)} ms`); stop();
+});
+
+test('for the XPS people become coarse beyond ten metres, and do not flicker at the border', () => {
+  const { out, end } = play([['s', 'someone', 'wait', [0, 0, 0]]], 0.2), group = new T.Group(), paint: Paint = { skin: () => [0.8, 0.6, 0.5], hair: () => 1 }, small = new Small(group, paint, 2), [seen] = out;
+  const at = (far: number) => { small.flush([{ seen, far }]); const m = group.children[0] as T.SkinnedMesh, n = m.geometry.index!.count / 3; assert.equal(m.geometry.attributes.color.count, m.geometry.attributes.position.count); return n; };
+  const near = at(5), border = at(9.5), far = at(12), back = at(9.5), again = at(8);
+  assert.ok(near > 1500 && far < 1200 && far > 200, `${near} and ${far} triangles`);
+  assert.deepEqual([border, back, again], [near, far, near]);
+  small.flush([]);
+  assert.equal(group.children.length, 0);
+  end();
 });

@@ -1,0 +1,113 @@
+diff --git a/content/missions/09-top-down/people.ts b/content/missions/09-top-down/people.ts
+index 36e9c8e9..87c8a61b 100644
+--- a/content/missions/09-top-down/people.ts
++++ b/content/missions/09-top-down/people.ts
+@@ -299,6 +299,7 @@ export function rubble(c: C) {
+       const to = land.links[j * 8 + d];
+       if (to < 0) continue;
+       land.links[j * 8 + d] = -1;
++      land.cuts++;
+       for (let e = 0; e < 8; e++) if (land.links[to * 8 + e] === j) land.links[to * 8 + e] = -1;
+     }
+   }
+diff --git a/src/sim/land.ts b/src/sim/land.ts
+index af15fb55..bc24a315 100644
+--- a/src/sim/land.ts
++++ b/src/sim/land.ts
+@@ -223,6 +223,8 @@ export class Land {
+ 
+   /** Goes up with every change, so that ways can be worked out again. */
+   revision = 0;
++  /** The same for whoever changes `links` by hand, without anybody having to look for new ways at once. */
++  cuts = 0;
+   /** The time of the game, for work that is spread over several ticks. */
+   tick = 0;
+   private log: [revision: number, x: number, z: number][] = [];
+diff --git a/src/sim/lure.ts b/src/sim/lure.ts
+index 418bf24e..f7cb82b8 100644
+--- a/src/sim/lure.ts
++++ b/src/sim/lure.ts
+@@ -1,7 +1,7 @@
+ import type { Game } from './index.ts';
+ import type { Vec3 } from '../shared/types.ts';
+ import { anim as A, unit as U, counter } from './state.ts';
+-import { Flow } from './navigation.ts';
++import { Ways } from './navigation.ts';
+ 
+ // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
+ // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
+@@ -133,7 +133,7 @@ export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false
+   }
+ }
+ 
+-const flows = new WeakMap<Game, Flow[]>();
++const flows = new WeakMap<Game, Ways>();
+ const tangent = Array.from({ length: 10 }, (_, i) => {
+   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 11;
+   return [Math.cos(a), Math.sin(a)];
+@@ -153,8 +153,8 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
+   const far = Math.hypot(dx, dz);
+   if ((w.boxes.length || w.lot) && (Math.abs(to[1] - y) > 0.9 || w.covered(x, y + 0.5, z, to[0], to[1] + 0.5, to[2]))) {
+     let own = flows.get(g);
+-    if (!own) flows.set(g, (own = Array.from({ length: 4 }, () => new Flow())));
+-    const f = own[lane & 3];
++    if (!own) flows.set(g, (own = new Ways(4)));
++    const f = own.flows[lane & 3];
+     f.update(w, ...to);
+     const j = f.next(x, z, w, y);
+     if (j >= 0) {
+diff --git a/src/sim/navigation.ts b/src/sim/navigation.ts
+index 295d8e7b..f3b1a32b 100644
+--- a/src/sim/navigation.ts
++++ b/src/sim/navigation.ts
+@@ -34,6 +34,8 @@ export class Flow {
+   /** Tick of the last new map. */
+   private filled = -9;
+   private land?: Land;
++  /** For ways to many places in turn: where to look whether somebody else has the one he needs. */
++  shared?: Ways;
+   /** Which of eight ticks is his to look at what broke. */
+   turn = 0;
+   field?: Field;
+@@ -74,8 +76,8 @@ export class Flow {
+           start = j;
+         }
+     }
+-    this.field ??= new Field();
+-    this.field.fill(land, start, x, z, this.shutX, this.shutZ, this.shut);
++    if (this.shared && !this.shut) this.field = this.shared.to(land, start, x, z);
++    else (this.field ??= new Field()).fill(land, start, x, z, this.shutX, this.shutZ, this.shut);
+     this.cost = this.field.cost;
+     this.parent = this.field.parent;
+   }
+@@ -199,6 +201,30 @@ export class Flow {
+     return this.z + Math.floor((i % (N * N)) / N) + 0.5;
+   }
+ }
++/**
++ * A few flows for many men who are led to places of their own. Each flow asks for a new way exactly when it did before, but if one of the
++ * last sixteen led to the same point over the same ground, it gets that one. A way is only written over once no flow holds it any more.
++ */
++export class Ways {
++  readonly flows: Flow[];
++  private known: { field: Field; land?: Land; revision: number; cuts: number; start: number; x: number; z: number; used: number }[] = [];
++  private uses = 0;
++  constructor(lanes: number) {
++    this.flows = Array.from({ length: lanes }, () => Object.assign(new Flow(), { shared: this }));
++  }
++  to(land: Land, start: number, x: number, z: number) {
++    const { known } = this;
++    let way = known.find((k) => k.land === land && k.revision === land.revision && k.cuts === land.cuts && k.start === start && k.x === x && k.z === z);
++    if (!way) {
++      if (known.length < 16) known.push((way = { field: new Field(), revision: 0, cuts: 0, start, x, z, used: 0 }));
++      else for (const k of known) if ((!way || k.used < way.used) && !this.flows.some((f) => f.field === k.field)) way = k;
++      way!.field.fill(land, start, x, z, 0, 0, 0);
++      Object.assign(way!, { land, revision: land.revision, cuts: land.cuts, start, x, z });
++    }
++    way!.used = ++this.uses;
++    return way!.field;
++  }
++}
+ const flow = (turn: number) => Object.assign(new Flow(), { turn });
+ const WIDE = 120;
+ interface Wide {
