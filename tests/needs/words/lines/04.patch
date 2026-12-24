@@ -1,0 +1,22 @@
+diff --git a/content/missions/04-new-year/lines.ts b/content/missions/04-new-year/lines.ts
+index 00a36d6..000c81d 100644
+--- a/content/missions/04-new-year/lines.ts
++++ b/content/missions/04-new-year/lines.ts
+@@ -20,14 +20,14 @@ export const lines = {
+   push: { speaker: 'herald', line: 'Go on. They have no weapons. Go on.' },
+   more: { speaker: 'herald', line: 'More horse. The dogs as well.' },
+   horse: { speaker: 'herald', line: 'Horse!' },
+-  cart: { speaker: 'aadin', line: 'Get behind the cart. A horse won’t go through a cart.' },
++  cart: { speaker: 'aadin', line: 'A horse won’t run into a cart. Right?' },
+   feet: { speaker: 'herald', line: 'The pilgrims are on their feet. I did not ask them to be.' },
+   torches: { speaker: 'herald', line: 'Would whoever is lighting those torches put them out?' },
+-  wheels: { speaker: 'dhruv', line: 'That truck’s got keys in it.' },
++  wheels: { speaker: 'dhruv', line: 'Who leaves the keys in a truck?' },
+   tower: { speaker: 'herald', line: 'The Guild has built something. It is over when it is lying down.' },
+   first: { speaker: 'herald', line: 'The levy first. Then Sir Anselm. When he is down there is water.' },
+   saddles: { speaker: 'herald', line: 'Horse! Until the last saddle is empty.' },
+-  foot: { speaker: 'aadin', line: 'It’s only tied together. Look at the bottom of it.' },
++  foot: { speaker: 'aadin', line: 'So it’s just rope? All of it?' },
+   fell: { speaker: 'herald', line: 'The Guild will build another.' },
+   champion: { speaker: 'herald', line: 'Stand up. Stand up for him.' },
+   onFoot: { speaker: 'champion', line: 'The horse has done nothing. Leave the horse.' },

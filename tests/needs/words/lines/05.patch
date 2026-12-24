@@ -1,0 +1,39 @@
+diff --git a/content/missions/05-still-water/lines.ts b/content/missions/05-still-water/lines.ts
+index 8007b59..4c8fe57 100644
+--- a/content/missions/05-still-water/lines.ts
++++ b/content/missions/05-still-water/lines.ts
+@@ -49,10 +49,10 @@ export const lines = {
+   real: say('student', 'Are you real? Say something real.'),
+   shoes: say('aadin', 'Your shoes are still on the bank.'),
+   foot: say('student', 'My foot’s in the grate. He brings me air. He just won’t let me go.'),
+-  iron: say('student', 'It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those.'),
++  iron: say('student', 'There’s a trident on the stage. Real iron.'),
+   rope: say('student', 'Ring the bell up there. They always run to it.'),
+   ours: say('raghav', 'That was our boat.'),
+-  turns: say('student', 'Hold on to each other. When he turns round, the whole lake goes with him.'),
++  turns: say('student', 'When he turns, the whole lake turns.'),
+   // The boardwalk
+   walk: say('student', 'Step over the strings. And don’t run, he hears feet.'),
+   ram: say('mohit', 'Okay. Nobody touches a string again. Nobody.'),
+@@ -64,7 +64,7 @@ export const lines = {
+   lamp: say('aadin', 'He’s waiting for them to come home.'),
+   out: say('raghav', 'Put it out. Then nothing comes this way.'),
+   home: say('aadin', 'He’s not guarding it. It’s so they can see where home is.'),
+-  cable: say('student', 'Three of them took the sky ride up. It won’t move till somebody gets in on this side.'),
++  cable: say('student', 'It won’t move till somebody gets in.'),
+   goes: say('dhruv', 'I want it on record that I hate this.'),
+   meets: say('mohit', 'Don’t wave at them. Okay. He waved.'),
+   whole: say('raghav', 'It’s still going. It’s still… how long is it?'),
+diff --git a/tests/missions/still-water.test.ts b/tests/missions/still-water.test.ts
+index abc2753..d6d4d86 100644
+--- a/tests/missions/still-water.test.ts
++++ b/tests/missions/still-water.test.ts
+@@ -343,7 +343,7 @@ test('the trident can be picked up on the way to her, and then nobody has to be
+   const e = swim(g, [box(1, -2.9), house(7, -2.9, 7.6), TRIDENT, house(-3.6, -3, 11), ...IN(2)]).events;
+   e.push(...run(g, 12, { at: box(2) }));
+   assert.ok(said(e, 'house/trident') && said(e, 'house/found'));
+-  assert.ok(!line(e, 'It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those.') && ctx(g).prop('grate')!.active);
++  assert.ok(!line(e, 'There’s a trident on the stage. Real iron.') && ctx(g).prop('grate')!.active);
+ });
+ test('what lies in the pit wakes only for whoever comes near it, and the lamps do not reach down there', () => {
+   const g = from('house'), lit = (z: number) => {

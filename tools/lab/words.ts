@@ -165,7 +165,7 @@ export async function book(mission: string, must?: Set<string>): Promise<Map<str
   for (const file of readdirSync(folder).filter((f) => f.endsWith('.ts') && f !== 'lines.ts')) {
     const code = readFileSync(join(folder, file), 'utf8');
     for (const [form, swap] of [[`speaker:\\s*${WORDS}\\s*,\\s*line:\\s*${WORDS}`, false], [`\\b(?:say|line)\\(\\s*${WORDS}\\s*,\\s*${WORDS}`, false], [`line:\\s*${WORDS}\\s*,\\s*speaker:\\s*${WORDS}`, true]] as const)
-      for (const m of code.matchAll(new RegExp(form, 'g'))) { const a = text(m[1] ?? m[2]), b = text(m[3] ?? m[4]); if (swap) out.set(a, b); else out.set(b, a); }
+      for (const m of code.matchAll(new RegExp(form, 'g'))) { const a = text(m[1] ?? m[2]), b = text(m[3] ?? m[4]); if (swap) out.set(a, b); else out.set(b, a); if (/^\)?, must: true/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 14))) must?.add(swap ? a : b); }
   }
   return out;
 }
@@ -186,9 +186,9 @@ const sec = (v: number) => v.toFixed(1), noted = (w: Word) => [
   w.short > 0 ? `read ${sec(w.read)} of ${sec(needs(w.text))} s` : '', w.gone === 'restart' ? 'never heard: restart' : w.late > 1 ? `heard ${sec(w.late)} s late` : '', w.gone && w.gone !== 'restart' ? `by then ${w.gone}` : '',
   w.again ? `again (${w.again + 1})` : '', (w.far ?? 0) > 40 ? `from ${w.far} m` : ''].filter(Boolean).join(', ');
 /** What the rule has kept back for good. */
-function unsaid(take: Take, ruled: readonly Given[]) {
-  const left = [...ruled];
-  return take.given.filter((g) => { const i = left.findIndex((r) => r.text === g.text && r.at >= g.at - 0.05 && r.at < g.at + 10); if (i < 0) return true; left.splice(i, 1); return false; });
+export function unsaid(take: Take, ruled: readonly Given[]) {
+  // The same words a moment ago or in a moment: nothing is lost.
+  return take.given.filter((g) => !ruled.some((r) => r.text === g.text && r.at > g.at - 20.1 && r.at < g.at + 10));
 }
 function script(take: Take, ruled?: Given[]) {
   const words = arrive(take, ruled, !!ruled), marks: [number, string][] = [...take.acts.map(([t, id]): [number, string] => [t, `== ${id}`]), ...take.cuts.map((t): [number, string] => [t, '<< restart']), ...take.signals.flatMap(([t, id]): [number, string][] => (id.startsWith('big/') ? [[t, `## ${id.slice(4)}`]] : [])), ...take.helped.map((t): [number, string] => [t, '^^ helped by the lab'])];
@@ -266,6 +266,12 @@ async function table(folder: string) {
     const what = h.words.slice(0, 9).map((w) => `“${w.text}” ${sec(w.read)} s${w.gone === 'restart' ? ', never heard' : w.late > 1 ? `, ${sec(w.late)} s late` : ''}`).join(' · ') + (h.words.length > 9 ? ` · and ${h.words.length - 9} more` : '');
     out.push(row([i + 1, `${p.mission.slice(0, 2)} \`${p.act}\``, when, `${new Set(p.heaps.map((x) => x.take)).size} of ${p.of}`, `${sec(p.cost)} s`, what]));
   });
+  if (hand) {
+    const lost = new Map<string, number>(), given = all.reduce((k, t) => k + t.given.length, 0);
+    for (const t of all) for (const g of unsaid(t, hand(t.given, t))) { const key = `${t.mission.slice(0, 2)} ${g.who} “${g.text}”`; lost.set(key, (lost.get(key) ?? 0) + 1); }
+    const sum = [...lost.values()].reduce((a, b) => a + b, 0);
+    out.push('', `## What the rule keeps back: ${sum} of ${given} sentences`, '', ...[...lost].sort((a, b) => b[1] - a[1]).map(([key, k]) => `- ${key}: in ${k} games`));
+  }
   out.push('', '## Said more than once in a game', '');
   const twice = new Map<string, { mission: string; games: number; most: number }>();
   for (const [take, words] of games) for (const [text, k] of words.reduce((m, w) => m.set(w.text, (m.get(w.text) ?? 0) + 1), new Map<string, number>())) if (k > 1) { const key = `${take.mission.slice(0, 2)} “${text}”`, x = twice.get(key) ?? { mission: take.mission, games: 0, most: 0 }; twice.set(key, { ...x, games: x.games + 1, most: Math.max(x.most, k) }); }

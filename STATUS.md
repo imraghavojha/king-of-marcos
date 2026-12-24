@@ -1,18 +1,26 @@
 state: ready
-step: The words of all sixteen missions. 1 of 4, the tool, is ready. 96 games are being played with it for part 2
+step: The words of all sixteen missions. 1 (tool), 3 (rule) and 4 (fifty sentences) are ready. 2 (table) has 53 of 96 games, the ones with four are being played
 
 ## Take over
-- `tools/lab/words.ts`: new. One mission: `node --experimental-strip-types --no-warnings tools/lab/words.ts 04`. All: see the head of the file.
-- `critique/01.md` to `critique/04.md`: as before, the table of their changes is in 3397dd4.
+- `tools/lab/words.ts`: new. One mission: `node --experimental-strip-types --no-warnings tools/lab/words.ts 04`. All, the table and the rule: see the head of the file.
+- `tests/needs/words/README.md`: what is in the patches, in which order they go, and what they change. `TABLE.md` next to it: the thirty worst places.
 
 ## Tested
-- `npx tsc --noEmit`: only the error that was there before (`tests/needs/speed/ways.ts`).
+- `npx tsc --noEmit`: only the error that was there before (`tests/needs/speed/ways.ts`). The same with all patches in.
+- With the rule: `tests/client/turns.test.ts` (new, 6), `tests/sim/crew.test.ts`, `tests/net/codec.test.ts` pass. `tools/audio/listen/signals.test.mjs`: 3 fail (written-down signals, voices, signals sent), and the same 3 fail without it. `tests/stage/speakers.test.ts` fails with and without it as well (`tests/needs/speaker.patch`).
+- With the new sentences, mission tests so far: `still-water` 70 of 70. The others are running.
 
 ## Pictures, please
-None.
+None. One thing to listen to on the Mac, once `rule.patch` is in: mission 3 from “Off the table!” on, and whether a shout that comes into somebody's sentence sounds like one.
 
 ## Needs from others
-- **Mission 12, it breaks the game.** Whoever is struck down by the blind man while something louder covers his steps (the sleeper, the chest, the phones, the loudspeaker) or while he runs barefoot ends the program: `TypeError: Cannot read properties of undefined (reading 'self')`, `src/sim/combat.ts:72`. `hushed()` (`content/missions/12-quiet-floor/life.ts:280`) hands out copies of the players, `blind.ts:98` hurts the copy, and `g.s.players.indexOf(copy)` is -1. Found with `words.ts 12 --seed 1`. Cure: in `blind.ts:98` hurt `g.s.players.find((o) => o.id === p.id)!`.
+- **Mission 12, it breaks the game:** whoever is struck down by the blind man while something louder covers his steps, or while he runs barefoot, ends the program (`src/sim/combat.ts:72`, `Cannot read properties of undefined (reading 'self')`). `tests/needs/words/crash-12.patch`, one line. Found with `words.ts 12 --seed 1`, and gone with the patch.
+- **Engine:** `tests/needs/words/rule.patch`.
+- **Missions 1 to 16:** `tests/needs/words/lines/NN.patch`, and once the rule is in, `must/NN.patch`.
+- **Voices:** 48 new sentences to record. `tools/audio/voice/script.py` does not see `content/missions/15-open-gym/blanco.ts`, because that file writes `line('mohit', …)` and not `say(`: eleven sentences there have no voice.
+- **A decision:** alone, about a quarter of all sentences are said by a friend who is not in the game (more than half in 5, 7 and 15). They come out of the empty air three metres in front of him. The phone could say them, or nobody. I changed nothing about it.
+- **`docs/PLAYBOOK.md` does not say who the four are.** What I read out of their own sentences is in `tests/needs/words/README.md`, part 3. If it is right, it belongs in the playbook.
 
 ## Open
-Parts 2, 3 and 4.
+- 43 more games for the table, then more seeds for what is never said in ten games.
+- The mission tests with the new sentences.
