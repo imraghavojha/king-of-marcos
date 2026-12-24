@@ -7,15 +7,20 @@ import { lines } from './lines.ts';
 
 // Their engines throw at whatever hangs red. A roll from the fifth floor, any window on six, five or four, a horn, three stones.
 type C = MissionContext;
-export const SIDES: Side[] = ['front', 'nets', 'bridge'];
-/** What the marker suggests: first the side they come up all night, then the front. The bridge is somebody's way out. */
-const FIRST: Side[] = ['nets', 'front', 'bridge'];
+/** Not over the bridge: the men on it are the ones who lower their crossbows later on. */
+export const SIDES: Side[] = ['front', 'nets'];
+/** What the marker suggests: first the side they come up all night, then the front, and once more the front, where the next row stands. */
+const FIRST: Side[] = ['nets', 'front'];
+/** The third hit takes the stairs. */
+export const LAST = 3;
 export const ROLLS = ['roll0', 'roll1', 'roll2'];
 /** Where the cloth lies ready on the fifth floor. */
 export const rolls = [spot(5, -7.4, 3, 0.9), spot(5, 1.4, 3.4, 0.9), spot(5, 7.6, -5, 0.9)];
 /** They have to turn the engines first when they have been made fools of once. */
 const TURNS = 26;
 const turning = (c: C) => ((c.counters['cloth/times'] ?? 0) === 1 ? TURNS : 0);
+/** Over the front a second time: the first three blocks are gone, and the stones come down between the next three. */
+const NEXT = [spot(1, -3, 49, -2), spot(1, -12, 50, -2), spot(1, 7, 49, -2)];
 const HORN = 1.5, LAND = [5, 6, 7], FLIGHT = 2.6;
 
 export const carrying = (c: C, p: PlayerState) => c.counters['cloth/' + p.id] !== undefined;
@@ -30,7 +35,7 @@ function window(p: PlayerState) {
   const [x, y] = inTower(p.position[0], p.position[2]);
   let best = -1, near = 2.6;
   WINDOWS.forEach((w, i) => {
-    if (w.level !== level) return;
+    if (w.level !== level || !SIDES.includes(w.side)) return;
     const d = Math.hypot(w.x - x, w.y - y);
     if (d < near) [near, best] = [d, i];
   });
@@ -43,6 +48,7 @@ export function hang(c: C, i: number) {
   c.counters['cloth/wait'] = turning(c);
   c.counters['cloth/hands'] = 0;
   for (const k of ['horn', 's0', 's1', 's2', 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
+  c.counters['cloth/again'] = taken(c, side) ? 1 : 0;
   mark(c, 'cloth/hung');
   c.act({ signal: 'cloth/hung' });
   c.act({ signal: 'cloth/' + side });
@@ -105,12 +111,12 @@ export function blow(c: C) {
   c.act({ signal: 'host/recall' });
 }
 /** One hangs there and the stones have not all come. */
-const hanging = (c: C) => since(c, 'cloth/hung') >= 0 && since(c, 'cloth/hung') < 9 + (c.counters['cloth/wait'] ?? 0);
+export const hanging = (c: C) => since(c, 'cloth/hung') >= 0 && since(c, 'cloth/hung') < 9 + (c.counters['cloth/wait'] ?? 0);
 function stones(c: C) {
   const wait = c.counters['cloth/wait'] ?? 0, t = since(c, 'cloth/hung') - wait;
   if (since(c, 'cloth/hung') < 0 || t > 9) return;
   if (t < 0) return held(c);
-  const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
+  const side = WINDOWS[c.counters['cloth/window']].side, to = side === 'front' && c.counters['cloth/again'] ? NEXT : TARGETS[side];
   if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
   LAND.forEach((land, k) => {
     if (t >= land - FLIGHT && mark(c, 'cloth/s' + k)) {
@@ -148,10 +154,9 @@ function land3(c: C, side: Side, k: number) {
   c.act({ signal: 'cloth/took/' + side });
   if (!first) return;
   // What the stones have not reached does not stay to see whether there are more.
-  mark(c, 'run/' + { front: 'front', nets: 'climbers', bridge: 'bridge' }[side]);
+  mark(c, 'run/' + (side === 'front' ? 'front' : 'climbers'));
   if (side === 'front') c.act(lines.front);
   if (side === 'nets') c.act(lines.nets);
-  if (side === 'bridge') c.act(lines.bridge);
 }
 /** Alone, the night guard hangs one himself, once somebody has shown him, or once he has watched them walk past it. */
 export function helper(c: C) {
@@ -162,9 +167,9 @@ export function helper(c: C) {
   if (since(c, 'guard/hangs') < 0) {
     if (level !== 5 && level !== 4) return;
     const due = answered(c) > 12 || (since(c, 'five/seen') > 50 && answered(c) < 0);
-    if (!due || SIDES.every((s) => taken(c, s)) || !mark(c, 'guard/hangs')) return;
+    if (!due || (c.counters['cloth/times'] ?? 0) >= LAST || !mark(c, 'guard/hangs')) return;
     c.act(lines.guardCloth);
-    const side = SIDES.find((s) => !taken(c, s))!, i = WINDOWS.findIndex((w) => w.level === level && w.side === side && Math.abs(side === 'front' ? w.x : w.y - (side === 'nets' ? 4.3 : -3)) < 4);
+    const side = open(c), i = WINDOWS.findIndex((w) => w.level === level && w.side === side && Math.abs(side === 'front' ? w.x : w.y - 4.3) < 4);
     c.counters['guard/window'] = i;
     c.act({ person: 'guard', to: WINDOWS[i].at, pace: 'run' });
     return;
@@ -177,12 +182,14 @@ export function helper(c: C) {
     c.act({ person: 'guard', mode: 'follow' });
   }
 }
+/** Where nobody has asked for stones yet, not even with the one that hangs there now. Then the front, where the next row stands. */
+const open = (c: C) => FIRST.find((s) => !taken(c, s) && !(hanging(c) && WINDOWS[c.counters['cloth/window']].side === s)) ?? 'front';
 /** Where one goes: to a roll, and with it on the shoulder to the nearest window that has something under it. */
 export function clothGoal(c: C) {
   const p = living(c).find((p) => carrying(c, p));
-  if (!p || (c.counters['cloth/times'] ?? 0) > 1) return 'loom';
-  const level = Math.max(4, Math.min(6, floorOf(p))), at = inTower(p.position[0], p.position[2]), free = FIRST.find((s) => !taken(c, s));
-  const list = WINDOWS.filter((w) => w.level === level && (!free || w.side === free)), far = (w: (typeof list)[number]) => Math.hypot(w.x - at[0], w.y - at[1]);
+  if (!p || (c.counters['cloth/times'] ?? 0) >= LAST) return 'loom';
+  const level = Math.max(4, Math.min(6, floorOf(p))), at = inTower(p.position[0], p.position[2]), free = open(c);
+  const list = WINDOWS.filter((w) => w.level === level && w.side === free), far = (w: (typeof list)[number]) => Math.hypot(w.x - at[0], w.y - at[1]);
   // Behind some windows stands a desk.
   const w = list.reduce((a, b) => (far(b) < far(a) ? b : a));
   return spot(level, w.side === 'front' ? w.x : 9.4, w.side === 'front' ? 10.6 : w.y);

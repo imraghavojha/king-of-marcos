@@ -168,7 +168,7 @@ function ward(f: Frame) {
     f.put('lump' + i, 'dust', spot(3, FRAME[0] - 3.4 + 2.3 * i, 8.4 + 0.5 * (i % 2), 3.2 - 3.1 * k * k), { yaw: i * 2.1, size: 0.5 + 0.7 * k });
   }
   if (t > 0.6) f.light('crackDay', spot(3, -1, 10.6, 2.9), 120, 7, DAY);
-  LYING.forEach(([x, y], k) => { if (!f.has('ward/bed/' + k)) f.put('mat' + k, 'litter', spot(3, x, y, 0.05), { yaw: TO.engines + 1.571 + 0.2 * (k - 1) }); });
+  LYING.forEach(([x, y], k) => { if (!f.has('ward/bed/' + k) && f.notes.some((n) => n.key === 'person:bed' + k)) f.put('mat' + k, 'litter', spot(3, x, y, 0.05), { yaw: TO.engines + 1.571 + 0.2 * (k - 1) }); });
 }
 
 // ---- Two and the lawn. Three shores, three ropes out through the front, and one windlass.

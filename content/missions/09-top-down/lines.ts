@@ -1,11 +1,10 @@
 const say = (speaker: string, line: string) => ({ speaker, line });
 /** Nobody can go on without it: it is said next, whoever else would like to say something (voice.ts). */
 const must = (speaker: string, line: string) => ({ speaker, line, must: true });
-// Names of the four, and 'neighbour' for the night guard. 'driver' is his sister, over the radio and at the van. 'caller' is on the telephone on seven.
+// Names of the four, and 'neighbour' for the night guard. 'driver' is his sister, over the radio and at the van. 'caller' is on the telephone on nine.
 export const lines = {
   // Roof
   see: say('raghav', 'They’re not aiming at us. They hit the flag.'),
-  radio: say('mohit', 'That’s the plant room. Somebody left a radio on.'),
   call: say('driver', 'Kellam roof? Nobody’s landing in this wind, honey. You come down to me.'),
   called: say('driver', 'I’m on the hill road, with the lights on. My brother’s in there somewhere, on nights.'),
   after: say('driver', 'If anybody’s got this radio, I’m on the hill road. Bring my brother.'),
@@ -29,10 +28,10 @@ export const lines = {
   coffee: say('neighbour', 'Last of the coffee. Go on, I’ve had six days of it.'),
   sweeper: say('neighbour', 'You can leave that on. It’s been company.'),
   candles: say('neighbour', 'They were on the cake upstairs. Didn’t seem right to leave them.'),
-  signs: must('neighbour', 'One minute. I haven’t done my last round. Window, door, book.'),
+  signs: must('neighbour', 'One minute. I haven’t done my last round. The window, and the book.'),
   thumps: say('neighbour', 'You get used to the thumps. It’s when they stop that you wake up.'),
-  handle: say('neighbour', 'That one sticks. You have to lift it.'),
   nothing: say('neighbour', '“Nothing to report.” Well.'),
+  phone: say('neighbour', 'You can get that. It’s never for me.'),
   ask: say('aadin', 'What do you usually put?'),
   sister: say('neighbour', 'She’s here? She drove here? In the van?'),
   idleKnock: say('raghav', 'He’s still knocking. Listen at the stairs.'),
@@ -48,7 +47,6 @@ export const lines = {
   horn: must('dhruv', 'That’s their horn. Get away from the window!'),
   front: say('aadin', 'They didn’t even look who was down there.'),
   nets: say('mohit', 'Okay. Nobody’s coming up that side again.'),
-  bridge: say('raghav', 'I’m not going across that first.'),
   again: say('dhruv', 'That worked. Why did that work? Do another one.'),
   slower: say('raghav', 'They’re turning them. Keep that window!'),
   torn: say('mohit', 'They’ve pulled it in. Get another roll!'),
@@ -71,7 +69,8 @@ export const lines = {
   higher: say('surgeon', 'Don’t look at the ceiling. Look at my hands.'),
   lamp: must('surgeon', 'You. Hold this. Higher, I have to see what I’m sewing.'),
   crack: must('surgeon', 'Those three, at the window. That ceiling won’t last. Bring them here, to me.'),
-  /** As a reminder: true for three of them and for the last one. */
+  crackTwo: must('surgeon', 'Those two, at the window. That ceiling won’t last. Bring them here, to me.'),
+  /** As a reminder: true for all of them and for the last one. */
   crackStill: say('surgeon', 'I don’t have everybody from the window yet.'),
   // When the first of it comes down on somebody. The bed frame leans on the wall beside them.
   prop: say('dhruv', 'It’s coming down in lumps. That bed’s nearly as tall as the room.'),

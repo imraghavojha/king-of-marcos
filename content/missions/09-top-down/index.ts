@@ -4,7 +4,7 @@ import type { PlayerState } from '../../../src/shared/types.ts';
 import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
-import { cloth, clothGoal, helper, ROLLS, rolls } from './cloth.ts';
+import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
 import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
@@ -116,7 +116,7 @@ const talk: Beat[] = [
   once('coffee', (c) => since(c, 'guard/signs') > 5 && since(c, 'guard/signs') < 40 && !split(c) && !!c.near(c.person('guard')?.position ?? 'book', 9) && calm(c, 4), [cue('guard/thermos'), lines.coffee]),
   once('sister', (c) => since(c, 'guard/follows') > 1 && since(c, 'guard/follows') < 30 && leaning(c) < 0 && (c.counters['said/called'] !== undefined || c.counters['said/late-call'] !== undefined) && calm(c, 1), [lines.sister]),
   once('horn', (c) => since(c, 'cloth/horn') > 0.2, [lines.horn]),
-  once('again', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/done') > 3 && since(c, 'cloth/hung') < 0 && !cut(c) && calm(c), [lines.again]),
+  once('again', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/done') > 2 && !hanging(c) && calm(c, 0), [lines.again]),
   once('slower', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 3 && since(c, 'cloth/hung') < 9 && since(c, 'cloth/done') > 5 && calm(c, 0), [lines.slower]),
   once('torn', (c) => since(c, 'cloth/torn') > 0.3, [lines.torn]),
   once('sling', (c) => !c.used('sling') && !!c.near('sixWindow', 4) && !!c.looks('engineHill', 120) && calm(c, 2), [lines.sling]),
@@ -162,13 +162,13 @@ export default {
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
-    ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['handle', areas.handle.center], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
+    ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },
     { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
     { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
     { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, work: 8, actions: [cue('lift/hook')] },
     ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
-    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, work: 11, actions: [cue('two/beam')] },
+    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, work: 6, actions: [cue('two/beam')] },
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
@@ -188,13 +188,14 @@ export default {
       pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
       beats: [
         ...always,
-        { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls'), lines.radio] },
+        { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls')] },
         { id: 'called', when: (c) => since(c, 'radio/answered') > 0.6, actions: [lines.call] },
         { id: 'climbs', when: (c) => since(c, 'fell/0') > 3, actions: [{ send: ['climber', 'climber', 'levy'], from: 'roofB' }] },
         // While one of them holds the mast, the others hold the roof.
         { id: 'climbs2', when: (c) => c.work('mast') > 0.2 || c.used('mast'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
       ],
-      nudge: (c) => (since(c, 'fell/0') > 0 ? [lines.idleRoof] : [lines.idleRadio]),
+      // Not to somebody who is on the stairs already.
+      nudge: (c) => (since(c, 'fell/0') < 0 ? [lines.idleRadio] : lowest(c) > 11 ? [lines.idleRoof] : undefined),
       settle: [{ setProp: 'radio', active: false }, { setProp: 'mast', active: false }, { setProp: 'answer', active: false }, { setProp: 'stay', active: false }],
       done: (c) => spoken(c) || stays(c, 11, 15) || (fell(c, 2) && below(c, 11)),
     },
@@ -237,7 +238,8 @@ export default {
     {
       // From nine into the room on eight that has no way on. lean.ts leads on from here, or past it if somebody is below already.
       id: 'down',
-      goal: 'The red floor',
+      // The next goal is the red floor, and it is on the screen as soon as he comes along. people.ts
+      goal: 'His last round',
       region: ['upper'],
       enter: 'done',
       // He will not go before he has signed off. Those who will not wait for that go on.
@@ -322,7 +324,7 @@ export default {
         { id: 'pondmen', kind: 'patrol', pastime: true, at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       beats: [...always, away, alive('alone', alone)],
-      nudge: (c) => [c.used('lamp') ? (since(c, 'ward/moved') < 0 ? lines.crackStill : lines.ropes) : lines.lamp],
+      nudge: (c) => [c.used('lamp') ? (since(c, 'ward/moved') < 0 ? lines.crackStill : lines.ropes) : lines.lamp].filter((l) => l !== lines.ropes || since(c, 'said/ropes') > 25),
       settle: [],
       done: wardDone,
     },

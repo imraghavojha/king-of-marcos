@@ -162,8 +162,10 @@ export function apart(c: C) {
 // ---- The night guard
 /** He has something to do first, on the only floor where nothing has happened. */
 export const signing = (c: C) => since(c, 'guard/found') >= 0 && since(c, 'guard/follows') < 0;
-/** The window with the engines in it, a door that sticks, and his book. Seconds he stays at each. */
-export const ROUND = { pane: 5.5, handle: 4.5, book: 6 };
+/** The window with the engines in it, and his book. Seconds he stays at each. */
+export const ROUND = { pane: 5.5, book: 6 };
+/** The glass is in the way: nearer than a metre and a half he does not get to it. */
+const THERE = 1.9;
 type Stop = keyof typeof ROUND;
 const STOPS = Object.keys(ROUND) as Stop[];
 /** He goes to whatever nobody has done for him yet. Whoever has walked past him to the window has saved him the way there, and he sees that. */
@@ -174,18 +176,16 @@ function round(c: C, p: NonNullable<ReturnType<MissionContext['person']>>, waits
     if (q && !c.used(q.id) && q.active !== open) c.act({ setProp: q.id, active: open });
     if (c.used('round/' + k) && mark(c, 'guard/' + k)) c.act({ signal: 'guard/' + k });
   }
-  // It has to be lifted, and what one writes is always the same. He says so to whoever is at it.
-  if (c.work('round/handle') > 0.1 && since(c, 'guard/handle') < 0 && calm(c, 1) && mark(c, 'said/handle')) c.act(lines.handle);
+  // What one writes is always the same.
   if (c.work('round/book') > 0.1 && since(c, 'guard/book') < 0 && calm(c, 2) && mark(c, 'said/ask')) c.act(lines.ask);
   if (waits && since(c, 'guard/found') > 4 && calm(c, 1) && mark(c, 'guard/signs')) c.act(lines.signs);
   const at = STOPS[(n['guard/to'] ?? 0) - 1], signs = since(c, 'guard/signs');
   if (at && !did(at)) {
     const there = areas[at].center, gone = since(c, 'guard/way');
-    if (gone > 1 && (Math.hypot(p.position[0] - there[0], p.position[2] - there[2]) < 1.4 || gone > 25)) {
+    if (gone > 1 && (Math.hypot(p.position[0] - there[0], p.position[2] - there[2]) < THERE || gone > 25)) {
       mark(c, 'guard/did/' + at);
       mark(c, 'guard/' + at);
       c.act({ signal: 'guard/' + at });
-      if (at === 'handle' && mark(c, 'said/handle')) c.act(lines.handle);
     }
   } else if (signs > 1 && (!at || !his(at) || since(c, 'guard/did/' + at) > ROUND[at])) {
     const open = STOPS.filter((k) => !did(k)), next = open.find((k) => !c.work('round/' + k)) ?? open[0];
@@ -238,6 +238,8 @@ export function guard(c: C) {
   // His last round first, the way he has gone it for six nights.
   const waits = since(c, 'guard/left-alone') < 14 && !split(c);
   if (!n['guard/follows']) round(c, p, waits);
+  const { objective } = host(c).s;
+  if (objective && c.id === 'down') objective.goal = signing(c) ? 'His last round' : 'The red floor';
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;

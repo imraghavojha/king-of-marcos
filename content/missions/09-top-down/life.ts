@@ -9,6 +9,7 @@ import { areas, flat, floorOf, inTower, levels, spot, TURN } from './places.ts';
 import { downstairs, run } from './people.ts';
 import { settled, split } from './lean.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { highest, living, lowest, warned } from './tower.ts';
 
 // Ten small things that go on in this tower whether anybody comes or not. docs/LIFE.md says what they are for, NOTES.md has a line
@@ -37,8 +38,8 @@ export const CANDLES: At = [-5.4, -13.9];
 /** The way of the sweeper: from his door, against which it knocks because it used to be open, through between the stairs, up and down the hall, and back. */
 export const SWEEPS: At[] = [[-5.4, -10.3], [-5.3, -9.5], [-3, -9.5], [-3, 1.4], [-10.4, 1.4], [-10.4, 2.6], [4.4, 2.6], [4.4, 3.9], [-10.4, 3.9], [-3, 3.9], [-3, -9.5], [-5.3, -9.5]];
 export const PLUMB: At = [-8.2, 3];
-/** On seven somebody has put it on the rack that lies on its side. */
-export const PHONE: At = [-2.4, -9.45];
+/** On nine, on the desk in the room with the window he looks out of. */
+export const PHONE: At = [-4.95, 8.9];
 /** The window on the back of six, five and four that he hangs in front of. */
 export const PANE: At = [0.675, -15.35];
 export const COPIER = { at: [6.4, 3.2] as At, wall: [3.1, 4.7] as At };
@@ -58,16 +59,6 @@ export const plays: Play[] = [
       { for: 4, men: [[by(cot, 0, -0.8), 'kneel', cot]], cue: 'boots/tried' }, { for: 1, men: [[by(cot, 0, -0.8), 'grab', cot]], cue: 'boots/taken' },
       { for: 5, men: [[sits, 'kneel', by(sits, 0, -1)]], cue: 'boots/on' }, { for: 1.6, men: [[turns, 'idle', by(turns, 1, 0)]] },
       { for: 4, men: [[sits, 'kneel', by(sits, 0, -1)]], cue: 'boots/off' }, { for: 3, men: [[by(cot, 0, -0.8), 'kneel', cot]], cue: 'boots/back' },
-    ],
-  },
-  {
-    // It rings. He takes it off, it speaks, he puts it back as carefully as he can, and goes and prays. It rings.
-    id: 'phone', level: 7, stage: 4, men: ['engineer'],
-    loop: [
-      { for: 2.6, men: [[by(PHONE, 1.05, -0.15), 'idle', PHONE]], cue: 'phone/rings' }, { for: 1.2, men: [[by(PHONE, 1.05, -0.15), 'grab', PHONE]], cue: 'phone/lifted' },
-      { for: 3.6, men: [[by(PHONE, 1.05, -0.15), 'idle', PHONE]] }, { for: 0.8, men: [[by(PHONE, 1.05, -0.15), 'flinch', PHONE]] },
-      { for: 1.6, men: [[by(PHONE, 1.05, -0.15), 'operate', PHONE]], cue: 'phone/down' }, { for: 5, men: [[by(PHONE, 2.7, -0.9), 'pray', PHONE]] },
-      { for: 3, men: [[by(PHONE, 2.7, -0.9), 'idle', PHONE]], cue: 'phone/rings' },
     ],
   },
   {
@@ -193,7 +184,7 @@ function lies(c: C, id: string, at: Vec3, active = true, once = false) {
   // Where it stands when nobody is near is nobody's business, but it must not stay in the air.
   if ((on || once || c.tick % 15 === 0) && q.position.some((v, k) => Math.abs(v - at[k]) > 0.004)) c.act({ moveProp: id, at });
 }
-const LEVEL: Record<string, number> = { pair: 10, cake: 10, candles: 9, sweeper: 9, plumb: 8, phone: 7, phoneShot: 7, cleaner: 6, copier: 4, shore: 2, bowl: 1 };
+const LEVEL: Record<string, number> = { pair: 10, cake: 10, candles: 9, sweeper: 9, plumb: 8, phone: 9, phoneShot: 9, cleaner: 6, copier: 4, shore: 2, bowl: 1 };
 /** Upstairs it ends when the boards on eight are waiting for them, and on eight itself when the floor groans. */
 const draws = (c: C, id: string) => (settled(c) || since(c, LEVEL[id] === 8 ? 'lean/groans' : 'lean/ready') < 0) && living(c).some((p) => floorOf(p) === LEVEL[id]);
 
@@ -279,35 +270,15 @@ function plumb(c: C) {
   if (c.used('plumb') && mark(c, 'life/plumb')) c.act({ reward: 'brick', at: spot(8, ...PLUMB, 0.05) });
 }
 
-// ---- Seven
+/** It rings while he does his last round, on a desk he walks past. It has never been for him. Answered or shot, it is quiet. */
 function phone(c: C) {
-  const p = play('phone'), q = perform(c, p);
-  if (!q) return;
-  const [i] = q.men, { key } = q, answered = c.used('phone'), shot = c.used('phoneShot');
-  const gone = warned(c, 4);
-  lies(c, 'phone', spot(7, ...PHONE, 1), !gone && !shot);
-  lies(c, 'phoneShot', spot(7, ...PHONE, 0.95), !gone && !answered);
-  if (answered && mark(c, key + '/answered')) c.act(lines.hold);
-  if (i < 0) return;
-  if (since(c, key + '/spoiled') >= 0) {
-    if (since(c, key + '/spoiled') === 0) pose(host(c), i, 'join');
-    return;
-  }
-  if (since(c, key + '/seen') < 0 && !answered && !shot) {
-    if (comes(c, 7, where(c, i), 5)) {
-      mark(c, key + '/seen');
-      c.act({ signal: 'phone/yours' });
-    } else return onward(c, p, q.men);
-  }
-  // He steps aside, and shows whoever it is for. When it is quiet he is the happiest man in the building, and in nobody's way.
-  const quiet = Math.max(since(c, key + '/answered'), shot ? 0 : -1);
-  if (!answered && !shot) {
-    const rings = since(c, key + '/seen') % 6;
-    if (rings < 1 / 31) c.act({ signal: 'phone/rings' });
-  }
-  if (!walk(c, i, 7, by(PHONE, 1.6, -1.7))) return;
-  stay(c, i, quiet < 0 ? 'point' : quiet < 7 && !shot ? 'cheer' : 'pray');
-  turn(c, i, PHONE);
+  const answered = c.used('phone'), shot = c.used('phoneShot'), gone = warned(c, 3), rings = since(c, 'guard/signs') - 3;
+  lies(c, 'phone', spot(9, ...PHONE, 1), !gone && !shot);
+  lies(c, 'phoneShot', spot(9, ...PHONE, 0.9), !gone && !answered);
+  if (answered && mark(c, 'life/phone/answered')) c.act(lines.hold);
+  if (answered || shot || gone || rings < 0 || since(c, 'guard/follows') > 6 || highest(c) < 9) return;
+  if (rings % 7 < 1 / 31) c.act({ signal: 'phone/rings' });
+  if (since(c, 'guard/pane') > 5 && since(c, 'guard/pane') < 25 && calm(c, 1) && mark(c, 'said/phone')) c.act(lines.phone);
 }
 
 // ---- Six, five and four, from outside
@@ -453,8 +424,8 @@ export const things = [
   { id: 'candles', at: spot(9, CANDLES[0], CANDLES[1] + 0.3, 0.9), via: 'use' as const, radius: 1.8, actions: [{ signal: 'candles/lit' }] },
   { id: 'sweeper', at: spot(9, ...SWEEPS[0], 0.1), via: 'use' as const, radius: 1.5, actions: [{ signal: 'sweeper/off' }] },
   { id: 'plumb', at: spot(8, ...PLUMB, 1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'plumb/cut' }] },
-  { id: 'phone', at: spot(7, ...PHONE, 1), via: 'use' as const, radius: 1.9, actions: [{ signal: 'phone/answered' }] },
-  { id: 'phoneShot', at: spot(7, ...PHONE, 0.95), via: 'shot' as const, radius: 0.3, actions: [{ signal: 'phone/shot' }] },
+  { id: 'phone', at: spot(9, ...PHONE, 1), via: 'use' as const, radius: 1.9, actions: [{ signal: 'phone/answered' }] },
+  { id: 'phoneShot', at: spot(9, ...PHONE, 0.9), via: 'shot' as const, radius: 0.3, actions: [{ signal: 'phone/shot' }] },
   { id: 'cleaner', at: spot(6, PANE[0], PANE[1] + 0.95, 1.2), via: 'use' as const, radius: 1.9, actions: [{ signal: 'six/window' }] },
   { id: 'copier', at: spot(4, ...COPIER.at, 1.12), via: 'use' as const, radius: 2, actions: [] },
   { id: 'shore', at: spot(2, ...COLUMNS[1], 1), via: 'use' as const, radius: 1.8, work: 1, actions: [{ signal: 'two/shore' }] },
