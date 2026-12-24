@@ -1,5 +1,5 @@
 import type { Game } from './index.ts';
-import { Button, type Vec3, type VehicleId } from '../shared/types.ts';
+import { Button, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
 import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
@@ -273,13 +273,21 @@ export function mapTick(g: Game, steps = 250) {
 }
 /** After a checkpoint: the undamaged town, and then everything that was broken by then. */
 export function remap(g: Game) {
-  const w = g.world;
-  if (!g.land) return;
-  g.land.reset();
+  const w = g.world,
+    { land } = g,
+    c = w.course;
+  if (!land) return;
+  const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0),
+    stood = g.s.players.map(on),
+    // Nothing broken yet: this is a save that is being loaded. Nobody is waiting for a step.
+    loaded = !land.reset();
   w.stale.length = 0;
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
-  mapTick(g, Infinity);
+  // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
+  // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now.
+  const all = loaded || g.s.players.some((p, i) => stood[i] && !on(p));
+  mapTick(g, all ? Infinity : undefined);
 }
 export function actTick(g: Game) {
   const s = g.s,
