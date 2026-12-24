@@ -87,6 +87,8 @@ export const fall: Big = {
 };
 export function falling(c: C) {
   if (c.id !== 'fall') return;
+  // Nobody fights with somebody who is watching this, and nobody is left to run after.
+  for (const group of ['company', 'ushersWest', 'ushersEast', 'ushersNorth', 'ushersSouth']) if (c.alive(group)) c.act({ group, pose: 'flee' });
   const step = c.big, to = RUN[step] ?? null, t = c.piece('wreck/castle');
   if (step !== '' && mark(c, 'house/out')) c.act(cue('house/leaves'));
   light(c, to);

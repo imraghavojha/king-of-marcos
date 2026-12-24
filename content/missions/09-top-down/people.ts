@@ -98,9 +98,21 @@ export function freeze(c: C, i: number) {
   pose(g, i, 'spectate');
   a.calm[i] = 1;
 }
+/** Two in one place, whatever brought them there: one steps aside. The engine keeps those who walk apart, but not from one who stands and looks. */
 export function apart(c: C) {
   if (c.tick % 3) return;
   const g = host(c), a = g.s.army, v = a.view;
+  if (c.tick % 15 === 0)
+    for (let i = 0; i < v.count; i++) {
+      if (!(a.hp[i] > 0) || v.engine[i]) continue;
+      for (let j = 0; j < i; j++) {
+        const x = v.x[i] - v.x[j], z = v.z[i] - v.z[j];
+        if (x * x + z * z > 0.07 || !(a.hp[j] > 0) || v.engine[j] || Math.abs(v.y[i] - v.y[j]) > 0.5) continue;
+        // The one who has nothing to do there. Whoever works or sits stays where his work is.
+        const k = v.pose[i] ? j : i;
+        if (!v.pose[k] || v.pose[k] === 6) c.counters['apart/' + v.id[k]] = 12;
+      }
+    }
   for (const key in c.counters) {
     if (!key.startsWith('apart/')) continue;
     const i = v.id.indexOf(+key.slice(6)), left = c.counters[key]--;
@@ -123,16 +135,6 @@ export function apart(c: C) {
       [v.x[i], v.y[i], v.z[i]] = [x, y, z];
       break;
     }
-  }
-}
-/** Whoever runs away in here ends on a landing with all the others who ran. Once nobody sees him any more, he has got out. */
-export function fled(c: C) {
-  if (c.tick % 30) return;
-  const { army: a } = host(c).s, v = a.view;
-  for (let i = 0; i < v.count; i++) {
-    const key = 'fled/' + v.id[i];
-    if (!(a.hp[i] > 0) || v.pose[i] !== 7 || Math.hypot(...inTower(v.x[i], v.z[i])) > 16) { if (c.counters[key] !== undefined) delete c.counters[key]; continue; }
-    if (!mark(c, key) && since(c, key) > 4 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) { delete c.counters[key]; c.retire(v.id[i]); }
   }
 }
 

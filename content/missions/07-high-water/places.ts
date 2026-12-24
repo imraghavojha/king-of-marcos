@@ -9,6 +9,8 @@ export const starts: Vec3[] = [start, [505.4, -38.4, 187.6], [502, -38.5, 187], 
 /** Down the lawn, towards the drum. */
 export const look = 0.38;
 
+/** The way up from the ground behind the arena. */
+export const BEHIND: [number, number, number] = [635, -36.5, 43];
 export const areas = {
   // Ground of the acts. PLAN.md, "Acts".
   /** River centre and the lawn, up to six metres from the edge. Shared by every act, so nobody is sent on by turning back. */
@@ -17,6 +19,9 @@ export const areas = {
   park: polygon([[396, 52], [440, 20], [500, 18], [514, 40], [512, 112], [540, 166], [530, 200], [508, 236], [474, 232], [452, 226], [400, 222], [372, 214], [366, 186], [366, 150], [388, 100]], -41, 5),
   /** The bridge over the water that is held back, both ends of it, and the foot of the dam. */
   damhead: polygon([[436, 16], [436, 50], [452, 56], [478, 56], [492, 50], [492, 16]], -42, 3),
+
+  /** Everything that goes under. */
+  lakeside: polygon([[366, 6], [366, 236], [500, 236], [548, 150], [532, 6]], -39.6, 6),
 
   // Things in it
   edge: spot([477, -41.5, 122], 9),
@@ -28,6 +33,8 @@ export const areas = {
   /** Behind the east wall of the pool, where one gets out. */
   landing: polygon([[436, 212.6], [441.4, 209.8], [446.4, 204], [449.4, 199.6], [462, 206], [466, 232], [440, 232], [430, 222]], -40.6, 3),
   hire: spot([482, -37.89, 219], 5),
+  /** Behind its counter. */
+  window: spot([481.4, -37.9, 216.6], 2),
   breezeway: spot([510.4, -37.77, 215], 5),
   yard: spot([487, -37.9, 206], 5),
   hut: spot([490, -41, 150], 7),
@@ -67,9 +74,9 @@ export const dam: CompiledBuilding = {
     health: FULL, mass: 5000, supports: [], need: 0, outline: null, opening: null,
   })),
 };
-/** Two that anybody can reach, from the crown or from the mud. They hold the ends. */
-export const wedges: Vec3[] = [457.8, 470.6].map((x) => [x, crownY + 0.25, damZ + 1]);
-/** And the one that holds the middle, down in the mud, where the river presses hardest. */
+/** Three that one reaches from the crown or from the mud: a wedge in the west, a brace in the east, a post in the middle. pins.ts. */
+export const wedges: Vec3[] = [457.8, 470.6, 464.2].map((x) => [x, crownY + 0.25, damZ + 1]);
+/** And the one that nobody has thought of, down in the mud, where the river presses hardest. */
 export const PIN: Vec3 = [464.2, -43.15, damZ + 1.25];
 /** Two ladders at its foot. They go when it goes. */
 export const ladders = [
@@ -138,3 +145,6 @@ export const crosswise = Math.atan2(mid.dx, mid.dz);
 export const DECK = -41.3, LIP = -41.6, BANK = 12;
 /** Metres down the bed at which their war wagon stands. */
 export const WAGON = 57;
+
+/** The man with the chair: on the bridge behind the dam, and at the pool when there is no dam any more. */
+export const ANGLER = { seat: [473.6, 17.6] as readonly [number, number], pool: [436.4, 215.2] as readonly [number, number] };

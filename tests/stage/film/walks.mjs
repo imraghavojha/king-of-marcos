@@ -21,7 +21,7 @@ export const walks = {
   // Mission 14, the talk at the bench: honest answers, one look at the tank while the master's back is turned, the gun on the right, a nod.
   // --mission 14-office-hours --query act=forge
   bench: [
-    { to: [-652.1, 225.6] }, { hears: 'Are you smiths', look: [-651.6, -3.5, 222.4] }, { wait: 1.6, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
+    { hears: 'Come here', look: [-651.6, -3.5, 222.4] }, { to: [-652.3, 231.5] }, { to: [-650.9, 230.2] }, { to: [-649.7, 228.3] }, { to: [-650.4, 226.6] }, { to: [-651.7, 225.2] }, { hears: 'Are you smiths', look: [-651.6, -3.5, 222.4] }, { wait: 1.6, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
     { hears: 'for my scholar', look: [-651.6, -3.5, 222.4] }, { wait: 1.4, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
     { hears: 'look left', look: [-650, -3.6, 220.4] }, { wait: 2.4, look: [-650, -3.6, 220.4] }, { wait: 1.5, look: [-654.3, -3.9, 225.1] },
     { hears: 'I was gone', look: [-650, -3.6, 220.4] }, { wait: 1.6, look: [-650, -3.6, 220.4] }, { shake: 1.9, look: [-650, -3.6, 220.4] },

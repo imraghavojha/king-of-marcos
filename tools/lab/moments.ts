@@ -124,13 +124,14 @@ function watchFrom(mission: string, level: () => SimOptions & { mission: Mission
     ({ snapshot: s, events } = session.step(frames, ...who.map((w) => w.look)));
     for (const e of events) if (e.type === 'brought') who[s.players.findIndex((p) => p.id === e.player)]?.brought(e.yaw);
     if (own && began < 0) { const wait = waitsFor(game); if (wait && s.players.some((p) => wait.inside(p.position))) came++; }
-    const matters = mattersNow(game), fresh = matters.filter((m) => !known.has(m.step));
+    // On the way there may be another moment. That one is watched by itself, and nobody refuses anything yet.
+    const early = !!from && began < 0 && actOf(s) !== act, matters = early ? [] : mattersNow(game), fresh = matters.filter((m) => !known.has(m.step));
     audience.after(session.tick, s, events, who.map((w) => w.look), matters, guideOf(game));
     // What the worst picture looked like can only be drawn now.
     for (const seen of audience.watching) if (seen.worst?.tick === session.tick) pictures.set(seen, drawing(world, s, seen.worst.eye, matters.filter((m) => m.step === seen.step), `${habit}, "${seen.step}": ${Math.round(seen.worst.sight.reached * 100)}% of the rays arrive, ${Math.round(seen.worst.sight.height * 100)}% of the height`));
     if (hands) {
       const lead = guideOf(game), defiant = bout >= 0 && session.tick - bout <= SULK + TURN;
-      if (own && lead && !bouts.length) defy(lead.at);
+      if (own && lead && !bouts.length && !early) defy(lead.at);
       for (const x of audience.watching) { const r = rest.get(x) ?? { ticks: 0, good: 0, was: 0 }; if (!defiant) { r.ticks++; r.good += x.good - r.was; } r.was = x.good; rest.set(x, r); }
     }
     if (fresh.length) {

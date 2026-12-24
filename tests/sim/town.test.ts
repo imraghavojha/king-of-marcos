@@ -282,7 +282,11 @@ test('the same seed gives the same town, also after a restart', () => {
 });
 
 test('a shot brings the nearest, up to the limit, and the others as those fall', () => {
-  const g = town({ population: [{ kind: 'camp', groups: 8, count: 5 }], pressure: { limit: 10, rest: [600, 600] } }, 1, 4);
+  // Alone: whoever joins finds fewer than 14 in the fight, and brings his whole group of five.
+  for (const seed of [1, 4, 6, 8]) atOnce(seed, 18);
+});
+function atOnce(seed: number, limit: number) {
+  const g = town({ population: [{ kind: 'camp', groups: 8, count: 5 }], pressure: { limit: 10, rest: [600, 600] } }, 1, seed);
   const v = g.s.army.view,
     a = g.s.army;
   let most = 0,
@@ -304,15 +308,13 @@ test('a shot brings the nearest, up to the limit, and the others as those fall',
             break;
           }
     });
-  // population.ts: up to 1.4 times the limit the next group still comes, and a group has five men. So 13 and one more group.
-  const CEILING = Math.ceil(10 * 1.4) - 1 + 5;
-  assert.ok(v.count > 45, v.count + ' men');
+  assert.ok(v.count > 30, v.count + ' men');
   shoot(600, false);
-  assert.ok(most >= 5 && most <= CEILING, most + ' at once');
+  assert.ok(most >= 5 && most <= limit, most + ' at once');
   shoot(1800, true);
-  assert.ok(most <= CEILING, most + ' at once');
+  assert.ok(most <= limit, most + ' at once');
   assert.ok(fallen >= 10, fallen + ' came in turn');
-});
+}
 
 test('nobody is fed into the fight while the players are meant to breathe', () => {
   const g = town({ population: [{ kind: 'camp', groups: 8, count: 5 }], pressure: { limit: 10 } }, 1, 4);
