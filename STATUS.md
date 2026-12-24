@@ -1,5 +1,5 @@
-state: working
-step: merged with build 8e9ab0e and measured again there. The lab over all missions is still running, for build and for this branch
+state: ready
+step: answers.ts is ready on build 68df753, with tests, yards and measurements. Not everything section 8 asks for is met, see Open
 
 ## Take over
 
@@ -10,18 +10,19 @@ step: merged with build 8e9ab0e and measured again there. The lab over all missi
 
 New in `answers.ts` against build:
 
-- **The false officer was hardly ever understood.** He shouted before anybody could see him: 1 of 29 shouts was seen. Your test "every answer is told once" fails on build because of it here. Now the first shout waits up to seven seconds for somebody to see it.
-- Groups that cannot carry an answer (horses, dogs, those with a plan) stay in the list and are not sent home. Sending them home was a present to the habit.
+- **The false officer was hardly ever understood.** He shouted before anybody could see him: 1 of 29 shouts was seen, and none of 11 groups was told. Now the first shout waits until somebody sees it: 12 of 15, and 10 of 12.
+- Until an answer has been seen once in a mission, only groups come that can carry it, as in your version. After that horses, dogs and groups with a plan stay in the list. Sending them home every time was a present to the habit.
 - Smoke is smaller and shorter, and they do not strike through it at somebody who has left.
 - Two climb and two look up against somebody on a roof.
-- If nobody has the breath to shout, they wait up to three seconds for somebody who has.
+- If nobody has the breath to shout, they wait up to five seconds for somebody who has. Nobody is chosen who is marching, has just been hit or is in a rage.
 - Planks: "Throw something!" and not "Go around!". Whoever went around did worse than whoever ignored them.
 
 ## Tested
 
-- `tests/sim` and `tests/lab`: 5 tests fail, and the same 5 on an untouched build here: `balk`, `occupied`, `courage` and two in `drag`. All 38 of habits and answers pass.
-- Bots, cost, difficulty and rhythm, all on the new base: `src/sim/choice/NOTES.md`. In short: 0.002 ms a tick (0.05 allowed), no answer costs a third, as many careful players get through and as many rests as with an army that knows nothing.
-- Lab: running.
+- `tests/sim` and `tests/lab`: 683 pass, 5 fail, and the same 5 on an untouched build 68df753 here: two in `blocks`, two in `drag`, `occupied`. All of habits and answers pass.
+- **Lab, all 16 missions, 243 games on each side**, build 8e9ab0e against this branch, both with an army that knows all eight habits from the start. No mission finishes less often, `13-bus-loop` 17 of 19 and not 16. New notes, one or two games each: a frozen soldier in 08, a missed moment in 09, one inside a wall and stacked soldiers in 11, stacked soldiers in 15. I played them again: nobody in them carries an answer. **Not run on 68df753, which has missions 5, 6, 7 and 9 new.**
+- **That says less than it sounds**, because answers are rare there: 24 groups in 318 minutes.
+- Bots, cost, difficulty and rhythm: `src/sim/choice/NOTES.md`. In short: 0.002 ms a tick (0.05 allowed), no answer costs a third, as many careful players get through and as many rests as with an army that knows nothing. Difficulty and rhythm were measured shortly before the last changes to who shouts and who comes first.
 
 ## Where I depart from the design, and why
 
@@ -42,8 +43,8 @@ New in `answers.ts` against build:
 
 ## Open
 
-- **"The opposite habit does better against it than before" (section 8) is not met.** Closest is `roof` (+15 ± 9 %). `run`, `wheels` and `indoors` stay as they were, `blast` too within the error, and against `still`, `officer` and `far` the opposite is a little worse (−13 to −14 ± 6). It is still far better than the habit, except for the officer.
-- **`roof` is a present to a bot** (+49 ± 14 %), `far` perhaps (+15 ± 9). More men come up, and he shoots them. Whether people feel cornered, a bot cannot say.
-- **The army is slow to learn**: the first answer came after four to five minutes on regular (measured on the base before), as the three fights of the design ask for. In a short mission it depends on the save.
-- With the eight groups answers come once or twice in two minutes, because a group with a plan carries none.
+- **In the campaign one hardly sees an answer.** Even an army that knows everything showed 20 in 318 minutes of the lab, in 10 of 16 missions. Half of the time there is no act or the director is off, and half of the groups have a plan or are horses or dogs. If it is to be a feature people talk about, more acts have to leave room for ordinary groups. That is a decision about the missions, not about `answers.ts`.
+- **"The opposite habit does better against it than before" (section 8) is only met for `roof`** (+23 ± 8 %). `officer` (−13 ± 6) and `far` (−15 ± 6) are a little worse, the others as before within the error. Except for the officer, and for the roof and the house once they are answered, the opposite is still far better than the habit.
+- **`roof` is a present to a bot** (+67 ± 16 %), `far` probably (+25 ± 13). More men come up, and he shoots them. Whether people feel cornered, a bot cannot say.
+- **The army is slow to learn**: the first answer came after four to five minutes on regular (measured on 52c317e), as the three fights of the design ask for. In a short mission it depends on the save.
 - Nobody has played this over a network, or looked at it. Whether it is fun, whether people notice that the army has noticed, and whether the gestures can be read, I cannot judge.
