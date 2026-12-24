@@ -1,13 +1,14 @@
 // Between animator.ts of the players and feet.ts. The animator keeps its own feet; this stands beside them and is asked instead when a switch says so.
 // With every switch off there is no Body at all, and the animator goes the way it always went.
-import type { World } from '../../../sim/world.ts';
-import type { Shown } from '../players/animator.ts';
+import type { Animator, Shown } from '../players/animator.ts';
 import { B, type Clip } from '../players/data.ts';
 import { clamp, ease, mix, rotate, smooth, wrap } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, Feet, going, shoe } from './feet.ts';
 import { Reach } from './reach.ts';
 import { on } from './switch.ts';
+
+type World = NonNullable<Parameters<Animator['update']>[2]>;
 
 /** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
 export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'span', 'find'] as const;
