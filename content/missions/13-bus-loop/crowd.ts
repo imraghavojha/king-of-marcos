@@ -5,6 +5,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, busWay, groups, ids, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
+import { alsoCame, other } from './turn.ts';
 
 // Everything with a mind of its own: the three groups and the bus. The tower is in bridge.ts. All memory is in the saved counters.
 type C = MissionContext;
@@ -28,6 +29,8 @@ export function along(way: readonly Vec3[], d: number): { at: Vec3; from: Vec3; 
 export const called = (c: C, id: GroupId) => c.counters['go/' + id] !== undefined;
 export const queued = (c: C, id: GroupId) => c.counters['in/' + id] !== undefined;
 export const everybody = (c: C) => ids.every((id) => queued(c, id));
+/** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
+export const held = (c: C) => c.counters['other/on'] !== undefined && c.counters['other/over'] === undefined;
 export const place = (c: C, id: GroupId): Vec3 => c.person(id)?.position ?? groups[id].way[0];
 
 function call(c: C, id: GroupId) {
@@ -42,6 +45,7 @@ function threatened(c: C, at: Vec3) {
   return false;
 }
 export function people(c: C) {
+  other(c);
   const g = host(c), { counters } = c;
   for (const [k, id] of ids.entries()) {
     const h = c.person(id);
@@ -49,7 +53,12 @@ export function people(c: C) {
     if (!called(c, id)) {
       if (c.near(h.position, 4.5)) {
         call(c, id);
+        mark(c, 'met/' + id);
         c.act(lines.found[id]);
+      } else if (held(c)) {
+        // They can see the line from where they are. Nobody has to fetch the last ones.
+        call(c, id);
+        mark(c, 'other/also');
       } else if (c.id !== 'rain' && c.elapsed > 210 + k * 25) {
         // Nobody came. They have watched the bus for long enough.
         call(c, id);
@@ -67,8 +76,14 @@ export function people(c: C) {
     const way = 'way/' + id, d = (counters[way] = (counters[way] ?? 0) + 3.3 / 30), { at, end } = along(groups[id].way, d);
     const y = g.world.groundHeight(at[0], at[2], at[1] + 0.9);
     h.position = [at[0], Math.abs(y - at[1]) < 1.2 ? y : at[1], at[2]];
-    if (end && mark(c, 'in/' + id)) {
+    if (!end) continue;
+    if (mark(c, 'line/' + id)) {
       c.act({ signal: 'queue/' + id });
+      if (held(c) && counters['met/' + id] === undefined && counters['other/also'] !== undefined) c.act(alsoCame);
+    }
+    // The last ones stand in the line, but nobody gets past the king's men to the door.
+    if (held(c) && ids.every((o) => o === id || queued(c, o))) continue;
+    if (mark(c, 'in/' + id)) {
       // Whoever is in the line stays in it, whatever happens to those who fetched them.
       c.act({ checkpoint: true });
     }
@@ -77,6 +92,8 @@ export function people(c: C) {
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
 export function volley(c: C) {
   if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
+  // Their own people stand there.
+  if (held(c)) return;
   const age = since(c, 'volley');
   // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
   if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {
