@@ -1,4 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { World } from '../../../src/sim/world.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
@@ -37,13 +38,24 @@ export const roofGoal = (c: C) => (!c.used('radio') || (c.used('mast') && !(sinc
 const SHOULDER = 120;
 /** The wall it is in, and the two beside his room. Whoever makes a hole has made a way. */
 const WALLS: [x: number, y: number][] = [[-5.42, -10.68], [-7.83, -12.86], [-3, -12.86]];
+/** Looked up once for each world: it means going through every wall of the town. */
+const found = new WeakMap<object, number[]>();
+function walls(w: World) {
+  let list = found.get(w);
+  if (!list) {
+    list = [];
+    for (const [i, q] of w.boxes.entries()) if (q.b === building && q.owner === i && q.panel.kind === 'partition' && Math.abs(q.panel.center[1] - spot(9, 0, 0, 1.74)[1]) < 0.3 && WALLS.some((a) => near(a, inTower(q.panel.center[0], q.panel.center[2])) < 0.3)) list.push(i);
+    found.set(w, list);
+  }
+  return list;
+}
 export function opened(c: C) {
   if (c.counters['door/open'] || c.used('door') || since(c, 'door/heard') > SHOULDER) return true;
   if (split(c)) return true;
   if (c.tick % 5) return false;
   const w = host(c).world, door = w.panelBase(DOOR);
   if (door !== undefined && !(w.hp[door] > 0)) return true;
-  return w.boxes.some((q, i) => q.b === building && q.owner === i && q.panel.kind === 'partition' && !(w.hp[i] > 0) && Math.abs(q.panel.center[1] - spot(9, 0, 0, 1.74)[1]) < 0.3 && WALLS.some((a) => near(a, inTower(q.panel.center[0], q.panel.center[2])) < 0.3));
+  return walls(w).some((i) => !(w.hp[i] > 0));
 }
 export const heard = (c: C) => since(c, 'door/heard') >= 0;
 const before = (c: C) => living(c).some((p) => floorOf(p) === 9 && near([-5.4, -9.8], inTower(p.position[0], p.position[2])) < 2.6);
