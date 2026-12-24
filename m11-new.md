@@ -44,13 +44,13 @@ The cause is whoever took the most health in the ten seconds before. `hunt` are 
 | **`run`, all** | **7** | **11** | **6** |
 | `run`: rider, lance (`hunt`, the engine's hunters) | 4 | 4 | 5 |
 | `run`: rider, lance (`pack`) | - | 4 | - |
-| `run`: crossbowman, bolt (`director: corner/burn`) | 1 | - | - |
+| `run`: crossbowman, bolt (`director: boars/burn`) | - | - | 1 |
+| `run`: rider, lance (`director: horn/kill`) | - | 1 | - |
 | `run`: sergeant, blow (`street`) | - | 1 | - |
+| `run`: crossbowman, bolt (`director: mob/kill`) | 1 | - | - |
+| `run`: crossbowman, bolt (`director: corner/burn`) | 1 | - | - |
 | `run`: levy, blow (`street`) | 1 | - | - |
 | `run`: crossbowman, bolt (`street`) | - | 1 | - |
-| `run`: crossbowman, bolt (`director: boars/burn`) | - | - | 1 |
-| `run`: crossbowman, bolt (`director: mob/kill`) | 1 | - | - |
-| `run`: rider, lance (`director: horn/kill`) | - | 1 | - |
 | **`wagons`, all** | **28** | **12** | **6** |
 | `wagons`: crossbowmen on the wagon wall, volley | 11 | 3 | 3 |
 | `wagons`: rider, lance (`hunt`, the engine's hunters) | 6 | 1 | - |
@@ -59,11 +59,11 @@ The cause is whoever took the most health in the ten seconds before. `hunt` are 
 | `wagons`: spearman, spear (`wall`) | 4 | - | - |
 | `wagons`: pavise, bolt (`street`) | 3 | - | - |
 | `wagons`: crossbowman, bolt (`director: boars/kill`) | 1 | - | 1 |
-| `wagons`: crossbowman, bolt (`camp/watch`) | - | - | 1 |
 | `wagons`: spearman, spear (`run/street`) | - | 1 | - |
+| `wagons`: crossbowman, bolt (`camp/watch`) | - | - | 1 |
 | **`bed`, all** | **2** | **3** | **0** |
-| `bed`: rider, lance (`hunt`, the engine's hunters) | 2 | - | - |
 | `bed`: crossbowman, bolt (`wall/top`) | - | 2 | - |
+| `bed`: rider, lance (`hunt`, the engine's hunters) | 2 | - | - |
 | `bed`: crossbowman, bolt (`director: boars/kill`) | - | 1 | - |
 | **`ride`, all** | **0** | **0** | **1** |
 | `ride`: man on the bed of his own car (`pack`), blow | - | - | 1 |
@@ -201,3 +201,14 @@ The cause is whoever took the most health in the ten seconds before. `hunt` are 
 
 ### How
 `ROOT=<checkout> node --experimental-strip-types --no-warnings tools/lab/m11-downs.ts 11-last-mile <crew> <seed>`, one line of JSON for a game, twenty minutes at most. All twenty ended with exit 0.
+
+## 3. The question: is it the rule about enemies within 32 m?
+**No: in the eight games alone that rule keeps him from a car for 0 of the 1289 seconds he is on foot in `run`, because he only goes for a car when the goal is more than 60 m away, and on foot in `run` it never is.**
+
+He is also not mostly on foot there any more: 35 % of `run`, 64 % at the wheel. (And beyond 25 m the radius is 15 m with the new walk, not 32.)
+
+What it is instead: for 1136 of the 1289 seconds (88 %) Mrs. Ybarra stands on the road, for 146 a rider has her. While she stands there the marker is on the nearest car (`toward()` in `guest.ts`). He gets in, the marker is now 0.6 m away, and the lab's player gets out of a car as soon as the goal is nearer than 5 m (`steer()` in `tools/lab/players.ts`). In seed 6 he does that fifteen times.
+
+**Behind it is a fault of the game: she cannot come.** In seeds 3, 6 and 7, which make 813 of the 1289 seconds, she stands at the same place on the Square, about (-135, 669), in mode `follow`, and does not move for as long as I looked, up to 100 s, with him or the car 8 to 10 m away. In seeds 3 and 7 I looked closer: her place is `blocked()`, and there are wrecks 1.8 m and 0.6 m from her. It looks as if she gets out of a broken car into the wreck of it or of another one. After four seconds `guest.ts` puts her on `kerb(c, p.position)`, and she is still at the same place. It ends when the lab puts the players further, which it does twice in each of the three. A person can get her by driving to within 7 m of her, if he comes upon that. Seeds 3, 6 and 7 with this script: `run` from 156 s, 203 s and 255 s.
+
+Counted in each tick by a listener in a scratch copy of c6c73111; its eight games have the same length and the same downs as those above.
