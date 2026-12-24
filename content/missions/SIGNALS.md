@@ -874,6 +874,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | life/ticket/* | A table outside the west door. One pays with what one will miss: `boots`, `bell`, `no` (a bell is not enough), `sold`, `off`. |
 | buy | Leave something on the table and be let in. |
 | life/needle/* | A woman from the town pins up a levy on a box. `stitch`, `ouch`, `turn`, `sewn`, `holds` (the coat stays shut over the gun once), `off`. |
+| life/needle/holds | The coat that has been sewn shut holds over a drawn gun, once. A thread is heard to tear. |
 | sew | Have your own coat sewn up. |
 | life/regular/* | An old visitor in row one. `soup`, `knits`, `yawns`, and `hat`: it comes flying for somebody who has bowed. |
 | life/shoes/* | Four pairs of shoes and four cups on the floor of the dressing room. `steam`, `taken`. |
