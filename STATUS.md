@@ -1,7 +1,7 @@
-state: ready
-step: Colorado is new inside (tube post through every room); look.mjs takes pictures of the real game here; the pack `looks` is not published yet, so textures and plants are untried
+state: done
+step: the seven buildings are live in build; nothing is rendered in software on cloud machines any more, the Mac does all visual checks
 ## Take over
-- `tools/cloud/look.mjs` and its section in `tools/cloud/README.md` (also one rule there: look yourself before asking for pictures)
+- Not `tools/cloud/look.mjs`: withdrawn by the owner's decision, please leave it out of `build`. Its section in the README is gone again.
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
 - `tools/city/heroes/north-agriculture` (Agriculture with yard shed and pavilion, c37363 c32794 c32205), needs `north-kit` too
 - `tools/city/heroes/north-pecos` (Pecos, c34424), needs `north-kit`
@@ -11,7 +11,6 @@ step: Colorado is new inside (tube post through every room); look.mjs takes pict
 - `tools/city/heroes/north-colorado` (Colorado, c23851), needs `north-kit`; the inside is new since the last report
 
 ## Tested
-- `tools/cloud/look.mjs`: 960x600 at tier low, 4 cores, SwiftShader. Game runs after 8 to 10 s; first picture 20 to 25 s, later ones 12 to 18 s. Tried by day, at dusk, at night, in rain, with and without a set, with and without `--stage`. Old Main comes out as it should (gables, red roofs, turrets, brick court). Not tried: wall textures and plants, the pack `looks` is not published yet; walls are plain until then.
 - north-pecos, the stop at 0.68, -12.75, 0.08: the rail in front is panel 317 of building 534, the *generated* Pedernales next door. It only stands there when `north-pedernales` is not staged. Reproduced by staging Pecos alone; with `north-pedernales` staged the rail is gone and all 6 routes pass. `origin/build` (ed2a0a7) holds only north-music, north-agriculture and north-pecos: Pedernales, Trinity, Sabinal and Colorado are missing there, so that Colorado is the generated house too. Taking over the folders named above solves both.
 - `tools/cloud/setup.sh`: Ready after 99 s (types, tests/sim, lab 01 with 9 games), before any of my changes.
 - With all seven staged together, on top of `origin/build` ed2a0a7: `npx tsc --noEmit` clean, `quad-kit/walk.ts` passes all 60 routes.
@@ -81,7 +80,7 @@ north-sabinal, hour 10, clear sky, set `occupied` off for 5 and 6. Is the printe
 5. Press hall with the web overhead: camera -47.3, -23.8, -194.2 · target -55.7, -23.3, -198.4
 6. Brass boxes: camera -52.2, -23.8, -220.4 · target -61.3, -24.3, -213.9
 
-north-colorado: only one wanted, for the brass and the wall textures, which `look.mjs` cannot show without the pack `looks`. Hour 22, `occupied` off.
+north-colorado: only one wanted, for the brass and the wall textures. Hour 22, `occupied` off.
 1. Exchange of the tube post: camera -19.4, -25.6, -208.0 · target -22.2, -25.7, -202.4 · fov 80
 ## Needs from others
 - `tests/sim/slabs.test.ts` fails on `build` on a cloud machine (nobody is hit, nobody holds on). Whoever wrote it should look; I changed nothing there.
