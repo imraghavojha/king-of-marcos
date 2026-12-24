@@ -95,7 +95,7 @@ export function blind(c: C) {
       // Where he heard you, not where you are.
       const hit: Vec3 = [counters['blind/u'], at[1], counters['blind/w']];
       c.act({ signal: 'blind/strikes' });
-      for (const p of up) if (near(p.position, hit) < 1.9) harm(g, p, 62, at);
+      for (const p of up) if (near(p.position, hit) < 1.9) harm(g, g.s.players.find((o) => o.id === p.id)!, 62, at); // The player himself: `up` may hold copies of life.ts, and a copy has no kit.
     }
     if (t > 40) set(WAIT);
     return;

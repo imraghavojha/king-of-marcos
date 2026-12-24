@@ -1,0 +1,41 @@
+diff --git a/content/missions/11-last-mile/lines.ts b/content/missions/11-last-mile/lines.ts
+index ff10913..ee73884 100644
+--- a/content/missions/11-last-mile/lines.ts
++++ b/content/missions/11-last-mile/lines.ts
+@@ -5,10 +5,9 @@ export const lines = {
+   stolen: { speaker: 'mohit', line: 'They have the truck!' },
+   cars: { speaker: 'aadin', line: 'Any car. Go!' },
+   empty: { speaker: 'dhruv', line: 'That was the last barrel!' },
+-  beside: { speaker: 'dhruv', line: 'Get beside them and jump.' },
++  beside: { speaker: 'dhruv', line: 'Somebody has to jump. Not it.' },
+   bed: { speaker: 'mohit', line: 'Somebody’s on the bed!' },
+   shake: { speaker: 'dhruv', line: 'Shake him off!' },
+-  riders: { speaker: 'aadin', line: 'Horses. Both sides.' },
+   knock: { speaker: 'raghav', line: 'That trunk is knocking.' },
+   trunk: { speaker: 'ybarra', line: 'Holland Street. That cooler is mine.' },
+   drives: { speaker: 'ybarra', line: 'My husband drove worse. Not much.' },
+@@ -17,7 +16,7 @@ export const lines = {
+   back: { speaker: 'ybarra', line: 'I bit one of them.' },
+   wall: { speaker: 'mohit', line: 'Wagons. Fast, or around.' },
+   through: { speaker: 'ybarra', line: 'Again!' },
+-  rival: { speaker: 'raghav', line: 'They got another truck.' },
++  rival: { speaker: 'raghav', line: 'How many trucks do they have now?' },
+   gold: { speaker: 'ybarra', line: 'Left at the porch light.' },
+   idleSquare: { speaker: 'mohit', line: 'Holland Street needs this by dark.' },
+   idleChase: { speaker: 'aadin', line: 'They took the river road.' },
+diff --git a/content/missions/11-last-mile/riders.ts b/content/missions/11-last-mile/riders.ts
+index 7cb8dae..f360cf6 100644
+--- a/content/missions/11-last-mile/riders.ts
++++ b/content/missions/11-last-mile/riders.ts
+@@ -65,10 +65,7 @@ export function pack(c: C, car: Car, count: number, aim: Aim = 'bed') {
+       sent++;
+     }
+   }
+-  if (sent) {
+-    c.act({ signal: 'riders/horn' });
+-    if (mark(c, 'said/riders')) c.act(lines.riders);
+-  }
++  if (sent) c.act({ signal: 'riders/horn' });
+   return sent > 0;
+ }
+ const drop = (c: C, id: number) => { for (const s of ['', '/car', '/at', '/side', '/t', '/stuck', '/aim']) delete c.counters[`ride/${id}${s}`]; };

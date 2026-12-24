@@ -74,7 +74,7 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl',
-    goal: 'Win the crowd',
+    goal: 'Last until midnight',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,

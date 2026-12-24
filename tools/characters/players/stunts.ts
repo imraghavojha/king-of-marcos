@@ -55,10 +55,12 @@ function load(folder: string, who: string) {
 }
 type Matrix = (x: number, y: number, z: number) => [number, number, number];
 /** One picture: triangles with a depth buffer, one lamp from the upper left behind the lens. */
-class Picture {
+export class Picture {
+  /** Which garment each point of the picture shows: whatever `now` was when it was drawn. */
+  readonly tag: Uint8Array; now = 0;
   rgb: Uint8Array; private depth: Float32Array; readonly w: number; readonly h: number; private eye: Vec3; private f: Vec3; private r: Vec3; private u: Vec3; private lens: number;
   constructor(w: number, h: number, at: Vec3, view: Scene['view']) {
-    this.w = w; this.h = h; this.rgb = new Uint8Array(w * h * 3).fill(58); this.depth = new Float32Array(w * h).fill(1e9); const [yaw, up, far] = view, c = Math.cos(up), d: Vec3 = [Math.sin(yaw) * c, Math.sin(up), Math.cos(yaw) * c];
+    this.w = w; this.h = h; this.rgb = new Uint8Array(w * h * 3).fill(58); this.tag = new Uint8Array(w * h); this.depth = new Float32Array(w * h).fill(1e9); const [yaw, up, far] = view, c = Math.cos(up), d: Vec3 = [Math.sin(yaw) * c, Math.sin(up), Math.cos(yaw) * c];
     this.eye = [at[0] + d[0] * far, at[1] + d[1] * far, at[2] + d[2] * far]; this.f = [-d[0], -d[1], -d[2]]; this.r = [Math.cos(yaw), 0, -Math.sin(yaw)]; const [r, f] = [this.r, this.f]; this.u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; this.lens = h * 1.25;
   }
   project(p: ArrayLike<number>, o = 0): [number, number, number] { const x = p[o] - this.eye[0], y = p[o + 1] - this.eye[1], z = p[o + 2] - this.eye[2], d = x * this.f[0] + y * this.f[1] + z * this.f[2], k = this.lens / Math.max(d, 0.05); return [this.w / 2 + (x * this.r[0] + y * this.r[1] + z * this.r[2]) * k, this.h / 2 - (x * this.u[0] + y * this.u[1] + z * this.u[2]) * k, d]; }
@@ -67,7 +69,7 @@ class Picture {
     const A = this.project(v, a * 3), B_ = this.project(v, b * 3), C = this.project(v, d * 3), area = (B_[0] - A[0]) * (C[1] - A[1]) - (B_[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6 || Math.min(A[2], B_[2], C[2]) < 0.1) return;
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B_[0], C[0]))), x1 = Math.min(this.w - 1, Math.ceil(Math.max(A[0], B_[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B_[1], C[1]))), y1 = Math.min(this.h - 1, Math.ceil(Math.max(A[1], B_[1], C[1]))), { f, r } = this;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const e = ((B_[0] - x) * (C[1] - y) - (B_[1] - y) * (C[0] - x)) / area, g = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / area, q = 1 - e - g; if (e < 0 || g < 0 || q < 0) continue; const z = e * A[2] + g * B_[2] + q * C[2], o = y * this.w + x; if (z >= this.depth[o]) continue; this.depth[o] = z;
+      const e = ((B_[0] - x) * (C[1] - y) - (B_[1] - y) * (C[0] - x)) / area, g = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / area, q = 1 - e - g; if (e < 0 || g < 0 || q < 0) continue; const z = e * A[2] + g * B_[2] + q * C[2], o = y * this.w + x; if (z >= this.depth[o]) continue; this.depth[o] = z; this.tag[o] = this.now;
       let nx = e * n[a * 3] + g * n[b * 3] + q * n[d * 3], ny = e * n[a * 3 + 1] + g * n[b * 3 + 1] + q * n[d * 3 + 1], nz = e * n[a * 3 + 2] + g * n[b * 3 + 2] + q * n[d * 3 + 2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (nx * f[0] + ny * f[1] + nz * f[2] > 0.15) { nx = -nx; ny = -ny; nz = -nz; }
       const side = nx * r[0] + nz * r[2], front = -(nx * f[0] + ny * f[1] + nz * f[2]), key = Math.max(0, ny * 0.45 - side * 0.72 + front * 0.52), fill = Math.max(0, side * 0.7 + ny * 0.2 + front * 0.3), ao = (e * c[a * 4 + 3] + g * c[b * 4 + 3] + q * c[d * 4 + 3]) / 255, lit = (0.16 + fill * 0.22) * (0.25 + 0.75 * ao) + key * 1.05 * (0.6 + 0.4 * ao);
       for (let k = 0; k < 3; k++) { const base = ((e * c[a * 4 + k] + g * c[b * 4 + k] + q * c[d * 4 + k]) / 255) ** 2.2 * 0.9 + 0.02; this.rgb[o * 3 + k] = Math.min(255, 255 * (base * lit * 1.5) ** (1 / 2.2)); }
@@ -139,23 +141,33 @@ function draw(pic: Picture, x: { a: Animator; s: Shown; body: ReturnType<typeof 
   }
 }
 
-/** One large picture of a dressed body at full detail in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. */
-export function still(o: { folder: string; who: string; pose: string; view: string; size: number }) {
-  const { folder } = o, info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
-  const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), a = new Animator(rig), aim = o.pose === 'aim', run_ = o.pose === 'run', flat: MovementWorld = { groundHeight: () => 0 };
+type Ready = { s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; levels: Uint32Array[][] }[] };
+const ready = new Map<string, Ready>();
+/** Somebody in a pose of play, every point in the world. Kept, because it is asked for many times. */
+function posed(folder: string, who: string, pose: string): Ready {
+  const key = `${folder} ${who} ${pose}`, old = ready.get(key); if (old) return old;
+  const info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), a = new Animator(rig), aim = pose === 'aim', run_ = pose === 'run', flat: MovementWorld = { groundHeight: () => 0 };
   let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() }; const s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
   for (let f = 0; f < 96; f++) { if (f % 2 === 0) p = stepMovement(p, { seq: f, moveX: 0, moveY: run_ ? 1 : 0, yaw: 0, pitch: 0, buttons: aim ? K.aim : 0, weaponSlot: 0 }, flat); s.state = p; s.position = [...p.position]; s.zoom = aim ? 1 : 0; a.update(1 / 60, s, flat as never, null); }
-  const m = new Float32Array(BONES * 16), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), pic = new Picture(o.size, Math.round(o.size * 1.25), [s.position[0], 1.12, s.position[2]], o.view.split(',').map(Number) as Scene['view']); rig.write(a.pose, m);
-  const j = JSON.parse(readFileSync(`${folder}/${o.who}.json`, 'utf8')), raw = gunzipSync(readFileSync(`${folder}/${o.who}.bin.gz`)), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, skip = new Set(['under', 'hairfar', 'rig', 'extras']), bends = [a.folds[0], a.folds[1], a.folds[2], a.folds[3], 1];
+  const m = new Float32Array(BONES * 16), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw); rig.write(a.pose, m);
+  const j = JSON.parse(readFileSync(`${folder}/${who}.json`, 'utf8')), raw = gunzipSync(readFileSync(`${folder}/${who}.bin.gz`)), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, bends = [a.folds[0], a.folds[1], a.folds[2], a.folds[3], 1], kinds: Ready['kinds'] = [];
   for (const k of j.kinds) {
-    const n = k.vertices, P = new Float32Array(blob, k.position, n * 3), N = new Int8Array(blob, k.normal, n * 4), W = new Uint8Array(blob, k.skinWeight, n * 4), J_ = new Uint8Array(blob, k.skinIndex, n * 4), C = new Uint8Array(blob, k.color, n * 4), v = new Float32Array(n * 3), w = new Float32Array(n * 3), folds = k.name === 'cloth' && k.morphs, morph = folds ? new Int16Array(blob, k.morph, n * k.morphs * 3) : null, slope = folds && k.slope >= 0 ? new Int8Array(blob, k.slope, n * k.morphs * 3) : null;
     if (k.name === 'glass' || k.name === 'brow') continue;
+    const n = k.vertices, P = new Float32Array(blob, k.position, n * 3), N = new Int8Array(blob, k.normal, n * 4), W = new Uint8Array(blob, k.skinWeight, n * 4), J_ = new Uint8Array(blob, k.skinIndex, n * 4), v = new Float32Array(n * 3), w = new Float32Array(n * 3), folds = k.name === 'cloth' && k.morphs, morph = folds ? new Int16Array(blob, k.morph, n * k.morphs * 3) : null, slope = folds && k.slope >= 0 ? new Int8Array(blob, k.slope, n * k.morphs * 3) : null, d = j.morphRange / 32767, e = j.slopeRange / 127;
     for (let i = 0; i < n; i++) {
-      const x = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127]; if (morph) for (let t = 0; t < 5; t++) if (bends[t]) for (let r = 0; r < 3; r++) { x[r] += (morph[(t * n + i) * 3 + r] * j.morphRange * bends[t]) / 32767; if (slope) q[r] += (slope[(t * n + i) * 3 + r] * j.slopeRange * bends[t]) / 127; }
-      const y = [0, 0, 0], u = [0, 0, 0]; for (let t = 0; t < 4; t++) { const g = W[i * 4 + t] / 255; if (!g) continue; const b = J_[i * 4 + t] * 16; for (let r = 0; r < 3; r++) { y[r] += g * (m[b + r] * x[0] + m[b + 4 + r] * x[1] + m[b + 8 + r] * x[2] + m[b + 12 + r]); u[r] += g * (m[b + r] * q[0] + m[b + 4 + r] * q[1] + m[b + 8 + r] * q[2]); } }
-      v.set([s.position[0] + y[0] * cy + y[2] * sy, y[1], s.position[2] - y[0] * sy + y[2] * cy], i * 3); const l = Math.hypot(...u) || 1; w.set([(u[0] * cy + u[2] * sy) / l, u[1] / l, (-u[0] * sy + u[2] * cy) / l], i * 3);
+      const o = i * 3; let x = P[o], y = P[o + 1], z = P[o + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127;
+      if (morph) for (let t = 0; t < 5; t++) { const b = bends[t]; if (!b) continue; const q = (t * n + i) * 3; x += morph[q] * d * b; y += morph[q + 1] * d * b; z += morph[q + 2] * d * b; if (slope) { nx += slope[q] * e * b; ny += slope[q + 1] * e * b; nz += slope[q + 2] * e * b; } }
+      let X = 0, Y = 0, Z = 0, U = 0, V = 0, R = 0; for (let t = 0; t < 4; t++) { const g = W[i * 4 + t] / 255; if (!g) continue; const b = J_[i * 4 + t] * 16; X += g * (m[b] * x + m[b + 4] * y + m[b + 8] * z + m[b + 12]); Y += g * (m[b + 1] * x + m[b + 5] * y + m[b + 9] * z + m[b + 13]); Z += g * (m[b + 2] * x + m[b + 6] * y + m[b + 10] * z + m[b + 14]); U += g * (m[b] * nx + m[b + 4] * ny + m[b + 8] * nz); V += g * (m[b + 1] * nx + m[b + 5] * ny + m[b + 9] * nz); R += g * (m[b + 2] * nx + m[b + 6] * ny + m[b + 10] * nz); }
+      const l = Math.hypot(U, V, R) || 1; v[o] = s.position[0] + X * cy + Z * sy; v[o + 1] = Y; v[o + 2] = s.position[2] - X * sy + Z * cy; w[o] = (U * cy + R * sy) / l; w[o + 1] = V / l; w[o + 2] = (-U * sy + R * cy) / l;
     }
-    j.groups.forEach((name: string, g: number) => { if (skip.has(name)) return; const [at, count] = k.levels[g][0], t = new Uint32Array(blob, at, count); for (let i = 0; i < count; i += 3) pic.soft(v, w, C, t[i], t[i + 1], t[i + 2]); });
+    kinds.push({ name: k.name, v, w, c: new Uint8Array(blob, k.color, n * 4), levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
   }
-  return { width: pic.w, height: pic.h, pixels: Buffer.from(pic.rgb) };
+  const out = { s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
+}
+/** One picture of a dressed body in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. `level`: which level of detail. */
+export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number }) {
+  const r = posed(o.folder, o.who, o.pose), at = r.s.position, skip = new Set(['under', 'rig', 'extras']), pic = new Picture(o.size, Math.round(o.size * 1.25), [at[0], o.middle ?? 1.12, at[2]], o.view.split(',').map(Number) as Scene['view']);
+  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name)) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2]); });
+  return { width: pic.w, height: pic.h, pixels: Buffer.from(pic.rgb), tag: pic.tag, groups: r.groups };
 }

@@ -15,7 +15,7 @@ export const loud = (c: C) => since(c, 'lane/loud');
 /** Across the hall's front, in its own metres. */
 const across = (p: Vec3) => { const o = room(0, 0), e = room(1, 0); return (p[0] - o[0]) * (e[0] - o[0]) + (p[2] - o[2]) * (e[2] - o[2]); };
 /** Who belongs to somebody else, or has seen them. */
-const OTHERS = /^(house|angry|life|eater|finder|company|mourner|posted|mess|hungry|tailor|rig|roof|counted|party)/, SEES = 7.5, LOOK = 32, LASTS = 80, FILES = ['company0', 'company1', 'company2', 'company3'];
+const OTHERS = /^(house|angry|life|eater|finder|company|mourner|posted|mess|moths|lamp|hungry|tailor|rig|roof|counted|party)/, SEES = 7.5, LOOK = 32, LASTS = 80, FILES = ['company0', 'company1', 'company2', 'company3'];
 
 /** Everybody who is loose belongs to those before the house. `all`: his guests who have got up as well. */
 export function gather(c: C, all = false) {

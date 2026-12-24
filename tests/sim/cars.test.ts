@@ -53,8 +53,9 @@ test('from 3 m/s he stumbles, from 7 he goes down for 1.2 s and is thrown along'
   assert.ok(fast.hurt >= 10 && fast.hurt <= 20 && mad.hurt === 20, `${fast.hurt} ${mad.hurt}`);
   assert.ok(fast.downFor >= 33 && fast.downFor <= 37, `${fast.downFor}`);
   assert.ok(fast.told.some((e) => e.what === 'fall'));
-  assert.ok(fast.at[2] < -3 && fast.at[2] > -16, `thrown to ${fast.at}`);
-  assert.ok(mad.at[2] > -22, `${mad.at}`);
+  if (process.env.SAY) console.log(fast.at, mad.at);
+  assert.ok(fast.at[2] < -2 && fast.at[2] > -8, `thrown to ${fast.at}`);
+  assert.ok(mad.at[2] < fast.at[2] && mad.at[2] > -10, `the faster the farther: ${mad.at}`);
 });
 test('nobody drives through him, however fast', () => {
   for (const speed of [1, 4, 9, 18, 34]) for (const x of [0, 0.4, 0.85]) {
@@ -113,4 +114,30 @@ test('the mission can switch it off, and without the switch nothing changes', ()
   cars.on = true;
   assert.equal(r.hurt, 0);
   assert.deepEqual([r.at[0], r.at[2]], [0, 0]);
+});
+test('what a car owes belongs to the save, so the same save goes on the same way', () => {
+  let save: ReturnType<Game['save']> | undefined;
+  const r = pass(2, { seconds: 10, prepare: (g) => { save = g.save(); } }), g = r.game;
+  for (let t = 0; t < 300 && !g.s.bumps.length; t++) { Object.assign(g.s.vehicles[0], { velocity: [0, 0, -2], position: [g.s.players[0].position[0], 0, g.s.players[0].position[2] + 2] }); g.tick(); }
+  assert.ok(bump(g, g.s.vehicles[0]) > 0, 'it pushes him');
+  const during = g.save();
+  g.restore(save);
+  assert.equal(bump(g, g.s.vehicles[0]), 0, 'nothing of what has been forgotten');
+  g.restore(during);
+  assert.ok(bump(g, g.s.vehicles[0]) > 0, 'and it is there again');
+});
+test('a car whose driver has a bad line comes several steps at once, and still hits him from the front', () => {
+  // Three steps in every third tick, at 14 m/s, right past the middle of him.
+  const g = new Game(config(3), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 14], tag: 'car' }] as never }) }), p = g.s.players[0], v = g.s.vehicles[0];
+  p.position = [-0.7, 0, 0];
+  g.tick();
+  v.occupants = [9];
+  let what = '', settle = g.world.settle;
+  for (let t = 0, z = 14; t < 60 && !what; t++) {
+    if (t % 3 === 0) z -= 1.4;
+    g.world.settle = () => { g.world.settle = settle; };
+    Object.assign(v, { position: [0, 0, z + 14 / 30], yaw: 0, rotation: [0, 0, 0, 1], speed: 14, driveSpeed: 14, health: 300 });
+    for (const e of g.tick().events) if (e.type === 'body' && e.player && e.cause === 'vehicle' && e.ticks) what = e.what;
+  }
+  assert.equal(what, 'fall');
 });

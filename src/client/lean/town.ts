@@ -108,8 +108,9 @@ export class Town {
 
   /** `pass` draws one stretch of the index. Houses near the camera are whole, and their rooms show within `rooms` metres. Panes there are left out: `panes` draws them once everything behind them stands. */
   draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false, touch: Touch | null = null): void {
-    const { gl, order, squares, runs } = this; order.length = 0;
-    for (const t of this.tiles) if ((t.plain || t.full) && this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]);
+    const { gl, order, squares, runs } = this;
+    // The same for every pass of a picture.
+    if (this.sorted[0] !== x || this.sorted[1] !== z) { this.sorted = [x, z]; order.length = 0; for (const t of this.tiles) if (this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]); }
     for (const [away, t] of order) for (const source of [t.full, t.worn, t.plain]) {
       if (!source) continue; const full = source !== t.plain, c = source.clusters; if (full && away > detail) continue; squares.length = 0; for (const r of runs) r.length = 0;
       for (const q of source.head.squares) {
@@ -137,7 +138,7 @@ export class Town {
     }
   }
   private readonly squares: [number, Head['squares'][number]][] = []; /** First index, how many, what reaches it, corner. One list for each program. */ private readonly runs: number[][] = [[], [], []];
-  private readonly order: [number, Tile][] = [];
+  /** Tiles in reach, the nearest first, for the camera at `sorted`. */ private readonly order: [number, Tile][] = []; private sorted = [NaN, NaN];
   get bytes(): number { let n = 0; for (const t of this.tiles) n += (t.plain?.bytes ?? 0) + (t.full?.bytes ?? 0); return n; }
 }
 let ZERO = new Uint32Array(4096);

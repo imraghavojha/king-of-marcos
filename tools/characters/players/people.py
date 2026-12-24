@@ -12,7 +12,7 @@ def open_front(v, f, w, half, slope=0.0, y0=1.0, side=(1, 1)):
 
 
 def jeans(k, color=JEANS, thread=(168, 118, 60), layer="indigo", belt_color=(48, 34, 26), **o):
-    v, f, w = trousers(0.004, 0.016, **o); s = Surface(v, f, w); k.add("body", faded(lip(cloth_chunk(v, f, w, layer, color)), 0.55 if layer == "indigo" else 0.16, True))
+    v, f, w = trousers(0.004, 0.016, **o); s = Surface(v, f, w); k.add("body", faded(lip(cloth_chunk(v, f, w, layer, color)), 0.60 if layer == "indigo" else 0.42, True))
     y = 1.012; h = hoop(s, y); k.add("body", band_at(s, h, 0.036, layer, tuple(int(c * 0.95) for c in color), thickness=0.0025))
     b = band_at(s, h, 0.030, "leather", belt_color, thickness=0.0055); k.add("body", b)
     for S in (-1, 1):
@@ -33,9 +33,16 @@ def faded(c, amount, legs=False):
     v = c.v; base = np.array(c.slot, float)[None]
     if legs:
         front = smooth(0.02, -0.05, v[:, 2]); side = 1 - smooth(0.03, 0.10, np.abs(np.abs(v[:, 0]) - 0.125)); thigh = front * side * smooth(0.52, 0.66, v[:, 1]) * smooth(0.95, 0.82, v[:, 1]); knee = front * np.exp(-((v[:, 1] - 0.50) / 0.05) ** 2); seat = smooth(0.05, 0.11, v[:, 2]) * np.exp(-((v[:, 1] - 0.86) / 0.06) ** 2); m = thigh * 0.8 + knee * 0.9 + seat * 0.7; whisk = front * np.exp(-((v[:, 1] - 0.88) / 0.05) ** 2) * (0.5 + 0.5 * np.sin(v[:, 1] * 260 + np.abs(v[:, 0]) * 90)) * 0.35; m = m + whisk
+        # From behind, where the game looks: the seat, the backs of the thighs, the crossed creases behind the knee, the calf. The inside of the leg stays dark, so two legs are two legs.
+        back = smooth(-0.01, 0.05, v[:, 2]); hollow = back * np.exp(-((v[:, 1] - 0.485) / 0.055) ** 2) * (0.5 + 0.5 * np.sin(v[:, 1] * 210 + np.abs(np.abs(v[:, 0]) - 0.11) * 120)); m = m + hollow * 0.55 + back * side * (0.35 * smooth(0.55, 0.66, v[:, 1]) * smooth(0.84, 0.74, v[:, 1]) + 0.35 * smooth(0.12, 0.22, v[:, 1]) * smooth(0.44, 0.36, v[:, 1]))
+        inner = smooth(0.075, 0.035, np.abs(v[:, 0])) * smooth(0.86, 0.78, v[:, 1]); base = base * (1 - 0.28 * inner)[:, None]
     else:
         elbow = np.exp(-(np.linalg.norm(np.abs(v) - np.abs(J["forearmR"] + [0, 0.0, 0.045]), axis=1) / 0.07) ** 2); top = smooth(1.40, 1.47, v[:, 1]) * smooth(0.06, 0.12, np.abs(v[:, 0])); back = smooth(0.04, 0.12, v[:, 2]) * np.exp(-((v[:, 1] - 1.38) / 0.08) ** 2); m = elbow * 0.9 + top * 0.6 + back * 0.4
-    c.colors = base * (1 + amount * np.clip(m, 0, 1.2))[:, None] + 10 * amount * np.clip(m, 0, 1.2)[:, None]; c.colors = np.clip(c.colors, 0, 255); return c
+    c.colors = base * (1 + amount * np.clip(m, 0, 1.2))[:, None] + 10 * amount * np.clip(m, 0, 1.2)[:, None]
+    if legs:
+        # Dust and dried mud at the hem, higher at the heel, with an uneven edge.
+        reach = 0.13 + 0.035 * smooth(0.0, 0.08, v[:, 2]) + 0.022 * np.sin(v[:, 0] * 97 + v[:, 2] * 61) + 0.014 * np.sin(v[:, 0] * 211 - v[:, 2] * 173); mud = 0.62 * smooth(reach, reach * 0.35, v[:, 1]); c.colors = c.colors * (1 - mud)[:, None] + np.array([112, 95, 72]) * mud[:, None]
+    c.colors = np.clip(c.colors, 0, 255); return c
 
 
 def felled(s, points, layer, color, thread, width=0.011):
@@ -355,22 +362,22 @@ SEEN = lambda p: (p[:, 2] < -0.02) & (np.abs(p[:, 0]) < 0.085)
 
 def raghav(k):
     k.folds = dict(top=1.35, trunk=1.15, cuff=0.935, hem=0.985)
-    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (31, 34, 42), (84, 70, 52)); shoes(k, (58, 60, 66), (150, 144, 132), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (62, 66, 56))
+    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (104, 102, 78), (158, 150, 118), "canvas"); shoes(k, (54, 55, 60), (178, 171, 156), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (62, 66, 56))
 
 
 def aadin(k):
     k.folds = dict(top=1.4, wave=1.15, cuff=0.915, hem=0.90, trunk=1.1)
-    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (62, 59, 52), (92, 88, 78), "canvas"); shoes(k, (110, 76, 46), (70, 60, 48), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
+    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (92, 109, 134), (176, 132, 78)); shoes(k, (104, 68, 40), (158, 140, 112), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
 
 
 def dhruv(k):
     k.folds = dict(top=1.1, trunk=0.0, wave=0.9, cuff=0.935)
-    person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200); jeans(k, (42, 54, 76), (120, 86, 48)); shoes(k, (62, 66, 74), (164, 158, 146), trim=(120, 44, 36)); s, body = flannel(k); n0 = len(k.items); j = puffer(k); swing(k, n0, 1.03, 0.4); covered(body, j, 0.08, lambda p: SEEN(p) | (p[:, 1] > 1.44) | (p[:, 1] < 0.93)); gear(k, j, (44, 48, 60))
+    person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200); jeans(k, (122, 106, 86), (170, 152, 122), "canvas"); shoes(k, (56, 59, 66), (180, 174, 160), trim=(120, 44, 36)); s, body = flannel(k); n0 = len(k.items); j = puffer(k); swing(k, n0, 1.03, 0.4); covered(body, j, 0.08, lambda p: SEEN(p) | (p[:, 1] > 1.44) | (p[:, 1] < 0.93)); gear(k, j, (44, 48, 60))
 
 
 def mohit(k):
     k.folds = dict(top=1.1, trunk=1.0, wave=0.8, legs=1.1, cuff=0.935, hem=0.965)
-    person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150); jeans(k, (44, 45, 49), (66, 68, 72), "jersey", (40, 40, 42)); shoes(k, (176, 172, 162), (158, 152, 140), trim=(92, 34, 42), lace=(150, 146, 136)); n0 = len(k.items); j = windbreaker(k); swing(k, n0, 1.03, 0.25); gear(k, j, (36, 38, 42))
+    person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150); jeans(k, (100, 104, 112), (142, 146, 152), "jersey", (40, 40, 42)); shoes(k, (182, 178, 168), (196, 190, 178), trim=(92, 34, 42), lace=(150, 146, 136)); n0 = len(k.items); j = windbreaker(k); swing(k, n0, 1.03, 0.25); gear(k, j, (36, 38, 42))
 
 
 # ---------------------------------------------------------------- just got up

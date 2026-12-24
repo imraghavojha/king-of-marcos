@@ -49,7 +49,8 @@ export class Predictor {
     this.lastError = Math.hypot(...gap);
     if (this.lastError < 1e-4) return;
     // Slide small corrections in; a respawn or a vehicle seat jumps.
-    const jump = this.lastError > 2.5 || next.vehicle !== old.vehicle;
+    // Knocked off his feet he flies, and his own machine hears of it late. The way there is part of the blow, so he is not simply put there.
+    const jump = this.lastError > (next.floored ? 4.5 : 2.5) || next.vehicle !== old.vehicle;
     for (let i = 0; i < 3; i++) {
       this.from[i] -= gap[i];
       this.offset[i] = jump ? 0 : this.offset[i] + gap[i];

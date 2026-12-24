@@ -7,7 +7,9 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `index.ts` | the eleven acts, the steps of the supper, who stands where |
 | `table.ts` | the supper: gestures, spoons, questions, contradictions, the ways it can end |
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
+| `fires.ts` | four who have been in to him already, and the sergeant who does not like it |
 | `kitchen.ts` | before supper: four bowls, a tray that slides, who sits where |
+| `chores.ts` | the ladle and the bucket, for hands that carry nothing |
 | `boy.ts` | the boy under her van, and the van that has to be pushed |
 | `boss.ts` | the Quartermaster afterwards |
 | `keys.ts` | her keys in the dark hall, and who is three |
@@ -38,6 +40,12 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
 
 **She follows the light as well.** That is the price of the trick. The riders have carried the lamp off, the wash has come to the end of its programme and is dark, and her van drives past on the road behind the wrong lamp. So they need another light. The wash starts for anything that weighs as much as a car, and an army cart stands behind it (`heavy`, from the building blocks): 26 m, alone at a walk, two almost twice as fast. It rattles. Two who are late look round for 4.4 s: let go and stay low, and it is a cart. A pilgrim sits there with soap in his eyes. He hears a cart, takes the other end and vouches for them: "Only me, and some of the lads." He cannot see whose cart it is. Hit him, and he runs, and nobody vouches. The light that is meant for her is then the brightest thing in town, and it is not she who comes. Whoever does nothing is helped by him after 38 s; if he is gone too, the net comes after 95 s without hope.
+
+**What he will ask.** Along the lane to the door the rows leave four gaps. Behind each sits somebody by a small fire who has been in to him already, and each remembers one question: the gun, whether that is all of you, who gives the orders, the toll road. Only as many call as there will be questions (`plan(n)`): two for one or two players, three for three, four for four. It takes 5 s with `use`. The sergeant who keeps the lane comes for whoever sits there, and they stop talking. He is only one man, and he stops for whoever stands in front of him. For several the marker goes past the first fire, alone it does not. At the table a true answer to a question somebody has heard is worth one spoon more, and the first time he asks who has been talking. Lines are heard by everybody, so the reward is for having been there, not for a secret. The idea is from the session encounter-groups; the sergeant, the gaps and the marker are ours, because their measurement said that nothing on the way led to the fires.
+
+**Hands that carry nothing.** Three bowls are out at most, so with three there is a ladle, and with four a bucket for two leaks as well. The pot rises every few seconds and wants 4 s of stirring. The rain comes through the ceiling, because of the men on the roof, in two places at a time, now here and now there: the first sign of what will come through later. Each is worth one spoon if it is done well. Nothing waits for either: a pot that burnt twice is a sentence at the table. With one or two players there is neither.
+
+**The back seat.** Whoever does not drive has a bottle in his hand, nine in all. Hold the throwing key, let it go: a horse stands for 3 s where it breaks.
 
 **The kitchen.** The one at the pot sees hands, not faces. Four bowls, one after the other: by the window, for the cook in the cooler, by the wall, his. Running, jumping and turning fast make the tray slide, which everybody can see before it goes over. What is told there can be used at the table: the one by the window says that he has a list about the toll road, the cook says that her van does not run, the one by the wall walks out and covers for you later. He asks about it, and he asks whoever was not told. Nobody has to carry anything: sit down, or raise a gun, and supper begins.
 
@@ -112,7 +120,7 @@ Four rounds: the gun and the soup, the boy, her van and who else there is, the t
 | on your feet, in the kitchen | 1 in 4 s, 1 in 3 s |
 | out of the door, and brought back | 2.5 |
 
-A bowl turned over gives 1 to begin with. An honest answer takes 1 away, a spoonful 0.9 (four each, shared among a crew). Nodding is two swings of 0.12 rad, shaking three of 0.17, each within 0.85 s; nothing counts while walking.
+A bowl turned over gives 1 to begin with. An honest answer takes 1 away, and 1 more if one of them has heard the question by a fire, a spoonful 0.9 (four each, shared among a crew). Nodding is two swings of 0.12 rad, shaking three of 0.17, each within 0.85 s; nothing counts while walking.
 
 **How it ends**
 
@@ -127,6 +135,8 @@ A bowl turned over gives 1 to begin with. An honest answer takes 1 away, a spoon
 | `late` | nobody ever sat down | all eight |
 
 **The reversal** is the sign. It comes after every ending, at its own speed, and the hall it leaves is not the hall you came into: no roof, no benches, violet instead of warm. Whoever kept his seat keeps it through all of that; he only goes when he is hurt or somebody stands over him.
+
+**Credit** (`credit`) is what speaks for them before anything has gone wrong: a question heard by a fire and answered truly, a pot that has not burnt, three leaks caught. Each lets unease fall one spoon further below nought, so it lasts.
 
 **What he learns stays.** `tb/told` is set when somebody lets him know that there are others at home. In the lane riders leave for the hall, and somebody says why.
 
@@ -207,3 +217,7 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 ## Not judged here
 
 Bots nod when they are told to. Whether a person understands within one question that a nod is an answer, whether shaking the head feels natural with a mouse, whether the silence is long or only slow, and whether anybody notices the candles, whether one understands that a cart can start a car wash: nobody has played it yet.
+
+## Speed
+
+Nothing here counts on how fast a player runs. What asks whether somebody is quick lies between the two gaits in both sets of numbers: a tray slides above 2.4 m/s for as long as it lasts (jogging is fine at 3.5, sprinting is not), men in the foam hear more than 3.1, riders hear more than 5.2 under the roof. The time limits are for people who walk at 1.6.

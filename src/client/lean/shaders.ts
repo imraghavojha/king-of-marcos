@@ -21,6 +21,9 @@ layout(std140) uniform Near { vec4 uLampAt[8], uLampTo[8], uLampLight[8], uLampL
 /** Lamps worked out where they shine, and those after them that are soft enough to be worked out at the corners. */
 uniform int uLamps, uSmooth;
 #define uSun uSunAll.rgb
+/** How wet and how white the weather has made what lies under the open sky. */
+#define uWet uBounceAll.a
+#define uWhite uFogAll.a
 #define uSkyUp uSkyUpAll.rgb
 #define uSkySide uSkySideAll.rgb
 #define uBounce uBounceAll.rgb
@@ -160,7 +163,12 @@ void main() {
 #ifdef ROOMS
   vSky = float(aSky.x) / 255.;
 #endif
-  light(p, n, float(aSky.x) / 255., aShine); vUv = aUv / 1024.; vTint = tint; vLayer = float(aSky.y); vGlow = tint * aTint.a * uNight; gl_Position = uViewProj * vec4(p, 1.);
+  float shine = aShine;
+#ifndef CARS
+  // Roofs, kerbs and streets, but no floor: only where most of the sky is seen.
+  if (uWet + uWhite > .01) { float up = smoothstep(.6, .95, n.y) * smoothstep(.55, .85, float(aSky.x) / 255.); tint = mix(tint * (1. - .42 * uWet * up), vec3(.68, .71, .76), uWhite * up); shine = max(shine, uWet * up * .3 * (1. - uWhite)); }
+#endif
+  light(p, n, float(aSky.x) / 255., shine); vUv = aUv / 1024.; vTint = tint; vLayer = float(aSky.y); vGlow = tint * aTint.a * uNight; gl_Position = uViewProj * vec4(p, 1.);
 #ifndef CARS
   // A pane carries a number of its own and its building's instead of a place in a picture. 0 is never lit.
   if (aSky.y == 253u) { int at = int(aUv.y); float seed = aUv.x / 65535., other = fract(seed * 17.37), shop = step(.5, aTint.a), on = seed > 0. ? step(seed, texelFetch(uLit, ivec2(at & 127, at >> 7), 0).r * .8) : 0.; vGlow = mix(vec3(1., .72, .43), vec3(.88, .94, 1.), max(step(.86, other), shop * step(.5, other))) * (on * mix(uPane.x, uPane.y, shop) * (.6 + .8 * fract(seed * 41.71))); }
@@ -187,21 +195,25 @@ layout(location = 0) in vec4 aPos; layout(location = 1) in vec4 aNormal;
 uniform vec3 uCorner; uniform float uSide;
 ${LIGHT}
 out vec2 vUv;
-void main() { vec3 p = vec3(aPos.x, aPos.y, aPos.z) + uCorner; vUv = aPos.xz / uSide; light(p, aNormal.xyz, aNormal.w, 0.); gl_Position = uViewProj * vec4(p, 1.); }`;
+void main() { vec3 p = vec3(aPos.x, aPos.y, aPos.z) + uCorner; vUv = aPos.xz / uSide; light(p, aNormal.xyz, aNormal.w, uWet * smoothstep(.93, .995, aNormal.y)); gl_Position = uViewProj * vec4(p, 1.); }`;
 const groundFragment = `${SHADE}
 uniform sampler2DArray uGround, uOpen; uniform float uLayer, uOpenLayer; uniform sampler2D uGrain; in vec2 vUv;
 /** The second lookup is the only exception to the rule: without grain the ground at one's feet is a blur. */
 void main() {
   // The foot of a wall, the ground under a roof and a narrow yard see less of the sky.
   float open = texture(uOpen, vec3(vUv, uOpenLayer)).r; vec3 base = texture(uGround, vec3(vUv, uLayer)).rgb * (texture(uGrain, vUv * 24.).r * 2.);
-  color = show((base * (vAmb * open + lamps() * (open * .5 + .5) + vSun * sun() * min(1., open * 1.6))) * vKeep + vAir);
+  vec3 shine = vec3(0.);
+  // The first water turns level ground dark. More of it stands in the hollows and shows the sky.
+  if (uWet > .01) { float w = uWet * open, pool = smoothstep(1.06 - .16 * uWet, 1.12 - .16 * uWet, texture(uGrain, vUv * 1.7).r + texture(uGrain, vUv * .39).r) * smoothstep(.15, .5, uWet); base *= 1. - w * mix(.42, .62, pool); shine = vShine * open * open * mix(.1, .75, pool); }
+  if (uWhite > .01) { float w = smoothstep(1. - uWhite, 1.35 - uWhite, texture(uGrain, vUv * 3.1).r * .75 + .3) * smoothstep(.35, .8, open); base = mix(base, vec3(.7, .73, .78), w); shine *= 1. - w; }
+  color = show((base * (vAmb * open + lamps() * (open * .5 + .5) + vSun * sun() * min(1., open * 1.6)) + shine) * vKeep + vAir);
 }`;
 /** Land beyond the pictures: a colour at every corner. */
 const farVertex = `
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aNormal; layout(location = 2) in vec4 aTint; uniform vec3 uCorner;
 ${LIGHT}
 out vec3 vTint; out vec2 vUv;
-void main() { vec3 p = aPos + uCorner; light(p, aNormal.xyz, 1., 0.); vTint = aTint.rgb * aTint.rgb; vUv = aPos.xz / 64.; gl_Position = uViewProj * vec4(p, 1.); }`;
+void main() { vec3 p = aPos + uCorner; light(p, aNormal.xyz, 1., 0.); vTint = mix(aTint.rgb * aTint.rgb * (1. - .42 * uWet), vec3(.7, .73, .78), min(1., uWhite * 1.3) * smoothstep(.8, .95, aNormal.y)); vUv = aPos.xz / 64.; gl_Position = uViewProj * vec4(p, 1.); }`;
 const farFragment = `${SHADE}
 in vec3 vTint; in vec2 vUv; uniform sampler2D uGrain; void main() { color = show(lit(vTint * (texture(uGrain, vUv * 24.).r * 2.))); }`;
 
@@ -393,7 +405,42 @@ void main() {
   a *= clamp(vWhat.z, 0., 1.); if (a < .02) discard; color = vec4(show(lit(c)).rgb, a);
 }`;
 
+/** Rain (0), its splashes (1) and snow (2): cards around the camera, each worked out from its number and the time. No buffers. */
+const fallVertex = `
+uniform int uKind; uniform sampler2D uRoofs; /** Wind, time, and how many metres high a pixel is at a distance of one. */ uniform vec4 uFall;
+${LIGHT}
+out vec2 vAt; out vec4 vLook;
+float dice(float n) { uint x = uint(gl_InstanceID) * 1973u + uint(n) * 9277u + 26699u; x = (x << 13u) ^ x; x = x * (x * x * 15731u + 789221u) + 1376312589u; return float(x & 0xffffffu) / 16777216.; }
+float roof(vec2 p) { ivec2 c = ivec2(floor(p)) & 31; return texelFetch(uRoofs, c, 0).r; }
+void main() {
+  const vec3 BOX = vec3(26., 15., 26.); vAt = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec2 q = vAt - .5; float t = uFall.z; vec3 p, at, way = vec3(0., 1., 0.), seed = vec3(dice(1.), dice(2.), dice(3.)) * BOX; float long_, wide, a; bool out_;
+  if (uKind == 1) {
+    float beat = t * (dice(6.) * 1.2 + 2.6) + dice(7.) * 9., age = fract(beat), turn = mod(floor(beat), 4096.); p.xz = (vec2(dice(turn + 17.), dice(turn + 5011.)) - .5) * 17. + uEye.xz; p.y = roof(p.xz); out_ = abs(p.y - uEye.y) > 9.;
+    long_ = (age * .05 + .018) * (dice(8.) * .8 + .6); wide = long_ * 1.7; p.y += long_ * .5; a = 1. - age;
+  } else {
+    vec3 fall = uKind == 0 ? vec3(uFall.x * .9, -8.5 - dice(4.) * 3., uFall.y * .9) : vec3(uFall.x * .7, -.8 - dice(8.) * .6, uFall.y * .7);
+    p = seed + fall * t; if (uKind == 2) p += vec3(sin(t * (dice(4.) + .6) + dice(5.) * 6.), 0., cos(t * (dice(6.) + .5) + dice(7.) * 6.)) * .22;
+    p = (fract((p - uEye) / BOX + .5) - .5) * BOX + uEye; out_ = roof(p.xz) > p.y; float far = length(p - uEye);
+    if (uKind == 0) { way = normalize(fall); long_ = dice(5.) * .4 + .34; wide = .0056; a = smoothstep(.7, 3.2, far); } else { float r = dice(9.); long_ = wide = max(r * r * .02 + .011, far * 2.6 * uFall.w) * 2.; a = smoothstep(.4, 1.4, far); }
+  }
+  vec3 to = uEye - p; float far = length(to); wide = max(wide, far * 1.4 * uFall.w); at = p + normalize(cross(way, to)) * q.x * wide + way * q.y * long_;
+  // Falling water catches light from all round, and a headlight from anywhere.
+  light(p, normalize(to), 1., 0.); vLook = vec4(uSkySide * .5 + uSkyUp * .35 + vAmb * .35, a); gl_Position = out_ ? vec4(2., 2., 2., 1.) : uViewProj * vec4(at, 1.);
+}`;
+const fallFragment = `
+precision highp int;
+in vec2 vAt; in vec4 vLook; in vec3 vAir; in float vKeep; uniform int uKind; uniform float uRain; ${BLOCKS}
+layout(location = 0) out vec4 color;
+void main() {
+  vec3 c = max((vLook.rgb * vKeep + vAir) * uExposure, 0.); float a;
+  if (uKind == 0) { float e = abs(vAt.y - .5) * 2.; a = (uRain * .14 + .12) * (1. - e * e * e); }
+  else if (uKind == 1) { float x = abs(vAt.x - .5), rise = pow(x * 2., .7) * .85; a = smoothstep(.24, .04, abs(vAt.y - rise)) * smoothstep(.5, .42, x) * (uRain * .3 + .2); }
+  else a = smoothstep(.5, .15, length(vAt - .5)) * .8;
+  color = vec4(c / (c + .155) * 1.019, a * vLook.a);
+}`;
+
 export const SHADERS = {
+  fall: [fallVertex, fallFragment, {}],
   water: [waterVertex, waterFragment, {}], pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
   town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], townLamps: [townVertex, townFragment, { FINE: 1 }], townBare: [townVertex, townFragment, { FINE: 1, BARE: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], groundBare: [groundVertex, groundFragment, { FINE: 1, BARE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
   men: [menVertex, menFragment, {}], menFar: [menVertex, menFragment, { FAR: 1 }],
