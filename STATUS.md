@@ -14,7 +14,49 @@ step: a turn in the middle of act `queue` of mission 13 is built and pushed; the
 - `src/client/stage/missions/13.ts`: nothing.
 
 ## Before and after
-Being measured on c7f191f.
+Before is 768ebfa (origin/build merged, nothing of the turn). One player, the same seeds. The bracket is shortest to longest, or the 95 % range of the difference.
+
+**`curve 13`, on 33dbdfd**
+
+| 24 and 24 games | Before | After | Difference (95 %) |
+|---|---|---|---|
+| whole mission | 11:37 (9:25 to 15:03) | 10:53 (7:38 to 15:29) | -44 s (-102 to 14) |
+| rain | 2:24 (0:43 to 5:32) | 2:24 (0:43 to 5:32) | 0 s (-41 to 41) |
+| queue | 4:34 (2:38 to 5:03) | 3:32 (2:22 to 5:03) | -62 s (-87 to -38) |
+| tower | 2:12 (1:31 to 4:38) | 2:22 (1:17 to 4:14) | 10 s (-20 to 40) |
+| out | 2:24 (1:20 to 4:13) | 2:33 (1:18 to 4:50) | 9 s (-20 to 38) |
+| helped in queue | 6 games | 3 games | |
+| under 10 min / over 14 | 1 / 3 | 9 / 1 | |
+| to the end | 24 | 24 | |
+
+**The same with `?gait=2`** (walk 1.6, jog 3.5, sprint 6 m/s)
+
+| 12 and 12 games | Before | After | Difference (95 %) |
+|---|---|---|---|
+| whole mission | 12:56 (10:11 to 19:23) | 11:49 (9:09 to 14:05) | -67 s (-182 to 48) |
+| rain | 1:58 (0:41 to 4:26) | 1:58 (0:41 to 4:26) | 0 s (-64 to 64) |
+| queue | 4:44 (3:49 to 6:01) | 4:02 (3:00 to 5:43) | -43 s (-76 to -9) |
+| tower | 2:57 (1:53 to 5:45) | 2:56 (1:49 to 5:52) | 0 s (-55 to 55) |
+| out | 3:15 (2:47 to 4:23) | 2:51 (2:25 to 3:24) | -24 s (-45 to -3) |
+| helped in queue | 6 games | 4 games | |
+| under 10 min / over 14 | 0 / 3 | 4 / 1 | |
+| to the end | 12 | 12 | |
+
+- **Three minutes:** in 9 games of the person of `numbers` that I followed on the final code, the second line stands after 81 to 180 s, is dealt with 3 to 19 s later, and from then on the last people need 47 to 104 s. Before, `queue` was one kind of play for up to 5:03.
+- **The price:** `queue` is about a minute shorter, and with it the mission. The mean stays within 10 to 14 minutes, but 9 of 24 games end below ten (1 of 24 before). If the author wants the minute back: `PATIENCE` in `crowd.ts`, now 60 s, is how long the last group waits before it comes by itself.
+
+**`numbers 13 --seeds 6`, on c7f191f** (before the 150 s rule, see "Tested")
+
+| | Before | After |
+|---|---|---|
+| to the end within 12 minutes, alone | 2 of 6 | 6 of 6 |
+| to the end, together (2, 2, 4 players) | 2 of 3 | 2 of 3 |
+| `queue`, alone | 225 to 301 s | 161 to 215 s |
+| `queue`, together | 302, 299, 269 s | 185, 207, 301 s |
+
+The game of four that does not end is the same one both times (seed 3): the crew goes down some twenty times and is still in `out` after 12 minutes. In one game of two somebody climbed for 124 s in `out`; I did not look into it.
+**Six more games of four,** up to the end of `tower`, on c7f191f: 29 knockdowns and one reset before, 11 and none after. Too few to prove that it is easier now, enough to say that it is not harder.
+
 
 ## Why one game never got out of `out`
 1. **It was cut off, it did not hang.** `numbers` ends every game after 12 minutes. On f295c93c, alone, seed 2 was 58 s into `out` when that happened. The same game with 20 minutes finishes at 13:34.
@@ -24,7 +66,14 @@ Being measured on c7f191f.
 I changed nothing in `out`. Keeping the marker on the bus until it is home sounds right, but I tried it on one game and `out` still took 209 s, so I do not claim that it helps.
 
 ## Tested for the turn
-`turn-13`, `west`, `life-13` pass. The rest is running.
+- `tests/missions/turn-13.test.ts`, new, 25 of 25: the sign, the talk, the fight and doing nothing, each alone and with four; every pair of groups; whoever runs loses them; whoever is slow has them before three minutes are over; pressed twice; knocked out or shooting with the sign; somebody leaves with it; walking on to the tower; a late joiner; save and restore.
+- `west` 11 of 11, `life-13` 29 of 29, `tests/sim` 715 of 715.
+- `c-signals`, `references`, `speakers`, `net/together`: 6, 1, 1 and 1 fail, the same nine as on 768ebfa. `speakers` fails for every mission, 13 among them; the others are not about 13. `all`, `explore`, `caught`, `stage`, `save`, `net/life`: all pass.
+- `npm run lab -- 13 --seeds 3`: running
+- `moments 13`: six of seven saw it. "stays behind" misses "comes" with 49 %, more than half is needed. On 768ebfa it is the same, to the percent.
+- `npx tsc --noEmit`, and with it `tools/cloud/setup.sh`: one error, `tests/needs/speed/ways.ts(5,16) TS2305 … 'Ways'`. It came with origin/build.
+- **`numbers`, `moments` and the six games of four ran on c7f191f,** one step before the last. That step (33dbdfd) only adds that the line also comes after 150 s if just one group was fetched. `curve`, the lab and all tests ran on the last one.
+- **A slip:** `moments` opens a browser for a picture as soon as somebody misses something, even with `--no-film`. That happened twice here before I saw it, and I stopped both. `--draw` prevents it.
 
 ## Pictures, please, for the turn
 **One film of 45 s, act `queue`, High:** fetch the ballroom and Jackson, then stand at (-576, 13.8, -50) and look at the stop sign (-585, 13.8, -46). To be seen: the men come one after the other and stand behind the sign with their arms lowered; take the sign (use), walk to (-576, 13.8, -66), put it down (use); they follow in a line and stay. Questions: does one see at once that they have joined the queue? Does the sign look carried, or does it float? One still of the sign on the ground from 4 m.
@@ -38,6 +87,8 @@ I changed nothing in `out`. Keeping the marker on the bus until it is home sound
 
 ## Open, for the turn
 - I have seen none of it. Whether it is funny, whether one understands without words that they queue, and whether the quiet feels like a relief or like a hole can only be judged by people.
+- In fast games the quiet is short: the machine takes the sign at once and is done in ten seconds. People will look first, and I cannot say how long.
+- The machine takes the sign in most games. The talk and the fight are tested, but hardly played.
 
 ---
 

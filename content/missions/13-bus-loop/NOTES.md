@@ -46,7 +46,7 @@ PLAN.md says what it is. This says where things are.
 
 **The last group** sees them too and does not dare to come past them. When they are gone it waits a minute to be fetched (`PATIENCE` in crowd.ts), and the marker leads there. Then it comes by itself. It can also be fetched while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
 
-@@LENGTH@@
+**What it does to the length.** `queue` takes 3:32 in the mean instead of 4:34, and the whole mission 10:53 instead of 11:37 (`curve 13`, 24 games each). `PATIENCE` decides it: at 1.5 s in place of 60 the mission was at 9:40, which is too short.
 
 **The way to the roof.** As long as nobody of the crew is up there, the marker for the group on the top deck shows the lit stair at the corner, as in act `tower`. On the group itself it was seen through three ceilings, and the players of the lab stood right below it for up to three minutes.
 
