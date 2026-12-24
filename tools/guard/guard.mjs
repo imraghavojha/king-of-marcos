@@ -62,7 +62,7 @@ function heavyJobs(list) {
     if (!inner && !family.some((p) => idle.has(p))) jobs.push({ pid, age: list.get(pid).age, command: list.get(pid).command, family });
   }
   // First whoever has a turn on the graphics chip, and of those whoever may go first: asleep they block all who stand in line behind them. Then the oldest.
-  const turn = new Map((existsSync(INSIDE) ? readdirSync(INSIDE) : []).map((name) => [+name.split('_')[1], name.startsWith('0_') ? 0 : 1]));
+  const turn = new Map((existsSync(INSIDE) ? readdirSync(INSIDE) : []).map((name) => [+name.split('_')[1], name.startsWith('0') ? 0 : 1]));
   // `guard.mjs first <process>`: the check of a release that people wait for changes places with somebody else. No more run than before.
   for (const pid of read('first').split(/\s+/).filter(Boolean)) turn.set(+pid, -1);
   for (const job of jobs) job.rank = Math.min(2, ...job.family.map((pid) => turn.get(pid) ?? 2));

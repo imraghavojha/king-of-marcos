@@ -36,7 +36,8 @@ cp "$list" "$mine"; export GIT_INDEX_FILE=$mine
 read -r -a only <<< "${SEND_FILES:-src content tests tools server}"
 [ -z "${SEND_FILES:-}" ] || git read-tree HEAD
 have=(); for f in "${only[@]}"; do [ ! -e "$f" ] || have+=("$f"); done
-git add -u -- "${have[@]}"
+# A new file that git does not know yet would stop all the others. It comes with the next command.
+for f in ${have[@]+"${have[@]}"}; do [ -z "$(git ls-files -- "$f" | head -1)" ] || git add -u -- "$f"; done
 git ls-files -z --others --exclude-standard -- "${have[@]}" | while IFS= read -r -d '' f; do
   case $f in *.ts|*.mjs|*.js|*.json|*.py|*.sh|*.patch) [ "$(stat -f %z "$f")" -gt 1000000 ] || printf '%s\0' "$f";; esac
 done | git update-index --add -z --stdin
