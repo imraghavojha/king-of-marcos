@@ -221,9 +221,10 @@ class Wing:
 
     def switch(self, name, u, v, angle, k, far, wide=1.6, run=None, tread="granite#a59f93@0.25", z1=None):
         """Two flights round a half landing, from floor k to the next. (u, v) is the middle of the open edge; it runs off along `angle` as far as `far`."""
+        # The posts of a landing stand on the landing below it.
         S, z0 = self.at(u, v, angle), self.L[k]; z1 = z1 or self.L[k + 1]; zm = (z0 + z1) / 2; run = run or (zm - z0) / math.tan(math.radians(34.5)); g = 0.06
         self.flight(f"{self.name}.{name}{k}a", S, -g - wide, -g, z0, zm, 0, run, k, 1, tread); c = S((run + far) / 2, 0); t = 0.2; w = wide + g
-        p = self.kit.panel(f"{self.name}.{name}{k}l", "floor", "slab", (*c, zm - t / 2), S.angle, 0, (far - run, 2 * w, t), k + 1, supports=self.posts(f"{name}{k}", S, run, far, w, (self.L[k - 1] + z0) / 2 if f"{self.name}.{name}{k - 1}l" in self.kit.names else z0, zm - t, k))  # its posts stand on the landing below; m = p.mesh((0, 0, 0), True); tile_(m, S, run, -w, far, w, zm, tread); tile_(m, S, run, -w, far, w, zm - t, "paint#77706a@0.2", -1); m.face([S(run, -g, zm - t), S(run, w, zm - t), S(run, w, zm), S(run, -g, zm)], "paint#77706a@0.2", S.way(-1, 0))
+        p = self.kit.panel(f"{self.name}.{name}{k}l", "floor", "slab", (*c, zm - t / 2), S.angle, 0, (far - run, 2 * w, t), k + 1, supports=self.posts(f"{name}{k}", S, run, far, w, (self.L[k - 1] + z0) / 2 if f"{self.name}.{name}{k - 1}l" in self.kit.names else z0, zm - t, k)); m = p.mesh((0, 0, 0), True); tile_(m, S, run, -w, far, w, zm, tread); tile_(m, S, run, -w, far, w, zm - t, "paint#77706a@0.2", -1); m.face([S(run, -g, zm - t), S(run, w, zm - t), S(run, w, zm), S(run, -g, zm)], "paint#77706a@0.2", S.way(-1, 0))
         self.b.floors.append((c[0] - 0.7, c[1] - 0.7, c[0] + 0.7, c[1] + 0.7, zm, p)); self.flight(f"{self.name}.{name}{k}b", S, g, g + wide, zm, z1, run, 0, k + 1, -1, tread, supports=p.name)
         return S
 

@@ -3,16 +3,12 @@ for x0, y0, x1, y1 in ((-18.4, -41.9, 18.4, -4.7), (-18.4, -4.7, 22.0, 28.4), (-
 for x0, y0, x1, y1 in CELLAR.values(): W.cuts.append(cut_box(kit, x0 - 0.2, y0, x1 + 0.2, y1, T - 0.35))
 W.cut([Q(0.2, 0.2), Q(QL - 0.2, 0.2), Q(QL - 0.2, QD - 0.2), Q(0.2, QD - 0.2)], QF - 0.65)
 CO, CO2 = ("concrete#b9b2a3@0.45", "concrete#b0a998@0.45"), ("concrete#c6bca9@0.4", "concrete#bcb19c@0.45")
-# ---- In front: a paved strip along the walls, the door's landing, the walk to the street.
-NF = Frame(0, YF, math.pi); front_ = W.door("street", Frame(STREET, YF, math.pi), 0, 0, 5.0, 2.0, F1 - 0.02, 3.0)
-W.path([front_, (STREET, 47.6), (STREET - 1.4, 52.4)], 2.8, CO2)
-for a, c, w in (((-6.95, 43.0), (-4.35, 43.0), 3.0), ((0.75, 43.0), (9.85, 43.0), 3.0)): W.path([a, c], w, CO2)
-W.path([(-17.6, 45.6), (-7.0, 45.6)], 2.8, CO2); W.path([(-7.0 + 0.06, 45.6), (-3.36, 45.6)], 2.0, CO2); W.path([(9.95, 40.25), (22.3, 40.25)], 3.1, CO); W.path([(-18.0, 41.4), (-18.0, 44.2)], 3.0, CO2)
-# ---- Along the west wall, up to the red door on the catwalks' level.
-W.path([(-21.1, 41.3), (-21.1, 28.8)], 3.0, CO2); W.path([(-20.2, 28.8), (-20.2, 23.3)], 2.9, CO2); wd_ = W.door("west", Frame(WX0, 21.45, -math.pi / 2), 0, 0, 2.6, 1.6, F1 - 0.02, 2.0); W.path([(-20.2, 19.6), (-20.2, 8.0), (-20.2, -8.0), (-20.2, -24.0), (-20.2, -42.2)], 2.9, CO2)
-W.path([wd_, (-23.4, 21.45)], 2.0, CO2) if wd_[0] > -23 else None
+# ---- One ribbon of paving hugs the house from the pump gallery round the front to the yard, level with the sills at its two doors.
+ST = F1 - 0.02
+W.path([(23.85, -0.75), (23.85, 39.95), (11.05, 39.95), (11.05, 42.92), (STREET + 2.0, 42.92), (STREET - 2.0, 42.92), (-5.75, 42.92), (-5.75, 45.65), (-17.96, 45.65), (-17.96, 42.92), (-21.07, 42.92), (-21.07, 28.8), (-20.16, 26.6), (-20.16, 23.0), (-20.16, 19.9), (-20.16, -42.2)], 3.0, CO2, ends={(STREET + 2.0, 42.92): ST, (STREET - 2.0, 42.92): ST, (-20.16, 23.0): ST, (-20.16, 19.9): ST})
+W.path([(STREET, 44.4), (STREET, 47.6), (STREET - 1.4, 52.4)], 2.8, CO2, ends={(STREET, 44.4): ST})
 # ---- The drive on the east side, from the street to the yard, and the sunk door of the pump gallery.
-W.path([(27.7, 44.0), (27.7, 30.0), (27.7, 10.0), (27.7, -10.0), (27.7, -30.0), (27.4, -44.0), (26.4, -57.6)], 4.6, CO); W.path([(23.85, 38.7), (23.85, 20.0), (23.85, -0.75)], 3.0, CO2)
+W.path([(27.7, 44.0), (27.7, 30.0), (27.7, 10.0), (27.7, -10.0), (27.7, -30.0), (27.4, -44.0), (26.4, -57.6)], 4.6, CO)
 level_slab(h, "pad.gal", [(CX1 - 0.02, -4.7), (24.2, -4.7), (24.2, -0.8), (CX1 - 0.02, -0.8)], P0 - 0.02, CO[0], land); W.cut([(CX1, -4.7), (25.6, -4.7), (25.6, -0.8), (CX1, -0.8)], P0 - 0.35); zd = land(25.4, -2.8) + 0.05; s.steps((24.2, -2.78, P0 - 0.02), (25.4, -2.78, zd), 3.8, max(3, round((zd - P0) / 0.15)), CO2[0])
 for y in (-0.78, -4.78): s.wall([(CX1 - 0.02, y), (25.4, y)], P0 - 0.5, [zd + 0.35, zd + 0.35], 0.18, CONCW, "concrete#c9c2b1@0.4", build="concrete")
 e_ = W.door("east", Frame(EX1, YC - 0.0 - 25.86, math.pi / 2), 0, 0, 2.6, 1.6, P0 - 0.02, 2.0); W.path([(20.3, -5.2), (20.3, -28.9)], 3.0, CO2); W.path([(20.3, -32.0), (20.3, -42.3)], 3.0, CO2); W.path([(23.55, -5.0), (23.55, -24.0), (23.55, -42.3)], 3.4, CO)
@@ -26,7 +22,7 @@ def trafo(m, w, d, t):
     b0, C_ = -t / 2, "paint#6d7d72@0.3"; m.box((-w / 2 - 0.25, -d / 2 - 0.25, b0 - 0.4), (w / 2 + 0.25, d / 2 + 0.25, b0 + 0.14), CONCW, "z-"); m.box((-w / 2, -d / 2 + 0.35, b0 + 0.14), (w / 2, d / 2 - 0.35, t / 2 - 0.55), C_, "z-"); [m.box((-w / 2 + 0.12 + i * 0.2, o * (d / 2 - 0.175) - 0.175, b0 + 0.4), (-w / 2 + 0.17 + i * 0.2, o * (d / 2 - 0.175) + 0.175, t / 2 - 0.8), C_) for i in range(int((w - 0.1) / 0.2)) for o in (-1, 1)]; m.tube((-w * 0.35, 0.25, t / 2 - 0.3), (w * 0.35, 0.25, t / 2 - 0.3), 0.18, C_, 12)
     for x in (-w * 0.28, 0, w * 0.28): [m.lathe([(0.05, 0), (0.1, 0.03), (0.05, 0.07), (0.1, 0.1), (0.05, 0.14), (0.09, 0.17), (0.04, 0.22), (0.02, 0.5)], (x, -0.2, t / 2 - 0.55), "paint#6d3a2a@0.1", 8)]
     m.box((-0.35, -d / 2 + 0.33, -0.2), (0.35, -d / 2 + 0.35, 0.25), YELLOW, "y+"); small(m, "DANGER", (0, -d / 2 + 0.325, 0.05), 0.12, IRON, (1, 0, 0), fit=0.6)
-for i, x in enumerate((-7.4, -3.4)): solid(h, f"trafo{i}", Frame(x, -53.4, math.pi), 0, 0, gnd(x, -53.4), 2.4, 1.9, 2.5, 0, build="metalSheet", draw=trafo); [p.meshes.update({(o_, False, t_): m_ for (o_, i_, t_), m_ in list(p.meshes.items())}) or [p.meshes.pop(k_) for k_ in list(p.meshes) if k_[1]] for p in kit.panels[-1:]]
+for i, x in enumerate((-7.4, -3.4)): solid(h, f"trafo{i}", Frame(x, -53.4, math.pi), 0, 0, gnd(x, -53.4), 2.4, 1.9, 2.5, 0, build="metalSheet", draw=trafo); outdoors(kit.panels[-1:])
 for x in (-9.4, -5.4, -1.4): s.wall([(x, -55.3), (x, -51.6)], gnd(x, -53) - 0.5, [gnd(x, -53) + 2.7] * 2, 0.24, "block#c2b9a4@0.4", BAND, build="block")
 s.wall([(-9.4, -55.4), (-5.4, -55.4), (-1.4, -55.4)], gnd(-5, -55) - 0.5, [gnd(-5, -55) + 2.7] * 3, 0.24, "block#c2b9a4@0.4", BAND, build="block")
 def out_thing(name, x, y, w, d, t, draw, turn=0.0, build="metalSheet", set_=None): p = solid(h, name, Frame(x, y, turn), 0, 0, gnd(x, y), w, d, t, 0, build=build, draw=draw, set_=set_); outdoors([p]); return p
@@ -64,6 +60,6 @@ def lamp_on(f_, u, z, k, circuit="yard", candela=620):
 E_ = {f_.name: f_ for f_, *_ in X.edges}; FF, SS, WW_, EE = E_["p.f0"], E_["p.s1"], E_["p.w0"], E_["p.e0"]
 for f_, u, z, k in ((FF, STREET - TX1 - 1.75, F1 + 2.4, 1), (FF, STREET - TX1 + 1.75, F1 + 2.4, 1), (SS, 2.33, 2.42, 0), (SS, 11.66, 1.5, 0), (SS, 25.2, 1.6, 0), (WW_, 63.7, F1 + 2.5, 1), (EE, 25.86, 1.4, 0), (EE, 6.0, 1.6, 0), (E_["p.c1"], 41.4, 1.6, 0), (E_["p.c1"], 8.0, 1.6, 0), (E_["p.s0"], 2.35, -0.4, 0)): lamp_on(f_, u, z, k)
 m = FF.mesh(FF.cells[1, 1]); m.box((STREET - TX1 - 2.2 + 0.4, 0.0, F1 + 2.98), (STREET - TX1 + 1.8, 0.05, F1 + 3.42), MAROON, "y-"); small(m, "CENTRAL PLANT", (STREET - TX1, 0.055, F1 + 3.1), 0.24, CREAM, (-1, 0, 0), fit=3.2)
-m = SS.mesh(SS.cells[1, 1]); [small(m, w_, (4.665 * 2.0 - 2.33 + 0.0, 0.004, F1 + 3.0), 0.3, "paint#e9e2d0@0.3", (-1, 0, 0), fit=2.4, bold=0.2) for w_ in ("RECEIVING",)]
+m = SS.mesh(SS.cells[1, 1]); [small(m, w_, (9.33, 0.004, F1 + 0.34), 0.26, MAROON, (-1, 0, 0), fit=2.4, bold=0.16) for w_ in ("RECEIVING",)]
 s.totem(-5.6, 48.2, land(-5.6, 48.2), 0.3, "CENTRAL PLANT", ("STEAM AND COLD WATER", "SINCE 1909")); [s.lamp(x, y, land(x, y)) for x, y in ((1.2, 47.8), (24.9, 41.8), (25.0, 14.0), (25.0, -14.0), (24.9, -36.0), (-22.6, 24.4), (-22.0, 2.0), (-22.0, -22.0))]; s.bin(1.6, 45.0, land(1.6, 45.0)); [s.bollard(x, -44.3, APR) for x in (4.9, 9.4, 14.2)]
 save_info(kit, cuts=W.cuts, clear=[[[-23.6, -58.4], [31.0, -58.4], [31.0, -42.0], [-23.6, -42.0]], [[18.4, -42.4], [31.0, -42.4], [31.0, 45.0], [18.4, 45.0]], [[-23.0, -42.4], [-18.4, -42.4], [-18.4, 45.0], [-23.0, 45.0]], [[-20.0, 41.0], [10.0, 41.0], [10.0, 47.4], [-20.0, 47.4]], [[-5.4, 47.0], [0.6, 47.0], [0.6, 53.6], [-5.4, 53.6]], [list(Q(-1.5, -1.0)), list(Q(QL + 2.4, -1.0)), list(Q(QL + 2.4, QD + 4.5)), list(Q(-1.5, QD + 4.5))]])

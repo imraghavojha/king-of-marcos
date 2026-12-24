@@ -1,6 +1,7 @@
 state: ready
 step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua` too. The first seven need only their `hero.json` taken over again: the hill no longer rises through their floors. Next: `west-central-plant`, then `west-housing-office`.
 ## Take over
+- **Take `dorm-chautauqua`, `dorm-college-inn` and `west-kit/dorm.py` again**: their stairs' half landings were invisible, see "Tested".
 - `tools/city/heroes/dorm-college-inn`: the College Inn (c20975). It needs the newest `west-kit`. **Before you build**: `dorm-kit/exteriors.mjs` writes a `model.glb` into this
   folder too and would overwrite it, see "Needs from others".
 - **All nine again, for the ground only**: `west-kit/hill.py` now cuts the hill where it came up through a floor, and writes the cuts to every `hero.json`. The models of the first
@@ -15,6 +16,9 @@ step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua`
 - `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 - `tools/city/heroes/west-parking-office`: Parking Services (c64500). It needs `west-kit` too.
 ## Tested
+- **Fault found and mended in both halls (College Inn, Chautauqua): take both again.** The half landings of their inner stairs had no picture: one stood on them and saw
+  nothing. A comment in `west-kit/dorm.py` had swallowed the line that draws them. Walks could not show it, since the panels were there. All landings are drawn now (looked at
+  in both halls), 144 triangles more in Chautauqua, 120 in College Inn; panels and routes are unchanged.
 - `dorm-college-inn`: 3,612 panels; 54,042 triangles outside and 100,534 inside with the set `occupied`, 40,654 and 99,128 without it; far 218. The same file comes out twice.
   15 of 15 routes walked, with Chautauqua and the seven others staged beside it: the balcony stair from the street to the roof, the one at the back, both inner stairs
   from the basement to the roof, the basement from end to end, round the house. All 60 places reached; one way in only for an office, room 401 and the lounges.

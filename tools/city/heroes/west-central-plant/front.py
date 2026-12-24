@@ -111,7 +111,7 @@ for i, y in enumerate((29.6, 31.4)): f.thing("archive", Frame(-15.9, y, 0), 0, 0
 f.books(wall("x-", -19.27, 31.2), 0, 2, 2.4, 2.1, 17); f.thing("archive", wall("y-", 28.54, -15.0), 0, -0.3, 2, 2.6, 0.5, 2.1, shelving(37), build="metalSheet"); f.notice(wall("y+", 35.82, -12.6), 0, 2, "DRAWINGS", ("1909 TO 1988", "SIGN FOR THEM"))
 f.thing("kitchen", wall("y-", 28.54, 6.6), 0, -0.32, 2, 3.2, 0.6, 0.92, pantry(0.3, "paint#6f8579@0.15", ("coffee", "kettle", "microwave", "plates"))); f.thing("fridge", wall("x+", 9.43, 29.0), 0, -0.38, 2, 0.8, 0.75, 1.85, fridge); f.round(6.4, 31.4, 2, 0.6, 4, LAMINATE); f.sofa(wall("x+", 9.43, 31.6), 0, -0.45, 2, 1.9, "canvas#3f5563@0.25"); f.notice(wall("y+", 33.32, 5.0), 0, 2, "WHOSE", ("LUNCH IS THIS", "SINCE MAY")); f.bin(Frame(9.0, 30.1), 0, 0, 2)
 for i, y in enumerate((36.9, 38.2, 39.5)): thing(f"rack{i}", 5.3, y, 1.1, 0.8, 2.1, cabinets(2, "paint#2f3335@0.2"), math.pi / 2 * 1, F2, 2, build="metalSheet")
-f.desk(Frame(4.3, 40.5, math.pi), 0, 0, 2, w=1.2, seed=21, on=True)
+f.desk(Frame(4.75, 40.7, 0.0), 0, 0, 2, w=1.2, seed=21, on=True)
 
 # ---- Below them the water room, on the plant floor: softeners, tanks, salt, and the big blue main where the town's water comes in.
 for i, (x, y) in enumerate(((-13.0, 34.6), (-7.0, 34.6), (-1.2, 34.6))): column(h, f"wr.col{i}", x, y, P0, F1 - 0.3, 0, 0.2, HALLW, square=True)

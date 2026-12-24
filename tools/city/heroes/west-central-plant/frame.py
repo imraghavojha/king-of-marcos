@@ -1,8 +1,13 @@
 # Floors, roofs, inner walls, columns and trusses, the brick stair, the steel stair outside. Runs inside model.py.
 CELLAR = {"south": (14.75, -42.19, 17.85, -15.9), "cellar": (1.0, -15.9, 18.36, -6.0), "north": (3.6, -6.0, 6.8, 30.0), "head": (0.0, 30.0, 9.43, 41.12), "stub": (-8.0, 33.0, 0.0, 36.0)}  # what lies under the plant floor
 def outdoors(panels):
-    """Pieces drawn by the indoor kit that stand in the open air."""
-    for p in panels: p.meshes = {(o_, False, t_): m_ for (o_, _, t_), m_ in p.meshes.items()}
+    """Pieces drawn by the indoor kit that stand in the open air: what they show indoors joins what they show outside."""
+    for p in panels:
+        for (o_, in_, t_), m_ in list(p.meshes.items()):
+            if not in_: continue
+            del p.meshes[o_, in_, t_]; out = p.meshes.get((o_, False, t_))
+            if out is None: p.meshes[o_, False, t_] = m_; continue
+            for mat, (pos, nor, idx) in m_.parts.items(): q_, r_, i_ = out._part(mat); base = len(q_); q_.extend(pos); r_.extend(nor); i_.extend(base + i for i in idx)
 def since(n): return kit.panels[n:]
 LIGHTF, DARKF = "concrete#a7a49a@0.25", "concrete#8d9189@0.3"
 # ---- The plant floor: on the earth, except over the cellar and the tunnels.
@@ -124,4 +129,7 @@ for k in (1, 2, 3):
     kit.slab(f"se.d{k}", -12.4, -45.4, -10.75, YS - 0.0, UP[k], 0.12, "steelDeck", k, STAIRG, "steel#7b7e80@0.4", edge=GREY, inside=False, supports=",".join(ps))
     for tag, p, q in (("a", (-10.8, -45.35), (-10.8, YS - 0.06)), ("b", (-12.4, -45.35), (-10.8, -45.35)) if k < 9 else None,): b.rail(f"se.r{k}{tag}", p, q, UP[k], k, 1.05, {"steel": True, "top": YELLOW, "bars": GREY})
 X.guard(3, SE, -1.46, -0.03)
+for k in (0, 1, 2):  # in the open the half landings show their edges and need rails
+    zm = (UP[k] + UP[k + 1]) / 2; m = next(p for p in kit.panels if p.name == f"p.se{k}l").mesh((0, 0, 0)); c_ = [SE(2.85, -1.46), SE(4.35, -1.46), SE(4.35, 1.46), SE(2.85, 1.46)]
+    for (a, c), o in zip(zip(c_, c_[1:]), ((0, -1), (1, 0), (0, 1))): m.quad((*a, zm - 0.2), (*c, zm - 0.2), (*c, zm), (*a, zm), "steel#7b7e80@0.4", SE.way(*o)); b.rail(f"se.l{k}{o[0]}{o[1]}", a, c, zm, k, 1.05, {"steel": True, "top": YELLOW, "bars": GREY})
 outdoors(since(n0))
