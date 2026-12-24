@@ -1,6 +1,6 @@
 # 5 · Still Water, as it is
 
-Ten acts, one lake, no fight that anybody wants. The acts are in `index.ts`, the hill door and the choir in `choir.ts`, the ballroom in `room.ts`, everything that listens in `quiet.ts`, the theatre in `house.ts`, the boardwalk in `walk.ts`, the sky ride in `cable.ts`, all distances in `places.ts`.
+Eleven acts, one lake, no fight that anybody wants. The acts are in `index.ts`, the hill door and the choir in `choir.ts`, the ballroom in `room.ts`, everything that listens in `quiet.ts`, the theatre in `house.ts`, the boardwalk in `walk.ts`, the sky ride in `cable.ts`, all distances in `places.ts`.
 
 | Act | Goal | Kind of play | Ends when |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Ten acts, one lake, no fight that anybody wants. The acts are in `index.ts`, the
 | reeds | Over the water | sneaking, then running | somebody is over |
 | far | The last lamp | talking | the old man has shown what he wants |
 | ride | Bring them home | climbing, riding | the three are home and so are they, or nobody is left who could wind them back |
+| call | Light him home | signalling, listening | the last boat is on the sand. By itself after some 130 s |
 | lamp | Put it out | a decision | somebody has put it out |
 
 **What is only here.** Noise is counted: motor above 3.4 m/s, shots, bells. It drains away when they are quiet. Over the limit come a warning, three seconds, then boats, and the second one from behind. Bells are a tool: pull one, and everybody goes there instead. A boat whose bell is still has nothing to steer by.
@@ -39,6 +40,7 @@ What was good stays the heart: the ballroom, the bells, the lamp that is no lamp
 - **The theatre** (`house`). The student who went swimming at midnight has been knocking for seven hours. Four boxes of air, breath by breath, lamps and poles above. The grate needs iron, the iron lies on the stage. Then their own boat comes down onto it. It has not been hunting her, it brings her air and does not let her go: what one takes for the curtain is it. When it turns round, the lake goes with it, and throws them out at the boardwalk.
 - **The boardwalk** (`reeds`). Four strings with bells, one man in the reeds at each. Ring one and he is gone, together with the planks beside you. Three rotten planks. For the last forty metres every bell rings and nobody has touched a string.
 - **The sky ride** (`far`, `ride`). *Not in the brief.* The old man's lamp was a thing to be shot at and put out. Now he wants something: three of his men sit in a cabin over the lake that moves only if somebody gets into the other one. Halfway the rope slips, and both cabins hang side by side while it passes underneath, seen whole for the first and only time. Then one depends on him to wind them back, and he does. Why this: the mission had no height and nobody one could take pity on, and the closing film (the lamp goes out, a second one lights up in the lake) hurts more after it. The town had such a ride over this spring once.
+- **The last one** (`call`, in `call.ts`). *Not in the brief.* They have come to put the lamp out, and somebody still steers by it: the old skipper, who has been taking people across all morning. He knocks, and it has to burn. A small bell rings, and it has to be dark. The third time both come at once. Left burning, a boat of theirs lands; left dark, he drifts for two minutes and finds the shore by himself. Danger shows itself once more after the hall, and "put it out" weighs something.
 
 **It is met before it is seen:** the lamp that follows (lake), the back past the roof light (hall), what breathes in the pit, the curtain that wakes, the planks. Whole only from the cabin.
 
@@ -46,11 +48,11 @@ What was good stays the heart: the ballroom, the bells, the lamp that is no lamp
 
 | Straight through | before | now |
 |---|---|---|
-| minutes (seeds 1, 2) | 4:01, 4:05 (6:57 on the Mac) | 9:44, 8:00 here; not measured on the Mac yet |
-| acts | 5 | 10 |
-| kinds of play | driving, sneaking | pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding |
-| longest of one kind | the lake | the theatre, 1:28 and 2:55 |
-| longest nothing | 6 s, 4 s | 23 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
+| minutes | 4:01, 4:05 with seeds 1 and 2 (6:57 on the Mac) | 10:32, 10:12, 10:16 with seeds 1 to 3, here; not measured on the Mac yet |
+| acts | 5 | 11 |
+| kinds of play | driving, sneaking | pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding, signalling |
+| longest of one kind | the lake | the sky ride 2:25, the theatre 2:05, the lamp 1:58 |
+| longest nothing | 6 s, 4 s | 24 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
 
 Nobody can be lost: a pole takes 16 health and never the last, air lasts for every line, whoever stays in a box is swept after the others, whoever falls off the walk finds landings or a wave, whoever jumps out of the cabin is not waited for.
 

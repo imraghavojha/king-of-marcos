@@ -1,6 +1,6 @@
 # 6 · Home Court, as it is
 
-Eleven acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
+Twelve acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
 
 | Act | Goal | Ends when |
 |---|---|---|
@@ -13,6 +13,7 @@ Eleven acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, th
 | board | Drop the scoreboard | the big moment is over. The door holds 110 s, then groups come in; the way up stays open for ever |
 | dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
 | zero | Press it by hand | the button has clicked |
+| box | Borrow his keys again | the box under the table is open |
 | roof | Up to the horn | the cable is spliced (5 s) |
 | star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
@@ -36,6 +37,7 @@ The old version was one fight on foot from beginning to end. What was good stays
 - **The one who is missing** (`missing`). *Not in the brief.* Seven come back. The student cannot run without what is in locker twenty-two, and has gone back for it. It is the same changing room, only that they are now looking through it and the corridor belongs to them, so one leads her round by the weights. Why her: her father sits outside with her coat, she has the microphone, and in the dark she goes down to the table by herself. After this one knows whom one is afraid for.
 - **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then nine seconds in which there is nothing more to do but listen to the ram.
 - **Zero, and nobody goes home** (`zero`). *Not in the brief.* The clock says 0:00, all of them stop and look up, and there is no horn. More come in with torches, look at the clock, and stop too. The button is on the table between them. Whoever walks is one of them. Run, and the first of them turns his head; run on, and they have understood. And the button clicks.
+- **His keys once more** (`box`, in `box.ts`). *Not in the brief.* The button is wired to a box, and the box is locked. The man with the shoe comes in with the others, goes back to the bars where somebody used to show him, and nobody is there. He kneels nine seconds and stands five. The same theft as at the beginning, in a hall full of men who wait. A shot, and he drops the ring and runs.
 - **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then five seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
 
 **It is always the same place, and each time another one:** the hall as a prison, as a house one leaves, as a fortress, as a dark room with a clock, as a room full of men who wait, and from above.
@@ -44,11 +46,11 @@ The old version was one fight on foot from beginning to end. What was good stays
 
 | Straight through | before | now |
 |---|---|---|
-| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 8:13, 10:01, 8:55 here; not measured on the Mac yet |
-| acts | 5 | 11 |
+| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 10:27, 9:59, 9:37 here; not measured on the Mac yet |
+| acts | 5 | 12 |
 | kinds of play | fighting, holding | sneaking and stealing, fighting, leading people, rescue, preparing, the big moment, holding, pretending, climbing, a duel |
-| longest of one kind | the fight on foot, nearly all of it | the pens, 0:39 to 2:05 |
-| longest nothing | 11 s, 0 s | 6 s |
+| longest of one kind | the fight on foot, nearly all of it | the last hall and the drop, 1:09 to 1:55 |
+| longest nothing | 11 s, 0 s | 3 s |
 
 ## The big moment
 The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.

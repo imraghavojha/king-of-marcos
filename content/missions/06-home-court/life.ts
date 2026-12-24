@@ -60,7 +60,7 @@ export function names(c: C) {
 export function register(c: C) {
   const k = c.counters, zero = since(c, 'zero');
   if (pressed(c, 'register')) { mark(c, 'names/book'); cue(c, 'names/book'); }
-  on(c, 'register', awake(c) && k['names/book'] === undefined && c.id !== 'dark' && c.big === '');
+  on(c, 'register', awake(c) && k['names/book'] === undefined && !['dark', 'zero', 'box', 'roof'].includes(c.id) && c.big === '');
   if (k['names/book'] !== undefined && zero > 0) for (let i = 0; i < 8; i++) if (zero > 5 + i * 1.7 && mark(c, 'names/true/' + i)) cue(c, 'names/true/' + i);
 }
 

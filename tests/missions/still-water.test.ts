@@ -431,7 +431,10 @@ test('the far bank on foot: the bells stop one after the other, and he does not 
   assert.ok(said(asked, 'keeper/shows') && act(g) === 'ride' && !said(asked, 'lamp/snuff'));
   // The other way: over his body.
   g.s.army.hp[squadOf(g, 'keeper')!.first] = 0;
-  const end = run(g, 6, { at: LAMP, buttons: Button.use, until: (e) => said(e, 'complete') });
+  const end = run(g, 6, { at: LAMP, until: () => act(g) === 'call' });
+  // Whoever has done that still has the last one out there to light home.
+  assert.equal(act(g), 'call');
+  end.push(...tends(g, 150, (h) => !theyRing(ctx(h))), ...run(g, 6, { at: LAMP, buttons: Button.use, until: (e) => said(e, 'complete') }));
   assert.ok(said(end, 'keeper/gone') && said(end, 'lamp/snuff') && said(end, 'complete'));
 });
 test('the sky ride: only with somebody in it, side by side over the thing in the lake, there, and wound back', () => {

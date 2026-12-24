@@ -647,7 +647,7 @@ test('no small thing is in the way of one that matters', () => {
   run(g, 1, { at: court(8, 0, 0) });
   assert.ok(!near('ball').active, 'two gates beside it are still shut');
   const props = level().mission.props!, small = ['register', 'belt', 'saint', 'coat', 'ringBox', 'ball', 'leash', 'horn', 'phones'], spot = (id: string) => near(id).position, wide = (id: string) => (props.find((q) => q.id === id) as { radius: number }).radius;
-  for (const id of small) for (const q of props) if (!small.includes(q.id) && !(id === 'ball' && /cell.S/.test(q.id)) && !(id === 'register' && /buzzer|button/.test(q.id))) assert.ok(flat(spot(id), spot(q.id)) > wide(id) + wide(q.id) || Math.abs(spot(id)[1] - spot(q.id)[1]) > 3, `${id} and ${q.id}`);
+  for (const id of small) for (const q of props) if (!small.includes(q.id) && !(id === 'ball' && /cell.S/.test(q.id)) && !(id === 'register' && /buzzer|button|^box$/.test(q.id))) assert.ok(flat(spot(id), spot(q.id)) > wide(id) + wide(q.id) || Math.abs(spot(id)[1] - spot(q.id)[1]) > 3, `${id} and ${q.id}`);
   use(g, 'cell/SW'); use(g, 'cell/SE');
   run(g, 0.2, { at: court(8, 0, 0) });
   assert.ok(near('ball').active);
@@ -657,6 +657,11 @@ test('no small thing is in the way of one that matters', () => {
   const z = from('zero');
   run(z, 0.2, { at: UP });
   assert.ok(!ctx(z).prop('register')!.active && ctx(z).prop('button')!.active);
+  const b = from('box');
+  b.s.counters['box/key'] = b.s.time;
+  b.s.counters.wake = b.s.time;
+  run(b, 0.2, { at: UP });
+  assert.ok(!ctx(b).prop('register')!.active && ctx(b).prop('box')!.active);
 });
 test('the dog: untied he runs to the pen, then up to his master, and in the dark he knows the door first', () => {
   const g = begin();
