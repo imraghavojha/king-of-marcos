@@ -43,5 +43,14 @@ export const list: readonly Card[] = [
     needs: { range: [14, 30], wide: [3.5, 6], land: ['street', 'yard', 'roof'], drop: 2 },
     answers: ['shoot the men with the hammers before it stands, from the side: from the front there are shields', 'burn it', 'go round it', 'use it yourself once they have gone'],
   },
+  {
+    id: 'hookmen', title: 'Hookmen before a wall',
+    does: 'Pull you off your feet towards the blades that wait behind them.',
+    units: (p, d) => men(['hookman', p > 2 ? 2 : 1], ['pavise', 2], ['manAtArms', 1 + (p > 1 ? 1 : 0) + (p > 3 ? 1 : 0) + Math.max(0, more(d))], ['spearman', p > 1 ? 2 : 1]),
+    goals: ['steal', 'cut'],
+    of: ['redBoar', 'guild', 'lantern'], danger: 3, lasts: 45, again: 200, sound: 'horn', warning: 105, takes: 'pull',
+    needs: { range: [6, 13], wide: [2.4, 6], land: ['street', 'yard', 'room'], drop: 1.6 },
+    answers: ['stay out of the open while the hook turns', 'shoot the man with the rope when he steps out from behind the shields', 'cut the rope or pull a friend back', 'alone: tear at it, five quick pulls'],
+  },
 ];
 export const card = (id: GroupId) => list.find((c) => c.id === id)!;

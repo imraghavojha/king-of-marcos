@@ -52,8 +52,22 @@ export const off = (f: Front, x: number, z: number) => Math.hypot(x - f.x, z - f
 export const sees = (g: Game, x: number, y: number, z: number, p: PlayerState) =>
   !g.world.covered(x, y + 1.5, z, p.position[0], p.position[1] + 1.1, p.position[2]);
 
+/** Between him and his nearest friend, if those two are more than twelve metres apart. */
+export function between(g: Game, p: PlayerState): Vec3 | null {
+  let best: PlayerState | null = null,
+    d = Infinity;
+  for (const q of g.s.players) {
+    const r = Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]);
+    if (q !== p && q.health > 0 && r < d) [best, d] = [q, r];
+  }
+  if (!best || d <= 12 || d > 60) return null;
+  const x = (p.position[0] + best.position[0]) / 2,
+    z = (p.position[2] + best.position[2]) / 2;
+  return [x, g.world.groundHeight(x, z, p.position[1] + 1), z];
+}
 /** Where it wants to go. At the player, unless its goal is about something else. Null: that is gone. */
 export function target(c: Band, f: Front): Vec3 | null {
+  if (c.goal === 'cut' && !c.data.about) return between(c.g, c.player) ?? c.player.position;
   if (c.goal === 'kill') return c.player.position;
   if (!c.data.about) return c.goal === 'hold' ? f.home : c.player.position;
   return c.about();

@@ -3,3 +3,4 @@ import './wall.ts';
 import './drum.ts';
 import './riders.ts';
 import './engineers.ts';
+import './hookmen.ts';
