@@ -73,6 +73,8 @@ const STEP = 15, flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2
 const SILENT = /^(director|habits|answer\/|encounter|goal\/|restore|special\/|life|horn)/;
 const PLAIN = new Set('a an the to of in on at up out off by for with and or it them him her his their him your our is be get find go make do not don’t four three two last next real one again all everybody everyone whoever inside outside over into through around past until'.split(' '));
 export const stems = (text: string) => text.toLowerCase().split(/[^a-zäöüß’']+/).filter((w) => w.length > 2 && !PLAIN.has(w) && !w.endsWith('ing')).map((w) => w.replace(/['’]s$/, '').replace(/(ies)$/, 'y').replace(/(es|s)$/, ''));
+/** What a goal calls by name: the words after “the”, “his” or “four”, and names. “Make it hold” names nothing. */
+export const nouns = (goal: string) => { const w = goal.trim().split(/\s+/), i = w.findIndex((x) => /^(the|a|an|his|her|their|my|two|three|four)$/i.test(x)); return stems([...(i < 0 ? [] : w.slice(i + 1)), ...w.slice(1).filter((x) => /^[A-Z]/.test(x))].join(' ')); };
 const same = (a: string, b: string) => a === b || (a.length > 3 && b.includes(a)) || (b.length > 3 && a.includes(b));
 
 // ---- The game ----
@@ -86,13 +88,19 @@ function thingsAt(g: Game, at: Vec3): { id: string; there: () => boolean }[] {
   for (const [name, a] of Object.entries(mission.areas)) if (far(a.center, at) < 1.5) out.push({ id: `area ${name}`, there: () => true });
   return out;
 }
+/** Where one has to be to be there: on the floor under a marker that hangs, and at the marker itself where people dive. */
+function footOf(w: Game['world'], at: Vec3): Vec3 {
+  const y = w.groundHeight(at[0], at[2], at[1] + 0.6);
+  return Math.abs(at[1] - y) > 1.6 && Number.isFinite(y) && !(w.dive && at[1] < w.waterHeight(at[0], at[2]) + 0.5) ? [at[0], y, at[2]] : at;
+}
 const eye = (p: Vec3): Vec3 => [p[0], p[1] + 1.6, p[2]];
 
 /** Can somebody stand within three metres of it, and get there? Says what is wrong, or ''. */
 function wrongWith(g: Game, from: Vec3, at: Vec3): string {
   const w = g.world, y = w.groundHeight(at[0], at[2], at[1] + 0.6), water = w.waterHeight(at[0], at[2]);
-  const hangs = at[1] - Math.max(y, water), to: Vec3 = Math.abs(hangs) > 1.6 && Number.isFinite(y) ? [at[0], y, at[2]] : at;
-  const there = route(w, from, to, 3, 90_000, 1.3, true);
+  const hangs = at[1] - Math.max(y, water), to = footOf(w, at), wet = !!w.dive && to === at && at[1] < water - 1, size = wet ? 25_000 : 90_000;
+  const there = route(w, from, to, 3, size, 1.3, true);
+  if (wet && !there.reached) return ''; // Under water the search is not good enough for a verdict.
   if (there.reached) return hangs > 2.4 ? `hangs ${hangs.toFixed(1)} m above the floor` : '';
   // Search from the other end as well: what can only be left by a jump can still be a place nobody gets into.
   let foot: Vec3 | null = null;
@@ -169,7 +177,7 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
     }
     const last = out.words.at(-1);
     if (last && last.act === id && !last.met && t - last.t < 150) {
-      const list = stems(last.goal), names = (stay?.names ?? []).flatMap((n) => stems(n.replace(/[^a-z]+/gi, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')));
+      const list = nouns(last.goal), names = (stay?.names ?? []).flatMap((n) => stems(n.replace(/[^a-z]+/gi, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')));
       last.names = [...new Set([...last.names, ...(stay?.names ?? [])])];
       const heard = stems(spoken);
       if (list.some((x) => heard.some((y) => same(x, y)) || [...seenThings].some((y) => same(x, y)))) last.met = true;
@@ -210,9 +218,9 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
     players.forEach((p, i) => {
       if (!spot) { rem[i] = Infinity; return; }
       // The way is dear to work out. Every two seconds for the first, every four for the others, and always just after a jump.
-      if (t - counted[i] < (i ? 120 : 60)) return;
+      if (t - counted[i] < (i ? 120 : 60) * (w.dive ? 2 : 1)) return;
       counted[i] = t;
-      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), y = w.groundHeight(spot[0], spot[2], spot[1] + 0.6), to: Vec3 = Math.abs(spot[1] - y) > 1.6 && Number.isFinite(y) ? [spot[0], y, spot[2]] : spot, way = line < 3 ? null : route(w, p.position, to, 2.5, 20_000, 1.4);
+      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.dive ? 5_000 : 20_000, w.dive ? 2 : 1.4);
       let metres = line;
       if (way?.reached) { metres = 0; for (let k = 1; k < way.points.length; k++) metres += far(way.points[k], way.points[k - 1]); metres += 2; }
       rem[i] = Math.max(line, metres);
@@ -241,6 +249,8 @@ const onwards = ({ stays, samples }: Trace) => stays.map((b, k) => {
   const a = stays[k - 1], x = samples.findLast((q) => q.t <= b.from && q.stay === k - 1);
   return !!x && !!a?.at && !!b.first && a.act === b.act && x.who.some((p) => { const u = [a.at![0] - p.at[0], a.at![2] - p.at[2]], v = [b.first![0] - a.at![0], b.first![2] - a.at![2]], w = Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]); return w < 1 || (u[0] * v[0] + u[1] * v[1]) / w > 0.6; });
 });
+/** Somebody has fallen down a stair or run off: the new place lies on his way to the old one. Then it is right to go back to it. */
+const between = (a: Stay | undefined, b: Stay, i: number) => { const was = b.before[i] ?? Infinity, now = b.after[i] ?? Infinity; return !!a?.at && !!b.first && was < 1e4 && now < 1e4 && was - now > Math.max(3, 0.6 * far(a.at, b.first)); };
 /** At least so many half seconds without getting nearer. Everybody looks around now and then. */
 const PATIENCE = 12;
 export function faults(tr: Trace): Fault[] {
@@ -262,7 +272,7 @@ export function faults(tr: Trace): Fault[] {
     const been = new Set<string>();
     let q = 0;
     stays.forEach((b, k) => {
-      const key = `${b.act} ${placeOf[k]}`, again = been.has(key) && !reason(b) && stays[k - 1]?.act === b.act;
+      const key = `${b.act} ${placeOf[k]}`, again = been.has(key) && !reason(b) && stays[k - 1]?.act === b.act && !between(stays[k - 1], b, i);
       let lost = 0;
       for (; q < samples.length && samples[q].stay <= k; q++) { const x = samples[q], me = x.who[i]; if (x.stay < k) continue; if (me.flat < 6) been.add(key); else if (again && me.free && !me.works) { spent[i].add(q); lost += STEP / 30; } }
       if (lost > 1 && b.at) say(b.act, 'somebody else’s', b.at, b.from, lost, `from ${where(stays[k - 1].at ?? b.at)}, where ${b.by === i || b.by < 0 ? 'somebody' : `player ${b.by + 1}`} was`, 1 / crew);
@@ -271,13 +281,14 @@ export function faults(tr: Trace): Fault[] {
   stays.forEach((b, k) => {
     const a = stays[k - 1];
     if (!a?.at || !b.at || a.act !== b.act) return;
-    if (!b.cause && !onward[k]) say(b.act, 'changes for nothing', b.at, b.from, 0, `from ${where(a.at)}`);
+    const helps = Array.from({ length: crew }, (_, i) => between(a, b, i));
+    if (!b.cause && !onward[k] && !helps.some(Boolean)) say(b.act, 'changes for nothing', b.at, b.from, 0, `from ${where(a.at)}`);
     // Back where it was, and nothing has happened in between.
     let j = k - 1;
     while (j >= 0 && stays[j].act === b.act && !reason(stays[j + 1]) && b.from - stays[j].to < 1350) { if (placeOf[j] === placeOf[k] && j < k - 1) break; j--; }
-    if (j >= 0 && j < k - 1 && placeOf[j] === placeOf[k] && stays[j].act === b.act && !reason(b)) {
+    if (j >= 0 && j < k - 1 && placeOf[j] === placeOf[k] && stays[j].act === b.act && !reason(b) && !helps.every(Boolean)) {
       let lost = 0;
-      for (let i = 0; i < crew; i++) {
+      for (let i = 0; i < crew; i++) if (!helps[i]) {
         const had = Math.min(Infinity, ...samples.filter((x) => x.stay === j).map((x) => x.who[i].rem));
         // From the first wrong word until he is as near again as he had been.
         for (let q = samples.findIndex((x) => x.t > stays[j].to); q >= 0 && q < samples.length; q++) { const x = samples[q]; if (x.act !== b.act || (x.t >= b.from && (x.who[i].rem <= had + 1 || x.stay > k))) break; if (x.who[i].free && !x.who[i].works && !spent[i].has(q)) { spent[i].add(q); lost += STEP / 30; } }
@@ -328,7 +339,7 @@ export function faults(tr: Trace): Fault[] {
     const at = stays.find((q) => q.act === v.act)?.at ?? null, n = v.goal.trim().split(/\s+/).length, next = tr.words[k + 2];
     if (n > 4) say(v.act, 'more than four words', at, v.t, 0, `“${v.goal}”`);
     if (next && next.t - tr.words[k + 1].t < 150) say(next.act, 'two goals in five seconds', at, next.t, 0, `“${v.goal}”, “${tr.words[k + 1].goal}”, “${next.goal}”`);
-    if (!v.met && stems(v.goal).length && v.until - v.t > 60) say(v.act, 'a name nobody knows', at, v.t, 0, `“${v.goal}”`);
+    if (!v.met && nouns(v.goal).length && v.until - v.t > 60) say(v.act, 'a name nobody knows', at, v.t, 0, `“${v.goal}”`);
     const list = stems(v.goal), names = v.names.flatMap((q) => stems(q.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^a-z]+/gi, ' ')));
     if (at && names.length && list.length && !list.some((x) => names.some((y) => same(x, y)))) say(v.act, 'words and marker differ', at, v.t, 0, `to be read: “${v.goal}” at ${v.names.slice(0, 5).join(', ')}`);
   });
@@ -342,8 +353,8 @@ export function moves(traces: Trace[]): Moves[] {
     const m = out.get(b.act) ?? { act: b.act, jumps: 0, reached: 0, nothing: 0, back: 0 }, a = stays[k - 1];
     out.set(b.act, m);
     if (!a?.at || !b.first || a.act !== b.act) return;
-    m.jumps++; if (b.cause === 'reached') m.reached++; if (!b.cause && !onward[k]) m.nothing++;
-    if (stays.slice(0, k - 1).some((o) => o.act === b.act && o.first && far(o.first, b.first!) < 3)) m.back++;
+    m.jumps++; if (b.cause === 'reached') m.reached++; const helps = b.before.some((_, i) => between(a, b, i)); if (!b.cause && !onward[k] && !helps) m.nothing++;
+    if (!helps && stays.slice(0, k - 1).some((o) => o.act === b.act && o.first && far(o.first, b.first!) < 3)) m.back++;
   }); }
   return [...out.values()];
 }

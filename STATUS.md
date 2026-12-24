@@ -10,7 +10,7 @@ Based on build c18095e (all my work on mission 16 is in it).
 
 ## Tested
 
-- `node --test --experimental-strip-types --no-warnings tests/needs/arrow/arrow.test.ts`: 12 pass.
+- `node --test --experimental-strip-types --no-warnings tests/needs/arrow/arrow.test.ts`: 17 pass.
 
 ## Pictures, please
 

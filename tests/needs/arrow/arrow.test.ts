@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { faults, moves, rows, stems, type Kind, type One, type Sample, type Stay, type Trace, type Words } from '../../../tools/lab/arrow.ts';
+import { faults, moves, nouns, rows, stems, type Kind, type One, type Sample, type Stay, type Trace, type Words } from '../../../tools/lab/arrow.ts';
 
 // The judge of tools/lab/arrow.ts on games that never took place, so that the right answer is known.
 const stay = (from: number, to: number, at: Vec3 | null, more: Partial<Stay> = {}): Stay => ({ act: 'a', from: from * 30, to: to * 30, at, first: at, glides: false, cause: '', by: -1, names: [], bad: '', gone: null, before: [], after: [], ...more });
@@ -74,3 +74,9 @@ test('the next point of the same way is nothing anybody notices', () => {
 });
 test('four metres away is there: the screen shows no marker below five', () => assert.ok(sum(of(trace(30, [stay(0, 30, [4, 0, 0], { cause: 'act a' })], [() => 0]), 'arrives, and nothing')) > 25));
 test('“Get out” names nothing, so nobody can wonder what it is', () => assert.deepEqual(of(trace(20, [stay(0, 20, [80, 0, 0], { cause: 'act a' })], [(t) => t * 4], {}, [{ act: 'a', t: 0, goal: 'Get out', until: 600, met: false, names: [] }]), 'a name nobody knows'), []));
+test('who falls down the stair is rightly sent back to its foot', () => {
+  // The marker is at the top, 30 m on. He falls to 20 m before the landing he had passed, and it goes back to that landing.
+  const tr = trace(40, [stay(0, 10, [40, 0, 0], { cause: 'act a' }), stay(10, 15, [70, 0, 0], { cause: 'reached', by: 0 }), stay(15, 20, [40, 0, 0], { before: [50], after: [20] }), stay(20, 40, [140, 0, 0], { cause: 'reached', by: 0 })], [(t) => (t < 10 ? t * 4 : t < 15 ? 40 - (t - 10) * 4 : 20 + (t - 15) * 4)]);
+  assert.deepEqual(of(tr, 'to and fro'), []); assert.deepEqual([moves([tr])[0].back, moves([tr])[0].nothing], [0, 0]);
+});
+test('what a goal calls by name', () => assert.deepEqual(['Make it hold', 'The side door', 'Get his keys', 'Up to Holland', 'Follow the bell', 'Look like them'].map(nouns), [[], ['side', 'door'], ['key'], ['holland'], ['bell'], []]));
