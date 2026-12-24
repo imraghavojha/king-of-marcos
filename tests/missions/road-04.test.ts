@@ -196,6 +196,10 @@ test('riders: in the dark, down on the ground, they are not found', { skip }, ()
   const t = game({ love: -30 });
   t.walk(WAYS.south, { seconds: 200, until: () => t.said.includes('road/tells') });
   assert.ok(t.said.includes('road/tells'));
+  // On into the dark first: whoever lies down in the light of a fire is found.
+  const lit = () => members(t.c).some((id) => FIRES.some((q) => { const h = local(t.at(id)); return Math.hypot(h[0] - q.at[0], h[2] - q.at[1]) < 15; }));
+  t.walk(WAYS.south.slice(2), { seconds: 12, until: () => !lit() });
+  assert.ok(!lit());
   t.stand(40, { buttons: Button.crouch, until: () => t.said.includes('road/leave') });
   assert.ok(t.said.includes('road/leave') && !t.said.includes('road/found'));
 });

@@ -76,9 +76,11 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   assert.ok(act() === 'The road' && !said.includes('stadium/encore'));
 });
 test('each way of breaking it works, once', { skip: !installed }, () => {
-  for (const [prop, cause] of [['breaker', 'break/breaker'], ['wire', 'break/show'], ['mastWinch', 'break/mast']]) {
+  // The lights only end it from the third round on. Before that somebody still comes with lanterns.
+  for (const [prop, cause, round] of [['breaker', 'break/breaker', 3], ['wire', 'break/show', 1], ['mastWinch', 'break/mast', 1]] as const) {
     const { said, run, act, work } = game();
-    run(30, grass, () => said.includes('round/1'));
+    run(500, grass, () => said.includes('round/' + round));
+    assert.ok(said.includes('round/' + round));
     work(prop);
     // A hundred seconds of everything at once, then the tower.
     run(200, grass, () => said.includes('moment/tower'));
@@ -87,6 +89,15 @@ test('each way of breaking it works, once', { skip: !installed }, () => {
     assert.deepEqual(said.filter((s) => s.startsWith('break/')), [cause]);
     assert.equal(said.filter((s) => s === 'mast/falls').length, 1);
   }
+});
+test('dark in the first round: eighteen seconds, lanterns, and the evening goes on', { skip: !installed }, () => {
+  const { said, run, c, work } = game();
+  run(30, grass, () => said.includes('round/1'));
+  work('breaker');
+  run(2, grass);
+  assert.ok(said.includes('stadium/dark') && c.broken === undefined);
+  run(20, grass);
+  assert.ok(said.lastIndexOf('stadium/floodlights') > said.lastIndexOf('stadium/dark') && c.broken === undefined);
 });
 test('darkness before the first round is put right, and the breaker can be used again', { skip: !installed }, () => {
   const { g, said, run, c, work } = game();

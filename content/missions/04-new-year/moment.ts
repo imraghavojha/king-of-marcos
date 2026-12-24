@@ -17,7 +17,7 @@ import { bowl, local, yaw } from './places.ts';
 export const TOWER = { x: -30, z: 40, top: 14.02 };
 export const MAST = { x: -73, z: 68, y: 13.1, long: 25.4 };
 /** Seconds after midnight. */
-export const BEAT = { mast: 3.2, slam: 8.3, struck: 11, over: 14.3, flood: 20.6 };
+export const BEAT = { mast: 3.2, slam: 8.3, /** From here on it is below the deck they stand on. */ under: 9.7, struck: 11, over: 14.3, flood: 20.6 };
 
 /** The tower's own clock starts when the mast slams. */
 const HIT = BEAT.struck - BEAT.slam,
@@ -54,10 +54,11 @@ export const course: CourseDef = {
       id: 'tower', at: bowl(TOWER.x, TOWER.z, 0.16), yaw,
       blocks: [
         { at: [0, 13.86, 0], half: [2.3, 0.12, 2.3], surface: 'wood', look: 'none' },
-        // A chest-high parapet to the north. Towards the stand and the mast only a rail, so that they can see through it what is coming.
-        ...[14.36, 14.8, 15.14].map((y) => ({ at: [-2.24, y, 0] as Vec3, half: [0.07, 0.06, 2.3] as Vec3, surface: 'wood' as const, look: 'none' as const })),
-        { at: [0, 14.55, -2.24], half: [2.3, 0.62, 0.09], surface: 'wood', look: 'none' },
-        ...[14.36, 14.8, 15.14].map((y) => ({ at: [0, y, 2.24] as Vec3, half: [2.3, 0.06, 0.07] as Vec3, surface: 'wood' as const, look: 'none' as const })),
+        // Knee-high boards to the north with a rope above: the lens stands behind that corner when somebody looks at the mast.
+        // Towards the stand and the mast only two thin rails, so that they can see through them what is coming.
+        ...[14.36, 15.14].map((y) => ({ at: [-2.24, y, 0] as Vec3, half: [0.05, 0.04, 2.3] as Vec3, surface: 'wood' as const, look: 'none' as const })),
+        { at: [0, 14.26, -2.24], half: [2.3, 0.32, 0.09], surface: 'wood', look: 'none' },
+        ...[[15.14, -2.24], [14.36, 2.24], [15.14, 2.24]].map(([y, z]) => ({ at: [0, y, z] as Vec3, half: [2.3, 0.04, 0.05] as Vec3, surface: 'wood' as const, look: 'none' as const })),
         ...[-1, 1].flatMap((s) => [-1, 1].map((t) => ({ at: [s * 1.95, 6.9, t * 1.95] as Vec3, half: [0.14, 6.9, 0.14] as Vec3, surface: 'wood' as const, look: 'none' as const }))),
       ],
       keys: [
@@ -169,11 +170,13 @@ export const big: Big = {
     // It goes off all round the stadium, over the heads of whoever looks wherever he likes. The view is led to the mast meanwhile.
     { id: 'midnight', matters: { at: BANK, half: [60, 34, 60], pull: 0.95, wider: 0 }, stand: deck, truce: true, men: 'busy' },
     // From here on what matters is the thing itself, not a place in the stand. It leans when somebody looks, and it comes to them.
-    { id: 'mast', after: BEAT.mast, faces: true, atMost: BEAT.mast + 5, matters: { on: 'mast', at: [0.2, 16, 0], half: [2.4, 9, 4.6], pull: 0.95, wider: 2, back: 0.3 }, truce: true, men: 'busy', actions: [{ piece: 'mast', do: 'start' }] },
-    // They are standing on it. The lens stays right behind them and looks where they are going to fall.
-    { id: 'tips', after: BEAT.struck + 0.1 - BEAT.mast, matters: { on: 'tower', at: [-5, 13.4, 0], half: [7.4, 3.4, 3.2], pull: 0.7, wider: 3, back: -0.75 }, truce: true, men: 'busy' },
-    // On the grass, still facing the stand they fell towards. Everybody who sat in it is coming down it.
-    { id: 'thousands', after: BEAT.over + 0.35 - BEAT.struck, matters: { at: bowl(-47, 46.4, 4.4), half: [5, 3.2, 8], pull: 0.85, wider: 4, back: -0.8 }, stand: [0, 1, 2, 3].map(GRASS), lost: 999, truce: true, men: 'busy' },
+    { id: 'mast', after: BEAT.mast, faces: true, atMost: BEAT.mast + 5, matters: { on: 'mast', at: [-1, 16, 0], half: [1.4, 9, 2.6], pull: 0.95, wider: 2, back: 0.3 }, truce: true, men: 'busy', actions: [{ piece: 'mast', do: 'start' }] },
+    // It goes under the deck, where nobody up here can see it. They are standing on what it hits: the lens stays right behind them
+    // and looks where they are going to fall.
+    { id: 'tips', after: BEAT.under - BEAT.mast, matters: { on: 'tower', at: [-5, 13.4, 0], half: [7.4, 3.4, 3.2], pull: 0.7, wider: 3, back: -0.75 }, truce: true, men: 'busy' },
+    // On the grass, still facing the stand they fell towards. Everybody who sat in it is coming down it: the rows above and beside the
+    // wreck, because the wreck and the mast lie in front of the lowest ones.
+    { id: 'thousands', after: BEAT.over + 0.35 - BEAT.under, matters: { at: bowl(-52, 50, 7.4), half: [6, 2.8, 5.5], pull: 0.85, wider: 4, back: -0.8 }, stand: [0, 1, 2, 3].map(GRASS), lost: 999, truce: true, men: 'busy' },
     // In the middle of them, all the way: under the feet of the ones behind, behind the one who carries the colours.
     { id: 'tunnel', after: BEAT.flood - BEAT.over - 0.35, matters: { on: 'stream', at: [7, 1.9, 0], half: [11, 3.2, 4], pull: 0.85, wider: 4 }, truce: true, men: 'busy', actions: [{ piece: 'stream', do: 'start' }] },
     { id: 'look back', after: 8, when: (ctx) => ctx.players.every(swept), atMost: 14, matters: { at: bowl(12, 46, 3), half: [6, 3, 2.6], pull: 1, wider: -20, back: -0.3 }, stand: COVE, lost: 999, truce: true, lasts: 9 },
@@ -225,7 +228,7 @@ export function moment(ctx: MissionContext, midnight: () => void) {
     cue('mast/lands');
   }
   // Whoever steps off the edge is caught by the collar and is back on it, wherever the deck is by now.
-  if ((step === 'midnight' || step === 'mast' || step === 'tips') && since(ctx, 'tm/tips') < BEAT.over - BEAT.struck - 1)
+  if ((step === 'midnight' || step === 'mast' || step === 'tips') && since(ctx, 'tm/tips') < BEAT.over - BEAT.under - 1)
     s.players.forEach((p, i) => {
       const run = g.world.course!,
         pose = run.poseAt(run.piece('tower'), s.time),
@@ -266,7 +269,8 @@ export function moment(ctx: MissionContext, midnight: () => void) {
       p.health = Math.max(35, p.health);
     });
   if (begins('mast')) cue('mast/falls');
-  if (begins('tips')) cue('tower/struck');
+  begins('tips');
+  if (step === 'tips' && since(ctx, 'tm/mast') >= BEAT.struck + 0.1 - BEAT.mast && mark(ctx, 'tm/struck')) cue('tower/struck');
   if (begins('thousands')) {
     // Nobody is left behind on the grass or under it.
     s.players.forEach((p, i) => {

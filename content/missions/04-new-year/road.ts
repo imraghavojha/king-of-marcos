@@ -444,9 +444,11 @@ function champion(c: C) {
   const start = Math.max(0, n['rd/n'] - KEPT + 1);
   n['rd/his'] = Math.max(n['rd/his'] ?? 0, start);
   const to = along(c, n['rd/his']), there = flat(him, to) < 1;
-  if (there && n['rd/his'] < last) n['rd/his'] += HIS / 30 / STEP;
-  if (since(c, 'rd/end') < 0 && !there) towards(c, i, to, flat(him, to) > 4 ? 1.35 : HIS + 0.1);
-  else if (there && n['rd/his'] < last) { const q = along(c, n['rd/his'] + 1); towards(c, i, [him[0] + (q[0] - him[0]) * 0.6, q[1], him[2] + (q[2] - him[2]) * 0.6], HIS); }
+  // Slower than they are, but never so far behind that he is not there when somebody comes for one of them.
+  const his = (last - n['rd/his']) * STEP > 12 ? groupPace(c) + 0.1 : HIS;
+  if (there && n['rd/his'] < last) n['rd/his'] += his / 30 / STEP;
+  if (since(c, 'rd/end') < 0 && !there) towards(c, i, to, flat(him, to) > 4 ? Math.max(1.35, his + 0.2) : his + 0.1);
+  else if (there && n['rd/his'] < last) { const q = along(c, n['rd/his'] + 1); towards(c, i, [him[0] + (q[0] - him[0]) * 0.6, q[1], him[2] + (q[2] - him[2]) * 0.6], his); }
   else doing(c, i, 'stand', nearestTo(c, him)?.position);
   // They get up for him, and out of his way.
   FIRES.forEach((_, k) => { for (const j of alive(c, fire(k))) if (quietly(c, j) && !(v.flags[j] & 8) && flat(where(c, j), him) < 9.5) { room(c, j, him); tell(c, 'road/room'); } });
