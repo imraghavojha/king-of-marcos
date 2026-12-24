@@ -1,5 +1,35 @@
-state: ready
-step: build is merged, with its drive home, the street from above and the fire; the critic's five changes, one voice at a time, the marker up and down the stair and Lee's hand are in on top; all tests of 13 pass. Can go in as it is. Still running: length over many games at both speeds, `lab -- 13 --seeds 3`, `moments`, before and after second by second
+state: working
+step: for the author of mission 13, not to be taken in by itself: all five of the critic's changes were already done here when the word came to leave them. They lie on this branch up to 8db32378, merged with build 007efdee. I change nothing in mission 13 any more
+
+# For the author of mission 13: what lies on this branch
+
+**All five changes are here,** on top of what build already had of them (the drive home, the street from above, the fire). Take what is useful. `content/missions/13-bus-loop/NOTES.md`, "After the critic", says how each one works.
+
+| | Change | Where |
+|---|---|---|
+| 1 | The marker is on the front door of the bus until somebody sits there. The empty bus never drives away from anybody. With several, it waits up to 20 s for whoever is on foot nearby | `crowd.ts`: `door`, `ride`, `crewed`; `index.ts`: act `out` |
+| 2 | The tower ends a line nobody has touched for 20 s, shoots at the queue, and after 6 s the group on the deck comes by itself | `turn.ts`: `BORED`; `crowd.ts`: `leaves`, `volley` |
+| 3 | He counts aloud (build's sentences), "zero" only to somebody who has found nobody | `crowd.ts`: `people`; `index.ts`: `zero`, `where` |
+| 4 | Nobody hunts somebody whom nobody has seen; no crossbows into the halls | `index.ts`: act `rain` |
+| 5 | One sentence at a time, and none after its moment. Four flights of arrows, none in `tower`. The cart of candles is there | `voice.ts`, new; `things/busloop.ts`: `candleCart` |
+
+**Faults I found on the way,** worth having even if nothing else is taken:
+- **Lee vanishes with somebody's hand in his.** `board` clears all people away 1.2 s after `out` begins. Here he stays until the crew is off the roof.
+- **Two at the broken edge and one Lee:** the engine passes his hand to and fro and both hang there for minutes (`src/sim/heave.ts`, `handTick`). Here the edge stops catching people 7 s into `out`; the cause is still in the engine.
+- **From the roof the marker of `out` leads over the broken edge,** because the bus lies straight ahead below it. Here it goes down the stair (`downstairs`), and up by the stair as well (`upstairs`, the 75 s at the broken stair).
+- **The marker for the driver** pointed through the corner at (-538, 224), behind a parked car. One game pushed against it for three minutes. `ahead` now goes only as far as one can drive straight.
+- **A car stands across the drive at x -742.** The bus once stuck there for 150 s. `busWay` goes round it.
+- **`west` and `home-13` fail on a world without a city** because of `heroSets` ("Hero sets require SimOptions.cityIndex"). Here both leave the set out, as `gym.test.ts` does.
+
+**What was checked,** on b8fd429b: `west` 23, `home-13` 4, `life-13` 29, `turn-13` 26, all pass. Nine whole games: alone 8:31 to 13:11, nobody needed help; with four 8:21, 11:31 and 12:34, the last with help once. Sentences of the mission on top of each other: 30 in six games before (989d4ee7), 0 in the first four of these. After that only the reminder to drive was limited to two times (8db32378), and I did not run the tests again.
+
+**What was not done:** the curve over many games at either speed, `lab -- 13 --seeds 3`, `moments`, `tests/sim` and `tests/stage` on this code. I stopped them for another job. So the new length is not known, and whether the games that stayed in `tower` at (-619, 15, -35) at the new speeds get out is not shown. With four, `out` is still slow in two of three games (229 s and 410 s): the lab's players get into the bus, get out again and fight beside it. Nobody has looked at any of it.
+
+New sentences without a voice: "You drive. I'll count.", "Not yet. You're not all in.", "Get him off that winch!".
+
+---
+
+# The job before: the turn in `queue` (taken, bee0bcee)
 
 # The turn in `queue`: the other line
 
