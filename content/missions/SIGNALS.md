@@ -621,6 +621,12 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | wedge2 | The king post in the middle, two collars on it, and three men. |
 | watch/leans | The man with the lamp leans over the parapet. The light is on the pin below him. |
 | watch/calls | He has seen somebody, and shouts. |
+| life/watch/stare | The man with the lamp has heard something, and holds it higher. |
+| life/watch/over | He is no longer on his round. He fights. |
+| life/gang/stare | The three at the king post look at somebody who comes too near without a timber. |
+| life/gang/glance | Something gave way at one of the ends. They look there, and then they work faster. |
+| life/gang/gone | The post is out. They stare at the place where it was. |
+| life/gang/over | They have understood, and fight. |
 | plank | A pile of timber on the east bank. Whoever takes one has it on the shoulder. |
 | plank/up/<player> | That player has a timber on the shoulder. |
 | plank/down/<player> | Not any more. |

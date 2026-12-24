@@ -71,6 +71,7 @@ function own(g: Game, i: number) {
 }
 function release(g: Game, i: number, how: 'join' | 'flee') {
   g.s.army.steady[i] = g.s.army.fleeX[i] = g.s.army.fleeZ[i] = 0;
+  g.s.counters['bed/let'] = (g.s.counters['bed/let'] ?? 0) + 1;
   pose(g, i, how);
 }
 
@@ -160,8 +161,8 @@ export function bed(c: C) {
   // ---- Each of them
   const near = g.s.players.filter((p) => p.health > 0 && p.position[1] < -42.2).map((p) => { const { s } = along(p.position[0], p.position[2]); return { x: p.position[0], z: p.position[2], s, off: side(p.position[0], p.position[2], s) }; });
   const facing = (turned(c) || gone) && !led && !tame(c) ? -1 : 1, calm = c.big !== '' || tame(c);
-  let awake = 0, alive = 0;
-  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0) { alive++; if (!v.pose[i]) awake++; }
+  let awake = 0;
+  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && !v.pose[i]) awake++;
   // Men who move by themselves down here. The files give way to them too.
   const loose: number[] = [];
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.y[i] < -42.2 && (i >= MEN || !v.pose[i])) loose.push(i);
@@ -220,7 +221,7 @@ export function bed(c: C) {
     else show(v, i, f.jerk > 0 || close < 1.3 ? stagger : going && moved ? walk : gone ? idle : (front && (!both || (c.tick + rank * 7) % 100 < 74)) || (unitOf(i) !== 'spearman' && i % 3 === 0) ? brace : idle, null, (going && moved ? (both ? 1.35 : 0.75) : f.jerk ? 1.3 : 0.3) / 30);
   }
   if (!led) push(c, going, near.length);
-  if (!tame(c)) answer(c, alive, awake);
+  if (!tame(c)) answer(c, awake);
 }
 function turn(yaw: Float32Array, i: number, to: number, most: number) {
   const d = Math.atan2(Math.sin(to - yaw[i]), Math.cos(to - yaw[i]));
@@ -324,15 +325,22 @@ const rested = (c: C) => {
   return true;
 };
 /** Shot at from above, they look up, and a few at a time come out at the stairs. The others put their shields up and stay. */
-function answer(c: C, alive: number, awake: number) {
-  const g = host(c), m = c.counters, a = g.s.army, v = a.view, before = m['bed/alive'] ?? alive;
-  m['bed/alive'] = alive;
+function answer(c: C, awake: number) {
+  const g = host(c), m = c.counters, a = g.s.army, v = a.view;
+  // Only whoever is hit in his file counts. When those who had come out for it counted as well, each of them brought two more, and it never ended.
+  let files = m['bed/let'] ?? 0, near = 0;
+  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && v.pose[i] === OURS) files++;
+  const before = m['bed/files'] ?? files;
+  m['bed/files'] = files;
   if (c.big !== '') return;
-  if (before > alive) m['bed/angry'] = Math.min(9, (m['bed/angry'] ?? 0) + (before - alive));
+  if (before > files) m['bed/angry'] = Math.min(6, (m['bed/angry'] ?? 0) + (before - files));
   const wanted = since(c, 'dam/loose') >= 0 ? 1 : since(c, 'bed/here') >= 0 ? 3 : (m['bed/angry'] ?? 0) > 0 ? 3 : 0;
   if (c.tick % 75 || !wanted || awake >= wanted + 2 * (g.s.players.length - 1)) return;
   const p = g.s.players.find((q) => q.health > 0);
   if (!p) return;
+  // There are enough up there already.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 40) near++;
+  if (near >= 3 + 2 * g.s.players.length) return;
   const men: number[] = [];
   // Not one who carries the cloth, and nobody who has just run away from it.
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && v.pose[i] === OURS && !a.fleeX[i] && i !== bearerOf(companyOf(i))) men.push(i);

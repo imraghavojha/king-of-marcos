@@ -121,6 +121,7 @@ function chain(c: C) {
 
 export function pins(c: C) {
   if (broken(c)) return;
+  choose(c);
   watchman(c);
   timber(c);
   chain(c);
@@ -130,6 +131,14 @@ export function pins(c: C) {
   if (out(c, TOW) && fooled(c) && mark(c, 'tow/heard')) alarm(c, 'watch');
 }
 
+/** Which of the three the arrow is for. It stays with one until that is out, or until somebody has clearly begun another: an arrow that changes its mind leads nowhere. */
+function choose(c: C) {
+  const left = [SAW, POST, TOW].filter((k) => !out(c, k)), now = c.counters['dam/next'], done = (k: number) => c.work('wedge' + k);
+  if (!left.length) return;
+  const other = left.find((k) => k !== now && done(k) > 0.2 && done(k) > (left.includes(now) ? done(now) : 0) + 0.15 && up(c).some((p) => flat(p.position, wedges[k]) < 6));
+  const k = other ?? (left.includes(now) ? now : left[0]);
+  if (k !== now) c.counters['dam/next'] = k;
+}
 /** Where the arrow points: the one somebody is at, or else the quiet ones first. */
 export function next(c: C): Vec3 | null {
   const me = up(c)[0], left = [SAW, POST, TOW].filter((k) => !out(c, k));
@@ -138,15 +147,15 @@ export function next(c: C): Vec3 | null {
   const driver = drives(c), carrier = up(c).find((p) => hauls(c, p.id));
   // In the bus: away from here for as long as it is chained, and then it has done what it can.
   if (driver) return out(c, TOW) ? null : road(c, driver);
-  const begun = left.find((k) => c.work('wedge' + k) > 0 && flat(me.position, wedges[k]) < 6);
-  const k = carrier && left.includes(POST) ? POST : begun ?? left[0];
+  const k = carrier && left.includes(POST) ? POST : (left.find((o) => o === c.counters['dam/next']) ?? left[0]);
   if (k === SAW) return wedges[SAW];
   if (k === POST) return fooled(c) && !carrier ? PILE : wedges[POST];
   const v = bus(c);
   if (!v || v.health <= 0) return wedges[TOW];
   // Out of the mud at the end of the crown, and not through whoever stands in the bed.
   if (me.position[1] < -42 && me.position[0] < 474) return [476.5, -41.4, 44.6];
-  return up(c).some((p) => flat(p.position, v.position) < 5) ? road(c, me) : [...v.position];
+  // She is twelve metres long. Whoever has a hand on her is there.
+  return up(c).some((p) => p.use === 'drive' || flat(p.position, v.position) < 5) ? road(c, me) : [...v.position];
 }
 /** East over the grass and on along University Drive. */
 const road = (_c: C, _p: PlayerState): Vec3 => [areas.eastRoad.center[0] + 10, -37.6, 34];

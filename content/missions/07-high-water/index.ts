@@ -49,6 +49,8 @@ export default {
   start,
   starts,
   yaw: look,
+  // First one creeps past three hundred men, and then it has been in the river.
+  phone: false,
   areas,
   structures: [wall],
   ladders,
@@ -128,15 +130,15 @@ export default {
       population: [
         { id: 'east', kind: 'camp', at: areas.campEast.center, count: [3, 4, 5, 6], contingent: 'guild', units: ['manAtArms', 'levy', 'engineer', 'levy'] },
         { id: 'under', kind: 'stragglers', at: areas.tablesEast.center, count: 3, contingent: 'pilgrims' },
-        { id: 'picnic', kind: 'camp', at: areas.tablesWest.center, count: [4, 5, 6, 7], contingent: 'redBoar', units: ['crossbowman', 'levy', 'pavise', 'levy'] },
+        { id: 'picnic', kind: 'camp', at: areas.tablesWest.center, count: [3, 5, 6, 7], contingent: 'redBoar', units: ['crossbowman', 'levy', 'pavise', 'levy'] },
         // At the edge of the west bank, and with two or more players at the edge of the east one as well.
         { id: 'boltsWest', kind: 'guard', at: areas.boltsWest.center, count: 3, contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'] },
         { id: 'boltsEast', kind: 'guard', at: areas.boltsEast.center, count: [0, 3, 3, 3], contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'] },
-        { id: 'west', kind: 'camp', at: areas.campWest.center, count: [5, 6, 7, 9], units: ['bearer', 'levy', 'manAtArms', 'levy', 'spearman'], contingent: 'pilgrims' },
+        { id: 'west', kind: 'camp', at: areas.campWest.center, count: [4, 6, 7, 9], units: ['bearer', 'levy', 'manAtArms', 'levy', 'spearman'], contingent: 'pilgrims' },
         { id: 'horses', kind: 'horses', at: areas.univ.center, count: [2, 2, 3, 4], contingent: 'orsola' },
         { id: 'south', kind: 'guard', at: areas.lowerBridge.center, count: [2, 3, 3, 4], units: ['crossbowman', 'manAtArms'], contingent: 'redBoar' },
         { id: 'upper', kind: 'guard', at: areas.upperBridge.center, count: [1, 2, 2, 3], units: ['hookman', 'levy'], contingent: 'redBoar' },
-        { id: 'courts', kind: 'camp', at: areas.courts.center, count: [6, 7, 9, 10], units: ['sergeant', 'levy', 'manAtArms', 'levy', 'spearman', 'levy'], contingent: 'pilgrims' },
+        { id: 'courts', kind: 'camp', at: areas.courts.center, count: [4, 6, 8, 10], units: ['sergeant', 'levy', 'manAtArms', 'levy', 'spearman', 'levy'], contingent: 'pilgrims' },
         { id: 'lawnmen', kind: 'patrol', at: areas.westLawn.center, count: [3, 4, 5, 6] },
         { id: 'gate', kind: 'guard', at: areas.roadEast.center, count: [3, 4, 5, 6], units: ['spearman', 'manAtArms', 'levy'] },
       ],
@@ -202,7 +204,8 @@ export default {
         { id: 'skin', gap: 2, when: (c) => !!c.near(SKIN, 22) && !beaten(c), actions: [lines.skin] },
         { id: 'turns', gap: 0, when: (c) => calls(c) && c.work('bigDrum') > 0.22, actions: [lines.files] },
         // One of them knows who beats that drum, and that it is not this one.
-        { id: 'sergeant', gap: 0, when: (c) => c.work('bigDrum') > 0.4, actions: [{ send: ['sergeant', 'manAtArms', 'spearman'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
+        { id: 'sergeant', gap: 0, when: (c) => c.work('bigDrum') > 0.4, actions: [{ send: ['sergeant', 'spearman'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
+        { id: 'sergeant2', gap: 0, when: (c) => c.players.length > 1 && c.work('bigDrum') > 0.5, actions: [{ send: ['manAtArms', 'levy'], from: 'stairs', contingent: 'guild' }] },
       ],
       nudge: () => [lines.idleDrum],
       done: (c) => c.id === 'drum' && beaten(c),
