@@ -55,7 +55,9 @@ export const areas = {
 export type Mark = keyof typeof areas;
 
 /** The way up, for whoever asks. Each once somebody is near the one before. */
-export const UP: Vec3[] = [areas.north.center, areas.rope2.center, areas.rope3.center, areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, areas.list.center];
+/** Where a stair turns round. The next floor is then right above one's head, and a mark up there says nothing about the way. Each stands at the foot of the second flight. */
+export const TURNS: Vec3[] = [[-395.6, 6, 13.2], [-395.6, 10.85, 13.2], [-396.7, 19.65, -2.4], [-398.6, 21.8, 2.9], [-396.7, 24.05, -2.4]];
+export const UP: Vec3[] = [areas.north.center, areas.rope2.center, TURNS[0], areas.rope3.center, TURNS[1], areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, TURNS[2], TURNS[3], TURNS[4], areas.list.center];
 /** And down again: the south-west corner stair, then across the lobby. */
 export const DOWN: Vec3[] = [[-432.7, 21.8, 8.6], [-430.5, 17.4, 8.3], [-404, 17.4, 60], [-420, 15.2, 92], [-415, 13, 88], [-420, 8.6, 89], [-420, 3.18, 86], areas.exit.center];
 

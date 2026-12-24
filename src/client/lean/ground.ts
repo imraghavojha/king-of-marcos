@@ -2,6 +2,8 @@ import type { AssetStore } from '../core/context.ts';
 import { unzip } from './files.ts';
 import { buffer, sees, vertexArray, type GL, type Program } from './gl.ts';
 import { TOWN_VERTEX, type Touch } from './town.ts';
+/** What reaches a tile, with the programs for it. `begin` starts a picture. */
+type Lights = Touch & { begin(): Program };
 
 const S = 64, N = 33, BLOCK = 512, STEP = 16, EDGE = BLOCK / STEP + 1;
 export interface Surface { height(x: number, z: number): number; /** Level of the water that covers this place, or less than the ground. */ water(x: number, z: number): number; colour(x: number, z: number): ArrayLike<number> }
@@ -94,13 +96,13 @@ export class Ground {
     } catch (error) { console.warn('No ground for', t.key, (error as Error).message); } finally { this.busy--; }
   }
 
-  /** `photo` for tiles with a picture, `plain` for all others. Each is called with a program that has its light already. */
-  draw(photo: (map: WebGLTexture) => Program, plain: () => Program, seen: Float32Array, x: number, z: number, drawn: (triangles: number) => void, touch: Touch): void {
-    const { gl } = this; let p: Program | null = null; const reach = (b: number[]): void => touch.set(p!, touch.of(b[0], b[1], b[2], b[3], b[4], b[5])); const visible: Tile[] = [];
+  /** `photo` for tiles with a picture, `plain` for all others. */
+  draw(photo: (map: WebGLTexture) => Lights, plain: Lights, seen: Float32Array, x: number, z: number, drawn: (triangles: number) => void): void {
+    const { gl } = this; let touch: Lights = plain, p = plain.begin(); const reach = (b: number[]): void => { p = touch.set(p, touch.of(b[0], b[1], b[2], b[3], b[4], b[5])); }; const visible: Tile[] = []; let layer = (t: Tile): number => t.fine;
     for (const t of this.tiles.values()) { const b = t.box; if (sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) visible.push(t); }
-    const one = (t: Tile): void => { const near = (t.box[0] + 32 - x) ** 2 + (t.box[2] + 32 - z) ** 2 < 12100; reach(t.box); p!.vec('uCorner', t.box[0], 0, t.box[2]); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, near ? this.fine : this.rough); const n = near ? this.fineCount : this.roughCount; gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0); drawn(n / 3); };
-    for (const what of ['fine', 'far'] as const) { const list = visible.filter((t) => t[what] >= 0 && (what === 'fine' || t.fine < 0)); if (!list.length) continue; p = photo(this.albums[what].map); for (const t of list) { p.float('uLayer', t[what]).float('uOpenLayer', t.open); one(t); } }
-    p = plain(); for (const t of visible) if (t.fine < 0 && t.far < 0) one(t);
+    const one = (t: Tile): void => { const near = (t.box[0] + 32 - x) ** 2 + (t.box[2] + 32 - z) ** 2 < 12100; reach(t.box); if (touch !== plain) p.float('uLayer', layer(t)).float('uOpenLayer', t.open); p.vec('uCorner', t.box[0], 0, t.box[2]); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, near ? this.fine : this.rough); const n = near ? this.fineCount : this.roughCount; gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0); drawn(n / 3); };
+    for (const what of ['fine', 'far'] as const) { const list = visible.filter((t) => t[what] >= 0 && (what === 'fine' || t.fine < 0)); if (!list.length) continue; touch = photo(this.albums[what].map); p = touch.begin(); layer = (t) => t[what]; for (const t of list) one(t); }
+    touch = plain; p = plain.begin(); for (const t of visible) if (t.fine < 0 && t.far < 0) one(t);
     const each = (S / STEP) ** 2 * 6, row = BLOCK / S;
     for (const b of this.blocks.values()) {
       if (!sees(seen, b.x, b.y[0] - 1, b.z, b.x + BLOCK, b.y[1] + 1, b.z + BLOCK)) continue; reach([b.x, b.y[0], b.z, b.x + BLOCK, b.y[1], b.z + BLOCK]); p.vec('uCorner', b.x, 0, b.z); gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.wide); let first = -1;
@@ -110,7 +112,7 @@ export class Ground {
   get hasWater(): boolean { for (const t of this.tiles.values()) if (t.water) return true; return false; }
   drawWater(p: Program, seen: Float32Array, drawn: (triangles: number) => void): void { const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.water || !sees(seen, b[0], b[1], b[2], b[3], b[4] + 6, b[5])) continue; p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.water.vao); gl.drawElements(gl.TRIANGLES, t.water.count, gl.UNSIGNED_SHORT, 0); drawn(t.water.count / 3); } }
   drawStreets(p: Program, seen: Float32Array, drawn: (triangles: number) => void, touch: Touch): void {
-    const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.streets || !sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) continue; touch.set(p, touch.of(b[0], b[1], b[2], b[3], b[4], b[5])); p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.streets.vao); gl.drawElements(gl.TRIANGLES, t.streets.count, gl.UNSIGNED_INT, 0); drawn(t.streets.count / 3); }
+    const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.streets || !sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) continue; p = touch.set(p, touch.of(b[0], b[1], b[2], b[3], b[4], b[5])); p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.streets.vao); gl.drawElements(gl.TRIANGLES, t.streets.count, gl.UNSIGNED_INT, 0); drawn(t.streets.count / 3); }
   }
 }
 let HEIGHTS = new Float32Array(0);

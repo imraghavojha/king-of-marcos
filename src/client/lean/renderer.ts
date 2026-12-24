@@ -7,7 +7,7 @@ import type { Ground } from './ground.ts';
 import type { Light } from './light.ts';
 import { Plants } from './plants.ts';
 import { SHADERS, type ShaderName } from './shaders.ts';
-import type { Town } from './town.ts';
+import type { Touch, Town } from './town.ts';
 
 /** What the modules hand over for one picture. Nothing here knows about missions. */
 export interface LeanFrame {
@@ -24,8 +24,8 @@ export interface Finish { film: number[]; pull: number[]; gain: number[]; shadow
 export interface Marks { data: Float32Array; count: number; version: number; capacity: number }
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
-export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number; /** 1: lamps and rooms are only looked at where they reach. */ near: 0 | 1; /** 1: the clock counts every kind of thing for itself. */ split: 0 | 1; /** 0: no film curve, to see what it costs. */ film: 0 | 1 }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40, near: 1, split: 0, film: 1 };
+export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number; /** 1: lamps and rooms are only looked at where they reach. 2: and what none of them reaches gets a shorter program. */ near: 0 | 1 | 2; /** 1: the clock counts every kind of thing for itself. */ split: 0 | 1; /** 0: no film curve, to see what it costs. */ film: 0 | 1 }
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40, near: 2, split: 0, film: 1 };
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends of outfits made while playing. */ MORE = [420_000, 1_300_000], SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
@@ -152,21 +152,31 @@ export class LeanRenderer {
     p.use().mat('uViewProj', this.vp).mat('uNear', this.nearM).mat('uFar', this.farM).float('uExposure', l.exposure).int('uShadow', 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]);
     v('uEye', f.eye); v('uSunDir', l.sunDirection); v('uSun', l.sun); v('uSkyUp', l.skyUp); v('uSkySide', l.skySide); v('uBounce', l.bounce); v('uFog', l.fog); v('uFogSun', l.fogSun);
     p.int('uLamps', Math.min(lamps, this.lampCount)); if (this.lampCount) { gl.uniform4fv(p.loc('uLampAt'), this.lampA); gl.uniform4fv(p.loc('uLampTo'), this.lampB); gl.uniform3fv(p.loc('uLampLight'), this.lampC); gl.uniform3fv(p.loc('uLampLow'), this.lampLow); gl.uniform3fv(p.loc('uLampHigh'), this.lampHigh); }
-    p.float('uIndoor', f.indoor); const r = f.rooms; p.int('uProbes', 9).int('uVolumes', r.count); if (r.count) { gl.uniform3fv(p.loc('uVolLow'), r.low); gl.uniform3fv(p.loc('uVolScale'), r.scale); gl.uniform4fv(p.loc('uVolRows'), r.rows); v('uRoomGain', r.gain); }
+    p.float('uIndoor', f.indoor); const r = f.rooms; p.int('uProbes', 9).int('uVolumes', r.count); if (r.count) { gl.uniform3fv(p.loc('uVolLow'), r.low); gl.uniform3fv(p.loc('uVolScale'), r.scale); gl.uniform4fv(p.loc('uVolRows'), r.rows); v('uRoomGain', r.gain); } p.int('uVolFrom', 0);
     return p;
   };
-  /** Which lamps and rooms reach a box: the number of lamps to look at, and 16 if it touches a furnished room. The strongest lamps come first, so counting up to the last one that reaches is enough. */
+  /**
+   * Which lamps and rooms reach a box. Bits 0 to 3: the number of lamps to look at. The strongest come first, so counting up to the last one that reaches is enough.
+   * Bits 4 to 6: the last furnished room that touches it, plus one. Bits 7 and 8: the first.
+   */
   private reaching(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, most: number, rooms = true): number {
-    const { lampA: A, f } = this, r = f.rooms, n = Math.min(most, this.lampCount); if (!this.knobs.near) return n | (r.count && rooms ? 16 : 0); let lamps = 0, room = 0;
-    for (let i = n - 1; i >= 0; i--) { const o = i * 4, a = Math.max(x0 - A[o], 0, A[o] - x1), b = Math.max(y0 - A[o + 1], 0, A[o + 1] - y1), c = Math.max(z0 - A[o + 2], 0, A[o + 2] - z1); if (a * a + b * b + c * c < A[o + 3] * A[o + 3]) { lamps = i + 1; break; } }
-    if (rooms) for (let i = 0; i < r.count && !room; i++) { const o = i * 3, q = i * 4, l = r.low, s = r.scale, m = r.rows; if (x1 + 0.25 > l[o] - 0.5 / s[o] && x0 - 0.25 < l[o] + (m[q] - 0.5) / s[o] && y1 + 0.25 > l[o + 1] - 0.5 / s[o + 1] && y0 - 0.25 < l[o + 1] + (m[q + 1] - 0.5) / s[o + 1] && z1 + 0.25 > l[o + 2] - 0.5 / s[o + 2] && z0 - 0.25 < l[o + 2] + (m[q + 2] - 0.5) / s[o + 2]) room = 16; }
-    return lamps | room;
+    const { lampA: A, lampLow: L, lampHigh: H, f } = this, r = f.rooms, n = Math.min(most, this.lampCount); if (!this.knobs.near) return n | (rooms ? r.count << 4 : 0); let lamps = 0, first = 0, last = 0;
+    for (let i = n - 1; i >= 0; i--) { const o = i * 4, k = i * 3; if (x1 < L[k] || x0 > H[k] || y1 < L[k + 1] || y0 > H[k + 1] || z1 < L[k + 2] || z0 > H[k + 2]) continue; const a = Math.max(x0 - A[o], 0, A[o] - x1), b = Math.max(y0 - A[o + 1], 0, A[o + 1] - y1), c = Math.max(z0 - A[o + 2], 0, A[o + 2] - z1); if (a * a + b * b + c * c < A[o + 3] * A[o + 3]) { lamps = i + 1; break; } }
+    if (rooms) for (let i = 0; i < r.count; i++) { const o = i * 3, q = i * 4, l = r.low, s = r.scale, m = r.rows; if (x1 + 0.25 > l[o] - 0.5 / s[o] && x0 - 0.25 < l[o] + (m[q] - 0.5) / s[o] && y1 + 0.25 > l[o + 1] - 0.5 / s[o + 1] && y0 - 0.25 < l[o + 1] + (m[q + 1] - 0.5) / s[o + 1] && z1 + 0.25 > l[o + 2] - 0.5 / s[o + 2] && z0 - 0.25 < l[o + 2] + (m[q + 2] - 0.5) / s[o + 2]) { if (!last) first = i; last = i + 1; } }
+    return lamps | last << 4 | first << 7;
   }
-  private setReach(p: Program, state: number): void { p.int('uLamps', state & 15).int('uVolumes', state & 16 ? this.f.rooms.count : 0); }
-  /** For houses and ground, whose pieces have boxes. */
-  private readonly touch = { of: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): number => this.reaching(x0, y0, z0, x1, y1, z1, 8), set: (p: Program, state: number): void => this.setReach(p, state) };
+  private setReach(p: Program, state: number): void { p.int('uLamps', state & 15).int('uVolumes', state >> 4 & 7).int('uVolFrom', state >> 7); }
+  /** Up to three programs that draw the same thing: bare, with lamps, with lamps and rooms. Each is made ready the first time a picture needs it. */
+  private family(ready: (p: Program) => void, bare: Program, lamps: Program, rooms: Program | null = null): Touch & { begin(): Program } {
+    const all = [bare, lamps, rooms ?? lamps], group = (state: number): number => (this.knobs.near < 2 || state >> 4 ? 2 : state ? 1 : 0); let done = new Set<Program>();
+    return {
+      of: (x0, y0, z0, x1, y1, z1) => this.reaching(x0, y0, z0, x1, y1, z1, 8, !!rooms), group,
+      set: (p, state) => { const q = all[group(state)]; if (!done.has(q)) { done.add(q); ready(q); } else if (q !== p) q.use(); this.setReach(q, state); return q; },
+      begin: () => { done = new Set(); return bare; },
+    };
+  }
   /** The same for things from the scene, some of which turn to the lens or burn. */
-  private readonly litThings = { near: (p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void => this.setReach(p, r < 0 ? Math.min(4, this.lampCount) | (rooms && this.f.rooms.count ? 16 : 0) : this.reaching(x - r, y - r, z - r, x + r, y + r, z + r, 4, rooms)), apply: (p: Program): void => { this.lit(p, 4); const { gl } = this, l = this.f.light.sun; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); gl.uniform3f(p.loc('uSunLight'), l[0], l[1], l[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
+  private readonly litThings = { near: (p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void => this.setReach(p, r < 0 ? Math.min(4, this.lampCount) | (rooms ? this.f.rooms.count << 4 : 0) : this.reaching(x - r, y - r, z - r, x + r, y + r, z + r, 4, rooms)), apply: (p: Program): void => { this.lit(p, 4); const { gl } = this, l = this.f.light.sun; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); gl.uniform3f(p.loc('uSunLight'), l[0], l[1], l[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
 
   private upload(): void {
     const { gl, crowd } = this; if (!crowd) return; this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
@@ -195,13 +205,14 @@ export class LeanRenderer {
     // Near things first: they hide most of the rest.
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.onKind = knobs.split ? (name) => part(name) : null; bridge.drawSolid(this.litThings); bridge.onKind = null;
     part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men, level ? 2 : 4); if (level && knobs.near && f.indoor < 0.5) p.int('uVolumes', 0); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
-    part('town'); const houses = lit(P.town).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
+    part('town'); const houses = (p: Program): void => { lit(p).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); }, walls = this.family(houses, P.townBare, P.townLamps, P.town); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
     // Rooms are small and full of walls: without this pass every pixel of them would be painted several times over.
-    if (knobs.first) { gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); houses.use(); }
-    this.town.draw(houses, seen, x, z, knobs.detail, knobs.rooms, this.pass, false, false, this.touch); gl.disable(gl.CULL_FACE); this.ground.drawStreets(houses, seen, drawn, this.touch);
+    if (knobs.first) { gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); }
+    this.town.draw(walls.begin(), seen, x, z, knobs.detail, knobs.rooms, this.pass, false, false, walls); gl.disable(gl.CULL_FACE); this.ground.drawStreets(walls.begin(), seen, drawn, walls);
     part('plants'); this.plants.draw(lit, f.time, f.light.wind, drawn);
     part('ground'); gl.enable(gl.CULL_FACE); this.bind(2, gl.TEXTURE_2D, this.grain);
-    this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); this.bind(3, gl.TEXTURE_2D_ARRAY, this.ground.sky); return lit(P.ground).float('uSide', 64).int('uGround', 1).int('uGrain', 2).int('uOpen', 3); }, () => lit(P.land).int('uGrain', 2), seen, x, z, drawn, this.touch);
+    const photo = this.family((p) => { lit(p).float('uSide', 64).int('uGround', 1).int('uGrain', 2).int('uOpen', 3); }, P.groundBare, P.ground), land = this.family((p) => { lit(p).int('uGrain', 2); }, P.land, P.land);
+    this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); this.bind(3, gl.TEXTURE_2D_ARRAY, this.ground.sky); return photo; }, land, seen, x, z, drawn);
     this.plants.drawCards(lit, drawn);
     { const p = P.sky.use(), t = this.turn, tan = Math.tan(f.fov * Math.PI / 360), l = f.light, a = this.sky(f.skies[0]), b = this.sky(f.skies[1]), g = f.light.gains; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) t[c * 3 + r] = f.world[c * 4 + r]; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix3fv(p.loc('uTurn'), false, t); p.vec('uLens', tan * f.aspect, tan, 0, 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]).vec('uFog', l.fog[0] * l.exposure, l.fog[1] * l.exposure, l.fog[2] * l.exposure).vec('uFogSun', l.fogSun[0] * l.exposure, l.fogSun[1] * l.exposure, l.fogSun[2] * l.exposure).vec('uSunDir', l.sunDirection[0], l.sunDirection[1], l.sunDirection[2]).float('uHigh', f.eye[1]).int('uSky', 1).int('uSky2', 2); const one = a ?? b; if (one) { this.bind(1, gl.TEXTURE_2D, one); this.bind(2, gl.TEXTURE_2D, b ?? one); p.vec('uGain', a ? g[0] : g[1], g[1], a && b ? f.skyMix : 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn(1); } }
 
@@ -210,7 +221,7 @@ export class LeanRenderer {
     if (f.spotCount) { gl.bindBuffer(gl.ARRAY_BUFFER, this.spotBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.spots, 0, Math.min(f.spotCount, SPOTS) * 4); P.spots.use().mat('uViewProj', vp); gl.bindVertexArray(this.spotVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(f.spotCount, SPOTS)); drawn(f.spotCount * 2); }
     if (this.ground.hasWater) { lit(P.water, 4).int('uGrain', 2).float('uTime', f.time); this.bind(2, gl.TEXTURE_2D, this.grain); this.ground.drawWater(P.water, seen, drawn); }
     const m = f.marks, marks = Math.min(m.count, m.capacity, MARKS); if (marks) { if (this.marked !== m.version) { this.marked = m.version; gl.bindBuffer(gl.ARRAY_BUFFER, this.markBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, marks * 12); } lit(P.marks).int('uGrain', 2); this.bind(2, gl.TEXTURE_2D, this.grain); gl.bindVertexArray(this.markVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, marks); drawn(marks * 2); }
-    if (knobs.rooms) { const p = lit(P.pane).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); this.town.draw(p, seen, x, z, knobs.detail, knobs.rooms, this.pass, true, false, this.touch); }
+    if (knobs.rooms) { const panes = this.family(houses, P.pane, P.pane, P.pane); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); this.town.draw(panes.begin(), seen, x, z, knobs.detail, knobs.rooms, this.pass, true, false, panes); }
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); gl.disable(gl.BLEND); gl.depthMask(true); part('last'); this.draws += bridge.draws; this.triangles += bridge.triangles;
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); P.last.use().int('uPicture', 1).vec('uPixel', 1 / this.width, 1 / this.height).vec('uShare', W / this.width, H / this.height); { const g = f.grade, p = P.last, v = (n: string, a: ArrayLike<number>): void => { gl.uniform3f(p.loc(n), a[0], a[1], a[2]); }; p.vec('uFilm', g.film[0], g.film[1], g.film[2], g.film[3]).vec('uPull', g.pull[0], g.pull[1], g.pull[2], g.pull[3]).float('uCalm', g.grain).int('uPlain', knobs.film ? 0 : 1).float('uSeed', (f.time * 60) % 97); v('uGainBy', g.gain); v('uShadows', g.shadows); v('uHighlights', g.highlights); } this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.meter(W, H); gl.bindVertexArray(null); clock.end();

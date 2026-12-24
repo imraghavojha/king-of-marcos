@@ -74,3 +74,6 @@ export function drive(v: [number, number, number], wantX: number, wantZ: number,
 /** The speed he wants, in eighths of a metre per second, as one whole number. 0 is standing. */
 export const packWish = (x: number, z: number) => { const a = Math.round(x * 8), b = Math.round(z * 8); return a || b ? (a + 64) * 128 + b + 64 : 0; };
 export function wished(wish: number | undefined, out: { x: number; z: number }) { out.x = wish ? ((wish >> 7) - 64) / 8 : 0; out.z = wish ? ((wish & 127) - 64) / 8 : 0; }
+
+/** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
+export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }
