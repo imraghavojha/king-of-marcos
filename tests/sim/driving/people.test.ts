@@ -36,18 +36,22 @@ test('at 58 km/h a pickup goes through the wall of a house, and does not stop at
   assert.ok(slow.speed < 3, `a strong wall stops it: ${slow.speed}`);
 });
 
-test('a car that drives itself stops in front of somebody who stands in its way, and goes on when he is gone', () => {
+test('a car that drives itself stops in front of somebody who stands in its way, waits, and then pushes him gently aside', () => {
   const old = cars.on; cars.on = true;
   try {
     for (const [kind, cruise] of [['pickup', 9], ['sedan', 14], ['bus', 8]] as const) {
       const g = new Game(config(1, 1), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 60] }] as never }), buildings: [] }), v = g.s.vehicles[0], [him] = g.s.players;
       v.route = [[0, 0, -200]]; v.cruise = cruise;
-      let nearest = 99;
-      for (let t = 0; t < 600; t++) { him.position = [0.3, 0, 0]; g.input(0, { ...still, seq: t + 1 }); g.tick(); nearest = Math.min(nearest, v.position[2]); }
-      assert.equal(him.health, 100, `${kind} leaves him alone`);
-      assert.ok(v.velocity[2] > -0.2 && nearest > 2 && nearest < 14, `${kind} stands ${nearest.toFixed(1)} m from him`);
-      for (let t = 600; t < 780; t++) { him.position = [9, 0, 0]; g.input(0, { ...still, seq: t + 1 }); g.tick(); }
-      assert.ok(v.position[2] < nearest - 8, `${kind} goes on`);
+      let stood = 0, nearest = 99, by = -1;
+      for (let t = 0; t < 1500 && by < 0; t++) {
+        if (!t) him.position = [0.3, 0, 0];
+        g.input(0, { ...still, seq: t + 1 }); g.tick();
+        const fast = Math.hypot(v.velocity[0], v.velocity[2]);
+        if (t > 60 && fast < 0.3) { stood++; nearest = Math.min(nearest, v.position[2]); }
+        if (v.position[2] < -9) by = t;
+      }
+      assert.ok(stood > 60 && stood < 200, `${kind} stands for ${(stood / 30).toFixed(1)} s`); assert.ok(nearest > 2, `${kind} stands ${nearest.toFixed(1)} m from him`);
+      assert.ok(by > 0, `${kind} gets by`); assert.equal(him.health, 100, `${kind} does him no harm`);
     }
   } finally { cars.on = old; }
 });

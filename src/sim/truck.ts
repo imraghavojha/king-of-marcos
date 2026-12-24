@@ -68,8 +68,8 @@ export function runaway(g: Game, v: Car): InputFrame | null {
   return straight;
 }
 
-/** After it has moved. `before`: how fast it went. */
-export function rolled(g: Game, v: Car, before: number) {
+/** After it has moved. `before` and `after`: how fast it went, and how fast it will go once it has lost what it is losing. */
+export function rolled(g: Game, v: Car, before: number, after: number) {
   const s = g.s;
   let cargo = 0;
   for (const tank of s.tanks) {
@@ -96,9 +96,9 @@ export function rolled(g: Game, v: Car, before: number) {
     tank.velocity = [...v.velocity];
   }
   if (!v.runaway || s.time <= v.runaway - LASTS) return;
-  const lost = before - v.speed;
+  const lost = before - after;
   // A man costs it a little. A wall, a spear or a tower costs it everything.
-  if (before < 5 || (lost < 4 && v.speed > 1.5)) return;
+  if (before < 5 || (lost < 4 && after > 1.5)) return;
   delete v.runaway;
   const at: Vec3 = [v.position[0] - Math.sin(v.yaw) * handling[v.kind].length * 0.6, v.position[1] + 0.8, v.position[2] - Math.cos(v.yaw) * handling[v.kind].length * 0.6];
   g.events.push({ type: 'crash', vehicle: v.id, position: at, speed: before, load: cargo });

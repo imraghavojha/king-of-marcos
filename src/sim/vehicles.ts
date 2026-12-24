@@ -157,10 +157,21 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
   f.moveY = v.speed < (Math.abs(error) > 1 ? (tyres ? 4 : 1.6) : (v.cruise ?? 2.5)) ? 1 : 0;
   // A corner tighter than the wheels turn: whoever drives for a living pulls the handbrake.
   f.buttons = tyres && Math.abs(error) > 0.6 && v.speed > 4 ? B.crouch : 0;
-  // Never into reverse because of it.
-  if (tyres && inTheWay(g, v)) f.moveY = v.speed > 0.7 ? -1 : 0;
+  if (tyres) {
+    const { counters, time } = g.s, waits = `car/waits/${v.id}`;
+    // Once it brakes for him it goes on braking, and does not pump.
+    if (!inTheWay(g, v, counters[waits] === undefined ? 0 : 3)) delete counters[waits];
+    else {
+      // Three seconds of patience. Then it creeps on, and that slowly it pushes him aside and does him no harm (cars.ts): nobody who has
+      // gone to make tea holds up a mission. Never into reverse because of it.
+      const creeps = time - (counters[waits] ??= time) > 90 + STOPS;
+      f.moveY = creeps ? (v.speed < 1.2 ? 0.4 : v.speed > 2 ? -1 : 0) : v.speed > 0.7 ? -1 : 0;
+    }
+  }
   return f;
 }
+/** Ticks it takes to come to a stand. */
+const STOPS = 45;
 /** Is one of the enemy's men in it, or on it? */
 function theirs(g: Game, v: Car) {
   const { hp, view: b } = g.s.army;
@@ -168,9 +179,9 @@ function theirs(g: Game, v: Car) {
   return false;
 }
 /** A player on foot ahead, so near that whoever sits at the wheel has to brake now to stand in front of him. The other side does not brake for you. */
-function inTheWay(g: Game, v: Car) {
+function inTheWay(g: Game, v: Car, more: number) {
   if (g.s.softCars) return false;
-  const h = handling[v.kind], sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), fast = Math.max(0, v.speed), room = h.length + 2 + fast * 0.4 + (fast * fast) / 11;
+  const h = handling[v.kind], sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), fast = Math.max(0, v.speed), room = h.length + 2 + fast * 0.4 + (fast * fast) / 11 + more;
   for (const p of g.s.players) {
     if (p.vehicle !== null || p.stance === 'dead' || p.deck !== undefined) continue;
     const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], ahead = -x * sin - z * cos;
@@ -201,7 +212,7 @@ export function drive(g: Game) {
       // As on foot: none while the driver's line is stuck, and all of them when it comes free.
       alone = self ?? (driver < 0 ? (hands.get(v)?.frame ?? patrol(g, v)) : s.kit[driver].frame),
       steps = (!self && driver >= 0 && s.kit[driver].moves) || Array.from({ length: driver < 0 ? (v.owes ?? 1) : 1 }, () => alone),
-      before = v.speed,
+      before = hasTyres(v.kind) ? willGo(v)[0] : v.speed,
       was: Vec3 = [...v.velocity];
     delete v.owes;
     // Somebody on foot was in the way in the last tick. cars.ts says which share that costs. Whoever is wedged in front of it stops it.
@@ -304,7 +315,7 @@ export function drive(g: Game) {
       }
     }
     if (!tyres) v.speed = pace; else if (keeps < 1) slowed(v, keeps);
-    if (v.runaway || s.tanks.length) rolled(g, v, before);
+    if (v.runaway || s.tanks.length) rolled(g, v, before, tyres ? willGo(v)[0] : v.speed);
     v.driveSpeed = v.speed;
     riders(g, v, was, steps.length);
     for (let j = v.occupants.length - 1; j >= 0; j--) {

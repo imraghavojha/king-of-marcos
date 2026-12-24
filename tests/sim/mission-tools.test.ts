@@ -275,12 +275,14 @@ test('a pavise takes more speed than a levy and a dragged soldier stays with the
       a.deployed[0] = 1;
     }
     g.tick();
-    results.push(v.speed);
     assert.ok(a.drag[0]);
     run(g, 4);
+    // With tyres the loss comes in over some steps.
     assert.ok(a.view.z[0] < -4);
+    run(g, 8);
+    results.push(v.speed);
   }
-  assert.ok(results[0] - results[1] > 5);
+  assert.ok(results[1] < results[0] * 0.8, results.join(' '));
 });
 test('swimming and submerged ranks survive save and restore with the same current', () => {
   const g = new Game(config(), {

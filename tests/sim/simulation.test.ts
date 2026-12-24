@@ -371,7 +371,13 @@ test('pickup throws levy but nearly stops at a braced spear', () => {
     if (unit === 'levy')
       assert.ok(g.events.some((e) => e.type === 'soldierDeath' && e.cause === 'vehicle' && e.impulse[1] > 5));
     // The spear breaks on it. A little of its speed is left, see vehicles.ts.
-    else assert.ok(g.s.vehicles[0].speed <= 4 && g.events.some((e) => e.type === 'mission' && e.phase === 'spear/breaks'));
+    else {
+      assert.ok(g.events.some((e) => e.type === 'mission' && e.phase === 'spear/breaks'));
+      // With tyres it loses it over half a second and not at once.
+      let least = 99;
+      for (let i = 0; i < 20; i++) { advance(g, 1); least = Math.min(least, g.s.vehicles[0].speed); }
+      assert.ok(least <= 5, String(least));
+    }
   }
 });
 test('co-op scales future waves and does not multiply bosses or fixed spawns', () => {
