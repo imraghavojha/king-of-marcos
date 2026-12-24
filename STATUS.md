@@ -1,9 +1,9 @@
-state: working
-step: downs on the final new walk (e0ef4115), missions 9 to 16, 7 of 8 played. The critiques of 9 and 10 are finished.
+state: ready
+step: downs on the final new walk (e0ef4115), missions 9 to 16, 8 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the final new walk, e0ef4115 (558fd3ea and one script), missions 9 to 16
-7 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2. The two older commits: alone / with four. Every line as it was printed: `acts-558fd3ea.jsonl`.
+8 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2. The two older commits: alone / with four. Every line as it was printed: `acts-558fd3ea.jsonl`.
 
 | mission | alone | with four | 28841ca6 | ec0bb15b (north-halls) | minutes alone | minutes with four |
 |---|---|---|---|---|---|---|
@@ -14,11 +14,12 @@ step: downs on the final new walk (e0ef4115), missions 9 to 16, 7 of 8 played. T
 | 13-bus-loop | ▲ **5.3** (7.3 / 1.1) | ▼ **1.4** (0.3 / 2.3) | 2.6 / 3.8 | 0.0 / 2.6 | 19:18, helped 3, 4 restarts / 9:13 | 7:29 / 8:38, helped 1 |
 | 14-office-hours | **1.0** (0.9 / 1.2) | ▼ **0.9** (0.9 / 0.9) | 2.0 / 0.6 | 2.6 / 3.9 | 10:56, helped 1 / 8:07 | 8:09 / 8:30 |
 | 15-open-gym | ▼ **0.0** (0.0 / 0.0) | ▼ **1.4** (1.0 / 1.8) | 0.0 / 0.5 | 0.6 / 0.2 | 9:42, helped 1 / 8:02 | 7:32 / 8:33 |
-| 16-first-day | not played yet | | 1.1 / 0.0 | 0.0 / 0.6 | | |
+| 16-first-day | ▼ **0.9** (0.0 / 1.7) | ▼ **0.6** (0.8 / 0.3) | 1.1 / 0.0 | 0.0 / 0.6 | 10:57 / 11:53, helped 2, 1 restart | 9:08 / 7:15 |
+| **all** | **2.9** | **1.0** | 1.6 / 1.5 | — | | |
 
 **Games that did not reach the end:**
 
-- none: every game played so far reached the end
+- none: all 32 games reached the end
 
 **Outside the bar, and in which act they go down** (both games together):
 
@@ -29,6 +30,7 @@ step: downs on the final new walk (e0ef4115), missions 9 to 16, 7 of 8 played. T
 - **13-bus-loop** alone too many, 5.3: `tower` 5, `rain` 4, `queue` 3, `out` 3; with four too few, 1.4: `tower` 9.
 - **14-office-hours** with four too few, 0.9: `store` 3, `learned` 2, `gun` 1.
 - **15-open-gym** alone too few, 0.0: nobody goes down at all; with four too few, 1.4: `duel` 8, `officers` 1.
+- **16-first-day** alone too few, 0.9: `wall` 2; with four too few, 0.6: `wall` 2, `hill` 2.
 
 **Inside it:** 12-quiet-floor alone, 1.4: `dark` 2; 14-office-hours alone, 1.0: `learned` 1, `store` 1.
 
