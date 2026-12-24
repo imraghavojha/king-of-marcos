@@ -68,12 +68,12 @@ export function register(c: C) {
 export const BELT: Vec3 = [613.6, -36.11, 119.4], BEADLE: Vec3 = [614.9, -36.11, 121.2];
 export function pilgrim(c: C) {
   const k = c.counters, man = calm(c, 'pilgrim'), beadle = calm(c, 'beadle');
-  if (!man) { if (since(c, 'pilgrim') >= 0 && k['belt/arrived'] === undefined && mark(c, 'belt/empty')) { cue(c, 'belt/empty'); joins(c, 'beadle'); } return on(c, 'belt', false); }
+  if (!man) { if (since(c, 'pilgrim') >= 0 && k['mill/arrived'] === undefined && mark(c, 'mill/empty')) { cue(c, 'mill/empty'); joins(c, 'beadle'); } return on(c, 'belt', false); }
   k.pilgrim ??= c.tick;
-  const { s } = host(c), v = s.army.view, stopped = since(c, 'belt/arrived');
-  if (pressed(c, 'belt') && mark(c, 'belt/arrived')) {
+  const { s } = host(c), v = s.army.view, stopped = since(c, 'mill/arrived');
+  if (pressed(c, 'belt') && mark(c, 'mill/arrived')) {
     // It says 26.2, and the ground stands still. He has arrived.
-    cue(c, 'belt/arrived');
+    cue(c, 'mill/arrived');
     c.act({ reward: 'heal', at: [BELT[0] - 0.9, BELT[1], BELT[2] + 1.4] });
     does(c, 'pilgrim', 'sit');
     does(c, 'beadle', 'spectate');
@@ -89,10 +89,10 @@ export function pilgrim(c: C) {
   // He walks and stays where he is.
   v.anim[man.i] = WALK;
   v.yaw[man.i] = Math.PI;
-  if (c.tick % 2) v.phase[man.i] = (v.phase[man.i] + (since(c, 'belt/slow') >= 0 && since(c, 'belt/slow') < 6 ? 0.018 : 0.034)) % 1;
-  if (beat(c, 'pilgrim', 44, 6)) { k['belt/miles'] = (k['belt/miles'] ?? 0) + 1; cue(c, 'belt/mile'); }
-  if (beat(c, 'pilgrim', 44, 25)) { k['belt/slow'] = c.tick; cue(c, 'belt/slows'); }
-  if (beat(c, 'pilgrim', 44, 31)) cue(c, 'belt/verse');
+  if (c.tick % 2) v.phase[man.i] = (v.phase[man.i] + (since(c, 'mill/slow') >= 0 && since(c, 'mill/slow') < 6 ? 0.018 : 0.034)) % 1;
+  if (beat(c, 'pilgrim', 44, 6)) { k['mill/miles'] = (k['mill/miles'] ?? 0) + 1; cue(c, 'mill/mile'); }
+  if (beat(c, 'pilgrim', 44, 25)) { k['mill/slow'] = c.tick; cue(c, 'mill/slows'); }
+  if (beat(c, 'pilgrim', 44, 31)) cue(c, 'mill/verse');
   const t = ((c.tick - k.pilgrim) / 30) % 44;
   faces(c, 'beadle', BELT);
   does(c, 'beadle', t > 5 && t < 10 ? 'work' : t > 27 && t < 36 ? 'talk' : 'guard');

@@ -238,7 +238,7 @@ function inHouse(f: Frame) {
 /** South of the hall: a road that stands still, and a saint. */
 function south(f: Frame) {
   if (f.is('dark', 'star') || !close(f, BELT, 45)) return;
-  const stopped = f.has('belt/arrived') || f.has('belt/empty'), slow = f.recent('belt/slows', 6) ? 0.5 : 1, run = stopped ? 0.3 : (f.t * 0.9 * slow) % 0.36;
+  const stopped = f.has('mill/arrived') || f.has('mill/empty'), slow = f.recent('mill/slows', 6) ? 0.5 : 1, run = stopped ? 0.3 : (f.t * 0.9 * slow) % 0.36;
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) f.put(`belt${i}${s}`, 'hood', f.at(BELT, s * 0.22, -0.1, -0.68 + i * 0.44));
   for (let i = 0; i < 5; i++) f.put('beltMark' + i, 'stripe', f.at(BELT, 0, 0.117, 0.72 - run - i * 0.36), { size: 0.4 });
   for (const s of [-1, 1]) f.put('beltRail' + s, 'rail', f.at(BELT, s * 0.52, 0), { yaw: Math.PI / 2, size: 0.8 });

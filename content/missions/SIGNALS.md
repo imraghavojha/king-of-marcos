@@ -491,10 +491,10 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | names/book | A book is shut. |
 | names/true/n | Under the star, over the loudspeakers, one name after another, right. Eight of them. |
 | belt | The console of a treadmill in the weight room, and a penitent on it, barefoot. The other counts. |
-| belt/mile | One small stroke on a bell. Another mile to Jerusalem. |
-| belt/slows, belt/verse | His feet drag. The other reads him a verse, and he goes on. |
-| belt/arrived | The belt stops. He looks at his feet, goes down, and lays his hand on the ground. |
-| belt/empty | The belt runs on with nobody on it. |
+| mill/mile | One small stroke on a bell. Another mile to Jerusalem. |
+| mill/slows, mill/verse | His feet drag. The other reads him a verse, and he goes on. |
+| mill/arrived | The belt stops. He looks at his feet, goes down, and lays his hand on the ground. |
+| mill/empty | The belt runs on with nobody on it. |
 | saint | Somebody with a basketball for a head sits on a box between two candles and does not move. |
 | saint/bread | A penitent puts a loaf down before him and kneels. |
 | saint/eats | When nobody is there he pushes the ball up a little and eats, fast. |

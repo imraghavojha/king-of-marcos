@@ -504,7 +504,7 @@ const lying = (g: Game, reward: string, at: Vec3, far = 3) => g.s.pickups.filter
 const AWAY: Vec3 = [660, -36.2, 76];
 test('life runs by itself: nobody comes, everybody has something to do, and nobody gets up for it', () => {
   const g = begin(), events = run(g, 96, { at: AWAY });
-  for (const phase of ['laces/up', 'laces/bow', 'laces/count', 'laces/open', 'names/right', 'names/again', 'belt/mile', 'belt/slows', 'belt/verse', 'saint/bread', 'saint/eats', 'saint/still', 'father/goes', 'father/turned', 'father/back', 'father/writes', 'hound/hears', 'hound/scratches', 'horn/hangs', 'horn/toot', 'horn/answer', 'phones/lights/7', 'phones/covers', 'phones/answers'])
+  for (const phase of ['laces/up', 'laces/bow', 'laces/count', 'laces/open', 'names/right', 'names/again', 'mill/mile', 'mill/slows', 'mill/verse', 'saint/bread', 'saint/eats', 'saint/still', 'father/goes', 'father/turned', 'father/back', 'father/writes', 'hound/hears', 'hound/scratches', 'horn/hangs', 'horn/toot', 'horn/answer', 'phones/lights/7', 'phones/covers', 'phones/answers'])
     assert.ok(said(events, phase), phase);
   assert.equal(act(g), 'doors');
   for (const id of SMALL) assert.ok(pose(g, id) > 0, id);
@@ -541,14 +541,14 @@ test('the pilgrim: stopped he has arrived. Hurt, the other one gets up', () => {
   const g = begin();
   run(g, 1, { at: AWAY });
   use(g, 'belt');
-  assert.ok(said(run(g, 0.2, { at: AWAY }), 'belt/arrived'));
+  assert.ok(said(run(g, 0.2, { at: AWAY }), 'mill/arrived'));
   assert.ok(lying(g, 'heal', BELT) === 1 && !ctx(g).prop('belt')!.active && pose(g, 'pilgrim') === 1);
   run(g, 10, { at: AWAY });
   assert.ok(pose(g, 'pilgrim') === 5 && pose(g, 'beadle') === 5);
   const h = begin();
   run(h, 1, { at: AWAY });
   ctx(h).retire(h.s.army.view.id[first(h, 'pilgrim')]);
-  assert.ok(said(run(h, 0.5, { at: AWAY }), 'belt/empty'));
+  assert.ok(said(run(h, 0.5, { at: AWAY }), 'mill/empty'));
   assert.equal(pose(h, 'beadle'), 0);
 });
 test('the saint: he speaks, and whoever believes in him does not fight. A shot, and he runs and leaves his head', () => {
