@@ -1006,3 +1006,20 @@ test('whoever goes in beside the walk: the arrow leads to steps, and one gets up
     assert.ok(flat(shown(g).objective!.target!, areas.landing.center) < 0.5, 'on the planks it points to the bank again');
   }
 });
+test('out of the lobby and up to the hill door: whoever only follows the arrow gets there, and it never turns back', () => {
+  for (const [x, z] of [[15, 0], [20, 4], [21, -2.5], [30, 5.5], [30.7, -4.86], [29.8, -5.04], [31.5, -4.5], [34.6, -5], [35.1, 1]]) {
+    const g = from('coats'), p = g.s.players[0];
+    g.s.counters['cowl/0'] = g.s.time;
+    for (let i = 0; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;
+    run(g, 2.2, { at: hall(x, 0.35, z) });
+    const seen: string[] = [];
+    let best = Infinity;
+    for (let k = 0; k < 400 && best > 3; k++) {
+      const t = shown(g).objective!.target!, key = t.map((v) => v.toFixed(1)).join();
+      if (seen.at(-1) !== key) { assert.ok(!seen.includes(key), `${x},${z}: it turned back at ${inHall(p.position).map((v) => v.toFixed(1))}`); seen.push(key); }
+      run(g, 0.1, { look: [t[0], p.position[1] + 1.6, t[2]], forward: 1 });
+      if (inHall(p.position)[1] > 5) best = Math.min(best, flat(p.position, areas.hillDoor.center));
+    }
+    assert.ok(best <= 3, `${x},${z}: he got to ${inHall(p.position).map((v) => v.toFixed(1))}, ${best.toFixed(1)} m from it, by ${seen.length} arrows`);
+  }
+});

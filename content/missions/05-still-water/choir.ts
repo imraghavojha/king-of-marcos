@@ -64,8 +64,9 @@ export const boards = solid(30007, 'boards', 'wood', [{ at: hall(32.2, 0.2, 3.5)
 /** Through the arch and out of the lobby by its side door, round the corner of the front, and up the slope beside it: there is no step in it that one has to climb. */
 export function wayDoor(c: C): Vec3 {
   const all = up(c).map((p) => inHall(p.position)).filter((p) => Math.abs(p[0]) < 60 && Math.abs(p[2]) < 40);
-  if (!all.length || !all.every(([x, y, z]) => y < 2.6 && x > -34 && x < 46 && z > -9 && z < (x < 33 ? 5.4 : 7))) return areas.hillDoor.center;
+  if (!all.length || !all.every(([x, y, z]) => y < 2.6 && x > -34 && x < 46 && z > -9 && z < (x < 33 ? 5.85 : 7))) return areas.hillDoor.center;
   const [x, , z] = all[0];
-  return x < 31.6 && z > -5 ? (x < 24.6 ? ARCH : SIDE) : x < 35 ? CORNER : SLOPE;
+  // Each of these borders lies in a wall or a doorway. In the open it would turn round under whoever follows it, and he would never get away.
+  return x < 32.2 && z > -4.3 ? (x < 24.6 ? ARCH : SIDE) : x < 33.4 ? CORNER : SLOPE;
 }
 const ARCH = hall(25.8, 0.3, 0), SIDE = hall(27.6, 0.3, -6), CORNER = hall(36.5, 0.3, -6), SLOPE = hall(37, 2.3, 8.5);
