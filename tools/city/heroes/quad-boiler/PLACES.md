@@ -20,7 +20,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Firing floor | -29.94 | -19.2 | -113.04 | in front of boiler 2, its door open |
 | Gallery, south | -34.21 | -13.4 | -99.88 | looks over the whole hall |
 | Gallery, east | -25.31 | -13.4 | -114.4 | behind the boilers' drums |
-| Loading door above | -36.77 | -11.1 | -97.43 | 3.4 m sill, 2.3 m above the gallery: a drop, no way back |
+| Loading door above | -36.77 | -11.3 | -97.43 | 3.4 m sill, 2.3 m above the gallery: a drop, no way back |
 | Foot of the west stair | -41.56 | -19.2 | -117.49 |  |
 | Ash pit | -38.88 | -22.4 | -104.62 | one stair; a dead end |
 | End of the tunnel | -46.61 | -22.4 | -101.38 | bricked up, with a hole a hand wide |
@@ -35,8 +35,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Stores | -26.77 | -13.4 | -90.68 | racks 2.1 to 2.5 m high |
 | Dispatch | -15.52 | -13.4 | -88.31 | counter, keys, the plan of the tunnels |
 | Crew room | -13.46 | -13.4 | -94.44 | tables, lockers, kitchen |
-| Joiners' shop | -36.91 | -11.1 | -87.5 | 2.3 m above the stores |
-| Key cutter's corner | -42.96 | -11.1 | -84.76 | behind a mesh wall |
+| Joiners' shop | -36.91 | -11.3 | -87.5 | 2.3 m above the stores |
+| Key cutter's corner | -42.96 | -11.3 | -84.76 | behind a mesh wall |
 
 ## Occupation: set `occupied`
 

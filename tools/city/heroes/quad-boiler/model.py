@@ -16,7 +16,7 @@ from kit import Arch, Facade  # noqa: E402
 from plant import BLACK, BRASS, COAL, GREEN, GREY, IRON, LAG, PAPER, RED, RUST, STEEL, TOP, WHITE, WOOD, YELLOW, put  # noqa: E402
 from shell import Front, deck, rnd, sash  # noqa: E402
 
-L, U, W, P, PIT, EAVE = -4.7, 1.1, 3.4, -2.9, -7.9, 5.4  # hall floor, gallery and stores, joiners' shop, pump house, ash pit
+L, U, W, P, PIT, EAVE = -4.7, 1.1, 3.2, -2.9, -7.9, 5.4  # hall floor, gallery and stores, joiners' shop, pump house, ash pit
 BRICK, HEAD, STONE, WHITEWASH, DADO = "brickOld#7b4b3a@0.5", "brickRed#6a3d2f@0.45", "stucco#c9bb9d@0.5", "brickPainted#b9b09b@0.65", "brickPainted#47564b@0.5"
 LIME, FLOOR, SETTS, BOARD, TILE = "brickPainted#cdc4ad@0.45", "concreteWorn#7f7a70@0.6", "brickRed#64463a@0.75", "planks#6f5a43@0.55", "clayTile#a9563b@0.45"
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; site = Site(kit); PI = math.pi
@@ -44,10 +44,10 @@ def sliding(front, p, arch, box, storey):
     """Two plank leaves pushed back along a rail."""
     f = front.f; c = (box[0] + box[2]) / 2; wide = box[2] - box[0]; z = box[3] + 0.12
     for sgn in (-1, 1):
-        m = front.at(c + sgn * (wide / 2 + 0.7), 0); a, d = sorted((c + sgn * (wide / 2 + 0.02), c + sgn * (wide + 0.02))); m.box((a, 0.07, box[1] + 0.03), (d, 0.13, z), open_door)
-        for q in (0.25, 0.5, 0.92): zz = box[1] + (z - box[1]) * q; m.box((a, 0.13, zz - 0.08), (d, 0.155, zz + 0.08), open_door, "y-")
-        m.beam((a + 0.05, 0.145, box[1] + 1.05), (d - 0.05, 0.145, box[1] + 1.75), 0.14, 0.03, open_door, up=(0, 1, 0)); [m.box((u - 0.05, 0.06, z - 0.05), (u + 0.05, 0.17, z + 0.2), IRON) for u in (a + 0.2, d - 0.2)]; m.box((a if sgn > 0 else d - 0.1, 0.155, box[1] + 0.95), (a + 0.1 if sgn > 0 else d, 0.2, box[1] + 1.25), IRON)
-    front.at(c, 0).box((c - wide - 0.1, 0.06, z + 0.12), (c + wide + 0.1, 0.1, z + 0.2), IRON)
+        m = front.at(c + sgn * (wide / 2 + 0.7), 0); a, d = sorted((c + sgn * (wide / 2 + 0.02), c + sgn * (wide + 0.02))); m.box((a, 0.16, box[1] + 0.03), (d, 0.21, z), open_door)
+        for q in (0.25, 0.5, 0.92): zz = box[1] + (z - box[1]) * q; m.box((a, 0.21, zz - 0.08), (d, 0.235, zz + 0.08), open_door, "y-")
+        m.beam((a + 0.05, 0.222, box[1] + 1.05), (d - 0.05, 0.222, box[1] + 1.75), 0.14, 0.03, open_door, up=(0, 1, 0)); [m.box((u - 0.05, 0.14, z - 0.05), (u + 0.05, 0.25, z + 0.2), IRON) for u in (a + 0.2, d - 0.2)]; m.box((a if sgn > 0 else d - 0.1, 0.235, box[1] + 0.95), (a + 0.1 if sgn > 0 else d, 0.28, box[1] + 1.25), IRON)
+    front.at(c, 0).box((c - wide - 0.1, 0.16, z + 0.12), (c + wide + 0.1, 0.2, z + 0.2), IRON)
 north = Front(kit, "n", (-13.5, 18.7), (5, 18.7), [-5.45, U, EAVE], [0, 1], [3.7 * i for i in range(6)], out=BRICK, into=WHITEWASH, dado=DADO, floors=(L,), mitre=(1, 1),
               holes=[*(win(1.85 + 3.7 * i, -2.5, 3.9) for i in (0, 1, 3, 4)), dict(at=9.25, w=2.8, sill=L, h=3.6, door=True, fill=None, lintel=IRON), win(9.25, 1.5, 3.9)])
 sliding(north, None, None, (7.85, L, 10.65, L + 3.6), 0)
@@ -114,18 +114,18 @@ for u in (0.0 + 3.7, 14.8):
     for k, (lo, hi) in enumerate(((-4.6, U), (U, 5.2))): north.at(u + 0.45, k).tube((u + 0.45, 0.09, lo), (u + 0.45, 0.09, hi), 0.055, "paint#6d6a5f@0.5", 8, caps=False)
 
 # ---- The chimney, cut down to 13.7 m when the plant went over to gas. A door from the firing floor leads into it: a round brick room open to the sky.
-CX, CY, R, N = 6.74, 1.25, 1.70, 10
+CX, CY, R, N = 6.74, 1.25, 1.70, 8
 for k, (lo, hi) in enumerate(((-5.45, -2.2), (-2.2, U), (U, 5.0), (5.0, 8.95))):
     for i in range(N):
         mid_a = PI + 2 * PI * i / N; ha = PI / N; half_w = R * math.tan(ha); d = (math.sin(mid_a), -math.cos(mid_a)); o = (CX + R * math.cos(mid_a), CY + R * math.sin(mid_a)); a, e = (o[0] - d[0] * half_w, o[1] - d[1] * half_w), (o[0] + d[0] * half_w, o[1] + d[1] * half_w)
-        f = Facade(kit, f"stack.{k}.{i}", a, e); door = k == 0 and i == 0; box = (half_w - 0.42, L, half_w + 0.42, L + 1.95) if door else None; p = f.panel(f.name, 0, 2 * half_w, lo, hi, "brick", 0.36, [0, 0, 1, 2][k], opening=box, need=0.35); m, n = f.mesh(p), f.mesh(p, True)
+        f = Facade(kit, f"stack.{k}.{i}", a, e); door = k == 0 and i == 0; box = (half_w - 0.5, L, half_w + 0.5, L + 2.1) if door else None; p = f.panel(f.name, 0, 2 * half_w, lo, hi, "brick", 0.36, [0, 0, 1, 2][k], opening=box, need=0.35); m, n = f.mesh(p), f.mesh(p, True)
         bend = lambda r, t: (half_w + r * math.sin(t), r * math.cos(t) - R); t = [-ha + 2 * ha * j / 4 for j in range(5)]
         for q0, q1 in zip(t, t[1:]):
             for mm, r, mat, sg in ((m, R, BRICK, 1), (n, R - 0.36, "brickOld#2c2522@0.9" if k else "brickOld#3a2e28@0.9", -1)):
                 a_, e_ = bend(r, q0), bend(r, q1); nn = [(sg * math.sin(v), sg * math.cos(v), 0) for v in (q0, q1, q1, q0)]; zs = [(lo, hi)]
-                if door and max(abs(a_[0] - half_w), abs(e_[0] - half_w)) < 0.44 * r / R + 0.12: zs = [(lo, L), (L + 1.95, hi)]
+                if door and max(abs(a_[0] - half_w), abs(e_[0] - half_w)) < 0.52 * r / R + 0.04: zs = [(lo, L), (L + 2.1, hi)]
                 for zlo, zhi in zs: mm.face([(*a_, zlo), (*e_, zlo), (*e_, zhi), (*a_, zhi)], mat, (0, sg, 0), nn)
-        if door: [m.quad((u, -0.03, L), (u, -0.36, L), (u, -0.36, L + 1.95), (u, -0.03, L + 1.95), HEAD, (g, 0, 0)) for u, g in ((half_w - 0.42, 1), (half_w + 0.42, -1))]; m.quad((half_w - 0.42, 0, L + 1.95), (half_w + 0.42, 0, L + 1.95), (half_w + 0.42, -0.36, L + 1.95), (half_w - 0.42, -0.36, L + 1.95), HEAD, (0, 0, -1))
+        if door: [m.quad((u, -0.03, L), (u, -0.36, L), (u, -0.36, L + 2.1), (u, -0.03, L + 2.1), HEAD, (g, 0, 0)) for u, g in ((half_w - 0.5, 1), (half_w + 0.5, -1))]; m.quad((half_w - 0.5, 0, L + 2.1), (half_w + 0.5, 0, L + 2.1), (half_w + 0.5, -0.36, L + 2.1), (half_w - 0.5, -0.36, L + 2.1), HEAD, (0, 0, -1))
         for z, hh, dd, mat in ((4.72, 0.12, 0.05, HEAD), (7.9, 0.14, 0.07, HEAD), (8.3, 0.14, 0.12, HEAD), (8.44, 0.14, 0.17, BRICK), (8.72, 0.23, 0.13, "concrete#a89f8d@0.7"), (6.2, 0.08, 0.025, RUST), (3.2, 0.08, 0.025, RUST)):
             if lo <= z < hi:
                 for q0, q1 in zip(t, t[1:]): a_, e_, c_, g_ = bend(R, q0), bend(R, q1), bend(R + dd, q1), bend(R + dd, q0); m.face([(*g_, z), (*c_, z), (*c_, z + hh), (*g_, z + hh)], mat, (0, 1, 0)); m.face([(*a_, z + hh), (*e_, z + hh), (*c_, z + hh), (*g_, z + hh)], mat, (0, 0, 1)); m.face([(*a_, z), (*e_, z), (*c_, z), (*g_, z)], mat, (0, 0, -1))
@@ -144,11 +144,11 @@ b.tiled("p.floor", [(8.15, -0.7, 16.8, 4.4), (7.55, 4.4, 16.8, 6.85)], P, 0.4, "
 b.stairs("link.stair", (5.12, 5.78, L), (7.56, 5.78, P), 2.1, 0, "concrete#8f897c@0.6", "concrete#857f73@0.6", steps=11, build="slab")
 
 # ---- The coal store on the west side, a lean-to of brick under red tile. The wagons backed up to its doors.
-coal_w = Front(kit, "cw", (-21.7, -2.05), (-21.7, 6.27), [-0.6, 3.5], [0], [0, 2.7, 5.6, 8.32], thick=0.35, out=BRICK, into=LIME, mitre=(1, 1), holes=[win(1.4, 1.95, 3.1, 1.3, 0.2), dict(at=4.15, w=2.2, sill=U, h=2.2, door=True, fill=leaves(2, open_door), lintel=IRON), win(6.95, 1.95, 3.1, 1.3, 0.2)])
+coal_w = Front(kit, "cw", (-21.7, -2.05), (-21.7, 6.27), [-0.6, 3.66], [0], [0, 2.7, 5.6, 8.32], thick=0.35, out=BRICK, into=LIME, mitre=(1, 1), holes=[win(1.4, 1.95, 3.1, 1.3, 0.2), dict(at=4.15, w=2.2, sill=U, h=2.2, door=True, fill=leaves(2, open_door), lintel=IRON), win(6.95, 1.95, 3.1, 1.3, 0.2)])
 coal_n = Front(kit, "cn", (-21.7, 6.27), (-13.5, 6.27), [-1.6, 3.5], [0], [0, 2.75, 5.5, 8.2], thick=0.35, out=BRICK, into=LIME, mitre=(1, 0), holes=[win(4.1, 1.95, 3.1, 1.5, 0.2)])
 coal_s = Front(kit, "cs", (-13.5, -2.05), (-21.7, -2.05), [-0.6, 3.5], [0], [0, 2.75, 5.5, 8.2], thick=0.35, out=BRICK, into=LIME, mitre=(0, 1), holes=[win(4.1, 1.95, 3.1, 1.5, 0.2)])
 for f, up in ((coal_n, 1), (coal_s, 0)):  # the wedge under the sloping roof
-    l = f.f.length; ring = [(0, 3.5), (l, 3.5), (l if up else 0, 4.52)]; p = f.f.panel(f"{f.name}.wedge", 0, l, 3.5, 4.52, "brick", 0.35, 1, outline=[round(v, 4) for q in ring for v in (q[0] - l / 2, q[1] - 4.01)]); m = f.f.mesh(p); m.upright(ring, 0, BRICK); m.upright(ring, -0.35, LIME, -1)
+    l = f.f.length; ring = [(0, 3.5), (l, 3.5), (l, 4.7), (0, 3.62)] if up else [(0, 3.5), (l, 3.5), (l, 3.62), (0, 4.7)]; p = f.f.panel(f"{f.name}.wedge", 0, l, 3.5, 4.7, "brick", 0.35, 1, outline=[round(v, 4) for q in ring for v in (q[0] - l / 2, q[1] - 4.1)]); m = f.f.mesh(p); m.upright(ring, 0, BRICK); m.upright(ring, -0.35, LIME, -1)
 def rafters(p, cell):
     m = p.mesh(p.frame[0], True); u0, u1 = min(q[0] for q in cell), max(q[0] for q in cell); v0, v1 = min(q[1] for q in cell), max(q[1] for q in cell); n = max(1, round((u1 - u0) / 0.8))
     [m.box((u0 + (u1 - u0) * (i + 0.5) / n - 0.04, v0, -0.34), (u0 + (u1 - u0) * (i + 0.5) / n + 0.04, v1, -0.18), "planks#5e4a35@0.6", "z+ y- y+") for i in range(n)]
@@ -161,7 +161,7 @@ shop_s = Front(kit, "js", (-5.4, -17.9), (-18.55, -17.9), [0.0, W, 7.7], [0, 1],
 shop_w = Front(kit, "jw", (-18.55, -17.9), (-18.55, -12.45), [0.0, W, 7.7], [0, 1], [0, 5.45], out=BRICK, into=LIME, dado=DADO, floors=(W,), mitre=(1, 1), holes=[win(2.72, 5.35, 6.75, 1.9, 0.3)])
 shop_n = Front(kit, "jn", (-18.55, -12.45), (-13.0, -12.45), [0.0, W, 7.7], [0, 1], [0, 5.55], out=BRICK, into=LIME, dado=DADO, floors=(W,), mitre=(1, -1), holes=[win(2.6, 5.15, 6.75, 1.7, 0.3)])
 shop_i = Front(kit, "ji", (-13.0, -12.45), (-13.0, -1.95), [-0.3, W, 7.7], [0, 1], [0, 3.5, 7.0, 10.5], out=BRICK, into=LIME, dado=DADO, floors=(W,), mitre=(-1, 0), holes=[win(3.5 * (i + 0.5), 4.55, 6.75, 1.9, 0.3) for i in range(3)])
-shop_e = Front(kit, "je", (-5.4, -1.95), (-5.4, -17.9), [0.0, W, 7.7], [0, 1], [0, 3.6, 7.2, 10.6, 13.4, 15.95], thick=0.4, out=LIME, into=LIME, dado=DADO, floors=(W,), holes=[dict(at=12.25, w=1.2, sill=W, h=2.2, door=True, fill=leaves(1, "paint#4d5a52@0.45"), lintel=IRON)])
+shop_e = Front(kit, "je", (-5.4, -1.95), (-5.4, -17.9), [0.0, W, 7.7], [0, 1], [0, 3.6, 7.2, 10.6, 13.4, 15.95], thick=0.4, out=LIME, into=LIME, dado=DADO, floors=(W,), holes=[dict(at=12.25, w=1.2, sill=W, h=1.98, door=True, fill=leaves(1, "paint#4d5a52@0.45"), lintel=IRON)])
 E8 = [26.4 * i / 8 for i in range(9)]
 store_s = Front(kit, "es", (21, -17.9), (-5.4, -17.9), [-0.6, U, 5.95], [0, 1], E8, out=BRICK, into=LIME, dado=DADO, floors=(U,), mitre=(1, 0),
                 holes=[dict(at=1.65, w=1.9, sill=U, h=2.35, door=True, fill=leaves(2), lintel=STONE), *(win(3.3 * (i + 0.5), 2.2 if i < 4 else 2.9 if i < 6 else 3.45, 4.75, 2.0, 0.3) for i in range(1, 8))])
@@ -172,14 +172,15 @@ for f, z in ((shop_s, 7.7), (shop_w, 7.7), (shop_n, 7.7), (shop_i, 7.7), (store_
 for f, z in ((shop_s, 7.1), (shop_w, 7.1), (shop_n, 7.1), (store_s, 5.2), (store_e, 5.2)): f.corbels(z); f.course(z, 0.14, 0.12, BRICK)
 for f, z0, z1 in ((shop_s, 0, 6.8), (shop_w, 0, 6.8), (shop_i, 0, 7.1), (store_s, -0.6, 4.9), (store_e, -3.4, 4.9)): [f.pier(c if 0 < i < len(f.cuts) - 1 else (0.31 if i == 0 else c - 0.31), z0, z1, 0.6, 0.11) for i, c in enumerate(f.cuts)]
 deck(b, "roof.j", [(-18.55, -17.9), (-5.4, -17.9), (-5.4, -1.95), (-13.0, -1.95), (-13.0, -12.45), (-18.55, -12.45)], 7.2, 2, RED_ROOF, BOARD)
-deck(b, "roof.s", [(-5.4, -17.9), (21, -17.9), (21, -0.7), (8.5, -0.7), (8.5, -1.95), (-5.4, -1.95)], 5.4, 2, RED_ROOF, BOARD)
+deck(b, "roof.s", [(-5.4, -17.9), (21, -17.9), (21, -0.7), (8.5, -0.7), (8.5, -1.95), (-5.4, -1.95)], 5.4, 2, RED_ROOF, BOARD, 0.2)
 b.tiled("j.floor", [(-18.1, -17.45, -13.0, -12.9), (-13.0, -17.45, -5.8, -12.9), (-12.55, -12.9, -5.8, -1.95)], W, 2.95, "slab", 0, "woodFloor#80603f@0.55"); b.tiled("s.floor", [(-5.4, -17.45, 20.55, -9.6), (-5.4, -9.6, 20.55, -2.4), (8.95, -2.4, 20.55, -1.15)], U, 0.6, "slab", 0, lambda x, y: "tileFloor#a39a86@0.5" if x > 6.6 else "concreteWorn#8b857a@0.55")
 b.tiled("s.sill", [(-5.0, -2.4, 8.05, -1.95)], U, 0.6, "slab", 0, FLOOR)
 
 # ---- Floors of the hall, the ash pit under its west half, and the tunnel that once carried steam pipes to Old Main, bricked up after 6 m.
-HOLE = (-12.3, 2.6, -8.2, 7.4)
+HOLE = (-12.3, 3.0, -8.2, 7.4)
 b.tiled("floor", [(-13.05, -1.5, -2.7, 18.25), (-2.7, -1.5, 0.3, 18.25), (0.3, -1.5, 4.55, 18.25)], L, 0.4, "slab", 0, lambda x, y: SETTS if -2.7 < x < 0.3 and y > 6 else FLOOR, "concreteWorn#6b645a@0.8", holes=[HOLE])
-north_sill = b.tiled("sill", [(-5.7, 18.25, -2.8, 18.75)], L, 0.4, "slab", 0, FLOOR)
+b.tiled("sill.pe", [(16.75, 2.3, 17.15, 4.1)], P, 0.4, "slab", 0, FLOOR); b.tiled("sill.cw", [(-21.7, 1.0, -21.3, 3.2)], U, 0.5, "slab", 0, FLOOR); b.tiled("sill.je", [(-5.85, -14.8, -4.92, -13.6)], W, 2.9, "slab", 0, BOARD)
+b.tiled("sill", [(-5.7, 18.25, -2.8, 18.75)], L, 0.4, "slab", 0, FLOOR)
 b.tiled("pit.floor", [(-13.3, -1.0, -7.4, 8.4)], PIT, 0.35, "slab", 0, "concreteWorn#5c574f@0.85"); PB = "brickOld#6b4a3c@0.75"; ptiers = [PIT - 0.3, -5.1]
 for tag, a, c, holes in (("s", (-13.0, -1.0), (-7.4, -1.0), []), ("n", (-7.4, 8.4), (-13.0, 8.4), []), ("e", (-7.4, -1.0), (-7.4, 8.4), []), ("w", (-13.0, 8.4), (-13.0, -1.0), [win(8.4 - 2.2, PIT, -5.72, 2.0, 0.5, fill=None, ledge=FLOOR, ledge_out=False)])):
     Front(kit, f"pit.{tag}", a, c, ptiers, [0], None if tag != "w" else [0, 2.4, 4.9, 7.5, 9.4], pitch=2.8, thick=0.4, out=PB, into=PB, mitre=(-1, -1), holes=holes)
@@ -196,7 +197,7 @@ for i in range(14): m.box((-18.8 + i * 0.7, 1.35, PIT), (-18.66 + i * 0.7, 2.45,
 pl.pipe(m, [(-19.0, 2.95, -6.45), (-13.2, 2.95, -6.45), (-12.75, 2.95, -6.45), (-12.75, 2.95, -5.1)], 0.13, "canvas#9d9480@0.75", 10, 2.0); pl.pipe(m, [(-19.0, 2.98, -6.85), (-14.6, 2.98, -6.85)], 0.055, RUST, 8); m.box((-15.3, 2.75, PIT), (-14.4, 3.15, PIT + 0.05), "canvas#8c8069@0.9", "z-")
 b.stairs("pit.stair", (-8.85, 3.05, PIT), (-8.85, 7.4, L), 1.15, 0, IRON, IRON, steps=17, build="steelDeck", open_sides=(1,), rail={"top": YELLOW, "bars": YELLOW, "steel": True})
 SAFE = {"top": YELLOW, "bars": YELLOW, "steel": True}
-for tag, a, c in (("w", (-12.35, 2.6), (-12.35, 7.4)), ("s", (-12.3, 2.55), (-8.2, 2.55)), ("e", (-8.15, 2.6), (-8.15, 7.4)), ("n", (-12.3, 7.45), (-9.5, 7.45))): b.rail(f"pit.rail.{tag}", a, c, L, 0, 1.05, SAFE)
+for tag, a, c in (("w", (-12.35, 3.0), (-12.35, 7.4)), ("s", (-12.3, 2.95), (-8.2, 2.95)), ("e", (-8.15, 3.0), (-8.15, 7.4)), ("n", (-12.3, 7.45), (-9.5, 7.45))): b.rail(f"pit.rail.{tag}", a, c, L, 0, 1.05, SAFE)
 
 # ---- The gallery at the level of the stores: grating on brackets along the south, west and east sides, and two iron stairs down.
 GRATE = "steel#4c4b47@0.55"
@@ -210,7 +211,9 @@ def grating(name, x0, y0, x1, y1, holders, step=2.6):
         for a, e in (((q[0], q[1]), (q[2], q[1])), ((q[0], q[3]), (q[2], q[3]))) if along else (((q[0], q[1]), (q[0], q[3])), ((q[2], q[1]), (q[2], q[3]))): m.beam((*a, U - 0.09), (*e, U - 0.09), 0.08, 0.2, IRON)
 near = lambda front: lambda x, y: min((p for (k, i), p in front.panels.items() if k == 0), key=lambda p: math.dist(p.center[:2], (x, y))).name
 grating("gal.s", -13.05, -1.5, 4.55, 0.9, lambda x, y: near(south1)(x, y) if x > -5.4 else near(south2)(x, y)); grating("gal.w", -13.05, 0.9, -11.3, 9.2, near(west)); grating("gal.e", 2.95, 0.9, 4.55, 18.25, near(east))
-for tag, a, c in (("s1", (-11.3, 0.95), (-1.35, 0.95)), ("s2", (0.05, 0.95), (2.95, 0.95)), ("w", (-11.25, 0.95), (-11.25, 9.2)), ("e", (2.9, 0.95), (2.9, 18.2))): b.rail(f"gal.rail.{tag}", a, c, U, 1, 1.05, SAFE)
+for i, x in enumerate((0.08, 1.18)): kit.panel(f"land.post{i}", "column", "steelColumn", (x, 2.07, (L + U - 0.12) / 2), 0, 0, (0.09, U - 0.12 - L, 0.09), 0).mesh((0, 0, 0), True).box((x - 0.045, 2.025, L), (x + 0.045, 2.115, U - 0.12), IRON, "z- z+")
+grating("gal.land", 0.0, 0.9, 1.25, 2.13, lambda x, y: "land.post0,land.post1")
+for tag, a, c in (("s1", (-11.3, 0.95), (-0.05, 0.95)), ("s2", (1.3, 0.95), (2.95, 0.95)), ("ln", (0.0, 2.15), (1.25, 2.15)), ("le", (1.27, 0.95), (1.27, 2.15)), ("w", (-11.25, 0.95), (-11.25, 9.2)), ("e", (2.9, 0.95), (2.9, 18.2))): b.rail(f"gal.rail.{tag}", a, c, U, 1, 1.05, SAFE)
 run = 5.8 / math.tan(math.radians(37)); iron = dict(build="steelDeck", open_sides=(1, -1), rail=SAFE)
 def flight(tag, foot, head, wide, wall, **k):
     """Two halves with a step of floor between them, so that no panel is longer than 5 m."""
@@ -305,8 +308,8 @@ kit.light((6.3, 5.8, -0.45), "#ffdcae", 700, 6, "pumps")
 
 # The coal store: a last bunker of coal behind boards, a platform scale, salt for the walks of campus.
 q = b.on(-18, 2, U)
-for i in range(5): b.solid(f"bunker.b{i}", -17.2, 3.35, -13.2, 3.45, U + i * 0.24, U + 0.23 + i * 0.24, 0, WOOD) if i < 4 else None
-pl.coal(q, -15.0, 4.75, U, 1.9, 1.15, 1.35, 41, lumps=60); [b.solid(f"bunker.p{i}", x - 0.07, 3.44, x + 0.07, 3.6, U, U + 1.3, 0, WOOD) for i, x in enumerate((-17.2, -15.2, -13.25))]; pl.lean(q, (-17.6, 3.9, U), (-17.3, 3.3, U + 1.25))
+for i in range(4): b.solid(f"bunker.b{i}", -17.2, 3.35, -13.2, 3.45, U + i * 0.24, U + 0.23 + i * 0.24, 0, WOOD)
+pl.coal(q, -15.0, 4.75, U, 1.9, 1.15, 1.35, 41, lumps=60); [p_.props.update(supports="bunker.p0,bunker.p1,bunker.p2") for p_ in kit.panels if p_.name.startswith("bunker.b")]; [b.solid(f"bunker.p{i}", x - 0.07, 3.44, x + 0.07, 3.6, U, U + 1.3, 0, WOOD) for i, x in enumerate((-17.2, -15.2, -13.25))]; pl.lean(q, (-17.6, 3.9, U), (-17.3, 3.3, U + 1.25))
 put(kit, "salt", -20.2, 4.9, 1.5, 1.2, U, 0.95, 0, (0, -1), lambda m, w, d, hh: ([m.box((-w / 2 + 0.03 + (j % 2) * 0.75, -d / 2 + 0.03, -hh / 2 + j // 2 * 0.17), (-w / 2 + 0.7 + (j % 2) * 0.75, d / 2 - 0.05, -hh / 2 + 0.16 + j // 2 * 0.17), ("canvas#c9c4b4@0.3", "canvas#bcc7cf@0.3")[j % 3 == 0], "z-") for j in range(10)], m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, -hh / 2 + 0.02), WOOD)))
 def scale(m, w, d, hh): q = -hh / 2; m.box((-w / 2, -d / 2, q), (w / 2, d / 2 - 0.2, q + 0.14), IRON, "z-"); m.box((-0.1, d / 2 - 0.18, q), (0.1, d / 2, hh / 2 - 0.1), GREEN, "z-"); m.box((-0.42, d / 2 - 0.13, hh / 2 - 0.1), (0.42, d / 2 - 0.05, hh / 2 - 0.04), BRASS); m.box((0.02, d / 2 - 0.15, hh / 2 - 0.16), (0.1, d / 2 - 0.03, hh / 2), IRON)
 put(kit, "scale", -20.4, -0.95, 0.75, 0.95, U, 1.3, 0, (1, 0), scale, build="metalSheet"); [pl.lean(q, (-16.2 + i * 0.35, -1.15, U), (-16.15 + i * 0.35, -1.66, U + 1.4), ("shovel", "broom", "rake", "shovel")[i]) for i in range(4)]; lamp(-17.3, 1.6, 4.1, 0.75, circuit="coal", candela=1500, radius=9); [m_.box((-14.6 + i * 0.62, -1.65, U), (-14.1 + i * 0.62, -1.1, U + 0.5), "paint#d0602a@0.35", "z-") for i, m_ in enumerate((q,))]

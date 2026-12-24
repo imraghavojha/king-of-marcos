@@ -6,7 +6,7 @@ from heraldry import hang, sandbags, standard
 from plant import BLACK, BRASS, COAL, GREEN, GREY, IRON, PAPER, RED, RUST, STEEL, TOP, WHITE, WOOD, YELLOW, put
 from shell import rnd
 
-L, U, W, P, PIT, PI = -4.7, 1.1, 3.4, -2.9, -7.9, math.pi
+L, U, W, P, PIT, PI = -4.7, 1.1, 3.2, -2.9, -7.9, math.pi
 
 
 def monitor(m, x, y, z, turn=0.0, lit=False):
@@ -26,19 +26,19 @@ def mug(m, x, y, z, c=RED): m.lathe([(0.035, 0), (0.04, 0.09), (0.034, 0.09), (0
 def rooms(h):
     kit, b = h.kit, h.inside; lamp = lambda *a, **k: pl.pendant(b, *a, **k)
     # ---- Stores: iron columns, racks of fittings, the counter with its hatch, the stair up to the joiners.
-    cols = [(1.6, -7.2), (1.6, -12.6), (6.5, -5.0), (11.4, -9.4), (16.2, -9.4)]
+    cols = [(1.6, -7.2), (1.6, -12.6), (6.5, -5.0), (8.9, -9.4), (16.2, -9.4)]
     for i, (x, y) in enumerate(cols):
-        p = kit.panel(f"s.col{i}", "column", "steelColumn", (x, y, (U + 5.08) / 2), 0, 0, (0.18, 5.08 - U, 0.18), 1); m = p.mesh((x, y, 0), True); m.lathe([(0.13, U), (0.13, U + 0.12), (0.085, U + 0.2), (0.075, 4.6), (0.13, 4.75), (0.16, 4.8)], (0, 0, 0), "paint#5a6660@0.45", 12); m.box((-0.17, -0.17, 4.8), (0.17, 0.17, 4.86), IRON); m.box((-2.4, -0.09, 4.86), (2.4, 0.09, 5.09), IRON); m.lathe([(0.082, U + 0.25), (0.082, U + 1.5)], (0, 0, 0), YELLOW, 12)
-    b.stairs("j.stair", (-2.28, -14.2, U), (-5.36, -14.2, W), 1.2, 1, "planks#7b5c3d@0.5", "planks#5f452e@0.5", steps=13, build="woodFloor", open_sides=(1, -1), rail={"top": WOOD, "bars": IRON, "steel": True})
+        p = kit.panel(f"s.col{i}", "column", "steelColumn", (x, y, (U + 5.18) / 2), 0, 0, (0.18, 5.18 - U, 0.18), 1); m = p.mesh((x, y, 0), True); m.lathe([(0.13, U), (0.13, U + 0.12), (0.085, U + 0.2), (0.075, 4.6), (0.13, 4.75), (0.16, 4.8)], (0, 0, 0), "paint#5a6660@0.45", 12); m.box((-0.17, -0.17, 4.8), (0.17, 0.17, 4.96), IRON); m.box((-2.4, -0.09, 4.96), (2.4, 0.09, 5.19), IRON); m.lathe([(0.082, U + 0.25), (0.082, U + 1.5)], (0, 0, 0), YELLOW, 12)
+    b.stairs("j.stair", (-1.86, -14.2, U), (-4.94, -14.2, W), 1.2, 1, "planks#7b5c3d@0.5", "planks#5f452e@0.5", steps=13, build="woodFloor", open_sides=(1, -1), rail={"top": WOOD, "bars": IRON, "steel": True})
     put(kit, "rack.stock1", -4.95, -7.0, 6.6, 0.6, U, 2.5, 1, (1, 0), lambda m, w, d, hh: pl.rack(m, w, d, hh, 3, 5, "stock"), build="metalSheet"); put(kit, "rack.bins1", -1.35, -7.3, 5.6, 0.45, U, 2.1, 1, (-1, 0), lambda m, w, d, hh: pl.rack(m, w, d, hh, 5, 6, "bins"), build="metalSheet"); put(kit, "rack.bins2", -0.88, -7.3, 5.6, 0.45, U, 2.1, 1, (1, 0), lambda m, w, d, hh: pl.rack(m, w, d, hh, 8, 6, "bins"), build="metalSheet")
     put(kit, "rack.stock2", 3.3, -7.2, 5.0, 0.6, U, 2.3, 1, (-1, 0), lambda m, w, d, hh: pl.rack(m, w, d, hh, 13, 4, "stock"), build="metalSheet"); put(kit, "rack.pipes", 2.6, -17.0, 6.6, 0.75, U, 1.9, 1, (0, 1), lambda m, w, d, hh: pl.rack(m, w, d, hh, 15, 4, "pipe"), build="metalSheet")
     m = b.on(-3.4, -16.4, U); [m.tube((-4.7 + i * 0.16, -17.3 + (i % 2) * 0.1, U), (-4.72 + i * 0.16, -17.42, U + 2.2 + (i % 3) * 0.3), 0.028, ("paint#d8d4c8@0.3", "paint#a4622a@0.3", STEEL)[i % 3], 7) for i in range(9)]
     for i, (x, y, c) in enumerate(((5.4, -3.1, "canvas#8a3f2d@0.3"), (5.35, -3.6, "canvas#33506b@0.3"), (4.7, -3.0, "paint#c7a13c@0.3"))): m = b.on(x, y, U); [pl.hoop(m, (x, y, U + 0.05 + k * 0.075), (0, 0, 1), 0.26 - 0.02 * (k % 2), 0.034, c, 16) for k in range(4 + i)]
     pl.drum(b.on(6.0, -3.0, U), 6.05, -2.75, U, GREEN); pl.extinguisher(b, 2.6, -2.4, U, (0, -1)); b.clock(-4.99, -2.9, U, (1, 0), 2.9, 0.2); b.poster(-3.6, -2.4, U, (0, -1), ("STORES",), ("SIGN FOR EVERYTHING", "YES, YOU TOO"))
     b.solid("counter.stores", 5.55, -15.6, 6.15, -11.2, U, U + 1.02, 1, "planks#6a5138@0.4", top=TOP); m = b.on(5.8, -13, U); papers(m, 5.65, -12.4, U + 1.02, 4); m.box((5.7, -14.6, U + 1.02), (6.0, -14.2, U + 1.12), BLACK, "z-"); m.lathe([(0.05, 0), (0.045, 0.03), (0.01, 0.045), (0, 0.045)], (5.85, -13.2, U + 1.02), BRASS, 10); mug(m, 5.7, -11.6, U + 1.02); [m.tube((5.85, -15.1 + i * 0.12, U + 1.05), (5.85, -15.03 + i * 0.12, U + 1.05), 0.03, IRON, 8) for i in range(4)]
-    for x, y in ((-3.2, -9.0), (0.6, -4.2), (2.3, -10.4), (0.8, -15.2), (4.8, -13.6)): lamp(x, y, 5.08, 0.9, circuit="stores", candela=1700, radius=9, light=(x, y) != (2.3, -10.4))
+    for x, y in ((-3.2, -9.0), (0.6, -4.2), (2.3, -10.4), (0.8, -15.2), (4.8, -13.6)): lamp(x, y, 5.18, 0.9, circuit="stores", candela=1700, radius=9, light=(x, y) != (2.3, -10.4))
     # ---- East of them the dispatch office with the street door, and the crew's room behind it.
-    door = lambda at, leaf="open", **k: {"at": at, "wide": 1.0, "high": 2.1, "leaf": leaf, "panels": "half", "door": "paint#5d6b63@0.35", **k}; t = 5.1
+    door = lambda at, leaf="open", **k: {"at": at, "wide": 1.0, "high": 2.1, "leaf": leaf, "panels": "half", "door": "paint#5d6b63@0.35", **k}; t = 5.2
     b.partition("p.store", (6.6, -17.45), (6.6, -2.4), U, t, 1, [{"at": 8.35, "wide": 2.4, "high": 2.6, "leaf": None}], thick=0.2, build="block"); b.partition("p.crew", (6.7, -9.2), (20.55, -9.2), U, t, 1, [door(4.6, swing=1), {"at": 11.8, "wide": 1.5, "high": 2.3, "leaf": None}], thick=0.16)
     b.solid("counter.dispatch", 13.6, -14.4, 17.6, -13.75, U, U + 1.05, 1, "paint#5a6b64@0.35", top=TOP); b.solid("counter.dispatch2", 13.6, -13.74, 14.25, -11.6, U, U + 1.05, 1, "paint#5a6b64@0.35", top=TOP)
     m = b.on(15.5, -14.1, U); papers(m, 14.2, -14.3, U + 1.05, 9, 5); mug(m, 16.9, -13.95, U + 1.05, "paint#31506b@0.2"); m.box((16.1, -14.3, U + 1.05), (16.5, -14.0, U + 1.16), GREY, "z-"); [m.box((13.75 + i * 0.09, -12.4, U + 1.05), (13.81 + i * 0.09, -12.34, U + 1.21), BLACK, "z-") or m.tube((13.77 + i * 0.09, -12.36, U + 1.21), (13.77 + i * 0.09, -12.36, U + 1.33), 0.006, BLACK, 4) for i in range(5)]
@@ -72,8 +72,12 @@ def rooms(h):
         c = ("paint#c9a227@0.25", "canvas#3d4a3c@0.35", "paint#d0602a@0.3", "canvas#4d3f31@0.4")[i % 4]; top, foot = U + 1.74, U + (0.95 if i % 2 else 1.08); m.grid([[(20.44 - 0.02 - 0.09 * math.sin(PI * k / 6) * (0.5 + j / 4), y - 0.2 * (0.35 + 0.65 * min(1, j / 1.5)) + 0.4 * (0.35 + 0.65 * min(1, j / 1.5)) * k / 6, top - (top - foot) * j / 4) for k in range(7)] for j in range(5)], c, (-1, 0, 0))
         if i % 2 == 0: m.lathe([(0.15, 0), (0.125, 0.02), (0.11, 0.09), (0.06, 0.13), (0, 0.14)], (20.4, y + 0.24, U + 1.84), (WHITE, YELLOW, "paint#33506b@0.25")[i % 3], 12)
     [m.box((20.15, -7.9 + i * 0.42, U), (20.45, -7.8 + i * 0.42, U + 0.24), "canvas#4a3a2a@0.6", "z-") or m.box((20.15, -7.75 + i * 0.42, U), (20.45, -7.65 + i * 0.42, U + 0.24), "canvas#4a3a2a@0.6", "z-") for i in range(6)]
-    b.cork(6.7 + 0.0, -8.5 + 0.35, U, (1, 0), 0.9, 0.9, 61); b.poster(17.8, -9.12, U, (0, 1), ("SOFTBALL",), ("CREW 11  KITCHEN 9", "REMATCH IN APRIL")); b.clock(12.2, -9.12, U, (0, 1), 2.7, 0.17); b.waste(18.6, -2.1, U); [b.lamp(x, y, t, 0.6, 1.2, "crew", 1200, 8, light=k != 1) for k, (x, y) in enumerate(((9.6, -5.2), (13.4, -5.2), (17.2, -5.0)))]
+    b.cork(6.7 + 0.0, -8.5 + 0.35, U, (1, 0), 0.9, 0.9, 61); b.poster(17.0, -9.12, U, (0, 1), ("SOFTBALL",), ("CREW 11  KITCHEN 9", "REMATCH IN APRIL")); b.clock(12.2, -9.12, U, (0, 1), 2.7, 0.17); b.waste(18.6, -2.1, U); [b.lamp(x, y, t, 0.6, 1.2, "crew", 1200, 8, light=k != 1) for k, (x, y) in enumerate(((9.6, -5.2), (13.4, -5.2), (17.2, -5.0)))]
 
+    def sofa(m, w, d, hh): q = -hh / 2; c = "canvas#5b4a3a@0.45"; m.box((-w / 2, -d / 2 + 0.05, q + 0.08), (w / 2, d / 2, q + 0.28), c); [m.box((-w / 2 + 0.18 + i * (w - 0.36) / 3 + 0.01, -d / 2, q + 0.28), (-w / 2 + 0.18 + (i + 1) * (w - 0.36) / 3 - 0.01, d / 2 - 0.2, q + 0.44 - 0.03 * (i == 1)), ("canvas#6a5644@0.45", "canvas#5f4d3c@0.5")[i % 2]) for i in range(3)]; m.box((-w / 2, d / 2 - 0.22, q + 0.28), (w / 2, d / 2, hh / 2), c); [m.box((s_ * (w / 2 - 0.09) - 0.09, -d / 2, q + 0.08), (s_ * (w / 2 - 0.09) + 0.09, d / 2 - 0.1, q + 0.6), c) for s_ in (-1, 1)]; m.box((0.2, -d / 2 + 0.1, q + 0.445), (0.75, d / 2 - 0.3, q + 0.47), "canvas#c9b98e@0.3")
+    put(kit, "sofa.crew", 15.6, -8.55, 2.1, 0.9, U, 0.82, 1, (0, 1), sofa, build="drywall"); m, at, r = b.hung(20.55, -5.9, U + 1.95, (-1, 0), 1.1, 0.64, BLACK, "paint#1a1d20@0.05", 0.07); m = b.on(15.6, -7.4, U); b.table(15.6, -7.45, U, 1.1, 0.5, 0.42, WOOD); papers(m, 15.3, -7.6, U + 0.42, 88, 3); mug(m, 15.95, -7.4, U + 0.42, GREEN)
+    def cans(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, hh / 2), "paint#7a2a30@0.25", "z-"); m.box((-w / 2 + 0.05, -d / 2 - 0.012, -0.15), (w / 2 - 0.2, -d / 2, hh / 2 - 0.1), "paint#e9e2cf@0.05!0.15", "y+"); m.text("COLD DRINKS", (-0.075, -d / 2 - 0.013, 0.45), 0.09, "paint#7a2a30@0.1", 0.003, fit=w - 0.28); [m.box((w / 2 - 0.16, -d / 2 - 0.015, hh / 2 - 0.3 - i * 0.09), (w / 2 - 0.05, -d / 2, hh / 2 - 0.24 - i * 0.09), (RED, GREEN, WHITE, YELLOW, "paint#33506b@0.25")[i % 5], "y+") for i in range(7)]; m.box((-0.25, -d / 2 - 0.004, -hh / 2 + 0.2), (0.15, -d / 2, -hh / 2 + 0.42), BLACK, "y+")
+    put(kit, "machine.cans", 13.35, -8.7, 0.85, 0.75, U, 1.8, 1, (0, 1), cans, build="metalSheet")
     # ---- The joiners' shop, 2.3 m higher: benches under the street windows, the saw in the middle, doors of the campus waiting for repair.
     for i, x in enumerate((-10.3, -13.6)): put(kit, f"bench.j{i}", x, -17.0, 2.7, 0.8, W, 0.88, 1, (0, 1), lambda m, w, d, hh, i=i: pl.bench(m, w, d, hh, 21 + i))
     def saw(m, w, d, hh):
@@ -136,11 +140,11 @@ def yard(h, site, f):
     def walk(name, p, q, wide, over, at_doors=None, step=2.2, side=GUTTER):
         """Follows the wall; at a door it meets the sill instead of the hill."""
         l = math.dist(p, q); d = ((q[0] - p[0]) / l, (q[1] - p[1]) / l); level = (lambda t: (lambda v: at_doors(*v) if at_doors(*v) is not None else g(*v))((p[0] + d[0] * t, p[1] + d[1] * t))) if at_doors else None; return a(name, p, q, wide, over, side, step, 0.05, level)
-    walk("walk.s", (23.2, -17.9), (-20.75, -17.9), 2.2, WALK, lambda x, y: U - 0.02 if abs(x - 19.35) < 1.5 else W - 0.02 if abs(x + 7.15) < 1.6 else None)
-    walk("yard.n", (-15.7, 18.7), (7.2, 18.7), 2.4, YARD, lambda x, y: L - 0.02 if -13.6 < x < 5.1 else None)
+    walk("walk.s", (23.2, -17.9), (-20.75, -17.9), 2.2, WALK, lambda x, y: U + 0.015 if abs(x - 19.35) < 1.5 else W + 0.015 if abs(x + 7.15) < 1.6 else None)
+    walk("yard.n", (-15.7, 18.7), (7.2, 18.7), 2.4, YARD, lambda x, y: L + 0.015 if -13.6 < x < 5.1 else None)
     walk("way.w", (-13.5, 8.27), (-13.5, 18.7), 2.2, GUTTER, step=1.8); walk("way.e", (5, 18.7), (5, 9.4), 2.2, GUTTER, step=1.8); walk("way.pn", (5, 7.2), (19.55, 7.2), 2.2, GUTTER)
-    walk("way.pe", (17.15, 7.2), (17.15, -0.7), 2.4, WALK, lambda x, y: P - 0.02 if 1.5 < y < 5 else None, 2.63); walk("way.en", (19.55, -0.7), (23.2, -0.7), 2.2, GUTTER); walk("way.ee", (21, -0.7), (21, -17.9), 2.2, GUTTER)
-    walk("way.cw", (-21.7, -2.05), (-21.7, 6.27), 2.2, WALK, lambda x, y: U - 0.02 if 0.5 < y < 4 else None, 2.08); walk("way.cn", (-23.9, 6.27), (-13.5, 6.27), 2.0, GUTTER, step=2.1); walk("way.cs", (-13.0, -2.05), (-23.9, -2.05), 2.2, GUTTER)
+    walk("way.pe", (17.15, 7.2), (17.15, -0.7), 2.4, WALK, lambda x, y: P + 0.015 if 1.5 < y < 5 else None, 2.63); walk("way.en", (19.55, -0.7), (23.2, -0.7), 2.2, GUTTER); walk("way.ee", (21, -0.7), (21, -17.9), 2.2, GUTTER)
+    walk("way.cw", (-21.7, -2.05), (-21.7, 6.27), 2.2, WALK, lambda x, y: U + 0.015 if 0.5 < y < 4 else None, 2.08); walk("way.cn", (-23.9, 6.27), (-13.5, 6.27), 2.0, GUTTER, step=2.1); walk("way.cs", (-13.0, -2.05), (-23.9, -2.05), 2.2, GUTTER)
     walk("way.jw", (-18.55, -17.9), (-18.55, -12.45), 2.2, GUTTER); walk("way.jn", (-20.75, -12.45), (-13.0, -12.45), 2.2, GUTTER, step=2.0); walk("way.ji", (-13.0, -10.25), (-13.0, -4.25), 2.2, GUTTER, step=2.0)
 
     # The street front: the stone of 1915 over the joiners' door, painted letters on the brick, a hood of tile over the way in to the stores.
@@ -232,14 +236,14 @@ def army(h, site, f, g):
     def stone(m, w, d, hh): q = -hh / 2; m.tube((-0.06, 0, hh / 2 - 0.36), (0.06, 0, hh / 2 - 0.36), 0.36, "concrete#a39a86@0.4", 22); m.tube((-0.3, 0, hh / 2 - 0.36), (0.42, 0, hh / 2 - 0.36), 0.02, IRON, 6); m.beam((0.42, 0, hh / 2 - 0.36), (0.42, 0.18, hh / 2 - 0.2), 0.03, 0.03, IRON); [m.beam((sg * 0.2, v, q), (sg * 0.2, 0, hh / 2 - 0.34), 0.06, 0.06, WOOD, up=(1, 0, 0)) for sg in (-1, 1) for v in (-0.4, 0.4)]; m.box((-0.24, 0.35, q + 0.4), (0.24, 0.65, q + 0.45), WOOD); m.box((-0.03, 0.6, q), (0.03, 0.66, q + 0.4), WOOD)
     own("stone", -3.5, 9.3, 0.8, 1.2, L, 1.0, (0, -1), stone, build="woodPost")
     # Finished work: spears by the dozen, a table of swords, arrows in the barrels, shields and iron hats on what were pipe racks.
-    own("spears1", -4.4, 3.35, 2.4, 0.7, L, 1.5, (0, 1), lambda m, w, d, hh: spears(m, w, d, hh, 13), build="woodPost"); own("spears2", -8.9, 9.4, 2.6, 0.7, L, 1.5, (0, 1), lambda m, w, d, hh: spears(m, w, d, hh, 14, 2.7), build="woodPost")
+    own("spears1", -3.6, 3.4, 2.4, 0.7, L, 1.5, (0, 1), lambda m, w, d, hh: spears(m, w, d, hh, 13), build="woodPost"); own("spears2", -8.9, 9.4, 2.6, 0.7, L, 1.5, (0, 1), lambda m, w, d, hh: spears(m, w, d, hh, 14, 2.7), build="woodPost")
     def table(m, w, d, hh): m.box((-w / 2, -d / 2, hh / 2 - 0.05), (w / 2, d / 2, hh / 2), "planks#8d6540@0.3"); [m.box((u - 0.05, v - 0.05, -hh / 2), (u + 0.05, v + 0.05, hh / 2 - 0.05), WOOD, "z- z+") for u in (-w / 2 + 0.15, w / 2 - 0.15) for v in (-d / 2 + 0.1, d / 2 - 0.1)]; [sword(m, (-w / 2 + 0.2 + i * 0.17, 0.22 + 0.03 * (i % 3), hh / 2 + 0.012), (0.02 * (i % 2), -0.62 - 0.05 * (i % 2), 0), (1, 0, 0)) for i in range(int(w / 0.17) - 5)]; [m.lathe([(0.17, 0), (0.15, 0.03), (0.13, 0.12), (0.07, 0.2), (0, 0.22)], (w / 2 - 0.25 - (i % 2) * 0.34, -0.2 + (i // 2) * 0.34, hh / 2), "steel#8b8d8a@0.3", 12) for i in range(4)]
-    own("table", -7.4, 3.75, 2.6, 0.95, L, 0.8, (0, 1), table, build="woodDoor")
+    own("table", -6.6, 3.75, 2.6, 0.95, L, 0.8, (0, 1), table, build="woodDoor")
     def barrels(m, w, d, hh):
         for i, u in enumerate((-w / 2 + 0.3, w / 2 - 0.3)):
             m.lathe([(0.24, -hh / 2), (0.3, 0), (0.24, hh / 2), (0.21, hh / 2), (0.21, hh / 2 - 0.1), (0, hh / 2 - 0.1)], (u, 0, 0), "planks#7d5b38@0.4", 14); [pl.hoop(m, (u, 0, z), (0, 0, 1), rr, 0.014, IRON, 14) for z, rr in ((-hh * 0.3, 0.275), (hh * 0.3, 0.275))]; r = rnd(90 + i)
             for _ in range(34): a, e = next(r) * 6.28, 0.18 * math.sqrt(next(r)); x, y = u + e * math.cos(a), e * math.sin(a); top = (x + 0.12 * math.cos(a) * e / 0.18, y + 0.12 * math.sin(a) * e / 0.18, hh / 2 + 0.28 + 0.12 * next(r)); m.tube((x, y, hh / 2 - 0.1), top, 0.005, "lumber#b0905e@0.2", 4, caps=False); k = 0.028; [m.face([(top[0] - k * c, top[1] - k * s_, top[2] - 0.13), (top[0] + k * c, top[1] + k * s_, top[2] - 0.13), (top[0] + k * c, top[1] + k * s_, top[2] - 0.02), (top[0] - k * c, top[1] - k * s_, top[2] - 0.02)], ("canvas#d8cfb4@0.2", "canvas#6f1a24@0.25")[i], (o * -s_, o * c, 0)) for c, s_ in ((math.cos(a), math.sin(a)),) for o in (1, -1)]
-    own("arrows", -1.9, 5.0, 1.35, 0.62, L, 0.85, (1, 0), barrels, build="woodDoor"); own("arrows2", 0.3, -4.0, 1.35, 0.62, U, 0.85, (0, 1), barrels, 1, build="woodDoor")
+    own("arrows", -1.9, 5.0, 1.35, 0.62, L, 0.85, (1, 0), barrels, build="woodDoor"); own("arrows2", 3.2, -3.2, 1.35, 0.62, U, 0.85, (0, 1), barrels, 1, build="woodDoor")
     def shields(m, w, d, hh):
         q = -hh / 2; [m.box((u - 0.04, -0.04, q), (u + 0.04, 0.04, hh / 2), WOOD, "z-") for u in (-w / 2 + 0.05, w / 2 - 0.05)]; [m.box((-w / 2, -0.05, z), (w / 2, 0.05, z + 0.08), WOOD) for z in (q + 0.05, q + 0.95, hh / 2 - 0.08)]
         for k in range(2):
@@ -247,8 +251,8 @@ def army(h, site, f, g):
     own("shields", -0.4, 17.4, 2.2, 0.3, L, 1.9, (0, -1), shields, build="woodPost"); own("shields2", 6.25, -4.4, 2.2, 0.3, U, 1.9, (-1, 0), shields, 1, build="woodPost")
     def loot(m, w, d, hh):
         r = rnd(101); m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, -hh / 2 + 0.05), RUST, "z-")
-        for i in range(46):
-            a, e, hx = next(r) * 6.28, math.sqrt(next(r)), 0.25 + 0.75 * next(r); u, v = e * math.cos(a) * w * 0.36, e * math.sin(a) * d * 0.34; z = -hh / 2 + 0.05 + (1 - e) * hh * 0.95 * next(r) + 0.03; t = next(r) * PI
+        for i in range(120):
+            a, e, hx = next(r) * 6.28, math.sqrt(next(r)), 0.25 + 0.75 * next(r); u, v = e * math.cos(a) * w * 0.36, e * math.sin(a) * d * 0.34; z = -hh / 2 + 0.06 + (1.08 - e) * hh * (0.35 + 0.65 * next(r)); t = next(r) * PI
             m.beam((u - hx * 0.5 * math.cos(t), v - hx * 0.35 * math.sin(t), z), (u + hx * 0.5 * math.cos(t), v + hx * 0.35 * math.sin(t), z + 0.2 * next(r)), 0.03 + 0.05 * next(r), 0.02 + 0.03 * next(r), (RUST, STEEL, IRON, GREY, "paint#31506b@0.4")[int(next(r) * 5)])
         for i, (u, v, t) in enumerate(((-0.5, 0.1, 0.4), (0.45, -0.1, -0.5), (0.05, 0.3, 1.2))): c, sn = math.cos(t), math.sin(t); q = [(u - 0.35 * c, v - 0.35 * sn, 0.02 + 0.1 * i), (u + 0.35 * c, v + 0.35 * sn, 0.06 + 0.1 * i), (u + 0.35 * c + 0.1, v + 0.35 * sn, 0.52 + 0.08 * i), (u - 0.35 * c + 0.1, v - 0.35 * sn, 0.48 + 0.08 * i)]; [m.face(q, (YELLOW, "paint#2f6b45@0.3", "paint#a3261f@0.3")[i], (o * -sn, o * c, 0.2 * o)) for o in (1, -1)]
     own("loot", -1.0, 8.2, 2.3, 1.5, L, 0.95, (1, 0), loot, build="metalSheet")
@@ -259,7 +263,7 @@ def army(h, site, f, g):
     def brazier(m, w, d, hh): r = 0.28; m.lathe([(0.2, -hh / 2 + 0.18), (r, -hh / 2 + 0.2), (r, hh / 2), (r - 0.02, hh / 2), (r - 0.02, hh / 2 - 0.12), (0, hh / 2 - 0.12)], (0, 0, 0), RUST, 14); [m.box((x - 0.05, y - 0.05, -hh / 2), (x + 0.05, y + 0.05, -hh / 2 + 0.2), "concrete#8f897c@0.6", "z-") for x, y in ((-0.18, 0), (0.18, 0), (0, 0.18))]; [m.box((0.2801 * math.cos(a) - 0.03, 0.2801 * math.sin(a) - 0.03, z), (0.2801 * math.cos(a) + 0.03, 0.2801 * math.sin(a) + 0.03, z + 0.06), EMBER) for z in (-0.12, 0.05) for a in [i * PI / 3 + z * 4 for i in range(6)]]; embers(m, 0.5, 0.5, hh / 2 - 0.12, 9, 16)
     for i, (x, y, z, st, out) in enumerate(((-7.0, 21.4, None, 0, True), (18.6, -6.2, U, 1, False), (22.4, -19.6, None, 0, True), (-23.2, 1.0, None, 0, True))): z = g(x, y) if z is None else z; own(f"brazier{i}", x, y, 0.6, 0.6, z, 0.85, (0, 1), brazier, st, build="metalSheet", outside=out); fire((x, y, z + 1.3), 1500, 9)
     # Upstairs in the stores the quartermaster has his book; the crew's room is full of straw sacks.
-    for i, (x, y, t) in enumerate(((16.4, -7.9, 0.1), (17.5, -7.7, -0.15), (14.2, -8.0, 0.05), (12.6, -7.9, -0.1))): own(f"bed{i}", x, y, 0.8, 1.9, U, 0.24, (math.sin(t), -math.cos(t)), lambda m, w, d, hh, i=i: (m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, hh / 2 - 0.05), "canvas#b39a6a@0.4", "z-"), m.box((-w / 2 - 0.03, -d / 2 + 0.5, hh / 2 - 0.05), (w / 2 + 0.03, d / 2, hh / 2 + 0.02), ("canvas#6f1a24@0.35", "canvas#4a5548@0.4")[i % 2], "z-"), m.box((-0.25, -d / 2 + 0.06, hh / 2 - 0.05), (0.25, -d / 2 + 0.38, hh / 2 + 0.07), "canvas#c8bb98@0.4")), 1, build="drywall")
+    for i, (x, y, t) in enumerate(((17.9, -8.0, 0.1), (19.0, -7.9, -0.15), (18.0, -5.3, 0.05), (19.1, -5.2, -0.1))): own(f"bed{i}", x, y, 0.8, 1.9, U, 0.24, (math.sin(t), -math.cos(t)), lambda m, w, d, hh, i=i: (m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, hh / 2 - 0.05), "canvas#b39a6a@0.4", "z-"), m.box((-w / 2 - 0.03, -d / 2 + 0.5, hh / 2 - 0.05), (w / 2 + 0.03, d / 2, hh / 2 + 0.02), ("canvas#6f1a24@0.35", "canvas#4a5548@0.4")[i % 2], "z-"), m.box((-0.25, -d / 2 + 0.06, hh / 2 - 0.05), (0.25, -d / 2 + 0.38, hh / 2 + 0.07), "canvas#c8bb98@0.4")), 1, build="drywall")
     hang(kit, "occ.crane", (-4.3, 8.0, 4.4), 1.9, 3.4, PI / 2, "crane", 1, seed=2); north, south, stores = f["north"], f["shop_s"], f["store_s"]
     for i, u in enumerate((3.7, 14.8)): hang(kit, f"occ.north{i}", (-13.5 + u, 18.98, 4.4), 1.5, 4.4, 0.0, north.name_at(u + 0.1, 1), 1, seed=i)
     hang(kit, "occ.south", (-5.4 - 13.15 / 4, -18.2, 7.0), 1.4, 3.3, PI, south.name_at(13.15 / 4 + 0.1, 1), 1, seed=5); hang(kit, "occ.south2", (21 - 13.2, -18.2, 5.1), 1.4, 2.9, PI, stores.name_at(13.3, 1), 1, seed=6)

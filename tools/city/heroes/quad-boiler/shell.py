@@ -57,7 +57,8 @@ class Front:
         if not h: return
         reveal = h.get("reveal", self.out); pts = arch.at()
         for s, n in ((box[0], 1), (box[2], -1)): m.quad((s, 0, sill), (s, -t, sill), (s, -t, pts[0][1]), (s, 0, pts[0][1]), reveal, (n, 0, 0))
-        if sill == h["sill"]: m.quad((box[0], 0, sill), (box[2], 0, sill), (box[2], -t, sill), (box[0], -t, sill), h.get("ledge", "stucco#c9bb9d@0.5"), (0, 0, 1))
+        lift = sill + (0.005 if h.get("door") or not h.get("ledge_out", True) else 0)  # clear of the floor beside it
+        if sill == h["sill"]: m.quad((box[0], 0, lift), (box[2], 0, lift), (box[2], -t, lift), (box[0], -t, lift), h.get("ledge", "stucco#c9bb9d@0.5"), (0, 0, 1))
         if mine:
             for a, b in zip(pts, pts[1:]): m.quad((a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -t, b[1]), (a[0], -t, a[1]), reveal, (c - (a[0] + b[0]) / 2, 0, -1))
             if h.get("ring", True) and rise:  # a double course of headers
