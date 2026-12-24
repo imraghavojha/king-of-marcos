@@ -1,27 +1,363 @@
 GAME {"mission":"01-quiet-hours","level":"easy","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":98,"unseen":98}
   SENT none/leave shields/hold
+GAME {"mission":"01-quiet-hours","level":"easy","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT none/leave shields/hold
+GAME {"mission":"01-quiet-hours","level":"easy","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":40,"unseen":0}
+  SENT drum/hold bell/kill
 GAME {"mission":"01-quiet-hours","level":"easy","crew":2,"seed":1,"minutes":5,"downs":2,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":188,"unseen":13}
   SENT shields/hold
   DOWN 222s armed mood fade unseen 100% director 0% within8m 2 by spearman 13
   DOWN 267s armed mood peak unseen 0% director 0% within8m 5 by sergeant 45
+GAME {"mission":"01-quiet-hours","level":"easy","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":56,"unseen":14}
+  SENT shields/hold riders/kill
+GAME {"mission":"01-quiet-hours","level":"easy","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":113,"unseen":6}
+  SENT shields/hold riders/cut hounds/steal
 GAME {"mission":"01-quiet-hours","level":"easy","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
   SENT drum/hold
+GAME {"mission":"01-quiet-hours","level":"easy","crew":3,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":148,"unseen":55}
+  SENT shields/hold
+GAME {"mission":"01-quiet-hours","level":"easy","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":129,"unseen":0}
+  SENT shields/hold dogs/kill
 GAME {"mission":"01-quiet-hours","level":"easy","crew":4,"seed":1,"minutes":5,"downs":3,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":544,"unseen":63}
   SENT shields/hold riders/kill
   DOWN 245s drive mood fade unseen 0% director 0% within8m 1 by fire, blast or fall 90
   DOWN 261s drive mood fade unseen 0% director 0% within8m 1 by fire, blast or fall 100
   DOWN 275s drive mood rest unseen 0% director 0% within8m 9 by penitent 7
+GAME {"mission":"01-quiet-hours","level":"easy","crew":4,"seed":2,"minutes":5,"downs":10,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":915,"unseen":125}
+  SENT 
+  DOWN 101s run mood build unseen 0% director 0% within8m 2 by sergeant 77
+  DOWN 108s run mood build unseen 50% director 0% within8m 1 by levy 34
+  DOWN 114s run mood build unseen 0% director 0% within8m 3 by cavalry 40, sergeant 37
+  DOWN 137s run mood build unseen 0% director 0% within8m 3 by sergeant 20, levy 3
+  DOWN 142s run mood build unseen 62% director 0% within8m 5 by cavalry 25, levy 20
+  DOWN 163s run mood build unseen 0% director 0% within8m 4 by spearman 50, levy 25
+  DOWN 177s run mood build unseen 0% director 0% within8m 2 by spearman 27, sergeant 23
+  DOWN 183s run mood build unseen 0% director 0% within8m 2 by spearman 43
+  DOWN 191s run mood build unseen 0% director 0% within8m 2 by spearman 57
+  DOWN 198s run mood build unseen 0% director 0% within8m 3 by spearman 42, levy 3
+GAME {"mission":"01-quiet-hours","level":"easy","crew":4,"seed":3,"minutes":5,"downs":4,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":441,"unseen":23}
+  SENT shields/hold
+  DOWN 247s drive mood fade unseen 0% director 0% within8m 4 by sergeant 100
+  DOWN 250s drive mood fade unseen 5% director 0% within8m 0 by manAtArms 63
+  DOWN 258s drive mood fade unseen 0% director 0% within8m 3 by levy 17, sergeant 11
+  DOWN 268s drive mood rest unseen 0% director 0% within8m 9 by cavalry 40, levy 17, spearman 15
 GAME {"mission":"01-quiet-hours","level":"regular","crew":1,"seed":1,"minutes":5,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":169,"unseen":58}
   SENT drum/hold none/leave lances/burn
   DOWN 274s drive mood peak unseen 16% director 0% within8m 2 by levy 47, manAtArms 35
+GAME {"mission":"01-quiet-hours","level":"regular","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT shields/kill shields/hold
+GAME {"mission":"01-quiet-hours","level":"regular","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT drum/hold
 GAME {"mission":"01-quiet-hours","level":"regular","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":123,"unseen":40}
   SENT shields/hold
+GAME {"mission":"01-quiet-hours","level":"regular","crew":2,"seed":2,"minutes":5,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":195,"unseen":76}
+  SENT shields/hold
+  DOWN 287s drive mood rest unseen 0% director 0% within8m 4 by spearman 2
+GAME {"mission":"01-quiet-hours","level":"regular","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":65,"unseen":0}
+  SENT shields/hold dogs/kill engineers/burn
 GAME {"mission":"01-quiet-hours","level":"regular","crew":3,"seed":1,"minutes":5,"downs":2,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":246,"unseen":15}
   SENT drum/hold
   DOWN 257s drive mood fade unseen 0% director 0% within8m 4 by spearman 69, levy 6
   DOWN 280s drive mood rest unseen 25% director 0% within8m 6 by spearman 40, cavalry 20
+GAME {"mission":"01-quiet-hours","level":"regular","crew":3,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":399,"unseen":41}
+  SENT falcon/kill drum/hold
+  DOWN 248s armed mood fade unseen 0% director 0% within8m 8 by levy 68, sergeant 32
+  DOWN 252s armed mood fade unseen 0% director 0% within8m 10 by spearman 53, sergeant 18, levy 6
+GAME {"mission":"01-quiet-hours","level":"regular","crew":3,"seed":3,"minutes":5,"downs":2,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":366,"unseen":57}
+  SENT none/leave shields/hold
+  DOWN 253s drive mood fade unseen 20% director 4% within8m 17 by cavalry 47, levy 17, looter 13
+  DOWN 278s drive mood fade unseen 0% director 0% within8m 6 by spearman 50, levy 33
 GAME {"mission":"01-quiet-hours","level":"regular","crew":4,"seed":1,"minutes":5,"downs":3,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":605,"unseen":84}
   SENT shields/hold none/leave drum/kill
   DOWN 233s drive mood fade unseen 0% director 0% within8m 16 by cavalry 7, levy 3
   DOWN 250s drive mood rest unseen 0% director 0% within8m 12 by spearman 76, dog 24
   DOWN 255s drive mood peak unseen 40% director 0% within8m 6 by spearman 45, levy 17, looter 13
+GAME {"mission":"01-quiet-hours","level":"regular","crew":4,"seed":2,"minutes":5,"downs":20,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1873,"unseen":145}
+  SENT 
+  DOWN 111s run mood build unseen 0% director 0% within8m 1 by sergeant 31
+  DOWN 121s run mood build unseen 100% director 0% within8m 1 by cavalry 17
+  DOWN 124s run mood build unseen 0% director 0% within8m 1 by cavalry 66
+  DOWN 131s run mood build unseen 0% director 0% within8m 1 by cavalry 100
+  DOWN 146s run mood build unseen 41% director 0% within8m 2 by spearman 61
+  DOWN 152s run mood build unseen 0% director 0% within8m 6 by spearman 33, levy 17
+  DOWN 153s run mood build unseen 0% director 0% within8m 6 by spearman 8
+  DOWN 154s run mood build unseen 100% director 0% within8m 6 by spearman 50
+  DOWN 178s run mood rest unseen 4% director 0% within8m 3 by sergeant 69, levy 15
+  DOWN 198s run mood rest unseen 0% director 0% within8m 1 by cavalry 26
+  DOWN 220s run mood rest unseen 0% director 0% within8m 3 by levy 58
+  DOWN 223s run mood rest unseen 0% director 0% within8m 1 by spearman 58
+  DOWN 238s run mood rest unseen 0% director 0% within8m 4 by spearman 21, levy 17
+  DOWN 241s run mood rest unseen 0% director 0% within8m 4 by spearman 53, levy 17
+  DOWN 265s run mood rest unseen 0% director 0% within8m 1 by sergeant 77
+  DOWN 269s run mood rest unseen 0% director 0% within8m 2 by sergeant 40
+  DOWN 288s run mood rest unseen 0% director 0% within8m 7 by spearman 29, cavalry 20
+  DOWN 292s run mood rest unseen 0% director 0% within8m 6 by spearman 78
+  DOWN 296s run mood rest unseen 0% director 0% within8m 6 by spearman 45
+  DOWN 296s run mood rest unseen 0% director 0% within8m 7 by spearman 60
+GAME {"mission":"01-quiet-hours","level":"regular","crew":4,"seed":3,"minutes":5,"downs":15,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1332,"unseen":323}
+  SENT drum/kill
+  DOWN 163s armed mood fade unseen 0% director 0% within8m 7 by spearman 50, penitent 32
+  DOWN 168s armed mood fade unseen 30% director 0% within8m 9 by spearman 36, levy 34, penitent 18
+  DOWN 175s armed mood fade unseen 23% director 0% within8m 12 by dog 24, penitent 18, levy 17
+  DOWN 194s armed mood rest unseen 16% director 0% within8m 5 by penitent 36, levy 7
+  DOWN 203s armed mood rest unseen 0% director 0% within8m 5 by spearman 23, levy 17
+  DOWN 209s armed mood rest unseen 0% director 0% within8m 8 by spearman 25, looter 13, levy 7
+  DOWN 211s armed mood rest unseen 0% director 0% within8m 8 by levy 17, manAtArms 15, looter 13
+  DOWN 228s armed mood fade unseen 67% director 0% within8m 11 by levy 64, manAtArms 6
+  DOWN 231s armed mood fade unseen 0% director 0% within8m 9 by levy 17
+  DOWN 260s armed mood fade unseen 9% director 0% within8m 3 by levy 40, penitent 24
+  DOWN 265s armed mood fade unseen 0% director 0% within8m 2 by spearman 14
+  DOWN 269s armed mood fade unseen 23% director 0% within8m 3 by sergeant 100
+  DOWN 281s armed mood fade unseen 0% director 0% within8m 4 by spearman 50, levy 8
+  DOWN 291s armed mood rest unseen 40% director 0% within8m 7 by spearman 50, sergeant 12
+  DOWN 296s armed mood rest unseen 9% director 0% within8m 7 by spearman 26, levy 6
+GAME {"mission":"01-quiet-hours","level":"hard","crew":1,"seed":1,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":157,"unseen":33}
+  SENT drum/kill drum/hold
+  DOWN 131s armed mood fade unseen 0% director 0% within8m 1 by spearman 57, levy 17
+  DOWN 195s armed mood fade unseen 100% director 0% within8m 1 by levy 7
+GAME {"mission":"01-quiet-hours","level":"hard","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT shields/kill shields/hold
+GAME {"mission":"01-quiet-hours","level":"hard","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":40,"unseen":40}
+  SENT drum/hold
+GAME {"mission":"01-quiet-hours","level":"hard","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":105,"unseen":0}
+  SENT shields/hold riders/cut
+GAME {"mission":"01-quiet-hours","level":"hard","crew":2,"seed":2,"minutes":5,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":276,"unseen":38}
+  SENT drum/hold
+  DOWN 227s armed mood rest unseen 100% director 0% within8m 0 by looter from afar 32
+GAME {"mission":"01-quiet-hours","level":"hard","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":59}
+  SENT shields/hold smoke/burn drum/kill
+  DOWN 267s truck mood rest unseen 100% director 0% within8m 0 by fire, blast or fall 9
+GAME {"mission":"01-quiet-hours","level":"hard","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":138,"unseen":0}
+  SENT drum/hold dogs/cut
+GAME {"mission":"01-quiet-hours","level":"hard","crew":3,"seed":2,"minutes":5,"downs":6,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":623,"unseen":144}
+  SENT drum/hold dogs/cut
+  DOWN 185s truck mood fade unseen 18% director 0% within8m 6 by spearman 47, levy 23, penitent 18
+  DOWN 217s truck mood rest unseen 0% director 0% within8m 2 by cavalry 77
+  DOWN 244s truck mood fade unseen 0% director 0% within8m 3 by spearman 45
+  DOWN 256s drive mood fade unseen 0% director 0% within8m 3 by spearman 100
+  DOWN 265s drive mood fade unseen 0% director 0% within8m 6 by spearman 25, manAtArms 20
+  DOWN 292s drive mood fade unseen 100% director 0% within8m 2 by sergeant 55
+GAME {"mission":"01-quiet-hours","level":"hard","crew":3,"seed":3,"minutes":5,"downs":3,"encounters":5,"pauses":1,"sameGroup":0,"sameGoal":1,"hurt":340,"unseen":40}
+  SENT none/leave drum/kill shields/kill! riders/cut hounds/burn charge/door
+  DOWN 263s drive mood fade unseen 33% director 33% within8m 5 by sergeant 23, cavalry 13, levy 3
+  DOWN 271s drive mood fade unseen 0% director 0% within8m 3 by spearman 83, levy 17
+  DOWN 279s drive mood fade unseen 27% director 0% within8m 11 by spearman 56, levy 34, manAtArms 10
+GAME {"mission":"01-quiet-hours","level":"hard","crew":4,"seed":1,"minutes":5,"downs":7,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":680,"unseen":111}
+  SENT shields/hold drum/kill
+  DOWN 165s truck mood fade unseen 0% director 0% within8m 7 by sergeant 72, levy 23, spearman 5
+  DOWN 218s truck mood fade unseen 0% director 0% within8m 12 by levy 51, sergeant 46, looter 3
+  DOWN 231s truck mood fade unseen 16% director 0% within8m 21 by levy 36, looter 26, penitent 18
+  DOWN 269s truck mood fade unseen 0% director 0% within8m 7 by spearman 50, looter 8
+  DOWN 274s truck mood fade unseen 0% director 100% within8m 8 by manAtArms 45
+  DOWN 282s truck mood fade unseen 0% director 0% within8m 5 by levy 34, sergeant 23
+  DOWN 296s truck mood fade unseen 24% director 4% within8m 23 by spearman 34, looter 26, levy 17
+GAME {"mission":"01-quiet-hours","level":"hard","crew":4,"seed":2,"minutes":5,"downs":18,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1515,"unseen":260}
+  SENT 
+  DOWN 93s run mood build unseen 0% director 0% within8m 3 by sergeant 57, levy 20
+  DOWN 116s run mood build unseen 100% director 0% within8m 4 by levy 9
+  DOWN 117s run mood build unseen 35% director 0% within8m 3 by levy 34, spearman 15
+  DOWN 125s run mood build unseen 0% director 0% within8m 2 by spearman 75, levy 3
+  DOWN 129s run mood build unseen 0% director 0% within8m 5 by spearman 55, cavalry 28, levy 17
+  DOWN 158s run mood rest unseen 0% director 0% within8m 1 by sergeant 100
+  DOWN 164s run mood rest unseen 3% director 0% within8m 6 by spearman 74, levy 26
+  DOWN 175s run mood rest unseen 0% director 0% within8m 1 by sergeant 37
+  DOWN 202s run mood rest unseen 38% director 0% within8m 7 by spearman 25, levy 20
+  DOWN 209s run mood rest unseen 0% director 0% within8m 12 by levy 37, spearman 8
+  DOWN 215s run mood rest unseen 0% director 0% within8m 20 by levy 17, cavalry 5
+  DOWN 219s run mood rest unseen 40% director 0% within8m 19 by cavalry 83, levy 17
+  DOWN 251s run mood rest unseen 0% director 0% within8m 5 by levy 75, spearman 25
+  DOWN 252s run mood rest unseen 26% director 0% within8m 3 by levy 37, sergeant 29
+  DOWN 266s run mood rest unseen 40% director 0% within8m 8 by cavalry 66, levy 34
+  DOWN 281s run mood rest unseen 0% director 0% within8m 2 by spearman 45
+  DOWN 283s run mood rest unseen 44% director 0% within8m 1 by spearman 45
+  DOWN 287s run mood rest unseen 0% director 0% within8m 5 by spearman 66, levy 17
+GAME {"mission":"01-quiet-hours","level":"hard","crew":4,"seed":3,"minutes":5,"downs":4,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":1,"hurt":518,"unseen":66}
+  SENT riders/kill shields/kill!
+  DOWN 80s run mood build unseen 17% director 0% within8m 2 by levy 51, sergeant 49
+  DOWN 94s run mood build unseen 0% director 0% within8m 8 by levy 54, spearman 46
+  DOWN 101s run mood build unseen 0% director 0% within8m 3 by spearman 31
+  DOWN 103s run mood build unseen 0% director 0% within8m 2 by spearman 60, sergeant 23, levy 17
+GAME {"mission":"02-toll-road","level":"easy","crew":1,"seed":1,"minutes":5,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":260,"unseen":0}
+  SENT column/kill drum/hold wet/steal bridgemen/kill
+  DOWN 197s out mood fade unseen 0% director 0% within8m 8 by spearman 41, crossbowman from afar 34
+  DOWN 203s out mood rest unseen 0% director 0% within8m 9 by cavalry 52, spearman 16, manAtArms from afar 5
+  DOWN 213s out mood rest unseen 0% director 0% within8m 6 by spearman 34, sergeant 23
+GAME {"mission":"02-toll-road","level":"easy","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":66,"unseen":0}
+  SENT riders/kill column/burn wet/door
+GAME {"mission":"02-toll-road","level":"easy","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":124,"unseen":0}
+  SENT column/kill drum/hold
+GAME {"mission":"02-toll-road","level":"easy","crew":2,"seed":1,"minutes":5,"downs":3,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":335,"unseen":106}
+  SENT column/kill wet/burn drum/hold
+  DOWN 122s out mood fade unseen 82% director 0% within8m 4 by cavalry 49
+  DOWN 259s out mood rest unseen 0% director 0% within8m 4 by sergeant 45
+  DOWN 298s out mood fade unseen 0% director 7% within8m 8 by manAtArms 24, sergeant 21
+GAME {"mission":"02-toll-road","level":"easy","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":196,"unseen":98}
+  SENT riders/kill drum/hold dogs/cut horn/kill
+GAME {"mission":"02-toll-road","level":"easy","crew":2,"seed":3,"minutes":5,"downs":4,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":1,"hurt":415,"unseen":32}
+  SENT hounds/kill horn/cut dogs/kill!
+  DOWN 194s out mood fade unseen 0% director 0% within8m 5 by spearman 25, levy 5
+  DOWN 221s out mood rest unseen 38% director 62% within8m 5 by cavalry 28, levy 17
+  DOWN 269s out mood rest unseen 0% director 0% within8m 12 by spearman 25, sergeant 15, levy 3
+  DOWN 299s out mood fade unseen 0% director 0% within8m 2 by spearman 72
+GAME {"mission":"02-toll-road","level":"easy","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":371,"unseen":116}
+  SENT hounds/kill dogs/cut riders/steal bridgemen/burn
+GAME {"mission":"02-toll-road","level":"easy","crew":3,"seed":2,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":369,"unseen":114}
+  SENT column/kill dogs/cut bolts/steal
+  DOWN 102s out mood fade unseen 70% director 0% within8m 1 by fire, blast or fall 40, cavalry 20
+GAME {"mission":"02-toll-road","level":"easy","crew":3,"seed":3,"minutes":5,"downs":1,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":397,"unseen":95}
+  SENT column/kill wet/steal drum/hold dogs/kill horn/cut
+  DOWN 234s out mood rest unseen 83% director 0% within8m 10 by crossbowman from afar 34, manAtArms 21, spearman 11
+GAME {"mission":"02-toll-road","level":"easy","crew":4,"seed":1,"minutes":5,"downs":3,"encounters":7,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":488,"unseen":164}
+  SENT riders/kill toll/burn hounds/steal column/door horn/kill riders/burn horn/cut
+  DOWN 99s gate mood fade unseen 0% director 0% within8m 1 by crossbowman from afar 32
+  DOWN 100s gate mood fade unseen 67% director 0% within8m 0 by levy 43, manAtArms 21
+  DOWN 154s gate mood fade unseen 0% director 0% within8m 1 by levy 45
+GAME {"mission":"02-toll-road","level":"easy","crew":4,"seed":2,"minutes":5,"downs":4,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":570,"unseen":180}
+  SENT column/kill riders/burn takers/steal bridgemen/cut dogs/kill column/steal bolts/burn
+  DOWN 128s out mood fade unseen 93% director 0% within8m 16 by spearman 41, manAtArms 3
+  DOWN 242s out mood rest unseen 100% director 0% within8m 1 by manAtArms 21, spearman 11
+  DOWN 251s out mood fade unseen 0% director 0% within8m 4 by pavise from afar 5
+  DOWN 261s out mood fade unseen 7% director 0% within8m 6 by manAtArms 24, spearman 14, levy 3
+GAME {"mission":"02-toll-road","level":"easy","crew":4,"seed":3,"minutes":5,"downs":5,"encounters":6,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":644,"unseen":169}
+  SENT riders/kill bolts/burn wet/steal dogs/cut horn/kill dogs/kill!
+  DOWN 123s out mood fade unseen 48% director 48% within8m 13 by pavise from afar 34, crossbowman from afar 34, manAtArms 3
+  DOWN 240s out mood fade unseen 0% director 0% within8m 4 by manAtArms 20, sergeant 6
+  DOWN 246s out mood fade unseen 0% director 0% within8m 3 by levy 6
+  DOWN 289s out mood peak unseen 100% director 0% within8m 5 by crossbowman from afar 16
+  DOWN 297s out mood fade unseen 0% director 0% within8m 1 by spearman 45
+GAME {"mission":"02-toll-road","level":"regular","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":119,"unseen":41}
+  SENT column/kill riders/steal none/leave horn/kill
+GAME {"mission":"02-toll-road","level":"regular","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":166,"unseen":26}
+  SENT riders/kill column/door bolts/burn horn/kill takers/steal
+GAME {"mission":"02-toll-road","level":"regular","crew":1,"seed":3,"minutes":3.9,"downs":3,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":301,"unseen":100}
+  SENT column/kill
+  DOWN 84s out mood fade unseen 0% director 0% within8m 6 by spearman 58, levy 17, manAtArms 3
+  DOWN 96s out mood fade unseen 0% director 0% within8m 5 by spearman 25, sergeant 9
+  DOWN 137s out mood fade unseen 100% director 0% within8m 1 by crossbowman from afar 66, cavalry from afar 34
+GAME {"mission":"02-toll-road","level":"regular","crew":2,"seed":1,"minutes":5,"downs":3,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":1,"hurt":301,"unseen":9}
+  SENT column/kill dogs/cut drum/hold bolts/kill dogs/kill!
+  DOWN 145s out mood peak unseen 0% director 0% within8m 3 by crossbowman from afar 22
+  DOWN 189s out mood rest unseen 0% director 0% within8m 7 by spearman 60, sergeant 23, levy 17
+  DOWN 259s out mood rest unseen 50% director 0% within8m 0 by fire, blast or fall 18
+GAME {"mission":"02-toll-road","level":"regular","crew":2,"seed":2,"minutes":4.6,"downs":2,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":1,"hurt":359,"unseen":127}
+  SENT riders/kill hounds/cut dogs/cut!
+  DOWN 105s out mood rest unseen 0% director 82% within8m 6 by cavalry 45, crossbowman from afar 4
+  DOWN 207s out mood fade unseen 0% director 0% within8m 3 by crossbowman from afar 18
+GAME {"mission":"02-toll-road","level":"regular","crew":2,"seed":3,"minutes":5,"downs":3,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":453,"unseen":147}
+  SENT hounds/kill wet/cut drum/hold column/steal horn/kill takers/burn
+  DOWN 93s out mood rest unseen 0% director 0% within8m 2 by levy 89
+  DOWN 110s out mood peak unseen 58% director 0% within8m 12 by cavalry 69
+  DOWN 143s out mood peak unseen 80% director 0% within8m 2 by cavalry 100
+GAME {"mission":"02-toll-road","level":"regular","crew":3,"seed":1,"minutes":5,"downs":3,"encounters":4,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":557,"unseen":107}
+  SENT hounds/kill dogs/cut column/steal dogs/kill
+  DOWN 253s out mood rest unseen 0% director 0% within8m 10 by sergeant 38
+  DOWN 287s out mood fade unseen 0% director 11% within8m 13 by spearman 25, sergeant 23, levy 17
+  DOWN 297s out mood fade unseen 0% director 0% within8m 17 by spearman 28, sergeant 23, manAtArms 3
+GAME {"mission":"02-toll-road","level":"regular","crew":3,"seed":2,"minutes":5,"downs":4,"encounters":5,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":560,"unseen":162}
+  SENT column/kill dogs/cut takers/burn dogs/kill horn/cut
+  DOWN 196s out mood rest unseen 17% director 0% within8m 0 by spearman 25, fire, blast or fall 16
+  DOWN 246s out mood rest unseen 91% director 0% within8m 2 by cavalry 29, sergeant 3
+  DOWN 262s out mood rest unseen 2% director 0% within8m 3 by sergeant 29, levy 17, spearman 1
+  DOWN 284s out mood fade unseen 100% director 0% within8m 3 by sergeant 20
+GAME {"mission":"02-toll-road","level":"regular","crew":3,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":1,"hurt":677,"unseen":140}
+  SENT column/kill horn/cut dogs/cut!
+  DOWN 259s out mood rest unseen 0% director 0% within8m 4 by sergeant 44
+GAME {"mission":"02-toll-road","level":"regular","crew":4,"seed":1,"minutes":5,"downs":1,"encounters":5,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":436,"unseen":155}
+  SENT riders/kill column/steal hounds/burn dogs/cut dogs/kill
+  DOWN 278s out mood rest unseen 0% director 0% within8m 8 by spearman 38
+GAME {"mission":"02-toll-road","level":"regular","crew":4,"seed":2,"minutes":5,"downs":3,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":555,"unseen":162}
+  SENT column/kill riders/steal horn/cut toll/burn dogs/kill horn/cut
+  DOWN 145s out mood fade unseen 0% director 0% within8m 3 by crossbowman from afar 10
+  DOWN 204s out mood peak unseen 0% director 0% within8m 0 by crossbowman from afar 21
+  DOWN 277s out mood fade unseen 39% director 100% within8m 4 by cavalry 66
+GAME {"mission":"02-toll-road","level":"regular","crew":4,"seed":3,"minutes":5,"downs":4,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":2,"hurt":582,"unseen":97}
+  SENT riders/kill dogs/cut bolts/steal toll/cut! takers/kill dogs/cut!
+  DOWN 144s out mood fade unseen 0% director 0% within8m 2 by crossbowman from afar 41
+  DOWN 234s out mood fade unseen 91% director 0% within8m 7 by manAtArms 21, spearman 2
+  DOWN 279s out mood fade unseen 0% director 0% within8m 1 by levy 14
+  DOWN 297s out mood fade unseen 0% director 0% within8m 5 by sergeant 11
+GAME {"mission":"02-toll-road","level":"hard","crew":1,"seed":1,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":216,"unseen":25}
+  SENT column/kill bridgemen/steal drum/hold
+  DOWN 197s gate mood rest unseen 0% director 0% within8m 0 by crossbowman from afar 23
+GAME {"mission":"02-toll-road","level":"hard","crew":1,"seed":2,"minutes":5,"downs":3,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":248,"unseen":0}
+  SENT riders/kill hounds/burn bridgemen/steal horn/kill none/leave riders/steal drum/kill
+  DOWN 76s gate mood fade unseen 0% director 0% within8m 3 by sergeant 23
+  DOWN 183s gate mood rest unseen 0% director 0% within8m 4 by cavalry 39
+  DOWN 190s gate mood rest unseen 0% director 0% within8m 3 by cavalry 96
+GAME {"mission":"02-toll-road","level":"hard","crew":1,"seed":3,"minutes":5,"downs":2,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":306,"unseen":100}
+  SENT column/kill riders/burn bridgemen/steal bolts/kill column/burn
+  DOWN 131s out mood fade unseen 100% director 0% within8m 3 by cavalry 60
+  DOWN 143s out mood fade unseen 0% director 0% within8m 3 by cavalry 57
+GAME {"mission":"02-toll-road","level":"hard","crew":2,"seed":1,"minutes":5,"downs":2,"encounters":6,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":486,"unseen":104}
+  SENT riders/kill shields/door dogs/cut drum/hold dogs/kill horn/cut
+  DOWN 250s out mood fade unseen 45% director 0% within8m 5 by levy 17, spearman 14
+  DOWN 285s out mood fade unseen 100% director 0% within8m 0 by pavise from afar 14
+GAME {"mission":"02-toll-road","level":"hard","crew":2,"seed":2,"minutes":5,"downs":3,"encounters":5,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":334,"unseen":98}
+  SENT column/kill bridgemen/steal dogs/cut none/leave horn/kill column/cut
+  DOWN 102s out mood rest unseen 0% director 0% within8m 4 by levy 31, spearman 3
+  DOWN 166s out mood peak unseen 100% director 0% within8m 1 by spearman 12
+  DOWN 294s out mood rest unseen 25% director 0% within8m 9 by spearman 47, levy 20
+GAME {"mission":"02-toll-road","level":"hard","crew":2,"seed":3,"minutes":3.9,"downs":1,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":204,"unseen":34}
+  SENT archers/kill riders/burn shields/hold dogs/cut
+  DOWN 115s out mood fade unseen 0% director 0% within8m 3 by cavalry 10
+GAME {"mission":"02-toll-road","level":"hard","crew":3,"seed":1,"minutes":5,"downs":6,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":514,"unseen":121}
+  SENT hounds/kill dogs/cut
+  DOWN 124s out mood rest unseen 0% director 0% within8m 1 by crossbowman from afar 66
+  DOWN 213s out mood fade unseen 100% director 0% within8m 1 by crossbowman from afar 2
+  DOWN 242s out mood fade unseen 60% director 0% within8m 14 by manAtArms 3, spearman 2
+  DOWN 256s out mood fade unseen 0% director 0% within8m 1 by crossbowman from afar 11
+  DOWN 276s out mood rest unseen 0% director 0% within8m 1 by spearman from afar 24
+  DOWN 280s out mood rest unseen 100% director 0% within8m 0 by crossbowman from afar 11
+GAME {"mission":"02-toll-road","level":"hard","crew":3,"seed":2,"minutes":5,"downs":7,"encounters":5,"pauses":0,"sameGroup":1,"sameGoal":2,"hurt":538,"unseen":45}
+  SENT column/kill horn/cut dogs/cut! drum/kill dogs/cut!
+  DOWN 167s out mood rest unseen 0% director 0% within8m 0 by pavise from afar 55, crossbowman from afar 11
+  DOWN 169s out mood rest unseen 0% director 0% within8m 0 by crossbowman from afar 10
+  DOWN 199s out mood fade unseen 0% director 0% within8m 4 by sergeant 31, priest 10
+  DOWN 229s out mood rest unseen 0% director 56% within8m 13 by spearman 45
+  DOWN 235s out mood peak unseen 24% director 56% within8m 3 by spearman 25, crossbowman from afar 11, levy 9
+  DOWN 265s out mood fade unseen 0% director 0% within8m 9 by spearman 25, levy 20
+  DOWN 272s out mood rest unseen 0% director 0% within8m 3 by sergeant 40, levy 17
+GAME {"mission":"02-toll-road","level":"hard","crew":3,"seed":3,"minutes":5,"downs":6,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":635,"unseen":144}
+  SENT column/kill bolts/steal horn/cut bridgemen/kill riders/burn hounds/door horn/kill
+  DOWN 110s out mood rest unseen 0% director 0% within8m 1 by crossbowman from afar 38
+  DOWN 120s out mood peak unseen 100% director 0% within8m 0 by crossbowman from afar 34, fire, blast or fall from afar 34, levy from afar 21
+  DOWN 179s out mood fade unseen 0% director 0% within8m 1 by crossbowman from afar 11
+  DOWN 250s out mood fade unseen 0% director 0% within8m 1 by pavise from afar 34, spearman 19
+  DOWN 252s out mood fade unseen 0% director 0% within8m 5 by sergeant 46, crossbowman from afar 34, spearman 20
+  DOWN 254s out mood fade unseen 21% director 21% within8m 8 by sergeant 69, cavalry 18
+GAME {"mission":"02-toll-road","level":"hard","crew":4,"seed":1,"minutes":5,"downs":11,"encounters":5,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":871,"unseen":192}
+  SENT riders/kill toll/burn horn/cut dogs/kill dogs/kill!
+  DOWN 66s gate mood rest unseen 76% director 0% within8m 2 by crossbowman from afar 89
+  DOWN 116s gate mood rest unseen 0% director 0% within8m 2 by crossbowman from afar 10
+  DOWN 117s gate mood rest unseen 100% director 0% within8m 1 by crossbowman from afar 23
+  DOWN 131s gate mood peak unseen 0% director 0% within8m 0 by crossbowman from afar 44
+  DOWN 190s gate mood peak unseen 35% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 18
+  DOWN 198s gate mood fade unseen 23% director 0% within8m 4 by levy 51, crossbowman from afar 15
+  DOWN 219s gate mood fade unseen 0% director 0% within8m 5 by sergeant 23, spearman 22
+  DOWN 228s gate mood fade unseen 0% director 0% within8m 10 by spearman 37, sergeant 17, levy 3
+  DOWN 234s gate mood rest unseen 0% director 0% within8m 11 by spearman 67, levy 11
+  DOWN 236s gate mood rest unseen 0% director 0% within8m 10 by crossbowman from afar 8, levy 6
+  DOWN 299s out mood peak unseen 0% director 0% within8m 0 by sergeant 11
+GAME {"mission":"02-toll-road","level":"hard","crew":4,"seed":2,"minutes":5,"downs":10,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":880,"unseen":220}
+  SENT hounds/kill bridgemen/burn wet/steal dogs/cut horn/kill hounds/steal column/burn
+  DOWN 118s out mood rest unseen 0% director 0% within8m 3 by cavalry 16
+  DOWN 169s out mood rest unseen 0% director 0% within8m 0 by crossbowman from afar 21
+  DOWN 172s out mood rest unseen 0% director 0% within8m 0 by fire, blast or fall from afar 11
+  DOWN 249s out mood fade unseen 0% director 0% within8m 1 by spearman 66
+  DOWN 260s out mood fade unseen 0% director 0% within8m 1 by fire, blast or fall 38
+  DOWN 268s out mood fade unseen 0% director 100% within8m 2 by cavalry 31
+  DOWN 282s out mood rest unseen 0% director 0% within8m 7 by spearman 97, levy 3
+  DOWN 291s out mood rest unseen 100% director 0% within8m 13 by spearman 8
+  DOWN 294s out mood peak unseen 0% director 0% within8m 13 by spearman 42, levy 3
+  DOWN 298s out mood fade unseen 0% director 0% within8m 13 by spearman 42, manAtArms 3
+GAME {"mission":"02-toll-road","level":"hard","crew":4,"seed":3,"minutes":5,"downs":7,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1035,"unseen":373}
+  SENT hounds/kill bridgemen/cut toll/burn dogs/kill hounds/steal column/burn drum/kill
+  DOWN 192s out mood fade unseen 100% director 0% within8m 1 by levy from afar 34, crossbowman from afar 26
+  DOWN 209s out mood fade unseen 0% director 0% within8m 0 by crossbowman from afar 10
+  DOWN 241s out mood fade unseen 0% director 0% within8m 3 by levy 51, crossbowman from afar 34
+  DOWN 246s out mood fade unseen 0% director 0% within8m 2 by levy 10
+  DOWN 261s out mood fade unseen 0% director 0% within8m 7 by crossbowman from afar 34, sergeant 22
+  DOWN 277s out mood rest unseen 0% director 0% within8m 8 by levy 55, sergeant 23
+  DOWN 278s out mood rest unseen 0% director 0% within8m 8 by sergeant 46, levy 14
+GAME {"mission":"03-dine-in","level":"easy","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":231,"unseen":17}
+  SENT wall/door riders/burn
