@@ -50,6 +50,8 @@ const men: [Id, Parameters<typeof one>[1], Vec3, Vec3][] = [
 ];
 export const lifeSetup: Action[] = [
   ...men.map(([id, unit, at, to]) => one(group(id), unit, at, Math.atan2(at[0] - to[0], at[2] - to[2]))),
+  // Derrick is a school this evening: its south door and its east door stand open.
+  { collapse: 82, panels: [126, 903] },
   ...IDS.filter((id) => !goesOn(id, 'wall')).map((id): Action => ({ setProp: group(id), active: false })),
 ];
 const tools: Record<Id, [at: Vec3, radius: number, work?: number]> = {

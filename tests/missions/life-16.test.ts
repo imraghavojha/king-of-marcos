@@ -223,3 +223,44 @@ test('life: never more than two in sight of each other', built, () => {
   assert.ok(PUPILS.every((p) => Math.hypot(p[0] + 148, p[2] - 8) > 30), 'the class is not on the way to the stockade');
   assert.equal(Object.keys(ROUND).length, 10);
 });
+
+/** A way on foot over the ground as it is, in steps of 35 cm, with room for the shoulders. */
+function way(g: Game, from: Vec3, to: Vec3) {
+  const w = g.world, step = 0.35, key = (i: number, k: number, y: number) => `${i},${k},${Math.round(y / 1.1)}`, came = new Map<string, { was: string; at: Vec3 }>();
+  let edge = [{ i: Math.round(from[0] / step), k: Math.round(from[2] / step), y: from[1], id: 'start' }];
+  came.set('start', { was: '', at: from });
+  while (edge.length) {
+    const next: typeof edge = [];
+    for (const { i, k, y, id } of edge) {
+      if (Math.hypot(i * step - to[0], k * step - to[2]) < 0.5 && Math.abs(y - to[1]) < 0.8) { const out: Vec3[] = []; for (let q = id; q; q = came.get(q)!.was) out.push(came.get(q)!.at); return out.reverse(); }
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = (i + a) * step, z = (k + b) * step, Y = w.groundHeight(x, z, y + 0.5), q = key(i + a, k + b, Y);
+        if (Y - y > 0.36 || y - Y > 2.4 || came.has(q) || w.blocked(x, Y + 0.02, z, 0.36, 1.7) || [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].some(([u, v]) => Math.abs(w.groundHeight(x + u, z + v, Y + 0.5) - Y) > 0.55)) continue;
+        came.set(q, { was: id, at: [x, Y, z] });
+        next.push({ i: i + a, k: k + b, y: Y, id: q });
+      }
+    }
+    edge = next;
+  }
+}
+for (const [where, ids] of Object.entries({ quad: ['shirts', 'laces', 'english', 'relief', 'lesson', 'chess'], king: ['receipts', 'birds', 'dog'] } as Record<string, Id[]>))
+  test(`on foot, ${where}: one gets to each of them`, built, () => {
+    const g = start(where), fresh = structuredClone(g.save());
+    for (const id of ids) {
+      g.restore(structuredClone(fresh));
+      const from: Vec3 = id === 'shirts' || id === 'laces' ? CAMP : AWAY[where], line = way(g, [from[0], g.world.groundHeight(from[0], from[2], from[1] + 0.6), from[2]], HAND[id]);
+      assert.ok(line, `no way to ${id}`);
+      const p = g.s.players[0];
+      p.position = [...line[0]];
+      let n = 1, still = 0, t = 0;
+      for (const end = line.at(-1)!; flat(p.position, end) > 0.6 || Math.abs(p.position[1] - end[1]) > 1; t++) {
+        assert.ok(t < 90 * 30, `${id}: he is still at ${p.position.map((v) => v.toFixed(1))}`);
+        while (n < line.length - 1 && flat(line[n], p.position) < 0.45 && Math.abs(line[n][1] - p.position[1]) < 1.1) n++;
+        still = Math.hypot(p.velocity[0], p.velocity[2]) < 0.5 ? still + 1 : 0;
+        p.health = 100;
+        // Slowly on stairs, and a hop where a sill stops him, as anybody would.
+        g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: Math.abs(line[Math.min(n + 4, line.length - 1)][1] - line[n][1]) > 0.1 ? 0.45 : 1, yaw: Math.atan2(p.position[0] - line[n][0], p.position[2] - line[n][2]), pitch: 0, weaponSlot: 0, buttons: still > 15 && still % 20 === 0 ? Button.jump : 0 });
+        g.tick();
+      }
+    }
+  });

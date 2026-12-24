@@ -87,6 +87,10 @@ function english(f: Frame) {
   const pages = Math.min(9, 3 + Math.floor(f.s.tick / 30 / 34) + (gone ? 1 : 0));
   for (let i = 0; i < pages; i++) f.put('life/english/page' + i, 'leaf', f.at(DESK, 0.2 * ((i % 3) - 1), 0.765 + 0.002 * i, -0.1 + 0.14 * Math.floor(i / 3)), { yaw: i * 1.3 });
   if (t > 9 && t < 15 && !gone && !has(f, 'english', 'spoiled')) f.put('life/english/reads', 'leaf', f.at(DESK, 0, 1.12, -0.75), { pitch: 1.1 });
+  // Outside the south door stands a lamp, and what one leaves there before one goes in. By now that is known here.
+  const door: Vec3 = [-303.3, -7.3, 2.9];
+  f.lamp('life/english/door', door, true, 120);
+  for (let i = 0; i < 3; i++) f.put('life/english/left' + i, i === 1 ? 'shield' : 'helmet', f.at(door, 0.5 + 0.42 * i, i === 1 ? 0.35 : 0.02, -0.1), { yaw: i * 1.7, pitch: i === 1 ? 1.2 : 0, ground: i !== 1 });
   if (gone) f.put('life/english/helmet', 'helmet', f.at(DESK, 0.05, 0.77, 0.45), { yaw: 0.6 });
 }
 
@@ -102,6 +106,7 @@ function relief(f: Frame) {
     else if (i === out - 1) f.put('life/relief/smoke', 'steam', f.at(at, 0, 0.2), { size: 0.18 });
   }
   f.light('life/reliefLight', f.at(TABLE, 0.6, 0.7), 210 * flicker(f.t), 7, 0xffa860);
+  f.lamp('life/relief/door', [-290.9, -3.59, -18.6], true, 120);
   // The dam, from memory. It stands where the river comes in.
   f.put('life/relief/dam', 'toyDam', f.at(TABLE, -3.4, 0.03, 1.6, 0.139), { yaw: 0.6, size: 0.7 });
   f.put('life/relief/satchel', 'parcel', f.at(HINT, -0.5, 0, 0.9), { yaw: 0.4 });
