@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
+import { ahead, away, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -36,6 +36,9 @@ const next = (c: C) => {
   left.sort((a, b) => Math.hypot(a[0] - me[0], a[1] - me[1], a[2] - me[2]) - Math.hypot(b[0] - me[0], b[1] - me[1], b[2] - me[2]));
   return left[0] ?? coach(c)?.position ?? areas.bus.center;
 };
+/** Somebody is at the wheel, it moves, somebody on foot is really there. */
+const driven = (c: C) => !!coach(c)?.occupants.length, rolls = (c: C) => Math.abs(coach(c)?.speed ?? 0) > 2;
+const here = (c: C, most: number) => { const bus = coach(c); return !!bus && c.players.some((p) => p.health > 0 && away(p.position, bus.position) < most); };
 const towerParts = [
   alive('people', people),
   alive('volley', volley),
@@ -176,8 +179,8 @@ export default {
       region: ['road'],
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
-        if (bus && aboard) return ahead(bus.position);
-        return bus && c.elapsed < 40 ? bus.position : c.counters['bus/home'] !== undefined || bus ? 'drive' : 'lobby';
+        // The bus is the goal for as long as nobody sits in it, wherever it is by then.
+        return bus ? (aboard ? ahead(bus.position) : bus.position) : 'lobby';
       },
       arrive: [cue('bus/go'), { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [
@@ -191,8 +194,12 @@ export default {
         alive('ride', ride),
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
-        { id: 'sit', when: (c) => c.elapsed > 1 && ids.every((id) => queued(c, id)), actions: [lines.go] },
+        // At the bus, where the wheel is. On the roof it would be an order nobody can follow.
+        { id: 'sit', when: (c) => ids.every((id) => queued(c, id)) && here(c, 14), actions: [lines.go] },
         { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), actions: [lines.late] },
+        // Somebody sits there and nothing happens. Then, once it rolls, which way.
+        { id: 'pedal', when: (c) => { const n = c.counters; n.seated = driven(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, actions: [lines.pedal] },
+        { id: 'route', when: (c) => { if (driven(c) && rolls(c)) mark(c, 'bus/rolls'); return since(c, 'bus/rolls') > 3; }, actions: [lines.route] },
         { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },
@@ -202,7 +209,7 @@ export default {
           actions: [{ vehicle: 'bus', at: 'relief', yaw: 1.05, tag: 'second' }, lines.spare],
         },
       ],
-      nudge: () => [lines.idleOut, cue('bus/horn')],
+      nudge: (c) => (driven(c) || coach(c) === undefined ? [] : [cue('bus/horn'), ...(here(c, 25) ? [lines.go] : [])]),
       // The bus is home. Or there is no bus left in the world, and somebody walked.
       done: (c) => {
         const bus = coach(c);

@@ -1,5 +1,5 @@
-state: working
-step: the turn in `queue` is finished, tested and in this branch. Of the critic's five changes of mission 13 none is begun yet; missing: all five, sentences that fall on each other, the marker at the broken stair (tests/needs/arrow/13.patch), the games that stay in `tower` at the new speeds
+state: ready
+step: critic's change 1 of 5 for mission 13 is in and can go in by itself (`out`: "You drive. I'll count.", the marker stays on the bus, the bus does not leave while somebody is on the deck above it). Still missing: changes 2 to 5, the marker at the broken stair with the games that stay in `tower`, sentences on top of each other
 
 # The turn in `queue`: the other line
 

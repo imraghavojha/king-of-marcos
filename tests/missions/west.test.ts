@@ -5,7 +5,7 @@ import loop from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
 import { aboard, down, edge, ROLL, rolled } from '../../content/missions/13-bus-loop/bridge.ts';
-import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
+import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
 
 // Missions 13 to 15 on flat, empty ground. The lab plays them in the real city.
 const LOOP: Vec3 = [-586, 13.6, -39];
@@ -155,4 +155,44 @@ test('the cover on the roof is where the stage draws it', async () => {
   const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');
   const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
   assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
+});
+
+// ---- The way out: the wheel is the player's, and everything says so
+/** The tower is down, everybody is in the bus, and he is still on the roof. */
+function out() {
+  const g = start();
+  for (const id of ids) g.s.counters['in/' + id] = 1;
+  run(g, 0.2, [-690, 10, 70]);
+  assert.equal(act(g), 'out');
+  return g;
+}
+const goal = (g: Game) => g.s.objective!.target!, lineAt = (events: SimEvent[], text: string) => events.filter((e) => e.type === 'line' && e.id.startsWith(text)).length;
+const beside = (g: Game): Vec3 => { const at = coach(g.runtime)!.position; return [at[0] + 2.4, at[1], at[2]]; };
+const near = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 1;
+test('the marker stays on the bus until somebody sits in it, however long that takes', () => {
+  const g = out(), roof = edge(14, -7);
+  for (let k = 0; k < 9; k++) { run(g, 10, roof); assert.ok(near(goal(g), coach(g.runtime)!.position), k * 10 + ' s'); }
+});
+test('the bus does not leave while somebody is still on the deck above it', () => {
+  const g = out(), from = [...coach(g.runtime)!.position], roof = edge(14, -7);
+  run(g, 90, roof);
+  assert.ok(near(coach(g.runtime)!.position, from));
+});
+test('the order to drive is given at the bus and not on the roof', () => {
+  const g = out(), roof = edge(14, -7);
+  assert.equal(lineAt(run(g, 30, roof), 'You drive'), 0);
+  // The bus stands on this flat ground, not at the height of the loop.
+  assert.equal(lineAt(run(g, 2, beside(g)), 'You drive'), 1);
+});
+test('whoever sits at the wheel and does nothing hears where the pedal is, and whoever drives hears the way', () => {
+  const g = out(), bus = coach(g.runtime)!, events: SimEvent[] = [];
+  const ride = (seconds: number, moveY: number) => { for (let i = 0; i < seconds * 30; i++) { g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); events.push(...g.tick().events); } };
+  run(g, 1, beside(g));
+  g.s.players[0].vehicle = bus.id; g.s.players[0].stance = 'driving'; coach(g.runtime)!.occupants.push(0);
+  ride(12, 0);
+  assert.equal(lineAt(events, 'The pedal'), 1);
+  assert.equal(lineAt(events, 'Tower Hall.'), 0);
+  ride(9, 1);
+  assert.equal(lineAt(events, 'Tower Hall.'), 1);
+  assert.ok(!near(goal(g), coach(g.runtime)!.position), 'the marker is still on the bus he drives');
 });

@@ -28,8 +28,9 @@ export const lines = {
   hooked: say('driver', 'Got it! Hold on. No. Don’t hold on. Run!'),
   quiet: say('dhruv', 'Tell me somebody saw that.'),
   // Out
-  go: say('driver', 'Sit down, hold on, don’t look left.'),
+  go: { ...say('driver', 'You drive. I’ll count.'), must: true },
+  pedal: say('driver', 'The pedal on the right. It’s a bus, not a horse.'),
   late: say('driver', 'My sister’s got a van. She’ll get the others. Go!'),
   spare: say('driver', 'I’ve got the keys to another one. Don’t ask.'),
-  idleOut: say('driver', 'Tower Hall. Down Comanche, left on Woods.'),
+  route: say('driver', 'Tower Hall. Down Comanche, left on Woods.'),
 };
