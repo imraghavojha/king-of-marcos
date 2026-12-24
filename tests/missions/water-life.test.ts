@@ -7,8 +7,11 @@ import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { ANGLER, BOATS, CRATE, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
 import { inBed, wedges } from '../../content/missions/07-high-water/places.ts';
+import { SKIN } from '../../content/missions/07-high-water/drum.ts';
+import { pull } from '../../content/missions/07-high-water/dam.ts';
 import { pointer } from '../../content/missions/07-high-water/moment.ts';
 import { BOAT_Y, GRAVE_Y, highWater } from '../../src/client/stage/missions/07.ts';
+import { wearing } from '../../src/client/characters/players/wear.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 
 // Ten small situations, docs/LIFE.md. Each one runs without anybody, and each way of meeting it comes to an end.
@@ -45,8 +48,8 @@ const busy = (g: Game, id: string) => crowd(g, id).every((m) => m.pose === 8);
 const told = (g: Game, id: string) => g.s.told.some((t) => t.id === id);
 /** In front of a man, so many metres off. */
 const facing = (m: { x: number; z: number; yaw: number }, d: number, y: number): Vec3 => [m.x - Math.sin(m.yaw) * d, y, m.z - Math.cos(m.yaw) * d];
-/** The first wedge out: the drum stops and everybody knows. */
-const drum = (g: Game) => hold(g, 10, [wedges[1][0], -41.35, 44.6], { buttons: Button.use, until: (e) => said(e, 'drum/stops') });
+/** The second pin out: the drum stops and everybody knows. */
+const drum = (g: Game) => { hold(g, 1, [wedges[1][0], -41.35, 44.6]); for (const k of [0, 2]) pull(ctx(g), 'wedge' + k); return hold(g, 5, AWAY, { until: (e) => said(e, 'drum/stops') }); };
 
 test('all of it goes on without anybody', () => {
   const g = start(), cues = new Map<string, number>(), was = new Map<number, [number, number, number, number]>(), paths = new Map<number, number>();
@@ -82,6 +85,8 @@ test('the ford: watched he goes on, and the water is higher each time', () => {
   const g = start(), level = () => g.s.flood!.drawdown, was = level(), here = near(SOUTH, -14, 3), wet = [0, 0, 0, 0];
   /** How much of him is under water at the deepest place of each time across. */
   const each = (g: Game) => { const m = man(g, 'ford'), k = [3, 2, 1, 0].find((k) => told(g, 'life/ford/up' + k)); if (k !== undefined && m.anim === 'carry') wet[k] = Math.max(wet[k], g.world.ground!.waterLevel(m.x, m.z) - m.y); };
+  // No patrol comes by. One with dynamite beside him is a fight, and then he is a soldier: that is `loud`, not this.
+  g.s.acts.calmUntil = Infinity;
   const e = hold(g, 100, here, { each, until: (e) => said(e, 'life/ford/over0') });
   assert.ok(said(e, 'life/ford/over0'), 'he never brought it');
   assert.ok(level() < was - 0.05);
@@ -124,6 +129,9 @@ test('the life jackets: one is left on its hook, and whoever takes it keeps more
   assert.ok(!g.runtime.prop('life/vest')!.active);
   assert.equal(floats(ctx(g), 0), 60);
   assert.equal(floats(ctx(g), 1), 35);
+  // And everybody sees it on them, also from far away and for as long as the evening lasts.
+  hold(g, 3, AWAY);
+  assert.equal(wearing('07-high-water', { tick: g.s.time, told: g.s.told, props: g.s.props, players: g.s.players }).get(0), 'vest');
 });
 
 test('the one in the mud: a pair of hands more and he is out, and nobody fights afterwards', () => {
@@ -221,8 +229,8 @@ test('the angler: shares what is in his cup, points at whoever shoots, and packs
   assert.ok(him()[0] > 510, String(him()));
 });
 
-test('the saw: that wedge is half through already', () => {
-  const time = (k: number) => { const g = start(); let t = 0; hold(g, 10, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, each: (_, s) => (t = s), until: (e) => said(e, 'wedge' + k) }); return t; };
+test('the saw: that one is half through already', () => {
+  const time = (k: number) => { const g = start(); let t = 0; hold(g, 34, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, each: (_, s) => (t = s), until: (e) => said(e, 'wedge' + k) }); return t; };
   const [saw, other] = [time(0), time(1)];
   assert.ok(saw < other - 2.5 && saw > 3.5, `${saw} ${other}`);
 });
@@ -242,7 +250,10 @@ test('four graves: whoever keeps the candles lit may pass the men who dug there'
 
 /** Both wedges, the pin, and then wherever the arrow points until it is over. */
 function flood(g: Game, until: (g: Game) => boolean) {
-  for (const k of [0, 1]) hold(g, 9, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, until: (e) => said(e, 'wedge' + k) });
+  hold(g, 1, [wedges[1][0], -41.35, 44.6]);
+  for (const k of [0, 1, 2]) pull(ctx(g), 'wedge' + k);
+  hold(g, 1, AWAY);
+  assert.ok(said(hold(g, 34, [SKIN[0], SKIN[1], SKIN[2] - 1], { buttons: Button.use, until: (e) => said(e, 'drum/turns') }), 'drum/turns'));
   hold(g, 14, [464.2, -43.8, 47.4], { until: (e) => said(e, 'big/pin') });
   for (let i = 0; i < 120 * 30 && !until(g); i++) {
     const to = pointer(ctx(g)), p = g.s.players[0], base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
@@ -267,11 +278,11 @@ test('what the river leaves of it: a light that was kept, a man in a jacket, two
       if (last) way += Math.hypot(v.x[i] - last[0], v.z[i] - last[1]);
       last = [v.x[i], v.z[i]];
     }
-    return said(g.events, 'complete') || g.runtime.id === '';
+    return said(g.events, 'tide');
   });
   assert.ok(told(g, 'wave/after') && told(g, 'life/afloat'), 'the wave has not passed');
   assert.ok(ticks > 450 && way > 3, `${ticks} ticks, drifted ${way}`);
-  // The closing film: from here on he swims like everybody else.
+  // The park becomes a lake, and he still has his jacket.
   hold(g, 10, [441, -39.8, 222]);
   const swims = g.s.counters['life/float'];
   assert.ok(g.s.army.hp[swims] > 0 && deep(swims) < 1.35, String(deep(swims)));

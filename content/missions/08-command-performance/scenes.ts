@@ -64,7 +64,7 @@ export const over = (c: C, id: string) => c.counters[id + '/done'] !== undefined
 /** Metres. */
 const POOL = 1.5;
 /** Seconds: before the first cue, until he does it himself, between two, for each event, and for a fight. */
-const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 62;
+const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 85;
 export const LASTS: Record<Event, number> = { wave: 2.6, beam: 3.2, charge: 2.2, arrows: 1.6 };
 /** What the light is doing: it waits, he has it, it has gone wrong. */
 const OPEN = 0, HIS = 1, WRONG = 2;
@@ -84,19 +84,23 @@ export const lamp = (c: C) => { const s = sceneOf(c), k = c.id + '/'; return s &
 /** Where he reads from as long as there is a scene: down front on the left, out of the way of his own waves. */
 export const DESK = stagePoint(-5.6, 3.7);
 
+/** The set goes up, once. Whoever draws in the very tick in which an act begins comes here before the scene itself does. */
+function opens(c: C, s: Scene) {
+  const m = c.counters, k = s.id + '/';
+  if (!mark(c, k + 'began')) return;
+  m[k + 'i'] = -1;
+  m[k + 'next'] = c.tick + (s.title ? OPENS : 1.5) * 30;
+  if (s.title) for (const id of s.pieces) c.act({ piece: id, do: 'start' });
+  c.act({ signal: 'scene/' + s.id });
+  if (s.title) c.act(s.title);
+  extras(c, s);
+}
 /** One tick of the scene that is on. */
 export function scenes(c: C) {
   const s = sceneOf(c);
   if (!s) return;
   const m = c.counters, k = s.id + '/', g = host(c);
-  if (mark(c, k + 'began')) {
-    m[k + 'i'] = -1;
-    m[k + 'next'] = c.tick + (s.title ? OPENS : 1.5) * 30;
-    if (s.title) for (const id of s.pieces) c.act({ piece: id, do: 'start' });
-    c.act({ signal: 'scene/' + s.id });
-    if (s.title) c.act(s.title);
-    extras(c, s);
-  }
+  opens(c, s);
   if (over(c, s.id)) return;
   // A scene without anybody in it is not played. It waits for them, and so does he.
   // Real swords wait for nobody: they come after whoever has gone outside.
@@ -113,9 +117,11 @@ export function scenes(c: C) {
     const w = since(c, k + 'wrong'), left = c.alive('extras') + c.alive('company');
     if (cue.real) {
       house(c);
+      // Whoever has gone down in it and begins again meets one lot fewer each time, never weaker men.
+      const lots = Math.max(2, 4 - g.s.acts.retries), time = REAL - 18 * (4 - lots);
       if (m[k + 'event'] === undefined && w > 1) starts(c, s);
-      for (const [n, at] of [[1, 3], [2, 13], [3, 25]]) if (w > at && (n === 1 || left < 4 || w > at + 6) && mark(c, k + 'wave' + n)) company(c, n, n + 4, 3);
-      if (w > REAL || (m[k + 'wave3'] !== undefined && w > 30 && left < 2)) ends(c, s, 'spoiled');
+      for (const [n, at] of [[1, 3], [2, 13], [3, 26], [4, 42]]) if (n <= lots && w > at && (n === 1 || left < 5 || w > at + 6) && mark(c, k + 'wave' + n)) company(c, n, Math.min(7, n + 4), 3);
+      if (w > time || (m[k + 'wave' + lots] !== undefined && w > [0, 0, 18, 31, 46][lots] && left < 2)) ends(c, s, 'spoiled');
       return;
     }
     if (w > 3 && (w > BRAWL || c.alive('extras') + c.alive('company') < 2)) ends(c, s, 'spoiled');
@@ -204,6 +210,7 @@ function ends(c: C, s: Scene, how: 'played' | 'his' | 'spoiled') {
 export function drawn(c: C) {
   const s = sceneOf(c);
   if (!s || over(c, s.id)) return;
+  opens(c, s);
   if (c.counters[s.id + '/at'] === undefined) begins(c, s);
   if (c.counters[s.id + '/st'] !== WRONG) wrong(c, s);
 }

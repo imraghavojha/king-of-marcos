@@ -5,7 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Land } from '../../../src/sim/land.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
+import { BLIND_WAY, areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
 import { lines } from './lines.ts';
 
 // Who hears what, and what he does about it. A sound never rings the bell. A man does, and he can be stopped.
@@ -155,6 +155,20 @@ export function ring(c: C, why: 'bell' | 'horn' | 'door') {
   c.act({ send: wave.slice(0, Math.min(6, 4 + crew)), from: 'seal', group: 'column', contingent: 'lantern' });
   if (mark(c, 'said/rung')) c.act(lines.rung);
 }
+/** Whoever has gone down begins again in a quiet house. Otherwise he would wake up in the middle of the alarm beside the old man, again and again. */
+export function again(c: C) {
+  const { counters } = c, g = host(c), tries = g.s.director.recovering;
+  if (tries <= (counters.tries ?? 0)) return;
+  counters.tries = tries;
+  if (alarmed(c)) calm(c);
+  const i = slot(c, 'blind'), p = c.players.find((q) => q.health > 0);
+  if (i < 0 || !p || !(g.s.army.hp[i] > 0)) return;
+  // The old man is at the other end of his round, and has forgotten what he heard.
+  const v = g.s.army.view, far = (at: Vec3) => flat(at, p.position), n = BLIND_WAY.reduce((best, at, k) => (far(at) > far(BLIND_WAY[best]) ? k : best), 0);
+  [v.x[i], v.y[i], v.z[i]] = BLIND_WAY[n];
+  for (const key of Object.keys(counters)) if (/^blind\/[a-z]$/.test(key)) delete counters[key];
+  counters['blind/n'] = n + 1;
+}
 /** Nobody has seen anybody for a while. They light the candles again. */
 function subside(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
@@ -162,6 +176,11 @@ function subside(c: C) {
   if (c.remaining() > 0 && c.players.some((p) => p.health > 0 && [...v.x.subarray(0, v.count)].some((x, i) => a.hp[i] > 0 && !v.pose[i] && Math.hypot(x - p.position[0], v.z[i] - p.position[2]) < 16 && Math.abs(v.y[i] - p.position[1]) < 3))) counters.lost = c.tick;
   if (g.s.noise > 30) counters.lost = c.tick;
   if (since(c, 'alarm') < 40 || since(c, 'lost') < 14) return;
+  calm(c);
+}
+/** The candles burn again, and whoever came running goes home. */
+function calm(c: C) {
+  const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   delete counters.alarm;
   counters.relit = c.tick;
   c.act({ director: false });
@@ -308,6 +327,7 @@ function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
 }
 /** Runs in every act. */
 export function ears(c: C) {
+  again(c);
   people(c);
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'copyists' && v.pose[i]) own(c, i);

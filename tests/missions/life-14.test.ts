@@ -139,7 +139,7 @@ test('the wedge: out with it, and the gun goes round to the powder wagons by its
   const boom = hold(g, 4, AWAY.gun);
   assert.ok(fired(ctx(g)) && said(boom, 'gun/hits'));
   // The chain has not run before it was lit, so nobody has been sent.
-  assert.ok(g.s.counters['gun/first'] >= g.s.counters['gun/lit'] && !Object.keys(g.s.counters).some((k) => /gun\/(first|second|third)/.test(k) && k !== 'gun/first'));
+  assert.ok((g.s.counters['gun/first'] ?? Infinity) >= g.s.counters['gun/lit'] && !Object.keys(g.s.counters).some((k) => /gun\/(first|second|third)/.test(k) && k !== 'gun/first'));
   hold(g, 5, AWAY.gun);
   assert.equal(g.s.objective?.id, 'learned');
 });
