@@ -222,3 +222,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 - Set `occupied` (shown until somebody hides it): banners drying from the bridges of the hall, shields painted in rows (level 2), decrees off the big press (level 1), helmets and blanks in the forge, casts in ranks with helmets (level 3), and **the scribe's desk** (level 2), where the notice about a lost cat is copied in gold leaf. The casts, the presses and the forge stay when the set is hidden; only what the army brought goes.
 - Lamps in `lights.json`, circuits `level1` to `level4`, `hall1` to `hall4`, `stairs`, `gallery`, `scriptorium`, `darkroom` (red), `forge` (orange, and one white-blue arc), `kiln`, `casts`, `skylight`, `court`, `yard`, `occupied`.
 - Low roofs over the west block and the south block can be walked, from level 3 and from the stairs.
+- The sign reads JOANN COLE MITTA: one letter changed, as the brief asks, like the twin. `TITLE` in `outside.py`.

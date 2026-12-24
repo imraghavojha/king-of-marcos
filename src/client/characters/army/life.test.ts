@@ -8,7 +8,7 @@ import { lookOf } from '../../../shared/look.ts';
 
 const pack = new URL('../../../../assets/built/characters/army/motion.json', import.meta.url);
 
-test('every staged scene has clips in the pack', { skip: !existsSync(pack) }, () => {
+test('every staged scene has clips in the pack', { skip: existsSync(pack) ? false : 'No built army pack' }, () => {
   const { clips } = JSON.parse(readFileSync(pack, 'utf8')) as { clips: { cls?: string; mood?: string; layer: string; loop: boolean }[] };
   for (const name of LIFE) {
     const own = clips.filter((c) => c.mood === 'life' && c.cls === name);

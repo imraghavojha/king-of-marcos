@@ -33,7 +33,7 @@ test('every place is a mission without an end, and everybody gets the same one',
   await assert.rejects(() => loadMission('explore:moon'));
 });
 
-test('on the real hill: ground, people, cars, and an hour that passes', { skip: !existsSync('assets/built/city') }, async () => {
+test('on the real hill: ground, people, cars, and an hour that passes', { skip: existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
   const { level } = await import('./m1/level.ts'),
     mission = await loadMission('explore:hill,14.5,fog');
   const g = new Game(

@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { hurt } from './combat.ts';
+import { herdBodies } from './herd.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
@@ -138,6 +139,14 @@ export function crowdTick(g: Game) {
       pushZ[k] -= dz / Math.max(0.3, d);
     }
   }
+  herdBodies(g, (k, dx, dz, d) => {
+    const o = Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) & 7;
+    press[k * 8 + o] += 1;
+    press[k * 8 + ((o + 1) & 7)] += 0.5;
+    press[k * 8 + ((o + 7) & 7)] += 0.5;
+    pushX[k] -= dx / Math.max(0.3, d);
+    pushZ[k] -= dz / Math.max(0.3, d);
+  });
   for (let k = 0; k < s.players.length; k++) {
     const p = s.players[k],
       m = guardOf(g, p),

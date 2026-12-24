@@ -48,7 +48,7 @@ test('nobody starts with a gun, and three of them can be found at home', () => {
 
 const built = existsSync('assets/built/' + INDEX_PATH);
 for (const who of ['jumper', 'thief'])
-  test(`on the real level, the ${who} still gets to the overpass`, { skip: !built }, async () => {
+  test(`on the real level, the ${who} still gets to the overpass`, { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
     const { play } = await import('./m1/play.ts');
     const r = play(who, 1);
     assert.equal(r.end, 'finished', JSON.stringify(r));

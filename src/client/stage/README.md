@@ -74,6 +74,7 @@ node tests/stage/film.mjs --scene wake --live --walk balcony --from 26 --seconds
 node --test --experimental-strip-types tests/stage/film/film.test.ts
 node tests/stage/film/run.mjs scenes.test.ts
 node --experimental-strip-types tests/stage/film/route.mjs wake
+node --experimental-strip-types --no-warnings tests/stage/film/way.ts 04-new-year tunnel 0.4   # a whole walk in the real simulation, in seconds and without the GPU
 ```
 
 The recorder steps the page's clock one frame at a time, so the result has its real speed however busy the machine is. `--live` uses the real mission. `route.mjs` walks the recorder's route through the real collision first.
