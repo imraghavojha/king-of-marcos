@@ -1,5 +1,5 @@
 state: working
-step: what is new in the lab between 2f6ebf13 and de81cabf. Mission 14 is found, mission 2 follows. (Mission 15 itself is done, everything below "Take over" is unchanged.)
+step: what is new in the lab between 2f6ebf13 and de81cabf. Both causes are found, both are the lab's player. The repair works in both games and is being checked on the whole of share 3; it comes on cloud/blanco-lab. (Mission 15 itself is done, everything below "Take over" is unchanged.)
 
 ## Lab, 2f6ebf13 to de81cabf
 **Mission 14, "goes down" and "looks away": it is the lab's player, not the game.** A person gets up there.
@@ -10,6 +10,12 @@ step: what is new in the lab between 2f6ebf13 and de81cabf. Mission 14 is found,
   1. He goes on along his old plan through the landings that are gone, from 38 s to 73 s, and falls 4.4 m twice (50.8 s, 66.2 s). He plans anew when the course changes, but not when a house breaks.
   2. At 114 s he does find the way up the other stair, to (-791.5, 25, 269.5). It counts as "no way", because it ends 1.1 m beside the marker and he wants 0.6 m, where there is no floor any more.
   3. That way leads away from the marker first. At 135 s, already beside the other stair, "25 s and not nearer" makes him give up and go down to look for soldiers. He never gets back up.
+- **Not only those two:** on seed 1 all six kinds of player who are alone get stuck, because until the moment begins they play the same game. "stays behind" (two players) gets there. Seeds 2 and 3: nobody gets stuck, on neither commit.
+- **One thing about the game, not new:** only the main stair of Sima Hall has railings, which the mission itself puts there (`places.ts`: "Without one people fall off it, bots and players alike"). Once the main stair is down, which takes seven bullets into one column, everybody has to use a stair without railings.
+
+**Mission 2, "runs back": the lab's player as well.** A person gets up there; so does he, on seeds 2 and 3 on both commits.
+- **Which commit:** none by itself. It begins with 40a6aa55, 1e1f467e or de81cabf taken back, whichever of the three, and fails with ccbae09e taken back. Any small change decides whether he is in time.
+- **What happens:** he climbs the spiral stair at (2630 to 2637, -32 to -19, -422), reaches `span`, and runs back down, as this kind of player is meant to. Then he has to climb again. On a spiral stair the distance by air does not get shorter, so after 25 s he believes he is getting nowhere, goes back down to look for soldiers, and the 240 s run out.
 
 ## Take over
 Task `blanco`, fourth job: `critique/15.md`. `origin/build` (552917bc) is merged. Mission 15 is mine now, with the captain's pens.
