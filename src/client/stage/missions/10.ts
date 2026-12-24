@@ -5,6 +5,7 @@ import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epip
 import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
 import { ENGINE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
 import { middleOf, TALKS } from '../../../../content/missions/10-epiphany/market.ts';
+import { COUNTER, FIRE, KNOTS, PAIRS, RELICS, RUG, SALE, SEAT, swapped } from '../../../../content/missions/10-epiphany/stalls.ts';
 import { DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -215,6 +216,46 @@ function market(f: Frame) {
     else { f.put('dues', 'ledger', f.at(at, 0, 0.7), { yaw: 0.6 }); f.put('duesWax', 'flame', f.at(at, 0.3, 0.76, 0.1), { size: 0.34 }); }
     f.light('standLight' + k, f.at(at, 0, 1), 260 + breath, 4.5, FLAME);
   });
+}
+/** Four small things at the edge of it. What was on the rug, in the chair and at the fire is still there afterwards. */
+function stands(f: Frame) {
+  const near = (at: Vec3, r = 45) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r), over = since(f, 'trial/ends', 'over') >= 0;
+  if (near(RUG)) {
+    const folds = f.age('relic/folds'), left = RELICS - Math.min(RELICS - 1, Math.floor((f.t + SALE - 25) / SALE));
+    f.put('rug', 'shawl', f.at(RUG, 0, 0.03), { ground: true, size: 1.7 });
+    // What a holy town throws away: keys, a flask, one glove, a disc nobody can play.
+    const what = ['keys', 'flask', 'glove', 'battery', 'phone', 'ball', 'cup'] as const;
+    for (let i = 0; i < left; i++) f.put('relic' + i, what[i], f.at(RUG, -0.75 + 0.25 * i, 0.06, 0.2 * (i % 2) - 0.1 + (folds >= 0 ? 0.5 * Math.sin(i * 3) : 0)), { yaw: i * 1.3, ground: true });
+    if (!over && folds < 0) f.lamp('rugLamp', f.at(RUG, 1, 0.02, -0.3), true, 150);
+  }
+  if (near(FIRE)) {
+    const t = f.t % 48, back = f.has('boots/back'), dry = !back && !over && swapped(t);
+    f.put('bootBasket', 'fireBasket', FIRE, { ground: true });
+    f.put('bootBlaze', 'blaze', f.at(FIRE, 0, 0.6), { size: 0.45 });
+    f.light('bootLight', f.at(FIRE, 0, 1), 380 + 40 * Math.sin(f.t * 7), 5.5, FLAME);
+    // Two pairs. While it is dark on that side the dry one stands over here.
+    PAIRS.forEach((at, k) => { for (const s of [-1, 1]) f.put(`boot${k}${s}`, 'boot', f.at(dry ? PAIRS[1 - k] : at, 0.13 * s, 0.02), { yaw: 0.4 + k, ground: true }); });
+    if (f.active('boots')) f.light('bootHint', f.at(PAIRS[1], 0, 0.3), 60 + 25 * Math.sin(f.t * 5), 2, FLAME);
+  }
+  const counter = f.notes.find((n) => n.key === 'person:counter');
+  if (counter) {
+    counter.role = 'elder';
+    const given = f.has('knots/given');
+    if (Math.hypot(counter.position[0] - COUNTER[0], counter.position[2] - COUNTER[2]) < 0.4) { counter.pose = 'wait'; counter.yaw = face(COUNTER, DOCK); counter.rightHand = f.at(COUNTER, 0.12, 1.02 + 0.03 * Math.sin(f.t * 3), -0.24, counter.yaw); }
+    const long = given ? KNOTS : Math.min(KNOTS, Math.floor(f.t / 2));
+    if (!given) f.put('string', 'rope', f.at(counter.position, 0.1, 0.62, -0.26, counter.yaw), { size: 0.14 + 0.012 * long });
+    // It lies where she stood, for whoever can read it.
+    else f.put('string', 'rope', f.at(COUNTER, 0.3, 0.04), { size: 0.42, pitch: Math.PI / 2, yaw: 0.8, ground: true });
+  }
+  if (near(SEAT)) {
+    const t = f.t % 40, snow = over ? 1 : t < 26 ? t / 40 : t < 32 ? (0.65 * (32 - t)) / 6 : 0;
+    f.put('keptChair', 'chair', SEAT, { yaw: face(SEAT, DOCK), ground: true });
+    f.put('keptBlanket', 'shawl', f.at(SEAT, 0, 0.5), { size: 0.8, yaw: face(SEAT, DOCK) });
+    if (snow > 0.06) f.put('keptSnow', 'coldBulb', f.at(SEAT, 0, 0.5), { size: 0.6 + 3 * snow });
+    f.put('keptFlask', 'flask', f.at(SEAT, 0.42, 0.02), { ground: true, roll: f.has('seat/shared') ? 1.5 : 0 });
+    if (!over) f.put('keptWax', 'flame', f.at(SEAT, -0.4, 0.08, -0.2), { size: 0.4 });
+    f.light('keptLight', f.at(SEAT, -0.4, 0.4, -0.2), over ? 0 : 90 + 12 * Math.sin(f.t * 8), 2.6, FLAME);
+  }
 }
 /** Five houses in which somebody is kept because they can do something. */
 function kept(f: Frame) {
@@ -432,6 +473,7 @@ function life(f: Frame) {
 export const epiphany: Score = (f) => {
   trial(f);
   market(f);
+  stands(f);
   kept(f);
   stairs(f);
   life(f);

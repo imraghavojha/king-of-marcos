@@ -15,6 +15,7 @@ import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { ENGINE, HOUSES, PANEL, PHONES, SONG, TABLE } from '../../content/missions/10-epiphany/list.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
+import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
 
@@ -890,4 +891,70 @@ test('three of five in any order, they come to her room, and the stairs are kept
   for (let n = 0; n < 200 && act(g) === 'wire'; n++) { events.push(...run(g, 1, { at: HERS })); if (n % 5 === 4) for (const i of men(g, 'stairs')) g.s.army.hp[i] = 0; }
   assert.ok(said(events, 'wire/dark') && phases(events).filter((s) => s === 'wire/come').length >= 2);
   assert.equal(act(g), 'star');
+});
+
+// ---- Four small things at the market
+test('market 1: relics. One is sold every half minute, and a shot folds the rug', () => {
+  const g = start(), events = run(g, SALE * 2 + 1, { at: YARD });
+  assert.equal(phases(events).filter((k) => k === 'relic/sold').length, 2);
+  assert.ok(men(g, 'relics').length === 3 && up(g, 'relics') === 0);
+  // With a hood up one can stand in the queue.
+  hold(g, [RUG[0], RUG[1], RUG[2] + 3.4], 6, Button.crouch);
+  assert.equal(up(g, 'relics'), 0);
+  arm(g);
+  const after = run(g, 20, { at: [RUG[0], RUG[1], RUG[2] + 5] });
+  assert.ok(said(after, 'relic/folds'));
+  run(g, 14, { at: FAR });
+  assert.equal(men(g, 'relics').length, 0, 'they are still there');
+});
+test('market 2: dry boots. They change hands without anybody, and whoever sets them back gives the sergeant something else to do', () => {
+  const g = start(), prop = () => g.s.props.find((q) => q.id === 'boots')!;
+  run(g, 10, { at: YARD });
+  assert.ok(!prop().active);
+  run(g, 12, { at: YARD });
+  assert.ok(prop().active);
+  run(g, 22, { at: YARD });
+  assert.ok(!prop().active && g.s.counters['hoods/deaf'] === undefined, 'he has sat down again, and it is over until next time');
+  run(g, 24, { at: YARD });
+  const back = run(g, 5, { at: [FIRE[0] - 1.5, FIRE[1], FIRE[2] + 2.4], look: [FIRE[0] - 1.5, FIRE[1], FIRE[2] + 1.1], buttons: Button.use | Button.crouch });
+  assert.ok(said(back, 'boots/back') && line(back, 'Those are my boots. Those are MY boots.') && g.s.counters['hoods/deaf'] !== undefined);
+  assert.equal(up(g, 'boots'), 0);
+  // Spoiled: both run in socks.
+  const h = start();
+  run(h, 5, { at: YARD });
+  arm(h);
+  run(h, 4, { at: [FIRE[0], FIRE[1], FIRE[2] + 6] });
+  assert.ok(h.s.counters['boots/over'] !== undefined);
+});
+test('market 3: knots. She counts them, stops while somebody looks, and gives it to whoever stays', () => {
+  const g = start(), her = () => g.runtime.person('counter')!.position;
+  run(g, 20, { at: YARD });
+  const n = g.s.counters['knot/n'];
+  assert.ok(n > 500);
+  const beside: Vec3 = [COUNTER[0] + 1.6, COUNTER[1], COUNTER[2]];
+  assert.ok(!said(hold(g, beside, 4, Button.crouch), 'knots/given'));
+  assert.ok(g.s.counters['knot/n'] - n < 5, 'she goes on counting under their eyes');
+  const before = g.s.pickups.length;
+  assert.ok(said(hold(g, beside, 5, Button.crouch), 'knots/given') && g.s.pickups.length === before + 1);
+  run(g, 45, { at: YARD });
+  assert.ok(flat(her(), COUNTER) > 30, 'she stands there still');
+  const h = start();
+  run(h, 5, { at: YARD });
+  arm(h);
+  const gone = run(h, 15, { at: [COUNTER[0] + 5, COUNTER[1], COUNTER[2]] });
+  assert.ok(!said(gone, 'knots/given') && flat(h.runtime.person('counter')!.position, COUNTER) > 20);
+});
+test('market 4: a place that is kept. He brushes the snow off it, and pours for whoever asks', () => {
+  const g = start(), v = g.s.army.view;
+  let nearest = Infinity;
+  for (let k = 0; k < 42; k++) { run(g, 1, { at: YARD }); nearest = Math.min(nearest, flat(there(g, men(g, 'seat')[0]), SEAT)); }
+  assert.ok(nearest < 0.95 && v.count > 0, `he never comes closer than ${nearest}`);
+  const before = g.s.pickups.length, asked = run(g, 2, { at: [SEAT[0] - 0.2, SEAT[1], SEAT[2] + 1.7], look: SEAT, buttons: Button.use | Button.crouch });
+  assert.ok(said(asked, 'seat/shared') && g.s.pickups.length === before + 1);
+  assert.equal(up(g, 'seat'), 0);
+  const h = start();
+  run(h, 1, { at: YARD });
+  arm(h);
+  run(h, 3, { at: [SEAT[0] - 5, SEAT[1], SEAT[2]] });
+  assert.ok(h.s.counters['seat/over'] !== undefined && h.s.props.find((q) => q.id === 'flask')!.active, 'it stays where it is');
 });

@@ -255,13 +255,16 @@ export function wire(c: C) {
   if (close) say(c, 'elbow', lines.elbow);
   else if (up(c).some((p) => flat(p.position, HERS) < 16)) counters.wires = (counters.wires ?? 0) + 1;
   const t = since(c, 'wire'), n = counters['wire/sent'] ?? 0;
-  if (n < STAIRS.length && t > STAIRS[n][0] && wired(c) < wires(c) - 6) {
+  // Round the corner of the house, out of her back yard, or up the street: wherever nobody looks just now.
+  const g = host(c), from = n < STAIRS.length && t > STAIRS[n][0] && wired(c) < wires(c) - 6 ? [...COMES.slice(n), ...COMES.slice(0, n)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 9)) : undefined;
+  if (from) {
     counters['wire/sent'] = n + 1;
-    c.act({ send: STAIRS[n][1].slice(0, 1 + Math.ceil(c.players.length / 2) + (n > 1 ? 1 : 0)), from: n % 2 ? 'streetEast' : [-158, -25.9, 648], group: 'stairs' });
+    STAIRS[n][1].slice(0, 1 + Math.ceil(c.players.length / 2) + (n > 1 ? 1 : 0)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'stairs', fixed: true } }));
     c.act({ signal: 'wire/come' });
     if (n === 0) say(c, 'candles', lines.candles);
   }
   if (wired(c) > wires(c) / 2) say(c, 'half', lines.half);
 }
+const COMES: Vec3[] = [[-161.6, -25.8, 640.2], [-157.6, -25.9, 646.4], [-152, -26.1, 673], [-163, -25.8, 673.5], [-150, -26, 678], [-172, -25.5, 676]];
 /** When, and who. They have been told that a witch lives up there, and they come in small groups. */
 const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']], [16, ['penitent', 'levy', 'spearman', 'levy']], [29, ['manAtArms', 'levy', 'levy', 'spearman']]];

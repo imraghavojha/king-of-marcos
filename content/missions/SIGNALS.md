@@ -737,6 +737,13 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | trial/laugh | A short laugh, from one of her guards. Nobody else. |
 | trial/taken | The captain nods, and two of them take her by the arms. |
 | trial/bit | She has bitten one of them, and nobody holds her any more. |
+| relic/sold | One thing less on the rug. |
+| relic/folds | He throws the four corners together. |
+| boots | Two pairs of boots at a fire. One is dry, and it stands on the wrong side. |
+| boots/back | It stands where it belongs, and two men shout at each other. |
+| knots/given | An old hand opens. The string lies in the snow, with twenty-four knots. |
+| flask | A folding chair with a blanket, a flask and a candle. Nobody stands there, and nobody steps on it. |
+| seat/shared | The man beside it unscrews the flask and pours. |
 | saloon/stops | The record is over. The jukebox goes dark, and everybody in the room looks round. |
 | engine | A generator on the little stage, its cord hanging out. |
 | engine/runs | It coughs, shakes and runs, and the lights over the stage come on for the first time in years. |

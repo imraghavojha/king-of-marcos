@@ -94,7 +94,7 @@ function fight(c: C, i: number) {
       if (d > 0.8 && (-dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i])) / d < 0.18) continue;
       if (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) continue;
       if (g.world.covered(v.x[i], v.y[i] + 1.3, v.z[i], x, y + 1, z)) continue;
-      hurt(g, p, 44, [v.x[i], v.y[i] + 1.4, v.z[i]], false, true);
+      hurt(g, p, c.players.length > 1 ? 44 : 34, [v.x[i], v.y[i] + 1.4, v.z[i]], false, true);
       p.velocity[0] += (dx / Math.max(d, 0.3)) * 7;
       p.velocity[2] += (dz / Math.max(d, 0.3)) * 7;
     }
@@ -134,7 +134,7 @@ export const key = (c: C) => c.used('belt') || who(c) < 0 || mode(c) === YIELDS;
 function belt(c: C, i: number) {
   const { s } = host(c), v = s.army.view, prop = s.props.find((p) => p.id === 'belt'), { counters } = c;
   // Every time he goes down, whatever it was.
-  if (counters['captain/knee'] !== counters['captain/last']) { counters['captain/last'] = counters['captain/knee']; counters['captain/knees'] = (counters['captain/knees'] ?? 0) + 1; }
+  if (counters['captain/knee'] !== counters['captain/last']) { counters['captain/last'] = counters['captain/knee']; counters['captain/knees'] = (counters['captain/knees'] ?? 0) + 1; if (c.id === 'court' && c.players.every((p) => p.health > 0)) c.act({ checkpoint: true }); }
   if (!prop) return;
   prop.position = [v.x[i], v.y[i] + 0.9, v.z[i]];
   const can = c.id === 'court' && down(c) && !c.used('belt');

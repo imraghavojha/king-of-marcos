@@ -12,6 +12,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
+import { market4, props as stands, setup as four } from './stalls.ts';
 import { enough, hands, listened, market, next, placed, ROOF, stalls, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
@@ -25,6 +26,7 @@ const square = [
   alive('hush', hush),
   alive('life', life),
   alive('market', market),
+  alive('stalls', market4),
   alive('lookout', lookout),
   alive('door', door),
   alive('trial', trial),
@@ -99,6 +101,7 @@ export default {
     ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at })),
     ...KITCHEN.map((person, i): Action => ({ person, kind: 'neighbour', at: [middle.barfish[0] + (i % 2) * 1.6 - 0.8, middle.barfish[1], middle.barfish[2] - 5 - i * 1.1] })),
     ...setup,
+    ...four,
     ...stalls,
     ...list.off0,
     { vehicle: 'horse', at: [-189.6, -24.3, 652], yaw: 0.2 },
@@ -109,6 +112,7 @@ export default {
   props: [
     ...props,
     ...hands,
+    ...stands,
     ...list.props,
     { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
     { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
@@ -274,6 +278,7 @@ export default {
       arrive: [cue('court/still'), { setProp: 'waiting', active: false }],
       beats: [
         ...square,
+        alive('before', (c) => { if (!passed(c)) before(c, 3); }),
         alive('hold', hold),
         // The string is mended, and nobody is shooting any more.
         alive('comes', (c) => { if (c.elapsed > 14 && !c.near(HERS, 9)) comes(c); }),

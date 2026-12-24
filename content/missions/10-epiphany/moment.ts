@@ -242,17 +242,20 @@ const EDGE: Vec3 = [-181.6, -16.7, 660.3];
 /** How to get up there: by her plank from the balcony, or for whoever is down in the street by the ladder behind the saloon. */
 function upTo(c: C): Vec3 {
   const p = c.players.filter((q) => q.health > 0).sort((a, b) => flat(a.position, WAIT) - flat(b.position, WAIT))[0], [x, y, z] = p?.position ?? WAIT;
+  // On its rungs nobody is told to look anywhere else.
+  if (y < -16.9 && flat([x, y, z], LADDER) < 1.9) return [-184.4, -16.9, 661.2];
   // Not along the edge.
   if (y > -20.4 && x < -161.2) return x > -167 && z > 660.5 ? [-168.5, -19.7, 657.5] : WAIT;
   if (y > -22.6 && x > -161.6) return x > -157.4 && z < 665.2 ? [-156.7, -21.4, 665.9] : [-163.4, -19.7, 664.5];
-  return flat([x, y, z], LADDER) < 1.9 ? [-184.4, -16.9, 661.2] : LADDER;
+  return LADDER;
 }
 const LADDER: Vec3 = [-186.6, -24.3, 661.2];
 /** Where the arrow points while it lasts. Null: it has nothing to say. */
 export function pointer(c: C): Vec3 {
   if (c.counters['ring/down'] !== undefined) return CLEAR;
   if (c.counters['mo/way'] === HALL) return hall(0);
-  if (c.counters['mo/go'] === undefined) return upTo(c);
+  // Whoever is set down in the last act has missed the roofs, and sees the other end of it.
+  if (c.counters['mo/go'] === undefined) return c.id === 'court' ? hall(0) : upTo(c);
   if (since(c, 'mo/go') < TIMES.slam + 0.8) return since(c, 'mo/go') < at(GOES) ? WAIT : EDGE;
   if (fallen(c)) return DOME;
   // First to the end of it. Then through the wall.
@@ -359,9 +362,9 @@ export const big: Big = {
   place: 'platform',
   steps: [
     // Her star, right over them, and it comes on one point after another. For a moment nothing is wrong at all.
-    { id: 'light', matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.8, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
+    { id: 'light', matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.95, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // What comes for it comes in from the left.
-    { id: 'whistle', after: 8, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
+    { id: 'whistle', after: 11, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // After its tip, all the way into the dome.
     { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.95, wider: 6 }, men: 'busy' },
     { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },

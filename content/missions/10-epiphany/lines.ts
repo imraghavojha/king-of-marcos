@@ -140,6 +140,7 @@ export const lines = {
     say('okafor', 'I did that part myself, you know.'),
   ],
   // Five of them
+  boots: say('levy', 'Those are my boots. Those are MY boots.'),
   shouts: say('okafor', 'South side! They ran out the south side!'),
   told: say('okafor', 'I told them you went south. They’ll be a while.'),
   five39: say('okafor', 'The others are in the waiting room. Not all of them. Five they kept for themselves.'),
