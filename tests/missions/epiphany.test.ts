@@ -1021,6 +1021,10 @@ test('nobody is lost: whoever walks out of town hears it, and is back with the o
     assert.ok(!said(early, 'moment/hauled'), 'ten seconds are a look round, not a stray');
     assert.ok(said(run(g, 14, { until: () => flat(p.position, YARD) < 60 }), 'moment/hauled') && flat(p.position, YARD) < 60, `still out there at ${p.position}`);
   }
+  // A back yard with walls all round it, and nobody comes out of there.
+  const h = start(), p = h.s.players[0];
+  run(h, 1, { at: [-148, -27, 599] });
+  assert.ok(said(run(h, 50, { until: () => flat(p.position, YARD) < 60 }), 'moment/hauled'), `still in there at ${p.position}`);
   // On the edge of the Square nobody is fetched.
   const g = start();
   assert.ok(!said(run(g, 30, { at: [-100, g.world.groundHeight(-100, 680, 0), 680] }), 'moment/hauled'));

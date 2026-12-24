@@ -107,17 +107,21 @@ export function withHer(c: C, r: number) {
   return n > 12 * 30;
 }
 /** Nobody comes back from out there on his own: to the north everything goes down and nothing up again, and in every other
- *  direction there is a whole county. The friends would wait for him. Whoever drives is on a trip, not lost. */
-const OUT = 150, MIDDLE: Vec3 = [-180, -25, 680];
+ *  direction there is a whole county. Nearer by there are back yards one can jump into and not climb out of: whoever goes
+ *  round in one small circle, far from everything, is in one. The friends would wait. Whoever drives is on a trip, not lost. */
+const OUT = 150, AWAY = 70, CIRCLE = 9, MIDDLE: Vec3 = [-180, -25, 680];
 export function stray(c: C) {
   if (c.tick % 30) return;
+  const { counters } = c;
   c.players.forEach((p) => {
-    const key = 'stray/' + p.id;
-    if (p.health <= 0 || p.vehicle !== null || (p.position[2] > 565 && flat(p.position, MIDDLE) < OUT)) { delete c.counters[key]; return; }
-    c.counters[key] = (c.counters[key] ?? 0) + 1;
-    if (c.counters[key] === 4) c.act(lines.stray);
-    if (c.counters[key] < 20) return;
-    delete c.counters[key];
+    const key = 'stray/' + p.id, far = flat(p.position, MIDDLE), [x0, , z0] = p.position, out = z0 <= 565 || far >= OUT;
+    if (p.health <= 0 || p.vehicle !== null || (!out && far < AWAY)) { delete counters[key]; return; }
+    if (!out && (counters[key] === undefined || !(Math.hypot(counters[key + '/x'] - x0, counters[key + '/z'] - z0) <= CIRCLE))) [counters[key], counters[key + '/x'], counters[key + '/z']] = [0, x0, z0];
+    counters[key] = (counters[key] ?? 0) + 1;
+    const long = out ? 20 : 45;
+    if (counters[key] === long - 16) c.act(lines.stray);
+    if (counters[key] < long) return;
+    delete counters[key];
     const [x, y, z] = start;
     p.position = [x + (p.id % 2), host(c).world.groundHeight(x + (p.id % 2), z, y + 0.6), z];
     p.velocity = [0, 0, 0];
