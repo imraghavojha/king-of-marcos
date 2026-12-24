@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import { enter } from '../../src/sim/vehicles.ts';
+import { enter, exit } from '../../src/sim/vehicles.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { Frame, Timeline } from '../../src/client/stage/score.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { roads } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, track } from '../../content/missions/11-last-mile/wheel.ts';
-import { CUP, FREE, GUARD, JURY, lifeProps, MAT, METER, ROUND, seat, SITS, verdict } from '../../content/missions/11-last-mile/life.ts';
+import { BOX, BRAZIER, CHEST, CUP, DRIVE, flats, FLIES, FORGE, FREE, GUARD, JURY, KITE, LANDS, LAWN, lifeProps, lifted, MAT, METER, rolling, ROUND, seat, SITS, slope, verdict, WON } from '../../content/missions/11-last-mile/life.ts';
 import { life as staged } from '../../src/client/stage/missions/11-life.ts';
 
 // Ten small situations, docs/LIFE.md, in the real town. Each runs without anybody, and each way of meeting it comes to an end.
@@ -33,7 +33,7 @@ const tick = (g: Game) => { const { snapshot, events } = g.tick(); sent.set(g, s
 function stand(g: Game, at: Vec3, seconds: number, { buttons = 0, each }: { buttons?: number; each?: Each } = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
-    g.s.players.forEach((p, k) => { p.vehicle = null; p.position = [at[0] + 0.5 * k, g.world.groundHeight(at[0] + 0.5 * k, at[2], at[1] + 1), at[2]]; p.velocity = [0, 0, 0]; });
+    g.s.players.forEach((p, k) => { if (p.vehicle !== null) exit(g, p); p.position = [at[0] + 0.5 * k, g.world.groundHeight(at[0] + 0.5 * k, at[2], at[1] + 1), at[2]]; p.velocity = [0, 0, 0]; });
     events.push(...step(g, buttons));
     each?.(g, i / 30);
   }
@@ -83,10 +83,10 @@ function same(g: Game, go: (g: Game) => void, what: string) {
 test('nobody is in the way: seven metres on each side of all five streets, and nothing to use where one gets into a car', () => {
   const all = Object.entries(roads).map(([id, road]) => ({ id, t: track(road) }));
   const g = start(), off = (at: Vec3 | readonly number[]) => Math.min(...all.map(({ t }) => { const i = nearest(t, at[0], at[2]); return Math.hypot(t.x[i] - at[0], t.z[i] - at[2]); }));
-  for (const at of [JURY.at, seat(0), seat(2), CUP, GUARD.at]) assert.ok(off(at) > 7, `${at} is ${off(at).toFixed(1)} m from the middle`);
+  for (const at of [JURY.at, seat(0), seat(2), CUP, GUARD.at, FORGE.at, BRAZIER, CHEST, WON.at, KITE, LANDS, DRIVE, BOX, MAT, ...[0, 0.25, 0.5, 0.75, 1].map((u) => slope(u))]) assert.ok(off(at) > 7, `${at} is ${off(at).toFixed(1)} m from the middle`);
   for (const p of lifeProps) for (const v of g.s.vehicles) assert.ok(flat(p.at as Vec3, v.position) > 4, `${p.id} is ${flat(p.at as Vec3, v.position).toFixed(1)} m from a ${v.kind}`);
   // They themselves neither.
-  stand(g, AWAY, 45, { each: (g) => { for (const id of ['life/jury']) for (const m of living(g, id)) assert.ok(off([m.x, 0, m.z]) > 7, `${id} at ${off([m.x, 0, m.z]).toFixed(1)}`); } });
+  stand(g, AWAY, 45, { each: (g) => { for (const id of ['life/jury', 'life/smith', 'life/kite']) for (const m of living(g, id)) assert.ok(off([m.x, 0, m.z]) > 7, `${id} at ${off([m.x, 0, m.z]).toFixed(1)}`); } });
 });
 
 test('all of it goes on without anybody, and nobody jumps, sinks or falls out of it', () => {
@@ -233,11 +233,215 @@ test('guard: on foot, shot at, driven at', () => {
   assert.ok(told(g, 'life/guard/jumps'));
 });
 
+test('smith: one wheel after the other goes down, by himself, and he pumps them up again', () => {
+  assert.deepEqual(flats(0), [0, 0, 0, 0]);
+  assert.deepEqual(flats(71), [1, 1, 1, 1]);
+  assert.ok(flats(87.9).every((v) => v < 0.02));
+  const g = start(), did = new Set<string>();
+  let last = living(g, 'life/smith')[0];
+  const e = stand(g, [FORGE.at[0] - 30, FORGE.at[1], FORGE.at[2] + 20], 90, { each: (g) => {
+    const [m] = living(g, 'life/smith');
+    assert.ok(Math.hypot(m.x - last.x, m.z - last.z) < 0.25); did.add(m.anim);
+    assert.ok(Math.abs(m.y - g.world.groundHeight(m.x, m.z, m.y + 0.6)) < 0.4);
+    last = m;
+  } });
+  assert.equal(said(e, 'life/smith/hiss'), 4);
+  for (const a of ['walk', 'attackHigh', 'operate', 'point']) assert.ok(did.has(a), 'he never does ' + a);
+  assert.equal(living(g, 'life/smith').length, 1);
+});
+
+test('smith: passed, his chest, and frightened', () => {
+  const g = start(), car = g.s.vehicles.find((v) => v.tag === 'blue')!;
+  assert.equal(said(drive(g, 310, 360, 20), 'life/smith/misses'), 1);
+  car.health = 80;
+  car.position = [FORGE.at[0] + 8, FORGE.at[1], FORGE.at[2] - 8]; car.speed = 0;
+  same(g, (g) => stand(g, [CHEST[0] + 3, CHEST[1], CHEST[2]], 8), 'the smith');
+  press(g, 'life/smith');
+  assert.equal(g.s.vehicles.find((v) => v.tag === 'blue')!.health, 280);
+  shoot(g, FORGE.at, 9);
+  stand(g, AWAY, 0.2);
+  const s = g.s.told.find((t) => t.id === 'life/smith/spoiled');
+  assert.ok(s, 'he goes on hammering');
+  stand(g, AWAY, 60);
+  assert.equal(living(g, 'life/smith').length, 0);
+  // The car stays as he has left it.
+  stand(g, [FORGE.at[0] - 12, FORGE.at[1], FORGE.at[2] + 8], 0.1); const one = drawn(g).get('life/shoed'); stand(g, [FORGE.at[0] - 12, FORGE.at[1], FORGE.at[2] + 8], 5);
+  assert.equal(drawn(g).get('life/shoed'), one);
+  assert.ok(!drawn(g).has('life/forgeFire'));
+});
+
+const where = (g: Game, id: string) => g.s.props.find((p) => p.id === id)!.position;
+test('mare: she runs beside whoever drives, keeps off the road, and stands when you do', () => {
+  const g = start(), home = [...where(g, 'life/mare')];
+  stand(g, [home[0] + 30, home[1], home[2]], 5);
+  assert.ok(flat(where(g, 'life/mare'), home) < 1.5, 'she runs from nobody');
+  let level_ = 0, was = where(g, 'life/mare');
+  const e = drive(g, 548, 640, 16, { each: (g) => {
+    const m = where(g, 'life/mare'), car = g.s.vehicles.find((v) => v.tag === 'blue')!, i = nearest(river, m[0], m[2]);
+    assert.ok(Math.hypot(river.x[i] - m[0], river.z[i] - m[2]) > 7.5, 'she is on the street');
+    assert.ok(flat(m, was) < 0.8, `she jumps ${flat(m, was)}`);
+    assert.ok(Math.abs(m[1] - g.world.groundHeight(m[0], m[2], m[1] + 0.6)) < 0.05, 'she floats');
+    if (flat(m, car.position) < 18) level_++;
+    was = [...m];
+  } });
+  assert.equal(said(e, 'life/mare/runs'), 1);
+  assert.ok(level_ > 120, `only ${level_ / 30} s beside you`);
+  same(g, (g) => drive(g, 640, 700, 16), 'the mare');
+  const end = g.s.told.find((t) => t.id === 'life/mare/stands');
+  assert.ok(end, 'she never stops');
+  const last = nearest(river, where(g, 'life/mare')[0], where(g, 'life/mare')[2]);
+  assert.ok(last <= LAWN.to + 2, 'she runs into the wagon');
+  // Her saddlebag, and only once.
+  g.s.pickups.length = 0;
+  press(g, 'life/mare');
+  assert.ok(told(g, 'life/mare/used'));
+  assert.ok(!g.s.props.find((p) => p.id === 'life/mare')!.active);
+});
+
+test('mare: you stop and she stops, you shoot and she is gone', () => {
+  const g = start();
+  drive(g, 552, 600, 16);
+  const at = nearest(river, where(g, 'life/mare')[0], where(g, 'life/mare')[2]);
+  assert.ok(at > 590 && at < 625, `she is at ${at}`);
+  stand(g, [river.x[600], -37, river.z[600]], 6);
+  const rest = [...where(g, 'life/mare')];
+  stand(g, [river.x[600], -37, river.z[600]], 3);
+  assert.ok(flat(where(g, 'life/mare'), rest) < 0.1, 'she runs without you');
+  shoot(g, where(g, 'life/mare') as Vec3, 9);
+  stand(g, [river.x[640], -37, river.z[640]], 16);
+  assert.ok(told(g, 'life/mare/spoiled') && nearest(river, where(g, 'life/mare')[0], where(g, 'life/mare')[2]) >= LAWN.to - 2, 'she is not gone');
+});
+
+test('drum: up the slope, down again, and nothing jumps in the picture either', () => {
+  const none = () => Infinity;
+  let last = rolling(none, 0), top = 0, low = 1;
+  for (let t = 0; t < 2 * ROUND.drum; t += 1 / 30) { const s = rolling(none, t); assert.ok(Math.abs(s.u - last.u) < 0.012 && Math.abs(s.they - last.they) < 0.012, `at ${t}: ${last.u} to ${s.u}, ${last.they} to ${s.they}`); top = Math.max(top, s.u); if (t > 1) low = Math.min(low, s.u); last = s; }
+  assert.ok(top === 1 && low === 0);
+  const g = start(), e = stand(g, slope(0.5, 12), 97);
+  assert.ok(said(e, 'life/drum/rolls') >= 2, 'nobody hears it');
+  assert.equal(g.s.told.filter((t) => t.id.startsWith('life/drum/slips')).length, 0);
+});
+
+test('drum: you go past and they let go; four hands more and it is up there', () => {
+  const g = start();
+  // Until it is half way up.
+  while (rolling(() => Infinity, g.s.time / 30).u < 0.5 || rolling(() => Infinity, g.s.time / 30).does !== 'push') stand(g, AWAY, 0.1);
+  const e = drive(g, 834, 872, 20);
+  const slips = e.filter((x) => x.type === 'mission' && x.phase.startsWith('life/drum/slips/'));
+  assert.equal(slips.length, 1);
+  assert.equal(said(e, 'life/drum/rolls'), 1);
+  same(g, (g) => stand(g, slope(0.3, 9), 12), 'the drum');
+  // Use it where it is now, and hold on.
+  let n = 0;
+  for (let i = 0; i < 40 && !g.s.told.some((t) => t.id.startsWith('life/drum/helped')); i++) { const p = where(g, 'life/drum'); g.s.players[0].health = 60; stand(g, [p[0] + 1, p[1], p[2] + 0.6], 0.3, { buttons: Button.use }); n += 0.3; }
+  assert.ok(n > 3 && n < 9, `it took ${n} s`);
+  assert.ok(g.s.players[0].health >= 80);
+  const later = stand(g, slope(0.5, 12), 40);
+  assert.ok(said(later, 'life/drum/beats') >= 3, 'they do not play');
+  assert.equal(said(later, 'life/drum/rolls'), 0);
+  assert.match(drawn(g).get('life/drum')!, /"drum"/);
+});
+
+test('drum: a shot, and a car', () => {
+  let g = start();
+  while (rolling(() => Infinity, g.s.time / 30).u < 0.5) stand(g, AWAY, 0.1);
+  shoot(g, slope(0.5), 10);
+  assert.ok(told(g, 'life/drum/ducks') && g.s.told.some((t) => t.id.startsWith('life/drum/slips/')));
+  stand(g, slope(0.5, 12), 1);
+  assert.match(drawn(g).get('life/student0')!, /cower/);
+  g = start();
+  while (rolling(() => Infinity, g.s.time / 30).u < 0.5) stand(g, AWAY, 0.1);
+  drive(g, 838, 860, 15, { side: -9.6 });
+  assert.ok(told(g, 'life/drum/hit'));
+  assert.ok(!g.s.props.find((p) => p.id === 'life/drum')!.active);
+  stand(g, slope(0.5, 12), 3); const lies = drawn(g).get('life/drum'); stand(g, slope(0.5, 12), 20);
+  assert.equal(drawn(g).get('life/drum'), lies, 'it still moves');
+});
+
+test('joust: it chirps by itself, wakes up when you pass, is quiet for whoever turns it off, and dies when shot', () => {
+  let g = start();
+  assert.equal(said(stand(g, [WON.at[0] + 20, WON.at[1], WON.at[2]], 41), 'life/joust/chirps'), 1);
+  assert.equal(said(drive(g, 1165, 1205, 20), 'life/joust/alarm'), 1);
+  same(g, (g) => stand(g, [WON.at[0] + 20, WON.at[1], WON.at[2]], 12), 'the alarm');
+  g.s.pickups.length = 0;
+  press(g, 'life/joust');
+  assert.ok(told(g, 'life/joust/used'));
+  assert.equal(said(stand(g, WON.at, 45), 'life/joust/chirps'), 0);
+  g = start();
+  shoot(g, WON.at, 4);
+  assert.ok(told(g, 'life/joust/shot'));
+  stand(g, [WON.at[0] + 10, WON.at[1], WON.at[2]], 1);
+  assert.equal(said(stand(g, [WON.at[0] + 10, WON.at[1], WON.at[2]], 45), 'life/joust/chirps'), 0);
+  for (let i = 0; i < 30; i++) { stand(g, [WON.at[0] + 10, WON.at[1], WON.at[2]], 0.05); assert.ok(!drawn(g).has('life/hazard0')); }
+});
+
+test('kite: it lifts him, a car lifts him higher, two can hold it, and once it is free it comes down on Holland Street', () => {
+  const none = () => Infinity;
+  assert.ok(Math.abs(lifted(none, 18.5) - 1.1) < 0.01 && lifted(none, 5) === 0);
+  let g = start(), high = 0;
+  const near_: Vec3 = [KITE[0] + 12, KITE[1], KITE[2] + 6];
+  let e = stand(g, near_, 38, { each: (g) => { const [he] = living(g, 'life/kite'); high = Math.max(high, he.y - g.world.groundHeight(he.x, he.z, 22)); } });
+  assert.ok(high > 1 && high < 1.3, `${high} m`);
+  assert.equal(said(e, 'life/kite/lifts'), 1);
+  same(g, (g) => stand(g, near_, 20), 'the kite');
+  // The hunt of the mission has found the field by now and hits whoever stands there, so look at that one tick only.
+  let healed = 0, was = g.s.players[0].health;
+  e = stand(g, [KITE[0] + 1, KITE[1], KITE[2]], 3, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
+  assert.equal(said(e, 'life/kite/used'), 1);
+  assert.ok(healed >= 20, `${healed}`);
+  e = stand(g, near_, 40);
+  assert.equal(said(e, 'life/kite/lifts'), 0, 'it still lifts him');
+  shoot(g, KITE, 8);
+  assert.ok(told(g, 'life/kite/free'));
+  const flew = () => JSON.parse(drawn(g).get('life/kite')!)[1] as Vec3;
+  let last: Vec3 | undefined;
+  stand(g, near_, FLIES + 2, { each: (g) => { const at = flew(); if (last) assert.ok(Math.hypot(at[0] - last[0], at[1] - last[1], at[2] - last[2]) < 0.9, `the kite jumps from ${last} to ${at}`); last = at; } });
+  assert.ok(flat(last!, LANDS) < 0.1 && Math.abs(last![1] - LANDS[1]) < 0.1);
+  assert.equal(living(g, 'life/kite').length, 0, 'they stand there for ever');
+  g = start(); g.s.next = 'gold';
+  const out = track(roads.out);
+  e = drive(g, 125, 160, 18, { road: out });
+  assert.equal(said(e, 'life/kite/pulls'), 1);
+});
+
+test('light: a battery there and a battery back, held for you, and out while somebody shoots', () => {
+  const g = start(), by: Vec3 = [DRIVE[0] + 9, DRIVE[1], DRIVE[2] + 6], seen_ = new Set<string>();
+  let last: number[] | undefined, dark = 0;
+  const e = stand(g, by, 61, { each: (g) => { const d = drawn(g), n = JSON.parse(d.get('life/bearer')!); seen_.add(n[5]); if (last) assert.ok(Math.hypot(n[1][0] - last[0], n[1][2] - last[2]) < 0.12, 'he jumps'); last = n[1]; if (!d.has('life/string')) dark++; } });
+  assert.equal(said(e, 'life/light/swaps'), 1);
+  assert.ok(seen_.has('carry') && seen_.has('work') && seen_.has('cold'));
+  assert.ok(dark > 30 && dark < 75, `${dark / 30} s dark`);
+  shoot(g, DRIVE, 6);
+  stand(g, by, 1);
+  assert.ok(!drawn(g).has('life/string') && /cower/.test(drawn(g).get('life/bearer')!));
+  stand(g, by, 13);
+  assert.doesNotMatch(drawn(g).get('life/bearer')!, /cower/);
+  same(g, (g) => stand(g, by, 9), 'the light');
+  g.s.players[0].health = 60;
+  stand(g, [DRIVE[0] + 1.6, DRIVE[1], DRIVE[2]], 4, { buttons: Button.use });
+  assert.ok(told(g, 'life/light/used') && g.s.players[0].health >= 80);
+  stand(g, by, 60, { each: (g) => assert.ok(drawn(g).has('life/string'), 'it goes out again') });
+});
+
+test('two are faster than one: at the drum, at the kite and at the light', () => {
+  const long = (players: number, id: string) => {
+    const g = start(players); let n = 0;
+    while (!g.s.told.some((t) => t.id === id) && n < 12) { const p = where(g, id); g.s.players.forEach((q) => (q.health = 100)); stand(g, [p[0] + 0.8, p[1], p[2] + 0.4], 0.1, { buttons: Button.use }); n += 0.1; }
+    return n;
+  };
+  for (const id of ['life/drum', 'life/kite', 'life/light']) { const one = long(1, id), two = long(2, id); assert.ok(one < 5 && two < one * 0.75, `${id}: ${one} s and ${two} s`); }
+});
+
 test('whoever joins late sees what somebody sees who was there all the time', () => {
   const g = start(2), always = new Timeline();
   let n = 0;
   const look: Each = (g) => { const mine = drawn(g, always, g.events as SimEvent[]); if (++n % 40) return; const late = drawn(g); assert.deepEqual([...late.keys()], [...mine.keys()]); for (const [key, note] of mine) assert.equal(late.get(key), note, `${key} at ${g.s.time}`); };
   stand(g, [METER[0] + 1.6, METER[1], METER[2] - 1.2], 16, { each: look });
-  drive(g, 130, 300, 20, { side: -2.4, each: look });
-  assert.ok(n > 900);
+  drive(g, 130, 350, 20, { side: -2.4, each: look });
+  drive(g, 550, 640, 20, { side: -2.4, each: look });
+  drive(g, 830, 880, 20, { side: -2.4, each: look });
+  drive(g, 1165, 1200, 20, { side: -2.4, each: look });
+  stand(g, [KITE[0] + 20, KITE[1], KITE[2]], 8, { each: look });
+  stand(g, [DRIVE[0] + 9, DRIVE[1], DRIVE[2] + 6], 8, { each: look });
+  assert.ok(n > 2000, `${n} ticks`);
 });

@@ -1181,7 +1181,16 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 
 | Signal | What it is |
 |---|---|
-| life/shrine, life/dog, life/jury, life/guard | One prop for each, to be used on foot. |
+| life/shrine | Prop: the handle of a parking meter. |
+| life/dog | Prop: a dog behind the truck, to be stroked. |
+| life/jury | Prop: the bucket of prizes at the end of their beam. |
+| life/guard | Prop: her first aid box. |
+| life/smith | Prop: the tool chest beside his brazier. |
+| life/mare | Prop: her saddlebag. It moves with her, and can be used only while she stands. |
+| life/drum | Prop: a kettle drum on its side. It moves. |
+| life/joust | Prop: the door of a car with a lance through it. |
+| life/kite | Prop: the rope of a kite. |
+| life/light | Prop: batteries beside an open car. |
 | life/shrine/coin | A coin falls into a parking meter, and a small bell answers. |
 | life/shrine/over | The red flag comes up behind the glass. A click. |
 | life/shrine/used | Somebody has turned the handle: it buzzes, and four men are on their knees. Can repeat. |
@@ -1204,6 +1213,31 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | life/guard/ducks | A shot. She is down beside her stick. |
 | life/guard/jumps | You have driven at her. |
 | life/guard/used | A first aid box is opened. |
+| life/smith/hiss | A nail goes into a tyre: a hammer, then air for two seconds. Four times in 88 s. |
+| life/smith/misses | You have gone past, and he has hit something else. A clang and a shout, behind you. |
+| life/smith/used | A tool chest is emptied over your engine. |
+| life/smith/spoiled | A hammer is dropped. He runs. |
+| life/mare/runs | A horse falls into a gallop beside you. Hooves on grass until `life/mare/stands`. |
+| life/mare/stands | She has stopped. A snort. |
+| life/mare/used | A buckle. |
+| life/mare/spoiled | She screams, and is gone. |
+| life/drum/rolls | It has got away from them: a barrel of thunder, seven seconds, down the slope. |
+| life/drum/slips/<n> | The same because of you, from n ninths of the slope. No sound of its own: `rolls` follows. |
+| life/drum/helped/<n> | Four hands more. It goes up. |
+| life/drum/beats | Three slow strokes, from the top. Can repeat. |
+| life/drum/ducks | Two students are behind a drum. |
+| life/drum/hit | A car hits a kettle drum. One stroke, and it bounces. |
+| life/joust/chirps | A hoarse car alarm, once. |
+| life/joust/alarm | All of it, nine seconds. |
+| life/joust/used | It is quiet. |
+| life/joust/shot | It holds one tone for six seconds, lower and lower. |
+| life/kite/lifts | Wet cloth fills with wind, and somebody loses the ground. |
+| life/kite/pulls | The same, twice as high, because you went past. |
+| life/kite/used | You hold on with him. |
+| life/kite/free | A rope runs through two hands, and a big cloth flaps away. |
+| life/light/swaps | Two clamps, off and on. A string of bulbs hums. |
+| life/light/used | One battery more, and it stays on. |
+| life/light/ducks | A shot: it goes out. |
 
 ## 12 · Quiet Floor
 

@@ -1,7 +1,9 @@
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
+import { lure } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { cue, flat, heal, on, pressed, up } from '../06-home-court/small.ts';
 import { bang, cast, doing, hurt, leave, one, towards, type Doing } from '../10-epiphany/cast.ts';
@@ -23,7 +25,7 @@ type Car = ReturnType<typeof driven>[number];
 
 // ---- Clock and memory, for the simulation and for the stage
 /** How long a round of each is, in seconds. */
-export const ROUND = { shrine: 42, dog: 26, jury: 32, guard: 24 } as const;
+export const ROUND = { shrine: 42, dog: 26, jury: 32, guard: 24, smith: 88, mare: 30, drum: 48, joust: 40, kite: 36, light: 60 } as const;
 export type Id = keyof typeof ROUND;
 export const turn = (id: Id, seconds: number) => seconds % ROUND[id];
 /** Seconds since this was last told, or endless. */
@@ -192,15 +194,193 @@ function guard(c: C) {
   if (pressed(c, id) && mark(c, 'life/guard/used')) { cue(c, 'life/guard/used'); heal(c, at, 5, 40); on(c, id, false); }
 }
 
+// ---- 5 River road. He was told to shoe everything that carries a rider.
+export const FORGE = beside(338, -11.5, -37.4);
+/** Right and up the street from the middle of his car. */
+const about = (x: number, z: number): Vec3 => [FORGE.at[0] - FORGE.way[1] * x + FORGE.way[0] * z, FORGE.at[1], FORGE.at[2] + FORGE.way[0] * x + FORGE.way[1] * z];
+export const BRAZIER = about(2.7, 2.6), CHEST = about(2.9, 0.2);
+/** Seconds for one wheel, the second in which it says what it thinks of it, and how long he pumps all four up again. */
+export const WHEEL = 18, HISS = 10;
+/** How flat each of them is, 0 to 1, in the order he takes them: right front, right back, left back, left front. */
+export function flats(t: number): number[] {
+  const air = 1 - Math.min(1, Math.max(0, (t - 4 * WHEEL - 3) / 11));
+  return [0, 1, 2, 3].map((k) => Math.min(1, Math.max(0, (t - k * WHEEL - HISS) / 2.2)) * air);
+}
+const CORNERS: Vec3[] = [about(1.45, 1.4), about(1.45, -1.4), about(-1.45, -1.4), about(-1.45, 1.4)], BEHIND = [about(1.6, -3), about(-1.6, -3)], BEFORE = [about(-1.6, 3), about(1.6, 3)];
+function smith(c: C) {
+  const id = 'life/smith', { at } = FORGE, off = ago(c, 'life/smith/spoiled') < Infinity, car = comes(c, at);
+  if (off) return void (flee(c, id), leave(c, id, [about(-9, 4), about(-15, 14)]));
+  if (hurt(c, id) || bang(c, at, 26) || (car && car.d < 4 && car.fast > 3)) { cue(c, 'life/smith/spoiled'); return; }
+  if (pressed(c, id) && mark(c, 'life/smith/used')) {
+    // His chest has everything a car needs. He would not know what for.
+    cue(c, 'life/smith/used'); on(c, id, false);
+    for (const v of host(c).s.vehicles) if (v.health > 0 && flat(v.position, at) < 30) v.health = Math.min(handling[v.kind].hp, v.health + 200);
+  }
+  if (reach(c, at) > 130) return;
+  engage(c, id);
+  const [i] = cast(c, id), t = now(c, 'smith'), k = Math.floor(t / WHEEL), u = t % WHEEL;
+  if (i === undefined) return;
+  if (car && !car.before && car.d < 24 && car.fast > 8) again(c, 'life/smith/misses', 20);
+  if (k < 4 && Math.abs(u - HISS) < 0.01 && reach(c, at) < 70) cue(c, 'life/smith/hiss');
+  const missed = ago(c, 'life/smith/misses');
+  if (missed < 2.5 && car) return doing(c, i, 'shout', car.car.position);
+  if (k > 3) return move(c, i, u < 13 ? 'work' : 'salute', CORNERS[0], at);
+  const way = k === 2 && u < 4 ? (u < 1.2 ? BEHIND[0] : BEHIND[1]) : k === 0 && u < 4 ? (u < 1.6 ? BEFORE[1] : CORNERS[0]) : k === 3 && u < 0.1 ? CORNERS[3] : CORNERS[k];
+  const strikes = u > 5 && u < HISS;
+  move(c, i, u < 13 ? 'stand' : 'point', way, u < 13 ? at : BRAZIER, 1.6);
+  const v = host(c).s.army.view;
+  if (strikes && v.anim[i] === anim.idle) { v.anim[i] = anim.attackHigh; v.phase[i] = (u * 0.8) % 1; }
+}
+
+// ---- 6 River road. Nobody rides her any more. She runs with whatever runs.
+export const LAWN = { from: 572, to: 690, off: 10 };
+const onLawn = (u: number, off: number): Vec3 => { const i = Math.floor(u), f = beside(i, off, 0, (u - i) * 2); return f.at; };
+function mare(c: C) {
+  const id = 'life/mare', { counters } = c, g = host(c), prop = c.prop(id);
+  if (!prop || reach(c, prop.position) > 220) return;
+  const key = (k: string) => 'life/mare/' + k, scared = ago(c, key('spoiled')) < Infinity;
+  let u = counters[key('at')] ?? LAWN.from, pace = counters[key('pace')] ?? 0, off = counters[key('off')] ?? LAWN.off;
+  const car = comes(c, prop.position), here = car ? nearest(path, car.car.position[0], car.car.position[2], Math.max(0, Math.floor(u)), 40, 40) : -1;
+  const along = car && car.fast > 6 && car.d < 48 && here > 1 && (path.x[here + 1] - path.x[here - 1]) * -Math.sin(car.car.yaw) + (path.z[here + 1] - path.z[here - 1]) * -Math.cos(car.car.yaw) > 0;
+  if (!scared && bang(c, prop.position, 34)) cue(c, key('spoiled'));
+  const goes = u < LAWN.to && (scared || along);
+  // Level with your door if she can, and she can for a while.
+  const wish = !goes ? 0 : scared ? 14 : Math.min(17, Math.max(3, car!.fast + (here - u) * 1.1 + 3));
+  if (goes && pace === 0) { cue(c, key('runs')); on(c, id, false); }
+  if (!goes && pace > 0 && pace <= 0.35) { cue(c, key('stands')); on(c, id, counters[key('bag')] === undefined); }
+  pace = pace < wish ? Math.min(wish, pace + 0.35) : Math.max(wish, pace - 0.35);
+  // Whoever comes too close gets more room.
+  const room = car && car.d < 5.5 && car.fast > 2 ? LAWN.off + 4 : LAWN.off;
+  off += Math.max(-0.05, Math.min(0.12, room - off));
+  if (pressed(c, id) && mark(c, key('bag'))) { cue(c, key('used')); c.act({ reward: 'ammo', at: [...prop.position] }); on(c, id, false); }
+  if (pace > 0 || counters[key('at')] === undefined || off !== LAWN.off) {
+    u = Math.min(LAWN.to, u + pace / 60);
+    if (u >= LAWN.to) pace = Math.min(pace, 0.35);
+    const p = onLawn(u, off);
+    c.act({ moveProp: id, at: [p[0], g.world.groundHeight(p[0], p[2], (prop.position[1] || -37) + 0.8), p[2]] });
+  }
+  [counters[key('at')], counters[key('pace')], counters[key('off')]] = [u, pace, off];
+}
+
+// ---- 7 River road, below the music building. Whoever has drums is answered.
+/** Seconds since a signal, or endless: the simulation asks its memory, the stage its cues. */
+export type Past = (signal: string) => number;
+const LANE = { low: 842, high: 856, off: -9.6 }, PUSH = 31, REST = 35, DOWN = 7, WAIT = 1.5, BACK = 9.5;
+/** The ground of the slope at every eighth of it. */
+const RISE = [-27.62, -27.47, -27.32, -27.2, -27.07, -26.98, -26.91, -26.81, -26.6];
+/** From 0 at the foot of the slope to 1 at its top. */
+export function slope(u: number, off = 0): Vec3 {
+  const i = LANE.low + u * (LANE.high - LANE.low), k = Math.min(LANE.high - 1, Math.floor(i)), n = Math.min(7, Math.floor(u * 8));
+  return beside(k, LANE.off + off, RISE[n] + (RISE[n + 1] - RISE[n]) * (u * 8 - n), (i - k) * 2).at;
+}
+export const SLOPE_WAY = beside(849, LANE.off, 0).way;
+export interface Rolling { u: number; /** Where the two of them are. */ they: number; does: 'push' | 'rest' | 'rolls' | 'up' }
+const newestOf = (past: Past, name: string) => { let best = { t: Infinity, u: 0 }; for (let n = 0; n <= 9; n++) { const t = past(name + n); if (t < best.t) best = { t, u: n / 9 }; } return best; };
+export function rolling(past: Past, seconds: number): Rolling {
+  const slip = newestOf(past, 'life/drum/slips/'), helped = newestOf(past, 'life/drum/helped/');
+  if (helped.t < Infinity) { const u = helped.u + (1 - helped.u) * Math.min(1, helped.t / 4); return { u, they: u, does: u < 1 ? 'push' : 'up' }; }
+  const fall = (from: number, t: number): Rolling => { const x = Math.min(1, t / Math.max(0.6, DOWN * from)); return { u: from * (1 - x * x), they: from * (1 - Math.min(1, Math.max(0, t - WAIT) / Math.max(0.1, BACK * from))), does: x < 1 ? 'rolls' : 'rest' }; };
+  let t = turn('drum', seconds);
+  if (slip.t < Infinity) { const over = WAIT + BACK * slip.u + 1; if (slip.t < over) return fall(slip.u, slip.t); t = turn('drum', slip.t - over); }
+  if (t >= REST) return fall(1, t - REST);
+  // Four heaves, and a breath after each.
+  const h = Math.min(4, (t / PUSH) * 4), k = Math.floor(h), u = Math.min(1, (k + Math.min(1, (h - k) / 0.75)) / 4);
+  return { u, they: u, does: t < PUSH && (h - k) < 0.75 ? 'push' : 'rest' };
+}
+function drum(c: C) {
+  const id = 'life/drum', past: Past = (s) => ago(c, s), { counters } = c;
+  if (ago(c, 'life/drum/hit') < Infinity) return;
+  const s = rolling(past, c.tick / 30), at = slope(s.u), far = reach(c, at);
+  if (far > 150) return;
+  const g = host(c), car = comes(c, at), ground = (p: Vec3): Vec3 => [p[0], g.world.groundHeight(p[0], p[2], -24), p[2]], n = Math.max(1, Math.min(9, Math.round(s.u * 9)));
+  if (car && car.d < 2.6 && car.fast > 4) { cue(c, 'life/drum/hit'); on(c, id, false); return; }
+  if (c.tick % 6 === 0) c.act({ moveProp: id, at: ((p) => [p[0], p[1] + 0.7, p[2]] as Vec3)(ground(at)) });
+  if (s.does === 'up') {
+    // They have it up there at last, and this is what they wanted it for.
+    if (Math.round(ago(c, 'life/drum/helped/' + counters['life/drum/from']) * 30) % 360 === 180) { cue(c, 'life/drum/beats'); lure(g, at, 60); }
+    return;
+  }
+  const loud = bang(c, at, 34);
+  if (loud) again(c, 'life/drum/ducks', 4);
+  // A car goes past, or a shot falls, and four hands let go.
+  const held = s.does === 'push' || (s.does === 'rest' && s.u > 0);
+  if (held && s.u > 0.2 && (loud || (car && car.d < 15 && car.fast > 8)) && newestOf(past, 'life/drum/slips/').t > 14) cue(c, 'life/drum/slips/' + n);
+  if (s.does === 'rolls' && s.u > 0.1 && counters['life/drum/was'] !== 1) cue(c, 'life/drum/rolls');
+  counters['life/drum/was'] = s.does === 'rolls' ? 1 : 0;
+  // Four hands more. Two of you are faster than one.
+  if (c.used(id)) { pressed(c, id); counters['life/drum/from'] = n; cue(c, 'life/drum/helped/' + n); heal(c, at, 6, 20); on(c, id, false); }
+}
+
+// ---- 8 River road, up on the plateau. Last night somebody rode at a car, and won.
+export const WON = beside(1184, -11.5, 11.06);
+function joust(c: C) {
+  const id = 'life/joust', { at } = WON, far = reach(c, at);
+  if (far > 150 || ago(c, 'life/joust/used') < Infinity) return;
+  const dead = ago(c, 'life/joust/shot') < Infinity;
+  if (pressed(c, id) && mark(c, 'life/joust/used')) { cue(c, 'life/joust/used'); c.act({ reward: 'ammo', at: [at[0], at[1], at[2]] }); on(c, id, false); return; }
+  if (dead) return;
+  if (bang(c, at, 9)) { cue(c, 'life/joust/shot'); lure(host(c), at, 60); return; }
+  // It has been hoarse since midnight. Whoever goes past wakes it up for good.
+  if (strikes(c, 'joust', 20) && far < 90) cue(c, 'life/joust/chirps');
+  const car = comes(c, at);
+  if ((car && car.d < 17 && car.fast > 6) || far < 2.5) if (again(c, 'life/joust/alarm', 25)) lure(host(c), at, 50);
+}
+
+// ---- 9 The soccer field, gold. It was half of a tent, and then there was wind.
+export const KITE: Vec3 = [-1268, 21.44, 46], FRIEND: Vec3 = [-1266.4, 21.44, 47.3];
+/** Where the wind takes it: over the roofs to Holland Street, where it comes down on a lawn. */
+export const LANDS: Vec3 = [-1488, 26, -186], FLIES = 70;
+/** How far his feet are off the ground. */
+export const lifted = (past: Past, seconds: number) => {
+  const bow = (t: number, long: number) => (t > 0 && t < long ? Math.sin((t / long) * Math.PI) : 0);
+  if (past('life/kite/free') < Infinity || past('life/kite/used') < Infinity) return 0;
+  return Math.max(1.1 * bow(turn('kite', seconds) - 16, 5), 2 * bow(past('life/kite/pulls'), 4));
+};
+function kite(c: C) {
+  const id = 'life/kite', far = reach(c, KITE), past: Past = (s) => ago(c, s);
+  if (far > 240) return;
+  const free = ago(c, 'life/kite/free'), car = comes(c, KITE), used = ago(c, 'life/kite/used') < Infinity;
+  if (free === Infinity && (hurt(c, id) || bang(c, KITE, 40) || (car && car.d < 4 && car.fast > 3))) { cue(c, 'life/kite/free'); on(c, id, false); return; }
+  if (free < Infinity && (free > 9 || hurt(c, id))) return void (flee(c, id), leave(c, id, [[-1280, 21, 30], [-1290, 21, 12]], 2.4));
+  engage(c, id);
+  const g = host(c), a = g.s.army, v = a.view, [he, friend] = slots(c, id), sky: Vec3 = [KITE[0] - 10, 40, KITE[2] - 10];
+  if (free === Infinity && !used && car && car.d < 42 && car.fast > 8) again(c, 'life/kite/pulls', 14);
+  if (c.used(id) && !used && free === Infinity) { pressed(c, id); cue(c, 'life/kite/used'); heal(c, KITE, 5, 20); on(c, id, false); }
+  const up = lifted(past, c.tick / 30);
+  if (Math.abs(turn('kite', c.tick / 30) - 16) < 0.01 && far < 110 && up === 0 && free === Infinity && !used) cue(c, 'life/kite/lifts');
+  if (he !== undefined && a.hp[he] > 0) { doing(c, he, free < Infinity ? 'point' : used ? 'salute' : 'cheer', sky); v.y[he] = g.world.groundHeight(v.x[he], v.z[he], 22) + up; }
+  // His friend holds on to his belt when it matters, and otherwise knows better.
+  if (friend !== undefined && a.hp[friend] > 0) doing(c, friend, free < Infinity ? 'point' : up > 0 ? 'work' : used ? 'sit' : 'point', up > 0 ? KITE : sky);
+}
+
+// ---- 10 Holland Street. That light is on before dark, because somebody sees to it.
+export const DRIVE: Vec3 = [-1525.6, 26.4, -197.6];
+/** Beside the door, in metres out of it and to the right of whoever comes out. */
+export const step = (out: number, side: number, up = 0): Vec3 => [DOOR.at[0] + DOOR.out[0] * out - DOOR.out[1] * side, DOOR.at[1] - 1.05 + up, DOOR.at[2] + DOOR.out[1] * out + DOOR.out[0] * side];
+export const BOX = step(1.3, -2.1);
+function light(c: C) {
+  const id = 'life/light', far = reach(c, DRIVE);
+  if (far > 130) return;
+  const used = ago(c, 'life/light/used') < Infinity, car = comes(c, DRIVE);
+  if (!used && (bang(c, DRIVE, 50) || (car && car.d < 3 && car.fast > 3))) again(c, 'life/light/ducks', 6);
+  if (c.used(id) && !used) { pressed(c, id); cue(c, 'life/light/used'); heal(c, DRIVE, 5, 20); on(c, id, false); }
+  if (strikes(c, 'light', 25) && !used && far < 60 && ago(c, 'life/light/ducks') > 12) cue(c, 'life/light/swaps');
+}
+
 // ---- What index.ts takes from here
-const all = [shrine, dog, jury, guard];
+const all = [shrine, dog, jury, guard, smith, mare, drum, joust, kite, light];
 export const life = (c: C) => { for (const scene of all) scene(c); };
 export const lifeSetup: Action[] = [
   ...ROW.slice(0, 3).map((at) => one('life/shrine', 'levy', at, -1.57)), one('life/shrine', 'priest', CHAPLAIN, 0.4),
   one('life/dog', 'dog', SITS, -1.72),
   ...[0, 1, 2].map((k) => one('life/jury', 'levy', seat(k), JURY.yaw)),
+  one('life/smith', 'engineer', CORNERS[0], FORGE.yaw),
+  { spawn: { at: KITE, unit: 'levy', pose: 'guard', group: 'life/kite', contingent: 'redBoar', fixed: true, yaw: 0.8 } },
+  { spawn: { at: FRIEND, unit: 'manAtArms', pose: 'guard', group: 'life/kite', contingent: 'redBoar', fixed: true, yaw: 0.8 } },
 ];
 const small = (id: string, at: Vec3, radius: number, high = 0.9): Prop => ({ id, at: [at[0], at[1] + high, at[2]], via: 'use', radius, repeat: true, actions: [] });
 export const lifeProps: Prop[] = [
   small('life/shrine', METER, 1.9), small('life/dog', SITS, 1.7, 0.6), small('life/jury', CUP, 2.2, 0.5), small('life/guard', GUARD.at, 2.2),
+  small('life/smith', CHEST, 2, 0.5), small('life/mare', beside(LAWN.from, LAWN.off, -37.5).at, 2.6, 0),
+  { ...small('life/drum', slope(0), 2.4, 0.7), work: 4 }, small('life/joust', WON.at, 2.6), { ...small('life/kite', KITE, 2.2), work: 2.5 }, { ...small('life/light', DRIVE, 2.4), work: 3 },
 ];
