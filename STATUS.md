@@ -1,9 +1,39 @@
 state: ready
-step: a part for the third and fourth friend is in (his last round, the ceiling in the hospital), the van and two restarts without end are mended. Lab 43 of 43, no rule broken; the big moment seen by all seven habits on seeds 1 to 3. The critique (`critique/09.md` on `cloud/high-water`) is not there yet; I do its five when it is
+step: the critique (`critique/09.md` on `cloud/education-commons`) is in, except the act `lean`. 76 tests pass, 43 of 43 lab games finish, the big moment is seen in 21 of 21. Three of six strangers without a marker get lost, as before
 
 ## Take over
 
-### New: the lift in a game that begins with it, `3bd49dbb`
+### New: the critique (`critique/09.md` on `cloud/education-commons`), all of it but the act `lean`
+
+It was read against an older build (`b6c51938`), so some of it was already mended. What was done, in its order:
+
+1. **`cloth`.** The third hit takes the stairs. After the second one there are twenty seconds, and nothing falls while a cloth is hanging. No red over the bridge: those windows take no roll. New beyond the critique: a second lot of stones over the front lands between the *next* three blocks, so the third does something. And "That worked. Why did that work? Do another one." is said again; my last round had made that impossible.
+2. **`down`.** He speaks at the window as soon as he is there. The door is gone: window, book, done. The goal is *His last round* until he follows, then *The red floor*, and "Stairs are blocked." comes only after that.
+3. **`ward`, `saws`.** Two beds for one and two players, "Those two, at the window"; three for more. The beam takes 6 instead of 11.
+4. **`drive`.** `carts` was mended before. "I think that was thank you." comes at the carts, where he turns round to them, and then the house falls.
+5. **`lift`.** Nobody hears about the lift while nobody is on five. **The heap on four was already there and holds; that was not the cause.** I played his second game again on his build: the player was coming up the last steps from four to five when the stairs fell, and the landing that comes down there pushed them back into the hole, to three and past the lift. The stairs now wait for whoever is on them or on the last metre in front. A test plays it; before the change it ended on two, on both stairs.
+
+*Meant, and not arrived:* if nobody gets out, the night guard does, three seconds after "He's come for his brother.", and puts his hand on the shoulder. The telephone is on nine, on the desk by his window; it rings from his round on, and only then can it be answered. Seven has no small situation of its own any more.
+
+*Smaller:* "Somebody left a radio on." is gone; "I'm not dying on a roof." only while all of them are on the roof; "Cut the ropes" no longer twice.
+
+Whole evenings of one machine that goes straight on, seconds in each part, before and now:
+
+| | alone, seed 1 | alone, seed 2 |
+|---|---|---|
+| `down` | 70, 50 | 71, 51 |
+| `cloth` | 79, 73 | 82, 82 |
+| `ward` | 132, 60 | 106, 59 |
+| `saws` | 55, 46 | 39, 33 |
+| until the house falls | 691, 591 | 628, 583 |
+
+(These and the games with four are from `49297830`; after it only the telephone changed: it can no longer be answered before it rings.)
+
+So it is about ten minutes for a machine now, on seed 2 a little less. The critique says to leave it so, and you said it is all right if it comes from leaving out.
+
+**With four:** 7:59 and 7:55 (seeds 1 and 2). `ward` is better, the longest time one of them has nothing to do is 20 and 31 s (40 and 60 before). `down` is not: 33 and 46 s (27 and 28 before), because the door was a job for the third. There are the telephone, the candles and the sweeper for them, but these machines go for none of the three. People may.
+
+### The lift in a game that begins with it, `3bd49dbb`
 
 A commit of its own: one line in `shaft.ts`, and its test. Pushed off the mesh, the clock of the lift jumps; in a game that begins in that act this can be before the first tick. Tried: a start of exactly 0 stands still for good, as was read. Below 0 the lift does go on in the simulation, but the drawing (`09-ways.ts`) takes it for not begun and puts it back at the top. `Math.max(1, …)` cures both. What remains: whoever gets there that early waits until the 61st second of the game, because the clock cannot jump further. In the whole mission nobody is there that early.
 
@@ -25,7 +55,7 @@ I no longer touch `lean.ts`, the leaning half in `places.ts` and `lean()` in `09
 **A fault there that I found and left alone:** in every game that begins in an act after `lean`, everybody is called back to `cloth` after 25 s (tick 751; tried with `lift`, `ward`, `saws` and `last`). `gather()` finds nobody on eight, takes it for "somebody is further down already" and sends `goto: 'cloth'` (line 254) whatever act it is. Asking first whether the act is `down` or `lean` should do; I have not tried it.
 
 
-`origin/build` is merged up to `88cbdb9`. Lab, moments, curve, tests, network and step time were measured on `0bd152f`; only two pages in `reports/gameplay` came after it. The table of the four friends is from `a4cc5ac` and the sentences from just before `0b6aca5`: after them only the timing of some lines, one reminder and drawing changed, with the city of `cloud-inputs-1224-1145`. Nothing outside my own files is changed.
+`origin/build` is merged up to `88cbdb9`; the two commits after it touch only tools and docs. Nothing outside my own files is changed.
 
 ### 1. First of all: the mission that could stand still
 
@@ -36,6 +66,8 @@ I no longer touch `lean.ts`, the leaning half in `places.ts` and `lean()` in `09
 - Together with the new scene at the crack: whoever still hung from the edge when the rim came up hung there until the half fell. He is taken by the collar now, alone after 1.8 s, with friends after 3.5. And the picture of the last part lay half behind that rim, for people who looked straight at it.
 
 ### 2. A part for the third and fourth friend
+
+(The numbers here and in the next two parts are those of the round before the critique.)
 
 - **`down`: his last round is done for him.** Window, door, book, three places. Alone he does it himself, as before, and it is as quiet.
 - **`ward`: under the crack.** The stone that shakes the lamp cracks the ceiling. One has the lamp, three men lie at the window, and every seven seconds a lump comes down on whoever carries one. A bed on its end holds it up, as long as somebody leans on it.
@@ -74,48 +106,46 @@ Nothing here needs 7.65 m/s. `tests/missions/top-down-gait.test.ts` plays the wh
 
 ### The curve
 
-`tools/lab/shape.ts 09 --seeds 4`, one player who goes straight for the goal: 11:45, 10:42, 12:36 and **4:31**. Eight kinds of play, no silence, longest of one kind 2:42. With seeds 1 and 2 alone the tool says "meets the measure", with all four it puts a cross because of seed 4.
-
-Seed 4: he drops through the gap after the leaning, lands on six with the red floor 3.7 m under him, and walks off the open edge over the ponds instead of taking the stairs eight steps away. I checked in that very state that the stairs are open. Outside, the mission goes on by `out`, as it is meant to for whoever leaves the tower, and half of it is left out. Whether people do that, only people can show.
+Not measured again with `shape.ts` since the critique; the table at the top is what I have. What I found on seed 4 the round before still stands: whoever drops through the gap after the leaning can walk off the open edge on six, and then half of the mission is left out.
 
 ## Tested
 
-`npm run lab -- 09 --seeds 3 --budget 1500` on `0bd152f`:
+On `8cb035d2`. `npm run lab -- 09 --seeds 3 --budget 1500`:
 
 ```
 09-top-down
 player                    finished  by accident  quiet s   KB/s  step ms   broken rules
-stranger                  2 of 2                       0      0      0.0   
-moment, plays along       1 of 1                       0      0      0.0   
-moment, looks away        1 of 1                       0      0      0.0   
-control                   1 of 1                       0     21     10.2   
-moment, stops             1 of 1                       0      0      0.0   
-moment, runs back         1 of 1                       0      0      0.0   
-moment, shoots elsewhere  1 of 1                       0      0      0.0   
-moment, goes down         1 of 1                       0      0      0.0   
-moment, stays behind      1 of 1                       0      0      0.0   
-wanderer                  3 of 3                       0     16      8.8   
-jumper                    3 of 3                       0     20      8.2   
-runner                    3 of 3                       0     19      9.0   
-sitter                    3 of 3                       0     19      9.1   
-vandal                    3 of 3                       0      9      9.2   
-backtracker               3 of 3                       0     21      8.7   
-driver                    3 of 3                       0     19      9.5   
-speedrunner               3 of 3                       0     13      9.8   
-pair                      3 of 3                       0     31     16.3   
-pacifist                  3 of 3                       0     23     10.2   
-trespasser                3 of 3                       0     15     10.0   
-stranger 1: found the way in 6 of 6 acts. roof alone (1:45), knocking alone (0:04), ward alone (0:00), saws alone (1:54), out alone (0:08), look alone (0:15)
-stranger 2: found the way in 9 of 9 acts. roof alone (3:23), knocking alone (0:05), door alone (2:05), lean alone (1:16), cloth alone (2:48), lift alone (0:00), ward alone (0:04), out alone (0:14), look alone (0:15)
+stranger                  2 of 2                       0      0      0.0   1 2 3 4
+moment, plays along       1 of 1                       0      0      0.0
+control                   1 of 1                       0     10      6.8
+moment, runs back         1 of 1                       0      0      0.0
+moment, looks away        1 of 1                       0      0      0.0
+moment, stops             1 of 1                       0      0      0.0
+moment, shoots elsewhere  1 of 1                       0      0      0.0
+moment, goes down         1 of 1                       0      0      0.0
+moment, stays behind      1 of 1                       0      0      0.0
+wanderer                  3 of 3                       0     12      7.3
+jumper                    3 of 3                       0      8      7.4
+runner                    3 of 3                       0     12      8.4
+sitter                    3 of 3                       0     13      6.9
+vandal                    3 of 3                       0     12      8.3
+driver                    3 of 3                       0     12      8.5
+backtracker               3 of 3                       0     11      7.8
+speedrunner               3 of 3                       0     10      7.7
+pacifist                  3 of 3                       0     10      8.2
+pair                      3 of 3                       0     31     16.4
+trespasser                3 of 3                       0     12      8.2
+stranger 2: found the way in 8 of 10 acts. roof alone (1:46), knocking alone (0:44), door alone (1:38), cloth NOT alone (3:36), lift NOT alone (3:23), ward alone (2:10), saws alone (0:25), last alone (0:13), out alone (0:12), look alone (0:15)
+stranger 1: found the way in 5 of 9 acts. roof alone (0:57), knocking NOT alone (3:17), door NOT alone (3:30), cloth NOT alone (3:38), lift NOT alone (4:29), ward alone (1:14), saws alone (1:44), out alone (0:14), look alone (0:15)
 
-43 games, 334 minutes of play in 963 s (2987 s of computing). Lists: content/missions/<mission>/LAB.md
+43 games, 406 minutes of play in 1032 s (3197 s of computing).
 ```
 
+- **The stranger is new in this table and not new in the mission.** It has no marker and only follows light and voices, and rules 1 to 4 are the four acts in which it got lost. I played six of them on the state before this round and six on this one: three of six got lost in both, only on other seeds. By acts it was 4 of 51 before and 7 of 52 now, so I cannot rule out that it has become a little worse. Lost before in `door` (2), `cloth`, `lift`; now in `door` (2), `cloth` (2), `lift` (2), `knocking`. The light it runs after most is the one on the server racks on seven. With the marker nobody gets lost.
 - `moments 09`: 21 of 21, seven habits on seeds 1 to 3.
-- `tests/missions/top-down*.test.ts`: 72 tests, all pass.
-- `tests/net/life.ts 09-top-down`: `late`, `loading`, `asleep`, `back` good.
-- **Step time: not below your 6 ms.** One game alone on the machine: 1.4 ms on average, the slowest hundredth 6.8 (4.2 in my last round), all of it in `lean`, single steps up to 32. In the lab, several games at once, 8 to 10, the pair 16. The cause and a tried patch: Need 1.
-- `npx tsc --noEmit`: nothing in my files. `tools/lab/arrow.ts` (`dive` on `World`) and `tests/sim/gait.test.ts` (2 arguments) as they stand in build.
+- `tests/missions/top-down*.test.ts`: 76 tests, all pass. Row 09 of `c-signals.test.ts` passes again: five rows were missing in `SIGNALS.md`.
+- `npx tsc --noEmit`: nothing in my files; `tools/lab/arrow.ts` and `tests/sim/gait.test.ts` as they stand in build.
+- **Not done again this round:** `tests/net/life.ts`, and the step time of one game alone on the machine (the slowest hundredth was 6.8 ms, your aim is 6). In the lab, several games at once, it is 7 to 9, the pair 16, as before.
 - Nobody has seen any of it.
 
 ## Pictures, please
@@ -125,10 +155,11 @@ stranger 2: found the way in 9 of 9 acts. roof alone (3:23), knocking alone (0:0
 3. **Film, from `last` to `look`.** Do nearly two hundred men who make room look like a crowd, or like pieces being pushed? Does one see who the brother is?
 4. Still, act `door`: the crooked frame with the light under it. Does one see that it will not open, and where the bar is one floor up?
 5. Stills: the hospital with the crack over the beds; the archive with the three ropes, and the same ropes from outside at the windlass; the aerial lying down and standing.
-6. Film, 60 s, nobody shoots, down from ten to one with a stop at each small situation: boots (10), sweeper (9), telephone (7), window cleaner (6), copier (4), listener (2), seventh bowl (1). Do they look like men with something to do?
+6. Film, 60 s, nobody shoots, down from ten to one with a stop at each small situation: boots (10), sweeper (9), telephone (9, while the guard does his round), window cleaner (6), copier (4), listener (2), seventh bowl (1). Do they look like men with something to do?
 7. Still open from before: the leaning through the player's eyes, from `lean` to `cloth`; and from outside, (175.5, −5.4, 101.7) → (148.3, −5.4, 64.4).
-8. Film, act `down`, three friends: the round for him. Do they find window, door and book by the marker, and is it still the quiet floor?
+8. Film, act `down`, three friends: the round for him. Do they find window and book by the marker, and is it still the quiet floor?
 9. Still, act `ward`: the bed on its end under the crack, once leaning and once held up. Does one see that it holds the ceiling?
+10. Film, 30 s, act `drive`, from "Now what does this one want?" to the carts, one player who does nothing: the night guard gets out and puts his hand on the shoulder. Does one see him get out, or does he pop up beside the van? And at the carts: does he look back while somebody says "I think that was thank you."?
 
 ## Needs from others
 
@@ -168,8 +199,8 @@ stranger 2: found the way in 9 of 9 acts. roof alone (3:23), knocking alone (0:0
 9. `src/sim`: `weaponsLowered` binds only the four. A truce in which the others stop too is hand work (`truce` in `below.ts`).
 10. `src/sim`: a wounded man who is hidden (`mode: 'hide'`) can still be lifted by somebody standing over him. I move him away as well.
 11. `src/sim/mission.ts`: `active: false` in the definition of a prop is accepted and does nothing. Only `setProp` in the setup works.
-12. `src/client/audio`: `cloth/horn` (I send `host/recall` in its place), `ward/crack`, and new: `five/askew`, wood that slides over floorboards.
-13. `src/client/stage/lines.ts`: a place for the speakers `surgeon` and `caller`, the second at the telephone on seven, as if down a line. Both fall back to the party.
+12. `src/client/audio`: `cloth/horn` (I send `host/recall` in its place), `ward/crack`, and `five/askew`, wood that slides over floorboards. In `detail.ts:179` `guard/handle` and `phone/yours` are never sent any more, and may go.
+13. `src/client/stage/lines.ts`: a place for the speakers `surgeon` and `caller`, the second at the telephone on nine, as if down a line. Both fall back to the party.
 14. Street population walks against glass at (118, −33, 59), (130, −32, 35) and (123, −31, 30).
 15. `tools/city/heroes/jc-kellam`: the lobby's curved wall (panels 1709 to 1719) runs out through the outer wall beside the entrance. This mission takes three of them out, others near the tower still have it.
 16. Weather: torn cloud with a hard low sun. There is only `overcast`.
@@ -184,4 +215,4 @@ stranger 2: found the way in 9 of 9 acts. roof alone (3:23), knocking alone (0:0
 - The first stone's corner is a way down for whoever falls through it, and then the rest of the radio call is left out.
 - In the opening a hand should take the cup. No body can do that yet, so it goes over the edge.
 - The sloped red sheet above the beam round the roof is still only drawn. One sees it from outside.
-- `reports/gameplay/orders.md` has three orders for this mission (`down`, `lift`, `last`), which came into build while the last checks ran. None of them is begun. The one for `down` puts two sappers on the stairs of the quiet floor, where his round is now: both fit only if they come after it.
+- `reports/gameplay/orders.md` has three orders for this mission (`down`, `lift`, `last`). None of them is begun: I have asked twice whether they are for me. The one for `down` puts two sappers on the stairs of the quiet floor, where his round is; the critique has just made that shorter. Both fit only if they come after it.
