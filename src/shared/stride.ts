@@ -1,4 +1,4 @@
-import { gait, PACE, PUSH } from './gait.ts';
+import { gait, PACE, PUSH, steepness } from './gait.ts';
 import { UNITS } from './constants.ts';
 
 // How fast soldiers and people of the town go, beside a player who goes as gait.ts says.
@@ -48,7 +48,10 @@ export const nudge = (speed: number) => (gait.on ? speed * 0.25 : speed);
  * THE SECOND RULE. Whoever sees a blow coming used to be a step and a half away in a third of a second. Now he has to get going first. So
  * every warning is longer by the time he needs for that, in ticks: as many as before then get out of reach by stepping aside, not only by a dive.
  */
-const ROOM = 1.5, HEED = Math.round(30 * (Math.sqrt((2 * ROOM) / (0.85 * PUSH.start)) - ROOM / WAS.jog));
+const ROOM = 1.5,
+  /** What the first soft step costs him, in seconds. */
+  SOFT = (PUSH.off / PUSH.start) * (Math.log(1 / PUSH.rest) / (1 - PUSH.rest) - 1),
+  HEED = Math.round(30 * (Math.sqrt((2 * ROOM) / (0.85 * PUSH.start)) + SOFT - ROOM / WAS.jog));
 export const heed = () => (gait.on ? HEED : 0);
 
 /**
@@ -137,20 +140,25 @@ export function stride(v: [number, number], wantX: number, wantZ: number, gear: 
   const most = PACE.sprint * gear.top * left, asks = Math.sqrt(wantX * wantX + wantZ * wantZ), k = asks > most ? most / asks : 1;
   const x = wantX * k - v[0], z = wantZ * k - v[1], far = Math.sqrt(x * x + z * z), now = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
   if (far < 0.02) { v[0] = wantX * k; v[1] = wantZ * k; return; }
-  let push = PUSH.start * gear.start * left;
+  // The first step is a lean for him as for the player, if he wants to run. Small steps in a fight are made at once.
+  const begin = asks > PACE.walk ? PUSH.rest + (1 - PUSH.rest) * Math.min(1, now / PUSH.off) : 1, back = asks > 0.05 && wantX * v[0] + wantZ * v[1] < 0 ? PUSH.back : 1;
+  let push = PUSH.start * gear.start * left * begin;
   if (now > 0.25) {
     const along = (x * v[0] + z * v[1]) / (far * now), bend = PUSH.bend * gear.bend,
-      on = along > 0 ? push + (PUSH.late * gear.start * left - push) * Math.min(1, now / most) : hold(now) * gear.brake;
+      on = along > 0 ? push + (PUSH.late * gear.start * left - push) * Math.min(1, now / most) : hold(now) * gear.brake * back;
     push = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (bend * bend));
   }
   const step = Math.min(push * dt, far) / far;
   v[0] += x * step; v[1] += z * step;
 }
+/** What is left of his pace where the ground rises by `rise` metres per metre. The nearer he is to the most he can do, the more it costs him, as the player. */
+export const climbs = (rise: number, pace: number, gear: Gear) => steepness(rise, pace / gear.top);
 /** How far he can turn in one step: quickly on the spot, and at a run no faster than his legs take him round. */
 export const swing = (speed: number, gear: Gear, dt: number) => dt * (speed < 0.5 ? gear.spin : Math.min(gear.spin, (2.2 * PUSH.bend * gear.bend) / speed));
 /** Straight ahead only: the speed after one step from `now` on the way to `want`, whatever the most is that he could do by himself. */
 export function build(now: number, want: number, gear: Gear, dt: number) {
   if (now >= want) return Math.max(want, now - hold(now) * gear.brake * dt);
   const late = Math.min(1, now / PACE.sprint);
-  return Math.min(want, now + (PUSH.start + (PUSH.late - PUSH.start) * late) * gear.start * dt);
+  const begin = want > PACE.walk ? PUSH.rest + (1 - PUSH.rest) * Math.min(1, now / PUSH.off) : 1;
+  return Math.min(want, now + (PUSH.start + (PUSH.late - PUSH.start) * late) * begin * gear.start * dt);
 }

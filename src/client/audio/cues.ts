@@ -1,6 +1,7 @@
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Speech } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
+import { shouted } from '../core/turns.ts';
 import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
 import { spot, toldAs } from './signals.ts';
 import { slug } from './words.ts';
@@ -206,10 +207,10 @@ export class Cues {
       const key = `line.${e.speaker === 'player' ? speaker?.character : e.speaker}.${slug(e.id)}`;
       if (!bank.has(key)) continue;
       const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
-      // Two people never talk over each other. The mixer waits for a line that is still being decoded.
-      const wait = Math.max(AHEAD, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
+      // Whose turn it is has been settled in core/turns.ts. Only somebody who shouts comes into another's sentence. The mixer waits for a line that is still being decoded.
+      const wait = Math.max(AHEAD, shouted(e.id) ? 0 : this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);
-      this.busy = mixer.now + wait + length + 0.15;
+      this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;
       this.speakUntil = this.busy;
     }

@@ -319,9 +319,11 @@ def mercy():
     # The hands open first and are up within a third of a second. His arms come up past the face.
     record("letGo", 0.45, dict(rp=[(0, (0.26, -0.3, -0.3)), (0.35, (0.36, 0.02, -0.4)), (1, R)], lp=[(0, (-0.26, -0.3, -0.3)), (0.35, (-0.36, 0.02, -0.4)), (1, left(R))]),
            {**HIGH}, loop=False, layer="arms", cls="letGo")
-    # Walking backwards. The hands shake a little and push: no, no.
-    record("handsUp", 1.8, dict(rp=[(0, R), (0.25, at(0.02, 0.02, -0.05)["rp"]), (0.5, at(0, -0.02, 0.02)["rp"]), (0.75, at(0.02, 0.01, -0.06)["rp"])], lp=[(0, left(R)), (0.25, at(0, -0.01, 0.01)["lp"]), (0.5, at(0.02, 0.02, -0.06)["lp"]), (0.75, at(0, 0, 0)["lp"])]),
-           {**HIGH}, layer="arms", cls="handsUp")
+    # Walking backwards. At 15 m a man is as tall as a thumb: only great strokes are seen there. A white cloth in his right hand goes over
+    # his head from side to side, the left one is flat and wide open. src/client/stage/gestures.ts draws the cloth.
+    wave = [(0, (0.2, 0.52, -0.16)), (0.25, (0.62, 0.3, -0.12)), (0.5, (0.2, 0.52, -0.16)), (0.75, (0.02, 0.5, -0.2))]
+    record("handsUp", 1.4, dict(rp=wave, rd=[(0, (0.1, 0.99, 0)), (0.25, (0.75, 0.66, 0)), (0.5, (0.1, 0.99, 0)), (0.75, (-0.55, 0.83, 0))], lp=[(0, (-0.44, 0.42, -0.14)), (0.25, (-0.38, 0.47, -0.16)), (0.5, (-0.5, 0.38, -0.14)), (0.75, (-0.56, 0.32, -0.12))]),
+           {**HIGH, "rg": 0.9}, layer="arms", cls="handsUp", fps=20)
     # On both knees, leaning back, his face up at whoever stands before him. He shakes his head, and once he bows to the ground and up again.
     up = dict(root=(0, -0.45, 0.04), spine=(0, -8, 0))
     record("beg", 5.2, dict(root=[(0, up["root"]), (0.55, up["root"]), (0.68, (0, -0.465, 0.08)), (0.78, (0, -0.465, 0.08)), (0.9, up["root"])],
@@ -349,7 +351,7 @@ def idling():
            head=[(0, (0, 20, 0)), (0.2, (-14, 14, 0)), (0.36, (-14, 12, 0)), (0.5, (0, 24, 0)), (0.72, (0, 14, 0)), (0.82, (0, 14, 0)), (0.92, (10, 12, 0))], spine=[(0, (0, 9, 0)), (0.5, (0, 12, 0)), (0.75, (0, 14, 0)), (0.92, (0, 8, 0))]),
            dict(hips=(0, 3, 0), rg=0, lg=0, re=(0.85, -0.6, 0.2), le=(-0.85, -0.6, 0.2)), breathe=1.0, fps=15)
     # On one knee before it, a stick in his right hand: he turns a log over, blows, shields his face, looks up at the others.
-    poke = [(0, (0.12, 0.36, -0.42)), (0.1, (0.08, 0.3, -0.5)), (0.17, (0.16, 0.36, -0.46)), (0.24, (0.08, 0.3, -0.5)), (0.31, (0.16, 0.36, -0.46)), (0.42, (0.2, 0.42, -0.34)), (0.8, (0.2, 0.42, -0.34))]
+    poke = [(0, (0.14, 0.48, -0.4)), (0.1, (0.12, 0.44, -0.47)), (0.17, (0.18, 0.48, -0.42)), (0.24, (0.12, 0.44, -0.47)), (0.31, (0.18, 0.48, -0.42)), (0.42, (0.2, 0.46, -0.34)), (0.8, (0.2, 0.46, -0.34))]
     record("stoke", 8.0, dict(R=poke, rd=[(0, (-0.1, -0.35, -0.93)), (0.1, (-0.05, -0.5, -0.86)), (0.2, (-0.25, -0.35, -0.9)), (0.31, (-0.2, -0.3, -0.93)), (0.45, (-0.1, -0.2, -0.97))],
            L=[(0, (-0.2, 0.5, -0.36)), (0.38, (-0.2, 0.5, -0.36)), (0.45, (-0.12, 0.95, -0.42)), (0.56, (-0.12, 0.95, -0.42)), (0.66, (-0.2, 0.5, -0.36))], ld=[(0, (0.6, 0.2, -0.8)), (0.38, (0.6, 0.2, -0.8)), (0.46, (0.9, 0.4, 0)), (0.56, (0.9, 0.4, 0)), (0.66, (0.6, 0.2, -0.8))],
            spine=[(0, (0, 30, 0)), (0.3, (-4, 32, 0)), (0.42, (0, 38, 0)), (0.56, (0, 38, 0)), (0.7, (0, 18, 0)), (0.9, (0, 20, 0))], head=[(0, (0, 40, 0)), (0.42, (0, 34, 0)), (0.56, (0, 34, 0)), (0.7, (24, -6, 0)), (0.84, (-18, -6, 0)), (0.94, (0, 34, 0))]),
@@ -386,12 +388,42 @@ def idling():
             b = np.sin(4 * np.pi * t); return dict(feet, root=A(k["root"]) + [0.02 * np.sin(2 * np.pi * t), 0.012 * b, 0], spine=A(k["spine"]) + [0, 2 * b, 0])
         return f
     # Going backwards the foot on the ground runs forward under him, and the other way round.
-    grip = dict(R=(0.13, 0.46, -0.5), L=(-0.13, 0.46, -0.5), rd=(-1, 0.05, 0), ld=(1, 0.05, 0), rg=1.0, lg=1.0, re=(0.7, -0.1, 0.7), le=(-0.7, -0.1, 0.7))
+    grip = dict(R=(0.13, 0.53, -0.46), L=(-0.13, 0.53, -0.46), rd=(-1, 0.05, 0), ld=(1, 0.05, 0), rg=1.0, lg=1.0, re=(0.7, -0.1, 0.7), le=(-0.7, -0.1, 0.7))
     record("drag", TURN, dict(head=[(0, (0, 14, 0)), (0.5, (6, 16, 0))]), {**grip, "at": 0.0, "root": (0, -0.2, 0.2), "hips": (0, 34, 0), "spine": (0, 22, 0)}, more=steps(1, 0.16, 0.06), fps=24, anim="operate")
     push = dict(R=(0.17, 0.5, -0.52), L=(-0.17, 0.5, -0.52), rd=(-0.9, 0.3, 0.2), ld=(0.9, 0.3, 0.2), rg=0.1, lg=0.1, re=(0.8, -0.1, 0.5), le=(-0.8, -0.1, 0.5))
     record("push", TURN, dict(head=[(0, (0, 10, 0)), (0.5, (-6, 8, 0))]), {**push, "at": 0.34, "root": (0, -0.2, 0.12), "hips": (0, 44, 0), "spine": (0, 18, 0)}, more=steps(-1, 0.14, 0.07), fps=24, anim="operate")
 
 
+
+# The hand on a real spear is 0.93 m above its butt, held_spear in kit_gear.py. And from one of the two at a bet to the other, src/sim/pastime.ts.
+BUTT, HANDS = 0.93, 1.15
+
+
+def waiting():
+    """Men who have stood in one place for hours. Asleep on the spear, and the friend who puts an end to it, keep their own weapon in the hand."""
+    # Both hands on the shaft, the forehead almost on them. The knees give, he catches himself, looks as if nothing had happened, and goes again.
+    x, z = 0.05, -0.34; shaft = dict(R=(x, BUTT + 0.02, z), L=(x, BUTT + 0.36, z), rd=(0, 1, 0), ld=(0, 1, 0), rg=1.0, lg=1.0, re=(0.9, -0.5, 0.2), le=(-0.95, -0.2, 0.2))
+    gone_, caught = dict(root=(0.02, -0.075, -0.09), spine=(4, 30, 3), head=(6, 50, 8)), dict(root=(0, -0.02, -0.02), spine=(0, 8, 0), head=(0, -4, 0))
+    record("doze", 9.0, dict(root=[(0, (0.01, -0.045, -0.06)), (0.3, gone_["root"]), (0.52, (0.03, -0.11, -0.1)), (0.56, caught["root"]), (0.68, caught["root"]), (0.86, (0.01, -0.035, -0.05))],
+           spine=[(0, (2, 22, 1)), (0.3, gone_["spine"]), (0.52, (5, 35, 4)), (0.56, caught["spine"]), (0.68, caught["spine"]), (0.86, (2, 17, 0))],
+           head=[(0, (4, 36, 5)), (0.3, gone_["head"]), (0.52, (6, 56, 9)), (0.56, caught["head"]), (0.62, (26, -2, 0)), (0.7, (-18, 2, 0)), (0.78, (0, 10, 0)), (0.9, (2, 26, 3))]),
+           {**shaft, "lf": (-0.16, -0.05, 14, 0, 0), "rf": (0.16, 0.1, -20, 0, 0)}, breathe=1.6, fps=15)
+    # Beside him, 0.9 m away. Is he asleep? A foot back, a good one against the shin, and then he laughs at him with his whole back.
+    toe = lambda z, y, p: (0.13, z, -6, y, p); laugh = [(0.56 + 0.055 * i, (0, -6 if i % 2 else 3, 0)) for i in range(7)]
+    record("kick", 3.6, dict(rf=[(0, toe(0.05, 0, 0)), (0.12, toe(0.05, 0, 0)), (0.17, toe(0.34, 0.2, -20)), (0.28, toe(-0.62, 0.22, 6)), (0.31, toe(-0.5, 0.2, 4)), (0.42, toe(0.05, 0, 0)), (0.9, toe(0.05, 0, 0))],
+           root=[(0, (0, -0.02, -0.03)), (0.12, (-0.05, -0.025, -0.02)), (0.2, (-0.09, -0.04, -0.05)), (0.26, (-0.09, -0.045, 0.05)), (0.42, (0, -0.02, 0.03)), (0.9, (0, -0.02, 0))],
+           spine=[(0, (0, 14, 0)), (0.12, (0, 12, 0)), (0.2, (0, 16, 0)), (0.26, (0, -8, 0)), (0.42, (0, -4, 0)), *laugh, (0.96, (0, 10, 0))], head=[(0, (0, 14, 8)), (0.12, (0, 12, -6)), (0.26, (0, 22, 0)), (0.42, (0, 8, 0)), (0.6, (0, -14, 0)), (0.85, (0, -12, 0)), (0.96, (0, 10, 6))]),
+           dict(R=(0.34, BUTT + 0.02, -0.2), rd=(0, 1, 0), rg=1.0, re=(0.9, -0.5, 0.2), lp=(-0.27, -0.46, -0.04), ld=(0.1, 0.3, -0.95), lg=0.5, le=(-0.9, -0.3, 0.3), lf=(-0.13, -0.03, 10, 0, 0)), loop=False, fps=24)
+    # A bet, face to face: hands on it, three times. Then he counts it into his palm and holds it under the other's nose, and hands again.
+    mid = -HANDS / 2; palm = A([-0.12, 1.06, -0.36]); shake = lambda t: [(t + 0.03 * i, (0.0, 1.08 + (0.045 if i % 2 else -0.045), mid)) for i in range(6)]
+    coins = [(0.42 + 0.035 * i, tuple(palm + [0.03, 0.045 if i % 2 else 0.14, 0.0])) for i in range(6)]
+    record("bet", 7.0, dict(R=[(0, (0.0, 1.08, mid)), *shake(0.03), (0.28, (0.24, 1.02, -0.3)), (0.36, (0.2, 1.1, -0.32)), *coins, (0.68, (0.2, 1.12, -0.34)), (0.74, (0.1, 1.34, -0.44)), (0.79, (0.16, 1.3, -0.4)), (0.84, (0.1, 1.34, -0.44)), (0.95, (0.0, 1.08, mid))],
+           rd=[(0, (-0.1, 0.9, -0.35)), (0.2, (-0.1, 0.9, -0.35)), (0.29, (-0.4, 0.7, -0.5)), (0.36, (-0.6, 0.35, -0.6)), (0.43, (-0.7, 0.1, -0.6)), (0.62, (-0.7, 0.1, -0.6)), (0.74, (-0.4, 0.9, 0)), (0.84, (-0.4, 0.9, 0)), (0.95, (-0.1, 0.9, -0.35))], rg=[(0, 0.45), (0.2, 0.45), (0.3, 0.5), (0.42, 0.7), (0.62, 0.7), (0.74, 0.85), (0.84, 0.85), (0.95, 0.35)],
+           L=[(0, (-0.27, 0.92, -0.08)), (0.26, (-0.27, 0.92, -0.08)), (0.38, tuple(palm)), (0.63, tuple(palm)), (0.74, (-0.13, 1.12, -0.46)), (0.86, (-0.13, 1.12, -0.46)), (0.96, (-0.27, 0.94, -0.1))], ld=[(0, (0.1, 0.4, -0.9)), (0.24, (0.1, 0.4, -0.9)), (0.4, (-0.85, 0.1, -0.4)), (0.86, (-0.85, 0.1, -0.4)), (0.96, (0.1, 0.4, -0.9))], lg=[(0, 0.4), (0.38, 0.1), (0.86, 0.1)],
+           head=[(0, (0, 0, 0)), (0.12, (0, 6, 4)), (0.3, (0, 10, 0)), (0.42, (8, 30, 0)), (0.62, (8, 30, 0)), (0.74, (0, 0, -6)), (0.86, (0, 2, 6))], spine=[(0, (6, 10, 0)), (0.2, (6, 10, 0)), (0.34, (0, 5, 0)), (0.6, (0, 9, 0)), (0.74, (0, 9, 0)), (0.95, (6, 10, 0))]),
+           dict(hips=(0, 2, 0), re=(0.85, -0.6, 0.25), le=(-0.85, -0.6, 0.25), lf=(-0.14, -0.1, 10, 0, 0), rf=(0.15, 0.1, -20, 0, 0)), breathe=0.8, fps=20, beat=True)
+
+
 def clips(keyed=None, guard=None):
-    for part in (water, hurt, carries, work, rest, fright, rises, mercy, idling):
+    for part in (water, hurt, carries, work, rest, fright, rises, mercy, idling, waiting):
         part()

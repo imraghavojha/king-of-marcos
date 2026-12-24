@@ -1,4 +1,4 @@
-"""How people move. python3 clips.py <output folder>   Writes motion.json and motion.bin in the players' format (players/clips.py write()).
+"""How people move. python3 clips.py <output folder>   (`clips.py grips` first, when a grip in the hand changes)   Writes motion.json and motion.bin in the players' format (players/clips.py write()).
 
 Walks, runs, limps and the pair that comforts each other come from Carnegie Mellon captures, the rest is keyed. `at` says what a clip is for:
 move (one step cycle), stand, low (on the ground or a kerb), once (played through). hands: which clips leave a hand free to hold something.
@@ -42,9 +42,9 @@ def standing():
     hold("mouth", 3.8, back({**RIGHT, "rp": (0.035, 0.155, -0.175), "rd": (-0.75, 0.62, 0.1), "re": (0.6, -0.8, -0.1), "rg": 0.12, "lp": (0.14, -0.25, -0.20), "ld": (0.4, 0.9, -0.1), "le": (-0.75, -0.6, 0), "lg": 0.4, "head": (0, 5, 0)}, (0.4, dict(head=(-7, 7, 2), spine=(-6, 7, 6))), (0.7, dict(head=(4, 6, -1)))), breathe=1.7)
     hold("handsHead", 4.0, back({**EVEN, "rp": (0.115, 0.355, 0.015), "rd": (-0.75, 0.5, 0.35), "re": (1, 0.05, -0.35), "lp": (-0.115, 0.355, 0.015), "ld": (0.75, 0.5, 0.35), "le": (-1, 0.05, -0.35), "rg": 0.12, "lg": 0.12, "spine": (0, -2, 0), "head": (0, -4, 0)}, (0.35, dict(hips=(8, 1, 0), head=(9, 0, 2))), (0.7, dict(hips=(-7, 1, 0), head=(-8, -2, -2)))), breathe=1.8)
     # Filming: phone in front of the face, elbows tucked in. It drops a little when he forgets it.
-    phone = dict(rp=(0.055, 0.115, -0.395), rd=(-0.92, 0.35, 0.1), re=(0.45, -0.9, 0.0), rg=0.55, lp=(-0.055, 0.075, -0.385), ld=(0.9, 0.35, 0.1), le=(-0.45, -0.9, 0), lg=0.4)
-    hold("phoneFilm", 5.6, back({**LEFT, **phone, "head": (0, -2, 0)}, (0.35, dict(rp=(0.065, 0.125, -0.40), lp=(-0.045, 0.085, -0.39), hips=(-9, 0, 4))), (0.62, dict(rp=(0.06, 0.03, -0.35), lp=(-0.05, -0.005, -0.34), head=(4, -7, 0))), (0.85, dict(rp=(0.055, 0.115, -0.395), lp=(-0.055, 0.075, -0.385)))), prop="phone")
-    hold("phoneCall", 4.6, back({**RIGHT, **HANG, "rp": (0.115, 0.165, -0.035), "rd": (-0.1, 0.92, 0.25), "re": (0.8, -0.6, -0.2), "rg": 0.6, "head": (-5, 7, 5), "lp": (0.10, -0.27, -0.20), "ld": (0.5, 0.85, 0), "le": (-0.8, -0.6, 0)}, (0.3, dict(hips=(14, 2, -3), head=(8, 9, 5))), (0.65, dict(hips=(-10, 0, -4), head=(-14, 3, 5)))), prop="phone")
+    phone = dict(rp=(0.075, 0.115, -0.385), rd=(-0.15, 0.98, 0.1), re=(0.55, -0.85, 0.0), rg=0.55, lp=(0.045, -0.035, -0.335), ld=(0.75, 0.6, 0.1), le=(-0.6, -0.8, 0), lg=0.5)
+    hold("phoneFilm", 5.6, back({**LEFT, **phone, "head": (0, -2, 0)}, (0.35, dict(rp=(0.085, 0.125, -0.39), lp=(0.055, -0.025, -0.34), hips=(-9, 0, 4))), (0.62, dict(rp=(0.075, 0.02, -0.34), lp=(0.045, -0.12, -0.30), head=(4, -7, 0))), (0.85, dict(rp=(0.075, 0.115, -0.385), lp=(0.045, -0.035, -0.335)))), prop="phone", grip=dict(R="phone"))
+    hold("phoneCall", 4.6, back({**RIGHT, **HANG, "rp": (0.115, 0.165, -0.035), "rd": (-0.1, 0.92, 0.25), "re": (0.8, -0.6, -0.2), "rg": 0.6, "head": (-5, 7, 5), "lp": (0.10, -0.27, -0.20), "ld": (0.5, 0.85, 0), "le": (-0.8, -0.6, 0)}, (0.3, dict(hips=(14, 2, -3), head=(8, 9, 5))), (0.65, dict(hips=(-10, 0, -4), head=(-14, 3, 5)))), prop="phone", grip=dict(R="phone"))
     # Talking to somebody, hands half way up.
     say = dict(rp=(0.20, -0.22, -0.32), rd=(-0.55, 0.45, -0.7), re=(0.5, -0.85, 0.2), lp=(-0.21, -0.27, -0.27), ld=(0.55, 0.45, -0.7), le=(-0.5, -0.85, 0.2), rg=0.15, lg=0.2)
     hold("talk", 3.6, back({**LEFT, **say}, (0.18, dict(rp=(0.27, -0.13, -0.33), head=(5, 0, 2))), (0.36, dict(rp=(0.17, -0.27, -0.33), lp=(-0.27, -0.18, -0.30))), (0.58, dict(rp=(0.30, -0.16, -0.27), lp=(-0.19, -0.29, -0.29), head=(-6, 2, -2))), (0.8, dict(rp=(0.18, -0.21, -0.35)))), breathe=1.3)
@@ -59,9 +59,9 @@ def standing():
     hold("bang", 1.7, back({**EVEN, "lf": (-0.13, -0.14, 6, 0, 0), "rf": (0.15, 0.14, -24, 0, 0), "spine": (0, 8, 0), "lp": (-0.17, 0.02, -0.42), "ld": (0.4, 0.9, -0.1), "le": (-0.6, -0.8, 0), "lg": 0.1, "rp": (0.17, 0.17, -0.29), "rd": (-0.75, 0.6, 0.2), "re": (0.8, -0.6, 0), "rg": 1.0}, (0.13, dict(rp=(0.12, 0.10, -0.47)), "in"), (0.27, dict(rp=(0.17, 0.18, -0.29))), (0.40, dict(rp=(0.12, 0.09, -0.47)), "in"), (0.54, dict(rp=(0.18, 0.18, -0.28))), (0.67, dict(rp=(0.12, 0.10, -0.47), head=(0, -3, 0)), "in")))
     hold("listen", 4.0, back({**EVEN, "spine": (0, 9, 0), "head": (62, 2, 6), "lp": (-0.13, 0.06, -0.40), "ld": (0.3, 0.95, 0), "le": (-0.7, -0.7, 0), "lg": 0.05, "rp": (0.15, -0.02, -0.39), "rd": (-0.3, 0.95, 0), "re": (0.7, -0.7, 0), "rg": 0.05}, (0.5, dict(head=(58, 5, 8)))))
     # A shawl or coat held shut at the breast.
-    hold("wrap", 4.2, back({**RIGHT, "rp": (0.025, -0.135, -0.205), "rd": (-0.65, 0.7, -0.1), "re": (0.7, -0.75, 0), "rg": 0.95, "lp": (-0.02, -0.19, -0.215), "ld": (0.65, 0.7, -0.1), "le": (-0.7, -0.75, 0), "lg": 0.95, "spine": (-3, 9, 4), "head": (0, 5, 0)}, (0.4, dict(root=(0.035, -0.008, 0), head=(6, 7, 0)))), breathe=1.6)
+    hold("wrap", 4.2, back({**RIGHT, "rp": (0.025, -0.135, -0.205), "rd": (-0.65, 0.7, -0.1), "re": (0.7, -0.75, 0), "rg": 0.95, "lp": (-0.02, -0.19, -0.215), "ld": (0.65, 0.7, -0.1), "le": (-0.7, -0.75, 0), "lg": 0.95, "spine": (-3, 9, 4), "head": (0, 5, 0)}, (0.4, dict(root=(0.035, -0.008, 0), head=(6, 7, 0)))), breathe=1.6, grip=dict(R="cloth", L="cloth"))
     hold("child", 4.4, back({**RIGHT, "spine": (-4, -5, 7), "lp": (-0.02, -0.20, -0.27), "ld": (0.9, 0.35, -0.2), "le": (-0.7, -0.7, 0), "lg": 0.3, "rp": (0.01, 0.0, -0.265), "rd": (-0.5, 0.8, 0), "re": (0.75, -0.65, 0), "rg": 0.12, "head": (8, 8, 6)}, (0.5, dict(root=(0.02, -0.006, 0), hips=(8, 0, -2), head=(3, 5, 5)))), carries="child")
-    hold("bag", 4.8, back({**LEFT, **HANG, "rp": (0.245, -0.55, -0.02), "rg": 1.0, "spine": (4, 3, -7)}, (0.5, dict(head=(10, 2, 0)))), carries="bag")
+    hold("bag", 4.8, back({**LEFT, **HANG, "rp": (0.245, -0.55, -0.02), "rg": 1.0, "spine": (4, 3, -7)}, (0.5, dict(head=(10, 2, 0)))), carries="bag", grip=dict(R="handle"))
     # Two who hold each other. The second stands turned round, 0.34 m in front of the first.
     hold("hugA", 5.0, back({**EVEN, "spine": (4, 9, 3), "head": (24, 14, 8), "rp": (0.045, -0.05, -0.46), "rd": (-0.9, 0.35, 0.1), "re": (0.9, -0.3, -0.2), "lp": (-0.03, -0.22, -0.45), "ld": (0.9, 0.3, 0.1), "le": (-0.9, -0.4, -0.2), "rg": 0.15, "lg": 0.15}, (0.5, dict(root=(0.02, -0.008, 0), spine=(4, 11, 4)))), pair="hugB", breathe=1.4)
     hold("hugB", 5.0, back({**EVEN, "spine": (-4, 10, 3), "head": (28, 20, 8), "rp": (0.06, -0.17, -0.42), "rd": (-0.9, 0.3, 0.2), "re": (0.8, -0.6, 0), "lp": (-0.06, -0.10, -0.40), "ld": (0.9, 0.3, 0.2), "le": (-0.8, -0.6, 0), "rg": 0.3, "lg": 0.3}, (0.5, dict(root=(-0.02, -0.010, 0), spine=(-4, 12, 3)))), pair="hugA", breathe=2.0)
@@ -73,7 +73,7 @@ def low():
     arms = dict(rp=(0.13, -0.30, -0.36), rd=(-0.8, 0.0, -0.5), re=(0.9, -0.3, 0.1), lp=(-0.12, -0.31, -0.35), ld=(0.8, 0.0, -0.5), le=(-0.9, -0.3, 0.1), rg=0.35, lg=0.35)
     hold("kerb", 5.0, back({**sit, **arms}, (0.35, dict(head=(12, 12, 0))), (0.7, dict(head=(-14, 2, 0), spine=(-3, 18, 0)))), at="low", breathe=1.4)
     hold("kerbHead", 4.0, back({**sit, "spine": (0, 33, 0), "head": (0, 38, 0), "rp": (0.085, 0.10, -0.23), "rd": (-0.6, 0.7, 0.2), "re": (0.7, -0.7, -0.1), "lp": (-0.085, 0.10, -0.23), "ld": (0.6, 0.7, 0.2), "le": (-0.7, -0.7, -0.1), "rg": 0.15, "lg": 0.15}, (0.5, dict(spine=(3, 36, 0)))), at="low", breathe=2.0)
-    hold("kerbWrap", 4.4, back({**sit, "rp": (0.03, -0.12, -0.22), "rd": (-0.65, 0.7, -0.1), "re": (0.7, -0.75, 0), "rg": 0.95, "lp": (-0.02, -0.19, -0.225), "ld": (0.65, 0.7, -0.1), "le": (-0.7, -0.75, 0), "lg": 0.95, "head": (0, 10, 0)}, (0.5, dict(root=(0, -0.62, 0.075), spine=(0, 25, 0)))), at="low", breathe=1.6)
+    hold("kerbWrap", 4.4, back({**sit, "rp": (0.03, -0.12, -0.22), "rd": (-0.65, 0.7, -0.1), "re": (0.7, -0.75, 0), "rg": 0.95, "lp": (-0.02, -0.19, -0.225), "ld": (0.65, 0.7, -0.1), "le": (-0.7, -0.75, 0), "lg": 0.95, "head": (0, 10, 0)}, (0.5, dict(root=(0, -0.62, 0.075), spine=(0, 25, 0)))), at="low", breathe=1.6, grip=dict(R="cloth", L="cloth"))
     floor = dict(root=(0, -0.80, 0.16), hips=(0, -16, 0), spine=(0, 22, 0), head=(0, 6, 0), lf=(-0.13, -0.30, 6, 0, 0), rf=(0.14, -0.35, -8, 0, 0))
     hold("floor", 5.0, back({**floor, **arms}, (0.4, dict(head=(18, 10, 0))), (0.75, dict(head=(-12, 4, 0)))), at="low", breathe=1.4)
     hold("floorHug", 4.6, back({**floor, "spine": (0, 36, 0), "head": (0, 30, 0), "rp": (0.02, -0.28, -0.42), "rd": (-0.9, 0.2, -0.1), "re": (0.8, -0.4, 0), "lp": (-0.03, -0.31, -0.40), "ld": (0.9, 0.2, -0.1), "le": (-0.8, -0.4, 0), "rg": 0.5, "lg": 0.5}, (0.5, dict(spine=(0, 39, 0)))), at="low", breathe=2.2)
@@ -131,6 +131,68 @@ def clinging():
     hold("cling", 4.2, back(c, (0.5, dict(spine=(0, 10, 0), head=(34, 13, 12)))), at="low", breathe=1.3)
 
 
+def close():
+    """Things one remembers: a suitcase that is too heavy, a car that will not start and whoever pushes it, somebody who still learns the lines."""
+    # Both hands on the handle in front, heels dug in, a jerk, and a breath. The case lies where they look.
+    c = dict(root=(0, -0.17, 0.20), hips=(-6, 6, 0), spine=(0, 22, 0), head=(0, 10, 0), lf=(-0.14, -0.20, 10, 0, 0), rf=(0.15, 0.10, -20, 0, 0), rp=(0.055, -0.44, -0.33), rd=(-1, 0.05, 0), re=(0.8, -0.3, 0.4), lp=(-0.055, -0.44, -0.33), ld=(1, 0.05, 0), le=(-0.8, -0.3, 0.4), rg=1.0, lg=1.0)
+    hold("case", 2.6, back(c, (0.16, dict(root=(0, -0.20, 0.13), spine=(0, 30, 0))), (0.30, dict(root=(0, -0.13, 0.31), spine=(0, 10, 0), head=(0, -4, 0)), "in"), (0.46, dict(root=(0, -0.15, 0.27), spine=(0, 14, 0), head=(26, 0, 0))), (0.74, dict(head=(30, -2, 0)))), breathe=2.0, grip=dict(R="handle", L="handle"), prop="case")
+    s = dict(root=(0, -0.44, 0.05), hips=(0, -10, 0), spine=(0, 16, 0), head=(4, 14, 0), lf=(-0.13, -0.50, 4, 0.02, -10), rf=(0.12, -0.52, -4, 0.02, -14)); wheel = dict(lp=(-0.13, -0.17, -0.44), ld=(0.35, 0.9, 0.15), le=(-0.8, -0.6, 0.2), lg=0.9); key = dict(rp=(0.16, -0.31, -0.47), rd=(-0.75, 0.55, -0.2), re=(0.7, -0.7, 0.2), rg=0.75)
+    turn_ = dict(rd=(-0.35, 0.9, -0.2), rp=(0.17, -0.30, -0.475)); hit = dict(rp=(0.13, -0.17, -0.42), rd=(-0.35, 0.9, 0.15), rg=0.9)
+    hold("start", 6.4, back({**s, **wheel, **key}, (0.05, turn_), (0.20, {**turn_, "head": (6, 22, 0), "spine": (0, 20, 0)}), (0.26, key), (0.33, {**hit, "rp": (0.14, -0.05, -0.33), "lp": (-0.14, -0.05, -0.33)}), (0.37, {**hit, "lp": (-0.13, -0.17, -0.44)}, "in"), (0.43, {**hit, "rp": (0.14, -0.06, -0.34), "lp": (-0.14, -0.06, -0.34)}), (0.47, {**hit, "lp": (-0.13, -0.17, -0.44)}, "in"), (0.58, {"spine": (0, 34, 0), "head": (0, 44, 0)}), (0.72, {"head": (0, 40, 0)}), (0.80, {"spine": (0, 14, 0), "head": (62, 2, 0)}), (0.90, {**key, "head": (40, 4, 0)})), at="low", breathe=1.8, grip=dict(L="handle"))
+
+    # Against the back of a car: arms almost straight, head between them, one leg far behind. Three heaves, the last one long, and it does not go.
+    p = dict(root=(0, -0.20, 0.02), hips=(0, 16, 0), spine=(0, 30, 0), head=(0, -6, 0), lf=(-0.12, -0.10, 6, 0, 0), rf=(0.13, 0.52, -14, 0, 0), rp=(0.21, 0.02, -0.50), rd=(-0.45, 0.85, -0.25), re=(0.75, -0.6, 0.2), lp=(-0.21, 0.02, -0.50), ld=(0.45, 0.85, -0.25), le=(-0.75, -0.6, 0.2), rg=0.05, lg=0.05)
+    heave = dict(root=(0, -0.23, -0.08), spine=(0, 34, 0), head=(0, 22, 0), rp=(0.21, 0.05, -0.41), lp=(-0.21, 0.05, -0.41))
+    hold("push", 5.2, back(p, (0.10, heave, "in"), (0.20, p), (0.30, heave, "in"), (0.40, p), (0.50, {**heave, "root": (0, -0.25, -0.11)}, "in"), (0.66, {**heave, "root": (0, -0.26, -0.12), "head": (0, 28, 0)}), (0.80, {"root": (0, -0.17, 0.05), "spine": (0, 24, 0), "head": (24, -4, 0)}), (0.90, {"head": (20, 6, 0)})), breathe=2.2)
+    # A script in both hands. Down to the page, then up with the eyes on nothing and the words on the lips, and down again because one is missing.
+    b = dict(lp=(-0.125, -0.13, -0.30), ld=(0.35, 0.75, -0.55), le=(-0.75, -0.65, 0.1), rp=(0.125, -0.13, -0.30), rd=(-0.35, 0.75, -0.55), re=(0.75, -0.65, 0.1), rg=0.5, lg=0.5)
+    hold("lines", 7.0, back({**LEFT, **b, "head": (0, 26, 0), "spine": (0, 8, 0)}, (0.24, dict(head=(5, 28, 0))), (0.34, dict(head=(16, -10, 4), spine=(0, 2, 0), lp=(-0.125, -0.19, -0.28), rp=(0.125, -0.19, -0.28))), (0.56, dict(head=(-8, -12, -3), hips=(8, 1, 3))), (0.63, dict(head=(0, 30, 0), spine=(0, 10, 0), lp=(-0.125, -0.10, -0.30), rp=(0.125, -0.10, -0.30)))), grip=dict(R="cloth", L="cloth"), prop="script")
+
+
+FINGERS = ["index", "mid", "ring", "pink"]
+
+
+def grips():
+    """How the right hand closes on four things, as turns of its fifteen finger bones. Worked out on the resting hand: the bones turn until the
+    finger tips touch the thing and no joint lies inside it. The left hand is the mirror image."""
+    sys.path.insert(0, str(HERE.parent / "players")); import base as B
+    J = B.J; h = J["handR"]; s = unit(J["indexAR"] - J["pinkAR"]); f = np.mean([J[n + "AR"] for n in FINGERS], 0) - h; f = unit(f - s * (f @ s)); out = -np.cross(f, s); g = np.random.default_rng(1); knuckle = np.mean([J[n + "AR"] for n in FINGERS], 0)
+    tip = {n: J[{"index": "indexTipR"}.get(n, n + "TipR")] for n in FINGERS} | {"thumb": J["thumbTipR"]}
+
+    def finger(n, angles, lean=0.0):
+        """Joints and tip of a finger closed by three angles, in degrees."""
+        a, b, c, t = J[n + "AR"], J[n + "BR"], J[n + "CR"], tip[n]; hinge = unit(np.cross(unit(t - a), out)); hinge = hinge if np.cross(hinge, unit(t - a)) @ out > 0 else -hinge; Q = [axis_angle(hinge, x) for x in angles]; Q[0] = axis_angle(out, lean) @ Q[0]; R1 = Q[0]; R2 = R1 @ Q[1]; R3 = R2 @ Q[2]; pb = a + R1 @ (b - a); pc = pb + R2 @ (c - b); return [pb, pc, pc + R3 @ (t - c)], Q
+
+    def thumb(v):
+        a, b, c, t = J["thumbR"], J["thumb2R"], J["thumb3R"], tip["thumb"]; n = np.linalg.norm(v[:3]); R1 = axis_angle(v[:3], np.degrees(n)) if n > 1e-6 else I3; hinge = unit(np.cross(unit(c - b), unit(out * 0.6 + f * 0.8))); Q = [R1, axis_angle(hinge, v[3]), axis_angle(hinge, v[4])]; R2 = R1 @ Q[1]; R3 = R2 @ Q[2]; pb = a + R1 @ (b - a); pc = pb + R2 @ (c - b); return [pb, pc, pc + R3 @ (t - c)], Q
+
+    def search(cost, start, spread, low, high, rounds=2600):
+        best, x = cost(start), np.array(start, float); size = np.array(spread, float)
+        for k in range(rounds):
+            y = np.clip(x + g.normal(size=len(x)) * size * (1 - k / rounds) ** 1.5, low, high); c = cost(y)
+            if c < best:
+                best, x = c, y
+        return x, best
+
+    THICK = 0.0085  # half a finger
+    def box(p, centre, half):  # how deep a point with the thickness of a finger lies in a flat thing
+        d = np.abs([(p - centre) @ f, (p - centre) @ s, (p - centre) @ out]) - half - THICK; return max(0.0, -d.max())
+    def rod(p, centre, r):
+        q = p - centre; q = q - s * (q @ s); return max(0.0, r + THICK - np.linalg.norm(q))
+    result = {}
+    for name in ("phone", "handle", "cloth", "hand"):
+        if name == "phone":
+            centre = knuckle + f * 0.014 + out * 0.022 + s * 0.010; half = np.array([0.037, 0.076, 0.0045]); inside = lambda p: box(p, centre, half); goal = lambda n: centre + f * (0.037 + THICK * 0.8) + out * 0.004 + s * ((J[n + "AR"] - centre) @ s); at = centre - f * 0.030 + out * (0.0045 + THICK) + s * 0.034; place = centre - h
+        else:
+            r = {"handle": 0.013, "cloth": 0.007, "hand": 0.021}[name]; centre = knuckle - f * 0.010 + out * (r + 0.013); inside = lambda p, r=r, centre=centre: rod(p, centre, r); goal = lambda n, r=r, centre=centre: centre + unit(out * 0.9 - f * (0.75 if r < 0.02 else 0.1)) * (r + THICK) + s * ((J[n + "AR"] - centre) @ s); at = centre + unit(out * 0.75 + f * 0.65) * (r + THICK * 2.6) + s * 0.020; place = centre - h
+        quats, miss = [], []
+        for i, n in enumerate(FINGERS):
+            cost = lambda v: np.linalg.norm(finger(n, v)[0][2] - goal(n)) + 4 * sum(inside(p) for p in finger(n, v)[0]) + 0.00004 * abs(v[2] - v[1] * 0.7); v, _ = search(cost, [35, 50, 35], [30, 30, 25], [-10, 0, 0], [88, 108, 78]); P, Q = finger(n, v); quats += [quat(q) for q in Q]; miss.append(np.linalg.norm(P[2] - goal(n)))
+        cost = lambda v: np.linalg.norm(thumb(v)[0][2] - at) + 4 * sum(inside(p) for p in thumb(v)[0]) + 0.004 * np.linalg.norm(v[:3]) + 0.00004 * abs(v[3]) ; v, _ = search(cost, [0, 0, 0, 10, 10], [0.5, 0.5, 0.5, 20, 20], [-1.3, -1.3, -1.3, -12, -10], [1.3, 1.3, 1.3, 62, 75], 5000); P, Q = thumb(v); quats += [quat(q) for q in Q]; miss.append(np.linalg.norm(P[2] - at))
+        result[name] = dict(q=[[round(float(x), 4) for x in q] for q in quats], place=[round(float(x), 4) for x in place]); print("grip", name, "tips off by", " ".join(f"{m * 1000:.0f}" for m in miss), "mm")
+    result["axes"] = dict(f=[round(float(x), 5) for x in f], s=[round(float(x), 5) for x in s], out=[round(float(x), 5) for x in out]); return result
+
+
 def once():
     f = {**EVEN, **HANG}
     keyed("flinch", 1.1, [(0, f), (0.13, dict(root=(0, -0.10, 0.03), spine=(0, 24, 0), head=(16, 20, 0), rp=(0.14, 0.16, -0.20), rd=(-0.5, 0.8, 0.2), re=(0.8, -0.5, -0.3), lp=(-0.14, 0.13, -0.20), ld=(0.5, 0.8, 0.2), le=(-0.8, -0.5, -0.3)), "out"), (0.45, dict(root=(0, -0.085, 0.03), spine=(0, 20, 0))), (1, f, "s")], at="once")
@@ -161,14 +223,16 @@ def write(out):
         poses = c["poses"] if c["poses"] is not None else bake(c["job"]); prev = None
         for p in poses:
             L = p.local(); r = np.array([quat(L[i]) for i in STORE]); r = r if prev is None else np.where(((r * prev).sum(1) < 0)[:, None], -r, r); prev = r; rows.append(np.concatenate([r.ravel(), p.root - REST[0]]))
-        meta.append({k: v for k, v in c.items() if k in ("name", "loop", "stride", "seconds", "at", "pair", "prop", "carries", "finger")} | dict(start=start, count=len(poses))); start += len(poses)
+        meta.append({k: v for k, v in c.items() if k in ("name", "loop", "stride", "seconds", "at", "pair", "prop", "carries", "finger", "grip")} | dict(start=start, count=len(poses))); start += len(poses)
     a = np.array(rows, np.float32); q = np.clip(np.round(a[:, :112] * 32767), -32767, 32767).astype("<i2"); pos = np.clip(np.round(a[:, 112:] * 8192), -32767, 32767).astype("<i2"); (out / "motion.bin").write_bytes(np.concatenate([q, pos, np.zeros((len(a), 1), "<i2")], 1).tobytes())
     sys.path.insert(0, str(HERE.parent / "players")); import base as B
-    json.dump(dict(names=B.NAMES, parents=B.PARENT, rest=[[round(float(x), 5) for x in B.J[n]] for n in B.NAMES], clips=meta), open(out / "motion.json", "w")); print(len(meta), "clips,", len(a), "frames,", (out / "motion.bin").stat().st_size // 1000, "KB"); return a
+    json.dump(dict(names=B.NAMES, parents=B.PARENT, rest=[[round(float(x), 5) for x in B.J[n]] for n in B.NAMES], clips=meta, grips=json.load(open(HERE / "grips.json"))), open(out / "motion.json", "w")); print(len(meta), "clips,", len(a), "frames,", (out / "motion.bin").stat().st_size // 1000, "KB"); return a
 
 
-if __name__ == "__main__":
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); water(); clinging(); once(); moving(); write(out)
+if __name__ == "__main__" and sys.argv[1:] == ["grips"]:  # once, and again only when a grip changes
+    json.dump(grips(), open(HERE / "grips.json", "w"))
+elif __name__ == "__main__":
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); water(); clinging(); close(); once(); moving(); write(out)
     for c in CLIPS:
         if c["stride"]:
             print(c["name"], round(c["stride"] / c["seconds"], 2), "m/s")

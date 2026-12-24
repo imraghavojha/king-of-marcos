@@ -143,8 +143,8 @@ export default {
         { id: 'middle', kind: 'guard', at: 'midRoof', count: [2, 2, 3, 3], units: ['crossbowman', 'levy'], yaw: 3.1 },
         { id: 'east', kind: 'guard', at: 'eastRoof', count: [2, 2, 3, 3], units: ['crossbowman'], yaw: 3.1 },
         { id: 'top', kind: 'guard', at: 'deck', count: [2, 2, 2, 3], units: ['longbowman', 'levy'], yaw: 3.1 },
-        { id: 'supper', kind: 'camp', at: 'yard', count: [2, 2, 3, 4], units: ['levy'] },
-        { id: 'store', kind: 'looters', at: 'root', count: QUARTERS[4], units: ['looter', 'levy'] },
+        { id: 'supper', kind: 'camp', pastime: true, at: 'yard', count: [2, 2, 3, 4], units: ['levy'] },
+        { id: 'store', kind: 'looters', pastime: true, at: 'root', count: QUARTERS[4], units: ['looter', 'levy'] },
       ],
       beats: [
         ...square,
@@ -214,9 +214,9 @@ export default {
       arrive: [cue('square/dark'), { setProp: 'waiting', active: false }],
       settle: [cue('square/dark')],
       population: [
-        { id: 'saloonmen', kind: 'guard', at: 'saloon', count: QUARTERS[0], units: ['levy', 'spearman'] },
-        { id: 'stage', kind: 'guard', at: 'harvers', count: QUARTERS[2], units: ['manAtArms', 'levy', 'penitent'] },
-        { id: 'barmen', kind: 'looters', at: 'barfish', count: QUARTERS[3], units: ['levy', 'porter'] },
+        { id: 'saloonmen', kind: 'guard', pastime: true, at: 'saloon', count: QUARTERS[0], units: ['levy', 'spearman'] },
+        { id: 'stage', kind: 'guard', pastime: true, at: 'harvers', count: QUARTERS[2], units: ['manAtArms', 'levy', 'penitent'] },
+        { id: 'barmen', kind: 'looters', pastime: true, at: 'barfish', count: QUARTERS[3], units: ['levy', 'porter'] },
       ],
       pressure: { limit: 5, rest: [22, 34], every: [16, 26], mix: files, mobs: false },
       beats: [

@@ -2,9 +2,10 @@ import { toLocal, toWorld, type Block, type Key, type Piece, type Pose } from '.
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { calm, cue, flat, on, pressed, up, type C } from '../06-home-court/small.ts';
-import { LAKE, ROPE, TOWER } from './places.ts';
+import { areas, LAKE, ROPE, TOWER } from './places.ts';
 import { hush } from './quiet.ts';
-import { lines } from './lines.ts';
+import { call, calls, descend, FRIENDS, talks } from './call.ts';
+import { say, still, told } from './talk.ts';
 
 // The old sky ride. Three Brothers took it on New Year's Eve because it looked like the way up, and it has been hanging out there with
 // them ever since: it only moves when there is weight on this side. The old man keeps a lamp for them, so that they see where home is.
@@ -42,9 +43,9 @@ export const tower: Piece = {
 export const SPAN = 112;
 const SAG = 3.7, SIDE = 1.65;
 /** Out: seconds until the rope slips and they hang side by side, until it takes hold again, and until they are at the mast. */
-export const GO = { slips: 19, holds: 27, there: 47 };
+export const GO = { slips: 19, holds: 27, there: 39 };
 /** And back, wound by hand. */
-export const HOME = 33;
+export const HOME = 20;
 /** The way of a cabin over the lake. `from` and `to` in shares of it, 0 is here. Six stretches, because a rope is not a line. */
 function way(t0: number, t1: number, from: number, to: number, first: Key['ease'], last: Key['ease']): Key[] {
   return Array.from({ length: 6 }, (_, i) => {
@@ -102,17 +103,19 @@ export const FOOT: Vec3 = spot(3, 0, 9);
 const aboard = (c: C, p: PlayerState) => { const { p: at } = poseOf(c, 'ours'); return flat(p.position, at) < 1.9 && Math.abs(p.position[1] - at[1]) < 1.6; };
 /** With both feet in it, and not only at its door. */
 const inside = (c: C, p: PlayerState) => { const [x, y, z] = toLocal(poseOf(c, 'ours'), p.position); return Math.abs(x) < 1 && Math.abs(z) < 1.45 && Math.abs(y) < 1.6; };
-/** Friends on the stairs or on the platform get this long, anew with each one who gets in: the crates take one at a time. Nobody is waited for who is further off. */
+/** Friends on the stairs or on the platform get this long, anew with each one who gets in and with every step somebody comes nearer: the crates take one at a time. Longer, and whoever is in gets bored and climbs out. Nobody is waited for who is further off. */
 const WAITS = 10;
 /** What the old man wants. He has his hand on the hood, and shows with the other. */
 export function wants(c: C) {
   const k = c.counters, man = calm(c, 'keeper');
-  if (k['keeper/gone'] === undefined && since(c, 'keeper') > 1 && !man) { mark(c, 'keeper/gone'); if (since(c, 'cable/there') < 0) { cue(c, 'keeper/gone'); if (k['cable/goes'] === undefined) c.act(lines.dark); } }
+  if (k['keeper/gone'] === undefined && since(c, 'keeper') > 1 && !man) { mark(c, 'keeper/gone'); if (since(c, 'cable/there') < 0) { cue(c, 'keeper/gone'); } }
+  if (since(c, 'keeper/gone') > 0.8 && k['cable/goes'] === undefined && since(c, 'cable/there') < 0) say(c, 'dark', { fresh: 4 });
   if (!man || k['cable/goes'] !== undefined) return;
-  if (up(c).some((p) => flat(p.position, man.at) < 7) && mark(c, 'keeper/shows')) { cue(c, 'keeper/shows'); c.act(lines.home); quiet(c); }
-  if (since(c, 'keeper/shows') > 3.6 && mark(c, 'say/cable')) c.act(lines.cable);
+  if (up(c).some((p) => flat(p.position, man.at) < 7) && mark(c, 'keeper/shows')) { cue(c, 'keeper/shows'); quiet(c); }
+  if (since(c, 'keeper/shows') > 0.6) say(c, 'home', { fresh: 99 });
+  if (told(c, 'home')) say(c, 'cable', { fresh: 99 });
 }
-export const asksUs = (c: C) => since(c, 'keeper/shows') > 5 || c.counters['keeper/gone'] !== undefined;
+export const asksUs = (c: C) => since(c, 'say/cable') > 2 || c.counters['keeper/gone'] !== undefined;
 
 /** The two boats in the narrows have learnt it as well: no sound, and a hand over the lamp. */
 const quiet = (c: C) => hush(c, ['gate0', 'gate1']);
@@ -124,51 +127,80 @@ export function rides(c: C) {
   const pulled = since(c, 'cable/pulled');
   if (pulled >= 0 && k['cable/goes'] === undefined) {
     const seats = up(c).filter((p) => inside(c, p)).length;
-    if (seats > (k['cable/seats'] ?? 0)) k['cable/pulled'] = c.tick;
-    k['cable/seats'] = seats;
-    const late = up(c).some((p) => flat(p.position, TOWER) < 14 && !p.swimming && !inside(c, p));
+    // Another one in, or another step higher on the stairs than anybody behind them has been.
+    const come = seats * 100 + up(c).reduce((sum, p) => sum + (inside(c, p) || flat(p.position, TOWER) > 9 ? 0 : Math.max(0, Math.floor((p.position[1] - TOWER[1]) / 0.8))), 0);
+    if (come > (k['cable/seats'] ?? 0)) { k['cable/pulled'] = c.tick; k['cable/seats'] = come; }
+    // Whoever is on the stairs is waited for. With two in it already, whoever is still on the ground is not: there is something for him to do down there.
+    const late = up(c).some((p) => flat(p.position, TOWER) < 14 && !p.swimming && !inside(c, p) && (seats < 2 || p.position[1] > TOWER[1] + 1));
     if (!up(c).some((p) => aboard(c, p))) delete k['cable/pulled'];
-    else if (late && since(c, 'cable/pulled') < WAITS) { if (pulled > 0.3 && mark(c, 'say/room')) c.act(lines.room); }
+    else if (late && since(c, 'cable/pulled') < WAITS) {
+      if (pulled > 0.3) say(c, 'room', { fresh: 4 });
+      // The arrow is up here with the first of them. Whoever is still at the foot is told.
+      if (pulled > 3 && up(c).some((p) => flat(p.position, TOWER) < 14 && p.position[1] < TOWER[1] + 1)) say(c, 'idleRide', { fresh: 6 });
+    }
     else mark(c, 'cable/goes');
   }
   if (k['cable/goes'] === c.tick) {
     cue(c, 'cable/goes');
     quiet(c);
     c.act({ piece: 'bar', do: 'start' }); c.act({ piece: 'ours', do: 'start' }); c.act({ piece: 'theirs', do: 'start' }); }
+  if (k['cable/goes'] === undefined) climbs(c);
   const t = since(c, 'cable/goes');
   if (t < 0) return;
   const riding = up(c).some((p) => aboard(c, p));
-  if (t > 5 && riding && mark(c, 'say/goes')) c.act(lines.goes);
+  if (t > 4 && riding) say(c, 'goes', { fresh: 6 });
   if (t > GO.slips && mark(c, 'cable/slips')) cue(c, 'cable/slips');
-  if (t > GO.slips + 2 && riding && mark(c, 'say/meets')) c.act(lines.meets);
+  if (t > GO.slips + 0.8 && riding) say(c, 'meets', { fresh: 1 });
   // The third time, and the first time all of it. It is right below them and longer than the rope is high.
-  if (t > GO.slips + 3.4 && mark(c, 'cable/whole')) { const at = poseOf(c, 'ours').p; k['deep/x'] = at[0]; k['deep/z'] = at[2]; c.act({ moveProp: 'taken', at: [at[0], LAKE, at[2]] }); cue(c, 'deep/whole'); }
-  if (t > GO.slips + 6.5 && riding && mark(c, 'say/whole')) c.act(lines.whole);
+  if (t > GO.slips + 4.6 && mark(c, 'cable/whole')) { still(c, 4.2); const at = poseOf(c, 'ours').p; k['deep/x'] = at[0]; k['deep/z'] = at[2]; c.act({ moveProp: 'taken', at: [at[0], LAKE, at[2]] }); cue(c, 'deep/whole'); }
+  if (t > GO.slips + 9 && riding) say(c, 'whole', { fresh: 4 });
   if (t > GO.holds && mark(c, 'cable/holds')) cue(c, 'cable/holds');
   if (t > GO.there + 0.5 && mark(c, 'cable/there')) {
     cue(c, 'cable/there');
     for (const at of DECKED) c.act({ spawn: { unit: 'lantern', at: [at[0], at[1] + 0.05, at[2]], group: 'home', pose: 'guard', wakes: 'hurt', fixed: true, yaw: ROPE, contingent: 'lantern' } });
   }
   const h = since(c, 'cable/there');
-  if (h > 2.2 && riding && mark(c, 'say/leaves')) c.act(lines.leaves);
+  if (h > 1.2 && riding) say(c, 'leaves', { fresh: 1.5 });
   // Nobody has to tell them. They go to the wheel.
-  if (h > 7.5 && mark(c, 'cable/back')) {
+  if (h > 6.5 && mark(c, 'cable/back')) {
     cue(c, 'cable/back');
     c.act({ group: 'home', pose: 'work' });
     c.act({ piece: 'ours', do: 'then' });
     c.act({ piece: 'theirs', do: 'then' });
-    if (riding) c.act(lines.winds);
   }
+  if (since(c, 'cable/back') > 0.8 && riding) say(c, 'winds', { fresh: 2 });
   if (since(c, 'cable/back') > HOME && mark(c, 'cable/home')) { cue(c, 'cable/home'); c.act({ piece: 'bar', do: 'then' }); c.act({ group: 'home', pose: 'spectate' }); }
+}
+/** The lamp, while the cabin is out: see call.ts. With friends he is heard before anybody has climbed up, and whoever stays below has the lamp to
+ *  himself for as long as it takes. When all have gone it waits, and they hear the knocking on the way back, as somebody does who is alone: from
+ *  up there one sees who it is and where one has to run. */
+const below = (c: C) => up(c).some((p) => !aboard(c, p) && flat(p.position, areas.lamp.center) < 45 && !(flat(p.position, TOWER) < 9 && p.position[1] > TOWER[1] + 1));
+export function meanwhile(c: C) {
+  const down = below(c), back = since(c, 'cable/back') > HOME - 12;
+  if (c.players.length > 1 && down && told(c, 'cable')) calls(c, FRIENDS);
+  if (back && !down) descend(c);
+  call(c, down || back);
+  talks(c);
 }
 /** Everybody who can be home is home. */
 export const home = (c: C) => (c.counters['keeper/gone'] !== undefined && c.counters['cable/goes'] === undefined) || since(c, 'cable/home') > 0.5 || (since(c, 'cable/there') > 1 && !up(c).some((p) => aboard(c, p)));
-/** Up to the empty cabin, and then in it for as long as somebody is. */
-export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : step(c));
-/** One landing after the other. Whoever stands right under the cabin sees no way up from there. */
+/** Up to the empty cabin, and then in it for as long as somebody is. Nobody in it needs an arrow, so whoever has stayed below has it: the lamp. */
+export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined && below(c) ? areas.lamp.center : c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : step(c));
+/** One landing after the other: whoever stands right under the cabin sees no way up from there. As far as the first of them has got, and not
+ *  back down for a hop. All of them see the same arrow, and whoever waits in the cabin would follow it out again. */
+function climbs(c: C) {
+  const k = c.counters, p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
+  if (!p) { delete k['cable/landing']; return; }
+  if (p.stance === 'air' || p.stance === 'mantle') return;
+  const y = p.position[1] - TOWER[1], next = STAIR.findIndex(([, top]) => y < top - 0.2);
+  const high = next < 0 ? STAIR.length : next;
+  // He has slipped, and nobody else is up there: after two seconds it comes down to him, or it would hang in the air over his head.
+  if (high >= (k['cable/landing'] ?? 0)) { k['cable/landing'] = high; k['cable/high'] = c.tick; }
+  else if (since(c, 'cable/high') > 2) k['cable/landing'] = high;
+}
 function step(c: C): Vec3 {
-  const p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
-  if (!p) return FOOT;
-  const y = p.position[1] - TOWER[1], next = STAIR.find(([, top]) => y < top - 0.2);
+  const k = c.counters['cable/landing'];
+  if (k === undefined) return FOOT;
+  const next = STAIR[k];
   return next ? toWorld({ r: turn(ROPE), p: TOWER }, [next[0], next[1] + 0.02, 6.3]) : LEVER;
 }

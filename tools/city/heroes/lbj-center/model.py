@@ -391,7 +391,15 @@ g.route('Garage entrance',(-25,-6,14.27),(-21,-6,14.27),(-18,-6,14.27))
 # Stepped mall. Lighting and paving bays follow the diagonal promenade.
 g.slope(0,(69,-26.16),(43,-26.16),7.55,8.25,9.25,'concreteWorn#b49f8a',False,False,rails=False)
 g.floor(0,69,-34,84,-19,7.55,'concreteWorn#b49f8a',inside=False)
-g.slope(0,(90,-26),(84,-26),5.35,7.55,8,cement,True,False)
+# The flight ends on the plaza (4.8 m there), and the level stands on walls: it used to hang up to four metres over the ground.
+flight=g.slope(0,(91.7,-26),(84,-26),4.8,7.55,8,cement,True,False)
+for y in (-30.2,-21.8):
+    flight.bar((91.9,y,3.45),(84,y,6.27),.4,3.0,brick)
+    flight.bar((91.9,y,5.02),(84,y,7.84),.5,.1,cream)
+for A,B in (((84,-34),(84,-30.4)),((84,-21.6),(84,-19)),((69,-34),(84,-34)),((84,-19),(69,-19))):
+    g.wall(0,A,B,1.9,7.98,brick,.38,'brick')
+    p=g.parts[-1]
+    p.bar((*A,8.02),(*B,8.02),.5,.1,cream)
 g.route('Mall entry',(71.5,-28.95,7.55),(69,-26.16,7.55),(43,-26.16,8.25))
 for y in [-31,-21.32]:
     p=g.slope(0,(69,y),(43,y),8.43,9.13,.43,cream,False,False,rails=False)
@@ -412,11 +420,22 @@ for x,y,h,r in [(77,-29,7.55,4.5),(54,-39,8.2,2.8),(67,-15,7.82,2.2),(48,-48,8.6
         p.tube(x,y,h+5.55,.21,.61,led,8,.37)
         p.tube(x,y,h+6.16,.45,.23,dark,8,.04)
         g.spot('Mall lamp bed',x-r-1,y,h)
-    for i in range(58):
-        t=i*2.4
-        u,v=xy(x,y,t,(r-.28)*sqrt((i+1)/58),0)
-        p.tube(u,v,h+.93,.26,.35,'paint#52733d',6,.16)
-        p.tube(u,v,h+1.27,.15,.16,gold if i%2 else red,5,.08)
+# What grows in them, as real plants (tools/models/vegetation/planting.py). Two trees with room for their roots, low evergreens round their feet.
+import json
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'models/vegetation'))
+from planting import Bed
+info=json.loads((Path(__file__).parent/'hero.json').read_text())
+bed=Bed(info['origin'],info['yaw'],23)
+for k,(x,y,h,r) in enumerate([(77,-29,7.55,4.5),(54,-39,8.2,2.8),(67,-15,7.82,2.2),(48,-48,8.67,2.5),(26,-73,10.7,2.3),(40,-63,9.57,2.75)]):
+    z=h+.9-info['origin'][1]
+    if r>4:
+        for i in range(26):bed.put('pansy',*xy(x,y,i*2.4,1.0+1.7*sqrt(i/26),0),z,size=1.5+.4*(i%3)/2)
+        for i in range(17):bed.put('box' if i%4 else 'nandina',*xy(x,y,i*2*pi/17,r-.85,0),z,size=.5+.1*(i%3))
+    else:
+        bed.put(('liveoak','myrtle')[k%2],x,y,z-.05,size=(.62,1.25)[k%2]*(1+.06*(k%3)))
+        for i in range(11):bed.put(('yaupon','nandina','border','border')[i%4],*xy(x,y,i*2*pi/11+.2*(i%2),r-.62-.45*(i%3)*.5,0),z,size=(.6,.62,1.2,1.1)[i%4])
+    bed.put('mulch',x,y,z,size=1.2)
+bed.save(Path(__file__).parent)
 g.far.box(15,23,5,70,39,22.65,brick)
 g.far.box(1,-13,5,43,36,18.2,brick)
 g.far.box(36,-9,14,28,25,9.27,'paint#344659')

@@ -15,7 +15,7 @@ export const lines = {
   pray: say('aadin', 'They’re praying. Leave them. Just walk.'),
   upstairs: say('raghav', 'Ballroom’s upstairs. You get in from the hill.'),
   idleHall: say('raghav', 'No key, no boat. It’s up there with the band.'),
-  /** At the door upstairs, in front of a sign of the hall. */
+  /** At the desk, in front of a sign of the hall. */
   sign: say('mohit', '“Wet coats at the desk.” So where’s your coat, man.'),
   kneel: say('aadin', 'Down. Get down. He’s looking.'),
   // The room
@@ -29,7 +29,6 @@ export const lines = {
   behind: say('mohit', 'There’s somebody behind us. One lamp.'),
   stops: say('mohit', 'We stop, he stops.'),
   answer: say('raghav', 'They’re asking if he’s okay. Ring it. Ring it like he did.'),
-  lastBell: say('aadin', 'Last one. Then it’s only us out here.'),
   idleLake: say('dhruv', 'I can still hear one.'),
   /** The skipper. */
   coat: say('neighbour', 'That’s my coat on the bell out there. Take it.'),
@@ -49,10 +48,10 @@ export const lines = {
   real: say('student', 'Are you real? Say something real.'),
   shoes: say('aadin', 'Your shoes are still on the bank.'),
   foot: say('student', 'My foot’s in the grate. He brings me air. He just won’t let me go.'),
-  iron: say('student', 'It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those.'),
+  iron: say('student', 'It won’t bend. There’s a trident on the stage.'),
   rope: say('student', 'Ring the bell up there. They always run to it.'),
   ours: say('raghav', 'That was our boat.'),
-  turns: say('student', 'Hold on to each other. When he turns round, the whole lake goes with him.'),
+  turns: say('student', 'Hold on to each other.'),
   // The boardwalk
   walk: say('student', 'Step over the strings. And don’t run, he hears feet.'),
   ram: say('mohit', 'Okay. Nobody touches a string again. Nobody.'),
@@ -61,8 +60,6 @@ export const lines = {
   idleHouse: say('mohit', 'She’s still knocking. Or he is. Somebody.'),
   idleWalk: say('raghav', 'There’s ground on the other side. Come on.'),
   // The far bank
-  lamp: say('aadin', 'He’s waiting for them to come home.'),
-  out: say('raghav', 'Put it out. Then nothing comes this way.'),
   home: say('aadin', 'He’s not guarding it. It’s so they can see where home is.'),
   cable: say('student', 'Three of them took the sky ride up. It won’t move till somebody gets in on this side.'),
   room: say('dhruv', 'Wait, wait. There’s room for everybody.'),
@@ -77,7 +74,7 @@ export const lines = {
   steers: say('student', 'That’s the ferry guy. He took nine of us over. He’s going by this lamp.'),
   cover: say('aadin', 'That one’s not him. Cover it, cover it!'),
   open: say('dhruv', 'He’s knocking again. Show him.'),
-  both: say('student', 'Now it’s both. Sorry, man. Sorry.'),
+  hears: say('student', 'He quit knocking. He hears it too.'),
   lands: say('raghav', 'They saw it. They’re coming in.'),
   nine: say('neighbour', 'That’s the last one. Now you can turn that damn thing off.'),
   idleCall: say('mohit', 'He knocks, it’s on. They ring, it’s off. That’s the whole job.'),

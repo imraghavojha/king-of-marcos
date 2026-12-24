@@ -1,0 +1,104 @@
+# Before and after, second by second
+
+The critic's way: one machine that looks and shoots like a person plays alone, and this is what it has on the screen and in its ears. Seed 3, the same person both times. A sentence is on the screen for 1.5 s and 55 ms a letter, and only the newest one is.
+
+## Before (b1a4f30b)
+
+- 0:00.0 **stable** · goal "The hooves"
+- 0:12.3 **ready** · goal "Get them ready"
+- 0:13.8 aadin: "Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn."
+- 1:05.0 aadin: "Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn." (x2)
+- 1:23.4 dhruv: "Four saddles. They’ve hung them on the treadmills."
+- 2:09.0 aadin: "Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn." (x3)
+- 2:20.0 groom: "You want them gone? So do I. Take the four in the middle. The rest follow the grey."
+- 2:23.0 raghav: "All that glass. You can see the sun go down from the water." **← cuts off the one before it: 3.0 of 6.1 s**
+- 2:27.0 mohit: "They water them in the pool. There’s a ramp. Who puts a ramp in a pool?" **← cuts off the one before it: 4.0 of 4.7 s**
+- 3:04.7 **stampede** · goal "Let them go"
+- 3:04.7 raghav: "Got his horn. Nobody’s calling anybody now."
+- 3:04.7 dhruv: "That scoreboard’s got a horn. Shoot it." **← cuts off the one before it: 0.0 of 3.9 s**
+- 3:05.5 mohit: "That’s two hundred horses. On a maple floor." **← cuts off the one before it: 0.8 of 3.6 s**
+- 3:09.0 raghav: "Open a door. Then make a noise. Then don’t stand there." **← cuts off the one before it: 3.5 of 3.9 s**
+- 3:23.8 phone: "Somebody’s stealing your ammo, man."
+- 3:27.7 aadin: "Oh no."
+- 3:29.7 raghav: "Get off the floor!"
+- 3:40.8 **ride** · goal "The four with saddles"
+- 3:44.1 aadin: "Those four have saddles on. Why do those four have saddles on?"
+- 3:57.1 raghav: "I have never done this. Nobody’s ever done this. Go!"
+- 4:07.9 mohit: "That’s the pool. That’s the POOL!"
+- 4:18.8 dhruv: "I’m alive. The horse is alive. Who’s got my hat?"
+- 4:20.0 *in the picture for the first time*: 1 riders in line
+- 4:26.3 **field** · goal "Across the field"
+- 4:26.6 phone: "You’re breathing weird. Get behind something."
+- 4:27.0 *in the picture for the first time*: 6 riders who gallop off
+- 4:30.4 **duel** · goal "Unhorse their captain"
+- 4:30.4 raghav: "That’s not one of the others. He’s waiting till we look." **← cuts off the one before it: 3.7 of 4.0 s**
+- 4:31.0 *in the picture for the first time*: 1 the captain
+- 4:40.0 *in the picture for the first time*: 2 knights without horses
+- 4:43.8 *down* at -1266,22,-11
+- 4:58.4 mohit: "It’s not him, it’s the horse. She’s scared of noise. They’re all scared of noise."
+- 5:15.6 *down* at -1239,22,3
+- 5:17.6 *again* from the checkpoint
+- 5:45.6 mohit: "It’s not him, it’s the horse. She’s scared of noise. They’re all scared of noise." (x2)
+- 6:02.2 *down* at -1260,22,18
+- 6:23.5 *down* at -1259,22,3
+- 6:25.5 *again* from the checkpoint
+- 6:45.5 *down* at -1273,22,2
+- 6:53.5 mohit: "It’s not him, it’s the horse. She’s scared of noise. They’re all scared of noise." (x3)
+- 7:10.5 **officers** · goal "The war banner"
+- 7:12.6 mohit: "Look at them run. All the same way. That’s where they live, isn’t it?"
+- 7:49.7 raghav: "They rode a horse in through the door. The door’s just open. Go!"
+- 8:02.8 mohit: "That’s not for dinner."
+- 8:03.8 *down* at -1319,23,216
+- 8:38.5 aadin: "They’re not coming in after us. They’re just… guarding the doors."
+- 8:42.8 dhruv: "They’re rolling barrels down the stairwell! Stay on the wall side!" **← cuts off the one before it: 4.3 of 5.1 s**
+- 9:19.9 raghav: "That’s their banner. On the roof. As long as it’s up, they come back."
+- 9:38.7 **ridge** · goal "Up to Holland"
+- 9:38.7 aadin: "Up to Holland. I want to see it from there."
+- 9:39.3 mohit: "They’ve stopped. They’ve all just stopped." **← cuts off the one before it: 0.6 of 3.9 s**
+- 11:08.9 **last**
+- 11:09.8 **over**
+
+## After
+
+- 0:00.0 **stable** · goal "The hooves"
+- 0:04.5 dhruv: "Is that… does the gym smell like a farm?"
+- 0:12.3 **ready** · goal "Four saddles, one horn"
+- 0:16.3 mohit: "That’s every horse they have. On a maple floor."
+- 0:20.8 aadin: "Okay. Saddles, somewhere. And that man on the climbing wall has a horn."
+- 1:13.0 aadin: "Still the saddles. In the weight room."
+- 1:35.8 dhruv: "Four saddles. They’ve hung them on the treadmills."
+- 2:01.4 **stampede** · goal "Let them go"
+- 2:01.4 raghav: "Got his horn. Nobody’s calling anybody now."
+- 2:05.7 dhruv: "There’s the fire alarm. And that scoreboard’s got a horn."
+- 2:14.2 aadin: "Oh no."
+- 2:16.3 raghav: "Get off the floor!"
+- 2:19.3 phone: "Somebody’s stealing your ammo, man."
+- 2:27.3 **ride** · goal "The four with saddles"
+- 2:41.8 aadin: "They’ve left us four. With our saddles on."
+- 2:54.8 raghav: "I have never done this. Nobody’s ever done this. Go!"
+- 3:05.7 mohit: "That’s the pool. That’s the POOL!"
+- 3:16.5 dhruv: "I’m alive. The horse is alive. Who’s got my hat?"
+- 3:19.0 *in the picture for the first time*: 1 riders in line
+- 3:24.1 **field** · goal "Out on the field"
+- 3:25.0 *in the picture for the first time*: 3 knights without horses
+- 3:25.0 *in the picture for the first time*: 6 riders who gallop off
+- 3:25.1 mohit: "Look at that. Knights, chasing their own horses."
+- 3:35.0 *in the picture for the first time*: 1 the captain
+- 3:38.1 **duel** · goal "Unhorse their captain"
+- 3:38.1 raghav: "That’s not one of the others. He’s waiting till we look."
+- 3:43.4 mohit: "It’s not him, it’s the horse. She’s scared of noise."
+- 4:03.4 mohit: "Throw something. A bottle, right at her feet."
+- 5:20.0 raghav: "He’s leaving. He’s had enough of us."
+- 5:25.0 **officers** · goal "The war banner"
+- 5:27.1 mohit: "Look at them run. All the same way. That’s where they live, isn’t it?"
+- 5:41.3 raghav: "That’s their banner. On the roof. As long as it’s up, they come back."
+- 5:56.8 raghav: "They rode a horse in through the door. The door’s just open. Go!"
+- 6:07.2 raghav: "Stairs. Straight ahead, at the back."
+- 6:11.1 mohit: "That’s not for dinner."
+- 6:22.9 dhruv: "They’re rolling barrels down the stairwell! Stay on the wall side!"
+- 6:41.1 dhruv: "It’s one rope. At the bottom of the mast."
+- 6:59.4 mohit: "They’ve stopped. They’ve all just stopped."
+- 7:05.0 **ridge** · goal "Up to Holland"
+- 7:07.5 aadin: "Up to Holland. I want to see it from there."
+- 7:27.7 **last**
+- 7:28.5 **over**

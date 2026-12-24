@@ -168,6 +168,8 @@ test('four: one goes before the muzzle, and nobody touches the other three. One 
   const was = hp();
   e.push(...play(g, 11, (k) => ({ to: k ? post[k] : line(g) })));
   assert.deepEqual(hp(), was);
+  // Somebody who has just come up from the street needs a moment to see why they all stand still.
+  for (let i = 0; i < 6 && awake(g); i++) e.push(...play(g, 0.5, (k) => ({ to: k ? post[k] : line(g) })));
   assert.ok(awake(g) === 0 && watching(g) > 3);
   // The fuse is hot since the wagons. The first of them stands in the line, and it is not the master who lights it: nobody is hit.
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'fuse'));

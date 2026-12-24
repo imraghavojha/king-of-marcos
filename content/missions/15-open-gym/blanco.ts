@@ -78,6 +78,18 @@ function respite(c: C) {
   // They do not come back. scatter() would call them after its time is up.
   if (out.length) delete c.counters.regroup;
 }
+/** Beside the open door, in its light. Whoever comes over the lawn is hurt, and the next kit lay behind a wall one floor up. */
+export const DOORKIT: Vec3 = [-1323.6, 23.67, 208.6];
+/** The field is over for everybody who is still on it, also for those who were never there: groups from the streets behind the gym came
+ *  after the players, who turned round and fought them all the way back into the stable. */
+function homewards(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (c.tick % 10) return;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || /^(hall|life)/.test(a.groups[a.group[i]] ?? '')) continue;
+    if (flat([v.x[i], 0, v.z[i]], doorstep.portal) > FIELD + 40) pose(g, i, 'flee');
+  }
+}
 function movein(c: C) {
   const m = host(c), n = Math.min(4, Math.max(1, c.players.length));
   respite(c);
@@ -117,10 +129,13 @@ function open(c: C, at: Vec3) {
 const up = (p: PlayerState) => p.health > 0;
 /** Half a metre past the wall at least: whoever stands at a window or on a balcony is still out. */
 export const indoors = (p: PlayerState) => { const [x, y, z] = p.position; return y < ROOF + 4 && [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => inside(HOUSE, x + a, y + 0.5, z + b)); };
+/** In the outline, and with the house above him. The outline reaches a metre beyond the south-east wall, and somebody who only leaned on it
+ *  made the whole lawn believe that everybody was in. */
+export const housed = (c: C) => (p: PlayerState) => indoors(p) && host(c).world.groundHeight(p.position[0], p.position[2], ROOF + 1.5) > TOP + 1;
 /** For the arrow only: whoever stands in a window or a doorway keeps the one he had, or it would jump from the stair to the front door and back. */
 function within(c: C, p: PlayerState) {
   const k = 'hall/within' + p.id, [x, y, z] = p.position, n = c.counters;
-  if (indoors(p)) n[k] = 1;
+  if (housed(c)(p)) n[k] = 1;
   else if (n[k] && !(y < ROOF + 4 && [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => inside(HOUSE, x + a, y + 0.5, z + b)))) delete n[k];
   return !!n[k];
 }
@@ -422,10 +437,12 @@ function siege(c: C, heard: Sound[]) {
 // ---- 8. Those outside do not come in
 /** "The house holds its stairs, the lawn holds the doors." Once everybody is inside they stop where they are, and wait for whoever comes out again. */
 function threshold(c: C) {
-  const { s } = host(c), a = s.army, v = a.view, m = c.counters, alive = c.players.filter(up), all = alive.length > 0 && alive.every(indoors), some = alive.some(indoors);
+  const { s } = host(c), a = s.army, v = a.view, m = c.counters, alive = c.players.filter(up), all = alive.length > 0 && alive.every(housed(c)), some = alive.some(housed(c));
   if (some && mark(c, 'hall/in')) { cue(c, 'hall/in'); }
   if (all) m['hall/all'] ??= c.tick; else delete m['hall/all'];
   const shut = since(c, 'hall/all') > 1;
+  // Whoever loses the fight at the door begins again before the lawn, and not with 190 m of field.
+  if (!some && c.elapsed > 3 && m['hall/bell'] === undefined && alive.some((p) => flat(p.position, doorstep.portal) < 75) && mark(c, 'hall/near')) c.act({ checkpoint: true });
   // Whoever falls on the stair begins again in the house, and not with the ride across the field.
   if (shut && mark(c, 'hall/saved')) c.act({ checkpoint: true });
   for (let i = 0; i < v.count; i++) {
@@ -440,6 +457,7 @@ function threshold(c: C) {
 export function hall(c: C) {
   if (c.id !== 'officers' || fallen(c)) return;
   if (mark(c, 'hall/moved in')) movein(c);
+  homewards(c);
   // The glass of the three doors is not a noise. It has been lying there since this morning.
   const heard = since(c, 'hall/moved in') < 1 ? [] : sounds(c).filter((s) => flat(s.at, areas.portal.center) < 130), m = c.counters;
   if (c.used('hall/bell') && m['hall/bell'] === undefined) { heardAt(c, PLACES.bell); ring(c); }
@@ -449,7 +467,7 @@ export function hall(c: C) {
 /** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
 export function beacon(c: C): Vec3 | string | null {
   if (fallen(c)) return null;
-  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0];
+  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0] ?? c.players[0];
   if (high || !p) return 'banner';
   if (!within(c, p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
   const side = sideOf(p.position[0], p.position[2]), held = post(c);
@@ -469,7 +487,7 @@ export const hallProps: NonNullable<Mission['props']> = [
   { id: 'hall/switch', at: high(PLACES.switch, 1.2), via: 'use', radius: 2.2, work: 1.2, actions: [] },
   { id: 'hall/strings', at: high(PLACES.shaft, 0), via: 'use', radius: 2.4, work: 1.4, actions: [] },
 ];
-const on = (c: C, y: number) => c.players.find((p) => up(p) && indoors(p) && Math.abs(p.position[1] - y) < 1.2);
+const on = (c: C, y: number) => c.players.find((p) => up(p) && housed(c)(p) && Math.abs(p.position[1] - y) < 1.2);
 /** `first` and `last`: what goes on in every act of this mission, before and after its own. */
 export const officers = (first: Beat[], last: Beat[]): Act => ({
   id: 'officers',
@@ -479,13 +497,13 @@ export const officers = (first: Beat[], last: Beat[]): Act => ({
   quiet: true,
   beacon,
   arrive: [
-    { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
+    { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'heal', at: DOORKIT }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
     { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
-    { id: 'colours', kind: 'guard', at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
-    { id: 'readmen', kind: 'patrol', at: 'read', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
-    { id: 'door', kind: 'guard', at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
+    { id: 'colours', kind: 'guard', pastime: true, at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
+    { id: 'readmen', kind: 'patrol', pastime: true, at: 'read', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
+    { id: 'door', kind: 'guard', pastime: true, at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
     { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
   ],
   beats: [
@@ -497,14 +515,14 @@ export const officers = (first: Beat[], last: Beat[]): Act => ({
     word('mast', (c) => !fallen(c) && !!on(c, ROOF), 12),
     // What it is for comes before how to get in.
     word('home', (c) => c.elapsed > 2 && c.players.some((p) => up(p) && afield(p)), 5),
-    word('banner', (c) => !fallen(c) && c.elapsed > 2 && c.players.some((p) => up(p) && !indoors(p) && flat(p.position, doorstep.portal) < 130), 20),
-    word('door', (c) => told(c, 'banner') && !!c.near(doorstep.portal, 40) && !c.players.some(indoors), 12),
-    word('back', (c) => !!c.near(doorstep.back, 22) && !c.players.some(indoors), 6),
+    word('banner', (c) => !fallen(c) && c.elapsed > 2 && c.players.some((p) => up(p) && !housed(c)(p) && flat(p.position, doorstep.portal) < 130), 20),
+    word('door', (c) => told(c, 'banner') && !!c.near(doorstep.portal, 40) && !c.players.some(housed(c)), 12),
+    word('back', (c) => !!c.near(doorstep.back, 22) && !c.players.some(housed(c)), 6),
     word('quiet', (c) => since(c, 'hall/in') > 1.5 && c.counters['hall/shout'] === undefined && c.counters['hall/up'] === undefined && !!on(c, 23.67), 8),
     word('bag', (c) => since(c, 'hall/bag') > 6 && !!on(c, 23.67) && (c.counters['hall/bell'] === undefined || told(c, 'casks')), 10),
     ...last,
   ],
-  nudge: (c) => (c.players.some((p) => p.position[1] > ROOF - 0.8 && indoors(p)) ? remind(c, 'mast') : c.players.some(indoors) ? remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs') : remind(c, 'idleDoor')),
+  nudge: (c) => (c.players.some((p) => p.position[1] > ROOF - 0.8 && indoors(p)) ? remind(c, 'mast') : c.players.some(housed(c)) ? remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs') : remind(c, 'idleDoor')),
   // Until they have looked, and somebody has said what everybody sees.
   done: (c) => since(c, 'banner/down') > 5.5,
 });

@@ -11,7 +11,7 @@ const W = 160, H = 90, FPS = 30, COLS = 16, ROWS = 9;
 
 /** Small pictures of a film, one after the other. */
 async function* pictures(file: string, fps = FPS, seconds = 1e4): AsyncGenerator<Buffer> {
-  const child = spawn('ffmpeg', ['-loglevel', 'error', '-t', String(seconds), '-i', file, '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdio: ['ignore', 'pipe', fps === FPS ? 'inherit' : 'ignore'] });
+  const child = spawn('ffmpeg', ['-loglevel', 'error', ...(process.platform === 'darwin' ? ['-hwaccel', 'videotoolbox'] : []), '-t', String(seconds), '-i', file, '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdio: ['ignore', 'pipe', fps === FPS ? 'inherit' : 'ignore'] });
   let rest: Buffer = Buffer.alloc(0);
   for await (const part of child.stdout) {
     rest = rest.length ? Buffer.concat([rest, part as Buffer]) : (part as Buffer);

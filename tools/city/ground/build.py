@@ -295,6 +295,10 @@ def surfaces(paths):
         for part in sh.get_parts(bank):
             if isinstance(part,sh.Polygon) and part.area>2:marks.append((part,15))
 
+    # Slabs on a hillside become a bank. A mapped walk may climb if it is no wider than four metres.
+    from steep import banks
+    keep=[p for p,_ in main+drive+lots+apron]+[p for p,_ in others if p.area/max(p.length/2,1)<4.2]
+    marks=banks(marks,keep,terrain,step,X,Z,[polygon(b['footprint']) for b in read('buildings') if b['footprint'] and not b['underground']],out)
     print('Cover polygons',len(classified),'combined marks',len(marks),flush=True)
     from finish import finish
     finish(out, marks, roads, water, terrain)

@@ -42,19 +42,30 @@ function under(f: Frame) {
   if (!f.is('Out') && !f.has('stadium/salvo'))
     for (const [i, [x, z]] of ([[31.6, 2], [32.4, 4.4], [33.8, 1.6], [34.6, 3.8], [33.2, 3.1], [31.8, -9.4], [33.4, -7.6], [34.6, -9.2]] as const).entries())
       f.actor('penned' + i, 'held' + ((i * 5 + 3) % 8), bowl(x, z, 0.17), (['sit', 'wait', 'hide', 'sit'] as const)[i % 4], west + i * 1.3 + 0.15 * Math.sin(f.t * 0.27 + i));
-  // The queue. Everybody has found something to look at that is not the gate.
-  if (!f.is('Out') && !f.has('stadium/salvo'))
-    for (const [i, [x, z, a, pose]] of ([[44.6, 47.1, 1.9, 'wait'], [46.2, 44.9, 4.3, 'sit'], [48, 47.1, 1.2, 'hide'], [50.2, 44.8, 5, 'wait'], [52.4, 47.2, 2.2, 'sit'], [55, 44.8, 4.4, 'wait']] as const).entries())
-      f.actor('queue' + i, 'held' + ((i * 3 + 1) % 8), bowl(x, z, 0.18), pose, yaw + a + 0.12 * Math.sin(f.t * 0.3 + i));
+  // The queue, five people whom one passes at arm's length and then stands beside until the boards open. They have the only light behind them,
+  // so each of them is an outline first. The middle of the tunnel stays free, z 45.3 to 46.9.
+  if (!f.is('Out') && !f.has('stadium/salvo')) {
+    // Whoever comes from the cells passes these two first: one lies along the wall, the other kneels and will not stop.
+    f.actor('queue/hurt', 'held6', bowl(51.1, 44.55, 0.18), 'lie', west);
+    f.actor('queue/helps', 'held2', bowl(51.2, 45.08, 0.18), 'tend', north);
+    // This one has stopped waiting for anything. The boards go up, and nothing changes.
+    f.actor('queue/alone', 'held4', bowl(54.5, 47.15, 0.18), 'floorHug', west + 0.5);
+    // The next one, and whoever will not let them go. When the boards go up the hands open.
+    const called = f.has('mouth/wait'),
+      gone = f.has('mouth/opens') ? f.age('mouth/opens') : -1;
+    f.actor('queue/next', 'held1', bowl(46.9, 47.1, 0.18), 'stand', called ? west : west + 2.2);
+    f.actor('queue/holds', 'held5', bowl(47.4, 47.2, 0.18), gone < 0.5 ? 'clutch' : gone < 2.2 ? 'stand' : 'mouth', west);
+  }
   // On the other side of the boards the first of them walks past, and then he walks back.
   if (shut && f.has('mouth/wait')) {
     const t = f.age('mouth/wait');
     for (const [k, from] of [[0, 5], [1, 14]] as const) if (t > from && t < from + 6) f.route('stalker', 'soldier', bowl(37.6, k ? 49.6 : 42.4), bowl(37.6, k ? 42.4 : 49.6), (t - from) / 6);
   }
   if (f.active('breaker')) {
-    const p = f.at('breaker', 0, -0.05, -0.3, north);
-    f.put('breakerBox', 'breaker', p, { yaw: south });
-    f.put('breakerLever', 'lever', f.at(p, 0, 0, 0.16, south), { yaw: south, pitch: -0.96 });
+    // Against its wall, and it looks at whoever comes in.
+    const p = f.at('breaker', 0, -0.94, -1.2, north);
+    f.put('breakerBox', 'switchGear', p, { yaw: south });
+    f.put('breakerLever', 'switchLever', f.at(p, 0, 1.18, -0.186, south), { yaw: south, pitch: 0.9 });
     f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
   concourse(f);
@@ -141,7 +152,7 @@ function furniture(f: Frame) {
     for (let i = 0; i < 5; i++)
       f.put('jet' + name + i, 'waterJet', bowl(i % 2 ? 24 : 9, z + (name === 'a' ? 1 : -1) * (i * 9 - 2), 0.15), { yaw: yaw + f.t * 0.9 + i * 1.3 + turn, size: 0.2 + 0.8 * swell });
   }
-  if (!f.has('mast/falls') && !f.has('mast/down')) f.put('winch', 'guyWinch', bowl(-71.6, 66.4, 13.12), { yaw: east });
+  if (!f.has('mast/falls') && !f.has('mast/down')) f.put('winch', 'mastWinch', bowl(-71.6, 66.4, 13.12), { yaw: east });
 }
 
 /** The Guild under the grass. A clank, a square of black, and a chain that tells you exactly how far. */
@@ -239,9 +250,9 @@ export const newYear: Score = (f) => {
   // Where the tower is only tied together. Its own crew has hung a lamp there, to see what they were doing.
   for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
     if (f.active(id)) {
-      f.put(id, 'torchPole', f.at(id, 0, 0.1), { size: 0.7 });
-      f.light(id + 'light', f.at(id, 0, 0.75), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
-    }
+      f.put(id, 'towerLashing', f.at(id, 0, -0.56), { yaw: k ? 0.5 : -0.3 });
+      f.light(id + 'light', f.at(id, 0, 0.45, 0.3), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+    } else if (f.has('tower/cut' + k)) f.put(id + 'cut', 'cutLashing', f.at(id, 0, -0.55), { yaw: k * 2 });
   squire(f);
   lanes(f);
   floor(f);

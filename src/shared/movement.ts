@@ -183,6 +183,9 @@ export function onGrid(p: PlayerState) {
   }
 }
 
+/** Turns of 7 degrees each, up to 77, as cosine and sine. */
+const SLIDES = Array.from({ length: 11 }, (_, j) => [Math.cos(((j + 1) * 7 * Math.PI) / 180), Math.sin(((j + 1) * 7 * Math.PI) / 180)] as [number, number]);
+
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
   const p = walk(state, input, world, out);
@@ -212,9 +215,9 @@ function makeRoom(p: PlayerState, w: MovementWorld) {
   }
 }
 /** Stairs and slopes cost speed, up more than down. */
-function hill(w: MovementWorld, p: PlayerState, dx: number, dz: number) {
+function hill(w: MovementWorld, p: PlayerState, dx: number, dz: number, pace: number) {
   const [x, y, z] = p.position, l = Math.sqrt(dx * dx + dz * dz), ux = dx / l, uz = dz / l, ahead = support(w, x + ux * 0.6, z + uz * 0.6, y + 0.6), behind = support(w, x - ux * 0.3, z - uz * 0.3, y + 0.39);
-  return ahead < y - 0.8 || behind < y - 0.8 ? 1 : steepness((ahead - behind) / 0.9);
+  return ahead < y - 0.8 || behind < y - 0.8 ? 1 : steepness((ahead - behind) / 0.9, pace);
 }
 function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?: PlayerState): PlayerState {
   // The host already has live collision boxes. A remote predictor only
@@ -532,10 +535,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       if (gait.on && grounded && !swimming) {
-        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz) : pace;
+        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz, pace) : pace;
         m.wish = packWish(dx * on, dz * on);
         if (staggers) stagger(v, dx * on, dz * on);
-        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt);
+        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch);
       } else {
         v[0] += (dx * pace - v[0]) * a;
         v[2] += (dz * pace - v[2]) * a;
@@ -611,6 +614,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     p.stance = 'air';
     m.ticks--;
   }
+  const goX = v[0] * dt,
+    goZ = v[2] * dt;
   // Split axes let the capsule slide along a wall without catching door jambs.
   for (let axis = 0; axis <= 2; axis += 2) {
     const delta = (v[axis] + (axis === 2 ? drift : 0) + (p.swept ? p.swept[axis >> 1] : 0)) * dt;
@@ -619,6 +624,36 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     const floor = support(world, nx, nz, y + 0.39);
     if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) v[axis] = 0;
     else pos[axis] += delta;
+  }
+  // A wall that is turned against both axes stops both steps. Then he goes along it: the smallest turn to either side that is free, and as
+  // much of his speed as points that way.
+  if (gait.on && grounded && !swimming && !m.ticks && !down && world.blocked && goX * goX + goZ * goZ > 1e-6 && (v[0] === 0 && goX || v[2] === 0 && goZ)) {
+    const way = (pos[0] - x) * goX + (pos[2] - z) * goZ,
+      whole = goX * goX + goZ * goZ;
+    const free = (c: number, s: number) => {
+      const X = x + (goX * c - goZ * s) * c, Z = z + (goZ * c + goX * s) * c, h = support(world, X, Z, y + 0.39);
+      return h <= y + 0.39 && !world.blocked!(X, Math.max(h, y), Z, radius, height);
+    };
+    for (let j = 0; j < SLIDES.length; j++) {
+      const c = SLIDES[j][0];
+      // The step he has already made is as good.
+      if (whole * c * c <= way + whole * 0.01) break;
+      const side = free(c, SLIDES[j][1]) ? 1 : free(c, -SLIDES[j][1]) ? -1 : 0;
+      if (!side) continue;
+      // Between this turn and the last one that was not free lies the wall itself.
+      let [C, S] = SLIDES[j], [c0, s0] = j ? SLIDES[j - 1] : [1, 0];
+      for (let k = 0; k < 4; k++) {
+        const l = Math.sqrt((C + c0) * (C + c0) + (S + s0) * (S + s0)), a = (C + c0) / l, b = (S + s0) / l;
+        if (free(a, b * side)) { C = a; S = b; } else { c0 = a; s0 = b; }
+      }
+      S *= side;
+      const u = (goX * C - goZ * S) * C, w = (goZ * C + goX * S) * C;
+      pos[0] = x + u;
+      pos[2] = z + w;
+      v[0] = u / dt;
+      v[2] = w / dt;
+      break;
+    }
   }
   // A diagonal wall can reject both component steps even when there is
   // room to slide along it. Keep only the requested tangential speed.

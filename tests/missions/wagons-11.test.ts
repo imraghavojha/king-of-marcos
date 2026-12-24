@@ -342,3 +342,15 @@ test('the three on the beam run when one of them is hurt, each his own way, and 
     assert.ok(flat([v.x[i], 0, v.z[i]], BEAM) > 15, 'away from the beam');
   }
 });
+test('whoever stands about in a garden is told of a way in, and whoever goes on hears nothing', () => {
+  const g = start(1), told = (e: ReturnType<typeof run>) => e.filter((x) => x.type === 'line' && /Not the yards|all the way through/.test(x.id)).length;
+  run(g, 1, { at: [spot(-30, -61)], each: alone });
+  assert.equal(told(run(g, 26, { each: alone })), 2);
+  assert.equal(act(g), 'wagons');
+  const h = start(1);
+  let t = 0;
+  run(h, 0.2, { at: [spot(-13, -60)], each: alone });
+  // Measured from here, not from the first moment behind the wagon.
+  delete h.s.counters['camp/near'];
+  assert.equal(told(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } })), 0);
+});

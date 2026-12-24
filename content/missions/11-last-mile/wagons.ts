@@ -74,7 +74,7 @@ export const campProps: Prop[] = [
 /** Two on top of the wagons, who see the whole street, and two who walk round. */
 export const campPeople: Group[] = [
   ...[-4.8, 4.8].map((side): Group => ({ id: 'wall/top', kind: 'guard', at: spot(side, 0, 1.75), perch: true, count: 1, units: ['crossbowman'], yaw: AWAY + Math.PI })),
-  { id: 'camp/round', kind: 'patrol', count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
+  { id: 'camp/round', kind: 'patrol', pastime: true, count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
 ];
 export const campSetup: Action[] = [{ setProp: 'pin', active: false }, { setProp: 'oxen', active: false }];
 
@@ -147,6 +147,7 @@ export function camp(c: C) {
   }
   if (c.elapsed < 0.1) arrive(c);
   stragglers(c);
+  astray(c);
   minds(c);
   still(c, !loud(c));
   volley(c);
@@ -296,6 +297,14 @@ function arrive(c: C) {
   }
   // Nobody is sent back through the whole town for a car. It stands there, and one may ask Mrs. Ybarra how it got there.
   if (car && car.health > 0 && !car.occupants.length && flat(car.position, COVER) > 150 && c.players.every((p) => flat(p.position, car.position) > 90)) stop(c, car);
+}
+/** Nobody has come any closer for ten seconds, and nobody has been seen: one of you knows a way. Twice, then the hints of the act go on. */
+function astray(c: C) {
+  const { counters } = c, near = c.players.reduce((d, p) => (p.health > 0 ? Math.min(d, flat(p.position, PIN)) : d), Infinity);
+  if (loud(c) || near < 22 || near < (counters['camp/near'] ?? Infinity) - 4) { counters['camp/near'] = near; counters['camp/astray'] = 0; return; }
+  const t = (counters['camp/astray'] = (counters['camp/astray'] ?? 0) + 1);
+  if (t !== 300 && t !== 720) return;
+  c.act(t === 300 ? says.front : says.stands);
 }
 /** On foot, a long way off, and no car in sight: after eight seconds somebody has picked them up. Whoever has a car drives. */
 function stragglers(c: C) {

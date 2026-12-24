@@ -108,7 +108,7 @@ test('the limit softens blows, not falls, blasts or vehicles', () => {
   assert.equal(p.health, 0);
 });
 test('a man who has hold of a player lets go when he is hurt', () => {
-  const g = new Game(config(5), { capacity: 4, mission: arena({ setup: [{ spawn: { unit: 'levy', at: [0, 0, 1.2], fixed: true } }] }) }),
+  const g = new Game(config(6), { capacity: 4, mission: arena({ setup: [{ spawn: { unit: 'levy', at: [0, 0, 1.2], fixed: true } }] }) }),
     a = g.s.army,
     p = g.s.players[0];
   g.tick();

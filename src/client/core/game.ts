@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { quantizeInput } from '../../shared/codec.ts';
 import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { toWorld } from '../../shared/course.ts';
+import { footing, newFooting } from '../../shared/footing.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { cleanHabits, habitsTold } from '../../shared/habits.ts';
@@ -27,6 +28,7 @@ import { standIn } from '../lean/stand-in.ts';
 import { chooseLean, wantsLean } from '../lean/wanted.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
+import { Turns } from './turns.ts';
 
 const DEATH = ANIMS.indexOf('death');
 const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
@@ -37,6 +39,7 @@ const reasons: Partial<Record<string, string>> = {
 };
 const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
 
+const underfoot = newFooting();
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
@@ -105,6 +108,7 @@ export async function run(params: URLSearchParams) {
 
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false;
     let pending: SimEvent[] = [];
+    const turns = new Turns(), acts = new Set(level?.mission.acts?.map((a) => a.id));
     let inFlight = 0, skippedTime = 0;
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
     let hour: number | null = null, lit = false;
@@ -130,7 +134,7 @@ export async function run(params: URLSearchParams) {
     for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
     await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; turns.reset(); rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -266,13 +270,17 @@ export async function run(params: URLSearchParams) {
       // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
       const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
       ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : net ? net.blend(now) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
-      if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
+      // Every frame, because somebody may be waiting for his turn to speak.
+      const events = ctx.snapshot && level ? turns.pass(pending, ctx.snapshot.tick * TICK_DT, level.mission.id, acts) : pending;
+      pending = [];
+      if (events.length) { react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {
         const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
         const course = level?.world.course, gaze = course?.state.gaze;
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
+        view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;

@@ -1,5 +1,5 @@
 import { gait } from '../shared/gait.ts';
-import { arrive, build, fit, gearOf, HURT, LIMP, stride, swing, type Gear } from '../shared/stride.ts';
+import { arrive, build, climbs, fit, gearOf, HURT, LIMP, stride, swing, type Gear } from '../shared/stride.ts';
 import type { Game } from './index.ts';
 import { unit as U, type Army } from './state.ts';
 
@@ -131,6 +131,15 @@ export function carryOn(g: Game, i: number, at: ArrayLike<number>, near: number,
   b.y[i] = Y;
   b.z[i] = Z;
   keep(g, i, went.x, went.z);
+}
+/** What stairs and slopes leave of the speed `v` in the direction ux, uz (length 1). Measured where movement.ts measures it for the player: whoever flees upstairs is slower by as much as those behind him. */
+export function uphill(g: Game, i: number, ux: number, uz: number, v: number) {
+  if (!gait.on || v < 1) return v;
+  const b = g.s.army.view,
+    y = b.y[i],
+    ahead = g.world.groundHeight(b.x[i] + ux * 0.6, b.z[i] + uz * 0.6, y + 0.6),
+    behind = g.world.groundHeight(b.x[i] - ux * 0.3, b.z[i] - uz * 0.3, y + 0.39);
+  return ahead < y - 0.8 || behind < y - 0.8 || Math.abs(ahead - behind) < 0.03 ? v : v * climbs((ahead - behind) / 0.9, v, gear(g.s.army, i));
 }
 /** How fast he may be with so many metres to go to the spot where he wants to stand. */
 export const nearing = (g: Game, i: number, pace: number, metres: number) => (gait.on ? Math.min(pace, arrive(metres, gear(g.s.army, i))) : pace);

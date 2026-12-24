@@ -10,7 +10,7 @@ Then `node tools/models/vegetation/planted.mjs` puts every plants.json into asse
 again at any time: it first takes out what it put in the last time.
 
 Names: myrtle, liveoak, elm, sapling (trees), hedge, box, yaupon, nandina, rosemary, shrub, palmetto, border (monkey grass), bunchgrass,
-weed, ivy, pear, drift (blown leaves), mulch, soil. `size` 1 is the natural size of the plant, `tall` stretches the height only.
+weed, ivy, pear, agave, pansy, drift (blown leaves), mulch, soil. `size` 1 is the natural size of the plant, `tall` stretches the height only.
 """
 import json
 import math
@@ -18,7 +18,7 @@ import random
 from pathlib import Path
 
 NAMES = {"myrtle", "liveoak", "elm", "sapling", "hedge", "box", "yaupon", "nandina", "rosemary", "shrub", "palmetto", "border",
-         "bunchgrass", "weed", "ivy", "pear", "drift", "mulch", "soil"}
+         "bunchgrass", "weed", "ivy", "pear", "agave", "pansy", "drift", "mulch", "soil"}
 
 
 class Bed:

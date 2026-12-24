@@ -48,7 +48,7 @@ function men(g: Game, group: string) {
   return out;
 }
 /** Puts a man where the story wants him, a step at a time, and keeps his own ideas out of it. */
-function lead(g: Game, play: PlayState, i: number, to: Vec3, pace: number, anim?: number, yaw?: number) {
+export function lead(g: Game, play: Pick<PlayState, 'men'>, i: number, to: Vec3, pace: number, anim?: number, yaw?: number) {
   const a = g.s.army, b = a.view, w = g.world, from = (play.men[i] ??= [b.x[i], b.y[i], b.z[i]]);
   if (a.stun[i] || a.thrown[i]) {
     // Hit or knocked over he is his own man again for a moment.

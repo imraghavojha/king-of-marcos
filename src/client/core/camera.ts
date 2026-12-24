@@ -36,6 +36,8 @@ export class ChaseCamera {
   private back = 2.4;
   private pace = 0;
   private low = 0;
+  /** Metres the lens hangs behind him, x and z. */
+  private trail = [0, 0];
   /** Siege engines are soldiers to the simulation, so rays through the world don't meet them. The game hands them over here. */
   army: SoldierView | null = null;
   /** 1 in the middle of a crowd. The lens then rises and looks over the heads, or the picture is full of other men's backs. */
@@ -58,6 +60,16 @@ export class ChaseCamera {
 
   /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
   guide: { at: Vec3; pull: number; wider: number; back: number } | null = null;
+  /** The way up from a floor that tips under him, or null. The picture leans with it, slowly, by a quarter of it and never more than 4 degrees. */
+  slope: Vec3 | null = null;
+  private slant = 0;
+  private slantTo = 1;
+  private tips(dt: number) {
+    const n = this.slope, tilt = n && !calm.matches ? Math.asin(Math.min(1, Math.hypot(n[0], n[2]))) : 0, side = n && tilt > 0.01 ? (n[0] * Math.cos(this.yaw) - n[2] * Math.sin(this.yaw)) / Math.sin(tilt) : 0;
+    // Looking straight up or down the slope it leans on to the side it leant to before, a little less.
+    if (Math.abs(side) > 0.3) this.slantTo = side > 0 ? -1 : 1;
+    this.slant = ease(this.slant, this.slantTo * Math.min(0.07, tilt * 0.26) * Math.max(0.6, Math.abs(side)), 1.1, dt);
+  }
   private idle = 0;
   private dip = 0;
   private lean = 0;
@@ -142,7 +154,9 @@ export class ChaseCamera {
     const pitch = this.pitch - this.tip + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
 
     const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-    const pivot: Vec3 = [shown[0], this.floor + this.height, shown[2]];
+    // He sets off first and the lens after him; when he stops it comes up and settles. Aiming, it is on him to the millimetre.
+    const lag = driving || calm.matches ? 0 : 0.05; for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
+    const pivot: Vec3 = [shown[0] - this.trail[0] * (1 - z), this.floor + this.height, shown[2] - this.trail[1] * (1 - z)];
     const wantSide = driving ? 0 : (0.5 + 0.12 * z) * this.side, sign = Math.sign(wantSide) || 1;
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     let beside = Math.max(0, Math.min(Math.abs(wantSide), room));
@@ -159,7 +173,7 @@ export class ChaseCamera {
     const base: Vec3 = [over[0], over[1] + this.lift, over[2]];
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
-    const far = 2.3 + 0.5 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
+    const far = 2.3 + 0.78 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
@@ -179,7 +193,8 @@ export class ChaseCamera {
     if (world?.under) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
 
     camera.position.fromArray(this.position);
-    camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
+    this.tips(dt);
+    camera.rotation.set(pitch, yaw, cant * punch + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
     const fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

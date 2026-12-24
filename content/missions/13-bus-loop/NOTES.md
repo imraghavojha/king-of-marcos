@@ -6,6 +6,7 @@ PLAN.md says what it is. This says where things are.
 |---|---|
 | `places.ts` | Ground of the acts, marks, the ways people, tower and bus take. The people's ways come from a search over the real floor |
 | `crowd.ts` | The three groups, the arrows on the queue, the bus. All memory is in saved counters |
+| `home.ts` | The drive home: men who jump aside, the one at the door, the wreck, the driver's words |
 | `bridge.ts` | The siege tower, its way, its bridge and the seven steps of the big moment |
 | `index.ts` | The five acts |
 | `lines.ts` | What is said |
@@ -38,6 +39,31 @@ PLAN.md says what it is. This says where things are.
 - Nobody can sit in the bus during `tower`: a test player drove it to and fro for five minutes.
 - `COVER` in places.ts is the collision for what src/client/stage/siege/roof.ts draws. A test compares the two.
 
+## The other line
+
+`turn.ts`, tests in `tests/missions/turn-13.test.ts`. The turn in the middle of `queue`. Until then one fetches people and shoots; then nobody shoots, and one gets rid of somebody without a shot; then the last ones come running through a war that has begun again, and have to be covered. Three stretches in place of one.
+
+**What brings it about is the queue itself.** As soon as two groups are on their way, at least one of them fetched by a player, and the first one stands at the kerb, the line can be seen from all over the loop. For somebody slow one group is enough after 150 s, so that nobody fetches people for more than three minutes at a stretch. A few of the king's men see it (3 and one for each player). They have learned in this town that there is something at the end of a queue. They stand behind the stop sign, which is in front of the bus door. The last group sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but somebody may, also while the others get rid of the line. Whoever was fetched before stands at the kerb, and is not counted in before the door is free.
+
+**The last group** sees them too and does not dare to come past them. When they are gone it waits a minute to be fetched (`PATIENCE` in crowd.ts), and the marker leads there. Then it comes by itself. It can also be fetched while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
+
+**What it does to the length.** `queue` takes 3:32 in the mean instead of 4:34, and the whole mission 10:53 instead of 11:37 (`curve 13`, 24 games each). `PATIENCE` decides it: at 1.5 s in place of 60 the mission was at 9:40, which is too short.
+
+**The way to the roof.** As long as nobody of the crew is up there, the marker for the group on the top deck shows the lit stair at the corner, as in act `tower`. On the group itself it was seen through three ceilings, and the players of the lab stood right below it for up to three minutes.
+
+**While they stand there it is quiet.** No arrows, nobody new is sent, and whoever is awake within 70 m lowers his arms: nobody shoots at a line with his own people in it. Whoever is hurt from then on fights on. When it is over, those men wake up again.
+
+| Way | How | What stays |
+|---|---|---|
+| the sign | take it and walk. They follow, one behind the other, at up to 3.3 m/s; more than 10 m ahead they lose it and wait. It can be put down where there is room for the whole line. Shooting drops it | a line behind a sign, till the end of the act and longer |
+| the talk | hold use for six seconds beside the first one: this is the line for taxes | nobody |
+| the fight | hurt one of them, or fire within 4 m of them | whoever wins, beside eighteen people |
+| nothing | they have had enough after about 50 s with somebody near; 150 s at the very most | nobody |
+
+The way leads to the sign, then to a place under Jackson (or, if the last group comes from there, before the student centre), and back to the men if one has lost them. With four, one carries and the others keep their fingers still, which is harder. The distances are 22 to 32 m: 14 to 20 s at a walk of 1.6 m/s, 6 to 9 s at a jog of 3.5 m/s, at which they just keep up. A sprint of 6 m/s loses them.
+
+If nobody has fetched anybody, or everybody is in the line at once, there is no other line.
+
 ## Life
 
 `life.ts`, staging in `src/client/stage/missions/13-life.ts`, tests in `tests/missions/life-13.test.ts`. An army has met a system that everybody obeys and nobody explains. Nobody waits for a player, nothing here is a condition for anything. The men are soldiers of the simulation. The driver on his round, the woman at the bend and the man at the parapet are props nobody can press, so that their place is in the save and in every snapshot.
@@ -58,3 +84,16 @@ PLAN.md says what it is. This says where things are.
 Two can share 3 and 4 (one strikes or presses, the other one goes past) and 5 (one lets go above, the other one waits below). 2, 6 and 9 are the quiet ones.
 
 The men of 1, 4, 5, 7, 8 and 10 fight nobody unless somebody hurts them, those of 4 after a shot, when the sign lets them. A noise leads none of them away.
+
+## After the critic
+
+reports/critique/13.md, "Five changes". Tests in `tests/missions/home-13.test.ts`.
+
+1. **One of the crew drives.** The marker is the bus until somebody sits in it, however long that takes. The empty bus stands for 40 s, and as long as somebody is within 16 m (height counts threefold). After that it follows whoever walks at 3.4 m/s, and after 40 s without anybody near it comes after them at 8.5. It never goes home alone. Whoever sits at the wheel and does nothing hears after 5 s which pedal it is.
+2. **The way** leads through the middle of the wreck, `edge(27, 12)`. The wreck has no collision, its planks are pushed aside by src/client/stage/siege. At (-779, -27) lies an island whose kerb stops a bus on the slope, so the way runs inside the bend there. A test player is home in about 50 s.
+3. **Beside it:** whoever stands in the way of a driven bus throws himself aside, some later than others, spearmen not at all. Once it is through the wreck one of them holds on to the door for 11 s, or until it brakes hard or he is hurt.
+4. **The group on the deck** comes by itself 6 s after the tower stands, unless the king's men stand in line at that moment.
+5. **The driver counts** after every group. There is a line for every sum that can come about; "Eighteen" belongs to the ending.
+6. **The first act** wakes only when somebody is seen or heard, or after 75 s. The horn is no beat any more, or the hint about the way would never come.
+7. "And up" comes when the last arrow has landed. Four volleys, none in act `tower`.
+
