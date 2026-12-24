@@ -135,17 +135,21 @@ export function gathered(c: Band, f: Front, lead = c.men) {
     return true;
   }
   if (!c.men.length) return false;
+  // Something to do that is not killing him: bandErrand() in bands.ts. They go there and do it, and at the place
+  // itself they wait as long as it takes.
+  if (c.goal === 'hold' || (c.goal !== 'kill' && c.data.about)) {
+    const to = target(c, f);
+    if (to && off(f, to[0], to[2]) < 3) {
+      f.hid += THINK;
+      face(f, p[0], p[2], 0.15);
+    } else f.hid = 0;
+    return true;
+  }
   const [x, , z] = c.centre(lead.length ? lead : c.men),
     d = off(f, p[0], p[2]);
   // Close by, but round a corner: they stand there in order and wait for him, and not for ever. Without
   // patches/ready.patch the base sends every man on by himself. Then the middle goes with them, as before.
-  const together = Math.hypot(x - f.x, z - f.z) < 3,
-    o = c.data.about,
-    // Something to do that is not him. They go there first, and then wait as long as it takes.
-    errand = c.goal === 'hold' || (c.goal !== 'kill' && !!o && !('player' in o)),
-    to = together && errand ? target(c, f) : null;
-  if (to && off(f, to[0], to[2]) > 3) return true;
-  if (together && (to || (d > NEAR && d < WAITS && f.hid < PATIENCE))) {
+  if (Math.hypot(x - f.x, z - f.z) < 3 && d > NEAR && d < WAITS && f.hid < PATIENCE) {
     f.hid += THINK;
     face(f, p[0], p[2], 0.15);
     return true;
