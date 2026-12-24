@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../shared/types.ts';
 import { tsl, type Node } from './tsl.ts';
 import { frame } from './uniforms.ts';
+import { Hearths } from './fires.ts';
 
 const { Fn, If, Loop, Break, textureLoad, float, ivec2, int, vec3, vec4, smoothstep, uniform, renderGroup } = tsl;
 
@@ -21,11 +22,13 @@ export interface LightOptions {
   seconds?: number;
   /** true: first in line for one of the few shadows. false: never. Otherwise it is judged by how much it lights. */
   shadow?: boolean;
+  /** Metres of flame, for something that burns. From 1.2 on the renderer works out its light and reach, and `candela` only says whether it is lit. See fires.ts. */
+  fire?: number;
 }
 
 export class LocalLight {
   readonly position = new THREE.Vector3(); readonly color = new THREE.Color(1, 1, 1); readonly direction = new THREE.Vector3(0, -1, 0);
-  candela = 0; radius = 1; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
+  candela = 0; radius = 1; fire = 0; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
   /** Set while it owns a shadow map. */
   layer = 0; matrix: THREE.Matrix4 | null = null; power = 0;
   life = Infinity; age = 0; readonly seed = Math.random() * 100; alive = true;
@@ -41,6 +44,7 @@ export class LocalLight {
     if (options.flicker !== undefined) this.flicker = options.flicker;
     if (options.room !== undefined) this.room = options.room;
     if (options.shadow !== undefined) this.shadow = options.shadow;
+    if (options.fire !== undefined) this.fire = options.fire;
     if (options.seconds !== undefined) { this.life = options.seconds; this.age = 0; }
     return this;
   }
@@ -87,6 +91,10 @@ export class Lights {
   depth = DEEPEST; listed = 0;
   /** Brightest light near the camera in lux at the camera. Used for exposure. */
   nearbyLux = 0;
+  /** Light from the sky in lux, and the big fires that are judged by it. */
+  sky = 100; readonly hearths = new Hearths();
+  /** A dawn that is shown darker than it is would take the lamps down with it. This gives their light back. Flashes and big fires see to themselves. */
+  spared = 1;
 
   add(options: LightOptions): LocalLight { const light = new LocalLight(options); this.all.push(light); return light; }
   /** A light that disappears by itself, for muzzle flashes and blasts. */
@@ -110,7 +118,8 @@ export class Lights {
     this.view.copy(camera.matrixWorldInverse);
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom, tanX = tanY * camera.aspect;
     this.nearbyLux = 0;
-    for (const light of all) this.consider(light, tanX, tanY);
+    for (const light of all) if (!Hearths.takes(light)) this.consider(light, tanX, tanY);
+    for (const light of this.hearths.update(all, this.sky, this.spared, dt, time)) this.consider(light, tanX, tanY);
     for (const source of this.adopted) this.consider(this.adopt(source), tanX, tanY);
     // Most important first, because a cell that is too full drops the end of its list.
     const order = this.picked.map((_, i) => i).sort((a, b) => this.weight[b] - this.weight[a]), chosen = order.slice(0, this.most).map((i) => this.picked[i]);
@@ -123,7 +132,7 @@ export class Lights {
     if (!this.picked.length) return;
     for (const light of this.picked) {
       const t = time * 9 + light.seed, waver = 1 - light.flicker * (0.32 + 0.3 * Math.sin(t) * Math.sin(t * 1.73 + 1) + 0.2 * Math.sin(t * 3.1));
-      light.power = light.candela * waver * (light.life === Infinity ? 1 : (1 - light.age / light.life) ** 2);
+      light.power = light.candela * waver * (light.life === Infinity ? (Hearths.takes(light) ? 1 : this.spared) : (1 - light.age / light.life) ** 2);
     }
     if (this.cells) this.bin(tanX, tanY);
   }

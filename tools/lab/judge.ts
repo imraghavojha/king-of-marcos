@@ -6,13 +6,14 @@
 //   --seconds 90   --seeds 1   --act truck   --at 210   --shared (does not wait for the GPU alone, so the frame times say nothing)
 // Writes reports/judge/<mission>/<time>/JUDGE.md. Ends with 1 if something in the table is not as it has to be.
 import { spawn } from 'node:child_process';
-import { constants, copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, createWriteStream, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { REPORTS } from '../../server/lab.ts';
 import { beside } from './beside.ts';
 import { film } from './film.ts';
+import { claim } from './stage.ts';
 import { facts, HONEST, measure, places, ways, type Game } from './numbers.ts';
 import type { Summary } from './run.ts';
 
@@ -76,8 +77,7 @@ export async function judge(args: string[], project: string): Promise<number> {
   const filming = !args.includes('--no-film');
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, name = args[0] ?? '', mission = CAMPAIGN.find((id) => id === name || id.startsWith(`${name.padStart(2, '0')}-`));
   if (!mission) { console.error(`Which mission? npm run lab -- judge 01\n${CAMPAIGN.join('\n')}`); return 2; }
-  const home = join(REPORTS, 'judge', mission), out = join(home, new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')), summary = join(out, 'lab.json');
-  mkdirSync(out, { recursive: true });
+  const home = join(REPORTS, 'judge', mission), out = join(home, claim(home)), summary = join(out, 'lab.json');
   const drop = (code: number) => { rmSync(out, { recursive: true, force: true }); return code; };
   // The games are played while the film is being planned. Both are over before the camera runs.
   console.log(`Playing the lab on ${mission}`);

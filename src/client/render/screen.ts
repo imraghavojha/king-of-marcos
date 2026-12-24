@@ -113,7 +113,9 @@ export class Screen {
       const result = vec4(0, 0, 0, 1).toVar();
       If(distance.lessThan(260), () => {
         const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), facing = octDecode(texture(this.normal, internalUv(at)).level(0).xy).toConst(), n = frame.view.mul(vec4(facing, 0)).xyz.toConst(), v = p.negate().normalize().toConst();
-        const noise = pixelNoise().toConst(), other = noiseAt(screenCoordinate.xy.add(vec2(37, 17)), frame.index).toConst();
+        // Two patterns that know nothing of each other. The same one a few pixels on is only shifted by a constant: then each direction always
+        // looks at the same distance, and every lamp gets a spiral on the wall behind it.
+        const noise = pixelNoise().toConst(), other = noiseAt(screenCoordinate.yx.add(vec2(37, 17)), 0).add(frame.index.mod(64).mul(0.7548777)).fract().toConst();
         const reach = distance.mul(0.025).add(1.5).toConst();
         const pixels = reach.mul(frame.lens.y).mul(0.5).div(distance).min(0.22).toConst();
         const seen = float(0).toVar(), light = vec3(0).toVar();

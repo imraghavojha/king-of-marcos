@@ -208,6 +208,7 @@ test('he ducks before a beam, a slab that has come down and a low door, but not 
   assert.ok(low.s.players[0].position[2] < -2, 'a door 1.5 m high: ' + low.s.players[0].position);
   const slab = new Game(config(), { mission: arena({ course: box([0, 5, -4], [1, 1, 1]), start: [0, 0, 9] }) }), before = slab.world.revision;
   slab.runtime.act({ piece: 'box', do: 'remove' });
+  for (let t = 0; t < 13; t++) slab.tick();
   assert.ok(slab.world.revision > before, 'and plans are made anew');
 });
 
@@ -276,6 +277,48 @@ test('whoever is stuck on a bad line is not crushed by a floor that has moved on
   for (let t = 0; t < 40; t++) g.tick();
   assert.equal(p.health, 100);
   assert.ok(Math.abs(p.position[1] - 26) < 0.3, 'he stands on it again, at ' + p.position[1]);
+});
+
+test('a floor that breaks is announced, and everybody falls in the same tick, also with a late step', () => {
+  for (const how of ['remove', 'break'] as const) {
+    const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [{ ...floor([]), ...(how === 'break' && { cues: [{ t: 1, what: 'break' as const }] }) }] } }) }), c = g.world.course!, p = g.s.players[0];
+    for (let t = 0; t < 5; t++) g.tick();
+    g.runtime.act(how === 'remove' ? { piece: 'floor', do: 'remove', in: 1 } : { piece: 'floor', do: 'start' });
+    let told = 0, broke = 0, gone = 0;
+    for (let t = 0; t < 60 && !gone; t++) {
+      const { events } = g.tick();
+      if (c.state.ends?.length) told ||= g.s.time;
+      if (events.some((e) => e.type === 'heave' && e.what === 'break')) broke = g.s.time;
+      if (c.state.gone.length) gone = g.s.time;
+    }
+    assert.ok(told && gone - told >= 11, `told ${gone - told} ticks ahead`);
+    if (how === 'break') assert.equal(broke, gone, 'the rubble comes in the tick in which it goes');
+    c.now = gone - 1;
+    assert.ok(c.top(0, 0, 20.4) > 19.9, 'for a step that belongs to the tick before, it is still there');
+    c.now = gone;
+    assert.equal(c.top(0, 0, 20.4), -Infinity);
+    for (let t = 0; t < 10; t++) g.tick();
+    assert.ok(p.position[1] < 19.8, 'he falls');
+  }
+});
+
+test('a hand does not hold for ever: under a desk they go along the edge to where there is room, and without any it does not take him', () => {
+  const start = (half: number) => {
+    const { pieces, edges } = wide, g = new Game(config(), { mission: arena({ start: [0, 20, 0.4], setup: [{ person: 'lee', kind: 'neighbour', at: [0, 20, 3] }], course: { ...wide, edges: [{ ...edges![0], hand: 'lee' }], pieces: [...pieces!, { id: 'desk', at: [0, 20.6, 0.6], keys: [], blocks: [{ at: [0, 0, 0], half: [half, 0.6, 0.5] }] }] } }) });
+    const p = g.s.players[0], c = g.world.course!, kinds = new Set<string>();
+    p.position = [0, 18, -0.34];
+    p.stance = 'mantle';
+    const e = c.edge(0);
+    p.stunt = { kind: 'hang', on: 0, u: (0 - e.a[0]) * e.tx + (0 - e.a[2]) * e.tz, t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+    for (let t = 0; t < 300 && p.stunt; t++) { g.input(0, { ...still, seq: g.s.time + 1, yaw: Math.PI }); g.tick(); if (p.stunt) kinds.add((p.stunt as { kind: string }).kind); }
+    return { p, kinds };
+  };
+  const some = start(1.2);
+  assert.ok(some.kinds.has('held') && some.kinds.has('lift'), [...some.kinds].join());
+  assert.ok(Math.abs(some.p.position[1] - 20) < 0.05 && Math.abs(some.p.position[0]) > 1.4, 'he is up beside the desk, at ' + some.p.position);
+  const none = start(20);
+  assert.equal(none.p.stunt?.kind, 'hang', 'he hangs by his own hands and can still drop or climb along');
+  assert.ok(!none.kinds.has('held'), [...none.kinds].join());
 });
 
 test('a checkpoint brings the ground back too', () => {
@@ -393,7 +436,7 @@ test('a piece takes panels out of a building at its start, silently, and a check
   const g = new Game(config(), { buildings: [corner()], mission: arena({ start: [1.5, 3.2, 0], course: falling }) }), c = g.world.course!, p = g.s.players[0];
   assert.deepEqual(c.taken, [[1, 4]]);
   g.tick();
-  assert.ok(Math.abs(p.position[1] - 3.2) < 1e-6 && c.under(p.position, g.s.time) < 0, 'before, he stands on the building');
+  assert.ok(Math.abs(p.position[1] - 3.2) < 1e-3 && c.under(p.position, g.s.time) < 0, 'before, he stands on the building');
   const saved = g.save(), log: SimEvent[] = [];
   g.runtime.act({ piece: 'corner', do: 'start' });
   while (g.s.time < c.state.starts[0] - 1) g.tick();

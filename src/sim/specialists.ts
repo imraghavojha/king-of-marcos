@@ -429,8 +429,8 @@ export function tactics(g: Game, i: number, p: PlayerState, d: number, out: Stee
     return;
   }
   if (team === 1) {
-    if (s.time % 126 < 48) out.pace *= 1.45;
-    else out.pace *= 0.77;
+    // They walk, and nothing stops them.
+    out.pace *= 0.86;
   } else if (team === 2) {
     if (d < 7 && u !== U.porter && u !== U.hookman && u !== U.looter) {
       out.x = -nx;

@@ -36,7 +36,7 @@ async function game(mission: string) {
     if (m.on) wanted++;
     if (new Set(alive.map((b) => b.id)).size > 1) both++;
   }
-  console.log(`ANSWERS ${JSON.stringify({ mission, crew, seed, habits: strong.join(), minutes: +(session.tick / 1800).toFixed(1), groups, wanted: Math.round(wanted / 30), sent, both: Math.round(both / 30), seen })}`);
+  console.log(`ANSWERS ${JSON.stringify({ mission, crew, seed, habits: strong.join(), minutes: +(session.tick / 1800).toFixed(1), groups, wanted: Math.round(wanted / 30), sent, became: army(game).tally, both: Math.round(both / 30), seen })}`);
 }
 if (args[0] === 'sum') {
   const list = readFileSync(0, 'utf8').split('\n').filter((l) => l.startsWith('ANSWERS ')).map((l) => JSON.parse(l.slice(8)));

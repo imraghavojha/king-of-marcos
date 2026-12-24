@@ -85,6 +85,8 @@ export function gladiator(name_: Habit, seed: number, w: World) {
       goal = pick.position; use = true; name = 'pick ' + pick.reward;
       if (Math.hypot(pick.position[0] - pos[0], pick.position[2] - pos[2]) < 1.6 && s.tick % 60 === 0) done.add(pick.position.join());
     }
+    // Somebody has said where it is weak.
+    if (act === 'The bowl' && habit !== 'refuses' && best > 2.2) for (const id of ['lashing0', 'lashing1']) { const q = prop(id); if (q && !goal) { goal = q.position; use = true; name = id; } }
     // Wheels, for the one who believes in wheels.
     const truck = s.vehicles.find((c) => c.kind === 'pickup');
     const horses = foe >= 0 && (v.unit[foe] === U('cavalry') || v.engine?.[foe] || v.flags[foe] & 8);

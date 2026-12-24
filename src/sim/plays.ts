@@ -188,9 +188,9 @@ function hold(g: Game, play: PlayState, def: Extract<Play, { kind: 'hold' }>, cr
     // Leaning into it, or simply holding use beside it.
     return !!(f.buttons & B.use) || ((f.moveX * Math.cos(f.yaw) - f.moveY * Math.sin(f.yaw)) * dx + (-f.moveX * Math.sin(f.yaw) - f.moveY * Math.cos(f.yaw)) * dz) / d > 0.4;
   });
-  // They reach the door when he does, or four seconds later: he may come from the far end of the room.
+  // They reach the door when he does, or six seconds later: he may come from the far end of the room.
   if (!play.own[-1]) {
-    if (pushing.length || play.t > 120) play.own[-1] = play.t;
+    if (pushing.length || play.t > 180) play.own[-1] = play.t;
     else play.next = play.t + 20;
   }
   const waits = !play.own[-1], left = def.seconds * 30 - play.t + (play.own[-1] ?? play.t), wild = 1 - left / (def.seconds * 30);

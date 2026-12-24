@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { torches } from '../bowl/lanes.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { concourse } from '../bowl/concourse.ts';
 
@@ -163,38 +164,17 @@ function floor(f: Frame) {
   }
 }
 
-/**
- * The line a rider is going to take. Men run along it and throw torches down on both sides, from his end to the other,
- * so that it is a lane of fire a second before he is in it. They lie there until he is through.
- */
+/** The poles of a rider's lane, and his horse, which does not want to stand still. The fire on them is bowl/lanes.ts. */
 function lanes(f: Frame) {
+  for (const [i, { at, fall, yaw: turn }] of torches(f).entries()) f.put('lanePole' + i, 'pole', at, { pitch: 1.4 * fall + (1 - fall) * 5, yaw: turn, size: 0.5 });
   for (const L of [0, 1]) {
-    if (!f.active('laneA' + L)) continue;
-    const a = f.at('laneA' + L),
-      b = f.at('laneB' + L),
-      t = f.age('rider/lane' + L),
-      long = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
-      nx = (b[2] - a[2]) / long,
-      nz = -(b[0] - a[0]) / long,
-      n = Math.max(4, Math.min(9, Math.round(long / 3.2)));
-    for (let k = 0; k < n; k++)
-      for (const s of [-1, 1]) {
-        const u = (k + 0.5 + s * 0.12) / n,
-          born = t - 0.1 - k * (1.05 / n);
-        if (born < 0) continue;
-        const fall = clamp(born / 0.35),
-          at: Vec3 = [a[0] + (b[0] - a[0]) * u + nx * s * 1.75, a[1] + 0.14 + 1.5 * (1 - fall * fall), a[2] + (b[2] - a[2]) * u + nz * s * 1.75];
-        const id = 'lane' + L + k + s;
-        f.put(id + 'pole', 'torchPole', at, { pitch: 1.35 * fall + (1 - fall) * 5, yaw: some(k * 3 + s + L) * 6.2 });
-        f.put(id, 'flame', [at[0], at[1] + 0.22, at[2]], { size: 1.7 + 0.5 * Math.sin(f.t * 11 + k * 2 + s) });
-        if (s === (k % 2 ? 1 : -1)) f.light(id + 'light', [at[0], at[1] + 0.5, at[2]], 120 + 30 * Math.sin(f.t * 9 + k), 5.5, 0xff8a3a);
-      }
-    // The horse at its end does not want to stand still.
-    if (t < 2.6)
-      for (let k = 0; k < 4; k++) {
-        const p = (t * 1.4 + k * 0.27) % 1;
-        f.put('stamp' + L + k, 'dust', [a[0] + (some(k + L) - 0.5) * 1.8, a[1] + 0.2 + p * 0.8, a[2] + (some(k + 5) - 0.5) * 1.8], { size: 0.5 + p * 1.5, yaw: k });
-      }
+    const t = f.age('rider/lane' + L);
+    if (!f.active('laneA' + L) || t < 0 || t > 2.6) continue;
+    const a = f.at('laneA' + L);
+    for (let k = 0; k < 4; k++) {
+      const p = (t * 1.4 + k * 0.27) % 1;
+      f.put('stamp' + L + k, 'dust', [a[0] + (some(k + L) - 0.5) * 1.8, a[1] + 0.2 + p * 0.8, a[2] + (some(k + 5) - 0.5) * 1.8], { size: 0.5 + p * 1.5, yaw: k });
+    }
   }
 }
 
@@ -254,6 +234,12 @@ export const newYear: Score = (f) => {
   if (f.is('complete')) return;
   box(f);
   furniture(f);
+  // Where the tower is only tied together. Its own crew has hung a lamp there, to see what they were doing.
+  for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
+    if (f.active(id)) {
+      f.put(id, 'torchPole', f.at(id, 0, 0.1), { size: 0.7 });
+      f.light(id + 'light', f.at(id, 0, 0.75), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+    }
   squire(f);
   lanes(f);
   floor(f);

@@ -110,7 +110,7 @@ for (const gun of wanted) {
   where = `load ${gun}`;
   worker.postMessage({ type: 'again', recipe });
   await frame(false);
-  for (const what of ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
+  for (const what of params.has('reload') ? ['god'] : ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
   worker.postMessage({ type: 'command', command: { do: 'teleport', player: 0, to: at } });
   if (units) worker.postMessage({ type: 'command', command: { do: 'spawn', units, at: [at[0], at[1], at[2] - near - 1] } });
   if (lob !== null) worker.postMessage({ type: 'command', command: { do: 'freeze', on: true } });
@@ -128,14 +128,23 @@ for (const gun of wanted) {
   let marks = ''; const died = [];
   combat.events = (batch, c) => { for (const e of batch) if (e.type === 'soldierDeath') died.push(e.soldier), marks += 'D'; else if (['shot', 'soldierHit', 'soldierDeath', 'explosion', 'panelBreak'].includes(e.type)) { if (e.type === 'panelBreak') marks += 'B'; else marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
   where = gun; const from = made.length;
-  let shots = 0, blown = null;
+  let shots = 0, blown = null, reloadAt = -1;
   const { soldierPose } = await import('/src/client/characters/index.ts'), heads = () => { const b = ctx.snapshot.soldiers, m = new Map(); for (let k = 0; k < b.count; k++) { const h = soldierPose(ctx, b.id[k])?.head; if (h) m.set(b.id[k], [...h]); } return m; };
   const trace = [];
   if (lob !== null) view.pitch += lob;
   for (let i = 0; i < seconds * 60; i++) {
     marks = ''; died.length = 0; const before = blown ? null : heads();
     if (!still && lob === null && !target) aim();
-    if (i === 12 && !params.has('fake')) input.press(1);
+    if (i === 12 && !params.has('fake') && !params.has('reload')) input.press(1);
+    // `reload`: three shots, then the magazine is changed. `reload=empty`: the gun is emptied first.
+    if (params.has('reload')) {
+      if (i === 6) input.press(1);
+      const spent = params.get('reload') === 'empty' ? ctx.local.state.ammo === 0 : i === 24;
+      if (spent && input.isHeld(1)) { input.release(1); }
+      if (!input.isHeld(1) && i > 24 && where === gun) { where = gun + ' reload'; reloadAt = i + 18; }
+      if (i === reloadAt) { input.press(32); marks += 'r'; }
+      if (i === reloadAt + 4) input.release(32);
+    }
     if (i === (lob === null ? Math.round((seconds - .9) * 60) : 16)) input.release(1);
     // `fake=propane`: looks only, for what a player cannot set off alone. Everybody hears of it, but nobody is hurt.
     if (i === 12 && params.has('fake')) {

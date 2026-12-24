@@ -4,6 +4,11 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
 import { caught, fight, fighting, PAUSE, rigs } from './fight.ts';
+import { dying, falling } from './big.ts';
+import { life } from './life.ts';
+import { call as lineUp } from './call.ts';
+import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
+import { dresses, gone, hands, loud, manners, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -22,20 +27,22 @@ const scene: { from: number; to: number; at: keyof typeof areas; line?: Action }
 ];
 /** Seconds into the play, or -1 once it has stopped. */
 export const minute = (c: C) => (c.counters['play/stopped'] === undefined ? ((c.tick - (c.counters['play/began'] ?? c.tick)) / 30) % PLAY : -1);
-export const stopped = (c: C) => c.counters['play/stopped'] !== undefined;
+export const stopped = loud;
 const off = (c: C, i: number) => c.counters['off/' + i] !== undefined;
 export const freed = (c: C) => cast.every((_, i) => off(c, i));
+/** Whoever is still up there and has to be. */
+export const onstage = (c: C) => c.person(cast.find((_, i) => !off(c, i)) ?? '')?.position ?? null;
 /** On the stage, in the seats or on the galleries above them. The drum and the laughter cover everything else. */
 export const inHall = (p: { health: number; position: Vec3 }) => {
   const [u, v] = across(p.position[0], p.position[2]);
   return p.health > 0 && Math.abs(u) < 10 && v > -6 && v < 13 && p.position[1] > STAGE - 0.9;
 };
-const onBoards = (p: { health: number; position: Vec3 }) => {
+export const onBoards = (p: { health: number; position: Vec3 }) => {
   const [u, v] = across(p.position[0], p.position[2]);
   return p.health > 0 && Math.abs(u) < 5.4 && v > -4 && v < 5.5 && Math.abs(p.position[1] - STAGE) < 0.9;
 };
 /** In the actors' coats with empty hands. Nobody in the house looks twice. */
-export const disguised = (c: C) => c.counters['cast/coats'] !== undefined && host(c).s.weaponsLowered && !stopped(c);
+export const disguised = (c: C) => played(c) && host(c).s.weaponsLowered;
 
 function leave(c: C, i: number) {
   if (off(c, i)) return;
@@ -45,16 +52,26 @@ function leave(c: C, i: number) {
 }
 /** Whatever ends the play: a shot, the dark, the trap, or nobody left to act in it. */
 export function stop(c: C, quietly = false) {
-  if (!mark(c, 'play/stopped')) return;
+  // From the first scene on whatever goes wrong is part of it. See scenes.ts.
+  if (sceneOf(c) || !mark(c, 'play/stopped')) return;
   cast.forEach((_, i) => leave(c, i));
   c.act({ signal: 'play/stops' });
   c.act({ director: true });
-  if (c.counters['cast/coats'] !== undefined) c.act({ weaponsLowered: false });
   if (quietly) return;
   c.act({ signal: 'moment/spotted' });
   c.act(lines.begin);
 }
 
+/** Something falls, turns or opens under the four. In front of actors that is an accident, and accidents get the biggest laugh. */
+function mishap(c: C) {
+  if (!['queue', 'wardrobe', 'call', 'play'].includes(c.id)) return;
+  if (!disguised(c)) return stop(c);
+  if (freed(c)) return;
+  cast.forEach((_, i) => leave(c, i));
+  c.counters['house'] = (c.counters['house'] ?? 0) + 1;
+  c.act({ signal: 'house/roars' });
+  c.act(lines.accident);
+}
 function perform(c: C) {
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
   if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 15 * 30; c.counters['play/line'] = 0; }
@@ -69,17 +86,17 @@ function perform(c: C) {
     if (i < 0 || off(c, i)) return;
     h.position = [middle[0] + (i % 2 ? 0.62 : -0.62), STAGE, middle[2] + (i < 2 ? -0.55 : 0.55)];
   });
-  // Relief. Whoever stands among them in the same coat takes a place, and one of them walks off.
+  // Relief. Whoever comes and stands among them takes a place, and somebody walks off. How fast depends on the coat.
   if (disguised(c)) {
-    const here = c.players.some((p) => p.health > 0 && Math.abs(p.position[1] - STAGE) < 0.6 && Math.hypot(p.position[0] - middle[0], p.position[2] - middle[2]) < 3);
-    c.counters['relief'] = here ? (c.counters['relief'] ?? 0) + 1 / 30 : 0;
+    const who = c.players.find((p) => p.health > 0 && Math.abs(p.position[1] - STAGE) < 0.6 && Math.hypot(p.position[0] - middle[0], p.position[2] - middle[2]) < 3.2), as = who && part(c, who.id);
+    c.counters['relief'] = who ? (c.counters['relief'] ?? 0) + 1 / 30 : 0;
     const next = cast.findIndex((_, i) => !off(c, i));
-    if (next >= 0 && c.counters['relief'] > 2.2) { c.counters['relief'] = 0; if (next === 0) c.act(lines.relief); leave(c, next); }
-    // Then the party is the play. Kneeling when the line says so buys it more time.
-    if (freed(c)) {
-      const good = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 2.2 && (beat !== 1 && beat !== 2 || p.stance === 'crouch'));
-      c.counters['acting'] = good ? 0 : (c.counters['acting'] ?? 0) + 1 / 30;
-      if (c.counters['acting'] > 14) { stop(c); c.act(lines.caught); }
+    // An actor relieves an actor. A sergeant sends them off with his thumb. For a king all of them back away, bowing. A tree stands in front of them until they are gone.
+    if (next >= 0 && c.counters['relief'] > (as === 'sergeant' ? 1.1 : as === 'king' ? 3.2 : as === 'tree' ? 2.8 : 2.2)) {
+      c.counters['relief'] = 0;
+      if (mark(c, 'said/relief')) c.act(as === 'king' ? lines.reliefKing : as === 'sergeant' ? lines.reliefSergeant : lines.relief);
+      leave(c, next);
+      if (as === 'king') { const more = cast.findIndex((_, i) => !off(c, i)); if (more >= 0) leave(c, more); }
     }
   }
 }
@@ -91,7 +108,7 @@ function trapdoors(c: C) {
   for (const [n, area] of [[1, 'trapEast'], [0, 'trapWest']] as const) if (w.hp[base + traps[n]] <= 0 && mark(c, 'trap/' + n)) {
     c.counters['trap/open' + n] = c.tick;
     const [x, , z] = areas[area].center;
-    if (!stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2)) stop(c);
+    if (!stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2)) mishap(c);
     caught(c, 'trap', x, z, 1.9);
   }
 }
@@ -101,13 +118,21 @@ function trapdoors(c: C) {
  * What happens once he has none is in fight.ts.
  */
 const FULL = 5000;
-function herald(c: C) {
-  if (fighting(c) || c.id === 'herald') return fight(c);
-  const g = host(c), boss = c.boss('herald');
-  if (!boss?.health) return;
-  const a = g.s.army, v = a.view, i = v.id.indexOf(boss.id);
+function guarded(c: C) {
+  const boss = c.boss('herald'), a = host(c).s.army, i = boss ? a.view.id.indexOf(boss.id) : -1;
+  if (i < 0) return;
   if (a.hp[i] < FULL && c.tick > 5 && (since(c, 'parry') < 0 || since(c, 'parry') > 0.6)) { c.counters.parry = c.tick; c.act({ signal: 'herald/parry' }); }
   a.hp[i] = FULL;
+  // He does not hit anybody while he reads. That comes later, and is announced.
+  a.passive[i] = 1; a.wind[i] = a.special[i] = 0;
+}
+function herald(c: C) {
+  if (fighting(c) || c.id === 'herald') return fight(c);
+  if (sceneOf(c) || c.id === 'death') { guarded(c); return reads(c); }
+  const g = host(c), boss = c.boss('herald');
+  if (!boss?.health) return;
+  const v = g.s.army.view, i = v.id.indexOf(boss.id);
+  guarded(c);
   v.x[i] = X; v.z[i] = Z;
   v.y[i] = g.world.groundHeight(X, Z, STAGE + 0.45);
   v.yaw[i] = Math.atan2(X - areas.house.center[0], Z - areas.house.center[2]);
@@ -124,6 +149,7 @@ function pulled(c: C, id: string) {
   m[id] = c.tick;
   return true;
 }
+const rested = (c: C, id: string) => (c.counters[id] === undefined ? 99 : since(c, id));
 function machines(c: C) {
   const m = c.counters, w = host(c).world, base = w.panelBase(building);
   for (const { by, prop } of rigs) {
@@ -134,33 +160,34 @@ function machines(c: C) {
       const [x, , z] = areas.trapEast.center, four = !stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2);
       if (four || onIt(c, [x, STAGE, z], 1.7)) { c.act({ collapse: building, panels: [traps[1]] }); c.act({ signal: 'trap/open' }); } else c.act({ signal: 'trap/knocks' });
     }
-    if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by] && (by !== 'trap' || base === undefined || w.hp[base + traps[1]] > 0)) c.act({ setProp: prop, active: true });
+    // In a scene there is only one rope that spoils it, and it has the lamp.
+    if (sceneOf(c) || c.id === 'death' || c.id === 'fall') { const on = (lamp(c) === by || real(c)) && rested(c, prop) > PAUSE[by]; if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on }); } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by] && (by !== 'trap' || base === undefined || w.hp[base + traps[1]] > 0)) c.act({ setProp: prop, active: true });
   }
   const him = c.boss('herald')?.health ? host(c).s.army.view : null, i = him ? him.id.indexOf(c.boss('herald')!.id) : -1, [u, v] = i >= 0 ? across(him!.x[i], him!.z[i]) : [99, 99];
   if (swing(c, Math.abs(v - SWING.lane) < 1.5 ? u : undefined)) caught(c, 'swing', him!.x[i], him!.z[i], 1);
   // The four are quicker off a moving stage than anybody.
-  if (!stopped(c) && (since(c, 'rig/swing') >= 0 && since(c, 'rig/swing') < SWING.seconds || since(c, 'rig/deck') >= 0 && since(c, 'rig/deck') < 1)) stop(c);
+  if (!stopped(c) && (since(c, 'rig/swing') >= 0 && since(c, 'rig/swing') < SWING.seconds || since(c, 'rig/deck') >= 0 && since(c, 'rig/deck') < 1)) mishap(c);
   spin(c);
   if (since(c, 'rig/deck') > 0.6 && since(c, 'rig/deck') < SPIN.seconds) caught(c, 'deck', X, Z, 2.3);
-  for (const n of [0, 1, 2]) if (c.used('fly/' + n) && mark(c, 'fell/' + n)) { m['fell/at' + n] = c.tick; stop(c); }
+  for (const n of [0, 1, 2]) if (c.used('fly/' + n) && mark(c, 'fell/' + n)) { m['fell/at' + n] = c.tick; mishap(c); }
   for (const [n, area] of [[0, 'fly0'], [1, 'fly1'], [2, 'fly2']] as const) if (since(c, 'fell/at' + n) > 0.4 && since(c, 'fell/at' + n) < 0.9) caught(c, 'flats', areas[area].center[0], areas[area].center[2], 3.1);
-  if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); stop(c); if (v > 0.8) caught(c, 'curtain', him!.x[i], him!.z[i], 1); }
+  if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); mishap(c); if (v > 0.8) caught(c, 'curtain', him!.x[i], him!.z[i], 1); }
   const down = land(c, 0.8, 1.7, 165, 30);
   if (down) caught(c, 'weight', down[0], down[1], 1.9);
   // Until he writes with it, the follow spot belongs to the play.
   if (!fighting(c) && c.prop('spot')?.active) c.act({ setProp: 'spot', active: false });
 }
 
-/** Empty coats on a rail. With them on, and hands down, the whole house takes the party for its actors. */
+/** With somebody else's coat on, and hands down, the whole house takes the party for its actors. */
 function disguise(c: C) {
-  const g = host(c), squads = g.s.acts.squads, on = disguised(c);
-  if (c.used('coats') && mark(c, 'cast/coats')) c.act({ weaponsLowered: true });
-  if (on !== !!c.counters['calm/on']) {
-    c.counters['calm/on'] = on ? 1 : 0;
-    for (const q of squads) if (!q.awake) q.calm = on;
-  }
-  // Somebody raised a gun in front of sixty people.
-  if (c.counters['cast/coats'] !== undefined && !g.s.weaponsLowered && !stopped(c)) stop(c);
+  dresses(c);
+  // On the stage a gun is a prop, and gets a hand. Anywhere else it is a gun.
+  hands(c, () => (sceneOf(c) ? drawn(c) : stop(c)));
+  manners(c);
+  const { squads } = host(c).s.acts, on = disguised(c);
+  if (on !== !!c.counters['calm/on']) c.counters['calm/on'] = on ? 1 : 0;
+  // Asked again and again: men may have come since.
+  if (c.tick % 15 === 0 || on) for (const q of squads) if (!q.awake && q.calm !== on) q.calm = on;
 }
 
 /** The four, once they are off. They wait in the dressing rooms, and go with the first of the party who comes for them. */
@@ -204,12 +231,12 @@ function threatened(c: C, at: Vec3) {
  */
 function escape(c: C) {
   const g = host(c), m = c.counters, to = door(c);
-  const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > 28;
+  const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 28 : 16);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);
     if (!h || !called || aboard(c, i)) continue;
-    if (since(c, 'called') < i * 1.7) continue;
+    if (since(c, 'called') < i * (m['shoes'] === undefined ? 1.7 : 0.6)) continue;
     if (flat(h.position, to) < 8.5) {
       mark(c, 'aboard/' + i); mark(c, 'out/' + i);
       c.act({ person: id, mode: 'wait' });
@@ -270,22 +297,20 @@ export function depart(c: C) {
 const DRIVER = 99;
 
 /**
- * Sixty in the seats. When it stops being a play some of them reach for something, and the rest go along their row, off
- * the end of the seating and out by the side doors, one behind the other, as people leave a theatre.
+ * Sixty in the seats, and the best evening of the war. They stay for all of it, whatever happens on the stage: it is a play.
+ * Only when it burns do they go along their row, off the end of the seating and out by the side doors, one behind the other.
  */
 const WALKING_OUT = 8, OUT_V = 11.05;
 function audience(c: C) {
-  if (!stopped(c)) return;
-  const t = since(c, 'play/stopped'), g = host(c), a = g.s.army, v = a.view, dt = 1 / 30;
-  for (const [n, at] of [1.2, 7, 15].entries()) if (n !== 1 && t > at && mark(c, 'seats/' + n)) c.act({ group: 'seats' + n, pose: 'join' });
+  if (c.counters['house/out'] === undefined) return;
+  const t = since(c, 'house/out'), g = host(c), a = g.s.army, v = a.view, dt = 1 / 30;
   if (t > 95) return;
   const rows = [0, 1, 2, 3].map((n) => a.groups.indexOf('seats' + n)), out: [i: number, u: number, w: number, left: number][] = [];
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || !v.pose[i]) continue;
     const row = rows.indexOf(a.group[i]);
     if (row < 0) continue;
-    // Two of the four groups go by themselves. Anybody else goes when the simulation has frightened him out of his seat.
-    if (v.pose[i] === 7 || v.pose[i] === 3 || (v.pose[i] !== WALKING_OUT && (row === 1 && t > 5 || row === 3 && t > 2.4) && t * 30 > (v.id[i] % 9) * 9 + (row === 1 ? 150 : 72))) { v.pose[i] = WALKING_OUT; a.passive[i] = 1; a.calm[i] = 1; a.startle[i] = 0; }
+    if (v.pose[i] === 7 || v.pose[i] === 3 || (v.pose[i] !== WALKING_OUT && t * 30 > (v.id[i] % 9) * 9 + row * 45 + 30)) { v.pose[i] = WALKING_OUT; a.passive[i] = 1; a.calm[i] = 1; a.startle[i] = 0; }
     if (v.pose[i] !== WALKING_OUT) continue;
     const [u, w] = across(v.x[i], v.z[i]), side = u < 0 ? -1 : 1, off = Math.abs(u);
     out.push([i, u, w, off < 8 && Math.abs(w - OUT_V) > 0.3 ? 8 - off + Math.abs(w - OUT_V) + 4.6 : Math.max(0, 12.6 - side * u)]);
@@ -310,8 +335,18 @@ function audience(c: C) {
 }
 
 export function evening(c: C) {
+  // A later act means that the evening has moved on: the four are off, whoever saw to it.
+  if (!['queue', 'wardrobe', 'call', 'play'].includes(c.id)) cast.forEach((_, i) => leave(c, i));
+  // He knows them now. So does everybody else.
+  if (c.id === 'herald' && !stopped(c)) stop(c);
   disguise(c);
-  if (!stopped(c)) {
+  life(c);
+  gone(c);
+  lineUp(c);
+  scenes(c);
+  dying(c);
+  falling(c);
+  if (!stopped(c) && ['queue', 'wardrobe', 'call', 'play'].includes(c.id)) {
     perform(c);
     // Only what happens in the hall can end the play. The first shot there gets applause: they think it is part of it.
     if (c.noise > 30 && c.players.some(inHall)) {
@@ -322,8 +357,7 @@ export function evening(c: C) {
     c.counters['boards'] = seen ? (c.counters['boards'] ?? 0) + 1 : 0;
     if (c.counters['boards'] > 24) stop(c);
     if (c.used('board')) { host(c).s.lightsOut = 900; stop(c, true); }
-    // A later act means that the evening has moved on without this.
-    if (c.id === 'herald' || c.id === 'bridge' || c.id === 'page') stop(c, true);
+
   }
   machines(c);
   trapdoors(c);

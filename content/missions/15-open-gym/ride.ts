@@ -30,7 +30,9 @@ const step = 0.5, points: Vec3[] = [], at: number[] = [0];
   points.push([...WAY[WAY.length - 1]]);
   for (let i = 1; i < points.length; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2]));
 }
-const LONG = at[at.length - 1];
+/** Metres from its beginning to its end. */
+export const LENGTH = at[at.length - 1];
+const LONG = LENGTH;
 /** The way, d metres from its beginning. */
 export function way(d: number): Vec3 {
   if (d <= 0) return [...points[0]];
@@ -46,7 +48,7 @@ const FIRST = passes(hall(9, -1.5)[0], hall(9, -1.5)[2]), POOL = passes(-1187, 7
 /** Metres a second at a place: out of a stand, slower round the corner and in the water, and then let go. */
 const pace = (d: number) => {
   const run = Math.min(1, 0.12 + (d - FIRST) / 9), corner = Math.min(...[[-1155, 51.7], [-1161.7, 51.7]].map(([x, z]) => Math.abs(d - passes(x, z)))), bend = corner < 9 ? 0.7 + 0.3 * (corner / 9) : 1;
-  return Math.max(1.2, (d < POOL ? 9.8 : d < GLASS ? 8.6 : d < GRASS ? 10.4 : 12.2) * Math.max(0.12, run) * bend);
+  return Math.max(1.2, (d < POOL ? 9.8 : d < GLASS ? 8.6 : d < GRASS ? 10.4 : 12.2) * Math.min(1, 0.16 + (LONG - d) / 16) * Math.max(0.12, run) * bend);
 };
 /** Where the first of them is, every tenth of a second. */
 const track: number[] = [FIRST];
@@ -73,7 +75,7 @@ const pen = (k: number): Piece => {
     keys.push({ t: +t.toFixed(2), move: [r.at[0] - from.at[0], r.at[1] - from.at[1], r.at[2] - from.at[2]], turn: [turned, 0, 0], ease: 'linear' });
   }
   // Level all the way, or the horse would slide out of it on every ramp. Low rails: they hold the hooves, and nobody shoots into them.
-  return { id: 'pen' + k, at: [from.at[0], from.at[1] + 0.03, from.at[2]], yaw: from.yaw, late: true, keys, blocks: [rail([0, -0.06, 0], [1.1, 0.06, 1.85]), rail([-1.15, 0.17, 0], [0.05, 0.2, 1.9]), rail([1.15, 0.17, 0], [0.05, 0.2, 1.9]), rail([0, 0.17, -1.9], [1.15, 0.2, 0.05]), rail([0, 0.17, 1.9], [1.15, 0.2, 0.05])] };
+  return { id: 'pen' + k, at: [from.at[0], from.at[1] + 0.03, from.at[2]], yaw: from.yaw, keys, blocks: [rail([0, -0.06, 0], [1.1, 0.06, 1.85]), rail([-1.15, 0.17, 0], [0.05, 0.2, 1.9]), rail([1.15, 0.17, 0], [0.05, 0.2, 1.9]), rail([0, 0.17, -1.9], [1.15, 0.2, 0.05]), rail([0, 0.17, 1.9], [1.15, 0.2, 0.05])] };
 };
 export const course: CourseDef = { pieces: Array.from({ length: HORSES }, (_, k) => pen(k)) };
 export const stands = Array.from({ length: HORSES }, (_, k) => rider(k, 0));
@@ -96,10 +98,12 @@ function mount(c: C, i: number) {
   if (!v || p.health <= 0 || (p.vehicle !== null && g.s.vehicles[p.vehicle] === v)) return;
   if (p.vehicle !== null) exit(g, p);
   for (const other of [...v.occupants]) { const q = g.s.players[g.playerIndex(other)]; if (q) exit(g, q); }
+  // Whoever has only just let go of the reins never left. For anybody else it is a blink.
+  const far = Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 3;
   p.position = [v.position[0], v.position[1], v.position[2]];
   p.velocity = [0, 0, 0];
   // The nearest one with an empty saddle is the one he stands in.
-  if (enter(g, p)) { p.yaw = v.yaw; g.events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
+  if (enter(g, p) && far) { p.yaw = v.yaw; g.events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
 }
 export const riding = (c: C) => c.piece('pen0') > 0 && c.counters['ride/over'] === undefined;
 const saddled = (c: C) => {
@@ -111,20 +115,17 @@ const saddled = (c: C) => {
 export function ride(c: C) {
   const g = host(c), { s } = g, t = c.piece('pen0');
   if (c.big !== '' && c.big !== 'over') for (let k = 0; k < HORSES; k++) { const v = horseOf(c, k); if (v) v.health = 150; }
-  // Until then they stand where they are tied. Whoever sits on one can turn its head, and that is all.
-  if (t === 0 && ['saddles', 'go'].includes(c.big)) for (let k = 0; k < HORSES; k++) {
-    const v = horseOf(c, k);
-    if (v) { v.position = [...stands[k].at]; v.yaw = stands[k].yaw; v.speed = 0; v.velocity = [0, 0, 0]; }
-  }
   if (c.big === 'go' || riding(c)) c.players.forEach((_, i) => mount(c, i));
   if (!riding(c)) return;
-  if (t > AT.pool - 1.15 && mark(c, 'ride/wall')) breaks(c, -1182.6, 22.7, 73.5, 1.2);
+  // The loose ones in front go through first, two seconds ahead. So every rider's own machine knows in time that the wall is gone.
+  if (t > AT.pool - 2.6 && mark(c, 'ride/wall')) breaks(c, -1182.6, 22.7, 73.5, 1.2);
   if (t > AT.pool + 0.1 && mark(c, 'ride/water')) c.act({ signal: 'ride/water' });
-  if (t > AT.glass - 0.55 && mark(c, 'ride/glass')) { breaks(c, -1209.5, 22.9, 75.8, 1.2); c.act({ signal: 'ride/glass' }); }
+  if (t > AT.glass - 1.7 && mark(c, 'ride/glass')) { breaks(c, -1209.5, 22.9, 75.8, 1.2); c.act({ signal: 'ride/glass' }); }
   // A horse that has got caught on something is back in its place.
   for (let k = 0; k < HORSES; k++) {
-    const h = horseOf(c, k), r = rider(k, t);
-    if (!h || (Math.hypot(h.position[0] - r.at[0], h.position[2] - r.at[2]) < 1.5 && h.position[1] > r.at[1] - 0.4)) continue;
+    // Where it belongs at its own tick: while its rider's line is stuck it waits, and it comes after by itself.
+    const h = horseOf(c, k), late = h?.clock === undefined ? 0 : Math.max(0, s.time - h.clock) / 30, r = rider(k, Math.max(0, t - late));
+    if (!h || late > 0.12 || (Math.hypot(h.position[0] - r.at[0], h.position[2] - r.at[2]) < 1.5 && h.position[1] > r.at[1] - 0.4)) continue;
     h.position = [r.at[0], r.at[1] + 0.05, r.at[2]];
     h.yaw = r.yaw;
     h.speed = 0;
@@ -136,12 +137,8 @@ export function ride(c: C) {
     const r = rider(k, t);
     for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i] && Math.abs(v.y[i] - r.at[1]) < 1.6 && Math.hypot(v.x[i] - r.at[0], v.z[i] - r.at[2]) < 1.4) wound(g, i, 90, [-Math.sin(r.yaw) * 6, 2.5, -Math.cos(r.yaw) * 6], 'vehicle');
   }
-  // On the grass the horses are theirs.
-  if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) {
-    const h = horseOf(c, k);
-    c.act({ piece: 'pen' + k, do: 'remove' });
-    if (h) h.speed = 9;
-  }
+  // On the grass they fall into a walk, and then the horses are theirs.
+  if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) c.act({ piece: 'pen' + k, do: 'remove' });
 }
 const seat = (k: number): Spot => ({ on: 'pen' + k, at: [0, 0.05, 0] });
 const seats = Array.from({ length: HORSES }, (_, k) => seat(k)), beside: Spot[] = stands.map(({ at, yaw }) => [at[0] - Math.cos(yaw) * 1.7, at[1], at[2] + Math.sin(yaw) * 1.7]);
@@ -153,10 +150,11 @@ export const theRide: Big = {
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.
     { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }, lines.saddles] },
     { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
-    { id: 'corner', after: AT.door, matters: { at: [-1158, 22.6, 51], half: [3.4, 1.7, 2.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
-    { id: 'pool', after: AT.pool - 1.2 - AT.door, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
-    { id: 'sun', after: AT.glass - 0.3 - AT.pool + 1.2, matters: { at: [-1223, 20, 71], half: [6, 4, 7], pull: 1, wider: 10 }, late: seats, men: 'look', actions: [{ signal: 'ride/sun' }] },
-    { id: 'grass', after: 2.6, matters: { at: [-1221, 21.4, 42], half: [6, 4, 6], pull: 0.9, wider: 8 }, late: seats, men: 'busy', actions: [{ signal: 'ride/grass' }] },
-    { id: 'free', after: AT.field - AT.glass - 1.9, matters: { at: [-1252, 23.4, -2], half: [9, 4, 9], pull: 0.7, wider: 8 }, late: seats, men: 'busy', actions: [lines.free], lasts: RIDE - AT.field + 1.4 },
+    { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
+    { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
+    { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look' },
+    { id: 'sun', after: AT.glass - 0.2 - AT.pool + 0.9, matters: { at: [-1224, 21.4, 70], half: [6, 3.6, 7], pull: 1, wider: 10 }, late: seats, men: 'look', actions: [{ signal: 'ride/sun' }] },
+    { id: 'grass', after: 2.6, matters: { at: [-1221, 24, 41], half: [7, 2.4, 6], pull: 1, wider: 8 }, late: seats, men: 'busy', actions: [{ signal: 'ride/grass' }] },
+    { id: 'free', after: AT.field - AT.glass - 2, matters: { at: [-1252, 23.4, -2], half: [9, 4, 9], pull: 0.7, wider: 8 }, late: seats, men: 'busy', actions: [lines.free], lasts: RIDE - AT.field + 1.4 },
   ],
 };

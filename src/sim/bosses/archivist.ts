@@ -7,9 +7,12 @@ import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './ba
 //   rounds   you hear his chain. He goes to what he heard last. Stand still and you are not there. Things that fall are as good as you.
 //   listens  the chain is in his hand and he is the quiet one. He taps the floor, and whoever stands upright in the open is heard.
 //            He no longer goes where a thing lands but where it was thrown from. A noise while he taps spoils the tap, a ringing phone deafens him.
-//   asks     he is afraid, and asks who is there. Now a sound is what he needs: walk up to him so that he can hear it, weapon down.
+//   asks     he is afraid, lays the book down, and asks who is there. Now a sound is what he needs: walk up to him so that he can hear it, weapon down.
 // Before his chest he carries the catalogue, bound in iron, on that chain. A shot from the front stops in it, and tells him where you are.
 // Whoever makes him turn round, or lets him strike at nothing, has his back.
+// The place: he knows the shelves and nobody else does. Hurt, he goes in between them, to where nobody sees him, and has to be found again: by the
+// chain, by the tap, and by the lamps, which go out where he passes. Shelves stop lead for a while. His staff breaks them as well, so every
+// blow that misses leaves less to hide behind, for him and for you.
 // Taught before: something falls where nobody stands, and everybody hears what he does to it.
 
 export interface Library {
@@ -21,8 +24,14 @@ export interface Library {
   book: Vec3;
   /** Where he waits for an answer. */
   desk: Vec3;
+  /** Places between shelves with a way out on two sides. Hurt, he goes to one that nobody can see. None: he only runs on along his round. */
+  nooks?: readonly Vec3[];
+  /** Lamps, as props of the mission. He has no use for them, and puts out each one he passes. */
+  lamps?: readonly { id: string; at: Vec3 }[];
   /** Is it carpet here? Default yes: it is a library. */
   carpet?(at: Vec3): boolean;
+  /** Somebody with eyes tells him where one of them is, in this tick. For him that is one more sound, and he believes it. */
+  told?(c: C): PlayerState | undefined;
   /** The lesson begins when somebody is on his floor. False: later. */
   ready?(c: C): boolean;
 }
@@ -38,7 +47,7 @@ export const def = (l: Library): Def => ({
 export const FOOLED = [3, 2];
 /** Ticks of quiet company until he believes it. */
 export const TRUST = 75;
-const TAP = 20, ECHO = 10, DEAF = 12;
+const TAP = 20, ECHO = 10, DEAF = 12, TOLD = 450;
 
 /** Everything on his floor in this tick, with how far it carries for him. */
 export function sounds(b: Body, l: Library): Sound[] {
@@ -75,6 +84,61 @@ export function hears(b: Body, all: Sound[]): Sound[] {
     .sort((p, q) => q.reach - flat(q.at, at) - (p.reach - flat(p.at, at)));
 }
 
+// ---- The place
+/** The nook in which nobody sees him, as far from everybody as he can get, and by a way on which he is seen little. He knows the way in the dark. */
+function hides(b: Body, l: Library) {
+  let best = -Infinity, to: Vec3 | undefined;
+  const { world: w } = b.g, at = b.at, people = b.standing();
+  const seen = (p: PlayerState, x: number, z: number) => !w.covered(p.position[0], p.position[1] + 1.5, p.position[2], x, l.floor + 1.2, z);
+  for (const n of l.nooks ?? []) {
+    let worth = -flat(n, at) * 0.2;
+    for (const p of people) {
+      worth += (Math.min(60, flat(n, p.position)) - (seen(p, n[0], n[2]) ? 40 : 0)) / people.length;
+      // The first ten metres are the ones that count.
+      const d = flat(n, at);
+      for (let k = 2; k <= 10 && k < d; k += 2) if (seen(p, at[0] + ((n[0] - at[0]) * k) / d, at[2] + ((n[2] - at[2]) * k) / d)) worth -= 2 / people.length;
+    }
+    if (flat(n, b.at) > 6 && worth > best) [best, to] = [worth, n];
+  }
+  if (!to) return;
+  b.put('nook', to);
+  b.mark('hides');
+  b.set('hiding', 1);
+  // The book goes over his shoulder on its chain. Now it is his back that nothing gets through, and his chest is free.
+  b.set('slung', 1);
+  b.say('slings');
+}
+/** On his way there, without a sound. True while that is all he does. */
+const HIDING = 330;
+function away(b: Body): boolean {
+  if (!b.get('hiding')) return false;
+  if (!b.go(b.place('nook'), 5.4, 0.7) && b.since('hides') < HIDING) return true;
+  b.set('hiding', 0);
+  b.set('slung', 0);
+  b.set('nextTap', b.c.tick + 170);
+  b.say('gone');
+  return false;
+}
+/** The staff comes down on a shelf as well, the nearest one. Two blows, or one and a few bullets, and there is a hole in the row. */
+function smashes(b: Body) {
+  const { world: w } = b.g, at = b.place('blow');
+  let shelf = -1, least = 0.9;
+  for (const i of w.around(at[0], at[2], 1.3)) {
+    const { panel: p, owner, c, s } = w.boxes[i], x = at[0] - p.center[0], z = at[2] - p.center[2];
+    if (!p.furnishing || owner !== i || Math.abs(p.center[1] - at[1]) > 2 || w.hp[i] <= 0) continue;
+    const d = Math.hypot(Math.max(0, Math.abs(x * c - z * s) - p.half[0]), Math.max(0, Math.abs(x * s + z * c) - p.half[2]));
+    if (d < least) [shelf, least] = [i, d];
+  }
+  if (shelf >= 0 && w.damage(b.g, shelf, 80, [0, -2, 0], [at[0], at[1] + 1, at[2]])) b.say('shelf');
+}
+/** The staff sweeps every lamp within `reach` off its shelf. */
+function snuffs(b: Body, l: Library, reach = 2.4) {
+  for (const { id, at } of l.lamps ?? []) if (flat(at, b.at) < reach && b.c.prop(id)?.active) {
+    b.c.act({ setProp: id, active: false });
+    b.say('dark');
+  }
+}
+
 /** He goes there and feels for it with the staff. */
 function seek(b: Body, s: Pick<Sound, 'at' | 'who' | 'kind'>) {
   // Only the first sound makes him stop and lift his head. After that he follows it while he walks.
@@ -96,7 +160,10 @@ function fooled(b: Body) {
 function hunt(b: Body, now: Sound[], pace: number): boolean {
   const at = b.at, was = b.busy, hit: PlayerState[] = [];
   if (b.blow(hit)) {
-    if (was && b.since('blowAt') === b.tell(STAFF) && !hit.length) b.set('missed', 1);
+    if (was && b.since('blowAt') === b.get('long')) {
+      smashes(b);
+      if (!hit.length) b.set('missed', 1);
+    }
     return true;
   }
   if (was) {
@@ -146,6 +213,8 @@ function rounds(b: Body, l: Library, all: Sound[]) {
       b.say('book');
       seek(b, { at: l.book, kind: 'thing' });
     }
+    // Shot at on the way there he has gone in between the shelves. The book is still on the floor.
+    if (b.has('book') && !b.busy && !b.has('goes') && b.since('waits') > 60) seek(b, { at: l.book, kind: 'thing' });
     if (b.has('book')) hunt(b, [], 3.4);
     else walk(b, l);
     return;
@@ -242,6 +311,9 @@ function asks(b: Body, l: Library, all: Sound[]) {
   if (!b.has('there')) {
     if (b.go(l.desk, 1.6, 1) || b.t > 420) {
       b.mark('there');
+      // The book lies on the desk now. There is nothing between him and anybody.
+      b.set('unwarded', 1);
+      b.say('lays');
       b.say('asks');
     }
     return;
@@ -287,14 +359,26 @@ export function archivist(c: C, l: Library) {
     b.act(b.since('endAt') < 30 ? 'idle' : 'kneel');
     return;
   }
-  const all = sounds(b, l);
+  const all = sounds(b, l), shown = l.told?.(c);
+  // They tell him where to go, not where to strike: close by he trusts only his own ears, and one word from them is enough for a while, for the same place for much longer.
+  // Otherwise whoever keeps still in the light of a lamp would be struck again and again.
+  if (shown && b.phase < 2 && !(b.since('told') < (b.has('toldX') && flat(shown.position, b.place('told')) < 4 ? 3 * TOLD : TOLD)) && flat(shown.position, b.at) > 5) b.mark('told'), b.put('told', [...shown.position]), all.push({ at: [...shown.position], reach: 90, kind: 'step', who: shown.id });
+  if (b.phase || b.wounds) snuffs(b, l);
   if (b.changing) {
     // He cries out, and then he is between the shelves.
     b.del('goes');
-    b.go(l.way[(b.get('n') + 3) % l.way.length], 4.2);
+    if (l.nooks && b.since('hurtAt') === 0) hides(b, l), snuffs(b, l, 9);
+    if (!away(b)) b.go(l.way[(b.get('n') + 3) % l.way.length], 4.2);
     if (b.since('hurtAt') === CHANGE - 1 && b.phase < 2) b.enter(b.phase + 1);
     return;
   }
+  // Shot at from somewhere he cannot reach: in between the shelves, and round to where nobody waits for him. Not in the middle of a blow.
+  if (l.nooks && b.phase < 2 && b.since('ouch') === 0 && !b.busy && !b.open && !(b.since('hides') < 240)) {
+    b.del('goes');
+    b.del('tap');
+    hides(b, l);
+  }
+  if (away(b)) return;
   if (b.phase === 0) rounds(b, l, all);
   else if (b.phase === 1) listens(b, l, all);
   else asks(b, l, all);

@@ -10,9 +10,9 @@ import { missionTiles } from '../../src/shared/mission-tiles.ts';
 import { PARKED_PATH } from '../../src/shared/parked.ts';
 import type { Keys } from './boss-ring.ts';
 
-// The yards of the bosses on the real map. They are not registered yet (see src/sim/bosses/hooks/yards.patch), so they are
-// handed to the level loader here.
-const read = (path: string) => { const d = readFileSync(new URL('../../assets/built/' + path, import.meta.url)); return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer; };
+// The yards of the bosses on the real map. Handed to the level loader here, so that a test can change one first.
+const files = new Map<string, Buffer>();
+const read = (path: string) => { let d = files.get(path); if (!d) files.set(path, d = readFileSync(new URL('../../assets/built/' + path, import.meta.url))); return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer; };
 const json = (path: string) => JSON.parse(new TextDecoder().decode(read(path)));
 /** As levelFor in tools/lab/level.ts, for a mission that is in no list. */
 function level(mission: Mission) {
