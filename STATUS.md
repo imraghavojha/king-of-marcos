@@ -1,5 +1,5 @@
 state: ready
-step: hood and leather hood are ready to pack; now the tunic's armpit, then cloak, apron and the four commanders
+step: hoods and the tunic's armpit (with every trunk and sleeve cut the same way) are ready; now the cloak, then apron and the four commanders
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -7,10 +7,15 @@ step: hood and leather hood are ready to pack; now the tunic's armpit, then cloa
   - From the front: chin, neck and collar are covered, the cape lies round the arms instead of standing out over them.
   - The leather hood has the same cut, stiffer, with a riveted seam, a strap and the eyepieces lying on it.
 - New helpers, only for modelling: `posing.py` (a part in any pose), `fit.py` (what comes through what), `cloth.py` (cloth that falls on a standing man and is carried back to the rest pose).
+- The hole at the armpit is closed, and with it the torn-looking armholes and the collar that floated above every trunk. All trunks and sleeves are cut the same way, so please pack all of these: `body_tunic` 7000/1810/339/80, `body_gambeson` 6999/1700/339/79, `body_mail` 6999/1700/333/79, `body_robe` 7000/1870/340/80, `body_coatOfPlates` 7000/1700/329/80, `body_plate` 7999/1699/312/79, `over_surcoat` 7000/2077/330/75, `over_hoodie` 7000/1699/329/75, `arms_cloth` 2799/699/170/48, `arms_padded` 2800/901/169/47, `arms_mail` 2800/700/170/48, `arms_hoodie` 2799/700/170/47, `arms_plate` 7000/1497/230/56.
+  - Cause: trunk and sleeve were picked vertex by vertex before they were subdivided, so their edges ended in teeth and did not overlap under the arm. Now both are cut through the faces along one line (`trim` in `cloth.py`), the edge of the armhole is turned down on to the sleeve, and the collar is sewn on that very edge.
+  - From behind: one level line at the nape. The gambeson has a low standing collar. From the side: the armhole is a seam. From the front: no gap at the arm in a raised blow.
+  - Some second levels are over budget (surcoat 2077 of 1700): the simplifier stops at its error limit.
 ## Tested
 - `tools/cloud/setup.sh --army` on an untouched `origin/build` (8e9ab0e): NOT READY. `tsc`: three errors in `tests/missions/c-pilot.ts:5` and `c-places.ts:6,36`. `tests/sim`: 587 of 592 pass, 5 fail. None of it is in my folders.
 - Blender 5.3.1 with numpy builds `helmet_hood` in 4 s.
 - `fit.py` over tunic and sleeves, 30 poses: on average 0.5 % of what lies under the hood comes through it, 6.5 % in the worst pose; leather hood 0.15 % and 2 %.
+- The trunks' bind pose stayed: median distance old to new between 0 and 1.2 mm, 95 % within 5 to 13 mm (the folds fall a little differently, the biggest on the surcoat).
 ## Pictures, please
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others

@@ -156,3 +156,47 @@ def closed(rows, **k):
         q = v.reshape(r, c, 3); q = np.concatenate([q, q[:, :1]], 1); uv = np.stack([du - du[:, -1:] / 2, np.broadcast_to(dv[:, None], du.shape)], 2); g = c + 1; ff = [[i * g + j, i * g + j + 1, (i + 1) * g + j + 1, (i + 1) * g + j] for i in range(r - 1) for j in range(c)]
         ff = [x for n_, x in enumerate(ff) if cut is None or not cut[n_]]; ww = None if w is None else np.concatenate([w.reshape(r, c, -1), w.reshape(r, c, -1)[:, :1]], 1).reshape(r * g, -1); return Chunk(q.reshape(-1, 3), ff, uv.reshape(-1, 2), w=ww, sharp=80, **k)
     return P.reshape(-1, 3), f, dress
+
+
+def trim(faces, field, *data):
+    """Cuts a mesh along the line where `field` (one number per vertex) is 0 and keeps the side below it. A piece picked vertex by
+    vertex ends in teeth; a cut through the faces is as smooth as the field. Everything in `data` is interpolated on the cut."""
+    s = np.asarray(field, float); s = np.where(np.abs(s) < 1e-9, -1e-9, s); new, cut, out = {}, [], []
+    def cross(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in new:
+            new[k] = len(s) + len(cut); cut.append((k[0], k[1], s[k[0]] / (s[k[0]] - s[k[1]])))
+        return new[k]
+    for q in faces:
+        inside = [s[i] < 0 for i in q]
+        if all(inside):
+            out.append(list(map(int, q))); continue
+        if not any(inside):
+            continue
+        r = []
+        for i, a in enumerate(q):
+            b = q[(i + 1) % len(q)]
+            if s[a] < 0:
+                r.append(int(a))
+            if (s[a] < 0) != (s[b] < 0):
+                r.append(cross(int(a), int(b)))
+        if len(r) > 2:
+            out.append(r)
+    a, b, t = (np.array([c[k] for c in cut]) for k in range(3)); a, b = a.astype(int), b.astype(int); full = [np.concatenate([d, d[a] + (d[b] - d[a]) * (t if d.ndim == 1 else t[:, None])]) for d in data]
+    use = np.unique([i for q in out for i in q]); back = np.full(len(full[0]), -1); back[use] = np.arange(len(use)); return [[int(back[i]) for i in q] for q in out], *[d[use] for d in full]
+
+
+def rims(v, faces, pick=lambda p: np.ones(len(p), bool)):
+    """The open edges of a welded mesh as ordered closed loops of vertices, longest first."""
+    seen = {}
+    for q in faces:
+        for a, b in zip(q, q[1:] + q[:1]):
+            seen.setdefault((min(a, b), max(a, b)), []).append((a, b))
+    nxt = {e[0][0]: e[0][1] for e in seen.values() if len(e) == 1}; ok = pick(v); loops = []
+    while nxt:
+        a, b = nxt.popitem(); loop = [a]
+        while b in nxt:
+            loop.append(b); b = nxt.pop(b)
+        if ok[loop].all():
+            loops.append(loop)
+    return sorted(loops, key=len, reverse=True)

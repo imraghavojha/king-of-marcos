@@ -513,15 +513,22 @@ HAND_W = [INDEX[b] for b in ("handL", "handR", "fingAL", "fingAR", "thumbL", "th
 CHEST = lambda v: 0.012 * np.exp(-((v[:, 1] - 1.21) / 0.14) ** 2) * smooth(0.0, -0.08, v[:, 2])
 
 
+def neck_hole(v, neck=1.49):
+    """Positive inside the neckline, in metres from its edge: a plane through the root of the neck, higher at the nape than in front."""
+    return np.where(np.abs(v[:, 0]) < 0.16, v[:, 1] - neck - 0.006 - 0.2 * (v[:, 2] + 0.036), -1)
+
+
 def torso_piece(offset, arm=0.62, neck=1.50, low=1.01, sub=1, ease=6, over=False, sleeve=0.02):
     """The trunk, moved out by `offset` and closing down to the sleeve at the armhole and to the neck at the collar. Returns points, faces, weights, unmoved points and normals."""
-    v, f, w = cut_tights(lambda p, w: (w[:, ARM_W].sum(1) < arm) & (p[:, 1] > low) & (p[:, 1] < neck) & (w[:, [INDEX["neck"], INDEX["head"]]].sum(1) < 0.75), sub)
+    v, f, w = cut_tights(lambda p, w: (w[:, ARM_W].sum(1) < 0.995) & (p[:, 1] > low) & (p[:, 1] < 1.56) & (w[:, INDEX["head"]] < 0.5), sub)
     smoothv = relax(v, f, ease, 0.5)
     v = np.where((np.linalg.norm(smoothv - v, axis=1) < 0.03)[:, None], smoothv, v)
     n = normals(v, f)
     off = offset + (CHEST(v) if over else 0)
     off = lerp(off, min(offset, sleeve + 0.004), smooth(arm - 0.4, arm - 0.05, w[:, ARM_W].sum(1)))
-    return v + n * np.asarray(off)[..., None] if np.ndim(off) else v + n * off, f, w, v, n
+    # Armhole and neckline are cut through the faces, so their edges are lines and reach the sleeve everywhere, under the arm too.
+    f, out, w, v, n = C.trim(f, np.maximum((C.even(w[:, ARM_W].sum(1), f, 6, 0.5) - arm) * 0.1, neck_hole(v, neck)), v + n * np.broadcast_to(off, len(v))[:, None], w, v, n)
+    return out, f, w, v, n
 
 
 def skirt(top, hem, lo, hi, seg=184, rows=24, grow=0.06, slits=(), frames=30, pleats=9, folds=13, stiff=5, mass=0.3, **k):
@@ -568,18 +575,21 @@ def skirt(top, hem, lo, hi, seg=184, rows=24, grow=0.06, slits=(), frames=30, pl
     return Chunk(ch_v, ch_f, ch_uv, w=np.array(ch_w), sharp=80, **k)
 
 
-def collar(y, offset, r=0.009, **k):
-    a = np.radians(np.linspace(0, 360, 36, endpoint=False)); base = []
-    for t in a:
-        base.append((np.sin(t) * (0.082 + offset), y - 0.012 * np.cos(t) - 0.02 * max(0, np.cos(t)) + 0.012 * abs(np.sin(t)), -0.028 - np.cos(t) * (0.078 + offset)))
-    c = tube(base, r, 8, closed=True, sharp=80, **k); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"])
-    return c
+def collar(p, r=0.009, stand=0.0, turn=0.012, **k):
+    """A band sewn along the neckline of the trunk that was added last; stand makes it a standing collar of that height."""
+    base = next(c for c in reversed(p.chunks) if hasattr(c, 'neck')); line, w = base.neck; o = line.mean(0); out = unit((line - o) * [1, 0, 1])
+    if stand:
+        rows = [line - [0, 0.008, 0], line + [0, stand * 0.35, 0] - out * 0.004, line + [0, stand * 0.75, 0] - out * 0.006, line + [0, stand, 0] - out * 0.003]; c = thick(outward(grid(np.array(rows), close=True, sharp=80, **k), o + [0, stand / 2, 0]), r); W = np.stack([w] * 4); kd = C.KDTree(len(line))
+        for i, q in enumerate(line):
+            kd.insert(q * [1, 0, 1], i)
+        kd.balance(); c.w = np.array([w[kd.find(q * [1, 0, 1])[1]] for q in c.v]); rim = tube(rows[-1] - out * r * 0.5, r * 0.75, 6, closed=True, sharp=80, **k); rim.w = np.array([w[kd.find(q * [1, 0, 1])[1]] for q in rim.v]); return [c, rim]
+    c = tube(line, r, 8, closed=True, sharp=80, **k); c.w = np.repeat(np.concatenate([w, w[:1]]), len(c.v) // (len(line) + 1), 0); return c
 
 
-def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.49, stiff=5, mass=0.3, sub=2, over=False, sharp=80, sim=True):
-    v, f, w, base, n = torso_piece((lo + hi) / 2, arm, neck, 1.01, sub, over=over)
+def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.49, stiff=5, mass=0.3, sub=2, over=False, sharp=80, sim=True, sleeve=0.02):
+    v, f, w, base, n = torso_piece((lo + hi) / 2, arm, neck, 1.01, sub, over=over, sleeve=sleeve)
     if sim:
-        edge = np.maximum.reduce([smooth(1.05, 1.015, v[:, 1]), smooth(neck - 0.045, neck - 0.01, v[:, 1]), smooth(arm - 0.2, arm - 0.06, w[:, ARM_W].sum(1))])
+        edge = np.maximum.reduce([smooth(1.05, 1.015, v[:, 1]), smooth(-0.03, -0.006, neck_hole(base, neck)), smooth(arm - 0.2, arm - 0.06, w[:, ARM_W].sum(1))])
         out = drape(v, f, pin=edge, grow=grow, frames=20, gap=max(lo - 0.004, 0.004), stiff=stiff, bend=0.3, mass=mass)
         d = ((v - base) * n).sum(1) - (lo + hi) / 2
         v = clamp_normal(out, base, n, lo + d, hi + d)
@@ -587,24 +597,37 @@ def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.4
         # Cloth pulled up through the belt hangs over it, and the belt bites in below.
         a = np.arctan2(v[:, 0], -(v[:, 2] + 0.03)); soft_ = 0.75 + 0.25 * np.sin(a * 7 + 1) + 0.2 * np.sin(a * 13); v = v + n * ((0.017 if mat != "mail" else 0.01) * np.exp(-((v[:, 1] - 1.088) / 0.027) ** 2) * soft_)[:, None]
         v[:, 1] -= 0.012 * np.exp(-((v[:, 1] - 1.088) / 0.03) ** 2) * soft_
-    p.add(with_seams(v, f, w, mat=mat, slot=slot, arms=arms, sharp=sharp))
+    sew(p, v, f, w, n, sleeve, mat=mat, slot=slot, arms=arms, sharp=sharp)
 
 
-def garment(p, trunk_lo, trunk_hi, lo, hi, mat, slot, hem, arms="none", grow=0.05, arm=0.62, neck=1.49, slits=(), pleats=9, folds=13, stiff=5, mass=0.3, frames=30, over=False):
-    trunk_cloth(p, trunk_lo, trunk_hi, mat, slot, arms, grow * 0.7, arm, neck, stiff, mass, over=over)
+def sew(p, v, f, w, n, sleeve=0.02, **k):
+    """Adds a trunk with its armholes turned down on to the sleeve, and remembers the neckline for a collar."""
+    c = with_seams(v, f, w, **k); loops = C.rims(v, f, lambda q: q[:, 1] > 1.2); extra = []
+    for l in loops:
+        line, lw = v[l], w[l]
+        if abs(line[:, 0].mean()) < 0.03:
+            for _ in range(6):
+                line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4; lw = (np.roll(lw, 1, 0) + 2 * lw + np.roll(lw, -1, 0)) / 4
+            keep = np.linspace(0, len(l), 48, endpoint=False).astype(int); c.neck = (line[keep], lw[keep])
+        depth = 0.010; m = len(l); q = np.concatenate([v[l], v[l] - n[l] * depth]); uv = np.stack([np.tile(np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(v[l], axis=0), axis=1))]), 2), np.repeat([0, depth], m)], 1)
+        extra.append(Chunk(q, [[(i + 1) % m, i, i + m, (i + 1) % m + m] for i in range(m)], uv, w=np.concatenate([w[l], w[l]]), wear=np.repeat([1.0, 0.0], m), **k))
+    p.add(c, extra)
+
+
+def garment(p, trunk_lo, trunk_hi, lo, hi, mat, slot, hem, arms="none", grow=0.05, arm=0.62, neck=1.49, slits=(), pleats=9, folds=13, stiff=5, mass=0.3, frames=30, over=False, sleeve=0.02):
+    trunk_cloth(p, trunk_lo, trunk_hi, mat, slot, arms, grow * 0.7, arm, neck, stiff, mass, over=over, sleeve=sleeve)
     p.add(skirt(HIP_Y, hem, lo, hi, slits=slits, grow=grow, pleats=pleats, folds=folds, stiff=stiff, mass=mass, frames=frames, mat=mat, slot=slot, arms=arms))
 
 
-def sleeves(p, lo, hi, mat, slot, to=0.94, grow=0.12, cuff=None, start=0.12, stiff=5, sub=2):
-    v, f, w = cut_tights(lambda q, w: (w[:, ARM_W].sum(1) > start) & (w[:, HAND_W].sum(1) < 0.5), sub)
+def sleeves(p, lo, hi, mat, slot, to=0.94, grow=0.12, cuff=None, start=0.05, stiff=5, sub=2):
+    v, f, w = cut_tights(lambda q, w: (w[:, ARM_W].sum(1) > 0.004) & (w[:, HAND_W].sum(1) < 0.7), sub)
     d = {}
     for S in "LR":
         a, b = J["forearm" + S], J["hand" + S]; d[S] = (v - a) @ unit(b - a) / np.linalg.norm(b - a)
-    t = np.where(v[:, 0] < 0, d["L"], d["R"])
-    keep = t < to; f = [q for q in f if keep[q].all()]
-    use = np.unique(np.array(f)); back = np.full(len(v), -1); back[use] = np.arange(len(use)); v, w, t = v[use], w[use], t[use]; f = [[int(back[i]) for i in q] for q in f]
+    t = np.where(v[:, 0] < 0, d["L"], d["R"]); aw = C.even(w[:, ARM_W].sum(1), f, 6, 0.5)
+    f, v, w, t, aw = C.trim(f, np.maximum((start - aw) * 0.1, (t - to) * 0.2), v, w, t, aw)
     base = relax(v, f, 4, 0.5); n = normals(base, f)
-    under = smooth(start + 0.4, start, w[:, ARM_W].sum(1)); low = lo * (1 - 0.6 * under); high = lerp(hi, lo, np.maximum(under, smooth(to - 0.08, to, t)))
+    under = smooth(0.5, 0.12, aw); seam = smooth(0.8, 0.62, aw); low = lo * (1 - 0.6 * under); high = lerp(hi, lo + 0.002, np.maximum(seam, smooth(to - 0.08, to, t))) - 0.6 * lo * under
     v = base + n * ((low + high) / 2)[:, None]
     pin = np.maximum(under, smooth(to - 0.16, to - 0.04, t))
     out = drape(v, f, pin=pin, grow=grow, frames=20, gap=max(lo - 0.004, 0.003), stiff=stiff, bend=0.25, mass=0.2)
@@ -629,15 +652,15 @@ def belt(p, y=1.02, offset=0.045, width=0.022, tongue=True, slot="leather", buck
 
 @part
 def body_tunic(p):
-    garment(p, 0.009, 0.02, (0.012, 0.006), (0.02, 0.044), "linen", "cloth", 0.60, grow=0.12)
-    p.add(collar(1.487, 0.0, 0.006, mat="linen", slot="cloth"))
+    garment(p, 0.009, 0.02, (0.012, 0.006), (0.02, 0.044), "linen", "cloth", 0.60, grow=0.12, sleeve=0.011)
+    p.add(collar(p, 0.0062, mat="linen", slot="cloth"))
     belt(p, 1.03, 0.022, 0.015, buckle="iron")
 
 
 @part
 def body_gambeson(p):
     garment(p, 0.022, 0.027, (0.022, 0.018), (0.028, 0.032), "quilt", "cloth", 0.66, grow=0.03, stiff=16, slits=(0,), pleats=7, mass=0.5)
-    p.add(collar(1.50, 0.004, 0.014, mat="quilt", slot="cloth"))
+    p.add(collar(p, 0.008, 0.026, mat="quilt", slot="cloth"))
     ys = np.linspace(1.42, 1.08, 7)
     for y in ys:
         q = over_body(trunk, [y], [0.5], TORSO, 0.032, 0)[0][0]
@@ -648,14 +671,14 @@ def body_gambeson(p):
 @part
 def body_mail(p):
     garment(p, 0.026, 0.032, (0.026, 0.014), (0.032, 0.038), "mail", "metal", 0.57, grow=0.035, stiff=9, slits=(0, 180), mass=0.9)
-    p.add(collar(1.497, 0.004, 0.008, mat="mail", slot="metal"))
+    p.add(collar(p, 0.007, mat="mail", slot="metal"))
     belt(p, 1.03, 0.037)
 
 
 @part
 def body_robe(p):
-    garment(p, 0.018, 0.028, (0.022, 0.006), (0.03, 0.068), "wool", "under", 0.13, grow=0.1, frames=36, pleats=8)
-    p.add(collar(1.49, 0.002, 0.01, mat="wool", slot="under"))
+    garment(p, 0.018, 0.028, (0.022, 0.006), (0.03, 0.068), "wool", "under", 0.13, grow=0.1, frames=36, pleats=8, sleeve=0.013)
+    p.add(collar(p, 0.0085, mat="wool", slot="under"))
     q = over_body(trunk, [1.04], np.linspace(0, 360, 40, endpoint=False), TORSO, 0.036, 0)[0]
     c = tube(q, 0.009, 8, closed=True, mat="rope", slot="rope"); p.add(c.bind("pelvis"))
     for s in (0.0, 0.025):
@@ -666,7 +689,7 @@ def body_robe(p):
 def body_coatOfPlates(p):
     # Cloth-faced coat with rows of rivets showing where the plates sit, over a mail skirt.
     v, f, w, *_ = torso_piece(0.04, 0.45, 1.47, 1.01, 2, ease=14)
-    p.add(with_seams(v, f, w, mat="leather", slot="field", sharp=60))
+    sew(p, v, f, w, normals(v, f), mat="leather", slot="field", sharp=60)
     rows = np.linspace(1.40, 1.04, 7); ang = np.arange(-172, 180, 16)
     P = over_body(trunk, rows, ang, TORSO, 0.0435, 6)
     for i, y in enumerate(rows):
@@ -676,7 +699,7 @@ def body_coatOfPlates(p):
             for d in (-0.006, 0.006):
                 c = rivet(P[i][j] + [0, d * 1.6, 0], unit((P[i][j] - trunk(y)[0]) * [1, 0, 1]), 0.0042, mat="brass", slot="gold"); c.w = nearest_weights(c.v, only=TORSO, k=3); p.add(c)
     p.add(skirt(HIP_Y, 0.80, (0.038, 0.055), (0.043, 0.066), grow=0.02, stiff=16, mass=0.6, slits=(0, 180), mat="leather", slot="field"), skirt(HIP_Y, 0.60, (0.026, 0.026), (0.032, 0.05), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal"))
-    p.add(collar(1.475, 0.012, 0.009, mat="leather", slot="field"))
+    p.add(collar(p, 0.008, mat="leather", slot="field"))
     belt(p, 1.035, 0.05)
 
 
@@ -1047,7 +1070,7 @@ def feet_sabatons(p):
 @part
 def over_surcoat(p):
     garment(p, 0.041, 0.052, (0.046, 0.04), (0.054, 0.098), "linen", "field", 0.42, arms="chest", grow=0.11, arm=0.42, neck=1.47, slits=(0, 180), frames=36, folds=13, over=True)
-    p.add(collar(1.468, 0.018, 0.006, mat="linen", slot="field"))
+    p.add(collar(p, 0.006, mat="linen", slot="field"))
     belt(p, 1.035, 0.057)
 
 
