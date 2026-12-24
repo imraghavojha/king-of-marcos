@@ -1,8 +1,8 @@
 state: working
-step: Downs with the old walk, 16 of 32 games. After it: the table of the words with the new state of the changed missions
+step: Downs with the old walk, 24 of 32 games. After it: the table of the words with the new state of the changed missions
 
 <!-- old walk -->
-## Downs with the OLD walk, as the "before" for the new one (16 of 32 games)
+## Downs with the OLD walk, as the "before" for the new one (24 of 32 games)
 Commit e0ef4115, `LAB_GAIT=1`, `zz-acts.ts play`, missions 01 to 08, crews 1 and 4, seeds 1 and 2. The switch, checked first: a player who sprints goes 7.65 m/s with it and 6.00 without. All lines unchanged in `acts-old-walk.jsonl`.
 
 | Mission | Downs alone | Downs with four | Minutes: alone · with four | Not to the end |
@@ -11,6 +11,8 @@ Commit e0ef4115, `LAB_GAIT=1`, `zz-acts.ts play`, missions 01 to 08, crews 1 and
 | 02-toll-road | 1.97 (1.94 / 2.01) | 0.31 (0.00 / 0.60) | 10.3 / 9.9 · 7.7 / 8.3 | 0 |
 | 03-dine-in | 0.00 (0.00 / 0.00) | 0.52 (0.00 / 1.02) | 10.9 / 10.3 · 9.2 / 9.8 | 0 |
 | 04-new-year | 3.56 (3.63 / 3.50) | 2.23 (3.41 / 1.27) | 19.3 / 20.0 · 16.1 / 19.7 | alone seed 2 |
+| 05-still-water | 0.00 (0.00 / 0.00) | 0.48 (0.99 / 0.00) | 9.7 / 10.3 · 7.6 / 8.0 | 0 |
+| 06-home-court | 1.53 (1.99 / 1.05) | 0.00 (0.00 / 0.00) | 10.0 / 9.5 · 7.6 / 8.4 | 0 |
 
 Downs are per player in ten minutes: both seeds together, weighted by time, then seed 1 / seed 2 as the lab prints them.
 <!-- /old walk -->
