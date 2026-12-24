@@ -3,6 +3,16 @@ step: the last round: for every mission the three things in the player's hands t
 
 # The things missions play with
 
+## Read this first: `pin` and `chain` have been overwritten since 3b8250b8
+
+Two kits have a `pin` and a `chain`, `props.ts` and since this morning also `river.ts`, and the later one wins for the whole game. So the
+cooler in 3, the bars and the three ties in 8 and the ring in 10 show the **tree trunk with two boards** from the dam (at size 1.9: 2.4 m), and
+every chain in 2, 3, 6, 10, 12, 13 and 14 is one metre of tow chain lying across its way instead of hanging along it. Nothing fails; one only sees it.
+
+`git apply src/client/stage/things/swaps/shared.patch` gives river's two their own names (`gatePin`, `towChain`) and changes the two lines of
+mission 7 that mean its chain. It fits `build` and `cloud/high-water`, before or after `07.patch`. Until high-water lands, the pin of the dam is
+the small one; that branch has `dropPin` there already. A line in `score.ts` or a test that refuses double names would stop the next one.
+
 ## The last round: three for each mission, worst first
 
 Measured, not guessed: every act of all sixteen missions was run for 20 s, and for each thing with a use key I listed what the stage draws within 1.7 m of it (`none` = nothing at all). Seconds are how long one holds the key.
