@@ -501,6 +501,8 @@ function cut(way: number[], done: number, metres: number) {
   return out;
 }
 export const spot: [number, number, number] = [0, 0, 0];
+/** The lower end of the straight piece that `spot` lies on. */
+let low = 0;
 /** Puts the point so many metres down the way into `spot`. False past its end. */
 export function along(way: number[], metres: number) {
   for (let k = 3; k < way.length; k += 3) {
@@ -512,6 +514,7 @@ export function along(way: number[], metres: number) {
       spot[0] = way[k - 3] + dx * t;
       spot[1] = way[k - 2] + (way[k + 1] - way[k - 2]) * t;
       spot[2] = way[k - 1] + dz * t;
+      low = Math.min(way[k - 2], way[k + 1]);
       return true;
     }
     metres -= d;
@@ -611,8 +614,9 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       z = v.z[i] + dz * step;
     // Nobody can tell from far away how exactly a foot meets the ground.
     const y = near ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
-    // The floor is gone. From here on they find out for themselves.
-    if (near && spot[1] - y > 1.5) return wake(g, q);
+    // The floor is gone. From here on they find out for themselves. A straight line over a flight of steps runs high above
+    // most of them, so only what lies below both of its ends is a hole.
+    if (near && low - y > 1.5) return wake(g, q);
     v.x[i] = x;
     v.y[i] = y;
     v.z[i] = z;

@@ -4,7 +4,7 @@ import { PLAIN, type Quality } from './quality.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment } from './uniforms.ts';
 
-const { Fn, If, uniform, renderGroup, texture, textureLoad, vec2, vec3, float, int, ivec2, mix, smoothstep } = tsl;
+const { Fn, If, uniform, renderGroup, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
 
 export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2 } as const;
 
@@ -338,17 +338,22 @@ export class Cover {
   }, { position: 'vec3', direction: 'vec3', noise: 'float', return: 'float' });
 
   /** Share of the sky that light can come from, looking past the buildings around a point. */
-  readonly skyShare = Fn(([position, noise]: Node[]) => {
-    const total = float(0).toVar(), turn = noise.mul(1.0472).toConst();
+  readonly skyShare = (position: Node, noise: Node): Node => this.skyView(position, noise).w;
+  /** The same in w. x and z: which way the open part of the sky lies, 0 where all sides are alike. y: 1 right under something low, such as a car. Only of use for floors. */
+  readonly skyView = Fn(([position, noise]: Node[]) => {
+    const total = float(0).toVar(), way = vec2(0).toVar(), turn = noise.mul(1.0472).toConst();
     const count = this.taps[1];
     for (let i = 0; i < count; i++) {
       const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.4).add(0.8)).toConst();
-      const rise = this.heightAt(position.xz.add(vec2(a.cos(), a.sin()).mul(reach))).sub(position.y).max(0).div(reach);
-      total.addAssign(rise.mul(rise).add(1).sqrt().reciprocal());
+      const side = vec2(a.cos(), a.sin()).toConst(), rise = this.heightAt(position.xz.add(side.mul(reach))).sub(position.y).max(0).div(reach);
+      const free = rise.mul(rise).add(1).sqrt().reciprocal().toConst();
+      total.addAssign(free); way.addAssign(side.mul(free));
     }
-    const covered = this.open(position, noise);
-    return total.div(count).mul(covered.mul(0.72).add(0.28));
-  }, { position: 'vec3', noise: 'float', return: 'float' });
+    const covered = this.open(position, noise).toConst();
+    // Light finds its way under a porch. Under a car it hardly does.
+    const roof = this.heightAt(position.xz).sub(position.y).toConst(), low = roof.greaterThan(0.3).and(roof.lessThan(2)).select(covered.oneMinus(), 0).toConst();
+    return vec4(way.x.div(count), low, way.y.div(count), total.div(count).mul(covered.mul(0.72).add(0.28)));
+  }, { position: 'vec3', noise: 'float', return: 'vec4' });
 
   /** How far a place sits below its surroundings, in metres. Rain gathers there. */
   readonly hollow = Fn(([position]: Node[]) => {

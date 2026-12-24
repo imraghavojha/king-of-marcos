@@ -32,6 +32,16 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/jam | Three empty cars across the road, one with its hazard lights on. |
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
+| road/overrun | Riders catch the family that waved. A few seconds later their car burns. |
+| road/patrol | A patrol car on its side, its lights still turning. |
+| road/column | Thirty men cross the road on foot. |
+| road/stone1 | A stone is on its way to a car ahead on the road. |
+| road/runners | Neighbours run towards the car, riders behind them. |
+| road/riders | Four riders overtake on the verge. |
+| road/bus | A burning bus across the road. |
+| road/pumps | The pumps of the 7-Eleven go up. |
+| road/marching | Men march along the road in the same direction as the car. |
+| road/host | From the top of the bank the whole host is in sight. |
 | run/stone | A stone is thrown at building 3. |
 | run/door | They have turned round and seen it. Behind them somebody finds the key. |
 | big/corner | The run, 1: the east corner of the court breaks, a gas main burns in it. |
@@ -229,7 +239,27 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | tower/lands | Dust, planks, a hole in whatever was there. |
 | goalpost/north | The north post goes down. |
 | goalpost/south | The south post goes down. |
+| champion/watches | He sits on his horse outside the south gate and looks at nobody but the players. From round two. |
 | champion/enters | He rides in. |
+| champion/choice/shield, stakes, cloak, lance | A squire carries it to him across the whole ring: his answer to how they have fought. |
+| champion/salute, champion/charge | The lance comes down, 1.2 s later he rides, in one straight line. |
+| champion/reads | Before a charge: he has noticed to which side they step. |
+| champion/spent | He is at the fence, and open. |
+| champion/reels | Hanging in the saddle after the first fall. |
+| champion/shout | A true swing on foot. A feint has none. |
+| champion/feint | The arm stops. The next one is meant. |
+| champion/open | He has swung, and leans on it. |
+| champion/hit, champion/foul | One that counts. foul: he was lying on his back. |
+| champion/down, champion/risen | On his back for three seconds. risen: nobody has touched him. |
+| champion/hits | He has ridden somebody down. |
+| champion/waits | Whoever he wants has left the ring. |
+| champion/refuses | They do not lift a hand, and he does not go on. |
+| champion/taken | Four marshals lead him away. |
+| king/hand | The king's hand goes down, and four men come for the Champion. |
+| king/guests | Somebody has reached the box. Four guards take them by the arms. |
+| king/asks, king/nods, king/struck | His one question. Then they waited, or raised a hand. |
+| moment/thrown | Back in the ring, out of the box. |
+| king/down | He comes down himself, with bread. |
 | shield/sparks | The Champion's plate turns a blade. |
 | champion/foot | He gets off and sends the horse away. |
 | champion/dead | Nobody makes a sound. |

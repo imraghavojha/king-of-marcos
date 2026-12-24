@@ -5,11 +5,21 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { city, type CityHost, type Part, type Zone } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
+import type { MeshData } from '../world/buildings/mesh.ts';
 import { Debris } from '../world/buildings/debris.ts';
 import type { Ask, Reply } from '../world/buildings/worker.ts';
 import type { GL } from './gl.ts';
 import { KNOBS } from './renderer.ts';
 import { Town } from './town.ts';
+
+/** The worker leaves empty triangles where other panels were. A piece that moves is drawn every frame, so it keeps only what is its own. */
+function compact(m: MeshData, slots: Uint16Array): [MeshData, Uint16Array] {
+  const { index } = m, to = new Int32Array(m.position.length / 3).fill(-1), out: number[] = [], from: number[] = [], each = slots.length / to.length, moved = new Uint32Array(index.length / 3 + 1);
+  for (let i = 0; i < index.length; i += 3) { moved[i / 3] = out.length; const a = index[i], b = index[i + 1], c = index[i + 2]; if (a === b || b === c || a === c) continue; for (const v of [a, b, c]) { if (to[v] < 0) { to[v] = from.length; from.push(v); } out.push(to[v]); } }
+  moved[index.length / 3] = out.length; const ranges = m.ranges.map((v, i) => (i % 2 ? moved[Math.round((m.ranges[i - 1] + v) / 3)] - moved[Math.round(m.ranges[i - 1] / 3)] : moved[Math.round(v / 3)]));
+  const pick = <T extends Float32Array | Int8Array | Uint8Array | Uint16Array>(a: T, n: number): T => { const r = new (a.constructor as new (n: number) => T)(from.length * n); from.forEach((v, i) => { for (let k = 0; k < n; k++) r[i * n + k] = a[v * n + k]; }); return r; };
+  return [{ ...m, position: pick(m.position, 3), normal: pick(m.normal, 4), uv: pick(m.uv, 2), tint: pick(m.tint, 4), info: pick(m.info, 4), index: Uint32Array.from(out), ranges }, pick(slots, each)];
+}
 
 type Built = Extract<Reply, { solid: unknown }>;
 
@@ -49,7 +59,7 @@ export class LeanBuildings implements CityHost {
     const wanted = new Set(panels), others: number[] = []; for (let p = 0; p < b.panels; p++) if (!wanted.has(p)) others.push(p); const middle = [0, 1, 2].map((n) => (b.min[n] + b.max[n]) / 2) as Vec3, radius = Math.hypot(...b.max.map((v, n) => v - b.min[n])), data = (): Promise<ArrayBuffer> => this.ctx.assets.buffer(tilePath(b.tile));
     const made = await this.ask({ kind: 'near', tile: b.tile, id, around: [{ at: middle, radius }], broken: others, data: await data(), heroes: await this.heroOf(id) }) as Built | null, list = await this.ask({ kind: 'panels', tile: b.tile, id, panels: [...panels], data: await data() }); if (!made || !('solid' in made)) return null;
     const out: Part = { solid: [], glass: [], slots: [], specs: list && 'specs' in list ? list.specs : [] };
-    for (const [sent, into] of [[made.solid, out.solid], [made.inside, out.solid], [made.glass, out.glass]] as const) { if (!sent?.index.length) continue; for (let v = 0; v < sent.position.length; v++) sent.position[v] += made.origin[v % 3]; if (into === out.glass) out.slots.push(sent.slots); into.push(sent); }
+    for (const [sent, into] of [[made.solid, out.solid], [made.inside, out.solid], [made.glass, out.glass]] as const) { if (!sent?.index.length) continue; for (let v = 0; v < sent.position.length; v++) sent.position[v] += made.origin[v % 3]; const [mesh, slots] = compact(sent, sent.slots); if (!mesh.index.length) continue; if (into === out.glass) out.slots.push(slots); into.push(mesh); }
     return out;
   }
   private async shatter(id: number, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' }>): Promise<void> {

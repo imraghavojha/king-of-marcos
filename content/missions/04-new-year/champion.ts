@@ -30,6 +30,12 @@ const find = (ctx: MissionContext) => {
     group = a.groups.indexOf('champion');
   return a.boss.findIndex((b, k) => b > 0 && a.group[k] === group);
 };
+/** Where he is while he lives. */
+export function whereabouts(ctx: MissionContext): Vec3 | null {
+  const i = find(ctx),
+    { hp, view: v } = host(ctx).s.army;
+  return i >= 0 && hp[i] > 0 ? [v.x[i], v.y[i], v.z[i]] : null;
+}
 const standing = (ctx: MissionContext) => ctx.players.filter((p) => p.health > 0);
 const flat = (a: Vec3, x: number, z: number) => Math.hypot(a[0] - x, a[2] - z);
 /** Whether the blow came from behind him, or from his left. */

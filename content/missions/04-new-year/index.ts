@@ -1,10 +1,12 @@
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { seated } from './crowd.ts';
-import { camp, ladders } from './camp.ts';
+import { camp, ladders, RING } from './camp.ts';
+import { whereabouts } from './champion.ts';
 import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 
 // Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
 
@@ -26,6 +28,9 @@ const prop = (id: string, x: number, z: number, y: number, signal: string, more:
 const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
 
 /** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
+function fight(ctx: MissionContext): Vec3 {
+  return (ctx.counters.r4 !== undefined && whereabouts(ctx)) || bowl(RING.x, RING.z, 0.3);
+}
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
 function nearestExit(ctx: MissionContext) {
@@ -65,7 +70,8 @@ const acts: Act[] = [
     id: 'The bowl',
     goal: 'The king is watching',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
-    beacon: 'throne',
+    // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
+    beacon: fight,
     quiet: true,
     beats: [always(evening, field)],
     done: burning,

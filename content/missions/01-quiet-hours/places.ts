@@ -13,8 +13,8 @@ export const starts: Vec3[] = [
 ];
 /** Behind building 4: every way there crosses the clubhouse, the pool or the east lot. */
 export const truckAt: Vec3 = [3622, -32.8, -376];
-/** Nose along the east lane, which leads to the back gate. */
-export const truckYaw = -2.33;
+/** Nose along the north lane, which leads round building 4 to the front. */
+export const truckYaw = 0.81;
 
 /** Building 3 in its own straight metres: a along the hole wall to the south-east, c out of it into the court, up from the floor. */
 export const O: Vec3 = [3579.523, -31.3, -309.685],
@@ -64,6 +64,46 @@ export const road: Vec3[] = [
   [2645, -26.4, -512],
   [2578, -25.5, -428],
 ];
+/** The way out by the front: round building 4, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
+export const out: Vec3[] = [
+  [3622, -32.8, -376],
+  [3603, -32.5, -403],
+  [3575, -32.3, -429],
+  [3538, -32.4, -420],
+  [3506, -32.3, -405],
+  [3490, -32.2, -405],
+  [3476, -32.5, -423],
+  ...road.slice(7),
+];
+const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot(p[0] - out[i - 1][0], p[2] - out[i - 1][2]) : 0], []);
+export const END = miles[miles.length - 1];
+/** A place on it: s metres from the lot, `side` metres right of the line, and the way one looks who drives there. */
+export function on(s: number, side = 0): { at: Vec3; yaw: number } {
+  let i = 0;
+  while (i + 2 < out.length && miles[i + 1] < s) i++;
+  const p = out[i],
+    q = out[i + 1],
+    d = miles[i + 1] - miles[i],
+    t = (s - miles[i]) / d,
+    x = (q[0] - p[0]) / d,
+    z = (q[2] - p[2]) / d;
+  return { at: [p[0] + x * d * t - z * side, p[1] + (q[1] - p[1]) * Math.max(0, Math.min(1, t)), p[2] + z * d * t + x * side], yaw: Math.atan2(-x, -z) };
+}
+/** How far along it a place is, and how far beside it. Only looks at what is not more than 60 m behind `from`. */
+export function along(p: Vec3, from = 0): { s: number; off: number } {
+  let s = 0,
+    off = Infinity;
+  for (let i = 0; i + 1 < out.length; i++) {
+    if (miles[i + 1] < from - 60) continue;
+    const x = out[i + 1][0] - out[i][0],
+      z = out[i + 1][2] - out[i][2],
+      d = miles[i + 1] - miles[i],
+      t = Math.max(0, Math.min(1, ((p[0] - out[i][0]) * x + (p[2] - out[i][2]) * z) / (d * d))),
+      far = Math.hypot(out[i][0] + x * t - p[0], out[i][2] + z * t - p[2]);
+    if (far < off) [s, off] = [miles[i] + d * t, far];
+  }
+  return { s, off };
+}
 const stretch = Object.fromEntries(
   road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
 );
@@ -138,13 +178,13 @@ export const areas: Record<string, Area> = {
   eastLot: { center: [3622, -32.6, -300], radius: 26 },
   shelter: { center: [3566, -31.6, -372], radius: 2 },
   gym: { center: [3500.76, -31.9, -356.27], radius: 2 },
-  hood: { center: [3624.4, -32.8, -373.7], radius: 1.6 },
+  hood: { center: [3619.6, -32.8, -378.3], radius: 1.6 },
   verge: { center: [3650, -36, -452], radius: 12 },
   lot: { center: truckAt, radius: 24 },
-  block: { center: [3255, -32.6, -231], radius: 8 },
+  block: { center: on(575).at, radius: 8 },
   camp: { center: [2906, -30.3, -262], radius: 12 },
   house: { center: [3319, -32.8, -262], radius: 14 },
-  family: { center: [3146, -32.15, -176], radius: 3 },
+  family: { center: on(101, 4.4).at, radius: 3 },
   jam: { center: [2784, -31.8, -367], radius: 24 },
   shop: { center: [2737, -31.6, -374], radius: 12 },
   underpass: { center: [2660, -32.3, -410], radius: 12 },

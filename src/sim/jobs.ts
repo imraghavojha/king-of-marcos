@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import type { Goal, Sentence } from './choice.ts';
+import { tellGoal } from './crew.ts';
 import { hidden } from './director.ts';
 import { along, spot, wake, type Squad } from './population.ts';
 import { ignite } from './combat.ts';
@@ -185,6 +186,7 @@ export function jobTick(g: Game) {
     job.stage = 'work';
     job.until = s.time + job.ticks;
     say(g, job, 'work');
+    tellGoal(g, job.goal);
     // Everybody hears a torch being lit, or somebody pulling at a lock.
     if (job.goal === 'burn') g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/fuse', at: [...job.to] });
   }

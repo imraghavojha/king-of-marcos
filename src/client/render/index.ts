@@ -17,6 +17,7 @@ import { Screen } from './screen.ts';
 import { Cover, Layer, Shadows } from './shadows.ts';
 import { Sky } from './sky.ts';
 import { Columns } from './smoke.ts';
+import { Bodies } from './bodies.ts';
 import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
@@ -37,7 +38,7 @@ const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function create(): ClientModule {
-  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation;
+  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation, bodies: Bodies;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
   let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
@@ -113,11 +114,12 @@ export function create(): ClientModule {
         const around = Array.from({ length: 24 }, (_, i) => ctx.world.groundHeight(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2))).filter(Number.isFinite).sort((a, b) => a - b);
         home = around[6] ?? start[1];
       }
-      environment.mist.value.set(now.mist, (home ?? environment.fogBase.value) + now.mistTop, 0.4, 2.6);
+      environment.mist.value.set(now.mist, (home ?? environment.fogBase.value) + now.mistTop, 0.4 + 0.2 * Math.max(now.mistTop, 0), 2.6);
     } else environment.mist.value.x = 0;
     environment.hazeDensity.value = 1.1e-5 + 1.4e-5 * now.haze;
     const mean = skyLight[0].value as THREE.Vector3;
-    environment.fogColor.value.copy(mean).multiplyScalar(0.282095);
+    // Before sunrise the mist itself is the light: it hangs under the open sky, brighter than walls and men, who stand in front of it as shapes.
+    environment.fogColor.value.copy(mean).multiplyScalar(0.282095 * (1 + 1.5 * now.blue));
 
     const whole = 1 / (Math.PI * sky.softShare);
     for (const [i, axis] of (['x', 'y', 'z'] as const).entries()) render.skyNits[i] = sky.skyColor[axis] * whole;
@@ -143,11 +145,12 @@ export function create(): ClientModule {
     // A room, not merely a roof overhead: there the lamps decide how things look, however early it is outside.
     const under = seen ? THREE.MathUtils.smoothstep(environment.indoor.value, 0.55, 0.95) * THREE.MathUtils.smoothstep(seen.inside, 0.5, 0.8) : room;
     room += (under - room) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
-    const stops = now.blue > 0 ? now.stops * (1 - 0.6 * now.blue * room) : now.stops;
+    const stops = now.blue > 0 ? now.stops * (1 - 0.36 * now.blue * room) : now.stops;
     // Seen from there the world outside keeps nearly the darkness it has in the street, or every window would be a sheet of light.
     known += (Number(render.probes.holds(eye)) - known) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
     environment.outdoors.value = 2 ** ((now.stops - stops) * 0.6 * 0.9 * known);
-    frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama) / 2 ** sight;
+    // Under a closed deck nothing shines, and shown as bright as a sunny day it would only be pale.
+    frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama - 0.45 * (1 - now.sun) * dark * (1 - environment.indoor.value)) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
     // A low sun lights only what faces it. Judged by the shade, which is most of the picture, the air would not look yellow.
@@ -174,7 +177,7 @@ export function create(): ClientModule {
     const w = fixed ? even(fixed[0]) : even(size.x * share), h = fixed ? even(fixed[1]) : even(size.y * share);
     if (screen && screen.width === w && screen.height === h && post && frame.outputSize.value.equals(size)) return;
     screen?.dispose(); post?.dispose();
-    screen = new Screen(gpu, q, w, h, sky, shadows, cover, render.probes);
+    screen = new Screen(gpu, q, w, h, sky, shadows, cover, render.probes, bodies);
     post = new Post(gpu, q, screen, cover, render.probes, size.x, size.y);
     frame.outputSize.value.copy(size);
     screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
@@ -300,6 +303,8 @@ export function create(): ClientModule {
     const mask = camera.layers.mask;
     renderer.setMRT(null); renderer.setClearColor(0x000000, 0);
     cover.update(eye);
+    const told = ctx.snapshot;
+    bodies.update(eye, render.crowd ?? told?.soldiers ?? null, told?.players ?? [], told?.vehicles ?? [], ctx.local?.position ?? null, ctx.local?.state.id ?? -1);
     shadows.update(eye, forward);
     lamps.update(render.lights.picked, eye, forward, 2 ** sight * Math.PI / 0.2);
     render.lights.upload();
@@ -387,7 +392,7 @@ export function create(): ClientModule {
       mark('start');
       const shapes = await createNoises(gpu);
       mark('noise');
-      shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); lamps = new LampShadows(gpu, scene, quality);
+      shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); bodies = new Bodies(quality.aoSlices > 1); lamps = new LampShadows(gpu, scene, quality);
       render.sun = shadows; useCover(cover);
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);

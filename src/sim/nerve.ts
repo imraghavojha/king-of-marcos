@@ -131,7 +131,7 @@ export function ringing(g: Game, i: number) {
     left = a.deaf[i] - g.s.time;
   if (left <= 0) return false;
   a.wind[i] = a.special[i] = a.cast[i] = a.coast[i] = 0;
-  b.anim[i] = b.look[i] % 3 === 0 ? A.kneel : left < 14 ? A.idle : A.brace;
+  b.anim[i] = left > 26 && b.look[i] % 3 ? A.cower : left < 14 ? A.idle : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   // Towards the end he looks round for the others.
   if (left < 26) b.yaw[i] += Math.sin(left * 0.35 + i) * 0.05;
@@ -589,7 +589,7 @@ export function standing(g: Game, i: number, d: number) {
     return false;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
-  b.anim[i] = what === HOLD.pray ? A.kneel : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
+  b.anim[i] = what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   return true;
 }

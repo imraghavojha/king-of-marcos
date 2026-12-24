@@ -21,7 +21,7 @@ export interface Marks { data: Float32Array; count: number; version: number; cap
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
 export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40 };
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 0 };
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {

@@ -68,7 +68,7 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   run(20, bowl(0, 147));
   assert.equal(act(), 'Out');
   assert.ok(said.includes('mast/lands'));
-  run(160, bowl(0, 147), () => !act());
+  run(220, bowl(0, 147), () => !act());
   assert.ok(said.includes('stadium/encore') && said.includes('complete'));
 });
 test('each way of breaking it works, once', { skip: !installed }, () => {
