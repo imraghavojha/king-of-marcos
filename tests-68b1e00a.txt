@@ -53,9 +53,32 @@ moments:142      A: "shoots elsewhere" sees "fall" 0 % of 7.0 s and B: "worse" 1
 moments:157      TEST. B: after his fall he sees "fall" 22 % of 7.0 s: he walks backwards from the tower and turns away from it by himself.
 moments:185      TEST. B: the film is planned with the same player, and one step is in sight for less than half of its time.
 
-The five with A in them are a contradiction between two rules of this state, and somebody has to decide it: the camera may lift the view by
-5 degrees only, and docs/SETPIECES.md and the lab ask that whoever takes his hand off the mouse still sees a thing 35 degrees up.
-Whether a REAL big moment loses by it is being played now, all missions, with and without the 5 degrees. It follows here.
+moments:130 and moments:142 are TEST as well, by the real moments below: the five degrees cost them one step of 111, by one point. The tower
+of the test stands so near and so high that it asks for 35 degrees; the camera's own test and this one cannot both hold.
+
+So: 8 new, 8 TEST, none of them the game. But B is more than a test, see 2.
+
+
+THE REAL BIG MOMENTS, all 15 in 14 missions (11 and 16 have none), on 68b1e00a, drawn and without a graphics card, one game each (seed 1)
+
+1. Do the five degrees of the camera cost anything? "looks away", who depends on the pull alone:
+     as it is                      4 steps missed of 111, in 3 moments (04 midnight 1 % and rows 37 %, 13 street 0 %, 14 street 50 %)
+     without the five degrees      3 steps missed of 111, in 2 moments (04 midnight 15 % and rows 37 %, 13 street 0 %; 14 street 51 %)
+   Hardly. It may stay as it is. Most lost otherwise: 04 midnight 15 to 1 %, 06 brake 78 to 67 %, 04 tips 64 to 53 %.
+
+2. What does the lab's new player see? "plays along", who does nothing wrong. The game is the same in all three rows:
+     as it is                                  25 steps missed, in 8 of 15 moments (01, 04, 06, both of 08, 09, 13, 14)
+     only cause B put back, one line            3 steps missed, in 3 of 15 (04 midnight 4 %, 09 slides 6 %, 13 street 0 %)
+     person.ts and players.ts of de81cabf       4 steps missed, in 4 of 15 (03 terms 31 %, 04 tips 32 %, 09 slides 47 %, 13 street 0 %)
+   So 22 of the 25 are false alarms of the lab. Whoever reads "MISSED" or "in sight for ... %" from this state, or judges a film made with it,
+   sees him turn away from the big moment by himself (01 "quiet" 20 % and not 100 %, 13 "look back" 11 % and not 96 %).
+   The line is in tools/lab/person.ts:226, "s.tick >= forwards". Nothing repaired.
+
+3. What is left is the GAME or its author's box, and it is old:
+     13-bus-loop, "street"      0 % of 4.2 s for everybody, with every player and camera I tried. On de81cabf 0 % as well.
+     04-new-year, "midnight"    1 to 15 % of 2.6 s for "looks away", "rows" 32 to 37 % of 3.1 s. On de81cabf 14 % and 32 %.
+     09-top-down                one step missed in every variant, on de81cabf too, but a different one: near the limit, and chance decides.
+   Not played: the other five habits, except in 09, and other seeds.
 
 quiet:33 (old)   GAME. With the new walk the bottle holds the guard for less time than the slower walk past him needs. Repaired in d21aeaa5 on
                  cloud/lure, which is not in trial: 18 of 18 and 104 of 108 get past, before 6 of 18 and 31 of 108 (old walk 18 and 101).
