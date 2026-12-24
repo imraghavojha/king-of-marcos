@@ -35,8 +35,9 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `houses` | The lit window | escaping | 0.7 s of nothing, then 280 people run. She lights a bulb, and calls the ranks to the south side. The street empties while you cross it |
 | `list`, `two`, `one` | Three from the list · Two more · One more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
 | `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Whoever comes up carries a candle |
+| `power` | Start the generator | sabotage | Her fuse holds, the star wants more. Three pulls at the cord in the taproom, each lights the star for a second and brings somebody to the door |
 | `star` | Follow the star | the big moment | `Act.big`. Eleven quiet seconds under a star that lights up, then the mast, the run over the street, the dome, the planks and down |
-| `court` | Open the waiting room | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
+| `court` | Get them out | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
 | `names` | | quiet | She reads them. One does not answer. Then it is light |
 
 **Rules that are easy to break**
@@ -47,6 +48,10 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **`send` waits for quiet.** Nine seconds after a restart and more. Whoever has to come at a certain second is spawned at a hidden spot instead, see `COMES` in `list.ts`.
 - **`south` empties the street** 2.4 s after her light and saves the game. Whoever has a player within ten metres stays. Before this the way over took four minutes of plain fighting.
 - `waiting` is closed until `place`, open until the trial ends, and closed again until somebody has the key. Whoever was in there before the shot does not have to open it twice.
+- **A waypoint that flips on a line is worse than none.** `toHers` and `upTo` say one thing until it is done. Two of them used to change their minds on the second step of a stair and on the last rung of a ladder, and whoever followed the arrow went to and fro or fell.
+- **A ladder's foot belongs into the wall.** The engine does not climb with somebody who walks away from the foot, and between ladder and wall every step forward is away from it.
+- **`falls` names metres 2 to 18 of the mast, not the mast.** Its foot is behind the platform and its tip too fast, and the lab counts what cannot be seen.
+- Whoever opens the waiting room at the very beginning (`OPENED`) has no use for the key, but still has to bring him down: nobody walks out past him.
 - **While `big` is `light` nothing of the moment has begun.** `begin` runs with the step `whistle`. After that the clock of the mast decides when a step starts, `after` is 0.
 - **The crowd is pose 8 (`patrol`), never 6.** The renderer plays its own clips for spectators and lets a third of them cheer. In pose 8 a man shows exactly the `anim` he is given. The same is true for the captain.
 - **`steady` 4e9 and `calm` 1 keep a man out of the engine's hands.** `enlist` and `pose(…, 'join')` clear `calm`, so set it afterwards. `hush` also takes such men out of `s.lures` every tick. Without that one broken board sent the whole crowd to have a look, at 17 ms a step instead of 2.
