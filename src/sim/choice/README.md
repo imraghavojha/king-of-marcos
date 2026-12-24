@@ -1,14 +1,14 @@
 # An army that notices and answers
 
-Steps 2 and 3 of [docs/DIRECTOR.md](../../../docs/DIRECTOR.md), section 9. What was taken from where, and what was measured: [NOTES.md](NOTES.md). What to wire: [INTERFACE.md](INTERFACE.md).
+Steps 2 and 3 of [docs/DIRECTOR.md](../../../docs/DIRECTOR.md), section 9. What was taken from where, and what was measured: [NOTES.md](NOTES.md). Their functions, and where they are called: [INTERFACE.md](INTERFACE.md).
 
 | File | |
 |---|---|
 | `../habits.ts` | What each player does again and again, and who lived to tell |
 | `../answers.ts` | What the army does about it, one thing at a time |
-| `hooks/` | The lines that connect both, as patches. [How to apply them](hooks/README.md) |
+| `hooks/yards.patch` | The nine yards for `content/missions/index.ts`: `git apply src/sim/choice/hooks/yards.patch`. Everything else is wired |
 | `offer/` | Older versions of `choice.ts` and `difficulty.ts` and a `tactics.ts`, for whoever owns those files. Not part of the game |
-| `content/missions/yard/director.ts` | Nine yards to try it in: `?mission=yard-director`, `-spread`, `-mantlet`, `-smoke`, `-decoy`, `-watch`, `-hounds`, `-stakes`, `-indoors` |
+| `content/missions/yard/director.ts` | Nine yards to try it in: `?mission=yard-habit-director`, `-spread`, `-mantlet`, `-smoke`, `-decoy`, `-watch`, `-hounds`, `-stakes`, `-indoors` |
 
 Who comes, what for, from where, and when nobody comes is decided by `choice.ts` and `director.ts`.
 

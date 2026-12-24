@@ -45,8 +45,27 @@ export function crowdings(n: number) {
     part: new Uint8Array(n),
     /** Ordered to keep four metres from the next man: his number among them, from 1. */
     apart: new Uint8Array(n),
+    /** Where he last got anywhere on foot, and when. See balk() in recovery.ts. */
+    treadX: new Float32Array(n),
+    treadZ: new Float32Array(n),
+    treadAt: new Uint32Array(n),
+    /** How often he has given up trying within two metres of this place. */
+    balked: new Uint8Array(n),
+    balkX: new Float32Array(n),
+    balkZ: new Float32Array(n),
+    /** Until this tick he keeps back from a player who is above or below him and out of reach. */
+    aloof: new Uint32Array(n),
+    under: new Uint8Array(n),
+    /** Until this tick his ears ring: he ducks where he is, hears no order and strikes nobody. */
+    deaf: new Uint32Array(n),
+    /** Until this tick a commander does not let himself be stabbed again. */
+    wary: new Uint32Array(n),
     /** What he wears, two bits for each part. See armour.ts. */
     armour: new Uint8Array(n),
+    /** Ticks for which he points at a roof (`signals`) or looks where somebody points, and until when he does not begin again. */
+    pointing: new Uint8Array(n),
+    signals: new Uint8Array(n),
+    quiet: new Uint32Array(n),
     /** Ordered to watch roofs and windows. */
     skyward: new Uint8Array(n),
     /** Id of the band whose plan he follows. 0 when in none. See bands.ts. */

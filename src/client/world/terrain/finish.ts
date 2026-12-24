@@ -69,15 +69,19 @@ export function scan(set:Scans,uv:Node,layer:Node,dx:Node=uv.dFdx(),dy:Node=uv.d
 }
 // Two offset overlapping grids. Weight vanishes before crossing a cell
 // boundary, so no random jump or derivative discontinuity reaches the screen.
-export function sampleGround(set:Scans,p:Node,layer:Node,regular:Node,edge:Node){
-  const grid=p.mul(.295),center=grid.add(.5).floor();
-  const offset=(cell:Node)=>texture(set.macro,cell.mul(.0731)).level(0).rg.mul(4.18);
+const patch=(p:Node)=>p.mul(.295).add(.5).floor();
+const offset=(set:Scans,cell:Node)=>texture(set.macro,cell.mul(.0731)).level(0).rg.mul(4.18);
+/** How far `sampleGround` moves the scan at this place. */
+export const moved=(set:Scans,p:Node)=>offset(set,patch(p));
+/** `flat` is the place before relief moved it. The size of a pixel and the patches are taken from there, because the moved one has edges. */
+export function sampleGround(set:Scans,p:Node,layer:Node,regular:Node,edge:Node,flat:Node=p){
+  const grid=flat.mul(.295),center=patch(flat);
   const weight=grid.sub(center).abs();
   const cross=weight.x.max(weight.y).smoothstep(.16,.48);
   const uv=p.mul(.5);
-  const dx=uv.dFdx(),dy=uv.dFdy();
-  const a=scan(set,uv.add(offset(center).mul(float(1).sub(regular))),layer,dx,dy);
-  const b=scan(set,uv.add(offset(grid.floor()).mul(float(1).sub(regular))),edge.select(0,layer),dx,dy);
+  const dx=flat.mul(.5).dFdx(),dy=flat.mul(.5).dFdy();
+  const a=scan(set,uv.add(offset(set,center).mul(float(1).sub(regular))),layer,dx,dy);
+  const b=scan(set,uv.add(offset(set,grid.floor()).mul(float(1).sub(regular))),edge.select(0,layer),dx,dy);
   // Use a height-biased fade to keep stones and leaves defined.
   const t=cross.add(b.c.a.sub(a.c.a).mul(cross.mul(float(1).sub(cross)).mul(2))).clamp();
   const fade=edge.select(0,t);

@@ -19,7 +19,7 @@ export interface CityHost {
   glass: Material;
   part(building: number, panels: readonly number[]): Promise<Part | null>;
   lend(building: number, panels: readonly number[], away: boolean): void;
-  rubble(specs: PanelSpec[], seed: number, push: Vec3): void;
+  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty?: boolean): void;
 }
 
 /** Some panels of a building by themselves, where they stand. Vertices are in the world. */
@@ -41,7 +41,7 @@ class CityApi {
   /** Stops drawing panels that a piece has taken along, or draws them again. The torn edge of what stays follows by itself. */
   lend(building: number, panels: readonly number[], away: boolean) { this.run((h) => h.lend(building, panels, away)); }
   /** Breaks what is described into loose pieces that fall and stay. */
-  rubble(specs: PanelSpec[], seed: number, push: Vec3) { this.run((h) => h.rubble(specs, seed, push)); }
+  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true) { this.run((h) => h.rubble(specs, seed, push, dusty)); }
 
   /** Shows or hides one of a hero's named sets, in the picture and in this machine's own collision. */
   showSet(slug: string, set: string) { this.run((h) => h.set(slug, set, true)); }

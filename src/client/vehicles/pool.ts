@@ -4,7 +4,8 @@ import { slice, type Library, type Model } from './library.ts';
 import { LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts';
 
 export interface Reach { /** Metres at which each level gives way to the next, for a 60 degree lens. The last is where cars stop. */ parked: number[]; hero: number[]; /** First level that uses the plain surface. */ plain: number }
-export const REACH: Record<'low' | 'medium' | 'high', Reach> = {
+export const REACH: Record<'lean' | 'low' | 'medium' | 'high', Reach> = {
+  lean: { parked: [0, 4, 12, 32, 220], hero: [0, 9, 22, 60, 500], plain: 2 },
   low: { parked: [0, 6.5, 18, 48, 260], hero: [0, 16, 40, 110, 600], plain: 2 },
   medium: { parked: [0, 14, 38, 110, 650], hero: [0, 24, 60, 160, 900], plain: 3 },
   high: { parked: [5.5, 19, 52, 140, 900], hero: [13, 32, 80, 200, 1200], plain: 3 },
@@ -29,12 +30,12 @@ export class Pool {
   private readonly under: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; size: THREE.InstancedBufferAttribute };
   private readonly live: boolean; private readonly reach: Reach; private readonly library: Library;
 
-  constructor(library: Library, capacity: number, live: boolean, tier: 'low' | 'medium' | 'high') {
+  constructor(library: Library, capacity: number, live: boolean, tier: keyof typeof REACH) {
     this.library = library; this.live = live; this.reach = REACH[tier]; this.width = live ? LIVE.width : STILL.width;
     this.data = new Float32Array(this.width * 4 * capacity); this.models = Array(capacity).fill(null); this.spheres = new Float32Array(capacity * 4); this.far = new Float32Array(capacity);
     this.texture = new THREE.DataTexture(this.data, this.width, capacity, THREE.RGBAFormat, THREE.FloatType); this.texture.name = live ? 'Vehicles' : 'Parked cars'; this.texture.needsUpdate = true;
     for (let i = capacity - 1; i >= 0; i--) this.free.push(i);
-    this.look = materials(library, this.texture, live, tier === 'low'); this.group.name = this.texture.name;
+    this.look = materials(library, this.texture, live, tier === 'low' || tier === 'lean'); this.group.name = this.texture.name;
     const geometry = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), slots = new THREE.InstancedBufferAttribute(new Float32Array(200), 1), size = new THREE.InstancedBufferAttribute(new Float32Array(800), 4);
     geometry.index = quad.index; geometry.setAttribute('position', quad.attributes.position); geometry.setAttribute('normal', quad.attributes.normal); geometry.setAttribute('slot', slots); geometry.setAttribute('under', size); geometry.instanceCount = 0;
     const mesh = new THREE.Mesh(geometry, shadeMaterial(this.texture, live)); mesh.frustumCulled = false; mesh.renderOrder = -3; mesh.name = 'Shade under cars'; this.group.add(mesh);

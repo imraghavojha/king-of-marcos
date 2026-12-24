@@ -67,13 +67,16 @@ test('standing still: pots fly half a second before the smoke, it blinds them to
 test('officers: the coat is an ordinary man who shouts, nobody strikes meanwhile, and the others look at the real one', () => {
   let shouts = 0,
     looks = 0,
-    free = 0;
-  for (let seed = 1; seed <= 8; seed++) {
+    free = 0,
+    groups = 0,
+    told = 0;
+  for (let seed = 1; seed <= 20; seed++) {
     const g = town({ habits: [had('officer')], seed });
     play(g, 100, () => army(g).masks.length > 0);
     const [mask] = army(g).masks,
       { hp, max, hold, delay, view: v } = g.s.army;
     if (!mask) continue;
+    groups++;
     assert.equal(UNITS[v.unit[mask.coat]], 'sergeant');
     assert.notEqual(UNITS[v.unit[mask.slot]], 'sergeant');
     assert.ok(hp[mask.coat] <= max[mask.slot], 'nothing stronger under the coat');
@@ -81,6 +84,8 @@ test('officers: the coat is an ordinary man who shouts, nobody strikes meanwhile
     const { slots } = army(g).bearers.find((b) => b.slots.includes(mask.slot))!;
     let was = 0;
     play(g, 25, () => false, () => {
+      // He looks about him, because the first shout waits until somebody can see it.
+      g.s.kit[0].frame.yaw = g.s.time * 0.03;
       if (v.pose[mask.slot] || !(hp[mask.slot] > 0) || !(hp[mask.coat] > 0)) return;
       if (hold[mask.coat] === 3 && !was) {
         shouts++;
@@ -90,7 +95,10 @@ test('officers: the coat is an ordinary man who shouts, nobody strikes meanwhile
       for (const i of slots)
         if (i !== mask.slot && hp[i] > 0 && Math.abs(Math.sin((v.yaw[i] - Math.atan2(v.x[i] - v.x[mask.slot], v.z[i] - v.z[mask.slot])) / 2)) < 0.05) looks++;
     });
+    if (army(g).said.includes('officer')) told++;
   }
+  // A shout nobody sees explains nothing. This was 0 of 11 when he shouted as soon as he was there.
+  assert.ok(told >= groups * 0.6, `${told} of ${groups} groups were understood`);
   assert.ok(shouts >= 10, shouts + ' shouts');
   assert.ok(free >= shouts * 0.9, `${free} of ${shouts} times nobody strikes`);
   assert.ok(looks > shouts * 10, looks + ' ticks of looking at him');

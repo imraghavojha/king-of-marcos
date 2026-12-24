@@ -197,3 +197,69 @@ def dumpster(k):
         for y in (0.2, 1.1):
             k.lathe([(0.04, -0.03), (0.09, -0.028), (0.09, 0.028), (0.04, 0.03)], BLACK, 12, at(x, y, 0.09, ry=90))
     k.sheet(0.5, 0.28, "card:dumpster", at(0.0, 1.345, 0.6, rx=-7))
+
+
+@piece
+def drain(k):
+    """Cast iron, 0.62 x 0.62, sunk a little into its frame."""
+    iron = "granite#3a3836"
+    for a, b, c, d in ((-0.36, -0.36, 0.36, -0.31), (-0.36, 0.31, 0.36, 0.36), (-0.36, -0.31, -0.31, 0.31), (0.31, -0.31, 0.36, 0.31)):
+        k.box((a, b, -0.02), (c, d, 0.014), "cardboard#6f6a62", 0.003)
+    k.raw([(-0.31, -0.31, -0.03), (0.31, -0.31, -0.03), (0.31, 0.31, -0.03), (-0.31, 0.31, -0.03)], [(0, 1, 2, 3)], "flat#070707")
+    for i in range(9):
+        x = -0.275 + i * 0.0688
+        k.box((x - 0.013, -0.31, -0.02), (x + 0.013, 0.31, 0.008), iron, 0.002, 1)
+    for y in (-0.1, 0.1):
+        k.box((-0.31, y - 0.012, -0.02), (0.31, y + 0.012, 0.009), iron, 0.002, 1)
+    r = random.Random(2)
+    for i in range(16):
+        x, y = r.uniform(-.3, .3), r.uniform(-.3, .3)
+        s = r.uniform(0.02, 0.036)
+        k.raw([(x, y - s, 0.013), (x + s * .5, y, 0.017), (x, y + s, 0.014), (x - s * .5, y, 0.016)], [(0, 1, 2, 3)], ["paper#6d4a2a", "paper#7e5a34", "paper#59401f"][i % 3])
+
+
+@piece
+def speed_bump(k):
+    """6 m along x, 0.36 m wide, 6 cm high, its yellow almost gone."""
+    n, verts, faces = 8, [], []
+    for i in range(13):
+        x = -3 + i * 0.5
+        for j in range(n + 1):
+            t = j / n
+            verts.append((x, -0.18 + 0.36 * t, 0.062 * math.sin(math.pi * t) ** 0.8 * (0.35 if i in (0, 12) else 1)))
+    for i in range(12):
+        faces += [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for j in range(n)]
+    for q in range(12):
+        k.raw(verts, faces[q * n:(q + 1) * n], "granite#4a4742" if q % 2 else "granite#8a7a3c")
+    for x in (-2.4, -0.8, 0.8, 2.4):
+        k.lathe([(0.022, 0.060), (0.02, 0.066), (0.001, 0.067)], "flat#5a4a3a", 10, T((x, 0, 0)))
+
+
+@piece
+def weed_joint(k):
+    """Grass that grows in a joint of the paving, 0.7 m along x, brown in December."""
+    r = random.Random(6)
+    for i in range(46):
+        x = r.gauss(0, 0.17)
+        h, a = r.uniform(0.03, 0.12) * (1 - min(0.8, abs(x) / 0.4)), r.uniform(0, 6.28)
+        o = Vector((x, r.gauss(0, 0.008), 0))
+        t = o + Vector((math.cos(a) * h * 0.7, math.sin(a) * h * 0.7, h))
+        w = Vector((-math.sin(a), math.cos(a), 0)) * 0.0035
+        k.raw([o - w, o + w, t], [(0, 1, 2)], ["paper#7a6a3e", "paper#5e6136", "paper#8d7c4c"][i % 3])
+
+
+@piece
+def leaves_line(k):
+    """Leaves the wind has laid along a kerb, 2 m along x, the kerb at y = 0."""
+    r = random.Random(11)
+    for i in range(130):
+        x, y = r.uniform(-1, 1), abs(r.gauss(0, 0.10)) + 0.01
+        z = 0.004 + max(0, 0.045 - 0.2 * y) * r.random()
+        s = r.uniform(0.022, 0.042)
+        k.raw([(0, -s, 0), (s * 0.45, -s * 0.2, 0.004), (s * 0.4, s * 0.5, 0.002), (0, s, 0.006), (-s * 0.4, s * 0.5, 0.002), (-s * 0.45, -s * 0.2, 0.004)], [(0, 1, 2, 3), (0, 3, 4, 5)],
+              ["paper#6a4628", "paper#7a5630", "paper#523621", "paper#8a683a"][i % 4], None, at(x, y, z, r.uniform(0, 360), r.uniform(-30, 30), r.uniform(-30, 30)))
+
+
+@piece
+def dome_light(k):
+    k.box((-0.07, -0.05, 0), (0.07, 0.05, 0.02), "flat#ffe2b4!9&small", 0.006)

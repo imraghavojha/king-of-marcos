@@ -1,57 +1,21 @@
-// Habits and answers together with their hooks, for tests. director.ts and the others belong to somebody else,
-// so the lines that connect them are patches in src/sim/choice/hooks. As long as they have not been applied, this copies the
-// simulation to a temporary folder, applies them there and plays that. So the hooks themselves are tested too.
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+// A small town and a few helpers for the tests of habits and answers.
 import type { CharacterId, Vec3 } from '../../src/shared/types.ts';
 import type { Panel } from '../../src/shared/city.ts';
-import type { Act, Game as Played, Mission } from '../../src/sim/index.ts';
+import { Game, type Act, type Mission } from '../../src/sim/index.ts';
+import { wound } from '../../src/sim/combat.ts';
+import { combinations } from '../../src/sim/director.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
-const root = fileURLToPath(new URL('../../', import.meta.url)),
-  hooks = join(root, 'src/sim/choice/hooks');
-function patched() {
-  if (readFileSync(join(root, 'src/sim/director.ts'), 'utf8').includes('placed(g, x)')) return root;
-  const sum = createHash('sha256'),
-    files = (dir: string): string[] => readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|patch)$/.test(f)).sort().map((f) => join(root, dir, f));
-  for (const f of [...files('src/sim'), ...files('src/shared')]) sum.update(f).update(readFileSync(f));
-  const out = join(tmpdir(), 'kom-choice-' + sum.digest('hex').slice(0, 16));
-  if (existsSync(out)) return out;
-  // Several test files may get here at once. Whoever is last finds it done.
-  const half = `${out}.${process.pid}`;
-  mkdirSync(half, { recursive: true });
-  // The simulation reads one small table from the tools, and package.json says that these are modules.
-  for (const f of ['tools', 'content', 'package.json']) symlinkSync(join(root, f), join(half, f));
-  for (const dir of ['sim', 'shared']) cpSync(join(root, 'src', dir), join(half, 'src', dir), { recursive: true });
-  try {
-    // The list of missions is not part of the simulation.
-    for (const f of readdirSync(hooks).filter((f) => f.endsWith('.patch') && readFileSync(join(hooks, f), 'utf8').includes(' b/src/')).sort()) execFileSync('git', ['apply', '--include=src/*', join(hooks, f)], { cwd: half, stdio: 'pipe', env: { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() } });
-    renameSync(half, out);
-  } catch (e) {
-    rmSync(half, { recursive: true, force: true });
-    if (!existsSync(out)) throw new Error('A patch in src/sim/choice/hooks no longer fits. Its file has changed since: ' + String((e as { stderr?: Buffer }).stderr ?? e));
-  }
-  return out;
-}
-export const home = patched();
-const load = (file: string) => import(pathToFileURL(join(home, 'src/sim', file)).href);
-export const { Game }: typeof import('../../src/sim/index.ts') = await load('index.ts');
-export const { wound, explode, hurt, shoot }: typeof import('../../src/sim/combat.ts') = await load('combat.ts');
-export const { limitOf, hunters, hidden }: typeof import('../../src/sim/director.ts') = await load('director.ts');
-export const { habitOf, habitsTick, taste, keep, recall, HABITS, LESSON, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');
-export const { army, ANSWERS, answered, answersTick, leads, placed, threshold }: typeof import('../../src/sim/answers.ts') = await load('answers.ts');
-export const { enlist }: typeof import('../../src/sim/population.ts') = await load('population.ts');
-const { combinations }: typeof import('../../src/sim/director.ts') = await load('director.ts');
-export const { LEVELS }: typeof import('../../src/sim/difficulty.ts') = await load('difficulty.ts');
-export const { warned, RULES }: typeof import('../../src/sim/pressure.ts') = await load('pressure.ts');
-export const { registerPlan }: typeof import('../../src/sim/bands.ts') = await load('bands.ts');
-export const { strength }: typeof import('../../src/sim/army.ts') = await load('army.ts');
-export type Game = Played;
+export { Game };
+export { wound, explode, hurt, shoot } from '../../src/sim/combat.ts';
+export { limitOf, hunters, hidden } from '../../src/sim/director.ts';
+export { HABITS } from '../../src/shared/habits.ts';
+export { habitOf, habitsTick, taste, keep, recall, LESSON, memory } from '../../src/sim/habits.ts';
+export { LEVELS } from '../../src/sim/difficulty.ts';
+export { strength } from '../../src/sim/army.ts';
+export { enlist } from '../../src/sim/population.ts';
+export * from '../../src/sim/answers.ts';
 export type Difficulty = 'easy' | 'regular' | 'hard';
 
 /** Nine houses in a grid of streets, 100 m each way. Each has a door to the south, except the one in the middle. */

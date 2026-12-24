@@ -1,0 +1,21 @@
+diff --git a/content/missions/index.ts b/content/missions/index.ts
+index cc0325f..699bf69 100644
+--- a/content/missions/index.ts
++++ b/content/missions/index.ts
+@@ -22,6 +22,16 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
+   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower_ })),
+   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
+   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
++  // An army that learns: one answer each, and one with everything. ?mission=yard-habit-smoke
++  'yard-habit-director': () => import('./yard/director.ts').then((m) => ({ default: m.director })),
++  'yard-habit-spread': () => import('./yard/director.ts').then((m) => ({ default: m.spread })),
++  'yard-habit-mantlet': () => import('./yard/director.ts').then((m) => ({ default: m.mantlet })),
++  'yard-habit-smoke': () => import('./yard/director.ts').then((m) => ({ default: m.smoke })),
++  'yard-habit-decoy': () => import('./yard/director.ts').then((m) => ({ default: m.decoy })),
++  'yard-habit-watch': () => import('./yard/director.ts').then((m) => ({ default: m.watch })),
++  'yard-habit-hounds': () => import('./yard/director.ts').then((m) => ({ default: m.hounds })),
++  'yard-habit-indoors': () => import('./yard/director.ts').then((m) => ({ default: m.indoors })),
++  'yard-habit-stakes': () => import('./yard/director.ts').then((m) => ({ default: m.stakes })),
+   'yard-archivist': () => import('./yard/bosses.ts').then((m) => ({ default: m.archivistYard })),
+   'yard-rider': () => import('./yard/bosses.ts').then((m) => ({ default: m.riderYard })),
+   'yard-herald': () => import('./yard/bosses.ts').then((m) => ({ default: m.heraldYard })),

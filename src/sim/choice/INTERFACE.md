@@ -1,15 +1,11 @@
-# habits.ts and answers.ts: what to wire
+# habits.ts and answers.ts from outside
 
-Steps 2 and 3 of [docs/DIRECTOR.md](../../../docs/DIRECTOR.md), section 9. These names and signatures stay. The same lines as patches, tried: [hooks/](hooks/README.md).
-
-Nothing in `choice.ts` has to change, and in `difficulty.ts` only one field is added.
+Steps 2 and 3 of [docs/DIRECTOR.md](../../../docs/DIRECTOR.md), section 9. These names and signatures stay. All of it is wired.
 
 ## habits.ts
 
 ```ts
-export const HABITS = ['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'] as const;
-export type HabitId = (typeof HABITS)[number];
-
+// HABITS, HabitId, cleanHabits() and habitsTold() are in src/shared/habits.ts, for the save and the server as well.
 /** Once per tick, after the army has moved and while g.events still holds this tick. */
 habitsTick(g: Game): void
 /** What the army knows, 0 to 1, of the strongest in the crew, and whose habit it is. player is -1 if nobody's. */
@@ -37,25 +33,7 @@ leads(g: Game, soldier: number, unit: UnitId | number): boolean
 
 ## Where
 
-| File | Line |
-|---|---|
-| `index.ts` | `habitsTick(this); tell(this); answersTick(this);` before `press(this)`, and `recall(this, member.id, member.habits)` where a player joins |
-| `director.ts`, `press()` | `const from = answered(g, options(g, all))` for the ordinary group and the second front. Not for specials, crowds or `demanded()` |
-| `director.ts`, `deliver()` | `placed(g, x)` after `muster()` has said yes |
-| `combat.ts`, `nerve.ts` | `leads()` where an officer's death frightens his men |
-| `runtime.ts` | `habit: (id) => habitOf(g, id).share` for `ctx.habit()` |
-| `mission.ts` | in `Pressure`: `answers?: boolean \| HabitId[]`, `learn?: boolean`. In `Mission`: `habits?: readonly number[]`, only for yards |
-| `types.ts` | `SessionConfig.players[].habits?: readonly number[]` |
-| `save.ts` | `habits: number[]` for each person, from the signal with his own id |
-
-## Proposed for `Level` in difficulty.ts
-
-```ts
-/** Fights with evidence of a habit before they answer it. */
-evidence: number;   // easy 4, regular 3, hard 2
-```
-
-One fight with evidence is a quarter of a habit, so `share >= evidence / 4`: 1, 0.75 and 0.5. Until the field is there, `answers.ts` takes these three numbers from the level by itself, and afterwards it takes the field.
+`index.ts` calls the ticks, `recall()` and `tell()`. `director.ts` calls `answered()` and `placed()`, and waits up to `WAIT` ticks for a place. `combat.ts` and `nerve.ts` ask `leads()` when somebody falls. `ctx.habit()` is in `runtime.ts`. How many fights it takes is `evidence` in `difficulty.ts`: a quarter of a habit each.
 
 ## Signals
 

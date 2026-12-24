@@ -42,11 +42,12 @@ test('men given the same place stand beside each other', () => {
     v = g.s.army.view;
   for (let i = 0; i < v.count; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.45, `${i} and ${j}`);
 });
-test('being closed in: running does not get you out, throwing yourself at them does', () => {
+test('being closed in: running gets you out slowly, throwing yourself at them quickly', () => {
   for (const seed of [9, 10, 11]) {
     const run = breakout(false, seed),
       dive = breakout(true, seed);
-    assert.ok(run[0] < 4 && run[2] < 12, 'run ' + run);
+    assert.ok(run[0] < 4 && run[2] < 16, 'run ' + run);
+    assert.ok(dive[1] > run[1], `dive ${dive} run ${run}`);
     assert.ok(dive[2] > 12, 'dive ' + dive);
   }
 });

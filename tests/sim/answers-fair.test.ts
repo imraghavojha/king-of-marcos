@@ -43,7 +43,7 @@ test('seen before it is felt: 25 m away, or four seconds before the first blow',
   const early: string[] = [];
   let all = 0;
   for (const { id } of ANSWERS)
-    for (let seed = 1; seed <= 5; seed++) {
+    for (let seed = 1; seed <= 7; seed++) {
       const g = town({ habits: [had(id)], seed, start: id === 'indoors' ? [-30, 0.1, 30] : [-15, 0, 15] }),
         v = g.s.army.view,
         p = g.s.players[0];

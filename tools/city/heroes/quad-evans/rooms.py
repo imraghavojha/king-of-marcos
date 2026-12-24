@@ -171,7 +171,16 @@ stand(put(58.6, 8.2, R9), 5, 3.1, 0.6, flats, must=False)
 r = Room(6, "green room", 44.8, 16.2, 55.7, 22.2, "paint#a9b59a@0.12", "paint#55654d@0.15", "carpet#6b4a3a@0.25", GRID_, None, CREAM)
 def vanity(G, k): m = solid(turn(G, 0, 0.27), "vanity table", 1.6, 0.5, 0.78, k); m.box((-0.8, -0.25, 0.72), (0.8, 0.25, 0.78), CREAM); [m.box((x, -0.25, 0), (x + 0.05, 0.25, 0.72), CREAM, "z- z+") for x in (-0.8, 0.75)]; m.box((-0.55, -0.26, 0.95), (0.55, -0.23, 1.75), "steel#cfd6d6@0.02"); [m.lathe([(0, -0.04), (0.04, 0), (0, 0.04)], (x, -0.2, z), "paint#fff0c8@0!0.9", 5) for x in (-0.62, 0.62) for z in (1.0, 1.25, 1.5, 1.75)]; [m.lathe([(0.03, 0), (0.03, 0.1)], (x, 0, 0.78), pick(RED, OCHRE, WHITE), 5) for x in (-0.5, -0.4, 0.1, 0.55)]
 item("vanity", 1.7, 0.55, vanity); r.fill({"n": ["vanity", "vanity", "vanity", "coats"], "e": ["couch"], "s": ["lockers", "coats", "frames"], "w": ["palm"]}); [seat(x, 21.0, 6, 0, "canvas#7a2e30@0.15") for x in (47, 49.5, 52)]; r.lamps(3, 1, "panel", C0, 1300, 8)
-# The slanted side of this block has never had a wall (it is left out in model.py, and stays so). Stage flats stand before it: here the scenery goes in and out.
+# The slanted side of this block had no wall (model.py leaves it out). It gets the same one as its twin to the south, at the end of the panel list
+# so that no old number changes. Stage flats lean before it.
+from halls import COPING  # noqa: E402
+_ne = h.blocks["NE"]; _ne.skip.pop(0); _f = _ne.facades[0]
+for i in (0, 1): _ne.bay(_f, 0, i, _f.length * i / 2, _f.length * (i + 1) / 2, L[0], 4.5 + _ne.parapet, None, True, 4.5, COPING, True, i == 0, i == 1, -1.8, BASE)
+for q in kit.panels[-2:]:
+    for m in q.meshes.values():
+        if WALL_ in m.parts: m.parts["paint#a9b59a@0.12"] = m.parts.pop(WALL_)
+# A doorstep before each outer door of the kiosk: a landing level with the sill, for the wall under an opening stops whoever stands lower, and a tread.
+for (x0, y0, x1, y1), (u0, v0, u1, v1) in (((33.2, -21.9, 35.1, -20.8), (33.2, -22.3, 35.1, -21.9)), ((36.4, -15.8, 37.5, -13.9), (37.5, -15.8, 37.9, -13.9))): s.pad(x0, y0, x1, y1, -0.65, 0.7, BASE, BASE); s.pad(u0, v0, u1, v1, -0.8, 0.55, BASE, BASE)
 def flat_(G, k, w, night):
     """A stage flat: painted canvas towards the room, laths and a brace behind."""
     m = solid(G, "flat", w, 0.12, 3.3, k, "woodPost", "partition"); a = w / 2; m.quad((-a, 0.06, 0.02), (a, 0.06, 0.02), (a, 0.06, 3.3), (-a, 0.06, 3.3), "canvas#2c3f63@0.2" if night else "canvas#8fb0c0@0.2", (0, 1, 0)); m.quad((-a, -0.02, 0.02), (a, -0.02, 0.02), (a, -0.02, 3.3), (-a, -0.02, 3.3), "canvas#b9ab8b@0.35", (0, -1, 0))
@@ -477,5 +486,5 @@ for k, side, rows in ((0, "s", ((-13.0, "THE DIG"), (-4.6, "POLITICS"), (4.2, "M
 paint({WALL_}, {TILE_}, {GRID_}, {FOOT_}); OPEN.update((4, 5, 7, 8)); print(f"  {trim()} triangles nobody could have seen are left out")
 if MISSED: print("  things that found no wall:", ", ".join(f"{k} {n}" for k, n in MISSED if n != "none") or "none")
 for n, q, note in (("Pawn store behind the kiosk", (23.1, -15.8, L[0]), "the hall nobody expects; from the kiosk one step up"), ("Teaching dig", (-14.6, -13.4, L[0]), "trench frame, finds, buckets"), ("Store of casts", (-35.1, 9.2, L[1]), "nine skulls in a row and an empty stand"),
-                   ("Painted rock shelter", (-23.5, -12.2, L[1]), "the surprise, behind a door marked STORE"), ("Mock parliament", (-13.2, -13.4, L[2]), "two sides, speaker, tally 31 to 31"), ("Green room", (50.2, 19.2, L[0]), "make-up tables; its slanted side is open to the street")):
+                   ("Painted rock shelter", (-23.5, -12.2, L[1]), "the surprise, behind a door marked STORE"), ("Mock parliament", (-13.2, -13.4, L[2]), "two sides, speaker, tally 31 to 31"), ("Green room", (50.2, 19.2, L[0]), "make-up tables; behind the lecture hall lobby")):
     kit.place("Evans, rooms", n, q, note)

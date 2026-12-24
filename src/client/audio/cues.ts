@@ -57,7 +57,7 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^stone\/loose|^sling$/, ['treb.release', -2, 0, OPEN]], [/^stone\/hit/, ['blast.boulder', 0, 0, OPEN], ['light.break', -4, 0.3]], [/^kellam\/fall/, ['collapse.start', 3, 0, OPEN], ['collapse.fall', 5, 0.7, OPEN], ['collapse.settle', 2, 4, OPEN]], [/^nine\/knock/, ['knock', 5, 0, URGENT], ['knock', 5, 0.5, URGENT], ['knock', 5, 1, URGENT]],
   [/\/crack$|^lobby\/pillars/, ['break.masonry', 0], ['rubble.trickle', 2, 0.4]], [/^sling\/cut/, ['hook.bite', 3], ['break.wood', 2, 0.2]], [/^saloon\/glass/, ['supper', -2]], [/^ram\/blow/, ['ram.hit', 5], ['break.drywall', 2, 0.05], ['break.glass', -3, 0.3]], [/^ladder\/.*topple/, ['ladder.set', 4], ['splash.big', -8, 0.5]],
   [/^dam\/(groan|creak)/, ['collapse.start', 3, 0, OPEN]], [/^dam\/(leak|brace)/, ['break.wood', 0], ['splash.big', -4, 0.3]], [/^dam\/|^wave\/front/, ['dam.break', 6, 0, DUCT], ['break.wood', 6, 0.1], ['collapse.fall', 3, 0.5, OPEN]], [/^wave\/after|^court\/water/, ['splash.big', -3]],
-  [/^wave\/birds/, ['crow', 6], ['crow', 4, 0.7]], [/^river\/sound/, ['collapse.far', -4, 0, OPEN]], [/^storm\/gutters/, ['splash.big', -12]], [/tower.*(fall|collapse|down|lean)|collapse/, ['collapse.start', 4, 0, OPEN], ['collapse.fall', 5, 1.6, OPEN], ['collapse.settle', 2, 5.5, OPEN]],
+  [/^wave\/birds/, ['crow', 6], ['crow', 4, 0.7]], [/^river\/sound/, ['splash.big', -14]], [/^storm\/gutters/, ['splash.big', -12]], [/tower.*(fall|collapse|down|lean)|collapse/, ['collapse.start', 4, 0, OPEN], ['collapse.fall', 5, 1.6, OPEN], ['collapse.settle', 2, 5.5, OPEN]],
   [/^buzzer\//, ['buzzer', 2, 0, DUCT]], [/^board\/|^seats\/drop/, ['shelf.fall', 4], ['chairs', 2, 0.1]], [/^rollcall\/start|^host\/recall/, ['horn.household', 0, 0, OPEN]], [/^column\/|^bed\/column|^host\/(enters|leaves|turn|part|crossing)/, ['shield.clack', 2]],
   [/^dock\/ram/, ['ram.hit', 3]], [/^dock\/breaks|^bridge\/planks|^gate\/burst|^gateLatch/, ['break.wood', 5]], [/^dock\/barred|^front\/open|^gate\/padlock/, ['shutter', 0]], [/^lobby\/glass/, ['break.glass', 3]], [/^dock\/light|^weights\/dark|^switch\/hum/, ['light.clunk', 0]], [/^bank\/warm/, ['floodlight', -9, 0, OPEN]],
   [/^cars\/horns/, ['car.horn', 0]], [/^stairs\/dust/, ['rubble.trickle', 0]], [/^(dock|bridge)\/cart|^cart($|\/)/, ['cart.pass', -3]],
@@ -65,7 +65,7 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^garage\/creak|^quad\/tower-lost/, ['shelf.creak', 9]], [/^tower\/(falls|bridge-down)|^quad\/tower-bridge/, ['tower.ramp', 4], ['break.wood', 5, 0.4]], [/^tower\/alongside/, ['tower.ramp', 2]], [/^garage\/picks/, ['pick', 2]], [/^garage\/shut$/, ['shutter', 6]], [/^sprinkler|^garage\/fuses-soaked/, ['steam', 2]], [/^queue\/knock/, ['knock', 0]],
   [/^quad\/bows-up/, ['bow.draw', 7, 0, URGENT]], [/^quad\/volley/, ['volley.loose', 3]], [/^wall\//, ['blast.dynamite', -2], ['collapse.fall', 0, 0.3]], [/^captains\/stand-down|^quad\/flags-turn/, ['crowd.gasp', 0]],
   [/^host\/(silence|helmets)/, ['crowd.gasp', -4]], [/^host\/one-bow|^host\/string/, ['bow.draw', 5]], [/^host\/arrow/, ['arrow.pass', 2], ['arrow.flesh', 3, 0.1]], [/^host\/charge/, ['crowd.roar', 2]], [/^hill\/fallen/, ['shield.clack', 3]], [/^hall\/(stair|lock)/, ['break.wood', 0]],
-  [/^sky\/(gust|updraft|crosswind|sail|sheet)|^cloth\//, ['cloth.snap', 2]], [/^sky\/arrows-rise/, ['volley.pass', 0]], [/^class\/fluorescents/, ['light.clunk', -4]], [/^class\//, ['car.door', -14]],
+  [/^sky\/(gust|updraft|crosswind|sail|sheet)|^cloth\//, ['cloth.snap', 2]], [/^sky\/arrows-rise/, ['volley.pass', 0]], [/^class\/begins/, ['bell.school', 0, 0.6, OPEN]], [/^class\/fluorescents/, ['light.clunk', -4]], [/^class\//, ['car.door', -14]],
   // Cloth, rope and small hands-on work. Everything else in SIGNALS.md is meant to be seen, or to be silent.
   [/^stretcher\/|^sail|^flag\/|^pennant|^sheet|^cloth|blanket|^sky\/(slack|stitched|litter)|^neighbours\//, ['cloth.snap', -8]], [/^(wire|rope|roof|king\/rope|box)(\/|$)|^belt|^unbuckle|^cases$/, ['gear', -6]], [/^queue\/(past-ramp|ramp|side-ramp|chairs)|^short-ramp|^car\/seat/, ['gear', -4]], [/^sky\/closes/, ['thunder.far', 0, 0, FLAT]],
 ];
@@ -77,6 +77,9 @@ const CHANGES: Record<string, (s: Scene) => void> = {
 };
 
 const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
+/** The world steps back this long before the first word, so that it is heard as well. */
+const AHEAD = 0.22;
 
 /** Plays mission signals and spoken lines at the place where they happen. */
 export class Cues {
@@ -91,7 +94,11 @@ export class Cues {
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
-  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t >= this.speakFrom && t < this.speakUntil ? 7 : t < this.calledUntil ? 6 : 0; }
+  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
+  /** One of the special ones is being announced. */
+  get calls() { return this.scene.mixer.now < this.calledUntil || this.horn !== null; }
+  /** Somebody speaks, or will in a moment. The mixer makes room for the words (`speak` in dsp.ts). */
+  get speaks() { const t = this.scene.mixer.now; return t >= this.speakFrom - AHEAD && t < this.speakUntil; }
   /** The place holds its breath, so what comes next is heard. */
   hush(seconds: number, wait = 0) { this.hushFrom = this.scene.mixer.now + wait; this.hushUntil = this.hushFrom + seconds; }
 
@@ -135,7 +142,8 @@ export class Cues {
   private ring(hits: Hit[], [x, y, z]: Vec3) { for (const [id, db = 0, wait = 0, flags = 0] of hits) this.scene.mixer.play(id, x, y, z, db, flags, 1, wait); }
 
   /** Where a signal happens: its prop, an area with the same name, the current goal, or beside the player. */
-  private where(name: string): Vec3 {
+  /** Where a signal happens that did not say so. */
+  where(name: string): Vec3 {
     const { ctx, mixer } = this.scene, mission = ctx.level?.mission, props = ctx.snapshot?.props, head = name.split('/')[0];
     const prop = props?.find((p) => p.id === name) ?? props?.find((p) => p.id === head || p.id.startsWith(head + '/'));
     if (prop) return prop.position;
@@ -166,7 +174,7 @@ export class Cues {
       if (!bank.has(key)) continue;
       const [x, y, z] = at?.position ?? speaker?.position ?? [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Two people never talk over each other. The mixer waits for a line that is still being decoded.
-      const wait = Math.max(0, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
+      const wait = Math.max(AHEAD, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);
       this.busy = mixer.now + wait + length + 0.15;
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;

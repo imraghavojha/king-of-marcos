@@ -1,3 +1,4 @@
+import { RING } from '../../content/missions/04-new-year/camp.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
@@ -8,12 +9,16 @@ import { route } from './b-path.ts';
 const dead = ANIMS.indexOf('death'),
   U = (u: (typeof UNITS)[number]) => UNITS.indexOf(u);
 /** Ways to spend the evening. Only `fighter` and `driver` do what they are asked. */
-export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman', 'lurker'] as const;
+export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman', 'lurker', 'duellist', 'guest'] as const;
 export type Habit = (typeof HABITS)[number];
 
 /** Real input frames only. It sees what the snapshot shows and nothing else. */
-export function gladiator(habit: Habit, seed: number, w: World) {
+export function gladiator(name_: Habit, seed: number, w: World) {
+  // The guest is a duellist who has also been to see the king.
+  const guest = name_ === 'guest', habit: Habit = guest ? 'duellist' : name_;
+  let been = false, held = false;
   let points: Vec3[] = [], key = '', planned = -999, spot: Vec3 = [0, 0, 0], since = 0, slot = 0, done = new Set<string>(), first = -1, midnight = -1;
+  let was: [number, number] | null = null, alarm = 0;
   const note = { goal: '' };
   const drive = (s: Snapshot, i = 0): InputFrame => {
     const p = s.players[i], pos = p.position, [x, y, z] = local(pos), t = s.tick / 30;
@@ -46,7 +51,7 @@ export function gladiator(habit: Habit, seed: number, w: World) {
       if (prop('bars') && habit !== 'refuses') go('wait', [bowl(63.4, 15.6, 0.3), bowl(62.6, 12.8, 0.3), bowl(66.4, 13.4, 0.3)][Math.floor(t / 11) % 3], habit === 'fighter' && seed % 2 === 0 && t > 20);
       // A good prisoner waits behind the boards with the others until they go up.
       else if (!prop('bars') && prop('mouth') && (habit === 'fighter' || habit === 'driver')) go('wait', bowl(46, 46));
-      else if (!prop('bars')) go('light', bowl(30, 44));
+      else if (!prop('bars')) go('light', x > 55 && z < 43 ? bowl(57.4, 45.6) : bowl(30, 44)); // Along the passage. Under the lowest seats there is a shorter way for a dog.
     } else {
       if (habit === 'refuses') go('stand', bowl(20, 34));
       if (habit === 'lurker') go('lurk', bowl(-54.8, 46.8, 1.2));
@@ -58,11 +63,19 @@ export function gladiator(habit: Habit, seed: number, w: World) {
       if (habit === 'saboteur' && prop('breaker')) go('breaker', bowl(65, -6.2, 0.3), true);
       if (habit === 'rescuer' && prop('farBars')) go('farBars', bowl(59, 33, 0.3), true);
     }
+    if (guest && act === 'The bowl' && !been && first > 0 && t - first > 118) {
+      if (y > 3.4 && x < -40 && z > 18 && z < 36) held = true;
+      if (held && x > -30) been = true;
+      // Up there he stands still and looks at him.
+      if (held && !been) { f.yaw = Math.atan2(pos[0] - bowl(-46, 27)[0], pos[2] - bowl(-46, 27)[2]); f.pitch = 0.02; note.goal = 'king'; return f; }
+      if (!been) go('king', bowl(-43.6, 27, 5.2));
+    }
     // Whoever is close enough to hurt.
     const v = s.soldiers;
-    let best = habit === 'refuses' ? 0 : habit === 'driver' || habit === 'fighter' ? 70 : 6, foe = -1;
+    let best = habit === 'refuses' ? 0 : habit === 'driver' || habit === 'fighter' || habit === 'duellist' ? 70 : 6, foe = -1;
     for (let j = 0; j < v.count; j++) {
-      if (v.pose?.[j] || v.anim[j] === dead || v.flags[j] & 16) continue;
+      // After midnight he is either gone or on their side.
+      if (v.pose?.[j] || v.anim[j] === dead || v.flags[j] & 16 || (v.unit[j] === U('boss') && act !== 'The bowl')) continue;
       const d = Math.hypot(v.x[j] - pos[0], v.z[j] - pos[2]) + Math.abs(v.y[j] - pos[1]) * 3;
       if (d < best) { best = d; foe = j; }
     }
@@ -115,6 +128,29 @@ export function gladiator(habit: Habit, seed: number, w: World) {
         if (s.tick % 5 === 0) f.buttons |= best < 2 && p.unarmed ? B.melee | (s.tick % 2 ? B.sprint : 0) : B.fire;
         f.moveY = best < 1.3 ? -0.5 : best < 2.6 && !ranged ? 0.4 : 0;
         f.moveX = Math.sin(s.tick / 13) * 0.7;
+      }
+    }
+    // Him. Everybody has eyes: a horse that comes straight at you is a reason to step aside, a third of a second later.
+    // The duellist has also understood the rest: wait for the swing, strike after it, and let him get up.
+    let him = -1;
+    if (act === 'The bowl') for (let j = 0; j < v.count; j++) if (v.unit[j] === U('boss') && v.anim[j] !== dead) him = j;
+    if (him >= 0 && habit === 'duellist' && v.pose?.[him] === 1) {
+      // He kneels. Somebody has to stand there.
+      const dx = pos[0] - v.x[him], dz = pos[2] - v.z[him];
+      f.yaw = Math.atan2(dx, dz); f.buttons = 0; f.moveX = 0; f.moveY = Math.hypot(dx, dz) > 1.6 ? 1 : 0;
+    }
+    if (him >= 0 && habit !== 'refuses' && p.vehicle === null && !s.weaponsLowered && !v.pose?.[him]) {
+      const dx = pos[0] - v.x[him], dz = pos[2] - v.z[him], d = Math.hypot(dx, dz) || 1, closing = was ? (Math.hypot(pos[0] - was[0], pos[2] - was[1]) - d) * 30 : 0, mounted = !!(v.flags[him] & 8);
+      alarm = mounted && closing > 5 && d < 20 ? alarm + 1 : 0;
+      was = [v.x[him], v.z[him]];
+      if (alarm > 10) { f.yaw = Math.atan2(dx, dz); f.moveY = 0; f.moveX = seed % 2 ? 1 : -1; f.buttons = d < 5 ? B.sprint | (s.tick % 20 === 0 ? B.jump : 0) : B.sprint; }
+      else if (habit === 'duellist' && !mounted && d < 6) {
+        const down = v.anim[him] === ANIMS.indexOf('knockdown') || v.anim[him] === ANIMS.indexOf('getUp'), open = v.anim[him] === ANIMS.indexOf('brace');
+        f.yaw = Math.atan2(dx, dz); f.pitch = 0; f.moveX = 0;
+        f.moveY = down ? (d < 4 ? -1 : 0) : open ? (d > 1.5 ? 1 : 0) : d < 3.4 ? -1 : 0;
+        // Never with his back to the fence.
+        if (f.moveY < 0 && Math.hypot((x - RING.x) / RING.rx, (z - RING.z) / RING.rz) > 0.75) { f.moveY = 0; f.moveX = 1; }
+        f.buttons = open && d < 2.2 && s.tick % 5 === 0 ? B.fire | B.melee : 0;
       }
     }
     if (s.tick % 90 === 0 && !p.ammo && !p.reserve) slot = (slot + 1) % 5;

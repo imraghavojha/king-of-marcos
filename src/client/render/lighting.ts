@@ -88,7 +88,7 @@ class SceneLights extends THREE.LightsNode {
       If(faces.lessThan(0.1), () => { past.assign(past.max(shadows.sunAtPoint(position.add(flat.mul(0.07)).add(environment.sunDirection.mul(0.02))).mul(smoothstep(2, 6, away)).mul(smoothstep(26, 14, away)))); });
       reflected.directDiffuse.addAssign(environment.sunColor.mul(past).mul(diffuseColor.rgb.mul(0.8).add(0.05)).mul(edge).mul(0.9));
     });
-    const share = cover.skyShare(position.add(flat.mul(0.15)), pixelNoise()).toVar('kmSky');
+    const sight = cover.skyView(position.add(flat.mul(0.15)), pixelNoise()).toVar('kmSky'), under = sight.y.mul(smoothstep(0.5, 0.9, flat.y)).toConst(), share = sight.w.mul(under.mul(-0.7).add(1)).toVar();
     // Lightning throws hard shadows for a moment. The map of heights is enough for them.
     If(environment.flash.w.greaterThan(1e-3), () => {
       const bolt = environment.bolt.xyz;
@@ -98,9 +98,10 @@ class SceneLights extends THREE.LightsNode {
     eachLight(position, ({ direction, lux }) => direct(cameraViewMatrix.transformDirection(direction), lux), inFragment ? (layer, clip, direction) => lamps.at4(layer, clip, flat.dot(direction).clamp()) : undefined, (near, spread) => returned.addAssign(near.mul(0.07).add(spread.mul(share.oneMinus()).mul(0.7))));
 
     const baked = probes.light(position, flat).toVar('kmProbe');
-    const open = share.mul(baked.a.oneMinus()).toConst();
+    // What faces the free side gets more of the sky than what faces the wall.
+    const open = share.mul(flat.x.mul(sight.x).add(flat.z.mul(sight.z)).mul(1.7).add(1).clamp(0.35, 1.5)).mul(baked.a.oneMinus()).toConst();
     // Light that bounced off sunny ground and walls nearby. Baked volumes already contain it.
-    const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5)
+    const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5).mul(under.mul(-0.75).add(1))
       // Walls that face the sun throw it back at the shade opposite, and lit ground shines upward.
       .mul(flat.y.mul(-0.45).add(flat.dot(environment.sunDirection).mul(-0.55)).add(1).max(0.2)).toVar();
     // A low sun hardly lights flat ground, but it fully lights every blade of grass, clod and man that stands up. Whoever turns his back to
@@ -114,8 +115,13 @@ class SceneLights extends THREE.LightsNode {
     const trace = vec3(0.075, 0.09, 0.12).mul(normalWorld.y.mul(0.35).add(0.65)).toVar();
     // What stands close to the camera never turns into a black shape. This is the soft light a film crew keeps beside the lens. It
     // follows the exposure, so it is always the same small part of the picture and nobody sees it in daylight.
-    trace.addAssign(vec3(0.94, 0.98, 1.06).mul(normalView.z.mul(0.65).add(0.35).max(0.12)).mul(smoothstep(9, 2.2, positionView.z.negate())).mul(environment.fill).div(frame.exposure));
-    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).mul(environment.drama.mul(-0.22).add(1)).add(bounced).add(returned.mul(baked.a.oneMinus())).add(baked.rgb).add(trace));
+    // It stands above and beside the lens, so a face has a shape in it, and it is kept off the ground, so people stand out from what they stand on.
+    const lit = normalView.dot(vec3(-0.5, 0.62, 0.605)).mul(0.5).add(0.5).toConst();
+    trace.addAssign(vec3(0.94, 0.98, 1.06).mul(lit.mul(lit).mul(1.2).max(0.08)).mul(smoothstep(0.8, 0.98, normalWorld.y).mul(-0.7).add(1)).mul(smoothstep(9, 2.2, positionView.z.negate())).mul(environment.fill).div(frame.exposure));
+    // Out of the sun, too, light comes from somewhere: from above, and a little of it warm from the ground. What turns away from the sky is dark.
+    const upward = smoothstep(-0.7, 0.75, normalWorld.y).toConst();
+    bounced.addAssign(environment.groundRadiance.mul(Math.PI).mul(vec3(1.3, 1, 0.68)).mul(upward.oneMinus()).mul(open).mul(0.45));
+    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).mul(mix(0.55, 1.06, upward)).mul(environment.drama.mul(-0.22).add(1)).add(bounced).add(returned.mul(baked.a.oneMinus())).add(baked.rgb).add(trace));
 
     const view = positionViewDirection, mirror = view.negate().reflect(normalView);
     const wide = roughness.mul(roughness);

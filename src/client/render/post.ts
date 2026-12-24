@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { Pass, internalUv, luma, pixelNoise, readRows, target, worldDirection, type Gpu } from './gpu.ts';
 import { NEUTRAL, type Grade } from './grade.ts';
+import type { Probes } from './probes.ts';
 import type { Quality } from './quality.ts';
 import type { Screen } from './screen.ts';
 import type { Cover } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
-import { frame } from './uniforms.ts';
+import { environment, frame } from './uniforms.ts';
 
 const { Fn, If, ivec2, vec2, vec3, vec4, float, uv, mat3, texture, textureLoad, mix, smoothstep, uniform, renderGroup, screenCoordinate } = tsl;
 const own = (value: unknown): Node => uniform(value).setGroup(renderGroup);
@@ -44,7 +45,7 @@ export class Post {
     foot: own(1) };
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
-  constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, width: number, height: number) {
+  constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, probes: Probes, width: number, height: number) {
     this.gpu = gpu; this.quality = quality;
     this.old = target('History A', width, height); this.fresh = target('History B', width, height);
     this.oldNode = texture(this.old.texture);
@@ -194,7 +195,9 @@ export class Post {
       const spots = Array.from({ length: 60 }, (_, i) => { const x = i % 10, y = Math.floor(i / 10); return { x: (x + 0.5) / 10, y: (y + 0.5) / 6, w: Math.exp(-(((x - 4.5) / 4.2) ** 2 + ((y - 2.9) / 2.6) ** 2)) + 0.12 }; });
       const values = spots.map(({ x, y, w }) => {
         const p = vec2(x, y), far = texture(screen.far.texture, internalUv(p)).level(0).r;
-        return { level: luma(small.sample(p).level(0).rgb).max(1e-7).log2().toConst(), weight: far.greaterThan(4000).select(0.3, 1).mul(w).toConst() };
+        // Nobody's eyes adjust to the night behind the window while a lamp is on in the room.
+        const within = probes.within(frame.cameraPosition.add(worldDirection(p).mul(far)));
+        return { level: luma(small.sample(p).level(0).rgb).max(1e-7).log2().toConst(), weight: far.greaterThan(4000).select(0.3, 1).mul(mix(environment.outdoors, 1, within)).mul(w).toConst() };
       });
       const average = (list: { level: Node; weight: Node }[]): Node => {
         const sum = float(0).toVar(), total = float(1e-4).toVar();
@@ -209,10 +212,13 @@ export class Post {
       const rough = average(values);
       const fine = average(values.map(({ level, weight }) => ({ level, weight: weight.mul(level.greaterThan(rough.add(2.2)).select(0.2, 1)) })));
       // Someone under a spotlight in a dark hall must keep their colours, even though most of the picture is black.
-      const hot = values.map(({ level, weight }, i) => ({ level, weight: weight.mul(level.greaterThan(fine.add(3.2)).select(1, 0)).mul(spots[i].w > 0.55 ? 1 : 0.15) })), peak = average(hot);
+      // At night outdoors firelight and floodlights are the picture, wherever they stand in it. Lifting the black around them would turn
+      // them white and the air grey.
+      const open = cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)).toConst(), night = smoothstep(-2.5, -0.5, fine).oneMinus().mul(open).toConst();
+      const hot = values.map(({ level, weight }, i) => ({ level, weight: weight.mul(level.greaterThan(fine.add(mix(3.2, 1.8, night))).select(1, 0)).mul(spots[i].w > 0.55 ? 1 : mix(0.15, 0.6, night)) })), peak = average(hot);
       const much = hot.reduce((sum: Node, h) => sum.add(h.weight), float(0)).div(spots.reduce((sum, p) => sum + p.w, 0));
-      const spared = peak.sub(fine).sub(3.6).max(0).mul(0.6).min(2.6).mul(smoothstep(0.015, 0.09, much));
-      return vec4(fine.add(spared), frame.exposure.log2(), cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)), roofed);
+      const spared = peak.sub(fine).sub(mix(3.6, 1.8, night)).max(0).mul(0.6).min(2.6).mul(smoothstep(0.015, 0.09, much));
+      return vec4(fine.add(spared), frame.exposure.log2(), open, roofed);
     })());
 
     this.finalIn = texture(this.fresh.texture);

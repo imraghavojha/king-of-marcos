@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { TrucePose, BossRole } from './mission.ts';
 import type { Vec3, PlayerState } from '../shared/types.ts';
+import { dress } from './armour.ts';
 import { BOSSES, bossLook, stageForDay, type Boss } from '../shared/look.ts';
 import { anim, dist } from './state.ts';
 export const poses = ['', 'sit', 'eat', 'guard', 'work', 'talk', 'spectate', 'flee', 'patrol'] as const;
@@ -39,8 +40,11 @@ export function changeRole(g: Game, i: number, role: BossRole, at?: Vec3 | strin
     b = a.view;
   if (i < 0 || !a.hp[i]) return;
   a.orders[i] = 0;
-  if (BOSSES[a.boss[i] - 1] === 'champion')
+  if (BOSSES[a.boss[i] - 1] === 'champion') {
     b.look[i] = bossLook(stageForDay(g.mission.day ?? 0), 'champion', role === 'foot');
+    // On foot he has taken the great helm off.
+    dress(g, i);
+  }
   if (role === 'mounted') b.flags[i] |= 8;
   else b.flags[i] &= ~8;
   if (at !== undefined) {

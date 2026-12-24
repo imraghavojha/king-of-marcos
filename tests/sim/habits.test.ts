@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Button, type UnitId, type Vec3 } from '../../src/shared/types.ts';
+import { cleanHabits, habitsTold } from '../../src/shared/habits.ts';
 import { Game, HABITS, explode, habitOf, inside, keep, member, recall, run, taste, town, wound, type Game as Played } from './choice-world.ts';
 
 type Id = (typeof HABITS)[number];
@@ -253,4 +254,19 @@ test('a checkpoint in the middle of a fight remembers it, rumours and all', () =
   assert.equal(share(g, 'blast'), 0.25);
   assert.deepEqual((h.s as never as { habits: unknown }).habits, (g.s as never as { habits: unknown }).habits);
   assert.ok(h instanceof Game);
+});
+test('what is told at the end is what a save or a friend may bring back, and nothing else', () => {
+  assert.deepEqual(habitsTold('habits/2/0.40.0.0.12.0.0.0', 2), [0, 40, 0, 0, 12, 0, 0, 0]);
+  assert.equal(habitsTold('habits/2/0.40.0.0.12.0.0.0', 1), undefined);
+  for (const phase of ['complete', 'habits/2', 'habits/2/1.2', 'habits/2/0.40.0.0.12.0.0.400', 'habits/2/a.b.c.d.e.f.g.h']) assert.equal(habitsTold(phase, 2), undefined, phase);
+  for (const v of [null, 'x', {}, [0, 0], [0, 0, 0, 0, 0, 0, 0, 101], [0, 0, 0, 0, 0, 0, 0, 0.5]]) assert.equal(cleanHabits(v), undefined);
+});
+test('a checkpoint takes back what was learned after it', () => {
+  const g = town({ habits: [[0, 80, 0, 0, 0, 0, 0, 0]] });
+  run(g, 10);
+  const saved = g.save(), was = [...taste(g, 0).share];
+  taste(g, 0).share[1] = 0.1;
+  g.restore(saved);
+  assert.deepEqual(taste(g, 0).share, was);
+  assert.equal(g.runtime.habit('blast'), was[1]);
 });

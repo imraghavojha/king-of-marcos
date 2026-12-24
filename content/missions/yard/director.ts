@@ -1,7 +1,7 @@
 import type { Mission, Pressure } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
-// The training yard for an army that learns: ?mission=yard-spread and so on. Needs the hooks of src/sim/choice/hooks/.
+// The training yard for an army that learns: ?mission=yard-habit-spread and so on.
 // In each one the army has already heard of one habit of yours. The first group, after about ten seconds, is an ordinary
 // one. The answer comes with the second, after half a minute, and stays until you have fought twice without the habit.
 // With the dogs and the spears it can take longer: they stand across a way, and that never happens twice in a row. None of this is ever shown to players.
@@ -13,7 +13,7 @@ const START: Vec3 = [3540, -32.1, -341];
 const heard = (n: number) => Array.from({ length: 8 }, (_, i) => (i === n ? 100 : 0));
 
 const station = (id: string, goal: string, habits: number[], pressure: Pressure = {}, more: Partial<Mission> = {}): Mission => ({
-  id: 'yard-' + id, start: START, yaw: 0, day: 9,
+  id: 'yard-habit-' + id, start: START, yaw: 0, day: 9,
   weapons: ['carbine', 'pistol', 'pumpShotgun', 'huntingRifle', 'grenadeLauncher', 'knife'],
   areas: { here: { center: [3525, -28, -325], radius: 95, height: 14 }, away: { center: [3600, -32.5, -360], radius: 5 } },
   objectives: [],
@@ -24,8 +24,7 @@ const station = (id: string, goal: string, habits: number[], pressure: Pressure 
   }],
   ...more,
   setup: [{ weather: 'clear', hour: 11 }, ...(more.setup ?? [])],
-  // Until hooks/04-mission.patch is in, the type of missions does not know this one.
-  ...({ habits } as object),
+  habits,
 });
 
 /** You throw grenades. They keep four metres apart, so take the rifle. */

@@ -223,7 +223,7 @@ export function play(id: Habit, who: 'habit' | 'opposite' | 'stubborn' | 'change
       stairs: true,
       habits: who === 'stubborn' || who === 'changer' ? [HABITS.map((h) => (h === id ? 50 : 0))] : [],
       mission: { weapons: ['carbine', 'knife'], ...((id === 'run' || id === 'wheels') && { areas: { town: { center: [0, 0, 0], radius: 72 }, gate: { center: [-15, 0, -46], radius: 3 } } }) },
-      act: { pressure: { limit: 12, every: [10, 16], rest: [12, 18], specials: false, mobs: false, answers } as never },
+      act: { pressure: { limit: 12, every: [10, 16], rest: [12, 18], specials: false, mobs: false, ...(process.env.PLANS && { bands: undefined }), answers } as never },
     }),
     p = g.s.players[0];
   let mind = (who === 'opposite' ? opposite : habitual)(g, id),

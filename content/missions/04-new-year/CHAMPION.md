@@ -22,3 +22,5 @@ He has done this forty times, and he is good because he watches first. Model: [g
 **His end.** Spared, he walks out with the prisoners, slower than they are. Killed, it is quiet and nobody throws anything. Two lines at most.
 
 **One to four.** He hunts whoever has hurt him most, and changes only after a pass, so a friend has time to lift a pad. More players bring squires with a task (guard the pads, the valve), never more hits. **Easy to hard** changes the warning (1.6 to 0.7 s), how soon he reads you, and how many squires know what to do. No net and no hook in his round.
+
+**The king.** Whoever reaches the box gets twenty seconds, once. His guards close and take them by the arms. He does not move. "Have you eaten?" Then hands throw them back into the ring, and everybody has seen it. Whoever waited or looked at him sees him again: after the Champion he comes down himself, with bread. Whoever struck at him gets the Champion at once. After that the box is closed: climb it again and you are thrown down within seconds.

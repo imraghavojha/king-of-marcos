@@ -66,7 +66,7 @@ function moves(w: World, x: number, y: number, z: number): number[] {
   return out;
 }
 
-export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number) => boolean): Route {
+export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number, y: number, rise: number) => boolean): Route {
   let grid = grids.get(w);
   // Cars move and walls fall. Legs that run into something new find another way, so a plan may be a little out of date. A verdict may not.
   const course = courseState(w, true);
@@ -118,7 +118,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
     }
     let ways = grid.moves.get(key);
     if (!ways) grid.moves.set(key, (ways = moves(w, x, y, z)));
-    for (let k = 0; k < ways.length; k += 4) if (!shunned?.(ways[k], ways[k + 2])) push([ways[k], ways[k + 1], ways[k + 2]], n.cost + ways[k + 3], n);
+    for (let k = 0; k < ways.length; k += 4) if (!shunned?.(ways[k], ways[k + 2], ways[k + 1], ways[k + 1] - y)) push([ways[k], ways[k + 1], ways[k + 2]], n.cost + ways[k + 3], n);
   }
   const points: Vec3[] = [];
   for (let n: Node | undefined = best; n; n = n.from) points.push(n.p);

@@ -1,13 +1,12 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
+import { cleanHabits, HABITS, type HabitId } from '../shared/habits.ts';
 import { unit as U, type State } from './state.ts';
 
 // What each player does again and again: section 2 of docs/DIRECTOR.md. Counted in fights. A fight shows a habit or it
 // does not, each that does is worth a quarter, and two in a row that do not halve it. And it has to be told: evidence
 // counts only if somebody who was there is still alive ten seconds later. No witness, no lesson.
 
-export const HABITS = ['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'] as const;
-export type HabitId = (typeof HABITS)[number];
 const [ROOF, BLAST, FAR, STILL, RUN, OFFICER, WHEELS, INDOORS] = HABITS.map((_, k) => k);
 /** One fight with evidence. Four of them are a whole habit. */
 export const LESSON = 0.25;
@@ -168,7 +167,7 @@ export function habitsTick(g: Game) {
     t.share[habit] = Math.min(1, t.share[habit] + LESSON);
   }
   // A tutorial, or an act that asks for one way of playing. Nothing is noted there.
-  if ((g.mission.acts?.[s.step]?.pressure as { learn?: boolean } | undefined)?.learn === false) return;
+  if (g.mission.acts?.[s.step]?.pressure?.learn === false) return;
   for (const e of g.events) {
     if (e.type === 'explosion' && e.kind !== 'firePot' && e.kind !== 'boulder') {
       m.boom = s.time;
@@ -283,9 +282,9 @@ export function keep(g: Game, id: number): number[] {
 }
 /** And brings to the next one. Anything else than eight numbers is no memory at all. */
 export function recall(g: Game, id: number, kept: readonly number[] | undefined) {
-  if (!Array.isArray(kept) || kept.length !== HABITS.length || memory(g).tastes[id]) return;
-  const t = taste(g, id);
-  t.share = kept.map((v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0));
+  const list = cleanHabits(kept);
+  if (!list || memory(g).tastes[id]) return;
+  taste(g, id).share = list.map((v) => v / 100);
 }
 /** Once, when the mission is over: habits/<player id>/12.0.40.0.0.0.0.0. Each client keeps its own. */
 export function tell(g: Game) {
