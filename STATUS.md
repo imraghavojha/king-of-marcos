@@ -2,6 +2,35 @@ state: working
 step: table for four players, ten worst, five best and the ten ideas are here; one, two and three players are still being played on f295c93c
 ## Has each of four friends a part to play?
 Clean checkout of f295c93c (the newest build when it began), `tools/lab/crew.ts`, regular, 20 minutes at most. **Bots play, two games for each cell.** All 32 games with four players ran without an error. One, two and three players are still being played. Raw data, a page for each game and the summary: `crew/`.
+### Ten worst, five best
+**The ten worst places** (the longest time in which one of four had nothing to do, mean of both seeds; the second is counted from the start of the act):
+
+| | mission, act | seconds without anything (seed 1, 2) | place | from second | what was there, and what the friends did |
+|---|---|---|---|---|---|
+| 1 | 01 `home` | 110, 98 | the flat and the stairs, [3512, -25, -287] | 0, 0 | nothing to touch; all four walk about |
+| 2 | 03 `among` | 84, 85 | the camp road, [2642, -32, -352] | 0, 0 | 10 to 13 things, all to the side of the road; all four walk past them |
+| 3 | 16 `wall` | 74, 62 | behind the palisade, [-315, -7, 47] | 0, 0 | one basket to light, for one of them; the others stand and wait for the lamps |
+| 4 | 16 `king` | 40, 56 | stairs and ridge of the hall, [-6, 17, -10] and [-21, 5, 1] | 77, 26 | nothing until the ridge, then one rope for one pair of hands |
+| 5 | 16 `class` | 45, 44 | corridor and room 201, [-21, 5, -16] | 0, 0 | one chair; the scene ends for all when one sits |
+| 6 | 08 `storm` | 35, 52 | the stage, [140, -34, 262] | 25, 11 | two lights for two players, 18 things in the rest of the house; the others walk behind |
+| 7 | 05 `far` | 39, 34 | in the boat, [599, -39, -203] | 0, 28 | only the wheel; the second one sat there 71 % of the act (seed 1) |
+| 8 | 08 `call` | 34, 37 | behind the stage, [140, -35, 251] | 0, 4 | the sergeant looks at one of them at a time |
+| 9 | 13 `queue` | 39, 31 | under the garage, [-632, 14, -26] | 203, 93 | only fighting for five minutes; friends are busy 99 % and 73 % of that time |
+| 10 | 11 `wagons` | 36, 32 | on the road, 456 and 694 m behind | 0, 438 | he fell off or was left, and the car is gone |
+
+- **Quiet on purpose:** 1 and 5, and partly 2, 4 and 8. A slow beginning is no fault. But a quiet minute with four people is one in which three watch the fourth, and that is what the ideas below are about.
+- **2, 6 and 8 are partly the bots.** Plenty lies about there, and they do not go looking for it. People will find some of it. What the numbers do show: nothing on the way leads there.
+- Close behind: 08 `wood` 33, 33 · 11 `chase` 57, 9 · 15 `officers` 19, 48 · 15 `ridge` 36, 24 · 05 `sky` 43, 13 · 13 `tower` 36, 20.
+
+**The five best, and why they work:**
+1. **03 `house`** (0, 0 s; each counts 57 to 100 %). Thirteen seconds of work at the bolt, while they come through windows, doors, ladder and roof. One job that ties somebody down, more ways in than one can watch, and both in the same rooms. Two were needed at once 59 and 94 % of the time.
+2. **07 `dam`** (0, 0 s; 61 to 98 %). Two wedges at the two ends of the dam, thirteen metres apart, eight seconds of hammering each, and a troop for each that wants it back. The same job twice, too far apart for one, close enough to see and shout, crossbows on both banks for whoever does not hammer: up to three things done at once.
+3. **06 `pens`** (9, 0 s; 70 to 96 %). Four cages, four directions, each opened by one person in a moment. Nobody has to be told where the fourth goes. The bots still went mostly together, people can split.
+4. **04 `The bowl`** (16, 9 s in 11 and 15 minutes; 66 to 86 %). Valves on two sides, cannon, grilles, wire, lashings: always more to do than hands, and it changes. Up to four things done at once, the most in the game. A friend on the ground is picked up here too: helping up took 5 to 20 % of each one's time.
+5. **08 `swords`** (0, 10 s; 67 to 94 %). The ropes, crank and lever that were jokes three scenes ago are weapons now, on men who stand under them. Everybody has learnt the tools before, and each tool has its own place.
+
+What they share: a job that holds one person in a place, something that comes for him, a second job in sight but out of reach, and tools everybody already knows. No order to work together anywhere. Next in line: 09 `cloth` and 03 `lane`.
+
 ### Ten ideas for the ten places
 Each: two sentences for the idea, one line for building it, one for what I tried. Nothing in a mission was changed: I hung the props into the running game in memory, on f295c93c. All of it can be left alone, and one person alone gets there too. Whether it is fun, nobody knows.
 
@@ -54,34 +83,6 @@ Each: two sentences for the idea, one line for building it, one for what I tried
 - *Left 4 Dead 2* (7, 9, 10): the enemy makes people help each other, not a rule. A noise that somebody has to go to while they come; cans carried by some and covered by others. [Booth, GDC 2009](https://cdn.fastly.steamstatic.com/apps/valve/2009/GDC2009_ReplayableCooperativeGameDesign_Left4Dead.pdf), [Crescendo events](https://left4dead.fandom.com/wiki/Crescendo_Event), [Scavenge](https://left4dead.fandom.com/wiki/Scavenge_Mode), [the Atrium](https://primagames.com/eguides/left-4-dead-2-eguide/walkthrough/scavenge-mode/dead-center-atrium).
 - *Sea of Thieves* (3, 6, 7): no roles, but more stations than hands, so that everybody finds his own and changes when it burns. [Game Developer](https://www.gamedeveloper.com/design/how-emotional-psychology-and-the-goonies-inspired-i-sea-of-thieves-i-), [Windows Central](https://www.windowscentral.com/the-sea-of-thieves-vision-interview), [Crews, wiki](https://seaofthieves.wiki.gg/wiki/Crews).
 - *Heists in GTA Online* (2, 3, 4, 8): four different jobs in four places at the same time, that meet again at the end, so that nobody is only the escort of another (that last part is my reading, not theirs). [Softpedia on the mechanics](https://news.softpedia.com/news/Rockstar-Explains-GTA-5-Online-Heists-Mechanic-467998.shtml), [Kotaku](https://kotaku.com/heres-what-gta-onlines-heists-will-look-like-1671685562), [the Prison Break, GTA BOOM](https://www.gtaboom.com/gta-online-heist-the-prison-break-1643).
-### Ten worst, five best
-**The ten worst places** (the longest time in which one of four had nothing to do, mean of both seeds; the second is counted from the start of the act):
-
-| | mission, act | seconds without anything (seed 1, 2) | place | from second | what was there, and what the friends did |
-|---|---|---|---|---|---|
-| 1 | 01 `home` | 110, 98 | the flat and the stairs, [3512, -25, -287] | 0, 0 | nothing to touch; all four walk about |
-| 2 | 03 `among` | 84, 85 | the camp road, [2642, -32, -352] | 0, 0 | 10 to 13 things, all to the side of the road; all four walk past them |
-| 3 | 16 `wall` | 74, 62 | behind the palisade, [-315, -7, 47] | 0, 0 | one basket to light, for one of them; the others stand and wait for the lamps |
-| 4 | 16 `king` | 40, 56 | stairs and ridge of the hall, [-6, 17, -10] and [-21, 5, 1] | 77, 26 | nothing until the ridge, then one rope for one pair of hands |
-| 5 | 16 `class` | 45, 44 | corridor and room 201, [-21, 5, -16] | 0, 0 | one chair; the scene ends for all when one sits |
-| 6 | 08 `storm` | 35, 52 | the stage, [140, -34, 262] | 25, 11 | two lights for two players, 18 things in the rest of the house; the others walk behind |
-| 7 | 05 `far` | 39, 34 | in the boat, [599, -39, -203] | 0, 28 | only the wheel; the second one sat there 71 % of the act (seed 1) |
-| 8 | 08 `call` | 34, 37 | behind the stage, [140, -35, 251] | 0, 4 | the sergeant looks at one of them at a time |
-| 9 | 13 `queue` | 39, 31 | under the garage, [-632, 14, -26] | 203, 93 | only fighting for five minutes; friends are busy 99 % and 73 % of that time |
-| 10 | 11 `wagons` | 36, 32 | on the road, 456 and 694 m behind | 0, 438 | he fell off or was left, and the car is gone |
-
-- **Quiet on purpose:** 1 and 5, and partly 2, 4 and 8. A slow beginning is no fault. But a quiet minute with four people is one in which three watch the fourth, and that is what the ideas below are about.
-- **2, 6 and 8 are partly the bots.** Plenty lies about there, and they do not go looking for it. People will find some of it. What the numbers do show: nothing on the way leads there.
-- Close behind: 08 `wood` 33, 33 · 11 `chase` 57, 9 · 15 `officers` 19, 48 · 15 `ridge` 36, 24 · 05 `sky` 43, 13 · 13 `tower` 36, 20.
-
-**The five best, and why they work:**
-1. **03 `house`** (0, 0 s; each counts 57 to 100 %). Thirteen seconds of work at the bolt, while they come through windows, doors, ladder and roof. One job that ties somebody down, more ways in than one can watch, and both in the same rooms. Two were needed at once 59 and 94 % of the time.
-2. **07 `dam`** (0, 0 s; 61 to 98 %). Two wedges at the two ends of the dam, thirteen metres apart, eight seconds of hammering each, and a troop for each that wants it back. The same job twice, too far apart for one, close enough to see and shout, crossbows on both banks for whoever does not hammer: up to three things done at once.
-3. **06 `pens`** (9, 0 s; 70 to 96 %). Four cages, four directions, each opened by one person in a moment. Nobody has to be told where the fourth goes. The bots still went mostly together, people can split.
-4. **04 `The bowl`** (16, 9 s in 11 and 15 minutes; 66 to 86 %). Valves on two sides, cannon, grilles, wire, lashings: always more to do than hands, and it changes. Up to four things done at once, the most in the game. A friend on the ground is picked up here too: helping up took 5 to 20 % of each one's time.
-5. **08 `swords`** (0, 10 s; 67 to 94 %). The ropes, crank and lever that were jokes three scenes ago are weapons now, on men who stand under them. Everybody has learnt the tools before, and each tool has its own place.
-
-What they share: a job that holds one person in a place, something that comes for him, a second job in sight but out of reach, and tools everybody already knows. No order to work together anywhere. Next in line: 09 `cloth` and 03 `lane`.
 
 ### All acts, four players
 Seconds for seed 1, seed 2. (q) is an act its author marked `quiet`. "Things to do there": different things within 45 m of any of them at the same moment (fight, a prop, a car, somebody to distract). "Done at once": different things that two or more of them did at the same moment. "Lost": time in which the bots did not find the way, not counted.
