@@ -107,8 +107,10 @@ export function sleepers(c: C) {
 const LOWER = ['stores', 'pondmen', 'papers', 'street'];
 export function hush(c: C) {
   // It has split. Now everybody is awake.
-  if (split(c) && heard(c) && mark(c, 'hush/over')) for (const group of LOWER) if (host(c).s.army.groups.includes(group)) c.act({ group, pose: 'join' });
-  if (!heard(c) || split(c) || (since(c, 'ten/woken') >= 0 && since(c, 'ten/woken') < 25) || c.tick % 3) return;
+  // Also for whoever begins, or begins again, right before it splits.
+  const waits = since(c, 'lean/ready') >= 0;
+  if (split(c) && (heard(c) || waits) && mark(c, 'hush/over')) for (const group of LOWER) if (host(c).s.army.groups.includes(group)) c.act({ group, pose: 'join' });
+  if ((!heard(c) && !waits) || split(c) || (!waits && since(c, 'ten/woken') >= 0 && since(c, 'ten/woken') < 25) || c.tick % 3) return;
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;

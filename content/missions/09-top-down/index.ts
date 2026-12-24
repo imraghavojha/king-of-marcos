@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing } from './tower.ts';
+import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, helper, ROLLS, rolls } from './cloth.ts';
 import { apart, banner, fled, signing, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
@@ -119,7 +119,7 @@ const talk: Beat[] = [
 ];
 /** Somebody has gone out of the house, whatever he was asked in there. */
 const away: Beat = { id: 'away', when: leaves, actions: [{ goto: 'out' }] };
-const always = [...tower, ...talk, alive('map', remap), alive('apart', apart), alive('fled', fled)];
+const always = [...tower, ...talk, alive('apart', apart), alive('fled', fled)];
 
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
@@ -408,7 +408,6 @@ export default {
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
           finale(c, FALLS);
         }),
-        alive('map', remap),
         { id: 'last', when: (c) => c.elapsed > FALLS - 6.2, actions: [cue('stone/loose')] },
         { id: 'lasthit', when: (c) => c.elapsed > FALLS - 3.8, actions: [cue('stone/hit'), cue('kellam/warn/6')] },
         { id: 'dust', when: (c) => since(c, 'fell/6') > 1.6, actions: [cue('dust/over')] },

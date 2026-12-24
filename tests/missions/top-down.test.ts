@@ -253,6 +253,10 @@ const ways: Record<string, { from: Vec3; points: Vec3[] }> = {
 for (const [name, { from, points }] of Object.entries(ways))
   test('way out: ' + name, built, async () => {
     const t = await tower(), { g } = t, p = g.s.players[0];
+    // In the act that sends people out. Before it a whole army stands in front of the door, and holds.
+    t.wait(1);
+    g.runtime.act({ goto: 'out' } as never);
+    t.step();
     t.put(p, from);
     t.wait(0.5);
     if (name === 'pond')
@@ -368,6 +372,60 @@ test('the half that leans takes everybody along, and nobody down with it', built
   assert.ok(hung || floorOf(short) >= 7, 'whoever walks off without a jump hangs from the lip or lands one floor down, he is on ' + floorOf(short));
   for (const p of g.s.players) assert.ok(p.health > 0 && p.stance !== 'downed' && floorOf(p) >= 6, `player ${p.id}: ${p.health} on ${floorOf(p)}`);
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
+});
+
+test('nobody misses the moment: not for a fight, not for the stairs, and not through a window', built, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const quit: Record<string, (k: number) => Vec3 | null> = {
+    // He stays by the desks at the far end and never looks at the boards.
+    'stands apart': () => null,
+    // Up again to nine, and then out of the window on the hill side, down to the van.
+    'goes back up': (k) => (k === 30 * 6 ? spot(9, 7.7, -4.9) : null),
+    'falls out': (k) => (k === 30 * 6 ? spot(9, 7.7, -4.9) : k === 30 * 14 ? [93, M.areas!.van.center[1], 28] : null),
+    'runs down': (k) => (k === 30 * 6 ? spot(5, 2, 2) : null),
+  };
+  for (const [who, moves] of Object.entries(quit)) {
+    const session = new Session({ mission: M.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act: 'lean' } as never, (await levelFor(M.id))() as never), { game: g } = session, p = g.s.players[0], n = g.s.counters, still = { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
+    session.do({ do: 'god', on: true });
+    let k = 0, acts = new Set<string>(), close = 0;
+    for (; k < 30 * 75 && n['lean/go'] === undefined; k++) {
+      const to = moves(k);
+      if (to) (p.position = [...to]), (p.velocity = [0, 0, 0]), delete n['air/' + p.id];
+      session.step([still as never], [0, 0] as never);
+      acts.add(M.acts![g.s.step]?.id ?? 'end');
+      // The house holds its breath: nobody new comes at him down the stairs, or up them.
+      const { army: a } = g.s, v = a.view;
+      if (k > 30 * 3) for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - p.position[1]) < 2 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 12 && clearance(v.x[i], v.z[i]) <= 0) close++;
+    }
+    assert.ok(n['lean/go'] !== undefined, who + ': it never began, he is at ' + p.position.map(Math.round));
+    assert.deepEqual([...acts], ['lean'], who + ' has not left the act before');
+    assert.ok(storey(p.position[1]) === 8, who + ' is up there when it begins');
+    assert.ok(close < 90, who + ': men came at him for ' + close + ' steps');
+  }
+});
+
+test('whoever begins again above eight does not stand about there, and nothing on five calls him out of a window', built, async () => {
+  const t = await later('down', spot(8, -8, 5)), { n, until, quiet, g } = t, rolls = () => g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length;
+  quiet();
+  delete n['fell/2'];
+  delete n['lean/skip'];
+  t.wait(1);
+  assert.equal(rolls(), 0, 'from eight nobody gets at the cloth on five');
+  assert.ok(until(() => n['lean/go'] !== undefined || t.act() === 'lean', 15), 'it does not wait half a minute for the crown');
+  const u = await later('cloth', spot(5, -3, 8));
+  u.quiet();
+  u.wait(1);
+  assert.equal(u.g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length, 3);
+});
+
+test('a stage takes nothing from the house next door, however old the tower in the city is', built, async () => {
+  const { drop } = await import('../../content/missions/09-top-down/tower.ts');
+  const t = await tower(), { g } = t, w = g.world, base = w.panelBase(building)!, count = w.boxes.filter((q) => q.b === building).length, next = Array.from({ length: 80 }, (_, k) => count + k), up = () => next.filter((id) => w.hp[base + id] > 0).length;
+  t.step();
+  const was = up();
+  assert.ok(was > 20, 'there is a house behind the last number');
+  drop(g.runtime as never, next);
+  assert.equal(up(), was);
 });
 
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
