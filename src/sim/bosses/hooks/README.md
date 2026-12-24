@@ -15,4 +15,4 @@ The three for missions change how long an act is and what its tests say. That is
 Seen in the lab: in mission 12 one can go past the Archivist without fighting him, as before. In mission 15 a player who had run about for three minutes first never met the captain.
 If he has to be met, the act after him has to wait for `ended(c, 'rider')`.
 
-They fit the state from which this branch began. Where a mission has gone on since then, `git apply --3way`.
+They fit `build` as merged on the night of December 24 (52c317e), with its armour, doors and bands. Where a mission has gone on since then, `git apply --3way`.
