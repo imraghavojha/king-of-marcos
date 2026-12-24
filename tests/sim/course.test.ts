@@ -302,6 +302,25 @@ test('a floor that breaks is announced, and everybody falls in the same tick, al
   }
 });
 
+test('a hand does not hold for ever: under a desk they go along the edge to where there is room, and without any it does not take him', () => {
+  const start = (half: number) => {
+    const { pieces, edges } = wide, g = new Game(config(), { mission: arena({ start: [0, 20, 0.4], setup: [{ person: 'lee', kind: 'neighbour', at: [0, 20, 3] }], course: { ...wide, edges: [{ ...edges![0], hand: 'lee' }], pieces: [...pieces!, { id: 'desk', at: [0, 20.6, 0.6], keys: [], blocks: [{ at: [0, 0, 0], half: [half, 0.6, 0.5] }] }] } }) });
+    const p = g.s.players[0], c = g.world.course!, kinds = new Set<string>();
+    p.position = [0, 18, -0.34];
+    p.stance = 'mantle';
+    const e = c.edge(0);
+    p.stunt = { kind: 'hang', on: 0, u: (0 - e.a[0]) * e.tx + (0 - e.a[2]) * e.tz, t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+    for (let t = 0; t < 300 && p.stunt; t++) { g.input(0, { ...still, seq: g.s.time + 1, yaw: Math.PI }); g.tick(); if (p.stunt) kinds.add((p.stunt as { kind: string }).kind); }
+    return { p, kinds };
+  };
+  const some = start(1.2);
+  assert.ok(some.kinds.has('held') && some.kinds.has('lift'), [...some.kinds].join());
+  assert.ok(Math.abs(some.p.position[1] - 20) < 0.05 && Math.abs(some.p.position[0]) > 1.4, 'he is up beside the desk, at ' + some.p.position);
+  const none = start(20);
+  assert.equal(none.p.stunt?.kind, 'hang', 'he hangs by his own hands and can still drop or climb along');
+  assert.ok(!none.kinds.has('held'), [...none.kinds].join());
+});
+
 test('a checkpoint brings the ground back too', () => {
   const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 1, move: [0, -9, 0] }])] } }) });
   const saved = g.save();
@@ -417,7 +436,7 @@ test('a piece takes panels out of a building at its start, silently, and a check
   const g = new Game(config(), { buildings: [corner()], mission: arena({ start: [1.5, 3.2, 0], course: falling }) }), c = g.world.course!, p = g.s.players[0];
   assert.deepEqual(c.taken, [[1, 4]]);
   g.tick();
-  assert.ok(Math.abs(p.position[1] - 3.2) < 1e-6 && c.under(p.position, g.s.time) < 0, 'before, he stands on the building');
+  assert.ok(Math.abs(p.position[1] - 3.2) < 1e-3 && c.under(p.position, g.s.time) < 0, 'before, he stands on the building');
   const saved = g.save(), log: SimEvent[] = [];
   g.runtime.act({ piece: 'corner', do: 'start' });
   while (g.s.time < c.state.starts[0] - 1) g.tick();

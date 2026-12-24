@@ -1,0 +1,157 @@
+import { toWorld, type Block, type Key, type Piece, type Pose } from '../../../src/shared/course.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { calm, cue, flat, on, pressed, up, type C } from '../06-home-court/small.ts';
+import { LAKE, ROPE, TOWER } from './places.ts';
+import { hush } from './quiet.ts';
+import { lines } from './lines.ts';
+
+// The old sky ride. Three Brothers took it on New Year's Eve because it looked like the way up, and it has been hanging out there with
+// them ever since: it only moves when there is weight on this side. The old man keeps a lamp for them, so that they see where home is.
+// Two ways to put it out. Go and be the weight. Or shoot an old man, and then they hang there in the dark.
+
+const wood = { surface: 'wood', look: 'wood' } as const, steel = { surface: 'metal', look: 'steel' } as const;
+/** Metres of the platform over the ground at its foot. */
+export const HIGH = 5.6;
+const slab = (x0: number, x1: number, z0: number, z1: number, top: number): Block => ({ at: [(x0 + x1) / 2, top - 0.08, (z0 + z1) / 2], half: [(x1 - x0) / 2, 0.08, (z1 - z0) / 2], ...wood });
+/** A landing, boarded up down to the ground. */
+const solidTo = (x0: number, x1: number, top: number): Block => ({ at: [(x0 + x1) / 2, top / 2 - 0.4, 6.35], half: [(x1 - x0) / 2, top / 2 + 0.4, 1.65], ...wood });
+/** Tops of the landings, and in front of each a crate that somebody has put there since: a full pull up is more than an old man manages. */
+const STEPS = [1.7, 3.3, 4.9];
+const CRATES: [x: number, top: number][] = [[5.15, 0.85], [2.1, 2.5], [-0.9, 4.1]];
+/** The whole way up, in the order in which one stands on it: across, and how high. */
+const STAIR: [x: number, top: number][] = [CRATES[0], [3.5, STEPS[0]], CRATES[1], [0.5, STEPS[1]], CRATES[2], [-2.8, STEPS[2]]];
+/** The stairs are gone, and what held them is not: three landings, each as high as somebody can pull himself up. */
+export const tower: Piece = {
+  id: 'tower', at: TOWER, yaw: ROPE, keys: [],
+  blocks: [
+    slab(-4.5, 4.5, 0, 4.6, HIGH), solidTo(1.5, 4.5, STEPS[0]), solidTo(-1.5, 1.5, STEPS[1]), solidTo(-4.5, -1.5, STEPS[2]),
+    ...CRATES.map(([x, top], i): Block => ({ at: [x, top - 0.45, 6.3], half: [i ? 0.6 : 0.65, 0.45, 0.75], ...wood })),
+    // The house of the engine under it, nailed up since the fall.
+    { at: [0, HIGH / 2 - 0.5, 2.45], half: [4.4, HIGH / 2 + 0.2, 2.35], ...wood },
+    // A rail on both sides and at the back, open where one comes up and where the cabins stand.
+    ...[-4.45, 4.45].map((x): Block => ({ at: [x, HIGH + 0.95, 2.5], half: [0.05, 0.05, 2.5], ...steel })),
+    { at: [1.5, HIGH + 0.95, 4.5], half: [3, 0.05, 0.05], ...steel },
+    { at: [0, STEPS[1] + 0.95, 7.95], half: [1.5, 0.05, 0.05], ...steel }, { at: [-3, STEPS[2] + 0.95, 7.95], half: [1.5, 0.05, 0.05], ...steel }, { at: [-4.45, STEPS[2] + 0.95, 6.5], half: [0.05, 0.05, 1.5], ...steel },
+    ...[-3.6, 0, 3.6].map((x): Block => ({ at: [x, HIGH + 0.95, 0.05], half: [0.75, 0.05, 0.05], ...steel })),
+    // The wheel with the rope on it.
+    { at: [0, HIGH + 3.1, 1], half: [1.7, 0.08, 0.9], ...steel }, { at: [0, HIGH + 1.6, 1.9], half: [0.12, 1.6, 0.12], ...steel },
+  ],
+};
+/** Metres from here to the mast in the lake, how far the rope hangs through, and how far apart the two cabins pass. */
+export const SPAN = 112;
+const SAG = 3.7, SIDE = 1.65;
+/** Out: seconds until the rope slips and they hang side by side, until it takes hold again, and until they are at the mast. */
+export const GO = { slips: 19, holds: 27, there: 47 };
+/** And back, wound by hand. */
+export const HOME = 33;
+/** The way of a cabin over the lake. `from` and `to` in shares of it, 0 is here. Six stretches, because a rope is not a line. */
+function way(t0: number, t1: number, from: number, to: number, first: Key['ease'], last: Key['ease']): Key[] {
+  return Array.from({ length: 6 }, (_, i) => {
+    const k = (i + 1) / 6, u = from + (to - from) * k, fx = Math.sin(ROPE), fz = Math.cos(ROPE);
+    return { t: t0 + (t1 - t0) * k, move: [-fx * SPAN * u, -4 * SAG * u * (1 - u), -fz * SPAN * u] as Vec3, turn: [0, (i % 2 ? 1 : -1) * 0.02 * (i < 5 ? 1 : 0), 0] as Vec3, ease: i === 0 ? first : i === 5 ? last : 'linear' };
+  });
+}
+/** The other one goes the same way the other way round. It was built where it hangs, out at the mast. */
+const back = (keys: Key[]): Key[] => keys.map((k) => ({ ...k, move: [k.move![0] + Math.sin(ROPE) * SPAN, k.move![1], k.move![2] + Math.cos(ROPE) * SPAN] }));
+const out = (from: number, to: number) => {
+  const mid = (from + to) / 2, hang = way(0, GO.slips, from, mid, 'fall', 'slam'), last = hang[5];
+  // It hangs, and swings.
+  const swing: Key[] = [0.05, -0.05, 0.035, -0.02].map((roll, i) => ({ t: GO.slips + 1.6 * (i + 1), move: last.move, turn: [0, roll / 2, roll] }));
+  return [...hang, ...swing, { t: GO.holds, move: last.move }, ...way(GO.holds, GO.there, mid, to, 'fall', 'stop')];
+};
+const cabin = (id: string, side: number, u: number, keys: Key[], then: Key[]): Piece => ({
+  id, at: toWorld({ r: turn(ROPE), p: TOWER }, [side, HIGH, -1.5 - SPAN * u]), yaw: ROPE, keys, then: { keys: then },
+  blocks: [
+    { at: [0, -0.08, 0], half: [1, 0.08, 1.4], ...wood },
+    // Waist high round three sides. The fourth is where one gets in.
+    ...[-0.97, 0.97].map((x): Block => ({ at: [x, 0.55, 0], half: [0.04, 0.5, 1.4], ...steel })), { at: [0, 0.55, -1.37], half: [1, 0.5, 0.04], ...steel },
+    { at: [0, 2.35, 0], half: [1.05, 0.05, 1.45], ...steel }, { at: [0, 2.65, 0], half: [0.05, 0.3, 0.05], ...steel },
+    ...[-0.94, 0.94].flatMap((x) => [-1.34, 1.34].map((z): Block => ({ at: [x, 1.2, z], half: [0.035, 1.15, 0.035], ...steel }))),
+  ],
+  cues: [{ t: 0, what: 'creak', energy: 0.4, dust: 0 }, { t: GO.slips, what: 'crack', at: [0, 2.4, 0], energy: 0.5, dust: 0 }, { t: GO.slips + 1, what: 'creak', at: [0, 2.4, 0], energy: 0.5, dust: 0 }, { t: GO.holds, what: 'creak', at: [0, 2.4, 0], energy: 0.4, dust: 0 }],
+});
+function turn(yaw: number) { const a = Math.cos(yaw), b = Math.sin(yaw); return [a, 0, -b, 0, 1, 0, b, 0, a]; }
+/** Two ropes, a chord for every stretch of the way, and the mast they go round out there. */
+const chords = 12, hangs = (u: number) => HIGH + 2.95 - 4 * SAG * u * (1 - u), out_ = (u: number) => -1.5 - SPAN * u;
+const ropes: Piece = {
+  id: 'ropes', at: TOWER, yaw: ROPE, keys: [],
+  blocks: [
+    ...[-SIDE, SIDE].flatMap((x) => Array.from({ length: chords }, (_, i): Block => {
+      const a = i / chords, b = (i + 1) / chords, up = hangs(b) - hangs(a), long = out_(a) - out_(b);
+      return { at: [x, (hangs(a) + hangs(b)) / 2, (out_(a) + out_(b)) / 2], half: [0.03, 0.03, Math.hypot(up, long) / 2 + 0.03], pitch: Math.atan2(up, long), ...steel };
+    })),
+    { at: [0, 1.5, out_(1) - 1.9], half: [0.22, 7.6, 0.22], ...steel }, { at: [0, HIGH + 3.1, out_(1) - 1], half: [1.75, 0.08, 1.1], ...steel },
+  ],
+};
+export const cabins: Piece[] = [
+  ropes,
+  cabin('ours', -SIDE, 0, out(0, 1), way(0, HOME, 1, 0, 'smooth', 'stop')),
+  // The bar behind whoever has got in. It comes down when it goes, and up again when it is back.
+  { id: 'bar', on: 'ours', at: [0, 2.3, 1.37], blocks: [{ at: [0, 0, 0], half: [0.94, 0.1, 0.04], ...steel }], keys: [{ t: 0.5, move: [0, -1.5, 0], ease: 'slam' }], then: { keys: [{ t: 0.6, move: [0, 0, 0] }] } },
+  cabin('theirs', SIDE, 1, back(out(1, 0)), back(way(0, HOME, 0, 1, 'smooth', 'stop'))),
+];
+export const poseOf = (c: C, id: string): Pose => { const w = host(c).world.course!; return w.pose(w.piece(id), host(c).s.time); };
+const spot = (x: number, y: number, z: number): Vec3 => toWorld({ r: turn(ROPE), p: TOWER }, [x, y, z]);
+export const LEVER: Vec3 = spot(-SIDE, HIGH + 0.9, -2.5);
+export const DECKED = [spot(3.4, HIGH, 1.6), spot(3.5, HIGH, 2.9), spot(2.4, HIGH, 4)];
+export const FOOT: Vec3 = spot(3, 0, 9);
+
+const aboard = (c: C, p: PlayerState) => { const { p: at } = poseOf(c, 'ours'); return flat(p.position, at) < 1.9 && Math.abs(p.position[1] - at[1]) < 1.6; };
+/** What the old man wants. He has his hand on the hood, and shows with the other. */
+export function wants(c: C) {
+  const k = c.counters, man = calm(c, 'keeper');
+  if (k['keeper/gone'] === undefined && since(c, 'keeper') > 1 && !man) { mark(c, 'keeper/gone'); if (since(c, 'cable/there') < 0) { cue(c, 'keeper/gone'); if (k['cable/goes'] === undefined) c.act(lines.dark); } }
+  if (!man || k['cable/goes'] !== undefined) return;
+  if (up(c).some((p) => flat(p.position, man.at) < 7) && mark(c, 'keeper/shows')) { cue(c, 'keeper/shows'); c.act(lines.home); quiet(c); }
+  if (since(c, 'keeper/shows') > 3.6 && mark(c, 'say/cable')) c.act(lines.cable);
+}
+export const asksUs = (c: C) => since(c, 'keeper/shows') > 5 || c.counters['keeper/gone'] !== undefined;
+
+/** The two boats in the narrows have learnt it as well: no sound, and a hand over the lamp. */
+const quiet = (c: C) => hush(c, ['gate0', 'gate1']);
+export function rides(c: C) {
+  const k = c.counters;
+  on(c, 'lever', k['cable/goes'] === undefined && k['keeper/gone'] === undefined);
+  // It only goes with somebody in it. That is all that is wrong with it.
+  if (pressed(c, 'lever') && k['cable/goes'] === undefined && up(c).some((p) => aboard(c, p)) && mark(c, 'cable/goes')) {
+    cue(c, 'cable/goes');
+    quiet(c);
+    c.act({ piece: 'bar', do: 'start' }); c.act({ piece: 'ours', do: 'start' }); c.act({ piece: 'theirs', do: 'start' }); }
+  const t = since(c, 'cable/goes');
+  if (t < 0) return;
+  const riding = up(c).some((p) => aboard(c, p));
+  if (t > 5 && riding && mark(c, 'say/goes')) c.act(lines.goes);
+  if (t > GO.slips && mark(c, 'cable/slips')) cue(c, 'cable/slips');
+  if (t > GO.slips + 2 && riding && mark(c, 'say/meets')) c.act(lines.meets);
+  // The third time, and the first time all of it. It is right below them and longer than the rope is high.
+  if (t > GO.slips + 3.4 && mark(c, 'cable/whole')) { const at = poseOf(c, 'ours').p; k['deep/x'] = at[0]; k['deep/z'] = at[2]; c.act({ moveProp: 'taken', at: [at[0], LAKE, at[2]] }); cue(c, 'deep/whole'); }
+  if (t > GO.slips + 6.5 && riding && mark(c, 'say/whole')) c.act(lines.whole);
+  if (t > GO.holds && mark(c, 'cable/holds')) cue(c, 'cable/holds');
+  if (t > GO.there + 0.5 && mark(c, 'cable/there')) {
+    cue(c, 'cable/there');
+    for (const at of DECKED) c.act({ spawn: { unit: 'lantern', at: [at[0], at[1] + 0.05, at[2]], group: 'home', pose: 'guard', wakes: 'hurt', fixed: true, yaw: ROPE, contingent: 'lantern' } });
+  }
+  const h = since(c, 'cable/there');
+  if (h > 2.2 && riding && mark(c, 'say/leaves')) c.act(lines.leaves);
+  // Nobody has to tell them. They go to the wheel.
+  if (h > 7.5 && mark(c, 'cable/back')) {
+    cue(c, 'cable/back');
+    c.act({ group: 'home', pose: 'work' });
+    c.act({ piece: 'ours', do: 'then' });
+    c.act({ piece: 'theirs', do: 'then' });
+    if (riding) c.act(lines.winds);
+  }
+  if (since(c, 'cable/back') > HOME && mark(c, 'cable/home')) { cue(c, 'cable/home'); c.act({ piece: 'bar', do: 'then' }); c.act({ group: 'home', pose: 'spectate' }); }
+}
+/** Everybody who can be home is home. */
+export const home = (c: C) => (c.counters['keeper/gone'] !== undefined && c.counters['cable/goes'] === undefined) || since(c, 'cable/home') > 0.5 || (since(c, 'cable/there') > 1 && !up(c).some((p) => aboard(c, p)));
+/** Up to the empty cabin, and then in it for as long as somebody is. */
+export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : step(c));
+/** One landing after the other. Whoever stands right under the cabin sees no way up from there. */
+function step(c: C): Vec3 {
+  const p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
+  if (!p) return FOOT;
+  const y = p.position[1] - TOWER[1], next = STAIR.find(([, top]) => y < top - 0.2);
+  return next ? toWorld({ r: turn(ROPE), p: TOWER }, [next[0], next[1] + 0.02, 6.3]) : LEVER;
+}

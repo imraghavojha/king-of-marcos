@@ -198,6 +198,7 @@ class NetClient implements NetTransport {
   private keep(events: SimEvent[]) {
     if (!this.started) return;
     for (const e of events) {
+      if (e.type === 'walls') { this.started.broken[e.building] = [...(this.started.broken[e.building] ?? []).filter((p) => !e.back.includes(p)), ...e.gone]; continue; }
       if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
       const list = (this.started.broken[e.building] ??= []);
       if (e.type === 'panelBreak') list.push(e.panel); else list.push(...e.panels);

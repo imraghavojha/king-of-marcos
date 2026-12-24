@@ -1,27 +1,18 @@
-// How loud every signal of the tables is at the place where it belongs, and which signals of SIGNALS.md have no sound at all.
-// node --experimental-strip-types --no-warnings tools/audio/listen/signals.mjs [--silent] [PACK]
+// How loud every signal of the tables is at the place where it belongs, and which signals of SIGNALS.md have no sound, and why.
+// node --experimental-strip-types --no-warnings tools/audio/listen/signals.mjs [--silent] [LIST.md] [PACK]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { TOLD } from '../../../src/client/audio/signals.ts';
 import { FLAT } from '../../../src/client/audio/mixer.ts';
-import { stage } from './bench.mjs';
-const root = new URL('../../../', import.meta.url).pathname, args = process.argv.slice(2), dir = args.find((a) => !a.startsWith('--')) ?? ['reports/whole-audio', 'assets/built/audio'].map((d) => root + d).find((d) => fs.existsSync(d + '/sounds.json'));
-const listen = (mission, name) => {
-  const o = stage(0), { scene, ctx, clock } = o, heard = [], play = scene.mixer.play.bind(scene.mixer); ctx.level = { mission: { id: mission, areas: {}, objectives: [] } }; ctx.snapshot.props = []; scene.mission = mission;
-  for (let i = 0; i < 3; i++) { clock.currentTime += 1 / 30; scene.mixer.frame(0, 1.6, 0, 0, 0, -1); }
-  let last = null; scene.mixer.heard = (kind, _i, _t, _a, level) => { if (kind === 'play' && last) last.level = level; };
-  scene.mixer.play = (id, ...r) => { last = { id, flags: r[4] ?? 0, wait: r[6] ?? 0, level: 0 }; heard.push(last); return play(id, ...r); };
-  scene.events([{ type: 'mission', id: mission, phase: name }]); return heard;
-};
+import { AHEAD, answer, listen, signals } from './known.mjs';
+const root = new URL('../../../', import.meta.url).pathname, args = process.argv.slice(2), dir = args.find((a) => !a.startsWith('--') && !a.endsWith('.md')) ?? ['reports/whole-audio', 'assets/built/audio'].map((d) => root + d).find((d) => fs.existsSync(d + '/sounds.json'));
 if (args.includes('--silent')) {
-  for (const part of fs.readFileSync(root + 'content/missions/SIGNALS.md', 'utf8').split(/^## /m).slice(1)) {
-    const m = part.slice(0, 2), out = [];
-    for (const row of part.matchAll(/^\| ([^|]+) \| (.*) \|$/gm)) for (const n of row[1].split(',').map((s) => s.trim().replace(/`/g, ''))) {
-      if (!n.includes('/') || /^film\//.test(n)) continue;
-      const one = n.replace(/<[^>]*>|\bn\b/g, '1').replace(/([a-z])n$/, '$11'), t = TOLD[m] ?? {}; if (one.replace(/\d+/, '#') in t || n in t || n.split('/')[0] + '/*' in t || listen(m + '-x', one).length || listen(m + '-x', n).length) continue; out.push(`  ${n.padEnd(26)} ${row[2]}`);
-    }
-    console.log(`${part.split('\n')[0]}: ${out.length} without a sound`); for (const l of out) console.log(l.slice(0, 150));
+  // Of the list here, and of what the authors have ahead of it.
+  const file = args.find((a) => a.endsWith('.md')), done = new Set(), count = {}; for (const [m, name, what] of [...(file ? signals(fs.readFileSync(file, 'utf8')) : signals()), ...Object.entries(AHEAD).flatMap(([m, o]) => Object.entries(o.signals).map(([n, d]) => [m, n, d]))]) {
+    if (done.has(m + name)) continue; done.add(m + name); const a = answer(m, name), c = (count[m] ??= { heard: 0, silent: 0, open: 0 });
+    if (a === 'heard') c.heard++; else { c[a ? 'silent' : 'open']++; console.log(`${m} ${name.padEnd(26)} ${a ?? 'NOBODY HAS THOUGHT ABOUT IT: ' + what.slice(0, 110)}`); }
   }
+  for (const [m, c] of Object.entries(count).sort()) console.log(`${m}: ${c.heard} heard, ${c.silent} silent for a reason, ${c.open} open`);
 } else {
   const sounds = JSON.parse(fs.readFileSync(dir + '/sounds.json', 'utf8')).sfx, bin = fs.readFileSync(dir + '/sfx.bin'), loud = new Map();
   // The loudest 0.3 s of the first take.

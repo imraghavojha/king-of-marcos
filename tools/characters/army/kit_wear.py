@@ -603,6 +603,12 @@ def lap(ch, share=0.75, low=(0.40, 0.66)):
     first, inv = welded(ch); v = ch.v[first]; f = [[int(inv[i]) for i in q] for q in ch.f]; y = v[:, 1]; front = smooth(0.02, -0.08, v[:, 2]); k = share * smooth(1.02, 0.93, y) * smooth(*low, y) * front; w = nearest_weights(v, only=["pelvis", "thighL", "thighR"]); w = C.even(w, f, 12, 0.6); own = ch.w[first]; ch.w = C.four(own * (1 - k)[:, None] + w * k[:, None])[inv]
 
 
+def off_ground(ch, floor=0.085, knee=0.5):
+    """A long gown ends above the shoe. What the cloth has let down further is drawn up below the knee: a stride or a bent leg lowers a
+    hem by 6 to 8 cm, and whatever is then under the road shows on it as a dark smear."""
+    y = ch.v[:, 1]; k = min(1.0, (knee - floor) / (knee - y.min())); ch.v[:, 1] = np.where(y < knee, knee - (knee - y) * k, y)
+
+
 def swing(ch, share=0.45):
     """The corners at the slit behind swing: a leg that goes back leaves them, it does not carry them into the cloak."""
     k = share * smooth(0.64, 0.48, ch.v[:, 1]) * smooth(0.17, 0.07, np.abs(ch.v[:, 0])) * smooth(0.0, 0.08, ch.v[:, 2]); legs = [INDEX["thighL"], INDEX["thighR"]]; give = ch.w[:, legs] * k[:, None]; ch.w[:, legs] -= give; ch.w[:, INDEX["skirtB"]] += give.sum(1)
