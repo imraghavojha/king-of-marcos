@@ -66,17 +66,17 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
 /** They have had enough of being looked at: from now on they are soldiers. */
 export function rise(c: C, group: string, only?: number) {
   const a = host(c).s.army;
-  for (const i of only === undefined ? cast(c, group) : [only]) { a.steady[i] = a.fleeX[i] = 0; pose(host(c), i, 'join'); }
+  for (const i of only === undefined ? cast(c, group) : [only]) { a.steady[i] = 0; pose(host(c), i, 'join'); }
 }
 /** Off they go, and once nobody can see them they are gone. */
 export function leave(c: C, group: string, way: readonly Vec3[], pace = 3.2) {
   const g = host(c), a = g.s.army, v = a.view;
   cast(c, group).forEach((i, n) => {
     if (a.stun[i] || a.vy[i]) return;
-    // The way is walked one point after another. Which one is his next is written where the engine keeps such things for those who run.
-    const leg = Math.min(way.length - 1, a.fleeX[i]);
+    // The way is walked one point after another.
+    const next = 'leg/' + v.id[i], leg = Math.min(way.length - 1, c.counters[next] ?? 0);
     if (towards(c, i, way[leg], pace - n * 0.25)) {
-      if (leg < way.length - 1) a.fleeX[i] = leg + 1;
+      if (leg < way.length - 1) c.counters[next] = leg + 1;
       // At the end of it, and somebody still looks: on into the dark.
       else if (c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 28)) { g.runtime.retire(v.id[i]); return; }
       else doing(c, i, 'salute');

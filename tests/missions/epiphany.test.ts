@@ -513,6 +513,11 @@ test('life 2: the chalk. It is true, and it stops in the middle for whoever dist
   assert.ok(after.includes('chalk/stop') && !after.includes('chalk/4'));
   assert.equal(up(g, 'billet'), 0);
   assert.equal(men(g, 'billet').length, 0, 'they are gone');
+  // Whatever the engine has written about a man who ran before, he still finds his way out.
+  const h = start();
+  run(h, 5, { at: NOWHERE });
+  for (const i of men(h, 'billet')) h.s.army.fleeX[i] = -0.7;
+  assert.ok(phases(run(h, 20, { at: [DOORS[0][0], DOORS[0][1], DOORS[0][2] + 5] })).includes('chalk/stop'));
   assert.ok(g.world.ray(door[0], door[1], door[2] + 1, 0, 0, -1, 2) >= 0, 'there is a wall to write on');
 });
 test('life 3: the king of the bean. A stranger gets his piece, a shot ends the evening, and the king is up last', () => {
@@ -652,4 +657,19 @@ test('life: whoever stands beside one of the ten sees it, and nothing is drawn t
   wait(1);
   assert.ok(!from(NOWHERE).includes('sillCandle'));
   assert.ok(most < 330, `${most} things`);
+});
+test('the ring: whoever is pushed into the floor by it is set beside it, and nothing ends while the mast still slips', () => {
+  const g = start(2), course = g.world.course!, mast = course.piece('mast');
+  startAt(g, 'star');
+  let down = 0, over = 0, sunk = false;
+  for (let k = 0; k < 90 * 30 && !over; k++) {
+    // They run as fast as nobody can, and are in the dome as soon as it is open.
+    run(g, 1 / 30, g.s.counters['mo/go'] === undefined ? { at: [WAIT, WAIT] } : {});
+    if (g.s.counters['mo/run'] !== undefined && g.s.counters['mo/in'] === undefined) for (const p of g.s.players) p.position = [-177.5, -12.2, 728.1];
+    if (g.s.counters['ring/down'] !== undefined && !sunk) { sunk = true; down = g.s.time; g.s.players[1].position = [HUNG[0] - 1, -26.6, HUNG[2]]; }
+    if (g.s.counters['mo/done'] !== undefined) over = g.s.time;
+  }
+  assert.ok(down && over > down, `${down} ${over}`);
+  assert.ok(g.s.players.every((p) => p.position[1] > -26), g.s.players.map((p) => p.position[1]).join());
+  assert.ok((over - course.state.starts[mast]) / 30 >= (course.def.pieces![mast].keys.at(-1)?.t ?? 0), 'it lies still');
 });
