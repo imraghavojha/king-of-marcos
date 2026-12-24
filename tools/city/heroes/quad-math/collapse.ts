@@ -17,6 +17,9 @@ for (const slug of process.argv.slice(2)) {
   console.log(`  without all ${mine.length} pieces of furniture ${lost.length} pieces of the house fall`); if (lost.length) { bad++; console.log('  FAIL', lost.slice(0, 5).map((i) => names[i])); }
   const down = drop(panels.flatMap((p, i) => (p.storey === 0 && (p.kind === 'wall' || p.kind === 'column') ? [i] : [])));
   console.log(`  without the lowest storey's walls ${down.length} pieces fall, ${heavy(down)} floors, roofs and walls`); if (heavy(down) < 40) { bad++; console.log('  FAIL the house hangs in the air'); }
+  // Not all: Derrick's north wing stands on the hill, a storey higher.
+  const all = drop(panels.flatMap((p, i) => (p.storey === 0 && ['wall', 'column', 'partition'].includes(p.kind) ? [i] : []))), upper = panels.filter((p, i) => p.storey > 0 && ['floor', 'roof', 'wall'].includes(p.kind) && !/^(x|site)\./.test(names[i])).length;
+  console.log(`  without its partitions as well ${heavy(all)} of the ${upper} floors, roofs and walls above`); if (heavy(all) < upper * 0.85) { bad++; console.log('  FAIL something above needs nothing below'); }
   for (const [name, runs] of Object.entries(sets)) { const ids = runs.flatMap(([a, n]) => Array.from({ length: n }, (_, i) => a + i)), gone = drop(ids); console.log(`  set ${name}: ${ids.length} panels, ${gone.length} others fall without it`); if (gone.length) { bad++; console.log('  FAIL', gone.slice(0, 5).map((i) => names[i])); } }
 }
 console.log(bad ? `${bad} to fix` : 'all good'); process.exitCode = bad ? 1 : 0;

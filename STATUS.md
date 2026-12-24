@@ -1,17 +1,28 @@
 state: ready
-step: `quad-derrick` and `quad-math` are ready to take over. I go on with `quad-comal`
+step: `quad-derrick`, `quad-math` and `quad-comal` are ready to take over
 ## Take over
+`tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
+
 `tools/city/heroes/quad-math/`: rooms on all five floors, machine room, the proof, new ground cuts under the house, brick, blinds, `clear`.
 
 `tools/city/heroes/quad-derrick/`: rooms on all four floors, corridors, the site in Pickard Street with new ground cuts (the old three unchanged, in front), brick, blinds, `clear`. It uses `quad-math/{pieces,panes}.py`, so take both folders together.
 
 `tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Outside, five levels of rooms, the glass joint to the twin, 179 lamps in 16 circuits, places, and the set `occupied` with the great gun aimed at Old Main. `NOTES.md` says what is sure and what is guessed.
 ## Tested
+**quad-comal**
+- `places.test.ts` 3 of 3: all 512 panels of before keep name, number, place, size, opening and strength; places are the same.
+- `model.py`: 1,058 panels, near 15,488, glass 408, inside 67,346, far 68. No thing stands in a wall, a doorway or another thing.
+- `walk.ts`: 4 routes of 4 on the ground floor; in and out by the Quad porch with the door open. The flood fill reaches every named place. The two upper floors have no stairs, see "Needs from others".
+- With the switch `STAIRS` on: up, down and along both corridors, 4 routes of 4, and the flood fill reaches both floors.
+- `collapse.ts`: without all furniture nothing falls; the worst single wall costs 1; without the lowest walls and partitions all of the house falls.
+- Looked at in my crude renderer only. The mirrors close the view from one side there and are open from the other; how the game's glass looks in front of them has to be seen.
+
 **quad-math**
 - `places.test.ts` 3 of 3: all 777 panels of before keep name, number, place, size, opening and strength; places are the same.
-- `model.py`: 1,326 panels, near 15,788, glass 636, inside 59,794, far 64. No thing stands in a wall, a doorway or another thing.
+- `model.py`: 1,327 panels, near 15,798, glass 636, inside 59,794, far 64. No thing stands in a wall, a doorway or another thing.
 - `walk.ts`: 5 routes of 5 on the ground floor. The flood fill reaches every named place inside. The four upper floors have no stairs, see "Needs from others".
-- With the switch `STAIRS` on: up, down and along all four corridors on foot, 6 routes of 6. The flood fill does not find its way up; I did not look into why.
+- Found on the way, in the old model too: nobody could walk in through the south door, its sill stood 7 cm too high. A thin slab before the door (`in.sill`, new panel) cures it; in and out tested with the door open. The flood fill still stops there, because it does not climb 7 cm in a doorway.
+- With the switch `STAIRS` on: up, down and along all four corridors on foot, 6 routes of 6, and the flood fill reaches all floors. It had first stopped at a slit of 13 cm at the head of each flight, which is closed now.
 - `collapse.ts`: without all furniture nothing falls; the worst single wall costs 4; without the lowest walls 450 floors, roofs and walls fall.
 - Windows: no curtains, 52 % off-white blinds. Looked at in my crude renderer only.
 
@@ -35,6 +46,23 @@ All on the model as pushed.
 - `tsc --noEmit` clean. `tests/sim` 302 of 302, `tests/core` 13 of 13, `tests/lab` 32 of 32. `tests/characters` fails here (1 of 1) because `assets/built/characters/players/raghav_home.json` is not in the repository; it says nothing about this building. Not run: `tests/missions`, `net`, `render`.
 - I looked at it only in a crude renderer of my own (shapes and colours, no light). Looks, lamps and the night are not judged, and nobody has played in it.
 ## Pictures, please
+**quad-comal**, inside with lamps on, fov 80:
+
+| view | camera | target |
+|---|---|---|
+| The hall from the corridor | -165.9, -7.8, -13.9 | -165.0, -8.2, -6.7 |
+| Room with the mirror | -194.6, -7.8, -17.2 | -188.8, -8.3, -15.7 |
+| Behind the mirror | -188.8, -7.8, -19.1 | -189.0, -8.6, -12.7 |
+| Behind the observers | -187.1, -7.8, -19.2 | -186.7, -8.5, -14.0 |
+| Upside-down room | -172.7, -7.8, -11.2 | -168.8, -7.4, -6.2 |
+| The cave, by night too | -178.1, -7.8, -23.6 | -174.5, -8.5, -14.5 |
+| Points and lever | -184.5, -7.8, -9.4 | -186.9, -9.0, -3.9 |
+| Library with stove | -197.8, -7.8, -8.1 | -195.2, -8.6, -2.8 |
+| Second floor, dreams | -174.1, -3.6, -11.0 | -180.2, -4.0, -3.7 |
+| Second floor, the duck | -154.7, -3.6, -23.4 | -161.0, -4.2, -19.3 |
+| Third floor, the ship | -179.2, 0.7, -31.9 | -173.8, -0.4, -19.7 |
+| Front from the Quad | -157.1, -8.4, 18.5 | -172.1, -4.2, -3.3 |
+
 **quad-math**, inside with lamps on, fov 80:
 
 | view | camera | target |
@@ -105,7 +133,9 @@ Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 8
 
 To know: the four fields, the link and the tower slot have frames without a drawn pane (`clear`, as in Ingram), so that one sees the hall and the stairs. The other windows use the game's glass.
 ## Needs from others
-- **To decide: stairs in Mathematics.** The shell never had stairs, and the floors were to stay as they are, so its four upper storeys are furnished but cannot be reached on foot. `STAIRS = True` in `quad-math/model.py` puts a stairwell in (tested, see above). It cuts eight old floor tiles down to strips, so the record of `places.test.ts` would have to be made anew. It is off until you say so.
+- **To decide: stairs in Mathematics and Comal.** Neither shell ever had stairs, and the floors were to stay as they are, so the four upper storeys of Mathematics and the two of Comal are furnished but cannot be reached on foot. `STAIRS = True` in `quad-math/model.py` and `quad-comal/model.py` puts a stairwell in (tested, see above). It cuts eight and four old floor tiles down to strips, so the records of `places.test.ts` would have to be made anew. Both are off until you say so.
+- The place notes "exterior only" (Mathematics, south door; Comal, Quad porch) are no longer true. I left them because the record of the places holds them.
+- `docs/CAMPUS.md`: Mathematics and Comal have rooms now. It lies outside my folders.
 - `build` holds `landmark-roy` as of 45a8c64. The corrections after it (name MITTE, brick, blinds, `clear`, rooms; a5f0689) are on this branch only.
 - The settled trees: `clear` in `quad-derrick/hero.json` frees the site and the north door; it takes effect with `settle.mjs`.
 - `mitte-joann`: nothing to change at the joint. Our openings stand on yours: middle -818.15, 29.18, 3.0 by 3.0 m, floors 16.50 and 21.30, no doors. Our window on the third floor sits opposite yours at y 27.25 to 28.80. Your bridge ends beside the head of the long outside stair, so I left out three pieces of my white rail there; please keep the 1 m between your rail and the stair free.

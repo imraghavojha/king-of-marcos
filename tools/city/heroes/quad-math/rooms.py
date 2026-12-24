@@ -107,15 +107,15 @@ def stairhall(k):
 def stairwell():
     """STAIRS = True: a well through four floors and the flights in it. Two old tiles a floor keep name, number and size, but only a strip of
     each is left (`outline`, convex as the game wants it); three new strips close the gaps beside the well."""
-    x0, x1, y1, w, e = -13.75, -10.55, 9.97, -14.2, -10.0714; by = {p.name: p for p in kit.panels}; FLOOR, CEIL, EDGE = "tileFloor#c9c2b2@0.25", "ceilingTile#e4e1da@0.1", "paint#6e6a62@0.2"
+    x0, x1, y1, w, e = -13.75, -10.55, 9.84, -14.2, -10.0714; by = {p.name: p for p in kit.panels}; FLOOR, CEIL, EDGE = "tileFloor#c9c2b2@0.25", "ceilingTile#e4e1da@0.1", "paint#6e6a62@0.2"
     def body(p, a, b, c, d, z): m = p.box_mesh(True); m.quad((a, b, z), (c, b, z), (c, d, z), (a, d, z), FLOOR, (0, 0, 1)); m.quad((a, b, z - 0.3), (c, b, z - 0.3), (c, d, z - 0.3), (a, d, z - 0.3), CEIL, (0, 0, -1)); m.box((a, b, z - 0.299), (c, d, z - 0.001), EDGE, "z- z+")
     for k in range(1, 5):
         for i, (a, b, c, d) in ((35, (w, 5.4714, x0, 9.4857)), (42, (w, y1, e, 13.5))):
             p = by[f"A.f{k}.{i}"]; cx, cy = p.center[:2]; p.props["outline"] = [round(v, 4) for q in ((a, b), (c, b), (c, d), (a, d)) for v in (q[0] - cx, q[1] - cy)]; p.meshes.clear(); body(p, a, b, c, d, L[k])
             X.b.floors[:] = [f for f in X.b.floors if f[5] is not p]; X.b.floors.append((a, b, c, d, L[k], p))
         for n, (a, b, c, d) in enumerate(((x1, 5.4714, e, 9.4857), (w, 9.4857, x0, y1), (x1, 9.4857, e, y1))): p = kit.slab(f"in.well{k}.{n}", a, b, c, d, L[k], 0.3, "slab", k); p.meshes.clear(); body(p, a, b, c, d, L[k]); X.b.floors.append((a, b, c, d, L[k], p))
-        IR = {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True}; [X.b.rail(f"in.rail{k}.{n}", a, z, L[k], k, 1.0, IR) for n, (a, z) in enumerate((((x1 + 0.05, 5.5), (x1 + 0.05, y1 + 0.05)), ((x0, y1 + 0.05), (x1, y1 + 0.05)), ((-12.1, 5.45), (-12.2, 5.45))[:2]))]
-    for k in range(4): switchback(h, f"in.stair{k}", (x0 + x1) / 2, 5.6, L[k], L[k + 1], k, (0, 1), slope=33.5)
+        IR = {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True}; [X.b.rail(f"in.rail{k}.{n}", a, z, L[k], k, 1.0, IR) for n, (a, z) in enumerate((((x1 + 0.05, 5.5), (x1 + 0.05, y1 + 0.05)), ((x0, y1 + 0.05), (x1, y1 + 0.05))))]
+    for k in range(4): switchback(h, f"in.stair{k}", (x0 + x1) / 2, 5.4714, L[k], L[k + 1], k, (0, 1), slope=33.5)
 
 
 # ---------------------------------------------------------------- Ground floor
@@ -123,6 +123,7 @@ def ground():
     k, c = 0, T(0)
     N.wall(k, (X0, CS), (-1.3, CS), [3.6, 10.0]); N.wall(k, (1.85, CS), (X1, CS), [2.5, 11.35]); N.wall(k, (X0, CN), (-9.6, CN), [G(2.1)]); N.wall(k, (9.6, CN), (X1, CN), [2.6]); glass = N.glass(k, (-9.6, CN), (9.6, CN), (1, 5), top=2.75)
     N.wall(k, (-9.6, CN), (-9.6, Y1)); N.wall(k, (9.6, CN), (9.6, Y1), [8.6]); N.wall(k, (9.6, 5.9), (X1, 5.9), [1.2]); N.wall(k, (-6.4, Y0), (-6.4, CS)); N.wall(k, (-1.3, Y0), (-1.3, CS), [8.0]); N.wall(k, (1.85, Y0), (1.85, CS), [3.6]); N.wall(k, (1.85, -7.0), (6.9, -7.0), [1.4]); N.wall(k, (6.9, Y0), (6.9, CS))
+    kit.slab("in.sill", -0.8, -15.7, 1.3, -14.6, L[0], 0.3, "slab", 0, "concrete#a89c88@0.5", edge="concrete#a89c88@0.5", inside=False)  # the sill of the south door stood 7 cm above the ground, and nobody got over it
     stairhall(k)
     # The machine room. Whoever comes in sees it at the end of the hall: glass from wall to wall, and behind it everything blinks
     r = Room(X, k, -9.52, CN + 0.08, 9.52, Y1, INK, "new"); m = X.on(0, 7, k); z = L[k]; m.face([(-9.5, 1.05, z + 0.006), (9.5, 1.05, z + 0.006), (9.5, 13.08, z + 0.006), (-9.5, 13.08, z + 0.006)], "tileFloor#aeb4b2@0.2", (0, 0, 1))

@@ -16,13 +16,14 @@
 
 The shell never had any, and the floors were to stay as they are. So the flights lie in pieces in the hall at the west end ("stairs out, back in March") and the four upper storeys can be seen but not reached on foot.
 
-`STAIRS = True` in `model.py` puts them back: a well at the west end and four double flights. It needs eight old tiles (`A.f1.35`, `A.f1.42` and the same on the next three floors) to become strips. They keep name, number and size, but get an `outline`, so `places.test.ts` fails on exactly that until its record is made anew. Tested with the game's own walker: up, down and along all four corridors. The coarser flood fill of science-kit does not find its way up them.
+`STAIRS = True` in `model.py` puts them back: a well at the west end and four double flights. It needs eight old tiles (`A.f1.35`, `A.f1.42` and the same on the next three floors) to become strips. They keep name, number and size, but get an `outline`, so `places.test.ts` fails on exactly that until its record is made anew. Tested with the game's own walker (up, down, all four corridors) and with the flood fill of science-kit, which then reaches every floor.
 
 ## For missions
 
 - `places.test.ts` proves that all 777 panels of before keep name, number, place, size, opening and strength. New ones come after them: `in.*` partitions, `x.*` furniture. The note "exterior only" at the place "South door" is part of that record; it is no longer true.
 - `cuts` in `hero.json` are new: the surveyed hill stood up to 2.5 m above the ground floor. They are small, one for each point of the height grid, so that the ground outside moves as little as possible: 6 cm on average within 2 m of the wall, at most 1.1 m, at the north and north-east wall. The tower at the back stays full of earth; it has no door.
-- The east porch has a door from outside but none into the house, as before.
+- `in.sill` is new and lies outside, before the south door: the sill stood 7 cm above the ground, and the game's walker could get neither in nor out. The slab is 1.1 m deep and level with the floor.
+- The east porch has a door 1.5 m above the ground, no steps to it and no way on into the house, as before.
 
 ## Files
 
