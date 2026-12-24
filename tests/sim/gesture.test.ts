@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
-import { gesture, gestureOf, gestures, GESTURES, together, shownAs, slowness, type Cue, type Gesture, type Gestured } from '../../src/sim/gesture.ts';
+import { carries, gesture, gestureOf, gestures, GESTURES, together, shownAs, slowness, type Carrier, type Cue, type Gesture, type Gestured } from '../../src/sim/gesture.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame, writeSoldier, ROW, type StatePacket } from '../../src/shared/codec.ts';
 import { Button as B } from '../../src/shared/types.ts';
 import { arena, config } from './arenas.ts';
@@ -298,4 +298,33 @@ test('a step back in fright: half a metre away from what he looks at, but not th
   assert.equal(seen(g), 0);
   run(g, 60);
   assert.ok(Math.abs((v.x[0] - x) * Math.sin(yaw) + (v.z[0] - z) * Math.cos(yaw) - back) < 0.01);
+});
+
+test('an old man with a bowl walks, slowly, and everybody sees the bowl', () => {
+  const way = (what: 'bowl' | null) => {
+    const g = yard(0, {}, 1, 70);
+    g.runtime.act({ person: 'old', kind: 'neighbour', at: [5, 0, 20] });
+    carries(g, 'old', 'bowl');
+    if (!what) carries(g, 'old', null);
+    g.s.errands.old = { way: [5, 0, 20, 5, 0, 60], done: 0, run: false };
+    let most = 0;
+    run(g, 150);
+    g.restore(g.save());
+    const from = g.runtime.person('old')!.position[2];
+    run(g, 150, [], () => {
+      most = Math.max(most, g.runtime.person('old')!.position[2]);
+    });
+    return { metres: (most - from) / 5, g };
+  };
+  const slow = way('bowl'),
+    usual = way(null);
+  assert.ok(Math.abs(slow.metres - 0.8) < 0.03, `${slow.metres} m/s`);
+  assert.ok(usual.metres > 1.3, `${usual.metres} m/s`);
+  assert.equal((slow.g.tick().snapshot.people!.find((p) => p.id === 'old') as Carrier).holds, 'bowl');
+  const encoder = new SnapshotEncoder(1),
+    decoder = new SnapshotDecoder(1),
+    frame = new WorldFrame();
+  frame.update(slow.g.tick().snapshot);
+  const got = decoder.decode(encoder.encode(frame, { tolerance: new Float32Array(1).fill(0.04), budget: 1e5, events: [], ref: [0, 0, 0], stamp: 7, echo: { stamp: 9, held: 4 } }))!;
+  assert.equal((got.world.people!.find((p) => p.id === 'old') as Carrier).holds, 'bowl', 'a friend who has just come');
 });

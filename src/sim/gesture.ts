@@ -420,15 +420,40 @@ export function together(g: Game, i: number, j: number, does: Gesture, more: { c
   gesture(g, j, pair as Gesture, { ...more, yaw: facing(g, j, q), mate: v.id[i], to: [p[0] - dx, p[1], p[2] - dz] });
 }
 
+/** A person of the mission carries a bowl in both hands, and walks slowly with it so that nothing spills. null: he has given it away.
+ * Send him with `{ person, to, pace: 'walk' }`. */
+export function carries(ctx: MissionContext | Game, id: string, what: 'bowl' | null, metres = 0.8) {
+  const g = game(ctx),
+    h: Carrier | undefined = g.runtime.person(id);
+  if (!h) return;
+  if (what) [h.holds, h.pace] = [what, metres];
+  else {
+    delete h.holds;
+    delete h.pace;
+  }
+}
+/** What a person of the simulation has besides the usual. Both travel with the snapshot and are saved. */
+export type Carrier = NonNullable<State['people']>[number] & { holds?: 'bowl'; pace?: number };
+/** errands.ts has just taken him one step on at the pace of everybody. The rest of it he gives back. */
+function slowly(g: Game) {
+  for (const h of g.s.people as Carrier[]) {
+    const e = h.pace === undefined ? undefined : g.s.errands[h.id];
+    if (e && !e.run) e.done -= Math.max(0, WALK - h.pace!) / 30;
+  }
+}
+const WALK = 1.4;
+const game = (ctx: MissionContext | Game) => ('g' in ctx ? (ctx as unknown as { g: Game }).g : (ctx as Game));
+
 /** In every tick of a mission that uses gestures, for example in an act's `done` or a beat's `when`. A second call in the same tick only adds its list. */
 export function gestures(ctx: MissionContext | Game, cues: readonly Cue[] = []) {
-  const g = 'g' in ctx ? (ctx as unknown as { g: Game }).g : (ctx as Game),
+  const g = game(ctx),
     all = doings(g),
     { time } = g.s;
   if (all.at !== time) {
     all.at = time;
     // Also while nobody does anything: a friend who is told nothing about it keeps what he saw before the last save came back.
     (g.s.army.view as Gestured).gesture ??= new Uint8Array(g.s.army.view.id.length);
+    slowly(g);
     let gone = 0;
     for (const d of all.list) if (!tick(g, d)) d.id = -++gone;
     if (gone) all.list = all.list.filter((d) => d.id >= 0);

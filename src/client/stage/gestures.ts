@@ -186,6 +186,13 @@ const PUTS = 14 / 30,
 const FIST = [-0.3801, 0.4492, -0.8086] as const,
   GRIP = [0.0317, -0.0368, -0.0498] as const;
 
+/** Between the hands of people of the town. The clip `bowl` of tools/characters/people/clips.py holds it alone. Before that is
+ * in their pack they carry it on a board, with the arms of `haul`, whose hands are twice as far apart. */
+const bowl = (p: import('./kit.ts').Part, k: typeof import('./kit.ts'), on: number) => {
+  p.turn(k.paper, [0, on, 0], [[0.001, 0], [0.04, 0], [0.078, 0.035], [0.088, 0.07], [0.081, 0.07], [0.07, 0.038], [0.036, 0.012], [0.001, 0.012]]);
+  p.rod(k.brass, [0, on + 0.05, 0], [0, on + 0.053, 0], 0.15);
+};
+
 /** What army/index.ts tells about one man: how his bones stand in this frame. */
 export interface Hands {
   man: Man;
@@ -226,7 +233,49 @@ export class Things {
     this.tools = { r: v(), l: v(), a: v(), b: v(), c: v(), q: new three.Quaternion(), m: new three.Matrix4() };
     [this.three, this.kit, this.asked] = [three, kit, hands];
   }
-  update(ctx: ClientContext, view: SoldierView, dt: number) {
+  /** Keys on the stage of the people who carry something. people.ts asks for each of its people whether this has them. */
+  readonly bearers = new Set<string>();
+  private bowls = new Map<string, T.Mesh>();
+  private scene?: T.Object3D;
+  private people(ctx: ClientContext, people: ReadonlyArray<{ id: string; holds?: string }> | undefined) {
+    if (this.bearers.size) this.bearers.clear();
+    for (const p of people ?? []) if (p.holds === 'bowl') this.bearers.add('person:' + p.id);
+    if (this.bearers.size && !this.kit && !this.loading) void this.load();
+    this.scene = ctx.scene;
+    for (const [key, mesh] of this.bowls)
+      if (!this.bearers.has(key)) {
+        mesh.removeFromParent();
+        this.bowls.delete(key);
+      }
+  }
+  /** The arms for it: which clip there is. */
+  arms(clips: Record<string, unknown>) {
+    return clips.bowl ? 'bowl' : 'haul';
+  }
+  /** His hands in this frame, in the world. Called when his body has been worked out. */
+  serve(key: string, body: { p: ArrayLike<number>; tall: number }, world: T.Matrix4, clips: Record<string, unknown>) {
+    if (!this.kit || !this.scene) return;
+    const { r, l, a, b } = this.tools!;
+    let mesh = this.bowls.get(key);
+    if (!mesh) {
+      const alone = !!clips.bowl,
+        k = this.kit;
+      mesh = k.piece('gesture/bowl/' + alone, (p) => {
+        if (!alone) p.box(k.oak, [0, 0, 0], [0.36, 0.018, 0.2]);
+        bowl(p, k, alone ? -0.035 : 0.009);
+      });
+      this.bowls.set(key, mesh);
+      this.scene.add(mesh);
+    }
+    const at = (out: Vector, i: number) => out.set(body.p[i * 3], body.p[i * 3 + 1], body.p[i * 3 + 2]).add(b.set(body.p[i * 3 + 3], body.p[i * 3 + 4], body.p[i * 3 + 5])).multiplyScalar(body.tall / 2);
+    // Between the roots and the middle joints of the fingers of both hands. It stays level, whatever the arms do.
+    a.copy(at(r, 17)).add(at(l, 10)).multiplyScalar(0.5).applyMatrix4(world);
+    mesh.position.copy(a);
+    const e = world.elements;
+    mesh.rotation.set(0, Math.atan2(e[8], e[10]), 0);
+  }
+  update(ctx: ClientContext, view: SoldierView, dt: number, people?: ReadonlyArray<{ id: string; holds?: string }>) {
+    this.people(ctx, people);
     const g = (view as { gesture?: ArrayLike<number> }).gesture;
     if (!g) {
       if (this.items.size) this.reset();
@@ -349,6 +398,9 @@ export class Things {
   /** For a new run, or back at the last save. */
   reset() {
     for (const id of [...this.items.keys()]) this.drop(id);
+    for (const mesh of this.bowls.values()) mesh.removeFromParent();
+    this.bowls.clear();
+    this.bearers.clear();
   }
 }
 export const inHand = new Things();

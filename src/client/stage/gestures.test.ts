@@ -14,6 +14,8 @@ import { GESTURES, shownAs, slowness } from '../../sim/gesture.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { SoldierView } from '../../shared/types.ts';
 import type { Clip } from '../characters/army/data.ts';
+import { Mind } from './folk/mind.ts';
+import type { Motion, Who } from './folk/data.ts';
 
 test('the numbers the simulation sends mean the same movement here', () => {
   for (const g of GESTURES) assert.equal(shownAs(g), CrowdPose[g], g);
@@ -143,4 +145,26 @@ test('what he holds is between his hands, stays on the ground when he gets up, a
   assert.equal(p.scene.children.length, 2, 'he has taken it up again');
   p.things.reset();
   assert.equal(p.scene.children.length, 0);
+});
+
+test('an old man with a bowl walks and does not run, and carries it between his hands', () => {
+  const clips = Object.fromEntries(['restR', 'restL', 'walk', 'stroll', 'run', 'dash', 'panic', 'trot', 'scared', 'haul', 'holdSide'].map((n) => [n, {}])),
+    mind = new Mind({ id: 'elder', age: 78 } as Who, 7);
+  // common.ts says 'run' for everybody who moves. The speed decides how.
+  const wish = mind.think('run', [0, 0, 0], 0, 0.8, false, 'person:old', { clips } as unknown as Motion);
+  assert.equal(wish.clip, 'stroll');
+
+  const p = props(),
+    body = { p: new Float32Array(76 * 3), tall: 1 };
+  for (const [i, x] of [[10, -0.16], [11, -0.16], [17, 0.16], [18, 0.16]]) body.p.set([x, 1, -0.3], i * 3);
+  const people = [{ id: 'old', holds: 'bowl' }, { id: 'other' }];
+  p.things.update(p.ctx, view(1, undefined), 1 / 60, people);
+  assert.deepEqual([...p.things.bearers], ['person:old']);
+  p.things.serve('person:old', body, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(4, 2, 1), clips);
+  const bowl = p.scene.getObjectByName('gesture/bowl/false')!;
+  assert.ok(bowl.position.distanceTo(new T.Vector3(3.7, 3, 1)) < 1e-6, String(bowl.position.toArray()));
+  assert.equal(p.things.arms(clips), 'haul');
+  assert.equal(p.things.arms({ ...clips, bowl: {} }), 'bowl', 'as soon as the pack has it');
+  p.things.update(p.ctx, view(1, undefined), 1 / 60, [{ id: 'old' }]);
+  assert.equal(p.scene.children.length, 0, 'he has handed it in');
 });
