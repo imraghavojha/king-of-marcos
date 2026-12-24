@@ -9,4 +9,4 @@ P2("br.a", (XB_, -9.4), (XB_, -1.95), 1, (), BRICKW); P2("br.b", (XB_, 5.45), (X
 x0, y0, x1, y1 = VOID; GX = 0.75  # half the gap in the rail for the gangplank
 rails("gal.a", (x0, y0), (x1, y0), L[2], 2); rails("gal.b", (x1, y0), (x1, -GX), L[2], 2); rails("gal.c", (x1, GX), (x1, y1), L[2], 2); rails("gal.d", (x1, y1), (x0, y1), L[2], 2); rails("gal.e", (x0, y1), (x0, y0), L[2], 2)
 # The lowest storey: bicycles, trunks, boilers, and one long room for games.
-P2("b0a", (WX1 - 0.25, -2.1), (XB_, -2.1), 0, [O_(3.2, 1.6), D_(9.9), D_(13.9, door=FIREDOOR)]); P2("b0b", (0.0, -9.4), (0.0, -2.1), 0, [O_(5.4, 1.3)]); P2("b0c", (4.6, -9.4), (4.6, -2.1), 0, [D_(1.6, door=FIREDOOR)]); P2("b0d", (WX1 - 0.25, -9.4), (WX1 - 0.25, -2.1), 0, [O_(3.6, 1.5)])
+P2("b0a", (WX1 - 0.25, -2.1), (XB_, -2.1), 0, [O_(4.9, 1.6), D_(9.9), D_(13.9, door=FIREDOOR)]); P2("b0b", (0.0, -9.4), (0.0, -2.1), 0, [O_(5.4, 1.3)]); P2("b0c", (4.6, -9.4), (4.6, -2.1), 0, [D_(1.6, door=FIREDOOR)]); P2("b0d", (WX1 - 0.25, -9.4), (WX1 - 0.25, -2.1), 0, [O_(3.05, 1.5)])
