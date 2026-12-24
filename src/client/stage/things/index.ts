@@ -21,8 +21,9 @@ import { busLoop } from './busloop.ts';
 import { sport } from './sport.ts';
 import { tower } from './tower.ts';
 import { grips } from './grips.ts';
+import { locks } from './locks.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 

@@ -444,6 +444,30 @@ patch that is in is deleted here.
 | `keyCrook` | Crook on three feet, forged, twisted in the middle, a burnt candle on its shoulder | 0.437 × 1.525 × 0.405 | 1685 | standing |  | its foot; the hook is 1.286 m up, 0.186 m to -z |
 | `boatKey` | Iron key on a ring with a float of cork and a brass tag | 0.066 × 0.297 × 0.057 | 1388 | the hand | `roll` swings | the ring it hangs by |
 
+### The last round: missions 1, 15 and 3
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `doorPhone` | The phone beside the door of the flat: cradle, hook, a blue key worn through to the white | 0.115 × 0.251 × 0.056 | 512 | the hand |  | its middle, back at z = 0 |
+| `doorPhoneHandset` | Its handset with a coiled cord | 0.063 × 0.415 × 0.054 | 1186 | the hand | in the cradle, or 0.43 m lower with `roll` π | the back of the grip |
+| `parcelLockers` | Bank of lockers: two for parcels, eight for letters with names, a slot, a small dark window for the lamp; a parcel lies in the open one | 0.96 × 1.678 × 0.531 | 1373 | standing |  | foot; front at -z |
+| `parcelDoor` | The door of the upper parcel locker with its lock | 0.46 × 0.55 × 0.04 | 344 | standing | `yaw` up to +1.9 | its hinge: `f.at(lockers, -0.436, 0.97, -0.231, yaw)` |
+| `jumpLeads` | A big battery in its box, a rope to carry it, and two leads with clamps | 0.937 × 1.114 × 0.767 | 2524 | standing |  | the battery; the clamps end 0.65 m to -x, 1.05 m up, 0.62 m to +z |
+| `chainLength` | 1.95 m of chain without a handle, for wherever `chain` stands for a long one | 0.052 × 1.961 × 0.051 | 1404 | the hand | `pitch`, `roll`, `size` | its upper end, hangs down |
+| `rampWinch` | Hand winch on a post of oak: drum with three turns of chain, wheels with teeth, pawl, a tin of grease | 0.401 × 1.14 × 0.39 | 3736 | standing |  | foot; the chain leaves at 1.02 m towards -z |
+| `winchCrank` | Its crank | 0.146 × 0.272 × 0.038 | 235 | the hand | `pitch` turns | `f.at(winch, 0.17, 1.055, 0.112, yaw)` |
+| `saddleTrestle` | Sawhorse for four saddles, sheepskin, the names of the horses in chalk | 0.762 × 0.97 × 2.72 | 896 | standing |  | foot; the beam along z, 0.95 up, saddles every 0.62 m |
+| `hornStand` | A forked branch in a pail of sand, for the horn | 0.333 × 1.561 × 0.314 | 806 | standing |  | foot; the fork 1.3 m up |
+| `halyardPost` | Bollard with two round turns and a hitch, the rest in a coil | 0.885 × 1.1 × 0.623 | 2148 | standing |  | foot |
+| `halyardLine` | The two ropes that go up from it, one half cut | 0.254 × 4.885 × 0.828 | 1188 | standing | gone when cut | foot of the post; goes up towards -z |
+| `coolerFront` | Front of a cold room, 2.3 m wide: panels, dial, switch, list, strips of plastic, ice that ran out | 2.3 × 2.44 × 0.374 | 840 | standing |  | foot; outside at -z |
+| `coolerLeaf` | Its door, beaten outwards from inside, long handle, hasp | 0.946 × 1.95 × 0.15 | 1226 | standing | `yaw` up to +1.7 | its hinge: `f.at(front, -0.46, 0, -0.005, yaw)` |
+| `coolerBolt` | A bent bolt through the hasp with nut, rope and a card | 0.123 × 0.373 × 0.051 | 1078 | the hand | `roll` when she knocks | in the hasp: `f.at(leaf, 0.88, 0.8, -0.12)` |
+| `pullHandle` | Wooden toggle with a rag | 0.18 × 0.288 × 0.047 | 476 | the hand | swings with its chain | its ring |
+| `rackCatch` | Hook on a hinge with a weight, the ring in it | 0.12 × 0.539 × 0.152 | 1390 | the hand |  | middle of the hinge plate; front at -z |
+| `cobblerBench` | Bench with a boot on the iron foot, hammer, knife, tacks, soles, six pairs under it | 1.18 × 1.044 × 0.614 | 3401 | standing |  | foot; the cobbler at +z |
+| `awl` | The awl one is given | 0.031 × 0.032 × 0.138 | 166 | the hand | is taken | the end of its handle, point to -z |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:

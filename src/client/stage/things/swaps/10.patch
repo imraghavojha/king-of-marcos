@@ -1,9 +1,12 @@
 diff --git a/src/client/stage/missions/10.ts b/src/client/stage/missions/10.ts
-index e4648680..c1d16a27 100644
+index e4648680..42410280 100644
 --- a/src/client/stage/missions/10.ts
 +++ b/src/client/stage/missions/10.ts
-@@ -29,4 +29,6 @@ function chain(f: Frame, key: string, from: Vec3, to: Vec3) {
-   for (let i = 0; i < n; i++) f.put(key + i, 'chain', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(flat, from[1] - to[1]), size: far / n / 1.95 });
+@@ -27,6 +27,8 @@ const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) :
+ function chain(f: Frame, key: string, from: Vec3, to: Vec3) {
+   const far = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), n = Math.max(1, Math.ceil(far / 1.9)), flat = Math.hypot(to[0] - from[0], to[2] - from[2]);
+-  for (let i = 0; i < n; i++) f.put(key + i, 'chain', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(flat, from[1] - to[1]), size: far / n / 1.95 });
++  for (let i = 0; i < n; i++) f.put(key + i, 'chainLength', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(flat, from[1] - to[1]), size: far / n / 1.95 });
  }
 +/** The plate looks along the bridge. */
 +const ALONG_KNOT = face(KNOT, HUNG);
