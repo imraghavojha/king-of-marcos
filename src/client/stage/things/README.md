@@ -16,10 +16,10 @@ Everything is drawn by code, comes out the same every time and shares one materi
 Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
-`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 to 10
-use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. All of them
-fit `build`, except `03-dine-in`: that one is for the branch of that author and takes the place of `03`, not both. A patch
-that is in can be deleted.
+`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 1, 4, 5
+and 8 to 16 use them. For 2, 3, 6 and 7: `git apply src/client/stage/things/swaps/06.patch` and so on, in any order. All of
+them fit `build`, except `03-dine-in`: that one is for the branch of that author and takes the place of `03`, not both. A
+patch that is in is deleted here.
 
 ## The table
 

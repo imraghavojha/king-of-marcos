@@ -84,6 +84,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Walks the course. `at` is the start in the world. */
 export class Walker {
   readonly world: MovementWorld; readonly seen: Seen; done = false;
+  /** Somebody else moves him, for trials. */
+  mover: { step(dt: number, wantX: number, wantZ: number, leg: Leg): { position: Vec3; velocity: Vec3 } } | null = null;
   private tick = 0; private clock = 0; private began = 0; private goal = 0; private from = 0; private lastShot = 0; private legs: Leg[]; private at: Vec3;
   constructor(at: Vec3, who: CharacterId = 'raghav', weapon: WeaponId = 'carbine', legs = COURSE) {
     this.at = at; this.legs = legs;
@@ -100,6 +102,10 @@ export class Walker {
     else if (leg.spin) s.yaw += leg.spin * dt;
     else if (leg.to) { this.goal = Math.atan2(-(leg.to[0] - x), leg.to[1] - d); s.yaw += Math.max(-4.2 * dt, Math.min(4.2 * dt, wrap(this.goal - s.yaw) * (1 - Math.exp(-7 * dt)))); }
     if (leg.shots && this.clock - this.lastShot > leg.shots) { this.lastShot = this.clock; s.shot = true; }
+    if (this.mover) {
+      const [r, f] = leg.move ?? [0, 0], c = Math.cos(s.yaw), n = Math.sin(s.yaw), now = this.mover.step(dt, r * c - f * n, -r * n - f * c, leg);
+      s.before = s.state; s.state = { ...s.state, ...now, yaw: s.yaw, stance: 'stand', aiming: !!((leg.keys ?? 0) & K.aim) }; for (let i = 0; i < 3; i++) s.position[i] = now.position[i]; s.alpha = 1; return s;
+    }
     while (this.tick < this.clock * 30) {
       this.tick++; s.before = s.state; const now = { ...s.state }; if (leg.calm) now.stroll = true; else delete now.stroll;
       s.state = stepMovement(now, { seq: this.tick, moveX: leg.move?.[0] ?? 0, moveY: leg.move?.[1] ?? 0, yaw: s.yaw, pitch: s.pitch, buttons: (leg.keys ?? 0) | (s.shot ? K.fire : 0), weaponSlot: 0 }, this.world);

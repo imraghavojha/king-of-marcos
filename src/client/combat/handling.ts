@@ -21,9 +21,10 @@ const WORK:Record<Loading,{ open:Six; fill:Six; close:Six }>={
   rifle:   {open:[.3,-.16,.6,-.01,-.045,.05],  fill:[.2,-.12,.5,-.01,-.03,.035],  close:[.1,.06,-.26,0,-.03,.03]},
   // Up beside the face and out to the right: one sees the well and the street behind it, and the camera sees both past the shoulder.
   pistol:  {open:[.5,.2,.4,.13,.07,.06],       fill:[.42,.16,.34,.14,.08,.07],    close:[.14,-.04,-.2,.07,.04,.05]},
-  shells:  {open:[-.1,-.2,-.62,0,-.04,.04],    fill:[-.04,-.16,-.56,0,-.03,.05],  close:[.08,.02,-.1,0,-.02,.03]},
+  // Out past the arm, so that from behind one sees every shell go in.
+  shells:  {open:[.04,-.1,-.66,.09,.02,.02],   fill:[.1,-.06,-.6,.1,.03,.03],    close:[.1,.02,-.1,.03,0,.03]},
   // Forward and out, so that the stock swings past the neck and not through it.
-  break:   {open:[-.34,-.1,.2,.05,-.1,-.07],    fill:[-.26,-.08,.16,.05,-.085,-.06], close:[.16,.02,-.06,.02,-.02,0]},
+  break:   {open:[-.3,-.02,.34,.14,-.03,-.06],   fill:[-.2,0,.3,.14,-.01,-.05], close:[.16,.02,-.06,.02,-.02,0]},
   // Muzzle to the sky and the cases fall out. Then down, to load by feel.
   cylinder:{open:[.9,.2,.3,.13,.09,.06],       fill:[-.3,.24,.46,.13,.06,.06],    close:[.12,-.06,-.3,.06,.04,.04]},
   belt:    {open:[.14,-.12,.26,0,-.09,.05],    fill:[.08,-.1,.2,0,-.08,.05],      close:[.05,.02,-.08,0,-.05,.04]},
@@ -35,12 +36,12 @@ const smooth=(x:number)=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t);}
 
 /** The place a reload wants the gun at. `open`, `insert` and `chamber` each run from 0 to 1. */
 export function wanted(kind:Loading,open:number,insert:number,chamber:number,out:Six):Six {
-  const w=WORK[kind],a=smooth(open*1.5),b=smooth((open-.55)*2.2),c=smooth(chamber*3),d=smooth((chamber-.55)*2.4);
+  const w=WORK[kind],a=smooth(open*1.5),b=smooth((open-.55)*2.2),c=smooth(chamber*3),d=smooth((chamber-.55)*2.4),beat=Math.sin(Math.PI*insert)*b*(1-c);
   for(let i=0;i<6;i++) {
     let v=w.open[i]*a;
     v+=(w.fill[i]-v)*b;
     // Each round draws the gun a little towards the hand that brings it.
-    if(i===4)v+=.012*Math.sin(Math.PI*insert)*b*(1-c);
+    if(i===4)v+=(kind==='shells'?.03:.012)*beat;else if(kind==='shells')v+=(i===0?.16:i===2?.2:0)*beat;
     v+=(w.close[i]-v)*c;
     out[i]=v*(1-d);
   }
@@ -194,6 +195,8 @@ const STOOP:Record<Loading,[...number[]]>={
   string:  [-.26,-.06,0,   -.34,0,0,     0,-.055,.02],
   none:    [0,0,0,0,0,0,0,0,0],
 };
+/** Chest pitch, yaw, roll and head pitch between pocket and port. */
+const DIP=[-.075,.13,.07,-.12];
 export class Brace {
   readonly out:Braced={chest:[0,0,0],head:[0,0,0],hips:[0,0,0],shoulder:0};
   private readonly at=new Float64Array(CHAIN.length); private readonly v=new Float64Array(CHAIN.length);
@@ -217,8 +220,10 @@ export class Brace {
     // Eyes on the well while the hand looks for it, up again while it is on its way. In the dark they stay down.
     const goal=STOOP[LOADING[w]],busy=l.open>0?smooth(l.open*2.2)*(1-smooth((l.chamber-.35)/.6)):0;
     const seek=l.open<=0?0:Math.max(1-smooth((l.insert-.02)/.2)*(l.insert>0?1:0),smooth((l.insert-.42)/.16)*(1-smooth(l.chamber/.5)),l.dark*.8);
+    const dip=LOADING[w]==='shells'&&l.insert>0&&l.insert<1?Math.cos(l.insert*2*Math.PI)*busy:0;
     for(let i=0;i<9;i++) {
-      const eyes=i===3||i===4||i===5,to=goal[i]*busy*(eyes?.25+.75*seek+.25*l.dark:1)*(i>5?still:1);
+      // Shell after shell the whole upper body works along: down to the pocket, up to the port.
+      const eyes=i===3||i===4||i===5,to=goal[i]*busy*(eyes?.25+.75*seek+.25*l.dark:1)*(i>5?still:1)+(i<4?DIP[i]*dip:0);
       pose[i]+=(to-pose[i])*(1-Math.exp(-(eyes?11:8)*dt));
     }
     const lean=this.press*Math.min(1,.35+heavy*1.6),c=out.chest,b=out.head,p=out.hips;

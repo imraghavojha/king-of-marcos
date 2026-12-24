@@ -120,7 +120,7 @@ export function armyMaterial(
   data: ArmyData,
   b: CrowdBuffers,
   tier: TierName
-): { solid: THREE.Material; hair: THREE.Material; shadow: THREE.Material; now: { value: number }; then: { value: number } } {
+): { solid: THREE.Material; rear: THREE.Material; hair: THREE.Material; shadow: THREE.Material; now: { value: number }; then: { value: number } } {
   const read = (a: THREE.StorageBufferAttribute, type: string): Node => storage(a, type, a.count).toReadOnly();
   const vertices = read(b.vertices, 'uint'),
     morphs = read(b.morphs, 'uint'),
@@ -306,9 +306,12 @@ export function armyMaterial(
         weights.assign(vec4(1, 0, 0, 0));
       });
       const from = now.toVar(),
-        x = row(from, slot, b0, 0).mul(weights.x).toVar(),
-        y = row(from, slot, b0, 1).mul(weights.x).toVar(),
-        z = row(from, slot, b0, 2).mul(weights.x).toVar();
+        r0 = row(from, slot, b0, 0).toVar(),
+        r1 = row(from, slot, b0, 1).toVar(),
+        r2 = row(from, slot, b0, 2).toVar(),
+        x = r0.mul(weights.x).toVar(),
+        y = r1.mul(weights.x).toVar(),
+        z = r2.mul(weights.x).toVar();
       for (let i = 1; i < 4; i++) {
         const w = weights.element(uint(i));
         If(w.greaterThan(0), () => {
@@ -343,13 +346,8 @@ export function armyMaterial(
       if (full) {
         const prev = (bone: Node) =>
           vec3(dot(row(then, slot, bone, 0), q), dot(row(then, slot, bone, 1), q), dot(row(then, slot, bone, 2), q));
-        last.assign(prev(b0).mul(weights.x));
-        for (let i = 1; i < 4; i++) {
-          const w = weights.element(uint(i));
-          If(w.greaterThan(0), () => {
-            last.addAssign(prev(word(w3, i * 8, 8)).mul(w));
-          });
-        }
+        // Where he was a frame ago only steers the antialiasing. His strongest bone says it well enough, for a quarter of the reads.
+        last.assign(world.add(prev(b0)).sub(vec3(dot(r0, q), dot(r1, q), dot(r2, q))));
       }
       // Only projected harness vertices carry a table of per-joint offsets.
       // Apply it to both palettes so the straps have the skin's velocity.
@@ -1186,8 +1184,9 @@ export function armyMaterial(
       return vec4(base.clamp(0.002, 0.95), covered);
     }, 'vec4')();
 
-  const build = (cards: boolean): THREE.MeshStandardNodeMaterial => {
-    const m = new THREE.MeshStandardNodeMaterial({ side: cards || tier !== 'low' ? THREE.DoubleSide : THREE.FrontSide });
+  /** `lined`: cloth is one sheet, so whoever is close shows its inside as well. In the ranks behind nobody sees a lining. */
+  const build = (cards: boolean, lined = tier !== 'low'): THREE.MeshStandardNodeMaterial => {
+    const m = new THREE.MeshStandardNodeMaterial({ side: cards || lined ? THREE.DoubleSide : THREE.FrontSide });
     m.name = cards ? 'Army hair' : 'Army';
     const color = fragmentStage(cards);
     // Materialise the skinning node before moving() reads the previous point.
@@ -1212,5 +1211,5 @@ export function armyMaterial(
   void render;
   void positionView;
   void mat3;
-  return { solid: build(false), hair: build(true), shadow, now, then };
+  return { solid: build(false), rear: build(false, false), hair: build(true), shadow, now, then };
 }
