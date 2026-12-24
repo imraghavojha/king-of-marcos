@@ -104,6 +104,8 @@ export interface Group {
   home: Vec3;
   /** It has something else to do than going for the player: the place it goes to and holds. */
   post: Vec3 | null;
+  /** Ticks for which half of them have not been where they should be. */
+  astray: number;
   /** 0 to 1: how often one of them spoils it. */
   clumsy: number;
 }

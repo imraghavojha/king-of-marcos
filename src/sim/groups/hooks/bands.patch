@@ -1,5 +1,5 @@
 diff --git a/src/sim/bands.ts b/src/sim/bands.ts
-index 3ce9ecf..7e2bcab 100644
+index 3ce9ecf..5978482 100644
 --- a/src/sim/bands.ts
 +++ b/src/sim/bands.ts
 @@ -36,6 +36,10 @@ export interface Plan<S = any> {
@@ -9,7 +9,7 @@ index 3ce9ecf..7e2bcab 100644
 +  /** Every tick, once it has formed and before anybody moves. For plans that count a volley or a step in ticks. */
 +  tick?(c: Band, state: S): void;
 +  /** Has the plan moved this man itself in this tick? Then that was all he does. For men who march shoulder to shoulder. */
-+  moves?(c: Band, i: number, state: S): boolean;
++  moves?(g: Game, i: number): boolean;
    /** One man's place, whenever he thinks. Return false: he does what a man without a band does. */
    place(c: Band, i: number, state: S, out: Order): boolean | void;
    /** May he begin a blow or a shot now? The limits for everybody still apply. Left out: always. */
@@ -28,7 +28,7 @@ index 3ce9ecf..7e2bcab 100644
 +/** army.ts, after everything that can happen to a body and before he thinks for himself. */
 +export function bandMoves(g: Game, i: number) {
 +  const data = found(g, i);
-+  return (data?.formed && plans.get(data.plan)!.moves?.(inner.load(g, data), i, data.state)) || false;
++  return (data?.formed && plans.get(data.plan)!.moves?.(g, i)) || false;
 +}
  const order: Order = { x: 0, z: 0, pace: 0 };
  /** Where the plan wants this man. Null: he is on his own for now. */

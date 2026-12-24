@@ -89,6 +89,8 @@ export function dismiss(i: number) {
 }
 /** Has he been told what to do in this tick? */
 export const commanded = (i: number) => ordered[i] > 0;
+/** Is he far from where he should be? */
+export const away = (g: Game, i: number) => ordered[i] > 0 && Math.hypot(goalX[i] - g.s.army.view.x[i], goalZ[i] - g.s.army.view.z[i]) > 5;
 /** Everything a group needs to know about whom it is after. */
 export interface Quarry {
   p: PlayerState;

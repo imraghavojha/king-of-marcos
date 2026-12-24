@@ -4,7 +4,7 @@ import { registerPlan, type Band, type Plan, type Role } from '../bands.ts';
 import { pose } from '../roles.ts';
 import { GROUPS, type Group, type GroupId } from './types.ts';
 import { list, card } from './list.ts';
-import { banded, begin, commanded, dismiss, hear, muster, quarry, shake, shatter, type Kind } from './core.ts';
+import { away, banded, begin, commanded, dismiss, hear, muster, quarry, shake, shatter, type Kind } from './core.ts';
 import { wall } from './wall.ts';
 import { drum } from './drum.ts';
 import { riders } from './riders.ts';
@@ -58,6 +58,7 @@ function start(c: Band, id: GroupId): Group {
     next: 0, n: 0, room: men.length, stuck: 0, wasX: x, wasZ: z, moved: g.s.time, atX: x, atZ: z, mark: 0,
     home: [x, y, z],
     post: null,
+    astray: 0,
     clumsy: c.data.clumsy,
   };
   kindOf(id).start(g, b);
@@ -95,13 +96,18 @@ function tick(c: Band, b: Group) {
   if (b.men.length < 2 || b.men.length < 0.45 * b.of) shake(g, b, 200, 'losses');
   const q = b.nerve > 0 ? quarry(g, b) : null;
   if (q) kind.tick(g, b, q);
+  // In rooms and on stairs a formation falls apart by itself. Ten seconds of that, and they are what they look like.
+  if (b.state === 'coming') {
+    b.astray = b.men.filter((i) => away(g, i)).length * 2 > b.men.length ? b.astray + 1 : Math.max(0, b.astray - 2);
+    if (b.astray > 300) return shatter(g, b, 'ground');
+  }
   if (b.nerve <= 0) shatter(g, b, b.why ?? 'losses', ...(kind.after ?? []));
   if ((b.state as string) === 'broken') for (const i of b.men) dismiss(i);
 }
 /** What hooks/bands.patch adds to a plan. Without it these men are ordinary soldiers, and nothing else changes. */
 interface March extends Plan<Group> {
   tick(c: Band, b: Group): void;
-  moves(c: Band, i: number): boolean;
+  moves(g: Game, i: number): boolean;
 }
 for (const id of GROUPS) {
   const plan: March = {
@@ -110,7 +116,7 @@ for (const id of GROUPS) {
     begin: (c) => start(c, id),
     think() {},
     tick,
-    moves: (c, i) => banded(c.g, i),
+    moves: banded,
     // Whoever is not in the formation finds his way to it, or to the player, as he always does.
     place: () => false,
     strikes: (_c, i) => !commanded(i),
