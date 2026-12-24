@@ -1,5 +1,5 @@
-state: ready
-step: the brief is finished: six garments for the players, three costumes for the soldiers on the stage, five patches
+state: working
+step: mission 8: crown, sash and tree made like the ones that hang on the rack now; both stage patches made again for the new build
 ## Missing in build
 - My last commit of the job before, `0582f9b6`, was not in `build` (77ac5f7d). It is the three small wishes: the king's cloak in brown, long hems off the road, the Herald's tabard as worn painted linen. Merged into this branch. Pack again: `cloak_king`, `body_king`, `body_archivist`, `over_tabardHerald`.
 ## Take over
