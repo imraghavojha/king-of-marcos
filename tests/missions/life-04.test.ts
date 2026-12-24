@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
-import { ARM, FALLS, HIDDEN, KENNEL, LINE, PEG, SCRAPS, SHIRT, WALL } from '../../content/missions/04-new-year/life.ts';
+import { ARM, BARREL, COUCH, DESK, FALLS, HALL, HIDDEN, KENNEL, LINE, PARKED, PEG, RACK, SCRAPS, SHIRT, WALL } from '../../content/missions/04-new-year/life.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
@@ -52,8 +52,8 @@ function game(n = 1) {
   };
   const shot = (at: Vec3) => { next.push((g) => g.events.push({ type: 'shot', origin: [...at] } as unknown as SimEvent)); };
   run(1 / 30, NOWHERE);
-  const painter = () => local(g.runtime.person('painter')!.position);
-  return { g, said, run, men, there, up, use, work, shot, painter, c: () => g.s.counters, anim: (i: number) => ANIMS[g.s.army.view.anim[i]], act: () => g.runtime.id, a, v, c0: c };
+  const person = (id: string) => local(g.runtime.person(id)!.position), painter = () => person('painter');
+  return { g, said, run, men, there, up, use, work, shot, painter, person, c: () => g.s.counters, anim: (i: number) => ANIMS[g.s.army.view.anim[i]], act: () => g.runtime.id, a, v, c0: c };
 }
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** Straight to a round of the evening. */
@@ -63,10 +63,11 @@ function round(all: ReturnType<typeof game>, k: number) {
   for (let n = 1; n < k; n++) { c()['over/' + n] = all.g.s.time - 30 * 30; c()['r' + n] ??= all.g.s.time; c().round = n; run(1, GRASS, { until: () => said.includes('round/' + (n + 1)) }); }
   assert.equal(c().round, k);
 }
-const LIFE = ['life/falls', 'life/dogs', 'life/keeper'];
+const LIFE = ['life/falls', 'life/dogs', 'life/keeper', 'life/odds', 'life/groom', 'life/ankles', 'life/waltz'];
 
 test('life: all of it goes on without anybody, on free ground, and nobody waits for a player', { skip }, () => {
-  const { g, said, run, men, there, up, painter, act } = game(), last = new Map<number, Vec3>(), went = new Map<string, number>();
+  const { g, said, run, men, there, up, painter, person, act } = game(), last = new Map<number, Vec3>(), went = new Map<string, number>();
+  const others = ['trainer', 'usher'] as const, before = others.map(person), moved = [0, 0];
   let inside = 0, steps = 0, far = 0, was = painter();
   run(150, NOWHERE, { each: () => {
     for (const name of LIFE) for (const i of men(name)) {
@@ -82,14 +83,21 @@ test('life: all of it goes on without anybody, on free ground, and nobody waits 
     assert.ok(!g.world.blocked(p[0], p[1] + 0.05, p[2], 0.25, 1.6), `the painter is inside something at ${now}`);
     far = Math.max(far, now[2]);
     was = now;
+    others.forEach((id, k) => {
+      const p = person(id), q = before[k], w = bowl(p[0], p[2], p[1]), d = Math.hypot(p[0] - q[0], p[2] - q[2]);
+      assert.ok(d < 0.12 && !g.world.blocked(w[0], w[1] + 0.05, w[2], 0.25, 1.6), `${id} at ${p}`);
+      moved[k] += d;
+      before[k] = p;
+    });
   } });
+  assert.ok(moved[0] > 15 && moved[1] > 12, `${moved}`);
   assert.equal(act(), 'Below');
   for (const name of LIFE) assert.ok(men(name).length > 0 && up(name) === 0, name);
-  for (const [name, metres] of [['life/falls', 15], ['life/dogs', 40], ['life/keeper', 25]] as const) assert.ok(went.get(name)! > metres, `${name} went ${went.get(name)} m`);
+  for (const [name, metres] of [['life/falls', 15], ['life/dogs', 40], ['life/keeper', 25], ['life/groom', 30], ['life/waltz', 60]] as const) assert.ok(went.get(name)! > metres, `${name} went ${went.get(name)} m`);
   assert.ok(inside / steps < 0.002, `${inside} of ${steps} steps inside something`);
   assert.ok(far > LINE.to - ARM - 0.3, `the line ends at ${far}`);
-  for (const [k, times] of [['line/begins', 2], ['line/done', 1], ['falls/long', 4], ['dogs/bread', 3]] as const) assert.ok(said.filter((s) => s === k).length >= times, k);
-  for (const k of ['line/step', 'line/string', 'line/blot', 'falls/caught', 'falls/deal', 'dogs/bark', 'dogs/fed', 'dogs/loose', 'wall/read', 'wall/dark', 'wall/gone']) assert.ok(!said.includes(k), k);
+  for (const [k, times] of [['line/begins', 2], ['line/done', 1], ['falls/long', 4], ['dogs/bread', 3], ['waltz/foot', 4], ['count/again', 5]] as const) assert.ok(said.filter((s) => s === k).length >= times, k);
+  for (const k of ['line/step', 'line/string', 'line/blot', 'falls/caught', 'falls/deal', 'dogs/bark', 'dogs/fed', 'dogs/loose', 'wall/read', 'wall/dark', 'wall/gone', 'odds/bet', 'girth/loose', 'girth/caught', 'tape/done', 'tape/over', 'waltz/seen', 'count/one', 'count/lost', 'cart/lamps', 'cart/horn']) assert.ok(!said.includes(k), k);
 });
 
 test('1, the line: whoever walks through it wet is looked at, and he does that piece again', { skip }, () => {
@@ -276,6 +284,223 @@ test('4, the dogs: a shot, and they are loose before he is', { skip }, () => {
   assert.equal(up('life/keeper'), 1);
 });
 
+const BOOK = bowl(BARREL[0] + 1.6, BARREL[1] - 2.2), WATCHER = bowl(45, 20);
+/** Ends a round the way the evening ends it. */
+function over(all: ReturnType<typeof game>, k: number) { all.c()['over/' + k] = all.g.s.time; all.run(0.2, GRASS); }
+test('5, the odds: whoever walks past is looked over like a horse, whoever stays sees them quarrel', { skip }, () => {
+  const { run, men, anim, up } = game(), seen = new Set<string>();
+  run(6, GRASS);
+  run(1, bowl(41, 21), { runs: true });
+  assert.ok(men('life/odds').some((i) => anim(i) === 'point'));
+  run(28, BOOK, { each: () => men('life/odds').forEach((i) => seen.add(anim(i))) });
+  assert.ok(seen.size >= 4 && up('life/odds') === 0, [...seen].join());
+});
+test('5, the odds: a bet on yourself, won by whoever stays on his feet and lost by whoever does not', { skip }, () => {
+  for (const falls of [false, true]) {
+    const all = game(), { g, said, run, work, c, men } = all;
+    run(2, GRASS);
+    work('life/bet', 1.6, -0.6);
+    // Always on the next one.
+    const on = c()['odds/bet'];
+    assert.ok(said.includes('odds/bet') && on === (c().round ?? 0) + 1 && !g.runtime.prop('life/bet')!.active);
+    round(all, on);
+    run(1, GRASS);
+    for (const k of Object.keys(c())) if (k.startsWith('fell/')) delete c()[k];
+    if (falls) c()['fell/0'] = 1;
+    const boar = c()['fav/2'] ?? 0, heals = g.s.pickups.length;
+    over(all, on);
+    assert.ok(said.includes(falls ? 'odds/lost' : 'odds/won') && !said.includes(falls ? 'odds/won' : 'odds/lost'));
+    assert.ok(falls ? (c()['fav/2'] ?? 0) <= boar + 1 : (c()['fav/2'] ?? 0) > boar && g.s.pickups.length > heals);
+    assert.ok(g.runtime.prop('life/bet')!.active && men('life/odds').length === 2, 'and again');
+  }
+});
+test('5, the odds: somebody shoots at the barrels, and they have a sword for that', { skip }, () => {
+  const { said, run, shot, up, g } = game();
+  run(1, GRASS);
+  shot(bowl(24, 28));
+  run(1, GRASS);
+  assert.equal(up('life/odds'), 0, 'a shot in the ring is nothing to them');
+  shot(BOOK);
+  run(1, GRASS);
+  assert.ok(said.includes('odds/spilt') && up('life/odds') === 2 && !g.runtime.prop('life/bet')!.active);
+});
+
+const HAND = [0.8, 1.2] as const, AT_RACK = bowl(RACK[0] + HAND[0], RACK[1] + HAND[1]);
+test('6, the girth: he looks up for whoever comes near, and goes on', { skip }, () => {
+  const { run, men, anim, there } = game();
+  run(1, GRASS);
+  run(1, bowl(30.5, 67.8));
+  const [i] = men('life/groom');
+  run(12, bowl(30.5, 67.8));
+  assert.ok(anim(i) !== 'point' && local(there(i))[2] > 64, 'he sews');
+});
+test('6, the girth: loosened while he fetches water, and the first rider falls at the first charge', { skip }, () => {
+  const all = game(), { g, said, run, work, men, up } = all;
+  run(24, WATCHER);
+  work('life/girth', ...HAND);
+  assert.ok(said.includes('girth/loose') && !said.includes('girth/caught'));
+  round(all, 2);
+  run(40, GRASS, { until: () => said.includes('girth/slips') });
+  assert.ok(said.includes('girth/slips') && said.indexOf('girth/slips') > said.indexOf('rider/rides0'));
+  const riders = men('r2').length;
+  run(0.2, GRASS);
+  assert.ok(men('r2').length <= riders && g.s.counters['girth/slips'] !== undefined);
+  run(60, GRASS);
+  assert.equal(said.filter((s) => s === 'girth/slips').length, 1);
+  assert.equal(men('life/groom').length + up('life/groom'), 0, 'he has gone with the horses');
+});
+test('6, the girth: caught, he ties it double. With somebody beside him he is not looking', { skip }, () => {
+  const alone = game();
+  alone.run(2, WATCHER);
+  alone.use('life/girth');
+  alone.run(1, AT_RACK);
+  assert.ok(alone.said.includes('girth/caught') && alone.anim(alone.men('life/groom')[0]) === 'point');
+  round(alone, 2);
+  alone.run(30, GRASS);
+  assert.ok(!alone.said.includes('girth/slips'));
+  const two = game(2);
+  two.run(2, WATCHER);
+  two.use('life/girth');
+  two.g.s.players[0].position = AT_RACK;
+  two.g.s.players[1].position = bowl(28.4, 65.4);
+  two.run(0.1);
+  assert.ok(two.said.includes('girth/loose') && !two.said.includes('girth/caught'));
+});
+test('6, the girth: a shot, and he runs', { skip }, () => {
+  const { said, run, shot, men, up } = game();
+  run(1, WATCHER);
+  shot(bowl(29, 66));
+  run(1, WATCHER);
+  assert.ok(said.includes('girth/runs') && up('life/groom') === 0);
+  run(20, WATCHER);
+  assert.equal(men('life/groom').length, 0);
+});
+
+const SOFA = bowl(COUCH[0] + 1.4, COUCH[1] - 0.6);
+test('7, the ankles: walked past nothing stops, whoever stays is asked to sit down', { skip }, () => {
+  const { said, run, up, person } = game();
+  run(2, SOFA, { runs: true });
+  assert.ok(!said.includes('tape/asks'));
+  const z = person('trainer');
+  run(11, SOFA);
+  assert.ok(said.includes('tape/asks') && up('life/ankles') === 0);
+  run(25, SOFA);
+  assert.ok(Math.hypot(person('trainer')[0] - z[0], person('trainer')[2] - z[2]) > 1, 'the next one');
+});
+test('7, the ankles: taped, and between the rounds there is somebody behind the lists with a bottle', { skip }, () => {
+  const all = game(), { g, said, run, work, person } = all;
+  run(1, NOWHERE);
+  let n = g.s.pickups.length;
+  work('life/tape', 1.2, -0.5, 4);
+  assert.ok(said.includes('tape/done') && g.s.pickups.length === n + 1);
+  round(all, 1);
+  run(12, GRASS);
+  assert.ok(Math.hypot(person('trainer')[0] - 36.6, person('trainer')[2] - 43.4) < 0.4, `${person('trainer')}`);
+  over(all, 1);
+  n = g.s.pickups.length;
+  run(2.5, GRASS);
+  assert.equal(said.filter((s) => s === 'tape/bottle').length, 1);
+});
+test('7, the ankles: a shot, and he is under the table and nobody is taped any more', { skip }, () => {
+  const { g, said, run, shot, up } = game();
+  run(1, NOWHERE);
+  shot(bowl(48, 26));
+  run(1.6, NOWHERE);
+  assert.ok(said.includes('tape/over') && up('life/ankles') === 1 && g.runtime.person('trainer')!.mode === 'hide' && !g.runtime.prop('life/tape')!.active);
+  run(1.6, NOWHERE);
+  assert.equal(up('life/ankles'), 2);
+});
+
+const PASSAGE = bowl(HALL[0], 9.6);
+test('8, the waltz: come upon, they look at a wall, and then they go on', { skip }, () => {
+  const { said, run, men, there, up } = game();
+  run(4, NOWHERE);
+  run(2, PASSAGE);
+  assert.ok(said.includes('waltz/seen'));
+  const [a, b] = men('life/waltz');
+  assert.ok(flat(there(a), there(b)) > 1.6, 'as far apart as two metres allow');
+  let near = 9;
+  run(16, PASSAGE, { each: () => (near = Math.min(near, flat(there(a), there(b)))) });
+  assert.ok(near < 1 && up('life/waltz') === 0, `${near}`);
+});
+test('8, the waltz: a bow, and in the last round the squires know who it is', { skip }, () => {
+  const all = game(), { g, said, run, work, men, up, c } = all;
+  run(1, NOWHERE);
+  work('life/bow', 0, -1.8);
+  assert.ok(said.includes('waltz/bowed') && up('life/waltz') === 0);
+  round(all, 4);
+  c().r4 = g.s.time - 34 * 30;
+  run(12, GRASS, { until: () => said.includes('waltz/salutes') });
+  run(3, GRASS);
+  assert.ok(men('squires').length === 2 && up('squires') === 0, `${men('squires').length} ${up('squires')}`);
+  wound(g, men('squires')[0], 5, [0, 0, 0], 'melee');
+  run(0.3, GRASS);
+  assert.ok(up('squires') > 0, 'struck, they are squires');
+});
+test('8, the waltz: a shot, and three seconds in which nobody has seen anything', { skip }, () => {
+  const { run, shot, up } = game();
+  run(2, NOWHERE);
+  shot(PASSAGE);
+  run(2, NOWHERE);
+  assert.equal(up('life/waltz'), 0);
+  run(1.4, NOWHERE);
+  assert.equal(up('life/waltz'), 2);
+});
+
+test('9, the clicker: everybody who goes through is one, and a shot makes it nought', { skip }, () => {
+  const { said, run, shot, c, g } = game();
+  run(1, bowl(70, -6));
+  run(1, bowl(77, -6));
+  run(1, bowl(70, -6));
+  assert.equal(c()['count/n'], 2);
+  assert.equal(said.filter((s) => s === 'count/one').length, 2);
+  shot(bowl(80, -6));
+  run(1, bowl(70, -6));
+  assert.ok(said.includes('count/lost') && c()['count/n'] === 0 && g.runtime.person('usher')!.mode === 'hide');
+  run(8, bowl(77, -6));
+  assert.ok(c()['count/n'] === 1 && g.runtime.person('usher')!.mode === 'wait');
+});
+test('9, the clicker: with his lamp up those who are still inside find the door by themselves', { skip }, () => {
+  const out = (lamp: boolean) => {
+    const { g, said, run, use, person } = game();
+    if (lamp) use('life/lamp');
+    run(0.5, NOWHERE);
+    assert.equal(said.includes('count/lamp'), lamp);
+    g.s.counters.broken = g.s.counters.midnight = g.s.counters.leaving = g.s.time;
+    for (const id of ['bars', 'farBars', 'back', 'farBack']) g.runtime.prop(id)!.active = false;
+    run(60, bowl(46, 18));
+    return { far: g.s.people.filter((h) => h.kind === 'prisoner' && local(h.position)[0] > 82).length, said, person };
+  };
+  const dark = out(false), lit = out(true);
+  assert.ok(dark.far === 0 && lit.far >= 7, `${dark.far} ${lit.far}`);
+  assert.ok(lit.said.includes('count/come') && lit.said.includes('count/fits'));
+});
+
+const CART = bowl(PARKED[0] - 2, PARKED[1] - 1);
+test('10, the cart: a blanket for everybody who comes, and the others are not theirs', { skip }, () => {
+  for (const n of [1, 3]) {
+    const { g, said, run, work } = game(n);
+    run(0.5, NOWHERE);
+    const lying = g.s.pickups.length;
+    for (let k = 0; k < n; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); }
+    assert.equal(said.filter((s) => s === 'cart/blanket').length, n);
+    assert.ok(!g.runtime.prop('life/blanket')!.active && g.s.pickups.length >= lying);
+  }
+});
+test('10, the cart: looked at its lamps come on, it can be driven, and struck its horn does not stop', { skip }, () => {
+  const { g, said, run } = game();
+  const look = { yaw: Math.atan2(CART[0] - bowl(...PARKED)[0], CART[2] - bowl(...PARKED)[2]) };
+  run(1, CART, { ...look });
+  assert.ok(!said.includes('cart/lamps'));
+  run(4, CART, { ...look });
+  assert.ok(said.includes('cart/lamps'));
+  const car = g.s.vehicles.find((v) => v.tag === 'walter')!;
+  assert.ok(car && flat(car.position, bowl(...PARKED)) < 0.6 && !said.includes('cart/horn'), 'it stands where he left it');
+  car.health -= 30;
+  run(0.2, CART);
+  assert.ok(said.includes('cart/horn') && said.includes('count/lost'));
+});
+
 test('life: a checkpoint in the middle goes on as if nobody had saved', { skip }, () => {
   const all = game(), { g, run, use, men, there, painter } = all;
   use('life/string');
@@ -284,11 +509,11 @@ test('life: a checkpoint in the middle goes on as if nobody had saved', { skip }
   run(2, NOWHERE);
   const save = structuredClone(g.save()), state = () => [...LIFE.flatMap((n) => men(n).map((i) => [...there(i), g.s.army.view.anim[i]])), painter()].flat().map((x) => x.toFixed(3)).join();
   run(25, NOWHERE);
-  const first = state(), told = g.s.told.map((t) => t.id).filter((t) => /^(line|falls|wall|dogs)/.test(t)).sort().join();
+  const first = state(), told = g.s.told.map((t) => t.id).filter((t) => /^(line|falls|wall|dogs|odds|girth|tape|waltz|count|cart)/.test(t)).sort().join();
   g.restore(save);
   run(25, NOWHERE);
   assert.equal(state(), first);
-  assert.equal(g.s.told.map((t) => t.id).filter((t) => /^(line|falls|wall|dogs)/.test(t)).sort().join(), told);
+  assert.equal(g.s.told.map((t) => t.id).filter((t) => /^(line|falls|wall|dogs|odds|girth|tape|waltz|count|cart)/.test(t)).sort().join(), told);
 });
 test('life: whoever joins late is told what has happened, and nothing begins again for him', { skip }, () => {
   const { g, run, use, painter } = game();
@@ -312,7 +537,7 @@ test('life: when the show is over everybody down there goes home, and an act tha
 });
 test('life: everything one can use can be reached and is free to stand at', { skip }, () => {
   const { g } = game();
-  for (const p of [PEG, SCRAPS, bowl(...FALLS[1]), WALL, bowl(...HIDDEN)]) {
+  for (const p of [PEG, SCRAPS, bowl(...FALLS[1]), WALL, bowl(...HIDDEN), bowl(...BARREL), bowl(...RACK), bowl(...COUCH), bowl(...DESK), bowl(...PARKED)]) {
     let free = 0;
     for (let k = 0; k < 16; k++) { const x = p[0] + Math.cos(k * 0.39) * 1.5, z = p[2] + Math.sin(k * 0.39) * 1.5, y = g.world.groundHeight(x, z, p[1] + 0.3); if (!g.world.blocked(x, y, z, 0.32, 1.7)) free++; }
     assert.ok(free >= 5, `${local(p)}: ${free}`);
