@@ -2,7 +2,9 @@
 
 They have closed the interstate and take a toll: your car, your food, your phone. Eleven people who could not pay sit in the burger place. You have the truck from yesterday.
 
-**What you do here and nowhere else:** you use one old pickup as a key. It opens a shield wall by going through it, a gate by pulling it down or by driving into it alone.
+**What you do here and nowhere else:** you use one old pickup as a key. It opens a shield wall by going through it and a gate by pulling it down. You look under its hood while they come, you decide what it carries, and you lose it.
+
+**The opponent:** a shield wall that opens for one volley and closes, the men who keep the toll, and two with hammers who build while others stand in front of them. **The reversal:** the road itself gives way.
 
 ![Plan](plan.png)
 
@@ -13,18 +15,23 @@ They have closed the interstate and take a toll: your car, your food, your phone
 | 1 The line | I‑35 from the north, both decks | fires and a wall of shields across the bridge, a bell | somebody is past the wall, or down on the strip | **Kingmakers deep dive, 1:47 to 2:02, the car through a line.** 12 to 18 m/s, five to eight men per pass go up over the hood, a pistol fires over the door, the car dents and keeps driving |
 | 2 The strip | frontage road, burger place, car wash, motel car park | the only lit sign west of the bridge, a car horn under it | somebody is inside with them | **Left 4 Dead 2, Dead Center 2, the streets.** You see the shop across the car park long before you get there; three ways round the cars |
 | 3 The gate | under the bridge | the gate, with fires behind it | the gate is down | **Kingdom of Heaven, the ropes on the towers:** hook, rope, pull, lean, a long fall into their own men, 35 s from cause to end |
-| 4 Bring them in | Aquarena, 7‑Elevan, frontage road | the cars you freed, then a motel with its lights on | the cars are in the court | **The Last of Us, the drive.** One sight every six to eight seconds, dark road between |
-| 5 The motel | Care Inn | a warm room | it has been quiet for a moment | **Left 4 Dead, the safe room.** Four by six metres, yellow light, you arrive limping and shut the door yourself |
+| 4 The new ramp | the unfinished exit over Aquarena | a gangway falls onto the interstate, a column behind it, and an empty ramp | they have looked back at the hole | **Uncharted 2, the train on the cliff.** See NOTES.md |
+| 5 The motel | Care Inn | a sign, a yard with its lights on | it has been quiet for a moment | **Left 4 Dead, the safe room.** Yellow light, and nobody comes |
 
 **Three ways past the bridge.** Through: the wall, the tents, under the toll beam. West bank: over the grass to the frontage road, no wall, but pikes. East bank: down to the other frontage road and on foot through the gap beside the gate.
 
 **The set piece you start.** The gate is roof beams between wrecks. The chain they dragged the wrecks with still hangs on it. Back the truck up, hang the chain on, drive: it tightens, 1.5 s of nothing but wheels, and the gate comes down. Or a brick on the pedal and a gas tank in the bed, from sixty metres. Or go round and turn their own windlass from behind. Hanging the chain on is heard: everybody on the bridge comes.
 
+**What a truck can carry.** Beside the scale the toll has sorted everything it took. One of three: shop doors for the grille (a third of the damage, to the end), everybody's medicine and ammunition (opens at the tailgate for whoever needs it, five times), or two bottles of propane (one gate, or one ramp full of men, and the truck with it).
+
+**The big moment, the deck.** They drive up to put the truck across the new ramp. The slab gives way under it, the trestle in front folds with the shield wall, the truck hangs nose down over the road. Out through the back window, over the bed, up the slab, while the bows on the pier shoot across the gap. The truck goes past them and burns below. Whoever comes on foot has the motel's truck come up behind him.
+
 **Film.** Opening, 12 s: hazard lights in the rain, one goes out, a hand wipes the windshield from inside, and there is the wall. Ends in the truck without a cut. Closing, 14 s: rain, the lit room, and one man alone in the car park with a tray and a white cloth. He asks whether they have eaten. That is mission 3.
 
 ## Who lives here
 Two hundred men in the wall, tents and a cooking fire behind it. Pikes on the west bank. A clerk with a table, a scale and a list. Looters who sort phones by size. Men asleep out of the rain under the bridge. Behind you the host, on foot, always coming.
-**New here:** brick on the pedal, and the chain.
+A column on the bridge, forty-two and an officer, that never gets across.
+**New here:** brick on the pedal, the chain, the hood, the three loads.
 
 ## Somebody does the opposite
 
@@ -36,6 +43,11 @@ Two hundred men in the wall, tents and a cooking fire behind it. Pikes on the we
 | go to the motel at once | the act moves there, and the cars come to them |
 | shoot from the bank for ten minutes | the wall sends riders round both sides |
 | lose every car of the convoy | the people run the rest |
+| never lift the hood | Walt does it after a quarter of a minute, and gets less out of it |
+| go up the ramp on foot | the motel's truck rolls up behind them, and they hang on its tailgate |
+| let go, or do nothing at all while they hang | the next jolt pushes them on, and somebody pulls them up |
+| stay under the new bridge | the marker leads out to the road first |
 
-## Four players
-One drives, one hangs the chain on, two keep men off them. Two can take the bank while two draw the wall.
+## One, two, three, four
+More players do not meet more of the same. When the chain is heard, one player gets the toll: six shields, two bows, somebody who counts. With two, riders come in from the car park at the same time. With three, a second, smaller toll from the other side. With four, riders behind that. Over the ramp, from two on, a toll comes in from the east.
+Nothing needs two pairs of hands. The chain holds with nobody at the wheel, because Walt takes it. At the lip there are two hands for four people, and the edges beside them can be climbed without.

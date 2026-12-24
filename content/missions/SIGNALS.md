@@ -36,33 +36,47 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 
 ## 02 · Toll Road
 
-Made of acts, see its PLAN.md. Everything lasting is drawn from the act and the snapshot, not from a signal.
+Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the act, the props, or a signal that late joiners are told as well.
 
 | Signal or prop | What the player sees |
 |---|---|
 | film/hazard | The truck in the rain, the fogged glass, the bridge with fires on it. Then control. |
 | wall/brace | The shields close up. |
 | wall/broken | The middle of the wall is gone, the rest runs or comes. |
+| volley/line, volley/exit, volley/gap | A sergeant calls, every second shield steps back, crossbows shoot through the gaps, the wall closes. 1.9 s in all. On the interstate, on the trestle, and from the pier across the gap. |
 | toll/broken | The toll beam comes down behind the truck. |
 | road/caltrops | All four tires of a car that tried to leave town. |
 | sign/horn | A car horn under the burger sign. Repeats. |
 | bar | The rail across the dining room door. |
 | bar/off | It falls. |
 | people/out | Eleven people run for their cars. |
+| load/doors, load/chest, load/gas | Three heaps by the scale, offered while a truck stands there. The signal: this one was taken. The prop then travels with its car. |
+| load/opened | Somebody hurt or out of ammunition stands at the tailgate, and there is something for them. |
 | gate/fires | Fires behind the gate, seen through the gaps. |
 | hook | The free end of the chain. Only while a truck stands next to it. |
 | chain/on | It is on the hitch. |
 | chain/taut | No slack left, the wheels spin. Can repeat. |
+| truck/steam | The engine boils and does not pull. The prop `hood` is where a hand is needed. |
+| hood | Four seconds of work at the front of the truck. |
+| truck/cool | It pulls again. |
 | chain/off | The truck is gone, the chain lies there again. |
 | windlass | Their own winch, on the far side. |
 | windlass/turned | It has run out. |
-| gate/falls | Roof beams, into the road. |
+| gate/falls | Two leaves of roof beams and the wicket, into the road. |
 | convoy/go | The two cars start. |
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
+| leaf/down | A gangway comes down from the new bridge onto the interstate. The column behind it wants to cross. |
+| deck/wheel | A front wheel breaks through the deck. No car leaves it any more. |
+| deck/trestle | The planks in front of the truck fold, with the shield wall. |
+| deck/falls | The truck groans, tears loose and goes past whoever is climbing. |
+| deck/boom | It burns below for the rest of the mission. |
+| deck/over | They have looked back. |
 | pumps | The pump that is shot. |
 | pumps/burn | The station burns for the rest of the mission. |
 | film/tray | The yard, the lamp across the road, the man with the tray. Ends the mission. |
+
+The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
 ## 03 · Dine In
 

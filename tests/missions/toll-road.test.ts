@@ -116,6 +116,15 @@ for (const how of ['the chain', 'their own winch', 'explosives'] as const)
     hold(g, 5);
     assert.equal(act(g), 'out');
   });
+test('a truck on the bridge overhead is not beside the chain', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  c.act({ director: false });
+  v.position = [HOOK[0] - 3, -25.5, HOOK[2]]; v.speed = 0;
+  stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
+  hold(g, 1);
+  assert.ok(v.position[1] > -27, 'it stands on the bridge');
+  assert.ok(!c.prop('hook')!.active);
+});
 test('a hurt truck boils on the chain; whoever lifts the hood is quicker than Walt, and nobody has to', () => {
   const pull = (help: boolean) => {
     const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
@@ -243,14 +252,16 @@ test('saved and restored while they hang over the edge', () => {
   drive(g);
   follow(g, 40, () => c.big === 'slips');
   const save = g.save();
-  follow(g, 80, () => ended(g));
+  follow(g, 80, () => c.big === 'look');
   assert.ok(everybodyUp(g));
+  follow(g, 20, () => ended(g));
   g.restore(save);
   assert.equal(c.big, 'slips');
   assert.equal(g.world.course!.state.thens[course.pieces!.findIndex((p) => p.id === 'span')], 0, 'the slab hangs there again');
-  follow(g, 80, () => ended(g));
-  assert.ok(ended(g), c.big);
+  follow(g, 80, () => c.big === 'look');
   assert.ok(everybodyUp(g));
+  follow(g, 20, () => ended(g));
+  assert.ok(ended(g), c.big);
 });
 test('from the broken edge to the motel, and the mission ends', () => {
   const g = start(1, 'out'), c = g.runtime;

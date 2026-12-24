@@ -50,4 +50,30 @@ export const tollKit = {
     p.rod(DARK, [-0.5, 0.95, 0], [0.5, 0.95, 0], 0.32);
     for (let i = 0; i < 7; i++) p.ring(steel, [-0.36 + i * 0.12, 0.95, 0], 0.4, 0.4, [0, 1.57, 0]);
   },
+  /** Steel doors out of a shop, leaning on each other. Origin on the ground. */
+  tollDoors(p: Part) {
+    for (let i = 0; i < 3; i++) {
+      const z = i * 0.13, c = [0x59636b, 0x6f3f36, 0x4b5a4e][i];
+      p.box(c, [i * 0.12 - 0.1, 1, z], [0.92, 2.05, 0.05], [0.13, 0, 0.02 * i], 0.01);
+      p.egg(steel, [i * 0.12 + 0.26, 0.98, z - 0.06], [0.06, 0.06, 0.05]);
+    }
+    p.box(0xc9ccc4, [-0.1, 1.5, -0.1], [0.34, 0.2, 0.01], [0.13, 0, 0]);
+  },
+  /** Two of them wired across the front of a truck. Origin where the bumper is, looking toward -z. */
+  tollRam(p: Part) {
+    for (const s of sides) p.box(s > 0 ? 0x59636b : 0x6f3f36, [0, 0.42 + (s > 0 ? 0.62 : 0), -0.04 * s], [1.98, 0.6, 0.05], [0.06 * s, 0, 0.025 * s], 0.01);
+    for (const x of [-0.72, -0.2, 0.55]) p.rod(tar, [x, 0.12, -0.08], [x + 0.06, 1.32, -0.08], 0.018);
+  },
+  /** An ice chest and a tool bag full of other people's medicine. */
+  tollChest(p: Part) {
+    p.box(0xb8443a, [0, 0.24, 0], [0.86, 0.46, 0.48], undefined, 0.04);
+    p.box(0xe6e3d8, [0, 0.52, 0], [0.9, 0.1, 0.52], undefined, 0.03);
+    p.box(0xe6e3d8, [0, 0.27, -0.245], [0.2, 0.06, 0.01]); p.box(0xe6e3d8, [0, 0.27, -0.246], [0.06, 0.2, 0.01]);
+    p.box(0x37424a, [0.78, 0.17, 0.05], [0.5, 0.32, 0.34], [0, 0.3, 0], 0.08);
+    p.ring(tar, [0.78, 0.36, 0.05], 0.13);
+  },
+  /** Two bottles from behind the grill. */
+  tollGas(p: Part) {
+    for (const s of sides) { p.rod(0xd8d6cb, [s * 0.24, 0.05, s * 0.04], [s * 0.24, 0.46, s * 0.04], 0.32); p.ring(steel, [s * 0.24, 0.54, s * 0.04], 0.1); p.egg(steel, [s * 0.24, 0.5, s * 0.04], [0.08, 0.1, 0.08]); }
+  },
 };

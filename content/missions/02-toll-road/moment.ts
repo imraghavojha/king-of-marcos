@@ -57,12 +57,12 @@ export const big: Big = {
     {
       // The windscreen is full of road.
       id: 'abyss', after: 2.2,
-      matters: { at: [LIP - 10, TOP - 10.5, Z], half: [6, 3, 5], pull: 1, wider: 12, back: 0.2 },
+      matters: { at: [LIP - 10, TOP - 9, Z], half: [8.5, 4.5, 6], pull: 1, wider: 12, back: 0.2 },
       actions: [],
       stand: seats,
       men: 'busy',
     },
-    { id: 'climb', after: 2.2, matters: wall, actions: [lines.window], stand: seats },
+    { id: 'climb', after: 2.6, matters: wall, actions: [lines.window], stand: seats },
     { id: 'slips', after: 2.5, matters: wall, actions: [lines.climb], stand: rungs('slab', 0.6, 0.8) },
     {
       // As soon as the first of them has the lip, and the others are off it.

@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -43,6 +44,26 @@ export const tollRoad: Score = (f) => {
     f.light('beam' + k, at(0, 0.95, -7.5), 3600, 24, HEAD);
     f.light('beamNear' + k, at(0, 0.9, -3.2), 700, 7, HEAD);
     f.light('tail' + k, at(0, 0.85, 3), v.driveSpeed !== undefined && Math.abs(v.driveSpeed) < 1 ? 340 : 120, 6, TAIL);
+  }
+
+  // ---- What it carries: in three heaps by the scale, or one of them on a truck and the others left behind.
+  for (const [id, model, up, back] of [['doors', 'tollDoors', 0.42, -2.72], ['chest', 'tollChest', 0.78, 1.5], ['gas', 'tollGas', 0, 0]] as const) {
+    const lies = f.s.props?.find((p) => p.id === 'load/' + id)?.position;
+    if (!f.has('load/' + id)) {
+      if (near(f, stacks[id], 90)) f.put('heap' + id, model, stacks[id], { yaw: 0.5, ground: true });
+      if (f.active('load/' + id)) f.light('heapLight' + id, f.at(stacks[id], 0, 1.7), 420, 3.6, 0xffd9a8);
+      continue;
+    }
+    // The bottles in the bed are drawn by whoever draws bottles.
+    const v = lies && id !== 'gas' ? f.s.vehicles.find((q) => Math.hypot(q.position[0] - lies[0], q.position[1] - lies[1], q.position[2] - lies[2]) < 3) : undefined;
+    if (!v || v.health <= 0) continue;
+    const { at } = frame(v), nose = at(0, 0, -1), yaw = Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]);
+    f.put('load' + id, id === 'doors' ? 'tollRam' : model, at(0, up, back), { yaw, pitch: Math.asin(clamp((nose[1] - v.position[1] + 1) / 2) * 2 - 1) });
+  }
+  // An engine that has had enough: steam from under the hood until somebody has poured something in, and a little after that.
+  if (f.has('truck/steam') && f.age('truck/cool') < 4) {
+    const hood = f.s.props?.find((p) => p.id === 'hood')?.position, k = f.has('truck/cool') ? 1 - f.age('truck/cool') / 4 : 1;
+    if (hood) for (let i = 0; i < 3; i++) f.put('steam' + i, 'steam', [hood[0] + (i - 1) * 0.35, hood[1] + 0.35 + i * 0.3, hood[2] + 0.1 * Math.sin(f.t + i)], { size: (1.3 + i * 0.5) * k + 0.05 });
   }
 
   // ---- The queue on the interstate. Hazards, one that burns, a door left open with the light on.

@@ -53,7 +53,7 @@ export function volley(c: C, w: Volley) {
   const bows = a.groups.indexOf(w.bows), shields = w.shields.map((name) => a.groups.indexOf(name)).filter((i) => i >= 0);
   if (bows < 0) return;
   const t = counters[key] === undefined ? Infinity : c.tick - counters[key];
-  if (t < SHUT) {
+  if (t <= SHUT) {
     // Everybody moves by as much as the lane has grown since the last tick. Whoever has left the wall meanwhile stays out of it.
     // Every second one goes, and behind his neighbour's shoulder: straight aside he would only push him out of the wall.
     const step = apart(t) - apart(t - 1);

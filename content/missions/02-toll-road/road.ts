@@ -75,8 +75,9 @@ export function gate(c: C) {
   if (was && !g.s.vehicles[was - 1].health) return gateFalls(c);
   counters.loose = loose;
 
-  // The chain. It can be used as soon as something strong enough stands next to its free end.
-  const near = g.s.vehicles.find((v) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban') && flat(v.position, HOOK) < 9 && Math.abs(v.speed) < 3),
+  // The chain. It can be used as soon as something strong enough stands next to its free end, and not on the bridge above it.
+  const road = g.world.groundHeight(HOOK[0], HOOK[2], HOOK[1] + 1.5),
+    near = g.s.vehicles.find((v) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban') && flat(v.position, HOOK) < 9 && Math.abs(v.position[1] - road) < 3 && Math.abs(v.speed) < 3),
     hook = c.prop('hook')!;
   if (counters.towing === undefined) {
     if (counters.offered && !hook.active && near) {
@@ -251,4 +252,11 @@ export function dismiss(c: C, far: number, group?: string) {
   const a = host(c).s.army, v = a.view, only = group === undefined ? -1 : a.groups.indexOf(group);
   for (let i = 0; i < v.count; i++)
     if (a.hp[i] > 0 && (group === undefined || a.group[i] === only) && c.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > far)) c.retire(v.id[i]);
+}
+/** Awake on the interstate, and everybody they want is down on the other roads: they find no way, and walk against the rail for ever. */
+export function strays(c: C) {
+  if (c.tick % 60 || c.players.some((p) => p.position[1] > -28.5)) return;
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++)
+    if (a.hp[i] > 0 && !v.pose[i] && v.y[i] > -27.4 && v.y[i] < -24 && v.x[i] < 2590 && onDeck([v.x[i], v.y[i], v.z[i]]) && c.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > 26)) c.retire(v.id[i]);
 }

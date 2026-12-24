@@ -43,7 +43,9 @@ export function load(c: C) {
     if (car && c.near(LOT, 9) && mark(c, 'said/load')) c.act(lines.load);
     return;
   }
-  const v = g.s.vehicles[has.car];
+  const v = g.s.vehicles[has.car], lies = c.prop('load/' + has.load);
+  // Where it is, for everybody's picture, also for somebody who joins later.
+  if (lies) lies.position = [...v.position];
   if (has.load === 'doors' && v.held === undefined) {
     const was = counters['load/health'];
     if (v.health > 0 && v.health < was) v.health = was - (was - v.health) / 3;
