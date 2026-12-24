@@ -295,7 +295,7 @@ export interface BigStep {
   matters: { at: Place; /** The piece it is on. `at` is then in its metres. */ on?: string; /** Half its size, if it is not the whole piece. */ half?: Vec3; pull?: number; wider?: number; back?: number };
   /** Begins when all of these are true: seconds since the step before (4), somebody in this place, somebody facing what matters, your own condition. */
   after?: number;
-  place?: Place;
+  place?: Spot;
   faces?: true;
   when?(ctx: MissionContext): boolean;
   /** Begins then in any case. */
@@ -324,8 +324,8 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
-  /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. */
-  place: Place;
+  /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
+  place: Spot;
   steps: BigStep[];
   late?: Spot[];
   /** It may be refused: whoever leaves is not brought back, and the ground of another act leads on as usual. The lab does not mind if somebody misses it. */

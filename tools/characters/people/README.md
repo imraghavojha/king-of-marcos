@@ -24,6 +24,7 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `eyes.mjs` | How much iris, white and lid each level shows, in numbers |
 | `clips.py` | 75 clips: captured walks, runs and limps, keyed standing, sitting, helping, and close scenes (suitcase, car, script) |
 | `panic.py` | The fright: duck, freeze, stumble, being pulled up, back to a shutter, and seven ways to run for one's life. Faster than anybody was captured: less time on the ground and longer flight, not quicker legs. `STYLE_BVH` is where the takes of 100STYLE lie |
+| `water_check.py` | Measures `swim`, `afloat`, `vest` and `parcel`: mouth over the water, body on the ground, parcel between arm and ribs |
 | `clips.py grips`, `grips.json` | How fingers close on four things: phone, handle, cloth, another hand. Solved once, minutes long; run it only when a thing changes size |
 | `pack.mjs` | Drops what clothes hide, four levels (about 30,000 / 10,000 / 2,300 / 550 triangles), baked occlusion, 0.8 MB each. Refuses to stay silent when a body part is lost |
 | `holes.mjs` | Rays from 20 sides against the built body: how much of the packed one lies too deep, per level. The outline does not count. Exit code 1 for holes, and `publish.sh` asks it first |
