@@ -8,8 +8,8 @@ const frame = look('lacquer', 0x55585a, { under: 0x9a9a96, underMetal: 1 }), dar
 const orange = look('leather', (x, y, z) => (Math.sin(x * 41 + z * 17) * Math.sin(y * 37 + x * 9) > 0.7 ? 0x8a4420 : 0xa9582a), { rough: 0.62, under: 0xb98a5e, edge: 0 }), seam = look('rubber', 0x1c1713, { edge: 0 });
 
 /** Two great circles and two that bend away, as on every ball. */
-function seams(m: Make, r: number, d: number, n: number, l: Look = seam): void {
-  const ring = (f: (a: number) => Vec3): void => m.tube(l, Array.from({ length: n }, (_, i): Vec3 => { const p = f((i / n) * Math.PI * 2), k = r / Math.hypot(...p); return [p[0] * k, p[1] * k, p[2] * k]; }), d, 4, n, true);
+function seams(m: Make, r: number, d: number, n: number, l: Look = seam, corners = 4): void {
+  const ring = (f: (a: number) => Vec3): void => m.tube(l, Array.from({ length: n }, (_, i): Vec3 => { const p = f((i / n) * Math.PI * 2), k = r / Math.hypot(...p); return [p[0] * k, p[1] * k, p[2] * k]; }), d, corners, n, true);
   ring((a) => [Math.cos(a), Math.sin(a), 0]); ring((a) => [Math.cos(a), 0, Math.sin(a)]);
   for (const s of sides) ring((a) => [s * (0.72 - 0.26 * Math.cos(2 * a)), 0.75 * Math.sin(a), 0.75 * Math.cos(a)]);
 }
@@ -69,6 +69,16 @@ export const sport = {
 
   /** 0.24 m, played outside until its pebbles were gone on one side. Origin in its middle. */
   basketball: thing('hand', [0.244, 0.244, 0.244], (m) => { m.ball({ ...orange, wear: near([0.09, -0.05, 0.06], 0.11, 0.8) }, [0, 0, 0], [0.241, 0.241, 0.241], [0, 0, 0], 22, 13); seams(m, 0.1185, 0.007, 22); m.rod(seam, [0.03, 0.03, -0.112], [0.0305, 0.0305, -0.1145], 0.008, 0.007, 6); }),
+  /** The same ball with a third of the triangles, for a cage full of them. */
+  basketballPlain: thing('hand', [0.243, 0.243, 0.243], (m) => { m.ball({ ...orange, wear: near([0.09, -0.05, 0.06], 0.11, 0.8) }, [0, 0, 0], [0.241, 0.241, 0.241], [0, 0, 0], 14, 8); seams(m, 0.1175, 0.008, 12, seam, 3); }),
+  /** Thirty kilos: a knurled bar, two heads, paint gone where they knock together. Origin underneath. */
+  dumbbell: thing('hand', [0.4, 0.17, 0.17], (m) => {
+    const head = look('rubber', (x, y, z) => (Math.sin(x * 60 + y * 20) * Math.sin(z * 50) > 0.6 ? 0x2c2c2b : 0x1c1d1e), { under: 0x6c6a64, wear: 0.12, edge: 0.8 });
+    m.at([0, 0.085, 0], [0, 0, -Math.PI / 2], () => {
+      for (const s of sides) { const p: P2[] = [[0.013, 0.068], [0.03, 0.068], [0.078, 0.07], [0.085, 0.08], [0.085, 0.185], [0.078, 0.196], [0.05, 0.198], [0.045, 0.194], [0, 0.194]]; m.turn(head, [0, 0, 0], s > 0 ? p : p.map(([r, y]): P2 => [r, -y]).reverse(), 18); m.turn(look('paper', 0xb4aa92, { wear: 0.4, under: 0x2c2c2b }), [0, 0, 0], s > 0 ? [[0.036, 0.1948], [0.024, 0.1948]] : [[0.024, -0.1948], [0.036, -0.1948]], 18); }
+      m.turn({ ...chrome, wear: near([0, 0, 0], 0.07, 0.5), under: 0x5a5148 }, [0, 0, 0], [[0.015, -0.075], [0.0175, -0.03], [0.0185, 0], [0.0175, 0.03], [0.015, 0.075]], 12);
+    });
+  }),
   /** The head of the hall's mascot: a ball of foam and cloth, half a metre across, with a grin sewn on and a hole for the neck. Origin in its middle, face towards -z. */
   mascotHead: thing('stand', [0.57, 0.565, 0.58], (m) => {
     const cloth = look('cloth', (x, y, z) => (Math.sin(x * 21 + z * 7) * Math.sin(y * 17 + x * 5) > 0.72 ? 0x8f4a22 : y < -0.19 ? 0x8a4a28 : 0xb0602c), { edge: 0, under: 0xc79a72, wear: (x, y, z) => 0.5 * near([0.2, -0.1, -0.12], 0.13)(x, y, z) + 0.5 * near([-0.22, -0.08, -0.1], 0.13)(x, y, z) });

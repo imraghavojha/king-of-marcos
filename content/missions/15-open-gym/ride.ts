@@ -2,6 +2,7 @@ import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -103,7 +104,11 @@ function mount(c: C, i: number) {
   p.position = [v.position[0], v.position[1], v.position[2]];
   p.velocity = [0, 0, 0];
   // The nearest one with an empty saddle is the one he stands in.
-  if (enter(g, p) && far) { p.yaw = v.yaw; g.events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
+  if (!enter(g, p)) return;
+  // In the saddle and not in the middle of the horse, exactly where the game will have him a tick later, or the picture jumps half a metre and back.
+  const side = -handling.horse.width * 0.48, fore = 0.4, dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+  p.position = [v.position[0] - dz * side + dx * fore, v.position[1] + 0.15, v.position[2] + dx * side + dz * fore];
+  if (far) { p.yaw = v.yaw; g.events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
 }
 export const riding = (c: C) => c.piece('pen0') > 0 && c.counters['ride/over'] === undefined;
 const saddled = (c: C) => {

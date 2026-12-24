@@ -16,19 +16,9 @@ Everything is drawn by code, comes out the same every time and shares one materi
 Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
-Before that, three lines in two shared files, once: `git apply src/client/stage/things/swaps/shared.patch`.
-
-```ts
-// src/client/stage/score.ts
-import type { ThingName } from './things/index.ts';
-export type Model = … | ThingName …
-// src/client/stage/index.ts
-import { build, isThing } from './things/index.ts';
-if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };   // in make(), before the line with 'sedan'
-```
-
-Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on. Each patch has been compiled and has run through
-`tests/stage/stage.test.ts` with the shared one.
+`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 and 9
+use them. For the other missions: `git apply src/client/stage/things/swaps/10.patch` and so on, in any order. All of them
+together have been compiled and have run through `tests/stage/stage.test.ts`. A patch that is in can be deleted.
 
 ## The table
 
@@ -134,6 +124,8 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `treadFiguresDone` | Lit figures: 26.2 | 0.41 × 0.06 × 0.05 | 74 | the hand |  | the treadmill's own |
 | `mascotHead` | Basketball of foam and cloth with a grin and gauze eyes, open below | 0.57 × 0.565 × 0.58 | 3252 | standing | sits on shoulders, is pushed up, rolls | its middle, face towards -z |
 | `basketball` | 0.24 m, worn on one side | 0.244 × 0.244 × 0.244 | 1256 | the hand | flies, rolls | its middle |
+| `basketballPlain` | The same with a third of the triangles, for a cage of them | 0.243 × 0.243 × 0.243 | 484 | the hand | rolls | its middle |
+| `dumbbell` | Thirty kilos, knurled bar, painted heads | 0.4 × 0.17 × 0.17 | 708 | the hand |  | underneath |
 | `dogBowl` | Tin bowl with water | 0.24 × 0.063 × 0.24 | 540 | the hand |  | floor |
 | `dogLeash` | Clothes-line round a post, down to a collar | 0.16 × 0.544 × 0.932 | 1036 | the hand | goes when he is free | the knot, 0.7 m up; the dog is towards -z |
 | `shoeLace` | A bow, as you show it to somebody | 0.203 × 0.185 × 0.018 | 644 | the hand |  | the knot |
@@ -156,6 +148,13 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `looseCoat` | A coat over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
 | `coatHeap` | A coat somebody has dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
 | `groundBlanket` | Striped blanket, 1.5 by 1.05 m, just left | 1.5 × 0.07 × 1.06 | 2234 | standing |  | ground |
+| `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.373 × 0.445 | 1692 | standing |  | foot; for a cart or a stove |
+| `stewPotSpilt` | The same kicked over: pot, stand, ashes, what was in it | 2.19 × 0.549 × 0.839 | 2910 | standing |  | ground, where the fire was |
+| `fireCan` | Half an oil drum with punched holes that glow; flames are not in it | 0.594 × 0.595 × 0.594 | 1412 | standing |  | ground, rim 0.6 m up |
+| `takeawayBag` | Brown paper bag with a ticket and a spot of grease | 0.24 × 0.27 × 0.16 | 338 | the hand |  | foot |
+| `flourSack` | Twenty-five kilos in printed cotton, one seam open | 0.72 × 0.2 × 0.46 | 1714 | standing |  | ground, lying |
+| `foldedCoat` | A coat folded as one was taught to, badge half off | 0.42 × 0.12 × 0.35 | 1054 | standing |  | underneath |
+| `foldedTowel` | Clean towel with red stripes | 0.3 × 0.05 × 0.2 | 488 | the hand |  | underneath |
 
 ## Where the sizes come from
 

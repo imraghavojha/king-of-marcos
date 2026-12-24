@@ -1,5 +1,5 @@
 diff --git a/src/client/stage/missions/10.ts b/src/client/stage/missions/10.ts
-index bb7e477..c970bd0 100644
+index bb7e477..1bb727f 100644
 --- a/src/client/stage/missions/10.ts
 +++ b/src/client/stage/missions/10.ts
 @@ -5,6 +5,7 @@ import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epip
@@ -30,7 +30,7 @@ index bb7e477..c970bd0 100644
  }
  /** Ten small things that go on whether anybody comes or not. Each is drawn only for somebody who is near enough to see it. */
  function life(f: Frame) {
-@@ -262,31 +257,39 @@ function life(f: Frame) {
+@@ -262,37 +257,45 @@ function life(f: Frame) {
        // The next one grows for as long as he rolls it.
        const grown = f.has(cues[k]) ? 1 : k === n ? clamp(t / 13) : 0, tall = k ? 0.72 : 1;
        if (!grown) return;
@@ -79,6 +79,13 @@ index bb7e477..c970bd0 100644
    }
    if (near(SLEEPER, 60)) {
      // From below it looks as if there were two of them.
+     f.put('standIn', 'staff', f.at(POSTS[1], 2.2, 1.4, 1.2), { roll: Math.PI / 2, yaw: 0.2 });
+     f.put('standInHelmet', 'helmet', f.at(POSTS[1], 2.2, 1.86, 1.2), { yaw: Math.PI - 0.2, roll: 0.1 });
+-    f.put('standInCloak', 'shawl', f.at(POSTS[1], 2.2, 1.72, 1.2), { size: 1.25 });
++    f.put('standInCloak', 'looseCoat', f.at(POSTS[1], 2.2, 1.78, 1.2), { yaw: Math.PI - 0.2, size: 1.1 });
+   }
+   const grocer = note('grocer');
+   if (grocer) {
 @@ -301,7 +304,7 @@ function life(f: Frame) {
      if (out && !kind) { if (t < 13 || (t > 20 && t < 36)) grocer.pose = 'pull'; const w = t < 20 ? Math.PI / 2 : -Math.PI / 2; f.put('shopBroom', 'broom', f.at(p, 0, 0, -0.75, w), { yaw: w, ground: true, size: 1.1 }); }
      else { f.put('shopBroom', 'broom', f.at(SHOP[1], 0.9, 0, 0.6), { yaw: 2.6, pitch: -0.4 }); if (kind && p[2] > 672.6) grocer.pose = 'beckon'; }

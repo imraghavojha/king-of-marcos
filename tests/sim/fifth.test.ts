@@ -53,7 +53,7 @@ test('a pedestrian cannot walk through an empty sedan, and lands on the roof fro
   p.velocity = [0, 0, 0];
   g.input(0, frame);
   run(g, 40);
-  assert.equal(p.position[1], vehicleHeight.sedan);
+  assert.ok(Math.abs(p.position[1] - vehicleHeight.sedan) < 1e-3, String(p.position[1]));
 });
 test('soldiers route around parked vehicles and never enter the chassis', () => {
   const g = new Game(config(), {

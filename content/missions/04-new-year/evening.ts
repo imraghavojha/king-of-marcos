@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { poses } from '../../../src/sim/roles.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { wound } from '../../../src/sim/combat.ts';
@@ -21,7 +22,8 @@ import { lines } from './lines.ts';
 // The evening. It runs every tick, whichever act the players have walked into, and reads the world instead of a script:
 // a round is over when nobody in it is left, the evening is over when something has broken it.
 
-const CAVALRY = UNITS.indexOf('cavalry');
+const CAVALRY = UNITS.indexOf('cavalry'),
+  FLEES = poses.indexOf('flee');
 const say = (ctx: MissionContext, line: Action) => ctx.act(line);
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 /** True once, when a mark is this many seconds old. */
@@ -778,6 +780,16 @@ function strays(ctx: MissionContext) {
   say(ctx, lines.back);
   please(ctx, 'bleed');
 }
+/** Whoever has gone home is gone, once nobody can see him walk. */
+function home(ctx: MissionContext) {
+  const { army } = host(ctx).s,
+    v = army.view,
+    at = bowl(RING.x, RING.z);
+  for (let i = 0; i < v.count; i++) {
+    if (army.hp[i] <= 0 || v.pose[i] !== FLEES || army.boss[i] || Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 105) continue;
+    if (ctx.players.every((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 60)) ctx.retire(v.id[i]);
+  }
+}
 /** Everything that is true of the whole evening, wherever anybody is. */
 export function evening(ctx: MissionContext) {
   const g = host(ctx),
@@ -815,6 +827,7 @@ export function evening(ctx: MissionContext) {
   tricks(ctx);
   pads(ctx);
   trapdoors(ctx);
+  if (ctx.tick % 45 === 0) home(ctx);
   rolls(ctx);
   tower(ctx);
   solid(ctx);
