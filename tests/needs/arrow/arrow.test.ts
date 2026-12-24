@@ -68,3 +68,9 @@ test('several games make one line, and its seconds are those of an average game'
   const [r, ...rest] = rows([one(1, 1, 30), one(1, 4, 10)], [turn(1, 1), turn(2, 1), turn(1, 4), turn(2, 4)]);
   assert.equal(rest.length, 0); assert.deepEqual([r.alone, r.four, r.lost, r.games, r.of, r.most], [15, 5, 10, 2, 4, 30]);
 });
+test('the next point of the same way is nothing anybody notices', () => {
+  const tr = trace(30, [stay(0, 5, [40, 0, 0], { cause: 'act a' }), stay(5, 30, [120, 0, 0])], [(t) => t * 4]);
+  assert.deepEqual(faults(tr), []); assert.equal(moves([tr])[0].nothing, 0);
+});
+test('four metres away is there: the screen shows no marker below five', () => assert.ok(sum(of(trace(30, [stay(0, 30, [4, 0, 0], { cause: 'act a' })], [() => 0]), 'arrives, and nothing')) > 25));
+test('“Get out” names nothing, so nobody can wonder what it is', () => assert.deepEqual(of(trace(20, [stay(0, 20, [80, 0, 0], { cause: 'act a' })], [(t) => t * 4], {}, [{ act: 'a', t: 0, goal: 'Get out', until: 600, met: false, names: [] }]), 'a name nobody knows'), []));

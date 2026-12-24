@@ -2,13 +2,14 @@
 //
 //   node --experimental-strip-types --no-warnings tools/lab/arrow.ts 05            One mission, seeds 1 to 3, alone and four together.
 //   node --experimental-strip-types --no-warnings tools/lab/arrow.ts all --out reports/arrow
-//   --seeds 3   --crews 1,4   --minutes 25 (at most)   --only <act>   --act <act to begin with>   --lanes 3   --long (every fault, not only the dear ones)
+//   --seeds 3   --crews 1,4   --minutes 25 (at most)   --only <act>   --act <act to begin with>   --lanes 3   --long (every fault, not only the dear ones)   --judge (the games of the last time, judged again)
 //
 // person.ts plays, and gets the marker exactly as the screen shows it, never led(): that helps out after a minute, and nobody at home has it.
 // Nobody dies here. What costs time is meant to be the marker, not the fight, and seconds with an enemy in view are not counted.
 // A game is written down first (Trace) and judged afterwards (faults), so the judge can be tried on games that never took place.
 // Whoever gets no further for two minutes is put at the marker, and a minute later the next act begins. Both are said.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAMPAIGN } from '../../content/missions/index.ts';
@@ -65,11 +66,13 @@ export const KINDS = ['to and fro', 'changes for nothing', 'leads nowhere', 'sta
 export type Kind = (typeof KINDS)[number];
 export interface Fault { mission: string; act: string; what: Kind; at: Vec3 | null; /** When it came first, in seconds. */ second: number; /** Seconds that one player lost, on average over the crew. */ lost: number; times: number; note: string; seed: number; crew: number }
 
+/** From here on the screen shows no marker any more (src/client/ui/index.ts). */
+const THERE = 5;
 const STEP = 15, flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]), far = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** Signals of the engine, and the small life beside the way. Neither is a reason for a marker to move. */
 const SILENT = /^(director|habits|answer\/|encounter|goal\/|restore|special\/|life|horn)/;
 const PLAIN = new Set('a an the to of in on at up out off by for with and or it them him her his their him your our is be get find go make do not don’t four three two last next real one again all everybody everyone whoever inside outside over into through around past until'.split(' '));
-export const stems = (text: string) => text.toLowerCase().split(/[^a-zäöüß’']+/).filter((w) => w.length > 2 && !PLAIN.has(w)).map((w) => w.replace(/['’]s$/, '').replace(/(ies)$/, 'y').replace(/(es|s)$/, ''));
+export const stems = (text: string) => text.toLowerCase().split(/[^a-zäöüß’']+/).filter((w) => w.length > 2 && !PLAIN.has(w) && !w.endsWith('ing')).map((w) => w.replace(/['’]s$/, '').replace(/(ies)$/, 'y').replace(/(es|s)$/, ''));
 const same = (a: string, b: string) => a === b || (a.length > 3 && b.includes(a)) || (b.length > 3 && a.includes(b));
 
 // ---- The game ----
@@ -109,10 +112,12 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
   const out: Trace = { turn, seconds: 0, finished: false, samples: [], stays: [], words: [], prompts: [], helped: [] }, first = game.s, zero = () => who.map(() => -9999);
   let s = { tick: 0, players: first.players, soldiers: first.army.view, vehicles: first.vehicles, objective: first.objective, props: first.props, people: first.people, pickups: first.pickups } as Snapshot, events: SimEvent[] = [];
   let act = '', target: Vec3 | null = null, stay: Stay | null = null, things: ReturnType<typeof thingsAt> = [], event = { t: -9999, id: '' }, speaks = 0, spoken = '', progress = 0, big = '', bigAt = -9999, nearest = Infinity, nearer = 0, bads = 0;
-  const held = zero(), foe = zero(), works = zero(), rem = who.map(() => Infinity), counted = who.map(() => -9999), tapped = who.map(() => false), open: (Prompt & { shown: number; last: number; mark: string } | null)[] = who.map(() => null), reached = zero();
+  const held = zero(), foe = zero(), works = zero(), rem = who.map(() => Infinity), counted = who.map(() => -9999), tapped = who.map(() => false), open: (Prompt & { last: number; was: Map<string, unknown>; before: Map<string, unknown> | null; hum: Set<string> } | null)[] = who.map(() => null), reached = zero();
   const seenThings = new Set<string>(), carrying: string[] = who.map(() => ''), riding: (number | null)[] = who.map(() => null);
   /** Everything a key can change. */
-  const mark = (i: number) => { const p = game.s.players[i], k = game.s.kit[i]; return [p.carrying, p.vehicle, p.dragging, p.holding, k.guns.length, p.reserve, game.s.pickups.length, game.s.used.length, game.s.props.map((q) => +q.active).join(''), event.t, Object.entries(game.s.counters).filter(([id]) => !/^(big|habit)/.test(id)).map(([, v]) => v).join()].join('|'); };
+  const mark = (i: number): Map<string, unknown> => { const p = game.s.players[i], k = game.s.kit[i]; return new Map<string, unknown>([['hands', [p.carrying, p.vehicle, p.dragging, p.holding, k.guns.length, game.s.pickups.length].join()], ['props', game.s.used.length + game.s.props.map((q) => +q.active).join('')], ['signal', event.t], ...Object.entries(game.s.counters).filter(([id]) => !/^(big|habit)/.test(id))]); };
+  /** What is different now. */
+  const differs = (a: Map<string, unknown>, b: Map<string, unknown>) => [...b.keys()].filter((k) => a.get(k) !== b.get(k));
   while (session.tick < turn.minutes * 1800) {
     if (session.tick % 300 === 0) { const used = process.cpuUsage(cpu); if ((used.user + used.system) / 1e6 > enough) break; }
     const frames = people.map((p) => p.play(s));
@@ -159,7 +164,7 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
     } else if (spot && stay) { stay.at = [...spot]; if (stay.first && far(stay.first, spot) > 3) stay.glides = true; }
     target = spot && [...spot];
     if (stay && spot) {
-      players.forEach((p, i) => { if (p.health > 0 && flat(p.position, spot) < 6 && Math.abs(p.position[1] - spot[1]) < 3) reached[i] = t; });
+      players.forEach((p, i) => { if (p.health > 0 && flat(p.position, spot) < (p.vehicle === null ? 6 : 25) && Math.abs(p.position[1] - spot[1]) < 3) reached[i] = t; });
       if (t % 10 === 0 && !stay.gone) { const lost = things.find((q) => !q.there()); if (lost) stay.gone = { t, what: lost.id }; }
     }
     const last = out.words.at(-1);
@@ -176,14 +181,16 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
     // ---- The prompts ----
     players.forEach((p, i) => {
       const use = p.use && !['help', 'free', 'pull'].includes(p.use) ? p.use : null, down = !!(frames[i].buttons & B.use), q = open[i];
-      if (q && q.taps && !q.worked && t - q.last < 75 && mark(i) !== q.mark) q.worked = true;
+      if (q && q.before && !q.worked && t - q.last < 75 && differs(q.before, mark(i)).some((k) => !q.hum.has(k))) q.worked = true;
       if (q && (q.use !== use || far(q.at, p.position) > 6) && (q.worked || !q.taps || t - q.last >= 75)) { if (q.taps) out.prompts.push({ act: q.act, t: q.t, use: q.use, thing: q.thing, at: q.at, taps: q.taps, worked: q.worked }); open[i] = null; }
       if (use && !open[i]) {
         const prop = use === 'work' ? game.s.props.filter((x) => x.active && far(x.position, p.position) < 4).sort((a, b) => far(a.position, p.position) - far(b.position, p.position))[0]?.id : use === 'carry' ? s.people?.slice().sort((a, b) => far(a.position, p.position) - far(b.position, p.position))[0]?.id : '';
-        open[i] = { act: id, t, use, thing: prop ?? '', at: [...p.position], taps: 0, worked: false, shown: t, last: -9999, mark: '' };
+        open[i] = { act: id, t, use, thing: prop ?? '', at: [...p.position], taps: 0, worked: false, last: -9999, was: mark(i), before: null, hum: new Set() };
       }
       const r = open[i];
-      if (r && use && down && !tapped[i]) { r.taps++; r.last = t; r.mark ||= mark(i); }
+      // Some counters run by themselves. What changed before he pressed proves nothing.
+      if (r && !r.before) { const m = mark(i); if (down && r.t < t) r.before = r.was; else { for (const k of differs(r.was, m)) r.hum.add(k); r.was = m; } }
+      if (r && use && down && !tapped[i]) { r.taps++; r.last = t; }
       tapped[i] = down;
     });
 
@@ -229,6 +236,11 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
 
 // ---- The judge ----
 
+/** The next point of the same way: the old one lies in front of the new one, seen from somebody it was meant for. Nobody even notices. */
+const onwards = ({ stays, samples }: Trace) => stays.map((b, k) => {
+  const a = stays[k - 1], x = samples.findLast((q) => q.t <= b.from && q.stay === k - 1);
+  return !!x && !!a?.at && !!b.first && a.act === b.act && x.who.some((p) => { const u = [a.at![0] - p.at[0], a.at![2] - p.at[2]], v = [b.first![0] - a.at![0], b.first![2] - a.at![2]], w = Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]); return w < 1 || (u[0] * v[0] + u[1] * v[1]) / w > 0.6; });
+});
 /** At least so many half seconds without getting nearer. Everybody looks around now and then. */
 const PATIENCE = 12;
 export function faults(tr: Trace): Fault[] {
@@ -240,6 +252,8 @@ export function faults(tr: Trace): Fault[] {
   // Stays at the same spot are the same place.
   const spots: Vec3[] = [], placeOf = stays.map((s, k) => { if (!s.at) return -1; if (s.glides) return 10_000 + k; const i = spots.findIndex((p) => far(p, s.first!) < 3); return i < 0 ? spots.push(s.first!) - 1 : i; });
   const reason = (s: Stay) => s.cause !== '' && s.cause !== 'reached';
+
+  const onward = onwards(tr);
 
   // ---- Jumps ----
   const spent = Array.from({ length: crew }, () => new Set<number>()), detours = stays.map(() => false);
@@ -257,7 +271,7 @@ export function faults(tr: Trace): Fault[] {
   stays.forEach((b, k) => {
     const a = stays[k - 1];
     if (!a?.at || !b.at || a.act !== b.act) return;
-    if (!b.cause) say(b.act, 'changes for nothing', b.at, b.from, 0, `from ${where(a.at)}`);
+    if (!b.cause && !onward[k]) say(b.act, 'changes for nothing', b.at, b.from, 0, `from ${where(a.at)}`);
     // Back where it was, and nothing has happened in between.
     let j = k - 1;
     while (j >= 0 && stays[j].act === b.act && !reason(stays[j + 1]) && b.from - stays[j].to < 1350) { if (placeOf[j] === placeOf[k] && j < k - 1) break; j--; }
@@ -281,7 +295,7 @@ export function faults(tr: Trace): Fault[] {
       if (run.length >= PATIENCE) {
         const count = new Map<string, { what: Kind; n: number; q: number; note: string }>();
         for (const q of run) {
-          const x = samples[q], st = stays[x.stay], me = x.who[i], near = me.flat < 3.5, busy = crew > 1 && x.who.some((o, k) => k !== i && o.works && o.flat < 6);
+          const x = samples[q], st = stays[x.stay], me = x.who[i], near = me.flat < THERE, busy = crew > 1 && x.who.some((o, k) => k !== i && o.works && o.flat < 6);
           const what: Kind = !st.at ? 'no marker' : st.gone && x.t - st.gone.t > 60 ? 'stays behind' : st.bad && !near ? 'leads nowhere' : detours[x.stay] ? 'to and fro' : near && busy ? 'work for one' : near ? 'arrives, and nothing' : 'no nearer';
           const note = what === 'stays behind' ? `${st.gone!.what} is gone` : what === 'leads nowhere' ? st.bad : what === 'no nearer' && me.drives ? 'in a car' : '', key = what + x.stay, c = count.get(key);
           if (c) c.n++; else count.set(key, { what, n: 1, q, note });
@@ -293,7 +307,7 @@ export function faults(tr: Trace): Fault[] {
     };
     samples.forEach((x, q) => {
       const me = x.who[i], st = stays[x.stay], key = `${x.act} ${placeOf[x.stay]}`, b = best.get(key), goal = tr.words.some((v) => v.act === x.act);
-      const idle = me.free && !me.works && !spent[i].has(q) && !(me.flat < 3.5 && x.lively) && (st.at ? true : goal && !x.lively);
+      const idle = me.free && !me.works && !spent[i].has(q) && !(me.flat < THERE && x.lively) && (st.at ? true : goal && !x.lively);
       if (!idle) { end(); was = false; return; }
       // After a fight he stands somewhere else. What he had before does not count.
       const gained = !b || !was || me.rem < b.rem - 0.5 || me.flat < b.flat - 0.5 || (st.glides && q > 0 && flat(me.at, samples[q - 1].who[i].at) > 1);
@@ -314,7 +328,7 @@ export function faults(tr: Trace): Fault[] {
     const at = stays.find((q) => q.act === v.act)?.at ?? null, n = v.goal.trim().split(/\s+/).length, next = tr.words[k + 2];
     if (n > 4) say(v.act, 'more than four words', at, v.t, 0, `“${v.goal}”`);
     if (next && next.t - tr.words[k + 1].t < 150) say(next.act, 'two goals in five seconds', at, next.t, 0, `“${v.goal}”, “${tr.words[k + 1].goal}”, “${next.goal}”`);
-    if (!v.met && v.until - v.t > 60) say(v.act, 'a name nobody knows', at, v.t, 0, `“${v.goal}”`);
+    if (!v.met && stems(v.goal).length && v.until - v.t > 60) say(v.act, 'a name nobody knows', at, v.t, 0, `“${v.goal}”`);
     const list = stems(v.goal), names = v.names.flatMap((q) => stems(q.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^a-z]+/gi, ' ')));
     if (at && names.length && list.length && !list.some((x) => names.some((y) => same(x, y)))) say(v.act, 'words and marker differ', at, v.t, 0, `to be read: “${v.goal}” at ${v.names.slice(0, 5).join(', ')}`);
   });
@@ -324,13 +338,13 @@ export function faults(tr: Trace): Fault[] {
 /** Every jump within an act: with a reason, because somebody was there, for nothing. And how many of them went back to where it had been. */
 export function moves(traces: Trace[]): Moves[] {
   const out = new Map<string, Moves>();
-  for (const { stays } of traces) stays.forEach((b, k) => {
+  for (const tr of traces) { const { stays } = tr, onward = onwards(tr); stays.forEach((b, k) => {
     const m = out.get(b.act) ?? { act: b.act, jumps: 0, reached: 0, nothing: 0, back: 0 }, a = stays[k - 1];
     out.set(b.act, m);
     if (!a?.at || !b.first || a.act !== b.act) return;
-    m.jumps++; if (b.cause === 'reached') m.reached++; if (!b.cause) m.nothing++;
+    m.jumps++; if (b.cause === 'reached') m.reached++; if (!b.cause && !onward[k]) m.nothing++;
     if (stays.slice(0, k - 1).some((o) => o.act === b.act && o.first && far(o.first, b.first!) < 3)) m.back++;
-  });
+  }); }
   return [...out.values()];
 }
 const where = (p: Vec3) => p.map((v) => v.toFixed(0)).join(' ');
@@ -370,17 +384,22 @@ export async function arrow(args: string[], project = fileURLToPath(new URL('../
   const build = simBuild(), traces: Trace[] = [], all: Row[] = [], began = Date.now(), per = turns.length / missions.length;
   mkdirSync(out, { recursive: true });
   console.log(`${turns.length} games on build ${build}`);
-  await pool<Turn, Trace>(fileURLToPath(import.meta.url), turns, option('budget', '900'), (turn, tr) => {
+  const tell = (tr: Trace) => {
+    const { turn } = tr;
     traces.push(tr);
     const mine = traces.filter((t) => t.turn.mission === turn.mission);
     if (mine.length < per) return;
-    const list = rows(mine.flatMap(faults), mine).filter((r) => !only || r.act === only), done = mine.filter((t) => t.finished).length, helped = mine.flatMap((t) => t.helped);
+    const list = rows(mine.flatMap(faults), mine).filter((r) => !only || r.act === only), done = mine.filter((t) => t.finished).length, helped = mine.flatMap((t) => t.helped), hops = moves(mine);
     all.push(...list);
-    writeFileSync(join(out, `${turn.mission}.json`), JSON.stringify({ build, mission: turn.mission, games: mine.map((t) => ({ ...t.turn, seconds: t.seconds, finished: t.finished, helped: t.helped })), moves: moves(mine), rows: list, stays: mine.map((t) => t.stays) }));
+    writeFileSync(join(out, `${turn.mission}.json`), JSON.stringify({ build, mission: turn.mission, games: mine.map((t) => ({ ...t.turn, seconds: t.seconds, finished: t.finished, helped: t.helped })), moves: hops, rows: list }, null, 1));
     console.log(`\n${turn.mission}: ${done} of ${per} games to the end, ${clock(mine.reduce((n, t) => n + t.seconds, 0) / per)} each, helped on ${helped.length} times${helped.length ? ` (${[...new Set(helped.map((h) => `${h.act}: ${h.how}`))].join(', ')})` : ''}`);
-    console.log(`  marker: ${moves(mine).filter((m) => m.jumps).map((m) => `${m.act} ${m.jumps} jumps, ${m.nothing} for nothing, ${m.back} back`).join(' | ') || 'never jumps'}`);
+    console.log(`  marker: ${hops.filter((m) => m.jumps).map((m) => `${m.act} ${m.jumps} jumps, ${m.nothing} for nothing, ${m.back} back`).join(' | ') || 'never jumps'}`);
     for (const r of list) if (args.includes('--long') || r.lost >= 2 || !['words and marker differ', 'changes for nothing', 'no nearer', 'arrives, and nothing', 'no marker'].includes(r.what)) console.log(line(r));
-  }, false, Number(option('lanes', '3')));
+  };
+  // Every game is kept, so that a better judge need not wait for the games again: --judge
+  const file = (t: Turn) => join(out, `${t.mission}-${t.seed}-${t.crew}.trace.gz`);
+  if (args.includes('--judge')) for (const t of turns) { try { tell(JSON.parse(gunzipSync(readFileSync(file(t))).toString(), (k, v) => (v === null && (k === 'rem' || k === 'flat') ? Infinity : v))); } catch (e) { console.log(`no game kept for ${t.mission}, seed ${t.seed}, ${t.crew}: ${String((e as Error).message).slice(0, 80)}`); } }
+  else await pool<Turn, Trace>(fileURLToPath(import.meta.url), turns, option('budget', '900'), (turn, tr) => { writeFileSync(file(turn), gzipSync(JSON.stringify(tr))); tell(tr); }, false, Number(option('lanes', '3')));
   if (missions.length > 1) { console.log('\nThe dearest of all'); for (const r of all.sort((a, b) => b.lost - a.lost).slice(0, 40)) console.log(line(r)); }
   console.log(`\n${traces.length} games, ${Math.round(traces.reduce((n, t) => n + t.seconds, 0) / 60)} minutes of play in ${Math.round((Date.now() - began) / 1000)} s. Lists: ${out}`);
   return traces.length ? 0 : 1;
