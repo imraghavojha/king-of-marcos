@@ -104,5 +104,5 @@ for u in (-W3 + 0.09, W3 - 0.09): m.box((u - 0.08, -0.08, -1.75), (u + 0.08, 0.0
 m.box((-W3 + 0.17, -0.045, -0.35), (W3 - 0.17, 0.045, 1.0), "paint#5a1a1c@0.12")
 for o in (1, -1):
     r_ = (-o, 0, 0)
-    for words, zz, hh_ in (("ROY F. MITTA", 0.56, 0.24), ("PHYSICS", 0.24, 0.14), ("ENGINEERING TECHNOLOGY", 0.0, 0.14)): m.text(words, (0, o * 0.046, zz), hh_, "paint#ece6d6@0.08", 0.006, right=r_, fit=2.6)
+    for words, zz, hh_ in (("ROY F. MITTE", 0.56, 0.24), ("PHYSICS", 0.24, 0.14), ("ENGINEERING TECHNOLOGY", 0.0, 0.14)): m.text(words, (0, o * 0.046, zz), hh_, "paint#ece6d6@0.08", 0.006, right=r_, fit=2.6)
     m.quad((-1.25, o * 0.047, 0.46), (1.25, o * 0.047, 0.46), (1.25, o * 0.047, 0.475), (-1.25, o * 0.047, 0.475), "paint#b08a3c@0.1", (0, o, 0))

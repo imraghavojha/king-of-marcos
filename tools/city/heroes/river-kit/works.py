@@ -166,7 +166,7 @@ def distant(h, m):
     for f, z0, z1, out, mat, *q in h.shell:
         s0, s1 = q or (0, f.length)
         if (z1 - z0) * (s1 - s0) > 2.0: m.quad(f.point(s0, out, z0), f.point(s1, out, z0), f.point(s1, out, z1), f.point(s0, out, z1), mat, (-f.dir[1], f.dir[0], 0))
-    for ring, z, mat in h.lids: m.face([(x, y, z) for x, y in ring], mat, (0, 0, 1))
+    for ring, z, mat in h.lids: m.face([(x, y, z) for x, y in ring], mat(*ring[0]) if callable(mat) else mat, (0, 0, 1))
 
 
 def flat_roof(h, name, rects, z, storey, over, under=None, holes=(), thick=0.25, step=4.4, build="steelDeck", supports=None):

@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
 import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
-import type { PlayerState, Vec3, VehicleId, WeaponId } from '../../shared/types.ts';
+import type { PlayerState, SoldierView, Vec3, VehicleId, WeaponId } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { direction, solidRay } from './aim.ts';
 import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
@@ -15,6 +15,8 @@ const SEAT: Record<VehicleId, [back: number, height: number]> = {
 };
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
+/** Half width, height and half length of the engines, in the order of their kind. */
+const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2, 7, 2.2], [1.1, 2.1, 0.3]];
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
@@ -30,6 +32,9 @@ export class ChaseCamera {
   private floor: number | null = null;
   private back = 2.4;
   private pace = 0;
+  private low = 0;
+  /** Siege engines are soldiers to the simulation, so rays through the world don't meet them. The game hands them over here. */
+  army: SoldierView | null = null;
   /** 0 between walls or under a low ceiling, 1 outdoors. */
   private open = 1;
   private kick = [0, 0];
@@ -102,7 +107,10 @@ export class ChaseCamera {
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, player.aiming ? 10 : 8, dt);
     this.side = ease(this.side, this.shoulder, 11, dt);
     this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
-    this.height = ease(this.height, driving ? seat[1] : eyeHeight(player) + 0.08, 12, dt);
+    // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
+    const low = !driving && player.stance === 'crouch';
+    this.height = ease(this.height, driving ? seat[1] : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
+    this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') this.floor = shown[1];
     this.floor = ease(this.floor, shown[1], 18, dt);
@@ -127,7 +135,7 @@ export class ChaseCamera {
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     const side = sign * Math.max(0, Math.min(Math.abs(wantSide), room));
     const base: Vec3 = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side];
-    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 - far) * z + (0.38 * this.pace + this.further) * (1 - z);
+    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.38 * this.pace + this.further) * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
@@ -135,8 +143,10 @@ export class ChaseCamera {
       free = Math.min(free, solidRay(world, [base[0] + right[0] * across, base[1] + up, base[2] + right[2] * across], behind, want + 0.25) - 0.22);
     // Rays can slip past the edge of a doorway or a stair wall. Come forward until the lens itself stands in the open.
     const crowded = (d: number) => world?.blocked(base[0] + behind[0] * d, base[1] + behind[1] * d - 0.1, base[2] + behind[2] * d, 0.15, 0.2) ?? false;
-    if (!driving) for (let i = 0; i < 10 && free > 0.35 && crowded(free); i++) free -= 0.2;
-    free = Math.max(0.35, free);
+    if (!driving) for (let i = 0; i < 16 && free > 0.12 && crowded(free); i++) free -= free > 0.6 ? 0.2 : 0.08;
+    free = this.beforeEngines(base, behind, free);
+    // Closer than that and the lens would leave the room.
+    free = Math.max(driving ? 0.35 : 0.12, free);
     this.back = free < this.back ? free : ease(this.back, free, 6, dt);
     // The blow drives the lens back too, as far as there is room.
     const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
@@ -148,5 +158,21 @@ export class ChaseCamera {
     const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
+  }
+
+  /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
+  private beforeEngines(from: Vec3, d: Vec3, far: number) {
+    const v = this.army;
+    if (!v?.engine) return far;
+    for (let i = 0; i < v.count; i++) {
+      const kind = v.engine[i];
+      if (!kind || (v.x[i] - from[0]) ** 2 + (v.z[i] - from[2]) ** 2 > 200) continue;
+      const [w, h, l] = ENGINES[kind - 1], cos = Math.cos(v.yaw[i]), sin = Math.sin(v.yaw[i]);
+      for (let t = 0; t < far; t += 0.15) {
+        const x = from[0] + d[0] * t - v.x[i], y = from[1] + d[1] * t - v.y[i], z = from[2] + d[2] * t - v.z[i];
+        if (y > 0.3 && y < h && Math.abs(x * cos - z * sin) < w && Math.abs(x * sin + z * cos) < l) { far = Math.max(0, t - 0.25); break; }
+      }
+    }
+    return far;
   }
 }

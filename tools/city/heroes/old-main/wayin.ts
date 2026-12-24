@@ -1,0 +1,36 @@
+// The two houses of the Quad without a door, played with the game's own movement and guns: break the glass, climb in, walk to the middle of the room.
+//   node --experimental-strip-types --no-warnings tools/city/heroes/old-main/wayin.ts     (needs a staged game in assets/built)
+import { readFileSync } from 'node:fs';
+import { cutGround, INDEX_PATH, loadCityTile, tilePath, tilesNear } from '../../../../src/shared/city-load.ts';
+import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
+import { Button, type Vec3 } from '../../../../src/shared/types.ts';
+import { Game } from '../../../../src/sim/index.ts';
+
+const bytes = (path: string) => { const b = readFileSync(`assets/built/${path}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+const index = JSON.parse(readFileSync(`assets/built/${INDEX_PATH}`, 'utf8')), ground = loadHeight(bytes(GROUND_PATH)); cutGround(ground, index.cuts ?? []);
+let bad = 0; const want = (what: string, ok: boolean, note = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what, note); };
+
+/** From `out`, shoot at `glass`, then walk the points. x west, y south, z up, in the building's axes. */
+function enter(slug: string, name: string, out: Vec3, glass: Vec3, path: Vec3[]) {
+  const { origin: o, yaw } = JSON.parse(readFileSync(new URL(`../${slug}/hero.json`, import.meta.url), 'utf8')) as { origin: Vec3; yaw: number }, C = Math.cos(yaw), S = Math.sin(yaw);
+  const world = ([x, y, z]: Vec3): Vec3 => [o[0] + x * C - y * S, o[1] + z, o[2] - x * S - y * C];
+  const g = new Game({ mission: 'test', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { ground, buildings: tilesNear(index, o[0], o[2], 90).flatMap((t) => loadCityTile(bytes(tilePath(t))).buildings) });
+  const p = g.s.players[0]; let seq = 0;
+  const at = (): Vec3 => { const x = p.position[0] - o[0], z = p.position[2] - o[2]; return [x * C - z * S, -(x * S + z * C), p.position[1] - o[1]].map((n) => +n.toFixed(2)) as Vec3; };
+  const go = (to: Vec3, ticks: number, buttons = 0, ahead = 1, pitch = 0) => { for (let i = 0; i < ticks; i++) { const t = world(to), dx = t[0] - p.position[0], dz = t[2] - p.position[2]; g.input(0, { seq: seq++, moveX: 0, moveY: Math.hypot(dx, dz) > 0.2 ? ahead : 0, buttons: i % 8 < 4 ? buttons : 0, yaw: Math.atan2(-dx, -dz), pitch, weaponSlot: 0 }); g.tick(); p.health = 100; p.ammo = Math.max(p.ammo, 8); } };
+  const w = world(out); p.position = [w[0], g.world.groundHeight(w[0], w[2], w[1] + 3), w[2]]; p.velocity = [0, 0, 0]; go(out, 20);
+  const past = (q: Vec3) => { const a = at(), k = Math.abs(glass[0] - out[0]) > Math.abs(glass[1] - out[1]) ? 0 : 1; return Math.sign(q[k] - glass[k]) === Math.sign(a[k] - glass[k]) && Math.abs(a[k] - glass[k]) > 0.4; };
+  const start = at(); go(path[0], 60, Button.jump); want(`${name}: shut while the glass is whole`, !past(path[0]), at().join(' ')); p.position = world(start); p.velocity = [0, 0, 0]; go(out, 10);
+  const eye = at()[2] + 1.6;
+  for (const h of [glass[2], glass[2] - 0.6, glass[2] + 0.6, glass[2] - 1.0]) for (const side of [-0.5, 0, 0.5]) { const k = Math.abs(glass[0] - out[0]) > Math.abs(glass[1] - out[1]) ? 1 : 0, aim = [...glass] as Vec3; aim[k] += side; go(aim, 40, Button.fire, 0, Math.atan2(h - eye, Math.hypot(glass[0] - out[0], glass[1] - out[1]))); }
+  for (const q of path) go(q, 130, q === path[0] ? Button.jump : 0);
+  const e = path[path.length - 1], a = at(); want(`${name}: in through the broken glass, to ${e.join(' ')}`, Math.hypot(a[0] - e[0], a[1] - e[1]) < 0.6 && Math.abs(a[2] - e[2]) < 0.2, a.join(' '));
+}
+enter('quad-lampasas', 'Lampasas, middle arch', [4.0, -18.5, 5.2], [4.0, -14.8, 6.5], [[4.0, -13.6, 5.2], [3.95, -11.0, 5.2]]);
+enter('quad-lampasas', 'Lampasas, from the bears to the west part', [-5.6, -3.3, 5.2], [-8.2, -3.3, 6.5], [[-9.4, -3.3, 5.2], [-11.8, -3.6, 5.2]]);
+enter('quad-lampasas', 'Lampasas, between the shelves', [0.8, -18.5, 5.2], [0.8, -14.8, 6.5], [[0.8, -13.6, 5.2], [3.95, -12.9, 5.2], [3.95, -11.3, 5.2], [8.28, -11.32, 5.2], [8.28, -9.6, 5.2]]);
+enter('quad-trauth-huffman', 'Trauth-Huffman, the long exam', [21.5, -14.2, 1.7], [26.7, -14.2, 2.8], [[27.9, -14.3, 1.96], [29.8, -14.4, 1], [31.7, -14.4, 0.6]]);
+enter('quad-trauth-huffman', 'Trauth-Huffman, advising', [15.2, -3.6, 1.5], [10.0, -3.6, 2.6], [[8.6, -3.4, 1.22], [5.2, -2.6, 0.6], [3.0, -2.6, 0.6]]);
+enter('quad-trauth-huffman', 'Trauth-Huffman, from the drill hall over the arch', [30.5, 8.0, 14.8], [26.7, 8.0, 16.8], [[25.8, 7.6, 15.7], [24.6, 5.6, 15.7], [20.6, 5.7, 15.7], [18.9, 4.4, 15.7]]);
+enter('quad-trauth-huffman', 'Trauth-Huffman, from the mess over the arch', [7.0, 4.25, 14.8], [10.0, 4.25, 16.8], [[11.2, 4.3, 15.7], [12.9, 5.6, 15.7]]);
+process.exitCode = bad ? 1 : 0;

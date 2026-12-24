@@ -47,12 +47,15 @@ export function person(g: Game, seed: number, i = 0) {
     /** No hand on the mouse. Only the game itself can turn the view now. */
     set rest(on: boolean) { rest = on; },
     get look(): [number, number] { return [camera.yaw, camera.pitch]; },
+    /** The game has put this player somewhere else and turned the view, as in core/game.ts. */
+    brought(yaw: number) { camera.yaw = yaw; camera.pitch = 0; speed[0] = speed[1] = 0; cover = glance = null; },
     play(s: Snapshot): InputFrame {
       const t = s.tick, p = s.players[i], at = p.position, v = s.soldiers, eye: Vec3 = [at[0], at[1] + eyeHeight(p) - 0.09, at[2]], kit = g.s.kit[i];
       if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = 0; }
       last = t;
       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
       camera.guide = guideOf(g);
+      camera.army = v;
       camera.update(1 / 30, p, at, world, lens, p.vehicle === null ? null : s.vehicles.find((c) => c.id === p.vehicle)?.kind);
       if (actOf(s) !== act) { act = actOf(s); since = t; stop = Math.max(stop, t + 40); }
       if (p.health < health - 1) { hurtAt = t; let d = 12, k = -1; for (let j = 0; j < v.count; j++) if (v.anim[j] !== DEATH) { const e = Math.hypot(v.x[j] - at[0], v.z[j] - at[2]); if (e < d) { d = e; k = j; } } hurtFrom = k < 0 ? null : [v.x[k], v.y[k] + 1, v.z[k]]; }

@@ -812,6 +812,45 @@ def fir(c):
             twig(48, y, s * 0.75, 58 - i * 6, 12)
 
 
+@card(96, 96)
+def boxleaf(c):
+    """A sprig of box, base at the bottom, see-through around it."""
+    c.im = Image.new("RGBA", c.im.size, (52, 72, 38, 0))
+    c.d = ImageDraw.Draw(c.im)
+    r = random.Random(4)
+    for x0, a in ((48, 0), (48, -0.5), (48, 0.5)):
+        c.line([(x0, 94), (x0 + 74 * math.sin(a), 94 - 80 * math.cos(a))], "#4c4a2c", 1.6)
+        for i in range(8):
+            t = 0.2 + i * 0.105
+            x, y = x0 + 74 * t * math.sin(a), 94 - 80 * t * math.cos(a)
+            for s in (-1, 1):
+                b = a + s * 0.95
+                L, w = 17 * (1.1 - t * 0.4), 5.6
+                e = (x + L * math.sin(b), y - L * math.cos(b))
+                m = ((x + e[0]) / 2, (y + e[1]) / 2)
+                n = (math.cos(b) * w, math.sin(b) * w)
+                c.poly([(x, y), (m[0] + n[0], m[1] + n[1]), e, (m[0] - n[0], m[1] - n[1])], r.choice(["#3a5a2c", "#466834", "#2f4a26", "#55753c"]))
+
+
+for i in range(2):
+    def print_(c, i=i):
+        """A shod hoof in thin mud: the crescent of the shoe, some of it missing, toe upwards."""
+        c.im = Image.new("RGBA", c.im.size, (88, 70, 50, 0))
+        c.d = ImageDraw.Draw(c.im)
+        r = random.Random(i)
+        for j in range(150):
+            a = math.radians(-215 + 250 * j / 150)
+            if r.random() < (0.10 if i else 0.2):
+                continue
+            q = r.uniform(23, 33)
+            s = r.uniform(2, 4.4)
+            c.oval(48 + q * math.cos(a) * 0.92, 46 + q * math.sin(a) * 1.08, s, s, r.choice(["#5a4632", "#4c3a29", "#685340"]))
+        for _ in range(26):
+            c.oval(48 + r.gauss(0, 24), 48 + r.gauss(0, 24), r.uniform(0.8, 2.6), r.uniform(0.8, 2.2), "#5f4b36")
+    CARDS[f"hoof_{i}"] = (96, 96, print_)
+simple("dumpster", 180, 100, "#4a5b4e", "#d9d6c8", (("NO MATTRESSES", 0.24), ("we mean it", 0.17)))
+
+
 for i in range(8):
     def plate(c, i=i):
         c.box(0, 0, 90, 70, "#33363a")

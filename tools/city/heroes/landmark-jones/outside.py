@@ -9,7 +9,7 @@ import pieces as P
 from pieces import box_light, cooler, duct, fan, rock, tuft
 
 STEEL, SLAT, BOARD, BOARD2, CONC = "steel#4d3a2c@0.4", "paint#5d4735@0.35", "planks#7d5a3c@0.35", "planks#8a6746@0.4", "concrete#bdb4a3@0.45"
-STONE, CAP, ROCK = "ashlar#d8cdb2@0.35", "stucco#e4dac2@0.35", ("granite#b9ae98@0.5", "granite#a39a88@0.5", "granite#c9bfa9@0.45")
+STONE, CAP, ROCK = "concrete#d6cbb1@0.4", "stucco#e4dac2@0.35", ("granite#b9ae98@0.5", "granite#a39a88@0.5", "granite#c9bfa9@0.45")
 IS = {"top": "steel#5a4636@0.4", "bars": "steel#4d3a2c@0.4", "steel": True}
 HP = math.pi / 2
 
@@ -20,6 +20,8 @@ def bay(plain, f, k, i, s0, s1, lo, hi, o, *r):
     if hi > 5: m.box((s0, -0.42, hi), (s1, 0.05, hi + 0.05), "stucco#e4dac2@0.35", "x- x+")
     if f.name == "fr": m.box((s0 - 0.16, 0, lo - 0.02), (s0 + 0.16, 0.12, hi - 0.28), "stucco#c9a57c@0.35", "y- z-")
     if f.name == "yd" and lo < 0 and o and o.get("build") == "rollDoor": c = (s0 + s1) / 2; [m.box((c + q * 1.62 - 0.1, 0, lo), (c + q * 1.62 + 0.1, 0.14, lo + 3.1), "paint#2b2b2a@0.4", "y-") for q in (-1, 1)]; m.box((c - 1.72, 0, lo + 3.02), (c + 1.72, 0.18, lo + 3.4), "paint#2b2b2a@0.4", "y-")
+    if lo < -1 and f.name in ("yd", "ws"):  # the lower storey is soft limestone, like Commons
+        c = (s0 + s1) / 2; hole = o and (c - o["w"] / 2 - 0.12, lo + o.get("sill", 0), c + o["w"] / 2 + 0.12, lo + o.get("sill", 0) + o["h"] + 0.3); x, y, _ = f.point(c, 0.3, 0); P.courses(m, f, s0, s1, max(lo, LAND(x, y) - 0.2), hi - 0.05, hole, "concrete#ab9f88@0.5"); P.drips(m, s0, s1, hi - 0.02, f"{f.name}{s0:.1f}", 1.1, hole=hole)
     return p
 
 
@@ -120,7 +122,7 @@ def roof(g):
     for x, y in ((-10.8, 17.0), (-7.2, 17.0), (-10.8, 26.6), (-7.2, 26.6), (0.6, 27.0)): fan(crew, x, y, R, 3)
     duct(crew, -9.0, 21.8, R, 9.5, 0.9, 0.8, 3); duct(crew, 0.2, 18.4, R, 6.0, 0.8, 0.75, 3, HP)
     for x, y in ((14.0, 15.2), (14.0, 20.6), (19.6, 15.2), (19.6, 20.6), (-29.5, 15.5), (-33.0, 28.0)):
-        m = crew.thing("skylight", x, y, R, 2.6, 2.0, 0.6, 3, kind="parapet", build="glass", inside=False); m.box((-1.3, -1.0, 0), (1.3, 1.0, 0.25), WH, "z-"); [m.face(q, "glass#a9bcc0", nn) for q, nn in (([(-1.22, -0.92, 0.25), (1.22, -0.92, 0.25), (1.22, 0, 0.58), (-1.22, 0, 0.58)], (0, -1, 2)), ([(-1.22, 0.92, 0.25), (1.22, 0.92, 0.25), (1.22, 0, 0.58), (-1.22, 0, 0.58)], (0, 1, 2)))]; [m.face([(u, -0.92, 0.25), (u, 0.92, 0.25), (u, 0, 0.58)], WH, (u, 0, 0)) for u in (-1.22, 1.22)]
+        m = crew.thing("skylight", x, y, R, 2.6, 2.0, 0.6, 3, kind="parapet", build="glass", inside=False); m.box((-1.3, -1.0, 0), (1.3, 1.0, 0.25), WH, "z-"); [m.face(q, P.SHEEN, nn) for q, nn in (([(-1.22, -0.92, 0.25), (1.22, -0.92, 0.25), (1.22, 0, 0.58), (-1.22, 0, 0.58)], (0, -1, 2)), ([(-1.22, 0.92, 0.25), (1.22, 0.92, 0.25), (1.22, 0, 0.58), (-1.22, 0, 0.58)], (0, 1, 2)))]; [m.face([(u, -0.92, 0.25), (u, 0.92, 0.25), (u, 0, 0.58)], WH, (u, 0, 0)) for u in (-1.22, 1.22)]
     for u, v in ((6.5, 20.5), (40.0, 12.0)): cooler(crew, *A(u, v), R, 3, ANG)
     for u, v in ((30.0, 8.5), (17.0, 5.0)): fan(crew, *A(u, v), R, 3)
 

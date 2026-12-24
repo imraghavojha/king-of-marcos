@@ -90,7 +90,7 @@ E.rooms(2, [(j, j, office(60 + j), f"3{j:02d}", None, "shut" if j == 7 else "ope
         [(1, 1, office(73), "321", None), (2, 3, use(store, 12), "322", "ARCHIVE"), (4, 4, use(washroom("W")), "324", "WOMEN"), (5, 5, use(washroom("M")), "325", "MEN"), (6, 8, meet(21), "326", "SENATE"), (9, 9, office(76), "329", None), (10, 10, office(77), "330", None, "shut")])
 E.rails([0, 4, 7, 11]); surrounds(E, "B")
 for k in range(3):  # what hangs in the corridor
-    for v, side_, y, kind in ((CORR0 + 0.08, "back", 6.4, 0), (CORR1 - 0.08, "gallery", -4.9, 1), (CORR0 + 0.08, "back", -1.4, 2), (CORR1 - 0.08, "gallery", 11.6, 0)):
+    for v, side_, y, kind in ((CORR0 + 0.08, "back", 7.1, 0), (CORR1 - 0.08, "gallery", -3.65, 1), (CORR0 + 0.08, "back", -0.45, 2), (CORR1 - 0.08, "gallery", 11.6, 0)):
         F = wall("x+" if side_ == "back" else "x-", E.x(v), y); f.cork(F, 0, k, 1.3, 0.9, k * 5 + kind + 31) if kind == 0 else f.notice(F, 0, k, (("SAY IT AGAIN",), ("PASSPORT DAY",), ("NIGHT OF FILMS",))[(k + kind) % 3], (("FREE TUTORS", "ROOM 128"), ("PHOTOGRAPHS", "ROOM 121"), ("SUBTITLED", "FRIDAYS AT EIGHT"))[(k + kind) % 3], field="paint#2f5a5e@0.2")
 
 exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))

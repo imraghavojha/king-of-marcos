@@ -2,7 +2,7 @@
 export const walks = {
   // Mission 4, from the cell to the grass. He rattles the bars and shoves the boards, which is how a player shortens the wait.
   tunnel: [
-    { wait: 0.4 }, { to: [1349.06, -216.68] },
+    { wait: 0.4 }, { to: [1348.65, -216.72] },
     { press: 128, times: 8, look: [1348.1, -35.01, -217.05] },
     { wait: 0.6 },
     { to: [1347.14, -216.0] },
@@ -42,7 +42,7 @@ export function walker(steps) {
   w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0;
   if (s.to) {
     const far = Math.hypot(s.to[0] - l.position[0], s.to[1] - l.position[2]); turn = turnTo(s.to[0], s.look?.[1] ?? null, s.to[1], 0.06); moveY = turn.off > 1.1 ? 0 : Math.max(0.25, 1 - turn.off);
-    if (far < 0.35 || w.t > 7) { if (w.t > 7) w.stuck++; w.n++; w.t = 0; }
+    if (far < 0.35 || w.t > 16) { if (w.t > 16) w.stuck++; w.n++; w.t = 0; }
   } else { if (s.look) turn = turnTo(...s.look, 0.045); if (w.t > (s.wait ?? s.times / 2)) { w.n++; w.t = 0; } }
   g.input.scripted = { moveX: 0, moveY, yaw: turn.yaw, pitch: turn.pitch }; return `${w.n}${w.stuck ? ` stuck ${w.stuck}` : ''}`;
 }

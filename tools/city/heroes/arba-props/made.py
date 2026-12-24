@@ -16,8 +16,8 @@ args = sys.argv[sys.argv.index("--") + 1:]
 part, parts, only = int(args[0]), int(args[1]), args[2].split(",") if len(args) > 2 else None
 todo = []
 # Triangles kept in the reduced version, where a sixth is too few
-FAR = dict(dryer_on=1000, dryer=600, washer=500, mattress=1100, sofa_long=3200, sofa_end=2400, fridge_open=1300, pillow_head=520, pillow_full=520, toilet=700, vanity=900, chair_gaming=2200)
-for f in ("soft", "hard", "yard"):
+FAR = dict(hoof_trail=40, hoof_stand=68, leaves_torn=260, hedge_a=700, hedge_b=700, hedge_eaten=600, dumpster=260, dryer_on=1000, dryer=600, washer=500, mattress=1100, sofa_long=3200, sofa_end=2400, fridge_open=1300, pillow_head=520, pillow_full=520, toilet=700, vanity=900, chair_gaming=2200)
+for f in ("soft", "hard", "yard", "lot"):
     if (HERE / f"{f}.py").exists():
         mark = hashlib.sha1((HERE / f"{f}.py").read_bytes() + (HERE / "kit.py").read_bytes()).hexdigest()[:12]  # change FAR: delete the piece's stamp
         todo += [(n, p, mark) for n, p in importlib.import_module(f).PIECES.items()]

@@ -123,11 +123,11 @@ test('a long look brings the subject closer, a glance or a step does not', async
   assert.equal(regard([horse], [10, 2, 5], 1.2, 0, null, clear), null, 'not beside the view'); assert.equal(regard([horse], [10, 2, 5], 0, -0.3, null, () => false), null, 'not through a wall'); assert.ok(framing(6, 24) < 16 + 4);
 });
 test('a walk keeps the player\'s camera on its own line, closer, and gives everything back', async () => {
-  const { Walks } = await import('../../../src/client/stage/film/walk.ts'), { render, environment } = await import('../../../src/client/render/api.ts'), { ctx } = stage(), walks = new Walks(), usual = render.grade, fill = environment.fill.value;
-  let on = true, last = 60, most = 0; const walk = { on: () => on, back: 1.2, low: 0.1, lens: 36, pace: 0.4, look: () => ({ stops: -1, fill: 0 }) }, head: [number, number, number] = [10, 3.6, 5];
+  const { Walks } = await import('../../../src/client/stage/film/walk.ts'), { render } = await import('../../../src/client/render/api.ts'), { ctx } = stage(), walks = new Walks(), usual = render.grade;
+  let on = true, last = 60, most = 0; const walk = { on: () => on, back: 1.2, low: 0.1, lens: 36, pace: 0.4, look: () => ({ stops: -1, fill: 0 }), veil: () => 0.9 }, head: [number, number, number] = [10, 3.6, 5];
   const step = () => { ctx.camera.position.set(10, 3.8, 8); ctx.camera.fov = 60; walks.update({} as never, 1 / 30, [walk], true); walks.apply(ctx, head); most = Math.max(most, Math.abs(ctx.camera.fov - last)); last = ctx.camera.fov; };
-  for (let i = 0; i < 180; i++) step(); assert.ok(Math.abs(ctx.camera.position.z - 6.2) < 0.05 && ctx.camera.position.x === 10); assert.ok(Math.abs(walks.pace - 0.4) < 0.01); assert.ok(ctx.camera.fov < 37 && render.grade.stops < -0.9 && environment.fill.value < 0.05);
-  on = false; for (let i = 0; i < 240; i++) step(); assert.equal(ctx.camera.position.z, 8); assert.equal(walks.pace, 1); assert.equal(render.grade, usual); assert.equal(environment.fill.value, fill); assert.ok(most < 1.6, `no jump, ${most.toFixed(2)}`);
+  for (let i = 0; i < 180; i++) step(); assert.ok(Math.abs(ctx.camera.position.z - 6.2) < 0.05 && ctx.camera.position.x === 10); assert.ok(Math.abs(walks.pace - 0.4) < 0.01 && walks.veil > 0.88); assert.ok(ctx.camera.fov < 37 && render.grade.stops < -0.9 && render.fill! < 0.05);
+  on = false; for (let i = 0; i < 240; i++) step(); assert.equal(ctx.camera.position.z, 8); assert.equal(walks.veil, 0); assert.equal(walks.pace, 1); assert.equal(render.grade, usual); assert.equal(render.fill, null); assert.ok(most < 1.6, `no jump, ${most.toFixed(2)}`);
 });
 test('the dead and the fleeing do not stop a scene, a man who was knocked down does', async () => {
   const { ANIMS } = await import('../../../src/shared/constants.ts'), can = (anim: (typeof ANIMS)[number]) => { const { ctx, film } = stage([{ x: 14, anim: ANIMS.indexOf(anim), pose: 0 }]); return film.play(scene, ctx); };

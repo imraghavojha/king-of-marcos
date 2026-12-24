@@ -45,6 +45,8 @@ class RenderApi {
   /** Seconds a change of `environment.weather` takes. */
   weatherSeconds = 20;
   grade: Grade = NEUTRAL;
+  /** Soft light beside the lens, 0 to 1, for films that want a face with a dark side. null: the renderer decides. Put it back to null afterwards. */
+  fill: number | null = null;
   snap = true;
   /** Set by the render module. */
   staticListener: ((box: THREE.Box3 | undefined, casts: boolean) => void) | null = null;

@@ -557,8 +557,17 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | captain/falls | He lies under his candles, and nobody comes to the door. |
 | chain | The chain of the ring is tied round the gallery rail with a pin and a lamp. |
 | knot | The same knot, for somebody who stands beside it. |
+| star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |
-| dome/hit | The dome comes in on one side. Blue evening and snow fall through the hole. |
+| mast/struck | A burning stone hits the saloon at the foot of the mast. Dust, embers, and a groan of steel. |
+| mast/falls | Sixty metres of mast go over, away from them, across the whole street, with her star at the end. |
+| mast/lies | It lies from the saloon to the dome, and it holds. There is a way. |
+| roof/falls | The roof behind them goes in. |
+| mast/sinks | The foot of the mast drops a metre into the house. Everything on it slides once. |
+| mast/slips | The mast lets go of the saloon and hangs from the courthouse. |
+| bridge/creaks | They are inside the dome, on six planks, with the star in front of them and forty candles under them. The planks complain. |
+| moment/hauled | Somebody has them by the collar and sets them down with the others. No picture. |
+| dome/hit | The dome comes in on one side: her star, with a mast behind it, or for those who are in the hall already, a stone. Blue evening and snow fall through the hole. |
 | ring/falls | One end of the bridge drops, jerks, swings to the other side, and then all of it goes. |
 | ring/lands | Iron on stone. Three candles in four go out. Then it is quiet. |
 | waiting | A wooden door with a latch and light under it. |
@@ -570,9 +579,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | names/read | She reads. People answer. One does not. |
 | names/bulb | She puts the page away and reaches up. |
 | freed/square | The bulb lights, then the string, then every shop round the Square. |
-| now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
+| now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/mast, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
 
-**The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)).
+**The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)). So are the bulbs of the star, wherever it goes ([moment.ts](10-epiphany/moment.ts)); the engine draws the steel.
 
 ## 11 · Last Mile
 
@@ -610,51 +619,45 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 
 ## 12 · Quiet Floor
 
-Use the sound coordinates in the mission's places.ts for each true and false tell.
+Acts: candles, quiet, dark, door, names.
 
-| Signal or prop | What the player sees |
+| Cue or prop | What it is |
 |---|---|
-| wick/desk | A hand cups the light behind the desk. |
-| alkek/dark-north | Light leaves the north shelves. |
-| wick/lab | The second snuffer closes over the lab light. |
-| alkek/dark-south | The second watcher loses the path across the study. |
-| alkek/suppressed | A puff of grey gas at the pistol muzzle. |
-| alkek/pages | Candlelit copyists lift pages together. |
-| alkek/hands-still | Every pen stops at once. |
-| alkek/bell | The hanging bell swings and the rope jerks taut. |
-| silence | The clapper pin comes out. |
-| alkek/clapper | The rope coils on the landing, bell still swaying silently. |
-| stacks/pinned | A binder waves a free arm from the staff passage. |
-| stacks/under-arm | He gets an arm around the rescuer. |
-| stacks/shutters | The metal grilles come down behind him. |
-| stacks/safe | The other binders make room at the treatment table. |
-| stacks/embers | A spark lands on loose leaves beside the southern binders. |
-| stacks/passing-books | Monks pass volumes along a line toward the stairs. |
-| stacks/pass-key | A brass key is left in the staff door. |
-| wax | The player lifts a puck of wax from beside the candle. |
-| cart/waxed | Brown wax coats the metal casters. |
-| cart | A book trolley follows the prop's changing position through the central aisle. |
-| cart/pass | A binder slides a red volume onto the moving pile. |
-| cart/offer | A second binder waves beside the next joint with folded felt. Pause with the brake on to let him tuck it under the casters. |
-| cart/tilt | The first loose books fall before the loaded shelves go over. |
-| cart/squeal | The front wheel vibrates and a brother turns his head. |
-| cart/wheel | A strip of carpet catches in the axle. |
-| cart/lever | An iron bookend gleams at the east window seat. |
-| cart/freed | The bookend lifts the caster and frees the carpet. |
-| stacks/domino | Books spill along the falling wooden partitions on the west side. |
-| cart/blankets | The binders pad the last joint with folded blankets. |
-| cart/unload | A stack of books slides onto the end table. |
-| stacks/ledger | A bandaged monk lifts a heavy red register. |
-| stacks/ink-wet | The name on the top sheet transfers to a hand. |
-| stacks/tracing | Two translucent pages line up against the light. |
-| alkek/door-shuts | The stair door closes on a strip of warm light. |
-| alkek/pen | A nib scratches at the window seat behind a shelf. |
-| alkek/false | A second hand taps a quill off the beat farther east. |
-| alkek/chair | An empty chair rolls backward. |
-| alkek/chain | A loose chain swings against the bridge shelf. |
-| alkek/cough | The Archivist covers his mouth behind the small study window. |
-| alkek/pen-drops | The pen rolls out from under the door. |
-| alkek/roll-of-missing | The reverse of the sheet has two columns of names, no readable copy. |
+| rope | The bell rope, three seconds with a knife on any of the floors it passes |
+| silence | The same rope, shot through |
+| cable | The wire of the alarmed door, by the foot of the south-west stair |
+| exit | The alarmed door from inside |
+| breakIn | The alarmed door from outside |
+| switch | The switch on floor 4 that ends the alarm |
+| list | The list on the lectern on floor 7 |
+| names | The list on the bench |
+| film/pen | Opening: a pen that stops because it has heard you |
+| monk/stops | A pen stops scratching. The most important sound of the mission, at the man |
+| monk/writes | It scratches again |
+| monk/goes | He gets up and goes for the rope. Sandals, fast |
+| monk/finds | He has found the end of the cut rope |
+| rope/cut | Fifteen metres of rope fall down the stairwell |
+| rope/shot | The same, after a shot |
+| alkek/bell | The bell, once, enormous, and it hums for eight seconds |
+| alkek/horn | A horn instead of the bell |
+| alkek/door | An electric alarm. Nobody in the building has ever heard one |
+| alkek/dark | Every candle goes out |
+| alkek/candles | They light them again |
+| alkek/still | It is over. Only wind |
+| blind/chain | The Archivist's chain on the carpet, every 1.3 s while he walks |
+| blind/hears | He stops. He has heard something |
+| blind/lifts | He raises his arm |
+| blind/strikes | A blow with an iron staff |
+| blind/loses | He has lost you, and breathes |
+| blind/dead | He lies between his shelves |
+| list/taken | Somebody has the list. Sheets fall |
+| readers/free | Four voices stop reading in the middle of a sentence |
+| cable/cut | A click, and the green lamp is out |
+| door/alarm | The door alarm, until `door/opens` |
+| door/off | Somebody has switched it off |
+| door/opens | The lock lets go |
+| names/read | A page is turned |
+| stacks/safe | The people with the books are alive |
 
 ## 13 · Bus Loop
 
@@ -732,6 +735,7 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | board | The horn under the scoreboard. |
 | board/horn | It sounds, long. |
 | herd/hush | Every head comes up. Nobody moves. |
+| film/stampede | Every head comes up. Then the whole hall moves. |
 | herd/go | All of them at once. |
 | line/horn | A trumpet at the far end of the field. |
 | line/charge | The riders come. |

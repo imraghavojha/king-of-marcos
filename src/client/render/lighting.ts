@@ -1,3 +1,4 @@
+import { PLAIN } from './quality.ts';
 import * as THREE from 'three/webgpu';
 import type { LampShadows } from './lamp-shadows.ts';
 import { eachLight, type Lights } from './lights.ts';
@@ -8,7 +9,7 @@ import { skyIrradiance, skyMirror } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { negateOnBackSide, cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionView, positionViewDirection, property, roughness, vec3, mix, If, smoothstep } = tsl;
+const { negateOnBackSide, cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionView, positionViewDirection, property, roughness, metalness, normalViewGeometry, diffuseColor, vec3, mix, If, smoothstep } = tsl;
 
 /** Low over the horizon a mirror that stands upright shows houses and trees, not the glow behind them. 1 where it shows the sky. */
 export const aboveSkyline = (normal: Node, toward: Node): Node => {
@@ -62,8 +63,31 @@ class SceneLights extends THREE.LightsNode {
     for (const part of [reflected.directDiffuse, reflected.directSpecular, reflected.indirectDiffuse, reflected.indirectSpecular]) part.toStack();
     const direct = (direction: Node, lux: Node): void => (this as Node).setupDirectLight(builder, this, { lightDirection: direction, lightColor: lux });
 
+    // three.js makes small curved things rougher so that they do not sparkle. On a helmet across the street that wipes out the sun in it,
+    // and an army turns into one dark carpet. Metal keeps most of its own polish. The antialiasing holds the sparkle still.
+    if (builder.shaderStage !== 'vertex' && builder.geometry?.hasAttribute('normal')) If(metalness.greaterThan(0.4), () => {
+      const slope = normalViewGeometry.dFdx().abs().max(normalViewGeometry.dFdy().abs()).toConst(), bend = slope.x.max(slope.y).max(slope.z);
+      roughness.subAssign(roughness.sub(0.33).max(0).min(bend.mul(0.7)));
+    });
     const sun = shadows.sunAt(position, flat).toVar('kmSun');
     direct(cameraViewMatrix.transformDirection(environment.sunDirection), environment.sunColor.mul(sun));
+    // A dot of sun smaller than a pixel comes and goes with the antialiasing, which averages it down. This gives it back.
+    if (builder.shaderStage !== 'vertex') reflected.directSpecular.mulAssign(smoothstep(12, 45, positionView.z.negate()).mul(smoothstep(0.4, 0.8, metalness)).mul(1.4).add(1));
+    // Cloth, hair, leaves, dust and worn stone are fuzzy. With the sun behind them their edge catches fire. The usual formula has none of it.
+    const against = positionViewDirection.negate().dot(cameraViewMatrix.transformDirection(environment.sunDirection)).toConst(), rim = normalView.dot(positionViewDirection).clamp().oneMinus().toConst();
+    const faces = flat.dot(environment.sunDirection).toConst(), edge = rim.pow(3.2).mul(against.mul(0.6).add(0.4).max(0).pow(2)).mul(smoothstep(0.3, 0.7, roughness)).mul(smoothstep(-0.45, 0, faces))
+      // What looks down, like the underside of a sill or a cap's brim, never sees the sun past its own body.
+      .mul(smoothstep(-0.75, -0.25, flat.y))
+      // A high or veiled sun makes no such edge, and thin twigs would look frosted.
+      .mul(environment.drama).mul(builder.context.worldNormal ? 0.3 : 1).toConst();
+    if (!PLAIN.has('rim')) If(edge.greaterThan(0.02), () => {
+      // The edge is just past the line where the surface turns away from the sun, so it needs its own look: does light come past a hand's width off the surface?
+      // One look is too coarse for a face, so close to the lens only the usual soft shadow counts.
+      // Far away the shadow maps are too coarse for it, and window sills would shine through their wall.
+      const past = sun.toVar(), away = positionView.z.negate();
+      If(faces.lessThan(0.1), () => { past.assign(past.max(shadows.sunAtPoint(position.add(flat.mul(0.07)).add(environment.sunDirection.mul(0.02))).mul(smoothstep(2, 6, away)).mul(smoothstep(26, 14, away)))); });
+      reflected.directDiffuse.addAssign(environment.sunColor.mul(past).mul(diffuseColor.rgb.mul(0.8).add(0.05)).mul(edge).mul(0.9));
+    });
     const share = cover.skyShare(position.add(flat.mul(0.15)), pixelNoise()).toVar('kmSky');
     // Lightning throws hard shadows for a moment. The map of heights is enough for them.
     If(environment.flash.w.greaterThan(1e-3), () => {
@@ -76,13 +100,15 @@ class SceneLights extends THREE.LightsNode {
     const baked = probes.light(position, flat).toVar('kmProbe');
     const open = share.mul(baked.a.oneMinus()).toConst();
     // Light that bounced off sunny ground and walls nearby. Baked volumes already contain it.
-    const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5);
+    const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5)
+      // Walls that face the sun throw it back at the shade opposite, and lit ground shines upward.
+      .mul(flat.y.mul(-0.45).add(flat.dot(environment.sunDirection).mul(-0.55)).add(1).max(0.2));
     // A trace of light everywhere, about what eyes get used to. A cellar at midnight is dark, not blank.
     const trace = vec3(0.075, 0.09, 0.12).mul(normalWorld.y.mul(0.35).add(0.65)).toVar();
     // What stands close to the camera never turns into a black shape. This is the soft light a film crew keeps beside the lens. It
     // follows the exposure, so it is always the same small part of the picture and nobody sees it in daylight.
     trace.addAssign(vec3(0.94, 0.98, 1.06).mul(normalView.z.mul(0.65).add(0.35).max(0.12)).mul(smoothstep(9, 2.2, positionView.z.negate())).mul(environment.fill).div(frame.exposure));
-    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).add(bounced).add(returned.mul(baked.a.oneMinus())).add(baked.rgb).add(trace));
+    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).mul(environment.drama.mul(-0.22).add(1)).add(bounced).add(returned.mul(baked.a.oneMinus())).add(baked.rgb).add(trace));
 
     const view = positionViewDirection, mirror = view.negate().reflect(normalView);
     const wide = roughness.mul(roughness);

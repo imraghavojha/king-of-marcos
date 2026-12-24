@@ -22,8 +22,8 @@ SLAB = 0.28
 
 CONC, RAW, WET = "concrete#a9a69e@0.22", "concreteWorn#a39f96@0.35", "concrete#8d8a83@0.3"
 TAN, TAN2 = "brickTan#c3a684@0.12", "brickTan#b09270@0.14"
-BAND = "ashlar#ddd5c3@0.12"
-SHEATH, TAPE, LIME = "paint#8d959a@0.1", "paint#a9cfe0@0.05", "paint#a3c940@0.06"
+BAND = "stucco#b7a688@0.35"  # cast stone: dull and warm
+SHEATH, TAPE, LIME = "drywall#83868a@0.25", "canvas#8b9aa1@0.2", "paint#a3c940@0.06"  # boards and tape on rough layers: `paint` mirrors the sky and turns them blue
 YELLOW, BRONZE, STUD, GALV = "paint#e6b51e@0.12", "paint#4b3a2b@0.15", "steel#b9bdc0@0.12", "steel#a3a8ab@0.2"
 BOARD, OSB, PLY, LUMBER = "drywall#d9d4c6@0.1", "osb#b99058@0.12", "planks#b78f5b@0.15", "lumber#c49c68@0.15"
 GRAVEL, RUST, BLUE = "gravelRoof#b7a283@0.2", "rust#8a4a2a@0.3", "paint#1f5fa8@0.2"

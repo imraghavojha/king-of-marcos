@@ -16,7 +16,7 @@ export class Herd {
   update(f: Frame, ctx: ClientContext, dt: number) {
     const eye = ctx.camera.position, start = f.cues.get('herd/go'), now = (f.s.tick - 1 + ctx.alpha - (start ?? 0)) / 30, to = wayOf(f), list: { k: number; at: Vec3; yaw: number; speed: number; far: number }[] = [];
     // The last horses are over the hills after fifty seconds, and nobody comes back into the gym.
-    if (start === undefined ? !f.is('officers', 'ridge', 'complete') : now < 50)
+    if (start === undefined ? !f.is('officers', 'ridge', 'last', 'complete') : now < 50)
       for (let k = 0; k < COUNT; k++) {
         const h = start === undefined ? { ...stall(k), speed: 0 } : horse(k, to, now);
         if (h) list.push({ k, ...h, far: (h.at[0] - eye.x) ** 2 + (h.at[2] - eye.z) ** 2 });

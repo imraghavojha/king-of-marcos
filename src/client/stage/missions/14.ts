@@ -64,7 +64,7 @@ export const officeHours: Score = (f) => {
   if (gone >= 0 && gone < 120) for (let i = 0; i < 4; i++) { const at = targets.reduce((a, t) => (Math.abs(Math.sin(yaw - face(GUN, t.at))) < Math.abs(Math.sin(yaw - face(GUN, a.at))) ? t : a)).at; f.put('struck' + i, 'blaze', f.at(at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 }); }
 
   // ---- McCoy's door
-  const lit = f.is('learned', 'complete');
+  const lit = f.is('learned', 'last', 'complete');
   if (lit) {
     f.light('porchLamp', porch(0, 2.7, 1.2), 4200, 10, 0xffd9a0, 170);
     f.light('porchOut', porch(0, 2.5, 4), 2200, 13, 0xffca86, 170);

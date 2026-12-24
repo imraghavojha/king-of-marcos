@@ -74,7 +74,7 @@ for (const [x, z] of [[35.4, 38], [35, 22], [22, -8], [-6, -4], [-20, 21], [-20,
 for (const [x, z, t] of [[33.2, 49.6, 1.3], [-18.6, 45, 4.5], [-17.4, 12, 4.9], [24, 66, 2.9]] as const) put('rack', x, z, t);
 for (const [x, z, t] of [[33, 3, 1.57], [33.4, -8.5, 1.57]] as const) put('pen', x, z, t);
 for (const [x, z] of [[36.2, 44], [31, 66], [-19, 28], [-31, 30], [20, -11], [-10, 71], [37.4, 19]] as const) put('barrels', x, z, roll() * 6);
-for (const [x, z, t] of [[-12.6, 38, 4.9], [-11.8, 17.4, 4.5]] as const) put('drums', x, z, t);
+for (const [x, z, t] of [[-12.4, 51.5, 5.3], [-11.8, 17.4, 4.5]] as const) put('drums', x, z, t);
 for (const [x, z, t] of [[28.4, 55.6, 0.2], [30, 55, 0.1], [29, 57, 0.4]] as const) put('crates', x, z, t);
 for (const [x, z, t] of [[29.6, 69, 0.3], [-5, 70, 1.2], [-34, 56, 1.5]] as const) put('trough', x, z, t);
 for (const [x, z, t] of [[14, 74, 1.5], [-20, 67, 0.4], [34, -15, 0.8], [-31, -14, 0.5], [21, 80, 0.2]] as const) put('wagon', x, z, t);

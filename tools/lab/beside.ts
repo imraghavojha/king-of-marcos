@@ -28,7 +28,7 @@ export const sheet = (list: Panel[], out: string, columns = 3) => draw(`<div cla
 export const pairs = (list: [Panel, Panel][], out: string) => draw(`<div class="grid" style="grid-template-columns:1fr 1fr">${list.flatMap(([a, b]) => [figure(a), figure(b)]).join('')}</div>`, out, 2200);
 
 export async function beside(args: string[], project: string): Promise<number> {
-  const [a, b] = args, films = join(process.env.LAB_REPORTS || join(project, 'reports'), 'films'), folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-frames-'));
+  const at = args.indexOf('--out'), option = (_: 'out') => (at < 0 ? '' : args[at + 1]), [a, b] = at < 0 ? args : args.filter((_, i) => i !== at && i !== at + 1), films = join(process.env.LAB_REPORTS || join(project, 'reports'), 'films'), folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-frames-'));
   let n = 0;
   const frame = (what: string, at?: number): string => {
     const [path, second] = what.split('@'), file = existsSync(path) ? path : join(project, path), t = at ?? (second === undefined ? undefined : Number(second));
@@ -48,21 +48,22 @@ export async function beside(args: string[], project: string): Promise<number> {
       return 0;
     }
     if (b) { const out = resolve(args[2] ?? 'beside.jpg'); await pairs([[{ image: frame(a), text: 'ours' }, { image: frame(b), text: basename(b) }]], out); console.log(out); return 0; }
-    const mission = readdirSync(films).find((m) => m === a || m.startsWith(`${a.padStart(2, '0')}-`)), home = mission && readdirSync(join(films, mission)).filter((f) => existsSync(join(films, mission, f, 'film.json'))).sort().at(-1);
+    const own = existsSync(join(a, 'film.json')), mission = own ? read(a).mission : readdirSync(films).find((m) => m === a || m.startsWith(`${a.padStart(2, '0')}-`)), home = own ? a : mission && readdirSync(join(films, mission)).filter((f) => existsSync(join(films, mission, f, 'film.json'))).sort().map((f) => join(films, mission, f)).at(-1);
     if (!mission || !home) { console.error(`No film of ${a} yet. npm run lab -- film ${a}`); return 2; }
-    const here = join(films, mission, home), { stills } = read(here), list = join(project, 'refs/references.json');
+    const here = home, out = option('out') || join(here, 'beside.jpg'), { stills } = read(here), list = join(project, 'refs/references.json');
     const refs = existsSync(list) ? ((JSON.parse(readFileSync(list, 'utf8')) as Record<string, Reference[]>)[mission.slice(0, 2)] ?? []) : [];
     if (!refs.length) { console.error(`No references for ${mission}. Add some to refs/references.json`); return 2; }
     // Each reference says what kind of moment it is for. Otherwise in turn.
-    const used = new Set<number>(), rows = refs.map((r): [Panel, Panel] => {
-      let i = stills.findIndex((s, k) => !used.has(k) && r.for && s.text.includes(r.for));
-      if (i < 0) i = stills.findIndex((_, k) => !used.has(k));
-      if (i < 0) i = 0;
-      used.add(i);
-      return [{ image: join(here, stills[i].file), text: `ours  ${stills[i].text}` }, { image: frame(r.file, r.at), text: r.text }];
+    const used = new Set<number>(), take = (i: number) => { if (i >= 0) used.add(i); return i; };
+    const match = refs.map((r) => take(stills.findIndex((s, k) => !used.has(k) && r.for && s.text.includes(r.for)))).map((i) => (i >= 0 ? i : take(stills.findIndex((_, k) => !used.has(k)))));
+    // A short film has few pictures. The same one twice says nothing new.
+    const rows = refs.flatMap((r, n): [Panel, Panel][] => {
+      const i = match[n];
+      if (i < 0) return [];
+      return [[{ image: join(here, stills[i].file), text: `ours  ${stills[i].text}` }, { image: frame(r.file, r.at), text: r.text }]];
     });
-    await pairs(rows, join(here, 'beside.jpg'));
-    console.log(join(here, 'beside.jpg'));
+    await pairs(rows, out);
+    console.log(out);
     return 0;
   } finally { rmSync(folder, { recursive: true, force: true }); }
 }

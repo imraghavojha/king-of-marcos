@@ -23,11 +23,13 @@ export class Lens {
   step(s: Snapshot, p: PlayerState, look: readonly [number, number], events: readonly SimEvent[] = [], guide: ChaseCamera['guide'] = null): Eye {
     // `look` has already been drawn towards it. Here it only makes the lens wider and moves it back.
     this.camera.guide = guide && { ...guide, pull: 0 };
+    this.camera.army = s.soldiers;
     const { camera } = this, me = this, from = this.was ?? p.position, jump = Math.hypot(...p.position.map((v, i) => v - from[i])) > 2.5, [a, b] = this.was ? this.turned : look;
     const glass = { position: { fromArray() {} }, rotation: { set(pitch: number, yaw: number) { me.shown = [yaw, pitch]; } }, get fov() { return me.fov; }, set fov(v: number) { me.fov = v; }, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
     // As in core/game.ts, react().
     for (const e of events) {
-      if (e.type === 'shot' && e.shooter === p.id) camera.shot(e.weapon, p.aiming);
+      if (e.type === 'brought' && e.player === p.id) look = [e.yaw, 0];
+      else if (e.type === 'shot' && e.shooter === p.id) camera.shot(e.weapon, p.aiming);
       else if (e.type === 'playerHurt' && e.player === p.id) camera.shake(Math.min(0.6, 0.15 + e.amount / 60));
       else if (e.type === 'explosion') camera.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - p.position[i])) / (e.radius * 5)));
     }
@@ -51,6 +53,13 @@ export function project(eye: Eye, p: Vec3): [x: number, y: number, z: number] {
 }
 const world_ = (m: Matter, a: number, b: number, c: number): Vec3 => { const { r, middle: o } = m; return [r[0] * a + r[3] * b + r[6] * c + o[0], r[1] * a + r[4] * b + r[7] * c + o[1], r[2] * a + r[5] * b + r[8] * c + o[2]]; };
 const local = (m: Matter, p: Vec3): Vec3 => { const { r, middle: o } = m, x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2]; return [r[0] * x + r[1] * y + r[2] * z, r[3] * x + r[4] * y + r[5] * z, r[6] * x + r[7] * y + r[8] * z]; };
+
+/** A box that is the top of a tower has a lower side inside the tower. What is in front of that is the tower itself, close by, and hides nothing. */
+function part(m: Matter, hit: Vec3): boolean {
+  if (!m.rest) return false;
+  const p = local(m, hit), near = Math.max(...m.half);
+  return p.every((v, k) => Math.abs(v) < m.half[k] + near) && m.rest.some(([a, b]) => p.every((v, k) => v > a[k] - 0.2 && v < b[k] + 0.2));
+}
 
 export interface Sight {
   /** Share of the rays to its near sides that arrive. */
@@ -83,7 +92,8 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
       rays++;
       const d: Vec3 = [p[0] - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]], far = Math.hypot(...d) || 1;
       // Its own walls and holes are part of it: whatever stops the ray inside the box is the thing itself.
-      if (solidRay(world, eye.at, [d[0] / far, d[1] / far, d[2] / far], far + 1) > far - 0.35) arrive++;
+      const stop = solidRay(world, eye.at, [d[0] / far, d[1] / far, d[2] / far], far + 1);
+      if (stop > far - 0.35 || part(m, eye.at.map((v, k) => v + (d[k] / far) * stop) as Vec3)) arrive++;
     }
   }
   bearings.sort((a, b) => a - b);

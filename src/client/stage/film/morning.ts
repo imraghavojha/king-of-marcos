@@ -72,7 +72,8 @@ export class Morning {
     this.head += ((up ? 0 : 1) - this.head) * (1 - Math.exp(-dt * (horn >= 0 ? 7 : 2.2)));
     const run = Math.max(0, horn - 1.1), speed = Math.min(11, run * 7), gone = run < 11 / 7 ? 3.5 * run * run : 5.5 * 11 / 7 + 11 * (run - 11 / 7), far = Math.hypot(away[0] - HEDGE[0], away[2] - HEDGE[2]), toward = face(HEDGE, away);
     const p = mix(HEDGE, away, gone / far); p[1] = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.8) ?? p[1];
-    const turn = clamp(run * 1.6), start = toward + 1.9, yaw = start + (toward - start) * turn;
+    // It stands with its head at the end of the hedge that is half eaten already. From there it turns the short way round.
+    const turn = clamp(run * 1.6), start = face(HEDGE, f.at('hedge', -1.26, 0, 1.15)), yaw = start + Math.atan2(Math.sin(toward - start), Math.cos(toward - start)) * turn;
     const sway = Math.sin(f.t * (speed > 1 ? 9 : 1.3)) * (speed > 1 ? 0.16 : 0.03), side = -0.5 + sway, sx = p[0] + Math.cos(yaw) * side + Math.sin(yaw) * 0.25, sz = p[2] - Math.sin(yaw) * side + Math.cos(yaw) * 0.25;
     this.saddle.position.set(sx, p[1] + 1.28 + Math.abs(sway) * 0.2, sz); this.saddle.candela = 420 * (0.94 + 0.06 * Math.sin(f.t * 13)); this.hung.position.copy(this.saddle.position); this.hung.rotation.set(0, yaw, sway * 0.9, 'YXZ');
     stageHorse(ctx, 1, { position: p, yaw, speed, graze: this.head, barding: 'cloth' });

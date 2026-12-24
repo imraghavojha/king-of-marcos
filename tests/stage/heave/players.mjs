@@ -1,5 +1,7 @@
 // How the recorder's player behaves. Each runs in the page before every frame and returns a note for the log.
 export const players = {
+  /** Stands there and looks. */
+  watch(g) { g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: g.view.pitch < 0.2 ? 0.02 : 0 }; const c = g.ctx.level.world.course, p = g.modules.find((m) => m.name === 'stage'); return `age ${c.age(0).toFixed(2)} taken ${c.taken.map((t) => t.length)} ready ${p.settled(g.ctx)}`; },
   /** Shoots like a person, keeps out of the way until it tips, runs for the gap, jumps, and looks back. */
   tower(g) {
     const l = g.ctx.local, s = g.ctx.snapshot, w = g.ctx.level.world, c = w.course;

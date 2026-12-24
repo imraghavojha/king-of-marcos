@@ -10,7 +10,8 @@ import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
 // Globs, so that a checkout in which the library has not been built yet still runs, only without its props.
 const library = Object.values(import.meta.glob('./library.json', { eager: true, import: 'default' }))[0];
 const files = import.meta.glob(['./library.bin', './*.bc7'], { eager: true, query: '?url', import: 'default' });
-const sites = import.meta.glob('../arba*/props.json', { eager: true, import: 'default' });
+// props.json is the newest build of a block, props.live.json the one that was published with the city. The one that fits the city is used.
+const built = import.meta.glob(['../arba*/props.json', '../arba*/props.live.json'], { eager: true, import: 'default' });
 const REACH = { low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
 const STRIDE = 32;
 
@@ -64,7 +65,9 @@ const nothing = { cells: [], settled: true, update() {}, power() {}, show() {}, 
 
 /** `panels` has the number of panels each block has in the running city. Props made for another build of a block are left out. */
 export async function installProps(ctx, panels) {
-  const slugs = Object.values(sites).filter((s) => panels[s.slug] === s.panels).map((s) => s.slug);
+  const sites = {};
+  for (const [path, s] of Object.entries(built).sort(([a], [b]) => Number(b.includes('.live.')) - Number(a.includes('.live.')))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
+  const slugs = Object.keys(sites);
   if (!library || !slugs.length || Object.keys(files).length < 3) return nothing;
   const get = (url) => fetch(url).then((r) => { if (!r.ok) throw Error(`${url}: ${r.status}`); return r.arrayBuffer(); });
   const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bc7', './surface.bc7'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
@@ -141,6 +144,7 @@ export async function installProps(ctx, panels) {
     const r = c.room, d = c.box.distanceToPoint(eye), limit = reach[c.depth] * (r?.near ?? 1) * (c.near ? 1.12 : 1);
     if (!r) return d < limit;
     const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
+    if (r.yard) return d < limit;
     if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (spot.inside) {
       if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));

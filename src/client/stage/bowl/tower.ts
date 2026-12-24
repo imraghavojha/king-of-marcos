@@ -7,7 +7,7 @@ import { bowl } from '../../../../content/missions/04-new-year/places.ts';
 import { BEAT, MAST, TOWER } from '../../../../content/missions/04-new-year/moment.ts';
 import { Part } from '../kit.ts';
 import { clamp, type Frame } from '../score.ts';
-import type { Air } from './air.ts';
+import { Beam, type Air } from './air.ts';
 import { material } from './kit.ts';
 
 const wood = 0x4a3524, dark = 0x2e2219, raw = 0x6b5036, rope = 0x6d5a3c, wine = 0x3f1116, iron = 0x26272a, galv = 0x7b8082, hide = 0x4b3526;
@@ -32,11 +32,14 @@ function timber(p: Part) {
   }
   for (let i = 0; i < 11; i++) p.box(i % 3 ? wood : dark, [0, 13.88, i * 0.42 - 2.1], [4.7 + 0.25 * wob(i), 0.13, 0.4], [0, 0.01 * wob(i), 0]);
   // Parapet of whatever was lying about: planks, hides, a road sign with its face to the wall.
-  for (const [ax, at] of [['x', -2.24], ['z', -2.24], ['z', 2.24]] as const) for (let i = 0; i < 10; i++) {
-    const u = i * 0.47 - 2.12, high = 1.18 + 0.16 * wob(i + at), box: [Vec3, Vec3] = ax === 'x' ? [[at, 13.94 + high / 2, u], [0.07, high, 0.43]] : [[u, 13.94 + high / 2, at], [0.43, high, 0.07]];
+  // Towards the stand there is only a rail, so that the marshals could see. It is what everybody lands on.
+  for (const y of [14.36, 14.8, 15.14]) p.rod(y > 15 ? raw : wood, [-2.24, y, -2.35], [-2.24, y + 0.03, 2.35], y > 15 ? 0.13 : 0.085);
+  for (const z of [-2.2, -1.1, 0, 1.1, 2.2]) p.rod(dark, [-2.24, 13.9, z], [-2.24, 15.2, z], 0.11);
+  for (const [ax, at] of [['z', -2.24], ['z', 2.24]] as const) for (let i = 0; i < 10; i++) {
+    const u = i * 0.47 - 2.12, high = 1.18 + 0.16 * wob(i + at), box: [Vec3, Vec3] = [[u, 13.94 + high / 2, at], [0.43, high, 0.07]];
+    void ax;
     p.box([wood, dark, raw, hide][(i * 5 + (at > 0 ? 2 : 0)) % 4], ...box, [0.02 * wob(i), 0, 0.02 * wob(i, 5)]);
   }
-  p.rod(raw, [-2.28, 15.16, -2.4], [-2.28, 15.2, 2.4], 0.1);
   // The ladder, longer than it needs to be.
   for (const s of sides) p.rod(raw, [2.52, 0, s * 0.27], [2.5, 15.1, s * 0.27], 0.085);
   for (let i = 0; i < 36; i++) p.rod(i % 7 === 3 ? 0x8a6d49 : wood, [2.51, 0.35 + i * 0.4, -0.3], [2.51, 0.35 + i * 0.4 + 0.02 * wob(i), 0.3], 0.05);
@@ -65,7 +68,9 @@ const crate = (p: Part) => { p.box(raw, [0, 0.33, 0], [0.76, 0.62, 0.74]); for (
 /** Draws the two pieces of the course where the course says they are, and what they do to the air. */
 export class Tower {
   private readonly tower = new T.Group(); private readonly mast = new T.Group(); private readonly glass: T.Mesh; private readonly paint: T.Material;
-  private readonly lamp: LocalLight; private readonly spill: LocalLight; private readonly loads: T.Mesh[] = [];
+  private readonly stump: T.Mesh; private readonly lamp: LocalLight; private readonly spill: LocalLight; private readonly loads: T.Mesh[] = [];
+  /** The air in front of the falling bank. */
+  private readonly shaft: Beam;
   private readonly m = new T.Matrix4(); private slam = false; private hit = false; private down = false;
   constructor(ctx: ClientContext) {
     this.paint = material();
@@ -76,27 +81,44 @@ export class Tower {
     for (const l of ctx.level?.mission.course?.pieces?.[0].loose ?? []) this.loads.push(mesh(l.model === 'barrel' ? barrel : crate, this.tower));
     for (const g of [this.tower, this.mast]) { g.matrixAutoUpdate = false; ctx.scene.add(g); }
     this.tower.name = 'Watch tower'; this.mast.name = 'Lamp mast';
+    // What stays standing of it.
+    this.stump = mesh((p) => { p.rod(galv, [0, -13.4, 0], [0, 0.35, 0], 0.68); for (let i = 0; i < 8; i++) p.box(iron, [0.31 * Math.cos(i * 0.8), 0.4, 0.31 * Math.sin(i * 0.8)], [0.05, 0.34, 0.17], [0.5 * Math.sin(i), -0.8 * i, 0.4]); }, ctx.scene);
+    this.stump.position.set(...bowl(MAST.x, MAST.z, MAST.y)); this.stump.visible = false;
     // The bank keeps burning on the way down, and drags its light over everything.
     this.lamp = render.lights.add({ position: [0, -500, 0], direction: [1, -1, 0], angle: 0.75, softness: 0.6, candela: 0, radius: 130, color: 0xfff1de, shadow: true });
-    this.spill = render.lights.add({ position: [0, -500, 0], candela: 0, radius: 22, color: 0xa9ccff });
+    this.spill = render.lights.add({ position: [0, -500, 0], candela: 0, radius: 46, color: 0xcfe0ff });
+    this.shaft = new Beam(ctx, [0, 0, 0], [0, -40, 0], 2.2, 11);
   }
   private put(o: T.Object3D, { r, p }: Pose) { this.m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1); o.matrix.copy(this.m); o.matrixWorldNeedsUpdate = true; }
   update(f: Frame, ctx: ClientContext, dt: number, air?: Air) {
     const course = ctx.level?.world.course;
     if (!course) return;
     const tick = (ctx.local as { clock?: number } | null)?.clock ?? f.s.tick, a = course.piece('tower'), b = course.piece('mast');
-    const tower = course.poseAt(a, tick), pole = course.poseAt(b, tick);
-    this.put(this.tower, tower); this.put(this.mast, pole);
+    const tower = course.poseAt(a, tick), straight = course.poseAt(b, tick);
     // The venue draws the mast while it stands. Ours takes over as it begins to go.
     const age = course.age(b, tick), gone = course.state.starts[b] > 0;
-    this.mast.visible = gone;
+    // The pole tears on one side first, so it turns about itself as it goes: its lamps swing over the deck and end up
+    // looking at the sky. Falling straight it would lie on its own light.
+    const twist = -0.78 * Math.PI * clamp((age - 0.7) / (BEAT.slam - BEAT.mast - 0.7)) ** 1.6 * (gone ? 1 : 0), c = Math.cos(twist), n = Math.sin(twist), q = straight.r;
+    const pole: Pose = { ...straight, r: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => k < 3 ? q[k] * c - q[k + 6] * n : k < 6 ? q[k] : q[k - 6] * n + q[k] * c) };
+    this.put(this.tower, tower); this.put(this.mast, pole);
+    this.mast.visible = this.stump.visible = gone;
     course.loose(a, tick).forEach((l, i) => { const o = this.loads[i]; if (o) { o.position.set(...l.at); o.visible = !l.off; } });
-    const slam = BEAT.slam - BEAT.mast, struck = BEAT.struck - BEAT.mast, alive = !gone ? 0 : age < slam ? 1 : age < struck ? (Math.sin(f.t * 47) * Math.sin(f.t * 13) > -0.35 ? 0.75 : 0.08) : age < struck + 0.5 ? (Math.sin(f.t * 61) > 0 ? 0.6 : 0) : 0;
+    const slam = BEAT.slam - BEAT.mast, struck = BEAT.struck - BEAT.mast, alive = !gone ? 0 : age < slam ? 1 : age < struck ? (Math.sin(f.t * 47) * Math.sin(f.t * 13) > -0.35 ? 0.8 : 0.4)
+      : age < struck + 5 ? (Math.sin(f.t * 61) * Math.sin(f.t * 17) > -0.2 ? 0.5 : 0.22) * clamp((struck + 5 - age) / 1.5) : 0;
     const head = toWorld(pole, [0.6, MAST.long - 1.8, 0]), way = toWorld(pole, [9, MAST.long - 1.8 - 3.4 * clamp(1 - age / 2), 0]);
-    this.lamp.set({ position: head, candela: 330000 * alive }); this.lamp.direction.set(way[0] - head[0], way[1] - head[1], way[2] - head[2]).normalize();
+    // On the way down it looks at whoever is on the tower, and only at the end at the seats it is about to hit.
+    const deck = toWorld(tower, [0, 13, 0]), far = Math.hypot(deck[0] - head[0], deck[1] - head[1], deck[2] - head[2]) || 1, turn = clamp(age / slam) ** 3 * 0.8,
+      at: Vec3 = [0, 1, 2].map((k) => ((deck[k] - head[k]) / far) * (1 - turn) + ((way[k] - head[k]) / 9.05) * turn) as Vec3;
+    // Whole until it hits. Then half its lamps are gone, and nobody wants to be blinded by the rest at five metres.
+    this.lamp.set({ position: head, candela: (age < slam ? 260000 : age < struck ? 110000 : 60000) * alive }); this.lamp.direction.set(...at).normalize();
+    this.shaft.aim(head, [head[0] + at[0] * 38, head[1] + at[1] * 38, head[2] + at[2] * 38]); this.shaft.set(alive * (age < slam ? 60 : 22));
     ((this.glass.material as T.MeshStandardNodeMaterial).emissiveIntensity) = 7800 * alive;
     const arcing = gone && age > slam && age < struck + 14 && Math.sin(f.t * 31) * Math.sin(f.t * 7.3) > 0.45;
-    this.spill.set({ position: toWorld(pole, [0.5, 14, 0]), candela: arcing ? 5200 : 0 });
+    // Lying at the foot of the tower it shines up through the boards, until the tower comes down on it.
+    // What it throws on the rows it rolls over, the flash as it lands, and the torn cables afterwards.
+    const flash = gone && age > slam ? Math.exp(-(age - slam) * 5) * 60000 : 0, over = toWorld(pole, [0, age < struck ? MAST.long - 5 : 14, 0]);
+    this.spill.set({ position: [over[0], over[1] + 3.2, over[2]], candela: flash + (age > slam && age < struck ? 15000 : age < struck + 5 ? 9000 : 0) * alive + (arcing ? (age < struck ? 9000 : 2600) : 0) });
     if (!air) return;
     if (!gone) this.slam = this.hit = this.down = false;
     const burst = (at: Vec3, n: number, size: number, up: number, alpha: number) => { for (let i = 0; i < n; i++) { const q = i * 2.399, r = Math.sqrt(i) * size * 0.45; air.puff({ x: at[0] + Math.cos(q) * r, y: at[1] + 0.6 + (i % 3) * 0.5, z: at[2] + Math.sin(q) * r, size, grow: 2.6, rise: up * (0.5 + (i % 4) * 0.25), dx: Math.cos(q) * 1.6, dz: Math.sin(q) * 1.6, life: 9 + (i % 5), alpha, tone: 0.85 }); } };
@@ -105,5 +127,5 @@ export class Tower {
     if (gone && age > struck && !this.hit) { this.hit = true; burst(bowl(TOWER.x, TOWER.z, 0.5), 12, 2.3, 1.2, 0.45); }
     if (gone && age > BEAT.over - BEAT.mast && !this.down) { this.down = true; burst(bowl(-44, TOWER.z, 2.4), 20, 2.8, 1.5, 0.5); }
   }
-  dispose() { for (const g of [this.tower, this.mast]) { g.removeFromParent(); g.traverse((o) => (o as T.Mesh).geometry?.dispose()); } this.paint.dispose(); (this.glass.material as T.Material).dispose(); this.lamp.remove(); this.spill.remove(); }
+  dispose() { this.stump.removeFromParent(); this.stump.geometry.dispose(); for (const g of [this.tower, this.mast]) { g.removeFromParent(); g.traverse((o) => (o as T.Mesh).geometry?.dispose()); } this.paint.dispose(); (this.glass.material as T.Material).dispose(); this.lamp.remove(); this.spill.remove(); this.shaft.dispose(); }
 }
