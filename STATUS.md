@@ -1,5 +1,8 @@
-state: done
-step: the seven buildings are live in build, but Colorado there (2f74582) is still the version without the tube post, see Take over; nothing is rendered in software on cloud machines any more, the Mac does all visual checks
+state: working
+step: measuring missions 09 to 12 with tools/lab/downs.ts on a clean origin/build f718852; 144 games are running
+
+**`--level` of `tools/lab/downs.ts` has no effect.** `Session` in `src/lab/session.ts` builds its `Game` from mission, campaign, seed and players only and drops `difficulty`; `Recipe` has no such field, and a cast in `downs.ts` hides it. Asked for easy, regular and hard, the game says `regular` each time. So every table made with `downs.ts` compares regular with regular. Not repaired, as ordered.
+
 ## Take over
 - Not `tools/cloud/look.mjs`: withdrawn by the owner's decision, please leave it out of `build`. Its section in the README is gone again.
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
