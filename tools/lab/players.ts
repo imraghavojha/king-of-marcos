@@ -291,7 +291,8 @@ function backtracker(g: Game, seed: number): Bot {
 
 /** Goes straight into a later act, from whatever side comes up. */
 function trespasser(g: Game, seed: number): Bot & { readonly target: string } {
-  const list = placesAhead(g), place = list[list.length - 1 - ((seed - 1) % Math.max(1, list.length))], body = new Body(g.world, seed + 9), wanderer = disobey('wanderer', g, seed);
+  // First the acts that begin when somebody walks in. The places of the others are worth a visit too.
+  const list = placesAhead(g).sort((a, b) => +a.open - +b.open), place = list[list.length - 1 - ((seed - 1) % Math.max(1, list.length))], body = new Body(g.world, seed + 9), wanderer = disobey('wanderer', g, seed);
   let entry: Vec3 | null = null;
   if (place) for (let n = 0; n < 24 && !entry; n++) {
     const a = seed * 2.4 + n * 0.7, r = place.radius * (0.85 - 0.03 * n), at: Vec3 = [place.at[0] + Math.cos(a) * r, 0, place.at[2] + Math.sin(a) * r];

@@ -129,19 +129,19 @@ export function trespass(g: Game, at: Vec3): string | null {
   for (let j = list.length - 1; j > step; j--) if (list[j].enter !== 'done' && within(regionOf(g, j), at)) return list[j].id;
   return null;
 }
-/** Places that belong to later acts, for someone who does not wait to be sent there. */
-export function placesAhead(g: Game): { act: string; at: Vec3; radius: number; inside(p: Vec3): boolean }[] {
+/** Places that belong to later acts, for someone who does not wait to be sent there. `open`: whoever walks in begins the act. */
+export function placesAhead(g: Game): { act: string; at: Vec3; radius: number; open: boolean; inside(p: Vec3): boolean }[] {
   const { mission } = g;
   if (mission.acts?.length) {
     const first = regionOf(g, 0);
     return mission.acts.slice(1).flatMap((a, i) => {
       const region = regionOf(g, i + 1), area = region.find((r) => !within(first, r.center));
-      return area ? [{ act: a.id, at: area.center, radius: area.radius, inside: (p: Vec3) => within(region, p) }] : [];
+      return area ? [{ act: a.id, at: area.center, radius: area.radius, open: a.enter !== 'done', inside: (p: Vec3) => within(region, p) }] : [];
     });
   }
   return mission.objectives.slice(1).flatMap((o) => {
     const area = o.area ? mission.areas[o.area] : undefined;
-    return area ? [{ act: o.id, at: area.center, radius: area.radius, inside: (p: Vec3) => within([area], p) }] : [];
+    return area ? [{ act: o.id, at: area.center, radius: area.radius, open: true, inside: (p: Vec3) => within([area], p) }] : [];
   });
 }
 export const hasActs = (mission: Mission) => !!mission.acts?.length;
