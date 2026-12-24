@@ -1,0 +1,78 @@
+// Runs test files, each in its own process, and says for every one how long it took and what failed.
+//   node tests/run.mjs                      everything, about a minute on four cores
+//   node tests/run.mjs --quick              types and the files in quick.txt
+//   node tests/run.mjs --table              everything, and writes TABLE.md
+//   node tests/run.mjs tests/sim net/codec  only files whose path contains one of these
+// --jobs 2 for fewer at once. Exits with 1 when something failed.
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const args = process.argv.slice(2), flag = (name) => args.includes(name) && !!args.splice(args.indexOf(name), 1);
+const quick = flag('--quick'), table = flag('--table'), at = args.indexOf('--jobs');
+// Somebody else is usually working on the Mac at the same time.
+const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
+const LIMIT = 240_000;
+
+const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules'));
+let files = all;
+if (quick) {
+  files = readFileSync('tests/quick.txt', 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
+  const gone = files.filter((f) => !existsSync(f));
+  if (gone.length) { console.error('tests/quick.txt names files that do not exist: ' + gone.join(', ')); process.exit(1); }
+}
+if (args.length) files = files.filter((f) => args.some((a) => f.includes(a.replace(/^\.\//, ''))));
+// Nothing played is nothing shown.
+if (!files.length) { console.error('No test file matches.'); process.exit(1); }
+
+// The long ones first, by the times of last time, so that none of them is left over at the end.
+const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S+) \| ([\d.]+) \|/gm)].map((m) => [m[1], Number(m[2])]) : []);
+files.sort((a, b) => (before.get(b) ?? 5) - (before.get(a) ?? 5) || (a < b ? -1 : 1));
+
+const run = (command, list) => new Promise((done) => {
+  const began = performance.now(), child = spawn(command, list, { stdio: ['ignore', 'pipe', 'pipe'] });
+  let text = '', late = false;
+  child.stdout.on('data', (d) => (text += d));
+  child.stderr.on('data', (d) => (text += d));
+  const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, LIMIT);
+  child.on('close', (code) => { clearTimeout(timer); done({ code, text, late, seconds: (performance.now() - began) / 1000 }); });
+});
+/** Names and reasons at the top level of a TAP report. */
+function read(file, { code, text, late, seconds }) {
+  const lines = text.split('\n'), count = (what) => Number(text.match(new RegExp(`^# ${what} (\\d+)`, 'm'))?.[1] ?? 0), failed = [], skipped = [];
+  lines.forEach((line, i) => {
+    const bad = line.match(/^not ok \d+ - (.*)/), skip = line.match(/^ok \d+ - (.*) # SKIP ?(.*)/);
+    if (skip) skipped.push([skip[1], skip[2] || 'no reason given']);
+    if (!bad) return;
+    const from = lines.findIndex((l, k) => k > i && /^  error:/.test(l)), one = lines[from]?.replace(/^  error: /, '') ?? '';
+    const more = []; for (let k = from + 1; /^ {4}/.test(lines[k] ?? '') && more.length < 9; k++) if (lines[k].trim()) more.push(lines[k].trim());
+    failed.push([bad[1], from < 0 ? '' : /^\|/.test(one) ? more.join(' ') : one]);
+  });
+  if (late) failed.push(['the file as a whole', `not finished after ${LIMIT / 1000} s`]);
+  else if (code && !failed.length) failed.push(['the file as a whole', lines.filter((l) => /Error/.test(l))[0]?.trim() ?? 'exit code ' + code]);
+  else if (!count('tests')) failed.push(['the file as a whole', 'it holds no test']);
+  return { file, seconds, pass: count('pass'), failed, skipped };
+}
+
+const began = performance.now(), results = [], todo = [...files];
+let types = null;
+const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
+const check = async () => { types = await run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']); if (types.code) console.log('FAILS  types\n' + types.text.split('\n').slice(0, 20).join('\n')); };
+await Promise.all([...(quick ? [check()] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
+
+const seconds = (performance.now() - began) / 1000, sum = (key) => results.reduce((n, r) => n + (Array.isArray(r[key]) ? r[key].length : r[key]), 0);
+results.sort((a, b) => b.seconds - a.seconds);
+const reasons = new Map();
+for (const r of results) for (const [name, why] of r.skipped) { const k = `${r.file}: ${why}`; reasons.set(k, [...(reasons.get(k) ?? []), name]); }
+for (const [k, names] of reasons) console.log(`skips  ${k} (${names.length})`);
+console.log(`\nslowest: ${results.slice(0, 6).map((r) => `${r.file} ${r.seconds.toFixed(1)} s`).join(', ')}`);
+if (types) console.log(`types: ${types.code ? 'FAIL' : 'clean'}, ${types.seconds.toFixed(1)} s`);
+console.log(`${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once`);
+if (table && !quick && !args.length) {
+  const cell = (s) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ').slice(0, 160);
+  writeFileSync('tests/TABLE.md', `# Every test file\n\nWritten by \`node tests/run.mjs --table\`. ${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once.\n\n| File | Seconds | Pass | Fail | Skip | What fails, or why it is left out |\n|---|---|---|---|---|---|\n` +
+    results.map((r) => `| ${r.file} | ${r.seconds.toFixed(1)} | ${r.pass} | ${r.failed.length} | ${r.skipped.length} | ${[...r.failed.map(([n, w]) => `**${cell(n)}**: ${cell(w)}`), ...new Set(r.skipped.map(([, w]) => 'skipped: ' + cell(w)))].join('<br>')} |\n`).join(''));
+}
+process.exit(sum('failed') || types?.code ? 1 : 0);
