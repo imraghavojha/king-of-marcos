@@ -1,5 +1,5 @@
-state: working
-step: on top of cloud/new-walk b588af37: stride:41 (yours), boss-gait:47 and the bottle (quiet:33) are done and pushed; squad:7, squad:17 and chase:36 are in the table below. Now mission 11 alone
+state: ready
+step: on top of cloud/new-walk b588af37: boss-gait:47 (f865c78f) and the bottle, quiet:33 (15bdd772), are done; stride:41 was yours; the three numbers each and mission 11 are below
 
 ## The three numbers you asked for
 Old walk = this state with ?gait=1, ec0bb15b as it is, now = this state. Standing error behind ±.
@@ -36,7 +36,21 @@ tests/sim, tests/core and tests/lab on this state: 932 pass, none fails, and the
 I looked at step() in src/sim/bosses/basis.ts, which you put together by hand: it is right.
 
 ## Broken without me
-The mission tests in which somebody is lured, on this state: two fail, and both fail on b588af37 without my commits too. still-water "whoever goes in beside the walk" (at 44 m the arrow turns round between two flights of steps, a note for the author of 5) and life-13 "every flight of arrows is announced before it is heard".
+The mission tests in which somebody is lured, on this state: sixteen files, four tests fail, and all four fail on b588af37 without my commits too: still-water "whoever goes in beside the walk" (at 44 m the arrow turns round between two flights of steps, a note for the author of 5) life-13 "every flight of arrows is announced before it is heard", dine-in "running spills it" and life-04 "his shirt is known in the cheap seats".
+
+## Mission 11 alone
+Nothing in the soldiers' numbers makes it harder: with the new walk one goes down no more often there than with the old one, and I cannot find your 7.3 on 558fd3ea again.
+Twelve games each, `person`, alone, regular, seeds 1 to 12, played with tools/lab/balance.ts; downs in ten minutes:
+
+| | old walk | new walk |
+|---|---|---|
+| ec0bb15b | 8.4 ±0.7 | 3.8 ±0.3 |
+| 558fd3ea | not played | 4.0 ±0.5 |
+| this state | 4.2 ±0.3 | 3.9 ±0.6 |
+
+If yours were played by somebody else, on hard, or over a few games only, that would explain the difference. The value is still above the bar of 2.5 for one alone, with either walk.
+
+A fault I found on the way, not mine: **the truck chase of mission 11 is skipped.** On this state the act `chase` ends after one tick in all 24 games, with both walks; on ec0bb15b it lasts 40 to 70 s. Since 40a6aa55 the lab's player gets into the car the marker stands on, so he jumps into the truck 0.4 s after it is stolen, while it does 5.6 m/s with three thieves in it, and the mission takes that for won back. A real player who stands at the bonnet can do the same. It shows in the labs on 16b25ba8 (5 of 12) and 558fd3ea (1 of 12) as well. For the author of 11: nobody gets in while a thief sits at the wheel and the truck is moving. For the lab: until then its numbers for `chase` and `run` say little.
 
 ## Open
-Mission 11 alone: twelve games with each walk are being played.
+Nothing of mine. No full lab has been played on this commit; the change to the game since b588af37 is one number, how long a guard looks at a broken bottle.
