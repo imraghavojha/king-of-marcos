@@ -1,4 +1,4 @@
-state: ready
+state: working
 step: mission 12, the big moment "The fire climbs": it can be played through, and nobody misses it in 21 games; the long measurement is running
 ## Take over
 Mission 12, a new act `fire` between `dark` and `door`. How it works: `content/missions/12-quiet-floor/NOTES.md`, "The fire". Its signals: `content/missions/SIGNALS.md`, section 12, "The fire".
@@ -21,6 +21,7 @@ One film decides more than pictures: act `fire` from the start to the first seco
 If pictures: `fire/far` + 2.5 s, `fire/slide` + 1 s, `fire/cane` + 3 s, `fire/bell` + 2 s, and the Quad in `names`.
 ## Needs from others
 - **ears.ts:** the horn (`boy`) should not come once `fire` is marked. I set the mark `boy` myself; a line `if (counters.fire !== undefined) return;` in front of it would say it more honestly.
-- **door.ts:** `DOWN` could begin at the foot of the open stair when `counters.fire` is set. I set `counters.down` and lead the first piece with my own `wayOut`.
+- **door.ts:** after the fire `DOWN` begins at its fifth point, on floor 4. I set `counters.down` for it, and `wayOut` sees to it that whoever has fallen further down is not sent back up. Both could live in `wayDown`.
+- **The house:** the open stair between 4 and the cellar is hard to climb with or without the fire: of 4 tries from 2 up to 4, 1 arrived within 40 s, and nobody of 4 got from the cellar to the side door in that time. The corner stair took 17 to 25 s in 8 of 8. So the way out leads there.
 - **blind.ts:** nothing. The fire uses the boss `archivist`, the groups `novice/0`, `novice/1`, and no counter of blind.ts. If the archivist patch renames the groups, `chain` in fire.ts is the one line to change.
 - **Sound (`src/client/audio/told.ts`):** all `fire/...` signals are silent so far. The three that matter: `fire/nods` (a pen stops), `fire/taps` (the stick, twice a second, at the piece `cane`), `fire/bell`.

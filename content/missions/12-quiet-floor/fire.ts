@@ -321,8 +321,8 @@ function begins(c: C) {
   for (const id of props) if (c.prop(id)?.active) c.act({ setProp: id, active: false });
   // Whoever has never been on four has not met the four students. They are there all the same.
   readers(c);
-  // The stair under the well leads straight down to two. From there it is the author's way again.
-  c.counters.down = DOWN.length - 2;
+  // The author's way down, from floor 4 on.
+  c.counters.down = DOWN.findIndex((p) => p[1] < FOUR + 1);
 }
 /** Every tick of the act. */
 export function fire(c: C) {
@@ -374,8 +374,12 @@ export function wayFire(c: C): Vec3 {
 }
 /** What lies or is missing afterwards, for whoever starts behind it. */
 const FALLEN = ['far7', 'far6', 'far5', 'near7', 'near6', 'near5', ...ROWS.map((_, k) => 'row' + k), 'beam', 'shut', 'gap5'];
-/** Behind the fire: down the open stair, which is in front of them, and then to the side door. */
-export const wayOut = (c: C): Vec3 => (crew(c)[0]?.position[1] > 5 ? [-399, 3.24, 19.6] : wayDown(c));
+/** Behind the fire: away from the well, along floor 4 to the corner stair in the south, which leads to the side door. Whoever has already come further down is not sent back up. */
+export function wayOut(c: C): Vec3 {
+  const p = crew(c)[0]?.position;
+  if (p && p[1] < 11) c.counters.down = Math.max(c.counters.down ?? 0, DOWN.length - 2);
+  return wayDown(c);
+}
 /** `house` puts everybody in his place. It runs once here, for a game that begins in this act or behind it. */
 export const peopled = (house: Beat): Beat => ({ id: 'peopled', when: (c) => { if (since(c, 'fire') < 0) house.when(c); return false; }, actions: [] });
 export const act = (house: Beat) => ({
