@@ -29,15 +29,17 @@ export const TABLE: Vec3[] = [[-652.05, FLOOR, 223.75], [-650.75, FLOOR, 223.75]
 export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05, 223.7];
 export const stands: Vec3[] = [[-651.85, FLOOR, 224.42], [-651.2, FLOOR, 224.42], [-652.5, FLOOR, 224.42], [-650.55, FLOOR, 224.42]];
 
+/** Somebody has to answer it or do it: it waits for its turn on the screen instead of being dropped (client/core/turns.ts). */
+const must = <T extends object>(line: T) => ({ ...line, must: true as const });
 export const words = {
-  rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
+  rule: must(say('master', 'Down! Put it down, all of you! That shelf is powder.')),
   door: say('master', 'That was my door.'),
-  here: say('master', 'Come here. Slowly. Hands on my table.'),
-  table: say('master', 'Hands. On the table.'),
-  smiths: say('master', 'You come through my door on a beam. Are you smiths?'),
-  sent: say('master', 'Has somebody sent you for my scholar?'),
-  missed: say('student', 'Did anybody notice I was gone? At school, I mean.'),
-  come: say('student', 'I could break all of it. Then I’m nobody again. You’re sure?'),
+  here: must(say('master', 'Come here. Slowly. Hands on my table.')),
+  table: must(say('master', 'Hands. On the table.')),
+  smiths: must(say('master', 'You come through my door on a beam. Are you smiths?')),
+  sent: must(say('master', 'Has somebody sent you for my scholar?')),
+  missed: must(say('student', 'Did anybody notice I was gone? At school, I mean.')),
+  come: must(say('student', 'I could break all of it. Then I’m nobody again. You’re sure?')),
   left: say('student', 'He’s not looking. Listen. Whatever you do, don’t look left.'),
   thirty: say('student', 'Here I say something and thirty people write it down.'),
   wolves: say('student', 'And it’s for wolves. They told me it’s for wolves.'),
@@ -119,8 +121,8 @@ function watched(c: C) {
   n['bn/off'] = off ? (n['bn/off'] ?? 0) + 1 : 0;
   if (n['bn/off'] > 40 && free(c)) {
     const first = mark(c, 'bn/table');
-    // Not every two seconds: into his own question he does not say it a second time.
-    if (first || since(c, 'bn/table') > 5) {
+    // The screen does not show the same sentence twice within twenty seconds, and nobody pays for one they have not been told.
+    if (first || since(c, 'bn/table') > 21) {
       n['bn/off'] = 0; n['bn/table'] = c.tick;
       if (!first) n['bn/none'] = (n['bn/none'] ?? 0) + 1;
       if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }

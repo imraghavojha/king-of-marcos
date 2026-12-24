@@ -48,7 +48,7 @@ export class Concourse {
       index.push(n, n + 1, n + 2, n, n + 2, n + 3, n, n + 2, n + 1, n, n + 3, n + 2);
     });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(st, 2)); g.setAttribute('seed', new T.Float32BufferAttribute(seed, 1)); g.setAttribute('normal', new T.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(index);
-    const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false }), q: Node = uv(), k: Node = attribute('seed', 'float'), p: Node = positionWorld.xz;
+    const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false }); m.userData.lean = { skip: true }; const q: Node = uv(), k: Node = attribute('seed', 'float'), p: Node = positionWorld.xz;
     const shore: Node = surfaceNoise(p.mul(0.33).add(k)), grit: Node = surfaceNoise(p.mul(1.7)), body: Node = q.sub(0.5).length().mul(2).add(shore.r.sub(0.5).mul(1.1)).add(grit.g.sub(0.5).mul(0.24));
     // Every stamp overhead runs through it.
     const beat: Node = frame.time.mul(1.7).fract(), wave: Node = surfaceNoise(p.mul(0.9).add(vec2(frame.time.mul(0.02), 0))).rg.sub(0.5).add(q.sub(0.5).normalize().mul(q.sub(0.5).length().mul(60).sub(beat.mul(26)).sin()).mul(beat.mul(-5).exp()).mul(0.35));

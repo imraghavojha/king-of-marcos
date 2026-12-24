@@ -69,7 +69,7 @@ const SENTENCES: [id: string, line: Line, now: (c: C) => boolean][] = [
   // The store
   ['store', lines.store, (c) => c.id === 'store' && c.elapsed > 1.5 && c.elapsed < 25 && c.used('chain') && stored(c)],
   ['far', lines.far, (c) => c.id === 'store' && stored(c) && never(c, 'tap/open') && !!c.looks('storeWindow', 45)],
-  ['gone', lines.gone, (c) => within(c, 'store/gone', 2.6, 5)],
+  ['gone', lines.gone, (c) => within(c, 'store/gone', 4.3, 7.5)],
   // The gun
   ['gun', lines.gun, (c) => waiting(c) && never(c, 'voice/hoist') && !!c.looks([-734, 17.6, 76], 80)],
   ['hoist', lines.hoist, (c) => waiting(c) && (!never(c, 'voice/gun') || !!c.near('gun', 20)) && !!c.near('gun', 34)],
@@ -104,6 +104,9 @@ export function voice(c: C) {
   if (sight(c)) { s.acts.crew.spoke = c.tick - 60; return; }
   // The moments speak for themselves (crane.ts, bench.ts). Only what comes after the talk is said from here.
   if ((c.big && c.big !== 'over' && c.big !== 'end') || !quiet(c)) return;
+  // He is about to look up: whoever speaks may finish, but nobody begins, or his shout is lost.
+  const next = s.acts.big;
+  if (next && next.step < 0 && next.since) return;
   for (const [id, line, now] of SENTENCES) if (never(c, 'voice/' + id) && now(c)) { mark(c, 'voice/' + id); c.act(line); spoken(c, line); return; }
 }
 

@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
+import type { Mission } from '../../src/sim/index.ts';
 import { place } from '../../src/lab/adapter.ts';
 import { Senses, stranger, stray, type Draw } from '../../tools/lab/stranger.ts';
 
@@ -28,4 +29,11 @@ test('a voice turns him away from a lamp', () => assert.ok(walk((p) => [light('b
 test('the lamps and people of the real stage reach him, and a game says how far he got', async () => {
   const seen = await stray(recipe, level(), 1, 900, () => false);
   assert.equal(seen.broken, ''); assert.ok(seen.stray.sees); assert.ok(seen.stray.acts.length); assert.equal(seen.session.tick >= 900 || seen.finished, true);
+});
+test('where he gives up there is a drawing of what he saw', async () => {
+  // Nothing to see or hear on an open plain, and the goal is two hundred metres off.
+  const mission = { id: 'plain', start: [0, 0, 0], objectives: [], areas: { all: { center: [0, 0, 0], radius: 900 }, far: { center: [0, 0, -200], radius: 3 } }, acts: [{ id: 'go', region: ['all'], beacon: 'far', quiet: true, done: () => false }] } as unknown as Mission;
+  const seen = await stray({ ...recipe, mission: 'plain', act: undefined }, { mission }, 1, 9000, () => false, null), lost = seen.failures.filter((f) => f.rule === 'stranger lost');
+  for (const f of lost) assert.match(f.picture, /^<svg[\s\S]*<\/svg>$/);
+  assert.ok(lost.length, `never lost: ${seen.reached}`);
 });

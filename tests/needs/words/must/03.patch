@@ -1,8 +1,8 @@
 diff --git a/content/missions/03-dine-in/lines.ts b/content/missions/03-dine-in/lines.ts
-index 4708be8..8ed680e 100644
+index ffab5d9..cc34182 100644
 --- a/content/missions/03-dine-in/lines.ts
 +++ b/content/missions/03-dine-in/lines.ts
-@@ -75,7 +75,7 @@ export const lines = {
+@@ -94,7 +94,7 @@ export const lines = {
    refused2: he('What are they doing up there?'),
    slipped: he('Seven bowls. Where’s the eighth?'),
    outside: say('marshal', 'He was nearly at the road. Sit him down.'),
@@ -11,7 +11,7 @@ index 4708be8..8ed680e 100644
    up2: say('player', 'It’s not done! Move, move!'),
    whole: say('sergeant', 'Let go! Let go of the rope!'),
    // The house
-@@ -105,7 +105,7 @@ export const lines = {
+@@ -124,7 +124,7 @@ export const lines = {
    sit: say('player', 'Lanterns. Sit down. Sit down with them.'),
    sitDown: say('marshal', 'You. Sit down. Nobody’s sent for you.'),
    whoLives: say('marshal', 'Anybody alive in here? Count off.'),
@@ -20,16 +20,16 @@ index 4708be8..8ed680e 100644
    isThree: say('player', 'Three.'),
    hisThree: he('That’s three. He’s had his soup.'),
    notThree: he('No. Three never lied to me.'),
-@@ -124,7 +124,7 @@ export const lines = {
+@@ -143,7 +143,7 @@ export const lines = {
    // The lane
    van1: say('cook', 'Not in the van. It’s full of kids. Here, take the bag.'),
    van2: say('cook', 'They chase lights. Take the taco car.'),
--  van3: say('cook', 'Meet me at the car wash.'),
-+  van3: { ...say('cook', 'Meet me at the car wash.'), must: true },
+-  van3: say('cook', 'Keep it lit. I’ll be at the car wash.'),
++  van3: { ...say('cook', 'Keep it lit. I’ll be at the car wash.'), must: true },
    finder: say('levy', 'This one was under the van, sir. He bites.'),
    shove: say('cook', 'I wasn’t lying. It really doesn’t run. Get behind it and push!'),
    shoveBoy: say('cook', 'It really doesn’t run. He’ll steer. Get behind it and push!'),
-@@ -199,18 +199,20 @@ export const lines = {
+@@ -207,18 +207,20 @@ export const lines = {
  
  /** What he asks. Everybody can see what he could know, and he knows more. */
  export interface Question { ask: Action; yes: Action; no: Action; none: Action }

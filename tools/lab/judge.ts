@@ -1,9 +1,9 @@
 // npm run lab -- judge 01 [--game 8080]   Everything a fresh critic needs, in one folder with one page:
-// the lab with the big moment, 90 s of real play on High with the GPU alone, stills next to the references, the worst moments, the frame times.
+// the lab with the big moment, 90 s of real play on High, stills next to the references, the worst moments, the frame times.
 //   --moment     the big moment alone, from 10 s before its warning to 5 s after its look back. Of the lab only the games about it, and no numbers
 //   --no-film    everything that needs no picture: for a cloud machine, or when the battery is low
 //   --games 3   --crews 2,2,4 (games for the numbers, alone and together, see numbers.ts)
-//   --seconds 90   --seeds 1   --act truck   --at 210   --shared (does not wait for the GPU alone, so the frame times say nothing)
+//   --seconds 90   --seeds 1   --act truck   --at 210   --alone (waits for the GPU alone; without it the frame times say nothing)
 // Writes reports/judge/<mission>/<time>/JUDGE.md. Ends with 1 if something in the table is not as it has to be.
 import { spawn } from 'node:child_process';
 import { constants, copyFileSync, createWriteStream, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

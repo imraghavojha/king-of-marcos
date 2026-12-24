@@ -111,7 +111,7 @@ export function lastMile(state: Campaign = {}): Mission {
         pressure: street,
         beats: [alive('life', life), alive('drive', guest, ...wheels, (c) => { if (c.counters.lid !== undefined) hunted(c, 33, 2, 4, ['bed', 'guest'], 5); }, wall)],
         nudge: () => [lines.idleRun],
-        done: (c) => c.counters.lid !== undefined && !!c.near('before', 34),
+        done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
       },
       {
         id: 'wagons',

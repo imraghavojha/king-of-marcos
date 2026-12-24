@@ -109,8 +109,12 @@ export const quietFloor: Score = (f) => {
   // Standing up he holds his lamp up and sees nine metres. Crouching he has a hand round it, and nobody sees him.
   for (const me of f.s.players) if (me.health > 0) {
     const low = me.stance === 'crouch' || me.stance === 'slide', at = f.at(me.position, 0.34, low ? 0.72 : 1.62, -0.42, me.yaw);
-    f.put('lamp' + me.id, 'flame', at, { size: low ? 0.5 : 0.8 });
-    f.light('hand' + me.id, at, (low ? 0.7 : 15) * flicker(f.t, me.id), low ? 2.4 : 9.5, 0xffbe7c);
+    // A thumb's width of light that shines away from you. Crouched there is a hand in front of it.
+    const down = Math.max(-1.2, Math.min(1.2, me.pitch - 0.1)), way: Vec3 = [-Math.sin(me.yaw) * Math.cos(down), Math.sin(down), -Math.cos(me.yaw) * Math.cos(down)], blink = flicker(f.t, me.id);
+    f.put('lamp' + me.id, 'handLamp', at, { yaw: me.yaw, pitch: down });
+    f.put('cone' + me.id, 'light', at, { cd: (low ? 1.6 : 85) * blink, radius: low ? 3 : 15, color: 0xffd9a8, dir: way, angle: low ? 0.8 : 0.52 });
+    // What comes back from the floor and from your own hand.
+    f.light('hand' + me.id, f.at(me.position, 0.2, 0.9, -0.5, me.yaw), (low ? 0.35 : 1.7) * blink, low ? 1.8 : 4, 0xffbe7c);
   }
   // The novices' lamps are covered as well. Only a slit.
   if (f.is('quiet', 'dark', 'door')) for (const [i, { at }] of NOVICES.entries()) f.light('novice' + i, [at[0], at[1] + 1.1, at[2]], 1.6, 3, WARM);

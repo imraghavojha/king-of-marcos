@@ -170,7 +170,7 @@ export function create(): ClientModule & { film(id: string): void } {
       }
     }
     item.seen = serial;
-    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius });
+    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
     const obj = item.object;
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;

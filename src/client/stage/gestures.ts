@@ -40,6 +40,14 @@ export const MORE = {
   letGo: 51,
   beg: 52,
   handsUp: 53,
+  /** Before they notice anybody, src/sim/pastime.ts. */
+  warm: 54,
+  stoke: 55,
+  argue: 56,
+  answer: 57,
+  peek: 58,
+  drag: 59,
+  push: 60,
 } as const;
 export const names = Object.keys(MORE) as (keyof typeof MORE)[];
 export const FIRST_MORE = MORE.putDown;
@@ -73,6 +81,8 @@ interface Thing {
   low: number;
   /** Lies on its side when he has put it down. */
   flat?: true;
+  /** It burns, so many metres before him. */
+  burns?: number;
   draw(p: import('./kit.ts').Part, kit: typeof import('./kit.ts')): void;
 }
 /** Metres from the bristles to the right hand, from the handle of the saw to the other one: as in gestures.py. */
@@ -168,6 +178,37 @@ const things: Partial<Record<number, Thing[]>> = {
         for (const x of [0, 0.34]) p.box(k.oak, [x, 0.2, -0.425], [0.05, 0.4, 0.014]);
         p.box(k.oak, [0.17, 0.42, -0.58], [0.62, 0.035, 0.2]);
         for (const x of [0.1, 0.2, 0.31]) p.rod(k.steel, [x, 0.43, -0.53], [x, x === 0.1 ? 0.475 : 0.44, -0.53], 0.007);
+      },
+    },
+  ],
+  // Embers between four stones, and the stick he turns them with. The flames are in update().
+  [MORE.stoke]: [
+    { hold: 'grip', low: 0.014, flat: true, draw: (p, k) => p.rod(k.wood, [0, 0.52, 0], [0.01, -0.08, 0], 0.026) },
+    {
+      hold: 'man',
+      low: 0,
+      burns: 0.95,
+      draw: (p, k) => {
+        const at = (r: number, a: number, y: number): [number, number, number] => [r * Math.cos(a), y, -0.95 + r * Math.sin(a)];
+        for (let i = 0; i < 9; i++) p.fragment(0x6f6a62, at(0.38, i * 0.7, 0.04), [0.17, 0.13, 0.16], [i, i, i]);
+        p.egg(0x15110f, [0, 0.01, -0.95], [0.7, 0.05, 0.7]);
+        for (let i = 0; i < 5; i++) p.rod(0x2b1c13, at(0.36, i * 1.26, 0.04), at(-0.05, i, 0.24), 0.07);
+        for (let i = 0; i < 5; i++) p.egg(0xff5a14, at(0.08 + 0.03 * i, i * 2.1, 0.06), [0.12, 0.05, 0.1], undefined, 60);
+      },
+    },
+  ],
+  [MORE.drag]: [
+    {
+      hold: 'man',
+      low: 0,
+      draw: (p, k) => {
+        const z = -0.93;
+        p.box(k.oak, [0, 0.27, z], [0.52, 0.42, 0.78], undefined, 0.012);
+        p.box(k.wood, [0, 0.51, z], [0.56, 0.08, 0.82], undefined, 0.02);
+        for (const d of [-0.26, 0.26]) p.box(k.steel, [0, 0.29, z + d], [0.535, 0.47, 0.045]);
+        for (const s of [-1, 1]) p.box(k.wood, [s * 0.22, 0.03, z], [0.06, 0.06, 0.84]);
+        p.box(k.brass, [0.274, 0.45, z], [0.016, 0.11, 0.09]);
+        for (const s of [-1, 1]) p.line(k.steel, [[-0.12, 0.44, z + s * 0.4], [-0.12, 0.52, z + s * 0.46], [0.12, 0.52, z + s * 0.46], [0.12, 0.44, z + s * 0.4]], 0.02);
       },
     },
   ],
@@ -416,6 +457,33 @@ export class Things {
           if (!g[i]) this.lay(item, { position: [view.x[i], view.y[i], view.z[i]], yaw: view.yaw[i] });
         }
       }
+    if (this.items.size || this.lit) this.burn(ctx);
+  }
+  private fires?: import('./bowl/fires.ts').Fires;
+  private lit = '';
+  /** The flames. Fetched when the first fire comes into sight. */
+  private burn(ctx: ClientContext) {
+    const list: { at: [number, number, number]; size: number; seed: number }[] = [];
+    for (const [id, items] of this.items)
+      for (const { mesh, thing } of items) {
+        if (!thing.burns || !mesh.visible) continue;
+        const q = this.tools!.a.set(0, 0.05, -thing.burns).applyQuaternion(mesh.quaternion).add(mesh.position);
+        list.push({ at: [q.x, q.y, q.z], size: 0.5, seed: id });
+      }
+    if (!list.length && !this.lit) return;
+    if (!this.fires) {
+      if (this.lit !== 'comes') {
+        this.lit = 'comes';
+        void import('./bowl/fires.ts').then(({ Fires }) => (this.fires = new Fires(ctx, 12, 4)));
+      }
+      return;
+    }
+    const now = list.map((f) => f.at.map((c) => c.toFixed(1)).join()).join(';');
+    if (now !== this.lit) {
+      this.lit = now;
+      this.fires.set(list);
+    }
+    this.fires.update(ctx.camera.position);
   }
   private what = '';
   /** What he had in his hands until just now. Undefined until he is drawn. */
@@ -487,6 +555,9 @@ export class Things {
   /** For a new run, or back at the last save. */
   reset() {
     for (const id of [...this.items.keys()]) this.drop(id);
+    this.fires?.dispose();
+    this.fires = undefined;
+    this.lit = '';
     for (const mesh of this.bowls.values()) mesh.removeFromParent();
     this.bowls.clear();
     this.bearers.clear();
