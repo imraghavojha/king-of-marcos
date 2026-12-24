@@ -16,7 +16,7 @@ test('on a winding staircase a soldier gets to a player on another floor, up and
       for (const unit of ['levy', 'manAtArms', 'spearman'] as const) {
         const g = new Game(config(5), { mission: arena({ start: floors[to] }), buildings, ground: land, capacity: 64 });
         g.tick();
-        g.runtime.act({ spawn: { unit, at: floors[from], fixed: true, pose: 'join', group: 'a' } });
+        g.runtime.act({ spawn: { unit, at: floors[from], fixed: true, pose: 'join' as never, group: 'a' } });
         const p = g.s.players[0];
         let t = 0;
         // He is there when he strikes. A spear reaches over half a flight.
