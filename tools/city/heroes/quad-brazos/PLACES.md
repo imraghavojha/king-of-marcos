@@ -27,7 +27,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`brazos0` 3, `brazos1` 13, `walk` 1
+`brazos0` 9, `brazos1` 29, `occupied` 4, `walk` 1
 
 ## Confirmed and guessed
 
@@ -36,5 +36,7 @@ Confirmed: outline, eaves and ridges (survey), limestone walls, the south-east g
 Guessed: the balcony of the north gable (half seen behind trees), the west, south and north fronts, all rooms.
 
 A real live oak stands in the court. Ours is wider than the court and grew through the walls, so the court has only its beds.
+
+Walked with the game's own movement (`quad-kit/walk.ts`, routes in `walks.json`): walk, court, hall, west door, balcony stair, stair down to the archive and out below the balcony. The court door and the archive door stand open.
 
 Set `occupied`: a banner on the gable, sandbags and a standard at the head of the court stairs.

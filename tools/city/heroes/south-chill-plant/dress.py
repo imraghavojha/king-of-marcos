@@ -93,7 +93,7 @@ def pumps(g):
     for i, (x, y) in enumerate(((4.5, 4.3), (5.7, 4.3), (6.9, 4.3), (4.5, 0.2), (5.7, 0.2))):
         pump(crew, x, y, G, i + 1); c = b.above(x, y, G + 1.4); band = (COLD, COLD, WARM, WARM, COLD)[i]; pipe(c, [(x + 0.2, y + 0.36, G + 1.55), (x + 0.2, y + 0.36, 3.7)], 0.13, band, 1.1, sides=8); pipe(c, [(x, y + 0.95, G + 0.6), (x, y + 1.25, G + 0.6), (x, y + 1.25, 3.4)], 0.13, band, 1.3, sides=8); valve(c, (x, y + 1.35, 1.9), 0.13, band)
     for x0, x1 in ((3.6, 5.7), (5.7, 7.8)): m = b.above((x0 + x1) / 2, 5.4, G); pipe(m, [(x0, 5.5, 3.5), (x1, 5.5, 3.5)], 0.2, COLD, 1.4); pipe(m, [(x0, 4.66, 3.8), (x1, 4.66, 3.8)], 0.2, WARM, 1.4); m = b.above((x0 + x1) / 2, 1.0, G); pipe(m, [(x0, 1.4, 3.5), (x1, 1.4, 3.5)], 0.2, WARM, 1.4)
-    crew.b.board(crew.on(4.9, 7.0, G).to and (4.9, 6.5, G), (6.3, 7.3), (4.3, 7.3), G + 1.1, G + 1.9); m = b.on(5.2, 6.8, G); [m.text(w, (5.3, 7.27, G + 1.68 - 0.17 * i), 0.1, INK, 0.002, right=(-1, 0, 0), fit=1.8) for i, w in enumerate(("PUMP 2 SINGS", "PUMP 4 LEAKS", "PUMP 5 OK", "WHO ATE MY LUNCH"))]
+    b.board((4.9, 6.5, G), (6.3, 7.3), (4.3, 7.3), G + 1.1, G + 1.9); m = b.on(5.2, 6.8, G); [m.text(w, (5.3, 7.27, G + 1.68 - 0.17 * i), 0.1, INK, 0.002, right=(-1, 0, 0), fit=1.8) for i, w in enumerate(("PUMP 2 SINGS", "PUMP 4 LEAKS", "PUMP 5 OK", "WHO ATE MY LUNCH"))]
     P.extinguisher(crew, 7.87, 6.3, G, (-1, 0)); P.bucket(b.on(7.3, 5.9, G), 6.9, 1.8, G, True)
 
 
