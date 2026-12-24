@@ -569,7 +569,7 @@ export class World implements MovementWorld {
     }
     const g = this.ground;
     if (g)
-      for (const o of g.nearby(x, z)) {
+      for (const o of g.nearby(x, z, true)) {
         const top = g.solidHeight(o, x, z);
         if (top > y + 0.39 && top - g.solids[o + 12] < y + h && g.solids[o + 13] !== 7) return true;
       }

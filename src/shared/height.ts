@@ -145,8 +145,22 @@ export class HeightField {
       z > g.z+(g.height-1)*g.step ? this.skirt : g, x, z);
   }
 
-  /** Nearby offsets into solids, for raycasts and physics chunk construction. */
-  nearby(x: number,z: number): readonly number[] { return this.buckets.get(cell(x,z)) ?? empty; }
+  private readonly over = new Map<number,readonly number[]>();
+  /** Nearby offsets into solids, for raycasts and physics chunk construction. `over`: only those that can lie over this point, in the
+   * same order. Beside a ramp or a dam there are hundreds nearby and two or three over it. Worked out for two metres at a time, once somebody asks. */
+  nearby(x: number,z: number,over = false): readonly number[] {
+    if (!over) return this.buckets.get(cell(x,z)) ?? empty;
+    const u = Math.floor(x/2), v = Math.floor(z/2), key = u+v*1048576;
+    let list = this.over.get(key);
+    if (!list) {
+      // A hair wider, because a triangle takes in a point just outside its edge.
+      const a = this.solids, x0 = 2*u-.02, x1 = 2*u+2.02, z0 = 2*v-.02, z1 = 2*v+2.02;
+      list = this.nearby(x,z).filter((p) => Math.min(a[p],a[p+3],a[p+6],a[p+9]) <= x1 && Math.max(a[p],a[p+3],a[p+6],a[p+9]) >= x0 &&
+        Math.min(a[p+2],a[p+5],a[p+8],a[p+11]) <= z1 && Math.max(a[p+2],a[p+5],a[p+8],a[p+11]) >= z0);
+      this.over.set(key,list.length ? list : empty);
+    }
+    return list;
+  }
 
   solidHeight(p: number,x: number,z: number) {
     const a = this.solids;
@@ -158,7 +172,7 @@ export class HeightField {
     if (layer === 'terrain') return -1;
     const limit = typeof layer === 'number' ? layer + .4 : Infinity;
     let best = -Infinity, index = -1;
-    for (const p of this.nearby(x,z)) {
+    for (const p of this.nearby(x,z,true)) {
       const kind = this.solids[p+13];
       if (kind > 3 && kind !== 7 && kind !== 9) continue;
       if (layer==='tunnel' && kind!==7) continue;

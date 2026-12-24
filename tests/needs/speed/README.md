@@ -209,3 +209,32 @@ missions without a restart are up to a tenth slower in it, and four of their rec
 | 15-open-gym | 1.47 → 1.52 | 52 → 22 | 3 → 5 | 1 → 0 |
 | 16-first-day | 0.94 → 0.99 | 126 → 42 | 4 → 6 | 3 → 3 |
 | **all** | 329 s → 352 s | | 89 → 108 | 22 → 17 |
+
+## 6. How high the ground is — `6-ground.patch` (`src/shared/height.ts`, `src/sim/world.ts`)
+
+Ramps, stairs, kerbs and dams are kept in squares of 16 m. Whoever asked for the height of a point tried everything in his square, up to 292 pieces in mission 7. Now there is a
+list for every two metres with only what can lie over it, made when somebody asks there for the first time. `ground.ts` asks both for two million points in the whole city,
+corners and edges included, six answers each: every one the same bit for bit, 7.5 → 2.5 s. Whoever calls `nearby()` as before gets what he always got.
+
+The same game to the last digit in all 50 recordings, together with point 7.
+
+## 7. The same way again — `7-same-way.patch` (`src/sim/land.ts`, `choice.ts`, `population.ts`)
+
+Up to six ideas in one step ask where on the players' way men could wait for them, and each searched the same way through half the city again. `Land.way()` keeps the last one
+until the map changes. Every change to a link counts up `revision` or `cuts`, so it is never an old one. In `population.ts` only the type of `along()` changes.
+
+Points 6 and 7 together. In whole passes the machine's own noise is larger than the gain, so here eight recordings were played in turns with the old and the new code, three
+times each, and a step counts with its least time.
+
+| recording | mean step, ms | longest, ms | over 12 ms | over 33 ms |
+|---|---|---|---|---|
+| 01-quiet-hours.0 | 1.59 → 1.57 | 44 → 47 | 4 → 4 | 2 → 1 |
+| 02-toll-road.0 | 1.53 → 1.44 | 54 → 41 | 5 → 3 | 1 → 1 |
+| 02-toll-road.1 | 1.54 → 1.47 | 49 → 38 | 4 → 2 | 1 → 1 |
+| 07-high-water.0 | 1.67 → 1.50 | 28 → 25 | 3 → 3 | 0 → 0 |
+| 07-high-water.3 | 1.54 → 1.42 | 29 → 24 | 2 → 2 | 0 → 0 |
+| 10-epiphany.0 | 1.32 → 1.30 | 46 → 48 | 5 → 4 | 1 → 1 |
+| 13-bus-loop.0 | 1.20 → 1.13 | 36 → 32 | 7 → 4 | 1 → 0 |
+| 14-office-hours.1 | 1.29 → 1.28 | 53 → 51 | 3 → 2 | 1 → 1 |
+
+Steps in which somebody looks for a post: 22 → 4, 18 → 5, 17 → 5 (mission 13), 15 → 4 (mission 10), 15 → 9 (mission 14) ms.
