@@ -1387,3 +1387,22 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | class/bag-under-chair | The bag comes off the seat |
 
 Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they come up behind the players) and `friend/<name>` (he has fired).
+
+**Life in the places** (`life.ts`, the reasons are in the mission's NOTES.md). A signal that comes a second time has happened a second time. Everything else follows from the tick.
+
+| Cue or prop | What it is |
+|---|---|
+| life/`<id>` | Prop, use. Active only while there is something to do: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
+| life/lesson/2 | The second free chair |
+| life/`<id>`/used | Somebody has lent a hand. For `chess` once for each move |
+| life/`<id>`/spoiled | A shot beside it, or worse. For `shirts` 9 s, `laces`, `receipts` and `dog` 14 s, `phones` 9 s, then it goes on. For the others it is over |
+| life/laces/said | The jailer says his line of mission 6 once, if somebody is near |
+| life/english/met, life/lesson/met | He has seen a guest: he says what he has learned, or points at the free chairs |
+| life/lesson/sat0, sat1, ends | A chair is taken. 18 s after the first one the lesson is over, and they leave their swords |
+| life/chess/move/0 to 2, answer/0 to 1, mate | A move for the missing one, his answer, his king lying on its side |
+| life/receipts/opens, ends | The desk opens, or there is nobody left to write |
+| life/birds/with/`<player>` | Five birds follow this player from now on |
+| life/dog/waits | He sits at the foot of the attic stair |
+| life/phones/opens, given, given/0 to 7 | The table stands, a phone has gone back, and which one |
+
+Wanted as sound: an iron on cloth and its steam; chalk on wood; one chess piece on a shield; a quill; five gulls close by; an old ringtone, eight different ones; a dog's tail on boards.
