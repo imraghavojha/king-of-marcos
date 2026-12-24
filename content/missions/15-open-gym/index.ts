@@ -7,7 +7,7 @@ import { arm, beaten, captain, frightened, laugh, LAUGH, mare, parting, settled,
 import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps } from './life.ts';
 import { hallProps, officers } from './blanco.ts';
-import { lift, saddleUp, still } from './home.ts';
+import { lift, saddleUp, still, wayHome } from './home.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
@@ -242,7 +242,7 @@ export default {
       // Every act may use these roads. Only the banner makes them the way home. Nobody fights any more: a ride of half a minute, and the view.
       enter: 'done',
       region: ['heights', 'blanco'],
-      beacon: 'ridge',
+      beacon: wayHome,
       quiet: true,
       arrive: [{ weather: 'clear', hour: 18.2 }, { reward: 'heal', at: 'freedom' }],
       population: [

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
+import { BEND, ROAD } from '../../content/missions/15-open-gym/home.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 
 // The gym as it is built, not the flat ground of gym.test.ts.
@@ -27,5 +28,19 @@ test('nobody is lifted out of the pool, off the ramp or out of the yard', () => 
     let brought = 0;
     for (let i = 0; i < 120; i++) brought += g.tick().events.filter((e) => e.type === 'brought').length;
     assert.equal(brought, 0, String(at));
+  }
+});
+test('the way home: from every horse to the bend and up to Holland nothing stands in the way', () => {
+  const g = start(), w = g.world, up = areas.ridge.center;
+  for (const from of ROAD) for (const [a, b] of [[from, BEND], [BEND, up]] as [Vec3, Vec3][]) {
+    let y = a[1];
+    const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    // Eight metres before the top the mission is over.
+    for (let d = 0; d < long - (b === up ? 8 : 0); d += 0.5) {
+      const x = a[0] + ((b[0] - a[0]) * d) / long, z = a[2] + ((b[2] - a[2]) * d) / long, h = w.groundHeight(x, z, y + 0.8);
+      assert.ok(Math.abs(h - y) < 0.6 || d === 0, `a step of ${(h - y).toFixed(2)} at ${[x, z].map((v) => v.toFixed(1))}`);
+      y = h;
+      assert.ok(!w.blocked(x, y + 0.4, z, 0.6, 1.6), `blocked at ${[x, z].map((v) => v.toFixed(1))}`);
+    }
   }
 });
