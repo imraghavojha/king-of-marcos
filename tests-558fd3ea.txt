@@ -1,0 +1,37 @@
+Tests on 558fd3ea (cloud/new-walk, final), clean checkout, 24 December 2026. THE BARE LIST; the reasons follow in this same file.
+
+16 of 543 fail in my files (28841ca6: 15 of 534), 11 of 172 in the ten files of tests/sim (28841ca6: 10 of 172).
+
+GONE since 28841ca6, 1
+  tools/city/heroes/quad-brazos/places.test.ts   quad-brazos: every route in walks.json can be walked, with the army there and without it
+
+STILL FAIL, 24
+  src/client/core/awnings.test.ts   it sinks and rises, it never jumps
+  src/client/core/awnings.test.ts   under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture
+  src/client/stage/gestures.test.ts   every gesture has its movement in the pack
+  tests/characters/physical.test.ts   a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
+  tests/characters/physical.test.ts   many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+  tests/characters/players-stunts.test.ts   hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+  tests/sim/course.test.ts   a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  tests/sim/course.test.ts   a friend does the same, and may let go
+  tests/sim/course.test.ts   alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  tests/sim/course.test.ts   he jumps from a sinking slab to one that rises, and takes its speed with him
+  tests/sim/course.test.ts   he jumps from one lip to the next, and up again
+  tests/sim/course.test.ts   he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  tests/sim/course.test.ts   shot while he hangs he falls, and below the pit he is dead
+  tests/sim/course.test.ts   stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  tests/sim/course.test.ts   whoever has pulled a friend up steps back, and the two do not stand in one another
+  tests/sim/mission-tools.test.ts   wounded are carried, dropped, and followers find a hideout
+  tests/stage/people-in-mission.test.ts   the people of mission 1 are drawn when the real stage plays the real mission
+  tests/stage/people.test.ts   one pulls the other along and the hands meet, standing and running, whoever they are
+  tests/stage/people.test.ts   whoever films sees the picture, and the fingers are round the phone
+  tests/stage/people.test.ts   whoever pushes has both hands on the car, and whoever learns lines holds the script
+  tools/audio/listen/signals.test.mjs   every signal an author has written down has a sound, or a reason why it has none
+  tools/audio/listen/signals.test.mjs   no name in the tables that the missions do not know, and every place exists
+  tools/audio/listen/signals.test.mjs   what the missions really send is known to the ear, whether or not it is on the list
+  tools/city/heroes/quad-academic/places.test.ts   quad-academic: every route in walks.json can be walked, with the army there and without it
+
+NEW since 28841ca6, 3
+  tests/sim/boss-yards.test.ts   the rider follows into the gym, right through it and out at the other end
+  tests/stage/meet.test.ts   mission 6: father and daughter, and the two with the ring, really hold each other
+  tools/city/heroes/quad-nueces/places.test.ts   quad-nueces: every route in walks.json can be walked, with the army there and without it
