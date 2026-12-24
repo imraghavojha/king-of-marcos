@@ -1,5 +1,16 @@
-state: ready
-step: 2 of 3, balance in bulk, a round on build 38c5015f is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
+state: working
+step: the downs with the old walk, 15 of 32 games. Then the table of the sixteen missions, then the balance in bulk
+**MISSING IN BUILD b62c332c, please take:** `tests/run.mjs` with `tests/order.mjs` (it replaces `tests/reverse.mjs`; without it a test that hangs goes on for ever and holds a core), `tests/net/server.test.ts`, `tests/sim/gait.test.ts`, and the tests and patches under "Take over". Everything else that was on the coordinator's list is in `build` by now.
+## The downs with the old walk
+Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
+
+| mission | downs alone | with four | minutes, alone · four | not to the end | helped on by the lab | restarts |
+|---|---|---|---|---|---|---|
+| 09-top-down | **0.41** (0.83 / 0.00) | **0.84** (0.30 / 1.37) | 12.0 / 10.7 · 8.3 / 9.1 | none | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| 10-epiphany | **0.93** (0.93 / 0.93) | **1.36** (1.82 / 0.90) | 10.7 / 10.7 · 9.6 / 11.1 | none | 0, 0, 0, 1 | 0, 0, 0, 0 |
+| 12-quiet-floor | **1.74** (2.24 / 1.24) | **1.22** (2.44 / 0.00) | 4.5 / 8.1 · 6.2 / 4.8 | none | 0, 0, 0, 0 | 0, 0, 0, 0 |
+
+The last two columns are seed 1 and 2 alone, then seed 1 and 2 with four. "Helped on": after two minutes without getting nearer the lab puts the players at the goal.
 ## Take over
 - `tools/lab/balance.ts`, `tools/lab/balance-road.ts`, `tools/lab/balance-tell.ts`: `play`, `tell`, `ask`; `--people 1` plays only people
 - `tests/run.mjs` (leaves out the copies of tests that lie with patches in `*/hooks/`), `tests/missions/top-down*.test.ts` and `tower.ts` (mission 9 in six files, so that they share the cores), `tests/missions/{b-game,c-signals,command,every,home-court,references}*`, `tests/sim/{nerve,specialists,fights}*`, `tests/stage/people-in-mission.test.ts`
