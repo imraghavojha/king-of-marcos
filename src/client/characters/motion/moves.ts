@@ -23,6 +23,8 @@ export class Moves {
   readonly path: Float32Array; readonly end: Int32Array;
   /** Metres per second of the ground point. */
   readonly pace: Float32Array;
+  /** Balls of both feet in the frame of the ground point, left then right, unmirrored. */
+  readonly balls: Float32Array;
   private features: Float32Array; private from: Int32Array; readonly mean = new Float32Array(WIDE); readonly scale = new Float32Array(WIDE); private rows = 0;
 
   constructor(bin: Int16Array, info: MovesFile, rig: Rig, scratch: Pose) {
@@ -32,7 +34,7 @@ export class Moves {
     const far = AHEAD[AHEAD.length - 1], last = (i: number) => this.end[i];
     for (let i = 0; i < n; i++) { const a = Math.max(i - 1, 0), b = Math.min(i + 1, last(i)), s = last(a) === last(i) ? a : i; this.pace[i] = Math.hypot(this.path[b * 3] - this.path[s * 3], this.path[b * 3 + 1] - this.path[s * 3 + 1]) * this.fps / Math.max(b - s, 1); }
     // Balls of the feet in the frame of the ground point.
-    const balls = new Float32Array(n * 6); for (let i = 0; i < n; i++) { this.pose(scratch, i, false); rig.solve(scratch, 0, 1); rig.solve(scratch, 20, 28); balls.set(scratch.p.subarray(TOE_L * 3, TOE_L * 3 + 3), i * 6); balls.set(scratch.p.subarray(TOE_R * 3, TOE_R * 3 + 3), i * 6 + 3); }
+    const balls = this.balls = new Float32Array(n * 6); for (let i = 0; i < n; i++) { this.pose(scratch, i, false); rig.solve(scratch, 0, 1); rig.solve(scratch, 20, 28); balls.set(scratch.p.subarray(TOE_L * 3, TOE_L * 3 + 3), i * 6); balls.set(scratch.p.subarray(TOE_R * 3, TOE_R * 3 + 3), i * 6 + 3); }
     this.features = new Float32Array(n * 2 * WIDE); this.from = new Int32Array(n * 2); const row = new Float32Array(WIDE);
     for (const t of info.takes) {
       for (let i = t.start; i < t.start + t.count; i += EVERY) {
@@ -92,6 +94,13 @@ export class Mover {
   /** 0 where the left foot lands, 0.5 where the right one does. For what swings along: breath, gun, pack. */
   phase = 0;
   stop() { this.frame = -1; this.had = false; this.off.fill(0); this.offV.fill(0); this.rootOff.fill(0); this.rootV.fill(0); }
+
+  /** When and where the take puts this foot down next: seconds from now, x and z of the ball in the body frame. False: not within this take. */
+  lands(n: number, out: Float32Array): boolean {
+    if (this.frame < 0) return false; const { moves } = this, from = Math.round(this.frame), last = moves.end[from];
+    for (let i = from + 1; i <= last && i < from + 26; i++) if (moves.carries(i, this.mirror, n as 0 | 1)) { const o = i * 6 + ((n === 1) !== this.mirror ? 3 : 0); out[0] = (i - this.frame) / (moves.fps * this.quick); out[1] = (this.mirror ? -1 : 1) * moves.balls[o]; out[2] = moves.balls[o + 2]; return true; }
+    return false;
+  }
 
   /** Faster than the recordings go is asked for as the fastest they have; the rest comes from longer and quicker steps. */
   private ask(w: Way) {

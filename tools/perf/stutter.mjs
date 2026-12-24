@@ -2,7 +2,7 @@
 // Plays recordings of the lab without filming them, because the film recorder has hiccups of its own.
 // node tools/perf/stutter.mjs --url http://127.0.0.1:8140/ --reports film-11-last-mile-...[:from:to],film-01-...  --out refs/perf/pass8/a [--tier high] [--over 34] [--cpu: says which functions the long frames spent their time in] [--maps <folder of the build>]
 // --who: names the senders of every frame that sends more than 5 MB. It does not time anything, so it shares the chip with others.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { chromium } from 'playwright'; import { arguments_, takeTurn } from '../bench/page.mjs';
+import { execFileSync } from 'node:child_process'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { chromium } from 'playwright'; import { arguments_, takeTurn } from '../bench/page.mjs';
 const args = arguments_(), over = Number(args.over ?? 34), out = args.out; mkdirSync(out, { recursive: true });
 function watch() {
   const w = window, now = () => performance.now(), S = w.__stutter = { frames: [], marks: [], open: null, on: false }; const add = (what, n = 1, ms = 0) => { const o = S.open ?? S.loose; if (!o) return; const e = o.did[what] ??= [0, 0, 0]; e[0]++; e[1] += n; e[2] += ms; }; S.loose = { did: {} };
@@ -19,7 +19,7 @@ function watch() {
   const raf = w.requestAnimationFrame.bind(w); w.requestAnimationFrame = (f) => raf((t) => { const own = !S.open || S.open.t !== t; if (own) { if (S.open) S.frames.push(S.open); S.open = { t, start: now(), cpu: 0, did: S.loose.did, tick: w.__lab?.tick }; S.loose = { did: {} }; } const a = now(); try { f(t); } finally { if (S.open) S.open.cpu += now() - a; } });
   S.modules = () => { const g = w.__game; for (const m of g.modules) for (const k of ['update', 'events', 'reset']) { const f = m[k]; if (!f) continue; m[k] = function (...a) { const t = now(), r = f.apply(this, a), ms = now() - t; if (ms > 1.5) add(`${m.name}.${k}`, 1, ms); return r; }; } const d = g.ctx.draw; g.ctx.draw = () => { const t = now(); d(); add('draw', 1, now() - t); }; };
 }
-const leave = await takeTurn(args.who ? 'picture' : 'timing'); let browser; const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a);
+const leave = await takeTurn(args.who ? 'picture' : 'timing'); const cores = () => execFileSync('/usr/sbin/sysctl', ['-n', 'kern.sched_recommended_cores'], { encoding: 'utf8' }).trim(); console.log('cores at the start', cores(), '(1023 is all of them)'); let browser; const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a);
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--js-flags=--expose-gc'] });
   for (const item of args.reports.split(',')) {
@@ -51,4 +51,4 @@ try {
       writeFileSync(`${out}/${id}.json`, JSON.stringify({ id, from, to, frames: F, marks: got.marks, gc, tasks, zero: got.zero }));
     } catch (e) { say('FAILED', id, String(e).slice(0, 300), [...errors].slice(0, 3)); } finally { await page.close(); }
   }
-} finally { await browser?.close(); await leave(); }
+} finally { await browser?.close(); console.log('cores at the end', cores()); await leave(); }

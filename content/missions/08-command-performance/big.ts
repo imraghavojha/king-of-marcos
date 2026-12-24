@@ -2,6 +2,7 @@ import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, stagePoint, STAGE } from './machines.ts';
+import { bossIndex, pose } from '../../../src/sim/roles.ts';
 import { company } from './fight.ts';
 import { bars, building } from './places.ts';
 import { BLADE, GATE } from './sets.ts';
@@ -89,6 +90,9 @@ export function falling(c: C) {
   if (c.id !== 'fall') return;
   // Nobody fights with somebody who is watching this, and nobody is left to run after.
   for (const group of ['company', 'ushersWest', 'ushersEast', 'ushersNorth', 'ushersSouth']) if (c.alive(group)) c.act({ group, pose: 'flee' });
+  // He has lost, and he stays on his knees whoever still shoots at him. A shot would make a fighting man of him again.
+  const g = host(c), him = bossIndex(g, 'herald');
+  if (him >= 0 && !g.s.army.view.pose[him]) pose(g, him, 'sit');
   const step = c.big, to = RUN[step] ?? null, t = c.piece('wreck/castle');
   if (step !== '' && mark(c, 'house/out')) c.act(cue('house/leaves'));
   light(c, to);

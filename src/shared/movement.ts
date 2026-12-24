@@ -215,9 +215,9 @@ function makeRoom(p: PlayerState, w: MovementWorld) {
   }
 }
 /** Stairs and slopes cost speed, up more than down. */
-function hill(w: MovementWorld, p: PlayerState, dx: number, dz: number) {
+function hill(w: MovementWorld, p: PlayerState, dx: number, dz: number, pace: number) {
   const [x, y, z] = p.position, l = Math.sqrt(dx * dx + dz * dz), ux = dx / l, uz = dz / l, ahead = support(w, x + ux * 0.6, z + uz * 0.6, y + 0.6), behind = support(w, x - ux * 0.3, z - uz * 0.3, y + 0.39);
-  return ahead < y - 0.8 || behind < y - 0.8 ? 1 : steepness((ahead - behind) / 0.9);
+  return ahead < y - 0.8 || behind < y - 0.8 ? 1 : steepness((ahead - behind) / 0.9, pace);
 }
 function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?: PlayerState): PlayerState {
   // The host already has live collision boxes. A remote predictor only
@@ -535,10 +535,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       if (gait.on && grounded && !swimming) {
-        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz) : pace;
+        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz, pace) : pace;
         m.wish = packWish(dx * on, dz * on);
         if (staggers) stagger(v, dx * on, dz * on);
-        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt);
+        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch);
       } else {
         v[0] += (dx * pace - v[0]) * a;
         v[2] += (dz * pace - v[2]) * a;

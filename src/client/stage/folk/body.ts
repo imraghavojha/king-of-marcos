@@ -39,6 +39,8 @@ export interface Wish {
   reach?: { L?: readonly [number, number, number]; R?: readonly [number, number, number] } | null;
   /** Bows the whole trunk forwards, in radians. */
   lean?: number;
+  /** Trembles, 0 to 1. It comes in waves and never quite stops. */
+  shake?: number;
   /** Stays as it was put: lying, hanging or held by something. */
   still: boolean;
 }
@@ -52,18 +54,20 @@ export class Body {
   /** Three rows of four per bone, in the body's own frame and at its own height. */
   readonly matrix: Flat = new Float32Array(BONES * 12);
   readonly face = new Float32Array(FACES);
-  private readonly motion: Motion;
+  readonly motion: Motion;
   private readonly offset: Flat = new Float32Array(BONES * 3);
   private readonly scale: Flat = new Float32Array(BONES).fill(1);
   readonly tall: number;
   /** What is in the right hand at the moment. */
-  holds: 'phone' | 'bag' | 'case' | null = null;
+  holds: 'phone' | 'bag' | 'case' | 'script' | null = null;
   private readonly gripped: { name: GripName; k: number }[] = [
     { name: 'hand', k: 0 },
     { name: 'hand', k: 0 },
   ];
   private readonly reached = [0, 0];
   private leaned = 0;
+  private shaken = 0;
+  private time = 0;
   private clip: Clip | null = null;
   private arms: Clip | null = null;
   private armed = 0;
@@ -121,6 +125,11 @@ export class Body {
       qblend(out, j * 4, t0, 0, t1, 0, t);
     }
     if (root) for (let c = 0; c < 3; c++) root[c] = (frames[a + 112 + c] * (1 - t) + frames[b + 112 + c] * t) / 8192;
+  }
+
+  /** How large a bone is against the shared body. */
+  size(bone: number) {
+    return this.scale[bone];
   }
 
   /** Somebody or something near made a noise, 0 to 1. */
@@ -186,11 +195,24 @@ export class Body {
     }
     this.leaned = ease(this.leaned, wish.lean ?? 0, 5, dt);
     if (Math.abs(this.leaned) > 0.004) for (const i of [1, 2, 3]) this.bend(i, -this.leaned / 3);
+    this.shaken = ease(this.shaken, wish.shake ?? 0, 3, dt);
+    if (this.shaken > 0.01) this.tremble(dt);
     this.hang(dt, speed);
     this.fingers(clip);
     this.solve(wish, dt, at, yaw);
     this.expression(dt, wish, jolt);
     this.write();
+  }
+  /** Eight or nine small jerks a second in jaw, shoulders and arms, and every few seconds one that takes the whole back. */
+  private tremble(dt: number) {
+    this.time += dt;
+    const t = this.time + this.seed % 7, wave = 0.45 + 0.55 * Math.max(0, Math.sin(t * 1.15)) ** 2, a = this.shaken * wave, one = Math.sin(t * 54), two = Math.sin(t * 47 + 1.3), big = Math.max(0, Math.sin(t * 0.83)) ** 12 * this.shaken;
+    this.tip(3, 0.007 * a * one - 0.05 * big, 0, 0.006 * a * two);
+    this.tip(5, 0.012 * a * two + 0.05 * big, 0.008 * a * one, 0);
+    this.lift(6, -0.05 * a - 0.014 * a * one);
+    this.lift(13, 0.05 * a + 0.014 * a * two);
+    this.bend(8, 0.022 * a * two);
+    this.bend(15, 0.022 * a * one);
   }
   private readonly kept: Flat = new Float32Array(BONES * 4);
 

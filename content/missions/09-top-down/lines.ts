@@ -13,6 +13,9 @@ export const lines = {
   crackle: say('driver', '—lam roof? You’re breaking up, I can’t—'),
   mast: say('dhruv', 'Aerial’s gone over. It’s on top of the stairs, there’s a ladder.'),
   slips: say('raghav', 'It won’t stand on its own. Somebody has to hold it!'),
+  // Eight, over the edge
+  overHere: say('neighbour', 'Down here! I’m under the edge! Somebody!'),
+  pulled: say('neighbour', 'I only put the boards up. I never thought there’d be people on the other side.'),
   // Knocking
   door: say('neighbour', 'Hello? Door’s fine. It’s the wall that’s moved.'),
   bar: say('neighbour', 'There’s a wrecking bar on ten. It’s mine, they borrowed it. They’ll be asleep, they’ve sawed all night.'),

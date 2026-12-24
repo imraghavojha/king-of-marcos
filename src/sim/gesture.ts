@@ -262,7 +262,9 @@ function goes(g: Game, d: Doing, to: Vec3) {
     stepTo(g, i, to, Math.min(PACE, far), i);
     v.anim[i] = anim.walk;
     v.phase[i] = (v.phase[i] + 0.025) % 1;
-    if (g.s.time - d.since < 240 && Math.hypot(v.x[i] - x, v.z[i] - z) > 0.004) return;
+    // Whoever carries a wall of wood needs a moment before he moves at all.
+    const been = g.s.time - d.since;
+    if (been < 12 || (been < 240 && Math.hypot(v.x[i] - x, v.z[i] - z) > 0.004)) return;
   }
   delete d.to;
   if (v.pose[i] === WALKING) v.pose[i] = GUARD;

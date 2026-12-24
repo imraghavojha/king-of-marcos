@@ -2,9 +2,8 @@
 // Uses the lab the way a person does, with keys, clicks and a captured mouse, and checks that every control does what it says. Silent.
 // How long something may take is counted in steps of the game (30 a second), not in seconds of this Mac: a busy machine is slow, but it is not broken.
 import { mkdirSync } from 'node:fs';
-import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { arguments_, takeTurn } from '../bench/page.mjs';
+import { arguments_, takeTurn, chrome } from '../bench/page.mjs';
 
 const part = process.argv[2] ?? 'play', args = arguments_(), out = args.out ?? '/tmp/hands';
 mkdirSync(out, { recursive: true });
@@ -13,7 +12,7 @@ const serve = async () => { server = await createServer({ logLevel: 'error', ser
 // The server holds half a gigabyte, so it starts late. A mistake in it is thrown below.
 const end = await takeTurn('picture', undefined, args.port ? null : () => { serving = serve(); serving.catch(() => {}); });
 await serving;
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await chrome();
 const page = await browser.newPage({ viewport: { width: 1440, height: 810 } }), errors = [], results = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -129,4 +128,5 @@ const parts = {
 try { await parts[part](); } catch (error) { check('the check itself', false, String(error).split('\n').slice(0, 3).join(' ')); await shot('broken').catch(() => {}); }
 check('no errors on the page', !errors.length, [...new Set(errors)].slice(0, 5).join(' | '));
 await browser.close(); await server?.close(); await end();
-process.exit(results.every(Boolean) ? 0 : 1);
+// On this system a pipe loses what has not been read yet when the program ends.
+process.stdout.write('', () => process.exit(results.every(Boolean) ? 0 : 1));

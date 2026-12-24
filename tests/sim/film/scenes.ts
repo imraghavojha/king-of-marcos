@@ -56,17 +56,19 @@ const pressing = (at: Vec3): Action[] => [
 /** When each comes, how far away he stands, and what brings him to it. */
 const ACTS = [
   { at: 2, far: 4.2, side: 0.4, contingent: 'pilgrims', unit: 'levy', kind: 'beg' },
-  { at: 13, far: 8, side: 0.6, contingent: 'redBoar', unit: 'spearman', kind: 'drops' },
+  { at: 13, far: 15, side: 0.6, contingent: 'redBoar', unit: 'spearman', kind: 'drops' },
   { at: 25, far: 7.5, side: -0.4, contingent: 'redBoar', unit: 'manAtArms', kind: 'dead' },
   { at: 40, far: 9, side: 1.5, contingent: 'orsola', unit: 'manAtArms', kind: 'helps' },
 ] as const;
 /** What they do while they wait: a fire, a car, a chest, a quarrel, a friend who fell, one after the other. He walks up to each and is not noticed. */
 export const waiting: typeof groups = [];
+/** Both of them, 52 s and 54 s: a turn at the GPU is rare. */
+export const quiet: typeof groups = [];
 const WAITS = ['fire', 'argue', 'chest', 'fallen', 'dice', 'pray'] as const;
-function idling(g: Game, from: Vec3) {
+function idling(g: Game, from: Vec3, since = 0) {
   const { s } = g, a = s.army, v = a.view, p = s.players[0];
   p.position = [...from]; p.velocity = [0, 0, 0];
-  const n = Math.floor(s.time / 270), t = s.time % 270, what = WAITS[n % WAITS.length];
+  const n = Math.floor((s.time - since) / 270), t = (s.time - since) % 270, what = WAITS[n % WAITS.length];
   // Nobody sees him, and nobody hears him.
   a.wits.fill(0);
   if (t === 0) {
@@ -87,7 +89,7 @@ function idling(g: Game, from: Vec3) {
   // This mission has no acts, and so nobody else asks for it.
   if (t > 6) pastimes(g);
 }
-function pleading(g: Game, from: Vec3) {
+function pleading(g: Game, from: Vec3, _ = 0) {
   const { s } = g, a = s.army, p = s.players[0];
   p.position = [...from]; p.velocity = [0, 0, 0];
   s.kit[0].fireTick = s.time - 5;
@@ -118,17 +120,18 @@ function pleading(g: Game, from: Vec3) {
 export function scene(place: keyof typeof places, spots: Vec3[][], men = groups): Mission {
   const { mission, start, yaw, hour, contingent, day } = places[place];
   return {
-    id: mission, day, start, yaw: men === flood || men === breach || men === watch || men === pair || men === plea || men === waiting ? -1.45 : yaw, contingent,
+    id: mission, day, start, yaw: men === flood || men === breach || men === watch || men === pair || men === plea || men === waiting || men === quiet ? -1.45 : yaw, contingent,
     weapons: ['carbine', 'pumpShotgun', 'knife'],
     areas: { lot: { center: start, radius: 60 } },
     setup: [{ weather: 'clear', hour }],
     objectives: [{
       id: 'fight', kind: 'survive', seconds: 100000,
       triggers: men === breach ? [{ after: 1, actions: [{ herd: 'host', way: [[start[0] - 40, start[1], start[2] - 6]], press: true, pace: 1.1, width: 15 }] }] : men === flood ? [{ after: 2, actions: [{ herd: 'runners', way: [[start[0] + 6, start[1], start[2] - 5], [start[0] - 30, start[1], start[2] - 6], [start[0] - 62, start[1], start[2] - 8]], width: 9 }] }] : [],
-      start: men === plea || men === waiting ? [] : men === pair ? beside(start) : men === watch ? watching(start) : men === breach ? pressing(start) : men === flood ? running(start) : men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
+      start: men === plea || men === waiting || men === quiet ? [] : men === pair ? beside(start) : men === watch ? watching(start) : men === breach ? pressing(start) : men === flood ? running(start) : men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
       // He can be hurt, and shows it, but he lives to the end of the film.
       update(ctx) { for (const p of ctx.players) { if (p.health > 0) p.health = Math.max(p.health, 50); p.reserve = 120; }
         if (men === plea) pleading((ctx as unknown as { g: Game }).g, start);
+        if (men === quiet) (ctx.tick < 1560 ? pleading : idling)((ctx as unknown as { g: Game }).g, start, 1560);
         if (men === waiting) idling((ctx as unknown as { g: Game }).g, start);
         if (men === watch && ctx.tick > 240) for (const p of ctx.players) { p.position = [start[0], start[1] + 5, start[2]]; p.velocity = [0, 0, 0]; }
         if (men === watch) for (const s of [(ctx as unknown as { g: { s: { army: { calm: Uint8Array } } } }).g.s.army]) s.calm.fill(1); },
