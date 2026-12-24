@@ -406,6 +406,8 @@ export interface Mission {
   startOnGround?: boolean;
   yaw?: number;
   areas: Record<string, Area>;
+  /** Streets between the places, as corners x, z. Whoever is within 40 m of one is on the ground of the mission. */
+  roads?: Record<string, readonly (readonly [number, number])[]>;
   setup?: Action[];
   objectives: Objective[];
   weapons?: WeaponId[];

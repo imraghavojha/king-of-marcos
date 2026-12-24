@@ -6,7 +6,7 @@ import { unit } from '../../src/sim/state.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
-import { HALVES, roads, structures, WAGONS, wagon } from '../../content/missions/11-last-mile/places.ts';
+import { areas, HALVES, roads, structures, WAGONS, wagon, WALL } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, track } from '../../content/missions/11-last-mile/wheel.ts';
 import { takes } from '../../content/missions/11-last-mile/guest.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
@@ -266,10 +266,38 @@ test('nobody runs after a horse for ever: on foot she can be pulled down, and in
       }
     }
     assert.equal(g.s.counters.her, 3);
-    assert.ok(near ? seconds < 8 : seconds > 40 && seconds < 80, String(seconds));
+    // Alone he gives up after 32 s (LASTS_ALONE in guest.ts), five of which are over here. Long enough for a chase, short enough for a drive of four minutes.
+    assert.ok(near ? seconds < 8 : seconds > 20 && seconds < 35, String(seconds));
   }
 });
 
+test('half a wagon in the street stops nobody for long', () => {
+  const { g, truck } = owned(), [x, y, z] = HALVES[0], [w] = g.world.around(x, z, 1.5).filter((j) => g.world.boxes[j].b >= WALL);
+  assert.ok(g.world.hp[w] > 0);
+  for (let t = 0; t < 10 && g.world.hp[w] > 0; t++) { truck.position = [x + 3.5, y, z]; truck.speed = 0; sit(g, truck); run(g, 0.5); }
+  assert.ok(!(g.world.hp[w] > 0));
+});
+test('she is on the road and the car is far behind: whoever stands beside her is not left standing', () => {
+  const { g, truck } = pursued('guest', 0, 18), p = g.s.players[0];
+  for (const car of g.s.vehicles) car.occupants.length = 0;
+  p.vehicle = null;
+  p.stance = 'stand';
+  // He has had enough at once, and the truck is somewhere between near and far, where nobody helped before.
+  g.s.counters['her/since'] = g.s.time - 80 * 30;
+  run(g, 0.3);
+  assert.equal(g.s.counters.her, 3);
+  const at = () => g.s.people.find((h) => h.id === 'ybarra')!.position, beside = () => { const [x, , z] = at(); p.position = [x + 1.5, 0, z]; p.velocity = [0, 0, 0]; }, events: SimEvent[] = [], [x, , z] = at();
+  truck.position = [x + 55, 0, z];
+  truck.speed = 0;
+  for (const car of g.s.vehicles) if (car !== truck && Math.hypot(car.position[0] - x, car.position[2] - z) < 60) car.position = [x + 400, 0, z];
+  for (let t = 0; t < 40 && !heard(events, 'lift/horn'); t++) { beside(); events.push(...run(g, 0.5)); }
+  assert.ok(heard(events, 'lift/horn'), 'nobody comes');
+  // And into one that stands there she gets by herself.
+  const car = g.s.vehicles.at(-1)!, [a, , b] = at();
+  car.position = [a + 4, 0, b];
+  for (let t = 0; t < 8 && g.s.counters.her === 3; t++) { beside(); run(g, 0.5); }
+  assert.equal(g.s.counters.her, 1);
+});
 test('whoever sits down in the truck first has not won it back, and is put out of it when it is stolen', () => {
   const g = start('load'), truck = g.s.vehicles[0], p = g.s.players[0];
   run(g, 0.2);
@@ -307,7 +335,7 @@ test('whoever comes after them on foot finds them stalled, and the goal leads ba
   g.s.used.push('cooler', 'bonnet');
   run(g, 5);
   const truck = g.s.vehicles[0], p = g.s.players[0], away = () => { p.position = [truck.position[0] + 60, 0, truck.position[2] + 60]; return {}; };
-  assert.ok(heard(run(g, 16, away), 'crew/stalls'));
+  assert.ok(heard(run(g, 34, away), 'crew/stalls'));
   run(g, 4, away);
   assert.ok(Math.abs(truck.speed) < 1.5, String(truck.speed));
   // Now the other thing: she stands at the beginning of Read Street, and somebody has run ahead of her.
@@ -368,4 +396,55 @@ test('whoever steps onto the bed leaves his horse behind, and whoever takes her 
   g.s.counters['her/safe'] = 0;
   assert.ok(takes(g.runtime as never)(men[0], truck));
   assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
+});
+
+test('after a restart on the street everybody is in the car, with her, and the second time as well', () => {
+  const { g, truck } = owned(), p = g.s.players[0];
+  run(g, 6, driver('river', 14));
+  for (let n = 0; n < 3; n++) {
+    p.vehicle = null;
+    truck.occupants.length = 0;
+    p.position = [truck.position[0] + 60, 0, truck.position[2] + 40];
+    p.stance = 'stand';
+    g.s.counters.her = 3;
+    (g as unknown as { restored: boolean }).restored = true;
+    run(g, 0.1);
+    assert.equal(p.vehicle, truck.id, 'time ' + n);
+    assert.equal(g.s.counters.her, 1);
+    run(g, 2, driver('river', 14));
+  }
+});
+test('whoever drives flat out is worth riding after as well, and while they have her the goal is she', () => {
+  const { g, truck } = owned();
+  run(g, 6, driver('river', 20));
+  g.s.counters['her/safe'] = 0;
+  g.s.counters['pack/n'] = 1;
+  g.s.counters['pack/next'] = 0;
+  const events: SimEvent[] = [];
+  let speed = 0;
+  for (let i = 0; i < 100 && !heard(events, 'riders/reaches'); i++) events.push(...run(g, 0.4, driver('river', 26))), (speed = truck.speed);
+  assert.ok(speed > 20, String(speed));
+  assert.ok(heard(events, 'riders/reaches'));
+  assert.ok(events.some((e) => e.type === 'line' && e.id.includes('Brake')));
+  // Whether he gets her is up to the driving. If he does, she is the goal.
+  g.s.counters.her = 2;
+  Object.assign(g.s.counters, { 'her/by': 0, 'her/at': 100, 'her/lane': 0, 'her/pace': 12, 'her/since': g.s.time });
+  run(g, 1 / 30);
+  assert.equal(g.s.objective!.goal, 'Get her back');
+});
+test('it is over when she is home and one of you is with her', () => {
+  const { g, truck } = owned('gold'), p = g.s.players[0], [x, , z] = areas.porch.center;
+  g.s.counters.rival = 0;
+  put(g, truck, 'out', 200);
+  Object.assign(g.s.counters, { lid: 1, knock: 1, her: 1, 'her/car': truck.id });
+  p.vehicle = null;
+  truck.occupants.length = 0;
+  truck.position = [x, 0, z];
+  truck.speed = 0;
+  p.position = [x + 40, 0, z];
+  run(g, 1);
+  assert.equal(g.mission.acts![g.s.step].id, 'gold');
+  p.position = [x + 5, 0, z];
+  run(g, 0.3);
+  assert.equal(g.mission.acts![g.s.step].id, 'porch');
 });

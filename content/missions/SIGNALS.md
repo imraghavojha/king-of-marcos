@@ -34,6 +34,16 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
+| run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
+| lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
+| lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
+| lot/search | A rider with a torch begins to search the rows of cars, at a walk. Where he is: `searcher(t)` in dropped.ts. |
+| lot/found | He has seen somebody. |
+| fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
+| fire/outB | The same, another car. |
+| fire/hazard | The same, another car. |
+| fire/pole | The same, another car. |
+| fire/far | The same, another car. |
 | run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
@@ -619,6 +629,14 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/lift | What the three are lifting: hold use at the free end. |
 | road/heat0, heat1, heat2, heat3, heat4, heat5, heat6 | Not things. x is how uneasy that fire is, 0 to 130. |
 | road/who | Not a thing. x, y, z: who is lame, who sleeps, who carries him, as places in PEOPLE. |
+| road/torches | Not a thing. x, y, z: the numbers of the three with torches who come after them. |
+| road/hunt, road/bark | Torches and two dogs come out of the door behind them. The dogs are heard every few seconds. |
+| road/caught | They have dawdled, and those behind have them. |
+| road/hooves | Four riders and dogs on the road above. Everybody down at the foot of the bank. |
+| road/seen, road/passed | One of them has seen somebody and turns. Or they are past. |
+| road/laid, road/lifted | Whoever carried the sleeper cannot any more. A player has him on his shoulders. |
+| road/turned | The dogs come back along the road. |
+| road/again | Nobody took him, so two of them do. |
 | road/turn0 to turn6 | Heads turn at one of the seven fires. Talk stops there. |
 | road/up0 to up6 | They stand up at that fire. |
 | road/enough | It is over. They sit down again. |
@@ -853,6 +871,8 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | strahan/dark | The arena lights go out one bank at a time. |
 | clock/run | The clock on the broken board comes on at 1:20 and runs. It is the only light in the hall, and it reads from the seats and from the court. |
 | door/0, door/1, door/2 | A door in the dark: the lobby, the north, the weight room. First the hinge, then feet, then what they carry for a light. |
+| end/south | Six seconds after a door: a chain at the south end of the west stand. They come up there. |
+| end/north | The same at the north end: a shield knocks along the seats, row by row. |
 | breaker | A grey box on the wall behind the top row, with a green lamp. |
 | breaker/on | All lamps at once, white, with a hum. Everybody down there has a hand before his eyes. |
 | breaker/off | It clacks, and it is darker than before. |
@@ -1702,7 +1722,8 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | riders/falls | A rider goes down. The horse runs on without him. |
 | bed/lands | Two boots land on the bed behind you. The springs give. |
 | bed/sways | He loses his footing and grabs the edge. |
-| bed/raises | Behind your head somebody raises an axe. Eight tenths of a second. |
+| bed/steps | His boot comes forward on the metal, right behind the cab. The truck gives a little. 1.2 s before the blow |
+| bed/raises | Behind your head somebody raises an axe. Nine tenths of a second. |
 | bed/falls | He goes over the side with a shout that stays behind. |
 | spear/breaks | A pike breaks on the grille. The car nearly stops. |
 | trunk/knock | Three knocks from inside a wicker trunk, a pause, three more, less patient. |
@@ -1846,6 +1867,12 @@ Acts: candles, quiet, dark, fire, door, names.
 | readers/free | Four voices stop reading in the middle of a sentence |
 | cable/cut | A click, and the green lamp is out |
 | door/alarm | The door alarm, until `door/opens` |
+| bar/west, bar/east | The two ways into the lobby that one can stop with a table, 1.6 s of pushing. Active while the alarm rings |
+| bar/west/stands, bar/east/stands, bar/west/breaks, bar/east/breaks | The table stands in the way; 17 s later it is wood |
+| hold/west/comes, hold/east/comes, hold/stair/comes | Men, from there. Boots on carpet, then on stone, eight seconds before they are in the lobby |
+| hold/west/knocks, hold/east/knocks, hold/stair/knocks | They stand before a way that is shut, and hit it |
+| hold/fire | The fire has come down the south-west stair. Nobody comes that way any more |
+| readers/hold, readers/gives | The four readers lean against the way in the east. 24 s after the push they cannot any longer |
 | door/off | Somebody has switched it off |
 | door/opens | The lock lets go |
 | names/read | A page is turned |
@@ -1873,19 +1900,19 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | life/priest/looks, life/priest/gap | His lamp comes out to the landing. He stands before the gap |
 | life/priest/volume, life/priest/back, life/priest/finds | Taken, put back, found: he laughs without a sound |
 | slot | One of the three books on the ground outside, through the flap |
-| life/slot/comes, /pushes, /falls, /back, /hides, /runs, /home | A woman in soft shoes. `falls`: a book on stone |
-| life/slot/thanks, /carries, /laid/1 to 12, /pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
+| life/slot/comes, pushes, falls, back, hides, runs, home | A woman in soft shoes. `falls`: a book on stone |
+| life/slot/thanks, carries, laid/1 to 12, pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
 | shoes | The row at the foot of the stair, as often as one likes |
 | life/shoes/off/0, life/shoes/on/0 | Player 0 has left his shoes there, or put them on again |
 | mic, micShot | The microphone at the desk on 2. The same, shot |
 | life/voice/1 to 4 | A chime and a woman's voice out of a ceiling, 11 s: closes in fifteen, ten, five minutes; closed, good night |
 | life/voice/dead | It breaks off |
 | board | The chessboard, only while he is away |
-| life/chess/sends, /answers, /moves, /wax, /moved, /stares, /mate | A lamp in the window and one across the Quad, and what happens on the board |
+| life/chess/sends, answers, moves, wax, moved, stares, mate | A lamp in the window and one across the Quad, and what happens on the board |
 | lookout | What the student on the half landing has to give |
-| life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
+| life/tally/holds, waves, takes, gives, hides, out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
 | plug | The plug of the headphones on 6 |
-| life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
+| life/phones/hums, loud, off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
 
 ### The fire
 
@@ -1943,7 +1970,8 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | bridge/more | The second wave comes out from under the roof. |
 | winch/turns | A man on the fighting floor winds the eye up out of reach. |
 | winch/free | Nobody holds the winch any more. The eye drops back to where it was. |
-| ladders/up | Two ladders against the parapet, left of the bridge. |
+| ladders/both | More than one of the crew is here: then there are two ladders. Somebody who is alone gets the one beside the bridge. |
+| ladders/up | The ladders against the parapet, left of the bridge. |
 | ladderFar | The head of the ladder further from the bridge. Whoever pushes is rid of it. |
 | ladderNear | The head of the one beside the bridge. |
 | ladderFar/topple | It goes over backwards, with everybody on it. |
@@ -2170,6 +2198,12 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | ride/glass | One bay of the west glass goes, brick and all. |
 | ride/sun | Out, three metres down, into the low sun. |
 | ride/grass | Up the slope onto the field. |
+| pass/forms | Far out on the grass riders come out of the dust, and form a line. |
+| pass/hit | One of them has ridden somebody down. |
+| pass/refuses | A horse stops before timber, and her rider does not. |
+| pass/turns | They are through, and wheel. |
+| pass/two | They come again, half of them from the left, and then the others from the right. |
+| pass/over | They ride home. Nobody is on the field but one. |
 | captain/comes | One rider out of the dust the herd has left, against the light. He rides up, stops, and waits. |
 | rider/end/yields | Somebody holds his horse, or sits on her. He sees it and kneels. |
 | captain/leaves | He has had enough. He turns his horse and rides off the field the way he came. |
@@ -2264,6 +2298,14 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | hall/post/south | They run to the south edge of the roof and look down at what is left of their stair. |
 | hall/cask/west | A cask on the rail of the front stair. 1.3 s of creaking, then it falls down the well, 1.6 s. Sound: wood creaks, then a boom on every floor. |
 | hall/cask/east | The same at the back stair. |
+| hall/cupboard/west | Two men put their shoulders to a cupboard at the top of the front stair, one floor below the watch. 2 s of creaking, then it goes down the flight and breaks on the half landing. The noise belongs to the piece. |
+| hall/cupboard/east | The same at the back stair. |
+| hall/cupboard/hit | It has taken somebody down with it. |
+| hall/door/shut | One man has shut the last door to the roof and leans against it from outside. |
+| hall/door/gives | The door flies open, and he lies on his back. Sound: wood bursts, a sword slides over gravel. |
+| hall/door/runs | Nobody has done anything to him. He gets up and runs to the mast. |
+| hall/door/dead | Somebody has shot him after all. |
+| hall/spared | He has said it. All those on the roof go down on their knees. Sound: swords on gravel, one after another. |
 | hall/odd | Something fell over. The man at the head of the stair goes and looks. |
 | hall/burns | The clerk holds the first sheet into the candle. 14 s. |
 | hall/burnt | All four sheets are gone. |
@@ -2292,6 +2334,12 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | towers/roll | Two siege towers come out of the trees. Oak on stone, shouting |
 | rack/lit | Sixteen rockets in four seconds, from the terrace over the wall |
 | tower | `tower0/burns`, `tower1/falls` and so on: one of the two burns, falls, or drops its bridge |
+| ladder0, ladder1, ladder2, ladder3 | The four ladders, from above: 0.8 s of shoving, active while one stands. 0 and 1 at Derrick's upper windows, 2 and 3 over the palisade south of the gate |
+| ladder/n/comes | A crew runs out of the dark with it, or behind it. Iron and breath, 8 s before they are there |
+| ladder/n/up | It is raised. Two seconds later the first is on it. Iron hooks bite, at 0 and 1 through a window |
+| ladder/n/gives | Three have come over and none of the players was there. Somebody shouts from there, once for the house and once for the palisade: `callHouse`, `callWall` in lines.ts |
+| ladder/n/falls | Shoved over, with everybody on it. Wood, and then men |
+| tower0/stops, tower1/stops | Something has burst on the wet hide. It stands for three seconds, and those behind it shout. Five times at most |
 | quad/seen | A tower burns, and behind it stands the host. Four seconds without a shot |
 | light/runs | One man with a white light, through his own ranks |
 | light/falls | He is down. The light lies in front of their own powder |
@@ -2305,6 +2353,8 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | house/ward | Old Main, full of wounded. Low voices |
 | king/hurt | A shot has hit the king |
 | king/dead | He is dead. His men go on. It can also happen in his last steps, when everybody else has crossed |
+| king/lays/0, 1, 2 | On his round through the hall he kneels and lays something down beside a wounded man: his gloves, his helmet, his sword. Iron on stone, softly. 2.4 s each |
+| bench | The boards beside him on the ridge. Used: one sits down, and his own men take the rope |
 | rope/out | The rope lies ready |
 | sky/arrows-rise | Arrows lift from the lawn, straight up |
 | sky/litter | The wounded cross |
@@ -2325,6 +2375,7 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
 | Cue or prop | What it is |
 |---|---|
 | life/`<id>` | Prop, use. Active only while there is something to do and somebody stands within 7 m: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
+| life/shirts, laces, english, relief, lesson, chess, receipts, birds, dog, phones | The ten of them, each a prop with its own name |
 | life/lesson/2 | The second free chair |
 | life/`<id>`/used | Somebody has lent a hand. For `chess` once for each move |
 | life/`<id>`/spoiled | A shot beside it, or worse. For `shirts` 9 s, `laces`, `receipts` and `dog` 14 s, `phones` 9 s, then it goes on. For the others it is over |

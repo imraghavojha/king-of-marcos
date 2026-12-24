@@ -102,7 +102,7 @@ export default {
 
 **The mission follows the players.** The act ends when `done` is true. One living player who stands in a later act's region, and not in the current one, takes everybody's mission there. So does a later `done` that turns true. Shared ground belongs to the current act. The mission never goes back. No act ends while everybody is on the ground.
 
-**Leaving.** Whoever is outside the regions of all acts for 4 s is hunted by riders, more of them each time, until he turns back. Give the last street of a region some width.
+**Leaving.** The ground of the mission is every `region`, 40 m around every road in `roads: { river: [[x, z], ...] }`, and wherever a player comes closer to the marker (or did in the last 20 s) or has a companion or a friend on that ground within 25 m. Whoever is elsewhere for 4 s first hears a horn and sees one rider far off. If he has not turned round 10 s later he is hunted, by more riders each time. This goes for quiet acts too. A mission that drives between its places should name its roads.
 
 ## Beats
 

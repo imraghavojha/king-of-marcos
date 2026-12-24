@@ -4,6 +4,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, DOOR, DOWN, READERS, TURNS, UP } from './places.ts';
 import { ring } from './ears.ts';
+import { barProps, hold } from './hold.ts';
 import { lines } from './lines.ts';
 
 type C = MissionContext;
@@ -55,15 +56,17 @@ export function door(c: C) {
   counters.lost = c.tick;
   if (t > 4 && mark(c, 'said/hold')) c.act(lines.hold);
   if (t > 9 && mark(c, 'said/switch') && counters.readers) c.act(lines.switch);
-  if (t > 6 && mark(c, 'door/first')) c.act({ send: ['levy', 'manAtArms', 'levy', 'spearman', 'lantern'], from: 'north', group: 'column', contingent: 'lantern' });
-  if (t > 30 && mark(c, 'door/second')) c.act({ send: ['lantern', 'manAtArms', 'pavise', 'crossbowman', 'levy', 'levy'], from: 'third', group: 'column', contingent: 'lantern', horn: true });
+  if (c.id === 'door') hold(c);
+  // Earlier in the night the house is full of people, and these are only more of them.
+  if (c.id !== 'door' && t > 6 && mark(c, 'door/first')) c.act({ send: ['levy', 'manAtArms', 'levy', 'spearman', 'lantern'], from: 'north', group: 'column', contingent: 'lantern' });
+  if (c.id !== 'door' && t > 30 && mark(c, 'door/second')) c.act({ send: ['lantern', 'manAtArms', 'pavise', 'crossbowman', 'levy', 'levy'], from: 'third', group: 'column', contingent: 'lantern', horn: true });
   if (g.s.objective) g.s.objective.progress = Math.min(1, t / lock(c));
   if (t > lock(c) || c.used('switch')) open(c);
 }
 function open(c: C) {
   if (!mark(c, 'door/open')) return;
   c.act({ collapse: DOOR, panels: [0] });
-  for (const id of ['exit', 'breakIn', 'switch', 'cable']) c.act({ setProp: id, active: false });
+  for (const id of ['exit', 'breakIn', 'switch', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
   c.act({ signal: 'door/opens' });
   if (c.counters.pushed !== undefined) c.act(lines.open);
 }

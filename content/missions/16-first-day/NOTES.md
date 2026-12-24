@@ -6,6 +6,8 @@ PLAN.md says what it is. This says where things are.
 |---|---|
 | `places.ts` | Ground of the acts, marks, ways of the towers, lamps, the host in rank and file, the stockade, the ridge boards |
 | `night.ts` | Acts 1 and 2: lamps, fire, waves, towers, rockets, the light carrier, both breaches. All memory is in saved counters |
+| `ladders.ts` | Four ladders and the bridges of the towers: who comes, climbs, falls, and which place calls for help |
+| `fray.ts` | Who may strike at whom at the wall, what the others do meanwhile, and the breath in the middle |
 | `friends.ts` | Who was set free, where they stand, and that they hit something |
 | `hill.ts` | The host that kneels, or gets up |
 | `king.ts` | Old Main, the rope, and the morning |
@@ -15,7 +17,11 @@ PLAN.md says what it is. This says where things are.
 | `src/client/stage/film/scenes/first-day.ts` | Opening, the cut to the morning, a placeholder for the last picture |
 | `tests/missions/first-day.test.ts` | One test for each way it can be played wrongly |
 
+**The wall (24 December).** Eight friends shot everybody in the field before anybody arrived. Until the wall is decided they only hit within 17 m of themselves, leave whoever is within 13 m of a player mostly to that player, and lose their aim when nobody has been at the gate for 15 s. Four ladders: two at Derrick's upper windows, whose men run through the rooms and drop out of the south window into the yard, two over the palisade. Whoever stands above one shoves it over. After three men the place calls, and the marker goes there.
+
 **Rules that are easy to break**
+- A man on a ladder is moved by `ladders.ts` alone. Whoever is let go must go through `release`, or he stays harmless for ever.
+- Derrick has no door on the side of the gate upstairs. Whoever is left there by the engine stands above the player's head and fills the limit.
 - The ranks must be `steady` and `calm`, or every shot wakes them (`still` in night.ts).
 - `quad` has no region behind our wall. The engine fills an act's ground with enemies, and our camp is there.
 - `king` must not contain `slope`, or whoever breaks through the stockade skips the hill.
