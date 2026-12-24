@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "deck"))
 from core import *  # noqa: E402,F403
+from parts import *  # noqa: E402,F403
 
 Z = [-2.75, 1.2, 5.25, 8.37, 11.49, 14.6]
 XS = [-27.1, -9.0, 9.0, 29.7]
@@ -19,6 +20,10 @@ LOW, HIGH = YS[2], YS[9]  # where every ramp begins and ends
 SKIN = "stucco#b9ab92@0.3"  # cast panels the colour of the campus
 
 SW, NW, NE = (-27.5, -43.2, -21.4, -35.0), (-27.5, 35.0, -20.9, 43.2), (25.4, 29.2, 33.9, 43.3)  # the three stair houses
+
+HOUSES = [House(G, "sw", Frame(SW[2], SW[3], math.pi), 6.1, 8.2, 0, 5, {"front": "door", "right": "glass", "back": "glass", "left": "solid"}, roof=6.0),
+          House(G, "nw", Frame(NW[0], NW[1], 0.0), 6.6, 8.2, 1, 5, {"front": "door", "right": "solid", "back": "glass", "left": "glass"}, roof=6.0),
+          House(G, "ne", Frame(NE[0], NE[3], -math.pi / 2), 14.1, 8.5, 2, 5, {"front": "door", "right": "glass", "back": "glass", "left": "solid"}, door=5.4, lifts=((7.7, 5.9, 10.0, 8.3), (10.0, 5.9, 12.3, 8.3)), roof=5.6, open_lift=(0, 3))]
 
 
 def core_holes(k):
@@ -65,6 +70,8 @@ def structure():
             if k == 1 and r[1] < YS[7] < r[3] and r[2] != 9.0:  # south of here deck 0 lies underneath, north of here the hill
                 G.deck(k, [(r[0], r[1], r[2], YS[7])], core_holes(k)); G.deck(k, [(r[0], YS[7], r[2], r[3])], core_holes(k), grade=True)
             else: G.deck(k, [r], core_holes(k), grade=k == 0 or (k == 1 and r[1] > 0))
+        for h, r in zip(HOUSES, (SW, NW, NE)):  # the lobbies, with the wells of stairs and lifts
+            if h.first <= k <= h.last: G.deck(k, [r], h.holes(k), over="concrete#8f8b82@0.4", grade=k == h.first)
         if k < 5: G.ramp(k, -9.0, 9.0, [(y, Z[k] + (Z[k + 1] - Z[k]) * (y - LOW) / (HIGH - LOW)) for y in (YS[2:10] if k else YS[2:10])])
 
 
@@ -98,14 +105,16 @@ def in_the_ground():
 IN0, IN2 = (YS[6] + 0.35, YS[7] - 0.35), (-1.6, 6.2)  # the two ways in: y on the west side, x on the north side
 
 
+BANDS = {}
+
+
 def guards():
-    west = lambda k: [] if k else [(-YS[7] + 43.4 + (YS[7] - IN0[1]), 0)]
     for k in range(6):
         if k == 0: G.spandrel(0, (-27.7, -35.0), (-27.7, YS[7]), SKIN, skip=[(IN0[0] + 35.0, IN0[1] + 35.0)]); G.spandrel(0, (9.0, -43.4), (-21.4, -43.4), SKIN)
         else:
-            G.spandrel(k, (-27.7, -35.0), (-27.7, 35.0), SKIN); G.spandrel(k, (30.35, -43.4), (-21.4, -43.4), SKIN)
+            BANDS['w', k] = G.spandrel(k, (-27.7, -35.0), (-27.7, 35.0), SKIN); G.spandrel(k, (30.35, -43.4), (-21.4, -43.4), SKIN)
             G.spandrel(k, (30.35, 29.2 if k > 1 else YS[4]), (30.35, -43.4), SKIN)
-        if k > 1: G.spandrel(k, (-20.9, 43.5), (25.4, 43.5), SKIN, skip=[(IN2[0] + 20.9, IN2[1] + 20.9)] if k == 2 else [])
+        if k > 1: BANDS['n', k] = G.spandrel(k, (-20.9, 43.5), (25.4, 43.5), SKIN, skip=[(IN2[0] + 20.9, IN2[1] + 20.9)] if k == 2 else [])
     for k in range(5):
         for s in (-1, 1): G.curb(k, s * 9.0, YS[3] if k else YS[7] if k == 0 else YS[3], YS[8], -s, k) if k else None
     for k in range(1, 6):
@@ -120,10 +129,10 @@ def drives():
     """Lines for deck/drive.ts: into the garage, up all ramps, once round and out again."""
     e, w, south, north = 18.6, -18.3, -33.0, 35.0
     up = lambda k, x: [(0, LOW, Z[k]), (0, HIGH, Z[k + 1]), (0, north - 3, Z[k + 1]), (x, north - 3, Z[k + 1]), (x, south + 3, Z[k + 1]), (0, south + 3, Z[k + 1])]
-    start = [(-40, 7.85, G.land(-40, 7.85)), (-27.6, 7.85, Z[0]), (w, 7.85, Z[0]), (w, south + 3, Z[0]), (0, south + 3, Z[0])]
+    start = [(-40, 5.8, G.land(-40, 5.8)), (-27.6, 5.8, Z[0]), (w, 5.8, Z[0]), (w, south + 3, Z[0]), (0, south + 3, Z[0])]
     spiral = start + [p for k in range(5) for p in up(k, w if k % 2 else e)]
     G.drives["Matthews Street to the roof"] = {"points": spiral}
-    G.drives["Student Center Drive to Matthews Street"] = {"points": [(2.3, 58, G.land(2.3, 58)), (2.3, 43.4, Z[2]), (2.3, 36, Z[2]), (0, 27.3, Z[2]), (0, LOW, Z[1]), (0, south + 3, Z[1]), (w, south + 3, Z[1]), (w, 32, Z[1]), (0, 32, Z[1]), (0, HIGH, Z[1]), (0, LOW, Z[0]), (0, south + 3, Z[0]), (w, south + 3, Z[0]), (w, 7.85, Z[0]), (-40, 7.85, G.land(-40, 7.85))]}
+    G.drives["Student Center Drive to Matthews Street"] = {"points": [(0.2, 58, G.land(0.2, 58)), (0.2, 43.4, Z[2]), (0.2, 36, Z[2]), (0, 27.3, Z[2]), (0, LOW, Z[1]), (0, south + 3, Z[1]), (w, south + 3, Z[1]), (w, 32, Z[1]), (0, 32, Z[1]), (0, HIGH, Z[1]), (0, LOW, Z[0]), (0, south + 3, Z[0]), (w, south + 3, Z[0]), (-17, 0, Z[0]), (-15.4, 5, Z[0]), (-16.6, 9.9, Z[0]), (-40, 9.9, G.land(-40, 9.9))]}
     G.drives["Roof, round both sides"] = {"points": [(e, south + 3, Z[5]), (e, north - 3, Z[5]), (w, north - 3, Z[5]), (w, south + 3, Z[5]), (12, south + 3, Z[5])]}
     G.drives["Ramp flat out"] = {"points": [(0, -38, Z[3]), (0, LOW, Z[3]), (0, HIGH, Z[4]), (0, 36, Z[4])], "cruise": 32}
 
@@ -154,3 +163,30 @@ def ground():
             else: xa, xb = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; xm = (xa + xb) / 2; h = G.land(xm, y1) + 0.03; c = [(xa, y0, z0), (xb, y0, z0), (xb, y1, h), (xa, y1, h)]
             p = G.tilted(G.id("apron"), c, 0.3, "slab", 0 if kind == "w" else 2, supports=G.under(-1 if kind == "w" else 1, (c[0][0] + c[1][0]) / 2, (c[0][1] + c[2][1]) / 2, most=1, reach=40)[0], need=0.1, health=3000); m = Sloped(p, False); m.face(c, "concrete#a29d90@0.35", (0, 0, 1)); low = [(x, y, z - 0.5) for x, y, z in c]
             for j in range(4): e = (j + 1) % 4; m.face([c[j], c[e], low[e], low[j]], EDGE, (c[j][0] + c[e][0] - c[0][0] - c[2][0], c[j][1] + c[e][1] - c[0][1] - c[2][1], 0))
+
+
+def walks():
+    """Routes for walk.ts, on foot: from both streets up every stair, and over the ramps."""
+    for h, name in zip(HOUSES, ("south-west stair", "north-west stair", "north-east stair")):
+        F, k = h.F, h.first; pts = [(*F(h.door, -3.0), Z[k]), (*F(h.door, 0.9), Z[k])]
+        for k in range(h.first, h.last):
+            r = (Z[k + 1] - Z[k]) / 2 / math.tan(math.radians(34)); mid = (Z[k] + Z[k + 1]) / 2; a, b = h.stair - 0.81, h.stair + 0.81; pts += [(*F(a, 0.9), Z[k]), (*F(a, h.vs), Z[k]), (*F(a, h.vs + r + 0.8), mid), (*F(b, h.vs + r + 0.8), mid), (*F(b, 0.9), Z[k + 1])]
+        G.walks[name] = pts + [(*F(h.door, 0.9), Z[5]), (*F(h.door, -3.0), Z[5])]
+    G.walks["Matthews Street in, up the first ramp, out to Student Center Drive"] = [(-38, 5.8, G.land(-38, 5.8)), (-27, 5.8, Z[0]), (-18, 4, Z[0]), (-18, -33, Z[0]), (4, -33, Z[0]), (4, LOW, Z[0]), (4, HIGH, Z[1]), (4, 34, Z[1]), (-12, 34, Z[1]), (-12, -33, Z[1]), (-4, -33, Z[1]), (-4, LOW, Z[1]), (-4, HIGH, Z[2]), (-0.3, 36, Z[2]), (-0.3, 52, G.land(-0.3, 52))]
+    G.walks["to the horses"] = [(4, -34, Z[0]), (18, -30, Z[0]), (18, 2, Z[0])]; G.walks["lookouts"] = [(0, 36, Z[5]), (-12, 30, Z[5]), (-21, 23.6, Z[5]), (-12, 20, Z[5]), (-12, -33, Z[5]), (12, -34, Z[5]), (22.6, -36.6, Z[5])]
+
+
+def falls():
+    """What fall.ts shoots away."""
+    c = G.falls; c["one column"] = {"columns": [[2, -9, YS[5]]], "least": 0, "most": 30}; c["two side by side"] = {"columns": [[2, -9, YS[5]], [2, -9, YS[6]]], "least": 6, "most": 170}
+    c["the ramps fall in from below, one row after the other"] = {"columns": [[2, x, y] for y in YS[2:9] for x in (-9, 9)], "apart": 0.8, "least": 80, "most": 560}
+    c["a corner of the roof"] = {"columns": [[4, 29.7, YS[1]], [4, 29.7, YS[2]]], "least": 3, "most": 40}
+
+
+def far_and_places():
+    ring = lambda k: [] if k == 0 else [(W, S), (E, S), (E, N), (W, N)] if k > 1 else [(W, S), (E, S), (E, YS[4]), (27.2, YS[4]), (27.2, 40.7), (W, 40.7)]
+    distant(G, ring, HOUSES, SKIN, -7.0)
+    common_places(G, HOUSES, [("Matthews Street, level 1", (-29.5, 5.8, Z[0])), ("Student Center Drive, level 3", (-0.3, 45.0, Z[2]))])
+
+
+CLEAR = [box(-39.5, 2.5, -27.5, 13.0), box(-4.0, 43.0, 8.6, 53.0), box(-31.0, -46.5, 34.0, 46.0)]

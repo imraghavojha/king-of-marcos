@@ -79,7 +79,7 @@ class Garage:
         self.Z, self.xs, self.ys, self.colour, self.strips, self.halves, self.label = Z, xs, ys, colour, strips, halves, name
         self.decks, self.slopes, self.carry, self.runs = {k: [] for k in range(len(Z))}, {k: [] for k in range(-1, len(Z) + 1)}, {k: [] for k in range(-1, len(Z) + 1)}, []
         self.base = base if base is not None else self.kit.info["groundMin"] - self.kit.info["origin"][1] - 0.1
-        self._survey(); self.n = 0; self.drives, self.walks, self.cars, self.wells = {}, {}, [], {k: [] for k in range(len(Z) + 1)}
+        self._survey(); self.n = 0; self.drives, self.walks, self.falls, self.cars, self.wells = {}, {}, {}, [], {k: [] for k in range(len(Z) + 1)}
 
     # The ground as surveyed.
     def _survey(self):
@@ -140,12 +140,23 @@ class Garage:
             for y in self.ys:  # beams across the bays; the last row carries the one at its end
                 if y0 - 0.01 <= y < y1 - 0.2 or (abs(y - y1) < 0.01 and abs(y1 - whole[3]) < 0.01):
                     a, b = max(y - 0.2, whole[1]), min(y + 0.2, whole[3]); m.quad((x0, a, lo - BEAM), (x1, a, lo - BEAM), (x1, b, lo - BEAM), (x0, b, lo - BEAM), UNDER, (0, 0, -1)); m.quad((x0, a, lo - BEAM), (x1, a, lo - BEAM), (x1, a, lo), (x0, a, lo), UNDER, (0, -1, 0)); m.quad((x0, b, lo - BEAM), (x1, b, lo - BEAM), (x1, b, lo), (x0, b, lo), UNDER, (0, 1, 0))
+            if self.ribs: self._ribs(p.mesh((0, 0, 0), True), x0, x1, y0, y1, lambda y: lo)
         for ax, ay, bx, by, n in ((x0, y0, x1, y0, (0, -1)), (x1, y0, x1, y1, (1, 0)), (x1, y1, x0, y1, (0, 1)), (x0, y1, x0, y0, (-1, 0))):  # the raw edge, with its beam
             free = (n[0] and abs(ax - (whole[2] if n[0] > 0 else whole[0])) < 0.01) or (n[1] and abs(ay - (whole[3] if n[1] > 0 else whole[1])) < 0.01)
             hole = any((n[0] and h[1] - 0.02 <= min(ay, by) and max(ay, by) <= h[3] + 0.02 and abs(ax - (h[0] if n[0] > 0 else h[2])) < 0.02) or (n[1] and h[0] - 0.02 <= min(ax, bx) and max(ax, bx) <= h[2] + 0.02 and abs(ay - (h[1] if n[1] > 0 else h[3])) < 0.02) for h in holes)
             if not (free or hole): continue
             deep = lo if hole or grade else lo - BEAM; m.quad((ax, ay, deep), (bx, by, deep), (bx, by, z), (ax, ay, z), EDGE, (*n, 0))
             if deep < lo: i = -0.3; m.quad((ax, ay, deep), (bx, by, deep), (bx + n[0] * i, by + n[1] * i, deep), (ax + n[0] * i, ay + n[1] * i, deep), UNDER, (0, 0, -1)); m.quad((ax + n[0] * i, ay + n[1] * i, deep), (bx + n[0] * i, by + n[1] * i, deep), (bx + n[0] * i, by + n[1] * i, lo), (ax + n[0] * i, ay + n[1] * i, lo), UNDER, (-n[0], -n[1], 0))
+
+    ribs = True
+
+    def _ribs(self, m, x0, x1, y0, y1, low):
+        """The deck is cast on ribs that run from beam to beam line across the bay, some 1.3 m apart: seen from below only."""
+        grid = sorted({v for a, b in zip(self.ys, self.ys[1:]) for v in (a + (b - a) * i / 6 for i in range(1, 6))})
+        for y in grid:
+            if y0 + 0.1 < y < y1 - 0.1 or abs(y - y0) < 0.02:
+                a, b, d = max(y0, y - 0.07), y + 0.07, 0.27; m.face([(x0, a, low(a) - d), (x1, a, low(a) - d), (x1, b, low(b) - d), (x0, b, low(b) - d)], UNDER, (0, 0, -1))
+                for v, n in ((a, -1), (b, 1)): m.face([(x0, v, low(v) - d), (x1, v, low(v) - d), (x1, v, low(v)), (x0, v, low(v))], UNDER, (0, n, 0))
 
     def tilted(self, name, corners, thickness, build, storey, kind="floor", **props):
         """One panel through three or more points of a plane, any slope."""
@@ -172,6 +183,7 @@ class Garage:
                 q = Piece(p, (a, min(ya, yb), b, max(ya, yb)), z, k); self.slopes[k].append(q); m = q.mesh(True); m.face(c, over, (0, 0, 1))
                 if grade: continue
                 m.face([(x, y, h - SLAB) for x, y, h in c], UNDER, (0, 0, -1))
+                if self.ribs: self._ribs(q.mesh(), a, b, *sorted((ya, yb)), lambda y, z=z: z(0, y) - SLAB)
                 for y in grid:
                     e, f = max(y - 0.2, min(p_[0] for p_ in profile)), min(y + 0.2, max(p_[0] for p_ in profile)); h = lambda v: z(0, v) - SLAB; d = h(y) - BEAM
                     m.face([(a, e, d), (b, e, d), (b, f, d), (a, f, d)], UNDER, (0, 0, -1)); m.face([(a, e, d), (b, e, d), (b, e, h(e)), (a, e, h(e))], UNDER, (0, -1, 0)); m.face([(a, f, d), (b, f, d), (b, f, h(f)), (a, f, h(f))], UNDER, (0, 1, 0))
@@ -253,7 +265,7 @@ class Garage:
 
     def write(self, clear=(), cuts=()):
         info = self.kit.info; info["cuts"] = [{"outline": [[round(v, 2) for v in p] for p in ring], "top": round(top + info["origin"][1], 2)} for ring, top in cuts]; info["clear"] = [[[round(v, 2) for v in p] for p in ring] for ring in clear]
-        (self.here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); (self.here / "walks.json").write_text(json.dumps(self.walks) + "\n"); (self.here / "drives.json").write_text(json.dumps(self.drives) + "\n"); (self.here / "cars.json").write_text(json.dumps(self.cars, indent=1) + "\n"); self.kit.write()
+        (self.here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); (self.here / "walks.json").write_text(json.dumps(self.walks) + "\n"); (self.here / "drives.json").write_text(json.dumps(self.drives) + "\n"); (self.here / "cars.json").write_text(json.dumps(self.cars, indent=1) + "\n"); (self.here / "falls.json").write_text(json.dumps(self.falls) + "\n"); self.kit.write(); Path(f"/tmp/{info['slug']}-levels.json").write_text(json.dumps(self.Z))
         Path(f"/tmp/{info['slug']}-decks.json").write_text(json.dumps([{"name": q.name, "rect": q.rect, "z": [q.z(q.rect[0], q.rect[1]), q.z(q.rect[2], q.rect[1]), q.z(q.rect[0], q.rect[3])]} for rows in (self.decks, self.slopes) for k in rows for q in rows[k]]))
 
 

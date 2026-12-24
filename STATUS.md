@@ -1,5 +1,7 @@
-state: working
-step: 9, Matthews garage: decks and ramps first, then towers, paint and use. Order after that: woods, tower-deck, pleasant, gary
+state: ready
+step: 9, Matthews Street Garage, whole. I carry on with 10 woods, 11 tower-deck, 12 pleasant, 13 gary
+
+**Car parks, step 9: `landmark-matthews` can go in.** Six decks in the hill, five straight ramps on top of each other, three stair houses with glass, two lifts that do not run, both ways in level with their streets. A pickup drives from Matthews Street to the roof and back. It needs one thing from you before its parked cars can stand on the decks, see Needs.
 
 **Sima Hall, your seven points:**
 - North Street: sheathing is `drywall#83868a`, its tape a dull grey blue. The pale blue came from the layer `paint`, which mirrors the sky. The bands are `stucco#b7a688`, warm and without shine.
@@ -11,6 +13,10 @@ step: 9, Matthews garage: decks and ramps first, then towers, paint and use. Ord
 
 **If you already took step 7 or 6 at commit 421f3ad or before, take them again.** That version has mistakes of mine: above 12 buried blocks round the greenhouses, each 0.6 m wide, a player could fall through the ground (1 to 2 m), some pipes hung in the lane, and four planks stood in the air over Thornton's lawn. All fixed, and `clash.py` now looks for the first kind.
 ## Take over
+`tools/city/heroes/landmark-matthews/`, all of it: `python3 tools/city/heroes/landmark-matthews/model.py`, then `hero.ts build landmark-matthews`. It brings cuts (the two lowest decks lie in the hill) and `clear` in `hero.json`. Its folder `deck/` is shared by all five car parks, so it must go in with or before the others.
+
+Earlier sites, all in build already:
+
 `tools/city/heroes/sima-hall/`, all of it. Build it with `python3 tools/city/heroes/sima-hall/model.py`, then `hero.ts build sima-hall` or the stage. It replaces `c289924` and brings its own ground cuts in `hero.json`.
 
 `tools/city/heroes/west-thornton/`, all of it: `python3 tools/city/heroes/west-thornton/model.py`, then `hero.ts build west-thornton`. It replaces `c23881` and `c32966` and brings cuts and `clear` in `hero.json`.
@@ -20,6 +26,17 @@ step: 9, Matthews garage: decks and ramps first, then towers, paint and use. Ord
 Step 8 is `between.py` in each of the two folders: south of West Woods Street in the greenhouses, north of it in Thornton. Nothing extra to take over.
 
 ## Tested
+Matthews Street Garage (step 9), with the game's own simulation, all scripts in `landmark-matthews/deck/`:
+- 2,248 panels, 46,683 triangles outside, 102,912 inside, 134 far. Two builds with different hash seeds give the same files. No panel floats.
+- `drive.ts`: a pickup with a player at the wheel, real inputs. Four lines, each both ways, 8 of 8 pass: Matthews Street to the roof (882 m in 81 s), Student Center Drive down to Matthews Street, round the roof, one ramp flat out (26.6 m/s). All four wheels stay within 4.1 cm of one plane, the body within 11 cm of the floor, least free height 2.30 m (under the bar).
+- `holes.ts`: 527,356 points on 1,105 pieces of deck and ramp, every one has its floor. The first run found cracks of 1 mm between pieces, enough to lose a wheel; the pieces overlap by 1 cm now.
+- `fall.ts`: one column costs 18 of 1,147 floors, two neighbours 36, a corner of the roof 8. Columns shot row by row bring the ramps down from below, 15 to 18 floors at a time (240 in all). Nothing stays in the air.
+- `quad-kit/walk.ts`: 6 of 6 routes. `reach.ts`: all 16 places reached, with `occupied` and without. `clash.py`: none of 50 things and 14 cars stands in another, in a door or in a lane.
+- `science-kit/flood.ts` cannot be used here: it does not lower the ground at `cuts`. `reach.ts` does.
+- Not tested: the running game, how a fall looks, whether the client's truck shakes on the slabs, the parked cars (they cannot stand there yet).
+
+Before that:
+
 All three sites again after step 8:
 - Greenhouses with the ground around: 900 panels, 59,975 triangles outside (limit 60,000, so it is full), 36,749 inside, 1,226 far. 15 of 15 routes finish. Every place is reached with `occupied`; without it every place but the blind, which is hidden then.
 - Thornton with its lawn: 865 panels, 33,922 outside, 56,407 inside, 327 far. 15 of 15 routes finish, every place is reached with and without `occupied`.
@@ -60,6 +77,18 @@ Sima Hall:
 - Not tested: anything in the running game, on a graphics chip, or with several players. The look was only judged with `look.ts`, which shows shape and colour, not textures or the game's light.
 ## Pictures, please
 Camera and target in world metres, x y z. Clear weather.
+
+Matthews Street Garage:
+35. From the street: from -428.5 3.3 -166.4 to -464.0 8.3 -144.9, 10:00. Does it read as a real car park, and do the bands of wall turn blue anywhere?
+36. The way in: from -444.7 2.1 -143.5 to -460.1 1.9 -159.2, 20:00. Bar, island, lamps in the dark behind
+37. Foot of a ramp: from -447.9 10.2 -208.3 to -460.7 9.8 -183.2, 20:00. Are the lamps enough to drive by, and are the dark stretches between them good?
+38. Along a deck: from -445.9 10.2 -182.9 to -455.3 11.3 -164.3, 16:30. Columns, bays, ribs under the deck
+39. Horses: from -479.9 2.1 -187.7 to -489.1 1.7 -185.3, 20:00, `occupied` shown
+40. The lookout: from -471.3 20.3 -154.7 to -468.9 18.7 -142.7, 16:30, `occupied` shown
+41. Roof, right after rain if there is such a weather: from -445.0 19.6 -204.1 to -483.2 18.8 -149.4, 16:30. Puddles
+42. The lifts: from -511.3 13.3 -173.9 to -517.8 12.7 -175.4, 20:00
+
+Sites from before:
 1. Again, North Street: from -748.9 -1.8 284.8 to -791.7 11 268.1, 10:00. Is the sheathing grey now, and are the bands dull enough?
 3. Again after `settle.mjs`: from -758.1 -1.2 298.6 to -791.9 10 282.1, 16:30. Is the view into the hall free?
 5. Roof toward Old Main, right direction now: from -789.0 31.3 262.2 to -4.1 16 -10.6, 17:15. Can one see it over the parapet?
@@ -100,6 +129,8 @@ The ground between:
 33. Thornton's lawn from the porch: from -730.3 5.2 260.2 to -751.5 -2.2 278.0, 16:30, `occupied` shown. Stones, wall, watch; is the lawn too open?
 34. The shuttle stop: from -752.7 -1.2 283.6 to -752.0 -1.4 276.0, 20:00. Lamp under the roof
 ## Needs from others
+- **Parked cars on decks (all car parks).** A row in `parked.json` is `[model, x, z, yaw, seed, flags]` and both sides put the car on the terrain. Please allow a seventh value, the height of the floor in world metres. `src/sim/parking.ts` line 68: `const height = ...` returns that value when it is there. `src/client/vehicles/parked.ts` the same where it asks the terrain. Then add the rows from each `landmark-*/cars.json`: `position` is `[x, floor, z]`, `yaw` is the game's, `flags` are the game's. A car whose deck falls should fall or vanish with it.
+- **Circuits** of the car parks: `l0` to `l4`, `stairs` and `roof` follow the town's power. `occupied` follows its set.
 - **Office windows: one line in the shader, for all heroes.** I looked at `material.ts` and `look.ts`: there is no kind for offices to choose. Curtain, blind or nothing comes from a random number out of the panel's number and the building's place in memory, which no model knows. Please add in `makeGlass`:
   - after `shop = step(0.95, vInfo.y)`: `, office = step(0.5, vInfo.y).mul(sized.oneMinus())`
   - in `cloth`, after `.mul(shop.oneMinus())`: `.mul(office.oneMinus())`
@@ -115,6 +146,8 @@ The ground between:
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 - A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open
+- Matthews: how many decks there are and which ones stop at the hill is my guess from the eave and the slope (`NOTES.md`). A photo would settle it.
+- Matthews: a fall takes everything above a lost column with it, also what stands on the decks. Players on a deck that falls get the game's one second of warning.
 - Thornton House, a question for the story: every face in the hall's photographs has been cut out, and the ovals stand in a jar in the attic. Nothing explains it. Say so if a mission wants the reason, or if it should go.
 - The brief puts James Street at the north-east corner. In `data/geo` it runs past the north-west one. I followed the data.
 - The slabs add up to about 143,000 sq ft, not 168,000. `NOTES.md` says why.
