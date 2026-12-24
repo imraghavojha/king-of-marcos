@@ -18,6 +18,8 @@ const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform
 const LIMIT = 240_000;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
 const ALONE = ['tests/net/server.test.ts'];
+// Share one process, because they look at the same expensive thing: walk.ts builds the whole town once for all of them.
+const TOGETHER = [['doors', 'fronts', 'roofs'].map((f) => `tools/city/buildings/${f}.test.ts`)];
 
 const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules'));
 let files = all;
@@ -32,7 +34,7 @@ if (args.length) files = files.filter((f) => args.some((a) => f.includes(a.repla
 if (!files.length) { console.error('No test file matches.'); process.exit(1); }
 
 // The long ones first, by the times of last time, so that none of them is left over at the end.
-const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S+) \| ([\d.]+) \|/gm)].map((m) => [m[1], Number(m[2])]) : []);
+const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S.*?) \| ([\d.]+) \|/gm)].flatMap((m) => m[1].split(' ').map((f) => [f, Number(m[2])])) : []);
 files.sort((a, b) => (before.get(b) ?? 5) - (before.get(a) ?? 5) || (a < b ? -1 : 1));
 
 const run = (command, list) => new Promise((done) => {
@@ -65,9 +67,10 @@ function read(file, { code, text, late, seconds }) {
   return { file, seconds, pass: count('pass'), failed, skipped };
 }
 
-const began = performance.now(), results = [], todo = [...files], again = [];
+const began = performance.now(), results = [], todo = [], again = [];
+for (const f of files) { const set = files.filter((g) => TOGETHER.some((t) => t.includes(f) && t.includes(g))); if (!set.length) todo.push(f); else if (set[0] === f) todo.push(set.join(' ')); }
 let types = null;
-const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); if (r.failed.length && ALONE.includes(f) && !again.includes(f)) { again.push(f); continue; } results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
+const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')])); if (r.failed.length && ALONE.includes(f) && !again.includes(f)) { again.push(f); continue; } results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
 const check = async () => { types = await run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']); if (types.code) console.log('FAILS  types\n' + types.text.split('\n').slice(0, 20).join('\n')); };
 await Promise.all([...(quick ? [check()] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
 // What failed next to others gets one more run in peace, and only that one counts.

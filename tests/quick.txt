@@ -29,3 +29,7 @@ tests/net/pack.test.ts
 tools/city/buildings/lots.test.ts
 tools/city/buildings/stability.test.ts
 tools/city/buildings/yards.test.ts
+# These look at every house of the town, in one walk
+tools/city/buildings/doors.test.ts
+tools/city/buildings/fronts.test.ts
+tools/city/buildings/roofs.test.ts
