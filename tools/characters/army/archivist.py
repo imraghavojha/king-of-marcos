@@ -13,7 +13,7 @@ What was taken from what (nothing copied; forms and habits, no single piece):
 import cloth as C
 import kit_wear as W
 from kitlib import *
-from king import near
+from king import lap, near
 
 PARTS = {}
 WOOL = dict(mat="wool", slot="under", sharp=80)
@@ -44,7 +44,7 @@ def helmet_archivist(p):
 
 @part
 def body_archivist(p):
-    W.garment(p, 0.016, 0.034, (0.026, 0.045), (0.040, 0.140), "wool", "under", 0.085, grow=0.12, pleats=5, folds=9, frames=40, sleeve=0.014, stiff=7, mass=0.45); p.add(W.collar(p, 0.010, mat="wool", slot="under"))
+    W.garment(p, 0.016, 0.034, (0.026, 0.045), (0.040, 0.140), "wool", "under", 0.085, grow=0.12, pleats=5, folds=9, frames=40, sleeve=0.014, stiff=7, mass=0.45); lap(p.chunks[-1]); p.add(W.collar(p, 0.010, mat="wool", slot="under"))
     # The hood lies on the shoulders: a thick double roll round the neck, open in front, and the bag of it hanging on the back.
     a = np.radians(np.linspace(-158, 158, 61)); tree = make_bvh(*C.padded(0.040, "rest", 1.0)); rows = []
     def lie(r, y0):  # height of what lies below at this distance from the neck
@@ -81,7 +81,7 @@ def arms_archivist(p):
 def over_scapularArchivist(p):
     q = Part("panel"); W.panel(q, 0.150, 1.435, 0.235, 0.058, "wool", "field", grow=0.06, belted=False, rows=60, cols=21, spread=0.035); g = np.random.default_rng(6)
     for i, c in enumerate(q.chunks):
-        keep = [x for x in c.f if max(x) < 60 * 21]; use = np.arange(60 * 21); y = c.v[use, 1]; u = c.v[use, 0]; v = c.v[use].copy(); v[:, 1] += smooth(0.34, 0.235, y) * (0.018 * np.sin(u * 41 + i) + 0.012 * np.sin(u * 97)); o = np.array([0, 0, -0.02]); v = v + unit((v - o) * [1, 0, 1]) * (0.02 * smooth(1.04, 0.98, y) + 0.085 * smooth(1.02, 0.25, y))[:, None]; s = Chunk(v, keep, c.uv[use], "wool", "field", "none", c.w[use], 80); p.add(C.hem(s, 0.005, 0.03, 0.0015, 0.012))
+        keep = [x for x in c.f if max(x) < 60 * 21]; use = np.arange(60 * 21); y = c.v[use, 1]; u = c.v[use, 0]; v = c.v[use].copy(); v[:, 1] += smooth(0.34, 0.235, y) * (0.018 * np.sin(u * 41 + i) + 0.012 * np.sin(u * 97)); o = np.array([0, 0, -0.02]); v = v + unit((v - o) * [1, 0, 1]) * (0.032 * smooth(1.04, 0.96, y) + 0.080 * smooth(1.02, 0.25, y))[:, None]; s = Chunk(v, keep, c.uv[use], "wool", "field", "none", c.w[use], 80); lap(s); p.add(C.hem(s, 0.005, 0.03, 0.0015, 0.012))
     W.shoulder_straps(p, 0.150, 0.054, "wool", "field")
 
 
@@ -137,11 +137,12 @@ def pack_archivist(p):
         for c in bound_chain(Q, 0.019, 0.0042, 3):
             m = c.v.mean(0); c.w = np.repeat(nearest_weights(m[None], only=["chest", "spine2", "spine1"]) if m[2] < 0.06 or m[1] > 1.3 else W_, len(c.v), 0); p.add(c)
     # The cord: twice round, three knots, and on its end the bell.
+    gx, gy = np.meshgrid(np.linspace(-0.15, 0.15, 21), np.linspace(1.04, 0.25, 60)); lower = grid(np.stack([gx, gy, np.full(gx.shape, -0.17) - 0.08 * smooth(1.02, 0.25, gy)], 2), **WOOL); lower.w = skirt_weights(lower.v, 1.03, 0.235); lap(lower)
     q = over_body(trunk, [1.045], np.linspace(0, 360, 40, endpoint=False), TORSO, 0.068, 0)[0]
     for dy, dr in ((0.0, 0.0), (0.017, 0.002)):
         p.add(tube(q + [0, dy, 0] + unit((q - [0, 1.045, -0.03]) * [1, 0, 1]) * dr, 0.0092, 8, closed=True, **ROPE).bind("pelvis"))
     f = q[0] + [0.045, 0, -0.006]; t = np.linspace(0, 1, 22); L = np.stack([f[0] + 0.012 * np.sin(t * 5), f[1] - 0.52 * t, f[2] - 0.016 - 0.030 * smooth(0, 0.12, t) - 0.105 * t], 1)  # in front of the scapular, which stands off the gown
-    hang = lambda v: skirt_weights(v, 1.03, 0.235)  # as the scapular below it
+    hang = lambda v: near(lower, v)  # as the scapular below it
     r = 0.0085 + 0.009 * np.exp(-((t[:, None] - np.array([0.3, 0.52, 0.74])) / 0.022) ** 2).sum(1); c = tube(np.interp(np.linspace(0, 1, 64), t, L[:, 0])[:, None] * [1, 0, 0] + np.interp(np.linspace(0, 1, 64), t, L[:, 1])[:, None] * [0, 1, 0] + np.interp(np.linspace(0, 1, 64), t, L[:, 2])[:, None] * [0, 0, 1], 0.0085 + 0.0095 * np.exp(-((np.linspace(0, 1, 64)[:, None] - np.array([0.3, 0.52, 0.74])) / 0.016) ** 2).sum(1), 7, **ROPE); c.w = hang(L)[np.argmin(np.linalg.norm(c.v[:, None] - L[None], axis=2), 1)]; p.add(c); p.add(tube([f + [-0.02, 0.012, 0.004], f + [0, 0.006, -0.008], f + [0.02, 0.0, 0.004]], [0.011, 0.017, 0.011], 8, **ROPE).bind("pelvis"))
     e = L[-1]; bell = [revolve([(0.0005, 0.004), (0.010, 0.0), (0.0155, -0.012), (0.0185, -0.034), (0.026, -0.052), (0.0265, -0.056), (0.022, -0.054), (0.015, -0.034), (0.0005, -0.01)], 18, **BRASS).move(e), tube([e + [np.cos(a) * 0.008, 0.008 + np.sin(a) * 0.008, 0] for a in np.linspace(0, 2 * np.pi, 10, endpoint=False)], 0.0026, 5, closed=True, **BRASS), tube([e + [0.002, -0.012, 0], e + [0.004, -0.056, 0]], [0.0016, 0.0022], 5, **IRON), revolve([(0.0005, 0.0065), (0.0062, 0), (0.0005, -0.0065)], 8, **IRON).move(e + [0.004, -0.06, 0])]
     for c in bell:  # as large as a hand's hollow: one looks for it once one has heard it

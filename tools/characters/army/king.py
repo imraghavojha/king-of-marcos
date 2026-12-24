@@ -32,6 +32,11 @@ def near(ch, pts):
     kd.balance(); return np.array([ch.w[kd.find(q)[1]] for q in pts])
 
 
+def lap(ch, share=0.75):
+    """Below the belt a gown lies on the thighs and goes with them when he kneels or runs; further down it hangs free again."""
+    first, inv = welded(ch); v = ch.v[first]; f = [[int(inv[i]) for i in q] for q in ch.f]; y = v[:, 1]; front = smooth(0.02, -0.08, v[:, 2]); k = share * smooth(1.02, 0.93, y) * smooth(0.40, 0.66, y) * front; w = nearest_weights(v, only=["pelvis", "thighL", "thighR"]); w = C.even(w, f, 12, 0.6); own = ch.w[first]; ch.w = C.four(own * (1 - k)[:, None] + w * k[:, None])[inv]
+
+
 def fur_edge(ch, line, r, seed=0, bald=0.16, own=None):
     """A strip of fur sewn on an edge, thick and thin as it has worn, with places where it is gone. own: weights of the points of
     the line, for an opening: there each side must go with its own side, however near the other one is."""
@@ -54,8 +59,8 @@ def fur_edge(ch, line, r, seed=0, bald=0.16, own=None):
 @part
 def body_king(p):
     k = {x: GOWN[x] for x in ("mat", "slot")}
-    W.garment(p, 0.012, 0.030, (0.024, 0.045), (0.036, 0.135), k["mat"], k["slot"], 0.15, grow=0.12, pleats=7, folds=11, slits=(0,), frames=40, sleeve=0.014, stiff=6)
-    gown = p.chunks[-1]; trunk_ = next(c for c in p.chunks if hasattr(c, "neck"))
+    W.garment(p, 0.012, 0.030, (0.032, 0.045), (0.046, 0.135), k["mat"], k["slot"], 0.15, grow=0.12, pleats=7, folds=11, slits=(0,), frames=40, sleeve=0.014, stiff=6)
+    gown = p.chunks[-1]; lap(gown); trunk_ = next(c for c in p.chunks if hasattr(c, "neck"))
     p.add(W.collar(p, 0.012, stand=0.042, mat="fur", slot="dark"))
     # Fur along the hem and up both edges of the opening, moulted.
     first, inv = welded(gown); v = gown.v[first]; f = [[int(inv[i]) for i in q] for q in gown.f]; loops = [l for l in C.rims(v, f) if v[l][:, 1].min() < 0.3]
@@ -73,7 +78,7 @@ def body_king(p):
             continue  # two are lost
         h = tree.ray_cast(Vector((-0.03, y, -0.6)), Vector((0, 0, 1)), 0.6)[0]; c = revolve([(0.0008, 0.008), (0.006, 0.006), (0.0075, 0.001), (0.005, -0.001)], 8, **BRASS).move(rot=frame((-0.12, 0, -1))).move(np.array(h)); c.w = near(trunk_, c.v); p.add(c)
     # A narrow belt with a long end; he has lost weight, so the end hangs further down than it was cut for.
-    a = np.linspace(0, 360, 48, endpoint=False); q = over_body(trunk, [1.035], a, TORSO, 0.047, 0)[0]; q[:, 1] -= 0.012 * np.cos(np.radians(a)); c = W.strap(np.concatenate([q, q[:1]]), 0.026, 0.005, lambda P: (P - [0, 0, -0.03]) * [1, 0, 1], **LEATHER); p.add(c.bind("pelvis")); b = q[0]
+    a = np.linspace(0, 360, 48, endpoint=False); q = over_body(trunk, [1.035], a, TORSO, 0.052, 0)[0]; q[:, 1] -= 0.012 * np.cos(np.radians(a)); c = W.strap(np.concatenate([q, q[:1]]), 0.026, 0.005, lambda P: (P - [0, 0, -0.03]) * [1, 0, 1], **LEATHER); p.add(c.bind("pelvis")); b = q[0]
     p.add([x.bind("pelvis") for x in (tube([b + np.array([sx * 0.017, sy * 0.02, -0.006]) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 0.0032, 5, closed=True, **BRASS), tube([b + [-0.016, 0, -0.007], b + [0.019, 0.001, -0.009]], 0.0022, 5, **BRASS))])
     t = np.linspace(0, 1, 11); e = np.stack([b[0] + 0.02 + 0.018 * t + 0.006 * np.sin(t * 5), b[1] - 0.40 * t, b[2] - 0.012 - 0.035 * np.sin(t * 1.8)], 1); c = W.strap(e, 0.024, 0.004, lambda P: np.tile([0.1, 0, -1.0], (len(P), 1)), **LEATHER); c.w = skirt_weights(c.v, 1.03, 0.45, 0.35); p.add(c); c = box((0.026, 0.034, 0.007), 0.002, **BRASS).move(e[-1]); c.w = skirt_weights(c.v, 1.03, 0.45, 0.35); p.add(c)
 

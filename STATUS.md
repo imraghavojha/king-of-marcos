@@ -1,5 +1,5 @@
 state: ready
-step: all four pieces of cloth and all four commanders are built; closing checks running
+step: the whole brief is built: four pieces of cloth, four commanders. Waiting for what the Mac sees in the game
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -27,7 +27,7 @@ step: all four pieces of cloth and all four commanders are built; closing checks
   - His colour is verdigris in slot `cloth`: roll and mantling, sash, edge of the cap.
   - `pack_champion` no longer has the antlers; they belong to the helm and go with it.
 - `body_plate` again (7999/1698/326/80): the lower collar plate now lies on the shoulders and covers the mail at the nape, which came through as a dark lens before.
-- **The king**, in `king.py`. Build: `run.py -- boss body_king arms_king cloak_king helmet_crown pack_king`. Triangles: `body_king` 6992/1700/333/79, `arms_king` 2800/695/170/48, `cloak_king` 3599/997/240/56, `helmet_crown` 2840/800/158/48, `pack_king` 1638/1638/418/89. No plate anywhere.
+- **The king**, in `king.py`. Build: `run.py -- boss body_king arms_king cloak_king helmet_crown pack_king`. Triangles: `body_king` 6999/1700/333/79, `arms_king` 2800/695/170/48, `cloak_king` 3599/997/240/56, `helmet_crown` 2840/800/158/48, `pack_king` 1638/1638/418/89. No plate anywhere.
   - From behind: a broad black fur collar with a soft edge, a heavy brown cloak with three or four large folds and a torn, uneven hem, straw in the wool, grey hair under a thin hoop. With the cloak off: a patch on each elbow, in long white stitches.
   - From the side: the cloak closes over the arm, the hand comes out from under it. From the front: a long madder gown with moulted fur down the opening, a belt that has become too long, his ring on a chain, bread in a cloth at his belt, one gold clasp and one knot.
   - `helmet_crown` is now a hoop to travel with, crooked, one leaf gone, and it lies on `hair_receding`. Without it (`helmet: 'none'`) nothing is missing below. It moved from `kit_wear.py` to `king.py`, so it is built with `boss`, no longer with `wear`.
@@ -35,7 +35,7 @@ step: all four pieces of cloth and all four commanders are built; closing checks
   - From behind: a red stage curtain in regular folds with a broad gold fringe, brass rings and a gold cord at the neck, the label of the costume store hanging on a string, a blue chaperon with a broken ostrich feather. The two white sleeves show left and right.
   - From the side: the bell sleeve reaches to the thigh, its edge cut into leaves, lined green. With an arm over his head it stands up like a wing; that is his picture.
   - From the front: a green tabard with a plain white chair on it (invented, somebody else's arms), a ruff that somebody sat on, the curtain's tasselled cord, a half open zip at the throat.
-- **The Archivist**, in `archivist.py`. Build: `run.py -- boss helmet_archivist body_archivist arms_archivist over_scapularArchivist feet_felt pack_archivist`. Triangles: `helmet_archivist` 3400/800/190/48, `body_archivist` 7000/1699/340/80, `arms_archivist` 2800/699/169/48, `over_scapularArchivist` 3000/799/190/48, `feet_felt` 2400/462/90/22, `pack_archivist` 8987/2293/420/90.
+- **The Archivist**, in `archivist.py`. Build: `run.py -- boss helmet_archivist body_archivist arms_archivist over_scapularArchivist feet_felt pack_archivist`. Triangles: `helmet_archivist` 3400/800/190/48, `body_archivist` 7000/1699/340/80, `arms_archivist` 2800/699/169/48, `over_scapularArchivist` 2999/799/190/47, `feet_felt` 2400/462/90/22, `pack_archivist` 8987/2293/420/90.
   - From behind: a linen knot with two hanging ends on a bald head, the hood lying on his back in a long point, a great locked book on bound chains, a black scapular down to the ankle.
   - From the side: the book stands off his back, a ring of keys in felt sleeves, two girdle books, felt shoes. From the front: the band over the eyes, the long beard, chains wrapped in rag, and on the end of his knotted cord a brass bell, the only thing on him that may ring.
   - The hood is down on purpose: he hears everything, so his ears are free.
@@ -49,11 +49,14 @@ step: all four pieces of cloth and all four commanders are built; closing checks
 - `fit.py` cloak over mail, 30 poses: 0.9 % comes through on average, 5.6 % in the worst pose (before: 6 % and 25 %).
 - `fit.py` apron over gambeson and hose, 30 poses: 0.3 % on average, 2.7 % worst (before 1.2 % and 4.5 %, and it had no back).
 - `fit.py` Champion's arms over his breastplate, 25 poses: 15 % of the covered points come through on average, 30 % in the worst (axe raised), up to 4 cm. The ordinary harness has 6 % and 16 %. The two are not quite comparable, his breastplate is a single sheet and has fewer points below; but it is more, because his shoulders are larger. In the pictures it is steel going under steel at the edge of the armhole, no hole.
-- `fit.py`, 25 poses, mean and worst: king's gown over the hose 3.2 % and 16 % (the ordinary robe: 9 % and 28 %), sleeves over the gown 12 % and 30 % (ordinary sleeves over the robe: 18 % and 47 %), cloak over both 1.7 % and 5 %. In a long stride the heel behind still comes through the hem.
-- `fit.py` counts many stretched edges at the gown's opening (17159, the robe has 5771). In the pictures the opening parts and the fur stays on its own side; I saw no spike, but I looked at three poses, not at all 25.
-- `fit.py`, 25 poses, mean and worst. Herald: curtain over tabard and sleeves 2.7 % and 6.8 %, tabard over gambeson 0.1 % and 0.5 %, sleeves over the padded arms 1.1 % and 1.8 %. Archivist: habit over hose 3.3 % and 14 %, scapular over the habit 0.2 % and 0.7 %, sleeves over the habit 11 % and 25 %.
+- `fit.py`, 25 poses, mean and worst: king's gown over the hose 0.6 % and 5.2 % (the ordinary robe: 9 % and 28 %), sleeves over the gown 12 % and 30 % (ordinary sleeves over the robe: 18 % and 47 %), cloak over both 1.7 % and 5 %. In a run the rear foot still comes through the hem.
+- `fit.py` counts many stretched edges on the long garments (king's gown 18984 over 25 poses, the ordinary robe 5771). I looked at its worst poses, kneeling, crouching and running: it is cloth that spreads over a raised knee, no spike. I did not look at all 25.
+- `fit.py`, 25 poses, mean and worst. Herald: curtain over tabard and sleeves 2.7 % and 6.8 %, tabard over gambeson 0.1 % and 0.5 %, sleeves over the padded arms 1.1 % and 1.8 %. Archivist: habit over hose 0.8 % and 7.5 %, scapular over the habit 0.2 % and 0.5 %, sleeves over the habit 11 % and 25 %.
 - In a long stride the Archivist's rear foot comes through the hem of habit and scapular, as with the king.
+- Built twice from nothing: every part of the four commanders, `body_plate`, `helmet_leatherHood` and `cloak` come out identical, `helmet_hood` within 0.002 mm. The packs of the quartermaster and the five captains are identical to what the code made before I touched it.
+- Not run: `clash.py` (its clips need the motion capture files, which are not in the cache), the game, the packed clips, the sound of the bell. No TypeScript was touched, so I did not repeat the test suite.
 ## Pictures, please
+The four commanders in their own light, each from behind, from the side and from the front at 2 and 4 m: the Champion against the stadium's torches (is the helm a black shape one knows?), with and without helm and left shoulder; the king with and without cloak and crown; the Herald with an arm over his head; the Archivist walking towards the camera, for the bell. I could not judge: steel, wool and fur in the real shader, the colours next to the army's, the pendulum bones, the cloth in motion.
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others
 - `tools/cloud/inputs.json` still names the release `cloud-inputs-1224-0026`, which has no army archive, and has no `army` entry at all. `setup.sh --army` then skips the soldiers' cache without a word (`have` compares two empty strings). The archive is in `cloud-inputs-1224-0334`; I fetched it by hand and checked it against GitHub's digest (sha256 f63e825e...). Please commit the new `inputs.json`.
@@ -64,4 +67,5 @@ Both hoods in the game, from behind and from the side at 1 to 4 m, standing and 
 - `look.ts`, the Archivist: `helmet:'archivist'`, `body:'archivist'`, `arms:'archivist'`, `over:'scapularArchivist'`, `feet:'felt'`, pack `archivist`; please no `beltLamp` and no `mirrorLamp`: he is blind, and a staff or an empty hand is stronger. A small bell at every step of his, and no other sound of kit, would finish him.
 - A runtime bone for hanging sleeves would help the Herald: his bells are stiff on the forearm now and do not swing.
 ## Open
+- Kneeling, a little of the Archivist's habit shows through his scapular at the raised thigh.
 - The cache has no `motion.bin`, so I test the clothes in poses made with `rig.py` and `poses.py`, not in the packed clips.
