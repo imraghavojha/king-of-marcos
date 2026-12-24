@@ -1,7 +1,51 @@
 state: ready
-step: the five changes of the critique are in, in their order. Nobody talks into anybody. Three faults the critique did not name were found on the way and are gone
+step: the bowl and the missed moments with the new walk. One new finding that the new walk brings, in `among`
 
 ## Take over
+Two commits, one patch each, on top of a merge of `cloud/new-walk` (44cd6ad8). Both also apply to `cloud/new-walk` without the five changes, as of 2703b8fe.
+- **3d96cfd1, the bowl:** one test in metres, the old test repaired, a comment, a line in NOTES. **The change itself is on `cloud/new-walk` already** (2696b75a), the very same line.
+- **0b627d86, the moments:** `index.ts`, `places.ts`, three tests, two lines in NOTES.
+
+Merging the five changes with `cloud/new-walk` gives one conflict, in `boss.ts`: two new constants on neighbouring lines, `LADLE` and `SEEN`. Keep both.
+
+## The bowl
+Measured in the simulation, a sprint from a stand:
+
+| | Slides after | Spills after |
+|---|---|---|
+| old walk | 2.5 m | 5.9 m |
+| new walk, without `unfit` | 5.6 m | 10.0 m |
+| **new walk, with `unfit`** | **3.4 m** | **5.8 m** |
+
+The ways are 9 to 12 m in a straight line, and an arm reaches the last 2.7. **Nobody can jog with a bowl:** `kitchen` has `pace: 'walk'`, so W alone is 1.6 m/s, and that never spills.
+
+The old test ("running spills it") passed without `unfit`, and fails on `cloud/new-walk` 44cd6ad8 with it: he ran into a wall there, and since the final walk he stands at a wall. Now he runs on free asphalt.
+
+## The moments
+`moments 03 --draw`, seeds 1, 2 and 3: **21 of 21.** I looked for your misses on bare `cloud/new-walk`:
+- **"terms", stays behind: seen on 28841ca6, seed 1**, 31 % of 1.2 s. When the table broke up during "knock", the questions that were left were rushed through, and the last one stood there for 1.2 s. Now the picture stays what it was until the roof groans.
+- **"groan": seen on 44cd6ad8, but for the one who looks away**, seed 3, 34 % of 7.3 s. He stood in the dead end between the counter and the cabinets, with the cabinets in front of the camera. That corner is closed from "knock" on, whoever is in it is brought back to the table, and he sees 100 %. The way past it is free.
+- **"knock" at 6 %: never seen here.** What I did find: one of the four places where somebody is put who has wandered off lay inside the open front door. The camera backs out through the door, and 56 % of the table is left, 40 % if he turns a little. An idle second player would stay there. The place is now 1.5 m to the side, 74 to 88 %. I think that was it, but I cannot show it.
+
+"stays behind" and "stops" miss nothing on bare 44cd6ad8 in seeds 1 to 3 any more. If you still see one of them, please tell me the seed.
+
+What is left: whoever walks into the strip inside the front door by himself, one metre wide, has the camera outside.
+
+## Tested now
+On these two commits.
+- `tests/missions/dine-in.test.ts`: 95 of 95. `tsc` is clean.
+- `npm run lab -- 03 --seeds 3 --budget 540`: 43 games, 43 finished, one finding, see below. **300 s were not enough with the new walk** (tried on 28841ca6): 29 of 43 games.
+- Not run again: whole games through `03.ts`, and the lengths. The 9:26 to 11:20 below are from the old walk.
+
+## New, and not repaired: strangers get lost in `among`
+Without the marker, 81 s without getting nearer, 55 m to go, at (2689, -32, -373). Three of three on bare `cloud/new-walk` 44cd6ad8, at the same place in the same second as on my state. None of three on my state with `LAB_GAIT=1`. So it comes with the new walk and not with my changes. They follow the lights of the camp and not the violet sign. Why the walk makes that difference I have not found out. The bots with the marker all get there.
+
+## Needs from others, new
+- **`src/client/core/camera.ts`:** inside a house the chase camera should not back out through an open door when the wall beside the door then hides what matters. Every big moment in a hall can have this.
+
+# From the step before: the five changes of the critique
+
+## What it consists of
 - `content/missions/03-dine-in/` (gone: `call.ts`; new: `moths.ts`, `soaped.ts`, `voice.ts`)
 - `src/client/stage/missions/03.ts`
 - `tests/missions/dine-in.test.ts`
@@ -65,9 +109,9 @@ With the engine's own rule (`tools/lab/words.ts --rule`) as well, with four and 
 
 **New length: 9:26 to 11:20** in eight games on this state, alone and with four. Ten acts. With four it is often under ten minutes, as allowed.
 
-## Tested
-All on this state, with `build` 30f4a17d in it, unless it says otherwise.
-- `npm run lab -- 03 --seeds 3 --budget 300`: 43 games, 43 finished, no findings. **The run before, without the change to the Quartermaster, had one:** a stranger without a marker did not find the taco car within 60 s, 43 m away. It is rare now, not gone: one of four full runs since she switches her own lamps off. Before that both strangers got lost there, because they followed her tail lights.
+## Tested then
+Before the new walk, with `build` 30f4a17d in it, unless it says otherwise.
+- `npm run lab -- 03 --seeds 3 --budget 300`: 43 games, 43 finished, no findings. **The run before, without the change to the Quartermaster, had one:** a stranger without a marker did not find the taco car within 60 s, 43 m away. It is rare now, not gone. Before that both strangers got lost there, because they followed her tail lights.
 - `tests/missions/dine-in.test.ts`: 91 of 91. The new ones for the roof and the van fail on the code from before.
 - `npm run lab -- moments 03 --draw --seed 1`, `2`, `3`: 20 of 21, as before. The one who plays along looks round too late in seed 2. **`moments` ignores `--seeds`: it plays seed 1 and says nothing.**
 - `caught.test.ts`, `strip.test.ts`: 17 of 17. `c-signals.test.ts`: 03 passes, six other missions lack lines.
