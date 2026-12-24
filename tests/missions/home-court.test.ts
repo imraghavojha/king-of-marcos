@@ -251,14 +251,17 @@ test('the big moment, alone and with four: bridge, board, swing, stand, and ever
     assert.ok(g.world.blocked(x, -35.9, z, 0.3, 1.7), 'nothing lies there');
   }
 });
-test('eighty men come in under it, and it is the last thing they do', () => {
-  const g = from('board'), men = () => soldiers(g, (name) => name.startsWith('flood'));
-  drop(g, 'runs');
-  const all = men().length; // They have had fourteen seconds to come in.
-  assert.ok(all > 60, `${all}`);
-  assert.ok(soldiers(g, (name, at) => name.startsWith('flood') && indoors(at)).length > 25, 'the court is empty');
+test('eighty men come in under it, stare, and run apart as it falls; the last who push in are too late', () => {
+  const g = from('board'), men = () => soldiers(g, (name) => /^(flood|pushers)/.test(name)), court_ = () => soldiers(g, (name, at) => { const p = inHall(at); return name.startsWith('flood') && Math.abs(p[0]) < 11.5 && Math.abs(p[2]) < 13 && p[1] < 1; }).length;
+  drop(g, 'snaps');
+  run(g, 5);
+  assert.ok(men().length > 75 && court_() > 60, `${court_()} of ${men().length} stand under it`);
+  run(g, 20, { until: (e) => said(e, 'board/falls') });
+  assert.ok(court_() > 60, 'it falls over all of them: ' + court_());
+  run(g, 6);
+  assert.ok(court_() < 30, 'and then there is room: ' + court_());
   const events = run(g, 60, { until: (e) => said(e, 'big/over') }), killed = events.filter((e) => e.type === 'soldierDeath' && e.cause === 'crush').length;
-  assert.ok(killed > 8, `it hits ${killed}`);
+  assert.ok(killed >= 3, `it hits ${killed}`);
   run(g, 8, { at: UP });
   assert.equal(men().length, 0);
 });
@@ -489,7 +492,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   seenAll('landing-1', 'landing1');
   for (let i = 0; i < 40 && !g.s.course?.starts[g.world.course!.piece('board')]; i++) play(1, { at: BRIDGE, look: BOARD });
   for (let i = 0; i < 90 && act(g) === 'board'; i++) play(1);
-  seenAll('bar0.5', 'hoist1', 'loose1', 'snap1', 'faces1', 'roofDust0', 'crash0', 'floorboard0', 'splinter0', 'fold0');
+  seenAll('bar0.5', 'hoist1', 'whip1/0', 'roofLights0', 'ram', 'seat0', 'rolls0', 'snap1', 'faces1', 'roofDust0', 'floorboard0', 'splinter0', 'fold0');
   play(6, { at: UP });
   assert.equal(act(g), 'dark');
   seenAll('digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');

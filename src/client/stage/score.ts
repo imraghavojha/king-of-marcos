@@ -35,7 +35,8 @@ export type Model =
   | 'fume'
   | 'spume'
   | 'silt'
-  | 'bore';
+  | 'bore'
+  | 'lakeSeam';
 export type Mark = string | Vec3;
 export interface Note {
   key: string;
@@ -177,6 +178,8 @@ export class Frame {
   courtHeight?: number;
   cargo?: Snapshot['vehicles'][number];
   sets: Snapshot['heroSets'];
+  /** How bright each of the great lamps of a hall still is, 0 to 1, for a mission that breaks them. */
+  house?: number[];
   shown(slug: string, name: string, fallback = true) {
     return this.sets?.[slug]?.[name] ?? fallback;
   }
