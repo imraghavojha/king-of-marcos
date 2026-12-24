@@ -21,8 +21,9 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Kiln room, roller door west | -820.65 | 12.41 | -30.59 | level 1, 4.2 wide |
 | Kiln room, roller door east | -816.44 | 12.41 | -26.02 | level 1 |
 | Kiln room, side door | -812.8 | 12.41 | -22.02 | level 1 |
-| Wood shop, roller door west | -815.93 | 12.41 | -0.95 | level 1, 4.4 wide |
-| Wood shop, roller door east | -807.12 | 12.41 | 8.65 | level 1 |
+| Wood shop, door to the annex | -820.52 | 12.41 | -5.98 | level 1 |
+| Wood shop, roller door to the lumber shed | -812.85 | 12.41 | 2.22 | level 1, 4.4 wide |
+| Wood shop, roller door to the yard | -805.77 | 12.41 | 10.0 | level 1 |
 | Yard stair, outside door | -802.79 | 12.41 | 13.51 | level 1 |
 | South block, end doors | -877.49 | 12.41 | 28.88 | level 1 |
 | South block, side door to the court | -859.94 | 12.41 | 31.87 | level 1 |
@@ -155,3 +156,26 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | South roof | -868.42 | 26.06 | 24.49 | from the south stair and the lift tower |
 | Main roof, yard side | -825.09 | 32.51 | 2.36 |  |
 | Main roof, court side | -832.4 | 32.51 | 31.46 | looks down on the bridge |
+
+## Outside
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Bridge, hill end | -829.26 | 17.41 | 57.88 | the end toward Bobcat Trail |
+| Bridge, middle | -838.63 | 16.89 | 45.52 | 4 m above the grass |
+| Landing in front of the glass | -849.43 | 16.47 | 29.82 | level 2, bicycles |
+| Under the bridge | -849.43 | 12.39 | 29.82 | in shadow, benches, low wall to sit on |
+| Sign on the grass | -854.88 | 12.32 | 42.48 | by the path |
+| Annex | -816.33 | 12.41 | -10.02 | store with a red roof |
+| Lumber shed | -808.61 | 12.35 | -0.18 | open to the yard |
+| Service yard, middle | -799.0 | 12.24 | 4.38 |  |
+| Kiln yard | -842.94 | 12.04 | -62.21 | wood kiln and brick stacks |
+| Raku corner | -822.61 | 12.09 | -39.04 | one drum still glows |
+| Sculpture yard, north | -863.65 | 12.22 | -43.61 | scrap horse |
+| Sculpture yard, south | -880.05 | 12.21 | -29.55 |  |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`court` 3, `kiln` 2, `yard` 13

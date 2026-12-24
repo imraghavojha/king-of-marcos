@@ -109,7 +109,7 @@ wall("mw", W2, M0, (0, 1), lambda k, n: [(0, n, None)], low)
 wall("mn", M0, M1, (0, 1), lambda k, n: spots(n, [(4.0, roller(4.2)), (10.2, roller(4.2)), (15.6, steel())]) if k == 0 else row(n, 4.75, band(3.6)), low)
 wall("me", M1, M2, (0, 1), lambda k, n: spots(n, [(9.6, steel())]) if k == 0 else row(n, 5.56, band(3.6), skip=(0,)), low)
 # Main block, to the yard: four calm rows. The painters on top have the tall ones.
-wall("nn", M2, N1, (0, 1, 2, 3), lambda k, n: spots(n, [(4.6, band(3.6)), (11.0, roller(4.4)), (17.8, band()), (24.0, roller(3.4)), (30.6, steel())]) if k == 0 else row(n, n / 6, NORTH if k == 3 else band(4.4), skip=() if k != 1 else ()), low)
+wall("nn", M2, N1, (0, 1, 2, 3), lambda k, n: spots(n, [(4.2, steel(1.6)), (10.0, band(3.4)), (15.4, roller(4.4)), (21.0, band(3.4)), (26.0, roller(3.4)), (30.6, steel())]) if k == 0 else row(n, n / 6, NORTH if k == 3 else band(4.4), skip=() if k != 1 else ()), low)
 wall("ee", N1, E1, (0, 1, 2, 3), lambda k, n: spots(n, [(JS, JOINT)] + ([(5.4, band(3.4)), (15.4, band())] if k > 1 else [(15.4, band())])) if k in (1, 2) else spots(n, [(15.4, band()), (JS, band(2.6))] if k == 3 else []), low)
 # The right wall of the court: plain, with one narrow strip of window high up.
 STRIP = dict(w=0.62, h=3.5, sill=1.6, cols=1, rows=3, frame=BLACK, pane=GLASS, deep=0.22)
@@ -164,11 +164,11 @@ sheet("f2", MAIN, L[2], 0.3, "slab", 2, FLOOR[2], CEIL, holes=[WELLN[1], WELLW[1
 sheet("f3", MAIN, L[3], 0.3, "slab", 3, FLOOR[3], CEIL, holes=[WELLN[2], WELLW[2], *VOID[3]]); sheet("f3t", TOWER, L[3], 0.3, "slab", 3, FLOOR[3], CEIL, S)
 # Roofs. The low ones are terraces for whoever comes out of the doors above them.
 RW, RS = L[2] - 0.04, L[3] - 0.04
-LIGHTS = [(-31.4, y, -28.0, y + 6.0) for y in (-21.5, -12.2, 1.6, 8.6, 18.4, 25.0)] + [(-14.6, y, -11.4, y + 6.0) for y in (-21.5, -12.2, 1.6, 8.6, 22.0)]  # skylights over the drawing studios
+LIGHTS = [(-31.4, -18.5, -28.0, -12.5), (-31.4, 3.6, -28.0, 9.6), (-31.4, 20.4, -28.0, 26.4), (-14.6, -20.6, -11.4, -14.6), (-14.6, -8.6, -11.4, 2.4), (-14.6, 8.6, -11.4, 14.6)]  # the long one is in the aerial, the others light the drawing studios
 sheet("rw", [W0, W1, W2, M0, M1, M2, X1, X0], RW, 0.3, "steelDeck", 2, RED, DECKED, kind="roof", shown=True, holes=LIGHTS, step=6.0)
 sheet("rs", [S5, T2, T1, T0, S1, S2, S3, S4], RS, 0.3, "steelDeck", 3, RED, DECKED, S, [WELLS], kind="roof", shown=True, step=6.0)
-MAINROOF = [X0, X1, M2, N1, E1, C0, T0, T1, T2, S5]; LANTERN = (21.6, -21.6, 27.6, -8.0)
-sheet("rm", [X0, X1, M2, N1, E1, C0, S5], TOP, 0.35, "steelDeck", 4, RED, DECKED, kind="roof", shown=True, holes=[WELLN[3], WELLW[3], LANTERN], step=6.0); sheet("rt", TOWER, TOP, 0.35, "steelDeck", 4, RED, WALL, S, kind="roof", shown=True)
+MAINROOF = [X0, X1, M2, N1, E1, C0, T0, T1, T2, S5]
+sheet("rm", [X0, X1, M2, N1, E1, C0, S5], TOP, 0.35, "steelDeck", 4, RED, DECKED, kind="roof", shown=True, holes=[WELLN[3], WELLW[3]], step=6.0); sheet("rt", TOWER, TOP, 0.35, "steelDeck", 4, RED, WALL, S, kind="roof", shown=True)
 
 
 # ---- The frame: columns and beams of bare concrete. Take a row away and the floor above comes down.
@@ -245,7 +245,6 @@ def parapet(name, pts, z, st, high=PAR, gaps=()):
         for j in range(n):
             s0, s1 = g.length * j / n, g.length * (j + 1) / n; p = g.panel(f"{name}{i}.{j}", s0, s1, z - 0.02, z + high, "studBrick", 0.32, st, kind="parapet"); m = g.mesh(p)
             m.upright([(s0, z - 0.02), (s1, z - 0.02), (s1, z + high), (s0, z + high)], 0, TAN); m.upright([(s0, z - 0.02), (s1, z - 0.02), (s1, z + high), (s0, z + high)], -0.32, TAN, -1); m.box((s0, -0.36, z + high), (s1, 0.045, z + high + 0.09), COPE, ("" if j == 0 else "x- ") + ("" if j == n - 1 else "x+"))
-parapet("pw", [X0, W0, W1, W2, M0, M1, M2][0:1] + [], RW, 2)
 parapet("pwa", [W0, W1, W2, M0, M1, M2], RW, 2); parapet("pwb", [X0, W0], RW, 2); parapet("psa", [T0, S1, S2, S3, S4, S5], RS, 3)
 parapet("pma", [X0, X1, M2, N1, E1, C0, T0, T1, T2, S5, X0], TOP, 4)
 def house(name, x0, y0, x1, y1, z, top, st, F=E, door_=None, first=None):
@@ -263,7 +262,7 @@ house("hn", 40.75, 10.3, 45.02, 19.2, TOP, HEAD - 0.1, 4, door_=(0, 0.85)); hous
 for i, (x0, y0, x1, y1) in enumerate(LIGHTS):  # a curb with a sloping light on it, the glass to the north
     c = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
     for j, (a, e) in enumerate(zip(c, c[1:] + c[:1])): p = kit.panel(f"sky{i}.{j}", "parapet", "metalSheet", ((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, RW + 0.27), math.atan2(e[1] - a[1], e[0] - a[0]), 0, (math.dist(a, e), 0.54, 0.1), 2); m = p.mesh(None); w = math.dist(a, e) / 2; m.box((-w, -0.05, -0.59), (w, 0.05, 0.27), "paint#b9b3a4@0.3", "z-")
-    n = 3
+    n = max(3, round((y1 - y0) / 2))
     for j in range(n): u0, u1 = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n; p = kit.panel(f"sky{i}.g{j}", "window", "glass", ((x0 + x1) / 2, (u0 + u1) / 2, RW + 0.58), 0, 0, (x1 - x0, 0.08, u1 - u0), 2, supports=f"sky{i}.0,sky{i}.2"); m = p.mesh(None); X, Y = (x1 - x0) / 2, (u1 - u0) / 2; [m.face([(-X, -Y, 0.03 * o), (X, -Y, 0.03 * o), (X, Y, 0.03 * o), (-X, Y, 0.03 * o)], "glass#c9d4d2", (0, 0, o)) for o in (1, -1)]; m.box((-X, -Y - 0.03, -0.04), (X, -Y + 0.03, 0.06), "paint#b9b3a4@0.3"); [m.box((q - 0.03, -Y, -0.04), (q + 0.03, Y, 0.06), "paint#b9b3a4@0.3") for q in (-X + 0.03, 0, X - 0.03)]
 
 for part in ("outside.py", "dress.py"):
