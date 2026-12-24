@@ -310,16 +310,26 @@ function kept(f: Frame) {
     f.light('callLight' + k, f.at(at, 0, 1.1), rings ? 210 : f.has('calls/up' + k) ? 40 : 8, 3.2, 0xa8c8ff);
   });
 }
-/** Whoever comes up her stairs in the dark carries a candle. It is all one sees of them. */
+/** Whoever comes up her stairs first carries a candle. Whoever is behind him has none, and it is dark. */
 function stairs(f: Frame) {
+  // The beam, lengthwise on the stairs, across on the landing, and at last on the floor.
+  const beam = f.s.props?.find((p) => p.id === 'beam')?.position;
+  if (beam && f.has('push/beam') && f.is('wire', 'drag', 'power')) {
+    const turned = f.has('ram/blow') ? Math.min(1, f.age('ram/blow') + 0.4) : 0;
+    f.put('beamCarried', 'doorBar', beam, { yaw: (1 - turned) * (Math.PI / 2), size: 1.35 });
+  }
   if (!f.is('wire')) return;
   const a = f.s.soldiers;
-  let n = 0;
-  for (let i = 0; i < a.count && n < 8; i++) {
+  let front = -1, far = Infinity;
+  for (let i = 0; i < a.count; i++) {
     if (a.pose?.[i] || a.engine?.[i] || Math.hypot(a.x[i] + 157, a.z[i] - 652) > 15 || a.y[i] < -26.4) continue;
-    const hand: Vec3 = [a.x[i] - 0.34 * Math.sin(a.yaw[i] + 0.5), a.y[i] + 1.25, a.z[i] - 0.34 * Math.cos(a.yaw[i] + 0.5)];
-    f.put('taper' + a.id[i], 'flame', hand, { size: 0.5 });
-    if (n++ < 4) f.light('taperLight' + n, hand, 230 + 30 * Math.sin(f.t * 9 + i), 5, FLAME);
+    const d = Math.hypot(a.x[i] - HERS[0], a.z[i] - HERS[2]) + 4 * Math.abs(a.y[i] - HERS[1]);
+    if (d < far) [far, front] = [d, i];
+  }
+  if (front >= 0) {
+    const hand: Vec3 = [a.x[front] - 0.34 * Math.sin(a.yaw[front] + 0.5), a.y[front] + 1.25, a.z[front] - 0.34 * Math.cos(a.yaw[front] + 0.5)];
+    f.put('taper' + a.id[front], 'flame', hand, { size: 0.5 });
+    f.light('taperLight', hand, 260 + 30 * Math.sin(f.t * 9), 5, FLAME);
   }
   // Her torch, on the floor beside her, and the end of a wire.
   f.put('herWire', 'spool', f.at(HERS, 0.9, 0.1, -0.6), { yaw: 0.4 });
