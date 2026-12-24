@@ -649,7 +649,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       const c = SLIDES[j][0];
       // The step he has already made is as good.
       if (whole * c * c <= way + whole * 0.01) break;
-      const side = free(c, SLIDES[j][1]) ? 1 : free(c, -SLIDES[j][1]) ? -1 : 0;
+      const one = free(c, SLIDES[j][1]), other = free(c, -SLIDES[j][1]);
+      // Free to both sides alike: it stands square to him. He leans on it and does not slip off.
+      if (one && other) break;
+      const side = one ? 1 : other ? -1 : 0;
       if (!side) continue;
       // Between this turn and the last one that was not free lies the wall itself.
       let [C, S] = SLIDES[j], [c0, s0] = j ? SLIDES[j - 1] : [1, 0];
