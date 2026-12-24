@@ -20,6 +20,7 @@ for r in range(ROWS):
     for k, (x, n) in enumerate(((-8.75, 7), (-3.45, 6), (0.0, 6), (3.45, 6), (8.75, 7))):
         if r == 0 and k in (0, 4): continue
         y = y0 + x * x / (2 * R) * (0.85 if k in (0, 4) else 1); turn = math.atan(x / R); z = height(y); w = 3.42 if k in (1, 2, 3) else 3.9
+        if k in (0, 4) and y > 16.4: continue  # room to walk to the steps of the stage
         p = b.solid(f"seats.{r}.{k}", x - w / 2, y - 0.17, x + w / 2, y + 0.17, z - 0.06, z + 0.92, 0, WALNUT, build="woodDoor", yaw=turn, fill=lambda m, a, c, e: band.seat_row(m, a, c, e, n, RED, r * 7 + k))
     if r % 2 == 0:
         for x in (-5.05, 5.05): m, zz = on_ramp(rake, x, y0 + x * x / 2 / R); level(kit, m).box((x - 0.03, y0 + x * x / 2 / R - 0.1, zz + 0.18), (x + 0.03, y0 + x * x / 2 / R + 0.02, zz + 0.24), "paint#ffdfa0@0!0.7")

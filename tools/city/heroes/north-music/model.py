@@ -13,6 +13,7 @@ import west  # noqa: E402,F401
 import east  # noqa: E402,F401
 import wings  # noqa: E402,F401
 import outside  # noqa: E402,F401
+import north  # noqa: E402
 from base import G, HERE, L, PIT, STAGE, U, finish, h, kit  # noqa: E402
 
 for name, p, note in (("Court, under the oak", (3.2, -22.6, 0.5), "opens south"), ("Main doors", (0, -12.6, 0.5), "below the canopy"), ("West door", (-34.2, -1.2, 0.5), "four steps down from the hill"), ("East door", (32.0, -1.6, 0.5), ""), ("Loading yard", (33.8, 25.6, L), "roll door to the instrument store"), ("Stage door", (-19.4, 42.2, STAGE), "north-west annex")):
@@ -27,3 +28,4 @@ finish(h, HERE,
         (-14.5, -36.1, 15.5, -10.1, 0.42), (-33.8, -2.7, -31.4, 0.3, 0.1), (-17.7, -35.6, -14.5, -32.7, 0.1), (31.0, 18.4, 36.3, 29.9, L - 0.35)],
        [(-15, -37.5, 16, -9), (-37.8, -3.6, -30, 1.2), (-19, -37, -13, -32), (15, -37, 19, -32), (30.5, -6, 34, 1), (30.5, 18, 39, 32.5), (4, 32, 12.4, 36.4), (-24.5, 34.5, -8, 45)], 2,
        {"court": (-14, -32, 0, 15, -10.6, 8), "hall": (-11, 0.6, -2, 11, 31, 12.5), "lobby": (-14, -9.8, 0.5, 15, -3.2, 7.6)}, keep=("choir", "balcony", "seats", "hall", "piano"))
+north.sounds(h, HERE, {"piano.grand": "piano", "choir.piano": "piano", "timpani.0": "kettledrum", "timpani.1": "kettledrum", "timpani.2": "kettledrum", "perc.gong": "gong"})

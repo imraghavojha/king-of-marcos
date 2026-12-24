@@ -561,3 +561,11 @@ def airbox(q, w, d, high, tone="paint#a9a698@0.45"):
 
 
 def vent(q, high=0.7): q.lathe([(0.16, 0), (0.11, 0.06), (0.11, high - 0.18), (0.24, high - 0.16), (0.2, high - 0.02), (0.0, high)], "steel#8d9091@0.4", sides=9)
+
+
+def sounds(h, here, which):
+    """sounds.json: panels that answer a hit with a note. `which` maps a panel name to its instrument. World position of the middle, half size and yaw."""
+    out = []
+    for p in h.kit.panels:
+        if p.name in which: out.append({"panel": p.name, "instrument": which[p.name], "center": h.kit.world(p.center), "half": [round(v / 2, 3) for v in p.props["size"]], "yaw": round(h.kit.info["yaw"] + p.yaw, 4)})
+    (here / "sounds.json").write_text(json.dumps(out, indent=1) + "\n")

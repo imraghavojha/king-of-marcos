@@ -99,14 +99,14 @@ for run, u, z in (("w", 1.8, 3.4), ("e", 33.35, 3.4), ("ws", 1.5, 3.4), ("es", 1
 # ---- When the army holds it: the choir sings on the stage, and the court feeds it.
 occ = "occupied"
 def bench_(m, w, d, hh): q = Prop(m, 0, 0, -hh / 2); q.box((-w / 2, -d / 2, hh - 0.06), (w / 2, d / 2, hh), "planks#6a4c30@0.35"); [q.box((u - 0.04, -d / 2 + 0.03, 0), (u + 0.04, d / 2 - 0.03, hh - 0.06), "planks#5b4128@0.4", "z- z+") for u in (-w / 2 + 0.2, w / 2 - 0.2)]
-for i, (x, y, t) in enumerate(((-6.8, 16.0, 0.5), (-7.6, 17.6, 0.5), (6.8, 16.0, -0.5), (7.6, 17.6, -0.5))): s.block(x - 1.5, y - 0.17, x + 1.5, y + 0.17, STAGE, STAGE + 0.46, WOOD, turn=t, set_=occ, name=f"choir.bench{i}", build="woodPost", draw=bench_)
+for i, (x, y, t) in enumerate(((-3.3, 18.5, 0.0), (-6.8, 18.45, 0.08), (3.3, 18.5, 0.0), (6.8, 18.45, -0.08))): s.block(x - 1.5, y - 0.17, x + 1.5, y + 0.17, PIT, PIT + 0.46, WOOD, turn=t, set_=occ, name=f"choir.bench{i}", build="woodPost", draw=bench_)
 def lectern(m, w, d, hh):
     q = Prop(m, 0, 0, -hh / 2); q.lathe([(0.3, 0), (0.28, 0.06), (0.07, 0.14), (0.06, 1.05), (0.12, 1.12)], "planks#4a3020@0.2", sides=10); up = (0, 0.5, 0.866); at = lambda u, v, o=0.0: (u, -0.18 + v * 0.62 - o * 0.6, 1.1 + v * 0.42 + o * 0.8)
     q.face([at(-0.44, 0), at(0.44, 0), at(0.44, 0.8), at(-0.44, 0.8)], "planks#4a3020@0.2", (0, -0.55, 0.8)); q.face([at(-0.44, 0, -0.04), at(0.44, 0, -0.04), at(0.44, 0.8, -0.04), at(-0.44, 0.8, -0.04)], "planks#4a3020@0.2", (0, 0.55, -0.8))
     for o in (-1, 1): q.face([at(0, 0.05, 0.07), at(o * 0.4, 0.05, 0.05), at(o * 0.4, 0.74, 0.05), at(0, 0.74, 0.07)], "paint#e3d6b4@0.15", (0, -0.55, 0.8)); [q.face([at(o * 0.05, 0.1 + 0.15 * k, 0.075), at(o * 0.36, 0.1 + 0.15 * k, 0.062), at(o * 0.36, 0.125 + 0.15 * k, 0.062), at(o * 0.05, 0.125 + 0.15 * k, 0.075)], "paint#6d2a22@0.1", (0, -0.55, 0.8)) for k in range(4)]; q.face([at(o * 0.2 - 0.06, 0.6, 0.07), at(o * 0.2 + 0.06, 0.6, 0.07), at(o * 0.2 + 0.06, 0.7, 0.07), at(o * 0.2 - 0.06, 0.7, 0.07)], "paint#b08a3e@0.05", (0, -0.55, 0.8))
-s.block(-0.4, 15.6, 0.4, 16.3, STAGE, STAGE + 1.5, WOOD, set_=occ, name="choir.lectern", build="woodPost", draw=lectern)
-for i, (x, y) in enumerate(((-1.6, 16.2), (1.6, 16.2), (-9.3, 18.6), (9.3, 18.6))): s.block(x - 0.15, y - 0.15, x + 0.15, y + 0.15, STAGE, STAGE + 1.7, DARK, set_=occ, name=f"choir.light{i}", build="steelColumn", draw=lambda m, w, d, hh: stand_light(Prop(m, 0, 0, -hh / 2), 1.6, 5))
-standard(kit, s, (-10.4, 15.2, STAGE), 4.2, occ, ground=True); standard(kit, s, (10.4, 15.2, STAGE), 4.2, occ, ground=True)
+s.block(1.5, 19.55, 2.3, 20.25, STAGE, STAGE + 1.5, WOOD, set_=occ, name="choir.lectern", build="woodPost", draw=lectern)
+for i, (x, y) in enumerate(((0.9, 19.75), (2.9, 19.75), (-8.3, 19.75), (8.3, 19.75))): s.block(x - 0.15, y - 0.15, x + 0.15, y + 0.15, STAGE, STAGE + 1.7, DARK, set_=occ, name=f"choir.light{i}", build="steelColumn", draw=lambda m, w, d, hh: stand_light(Prop(m, 0, 0, -hh / 2), 1.6, 5))
+standard(kit, s, (-10.6, 23.2, STAGE), 4.2, occ, ground=True); standard(kit, s, (10.6, 23.2, STAGE), 4.2, occ, ground=True)
 for i, (x, y, t) in enumerate(((-12.9, -5.0, 0.0), (-11.5, -5.1, 0.1), (-10.1, -4.9, -0.1), (12.6, -8.8, 1.5))): s.block(x - 0.45, y - 1.0, x + 0.45, y + 1.0, G, G + 0.22, WOOD, turn=t, set_=occ, name=f"bed.{i}", build="woodPost", draw=lambda m, w, d, hh, i=i: bedroll(Prop(m, 0, 0, -hh / 2), ("canvas#6b5a45@0.4", "canvas#4f5a4a@0.4", "canvas#6a3a30@0.4", "canvas#4b4a52@0.4")[i], seed=i + 3))
 def fire(m, w, d, hh):
     q = Prop(m, 0, 0, -hh / 2); r = Dice(4)

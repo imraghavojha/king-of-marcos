@@ -28,7 +28,7 @@ R.solid(h, "choir.piano", 16.1, 5.6, G, 1.54, 2.76, 1.0, 1, lambda q: band.grand
 R.board(prop(13.82, 11.4, G, math.pi / 2), 3.4, 1.3, 0.95, True, ("VOWELS FIRST",), 4)
 for i in range(5):  # a five-line staff painted on the board wall above the writing
     m = wallmesh("ec.w", 11.0, 2.6); m.box((9.0, -0.115, 2.95 + i * 0.12), (12.9, -0.1, 2.965 + i * 0.12), DARK, "y+")
-b.shelf("choir.books", 14.0, 0.45, 17.6, 0.8, G, 1.5, 1, WALNUT, face=(0, 1), seed=91); R.solid(h, "choir.folders", 16.6, 16.65, G, 3.0, 0.45, 1.3, 1, lambda q: R.rack(q, 3.0, 0.45, 1.3, 3, 8, lambda s_, w, d, room, k: [s_.box((-w / 2 + j * 0.1, -d / 2 + 0.03, 0), (-w / 2 + j * 0.1 + 0.09, d / 2 - 0.05, 0.33), "paint#23262b@0.2" if (j * 3 + k) % 7 else "paint#7a2b2a@0.2", "z- y+ x- x+") for j in range(int(w / 0.1)) if (j * 5 + k * 11) % 13]), 0)
+b.shelf("choir.books", 14.0, 0.45, 17.6, 0.8, G, 1.5, 1, WALNUT, face=(0, 1), seed=91); R.solid(h, "choir.folders", 17.85, 16.65, G, 3.0, 0.45, 1.3, 1, lambda q: R.rack(q, 3.0, 0.45, 1.3, 3, 8, lambda s_, w, d, room, k: [s_.box((-w / 2 + j * 0.1, -d / 2 + 0.03, 0), (-w / 2 + j * 0.1 + 0.09, d / 2 - 0.05, 0.33), "paint#23262b@0.2" if (j * 3 + k) % 7 else "paint#7a2b2a@0.2", "z- y+ x- x+") for j in range(int(w / 0.1)) if (j * 5 + k * 11) % 13]), 0)
 for y in (3.0, 6.6, 10.2, 13.8):  # folded birch screens on the east wall, and cloth on the other two
     for tag, za, zb in (("ch", 2.9, 6.9),): m = b.on(30.5, y, G + 1.68); m.quad((30.69, y - 1.4, za), (30.35, y + 0.6, za), (30.35, y + 0.6, zb), (30.69, y - 1.4, zb), BIRCH, (-1, -0.2, 0)); m.quad((30.35, y + 0.6, za), (30.69, y + 1.2, za), (30.69, y + 1.2, zb), (30.35, y + 0.6, zb), OAKW, (-1, 0.6, 0))
 for i, x in enumerate((15.6, 18.6, 21.6, 24.6, 27.6)):
