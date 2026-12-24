@@ -50,6 +50,7 @@ export const lines = {
   shoes: say('aadin', 'Your shoes are still on the bank.'),
   foot: say('student', 'My foot’s in the grate. He brings me air. He just won’t let me go.'),
   iron: say('student', 'It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those.'),
+  rope: say('student', 'Ring the bell up there. They always run to it.'),
   ours: say('raghav', 'That was our boat.'),
   turns: say('student', 'Hold on to each other. When he turns round, the whole lake goes with him.'),
   // The boardwalk

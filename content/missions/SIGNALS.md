@@ -717,7 +717,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | dive/stage | The same out of the second, across the stage. |
 | dive/fetch | The same out of the third, behind the stage. |
 | house/air/n | A head comes up in tin box n: a gasp, and an echo close by. |
-| house/pole | A boat hook comes through the hole in the lid, feels about for four seconds, and goes again. Two seconds after the first sound it hits whoever has his head above the water: the ear has to warn him. |
+| house/pole | In the second tin box, and later in hers: a boat hook comes through the hole in the lid, feels about for four seconds, and goes again. Two seconds after the first sound it hits whoever has his head above the water: the ear has to warn him. |
 | house/prods | A pole from above, into the ribs: in a tin box, or in their lamplight under water. |
 | house/touch | In the dark something lies that is not a wall. It breathes in. |
 | house/found | She stops knocking. |

@@ -379,6 +379,23 @@ test('the hook in the second box finds heads, and only those above the water. Ne
     assert.ok(least >= 12, `${least}`);
   }
 });
+test('at the grate the hook comes back, and a friend who rings the bell overhead has them off it', () => {
+  for (const rings of [false, true]) {
+    const g = from('house', 2);
+    // They have stopped it in the act before.
+    g.s.counters['still/2'] = g.s.time;
+    overLight(g); swim(g, [house(-2, -3, -6)], 5);
+    run(g, 1.6, { at: box(2) });
+    run(g, 10, { at: box(2) });
+    g.s.counters.trident = g.s.time;
+    if (rings) { assert.ok(ctx(g).prop('pull2')!.active, 'no rope'); use(g, 'pull2'); }
+    const e = run(g, 4, { at: [box(2), rings ? house(0, -1.24, 0) : box(2)] });
+    assert.equal(said(e, 'house/prods'), !rings);
+    if (rings) assert.ok(said(e, 'bell/rings/2'));
+    else assert.ok(line(e, 'Ring the bell up there. They always run to it.'));
+    until(g, 20, 'house/free', { ...HOLD, at: box(2) });
+  }
+});
 test('in the lamplight they feel for him with poles, but never to death', () => {
   const g = from('house');
   overLight(g);

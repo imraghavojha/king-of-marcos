@@ -92,6 +92,13 @@ function hook(c: C) {
   if (t > 0.4 && mark(c, 'say/hook')) c.act(lines.hook);
   if (t > 3.4 && mark(c, 'house/pole/2')) cue(c, 'house/pole');
   if (t > 2.2 && t < 6) for (const p of there) prod(c, p, 10);
+  // And again while somebody has the iron in the grate. Whoever rings the bell overhead has them all on their way to it, and what else hears it as well.
+  const hers = up(c).filter((p) => boxOf(p) === 2), rung = since(c, 'rang/2');
+  if (!hers.length || !c.prop('grate')?.active || k['house/sinks'] !== undefined || (rung >= 0 && rung < 9) || c.alive('over0') + c.alive('over1') === 0) return;
+  const h = since(c, 'house/hook');
+  if (h < 0 || h > 6) { k['house/hook'] = c.tick; cue(c, 'house/pole'); }
+  if (h > 0.6 && c.prop('pull2')?.active && mark(c, 'say/rope')) c.act(lines.rope);
+  if (h > 2.2 && h < 4) for (const p of hers) prod(c, p, 10);
 }
 /** A pole in the ribs. Never twice within three seconds, and never to death. */
 function prod(c: C, p: PlayerState, by: number) {

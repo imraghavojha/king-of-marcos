@@ -326,7 +326,8 @@ function theatre(f: Frame) {
   for (const v of f.s.vehicles) if (v.id > 0 && v.kind === 'glassBoat' && v.health > 0 && v.held === undefined && Math.hypot(v.position[0] - areas.theatre.center[0], v.position[2] - areas.theatre.center[2]) < 30) for (const y of [0.7, 2.2]) f.light(`beam${v.id}${y}`, [v.position[0], LAKE - y, v.position[2]], 700, 3.4, FLAME, 90);
   const prod = f.age('house/prods'), poke = f.age('house/pole');
   if (prod >= 0 && prod < 1.2) { const v = f.s.players.find((p) => p.under); if (v) f.put('prodPole', 'pole', [v.position[0], v.position[1] + 0.5 + prod * 0.8, v.position[2]], { size: 0.9, roll: 0.25 }); }
-  if (poke >= 0 && poke < 3) f.put('hookPole', 'pole', [pocket(1)[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, pocket(1)[2] + 0.3 * Math.cos(poke * 2.3)], { size: 0.8, roll: 0.12 * Math.sin(poke * 4) });
+  const lid = pocket(f.has('house/found') ? 2 : 1);
+  if (poke >= 0 && poke < 3) f.put('hookPole', 'pole', [lid[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, lid[2] + 0.3 * Math.cos(poke * 2.3)], { size: 0.8, roll: 0.12 * Math.sin(poke * 4) });
   if (!f.has('house/trident')) { f.put('trident', 'pole', f.at(TRIDENT, -0.7, 0.24, 0), { roll: -1.4, yaw: STAGE + 0.6, size: 0.42 }); for (const s of [-1, 0, 1]) f.put('tine' + s, 'pole', f.at(TRIDENT, 0.75, 0.42, s * 0.14, STAGE + 0.6), { roll: -1.4, yaw: STAGE + 0.6, size: 0.12 }); f.light('tridentLight', f.at(TRIDENT, 0, 0.8), 160, 2.5, GREY); }
   // It lies in the pit with its face to the wall. Once she is free it lies there no longer.
   const wakes = f.age('house/wakes');
