@@ -1,0 +1,12 @@
+
+16-first-day, seed 1
+stays behind      MISSED  light 3%, 2nd: light 89%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 92%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 97%, 2nd: hold 100%, turns 23%, 2nd: turns 93%, look 100%, 2nd: look 100%
+  stays behind: "light" in sight for 3% of the 9.6 s, more than half is needed
+  stays behind: "turns" in sight for 23% of the 6.5 s, more than half is needed
+
+16-first-day, seed 2
+stays behind      saw it  light 100%, 2nd: light 92%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 67%, 2nd: turns 93%, look 100%, 2nd: look 100%
+
+16-first-day, seed 3
+stays behind      MISSED  light 72%, 2nd: light 90%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 94%, 2nd: hold 100%, turns 44%, 2nd: turns 93%, look 100%, 2nd: look 100%
+  stays behind: "turns" in sight for 44% of the 6.5 s, more than half is needed
