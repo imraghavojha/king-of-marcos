@@ -1,8 +1,8 @@
 diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
-index 21d4fa7d..6f45dcc5 100644
+index d3b7ad3b..d9af7b64 100644
 --- a/content/missions/SIGNALS.md
 +++ b/content/missions/SIGNALS.md
-@@ -51,8 +51,12 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
+@@ -53,8 +53,12 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
  | big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
  | big/wing | 5: the whole wing behind them goes. |
  | big/quiet | 6: dust, and the shutter goes up. |
@@ -15,7 +15,7 @@ index 21d4fa7d..6f45dcc5 100644
  
  ### Life
  
-@@ -153,6 +157,8 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
+@@ -155,6 +159,8 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
  | life/kettle/whistles | The kettle on the camp stove. Every 45 s until somebody takes it off. |
  | life/wedding/rattle | Cans on strings. Can repeat. |
  | life/roof/warns, life/roof/ducks | The flashlight goes fast because men are near; it goes out for 15 s because somebody shot. Both can repeat. |
@@ -24,7 +24,15 @@ index 21d4fa7d..6f45dcc5 100644
  
  The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
  
-@@ -534,6 +540,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+@@ -292,6 +298,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
+ | moths/up | Twenty seconds in. One of them walks off with a lantern, and ten get up and go after it. Prop `lantern`: its `position` is where the light is. |
+ | moths/turn | He stops and turns round. They stop. |
+ | moths/down | He has put it down, and they sit round it. |
++| lantern | The prop itself. Nobody uses it, its place is where the light is. |
+ | soap/told | He on the kerb, who cannot open his eyes, answers for everybody. For 5 s the riders believe him. |
+ | light/taken | They lift the sign off the car and ride away with it, lit. |
+ | light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
+@@ -548,6 +555,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
  | break/left | It was somebody walking out. |
  | break/mast | It was the mast. |
  | break/clock | It was midnight, with nobody having won. |
@@ -35,7 +43,7 @@ index 21d4fa7d..6f45dcc5 100644
  
  Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
  
-@@ -632,6 +642,9 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
+@@ -646,6 +657,9 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
  | road/up | Up on the road. It is dark and there is wind. |
  | road/town | The first one sees the lights. |
  | road/end | All of them are there. Eleven seconds of nothing. |
@@ -45,7 +53,16 @@ index 21d4fa7d..6f45dcc5 100644
  
  ## 05 · Still Water
  
-@@ -1856,6 +1869,8 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
+@@ -1450,6 +1464,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
+ | ten/woken | Ten is awake: blankets fly, and everybody looks for his boots. |
+ | ten/sky | The ceiling of ten has gone. The sleepers stand among their cots and look at the sky. |
+ | eight/desks/n | Desks slide off the hill stairs on eight (0) or off the pond stairs (1): there is a way back up. |
++| mason/hangs | The jolt has taken the mason's feet from under him. He hangs from the torn edge by his hands. |
++| mason/up | He is up again, with a hand or by himself, and walks in from the edge. |
+ | guard/pane | On his last round he stops at the window towards the engines and puts his hand flat on it. |
+ | guard/handle | He tries the handle of a door, as every night. It is locked. |
+ | guard/book | He signs his book on nine: a lamp, a pen that moves. |
+@@ -1886,6 +1902,8 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
  | life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
  | plug | The plug of the headphones on 6 |
  | life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
@@ -54,7 +71,7 @@ index 21d4fa7d..6f45dcc5 100644
  
  ### The fire
  
-@@ -2028,6 +2043,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+@@ -2096,6 +2114,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
  | gun/fired | The gun goes off and rolls back over its bed. |
  | film/recoil | From the side as it fires, then along the barrel. |
  | gun/hits | Wagons, camp or watchtower, whichever it pointed at. |
@@ -68,7 +85,7 @@ index 21d4fa7d..6f45dcc5 100644
  | door/lamp | The lamp at McCoy is on. |
  | aim | Never seen. Where the barrel points. |
  
-@@ -2059,6 +2081,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+@@ -2127,6 +2152,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
  | life/stamp/shut | No more copies today: the crew goes back to the gun. |
  | life/wedge/rests | The barrel has come to rest on the powder wagons. A long groan of wood, until then. |
  | life/aim/shot | One shot of an old rifle, a flash and smoke. Somebody falls over. Nobody else is woken by it. |
@@ -82,7 +99,7 @@ index 21d4fa7d..6f45dcc5 100644
  
  **In front of the gun** (`way.ts`). The men and what they point at are the simulation's; `14-way.ts` draws the chalk line and the match.
  
-@@ -2266,5 +2295,6 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
+@@ -2336,5 +2368,6 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
  | life/birds/with/`<player>` | Five birds follow this player from now on |
  | life/dog/waits | He sits at the foot of the attic stair |
  | life/phones/opens, given, given/0 to 7 | The table stands, a phone has gone back, and which one |
