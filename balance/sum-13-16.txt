@@ -1,0 +1,18 @@
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+13-bus-loop                  36                  1.2                7.5          4%         0%        27     38%
+14-office-hours              36                  2.7               11.3          0%         0%        40     38%
+15-open-gym                  36                  0.5               10.9          0%         0%        21     24%
+16-first-day                 36                  2.2                5.2          0%         3%        31     20%
+all                         144                  1.7                8.6          1%         1%        31     31%
+easy, 1 player               12                  1.5                8.3          0%         0%        34     31%
+easy, 2 players              12                  1.6                6.8          0%         3%        36     27%
+easy, 3 players              12                  1.7                9.6          2%         0%        27     32%
+easy, 4 players              12                  1.8                9.8          2%         0%        30     32%
+hard, 1 player               12                  1.5                8.3          0%         0%        34     31%
+hard, 2 players              12                  1.6                6.8          0%         3%        36     27%
+hard, 3 players              12                  1.7                9.6          2%         0%        27     32%
+hard, 4 players              12                  1.8                9.8          2%         0%        30     32%
+regular, 1 player            12                  1.5                8.3          0%         0%        34     31%
+regular, 2 players           12                  1.6                6.8          0%         3%        36     27%
+regular, 3 players           12                  1.7                9.6          2%         0%        27     32%
+regular, 4 players           12                  1.8                9.8          2%         0%        30     32%

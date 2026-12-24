@@ -1,5 +1,32 @@
-state: working
-step: measuring missions 13-16 on a clean origin/build (f7188525), 144 games, four at a time; table follows in balance/
+state: ready
+step: missions 13-16 measured, 144 of 144 games; but the level never reaches the game, so all of them were played on regular
+## Measuring: missions 13-16
+Clean checkout of origin/build `f7188525` in a second folder, `tools/cloud/setup.sh` run there, `tools/lab/downs.ts`, four games at a time. All lines: `balance/all-13-16.txt`, table: `balance/sum-13-16.txt`.
+- **144 of 144 games are in the table.** All ended with exit code 0 and wrote one GAME line; none wrote an error, none has `stopped`, none hung. The longest took 79 s.
+- **The rows for easy, regular and hard say nothing about the levels.** Each of the 48 combinations of mission, crew and seed gives the same lines on all three, apart from the word for the level. `src/lab/session.ts:117` builds the game without `difficulty`, so `src/sim/index.ts:134` falls back to regular; asked for easy or hard, the game reports `regular`. In fact these are 48 different games on regular, each counted three times. The averages are those of regular; easy and hard are not measured. Older tables made with `--level` through this Session should be checked for the same. Nothing repaired, as asked.
+- 24 of the 144 (8 different ones) are shorter than five minutes, 3.0 to 4.5: all in 15-open-gym, where the objective ended before the time was up. No error.
+- `setup.sh` ended with NOT READY on this commit, not repaired: `tests/missions/c-pilot.ts(5,10)` imports `soundSources`, which `content/missions/12-quiet-floor/places.ts` does not export; and 3 of 581 simulation tests fail: "stuck distant ranks find space around a barricade instead of walking in place", "an ordinary rank routes around the bumper and a penitent charges across the roof", "contingents change movement and the Guild breaks through occupied buildings".
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+13-bus-loop                  36                  1.2                7.5          4%         0%        27     38%
+14-office-hours              36                  2.7               11.3          0%         0%        40     38%
+15-open-gym                  36                  0.5               10.9          0%         0%        21     24%
+16-first-day                 36                  2.2                5.2          0%         3%        31     20%
+all                         144                  1.7                8.6          1%         1%        31     31%
+easy, 1 player               12                  1.5                8.3          0%         0%        34     31%
+easy, 2 players              12                  1.6                6.8          0%         3%        36     27%
+easy, 3 players              12                  1.7                9.6          2%         0%        27     32%
+easy, 4 players              12                  1.8                9.8          2%         0%        30     32%
+hard, 1 player               12                  1.5                8.3          0%         0%        34     31%
+hard, 2 players              12                  1.6                6.8          0%         3%        36     27%
+hard, 3 players              12                  1.7                9.6          2%         0%        27     32%
+hard, 4 players              12                  1.8                9.8          2%         0%        30     32%
+regular, 1 player            12                  1.5                8.3          0%         0%        34     31%
+regular, 2 players           12                  1.6                6.8          0%         3%        36     27%
+regular, 3 players           12                  1.7                9.6          2%         0%        27     32%
+regular, 4 players           12                  1.8                9.8          2%         0%        30     32%
+```
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
