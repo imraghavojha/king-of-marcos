@@ -1,0 +1,15 @@
+diff --git a/src/client/vehicles/specs.ts b/src/client/vehicles/specs.ts
+index 244a589..83b80a1 100644
+--- a/src/client/vehicles/specs.ts
++++ b/src/client/vehicles/specs.ts
+@@ -75,8 +75,8 @@ export const SPECS = {
+     ],
+     wheels: axles(-1.67, 1.67, 1.66, 0.37, 0.235, 0.2),
+     seats: [
+-      seat('driver', [-0.42, 0.98, 0.2], -1.55, 'doorFL', { hands: grips(pickupWheel.center, 0.2, 0.55) }),
+-      seat('passenger', [0.42, 0.98, 0.2], 1.55, 'doorFR'),
++      seat('driver', [-0.42, 0.91, 0.2], -1.55, 'doorFL', { hands: grips(pickupWheel.center, 0.2, 0.55) }),
++      seat('passenger', [0.42, 0.91, 0.2], 1.55, 'doorFR'),
+       seat('bedLeft', [-0.45, 0.72, 1.35], -1.6, null, { pose: 'stand', lean: 0, feet: [[-0.6, 0.72, 1.35], [-0.3, 0.72, 1.35]], hands: [[-0.6, 1.8, 0.72], [-0.3, 1.8, 0.72]] }),
+       seat('bedRight', [0.45, 0.72, 1.35], 1.6, null, { pose: 'stand', lean: 0, feet: [[0.3, 0.72, 1.35], [0.6, 0.72, 1.35]], hands: [[0.3, 1.8, 0.72], [0.6, 1.8, 0.72]] }),
+     ],

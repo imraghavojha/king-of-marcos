@@ -284,6 +284,7 @@ export class Game implements Sim {
     // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
     this.crowd = new Crowd();
     remap(this);
+    for (const k of this.s.kit) delete k.moves;
     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
     this.events.length = 0;

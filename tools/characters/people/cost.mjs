@@ -4,9 +4,9 @@ import { writeFileSync } from 'node:fs';
 import { arguments_, open } from '../../bench/page.mjs';
 
 const a = arguments_(), tier = a.tier ?? 'high', size = { low: '1280x800', medium: '1600x1000', high: '1920x1200' }[tier], steps = (a.people ?? '0,30,60').split(',').map(Number), out = `refs/shots/people/cost-${tier}${a.query ? '-' + a.query.replace(/\W/g, '') : ''}`;
-const s = await open({ kind: 'timing', size, flags: ['--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-webgpu-developer-features'], query: `only=render,terrain,characters,stage&play&mission=yard&hour=6.9&drs=0&people=full&tier=${tier}&${a.query ?? ''}` });
+const s = await open({ kind: 'timing', ready: 300_000, size, flags: ['--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-webgpu-developer-features'], query: `only=render,terrain,characters,stage&play&mission=yard&hour=6.9&drs=0&people=full&tier=${tier}&${a.query ?? ''}` });
 try {
-  const { page } = s; await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 60000 });
+  const { page } = s; await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 240000 });
   await page.evaluate(async (n) => { const { stand } = await import('/tools/characters/people/look.ts'); window.__look = await stand(window.__game, { ids: Array(n).fill('someone'), poses: ['wait', 'wait', 'cold', 'talk', 'mouth', 'kerb', 'wait', 'film'], gap: 1.05, fire: true, columns: 10 }); window.__look.crowd(); }, Math.max(...steps));
   await page.waitForTimeout(2500); const rows = [];
   for (const n of [...steps, ...[...steps].reverse()]) rows.push(await page.evaluate(async (n) => {

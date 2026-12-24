@@ -1261,8 +1261,8 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 | crane/hangs | The load hangs at the edge of the seventh floor. Its lamp blinks. |
 | crane/out | The brake lets go. The gangway drags off the floor, the bars fall shut. |
 | crane/shot | Crossbows from the street ahead. |
-| crane/rope | One of the two ropes goes. The load drops eight metres and hangs askew. |
-| crane/low | The drum of the winch slips. Down to the street, over their heads. |
+| crane/rope | One of the two ropes goes. The load drops a storey and hangs askew. |
+| crane/low | The drum of the winch slips. Nineteen metres down to the street, over the heads of a column. |
 | crane/in | Through the corner of the porch and the roll-up door, into the forge. |
 | crane/home | It stands. Dust, and the rope swinging in the hole. |
 | film/printer | A trigger grows on a printer. The officer watches her work. Then the house from across the street. |

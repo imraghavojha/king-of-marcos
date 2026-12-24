@@ -209,6 +209,24 @@ First, in this order:
 | | `mouth/opens` | the signal itself | Boards tear up, the crowd opens to its full width within 0.25 s, and for one second there is a thin high ringing over it | crowd +6 dB, ringing -14 |
 | `pen` (start of 12) | 0.0 | `pen/writes` | A quill on heavy paper, very close and dry: strokes, small lifts, once the tap on an ink pot. It stops in the middle of a stroke at 4.3 s, and then there is nothing at all for 2 s but a candle | -10 dB |
 
+The siege tower of mission 13, and later of 16. These do not come from a film scene but from the mission: the ids are its own signals and the `heave` events of the pieces `roller` and `keep`. Loudness is against a shout beside you. Seconds count from the signal.
+
+| Signal | Second | Name | What one hears | Against a shout |
+|---|---|---|---|---|
+| `tower/creak`, while it rolls | loop | `siege/rolls` | Four solid wheels taller than a man on wet asphalt: a low uneven rumble, an axle that screams once per turn, forty men who breathe and push on a called beat. It comes from the drive and grows for a minute and a half | -14 dB far, -2 dB near |
+| | every 6 to 9 s | `siege/heave` | One voice calls, forty answer, the timber gives a long groan | -8 dB |
+| | loop | `siege/hides` | Rain on stretched wet leather, duller than on tin, loose edges that slap in the wind | -16 dB |
+| `tower/comes` | 0.0 | `siege/drums` | Four large drums from the field below, slow, not quite together. Faster from `tower/bridge` on, silent at once when it falls | -6 dB |
+| `tower/bridge` | 0.0 | `siege/chains` | Two heavy chains run out over wood for a second and a half and stop with a jerk | -2 dB |
+| | 1.9 | `siege/bites` | Four iron claws and nine metres of oak come down on concrete. One hit, stone breaks, then small pieces fall five storeys. The field below roars 0.4 s later | +6 dB |
+| `hook/taut` | 0.0 | `siege/cable` | A steel cable is drawn tight: a rising hum, single wires that snap | -4 dB |
+| `bridge/tips` | 0.7 | `siege/gives` | Pegs shear off one after another, deep in the wood. The voices stop | 0 dB |
+| | 3.4 | `siege/slips` | Claws scrape across concrete, half a metre, and hold again | +2 dB |
+| | 6.2 | `siege/tears` | The front of the bridge tears off and takes the parapet along: splintering oak, stone, a chain that whips past | +6 dB |
+| | 6.2 to 9.8 | `siege/goes` | Everything in it at once: wood under strain that gets higher and higher, men shouting, wind in the hides | rising to +4 dB |
+| | 9.8 | `siege/lands` | Fourteen tonnes of wood and wet leather on a wet street. A low blow in the chest, then planks for two seconds, a wheel that rolls on, turns on its rim and lies down | +10 dB |
+| `tower/lands` | 1.5 | `siege/after` | Rain. Water that runs to a drain. Far away one man calls a name. No drums, no music, eight seconds long | -20 dB |
+
 Later: `bulb/turn`, `bulb/on` and `glove/creak` (start of 10), `kellam/warn/6`, `stone/hit` and `stone/loose` (start of 9), `stacks/ledger` (end of 9), `bus/horn` (start of 13).
 
 ## Levels
