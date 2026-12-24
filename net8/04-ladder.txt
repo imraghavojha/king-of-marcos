@@ -1,0 +1,1 @@
+04-new-year_tour_ping80_seed1_28841ca6: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.39,0.39,0.42,0.24],"Out":[0.76,0,0.89,0.88],"The road":[0.9,0,0.92,0.93]} {"Below":919,"The bowl":900,"The tower":900,"Out":900,"The road":1020}

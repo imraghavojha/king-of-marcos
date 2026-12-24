@@ -1,12 +1,14 @@
-state: working
-step: net8: mission 01 done; 04, then 11, then 13 are running
+state: blocked
+step: net8: stopped on request; waiting for the final commit of the new walk, then the same job on that one
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the second version of the new walk (28841ca6, `net8/`)
-**Does anything in it speak against going live today? In mission 01, no; 04, 11 and 13 are still running.** Mission 01 is complete: four games on 28841ca6, four on each of the older versions, no error.
+**Stopped on request, and not the version that goes live:** how he leans on a wall changes once more. No answer yet to whether anything speaks against going live; the same job begins again on the next commit.
 
-Corrections and jerks are per player and minute. *old* is the old walk on 552917bc. Four players, 80 and 150 ms, seeds 1 and 2. The tours are `--tour 30 --pulls --steps --jerks` as before.
+Finished before that: mission 01 (four games on each version, no error, nothing against it) and one tour of 04. The rest of 04, and 11 and 13, were not played on 28841ca6. The games on the two older versions stay valid for the comparison.
+
+Corrections and jerks are per player and minute. *old* is the old walk on 552917bc. Four players, 80 and 150 ms, seeds 1 and 2, `--tour 30 --pulls --steps --jerks`. The means are mission 01 only.
 
 | what was played | ping | seed | >5 cm/min | |  | >30 cm/min | |  | jerks/min on foot | |  | jumps | | | KB/s, top 5 s | | |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -15,6 +17,7 @@ Corrections and jerks are per player and minute. *old* is the old walk on 552917
 | 01, tour | 80 | 2 | 5.9 | 10.5 | **1.9** | 2.25 | 1.26 | **0.27** | 1.3 | 2.3 | **1.1** | 0 | 0 | **0** | 12.3, 21.6 | 13, 20 | **13, 21.2** |
 | 01, tour | 150 | 1 | 3.6 | 2.9 | **4.7** | 1.43 | 0.57 | **1.24** | 2.5 | 1.4 | **1.5** | 0 | 0 | **0** | 12.1, 22 | 12.8, 22.2 | **14, 22.7** |
 | 01, tour | 150 | 2 | 10.1 | 2.2 | **2.9** | 1.72 | 0.57 | **0.86** | 3.2 | 2.4 | **1.3** | 0 | 0 | **0** | 13.7, 29.6 | 12.6, 23.4 | **13.9, 22.7** |
+| 04, tour | 80 | 1 | … | … | **1.4** | … | … | **0.33** | … | … | **0.3** | … | … | **0** | … | … | **12.3, 20.1** |
 | **mean, 80 ms (jumps: sum)** | | | **4.20** | **8.40** | **3.50** | **1.45** | **1.13** | **0.54** | **1.30** | **1.70** | **1.85** | **0** | **0** | **0** | **11.9, 21.4** | **13.2, 21.4** | **13.5, 25.1** |
 | **mean, 150 ms (jumps: sum)** | | | **6.85** | **2.55** | **3.80** | **1.57** | **0.57** | **1.05** | **2.85** | **1.90** | **1.40** | **0** | **0** | **0** | **12.9, 25.8** | **12.7, 22.8** | **13.9, 22.7** |
 
