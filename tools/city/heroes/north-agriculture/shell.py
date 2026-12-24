@@ -12,7 +12,7 @@ HEAD = 5.7
 
 # Lecture block and wing, clockwise. The west side is low, the yard side rises under the shed roof.
 walls.run("hs", (HE, SS), (HW, SS), one(HEAD, -0.6), spots(*[(0, 2.7 + 3.63 * i, high_) for i in range(6)]), pitch=3.6, top=5.3)
-walls.run("hw", (HW, SS), (HW, YS), one(HEAD, -0.6), spots(*[(0, 1.8 + 3.2 * i, dict(high_, w=2.2)) for i in range(5)]), pitch=3.2, top=5.3)
+walls.run("hw", (HW, SS), (HW, YS), one(HEAD, -0.6), spots(*[(0, 1.8 + 3.2 * i, dict(high_, w=2.2)) for i in range(4)], (0, 14.3, dict(door1))), pitch=3.2, top=5.3)
 walls.run("hr", (HW, YS), (W, YS), one(HEAD, -0.6), pitch=3.0, mitre=(1, -1), top=5.3)
 WEST = dict(ribbon, w=2.9)
 walls.run("w", (W, YS), (W, N0), [(G, 4.45, 0, -4.2)], lambda k, i, n, s0, s1: dict(door2) if i == 5 else None if i == 4 else dict(WEST), pitch=3.58, mitre=(-1, 1))
@@ -23,7 +23,7 @@ walls.run("ks", (X0, N0), (E, N0), [(G, C, 0, -0.6)], spots((0, 2.85, dict(door2
 walls.run("ke", (X0, Y0), (X0, N0), [(G, C, 0, -0.6)], pitch=3.0, mitre=(-1, 1), top=3.8)
 walls.run("y", (E, N0), (E, YS), one(6.45, -0.6), lambda k, i, n, s0, s1: (dict(w=2.7, h=1.15, sill=0.75, cols=3, rows=1, frame=BRONZE_, pane="glass#6f8380", deep=0.16, reveal=TRIM, ledge=TRIM) if i % 2 == 0 else None) if k else dict(door2) if i == 1 else dict(door1) if i == 9 else dict(yardw) if i not in (6,) else dict(high_, w=1.8, h=0.7, sill=2.5), pitch=3.58, mitre=(-1, 0))
 walls.run("yr", (E, YS), (HE, YS), one(HEAD, -0.6), pitch=3.0, mitre=(0, 1), top=5.3)
-walls.run("he", (HE, YS), (HE, SS), one(HEAD, -0.6), spots(*[(0, 1.7 + 3.2 * i, dict(high_, w=2.2)) for i in range(5) if i != 0], (0, 1.7, dict(door1))), pitch=3.22, top=5.3)
+walls.run("he", (HE, YS), (HE, SS), one(HEAD, -0.6), spots(*[(0, 1.7 + 3.2 * i, dict(high_, w=2.2)) for i in range(5)], ), pitch=3.22, top=5.3)
 
 # Machine hall: brick below, ribbed metal above, the roof rising to the east.
 HL, HH = 7.3, 9.5
