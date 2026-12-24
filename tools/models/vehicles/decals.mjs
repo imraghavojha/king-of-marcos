@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 const here = new URL('.', import.meta.url), out = new URL('../../../assets/built/vehicles/', here);
 const D = JSON.parse(await readFile(new URL('atlas.json', here)));
-const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] });
+const args = ['--mute-audio'], b = await chromium.launch({ channel: 'chrome', headless: true, args }).catch(() => chromium.launch({ headless: true, args })); // a cloud machine has Chromium only
 const page = await b.newPage();
 const url = await page.evaluate((D) => {
   const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -66,6 +66,40 @@ const url = await page.evaluate((D) => {
     TOW: (x, y) => { g.fillStyle = '#eee'; fit("MARCO'S PLUMBING  512-555-0186", x + 512, y + 66, 980, 'bold $px Arial', 70); },
   };
   D.signs.forEach(([t], i) => G[t]((i % 2) * 1024, 1536 + (i >> 1) * 128));
+  // ---- wear: mud, scrapes, rust, litter. The shader cuts everything below 45% alpha, so edges are ragged, never soft.
+  let z = 77; const Q = () => (z = (z * 48271) % 2147483647) / 2147483647, span = (a, b) => a + (b - a) * Q(), tone = (list) => list[(Q() * list.length) | 0];
+  const blob = (x, y, r, wild = 0.35, sx = 1) => { const n = 9 + ((Q() * 5) | 0), k = Q() * 7; g.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, q = r * (1 + Math.sin(a * 3 + k) * wild * 0.5 + Math.sin(a * 7 + k * 2) * wild * 0.35 + (i % n ? (Q() - 0.5) * wild : 0)); g.lineTo(x + Math.cos(a) * q * sx, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+  const line = (x0, y0, x1, y1, w, sag = 0) => { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + sag, (y0 + y1) / 2 + sag, x1, y1); g.stroke(); };
+  const MUDS = ['#5b4735', '#4d3b2b', '#66513c', '#3f3024'], RUSTS = ['#6b3216', '#7f421d', '#4a2412', '#8f5527', '#3a1d10'], PRIMER = '#6e6a65', METAL = '#8f8f8e';
+  const W = {
+    // Thrown off a tyre: the wheel is at the top edge, drops fly down and thin out.
+    MUD: (x, y, w, h) => { for (let i = 0; i < 46; i++) { g.fillStyle = tone(MUDS); blob(x + Q() * w, y + Q() * Q() * h * 0.42, span(5, 17), 0.6, span(0.6, 1.3)); } for (let i = 0; i < 620; i++) { const t = Q() ** 1.7, px = x + Q() * w, py = y + t * h, r = span(0.7, 5.2) * (1.15 - t * 0.8); g.fillStyle = tone(MUDS); g.beginPath(); g.ellipse(px, py, r * 0.62, r * span(1, 3.4), 0, 0, 7); g.fill(); } },
+    // A car park wall taken too tightly.
+    SCRAPE: (x, y, w, h) => { for (let i = 0; i < 120; i++) { const py = y + h * (0.5 + (Q() + Q() - 1) * 0.44), a = x + 4 + Q() ** 1.5 * w * 0.7, e = Math.min(x + w - 4, a + span(0.05, 0.5) * w); g.strokeStyle = tone(['#8a8886', '#6f625d', '#5e4a45', '#6f625d', '#4a2a22', '#77706c']); line(a, py, e, py + span(-4, 4), i % 7 ? span(0.7, 1.9) : span(2, 4.5), span(-3, 3)); } for (let i = 0; i < 22; i++) { g.strokeStyle = tone(RUSTS); const py = y + h * span(0.25, 0.75), a = x + w * span(0.1, 0.7); line(a, py, a + span(8, 50), py + span(-2, 2), span(1.2, 3.4)); } },
+    // The same on black plastic: whitened, never shiny.
+    RUB: (x, y, w, h) => { for (let i = 0; i < 100; i++) { const px = x + 8 + (Q() + Q()) / 2 * (w - 60), py = y + 10 + (Q() + Q() + Q()) / 3 * (h - 20), l = span(6, 60), t = span(-0.3, 0.3); g.strokeStyle = tone(['#46433e', '#4f4c46', '#3b3935', '#5c5851']); line(px, py, Math.min(x + w - 3, px + l), py + l * t, span(0.8, 1.8), span(-4, 4)); } },
+    KEY: (x, y, w, h) => { g.strokeStyle = METAL; line(x + 4, y + h * 0.35, x + w - 6, y + h * 0.6, 2.2, -7); g.strokeStyle = PRIMER; line(x + w * 0.2, y + h * 0.42, x + w * 0.9, y + h * 0.66, 1.4, -4); g.strokeStyle = tone(RUSTS); line(x + w * 0.45, y + h * 0.36, x + w * 0.62, y + h * 0.44, 2.4); },
+    CHIPS: (x, y, w, h) => { for (let i = 0; i < 90; i++) { const px = x + 5 + Q() * (w - 10), py = y + 5 + Q() ** 0.6 * (h - 10), r = span(0.8, 3.4); g.fillStyle = PRIMER; blob(px, py, r, 0.5); if (r > 2) { g.fillStyle = tone(RUSTS); blob(px, py, r * 0.6, 0.5); } } },
+    SPLAT: (x, y, w, h) => { g.fillStyle = tone(MUDS); blob(x + w * 0.45, y + h * 0.5, 24, 0.7, 1.4); for (let i = 0; i < 90; i++) { const a = Q() * 6.28, r = span(14, 60); g.fillStyle = tone(MUDS); blob(x + w * 0.45 + Math.cos(a) * r * 1.4, y + h * 0.5 + Math.sin(a) * r * 0.9, span(0.8, 4.6) * (1.2 - r / 80), 0.5); } },
+    // Paint lifted by what grows under it: primer at the rim, scale in the middle, a run of brown water below.
+    BLISTER: (x, y, w, h) => { const spots = Array.from({ length: 9 }, () => [x + w * span(0.2, 0.8), y + h * span(0.15, 0.6), span(8, 24)]); g.fillStyle = PRIMER; for (const [a, b, r] of spots) blob(a, b, r + 3.5, 0.45, 1.2); for (const [a, b, r] of spots) { g.fillStyle = '#7f421d'; blob(a, b, r, 0.5, 1.2); g.fillStyle = '#4a2412'; blob(a + 1, b + 1, r * 0.62, 0.6, 1.2); } for (let i = 0; i < 90; i++) { g.fillStyle = tone(RUSTS); blob(x + w * span(0.12, 0.88), y + h * span(0.08, 0.72), span(0.8, 3), 0.5); } g.strokeStyle = '#6b3a20'; for (const [a, b, r] of spots) if (r > 13) line(a, b + r * 0.5, a + span(-2, 2), Math.min(y + h - 4, b + span(40, 95)), span(1.2, 2.8)); },
+    // Clear coat gone in sheets: a chalky map with bays.
+    PEEL: (x, y, w, h) => { g.fillStyle = '#7d4a43'; for (let i = 0; i < 26; i++) blob(x + w * (0.5 + (Q() + Q() - 1) * 0.36), y + h * (0.5 + (Q() + Q() - 1) * 0.34), span(6, 20), 0.8, 1.3); g.fillStyle = '#8c605a'; for (let i = 0; i < 130; i++) blob(x + w * (0.5 + (Q() + Q() - 1) * 0.4), y + h * (0.5 + (Q() + Q() - 1) * 0.4), span(1, 6), 0.9); g.fillStyle = PRIMER; for (let i = 0; i < 16; i++) blob(x + w * span(0.3, 0.7), y + h * span(0.3, 0.7), span(2, 6), 0.7); },
+    PAPER: (x, y, w, h) => { box(x, y, w, h, 0, '#e6e1d3'); g.fillStyle = '#33322f'; fit('RIVER ROAD', x + w / 2, y + 16, w - 16, 'bold $px Arial', 13); fit('AUTO PARTS', x + w / 2, y + 30, w - 16, 'bold $px Arial', 13); for (let i = 0; i < 12; i++) { box(x + 8, y + 46 + i * 10, span(26, 52), 3, 0, '#77746c'); box(x + w - 24, y + 46 + i * 10, 16, 3, 0, '#77746c'); } g.fillStyle = 'rgba(120,84,40,.5)'; g.beginPath(); g.arc(x + 58, y + 128, 24, 0, 7); g.arc(x + 58, y + 128, 21, 0, 7, true); g.fill(); },
+    MAP: (x, y, w, h) => { box(x, y, w, h, 0, '#dcd8bd'); box(x + 50, y, 46, 50, 0, '#c4d2a8'); g.strokeStyle = '#6f9bb0'; line(x + 6, y + h, x + w, y + 14, 5, 12); g.strokeStyle = '#c9803a'; line(x, y + 20, x + w, y + 76, 3, -6); g.strokeStyle = '#8d897b'; for (let i = 0; i < 9; i++) line(x + Q() * w, y, x + Q() * w, y + h, 1); g.strokeStyle = '#b0261c'; g.lineWidth = 2.5; g.beginPath(); g.arc(x + 60, y + 58, 11, 0, 7); g.stroke(); g.strokeStyle = 'rgba(90,85,70,.7)'; line(x + w / 2, y, x + w / 2, y + h, 1); line(x, y + h / 2, x + w, y + h / 2, 1); },
+    PHOTO: (x, y, w, h) => { box(x, y, w, h, 0, '#efece4'); box(x + 4, y + 4, w - 8, h - 12, 0, '#8fa9b4'); box(x + 4, y + 24, w - 8, h - 32, 0, '#7c8355'); g.fillStyle = '#3c2b22'; for (const [a, s] of [[34, 1], [50, 0.9], [64, 0.7]]) { g.beginPath(); g.arc(x + a, y + 17, 4 * s, 0, 7); g.fill(); g.fillRect(x + a - 5 * s, y + 20, 10 * s, 14 * s); } },
+    NOTE: (x, y, w, h) => { box(x, y, w, h, 0, '#ecd96e'); g.fillStyle = '#26324a'; g.font = 'italic 13px Georgia'; g.fillText('oil !!', x + w / 2, y + 16); g.fillText('call Dad', x + w / 2, y + 33); },
+    // Along wheel arches and sills. The metal's edge is at the bottom.
+    LIP: (x, y, w, h) => { for (let i = 0; i < 230; i++) { const px = x + 4 + Q() * (w - 8), t = Q() ** 1.8, wave = 0.55 + 0.45 * Math.sin(px * 0.021) * Math.sin(px * 0.0071 + 1); g.fillStyle = i % 5 ? tone(RUSTS) : PRIMER; blob(px, y + h - 2 - t * h * 0.78 * wave, span(2, 8.5) * (1 - t * 0.5), 0.6, 1.5); } for (let i = 0; i < 90; i++) { g.fillStyle = tone(['#3a1d10', '#2a1710']); blob(x + 4 + Q() * (w - 8), y + h - 3, span(1.5, 4.5), 0.5, 2); } },
+    // Dirt that collects against an edge, at the bottom.
+    FILM: (x, y, w, h) => { for (let i = 0; i < 520; i++) { const t = Q() ** 2.2; g.fillStyle = tone(MUDS); blob(x + 3 + Q() * (w - 6), y + h - 2 - t * h * 0.9, span(0.8, 5.5) * (1 - t * 0.7), 0.6, 1.6); } },
+    WEB: (x, y, w, h) => { box(x, y, w, h, 0, '#a5581c'); for (let i = 0; i < 32; i++) box(x + i * 4, y, 1.4, h, 0, i % 2 ? '#84420f' : '#bd6c28'); for (const k of [6, h - 12]) box(x, y + k, w, 5, 0, '#26241f'); },
+    TREAD: (x, y, w, h) => { box(x, y, w, h, 0, '#8d8f90'); for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { g.save(); g.translate(x + i * 16 + 8, y + j * 16 + 8); g.rotate((i + j) % 2 ? 0.78 : -0.78); g.fillStyle = '#d3d5d5'; g.beginPath(); g.ellipse(0, -0.8, 6.6, 1.9, 0, 0, 7); g.fill(); g.fillStyle = '#5a5c5d'; g.beginPath(); g.ellipse(0, 1.2, 6.2, 1.2, 0, 0, 7); g.fill(); g.restore(); } },
+    // Live oak and pecan, three of them.
+    LEAF: (x, y, w, h) => { [['#7d5a2c', 64], ['#8f6f35', 64], ['#5d4424', 64]].forEach(([c, s], i) => { const a = x + i * 64 + 32, b = y + 32; g.fillStyle = c; g.beginPath(); g.moveTo(a - 29, b); g.bezierCurveTo(a - 12, b - 17 - i * 3, a + 12, b - 15, a + 29, b + 1); g.bezierCurveTo(a + 12, b + 13 + i * 3, a - 12, b + 16, a - 29, b); g.fill(); g.strokeStyle = '#3f2d16'; line(a - 29, b, a + 27, b, 1.6); for (let k = -2; k < 3; k++) { line(a + k * 9, b, a + k * 9 + 6, b - 8, 0.9); line(a + k * 9, b, a + k * 9 + 6, b + 8, 0.9); } }); },
+    DRIP: (x, y, w, h) => { for (let i = 0; i < 26; i++) { const px = x + 5 + Q() * (w - 10); g.strokeStyle = tone(['#4a3020', '#5e3a22', '#3d352c']); line(px, y + 1, px + span(-1.5, 1.5), y + h * span(0.35, 0.97), span(1, 3.4)); } },
+  };
+  for (const [name, [x, y, w, h]] of Object.entries(D.wear)) { g.save(); g.beginPath(); g.rect(x + 1, y + 1, w - 2, h - 2); g.clip(); W[name](x, y, w, h); g.restore(); }
   return c.toDataURL('image/png');
 }, D);
 await b.close();
