@@ -1,5 +1,37 @@
 state: ready
-step: answers.ts is ready on build 68df753, with tests, yards and measurements. Not everything section 8 asks for is met, see Open
+step: missions 05 to 08 measured, 144 of 144 games are in the table. The brief for habits.ts and answers.ts was finished before, its report stands below
+
+## Balance of missions 05 to 08
+
+Clean checkout of build 68df753 in a folder of its own, inputs from `tools/cloud/setup.sh`, nothing of this branch in it. `tools/lab/downs.ts`, four at a time, 1 to 4 players, easy, regular and hard, seeds 1, 2 and 3. All lines: `balance/all-05-08.txt`. The table: `balance/sum-05-08.txt`.
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+05-still-water               36                  0.1                0.0          0%         0%         5     42%
+06-home-court                36                  0.5                5.0         14%         0%        16     38%
+07-high-water                36                  4.7                7.8          1%         3%        49     26%
+08-command-performance       36                  6.7                8.4          1%         0%        88     13%
+all                         144                  3.2                5.5          4%         1%        41     20%
+easy, 1 player               12                  1.9                4.1          0%         0%        40     11%
+easy, 2 players              12                  2.8                4.3          0%         0%        41     15%
+easy, 3 players              12                  1.1                5.6          0%         0%        22     24%
+easy, 4 players              12                  3.1                4.2          5%         0%        37     21%
+hard, 1 player               12                  3.3                5.1          0%         0%        53     20%
+hard, 2 players              12                  3.7                5.3          3%         0%        50     22%
+hard, 3 players              12                  3.4                8.6          9%         2%        42     21%
+hard, 4 players              12                  4.1                5.8          3%         0%        43     19%
+regular, 1 player            12                  3.0                4.5          0%         0%        51     14%
+regular, 2 players           12                  2.3                6.3          3%         3%        40     22%
+regular, 3 players           12                  2.0                6.9          9%         6%        32     24%
+regular, 4 players           12                  5.0                5.0          7%         0%        53     21%
+```
+
+- **144 of 144 games are in the table.** None failed to run, none ended with an error, none was stopped. The longest took 57 s.
+- **05-still-water had no encounter in any of its 36 games**, and 5 downs in all of them. The director sent nobody there. It pulls down every row for a level and a number of players.
+- **73 games were over before five minutes**, because the mission had no objective any more: 27 in 05, 28 in 06, 13 in 07, 5 in 08. The shortest took 1.8 minutes (07, easy, 3 players, seed 3). The script does not say whether they were won.
+- **Three seeds are few.** With four players in 08 there were 3, 8 and 28 downs on easy, 16, 26 and 33 on regular, 30, 4 and 11 on hard. That regular looks harder than hard with four players comes from there, and is not shown by this.
+- By mission, downs in 10 minutes for each player on easy, regular, hard: 05 0.2, 0.1, 0.2. 06 0.2, 0.2, 1.1. 07 2.7, 4.5, 6.8. 08 5.8, 8.2, 6.2.
+- `setup.sh` ended with NOT READY because of four tests, two in `blocks.test.ts` ("a friend sees the hands on it, over the net as well", "a post looks at whoever shoots, lets his friend come round the side, and is lost when he stands beside it") and two in `drag.test.ts` ("letting go stops, standing still for 0.3 s begins the revive", "a plain press on a friend still revives in 1.4 s"). 605 passed, types and the lab too. Nothing was repaired.
 
 ## Take over
 

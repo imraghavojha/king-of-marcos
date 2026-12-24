@@ -1,0 +1,789 @@
+GAME {"mission":"05-still-water","level":"easy","crew":1,"seed":1,"minutes":4.7,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":34}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":1,"seed":2,"minutes":3.7,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":1,"seed":3,"minutes":3.4,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":2,"seed":1,"minutes":3.4,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":2,"seed":2,"minutes":4.1,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":34}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":2,"seed":3,"minutes":4.3,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":3,"seed":1,"minutes":4.2,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":68}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":3,"seed":2,"minutes":3.3,"downs":1,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":100,"unseen":68}
+  SENT 
+  DOWN 120s lake mood build unseen 0% director 0% within8m 3 by crossbowman 32
+GAME {"mission":"05-still-water","level":"easy","crew":3,"seed":3,"minutes":4.2,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":34}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":4,"seed":1,"minutes":3.5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":34}
+  SENT 
+GAME {"mission":"05-still-water","level":"easy","crew":4,"seed":2,"minutes":5,"downs":1,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":134,"unseen":134}
+  SENT 
+  DOWN 269s far mood build unseen 100% director 0% within8m 0 by crossbowman from afar 32
+GAME {"mission":"05-still-water","level":"easy","crew":4,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":64,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":1,"seed":2,"minutes":3.8,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":1,"seed":3,"minutes":3.4,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":2,"seed":1,"minutes":3.2,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":2,"seed":2,"minutes":3.3,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":2,"seed":3,"minutes":4.6,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":34}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":3,"seed":1,"minutes":3.4,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":3,"seed":2,"minutes":4.5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":102,"unseen":68}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":3,"seed":3,"minutes":4.1,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":4,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"regular","crew":4,"seed":2,"minutes":5,"downs":1,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":134,"unseen":134}
+  SENT 
+  DOWN 268s far mood build unseen 100% director 0% within8m 0 by crossbowman from afar 32
+GAME {"mission":"05-still-water","level":"regular","crew":4,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":30,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":1,"seed":1,"minutes":4,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":1,"seed":2,"minutes":3.8,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":1,"seed":3,"minutes":3.4,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":2,"seed":1,"minutes":3.2,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":2,"seed":3,"minutes":4.3,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":3,"seed":1,"minutes":3.5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":102,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":3,"seed":2,"minutes":5,"downs":1,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":145,"unseen":79}
+  SENT 
+  DOWN 119s lake mood build unseen 52% director 0% within8m 2 by crossbowman from afar 66
+GAME {"mission":"05-still-water","level":"hard","crew":3,"seed":3,"minutes":4.2,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":4,"seed":1,"minutes":3.7,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":34}
+  SENT 
+GAME {"mission":"05-still-water","level":"hard","crew":4,"seed":2,"minutes":5,"downs":1,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":134,"unseen":134}
+  SENT 
+  DOWN 263s far mood build unseen 100% director 0% within8m 0 by crossbowman from afar 66, fire, blast or fall from afar 34
+GAME {"mission":"05-still-water","level":"hard","crew":4,"seed":3,"minutes":4.5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":64,"unseen":0}
+  SENT 
+GAME {"mission":"06-home-court","level":"easy","crew":1,"seed":1,"minutes":3.9,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":34}
+  SENT procession/kill smoke-wall/steal
+GAME {"mission":"06-home-court","level":"easy","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":143,"unseen":34}
+  SENT smoke-wall/steal
+GAME {"mission":"06-home-court","level":"easy","crew":1,"seed":3,"minutes":4.6,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":130,"unseen":0}
+  SENT smoke-wall/kill procession/steal
+  DOWN 251s star mood build unseen 0% director 0% within8m 4 by levy 77, manAtArms 23
+GAME {"mission":"06-home-court","level":"easy","crew":2,"seed":1,"minutes":3.7,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":146,"unseen":34}
+  SENT smoke-wall/kill
+GAME {"mission":"06-home-court","level":"easy","crew":2,"seed":2,"minutes":4.4,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":206,"unseen":100}
+  SENT procession/kill smoke-wall/steal
+  DOWN 39s pens mood fade unseen 100% director 0% within8m 2 by crossbowman from afar 32
+GAME {"mission":"06-home-court","level":"easy","crew":2,"seed":3,"minutes":4.3,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":116,"unseen":68}
+  SENT procession/kill
+GAME {"mission":"06-home-court","level":"easy","crew":3,"seed":1,"minutes":3.2,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":82,"unseen":48}
+  SENT smoke-wall/kill procession/steal
+GAME {"mission":"06-home-court","level":"easy","crew":3,"seed":2,"minutes":3.8,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":34}
+  SENT procession/kill smoke-wall/steal
+GAME {"mission":"06-home-court","level":"easy","crew":3,"seed":3,"minutes":4,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":86,"unseen":68}
+  SENT procession/kill
+GAME {"mission":"06-home-court","level":"easy","crew":4,"seed":1,"minutes":3.9,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":48,"unseen":24}
+  SENT smoke-wall/kill procession/steal
+GAME {"mission":"06-home-court","level":"easy","crew":4,"seed":2,"minutes":3.9,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":215,"unseen":160}
+  SENT procession/kill
+GAME {"mission":"06-home-court","level":"easy","crew":4,"seed":3,"minutes":3.8,"downs":0,"encounters":3,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":58,"unseen":0}
+  SENT smoke-wall/kill procession/door procession/steal
+GAME {"mission":"06-home-court","level":"regular","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":103,"unseen":58}
+  SENT procession/kill smoke-wall/door
+GAME {"mission":"06-home-court","level":"regular","crew":1,"seed":2,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":221,"unseen":68}
+  SENT procession/kill smoke-wall/steal
+  DOWN 41s pens mood fade unseen 41% director 0% within8m 1 by crossbowman from afar 83
+GAME {"mission":"06-home-court","level":"regular","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":34}
+  SENT smoke-wall/kill procession/steal
+GAME {"mission":"06-home-court","level":"regular","crew":2,"seed":1,"minutes":3.7,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":119,"unseen":34}
+  SENT smoke-wall/kill procession/door
+GAME {"mission":"06-home-court","level":"regular","crew":2,"seed":2,"minutes":4.1,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":130,"unseen":34}
+  SENT procession/kill smoke-wall/steal
+GAME {"mission":"06-home-court","level":"regular","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":92,"unseen":68}
+  SENT smoke-wall/kill procession/steal
+GAME {"mission":"06-home-court","level":"regular","crew":3,"seed":1,"minutes":4.8,"downs":0,"encounters":4,"pauses":0,"sameGroup":2,"sameGoal":0,"hurt":224,"unseen":150}
+  SENT smoke-wall/kill procession/steal smoke-wall/door procession/kill
+GAME {"mission":"06-home-court","level":"regular","crew":3,"seed":2,"minutes":3.9,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":98,"unseen":34}
+  SENT procession/kill smoke-wall/steal
+GAME {"mission":"06-home-court","level":"regular","crew":3,"seed":3,"minutes":4.1,"downs":0,"encounters":3,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":71,"unseen":0}
+  SENT procession/kill smoke-wall/steal procession/door
+GAME {"mission":"06-home-court","level":"regular","crew":4,"seed":1,"minutes":4,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":256,"unseen":126}
+  SENT smoke-wall/kill
+GAME {"mission":"06-home-court","level":"regular","crew":4,"seed":2,"minutes":4.2,"downs":1,"encounters":3,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":384,"unseen":111}
+  SENT smoke-wall/kill procession/door smoke-wall/steal
+  DOWN 39s pens mood peak unseen 66% director 0% within8m 0 by crossbowman from afar 100
+GAME {"mission":"06-home-court","level":"regular","crew":4,"seed":3,"minutes":3.8,"downs":0,"encounters":3,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":126,"unseen":24}
+  SENT smoke-wall/kill procession/door smoke-wall/steal
+GAME {"mission":"06-home-court","level":"hard","crew":1,"seed":1,"minutes":4.8,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":68,"unseen":0}
+  SENT procession/kill smoke-wall/steal
+GAME {"mission":"06-home-court","level":"hard","crew":1,"seed":2,"minutes":5,"downs":3,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":479,"unseen":66}
+  SENT procession/kill smoke/door smoke-wall/steal
+  DOWN 29s pens mood peak unseen 66% director 0% within8m 0 by crossbowman from afar 100
+  DOWN 40s pens mood fade unseen 0% director 0% within8m 1 by crossbowman from afar 57
+  DOWN 243s dark mood fade unseen 0% director 0% within8m 1 by sergeant 89, levy 34
+GAME {"mission":"06-home-court","level":"hard","crew":1,"seed":3,"minutes":5,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":270,"unseen":144}
+  SENT smoke-wall/kill
+  DOWN 35s pens mood fade unseen 12% director 0% within8m 0 by crossbowman from afar 66
+GAME {"mission":"06-home-court","level":"hard","crew":2,"seed":1,"minutes":4,"downs":2,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":310,"unseen":173}
+  SENT procession/kill
+  DOWN 13s doors mood peak unseen 52% director 0% within8m 3 by crossbowman from afar 66
+  DOWN 33s pens mood fade unseen 77% director 0% within8m 0 by crossbowman from afar 44
+GAME {"mission":"06-home-court","level":"hard","crew":2,"seed":2,"minutes":4.3,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":102,"unseen":68}
+  SENT procession/kill smoke-wall/steal
+GAME {"mission":"06-home-court","level":"hard","crew":2,"seed":3,"minutes":4.1,"downs":0,"encounters":4,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":34,"unseen":0}
+  SENT smoke-wall/kill procession/door procession/cut drum/kill
+GAME {"mission":"06-home-court","level":"hard","crew":3,"seed":1,"minutes":5,"downs":4,"encounters":4,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":391,"unseen":52}
+  SENT smoke-wall/kill procession/steal smoke-wall/door bell/kill
+  DOWN 29s pens mood peak unseen 32% director 0% within8m 1 by crossbowman from afar 68, porter from afar 32
+  DOWN 50s pens mood fade unseen 0% director 0% within8m 3 by crossbowman from afar 34, porter from afar 32
+  DOWN 86s pens mood peak unseen 100% director 0% within8m 0 by crossbowman from afar 20
+  DOWN 118s board mood fade unseen 0% director 0% within8m 5 by sergeant 46, penitent 18, falconer 10
+GAME {"mission":"06-home-court","level":"hard","crew":3,"seed":2,"minutes":3.5,"downs":0,"encounters":3,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":126,"unseen":92}
+  SENT procession/kill smoke-wall/door procession/steal
+GAME {"mission":"06-home-court","level":"hard","crew":3,"seed":3,"minutes":4.3,"downs":0,"encounters":4,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":110,"unseen":58}
+  SENT smoke-wall/kill procession/steal smoke-wall/door dogs/kill
+GAME {"mission":"06-home-court","level":"hard","crew":4,"seed":1,"minutes":3.8,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":265,"unseen":124}
+  SENT procession/kill
+  DOWN 13s doors mood peak unseen 100% director 0% within8m 0 by crossbowman from afar 100
+GAME {"mission":"06-home-court","level":"hard","crew":4,"seed":2,"minutes":3.9,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":122,"unseen":34}
+  SENT smoke-wall/kill
+GAME {"mission":"06-home-court","level":"hard","crew":4,"seed":3,"minutes":4,"downs":3,"encounters":3,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":402,"unseen":92}
+  SENT smoke-wall/kill procession/steal smoke-wall/door
+  DOWN 25s pens mood peak unseen 34% director 0% within8m 0 by crossbowman from afar 100
+  DOWN 57s board mood fade unseen 0% director 0% within8m 0 by crossbowman from afar 8
+  DOWN 80s board mood rest unseen 0% director 0% within8m 5 by porter 38, crossbowman from afar 34, looter 28
+GAME {"mission":"07-high-water","level":"easy","crew":1,"seed":1,"minutes":3.8,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":168,"unseen":0}
+  SENT devout/kill hooks/steal none/leave
+  DOWN 167s water mood fade unseen 0% director 0% within8m 1 by spearman 100
+GAME {"mission":"07-high-water","level":"easy","crew":1,"seed":2,"minutes":2.6,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT bolts/kill
+GAME {"mission":"07-high-water","level":"easy","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":86,"unseen":0}
+  SENT hooks/steal fuse/kill engineers/hold fire/steal
+GAME {"mission":"07-high-water","level":"easy","crew":2,"seed":1,"minutes":4.8,"downs":3,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":375,"unseen":106}
+  SENT bolts/kill
+  DOWN 121s dam mood fade unseen 0% director 0% within8m 0 by pavise from afar 29
+  DOWN 191s dam mood peak unseen 9% director 9% within8m 11 by cavalry 40, crossbowman from afar 4, manAtArms 3
+  DOWN 206s dam mood fade unseen 0% director 0% within8m 2 by cavalry 29
+GAME {"mission":"07-high-water","level":"easy","crew":2,"seed":2,"minutes":5,"downs":4,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":429,"unseen":100}
+  SENT bolts/kill devout/hold pickets/steal
+  DOWN 33s bed mood peak unseen 32% director 32% within8m 0 by crossbowman from afar 100
+  DOWN 124s bed mood fade unseen 0% director 0% within8m 6 by sergeant 45
+  DOWN 231s dam mood rest unseen 0% director 93% within8m 3 by spearman 38, manAtArms 3
+  DOWN 286s dam mood fade unseen 0% director 0% within8m 1 by manAtArms 20
+GAME {"mission":"07-high-water","level":"easy","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":231,"unseen":0}
+  SENT bolts/kill fuse/hold hooks/steal dogs/kill
+GAME {"mission":"07-high-water","level":"easy","crew":3,"seed":1,"minutes":4,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":446,"unseen":68}
+  SENT bolts/kill carriers/steal
+  DOWN 109s dam mood fade unseen 0% director 52% within8m 0 by pavise from afar 66
+GAME {"mission":"07-high-water","level":"easy","crew":3,"seed":2,"minutes":5,"downs":3,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":463,"unseen":136}
+  SENT devout/kill fire/steal bolts/cut
+  DOWN 96s dam mood peak unseen 0% director 0% within8m 2 by crossbowman from afar 32
+  DOWN 98s dam mood fade unseen 68% director 0% within8m 1 by pavise from afar 68, crossbowman from afar 32
+  DOWN 213s dam mood rest unseen 0% director 0% within8m 2 by cavalry 25
+GAME {"mission":"07-high-water","level":"easy","crew":3,"seed":3,"minutes":1.8,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT bolts/kill
+GAME {"mission":"07-high-water","level":"easy","crew":4,"seed":1,"minutes":5,"downs":10,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1127,"unseen":174}
+  SENT bolts/kill carriers/steal fire/cut dogs/kill hooks/steal
+  DOWN 35s dam mood peak unseen 0% director 0% within8m 2 by pavise from afar 34, crossbowman from afar 32
+  DOWN 99s dam mood fade unseen 0% director 100% within8m 1 by crossbowman from afar 12
+  DOWN 145s dam mood rest unseen 0% director 0% within8m 4 by climber 14
+  DOWN 161s dam mood rest unseen 0% director 0% within8m 8 by cavalry 66
+  DOWN 171s dam mood fade unseen 0% director 0% within8m 4 by cavalry 22, climber 19
+  DOWN 188s dam mood fade unseen 37% director 0% within8m 9 by cavalry 42, pavise from afar 27, manAtArms 9
+  DOWN 199s dam mood fade unseen 0% director 0% within8m 9 by cavalry 13
+  DOWN 201s dam mood rest unseen 0% director 11% within8m 6 by cavalry 40, dog 5
+  DOWN 207s dam mood rest unseen 0% director 0% within8m 5 by spearman 39, manAtArms 3
+  DOWN 287s dam mood fade unseen 0% director 0% within8m 3 by pavise from afar 32
+GAME {"mission":"07-high-water","level":"easy","crew":4,"seed":2,"minutes":4.7,"downs":5,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":637,"unseen":132}
+  SENT carriers/kill dogs/cut
+  DOWN 171s dam mood rest unseen 0% director 0% within8m 1 by levy 32
+  DOWN 187s dam mood fade unseen 0% director 0% within8m 1 by sergeant 33, manAtArms from afar 5
+  DOWN 191s dam mood fade unseen 0% director 0% within8m 5 by spearman 30
+  DOWN 200s dam mood fade unseen 6% director 0% within8m 3 by cavalry 40, spearman 31, levy 29
+  DOWN 206s dam mood fade unseen 0% director 0% within8m 6 by cavalry 75, spearman 3
+GAME {"mission":"07-high-water","level":"easy","crew":4,"seed":3,"minutes":5,"downs":9,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":1102,"unseen":132}
+  SENT bolts/kill none/leave
+  DOWN 54s dam mood fade unseen 0% director 0% within8m 0 by pavise from afar 66
+  DOWN 57s dam mood fade unseen 52% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 32
+  DOWN 103s dam mood peak unseen 0% director 0% within8m 0 by spearman from afar 32
+  DOWN 197s dam mood fade unseen 100% director 0% within8m 5 by cavalry 33
+  DOWN 214s dam mood rest unseen 100% director 0% within8m 11 by spearman 12
+  DOWN 226s dam mood rest unseen 0% director 0% within8m 3 by levy 32
+  DOWN 238s dam mood peak unseen 0% director 0% within8m 11 by cavalry 18, levy 17, engineer 16
+  DOWN 258s dam mood fade unseen 29% director 0% within8m 1 by spearman 35
+  DOWN 285s water mood rest unseen 0% director 0% within8m 7 by manAtArms 13, levy 3
+GAME {"mission":"07-high-water","level":"regular","crew":1,"seed":1,"minutes":4.8,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":168,"unseen":34}
+  SENT carriers/kill devout/steal fuse/hold
+  DOWN 91s bed mood rest unseen 0% director 0% within8m 7 by spearman 7
+GAME {"mission":"07-high-water","level":"regular","crew":1,"seed":2,"minutes":1.9,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT bolts/kill
+GAME {"mission":"07-high-water","level":"regular","crew":1,"seed":3,"minutes":5,"downs":3,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":282,"unseen":6}
+  SENT bolts/kill fuse/hold
+  DOWN 125s bed mood fade unseen 0% director 0% within8m 3 by cavalry 29
+  DOWN 276s bed mood fade unseen 0% director 0% within8m 4 by spearman 25, sergeant 23, manAtArms 15
+  DOWN 292s bed mood fade unseen 9% director 0% within8m 8 by spearman 25, manAtArms 7
+GAME {"mission":"07-high-water","level":"regular","crew":2,"seed":1,"minutes":5,"downs":6,"encounters":5,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":558,"unseen":185}
+  SENT bolts/kill pickets/steal dogs/cut fuse/kill dogs/cut!
+  DOWN 43s rain mood fade unseen 100% director 0% within8m 0 by pavise from afar 32
+  DOWN 50s rain mood fade unseen 0% director 0% within8m 2 by pavise from afar 34, crossbowman from afar 32
+  DOWN 205s dam mood fade unseen 0% director 0% within8m 0 by pavise from afar 100
+  DOWN 228s dam mood rest unseen 0% director 0% within8m 10 by cavalry 63, manAtArms 3
+  DOWN 263s dam mood fade unseen 0% director 0% within8m 7 by pavise from afar 34, spearman 5
+  DOWN 265s dam mood fade unseen 38% director 0% within8m 7 by spearman 25, levy 17, manAtArms 3
+GAME {"mission":"07-high-water","level":"regular","crew":2,"seed":2,"minutes":5,"downs":5,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":729,"unseen":365}
+  SENT bolts/kill riders/steal engineers/hold dogs/kill fire/cut
+  DOWN 138s dam mood rest unseen 0% director 0% within8m 8 by spearman 8
+  DOWN 150s dam mood fade unseen 0% director 0% within8m 2 by cavalry 26
+  DOWN 242s dam mood rest unseen 0% director 0% within8m 0 by fire, blast or fall 32
+  DOWN 247s dam mood peak unseen 100% director 0% within8m 0 by spearman from afar 34, fire, blast or fall from afar 32
+  DOWN 273s dam mood fade unseen 100% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 32
+GAME {"mission":"07-high-water","level":"regular","crew":2,"seed":3,"minutes":5,"downs":4,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":594,"unseen":96}
+  SENT pickets/steal bolts/kill hooks/cut carriers/steal fuse/kill none/leave bolts/cut
+  DOWN 42s bed mood peak unseen 0% director 0% within8m 2 by pavise from afar 66
+  DOWN 179s bed mood peak unseen 0% director 0% within8m 0 by spearman 47, pavise from afar 19
+  DOWN 260s dam mood fade unseen 42% director 0% within8m 5 by manAtArms 27, spearman 25, pavise from afar 14
+  DOWN 267s dam mood fade unseen 0% director 0% within8m 7 by spearman 35, levy 34, manAtArms 9
+GAME {"mission":"07-high-water","level":"regular","crew":3,"seed":1,"minutes":3.6,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":134,"unseen":68}
+  SENT bolts/kill hooks/steal engineers/hold dogs/kill
+GAME {"mission":"07-high-water","level":"regular","crew":3,"seed":2,"minutes":5,"downs":8,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":2,"hurt":863,"unseen":320}
+  SENT devout/kill carriers/steal bolts/kill! pickets/steal!
+  DOWN 73s bed mood rest unseen 0% director 0% within8m 0 by pavise from afar 32
+  DOWN 78s bed mood rest unseen 68% director 0% within8m 1 by pavise from afar 100
+  DOWN 139s bed mood rest unseen 0% director 0% within8m 1 by crossbowman from afar 11
+  DOWN 165s bed mood peak unseen 100% director 0% within8m 0 by pavise from afar 32
+  DOWN 186s bed mood fade unseen 0% director 0% within8m 5 by spearman 8, levy 3
+  DOWN 202s bed mood fade unseen 57% director 0% within8m 14 by spearman 44
+  DOWN 204s bed mood rest unseen 0% director 0% within8m 15 by spearman 28, manAtArms 14
+  DOWN 224s bed mood peak unseen 0% director 0% within8m 0 by pavise from afar 100
+GAME {"mission":"07-high-water","level":"regular","crew":3,"seed":3,"minutes":2.4,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":181,"unseen":136}
+  SENT bolts/kill hooks/cut
+GAME {"mission":"07-high-water","level":"regular","crew":4,"seed":1,"minutes":5,"downs":11,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":847,"unseen":134}
+  SENT bolts/kill fire/cut riders/steal carriers/kill
+  DOWN 27s rain mood peak unseen 0% director 0% within8m 0 by crossbowman from afar 68, pavise from afar 32
+  DOWN 28s rain mood peak unseen 0% director 0% within8m 1 by crossbowman from afar 66, pavise from afar 34
+  DOWN 59s dam mood fade unseen 100% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 11
+  DOWN 115s dam mood fade unseen 0% director 0% within8m 5 by cavalry 32
+  DOWN 151s dam mood peak unseen 0% director 0% within8m 0 by crossbowman from afar 11
+  DOWN 166s dam mood fade unseen 0% director 0% within8m 6 by manAtArms 38
+  DOWN 222s dam mood fade unseen 0% director 0% within8m 4 by sergeant 23, levy 22
+  DOWN 235s dam mood fade unseen 0% director 0% within8m 2 by levy 51, sergeant 49
+  DOWN 245s dam mood fade unseen 0% director 0% within8m 4 by spearman 8
+  DOWN 269s dam mood peak unseen 40% director 0% within8m 5 by crossbowman from afar 24, penitent 18, sergeant 3
+  DOWN 292s dam mood fade unseen 0% director 0% within8m 14 by spearman 25, manAtArms 11, levy 3
+GAME {"mission":"07-high-water","level":"regular","crew":4,"seed":2,"minutes":5,"downs":11,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":1007,"unseen":180}
+  SENT bolts/kill riders/cut none/leave fuse/kill
+  DOWN 68s dam mood rest unseen 0% director 0% within8m 1 by crossbowman from afar 32
+  DOWN 151s dam mood fade unseen 0% director 0% within8m 3 by manAtArms 8
+  DOWN 161s dam mood fade unseen 0% director 0% within8m 1 by fire, blast or fall 32
+  DOWN 167s dam mood fade unseen 0% director 0% within8m 4 by spearman 4
+  DOWN 191s dam mood rest unseen 52% director 0% within8m 16 by manAtArms 24, cavalry 24, spearman 2
+  DOWN 198s dam mood peak unseen 0% director 0% within8m 25 by levy 54, manAtArms 40, spearman 3
+  DOWN 207s dam mood fade unseen 0% director 0% within8m 2 by cavalry 1
+  DOWN 231s dam mood fade unseen 0% director 0% within8m 5 by cavalry 45
+  DOWN 238s dam mood rest unseen 0% director 0% within8m 5 by crossbowman from afar 34, cavalry 11
+  DOWN 269s dam mood fade unseen 100% director 100% within8m 0 by pavise from afar 23
+  DOWN 272s dam mood fade unseen 49% director 0% within8m 4 by cavalry 78
+GAME {"mission":"07-high-water","level":"regular","crew":4,"seed":3,"minutes":5,"downs":12,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1094,"unseen":670}
+  SENT bolts/hold pickets/steal fuse/kill hooks/cut bolts/hold devout/steal
+  DOWN 36s bed mood fade unseen 0% director 0% within8m 4 by crossbowman from afar 32
+  DOWN 85s dam mood peak unseen 0% director 0% within8m 0 by pavise from afar 11
+  DOWN 146s dam mood peak unseen 100% director 0% within8m 2 by pavise from afar 32
+  DOWN 149s dam mood fade unseen 100% director 0% within8m 2 by pavise from afar 32
+  DOWN 185s dam mood rest unseen 0% director 0% within8m 7 by cavalry 11
+  DOWN 187s dam mood rest unseen 96% director 0% within8m 10 by cavalry 75, manAtArms 3
+  DOWN 202s dam mood peak unseen 0% director 0% within8m 9 by spearman 10, manAtArms 6
+  DOWN 213s dam mood fade unseen 18% director 0% within8m 16 by levy 14, manAtArms 3
+  DOWN 231s dam mood fade unseen 0% director 0% within8m 2 by cavalry 45
+  DOWN 233s dam mood fade unseen 0% director 0% within8m 3 by cavalry 2
+  DOWN 240s dam mood fade unseen 89% director 0% within8m 7 by cavalry 40, engineer 5
+  DOWN 244s dam mood rest unseen 0% director 0% within8m 14 by levy 8, spearman 3
+GAME {"mission":"07-high-water","level":"hard","crew":1,"seed":1,"minutes":5,"downs":1,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":242,"unseen":0}
+  SENT carriers/kill hooks/steal fuse/hold carriers/kill
+  DOWN 292s dam mood fade unseen 0% director 0% within8m 7 by levy 17, spearman 9
+GAME {"mission":"07-high-water","level":"hard","crew":1,"seed":2,"minutes":3.4,"downs":2,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":157,"unseen":66}
+  SENT bolts/kill fire/steal none/leave fuse/kill
+  DOWN 79s dam mood fade unseen 100% director 0% within8m 0 by crossbowman from afar 34, pavise from afar 32
+  DOWN 84s dam mood fade unseen 36% director 0% within8m 0 by pavise from afar 55, crossbowman from afar 34
+GAME {"mission":"07-high-water","level":"hard","crew":1,"seed":3,"minutes":5,"downs":5,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":519,"unseen":178}
+  SENT bolts/kill carriers/steal engineers/hold fire/kill devout/steal
+  DOWN 51s bed mood fade unseen 100% director 0% within8m 2 by pavise from afar 32
+  DOWN 60s bed mood rest unseen 100% director 40% within8m 0 by pavise from afar 57
+  DOWN 164s dam mood peak unseen 100% director 0% within8m 0 by pavise from afar 32
+  DOWN 182s dam mood fade unseen 100% director 0% within8m 1 by pavise from afar 57
+  DOWN 262s dam mood peak unseen 0% director 0% within8m 5 by cavalry 20
+GAME {"mission":"07-high-water","level":"hard","crew":2,"seed":1,"minutes":5,"downs":8,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":859,"unseen":184}
+  SENT bolts/kill devout/steal pickets/cut dogs/kill
+  DOWN 42s rain mood fade unseen 0% director 100% within8m 0 by pavise from afar 32
+  DOWN 49s rain mood fade unseen 0% director 0% within8m 0 by crossbowman from afar 32
+  DOWN 107s bed mood fade unseen 0% director 0% within8m 0 by pavise from afar 21
+  DOWN 131s bed mood rest unseen 52% director 0% within8m 1 by pavise from afar 66
+  DOWN 191s bed mood rest unseen 0% director 0% within8m 0 by crossbowman from afar 11
+  DOWN 208s bed mood rest unseen 38% director 0% within8m 12 by levy 20, pavise from afar 9, spearman 3
+  DOWN 275s bed mood rest unseen 23% director 0% within8m 2 by manAtArms 13
+  DOWN 293s bed mood peak unseen 42% director 0% within8m 2 by pavise from afar 33, spearman 25, crossbowman from afar 20
+GAME {"mission":"07-high-water","level":"hard","crew":2,"seed":2,"minutes":5,"downs":7,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":686,"unseen":179}
+  SENT bolts/kill pickets/cut fuse/hold none/leave
+  DOWN 45s bed mood fade unseen 52% director 0% within8m 0 by pavise from afar 66
+  DOWN 71s bed mood rest unseen 0% director 0% within8m 0 by crossbowman from afar 32
+  DOWN 76s bed mood rest unseen 0% director 0% within8m 1 by crossbowman from afar 45
+  DOWN 191s bed mood fade unseen 0% director 0% within8m 0 by engineer 29
+  DOWN 217s bed mood rest unseen 0% director 0% within8m 9 by spearman 9
+  DOWN 256s dam mood fade unseen 0% director 0% within8m 1 by sergeant 32
+  DOWN 272s dam mood fade unseen 0% director 0% within8m 4 by levy 8
+GAME {"mission":"07-high-water","level":"hard","crew":2,"seed":3,"minutes":5,"downs":5,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":570,"unseen":184}
+  SENT bolts/kill devout/hold riders/cut
+  DOWN 58s bed mood rest unseen 100% director 0% within8m 1 by pavise from afar 32
+  DOWN 94s bed mood fade unseen 0% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 11
+  DOWN 98s bed mood fade unseen 0% director 81% within8m 0 by crossbowman from afar 34, pavise from afar 8
+  DOWN 268s water mood fade unseen 0% director 0% within8m 8 by spearman 25, manAtArms 22
+  DOWN 280s water mood fade unseen 0% director 0% within8m 8 by spearman 25, levy 17, manAtArms 3
+GAME {"mission":"07-high-water","level":"hard","crew":3,"seed":1,"minutes":5,"downs":12,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":1,"hurt":842,"unseen":227}
+  SENT bolts/kill hooks/steal carriers/cut fuse/kill dogs/kill! pickets/steal hooks/hold
+  DOWN 34s bed mood fade unseen 52% director 100% within8m 1 by pavise from afar 66
+  DOWN 53s bed mood fade unseen 0% director 0% within8m 5 by spearman 25, levy 1
+  DOWN 59s bed mood rest unseen 0% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 32
+  DOWN 101s bed mood fade unseen 0% director 0% within8m 2 by crossbowman from afar 34, pavise from afar 32
+  DOWN 142s bed mood rest unseen 100% director 0% within8m 2 by pavise from afar 11
+  DOWN 164s bed mood fade unseen 0% director 0% within8m 6 by spearman 8, levy 3
+  DOWN 195s bed mood rest unseen 0% director 0% within8m 0 by pavise from afar 11
+  DOWN 236s bed mood fade unseen 0% director 0% within8m 12 by cavalry 45
+  DOWN 243s bed mood rest unseen 15% director 0% within8m 7 by levy 17, pavise from afar 3
+  DOWN 258s bed mood rest unseen 0% director 5% within8m 2 by cavalry 40, sapper 2
+  DOWN 267s bed mood fade unseen 0% director 0% within8m 6 by cavalry 40
+  DOWN 276s bed mood fade unseen 0% director 0% within8m 4 by cavalry 40, spearman 5
+GAME {"mission":"07-high-water","level":"hard","crew":3,"seed":2,"minutes":5,"downs":11,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":859,"unseen":275}
+  SENT devout/kill carriers/steal bolts/cut pickets/kill carriers/steal dogs/cut bolts/kill
+  DOWN 39s bed mood fade unseen 0% director 0% within8m 0 by spearman 28, crossbowman from afar 21
+  DOWN 44s bed mood fade unseen 48% director 0% within8m 0 by crossbowman from afar 66
+  DOWN 63s bed mood rest unseen 100% director 0% within8m 1 by pavise from afar 41
+  DOWN 77s bed mood rest unseen 76% director 0% within8m 3 by crossbowman from afar 34, pavise from afar 11
+  DOWN 98s bed mood fade unseen 0% director 0% within8m 0 by pavise from afar 11
+  DOWN 109s bed mood fade unseen 76% director 0% within8m 1 by pavise from afar 34, crossbowman from afar 11
+  DOWN 111s bed mood fade unseen 0% director 0% within8m 3 by crossbowman from afar 11
+  DOWN 200s dam mood fade unseen 100% director 0% within8m 0 by crossbowman from afar 32
+  DOWN 224s dam mood fade unseen 0% director 0% within8m 3 by crossbowman from afar 21
+  DOWN 232s dam mood rest unseen 0% director 0% within8m 1 by pavise from afar 29
+  DOWN 241s dam mood rest unseen 0% director 0% within8m 1 by pavise from afar 34, crossbowman from afar 11
+GAME {"mission":"07-high-water","level":"hard","crew":3,"seed":3,"minutes":3.3,"downs":3,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":378,"unseen":153}
+  SENT bolts/kill hooks/steal none/leave devout/hold pickets/steal
+  DOWN 43s bed mood fade unseen 21% director 0% within8m 3 by pavise from afar 89, crossbowman from afar 11
+  DOWN 44s bed mood fade unseen 100% director 0% within8m 0 by pavise from afar 66, crossbowman from afar 34
+  DOWN 61s bed mood fade unseen 48% director 0% within8m 6 by crossbowman from afar 34, pavise from afar 32
+GAME {"mission":"07-high-water","level":"hard","crew":4,"seed":1,"minutes":2,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":0}
+  SENT bolts/kill hooks/steal
+GAME {"mission":"07-high-water","level":"hard","crew":4,"seed":2,"minutes":5,"downs":13,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1162,"unseen":210}
+  SENT hooks/hold carriers/steal devout/kill dogs/cut
+  DOWN 31s bed mood fade unseen 0% director 0% within8m 0 by pavise from afar 100
+  DOWN 36s bed mood fade unseen 0% director 0% within8m 2 by pavise from afar 34, crossbowman from afar 32
+  DOWN 38s bed mood fade unseen 0% director 0% within8m 3 by pavise from afar 32
+  DOWN 61s bed mood rest unseen 91% director 0% within8m 0 by pavise from afar 29, levy 3
+  DOWN 65s bed mood rest unseen 0% director 0% within8m 2 by crossbowman from afar 45
+  DOWN 75s bed mood rest unseen 0% director 0% within8m 0 by levy from afar 34, pavise from afar 11
+  DOWN 84s bed mood peak unseen 0% director 0% within8m 0 by manAtArms from afar 8
+  DOWN 108s bed mood fade unseen 100% director 0% within8m 1 by crossbowman from afar 11
+  DOWN 124s bed mood rest unseen 0% director 0% within8m 1 by pavise from afar 11
+  DOWN 130s bed mood rest unseen 0% director 0% within8m 1 by pavise from afar 57
+  DOWN 140s bed mood rest unseen 0% director 0% within8m 0 by pavise from afar 78
+  DOWN 141s bed mood rest unseen 0% director 0% within8m 0 by pavise from afar 34, crossbowman from afar 11
+  DOWN 230s bed mood peak unseen 0% director 0% within8m 0 by manAtArms from afar 32
+GAME {"mission":"07-high-water","level":"hard","crew":4,"seed":3,"minutes":5,"downs":22,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":1565,"unseen":358}
+  SENT carriers/steal bolts/kill devout/hold none/leave
+  DOWN 33s bed mood fade unseen 0% director 0% within8m 0 by pavise from afar 66, crossbowman from afar 34
+  DOWN 40s bed mood fade unseen 0% director 0% within8m 4 by pavise from afar 32
+  DOWN 43s bed mood fade unseen 66% director 0% within8m 1 by crossbowman from afar 68, pavise from afar 32
+  DOWN 43s bed mood fade unseen 0% director 0% within8m 2 by crossbowman from afar 34, pavise from afar 32
+  DOWN 62s bed mood fade unseen 100% director 48% within8m 2 by crossbowman from afar 66
+  DOWN 86s bed mood fade unseen 0% director 0% within8m 3 by pavise from afar 32
+  DOWN 90s bed mood fade unseen 0% director 0% within8m 3 by manAtArms 21
+  DOWN 111s bed mood rest unseen 0% director 0% within8m 4 by crossbowman from afar 34, pavise from afar 11
+  DOWN 113s bed mood rest unseen 0% director 0% within8m 6 by pavise from afar 11
+  DOWN 117s bed mood rest unseen 0% director 0% within8m 6 by pavise from afar 34, manAtArms 11
+  DOWN 153s bed mood fade unseen 56% director 0% within8m 4 by spearman 25, manAtArms 20
+  DOWN 198s bed mood rest unseen 27% director 0% within8m 6 by spearman 8, levy 3
+  DOWN 201s bed mood rest unseen 0% director 0% within8m 6 by levy 20
+  DOWN 211s bed mood peak unseen 0% director 0% within8m 7 by cavalry 12
+  DOWN 233s bed mood fade unseen 0% director 0% within8m 6 by cavalry 16, manAtArms 3
+  DOWN 243s bed mood fade unseen 7% director 0% within8m 3 by cavalry 42, spearman 3
+  DOWN 259s bed mood rest unseen 100% director 100% within8m 0 by pavise from afar 26
+  DOWN 262s bed mood rest unseen 0% director 0% within8m 1 by levy from afar 16
+  DOWN 273s bed mood rest unseen 89% director 0% within8m 4 by cavalry 40, levy 5
+  DOWN 294s dam mood fade unseen 0% director 0% within8m 4 by spearman 25, levy 20
+  DOWN 297s dam mood fade unseen 0% director 0% within8m 7 by spearman 45
+  DOWN 299s dam mood fade unseen 0% director 0% within8m 2 by levy 37, levy from afar 24
+GAME {"mission":"08-command-performance","level":"easy","crew":1,"seed":1,"minutes":5,"downs":3,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":430,"unseen":0}
+  SENT ushers/kill devout/steal none/leave ushers/kill devout/steal
+  DOWN 112s herald mood rest unseen 0% director 0% within8m 1 by levy 79
+  DOWN 179s herald mood rest unseen 0% director 0% within8m 2 by sergeant 8
+  DOWN 189s herald mood rest unseen 0% director 0% within8m 2 by sergeant 57
+GAME {"mission":"08-command-performance","level":"easy","crew":1,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":318,"unseen":28}
+  SENT watch/kill stagehands/door
+  DOWN 269s herald mood fade unseen 0% director 81% within8m 2 by engineer 32, crossbowman from afar 29, spearman 14
+  DOWN 297s herald mood fade unseen 0% director 0% within8m 2 by fire, blast or fall 46
+GAME {"mission":"08-command-performance","level":"easy","crew":1,"seed":3,"minutes":5,"downs":3,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":711,"unseen":102}
+  SENT devout/kill ushers/steal none/leave drum/kill
+  DOWN 77s herald mood rest unseen 0% director 0% within8m 0 by fire, blast or fall 48, boss 22, levy 10
+  DOWN 156s herald mood fade unseen 0% director 23% within8m 8 by levy 45, boss 22, manAtArms 21
+  DOWN 173s herald mood build unseen 0% director 0% within8m 0 by fire, blast or fall 48, boss 37, fire, blast or fall from afar 20
+GAME {"mission":"08-command-performance","level":"easy","crew":2,"seed":1,"minutes":5,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":564,"unseen":50}
+  SENT archers/hold horn/kill devout/cut watch/steal
+  DOWN 221s herald mood fade unseen 0% director 11% within8m 9 by boss 58, penitent 7
+  DOWN 222s herald mood fade unseen 25% director 75% within8m 9 by penitent 21, levy 7
+  DOWN 246s herald mood fade unseen 36% director 36% within8m 2 by sergeant 45, spearman 25
+GAME {"mission":"08-command-performance","level":"easy","crew":2,"seed":2,"minutes":5,"downs":14,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1565,"unseen":129}
+  SENT ushers/hold devout/steal watch/door
+  DOWN 113s herald mood rest unseen 0% director 0% within8m 4 by boss 58, spearman 42
+  DOWN 123s herald mood rest unseen 0% director 0% within8m 4 by levy 48, boss 30
+  DOWN 129s herald mood rest unseen 0% director 0% within8m 3 by levy 51, spearman 25
+  DOWN 140s herald mood rest unseen 0% director 0% within8m 1 by spearman 25, boss 11, levy 3
+  DOWN 143s herald mood rest unseen 0% director 0% within8m 2 by levy 48, boss 39
+  DOWN 148s herald mood rest unseen 22% director 0% within8m 1 by boss 53, spearman 48
+  DOWN 152s herald mood rest unseen 0% director 0% within8m 1 by levy 68, boss 22
+  DOWN 169s herald mood rest unseen 28% director 0% within8m 2 by sergeant 48, boss 30
+  DOWN 181s herald mood rest unseen 0% director 0% within8m 2 by levy 65
+  DOWN 183s herald mood rest unseen 0% director 0% within8m 2 by levy 48, boss 36, levy from afar 6
+  DOWN 184s herald mood rest unseen 28% director 0% within8m 1 by boss 44, levy 41, fire, blast or fall from afar 10
+  DOWN 244s herald mood fade unseen 17% director 0% within8m 5 by levy 75, spearman 25
+  DOWN 270s herald mood fade unseen 0% director 0% within8m 1 by spearman 78
+  DOWN 274s herald mood fade unseen 16% director 0% within8m 4 by levy 25, spearman 25
+GAME {"mission":"08-command-performance","level":"easy","crew":2,"seed":3,"minutes":5,"downs":5,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":730,"unseen":69}
+  SENT watch/kill devout/steal ushers/door drum/kill
+  DOWN 116s herald mood rest unseen 100% director 0% within8m 2 by fire, blast or fall 24
+  DOWN 119s herald mood rest unseen 0% director 0% within8m 5 by spearman 19
+  DOWN 133s herald mood rest unseen 0% director 0% within8m 7 by levy 57, manAtArms 21
+  DOWN 133s herald mood rest unseen 0% director 0% within8m 7 by levy 59, spearman 25
+  DOWN 143s herald mood rest unseen 0% director 0% within8m 3 by fire, blast or fall 48, boss 27, fire, blast or fall from afar 20
+GAME {"mission":"08-command-performance","level":"easy","crew":3,"seed":1,"minutes":5,"downs":8,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1130,"unseen":176}
+  SENT devout/steal stagehands/kill watch/door ushers/steal
+  DOWN 65s herald mood fade unseen 0% director 0% within8m 3 by looter 78, sergeant 22
+  DOWN 77s herald mood fade unseen 0% director 0% within8m 4 by levy 53, boss 22
+  DOWN 86s herald mood fade unseen 50% director 50% within8m 5 by hookman 11, boss 11
+  DOWN 87s herald mood fade unseen 0% director 0% within8m 9 by levy 50
+  DOWN 90s herald mood fade unseen 21% director 0% within8m 11 by spearman 45, levy 33
+  DOWN 144s herald mood fade unseen 34% director 0% within8m 5 by levy 94, manAtArms 6
+  DOWN 154s herald mood fade unseen 58% director 0% within8m 7 by sergeant 31, spearman 28, manAtArms 24
+  DOWN 154s herald mood fade unseen 4% director 0% within8m 6 by levy 51, spearman 2
+GAME {"mission":"08-command-performance","level":"easy","crew":3,"seed":2,"minutes":5,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":404,"unseen":26}
+  SENT watch/hold ushers/door drum/kill horn/cut
+  DOWN 183s herald mood rest unseen 0% director 0% within8m 1 by levy 48, spearman 12
+  DOWN 199s herald mood fade unseen 0% director 0% within8m 2 by levy 48, spearman 37
+  DOWN 266s herald mood fade unseen 0% director 0% within8m 1 by spearman 45
+GAME {"mission":"08-command-performance","level":"easy","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":8,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":279,"unseen":25}
+  SENT stagehands/kill devout/steal riders/cut drum/kill devout/steal watch/door drum/kill ushers/steal
+GAME {"mission":"08-command-performance","level":"easy","crew":4,"seed":1,"minutes":3.5,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":361,"unseen":58}
+  SENT stagehands/kill ushers/steal devout/door watch/kill
+  DOWN 34s herald mood fade unseen 5% director 0% within8m 0 by boss 48, fire, blast or fall 47, fire, blast or fall from afar 5
+  DOWN 34s herald mood fade unseen 0% director 0% within8m 0 by boss 48, fire, blast or fall 47, fire, blast or fall from afar 5
+  DOWN 50s herald mood fade unseen 100% director 0% within8m 2 by boss 18
+GAME {"mission":"08-command-performance","level":"easy","crew":4,"seed":2,"minutes":3.7,"downs":8,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1088,"unseen":265}
+  SENT devout/steal watch/kill
+  DOWN 122s herald mood fade unseen 61% director 0% within8m 6 by spearman 84, porter 38, levy 16
+  DOWN 134s herald mood fade unseen 32% director 32% within8m 9 by sergeant 30, spearman 28, levy 20
+  DOWN 138s herald mood fade unseen 8% director 8% within8m 8 by boss from afar 28, spearman 25, levy 6
+  DOWN 155s herald mood fade unseen 0% director 0% within8m 10 by boss 11
+  DOWN 168s herald mood fade unseen 0% director 0% within8m 11 by boss 13, levy 3
+  DOWN 168s herald mood fade unseen 57% director 0% within8m 11 by boss 4, levy 3
+  DOWN 170s herald mood fade unseen 27% director 0% within8m 11 by boss 41, spearman from afar 10, drummer from afar 5
+  DOWN 173s bridge mood fade unseen 49% director 0% within8m 8 by boss 44, porter 38, levy 8
+GAME {"mission":"08-command-performance","level":"easy","crew":4,"seed":3,"minutes":5,"downs":28,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":2790,"unseen":479}
+  SENT ushers/kill watch/steal none/leave
+  DOWN 102s herald mood rest unseen 19% director 0% within8m 4 by crossbowman from afar 27, manAtArms from afar 15, boss from afar 5
+  DOWN 105s herald mood rest unseen 0% director 0% within8m 4 by boss 67, sergeant 23, boss from afar 5
+  DOWN 114s herald mood rest unseen 63% director 0% within8m 11 by spearman 10, engineer 3, levy 3
+  DOWN 116s herald mood rest unseen 0% director 0% within8m 10 by spearman 24, engineer 3, sergeant 3
+  DOWN 117s herald mood rest unseen 18% director 0% within8m 11 by levy 20, levy from afar 15, spearman 11
+  DOWN 125s herald mood rest unseen 0% director 0% within8m 11 by levy 55, sergeant 23
+  DOWN 128s herald mood rest unseen 73% director 0% within8m 11 by porter 38, manAtArms 14
+  DOWN 129s herald mood rest unseen 0% director 0% within8m 11 by manAtArms 48, levy 20, sergeant 10
+  DOWN 130s herald mood rest unseen 27% director 0% within8m 10 by boss 58, spearman 20, sergeant 3
+  DOWN 140s herald mood rest unseen 4% director 0% within8m 13 by levy 59, engineer 19
+  DOWN 141s herald mood rest unseen 91% director 0% within8m 13 by spearman 25, levy 6, engineer 2
+  DOWN 148s herald mood rest unseen 68% director 0% within8m 13 by spearman 56, engineer 16, levy 6
+  DOWN 154s herald mood rest unseen 17% director 0% within8m 11 by levy 37, boss 36, spearman 25
+  DOWN 155s herald mood rest unseen 21% director 0% within8m 16 by boss 62, engineer 16
+  DOWN 163s herald mood rest unseen 38% director 0% within8m 13 by spearman 25, levy 20
+  DOWN 164s herald mood rest unseen 0% director 0% within8m 17 by sergeant 26, engineer 22, levy 17
+  DOWN 173s herald mood rest unseen 0% director 0% within8m 10 by spearman 50, levy 40
+  DOWN 180s herald mood rest unseen 4% director 0% within8m 12 by spearman 52, sergeant 26, levy 6
+  DOWN 189s herald mood rest unseen 32% director 0% within8m 27 by spearman 41, levy 34, sergeant 3
+  DOWN 190s herald mood rest unseen 16% director 0% within8m 28 by spearman 28, levy 23, engineer 3
+  DOWN 194s herald mood rest unseen 6% director 0% within8m 8 by spearman 28, levy 23, porter 3
+  DOWN 195s herald mood rest unseen 6% director 0% within8m 8 by levy 51, spearman 3
+  DOWN 198s herald mood rest unseen 0% director 0% within8m 9 by levy 90
+  DOWN 199s herald mood rest unseen 50% director 0% within8m 11 by levy 47, boss 31
+  DOWN 206s herald mood rest unseen 22% director 0% within8m 10 by boss 44, levy 43, spearman 3
+  DOWN 207s herald mood rest unseen 16% director 0% within8m 10 by levy 65, boss 36, spearman 3
+  DOWN 209s herald mood rest unseen 0% director 0% within8m 10 by boss 25, crossbowman from afar 24, spearman 6
+  DOWN 210s herald mood rest unseen 0% director 0% within8m 9 by boss 55, sergeant 23
+GAME {"mission":"08-command-performance","level":"regular","crew":1,"seed":1,"minutes":5,"downs":2,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":521,"unseen":58}
+  SENT ushers/kill stagehands/steal devout/door horn/kill
+  DOWN 111s herald mood rest unseen 3% director 0% within8m 4 by levy 34, spearman 27
+  DOWN 124s herald mood rest unseen 0% director 0% within8m 6 by spearman 50, levy 34, boss 16
+GAME {"mission":"08-command-performance","level":"regular","crew":1,"seed":2,"minutes":5,"downs":5,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":680,"unseen":61}
+  SENT shields/hold archers/kill watch/steal devout/door
+  DOWN 67s herald mood fade unseen 0% director 0% within8m 10 by levy 100
+  DOWN 98s herald mood fade unseen 0% director 24% within8m 9 by levy 76, crossbowman from afar 24
+  DOWN 161s herald mood rest unseen 0% director 0% within8m 3 by manAtArms 33, spearman 25
+  DOWN 167s herald mood rest unseen 0% director 0% within8m 1 by spearman 66, engineer 16, manAtArms 9
+  DOWN 205s herald mood fade unseen 22% director 0% within8m 3 by levy 34, spearman 34, sergeant 9
+GAME {"mission":"08-command-performance","level":"regular","crew":1,"seed":3,"minutes":5,"downs":4,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":628,"unseen":52}
+  SENT drum/hold archers/kill ushers/steal none/leave horn/kill
+  DOWN 38s herald mood fade unseen 0% director 0% within8m 4 by levy 30, manAtArms 24, sergeant 23
+  DOWN 50s herald mood fade unseen 0% director 0% within8m 5 by manAtArms 24, levy 17, engineer 16
+  DOWN 148s herald mood peak unseen 39% director 27% within8m 1 by levy 48, longbowman from afar 21, porter from afar 10
+  DOWN 196s herald mood fade unseen 0% director 0% within8m 4 by boss 80, levy 56
+GAME {"mission":"08-command-performance","level":"regular","crew":2,"seed":1,"minutes":5,"downs":1,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":362,"unseen":48}
+  SENT shields/kill ushers/steal horn/cut drum/kill
+  DOWN 158s herald mood fade unseen 0% director 0% within8m 2 by levy 30, fire, blast or fall 6
+GAME {"mission":"08-command-performance","level":"regular","crew":2,"seed":2,"minutes":5,"downs":4,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":859,"unseen":66}
+  SENT archers/hold horn/cut drum/kill stagehands/steal
+  DOWN 222s herald mood rest unseen 23% director 0% within8m 5 by levy 51, boss 22
+  DOWN 241s herald mood rest unseen 28% director 0% within8m 3 by levy 61
+  DOWN 245s herald mood rest unseen 0% director 0% within8m 2 by levy 78
+  DOWN 251s herald mood rest unseen 0% director 0% within8m 4 by levy 78
+GAME {"mission":"08-command-performance","level":"regular","crew":2,"seed":3,"minutes":5,"downs":5,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":698,"unseen":45}
+  SENT archers/kill horn/cut devout/steal drum/kill
+  DOWN 148s herald mood fade unseen 5% director 0% within8m 3 by levy 48, spearman 25, sergeant 4
+  DOWN 161s herald mood fade unseen 35% director 0% within8m 5 by levy 48, spearman 27, sergeant 3
+  DOWN 168s herald mood fade unseen 6% director 0% within8m 7 by boss 58, sergeant 3, spearman 1
+  DOWN 175s herald mood fade unseen 0% director 0% within8m 7 by levy 39, sergeant 26, spearman 25
+  DOWN 176s herald mood fade unseen 1% director 0% within8m 8 by levy 48, sergeant 30, spearman 1
+GAME {"mission":"08-command-performance","level":"regular","crew":3,"seed":1,"minutes":5,"downs":3,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":565,"unseen":182}
+  SENT devout/steal stagehands/kill ushers/door devout/steal horn/kill ushers/door devout/steal
+  DOWN 203s herald mood rest unseen 95% director 0% within8m 1 by fire, blast or fall 95, spearman 5
+  DOWN 225s herald mood fade unseen 0% director 0% within8m 2 by spearman 15
+  DOWN 265s herald mood rest unseen 0% director 0% within8m 2 by cavalry 90
+GAME {"mission":"08-command-performance","level":"regular","crew":3,"seed":2,"minutes":5,"downs":13,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1538,"unseen":130}
+  SENT watch/hold ushers/door horn/kill watch/steal devout/cut
+  DOWN 161s herald mood rest unseen 0% director 100% within8m 2 by cavalry 4
+  DOWN 167s herald mood rest unseen 0% director 0% within8m 5 by levy 58, spearman 25
+  DOWN 182s herald mood rest unseen 0% director 0% within8m 6 by levy 65, boss 25
+  DOWN 201s herald mood rest unseen 0% director 0% within8m 9 by levy 22
+  DOWN 201s herald mood rest unseen 42% director 0% within8m 7 by spearman 50, levy 37, sergeant 13
+  DOWN 206s herald mood rest unseen 3% director 0% within8m 7 by levy 54, boss 49
+  DOWN 228s herald mood rest unseen 0% director 0% within8m 9 by spearman 44, levy 17
+  DOWN 228s herald mood rest unseen 0% director 0% within8m 9 by spearman 48
+  DOWN 232s herald mood rest unseen 51% director 0% within8m 3 by levy 67
+  DOWN 232s herald mood rest unseen 0% director 0% within8m 3 by spearman 48, boss 44, levy 34
+  DOWN 236s herald mood rest unseen 0% director 0% within8m 5 by levy 68, boss 22
+  DOWN 237s herald mood rest unseen 14% director 0% within8m 5 by levy 98, spearman 25
+  DOWN 237s herald mood rest unseen 0% director 0% within8m 5 by levy 51, manAtArms 48, boss 35
+GAME {"mission":"08-command-performance","level":"regular","crew":3,"seed":3,"minutes":5,"downs":7,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":1064,"unseen":100}
+  SENT stagehands/kill devout/steal none/leave ushers/kill watch/door
+  DOWN 165s herald mood rest unseen 0% director 0% within8m 8 by spearman 70, levy 30
+  DOWN 176s herald mood rest unseen 4% director 0% within8m 5 by spearman 72, manAtArms 3, levy 3
+  DOWN 177s herald mood rest unseen 35% director 0% within8m 9 by spearman 37, boss 22, manAtArms 3
+  DOWN 186s herald mood rest unseen 30% director 0% within8m 9 by spearman 81, levy 3
+  DOWN 190s herald mood rest unseen 0% director 0% within8m 10 by spearman 86, manAtArms 3
+  DOWN 190s herald mood rest unseen 0% director 0% within8m 9 by spearman 50, levy 49, manAtArms 3
+  DOWN 192s herald mood rest unseen 0% director 0% within8m 11 by spearman 78
+GAME {"mission":"08-command-performance","level":"regular","crew":4,"seed":1,"minutes":5,"downs":16,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":1785,"unseen":282}
+  SENT stagehands/kill ushers/steal none/leave devout/kill watch/steal
+  DOWN 123s herald mood fade unseen 25% director 0% within8m 9 by spearman 57, sergeant 43
+  DOWN 124s herald mood fade unseen 4% director 0% within8m 9 by spearman 28, sergeant 26, levy 18
+  DOWN 131s herald mood fade unseen 5% director 0% within8m 12 by spearman 25, manAtArms 24, levy 11
+  DOWN 137s herald mood fade unseen 0% director 0% within8m 9 by levy 65, sergeant 18
+  DOWN 137s herald mood fade unseen 0% director 0% within8m 9 by sergeant 75, levy 11, spearman 3
+  DOWN 137s herald mood fade unseen 26% director 0% within8m 8 by spearman 53, sergeant 26, levy 17
+  DOWN 139s herald mood fade unseen 27% director 0% within8m 8 by sergeant 48, manAtArms 21, spearman 9
+  DOWN 232s herald mood rest unseen 50% director 0% within8m 13 by spearman 80, levy 20
+  DOWN 234s herald mood rest unseen 5% director 0% within8m 12 by spearman 32, sergeant 23, levy 3
+  DOWN 236s herald mood rest unseen 0% director 0% within8m 12 by spearman 16
+  DOWN 244s herald mood rest unseen 19% director 0% within8m 14 by spearman 46, manAtArms 21, levy 20
+  DOWN 248s herald mood rest unseen 20% director 0% within8m 5 by levy 40, sergeant 23, manAtArms 21
+  DOWN 256s herald mood rest unseen 44% director 0% within8m 12 by levy 54, spearman 24
+  DOWN 258s herald mood rest unseen 0% director 0% within8m 10 by spearman 25, boss 25, levy 17
+  DOWN 260s herald mood rest unseen 0% director 0% within8m 2 by levy 10
+  DOWN 260s herald mood rest unseen 0% director 0% within8m 2 by levy 8
+GAME {"mission":"08-command-performance","level":"regular","crew":4,"seed":2,"minutes":4.1,"downs":26,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":2792,"unseen":458}
+  SENT devout/steal ushers/kill
+  DOWN 93s herald mood fade unseen 0% director 0% within8m 7 by levy 80
+  DOWN 97s herald mood fade unseen 55% director 0% within8m 7 by sergeant 23, boss 19
+  DOWN 98s herald mood fade unseen 0% director 0% within8m 4 by levy 33
+  DOWN 98s herald mood fade unseen 100% director 0% within8m 4 by sergeant 22
+  DOWN 105s herald mood fade unseen 32% director 0% within8m 4 by levy 53, spearman 25
+  DOWN 106s herald mood fade unseen 0% director 0% within8m 6 by spearman 67, sergeant 23
+  DOWN 115s herald mood fade unseen 55% director 0% within8m 8 by sergeant 23, spearman 19
+  DOWN 117s herald mood fade unseen 32% director 0% within8m 8 by engineer 48, spearman 27, manAtArms 3
+  DOWN 126s herald mood fade unseen 32% director 0% within8m 7 by levy 48, spearman 28, manAtArms 2
+  DOWN 138s herald mood fade unseen 13% director 0% within8m 3 by boss 44, levy from afar 20, spearman 14
+  DOWN 140s herald mood fade unseen 0% director 0% within8m 5 by boss 26, spearman 25, manAtArms 6
+  DOWN 140s herald mood fade unseen 0% director 0% within8m 5 by levy from afar 15, spearman from afar 4
+  DOWN 143s herald mood fade unseen 42% director 0% within8m 5 by spearman 25, spearman from afar 20, boss 15
+  DOWN 155s herald mood fade unseen 0% director 0% within8m 5 by spearman 50, levy 3
+  DOWN 157s herald mood fade unseen 0% director 0% within8m 6 by levy 17, spearman 10
+  DOWN 157s herald mood fade unseen 0% director 0% within8m 5 by levy 7
+  DOWN 171s herald mood fade unseen 0% director 0% within8m 5 by sergeant 23, boss 22, levy 10
+  DOWN 172s herald mood fade unseen 22% director 0% within8m 5 by levy 68, spearman 10
+  DOWN 183s herald mood fade unseen 26% director 0% within8m 9 by spearman 41, levy 34, sergeant 3
+  DOWN 184s herald mood fade unseen 0% director 0% within8m 8 by levy 2
+  DOWN 190s herald mood fade unseen 0% director 0% within8m 5 by levy 51, spearman 43
+  DOWN 191s herald mood fade unseen 0% director 0% within8m 6 by levy 51, engineer 48, sergeant 3
+  DOWN 195s herald mood fade unseen 0% director 0% within8m 4 by engineer 37, spearman 28, levy 3
+  DOWN 200s herald mood fade unseen 0% director 0% within8m 5 by sergeant 19, levy 17
+  DOWN 204s herald mood fade unseen 100% director 0% within8m 6 by levy 17
+  DOWN 206s herald mood fade unseen 7% director 0% within8m 5 by levy 87, spearman 3
+GAME {"mission":"08-command-performance","level":"regular","crew":4,"seed":3,"minutes":4.7,"downs":33,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":3205,"unseen":332}
+  SENT ushers/kill watch/steal none/leave
+  DOWN 157s herald mood rest unseen 8% director 0% within8m 3 by spearman 50, sergeant 28, boss 22
+  DOWN 158s herald mood rest unseen 0% director 0% within8m 5 by spearman 48, levy 37
+  DOWN 165s herald mood rest unseen 0% director 0% within8m 8 by boss 72, fire, blast or fall from afar 20, spearman 3
+  DOWN 166s herald mood rest unseen 1% director 0% within8m 11 by levy 51, spearman 48, fire, blast or fall from afar 1
+  DOWN 174s herald mood rest unseen 29% director 0% within8m 8 by spearman 28, fire, blast or fall from afar 20, levy 20
+  DOWN 179s herald mood rest unseen 0% director 0% within8m 10 by levy 23, sergeant 23
+  DOWN 179s herald mood rest unseen 0% director 0% within8m 10 by sergeant 23, levy 17, spearman 11
+  DOWN 192s herald mood rest unseen 44% director 0% within8m 11 by levy 34, sergeant 23, spearman 21
+  DOWN 194s herald mood rest unseen 0% director 0% within8m 11 by spearman 41, levy 37
+  DOWN 197s herald mood rest unseen 0% director 0% within8m 10 by spearman 10
+  DOWN 201s herald mood rest unseen 0% director 0% within8m 7 by levy 79
+  DOWN 201s herald mood rest unseen 3% director 0% within8m 7 by spearman 66, levy 53
+  DOWN 204s herald mood rest unseen 0% director 0% within8m 8 by levy 54, spearman 35, sergeant 23
+  DOWN 205s herald mood rest unseen 0% director 0% within8m 10 by levy 93, spearman 25, sergeant 2
+  DOWN 210s herald mood rest unseen 0% director 0% within8m 8 by levy 54, boss 19
+  DOWN 212s herald mood rest unseen 0% director 0% within8m 8 by spearman 50, levy 40
+  DOWN 212s herald mood rest unseen 0% director 0% within8m 10 by levy 48, priest 48, boss 30
+  DOWN 214s herald mood rest unseen 22% director 0% within8m 9 by levy 54, boss 46
+  DOWN 216s herald mood rest unseen 0% director 0% within8m 9 by priest 48, boss 36, levy 30
+  DOWN 219s herald mood rest unseen 2% director 0% within8m 8 by priest 125, boss 52, spearman 3
+  DOWN 219s herald mood rest unseen 16% director 0% within8m 9 by levy 70, spearman 25, sergeant 23
+  DOWN 220s herald mood rest unseen 4% director 0% within8m 8 by sergeant 28, boss 27, spearman 22
+  DOWN 224s herald mood rest unseen 18% director 0% within8m 8 by spearman 48, levy 30, priest 30
+  DOWN 225s herald mood rest unseen 2% director 0% within8m 9 by priest 77, boss 45, spearman 3
+  DOWN 225s herald mood rest unseen 34% director 0% within8m 9 by spearman 47, priest 30, sergeant 28
+  DOWN 227s herald mood rest unseen 0% director 0% within8m 8 by priest 78, levy 47, spearman 25
+  DOWN 230s herald mood rest unseen 0% director 0% within8m 7 by levy 68, boss 45, priest 30
+  DOWN 230s herald mood rest unseen 29% director 0% within8m 7 by priest 78, spearman 48, boss 22
+  DOWN 230s herald mood rest unseen 29% director 0% within8m 7 by priest 60, levy 51, spearman 25
+  DOWN 237s herald mood rest unseen 12% director 0% within8m 7 by levy 36, spearman 25, sergeant 20
+  DOWN 237s herald mood rest unseen 57% director 0% within8m 7 by levy 36, spearman 25, boss 22
+  DOWN 238s bridge mood rest unseen 0% director 0% within8m 6 by levy 30, manAtArms 26, boss 22
+  DOWN 247s bridge mood rest unseen 5% director 0% within8m 4 by levy 57, spearman 1
+GAME {"mission":"08-command-performance","level":"hard","crew":1,"seed":1,"minutes":5,"downs":6,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":795,"unseen":101}
+  SENT ushers/kill watch/steal shields/door drum/kill
+  DOWN 46s herald mood fade unseen 10% director 0% within8m 2 by boss 48, fire, blast or fall 32, fire, blast or fall from afar 25
+  DOWN 62s herald mood fade unseen 42% director 0% within8m 1 by boss 52
+  DOWN 87s herald mood build unseen 0% director 0% within8m 4 by boss 44, levy 12
+  DOWN 143s herald mood rest unseen 59% director 0% within8m 3 by levy 29
+  DOWN 171s herald mood rest unseen 0% director 0% within8m 4 by porter 38, spearman 25, levy 20
+  DOWN 299s herald mood rest unseen 52% director 0% within8m 3 by sergeant 23, boss 22, spearman 4
+GAME {"mission":"08-command-performance","level":"hard","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":218,"unseen":0}
+  SENT watch/kill ushers/steal drum/hold
+GAME {"mission":"08-command-performance","level":"hard","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":121,"unseen":25}
+  SENT drum/hold horn/kill ushers/steal
+GAME {"mission":"08-command-performance","level":"hard","crew":2,"seed":1,"minutes":4.5,"downs":2,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":551,"unseen":182}
+  SENT shields/kill watch/cut devout/door drum/kill
+  DOWN 80s herald mood fade unseen 0% director 0% within8m 7 by porter 38, levy 37, spearman 25
+  DOWN 85s herald mood fade unseen 0% director 0% within8m 10 by levy 41, spearman 30, sergeant 23
+GAME {"mission":"08-command-performance","level":"hard","crew":2,"seed":2,"minutes":5,"downs":12,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1661,"unseen":153}
+  SENT archers/hold drum/kill stagehands/steal riders/cut
+  DOWN 105s herald mood fade unseen 0% director 0% within8m 4 by levy 40, boss 25, fire, blast or fall from afar 7
+  DOWN 108s herald mood fade unseen 0% director 0% within8m 2 by boss 92, levy from afar 5, levy 3
+  DOWN 114s herald mood rest unseen 4% director 0% within8m 1 by boss 104, levy from afar 40, fire, blast or fall from afar 17
+  DOWN 174s herald mood rest unseen 0% director 0% within8m 6 by levy 100
+  DOWN 178s herald mood rest unseen 0% director 0% within8m 4 by boss 94, spearman 6
+  DOWN 205s herald mood build unseen 0% director 0% within8m 5 by engineer 64, levy 19
+  DOWN 209s herald mood build unseen 14% director 0% within8m 6 by engineer 112, levy 27, boss 22
+  DOWN 210s herald mood build unseen 8% director 0% within8m 5 by boss 89, levy 17, manAtArms 6
+  DOWN 227s herald mood rest unseen 3% director 0% within8m 7 by spearman 50, levy 50
+  DOWN 230s herald mood rest unseen 17% director 0% within8m 9 by levy 92, spearman 8
+  DOWN 271s herald mood rest unseen 0% director 0% within8m 12 by levy 45, spearman 25, engineer 16
+  DOWN 273s herald mood rest unseen 43% director 0% within8m 11 by engineer 35, boss 2
+GAME {"mission":"08-command-performance","level":"hard","crew":2,"seed":3,"minutes":5,"downs":4,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":615,"unseen":104}
+  SENT archers/kill ushers/steal shields/door drum/kill
+  DOWN 196s herald mood peak unseen 0% director 0% within8m 2 by spearman 75, levy 8
+  DOWN 253s herald mood peak unseen 0% director 0% within8m 3 by cavalry 80, spearman 3
+  DOWN 283s herald mood fade unseen 53% director 53% within8m 5 by crossbowman from afar 24, spearman 21
+  DOWN 297s herald mood rest unseen 0% director 66% within8m 4 by spearman 50, levy 26
+GAME {"mission":"08-command-performance","level":"hard","crew":3,"seed":1,"minutes":5,"downs":10,"encounters":6,"pauses":0,"sameGroup":1,"sameGoal":0,"hurt":1544,"unseen":67}
+  SENT archers/kill devout/hold ushers/door stagehands/steal horn/kill horn/cut
+  DOWN 46s herald mood fade unseen 0% director 0% within8m 3 by spearman 70, boss 20, levy from afar 5
+  DOWN 53s herald mood fade unseen 0% director 0% within8m 8 by levy 78, spearman 45
+  DOWN 59s herald mood fade unseen 0% director 0% within8m 9 by levy 92, engineer 16, spearman 14
+  DOWN 61s herald mood fade unseen 0% director 0% within8m 9 by levy 54, spearman 36
+  DOWN 61s herald mood fade unseen 0% director 0% within8m 8 by boss 36, levy 34, spearman 25
+  DOWN 72s herald mood fade unseen 0% director 0% within8m 9 by spearman 50, levy 28
+  DOWN 72s herald mood fade unseen 0% director 0% within8m 5 by levy 53, spearman 25
+  DOWN 74s herald mood fade unseen 1% director 27% within8m 9 by levy 57, manAtArms 43
+  DOWN 121s herald mood fade unseen 0% director 92% within8m 1 by penitent 48, levy from afar 4
+  DOWN 232s herald mood fade unseen 0% director 36% within8m 1 by manAtArms 48, penitent 27
+GAME {"mission":"08-command-performance","level":"hard","crew":3,"seed":2,"minutes":5,"downs":8,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1230,"unseen":359}
+  SENT watch/hold ushers/door horn/kill stagehands/steal devout/door ushers/kill
+  DOWN 122s herald mood fade unseen 17% director 0% within8m 10 by levy 52, manAtArms 48
+  DOWN 123s herald mood fade unseen 51% director 0% within8m 11 by levy 52, manAtArms 48
+  DOWN 140s herald mood fade unseen 0% director 0% within8m 7 by sergeant 7
+  DOWN 144s herald mood fade unseen 0% director 0% within8m 9 by levy 34, spearman 2
+  DOWN 145s herald mood fade unseen 11% director 0% within8m 10 by boss 58, sergeant 16, levy 11
+  DOWN 148s herald mood fade unseen 61% director 0% within8m 7 by spearman 50, levy 21
+  DOWN 154s herald mood fade unseen 81% director 0% within8m 6 by spearman 73, levy 17
+  DOWN 154s herald mood fade unseen 1% director 0% within8m 7 by spearman 50, levy 29
+GAME {"mission":"08-command-performance","level":"hard","crew":3,"seed":3,"minutes":5,"downs":6,"encounters":5,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":1059,"unseen":65}
+  SENT stagehands/kill devout/steal horn/cut watch/kill stagehands/steal none/leave
+  DOWN 35s herald mood fade unseen 17% director 0% within8m 1 by boss 75, fire, blast or fall from afar 10, levy from afar 5
+  DOWN 45s herald mood fade unseen 0% director 0% within8m 2 by levy 80
+  DOWN 61s herald mood fade unseen 0% director 0% within8m 4 by levy 45
+  DOWN 126s herald mood fade unseen 17% director 0% within8m 6 by levy 100
+  DOWN 132s herald mood fade unseen 0% director 0% within8m 5 by levy 67, boss 17, engineer 16
+  DOWN 134s herald mood fade unseen 4% director 0% within8m 7 by levy 37, sergeant 23, engineer 20
+GAME {"mission":"08-command-performance","level":"hard","crew":4,"seed":1,"minutes":5,"downs":30,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":2948,"unseen":479}
+  SENT stagehands/kill ushers/steal watch/door stagehands/kill none/leave
+  DOWN 46s herald mood fade unseen 27% director 0% within8m 0 by boss 30
+  DOWN 47s herald mood fade unseen 39% director 0% within8m 0 by boss 56
+  DOWN 50s herald mood fade unseen 0% director 0% within8m 0 by fire, blast or fall 48, boss 30
+  DOWN 96s herald mood fade unseen 0% director 0% within8m 3 by spearman 42, levy 3
+  DOWN 97s herald mood fade unseen 20% director 0% within8m 3 by levy 48, spearman 32, fire, blast or fall from afar 10
+  DOWN 107s herald mood fade unseen 6% director 21% within8m 7 by spearman 54, engineer 16, levy from afar 5
+  DOWN 107s herald mood fade unseen 0% director 0% within8m 5 by spearman 66, sergeant 3
+  DOWN 112s herald mood fade unseen 0% director 0% within8m 6 by levy 37, sergeant 3
+  DOWN 118s herald mood fade unseen 0% director 0% within8m 6 by levy 50, spearman 48
+  DOWN 124s herald mood fade unseen 0% director 0% within8m 12 by boss 8
+  DOWN 126s herald mood fade unseen 0% director 0% within8m 7 by levy 95, boss 5
+  DOWN 127s herald mood fade unseen 31% director 0% within8m 6 by levy 78
+  DOWN 129s herald mood fade unseen 0% director 0% within8m 6 by levy 56, boss 30
+  DOWN 133s herald mood fade unseen 70% director 30% within8m 7 by levy 23, spearman 10
+  DOWN 133s herald mood fade unseen 8% director 0% within8m 5 by spearman 50, levy 18, sergeant 17
+  DOWN 139s herald mood fade unseen 31% director 0% within8m 8 by spearman 25, levy 23, sergeant 6
+  DOWN 146s herald mood fade unseen 0% director 0% within8m 8 by levy 30, spearman 25, sergeant 23
+  DOWN 147s herald mood fade unseen 0% director 25% within8m 9 by sergeant 46, spearman 45, levy 17
+  DOWN 148s herald mood fade unseen 76% director 17% within8m 8 by levy 40, spearman 38
+  DOWN 153s herald mood fade unseen 12% director 0% within8m 8 by sergeant 23, porter 11, levy from afar 5
+  DOWN 156s herald mood fade unseen 5% director 49% within8m 8 by engineer 32, crossbowman from afar 29, spearman 16
+  DOWN 157s herald mood fade unseen 19% director 0% within8m 12 by spearman 64, levy 23, engineer 3
+  DOWN 158s herald mood fade unseen 20% director 0% within8m 12 by levy 65, engineer 19
+  DOWN 164s herald mood fade unseen 0% director 39% within8m 4 by porter 44, crossbowman from afar 34, levy 9
+  DOWN 170s herald mood fade unseen 54% director 8% within8m 4 by porter 77, crossbowman from afar 7
+  DOWN 175s herald mood fade unseen 29% director 4% within8m 5 by porter 109, boss 40, crossbowman from afar 7
+  DOWN 175s herald mood fade unseen 45% director 45% within8m 4 by boss 41, crossbowman from afar 34
+  DOWN 184s herald mood rest unseen 0% director 0% within8m 0 by fire, blast or fall 48, boss 37, fire, blast or fall from afar 10
+  DOWN 207s herald mood fade unseen 0% director 0% within8m 0 by manAtArms 45
+  DOWN 271s herald mood fade unseen 0% director 0% within8m 1 by spearman 12
+GAME {"mission":"08-command-performance","level":"hard","crew":4,"seed":2,"minutes":5,"downs":4,"encounters":7,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":793,"unseen":132}
+  SENT devout/steal stagehands/kill none/leave ushers/door stagehands/steal horn/kill shields/door riders/burn
+  DOWN 173s herald mood fade unseen 0% director 0% within8m 4 by engineer 48, levy 22, levy from afar 5
+  DOWN 280s bridge mood fade unseen 0% director 0% within8m 3 by porter 55
+  DOWN 282s bridge mood fade unseen 0% director 0% within8m 3 by cavalry 65
+  DOWN 293s bridge mood fade unseen 100% director 0% within8m 7 by cavalry 54, levy 3
+GAME {"mission":"08-command-performance","level":"hard","crew":4,"seed":3,"minutes":5,"downs":11,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1299,"unseen":99}
+  SENT ushers/kill watch/steal horn/cut devout/kill watch/steal
+  DOWN 225s herald mood rest unseen 0% director 0% within8m 1 by spearman 42, levy 34
+  DOWN 249s herald mood rest unseen 0% director 60% within8m 1 by levy 42
+  DOWN 253s herald mood rest unseen 0% director 62% within8m 1 by levy 48, boss 29
+  DOWN 253s herald mood rest unseen 0% director 100% within8m 1 by levy 46
+  DOWN 253s herald mood rest unseen 0% director 21% within8m 1 by boss 78, levy 42
+  DOWN 258s herald mood rest unseen 0% director 0% within8m 2 by boss 36, spearman 13
+  DOWN 271s herald mood rest unseen 0% director 0% within8m 4 by spearman 52, sergeant 23
+  DOWN 271s herald mood rest unseen 0% director 0% within8m 1 by boss 42
+  DOWN 274s herald mood rest unseen 67% director 0% within8m 5 by boss 22, spearman 11
+  DOWN 279s herald mood rest unseen 0% director 0% within8m 4 by spearman 47, sergeant 26, boss 22
+  DOWN 283s herald mood rest unseen 10% director 0% within8m 4 by spearman 70, sergeant 8
