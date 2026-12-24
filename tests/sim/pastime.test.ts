@@ -10,8 +10,8 @@ import { arena, config } from './arenas.ts';
 
 // One player who stands still 60 m away and is looked at by nobody.
 const areas: Mission['areas'] = { yard: polygon([[-40, -100], [40, -100], [40, 40], [-40, 40]], 0, 2), gate: { center: [0, 0, 300], radius: 2 } };
-const act = (population: Group[]): Act => ({ id: 'yard', goal: 'Wait', region: ['yard'], quiet: true, population, done: () => false });
-const game = (population: Group[], seed = 5, parked?: ConstructorParameters<typeof Game>[1]['parked']) =>
+const act = (population: Group[]): Act => ({ id: 'yard', goal: 'Wait', beacon: 'gate', region: ['yard'], quiet: true, population, done: () => false });
+const game = (population: Group[], seed = 5, parked?: NonNullable<ConstructorParameters<typeof Game>[1]>['parked']) =>
   new Game(config(seed), { mission: arena({ start: [0, 0, 30], areas, acts: [act(population)] }), buildings: [], capacity: 60, ...(parked && { parked }) });
 const camp: Group = { kind: 'camp', at: [0, 0, -40], count: 5 },
   guard: Group = { kind: 'guard', at: [20, 0, -40], count: 2 },
@@ -110,8 +110,8 @@ test('between two attacks somebody kneels beside the one who fell', () => {
   const g = game([guard, { ...guard, at: [17, 0, -42], id: 'gone' }]);
   const code = g.s.army.groups.indexOf('gone'),
     dead = alive(g).filter((i) => g.s.army.group[i] === code);
-  for (const i of dead) wound(g, i, 999, [0, 0, 0], 'bullet');
-  for (const q of g.s.acts.squads) q.awake = false;
+  // They lie there from before. Whoever hears them fall has other things to do.
+  for (const i of dead) g.s.army.hp[i] = 0;
   const q = until(g, 'fallen');
   for (let t = 0; t < 150; t++) g.tick();
   const v = g.s.army.view,
