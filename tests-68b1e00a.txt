@@ -1,0 +1,77 @@
+Tests on 68b1e00a (branch trial, the joined state for the first players), 24 December 2026
+Clean checkout with its own packs, Linux, 4 processors, node 22.24, every file a process of its own, four at once. src/shared/movement.ts is f656a794. Nothing repaired.
+
+NOT COMPLETE: 17 of 45 files. I stopped the run for the lab on tonight's ground (352bcf3e), which goes before it. The other 28 follow; nothing is known about them yet:
+    fire-12, every-7, all, every-8, every-6, every-3, every-5, sim/boss-yards, explore, ground-15, every-4, first-day, sim/town, gym, caught, sim/manner, last-mile,
+    b-game, sim/course, sim/nerve, sim/courage, sim/acts, c-game, sim/specialists, c-signals, sim/mission-tools, sim/fifth, sim/falls
+
+THE BARE LIST, of the 17 files that have run to their end
+
+- tests/missions: 17 of 34 files, 577 tests, 570 passed, 7 failed, 0 skipped. tests/sim: none of the eleven yet.
+- NEW: none.
+- OLD, red on build and on de81cabf too (7): home-13:40 :52 :60 :68, home-court:429, life-04:230, life-13:152.
+- GONE since de81cabf (1): dine-in:661, running spills the bowl. Its new neighbour, a walk is safe and a sprint spills, passes too.
+
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/home-13.test.ts                 4       0       4        0      0.7
+tests/missions/home-court.test.ts             65      64       1        0    165.1
+tests/missions/life-16.test.ts                41      41       0        0    167.5
+tests/missions/epiphany.test.ts               72      72       0        0    270.0
+tests/missions/dine-in.test.ts                89      89       0        0    271.7
+tests/missions/life-14.test.ts                37      37       0        0    115.2
+tests/missions/life-13.test.ts                29      28       1        0    130.6
+tests/missions/blanco-15.test.ts              28      28       0        0     82.4
+tests/missions/command.test.ts                37      37       0        0    101.7
+tests/missions/life-04.test.ts                44      43       1        0     91.1
+tests/missions/life-15.test.ts                39      39       0        0     85.6
+tests/missions/life-12.test.ts                27      27       0        0     60.9
+tests/missions/life-11.test.ts                21      21       0        0     62.8
+tests/missions/life-01.test.ts                17      17       0        0     82.7
+tests/missions/every-2.test.ts                 6       6       0        0     39.4
+tests/missions/every-1.test.ts                 6       6       0        0     39.9
+tests/missions/gladiator.test.ts              15      15       0        0     63.0
+17 files                                     577     570       7        0
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  the driver counts aloud after every group, and never says zero to people who are there
+  test at tests/missions/home-13.test.ts:40, the line that failed: 13
+  | Hero sets require SimOptions.cityIndex
+
+not ok  six seconds after the tower stands, those on the deck come by themselves
+  test at tests/missions/home-13.test.ts:52, the line that failed: 13
+  | Hero sets require SimOptions.cityIndex
+
+not ok  the first act stays quiet for somebody who walks, until he is seen
+  test at tests/missions/home-13.test.ts:60, the line that failed: 61
+  | Hero sets require SimOptions.cityIndex
+
+not ok  one drives home oneself: the marker is the bus, the wreck, one at the door, and home
+  test at tests/missions/home-13.test.ts:68, the line that failed: 13
+  | Hero sets require SimOptions.cityIndex
+
+not ok  every camera of the film stands in free air and sees what it looks at
+  test at tests/missions/home-court.test.ts:429, the line that failed: 441
+  | "Cannot read properties of null (reading 'add')"
+
+not ok  3 lookout: every flight of arrows is announced before it is heard
+  test at tests/missions/life-13.test.ts:152, the line that failed: 158
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + 'queue/down'
+  | - 'look/warns'
+
+not ok  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  test at tests/missions/life-04.test.ts:230, the line that failed: 231
+  | Expected values to be strictly equal:
+  | 
+  | false !== true
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as before, and the new falls.test.ts
+
+none of them has run yet
