@@ -2,6 +2,13 @@ Tests on 558fd3ea (cloud/new-walk, the final commit of the new walk): tests/sim,
 24 December 2026. Clean checkout, src/shared/movement.ts has the SHA-1 f656a794, packs of its own inputs.json in place, node v22.24.0.
 
 109 files, 933 tests: 917 passed, 16 failed, 0 skipped. My last list, on 28841ca6, had 927 tests and 23 failures.
+
+FIRST REASON, AHEAD OF THE REST BECAUSE IT CONCERNS MISSION 15:
+  boss-yards:35  GAME. The Orsola captain rides into the gym and stays stuck behind its front doors, at -1119/57. Played four ways besides the test's own:
+                 twice he is held there for 12 s and comes through 25 s late, twice he never gets free again (99 s, until I stopped). One commit earlier,
+                 0aec911a, he rides through in 28 s every time. The cause is therefore 558fd3ea itself, src/sim/horse.ts, not the walk.
+                 0aec911a has the same movement.ts.
+
 THIS IS THE BARE LIST. The reasons, GAME or TEST, and what is red with the old walk on build too, follow in this file.
 
 GONE (10; the line is the one in the file today)
