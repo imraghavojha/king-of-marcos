@@ -31,7 +31,12 @@ test('a game is counted as it was played, twice the same, on the difficulty that
   // What was used has the names of what there is.
   const kinds = { beat: all.beats, prop: all.props, gift: all.gifts.map((k) => k.name) };
   for (const name of Object.keys(one.used)) { const [kind, ...rest] = name.split(' '), list = kinds[kind as keyof typeof kinds]; if (list) assert.ok(list.includes(rest.join(' ')), name); }
-  assert.ok(Object.keys(one.used).some((n) => n.startsWith('beat ')));
+});
+test('beats that fired have the names of beats there are', async () => {
+  // The first act of mission 1 has many, and nobody has to do anything special for them.
+  const level = await levelFor('01-quiet-hours'), fired = Object.keys(play({ mission: '01-quiet-hours', who: 'seeker', crew: 1, hardness: 'hard', seed: 1 }, level, 900).used).filter((n) => n.startsWith('beat ')), { beats } = offers(level().mission);
+  assert.ok(fired.length);
+  for (const n of fired) assert.ok(beats.includes(n.slice(5)), n);
 });
 
 const survey = { skip: !existsSync('data/geo/roads.json') && 'the survey of the roads is not here' };

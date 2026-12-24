@@ -240,7 +240,9 @@ test('four players: more of them, and the banner falls for everybody', () => {
 test('save and restore: the house goes on where it was, and does the same again', () => {
   const r = new Run(); r.put(STAIRS.west.foot); r.bang(STAIRS.west.foot); r.wait(4, AWAY);
   const save = r.g.save(), look = () => ['watch', 'mess', 'boy', 'edge', 'head'].map((g) => r.men('hall/' + g).map((m) => [...m.at.map((v) => v.toFixed(2)), m.anim, m.pose].join()).join(';')).join('|');
-  r.wait(12, AWAY); const one = look(), post = r.g.s.counters['hall/post']; r.g.restore(save); r.wait(12, AWAY);
+  // From the save both times: after a restart the ways through what is broken open again within two seconds, see remap() in src/sim/acts.ts.
+  // And not from the first one: it numbers the ground anew, and men go a hand's breadth beside where they went.
+  r.g.restore(save); r.wait(1, AWAY); r.g.restore(save); r.wait(12, AWAY); const one = look(), post = r.g.s.counters['hall/post']; r.g.restore(save); r.wait(12, AWAY);
   assert.equal(r.g.s.counters['hall/post'], post); assert.equal(look(), one);
 });
 test('the beacon leads: the nearer door, then the nearer stair floor by floor, then the rope', () => {
@@ -309,4 +311,29 @@ test('somebody who joins late sees the same: the doors, the bell, the plan, the 
   assert.ok(r.wait(9, AWAY, () => r.said('hall/lantern'))); r.wait(4, AWAY); const dark = see(LOBBY); assert.ok(dark.has('hall/lanternLight') && dark.has('hall/lantern'), 'the lantern is the only light'); assert.ok(!dark.has('hall/spill'));
   const y0 = dark.get('hall/lantern')!.position[1]; r.wait(6, AWAY); assert.ok(see(LOBBY).get('hall/lantern')!.position[1] < y0 - 1, 'it comes down the stair');
   assert.ok(r.wait(60, AWAY, () => r.said('hall/light'))); r.wait(1, AWAY); assert.ok(!see(LOBBY).has('hall/lantern'));
+});
+test('whoever only leans on the wall is not in the house: nobody stops fighting, nothing is saved, nobody speaks of stairs', () => {
+  const r = new Run(), m = r.g.s.counters;
+  for (const at of [[-1304, 23.65, 234], [-1303, 23.65, 232], [-1304.5, 23.65, 233.5], [-1305.2, 23.65, 235]] as Vec3[]) { r.wait(1, at); assert.equal(m['hall/in'], undefined, String(at)); assert.ok(off(beacon(r.g.runtime as never) as Vec3, doorstep.portal) < 0.1, String(at)); }
+  assert.equal(m['hall/saved'], undefined);
+  r.wait(1, LOBBY); assert.ok(m['hall/in'] !== undefined);
+});
+test('the field is over: whoever is still awake behind the players runs, and those on the lawn stay', () => {
+  const r = new Run(1, 5, AWAY, ['levy']), a = r.g.s.army, v = a.view, men = (n: string) => Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === n);
+  r.g.runtime.act({ spawn: { unit: 'levy', at: [-1150, 20.4, -10], count: 3, group: 'stampede/street' } }); r.g.runtime.act({ spawn: { unit: 'levy', at: areas.lawn.center, count: 2, group: 'stay' } });
+  r.wait(1, AWAY);
+  assert.ok(men('stampede/street').length === 3 && men('stampede/street').every((i) => v.pose[i] === poses.indexOf('flee')));
+  assert.ok(men('stay').length && men('stay').every((i) => v.pose[i] !== poses.indexOf('flee')));
+});
+test('whoever loses the fight at the door begins again before the lawn, and the arrow never points at the roof meanwhile', () => {
+  for (const crew of [1, 4]) {
+    const r = new Run(crew), { g } = r, before: Vec3 = [-1304, 23.4, 150];
+    r.wait(3, AWAY); assert.equal(g.s.counters['hall/near'], undefined);
+    r.put(before); r.wait(2); assert.ok(g.s.counters['hall/near'] !== undefined);
+    r.wait(3, doorstep.portal.map((v, i) => v - [0, 0, 5][i]) as Vec3);
+    g.s.players.forEach((p) => { p.health = 0; p.stance = 'dead'; });
+    assert.ok(off(beacon(g.runtime as never) as Vec3, doorstep.portal) < 0.1);
+    g.s.retry = true; r.events.length = 0; g.tick();
+    for (const p of g.s.players) assert.ok(p.health > 0 && off(p.position, before) < 14, `${p.position}`);
+  }
 });

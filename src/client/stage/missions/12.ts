@@ -1,8 +1,9 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
+import { areas, BROTHERS, COPYISTS, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
+import { rooms } from './12-rooms.ts';
 
 const WARM = 0xffa54a;
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
@@ -29,9 +30,18 @@ function bell(f: Frame) {
   if (!dark(f)) f.light('ropeLight', [-396, 13.9, 17.5], 60, 6, WARM);
 }
 
+/** Where the way goes on somebody has left a light: at every turn of the stairs, upwards until the list is taken, and downwards from then on. Never in the middle of floor 5. */
+const UPWARDS: Vec3[] = [...TURNS.map(([x, y, z]): Vec3 => [x - 0.7, y, z < 0 ? z - 1 : z > 5 ? z - 0.9 : z + 0.6]), [-384.2, 15.2, 90], [-400.2, 17.4, 4.2]];
+const DOWNWARDS: Vec3[] = [[-433.4, 21.8, 7.8], [-431.4, 17.4, 7.6], [-420.8, 15.2, 92.8], [-420.8, 8.6, 89.8], [-420.8, 3.18, 86.8]];
+function guides(f: Frame) {
+  if (dark(f)) return;
+  for (const [i, at] of (f.has('list/taken') ? DOWNWARDS : UPWARDS).entries()) candle(f, 'guide' + i, at, 22, 5);
+}
+
 function house(f: Frame) {
   const out = dark(f);
   bell(f);
+  guides(f);
   if (!out) {
     for (const [i, b] of BROTHERS.entries()) {
       const wick = WICKS.find((w) => w.of === b.id);
@@ -89,6 +99,7 @@ function door(f: Frame) {
 
 export const quietFloor: Score = (f) => {
   house(f);
+  rooms(f);
   life(f, dark(f));
   fire(f);
   steps(f);
@@ -109,8 +120,12 @@ export const quietFloor: Score = (f) => {
   // Standing up he holds his lamp up and sees nine metres. Crouching he has a hand round it, and nobody sees him.
   for (const me of f.s.players) if (me.health > 0) {
     const low = me.stance === 'crouch' || me.stance === 'slide', at = f.at(me.position, 0.34, low ? 0.72 : 1.62, -0.42, me.yaw);
-    f.put('lamp' + me.id, 'flame', at, { size: low ? 0.5 : 0.8 });
-    f.light('hand' + me.id, at, (low ? 0.7 : 15) * flicker(f.t, me.id), low ? 2.4 : 9.5, 0xffbe7c);
+    // A thumb's width of light that shines away from you. Crouched there is a hand in front of it.
+    const down = Math.max(-1.2, Math.min(1.2, me.pitch - 0.1)), way: Vec3 = [-Math.sin(me.yaw) * Math.cos(down), Math.sin(down), -Math.cos(me.yaw) * Math.cos(down)], blink = flicker(f.t, me.id);
+    f.put('lamp' + me.id, 'handLamp', at, { yaw: me.yaw, pitch: down });
+    f.put('cone' + me.id, 'light', at, { cd: (low ? 1.6 : 85) * blink, radius: low ? 3 : 15, color: 0xffd9a8, dir: way, angle: low ? 0.8 : 0.52 });
+    // What comes back from the floor and from your own hand.
+    f.light('hand' + me.id, f.at(me.position, 0.2, 0.9, -0.5, me.yaw), (low ? 0.35 : 1.7) * blink, low ? 1.8 : 4, 0xffbe7c);
   }
   // The novices' lamps are covered as well. Only a slit.
   if (f.is('quiet', 'dark', 'door')) for (const [i, { at }] of NOVICES.entries()) f.light('novice' + i, [at[0], at[1] + 1.1, at[2]], 1.6, 3, WARM);

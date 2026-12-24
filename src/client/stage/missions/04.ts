@@ -42,10 +42,20 @@ function under(f: Frame) {
   if (!f.is('Out') && !f.has('stadium/salvo'))
     for (const [i, [x, z]] of ([[31.6, 2], [32.4, 4.4], [33.8, 1.6], [34.6, 3.8], [33.2, 3.1], [31.8, -9.4], [33.4, -7.6], [34.6, -9.2]] as const).entries())
       f.actor('penned' + i, 'held' + ((i * 5 + 3) % 8), bowl(x, z, 0.17), (['sit', 'wait', 'hide', 'sit'] as const)[i % 4], west + i * 1.3 + 0.15 * Math.sin(f.t * 0.27 + i));
-  // The queue. Everybody has found something to look at that is not the gate.
-  if (!f.is('Out') && !f.has('stadium/salvo'))
-    for (const [i, [x, z, a, pose]] of ([[44.6, 47.1, 1.9, 'wait'], [46.2, 44.9, 4.3, 'sit'], [48, 47.1, 1.2, 'hide'], [50.2, 44.8, 5, 'wait'], [52.4, 47.2, 2.2, 'sit'], [55, 44.8, 4.4, 'wait']] as const).entries())
-      f.actor('queue' + i, 'held' + ((i * 3 + 1) % 8), bowl(x, z, 0.18), pose, yaw + a + 0.12 * Math.sin(f.t * 0.3 + i));
+  // The queue, five people whom one passes at arm's length and then stands beside until the boards open. They have the only light behind them,
+  // so each of them is an outline first. The middle of the tunnel stays free, z 45.3 to 46.9.
+  if (!f.is('Out') && !f.has('stadium/salvo')) {
+    // Whoever comes from the cells passes these two first: one lies along the wall, the other kneels and will not stop.
+    f.actor('queue/hurt', 'held6', bowl(51.1, 44.55, 0.18), 'lie', west);
+    f.actor('queue/helps', 'held2', bowl(51.2, 45.08, 0.18), 'tend', north);
+    // This one has stopped waiting for anything. The boards go up, and nothing changes.
+    f.actor('queue/alone', 'held4', bowl(54.5, 47.15, 0.18), 'floorHug', west + 0.5);
+    // The next one, and whoever will not let them go. When the boards go up the hands open.
+    const called = f.has('mouth/wait'),
+      gone = f.has('mouth/opens') ? f.age('mouth/opens') : -1;
+    f.actor('queue/next', 'held1', bowl(46.9, 47.1, 0.18), 'stand', called ? west : west + 2.2);
+    f.actor('queue/holds', 'held5', bowl(47.4, 47.2, 0.18), gone < 0.5 ? 'clutch' : gone < 2.2 ? 'stand' : 'mouth', west);
+  }
   // On the other side of the boards the first of them walks past, and then he walks back.
   if (shut && f.has('mouth/wait')) {
     const t = f.age('mouth/wait');

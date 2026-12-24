@@ -85,6 +85,32 @@ test('the friend who is far away is brought in after a few seconds, facing it, a
   assert.ok(g.s.players[1].position[2] < 10, 'nobody stays behind the gate');
 });
 
+test('a moment one may walk out of brings nobody back, and gives back what it took', () => {
+  const quiet: Big = { ...big, pass: true, steps: big.steps.map((s) => ({ ...s, truce: true as const })) }, away: Vec3 = [30, 0, 0], beyond: Vec3 = [70, 0, 0];
+  const start = (b: Big) => {
+    const m = mission(b, { acts: [act(b, { done: () => false }), { id: 'two', region: ['beyond'], beacon: null, done: () => false }] }), g = new Game(config(3, 2), { mission: m }), log: SimEvent[] = [];
+    put(g, 0, [0, 0, 0]);
+    put(g, 1, away);
+    log.push(...run(g, 400, {}, () => g.runtime.big === 'warning'));
+    assert.equal(g.runtime.big, 'warning', 'it waits for the friend, and then begins without him');
+    return { g, log };
+  };
+  const { g, log } = start(quiet);
+  assert.ok(g.s.weaponsLowered && !g.s.director.enabled);
+  put(g, 0, away);
+  put(g, 1, [0, 0, 25]);
+  log.push(...run(g, 300));
+  assert.ok(!log.some((e) => e.type === 'brought'), 'neither from far away nor from behind the gate');
+  assert.equal(g.s.step, 0);
+  put(g, 0, beyond);
+  put(g, 1, beyond);
+  run(g, 60);
+  assert.equal(g.s.step, 1, 'the ground of the next act leads on, in the middle of it');
+  assert.ok(!g.s.weaponsLowered && g.s.director.enabled && !g.world.course!.state.gaze && !g.s.acts.big);
+  const other = start({ ...quiet, pass: undefined });
+  assert.ok(other.log.some((e) => e.type === 'brought'), 'without it he is brought in');
+});
+
 test('dying costs one step, and the fallen friend is up again for the next', () => {
   const g = new Game(config(), { mission: mission() });
   put(g, 0, [0, 0, 0]);

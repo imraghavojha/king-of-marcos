@@ -4,15 +4,17 @@
 // Then it puts the plants that buildings ask for (plants.json next to a hero's model.py, written with planting.py) into the live plant list, and
 // spreads hedges and bushes over the variants of their family, so that no two neighbours are the same. settle.mjs and patch.mjs run it at their end. Run it
 // yourself after every city build and whenever a plants.json has changed. It can be repeated: it takes out what it put in the last time.
-// node tools/models/vegetation/planted.mjs [VEGETATION_DIR]        default assets/built/vegetation
+// node tools/models/vegetation/planted.mjs [VEGETATION_DIR] [--tiles=3_4,3_5]        default assets/built/vegetation and the whole town.
+// tools/city/buildings/compile.ts runs it at the end of every build; with tiles it only looks at the houses in them and what grows around those.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
+import { CITY_TILE } from '../../../src/shared/city.ts';
 import { FLOOR, TOO_MUCH, own, readRooms, readShapes, share } from './rooms.mjs';
 
-const shared = fileURLToPath(new URL('../../../assets/built/', import.meta.url)), out = process.argv[2] ?? `${shared}vegetation`, built = existsSync(`${out}/../city/buildings/tiles`) ? `${out}/../` : shared, HEROES = new URL('../../city/heroes/', import.meta.url);
+const shared = fileURLToPath(new URL('../../../assets/built/', import.meta.url)), out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? `${shared}vegetation`, built = existsSync(`${out}/../city/buildings/tiles`) ? `${out}/../` : shared, HEROES = new URL('../../city/heroes/', import.meta.url);
 // What the last run did, so that it can be undone. Not in the assets: everything in there is shipped to the player.
 const notes = resolve(out) === resolve(`${shared}vegetation`) ? fileURLToPath(new URL('../../../data/raw/vegetation/placed', import.meta.url)) : `${out}-notes`; mkdirSync(notes, { recursive: true });
 const read = (n) => readFileSync(`${out}/${n}`);
@@ -29,14 +31,27 @@ if (trunks !== trees) throw new Error(`${trees} trees but ${trunks} trunks`);
 const key = (r, i) => `${r[i]},${r[i + 1]},${r[i + 2]},${r[i + 6]}`, list = `${notes}/planted.json`, before = new Set(existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : []);
 
 // Ground cover: kind 6 with no density means "a floor lies here". What was there before is kept in floors.bin, for the day the building goes.
-const cover = own(gunzipSync(read('cover.bin'))), [, W, H] = new Uint32Array(cover, 0, 4), [X, Z] = new Float32Array(cover, 16, 2), cells = new Uint8Array(cover, 24, W * H), was = [], rooms = readRooms(built, { W, H, X, Z }), shapes = readShapes(out);
-if (existsSync(`${notes}/floors.bin`)) { const old = new Int32Array(own(gunzipSync(readFileSync(`${notes}/floors.bin`)))); for (let i = 0; i < old.length; i += 2) if (cells[old[i]] === FLOOR) cells[old[i]] = old[i + 1]; }
-for (let k = 0; k < cells.length; k++) if (rooms.floor[k]) { was.push(k, cells[k]); cells[k] = FLOOR; }
+const asked_ = process.argv.find((a) => a.startsWith('--tiles='))?.slice(8).split(',').filter(Boolean), near = [];
+let load = null; if (asked_) {
+  const { buildings } = JSON.parse(readFileSync(`${built}city/buildings/index.json`, 'utf8')), wide = new Set(asked_), reach = 12, all = buildings.filter((b) => b.panels);
+  for (const b of all) if (wide.has(b.tile)) near.push([b.min[0] - reach, b.max[0] + reach, b.min[2] - reach, b.max[2] + reach]);
+  // The tile itself too: a house may have gone from it.
+  for (const t of asked_) { const [i, j] = t.split('_').map(Number); near.push([i * CITY_TILE, (i + 1) * CITY_TILE, j * CITY_TILE, (j + 1) * CITY_TILE]); }
+  // A tree beside a rebuilt house can also reach into the house next to it, so those are read as well.
+  load = [...new Set(all.filter((b) => near.some((q) => b.max[0] > q[0] - reach && b.min[0] < q[1] + reach && b.max[2] > q[2] - reach && b.min[2] < q[3] + reach)).map((b) => b.tile))];
+}
+/** Whether this run is about a place. */
+const mine = (x, z) => !load || near.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]);
+const cover = own(gunzipSync(read('cover.bin'))), [, W, H] = new Uint32Array(cover, 0, 4), [X, Z] = new Float32Array(cover, 16, 2), cells = new Uint8Array(cover, 24, W * H), was = [], rooms = readRooms(built, { W, H, X, Z }, load), shapes = readShapes(out);
+const place_ = (k) => mine(X + (k % W) + 0.5, Z + Math.floor(k / W) + 0.5);
+if (existsSync(`${notes}/floors.bin`)) { const old = new Int32Array(own(gunzipSync(readFileSync(`${notes}/floors.bin`)))); for (let i = 0; i < old.length; i += 2) { if (cells[old[i]] !== FLOOR) continue; if (place_(old[i])) cells[old[i]] = old[i + 1]; else was.push(old[i], old[i + 1]); } }
+for (let k = 0; k < cells.length; k++) if (rooms.floor[k] && place_(k) && cells[k] !== FLOOR) { was.push(k, cells[k]); cells[k] = FLOOR; }
 const wrong = (row, tree) => rooms.onFloor(row[0], row[1], row[2]) || (tree || shapes[row[7]].length > 40 ? share(rooms, shapes, row) > TOO_MUCH : false);
 const SOFT = new Set(['grass', 'foliage', 'dirt', 'mud']);
 /** The nearest place with soil from which nothing reaches into a room. */
 const aside = (row, tree) => { for (let q = 0.75; q <= (tree ? 4 : 3); q += tree ? 0.65 : 0.45) for (let k = 0; k < 16; k++) { const w = (k / 16) * 6.2832, x = row[0] + Math.cos(w) * q, z = row[2] + Math.sin(w) * q; if (!SOFT.has(rooms.land.surfaceAt(x, z, 'ground')) || rooms.floor[Math.max(rooms.at(x, z), 0)]) continue; const next = row.slice(); next[0] = x; next[1] = rooms.land.heightAt(x, z, 'ground'); next[2] = z; if (!wrong(next, tree)) return next; } return null; };
 
+const height = new Map([...before].map((k) => { const [x, y, z, seed] = k.split(',').map(Number); return [`${x},${z},${seed}`, y]; }));
 const added = [[], []], said = {}, refused = [], onRoof = new Set(); for (let i = 0; i < roofs.length; i += 3) onRoof.add(roofs[i]);
 for (const slug of beds ? readdirSync(HEROES).sort() : []) {
   const file = new URL(`${slug}/plants.json`, HEROES); if (!existsSync(file)) continue;
@@ -44,8 +59,9 @@ for (const slug of beds ? readdirSync(HEROES).sort() : []) {
   for (const [name, x, y, z, turn, wide, high, seed, pick] of wanted) {
     const kind = KIND[name]; if (!kind) throw new Error(`${slug}: no plant called ${name}`);
     const v = kind[pick % kind.length], tree = variants[v].tree, row = Float32Array.of(x, y, z, turn, wide, high, Math.min(Math.floor(seed * 256), 255) / 256 + 32 + 64 * 32, v);
-    row[1] = Math.max(row[1], rooms.deck(x, z)); // a bed on a deck, given with the height of the soil under it
-    if (wrong(row, tree)) { refused.push(`${slug}: ${name} at ${x.toFixed(1)}, ${z.toFixed(1)}`); continue; }
+    if (!mine(x, z)) { const y_ = height.get(`${row[0]},${row[2]},${row[6]}`); if (y_ === undefined) continue; row[1] = y_; } // elsewhere it stays as the last full look left it
+    else row[1] = Math.max(row[1], rooms.deck(x, z)); // a bed on a deck, given with the height of the soil under it
+    if (mine(x, z) && wrong(row, tree)) { refused.push(`${slug}: ${name} at ${x.toFixed(1)}, ${z.toFixed(1)}`); continue; }
     added[tree ? 0 : 1].push({ row, pole: tree ? Float32Array.of(x, y, z, variants[v].trunk * wide, variants[v].height * high, TOUGH[variants[v].name] ?? 1) : null });
   }
 }
@@ -63,7 +79,7 @@ for (let i = 0; i < count; i++) {
     const kinds = row[7] === HEDGE[0] ? HEDGE : chance(Math.floor(row[0] / 8), Math.floor(row[2] / 8)) < 0.55 ? YAUPON : BALL, v = kinds[Math.floor(chance(row[3], row[6]) * kinds.length)]; if (v !== row[7]) spread++; row[7] = v;
   }
   let pole = i < trees ? poles.slice(i * 6, i * 6 + 6) : null;
-  if (!onRoof.has(i) && wrong(row, i < trees)) {
+  if (!onRoof.has(i) && mine(row[0], row[2]) && wrong(row, i < trees)) {
     // Between two houses there may be no room to step aside. Then it is a younger tree.
     let next = aside(row, i < trees); for (const k of i < trees ? [0.82, 0.66, 0.52] : []) { if (next) break; const small = row.slice(); small[4] *= k; small[5] *= k; next = wrong(small, true) ? aside(small, true) : small; if (next) { smaller++; pole[3] *= k; pole[4] *= k; } }
     if (!next) { if (i < trees) felled++; else pulled++; continue; }

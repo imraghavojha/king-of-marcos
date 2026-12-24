@@ -130,10 +130,8 @@ function prisoners(ctx: MissionContext) {
     if (c.broken === undefined) say(ctx, lines.freed);
     please(ctx, 'blow', 0.5);
   }
-  if (c.freed !== undefined && c.broken === undefined && since(ctx, 'freed') > 8) {
-    // The first round is only a scuffle. When the horses are in, every eye is on the grass.
-    if ((c.round ?? 0) >= 2 && since(ctx, 'r' + c.round) > 12) breakOut(ctx, 'prisoners');
-  }
+  // They have said it themselves: they go when the players go, and that is not in the middle of anybody's fight. A kindness
+  // never costs the evening. They are out of the cell when it breaks, and that is what it is worth.
   if (c.midnight === undefined || ctx.tick % 15) return;
   const m = since(ctx, 'midnight');
   let near = false;
@@ -367,9 +365,8 @@ function finished(ctx: MissionContext, round: number): boolean {
     if (t > 40 && mark(ctx, 'r3/b')) push(ctx, 'r3', ['climber', 'climber', 'crossbowman'], 'north');
     if (t > 85 && mark(ctx, 'r3/c')) push(ctx, 'r3', ['siphoneer', 'manAtArms', 'manAtArms'], 'west');
     if (due(ctx, 'said/foot', 'tower/there', 1.5) && ctx.alive('tower')) say(ctx, lines.foot);
-    // Its crew does not go home because it has fallen over. They are ashamed of it.
-    if (c['tower/down'] !== undefined && since(ctx, 'tower/down') > 6 && mark(ctx, 'r3/d')) push(ctx, 'r3', ['manAtArms', 'penitent', 'sapper', 'manAtArms'], 'south');
-    return since(ctx, 'r3/d') > 9 && ctx.alive('r3') <= 1;
+    // It is over when it is lying down. That has been said, so it has to be true.
+    return since(ctx, 'tower/down') > 6;
   }
   squires(ctx);
   return champion(ctx) && descends(ctx);
@@ -424,6 +421,8 @@ function topple(ctx: MissionContext, at: Vec3, radius: number) {
 function squires(ctx: MissionContext) {
   const c = ctx.counters,
     t = since(ctx, 'r4');
+  // The squire has carried it past everybody. Somebody has to say why.
+  if (c['ch/choice'] && due(ctx, 'said/studied', 'r4', 7)) say(ctx, lines.studied);
   for (const [k, at] of [[1, 34], [2, 80]] as const)
     if (t > at && c.yield === undefined && ctx.alive('squires') < 1 && mark(ctx, 'squires/' + k)) push(ctx, 'squires', k === 1 ? ['manAtArms', 'penitent'] : ['spearman', 'levy'], k === 1 ? 'north' : 'west');
 }
@@ -449,7 +448,7 @@ function fair(ctx: MissionContext) {
     const p = g.s.players[g.playerIndex(e.player)];
     if (!p) continue;
     // It is a show. In the first round nobody has been told to kill them, and in the second only the horses have not been told.
-    const held = c.broken !== undefined ? 0 : ([0, 0.6, 0.55, 0.5, 0.25][c.round ?? 0] ?? 0);
+    const held = c.broken !== undefined ? 0 : ([0, 0.6, 0.55, 0.5, 0.4][c.round ?? 0] ?? 0);
     if (held && p.health > 0) p.health = Math.min(100, p.health + Math.floor(e.amount * held));
     const ahead = (x: number, z: number) => {
         const X = x - p.position[0],
@@ -517,9 +516,8 @@ function king(ctx: MissionContext) {
   hush(ctx, 5);
   ctx.act({ group: 'king', pose: 'join' });
   please(ctx, 'insult');
-  // Early in the evening he only goes up to the glass, and it goes on without him.
-  if ((c.round ?? 0) >= 3) breakOut(ctx, 'box');
-  else cue(ctx, 'king/press');
+  // He goes up to the glass, and it goes on without him. A stray bolt does not end the Champion's fight.
+  cue(ctx, 'king/press');
 }
 
 /** Sitting it out in a passage. Whoever is sent in comes from the end he is not looking at. */
@@ -592,7 +590,8 @@ export function field(ctx: MissionContext) {
     cue(ctx, 'crowd/roar');
   }
   hiding(ctx);
-  if (due(ctx, 'said/hear', 'field', 9)) say(ctx, lines.hear);
+  if (due(ctx, 'said/hear', 'field', 0.6)) say(ctx, lines.hear);
+  if (due(ctx, 'said/law', 'field', 4.6)) say(ctx, lines.law);
   // Rounds begin with a checkpoint, so somebody has to be standing.
   if (!ctx.players.some((p) => p.health > 0)) return;
   const round = c.round ?? 0,
@@ -600,7 +599,8 @@ export function field(ctx: MissionContext) {
   if (!round) {
     // He gets to look at it. If he walks towards them he has looked.
     // They are three metres from the tunnel. He gets one look at the stand.
-    if (t > 3 || ctx.players.some((p) => p.health > 0 && local(p.position)[0] < 34)) begin(ctx, 1);
+    // The herald gets to say why they are here before anybody runs at them.
+    if (t > 10.5 || (t > 6 && ctx.players.some((p) => p.health > 0 && local(p.position)[0] < 26))) begin(ctx, 1);
     return;
   }
   // Somebody has raised a hand against the king. What was planned for the evening is not needed any more.
@@ -621,7 +621,7 @@ export function field(ctx: MissionContext) {
   }
   if (round < 4) {
     if (since(ctx, over) > BREATH) begin(ctx, round + 1);
-  } else breakOut(ctx, c['champion/dead'] !== undefined || c.yield !== undefined ? 'champion' : 'clock');
+  } else breakOut(ctx, c.freed !== undefined ? 'prisoners' : c['champion/dead'] !== undefined || c.yield !== undefined ? 'champion' : 'clock');
 }
 
 // --- The break-out --------------------------------------------------------------------------------------------------

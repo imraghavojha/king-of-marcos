@@ -84,7 +84,7 @@ export async function installProps(ctx, panels) {
   const sites = {};
   // A trial build often has as many panels as the published one. `trial` in the address asks for the newest list.
   const trial = new URLSearchParams(globalThis.location?.search ?? '').has('trial') ? -1 : 1;
-  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
+  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if ((s.panels === undefined || panels[s.slug] === s.panels) && !sites[s.slug]) sites[s.slug] = s;  // without `panels`: things in the open that belong to no building
   const slugs = Object.keys(sites);
   // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
   const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';
@@ -115,8 +115,8 @@ export async function installProps(ctx, panels) {
   /** Merges a room. Around 5 ms for a full flat, so at most one a frame. */
   function build(c) {
     const lod = ctx.tier === 'low' ? 1 : 0;
-    // On Low the big soft pieces keep enough shape to be looked at from close by.
-    const pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < 2700 ? 0 : lod];
+    // On Low small things keep enough shape to be looked at from close by. The lean renderer's machines have to be thriftier: a furnished flat has 40,000 triangles.
+    const whole = ctx.renderer.isStandIn ? 900 : 2700, pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < whole ? 0 : lod];
     let nv = 0, ni = 0, nc = 0;
     for (const i of c.items) { const [, v, , n, solid] = pick(i); nv += v; ni += solid; nc += n - solid; }
     const position = new Float32Array(nv * 3), normal = new Int8Array(nv * 4), at = new Float32Array(nv * 2), tint = new Uint8Array(nv * 4), info = new Uint8Array(nv * 4), index = new Uint32Array(ni + nc);
@@ -153,7 +153,7 @@ export async function installProps(ctx, panels) {
   /** Where the eye is in each block: outdoors, or on a storey, and in which home. */
   function locate(eye) {
     const spots = {};
-    for (const site of Object.values(sites)) if (slugs.includes(site.slug)) {
+    for (const site of Object.values(sites)) if (site.origin && slugs.includes(site.slug)) {
       const [ox, oy, oz] = site.origin, dx = eye.x - ox, dz = eye.z - oz, k = Math.cos(site.yaw), q = Math.sin(site.yaw), x = dx * k - dz * q, y = -(dx * q + dz * k), h = eye.y - oy;
       const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(site.court !== false && Math.abs(x) < 9.2 && Math.abs(y) < 8);
       const court = site.court !== false && Math.abs(x) < 9.5 && Math.abs(y) < 8.3 && h > -1.5;
@@ -163,8 +163,12 @@ export async function installProps(ctx, panels) {
     return spots;
   }
   const opened = new Set();
+  // A site may say which signal of the mission its sets wait for: "shows": { "run": "run/dressed" }. The snapshot keeps every signal
+  // that was given, so this holds for whoever joins late, and after a restart the set is gone again.
+  const awaits = Object.assign({}, ...Object.values(sites).map((s) => s.shows ?? {}));
+  const told = new Set();
   const seen = (c, eye, spots) => {
-    if (c.set && hidden.has(c.set)) return false;
+    if (c.set && (hidden.has(c.set) || (awaits[c.set] && !told.has(awaits[c.set])))) return false;
     const r = c.room, d = c.box.distanceToPoint(eye), limit = reach[c.depth] * (r?.near ?? 1) * (c.near ? 1.12 : 1);
     if (!r) return d < limit;
     const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
@@ -187,6 +191,7 @@ export async function installProps(ctx, panels) {
     settled: false,
     update() {
       const eye = ctx.camera.position, spots = locate(eye);
+      told.clear(); for (const t of ctx.snapshot?.told ?? []) told.add(t.id);
       const waiting = [];
       for (const c of cells) {
         c.near = seen(c, eye, spots);

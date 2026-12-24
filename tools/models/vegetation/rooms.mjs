@@ -13,12 +13,12 @@ const OPEN = new Set(['grass', 'dirt']);
 
 const inside = (x, z, r) => { let odd = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd; return odd; };
 
-/** `grid`: width, height and the corner x, z of the ground cover. */
-export function readRooms(built, { W, H, X, Z }) {
+/** `grid`: width, height and the corner x, z of the ground cover. `only`: names of the tiles to look at, all if left out. */
+export function readRooms(built, { W, H, X, Z }, only = null) {
   const land = loadHeight(own(readFileSync(`${built}${GROUND_PATH}`))), tiles = `${built}city/buildings/tiles/`;
   // floor: 1 where any part of the square has a floor on the ground, 2 where all of it has. low and top: height of that floor and of the highest ceiling over it.
   const floor = new Uint8Array(W * H), low = new Float32Array(W * H).fill(Infinity), top = new Float32Array(W * H).fill(-Infinity);
-  for (const name of readdirSync(tiles)) for (const { panels } of loadCityTile(own(readFileSync(tiles + name))).buildings) for (const { kind, surface, center: [cx, cy, cz], half: [hx, hy, hz], yaw, pitch, outline } of panels) {
+  for (const name of only ? only.map((t) => `${t}.bin`) : readdirSync(tiles)) for (const { panels } of loadCityTile(own(readFileSync(tiles + name))).buildings) for (const { kind, surface, center: [cx, cy, cz], half: [hx, hy, hz], yaw, pitch, outline } of panels) {
     if ((kind !== 'floor' && kind !== 'roof') || OPEN.has(surface)) continue;
     // A roof slopes along its own z. Its height is that of the place above the square, not of its ridge, or a branch over the eaves would count as indoors.
     const c = Math.cos(yaw), s = Math.sin(yaw), flat = Math.max(Math.cos(pitch), 0.05), r = Math.hypot(hx, hz) + 0.6, along = (x, z) => ((x - cx) * s + (z - cz) * c) / flat, on = (x, z) => { const u = (x - cx) * c - (z - cz) * s, v = along(x, z); return Math.abs(u) <= hx && Math.abs(v) <= hz && (!outline || inside(u, v, outline)); };
@@ -50,10 +50,10 @@ export function readShapes(vegetation) {
   return info.variants.map((v) => { const all = []; for (const kind of ['bark', 'leaf']) { const [from, count] = v.lods[1][kind]; for (let q = 0; q < count; q += 3) { const k = part[kind].i[from + q] * 3; all.push(part[kind].p.subarray(k, k + 3)); } } const step = Math.max(1, all.length / 420), some = []; for (let q = 0; q < all.length; q += step) some.push(all[Math.floor(q)]); return some; });
 }
 
-/** Share of a plant that is inside rooms, 0 to 1. A row is x, y, z, turn, width, height, seed, kind, as in instances.bin; the maths is that of materials.ts. */
+/** Share of a plant that is inside rooms, 0 to 1, if every branch were half a metre longer: rooms begin half a metre behind the wall.  A row is x, y, z, turn, width, height, seed, kind, as in instances.bin; the maths is that of materials.ts. */
 export function share(rooms, shapes, r) {
   const pts = shapes[r[7]], c = Math.cos(r[3]), s = Math.sin(r[3]), code = Math.floor(r[6]), b = Math.floor(code / 64), lx = (code - b * 64 - 32) / 32, lz = (b - 32) / 32; let n = 0;
-  for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); if (rooms.inRoom(r[0] + px * c + pz * s + lx * lean, r[1] + py, r[2] + pz * c - px * s + lz * lean)) n++; }
+  for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); const dx = px * c + pz * s + lx * lean, dz = pz * c - px * s + lz * lean, far = 1 + 0.5 / Math.max(Math.hypot(dx, dz), 0.5); if (rooms.inRoom(r[0] + dx * far, r[1] + py, r[2] + dz * far)) n++; }
   return n / Math.max(pts.length, 1);
 }
 /** One of the 420 points is one leaf in a room, and one leaf is seen: it sticks out of a wall. */
