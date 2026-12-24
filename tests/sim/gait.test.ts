@@ -42,7 +42,7 @@ test('from any speed to any other he gets there, and on the way legs push no har
     let ticks = 0;
     for (; ticks < 300 && (v[0] !== to[0] || v[2] !== to[1]); ticks++) {
       // He brakes harder the faster he is.
-      const [x, , z] = v, hardest = Math.max(PUSH.start, PUSH.bend, PUSH.brake + PUSH.harder * size(v));
+      const [x, , z] = v, hardest = Math.max(PUSH.start, PUSH.bend, (PUSH.brake + PUSH.harder * size(v)) * PUSH.back);
       drive(v, to[0], to[1], grip, dt);
       assert.ok(Math.hypot(v[0] - x, v[2] - z) <= hardest * grip * dt + 0.02, `a jerk from ${from} to ${to}`);
       assert.ok(Math.hypot(v[0] - to[0], v[2] - to[1]) <= Math.hypot(x - to[0], z - to[1]) + 1e-9, 'never away from it');
@@ -57,8 +57,10 @@ test('sideways, backwards and uphill are slower, and nothing in between is faste
   assert.ok(Math.abs(facing(0) - SIDEWAYS) < 1e-9 && Math.abs(facing(-1) - BACKWARDS) < 1e-9);
   for (let a = -1; a < 1; a += 0.01) assert.ok(facing(a) >= BACKWARDS - 1e-9 && facing(a + 0.01) >= facing(a) - 1e-9 && facing(a + 0.01) - facing(a) < 0.01, `${a}`);
   assert.equal(steepness(0), 1);
-  for (let r = -2; r < 2; r += 0.05) assert.ok(steepness(r) <= 1 && steepness(r) >= 0.6, `${r}`);
-  assert.ok(steepness(0.6) < steepness(-0.6), 'up is harder than down');
+  for (let r = -2; r < 2; r += 0.05) assert.ok(steepness(r) <= 1 && steepness(r) >= 0.3 && steepness(r) >= steepness(r + (r < 0 ? -0.05 : 0.05)), `${r}`);
+  // Up it is the legs, down it is the care he takes, and both cost a sprinter more than somebody who walks.
+  for (const rise of [0.6, -0.6]) assert.ok(steepness(rise, PACE.sprint) < steepness(rise, PACE.jog) && steepness(rise, PACE.jog) < steepness(rise, PACE.walk), `${rise}`);
+  assert.ok(steepness(-0.6) < steepness(0.6), 'down the stairs he is more careful than up');
 });
 test('in the game he reaches each pace and no more, and stands still soon after the keys are up', () => having(() => {
   for (const [name, buttons, pace] of [['jog', 0, PACE.jog], ['sprint', B.sprint, PACE.sprint], ['aim', B.aim, PACE.aim], ['crouch', B.crouch, PACE.crouch]] as const) {

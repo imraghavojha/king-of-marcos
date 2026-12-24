@@ -64,7 +64,8 @@ test('stairs, vault and mantle respect headroom, ladder climbs and water slows',
     const g = new Game(config(), { buildings: [building(wall([0, height / 2, -1.5], [2, height / 2, 1]))] });
     advance(g, 1, frame(height > 0.4 ? B.jump : 0, 1));
     if (height > 0.4) assert.equal(g.s.players[0].motion?.action, height > 1 ? 'climb' : 'vault');
-    advance(g, height > 0.4 ? 16 : later(5) + later(1) * 4 - 4);
+    if (height > 0.4) advance(g, 16);
+    else for (let t = 0; t < 30 && g.s.players[0].position[1] < height - 0.01; t++) advance(g, 1, frame(0, 1));
     assert.ok(Math.abs(g.s.players[0].position[1] - height) < 0.01);
   }
   const g = new Game(config(), { mission: arena({ ladders: [{ foot: [0, 0, 0], height: 3 }] }) });

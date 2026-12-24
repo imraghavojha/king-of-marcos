@@ -16,7 +16,8 @@ withGait('speed builds up and runs out', () => {
   assert.ok(speed(go(man(), 20, 1, Button.sprint)) < PACE.sprint * 0.9); assert.ok(speed(go(man(), 50, 1, Button.sprint)) > PACE.sprint * 0.97);
   const stop = go(go(man(), 60, 1, Button.sprint), 9, 0); assert.ok(speed(stop) > 1, 'nobody stops from a sprint in 0.3 s'); assert.ok(speed(go(stop, 24, 0)) < 0.05);
   const run = go(man(), 60, 1, Button.sprint), steps = (keys: number) => { let p = run, n = 0; while (speed(p) > 0.05 && n < 60) { p = go(p, 1, 0, keys); n++; } return n; };
-  assert.ok(steps(0) >= 26 && steps(0) <= 31, `a free stop takes ${steps(0)} steps of 1/30 s`); assert.ok(steps(Button.aim) <= 20, 'who aims stands sooner');
+  assert.ok(steps(0) >= 24 && steps(0) <= 29, `a free stop takes ${steps(0)} steps of 1/30 s`); assert.ok(steps(Button.aim) <= 20, 'who aims stands sooner');
+  let p = go(man(), 60, 1), n = 0; while (speed(p) > 0.15 && n < 60) { p = go(p, 1, 0); n++; } assert.ok(n >= 13 && n <= 16, `from a jog ${n} steps`);
 });
 withGait('a walk takes its time, and turning back there is a moment without a push', () => {
   const calm = { ...man(), stroll: true }; assert.ok(speed(go(calm, 9, 1)) < PACE.walk * 0.85); assert.ok(speed(go(calm, 19, 1)) > PACE.walk * 0.95);
@@ -24,7 +25,7 @@ withGait('a walk takes its time, and turning back there is a moment without a pu
 });
 withGait('stairs and slopes cost speed, down more than up', () => {
   const on = (rise: number, buttons = 0) => speed(go(man(), 70, 1, buttons, { groundHeight: (_x, z) => -z * rise }));
-  assert.ok(on(-0.586) > 1.8 && on(-0.586) < 2.05, `down ${on(-0.586)}`); assert.ok(on(0.586) > on(-0.586)); assert.ok(on(-0.25) < PACE.jog * 0.85); assert.ok(on(-0.586, Button.sprint) < 3);
+  assert.ok(on(-0.586) > 1.8 && on(-0.586) < 2.05, `down ${on(-0.586)}`); assert.ok(on(0.586) > on(-0.586)); assert.ok(on(-0.25) < PACE.jog * 0.85); assert.ok(on(-0.586, Button.sprint) < 2.5);
 });
 withGait('a blow makes him stagger and not skate', () => {
   for (const [blow, most] of [[6, 0.75], [9, 1.1], [13, 1.6]]) { const p = go(man(), 1, 0); strike(p, blow, 0); const end = go(p, 45, 0); assert.ok(end.position[0] > 0.2 && end.position[0] < most, `${blow} m/s carried him ${end.position[0].toFixed(2)} m`); assert.equal(end.motion!.thrown, undefined); }
@@ -40,3 +41,11 @@ withGait('the same keys give the same steps, also when they are played again fro
   const whole = go(go(man(), 20, 1, Button.sprint), 20, -1), half = structuredClone(go(man(), 20, 1, Button.sprint)); assert.deepEqual(go(half, 20, -1), whole);
 });
 test('what he wants fits into one whole number', () => { const out = { x: 0, z: 0 }; for (const [x, z] of [[0, 0], [3.5, 0], [-6, 2], [0.125, -7]]) { wished(packWish(x, z), out); assert.ok(Math.abs(out.x - x) <= 0.0625 && Math.abs(out.z - z) <= 0.0625); } });
+withGait('he gets up a floor that tips, and slides on it when he does nothing', () => {
+  const up = (degrees: number, keys: number, moveY: number) => {
+    const a = (degrees * Math.PI) / 180, height = (_x: number, z: number) => -z * Math.tan(a), course = { now: 0, normal: [0, Math.cos(a), Math.sin(a)], found: 0, state: { sweeps: [] }, def: {}, under: () => -1, carry() {}, overlap: () => 0, moving: () => false, top: height, open: () => false };
+    const world = { groundHeight: height, course } as unknown as MovementWorld, p = go(man(), 90, moveY, keys, world), z = p.position[2]; return z - go(p, 30, moveY, keys, world).position[2];
+  };
+  assert.ok(up(20, 0, 1) > 2.4); assert.ok(up(24, Button.sprint, 1) > 2.8); assert.ok(up(28, Button.sprint, 1) > 1.4 && up(28, Button.sprint, 1) < 3); assert.ok(up(32, Button.sprint, 1) > 0.8);
+  assert.ok(up(28, 0, 1) < 0, 'a jog is not enough there'); assert.ok(up(28, 0, 0) < -3, 'who stands still slides');
+});

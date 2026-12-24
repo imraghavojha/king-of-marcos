@@ -26,8 +26,8 @@ export const PUSH = {
   start: 8.5, late: 2.6, stroll: 4.3,
   /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. Turning back he goes through this too, so there is a moment in which he hardly moves. */
   rest: 0.45, off: 1.2,
-  /** Against the way he goes: letting go of the keys, or turning back. Hard first and soft at the end: so much, and more for every metre per second he has. */
-  brake: 3.4, harder: 1.4,
+  /** Against the way he goes: letting go of the keys, or turning back. So much, and a little more for every metre per second he has. */
+  brake: 7.2, harder: 0.05,
   /** Times the brake: when he pushes off the other way, and when it matters, that is aiming, shooting or going down behind cover. */
   back: 1.35, hurry: 1.6,
   /** Across it: how tight a bend can be. Radius = speed² / bend. */
@@ -37,7 +37,7 @@ export const PUSH = {
 /** Metres per second that are left to him right after a blow that was faster than he can run. */
 const THROWN = 3;
 /** What is left of the pace on stairs or a slope as steep as stairs, up and down: at a walk, a jog, a sprint. Down, everybody is careful. */
-const CLIMB = [0.78, 0.62, 0.52], DESCEND = [0.72, 0.54, 0.45];
+const CLIMB = [0.78, 0.62, 0.52], DESCEND = [0.72, 0.54, 0.37];
 
 /**
  * Everybody moves this way, on the server and on every machine. Alone, `?gait=1` brings back the old one for a comparison; the simulation of
@@ -49,7 +49,7 @@ export const gait = { on: !/[?&]gait=1\b/.test(query) || /[?&](host|join)=/.test
 /** What of his pace is left when he goes this way without turning his body: 1 forwards, 0 sideways, -1 backwards. */
 export const facing = (along: number) => SIDEWAYS + ((along > 0 ? 1 : BACKWARDS) - SIDEWAYS) * along * along;
 /** `rise`: metres up per metre forwards, `pace`: metres per second on the flat. */
-export function steepness(rise: number, pace: number) {
+export function steepness(rise: number, pace: number = PACE.jog) {
   const [walk, jog, sprint] = rise > 0 ? CLIMB : DESCEND, k = Math.max(0, Math.min(2, pace < PACE.jog ? (pace - PACE.walk) / (PACE.jog - PACE.walk) : 1 + (pace - PACE.jog) / (PACE.sprint - PACE.jog)));
   return 1 - (1 - (k < 1 ? walk + (jog - walk) * k : jog + (sprint - jog) * (k - 1))) * Math.min(1, Math.abs(rise) / 0.6);
 }

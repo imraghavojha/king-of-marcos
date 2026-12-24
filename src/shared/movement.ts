@@ -535,10 +535,19 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       if (gait.on && grounded && !swimming) {
-        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz, pace) : pace;
+        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * (slip < 1 ? 1 - (1 - hill(world, p, dx, dz, pace)) * (1 - slip) : 1) : pace;
         m.wish = packWish(dx * on, dz * on);
         if (staggers) stagger(v, dx * on, dz * on);
         else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch);
+        // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
+        if (slip) {
+          const steep = Math.sqrt(downX * downX + downZ * downZ), a = downX / steep, b = downZ / steep, back = (v[0] - dx * on) * a + (v[2] - dz * on) * b;
+          if (back > 0) {
+            const hold = back * 0.49 * (1 - 0.91 * slip) * Math.min(1, slip * 3);
+            v[0] -= a * hold;
+            v[2] -= b * hold;
+          }
+        }
       } else {
         v[0] += (dx * pace - v[0]) * a;
         v[2] += (dz * pace - v[2]) * a;
@@ -547,8 +556,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     p.stance = down ? 'downed' : floored ? 'dive' : crouch ? 'crouch' : 'stand';
   }
   if (slip) {
-    v[0] += downX * 18 * dt * slip;
-    v[2] += downZ * 18 * dt * slip;
+    // Who works his way up on all he has gets a quarter less of the pull.
+    const pull = 18 * dt * slip * (gait.on && len > 0.2 && dx * downX + dz * downZ < 0 ? 1 - 0.25 * slip : 1);
+    v[0] += downX * pull;
+    v[2] += downZ * pull;
   }
   if (slip > 0.6 && !down && !floored && !m.ticks && v[1] <= 0 && v[0] * downX + v[2] * downZ > 2.2 * Math.hypot(downX, downZ)) {
     p.stunt = { kind: 'skid', on: course!.found, t: p.stunt ? p.stunt.t + 1 : 0, n: 0, u: 0, face: Math.atan2(-v[0], -v[2]) };
