@@ -1,0 +1,20 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":1,"minutes":2.6,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":3.6,"pulls30cm":0.43,"jumps":0,"kbs":11.2,"kbsTop":16.6,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":110,"stopped":""}
+  PULL put somewhere                33  >5cm    32  >30cm   28  middle 16.53  worst 71.98
+  PULL on foot                      28  >5cm    18  >30cm    1  middle 0.07  worst 0.42
+  PULL beside a vehicle             10  >5cm     8  >30cm    0  middle 0.14  worst 0.17
+  PULL in a crowd                    7  >5cm     7  >30cm    3  middle 0.17  worst 0.41
+  PULL on a moving piece             6  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL getting in or out             3  >5cm     3  >30cm    3  middle 1.54  worst 2.52
+  JERKS a minute: on foot 2.7, riding 0 in 1.3 minutes, worst 2.52 m
+  PICTURE a soldier near by is in the wrong place: 67 in 1235 looks
+  PICTURE a soldier near by is missing: 16 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 15 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 1235 looks
+  PICTURE panels apart: 0 1 0 1
+  AT 35.7s friend 1 0.34 m in a crowd -599 14 -32.7 | crush undefined -> 20481
+  AT 35.8s friend 1 0.41 m in a crowd -599.3 14 -32.1 | velocity [-1.91,0,4.13] -> [-1.27,0,2.75]
+  AT 35.9s friend 1 0.34 m in a crowd -599.3 14 -32.1 | position [-599.08,14.05,-32.54] -> [-599.02,14.05,-32.66]; velocity [-1.92,0,4.12] -> [-1.84,0,3.94]; crush undefined -> 20481
+  AT 117.8s friend 1 0.42 m on foot -596.4 16.1 -48 | use "drive" -> null
+  AT 149.5s friend 1 2.52 m getting in or out -621.7 11.7 -79.7 | position [-620.05,11.78,-81.64] -> [-621.67,11.65,-79.71]; stance "driving" -> "stand"; crush undefined -> 6720; use "drive" -> null; vehicle 0 -> null
+  AT 149.4s friend 2 1.54 m getting in or out -621.8 11.7 -79.6 | position [-620.26,11.78,-80] -> [-621.67,11.65,-79.71]; velocity [0,0,0] -> [-4.89,0,3.48]; stance "driving" -> "stand"; health 100 -> 84; use "drive" -> null; vehicle 0 -> null
+  AT 149.6s friend 3 1.05 m getting in or out -621.5 11.6 -79.9 | position [-620.99,11.78,-80.83] -> [-621.61,11.65,-79.83]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "driving" -> "stand"; use "drive" -> null; vehicle 0 -> null

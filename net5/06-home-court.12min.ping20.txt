@@ -1,0 +1,12 @@
+GAME {"mission":"06-home-court","ping":20,"seed":1,"minutes":8,"acts":"doors keys pens out missing ready board dark zero box roof star over","complete":4,"pulls5cm":3.6,"pulls30cm":0,"jumps":0,"kbs":7.6,"kbsTop":12.4,"missing":4,"late":0,"twice":0,"waited":3.7,"dropped":0,"lost":0,"statuses":"","wall":225,"stopped":""}
+  PULL on foot                     115  >5cm    73  >30cm    0  middle 0.06  worst 0.27
+  PULL on a moving piece            64  >5cm    25  >30cm    0  middle 0.04  worst 0.08
+  PULL in a crowd                   13  >5cm    11  >30cm    0  middle 0.08  worst 0.13
+  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 14.18  worst 14.18
+  JERKS a minute: on foot 11.4, riding 0 in 0 minutes, worst 1.27 m
+  NOT HEARD mission 06-home-court doors (tick 1) x1, mission 06-home-court film/court (tick 1) x1, mission 06-home-court names/on (tick 1) x1, mission 06-home-court laces/up (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 63 in 3836 looks
+  PICTURE a friend is more than 0.5 m away from his place: 27 in 3836 looks
+  PICTURE told differ: 13 in 3836 looks
+  PICTURE props differ: 12 in 3836 looks
+  PICTURE course differ: 1 in 3836 looks

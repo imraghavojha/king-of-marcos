@@ -1,0 +1,1 @@
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":1,"habits":"still,blast","minutes":12,"groups":12,"wanted":585,"sent":7,"became":{"at home":3,"answer":2,"not asked: bell":1,"the same goal again":1},"both":0,"seen":["still 4:02","indoors 5:09"]}

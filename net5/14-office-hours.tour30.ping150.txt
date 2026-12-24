@@ -1,0 +1,23 @@
+GAME {"mission":"14-office-hours","ping":150,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":3.1,"pulls30cm":0.48,"jumps":0,"kbs":11.7,"kbsTop":15.8,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":0,"statuses":"","wall":62,"stopped":""}
+  PULL on foot                      25  >5cm    17  >30cm    2  middle 0.08  worst 0.64
+  PULL at the wheel                 24  >5cm    10  >30cm    1  middle 0.05  worst 0.39
+  PULL put somewhere                21  >5cm    21  >30cm   21  middle 75.00  worst 176.92
+  PULL downed                        3  >5cm     3  >30cm    1  middle 0.29  worst 0.34
+  PULL in a crowd                    2  >5cm     2  >30cm    1  middle 0.38  worst 0.38
+  PULL on a moving piece             2  >5cm     0  >30cm    0  middle 0.02  worst 0.02
+  PULL getting in or out             1  >5cm     1  >30cm    1  middle 2.34  worst 2.34
+  JERKS a minute: on foot 2.2, riding 11.5 in 0.3 minutes, worst 2.3 m
+  PICTURE a soldier near by is in the wrong place: 127 in 1477 looks
+  PICTURE a friend is more than 0.5 m away from his place: 82 in 1477 looks
+  PICTURE a soldier near by is missing: 8 in 1477 looks
+  PICTURE told differ: 8 in 1477 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1477 looks
+  PICTURE props differ: 1 in 1477 looks
+  PICTURE a vehicle is more than 1 m away from its place: 1 in 1477 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 68.5s friend 0 0.38 m in a crowd -671.9 -5.1 233.2 | crush undefined -> 16384
+  AT 100.3s friend 0 0.34 m downed -721.4 10.2 147 | stance "stand" -> "downed"; health 9 -> 0
+  AT 70.2s friend 1 0.64 m on foot -672 -5.1 232.5 | velocity [2.14,0,-4.19] -> [2.05,0,-4.14]
+  AT 97.4s friend 1 0.44 m on foot -720.7 10.2 146.4 | velocity [-2.35,0,0] -> [-2.35,0,-5.25]
+  AT 138.1s friend 2 2.34 m getting in or out -744 16.4 93.1 | position [-746.26,16.42,93.23] -> [-743.98,16.38,93.1]; velocity [0.12,0,-2.78] -> [0,0,-0.08]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 146.5s friend 2 0.39 m at the wheel -705.4 12.5 102.7 | pickup 5.1 m/s, expected 7.6

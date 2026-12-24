@@ -1,0 +1,23 @@
+GAME {"mission":"06-home-court","ping":150,"seed":1,"minutes":10.4,"acts":"doors keys pens out missing ready board dark zero box roof star over","complete":4,"pulls5cm":3.6,"pulls30cm":0.2,"jumps":0,"kbs":8.2,"kbsTop":15.7,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":293,"stopped":""}
+  PULL on foot                     108  >5cm    80  >30cm    7  middle 0.11  worst 1.15
+  PULL on a moving piece            74  >5cm    46  >30cm    0  middle 0.06  worst 0.29
+  PULL put somewhere                 3  >5cm     3  >30cm    3  middle 22.06  worst 23.40
+  PULL carried by a crowd            2  >5cm     2  >30cm    0  middle 0.20  worst 0.20
+  PULL stunt swept                   2  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  JERKS a minute: on foot 13.7, riding 0 in 0 minutes, worst 1.35 m
+  PICTURE a friend is more than 0.5 m away from his place: 213 in 4968 looks
+  PICTURE a soldier near by is in the wrong place: 162 in 4968 looks
+  PICTURE told differ: 27 in 4968 looks
+  PICTURE a soldier near by is missing: 25 in 4968 looks
+  PICTURE props differ: 11 in 4968 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 4968 looks
+  PICTURE another act: 2 in 4968 looks
+  PICTURE course differ: 1 in 4968 looks
+  PICTURE panels apart: 5 5 1 1
+  AT 556.5s friend 0 1.15 m on foot 586.3 -36.1 97.9 | velocity [4.56,0,-0.42] -> [1.48,0,-0.14]; stroll undefined -> true
+  AT 49s friend 1 0.37 m on foot 596.4 -36.1 86.6 | position [596.57,-36.05,85.72] -> [596.57,-36.05,86.07]; velocity [-0.81,0,1.86] -> [-0.81,0,2.5]; use null -> "work"
+  AT 17.2s friend 3 0.38 m on foot 600.5 -36.1 107.2 | the same
+  AT 175.8s friend 3 0.81 m on foot 598.4 -36.1 98.7 | the same
+  AT 391s friend 3 0.38 m on foot 577.1 -30.4 87 | the same
+  AT 411.9s friend 3 0.39 m on foot 574.1 -28.6 91.6 | the same
+  AT 422.5s friend 3 0.31 m on foot 573.6 -28.4 91.7 | the same

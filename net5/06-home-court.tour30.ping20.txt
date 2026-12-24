@@ -1,0 +1,16 @@
+GAME {"mission":"06-home-court","ping":20,"seed":1,"minutes":6.1,"acts":"doors keys pens out missing ready board dark zero box roof star","complete":0,"pulls5cm":3,"pulls30cm":0.09,"jumps":0,"kbs":8.1,"kbsTop":12.7,"missing":4,"late":0,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":159,"stopped":""}
+  PULL on foot                      72  >5cm    45  >30cm    1  middle 0.06  worst 0.34
+  PULL on a moving piece            65  >5cm    19  >30cm    0  middle 0.04  worst 0.13
+  PULL put somewhere                47  >5cm    47  >30cm   42  middle 7.47  worst 51.61
+  PULL in a crowd                    4  >5cm     4  >30cm    0  middle 0.09  worst 0.09
+  PULL stunt grip                    2  >5cm     1  >30cm    1  middle 0.68  worst 0.68
+  PULL stunt swept                   2  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  JERKS a minute: on foot 12.2, riding 0 in 0 minutes, worst 1.15 m
+  NOT HEARD mission 06-home-court doors (tick 1) x1, mission 06-home-court film/court (tick 1) x1, mission 06-home-court names/on (tick 1) x1, mission 06-home-court laces/up (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 51 in 2912 looks
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 2912 looks
+  PICTURE told differ: 8 in 2912 looks
+  PICTURE props differ: 6 in 2912 looks
+  PICTURE course differ: 1 in 2912 looks
+  AT 231.1s friend 0 0.68 m stunt grip 598.8 -30.2 83.6 | velocity [0.63,0,1.5] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":3,"t":0,"n":0,"u":4.28,"face":-3.1,"with":1}
+  AT 226.7s friend 3 0.34 m on foot 601.3 -29.9 83.6 | position [601.31,-29.93,83.77] -> [601.26,-29.61,83.79]; velocity [0.83,0,-1.5] -> [0.15,-0.6,-1.09]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":573.53,"y":-26.75,"z":89.89} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":573.53,"y":-26.75,"z":89.89}; stance "stand" -> "air"

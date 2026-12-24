@@ -1,0 +1,28 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":1,"minutes":9.9,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":2.6,"pulls30cm":0.34,"jumps":0,"kbs":9.9,"kbsTop":15.6,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":258,"stopped":""}
+  PULL on foot                      98  >5cm    59  >30cm    1  middle 0.08  worst 1.02
+  PULL beside a vehicle             41  >5cm    16  >30cm    0  middle 0.04  worst 0.27
+  PULL in a crowd                   10  >5cm     9  >30cm    4  middle 0.24  worst 0.51
+  PULL stunt grip                   10  >5cm     8  >30cm    7  middle 1.23  worst 2.32
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 26.39  worst 37.24
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.11  worst 0.11
+  JERKS a minute: on foot 10.1, riding 0 in 0 minutes, worst 0.42 m
+  PICTURE a soldier near by is in the wrong place: 199 in 4743 looks
+  PICTURE a friend is more than 0.5 m away from his place: 143 in 4743 looks
+  PICTURE a soldier near by is missing: 33 in 4743 looks
+  PICTURE walls that stand here and not there, or the other way round: 18 in 4743 looks
+  PICTURE told differ: 8 in 4743 looks
+  PICTURE course differ: 1 in 4743 looks
+  PICTURE another act: 1 in 4743 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 270.4s friend 0 0.38 m in a crowd -490.2 5.1 -5.2 | crush undefined -> 16384
+  AT 270.5s friend 0 0.33 m in a crowd -490.5 5.1 -5 | position [-489.85,5.12,-5.3] -> [-489.95,5.12,-5.45]; velocity [-2.82,0,4.66] -> [-3.39,0,2.85]; crush undefined -> 1
+  AT 446.1s friend 0 2.32 m stunt grip -610.4 24.9 -46.1 | velocity [0.68,0,4.49] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1.82,"face":-0.79,"with":3}
+  AT 447.8s friend 0 0.93 m stunt grip -610.9 24.9 -45.4 | stunt {"kind":"grip","on":0,"t":48,"n":0,"u":1.82,"face":-0.79,"with":3} -> undefined; use "help" -> null
+  AT 569.5s friend 1 1.02 m on foot -426.3 -3.5 206.9 | velocity [0,0,0] -> [-8.99,2.6,0.46]; health 100 -> 60
+  AT 444.2s friend 2 2.05 m stunt grip -610.2 24.9 -46 | velocity [0,5.12,0] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1.64,"face":-0.79,"with":0}
+  AT 445.8s friend 2 0.93 m stunt grip -609.4 24.7 -46.4 | stunt {"kind":"grip","on":0,"t":50,"n":0,"u":1.64,"face":-0.79,"with":0} -> undefined
+  AT 445.9s friend 2 1.51 m stunt grip -609.3 24.9 -45 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-608.66,"y":25.8,"z":-45.37,"pressing":12} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-608.66,"y":25.8,"z":-45.37}; stance "crouch" -> "stand"; stunt {"kind":"grip","on":0,"t":51,"n":0,"u":1.64,"face":-0.79,"with":0} -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.2,"face":-0.79,"with":1}
+  AT 534.6s friend 2 0.51 m in a crowd -494.4 5.9 49.3 | crush undefined -> 4
+  AT 534.7s friend 2 0.35 m in a crowd -493.8 5.9 49.5 | velocity [5.53,0,4.71] -> [3.69,0,3.14]; crush undefined -> 1
+  AT 417.8s friend 3 1.23 m stunt grip -609.3 24.9 -45 | velocity [0.04,0,-0.55] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":0.25,"face":-0.79,"with":0}
+  AT 465s friend 3 1.69 m stunt grip -612.1 24.9 -47.8 | velocity [-4.2,0,-5.91] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":4.24,"face":-0.79,"with":2}

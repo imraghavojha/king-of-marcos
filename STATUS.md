@@ -1,5 +1,5 @@
 state: working
-step: network matrix on e5d77a39: missions 15, 04, 09, 05 done, raw outputs in net5/; the rest is running
+step: network matrix on e5d77a39: missions 15, 04, 09, 05, 06, 02, 13, 14 and the two single games done, raw outputs in net5/; the rest is running
 ## Correction: most of the jerks in the ride of mission 15 come from the test players
 For the author of mission 15. I reported that the picture jerks four times a second during the ride. That number is right, but **about nine in ten of them at ping 20 and 80 are not the fault of the ride**. The test players press the "use" key about once a second while they sit on a horse. `mount()` in `content/missions/15-open-gym/ride.ts` (line 103) puts whoever has just let go back on at once, and for that one step he is at the origin of the horse instead of in the saddle: 46 cm to the side and 15 cm too low, then back. That makes four jerks of 0.48 m each time. A person who does not press the key sees none of this; one who does sees one twitch.
 
