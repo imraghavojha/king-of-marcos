@@ -258,8 +258,8 @@ export default {
   ],
 } satisfies Mission;
 
-/** While it leans: over there. And once they are, back to the edge they have come over, to see it go. */
-const across = (c: C) => (since(c, 'lean/back') < 0 ? 'stays' : 'edge');
+/** While it leans: over there, as soon as the boards are gone. And once they are, back to the edge they have come over, to see it go. */
+const across = (c: C) => (since(c, 'lean/split') < 0 ? 'leans' : since(c, 'lean/back') < 0 ? 'stays' : 'edge');
 /** Whoever of theirs is still after them close by gives up. */
 function armed(c: C) {
   const g = host(c), v = g.s.army.view, ids: number[] = [];
