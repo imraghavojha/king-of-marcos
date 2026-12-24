@@ -1,8 +1,8 @@
 diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
-index bec9979..3728a4e 100644
+index 14b03bae..e393ecf4 100644
 --- a/src/sim/groups/ground.ts
 +++ b/src/sim/groups/ground.ts
-@@ -50,7 +50,8 @@ export function front(c: Band, lead = c.men): Front {
+@@ -49,7 +49,8 @@ export function front(c: Band, lead = c.men): Front {
  /** Those of a role who are still there, from the left to the right. Nobody ever has to cross the line. */
  export const line = (c: Band, f: Front, role: string) => {
    const men = c.in(role);
@@ -13,22 +13,17 @@ index bec9979..3728a4e 100644
  /**
   * Every hit throws a man with a big shield out of step. The front waits for them, or those behind would walk past their own
 diff --git a/tests/sim/groups-ride.test.ts b/tests/sim/groups-ride.test.ts
-index 3c9bcab..52603e7 100644
+index 57ce33c6..29330362 100644
 --- a/tests/sim/groups-ride.test.ts
 +++ b/tests/sim/groups-ride.test.ts
-@@ -1,6 +1,6 @@
+@@ -1,9 +1,32 @@
  import test from 'node:test';
  import assert from 'node:assert/strict';
 -import { field, band, has, look, middle, pain, run, type Game } from './groups-field.ts';
 +import { field, band, has, look, middle, pain, run, wound, type Game } from './groups-field.ts';
  import '../../src/sim/groups/index.ts';
+ import { gait } from './clock.ts';
  
- test('riders: a horse does not stop in the middle of a charge to let its rider strike, and he still hits', () => {
-@@ -27,3 +27,26 @@ test('riders: a horse does not stop in the middle of a charge to let its rider s
-   }
-   assert.ok(hurt >= 80, `${hurt}`);
- });
-+
 +test('riders: a man who was running away when they formed gets a place in the line once he is calm, even as the last of it', () => {
 +  const { g } = field({ kind: 'riders', far: 24 }),
 +    a = g.s.army,
@@ -51,3 +46,7 @@ index 3c9bcab..52603e7 100644
 +  }
 +  assert.ok(a.hp[late] > 0 && band(g), 'he or his band did not last long enough to need a place');
 +});
++
+ test('riders: a horse does not stop in the middle of a charge to let its rider strike, and he still hits', () => {
+   let hurt = 0;
+   for (const seed of [1, 2, 3]) {

@@ -1,10 +1,10 @@
 diff --git a/src/shared/course.ts b/src/shared/course.ts
-index 01e3b49..16578bb 100644
+index 202cd5f1..8779fd5a 100644
 --- a/src/shared/course.ts
 +++ b/src/shared/course.ts
-@@ -461,8 +461,11 @@ export class Course {
+@@ -477,8 +477,11 @@ export class Course {
        for (const s of solids)
-         for (let j = 0; j < n; j++) {
+         for (let j = 0; j < n && !(eye && thin(s.h)); j++) {
            const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1], X = x - s.c[0], Z = z - s.c[2];
 -          const o = [0, 1, 2].map((k) => s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z);
 -          const q = o.map((v, k) => Math.max(-s.h[k], Math.min(s.h[k], v)));
@@ -17,7 +17,7 @@ index 01e3b49..16578bb 100644
            if (d >= r) continue;
            if (d > 1e-6) n0 = o.map((v, k) => (v - q[k]) / d);
 diff --git a/src/shared/height.ts b/src/shared/height.ts
-index 15daff0..3693070 100644
+index 15daff0e..3693070c 100644
 --- a/src/shared/height.ts
 +++ b/src/shared/height.ts
 @@ -73,6 +73,8 @@ export class HeightField {

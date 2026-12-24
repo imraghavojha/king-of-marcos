@@ -1,21 +1,21 @@
 diff --git a/content/missions/14-office-hours/index.ts b/content/missions/14-office-hours/index.ts
-index 6aa76085..aed978e0 100644
+index 01f9fc1f..3eeef2b6 100644
 --- a/content/missions/14-office-hours/index.ts
 +++ b/content/missions/14-office-hours/index.ts
-@@ -98,7 +98,7 @@ export default {
+@@ -99,7 +99,7 @@ export default {
        goal: 'Up to the crane',
        // They have a routine. It goes on until somebody sees a stranger, or hears one.
        quiet: true,
 -      region: ['site', 'street', 'road'],
 +      region: ['site', 'corner', 'street', 'road'],
-       beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? null : 'top'),
+       beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? null : gone(c) ? OTHER : 'top'),
        arrive: [cue('film/printer')],
        population: [
 diff --git a/content/missions/14-office-hours/places.ts b/content/missions/14-office-hours/places.ts
-index 3fb8c7ec..5b27fe87 100644
+index 34569dd0..2c42ddbd 100644
 --- a/content/missions/14-office-hours/places.ts
 +++ b/content/missions/14-office-hours/places.ts
-@@ -42,6 +42,8 @@ export const areas = {
+@@ -43,6 +43,8 @@ export const areas = {
    scaffold: spot([-813.5, 5.6, 239.6], 5, 4),
    /** Round the corner, seventy metres from where the mission begins. At sixteen metres they shot into the opening film. */
    northStreet: spot([-672, -7.6, 300], 9, 4),
