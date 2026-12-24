@@ -22,8 +22,7 @@ Each patch goes in with `git apply tests/needs/<name>.patch` and fits `build` 48
 - **Mission 12** `bench.patch`: the lamp on the bench is there twice.
 - **SIGNALS.md** `signals.patch`: lines for missions 1, 2, 4, 12, 14 and 16.
 - `speaker.patch`, `speed.patch`: as before.
-- **Sound**: `tools/audio/listen/signals.test.mjs` finds 240 signals of `life/` in missions 4, 12, 14, 15, 16 without a sound or a reason, and nine speakers without a voice: spearman, porter, penitent, bethann, imani, luis, ofelia, oven, phil.
-- **Cloud pack**: `audio.tar.zst` of `cloud-inputs-1224-1021` was not in the release at 16:35 UTC. The rest is, and the tower and the people are right now.
+- **Sound**: two tests of `tools/audio/listen/signals.test.mjs` fail: prisoner and rider have no voice, and the ear does not know the signals of the road in mission 4 (`road/asks`, `road/up<n>`, `road/turn<n>`, `road/enough`, `road/wait`, `road/out` and what follows in `road.ts`).
 - **Types**: `tests/needs/speed/ways.ts` imports `Ways`, which only `speed/4-ways.patch` exports. Until that is in, `tsc` fails on it.
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
