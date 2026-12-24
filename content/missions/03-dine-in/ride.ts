@@ -113,7 +113,7 @@ function crowd(c: C) {
     c.act({ group: 'angry', pose: 'join' });
   }
   const lit = n['ride/on'] !== undefined, at = lit || !her ? v.position : her.position;
-  if (lit && mark(c, 'crowd/turned')) c.act(lines.light);
+  if (lit && since(c, 'ride/on') > 3.2 && mark(c, 'crowd/turned')) c.act(lines.light);
   for (const [k, i] of slotsOf(c, 'crowd').entries()) walk(c, i, [at[0] + Math.sin(k * 2.4) * 4, at[1], at[2] + Math.cos(k * 2.4) * 4], 4.6 + (k % 3) * 0.3, at, anim.brace);
 }
 

@@ -17,7 +17,7 @@ const cue = (signal: string): Action => ({ signal });
 
 // ---- The truce in the camp
 /** Groups that were told to let you through. */
-const GUARDS = ['pikes', 'guard', 'warden', 'door', 'hunt'], FOLK = ['mess', 'hungry', 'tailor'];
+const GUARDS = ['pikes', 'guard', 'warden', 'door', 'hunt'], FOLK = ['mess', 'moths', 'lamp', 'hungry', 'tailor'];
 export const rude = (c: C) => c.counters.rude !== undefined;
 /** Somebody has a gun up, or has used one, on the way in. Then there is a fight in the car park, and supper all the same. */
 export function truce(c: C) {
@@ -217,7 +217,8 @@ export function van(c: C) {
   v.route = [way[i]];
   v.waypoint = 0;
   // Nobody is run over by a cook.
-  v.cruise = since(c, 'van/left') > 1.5 && !alive(c).some((p) => flat(p.position, v.position) < 3.6) ? 9 : 0;
+  // She says where to first, out of the window.
+  v.cruise = since(c, 'van/left') > 7.4 && !alive(c).some((p) => flat(p.position, v.position) < 3.6) ? 9 : 0;
   if (!v.cruise) v.speed = 0;
 }
 

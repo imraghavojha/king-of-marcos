@@ -3,6 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { soaped } from './soaped.ts';
+import { lampProp, moths, mothSpawns } from './moths.ts';
 import { apart, fooled, loud } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { stores } from './boss.ts';
@@ -99,7 +100,8 @@ export default {
     { throttle: 'van', enabled: false },
     { person: 'cook', kind: 'neighbour', at: 'cooler' },
     // The camp. They have been told to let you through, and most of them have never seen you this close.
-    men('levy', 'kettle', 14, 'mess', 'eat'),
+    men('levy', 'kettle', 4, 'mess', 'eat'),
+    ...mothSpawns,
     men('levy', 'line', 16, 'hungry', 'guard'),
     // One in seven will not forget which side he is on. The others came for soup.
     ...avenue.map(({ at, yaw }, i): Action => ({ spawn: { unit: i % 7 === 3 ? 'spearman' : i % 11 === 5 ? 'priest' : 'levy', at, yaw, group: i % 7 === 3 ? 'pikes' : 'mess', pose: i % 5 === 0 ? 'eat' : 'spectate', fixed: true, contingent: i % 3 ? 'redBoar' : 'pilgrims' } })),
@@ -143,7 +145,7 @@ export default {
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
     { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
-    ...handles, plugProp, pushProp, keysProp,
+    ...handles, plugProp, pushProp, keysProp, lampProp,
   ],
   acts: [
     {
@@ -157,7 +159,7 @@ export default {
       pressure: { limit: 8, rest: [18, 28], mix: house, mobs: false, specials: false },
       beats: [
         ...always,
-        alive('lesson', lesson),
+        alive('lesson', lesson), alive('moths', moths),
         { id: 'low', when: (c) => c.elapsed > 13, actions: [lines.low] },
         { id: 'thanks', gap: 4, when: (c) => !rude(c) && !!c.near('line', 11), actions: [lines.thanks] },
         { id: 'sole', gap: 4, when: (c) => !rude(c) && !!c.near('cobbler', 7), actions: [lines.sole] },
@@ -186,7 +188,7 @@ export default {
       arrive: [cue('kitchen/open'), { setProp: 'breakerPin', active: false }, { setProp: 'pullChain', active: false }],
       beats: [
         ...always,
-        alive('kitchen', kitchen),
+        alive('kitchen', kitchen), alive('moths', moths),
         { id: 'hands', gap: 2, when: (c) => c.counters['said/his'] !== undefined && since(c, 'said/his') > 2, actions: [lines.hands] },
       ],
       nudge: () => [lines.idleKitchen],
@@ -313,13 +315,15 @@ export default {
         { id: 'chase', when: (c) => loud(c) > 3 && !kindness(c), actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
         { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
         { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
-        { id: 'plan', gap: 3.4, when: (c) => c.counters['van/go'] !== undefined, actions: [lines.van2, lines.van3, cue('delivery/lit')] },
+        // One thing at a time: it runs, take that one, and only then where to.
+        { id: 'plan', when: (c) => since(c, 'van/go') > 1.8, actions: [lines.van2, cue('delivery/lit')] },
+        { id: 'where', when: (c) => since(c, 'van/go') > 5.6, actions: [lines.van3] },
         { id: 'believed', gap: 2, when: (c) => c.counters['van/believed'] !== undefined && !!c.near('van', 9), actions: [lines.believed] },
         { id: 'roll', when: (c) => (!c.vehicle('van')?.health || c.elapsed > 105) && !pushing(c) && mark(c, 'van/go'), actions: [] },
         { id: 'lean', when: (c) => !!c.near('van', 8) && c.counters['van/go'] === undefined && mark(c, 'push/at'), actions: [] },
       ],
       nudge: (c) => [pushing(c) ? lines.idlePush : lines.idleLane],
-      done: (c) => c.id === 'lane' && since(c, 'van/go') > 7,
+      done: (c) => c.id === 'lane' && since(c, 'van/go') > 9,
     },
     {
       // She goes one way with the children, and whoever has the light goes the other.

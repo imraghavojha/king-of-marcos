@@ -1,7 +1,8 @@
 state: ready
-step: the critique of 24 December, change 1 of 5: `call` is out. The other four follow one by one
+step: the critique of 24 December, changes 1 and 2 of 5. The other three follow one by one
 
 **`call` is gone, cart, van and all.** The critic is right: by then the danger is over, and the cart was mission 2 once more. `hide` leads straight to `home`. He with the soap in his eyes sits on the kerb in `hide`: when the riders look, he answers for everybody, once ("It's me! Only me, and some of the lads!"), and when the two lights come he asks whether it is morning. The numbers below are from before that.
+**The van.** It runs, "They chase lights. Take the taco car.", 4 s later "Keep it lit. I'll be at the car wash.", and only then she drives off. "After the light!" comes 3 s after somebody is at the wheel. **And the light is seen at 0:20:** a man walks past the fires with a lantern, ten get up and follow, he stops, they stop, and in the end they sit round it. Not a word.
 ## Take over
 - `content/missions/03-dine-in/` (new: `fires.ts`, `chores.ts`)
 - `src/client/stage/missions/03.ts`

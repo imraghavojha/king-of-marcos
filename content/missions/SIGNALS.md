@@ -287,6 +287,9 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | wash/kept | Somebody is still in his seat, and the doors do not close any more. |
 | camp/silence | Nobody is there any more. |
 | home/search | Two riders come back, a lantern each. |
+| moths/up | Twenty seconds in. One of them walks off with a lantern, and ten get up and go after it. Prop `lantern`: its `position` is where the light is. |
+| moths/turn | He stops and turns round. They stop. |
+| moths/down | He has put it down, and they sit round it. |
 | soap/told | He on the kerb, who cannot open his eyes, answers for everybody. For 5 s the riders believe him. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
 | light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |

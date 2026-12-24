@@ -1104,6 +1104,36 @@ test('hide: whoever stands in the open has a few seconds more, because of him, a
   assert.ok(vouched - alone > 4 && vouched - alone < 7, vouched + ' ' + alone);
 });
 
+test('among: ten men get up for a lantern, stop when it stops, and sit down round it', () => {
+  const g = start(), a = g.s.army, v = a.view, lantern = () => g.s.props.find((p) => p.id === 'lantern')!.position;
+  const from = [...lantern()] as Vec3, far = () => slots(g, 'moths').map((i) => apart([v.x[i], 0, v.z[i]], [lantern()[0], 0, lantern()[2]]));
+  const events = stay(g, 20), mid = [...lantern()] as Vec3;
+  assert.ok(said(events, 'moths/up') && said(events, 'moths/turn') && apart(from, mid) > 7, 'at 0:20 it is on its way');
+  assert.ok(Math.min(...far()) < 3 && Math.max(...far()) < 8, 'and they are behind it: ' + far().map((x) => x.toFixed(1)));
+  const rest = stay(g, 30);
+  assert.ok(said(rest, 'moths/down') && far().every((d) => d < 3.6) && slots(g, 'moths').every((i) => v.pose[i] === 1), far().map((x) => x.toFixed(1)).join(' '));
+  const h = start();
+  stay(h, 16);
+  h.s.counters.rude = h.s.time;
+  stay(h, 1);
+  assert.ok(!said(stay(h, 20), 'moths/down'), 'nobody follows a light while there is shooting');
+});
+test('lane: it runs, take that one, and where to: one after the other, and only then she drives', () => {
+  const g = start();
+  g.tick();
+  act(g, 'lane');
+  const at0: Record<string, number> = {}, van = g.s.vehicles.find((v) => v.tag === 'van')!;
+  g.s.counters['van/go'] = g.s.time;
+  let left = 0;
+  const from = [...van.position] as Vec3;
+  for (let t = 0; t < 12 * 30; t++) {
+    for (const e of g.tick().events) if (e.type === 'line') at0[e.id] ??= t / 30;
+    if (!left && apart(van.position, from) > 1) left = t / 30;
+  }
+  const id = (x: object) => (x as { line: string }).line, two = at0[id(lines.van2)], three = at0[id(lines.van3)];
+  assert.ok(two > 1 && three - two > 3.5 && left > three, [two, three, left].join(' '));
+});
+
 // ---- A part for the third and the fourth friend
 const warm = (g: Game, k: number) => g.s.props.find((p) => p.id === 'warm/' + k)!, hint = (g: Game, ask: string) => g.s.counters['hint/' + ask] !== undefined;
 const keeper = (g: Game) => { const a = g.s.army, i = [...a.group].findIndex((q, k) => a.groups[q] === 'warden' && a.hp[k] > 0), v = a.view; return { i, at: [v.x[i], v.y[i], v.z[i]] as Vec3 }; };

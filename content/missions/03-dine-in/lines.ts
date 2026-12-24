@@ -142,14 +142,14 @@ export const lines = {
   idleSit: say('player', 'There’s a gap between those two. Down.'),
   // The lane
   van1: say('cook', 'Not in the van. It’s full of kids. Here, take the bag.'),
-  van2: say('cook', 'They’ll come after me. They come after anything with a light on it.'),
-  van3: say('cook', 'Take the delivery car. Keep the sign lit. I’ll pick you up at the car wash.'),
+  van2: say('cook', 'They chase lights. Take the taco car.'),
+  van3: say('cook', 'Keep it lit. I’ll be at the car wash.'),
   finder: say('levy', 'This one was under the van, sir. He bites.'),
   shove: say('cook', 'I wasn’t lying. It really doesn’t run. Get behind it and push!'),
   shoveBoy: say('cook', 'It really doesn’t run. He’ll steer. Get behind it and push!'),
   cough: say('cook', 'Hear that? Don’t stop now. Don’t stop!'),
   wheel: say('neighbour', 'Second gear! Push, push, now I let it go!'),
-  catches: say('cook', 'It’s running! Oh, you beautiful wreck, it’s running!'),
+  catches: say('cook', 'It’s running! It’s running!'),
   idlePush: say('cook', 'From behind! With your whole back!'),
   // The dust comes down, and he wants to know who is left
   countOff: say('quartermaster', 'Quiet. …Quiet, all of you. Count off.'),

@@ -221,6 +221,12 @@ function hearths(f: Frame) {
     f.put('stoveBox' + k, 'crate', f.at(q.man, 0.5, 0, 0.35), { ground: true, size: 0.5, yaw: k });
   }
 }
+/** The lantern they get up for. It hangs in his hand, or stands on the ground with all of them round it. */
+function carried(f: Frame) {
+  const at = f.at('lantern');
+  if (!Number.isFinite(at[0])) return;
+  f.lamp('lantern', at, true, 1500);
+}
 /** The pot that rises, and the rain that comes through the ceiling. Both are drawn from what can be used now, so somebody who joins late sees them too. */
 function idleHands(f: Frame) {
   if (!f.is('kitchen')) return;
@@ -419,7 +425,7 @@ export const dineIn: Score = (f) => {
     f.put('hoodFlag2', 'flag', room(3.4, -12.2), { yaw, size: 1.5 });
   }
   life(f);
-  if (early) { hearths(f); idleHands(f); }
+  if (early) { hearths(f); carried(f); idleHands(f); }
   // The queue and the cook who feeds it. They say thank you, unless somebody has started to shoot.
   if (early) {
     const cart = f.at('cook', 1.5, 0, 2.6), ran = f.has('camp/rude');
