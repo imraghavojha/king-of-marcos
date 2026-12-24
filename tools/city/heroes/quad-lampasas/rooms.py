@@ -180,7 +180,7 @@ def corridor(b):
     for k, x0 in enumerate((8.6, 1.6)):  # two rails of coats, numbered
         w = s(x0 + 0.2 if k == 0 else x0 + 1.3); w.box(-1.15, 0, 1.78, 1.15, 0.03, 1.92, OILED, "v-")
         for i in range(6): u = -0.95 + i * 0.38; w.coat(u, 1.80, i * 2 + k, 0.82 + 0.12 * (i % 3), 0.36); tag(w, u + 0.05, 1.45, str(118 + 37 * i + 5 * k), 0.13, 0.09, 0.05)
-    w = n(6.2); w.write("THANK YOU", 0, 2.28, 0.13, OILED, 0.008); r = dice(8)  # letters from people who got something back
+    w = n(8.0 if UP else 6.2); w.write("THANK YOU", 0, 2.28, 0.13, OILED, 0.008); r = dice(8)  # letters from people who got something back
     for i, t in enumerate(("IT WAS MY MOTHER'S", "HE SLEEPS WITH IT AGAIN", "I HAD GIVEN UP", "STILL FITS", "YOU KEPT IT DRY", "MARRIED IN IT", "IT RINGS", "HOW DID YOU KNOW")): w.note(-1.35 + (i % 4) * 0.9, 1.72 - (i // 4) * 0.46, (t,), 0.62, 0.34, (PAPER, "paint#ece6d6@0.1", "paint#d8c9a2@0.12")[i % 3], (next(r) - 0.5) * 0.14, size=0.055)
     m = b.part("shoes.bench", 9.6, -8.2, 11.0, -7.8, z, z + 0.46, 2); q = Pen(m, 10.3, -8.0, z); q.box(-0.7, -0.2, 0.42, 0.7, 0.2, 0.46, OAK, ""); [q.box(k * 0.66 - 0.02, -0.18, 0, k * 0.66 + 0.02, 0.18, 0.42, OAK) for k in (-1, 1)]; [q.boots(-0.48 + 0.32 * i, 0.03, 0, 0.1 * (i - 1.5), ("canvas#3b2a20@0.4", "canvas#7a3a34@0.4", "canvas#2a2a2e@0.3", "canvas#8a7a58@0.4")[i]) for i in range(4)]; w = n(10.3); [(w.box(u - 0.02, 0, 1.70, u + 0.02, 0.06, 1.74, IRON), w.bar((u, 0.05, 1.70), (u + 0.02, 0.05, 0.95 + 0.1 * (i % 3)), 0.015, 0.006, BRIGHTS[(i * 3) % 8], up=(0, 1, 0)), w.shape(oval(u + 0.02, 0.90 + 0.1 * (i % 3), 0.06, 0.07, 8), BRIGHTS[(i * 3) % 8], 0.05)) for i, u in enumerate((-0.6, -0.36, -0.12, 0.12, 0.36, 0.6))]; w.write("LEADS. NO DOGS.", 0, 1.86, 0.07, OILED, 0.008)
     q = b.pen(-1.0, -8.0, z)  # parcels for the owners of things nobody dares to throw away
@@ -320,8 +320,8 @@ def stair(b):
 def upward(b):
     """From the corridor of coats to the portraits above it, against the north wall."""
     look = {"tread": OAK, "riser": OILED, "stringer": OILED, "rail": {"top": OILED, "bars": "paint#cdbfae@0.1"}}
-    b.stairs("coats.up", (6.05, -7.6, P), (0.2, -7.6, U), 1.18, 2, steps=24, open_sides=(-1,), under="planks#cbbd9f@0.2", **look)
-    b.rail("coats.r1", (0.25, -6.95), (3.67, -6.95), U, 3, rail=look["rail"]); b.rail("coats.r2", (3.67, -6.95), (3.67, -8.18), U, 3, rail=look["rail"])
+    b.stairs("coats.up", (5.8, -7.6, P), (0.2, -7.6, U), 1.18, 2, steps=24, open_sides=(-1,), under="planks#cbbd9f@0.2", **look)
+    b.rail("coats.r1", (0.25, -6.96), (3.44, -6.96), U, 3, rail=look["rail"]); b.rail("coats.r2", (3.44, -6.96), (3.44, -8.18), U, 3, rail=look["rail"])
 
 
 # Under the roof.
