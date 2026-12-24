@@ -329,7 +329,15 @@ function hornCable(f: Frame) {
   const a = f.at('scorer', 0, 0.1), b: Vec3 = [FOOT[0], f.at('scorer', 0, 0.1)[1], FOOT[2]];
   for (let i = 0; i < 4; i++) f.put('buttonWire' + i, 'wire', [a[0] + (b[0] - a[0]) * i * 0.05, a[1], a[2] + (b[2] - a[2]) * i * 0.05], { yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) + Math.PI / 2, size: 0.8 });
 }
+/** Bread for the dog: on their table, in a hand, on the floor. And a lamp at the leaf one can take hold of. */
+function forTheDog(f: Frame) {
+  if (!f.is('out')) return;
+  if (!f.has('bread/have')) { f.put('dogBread', 'loaf', f.at('bread', 0, -0.2), { yaw: 0.5 }); f.light('dogBreadLight', f.at('bread', 0, 0.5), 60, 2.2, 0xffe3a6); }
+  else if (!f.has('bread/thrown')) { if (f.active('throw')) f.put('dogBread', 'loaf', f.at('throw', 0.25, 0.2), {}); }
+  if (f.active('leaf')) f.light('leafLight', f.at('leaf', 0, 0.8), 80, 2.6, FLAME);
+}
 function pool(f: Frame) {
+  forTheDog(f);
   if (!f.is('yard', 'doors', 'out', 'missing', 'ready')) return;
   f.light('tunnelLight', f.at('passage', 0, 1.74), f.has('out/opens') ? 900 : 420, 8, f.has('out/opens') ? FLAME : DAY);
   if (f.is('ready')) return;

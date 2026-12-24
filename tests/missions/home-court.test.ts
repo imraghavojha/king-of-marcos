@@ -737,8 +737,8 @@ test('no small thing is in the way of one that matters', () => {
   const g = from('pens'), near = (id: string) => ctx(g).prop(id)!;
   run(g, 1, { at: court(8, 0, 0) });
   assert.ok(!near('ball').active, 'two gates beside it are still shut');
-  const props = level().mission.props!, small = ['register', 'belt', 'saint', 'coat', 'ringBox', 'ball', 'leash', 'horn', 'phones'], spot = (id: string) => near(id).position, wide = (id: string) => (props.find((q) => q.id === id) as { radius: number }).radius;
-  for (const id of small) for (const q of props) if (!small.includes(q.id) && !/^blow/.test(q.id) && q.id !== 'horn2' && !(id === 'ball' && /cell.S/.test(q.id)) && !(id === 'register' && /buzzer|button/.test(q.id))) assert.ok(flat(spot(id), spot(q.id)) > wide(id) + wide(q.id) || Math.abs(spot(id)[1] - spot(q.id)[1]) > 3, `${id} and ${q.id}`);
+  const props = level().mission.props!, small = ['register', 'belt', 'saint', 'coat', 'ringBox', 'ball', 'leash', 'horn', 'phones', 'bread', 'throw', 'leaf'], spot = (id: string) => near(id).position, wide = (id: string) => (props.find((q) => q.id === id) as { radius: number }).radius;
+  for (const id of small) for (const q of props) if (!small.includes(q.id) && !/^blow/.test(q.id) && q.id !== 'horn2' && !(id === 'ball' && /cell.S/.test(q.id)) && !(id === 'leaf' && q.id === 'wave') && !(id === 'register' && /buzzer|button/.test(q.id))) assert.ok(flat(spot(id), spot(q.id)) > wide(id) + wide(q.id) || Math.abs(spot(id)[1] - spot(q.id)[1]) > 3, `${id} and ${q.id}`);
   use(g, 'cell/SW'); use(g, 'cell/SE');
   run(g, 0.2, { at: court(8, 0, 0) });
   assert.ok(near('ball').active);
@@ -867,6 +867,83 @@ test('the lanterns: nobody is seen who crouches behind them, and whoever stands 
   assert.ok(one >= 2 && four > one, `${one} alone, ${four} for four`);
   const quiet = from('out');
   assert.ok(!said(run(quiet, 20, { at: GATE }), 'out/seen/0'), 'he sees round the corner');
+});
+/** In front of the first four, and then the second four are in the pool: from here on there is a dog on their heels. */
+function hunted(players = 1, at: Vec3 = DOOR) {
+  const g = from('out', players);
+  for (const i of soldiers(g, (n) => n !== 'scent' && !n?.startsWith('host')).reverse()) ctx(g).retire(g.s.army.view.id[i]);
+  for (let n = 0; n < 2; n++) {
+    run(g, 30, { at: PASSAGE, until: () => prop(g, 'wave').active });
+    use(g, 'wave');
+    run(g, 0.2, { at });
+  }
+  return { g, events: run(g, 24, { at, until: (e) => said(e, 'scent/gate') }) };
+}
+test('the dog: one hears it and sees it before it runs, and it runs only after the second four', () => {
+  const before = from('out');
+  run(before, 8, { at: GATE });
+  assert.ok(alive(before, 'scent') >= 3 && !awake(before, 'scent') && flat(place(before, 'scent'), GATE) > 14, 'he stands there from the beginning');
+  const { g, events } = hunted(), more = run(g, 24, { at: DOOR, until: () => awake(g, 'scent') });
+  assert.ok(said(events, 'scent/hears'));
+  assert.ok(when(more, 'scent/runs') >= 0 && awake(g, 'scent'), 'it never comes');
+});
+test('the dog and the door: shut behind the last of them, it goes round by the weights and needs twice as long. Then it stands open again, for whoever has to run home', () => {
+  const long = (shuts: boolean) => {
+    const { g } = hunted();
+    if (shuts) { assert.ok(prop(g, 'leaf').active, 'nobody can shut it'); assert.ok(flat(prop(g, 'wave').position, prop(g, 'leaf').position) > 10, 'he waves when he wants to shut it'); use(g, 'leaf'); }
+    const events = run(g, 60, { at: [598.3, -36.1, 143], look: [598.3, -35, 130], until: () => awake(g, 'scent') });
+    assert.equal(said(events, 'scent/claws'), shuts);
+    return { g, t: events.length ? g.s.time : 0, blocked: g.world.blocked(597, -36.1, 116.05, 0.3, 1.6) };
+  };
+  const open = long(false), closed = long(true);
+  assert.ok(!open.blocked && closed.blocked);
+  assert.ok(awake(open.g, 'scent') && closed.t > open.t + 8 * 30, `${open.t} ${closed.t}`);
+  for (let n = 0; n < 2; n++) {
+    run(closed.g, 40, { at: DOOR, until: () => prop(closed.g, 'wave').active });
+    use(closed.g, 'wave');
+    run(closed.g, 1, { at: DOOR });
+  }
+  run(closed.g, 40, { at: DOOR, until: () => prop(closed.g, 'bar').active });
+  assert.ok(prop(closed.g, 'bar').active && closed.g.world.blocked(597, -36.1, 116.05, 0.3, 1.6), 'with the door shut they do not get to the end');
+  use(closed.g, 'bar');
+  run(closed.g, 2, { at: DOOR });
+  assert.ok(!closed.g.world.blocked(597, -36.1, 116.05, 0.3, 1.6), 'they run against a shut door');
+});
+test('the dog and the bread: thrown to it, it eats, forgets, and goes home, and nobody is called. Not even when it had somebody by the leg', () => {
+  for (const late of [false, true]) {
+    const { g } = hunted();
+    use(g, 'bread');
+    if (late) run(g, 14, { at: [598.3, -36.1, 140], until: () => awake(g, 'scent') });
+    run(g, 6, { at: [598.3, -36.1, 128], until: () => prop(g, 'throw').active });
+    assert.ok(prop(g, 'throw').active, 'it does not want it');
+    use(g, 'throw');
+    const events = run(g, 24, { at: [598.3, -36.1, 144] });
+    assert.ok(said(events, 'scent/eats') && said(events, 'scent/over') && !awake(g, 'scent') && !said(events, 'scent/again'));
+    if (!late) assert.ok(!said(events, 'scent/calls') && alive(g, 'called/scent0') === 0);
+  }
+});
+test('the dog and a gun: whoever is quick and quiet has it behind him, a shot brings those behind, and nine seconds later those in front. With four there are more of them, and they are not the same', () => {
+  const shot = (players: number) => {
+    const { g } = hunted(players), at: Vec3 = [598.3, -36.1, 121];
+    run(g, 10, { at: Array.from({ length: players }, () => at), until: () => awake(g, 'scent') });
+    const events = run(g, 1, { at: Array.from({ length: players }, () => at), look: [598.3, -30, 110], buttons: Button.fire });
+    assert.ok(said(events, 'scent/calls'));
+    const first = soldiers(g, (n) => n === 'called/scent0').length;
+    for (const i of soldiers(g, (n) => n === 'scent').reverse()) ctx(g).retire(g.s.army.view.id[i]);
+    run(g, 9, { at: Array.from({ length: players }, () => at) });
+    return [first, soldiers(g, (n) => n === 'called/scent1').length];
+  };
+  const one = shot(1), four = shot(4);
+  assert.ok(one[0] >= 3 && one[1] >= 1 && four[0] > one[0] && four[1] > one[1], `${one} ${four}`);
+  const { g } = hunted();
+  for (const i of soldiers(g, (n) => n === 'scent').reverse()) ctx(g).retire(g.s.army.view.id[i]);
+  const quiet = run(g, 14, { at: DOOR });
+  assert.ok(said(quiet, 'scent/over') && !said(quiet, 'scent/calls'));
+});
+test('the dog and whoever does nothing at all: after three quarters of a minute it comes into the hall', () => {
+  const g = from('out');
+  const events = run(g, 100, { at: court(0, 0, 0), until: () => awake(g, 'scent'), each: () => { g.s.players[0].health = 100; } });
+  assert.ok(said(events, 'scent/hears') && (awake(g, 'scent') || alive(g, 'scent') < 3));
 });
 test('the one who is missing: first the nook, then the locker, then she runs with whoever is nearest, and home is where the others are', () => {
   const g = from('missing', 2), seven = eight.filter((id) => id !== ONE);
