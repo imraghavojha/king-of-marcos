@@ -1,0 +1,40 @@
+The three closed-in patches on the ground of 352bcf3e. Tried in the simulation with real input, not read from the code. Nothing was repaired.
+
+1. WHERE AND WHAT
+   A  (-473.0, 4.8, 58.6)   3.4 m2 inside, 1.8 to 2.6 m across, border up to 0.6 m high
+   B  (-462.4, 4.2, 66.8)   7.1 m2 inside, 2.4 to 3.6 m across, border 0.5 to 0.8 m high
+   C  (-476.5, 4.6, 73.5)   9.7 m2 inside, 3.0 to 4.4 m across, border 0.5 to 1.0 m high
+   Each is closed by five straight limestone parapets, 0.3 m thick with a level top, all the way round. They stand free: no side of a stair, no bank, no wall of a house. In the city's data: owners 61836-61840 (A), 61831-61835 (B), 61826-61830 (C). On the ground of de81cabf nothing is closed there.
+   Within 15 m of them: missions 12 and 13, nobody in any other. From the player's places in all 331 games on de81cabf. Mission 13: thirteen kinds of player pass A, most of them at 8 to 10 m, some within 1 m; B and C are passed by the driver, runner, vandal and stranger. Mission 12: only the trespasser, 2 m from B and C. Soldiers and neighbours are not in those tracks.
+
+2. IN, for a player                                     A        B        C
+   on foot (walk, jog, sprint, crouched), 24 sides      0/96     0/96     0/96
+   slide                                                0/192    0/192    0/192
+   jog and jump 1 m before it                           22/24    23/24    24/24
+   sprint and jump 1 to 2 m before it                   63/72    68/72    71/72
+   stands at it and jumps (that is the climb)           14/24    19/24    22/24
+   dive 1 m before it                                   43/48    32/48    26/48
+   thrown by a blow, as the game does it                0/72     0/72     0/72
+   thrown by a horse                                    2/72     15/72    8/72
+   hit by a car, 7 to 25 m/s                            73/288   81/288   67/288
+   a blast behind him                                   0/72     0/72     0/72     (blasts do not move a player)
+   out of a bus that stops right beside it              15/288   9/288    10/288   (the bus is the only car in mission 13; in 12 there is none)
+   dragged while down, from either side                 0/16     0/16     0/16
+   The throws use the game's own functions or, for the car, its own numbers; no real car was driven.
+
+3. OUT, for a player                                    A        B        C
+   on foot, crouched, sprint                            0/384    0/336    0/384
+   slide                                                0/96     0/84     0/96
+   dive                                                 0/96     4/84     15/96
+   ONE jump at the border                               96/96    84/84    96/96
+   after he was thrown in, one jump                     76/76    96/96    75/75
+   after he was lifted up in there, one jump            16/16    10/10    9/9
+   crawls out while he is down                          0/8      0/8      0/8
+   lifted by a friend who jumped in                     8/8      8/8      8/8
+   lifted by a friend outside, over the border          8/8      2/8      1/8      (he reaches 2.2 m; in B and C the middle is farther)
+   does not know it: jumps he needs                     1, most 2   1, most 3   1, most 4      (60 players each, random ways, a jump about every second)
+
+   A neighbour who follows: goes in by himself 0/12, 0/12, 0/12; he waits beside it. Put down inside he comes out by himself 0/12, 0/12, 0/12 in 15 s. He follows as he should on open ground beside it (4/4 each). A player with him on his shoulders gets in 10/12, 12/12, 12/12, and out again with one jump 10/10, 12/12, 12/12. So he is only in there if a player puts him there.
+   Soldiers: men at arms and spearmen get out by themselves, 48 of 48. A crossbowman stays inside and shoots, as long as he sees somebody (24 of 24). A horseman put inside gets out in 17 of 24; none ever goes in by himself (0 of 24). Whoever is in there is still struck and shot at from outside.
+
+A: can be reached, no trap.   B: can be reached, no trap.   C: can be reached, no trap.
