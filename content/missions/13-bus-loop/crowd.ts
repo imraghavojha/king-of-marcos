@@ -64,6 +64,10 @@ export function people(c: C) {
         c.act(lines.found[id]);
       } else if (held(c)) {
         // They can see the bus from where they are, and who stands in front of it. Not past those.
+      } else if (id === 'deck' && since(c, 'keep/stands') > 6) {
+        // It has arrived, right over their heads. Nobody has to talk them out of the car any more.
+        call(c, id);
+        if (mark(c, 'alone')) c.act(lines.alone);
       } else if (since(c, 'other/over') > PATIENCE) {
         // Now or never. Somebody could have come for them, but nobody has to.
         call(c, id);
@@ -86,7 +90,12 @@ export function people(c: C) {
     const y = g.world.groundHeight(at[0], at[2], at[1] + 0.9);
     h.position = [at[0], Math.abs(y - at[1]) < 1.2 ? y : at[1], at[2]];
     if (!end) continue;
-    if (mark(c, 'line/' + id)) c.act({ signal: 'queue/' + id });
+    if (mark(c, 'line/' + id)) {
+      c.act({ signal: 'queue/' + id });
+      // He counts aloud, so that everybody knows how many are missing.
+      const count = lines.counts[ids.reduce((n, o) => n + (c.counters['line/' + o] !== undefined ? groups[o].people : 0), 0)];
+      if (count) c.act(count);
+    }
     // Whoever was on the way already stands in the line, but nobody gets past the king's men to the door.
     if (held(c) && ids.every((o) => o === id || queued(c, o))) continue;
     if (mark(c, 'in/' + id)) {
@@ -98,11 +107,11 @@ export function people(c: C) {
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
 export function volley(c: C) {
   if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
-  // Their own people stand there.
-  if (held(c)) return;
+  // Their own people stand there. And after four times it is no fright any more.
+  if (held(c) || c.id === 'tower') return;
   const age = since(c, 'volley');
-  // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
-  if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {
+  if (age < 0 || age > 17) {
+    if ((c.counters.volleys ?? 0) > 4) return;
     c.counters.volley = c.tick;
     c.counters.volleys = (c.counters.volleys ?? 0) + 1;
     if (age < 0) return;
@@ -110,13 +119,14 @@ export function volley(c: C) {
     if (mark(c, 'said/down')) c.act(lines.down);
     return;
   }
+  // When the last arrow has landed, and not before.
+  if (age > 5 && c.counters['said/down'] !== undefined && mark(c, 'said/up')) c.act(lines.up);
   const n = Math.round(age * 30) - 24;
   if (n < 0 || n >= 36 || n % 3 || c.counters['said/down'] === undefined) return;
   const g = host(c), t = 2.6, k = n / 3, [x, y, z] = areas.queue.center;
   // On the lawn, on the kerb, on the shelter roof. Always a metre and a half from the line itself.
   const to: Vec3 = [x - 8 + ((k * 7) % 17), y + 0.1, z + (k % 2 ? 3.2 : -2.6) + ((k * 5) % 3) * 0.6], from: Vec3 = [-655, 24, -96];
   launch(g, 'arrow', from, [(to[0] - from[0]) / t, (to[1] - from[1]) / t + 4.905 * t, (to[2] - from[2]) / t], true, 14, 9.81);
-  if (k === 11 && mark(c, 'said/up')) c.act(lines.up);
 }
 
 // ---- The bus
@@ -150,12 +160,14 @@ export function ride(c: C) {
     return;
   }
   if (counters['bus/home'] !== undefined) return;
-  // Nobody in it leaves without the people who came for them: it stands for ten seconds, then rolls no faster than
-  // somebody can run beside it, and stops when they fall behind. After 40 s without anybody it goes home.
-  const far = Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - bus.position[0], p.position[2] - bus.position[2])));
+  // One of the crew drives, or nobody does. It stands with its doors open as long as somebody is near. Whoever has walked off is
+  // followed at a walk, and after 40 s without anybody it comes after them. Height counts threefold: on the deck right above it one
+  // is not near it.
+  const far = Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - bus.position[0], 3 * (p.position[1] - bus.position[1]), p.position[2] - bus.position[2])));
   const lost = far > 40;
   if (lost) counters.lost = (counters.lost ?? 0) + 1;
-  steer(c, (lost && counters.lost < 1200) || (!lost && c.elapsed < 10) ? 0 : lost ? 8.5 : far < 9 ? 3 : 4.6);
+  else delete counters.lost;
+  steer(c, lost ? (counters.lost < 1200 ? 0 : 8.5) : far < 16 || c.elapsed < 40 ? 0 : 3.4);
   const x = counters.busX ?? 0, z = counters.busZ ?? 0;
   if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
     counters.busX = bus.position[0];

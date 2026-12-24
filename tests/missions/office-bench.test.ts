@@ -5,6 +5,7 @@ import type { Action, Mission, MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { bench, ended, LAY, MASTER, off, PROOF, rule, stands, TANK, things, words } from '../../content/missions/14-office-hours/bench.ts';
+import { lookOf } from '../../src/shared/look.ts';
 
 // Mission 14, the workshop rule, in the real house. One test for every way it can go.
 const level = await levelFor('14-office-hours'), CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
@@ -109,5 +110,12 @@ test('who turns round at once is let go: no hand pulls them back, and their weap
   const g = start(); play(g, 1); const p = g.s.players[0]; p.position = [-640, -5.07, 236]; play(g, 14); assert.equal(ended(ctx(g)), 'silent'); assert.equal(g.s.weaponsLowered, false); assert.ok(Math.hypot(p.position[0] + 640, p.position[2] - 236) < 2, 'nobody has fetched them');
 });
 test('hands off the table: he says it once, and then it costs patience', () => {
-  const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 240; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
+  const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 450; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
+  assert.ok(e.filter((x) => x.type === 'line' && x.id === words.table.line).length < 4, 'he does not go on and on');
+});
+test('the master is the same man in every game: an apron and a hammer, no ladder and no shield', () => {
+  for (const seed of [3, 8]) {
+    const g = start(1, seed); play(g, 1); const a = g.s.army, i = [...a.group].findIndex((k, n) => n < a.view.count && a.groups[k] === 'master'), l = lookOf(a.view.unit[i], a.view.look[i]);
+    assert.deepEqual([l.over, l.pack, l.shield, l.sidearm], ['apron', 'none', 'none', 'none']);
+  }
 });

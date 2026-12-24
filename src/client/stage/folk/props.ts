@@ -6,25 +6,45 @@ const MOST = 12;
 const at = new T.Vector3(), head = new T.Vector3(), x = new T.Vector3(), y = new T.Vector3(), z = new T.Vector3(), place = new T.Matrix4(), turn = new T.Quaternion(), turned = new T.Quaternion();
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Lines of a play, too small to read: two columns, some of them struck out. */
+function writing() {
+  const w = 128, h = 88, data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const u = i % w, v = (i / w) | 0, col = u % 64, row = v % 6, n = (v / 6) | 0, long = 18 + ((n * 37 + (u >> 6) * 11) % 34), ink = v > 6 && v < h - 6 && col > 7 && col < 7 + long && row < 2 && (col * 7 + n * 5) % 11 > 1, fold = u > 61 && u < 67;
+    data.set(ink ? [70, 62, 58, 255] : fold ? [180, 176, 168, 255] : [255, 255, 255, 255], i * 4);
+  }
+  const map = new T.DataTexture(data, w, h);
+  map.colorSpace = T.SRGBColorSpace;
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 /** What people hold. The phone faces whoever holds it; its light on the face is what one sees of it at night. */
 export class Props {
   private readonly phone: T.InstancedMesh;
   private readonly glass: T.InstancedMesh;
   private readonly bag: T.InstancedMesh;
   private readonly case: T.InstancedMesh;
+  private readonly script: T.InstancedMesh;
   constructor(group: T.Object3D) {
     const make = (g: T.BufferGeometry, m: T.Material, name: string) => {
       const mesh = new T.InstancedMesh(g, m, MOST);
       mesh.name = name;
       mesh.count = 0;
       mesh.frustumCulled = false;
-      mesh.castShadow = name === 'Bags' || name === 'Suitcases';
+      mesh.castShadow = name === 'Bags' || name === 'Suitcases' || name === 'Scripts';
       group.add(mesh);
       return mesh;
     };
     this.phone = make(new T.BoxGeometry(0.074, 0.152, 0.009), new T.MeshStandardMaterial({ color: 0x15161a, roughness: 0.35 }), 'Phones');
     const screen = new T.PlaneGeometry(0.067, 0.144).translate(0, 0, 0.0052);
     this.glass = make(screen, new T.MeshStandardMaterial({ color: 0x050608, emissive: 0x9fc4ff, emissiveIntensity: 90, roughness: 0.1 }), 'Phone screens');
+    // An open script: two leaves that fall away from the fold, a little curled. The words are on the side of +z.
+    const page = new T.PlaneGeometry(0.29, 0.2, 14, 4), leaf = page.attributes.position;
+    for (let i = 0; i < leaf.count; i++) { const u = Math.abs(leaf.getX(i)) / 0.145; leaf.setZ(i, 0.034 * Math.sin(u * 2.1) - 0.026 * u + 0.004 * u * Math.sin(leaf.getY(i) * 22)); }
+    page.computeVertexNormals();
+    this.script = make(page, new T.MeshStandardMaterial({ color: 0xcfc6b2, roughness: 0.95, side: T.DoubleSide, map: writing() }), 'Scripts');
     // A sports bag, hanging from its handles.
     const bag = new T.CapsuleGeometry(0.115, 0.27, 5, 14).rotateX(Math.PI / 2).scale(0.9, 1, 1).translate(0, -0.25, 0),
       p = bag.attributes.position;
@@ -47,7 +67,8 @@ export class Props {
   flush(list: { seen: Seen; far: number }[], origin: ArrayLike<number>) {
     let phones = 0,
       bags = 0,
-      cases = 0;
+      cases = 0,
+      scripts = 0;
     for (const { seen, far } of list) {
       const { body, world } = seen,
         held = body.holds;
@@ -55,7 +76,7 @@ export class Props {
       const { grips } = body.motion;
       if (!grips) continue;
       /** The middle of what a hand has closed on, and how the hand lies, in the world. */
-      const inside = (out: T.Vector3, name: 'phone' | 'handle', left = false) => {
+      const inside = (out: T.Vector3, name: 'phone' | 'handle' | 'cloth', left = false) => {
         const h = left ? 9 : 16,
           [a, b, c] = grips[name].place,
           k = body.size(h);
@@ -93,9 +114,21 @@ export class Props {
         z.copy(x).cross(y);
         place.makeBasis(x, y, z).setPosition(at.x - origin[0], at.y - origin[1], at.z - origin[2]);
         this.case.setMatrixAt(cases++, place);
+      } else if (held === 'script' && scripts < MOST) {
+        // Between both hands, its lower corners in the fingers, and turned to the eyes.
+        const right = inside(at, 'cloth').clone();
+        inside(at, 'cloth', true);
+        x.copy(right).sub(at).normalize();
+        at.add(right).multiplyScalar(0.5);
+        z.fromArray(body.p, 15).multiplyScalar(body.tall).applyMatrix4(world).sub(at);
+        z.addScaledVector(x, -z.dot(x)).normalize();
+        y.copy(z).cross(x);
+        at.addScaledVector(y, 0.045);
+        place.makeBasis(x, y, z).setPosition(at.x - origin[0], at.y - origin[1], at.z - origin[2]);
+        this.script.setMatrixAt(scripts++, place);
       }
     }
-    for (const [mesh, n] of [[this.phone, phones], [this.glass, phones], [this.bag, bags], [this.case, cases]] as const) {
+    for (const [mesh, n] of [[this.phone, phones], [this.glass, phones], [this.bag, bags], [this.case, cases], [this.script, scripts]] as const) {
       mesh.count = n;
       mesh.visible = n > 0;
       if (n) mesh.instanceMatrix.needsUpdate = true;

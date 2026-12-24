@@ -115,6 +115,13 @@ test('what falls into the way is in the next plan, and whoever is on his way thi
   assert.notEqual(courseState(w), waiting);
 });
 
+test('whoever asks for a way in the middle of a jump does not shut a narrow door for the others', () => {
+  const s = new Session({ mission: 'a', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: mission({ id: 'a' }), buildings: house(wall(-20.35, 0, 20, 0.2), wall(20.35, 0, 20, 0.2)) }), w = s.game.world;
+  for (const [x, z] of [[0.23, 1.8], [-0.24, 2.2], [0.7, 1.7], [1.24, 2.8]]) {
+    route(w, [x, 0.9, z], [0, 0, -4], 0.6, 4000, 1.6, true);
+    assert.ok(route(w, [0, 0, 3], [0, 0, -4], 0.6, 4000).reached, `after a jump at ${x}, ${z}`);
+  }
+});
 test('a gap that one gets through bent double is a way, and a lower one is not', () => {
   const over = (bottom: number) => ({ ...wall(10, 0, 0.6, 30), center: [10, bottom + 1.5, 0] }) as Panel, side = [wall(0, -30, 30, 0.2), wall(0, 30, 30, 0.2)];
   const wide = (bottom: number) => { const w = play(mission(), house(over(bottom), ...side)).s.game.world; return route(w, [0, 0, 0], [20, 0, 0], 1.2, 20_000); };

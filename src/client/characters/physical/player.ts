@@ -21,7 +21,7 @@ export class PlayerBody {
   private readonly rig: Rig; readonly body: Body; readonly want: Pose = newPose();
   readonly truth: Truth = { acts: true, falls: false, dead: false, aims: 0, x: 0, z: 0, vx: 0, vz: 0 };
   /** Whether we have seen him on his feet since he last had this body; how he stood then. */
-  stood = false; private readonly kept = new Drawn();
+  stood = false; private over = 0; private readonly kept = new Drawn();
   /** Getting up: seconds since it began, or -1. */
   rising = -1; private rose = 0; private lift = 0; private readonly rise = newRising(); private readonly from: Pose = newPose(); private readonly clip: Pose = newPose(); private long = 1; private readonly shift = new Float32Array(3); private readonly gap = new Float32Array(BONES * 4); private scratch: Drawn; private yaw = 0; private readonly p = [0, 0, 0]; private was = false;
   constructor(physics: Physics, rig: Rig, scratch: Drawn, size = 1, mass = 80, pack = false) {
@@ -34,6 +34,8 @@ export class PlayerBody {
   /** The finished pose of the animator, before anything is hung on the hands. */
   before(dt: number, pose: Drawn, s: State, ground?: Ground) {
     this.p[0] = s.x; this.p[1] = s.y; this.p[2] = s.z; this.yaw = s.yaw; const t = this.truth; t.falls = s.floored || s.dead;
+    // The game may let him go before he has hit the ground. As long as his player asks nothing of him he finishes his fall.
+    if (t.falls) this.over = 0.75; else if (this.over > 0) { const b = this.body; this.over = this.was && s.aims < 0.3 && Math.hypot(s.vx, s.vz) < 0.6 && (b.losing || (b.state === 'down' && b.grounded < 0.3)) ? this.over - dt : 0; t.falls = this.over > 0; }
     // While he fights for his balance the animator already lies on the floor. What his body wants then is still how he stood.
     if (!t.falls) { this.kept.p.set(pose.p); this.kept.q.set(pose.q); this.stood = true; this.into(pose, this.want); } else if (this.stood && this.body.state !== 'down') this.into(this.kept, this.want); else this.into(pose, this.want); t.acts = !t.falls; t.dead = s.dead; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz;
     const b = this.body;

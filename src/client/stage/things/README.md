@@ -254,6 +254,7 @@ The names ending in `Out` have the lamp out.
 | `roofBox` | The box on the mast that feeds the horns | 0.36 × 0.408 × 0.237 | 492 | standing |  | lower edge; front +z |
 | `cutCable` | The cable, cut: one end swings, one sticks out of the roof | 0.478 × 0.761 × 0.302 | 1482 | standing |  | foot of the mast; its upper end fits `roofBox` at 0.78 m |
 | `tapedCable` | The same, mended with tape and teeth | 0.479 × 0.76 × 0.302 | 984 | standing | takes the place of the cut one | the same |
+| `trophyCase` | Oak case with three shelves, its panes broken out, two cups left | 1.76 × 1.94 × 0.5 | 2528 | standing |  | ground, front −z |
 
 ### Tables and floors, missions 2 to 10
 

@@ -63,7 +63,7 @@ export const course: CourseDef = {
       id: 'load', at: at0, blocks: load, keys: swing,
       loose: [{ model: 'crate', at: [OUT + 1.1, 0, SIDE + 1.7], half: [0.35, 0.35, 0.35], grip: 0.11 }, { model: 'barrel', at: [OUT + 1.2, 0, SIDE - 1.8], half: [0.3, 0.45, 0.3], grip: 0.09 }],
       cues: [
-        { t: 0, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 0.9, what: 'hit', at: [OUT, 4, SIDE], energy: 0.5 }, { t: 5.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.6 }, { t: 9, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 9.7, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 },
+        { t: 0, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 0.9, what: 'hit', at: [OUT, 4, SIDE], energy: 0.5 }, { t: 5.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.6 }, { t: 7.9, what: 'creak', at: [OUT, 4.8, SIDE], energy: 0.9 }, { t: 8.5, what: 'crack', at: [OUT, 4.8, SIDE], energy: 0.4 }, { t: 9, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.9 }, { t: 9.7, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 },
         { t: 12.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 14.6, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 17, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 }, { t: DOOR_AT, what: 'hit', at: [OUT, 0, SIDE - 2.4], energy: 1 }, { t: HOME, what: 'hit', at: [OUT, 0, SIDE], energy: 0.8 },
       ],
     },
@@ -139,8 +139,11 @@ export const ride: Big = {
     { id: 'out', after: 5.5, when: aboard, atMost: 13, behind: 'building', matters: { ...MIDDLE, pull: 1, wider: 10 }, stand: seats, men: 'busy', actions: [{ piece: 'load', do: 'start' }, { piece: 'arm', do: 'start' }, { piece: 'bar', do: 'start' }, { signal: 'crane/out' }, lines.brake, { spawn: { unit: 'manAtArms', at: [-803, 25, 282], count: 3, fixed: true, group: 'behind', contingent: 'guild' } }] },
     // Whoever stands on it sees nothing that is under it. So everything they are to see is ahead, on the arc, a good fifty metres away.
     { id: 'round', after: 4.6, matters: { at: [-680, 10, 319], half: [15, 12, 9], pull: 1, wider: 8 }, stand: seats, actions: [shooter([-688, -8.1, 318], 2), shooter([-682, -8.3, 324], 2), shooter([-676, -6.9, 312], 2), { signal: 'crane/shot' }, lines.shoot] },
-    { id: 'rope', after: 4.4, matters: { at: [-658, -2, 287], half: [10, 7, 8], pull: 1, wider: 6 }, stand: seats, behind: 'fallenEast', men: 'flee', actions: [{ signal: 'crane/rope' }, lines.rope, { spawn: { unit: 'levy', at: [-662, -8.2, 292], count: 5, fixed: true, group: 'under', contingent: 'guild' } }] },
-    { id: 'in', after: 10, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
+    // One hears it before one sees it, up at the hook. Then the torn end lashes across the deck between them, whichever way they look.
+    { id: 'rope', after: 4.4, matters: { on: 'load', at: [OUT, 2.9, SIDE], half: [2.3, 3, 2.9], pull: 1, wider: 9 }, stand: seats, behind: 'fallenEast', men: 'flee', actions: [{ signal: 'crane/rope' }, lines.rope] },
+    // And then all of it goes down, towards the street.
+    { id: 'street', after: 3.6, matters: { at: [-658, 2, 287], half: [12, 11, 9], pull: 1, wider: 6 }, stand: seats, men: 'flee', actions: [{ spawn: { unit: 'levy', at: [-662, -8.2, 292], count: 5, fixed: true, group: 'under', contingent: 'guild' } }] },
+    { id: 'in', after: 6.4, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
     // The load stands in what is left of the door, and its rope still swings.
     { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'flee', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
   ],

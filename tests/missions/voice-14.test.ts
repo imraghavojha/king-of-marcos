@@ -5,6 +5,7 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { ended, stands } from '../../content/missions/14-office-hours/bench.ts';
 import { lines } from '../../content/missions/14-office-hours/lines.ts';
+import { more } from '../../content/missions/14-office-hours/voice.ts';
 import { targets } from '../../content/missions/14-office-hours/places.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 
@@ -44,4 +45,10 @@ test('after the nod: nobody warns of the tank any more, and no sentence covers a
   const g = start('forge'); g.s.players[0].position = [...stands[0]] as Vec3; const c = ctx(g); for (let i = 0; i < 60 && c.big !== 'talk'; i++) run(g, 0.5); assert.equal(c.big, 'talk');
   g.s.counters['bn/end'] = 1; g.s.counters['bn/ended'] = c.tick; assert.equal(ended(c), 'won'); const r = run(g, 14); assert.equal(r.at(lines.seen), -1);
   r.all.forEach((x, i) => { const n = r.all[i + 1]; if (n) assert.ok(n.t - x.t >= 0.8 + x.text.length * 0.045, `${x.text} << ${n.text}`); });
+});
+test('why the fight is worse: whoever has left the forge burning hears whose steel that is, once, and nobody else does', () => {
+  const g = start('gun'), c = ctx(g); g.s.players[0].position = [-744, 16, 84]; run(g, 8); g.s.counters['gun/first'] = c.tick; const r = run(g, 16);
+  assert.ok(r.at(more.steel) > 4); assert.equal(r.at(more.prints), -1);
+  const h = start('gun'), d = ctx(h); h.s.players[0].position = [-744, 16, 84]; h.s.counters['boiler/burst'] = d.tick; run(h, 8); h.s.counters['gun/first'] = d.tick;
+  assert.equal(run(h, 14).at(more.steel), -1);
 });
