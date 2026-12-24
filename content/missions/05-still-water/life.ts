@@ -1,40 +1,13 @@
-import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID } from './places.ts';
-import { pressed } from './quiet.ts';
+import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from '../06-home-court/small.ts';
 import { lines } from './lines.ts';
 
 // Ten small things that would happen on this New Year's morning if nobody came. Each runs by itself, none is needed, and
 // none of these men begins a fight. NOTES.md has one line for each: why, what goes on, what one can do, what stays.
-type C = MissionContext;
-type Pose = Extract<Action, { group: string }>['pose'];
-const cue = (c: C, signal: string) => c.act({ signal });
-const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const up = (c: C) => c.players.filter((p) => p.health > 0);
-const nearest = (c: C, at: Vec3, all = up(c)) => [...all].sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
-/** Every so many seconds since `key`, `into` seconds after the start of each round. */
-const beat = (c: C, key: string, round: number, into: number) => { const t = c.tick - (c.counters[key] ?? c.tick); return t % (round * 30) === Math.round(into * 30); };
-/** A shot or a blade, now, by one of the crew within so many metres. */
-const violence = (c: C, at: Vec3, reach: number) => up(c).some((p) => flat(p.position, at) < reach && (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee'));
-const squad = (c: C, id: string) => { const { s } = host(c), n = s.army.groups.indexOf(id); return n < 1 ? undefined : s.acts.squads.find((q) => s.army.group[q.first] === n); };
-/** The first man of a group, while he still minds his own business. */
-function calm(c: C, id: string) {
-  const q = squad(c, id), { army } = host(c).s;
-  return q && !q.awake && army.hp[q.first] > 0 ? { i: q.first, q, at: [army.view.x[q.first], army.view.y[q.first], army.view.z[q.first]] as Vec3 } : undefined;
-}
-/** Only for somebody who is not fighting, and only when it is new. */
-function does(c: C, id: string, pose: Pose) {
-  const m = calm(c, id), n = ['sit', 'eat', 'guard', 'work', 'talk', 'spectate'].indexOf(pose) + 1;
-  if (m && host(c).s.army.view.pose[m.i] !== n) c.act({ group: id, pose });
-}
-const faces = (c: C, id: string, to: Vec3) => { const m = calm(c, id); if (m) host(c).s.army.view.yaw[m.i] = Math.atan2(m.at[0] - to[0], m.at[2] - to[2]); };
-const on = (c: C, prop: string, active: boolean) => { if (c.prop(prop)?.active !== active) c.act({ setProp: prop, active }); };
-const move = (c: C, prop: string, at: Vec3) => c.act({ moveProp: prop, at: at.map((v) => Math.round(v * 100) / 100) as Vec3 });
-const heal = (c: C, at: Vec3, reach: number, by: number) => { for (const p of up(c)) if (flat(p.position, at) < reach) p.health = Math.min(100, p.health + by); };
-
 // ---- 1 The ticket booth. She came for the early shift, and then the lake was full of lamps.
 export const SHUTTER: Vec3 = [booth[0] - 1.1, booth[1] + 0.9, booth[2] + 0.4];
 export function ticket(c: C) {

@@ -1,8 +1,9 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
+import { pressed } from '../06-home-court/small.ts';
 import { areas, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
-import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
+import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn } from './quiet.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { cloakroom, coat, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
 import { lines } from './lines.ts';

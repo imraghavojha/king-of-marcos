@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { pressed } from '../06-home-court/small.ts';
 import { BELLS, COAT, LAKE, areas, bearing, hall, start } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -19,13 +20,6 @@ const floats = (c: C, tag: string) => { const v = c.vehicle(tag); return v && v.
 const taken = (c: C, v: Boat) => up(c).some((p) => p.vehicle === v.id || p.deck === v.id);
 /** Deep enough for a hull, or for something with a back. */
 const wet = (c: C, x: number, z: number) => { const w = host(c).world; return w.waterHeight(x, z) - w.ground!.terrainHeight(x, z) > 1.6; };
-
-/** Has somebody just used it? For what can be used again and again. */
-export function pressed(c: C, prop: string) {
-  const { used } = host(c).s, i = used.indexOf(prop);
-  if (i >= 0) used.splice(i, 1);
-  return i >= 0;
-}
 
 /** A boat somebody could climb into from here. */
 export const boatNear = (c: C, at: Vec3) => host(c).s.vehicles.some((v) => v.health > 0 && v.held === undefined && flat(v.position, at) < 6);

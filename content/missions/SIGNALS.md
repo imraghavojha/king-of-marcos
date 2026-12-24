@@ -476,6 +476,67 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | front/open | The front doors stand open, and the low sun lies in the lobby. Outside two columns go by and take no notice. |
 | front/coats | The freed people stop under the star. On a rail hang the coats of the guards. |
 
+Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Each is quiet, near, and never louder than what matters.
+
+| Signal or prop | What the player sees |
+|---|---|
+| laces/up | A jailer stops at the bars of the north-west pen and puts one foot up. The prisoner inside leans forward. |
+| laces/bow | Leather through leather. Both of them hold their breath. |
+| laces/count | He walks off, fourteen steps. The prisoner makes a stroke on the floor. |
+| laces/open | A small slap of a loose lace on maple. He stops and looks down. |
+| laces/falls | He starts to run, and both shoes are one. He sits on the floor and pulls at the knot. |
+| names/right | A young woman, without a microphone, from a pen, says the last name as it should be. |
+| names/again | The loudspeaker says it again, better. |
+| register | The book on the scorer’s table, once he has gone. |
+| names/book | A book is shut. |
+| names/true/n | Under the star, over the loudspeakers, one name after another, right. Eight of them. |
+| belt | The console of a treadmill in the weight room, and a penitent on it, barefoot. The other counts. |
+| belt/mile | One small stroke on a bell. Another mile to Jerusalem. |
+| belt/slows, belt/verse | His feet drag. The other reads him a verse, and he goes on. |
+| belt/arrived | The belt stops. He looks at his feet, goes down, and lays his hand on the ground. |
+| belt/empty | The belt runs on with nobody on it. |
+| saint | Somebody with a basketball for a head sits on a box between two candles and does not move. |
+| saint/bread | A penitent puts a loaf down before him and kneels. |
+| saint/eats | When nobody is there he pushes the ball up a little and eats, fast. |
+| saint/still | A step outside. The ball comes down, and he is a saint again. |
+| saint/speaks | A muffled voice out of the ball, and a long breath. |
+| saint/bolts | He runs for the passage. The ball rolls after him for a bit. |
+| coat | A parcel under somebody’s arm, with a name on it. |
+| father/goes | He gets up from the wall and walks to the doors with it. |
+| father/turned | A spear across his way. He says something, and nobody answers. |
+| father/back | He goes back to the wall. |
+| father/writes | He writes one more line on the parcel. |
+| father/gives | Paper changes hands. |
+| father/hides | He is down behind the wall. The parcel lies where he sat. |
+| father/meets | Under the star: a father and a daughter. |
+| ringBox | On a folded seat, row fourteen, between two coats: a small box, open. |
+| ring/found | The box clicks shut. |
+| ring/asks | Under the star one of the eight goes down on one knee before another. |
+| ring/yes | They hold each other. The others look away, or do not. |
+| ball | A basketball on the free-throw line. |
+| ball/goes, ball/misses | It flies. |
+| ball/in | Only the net. |
+| ball/rim | The rim, and a board that shakes. It can be heard in the whole hall. |
+| ball/helmet | A helmet falls out of the net onto the court and spins there for a while. |
+| ball/game | Eleven. |
+| leash | A dog on a short rope at the north gate. The bowl is empty. |
+| hound/hears | One of the eight names, and he stands up, ears first. |
+| hound/scratches | He scratches at the door sill. |
+| hound/free | He is off, claws on concrete, then on maple. |
+| hound/up | He takes the stairs three at a time. |
+| hound/growls | Low, from the bench. He looks at a door, three seconds before it opens. |
+| horn | A horn on a post beside a fire. It steams. |
+| horn/hangs | He hangs it up and turns his back to it to warm his hands. |
+| horn/toot | A wet, short, miserable note. |
+| horn/answer | From the yard, one just like it, and two hundred men laughing. |
+| horn/have | A hand takes it from the post. |
+| horn/looks | He looks behind the post, in the basket, under his own hat. |
+| phones | A box in the lobby with eight telephones in it. |
+| phones/lights/n | One of them lights up and crawls about in the box, humming. |
+| phones/covers | He holds his helmet over it, and it shines out through the holes. |
+| phones/answers | He has one in his hand, and it speaks: a small voice, a question, over and over. He nods. |
+| phones/have | The box is taken away from beside him. He is glad. |
+
 ## 07 · High Water
 
 Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are drawn from the snapshot. These are the moments.
