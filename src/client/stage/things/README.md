@@ -267,6 +267,42 @@ and `09` fit `build`. `07-high-water` is for the branch of that author, who has 
 | `runShoe` | A running shoe of the town | 0.107 × 0.128 × 0.279 | 872 | the hand |  | ground, toe towards -z |
 | `lapBlanket` | A blanket over somebody who sits on the floor against a wall | 1.018 × 0.724 × 1.132 | 720 | standing |  | floor under him; he looks towards -z |
 
+### Mission 14, office hours
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `formPlane` | A form folded into a plane, the stamp still on its wing | 0.192 × 0.05 × 0.296 | 724 | the hand | flies: `yaw`, `pitch` | where a hand holds it; nose towards -z |
+| `hardHat` | A yellow hard hat, scuffed, straps inside | 0.217 × 0.159 × 0.304 | 1210 | the hand | worn, falls | its rim; brim towards -z |
+| `hardHatWhite` | A white one, of him who gave the orders | 0.217 × 0.159 × 0.304 | 1210 | the hand |  | as above |
+| `dayBoard` | "Days without an accident", said without a word: cross, hat, sun, a field for strokes, wiped | 1.3 × 0.88 × 0.033 | 476 | standing |  | its middle; the front looks towards **+z**, as the sheet did that it replaces |
+| `hatPost` | One of two posts for the board and the shelf, with an arm | 0.07 × 2.06 × 0.6 | 292 | standing |  | ground; the shelf lies on the arm (underside at 0.975), towards +z |
+| `underSheet` | Somebody under a sheet, boots out | 2.004 × 0.277 × 0.85 | 1552 | standing |  | ground; head towards +x |
+| `wallClock` | The clock of an office | 0.304 × 0.304 × 0.043 | 668 | standing |  | its middle on the wall (z 0); face towards -z |
+| `clockHour` | Its hour hand | 0.019 × 0.098 × 0.003 | 80 | the hand | `roll`: hours / 12 × 2π | the same place as the clock |
+| `clockMinute` | Its minute hand | 0.014 × 0.14 × 0.003 | 80 | the hand | `roll`: minutes / 60 × 2π | the same place as the clock |
+| `noBowSign` | A round sign: no crossbows | 0.3 × 0.3 × 0.007 | 348 | the hand |  | its middle; front towards -z |
+| `fishBucket` | A white pail full of water | 0.332 × 0.36 × 0.327 | 998 | standing |  | ground; water at 0.25 |
+| `fishBucketEmpty` | The same without water | 0.332 × 0.36 × 0.327 | 858 | standing | tipped over: `roll` | ground |
+| `smallCarp` | A carp as long as a hand, white and orange | 0.062 × 0.052 × 0.168 | 464 | the hand | goes round in the pail | its middle; swims towards -z; 0.02 under the water |
+| `officeStamp` | A stamp, its handle black from thumbs | 0.058 × 0.098 × 0.037 | 302 | the hand | up and down | its foot |
+| `stampPad` | A tin with a red pad, open | 0.12 × 0.083 × 0.107 | 152 | the hand |  | table |
+| `targetSheet` | Five rings on paper, not one hole | 0.678 × 0.678 × 0.024 | 329 | standing |  | its middle; front towards -z |
+| `partCloth` | The bed sheet a printer lies on, a pencil line for each row | 3.523 × 0.016 × 1.823 | 2992 | standing |  | ground; parts at 0.012 |
+| `partFrame` | One 3D printer laid out: the frame with its feet | 0.54 × 0.063 × 0.5 | 600 | standing | all parts: fly when somebody runs through | under it, as all parts |
+| `partPosts` | its four posts | 0.221 × 0.041 × 0.487 | 288 | standing |  |  |
+| `partBed` | the bed on four springs, something half made on it | 0.38 × 0.037 × 0.398 | 1086 | standing |  |  |
+| `partHead` | two rods with the red head, nozzle and fan | 0.124 × 0.091 × 0.46 | 758 | standing |  |  |
+| `partPower` | the box that gives it power | 0.208 × 0.051 × 0.11 | 358 | standing |  |  |
+| `partBoard` | its board, a small screen, a ribbon | 0.14 × 0.019 × 0.216 | 628 | standing |  |  |
+| `partSpool` | a spool of thread | 0.2 × 0.066 × 0.231 | 588 | standing |  |  |
+| `partMotor` | a motor with its pulley and four wires (there are four) | 0.042 × 0.063 × 0.114 | 652 | the hand |  |  |
+| `partFan` | a fan, 40 mm | 0.04 × 0.011 × 0.04 | 380 | the hand |  |  |
+| `partPulley` | a pulley with teeth (nine, by `size`) | 0.06 × 0.03 × 0.06 | 618 | the hand |  |  |
+| `partBearings` | 21 bearings in a row, 1 m along x | 1.001 × 0.009 × 0.031 | 1428 | standing |  |  |
+| `partSprings` | 21 springs | 0.991 × 0.009 × 0.038 | 2394 | standing |  |  |
+| `partNuts` | 21 nuts and washers | 0.993 × 0.006 × 0.024 | 790 | standing |  |  |
+| `partScrew` | a screw, 45 mm; sixteen of them, and one is missing | 0.046 × 0.013 × 0.013 | 368 | the hand |  | lies along x |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
@@ -288,4 +324,4 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Loudspeaker: a square baffle for eight inches is about 10 1/2 inches wide ([one shop's sheet](https://www.fullcompass.com/prod/115806-atlas-sound-169-8-wall-or-ceiling-speaker-baffle-8)). Desk microphone: a foot of 4.5 by 6.4 inches with a key ([another](https://www.bhphotovideo.com/c/product/150787-REG/Shure_MX412D_C_MX412DC_12_Desk_Top.html)). Both looks are invented.
 - Chessmen: king 95 mm, queen 85, bishop 70, knight 60, rook 55, pawn 50, a foot of 40 to 50 % of the height ([FIDE](https://handbook.fide.com/chapter/StandardsOfChessEquipment2022)); ours are a tenth smaller, on squares of 55 mm.
 - Hard hat with a brim in front: 28 by 22 by 15 cm ([one maker's sheet](https://pksafety.com/content/manuals/Ridgeline%20Cap%20Style_ANSI_NP_LoRes.pdf)).
-- Printer: drum, charging roller, supply and developing roller and blade, a mirror with several sides, hot roller and pressure roller, pickup roller, gears ([service manual](https://www.manualowl.com/m/Dell/1815dn/Manual/375623?page=34), [parts of another](https://www.partshere.com/HPPartsList/LaserJetPrinterParts.asp?PIndex=126)). No sizes were found; they are guesses.
+- 3D printer: a frame of posts, a heated bed of about 0.22 m, stepping motors of 42 mm, rods of 8 to 10 mm, belts and pulleys, spools, as in the parts lists of printers one builds oneself ([one](https://reprap.org/wiki/Wilson_TS_Bill_of_Materials), [another](https://www.reprap.org/wiki/Wilson_II_BOM)). Ours is the printer that `workshops.ts` draws, taken apart; its frame is 0.54 m.

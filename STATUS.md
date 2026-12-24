@@ -1,4 +1,4 @@
-state: ready
+state: working
 step: the first three of the small situations: 3 (brush with bristles, sign), 4 and 12, each with its patch. Going on with 14, 15, 16, then 1, 11, 13.
 
 # The things missions play with

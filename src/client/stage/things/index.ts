@@ -9,13 +9,14 @@ import { dam } from './dam.ts';
 import { lake } from './lake.ts';
 import { library } from './library.ts';
 import { newyear } from './newyear.ts';
+import { offices } from './offices.ts';
 import { evening } from './evening.ts';
 import { soap } from './soap.ts';
 import { snow } from './snow.ts';
 import { sport } from './sport.ts';
 import { tower } from './tower.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 
