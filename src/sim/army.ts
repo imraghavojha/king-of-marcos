@@ -1204,11 +1204,13 @@ export function armyTick(g: Game) {
     }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
     if (pace && !place && !lined && !sheltering && !panic && !e && !ranged && !watching && dx * (q[0] - x) + dz * (q[2] - z) > 0) pace = chase(g, i, p, d, pace);
-    if (a.maimed[i] & LEGS) pace *= legsLeft(a.maimed[i]);
+    const lame = a.maimed[i] & LEGS ? legsLeft(a.maimed[i]) : 1;
+    if (!gait.on) pace *= lame;
     // Beside a car a horse gives what it has. Beside somebody on foot everything is measured by him.
     let gone = p.vehicle !== null && u === U.cavalry ? pace : fit(pace);
     const away = ((q[0] - x) * p.velocity[0] + (q[2] - z) * p.velocity[2]) / Math.max(0.1, d);
     if (gait.on && !panic && u !== U.cavalry && dx * (q[0] - x) + dz * (q[2] - z) > TOWARDS * length * d) gone = storm(pace, away, gear(a, i), lined || place ? 1 : MORE);
+    if (gait.on) gone *= lame;
     if (gait.on && gone && !e && !a.detour[i]) {
       // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
       if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
