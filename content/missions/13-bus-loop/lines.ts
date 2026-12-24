@@ -31,6 +31,7 @@ export const lines = {
   quiet: say('dhruv', 'Tell me somebody saw that.'),
   // Out
   go: { ...say('driver', 'You drive. I’ll count.'), must: true },
+  crew: say('driver', 'Not yet. You’re not all in.'),
   pedal: say('driver', 'The pedal on the right. It’s a bus, not a horse.'),
   late: say('driver', 'My sister’s got a van. She’ll get the others. Go!'),
   spare: say('driver', 'I’ve got the keys to another one. Don’t ask.'),

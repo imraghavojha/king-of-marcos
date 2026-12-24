@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, away, board, called, calm, coach, door, upstairs, everybody, people, queued, ride, volley } from './crowd.ts';
+import { areas, busYaw, CART, groups, ids, start, starts, structures } from './places.ts';
+import { ahead, away, board, called, calm, coach, door, off, upstairs, everybody, people, queued, ride, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -15,6 +15,12 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 
+/** In the halls nobody sees where a bolt comes from. So nobody is sent there who shoots from far away; those who stand there have been there before. */
+const inside: Encounter[] = [
+  { id: 'cartmen', contingent: 'redBoar', units: ['looter', 'looter', 'levy'] },
+  { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'looter', 'levy'] },
+  { id: 'searchers', contingent: 'pilgrims', units: ['levy', 'manAtArms', 'levy', 'spearman'] },
+];
 const looting: Encounter[] = [
   { id: 'cartmen', contingent: 'redBoar', units: ['looter', 'looter', 'crossbowman'] },
   { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'netter', 'looter'] },
@@ -107,16 +113,17 @@ export default {
         { id: 'papers', kind: 'looters', at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'dance', kind: 'camp', at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 6, rest: [26, 40], mix: looting, mobs: false },
+      pressure: { limit: 6, rest: [26, 40], mix: inside, goals: ['kill', 'cut'], mobs: false },
       beats: [
-        { id: 'again', once: false, when: (c) => c.elapsed % 21 > 19, actions: [cue('bus/horn')] },
-        { id: 'who', when: (c) => c.elapsed > 14, actions: [lines.horn] },
+        // Not a beat that comes true: each of those tells the engine that somebody is getting on, and whoever is lost would never get his hint.
+        alive('again', (c) => { const n = Math.floor((c.elapsed + 2) / 21); if (n > (c.counters.horns ?? 0)) { c.counters.horns = n; c.act(cue('bus/horn')); } }),
+        says('who', (c) => c.elapsed > 14, lines.horn),
         {
           id: 'awake',
-          when: (c) => c.elapsed > 16 && (c.seen || c.noise > 20 || c.elapsed > 75 || !c.near(start, 45)),
+          when: (c) => c.elapsed > 16 && (c.seen || c.noise > 20 || c.elapsed > 75),
           actions: [{ director: true }],
         },
-        { id: 'candles', gap: 4, when: (c) => !!c.near('shop', 14) || !!c.near('market', 12), actions: [lines.looters] },
+        says('candles', (c) => c.remaining('shop') > 0 && !!c.looks([CART[0], CART[1] + 0.9, CART[2]], 16), lines.looters),
         alive('people', people),
         alive('tower', tower),
         alive('life', life),
@@ -140,7 +147,8 @@ export default {
         { id: 'pickets', kind: 'guard', at: 'driveWest', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'levy'] },
         { id: 'street', kind: 'patrol', at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], mobs: false },
+      // Half of it is under the garage's roof, but nothing there has a door one could be shut in by.
+      pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], answers: ['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels'], mobs: false },
       beats: [
         ...towerParts,
         alive('life', life),
@@ -179,7 +187,7 @@ export default {
       // The loop itself is not in it: whoever walks there has not left yet.
       region: ['road'],
       beacon: (c) => {
-        const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
+        const bus = coach(c), aboard = off(c) && c.players.some((p) => p.vehicle !== null);
         // The bus is the goal for as long as nobody sits in it, wherever it is by then.
         return bus ? (aboard ? ahead(bus.position) : door(bus)) : 'lobby';
       },
@@ -199,7 +207,7 @@ export default {
         says('sit', (c) => ids.every((id) => queued(c, id)) && here(c, 14), lines.go, 10),
         says('van', (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), lines.late, 6),
         // Somebody sits there and nothing happens. Then, once it rolls, which way.
-        says('pedal', (c) => { const n = c.counters; n.seated = driven(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, lines.pedal),
+        says('pedal', (c) => { const n = c.counters; n.seated = driven(c) && off(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, lines.pedal),
         says('route', (c) => { if (driven(c) && rolls(c)) mark(c, 'bus/rolls'); return since(c, 'bus/rolls') > 3; }, lines.route, 6),
         { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },

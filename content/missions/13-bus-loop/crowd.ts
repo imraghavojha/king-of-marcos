@@ -176,6 +176,21 @@ export function door(bus: { position: Vec3; rotation: readonly number[] }): Vec3
 }
 /** Metres to walk, roughly. A storey counts three times: whoever stands on the deck right above the bus is not at the bus. */
 export const away = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], 3 * (a[1] - b[1]), a[2] - b[2]);
+/** All of the crew are in who were anywhere near, or he has waited long enough. Until then the marker stays at the door. */
+export const off = (c: C) => c.counters['bus/off'] !== undefined;
+const WAITS = 20;
+/** The first one sits at the wheel. He cannot leave the others standing there without knowing it. */
+function crewed(c: C, at: Vec3, tag: string) {
+  if (off(c)) return;
+  mark(c, 'bus/boards');
+  if (since(c, 'bus/boards') < WAITS && c.players.some((p) => p.health > 0 && p.vehicle === null && away(p.position, at) < 70)) {
+    if (mark(c, 'bus/holds')) c.act({ throttle: tag, enabled: false });
+    if (since(c, 'bus/boards') > 1.5) once(c, 'crew', lines.crew, 6);
+    return;
+  }
+  mark(c, 'bus/off');
+  if (c.counters['bus/holds'] !== undefined) c.act({ throttle: tag, enabled: true });
+}
 /** On the way out. Slows down for people on foot who want to get in, and frees itself when it is stuck. */
 export function ride(c: C) {
   const bus = coach(c), { counters } = c;
@@ -183,6 +198,7 @@ export function ride(c: C) {
   if (bus.occupants.length) {
     bus.route = [];
     delete counters.stuck;
+    crewed(c, bus.position, bus.tag!);
     return;
   }
   if (counters['bus/home'] !== undefined) return;

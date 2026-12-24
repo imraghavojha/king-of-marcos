@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BAYS, BENCH, BURNS, BUTTON, CABIN, CARD, CASES, COUNTS, CREST, DOOR, FAR, FOOT, FREE, FUSE, GIFTS, HAND, HOURS, KETTLE, KERBSIDE, LAMPS, LAST, MAT, NEAR, PAN, POSTS, SEATS, SIGN, STOP, WHEEL } from '../../../../content/missions/13-bus-loop/life.ts';
 import { edge } from '../../../../content/missions/13-bus-loop/bridge.ts';
+import { CART } from '../../../../content/missions/13-bus-loop/places.ts';
 import { STAND } from '../../../../content/missions/13-bus-loop/turn.ts';
 import { face, type Frame, type Model } from '../score.ts';
 
@@ -28,6 +29,8 @@ export function counts(f: Frame): boolean {
 export function life(f: Frame, bay: Bay, yaw: number) {
   const near = (at: Vec3, far: number) => f.s.players.some((p) => flat(p.position, at) < far);
   const put: Put = (key, model, at, turn = 0, size = 1, more) => f.put('life/' + key, model, at, { yaw: turn, size, far: 40, ...more });
+  // What the looters in the shop have come for. Lines about it are only said to somebody who sees it.
+  if (near(CART, 45)) { put('candles', 'candleCart', CART, 0.7); f.light('life/candles', [CART[0], CART[1] + 1.1, CART[2]], 160, 3, 0xffb870); }
   if (near(LAST, 45)) line(f, put);
   if (near(BENCH, 60) || f.is('out', 'counted', 'complete')) number(f, put, bay, yaw);
   if (near(POSTS[0], 75) && f.is('rain', 'queue', 'tower')) lookout(f, put);

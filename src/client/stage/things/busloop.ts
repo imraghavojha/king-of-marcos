@@ -145,6 +145,31 @@ export const busLoop = {
   }),
   /** The number of her line in a frame, 0.62 by 0.42 m: 12. Reads from both sides; its middle is the origin. */
   lineCard: thing('hand', [0.639, 0.42, 0.016], (m) => { m.at([0, 0, 0.005], [0, 0, 0], () => m.board(look('lacquer', 0x1d1f22, { under: 0x9aa0a2, underMetal: 1, wear: 0.15 }), [[-0.31, -0.21], [0.31, -0.21], [0.31, 0.21], [-0.31, 0.21]], 0.01, { round: 0.002 })); const amber = look('lacquer', (x, y) => (noise(x * 2, y * 2, 0) > 0.8 ? 0xe0b24a : 0xf0c65a), { edge: 0, glow: 0x4a3208 }); for (const f of sides) m.at([0, 0, f * 0.0056], [0, f < 0 ? Math.PI : 0, 0], () => { m.stroke(amber, [[-0.2, 0.075], [-0.12, 0.135]], 0.045, 0, 1); m.stroke(amber, [[-0.12, 0.15], [-0.12, -0.15]], 0.05, 0.0005, 1); m.stroke(amber, [[-0.01, 0.07], [0.02, 0.125], [0.085, 0.145], [0.155, 0.12], [0.175, 0.06], [0.13, -0.01], [0.06, -0.07], [0.0, -0.13]], 0.05, 0); m.stroke(amber, [[-0.02, -0.13], [0.2, -0.13]], 0.05, 0.0005, 1); }); for (const s of sides) m.rod(steel, [s * 0.312, -0.2, 0], [s * 0.312, 0.2, 0], 0.016, 0.016, 7); }),
+  /** A shopping cart full of candles: a wire basket on four castors, the handle towards +z, and in it whatever somebody found in the shop. */
+  candleCart: thing('stand', [0.536, 1.02, 1.036], (m) => {
+    const wire = look('metal', 0x9a9fa1, { rough: 0.35, under: 0xc9cdce, wear: 0.1 }), red = look('plastic', 0x8d2f28, { under: 0xc08a80, wear: 0.3 }), rod = (a: Vec3, b: Vec3, d = 0.006) => m.rod(wire, a, b, d, d, 4);
+    // Below: two rails from castor to castor, a bar across at each end, two posts up to the handle.
+    for (const s of sides) {
+      m.rod(wire, [s * 0.2, 0.13, -0.42], [s * 0.24, 0.13, 0.4], 0.024, 0.024, 7); m.rod(wire, [s * 0.24, 0.13, 0.4], [s * 0.24, 1, 0.5], 0.024, 0.024, 7); m.rod(wire, [s * 0.2, 0.13, -0.4], [s * 0.2, 0.5, -0.36], 0.02, 0.02, 7);
+      for (const [x, z] of [[0.2, -0.41], [0.24, 0.39]] as const) { m.box(black, [s * x, 0.095, z], [0.034, 0.07, 0.04], [0, 0, 0], 0.005); m.rod(tyre, [s * x - 0.018, 0.055, z], [s * x + 0.018, 0.055, z], 0.11, 0.11, 10); }
+    }
+    for (const [x, z] of [[0.2, -0.41], [0.24, 0.39]] as const) m.rod(wire, [-x, 0.13, z], [x, 0.13, z], 0.02, 0.02, 6);
+    m.rod(red, [-0.268, 1, 0.5], [0.268, 1, 0.5], 0.036, 0.036, 9);
+    // The basket: narrower in front and below. A sheet of card on its floor, so that nothing falls through.
+    const low = 0.5, high = 0.9, at = (s: number, z: number, y: number): Vec3 => { const u = (y - low) / (high - low), wide = mix(0.19, 0.245, u) * mix(0.84, 1, (z + 0.45) / 0.9); return [s * wide, y, z * mix(0.86, 1, u)]; };
+    m.box(look('paper', 0xa98457, { edge: 0 }), [0, low, 0], [0.34, 0.012, 0.8], [0, 0, 0], 0.002);
+    for (const y of [low, 0.63, 0.77, high]) { const d = y === high ? 0.014 : 0.007; for (const s of sides) rod(at(s, -0.45, y), at(s, 0.45, y), d); for (const z of [-0.45, 0.45]) rod(at(-1, z, y), at(1, z, y), d); }
+    for (let i = 0; i <= 8; i++) for (const s of sides) rod(at(s, -0.45 + i * 0.1125, low), at(s, -0.45 + i * 0.1125, high));
+    for (const z of [-0.45, 0.45]) for (let i = 1; i < 5; i++) { const s = -1 + i * 0.4; rod(at(s, z, low), at(s, z, high)); }
+    for (const s of sides) rod([s * 0.24, 0.5, 0.443], at(s, 0.45, low), 0.02);
+    // Thick ones, thin ones, white, cream and the red ones that were left over from December.
+    const wax = [0xe6dfc9, 0xd6cbb0, 0xf0ead8, 0x9c2f2b, 0xdcd2b6].map((c) => look('snow', c, { rough: 0.45 })), wick = look('cloth', 0x15100c, { edge: 0 });
+    for (let k = 0; k < 24; k++) {
+      const thick = 0.026 + 0.012 * Math.abs(w(k)), x = -0.12 + 0.08 * (k % 4) + 0.008 * w(k + 7), z = -0.33 + 0.132 * (k >> 2) + 0.012 * w(k + 3), tall = 0.2 + 0.2 * Math.abs(w(k * 3 + 1));
+      m.turn(wax[(k * 3 + (k >> 2)) % 5], [x, low + 0.004, z], [[thick, 0], [thick, tall], [thick * 0.6, tall + 0.004], [0, tall - 0.002]], 9);
+      m.rod(wick, [x, low + tall - 0.004, z], [x + 0.002, low + tall + 0.02, z], 0.004, 0.003, 4);
+    }
+  }),
   /** A stop on the road: post, sign, the hours of the day behind glass. The case looks towards -z, its middle 1.5 up. */
   busStop: thing('stand', [0.751, 2.764, 0.31], stop(false)),
   /** The same after somebody has taken the page: the door open, a corner of paper under the clip. */

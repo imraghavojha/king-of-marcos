@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import loop from '../../content/missions/13-bus-loop/index.ts';
-import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
+import { CART, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, door, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
 import { aboard, down, edge, ROLL, rolled } from '../../content/missions/13-bus-loop/bridge.ts';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
@@ -215,4 +215,55 @@ test('he counts aloud: every group is a number, and zero is only said to somebod
   }
   const g = start();
   assert.ok(words(run(g, 3, LOOP)).some((l) => l.includes('zero')));
+});
+
+// ---- The first act: whoever is lost, and whoever nobody has seen
+const MALL = loop.start as Vec3;
+test('whoever gets nowhere in the rain is told where the bus is, although its horn goes on', () => {
+  const g = start(), events = run(g, 130, MALL), at = events.filter((e) => e.type === 'line' && e.id.startsWith('It’s behind'));
+  assert.ok(at.length >= 2, String(at.length));
+  assert.ok(said(events, 'bus/horn') >= 6, String(said(events, 'bus/horn')));
+});
+test('nobody hunts somebody who only walked away and was neither seen nor heard', () => {
+  const g = start();
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  run(g, 20, MALL);
+  g.runtime.act({ director: false });
+  run(g, 30, [MALL[0], MALL[1], MALL[2] + 60]);
+  assert.ok(!g.s.director.enabled, 'he is hunted for walking');
+  run(g, 40, [MALL[0], MALL[1], MALL[2] + 60]);
+  assert.ok(g.s.director.enabled, 'and nobody ever comes');
+});
+test('the shopping cart is only talked about by somebody who sees it', () => {
+  const g = start(), away: Vec3 = [CART[0], CART[1], CART[2] + 6];
+  const line = (yaw: number) => { const e: SimEvent[] = []; for (let i = 0; i < 60; i++) { stand(g, away); g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); e.push(...g.tick().events); } return lineAt(e, 'He’s got a shopping cart'); };
+  assert.equal(line(Math.PI), 0);
+  g.runtime.act({ spawn: { unit: 'looter', at: [CART[0] - 2, 0, CART[2]], group: 'shop', fixed: true, count: 1 } });
+  assert.equal(line(0), 1);
+});
+
+test('the first at the wheel cannot leave the others beside the bus, but he does not wait for ever', () => {
+  for (const comes of [true, false]) {
+    const g = new Game({ seed: 5, mission: loop.id, players: (['raghav', 'aadin'] as const).map((character, id) => ({ id, name: '', character })) }, { mission: loop, capacity: 400 });
+    g.runtime.act({ director: false });
+    for (const id of ids) g.s.counters['in/' + id] = 1;
+    run(g, 0.2, [-690, 10, 70]);
+    const bus = coach(g.runtime)!, from = [...bus.position], sit = (i: number) => { g.s.players[i].vehicle = bus.id; g.s.players[i].stance = 'driving'; coach(g.runtime)!.occupants.push(i); }, e: SimEvent[] = [];
+    const drive = (seconds: number) => {
+      for (let k = 0; k < seconds * 30; k++) {
+        const other = g.s.players[1];
+        if (other.vehicle === null) { other.position = [from[0] + 12, from[1], from[2]]; other.velocity = [0, 0, 0]; }
+        g.s.players[0].health = other.health = 100;
+        for (const i of [0, 1]) g.input(i, { seq: g.s.time + 1, moveX: 0, moveY: i ? 0 : 1, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+        e.push(...g.tick().events);
+      }
+    };
+    sit(0);
+    drive(8);
+    assert.ok(near(coach(g.runtime)!.position, from), 'he has left without him');
+    assert.ok(near(goal(g), door(coach(g.runtime)!)) && lineAt(e, 'Not yet.') === 1);
+    if (comes) sit(1);
+    drive(comes ? 4 : 17);
+    assert.ok(Math.hypot(coach(g.runtime)!.position[0] - from[0], coach(g.runtime)!.position[2] - from[2]) > 5, 'he still waits');
+  }
 });

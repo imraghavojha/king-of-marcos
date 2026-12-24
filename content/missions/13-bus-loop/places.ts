@@ -81,13 +81,16 @@ export const groups = {
     way: [[-622, 24.9, -28], ...flight(24.91), ...flight(21.29), ...flight(17.67), [-610.4, 14, -9.5], [-595.9, 14, -26.5], [-594.9, 14, -31], [-578.4, 13.8, -36.8]] as Vec3[],
   },
 };
+/** A shopping cart full of candles, beside the men who are filling it. */
+export const CART: Vec3 = [-553.6, 9.56, 9.9];
 export type GroupId = keyof typeof groups;
 export const ids = Object.keys(groups) as GroupId[];
 
 
 /** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
+// Around the car that stands across the drive at x -742, on the side where a bus fits.
 export const busWay: Vec3[] = [
-  [-599.5, 13.2, -56], [-606, 13, -66], [-617, 12, -76], [-629, 10, -91], [-640, 10, -99], [-659, 10, -89], [-687, 10, -74], [-722, 10, -58], [-751, 11, -48], [-776, 12, -36],
+  [-599.5, 13.2, -56], [-606, 13, -66], [-617, 12, -76], [-629, 10, -91], [-640, 10, -99], [-659, 10, -89], [-687, 10, -74], [-722, 10, -54], [-740, 11, -44], [-758, 11, -40], [-776, 12, -36],
   [-778, 13, -21], [-764, 13, -4], [-742, 13, 18], [-716, 12, 45], [-690, 10, 70], [-660, 8, 94], [-630, 5, 120], [-601, 2, 149], [-575, 0, 175], [-556, -1, 195], [-547, -2, 214], [-544, -2, 231], [-532, -1, 236], [-508, -1, 232], [-478, -1, 228], [-449, -2, 223], [-430, -4, 221], [-420, -5, 219],
 ];
 
