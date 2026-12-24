@@ -240,11 +240,15 @@ export function ride(c: C) {
 }
 /** The road some way ahead of the bus, so that the goal is always round the next corner and never behind a house. */
 export function ahead(at: Vec3): Vec3 {
-  let best = 0;
-  busWay.forEach((p, i) => { if (flat(p, at) < flat(busWay[best], at)) best = i; });
-  let i = best + 1;
-  while (i < busWay.length - 1 && flat(busWay[i], at) < 24) i++;
-  return busWay[Math.min(i, busWay.length - 1)];
+  const { d } = progress(at), from = along(busWay, d).at;
+  // As far as one can drive in a straight line. Further on the way leads round a corner, and there stands a house or a car.
+  let to = along(busWay, d + 10).at;
+  for (let far = 14; far <= 46; far += 4) {
+    const next = along(busWay, d + far).at, long = Math.max(0.01, flat(from, next));
+    for (let k = 4; k < far; k += 4) { const m = along(busWay, d + k).at; if (Math.abs((m[0] - from[0]) * (next[2] - from[2]) - (m[2] - from[2]) * (next[0] - from[0])) / long > 2.5) return to; }
+    to = next;
+  }
+  return to;
 }
 /** It is over. The near ones run, the others stand where they are: a whole army on the move is more than a line can carry. */
 export function calm(c: C) {
