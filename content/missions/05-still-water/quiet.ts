@@ -57,7 +57,7 @@ function glass(c: C): { at: Vec3; loud: number } | null {
 }
 /** Where somebody makes a noise at this moment, and how much of one: 1 a motor, 3 a shot, a bell. */
 export function noise(c: C): { at: Vec3; loud: number; bell?: boolean } | null {
-  for (let i = 0; i < 3; i++) { const t = since(c, 'rang/' + i); if (t >= 0 && t < 9) return { at: BELLS[i], loud: 2, bell: true }; }
+  for (let i = 0; i < 3; i++) { const t = since(c, 'rang/' + i); if (t >= 0 && t < 9 && c.counters['rang/' + i] !== c.counters['watch/answer']) return { at: BELLS[i], loud: 2, bell: true }; }
   const fourth = since(c, 'rang/coat'), broken = glass(c);
   if (fourth >= 0 && fourth < 9) return { at: COAT, loud: 2, bell: true };
   if (broken) return broken;
@@ -70,12 +70,12 @@ export function noise(c: C): { at: Vec3; loud: number; bell?: boolean } | null {
 // ---- Bells
 const RING = 7;
 export const silent = (c: C, i: number) => c.counters['still/' + i] !== undefined;
-export const allSilent = (c: C) => BELLS.every((_, i) => silent(c, i));
+export const allSilent = (c: C) => BELLS.every((_, i) => silent(c, i)) && !asked(c);
 /** The nearest one that still rings. */
 export function nextBell(c: C): Vec3 | null {
-  const p = up(c)[0];
+  const p = up(c)[0], still = asked(c);
   let best: Vec3 | null = null;
-  BELLS.forEach((b, i) => { if (!silent(c, i) && (!best || (p && flat(p.position, b) < flat(p.position, best)))) best = b; });
+  BELLS.forEach((b, i) => { if (silent(c, i) === still && (!best || (p && flat(p.position, b) < flat(p.position, best)))) best = b; });
   return best;
 }
 /** Who rings: one alone, more for a crew. They have their backs to where the crew comes from. */
@@ -119,6 +119,28 @@ export function bells(c: C) {
     if (since(c, 'rang/' + i) >= 0 && since(c, 'rang/' + i) < 9 && c.tick % 24 === 0) cue(c, 'bell/' + i);
   });
 }
+
+// ---- The watch asks
+/** Two of three are still, and somebody has noticed. Three strokes on wood, out of the fog: is anybody there? A bell is the right answer. */
+export function asks(c: C) {
+  const k = c.counters, quiet = BELLS.filter((_, i) => silent(c, i)).length, boat = floats(c, 'watch');
+  if (quiet < 2 || k['watch/done'] !== undefined) return;
+  if (k.asks === undefined) {
+    // Nobody left to ask, or the last two at the same moment.
+    if (quiet > 2 || !boat || taken(c, boat) || !c.alive('watch')) { mark(c, 'watch/done'); return; }
+    mark(c, 'asks');
+  }
+  const t = since(c, 'asks'), done = (phase: string) => { mark(c, 'watch/done'); cue(c, phase); };
+  if (t > 3 && mark(c, 'watch/asks')) { cue(c, 'watch/asks'); c.act(lines.answer); const at = up(c)[0]?.position; if (boat && at) c.act({ patrol: 'watch', route: [[at[0], LAKE, at[2]]], speed: 1.6 }); }
+  if (t > 11 && mark(c, 'watch/again')) cue(c, 'watch/asks');
+  if (!boat || !c.alive('watch')) return done('watch/content');
+  const rang = [0, 1, 2].find((i) => since(c, 'rang/' + i) >= 0 && k['rang/' + i] > k.asks);
+  if (t > 3 && rang !== undefined) { k['watch/answer'] ??= k['rang/' + rang]; if (since(c, 'watch/answer') > 3.5) { c.act({ patrol: 'watch', route: LOOP, speed: 1.7 }); done('watch/content'); } return; }
+  // No answer is one as well.
+  if (t > 21) { k['joins/watch'] ??= c.tick; k['lake/calls'] = c.tick; const at = up(c)[0]?.position; if (at) c.act({ patrol: 'watch', route: [[at[0], LAKE, at[2]]], speed: 4 }); done('watch/comes'); c.act({ group: 'watch', pose: 'join' }); }
+}
+/** While they wait for an answer the last bell can wait too. */
+export const asked = (c: C) => c.counters.asks !== undefined && c.counters['watch/done'] === undefined;
 
 // ---- The boat that searches
 /** What the noise costs. A warning, and four seconds to stop. Then they come to where it was, out of the fog and never from in front. */
@@ -251,14 +273,14 @@ export function take(c: C, tag: string) {
   v.position = [at[0], -900, at[2]];
   c.counters['deep/fed'] = c.tick;
 }
-const THEIRS = ['bell0', 'bell1', 'bell2', 'watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'late', 'gate0', 'gate1'];
+const THEIRS = ['bell0', 'bell1', 'bell2', 'over0', 'over1', 'watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'late', 'gate0', 'gate1'];
 /** From the turn on. It goes to whatever is loud, under the water, and what it finds there it takes. The crew gets three warnings and a hull full of water. */
 export function deep(c: C) {
   const k = c.counters;
   if (k.turned === undefined) return;
   const now = noise(c), who = up(c)[0];
   // What is left of the Brothers has understood long ago. They sit down and put their hands over their lamps.
-  if (mark(c, 'deep/hush')) for (const tag of THEIRS) { const v = floats(c, tag); if (!v || taken(c, v) || tag.startsWith('gate')) continue; c.act({ group: tag, pose: 'spectate' }); c.act({ patrol: tag, route: [v.position], speed: 0.4 }); }
+  if (mark(c, 'deep/hush')) for (const tag of THEIRS) { const v = floats(c, tag); if (!v || taken(c, v) || tag.startsWith('gate') || tag.startsWith('over')) continue; c.act({ group: tag, pose: 'spectate' }); c.act({ patrol: tag, route: [v.position], speed: 0.4 }); }
   if (now && since(c, 'deep/rest') < 0) { k['deep/goal/x'] = now.at[0]; k['deep/goal/z'] = now.at[2]; if (mark(c, 'deep/hunts')) cue(c, 'deep/turns'); }
   if (since(c, 'deep/rest') > 7) delete k['deep/rest'];
   if (since(c, 'deep/hunts') >= 0) {
@@ -289,7 +311,7 @@ export function deep(c: C) {
 /** Nobody has to swim the lake. When all of them have been in the water for a while, an empty boat comes drifting out of the fog. */
 export function drift(c: C) {
   const k = c.counters, crew = up(c);
-  if (!crew.length || crew.some((p) => !p.swimming || boatNear(c, p.position))) { k['adrift'] = c.tick; return; }
+  if (!crew.length || crew.some((p) => !p.swimming || boatNear(c, p.position) || (k.turned !== undefined && flat(p.position, SKY) < 24))) { k['adrift'] = c.tick; return; }
   if (since(c, 'adrift') < 8 || c.tick % 60) return;
   const at = crew[0].position, all = ['glass', ...THEIRS, 'spare'].flatMap((tag) => { const v = floats(c, tag); return v ? [{ tag, v, far: flat(v.position, at) + (c.alive(tag) ? 200 : 0) }] : []; }).sort((a, b) => a.far - b.far);
   let boat = all[0];
@@ -307,7 +329,18 @@ export function drift(c: C) {
   for (let i = 0; i < 48 && !to; i++) { const a = i * 2.4, d = Math.sqrt(i) * 1.7, x = at[0] + Math.sin(a) * d, z = at[2] + Math.cos(a) * d; if (wet(c, x, z) && wet(c, x + 2, z) && wet(c, x - 2, z)) to = [x, LAKE, z]; }
   if (!to) return;
   if (mark(c, 'boat/drifts')) cue(c, 'boat/drifts');
-  c.act({ patrol: boat.tag, route: [to], speed: 3 });
+  c.act({ patrol: boat.tag, route: [to], speed: boat.far > 40 ? 6 : 3 });
+}
+
+/** It wells up there, and stronger since the turn. No empty hull stays over the light, and whoever wants to go down has the water to himself. */
+export function wells(c: C) {
+  if (c.counters.turned === undefined || c.tick % 30) return;
+  for (const tag of ['glass', ...THEIRS, 'spare']) {
+    const v = floats(c, tag), d = v ? flat(v.position, SKY) : 99;
+    if (!v || d > 13 || v.occupants.length || tag.startsWith('over')) continue;
+    const a = d < 0.5 ? 1 : Math.atan2(v.position[2] - SKY[2], v.position[0] - SKY[0]), to = [a, a + 0.7, a - 0.7, a + 1.5, a - 1.5].map((w): Vec3 => [SKY[0] + Math.cos(w) * 17, LAKE, SKY[2] + Math.sin(w) * 17]).find((q) => wet(c, q[0], q[2]));
+    if (to) c.act({ patrol: tag, route: [to], speed: 2.6 });
+  }
 }
 
 // ---- The light from below
@@ -339,6 +372,19 @@ function late(c: C, at: Vec3) {
 export function gates(c: C) {
   if (!mark(c, 'gates')) return;
   [areas.gate1, areas.gate2].forEach(({ center }, i) => launch(c, 'gate' + i, center, Math.PI * (i ? 0.1 : -0.1), WATCH[n(c)].slice(0, 2 + (n(c) > 1 ? 1 : 0))));
+  // Whoever comes over the boardwalk has not been heard by them, and what took the others has.
+  if (c.counters['house/free'] !== undefined) hush(c, ['gate0', 'gate1']);
+}
+/** From now on they mind nobody. Only a wound gets them up again. */
+export function hush(c: C, ids: string[]) {
+  const { army, acts } = host(c).s;
+  for (const id of ids) {
+    const n = army.groups.indexOf(id);
+    if (n < 1) continue;
+    c.act({ group: id, pose: 'spectate' });
+    for (let i = 0; i < army.view.count; i++) if (army.group[i] === n) army.calm[i] = 1;
+    for (const q of acts.squads) if (army.group[q.first] === n) { q.awake = false; q.calm = true; }
+  }
 }
 /** Whoever comes along the shore hears them stop, one after the other. */
 export function fade(c: C) {

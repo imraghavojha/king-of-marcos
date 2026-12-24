@@ -4,6 +4,9 @@ import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { settle, solid } from '../06-home-court/solid.ts';
 import { eachSoldier, host, mark } from '../06-home-court/host.ts';
 import { FLOOR, HALF, HALL, LAKE, MID, STAND, hall, inHall } from './places.ts';
+import { boxes, dives, theatre } from './house.ts';
+import { ashore, boards } from './walk.ts';
+import { cabins, tower } from './cable.ts';
 import { lines } from './lines.ts';
 
 // The big moment. Seven bays of the ballroom break out of the hall, go down the bank and into the lake with everybody in
@@ -93,12 +96,12 @@ const room: Piece = {
 const rim = (id: string, a: Vec3, b: Vec3, out: [number, number]): Edge => ({ id, on: 'room', a, b, out, reach: 1.1 });
 const [gx0, gx1, gz0, gz1] = [G.x - G.half[0], G.x + G.half[0], G.z - G.half[1], G.z + G.half[1]];
 export const course: CourseDef = {
-  pieces: [room],
-  // Two dives. The first goes down to the light and up again beside it, the second under the boats across the narrows.
+  pieces: [room, theatre, boxes, ...boards, tower, ...cabins],
+  // The dives of the theatre, the wave at the end of the boardwalk, and the old way out: under the boats across the narrows.
   lines: [
     // Whoever is still in there when it fills goes out with the air.
     { id: 'glass', kind: 'sweep', on: 'room', speed: 3, width: 0.5, points: [[SX + 4, 1.2, 3.4], [SX + 0.5, 1.5, STAND.z + 0.6], [SX, 2.6, STAND.z], [SX + 0.4, TOP + 0.35, STAND.z], [SX + 4.4, TOP + 0.1, 1.6]] },
-    { id: 'down', kind: 'sweep', speed: 3.2, width: 1.2, points: [[646, -40, -384], [649, -41.1, -381.5], [652, -41.7, -379], [655, -41.7, -376], [658, -41.2, -373], [661, -40, -370]] },
+    ...dives, ashore,
     { id: 'through', kind: 'sweep', speed: 3.6, width: 2, points: [[543.5, -40, -201], [543.7, -41.2, -196], [544, -41.6, -188], [545, -41.6, -178], [546.5, -41, -170], [548, -40, -166]] },
   ],
   edges: [
@@ -137,6 +140,13 @@ export function building(c: C) {
     for (const p of c.players) if (p.health > 0 && within(pose, p.position)) c.act({ sweep: 'glass', near: [...p.position], radius: 0.8 });
   }
   if (t > T.leaves && mark(c, 'room/leaves')) c.act({ signal: 'room/leaves' });
+  if (t > T.under && mark(c, 'room/drowned')) {
+    // Nobody who was in there stays behind in a door frame.
+    const v = g.s.army.view, inside = ['choir', 'ushers', 'precentor'].map((id) => g.s.army.groups.indexOf(id));
+    const ids: number[] = [];
+    eachSoldier(c, (i) => { if (g.s.army.group[i] > 0 && inside.includes(g.s.army.group[i])) ids.push(v.id[i]); });
+    for (const id of ids) c.retire(id);
+  }
   // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now.
   if (t > 1) eachSoldier(c, (i, X, y, z) => {
     const v = g.s.army.view, a = g.s.army;

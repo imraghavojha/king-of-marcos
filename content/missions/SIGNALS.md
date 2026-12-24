@@ -414,6 +414,14 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | fog/back | The booth again, from the front. |
 | boat/dead | The starter turns once and stops. An empty hook where the key should be. |
 | hall/lamps | Lamps on the floor of the lobby, in a row in front of the glass tanks. |
+| door | The hill door of the ballroom, bolted from inside. It stands as long as the prop does. |
+| knock | The hill door, to knock on. |
+| door/knock | Three knuckles on wood. The singing behind it goes on. |
+| door/sign | A flap in the door opens, a finger points at the sign beside it, and the flap shuts. |
+| door/opens | A bolt. The door swings inwards, and warm air and singing come out. |
+| choir/turns | The one who leads them lowers his hand and turns round. For three and a half seconds he looks along the rows. |
+| choir/sees | The singing goes on without him. Heads turn, one after the other. |
+| choir/ushers | Two chairs are pushed back. The ones at the door have got up. |
 | hall/listen | The choir stops. Below the floor water runs. |
 | bandstand | The low stage in the ballroom. Not to be touched. |
 | key | The boat key on its cork, on the hook of the music stand. |
@@ -431,6 +439,9 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | bell/hush/n | The note is cut off. Its lamp goes out. |
 | pulln | A pull at the rope of bell n. |
 | bell/rings/n | Bell n rings by itself for nine seconds. |
+| watch/asks | Three strokes on wood, out of the fog, and then they wait: is anybody there? |
+| watch/content | One stroke. The boat turns away again. |
+| watch/comes | No answer. Oars, fast, and many lamps at once. |
 | lake/listens | All lamps on the water stand still. Oars come out of it. |
 | lake/calls | Two short strokes on wood. A lamp turns towards where the noise was. |
 | lake/settles | The lamps go back to their round. |
@@ -459,7 +470,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | hand/bell | Somebody takes out a hand bell. |
 | hand/rings | It rings, small and quick. |
 | follower/under | The lamp behind them goes under, still burning, and moves. |
-| taken | Where the last boat was. Not to be touched. |
+| taken | Where it last came up: the last boat it took, the man in the reeds, the breaking end of the boardwalk. Not to be touched. |
 | deep/takes | A boat goes down as if pulled by a rope, with everybody in it, and the water closes. |
 | deep/turns | The lamp under the water turns towards a noise. |
 | deep/loses | It swims on over the place and has lost them. |
@@ -468,7 +479,50 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | gap | A dark gap under the two boats in the narrows. |
 | dive/down | Down, along the crack, close enough to look through, and up again. |
 | dive/through | Under two keels, and lamps above them. |
+| house/opens | The crack is wider. In its light stand rows of seats, a stage and a curtain of weed, four metres down. |
+| house/knock | Metal on metal, three times, from below. It is no bell. |
+| rows | In the first tin box: out again over the rows of seats. Short, and under their boats. |
+| pit | In the same box: along the wall through the pit in front of the stage. Long and dark. |
+| stage | In the box at the prompter’s side: across the stage to the room behind it. |
+| fetch | In the room behind the stage: back over the stage for the trident. |
+| dive/rows | A breath, and down over the seats. |
+| dive/pit | A breath, and down into the dark. |
+| dive/stage | A breath, and across the stage. |
+| dive/fetch | A breath, and back. |
+| house/air/n | A head comes up in tin box n: a gasp, and an echo close by. |
+| house/pole | A boat hook comes through the hole in the lid, feels about, and goes again. |
+| house/prods | A pole from above, into the ribs. |
+| house/touch | In the dark something lies that is not a wall. It breathes in. |
+| house/found | She stops knocking. |
+| swimmer | She who has been knocking since midnight. Where she is, first behind the stage and later behind them. |
+| house/trident | Iron off a wooden floor. The mermaid’s trident, and it is heavy. |
+| grate | The grate that holds her foot, to be levered open. |
+| house/sinks | Their own boat comes down through the green light, glass first, and sets itself on the stage. One of the lamp boats comes after it. |
+| house/free | The grate jumps open. |
+| house/wakes | What hung behind the stage was no curtain. It moves, all of it, for a long time. |
+| house/current | It has turned round, and the whole lake goes with it. Seats, weed and lamps, all the same way. |
+| walk/begins | Reeds, frogs, and very far off one small bell. |
+| stringn | String n across the boardwalk, with a bell at each end. To be cut. |
+| string/cut/n | A string is cut, and somebody holds the end so that it does not ring. |
+| string/rings/n | Two small bells, left and right. In the reeds a man holds his breath. |
+| walk/ram | It has heard that. The boardwalk jumps, and beside it the reeds are flat. |
+| walk/creaks | A plank gives, softly, for half a second. |
+| walk/rings | All the bells along the walk ring at once, and nobody has touched a string. |
+| walk/breaks | Behind them the far end of the boardwalk goes up in the air, plank by plank, and it comes nearer. |
+| walk/wave | A wave takes whoever was in the water, and sets him down on the bank. |
+| walk/gone | Posts without planks. |
 | far/lamp | One lamp on the far bank. |
+| keeper/shows | The old man has one hand on the hood. With the other he points up, out over the lake. |
+| keeper/gone | He sits down beside his lamp, and does not get up again. Out over the lake somebody calls a name. |
+| cable/lights | Three small lamps hang in the fog over the lake, close together, quite still. |
+| lever | The brake in the empty cabin of the sky ride. |
+| cable/goes | The brake comes off. A wheel turns that has not turned for years. |
+| cable/slips | The rope slips and catches. Two cabins hang side by side, an arm’s length apart, and swing. |
+| deep/whole | It passes under them, slowly, and for the first time one sees all of it: longer than the rope is high, with every lamp in it that it has ever taken. |
+| cable/holds | The wheel takes hold again. |
+| cable/there | Out at the mast. On the bank three men climb out and are held on to. |
+| cable/back | Somebody winds. The rope comes back by hand, a metre at a time. |
+| cable/home | Wood on wood. A bar goes up. |
 | ring | A blue swimming ring, left over from summer. Later: where the pupil is. |
 | lesson/back | Up to the hips, and then he turns round after all. |
 | lesson/floats | He lets go of the ground for three seconds. The other one laughs, quietly. |
