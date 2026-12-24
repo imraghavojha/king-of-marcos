@@ -3,6 +3,7 @@ import { across, areas, BANK, dam as wall, ladders, look, PIN, start, starts, we
 import { bed, column, head, turned } from './bed.ts';
 import { both, broken, calm, closed, dam, next, out, over } from './dam.ts';
 import { course } from './course.ts';
+import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
 import { since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -16,7 +17,7 @@ const always: Beat = { id: 'river', when: (c) => (moment(c), dam(c), bed(c), fal
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
   { id: 'carriers', contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
-  { id: 'bolts', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'levy'] },
+  { id: 'bolts', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'], plan: 'bank' },
   { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'manAtArms', 'levy'] },
   { id: 'devout', contingent: 'pilgrims', units: ['penitent', 'levy', 'penitent'] },
 ];
@@ -101,11 +102,14 @@ export default {
         { id: 'east', kind: 'camp', at: areas.campEast.center, count: [5, 6, 8, 9], contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
         { id: 'under', kind: 'stragglers', at: areas.tablesEast.center, count: 3, contingent: 'pilgrims' },
         { id: 'picnic', kind: 'camp', at: areas.tablesWest.center, count: [4, 5, 6, 7], contingent: 'redBoar', units: ['crossbowman', 'levy', 'pavise', 'levy'] },
-        { id: 'west', kind: 'camp', at: areas.campWest.center, count: [5, 6, 7, 9], contingent: 'pilgrims' },
+        // At the edge of the west bank, and with two or more players at the edge of the east one as well.
+        { id: 'boltsWest', kind: 'guard', at: areas.boltsWest.center, count: 3, contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'] },
+        { id: 'boltsEast', kind: 'guard', at: areas.boltsEast.center, count: [0, 3, 3, 3], contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'] },
+        { id: 'west', kind: 'camp', at: areas.campWest.center, count: [5, 6, 7, 9], units: ['bearer', 'levy', 'manAtArms', 'levy', 'spearman'], contingent: 'pilgrims' },
         { id: 'horses', kind: 'horses', at: areas.univ.center, count: [2, 2, 3, 4], contingent: 'orsola' },
         { id: 'south', kind: 'guard', at: areas.lowerBridge.center, count: [2, 3, 3, 4], units: ['crossbowman', 'manAtArms'], contingent: 'redBoar' },
         { id: 'upper', kind: 'guard', at: areas.upperBridge.center, count: [1, 2, 2, 3], units: ['hookman', 'levy'], contingent: 'redBoar' },
-        { id: 'courts', kind: 'camp', at: areas.courts.center, count: [6, 7, 9, 10], contingent: 'pilgrims' },
+        { id: 'courts', kind: 'camp', at: areas.courts.center, count: [6, 7, 9, 10], units: ['sergeant', 'levy', 'manAtArms', 'levy', 'spearman', 'levy'], contingent: 'pilgrims' },
         { id: 'lawnmen', kind: 'patrol', at: areas.westLawn.center, count: [3, 4, 5, 6] },
         { id: 'crew', kind: 'guard', at: [464, -40.45, 40.4], count: [3, 4, 5, 6], units: ['engineer', 'manAtArms', 'engineer'], pose: 'work', contingent: 'guild' },
         { id: 'gate', kind: 'guard', at: areas.roadEast.center, count: [3, 4, 5, 6], units: ['spearman', 'manAtArms', 'levy'] },
@@ -116,6 +120,11 @@ export default {
         { id: 'where', when: (c) => !!c.near('edge', 16) || !!c.near('upperBridge', 9), actions: [lines.where] },
         { id: 'many', gap: 3, when: (c) => c.elapsed > 3 && !turned(c) && !!c.near('edge', 16) && c.counters.crush === undefined, actions: [lines.many] },
         { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
+        // Seen on the bank. A company comes up the big stairs behind its cloth, and somebody on the other side winds a crossbow.
+        { id: 'cloth', when: (c) => c.elapsed > 22 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], from: 'stairs', contingent: 'pilgrims', plan: 'cloth' }] },
+        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 40 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], from: 'campWest', contingent: 'guild', plan: 'cloth' }] },
+        // They wake where they stand. Otherwise they would go and look what the noise was, and be on the wrong bank.
+        ...(['boltsWest', 'boltsEast'] as const).map((band): Beat => ({ id: band, gap: 0, when: (c) => !!c.near(band, 56) && (c.elapsed > 9 || c.seen), actions: [{ band, plan: 'bank', goal: 'hold' }, { group: band, pose: 'join' }] })),
         { id: 'arms', gap: 2, when: (c) => c.counters.crush !== undefined, actions: [cue('bed/crush'), lines.crush] },
       ],
       nudge: () => [lines.idleBed],
@@ -133,7 +142,10 @@ export default {
         { id: 'wedges', when: (c) => c.elapsed > 1 && !both(c), actions: [lines.wedge] },
         { id: 'first', when: (c) => since(c, 'dam/first') > 1.2 && !both(c), actions: [lines.first] },
         { id: 'turned', when: (c) => since(c, 'dam/first') > 5 && !both(c), actions: [lines.turned, { send: ['cavalry', 'cavalry'], from: 'univ', contingent: 'orsola' }] },
-        { id: 'braces', when: (c) => since(c, 'dam/first') > 14 && !both(c), actions: [{ send: ['engineer', 'manAtArms', 'levy', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew' }] },
+        { id: 'braces', when: (c) => since(c, 'dam/first') > 14 && !both(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew', plan: 'wedge' }, lines.crew] },
+        // One player has one hammer to look for. Two have one from each end of the road, three have riders between the banks as well.
+        { id: 'braces2', when: (c) => c.players.length > 1 && since(c, 'dam/first') > 22 && !both(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman'], from: 'univ', contingent: 'guild', group: 'crew', plan: 'wedge' }] },
+        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/first') > 18 && !both(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
         { id: 'climbers', when: (c) => since(c, 'dam/first') > 0 && head(c) < 16 && !both(c), actions: [{ send: ['climber', 'climber', 'climber'], from: 'campWest', contingent: 'guild' }, cue('bed/near')] },
         { id: 'both', when: (c) => since(c, 'dam/first') > 34 && !both(c), actions: [{ send: ['levy', 'spearman', 'levy', 'penitent'], from: 'univ' }, { send: ['cavalry', 'cavalry'], from: 'farEast', contingent: 'orsola', horn: true }] },
       ],

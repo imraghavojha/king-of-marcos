@@ -13,6 +13,7 @@ export const lines = {
   second: say('dhruv', 'It should’ve gone. Why hasn’t it gone?'),
   pin: say('mohit', 'There’s one at the bottom. Of course there is.'),
   hand: say('ranger', 'I’ve got you. I’ve got you.'),
+  crew: say('aadin', 'Get the one with the hammer!'),
   back: say('dhruv', 'They’re putting it back in.'),
   run: say('raghav', 'Go. Go, go, go!'),
   boot: say('aadin', 'Is that all of them?'),

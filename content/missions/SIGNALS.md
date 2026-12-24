@@ -363,6 +363,16 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drum/stops | The drum stops. Every man in the bed turns round. |
 | horn | They have seen it. |
 | bed/near | The first of them are at the foot of the dam. |
+| band/bank/step-out | Two crossbows step out from behind the tall shield on the bank. 1.2 s until they shoot. |
+| band/bank/volley | They shoot, across the bed. |
+| band/bank/wind | Behind the shield again, winding. |
+| band/bank/broken | The shield is down. They have nothing to stand behind. |
+| band/wedge/walk | A repair crew comes along the road, the hammer in the middle, shields on the side of the player. |
+| band/wedge/drive | The hammer falls on a new wedge, once a second, for nine seconds. |
+| band/wedge/broken | Nobody has a hammer any more. The others look at each other. |
+| band/cloth/walk | A company comes up the stairs behind its cloth, close together. |
+| band/cloth/go | Three of them go in. The others stay with the cloth. |
+| band/cloth/broken | The cloth goes down, and they run. |
 | dam/groan | The whole wall moves a finger's width and stays there. |
 | crew/runs | Whoever built the dam gets off it. |
 | pin | The post that holds the middle, down in the mud between the two jets. |

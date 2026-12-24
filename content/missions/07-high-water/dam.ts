@@ -10,6 +10,7 @@ import { MEN } from './bed.ts';
 import { along, areas, bays, CROSSING, DAM, down, FULL, PIN, wedges } from './places.ts';
 import { RIDE } from './course.ts';
 import { lines } from './lines.ts';
+import { driven } from './bands.ts';
 
 /**
  * Two wedges hold the ends, and a pin in the mud holds the middle. The first one out wakes everybody. After the second the
@@ -58,14 +59,19 @@ function blasts(c: C) {
   });
   if (since(c, 'blasted') > 0.5) delete c.counters.blasted;
 }
-/** Nobody is there, and one of the crew is alive: they drive it back in. */
-function mend(c: C) {
-  if (count(c) !== 1 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
-  c.counters.mend ??= c.tick;
-  if (since(c, 'mend') < 40 || !c.alive('crew')) return;
+/** It is in again. What was a hole is work once more. */
+function again(c: C) {
   delete c.counters.mend;
   wedges.forEach((_, k) => { if (out(c, k)) { c.counters['mended/' + k] = (c.counters['mended/' + k] ?? 0) + 1; delete c.counters['work/wedge' + k]; c.act({ setProp: 'wedge' + k, active: true }); c.act(cue('dam/mended' + k)); } });
   c.act(lines.back);
+}
+/** A repair crew has hammered long enough. Or nobody is there, and one of the crew is alive: they take their time and drive it back in. */
+function mend(c: C) {
+  // Twice at most. After that the wood round the hole is splinters, and nobody plays this for an hour.
+  if (count(c) === 1 && driven(c) >= 0 && (c.counters['dam/again'] ?? 0) < 2) { c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1; again(c); return; }
+  if (count(c) !== 1 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
+  c.counters.mend ??= c.tick;
+  if (since(c, 'mend') >= 40 && c.alive('crew')) again(c);
 }
 
 /** How far the river stands below its usual height in front of the dam. Each hole lets some of it by, and the mud shines. */

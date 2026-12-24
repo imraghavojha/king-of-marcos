@@ -37,6 +37,9 @@ export const areas = {
   roadEast: spot([496, -40.3, 34], 8),
   roadWest: spot([434, -40.4, 31], 8),
   tablesWest: spot([442, -41.2, 103], 7),
+  /** Where the crossbows stand, right at the edge. */
+  boltsWest: spot([459.6, -41.4, 104], 3),
+  boltsEast: spot([482.4, -41.4, 82], 3),
   campWest: spot([436, -41.2, 74], 7),
   courts: spot([385, -39.4, 157], 9),
   westLawn: spot([411, -40.2, 150], 7),

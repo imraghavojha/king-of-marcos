@@ -10,6 +10,7 @@ import { across, along, areas, BANK, DAM, onPool, WAGON, wedges } from '../../co
 import { front } from '../../content/missions/07-high-water/dam.ts';
 import { onBank, pointer } from '../../content/missions/07-high-water/moment.ts';
 import { CLOSES } from '../../content/missions/07-high-water/course.ts';
+import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { launch } from '../../src/sim/combat.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -17,7 +18,7 @@ import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 // Mission 7 on the real ground, because its river is the mission. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('07-high-water');
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
-const start = (players = 1) => new Game({ seed: 5, mission: '07-high-water', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
+const start = (players = 1, seed = 5) => new Game({ seed, mission: '07-high-water', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 const LAWN: Vec3 = [490, -41.2, 128], WEST: Vec3 = [440, -41.2, 90], FOOT: Vec3 = [464.2, -43.8, 47.4];
 interface How { at?: Vec3 | (Vec3 | undefined)[]; buttons?: number; until?(e: SimEvent[]): boolean; mortal?: true }
@@ -169,6 +170,52 @@ test('whoever begins at the pin has skipped nothing', () => {
   assert.equal(act(g), 'water');
   assert.ok([0, 1].every((k) => g.runtime.used('wedge' + k)));
   assert.equal(living(g), MEN);
+});
+
+// ---- Groups with an idea
+const bandOf = (g: Game, plan: string) => g.s.bands.find((b) => b.plan === plan);
+const alive = (g: Game, slots: number[], unit: string) => slots.filter((i) => g.s.army.hp[i] > 0 && UNITS[g.s.army.view.unit[i]] === unit);
+/** The first wedge is out, the crew is on its way, and the player looks on from the lawn. */
+function toCrew(seed = 5) {
+  const g = start(1, seed);
+  run(g, 9, { at: beside(1), buttons: Button.use });
+  run(g, 90, { at: [480, -41.2, 70], until: () => !!bandOf(g, 'wedge')?.formed });
+  assert.ok(bandOf(g, 'wedge')?.formed, 'no crew came');
+  return g;
+}
+test('a repair crew puts the wedge back in', () => {
+  const g = toCrew(), events = run(g, 60, { at: [480, -41.2, 70], until: (e) => said(e, 'dam/mended1') });
+  assert.ok(said(events, 'band/wedge/drive') && said(events, 'dam/mended1'));
+  assert.ok(g.runtime.prop('wedge1')?.active);
+});
+test('without its hammers the crew is only some men', () => {
+  const g = toCrew(), { slots } = bandOf(g, 'wedge')!;
+  for (const i of slots) if (UNITS[g.s.army.view.unit[i]] === 'engineer') g.s.army.hp[i] = 0;
+  const events = run(g, 25, { at: [480, -41.2, 70] });
+  assert.ok(said(events, 'band/wedge/broken') && !said(events, 'dam/mended1'));
+});
+test('crossbows keep to their bank, shoot in volleys, and stop when the shield is down', () => {
+  const g = start();
+  startAt(g, 'bed');
+  const at: Vec3 = [481, -41.4, 100];
+  run(g, 40, { at, until: () => !!bandOf(g, 'bank')?.formed });
+  const b = bandOf(g, 'bank')!, v = g.s.army.view;
+  assert.ok(b?.formed, 'they never formed');
+  const events = run(g, 16, { at });
+  assert.ok(said(events, 'band/bank/volley'));
+  for (const i of b.slots) if (g.s.army.hp[i] > 0) assert.ok(v.x[i] < 468, `one of them is at ${v.x[i].toFixed(0)}, ${v.z[i].toFixed(0)}`);
+  for (const i of alive(g, b.slots, 'pavise')) g.s.army.hp[i] = 0;
+  assert.ok(said(run(g, 1, { at }), 'band/bank/broken'));
+});
+test('a company behind its cloth runs without it', () => {
+  const g = start();
+  startAt(g, 'bed');
+  const at: Vec3 = [480, -41.3, 118];
+  for (let i = 0; i < 50 && !bandOf(g, 'cloth')?.formed; i++) { run(g, 1, { at, buttons: i % 2 ? Button.fire : 0 }); }
+  const b = bandOf(g, 'cloth');
+  assert.ok(b?.formed, 'nobody came up the stairs');
+  for (const i of alive(g, b.slots, 'bearer')) g.s.army.hp[i] = 0;
+  assert.ok(said(run(g, 1, { at }), 'band/cloth/broken'));
 });
 
 // ---- The big moment
