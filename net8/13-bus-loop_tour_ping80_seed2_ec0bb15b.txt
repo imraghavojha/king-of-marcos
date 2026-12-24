@@ -1,0 +1,37 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":2,"minutes":2.6,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":1,"pulls30cm":0,"jumps":0,"kbs":12.2,"kbsTop":17.5,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":130,"stopped":""}
+  PULL put somewhere                33  >5cm    32  >30cm   29  middle 2.53  worst 71.62
+  PULL at the wheel                  6  >5cm     3  >30cm    0  middle 0.06  worst 0.17
+  PULL on foot                       4  >5cm     4  >30cm    0  middle 0.15  worst 0.16
+  PULL getting in or out             3  >5cm     3  >30cm    3  middle 3.28  worst 4.91
+  PULL on a moving piece             2  >5cm     2  >30cm    0  middle 0.12  worst 0.12
+  JERKS a minute: on foot 2.4, riding 1.7 in 3.6 minutes, worst 4.98 m
+  PICTURE a soldier near by is in the wrong place: 52 in 1235 looks
+  PICTURE a soldier near by is missing: 19 in 1235 looks
+  PICTURE props differ: 14 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 10 in 1235 looks
+  PICTURE told differ: 7 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1235 looks
+  PICTURE panels apart: 1 1 1 1
+  JERK friend 0 34.72s 2.66 m riding along
+  JERK friend 0 34.73s 2.64 m riding along
+  JERK friend 0 25.97s 0.21 m stand
+  JERK friend 0 118.7s 0.20 m dive
+  JERK friend 0 25.93s 0.20 m stand
+  JERK friend 0 29.63s 0.16 m stand
+  JERK friend 1 34.58s 3.28 m riding along
+  JERK friend 1 34.6s 3.25 m riding along
+  JERK friend 1 119.23s 0.27 m dive
+  JERK friend 1 24.9s 0.19 m stand
+  JERK friend 1 24.87s 0.19 m stand
+  JERK friend 2 24.77s 0.20 m stand
+  JERK friend 2 24.74s 0.19 m stand
+  JERK friend 2 35.94s 0.18 m stand
+  JERK friend 2 35.97s 0.18 m stand
+  JERK friend 2 31.67s 0.16 m stand
+  JERK friend 3 34.53s 4.98 m driving
+  JERK friend 3 34.54s 4.94 m driving
+  JERK friend 3 26.08s 0.19 m stand
+  JERK friend 3 26.04s 0.18 m stand
+  AT 34.7s friend 0 2.69 m getting in or out -593.1 13.6 -44.1 | position [-590.61,13.49,-44.57] -> [-593.05,13.62,-44.08]; velocity [2.29,0,3.14] -> [-0.46,0,-0.62]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":7257} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":7257}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 34.6s friend 1 3.28 m getting in or out -592.7 13.6 -45.6 | position [-594.71,13.45,-43.56] -> [-592.67,13.62,-45.64]; velocity [-0.75,0,1.2] -> [-0.18,0,-0.25]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6859} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6859}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 34.5s friend 3 4.91 m getting in or out -593.7 13.6 -44.9 | position [-589.24,13.51,-44] -> [-593.66,13.62,-44.89]; velocity [1.23,0,2.47] -> [-0.06,0,-0.08]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":9816} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":9816}; stance "stand" -> "driving"; vehicle null -> 0

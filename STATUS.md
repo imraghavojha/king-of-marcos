@@ -1,5 +1,41 @@
 state: working
-step: network of the new walk that goes live (ec0bb15b), missions 07 to 10, 12, 14 to 16, into net7/; the patches wait for the trial build
+step: the final walk (0aec911a), missions 11 and 13: all eight jobs are played, table below; the bridge in 13 is being played once more on its own
+
+## Measured: the final walk that goes live (0aec911a, `net8/`), missions 11 and 13
+**In these eight games I found nothing that speaks against going live today.** All eight ran to the end without an error.
+
+Commit 0aec911a (`src/shared/movement.ts` has the SHA-1 f656a794…), clean checkout, four players, `evening.ts <mission> --ping <p> --seed <s> --tour 30 --pulls --steps --jerks`.
+Corrections and jerks are per player and minute. *old* is the old walk on 552917bc. Seed 1 of the two older versions is from `net8/` on cloud/encounter-groups; my replays give the same line to the digit. Seed 2 I played here.
+
+| mission | ping | seed | >5 cm/min | | | >30 cm/min | | | jerks/min on foot | | | jumps | | | KB/s, top 5 s | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | | old | ec0bb15b | **0aec911a** | old | ec0bb15b | **0aec911a** | old | ec0bb15b | **0aec911a** | old | ec0bb15b | **0aec911a** | old | ec0bb15b | **0aec911a** |
+| 11-last-mile | 80 | 1 | 10.9 | 5.3 | **4.4** | 2.63 | 0.89 | **0.96** | 1.5 | 1.2 | **1.8** | 2 | 0 | **0** | 9.3, 13.9 | 9.5, 15.4 | **9.8, 17.3** |
+| 11-last-mile | 80 | 2 | 6.1 | 7 | **6** | 1.44 | 0.82 | **0.61** | 0.9 | 1.7 | **1.1** | 0 | 0 | **1** | 8.8, 13.6 | 9.8, 15.7 | **9.3, 14.9** |
+| 11-last-mile | 150 | 1 | 10.7 | 8.4 | **6.7** | 1.43 | 1.15 | **1.16** | 0.5 | 2.1 | **1.8** | 1 | 0 | **1** | 9.6, 15.1 | 9.7, 16.1 | **10.7, 29** |
+| 11-last-mile | 150 | 2 | 7.5 | 7.6 | **11.3** | 1.05 | 1.38 | **1.74** | 3.5 | 1.7 | **1.6** | 0 | 0 | **0** | 10.1, 16 | 10.3, 15.7 | **10.2, 17.5** |
+| 13-bus-loop | 80 | 1 | 3.6 | 1.2 | **1.4** | 0 | 0 | **0** | 2.1 | 3.4 | **1.3** | 0 | 0 | **0** | 11.7, 17.8 | 12.2, 17.1 | **12.3, 16.9** |
+| 13-bus-loop | 80 | 2 | 3.5 | 1 | **1** | 0.54 | 0 | **0.11** | 3 | 2.4 | **2.9** | 0 | 0 | **0** | 11.6, 15.9 | 12.2, 17.5 | **11.4, 17.9** |
+| 13-bus-loop | 150 | 1 | 1.5 | 1.5 | **2.3** | 0 | 0 | **0.11** | 2.8 | 3.3 | **2.4** | 0 | 0 | **0** | 12.4, 16.6 | 13.7, 24.1 | **13.2, 23.4** |
+| 13-bus-loop | 150 | 2 | 2.9 | 2.6 | **0.3** | 0.23 | 0.23 | **0** | 2.1 | 2.5 | **2.2** | 0 | 0 | **0** | 12.9, 16.6 | 13.1, 18.3 | **10.8, 15.5** |
+| **mean, 80 ms (jumps: sum)** | | | **6.03** | **3.62** | **3.20** | **1.15** | **0.43** | **0.42** | **1.88** | **2.17** | **1.77** | **2** | **0** | **1** | **10.3, 15.3** | **10.9, 16.4** | **10.7, 16.8** |
+| **mean, 150 ms (jumps: sum)** | | | **5.65** | **5.03** | **5.15** | **0.68** | **0.69** | **0.75** | **2.23** | **2.40** | **2.00** | **1** | **0** | **1** | **11.2, 16.1** | **11.7, 18.6** | **11.2, 21.4** |
+
+**Worse than on ec0bb15b, and none of it on foot:**
+
+| place | seed 1, ec0bb15b → now | seed 2, ec0bb15b → now | holds with both? |
+|---|---|---|---|
+| 11, 150 ms, act `gold`, seconds 16 to 17, 23 and 26 to 27: at the wheel, corrections over 5 cm | 64 → 52 | 56 → **87** | no |
+| 11, 150 ms, act `over`, second 1: beside the car, 7 cm each | 0 → 0 | 0 → **25** | no |
+| 13, 150 ms, act `over`: on foot and beside the car, small | 4 → **14** | 6 → 0 | no |
+
+- **The two jumps in 11** are the pick-up being corrected, 2.57 m (150 ms, seed 1, act `run`, second 29) and 2.53 m (80 ms, seed 2, act `gold`, second 15). Counted is what is over 2.5 m; ec0bb15b has 2.49 m, the old walk 5.87 m.
+- **29 KB/s in 11 at 150 ms, seed 1:** one second, 113 s. All four had gone down and the game went back to the checkpoint. Two arrows were not told in that same moment. Seed 2 has 17.5.
+- **Whoever is not on the truck yet when `ride` begins in 11 is pulled onto it**, up to 29 m. The mission does that, on ec0bb15b too (34 and 32 m). It is not counted as a jump in the table.
+
+**What this cannot say.** Bots, two games for each cell: a difference of a few corrections a minute is chance. The old walk is not quite the same journey: `bed` and `ride` in 11 did not exist on 552917bc.
+Mission 13 changed between ec0bb15b and 0aec911a: `tower` now begins at the wall and has one step more, so the thirty seconds of the tour no longer reach the moving bridge.
+
 ## Repairs of the network faults
 **For builds from 5a86579a on: `tests/needs/net/on-3f44bfb3/`** (1b, 2, 3, 5, 6; own-tick.ts has cured 1 and 4). What follows is the first set, for 4866962e.
 Patches one by one in `tests/needs/net/`, with cause, proof, test and owner in its `README.md`. The engine in this branch is unpatched.
