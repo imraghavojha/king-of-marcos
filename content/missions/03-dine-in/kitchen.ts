@@ -165,7 +165,7 @@ export function kitchen(c: C) {
   const all = alive(c), rests = (p: PlayerState) => { const f = g.s.kit[c.players.indexOf(p)].frame; return sits(p) && Math.hypot(f.moveX, f.moveY) < 0.3; };
   // One of several can sit down while the others go on. When nobody does anything any more, that is the end of it: soon if all
   // of them sit (somebody who is still walking has only stumbled onto the bench), after eight seconds if one is on his feet, later if there are more.
-  n['kitchen/sat'] = all.some(rests) && !BOWLS.some((id) => bowl(c, id) === CARRIED) && !n['hold/stir'] && !n['hold/catch'] ? (n['kitchen/sat'] ?? 0) + (all.every(rests) ? 4 : all.filter((p) => !sits(p)).length < 2 ? 1 : 0.4) : 0;
+  n['kitchen/sat'] = all.some(rests) && !BOWLS.some((id) => bowl(c, id) === CARRIED) && !n['hold/stir'] && !n['hold/catch'] && !n['hold/catch2'] ? (n['kitchen/sat'] ?? 0) + (all.every(rests) ? 4 : all.filter((p) => !sits(p)).length < 2 ? 1 : 0.4) : 0;
   if ((c.tick - n['kitchen/moved']) / 30 > 80 && mark(c, 'kitchen/enough')) c.act(lines.enough);
 }
 /**

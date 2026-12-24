@@ -227,13 +227,15 @@ function idleHands(f: Frame) {
   const live = (id: string) => f.s.props?.find((p) => p.id === id && p.active)?.position as Vec3 | undefined, over = f.age('pot/over');
   if (live('stir')) { const stirred = f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - stew.pot[0], p.position[2] - stew.pot[2]) < 2); f.put('potRises', 'steam', off(stew.pot, 0, 0, 1.25), { size: stirred ? 0.6 : 1.3 + 0.2 * Math.sin(f.t * 9) }); if (!stirred) f.light('potGlow', off(stew.pot, 0, 0, 1.3), 500 * flicker(f, 3), 3.5, FIRE); }
   if (f.has('pot/over') && over < 5) for (let i = 0; i < 4; i++) f.put('potOver' + i, 'steam', off(stew.pot, Math.cos(i * 1.6) * 0.55, Math.sin(i * 1.6) * 0.55, 0.3 + over * 0.15), { size: 0.7 });
-  const drip = live('catch');
-  if (!drip) return;
-  const floor = off(drip, 0, 0, -0.9), caught = f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - drip[0], p.position[2] - drip[2]) < 1.6);
-  f.put('leakBucket', 'bucket', caught ? off(floor, 0, 0, 0.75) : off(floor, 0.7, 0.3), { size: 1.2 });
-  for (let i = 0; i < 4; i++) { const down = (f.t * 1.6 + i * 0.25) % 1; f.put('leakDrop' + i, 'steam', off(floor, 0.02 * Math.sin(i * 5), 0.02 * Math.cos(i * 5), 2.7 - down * down * 2.6), { size: 0.11 }); }
-  if (!caught) f.put('leakSplash', 'steam', off(floor, 0, 0, 0.08), { size: 0.35 + 0.08 * Math.sin(f.t * 10) });
-  f.light('leak', off(floor, 0, 0, 2.3), 160 * hum(f), 3, NEON);
+  for (const id of ['catch', 'catch2']) {
+    const drip = live(id);
+    if (!drip) continue;
+    const floor = off(drip, 0, 0, -0.9), caught = f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - drip[0], p.position[2] - drip[2]) < 1.6);
+    f.put(id + 'Bucket', 'bucket', caught ? off(floor, 0, 0, 0.75) : off(floor, 0.7, 0.3), { size: 1.2 });
+    for (let i = 0; i < 4; i++) { const down = (f.t * 1.6 + i * 0.25) % 1; f.put(id + 'Drop' + i, 'steam', off(floor, 0.02 * Math.sin(i * 5), 0.02 * Math.cos(i * 5), 2.7 - down * down * 2.6), { size: 0.11 }); }
+    if (!caught) f.put(id + 'Splash', 'steam', off(floor, 0, 0, 0.08), { size: 0.35 + 0.08 * Math.sin(f.t * 10) });
+    f.light(id + 'Light', off(floor, 0, 0, 2.3), 160 * hum(f), 3, NEON);
+  }
 }
 /** Before supper: four bowls on trays, on the counter, in somebody's hands, or where they were wanted. */
 function bringing(f: Frame) {

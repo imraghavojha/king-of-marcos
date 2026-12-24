@@ -166,7 +166,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 |---|---|
 | film/soup | Soup, a paper cup, a mail glove, the line, the men who have the violet sign on ropes. Then control. |
 | camp/shadow | They look up, then at each other. |
-| warm/<k> | Hold `use` by one of the four small fires along the lane, 5 s. 0 to 3, from the road to the door. |
+| warm/0, warm/1, warm/2, warm/3 | Hold `use` by one of the four small fires along the lane, 5 s. 0 to 3, from the road to the door. |
 | hint/<k> | The one by that fire has said what he was asked. |
 | warm/shut/<k> | The sergeant has come. The one by the fire looks into his bowl. |
 | warden/talks | The sergeant stops for somebody who stands in his way, and points. |
@@ -186,8 +186,8 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | stir | Hold `use` at the pot. `stir/open` and `stir/shut` come with it. Only there while it rises. |
 | pot/rises | It wants stirring. |
 | pot/over | It has boiled over. |
-| catch | Hold `use` under the leak, 5 s. `catch/open` and `catch/shut` come with it. |
-| leak/at/<k> | With four: rain comes through the ceiling, 0 to 3. Where it is, the prop `catch` says. |
+| catch, catch2 | Hold `use` under a leak, 5 s. `<id>/open` and `<id>/shut` come with it. |
+| leak/at/<k> | With four: rain comes through the ceiling in two places at a time, 0 to 3. Where it is, the props say. |
 | leak/dry/<k> | That one has stopped. The next one comes 3 s later. |
 | life/stew/away | The one at the pot has gone to his shelf. |
 | cooler/knock | From inside the cooler, softly. She has seen the tray. |

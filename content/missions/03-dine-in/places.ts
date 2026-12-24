@@ -289,4 +289,4 @@ export const laundry = { tub: bay(-11, -5.5), line: bay(-8.5, -5.2), warm: bay(-
 
 // ---- In the kitchen, for hands that carry nothing
 /** Where the rain comes through while they pull on the roof: beside those who are eating. */
-export const leaks: Vec3[] = [room(0.3, -6.6, 0.9), room(-3.7, -2.6, 0.9), room(-3.6, -6.4, 0.9), room(1.2, -2.5, 0.9)];
+export const leaks: Vec3[] = [room(1.2, -2.5, 0.9), room(0.3, -6.6, 0.9), room(-3.7, -2.6, 0.9), room(-3.6, -6.4, 0.9)];

@@ -1,6 +1,5 @@
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
-import { mark, since } from '../06-home-court/host.ts';
-import { host } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { leaks, off, stew } from './places.ts';
 import { credit } from './table.ts';
 import { lines } from './lines.ts';
@@ -8,12 +7,12 @@ import { lines } from './lines.ts';
 // Hands that carry nothing, in the kitchen. There are three bowls out at most, so the third of them gets the ladle and the
 // fourth the bucket. Each holds one person for a few seconds, comes again a little later, and the bowls go past all the time. With
 // one or two there is enough to carry, and nobody is asked. Nothing waits for it: a pot that has burnt is a sentence at the table.
-// Memory: pot/heat 0 to 1, pot/burnt how often, leak/k where it drips, leak/dry how many have been caught.
+// Memory: pot/heat 0 to 1, pot/burnt how often, leak/<0 or 1>/turn where it drips, leak/dry how many have been caught.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 export const choreProps: Prop[] = [
-  { id: 'stir', via: 'use', at: off(stew.pot, 0, 0, 0.9), radius: 1.6, hold: { open: [], shut: [], lasts: 1, wedge: 999 }, actions: [] },
-  { id: 'catch', via: 'use', at: leaks[0], radius: 1.4, hold: { open: [], shut: [], lasts: 0.5, wedge: 999 }, actions: [] },
+  { id: 'stir', via: 'use', at: off(stew.pot, 0, 0, 0.9), radius: 2, hold: { open: [], shut: [], lasts: 1, wedge: 999 }, actions: [] },
+  ...(['catch', 'catch2'] as const).map((id, w): Prop => ({ id, via: 'use', at: leaks[w * 2], radius: 1.4, hold: { open: [], shut: [], lasts: 0.5, wedge: 999 }, actions: [] })),
 ];
 export const idle: Action[] = choreProps.map(({ id }) => ({ setProp: id, active: false }));
 /** Seconds until it boils over with nobody at it, until it is calm again, and until a leak is caught. */
@@ -41,33 +40,32 @@ function pot(c: C) {
   }
   if ((n['pot/stirred'] ?? 0) > 8 * 30 && !n['pot/burnt'] && mark(c, 'pot/good')) { c.act(lines.stirred); credit(c); }
 }
-function leak(c: C) {
-  const { counters: n } = c, drop = host(c).s.props.find((p) => p.id === 'catch')!;
-  if (mark(c, 'leak/at')) n['leak/moved'] = c.tick;
-  const k = n['leak/k'] ?? -1, dry = n['leak/dry'] ?? 0;
+/** Two places at a time, each with a corner of the hall to itself. */
+const DRIPS = ['catch', 'catch2'] as const;
+function leak(c: C, w: number) {
+  const { counters: n } = c, id = DRIPS[w], key = 'leak/' + w, drop = host(c).s.props.find((p) => p.id === id)!, at = n[key + '/turn'] ?? 0, k = w * 2 + (at % 2);
+  if (mark(c, key + '/at')) n[key + '/moved'] = c.tick;
   // The first one, or the next one, a moment after they have pulled again.
   if (!drop.active) {
-    if (since(c, 'leak/moved') < (k < 0 ? 1 : 3)) return;
-    const next = (k + 1) % leaks.length;
-    n['leak/k'] = next;
-    drop.position = [...leaks[next]];
-    n['hold/catch'] = n['hold/catch/sum'] = 0;
-    c.act({ setProp: 'catch', active: true });
-    c.act(cue('leak/at/' + next));
-    if (k < 0) c.act(lines.leak); else if (dry === 1) c.act(lines.leak2);
-    n['leak/held'] = 0;
+    if (since(c, key + '/moved') < 3) return;
+    drop.position = [...leaks[k]];
+    n['hold/' + id] = n[`hold/${id}/sum`] = n[key + '/held'] = 0;
+    c.act({ setProp: id, active: true });
+    c.act(cue('leak/at/' + k));
+    if (mark(c, 'said/leak')) c.act(lines.leak); else if (n['leak/dry'] && mark(c, 'said/leak2')) c.act(lines.leak2);
     return;
   }
-  if (n['hold/catch']) n['leak/held'] = (n['leak/held'] ?? 0) + 1;
-  if ((n['leak/held'] ?? 0) < CAUGHT * 30) return;
-  n['leak/dry'] = dry + 1;
-  n['leak/moved'] = c.tick;
-  c.act({ setProp: 'catch', active: false });
+  if (n['hold/' + id]) n[key + '/held'] = (n[key + '/held'] ?? 0) + 1;
+  if ((n[key + '/held'] ?? 0) < CAUGHT * 30) return;
+  n[key + '/turn'] = at + 1;
+  n[key + '/moved'] = c.tick;
+  n['leak/dry'] = (n['leak/dry'] ?? 0) + 1;
+  c.act({ setProp: id, active: false });
   c.act(cue('leak/dry/' + k));
-  if (dry + 1 === DRY && mark(c, 'leak/good')) { c.act(lines.leakDone); credit(c); }
+  if (n['leak/dry'] === DRY && mark(c, 'leak/good')) { c.act(lines.leakDone); credit(c); }
 }
 /** Every tick in the kitchen, as soon as the bowls are out. */
 export function chores(c: C) {
   if (c.players.length > 2 && since(c, 'chores/at') > 4) pot(c);
-  if (c.players.length > 3 && since(c, 'chores/at') > 9) leak(c);
+  if (c.players.length > 3) { if (since(c, 'chores/at') > 6) leak(c, 0); if (since(c, 'chores/at') > 11) leak(c, 1); }
 }

@@ -255,4 +255,7 @@ export function net(c: C) {
     c.act(cue('film/caught'));
     c.act(lines.bag);
   }
+  // The king wants them alive. Whoever lies on the ground is pulled up by the net, or it would all begin again.
+  const g = host(c);
+  for (const [i, p] of g.s.players.entries()) if (p.health <= 0) { p.health = 15; p.stance = 'crouch'; p.netTicks = 210; g.s.kit[i].bleed = g.s.kit[i].rescue = 0; g.events.push({ type: 'playerRevived', player: p.id, by: null }); }
 }

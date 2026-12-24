@@ -1215,8 +1215,8 @@ test('supper: what somebody has heard by a fire is worth a spoon if the answer i
 test('kitchen: with three there is a ladle, with four a bucket too, with one or two neither', () => {
   for (const n of [1, 2, 3, 4]) {
     const g = helping(n), seen = new Set<string>();
-    stay(g, 30, [], 0, () => { for (const id of ['stir', 'catch']) if (g.s.props.find((p) => p.id === id)!.active) seen.add(id); });
-    assert.deepEqual([...seen].sort(), n < 3 ? [] : n < 4 ? ['stir'] : ['catch', 'stir'], String(n));
+    stay(g, 30, [], 0, () => { for (const id of ['stir', 'catch', 'catch2']) if (g.s.props.find((p) => p.id === id)!.active) seen.add(id); });
+    assert.deepEqual([...seen].sort(), n < 3 ? [] : n < 4 ? ['stir'] : ['catch', 'catch2', 'stir'], String(n));
   }
 });
 test('kitchen: stirred it does not burn and that counts, left alone he shouts, and either way supper begins', () => {
@@ -1228,11 +1228,11 @@ test('kitchen: stirred it does not burn and that counts, left alone he shouts, a
   serve(h, 150, reach('supper')(h));
   assert.equal(ctx(h).id, 'supper');
   assert.ok(line(dine(h, 16, [{}], (x) => line(x, lines.seatBurnt)), lines.seatBurnt));
-  assert.ok(h.s.props.every((p) => !['stir', 'catch'].includes(p.id) || !p.active) && h.s.props.find((p) => p.id === 'taste')!.active, 'his pot is his own again');
+  assert.ok(h.s.props.every((p) => !['stir', 'catch', 'catch2'].includes(p.id) || !p.active) && h.s.props.find((p) => p.id === 'taste')!.active, 'his pot is his own again');
 });
 test('kitchen: the rain comes through in one place after the other, and the third bucket is worth a spoon', () => {
   const g = helping(4), e: SimEvent[] = [], where = new Set<number>();
-  for (let k = 0; k < 90 && !line(e, lines.leakDone); k++) { const at = g.s.counters['leak/k']; if (at !== undefined) where.add(at); e.push(...stay(g, 1, at === undefined ? [] : [leaks[at]], Button.use)); }
+  for (let k = 0; k < 90 && !line(e, lines.leakDone); k++) { const on = g.s.props.find((p) => p.id.startsWith('catch') && p.active); if (on) where.add(leaks.findIndex((q) => apart(q, on.position) < 0.1)); e.push(...stay(g, 1, on ? [[...on.position]] : [], Button.use)); }
   assert.ok(line(e, lines.leak) && line(e, lines.leak2) && line(e, lines.leakDone) && where.size >= 3 && g.s.counters.credit! >= 1);
   // Nobody is pushed onto a bench by it, and it does not hang over a place where a bowl is wanted.
   assert.ok(!g.s.players[0].stunt && leaks.every((q) => apart(q, stew.pot) > 4));
@@ -1282,3 +1282,14 @@ test('ride: somebody who gets out for a moment has not lost the light', () => {
   assert.equal(ctx(g).id, 'ride');
 });
 function off3([x, y, z]: Vec3, d: number): Vec3 { return [x + d, y, z]; }
+test('home: whoever is beaten down before the net falls, or under it, is caught alive, and it does not begin again', () => {
+  for (const [n, when] of [[1, 6.5], [1, 9], [3, 6.5], [3, 9]]) {
+    const g = start(n);
+    act(g, 'home');
+    const e = stay(g, when, [areas.homeward.center], 0, () => g.s.players.forEach((p) => (p.health = 100)));
+    if (n === 1) assert.equal(said(e, 'film/caught'), when > 7, 'before and under the net');
+    g.s.players.forEach((p) => { p.health = 0; p.stance = 'downed'; g.s.kit[g.s.players.indexOf(p)].bleed = 60; });
+    e.push(...stay(g, 40));
+    assert.ok(said(e, 'film/caught') && said(e, 'complete') && !said(e, 'restore'), n + ' at ' + when);
+  }
+});
