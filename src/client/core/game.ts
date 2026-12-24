@@ -158,7 +158,7 @@ export async function run(params: URLSearchParams) {
       // Friends keep playing while one of them is in the menu.
       paused = !locked && !net;
     });
-    // Usually Escape gives the mouse back, and that opens the menu. If the game never had the mouse, nothing else would, and nobody would get to the room code.
+    // Escape gives the mouse back, and that opens the menu. If the browser has refused the mouse, nothing is given back, and this opens it.
     if (pause) window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || over || waiting || pause.open || document.pointerLockElement) return;
       pause.show(true);

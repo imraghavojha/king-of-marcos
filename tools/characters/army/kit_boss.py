@@ -177,6 +177,7 @@ import archivist  # noqa: E402
 import champion  # noqa: E402
 import herald  # noqa: E402
 import king  # noqa: E402
+import stage  # noqa: E402  (what his extras wear in mission 8)
 
-for who in (champion, king, herald, archivist):
+for who in (champion, king, herald, archivist, stage):
     PARTS.update(who.PARTS)
