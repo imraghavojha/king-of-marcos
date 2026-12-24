@@ -39,7 +39,7 @@ All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>
 | `bed` | Onto the truck | She takes the wheel, goes through the gap and rolls on at walking pace | everybody is on it |
 | `ride` | Keep them off her | Read Street, past the turn, round and home over the soccer field, at 7 to 12 m/s | she stops and gives the wheel back |
 
-**Three ways in.** Up the street and over the wagons: short, and they see you. They call out, and 0.8 s later two to four bolts come, every three seconds, 14 each. Through the gardens on the right, and through the stadium on the left: nobody looks there. Crouched one is not noticed until the edge of the camp, where one man walks his round and one stands. Forty-five ticks lie between the first who gets up and the alarm: time to stop him.
+**Three ways in.** Up the street and over the wagons: short, and they see you. They call out, and 0.8 s later two to four bolts come, every three seconds, every five once the whole camp is up, 14 each. Through the gardens on the right, and through the stadium on the left: nobody looks there. Crouched one is not noticed until the edge of the camp, where one man walks his round and one stands. Forty-five ticks lie between the first who gets up and the alarm: time to stop him.
 
 **Two ways to open it.** The *pin* holds both chains at the middle wagon: nine seconds of work alone, less with more hands, right behind the backs of the guards. After it the wagon is an ordinary wagon of 130, and she rams it. The *oxen* stand in their yoke, still tied to it: one slap, a gun within five metres or a blast within eleven, and they take the gate with them, over the kerb and up the street. The panel falls at once, so nothing one cannot see stands in the way.
 
@@ -49,7 +49,7 @@ All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>
 
 **Her minute.** A first pack from behind as soon as she is out of the camp, a second after the turn, three from the front on the way back, and a last one on the meadow: two or three each alone, more with more of you. Whoever gets onto the bed is yours to shoot. After seven and a half seconds she has had enough: "Hold on, dears," 0.7 s, and then the brake, and he goes over the cab. If one of you falls off she stops and has you back after four seconds.
 
-**When it goes wrong.** She cannot die, and in these acts the truck does not go below 40 percent. If they took her before the wall was open and are far away, she is at the wheel all the same: "I bit one of them." Whoever drives round the whole block with her has solved it too. Everybody down: again at the wall, with the truck behind its wagon.
+**When it goes wrong.** She cannot die, and in these acts the truck does not go below 40 percent. If they took her before the wall was open and are far away, she is at the wheel all the same: "I bit one of them." Whoever drives round the whole block with her has solved it too. Whoever was left behind on foot, with no car near, is picked up after eight seconds and stands behind the wagon. Everybody down: again at the wall, with the truck behind its wagon.
 
 **People you have met.** The three with the shields sit on a beam. They point at the oxen if you got two or three of them up by the river, and they give you away if you shot at them there. When she comes through the gap, all three go up. The farrier is looking after the oxen and gets out of their way. The mare stands with the horses and runs level with the truck again, past the turn. None of them fights.
 

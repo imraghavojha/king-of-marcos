@@ -94,7 +94,7 @@ export const HALVES: [number, number, number, number][] = [[125.3, -35.91, 384.5
 /** Taken at a good twelve metres a second a single wagon is firewood. Slower than that it is a wall. Those of the wall are chained. */
 export const structures: CompiledBuilding[] = [{
   id: WALL, name: 'Wagon wall', hero: false, enterable: false, min: [-1134, 18, -2], max: [-1106, 23, 25],
-  panels: WAGONS.map((s) => wood(wagon(s, 1.05), [2.3, 0.75, 0.85], CHAINED)),
+  panels: WAGONS.map((s) => wood(wagon(s, 1), [2.3, 0.7, 0.85], CHAINED)),
 }, ...HALVES.map(([x, y, z, yaw], k): CompiledBuilding => ({
   id: WALL + 1 + k, name: 'Wagon', hero: false, enterable: false, min: [x - 3, y - 0.5, z - 3], max: [x + 3, y + 3, z + 3],
   panels: [wood([x, y + 1.05, z], [2.3, 0.75, 0.85], 130, yaw)],

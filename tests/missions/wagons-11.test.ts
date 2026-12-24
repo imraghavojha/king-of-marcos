@@ -296,3 +296,31 @@ test('somebody who has found a way round it has found a way round it', () => {
   assert.equal(act(g), 'gold');
   assert.deepEqual(car.occupants, [0]);
 });
+test('somebody who joins in the middle of her minute is on the truck a few seconds later, and somebody who leaves is missed by nobody', () => {
+  const g = start(1, 'ride');
+  run(g, 14, { each: (g) => { alone(g); if (g.s.players[0].vehicle === null) g.s.players[0].position = tailgate(g); } });
+  assert.ok(g.join({ id: 1, name: '', character: 'aadin' }));
+  run(g, 14, { each: alone, until: () => g.s.players.length > 1 && g.s.players[1].vehicle === hers(g).id });
+  assert.equal(g.s.players[1].vehicle, hers(g).id);
+  assert.equal(hers(g).occupants[0], WHEEL);
+  g.leave(0);
+  ridden(g);
+  assert.equal(act(g), 'gold');
+  assert.deepEqual(hers(g).occupants, [1]);
+});
+test('somebody left behind on foot a kilometre away is behind the wagon a few seconds later, and somebody with a car drives', () => {
+  const g = start(2), far: Vec3 = [-583, 0, 167], p = g.s.players[1];
+  run(g, 0.2, { at: [spot(8, -30), far], each: alone });
+  for (const v of g.s.vehicles) if (v !== hers(g)) v.health = 0;
+  const e = run(g, 12, { at: [spot(8, -30), undefined], each: alone, until: (e) => e.some((x) => x.type === 'brought') });
+  assert.ok(e.some((x) => x.type === 'brought'));
+  assert.ok(flat(p.position, COVER) < 12);
+  assert.equal(act(g), 'wagons');
+  // With a car beside him he is left to it.
+  const h = start(2), q = h.s.players[1], car = h.s.vehicles.find((v) => v !== hers(h))!;
+  car.health = 540;
+  run(h, 0.2, { at: [spot(8, -30), far], each: alone });
+  car.position = [far[0] + 5, h.world.groundHeight(far[0] + 5, far[2], 30), far[2]];
+  run(h, 11, { at: [spot(8, -30), undefined], each: alone });
+  assert.ok(flat(q.position, COVER) > 300);
+});

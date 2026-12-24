@@ -8,6 +8,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, on, pressed, up } from '../06-home-court/small.ts';
 import { bang, cast, doing, leave, one, seen, towards } from '../10-epiphany/cast.ts';
+import { brought } from '../10-epiphany/trial.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
 import { truck } from './crew.ts';
 import { HER, her, lane, toward } from './guest.ts';
@@ -71,7 +72,7 @@ export const campProps: Prop[] = [
 ];
 /** Two on top of the wagons, who see the whole street, and two who walk round. */
 export const campPeople: Group[] = [
-  ...[-4.8, 4.8].map((side): Group => ({ id: 'wall/top', kind: 'guard', at: spot(side, 0, 1.85), perch: true, count: 1, units: ['crossbowman'], yaw: AWAY + Math.PI })),
+  ...[-4.8, 4.8].map((side): Group => ({ id: 'wall/top', kind: 'guard', at: spot(side, 0, 1.75), perch: true, count: 1, units: ['crossbowman'], yaw: AWAY + Math.PI })),
   { id: 'camp/round', kind: 'patrol', count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
 ];
 export const campSetup: Action[] = [{ setProp: 'pin', active: false }, { setProp: 'oxen', active: false }];
@@ -144,6 +145,7 @@ export function camp(c: C) {
     on(c, 'pin', true); on(c, 'oxen', true);
   }
   if (c.elapsed < 0.1) arrive(c);
+  stragglers(c);
   minds(c);
   still(c, !loud(c));
   volley(c);
@@ -171,7 +173,8 @@ function volley(c: C) {
   const at = (c.counters['camp/volley'] ??= c.tick + 26);
   if (c.tick === at - 25) cue(c, 'wall/aims');
   if (c.tick < at) return;
-  c.counters['camp/volley'] = c.tick + 90;
+  // Once everybody is up they have other things to do as well.
+  c.counters['camp/volley'] = c.tick + (loud(c) ? 150 : 90);
   cue(c, 'wall/volley');
   bows.forEach((i, k) => {
     // Over the boards, high, and down again.
@@ -281,6 +284,22 @@ function arrive(c: C) {
   }
   // Nobody is sent back through the whole town for a car. It stands there, and one may ask Mrs. Ybarra how it got there.
   if (car && car.health > 0 && !car.occupants.length && flat(car.position, COVER) > 150 && c.players.every((p) => flat(p.position, car.position) > 90)) stop(c, car);
+}
+/** On foot, a long way off, and no car in sight: after eight seconds somebody has picked them up. Whoever has a car drives. */
+function stragglers(c: C) {
+  const { s } = host(c);
+  s.players.forEach((p, i) => {
+    const key = 'camp/lost/' + p.id, lost = p.health > 0 && p.vehicle === null && flat(p.position, COVER) > 220 && !s.vehicles.some((v) => v.health > 0 && flat(v.position, p.position) < 45);
+    c.counters[key] = lost ? (c.counters[key] ?? 0) + 1 : 0;
+    if (c.counters[key] < 240) return;
+    delete c.counters[key];
+    p.position = ground(c, spot(8.4 - (i >> 1) * 1.3, -31 - (i % 2) * 1.6));
+    p.velocity = [0, 0, 0];
+    p.motion = newMotion();
+    p.netTicks = 0;
+    delete p.deck; delete p.hooked;
+    brought(c, p, PIN);
+  });
 }
 /** Behind the wagon, with its nose to the street. */
 function stop(c: C, car: Car, at = COVER, yaw = AWAY) {
