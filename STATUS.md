@@ -1,5 +1,5 @@
-state: working
-step: 5 of 5, all three houses have their rooms; the comparison of tests and lab, before and after, is running
+state: done
+step: 5 of 5, all three houses ready. What is left is pictures for the light and a decision about stairs (Needs 1)
 Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. No new branch name was given, so it stays here.
 
 - **quad-lampasas: ready.** The lost property of the whole campus.
@@ -7,14 +7,24 @@ Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, 
 - **quad-trauth-huffman: ready.** The army counts over the arch.
 
 ## Take over
-- `tools/city/heroes/quad-lampasas/`, `quad-taylor-murphy/`, `quad-trauth-huffman/`: new `rooms.py`, `kept.json`, `places.test.ts`; changed `model.py` (one call), `hero.json` (`clear`, and `cuts` in Lampasas and Trauth-Huffman), `NOTES.md`, `PLACES.md`, `lights.json`. `model.glb` has to be built again.
+- `tools/city/heroes/quad-lampasas/`, `quad-taylor-murphy/`, `quad-trauth-huffman/`: new `rooms.py`, `kept.json`, `places.test.ts`; changed `model.py` (one call; in Taylor-Murphy also globes instead of office lamps, no whiteboards, no rows of chairs), `hero.json` (`clear`, and `cuts` in Lampasas and Trauth-Huffman), `NOTES.md`, `PLACES.md`, `lights.json`. `model.glb` has to be built again.
 - `tools/city/heroes/old-main/`: new `things.py` (furniture and lamps the three houses share), `keep.ts` (the proof), `wayin.ts`. `props.py`: writing that lies flat was mirrored and is not any more. From the first task and not in `build` yet: `hole.ts`, longer `NOTES.md` and `PLACES.md`.
 - Two things in the order could not be done as written:
   - "Brick, windows without coloured curtains and `clear` for trees **as I wrote before**": that earlier text is not in this session and not in the repository. Taken to mean: brick shows on the room side of outer walls, no curtains anywhere, and `clear` outlines in `hero.json`.
   - Lampasas and Trauth-Huffman were shells without any room, stair or door. The rooms are new; doors and stairs were not added, because the outside and the structure had to stay.
 
 ## Tested
-TESTED
+- **Nothing has moved.** `places.test.ts` in each of the three folders, 7 of 7 each; the record was written before the first change. Panels (636, 1,813 and 479) keep number, name, shape, material, set and what carries them. Outside, glass and far model: not one triangle changed. Places, sets, circuits, doorways and the ground outdoors are the same. Checked a second time in the compiled city: every old panel is identical. `old-main/places.test.ts`: 5 of 5, and Old Main is identical in the compiled city.
+- Budget, triangles inside: Lampasas 60,992, Taylor-Murphy 83,330, Trauth-Huffman 84,967 (120,000 allowed). Panels 611, 692, 2,167 (3,000 allowed).
+- `old-main/wayin.ts`, the game's own movement and pistol: 14 of 14. Through a broken arch into Lampasas, behind its counter and into its west part; through a broken window into the long exam and into advising; from both wings into the room over the arch at 15.7 m. Shut while the glass is whole.
+- Flood `--ways`. Taylor-Murphy: every place reached, 75,402 standing places. Lampasas and Trauth-Huffman: every place on the same side of the glass as the start. The upper floor of Lampasas and the lower room over the arch cannot be reached, see Needs 1.
+- `quad-kit/walk.ts old-main`: 15 of 15 before and after. It has to be started where `assets/built` is the current game.
+- `quad-kit/leaks.ts`, sky seen from inside: Lampasas 4 of 288,000 rays, Trauth-Huffman none from a room, Taylor-Murphy 177 of 456,000, the largest groups from its open court.
+- Tests that touch the city and the missions: 217, of which 197 pass, 17 fail, 3 are skipped. Name by name the same before and after.
+- Lab 12, two seeds: the same players finish as before, and `pair` finishes both games instead of one. Lab 16, two seeds: 23 of 23 games finish, 21 of 23 before. Four more seeds with `wanderer`, `runner`, `pair`: 12 of 12, 11 of 12 before.
+- **Not explained:** "soldiers stacked" in the act `king` came in 9 of 23 games (5 before) and in 7 of 13 (3 before). That act is in Old Main, which is identical in both builds, so the cause is not a changed room there. It may be chance.
+- One soldier walked on the spot beside Taylor-Murphy and one beside Trauth-Huffman, both outdoors and once each. Before, such soldiers stood elsewhere.
+- Not seen: the real picture. Shapes were looked at with a plain-colour renderer. Light, glow and dark corners are guesses.
 
 ## Pictures, please
 World metres. Hour 7.9, clear, 31 December, power on, unless the row says otherwise.
@@ -72,7 +82,7 @@ Still open from Old Main (rows 17 and 18: hour 9.5, `court` and `occupation` hid
 6. Mission 16, where the class begins: hide `court` and `occupation` and show `after` in Old Main. Until then both sets show at once; that was looked after, but the king's bed and throne stay for the class.
 
 ## Open
-- Trauth-Huffman is as big as the other two and Old Main together. Dressed: both rooms over the arch, the rooms beside them, the whole ground floor, two rooms at the east end below. The storeys at 5.4 and 10.0 m have lamps, one long wall and things on the sills. They are for the eye from the road.
+- Trauth-Huffman is not dressed on every floor; it has nine floors in two wings and a bridge. Dressed: both rooms over the arch, the rooms beside them, the whole ground floor, two rooms at the east end below. The storeys at 5.4 and 10.0 m have lamps, one long wall and things on the sills. They are for the eye from the road.
 - The stage check says "47 panels still stand with the ground storey gone" for Trauth-Huffman: partitions on the ground slab, which rests on earth.
 - The tower of Trauth-Huffman comes down through the roof into the mess at 14.8 m. It did before.
 - Lab: soldiers of mission 16 halt inside each other on the stairs, before and after this work (see Tested).
