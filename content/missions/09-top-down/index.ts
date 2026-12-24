@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { AWAY, BACK, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
+import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
 import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
@@ -61,6 +61,7 @@ const block = (x: number, y: number, group: string, unit: 'manAtArms' | 'spearma
 
 /** The tower does what it does in every act, and so do the people in it. */
 const tower: Beat[] = [
+  alive('brace', brace),
   alive('dressing', open),
   alive('map', remap),
   alive('drops', drops),

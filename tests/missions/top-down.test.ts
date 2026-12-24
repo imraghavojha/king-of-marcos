@@ -88,8 +88,8 @@ test('what is open from the start is where the mission thinks it is', built, asy
 function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
   const base = g.world.panelBase(building)!, out: string[] = [];
   for (const e of events) {
-    if (e.type !== 'collapse' || e.building !== building) continue;
-    for (const id of e.panels) {
+    if ((e.type !== 'collapse' && e.type !== 'panelBreak') || e.building !== building) continue;
+    for (const id of e.type === 'collapse' ? e.panels : [e.panel]) {
       const { panel: q } = g.world.boxes[base + id];
       if (q.kind !== 'floor' && q.kind !== 'roof') continue;
       g.s.players.forEach((p, i) => {
@@ -137,6 +137,29 @@ for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
     assert.equal(t.act(), 'end');
     assert.ok(falls >= 7, falls + ' falls');
   });
+
+test('no weapon takes a floor from under anybody, however often it hits what carries it', built, async () => {
+  const t = await tower(1), { g } = t, p = g.s.players[0], base = g.world.panelBase(building)!, { explode } = await import('../../src/sim/combat.ts');
+  t.wait(1);
+  // The four walls that carry the floor by the nets on four. Three stones for every cloth land right beside them.
+  for (const [id, level] of [[748, 4], [861, 5], [591, 3]] as const) {
+    const { panel } = g.world.boxes[base + id];
+    assert.ok(panel.kind === 'floor' && storey(panel.center[1] + 0.3) === level && panel.supports.length > 1, id + ' is a floor of ' + storey(panel.center[1] + 0.3));
+    const at: Vec3 = [panel.center[0], panel.center[1] + panel.half[1] + 0.02, panel.center[2]];
+    for (let round = 0; round < 12; round++) {
+      for (const on of [id, ...panel.supports]) {
+        const q = g.world.boxes[base + on].panel, inside = spot(level, -3, 0);
+        const [dx, dz] = [inside[0] - q.center[0], inside[2] - q.center[2]], d = Math.hypot(dx, dz) || 1;
+        for (const side of [1, -1]) explode(g, [q.center[0] + (side * dx) / d, q.center[1] + (on === id ? 0.6 : 0), q.center[2] + (side * dz) / d], 8.5, 'boulder', 420);
+      }
+      t.put(p, at);
+      const before = [[...p.position] as Vec3], events = [...t.step()];
+      for (let k = 0; k < 35; k++) events.push(...t.step());
+      assert.deepEqual(fellUnder(g, events, before), []);
+      assert.ok(g.world.hp[base + id] > 0, `floor ${id} is gone after round ${round + 1}`);
+    }
+  }
+});
 
 test('every stage waits for the last of four, whichever stairs the others took', built, async () => {
   const t = await tower(4), { g } = t, [a, b, c, d] = g.s.players;

@@ -40,6 +40,19 @@ export function remap(c: C) {
     return;
   }
 }
+/**
+ * Only the stages take floors. Their stones, a sapper or a grenade launcher would otherwise wear down what carries a floor until
+ * it goes from under somebody. Windows, partitions and everything that carries nothing break as ever.
+ */
+export function brace(c: C) {
+  if (!mark(c, 'braced')) return;
+  const w = host(c).world, base = w.panelBase(building)!, carries: number[] = [];
+  for (const q of w.boxes) if (q.b === building && q.owner === base + q.id && /floor|roof|stair/.test(q.panel.kind) && q.panel.center[1] > levels[0] + 1) carries.push(q.id);
+  const seen = new Set(carries);
+  for (const id of carries) for (const on of w.boxes[base + id].panel.supports) if (!seen.has(on)) seen.add(on), carries.push(on);
+  // drop() takes everything, whatever it can bear.
+  for (const id of carries) if (w.hp[base + id] > 0) w.hp[base + id] = 1e9;
+}
 /** Theirs who stand right under a slab. */
 function under(c: C, p: { center: Vec3; half: Vec3; mass: number }) {
   if (p.mass < 200) return;
