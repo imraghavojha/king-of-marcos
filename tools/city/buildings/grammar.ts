@@ -127,9 +127,12 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const open = walls.filter((w) => !w.party), trade = tradeOf(b, family), flats = family === 'garden' && storeys > 1;
   const toPlan = ([x, z]: Point): Point => [(x - ox) * c - (z - oz) * s, (x - ox) * s + (z - oz) * c];
   // The front doors of a block of flats face the lawn between the houses, not the street.
-  const court = flats ? courtWalls(open, [0, 0], site.estate ? toPlan(site.estate.middle) : null, street) : new Set<Wall>();
+  const court = flats ? courtWalls(open, site.estate ? toPlan(site.estate.middle) : null, street) : new Set<Wall>();
   // The best wall for the main door: long, facing the street, and near it.
-  const score = (w: Wall) => (w.side === 'front' ? 3 : w.side === 'side' ? 1 : 0.4) * Math.min(w.length, 12) + (w.b[0] - w.a[0] ? 0 : 0.01);
+  /** Is there a car's width of open ground in front of a wall? */
+  const airy = (w: Wall) => [0.25, 0.5, 0.75].every((t) => { const du = (w.b[0] - w.a[0]) / w.length, dv = (w.b[1] - w.a[1]) / w.length, [x, , z] = k.at(w.a[0] + du * w.length * t + dv * 2.4, 0, w.a[1] + dv * w.length * t - du * 2.4), hit = site.owner(x, z); return (hit < 0 || hit === id) && site.roadGap(x, z) > 0.8; });
+  // A trailer has its door in the long side, whichever way it was parked.
+  const score = (w: Wall) => family === 'trailer' ? w.length + (airy(w) ? 6 : 0) + (w.side === 'front' ? 1 : 0) : (w.side === 'front' ? 3 : w.side === 'side' ? 1 : 0.4) * Math.min(w.length, 12) + (w.b[0] - w.a[0] ? 0 : 0.01);
   const main = [...court][0] ?? open.slice().sort((p, q) => score(q) - score(p))[0] ?? walls[0];
   const rear = open.filter((w) => w !== main && !court.has(w) && w.side === 'back').sort((p, q) => q.length - p.length)[0];
   /** A wall of flats that is neither on the court nor long: hardly a window in it. */
@@ -155,7 +158,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const cell = plot > 4000 ? 5.5 : 4, cut = pieces(plan, cell);
   const stairAt = storeys > 1 && family !== 'deck' ? cut.map((p, i) => ({ i, p })).filter(({ p }) => !p.outline && Math.max(...p.half) >= 1.7 && Math.min(...p.half) >= 0.75).sort((p, q) => rectScore(q.p.half) - rectScore(p.p.half))[0]?.i ?? -1 : -1;
   function rectScore(h: Point) { return Math.min(h[0], h[1]) + Math.max(h[0], h[1]) * 0.3; }
-  const floors = (y: number, storey: number, thick: number, build: Panel['build'], extra: Extra, hole: boolean) => cut.map((p, i) => {
+  const floors = (y: number, storey: number, thick: number, build: Panel['build'], extra: Extra, hole: boolean, laid = cut) => laid.map((p, i) => {
     const along = p.half[0] >= p.half[1], room = Math.min(Math.max(...p.half) - 0.12, 1.75);
     const opening: Panel['opening'] = hole && i === stairAt ? (along ? [-room, -0.55, room, 0.55] : [-0.55, -room, 0.55, room]) : null;
     return k.add({ kind: 'floor', build, center: [p.center[0], y - thick / 2, p.center[1]], half: [p.half[0], thick / 2, p.half[1]], storey, outline: p.outline?.flat() ?? null, opening }, extra);
@@ -230,7 +233,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
     let widths = bays(w.length, style.bay * (0.92 + r() * 0.16));
     if (w === garage) { const rest = w.length - 5.2; widths = rest > 0.6 ? [5.2, ...bays(rest, style.bay)] : [w.length]; }
     const middle = main.length > 7 && homes ? Math.min(widths.length - 1, Math.round(widths.length * (0.3 + r() * 0.4))) : Math.floor(widths.length / 2);
-    const onCourt = court.has(w), decked = onCourt && style.access === 'gallery', breeze = family === 'garden' && w.length > 14 && (flats ? style.access === 'passage' && (onCourt || w.side !== 'side') : w.side !== 'side');
+    const onCourt = court.has(w), decked = onCourt && style.access === 'gallery' && w.length > 6.5, breeze = family === 'garden' && w.length > 14 && (flats ? style.access === 'passage' && (onCourt || w.side !== 'side') : w.side !== 'side');
     // Two flats behind one front: their doors share the middle of the wall.
     const pair = family === 'duplex' && w === main && widths.length > 2 ? [Math.max(0, (widths.length >> 1) - 1), widths.length >> 1] : null;
     const steps: number[] = [];
@@ -249,7 +252,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
         blank = hole.w ? 0 : blank + 1;
         if (w.party) hole = NO;
         else if (blind(w)) hole = i === widths.length >> 1 && n > 0 ? { style: 'small', w: Math.min(0.9, bay - 0.6), h: 0.7, sill: 1.4 } : NO;
-        else if (onCourt && bay > 1.4 && (decked ? i % 2 === 0 : style.access === 'doors' ? n === 0 && i % 3 === 1 : n === 0 && i === middle && w === main)) { hole = { style: 'panelDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 }; }
+        else if (onCourt && bay > 1.4 && (decked ? i % 2 === 0 : style.access === 'passage' ? n === 0 && i === middle && w === main : n === 0 && (widths.length < 3 ? i === 0 && w.length > 3.4 : i % 3 === 1))) { hole = { style: 'panelDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 }; }
         else if (pair && n === 0 && pair.includes(i) && bay > 1.3) hole = { style: 'panelDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 };
         else if (trade === 'storage' && w.length > 9) { hole = i && i % 9 === 8 ? NO : { style: 'rollDoor', w: Math.min(bay - 0.5, 2.8), h: Math.min(2.3, tall - 0.3), sill: 0 }; if (r() < 0.07) filler = false; }
         else if (trade === 'wash' && n === 0) { const tunnel = plot < 230 && lengthwise > Math.sqrt(plot) * 1.5; if (tunnel ? w.length < lengthwise * 0.7 && i === middle : w.length > lengthwise * 0.7 && bay > 3) { hole = { style: 'none', w: Math.min(bay - 0.5, 3.7), h: Math.min(2.7, tall - 0.4), sill: 0 }; filler = false; } }
@@ -355,7 +358,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
   if (court.size && style.access === 'gallery') style.overhang = 1.35;
   const pitched = style.pitched !== 'flat' && plan.square && plan.wings.length > 0;
   if (pitched) {
-    if (family !== 'canopy') floors(eaveY, top, 0.14, 'drywall', { out: 'floor', in: 'ceiling' }, false);
+    if (family !== 'canopy') floors(eaveY, top, 0.14, 'drywall', { out: 'floor', in: 'ceiling' }, false, plot > 4000 ? cut : pieces(plan, 5.4));
     const broad = Math.max(...plan.wings.map((w) => Math.min(w.u1 - w.u0, w.v1 - w.v0)));
     const slope = clamp(rise / (broad / 2), 0.12, family === 'church' ? 1.3 : 0.95), over = style.overhang, seen: Rect[] = [];
     for (const wing of plan.wings) {

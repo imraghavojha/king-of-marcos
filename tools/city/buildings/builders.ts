@@ -47,7 +47,7 @@ export const ESTATE_LOOKS: readonly EstateLook[] = [
   // Cottages let by the room: one plan, five friendly colours.
   { id: 'cottage08', kinds: ['cottages'], wall: lap(['#c9b27c', '#a9b6a0', '#9fb0b8', '#c9a48c', '#dddcd1']), accent: { layer: 'shake', colors: ['#e2d8bf', '#8b7762'] }, accentOn: 'gable', window: 'pair', trim: '#e9e7e1', rail: '#e9e7e1', doors: ['#7a2f28', '#2d3e55', '#2f4a3c', '#c79a3c'], access: 'doors', shutters: false, bay: 3, overhang: 0.45, shingles: null },
   { id: 'cottage76', kinds: ['cottages'], wall: brick(['#b99a78', '#a9805c', '#c0a17c'], 'brickTan'), accent: { layer: 'boardBatten', colors: ['#6f5a45', '#54666f', '#5f6a5c'] }, accentOn: 'gable', window: 'slider', trim: '#5a4636', rail: '#2c2a28', doors: ['#a4552e', '#3a6a6a', '#5b3b26'], access: 'doors', shutters: false, bay: 3.3, overhang: 0.6, shingles: '#7d766b' },
-  { id: 'cottageStone', kinds: ['cottages', 'flats'], wall: stone(['#d2c4a8', '#cbb997'], 'ledgestone'), accent: { layer: 'boardBatten', colors: ['#c9c2b1', '#8d9290'] }, accentOn: 'gable', window: 'sash', trim: '#e2d8bf', rail: '#7e8786', doors: ['#54666f', '#7a2f28'], access: 'doors', shutters: false, bay: 3.1, overhang: 0.4, shingles: '#8a8378' },
+  { id: 'cottageStone', kinds: ['cottages'], wall: stone(['#d2c4a8', '#cbb997'], 'ledgestone'), accent: { layer: 'boardBatten', colors: ['#c9c2b1', '#8d9290'] }, accentOn: 'gable', window: 'sash', trim: '#e2d8bf', rail: '#7e8786', doors: ['#54666f', '#7a2f28'], access: 'doors', shutters: false, bay: 3.1, overhang: 0.4, shingles: '#8a8378' },
 ];
 
 /** Deals the looks out so that estates in sight of each other differ, and all of them get used. */
@@ -57,7 +57,7 @@ export function dealLooks(estates: readonly Estate[]): void {
     let best = 0, least = Infinity;
     ESTATE_LOOKS.forEach((look, i) => {
       if (e.kind !== 'park' && !look.kinds.includes(e.kind)) return;
-      const cost = used[i] * 0.4 + done.reduce((n, o) => { if (o.look !== i) return n; const d = Math.hypot(o.middle[0] - e.middle[0], o.middle[1] - e.middle[1]); return n + (d < 700 ? 12 * (1 - d / 700) : 0); }, 0);
+      const cost = used[i] * 0.4 + (e.kind === 'cottages' && look.kinds[0] !== 'cottages' ? 0.7 : 0) + (e.kind === 'flats' && look.access !== 'gallery' ? 0.9 : 0) + done.reduce((n, o) => { if (o.look !== i) return n; const d = Math.hypot(o.middle[0] - e.middle[0], o.middle[1] - e.middle[1]); return n + (d < 700 ? 12 * (1 - d / 700) : 0); }, 0);
       if (cost < least - 1e-9) { least = cost; best = i; }
     });
     e.look = best; used[best]++; done.push(e);

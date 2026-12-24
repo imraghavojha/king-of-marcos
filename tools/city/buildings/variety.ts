@@ -19,11 +19,12 @@ export const HOMES = new Set(['bungalow', 'victorian', 'ranch', 'suburban', 'dup
 /** Two houses whose middles are closer than this can be seen side by side. */
 export const BESIDE = 32;
 export const TRAITS = ['wall', 'roof', 'window', 'porch', 'yard'] as const;
-export interface Face { family: string; wall: string; roof: string; window: string; porch: string; fence: string; things: string[]; strings: boolean; war: string[] }
+export interface Face { family: string; wall: string; roof: string; window: string; porch: string; fence: string; things: string[]; strings: boolean; war: string[]; december: string[] }
+const DECEMBER = new Set(['wreath', 'tree at the kerb']);
 
 /** What a passer-by would say about a house, coarse enough that small shifts of colour do not count. */
 export function faceOf(b: CompiledBuilding, look: BuildingLook, meta: Uint8Array): Face {
-  const parts = new Map<number, number[][]>(), things: string[] = [], fences = new Map<string, number>(), war: string[] = [];
+  const parts = new Map<number, number[][]>(), things: string[] = [], fences = new Map<string, number>(), war: string[] = [], december: string[] = [];
   let strings = false;
   for (const p of look.parts) {
     const kind = PARTS[p[0]], list = parts.get(p[1]);
@@ -32,7 +33,7 @@ export function faceOf(b: CompiledBuilding, look: BuildingLook, meta: Uint8Array
     else if (kind === 'fence') fences.set(FENCES[p[5]], (fences.get(FENCES[p[5]]) ?? 0) + 1);
     else if (kind === 'strings') strings = true;
   }
-  for (const mark of (look as { marks?: string[] }).marks ?? []) war.push(mark);
+  for (const mark of (look as { marks?: string[] }).marks ?? []) (DECEMBER.has(mark) ? december : war).push(mark);
   const windows = new Map<string, number>(), posts = new Map<string, number>();
   let floor = 0, deep = 0, wide = 0;
   b.panels.forEach((p, i) => {
@@ -43,7 +44,7 @@ export function faceOf(b: CompiledBuilding, look: BuildingLook, meta: Uint8Array
   });
   const most = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'none';
   return {
-    family: look.family, wall: tone(look.skins[0]), roof: tone(look.skins[skinOf('roof')]), window: most(windows), fence: most(fences), things: [...new Set(things)].sort(), strings, war,
+    family: look.family, wall: tone(look.skins[0]), roof: tone(look.skins[skinOf('roof')]), window: most(windows), fence: most(fences), things: [...new Set(things)].sort(), strings, war, december,
     porch: floor || posts.size ? `${Math.round(deep * 2)}/${Math.round(wide / 2)}/${most(posts)}` : 'none',
   };
 }
@@ -97,11 +98,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const [name, , ids] of big) if (ids.length > 2) row(`  ${name}`, ids);
     for (const [name, ids] of big) {
       const f = ids.map((i) => faces[i]!), top = (list: string[], k: number) => count(list).slice(0, k).map(([a, b]) => `${a} ${b}`).join(', ');
-      console.log(`  ${name}: ${top(f.map((x) => x.family), 6)}\n      fences ${top(f.filter((x) => x.fence !== 'none').map((x) => x.fence), 4) || 'none'}; lamps ${f.filter((x) => x.strings).length}; outside ${top(f.flatMap((x) => x.things), 9)}${f.some((x) => x.war.length) ? `\n      war ${top(f.flatMap((x) => x.war), 9)}` : ''}`);
+      console.log(`  ${name}: ${top(f.map((x) => x.family), 6)}\n      fences ${top(f.filter((x) => x.fence !== 'none').map((x) => x.fence), 4) || 'none'}; lamps ${f.filter((x) => x.strings).length}; outside ${top(f.flatMap((x) => x.things), 9)}${f.some((x) => x.war.length) ? `\n      war ${top(f.flatMap((x) => x.war), 9)}` : ''}${f.some((x) => x.december.length) ? `\n      December ${top(f.flatMap((x) => x.december), 3)}` : ''}`);
     }
   }
   const marked = faces.filter((f) => f?.war.length).length;
-  console.log(`\nWhole town: ${faces.filter(Boolean).length} buildings, ${faces.filter((f) => f?.strings).length} with lamps on the gutter, ${marked} touched by the war`);
+  const gutters = faces.filter((f) => f && HOMES.has(f.family) && f.family !== 'garden' && f.family !== 'trailer');
+  console.log(`\nWhole town: ${faces.filter(Boolean).length} buildings; lamps on ${gutters.filter((f) => f!.strings).length} of ${gutters.length} houses; ${count(faces.flatMap((f) => f?.december ?? [])).map(([a, b]) => `${a} ${b}`).join(', ') || 'no wreaths'}; collapsed snowmen ${faces.filter((f) => f?.things.includes('inflatable')).length}\n${marked} touched by the war: ${count(faces.flatMap((f) => f?.war ?? [])).map(([a, b]) => `${a} ${b}`).join(', ')}`);
   const file = flag('--json');
   if (file) writeFileSync(file, JSON.stringify(out, null, 1));
 }
