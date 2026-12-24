@@ -35,6 +35,8 @@ export interface Attack {
   open?: number;
   /** A blow in front of him: one does not get out of it through him. */
   front?: true;
+  /** He strikes where somebody is going: they walk past him, not at him. */
+  past?: true;
   /** What else is so in every tick before the sign. */
   before?(r: Ring): void;
 }
@@ -59,7 +61,7 @@ const studied = (against: number) => (c: C) => {
   c.counters['boss/study/learnt'] = c.tick - 200;
 };
 export const ATTACKS: Attack[] = [
-  { id: 'archivist staff, at a sound', front: true, from: [2.4, 1.6], sign: 'archivist/tell/staff', blow: 'archivist/blow/staff', open: 42, run: (c) => { archivist(c, LIB); seen(c, 'archivist', ['staff'], { 'rule/sound': 0, book: 0 }); } },
+  { id: 'archivist staff, at a sound', past: true, from: [2.4, 1.6], sign: 'archivist/tell/staff', blow: 'archivist/blow/staff', open: 42, run: (c) => { archivist(c, LIB); seen(c, 'archivist', ['staff'], { 'rule/sound': 0, book: 0 }); } },
   // Somebody has made a noise, and stands there.
   { id: 'archivist staff, stood still', front: true, from: [1.4], sign: 'archivist/tell/staff', blow: 'archivist/blow/staff', open: 42, run: (c) => {
     archivist(c, LIB);
@@ -89,7 +91,7 @@ export const ATTACKS: Attack[] = [
     g.land = had;
   } },
   // Mission 12 has an Archivist of its own. His floor is 17.4 m up; here he is told that everybody is on it.
-  { id: 'M12 Archivist staff', from: [2.2, 1.2], sign: 'blind/lifts', blow: 'blind/strikes', open: 96, front: true, him: at, run: (c) => {
+  { id: 'M12 Archivist staff', from: [2.2, 1.2], sign: 'blind/lifts', blow: 'blind/strikes', open: 96, past: true, him: at, run: (c) => {
     const { army: a } = game(c).s, up = (p: PlayerState) => new Proxy(p, { get: (o, k) => (k === 'position' ? [o.position[0], o.position[1] + 17.4, o.position[2]] : Reflect.get(o, k)), set: (o, k, v) => Reflect.set(o, k, v) });
     if (!c.counters['ready']) { c.counters['ready'] = 1; c.act({ spawn: { unit: 'boss', boss: 'archivist', at, group: 'blind', pose: 'guard', passive: true, yaw: Math.PI, contingent: 'lantern' } }); Object.assign(c.counters, { blind: 0, novices: 0, 'blind/s': 0, 'blind/t': 0, 'blind/x': at[0], 'blind/y': 0, 'blind/z': at[2], 'blind/d': 0 }); }
     if (c.counters['blind/s'] === 0) c.counters['blind/t'] = c.tick;
@@ -122,6 +124,14 @@ export const ATTACKS: Attack[] = [
   } },
 ];
 
+/** He is there, and nobody walks through him. */
+export function solid(p: PlayerState, him: ArrayLike<number>) {
+  const d = Math.max(0.05, far(p.position, him));
+  if (d >= 0.75) return;
+  const nx = (p.position[0] - him[0]) / d, nz = (p.position[2] - him[2]) / d, into = Math.min(0, p.velocity[0] * nx + p.velocity[2] * nz);
+  p.position = [him[0] + nx * 0.75, p.position[1], him[2] + nz * 0.75];
+  p.velocity = [p.velocity[0] - nx * into, p.velocity[1], p.velocity[2] - nz * into];
+}
 const speed = (s: Start) => (s === 'stands' ? 0 : s === 'walks' ? (gait.on ? PACE.jog : 4.8) : gait.on ? PACE.sprint : 7.65);
 export interface Try { start: Start; from: number; late: number; way: number; dive: boolean; stop?: boolean; difficulty?: 'easy' | 'hard' }
 /** Plays one attack. Null: he never began it. */
@@ -135,19 +145,14 @@ export function attempt(a: Attack, t: Try, seed = 5) {
       // Held in front of him with the speed of what he is doing, until he gives his sign.
       const x = him[0], z = him[2] + t.from;
       p.position = [x, 0, z];
-      p.velocity = [0, 0, -v];
+      p.velocity = a.past ? [v, 0, 0] : [0, 0, -v];
       p.health = 100;
       if (p.motion) p.motion.ticks = 0;
       a.before?.(r);
-    } else if (a.front && far(p.position, him) < 0.75) {
-      // He is there, and nobody walks through him.
-      const d = Math.max(0.05, far(p.position, him)), nx = (p.position[0] - him[0]) / d, nz = (p.position[2] - him[2]) / d, in_ = Math.min(0, p.velocity[0] * nx + p.velocity[2] * nz);
-      p.position = [him[0] + nx * 0.75, p.position[1], him[2] + nz * 0.75];
-      p.velocity = [p.velocity[0] - nx * in_, p.velocity[1], p.velocity[2] - nz * in_];
-    }
+    } else if (a.front) solid(p, him);
     const yaw = face(p.position, him), since = sign < 0 ? -1 : r.t - sign;
     if (since < 0 || since < t.late) {
-      if (since <= 0) to = yaw;
+      if (since <= 0) to = a.past ? yaw - Math.PI / 2 : yaw;
       r.play(1 / 30, () => ({ yaw: to, moveY: t.start === 'stands' ? 0 : 1, buttons: t.start === 'sprints' ? B.sprint : 0 }));
     } else r.play(1 / 30, () => t.stop ? none : { yaw: to + t.way, moveY: 1, buttons: B.sprint | (t.dive && since === t.late ? B.dive : 0) });
     if (sign < 0 && r.count(a.sign)) sign = r.when(a.sign)[0];

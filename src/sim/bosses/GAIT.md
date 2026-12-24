@@ -4,15 +4,16 @@
 `tests/sim/boss-dodge.ts` (`LAB_GAIT=1`: the old way of moving). The attack is the real one, on regular; the player's body is the real one, on flat ground.
 
 **How to read it.** Seconds. "Sign to blow" is the warning. The other columns are **what is left for seeing it and deciding**: the latest moment after the sign at which somebody who
-stands, holds W at him or sprints straight at him still gets out unhurt, by the best way there is. A person needs 0.25 s at best, 0.4 as a rule, 0.6 when surprised. "Never": nobody gets out.
+stands, holds W at him or sprints straight at him still gets out unhurt, by the best way there is. "At a sound": he strikes where he hears somebody going, so there they walk past him and not at him.
+A person needs 0.25 s at best, 0.4 as a rule, 0.6 when surprised. "Never": nobody gets out.
 On foot, except for the last column. Nobody runs through him.
 
 ## Before: old / new with what cloud/moving-bodies has done (ten ticks more for every warning)
 
 | Attack | Sign at | Sign to blow | Stands | W at him | Sprints at him | With a dive, worst of the three |
 |---|---|---|---|---|---|---|
-| archivist staff, at a sound | 2.4 m | 0.60 / 0.93 | – / – | 0.50 / 0.73 | 0.60 / 0.93 | 0.53 / 0.90 |
-| archivist staff, at a sound | 1.6 m | 0.60 / 0.93 | – / – | 0.60 / 0.93 | 0.60 / 0.93 | 0.60 / 0.93 |
+| archivist staff, at a sound | 2.4 m | 0.60 / 0.93 | – / – | 0.60 / 0.93 | 0.60 / 0.93 | 0.60 / 0.93 |
+| archivist staff, at a sound | 1.6 m | 0.60 / 0.93 | – / – | 0.40 / 0.30 | 0.43 / 0.40 | 0.43 / 0.73 |
 | archivist staff, stood still | 1.4 m | 0.60 / 0.93 | 0.30 / 0.20 | 0.60 / 0.93 | 0.60 / 0.93 | 0.37 / 0.63 |
 | herald staff | 2.3 m | 0.63 / 0.97 | 0.50 / 0.57 | 0.30 / 0.03 | 0.30 / 0.07 | 0.60 / 0.93 |
 | herald staff | 1.5 m | 0.63 / 0.97 | 0.40 / 0.33 | 0.30 / 0.07 | 0.30 / 0.17 | 0.60 / 0.93 |
@@ -39,8 +40,8 @@ On foot, except for the last column. Nobody runs through him.
 | study rush | 8.5 m | 0.80 / 1.13 | 0.50 / 0.37 | 0.67 / 1.13 | 0.80 / 1.13 | 0.57 / 0.80 |
 | M10 captain sword | 4 m | 0.90 / 0.90 | 0.67 / 0.30 | 0.70 / never | 0.70 / 0.37 | 0.87 / 0.87 |
 | M10 captain sword | 2.5 m | 0.90 / 0.90 | 0.47 / never | 0.70 / 0.37 | 0.70 / 0.33 | 0.87 / 0.87 |
-| M12 Archivist staff | 2.2 m | 0.47 / 0.47 | – / – | 0.23 / never | 0.40 / never | 0.30 / 0.23 |
-| M12 Archivist staff | 1.2 m | 0.47 / 0.47 | – / – | 0.37 / never | 0.47 / 0.47 | 0.40 / 0.30 |
+| M12 Archivist staff | 2.2 m | 0.47 / 0.47 | – / – | 0.23 / never | 0.27 / never | 0.27 / 0.23 |
+| M12 Archivist staff | 1.2 m | 0.47 / 0.47 | – / – | 0.23 / never | 0.27 / never | 0.27 / 0.23 |
 | M4 Champion charge | 34 m | 4.00 / 6.67 | 3.33 / 5.87 | 2.17 / 3.27 | 1.80 / 2.40 | 1.87 / 2.87 |
 | M4 Champion charge | 20 m | 2.83 / 6.53 | 1.83 / 4.37 | 1.20 / 2.00 | 0.97 / 1.37 | 1.03 / 1.83 |
 | M4 Champion sword | 2.3 m | 0.73 / 1.07 | 0.63 / 0.70 | 0.53 / 0.50 | 0.53 / 0.50 | 0.70 / 1.03 |
@@ -88,3 +89,126 @@ Openings: how long he can do nothing after the blow, and when somebody who got o
 
 - **Mission 3, the Quartermaster**, and **mission 4, the Champion's sword**: the army moves them, and ten ticks are right for 2.7 m if one does not have to turn first. But the Quartermaster draws back his arm again 0.97 s after a blow, and a knife is beside him after 1.03.
 - **Mission 5, the hook under the lake**: 2.2 s after the pole can be heard, and a head is under water one tick after the key, old and new. Under water one swims as fast as before. Nothing to do.
+
+## The rule
+
+`way.ts`: **a warning is longer by as many ticks as today's player needs more than the one before to cover the way out of the blow, from standing.** Nobody writes that number down. `more(reach)` works it out:
+11 ticks for 1.2 m, 13 for 1.9, 15 for 2.9, 16 for 3.2. It takes the place of the ten ticks for everybody at the head of the army, wherever a blow has a `reach`; `b.warned(ticks)` without a way still gives the ten.
+
+* **Openings get the same ticks**, because whoever got away has to come back over the same way.
+* **What is not a blow follows it too**: the light stands still for longer, the line of a ride as well, and the sabre from the saddle begins from further off, so that he is beside them when it comes down.
+* **A horse in a ride goes as fast as ever** (12 m/s), but gathers herself: 10 m/s more every second. That can be seen, so it is part of the warning (`later`), and the line stands still for so much less.
+* **The rush of the study** begins sooner and arrives in the same moment as the blow.
+* The first time stays as it was: 1.8 times the warning, never under 40 ticks, and at least 25 health are left. The new ticks come on top of that.
+* No single number was changed. Without the new gait everything is the same to the last digit: both tools print the same with and without the rule.
+
+### Afterwards: old / new without the rule / new with it
+
+| Attack | Sign at | Sign to blow | Stands | W at him | Sprints at him | With a dive, worst of the three |
+|---|---|---|---|---|---|---|
+| archivist staff, at a sound | 2.4 m | 0.60 / 0.93 / 1.03 | – / – / – | 0.60 / 0.93 / 1.03 | 0.60 / 0.93 / 1.03 | 0.60 / 0.93 / 1.03 |
+| archivist staff, at a sound | 1.6 m | 0.60 / 0.93 / 1.03 | – / – / – | 0.40 / 0.30 / 0.40 | 0.43 / 0.40 / 0.50 | 0.43 / 0.73 / 0.83 |
+| archivist staff, stood still | 1.4 m | 0.60 / 0.93 / 1.03 | 0.30 / 0.20 / 0.30 | 0.60 / 0.93 / 1.03 | 0.60 / 0.93 / 1.03 | 0.37 / 0.63 / 0.73 |
+| herald staff | 2.3 m | 0.63 / 0.97 / 1.13 | 0.50 / 0.57 / 0.73 | 0.30 / 0.03 / 0.23 | 0.30 / 0.07 / 0.33 | 0.60 / 0.93 / 1.10 |
+| herald staff | 1.5 m | 0.63 / 0.97 / 1.13 | 0.40 / 0.33 / 0.50 | 0.30 / 0.07 / 0.33 | 0.30 / 0.17 / 0.33 | 0.60 / 0.93 / 1.10 |
+| herald light | 9 m | 1.00 / 1.00 / 1.43 | 0.73 / 0.30 / 0.73 | 1.00 / 1.00 / 1.43 | 1.00 / 1.00 / 1.43 | 0.80 / 0.73 / 1.17 |
+| herald light, knows | 9 m | 1.00 / 1.00 / 1.43 | 1.00 / 1.00 / 1.43 | 1.00 / 1.00 / 1.43 | 1.00 / 1.00 / 1.43 | 1.00 / 1.00 / 1.43 |
+| rider pass | 25 m | 4.03 / 6.53 / 4.40 | 2.67 / 4.47 / 2.63 | 1.90 / 3.10 / 1.97 | 1.60 / 2.40 / 1.63 | 1.63 / 2.80 / 2.00 |
+| rider pass | 12 m | 2.93 / 5.13 / 3.30 | 1.60 / 3.00 / 1.57 | 1.10 / 1.80 / 1.13 | 0.93 / 1.23 / 0.87 | 1.00 / 1.60 / 1.27 |
+| rider pass | 45 m | 5.70 / 8.67 / 6.07 | 4.33 / 6.60 / 4.30 | 3.07 / 4.70 / 3.27 | 2.63 / 3.87 / 2.73 | 2.67 / 4.23 / 3.10 |
+| rider pass, falcon | 25 m | 3.83 / 6.33 / 4.27 | 2.47 / 4.27 / 2.50 | 1.73 / 2.97 / 1.87 | 1.47 / 2.30 / 1.53 | 1.53 / 2.70 / 1.90 |
+| rider pass, falcon | 12 m | 2.73 / 4.93 / 3.17 | 1.40 / 2.80 / 1.43 | 0.97 / 1.67 / 1.03 | 0.83 / 1.13 / 0.80 | 0.87 / 1.53 / 1.17 |
+| rider cut, in the house | 5.2 m | 0.93 / 0.93 / 1.40 | 0.73 / 0.93 / 0.77 | 0.93 / 0.17 / 1.40 | 0.93 / 0.93 / 1.40 | 0.90 / 0.90 / 1.37 |
+| rider cut, in the house | 3.5 m | 0.93 / 0.93 / 1.40 | 0.93 / 0.43 / 0.80 | 0.93 / 0.70 / 1.40 | 0.93 / 0.93 / 1.40 | 0.93 / 0.90 / 1.37 |
+| rider sabre, on foot | 2.1 m | 0.57 / 0.90 / 1.07 | 0.43 / 0.50 / 0.67 | 0.27 / 0.20 / 0.27 | 0.27 / 0.07 / 0.30 | 0.53 / 0.87 / 1.03 |
+| rider sabre, on foot | 1.4 m | 0.57 / 0.90 / 1.07 | 0.33 / 0.30 / 0.47 | 0.27 / 0.07 / 0.30 | 0.27 / 0.13 / 0.30 | 0.53 / 0.87 / 1.03 |
+| study pass | 25 m | 4.17 / 6.63 / 4.53 | 2.77 / 4.50 / 2.73 | 1.93 / 3.10 / 2.00 | 1.63 / 2.40 / 1.67 | 1.67 / 2.80 / 2.03 |
+| study pass | 12 m | 3.03 / 5.17 / 3.40 | 1.63 / 3.00 / 1.60 | 1.13 / 1.80 / 1.13 | 0.93 / 1.23 / 0.90 | 1.00 / 1.60 / 1.27 |
+| study swing | 2.5 m | 0.60 / 0.93 / 1.13 | 0.50 / 0.57 / 0.77 | 0.27 / 0.27 / 0.30 | 0.27 / 0.07 / 0.30 | 0.57 / 0.90 / 1.10 |
+| study swing | 1.5 m | 0.60 / 0.93 / 1.13 | 0.37 / 0.27 / 0.47 | 0.27 / 0.03 / 0.30 | 0.27 / 0.10 / 0.30 | 0.57 / 0.90 / 1.10 |
+| study late | 2.5 m | 1.13 / 1.47 / 1.67 | 1.00 / 1.03 / 1.23 | 0.77 / 0.60 / 0.80 | 0.77 / 0.60 / 0.80 | 0.83 / 1.07 / 1.27 |
+| study late | 1.5 m | 1.13 / 1.47 / 1.67 | 0.87 / 0.77 / 0.97 | 0.77 / 0.60 / 0.80 | 0.77 / 0.60 / 0.80 | 0.83 / 1.07 / 1.27 |
+| study shove | 2 m | 0.50 / 0.83 / 1.00 | 0.40 / 0.50 / 0.67 | 0.23 / 0.00 / 0.20 | 0.23 / 0.03 / 0.30 | 0.30 / 0.57 / 0.73 |
+| study shove | 1.3 m | 0.50 / 0.83 / 1.00 | 0.30 / 0.27 / 0.43 | 0.23 / 0.13 / 0.30 | 0.23 / 0.13 / 0.30 | 0.30 / 0.57 / 0.73 |
+| study rush | 6 m | 0.80 / 1.13 / 1.27 | 0.50 / 0.37 / 0.50 | 0.80 / 1.13 / 0.80 | 0.80 / 1.13 / 0.73 | 0.57 / 0.80 / 0.93 |
+| study rush | 8.5 m | 0.80 / 1.13 / 1.27 | 0.50 / 0.37 / 0.50 | 0.67 / 1.13 / 0.90 | 0.80 / 1.13 / 0.87 | 0.57 / 0.80 / 0.93 |
+
+| After | Open | On foot: beside him | On foot: out of reach again | After a dive: beside him |
+|---|---|---|---|---|
+| archivist staff, stood still | 1.40 / 1.40 / 1.83 | – / – / – | – / – / – | – / 1.63 / 1.53 |
+| herald staff | 1.50 / 1.50 / 2.00 | 0.33 / 0.77 / 0.67 | 0.83 / 2.07 / 2.03 | 1.03 / 1.60 / 1.43 |
+| rider pass | 1.60 / 1.60 / 1.60 | 3.17 / 4.10 / 3.20 | 3.50 / 4.57 / 3.57 | 3.20 / 4.30 / 3.37 |
+| rider pass, falcon | 1.60 / 1.60 / 1.60 | 1.47 / 3.97 / 3.13 | 1.80 / 4.47 / 3.53 | 1.50 / 4.17 / 3.30 |
+| rider sabre, on foot | 1.20 / 1.20 / 1.70 | 0.23 / 0.80 / 0.63 | 0.70 / 2.10 / 1.93 | 1.10 / 1.63 / 1.50 |
+| study pass | 1.67 / 1.67 / 1.67 | 2.47 / 4.17 / 3.30 | 2.73 / 4.63 / 3.67 | 2.80 / 4.37 / 3.43 |
+| study swing | 1.60 / 1.60 / 2.13 | 0.33 / 0.83 / 0.70 | 0.83 / 2.17 / 2.10 | 1.07 / 1.63 / 1.47 |
+| study late | 1.83 / 1.83 / 2.37 | 0.33 / 0.70 / 0.70 | 0.80 / 2.10 / 2.10 | 0.60 / 1.17 / 1.10 |
+| study shove | 1.00 / 1.00 / 1.50 | 0.17 / 0.83 / 0.67 | 0.63 / 2.10 / 1.90 | 1.27 / 1.67 / 1.57 |
+| study rush | 2.20 / 2.20 / 2.67 | 0.27 / – / – | 0.77 / – / – | 0.83 / 1.70 / 1.43 |
+
+On hard, old / new with the rule:
+
+| Attack | Sign at | Sign to blow | Stands | W at him | Sprints at him | With a dive, worst of the three |
+|---|---|---|---|---|---|---|
+| archivist staff, at a sound | 2.4 m | 0.47 / 0.90 | – / – | 0.27 / 0.90 | 0.47 / 0.90 | 0.33 / 0.90 |
+| archivist staff, at a sound | 1.6 m | 0.47 / 0.90 | – / – | 0.37 / 0.27 | 0.47 / 0.37 | 0.40 / 0.70 |
+| archivist staff, stood still | 1.4 m | 0.47 / 0.90 | 0.17 / 0.17 | 0.40 / 0.90 | 0.47 / 0.90 | 0.23 / 0.60 |
+| herald staff | 2.3 m | 0.47 / 0.97 | 0.33 / 0.57 | 0.17 / 0.03 | 0.13 / 0.07 | 0.43 / 0.93 |
+| herald staff | 1.5 m | 0.47 / 0.97 | 0.23 / 0.33 | 0.13 / 0.07 | 0.13 / 0.17 | 0.43 / 0.93 |
+| herald light | 9 m | 1.00 / 1.43 | 0.73 / 0.73 | 1.00 / 1.43 | 1.00 / 1.43 | 0.80 / 1.17 |
+| herald light, knows | 9 m | 1.00 / 1.43 | 1.00 / 1.43 | 1.00 / 1.43 | 1.00 / 1.43 | 1.00 / 1.43 |
+| rider pass | 25 m | 4.03 / 4.40 | 2.67 / 2.63 | 1.90 / 1.97 | 1.60 / 1.63 | 1.63 / 2.00 |
+| rider pass | 12 m | 2.93 / 3.30 | 1.60 / 1.57 | 1.10 / 1.13 | 0.93 / 0.87 | 1.00 / 1.27 |
+| rider pass | 45 m | 5.70 / 6.07 | 4.33 / 4.30 | 3.07 / 3.27 | 2.63 / 2.73 | 2.67 / 3.10 |
+| rider pass, falcon | 25 m | 3.83 / 4.27 | 2.47 / 2.50 | 1.73 / 1.87 | 1.47 / 1.53 | 1.53 / 1.90 |
+| rider pass, falcon | 12 m | 2.73 / 3.17 | 1.40 / 1.43 | 0.97 / 1.03 | 0.83 / 0.80 | 0.87 / 1.17 |
+| rider cut, in the house | 5.2 m | 0.93 / 1.40 | 0.73 / 0.77 | 0.93 / 1.40 | 0.93 / 1.40 | 0.90 / 1.37 |
+| rider cut, in the house | 3.5 m | 0.93 / 1.40 | 0.93 / 0.80 | 0.93 / 1.40 | 0.93 / 1.40 | 0.93 / 1.37 |
+| rider sabre, on foot | 2.1 m | 0.47 / 0.97 | 0.33 / 0.57 | 0.17 / 0.23 | 0.17 / 0.20 | 0.43 / 0.93 |
+| rider sabre, on foot | 1.4 m | 0.47 / 0.97 | 0.23 / 0.37 | 0.17 / 0.20 | 0.17 / 0.20 | 0.43 / 0.93 |
+| study pass | 25 m | 4.17 / 4.53 | 2.77 / 2.73 | 1.93 / 2.00 | 1.63 / 1.67 | 1.67 / 2.03 |
+| study pass | 12 m | 3.03 / 3.40 | 1.63 / 1.60 | 1.13 / 1.13 | 0.93 / 0.90 | 1.00 / 1.27 |
+| study swing | 2.5 m | 0.47 / 1.00 | 0.37 / 0.63 | 0.17 / 0.27 | 0.13 / 0.10 | 0.43 / 0.97 |
+| study swing | 1.5 m | 0.47 / 1.00 | 0.23 / 0.33 | 0.13 / 0.10 | 0.13 / 0.17 | 0.43 / 0.97 |
+| study late | 2.5 m | 0.80 / 1.33 | 0.67 / 0.90 | 0.43 / 0.37 | 0.43 / 0.47 | 0.50 / 0.93 |
+| study late | 1.5 m | 0.80 / 1.33 | 0.53 / 0.63 | 0.43 / 0.47 | 0.43 / 0.47 | 0.50 / 0.93 |
+| study shove | 2 m | 0.47 / 0.97 | 0.37 / 0.63 | 0.20 / 0.17 | 0.20 / 0.27 | 0.27 / 0.70 |
+| study shove | 1.3 m | 0.47 / 0.97 | 0.27 / 0.40 | 0.20 / 0.27 | 0.20 / 0.27 | 0.27 / 0.70 |
+| study rush | 6 m | 0.57 / 1.03 | 0.27 / 0.27 | 0.57 / 0.60 | 0.57 / 0.60 | 0.33 / 0.70 |
+| study rush | 8.5 m | 0.57 / 1.03 | 0.27 / 0.27 | 0.47 / 0.70 | 0.57 / 0.70 | 0.33 / 0.70 |
+
+### Bots
+
+`tests/sim/boss-react.ts`: they stand, walk at him, walk round him, run past him, stab him when he is open, and when he gives a sign they do the obvious thing after 0.25, 0.4 or 0.6 s, on foot. Ten minutes for each number.
+**Of a hundred attacks, how many hit?** Old / new without the rule / new with it.
+
+| Attack | 0.25 s | 0.4 s | 0.6 s | 0.4 s, with a dive |
+|---|---|---|---|---|
+| archivist staff, at a sound | 2 / 36 / 9 | 17 / 65 / 35 | 78 / 78 / 41 | 12 / 1 / 0 |
+| archivist staff, stood still | 48 / 53 / 38 | 43 / 61 / 37 | 78 / 65 / 36 | 29 / 25 / 21 |
+| herald staff | 11 / 27 / 13 | 44 / 35 / 29 | 72 / 35 / 52 | 0 / 0 / 0 |
+| herald light | 0 / 6 / 0 | 3 / 30 / 10 | 16 / 38 / 0 | 3 / 3 / 10 |
+| herald light, knows | 5 / 30 / 10 | 3 / 24 / 20 | 17 / 34 / 13 | 6 / 22 / 5 |
+| rider pass | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| rider pass, falcon | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| rider cut, in the house | 12 / 38 / 15 | 13 / 46 / 12 | 5 / 42 / 12 | 0 / 0 / 4 |
+| rider sabre, on foot | 0 / 13 / 3 | 3 / 18 / 26 | 4 / 41 / 26 | 0 / 0 / 0 |
+| study pass | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| study swing | 44 / 29 / 4 | 34 / 31 / 25 | 87 / 22 / 38 | 0 / 0 / 0 |
+| study late | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 15 / 0 | 0 / 0 / 0 |
+| study shove | 40 / 56 / 3 | 90 / 65 / 38 | 80 / 100 / 71 | 90 / 0 / 0 |
+| study rush | 0 / 0 / 0 | 0 / 24 / 1 | 47 / 33 / 24 | 0 / 0 / 0 |
+
+What is left: whoever walks past the Archivist and needs 0.4 s has it a little harder than before, because he is still rolling out his last step. Whoever needs 0.6 s is hit by short blows, as before. For them 0.6 s on foot was not enough before either.
+The sabre hits more often than it did, because the bots used to be out of its reach nearly always when it came. From the same place it hits less often than before.
+
+### Whole fights
+
+`boss-fair.ts` in the yards on the real map, 8 fights each, regular. Seconds, the middle one; old / new without the rule / new with it. Eight fights are few: ten seconds more or less mean nothing.
+
+| | plain, one | plain, four | poor, one | poor, four |
+|---|---|---|---|---|
+| Archivist | 90 / 118 / 85 | 49 / 36 / 36 | 103 / 119 / 117 | 99 / 85 / 85 |
+| Captain | 72 / 69 / 60 | 57 / 50 / 70 | 84 / 83 / 87 | 68 / 89 / 87 |
+
+Won: 61 of 64 with the old gait (three lost), 61 without the rule (one lost, two did not find him in 240 s), 62 with it (one lost, one did not find him).
