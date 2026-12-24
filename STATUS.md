@@ -1,5 +1,37 @@
-state: done
-step: all nine folders of the brief are finished; the last is `tools/city/heroes/river-jowers-annex`
+state: ready
+step: measured missions 09 to 12 at commit 68df7536 (`balance2/`); the river-side buildings are all finished, see below
+## Balance of missions 09 to 12
+Commit 68df7536 of `build`, `tools/lab/downs.ts`, five minutes of play at most, crews of 1 to 4, seeds 1 to 3, four games at a time. All games are in
+`balance2/all-09-12.txt`, the table is `balance2/sum-09-12.txt`. Asked for 144 games, 143 ended without an error.
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+09-top-down                  36                  3.4               10.2          1%         1%        47     19%
+10-epiphany                  36                  2.4                8.1          0%         1%        35     30%
+11-last-mile                 35                  1.9                3.8          0%         0%        23     34%
+12-quiet-floor               36                  0.8                9.6          0%         0%        15     21%
+all                         143                  2.1                7.9          0%         1%        30     26%
+easy, 1 player               12                  1.5                5.8          0%         0%        28     39%
+easy, 2 players              12                  2.2                5.5          0%         0%        32     23%
+easy, 3 players              12                  2.3                6.1          0%         3%        27     31%
+easy, 4 players              12                  1.2                7.4          0%         0%        23     27%
+hard, 1 player               12                  3.7                7.6          0%         0%        49     17%
+hard, 2 players              12                  2.7                7.2          0%         0%        33     24%
+hard, 3 players              12                  2.3               10.8          2%         2%        31     26%
+hard, 4 players              12                  2.6               10.3          0%         0%        34     24%
+regular, 1 player            12                  3.1                6.6          0%         0%        40     14%
+regular, 2 players           12                  2.0                8.0          0%         0%        32     30%
+regular, 3 players           11                  1.2                9.8          0%         0%        21     21%
+regular, 4 players           12                  1.6                9.7          0%         2%        25     31%
+```
+
+- Did not end: `11-last-mile`, regular, 3 players, seed 3. Stopped after four minutes with no output, so it is missing above. It happens
+  again: played with `--minutes` 1, 2 and 3 it ends as usual, with 4 it was still running after 95 s. So it gets stuck, or nearly so, between minute 3 and 4.
+- No other game failed or was stopped by an error. Slow, but complete: `09-top-down` easy, 3 players, seed 1 (136 s); `11-last-mile` regular, 2 players, seed 2
+  (126 s); `11-last-mile` easy, 2 players, seed 2 (120 s). Half of all games took 34 s or less.
+- The level reaches the game: `09-top-down`, 2 players, seed 1 gave three different games, and regular twice gave the same one to the byte.
+- 39 games ended before the five minutes were over. The table counts the minutes really played.
+- Nothing was repaired.
 ## Take over
 - `tools/city/heroes/river-live-oak` with `tools/city/heroes/river-kit` (the shared parts and `fall.ts`, the collapse test). Run `python3 tools/city/heroes/river-live-oak/model.py`, then compile.
 - `tools/city/heroes/river-freeman`: `python3 tools/city/heroes/river-freeman/model.py`, then compile.
