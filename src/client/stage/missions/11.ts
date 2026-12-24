@@ -2,6 +2,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { life } from './11-life.ts';
 
 type Car = Frame['s']['vehicles'][number];
 const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
@@ -14,6 +15,7 @@ const step = (out: number, side = 0, up = 0): Vec3 => [HOME.at[0] + HOME.out[0] 
 export const lastMile: Score = (f) => {
   const { vehicles, soldiers } = f.s, truck = vehicles[0], eye = f.s.players[0]?.position ?? f.at('cooler');
   const close = (p: Vec3 | readonly number[], r: number) => f.s.players.some((q) => Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < r) || Math.hypot(eye[0] - p[0], eye[2] - p[2]) < r;
+  life(f);
 
   // A pennon on every lance, so that you see them two bends ahead.
   for (let i = 0; i < soldiers.count; i++) {

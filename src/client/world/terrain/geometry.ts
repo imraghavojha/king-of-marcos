@@ -163,6 +163,8 @@ export class Batch {
 interface Chunk {solids:number[]; props:number[]; mesh?:T.Mesh; touched:number; span?:boolean}
 const size=96;
 const key=(i:number,j:number)=>i+j*65536;
+/** Blocks within n of the middle one, nearest first. */
+const around=(n:number):[number,number][]=>{const l:[number,number][]=[];for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)if(i*i+j*j<=(n+.5)**2)l.push([i,j]);return l.sort((a,b)=>a[0]**2+a[1]**2-b[0]**2-b[1]**2);};
 export class Streets {
   private chunks=new Map<number,Chunk>();
   private active=new Set<Chunk>();
@@ -176,6 +178,8 @@ export class Streets {
   private epoch=0;
   private lastX=Infinity;
   private lastZ=Infinity;
+  /** Blocks in reach that have not been built yet. */
+  private waiting=false;
   constructor(ctx:ClientContext,h:HeightField,props:Float32Array,scans:Scans){
     this.h=h;this.props=props;
     // What the last level switched off stays there.
@@ -196,18 +200,20 @@ export class Streets {
     const {x,z}=ctx.camera.position;
     const night=shared&&(ctx.environment.hour<7.35||ctx.environment.hour>17.85);
     const {mainsVersion}=api.render;
-    if(night===this.night&&mainsVersion===this.mains&&Math.hypot(x-this.lastX,z-this.lastZ)<9)return;
+    const moved=Math.hypot(x-this.lastX,z-this.lastZ),same=night===this.night&&mainsVersion===this.mains&&moved<9;
+    if(same&&!this.waiting)return;
+    // The first time everything is built, behind the title card. Later one block a picture, nearest first, so that nobody waits for a whole town.
+    const first=!Number.isFinite(moved);let left=first?Infinity:1;this.waiting=false;
     this.night=night;this.mains=mainsVersion;
     const props=this.props;
     for(const [p,light] of this.lamps){
       if(!night||Math.hypot(props[p]-x,props[p+2]-z)>122||!api.render.powered(...head(props,p))){light.remove();this.lamps.delete(p);}
     }
-    this.wires.update(x,z);
-    this.lastX=x;this.lastZ=z;this.epoch++;
+    if(!same){this.wires.update(x,z);this.lastX=x;this.lastZ=z;}
+    this.epoch++;
     const n=ctx.tier==='low'?3:ctx.tier==='medium'?4:5;
     const a=this.h.solids;
-    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
-      if(i*i+j*j>(n+.5)**2)continue;
+    for(const [i,j] of around(n)){
       const c=this.chunks.get(key(Math.floor(x/size)+i,Math.floor(z/size)+j));
       // Preserve the third ring of tall structures. At this range the
       // ground atlas already carries the kerb and pavement silhouette.
@@ -225,6 +231,7 @@ export class Streets {
         }));
       }
       if(c.mesh){c.mesh.visible=true;continue;}
+      if(left<=0){this.waiting=true;continue;}left--;
       const batch=new Batch();
       for(const p of c.solids){
         const pt=(k:number):Vec3=>[a[p+k],a[p+k+1],a[p+k+2]];

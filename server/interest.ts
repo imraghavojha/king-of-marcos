@@ -53,6 +53,7 @@ export function eventWorth(event: SimEvent, ear: Vec3): 0 | 1 | 2 {
 export function eventSize(event: SimEvent): number {
   switch (event.type) {
     case 'collapse': return 10 + event.panels.length;
+    case 'walls': return 20 + 2 * (event.gone.length + event.back.length);
     case 'playerDowned': case 'playerRevived': case 'pickup': return 3;
     case 'projectile': return 15;
     case 'soldierDeath': return 21;

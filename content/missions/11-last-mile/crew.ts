@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { handling } from '../../../src/shared/vehicle.ts';
+import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
+import { hurt } from '../../../src/sim/combat.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -98,7 +99,11 @@ export function flight(c: C) {
   const far = lead(c, car), t = since(c, 'stolen'), road = roads.river;
   // Uncatchable at first, so that there is a chase. Then tired, then careless. Far ahead they wait to be seen.
   const near = driven(c).reduce((most, v) => Math.max(most, v.speed), 0), calm = Math.max(0, Math.min(1, (t - 42) / 45)), pace = 22 - 8 * calm;
-  const cruise = far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace;
+  // Nobody comes after them but on foot. That makes them careless, and they stall it.
+  counters['truck/bored'] = driven(c).length ? 0 : (counters['truck/bored'] ?? 0) + 1;
+  const stalled = counters['truck/bored'] > 12 * 30;
+  if (counters['truck/bored'] === 12 * 30 + 1) c.act({ signal: 'crew/stalls' });
+  const cruise = stalled ? 0 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace;
   // With somebody on their bumper they take the corners on two wheels.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
   const lane = around('river', counters['truck/at']) ?? Math.sin(c.tick / 34) * (far < 22 ? 1.9 : 0.8);
@@ -199,6 +204,29 @@ export function leaps(c: C) {
     if (!enter(g, p)) continue;
     counters[k] = to.id + 1;
     c.act({ signal: 'leap' });
+  }
+}
+/** For the engine a car without one of you in it is parked, and a parked car does not move. This one does: whoever stands in its way is thrown aside. */
+export function aside(c: C) {
+  const g = host(c);
+  for (const car of g.s.vehicles) {
+    if (car.occupants.length || !(car.health > 0) || Math.abs(car.speed) < 0.4) continue;
+    const s = Math.sin(car.yaw), k = Math.cos(car.yaw), { width } = handling[car.kind];
+    for (const p of c.players) {
+      if (!(p.health > 0) || p.vehicle !== null || Math.abs(p.position[1] - car.position[1]) > 1.4 || !withinVehicle(car, p.position[0], p.position[2], 0.34)) continue;
+      const x = p.position[0] - car.position[0], z = p.position[2] - car.position[2], fore = -x * s - z * k, first = x * k - z * s < 0 ? -1 : 1;
+      for (const side of [first, -first]) {
+        const [u, , w] = point(car, [side * (width + 0.5), fore, 0]), y = g.world.groundHeight(u, w, car.position[1] + 0.8);
+        if (g.world.blocked(u, y, w, 0.31, 1.75)) continue;
+        p.position = [u, y, w];
+        break;
+      }
+      if (Math.abs(car.speed) > 4 && c.tick - (c.counters['aside/' + p.id] ?? -99) > 45) {
+        c.counters['aside/' + p.id] = c.tick;
+        hurt(g, p, 12, [...car.position], true);
+        c.act({ signal: 'crew/brushes' });
+      }
+    }
   }
 }
 /** Two cars that want to be in the same place. The engine knows walls and people, but not this. */
