@@ -1,6 +1,6 @@
 // How the missions feel in numbers: how long, how often down, how much is left to shoot with, how hard, where nobody goes, what nobody uses.
 // The lab asks "can it break?". This asks "is it any good?", so nobody here is invincible and nothing is refilled.
-// node --experimental-strip-types --no-warnings tools/lab/balance.ts play [01 07 | all] --budget 480 --at-once 4 --seeds 6
+// node --experimental-strip-types --no-warnings tools/lab/balance.ts play [01 07 | all] --budget 480 --at-once 4 --seeds 6 [--people 1: only those]
 //   Plays for that many seconds and stops. The next call goes on where this one stopped. Games are kept in reports/balance/<build>.jsonl.
 // node … tools/lab/balance.ts tell        Writes the tables into docs/BALANCE.md, below the line that says so. The text above it is by hand.
 // node … tools/lab/balance.ts ask 04      Everything about one mission, longer than the document has room for.
@@ -226,7 +226,7 @@ async function playAll() {
   const [{ CAMPAIGN }, { simBuild }] = await Promise.all([import('../../content/missions/index.ts'), import('./level.ts')]), build = simBuild(), file = join(FOLDER, `${build}.jsonl`);
   const numbers = new Set(args.flatMap((a, i) => (a.startsWith('--') ? [i, i + 1] : []))), wanted = args.slice(1).filter((_, i) => !numbers.has(i + 1)), missions = !wanted.length || wanted.includes('all') ? CAMPAIGN : CAMPAIGN.filter((id) => wanted.some((w) => id.startsWith(w)));
   mkdirSync(FOLDER, { recursive: true });
-  const done = new Set(readGames(file).map((r) => nameOf(r.job))), all = jobs(missions, option('seeds', 6)), list = all.filter((j) => !done.has(nameOf(j)));
+  const done = new Set(readGames(file).map((r) => nameOf(r.job))), all = jobs(missions, option('seeds', 6)).filter((j) => !option('people', 0) || j.who === 'person'), list = all.filter((j) => !done.has(nameOf(j)));
   const end = Date.now() + option('budget', 480) * 1000;
   let played = 0;
   console.log(`Build ${build}: ${all.length - list.length} of ${all.length} games are there, playing on`);
