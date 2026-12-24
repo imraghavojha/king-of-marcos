@@ -16,9 +16,10 @@ Everything is drawn by code, comes out the same every time and shares one materi
 Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
-`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 and 9
-use them. For the other missions: `git apply src/client/stage/things/swaps/10.patch` and so on, in any order. All of them
-together have been compiled and have run through `tests/stage/stage.test.ts`. A patch that is in can be deleted.
+`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 to 10
+use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. `02`, `03`, `05`, `06`, `07`
+and `09` fit `build`. `03-dine-in` and `07-high-water` are for the branches of these authors, who have written new acts since:
+each of them takes the place of the one without a name, not both. A patch that is in can be deleted.
 
 ## The table
 

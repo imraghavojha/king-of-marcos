@@ -1,26 +1,38 @@
 state: done
-step: finished. Things for missions 2, 3 and 5 to 10. 8 and 9 are in `build` already; the others have a patch in `src/client/stage/things/swaps/`, fitted to `build` 5e06bbe.
+step: finished. 153 things for missions 2, 3 and 5 to 10. 8, 9 and 10 are in `build`; 2, 3, 5, 6 and 7 are patches in `src/client/stage/things/swaps/`, fitted to `build` c18095e.
 
 # The things missions play with
 
 ## Take over
 
 - Everything is in `src/client/stage/things/` and `tests/stage/things.test.ts`. No mission, score or shared file is changed.
-- `README.md` there has the table and how to use one. The exact lines are patches in `things/swaps/`, so nobody has to type them.
-- Nothing of my earlier work is missing in `build`: the four building folders are identical there; only my old `STATUS.md` was dropped.
-- `build` had squashed my branch, so a plain push was refused. I tied the old branch in with `git merge -s ours` (b09bc5a, no file changes) instead of forcing.
+- `README.md` there has the table and how to use one.
+
+| Patch | Fits | What is new since the last one |
+|---|---|---|
+| `05.patch` | `build` and `cloud/lake-court` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
+| `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
+| `07-high-water.patch` | `cloud/high-water` only | brace, king post, wedge, two paddles, the jacket in the lake, and all of `07.patch` |
+| `07.patch` | `build` only | nothing |
+| `03-dine-in.patch` | `cloud/dine-in` only | the sign on the car, brushes and curtain of the car wash, washing line, shirts, tub, cable, and all of `03.patch` |
+| `03.patch` | `build` only | nothing |
+| `02.patch` | `build` and `cloud/toll-road` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
+| `09.patch` | `build` | nothing: one line, a real coat for the watcher on storey 12 |
+
+- **Mission 6 is not the last word.** `cloud/command-performance` had pushed nothing about mission 6 when I finished (44c49fe). `06.patch` is made on the 06.ts in `build`. If the rewrite moves these lines, the names in the README stay what they are.
 
 ## Tested
 
-- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen them yet.
-- All seven patches (02, 03, 05, 06, 07, 09, 10) applied together on `build` 5e06bbe: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 41 pass, 11 skipped, 5 fail (1, 23, 34, 36, 56), and exactly so without the patches. Two of the five (36, 56) miss `assets/built/characters/people/people.json`, which was not in the packs I got.
-- Mission tests with all seven patches in, on 5e06bbe, all pass: `epiphany` 68, `home-court` 65, `still-water` 63, `dine-in` 70, `water-life` 22, `west` 11, `life-01` 7, `life-04` 43.
-- Three tests fail in `build` e5d77a3 with and without my patches, with the same message: `top-down` "way out: front" (he got to -11,30 at -33.2), `b-game` "10 both ladders carry a player" (coats reaches no roof), `command` "then they are given real swords" (4: death 21). I have not run these three again on 5e06bbe.
-- `tools/cloud/setup.sh` on `build` 77ac5f7, before any change of mine: 644 tests, 633 pass, 11 fail. I have not run the whole suite since.
+- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen any of them yet.
+- All six patches for `build` applied together on c18095e: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 42 pass, 11 skipped, 4 fail (1, 34, 36, 56), and exactly so without the patches. `assets/built/characters/people`, which 36 and 56 need, is not in the packs I got.
+- Mission tests with the six in, all pass: `home-court` 65, `still-water` 64, `dine-in` 70, `water` 30, `water-life` 22, `west` 11, `life-04` 43.
+- Two fail, on `build` c18095e without my patches too: `epiphany` 33 (see Needs) and `toll-road` 49 "they still ride about".
+- The two patches for branches: each on its branch merged with `build`. Where `dine-in` clashed with `build` I took the branch's side. `tsc` is clean. `dine-in` 74 of 74; `water` 37, `water-lake` 14, `water-life` 22, `water-shallows` 7, all pass. `dine-in` ran on 7eec44a, `high-water` on ae679e9.
+- Not run again: `top-down`, `b-game` and `command`, where one test each failed on e5d77a3 with and without my patches. Nor the whole suite.
 
 ## Pictures, please
 
-Missions 8 and 9 as they are in `build`; the others after applying their patch:
+When the Mac has power again. Missions 8 to 10 as they are in `build`; the others after applying their patch. If there is time for six only: 17, 18, 21, 22, 23 and 1.
 
 1. Mission 8, scene `death`, 4 s after the king has come down. Camera (147.5, -31.6, 266), target (146, -30, 255.5). Night, inside. Is it one king, or a board in front of a pile of blocks?
 2. Mission 8, scene `storm`, 1.3 s after `event/wave`. Camera (147.5, -32, 267), target (146.5, -33, 257). Do the waves read as painted sea?
@@ -38,25 +50,31 @@ Missions 8 and 9 as they are in `build`; the others after applying their patch:
 14. Mission 7, the pin at (464.2, -43.15) in `water`, from where the player stands, night. Does it still catch the eye?
 15. Mission 3, the table in `supper` from the door, eight candles lit. Do the flames sit on the wicks?
 16. Mission 3, the net in the air between the two men, 5 m. Does one see a net or a cobweb?
+17. Mission 5, act `ride`: from the cabin, down, while the creature passes under it. Skin and ribs, or a chain of sausages? Do the pieces read as one body?
+18. Mission 5, act `house`: the theatre under water, from the seats towards the stage with the trident on it. Does one see that the boat in it is the crew's own, with its glass wells?
+19. Mission 5, act `sky`, from the foot of the tower: both cabins and the big wheel. Does the shell sit on the cabin, and can one still get in at the open side?
+20. Mission 5, the three herons at (884, -38.4, -503), (845.1, -38.6, -520) on its log, and (576, -38.5, -168): standing, then at `heron/0` + 2 s.
+21. Mission 6, act `roof`, the horns at (602.3, -19.1, 84.2) from 3 m in front of them, before and after `splice`. Horns or lamps? Is it clear that the cable is cut?
+22. Mission 6, the cage of basketballs at (577.7, -31.1, 77) from the row below, before and after `balls/go`. Are the balls in it, and does it stand on the row?
+23. Mission 3, on the branch of its author, act `wash`: from the seat of the car, between two brushes. Cloth that beats on the car, or paddles?
+24. Mission 3, the same branch: the sign on the roof from 6 m, lit and dark. Does one read a bowl of soup without a word?
+25. Mission 7, on the branch of its author: brace and king post from the bed of the river, night, a lamp above them. Do they hold the wall, and does the chain start at the ring?
 
 ## Needs from others
 
-- Nothing more for missions 8 and 9 except one line: `09.patch` gives the watcher on storey 12 a real coat instead of `shawl`.
-- Author of mission 10: `git apply src/client/stage/things/swaps/10.patch`. Snowmen with helmet, blessing, cake, crown, cups, swept snow, basket, rope of coats.
-- The same author, one line for the third state of the snowman, in `content/missions/10-epiphany/life.ts`, `snowman()`: in the branch that ends in `rise(c, 'snowmen'); }` put `tell(c, 'snow/trodden');` in front of the brace. The patch waits 2.5 s after that signal and then shows him trodden down. Without the line nothing breaks; he only stays whole.
-- Author of mission 6: `git apply src/client/stage/things/swaps/06.patch`. Treadmill, mascot's head, balls (also the 24 in the cage, in a lighter version), dumbbells, strokes, laces, leash and bowl, coats, blanket.
-- The same author, if you want to: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
-- Author of mission 5: `git apply src/client/stage/things/swaps/05.patch`. All four buoys and bells, the coat in its three states, coats of the cloakroom, booth bell, cups, sounding line, towels.
-- Author of mission 7: `git apply src/client/stage/things/swaps/07.patch`. Pin, wedges, crate of wedges, life jackets, the table with river, dam and pegs, a cup, the bundle at the ford.
-- Author of mission 3: `git apply src/client/stage/things/swaps/03.patch`. Bowls, loaves, candles, bags, pennies, net, letter, pots, onions, sacks, folded coats, fire cans. `fireCan` has glowing holes but no flames: add your own at 0.5 m if you want them.
-- Author of mission 2: `git apply src/client/stage/things/swaps/02.patch`. A mug and a towel for the steward. The rest of that mission is already drawn in `toll-kit.ts`.
-- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All 97 together take about 0.4 s in the cloud, the slowest (`waves`) 49 ms with a cold start.
+- Coordinator: `05.patch` and `06.patch` onto `build`; `09.patch` is one line.
+- Author of mission 7: `07-high-water.patch`. Author of mission 3: `03-dine-in.patch`. Author of mission 2: `02.patch`.
+- Author of mission 10: `epiphany` 33 fails because `snow/trodden` has no row in section 10 of `content/missions/SIGNALS.md`. After `snow/third`: `| snow/trodden | They have been trodden down. |`
+- Author of mission 6: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
+- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All 153 together take about 0.5 s in the cloud, with a cold start.
 
 ## Open
 
-- `06.patch` and `10.patch` also change four expectations in `home-court.test.ts` and `epiphany.test.ts`. They counted the pieces of the makeshifts (eleven coats, more than fourteen strokes of chalk, three snowballs, parts of the belt), and each of these is one thing now. Authors, please read those lines before you take them.
-- Mission 10 has new scenes since my list was written, and some of their things are still makeshifts: the oven is a crate, the stands are trays. They were not on the list and I have not drawn them.
-- With `ground: true` the stage throws the height away that a mission gives. Cups that lie on their side (missions 5 and 10) are therefore a few centimetres deep in the ground, as they were before.
-- NOTES.md of mission 10 gives the king a pint measure for a crown, my brief a paper crown. The patch puts the paper one on; NOTES would need that word changed.
-- NOTES.md of mission 9 says the cake's candles are missing; my brief says they lie beside it. The patch puts a carton of small ones there. Whoever wants them missing leaves out the line with `cakeCandles`.
-- The king in the shop now stands upright at the place of the trestles, 3 m high and 2.1 m wide, so that the carpenter paints his mouth at 1.5 m. I have not measured whether the shop has a wall closer than that.
+- `06.patch` also changes one line in `home-court.test.ts`: the treadmill is one thing now, so the test asks for `belt` and `beltMarks` instead of `belt01` and `beltMark2`. Please read it before you take it.
+- Mission 6: the cage stays where it is after the balls have gone, with its gate down. Before, it vanished.
+- Mission 6: both cabinets stand on pipes of their own. NOTES has them on the wall behind the top row; I did not measure where that wall is.
+- Mission 5: the second heron's place is 1.85 m deep, so it stands on a log. The stakes of the string now reach 1.4 m under the surface.
+- Mission 10: the oven is still a crate and the stands of its market are trays. Not on my list, not drawn.
+- With `ground: true` the stage throws the height away that a mission gives. Cups that lie on their side are therefore a few centimetres deep in the ground, as they were before.
+- NOTES.md of mission 9 says the cake's candles are missing; my brief says they lie beside it. The patch that is in puts a carton of small ones there. Whoever wants them missing leaves out the line with `cakeCandles`.
+- The king in the shop of mission 8 stands upright, 3 m high and 2.1 m wide. I have not measured whether the shop has a wall closer than that.
