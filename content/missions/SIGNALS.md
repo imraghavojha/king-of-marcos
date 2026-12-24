@@ -404,7 +404,7 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | dock/breaks | The planks fly into the tunnel, and grey light with men in it falls in behind them. |
 | board/brake | The brake of the hoist lets go of the scoreboard. It comes down by itself, and the bridge leans after it. |
 | board/cable | A cable goes at one corner and whips against the roof. The board hangs askew. |
-| board/falls | Down to the height of a man, over a full court, with one jerk at the end of it. |
+| board/falls | Down to the height of a man, over a full court, with one jerk at the end of it. Those underneath stop one after another and look up. |
 | board/runs | Its last cable slides along the truss, and the board goes west, into them. |
 | board/hits | It goes through the first rows and across the tunnel. Dust, and the light in its four faces goes out. |
 | board/lies | It lies still. Maple boards stand up all round it. |
