@@ -1,5 +1,11 @@
 state: ready
-step: answers to strong habits on 77ac5f7d are measured (balance4/). Before that: network matrix (net/, net3/), balance of missions 01 to 04 (balance/)
+step: the tool of the crew task, tools/lab/crew.ts, is ready. The sixteen missions with 1 to 4 players are being played on f295c93c; the table follows, then the ideas
+## Has each of four friends a part to play? The tool
+`tools/lab/crew.ts` plays a mission with one to four persons and writes down, twice a second, what each of them does, what there was to do within 45 m, and what the others did meanwhile.
+- One game: `node --experimental-strip-types tools/lab/crew.ts 09-top-down --crew 4 --seed 1 --raw game.jsonl`. Then `sum *.jsonl` for one table of many games, `show game.jsonl` for a page again without playing.
+- For each act and player: something that counts (fights, uses, carries, drives, climbs, distracts, helps up, plays his part in a big moment), walks behind, nothing. Also the longest time without anything that counts, with place and second; how far apart; when two are needed at once and what the others do; who has each step of the big moment on his screen (the game's own camera, as in `lab moments`); who lies on the ground, how long, and how fast a standing friend could get there by the way he has to go.
+- **What it cannot see.** Bots all walk to the same goal. They do not split up, talk, or notice that a friend could use them elsewhere. So what they did and what was there to do are measured apart: where nothing was there, people would find nothing either. Time in which the bots lost their way is marked and never counted as waiting. None of this says whether it is fun; only people can.
+
 ## Measured: answers to strong habits, missions 11 to 16
 Clean checkout of 77ac5f7d, `tools/lab/answers.ts`, one player, seeds 1 and 2, the four pairs of habits, 12 minutes at most. **All 48 games ran**, none ended with an error (the longest took 59 s). Raw lines: `balance4/all.txt`, summary: `balance4/sum.txt`.
 ```
