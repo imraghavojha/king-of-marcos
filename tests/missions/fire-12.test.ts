@@ -79,10 +79,12 @@ test('the fire with four of them: all four come down, nobody is left behind, and
   // Nobody has to stay for the last quiet seconds.
   for (const o of p.g.s.players) assert.ok(o.health > 0 && o.position[1] < FOUR + 1 && o.position[1] > -4, `player ${o.id} at ${o.position}`);
 });
-test('after the fire the way is open: down, the four students with them, the copyists safe', built, () => {
-  const p = play({ until: (q) => q.heard.includes('stacks/safe'), seed: 1, seconds: 420 });
-  assert.ok(p.heard.includes('stacks/safe'), 'got as far as ' + p.g.s.objective?.id);
-  assert.ok(p.heard.indexOf('fire/home') < p.heard.indexOf('door/open') || p.heard.includes('door'));
+test('after the fire the way is open: down, the four students and the boy with them, the copyists safe', built, () => {
+  let safe = 0;
+  const p = play({ until: (q) => { if (!safe && q.heard.includes('stacks/safe')) safe = q.t; return !!safe && q.t > safe + 240; }, seed: 1, seconds: 420 });
+  assert.ok(safe, 'got as far as ' + p.g.s.objective?.id);
+  assert.ok(p.heard.indexOf('fire/home') < p.heard.indexOf('door'));
+  for (const id of ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally']) { const at = p.g.runtime.person(id)!.position; assert.ok(at[0] > -386 && at[1] < 3.4, `${id} is not out on the steps, but at ${at}`); }
 });
 test('whoever starts behind the fire finds the house as it has left it', built, () => {
   const p = play({ act: 'door', until: (q) => q.t > 8 * 30 });
