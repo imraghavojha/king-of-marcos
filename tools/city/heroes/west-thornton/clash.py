@@ -36,7 +36,7 @@ for p in solid_:
         if q.kind == "stair": a, b = a + 0.4, b
         if b < lo + 0.05 or a > hi - 0.05: continue
         if meet(me, corners(q)): print(f"{p.name} at {p.center[0]:.1f},{p.center[1]:.1f} stands in {q.name} at {q.center[0]:.1f},{q.center[1]:.1f}"); bad += 1
-        elif q.props.get("opening") and q.props["opening"][1] < -q.props["size"][1] / 2 + 0.55 and q.props["opening"][3] - q.props["opening"][1] > 1.9:
+        elif q.props.get("opening") and lo < q.center[2] + q.props["opening"][3] and q.props["opening"][1] < -q.props["size"][1] / 2 + 0.55 and q.props["opening"][3] - q.props["opening"][1] > 1.9:
             c, s = math.cos(q.yaw), math.sin(q.yaw); o = q.props["opening"]; m = (o[0] + o[2]) / 2; w = (o[2] - o[0]) / 2; gate = [(q.center[0] + x * c - y * s, q.center[1] + x * s + y * c) for x, y in ((m - w, -0.85), (m + w, -0.85), (m + w, 0.85), (m - w, 0.85))]
             if meet(me, gate): print(f"{p.name} at {p.center[0]:.1f},{p.center[1]:.1f} blocks the door of {q.name} at {q.center[0]:.1f},{q.center[1]:.1f}"); bad += 1
 print(bad, "clashes among", len(solid_), "solid things")

@@ -4,7 +4,7 @@ from house2 import gap_, sheet
 
 SHED = House(KIT, METALWALL, TRIM, PLYWOOD, TRIM, "paint#4d6a5a@0.25"); SLOPE = (RH - EH) / (WH / 2)
 under = lambda v: RH - SLOPE * abs(v - WH / 2)   # the roof's upper face
-STAIR = (4.0, 5.1, 1.3, 5.3)                     # u0, u1, foot v, head v: up along the wall of the small rooms
+STAIR = (4.0, 5.3, 1.3, 5.3)                     # u0, u1, foot v, head v: up along the wall of the small rooms
 
 
 def everything():
@@ -24,10 +24,10 @@ def everything():
     for f, tag, hole in ((fe, "h.ge", True), (fw, "h.gw", True)):
         c, W = WH / 2, WH; sill, high = 4.25, 5.35; q = RH - 0.1; rise = lambda s: RH - SLOPE * abs(s - c) - 0.1
         for k, ringz in enumerate(([(0, EH), (c - 1.0, EH), (c - 1.0, rise(c - 1.0))], [(c + 1.0, EH), (W, EH), (c + 1.0, rise(c + 1.0))])):
-            s0, s1, t0, t1 = min(p[0] for p in ringz), max(p[0] for p in ringz), EH, rise(c - 1.0); p = f.panel(f"{tag}{k}", s0, s1, t0, t1, "metalSheet", 0.14, 2, outline=[round(v, 4) for a in ringz for v in (a[0] - (s0 + s1) / 2, a[1] - (t0 + t1) / 2)]); f.mesh(p).upright(ringz, 0, METALWALL); f.mesh(p, True).upright(ringz, -0.14, PLYWOOD, -1)
+            s0, s1, t0, t1 = min(p[0] for p in ringz), max(p[0] for p in ringz), EH, rise(c - 1.0); p = f.panel(f"{tag}{k}", s0, s1, t0, t1, "metalSheet", 0.14, 2, outline=[round(v, 4) for a in ringz for v in (a[0] - (s0 + s1) / 2, a[1] - (t0 + t1) / 2)]); f.mesh(p).upright(ringz, 0, METALWALL); f.mesh(p, True).upright(ringz, -0.14, PLYWOOD, -1); f.mesh(p, True).box((s0, -0.2, EH - 0.04), (s1, -0.12, EH + 0.05), RAW)
         a = Arch(c, 0.75, high, "flat"); p = f.panel(f"{tag}2", c - 1.0, c + 1.0, EH, rise(c - 1.0), "metalSheet", 0.14, 2, opening=(c - 0.75, sill, c + 0.75, high)); m, n = f.mesh(p), f.mesh(p, True)
         m.pierced(c - 1.0, c + 1.0, EH, rise(c - 1.0), 0, METALWALL, a, sill); n.pierced(c - 1.0, c + 1.0, EH, rise(c - 1.0), -0.14, PLYWOOD, a, sill, -1); m.upright([(c - 1.0, rise(c - 1.0)), (c + 1.0, rise(c - 1.0)), (c, q)], 0, METALWALL); n.upright([(c - 1.0, rise(c - 1.0)), (c + 1.0, rise(c - 1.0)), (c, q)], -0.14, PLYWOOD, -1)
-        m.reveal(a, sill, -0.14, 0, TRIM)  # an open louvre: whoever is in the loft looks out, and can be seen
+        n.box((c - 1.0, -0.2, EH - 0.04), (c + 1.0, -0.12, EH + 0.05), RAW); m.reveal(a, sill, -0.14, 0, TRIM)  # an open louvre: whoever is in the loft looks out, and can be seen
         for k in range(4): zz = sill + 0.12 + 0.28 * k; m.beam((c - 0.75, -0.02, zz), (c + 0.75, -0.02, zz), 0.16, 0.015, "steel#b9bdb8@0.4", up=(0, 0.7, 0.7), caps=False)
     A = lambda u, v: (*P(u, v), under(v)); o = 0.45
     for tag, v in (("h.ra", -o), ("h.rb", WH + o)): KIT.slope(tag, [A(-o, WH / 2), A(LH + o, WH / 2), A(LH + o, v), A(-o, v)], "trussMetal", 3, REDROOF, step=(3.6, 3.5), thickness=0.12, back="paint#c9c4b4@0.4")
@@ -58,9 +58,9 @@ def loft(P, z):
     p = KIT.panel("h.stair", "stair", "woodFloor", P(uc, (v0 + v1) / 2, (z + MEZ) / 2 - 0.08), P.angle + math.pi, t, (u1 - u0, L, 0.16), 1); m = p.box_mesh(True) if False else None
     q = thing_mesh(p, P(uc, v0, z))
     for k in range(steps):
-        y0, zz = (k + 0.0) * run, (k + 1) * rise; q((-0.53, y0 - 0.03, zz - 0.04), (0.53, y0 + run, zz), RAW)
+        y0, zz = (k + 0.0) * run, (k + 1) * rise; q((-0.63, y0 - 0.03, zz - 0.04), (0.63, y0 + run, zz), RAW)
     # a landing board at the head, level with the loft, reached sideways
-    p = KIT.panel("h.landing", "floor", "woodFloor", P(uc, v1 + 0.6, MEZ - 0.07), P.angle, 0.0, (u1 - u0, 1.2, 0.14), 1); m = p.mesh(P(uc, v1 + 0.6, 0), True); m.box((-0.55, -0.6, MEZ - 0.14), (0.55, 0.6, MEZ), PLYWOOD); a = KIT.panel("h.landpost", "column", "woodPost", P(u1 - 0.06, v1 + 1.13, (z + MEZ - 0.14) / 2), P.angle, 0.0, (0.1, MEZ - 0.14 - z, 0.1), 1); a.mesh(None, True).box((-0.05, -0.05, -(MEZ - 0.14 - z) / 2), (0.05, 0.05, (MEZ - 0.14 - z) / 2), RAW)
+    p = KIT.panel("h.landing", "floor", "woodFloor", P(uc, v1 + 0.6, MEZ - 0.07), P.angle, 0.0, (u1 - u0, 1.2, 0.14), 1); m = p.mesh(P(uc, v1 + 0.6, 0), True); m.box((-0.65, -0.6, MEZ - 0.14), (0.65, 0.6, MEZ), PLYWOOD); a = KIT.panel("h.landpost", "column", "woodPost", P(u1 - 0.06, v1 + 1.13, (z + MEZ - 0.14) / 2), P.angle, 0.0, (0.1, MEZ - 0.14 - z, 0.1), 1); a.mesh(None, True).box((-0.05, -0.05, -(MEZ - 0.14 - z) / 2), (0.05, 0.05, (MEZ - 0.14 - z) / 2), RAW)
     p.props["supports"] = "h.landpost,h.stair"
     for name, a, b in (("r0", (u1, v1 + 1.2), (u1, v1 + 0.05)), ("r1", (WX, v1 + 1.25), (WX, WH - 1.45)), ("r2", (WX, 1.45), (WX, v1 - 0.05)), ("r3", (WX + 0.1, v1 + 1.2), (u1, v1 + 1.2))):
         f = Facade(KIT, "h.rail", P(*a), P(*b))

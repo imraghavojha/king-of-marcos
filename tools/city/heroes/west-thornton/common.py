@@ -124,12 +124,12 @@ class House:
             p = f.panel(f"{tag}.{i}", s0, s1, foot, z1, build, thick, storey, opening=hole, supports=supports, set=set_); m, n = f.mesh(p), f.mesh(p, True); made.append(p)
             m.pierced(s0, s1, low, z1, 0, skin, arch, foot if step_ else sill); n.pierced(s0, s1, z0, z1, -thick, room((s0 + s1) / 2) if callable(room) else room, arch, sill, -1)
             if base and not (o and o["kind"] != "sash" and o["sill"] == 0): n.box((s0, -thick - 0.025, z0), (s1, -thick, z0 + 0.2), base if isinstance(base, str) else self.trim, "x- x+ y+ z-")
-            if step_: m.box((o["at"] - o["w"] / 2, -thick, foot), (o["at"] + o["w"] / 2, 0.03, z0), "planks#6f5a41@0.45", "x- x+ y-")
+            if step_: m.box((o["at"] - o["w"] / 2, -thick, foot), (o["at"] + o["w"] / 2, 0.03, z0 - 0.009), "planks#6f5a41@0.45", "x- x+ y-")
             if o: self.fill(f, p, m, n, o, arch, sill, thick, storey, set_)
         return made
 
     def fill(self, f, p, m, n, o, arch, sill, t, storey, set_=None):
-        T = self.trim; c, w, top = arch.c, arch.half, arch.spring; a, b = c - w, c + w; m.reveal(arch, sill, -t, 0, T); e = o.get("casing", 0.11)
+        T = self.trim; c, w, top = arch.c, arch.half, arch.spring; a, b = c - w, c + w; m.reveal(arch, sill - (0.004 if o["kind"] != "sash" and o["sill"] == 0 else 0), -t, 0, T); e = o.get("casing", 0.11)
         if e:
             for x0, x1 in ((a - e, a), (b, b + e)): m.box((x0, 0, sill - (0.02 if o["kind"] == "sash" else 0)), (x1, 0.03, top), T, "y- z- z+"); n.box((x0, -t - 0.025, sill), (x1, -t, top), T, "y+ z- z+")
             m.box((a - e, 0, top), (b + e, 0.03, top + e + 0.02), T, "y-"); n.box((a - e, -t - 0.025, top), (b + e, -t, top + e), T, "y+")
