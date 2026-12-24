@@ -13,6 +13,8 @@ cd "$(dirname "$0")/../.."
 [ "$(uname)" = Linux ] || { echo "This is for cloud machines. On the Mac everything is here already."; exit 1; }
 want=(core meshes arba) blender=no check=yes
 for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --vehicles) blender=yes; want+=(vehicles blender);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
+# A pack that this commit's list does not know yet is no reason to stop.
+known=(); for k in "${want[@]}"; do if grep -q "\"$k\": {" tools/cloud/inputs.json; then known+=("$k"); else echo "no pack \"$k\" in inputs.json yet, going on without it"; fi; done; want=("${known[@]}")
 began=$SECONDS logs=$(mktemp -d) sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
 say() { echo "[$((SECONDS - began)) s] $*"; }
 
