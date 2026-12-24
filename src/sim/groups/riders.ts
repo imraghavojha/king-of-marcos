@@ -2,6 +2,7 @@ import type { Game } from '../index.ts';
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { anim as A } from '../state.ts';
 import { warned } from '../pressure.ts';
+import { heed } from '../../shared/stride.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
 import { face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, type Front } from './ground.ts';
 
@@ -130,7 +131,7 @@ const riders: Hearing<State & { fled: boolean }> = {
     if (c.phase === 'line') {
       const tell = Math.max(33, warned(g, LINE));
       // They turn with him until a quarter of a second before. From then on the line is fixed.
-      if (c.age < tell - 8) {
+      if (c.age < tell - 8 - heed()) {
         const x = p[0] - s.px,
           z = p[2] - s.pz,
           d = Math.max(1, Math.hypot(x, z));

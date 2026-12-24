@@ -2,6 +2,7 @@ import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import { knock } from '../pressure.ts';
 import { changeRole } from '../roles.ts';
 import { flat, TELL, type Body } from './basis.ts';
+import { heed } from '../../shared/stride.ts';
 
 // A man on a horse, for whoever has one. He chooses a line, shows it, and rides it to its end: a horse at full speed does
 // not turn. Afterwards he has to bring it round, and that is slow. What frightens a horse frightens his.
@@ -100,7 +101,7 @@ export const riding = (b: Body) => b.has('ride');
 /** How long he shows it, on this difficulty. */
 export function shows(b: Body, s: Pass) {
   // Whatever the difficulty, one sees her gather herself before the line stands still.
-  return Math.max(b.slow('pass', s.tell), s.fixed + 6);
+  return Math.max(b.slow('pass', s.tell), s.fixed + 6 + heed());
 }
 export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped' | 'done' {
   // The first one is shown for longer, the line stands still sooner, and she does not gallop yet.
@@ -108,7 +109,7 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
   const lesson = b.first('pass');
   if (!b.has('rideTell')) {
     b.set('rideTell', shows(b, s));
-    b.set('rideFixed', Math.max(TELL, s.fixed, lesson ? 34 : 0));
+    b.set('rideFixed', Math.max(TELL, s.fixed, lesson ? 34 : 0) + heed());
   }
   const t = b.since('ride'), tell = b.get('rideTell'), at = b.at, { g } = b;
   s = { ...s, speed: s.speed * (lesson ? 0.75 : 1), fixed: b.get('rideFixed') };

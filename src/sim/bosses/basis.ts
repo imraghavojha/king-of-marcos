@@ -9,6 +9,7 @@ import { knock, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
 import { quiet } from './quiet.ts';
 import { gather } from '../legs.ts';
+import { heed } from '../../shared/stride.ts';
 
 // What all the people at the head of the army have in common. See README.md in this folder.
 // Nothing is kept outside the saved counters, so a checkpoint, a restart and a late joiner all find the same fight.
@@ -197,7 +198,7 @@ export class Body {
   /** Ticks that this blow is announced, here and now. */
   tell(b: Blow) { return this.busy && this.def.blows[this.get('blow')].id === b.id ? this.get('long', this.warned(b.tell)) : this.slow(b.id, b.tell); }
   /** A warning of this many ticks on this difficulty, as for everybody in the army, but never as short as theirs may be. */
-  warned(ticks: number) { return Math.max(TELL, Math.round(ticks * rules(this.g).tell)); }
+  warned(ticks: number) { return Math.max(TELL, Math.round(ticks * rules(this.g).tell)) + heed(); }
   get busy() { return this.has('blow'); }
   strike(id: string, at: ArrayLike<number>, whom?: PlayerState) {
     const n = this.def.blows.findIndex((b) => b.id === id);
@@ -222,7 +223,7 @@ export class Body {
     if (!this.busy) return false;
     const b = this.def.blows[this.get('blow')], long = this.tell(b), t = this.since('blowAt'), v = this.g.s.army.view;
     const whom = this.c.players.find((p) => p.id === this.get('whom', -1) && p.health > 0);
-    const lesson = this.first(b.id), fixed = b.fixed === undefined ? undefined : Math.max(TELL, b.fixed) * (lesson ? LESSON : 1);
+    const lesson = this.first(b.id), fixed = b.fixed === undefined ? undefined : Math.max(TELL, b.fixed) * (lesson ? LESSON : 1) + heed();
     if (whom && fixed !== undefined && t < long - fixed) this.put('blow', whom.position);
     const to = this.place('blow');
     if (whom && t < long) this.aims(whom);

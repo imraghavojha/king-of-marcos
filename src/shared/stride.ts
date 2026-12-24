@@ -24,9 +24,22 @@ export function fit(v: number): number {
 }
 /**
  * A push on a player who stands on his feet. It used to be gone within a tenth of a second, 3.5 cm for every metre per second. Now he runs it
- * out like a run of his own, and 12 m/s would carry him fifteen metres. This is the push that moves him as far as it did.
+ * out like a run of his own, and 12 m/s would carry him fifteen metres. This is the push that costs him as many of his own steps as it did:
+ * half of them by throwing him back, the other half by the time his legs need to get going again.
  */
-export const jolt = (speed: number) => (gait.on ? Math.sqrt(2 * PUSH.brake * 0.035 * speed) : speed);
+/** `far`: metres for every metre per second. */
+export const jolt = (speed: number, far = 0.018) => (gait.on ? Math.sqrt((2 * PUSH.brake * far * speed * PACE.sprint) / WAS.sprint) : speed);
+/**
+ * A push that comes again with every tick, up to 1 m/s each time: a crowd that leans on him. His legs take back PUSH.brake / 30 in a tick and
+ * no more. Whatever is above that adds up, and the crowd throws him across the street. So it stays just below.
+ */
+export const LEAN = () => (gait.on ? (0.9 * PUSH.brake) / 30 : 1);
+/**
+ * THE SECOND RULE. Whoever sees a blow coming used to be a step and a half away in a third of a second. Now he has to get going first. So
+ * every warning is longer by the time he needs for that, in ticks: as many as before then get out of reach by stepping aside, not only by a dive.
+ */
+const ROOM = 1.5, HEED = Math.round(30 * (Math.sqrt((2 * ROOM) / (0.85 * PUSH.start)) - ROOM / WAS.jog));
+export const heed = () => (gait.on ? HEED : 0);
 
 /**
  * What somebody carries decides how fast he gets going, how soon he stands and how tight he can turn, much more than how fast he runs in
@@ -45,11 +58,11 @@ export const jolt = (speed: number) => (gait.on ? Math.sqrt(2 * PUSH.brake * 0.0
  */
 export interface Gear { top: number; start: number; brake: number; bend: number; spin: number }
 export const GEARS = {
-  light: { top: 0.92, start: 0.95, brake: 0.95, bend: 0.9, spin: 7 },
-  mail: { top: 0.82, start: 0.72, brake: 0.8, bend: 0.76, spin: 5.5 },
-  plate: { top: 0.7, start: 0.55, brake: 0.68, bend: 0.6, spin: 4.2 },
+  light: { top: 0.92, start: 0.95, brake: 0.95, bend: 0.9, spin: 8 },
+  mail: { top: 0.82, start: 0.72, brake: 0.8, bend: 0.76, spin: 7 },
+  plate: { top: 0.7, start: 0.55, brake: 0.68, bend: 0.6, spin: 5.5 },
   /** Behind a shield as large as a door. */
-  wall: { top: 0.55, start: 0.45, brake: 0.62, bend: 0.5, spin: 3.2 },
+  wall: { top: 0.55, start: 0.45, brake: 0.62, bend: 0.5, spin: 4 },
   dog: { top: 1.5, start: 1.3, brake: 1.1, bend: 1.15, spin: 9 },
   horse: { top: 1.6, start: 0.7, brake: 0.55, bend: 0.65, spin: 2.6 },
 } satisfies Record<string, Gear>;

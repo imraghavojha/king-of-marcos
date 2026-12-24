@@ -34,7 +34,7 @@ import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
-import { fit } from '../shared/stride.ts';
+import { fit, heed } from '../shared/stride.ts';
 import { gait } from '../shared/gait.ts';
 import { carryOn, face, keep, legs, nearing, went } from './legs.ts';
 
@@ -697,9 +697,8 @@ export function armyTick(g: Game) {
               ? 93
               : ranged
                 ? 67
-                : u === U.penitent
-                  ? 15
-                  : 29 + (b.look[i] % 14);
+                : // A longer warning takes nothing from the fight: he pauses for less.
+                  Math.max(5, (u === U.penitent ? 15 : 29 + (b.look[i] % 14)) - heed());
       }
       continue;
     }

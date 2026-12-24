@@ -17,6 +17,7 @@ import { availableParallelism, homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Recording } from '../../src/lab/session.ts';
+import './gait.ts';
 import { gather, type Problem } from './gather.ts';
 import type { Job, Result, Who } from './play.ts';
 import { dealt, pack, shareOf, Shelf, unpack } from './share.ts';

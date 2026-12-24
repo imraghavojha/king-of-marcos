@@ -271,8 +271,8 @@ function ring(g: Game, play: PlayState, def: Extract<Play, { kind: 'ring' }>, cr
     }
     if (d < r - 0.85 || d > r + 4 || play.t < (play.last[p.id] ?? 0)) continue;
     play.last[p.id] = play.t + 24;
-    p.velocity[0] = (-dx / d) * jolt(5.2);
-    p.velocity[2] = (-dz / d) * jolt(5.2);
+    p.velocity[0] = (-dx / d) * jolt(5.2, 0.045);
+    p.velocity[2] = (-dz / d) * jolt(5.2, 0.045);
     hurt(g, p, 4, [p.position[0] + dx / d, p.position[1] + 1, p.position[2] + dz / d]);
     say(g, 'shoved', p.position);
   }
