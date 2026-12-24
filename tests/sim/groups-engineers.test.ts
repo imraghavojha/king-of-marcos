@@ -75,6 +75,8 @@ test('engineers: sent to burn a car, they go to it, not to the player, and secon
   assert.ok(Math.hypot(f[0] - 16, f[2] + 20) < 2);
   assert.equal(phases(all, `band/${ID}/there`).length, 1);
   assert.ok(phases(all, 'garage/picks/group').length > 5);
+  run(g, 1, watch);
+  assert.ok(band(g) && !g.s.army.burn.some((n) => n > 0), 'and none of them stands in it');
   const car = g.s.vehicles[0], life = car.health;
   run(g, 2, watch);
   assert.ok(car.health < life && car.health > 0, 'and it harms the car, slowly');

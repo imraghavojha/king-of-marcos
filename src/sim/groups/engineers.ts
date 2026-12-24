@@ -21,6 +21,8 @@ interface State extends Front {
   loose: boolean;
 }
 const FAR = 17,
+  /** From something that burns. */
+  SAFE = 6.5,
   NEARER = 5,
   MOST = 4,
   /** Ticks for two men. */
@@ -85,8 +87,7 @@ const engineers: Plan<State> = {
       if (s.work < 2 * WORK[g.s.difficulty]) return;
       s.work = 0;
       if (c.goal === 'burn') {
-        ignite(g, [to[0], to[1], to[2]], 2.4);
-        c.enter('burn');
+        c.enter('light');
         return;
       }
       const first = v.count;
@@ -100,6 +101,16 @@ const engineers: Plan<State> = {
       g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/engineers/built', at: [x, s.y + 1, z] });
       counter(g.s, 'band/engineers/built');
       if (s.built % 2 === 0) c.enter('wait');
+      return;
+    }
+    if (c.phase === 'light') {
+      // Everybody back first. Whoever sees them run from it has a moment to drive it away.
+      const d = Math.max(0.1, off(s, to[0], to[2]));
+      if (d < SAFE) step(g, s, s.x + ((s.x - to[0]) / d) * 2, s.z + ((s.z - to[2]) / d) * 2, 0.55);
+      if (c.age > 75) {
+        ignite(g, [to[0], to[1], to[2]], 2.4);
+        c.enter('burn');
+      }
       return;
     }
     if (c.goal === 'burn' && c.phase === 'burn') {

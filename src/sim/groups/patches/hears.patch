@@ -1,0 +1,75 @@
+diff --git a/src/sim/bands.ts b/src/sim/bands.ts
+index 3ce9ecf..d67d6d0 100644
+--- a/src/sim/bands.ts
++++ b/src/sim/bands.ts
+@@ -42,6 +42,8 @@ export interface Plan<S = any> {
+   strikes?(c: Band, i: number, state: S): boolean;
+   /** Is the idea lost? Asked with every think. Too few men in a role breaks it in any case. */
+   broken?(c: Band, state: S): boolean;
++  /** Told of every explosion, wherever it is, in the moment it happens. */
++  hears?(c: Band, state: S, at: Vec3): void;
+   /** When it breaks: 'run' most flee, 'waver' as if an officer had fallen (default), 'hold' they go on as ordinary men. */
+   after?: 'run' | 'waver' | 'hold';
+ }
+@@ -233,6 +235,10 @@ export function dissolve(g: Game, data: BandState, broken: boolean) {
+   g.s.bands = g.s.bands.filter((o) => o !== data);
+ }
+ 
++/** A bang. A plan only thinks every fifth tick and would miss most of them. */
++export function bandsHear(g: Game, at: Vec3) {
++  for (const data of g.s.bands) if (data.formed) plans.get(data.plan)?.hears?.(new Band().load(g, data), data.state, at);
++}
+ export function bandTick(g: Game) {
+   const s = g.s,
+     a = s.army,
+diff --git a/src/sim/combat.ts b/src/sim/combat.ts
+index 0f08c1a..186d0f4 100644
+--- a/src/sim/combat.ts
++++ b/src/sim/combat.ts
+@@ -1,4 +1,5 @@
+ import { blastParked, strikeParked } from './parked-combat.ts';
++import { bandsHear } from './bands.ts';
+ import { withdrawReserves } from './roles.ts';
+ import { UNITS, WEAPONS } from '../shared/constants.ts';
+ import { eyeHeight } from '../shared/movement.ts';
+@@ -476,6 +477,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210,
+     W = g.world;
+   g.events.push({ type: 'explosion', position: o, radius: r, kind, seed: g.random() });
+   s.noise = Math.max(s.noise, 145);
++  if (s.bands.length) bandsHear(g, o);
+   for (let j = s.smoke.length - 1; j >= 0; j--)
+     if (dist(o, s.smoke[j].position) < r * r) {
+       s.smoke.splice(j, 1);
+diff --git a/tests/sim/groups-hears.test.ts b/tests/sim/groups-hears.test.ts
+new file mode 100644
+index 0000000..f44f541
+--- /dev/null
++++ b/tests/sim/groups-hears.test.ts
+@@ -0,0 +1,27 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { field, band, bang, has, look, middle, phases, run, type Game } from './groups-field.ts';
++import '../../src/sim/groups/index.ts';
++
++const watch = (_t: number, g: Game, k: number) => {
++  const m = middle(g);
++  g.s.players[k].health = 100;
++  if (m) look(g, k, m.x, m.z);
++};
++test('riders: a bang close to the horses and it is over, in whatever tick it comes', () => {
++  for (let late = 0; late < 5; late++) {
++    // Where the horses are after six seconds, taken from the same game without a bang.
++    const quiet = field({ kind: 'ridersFoot', far: 26 }).g;
++    run(quiet, 6, watch);
++    const [i] = has(quiet, 'cavalry'),
++      v = quiet.s.army.view,
++      { g } = field({ kind: 'ridersFoot', far: 26, mission: bang(6 + late / 30, v.x[i] + 9, v.z[i], 'firework', 3) }),
++      all = run(g, 6.5, watch);
++    assert.equal(phases(all, 'band/ridersFoot/broken').length, 1, `${late} ticks later`);
++  }
++});
++test('riders: a bang forty metres away is only a bang', () => {
++  const { g } = field({ kind: 'ridersFoot', far: 26, mission: bang(6, 40, 10, 'firework', 3) });
++  run(g, 7, watch);
++  assert.ok(band(g));
++});
