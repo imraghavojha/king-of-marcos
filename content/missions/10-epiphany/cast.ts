@@ -75,7 +75,12 @@ export function leave(c: C, group: string, way: readonly Vec3[], pace = 3.2) {
     if (a.stun[i] || a.vy[i]) return;
     // The way is walked one point after another. Which one is his next is written where the engine keeps such things for those who run.
     const leg = Math.min(way.length - 1, a.fleeX[i]);
-    if (towards(c, i, way[leg], pace - n * 0.25)) { if (leg < way.length - 1) a.fleeX[i] = leg + 1; else doing(c, i, 'salute'); }
+    if (towards(c, i, way[leg], pace - n * 0.25)) {
+      if (leg < way.length - 1) a.fleeX[i] = leg + 1;
+      // At the end of it, and somebody still looks: on into the dark.
+      else if (c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 28)) { g.runtime.retire(v.id[i]); return; }
+      else doing(c, i, 'salute');
+    }
     if (c.tick % 15 === 0 && (leg > 0 || way.length === 1) && hidden(g, v.x[i], v.y[i], v.z[i])) g.runtime.retire(v.id[i]);
   });
 }

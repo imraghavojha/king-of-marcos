@@ -655,6 +655,37 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | names/bulb | She puts the page away and reaches up. |
 | freed/square | The bulb lights, then the string, then every shop round the Square. |
 | now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/mast, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
+| snow/helmet | The snowman in the yard gets a helmet, and it sits crooked. |
+| snow/straight | Somebody has put it straight. |
+| snow/second | There is a smaller one beside it. |
+| snow/third | There are three of them. |
+| snow/knocked | The helmet lies in the snow. |
+| snowman | The snowman, for whoever wants to put the helmet straight himself. |
+| helmet | The helmet on it, for whoever wants to shoot at something. |
+| chalk/n | On the wall beside the n-th bar somebody writes C + M + B, one line after the other. |
+| count/n | Under it, one stroke for each man who sleeps there. |
+| chalk/stop | The writing stops where it is, in the middle of a letter. |
+| king/bean | He has bitten on something. From now on he wears a pint measure on his head. |
+| king/drinks | He lifts his cup, and everybody lifts his. |
+| king/share | One of them points at the piece that nobody has touched. |
+| slice | A piece of cake on its own tray, a little apart. |
+| shop/open | The man with the broom goes to his door, holds it, and goes in first. |
+| candle/covered | A hand goes round the candle in the window over the yard. |
+| candle/clear | The hand is gone. |
+| candle/basket | A bucket comes down on a cord, stays for some seconds and goes up again. |
+| candle/out | The window is dark. |
+| candle | The candle, for somebody with a gun. |
+| bag | A school bag behind a tree, thirteen batteries in a row beside it. |
+| walt/found | The bag is open. |
+| plug | The end of a string of lights, and a socket. |
+| tree/on | The tree lights up from the ground to the top of the ladder, and no higher. |
+| bread/given | A loaf goes in at the window of the waiting room. |
+| bread/met | He puts a finger to his lips and points at the boarded east door. |
+| nails | The boards over the east door. The nails are only pushed in. |
+| vigil/round | On the south steps somebody lights candles, one after the other. |
+| vigil/wind | The wind takes most of them. |
+| vigil/all | All forty burn. |
+| light | The candles, for somebody who wants to help. |
 
 **The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)). So are the bulbs of the star, wherever it goes ([moment.ts](10-epiphany/moment.ts)); the engine draws the steel.
 

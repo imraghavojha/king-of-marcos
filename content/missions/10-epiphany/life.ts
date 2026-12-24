@@ -46,9 +46,9 @@ function snowman(c: C) {
   play(c, 'snowboy', 0, n > 2 ? [[0, 'sit', by(MAN, -1.2, 1.6), MAN]] : [
     [0, 'work', by(S, 0.8, 0.7), S], [8, 'work', by(S, -0.8, 0.6), S], [14, 'work', by(S, 0, 1), S], [17, 'cheer', undefined, S], [21, 'salute', undefined, by(MAN, -3, 2.4)],
     [30, 'work', by(WAGON, 4.5, -7.9), by(WAGON, 2, -9)], [51, 'stand', by(MAN, 0.4, 1.4), MAN], [54, 'cheer', undefined, MAN], [58, 'stand', undefined, MAN]], t);
-  play(c, 'snowmen', 0, [[0, 'work', WAGON, by(WAGON, -2, 0)], [14, n > 2 ? 'stand' : 'shout', by(MAN, -2, 2.2), n > 2 ? MAN : by(S, 0, 1)], [24, n > 2 ? 'stand' : 'point', undefined, n > 2 ? MAN : by(WAGON, 3, -8)], [31, 'work', WAGON, by(WAGON, -2, 0)]], t);
+  play(c, 'snowmen', 0, [[0, 'work', WAGON, by(WAGON, -2, 0)], [14, n > 2 ? 'stand' : 'shout', by(MAN, -2, 2.2), n > 2 ? MAN : by(S, 0, 1)], [24, n > 2 ? 'stand' : 'point', undefined, n > 2 ? MAN : by(WAGON, 3, -8)], [31, 'work', WAGON, by(WAGON, -2, 0)], [46, 'work', by(WAGON, 0.6, 2.2), by(WAGON, -2, 2.2)]], t);
   // He looks round first.
-  play(c, 'snowmen', 1, [[0, 'talk', DESK, by(DESK, 9, 2)], [32, 'stand', by(MAN, 0.8, 1), MAN], [39, 'stand', undefined, WAGON], [42, 'work', undefined, MAN], [45, 'salute', undefined, MAN], [49, 'talk', DESK, by(DESK, 9, 2)]], t);
+  play(c, 'snowmen', 1, [[0, 'talk', DESK, by(DESK, 9, 2)], [13, 'work', by(DESK, -1.8, -1.2), WAGON], [21, 'talk', DESK, by(DESK, 9, 2)], [32, 'stand', by(MAN, 0.8, 1), MAN], [39, 'stand', undefined, WAGON], [42, 'work', undefined, MAN], [45, 'salute', undefined, MAN], [49, 'talk', DESK, by(DESK, 9, 2)]], t);
   if (t > 15.5 && n < 3) tell(c, 'snow/' + ['helmet', 'second', 'third'][n]);
   if (t > 43.5) tell(c, 'snow/straight');
 }
@@ -70,7 +70,7 @@ function chalk(c: C) {
   if (c.counters['chalk/over'] === undefined) {
     const v = host(c).s.army.view, met = cast(c, 'billet').some((i) => seen(c, [v.x[i], v.y[i], v.z[i]], 9) || bang(c, [v.x[i], 0, v.z[i]], 45));
     // Neither of them has ever held anything longer than a pen.
-    if (met || hurt(c, 'billet') || since(c, 'stopped') > 1.2) mark(c, 'chalk/over');
+    if (met || hurt(c, 'billet') || since(c, 'stopped') > 1.2) { mark(c, 'chalk/over'); c.act({ signal: 'chalk/stop' }); }
   }
   if (c.counters['chalk/over'] !== undefined) { leave(c, 'billet', [[-128, -27, 668], [-108, -28, 674]], 4.4); return; }
   if (!cast(c, 'billet').length) return;
@@ -79,8 +79,8 @@ function chalk(c: C) {
   if (t < all + 3) { play(c, 'billet', 0, priest, t, 1.9); play(c, 'billet', 1, [[0, 'talk', by(DOORS[0], -0.95, 0.9), DOORS[0]], ...clerk], t, 1.9); }
   else {
     // Whose doors they are is not settled.
-    play(c, 'billet', 0, [[0, 'shout', CORNER, by(CORNER, 1.5, 0)], [4, 'pray'], [14, 'point', undefined, DOORS[4]], [18, 'talk', undefined, by(CORNER, 1.5, 0)]], spell);
-    play(c, 'billet', 1, [[0, 'talk', by(CORNER, 1.5, 0), CORNER], [9, 'shout', undefined, CORNER], [13, 'talk', undefined, CORNER]], spell);
+    play(c, 'billet', 0, [[0, 'shout', CORNER, by(CORNER, 1.5, 0)], [4, 'pray'], [14, 'point', by(CORNER, 1.6, 0.4), DOORS[4]], [18, 'talk', CORNER, by(CORNER, 1.5, 0)]], spell);
+    play(c, 'billet', 1, [[0, 'talk', by(CORNER, 1.5, 0), CORNER], [9, 'shout', by(CORNER, 3, 0.2), CORNER], [14, 'talk', by(CORNER, 1.5, 0), CORNER]], spell);
   }
   DOORS.forEach((_, k) => { if (t > k * EACH + 19) tell(c, 'chalk/' + k); if (t > k * EACH + 21.5) tell(c, 'count/' + k); });
 }
@@ -213,7 +213,7 @@ function tree(c: C) {
   if (t > 6) return;
   // Forty people are locked up for less than this. Whoever stands close goes down on his knees until he has thought about it.
   for (let i = 0; i < v.count; i++) {
-    if (first && a.hp[i] > 0 && !a.boss[i] && !v.engine[i] && !v.pose[i] && !a.stun[i] && !a.climb[i] && !a.wind[i] && flat([v.x[i], 0, v.z[i]], TREE) < 18) { pose(g, i, 'patrol'); a.steady[i] = c.tick + 165; a.max[i] = a.hp[i]; c.counters['tree/' + v.id[i]] = i; }
+    if (first && a.hp[i] > 0 && !a.boss[i] && !v.engine[i] && !v.pose[i] && !a.stun[i] && !a.climb[i] && !a.wind[i] && flat([v.x[i], 0, v.z[i]], TREE) < 18) { pose(g, i, 'patrol'); [a.steady[i], a.calm[i]] = [4e9, 1]; a.max[i] = a.hp[i]; c.counters['tree/' + v.id[i]] = i; }
     if (c.counters['tree/' + v.id[i]] !== i) continue;
     if (v.pose[i] === 8 && t < 5) v.anim[i] = t < 1.2 ? anim.point : anim.kneel;
     else { delete c.counters['tree/' + v.id[i]]; if (a.hp[i] > 0 && v.pose[i]) { a.steady[i] = 0; pose(g, i, 'join'); } }
