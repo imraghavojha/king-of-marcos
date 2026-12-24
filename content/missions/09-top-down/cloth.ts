@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { building, inTower, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
-import { drop, hurl, living } from './tower.ts';
+import { drop, hurl, living, lowest } from './tower.ts';
 import { lines } from './lines.ts';
 
 // Their engines throw at whatever hangs red. A roll from the fifth floor, any window on six, five or four, a horn, three stones.
@@ -52,11 +52,13 @@ export function hang(c: C, i: number) {
   drop(c, panes);
 }
 export function cloth(c: C) {
-  const n = c.counters, busy = hanging(c);
+  const n = c.counters, busy = hanging(c), low = lowest(c) <= 7;
   // Anybody may take a roll. There is more where it came from.
   for (const id of ROLLS) {
     const prop = c.prop(id);
     if (!prop) continue;
+    // From further up nobody can get at them, and whoever tries leaves through a window.
+    if (!c.used(id) && since(c, 'took/' + id) < 0 && prop.active !== low) c.act({ setProp: id, active: low });
     if (!prop.active && since(c, 'took/' + id) < 0 && c.used(id)) {
       mark(c, 'took/' + id);
       const p = c.nearest(prop.position);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import floor from '../../content/missions/12-quiet-floor/index.ts';
 import { BLIND_WAY, NOVICES, UP, areas } from '../../content/missions/12-quiet-floor/places.ts';
-import { alarmed, body, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
+import { alarmed, body, ring, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
 import { LOCK, wayUp } from '../../content/missions/12-quiet-floor/door.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -187,4 +187,22 @@ test('a novice rings when he finds somebody, not for as long as he sees them', (
   const first = run(g, 12, here).filter((e) => e.type === 'mission' && e.phase === 'novice/rings').length;
   // He looks from side to side, so it takes him a moment. Then once, and not every four seconds.
   assert.equal(first, 1);
+});
+
+test('whoever goes down during the alarm begins again in a quiet house, with the old man far away', () => {
+  const g = start('dark'), at: Vec3 = [-398, 17.4, 35];
+  run(g, 1, at);
+  ring(g.runtime as never, 'bell');
+  const i = slot(g.runtime as never, 'blind'), v = g.s.army.view;
+  [v.x[i], v.y[i], v.z[i]] = [-398, 17.4, 33];
+  g.s.counters['blind/s'] = 2;
+  run(g, 1, at);
+  assert.ok(alarmed(g.runtime as never));
+  // What the engine does after a restart: it counts.
+  g.s.director.recovering++;
+  run(g, 0.1, at);
+  assert.ok(!alarmed(g.runtime as never));
+  assert.ok(Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 14, 'far away');
+  run(g, 3, at);
+  assert.ok(!alarmed(g.runtime as never));
 });

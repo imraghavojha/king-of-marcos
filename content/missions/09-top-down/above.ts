@@ -1,4 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { World } from '../../../src/sim/world.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
@@ -33,15 +34,28 @@ const SLIPS = 4.6;
 export const roofGoal = (c: C) => (!c.used('radio') || (c.used('mast') && !(since(c, 'mast/slips') >= 0 && !c.used('stay'))) ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
 
 // ---- The door on nine
+/** Seconds after which he has got it open himself, from the inside. That is loud. */
+const SHOULDER = 120;
 /** The wall it is in, and the two beside his room. Whoever makes a hole has made a way. */
 const WALLS: [x: number, y: number][] = [[-5.42, -10.68], [-7.83, -12.86], [-3, -12.86]];
+/** Looked up once for each world: it means going through every wall of the town. */
+const found = new WeakMap<object, number[]>();
+function walls(w: World) {
+  let list = found.get(w);
+  if (!list) {
+    list = [];
+    for (const [i, q] of w.boxes.entries()) if (q.b === building && q.owner === i && q.panel.kind === 'partition' && Math.abs(q.panel.center[1] - spot(9, 0, 0, 1.74)[1]) < 0.3 && WALLS.some((a) => near(a, inTower(q.panel.center[0], q.panel.center[2])) < 0.3)) list.push(i);
+    found.set(w, list);
+  }
+  return list;
+}
 export function opened(c: C) {
-  if (c.counters['door/open'] || c.used('door')) return true;
+  if (c.counters['door/open'] || c.used('door') || since(c, 'door/heard') > SHOULDER) return true;
   if (split(c)) return true;
   if (c.tick % 5) return false;
   const w = host(c).world, door = w.panelBase(DOOR);
   if (door !== undefined && !(w.hp[door] > 0)) return true;
-  return w.boxes.some((q, i) => q.b === building && q.owner === i && q.panel.kind === 'partition' && !(w.hp[i] > 0) && Math.abs(q.panel.center[1] - spot(9, 0, 0, 1.74)[1]) < 0.3 && WALLS.some((a) => near(a, inTower(q.panel.center[0], q.panel.center[2])) < 0.3));
+  return walls(w).some((i) => !(w.hp[i] > 0));
 }
 export const heard = (c: C) => since(c, 'door/heard') >= 0;
 const before = (c: C) => living(c).some((p) => floorOf(p) === 9 && near([-5.4, -9.8], inTower(p.position[0], p.position[2])) < 2.6);
@@ -107,8 +121,10 @@ export function sleepers(c: C) {
 const LOWER = ['stores', 'pondmen', 'papers', 'street'];
 export function hush(c: C) {
   // It has split. Now everybody is awake.
-  if (split(c) && heard(c) && mark(c, 'hush/over')) for (const group of LOWER) if (host(c).s.army.groups.includes(group)) c.act({ group, pose: 'join' });
-  if (!heard(c) || split(c) || (since(c, 'ten/woken') >= 0 && since(c, 'ten/woken') < 25) || c.tick % 3) return;
+  // Also for whoever begins, or begins again, right before it splits.
+  const waits = since(c, 'lean/ready') >= 0;
+  if (split(c) && (heard(c) || waits) && mark(c, 'hush/over')) for (const group of LOWER) if (host(c).s.army.groups.includes(group)) c.act({ group, pose: 'join' });
+  if ((!heard(c) && !waits) || split(c) || (!waits && since(c, 'ten/woken') >= 0 && since(c, 'ten/woken') < 25) || c.tick % 3) return;
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;

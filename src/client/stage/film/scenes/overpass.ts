@@ -12,7 +12,7 @@ const HOST: Vec3 = [2440, -29, -417];
 const NEAR: [x: number, z: number, size: number, design: number][] = [[2453, -419.5, 1.9, 0], [2461, -411, 1.8, 2], [2466, -420, 1.6, 0], [2477, -407, 1.8, 1], [2362, -407.5, 2, 0], [2371, -400.5, 1.8, 2], [2378, -411, 1.7, 1], [2392, -402, 1.9, 0]];
 
 /** Where somebody has left a car, and further on what they could not carry. Between the bridge and the first rank. */
-const CAR: [number, number] = [2531, -414.2], CAR_YAW = 1.95, BAG: [number, number] = [2526.5, -418.4];
+const CAR: [number, number] = [2518.2, -413.4], CAR_YAW = 1.95, BAG: [number, number] = [2517.4, -419.6];
 function dress(root: T.Group, ctx: ClientContext): SetPiece {
   const world = ctx.level!.world, list: Banner[] = [], add = (x: number, z: number, size: number, design: number, i: number) => {
     const y = world.groundHeight(x, z, -25.8); if (y < -26.2) list.push({ at: [x, y, z], wind: 1.02 + Math.sin(i * 2.3) * 0.24, size, pole: 3.7 + size * 0.75 + (i % 4) * 0.2, design });
@@ -24,8 +24,10 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
   // still flashing, a bag that was too heavy, and what was in the folder.
   const paint = new T.MeshStandardNodeMaterial({ color: 0x5b6063, roughness: 0.4 }), white = new T.MeshStandardNodeMaterial({ color: 0xd9d6cc, roughness: 0.9, side: T.DoubleSide }), y = (x: number, z: number) => world.groundHeight(x, z, -25.8);
   const door = new T.Mesh(new T.BoxGeometry(0.06, 0.62, 1.02), paint), pillar = new T.Mesh(new T.BoxGeometry(0.05, 0.42, 0.06), paint), side = new T.Group(); door.position.set(0, 0, 0.51); pillar.position.set(0, 0.5, 0.98); side.add(door, pillar);
-  side.position.set(CAR[0] - 0.62, y(CAR[0], CAR[1]) + 0.62, CAR[1] + 1.02); side.rotation.y = CAR_YAW - 1.15; root.add(side);
-  for (let i = 0; i < 16; i++) { const k = (i * 0.618) % 1, x = BAG[0] - 1 + 5.5 * ((i * 0.37) % 1), z = BAG[1] + 4.4 * (k - 0.5), leaf = new T.Mesh(new T.PlaneGeometry(0.21, 0.297).rotateX(-Math.PI / 2), white); leaf.position.set(x, y(x, z) + 0.02, z); leaf.rotation.set(0.04 * Math.sin(i * 5), i * 2.1, 0.05 * Math.cos(i * 3)); leaf.receiveShadow = true; root.add(leaf); }
+  // The hinge of the driver's door, in the car's own metres, and the door swung out from it.
+  const hinge = [-0.86, -0.5], cos = Math.cos(CAR_YAW), sin = Math.sin(CAR_YAW);
+  side.position.set(CAR[0] + hinge[0] * cos + hinge[1] * sin, y(...CAR) + 0.62, CAR[1] - hinge[0] * sin + hinge[1] * cos); side.rotation.y = CAR_YAW - 1.1; root.add(side);
+  for (let i = 0; i < 16; i++) { const k = (i * 0.618) % 1, x = BAG[0] - 1.6 + 4 * ((i * 0.37) % 1), z = BAG[1] + 4.4 * (k - 0.5), leaf = new T.Mesh(new T.PlaneGeometry(0.21, 0.297).rotateX(-Math.PI / 2), white); leaf.position.set(x, y(x, z) + 0.02, z); leaf.rotation.set(0.04 * Math.sin(i * 5), i * 2.1, 0.05 * Math.cos(i * 3)); leaf.receiveShadow = true; root.add(leaf); }
   for (const m of [door, pillar]) m.castShadow = m.receiveShadow = true;
   // Home is burning, and so is the town around it.
   let usual: typeof render.smoke | null = null;

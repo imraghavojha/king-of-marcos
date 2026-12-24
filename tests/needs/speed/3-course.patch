@@ -1,0 +1,134 @@
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+index 22bcb68b..47e9ba78 100644
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -183,6 +183,8 @@ interface Solid {
+   c: Vec3;
+   h: Vec3;
+   surface: SurfaceId;
++  /** The upright box around it, a hair wider: least and greatest x, y, z. What is outside cannot touch it. */
++  x0: number; x1: number; y0: number; y1: number; z0: number; z1: number;
+ }
+ interface Placed {
+   /** Ticks into its keys and into its `then`, where its vehicle was taken, and the piece it rides on. The same four, the same place. */
+@@ -266,6 +268,11 @@ export class Course {
+   private index = new Map<string, number>();
+   private memo: Placed[][];
+   private latest: (Placed | undefined)[] = [];
++  /** For which tick, start and `then` that one was, for pieces whose place depends on nothing else. */
++  private plain: boolean[];
++  private asked: number[];
++  private from: number[] = [];
++  private over: number[] = [];
+   /** By piece, how many ticks its keys and its `then` take. */
+   private lasts: [number, number][];
+   private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, ends: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
+@@ -279,6 +286,8 @@ export class Course {
+     this.def = def;
+     this.state = { starts: (def.pieces ?? []).map(() => 0), thens: (def.pieces ?? []).map(() => 0), held: [], gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
+     this.memo = (def.pieces ?? []).map(() => []);
++    this.plain = (def.pieces ?? []).map((p) => p.vehicle === undefined && p.on === undefined && !p.hinge);
++    this.asked = this.plain.map(() => -1);
+     this.lasts = (def.pieces ?? []).map((p) => [Math.max(Math.ceil(length(p.keys) / dt), p.vehicle ? 21 : 0), Math.ceil(length(p.then?.keys) / dt)]);
+     def.pieces?.forEach((p, i) => this.index.set(p.id, i));
+     for (const e of [...(def.edges ?? []), ...(def.lines ?? [])])
+@@ -344,12 +353,16 @@ export class Course {
+    * comes first: a piece at rest gives the same one until the end of the mission. Then the last few ticks, for replays.
+    */
+   private placed(i: number, tick: number): Placed {
+-    const def = this.def.pieces![i], { state } = this, start = state.starts[i], second = state.thens[i], [first, then] = this.lasts[i];
++    const { state } = this, start = state.starts[i], second = state.thens[i], last = this.latest[i];
++    if (last && this.plain[i] && start === this.from[i] && second === this.over[i] && (tick === this.asked[i] || (!start && !second))) return last;
++    this.asked[i] = tick;
++    this.from[i] = start;
++    this.over[i] = second;
++    const def = this.def.pieces![i], [first, then] = this.lasts[i];
+     let one = start ? (second && second < tick ? second : tick) - start : 0, two = second ? tick - second : 0;
+     one = one < 0 ? 0 : one > first ? first : one;
+     two = two < 0 ? 0 : two > then ? then : two;
+     const held = def.vehicle === undefined ? undefined : state.held.find((h) => h[0] === i), on = def.on === undefined ? null : this.placed(this.index.get(def.on)!, tick), open = def.hinge ? this.opened(i) : 0;
+-    const last = this.latest[i];
+     if (last && last.one === one && last.two === two && last.held === held && last.on === on && last.open === open) return last;
+     const memo = this.memo[i];
+     for (let k = memo.length - 1; k >= 0; k--) {
+@@ -358,13 +371,14 @@ export class Course {
+     }
+     const pose = this.work(i, tick), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
+     const solids = def.blocks.map((b): Solid => {
+-      const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half;
++      const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half, wide = [0, 0, 0];
+       for (let n = 0; n < 3; n++) {
+         const reach = Math.abs(r[n]) * h[0] + Math.abs(r[n + 3]) * h[1] + Math.abs(r[n + 6]) * h[2];
+         min[n] = Math.min(min[n], c[n] - reach);
+         max[n] = Math.max(max[n], c[n] + reach);
++        wide[n] = reach + 1e-5;
+       }
+-      return { r, c, h, surface: b.surface ?? 'concrete' };
++      return { r, c, h, surface: b.surface ?? 'concrete', x0: c[0] - wide[0], x1: c[0] + wide[0], y0: c[1] - wide[1], y1: c[1] + wide[1], z0: c[2] - wide[2], z1: c[2] + wide[2] };
+     });
+     if (memo.length > 40) memo.splice(0, 20);
+     const slot: Placed = { one, two, held, on, open, pose, solids, min, max };
+@@ -405,8 +419,8 @@ export class Course {
+   }
+   private here(i: number) {
+     // A step that comes late over a bad line belongs to a tick in which the piece was still there.
+-    const end = this.state.ends?.find((e) => e[0] === i)?.[1];
+-    return (end === undefined ? !this.state.gone.includes(i) : this.now < end) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
++    const { ends, gone } = this.state, end = ends?.length ? ends.find((e) => e[0] === i)?.[1] : undefined, piece = this.def.pieces![i];
++    return (end === undefined ? !gone.length || !gone.includes(i) : this.now < end) && ((!piece.from && !piece.late) || this.begun(i));
+   }
+   /** By piece, the panels of its building that it takes along. Filled in by World.install. */
+   taken: number[][] = [];
+@@ -423,6 +437,7 @@ export class Course {
+       const { min, max, solids } = this.placed(i, tick);
+       if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
+       for (const s of solids) {
++        if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1 || s.y0 > limit || s.y1 <= best) continue;
+         // Straight down through the block, from far above.
+         const X = x - s.c[0], Z = z - s.c[2];
+         let near = -Infinity, far = Infinity, axis = 0, sign = 1;
+@@ -464,27 +479,35 @@ export class Course {
+       if (!this.here(i)) continue;
+       const { min, max, solids } = this.placed(i, this.now);
+       if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
+-      for (const s of solids)
++      for (const s of solids) {
++        if (x + r < s.x0 || x - r > s.x1 || z + r < s.z0 || z - r > s.z1 || high + r < s.y0 || low - r > s.y1) continue;
++        const m = s.r, [hx, hy, hz] = s.h, X = x - s.c[0], Z = z - s.c[2];
+         for (let j = 0; j < n; j++) {
+-          const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1], X = x - s.c[0], Z = z - s.c[2];
+-          const o = [0, 1, 2].map((k) => s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z);
+-          const q = o.map((v, k) => Math.max(-s.h[k], Math.min(s.h[k], v)));
+-          let d = Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]), n0: number[];
++          const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1];
++          const ox = m[0] * X + m[1] * Y + m[2] * Z, oy = m[3] * X + m[4] * Y + m[5] * Z, oz = m[6] * X + m[7] * Y + m[8] * Z;
++          const dx = ox - Math.max(-hx, Math.min(hx, ox)), dy = oy - Math.max(-hy, Math.min(hy, oy)), dz = oz - Math.max(-hz, Math.min(hz, oz));
++          if (dx * dx + dy * dy + dz * dz > r * r * 1.000001) continue;
++          let d = Math.hypot(dx, dy, dz), nx = 0, ny = 0, nz = 0;
+           if (d >= r) continue;
+-          if (d > 1e-6) n0 = o.map((v, k) => (v - q[k]) / d);
+-          else {
++          if (d > 1e-6) {
++            nx = dx / d;
++            ny = dy / d;
++            nz = dz / d;
++          } else {
+             // The middle is inside: out through the nearest side.
++            const o = [ox, oy, oz], n0 = [0, 0, 0];
+             let k = 0;
+             for (let m = 1; m < 3; m++) if (s.h[m] - Math.abs(o[m]) < s.h[k] - Math.abs(o[k])) k = m;
+-            n0 = [0, 0, 0];
+             n0[k] = o[k] < 0 ? -1 : 1;
+             d = Math.abs(o[k]) - s.h[k];
++            [nx, ny, nz] = n0;
+           }
+           if (r - d <= deep) continue;
+           deep = r - d;
+           this.found = i;
+-          for (let m = 0; m < 3; m++) this.normal[m] = s.r[m] * n0[0] + s.r[m + 3] * n0[1] + s.r[m + 6] * n0[2];
++          for (let k = 0; k < 3; k++) this.normal[k] = m[k] * nx + m[k + 3] * ny + m[k + 6] * nz;
+         }
++      }
+     }
+     return deep;
+   }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
+import { ringed } from '../../content/missions/04-new-year/camp.ts';
 import { ARM, BARREL, COUCH, DESK, FALLS, HALL, HIDDEN, KENNEL, LINE, PARKED, PEG, RACK, SCRAPS, SHIRT, WALL } from '../../content/missions/04-new-year/life.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
@@ -285,6 +286,7 @@ test('4, the dogs: a shot, and they are loose before he is', { skip }, () => {
 });
 
 const BOOK = bowl(BARREL[0] + 1.6, BARREL[1] - 2.2), WATCHER = bowl(45, 20);
+const outsideRing = (p: { position: Vec3 }) => { const [x, , z] = local(p.position); return ringed(x, z) > 1; };
 /** Ends a round the way the evening ends it. */
 function over(all: ReturnType<typeof game>, k: number) { all.c()['over/' + k] = all.g.s.time; all.run(0.2, GRASS); }
 test('5, the odds: whoever walks past is looked over like a horse, whoever stays sees them quarrel', { skip }, () => {
@@ -307,10 +309,10 @@ test('5, the odds: a bet on yourself, won by whoever stays on his feet and lost 
     run(1, GRASS);
     for (const k of Object.keys(c())) if (k.startsWith('fell/')) delete c()[k];
     if (falls) c()['fell/0'] = 1;
-    const boar = c()['fav/2'] ?? 0, heals = g.s.pickups.length;
+    const boar = c()['fav/2'] ?? 0, heals = g.s.pickups.filter(outsideRing).length;
     over(all, on);
     assert.ok(said.includes(falls ? 'odds/lost' : 'odds/won') && !said.includes(falls ? 'odds/won' : 'odds/lost'));
-    assert.ok(falls ? (c()['fav/2'] ?? 0) <= boar + 1 : (c()['fav/2'] ?? 0) > boar && g.s.pickups.length > heals);
+    assert.ok(falls ? (c()['fav/2'] ?? 0) <= boar + 1 : (c()['fav/2'] ?? 0) > boar && g.s.pickups.filter(outsideRing).length === heals + 1);
     assert.ok(g.runtime.prop('life/bet')!.active && men('life/odds').length === 2, 'and again');
   }
 });
@@ -334,17 +336,18 @@ test('6, the girth: he looks up for whoever comes near, and goes on', { skip }, 
   run(12, bowl(30.5, 67.8));
   assert.ok(anim(i) !== 'point' && local(there(i))[2] > 64, 'he sews');
 });
-test('6, the girth: loosened while he fetches water, and the first rider falls at the first charge', { skip }, () => {
-  const all = game(), { g, said, run, work, men, up } = all;
+test('6, the girth: loosened while he fetches water, and the first rider falls before he has reached the lists', { skip }, () => {
+  const all = game(), { g, said, run, work, men, up, there } = all;
   run(24, WATCHER);
   work('life/girth', ...HAND);
   assert.ok(said.includes('girth/loose') && !said.includes('girth/caught'));
   round(all, 2);
   run(40, GRASS, { until: () => said.includes('girth/slips') });
-  assert.ok(said.includes('girth/slips') && said.indexOf('girth/slips') > said.indexOf('rider/rides0'));
-  const riders = men('r2').length;
+  assert.ok(said.includes('girth/slips') && !said.includes('rider/horn'), 'before he is in the ring');
+  const fell = [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.group[i] === g.s.army.groups.indexOf('r2') && g.s.army.hp[i] <= 0).map((i) => local(there(i)));
+  assert.ok(fell.length === 1 && ringed(fell[0][0], fell[0][2]) > 1, `he lies at ${fell}`);
   run(0.2, GRASS);
-  assert.ok(men('r2').length <= riders && g.s.counters['girth/slips'] !== undefined);
+  assert.ok(g.s.counters['girth/slips'] !== undefined);
   run(60, GRASS);
   assert.equal(said.filter((s) => s === 'girth/slips').length, 1);
   assert.equal(men('life/groom').length + up('life/groom'), 0, 'he has gone with the horses');
@@ -397,9 +400,10 @@ test('7, the ankles: taped, and between the rounds there is somebody behind the 
   run(12, GRASS);
   assert.ok(Math.hypot(person('trainer')[0] - 36.6, person('trainer')[2] - 43.4) < 0.4, `${person('trainer')}`);
   over(all, 1);
-  n = g.s.pickups.length;
+  n = g.s.pickups.filter(outsideRing).length;
   run(2.5, GRASS);
   assert.equal(said.filter((s) => s === 'tape/bottle').length, 1);
+  assert.equal(g.s.pickups.filter(outsideRing).length, n + 1);
 });
 test('7, the ankles: a shot, and he is under the table and nobody is taped any more', { skip }, () => {
   const { g, said, run, shot, up } = game();
@@ -424,7 +428,7 @@ test('8, the waltz: come upon, they look at a wall, and then they go on', { skip
   assert.ok(near < 1 && up('life/waltz') === 0, `${near}`);
 });
 test('8, the waltz: a bow, and in the last round the squires know who it is', { skip }, () => {
-  const all = game(), { g, said, run, work, men, up, c } = all;
+  const all = game(), { g, said, run, work, men, up, there, c } = all;
   run(1, NOWHERE);
   work('life/bow', 0, -1.8);
   assert.ok(said.includes('waltz/bowed') && up('life/waltz') === 0);
@@ -433,6 +437,7 @@ test('8, the waltz: a bow, and in the last round the squires know who it is', { 
   run(12, GRASS, { until: () => said.includes('waltz/salutes') });
   run(3, GRASS);
   assert.ok(men('squires').length === 2 && up('squires') === 0, `${men('squires').length} ${up('squires')}`);
+  for (const i of men('squires')) { const [x, , z] = local(there(i)); assert.ok(ringed(x, z) > 1, 'outside the gate'); }
   wound(g, men('squires')[0], 5, [0, 0, 0], 'melee');
   run(0.3, GRASS);
   assert.ok(up('squires') > 0, 'struck, they are squires');
@@ -477,7 +482,9 @@ test('9, the clicker: with his lamp up those who are still inside find the door 
     if (lamp) use('life/lamp');
     run(0.5, NOWHERE);
     assert.equal(said.includes('count/lamp'), lamp);
-    g.s.counters.broken = g.s.counters.midnight = g.s.counters.leaving = g.s.time;
+    // Midnight comes while the tower stands. The lamp is for afterwards.
+    g.s.counters.broken = g.s.counters.midnight = g.s.time;
+    g.s.next = 'Out';
     for (const id of ['bars', 'farBars', 'back', 'farBack']) g.runtime.prop(id)!.active = false;
     run(60, bowl(46, -22));
     return { far: g.s.people.filter((h) => h.kind === 'prisoner' && local(h.position)[0] > 82).length, said, person };
@@ -557,10 +564,32 @@ test('life: whoever joins late is told what has happened, and nothing begins aga
   for (const k of ['line/begins', 'line/string', 'falls/deal', 'wall/shirt', 'dogs/fed', 'odds/bet', 'girth/caught', 'tape/done', 'waltz/bowed', 'count/lamp', 'cart/blanket']) assert.ok(g.s.told.some((t) => t.id === k), k);
   assert.ok(!g.runtime.prop('life/shirt')!.active);
 });
+test('life: during the tower nothing of it is said, done or called for, and whoever was borrowed is given back', { skip }, () => {
+  const all = game(), { g, said, run, use, men, up, there, anim, person, c, act } = all;
+  for (const id of ['bow', 'lamp', 'scraps']) use('life/' + id);
+  round(all, 4);
+  c().r4 = g.s.time - 120 * 30;
+  run(45, GRASS, { until: () => said.includes('waltz/salutes') && said.includes('dogs/knows') });
+  assert.equal(up('squires'), 0);
+  c().broken = c().midnight = g.s.time;
+  g.s.next = 'The tower';
+  run(1, GRASS);
+  assert.equal(act(), 'The tower');
+  const n = said.length, at = ['painter', 'trainer', 'usher'].map(person), stood = men('squires').map((i) => [i, there(i)] as const);
+  run(20, GRASS);
+  const alive = new Set(men('squires'));
+  for (const [i, p] of stood) assert.ok(!alive.has(i) || flat(there(i), p) > 2, 'nobody goes on standing there and saluting');
+  assert.deepEqual(said.slice(n).filter((s) => OURS.test(s) || s.startsWith('life/')), []);
+  assert.deepEqual(['painter', 'trainer', 'usher'].map(person), at);
+  assert.ok(g.s.people.every((h) => c()['call/' + h.id] === undefined));
+});
 test('life: when the show is over everybody down there goes home, and an act that begins later has nobody in it', { skip }, () => {
   const all = game(), { run, men, up, painter, c } = all;
   round(all, 1);
   c().broken = all.g.s.time;
+  // Those who can be seen from the tower go on walking. The painter waits until it lies there.
+  run(20, GRASS);
+  all.g.s.next = 'Out';
   run(90, GRASS, { until: () => painter()[0] > 70 && LIFE.every((n) => !men(n).length) });
   for (const n of LIFE) assert.equal(men(n).length + up(n), 0, n);
   assert.ok(painter()[0] > 70, `the painter is at ${painter()}`);

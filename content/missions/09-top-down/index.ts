@@ -1,16 +1,16 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing } from './tower.ts';
+import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, helper, ROLLS, rolls } from './cloth.ts';
-import { apart, banner, fled, signing, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+import { apart, banner, signing, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
-import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADS, riding } from './shaft.ts';
+import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, wardDone, wardGoal } from './below.ts';
 
@@ -119,7 +119,7 @@ const talk: Beat[] = [
 ];
 /** Somebody has gone out of the house, whatever he was asked in there. */
 const away: Beat = { id: 'away', when: leaves, actions: [{ goto: 'out' }] };
-const always = [...tower, ...talk, alive('map', remap), alive('apart', apart), alive('fled', fled)];
+const always = [...tower, ...talk, alive('apart', apart)];
 
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
@@ -153,9 +153,9 @@ export default {
     { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 5, actions: [cue('mast/up')] },
     { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 14, actions: [cue('mast/held')] },
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
-    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, work: 0.8, actions: [cue('bar/taken')] },
+    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
-    ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.6), via: 'use' as const, radius: 1.9, work: 2.2, actions: [cue('lift/' + id)] })),
+    ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },
     { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
     { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, work: 8, actions: [cue('lift/hook')] },
@@ -408,7 +408,6 @@ export default {
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
           finale(c, FALLS);
         }),
-        alive('map', remap),
         { id: 'last', when: (c) => c.elapsed > FALLS - 6.2, actions: [cue('stone/loose')] },
         { id: 'lasthit', when: (c) => c.elapsed > FALLS - 3.8, actions: [cue('stone/hit'), cue('kellam/warn/6')] },
         { id: 'dust', when: (c) => since(c, 'fell/6') > 1.6, actions: [cue('dust/over')] },

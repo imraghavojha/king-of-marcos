@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import mission from '../../content/missions/09-top-down/index.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { AWAY, building, clearance, course, floorOf, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
-import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
+import type { Vec3 } from '../../src/shared/types.ts';
 import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type Tower } from './tower.ts';
 
 test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
@@ -123,6 +122,10 @@ for (const [name, { from, points }] of Object.entries(ways))
     // The act in which people come out of here. Before it the besiegers stand in ranks in front of the door.
     t.step();
     g.runtime.act({ goto: 'out' } as never);
+    // In the act that sends people out. Before it a whole army stands in front of the door, and holds.
+    t.wait(1);
+    g.runtime.act({ goto: 'out' } as never);
+    t.step();
     t.put(p, from);
     t.wait(0.5);
     if (name === 'pond')
@@ -240,14 +243,28 @@ test('the half that leans takes everybody along, and nobody down with it', built
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
 });
 
+test('a stage takes nothing from the house next door, however old the tower in the city is', built, async () => {
+  const { drop } = await import('../../content/missions/09-top-down/tower.ts');
+  const t = await tower(), { g } = t, w = g.world, base = w.panelBase(building)!, count = w.boxes.filter((q) => q.b === building).length, next = Array.from({ length: 80 }, (_, k) => count + k), up = () => next.filter((id) => w.hp[base + id] > 0).length;
+  t.step();
+  const was = up();
+  assert.ok(was > 20, 'there is a house behind the last number');
+  drop(g.runtime as never, next);
+  assert.equal(up(), was);
+});
+
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
   await leaned(t);
   for (const e of course.edges!.filter((e) => LIPS.includes(e.id))) {
     const length = Math.hypot(e.b[0] - e.a[0], e.b[2] - e.a[2]), [ox, oz] = e.out;
-    for (let u = 0.2; u <= length - 0.15; u += 0.1) {
-      const k = u / length, x = e.a[0] + (e.b[0] - e.a[0]) * k - 0.5 * ox, z = e.a[2] + (e.b[2] - e.a[2]) * k - 0.5 * oz, y = e.a[1] + 0.02;
-      if (g.world.blocked(x, y, z, 0.31, 1.29) || [0, 0.1].every((d) => Math.abs(g.world.groundHeight(x + d, z + d, y + 0.4) - y) > 0.3)) tight.push(`${e.id} ${inTower(x, z).map((v) => v.toFixed(1))}`);
+    const at = (u: number, d: number): Vec3 => { const k = u / length; return [e.a[0] + (e.b[0] - e.a[0]) * k - d * ox, e.a[1] + 0.02, e.a[2] + (e.b[2] - e.a[2]) * k - d * oz]; };
+    const free: number[] = [];
+    for (let u = 0.25; u <= length - 0.25; u += 0.05) if (!g.world.blocked(...at(u, 0.5), 0.31, 1.29)) free.push(u);
+    // The engine leads him along to the nearest free place. That has to be near, and has to have a floor.
+    for (let u = 0; u <= length; u += 0.1) {
+      const to = free.reduce((a, b) => (Math.abs(b - u) < Math.abs(a - u) ? b : a), Infinity), [x, y, z] = at(to, 0.5);
+      if (Math.abs(to - u) > 1.6 || [0, 0.1].every((d) => Math.abs(g.world.groundHeight(x + d, z + d, y + 0.4) - y) > 0.3)) tight.push(`${e.id} ${u.toFixed(1)} to ${to.toFixed(1)}`);
     }
   }
   assert.deepEqual(tight, []);

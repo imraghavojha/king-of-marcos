@@ -1,11 +1,14 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { UNITS } from '../../../src/shared/constants.ts';
+import { guardOf } from '../../../src/sim/pressure.ts';
 import { host, since } from '../06-home-court/host.ts';
 import { bowl, local, south } from './places.ts';
 
 // The Guild's tower as a thing one cannot walk through. The engine moves it and gives it health; it has no walls there.
 
+const BOWS = new Set((['crossbowman', 'pavise', 'longbowman'] as const).map((u) => UNITS.indexOf(u)));
 /** Half its width and length on its wheels. */
 const HALF = { x: 2.1, z: 2.5 };
 /** Where it lies afterwards, in its own metres: it has gone over to its right. src/client/core/camera.ts knows the same box. */
@@ -72,11 +75,13 @@ export function rolls(ctx: MissionContext) {
   const p = bowl(x, z, 0.17),
     q = bowl(tx, tz),
     want = d > step ? Math.atan2(p[0] - q[0], p[2] - q[2]) : south,
-    turn = Math.atan2(Math.sin(want - v.yaw[i]), Math.cos(want - v.yaw[i]));
+    // Its own, like its way: the engine would turn it towards whoever stands next to it, on the spot, with him against its wall.
+    old = c['tower/yaw'] ?? v.yaw[i],
+    turn = Math.atan2(Math.sin(want - old), Math.cos(want - old));
   v.x[i] = p[0];
   v.z[i] = p[2];
   v.y[i] = host(ctx).world.groundHeight(p[0], p[2], p[1] + 0.6);
-  v.yaw[i] += Math.max(-0.012, Math.min(0.012, turn));
+  v.yaw[i] = c['tower/yaw'] = old + Math.max(-0.012, Math.min(0.012, turn));
   army.orders[i] = 0;
   // Green oak and a great deal of rope. With one of them cut it leans, with both it is a heap of oak.
   for (const k of [0, 1])
@@ -123,6 +128,12 @@ export function solid(ctx: MissionContext) {
   };
   players.forEach((p, k) => {
     if (p.vehicle !== null || p.position[1] > v.y[i] + 3.2) return;
+    // Nobody shoots at his own tower, so its foot is the one place without bolts. Blades do come there.
+    if (army.hp[i] > 0 && inTower(ctx, p.position[0], p.position[2], 2.4)) {
+      const guard = guardOf(g, p);
+      guard.shot = Math.max(guard.shot, ctx.tick + 25);
+      for (let q = 0; q < v.count; q++) if (army.wind[q] && !v.engine[q] && BOWS.has(v.unit[q]) && army.target[q] === p.id) army.wind[q] = 0;
+    }
     const move = out(p.position[0], p.position[2], 0.34);
     if (move) p.position = [p.position[0] + move[0], p.position[1], p.position[2] + move[1]];
     // melee() measures to the middle of a man. This one is four metres wide.
