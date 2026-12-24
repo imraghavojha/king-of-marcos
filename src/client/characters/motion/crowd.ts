@@ -20,9 +20,10 @@ export const O = {
   /** Where in the clip each foot comes down and for which share it stays: left, then right. */ down: 10,
   /** Where the clip has both balls right now, in his own frame: x, z and height above the floor, left, then right. */ clip: 14,
   /** Where blows and neighbours have pushed his body against the snapshot. */ push: 20,
+  /** Metres per second: how fast that push moves him just now. */ pushed: 22,
 } as const;
 
-/** What comes out for a man, in the units of the skeleton and in the frame of his hips: for each foot x, z, height, turn. Then slope left and right under the shoes, how far the hips go down, where the hips look in the world, how far the chest has to turn against them, how high each foot is over its own floor, and how much of all this counts (1: feet are planted, 0: the clip has them). */
+/** What comes out for a man, in the units of the skeleton and in the frame of his hips, pushed as they are: for each foot x, z, height, turn. Then slope left and right under the shoes, how far the hips go down, where the hips look in the world, how far the chest has to turn against them, how high each foot is over its own floor, and how much of all this counts (1: feet are planted, 0: the clip has them). */
 export const OUT = 16;
 
 const TAU = Math.PI * 2;
@@ -49,7 +50,8 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
   const cycle = Math.max(orders[i + 9], 0.3); let carried = 0, weight = 0, top = y + 9;
   for (let n = 0; n < 2; n++) {
     const f = m + n * 16, g = m + 16 - n * 16, k = i + 14 + n * 3, side = n * 2 - 1, bx = orders[k] * size, bz = orders[k + 1] * size, hx = x + bx * c + bz * s, hz = z - bx * s + bz * c;
-    if (fresh) { men[f + X] = hx; men[f + Z] = hz; men[f + YAW] = hips; const h = ground(hx, hz, y + 0.45); men[f + H] = Math.abs(h - y) < 0.45 ? h : y; men[f + T] = 1; men[f + TILT] = 0; men[f + OWN] = 0; men[f + TOOK] = 0.3; }
+    if (fresh || (men[m + LOCK] < 0.02 && orders[i + 7] < 0.5)) { // Nothing to keep: the clip has the feet, and the lock begins from there.
+      men[f + X] = hx; men[f + Z] = hz; men[f + YAW] = hips; const h = ground(hx, hz, y + 0.45); men[f + H] = Math.abs(h - y) < 0.45 ? h : y; men[f + T] = 1; men[f + TILT] = 0; men[f + OWN] = 0; men[f + TOOK] = 0.3; }
     const down = men[f + T] >= 1, start = orders[i + 10 + n * 2], length = orders[i + 11 + n * 2], stay = Math.min(length * cycle, 0.9 / Math.max(speed, 0.5));
     if (down) {
       const dx = hx - men[f + X], dz = hz - men[f + Z]; let took = 0;
@@ -75,7 +77,7 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
       const t = Math.min(1, before + dt / men[f + TOOK]); men[f + T] = t;
       if (before < 0.45) {
         // Where it lands: under him when it does, and ahead by half of the way he makes while it stands there. The floor is asked for twice in a step.
-        const left = Math.max(0, 0.9 - before) * men[f + TOOK], reach = walks ? Math.min(speed * stay * 0.47, 0.42 * size) / speed : 0, wide = walks ? 0.095 * size * side : 0, tx = walks ? x + vx * (left + reach) + wide * c : hx + vx * left, tz = walks ? z + vz * (left + reach) - wide * s : hz + vz * left;
+        const left = Math.max(0, 0.9 - before) * men[f + TOOK], reach = walks ? Math.min(speed * stay * 0.47, 0.42 * size) / speed : 0, wide = walks ? 0.095 * size * side : 0, tx = walks ? x + vx * (left + reach) + wide * c : hx + (vx + orders[i + 22] * 0.7) * left, tz = walks ? z + vz * (left + reach) - wide * s : hz + (vz + orders[i + 23] * 0.7) * left;
         men[f + TX] = tx; men[f + TZ] = tz; men[f + TYAW] = hips + Math.max(-0.5, Math.min(0.5, men[m + SPIN] * left)) - side * 0.1;
         if (before === 0 || t >= 0.45) {
           const sx = -Math.sin(men[f + TYAW]), sz = -Math.cos(men[f + TYAW]), top = y + 0.5 + Math.min(1, speed * left) * 0.7; let h = ground(tx, tz, top); const toe = ground(tx + sx * 0.09, tz + sz * 0.09, h + 0.3), heel = ground(tx - sx * 0.19, tz - sz * 0.19, h + 0.3);
@@ -91,7 +93,7 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
       if (t >= 1) { men[f + X] = men[f + TX]; men[f + Z] = men[f + TZ]; men[f + H] = men[f + TH]; men[f + YAW] = men[f + TYAW]; }
     }
     // Into the frame of the hips. Without the lock the clip's own place comes back.
-    const lock = men[m + LOCK], wx = men[f + X] - orders[i], wz = men[f + Z] - orders[i + 2], a = o + n * 4, e = 1 - lock;
+    const lock = men[m + LOCK], wx = men[f + X] - x, wz = men[f + Z] - z, a = o + n * 4, e = 1 - lock;
     out[a] = ((wx * c - wz * s) / size) * lock + orders[k] * e; out[a + 1] = ((wx * s + wz * c) / size) * lock + orders[k + 1] * e; out[a + 2] = ((men[f + H] - y + lift) / size) * lock + (orders[k + 2]) * e; out[a + 3] = near(men[f + YAW] - hips); out[o + 8 + n] = men[f + T] >= 1 ? men[f + TILT] * lock : men[f + TILT] * lock * smooth(0.5, 1, men[f + T]); out[o + 13 + n] = lift / size;
     const w = men[f + T] >= 1 ? 1 : 0.15 + 0.85 * smooth(0.5, 1, men[f + T]); carried += men[f + H] * w; weight += w;
     // How high the hips can be over this foot: a leg behind him ends in a raised heel, one before him in an ankle that is nearer than the ball.

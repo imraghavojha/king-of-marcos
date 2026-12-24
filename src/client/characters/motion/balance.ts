@@ -20,7 +20,7 @@ export const answer = (speed: number): Answer => (speed < HOLDS ? 'holds' : spee
 export class Balance {
   /** Metres and metres per second: where the hips are shown against the place the simulation has him at. Never more than `most`, always back to nothing. */
   x = 0; z = 0; vx = 0; vz = 0;
-  /** Radians the back gives way, in the world: about x and about z. The arms go against it. */
+  /** Radians the back gives way, in the world: towards x and towards z. The arms go against it. */
   tipX = 0; tipZ = 0;
   /** Steps he has taken since the push, and 0 to 1 how much he fights for his balance: arms out, head down. */
   steps = 0; alarm = 0;

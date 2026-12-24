@@ -3,6 +3,7 @@
 //   node --experimental-strip-types --no-warnings src/client/characters/motion/bench/soldiers.ts
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { Balance } from '../balance.ts';
 import { feetOf, ORDER, OUT, Ranks, track, type Track } from '../crowd.ts';
 import type { Ground } from '../feet.ts';
 import { legsPlanted, legsToday } from '../legs.ts';
@@ -28,21 +29,21 @@ export function clips() {
 export async function film(planted: boolean, w: Walk): Promise<Film> {
   const { Rig, Pose } = await import('../../players/skeleton.ts'), { info, frames } = clips(), named = Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), rest = Float32Array.from(info.rest.flat() as number[]), rig = new Rig({ frames, clips: named, parent: info.parents, rest, tips: info.tips } as never, {} as never), pose = new Pose(), other = new Pose();
   const all: Record<string, Track> = {}; for (const k of ['walk', 'run', 'stand']) all[k] = track((phase, foot, out) => { rig.sample(other, named[k], phase, 1, 0); rig.solve(other, 0, 28); const j = (foot ? 27 : 23) * 3; out[0] = other.p[j]; out[1] = other.p[j + 1] - rest[j + 1]; out[2] = other.p[j + 2]; }, named[k].stride);
-  const ranks = new Ranks(1), o = ranks.orders, ground = w.ground ?? flat, dt = 1 / 60, out = newFilm(dt); let cycle = 0, vx = 0, vz = 0, last = w.at(0); const share: Record<string, number> = { stand: 0, walk: 0, run: 0 };
+  const balance = new Balance(0.25), ranks = new Ranks(1), o = ranks.orders, ground = w.ground ?? flat, dt = 1 / 60, out = newFilm(dt); let cycle = 0, vx = 0, vz = 0, hit = false, last = w.at(0); const share: Record<string, number> = { stand: 0, walk: 0, run: 0 };
   for (let f = 0; f * dt < w.seconds; f++) {
     // Snapshots come 30 times a second and are shown in between.
     const t = f * dt, a = w.at(Math.floor(t * 30) / 30), b = w.at((Math.floor(t * 30) + 1) / 30), k = t * 30 - Math.floor(t * 30), now: [number, number, number, number] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k];
+    if (planted && w.at(t)[3] !== undefined) { if ((w.at(t)[3] ?? 0) > 0.2 && !hit) { hit = true; balance.push(0, 0.25 * 5); } balance.step(dt); now[3] = balance.z; }
     const [x, z, yaw, push] = now, ya = ground(a[0], a[1], 9), yb = ground(b[0], b[1], 9), y = ya + (yb - ya) * k, travel = Math.hypot(x - last[0], z - last[1]); if (f) { vx += ((x - last[0]) / dt - vx) * Math.min(1, dt * 14); vz += ((z - last[1]) / dt - vz) * Math.min(1, dt * 14); } else { vx = (b[0] - a[0]) * 30; vz = (b[1] - a[1]) * 30; } last = now;
     const speed = Math.hypot(vx, vz), name = speed > 3 ? 'run' : speed > 0.35 ? 'walk' : 'stand', clip = named[name], stride = Math.abs(clip.stride) || 1; cycle += name === 'stand' ? dt / clip.seconds : travel / stride; let sum = 0; for (const n in share) { share[n] = f ? Math.min(1, Math.max(0, share[n] + (n === name ? 7 : -7) * dt)) : +(n === name); sum += share[n]; }
     let mixed = 0; for (const n in share) if (share[n] > 0) mixed = rig.sample(pose, named[n], cycle, share[n] / sum, mixed); rig.solve(pose, 0, 28);
     const P = pose.p.slice(0, 84), G = pose.q.slice(0, 112); let hips = yaw;
     if (planted) {
-      o[0] = x; o[1] = y; o[2] = z; o[3] = yaw; o[4] = vx; o[5] = vz; o[6] = 1; o[7] = 1; feetOf(all[name], cycle, true, o, 0); o[9] = stride / Math.max(speed, 0.3); o[20] = 0; o[21] = push; ranks.step(0, dt, ground); hips = ranks.out[11]; legsPlanted(P, G, rest, ranks.out, 0);
+      o[0] = x; o[1] = y; o[2] = z; o[3] = yaw; o[4] = vx; o[5] = vz; o[6] = 1; o[7] = 1; feetOf(all[name], cycle, true, o, 0); o[9] = stride / Math.max(speed, 0.3); o[20] = 0; o[21] = push; o[23] = balance.vz; ranks.step(0, dt, ground); hips = ranks.out[11]; legsPlanted(P, G, rest, ranks.out, 0);
     } else { const c = Math.cos(yaw), s = Math.sin(yaw), sx = Math.max(-0.55, Math.min(0.55, (ground(x + 0.25, z, 9) - ground(x - 0.25, z, 9)) * 2)), sz = Math.max(-0.55, Math.min(0.55, (ground(x, z + 0.25, 9) - ground(x, z - 0.25, 9)) * 2)); legsToday(P, G, rest, c * sx - s * sz, s * sx + c * sz); }
-    // Today the whole man is moved by the push. With planted feet only the hips are, see the hook for compute.ts.
     const c = Math.cos(hips), s = Math.sin(hips), joints = new Float32Array(84), soles = new Float32Array(12), put = (to: Float32Array, i: number, px: number, py: number, pz: number, moved: number) => { to[i] = x + px * c + pz * s; to[i + 1] = y + py; to[i + 2] = z - px * s + pz * c + moved; };
-    for (let j = 0; j < 28; j++) put(joints, j * 3, P[j * 3], P[j * 3 + 1], P[j * 3 + 2], planted ? 0 : push);
-    [[22, 0, -0.0723, 0.055], [23, 0, -0.0084, 0], [26, 0, -0.0723, 0.055], [27, 0, -0.0084, 0]].forEach(([j, ax, ay, az], i) => { const q = j * 4, tx = 2 * (G[q + 1] * az - G[q + 2] * ay), ty = 2 * (G[q + 2] * ax - G[q] * az), tz = 2 * (G[q] * ay - G[q + 1] * ax); put(soles, i * 3, P[j * 3] + ax + G[q + 3] * tx + G[q + 1] * tz - G[q + 2] * ty, P[j * 3 + 1] + ay + G[q + 3] * ty + G[q + 2] * tx - G[q] * tz, P[j * 3 + 2] + az + G[q + 3] * tz + G[q] * ty - G[q + 1] * tx, planted ? 0 : push); });
+    for (let j = 0; j < 28; j++) put(joints, j * 3, P[j * 3], P[j * 3 + 1], P[j * 3 + 2], push);
+    [[22, 0, -0.0723, 0.055], [23, 0, -0.0084, 0], [26, 0, -0.0723, 0.055], [27, 0, -0.0084, 0]].forEach(([j, ax, ay, az], i) => { const q = j * 4, tx = 2 * (G[q + 1] * az - G[q + 2] * ay), ty = 2 * (G[q + 2] * ax - G[q] * az), tz = 2 * (G[q] * ay - G[q + 1] * ax); put(soles, i * 3, P[j * 3] + ax + G[q + 3] * tx + G[q + 1] * tz - G[q + 2] * ty, P[j * 3 + 1] + ay + G[q + 3] * ty + G[q + 2] * tx - G[q] * tz, P[j * 3 + 2] + az + G[q + 3] * tz + G[q] * ty - G[q + 1] * tx, push); });
     const local = new Float32Array(112); for (let j = 0; j < 28; j++) { const p = info.parents[j]; if (p < 0) local.set(G.subarray(j * 4, j * 4 + 4), j * 4); else { const [ax, ay, az, aw] = [-G[p * 4], -G[p * 4 + 1], -G[p * 4 + 2], G[p * 4 + 3]], [bx, by, bz, bw] = G.subarray(j * 4, j * 4 + 4); local.set([ax * bw + aw * bx + ay * bz - az * by, ay * bw + aw * by + az * bx - ax * bz, az * bw + aw * bz + ax * by - ay * bx, aw * bw - ax * bx - ay * by - az * bz], j * 4); } }
     out.joints.push(joints); out.soles.push(soles); out.turns.push(local); out.body.push(Float32Array.of(x, y, z + push, hips));
   } return out;
