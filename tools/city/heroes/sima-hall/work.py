@@ -1,6 +1,6 @@
 """Traces of work on the sixth floor, in three places: masons at the mixer, drillers in the middle, fitters at the windows.
 
-Between them the slab stays bare on purpose: the south-west quarter (x 13 to 19, y -15 to -8) and the aisle along the east windows.
+Nothing is added in the north half, in the south-west (x 13 to 19, y -15 to -8) or along the east windows: those stay quiet on purpose.
 """
 import math
 
