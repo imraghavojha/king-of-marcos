@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import mission from '../../content/missions/12-quiet-floor/index.ts';
+import { ring } from '../../content/missions/12-quiet-floor/ears.ts';
 import { climbs } from '../../content/missions/12-quiet-floor/fire.ts';
 import { fireCourse, FIVE, FOUR, SEVEN, SIX } from '../../content/missions/12-quiet-floor/well.ts';
 import { led } from '../../src/lab/adapter.ts';
@@ -108,6 +109,28 @@ test('the pictures of the fire: nothing twice, nothing nowhere, never more real 
   assert.ok(p.heard.includes('big/over'));
   assert.ok(blazes > 6 && blazes <= 11, blazes + ' real fires');
   assert.ok(lights <= 16 && most < 240, `${lights} lights, ${most} things`);
+});
+test('whoever goes down in the fire, with a whole house behind him, begins that step again and nobody is after him', built, () => {
+  const loose = (g: Play['g']) => { const a = g.s.army, v = a.view; return [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && !a.boss[i]).length; };
+  const fell: string[] = [], back: string[] = [];
+  let chased = 0, last = '';
+  const p = play({ act: 'dark', seed: 1, seconds: 260, each: (q) => {
+    const { runtime, s } = q.g, step = runtime.big, me = s.players[0];
+    if (q.t === 30) ring(runtime as never, 'bell');
+    if (q.t < 420) return;
+    // They have run through the whole house by now, and he has the list.
+    if (q.t === 420) { chased = loose(q.g); runtime.counters.list = s.time; me.position = [-412.6, 26.2, 14.2]; }
+    if (q.events.some((e) => e.type === 'mission' && e.phase === 'restore')) { back.push(step); assert.deepEqual([step, loose(q.g), runtime.counters.alarm, s.director.enabled], [last, 0, undefined, false]); }
+    else if (['nods', 'line', 'smoke', 'sheet'].includes(step)) {
+      assert.equal(loose(q.g), 0, 'after him in ' + step);
+      const since = q.steps.findLast((x) => x[0] === step)?.[1] ?? 1e9;
+      if (!fell.includes(step) && q.t / 30 > since + 1) { fell.push(last = step); me.health = 0; me.stance = 'dead'; }
+    }
+  } });
+  assert.ok(chased > 3, chased + ' were after him');
+  assert.deepEqual(back, ['nods', 'line', 'smoke', 'sheet']);
+  assert.ok(p.heard.includes('big/over'));
+  assert.equal(group(p, 'copyists').length, 6);
 });
 test('while the list is read, those who got out sit in the grass, each in his own place', built, () => {
   const time = new Timeline(), seats = new Map<string, Vec3>();

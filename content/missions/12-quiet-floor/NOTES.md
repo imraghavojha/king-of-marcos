@@ -38,7 +38,7 @@ Ten small things that go on whether anybody comes or not (`docs/LIFE.md`). `life
 **Rules that are easy to break**
 - `hushed(c)` is the only place where a foot becomes silent or soft. In index.ts it is put round `ears` and `blind`. Whatever else listens in this mission has to be given it as well. A shot is never covered.
 - My men count towards the two who may be on their way to the rope at the same time, and `ears.ts` counts only its own. So at worst it is four.
-- A brother of `ears.ts` does not look at one of my dead, because `body()` there knows only `BROTHERS`. Mine look at both.
+- `body()` in `ears.ts` finds any of their dead, also the people of `life.ts`. Both share the marks `found/...`, so nobody is found twice.
 - Everybody here belongs to `own()`. Nobody of them ever fights. When the bell rings they sit under their tables.
 - Two for two players: one pulls the plug on 6 while the other crosses 5; one moves the piece while the other watches the man fetch his wax.
 
@@ -78,6 +78,7 @@ The big moment (`docs/SETPIECES.md`, row 12), an act of its own between `dark` a
 **Rules that are easy to break**
 - Every step waits until somebody has had it in view for 20 ticks (`minds`), at most 7 to 14 s. That is what makes it impossible to miss. Change `atMost` and run `moments 12` with seeds 1, 2 and 3.
 - `late` and `stand` must lie outside the area that `behind` closes, or everybody is brought there twice a second for ever.
+- The fire has no alarm. `lull` ends the one that came with the player and stands down whoever ran after them, until the pages catch. After a restart it sends them home at once. It goes by the signal `restore` and not by `director.recovering`, which begins at 0 again with a new checkpoint.
 - The flames may singe only those who stay (`burns`). When they once did it 2.5 s after `fire/cane`, whoever followed the blind man was hit from behind, turned round and lost him.
 - The blind man waits at (-4.4, 2) in the frame of the well. Further on, a partition hides him from whoever comes late.
 - What falls is `building: 26`, the index of the box, not the number of the house.

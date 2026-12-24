@@ -307,6 +307,24 @@ function flight(c: C) {
   for (const id of away) c.retire(id);
 }
 
+/** Between the list and the fire it is quiet, whether a bell has rung or not. Whoever came running has lost them: those nobody sees go home, the others let their arms sink.
+ *  Whoever has gone down and stands here again finds none of them at all, as after again() in ears.ts. */
+function lull(c: C, risen: boolean) {
+  const g = host(c), a = g.s.army, v = a.view, mine = new Set(keep(c).map((o) => o.i)), away: number[] = [];
+  if (risen) c.act({ director: false });
+  if (alarmed(c)) delete c.counters.alarm;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || mine.has(i) || a.boss[i]) continue;
+    if (v.pose[i]) own(c, i);
+    else if (risen || !seen(c, [v.x[i], v.y[i], v.z[i]])) away.push(v.id[i]);
+    else { a.passive[i] = 1; a.wind[i] = a.special[i] = 0; }
+  }
+  for (const id of away) c.retire(id);
+  if (risen) g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
+}
+/** The engine says so in the very tick. Its count of restarts begins anew with every checkpoint, so it is no measure. */
+const risen = (c: C) => host(c).events.some((e) => e.type === 'mission' && e.phase === 'restore');
+
 // ---- All of it
 /** What nobody can use any more, or needs. */
 const props = ['rope', 'silence', ...things.map((q) => q.id)];
@@ -332,6 +350,7 @@ export function fire(c: C) {
   const { counters } = c;
   for (const s of climbs.steps) if (past(c, s.id)) mark(c, 'fire/' + KEYS[s.id]);
   for (const { i } of keep(c)) own(c, i);
+  if (!past(c, 'line') || risen(c)) lull(c, risen(c));
   if (past(c, 'line')) flight(c);
   scribes(c);
   blindLeads(c);
