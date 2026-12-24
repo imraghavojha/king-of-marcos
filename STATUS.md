@@ -1,88 +1,112 @@
-state: working
-step: the lead's five points (hour, lights, tents and camp, barricade are in; ways in and ten situations come next)
+state: pictures
+step: the lead's five points, the ways in and the ten situations are built and tested; what is left needs eyes, and a few hands outside my folders
 ## Take over
-- `content/missions/02-toll-road/` (all of it), section 02 of `content/missions/SIGNALS.md`
-- `src/client/stage/missions/02.ts`, `src/client/stage/missions/toll-kit.ts`: they type-check and pass the stage tests, nobody has seen them
-- `tests/missions/toll-road.test.ts` (new), the part for 02 in `tests/missions/strip.test.ts`
-- `src/client/stage/film/scenes/toll-road.ts` is as it was. I read both films against the new acts and they still fit
+- `content/missions/02-toll-road/` (all of it; new: `camp.ts`, `life.ts`), section 02 of `content/missions/SIGNALS.md`
+- `src/client/stage/missions/02.ts`, `toll-kit.ts`, `src/client/stage/film/scenes/toll-road.ts`: they type-check, every model bakes without a hole in its numbers, and the stage tests about 02 pass. **Nobody has seen any of the new things**
+- `tests/missions/toll-road.test.ts`
 
-What is new since `build` had it last, in one breath: a shield wall that opens for one volley and closes; three loads by the scale, one per truck; an engine that boils on the chain; two men who build a breastwork behind the others; the deck in eleven parts; a stair up to it for whoever is on foot; a motel where nobody comes any more, because their road is gone.
+**Your list, point by point**
+1. **Time.** It was night because the engine's hour is the sun's and runs 34 minutes behind the clock. Now 17:10 at the truck, 17:18 strip, 17:28 gate, 17:38 ramp, 17:50 motel, 18:00 and dark when the man with the tray comes. Early on only headlights, hazards, flares and fires are warm; the sign and the dining room are neutral. **The pale band is not in it:** it belongs to the sky, two lines, see "Needs from others".
+2. **Lamps.** No bedside lamp is left in the mission. Iron lanterns with a candle, oil drums with holes, three road flares behind the crash, hazard lights with lenses on the dead cars, two of them with a dying battery.
+3. **Camp.** The flat sheets were the city's own `camp` at the toll. It is switched off for this mission. Instead three ridge tents that sag and are pegged down, two of them lit from inside, and one can walk through them; toll desk, cart, pot over a fire, washing, picket with a trough, lanterns on crooks, luggage beside five of the stopped cars. A truck flattens all of it, and what is flat stays flat, for a late joiner as well. **There are no horses at the picket,** see "Needs from others".
+4. **Barricade.** No white board is left. Guard rail on bent posts, cars on their sides, front doors with panels, pallets, backs of road signs, a felled oak with sharpened branches. The gate under the bridge is made of the same.
+5. **Ways in.** That was the motel, a yard with one open side: 2 ways by the lab's own count, now 4. Two ladders lead over its roof. The act before it has 6 instead of 4. A test climbs both, up and down.
+
+**Life in the places.** Ten situations, one line each in NOTES.md. Three of soldiers, two of townspeople, two traces, two that help or warn, one strange.
+
+**Faults that were there before, found on the way.** A car of the convoy pushed along whoever ran in front of it. And the marker went by the first player in the list: with two, it told the one in the truck to leave the ramp, because the other was still in town, and the truck scraped along the rail for two and a half minutes. It goes by whoever is furthest along now. And whoever climbed the stair on foot was fought back down it, two steps from the big moment, by riders on horseback and the whole wall: now nobody comes across, and a horse shies at the first step.
+
+`tests/missions/strip.test.ts` is the same file in `build` and here, without the three supper tests.
 ## Tested
-All of it on commit 0d99844, which has `build` 8e9ab0e in it.
+On commit 6820773, which has `build` 3f38f4c in it. Mission 2 in `build` was my commit 0d99844 without a change, so my later state replaced it in the merge.
 
 | Command | Result |
 |---|---|
-| `npm run lab -- 02 --seeds 3 --budget 300` | 25 games, **25 finished**, none by accident, **no rule broken**, at most 28 KB/s. 120 minutes of play in 326 s. There was no time for 16 more of the 41 |
-| `npm run lab -- moments 02 --draw` | all seven players saw every part |
-| `node --test tests/missions/toll-road.test.ts` | 36 of 36: every way through, the reversal, a late joiner in six parts of it, a crew of four, save and restore |
-| `node --test tests/missions/strip.test.ts` | 13 of 13 |
-| `node --test --test-name-pattern=02-toll tests/missions/every-2.test.ts` | 3 of 3 |
-| `node --test tests/stage/stage.test.ts` | 52 pass, 5 fail, none of them about 02, see "Needs from others" |
-| `npx tsc --noEmit` | 3 errors, all in `tests/missions/c-pilot.ts` and `c-places.ts` |
+| `npm run lab -- 02 --seeds 3 --budget 300` | 28 games, **28 finished**, none by accident, **no rule broken**, at most 30 KB/s. 146 minutes of play. No time for 13 of the 41 |
+| the same with `--who pacifist,trespasser,pair,speedrunner,backtracker,driver` | 19 of 19 finished, no rule broken |
+| the same with `--who wanderer,jumper,runner,sitter,vandal` | 16 of 16 finished, no rule broken. With this all 41 games of the list were played on this code |
+| `npm run lab -- moments 02 --draw` | all seven players saw every part, one commit earlier |
+| `npm run lab -- curve 02` | "nothing to complain about", one commit earlier |
+| `tests/missions/toll-road.test.ts` | 56 of 56, run in parts. New: each of the ten situations passed by, used and spoiled; what a receipt, the light and the keys do; the same after a restore; both ladders; the convoy; the marker for two; patrols, riders on the stair, the quiet of the motel |
+| `tests/missions/strip.test.ts`, `every-2.test.ts` for 02 | 13 of 13, 3 of 3 |
+| `tests/stage/stage.test.ts` | 42 pass, 4 fail, none of them about 02, see "Needs from others". The rest skip themselves |
+| `npx tsc --noEmit` | clean |
 
-The whole list of 41 games last ran on an earlier commit (a3d645a, before the last merge): 41 of 41 finished, three notes about men standing in one another.
-
-`npm run lab -- numbers 02`, players who can be hurt, 12 minutes at most:
+`npm run lab -- numbers 02`, players who can be hurt, 12 minutes at most, one commit earlier:
 
 | Crew | Seed | Result | Knocked out | Longest act |
 |---|---|---|---|---|
-| 1 | 1 | **not finished**, in `out` after 720 s | 4, one checkpoint | `gate` 618 s |
-| 1 | 2 | 527 s | 1 | `gate` 231 s |
-| 1 | 3 | 681 s | 1 | `out` 412 s |
-| 2 | 1 | 446 s | 1 | `out` 302 s |
-| 2 | 2 | 271 s | 1 | `out` 142 s |
-| 4 | 3 | 641 s | **16**, one checkpoint | `out` 256 s |
+| 1 | 1 | 247 s | 1 | `out` 122 s |
+| 1 | 2 | 708 s | 3 | `out` 578 s |
+| 1 | 3 | **not finished**, in `out` | 4, one checkpoint | `gate` 387 s |
+| 2 | 1 | **not finished**, in the motel already | 1 | `out` 594 s |
+| 2 | 2 | 692 s | 6, one checkpoint | `gate` 367 s |
+| 4 | 3 | 399 s | 3 | `out` 288 s |
 
-No wound of 210 without a tell (29 more not known), nobody of 8 struck while helpless, 91 s between two losses at the least. BAD: the same group again within two, 7 times alone and 8 together.
-These six games vary a lot. One merge earlier the same crew of four finished in 348 s with nobody knocked out, and none of the three alone finished.
+No wound of 186 without a tell (16 more not known), nobody of 10 struck while helpless. BAD: the same group again within two, 2 times alone and 7 together. In the first round the four were knocked out 16 times. In the middle of this one, before the marker and the stair were mended, 2 of the six finished.
 ## Pictures, please
-Hour 17.8, rain, as the acts set it. x, y, z in world metres.
+All in rain, at the hour the acts set. x, y, z in world metres.
 
-**Three films of real play, one person who does not know the mission.** These decide more than anything I can measure.
-1. From act `line`, two minutes. *Do they see by themselves that the wall opens for a volley and that the truck is the key? Do they find the way off the bridge and down the grass at (2505, -26, -372), or do they drive at the lit sign and into the rail?*
-2. From act `out`, until the man with the tray. *Where do they look when it groans? Do they know when they are the ones who climb? Is the drop frightening, or only sudden?*
-3. From act `strip` to the open gate, with sound. *Which load do they take, and why? Do the lines sound like people?*
+**One film of 60 s in which nobody shoots,** act `strip`, on foot from (2502, -30.9, -412) west along the road: the drill on the left, the phones, the receipt, then behind the burger place the two with the shield. *Does one see what they are doing before they see you? Is there one too many?*
 
 **Stills**
 | What | Camera | Target | Question |
 |---|---|---|---|
-| the picture of the mission | 2619, -23.5, -479 | 2596.7, -24.5, -450.7 | slate, headlights, shields: is it the one in the brief? |
-| the gate falling, chain tight | 2532, -29, -404 | 2551, -29.5, -411 | does it fall into the road and look heavy? |
-| loads by the scale | 2400, -26.5, -382 | 2392, -28, -377 | can one tell the three apart from the driver's seat? |
-| workmen's stair | 2650, -30, -414 | 2637.3, -28, -422.6 | does it look built by those people, and like the way up? |
-| the truck hanging, step `climb` | 2634, -16.5, -420 | 2620, -22, -428 | headlights on the road below, is the slab steep enough to believe? |
-| after it, step `look` | 2630, -16.8, -428 | 2606, -16.4, -428 | the hole, the fire in it, the column that stands and stares |
+| 17:10, from the truck | 2716, -25.2, -607 | 2620, -24, -480 | is it an afternoon that is ending, and not a night? |
+| the camp | 2590, -23.2, -446 | 2578, -25, -428 | do the tents stand like tents, does the light come through the cloth? |
+| the barricade | 2612, -24.2, -462 | 2600, -25, -452 | is it made of things one knows? |
+| receipt | 2433.5, -28.4, -387.5 | 2430, -29.2, -382.5 | do the wipers lie on the glass, does the driver sit in the seat and not through it? |
+| phones, while one rings | 2440.5, -29, -419 | 2438, -29.8, -423 | is the light enough for three faces? |
+| the shield under the jet | 2347, -26.9, -366 | 2351.6, -27.7, -370 | does it read as water? |
+| wedding car | 2577.5, -30.4, -425.5 | 2582.4, -31.2, -429 | cake, veil, cans: funny and sad, or only clutter? |
+| the one on the roof | 2747, -31, -436 | 2736.4, -27, -448.4 | does one notice the light from the yard? |
+
+Still wanted from last time: a film of `line` and one of `out` by a person who does not know the mission.
 ## Needs from others
+**Sky** (`src/client/render/sky.ts`), for the pale band at the horizon. It exists already: `strip` in line 274 glows under a closed deck where the sun is. Two things keep it out of this mission.
+- Line 489 turns it down to a fifth in rain, `(1 - 0.8 * Math.min(1, weather.rain * 2))`, and it only begins at a sun of 7°. At 17:10 the sun stands at 5.2°, so 8% of it is left; at 17:38 it is 20%.
+- Line 275 colours it like embers, `vec3(3.4, 1.55, 0.6)`. The brief wants it pale.
+
+Wanted, for this mission only: a uniform `rift`, 0 by default and 1 for `02-toll-road`. Line 489: `lerp(<as now>, 1 - smoothstep(solar[1], 0.12, 0.2), rift)` in place of the last two factors, so that it still ends with the dusk. Line 275: `mix(vec3(3.4, 1.55, 0.6), vec3(1.7, 1.6, 1.35), rift)`. It then lies at 240°, and the truck drives toward 218°: in the windshield, a little to the right, above the wall. I have not run this. The wet road should mirror it by itself, because the mirror is made from the same sky.
+
+**Horses at the picket** (`src/client/stage/index.ts`, `herd.ts`). A horse without a rider can only be drawn through `stageHorse`, and `Herd` is made for mission 15. Wanted: `stageHorse(ctx, 200 + k, { position, yaw, speed: 0, graze: 0.6 })` for three, places `deck(-15.8, 12.6)`, `deck(-14.2, 12.8)`, `deck(-12.9, 12.5)`, facing `NORTH + Math.PI`, while the act is `line` or `strip`.
+
+**Cloth and wood** (`src/client/stage/index.ts`). Everything in `toll-kit.ts` is one flat material with colours per corner. `material()` in `src/client/stage/bowl/kit.ts` has grain, weave and mud. Wanted: use it for models whose name begins with `toll`. That is the largest step still possible for tents and barricade.
+
+**Residents** (`src/client/stage/people.ts`). Three townspeople, drawn now as `office`, `resident` and `janitor`:
+- the driver who has paid: about fifty, wet shirt, tie loosened, both hands on the wheel, endless patience
+- the watcher on the motel roof: about seventeen, rain jacket too large, blanket, two nights without sleep
+- the housekeeper: about sixty, cardigan over an apron, reading glasses on a cord. Nothing impresses her
+
+**Sound** (`src/client/audio/cues.ts`, section 2). These are silent now:
+```ts
+[/^life\/kettle\/whistles/, ['steam', 2]], [/^life\/(stocking|wash)\/used/, ['steam', 3]], [/^life\/receipt\/used/, ['page', 3]], [/^life\/drill\/used/, ['drum.household', 3, 0, OPEN]],
+[/^life\/wedding\/rattle/, ['plate.fall', -6], ['plate.fall', -8, 0.2]], [/^life\/window\/used/, ['car.door', 2], ['alarm.car', 0, 0.2]],
+```
+What goes on by itself sends no signal, because it is counted from the tick: a phone from 0 to 14 s of `turn('phones', tick / 30)`, wipers, a knock from 4 to 7 s of every 15 of `towels`.
+
 **Lab** (`tools/lab`, `src/lab`)
 - `led()` in `src/lab/adapter.ts:182` replaces the mission's marker by the middle of `big.place` after 60 s in the act. Whoever sits in a car then steers straight at it. Before the last merge that held one person-like player at the stair under the bridge for two minutes; the same three games with the marker left alone (`after = 1e9`) all finished. Wanted: only when there is no target, or never for somebody in a vehicle.
 - `tools/lab/players.ts`, picking things up: it takes what lies within 3 m of height, so two players stood on the workmen's stair for a minute over a rifle that lay under it. Wanted: give up after some seconds, or count the way there.
+- `tools/lab/person.ts:75` takes men on their knees for enemies, because only `flee` and `knockdown` are left out. It aimed at one for two minutes. Wanted: leave out whoever kneels in fear.
 - `vandal()` and `joyride()` in `tools/lab/players.ts:215` and `:235` are never called, so `vandal` and `driver` play exactly what `runner` plays. After the `wanderer` line in `disobey().play`: `else if (name === 'vandal') { vandal(f, s, i); return f; } else if (name === 'driver') joyride(f, s, i);`. I ran them that way in a private copy; both found real faults here, now fixed.
 
-**Engine** (`src/sim`, `src/shared`)
-- `vehicles.ts:215`: one spearman stops a car, stays standing, and does it again: 476 to 26 health in 0.8 s, measured. Wanted: a pause for each man, or his spear breaks. Worked around for the mission's truck only (`spears` in `road.ts`).
-- `Course.placed` in `src/shared/course.ts:332` works out the same pose many times in one tick, about a third of a tick here. Remembering the last answer took the middle tick from 2.0 to 1.27 ms. Tried on 02 in a private copy only, and before the last two merges. Rename `placed` to `find` and put in front of it:
-```ts
-private quick: { tick: number; key: number; slot: Placed }[] = [];
-private placed(i: number, tick: number): Placed {
-  const { starts, thens, held } = this.state, q = this.quick[i], on = this.def.pieces![i].on;
-  const under = on === undefined ? 0 : (starts[this.index.get(on)!] ?? 0) * 31 + (thens[this.index.get(on)!] ?? 0) * 17;
-  const key = starts[i] * 7 + thens[i] * 3 + under + held.length * 1e9;
-  if (q && q.key === key && q.tick === (key === 0 ? 0 : tick)) return q.slot;
-  const slot = this.find(i, tick);
-  this.quick[i] = { tick: key === 0 ? 0 : tick, key, slot };
-  return slot;
-}
-```
-- Men the director or the street life sends stop in one another: `director` at (2726.5, -27.5, -615.5), `strip/street` at (2442.5, -26.7, -292.4), where a patrol halts on two who sit there already. Seen in the 41 games before the last merge, not in the 25 after it.
+**Engine** (`src/sim`)
+- Mended in `build` meanwhile, thank you: the spearman who stopped a car again and again, and the pose worked out many times in a tick.
+- Men the director or the street life sends stop in one another: `director` at (2726.5, -27.5, -615.5), `strip/street` at (2442.5, -26.7, -292.4), where a patrol halts on two who sit there already. Seen in the first round only.
+- Two street patrols walk the same way, one inside the other: `line/street` at (2533, -31, -478) after five minutes in `line`. Worked around for this mission only (`through` in `road.ts`).
+- Riders follow people up a stair 1.4 m wide. Worked around here as well (`shies`). Wanted: no path for `cavalry` over pieces that are stairs.
+- Fear without a way out: a rider with `panic` gallops on the spot, two of them at (2620, -32, -430) and (2637, -25, -421).
 - The director repeats itself: `special/horn` is the most frequent group by far, and `numbers` calls that BAD.
 
 **Others**
-- `tests/missions/c-pilot.ts:5` imports `soundSources`, which `12-quiet-floor/places.ts` does not export; `c-places.ts:6` imports `spurs`, which `11-last-mile/places.ts` does not export.
-- `tests/stage/stage.test.ts`: three tests need `assets/built/characters/people/people.json`, which is not in the cloud's packed inputs, also after running `setup.sh` again. "12-quiet-floor starts from any act" finds two things under one name (144, 145). "blackout, toppling, active shot points" fails with "Cannot set properties of undefined (setting 'position')"; I did not look for the cause.
+- `tests/stage/stage.test.ts`: at least one test needs `assets/built/characters/people/people.json`, which is not in the cloud's packed inputs, also after the new `setup.sh`. "12-quiet-floor starts from any act" finds two things under one name (144, 145). "blackout, toppling, active shot points" fails with "Cannot set properties of undefined (setting 'position')"; I did not look for the cause.
 ## Open
-- **Nobody has seen any of it.** No picture was taken here. Light, colours, models, faces and whether the slab is believable: not judged.
-- **Whether it is fun: not judged.** Machines show that it works, that it is fair and that it can be finished. How the climb feels, whether the lines sound right, how loud the deck groans: that needs a person.
-- **Alone, and between gate and ramp, it may be too much.** Seed 1 was driven 150 m off the road by five to nine pursuers and spent ten minutes in `gate`; the crew of four was knocked out 16 times, twelve of them in `out`, and not once on the build before. I left the numbers of men alone: six games that vary this much are no reason to change them. A person should say whether it is hard or tiresome.
-- **"Runs back" on seed 5 misses two parts of the moment** (`hangs` 35%, `abyss` 0%). The official seed 1 sees all of it, and so did seeds 2 and 3.
-- All six person-like players took the same way through the first four acts. The other ways work, a test proves each, but whether people find them I do not know.
+- **Nobody has seen any of it.** Light, colours, models, faces, whether the lanterns do what they should: not judged. The numbers of the light are estimates from what other missions use.
+- **Whether it is fun, or funny: not judged.** Machines show that the ten situations run, end and get in nobody's way. Whether anybody smiles at a stocking in the soup needs a person.
+- **From the truck at 15 m/s one sees `kettle` and `stocking` for a second or two.** They are for whoever stops or walks.
+- The driver sits in a car that was not made to have somebody in it when nobody drives. The driver may stick out of it.
+- **`gate` and `out` can still take six to ten minutes each,** and the same crew needs four minutes on one seed and twelve on the next. I made `out` smaller for somebody alone: two of its groups did not count the players at all. The lab's person turns to everybody they see, twenty metres from the ramp. Whether a real one walks past them, only a real one can show.
+- With seed 2 the first of two players sees a fifth of `trestle`: they aim at somebody behind them while it breaks. With seed 5 "runs back" missed `hangs` and `abyss` when I last tried it.
+- The way over the motel's roof works, but nothing in the yard says so except the light up there.
 - The marker in `line` changes every fifty metres. I do not know whether that looks like help or like nerves.
