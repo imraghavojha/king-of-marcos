@@ -13,7 +13,7 @@ export interface Panic {
   seed: number;
   /** What they run from. They stare at it first. */
   from: Vec3;
-  /** Ways that are free of cars and walls, from near the danger to near the end. Everybody takes the nearest. */
+  /** Ways that are free of cars and walls, from near the danger to near the end. Everybody takes the nearest that does not lead them past the danger. */
   ways: Vec3[][];
   /** Metres to each side of a way that are free as well. 2 without it. */
   wide?: number;
@@ -47,6 +47,8 @@ interface One {
   who: Runner;
   way: Vec3[];
   long: number[];
+  /** Metres along the way where it passes the end. Nobody runs on and comes back. */
+  last: number;
   x: number;
   y: number;
   z: number;
@@ -88,11 +90,14 @@ function rehearse(p: Panic): Rehearsed {
         near = Infinity,
         gone = 0;
       for (const w of p.ways) {
-        const [d, along] = beside(w, x, z);
+        const [beside_, along] = beside(w, x, z),
+          on = point(w, along + 8),
+          // Eight metres further on, and nearer to what they run from: only if there is no other way.
+          d = beside_ + (Math.hypot(x - p.from[0], z - p.from[2]) - Math.hypot(on[0] - p.from[0], on[2] - p.from[2]) > 2 ? 1000 : 0);
         if (d < near) [way, near, gone] = [w, d, along];
       }
       const slow = who.as === 'old' ? 2.4 + dice() * 0.6 : who.as === 'limp' ? 2.7 + dice() * 0.5 : who.as ? 4 + dice() * 0.9 : 5.1 + dice() * 1.9;
-      return { who, way, long: lengths(way), x, y, z, vx: 0, vz: 0, gone, lane: (dice() * 2 - 1) * wide * 0.8, pace: slow, go: FRIGHT.late + FRIGHT.duck + dice() * 0.7, doing: 'startle', since: 0, trips: Infinity, other: null, shaken: 0, slot: [0, 0, 0], arrived: Infinity, after: 'wait', path: new Float32Array((LONGEST / STEP + 1) * 3), poses: [{ from: 0, doing: 'startle' }] };
+      return { who, way, long: lengths(way), last: Math.max(gone + 2, beside(way, p.end.at[0], p.end.at[2])[1]), x, y, z, vx: 0, vz: 0, gone, lane: (dice() * 2 - 1) * wide * 0.8, pace: slow, go: FRIGHT.late + FRIGHT.duck + dice() * 0.7, doing: 'startle', since: 0, trips: Infinity, other: null, shaken: 0, slot: [0, 0, 0], arrived: Infinity, after: 'wait', path: new Float32Array((LONGEST / STEP + 1) * 3), poses: [{ from: 0, doing: 'startle' }] };
     }),
     free = cast.filter((a) => !a.who.as);
   shuffle(free, dice);
@@ -101,13 +106,18 @@ function rehearse(p: Panic): Rehearsed {
     falls = Math.min(p.falls ?? Math.max(cast.length > 5 ? 1 : 0, Math.round(cast.length / 10)), Math.floor((free.length - rooted * 2) / 2)),
     frozen = free.splice(0, rooted);
   for (const a of frozen) {
-    const helper = nearest(free, a);
-    free.splice(free.indexOf(helper), 1);
+    // Somebody on the same way: between two ways there may be a house. Where nobody is, they run by themselves in the end.
+    const same = free.filter((c) => c.way === a.way);
     a.go = 1e9;
+    if (!same.length) continue;
+    const helper = nearest(same, a);
+    free.splice(free.indexOf(helper), 1);
     a.other = helper;
     helper.other = a;
   }
-  for (const a of free.splice(0, falls)) a.trips = a.gone + Math.min(7 + dice() * 12, Math.max(3, (a.long.at(-1)! - a.gone) * 0.6));
+  // Nobody falls where nobody else runs who could come back for them.
+  const falling = free.filter((a) => free.filter((c) => c.way === a.way).length > 2).slice(0, Math.max(0, falls));
+  for (const a of falling) a.trips = a.gone + Math.min(7 + dice() * 12, Math.max(3, (a.last - a.gone) * 0.6));
   places(p, cast, dice);
 
   const set = (a: One, doing: Doing, t: number) => {
@@ -165,7 +175,10 @@ function rehearse(p: Panic): Rehearsed {
             // The nearest who has their hands free. Nobody is left where they fell.
             const all = cast.filter((c) => c !== a && !c.who.as && !c.other && (c.doing === 'run' || c.doing === 'slow') && c.trips === Infinity);
             if (all.length) {
-              const c = nearest(all, a);
+              const same = all.filter((c) => c.way === a.way),
+                // From another way only if nobody of their own is left within three seconds.
+                c = same.length ? nearest(same, a) : u > 3 ? nearest(all, a) : null;
+              if (!c) break;
               c.other = a;
               a.other = c;
               set(c, 'fetch', t);
@@ -184,7 +197,7 @@ function rehearse(p: Panic): Rehearsed {
           break;
         case 'lead':
           want = 4.2;
-          if (u > 4.5 || a.gone > a.long.at(-1)! - 3) {
+          if (u > 4.5 || a.gone > a.last - 3) {
             if (b) (b.other = null), (b.gone = beside(b.way, b.x, b.z)[1]), set(b, 'run', t);
             a.other = null;
             set(a, 'urge', t);
@@ -203,7 +216,7 @@ function rehearse(p: Panic): Rehearsed {
           a.trips = Infinity;
           set(a, 'trip', t);
           want = 0;
-        } else if (a.gone > a.long.at(-1)! - 1.2 || Math.hypot(a.x - a.slot[0], a.z - a.slot[2]) < p.end.radius * 0.6) set(a, 'slow', t);
+        } else if (a.gone > a.last - 1.2 || Math.hypot(a.x - a.slot[0], a.z - a.slot[2]) < p.end.radius * 0.6) set(a, 'slow', t);
         else to = ahead(a, wide);
       }
       if (a.doing === 'slow') {
@@ -211,7 +224,8 @@ function rehearse(p: Panic): Rehearsed {
         to = a.slot;
         const d = Math.hypot(a.x - a.slot[0], a.z - a.slot[2]);
         want = Math.min(a.pace, 0.7 + d * 0.8);
-        if (d < 0.25 || t - a.since > 14) {
+        // Somebody stands where they wanted to be: then here is as good.
+        if (d < 0.25 || t - a.since > 14 || (d < 1.6 && t - a.since > 2 && Math.hypot(a.vx, a.vz) < 0.25)) {
           a.arrived = t;
           set(a, 'rest', t);
         }
@@ -293,7 +307,10 @@ function places(p: Panic, cast: One[], dice: () => number) {
     const a = alone.shift()!,
       b = alone.shift()!;
     // Side by side, so that they only have to turn.
-    b.slot = [a.slot[0] + 0.8, a.slot[1], a.slot[2] + 0.3];
+    const beside_: Vec3 = [a.slot[0] + 0.8, a.slot[1], a.slot[2] + 0.3];
+    // Whoever had that place takes the one that has become free.
+    for (const c of cast) if (c !== a && c !== b && Math.hypot(c.slot[0] - beside_[0], c.slot[2] - beside_[2]) < 0.8 && c.after !== 'hug') c.slot = b.slot;
+    b.slot = beside_;
     a.after = b.after = 'hug';
   }
   const rest: Pose[] = ['head', 'mouth', 'kerb', 'head', 'wait', 'despair', 'cold', 'mouth', 'wait'],
@@ -326,7 +343,7 @@ function beside(way: Vec3[], x: number, z: number): [number, number] {
 /** A point three metres further on, in their own lane. Lanes come together towards the end. */
 function ahead(a: One, wide: number): Vec3 {
   const { way, long } = a,
-    all = long.at(-1)!,
+    all = a.last,
     goal = Math.min(all, a.gone + 3);
   let i = 1;
   while (i < way.length - 1 && long[i] < goal) i++;
@@ -336,6 +353,19 @@ function ahead(a: One, wide: number): Vec3 {
     k = (goal - long[i - 1]) / l,
     side = Math.max(-wide, Math.min(wide, a.lane)) * Math.min(1, (all - goal) / 4 + 0.25);
   return [ax + (bx - ax) * k - ((bz - az) / l) * side, ay + (by - ay) * k, az + (bz - az) * k + ((bx - ax) / l) * side];
+}
+/** The place so many metres along a way. */
+function point(way: Vec3[], metres: number): Vec3 {
+  for (let i = 1; i < way.length; i++) {
+    const [a, b] = [way[i - 1], way[i]],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1e-6;
+    if (metres <= l || i === way.length - 1) {
+      const k = Math.min(1, metres / l);
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    }
+    metres -= l;
+  }
+  return way[0];
 }
 function nearest(list: One[], a: One) {
   return list.reduce((m, c) => (Math.hypot(c.x - a.x, c.z - a.z) < Math.hypot(m.x - a.x, m.z - a.z) ? c : m));

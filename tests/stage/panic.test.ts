@@ -54,3 +54,16 @@ test('thirty people are rehearsed in a moment and then cost nothing', () => {
   console.log(`rehearsal ${ms.toFixed(1)} ms, one picture ${look.toFixed(3)} ms`);
   assert.ok(ms < 40 && look < 0.3, `${ms.toFixed(1)} and ${look.toFixed(3)} ms`);
 });
+test('they stop where it is over, also when the way goes on, and nobody pushes for a place', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const base = crowd(30, seed), p = { ...base, end: { at: [4, 0, -28] as Vec3, radius: 5 } }, still = new Map<string, number>();
+    watch(p, (t, all) => all.forEach((m, id) => { assert.ok(m.at[2] > -36, `${id} ran on to ${m.at[2].toFixed(1)}`); const o = moment(p, id, Math.max(0, t - 0.05))!; const v = Math.hypot(m.at[0] - o.at[0], m.at[2] - o.at[2]) * 20; still.set(id, m.pose === 'flee' && v < 0.3 ? (still.get(id) ?? 0) + 0.05 : 0); assert.ok(still.get(id)! < 2.6, `${id} runs on the spot at ${t.toFixed(1)} s, seed ${seed}`); }));
+  }
+});
+test('nobody takes the way past the danger if there is another, and helpers come from the same way', () => {
+  const ways: Vec3[][] = [[[1, 0, 0], [1, 0, 20], [30, 0, 20]], [[-5, 0, 0], [-5, 0, -40]]], p: Panic = { seed: 3, from: [1, 0, 12], ways, end: { at: [-5, 0, -40], radius: 4 }, people: Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, at: [(i % 4) - 1, 0, -(i % 3)] as Vec3 })) };
+  watch(p, (t, all) => all.forEach((m, id) => assert.ok(m.at[2] < 1.5, `${id} at ${t.toFixed(1)} s`)));
+  const two = crowd(30, 2), side = new Map<string, number>(); let far = 0;
+  watch(two, (t, all) => { for (const [id, m] of all) if (t > 4 && !side.has(id) && m.at[2] < -8 && m.at[2] > -18) side.set(id, Math.sign(m.at[0])); if (t > 5) for (const [, m] of all) if (m.at[2] < -8 && m.at[2] > -18 && Math.abs(m.at[0]) < 2.5) far++; });
+  assert.equal(far, 0, 'somebody crossed between the two ways');
+});
