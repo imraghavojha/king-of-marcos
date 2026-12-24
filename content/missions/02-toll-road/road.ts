@@ -28,8 +28,8 @@ export const truck = (c: C) => {
 };
 /** It may lose its hood and its doors in the wall, but not its engine. Later it is a truck like any other. */
 export function tough(c: C) {
-  const t = truck(c);
-  if (t?.occupants.length && t.health < 150) t.health = 150;
+  if (c.big) return;
+  for (const t of host(c).s.vehicles) if (t.health && t.health < 150 && t.occupants.length && (t === truck(c) || c.id === 'out')) t.health = 150;
 }
 /** Every road out of here has iron on it. A car that leaves town goes a little further, and then not at all. */
 export function caltrops(c: C) {
@@ -124,6 +124,8 @@ export function gate(c: C) {
 }
 
 // ---- The travellers
+/** Where they wait, as a point of their way. */
+const HOLD = 7;
 export const CARS = ['one', 'two'] as const;
 const PEOPLE = { walt: 'one', rosa: 'two', teo: 'two' } as const;
 export const settled = (c: C) => CARS.every((id) => c.counters['home/' + id] !== undefined);
@@ -177,8 +179,18 @@ export function convoy(c: C) {
       counters['stuck/' + id] = c.tick;
     }
     let i = counters[step];
-    const last = convoyWay.length - 1 - k;
+    // They wait beside the road until nothing comes down that ramp any more.
+    const last = c.id === 'motel' ? convoyWay.length - 1 - k : HOLD - k;
     if (flat(convoyWay[i], v.position) < 7 && i < last) counters[step] = ++i;
+    if (i >= last && c.id !== 'motel') {
+      if (flat(convoyWay[last], v.position) < 7) {
+        delete v.route;
+        v.speed *= 0.8;
+        counters['stuck/' + id] = c.tick;
+        continue;
+      }
+      i = last;
+    }
     if (i >= last && flat(convoyWay[last], v.position) < 7) {
       counters[home] = c.tick;
       delete v.route;

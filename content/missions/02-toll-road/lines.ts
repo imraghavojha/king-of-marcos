@@ -8,7 +8,7 @@ export const lines = {
   behind: say('player', 'They’re behind us, too.'),
   hold: say('player', 'Hold on to something.'),
   over: say('player', 'Is everybody still in the truck?'),
-  walked: say('player', 'I liked that truck.'),
+  walked: say('player', 'Okay. So we walk.'),
   idleLine: say('player', 'We can’t sit here. Through them or down the bank.'),
   tires: say('player', 'That’s all four tires. Out. Back the way we came.'),
   // The strip
@@ -30,6 +30,18 @@ export const lines = {
   late: say('walt', 'We got it open! Which way did you go?'),
   lost: say('rosa', 'Leave the car. Run, run!'),
   idleOut: say('player', 'The motel. Care Inn, on the left.'),
+  // The deck
+  ramp: say('walt', 'They’re coming down the new ramp. They’ll be at the motel before us.'),
+  keys: say('rosa', 'That’s my sister’s truck by the ramp. Keys are under the mat.'),
+  wall2: say('player', 'Same guys. Same shields.'),
+  idleRamp: say('player', 'Put a truck across it. Nobody gets down here.'),
+  behindYou: say('walt', 'Heads up! Truck! Truck!'),
+  moves: say('player', 'Did you feel that?'),
+  still: say('player', 'Nobody move. Nobody breathe.'),
+  window: say('walt', 'Back window! Get out the back!'),
+  climb: say('teo', 'Come on, come on. Look at me, not down.'),
+  liked: say('player', 'I liked that truck.'),
+  stand: say('walt', 'Well. They’re not using that exit.'),
   // The motel
   count: say('rosa', 'Nine, ten. Eleven. That’s all of us.'),
   outside: say('player', 'There’s a guy in the parking lot. By himself.'),
