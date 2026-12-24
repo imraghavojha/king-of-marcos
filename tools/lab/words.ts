@@ -31,17 +31,21 @@ export interface Job { mission: string; seed: number; crew: number; minutes: num
 /** Something the mission has given to be said, with where it was in the game. Seconds. */
 export interface Given {
   at: number; who: string; text: string; act: string;
+  /** He cannot go on without it, if the mission says so. Only with the rule. */
+  must?: true;
   /** Metres from the first player to the body that says it, if it has one in the simulation. */
   far?: number;
 }
 export interface Take extends Job {
   seconds: number; finished: boolean; helped: number[];
+  /** The game itself has broken down here. What was said until then counts. */
+  broken?: string;
   given: Given[];
   acts: [at: number, id: string][];
   /** Restarts: everybody falls silent, and what was still to be said is gone. */
   cuts: number[];
-  /** Steps of the big moment. */
-  big: [at: number, step: string][];
+  /** Everything else the mission says about itself: its signals, and the steps of the big moment as `big/…`. */
+  signals: [at: number, id: string][];
   downs: number[];
 }
 
@@ -64,7 +68,7 @@ export async function play(job: Job, enough = 600): Promise<Take> {
   const who = CHARACTERS.slice(0, job.crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: job.mission, seed: job.seed, players: who } as Recipe, (await levelFor(job.mission))()), { game } = session;
   const people = who.map((_, i) => person(game, job.seed + i * 31, i)), wins = who.map((_, i) => contender(game, i)), first = game.s, cpu = process.cpuUsage();
-  const out: Take = { ...job, seconds: 0, finished: false, helped: [], given: [], acts: [], cuts: [], big: [], downs: [] };
+  const out: Take = { ...job, seconds: 0, finished: false, helped: [], given: [], acts: [], cuts: [], signals: [], downs: [] };
   let s = { tick: 0, players: first.players, soldiers: first.army.view, vehicles: first.vehicles, objective: first.objective, props: first.props, people: first.people, pickups: first.pickups } as unknown as Snapshot, events: SimEvent[] = [];
   let act = '', least = Infinity, nearer = 0, was: Vec3 | null = null;
   const goals = new Set<string>();
@@ -72,7 +76,7 @@ export async function play(job: Job, enough = 600): Promise<Take> {
   while (session.tick < job.minutes * 1800) {
     if (session.tick % 300 === 0) { const used = process.cpuUsage(cpu); if ((used.user + used.system) / 1e6 > enough) break; }
     const to = led(game, s), frames = people.map((p, i) => { p.gaze = null; return wins[i](p.play(to), (yaw) => { p.gaze = [yaw, 0]; }); });
-    ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look)));
+    try { ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look))); } catch (error) { out.broken = String((error as Error).stack).split('\n').slice(0, 3).join(' ').replaceAll(`file://${resolve(ROOT)}/`, ''); break; }
     const t = session.tick, at = t / 30, me = s.players[0];
     if (actOf(s) !== act) { act = actOf(s); if (act) out.acts.push([at, act]); least = Infinity; nearer = t; goals.clear(); }
     for (const e of events) {
@@ -80,7 +84,7 @@ export async function play(job: Job, enough = 600): Promise<Take> {
       else if (e.type === 'line') {
         const body = s.people?.find((p) => p.id === e.speaker) ?? s.players.find((p) => p.character === e.speaker);
         out.given.push({ at, who: e.speaker, text: e.id, act, ...(body && body !== me ? { far: Math.round(flat(body.position, me.position)) } : {}) });
-      } else if (e.type === 'mission' && e.phase.startsWith('big/')) out.big.push([at, e.phase.slice(4)]);
+      } else if (e.type === 'mission' && !/^(director|encounter|special|restore)/.test(e.phase)) out.signals.push([Math.round(at * 1000) / 1000, e.phase]);
       else if (e.type === 'playerDowned' && e.player === 0) out.downs.push(at);
     }
     if (isRestore(events)) out.cuts.push(at);
@@ -110,26 +114,27 @@ export interface Word extends Given {
   /** Seconds after it was given, beyond the fifth of a second everything takes. */
   late: number;
   /** By then this has happened: another act, a restart (he does not hear it at all). */
-  gone: '' | 'another act' | 'restart';
+  gone: '' | 'another act' | 'another step' | 'restart';
   /** Given while somebody else was still speaking. */
   into: boolean;
   /** How often it was said before in this game. */
   again: number;
 }
 export const AHEAD = 0.22;
-/** `mine`: when the line is handed out, if somebody holds it back. A line that is never handed out is not here. */
-export function arrive(take: Take, given: readonly Given[] = take.given): Word[] {
+/** `given`: when each line is handed out, if somebody holds it back. A line that is never handed out is not in it. `ruled`: whoever shouts does not wait for a voice. */
+export function arrive(take: Take, given: readonly Given[] = take.given, ruled = false): Word[] {
   const said = new Map<string, number>(), out: Word[] = [], next = (list: readonly number[], at: number) => list.find((t) => t > at) ?? Infinity;
   let busy = 0, cut = 0;
+  const acts = take.acts.map(([t]) => t), steps = take.signals.flatMap(([t, id]) => (id.startsWith('big/') ? [t] : []));
   given.forEach((g, i) => {
     while (cut < take.cuts.length && take.cuts[cut] <= g.at) { busy = 0; cut++; }
     const read = Math.min(g.at + stands(g.text), given[i + 1]?.at ?? Infinity) - g.at, silent = g.who === 'player' && take.crew === 1;
-    const from = Math.max(g.at + AHEAD, busy), to = from + lengthOf(g.who, g.text), over = next(take.cuts, g.at), change = next(take.acts.map(([t]) => t), g.at + 0.1);
+    const from = ruled && /!$/.test(g.text) ? g.at + AHEAD : Math.max(g.at + AHEAD, busy), to = from + lengthOf(g.who, g.text), over = next(take.cuts, g.at), change = next(acts, g.at + 0.1), step = next(steps, g.at + 0.1);
     const into = busy - 0.15 > g.at + AHEAD;
-    if (!silent) busy = to + 0.15;
+    if (!silent) busy = Math.max(busy, to + 0.15);
     const again = said.get(g.text) ?? 0;
     said.set(g.text, again + 1);
-    out.push({ ...g, read, short: Math.max(0, needs(g.text) - read), heard: silent ? null : [from, to], absent: take.crew < 4 && (CHARACTERS as readonly string[]).indexOf(g.who) >= take.crew, late: silent ? 0 : from - g.at - AHEAD, gone: silent ? '' : over < from ? 'restart' : change < from ? 'another act' : '', into, again });
+    out.push({ ...g, read, short: Math.max(0, needs(g.text) - read), heard: silent ? null : [from, to], absent: take.crew < 4 && (CHARACTERS as readonly string[]).indexOf(g.who) >= take.crew, late: silent ? 0 : from - g.at - AHEAD, gone: silent ? '' : over < from ? 'restart' : change < from ? 'another act' : step < from ? 'another step' : '', into, again });
   });
   return out;
 }
@@ -143,42 +148,52 @@ export function talk(words: readonly Word[]): { from: number; to: number; lines:
 
 // ---- What there is to be said
 /** Every sentence of a mission: what its lines.ts holds, and what the other files of its folder say themselves. */
-export async function book(mission: string): Promise<Map<string, string>> {
+export async function book(mission: string, must?: Set<string>): Promise<Map<string, string>> {
   const out = new Map<string, string>(), folder = join(ROOT, 'content/missions', mission), done = new Set<unknown>();
   const walk = (v: unknown): void => {
     if (!v || typeof v !== 'object' || done.has(v)) return;
     done.add(v);
     const { line, speaker } = v as Record<string, unknown>;
-    if (typeof line === 'string' && typeof speaker === 'string') out.set(line, speaker);
+    if (typeof line === 'string' && typeof speaker === 'string') { out.set(line, speaker); if ((v as { must?: true }).must) must?.add(line); }
     for (const x of Object.values(v)) walk(x);
   };
-  walk(await import(pathToFileURL(join(folder, 'lines.ts')).href));
+  const lines = (await import(pathToFileURL(join(folder, 'lines.ts')).href)) as { list?: string[] };
+  walk(lines);
+  // The forty names of mission 10.
+  for (const line of lines.list ?? []) out.set(line, 'reader');
   const text = (q: string) => q.replace(/\\(.)/g, '$1'), WORDS = `(?:'((?:[^'\\\\\\n]|\\\\.)*)'|"((?:[^"\\\\\\n]|\\\\.)*)")`;
   for (const file of readdirSync(folder).filter((f) => f.endsWith('.ts') && f !== 'lines.ts')) {
     const code = readFileSync(join(folder, file), 'utf8');
-    for (const [form, swap] of [[`speaker:\\s*${WORDS}\\s*,\\s*line:\\s*${WORDS}`, false], [`\\bsay\\(\\s*${WORDS}\\s*,\\s*${WORDS}`, false], [`line:\\s*${WORDS}\\s*,\\s*speaker:\\s*${WORDS}`, true]] as const)
+    for (const [form, swap] of [[`speaker:\\s*${WORDS}\\s*,\\s*line:\\s*${WORDS}`, false], [`\\b(?:say|line)\\(\\s*${WORDS}\\s*,\\s*${WORDS}`, false], [`line:\\s*${WORDS}\\s*,\\s*speaker:\\s*${WORDS}`, true]] as const)
       for (const m of code.matchAll(new RegExp(form, 'g'))) { const a = text(m[1] ?? m[2]), b = text(m[3] ?? m[4]); if (swap) out.set(a, b); else out.set(b, a); }
   }
   return out;
 }
 
 // ---- The rule, if it is there
-type Turns = { turns(given: readonly Given[], take: Pick<Take, 'cuts' | 'acts' | 'big'>): Given[] };
+type Turns = { turns(given: readonly Given[], take: Pick<Take, 'mission' | 'acts' | 'cuts' | 'signals'>): Given[] };
 const rule = async (): Promise<Turns['turns']> => {
   const file = process.env.WORDS_RULE ?? join(ROOT, 'src/client/core/turns.ts');
   if (!existsSync(file)) throw new Error(`There is no ${file}. The patch that brings it is in tests/needs/words/.`);
-  return ((await import(pathToFileURL(resolve(file)).href)) as Turns).turns;
+  const { turns } = (await import(pathToFileURL(resolve(file)).href)) as Turns, marked = new Map<string, Set<string>>();
+  for (const m of CAMPAIGN) { const must = new Set<string>(); await book(m, must); marked.set(m, must); }
+  return (given, take) => turns(given.map((g) => (marked.get(take.mission)?.has(g.text) ? { ...g, must: true } : g)), take);
 };
 
 // ---- Telling
 export const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t) % 60).padStart(2, '0')}`;
 const sec = (v: number) => v.toFixed(1), noted = (w: Word) => [
-  w.short > 0 ? `read ${sec(w.read)} of ${sec(needs(w.text))} s` : '', w.gone === 'restart' ? 'never heard: restart' : w.late > 1 ? `heard ${sec(w.late)} s late` : '', w.gone === 'another act' ? 'by then another act' : '',
+  w.short > 0 ? `read ${sec(w.read)} of ${sec(needs(w.text))} s` : '', w.gone === 'restart' ? 'never heard: restart' : w.late > 1 ? `heard ${sec(w.late)} s late` : '', w.gone && w.gone !== 'restart' ? `by then ${w.gone}` : '',
   w.again ? `again (${w.again + 1})` : '', (w.far ?? 0) > 40 ? `from ${w.far} m` : ''].filter(Boolean).join(', ');
-function script(take: Take, given = take.given) {
-  const words = arrive(take, given), marks: [number, string][] = [...take.acts.map(([t, id]): [number, string] => [t, `== ${id}`]), ...take.cuts.map((t): [number, string] => [t, '<< restart']), ...take.big.map(([t, id]): [number, string] => [t, `## ${id}`]), ...take.helped.map((t): [number, string] => [t, '^^ helped by the lab'])];
+/** What the rule has kept back for good. */
+function unsaid(take: Take, ruled: readonly Given[]) {
+  const left = [...ruled];
+  return take.given.filter((g) => { const i = left.findIndex((r) => r.text === g.text && r.at >= g.at - 0.05 && r.at < g.at + 10); if (i < 0) return true; left.splice(i, 1); return false; });
+}
+function script(take: Take, ruled?: Given[]) {
+  const words = arrive(take, ruled, !!ruled), marks: [number, string][] = [...take.acts.map(([t, id]): [number, string] => [t, `== ${id}`]), ...take.cuts.map((t): [number, string] => [t, '<< restart']), ...take.signals.flatMap(([t, id]): [number, string][] => (id.startsWith('big/') ? [[t, `## ${id.slice(4)}`]] : [])), ...take.helped.map((t): [number, string] => [t, '^^ helped by the lab'])];
   marks.sort((a, b) => a[0] - b[0]);
-  console.log(`${take.mission}, seed ${take.seed}, ${take.crew === 1 ? 'alone' : take.crew + ' players'}: ${clock(take.seconds)}${take.finished ? '' : ' (not finished)'}\n given   read for  heard at      who           what`);
+  console.log(`${take.mission}, seed ${take.seed}, ${take.crew === 1 ? 'alone' : take.crew + ' players'}: ${clock(take.seconds)}${take.broken ? ` (broken: ${take.broken})` : take.finished ? '' : ' (not finished)'}\n given   read for  heard at      who           what`);
   for (const w of words) {
     while (marks.length && marks[0][0] <= w.at) console.log(`${clock(marks[0][0]).padStart(6)}  ${marks.shift()![1]}`);
     const heard = !w.heard ? 'silent' : w.gone === 'restart' ? 'never' : `${clock(w.heard[0])} ${sec(w.heard[1] - w.heard[0])} s`;
@@ -186,7 +201,8 @@ function script(take: Take, given = take.given) {
   }
   for (const [t, what] of marks) console.log(`${clock(t).padStart(6)}  ${what}`);
   const sum = total([[take, words]]), most = talk(words).sort((a, b) => b.to - b.from - (a.to - a.from))[0];
-  console.log(`\n${sum.lines} lines. ${sum.unread} cannot be read in the time they stand. ${sum.late} are heard more than a second late, ${sum.gone} after another act has begun or never. ${sum.again} have been said before. ${sum.silent} have no voice, because he is alone, and ${sum.absent} are said by a friend who is not there.`);
+  console.log(`\n${sum.lines} lines. ${sum.unread} cannot be read in the time they stand. ${sum.late} are heard more than a second late, ${sum.gone} never, or after another act or another step of the big moment has begun. ${sum.again} have been said before. ${sum.silent} have no voice, because he is alone, and ${sum.absent} are said by a friend who is not there.`);
+  if (ruled) console.log(`Not said at all: ${take.given.length - ruled.length} of ${take.given.length}. ${unsaid(take, ruled).map((g) => `${clock(g.at)} “${g.text}”`).join(' · ')}`);
   if (most) console.log(`Longest without a second of quiet: ${sec(most.to - most.from)} s, ${most.lines} lines, from ${clock(most.from)}.`);
 }
 export function total(games: readonly (readonly [Take, readonly Word[]])[]) {
@@ -207,7 +223,7 @@ interface Heap { take: Take; words: Word[]; cost: number }
 /** A place: the same heap in several games. What it costs is in seconds: reading time that was missing, and how late it was heard, for each game of the mission. */
 export interface Place { mission: string; act: string; heaps: Heap[]; cost: number; of: number }
 /** What a line lost: the reading time that was missing, and how late it came. One that is never heard at all counts as its whole length. */
-const costOf = (w: Word) => w.short + (w.gone === 'restart' ? lengthOf(w.who, w.text) : Math.max(0, w.late - 0.5)) + (w.gone === 'another act' ? 2 : 0);
+const costOf = (w: Word) => w.short + (w.gone === 'restart' ? lengthOf(w.who, w.text) : Math.max(0, w.late - 0.5)) + (w.gone.startsWith('another') ? 2 : 0);
 export function places(games: readonly (readonly [Take, readonly Word[]])[]): Place[] {
   const out: Place[] = [], count = new Map<string, number>();
   for (const [take, words] of games) {
@@ -233,14 +249,17 @@ const args = process.argv.slice(2), option = (name: string, or: string) => { con
 const fileOf = (j: Job) => join(j.into!, `${j.mission}-s${j.seed}-c${j.crew}.json`);
 
 async function table(folder: string) {
-  const all = takes(folder), hand = wants('rule') ? await rule() : null, games = all.map((t) => [t, arrive(t, hand ? hand(t.given, t) : t.given)] as const), n = +option('worst', '30');
+  const all = takes(folder), hand = wants('rule') ? await rule() : null, games = all.map((t) => [t, arrive(t, hand?.(t.given, t), !!hand)] as const), n = +option('worst', '30');
   if (!games.length) throw new Error(`No games in ${folder}`);
   const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`, out: string[] = [], missions = [...new Set(all.map((t) => t.mission))];
-  out.push(row(['Mission', 'Games', 'Lines a game', 'Cannot be read', 'Heard over 1 s late', 'Act over, or never heard', 'Said before', 'Alone: no voice', 'Alone: a friend who is not there', 'Longest talk']), `|${'---|'.repeat(10)}`);
+  out.push(row(['Mission', 'Games', 'Lines a game', 'Cannot be read', 'Heard over 1 s late', 'Act or step over, or never heard', 'Said before', 'Alone: no voice', 'Alone: a friend who is not there', 'Longest talk']), `|${'---|'.repeat(10)}`);
   for (const m of [...missions, '']) {
     const part = games.filter(([t]) => !m || t.mission === m), s = total(part), of = (v: number) => `${Math.round((v / s.lines) * 100)} %`, alone = part.filter(([t]) => t.crew === 1).reduce((k, [, w]) => k + w.length, 0);
     out.push(row([m ? m.replace(/-/, ' ') : '**All**', s.games, Math.round(s.lines / s.games), of(s.unread), of(s.late), of(s.gone), of(s.again), ...[s.silent, s.absent].map((v) => (alone ? `${Math.round((v / alone) * 100)} %` : '-')), `${s.longest.toFixed(0)} s`]));
   }
+  const odd = all.filter((t) => t.broken);
+  if (odd.length) out.push('', `Broken down: ${odd.map((t) => `${t.mission} seed ${t.seed}, ${t.crew} (${clock(t.seconds)}: ${t.broken})`).join('; ')}`);
+  out.push('', `Not finished in the time: ${all.filter((t) => !t.finished && !t.broken).map((t) => `${t.mission.slice(0, 2)} s${t.seed} c${t.crew}`).join(', ') || 'none'}. Helped at least once: ${all.filter((t) => t.helped.length).length} of ${all.length}.`);
   out.push('', `## The ${n} worst places`, '', row(['', 'Mission, act', 'When', 'In', 'Lost', 'What is said there (read for, heard late)']), `|${'---|'.repeat(6)}`);
   places(games).slice(0, n).forEach((p, i) => {
     const h = [...p.heaps].sort((a, b) => b.cost - a.cost)[0], when = `${clock(h.words[0].at)} (s${h.take.seed}, ${h.take.crew === 1 ? 'alone' : 'four'})`;
@@ -272,7 +291,7 @@ async function main() {
   mkdirSync(into, { recursive: true });
   const jobs = crews.flatMap((crew) => seeds.flatMap((seed) => ids.map((mission) => ({ mission, seed, crew, minutes, into })))).filter((j) => !existsSync(fileOf(j)));
   console.log(`${jobs.length} games to play, into ${into}`);
-  await pool<Job, Take>(fileURLToPath(import.meta.url), jobs, '', (j, t) => console.log(`${j.mission} seed ${j.seed}, ${j.crew} player${j.crew > 1 ? 's' : ''}: ${clock(t.seconds)}${t.finished ? '' : ', not finished'}, ${t.given.length} lines, helped ${t.helped.length}`));
+  await pool<Job, Take>(fileURLToPath(import.meta.url), jobs, '', (j, t) => console.log(`${j.mission} seed ${j.seed}, ${j.crew} player${j.crew > 1 ? 's' : ''}: ${clock(t.seconds)}${t.broken ? `, BROKEN: ${t.broken}` : t.finished ? '' : ', not finished'}, ${t.given.length} lines, helped ${t.helped.length}`));
 }
 if (process.argv[2] === '--worker') worker<Job, Take>(import.meta.url, async (job) => { const take = await play(job); writeFileSync(fileOf(job), JSON.stringify(take)); return take; });
 else if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();
