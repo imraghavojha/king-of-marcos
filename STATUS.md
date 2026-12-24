@@ -1,7 +1,7 @@
-state: working
-step: mission 5, critique/05.md: all five built, tested, pushed, the ending first; full lab through; measuring `ride` again, because crew.ts counted the riders as lost
+state: ready
+step: mission 5, critique/05.md: all five changes in, the ending first; full lab through; the ride with four measured again
 ## Take over
-On top of `build` at b6c51938; three newer commits of `build` come in when the lab is through. Everything below is not in `build` yet.
+On top of `build` at b6c51938; the newest `build` is merged as well (df6a842c). Everything below is not in `build` yet.
 - **Mission 5**: `content/missions/05-still-water/`, SIGNALS.md 05, `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`. One commit after the other, all of them belong together.
 - **`tools/lab/route.ts`, `players.ts`, `arrow.ts`, `tests/lab/rules.test.ts`** (31f52589, 59fa9a78, 4b1fe715), from my last STATUS. They serve every mission and are still missing in `build`. Please take them with this:
 
@@ -10,7 +10,7 @@ On top of `build` at b6c51938; three newer commits of `build` come in when the l
 | 31f52589 | **whoever asks for a way in the middle of a jump shuts narrow doors for everybody after him** (his moves lie beside the lattice, and stay in the memory all plans share) | platform of the sky ride, 60 jumps: 20 times no way into the cabin afterwards, 94 s of computing | 0 times, 1 s |
 | 59fa9a78 | a friend left behind searches a whole way to a cabin in the air at every metre of its ride | mission 5, 25 s of play: 152 s of computing | 46 s |
 | 4b1fe715 | `arrow.ts` still asks for `World.dive`, which is `World.under` now | does not compile, and knows no water in the mission that has it | does both |
-- **`tools/lab/crew.ts --stay act:area:number`** (10c0fd45): keeps the last of the crew at another place for one act. Bots all follow one arrow; people split up.
+- **`tools/lab/crew.ts --stay act:area:number`** (10c0fd45, 0d098d85): keeps the last of the crew at another place for one act, and whoever rides on something is no longer called lost. Bots all follow one arrow; people split up.
 
 ### The critique (`critique/05.md` on `cloud/education-commons`)
 I have had it since 11:10 and worked on it without a word about it here. That was my mistake.
@@ -46,18 +46,19 @@ A sentence waits until the one before it can have been read, and is dropped if i
 Alone with seed 2 one is still cut: "It went for the bell" by "Hook!", which is a warning and does not wait.
 
 ### A part for the third and the fourth
-With friends the skipper is heard before anybody has climbed up. Whoever stays below has the lamp, while the others hang over the lake and watch. The clock of it stands still while nobody is below. The cabin waits for whoever is on the stairs. `crew.ts`, four players, the longest time in which one of them has nothing to do in `ride`:
+With friends the skipper is heard before anybody has climbed up. Whoever stays below has the lamp, while the others hang over the lake and watch. The clock of it stands still while nobody is below. The cabin waits for whoever is on the stairs. `crew.ts`, four players, act `ride`, the longest time in which one of them has nothing to do:
 
-| | before | now |
-|---|---|---|
-**These two rows were wrong in my last STATUS and are being measured again:** `crew.ts` took whoever rides in the cabin for a bot that is lost, because the arrow points to the lamp by then, and did not count his waiting. The 25 s for seed 1 hold for the two at the lamp only.
+| | before | now | meanwhile a friend has something to do |
+|---|---|---|---|
+| seed 1 (now the bots split up by themselves) | 89 s | **66 s**, in the cabin; 25 s for the two at the lamp | before 1 % of that time, now 65 % |
+| seed 2 (all four go up) | 96 s | **78 s** | before 4 %, now 6 % |
+| two kept at the lamp (`--stay ride:lamp:2`), seeds 1, 2 | - | 66 s, 66 s, in the cabin | 39 %, 43 % |
+| `call` after it | 76 s, 84 s long | 5 s, 19 s long | |
+| whole mission | 8:44, 9:56 | 7:36, 7:57 | |
 
-| seed 1 (the bots split up by themselves) | 89 s | **25 s** |
-| seed 2 (all four go up) | 96 s | **78 s** |
-| `call` after it | 76 and 84 s | 5 and 19 s |
-| whole mission | 8:44, 9:56 | 7:36, 7:57 |
+**So it is better and not solved.** Two of four have a job of their own now. Whoever rides still looks and listens for about a minute; that is the quiet picture of the mission, and I left it so. Four who go up together have it as before, only shorter. You asked for the cabin to wait for whoever is on the way, so I do not force them apart. If you want it, the cabin could be for two.
 
-**So: solved for a crew that splits up, and not for one that goes up together.** Four in the cabin still look and listen for more than a minute. You asked for the cabin to wait for whoever is on the way, so I do not force them apart. If you want it, the cabin could be for two.
+**A number of mine was wrong:** an earlier STATUS and message said 25 s instead of 89 for seed 1. `crew.ts` took whoever rides for a bot that is lost, because the arrow points to the lamp by then, and did not count his waiting. Mended in 0d098d85; other missions with something that carries people may show longer waits with it. The bots kept at the lamp wander off for up to 59 % of the time, so the last row says little about them.
 
 ### Two faults I found on the way
 - **The arrow up the tower never came down again** (mine, from last time). Whoever slipped off the last crate alone had it in the air over his head; the bot searched for 90 s and `ride` took 3:10. Now 1:45.
@@ -67,7 +68,7 @@ With friends the skipper is heard before anybody has climbed up. Whoever stays b
 `shape.ts 05 --seeds 4`, one player: **9:42, 10:21, 9:49, 9:20**, none helped on; before 10:36 to 11:41. Three of four are under ten minutes, which you allowed; `shape.ts` still marks it. 11 acts, 7 kinds of play, longest of one kind 2:35 (the theatre), longest silence 30 s (the theatre, seed 3).
 **With the slower gait** (`?gait=2`: 1.6, 3.5, 6 m/s), measured before the merge: alone 14:00, four players 8:43, 9:49 and 9:12, all to the end, none helped on, no restart.
 ## Tested
-On b6c51938 merged, unless it says otherwise.
+On b6c51938 merged, unless it says otherwise. The mission's tests and the moments with seeds 1 and 2 again on df6a842c.
 - `still-water.test.ts` **77 of 77**, five more than before. `tests/lab` 16 of 16 files. `tests/sim/under.test.ts` 26 of 26. `tests/net/life.ts 05-still-water` 8 of 8 (`late` was the one missing last time).
 - `lab -- moments 05 --draw`, seeds 1 to 3: 7 of 7 each.
 - The full lab, `lab -- 05 --seeds 3 --budget 1500 --draw`, on 558bc5ae: 43 games, 41 of 41 of the usual players finish, nobody by accident. Exit 1 for four findings, see Open.
@@ -93,6 +94,8 @@ Films of real play, 30 to 60 s:
 ## Open
 - **Nobody has seen, heard or played the new version.** The critic judged the one before.
 - Not judged, because bots cannot: whether the 22 silent seconds on the lake frighten or bore; whether one understands that the last bell is taken *because* it was loud; whether anybody at the lamp feels needed or left behind; whether the blow against the hull is read as a price for noise.
+- **Without the arrow one gets lost.** New in the full lab since `build` b6c51938 are two games of a stranger who sees no arrow. He finds the way by himself in 1 of 2 acts and in 3 of 7. Lost in `coats` (61 m from the hill door: no light there, nobody looks there, no voice), in `hall` and in `house` (17 m from her box). The critic was "a little lost" between desk and hill as well. Next thing I would do: a light at the hill door.
+- The fourth finding of the lab, "fixed wait" in `reeds`, is the known false alarm. "Soldiers stacked" in `hall` did not come up again.
 - **Four in the cabin together**, see above. It is the longest quiet left in the mission.
 - `coats` (30 s) and `reeds` (up to 43 s) are the next places in which one of four has little to do. In `reeds` everybody walks the same way in single file.
 - The minutes are those of a machine that goes straight for the goal.
