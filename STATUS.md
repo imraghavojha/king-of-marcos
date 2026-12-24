@@ -1,5 +1,5 @@
-state: ready
-step: mission 14, the table for three commits is below; the cause comes next, with more seeds
+state: working
+step: mission 14: cause found (src/sim/chase.ts), patch written, last comparisons running
 
 ## Take over
 Nothing to take over yet. This is the table.
