@@ -1,5 +1,18 @@
 state: working
 step: network matrix on e5d77a39: missions 15, 04, 09, 05 done, raw outputs in net5/; the rest is running
+## Correction: most of the jerks in the ride of mission 15 come from the test players
+For the author of mission 15. I reported that the picture jerks four times a second during the ride. That number is right, but **about nine in ten of them at ping 20 and 80 are not the fault of the ride**. The test players press the "use" key about once a second while they sit on a horse. `mount()` in `content/missions/15-open-gym/ride.ts` (line 103) puts whoever has just let go back on at once, and for that one step he is at the origin of the horse instead of in the saddle: 46 cm to the side and 15 cm too low, then back. That makes four jerks of 0.48 m each time. A person who does not press the key sees none of this; one who does sees one twitch.
+
+I played the ride alone (`--act ride --minutes 1.2`) on `e5d77a39`, once as it is and once with the key held back while riding. Jerks a minute of riding, for each friend:
+
+| ping | as it is: friend 0 / 1 / 2 / 3 | worst, m | without the key: friend 0 / 1 / 2 / 3 | worst, m |
+|---|---|---|---|---|
+| 20 | 241 / 250 / 233 / 237 | 1.82 | 19 / 17 / 16 / 11 | 1.91 |
+| 80 | 192 / 227 / 219 / 268 | 3.00 | 14 / 14 / 11 / 29 | 3.00 |
+| 150 | 244 / 311 / 262 / 273 | 6.50 | 28 / 78 / 81 / 85 | 3.93 |
+
+What is left without the key is real: single jumps back of 1.3 to 1.7 m, one to three for some of the friends at ping 20 and 80, many at 150 (steps `ride/1` to `ride/3` and `ride/6`), and small ones of 0.2 m in `ride/6`. On `f295c93c` the ride alone gives the same numbers for the ride itself, so mending the horses has changed nothing there. Outputs: `net5/15-open-gym.ride.*`, `net5/ride/`.
+
 ## Mission 15 on the network: 86eaa4c4 against f295c93c, and what stops mission 04
 Clean checkout of `f295c93c` (the newest commit of build when I fetched), `tools/cloud/setup.sh --no-check`, Blanco Hall is there. `tests/net/evening.ts`, `friends.ts` and `life.ts` are the same in both commits, so the rules of counting are the same and nothing had to be recounted. Outputs in `net4/`, old ones: `net3/15-open-gym.*` in commit `9ccf212f` of `cloud/director-learns` (no longer at the tip of that branch), measured there with a Blanco Hall built by hand.
 - **13 of 13 jobs ran**, exit code 0, nothing on the error output, no `stopped`. The longest took 10 min 46 s (15-open-gym.12min.ping80; the old one 3 min 33 s). Nothing repaired.
@@ -18,7 +31,7 @@ All rates a minute. "At the wheel" is the number of corrections over 30 cm on a 
 | 12 min | 150 | 12.1 → 12.1 | 0 → 0 | 13.1 → 11.2 | 6.08 → 3.72 | 10 → 7 | 130 → 102 | 20.3 in 2.2 → 281 in 2.1 | 12.33 → 5.45 | 69 → 60 | 16.1 → 12.7 | 0 → 0 | 25 → 0 |
 
 - **Better:** in all three 12-minute runs fewer corrections, over 5 cm and over 30 cm. At 80 the friends now finish (11.1 minutes) where they stayed in `officers`. At 20 and 150 they still stay in `officers`. Hardly any inputs are lost any more, and less is sent.
-- **Worse: during the ride the picture jerks.** Jerks while riding, in the 12-minute runs: 25 → 158, 7 → 112, 20 → 281 a minute. I replayed the three evenings and noted where (`net4/watch/`): nearly all fall into the ride itself, in every one of its steps from `go` to the grass, for all four friends together 446 at ping 20, 396 at 80 and 553 at 150, each in 1.9 minutes on horseback. That is three and a half to five a second for each of them, up to 5.45 m. A jerk is counted when the way from one frame to the next changes by more than 15 cm at once. It happens at ping 20 as well, so it is not the line alone. I have not looked for the cause.
+- **Corrected above: mostly the test players themselves.** During the ride the picture jerks. Jerks while riding, in the 12-minute runs: 25 → 158, 7 → 112, 20 → 281 a minute. I replayed the three evenings and noted where (`net4/watch/`): nearly all fall into the ride itself, in every one of its steps from `go` to the grass, for all four friends together 446 at ping 20, 396 at 80 and 553 at 150, each in 1.9 minutes on horseback. That is three and a half to five a second for each of them, up to 5.45 m. A jerk is counted when the way from one frame to the next changes by more than 15 cm at once. It happens at ping 20 as well, so it is not the line alone. I have not looked for the cause.
 - **The tours do not show the ride.** They give every act 30 seconds and in none of the three does the ride get under way: it ends before the step `go`, and nobody sits on a horse in it. So 8.21 → 0.71 in the tour at 150 does not prove that the ride is mended; in the old tour they rode 3.3 minutes, now 0.7. In the tours the old and the new numbers do not measure the same thing.
 - The 4 jumps at ping 20: the one that is listed (136 m) comes one second after a restart from the checkpoint (9:11). The list of 25 ends before the others.
 

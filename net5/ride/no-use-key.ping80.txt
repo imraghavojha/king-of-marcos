@@ -1,0 +1,54 @@
+GAME {"mission":"15-open-gym","ping":80,"seed":1,"minutes":1.3,"acts":"stable ride field duel","complete":0,"pulls5cm":13.6,"pulls30cm":2.86,"jumps":2,"kbs":10.5,"kbsTop":13.8,"missing":0,"late":0,"twice":0,"waited":4.3,"dropped":0,"lost":0,"statuses":"","wall":69,"stopped":""}
+  PULL at the wheel                 55  >5cm    42  >30cm   10  middle 0.08  worst 3.57
+  PULL on a moving piece            19  >5cm    16  >30cm    0  middle 0.11  worst 0.16
+  PULL put somewhere                 8  >5cm     8  >30cm    8  middle 47.52  worst 48.69
+  PULL getting in or out             5  >5cm     5  >30cm    5  middle 0.92  worst 2.08
+  PULL in a crowd                    3  >5cm     2  >30cm    2  middle 0.31  worst 0.36
+  PULL beside a vehicle              2  >5cm     2  >30cm    1  middle 1.45  worst 1.45
+  JERKS a minute: on foot 19, riding 16.9 in 3.1 minutes, worst 3 m
+  PICTURE a friend is more than 0.5 m away from his place: 162 in 611 looks
+  PICTURE a vehicle is more than 1 m away from its place: 106 in 611 looks
+  PICTURE a soldier near by is in the wrong place: 32 in 611 looks
+  PICTURE told differ: 1 in 611 looks
+  JERK friend 0 42.92s 3.00 m driving
+  JERK friend 0 42.93s 1.52 m driving
+  JERK friend 0 42.9s 1.42 m driving
+  JERK friend 0 62.47s 1.03 m stand
+  JERK friend 0 62.45s 1.00 m stand
+  JERK friend 0 16.7s 0.38 m stand
+  JERK friend 1 28.88s 1.52 m driving
+  JERK friend 1 28.87s 1.48 m driving
+  JERK friend 1 28.83s 1.48 m driving
+  JERK friend 1 28.82s 1.31 m driving
+  JERK friend 1 77.25s 0.85 m stand
+  JERK friend 1 77.27s 0.83 m stand
+  JERK friend 2 67.57s 0.92 m stand
+  JERK friend 2 67.55s 0.92 m stand
+  JERK friend 2 41.45s 0.52 m driving
+  JERK friend 2 41.42s 0.46 m driving
+  JERK friend 2 67.92s 0.26 m air
+  JERK friend 2 42.69s 0.21 m driving
+  JERK friend 3 22.86s 2.03 m driving
+  JERK friend 3 22.87s 1.98 m driving
+  JERK friend 3 44.34s 1.82 m driving
+  JERK friend 3 44.32s 1.78 m driving
+  JERK friend 3 44.31s 1.76 m driving
+  JERK friend 3 44.29s 1.57 m driving
+  AT 42.9s friend 0 0.69 m at the wheel -1223.1 19.1 59.4 | horse 0.0 m/s, expected 0.0
+  AT 62.4s friend 0 0.99 m getting in or out -1284.1 22.1 -22.9 | position [-1283.86,22.28,-23.85] -> [-1283.98,22.14,-22.96]; velocity [-0.1,0,-0.06] -> [-5.11,0,3.14]; stance "driving" -> "stand"; health 32 -> 15; use "drive" -> null; vehicle 3 -> null
+  AT 63s friend 0 0.31 m in a crowd -1285.6 22.1 -23.2 | velocity [-2.62,0,0] -> [-10.31,0,-4.67]; health 15 -> 12
+  AT 63s friend 0 0.36 m in a crowd -1286 22.1 -23.1 | position [-1284.91,22.14,-23.06] -> [-1285.14,22.14,-23.21]; velocity [-2.62,0,0.23] -> [-3.64,0,-0.39]; health 15 -> 12; crush 4096 -> 16384
+  AT 28.8s friend 1 1.51 m at the wheel -1120.3 21.1 68.9 | horse 0.0 m/s, expected 0.0
+  AT 43.8s friend 1 1.22 m at the wheel -1220.4 20.1 52.8 | horse 0.0 m/s, expected 0.0
+  AT 77.3s friend 1 0.85 m getting in or out -1284.8 22.1 -23.6 | position [-1284.86,22.28,-24.4] -> [-1284.97,22.14,-23.5]; velocity [0,0,0] -> [8.13,0,-3.86]; stance "driving" -> "stand"; health 43 -> 18; use "drive" -> null; vehicle 4 -> null
+  AT 41.4s friend 2 3.57 m at the wheel -1213.5 21 76.1 | horse 0.0 m/s, expected 0.0
+  AT 41.5s friend 2 3.50 m at the wheel -1214.5 20.2 76.3 | horse 0.0 m/s, expected 0.0
+  AT 55.6s friend 2 0.33 m at the wheel -1254.5 21.8 -3.6 | horse 11.6 m/s, expected 13.0
+  AT 67.6s friend 2 0.92 m getting in or out -1279.7 22.1 -19.7 | position [-1279.6,22.26,-20.6] -> [-1279.74,22.11,-19.7]; stance "driving" -> "stand"; health 55 -> 25; use "drive" -> null; vehicle 5 -> null
+  AT 67.9s friend 2 1.45 m beside a vehicle -1282.6 22.2 -18.9 | velocity [-4.45,0,0.37] -> [-12.27,2.6,4.83]; health 25 -> 10
+  AT 22.9s friend 3 2.08 m getting in or out -1081 21.1 99.3 | position [-1080.03,21.09,98.44] -> [-1081.03,21.12,99.26]; velocity [2.18,0,-1.44] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 6
+  AT 29.2s friend 3 1.50 m at the wheel -1116.9 21.1 71.9 | horse 0.0 m/s, expected 0.0
+  AT 43.3s friend 3 0.41 m at the wheel -1225.2 18.3 66.5 | horse 0.0 m/s, expected 0.0
+  AT 44.3s friend 3 1.79 m at the wheel -1221.1 19.8 54.8 | horse 0.0 m/s, expected 0.0
+  AT 44.4s friend 3 0.41 m at the wheel -1220.7 20 53.7 | horse 0.0 m/s, expected 0.0
+  AT 68.8s friend 3 0.92 m getting in or out -1279.4 22.1 -19.2 | position [-1279.29,22.26,-20.08] -> [-1279.44,22.11,-19.18]; stance "driving" -> "downed"; health 38 -> 0; use "drive" -> null; vehicle 6 -> null

@@ -1,0 +1,63 @@
+GAME {"mission":"15-open-gym","ping":150,"seed":1,"minutes":1.3,"acts":"stable ride field duel","complete":0,"pulls5cm":38.3,"pulls30cm":20.21,"jumps":2,"kbs":10.9,"kbsTop":15.5,"missing":0,"late":0,"twice":0,"waited":13.2,"dropped":0,"lost":0,"statuses":"","wall":70,"stopped":""}
+  PULL at the wheel                230  >5cm   153  >30cm   87  middle 0.14  worst 3.76
+  PULL on a moving piece            22  >5cm    10  >30cm    0  middle 0.04  worst 0.20
+  PULL put somewhere                 8  >5cm     8  >30cm    8  middle 47.52  worst 48.69
+  PULL getting in or out             4  >5cm     4  >30cm    4  middle 1.51  worst 1.58
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.14  worst 0.14
+  PULL beside a vehicle              1  >5cm     1  >30cm    0  middle 0.11  worst 0.11
+  JERKS a minute: on foot 15.1, riding 64.9 in 3.2 minutes, worst 3.93 m
+  PICTURE a friend is more than 0.5 m away from his place: 169 in 612 looks
+  PICTURE a vehicle is more than 1 m away from its place: 102 in 612 looks
+  PICTURE a soldier near by is in the wrong place: 43 in 612 looks
+  PICTURE a soldier near by is missing: 12 in 612 looks
+  PICTURE told differ: 3 in 612 looks
+  PICTURE course differ: 2 in 612 looks
+  JERK friend 0 41.42s 1.79 m driving
+  JERK friend 0 41.4s 1.79 m driving
+  JERK friend 0 41.13s 1.74 m driving
+  JERK friend 0 41.12s 1.69 m driving
+  JERK friend 0 42.1s 1.66 m driving
+  JERK friend 0 44.9s 1.65 m driving
+  JERK friend 1 39.39s 3.93 m driving
+  JERK friend 1 34.22s 3.24 m driving
+  JERK friend 1 33.89s 3.24 m driving
+  JERK friend 1 24.86s 3.24 m driving
+  JERK friend 1 30.49s 3.04 m driving
+  JERK friend 1 30.47s 2.86 m driving
+  JERK friend 2 46.42s 3.24 m driving
+  JERK friend 2 35.66s 3.21 m driving
+  JERK friend 2 29.81s 1.66 m driving
+  JERK friend 2 26.79s 1.65 m driving
+  JERK friend 2 46.34s 1.65 m driving
+  JERK friend 2 44.81s 1.65 m driving
+  JERK friend 3 29.66s 3.23 m driving
+  JERK friend 3 28.96s 3.22 m driving
+  JERK friend 3 42.01s 1.94 m driving
+  JERK friend 3 42.02s 1.86 m driving
+  JERK friend 3 41.99s 1.83 m driving
+  JERK friend 3 41.97s 1.77 m driving
+  AT 21.9s friend 0 0.34 m at the wheel -1089.6 21.1 90.7 | horse 0.2 m/s, expected 0.2
+  AT 37.9s friend 0 0.35 m at the wheel -1204.4 21.4 75.8 | horse 0.0 m/s, expected 0.0
+  AT 38.7s friend 0 2.15 m at the wheel -1210.1 22 75.8 | horse 0.0 m/s, expected 0.0
+  AT 38.8s friend 0 0.36 m at the wheel -1210.1 22 75.8 | horse 0.0 m/s, expected 0.0
+  AT 38.8s friend 0 1.47 m at the wheel -1212.6 21.5 76 | horse 0.0 m/s, expected 0.0
+  AT 41.1s friend 0 0.54 m at the wheel -1223.5 18.9 60.6 | horse 0.0 m/s, expected 0.0
+  AT 42.1s friend 0 1.23 m at the wheel -1219.8 20.5 49.8 | horse 0.0 m/s, expected 0.0
+  AT 42.1s friend 0 0.41 m at the wheel -1219.8 20.5 49.8 | horse 0.0 m/s, expected 0.0
+  AT 42.2s friend 0 0.41 m at the wheel -1219.8 20.5 49.8 | horse 0.0 m/s, expected 0.0
+  AT 42.2s friend 0 1.63 m at the wheel -1219.7 20.8 48.2 | horse 0.0 m/s, expected 0.0
+  AT 42.2s friend 0 2.04 m at the wheel -1219.6 21 47.8 | horse 0.0 m/s, expected 0.0
+  AT 42.3s friend 0 0.41 m at the wheel -1219.6 21.1 47.4 | horse 0.0 m/s, expected 0.0
+  AT 44.3s friend 0 1.63 m at the wheel -1230.4 21.9 26.9 | horse 0.0 m/s, expected 0.0
+  AT 44.5s friend 0 1.22 m at the wheel -1233 21.9 23.8 | horse 0.0 m/s, expected 0.0
+  AT 44.8s friend 0 1.63 m at the wheel -1235.6 21.9 20.7 | horse 0.0 m/s, expected 0.0
+  AT 44.9s friend 0 1.63 m at the wheel -1236.7 21.9 19.5 | horse 0.0 m/s, expected 0.0
+  AT 53.5s friend 0 1.29 m at the wheel -1258.6 21.8 -8.2 | horse 6.5 m/s, expected 10.8
+  AT 22.6s friend 1 0.35 m at the wheel -1088.1 21.1 92.2 | horse 0.0 m/s, expected 0.0
+  AT 24.8s friend 1 1.63 m at the wheel -1100.3 21.1 80.9 | horse 0.0 m/s, expected 0.0
+  AT 24.8s friend 1 1.63 m at the wheel -1101.1 21.1 80.4 | horse 0.0 m/s, expected 0.0
+  AT 27.8s friend 1 1.63 m at the wheel -1124.6 21.1 64.8 | horse 0.0 m/s, expected 0.0
+  AT 27.8s friend 1 1.63 m at the wheel -1125.3 21.1 64.2 | horse 0.0 m/s, expected 0.0
+  AT 30.4s friend 1 1.49 m at the wheel -1148.6 21.1 58.9 | horse 0.0 m/s, expected 0.0
+  AT 30.5s friend 1 1.32 m at the wheel -1149 21.1 58.5 | horse 0.0 m/s, expected 0.0
+  AT 33.9s friend 1 1.63 m at the wheel -1169.1 21.1 59.3 | horse 0.0 m/s, expected 0.0
