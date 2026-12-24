@@ -1,0 +1,25 @@
+GAME {"mission":"09-top-down","ping":150,"seed":1,"minutes":3.9,"acts":"roof knocking down lean cloth out look over","complete":4,"pulls5cm":12.3,"pulls30cm":0.37,"jumps":1,"kbs":12.6,"kbsTop":31,"missing":0,"late":0,"twice":0,"waited":13.1,"dropped":0,"lost":0,"statuses":"","wall":124,"stopped":""}
+  PULL beside a vehicle            202  >5cm   106  >30cm    3  middle 0.06  worst 0.36
+  PULL on foot                      74  >5cm    43  >30cm    1  middle 0.06  worst 0.35
+  PULL on a moving piece            34  >5cm    14  >30cm    0  middle 0.04  worst 0.22
+  PULL put somewhere                17  >5cm    16  >30cm   16  middle 4.28  worst 6.20
+  PULL getting in or out             2  >5cm     2  >30cm    2  middle 4.08  worst 4.08
+  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 4.74  worst 4.74
+  JERKS a minute: on foot 0.9, riding 30.1 in 0.1 minutes, worst 4.77 m
+  PICTURE walls that stand here and not there, or the other way round: 176 in 1877 looks
+  PICTURE a soldier near by is in the wrong place: 125 in 1877 looks
+  PICTURE a friend is more than 0.5 m away from his place: 101 in 1877 looks
+  PICTURE a soldier near by is missing: 37 in 1877 looks
+  PICTURE props differ: 30 in 1877 looks
+  PICTURE told differ: 15 in 1877 looks
+  PICTURE another act: 2 in 1877 looks
+  PICTURE ladders differ: 2 in 1877 looks
+  PICTURE course differ: 1 in 1877 looks
+  PICTURE panels apart: 192 940 940 192
+  AT 87.1s friend 2 4.74 m stunt hang 137.3 -7.4 63.7 | position [141.68,-9.23,62.65] -> [137.21,-7.39,63.01]; velocity [-2.58,-2.98,-1.39] -> [-1.77,0,1.36]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "mantle" -> "stand"; stunt {"kind":"hang","on":0,"u":1.79,"t":3,"n":0,"face":0.94} -> undefined
+  AT 190s friend 2 0.30 m beside a vehicle 93.4 -23.3 20.6 | position [93.49,-23.33,20.9] -> [93.48,-23.33,20.82]
+  AT 190.3s friend 2 0.32 m beside a vehicle 93.4 -23.3 20.5 | the same
+  AT 190.3s friend 2 0.36 m beside a vehicle 93.5 -23.3 20.8 | the same
+  AT 233.2s friend 2 3.16 m getting in or out 93 -23.1 21.7 | position [96.17,-23.55,23.2] -> [93,-23.13,21.75]; velocity [-2.9,0,-3.49] -> [-0.1,0,-0.08]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 67.2s friend 3 0.35 m on foot 135.4 -7.4 61.8 | the same
+  AT 233.1s friend 3 4.08 m getting in or out 92.4 -23.1 22.5 | position [96.16,-23.58,23.9] -> [92.37,-23.13,22.55]; velocity [1.7,0,-2.02] -> [-0.04,0,-0.03]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":143.43,"y":-23.34,"z":55.01} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":143.43,"y":-23.34,"z":55.01}; stance "stand" -> "driving"; vehicle null -> 0

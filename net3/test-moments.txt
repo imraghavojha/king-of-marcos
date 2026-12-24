@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms
+ok 1 - he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms
+  ---
+  duration_ms: 419.309798
+  type: 'test'
+  ...
+# Subtest: he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms
+ok 2 - he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms
+  ---
+  duration_ms: 253.833734
+  type: 'test'
+  ...
+# Subtest: a friend takes his wrist and pulls him up, at 80 ms
+ok 3 - a friend takes his wrist and pulls him up, at 80 ms
+  ---
+  duration_ms: 236.49495
+  type: 'test'
+  ...
+# Subtest: a friend takes his wrist and pulls him up, at 150 ms
+ok 4 - a friend takes his wrist and pulls him up, at 150 ms
+  ---
+  duration_ms: 395.00471
+  type: 'test'
+  ...
+# Subtest: the friend lets go in the middle of it, and he hangs again, at 80 ms
+ok 5 - the friend lets go in the middle of it, and he hangs again, at 80 ms
+  ---
+  duration_ms: 224.464862
+  type: 'test'
+  ...
+# Subtest: the friend lets go in the middle of it, and he hangs again, at 150 ms
+ok 6 - the friend lets go in the middle of it, and he hangs again, at 150 ms
+  ---
+  duration_ms: 221.811883
+  type: 'test'
+  ...
+# Subtest: who is dragged glides, and who drags hears only the gun he holds, at 80 ms
+ok 7 - who is dragged glides, and who drags hears only the gun he holds, at 80 ms
+  ---
+  duration_ms: 164.202498
+  type: 'test'
+  ...
+# Subtest: who is dragged glides, and who drags hears only the gun he holds, at 150 ms
+ok 8 - who is dragged glides, and who drags hears only the gun he holds, at 150 ms
+  ---
+  duration_ms: 162.387736
+  type: 'test'
+  ...
+# Subtest: on the rope he is where his friends see him, and a friend frees him, at 80 ms
+ok 9 - on the rope he is where his friends see him, and a friend frees him, at 80 ms
+  ---
+  duration_ms: 305.764609
+  type: 'test'
+  ...
+# Subtest: on the rope he is where his friends see him, and a friend frees him, at 150 ms
+ok 10 - on the rope he is where his friends see him, and a friend frees him, at 150 ms
+  ---
+  duration_ms: 350.732803
+  type: 'test'
+  ...
+# Subtest: one bottle flies, even over a line that is stuck, and no grenade is shown, at 80 ms
+ok 11 - one bottle flies, even over a line that is stuck, and no grenade is shown, at 80 ms
+  ---
+  duration_ms: 233.503916
+  type: 'test'
+  ...
+# Subtest: one bottle flies, even over a line that is stuck, and no grenade is shown, at 150 ms
+ok 12 - one bottle flies, even over a line that is stuck, and no grenade is shown, at 150 ms
+  ---
+  duration_ms: 181.540616
+  type: 'test'
+  ...
+# Subtest: while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 80 ms
+ok 13 - while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 80 ms
+  ---
+  duration_ms: 171.117836
+  type: 'test'
+  ...
+# Subtest: while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 150 ms
+ok 14 - while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 150 ms
+  ---
+  duration_ms: 218.550195
+  type: 'test'
+  ...
+# Subtest: a big moment brings in all four, and each closes his eyes over the jump, at 80 ms
+ok 15 - a big moment brings in all four, and each closes his eyes over the jump, at 80 ms
+  ---
+  duration_ms: 1077.344059
+  type: 'test'
+  ...
+# Subtest: a big moment brings in all four, and each closes his eyes over the jump, at 150 ms
+ok 16 - a big moment brings in all four, and each closes his eyes over the jump, at 150 ms
+  ---
+  duration_ms: 831.136963
+  type: 'test'
+  ...
+# Subtest: the ground goes from under both, and an edge opens while he jumps for it, at 80 ms
+ok 17 - the ground goes from under both, and an edge opens while he jumps for it, at 80 ms
+  ---
+  duration_ms: 237.849049
+  type: 'test'
+  ...
+# Subtest: the ground goes from under both, and an edge opens while he jumps for it, at 150 ms
+ok 18 - the ground goes from under both, and an edge opens while he jumps for it, at 150 ms
+  ---
+  duration_ms: 264.984098
+  type: 'test'
+  ...
+# Subtest: every scene has a sentence
+ok 19 - every scene has a sentence
+  ---
+  duration_ms: 0.456881
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6363.505676

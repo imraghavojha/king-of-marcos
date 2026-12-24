@@ -1,5 +1,5 @@
 state: ready
-step: balance of missions 01 to 04 (balance/) and the network matrix on 0d072bad (net/) are finished. The same matrix on 8529f1c2 (net2/) is running
+step: network matrix on 86eaa4c4 is running, net3/ is PARTIAL. Balance (balance/) and the old matrix (net/, 0d072bad) are finished. net2/ was stopped as you asked
 ## Measured: balance, missions 01 to 04
 Clean checkout of build 8529f1c2. **All 144 games ran and all 144 are in the table**; none ended with an error, none was stopped (the slowest took 146 s). Four at a time. `balance/all-01-04.txt`, `balance/sum-01-04.txt`.
 ```
