@@ -3,7 +3,7 @@ step: built, measured and tested as far as this machine can; the look needs the 
 ## Take over
 - `src/client/characters/motion/`: feet that stand, weight, balance, blends, getting up, hands, horse. Start with its `README.md`; ideas and sources in `SOURCES.md`.
 - Try everything without touching your checkout: `bash src/client/characters/motion/hooks/try.sh`, then `npm run dev` in the folder it names, `?mission=yard-bodies` and `?mission=yard-stairs`.
-- Keep a part: `git apply src/client/characters/motion/hooks/players.patch` (or `army`, `yard`). Each works without the others.
+- Keep a part: `git apply src/client/characters/motion/hooks/players.patch` (or `army`, `yard`). Each applies without the others; they were tested together.
 - Films as numbers, today and with the new feet: `motion/sheets/*.json`.
 ## Tested
 - **Slide of a foot, planted, per step:** players 3.17 cm today, 0.20 with the patch (2 of 231 steps over 1 cm); soldiers 6.90 and 0.01, with the players' clips standing in for the army's. Slide from touch to lift: players 11.0 and 0.65, and 46 of 231 steps are still over 1 cm there. All numbers, also the worse ones: `motion/README.md`.
@@ -16,7 +16,7 @@ step: built, measured and tested as far as this machine can; the look needs the 
 ## Pictures, please
 Hour 10, clear, with the three patches. Everything in the yard, so nothing has to be built.
 1. **Do the soldiers' shoes look right?** `yard-bodies`, camera [1600, -33.1, -270], target [1600, -33.4, -274.5]: walk a half circle around the four guards, 6 s. I want to know whether they step round believably, and whether the back looks wrung when it turns up to 43 degrees against the hips.
-2. **The first frame of the army at all.** The shader has never run on a graphics chip and was never drawn. Any picture with 50 men, `yard-bodies` after 40 s, camera [1600, -32.4, -262], target [1600, -33.5, -280].
+2. **The first frame of the army at all.** The shader has never run on a graphics chip and was never drawn. `yard-bodies` with its nine men, camera [1600, -32.4, -262], target [1600, -33.5, -280].
 3. **A hit that does not kill.** Same place, one pistol shot at the knight's shield from 8 m, 2 s in slow motion from the side, camera [1606, -33, -274], target [1603, -33, -274]. Sway and one step, or a stumble that looks drunk?
 4. **Stairs.** `yard-stairs`, third person, from the side: camera [1604, -32.6, -274], target [1600, -32.8, -273]: up, stop in the middle, turn, down. Do heels go through the edges, do hips glide or bob?
 5. **Sprint and stop** of a player, side view, today and with the patch next to each other. My numbers say that the knees move more suddenly than today. Does it show?
