@@ -16,7 +16,7 @@ Hook lines in `src/client/stage/missions/12.ts`: the import, `fire(f)` after `li
 ## Tested
 All on build 86330cbf, the code of this branch.
 - `lab -- moments 12 --draw`, seeds 1, 2, 3: all seven players saw it each time, 21 of 21. "runs back" and "shoots elsewhere" refuse one step in some games, which the rule allows.
-- `lab -- 12 --who quiet --seeds 6 --budget 480`: 5 of 6 finished, control 1 of 1, no broken rule. 7:43, 5:55, 9:37, 7:52, 6:50 for seeds 1, 2, 3, 5, 6. Before the fire: 7:41, 6:14, 6:03, 7:18, 6:31. Seed 4 stays in `dark` for 25 minutes, with and without the fire. The fire itself takes 65 to 75 s.
+- `lab -- 12 --who quiet --seeds 6 --budget 480`: 5 of 6 finished, control 1 of 1, no broken rule. 7:43, 5:55, 9:37, 7:52, 6:50 for seeds 1, 2, 3, 5, 6. Before the fire: 7:41, 6:14, 6:03, 7:18, 6:31. Seed 4 stays in `dark` for 25 minutes, with and without the fire. The act `fire` takes the quiet player 78 to 84 s.
 - `lab -- curve 12`: seed 1 12:05, helped on 5 times (before 13:41, 7 times). Seed 2 7:09, helped on once (before 6:18). It still finds one long stretch of the same from 0:34 in `quiet`, in both games. That is before the fire.
 - `fire-12.test.ts` 10 of 10, `quiet-floor.test.ts` 13 of 13, `life-12.test.ts` 27 of 27, `every-4.test.ts` for mission 12 3 of 3, tsc clean.
 - `tests/stage/stage.test.ts`: 5 fail, and the same 5 fail without my work. One of them is mission 12: `benchLamp` is drawn twice in `names`.
