@@ -18,6 +18,7 @@ export function ways(f: Frame) {
   if (near(12, 13)) aerial(f);
   if (near(10)) bar(f);
   if (near(9)) nine(f);
+  if (near(8, 9, 10)) crate(f);
   if (near(3, 4, 5)) lift(f);
   if (near(3) && !f.has('kellam/fall/6')) ward(f);
   if (near(1, 2) && !f.has('kellam/fall/6')) archive(f);
@@ -60,6 +61,22 @@ function bar(f: Frame) {
   if (f.has('kellam/fall/3') || f.has('bar/taken')) return;
   const at = f.at('bar', 0, -0.48);
   f.put('bar', 'wreckingBar', f.at(at, 0.1, 0.44, 0), { yaw: TO.hill - Math.PI / 2, pitch: 1.2 });
+}
+
+// ---- The pond stairs. A chest with a lamp on it, and the hammer one of them has forgotten at the top.
+function crate(f: Frame) {
+  if (!f.has('crate/steps') || f.has('eight/goes')) return;
+  const at = f.at('crate'), by = carried(f, 'crate/lamp/', 'eight/goes');
+  // Carried it hangs between them, and rocks a little with every step.
+  const lies = f.has('crate/there') || f.has('crate/heard') || f.has('crate/free') || (f.has('crate/down') && !f.has('crate/up')), up = lies ? 0 : 0.42;
+  const chest = f.at(at, 0, up), rocks = lies ? 0 : 0.03 * Math.sin(f.t * 5.2);
+  f.put('crate', 'tollChest', chest, { yaw: TO.hill, roll: rocks });
+  if (!by) f.lamp('crateLamp', f.at(chest, 0, 0.64), true, 260);
+  else {
+    const hand = f.at(by.position, 0.34, by.stance === 'crouch' ? 0.45 : 0.75, -0.3, by.yaw);
+    f.lamp('crateLampHeld', hand, true, 260);
+  }
+  if (!f.has('crate/found')) f.put('hammer', 'mallet', spot(9, -8.7, -0.5, 0.17), { yaw: 0.7 });
 }
 
 // ---- Nine
