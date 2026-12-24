@@ -1,0 +1,5 @@
+mission                   games  seen in  groups sent  two at once
+11-last-mile                  8       0%          0.0          0 s
+12-quiet-floor                8      50%          0.6          0 s
+13-bus-loop                   8      38%          0.8          0 s
+all                          24      29%          0.5          0 s

@@ -1,5 +1,25 @@
 state: ready
-step: measured missions 09 to 12 at commit 68df7536 (`balance2/`); the river-side buildings are all finished, see below
+step: measured the answers to habits in missions 11 to 13 at commit c77885ae (`balance3/`); balance of 09 to 12 and the river-side buildings are finished, see below
+## Answers to habits, missions 11 to 13
+Commit c77885ae of `build`, `tools/lab/answers.ts`, one player, 12 minutes at most, seeds 1 and 2, four pairs of habits, four games at a time. All games are in
+`balance3/answers-11 12 13.txt`, the table is `balance3/sum-11 12 13.txt`. All 24 games ran to the end, no error, nothing stopped.
+
+```
+mission                   games  seen in  groups sent  two at once
+11-last-mile                  8       0%          0.0          0 s
+12-quiet-floor                8      50%          0.6          0 s
+13-bus-loop                   8      38%          0.8          0 s
+all                          24      29%          0.5          0 s
+```
+
+- "Seen in" counts any answer. Only 3 of the 7 were for a habit the player was given: `12` roof,indoors seed 1 (indoors, 7:04), `13` still,blast seed 2 (still, 3:11),
+  `13` far,officer seed 2 (officer, 3:37). The other 4 answered something the bot showed by itself: indoors three times in `12`, still once in `13`.
+- Never seen: blast, far, roof, run, wheels.
+- Mission 11: no answer in 8 games, and in 7 of them the army never wanted one. In the eighth (run,wheels, seed 1) it wanted one for 459 s and sent nobody.
+- In all 24 games: wanted in 17, sent in 8 (11 groups), seen in 7. In 9 games it wanted one for 4.5 to 10 minutes and no group carried it.
+- From the code, not measured: habits brought along start at 0.5, `regular` answers from 0.75 (three fights with evidence), and two fights without a sign halve the
+  habit. So the bot has to show the habit again in this mission. The bots of the lab are not told to play by the habits they are given.
+- Nothing was repaired.
 ## Balance of missions 09 to 12
 Commit 68df7536 of `build`, `tools/lab/downs.ts`, five minutes of play at most, crews of 1 to 4, seeds 1 to 3, four games at a time. All games are in
 `balance2/all-09-12.txt`, the table is `balance2/sum-09-12.txt`. Asked for 144 games, 143 ended without an error.
