@@ -206,6 +206,42 @@ describe('install', { concurrency: 3 }, () => {
     await s.close();
   });
 
+  test('a new version that arrives too late never reloads the page of somebody who plays', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('late'), p = await s.visit();
+    await open(p); assert.equal(await install(p), 'ok');
+    const next = await s.publish(async (built) => { await put(built, 'city/tiles/7.bin', noise(79, 1.5e6)); });
+    await p.reload(); await p.waitForFunction(() => 'api' in window); await open(p);
+    await p.evaluate(() => { (window as unknown as { mine: boolean }).mine = true; });
+    assert.equal(await p.evaluate(() => (window as unknown as Api).api.assets.update.open(0).then(() => 'opened', (e: { reason: string }) => e.reason)), 'offline');
+    // By now everything of the new page has long arrived.
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.equal(await p.evaluate(() => (window as unknown as { mine?: boolean }).mine), true, 'still the same page');
+    await check(p);
+    // The game he plays finishes its own download now. That must not bring the old version back for the next start.
+    assert.equal(await install(p), 'ok');
+    await p.reload(); await p.waitForFunction(() => 'api' in window);
+    assert.equal((await open(p)).build, next.build);
+    await s.close();
+  });
+
+  test('the network fails after the page of a new version and before its files: the old game opens, whole', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('halfway'), p = await s.visit();
+    await open(p); assert.equal(await install(p), 'ok');
+    await s.publish(async (built) => { await put(built, 'city/tiles/7.bin', noise(78, 1.5e6)); });
+    await p.reload(); await p.waitForFunction(() => 'api' in window); await open(p);
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => { void (window as unknown as Api).api.assets.update.open(); })]);
+    await s.stopServer(); await s.context.setOffline(true);
+    await p.reload(); await p.waitForFunction(() => 'api' in window);
+    await Promise.all([p.waitForNavigation(), open(p).catch(() => {})]);
+    await p.waitForFunction(() => 'api' in window);
+    const opened = await open(p);
+    assert.deepEqual([opened.build, opened.missing], [s.manifest.build, 0]);
+    assert.ok(await p.evaluate(() => (window as unknown as Api).api.solo()) >= 10, 'solo play runs');
+    await s.close();
+  });
+
   test('a full disk is reported, and freeing space lets the install finish', async (t) => {
     if (!browser) return t.skip('Chrome is not installed');
     const s = await site('full'), p = await s.visit(), devtools = await s.context.newCDPSession(p);
