@@ -29,7 +29,10 @@ export function wayBack(c: C): Vec3 {
   if (!c.used('locker')) return LOCKER;
   if (!breath(c)) return NOOK;
   const z = Math.min(...up(c).map((p) => p.position[2]), 200), leg = ROUND.find((l) => z > l.until);
-  return leg && flat(kid(c), up(c)[0]?.position ?? NOOK) < 14 ? leg.at : leg ? kid(c) : waits(0);
+  // She is behind somebody or she is not: lost at fourteen metres, found again at seven. With one line for both the marker turns round on it, thirty times a second.
+  const away = Math.min(...up(c).map((p) => flat(kid(c), p.position)));
+  if (away > 14) c.counters['one/lost'] = 1; else if (away < 7) delete c.counters['one/lost'];
+  return !leg ? waits(0) : c.counters['one/lost'] ? kid(c) : leg.at;
 }
 export function missing(c: C) {
   const t = since(c, 'one');
