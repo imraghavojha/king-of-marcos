@@ -11,12 +11,19 @@ ONES = 'zero one two three four five six seven eight nine ten eleven twelve thir
 def number(n): return ONES[n] if n < 20 else TENS[n // 10 - 2] + (ONES[n % 10] if n % 10 else '') if n < 100 else ONES[n // 100] + 'hundred' + (number(n % 100) if n % 100 else '') if n < 1000 else str(n)
 def norm(t): return re.sub(r'[^a-z]', '', re.sub(r'\d+', lambda m: number(int(m[0])), unicodedata.normalize('NFKD', t.lower()).encode('ascii', 'ignore').decode()))
 L = lines(); files = [f for f in sorted(glob.glob(V + 'plain/line.*.wav')) if os.path.basename(f)[:-4] in L]
+def latest():
+    # New lines shift the parts, so a take may have been heard twice: the one that belongs to the file as it is now counts.
+    done = {}
+    for f in glob.glob(V + 'heard.*.json'):
+        for k, v in json.load(open(f)).items():
+            if k in L and v['t'] >= done.get(k, v)['t']: done[k] = v
+    return done
 if 'sum' in sys.argv:
-    done = {}; [done.update(json.load(open(f))) for f in glob.glob(V + 'heard.*.json')]; bad = {k: v for k, v in done.items() if k in L and (v['match'] < .75 or not 3 < v['rate'] < 26)}
+    done = latest(); bad = {k: v for k, v in done.items() if k in L and (v['match'] < .75 or not 3 < v['rate'] < 26)}
     print(len(done), 'heard,', sum(v['match'] > .95 for v in done.values()), 'nearly word for word,', len(bad), 'not understood'); [print(f"{v['match']:.2f} {v['rate']:5.1f}", k, '|', L[k][1], '|', v['heard']) for k, v in sorted(bad.items(), key=lambda q: q[1]['match'])]
     json.dump({k: done[k] for k in bad}, open(V + 'before.json', 'w')); json.dump(sorted(bad), open(V + 'plain-bad.json', 'w')); sys.exit()
 if 'keep' in sys.argv:
-    import shutil; old = json.load(open(V + 'before.json')); done = {}; [done.update(json.load(open(f))) for f in glob.glob(V + 'heard.*.json')]; back = 0
+    import shutil; old = json.load(open(V + 'before.json')); done = latest(); back = 0
     for f in glob.glob(V + 'before/*.wav'):
         k = os.path.basename(f)[:-4]
         if k in old and old[k]['match'] >= done[k]['match']: shutil.copy2(f, V + f'plain/{k}.wav'); back += 1
