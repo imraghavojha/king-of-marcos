@@ -1,0 +1,22 @@
+Lab, mission 10, on tonight's ground: 352bcf3e (cloud/trial-ground), 24 December 2026, clean checkout with the new core (ec75bb97) and meshes (7ecc35d7), Linux, 4 processors. Nothing repaired.
+
+FIRST, npm run lab -- 10, the whole output. It stops after about 80 s and has played 4 of its 43 games in that time. A run over all 43 is going and follows below.
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 10
+
+Up to 43 games on build 4d176ec6-557235a7
+....
+
+10-epiphany
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+control                   1 of 1                       0     29      3.6   
+stranger                  0 of 1                       0      0      0.0   1 2 3
+moment, plays along       1 of 1                       0      0      0.0   
+moment, looks away        1 of 1                       0      0      0.0   
+stranger 2: found the way in 7 of 11 acts. market alone (0:19), reader alone (0:01), place alone (0:28), shot alone (0:32), houses NOT alone (8:44), list alone (0:33), two alone (0:32), one alone (3:02), wire NOT alone (6:52), drag NOT alone (3:40), power NOT alone (0:17)
+  1  stranger lost       houses                      1 games   81 s without getting nearer, still 67 m to go. Followed light "bulbIn" 18x, light "candleIn" 12x, light "droppedLight" 10x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him   (-208, -16, 656) 9:35 stranger 2
+  2  stranger lost       wire                        1 games   81 s without getting nearer, still 110 m to go. Followed light "bulbOut" 10x, light "taperLight" 9x, light "droppedLight" 7x. At the goal there is light "taperLight" and light "herTorch", but it did not draw him   (-138, -28, 747) 20:40 stranger 2
+  3  stranger lost       drag                        1 games   81 s without getting nearer, still 73 m to go. Followed light "bulbOut" 14x, light "bulbIn" 8x, light "evening" 4x. At the goal there is light "bulbOut", but it did not draw him   (-220, -25, 704) 24:20 stranger 2
+
+4 games, 42 minutes of play in 80 s (148 s of computing). No time for 39 more. Lists: content/missions/<mission>/LAB.md
