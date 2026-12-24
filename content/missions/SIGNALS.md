@@ -1675,6 +1675,22 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | rival/horn | A car horn behind you, held down, by somebody who has just found it. |
 | rival/out | Their second truck runs out without a driver. |
 | car/home | The engine is switched off. It ticks. Somewhere a screen door. |
+| wall/aims | On the wagons somebody calls one word, and three cords go tight. Eight tenths of a second. |
+| wall/volley | Two to four crossbows, one after the other. Bolts go into asphalt and boards. |
+| camp/alarm | One man shouts, a pan is beaten, and everybody by the fire is on his feet. |
+| camp/jury/looks, camp/jury/points, camp/jury/shouts | Three men on a beam: they stop talking; one whistles through his teeth, low; all three shout. |
+| camp/jury/3 | Three shields go up and are beaten with fists. They like it. |
+| pin | The pin is out. No sound of its own, wagons/loose is the sound. |
+| wagons/loose | An iron pin on asphalt, and then two long chains that run out through the spokes. |
+| oxen | A flat hand on a very large animal. |
+| oxen/bolt | Two oxen, offended. Hoofs, a yoke that creaks, a wagon dragged sideways over a kerb, and after two seconds it comes apart. |
+| hers/wheel | The truck behind the wagon starts, the gears scream, and somebody leans on the horn. |
+| hers/up | A hand, a grunt, boots on the bed of the truck. |
+| camp/mare | Where the mare is, for the stage. Nobody can use it. |
+| camp/mare/runs, camp/mare/stands | A mare pulls a peg out of the grass and runs beside you; she slows, snorts and stays. |
+| riders/meet | Horses from the front, over grass. |
+| hers/brakes | Seven tenths of a second of nothing, and then four tyres and whoever was not holding on. |
+| hers/yours | The hand brake, and the engine ticks over. |
 
 **Life.** Small situations beside the way, `life.ts`. Each prop stands where it is heard.
 

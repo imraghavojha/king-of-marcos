@@ -1,5 +1,5 @@
-state: working
-step: mission 11, the wagons on foot. The three acts are written (camp, bed, ride), now they are being walked through in the real town
+state: ready
+step: mission 11, the wagons on foot, can be played from beginning to end. Now it is being measured
 ## Take over
 Nothing yet. Work in progress: `content/missions/11-last-mile/wagons.ts`
 ## Tested

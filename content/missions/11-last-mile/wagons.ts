@@ -320,6 +320,7 @@ const off = (c: C, car: Car) => c.players.filter((p) => p.vehicle !== car.id);
 /** Use, held, at her tailgate: also when the engine says that all four seats are taken. */
 function reach(c: C, car: Car, patience: number) {
   const { s } = host(c);
+  for (const p of c.players) if (p.vehicle === car.id) for (const key of ['hers/hand/', 'hers/stands/']) delete c.counters[key + p.id];
   if (Math.abs(car.speed) > FAST) return;
   for (const p of off(c, car)) {
     const k = 'hers/hand/' + p.id, n = s.players.findIndex((q) => q.id === p.id), holds = p.health > 0 && p.vehicle === null && !!((s.kit[n]?.frame.buttons ?? 0) & Button.use) && Math.abs(p.position[1] - car.position[1]) < 1.8 && withinVehicle(car, p.position[0], p.position[2], 2.1);

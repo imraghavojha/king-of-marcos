@@ -36,19 +36,19 @@ const said = (events: SimEvent[], phase: string) => events.filter((e) => e.type 
 const says = (events: SimEvent[], text: string) => events.some((e) => JSON.stringify(e).includes(text));
 /** Where each of them stands, or undefined for whoever is left alone. `down` stays down. */
 type Where = Vec3 | undefined | null;
-interface Doing { at?: Where | Where[]; buttons?: number | number[]; until?: (e: SimEvent[]) => unknown; each?: (g: Game) => void; crouch?: boolean; health?: number }
-function run(g: Game, seconds: number, { at, buttons = 0, until, each, health = 100 }: Doing = {}) {
+interface Doing { at?: Where | Where[]; buttons?: number | number[] | ((t: number) => number); pitch?: number; until?: (e: SimEvent[]) => unknown; each?: (g: Game) => void; crouch?: boolean; health?: number }
+function run(g: Game, seconds: number, { at, buttons = 0, until, each, pitch = 0, health = 100 }: Doing = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
     g.s.players.forEach((p, k) => {
-      const list = Array.isArray(at) && (at.length === 0 || typeof at[0] !== 'number') ? (at as Where[]) : undefined, to = list ? list[k] : (at as Where), b = Array.isArray(buttons) ? buttons[k] ?? 0 : buttons;
+      const list = Array.isArray(at) && (at.length === 0 || typeof at[0] !== 'number') ? (at as Where[]) : undefined, to = list ? list[k] : (at as Where), b = typeof buttons === 'function' ? buttons(i) : Array.isArray(buttons) ? buttons[k] ?? 0 : buttons;
       if (p.health > 0) p.health = health;
       if (to && p.health > 0) {
         if (p.vehicle !== null) exit(g, p);
         p.position = [to[0], g.world.groundHeight(to[0], to[2], to[1] + 0.8), to[2]];
         p.velocity = [0, 0, 0];
       }
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: b });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch, weaponSlot: 0, buttons: b });
     });
     events.push(...tick(g));
     each?.(g);
@@ -57,7 +57,7 @@ function run(g: Game, seconds: number, { at, buttons = 0, until, each, health = 
   return events;
 }
 /** Nobody in the way of what the test is about. */
-const alone = (g: Game) => { const { view, groups, group, hp } = g.s.army; for (let i = 0; i < view.count; i++) if (!/camp.(jury|smith)/.test(groups[group[i]])) hp[i] = 0; };
+const alone = (g: Game) => { const { view, groups, group, hp } = g.s.army; for (let i = 0; i < view.count; i++) if (!/jury|smith/.test(groups[group[i]])) hp[i] = 0; };
 const board = (g: Game) => g.world.hp[g.world.panelBase(WALL)! + GATE];
 const FAR = spot(26, -6);
 /** From the opened wall to the moment she stands on the brake and hands the wheel over. */
@@ -83,8 +83,8 @@ test('no car gets through the wall, however fast, and none gets round it', () =>
   assert.equal(STAKES.length, 3);
 });
 test('there are three ways in on foot, and all of them end at the pin and at the oxen', () => {
-  const { world } = start(), G = ([x, y, z]: Vec3): Vec3 => [x, world.groundHeight(x, z, y + 1.5), z];
-  const ways: Vec3[][] = [[COVER, PIN], [COVER, spot(23.5, -12, -0.8), spot(33, 3, -1), spot(33, 15, -1), spot(20, 30, -0.9), YOKE], [COVER, [-1111, 21, 44], [-1160, 21, 36], spot(-14, 30, 0.4), YOKE]];
+  const { world } = start(), G = ([x, y, z]: Vec3): Vec3 => [x, world.groundHeight(x, z, y + 0.4), z];
+  const from = spot(8, -31, -0.4), ways: Vec3[][] = [[from, PIN], [from, spot(23.5, -12, -0.8), spot(33, 3, -1), spot(33, 15, -1), spot(20, 30, -0.9), YOKE], [from, [-1111, 21, 44], [-1160, 21, 36], spot(-14, 30, 0.4), YOKE]];
   for (const way of ways) for (let i = 1; i < way.length; i++) {
     const r = route(world, G(way[i - 1]), G(way[i]), 1.9, 200000);
     assert.ok(r.reached, `way ${ways.indexOf(way)}, stretch ${i}`);
@@ -113,8 +113,8 @@ test('a gun beside their ears does it too, and one further off does not', () => 
   for (const [at, opens] of [[spot(-4.6, 10), 1], [spot(6, 14), 0]] as const) {
     const g = start();
     run(g, 0.3, { at, each: alone });
-    g.s.players[0].pitch = -1;
-    const e = run(g, 1.5, { at, buttons: 0, each: (g) => { alone(g); g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0.9, weaponSlot: 0, buttons: g.s.time % 8 < 3 ? Button.fire : 0 }); } });
+    const e = run(g, 1.5, { at, pitch: 0.9, buttons: (t) => (t % 8 < 3 ? Button.fire : 0), each: alone });
+    assert.ok(e.some((x) => x.type === 'shot'));
     assert.equal(said(e, 'oxen/bolt'), opens);
   }
 });
@@ -213,14 +213,13 @@ test('whoever goes down on the way or falls off is fetched, she stops for that',
   exit(g, p);
   const slow: number[] = [];
   const e = run(g, 9, { each: (g) => { alone(g); if (p.vehicle === null) slow.push(Math.abs(hers(g).speed)); } });
-  assert.ok(Math.min(...slow) < 4, 'she drives on');
+  assert.ok(Math.min(...slow) < 4, `she drives on: ${slow.map((x) => x.toFixed(0)).join()}`);
   assert.equal(p.vehicle, hers(g).id);
   assert.ok(said(e, 'hers/up') >= 1);
 });
 test('taken while the wall is still shut: she comes back by herself, and she has bitten somebody', () => {
   const g = start(), k = g.s.counters;
-  k.her = HER.taken; k['her/by'] = -1;
-  const e = [...run(g, 5, { at: YOKE, buttons: Button.use, each: alone, until: () => act(g) === 'bed' }), ...run(g, 6, { at: spot(6, 5), each: alone })];
+  const e = [...run(g, 5, { at: YOKE, buttons: Button.use, each: (g) => { alone(g); k.her = HER.taken; k['her/by'] = -1; }, until: () => act(g) === 'bed' }), ...run(g, 6, { at: spot(6, 5), each: alone })];
   assert.equal(k.her, HER.car);
   assert.equal(hers(g).occupants[0], WHEEL);
   assert.ok(says(e, 'I bit one of them.') && !says(e, 'My husband drove worse.'));
@@ -228,10 +227,10 @@ test('taken while the wall is still shut: she comes back by herself, and she has
 test('three men on a beam remember how you drove', () => {
   for (const [sign, cue] of [['life/jury/3', 'camp/jury/points'], ['life/jury/spoiled', 'camp/jury/shouts'], ['', 'camp/jury/looks']]) {
     const g = start(), c = g.runtime;
-    run(g, 0.5, { at: FAR });
+    run(g, 0.5, { at: FAR, each: alone });
     if (sign) c.act({ signal: sign });
-    const e = run(g, 5, { at: spot(-4, 17), each: (g) => { const { groups, group, hp, view } = g.s.army; for (let i = 0; i < view.count; i++) if (!/camp.jury/.test(groups[group[i]])) hp[i] = 0; } });
-    assert.equal(said(e, cue), 1, cue);
+    const e = run(g, 5, { at: spot(-4, 17), each: (g) => { const { groups, group, hp, view } = g.s.army; for (let i = 0; i < view.count; i++) if (!/jury/.test(groups[group[i]])) hp[i] = 0; } });
+    assert.equal(said(e, cue), 1, cue + JSON.stringify([...new Set(e.filter((x) => x.type === 'mission').map((x) => (x as { phase: string }).phase))]));
     assert.equal(said(e, 'camp/alarm'), sign === 'life/jury/spoiled' ? 1 : 0);
   }
 });
