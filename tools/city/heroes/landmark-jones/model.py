@@ -115,7 +115,7 @@ def quad4(name, u0, v0, u1, v1, z, t, build, st, over, under, step=(4.6, 4.6), e
 
 CEIL = "ceilingTile#e6e4dc@0.08"; roofs_ = dict(kind="roof", inside=False)
 P_("rk", [(XW + 0.05, YN + 0.05), (XE - 0.05, YS - 0.05)], R, 0.3, "steelDeck", 2, WHITE, CEIL, kind="roof", shown=True)
-P_("rw", [(-1.05, YN + 0.05), A(0.05, 0.05), A(5.44, VD - 0.05), (XE - 0.05, YN + 0.05)], R, 0.3, "steelDeck", 2, WHITE, CEIL, kind="roof", shown=True)
+P_("rw", [(-1.05, YN + 0.05), A(0.05, 0.05), A(5.44, 0.05), A(5.44, VD - 0.05), (XE - 0.05, YN + 0.05)], R, 0.3, "steelDeck", 2, WHITE, CEIL, kind="roof", shown=True)
 rf = lambda n, *q, **m: quad4(n, *q, R, 0.3, "steelDeck", 2, WHITE, "planks#a5764a@0.12", **roofs_, **m)
 rf("ra", 5.44, 0.05, UM - 0.05, RV0); rf("rb", 5.44, RV0, RU0, VD - 0.05, step=(4.6, 5.5)); rf("rc", RU0, RV1, RU1, VD - 0.05); rf("rd", RU1, RV0, UM - 0.05, VD - 0.05, step=(4.3, 5.5))
 
@@ -192,4 +192,5 @@ if "--bare" not in sys.argv:
 for fam, col, js in (("rk.", "ck", (0, 1, 2)), ("k.", "cl", (1, 2))):
     for p in [p for p in kit.panels if p.name.startswith(fam)]:
         x, y = p.center[:2]; j = min(js, key=lambda q: abs(COLY[q] - y)); n = sum(c < XS for c in COLX) if col == "cl" else len(COLX); p.props["supports"] = ",".join(f"{col}{i}{j}" for i in sorted(range(n), key=lambda i: abs(COLX[i] - x))[:2])
+P.far_away(h, main, low, CV)
 h.finish()

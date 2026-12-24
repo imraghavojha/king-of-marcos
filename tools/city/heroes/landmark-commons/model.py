@@ -244,4 +244,5 @@ outside.build(globals())
 if "--bare" not in sys.argv:
     import dress  # noqa: E402
     dress.build(globals())
+P.far_away(h, sh, pv, lw, kit.upper, also=("bal.",))
 h.finish()
