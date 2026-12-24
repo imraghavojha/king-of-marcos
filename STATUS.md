@@ -1,5 +1,5 @@
-state: ready
-step: all points of the last message done, the rooms gone through floor by floor. Waiting for the pictures
+state: working
+step: quad-derrick, quad-math, quad-comal: rooms. `build` is merged, every panel and place is recorded, Derrick first
 ## Take over
 `tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Outside, five levels of rooms, the glass joint to the twin, 179 lamps in 16 circuits, places, and the set `occupied` with the great gun aimed at Old Main. `NOTES.md` says what is sure and what is guessed.
 ## Tested
