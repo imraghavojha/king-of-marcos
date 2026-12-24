@@ -27,6 +27,7 @@ export function settle(c: C) {
   if (beaten(c)) return;
   const g = host(c), a = g.s.army, v = a.view, from = against(c);
   for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] > 0 && v.pose[i] === 1 && a.groups[a.group[i]] === 'riggers') a.calm[i] = 1;
     const k = a.hp[i] > 0 ? /^eater(\d)$/.exec(a.groups[a.group[i]] ?? '') : null;
     if (!k || +k[1] < from || c.counters['left/' + k[1]] !== undefined) continue;
     a.calm[i] = 1;

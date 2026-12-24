@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, camp, campYaw, company, eaters, fires, HEAD, ladders, looted, riggers, room, start, starts, stock } from './places.ts';
-import { aftermath, cook, free, hush, lesson, melt, net, outdoors, rude, scatter, strays, truce, van } from './hall.ts';
+import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, van } from './hall.ts';
 import { stores } from './boss.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, signTick, T } from './sign.ts';
@@ -34,7 +34,7 @@ const lane: Encounter[] = [
 
 /** Lives in every act: nobody has to do any of it in this order. */
 const always: Beat[] = [
-  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('strays', strays),
+  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('strays', strays), alive('now', now),
   alive('fires', (c) => { if (c.id !== 'home') keepFires(c, fires); }),
 ];
 /** One file of the company for each player, one after the other. The others have eaten with you. */
@@ -174,6 +174,8 @@ export default {
         // Dust in the soup. He brushes it off the page and says nothing.
         { id: 'dust1', when: (c) => (c.big === 'count' || c.big === 'knock') && since(c, 'sat') > 12, actions: [cue('roof/dust'), cue('roof/heave')] },
         { id: 'dust2', when: (c) => (c.big === 'knock' || c.big === 'terms') && since(c, 'sat') > 26, actions: [cue('roof/dust2')] },
+        // Bread for whoever is at home. He has been told, or he has guessed.
+        { id: 'wrap', when: (c) => c.big === 'terms' && !ruined(c) && mark(c, 'wrapped'), actions: [cue('meal/wrap')] },
         { id: 'refused2', when: (c) => how(c) === 'refused' && since(c, 'tb/ended') > 2.4, actions: [lines.refused2] },
       ],
       done: (c) => c.big === 'over' || (c.id === 'supper' && over(c) && c.big === '' && since(c, 'truce/end') > 20),
@@ -256,6 +258,7 @@ export default {
         { id: 'nearer', when: (c) => c.elapsed > 15 && c.counters.caught === undefined, actions: [send(['netter', 'manAtArms', 'netter'], 'homeward', 'nets2')] },
         { id: 'close', when: (c) => c.elapsed > 24 && c.counters.caught === undefined, actions: [{ group: 'ring', pose: 'join' }, send(['netter', 'netter', 'netter'], 'flood', 'nets2')] },
         alive('scatter', scatter),
+        alive('now', now),
         alive('net', net),
       ],
       done: (c) => c.id === 'home' && since(c, 'caught') > 6,

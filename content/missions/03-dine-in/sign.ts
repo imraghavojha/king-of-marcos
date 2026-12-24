@@ -54,8 +54,8 @@ export function signTick(c: C) {
   at('sign/lean', 0.05, { signal: 'sign/lean' });
   at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 79, 80] });
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
-  // Those who came down with it have had enough of signs.
-  at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'flee' }, { group: 'roofmen', pose: 'flee' });
+  // Those who came down with it sit where they landed. They have had enough of signs.
+  at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'sit' }, { group: 'roofmen', pose: 'flee' });
   at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [77, 78, 81] });
 }
 /** Everybody jumps up: nobody sits on a bench any more, and there is none. */
