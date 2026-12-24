@@ -22,7 +22,7 @@ from kit import Facade  # noqa: E402
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 
-RENDER, RENDER2, STONE, CAP = "stucco#dcc09a@0.35", "stucco#c9a57c@0.35", "ashlar#d3c8ac@0.4", "stucco#e4dac2@0.35"
+RENDER, RENDER2, STONE, CAP = "stucco#dcc09a@0.35", "stucco#c9a57c@0.35", "concrete#d3c8ae@0.45", "stucco#e4dac2@0.35"
 FRAME, STEEL, BOARD, TILE, WHITE = "paint#2a2320@0.15", "steel#4d3a2c@0.4", "planks#7d5a3c@0.35", "clayTile#ad5d3e@0.4", "membrane#e6e5df@0.3"
 WALL, FLOOR, TILED, LOW, WOODEN = "paint#ebe4d4@0.1", "concrete#b9b2a4@0.2", "tileFloor#93897c@0.2", "concrete#8f9a8f@0.35", "woodFloor#a5764a@0.15"
 IR = {"top": "steel#5a4636@0.35", "bars": "steel#4d3a2c@0.4", "steel": True}
@@ -74,6 +74,7 @@ roll = dict(w=2.8, h=3.0, door=True, build="rollDoor", solid="corrugated#a7a59c@
 fit = lambda n, marks, looks: [(p, q, o) for (p, q), o in zip(zip([0.0, *marks], [*marks, n]), looks)]
 ST_ = "studStucco"
 main = Shell(h, [F], TOP, RENDER, 0.4, "limestone", first=0); low = Shell(h, [L, F], TOP, [STONE, RENDER], 0.45, "limestone", first=0)
+outside.LAND = raw
 for sh in (main, low): sh.bay = (lambda plain: lambda f, k, i, s0, s1, lo, hi, o, *r: outside.bay(plain, f, k, i, s0, s1, lo, hi, o, *r))(sh.bay)
 
 # ---- Outer walls, clockwise from the west end of the yard side.
@@ -192,6 +193,7 @@ for fam, col, js in (("rk.", "ck", (0, 1, 2)), ("k.", "cl", (1, 2))):
         x, y = p.center[:2]; j = min(js, key=lambda q: abs(COLY[q] - y)); n = sum(c < XS for c in COLX) if col == "cl" else len(COLX); p.props["supports"] = ",".join(f"{col}{i}{j}" for i in sorted(range(n), key=lambda i: abs(COLX[i] - x))[:2])
 P.beds(kit, s, raw, [(A(UM, 26.4), A(UE, 26.4), F), (A(UE, 26.4), A(UE, V0), F), (A(UE, V0), A(UM, V0), F), ((XW, YC - 2.9), (XW, YS), L), (A(56.2, -7.8), A(33.0, -7.8), F), ((XS, YS), (XS, YC), L)])
 P.dig(h, HERE, CUTS, raw)
+P.clear(h, HERE, raw)
 P.sills(h, main, low)
 P.far_away(h, main, low, CV)
 h.finish()

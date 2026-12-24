@@ -48,17 +48,7 @@ def bicycle(m, x, y, z, turn, tone, lean=0.12):
 TONES = ("paint#8a2a26@0.25", "paint#2f5f86@0.25", "paint#c9c5b8@0.25", "paint#3f6b4a@0.25", "paint#c98f2a@0.25", "paint#2a2b2d@0.25", "paint#6f7d86@0.25")
 
 
-def bare_tree(s, x, y, z, hh, seed):
-    """A young tree in December: trunk, five boughs, twigs."""
-    import random
-    q = random.Random(seed)
 
-    def draw(m, w, d, h):
-        b0 = -h / 2; K = "planks#6d6153@0.4"; m.tube((0, 0, b0 - 0.2), (0.05, 0.02, b0 + hh * 0.5), 0.075, K, 7, 0.05); m.tube((0.05, 0.02, b0 + hh * 0.5), (0.0, 0.05, b0 + hh), 0.05, K, 5, 0.012, caps=False)
-        for i in range(8):
-            a, z0 = i * 2.4 + q.uniform(-0.3, 0.3), b0 + hh * (0.36 + 0.07 * i); l = hh * (0.34 - 0.025 * i); e = (l * math.cos(a), l * math.sin(a), z0 + l * 0.95); m.tube((0.03, 0.02, z0), e, 0.026, K, 4, 0.008, caps=False)
-            for k in (-1, 1): t = 0.5; m.beam((e[0] * t, e[1] * t, z0 + (e[2] - z0) * t), (e[0] * t + 0.4 * l * math.cos(a + k), e[1] * t + 0.4 * l * math.sin(a + k), z0 + (e[2] - z0) * t + 0.45 * l), 0.014, 0.014, K, caps=False)
-    s.block(x - 0.12, y - 0.12, x + 0.12, y + 0.12, z - 0.2, z + 2.2, "planks#6d6153@0.4", build="woodPost", draw=draw)
 
 
 def build(g):
@@ -86,7 +76,7 @@ def build(g):
     # Stepped beds against the uphill walls: bark, grasses, a concrete edge. They also cover the hollow the rooms behind them need.
     beds = [(XE, y0, XE + 4.6, y0 + 2.68) for y0 in (6.9, 9.58, 12.26, 14.94, 17.62)] + [(XE, -0.0, XE + 4.6, 2.9)] + [(x0, -4.7, x0 + 2.95, 0.0) for x0 in [16.6 + 2.95 * i for i in range(7)]] + [(16.6, y0, 21.2, y0 + 2.6) for y0 in (-17.7, -15.1, -12.5, -9.9, -7.3)] + [(16.6, y0, 21.2, y0 + 2.9) for y0 in (-26.5, -23.6, -20.6)] + [(8.9, -28.9, 13.42, -25.9), (8.9, -25.9, 13.42, -22.75), (12.0, -33.4, 16.6, -28.92), (8.9, -33.4, 12.0, -28.92), (16.6, -33.4, 21.2, -28.7), (XE, -4.7, XE + 4.6, -0.0)] + [(-38.3, y0, -33.66, y0 + 2.45) for y0 in (-18.2, -15.75, -13.2)]
     for i, (x0, y0, x1, y1) in enumerate(beds):
-        hs = [raw(x0 + (x1 - x0) * a / 4, y0 + (y1 - y0) * c / 4) for a in range(5) for c in range(5)]; top = sorted(hs)[-4] + 0.06; s.pad(x0, y0, x1, y1, top, top - min(hs) + 0.9, "gravelRoof#6e5a44@0.5", CONC, cut=5.0); m = P.Held(kit.panels[-1])
+        hs = [raw(x0 + (x1 - x0) * a / 4, y0 + (y1 - y0) * c / 4) for a in range(5) for c in range(5)]; top = sorted(hs)[-4] + 0.06; s.pad(x0, y0, x1, y1, top, top - min(hs) + 0.9, "gravelRoof#6e5a44@0.5", CONC, cut=5.0); m = P.Held(kit.panels[-1]); kit.__dict__.setdefault("bed_names", set()).add(kit.panels[-1].name)
         for k in range(3): P.tuft(m, r.uniform(x0 + 0.6, x1 - 0.6), r.uniform(y0 + 0.5, y1 - 0.5), top, r.uniform(0.3, 0.5), i * 7 + k)
     lawn(g, rail, leg); roof(g, rail, leg); road(g)
     # Lanterns and pipes.
@@ -130,7 +120,7 @@ def roof(g, rail, leg):
     # Machines low behind the edge, glass over the library, a stair from the terrace to the lawn-side roof.
     for x, y, t in ((33.0, 4.0, 0.0), (33.0, 8.5, 0.0)): P.cooler(crew, x, y, RA, 5, t)
     P.duct(crew, 20.0, 17.6, RA, 9.0, 0.8, 0.7, 5); P.duct(crew, 33.2, 14.0, RA, 5.6, 0.8, 0.7, 5, HP); [P.fan(crew, x, y, RA, 5) for x, y in ((2.0, 4.0), (9.0, 18.6), (30.0, 18.4))]
-    for x, y in ((7.6, 9.3), (15.2, 9.3), (22.8, 9.3), (-1.8, 15.4)): m = crew.thing("skylight", x, y, RA, 3.0, 2.0, 0.6, 5, kind="parapet", build="glass", inside=False); m.box((-1.5, -1.0, 0), (1.5, 1.0, 0.25), CAP, "z-"); [m.face([(-1.42, o * 0.92, 0.25), (1.42, o * 0.92, 0.25), (1.42, 0, 0.58), (-1.42, 0, 0.58)], "glass#a9bcc0", (0, o, 2)) for o in (-1, 1)]; [m.face([(u, -0.92, 0.25), (u, 0.92, 0.25), (u, 0, 0.58)], CAP, (u, 0, 0)) for u in (-1.42, 1.42)]
+    for x, y in ((7.6, 9.3), (15.2, 9.3), (22.8, 9.3), (-1.8, 15.4)): m = crew.thing("skylight", x, y, RA, 3.0, 2.0, 0.6, 5, kind="parapet", build="glass", inside=False); m.box((-1.5, -1.0, 0), (1.5, 1.0, 0.25), CAP, "z-"); [m.face([(-1.42, o * 0.92, 0.25), (1.42, o * 0.92, 0.25), (1.42, 0, 0.58), (-1.42, 0, 0.58)], P.SHEEN, (0, o, 2)) for o in (-1, 1)]; [m.face([(u, -0.92, 0.25), (u, 0.92, 0.25), (u, 0, 0.58)], CAP, (u, 0, 0)) for u in (-1.42, 1.42)]
     P.cooler(crew, -27.5, -12.0, F3, 3, 0.0); P.cooler(crew, -27.5, -8.0, F3, 3, 0.0); P.duct(crew, -22.0, -10.0, F3, 6.0, 0.8, 0.7, 3); [P.fan(crew, x, y, F3, 3) for x, y in ((-3.5, -12.0), (6.5, -6.0), (12.5, -12.6), (-14.0, -1.0))]
     y = 4.35; zt = F3 + 0.4; run = (zt - F2) / math.tan(math.radians(36)); xa = -24.6; look = dict(tread="corrugated#6d7070@0.5", riser="steel#4a4d4f@0.45", under="steel#3f4244@0.4", open_sides=(1, -1), build="steelDeck", rail=IS)
     ps = [leg(f"ts.p{i}", x, yy, F2, zt - 0.16, 0.12, IRON) for i, (x, yy) in enumerate(((xa - run - 1.5, y + 0.6), (xa - run - 0.1, y + 0.6), (xa - run - 1.5, y - 0.6), (xa - run - 0.1, y - 0.6)))]
@@ -148,12 +138,11 @@ def roof(g, rail, leg):
 
 
 def road(g):
-    """Downhill: young bare trees on the slope and the round bed in the bend of the road."""
+    """Downhill: lamps and the round bed in the bend of the road. The young bare trees there are the survey's own."""
     s, crew, land = (g[k] for k in ("s", "CREW", "land"))
-    for i, (x, y) in enumerate(((-30.5, 21.5), (-22.0, 18.6), (-14.5, 23.0), (-9.0, 28.0), (13.5, 26.5), (21.0, 24.6))): bare_tree(s, x, y, land(x, y), 4.6 + 0.4 * (i % 3), i)
     for x, y in ((-3.0, 27.4), (-35.0, 14.6)): s.lamp(x, y, land(x, y), 1, 0, circuit="walk")
     s.bench(2.2, 24.0, g["L"], PI)
-    cx, cy, R = -58.0, 48.0, 3.2; zs = [land(cx + R * math.cos(a), cy + R * math.sin(a)) for a in [PI * i / 6 for i in range(12)]]; top = max(zs) + 0.32; ring = [(cx + R * math.cos(PI * i / 6), cy + R * math.sin(PI * i / 6)) for i in range(13)]; s.wall(ring, min(zs) - 0.3, [top] * 13, 0.3, "ashlar#cfc4a8@0.4", CAP)
+    cx, cy, R = -58.0, 48.0, 3.2; zs = [land(cx + R * math.cos(a), cy + R * math.sin(a)) for a in [PI * i / 6 for i in range(12)]]; top = max(zs) + 0.32; ring = [(cx + R * math.cos(PI * i / 6), cy + R * math.sin(PI * i / 6)) for i in range(13)]; s.wall(ring, min(zs) - 0.3, [top] * 13, 0.3, "concrete#cfc4a8@0.4", CAP)
     def bed(m, w, d, hh):
         z = hh / 2; m.lathe([(R - 0.1, z - 0.06), (R * 0.5, z + 0.1), (0.0, z + 0.2)], (0, 0, 0), "paint#4d3f30@0.5", 14); k = 0
         for q, n in ((2.5, 15), (1.7, 10), (0.9, 5)):

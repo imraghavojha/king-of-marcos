@@ -19,7 +19,7 @@ h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 
 BRICK, BRICK2, CONC, CAP = "brickTan#cdbb98@0.3", "brickTan#bfab87@0.35", "concrete#cfc5b1@0.35", "stucco#e2d8c2@0.3"
-FRAME, RED, DARK, GLASSY = "paint#1f2022@0.1", "membrane#a4574c@0.4", "paint#1b1b1c@0.25", "glass#39434a"
+FRAME, RED, DARK, GLASSY = "paint#1f2022@0.1", "membrane#a4574c@0.4", "paint#1b1b1c@0.25", "glass#39434a!1"
 WALL = "paint#e7e2d4@0.1"; IR = {"top": "steel#2c2d2f@0.3", "bars": "steel#2c2d2f@0.35", "steel": True}
 b.looks = LOOK = Looks(WALL, "planks#a87c50@0.12", "planks#7c5a3b@0.12", "paint#6f5a45@0.12", "planks#a9825a@0.1", None)
 BLOCKY = Looks("block#d8d0bd@0.15", "block#a9a07f@0.2", "paint#4e5a62@0.15", "paint#4e5a62@0.15", "paint#c98f3a@0.12", None); KIDS = Looks("paint#efe3bd@0.1", "paint#e3b867@0.12", "paint#5b8a8a@0.12", "paint#c98f3a@0.12", "paint#5b8a8a@0.12", None); QUIET = Looks("paint#d5dad6@0.1", "paint#7f938a@0.15", "paint#3f5663@0.12", "paint#3f5663@0.12", "paint#3f5663@0.12", None); BOOKS = Looks("paint#ece4d2@0.08", None, None, "planks#6d4d33@0.12", "planks#7d5a3c@0.12", "planks#6d4d33@0.12")
@@ -181,6 +181,7 @@ for p in kit.panels:
     p.props["supports"] = ",".join(c[0] for c in sorted((c for c in near if abs(c[2] - row) < 0.1), key=lambda c: abs(c[1] - x))[:2])
 P.beds(kit, s, raw, [((11.0, YS), (XE + 4.6, YS), L), ((XW, -10.7), (XW, -4.62), L), ((-31.0, YU), (XW, YU), F1), ((XW, -22.9), (XW, YU), F1), ((XW, YU), (XW, 3.0), L)])
 P.dig(h, HERE, CUTS, raw)
+P.clear(h, HERE, raw)
 P.sills(h, UP, LA, LD, LB, LV, LK, PN)
 P.far_away(h, UP, LA, LD, LB, LV, LK, PN, also=("ia.",))
 h.finish()

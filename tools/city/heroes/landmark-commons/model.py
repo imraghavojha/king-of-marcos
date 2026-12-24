@@ -20,7 +20,7 @@ from kit import Facade  # noqa: E402
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 
-STONE, RENDER, TRIM, SOFFIT = "ashlar#cbbfa5@0.5", "stucco#e2d5ba@0.5", "stucco#cdbf9f@0.45", "planks#7a573a@0.25"
+STONE, RENDER, TRIM, SOFFIT = "concrete#cfc4ab@0.4", "stucco#eee5d0@0.4", "stucco#cdbf9f@0.45", "planks#7a573a@0.25"
 TILE, TIMBER, COPPER, REDDOOR = "clayTile#ad5d3e@0.4", "planks#4a3526@0.25", "paint#6b4230@0.45", "paint#a51f1c@0.12"
 WALL, DADO, OAK, IRON = "paint#e6dcc4@0.12", "planks#5b3f2b@0.15", "planks#5a3a25@0.1", P.IRON
 TERRA, QUARRY, STEEL_F, RAW = "tileFloor#8d4a37@0.25", "tileFloor#7c5a4a@0.3", "concrete#9c9a92@0.35", "concrete#a9a498@0.4"
@@ -59,7 +59,7 @@ roll = dict(w=2.6, h=2.9, door=True, build="rollDoor", solid="corrugated#8d8f8a@
 gap = lambda w, hh, **m: dict(w=w, h=hh, open=True, reveal=TRIM, **m)
 
 sh = Shell(h, [C, M, F], TOP, [STONE, STONE, RENDER], 0.45, "limestone"); sh.levels = [C, M, F]
-_bay = sh.bay
+outside.LAND = land; _bay = sh.bay
 sh.bay = lambda f, k, i, s0, s1, lo, hi, o, *r: outside.bay(_bay, f, k, i, s0, s1, lo, hi, o, *r)
 run = sh.run
 fit = lambda n, *spots: [(a, z, o) for a, z, o in spots if z > a]
@@ -78,7 +78,7 @@ run("cn", (-5.26, 23.84), (PX0, 23.84), (1,), lambda k, n: [(0, n, None)], (1, -
 run("he", (XE, YP), (XE, Y5), (0, 1, 2), lambda k, n: bays(n, [1.2, 5.8, 9.0, 12.4], [None, door(1.3), None, tall, tall]) if k == 2 else even(n, 4), (1, 1), foot=-3.4)
 run("hr", (PX1, YP), (XE, YP), (1, 2), lambda k, n: bays(n, [4.4], [small, small] if k == 2 else [None, None]), (-1, 1), foot=0.0)
 # The pavilion's ground floor carries the balcony.
-pv = Shell(h, [M, F], 7.3, STONE, 0.45, "limestone", first=1); _pb = pv.bay
+pv = Shell(h, [M, F], 7.3, "concrete#c9bda2@0.95", 0.45, "limestone", first=1); _pb = pv.bay
 pv.bay = lambda f, k, i, s0, s1, lo, hi, o, *r: outside.pavilion(_pb, f, k, i, s0, s1, lo, hi, o, *r)
 HALF, SPRING = 1.6, 1.45
 arch = dict(w=2 * HALF, h=SPRING + HALF, round=True, n=20, open=True, reveal=TRIM, at=MID - PX0)
@@ -253,6 +253,7 @@ for p in kit.panels:
         if abs((-3.5, 6.6)[i] - x) < 3.1: p.props["supports"] = ",".join(f"{'colm' if fam == 'f' else 'col'}{i}{j}" for j in sorted(range(5), key=lambda j: abs(ys[j] - y))[:2])
 P.beds(kit, s, land, [((XW, -24.9), (XW, 2.9), C)])
 P.dig(h, HERE, [([(-13.2, -24.6), (15.3, -24.6), (15.3, -0.2), (-13.2, -0.2)], -3.75)], land)
+P.clear(h, HERE, land)
 P.sills(h, sh, pv, lw, kit.upper)
 q = kit.panel("sill.stair", "parapet", "steelDeck", (7.14, YR + 0.12, U - 0.043), 0, 0, (1.45, 0.1, 0.44), 3, supports="u.2"); q.mesh((7.14, YR + 0.12, U)).box((-0.72, -0.22, -0.05), (0.72, 0.22, 0.007), "planks#6d4a30@0.3", "z-")
 P.far_away(h, sh, pv, lw, kit.upper, also=("bal.",))
