@@ -1,6 +1,7 @@
 import type { Game } from '../index.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { registerPlan, type Band, type Plan, type Role } from '../bands.ts';
+import { spared } from '../control.ts';
 import { pose } from '../roles.ts';
 import { GROUPS, type Group, type GroupId } from './types.ts';
 import { list, card } from './list.ts';
@@ -95,6 +96,8 @@ function tick(c: Band, b: Group) {
   if (b.nerve > 0 && b.nerve < most && b.state !== 'open') b.nerve = Math.min(most, b.nerve + 0.03);
   if (b.men.length < 2 || b.men.length < 0.45 * b.of) shake(g, b, 200, 'losses');
   const q = b.nerve > 0 ? quarry(g, b) : null;
+  // Somebody has hold of him, or is about to. They wait, and give him a second afterwards.
+  if (q && b.state === 'coming' && spared(g, q.p, b.men[0])) b.next = Math.max(b.next, s.time + 30);
   if (q) kind.tick(g, b, q);
   // In rooms and on stairs a formation falls apart by itself. Ten seconds of that, and they are what they look like.
   if (b.state === 'coming') {

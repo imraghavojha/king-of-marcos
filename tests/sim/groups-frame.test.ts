@@ -100,3 +100,20 @@ test('groups: a man whom his group has lost finds back to it', () => {
   assert.ok(alive(g).includes(lost));
   assert.ok(back < 10 * 30, `after ${back / 30} s, ${ANIMS[v.anim[lost]]}`);
 });
+
+test('groups: nobody begins anything at a man who hangs in a net, nor for a second after', () => {
+  for (const { id } of groups.list) {
+    const { g, band } = field({ kind: id, weapons: ['knife'] });
+    const p = g.s.players[0];
+    run(g, 40, (t, g, k) => {
+      watch(band)(t, g, k);
+      p.netTicks = 40;
+    });
+    assert.equal(band.strikes, 0, id);
+    p.netTicks = 0;
+    const free = g.s.time;
+    const all = run(g, 30, watch(band), () => band.strikes > 0),
+      first = phases(all, `band/${id}/striking`)[0];
+    if (band.state !== 'broken') assert.ok(first && g.s.time - free >= 28, `${id}: ${band.state}`);
+  }
+});
