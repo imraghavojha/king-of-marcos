@@ -195,6 +195,8 @@ export const ladders = [{ id: 'up11', level: 11, x: 8.6, y: 4.2 }, { id: 'up10',
  * The half of the tower that leans: everything on the pond side of the hill stairs, from the seventh floor up. The crack runs
  * along the wall of those stairs. In tower metres; `at` is what it turns around, on the floor of seven.
  */
+/** Seconds of the piece `half` after which it goes at the latest. It has not moved since 20. */
+export const HANGS = 34;
 export const HALF = { from: -16.7, crack: -1.1, low: -15.5, high: 11.9, x: -8.9, y: -1.8 };
 /** Far below the ground, where it waits until the real panels are taken away. */
 const HIDDEN = 70;
@@ -249,15 +251,17 @@ export const course: CourseDef = {
           // And here everybody does.
           [11.1, 0.44, 0.01, 'fall'], [15.2, 0.45, 0, 'linear'], [15.8, 0.47, 0.01, 'fall'], [20, 0.485, 0, 'linear'],
         ] as const).map(([t, roll, pitch, ease]) => ({ t, turn: [0, pitch, roll] as Vec3, move: [0, HIDDEN, 0] as Vec3, ease })),
-        { t: 21.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, HIDDEN - 3, out.hill[1] * -8], ease: 'fall' },
-        { t: 23.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, HIDDEN - 27, out.hill[1] * -22], ease: 'linear' },
+        // Then it hangs, quite still, until they look. lean.ts cuts this short.
+        { t: HANGS, turn: [0, 0, 0.485], move: [0, HIDDEN, 0], ease: 'linear' },
+        { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, HIDDEN - 3, out.hill[1] * -8], ease: 'fall' },
+        { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, HIDDEN - 27, out.hill[1] * -22], ease: 'linear' },
       ],
       cues: [
         { t: 0.1, what: 'crack', at: [7.8, 5, -6], energy: 0.5 }, { t: 1.4, what: 'creak', at: [2, 7, -5], energy: 0.5 }, { t: 2.7, what: 'crack', at: [7.8, 3.7, -8], energy: 0.35 },
         { t: 3.6, what: 'creak', at: [0, 7, -5], energy: 0.6 }, { t: 4.4, what: 'hit', at: [-7, 0, -4], energy: 0.7 }, { t: 5.8, what: 'creak', at: [3, 7, -4], energy: 0.6 },
         { t: 6.9, what: 'crack', at: [7.8, 3.7, -5], energy: 0.6 }, { t: 7.9, what: 'hit', at: [-7, 0, -4], energy: 0.9 }, { t: 9.2, what: 'crack', at: [0, 7, -7], energy: 0.5 },
         { t: 10.2, what: 'creak', at: [0, 7, -5], energy: 0.8 }, { t: 11.1, what: 'hit', at: [-7.8, 0, 0], energy: 1 }, { t: 13, what: 'creak', at: [4, 7, -5], energy: 0.8 },
-        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 20, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: 21.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: 23.6, what: 'break', at: [0, 6, 0], energy: 1 },
+        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: HANGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: HANGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: HANGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
       ],
     },
     // The ground floor under the bridge ends in the hillside. This is how the Guild carries its timber in, and the short way out to the van.

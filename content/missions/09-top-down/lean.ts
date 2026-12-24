@@ -5,7 +5,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, BAY8, building, floorOf, HALF, HOARDING, inTower, piles, spot, storey } from './places.ts';
+import { areas, BAY8, building, floorOf, HALF, HANGS, HOARDING, inTower, piles, spot, storey } from './places.ts';
 import { drop, fell, hurl, living, standing, warned } from './tower.ts';
 
 // Half the tower leans over the ponds, with everybody in it. After the collapsing hotel in Uncharted 2; row 9 of docs/SETPIECES.md.
@@ -17,7 +17,7 @@ import { drop, fell, hurl, living, standing, warned } from './tower.ts';
 // waits under the ground.
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
-const AT = { split: 0.8, second: 4.4, desks: 7.9, last: 11.1, haul: 19.2, goes: 20, down: 23.7 };
+const AT = { split: 0.8, second: 4.4, desks: 7.9, last: 11.1, haul: 19.2, still: 20, goes: HANGS, down: HANGS + 3.7 };
 /** The torn edge of its eighth floor, in its own metres. The way out, and in the end what everybody watches go down. */
 const BROW: Vec3 = [8, 5, -6];
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
@@ -42,6 +42,15 @@ function inHalf(c: C, p: PlayerState) {
   const { course } = host(c).world, i = course!.piece('half'), [x, y, z] = toLocal(course!.pose(i), p.position);
   if (p.stunt && p.stunt.kind !== 'skid') return false;
   return (Math.abs(x) < 8 && Math.abs(z) < 14 && y > -0.6 && y < 15) || (floorOf(p) >= 6 && inTower(p.position[0], p.position[2])[0] < HALF.crack - 0.2);
+}
+/** All who are still up here face it. Four never look the same way for long, so after a while half of them will do. */
+function watched(c: C, t: number) {
+  const [x, , z] = spot(8, HALF.x, HALF.y), up = standing(c).filter((p) => floorOf(p) >= 8);
+  const facing = up.filter((p) => {
+    const off = Math.atan2(p.position[0] - x, p.position[2] - z) - p.yaw;
+    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.6;
+  });
+  return facing.length >= up.length * (t > AT.still + 6 ? 0.5 : 1);
 }
 /** Sets somebody among the others, as if a friend had him by the collar. */
 function haul(c: C, p: PlayerState, at: Vec3) {
@@ -102,6 +111,13 @@ export function lean(c: C) {
   if (t > AT.second && (t >= AT.haul || !living(c).some((p) => inHalf(c, p))) && mark(c, 'lean/back')) {
     c.act({ gaze: { on: 'half', at: BROW, pull: 0.9, wider: 9, back: 0.6 } });
   }
+  // It hangs until they have faced it for a second, and nobody has to: at HANGS it goes anyway. Nothing moves in between, so the
+  // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
+  if (!watched(c, t)) c.counters['lean/turned'] = c.tick;
+  if (t >= AT.still && t < AT.goes - 1 && since(c, 'lean/turned') > 1 && mark(c, 'lean/seen')) {
+    const { course } = host(c).world;
+    course!.state.starts[course!.piece('half')] = c.tick - Math.round((AT.goes - 0.4) * 30);
+  }
   if (at('goes', AT.goes)) {
     c.act({ signal: 'eight/falls' });
     const { course } = host(c).world, i = course!.piece('half');
@@ -119,8 +135,8 @@ export function lean(c: C) {
 /** Until all of them are in the room. */
 function gather(c: C) {
   const all = living(c), here = all.filter((p) => inRoom(p) && landed(p)), n = c.counters;
-  if (!all.length || warned(c, 4) || all.every((p) => floorOf(p) < 8 && landed(p))) {
-    // All of them are further down already, so there is nobody to do it for and nobody may be shut in later.
+  if (!all.length || warned(c, 4) || all.some((p) => floorOf(p) < 8 && landed(p))) {
+    // Somebody is further down already, so nobody may be shut in up here. Whoever is still falling out of a window is not.
     if (all.length && mark(c, 'lean/skip')) {
       for (const id of [HOARDING, piles[0].id, piles[1].id]) c.act({ collapse: id });
       drop(c, BAY8);
@@ -131,13 +147,13 @@ function gather(c: C) {
   if (!here.length) return;
   mark(c, 'lean/first');
   const waits = since(c, 'lean/first');
-  // Whoever is on his way gets the time for it. Whoever has fallen out of a window is pulled in again. Whoever has put the thing down does not keep three others waiting.
+  // Whoever is on his way gets the time for it. Whoever has put the thing down does not keep three others waiting.
   if (here.length < all.length) {
     const friend = inTower(here[0].position[0], here[0].position[2]);
     for (const p of all) {
       if (inRoom(p)) continue;
       const still = (c.tick - (n['still/' + p.id] ?? c.tick)) / 30;
-      if (waits > 25 || (waits > 7 && still > 7) || (floorOf(p) < 8 && landed(p))) haul(c, p, spot(8, Math.min(-3, friend[0] + 0.9), Math.max(1.6, Math.min(10, friend[1])), 0.1));
+      if (waits > 25 || (waits > 7 && still > 7)) haul(c, p, spot(8, Math.min(-3, friend[0] + 0.9), Math.max(1.6, Math.min(10, friend[1])), 0.1));
     }
     return;
   }
