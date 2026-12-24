@@ -128,10 +128,11 @@ export function apart(c: C) {
       dz += d > 0.02 ? (z / d) * near : Math.sin(turn);
     }
     if (!crowd) { delete c.counters[key]; continue; }
-    const way = Math.atan2(dz, dx);
+    // The ground under him, and not his feet: on a ramp the engine lets them stand almost half a metre deep in it.
+    const way = Math.atan2(dz, dx), floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.6);
     for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.6]) {
-      const x = v.x[i] + 0.1 * Math.cos(way + turn), z = v.z[i] + 0.1 * Math.sin(way + turn), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
-      if (Math.abs(y - v.y[i]) > 0.15) continue;
+      const x = v.x[i] + 0.1 * Math.cos(way + turn), z = v.z[i] + 0.1 * Math.sin(way + turn), y = g.world.groundHeight(x, z, v.y[i] + 0.6);
+      if (Math.abs(y - floor) > 0.15) continue;
       [v.x[i], v.y[i], v.z[i]] = [x, y, z];
       break;
     }

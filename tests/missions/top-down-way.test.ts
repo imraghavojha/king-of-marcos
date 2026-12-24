@@ -4,7 +4,7 @@ import { areas, building, clearance, floorOf, inTower, spot, storey } from '../.
 import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
-import { built, flat, M, tower, type Tower } from './tower.ts';
+import { built, flat, M, tower, toward, type Tower } from './tower.ts';
 
 // ---- The long way down: what is between the stairs
 /** As if they had come this far. The floors above are down, and they stand where this act begins. */
@@ -144,6 +144,21 @@ test('two of theirs in one place: one steps aside, whoever he is', built, async 
   for (const axis of [v.x, v.z]) axis[two[1]] = axis[two[0]];
   t.wait(3);
   assert.ok(gap() > 0.4, 'they are ' + gap().toFixed(2) + ' m apart');
+  // On the ramp in front of the tower they stand almost half a metre deep in the ground.
+  for (const [k, i] of two.entries()) [v.x[i], v.y[i], v.z[i]] = [131.894 + 0.033 * k, -34.03, 86.672 + 0.034 * k];
+  t.wait(3);
+  assert.ok(gap() > 0.4, 'on the ramp they are ' + gap().toFixed(2) + ' m apart');
+});
+
+test('whoever is across and does not look round has the way on within half a minute', built, async () => {
+  const t = await later('lean', spot(8, 3, 3)), { p, n } = t, hill = spot(8, 30, 3.7);
+  delete n['lean/skip'];
+  // Up the slope with everybody, and then he stands with his back to it.
+  assert.ok(t.until(() => n['lean/back'] !== undefined, 60, () => (t.g.s.time % 15 || t.quiet(), {})), 'he is across');
+  t.put(p, spot(8, 3.8, 3.7));
+  const from = t.g.s.time;
+  assert.ok(t.until(() => t.act() === 'cloth', 29, () => ({ yaw: toward(p, hill) })), 'it is still hanging');
+  assert.ok(t.g.s.time - from > 30 * 12, 'he looked at it: ' + (t.g.s.time - from) / 30);
 });
 
 test('the man behind the door does not wait for ever', built, async () => {
