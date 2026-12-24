@@ -39,6 +39,8 @@ export const TALL = 0.89, FLOAT = 1.24;
 const R = 0.31, STEP = 0.39,
   /** Less water than this and there is nowhere to go down to. */
   SHALLOW = 1.7,
+  /** Whoever falls in faster than this goes under. */
+  PLUNGE = -11,
   /** The point of a body that says which water it is in. */
   CHEST = 0.95,
   /** Share of the wanted speed he takes up in one tick. */
@@ -117,7 +119,7 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: nu
   const wet = (w.deckAt?.(x, y, z) ?? -1) < 0 && depth > 1.05 && level - bed > (w.swimDepth?.(x, z) ?? 1.35), here = mayDive(d, x, y + 0.45, z);
   const down = p.stance === 'downed', held = !!p.netTicks || p.hooked !== undefined || p.draggedBy !== undefined, low = !!(b & B.crouch) && !down;
   const busy = held || p.carrying !== undefined || p.dragging !== undefined || !!p.floored;
-  if (!wet || (!p.under && !(here && ((low && !busy && level - bed > SHALLOW) || v[1] < -7 || depth > FLOAT + 0.45)))) {
+  if (!wet || (!p.under && !(here && ((low && !busy && level - bed > SHALLOW) || v[1] < PLUNGE || depth > FLOAT + 0.45)))) {
     delete p.under;
     if (p.air !== undefined && (p.air += Math.ceil(d.full / (30 * REFILL))) >= d.full) delete p.air;
     return wet && here && !down && !busy && heave(p, input, fresh, w);
@@ -142,7 +144,7 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: nu
   X *= speed;
   Z *= speed;
   Y = length > 0.05 ? Y * speed : DIVE.rise;
-  if (down) Y = Math.max(Y, DIVE.rise);
+  if (down) Y = Math.max(Y, DIVE.hurt);
   if (!here) Y = DIVE.out;
   // Just below the surface the head comes out by itself, unless he means to stay down.
   else if (!low && level - pos[1] < FLOAT + 0.35 && Y > -0.6) Y = Math.max(Y, 1.2);

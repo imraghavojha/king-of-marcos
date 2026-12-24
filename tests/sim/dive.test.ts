@@ -4,6 +4,7 @@ import { breathOf, depthAt, installDive, type Diving, type Pocket } from '../../
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from '../../src/shared/types.ts';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
+import { hurt } from '../../src/sim/combat.ts';
 import { Game } from '../../src/sim/index.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import { World } from '../../src/sim/world.ts';
@@ -271,4 +272,53 @@ test('the lab finds the way through under water, comes up in time, and says so w
   if (process.env.SHOW) console.log({ seconds: t / 30, low, under, at: s.players[0].position, route: r.points.length, size: r.size });
   assert.ok(t < 90 * 30, `he is at ${s.players[0].position}`);
   assert.ok(under > 60 && low > 0.15 && s.players[0].health === 100, `${under} ticks under, ${low} of his air left`);
+});
+
+test('falling in from high up takes him under, from a jetty it does not', () => {
+  const w = world(), drop = (metres: number) => { let went = false; const p = swim(diver([0, LEVEL + metres, 0]), w, 90, {}, (q) => { went ||= !!q.under; }); return { went, p }; };
+  assert.ok(drop(4).went && !drop(0.8).went, `${drop(4).went} ${drop(0.8).went}`);
+  assert.ok(!drop(4).p.under || drop(4).p.velocity[1] > 0, 'and he comes up again');
+});
+
+test('whoever is beaten under water floats up and does not drown on the way', () => {
+  const { g, go } = lakeside();
+  go(75, { buttons: B.crouch });
+  const p = g.s.players[0];
+  assert.ok(p.under && p.position[1] < 6);
+  g.s.players[0].air = 3;
+  hurt(g, p, 200, [0, 0, 0]);
+  assert.equal(p.stance, 'downed');
+  let hurts = 0;
+  for (let t = 0; t < 230; t++) { g.input(0, keys({ seq: 900 + t })); hurts += g.tick().events.filter((e) => e.type === 'playerHurt').length; }
+  assert.equal(hurts, 0);
+  assert.ok(p.position[1] > LEVEL - 1.4, `${p.position} ${p.stance}`);
+});
+
+test('a boat above him is a roof, and with a friend across the shoulders nobody goes down', () => {
+  const boat = { id: 0, kind: 'glassBoat', position: [0, LEVEL, 0] as Vec3, rotation: [0, 0, 0, 1], velocity: [0, 0, 0], health: 300, occupants: [] };
+  const w = world();
+  (w as unknown as { boats: unknown[] }).boats = [boat];
+  const p = swim(diver([0, 5, 0], { under: true }), w, 120, { buttons: B.jump });
+  assert.ok(p.under && p.position[1] < LEVEL - 1.1, String(p.position));
+  const side = swim(p, w, 120, { moveX: 1, buttons: B.jump });
+  assert.ok(!side.under, `he comes up beside it: ${side.position}`);
+  assert.ok(!swim(diver([20, LEVEL - 1.24, 0], { carrying: 'mo' }), w, 60, { buttons: B.crouch }).under);
+});
+
+test('a flooded house on dry land: the water stands inside it and nowhere else', () => {
+  const w = new World([building(wall([0, 3, -3], [3, 3, 0.15]), wall([0, 3, 3], [3, 3, 0.15]), wall([-3, 3, 0], [0.15, 3, 3]), wall([3, 3, 0], [0.15, 3, 3]))]);
+  installDive(w, { dive: [{ center: [0, 3, 0], radius: 5 }], pockets: [{ id: 'house', at: [0, 3, 0], half: [3, 3.5, 3], level: 5 }] });
+  const p = swim(diver([0, 3.76, 0]), w, 40, { buttons: B.crouch });
+  assert.ok(p.under && p.position[1] < 1.5, JSON.stringify(p.position));
+  assert.ok(!swim(diver([8, 0, 0]), w, 10).swimming);
+});
+
+test('a wave that takes a diver keeps the word that he is under, for whoever draws him', () => {
+  const course = { lines: [{ id: 'flood', kind: 'sweep' as const, points: [[0, 5, 0], [0, 5, -20]] as Vec3[], speed: 6 }] };
+  const g = new Game(config(5), { mission: arena({ start: [0, 5, 0], ...water(), course: course as never }) });
+  for (let t = 1; t < 10; t++) { g.input(0, keys({ seq: t, buttons: B.crouch })); g.tick(); }
+  g.runtime.act({ sweep: 'flood' } as never);
+  let both = 0;
+  for (let t = 10; t < 60; t++) { g.input(0, keys({ seq: t })); g.tick(); if (g.s.players[0].stunt?.kind === 'swept' && g.s.players[0].under) both++; }
+  assert.ok(both > 10, `${both} ${JSON.stringify(g.s.players[0].stunt)}`);
 });
