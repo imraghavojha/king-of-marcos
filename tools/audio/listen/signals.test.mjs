@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { AHEAD, answer, signals } from './known.mjs';
 import { CAMPAIGN, loadMission } from '../../../content/missions/index.ts';
 import { TOLD, toldAs } from '../../../src/client/audio/signals.ts';
 import { Tells } from '../../../src/client/audio/tells.ts';
@@ -35,13 +36,27 @@ test('every sound named in the tables exists and has a level of its own', { skip
   for (const n of bossSignals()) look(n, Tells.find(n));
   assert.deepEqual([...new Set(wrong)], []);
 });
+/** `life/<id>/used` in the list is `life/kettle/used` in the table. */
+const family = (names, k) => names.some((n) => /<|\*|\bn\b/i.test(n) && new RegExp('^' + n.replace(/<[^>]*>|\*|\b[nN]\b/g, '[^/]+') + '$').test(k));
+test('every signal an author has written down has a sound, or a reason why it has none', () => {
+  const open = [], count = { heard: 0, silent: 0 };
+  for (const [m, name] of [...signals(), ...Object.entries(AHEAD).flatMap(([m, o]) => Object.keys(o.signals).map((n) => [m, n]))]) { const a = answer(m, name); if (!a) open.push(`${m} ${name}`); else count[a === 'heard' ? 'heard' : 'silent']++; }
+  assert.deepEqual([...new Set(open)], []); assert.ok(count.heard > 3 * count.silent, JSON.stringify(count));
+  for (const [m, table] of Object.entries(TOLD)) for (const [k, e] of Object.entries(table)) if (!e.hits && !e.bed && !e.hush && !e.cut) assert.ok(e.why?.length > 4, `${m} ${k} is silent, and nobody says why`);
+});
+test('the saws on two are heard until somebody listens, and again when he nods', () => {
+  const o = play('09-top-down', [{ id: 'stay0', position: [4, 0, -9], active: true }]), cues = o.scene.cues, tick = cues.update.bind(cues); cues.update = () => { tick(); o.scene.mixer.sweep(); }; o.scene.music.reset = () => {}; const saws = () => [...o.scene.mixer.loops].some(([key, l]) => key.startsWith('bed:two/') && l.channel && l.db > -60);
+  o.send('two/saws'); o.run(1); assert.ok(saws(), 'they saw'); o.send('two/listens'); o.run(1); assert.ok(!saws(), 'they have stopped'); o.send('two/goes-on'); o.run(1); assert.ok(saws(), 'they go on'); o.send('two/alarm'); o.run(1); assert.ok(!saws(), 'nobody saws any more');
+  o.send('two/saws'); o.run(0.5); o.scene.reset(); o.run(0.5); assert.ok(!saws(), 'a checkpoint ends it');
+});
 test('no name in the tables that the missions do not know, and every place exists', async () => {
   const wrong = [], films = walk(root + 'src/client/stage/film/scenes').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   for (const [m, table] of Object.entries(TOLD)) {
-    const id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = named(m), known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
+    const next = AHEAD[m], id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = [...named(m), ...Object.keys(next?.signals ?? {})], known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
     for (const [k, { at }] of Object.entries(table)) {
-      if (!known.has(k) && !names.includes(k) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
-      for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
+      if (next && !Object.hasOwn(next, 'seen')) { next.seen = names.map((n) => n.replace(/<[^>]*>|\*/g, '1')); }
+      if (!known.has(k) && !names.includes(k) && !(next?.seen ?? []).some((n) => toldAs(m, n)?.told === table[k]) && !family(names, k) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
+      for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (next?.places.some((x) => x === a.split('+')[0] || x.startsWith(a.split('#')[0]))) continue; else if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
     }
   }
   assert.deepEqual(wrong, []);
@@ -61,7 +76,7 @@ test('the same word in two missions is two things', () => { assert.equal(toldAs(
 /** Everything the bosses say, read from their own code. */
 function bossSignals() {
   const src = (f) => read(`src/sim/bosses/${f}.ts`), says = (f) => [...src(f).matchAll(/say\('([^']+)'(?: \+)?/g)].map((m) => m[1]), blows = (f) => [...src(f).matchAll(/id: '([a-z]+)', tell/g)].map((m) => m[1]), out = [];
-  const fill = { 'hears/': ['thing', 'somebody'], 'true/': ['falls', 'bows', 'gift', 'sky'], 'writes/': ['light', 'army', 'duel'], 'scene/': ['light'], 'knows/': ['left', 'right'], 'learns/': ['left', 'right', 'low'], 'phase/': ['x'], 'rule/': ['x'], 'open/': ['x'], 'wound/': ['1', '2'], 'end/': ['yields'], 'now/': ['x'], 'now/wound/': ['1'], 'tell/': [], 'blow/': [] };
+  const fill = { 'hears/': ['thing', 'somebody'], 'true/': ['falls', 'bows', 'gift', 'sky'], 'writes/': ['light', 'army', 'duel'], 'scene/': ['light'], 'knows/': ['left', 'right'], 'learns/': ['left', 'right', 'low'], 'phase/': ['x'], 'rule/': ['x'], 'open/': ['x'], 'wound/': ['1', '2'], 'end/': ['yields'], 'now/': ['x'], 'now/wound/': ['1'], 'tell/': [], 'blow/': [], 'first/': ['x'] };
   for (const [file, name] of [['archivist', 'archivist'], ['rider', 'rider'], ['herald', 'herald'], ['champion', 'study']]) for (const s of [...says(file), ...says('basis'), ...blows(file).flatMap((b) => [`tell/${b}`, `blow/${b}`])]) for (const e of s.endsWith('/') ? fill[s] ?? assert.fail(`${file}: ${s} is new`) : ['']) out.push(`${name}/${s}${e}`);
   return [...new Set(out)];
 }
@@ -69,6 +84,8 @@ test('nothing a boss says is unknown to the ear', () => {
   const lost = bossSignals().filter((n) => Tells.find(n) === undefined); assert.deepEqual(lost, []);
   // What the README has in bold is what one needs.
   const bold = [...read('src/sim/bosses/README.md').matchAll(/^\* (Archivist|Rider|Herald): (.*)$/gm)].flatMap(([, who, text]) => [...text.matchAll(/\*\*`([^`]+)`\*\*/g)].flatMap((m) => { const [head, tail] = [m[1].slice(0, m[1].lastIndexOf('/') + 1), m[1].slice(m[1].lastIndexOf('/') + 1)]; return tail.split('|').map((t) => `${who.toLowerCase()}/${head}${t}`); }));
+  // What is said to all of them alike: the first time each attack comes, and every time.
+  for (const n of ['archivist/first/sweep', 'rider/first/pass', 'herald/first/staff', 'rider/tell/cut']) assert.ok(Tells.find(n)[0][3] & CALL, `${n} can be drowned`);
   assert.ok(bold.length > 15, String(bold.length)); for (const n of bold) { const hits = Tells.find(n); assert.ok(hits?.length, `${n} has no sound`); assert.ok(hits[0][3] & CALL, `${n} can be drowned`); }
 });
 function boss(name, x, z) { const o = play('yard', [], {}, 1), s = o.s; s.unit[0] = UNITS.indexOf('boss'); s.look[0] = BOSSES.indexOf(name); s.x[0] = x; s.z[0] = z; o.scene.host.boss = name; o.scene.host.bossDistance = Math.hypot(x, z); return o; }
