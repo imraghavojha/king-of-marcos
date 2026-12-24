@@ -6,8 +6,10 @@ import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { areas, flat, FURNITURE, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { blow, taken } from './cloth.ts';
 import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
-import { leaning, settled } from './lean.ts';
+import { leaning, settled, split } from './lean.ts';
 import { lines } from './lines.ts';
+import { cut, riding } from './shaft.ts';
+import { heard, reaches } from './above.ts';
 
 // Who lives here, as far as it needs more than a group in the act.
 type C = MissionContext;
@@ -19,7 +21,7 @@ export function empty(c: C) {
     if (!(a.hp[i] > 0) || v.engine[i]) continue;
     const name = a.groups[a.group[i]] ?? '', n = storey(v.y[i]);
     if (!name.endsWith('/street')) continue;
-    if (n === 9 || n === 3 || n === 12) c.retire(v.id[i]);
+    if (n === 9 || n === 3 || n === 2 || n === 12) c.retire(v.id[i]);
   }
 }
 
@@ -89,26 +91,40 @@ export function climbers(c: C) {
 }
 
 // ---- The night guard
+/** He has something to do first, on the only floor where nothing has happened. */
+export const signing = (c: C) => since(c, 'guard/found') >= 0 && since(c, 'guard/follows') < 0;
 export function guard(c: C) {
   const n = c.counters, p = c.person('guard');
   if (!p) return;
   if (!n['guard/found']) {
-    if (c.near(p.position, 3.2)) {
+    if (reaches(c)) {
       mark(c, 'guard/found');
       c.act({ signal: 'guard/found' });
       c.act(lines.guard);
       return;
     }
-    // He has seen the ceiling come down on ten. He goes by himself, late, and says so in the van.
-    if (highest(c) < 8 && mark(c, 'guard/left')) c.act({ person: 'guard', to: 'loom', pace: 'run' });
+    // The door springs open when the tower splits. He goes by himself, late, and says so in the van.
+    if (highest(c) < 8 && mark(c, 'guard/left')) {
+      p.position = [...areas.loom.center];
+      c.act({ person: 'guard', mode: 'wait' });
+    }
     if (warned(c, 3) && mark(c, 'guard/gone')) c.act({ person: 'guard', mode: 'hide' });
     return;
   }
-  if (since(c, 'guard/found') > 5.5 && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
+  // Six nights, and the last one is not signed for. Only while there is somebody up here to wait for him.
+  const waits = highest(c) >= 9 && !split(c), t = since(c, 'guard/found');
+  if (waits && t > 11 && mark(c, 'guard/signs')) {
+    c.act({ person: 'guard', to: 'book', pace: 'walk' });
+    c.act(lines.signs);
+  }
+  const at = areas.book.center;
+  if (since(c, 'guard/signs') > 1 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 1.4 && mark(c, 'guard/book')) c.act({ signal: 'guard/book' });
+  if (since(c, 'guard/book') > 2.6 && mark(c, 'said/nothing')) c.act(lines.nothing);
+  if ((!waits || since(c, 'guard/book') > 6 || since(c, 'guard/signs') > 16) && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
-  if (friend && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
+  if (friend && !riding(c) && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
     n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
     if (n['guard/lost'] > 150 && friend.stance === 'stand') {
@@ -144,7 +160,7 @@ const POST = { x: 9.5, y: 3.1 };
 export function banner(c: C) {
   const n = c.counters;
   if (since(c, 'banner/up') < 0) {
-    const p = living(c).find((p) => { const l = floorOf(p); return (l === 10 || l === 9) && c.near(spot(l, -3, 2.6), 9); });
+    const p = living(c).find((p) => { const l = floorOf(p); return l === 10 && !heard(c) && c.near(spot(l, -3, 2.6), 9); });
     if (!p || taken(c, 'nets')) return;
     const level = floorOf(p);
     if (warned(c, level > 9 ? 2 : 3) || c.near(spot(level, POST.x, POST.y), 7)) return;
@@ -237,6 +253,11 @@ export function downstairs(c: C, i: number, k: string, stair: number) {
   const way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
   // Whatever wakes them, they do not turn round.
   if (v.pose[i] !== 4) pose(g, i, 'work');
+  // The flights below five may be gone. Then there is nowhere to run to.
+  if (cut(c) && v.y[i] < levels[4] + 0.5 && v.y[i] > levels[2] + 0.6) {
+    v.anim[i] = anim.cower;
+    return false;
+  }
   if (at >= way.length) {
     c.retire(v.id[i]);
     return true;

@@ -1,0 +1,103 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import type { PlayerState } from '../../../src/shared/types.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { building, DOOR, floorOf, inTower, spot } from './places.ts';
+import { near, unaware } from './life.ts';
+import { lines } from './lines.ts';
+import { fell, living, standing } from './tower.ts';
+import { split } from './lean.ts';
+
+// What there is to do above eight: a mast that has to stand up again before anybody hears them, and somebody behind a door that no
+// longer opens because the whole house has gone crooked.
+type C = MissionContext;
+
+// ---- The roof. The stone that takes the corner takes the aerial as well, in the middle of her sentence.
+export const cutOff = (c: C) => c.used('radio') && since(c, 'warn/0') > 0.4;
+export function mast(c: C) {
+  const up = standing(c).some((p) => floorOf(p) >= 11), ready = cutOff(c) && up;
+  if (ready && mark(c, 'mast/down')) c.act({ signal: 'mast/down' });
+  for (const [id, on] of [['mast', ready], ['answer', ready && c.used('mast')]] as const) {
+    const q = c.prop(id);
+    if (q && !c.used(id) && q.active !== on) c.act({ setProp: id, active: on });
+  }
+}
+/** She has said what she has to say. The mast stands for that long, and so does the roof. */
+export const spoken = (c: C) => since(c, 'radio/answered') > 13;
+/** Where one goes next up there. */
+export const roofGoal = (c: C) => (!c.used('radio') || c.used('mast') ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
+
+// ---- The door on nine
+/** The wall it is in, and the two beside his room. Whoever makes a hole has made a way. */
+const WALLS: [x: number, y: number][] = [[-5.42, -10.68], [-7.83, -12.86], [-3, -12.86]];
+export function opened(c: C) {
+  if (c.counters['door/open'] || c.used('door')) return true;
+  if (split(c)) return true;
+  if (c.tick % 5) return false;
+  const w = host(c).world, door = w.panelBase(DOOR);
+  if (door !== undefined && !(w.hp[door] > 0)) return true;
+  return w.boxes.some((q, i) => q.b === building && q.owner === i && q.panel.kind === 'partition' && !(w.hp[i] > 0) && Math.abs(q.panel.center[1] - spot(9, 0, 0, 1.74)[1]) < 0.3 && WALLS.some((a) => near(a, inTower(q.panel.center[0], q.panel.center[2])) < 0.3));
+}
+export const heard = (c: C) => since(c, 'door/heard') >= 0;
+const before = (c: C) => living(c).some((p) => floorOf(p) === 9 && near([-5.4, -9.8], inTower(p.position[0], p.position[2])) < 2.6);
+/** Two ways to him: the bar the sleepers on ten have beside them, or a hole in the wall, which everybody up there hears. */
+export function door(c: C) {
+  const n = c.counters, found = !!n['guard/found'], on = (id: string, active: boolean) => { const q = c.prop(id); if (q && !c.used(id) && q.active !== active) c.act({ setProp: id, active }); };
+  if (found || split(c)) return on('bar', false), on('door', false);
+  if (before(c) && mark(c, 'door/heard')) c.act({ signal: 'door/heard' });
+  on('bar', since(c, 'door/heard') > 5 && living(c).some((p) => floorOf(p) === 10));
+  on('door', c.used('bar') && living(c).some((p) => floorOf(p) === 9));
+  if (c.used('bar') && mark(c, 'bar/taken')) {
+    const p = c.nearest('bar');
+    if (p) c.act({ signal: 'bar/on/' + p.id });
+  }
+  if (!opened(c) || !mark(c, 'door/open')) return;
+  c.act({ collapse: DOOR });
+  c.act({ signal: 'door/open' });
+  // Loud enough for a floor above.
+  if (!c.used('door')) wake(c);
+}
+/** Where one goes: the door, the bar, the door. */
+export const doorGoal = (c: C) => (c.used('bar') || opened(c) ? (opened(c) ? 'post' : 'door') : 'bar');
+/** Whoever has got in, or stands in the hole. */
+export const reaches = (c: C) => (opened(c) ? living(c).find((p) => floorOf(p) === 9 && near([-5.4, -12.3], inTower(p.position[0], p.position[2])) < 3.4) : undefined);
+
+// ---- Ten. They sawed all night. The first time one passes they sleep, the second time they have no ceiling, and stand there looking up.
+export function wake(c: C) {
+  if (!mark(c, 'ten/woken')) return;
+  c.act({ signal: 'ten/woken' });
+  c.act({ group: 'sleepers', pose: 'join' });
+}
+const pace = (p: PlayerState) => Math.hypot(p.velocity[0], p.velocity[2]);
+export function sleepers(c: C) {
+  if (since(c, 'ten/woken') >= 0) return;
+  const g = host(c), v = g.s.army.view, sky = fell(c, 2), here = living(c).filter((p) => floorOf(p) === 10);
+  if (sky && mark(c, 'ten/sky')) c.act({ signal: 'ten/sky' });
+  let up = false;
+  unaware(c, 'sleepers', (i) => {
+    const want = sky ? 6 : 1;
+    if (v.pose[i] !== want) pose(g, i, sky ? 'spectate' : 'sit');
+    g.s.army.calm[i] = 1;
+    v.anim[i] = sky ? anim.idle : anim.kneel;
+    const at = inTower(v.x[i], v.z[i]);
+    for (const p of here) {
+      const d = near(at, inTower(p.position[0], p.position[2])), low = p.stance === 'crouch';
+      // Asleep they hear boots. Awake they hear whoever runs, and whoever walks into them.
+      if (d < (sky ? 1.3 : 0.7) || (d < (sky ? 7 : 4.5) && pace(p) > 5.2 && !low) || (d < 24 && c.posture(p.id) === 'fire')) up = true;
+    }
+  });
+  if (up) wake(c);
+}
+
+/** What they say up here, each once. */
+export function talk(c: C) {
+  const n = c.counters;
+  if (c.used('answer')) mark(c, 'radio/answered');
+  if (c.used('radio') && mark(c, 'said/broken')) c.act(since(c, 'warn/0') < 0 ? lines.hello : lines.crackle);
+  if (since(c, 'mast/down') > 1.4 && mark(c, 'said/mast')) c.act(lines.mast);
+  const t = since(c, 'door/heard');
+  if (t > 0.4 && !opened(c) && mark(c, 'said/door')) c.act(lines.door);
+  if (t > 4.4 && !opened(c) && mark(c, 'said/bar')) c.act(lines.bar);
+  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && mark(c, 'said/sky')) c.act(lines.sky);
+}

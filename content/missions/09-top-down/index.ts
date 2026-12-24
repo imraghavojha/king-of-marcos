@@ -3,12 +3,15 @@ import type { PlayerState } from '../../../src/shared/types.ts';
 import { AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
-import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+import { cloth, clothGoal, helper, ROLLS, rolls } from './cloth.ts';
+import { banner, signing, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { CHAIR, life, things } from './life.ts';
+import { door, doorGoal, heard, mast, opened, roofGoal, sleepers, spoken, talk as aboveTalk } from './above.ts';
+import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADS, riding } from './shaft.ts';
+import { alone, archive, bearers, belowTalk, carried, empties, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, wardDone } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -80,12 +83,16 @@ const tower: Beat[] = [
   alive('sidestep', sidestep),
   alive('stitchers', sewers),
   alive('life', life),
+  // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
+  alive('mast', mast), alive('door', door), alive('sleepers', sleepers), alive('above', aboveTalk),
+  alive('lift', lift), alive('liftTalk', liftTalk),
+  alive('light', light), alive('archive', archive), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
 ];
 /** What they say about it, wherever they are when it happens. */
 const talk: Beat[] = [
   once('see', (c) => since(c, 'warn/0') > 1.6, [lines.see]),
-  once('late-call', (c) => !c.used('radio') && highest(c) < 11, [cue('radio/calls'), lines.after]),
+  once('late-call', (c) => !c.used('answer') && highest(c) < 11 && c.id !== 'roof', [cue('radio/calls'), lines.after]),
   once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'], [lines.quiet], 6),
   once('desks', (c) => !split(c) && !settled(c) && !!c.near('eightA', 4.5), [lines.desks]),
   once('groan', (c) => leaning(c) > 1.3, [lines.groan]),
@@ -95,12 +102,19 @@ const talk: Beat[] = [
   once('coffee', (c) => since(c, 'guard/found') > 3 && since(c, 'guard/found') < 30, [cue('guard/thermos'), lines.coffee]),
   once('sister', (c) => since(c, 'guard/found') > 10 && since(c, 'guard/found') < 60, [lines.sister], 3),
   once('horn', (c) => since(c, 'cloth/horn') > 0.2, [lines.horn]),
+  once('again', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/done') > 5 && !cut(c), [lines.again]),
+  once('slower', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 3 && since(c, 'cloth/hung') < 9 && since(c, 'cloth/done') > 5, [lines.slower]),
+  once('torn', (c) => since(c, 'cloth/torn') > 0.3, [lines.torn]),
   once('sling', (c) => !c.used('sling') && !!c.near('sixWindow', 4) && !!c.looks('engineHill', 120), [lines.sling], 3),
   once('cut', (c) => c.used('sling'), [cue('sling/cut'), lines.cut]),
 ];
+/** Somebody has gone out of the house, whatever he was asked in there. */
+const away: Beat = { id: 'away', when: leaves, actions: [{ goto: 'out' }] };
 const always = [...tower, ...talk, alive('map', remap)];
 
 export default {
+  // Nobody rings in there: half of the way down is somebody holding his breath.
+  phone: false,
   id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
   objectives: [],
   setup: [
@@ -110,10 +124,10 @@ export default {
     block(-10, 41, 'front', 'manAtArms'), block(-3.3, 43, 'front', 'spearman'), block(5, 40, 'front', 'manAtArms'),
     block(-13, 52, 'ranks', 'spearman'), block(-3, 53, 'ranks', 'levy'), block(7, 52, 'ranks', 'manAtArms'),
     block(-13, 62, 'ranks', 'levy'), block(-3, 63, 'ranks', 'spearman'), block(7, 62, 'ranks', 'levy'),
-    { person: 'guard', kind: 'neighbour', at: 'nineEast' },
+    { person: 'guard', kind: 'neighbour', at: 'post' },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
-    { setProp: 'hang', active: false },
+    ...['hang', 'mast', 'answer', 'bar', 'door', 'lamp', 'brake', ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
@@ -127,6 +141,14 @@ export default {
   props: [
     ...things,
     { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [cue('radio/on')] },
+    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 5, actions: [cue('mast/up')] },
+    { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
+    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, work: 0.8, actions: [cue('bar/taken')] },
+    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
+    ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.6), via: 'use' as const, radius: 1.9, work: 2.2, actions: [cue('lift/' + id)] })),
+    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 7, actions: [cue('ward/light')] },
+    { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
+    ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
@@ -137,7 +159,7 @@ export default {
       id: 'roof',
       goal: 'The radio',
       region: ['crown'],
-      beacon: 'radio',
+      beacon: roofGoal,
       arrive: [cue('film/roof')],
       population: [
         { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
@@ -147,34 +169,49 @@ export default {
       beats: [
         ...always,
         { id: 'crackle', when: (c) => c.elapsed > 9, gap: 1, actions: [cue('radio/calls'), lines.radio] },
+        { id: 'called', when: (c) => since(c, 'radio/answered') > 0.6, actions: [lines.call] },
+        { id: 'called2', when: (c) => since(c, 'radio/answered') > 6.4, actions: [lines.called] },
         { id: 'climbs', when: (c) => since(c, 'fell/0') > 3, actions: [{ send: ['climber', 'climber', 'levy'], from: 'roofB' }] },
+        // While one of them holds the mast, the others hold the roof.
+        { id: 'climbs2', when: (c) => c.work('mast') > 0.2 || c.used('mast'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
       ],
       nudge: (c) => (since(c, 'fell/0') > 0 ? [lines.idleRoof] : [lines.idleRadio]),
-      settle: [{ setProp: 'radio', active: false }],
-      done: (c) => c.used('radio') || below(c, 11),
+      settle: [{ setProp: 'radio', active: false }, { setProp: 'mast', active: false }, { setProp: 'answer', active: false }],
+      done: (c) => spoken(c) || below(c, 11),
     },
     {
       id: 'knocking',
       goal: 'Whoever is knocking',
       region: ['upper'],
-      beacon: (c) => (highest(c) < 9 && !settled(c) ? 'leans' : c.person('guard')?.position ?? 'nineEast'),
+      beacon: (c) => (highest(c) < 9 && !settled(c) ? 'leans' : 'door'),
       arrive: [cue('nine/knock')],
       population: [
-        { id: 'sleepers', kind: 'camp', at: spot(10, -11.6, 3.4), count: [6, 8, 10, 12], units: ['levy', 'engineer', 'climber', 'levy'], pose: 'sit' },
+        { id: 'sleepers', kind: 'camp', at: spot(10, -2.4, 3), count: [5, 6, 8, 9], units: ['levy', 'engineer', 'sapper', 'levy'], pose: 'sit', calm: true },
         { id: 'dressed', kind: 'guard', at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
         { id: 'desks', kind: 'guard', at: spot(8, -9, 5), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
       ],
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: [
         ...always,
-        { id: 'called', when: (c) => c.elapsed > 1 && c.used('radio'), actions: [lines.call] },
-        { id: 'called2', gap: 5, when: (c) => c.elapsed > 6 && c.used('radio'), actions: [lines.called] },
-        { id: 'after', when: (c) => c.elapsed > 4 && c.used('radio') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
+        { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
         { id: 'knock', once: false, when: (c) => !c.counters['guard/found'] && c.elapsed % 7 < 0.5, actions: [cue('nine/knock')] },
         { id: 'who', gap: 3, when: (c) => c.elapsed > 13 || highest(c) < 11, actions: [lines.knock] },
         { id: 'lamps', when: (c) => lowest(c) <= 10, actions: [cue('ten/lamps')] },
       ],
       nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
+      settle: [],
+      done: heard,
+    },
+    {
+      // Nine, which nobody ever used. Not a sound but the two of them talking through a door, and then up again, past the sleepers.
+      id: 'door',
+      goal: 'Get him out',
+      region: ['upper'],
+      enter: 'done',
+      quiet: true,
+      beacon: doorGoal,
+      beats: always,
+      nudge: (c) => (opened(c) ? [lines.idleKnock] : [lines.bar]),
       settle: [cue('nine/quiet')],
       done: (c) => !!c.counters['guard/found'],
     },
@@ -184,7 +221,9 @@ export default {
       goal: 'The red floor',
       region: ['upper'],
       enter: 'done',
-      beacon: 'leans',
+      // He will not go before he has signed off. Those who will not wait for that go on.
+      beacon: (c) => (signing(c) ? 'book' : 'leans'),
+      breath: 26,
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: always,
       nudge: () => [lines.desks],
@@ -209,10 +248,12 @@ export default {
       region: ['red'],
       // The first of them who goes down does not take the others off the ninth floor.
       enter: 'done',
-      beacon: 'loom',
+      // Half of the house has just gone past the window. Whoever is left on seven looks after it as well.
+      breath: 30,
+      beacon: clothGoal,
       arrive: [cue('five/glow')],
       population: [
-        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
+        { id: 'racks', kind: 'guard', at: spot(7, 4, -11), count: [3, 4, 5, 6], units: ['engineer', 'levy', 'levy'], pose: 'spectate', calm: true, yaw: TO.ponds },
         { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
         { id: 'stores', kind: 'guard', at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },
@@ -222,10 +263,78 @@ export default {
         ...always,
         { id: 'sewers', when: (c) => lowest(c) <= 5 && !!c.near('five', 14) && mark(c, 'five/seen'), actions: [cue('five/seen'), lines.red] },
         { id: 'watch', gap: 8, when: (c) => since(c, 'five/seen') > 14, actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'four' }] },
+        // The second time somebody down there has understood, and sends men to pull it in.
+        { id: 'pull-in', when: (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 1 && since(c, 'cloth/hung') < 9, actions: [{ send: ['manAtArms', 'climber', 'spearman', 'levy', 'levy'], from: 'four', horn: true }] },
       ],
       nudge: () => [lines.idleRed],
       settle: [],
-      done: (c) => answered(c) >= 0 || below(c, 4),
+      done: (c) => cut(c) || below(c, 4),
+    },
+    {
+      // What three stones have done to the stairs. shaft.ts
+      id: 'lift',
+      goal: 'The lift',
+      region: ['red'],
+      enter: 'done',
+      beacon: liftGoal,
+      pressure: { limit: 6, mobs: false, specials: false, every: [16, 24], rest: [18, 28], mix: ropes },
+      beats: [
+        ...always,
+        { id: 'late', when: (c) => since(c, 'stairs/gone') > 5 && !riding(c), actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'six' }] },
+      ],
+      nudge: (c) => (riding(c) ? undefined : [lines.idleLift]),
+      settle: [],
+      done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && below(c, 4)),
+    },
+    {
+      id: 'ward',
+      goal: 'The hospital',
+      region: ['low'],
+      enter: 'done',
+      quiet: true,
+      beacon: 'surgeon',
+      arrive: [{ director: true }, { weaponsLowered: true }],
+      population: [
+        { id: 'wounded', kind: 'camp', at: spot(3, -5.6, 3.2), count: [6, 7, 8, 9], units: ['levy', 'spearman', 'levy'], pose: 'sit', calm: true },
+        { id: 'wounded', kind: 'guard', at: spot(3, 2.6, 3.4), count: 1, units: ['surgeon'], pose: 'work', calm: true },
+        { id: 'bridge', kind: 'guard', at: spot(3, 28, -2), count: [6, 7, 8, 10], units: ['crossbowman', 'crossbowman', 'pavise'] },
+        { id: 'saws', kind: 'guard', at: spot(2, -2, 5), count: [4, 5, 6, 7], units: ['engineer', 'sapper', 'engineer'], pose: 'work', calm: true },
+        { id: 'mess', kind: 'camp', at: spot(1, -15, 14), count: 6, units: ['levy', 'engineer', 'levy'], pose: 'eat', calm: true },
+        { id: 'pondmen', kind: 'patrol', at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
+      ],
+      beats: [...always, away, alive('alone', alone)],
+      nudge: () => [lines.ropes],
+      settle: [],
+      done: wardDone,
+    },
+    {
+      // The saws are under the beds. Between the shelves, while they saw, nobody hears a step. below.ts
+      id: 'saws',
+      goal: 'Stop the saws',
+      region: ['low'],
+      enter: 'done',
+      quiet: true,
+      beacon: sawsGoal,
+      beats: [...always, away, { id: 'saws', gap: 2, when: (c) => since(c, 'two/seen') > 0.5, actions: [lines.saws] }],
+      nudge: () => [lines.idleSaws],
+      settle: [],
+      done: sawsDone,
+    },
+    {
+      id: 'last',
+      goal: 'The last man',
+      region: ['low'],
+      enter: 'done',
+      quiet: true,
+      beacon: lastGoal,
+      beats: [
+        ...always, away, alive('empties', empties),
+        // There is nobody left to carry, or nobody who would let them.
+        { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
+      ],
+      nudge: () => [lines.last],
+      settle: [],
+      done: carried,
     },
     {
       id: 'out',
@@ -233,21 +342,12 @@ export default {
       region: ['low', 'around'],
       enter: 'done',
       beacon: 'van',
-      arrive: [cue('van/horn'), cue('cars/horns'), cue('two/saws')],
-      population: [
-        { id: 'wounded', kind: 'camp', at: spot(3, -5.6, 3.2), count: [6, 7, 8, 9], units: ['levy', 'spearman', 'levy'], pose: 'sit', calm: true },
-        { id: 'wounded', kind: 'guard', at: spot(3, 2.6, 3.4), count: 1, units: ['surgeon'], pose: 'work', calm: true },
-        { id: 'bridge', kind: 'guard', at: spot(3, 28, -2), count: [6, 7, 8, 10], units: ['crossbowman', 'crossbowman', 'pavise'] },
-        { id: 'saws', kind: 'guard', at: spot(2, -3, 4), count: [4, 5, 6, 7], units: ['engineer', 'sapper', 'engineer'], pose: 'work' },
-        { id: 'mess', kind: 'camp', at: spot(1, -15, 14), count: 6, units: ['levy', 'engineer', 'levy'], pose: 'eat', calm: true },
-        { id: 'pondmen', kind: 'patrol', at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
-      ],
+      arrive: [{ director: true }, cue('van/horn'), cue('cars/horns')],
       pressure: { limit: 9, mobs: false, every: [14, 22], rest: [18, 28], mix: stairs },
       beats: [
         ...always,
         { id: 'van', when: (c) => c.elapsed > 1.5, actions: [lines.van] },
         { id: 'horn', once: false, when: (c) => c.elapsed % 11 < 0.5, actions: [cue('van/horn'), cue('cars/horns')] },
-        { id: 'saws', gap: 2, when: (c) => !!c.near('two', 30) && lowest(c) === 2, actions: [lines.saws] },
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
         { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => !outside(c, p) && clearance(p.position[0], p.position[2]) > 1) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },

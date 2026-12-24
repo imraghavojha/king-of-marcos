@@ -213,7 +213,9 @@ export function follow(c: C) {
   if (!standing(c).length) return;
   // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
   // It hits four seconds after the opening has handed over.
-  if (c.tick > 30 * 11.6) strike(c, 0);
+  // Or as soon as somebody has her on the radio.
+  if (c.used('radio')) mark(c, 'radio/on');
+  if (c.tick > 30 * 11.6 || since(c, 'radio/on') > 1.2) strike(c, 0);
   if ((c.used('radio') || highest(c) < 11 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
