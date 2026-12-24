@@ -115,6 +115,8 @@ class Kit {
 }
 
 export class TextureCrowd {
+  /** Metres up to which a crowd draws men itself. Only the lean renderer's crowd says so. */
+  readonly reach: number | undefined;
   private kits: Kit[] = [];
   private distant: Kit[] = [];
   private horse?: Kit;

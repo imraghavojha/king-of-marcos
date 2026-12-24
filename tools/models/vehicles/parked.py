@@ -175,7 +175,9 @@ def clear_posts(x, z, yaw):
 
 # Cars that stood where the run of mission 1 comes out of Arba's building 3. They keep their row, seed and number and wait in free
 # stalls by the east fence, because recordings, missions and co-op know cars by their number.
-MOVED = {(3588.55, -325.06): (3616.12, -394.88, 2.364), (3593.25, -317.8): (3628.21, -382.79, -.778), (3594.06, -320.4): (3630.23, -380.77, 2.364)}
+MOVED = {(3588.55, -325.06): (3616.12, -394.88, 2.364), (3593.25, -317.8): (3628.21, -382.79, -.778), (3594.06, -320.4): (3630.23, -380.77, 2.364),
+    # Eight solid cars from far away, where no mission goes, now stand round the hedge island at Arba.
+    (-2032.88, 1565.7): (3513.59, -322.3, 0.798), (-1918.57, 1576.02): (3511.64, -320.29, 0.798), (-1582.41, 1547.39): (3509.68, -318.29, 0.798), (-2087.77, 1318.34): (3505.45, -328.27, 3.94), (-1775.98, 1469.42): (3503.5, -326.27, 3.94), (-2107.48, 1291.25): (3495.68, -318.25, 3.94), (-2148.15, -1327.85): (3493.73, -316.24, 3.94), (1839.45, 1571.17): (3491.77, -314.24, 3.94)}
 
 taken, cells, old = [], {}, cars; cars = []
 for c in old: # what is there already keeps its place

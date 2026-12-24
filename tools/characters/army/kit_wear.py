@@ -333,6 +333,67 @@ def hood_top(mat, slot, open_deg, noise, thickness=0.004, back=0.0, w=0.092, f=0
     return out, edge, chin
 
 
+def cowl(mat, slot, length, lift, wide=(0.1, 0.126, 0.128), open_deg=54, peak=0.03, neck=(0.098, 0.118, 0.092), rolls=0.009, folds=0.016, waves=7, dag=0.0, grow=0.1, stiff=2.5, thickness=0.004, seg=96):
+    """A hood cut from one piece: over the skull, loose at the neck, out over the shoulders. Returns the cloth and the line of its face opening."""
+    ang = np.linspace(-180, 180, seg, endpoint=False); a = np.radians(ang); c, s_ = np.cos(a), np.sin(a); w, f, b = wide; rows, ys = [], []
+    for t in np.linspace(0.04, 1, 13):  # the skull, drawn out at the back
+        q = np.pi / 2 * t; y = 1.708 + 0.108 * np.cos(q); r = np.sin(q); back = np.clip(-c, 0, 1)
+        rows.append(np.stack([s_ * w * r, np.full(seg, y) + peak * 0.5 * back ** 2 * (1 - t), SKULL[2] - np.where(c > 0, c * f, c * (b + peak * (1 - 0.6 * t))) * r], 1)); ys.append(y)
+    nw, nf, nb = neck
+    for t in np.linspace(0, 1, 13)[1:]:  # falling to the neck: straight at the sides, close at the nape, a loose bag under the chin
+        y = 1.708 - 0.2 * t; k = smooth(0.25, 1, t); W, F, B = lerp(w, nw, k), lerp(f, nf, smooth(0.55, 1, t)), lerp(b + peak * 0.4, nb, k)
+        rows.append(np.stack([s_ * W, np.full(seg, y) - 0.012 * k * np.clip(c, 0, 1), SKULL[2] + 0.012 * k - np.where(c > 0, c * F, c * B)], 1)); ys.append(y)
+    pv, pf = _padded(); tree = make_bvh(pv, pf); o = np.array([0, 1.30, -0.03]); first = len(rows); prof = []
+    for j in range(seg):
+        path = []
+        for e in np.radians(np.linspace(66, -45, 90)):
+            d = np.array([s_[j] * np.cos(e), np.sin(e), -c[j] * np.cos(e)]); h = tree.ray_cast(Vector(o + d * 0.7), Vector(-d), 0.7)
+            if h[0] is not None:
+                path.append(np.array(h[0]) + d * lift)
+        path = np.array(path); start = rows[-1][j]; path = path[path[:, 1] < start[1] - 0.006]; path = path[np.linalg.norm((path - o) * [1, 0, 1], axis=1) > np.linalg.norm((start - o) * [1, 0, 1]) * 1.02]
+        path = np.concatenate([[start], path]); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); prof.append((l, path))
+    for t in np.linspace(0, 1, 15)[1:]:
+        L = t * (length * (1 + 0.1 * c + 0.05 * np.sin(a * 2 + 1)) - dag * (np.sin(a * 13) > 0) * t); rows.append(np.array([[np.interp(L[j], prof[j][0], prof[j][1][:, m]) for m in range(3)] for j in range(seg)])); ys.append(1.5 - t)
+    P = np.array(rows)
+    for _ in range(4):
+        Q = P.copy(); Q[first - 6:-1] = (P[first - 7:-2] + 2 * P[first - 6:-1] + P[first - 5:]) / 4; P = Q
+    # The hole for the face: a rounded arch, lowest under the lip.
+    top, low = 1.738, 1.578; half = lambda y: open_deg * np.sqrt(np.clip(1 - ((y - 1.652) / 0.089) ** 2, 0, 1)) ** 0.75; R = len(P); hole = np.zeros((R, seg), bool)
+    for i in range(first):
+        hole[i] = (np.abs(ang) < half(ys[i])) & (ys[i] < top) & (ys[i] > low)
+    ch = outward(grid(P, close=True, mat=mat, slot=slot, sharp=80), (0, 1.5, -0.04)); fi, inv = welded(ch); order = np.sort(fi); at = np.searchsorted(order, fi[inv]); quads = [[int(at[i]) for i in q] for q in ch.f]; base = ch.v[order]
+    flat = P.reshape(-1, 3); key = {tuple(np.round(q, 6)): i for i, q in enumerate(flat)}; cell = np.array([key[tuple(np.round(q, 6))] for q in base]); gone = hole.reshape(-1)[cell]
+    keep = [k for k, q in enumerate(quads) if not all(gone[i] for i in q)]; quads = [quads[k] for k in keep]; ch.f = [ch.f[k] for k in keep]
+    n = normals(base, quads); y = base[:, 1]; az = np.arctan2(base[:, 0], -(base[:, 2] + 0.045)); deg = np.degrees(np.abs(az)); face = np.zeros(len(base), bool); count = {}
+    for q in quads:
+        for u, v_ in zip(q, q[1:] + q[:1]):
+            count[tuple(sorted((u, v_)))] = count.get(tuple(sorted((u, v_))), 0) + 1
+    for (u, v_), k in count.items():
+        if k == 1 and y[u] > 1.52 and y[v_] > 1.52 and y[u] < 1.76:
+            face[u] = face[v_] = True
+    pin = np.maximum(smooth(1.775, 1.80, y), face * 0.9); out = drape(base, quads, pin=pin, grow=grow, frames=26, gap=0.005, stiff=stiff, bend=0.35, mass=0.35, body=True, extra=[_padded()])
+    out = clamp_normal(out, base, n, np.where(y > 1.52, -0.003, -0.002), np.where(y > 1.52, 0.014, 0.03))
+    # What a heavy cloth does and a short simulation does not: rolls under the chin, a sag from brow to nape, broad waves over the shoulders.
+    ridge = lambda u: np.abs(np.sin(u)) ** 0.75 - 0.5; free = 1 - np.clip(face * 1.0, 0, 1); throat = smooth(1.475, 1.505, y) * smooth(1.60, 1.565, y); side = smooth(open_deg + 2, open_deg + 40, deg) * smooth(1.79, 1.74, y) * smooth(1.52, 1.56, y); down = smooth(1.5, 1.38, y)
+    out = out + n * (free * (rolls * 1.5 * throat * ridge(y * 118 + 1.6 * np.cos(az) + 0.4 * np.sin(az * 3)) + rolls * 1.3 * side * ridge((y - 1.6) * 58 + deg * 0.034 + np.sign(az) * 0.7) + folds * down * ridge(az * waves / 2 + 0.7 * np.sin(az * 2 + 1))))[:, None]
+    ch.v = out[at]; ch.w = nearest_weights(ch.v, only=["neck", "chest", "clavL", "clavR", "upperarmL", "upperarmR", "spine2"]); t = smooth(1.485, 1.545, ch.v[:, 1])[:, None]; ch.w = ch.w * (1 - t) + head_neck_weights(ch.v) * t
+    # The opening as a closed line, for its hem.
+    nxt = {}
+    for (u, v_), k in count.items():
+        if k == 1 and face[u] and face[v_]:
+            nxt.setdefault(u, []).append(v_); nxt.setdefault(v_, []).append(u)
+    loop = [min(nxt, key=lambda i: out[i][1])]
+    while True:
+        go = [i for i in nxt[loop[-1]] if i not in loop[-2:]]
+        if not go or go[0] == loop[0] or len(loop) > 400:
+            break
+        loop.append(go[0])
+    line = out[loop]
+    for _ in range(5):
+        line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4
+    return thick(ch, thickness), line
+
+
 def head_neck_weights(v):
     t = smooth(1.50, 1.585, v[:, 1])[:, None]
     return rigid(len(v), "neck") * (1 - t) + rigid(len(v), "head") * t
@@ -349,18 +410,20 @@ def helmet_coif(p):
 
 @part
 def helmet_hood(p):
-    top, edge, chin = hood_top("wool", "under", 56, 0.002, back=0.035, w=0.104, f=0.137, b=0.124, folds=0.017, dense=2)
-    liripipe = tube([(0, 1.775, 0.075), (0.004, 1.77, 0.115), (0.012, 1.72, 0.15), (0.016, 1.62, 0.158), (0.012, 1.52, 0.15)], [0.034, 0.025, 0.019, 0.016, 0.011], 10, mat="wool", slot="under", sharp=80)
-    for c in top + [tube(edge, 0.005, 6, mat="wool", slot="under"), liripipe]:
-        c.w = head_neck_weights(c.v); p.add(c)
-    p.add(neck_cape("wool", "under", 0.23, 0.014, stiff=1.5, grow=0.2, dag=0.03, seg=112, loose=0.055, folds=0.02))
+    cloth, line = cowl("wool", "under", 0.2, 0.013, peak=0.045, dag=0.016, seg=112)
+    tail = tube([(0, 1.772, 0.075), (0.006, 1.765, 0.118), (0.016, 1.715, 0.15), (0.021, 1.63, 0.152), (0.016, 1.53, 0.142), (0.02, 1.44, 0.17)], [0.036, 0.026, 0.02, 0.017, 0.014, 0.009], 12, squash=0.75, mat="wool", slot="under", sharp=80)
+    tail.v = tail.v + weld_normals(tail) * (0.0035 * np.sin(tail.v[:, 1] * 130 + tail.v[:, 0] * 60))[:, None]
+    hem = tube(line, 0.0055, 7, closed=True, squash=0.7, mat="wool", slot="under", sharp=80)
+    for c in (tail, hem):
+        c.w = head_neck_weights(c.v)
+    p.add(cloth, tail, hem)
 
 
 @part
 def helmet_leatherHood(p):
     # The Guild's fire hood: heavy leather, riveted seam, glass eyepieces pushed up on the brow.
-    top, edge, chin = hood_top("leather", "leather", 44, 0.0012, w=0.098, f=0.124, b=0.12, folds=0.008, dense=2)
-    chunks = top + [tube(edge, 0.006, 6, **LEATHER)]
+    hide, line = cowl("leather", "leather", 0.165, 0.018, wide=(0.098, 0.124, 0.12), open_deg=48, peak=0.0, neck=(0.1, 0.116, 0.096), rolls=0.006, folds=0.009, waves=5, grow=0.04, stiff=12, thickness=0.005)
+    chunks = [tube(line, 0.006, 7, closed=True, **LEATHER)]
     seam = [(0, 1.70 + 0.108 * np.sin(a), SKULL[2] - np.cos(a) * (0.127 if np.cos(a) > 0 else 0.121)) for a in np.linspace(0.1, np.pi - 0.05, 16)]
     chunks.append(tube(seam, 0.007, 6, squash=0.4, **LEATHER))
     chunks += [rivet(q, unit(np.array(q) - SKULL), 0.0035, **BRASS) for q in seam[::2]]
@@ -370,7 +433,7 @@ def helmet_leatherHood(p):
     chunks.append(tube(rim_loop(1.733, 0.1, 0.131, 0.123), 0.008, 6, squash=0.3, closed=True, **LEATHER))
     for c in chunks:
         c.w = head_neck_weights(c.v); p.add(c)
-    p.add(neck_cape("leather", "leather", 0.165, 0.02, stiff=6, grow=0.1, heavy=0.6, seg=96, loose=0.035, folds=0.012))
+    p.add(hide)
 
 
 @part
@@ -488,7 +551,7 @@ def collar(y, offset, r=0.009, **k):
 def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.49, stiff=5, mass=0.3, sub=2, over=False, sharp=80, sim=True):
     v, f, w, base, n = torso_piece((lo + hi) / 2, arm, neck, 1.01, sub, over=over)
     if sim:
-        edge = np.maximum(smooth(1.05, 1.015, v[:, 1]), smooth(neck - 0.045, neck - 0.01, v[:, 1]))
+        edge = np.maximum.reduce([smooth(1.05, 1.015, v[:, 1]), smooth(neck - 0.045, neck - 0.01, v[:, 1]), smooth(arm - 0.2, arm - 0.06, w[:, ARM_W].sum(1))])
         out = drape(v, f, pin=edge, grow=grow, frames=20, gap=max(lo - 0.004, 0.004), stiff=stiff, bend=0.3, mass=mass)
         d = ((v - base) * n).sum(1) - (lo + hi) / 2
         v = clamp_normal(out, base, n, lo + d, hi + d)
@@ -985,8 +1048,13 @@ def panel(p, half, top, hem, offset, mat, slot, arms="none", back=True, grow=0.0
         below = smooth(1.06, 1.0, ch.v[:, 1])[:, None]; ch.v = clamp_radial(ch.v, (0.052, 0.05), (0.062, 0.085)) * below + ch.v * (1 - below)
         # A panel cut straight and pulled in by the belt falls in a few deep folds.
         u = ch.v[:, 0] / (half + spread * np.maximum(top - ch.v[:, 1], 0)); fall = np.clip((1.02 - ch.v[:, 1]) / 0.35, 0, 1); ch.v[:, 2] += (-1 if s == 0 else 1) * fall * (sag or (0.016 if mat == "leather" else 0.034)) * (np.abs(np.sin(u * 5.2 + 0.7 + s + 0.5 * np.sin(u * 3))) ** 0.8 - 0.25)
+        if sag:  # hide is too heavy to follow a chest: it hangs from its highest point, and the belt only dents it
+            Z = ch.v[:, 2].copy(); col = np.round(u * 14); level = np.round(ch.v[:, 1] * 60)
+            for k in np.unique(col):
+                m = np.flatnonzero(col == k); m = m[np.argsort(-ch.v[m, 1])]; z = np.minimum.accumulate(Z[m]) if s == 0 else np.maximum.accumulate(Z[m]); hold = smooth(1.33, 1.27, ch.v[m, 1]) * (1 - 0.55 * np.exp(-((ch.v[m, 1] - 1.03) / 0.045) ** 2)); hold *= smooth(0.55, 0.9, ch.v[m, 1]) * 0.85; Z[m] = lerp(Z[m], z, hold)
+            ch.v[:, 2] = Z; ch.v = relax(ch.v, ch.f, 4, 0.5)
         if sag:  # creases of old hide: across the lap where he bends, a curl at the corners, a hem that is not a ruler
-            y = ch.v[:, 1]; sg = -1 if s == 0 else 1; ch.v[:, 2] += sg * (0.007 * np.sin(y * 78 + u * 2.2) * smooth(1.0, 0.92, y) * smooth(0.68, 0.8, y) + 0.03 * np.abs(u) ** 4 * smooth(0.75, 0.42, y) + 0.006 * np.sin(y * 31 + u * 5) * smooth(1.05, 1.15, y))
+            y = ch.v[:, 1]; sg = -1 if s == 0 else 1; ch.v[:, 2] += sg * (0.0045 * np.sin(y * 34 + np.abs(u) * 7 + 0.6 * np.sin(u * 9)) * smooth(1.0, 0.94, y) * smooth(0.6, 0.85, y) + 0.004 * np.sin(u * 11 + y * 6) * smooth(0.95, 0.6, y) + 0.03 * np.abs(u) ** 4 * smooth(0.75, 0.42, y) + 0.006 * np.sin(y * 31 + u * 5) * smooth(1.05, 1.15, y))
             ch.v[:, 1] += smooth(hem + 0.12, hem, y) * (0.02 * np.sin(u * 6.1 + 1) + 0.012 * np.sin(u * 13) + 0.025 * np.abs(u) ** 3)
         ch = thick(ch, 0.003); lo = ch.v[:, 1] < 1.03
         ch.w = np.where(lo[:, None], skirt_weights(ch.v, 1.03, hem), nearest_weights(ch.v, only=TORSO)); p.add(ch)
@@ -1112,12 +1180,27 @@ def cloak(p):
     ch.v = relax(ch.v, ch.f, 2, 0.4, 1 - roll * 0.8)
     low = smooth(1.12, 0.9, ch.v[:, 1])[:, None]; r = np.linalg.norm(ch.v * [1, 0, 1] - [0, 0, -0.02], axis=1); a = np.degrees(np.arctan2(ch.v[:, 0], -(ch.v[:, 2] + 0.02))); need = envelope(ch.v[:, 1], a) + layer(ch.v[:, 1], (0.075, 0.135)) + 0.03 * (0.5 + 0.5 * np.sin(np.radians(a) * 15 + 0.8)) * low[:, 0]
     ch.v += (ch.v * [1, 0, 1] - [0, 0, -0.02]) / r[:, None] * (np.maximum(need - r, 0)[:, None] * low)
+    # Weight gathers it into deep pleats that open towards the hem.
+    y = ch.v[:, 1]; th = np.radians(a); pleat = np.abs(np.sin(th * 5.5 + 0.5 * np.sin(th * 3 + 1) + 0.25 * np.sin(y * 4))) ** 0.8 - 0.35; ch.v += (ch.v * [1, 0, 1] - [0, 0, -0.02]) / np.linalg.norm(ch.v * [1, 0, 1] - [0, 0, -0.02], axis=1)[:, None] * (0.042 * smooth(1.3, 0.55, y) * np.maximum(pleat, -0.12))[:, None]
     v = ch.v; w = np.zeros((len(v), len(NAMES))); top = nearest_weights(v, only=["chest", "clavL", "clavR", "upperarmL", "upperarmR"])
     bones = [J["cloak1"][1] - 0.0, J["cloak2"][1], J["cloak3"][1]]; y = v[:, 1]
     k0 = smooth(1.28, 1.44, y); k3 = smooth(0.85, 0.5, y); k2 = smooth(1.22, 0.92, y) * (1 - k3); k1 = 1 - np.maximum(k2 + k3, 0)
     w = top * k0[:, None]; rest = (1 - k0)[:, None]; w[:, INDEX["cloak1"]] += rest[:, 0] * k1; w[:, INDEX["cloak2"]] += rest[:, 0] * k2; w[:, INDEX["cloak3"]] += rest[:, 0] * k3
     ch.w = w / w.sum(1, keepdims=True); p.add(ch)
-    c = collar(1.472, 0.03, 0.013, mat="fur", slot="under"); p.add(c)
+    # A turned-down collar: up round the neck, over, and down on the shoulders, open where the clasps sit.
+    a = np.radians(np.linspace(-146, 146, 61)); rows = []
+    for t in np.linspace(0, 1, 11):
+        over = np.sin(np.pi * min(1, t * 1.5) * 0.5); r = lerp(0.092, 0.168, smooth(0.18, 1, t)); y = 1.47 + 0.05 * np.sin(np.pi * np.clip(t * 1.25, 0, 1)) - 0.052 * smooth(0.45, 1, t); wave = 1 + 0.035 * smooth(0.4, 1, t) * np.sin(a * 6 + 0.5); ends = smooth(0.84, 1, np.abs(a) / a[-1])
+        rows.append(np.stack([np.sin(a) * r * 1.12 * wave, y + 0.016 * np.cos(a) - 0.02 * ends * t, -0.03 + np.cos(a) * r * 0.98 * wave], 1))
+    C = np.array(rows); solid = make_bvh(*_padded())
+    for i in range(C.shape[0]):
+        for j in range(C.shape[1]):
+            hit, hn, _, dist = solid.find_nearest(Vector(C[i, j])); hit, hn = np.array(hit), np.array(hn); gap = (C[i, j] - hit) @ hn
+            if gap < 0.066 and dist < 0.15 and i > 4:
+                C[i, j] += hn * (0.066 - gap)
+    for _ in range(3):
+        D = C.copy(); D[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4; D[:, 1:-1] = (D[:, :-2] + 2 * D[:, 1:-1] + D[:, 2:]) / 4; C = D
+    c = thick(outward(grid(C, mat="wool", slot="field", sharp=80), (0, 1.40, -0.03)), 0.009); c.w = nearest_weights(c.v, only=["chest", "clavL", "clavR", "neck"]); p.add(c)
     for s in (1, -1):
         p.add(revolve([(0.017, 0), (0.016, 0.004), (0.006, 0.007), (0.0005, 0.008)], 12, **BRASS).move(rot=frame((0, 0.35, -1))).move((s * 0.075, 1.425, -0.158)).bind("chest"))
     p.add(tube([(-0.075, 1.425, -0.163), (0, 1.405, -0.178), (0.075, 1.425, -0.163)], 0.004, 5, **BRASS).bind("chest"))

@@ -33,7 +33,7 @@ World units are metres. Light is physical:
 
 ## Exposure
 
-You never touch it. Exposure is measured from the picture, the way a camera does it: the middle counts most, the sky and small bright things such as windows and lamps count less. It takes about a second to get used to a dark room and a third of that to get used to daylight. Outdoors the weather steadies it, so looking at a black wall at noon does not wash the picture out.
+You never touch it. Exposure is measured from the picture, the way a camera does it: the middle counts most, the sky and small bright things such as windows and lamps count less. It takes about a second to get used to a dark room and a third of that to get used to daylight. Outdoors the weather steadies it, so looking at a black wall at noon does not wash the picture out. At night outdoors, firelight and floodlights set the exposure wherever they stand in the picture, and the last few stops of darkness are only half made up for: black stays black. Things that glow with a fixed number of nits, such as hand-made light beams, can still turn white when the player's eye has got used to the dark.
 
 - Light rooms with real values and they will read: 300 to 500 lux for an office, 100 to 200 for a home in the evening, 5 to 20 for candles. A window next to a lit room may still bloom.
 - Night stays darker than day on purpose. There is a trace of light everywhere, so an unlit cellar is dark but not blank.
@@ -221,7 +221,7 @@ Set `ctx.environment` and the look follows. `weather` blends over `render.weathe
 
 Two weathers belong to the early morning. `mist` changes with the hour: a dark blue dawn at 6.68 with a layer of mist 2 to 3 m deep that lies on the low ground like water, the sun over the edge at 6.95 and above the roofs at 7.28. When a mission sets a later hour in it, the picture glides there in fifteen seconds. `sunrise` is the gold minute after that and does not change. The mist finds its height from the ground around the start of the mission.
 
-Before dawn the picture is dark and blue, but only outdoors. In a room its lamps decide: most of what the camera sees must be under a roof, so a balcony or a tree does not count. Films may set `render.fill` (0 to 1) for less soft light beside the lens, and must put it back to `null`; `environment.fill` itself is written every frame.
+Before dawn the picture is dark and blue, but only outdoors. In a room its lamps decide: most of what the camera sees must be under a roof, so a balcony or a tree does not count. In a room with baked light the world behind the window keeps its night (`environment.outdoors`), the exposure ignores it, and the soft light beside the lens steps back so that corners without a lamp stay dark. Films may set `render.fill` (0 to 1) for less soft light beside the lens, and must put it back to `null`; `environment.fill` itself is written every frame.
 
 For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the address win over the mission. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
 

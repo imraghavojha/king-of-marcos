@@ -1,10 +1,12 @@
 {
  "forecourt, lobby, corridor, main stair": [[11.6, 18, -0.3], [12, 9, -0.3], [11.3, 0.4, -0.3], [-0.3, 0.4, -0.3]],
- "south door, passage": [[11.3, -27.5, -0.3], [11.3, -24, -0.3], [11.3, -10, -0.3]],
- "kiosk, up the step into the pawn store, back and out by the south door": [[35.2, -14.9, -0.65], [33.5, -15.2, -0.65], [29.5, -15.2, -0.65], [25.5, -15.2, -0.3], [25.5, -19.3, -0.3], [29.5, -19.3, -0.65], [34.1, -19.0, -0.65], [34.1, -22.5, -0.88]],
- "kiosk, out by the east door": [[35.2, -14.9, -0.65], [39.5, -14.9, -0.93]],
- "hop over the sill into the kiosk from the south": [[34.1, -23, -0.88], [34.1, -19, -0.65], [29.5, -19.3, -0.65]],
- "hop over the sill into the kiosk from the east": [[39.5, -14.9, -0.93], [34.2, -14.9, -0.65]],
- "hop, bent, from the stage down into the debate store": [[49.5, 0, 0.6], [46.9, -6.5, 0.6], [46.9, -10.5, -0.3], [50.5, -11.7, -0.3]],
- "hop, bent, from the debate store up on to the stage": [[46.9, -11.5, -0.3], [46.9, -6.5, 0.6]]
+ "up to the south door": [[11.3, -31, -0.3], [11.3, -26.9, -0.3]],
+ "from the south door along the passage": [[11.3, -24.6, -0.3], [11.3, -10, -0.3]],
+ "kiosk, up the step into the pawn store and back to the south door": [[35.2, -14.9, -0.65], [33.5, -15.2, -0.65], [29.5, -15.2, -0.65], [25.5, -15.2, -0.3], [25.5, -19.3, -0.3], [29.5, -19.3, -0.65], [34.1, -19.5, -0.65]],
+ "street, on to the doorstep at the kiosk's south door": [[34.1, -24, -0.88], [34.1, -21.4, -0.65]],
+ "street, on to the doorstep at the kiosk's east door": [[39.5, -14.9, -0.93], [37, -14.9, -0.65]],
+ "lecture hall lobby, to the green room's door": [[24, 13.8, -0.3], [45, 13.8, -0.3], [52.3, 15, -0.3]],
+ "green room": [[52.3, 17.4, -0.3], [48, 19, -0.3], [46.4, 17.9, -0.3]],
+ "stage, to the debate store's door": [[49.5, 0, 0.6], [46.9, -6.5, 0.6], [46.9, -7.9, 0.6]],
+ "debate store": [[46.9, -10.2, -0.3], [50.5, -11.7, -0.3]]
 }

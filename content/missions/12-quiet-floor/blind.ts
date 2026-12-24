@@ -3,8 +3,8 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt as harm } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BLIND_WAY } from './places.ts';
-import { alarmed, own, ring, slot, sounds, step, wayTo } from './ears.ts';
+import { areas, BLIND_WAY, NOVICES } from './places.ts';
+import { alarmed, lampUp, own, ring, sees, slot, sounds, step, wayTo } from './ears.ts';
 import { lines } from './lines.ts';
 
 // The Archivist. He has read every book here and can no longer see one. He walks, he drags a chain, and he listens.
@@ -13,10 +13,34 @@ const FLOOR = 17.4;
 const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const WAIT = 0, WALK = 1, HUNT = 2, STRIKE = 3;
 
+/** They turn their heads slowly from one side to the other. A lamp that is held up they see from one end of the floor to the other, and ring for him. */
+function novices(c: C): Vec3 | undefined {
+  const g = host(c), a = g.s.army, v = a.view, { counters } = c;
+  if (mark(c, 'novices')) NOVICES.forEach(({ at, yaw }, k) => c.act({ spawn: { unit: 'surgeon', at, group: 'novice/' + k, pose: 'guard', yaw, fixed: true, contingent: 'lantern' } }));
+  let shown: Vec3 | undefined;
+  NOVICES.forEach(({ yaw }, k) => {
+    const i = slot(c, 'novice/' + k);
+    if (i < 0 || !(a.hp[i] > 0)) return;
+    own(c, i);
+    if (g.s.lures.some((l) => l.slot === i)) return;
+    const p = sees(c, i, 24), at = 'novice/' + k + '/t';
+    if (!p) v.yaw[i] = yaw + 1.15 * Math.sin(c.tick / 95 + k * 2);
+    else {
+      v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+      if (c.tick - (counters[at] ?? -999) > 120) {
+        counters[at] = c.tick;
+        c.act({ signal: 'novice/rings' });
+        if (mark(c, 'said/light')) c.act(lines.lamp);
+        shown = [...p.position];
+      }
+    }
+  });
+  return shown;
+}
 export function blind(c: C) {
   const g = host(c), a = g.s.army, v = a.view, { counters } = c;
   if (mark(c, 'blind')) c.act({ spawn: { unit: 'boss', boss: 'archivist', at: BLIND_WAY[0], group: 'blind', pose: 'guard', passive: true, yaw: 0, contingent: 'lantern' } });
-  const i = slot(c, 'blind');
+  const shown = novices(c), i = slot(c, 'blind');
   if (i < 0) return;
   if (!(a.hp[i] > 0)) {
     if (mark(c, 'blind/dead')) c.act({ signal: 'blind/dead' });
@@ -46,6 +70,9 @@ export function blind(c: C) {
     if (state !== HUNT) c.act({ signal: 'blind/hears' });
     set(HUNT, heard.at);
   }
+  if (shown && state !== STRIKE) set(HUNT, shown);
+  // Close enough to hear your heart. That is all the warning there is.
+  if (c.tick % 75 === 0 && up.some((p) => near(p.position, at) < 6)) c.act({ signal: 'blind/near' });
   // Within arm's length, and it moved.
   const close = up.find((p) => near(p.position, at) < 2.3);
   if (close && state !== STRIKE) {
@@ -87,21 +114,28 @@ export function blind(c: C) {
   // His round. It leads past everybody sooner or later.
   if (counters['blind/d'] === undefined) set(WALK);
   const n = (counters['blind/n'] ??= 1), d = (counters['blind/d'] += 1.05 / 30);
-  if (c.tick % 40 === 0) c.act({ signal: 'blind/chain' });
+  // An iron-shod stick, left, right.
+  if (c.tick % 26 === 0) c.act({ signal: 'blind/cane' });
   if (step(c, i, wayTo(c, from, BLIND_WAY[n % BLIND_WAY.length]), d, false)) {
     counters['blind/n'] = n + 1;
     set(WALK);
   }
 }
 
-/** The lit floor. They do not fight for it. */
+/** The lit floor. They do not fight for it, and they do not call for help against somebody who has hurt nobody and came with his lamp covered. */
 export function gallery(c: C) {
-  if (c.near('gallery', 9) && mark(c, 'said/scribe')) c.act(lines.scribe);
+  const { counters } = c;
+  if (c.near('gallery', 9)) {
+    if (mark(c, 'said/scribe')) c.act(lines.scribe);
+    if (c.players.some((p) => p.health > 0 && lampUp(p) && Math.abs(p.position[1] - areas.gallery.center[1]) < 2)) counters.bright = (counters.bright ?? 0) + 1;
+  }
   if (c.used('list') && mark(c, 'list')) {
+    // Half a second of standing up is a mistake. Two seconds are a visit.
+    if (host(c).s.kills > 0 || (counters.bright ?? 0) > 60 || alarmed(c) || (counters.rings ?? 0) > 0) mark(c, 'boy/goes');
     c.act({ signal: 'list/taken' });
-    c.act(lines.got);
+    c.act(counters['boy/goes'] === undefined ? lines.shh : lines.got);
     c.act({ checkpoint: true });
   }
   // A boy runs for the horn. He is not fast, and nobody has to hurt him.
-  if (since(c, 'list') > 9 && !alarmed(c) && mark(c, 'boy')) ring(c, 'horn');
+  if (since(c, 'boy/goes') > 9 && !alarmed(c) && mark(c, 'boy')) ring(c, 'horn');
 }

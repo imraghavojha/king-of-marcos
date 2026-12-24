@@ -36,15 +36,33 @@ export class Mass {
   private readonly tribe = new Float64Array(6);
   private readonly lastAnim = new Uint8Array(65536);
   private lead = 0; private ground = 'hard'; private vote = 0;
-  private calmSince = 0; private hushUntil = 0; private groanAt = 0; private weary = 0; private fallen = 0; private fellAt = -1; private fx = 0; private fy = 0; private fz = 0;
-  private breakAt = 0; private routUntil = 0; private talkAt = 0; private shoutAt = 0; private x = 0; private y = 0; private z = 0; private angle = 0; private spread = 0.4;
+  private calmSince = 0; private hushFrom = 0; private hushUntil = 0; private groanAt = 0; private weary = 0; private fallen = 0; private fellAt = -1; private fx = 0; private fy = 0; private fz = 0;
+  private shotAt = -99; private breakAt = 0; private routUntil = 0; private talkAt = 0; private shoutAt = 0; x = 0; y = 0; z = 0; private angle = 0; private spread = 0.4;
 
   constructor(scene: Scene) { this.scene = scene; }
   get active() { return this.size > 0; }
-  reset() { this.size = this.heat = this.chanting = this.weary = this.fallen = 0; this.broken = false; this.calmSince = this.hushUntil = this.groanAt = this.breakAt = this.routUntil = this.talkAt = this.shoutAt = 0; this.sn.fill(0); this.lastAnim.fill(0); }
+  reset() { this.size = this.heat = this.chanting = this.weary = this.fallen = 0; this.broken = false; this.shotAt = -99; this.calmSince = this.hushFrom = this.hushUntil = this.groanAt = this.breakAt = this.routUntil = this.talkAt = this.shoutAt = 0; this.sn.fill(0); this.lastAnim.fill(0); }
 
+  /** They stop, all of them, and draw breath. `depth` 0 to 1: how much of the breath you hear. */
+  still(seconds: number, wait = 0, depth = 1) {
+    const { mixer, tide } = this.scene, now = mixer.now;
+    if (now + wait + seconds < this.hushUntil) return;
+    this.hushFrom = now + wait; this.hushUntil = now + wait + seconds; this.chanting = 0; this.calmSince = now;
+    mixer.cut('mass.chant', 0.04);
+    const near = this.active, n = near ? this.size : tide.size;
+    if (n > 20 && depth > 0) mixer.play('mass.still', near ? this.x : tide.x, (near ? this.y : tide.y) + 1.4, near ? this.z : tide.z, 3 * Math.log2(n / 60) + 20 * Math.log10(depth), OPEN, 1, wait);
+  }
+  /** Whether they are silent where sound takes this long to arrive. */
+  held(late: number) { const t = this.scene.mixer.now - late; return t >= this.hushFrom && t < this.hushUntil; }
   /** A shot or a blast. Nobody chants through that for long. */
-  startle(size: number) { if (size > 0.5) this.silence(0.05); this.calmSince = Math.max(this.calmSince, this.scene.mixer.now - 4 + size * 4); }
+  startle(size: number) {
+    const { now } = this.scene.mixer;
+    // The first shot after a quiet time. For a moment nobody believes it.
+    if (now - this.shotAt > 14) this.still(0.9, 0.12, 0.7);
+    this.shotAt = now;
+    if (size > 0.5) this.silence(0.05);
+    this.calmSince = Math.max(this.calmSince, now - 4 + size * 4);
+  }
   /** One of them is down. The groan waits a moment, so a burst makes one groan and not nine. */
   fell(x: number, y: number, z: number) {
     const { now } = this.scene.mixer;
@@ -59,7 +77,7 @@ export class Mass {
     if (this.chanting <= 0) return;
     // The word stays unfinished. For most of a second there is only gear and breath.
     mixer.cut('mass.chant', fade);
-    if (this.chanting > 0.35) this.hushUntil = mixer.now + 0.9;
+    if (this.chanting > 0.35) { this.hushFrom = mixer.now; this.hushUntil = Math.max(this.hushUntil, mixer.now + 0.9); }
     this.chanting = 0;
   }
 
@@ -106,7 +124,9 @@ export class Mass {
 
     // How roused they are: what they do, how near they dare to stand, and what has just been fired at them.
     const lean = Math.max(0, Math.min(1, (19 - near / n) / 8)), want = Math.min(1, 0.08 + 1.5 * (shout / n) + 0.9 * (come / n) + 0.4 * fight.heat + 0.25 * lean);
+    const was = this.heat;
     this.heat += (want - this.heat) * (want > this.heat ? 0.12 : 0.04);
+    if (was < 0.6 && this.heat >= 0.6 && come / n > 0.25) this.scene.tide.rise(n, this.x, this.y + 1.4, this.z);
     if (fight.heat > 0.3 || come / n > 0.4) this.calmSince = Math.max(this.calmSince, now - 3);
     this.fall(now);
     this.sound(now, step / n);
@@ -117,7 +137,7 @@ export class Mass {
   }
 
   private sound(now: number, moving: number) {
-    const { mixer } = this.scene, low = this.scene.ctx.tier === 'low', h = this.heat, silent = this.lead === 4, hush = now < this.hushUntil ? -13 : 0;
+    const { mixer } = this.scene, low = this.scene.ctx.tier === 'low', h = this.heat, silent = this.lead === 4, hush = this.held(0) ? -13 : 0;
     const wait = Math.max(0.12, 1 - h * 1.5), stir = h < 0.5 ? h * 2 : 2 - h * 2, rage = Math.max(0, h * 2 - 1);
     for (const k of SPOTS) {
       if (low && k === 1 && this.sn[0] > 6 && this.sn[2] > 6) continue;
@@ -133,7 +153,7 @@ export class Mass {
     const n = 3 * Math.log2(this.size / 60);
     mixer.hold('mass:feet', `mass.feet.${this.ground}`, this.x, this.y, this.z, n + mix(0.12 + moving * 1.2), OPEN);
     // Eight seconds without a dead man, and somebody begins.
-    const ready = this.size > 28 && !this.broken && now - this.calmSince > 8 && now > this.hushUntil;
+    const ready = this.size > 28 && !this.broken && !this.scene.tide.beating && now - this.calmSince > 8 && now > this.hushUntil;
     this.chanting = ready ? Math.min(1, this.chanting + 0.1 / 9) : Math.max(0, this.chanting - 0.05);
     if (this.chanting > 0) mixer.hold('mass:chant', `mass.chant.${NAMES[this.lead]}`, this.x, this.y + 1.4, this.z, n + (this.chanting < 1 ? 20 * Math.log10(0.12 + 0.88 * this.chanting) : 0), OPEN);
   }

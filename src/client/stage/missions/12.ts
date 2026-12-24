@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, BROTHERS, COPYISTS } from '../../../../content/missions/12-quiet-floor/places.ts';
+import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 
 const WARM = 0xffa54a;
@@ -31,7 +31,9 @@ function house(f: Frame) {
   bell(f);
   if (!out) {
     for (const [i, b] of BROTHERS.entries()) {
-      if (!b.lamp && i % 2) continue;
+      const wick = WICKS.find((w) => w.of === b.id);
+      // Whoever walks carries his light with him. The engine draws that one.
+      if (b.way || (!b.lamp && i % 2) || (wick && !f.active(wick.id))) continue;
       const [x, y, z] = b.at, h = b.pose === 'guard' ? 0.02 : 0.74;
       candle(f, 'desk' + b.id, [x - Math.sin(b.yaw) * 0.8, y + h, z - Math.cos(b.yaw) * 0.8], b.lamp ? 46 : 26);
       if (b.pose !== 'guard') f.put('page' + b.id, 'ledger', [x - Math.sin(b.yaw) * 0.62 + 0.3, y + 0.76, z - Math.cos(b.yaw) * 0.62], { yaw: b.yaw, size: 0.8 });
@@ -99,8 +101,14 @@ export const quietFloor: Score = (f) => {
     f.put('roll', 'ledger', f.at('bench', -0.1, -0.30, 0), { size: 1.2, yaw: 0.3 });
     f.put('leaf', 'cover', f.at('bench', -0.1, -0.24, 0), { size: 1.2, yaw: 0.3, roll: turn < 0 ? 0 : 3 * clamp(turn / 2.4) });
   }
-  // What a player sees by. A lamp the size of a hand, so that the dark stays dark.
-  for (const me of f.s.players) if (me.health > 0) f.light('hand' + me.id, f.at(me.position, 0.3, 1.5, -1.3, me.yaw), me.position[1] > 16 && me.position[1] < 19 ? 0.7 : 1.6, 4.6, 0xffe2bd);
+  // Standing up he holds his lamp up and sees nine metres. Crouching he has a hand round it, and nobody sees him.
+  for (const me of f.s.players) if (me.health > 0) {
+    const low = me.stance === 'crouch' || me.stance === 'slide', at = f.at(me.position, 0.34, low ? 0.72 : 1.62, -0.42, me.yaw);
+    f.put('lamp' + me.id, 'flame', at, { size: low ? 0.5 : 0.8 });
+    f.light('hand' + me.id, at, (low ? 0.7 : 15) * flicker(f.t, me.id), low ? 2.4 : 9.5, 0xffbe7c);
+  }
+  // The novices' lamps are covered as well. Only a slit.
+  if (f.is('quiet', 'dark', 'door')) for (const [i, { at }] of NOVICES.entries()) f.light('novice' + i, [at[0], at[1] + 1.1, at[2]], 1.6, 3, WARM);
   // Pages that somebody has let go of.
   if (f.recent('list/taken', 12)) for (let i = 0; i < 12; i++) {
     const t = clamp((f.age('list/taken') - i * 0.2) / 5), from = f.at('list', Math.sin(i) * 0.4, 0.4), to = f.at('list', Math.sin(i * 3) * 3, -1.05, Math.cos(i * 2) * 3);
