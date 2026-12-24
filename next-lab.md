@@ -1,6 +1,6 @@
 # The lab on cloud/next, whole missions
 
-Commit 4d65fd8e. `npm run lab -- <mission> --seeds 2`, then `npm run lab -- moments <mission> --draw` (no graphics chip here), then `npm run lab -- curve <mission> --crews 1,4 --seeds 2` for the downs. 3 of 16 missions.
+Commit 4d65fd8e. `npm run lab -- <mission> --seeds 2`, then `npm run lab -- moments <mission> --draw` (no graphics chip here), then `npm run lab -- curve <mission> --crews 1,4 --seeds 2` for the downs. 4 of 16 missions.
 
 ## New red
 
@@ -20,6 +20,7 @@ Nothing so far that is red only because a built file is missing.
 | 02-toll-road | 23 of 25, 1 still getting on | stranger lost `gate` 2x<br>stranger lost `ines` 1x<br>cannot finish `line` 1x | none | **7 of 7** | 0.00 * | 0.00 * |
 | 03-dine-in | 25 of 25 | stranger lost `among` 2x | none | **5 of 7** | 0.00 | 0.00 |
 | 06-home-court | 23 of 25, 2 still getting on | stranger lost `pens` 2x<br>stranger lost `out` 2x<br>stranger lost `missing` 2x<br>stranger lost `ready` 2x | none | **7 of 7** | 0.00 | 0.26 |
+| 09-top-down | 25 of 25 | none | none | **6 of 7** | 0.00 | 0.00 |
 
 Finished: to the end, or two acts further after the misbehaviour. Downs are per player; * somebody was helped on, or it did not end. The place is x, y, z in metres.
 
@@ -47,3 +48,8 @@ Finished: to the end, or two acts further after the misbehaviour. Downs are per 
 - Goes down, alone (2 games), 10.3 min: nobody goes down
 - Goes down, with four (1 game), 9.7 min: `star` 1
 - Other rules: soldiers stacked in `board` 22x
+
+### 09-top-down
+- **big moment may miss** by whoever runs back: runs back: "slides" in sight for 42% of the 5.9 s, more than half is needed
+- Goes down, alone (2 games), 10.6 min: nobody goes down
+- Goes down, with four (1 game), 9.4 min: nobody goes down
