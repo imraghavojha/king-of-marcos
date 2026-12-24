@@ -74,10 +74,23 @@ for (const name of names) {
   });
   } else { const far = answer({ kind: 'far', tiles: [[name, data]], heroes: meshes(), origin: [0, 0, 0] }); put(1, far.solid, far.origin, false, 0, null); put(1, far.glass, far.origin, true, 0, null); }
 
-  const ib = [], runs = [], list = []; let ni = 0;
-  for (const q of squares.values()) list.push({ i: q.i, j: q.j, y: [q.lo, q.hi].map((v) => +v.toFixed(2)), sections: q.sections.map((s, k) => { const first = ni; ib.push(Uint32Array.from(s.idx)); ni += s.idx.length; all[k] += s.idx.length / 3; for (const r of s.runs) runs.push(r[0], r[1] + first, r[2]); return [first, s.idx.length]; }) });
-  let head = JSON.stringify({ vertices: nv, indices: ni, runs: runs.length / 3, buildings: ids, squares: list }); while ((head.length + 4) % 4) head += ' ';
-  const u4 = Buffer.alloc(4); u4.writeUInt32LE(head.length); const z = gzipSync(Buffer.concat([u4, Buffer.from(head), ...vertices, ...ib.map((a) => Buffer.from(a.buffer)), Buffer.from(Uint32Array.from(runs).buffer)]), { level: 7 }); writeFileSync(`${out}/${name}${distant ? '-far' : ''}.bin`, z); bytes += z.length;
+  // Neighbouring panels go together into clusters of a few metres, so that only what the camera can see has to be drawn.
+  const ib = [], runs = [], list = [], clusters = []; let ni = 0;
+  const cluster = (s) => {
+    const parts = (s.runs.length ? s.runs : Array.from({ length: Math.ceil(s.idx.length / 600) }, (_, i) => [-1, i * 600, Math.min(600, s.idx.length - i * 600)])).flatMap(([key, at, n]) => Array.from({ length: Math.ceil(n / 2400) }, (_, i) => [key, at + i * 2400, Math.min(2400, n - i * 2400)])).map(([key, at, n]) => {
+      const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = at; i < at + n; i++) { const b = vertices[s.idx[i]]; for (let c = 0; c < 3; c++) { const v = b.readInt16LE(c * 2) / 128; box[c] = Math.min(box[c], v); box[c + 3] = Math.max(box[c + 3], v); } }
+      const cell = [0, 1, 2].map((c) => Math.max(0, Math.floor(((box[c] + box[c + 3]) / 2 + 512) / (c === 1 ? 3.4 : 7)))); let order = 0; for (let bit = 7; bit >= 0; bit--) for (const c of [1, 0, 2]) order = order * 2 + ((cell[c] >> bit) & 1); return { key, at, n, box, order };
+    }).sort((a, b) => a.order - b.order), idx = [], own = [], first = clusters.length / 8; let open = null;
+    for (const p of parts) {
+      const grown = open && open.box.map((v, c) => (c < 3 ? Math.min(v, p.box[c]) : Math.max(v, p.box[c]))), big = grown && (grown[3] - grown[0] > 13 || grown[5] - grown[2] > 13 || grown[4] - grown[1] > 7 || open.n + p.n > 4500);
+      if (!open || (big && open.n > 90)) { if (open) clusters.push(open.at, open.n, ...open.box); open = { at: ni + idx.length, n: 0, box: [...p.box] }; } else open.box = grown;
+      if (p.key >= 0) own.push([p.key, ni + idx.length, p.n]); for (let i = p.at; i < p.at + p.n; i++) idx.push(s.idx[i]); open.n += p.n;
+    }
+    if (open) clusters.push(open.at, open.n, ...open.box); return { idx, own, first, count: clusters.length / 8 - first };
+  };
+  for (const q of squares.values()) list.push({ i: q.i, j: q.j, y: [q.lo, q.hi].map((v) => +v.toFixed(2)), sections: q.sections.map((s, k) => { const c = cluster(s); ib.push(Uint32Array.from(c.idx)); ni += c.idx.length; all[k] += c.idx.length / 3; for (const r of c.own) runs.push(...r); return [c.first, c.count]; }) });
+  let head = JSON.stringify({ vertices: nv, indices: ni, runs: runs.length / 3, clusters: clusters.length / 8, buildings: ids, squares: list }); while ((head.length + 4) % 4) head += ' ';
+  const u4 = Buffer.alloc(4); u4.writeUInt32LE(head.length); const z = gzipSync(Buffer.concat([u4, Buffer.from(head), ...vertices, ...ib.map((a) => Buffer.from(a.buffer)), Buffer.from(Uint32Array.from(runs).buffer), Buffer.from(Float32Array.from(clusters).buffer)]), { level: 7 }); writeFileSync(`${out}/${name}${distant ? '-far' : ''}.bin`, z); bytes += z.length;
   }
 }
 console.log(`${names.length} tiles of the city, triangles: houses ${Math.round(all[0] / 1000)}k, plain ${Math.round(all[1] / 1000)}k, rooms ${Math.round(all[2] / 1000)}k, ${(bytes / 1e6).toFixed(1)} MB packed`);

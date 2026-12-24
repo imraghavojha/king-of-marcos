@@ -1,5 +1,5 @@
 import { prepareWater } from './land.ts';
-import { DeathMotion, type Strike } from './impact.ts';
+import { DeathMotion, shock, type Strike } from './impact.ts';
 export { onFallContact, type FallSound } from './land.ts';
 import { Mounts, stadiumLoose, stadiumLook, stagedHorses } from './mounts.ts';
 export { stageHorse, type StagedHorse } from './mounts.ts';
@@ -168,6 +168,7 @@ export class Army implements ClientModule {
         blast = e;
         hit = undefined;
         this.alarm(e.position, 70, ctx);
+        shock(this.men, e);
       }
       if (e.type === 'shot') {
         shot = e;

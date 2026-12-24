@@ -19,6 +19,7 @@ import type { Cast } from './front.ts';
 import type { Squad as Few } from './squad.ts';
 import type { Herd } from './herd.ts';
 import type { Control } from './control.ts';
+import { crewState } from './crew.ts';
 import type { BandState } from './bands.ts';
 
 export const LIMIT = 3000,
@@ -285,6 +286,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       turns: {} as Record<number, number>,
       /** What authors have ordered and nobody has sent yet. */
       asked: [] as { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string; at: number }[],
+      /** One player and four. See crew.ts. */
+      crew: crewState(),
       /** Last time a man was near a player, or a player was hurt. */
       contactAt: 0,
       announced: [] as import('./director.ts').Announced[],

@@ -18,7 +18,7 @@ export interface Lit { apply(p: Program): void }
 interface Store { gl: WebGLBuffer; version: number; size: number; users: number }
 interface Shape { vao: WebGLVertexArrayObject; /** What each attribute was bound to. */ buffers: Map<string, { source: object; store: Store }>; index: Store | null; indexSource: object | null; indexType: number; count: number; keys: string; box: THREE.Sphere }
 interface Item { object: THREE.Mesh; material: THREE.Material; group: { start: number; count: number } | null; key: number; far: number }
-const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3 };
+const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3, breath: 11, kind: 12, own: 11, stand: 12, spot: 11, way: 12 };
 const FLAGS = { SKIN: 1, INSTANCED: 2, MAP: 4, VCOLOR: 8, GLOW: 16, CUT: 32, PIECE: 64, FINISH: 128, MORPH: 256 } as const;
 
 export class Bridge {
@@ -32,7 +32,7 @@ export class Bridge {
     this.gl = gl; this.white = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
     for (const k of [0, 4, 8, 12, 128 | 8, 2, 2 | 8, 2 | 64, 1 | 8, 1, 1 | 8 | 256, 1 | 256, 16, 16 | 8, 16 | 4, 16 | 4 | 8, 16 | 2, 32 | 4, 4 | 8 | 32]) this.program(k, false); for (const k of [0, 1, 2, 32 | 4]) this.program(k, true);
-    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
+    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
   }
   finish(): void { for (const p of this.programs.values()) p.finish(); }
   private program(key: number, depth: boolean): Program {
@@ -63,7 +63,7 @@ export class Bridge {
     this.objects++;
     const put = (m: THREE.Material, group: Item['group']): void => {
       const look = m.userData.lean as LeanLook | undefined; if (!m.visible || look?.skip || (m.transparent && m.opacity < 0.004)) return; const item: Item = { object: o, material: m, group, key: this.keyOf(o, m), far };
-      if (o.castShadow && far < 30 && !m.transparent) this.casters.push(item); if (out || o.layers.mask === 4) return; (m.transparent || m.blending === THREE.AdditiveBlending ? this.clear : this.solid).push(item);
+      if (o.castShadow && far < 30 && !m.transparent && !(look?.kind && MOVED.has(look.kind))) this.casters.push(item); if (out || o.layers.mask === 4) return; (m.transparent || m.blending === THREE.AdditiveBlending ? this.clear : this.solid).push(item);
     };
     if (Array.isArray(o.material)) for (const part of g.groups) { const m = o.material[part.materialIndex ?? 0]; if (m) put(m, part); } else put(o.material, null);
   }
@@ -166,6 +166,8 @@ export class Bridge {
   drawClear(light: Lit): void { this.paint(this.clear, light, null); }
   drawShadows(clip: Mat): void { this.paint(this.casters, null, clip); }
 }
+/** These put their corners somewhere only their own shader knows. They throw no shadow here. */
+const MOVED = new Set(['banner', 'hole', 'arrow', 'breath', 'puff', 'flame', 'steam']);
 /** A person by his bones reaches farther than his mesh at rest. */
 const PERSON = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.9);
 /** Pieces of real walls carry both a tint and their own notes. Which building they belong to does not matter here. */

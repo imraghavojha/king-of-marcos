@@ -79,6 +79,30 @@ node --experimental-strip-types --no-warnings tests/stage/film/way.ts 04-new-yea
 
 The recorder steps the page's clock one frame at a time, so the result has its real speed however busy the machine is. `--live` uses the real mission. `route.mjs` walks the recorder's route through the real collision first.
 
+## People
+
+`f.actor(key, role, place, pose, yaw)`. The key decides who somebody is and stays that person until the mission starts again. **Nobody appears twice** while there is anybody else for the part, so four `student`s are four different students.
+
+| Roles | |
+|---|---|
+| `someone` | Anybody, a different one for every key |
+| `sleeper` | Out of bed a minute ago: dressing gown, coat over pyjamas, blanket, bare legs, one shoe |
+| `resident` | Sleepers and people who are already dressed |
+| `elder`, `nurse`, `coach`, `janitor`, `courier`, `rancher`, `office` | What they say |
+| `neighbour`, `student`, `roommate`, `prisoner`, `mechanic`, `owner`, `cook`, `held0` to `held7` | As before, with new people |
+| Any id from [cast.py](../../../tools/characters/people/cast.py), such as `robe` or `shawl` | Exactly this one |
+
+| Poses | |
+|---|---|
+| `wait` | They live: weight from one leg to the other, a look at the fire and away, a hand over the mouth, arms round themselves, some film. What they choose depends on fire and soldiers near them. **The best choice for most** |
+| `stand` | Only stands |
+| `cold`, `mouth`, `head` (both hands on it), `shawl`, `film` (phone up), `call`, `talk`, `point`, `beckon`, `help` (both arms), `cough`, `breathless`, `bang` (on a door), `listen` (at a door), `child`, `bag`, `comfort` (an arm round somebody on the left) | Standing |
+| `hug` | Two within 2.6 m who both ask for it hold on to each other. They find each other |
+| `kerb`, `despair` (kerb, head in the hands), `huddle` (kerb, wrapped up), `floor`, `floorHug`, `sit` (chair height, as before), `tend` (kneels, hands at work), `lie` (on the back, hurt), `hide`, `cower`, `yield` (on the knees, hands on the head) | Low |
+| `walk`, `run`, `flee` (looks back), `glance` (walks quickly and looks back), `limp`, `pace`, `support` (an arm round somebody beside them), `carry` | Moving. The steps follow the distance covered, so any speed works, and most standing poses keep their arms while walking |
+
+Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
+
 ## Cue flow
 
 Each mission has a score under [missions](missions). A score reads the current [Frame](score.ts) and describes visible objects by stable key. The client reconciles that list each frame. An absent item is removed, including its local light or skeleton. Keys describe props, never network entities. A string placement resolves a snapshot prop first, then an authored mission area. A missing mark produces no object. Use explicit props for moving targets. A shot prop's position is its aim point, whereas a use area is often a standing position.

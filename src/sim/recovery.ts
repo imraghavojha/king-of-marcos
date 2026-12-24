@@ -134,6 +134,11 @@ function ride(g: Game, i: number) {
   b.phase[i] = (b.phase[i] + 0.04) % 1;
   return true;
 }
+/** He is not stuck, he is taking the wall down. */
+const breaks = (g: Game, i: number) => {
+  const u = g.s.army.view.unit[i];
+  return u === unit.engineer || u === unit.sapper || (g.s.army.view.flags[i] >> 5 === 4 && u === unit.levy) || g.mission.contingent === 'guild';
+};
 /** Every step he tries is refused, but there is room somewhere. The way there that leads most towards his goal. */
 function opening(g: Game, i: number, dx: number, dz: number) {
   const a = g.s.army,
@@ -191,10 +196,10 @@ export function balk(g: Game) {
     const late = s.time - a.treadAt[i];
     if (late < 30) continue;
     b.anim[i] = a.passive[i] ? anim.idle : b.shield[i] ? anim.shieldWall : anim.brace;
-    if (late < 75 || a.passive[i]) continue;
+    if (late < 75 || a.passive[i] || breaks(g, i)) continue;
     a.treadAt[i] = s.time;
     a.paths.delete(i);
-    a.detour[i] = a.gap[i] = a.rail[i] = a.jam[i] = 0;
+    a.detour[i] = a.gap[i] = a.rail[i] = 0;
     a.attempt[i]++;
     if (!a.balked[i]) {
       a.balkX[i] = x;
@@ -288,7 +293,8 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
       }
     }
   }
-  if (a.jam[i] >= 12 && a.jam[i] % 12 === 0 && opening(g, i, q[0] - x, q[2] - z)) {
+  // Only after everything else had its chance, and not for those who are breaking through.
+  if (a.jam[i] && t - a.treadAt[i] > 45 && (t + i) % 12 === 0 && !breaks(g, i) && opening(g, i, q[0] - x, q[2] - z)) {
     a.paths.delete(i);
     a.detour[i] = 14;
     a.attempt[i]++;

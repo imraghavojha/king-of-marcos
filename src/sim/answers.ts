@@ -251,8 +251,10 @@ export function answered(g: Game, from: Option[]): Option[] {
   const m = army(g);
   m.asked ||= g.s.time;
   // There may be no place for a post just now. Better an ordinary group than none.
-  return g.s.time - m.asked > 90 ? from : plain;
+  return g.s.time - m.asked > WAIT ? from : plain;
 }
+/** Ticks the director looks for a place for a group with an answer. Then an ordinary one comes. */
+export const WAIT = 240;
 /** Whoever carries off a crate or a torch has no hands for anything else. And nobody lies in wait for a man who does not move. */
 const FIGHTS: readonly Goal[] = ['kill', 'cut', 'hold'];
 /** A door only matters to somebody who is in a house. */

@@ -27,6 +27,7 @@ export class Breath {
       .mul(a.w.oneMinus())
       .mul(smoothstep(0, 0.15, a.w))
       .mul(0.13);
+    mat.userData.lean = { kind: 'breath' };
     this.mesh = new T.Mesh(g, mat);
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;

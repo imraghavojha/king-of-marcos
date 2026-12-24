@@ -9,11 +9,14 @@ import { route } from './b-path.ts';
 const dead = ANIMS.indexOf('death'),
   U = (u: (typeof UNITS)[number]) => UNITS.indexOf(u);
 /** Ways to spend the evening. Only `fighter` and `driver` do what they are asked. */
-export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman', 'lurker', 'duellist'] as const;
+export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman', 'lurker', 'duellist', 'guest'] as const;
 export type Habit = (typeof HABITS)[number];
 
 /** Real input frames only. It sees what the snapshot shows and nothing else. */
-export function gladiator(habit: Habit, seed: number, w: World) {
+export function gladiator(name_: Habit, seed: number, w: World) {
+  // The guest is a duellist who has also been to see the king.
+  const guest = name_ === 'guest', habit: Habit = guest ? 'duellist' : name_;
+  let been = false, held = false;
   let points: Vec3[] = [], key = '', planned = -999, spot: Vec3 = [0, 0, 0], since = 0, slot = 0, done = new Set<string>(), first = -1, midnight = -1;
   let was: [number, number] | null = null, alarm = 0;
   const note = { goal: '' };
@@ -59,6 +62,13 @@ export function gladiator(habit: Habit, seed: number, w: World) {
       if (habit === 'leaver') go('leave', bowl(0, 146));
       if (habit === 'saboteur' && prop('breaker')) go('breaker', bowl(65, -6.2, 0.3), true);
       if (habit === 'rescuer' && prop('farBars')) go('farBars', bowl(59, 33, 0.3), true);
+    }
+    if (guest && act === 'The bowl' && !been && first > 0 && t - first > 118) {
+      if (y > 3.4 && x < -40 && z > 18 && z < 36) held = true;
+      if (held && x > -30) been = true;
+      // Up there he stands still and looks at him.
+      if (held && !been) { f.yaw = Math.atan2(pos[0] - bowl(-46, 27)[0], pos[2] - bowl(-46, 27)[2]); f.pitch = 0.02; note.goal = 'king'; return f; }
+      if (!been) go('king', bowl(-43.6, 27, 5.2));
     }
     // Whoever is close enough to hurt.
     const v = s.soldiers;

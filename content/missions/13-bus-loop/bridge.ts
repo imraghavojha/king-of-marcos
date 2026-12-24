@@ -104,6 +104,8 @@ export function tower(c: C) {
   if (c.id === 'tower' && c.piece('roller') > 0 && c.piece('roller') < ROLL - 24 && mark(c, 'roller/hurried')) state.starts[0] = c.tick - Math.round((ROLL - 24) * 30);
   // The driver keeps the bus alive until it leaves. After that it can burn.
   if (!down(c)) for (const tag of ['coach', 'second']) { const bus = c.vehicle(tag); if (bus) bus.health = Math.max(bus.health, 900); }
+  // It has arrived, and somebody is up there.
+  if (c.big === 'comes' && rolled(c)) mark(c, 'keep/ready');
   // It takes its time until somebody has had a good look at it.
   if (c.big === 'comes' && c.players.some((p) => { const x = SHORT[0] - p.position[0], z = SHORT[2] - p.position[2]; return p.health > 0 && (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / Math.hypot(x, z) > 0.86; })) c.counters['comes/seen'] = (c.counters['comes/seen'] ?? 0) + 1;
   if (c.big === 'rams' && since(c, 'big/rammed') < 0 && c.piece('keep') > 1.85) {
@@ -147,7 +149,7 @@ export const bridge: Big = {
   steps: [
     // It stands there with its bridge in the air, and everybody can see where that will come down.
     { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, ...nest] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && (c.counters['comes/seen'] ?? 0) > 145, faces: true, matters: HEAD, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 145 || since(c, 'keep/ready') > 11), faces: true, matters: HEAD, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
@@ -157,7 +159,7 @@ export const bridge: Big = {
     },
     { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked] },
     // The cable holds, the wheels of the bus spin. It gives when somebody looks along the bridge. Uphill, over what slides towards them, to where the deck begins.
-    { id: 'tips', after: 2.4, faces: true, when: (c) => !off(c), atMost: 22, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }] },
+    { id: 'tips', after: 2.4, faces: true, when: (c) => !off(c), atMost: 17, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }] },
     { id: 'falls', after: 2.8, atMost: 5.8, when: off, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'busy' },
     { id: 'look back', after: 4.6, matters: { at: edge(20, 8, 27.5), half: [4, 5, 4], pull: 1, wider: 2 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
   ],

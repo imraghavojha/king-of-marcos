@@ -73,17 +73,21 @@ export interface Piece {
    */
   from?: { building: number; boxes: { at: Vec3; half: Vec3; yaw?: number }[] };
   blocks: Block[];
+  /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
+  late?: true;
   keys: Key[];
   cues?: Cue[];
   /** What it does when you say so, { piece, do: 'then' }, from wherever it is at that moment. Times count from then. */
   then?: { keys: Key[]; cues?: Cue[] };
   loose?: Loose[];
   /** Things of the same models that belong to it and never slide. Only for the eye. */
-  dress?: { model: string; at: Vec3; yaw?: number }[];
+  dress?: { model: string; at: Vec3; yaw?: number; pitch?: number }[];
   /** Lamps on cables and open doors. They swing with every jerk and always show where down is. Only for the eye. */
-  swings?: { model: 'lamp' | 'door'; at: Vec3; yaw?: number }[];
+  swings?: { model: 'lamp' | 'door' | 'water'; at: Vec3; yaw?: number }[];
   /** Water from a burst pipe, from second t on. Only for the eye. */
   jets?: { t: number; at: Vec3; dir: Vec3; lasts?: number }[];
+  /** The small signs before anything big. From second t: dust falls in a line from the ceiling, a crack runs along the floor, a thing slides from its place and drops. Only for the eye. */
+  signs?: ({ t: number } & ({ dust: [from: Vec3, to: Vec3]; lasts?: number } | { crack: Vec3[]; takes?: number } | { model: string; at: Vec3; to: Vec3; floor: number }))[];
   /** Soldiers near one of these places hold on to it, however steep it gets, until second `until`. Then their grip goes. */
   cling?: { at: Vec3; until: number }[];
 }
@@ -384,7 +388,7 @@ export class Course {
     return start > 0 && tick >= start;
   }
   private here(i: number) {
-    return !this.state.gone.includes(i) && (!this.def.pieces![i].from || this.begun(i));
+    return !this.state.gone.includes(i) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
   }
   /** By piece, the panels of its building that it takes along. Filled in by World.install. */
   taken: number[][] = [];
