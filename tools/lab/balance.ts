@@ -15,6 +15,7 @@ import { Game, type Mission, type SimOptions } from '../../src/sim/index.ts';
 import { startingReserve, WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { AMBITIOUS, disobey, PLAYERS, seeker, type Name } from './players.ts';
 import { person } from './person.ts';
+import { roadDriver } from './balance-road.ts';
 import { Rules } from './rules.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), FOLDER = join(process.env.LAB_REPORTS || join(ROOT, 'reports'), 'balance');
@@ -114,7 +115,7 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
   games: while (tick < most) {
     const g = new Game({ mission: job.mission, seed: job.seed * 7 + 1, difficulty: job.hardness, players: names }, level()), clock = { tick: 0, game: g }, rules = new Rules(clock as unknown as Session);
     if (from) startAt(g, from);
-    const minds = names.map((_, i) => person(g, job.seed * 10 + i, i)), bot = job.who === 'person' ? null : job.who === 'seeker' ? seeker(g, job.seed) : disobey(job.who as Name, g, job.seed), forever = job.who === 'seeker' || AMBITIOUS.includes(job.who as Name);
+    const minds = names.map((_, i) => person(g, job.seed * 10 + i, i)), wheels = names.map(roadDriver), bot = job.who === 'person' ? null : job.who === 'seeker' ? seeker(g, job.seed) : disobey(job.who as Name, g, job.seed), forever = job.who === 'seeker' || AMBITIOUS.includes(job.who as Name);
     let s: Snapshot = { tick: 0, players: g.s.players, soldiers: g.s.army.view, vehicles: g.s.vehicles, objective: g.s.objective, props: g.s.props, people: g.s.people, pickups: g.s.pickups }, act = actOf(s), entered = tick, news = tick, failed = 0;
     const heard = new Set<string>(), base = tick;
     const part = () => { let p = parts.get(act); if (!p) parts.set(act, (p = { id: act, ticks: 0, how: 'late', downs: 0, helped: 0, restarts: 0, redo: 0, fell: [], hurt: 0, kills: 0, shots: 0, ammo: null, dry: 0, near: 0, heat: [], calm: 0, hot: 0, cells: [], list: [], seen: new Set() })); return p; };
@@ -126,7 +127,12 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
     try {
       while (tick < most) {
         const misbehaves = bot && (forever || tick < MISBEHAVE);
-        const frames: InputFrame[] = names.map((_, i) => (misbehaves && (i === 0 || (i === 1 && job.who === 'pair')) ? bot.play(s, i) : minds[i].play(s)));
+        const frames: InputFrame[] = names.map((_, i) => {
+          if (misbehaves && (i === 0 || (i === 1 && job.who === 'pair'))) return bot.play(s, i);
+          const f = minds[i].play(s);
+          wheels[i](s, i, f);
+          return f;
+        });
         names.forEach(({ id }, i) => g.input(id, { ...frames[i], seq: clock.tick + 1 }));
         const before = g.s.time, { snapshot, events } = g.tick();
         s = snapshot; tick++; clock.tick++;

@@ -1,0 +1,84 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { flat } from './players.ts';
+
+// The lab's players steer straight at their goal, which is right for breaking things and wrong for telling how a drive feels:
+// mission 11 ended in the same embankment every time. A person keeps to the road, waits for a friend beside the car, and slows down for a bend.
+
+interface Node { x: number; z: number; to: Map<string, number> }
+let map: Map<string, Node> | null = null;
+/** Every road a car fits on, from the survey, in steps of eight metres. Empty where the survey is not there. */
+function roads(): Map<string, Node> {
+  if (map) return map;
+  map = new Map();
+  const file = new URL('../../data/geo/roads.json', import.meta.url);
+  if (!existsSync(file)) { console.warn('data/geo/roads.json is missing: cars are steered straight at the goal, and the numbers of missions with a drive say nothing.'); return map; }
+  const list = (JSON.parse(readFileSync(file, 'utf8')) as { roads: { class: string; tunnel: boolean; points: Vec3[] }[] }).roads;
+  for (const { class: kind, tunnel, points } of list) {
+    if (tunnel || ['footway', 'steps', 'cycleway', 'path', 'rail', 'track'].includes(kind)) continue;
+    let last: string | null = null;
+    points.forEach((p, i) => {
+      const q = points[i + 1], n = q ? Math.max(1, Math.floor(flat(p, q) / 8)) : 1;
+      for (let t = 0; t < n; t++) {
+        const x = p[0] + (q ? ((q[0] - p[0]) * t) / n : 0), z = p[2] + (q ? ((q[2] - p[2]) * t) / n : 0), k = `${Math.round(x / 6)},${Math.round(z / 6)}`;
+        if (!map!.has(k)) map!.set(k, { x, z, to: new Map() });
+        if (last !== null && last !== k) { const a = map!.get(last)!, b = map!.get(k)!, d = Math.hypot(a.x - b.x, a.z - b.z); a.to.set(k, d); b.to.set(last, d); }
+        last = k;
+      }
+    });
+  }
+  return map;
+}
+function nearest(x: number, z: number): [string, number] {
+  let best = '', far = Infinity;
+  for (const [k, n] of roads()) { const d = Math.hypot(n.x - x, n.z - z); if (d < far) { far = d; best = k; } }
+  return [best, far];
+}
+/** The shortest way on roads, and the last bit straight. Null where no road leads there, or only a silly one. */
+export function route(from: Vec3, to: Vec3): [number, number][] | null {
+  const nodes = roads();
+  if (!nodes.size) return null;
+  const [a, offA] = nearest(from[0], from[2]), [b, offB] = nearest(to[0], to[2]);
+  if (offA > 60 || offB > 90) return null;
+  // Lists of 16 m width instead of a heap: short, and quick enough for one question a minute.
+  const far = new Map([[a, 0]]), before = new Map<string, string>(), rings: string[][] = [[a]], done = new Set<string>();
+  for (let r = 0; r < rings.length && !done.has(b); r++) for (const k of rings[r] ?? []) {
+    if (done.has(k)) continue;
+    done.add(k);
+    for (const [n, d] of nodes.get(k)!.to) {
+      const all = far.get(k)! + d;
+      if (all >= (far.get(n) ?? Infinity)) continue;
+      far.set(n, all); before.set(n, k); done.delete(n);
+      (rings[Math.max(r, Math.floor(all / 16))] ??= []).push(n);
+    }
+  }
+  if (!far.has(b) || far.get(b)! > 200 + 3 * flat(from, to)) return null;
+  const way: [number, number][] = [[to[0], to[2]]];
+  for (let k: string | undefined = b; k !== undefined; k = before.get(k)) way.push([nodes.get(k)!.x, nodes.get(k)!.z]);
+  return way.reverse();
+}
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Takes the wheel from one player of the lab as long as there is a road to follow. Everything else stays with them. */
+export function roadDriver() {
+  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], waited = 0, asked = -999;
+  return (s: Snapshot, i: number, f: InputFrame) => {
+    const p = s.players[i], car = s.vehicles.find((c) => c.id === p.vehicle), goal = s.objective?.target;
+    if (!car || car.kind === 'horse' || car.occupants[0] !== p.id || !goal || flat(car.position, goal) < 25) { if (!car) { key = ''; waited = 0; } return; }
+    const now = `${car.id} ${goal.map((v) => Math.round(v / 6))}`;
+    if (now !== key) { key = now; at = 0; still = 0; asked = s.tick; way = route(car.position, goal); }
+    if (!way) return;
+    const [cx, , cz] = car.position, speed = Math.hypot(car.velocity[0], car.velocity[2]), q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0]));
+    // Knocked far off the road: look for a new way from here.
+    if (s.tick - asked > 300 && Math.hypot(way[at][0] - cx, way[at][1] - cz) > 45) { key = ''; return; }
+    while (at < way.length - 1 && Math.hypot(way[at][0] - cx, way[at][1] - cz) < 6 + speed * 0.7) at++;
+    const off = wrap(Math.atan2(cx - way[at][0], cz - way[at][1]) - yaw);
+    if (flat(car.position, stood) < 2) still++; else { still = 0; stood = [...car.position]; }
+    const friend = waited < 150 && s.players.some((o) => o.health > 0 && o.vehicle === null && flat(o.position, car.position) < 12);
+    if (friend) { waited++; still = 0; }
+    const back = still % 150 > 90;
+    f.yaw = yaw; f.buttons &= ~(B.use | B.crouch);
+    f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
+    f.moveY = friend ? 0 : back ? -1 : speed > (Math.abs(off) > 0.35 ? 6 : 17) ? 0 : 1;
+  };
+}
