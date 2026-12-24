@@ -1,5 +1,5 @@
 diff --git a/content/missions/15-open-gym/index.ts b/content/missions/15-open-gym/index.ts
-index 4358005..7f7060f 100644
+index 02b021b..59302da 100644
 --- a/content/missions/15-open-gym/index.ts
 +++ b/content/missions/15-open-gym/index.ts
 @@ -1,6 +1,6 @@
@@ -8,26 +8,26 @@ index 4358005..7f7060f 100644
 -import { banner, broken, calm, charge, drawUp, fallen, gates, herd, loose, opened, out, over, peace, regroup } from './works.ts';
 +import { banner, beaten, broken, calm, captain, charge, drawUp, fallen, gates, herd, loose, opened, out, over, peace, regroup, timber } from './works.ts';
  import { mark, since } from '../06-home-court/host.ts';
+ import { course, ride, stands, theRide } from './ride.ts';
  import { lines } from './lines.ts';
- 
-@@ -27,7 +27,7 @@ const officers: Encounter[] = [
+@@ -28,7 +28,7 @@ const officers: Encounter[] = [
    ...chase,
  ];
  
--const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup)];
-+const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('captain', captain)];
+-const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride)];
++const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('captain', captain)];
  /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
  const next = (c: C) => {
    if (loose(c)) return null;
-@@ -45,6 +45,7 @@ export default {
+@@ -46,6 +46,7 @@ export default {
    yaw: 3.01,
    areas,
    heroSets: { 'landmark-rec': { cavalry: true } },
 +  structures: timber,
    weapons: ['leverAction', 'autoShotgun', 'knife'],
    objectives: [],
-   // Nothing moves here. The gentle turn of the view when the herd breaks loose belongs to the course.
-@@ -145,7 +146,7 @@ export default {
+   course,
+@@ -158,7 +159,7 @@ export default {
          { id: 'second', when: (c) => since(c, 'line/go') > 14 && !broken(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'meadow', contingent: 'orsola', horn: true }] },
        ],
        nudge: () => [lines.idleField],
@@ -37,7 +37,7 @@ index 4358005..7f7060f 100644
      {
        id: 'officers',
 diff --git a/content/missions/15-open-gym/works.ts b/content/missions/15-open-gym/works.ts
-index 98e9970..5bcf88e 100644
+index 042d909..be9d3aa 100644
 --- a/content/missions/15-open-gym/works.ts
 +++ b/content/missions/15-open-gym/works.ts
 @@ -8,6 +8,10 @@ import { host, mark, since } from '../06-home-court/host.ts';
@@ -51,14 +51,14 @@ index 98e9970..5bcf88e 100644
  
  // The herd, the line of riders and the banner. All memory is in the saved counters.
  type C = MissionContext;
-@@ -171,3 +175,17 @@ export function peace(c: C, at: Vec3, near: number) {
+@@ -172,3 +176,17 @@ export function peace(c: C, at: Vec3, near: number) {
    s.missiles.length = 0;
    s.acts.calmUntil = s.time + 3000;
  }
 +
 +// ---- Their captain. The fight is src/sim/bosses/rider.ts.
 +/** Four racks of lances on the field, with timber round them. There the captain fetches the next one, and there a wound is bound. */
-+const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1222, 34]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
++const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1216, 6]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
 +export const timber = PENS.map(planks);
 +const COUNTRY: Country = {
 +  at: [-1290, 21.96, -28], yaw: LINE_YAW, field: { center: [-1242, 21.9, 0], radius: 44 },
