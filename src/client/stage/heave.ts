@@ -123,7 +123,8 @@ export class Heaving {
       if (e.type === 'mission' && e.phase === 'dust/wave') this.wave.begin(ctx);
       if (e.type === 'mission' && e.phase === 'restore') this.wave.end();
       if (e.type !== 'heave') continue;
-      shed(e, ctx);
+      // A little dust means a short burst. The standing clouds of a full hit would fill a room.
+      if (e.dust !== 0) shed(e.dust === undefined ? e : { ...e, energy: e.dust, what: e.dust < 0.25 && e.what !== 'creak' ? 'crack' : e.what }, ctx);
       const me = ctx.local;
       if (me && e.what !== 'creak') {
         const i = this.course?.piece(e.piece) ?? -1, under = i >= 0 && this.course!.under(me.state.position, this.course!.now) === i;

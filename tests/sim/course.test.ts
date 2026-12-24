@@ -374,6 +374,8 @@ test('a truck is taken by a piece, tips over with the road, and he climbs out ov
     if (v.held !== undefined) taken ||= t;
     if (t < 6) return { buttons: t < 3 ? B.use : 0 };
     if (p.vehicle !== null) return v.position[2] > -6 ? { moveY: 0.5 } : { buttons: B.crouch };
+    // He is still on the gas when the road goes.
+    if (taken && t < taken + 25) return { moveY: 1 };
     return p.stunt || p.position[2] < 0 ? { yaw: Math.PI, moveY: 1 } : {};
   }, { setup: [{ vehicle: 'pickup', at: [0, 20, 0], tag: 'truck' }], objectives: [{ id: 'o', kind: 'survive', seconds: 999, triggers: [{ after: 2, actions: [{ piece: 'span', do: 'start' }, { piece: 'truck', do: 'start' }] }] }] });
   assert.ok(taken > 0 && run.kinds.has('climb') && run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());

@@ -28,11 +28,31 @@ interface Volume {
   current?: boolean;
 }
 const rooms = import.meta.glob<Building>(
-  ['../../../tools/city/heroes/quad-*/hero.json', '../../../tools/city/heroes/old-main/hero.json'],
+  [
+    '../../../tools/city/heroes/quad-*/hero.json',
+    '../../../tools/city/heroes/old-main/hero.json',
+    '../../../tools/city/heroes/north-*/hero.json',
+    '../../../tools/city/heroes/west-*/hero.json',
+    '../../../tools/city/heroes/south-*/hero.json',
+    '../../../tools/city/heroes/river-*/hero.json',
+    '../../../tools/city/heroes/sima-hall/hero.json',
+    '../../../tools/city/heroes/dorm-*/hero.json',
+    '../../../tools/city/heroes/landmark-*/hero.json',
+  ],
   { import: 'default' },
 );
 const fixtures = import.meta.glob<{ lights: Bulb[] }>(
-  ['../../../tools/city/heroes/quad-*/lights.json', '../../../tools/city/heroes/old-main/lights.json'],
+  [
+    '../../../tools/city/heroes/quad-*/lights.json',
+    '../../../tools/city/heroes/old-main/lights.json',
+    '../../../tools/city/heroes/north-*/lights.json',
+    '../../../tools/city/heroes/west-*/lights.json',
+    '../../../tools/city/heroes/south-*/lights.json',
+    '../../../tools/city/heroes/river-*/lights.json',
+    '../../../tools/city/heroes/sima-hall/lights.json',
+    '../../../tools/city/heroes/dorm-*/lights.json',
+    '../../../tools/city/heroes/landmark-*/lights.json',
+  ],
   { import: 'default' },
 );
 
@@ -132,8 +152,9 @@ export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean
         const on =
           circuit === 'braziers'
             ? f.shown(b.slug, 'occupation')
-            : circuit === 'camp' || circuit === 'chapel'
-              ? f.shown(b.slug, circuit)
+            : index.sets?.[b.slug]?.[circuit]
+              ? // Lamps that belong to a set are there when it is.
+                f.shown(b.slug, circuit)
               : circuit === 'walk'
                 ? !f.s.lightsOut && (!hill || power)
                 : power && (age < 0 || age >= b.delay);

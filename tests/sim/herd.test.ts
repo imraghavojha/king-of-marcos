@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { wound } from '../../src/sim/combat.ts';
 import { Game } from '../../src/sim/index.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
@@ -115,4 +116,33 @@ test('being swept along survives the network', () => {
   const out = new SnapshotDecoder(1).decode(new SnapshotEncoder(1).encode(wire, { tolerance: new Float32Array(0), budget: 1e4, events: [], ref: [0, 0, 0], stamp: 0, echo: null }));
   assert.deepEqual((out as unknown as { players: typeof g.s.players }).players[0].swept, [1.125, -3.5]);
   assert.equal((out as unknown as { players: typeof g.s.players }).players[0].crush, 0b1101);
+});
+test('the mission can give a herd its own pace', () => {
+  const g = run(60, { way: [[0, 0, -10]], press: true, pace: 1.1 });
+  assert.equal(g.s.herds.length, 1);
+  assert.equal(g.s.herds[0].pace, 1.1);
+});
+test('a pressing mass closes the gap that a rifle makes, and nobody runs out at its back', () => {
+  const g = run(600, { way: [[0, 0, 40]], press: true, pace: 1.1, width: 12 }, [], [0, 0, -34]),
+    p = g.s.players[0],
+    b = g.s.army.view;
+  g.tick();
+  let far = 0;
+  for (let t = 0; t < 540; t++) {
+    p.health = 100;
+    Object.assign(g.s.kit[0].frame, { moveY: 1, yaw: 0, buttons: B.sprint });
+    // Three a second fall right in front of him, as with a rifle.
+    if (t > 60 && t % 10 === 0)
+      for (let i = 0; i < b.count; i++)
+        if (g.s.army.hp[i] > 0 && Math.abs(b.x[i] - p.position[0]) < 0.6 && b.z[i] < p.position[2] && b.z[i] > p.position[2] - 2.5) {
+          wound(g, i, 1000, [0, 0, -1], 'bullet');
+          break;
+        }
+    g.tick();
+    let behind = 0;
+    for (let i = 0; i < b.count; i++) if (g.s.army.hp[i] > 0 && g.s.army.herd[i] && b.z[i] > p.position[2]) behind++;
+    far = Math.max(far, behind / 600);
+  }
+  assert.ok(far < 0.7, `${far} of the mass behind the player`);
+  assert.ok(g.s.kills > 15, `${g.s.kills} fell`);
 });
