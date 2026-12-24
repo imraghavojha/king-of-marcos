@@ -680,7 +680,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | plug | The end of a string of lights, and a socket. |
 | tree/on | The tree lights up from the ground to the top of the ladder, and no higher. |
 | bread/given | A loaf goes in at the window of the waiting room. |
-| bread/met | He puts a finger to his lips and points at the boarded east door. |
+| bread/met | He leaves the loaf, puts a finger to his lips and points at the boarded east door. |
 | nails | The boards over the east door. The nails are only pushed in. |
 | vigil/round | On the south steps somebody lights candles, one after the other. |
 | vigil/wind | The wind takes most of them. |

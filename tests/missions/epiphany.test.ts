@@ -12,7 +12,7 @@ import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
-import { BAG, BASKET, CAKE, DOORS, LANDED, NIGHT, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
+import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
 
@@ -604,10 +604,18 @@ test('life 9: the bread. Met, he shows the other door and has seen nobody', () =
   assert.ok(flat(there(g, men(g, 'bread')[0]), SILL_OUT) < 1.5);
   assert.ok(phases(run(g, 2, { at: [-158, -26.8, 719.5] })).includes('bread/met'));
   assert.equal(up(g, 'bread'), 0);
-  use(g, 'nails');
-  run(g, 30, { at: FAR });
-  assert.ok(g.s.counters.opened !== undefined, 'the boards are off and the waiting room is open');
-  assert.ok(up(g, 'bread') === 0 && NIGHT[2] > 700);
+  assert.ok(g.s.pickups.some((p) => p.reward === 'heal' && flat(p.position, SILL_OUT) < 3), 'he leaves the loaf');
+  // Not before the dome is open: that would be a way round the whole evening.
+  const nails = (h: Game) => h.s.props.find((q) => q.id === 'nails')!.active;
+  assert.ok(!nails(g));
+  const h = start(), c = ctx(h);
+  startAt(h, 'star');
+  for (let n = 0; n < 90 && !passed(c); n++) { assert.ok(!nails(h)); run(h, 1, h.s.counters['mo/go'] === undefined ? { at: WAIT } : {}); }
+  run(h, 0.2);
+  assert.ok(passed(c) && nails(h) && h.s.counters.opened === undefined);
+  use(h, 'nails');
+  run(h, 3, { at: [-159, -26.8, 725.5] });
+  assert.ok(h.s.counters.opened !== undefined, 'the boards are off and the waiting room is open');
 });
 test('life 10: forty candles. Whoever helps gets all of them lit, and whoever runs through them starts it again', () => {
   const g = start(), beside: Vec3 = [VIGIL[0] + 4.5, VIGIL[1], VIGIL[2]];

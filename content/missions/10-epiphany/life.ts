@@ -224,11 +224,13 @@ function tree(c: C) {
 export const SILL_OUT: Vec3 = [-162.5, -26.8, 721.3], NIGHT: Vec3 = [-159.3, -26.9, 727.2], CORNER_OUT: Vec3 = [-159, -26.9, 723.6], FIRE: Vec3 = [-156.6, -26.9, 722.8];
 function bread(c: C) {
   const [t, n] = round(c, 'bread', 48), v = host(c).s.army.view, [i] = cast(c, 'bread');
+  // The way in from outside is a way round the judge. Not a way round the whole evening: nobody has thought of these boards before the dome is open.
+  if (c.counters['mo/done'] !== undefined && c.counters.opened === undefined && mark(c, 'nails/on')) c.act({ setProp: 'nails', active: true });
   if (c.used('nails') && mark(c, 'nails/out')) { const w = host(c).world; w.boxes.some((q) => flat(q.panel.center, BOARDS) < 0.5 && q.panel.kind === 'door' && (c.act({ collapse: q.b, panels: [q.id] }), true)); }
   if (i === undefined) return;
   if (hurt(c, 'bread')) { rise(c, 'bread'); return; }
   const who = seen(c, [v.x[i], v.y[i], v.z[i]], 7);
-  if (who && c.counters['bread/met'] === undefined && c.counters.opened === undefined) { mark(c, 'bread/met'); c.act({ signal: 'bread/met' }); c.act({ setProp: 'nails', active: true }); }
+  if (who && c.counters['bread/met'] === undefined && c.counters.opened === undefined) { mark(c, 'bread/met'); c.act({ signal: 'bread/met' }); c.act({ reward: 'heal', at: by([v.x[i], v.y[i], v.z[i]], 0.5, -0.5) }); }
   const met = since(c, 'bread/met');
   // Finger up, then the door. Then he has not seen anybody.
   if (met >= 0 && met < 3) doing(c, i, 'salute', who?.position);
