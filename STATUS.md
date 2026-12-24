@@ -1,5 +1,5 @@
-state: ready
-step: missions 13-16 measured, 144 of 144 games; but the level never reaches the game, so all of them were played on regular
+state: working
+step: network matrix on a clean 0d072bad: 28 jobs, four at a time; outputs follow in net/, tables here
 ## Measuring: missions 13-16
 Clean checkout of origin/build `f7188525` in a second folder, `tools/cloud/setup.sh` run there, `tools/lab/downs.ts`, four games at a time. All lines: `balance/all-13-16.txt`, table: `balance/sum-13-16.txt`.
 - **144 of 144 games are in the table.** All ended with exit code 0 and wrote one GAME line; none wrote an error, none has `stopped`, none hung. The longest took 79 s.
