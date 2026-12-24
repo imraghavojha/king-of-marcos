@@ -852,11 +852,11 @@ test('keys: one, two, and somebody has to be three. What he says about it was de
     Object.assign(g.s.counters, before);
     act(g, 'keys');
     const n = g.s.counters, heal = () => g.s.players.forEach((p) => (p.health = 100));
-    let events = stay(g, 20, g.s.players.map(() => areas.pass.center), 0, heal);
-    assert.ok(g.s.props.find((q) => q.id === 'keys')!.active && n['party/at'] === undefined, 'nobody comes before they have them, or have looked for a while');
+    let events = stay(g, 3, g.s.players.map(() => areas.pass.center), 0, heal);
+    assert.ok(g.s.props.find((q) => q.id === 'keys')!.active && n['party/at'] === undefined, 'first everybody runs out');
     events = events.concat(stay(g, 2, [[HOOK[0], GAP[1], HOOK[2]], ...g.s.players.slice(1).map(() => GAP)], Button.use, heal));
     assert.ok(said(events, 'keys/have'));
-    events = events.concat(stay(g, 40, g.s.players.map((_, i): Vec3 => [GAP[0] + i * 0.4, GAP[1], GAP[2]]), Button.crouch, heal));
+    events = events.concat(stay(g, 60, g.s.players.map((_, i): Vec3 => [GAP[0] + i * 0.4, GAP[1], GAP[2]]), Button.crouch, heal));
     return { g, n, events };
   };
   const plain = sits({}), fed = sits({ ate: 1 }), lied = sits({ 'tb/lies': 2 }), robbed = sits({ 'book/taken': 1 }), two = sits({ ate: 1 }, 2);
@@ -881,8 +881,32 @@ test('keys: whoever has only walked round him finds him sitting there all the sa
   assert.equal(ctx(g).id, 'keys');
   stay(g, 3, [areas.pass.center], 0, () => (g.s.players[0].health = 100));
   assert.ok(n.beaten !== undefined && !ctx(g).boss('quartermaster'));
-  const events = stay(g, 2.4, [[HOOK[0], GAP[1], HOOK[2]]], Button.use, () => (g.s.players[0].health = 100)).concat(stay(g, 40, [GAP], Button.crouch, () => (g.s.players[0].health = 100)));
+  const events = stay(g, 2.4, [[HOOK[0], GAP[1], HOOK[2]]], Button.use, () => (g.s.players[0].health = 100)).concat(stay(g, 60, [GAP], Button.crouch, () => (g.s.players[0].health = 100)));
   assert.ok(said(events, 'keys/have') && line(events, lines.isThree) && said(events, 'party/gone'));
+});
+test('keys: in the light he does as the others do, out of it he can move', () => {
+  // Low and still in the middle of the way, or on his feet and walking where no light falls: one is one of theirs, the other is not there.
+  const run = (spot: (t: number) => Vec3, buttons: number, before: Record<string, number> = {}) => {
+    const g = start();
+    g.tick();
+    Object.assign(g.s.counters, before);
+    act(g, 'keys');
+    let events: SimEvent[] = [], lit = 0;
+    for (let t = 0; t < 38; t += 0.25) {
+      events = events.concat(stay(g, 0.25, [spot(t)], buttons, () => (g.s.players[0].health = 100)));
+      const a = g.s.army, v = a.view, p = g.s.players[0].position;
+      for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'party' && Math.hypot(v.x[i] - p[0], v.z[i] - p[2]) < 3) { lit++; break; }
+    }
+    return { events, lit, n: g.s.counters };
+  };
+  const low = run(() => room(3.9, -5), Button.crouch), dark = run((t) => room(-2.6 + 1.5 * Math.sin(t), -2.6), 0), up = run(() => room(3.9, -5), 0), liar = run(() => room(3.9, -5), 0, { 'tb/lies': 2 });
+  assert.ok(low.lit > 8 && !said(low.events, 'party/warned'), 'the light was on him');
+  assert.ok(!dark.lit && !said(dark.events, 'party/warned'));
+  assert.ok(up.lit > 8 && said(up.events, 'party/warned'));
+  assert.ok(!said(liar.events, 'party/vouched') && said(liar.events, 'party/seen'), 'nobody speaks up for somebody who has lied to him');
+  // Twice along the row, and in between his back is turned.
+  const order = [0, 2, 3, 6, 8].map((k) => low.n[`round/${k}`]);
+  assert.ok(order.slice(0, 4).every((t, k) => t > 0 && (!k || t > order[k - 1])), order.join());
 });
 test('keys: whoever was still on his way runs as well, and nobody has a reason to shoot', () => {
   const g = start();
@@ -901,7 +925,7 @@ test('keys: whoever was still on his way runs as well, and nobody has a reason t
   assert.ok(came > 20, 'they did arrive');
   assert.equal(hostile, 0);
 });
-test('keys: the lanterns get in, somebody who stands about is told once, and a shot, a dash or no keys at all go on as well', () => {
+test('keys: the lanterns get in, somebody who stands about in the light is told once, then the one with the sacks speaks up for him, and a shot, a dash or no keys at all go on as well', () => {
   const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = later(60)) => {
     const g = start();
     g.tick();
@@ -918,12 +942,12 @@ test('keys: the lanterns get in, somebody who stands about is told once, and a s
     return { g, events, within, n: g.s.counters, t: (g.s.time - g.s.counters['keys/at']) / 30 };
   };
   const hook: Vec3 = [HOOK[0], GAP[1], HOOK[2]], takes = (t: number) => (t < 5 ? Button.use : 0);
-  const about = run((t) => (t < 5 ? hook : room(-2.6, -2.6)), takes), hides = run((t) => (t < 5 ? hook : room(2.4, 7)), takes), shoots = run((t) => (t < 5 ? hook : GAP), (t) => (t < 5 ? Button.use : t > 9 ? Button.fire : 0)), dash = run((t) => (t < 4 ? hook : room(0, 14)), takes), idle = run(() => room(9, 27), () => 0, 130);
+  const about = run((t) => (t < 5 ? hook : room(3.3, -5.6)), takes), hides = run((t) => (t < 5 ? hook : room(2.4, 7)), takes), shoots = run((t) => (t < 5 ? hook : GAP), (t) => (t < 5 ? Button.use : t > 16 ? Button.fire : 0)), dash = run((t) => (t < 4 ? hook : room(0, 14)), takes), idle = run(() => room(9, 27), () => 0, 130);
   assert.equal(about.within, 3, 'all three come in');
   assert.ok(line(about.events, lines.sitDown) && said(about.events, 'party/seen'), 'he is told, and then he is not one of theirs');
-  assert.ok(about.n['keys/seen'] - about.n['party/warned'] >= 75);
+  assert.ok(about.n['party/vouched'] - about.n['party/warned'] >= 75 && about.n['keys/seen'] - about.n['party/vouched'] >= 75);
   assert.ok(!line(hides.events, lines.isThree) && line(hides.events, lines.nobodyThree), 'nobody is three');
-  assert.ok(said(shoots.events, 'party/seen') && shoots.t < 14);
+  assert.ok(said(shoots.events, 'party/seen') && shoots.t < 20);
   assert.ok(dash.n['keys/early'] !== undefined && dash.t < 8, 'out before anybody counts');
   stay(dash.g, 20, [room(9, 27)], 0, () => (dash.g.s.players[0].health = 100));
   assert.ok(dash.n['lane/loud'] - dash.n['lane/at'] < 16 * 30, 'and somebody finds the open door');

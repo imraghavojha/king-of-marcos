@@ -229,6 +229,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | hall/creaks | The rest of the roof. Everybody who can run runs out. Dust falls for as long as somebody is in there. |
 | keys/have | Her keys are off the hook. |
 | party/at | Lanterns outside the front door. They come in. |
+| party/in | The first of them is through the door, and goes round with his light. The others stay there. |
+| round/0 … round/8 | He has got to the next place on his round: 2 the first man, 3 the row, 5 the hook, 6 the kitchen, 8 behind the gap, where he asks for three. |
+| party/hears | Somebody has run in the dark. He stops and holds the light that way. |
+| party/warned | Somebody stood in his light. "You. Sit down." |
+| party/vouched | It happened again, and the Quartermaster speaks up for him. The light goes over to the sacks. |
 | party/three | Somebody has said "Three". |
 | his/word | The Quartermaster says what he makes of it. |
 | party/seen | They have been found. |

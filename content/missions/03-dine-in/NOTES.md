@@ -31,7 +31,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `kitchen` | pretending: they take you for the help | 1:25 to 1:45 |
 | `supper` | talking, then the roof | 1:20 to 1:45 |
 | `house` | quiet, the Quartermaster, the cook | 0:20 to 1:20 |
-| `keys` | back into the dark hall, and pretending once more | 0:08 to 0:35 |
+| `keys` | back into the dark hall. One of them goes through it with a lantern, twice | 0:12 to 0:50 |
 | `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
 | `ride` | driving: the light draws them off her | 0:50 to 1:10 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
@@ -58,7 +58,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 **She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 38 s.
 
-**Three.** He has hung up her keys by the counter. So somebody has to go back into the hall they have eaten in: dark, the sign in the soup, the roof creaks and everybody who can run has run out. Three men sit along the wall, with a gap between two of them, and he sits beside them and counts his sacks. When the keys are off the hook a party with lanterns comes in and has them count off. After the roof nobody was three. Whoever sits down in the gap, or keeps still there, is. Then he has his say, and that was decided at the table:
+**Three.** He has hung up her keys by the counter. So somebody has to go back into the hall they have eaten in: dark, the sign in the soup, the roof creaks and everybody who can run has run out. Three men sit along the wall, with a gap between two of them, and he sits beside them and counts his sacks. Six seconds in, when the last of them have run out, a party comes in at the front, whether the keys are off the hook or not. The others keep the door. Their sergeant goes round with the light: past the crates, along the row ("One." "Two."), round its end to the hook, into the kitchen, and back, and the second time he stops behind the gap: "…Three?" After the roof nobody was three. Nobody answers for 2.8 s. Whoever sits in the gap then, or keeps still there, is. Then he has his say, and that was decided at the table:
 
 | At the table | He says | What follows |
 |---|---|---|
@@ -67,7 +67,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | took his book | "Somebody's taken my book. I couldn't say." | the party goes |
 | anything else | "Don't talk to me, I'm counting." | the party goes |
 
-Whoever stands about is told once to sit down, then he has two and a half seconds. Out through the kitchen before they are in: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. Whoever has not beaten him finds him sitting there all the same: his men run out from under the roof, and his flour cannot.
+His light reaches 3.6 m. In it one does what the others do: sits, or is low and still, anywhere in the hall. Out of it one can move, but he hears somebody run within 9 m, stops and holds the light that way for 2.6 s. The marker stands on the hook, and on the gap while there is light on the hook. Whoever stands or walks in the light for a second is told to sit down and gets 4 s for it. The second time the one with the sacks speaks up for him, the same way the man with soap in his eyes does in `hide`, and has the light on himself for 4 s; not for somebody who has lied to him twice. The third time they fight. Out through the kitchen while he is busy with the row: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. Whoever has not beaten him finds him sitting there all the same: his men run out from under the roof, and his flour cannot.
 
 **The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. The marker goes that way too, through the kitchen and round the dark side: straight to the van it led past all of them, and in four games out of four somebody was seen. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
 
