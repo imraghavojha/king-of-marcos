@@ -1,33 +1,41 @@
-state: done
-step: Commons, Jones and Education done, steps 1 to 4 each: structure, outside, inside, ground, set `occupied`, lamps, places, notes.
+state: pictures
+step: All three built. First pictures from the game answered: stone of Commons, window panes, survey trees, cameras. New pictures wanted.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
 `tools/city/heroes/landmark-jones/` and `tools/city/heroes/landmark-education/`: the same files, on `landmark-commons/pieces.py`.
 `cuts` in all three `hero.json` are written by `model.py`. They now hold many small squares: the terrain grid is 2 m wide, and a cut that ends at the wall leaves earth sloping into the room. Take the new cuts together with the new models, not one without the other.
+`clear` in all three `hero.json` is written by `model.py` too (`P.clear`): paving, steps, decks and 2.5 m before each door. Planting beds are left out.
+## Changed after the first pictures
+- Commons: the travertine texture is gone. Plain soft stone with thin, uneven joints, faint streaks and more dirt below the balcony and the sills, the render lighter. Jones's lower storey has the same stone.
+- One of the two banner lamps before the arch lost its banner: it hung in front of the arch.
+- `glass` is now only on windows and doors. The shader draws a furnished room with curtains behind every `glass` face, so it also stood in food-counter guards, skylights, bottles, a showcase and the one-way mirrors.
+- Education: my six young trees on the south slope are gone, the survey has its own there. Survey trees in the way by `trees.json`: one in Education's paving, one in Jones's terrace; both are covered by `clear`. Jones's old oak in the gap between two decks stays.
+- Names: Commons, Jones and Education carry their real names, only the university's is altered.
 ## Tested
 All with furniture, staged with `stage.ts`:
 
 | | Panels | Outside | Inside | Far |
 |---|---|---|---|---|
-| Commons | 1278 | 59,964 | 119,640 | 539 |
-| Jones | 1409 | 59,463 | 105,129 | 425 |
-| Education | 1803 | 35,592 | 119,574 | 342 |
+| Commons | 1278 | 59,042 | 119,652 | 539 |
+| Jones | 1409 | 59,983 | 105,177 | 425 |
+| Education | 1797 | 32,700 | 119,564 | 342 |
 
 - Walked with the game's movement (`science-kit/walk.sh --ways`), once with and once without the set `occupied`: "all good" for all three, every named place reached by at least two routes. Starts: Commons 0,-32,4; Jones -20,3,0.3; Education -4,30,-3.5.
 - Collapse, with `Structure` from `city-load.ts`. Education with furniture: any single wall or column brings down at most 39 others (the tall pier; everything else at most 11), a row of five columns on the lowest level 265. Commons: at most 8 for one, 68 to 102 for a row of columns in the wing, 23 for a row of posts in the hall. Jones: at most 8 for one, 39 to 57 for a row.
+- The collapse figures were measured before the last round. Since then no wall, column or floor changed; six standing trees at Education went.
 - Slots in the floor at doorways: found and closed with thresholds. Left over: four in Commons and one in Jones, not at a walking door (windows of the gallery, the loft's own stairs).
 - Earth above floors, measured with the client's own `cutGround`: it had stood up to 4.5 m high in rooms of Education, 4 m in the cellar of Commons, 2 m in the yard floor of Jones. Now every room is free but for slivers at a wall; outdoors some paving edges have up to 0.3 m of earth on them, one corner of Education's west porch 1.35 m.
-- `npx tsc --noEmit` clean, `tests/sim` 291 of 291.
+- `npx tsc --noEmit` clean, `tests/sim` 300 of 300. `tools/city/buildings/hero.test.ts` cannot run here, with or without this work: it reads `example/model.glb`, which is not in this checkout.
 - Not tested: frame rate, the look in the game, the lamps at night, mission scripts in these buildings. My own previews are plain renderings without the game's materials.
 ## Pictures, please
 Noon and dusk, clear. World metres, camera -> target. Commons (c23587):
-- north front: -135.3, -15.2, 96.0 -> -132.2, -13.4, 116.8
-- north-east: -106.6, -15.8, 98.8 -> -127.4, -14.4, 122.1
-- north-west: -164.2, -14.4, 105.3 -> -139.5, -13.9, 121.9
-- the arch close: -131.2, -15.3, 106.5 -> -132.6, -14.0, 114.8
+- north front: -139.5, -14.4, 96.0 -> -131.9, -15.2, 118.8
+- north-east: -110.5, -16.6, 106.4 -> -115.7, -14.9, 119.4
+- north-west: -157.7, -14.2, 114.7 -> -149.4, -14.9, 123.4
+- the arch close: -138.7, -14.7, 103.4 -> -132.5, -15.8, 114.8
 - yard, from the south: -124.2, -22.0, 184.3 -> -128.0, -18.4, 158.6
-- south-east, fire stair and arcade: -92.9, -21.8, 163.5 -> -119.9, -18.4, 145.3
+- south-east, fire stair and arcade: -97.8, -22.4, 151.1 -> -118.2, -19.4, 143.0
 Inside, at night with the set `occupied`:
 - the laid table: -146.2, -14.4, 134.5 -> -129.1, -13.9, 123.9
 - forge and tray horse: -123.3, -14.4, 121.3 -> -118.9, -15.2, 124.9
@@ -47,7 +55,7 @@ Jones (c39687), noon and dusk:
 - roof: -413.7, 4.0, 195.2 -> -386.1, -0.5, 176.7
 - terr: -414.3, -2.7, 125.2 -> -400.3, -3.2, 156.4
 - wood: -397.3, -0.9, 136.0 -> -408.8, -2.9, 149.9
-- low: -382.1, -3.7, 159.5 -> -397.5, -4.1, 157.1
+- low: -387.7, -3.8, 159.0 -> -397.5, -3.9, 157.0
 Jones at night with `occupied`:
 - spit: -407.9, -2.6, 145.1 -> -408.5, -3.1, 136.8
 - wheel: -409.3, -2.7, 140.8 -> -405.6, -2.9, 141.6
@@ -65,12 +73,12 @@ The new planting beds, day:
 - Jones bank: -407.2, 0.0, 119.3 -> -417.3, -4.0, 118.8
 - Jones lawnw: -340.8, -5.5, 181.9 -> -352.8, -5.0, 169.6
 Education (c23402), noon and dusk, all four sides and the roofs:
-- south: -21.8, -28.5, 179.3 -> -22.4, -22.1, 147.1
-- sw: 3.7, -29.5, 159.5 -> -14.7, -24.1, 144.0
+- south: -13.6, -28.6, 169.6 -> -22.4, -22.1, 147.1
+- sw: 1.2, -29.4, 166.6 -> -14.7, -24.1, 144.0
 - recess: -4.5, -28.9, 151.6 -> -15.0, -26.6, 142.0
-- d: 26.3, -30.1, 148.1 -> -2.0, -26.1, 134.0
+- d: 33.6, -31.1, 141.5 -> -2.0, -26.1, 134.0
 - west: 33.9, -28.1, 116.7 -> 15.1, -25.1, 119.4
-- north: -8.6, -16.6, 88.5 -> -13.9, -20.1, 107.5
+- north: -10.7, -17.4, 96.1 -> -13.9, -20.1, 107.5
 - bikes: -18.2, -19.2, 105.9 -> 3.4, -20.5, 101.9
 - ne: -49.9, -18.8, 110.6 -> -35.7, -20.1, 124.8
 - east: -66.8, -23.7, 147.4 -> -49.8, -22.1, 138.9
@@ -99,6 +107,11 @@ Education at night with `occupied`:
 - hall: -14.6, -19.2, 108.2 -> -7.3, -19.9, 118.6
 - cage: -22.7, -19.2, 119.8 -> -28.1, -20.1, 114.6
 ## Needs from others
+- **Curtains, `src/client/world/buildings/material.ts`, `makeGlass`.** There is no kind for offices, and a building's author cannot choose one: the kind comes from the number of the panel. My panes now carry the mark `!1` (`glass#93a4ad!1`), which today changes nothing. **Until these two edits are in, the red and blue curtains stay.**
+  1. `const kind = third.toConst(),` becomes `const office = sized.oneMinus().mul(step(0.5, vInfo.z)).toConst(), kind = third.toConst(),`
+  2. in the same statement `cloth = step(0.42, kind).mul(shop.oneMinus())` becomes `cloth = step(0.42, kind).mul(shop.oneMinus()).mul(office.oneMinus())`
+
+  Marked panes then have off-white blinds (about 6 in 10) or nothing. No other building uses the mark, so none changes; any other hero can use it. `tsc` is clean with it; the shader itself was not run, there is no graphics chip here.
 - `docs/CAMPUS.md`: rows Commons, Jones Dining and Education can say "done, inside and outside, set occupied" (I do not touch that file).
 - Whoever owns `cutGround` in `src/shared/city-load.ts` or Ingram: the 2 m grid leaves earth inside other cut rooms too. Measured in Ingram: 1.4 to 5.7 % of the cut area lies above the floor, at worst 5.57 m. `P.dig` and `P.beds` in `landmark-commons/pieces.py` solve it from the building's side.
 ## Open

@@ -82,4 +82,4 @@ Circuits: terrace, outside, walk, yard, court, hall, loft, end, kitchen, office,
 
 ## Rules worth keeping
 
-Ceiling and yard ceiling name the two nearest columns of their row as supports, so one column may go and a row may not. The back doors of the six counters stay free of machines. Check: `walk.sh landmark-jones -20,3,0.3 --ways`.
+Ceiling and yard ceiling name the two nearest columns of their row as supports, so one column may go and a row may not. The back doors of the six counters stay free of machines. Check: `walk.sh landmark-jones -20,3,0.3 --ways`. The old oak in the gap between two decks is meant to stay, so `P.clear` takes no margin round a raised deck.

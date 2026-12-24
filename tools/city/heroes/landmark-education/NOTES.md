@@ -20,4 +20,4 @@ The building stands up to 4 m deep in the hill. The game lowers whole corners of
 
 ## Rules worth keeping
 
-One wall or column may go: at most 39 other panels follow, that many only with the tall square pier. A row of columns may not. Bookcases are drawn with spines only, tops of books on the low shelves. Check: `walk.sh landmark-education -4,30,-3.5 --ways`, also with `--without occupied`.
+One wall or column may go: at most 39 other panels follow, that many only with the tall square pier. A row of columns may not. Bookcases are drawn with spines only, tops of books on the low shelves. Check: `walk.sh landmark-education -4,30,-3.5 --ways`, also with `--without occupied`. The young bare trees on the south slope belong to the survey, not to this model.

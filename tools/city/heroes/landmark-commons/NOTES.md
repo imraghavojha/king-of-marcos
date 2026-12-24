@@ -24,4 +24,4 @@ Circuits: outside, walk, hall, servery, dining, gallery, kitchen, office, upstai
 
 ## Rules worth keeping
 
-A way out must not depend on a trolley: every room was walked with its furniture (`walk.sh landmark-commons 4,34,2.6 --ways`). Everything that stands on a table names that table as its support.
+A way out must not depend on a trolley: every room was walked with its furniture (`walk.sh landmark-commons 4,34,2.6 --ways`). Everything that stands on a table names that table as its support. `glass` stands only on windows and doors: the shader draws a furnished room behind every such face. Window panes carry `!1`, the mark for "office" (`PANE` in `pieces.py`). Stone is plain `concrete` with joints from `P.courses` and streaks from `P.drips`, not `ashlar`, which looks like travertine in the game. `P.clear` keeps survey plants off paving, steps and doors.
