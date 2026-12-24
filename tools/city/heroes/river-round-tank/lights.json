@@ -1,0 +1,148 @@
+{
+ "lights": [
+  {
+   "position": [
+    326.63,
+    -20.05,
+    -289.03
+   ],
+   "color": "#ffe9c4",
+   "candela": 900,
+   "radius": 13,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    342.02,
+    -20.05,
+    -287.28
+   ],
+   "color": "#ffe9c4",
+   "candela": 900,
+   "radius": 13,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    345.1,
+    -20.05,
+    -277.81
+   ],
+   "color": "#ffe9c4",
+   "candela": 900,
+   "radius": 13,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    321.73,
+    -20.05,
+    -269.54
+   ],
+   "color": "#ffe9c4",
+   "candela": 900,
+   "radius": 13,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    333.61,
+    -14.25,
+    -276.88
+   ],
+   "color": "#ffe9c4",
+   "candela": 420,
+   "radius": 9,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    333.2,
+    -14.25,
+    -283.37
+   ],
+   "color": "#ffe9c4",
+   "candela": 380,
+   "radius": 9,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    331.93,
+    -14.25,
+    -270.63
+   ],
+   "color": "#ffe9c4",
+   "candela": 380,
+   "radius": 9,
+   "circuit": "work"
+  },
+  {
+   "position": [
+    317.49,
+    -19.82,
+    -284.09
+   ],
+   "color": "#f3f0df",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "valves"
+  },
+  {
+   "position": [
+    314.87,
+    -19.6,
+    -284.15
+   ],
+   "color": "#ffd9a0",
+   "candela": 900,
+   "radius": 11,
+   "circuit": "yard"
+  },
+  {
+   "position": [
+    329.74,
+    -19.2,
+    -292.3
+   ],
+   "color": "#ffd9a0",
+   "candela": 900,
+   "radius": 11,
+   "circuit": "yard"
+  },
+  {
+   "position": [
+    348.2,
+    -19.45,
+    -275.08
+   ],
+   "color": "#ffd9a0",
+   "candela": 900,
+   "radius": 11,
+   "circuit": "yard"
+  },
+  {
+   "position": [
+    334.1,
+    -7.77,
+    -278.43
+   ],
+   "color": "#ff5040",
+   "candela": 160,
+   "radius": 14,
+   "circuit": "roof"
+  },
+  {
+   "position": [
+    330.77,
+    -10.18,
+    -280.85
+   ],
+   "color": "#ff8a3c",
+   "candela": 1600,
+   "radius": 22,
+   "circuit": "fires",
+   "set_": "occupied"
+  }
+ ]
+}

@@ -46,6 +46,9 @@ export function startHerd(g: Game, name: string, way: readonly Vec3[], opts: { p
   for (let i = 0; i < b.count; i++)
     if (a.group[i] === group && a.hp[i] > 0 && !a.boss[i] && !b.engine[i]) {
       b.pose[i] = press ? GUARD : FLEEING;
+      // Placed a little too high by hand. He has to walk now.
+      const floor = g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4);
+      if (floor > b.y[i] - 3) b.y[i] = floor;
       a.herd[i] = 1;
       a.coast[i] = a.passive[i] = 0;
       a.wind[i] = a.hold[i] = a.cast[i] = 0;
@@ -67,7 +70,7 @@ export function herdTick(g: Game) {
   const a = s.army,
     b = a.view,
     w = g.world,
-    solid = !!(w.boxes.length || w.ground || w.lot);
+    solid = !!(w.boxes.length || w.ground || w.lot || w.course);
   // Who stands where. Every few ticks is enough for people who shuffle.
   grid.fill(0);
   for (let i = 0; i < b.count; i++) if (a.herd[i] && a.hp[i] > 0) grid[cell(b.x[i], b.z[i])]++;

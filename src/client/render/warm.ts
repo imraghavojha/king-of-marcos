@@ -60,6 +60,31 @@ export class Parade {
   get waiting(): boolean { return this.queue.length > 0; }
 }
 
+/**
+ * Behind the title card the graphics chip's programs are built side by side. three.js asks for them one at a time and the browser then builds
+ * them one after the other when they are first drawn with, which on a first visit took a minute and a half. Things whose program is not
+ * there yet are left out of the picture, which nobody sees.
+ */
+export class Forge {
+  /** Programs still being built. */
+  pending = 0;
+  private stop: (() => void) | null = null;
+  start(renderer: THREE.WebGPURenderer): void {
+    const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; createRenderPipeline(o: Node, promises: Promise<void>[] | null): void; draw(o: Node, info: unknown): void; get(o: object): { pipeline?: unknown } };
+    if (!backend.isWebGPUBackend || this.stop) return;
+    const { createRenderPipeline, draw } = backend;
+    backend.createRenderPipeline = (o, promises) => {
+      if (promises) { createRenderPipeline.call(backend, o, promises); return; }
+      const made: Promise<void>[] = []; createRenderPipeline.call(backend, o, made);
+      for (const p of made) { this.pending++; void p.finally(() => { this.pending--; }); }
+    };
+    backend.draw = (o, info) => { if (backend.get(o.pipeline).pipeline) draw.call(backend, o, info); };
+    this.stop = () => { backend.createRenderPipeline = createRenderPipeline; backend.draw = draw; };
+  }
+  /** From here on every program is waited for where it is needed. Call it only when nothing is pending. */
+  end(): void { this.stop?.(); this.stop = null; }
+}
+
 /** Two meshes of one kind need the same shaders. */
 function kindOf(o: THREE.Mesh): string {
   const m = o.material, any = o as unknown as Node, g = o.geometry as THREE.BufferGeometry | undefined;

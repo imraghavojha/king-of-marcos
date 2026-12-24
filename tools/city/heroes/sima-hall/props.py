@@ -23,7 +23,7 @@ def barrel(name, k, x, y, mat=BLUE, n=1, turn=0.0):
     F = Frame(x, y, turn)
     for i in range(n):
         p, m = solid(f"{name}.{i}", F(0.66 * i, 0), (0.58, 0.58, 0.9), turn=turn, k=k); m.tube((0, 0, 0), (0, 0, 0.88), 0.29, mat, 12)
-        for z in (0.02, 0.3, 0.58, 0.86): m.tube((0, 0, z - 0.015), (0, 0, z + 0.015), 0.305, mat, 12, caps=False)
+        for z in (0.02, 0.44, 0.86): m.tube((0, 0, z - 0.015), (0, 0, z + 0.015), 0.305, mat, 12, caps=False)
         m.tube((0.15, 0, 0.88), (0.15, 0, 0.9), 0.035, DARK, 6)
 
 
@@ -122,7 +122,7 @@ def tray(k, a, b, w=0.4, drop=0.7, full=True):
     top = Z[k + 1] - SLAB; z = top - drop; d = (b[0] - a[0], b[1] - a[1]); l = math.hypot(*d); s = (-d[1] / l, d[0] / l); off = lambda p, o: (p[0] + s[0] * o, p[1] + s[1] * o)
     for i, n, p, q, m in run(k, a, b):
         for o in (-w / 2, w / 2): m.beam((*off(p, o), z), (*off(q, o), z), 0.02, 0.09, GALV, caps=False); m.beam((*off(p, o), z), (*off(p, o), top), 0.012, 0.012, DARK, up=(1, 0, 0), caps=False)
-        for j in range(8): t = (j + 0.5) / 8; c = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); m.beam((*off(c, -w / 2), z - 0.03), (*off(c, w / 2), z - 0.03), 0.035, 0.015, GALV, caps=False)
+        for j in range(8): t = (j + 0.5) / 8; c = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); e = (d[0] / l * 0.018, d[1] / l * 0.018); r = [(x + o * e[0], y + o * e[1], z - 0.03) for (x, y), o in ((off(c, -w / 2), -1), (off(c, w / 2), -1), (off(c, w / 2), 1), (off(c, -w / 2), 1))]; m.face(r, GALV, (0, 0, -1)); m.face(r, GALV, (0, 0, 1))
         if full:
             for j, mat in enumerate((DARK, "paint#2456a0", DARK, ORANGE)[:3 + i % 2]): m.beam((*off(p, -w / 3 + j * w / 5), z), (*off(q, -w / 3 + j * w / 5 + 0.02), z), 0.035, 0.035, mat, caps=False)
 

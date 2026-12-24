@@ -13,9 +13,13 @@ import type { Vec3 } from '../../../shared/types.ts';
 const swatches=[0xb3afa3,0x8c9290,0x484748,0xebe6cb,0xf2bd32,0x624439,0x908876,0x865037,
   0x292c2e,0x912b25,0x246344,0xc03f2a,0xc8d8d9,0xe6e7d5,0x8d2123,0x253c2c,0x703f37,0xac826c,0x866039,0xa78139,0x666538,0x948250].map(n=>new T.Color(n));
 
+/** Where the light of a street lamp hangs. The arm of a road lamp holds it 2.2 m off the post. */
+const head=(d:Float32Array,p:number):[number,number]=>d[p+5]===2?[d[p]+2.2*d[p+4],d[p+2]-2.2*d[p+3]]:[d[p],d[p+2]];
+
 export class Batch {
   finishes:number[]=[]; joint:number[]=[];
   kind=-1;
+  head:[number,number]=[1,1];
   pos:number[]=[]; col:number[]=[]; idx:number[]=[];
   face(a:Vec3,b:Vec3,c:Vec3,d:Vec3,tint:number,shade=1) {
     const i=this.pos.length/3;
@@ -24,7 +28,8 @@ export class Batch {
     const rgb=swatches[tint];
     const coat=tint===21?6:tint===13?5:this.kind===0&&tint===2?2:tint===0||tint===6?1:tint===1?4:tint===3||tint===4?3:0;
     this.finishes.push(coat,coat,coat,coat);
-    this.joint.push(1,1,1,1,1,1,1,1);
+    const [u,v]=tint===13?this.head:[1,1];
+    this.joint.push(u,v,u,v,u,v,u,v);
     for(let k=0;k<4;k++)this.col.push(rgb.r*shade,rgb.g*shade,rgb.b*shade);
   }
   prism(a:Vec3,b:Vec3,c:Vec3,d:Vec3,depth:number,tint:number,closed=true){
@@ -50,6 +55,7 @@ export class Batch {
         this.face(at(a,s,r),p(i,r),p(i+1,r),at(a,s,r),tint);
       }
     };
+    this.head=head(data,p);
     if(type===0){
       cylinder(0,0,7.76,.119,7.92,1);
       cylinder(0,0,.6,.23,.75,6);
@@ -166,11 +172,14 @@ export class Streets {
   private wires:ReturnType<typeof cables>;
   private lamps=new Map<number,LocalLight>();
   private night=false;
+  private mains=0;
   private epoch=0;
   private lastX=Infinity;
   private lastZ=Infinity;
   constructor(ctx:ClientContext,h:HeightField,props:Float32Array,scans:Scans){
     this.h=h;this.props=props;
+    // What the last level switched off stays there.
+    api.render.mains(true);
     const add=(data:Float32Array,p:number,kind:'props'|'solids')=>{
       const id=key(Math.floor(data[p]/size),Math.floor(data[p+2]/size));
       let c=this.chunks.get(id);
@@ -186,11 +195,12 @@ export class Streets {
   update(ctx:ClientContext){
     const {x,z}=ctx.camera.position;
     const night=shared&&(ctx.environment.hour<7.35||ctx.environment.hour>17.85);
-    if(night===this.night&&Math.hypot(x-this.lastX,z-this.lastZ)<9)return;
-    this.night=night;
+    const {mainsVersion}=api.render;
+    if(night===this.night&&mainsVersion===this.mains&&Math.hypot(x-this.lastX,z-this.lastZ)<9)return;
+    this.night=night;this.mains=mainsVersion;
     const props=this.props;
     for(const [p,light] of this.lamps){
-      if(!night||Math.hypot(props[p]-x,props[p+2]-z)>122){light.remove();this.lamps.delete(p);}
+      if(!night||Math.hypot(props[p]-x,props[p+2]-z)>122||!api.render.powered(...head(props,p))){light.remove();this.lamps.delete(p);}
     }
     this.wires.update(x,z);
     this.lastX=x;this.lastZ=z;this.epoch++;
@@ -206,9 +216,10 @@ export class Streets {
       if(night)for(const p of c.props){
         const type=props[p+5];
         if((type!==2&&type!==5)||this.lamps.has(p)||Math.hypot(props[p]-x,props[p+2]-z)>112)continue;
-        const road=type===2,offset=road?2.2:0;
+        const road=type===2,[hx,hz]=head(props,p);
+        if(!api.render.powered(hx,hz))continue;
         this.lamps.set(p,api.render.lights.add({
-          position:[props[p]+offset*props[p+4],props[p+1]+(road?7.75:4.25),props[p+2]-offset*props[p+3]],
+          position:[hx,props[p+1]+(road?7.75:4.25),hz],
           direction:[0,-1,0],angle:road?1.04:1.39,softness:.58,radius:road?21:12,
           color:road?0xffd499:0xffb975,candela:road?2500:530
         }));

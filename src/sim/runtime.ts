@@ -146,6 +146,10 @@ export class Runtime implements MissionContext {
     if (seconds && this.used(prop) && !this.prop(prop)?.active) return 1;
     return seconds ? Math.min(1, (this.counters['work/' + prop] ?? 0) / (seconds * 30)) : 0;
   }
+  get big() {
+    const { acts, step } = this.g.s, b = acts.big;
+    return !b || b.step < 0 ? '' : b.over ? 'over' : this.g.mission.acts![step].big!.steps[b.step].id;
+  }
   piece(id: string) {
     const c = this.g.world.course;
     return c ? c.age(c.piece(id), this.tick) : 0;

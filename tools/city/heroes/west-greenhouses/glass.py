@@ -59,7 +59,7 @@ def door(f, host, at, wide, z, high, open_=1, frame=ALU, panel=False, name=""):
     m.box((s0 + (0.03 if open_ > 0 else w - 0.06), y + 0.035, z + 1.0), (s0 + (0.06 if open_ > 0 else w - 0.03), y + 0.08, z + 1.3), IRON)
 
 
-def wall(f, tag, z, eave, ridge=None, doors=(), knee=0.8, low=LOW, wide=1.83, thick=0.2, skin=BLOCK, storey=1, inner=False, start=0.2, broken=()):
+def wall(f, tag, z, eave, ridge=None, doors=(), knee=0.8, low=LOW, wide=1.83, thick=0.2, skin=BLOCK, storey=1, inner=False, bars=1):
     """A block wall with panes on it. With `ridge` it is a gable. `doors` are (place, width, height, which way the leaf slid)."""
     L = f.length; made, at, gaps = [], 0.0, sorted(doors)
     rise = lambda s: eave + (ridge - eave) * (1 - abs(2 * s / L - 1)) if ridge else eave
@@ -70,6 +70,7 @@ def wall(f, tag, z, eave, ridge=None, doors=(), knee=0.8, low=LOW, wide=1.83, th
         if b - a < 0.05: continue
         if d:
             _, w, h, way = d; lo = z + h; cells = [(a, b)]
+            sill = f.panel(f"{tag}.sill{k}", a, b, low, z, "concrete", thick, 0, out=thick / 2); f.mesh(sill).box((a, -thick / 2, low), (b, thick / 2, z - 0.003), SLAB, "z- x- x+"); k += 1  # no gap between the floor and the step outside
             if ridge and a < L / 2 < b: cells = [(a, L / 2), (L / 2, b)]
             for s0, s1 in cells:  # the light over the door hangs in its frame
                 p = pane(f, f"{tag}.t{k}", s0, s1, lo + 0.02, eave if not ridge else 0, tops=[(s0, lo + 0.02), (s1, lo + 0.02), (s1, rise(s1) - 0.06), (s0, rise(s0) - 0.06)] if ridge else None, supports="@", bars=0, storey=storey); p.gate = (a, b); made.append(p); k += 1
@@ -83,11 +84,11 @@ def wall(f, tag, z, eave, ridge=None, doors=(), knee=0.8, low=LOW, wide=1.83, th
             cells = [(s0, s1)] if not (ridge and s0 + 0.05 < L / 2 < s1 - 0.05) else [(s0, L / 2), (L / 2, s1)]; base = z + knee + 0.04; own = ",".join(p.name for p in made if getattr(p, "ends", None) and p.ends[0] < s1 - 0.02 and p.ends[1] > s0 + 0.02)
             for c0, c1 in cells:
                 if ridge and rise(min(c0, c1)) - base > 3.4 or ridge and max(rise(c0), rise(c1)) - eave > 0.3:
-                    q = pane(f, f"{tag}.p{k}", c0, c1, base, eave, supports=own, storey=storey, rails=(base + (eave - base) * 0.5,)); made.append(q); k += 1; hi = [(c0, eave), (c1, eave), (c1, rise(c1) - 0.06), (c0, rise(c0) - 0.06)]
+                    q = pane(f, f"{tag}.p{k}", c0, c1, base, eave, supports=own, bars=bars, storey=storey, rails=(base + (eave - base) * 0.5,)); made.append(q); k += 1; hi = [(c0, eave), (c1, eave), (c1, rise(c1) - 0.06), (c0, rise(c0) - 0.06)]
                     if rise(c0) - 0.06 < eave + 0.02: hi = [(c0, eave), (c1, eave), (c1, rise(c1) - 0.06)]
                     elif rise(c1) - 0.06 < eave + 0.02: hi = [(c0, eave), (c1, eave), (c0, rise(c0) - 0.06)]
-                    made.append(pane(f, f"{tag}.p{k}", c0, c1, eave, 0, tops=hi, supports=q.name, storey=storey)); k += 1
-                else: made.append(pane(f, f"{tag}.p{k}", c0, c1, base, eave if not ridge else 0, tops=[(c0, base), (c1, base), (c1, rise(c1) - 0.06), (c0, rise(c0) - 0.06)] if ridge else None, supports=own, storey=storey, rails=(base + (eave - base) * 0.5,))); k += 1
+                    made.append(pane(f, f"{tag}.p{k}", c0, c1, eave, 0, tops=hi, supports=q.name, bars=bars, storey=storey)); k += 1
+                else: made.append(pane(f, f"{tag}.p{k}", c0, c1, base, eave if not ridge else 0, tops=[(c0, base), (c1, base), (c1, rise(c1) - 0.06), (c0, rise(c0) - 0.06)] if ridge else None, supports=own, bars=bars, storey=storey, rails=(base + (eave - base) * 0.5,))); k += 1
     for d in gaps:  # posts beside each doorway carry the light above it
         near = [p for p in made if p.kind == "wall" and (abs(p.ends[1] - d[0] + d[1] / 2) < 0.02 or abs(p.ends[0] - d[0] - d[1] / 2) < 0.02)]; door(f, near[0], d[0], d[1], z, d[2], d[3])
         for p in made:
@@ -106,7 +107,7 @@ def frames(F, tag, L, W, z, eave, ridge, bays, skip=(), web=True):
             for a, b, w in (((0, y(0.0), eave - 0.03), (0, y(half), ridge - 0.07), 0.07), ((0, y(0.13), eave - 0.22), (0, y(half), eave - 0.05), 0.045)): m.beam(a, b, 0.05, w, GALV, caps=False)
             if web:
                 pts = [(half * t, (eave - 0.22 + 0.17 * t) if i % 2 else (eave + rise * half * t - 0.07)) for i, t in enumerate((0.16, 0.34, 0.5, 0.67, 0.83, 1.0))]
-                for a, b in zip(pts, pts[1:]): m.beam((0, y(a[0]), a[1]), (0, y(b[0]), b[1]), 0.028, 0.028, GALV, caps=False)
+                for a, b in zip(pts, pts[1:]): p.mesh(F(u, v, 0), True).beam((0, y(a[0]), a[1]), (0, y(b[0]), b[1]), 0.028, 0.028, GALV, caps=False)
             if k < bays:  # gutter and purlins to the next post
                 d = L / bays; o = -0.06 if k == 0 else 0
                 m.box((o, min(y(-0.1), y(0.04)), eave - 0.06), (d, max(y(-0.1), y(0.04)), eave + 0.05), ALU, "x- x+")

@@ -161,6 +161,8 @@ export interface MissionContext {
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
+  /** The big moment of this act: its step, '' before it begins, 'over' at the end. */
+  readonly big: string;
   /** Seconds since a piece of the course began to move, 0 before. */
   piece(id: string): number;
   inside(area: string): boolean;
@@ -234,6 +236,47 @@ export interface Pressure {
   /** Seconds between small groups. Default [15, 25]. */
   every?: [number, number];
 }
+/** A place in the world, an area by name, or a point in the metres of a piece that moves. */
+export type Spot = Place | { on: string; at: Vec3 };
+/** One step of a big moment: warning, first hit, worse, a different worse, the finish, the look back. */
+export interface BigStep {
+  id: string;
+  /** What the picture is about. The view leans towards it, and the test lab checks that everybody sees it. */
+  matters: { at: Place; /** The piece it is on. `at` is then in its metres. */ on?: string; /** Half its size, if it is not the whole piece. */ half?: Vec3; pull?: number; wider?: number; back?: number };
+  /** Begins when all of these are true: seconds since the step before (4), somebody in this place, somebody facing what matters, your own condition. */
+  after?: number;
+  place?: Place;
+  faces?: true;
+  when?(ctx: MissionContext): boolean;
+  /** Begins then in any case. */
+  atMost?: number;
+  /** What happens: pieces start, lines open, a gate drops behind them. */
+  actions?: Action[];
+  /** Where everybody stands after a restart, one per player. With it the step is a checkpoint. */
+  stand?: Spot[];
+  /** An area that is closed from now on. Whoever is still in it after three seconds is brought along. */
+  behind?: string;
+  /** Where somebody comes in who would miss it. Default Big.late, then `stand`. */
+  late?: Spot[];
+  /** Metres from the first `stand` at which somebody is missing. Default 24. */
+  lost?: number;
+  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. Default fight. */
+  men?: 'fight' | 'busy' | 'flee';
+  /** Weapons are down. `drawn` is the step that follows at once if somebody draws anyway. Name one, or nothing happens. */
+  truce?: true;
+  drawn?: string;
+  /** Only reached by a drawn weapon. */
+  onlyDrawn?: true;
+  /** Last step only: seconds until the moment is over. Default 8. */
+  lasts?: number;
+}
+/** The big moment of an act. See SETPIECES.md. */
+export interface Big {
+  /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. */
+  place: Place;
+  steps: BigStep[];
+  late?: Spot[];
+}
 /** Something that can happen in an act. Beats know nothing of each other. */
 export interface Beat {
   id: string;
@@ -271,6 +314,8 @@ export interface Act {
   breath?: number;
   pressure?: Pressure;
   beats?: Beat[];
+  /** One way, and a thrilling one. The director is silent while it runs. */
+  big?: Big;
   /** Called after 45 s without progress, and every 45 s after that. */
   nudge?(ctx: MissionContext): Action[] | undefined;
   /** A fact about the world, never about what happened before. */

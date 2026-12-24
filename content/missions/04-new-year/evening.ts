@@ -96,13 +96,15 @@ export function below(ctx: MissionContext) {
       openGate(ctx);
     }
   }
+  // The queue shuffles. What is waiting for it can be heard, and comes down as dust.
+  for (const at of [15, 32]) if (c.gate !== undefined && c.mouth === undefined && since(ctx, 'gate') > at && mark(ctx, 'roar' + at)) cue(ctx, 'below/roar');
   // From whichever side somebody came into it.
   if (c.gate !== undefined && (ctx.near('tunnelStart', 3.4) || ctx.players.some((p) => p.health > 0 && inTunnel(p.position))) && mark(ctx, 'tunnel')) {
     cue(ctx, 'film/tunnel');
     cue(ctx, 'mouth/wait');
   }
   // Twenty-six seconds in the dark behind it, with everybody else's breath. Then it goes up at once.
-  if ((since(ctx, 'tunnel') > 26 || since(ctx, 'gate') > 70 || (c.shoves ?? 0) >= 4) && c.gate !== undefined) openMouth(ctx);
+  if ((since(ctx, 'tunnel') > 26 || since(ctx, 'gate') > 60 || (c.shoves ?? 0) >= 4) && c.gate !== undefined) openMouth(ctx);
   if (heard(ctx, 'mouth/shove')) c.shoves = (c.shoves ?? 0) + 1;
   if (c.untied === undefined && ctx.players.some((p) => p.health > 0 && inTunnel(p.position))) {
     say(ctx, lines.hands);
@@ -138,7 +140,7 @@ function prisoners(ctx: MissionContext) {
     }
   }
   if (near) mark(ctx, 'met');
-  else if (c.met === undefined && m > 14 && mark(ctx, 'said/them')) say(ctx, lines.them);
+  else if (c.met === undefined && since(ctx, 'tm/done') > 4 && mark(ctx, 'said/them')) say(ctx, lines.them);
 }
 
 // --- The bowl ------------------------------------------------------------------------------------------------------
@@ -621,9 +623,10 @@ function count(ctx: MissionContext) {
     { army, kit, director } = host(ctx).s,
     v = army.view,
     down = ctx.players.length > 0 && ctx.players.every((p) => p.health <= 0);
-  if (down && c.counting === undefined && ((c.round ?? 0) < 3 || director.recovering > 0)) {
+  if (down && c.counting === undefined && ((c.round ?? 0) < 3 || c.midnight !== undefined || director.recovering > 0)) {
     c.counting = ctx.tick;
     c.standing = 0;
+    c.falls = (c.falls ?? 0) + (c.midnight !== undefined ? 1 : 0);
     const awake = new Set<number>();
     for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !(v.flags[i] & 16)) awake.add(army.group[i]);
     for (const k of awake) {
@@ -636,7 +639,7 @@ function count(ctx: MissionContext) {
   // Two seconds on his feet, or everybody gets tired of waiting.
   if (down) for (const k of kit) k.self = true;
   // Four people on the grass cannot pull each other up. Somebody from the front row does it.
-  if (down && ctx.players.length > 1 && ctx.tick - c.counting > 110) {
+  if (down && ctx.players.length > 1 && ctx.tick - c.counting > 42) {
     const p = ctx.players.find((q) => q.stance === 'downed');
     if (p) {
       p.health = 50;
@@ -651,7 +654,9 @@ function count(ctx: MissionContext) {
   for (const key of Object.keys(c))
     if (key.startsWith('held/')) {
       delete c[key];
-      ctx.act({ group: key.slice(5), pose: 'join' });
+      // After midnight nobody is paid any more. Whoever has seen somebody get up three times has seen enough and goes home,
+      // so a player who will not fight is never ground down in a doorway. Others still come.
+      ctx.act({ group: key.slice(5), pose: c.midnight !== undefined && ((c.falls ?? 0) >= 3 || director.recovering > 0) ? 'flee' : 'join' });
     }
 }
 
@@ -692,7 +697,7 @@ export function field(ctx: MissionContext) {
 // --- The break-out --------------------------------------------------------------------------------------------------
 
 /** The three places it hits on the way down the stand, from the deck to the grass. */
-const MAST: [number, number, number][] = [[-61, 60, 11], [-54, 53, 7.4]];
+const MAST: [number, number, number][] = [[-64, 58, 12], [-57, 50, 8.6]];
 
 function breaking(ctx: MissionContext) {
   const c = ctx.counters;
@@ -783,10 +788,13 @@ function loose(ctx: MissionContext, t: number, cause: Cause) {
     push(ctx, 'lanterns', party % 2 ? ['lantern', 'penitent', 'manAtArms'] : ['lantern', 'lantern', 'spearman'], (['west', 'south', 'north'] as const)[party % 3]);
   circling(ctx);
 }
+/** The bank and its pole go as one. moment.ts drops their double from the same place, and leaves the stump. */
 function fell(ctx: MissionContext) {
   const g = host(ctx),
-    building = g.world.boxes.find((b) => Math.hypot(b.panel.center[0] - bowl(-73, 68)[0], b.panel.center[2] - bowl(-73, 68)[2]) < 1.2 && b.panel.center[1] > 0);
-  if (building) ctx.act({ collapse: building.b, panels: [building.id] });
+    at = bowl(-73, 68);
+  for (const b of g.world.boxes)
+    if (b.b < 30000 && Math.hypot(b.panel.center[0] - at[0], b.panel.center[2] - at[2]) < 1.2 && (b.panel.kind === 'column' || b.panel.center[1] > 0) && b.panel.half[1] > 1.2)
+      ctx.act({ collapse: b.b, panels: [b.id] });
 }
 
 /** Before anybody is on the grass a dark stadium is only an inconvenience. Men come with lanterns and put it right. */
@@ -844,7 +852,14 @@ export function evening(ctx: MissionContext) {
   const g = host(ctx),
     c = ctx.counters;
   // A checkpoint clears the stage. Tell it again what is already so.
-  if (g.events.some((e) => e.type === 'mission' && e.phase === 'restore')) standing(ctx);
+  if (g.events.some((e) => e.type === 'mission' && e.phase === 'restore')) {
+    standing(ctx);
+    // A save can catch somebody with twenty left and a horse on the way. Whoever starts again starts on his feet, with time to look.
+    const { army, players } = g.s,
+      v = army.view;
+    for (const p of players) if (p.health > 0) p.health = Math.max(80, p.health);
+    for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i]) army.delay[i] = Math.max(army.delay[i], 60 + (v.look[i] % 60));
+  }
   settle(g.world, doors, g.s.props);
   if (c.broken === undefined) {
     if (heard(ctx, 'breaker/pulled')) {
@@ -920,7 +935,8 @@ export function together(ctx: MissionContext): number {
 /** The evening is won by getting people out of the building, not by crossing a line. */
 export function away(ctx: MissionContext): boolean {
   const m = since(ctx, 'midnight'),
-    ok = m > 40 && ctx.players.some((p) => p.health > 0 && outside(p.position)) && (together(ctx) >= 4 || m > 190);
+    // Seven of ten, so both cells, and time for the horse outside to have found them.
+    ok = m > 80 && ctx.players.some((p) => p.health > 0 && outside(p.position)) && (together(ctx) >= 7 || m > 220);
   if (ok && mark(ctx, 'away')) cue(ctx, 'stadium/encore');
   return ok;
 }
@@ -928,7 +944,7 @@ export function away(ctx: MissionContext): boolean {
 export function waiting(ctx: MissionContext): Vec3 | null {
   const m = since(ctx, 'midnight'),
     people = [...PRISONERS, ...OTHERS].map(([id]) => ctx.person(id)).filter((h) => !!h);
-  if (m > 190 || people.filter((h) => h.mode === 'follow').length >= 4) return null;
+  if (m > 220 || people.filter((h) => h.mode === 'follow').length >= 8) return null;
   const h = people.find((q) => q.mode === 'wait');
   return h ? h.position : null;
 }

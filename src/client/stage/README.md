@@ -37,7 +37,7 @@ export const end = ending([
 - `...arrive(start, yaw, goal)` gives Left 4 Dead's nine seconds: out of the air, down behind the party, into one head.
 - `dress` puts things on the set, `star` lets the player's own body act. `place: around()` makes x, y, z mean right, up and behind the player, wherever they are. A place whose `origin` and `yaw` are getters is read every frame, for the camera and for the things on the set. `aboard(ctx, bus, otherwise)` makes one for a vehicle.
 - **`dress` runs once, while the mission loads.** Its things stay in the scene, hidden, so that no shader and no texture is made during play. List the scene in `SETS` in film/index.ts; a test checks this against the missions' signals. It returns `{ begin?, update?, end? }`. Lights, smoke and everything else that counts while it exists go on in `begin` and off in `end`.
-- `roll` tilts the camera to its side, in degrees. `grade.fill` is the soft light beside the lens: 0.65 in play, 0.15 in scenes, close to 0 for a face with a dark side. `spread` 5 to 6 is a real close-up, 2 to 3 a medium shot.
+- `roll` tilts the camera to its side, in degrees. `grade.fill` is the soft light beside the lens: the renderer decides it in play (`render.fill` is null), 0.15 in scenes, close to 0 for a face with a dark side. `spread` 5 to 6 is a real close-up, 2 to 3 a medium shot.
 - Look at it: `node tests/stage/film.mjs --mission 02-toll-road --live --scene <id> --seconds 14`, or stills with `--stills 1,4,8`.
 
 ### A scene

@@ -8,6 +8,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-bottle': () => import('./yard/stations.ts').then((m) => ({ default: m.bottle })),
   'yard-phone': () => import('./yard/stations.ts').then((m) => ({ default: m.phone })),
   'yard-truck': () => import('./yard/stations.ts').then((m) => ({ default: m.truck })),
+  'yard-corner': () => import('./yard/corner.ts').then((m) => ({ default: m.corner })),
   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower })),
   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),

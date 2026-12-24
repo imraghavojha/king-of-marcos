@@ -21,7 +21,7 @@ export type { LightOptions, LocalLight } from './lights.ts';
 export type { DecalOptions } from './decals.ts';
 export type { Column } from './smoke.ts';
 
-const { Fn, float, vec3, texture, positionWorld, positionView, screenUV, mix } = tsl;
+const { Fn, If, Loop, float, vec3, uniform, uniformArray, texture, positionWorld, positionView, screenUV, mix } = tsl;
 
 export type Stage = 'beforeOpaque' | 'afterOpaque' | 'afterTransparent' | 'afterTonemap';
 export interface CustomPass {
@@ -30,6 +30,14 @@ export interface CustomPass {
   render(pass: { renderer: THREE.WebGPURenderer; camera: THREE.PerspectiveCamera; color: THREE.RenderTarget | null; depth: THREE.DepthTexture; dt: number }): void;
 }
 
+const CIRCLES = 16, circleNodes: Node = uniformArray(Array.from({ length: CIRCLES }, () => new THREE.Vector4()), 'vec4'), circleCount: Node = uniform(0, 'int'), mainsNode: Node = uniform(1);
+/** The same answer as `render.powered`, 0 or 1, for the glass of the lamps. Worked out per vertex. `at` is the head's x and z. */
+export const poweredNode = (at: Node): Node => Fn(() => {
+  const on = mainsNode.toVar();
+  Loop({ start: 0, end: circleCount, type: 'int' }, ({ i }: Node) => { const c = circleNodes.element(i).toConst(); If(c.xy.sub(at).length().lessThanEqual(c.z), () => { on.assign(c.w); }); });
+  return on;
+})().toVarying();
+
 /** The one object other modules talk to. Works before the render module has started. */
 class RenderApi {
   readonly lights = new Lights(); readonly probes = new Probes(); readonly decals = new Decals();
@@ -37,6 +45,8 @@ class RenderApi {
   /** Seconds a change of `environment.weather` takes. */
   weatherSeconds = 20;
   grade: Grade = NEUTRAL;
+  /** Soft light beside the lens, 0 to 1, for films that want a face with a dark side. null: the renderer decides. Put it back to null afterwards. */
+  fill: number | null = null;
   snap = true;
   /** Set by the render module. */
   staticListener: ((box: THREE.Box3 | undefined, casts: boolean) => void) | null = null;
@@ -54,6 +64,27 @@ class RenderApi {
   /** Far smoke from fires out of sight. Set by the mission's entry in grade.ts; call it to change them. */
   smoke: Column[] = []; smokeVersion = 0;
   setSmoke(columns: Column[]): void { this.smoke = columns; this.smokeVersion++; }
+  /**
+   * The mains of the street lamps, light and glass together. Without a centre: everywhere, and what was said before about single places is
+   * forgotten. With one: the lamps whose head hangs within `radius` metres, and where circles overlap the last word counts. Instant. A new level
+   * begins with everything on; a mission that goes back to a checkpoint says again what is off there.
+   */
+  mains(on: boolean, center?: [x: number, z: number], radius = 100): void {
+    const { circles } = this;
+    if (!center) circles.length = 0;
+    // A circle that covers an older one leaves nothing of it, so a district that flickers all night still takes one place.
+    else for (let i = circles.length - 1; i >= 0; i--) { const c = circles[i]; if (Math.hypot(c.x - center[0], c.y - center[1]) + c.z <= radius) circles.splice(i, 1); }
+    if (center) circles.push(new THREE.Vector4(...center, radius, +on)); else this.mainsOn = on;
+    if (circles.length > CIRCLES) { circles.shift(); console.warn(`More than ${CIRCLES} places with their own mains: the oldest is forgotten`); }
+    circleNodes.array.forEach((v: THREE.Vector4, i: number) => { if (circles[i]) v.copy(circles[i]); });
+    circleCount.value = circles.length; mainsNode.value = +this.mainsOn;
+    this.mainsVersion++;
+  }
+  private readonly circles: THREE.Vector4[] = []; private mainsOn = true;
+  /** Changes with every call, so that nobody has to ask lamp by lamp in every frame. */
+  mainsVersion = 0;
+  /** Whether a lamp with its head here has power. */
+  powered(x: number, z: number): boolean { const c = this.circles.findLast((k) => Math.hypot(k.x - x, k.y - z) <= k.z); return c ? c.w > 0 : this.mainsOn; }
   addPass(pass: CustomPass): () => void { this.passes.push(pass); return () => { this.passes.splice(this.passes.indexOf(pass), 1); }; }
   /** Things that will appear later in a mission. Their shaders are then ready before the title card opens, or are made one per frame. */
   readonly expected: THREE.Object3D[] = [];

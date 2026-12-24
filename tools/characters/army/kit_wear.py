@@ -379,13 +379,13 @@ def crest_plume(p):
     for i in range(9):
         a = i / 8 - 0.5; pts = [(a * 0.02, 1.85, 0.0), (a * 0.06, 1.95, 0.02 + abs(a) * 0.02), (a * 0.12, 2.02, 0.08), (a * 0.15, 2.0, 0.17), (a * 0.16, 1.92, 0.235 - abs(a) * 0.05)]
         chunks.append(tube(np.array(pts) + rng.normal(0, 0.006, (5, 3)), [0.006, 0.02, 0.026, 0.02, 0.004], 7, squash=0.4, mat="fur", slot="field" if i % 2 else "white", sharp=80))
-    chunks.append(revolve([(0.012, 1.83), (0.01, 1.85), (0.013, 1.868), (0.006, 1.872)], 10, **BRASS).move((0, 0, 0.0)))
+    chunks.append(revolve([(0.012, 1.775), (0.012, 1.83), (0.01, 1.85), (0.013, 1.868), (0.006, 1.872)], 10, **BRASS).move((0, 0, 0.0)))
     p.add([c.bind("loose") if False else c.bind("head") for c in chunks])
 
 
 @part
 def crest_horsehair(p):
-    chunks = [revolve([(0.014, 1.84), (0.011, 1.87), (0.015, 1.9), (0.007, 1.905)], 10, **BRASS)]
+    chunks = [revolve([(0.012, 1.775), (0.014, 1.84), (0.011, 1.87), (0.015, 1.9), (0.007, 1.905)], 10, **BRASS)]
     for i in range(14):
         a = i / 13 * 2 * np.pi; o = np.array([np.sin(a), 0, np.cos(a)]) * 0.008; d = np.array([np.sin(a) * 0.03, 0, 0.02 + np.cos(a) * 0.02])
         chunks.append(tube([o + (0, 1.895, 0), o + d + (0, 1.935, 0.02), o + d * 1.6 + (0, 1.88, 0.09), o + d * 1.8 + (0, 1.72, 0.15), o + d * 1.7 + (0, 1.56 + rng.uniform(-0.05, 0.04), 0.165)], [0.005, 0.012, 0.014, 0.012, 0.003], 5, squash=0.5, mat="hair", slot="field" if i % 3 else "white", sharp=80))
@@ -600,7 +600,9 @@ def lames(count, top, height, axis, bones, angles, offset, flare, bone_weights, 
 
 @part
 def body_plate(p):
-    p.add(skirt(HIP_Y, 0.66, (0.022, 0.024), (0.028, 0.045), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal"))
+    m = skirt(HIP_Y, 0.66, (0.022, 0.024), (0.028, 0.045), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal")
+    # Behind the lames of the fauld the mail stays with the hips and lies close, or every step pushes it through the steel.
+    k = smooth(0.86, 0.93, m.v[:, 1])[:, None]; m.w = m.w * (1 - k) + rigid(len(m.v), "pelvis") * k; m.v[:, [0, 2]] = m.v[:, [0, 2]] * (1 - 0.09 * k) + np.array([0, -0.02]) * 0.09 * k; p.add(m)
     v, f, w, *_ = torso_piece(0.018, 0.5, 1.5, 1.01, 1); p.add(with_seams(v, f, w, mat="mail", slot="metal", sharp=80))
     # Breastplate with a keel and a globular belly, backplate, both with rolled edges.
     def bulge(t, a):

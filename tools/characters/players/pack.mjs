@@ -101,7 +101,7 @@ for (const id of ids) {
     const total = perGroup.reduce((s, g) => s + g.length, 0) / 3, bodyTotal = (perGroup[groups.indexOf('body')]?.length ?? total * 3) / 3;
     const levels = groups.map((name, g) => TARGET[kind].map((target, level) => {
       let index = new Uint32Array(perGroup[g]); if (!index.length || (name === 'under' && level > 1)) return [0, 0];
-      if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, limit * 3, 1); else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
+      if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, limit * 3, 1); else if (kind === 5) { const high = (i) => position[index[i] * 3 + 1] > 1.64, first = [], rest = []; for (let i = 0; i < index.length; i += 6) (high(i) ? first : rest).push(...index.subarray(i, i + 6)); index = new Uint32Array([...first, ...shuffled(new Uint32Array(rest))]).slice(0, Math.floor(limit / 2) * 6); /* a man without brows is seen at once, a thinner beard is not */ } else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
       // Stitching is finer than a pixel beyond a few metres.
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
       const want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];

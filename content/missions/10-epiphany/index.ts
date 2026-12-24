@@ -1,11 +1,12 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush } from './crowd.ts';
-import { AWNING, go, say, stopped, trial } from './trial.ts';
+import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind } from './houses.ts';
-import { door, hold, knock, opened, out, peace, read, reading } from './court.ts';
+import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
 import { captain } from './captain.ts';
-import { course, KNOT, ring } from './ring.ts';
+import { KNOT, ring } from './ring.ts';
+import { course, moment, passed, pointer } from './moment.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -32,7 +33,9 @@ const square = [
   alive('remind', remind),
   alive('knock', knock),
   alive('captain', captain),
+  alive('riders', riders),
   alive('dome', ring),
+  alive('moment', moment),
   { id: 'stay', when: (c: C) => c.used('stay') && mark(c, 'stay/down'), actions: [cue('stay/fall'), { blast: 'firstRoof', radius: 2.4, kind: 'boulder', damage: 130 }] },
   { id: 'box', when: (c: C) => c.used('phone') && mark(c, 'phone/up'), actions: [lines.phone] },
   { id: 'ring', once: false, when: (c: C) => !c.used('phone') && !!c.near(middle.root, 16) && c.tick % 180 < 60, actions: [cue('root/ring')] },
@@ -132,7 +135,8 @@ export default {
       goal: 'The lit window',
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
-      beacon: (c) => (lit(c) ? HERS : c.person('okafor')?.position ?? HERS),
+      // Before anything has happened it is where this ends: whoever is set down in the next act begins there.
+      beacon: (c) => (lit(c) || !stopped(c) ? HERS : c.person('okafor')?.position ?? HERS),
       arrive: [cue('square/dark')],
       settle: [cue('square/dark')],
       population: [
@@ -150,26 +154,44 @@ export default {
       done: (c) => c.id === 'houses' && lit(c) && !!c.near(HERS, 3.4),
     },
     {
+      id: 'star',
+      goal: 'Follow the star',
+      // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],
+      enter: 'done',
+      beacon: pointer,
+      arrive: [cue('star/on')],
+      settle: [cue('star/on')],
+      pressure: { limit: 7, rest: [18, 28], every: [14, 24], mix: files, mobs: false },
+      beats: [
+        ...square,
+        alive('hold', (c) => { if (c.inside('court')) hold(c); }),
+        alive('before', before),
+        alive('met', met),
+        { id: 'kyle', when: (c) => c.elapsed > 11 && c.counters['mo/go'] === undefined, actions: [lines.whoLit] },
+      ],
+      nudge: (c) => (c.counters['mo/go'] === undefined ? [lines.idleStar] : undefined),
+      done: (c) => c.id === 'star' && passed(c),
+    },
+    {
       id: 'court',
       goal: 'Open the waiting room',
       quiet: true,
       // Only what is under its roof. Whoever crosses the lawn has not come in yet.
       region: ['court'],
-      beacon: SILL,
+      // The door is open, but nobody comes out of it past a man with a sword.
+      beacon: (c) => (opened(c) || (c.counters['mo/go'] !== undefined && !passed(c)) ? pointer(c) : SILL),
       arrive: [cue('court/still')],
       beats: [
         ...square,
         alive('hold', hold),
-        alive('meet', (c) => {
-          // She only says it to somebody who has come up to her.
-          if (stopped(c) && lit(c) && c.near(HERS, 5)) { say(c, 'met', lines.met[c.counters.how ?? AWNING]); if (c.elapsed > 4) say(c, 'forty', lines.forty); }
-        }),
         // The string is mended, and nobody is shooting any more.
         alive('comes', (c) => { if (c.elapsed > 14 && !c.near(HERS, 9)) comes(c); }),
+        { id: 'legs', when: (c) => passed(c) && since(c, 'ring/down') < 9, actions: [lines.legs] },
         { id: 'wood', gap: 4, when: (c) => !opened(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
       ],
       nudge: () => [lines.idleCourt, cue('court/knock')],
-      done: opened,
+      done: (c) => opened(c) && passed(c),
     },
     {
       id: 'names',
@@ -195,6 +217,22 @@ export default {
     },
   ],
 } satisfies Mission;
+/** Whoever is set down right here, by the menu or the lab, finds it as if they had come the whole way. */
+function before(c: C) {
+  if (lit(c)) return;
+  if (!stopped(c)) stop(c, AWNING, DOCK);
+  for (const key of ['canvas', 'hers/runs', 'hers/there', 'hers/lit']) mark(c, key);
+  const h = c.person('okafor');
+  if (h) h.position = [...HERS];
+  c.act({ signal: 'bulb/hers' });
+}
+/** She only says it to somebody who has come up to her. */
+function met(c: C) {
+  if (!c.near(HERS, 5)) return;
+  say(c, 'met', lines.met[c.counters.how ?? AWNING]);
+  if (c.elapsed > 4) say(c, 'forty', lines.forty);
+  if (c.elapsed > 9.5) say(c, 'star', lines.star);
+}
 /** From her window, or from wherever she had got to. If she never left the dock she is there already. */
 function comes(c: C) {
   if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);

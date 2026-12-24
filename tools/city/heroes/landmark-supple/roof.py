@@ -43,11 +43,51 @@ def curb(m, w, d, h_):  # a roof light with a wired pane
     m.box((-w / 2, -d / 2, 0), (w / 2, d / 2, h_ - 0.12), "paint#c9c6bc@0.35", "z- z+"); q = [(-w / 2 - 0.04, -d / 2 - 0.04, h_ - 0.12), (w / 2 + 0.04, -d / 2 - 0.04, h_ - 0.12), (w / 2 + 0.04, d / 2 + 0.04, h_ - 0.12), (-w / 2 - 0.04, d / 2 + 0.04, h_ - 0.12)]
     for a, c_, n in ((q[0], q[1], (0, -1, 1)), (q[1], q[2], (1, 0, 1)), (q[2], q[3], (0, 1, 1)), (q[3], q[0], (-1, 0, 1))): m.face([a, c_, (0, 0, h_ + 0.1)], "paint#8fa3a6@0.15", n)
 for x, y, t in ((*W(15.0, -20.8), W.angle), (*W(4.6, -20.8), W.angle), (17.8, 2.6, 0), (*W(22.0, 0.4), W.angle)): gear(s.name("light"), x, y, 1.7, 1.7, 0.55, t, draw=curb)
+# The red skin has been out in the weather for thirty years: laps, puddles that dried, patches, and the way the caretakers walk.
+SEAM, TIDE, SILT, PATCH_, RUBBED, PAD = "membrane#7a3f37@0.7", "membrane#a26a5e@0.9", "membrane#8c4d43@1", "membrane#a94a3d@0.3", "membrane#a37064@0.8", "membrane#83736c@0.8"
+rf = random.Random(1974)
+def on_roof(poly, up, mat, start="f3.", z=F3, only=None):
+    """A flat shape painted on the roof, cut where one roof panel meets the next, so that it falls with its panel."""
+    poly = poly if area2(poly) > 0 else poly[::-1]; x0, x1, y0, y1 = min(q[0] for q in poly), max(q[0] for q in poly), min(q[1] for q in poly), max(q[1] for q in poly)
+    for p, ring in ROOFS[start]:
+        if max(q[0] for q in ring) < x0 or min(q[0] for q in ring) > x1 or max(q[1] for q in ring) < y0 or min(q[1] for q in ring) > y1: continue
+        q = poly
+        for c_, e_ in zip(ring, ring[1:] + ring[:1]):
+            n_ = (e_[1] - c_[1], c_[0] - e_[0]); q = clip(q, *n_, n_[0] * c_[0] + n_[1] * c_[1])
+            if len(q) < 3: break
+        if len(q) > 2 and only: q = clip(q, *only)
+        if len(q) > 2 and abs(area2(q)) > 0.01: p.mesh((0, 0, 0)).face([(*v, z + up) for v in q], mat, (0, 0, 1))
+ROOFS = {k: [(p, r_ if area2(r_) > 0 else r_[::-1]) for p in kit.panels if p.name.startswith(k) for r_ in [corners_of(p)]] for k in ("f3.", "f4.")}
+def roof_strip(p, q, wide, up, mat, **more):
+    l = math.dist(p, q); o = ((p[1] - q[1]) / l * wide / 2, (q[0] - p[0]) / l * wide / 2); on_roof([(p[0] + o[0], p[1] + o[1]), (q[0] + o[0], q[1] + o[1]), (q[0] - o[0], q[1] - o[1]), (p[0] - o[0], p[1] - o[1])], up, mat, **more)
+# Laps of the sheets, along the southern part and along the wing; they meet on the line between the two corners of the bend.
+bend_ = (12.971 - 3.735, -(21.609 + 9.632)); bend_ = (*bend_, bend_[0] * -9.632 + bend_[1] * 3.735); other_ = tuple(-v for v in bend_); south = bend_ if bend_[0] * 5 + bend_[1] * -20 < bend_[2] else other_; wing = other_ if south is bend_ else bend_
+for i in range(10): x = -7.6 + i * 3.1; [roof_strip((x, a), (x, z), 0.08, 0.016, SEAM, only=south) for a, z in (((-41, -7.7), (1.3, 14)) if 1.9 < x < 18 else ((-41, 14),))]
+for i in range(8): v = -17.2 + i * 3.1; roof_strip(W(0, v), W(40, v), 0.08, 0.016, SEAM, only=wing)
+for x, a in ((-6.05, -29.0), (0.1, -37.2), (3.2, -36.0), (9.5, -24.6), (12.6, -14.2), (15.7, -26.0), (18.8, -9.0), (18.8, 6.6), (6.4, 4.4)): roof_strip((x - 1.55, a), (x + 1.55, a), 0.08, 0.016, SEAM)
+for u, v in ((12.0, -12.5), (17.4, -3.2), (22.6, -15.6), (25.2, -6.3), (9.6, -18.4), (20.2, 0.0)): roof_strip(W(u, v - 1.55), W(u, v + 1.55), 0.08, 0.016, SEAM)
+for i in range(5): roof_strip((-10.2 + i * 3.7, -22.4), (-10.2 + i * 3.7, -10.5), 0.08, 0.016, SEAM, start="f4.", z=ROOF4)
+# Puddles: a pale edge of dust, silt inside. They stand along the edges and where the ducts keep the water.
+def puddle(x, y, r, long=1.0, turn=0.0, **more):
+    rim = [(t * math.tau / 12, r * rf.uniform(0.7, 1.2)) for t in range(12)]; c_, s_ = math.cos(turn), math.sin(turn)
+    for f_, up, mat in ((1.0, 0.007, TIDE), (0.93 - 0.04 * (r > 1.2), 0.011, SILT)): on_roof([(x + (c_ * a * long - s_ * e_) * f_, y + (s_ * a * long + c_ * e_) * f_) for t, q in rim for a, e_ in [(q * math.cos(t), q * math.sin(t))]], up, mat, **more)
+for x, y, r, long, t in ((19.6, -5.4, 1.5, 1.7, 1.57), (19.4, -25.6, 1.3, 1.5, 1.4), (-7.4, -31.8, 1.4, 1.3, 1.5), (-5.0, -24.4, 0.9, 1.2, 0.3), (3.6, -39.2, 1.1, 1.8, 0.1), (13.2, 5.8, 1.9, 1.3, 0.5), (18.4, 9.8, 1.4, 1.4, 1.2), (12.2, -13.0, 1.0, 1.2, 0.8),
+                         (*W(12.0, 1.4), 1.2, 1.9, W.angle), (*W(24.4, 2.0), 1.1, 1.6, W.angle), (*W(18.6, -11.2), 1.6, 1.8, W.angle), (*W(26.6, -16.4), 1.5, 1.3, W.angle), (*W(10.6, -20.4), 1.3, 1.7, W.angle), (*W(27.4, -11.4), 1.0, 1.4, W.angle)): puddle(x, y, r, long, t)
+puddle(-6.4, -18.6, 1.5, 1.3, 0.4, start="f4.", z=ROOF4); puddle(5.4, -20.6, 0.9, 1.5, 0.1, start="f4.", z=ROOF4)
+for x, y, w, d, t in ((16.4, -14.6, 1.3, 0.9, 0.06), (13.6, -23.6, 0.8, 1.6, -0.04), (19.6, 2.0, 1.1, 0.8, 0.1), (-3.4, -28.0, 1.7, 1.0, 0.03), (8.4, -36.9, 0.9, 0.9, 0.2), (8.6, 7.8, 1.6, 1.1, 0.5), (*W(14.2, -8.0), 1.2, 0.9, W.angle), (*W(20.6, -14.6), 1.0, 1.5, W.angle + 0.05), (*W(23.4, -3.4), 1.4, 0.8, W.angle)): G = lab.Frame(x, y, t); on_roof([G(-w / 2, -d / 2), G(w / 2, -d / 2), G(w / 2, d / 2), G(-w / 2, d / 2)], 0.019, PATCH_)
+# The caretakers' way from door to door: rubber pads on a rubbed track, some of them gone, and a trail to the unit nobody paved.
+for way in ([(8.6, -16.4), (10.6, -16.4), (10.6, -31.6), (13.4, -31.6)], [(1.3, -10.4), (0.2, -9.0), (0.2, 4.2), W(8.0, -6.2), W(30.4, -6.2), W(30.4, -16.6), W(34.6, -16.6)]):
+    for a, z in zip(way, way[1:]):
+        l = math.dist(a, z); d = ((z[0] - a[0]) / l, (z[1] - a[1]) / l); roof_strip((a[0] - d[0] * 0.6, a[1] - d[1] * 0.6), (z[0] + d[0] * 0.6, z[1] + d[1] * 0.6), 1.35 + 0.1 * (len(way) % 3), 0.013, RUBBED); n = max(1, round(l / 1.15))
+        for i in range(n):
+            if rf.random() < 0.12: continue
+            t = (i + 0.5) * l / n; G = lab.Frame(a[0] + d[0] * t + rf.uniform(-0.04, 0.04), a[1] + d[1] * t + rf.uniform(-0.04, 0.04), math.atan2(d[1], d[0]) + rf.uniform(-0.05, 0.05)); on_roof([G(-0.45, -0.4), G(0.45, -0.4), G(0.45, 0.4), G(-0.45, 0.4)], 0.024, PAD)
+roof_strip((10.9, -21.6), (16.8, -21.6), 0.55, 0.013, RUBBED); roof_strip(W(20.6, -6.6), W(20.6, -18.2), 0.5, 0.013, RUBBED)
 # The plant court: grey floor, the white dome, two chillers, pipes along the screen.
 x0, y0, x1, y1 = COURT4
 for p in [q for q in kit.panels if q.name.startswith("f3.")]:
     q = corners_of(p); q = q if area2(q) > 0 else q[::-1]; q = clip(clip(clip(clip(q, -1, 0, -x0 - 0.02), 1, 0, x1 + 0.02), 0, -1, -y0 - 0.02), 0, 1, y1 + 0.02)
-    if len(q) > 2 and abs(area2(q)) > 0.05: p.mesh((0, 0, 0)).face([(*v, F3 + 0.012) for v in q], "concrete#b9b6ad@0.45", (0, 0, 1))
+    if len(q) > 2 and abs(area2(q)) > 0.05: p.mesh((0, 0, 0)).face([(*v, F3 + 0.03) for v in q], "concrete#b9b6ad@0.45", (0, 0, 1))
 def dome(m, w, d, h_): r = w / 2; m.lathe([(r + 0.06, 0), (r + 0.06, 0.25), (r, 0.27), (r, 1.5)] + [(r * math.cos(a), 1.5 + (h_ - 1.5) * math.sin(a)) for a in (0.3, 0.6, 0.9, 1.2, 1.4)] + [(0.22, h_), (0.22, h_ + 0.16), (0, h_ + 0.18)], (0, 0, 0), "paint#e6e5df@0.3", 22); m.upright([(-0.35, 0.5), (0.35, 0.5), (0.35, 1.3), (-0.35, 1.3)], -r - 0.05, "paint#a9aca8@0.3", -1); [m.beam((r * 0.72 + o, -r * 0.72 - 0.1, 0.2), (r * 0.72 + o, -r * 0.72 - 0.1, 2.0), 0.04, 0.04, DUCTDARK) for o in (0, 0.4)]; [m.beam((r * 0.72, -r * 0.72 - 0.1, 0.4 + i * 0.32), (r * 0.72 + 0.4, -r * 0.72 - 0.1, 0.4 + i * 0.32), 0.03, 0.03, DUCTDARK, caps=False) for i in range(5)]
 gear("dome", 8.2, -3.2, 3.9, 3.9, 3.05, build="metalSheet", draw=dome)
 for x in (13.0, 15.9): gear(s.name("cooler"), x, -2.4, 2.1, 3.4, 2.0, draw=lambda m, w, d, h_: cooler(m, w, d, h_))

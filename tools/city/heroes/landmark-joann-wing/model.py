@@ -12,7 +12,7 @@ from inside import Inside, Looks  # noqa: E402
 HIGH = True  # The brief's tower of 16 m. False builds the low shed of 5 m that the 2024 aerial suggests; then set eave, ridge and storeys in hero.json as well.
 L = [0.1, 4.6, 9.1, 12.45] if HIGH else [0.1]; TOP = 15.75 if HIGH else 4.8; LV = L + [TOP]; N = len(L)
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
-TAN, COPE, BLACK, BRONZE = "brickTan#c9b594@0.25", "paint#5a4534@0.2", "paint#17181a@0.1", "paint#2e2620@0.1"
+TAN, COPE, BLACK, BRONZE = "brickTan#d0b9a2@0.22", "paint#5a4534@0.2", "paint#17181a@0.1", "paint#2e2620@0.1"
 WALL, CONC, BLOCKW, OAK, CEIL = "paint#e2ddd0@0.1", "concrete#b1ada2@0.25", "block#c4bfb2@0.15", "paint#a98a5e@0.1", "paint#cfcbc0@0.1"
 WALK, STONEW, DARKTIN, TIMBERY, STACK = "concrete#c6bfb0@0.4", "concrete#c2bbab@0.4", "seamMetal#5b5054@0.35", "lumber#8b6f4e@0.4", "lumber#b08d5e@0.3"
 FLOOR = {0: "concrete#9c988e@0.5", 1: "granite#cbc6ba@0.08", 2: "tileFloor#5d7078@0.15", 3: "planks#a88a63@0.4"}  # as in the main building
@@ -60,4 +60,5 @@ SHAFTS = [(E, q[0], q[1] - 1.3, q[2], q[3], j) for i, q in enumerate(WELL) for j
 exec(compile((JOANN / "things.py").read_text(), "things.py", "exec"))
 for part in ("dress.py", "outside.py"): exec(compile((HERE / part).read_text(), part, "exec"))
 h.finish()
+exec(compile((JOANN / "panes.py").read_text(), "panes.py", "exec")); office_panes(HERE / "model.glb")
 if "--count" in sys.argv: print("left out", dropped)

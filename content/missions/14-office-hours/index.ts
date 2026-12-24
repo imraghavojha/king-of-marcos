@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
 import { areas, start, starts, structures } from './places.ts';
-import { aimed, bell, boiler, calm, doors, fired, forging, gun, impact, printing, regroup, store, stored } from './works.ts';
+import { aimed, bell, boiler, calm, doors, fired, forging, gun, impact, peace, printing, regroup, store, stored } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -220,6 +220,17 @@ export default {
       ],
       nudge: () => [lines.idleRoad],
       done: (c) => c.id === 'learned' && c.inside('inside'),
+    },
+    {
+      id: 'last',
+      // One second between the last step and the ending, so that nobody dies while it plays.
+      enter: 'done',
+      region: ['inside'],
+      beacon: () => null,
+      quiet: true,
+      arrive: [{ director: false }],
+      beats: [alive('peace', (c) => peace(c, areas.door.center, 30))],
+      done: (c) => c.id === 'last' && c.elapsed > 0.8,
     },
   ],
 } satisfies Mission;

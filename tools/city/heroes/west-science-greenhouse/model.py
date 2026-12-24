@@ -1,6 +1,7 @@
 """The science greenhouse: three glass bays stepping down the slope beside a flat-roofed head house with a red roof.
 Plain Python on quad-kit, science-kit and the pieces of landmark-joann. python3 model.py"""
 import json, math, random, sys
+from zlib import crc32
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; JOANN = HERE.parent / "landmark-joann"
 for kit_ in ("quad-kit", "science-kit"): sys.path.insert(0, str(HERE.parent / kit_))
@@ -11,7 +12,7 @@ from inside import Inside, Looks  # noqa: E402
 
 GZ, HZ, TOP, RIDGE = -0.55, 0.1, 3.9, 6.45; L = [GZ, HZ]; LV = L + [TOP]  # "storey" 0 is the glass, 1 the head house: the same storey for the game, two heights for the furniture
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
-TAN, COPE, BRONZE, RED = "brickTan#c0a27c@0.35", "paint#5a4534@0.2", "paint#2e2620@0.1", "membrane#8a4f45@0.5"
+TAN, COPE, BRONZE, RED = "brickTan#c8ae96@0.35", "paint#5a4534@0.2", "paint#2e2620@0.1", "membrane#8a4f45@0.5"
 WALL, CONC, OAK, CEIL = "paint#dfe2d6@0.2", "concrete#b1ada2@0.3", "paint#a98a5e@0.1", "paint#cfcbc0@0.15"
 WALK, STONEW, DARKTIN, TIMBERY, STACK = "concrete#c6bfb0@0.4", "concrete#c2bbab@0.4", "seamMetal#574a4c@0.4", "lumber#8b6f4e@0.4", "lumber#b08d5e@0.3"
 ALU, PANE, KNEE = "steel#c3c8c6@0.3", "glass#b4c6bc", "block#b9b3a4@0.5"
@@ -31,7 +32,7 @@ sheet("f1", RINGH, HZ, 0.45, "slab", 0, "tileFloor#a4553c@0.4", None)
 VENTS = [(5.6, -1.6, 7.4, 1.0)]; sheet("roof", RINGH, TOP, 0.3, "steelDeck", 1, RED, CEIL, kind="roof", shown=True, step=5.0, holes=VENTS)
 parapet("pa", [Hb, Hc, Hd, He, Hf, Hg], TOP, 1)
 x0, y0, x1, y1 = VENTS[0]
-for i in range(2): u0, u1 = x0 + 0.9 * i, x0 + 0.9 * (i + 1); p = kit.panel(f"sky.{i}", "window", "glass", ((u0 + u1) / 2, (y0 + y1) / 2, TOP + 0.03), 0, 0, (0.9, 0.08, y1 - y0 + 0.2), 1, supports=min((f for f in b.floors if abs(f[4] - TOP) < 0.01), key=lambda f: max(f[0] - x0, 0, x0 - f[2]) + max(f[1] - y0, 0, y0 - f[3]))[5].name); m = p.mesh(None); [m.face([(-0.43, -1.36, 0.03 * o), (0.43, -1.36, 0.03 * o), (0.43, 1.36, 0.03 * o), (-0.43, 1.36, 0.03 * o)], PANE, (0, 0, o)) for o in (1, -1)]; [m.box((x - 0.02, -1.4, -0.04), (x + 0.02, 1.4, 0.05), ALU) for x in (-0.43, 0, 0.43)]
+for i in range(2): u0, u1 = x0 + 0.9 * i, x0 + 0.9 * (i + 1); p = kit.panel(f"sky.{i}", "window", "glass", ((u0 + u1) / 2, (y0 + y1) / 2, TOP + 0.03), 0, 0, (0.9, 0.08, y1 - y0 + 0.2), 1, supports=min((f for f in b.floors if abs(f[4] - TOP) < 0.01), key=lambda f: max(f[0] - x0, 0, x0 - f[2]) + max(f[1] - y0, 0, y0 - f[3]))[5].name); m = p.mesh(None); [m.box((x - 0.02, -1.4, -0.04), (x + 0.02, 1.4, 0.05), ALU) for x in (-0.43, 0, 0.43)]
 D_ = lambda at, leaf="open", **k: {"at": at, "wide": 1.15, "high": 2.2, "leaf": leaf, "panels": "half", "casing": 0.07, "knob": False, **k}
 O = lambda at, w=2.4, high=2.6: {"at": at, "wide": w, "high": high, "leaf": None, "casing": 0.06}
 def P(name, a, z, doors): b.partition(name, a, z, HZ, TOP - 0.3, 0, doors, thick=0.18, build="block", step=4.4)
@@ -45,11 +46,11 @@ def pane(name, F_, s0, s1, z0, tops, sup=None, dr=False, off=0.0):
     w = s1 - s0; hi = max(tops); q = [(0, z0), (w, z0), (w, tops[1]), (0, tops[0])]; mid = (z0 + hi) / 2; q = [p for i, p in enumerate(q) if i == 0 or math.dist(p, q[i - 1]) > 0.02]; q = q[:-1] if math.dist(q[0], q[-1]) < 0.02 else q
     p = F_.panel(name, s0, s1, z0, hi, "metalDoor" if dr else "glass", 0.06, 0, kind="door" if dr else "window", out=0.03 + off, outline=None if abs(tops[0] - tops[1]) < 0.01 else [round(v, 4) for u, z in q for v in (u - w / 2, z - mid)], supports=sup); m = F_.mesh(p); q = [(s0 + u, z) for u, z in q]
     if dr:
-        for o, y in ((1, 0.03), (-1, -0.03)): m.upright([(s0 + 0.12, z0 + 0.9), (s1 - 0.12, z0 + 0.9), (s1 - 0.12, hi - 0.12), (s0 + 0.12, hi - 0.12)], off + y * 0.3, PANE, o)
         for a, c, d, e in ((s0, s0 + 0.12, z0 + 0.01, hi), (s1 - 0.12, s1, z0 + 0.01, hi), (s0 + 0.12, s1 - 0.12, hi - 0.12, hi), (s0 + 0.12, s1 - 0.12, z0 + 0.01, z0 + 0.9)): m.box((a, off - 0.025, d), (c, off + 0.025, e), ALU)
         m.box((s0 + 0.2, off - 0.08, z0 + 1.0), (s1 - 0.2, off + 0.08, z0 + 1.04), "steel#8f9596@0.3")
     else:
-        for o, y in ((1, 0.03), (-1, -0.03)): m.upright(q, off + y * 0.4, PANE, o)
+        wash = 0.55 if crc32(name.encode()) % 9 == 0 else 0.07; low_ = min(tops); top_ = z0 + (low_ - z0) * wash if wash > 0.1 else min(z0 + wash, low_)
+        if low_ - z0 > 0.1: [m.upright([(s0, z0), (s1, z0), (s1, top_), (s0, top_)], off + y * 0.4, "paint#dde1d6@0.45" if wash > 0.1 else "paint#9fae98@0.6", o) for o, y in ((1, 0.03), (-1, -0.03))]  # algae along the edge, and a few panes still white with last summer's lime
         r = [(u, off, z) for u, z in q]; lineup(m, r + r[:1], 0.05); c = (s0 + s1) / 2; m.beam((c, off, z0), (c, off, sum(tops) / 2), 0.035, 0.035, ALU, caps=False); zz = min(tops); zz - z0 > 2 and m.beam((s0, off, z0 + 1.45), (s1, off, z0 + 1.45), 0.035, 0.035, ALU, caps=False)
     return p
 KZ = GZ + 0.7; GD = []; HOLDS = {"ga": "g1.0.", "gb": "g2.0.", "gc": "g3.0."}
@@ -66,6 +67,7 @@ def glasshouse(n, x0, y0, x1, y1, south, west, north=None):
     for i in range(NB):  # ridge and eave in lengths, and hot pipes under the eave
         ya, yb = ys[i], ys[i + 1]; p = kit.panel(f"beam.{n}.r{i}", "wall", "trussMetal", (xm, (ya + yb) / 2, RIDGE - 0.02), 0, 0, (0.14, 0.14, yb - ya), 1, supports=",".join(f"beam.{n}.{q}{j}" for q in "we" for j in (i, i + 1))); p.mesh(None).box((-0.07, -(yb - ya) / 2, -0.07), (0.07, (yb - ya) / 2, 0.09), ALU, "y- y+"); p = kit.panel(f"beam.{n}.v{i}", "wall", "trussMetal", (x0 + 0.03, (ya + yb) / 2, TOP - 0.02), 0, 0, (0.14, 0.12, yb - ya), 1, supports=f"{n}.post.{i},{n}.post.{i + 1}"); m = p.mesh(None); m.box((-0.09, -(yb - ya) / 2, -0.06), (0.06, (yb - ya) / 2, 0.06), ALU, "y- y+")
     def each(p, cell):
+        [q.parts.pop(PANE, None) for q in p.meshes.values()]; c0, c1 = min(q[0] for q in p.cell), max(q[0] for q in p.cell); d1 = max(q[1] for q in p.cell); [p.mesh(p.frame[0]).face([(c0, d1 - 0.07, 0.004 * o), (c1, d1 - 0.07, 0.004 * o), (c1, d1, 0.004 * o), (c0, d1, 0.004 * o)], "paint#9fae98@0.6", (0, 0, o)) for o in (1, -1)]  # the glass itself is not drawn: one looks in
         j = int(p.name.split(".")[-1]); sd = p.name.split(".")[1][-1]; j = j if sd == "e" else NB - 1 - j; p.props["supports"] = f"beam.{n}.{sd}{j},beam.{n}.{sd}{j + 1}"; (lineup(p.mesh(p.frame[0]), [(*q, 0.02) for q in (*cell, cell[0])], 0.045), p.mesh(p.frame[0]).beam((*[(cell[0][k] + cell[1][k]) / 2 for k in (0, 1)], 0.02), (*[(cell[2][k] + cell[3][k]) / 2 for k in (0, 1)], 0.02), 0.03, 0.03, ALU, caps=False))
     for side, a, e in (("w", x0 - 0.1, xm), ("e", xm, x1 + 0.02)):
         za = lambda x: top(x) if x0 <= x <= x1 else TOP - 0.1 * rise; kit.slope(f"{n}.pane{side}", [(a, y0, za(a) + 0.05), (e, y0, za(e) + 0.05), (e, y1, za(e) + 0.05), (a, y1, za(a) + 0.05)], "glass", 1, PANE, step=((y1 - y0) / NB, 1.7), thickness=0.05, kind="window", back=PANE, each=each)
@@ -104,4 +106,5 @@ SHAFTS = []
 exec(compile((JOANN / "things.py").read_text(), "things.py", "exec"))
 exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
 h.finish()
+exec(compile((JOANN / "panes.py").read_text(), "panes.py", "exec")); office_panes(HERE / "model.glb")
 if "--count" in sys.argv: print("left out", dropped)

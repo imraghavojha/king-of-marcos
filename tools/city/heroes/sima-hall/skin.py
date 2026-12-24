@@ -52,7 +52,11 @@ def window(f, name, k, o, y, look, key):
     p = None; s0, z0, s1, z1 = o; c, h = (s0 + s1) / 2, (z0 + z1) / 2
     if look in ("glass", "plastic"):
         p = KIT.panel(f"{name}.w", "window", "glass", f.point(c, y - 0.05, h), f.yaw, 0, (s1 - s0, z1 - z0, 0.06), k); m = f.mesh(p)
-        if look == "glass": m.upright([(s0 + 0.05, z0 + 0.05), (s1 - 0.05, z0 + 0.05), (s1 - 0.05, z1 - 0.05), (s0 + 0.05, z1 - 0.05)], y - 0.05, "glass#7f979c"); frame(m, o, y, 0.06, 0.12, BRONZE, bars=(0.5,) if s1 - s0 > 1.3 else ())
+        if look == "glass":  # new and clear, so the pane is its frame, a cross of tape and the maker's label. The game's glass would hang curtains behind it.
+            frame(m, o, y, 0.06, 0.12, BRONZE, bars=(0.5,) if s1 - s0 > 1.3 else ()); a, b, l, t = s0 + 0.1, s1 - 0.1, max(z0 + 0.1, h - 0.8), min(z1 - 0.1, h + 0.8)
+            for g, d in ((m, 1), (f.mesh(p, tag="in", inside=True), -1)):
+                for u, v in ((a, b), (b, a)): e = 0.035 if u < v else -0.035; g.upright([(u, l), (u + e, l), (v, t), (v - e, t)], y - 0.05, "canvas#d8d2bd@0.1", d)
+                g.upright([(c + 0.08, l + 0.1), (c + 0.34, l + 0.1), (c + 0.34, l + 0.32), (c + 0.08, l + 0.32)], y - 0.048 if d > 0 else y - 0.052, "paint#e9ecef@0.05", d)
         else:
             for d in (1, -1): m.upright([(s0, z0), (s1, z0), (s1, z1), (s0, z1)], y - 0.05 + 0.004 * d, "canvas#c6d2d4@0.15", d)
             for x in (s0 + 0.02, c, s1 - 0.02): m.box((x - 0.025, y - 0.05, z0), (x + 0.025, y - 0.02, z1), LUMBER, "z- z+ y-")

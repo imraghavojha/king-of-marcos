@@ -50,7 +50,7 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   if (field) cutGround(field, cuts);
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
-  if (mission.course) world.course = new Course(mission.course);
+  if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
   undamaged.set(world, world.hp.slice());
   return { mission, cityIndex: index, ground, tiles, parked, cuts, world };
 }

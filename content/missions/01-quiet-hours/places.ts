@@ -16,6 +16,21 @@ export const truckAt: Vec3 = [3622, -32.8, -376];
 /** Nose along the east lane, which leads to the back gate. */
 export const truckYaw = -2.33;
 
+/** Building 3 in its own straight metres: a along the hole wall to the south-east, c out of it into the court, up from the floor. */
+export const O: Vec3 = [3579.523, -31.3, -309.685],
+  YAW = -0.805228,
+  cos = Math.cos(YAW),
+  sin = Math.sin(YAW);
+export const court = (a: number, c: number, up = 0): Vec3 => [O[0] + a * cos + c * sin, O[1] + up, O[2] - a * sin + c * cos];
+/** Outside, in front of the steel door of building 4. */
+export const DOOR: Vec3 = [3584.8, -32.2, -367.3];
+/** A few steps before it. From here the whole wing of building 3 can be seen. */
+export const PORCH: Vec3 = [3587, -32.2, -364];
+/** The one warm light over it. */
+export const LAMP: Vec3 = [DOOR[0], DOOR[1] + 2.3, DOOR[2]];
+/** The middle of the passage behind the hole, and where it comes out. */
+export const LANE = -1.35,
+  MOUTH = -14.6;
 /** From the back gate along River Road and Aquarena to the grass bank, then up. */
 export const road: Vec3[] = [
   [3580, -32.9, -156],
@@ -70,7 +85,7 @@ export const areas: Record<string, Area> = {
   // In front of the closet of bedroom 4. The rifle case is at its left end, at the back.
   closet: { center: [3517.85, -25.36, -288.2], radius: 1.4, height: 1.2 },
   balcony: { center: [3517.41, -25.36, -300.07], radius: 2.2, height: 1.4 },
-  nextDoor: { center: [3509.5, -25.36, -291.8], radius: 1.5, height: 1.4 },
+  nextDoor: { center: [3509.61, -25.36, -291.13], radius: 1.5, height: 1.4 },
   // The steel door in the recess beside the north passage. The arrow sits a metre above this point.
   arrow: { center: [3504.31, -31.46, -281.05], radius: 1.4 },
   laundry: { center: [3512.88, -31.86, -283.48], radius: 4.5, height: 1.6 },
@@ -81,11 +96,19 @@ export const areas: Record<string, Area> = {
   frontLights: { center: [3460, -31, -411], radius: 12 },
   glovebox: { center: [3461.85, -32.53, -296.75], radius: 1.5 },
   office: { center: [3514.41, -31.9, -371.88], radius: 3.5, height: 1.6 },
-  corner: { center: [3487.4, -23.3, -346.7], radius: 2 },
+  // The corner of building 3 that everybody sees who comes from home.
+  corner: { center: [3553, -21.5, -313], radius: 2 },
+  // The lane from the passage of building 3 to that door. Named, so that nobody is parked on it.
+  lane1: { center: [3589.5, -31.5, -323], radius: 4 },
+  lane2: { center: [3588.6, -31.8, -330], radius: 4 },
+  lane3: { center: [3587.6, -32, -340], radius: 4 },
+  lane4: { center: [3586.4, -32.1, -352], radius: 4 },
+  lane5: { center: [3585.4, -32.2, -363], radius: 4 },
+  // Behind the steel door of building 4.
+  hall: { center: [3583.6, -32, -370], radius: 3 },
   tv: { center: [3520.2, -25.36, -295.6], radius: 3.2, height: 1.4 },
   // Far down Aquarena, where the interstate crosses it.
   glow: { center: [2700, -24, -404], radius: 30 },
-  corner1: { center: [3528.7, -31.9, -323.2], radius: 2 },
   mate: { center: [3523.4, -25.36, -292.4], radius: 1, height: 1.4 },
   lantern: { center: [2566, -25.5, -412], radius: 2, height: 3 },
   frontEntry: { center: [3488, -32, -390], radius: 7 },

@@ -1,0 +1,348 @@
+import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { launch } from '../../../src/sim/combat.ts';
+import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
+import { polygon } from '../../../src/sim/region.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { cos, court, DOOR, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
+
+// The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
+//
+// corner   Everybody ends up in the court of building 3. A stone crosses the sky and takes its east corner off, in front of them.
+// front    A second one opens the wall beside them. The way out is under three storeys that lean over the court.
+// slab     In the passage behind it the ceiling comes down ahead. Underneath, bent double, there is still room.
+// lot      Riders, neighbours, no weapon, one warm lamp over a door. And the door is locked.
+// wing     They turn round, and the whole wing they have just come out of goes.
+// quiet    Dust, a hole in the morning, somebody unlocks.
+
+type C = MissionContext;
+export function local(p: Vec3): [a: number, c: number, up: number] {
+  const x = p[0] - O[0],
+    z = p[2] - O[2];
+  return [x * cos - z * sin, x * sin + z * cos, p[1] - O[1]];
+}
+/** Storeys above the ground floor's floor. */
+const TWO = 3.15,
+  THREE = 6.35,
+  FOUR = 9.65,
+  ROOF = 12.9;
+const outline = (a0: number, a1: number, c0: number, c1: number, up: number, height: number): Area =>
+  polygon(([[a0, c0], [a1, c0], [a1, c1], [a0, c1]] as const).map(([a, c]) => { const [x, , z] = court(a, c); return [x, z] as [number, number]; }), O[1] + up, height);
+export const runAreas = {
+  /** Under the open sky in the middle of building 3. */
+  court: outline(-4.7, 12.8, 0.4, 16.6, 0.5, 2.5),
+  /** The way out under what hangs over it, and everything else of the building on the ground floor. */
+  passage: outline(-9.5, 16, -13.3, 0.4, 0.5, 2.5),
+  /** The corridors on the two sides they can have come from. */
+  west: outline(-13, -5.4, -2.6, 24, 0.5, 2.5),
+  east: outline(13.1, 22, -2.6, 24, 0.5, 2.5),
+};
+/** Seconds after a step has begun. */
+const T = {
+  /** corner: the stone arrives. */
+  stone: 1.3,
+  /** front: the second one arrives, and what it leaves hanging falls. */
+  hole: 1.2,
+  fall: 9.4,
+  flat: 10.9,
+  /** slab: it touches the ground. */
+  shut: 15,
+};
+
+/** Building 3 in the compiled city. If the city is numbered anew, the course says at load that it takes no panel. */
+const BUILDING = 100;
+/** What leaves the building with a piece: a, c and up, from and to, in the metres above. */
+type Take = [a0: number, a1: number, c0: number, c1: number, up0: number, up1: number];
+const piece = (id: string, a: number, c: number, up: number, takes: Take[], blocks: Block[], keys: Key[], cues: Piece['cues']): Piece => ({
+  id,
+  at: court(a, c, up),
+  yaw: YAW,
+  from: {
+    building: BUILDING,
+    boxes: takes.map(([a0, a1, c0, c1, u0, u1]) => ({ at: court((a0 + a1) / 2, (c0 + c1) / 2, (u0 + u1) / 2), half: [(a1 - a0) / 2, (u1 - u0) / 2, (c1 - c0) / 2] as Vec3, yaw: YAW })),
+  },
+  blocks,
+  keys,
+  cues,
+});
+/** Something to stand on, run into and be hit by. What one sees are the real walls. */
+const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
+
+export const course: CourseDef = {
+  pieces: [
+    // Two storeys and the roof of the east corner. They turn inwards over it and lie down across the garden door.
+    piece(
+      'corner',
+      9.2,
+      0.2,
+      THREE,
+      [[5.6, 13.6, -2.7, 4.2, THREE - 0.4, 15]],
+      [
+        plate([0, 3.2, 0], [3.7, 3.2, 0.14]),
+        plate([3.7, 3.2, 2], [0.14, 3.2, 2.1]),
+        plate([0, 0, -1], [3.7, 0.18, 1.2]),
+        plate([0, 3.25, -1], [3.7, 0.18, 1.2]),
+        plate([0, 6.5, -0.4], [3.9, 0.16, 1.9]),
+      ],
+      [
+        { t: 0.12, turn: [0, 0.04, 0.05], ease: 'stop' },
+        { t: 1.5, turn: [0, 0.09, 0.12], ease: 'linear' },
+        { t: 2.1, turn: [0, 0.26, 0.3], move: [-0.5, -0.3, 0.6], ease: 'fall' },
+        { t: 2.6, turn: [0.06, 0.75, 0.7], move: [-1.9, -4.9, 3.6], ease: 'fall' },
+        { t: 3.1, turn: [0.08, 1.02, 0.86], move: [-2.8, -5.7, 5.2], ease: 'stop' },
+      ],
+      [
+        { t: 0, what: 'hit', at: [0, 4, 0], energy: 0.9 },
+        { t: 0.8, what: 'creak', at: [0, 1, 0], energy: 0.8 },
+        { t: 1.5, what: 'crack', at: [-2, 0, 0], energy: 0.8 },
+        { t: 2.6, what: 'hit', at: [0, 3, 2], energy: 1 },
+        { t: 3.1, what: 'hit', at: [-2, 5, 2], energy: 0.7 },
+      ],
+    ),
+    // The wall over the garden door they came in by. It drops like a curtain, a hand in front of the door.
+    piece(
+      'curtain',
+      -5.73,
+      8.35,
+      TWO + 0.1,
+      [[-6.1, -5.3, 6.7, 10, TWO, FOUR]],
+      [plate([0, 3.2, 0], [0.12, 3.2, 1.67])],
+      [
+        { t: 0.2, turn: [0, 0, 0.03], move: [0.1, -0.1, 0], ease: 'stop' },
+        { t: 0.7, turn: [0, 0.03, 0.04], move: [0.2, -0.2, 0], ease: 'linear' },
+        { t: 1.3, turn: [0, 0.05, -0.1], move: [0.5, -3.1, 0], ease: 'fall' },
+      ],
+      [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 0.8 }, { t: 1.3, what: 'hit', at: [0, 0, 0], energy: 0.9 }],
+    ),
+    // Storeys two to four above the hole. They lean out further with every jolt, and then come down flat, like a page.
+    piece(
+      'front',
+      0,
+      0.05,
+      TWO + 0.1,
+      [[-5.6, 5.5, -0.4, 0.4, TWO, 15]],
+      [plate([0, 5, 0], [5.5, 5, 0.13])],
+      [
+        { t: 0.15, turn: [0, 0.03, 0], ease: 'stop' },
+        { t: 2.4, turn: [0, 0.055, 0], ease: 'linear' },
+        { t: 2.6, turn: [0, 0.11, 0.01], ease: 'fall' },
+        { t: 4.6, turn: [0, 0.15, 0.01], ease: 'linear' },
+        { t: 4.85, turn: [0, 0.21, 0], ease: 'fall' },
+        { t: T.fall - T.hole, turn: [0, 0.25, 0], ease: 'linear' },
+        { t: T.flat - T.hole, turn: [0, 1.55, 0], move: [0, -3.02, 0.5], ease: 'fall' },
+      ],
+      [
+        { t: 0, what: 'hit', at: [0, 0, 0], energy: 0.8 },
+        { t: 1.2, what: 'creak', at: [0, 0.4, 0], energy: 0.8 },
+        { t: 2.6, what: 'crack', at: [-3, 3, 0], energy: 0.7 },
+        { t: 3.6, what: 'creak', at: [0, 5, 0], energy: 1 },
+        { t: 4.85, what: 'crack', at: [2, 0.4, 0], energy: 0.9 },
+        { t: T.fall - T.hole, what: 'crack', at: [0, 0, 0], energy: 1 },
+        { t: T.flat - T.hole, what: 'hit', at: [0, 5, 0], energy: 1 },
+      ],
+    ),
+    // The wall panel itself, with its window. It is knocked in and is gone in a third of a second.
+    piece(
+      'plug',
+      0,
+      0,
+      0,
+      [[-2, 2, -0.4, 0.4, 0, 2.6]],
+      [plate([0, 1.3, 0], [1.9, 1.3, 0.1])],
+      [{ t: 0.3, turn: [0.1, -0.9, 0], move: [0, 0.3, -0.7], ease: 'stop' }],
+      [{ t: 0, what: 'hit', at: [0, 1.4, 0], energy: 0.9 }, { t: 0.3, what: 'break', at: [0, 1.2, 0], energy: 0.6 }],
+    ),
+    // The ring corridor behind the wall is shut to both sides by its own ceiling. The one way left is straight on.
+    ...([-1, 1] as const).map((side) =>
+      piece(
+        side < 0 ? 'left' : 'right',
+        side < 0 ? -6.45 : 7.05,
+        -1.34,
+        TWO - 0.1,
+        [side < 0 ? [-6, -3.6, -2.4, -0.3, TWO - 0.5, TWO + 0.3] : [4.2, 6.6, -2.4, -0.3, TWO - 0.5, TWO + 0.3]],
+        [plate([side * -1.65, 0, 0], [1.7, 0.18, 1.25])],
+        [
+          { t: 0.2, turn: [0, 0, side * 0.03], ease: 'stop' },
+          { t: 0.6, turn: [0, 0, side * 0.06], ease: 'linear' },
+          { t: 1.2, turn: [0, 0.02, side * 1.1], move: [0, -0.15, 0], ease: 'fall' },
+        ],
+        [{ t: 0.2, what: 'crack', energy: 0.6 }, { t: 1.2, what: 'hit', at: [side * -3, 0, 0], energy: 0.8 }],
+      ),
+    ),
+    // The stairs beside the passage go a breath before its ceiling does.
+    piece(
+      'flight',
+      -4.6,
+      -5,
+      1.6,
+      [[-7.6, -2.6, -9.8, -4.2, 0.2, TWO - 0.3]],
+      [plate([0, 0, -1.4], [1.9, 0.12, 1.8])],
+      [
+        { t: 0.15, turn: [0, 0.05, 0.04], ease: 'stop' },
+        { t: 0.8, turn: [0, 0.08, 0.06], ease: 'linear' },
+        { t: 1.5, turn: [0.1, -0.35, -0.3], move: [0, -1.2, 0], ease: 'fall' },
+      ],
+      [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 0.8 }, { t: 1.5, what: 'hit', at: [0, 0, -2], energy: 0.9 }],
+    ),
+    // The ceiling of the passage. Its far end drops to the height of a table, stops, and goes on sinking.
+    piece(
+      'slab',
+      LANE,
+      -7.6,
+      TWO - 0.1,
+      [[-2.7, 0, -13.2, -7.4, TWO - 0.6, TWO + 0.2]],
+      [plate([0, 0, -2.6], [1.12, 0.16, 2.7])],
+      [
+        { t: 0.1, turn: [0, -0.04, 0.02], ease: 'stop' },
+        { t: 0.55, turn: [0, -0.25, 0.03], ease: 'fall' },
+        // A crouching body is 1.29 m high. Under it there is a hand more than that, and nobody has to be told to duck.
+        { t: T.shut - 0.9, turn: [0, -0.266, 0.02], ease: 'linear' },
+        { t: T.shut - 0.4, turn: [0, -0.6, 0], ease: 'fall' },
+      ],
+      [
+        { t: 0, what: 'crack', at: [0, 0, -2], energy: 0.7 },
+        { t: 0.55, what: 'hit', at: [0, 0, -5.2], energy: 0.8 },
+        { t: 4, what: 'creak', at: [0, 0, -3], energy: 0.9 },
+        { t: T.shut - 0.4, what: 'hit', at: [0, 0, -5], energy: 0.9 },
+      ],
+    ),
+    // The outside of the whole north-east wing above the ground floor, twenty metres of it.
+    piece(
+      'wing',
+      -1,
+      -13.6,
+      TWO + 0.1,
+      [[-11.7, 9.7, -14.6, -12.4, TWO, 15]],
+      [
+        plate([0, 5, 0], [10.5, 5, 0.16]),
+        plate([0, 3.1, 1.4], [10.5, 0.18, 1.3]),
+        plate([0, 6.3, 1.4], [10.5, 0.18, 1.3]),
+        plate([0, 9.9, 1.2], [10.9, 0.18, 1.7]),
+      ],
+      [
+        { t: 0.2, turn: [0, -0.025, 0], ease: 'stop' },
+        { t: 1.8, turn: [0, -0.05, 0], ease: 'linear' },
+        { t: 2.1, turn: [0, -0.12, 0.02], ease: 'fall' },
+        { t: 3.6, turn: [0, -0.16, 0.02], ease: 'linear' },
+        { t: 4.1, turn: [0, -0.3, 0.03], move: [0, -0.4, -0.4], ease: 'fall' },
+        { t: 4.8, turn: [0, -0.36, 0.03], move: [0, -0.5, -0.5], ease: 'linear' },
+        { t: 6.4, turn: [0, -1.46, 0], move: [0, -3, -2.6], ease: 'fall' },
+      ],
+      [
+        { t: 0, what: 'hit', at: [4, 7, 0], energy: 1 },
+        { t: 1.2, what: 'creak', at: [0, 1, 0], energy: 1 },
+        { t: 2.1, what: 'crack', at: [-6, 4, 0], energy: 1 },
+        { t: 4.1, what: 'hit', at: [3, 2, 0], energy: 1 },
+        { t: 6.4, what: 'hit', at: [-5, 6, 0], energy: 1 },
+        { t: 6.5, what: 'hit', at: [5, 6, 0], energy: 1 },
+      ],
+    ),
+  ],
+};
+
+const up = (c: C) => c.players.filter((p) => p.health > 0);
+/** Somebody in the passage has come this far. */
+const deep = (c: C, d: number) => up(c).some((p) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < d);
+const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 6;
+const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
+const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
+
+export const big: Big = {
+  place: 'court',
+  steps: [
+    {
+      id: 'corner',
+      matters: { on: 'corner', at: [0, 3.2, 0.8], half: [3.7, 3.2, 2.6], pull: 1, wider: 8 },
+      stand: [court(-2.6, 7), court(-3.4, 8.4), court(-2.4, 9.6), court(-3.6, 10.8)],
+      // The door they came by is no way back.
+      actions: [{ signal: 'run/stone' }, start('corner', T.stone), start('curtain', 0.5)],
+      behind: 'west',
+      men: 'flee',
+    },
+    {
+      id: 'front',
+      after: 6,
+      matters: { on: 'front', at: [0, 4.8, 0], half: [5.5, 4.8, 0.4], pull: 0.9, wider: 10 },
+      stand: [court(-2.4, 6.6), court(-3.4, 8), court(-2.2, 9.4), court(-3.6, 10.4)],
+      actions: [{ signal: 'run/stone' }, start('front', T.hole), start('plug', T.hole), start('left', T.hole + 0.6), start('right', T.hole + 0.8)],
+      behind: 'east',
+      men: 'flee',
+    },
+    {
+      id: 'slab',
+      after: 1.5,
+      when: (c) => deep(c, -3.4),
+      atMost: 7,
+      matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 0.85, wider: 6 },
+      stand: [court(LANE, -3.6), court(LANE + 0.7, -2.2), court(LANE - 0.7, -2), court(LANE, -1.2)],
+      actions: [start('slab'), start('flight', 0.9)],
+      behind: 'court',
+      men: 'flee',
+    },
+    {
+      id: 'lot',
+      after: 1,
+      // With friends it waits until the last one has been under it as well. Whoever is out first looks back for them.
+      when: (c) => deep(c, MOUTH + 0.8) && (c.players.length < 2 || since(c, 'run/slab') > 6.5),
+      atMost: 11.5,
+      matters: { at: LAMP, pull: 0.45, wider: 4 },
+      stand: [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6), court(LANE - 2.4, MOUTH - 2.2), court(LANE - 4.4, MOUTH - 1.4)],
+      actions: [
+        { spawn: { unit: 'cavalry', at: [3622, -32.6, -330], count: 2, group: 'crossing' } },
+        { spawn: { unit: 'cavalry', at: [3560, -32.4, -345], count: 2, group: 'crossing' } },
+      ],
+      behind: 'passage',
+      // They cross in front of them and beside them. What one fears here is being run down, not a sword.
+      men: 'busy',
+      // The door is far away on purpose.
+      lost: 75,
+    },
+    {
+      id: 'wing',
+      // He has to find the key. Long enough for everybody to have their hands on that door.
+      when: (c) => c.counters['run/knock'] > 150,
+      atMost: 32,
+      matters: { on: 'wing', at: [0, 5, 0.6], half: [10.5, 5, 1.2], pull: 1, wider: -10 },
+      stand: beside(PORCH),
+      actions: [{ signal: 'run/stone' }, start('wing', 0.7)],
+      men: 'flee',
+    },
+    {
+      id: 'quiet',
+      after: 8.2,
+      matters: { at: court(-1, -12, 8), half: [7, 5, 7], pull: 0.6, wider: -6 },
+      actions: [{ signal: 'run/door' }],
+      men: 'flee',
+      lasts: 7,
+    },
+  ],
+};
+
+/** Over their heads and across the open sky, so that it can be followed all the way. */
+function stone(c: C, to: Vec3, seconds: number, harm = false) {
+  const from: Vec3 = [to[0] - 70, to[1] + 26, to[2] + 66],
+    g = 9.81;
+  launch(host(c), 'boulder', from, [(to[0] - from[0]) / seconds, (to[1] - from[1]) / seconds + (g * seconds) / 2, (to[2] - from[2]) / seconds], false, 0, g, harm ? 'boulder' : undefined, harm ? 3.4 : 0, Math.round(seconds * 30) + 2);
+}
+/** Where the way goes on, for the beacon and for people who run ahead. */
+export function way(c: C): Vec3 {
+  if (!c.big) return court(-1.5, 8);
+  // Away from the corner as soon as it cracks, and to where one sees the wall that opens.
+  if (c.big === 'corner' || (c.big === 'front' && since(c, 'run/front') < T.hole + 0.5)) return court(-2.4, 6.8);
+  if (c.big === 'front' || c.big === 'slab') return court(LANE, MOUTH - 2.4);
+  return c.big === 'quiet' || c.big === 'over' ? DOOR : PORCH;
+}
+/** Every tick of the act: the stones, which only the clock of a step can time. */
+export function run(c: C) {
+  if (!c.big || c.big === 'over') return;
+  mark(c, 'run/' + c.big);
+  const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
+  if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
+  if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
+  if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), 0.7);
+  // To the left, to the right, never where they run.
+  ([[2, [3602, -32.2, -338]], [5, [3574, -32, -346]], [8, [3604, -32.4, -358]], [12, [3600, -32.4, -345]]] as [number, Vec3][]).forEach(([seconds, to], i) => {
+    if (c.big === 'lot' && at('lot', seconds, 'stone' + i)) stone(c, to, 1.5, true);
+  });
+  if (c.big === 'lot' && up(c).length && up(c).every(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + 1;
+}

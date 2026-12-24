@@ -111,10 +111,29 @@ function fight(c: C, i: number) {
   if (!towards(c, i, p.position, d > 13 ? 2.5 : 1.75)) { v.anim[i] = anim.idle; turn(c, i, x, z, 2.1); }
 }
 
+/** He is under his candles when it matters, unless somebody would see him get there. */
+export function atHisPlace(c: C) {
+  const i = who(c), v = host(c).s.army.view;
+  if (i < 0 || mode(c) >= WAITS || c.players.some((p) => p.health > 0 && flat(p.position, [v.x[i], 0, v.z[i]]) < 20 && Math.abs(p.position[1] - v.y[i]) < 6)) return;
+  [v.x[i], v.y[i], v.z[i]] = DOME;
+  enter(c, WAITS);
+}
+
+/** Men who only stand there step aside for him. */
+function way(c: C, i: number) {
+  const { s: { army: a }, world } = host(c), v = a.view;
+  for (let j = c.tick % 2; j < v.count; j += 2) {
+    const x = v.x[j] - v.x[i], z = v.z[j] - v.z[i], d = Math.hypot(x, z);
+    if (d > 0.95 || j === i || a.hp[j] <= 0 || v.pose[j] !== 8 || Math.abs(v.y[j] - v.y[i]) > 1) continue;
+    const k = 0.09 / Math.max(d, 0.01), X = v.x[j] + (d > 0.01 ? x * k : 0.09), Z = v.z[j] + z * k;
+    if (!world.blocked(X, v.y[j], Z, 0.25, 1.6)) [v.x[j], v.z[j]] = [X, Z];
+  }
+}
 export function captain(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = who(c), { counters } = c;
   if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) c.act({ signal: 'captain/falls' }); return; }
   if (counters['captain/hp'] === undefined) { a.hp[i] = a.max[i] = 1300 + 550 * (c.players.length - 1); counters['captain/hp'] = 1; }
+  way(c, i);
   // He is posed for the engine, so that nothing but this file has a say.
   const now = mode(c), t = since(c, 'captain/at');
   if (now === SEATED && (!stopped(c) || since(c, 'stopped') < 1.4)) return;
@@ -128,19 +147,21 @@ export function captain(c: C) {
       if (e.part === 'leg' && behind && !down(c) && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS + 3)) { counters['captain/knee'] = c.tick; delete counters['captain/long']; c.act({ signal: 'captain/kneels' }); }
     }
   // The door is open, and somebody comes out and looks at him.
-  if (counters.opened !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
+  if (counters.opened !== undefined && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
   if (now === SEATED) return enter(c, STEPS);
   const near = prey(c, i, 7.5);
   if (now === STEPS || now === WALKS_IN) {
+    // It is coming down in there. He stops where he is, and looks up like everybody else.
+    if (counters['mo/way'] === 2 && counters['mo/done'] === undefined) { counters['captain/wind'] = 0; v.anim[i] = anim.idle; turn(c, i, DOME[0], DOME[2], 1.6); return; }
     // Anybody close gets the sword. Otherwise he goes about his business.
     if (near || (counters['captain/wind'] ?? 0) > 0) return fight(c, i);
     if (now === STEPS) {
       if (step(c, i, GUARD[0], GUARD[2], 1.9) || flat([v.x[i], 0, v.z[i]], GUARD) < 0.8) { v.anim[i] = anim.brace; turn(c, i, -184, 680, 2); }
       if (t > 14 && !prey(c, i, 15) && (t > 40 || !prey(c, i, 30))) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
       // Somebody has got into the house another way.
-      if (c.id === 'court' && t > 3) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
+      if ((c.id === 'court' || c.id === 'star') && t > 3 && c.players.some((p) => p.health > 0 && p.position[1] < -20 && flat(p.position, DOME) < 20)) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
       return;
     }
     const leg = counters['captain/leg'];
@@ -152,15 +173,23 @@ export function captain(c: C) {
     return;
   }
   if (now === WAITS) {
+    // Something is coming through his roof, and he stays on his knees.
+    const busy = counters['mo/way'] !== undefined && counters['mo/done'] === undefined;
     // On his knees under forty candles, with his back to nobody. He gets up when somebody is close enough.
     v.anim[i] = t < 1 ? anim.idle : anim.kneel;
     turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.2);
     const p = prey(c, i, 15);
-    if ((p && c.id === 'court' && !g.world.covered(v.x[i], v.y[i] + 1.4, v.z[i], p.position[0], p.position[1] + 1.2, p.position[2])) || c.work('waiting') > 0.12) {
+    if (!busy && ((p && (c.id === 'court' || c.id === 'star') && !g.world.covered(v.x[i], v.y[i] + 1.4, v.z[i], p.position[0], p.position[1] + 1.2, p.position[2])) || c.work('waiting') > 0.12)) {
       enter(c, FIGHTS);
       c.act({ signal: 'captain/stands' });
       c.act(lines.hat);
     }
+    return;
+  }
+  // He hears it before they do. He lets them stand there and goes back to his place, and whoever shoots at him looks where it will come down.
+  if (counters['mo/way'] === 2 && counters['mo/done'] === undefined && counters['ring/down'] === undefined && !down(c)) {
+    counters['captain/wind'] = 0;
+    if (flat([v.x[i], 0, v.z[i]], DOME) < 0.7 || !towards(c, i, DOME, 3.2)) { v.anim[i] = anim.kneel; turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.6); }
     return;
   }
   if (t > 9) say(c, 'walk', lines.walk);

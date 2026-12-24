@@ -46,8 +46,9 @@ export function masonry(set:Scans){
   const bump=axis.mul(xy.x).add(bitangent.mul(xy.y));
   mat.normalNode=normalView.add(cameraViewMatrix.mul(vec4(bump,0)).xyz).normalize();
   if(shared){
+    // Glass keeps the place of its lamp where stone keeps its joints.
     const dusk=float(1).sub(api.environment.solarDirection.y.smoothstep(-.04,.035));
-    mat.emissiveNode=api.nits(0xffdbab,asClass(kind,5).mul(dusk).mul(7600));
+    mat.emissiveNode=api.nits(0xffdbab,asClass(kind,5).mul(dusk).mul(api.poweredNode(ends)).mul(7600));
   }
   return finish(mat,f.c.a.sub(line.mul(.26)),.75,.5);
 }
