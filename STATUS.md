@@ -1,28 +1,40 @@
 state: working
-step: downs on the new walk, 16 of 16 missions played; old walk, 0 of 16
+step: downs on the second new walk, 28841ca6: 0 of my 8 missions played (education-commons has 09 to 16)
+
+## Downs on the second new walk, 28841ca6, missions 01 to 08
+Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act.
+
+| mission | downs alone | downs with four | ec0bb15b alone | ec0bb15b with four | minutes alone | minutes with four | helped alone | helped with four |
+|---|---|---|---|---|---|---|---|---|
+
+**Outside the bar, and in which act they go down** (both games together):
+
+
+How: the same as for ec0bb15b, both seeds with four players too (`npm run lab -- curve` plays four only once) and no cut at 420 s of processor time. `curve.ts` and `person.ts` are the same in both builds, `players.ts` and `route.ts` of the lab are not, so a part of the difference can come from the lab's players. Two games a cell: a single number moves easily by one.
 
 ## Downs on the new walk, ec0bb15b
+Finished, 64 games; replaced by 28841ca6 above.
 The bar: 1 to 2.5 downs for each player in ten minutes alone, 2 to 4.5 with four. ▼ under it, ▲ over it. Each cell has both games together in bold and the two games (seed 1 / seed 2) behind it. Helped: how often the lab had to put them at the goal or begin the next act.
 
-| mission | **alone, new walk:** downs | minutes | to the end | helped | **alone, old walk** | **four, new walk:** downs | minutes | to the end | helped | **four, old walk** |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 01-quiet-hours | ▼ **0.7** (0.0 / 1.3) | 11:42 / 15:35 | yes / yes | no / 1 | being played | ▼ **1.5** (1.0 / 2.0) | 12:06 / 12:29 | yes / yes | no / 1 | being played |
-| 02-toll-road | **2.0** (0.0 / 3.1) | 9:09 / 16:01 | yes / yes | no / 1 | being played | ▼ **1.3** (0.0 / 2.5) | 8:53 / 9:05 | yes / yes | no / no | being played |
-| 03-dine-in | ▼ **0.5** (1.0 / 0.0) | 9:52 / 11:32 | yes / yes | no / no | being played | ▼ **0.5** (0.5 / 0.4) | 10:34 / 11:38 | yes / yes | no / 1 | being played |
-| 04-new-year | **2.3** (1.9 / 2.8) | 15:38 / 14:28 | yes / yes | 2 / 3 | being played | ▼ **1.7** (1.1 / 2.4) | 18:39 / 17:51 | yes / yes | 1 / 2 | being played |
-| 05-still-water | ▼ **0.0** (0.0 / 0.0) | 11:36 / 11:29 | yes / yes | no / no | being played | ▼ **0.3** (0.3 / 0.3) | 9:57 / 9:59 | yes / yes | no / no | being played |
-| 06-home-court | ▼ **0.9** (0.8 / 0.9) | 12:32 / 10:46 | yes / yes | 1 / no | being played | ▼ **0.0** (0.0 / 0.0) | 9:15 / 8:42 | yes / yes | no / no | being played |
-| 07-high-water | ▼ **0.4** (0.7 / 0.0) | 13:30 / 13:50 | yes / yes | no / 1 | being played | ▼ **0.8** (1.3 / 0.0) | 14:57 / 9:38 | yes / yes | no / no | being played |
-| 08-command-performance | ▼ **0.96** (0.0 / 2.1) | 11:25 / 9:25 | yes / yes | 2 / no | being played | ▼ **1.9** (2.5 / 1.1) | 11:03 / 8:45 | yes / yes | 1 / no | being played |
-| 09-top-down | ▼ **0.8** (0.0 / 1.6) | 11:25 / 12:20 | yes / yes | no / no | being played | ▼ **0.7** (1.3 / 0.3) | 7:51 / 9:39 | yes / yes | 1 / no | being played |
-| 10-epiphany | ▼ **0.8** (0.0 / 1.7) | 13:42 / 11:30 | yes / yes | 1 / no | being played | ▼ **1.7** (3.4 / 0.5) | 10:17 / 15:03 | yes / yes | no / 4 | being played |
-| 11-last-mile | ▲ **3.8** (3.7 / 3.9) | 13:21 / 12:48 | yes / yes | 2 / no | being played | ▼ **1.4** (1.1 / 1.7) | 13:29 / 14:51 | yes / yes | no / no | being played |
-| 12-quiet-floor | ▼ **0.0** (0.0 / 0.0) | 5:46 / 6:52 | yes / yes | no / no | being played | ▼ **0.6** (1.1 / 0.0) | 7:08 / 5:08 | yes / yes | no / no | being played |
-| 13-bus-loop | ▼ **0.0** (0.0 / 0.0) | 9:06 / 9:50 | yes / yes | no / no | being played | **2.6** (2.9 / 2.1) | 11:56 / 9:26 | yes / yes | 1 / no | being played |
-| 14-office-hours | ▲ **2.6** (2.2 / 2.8) | 9:02 / 10:34 | yes / yes | no / 2 | being played | **3.9** (4.7 / 2.7) | 17:11 / 10:20 | yes / yes | 1 / no | being played |
-| 15-open-gym | ▼ **0.6** (0.0 / 1.0) | 7:20 / 9:47 | yes / yes | no / no | being played | ▼ **0.2** (0.0 / 0.3) | 6:59 / 7:52 | yes / yes | no / no | being played |
-| 16-first-day | ▼ **0.0** (0.0 / 0.0) | 9:26 / 10:57 | yes / yes | 1 / no | being played | ▼ **0.6** (0.8 / 0.3) | 9:40 / 7:13 | yes / yes | 1 / no | being played |
-| **all 16** | **1.1** | 11:19 on average | 32 of 32 | 11 of 32 games |  | **1.4** | 10:51 on average | 32 of 32 | 10 of 32 games |  |
+| mission | **alone, new walk:** downs | minutes | to the end | helped | **four, new walk:** downs | minutes | to the end | helped |
+|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours | ▼ **0.7** (0.0 / 1.3) | 11:42 / 15:35 | yes / yes | no / 1 | ▼ **1.5** (1.0 / 2.0) | 12:06 / 12:29 | yes / yes | no / 1 |
+| 02-toll-road | **2.0** (0.0 / 3.1) | 9:09 / 16:01 | yes / yes | no / 1 | ▼ **1.3** (0.0 / 2.5) | 8:53 / 9:05 | yes / yes | no / no |
+| 03-dine-in | ▼ **0.5** (1.0 / 0.0) | 9:52 / 11:32 | yes / yes | no / no | ▼ **0.5** (0.5 / 0.4) | 10:34 / 11:38 | yes / yes | no / 1 |
+| 04-new-year | **2.3** (1.9 / 2.8) | 15:38 / 14:28 | yes / yes | 2 / 3 | ▼ **1.7** (1.1 / 2.4) | 18:39 / 17:51 | yes / yes | 1 / 2 |
+| 05-still-water | ▼ **0.0** (0.0 / 0.0) | 11:36 / 11:29 | yes / yes | no / no | ▼ **0.3** (0.3 / 0.3) | 9:57 / 9:59 | yes / yes | no / no |
+| 06-home-court | ▼ **0.9** (0.8 / 0.9) | 12:32 / 10:46 | yes / yes | 1 / no | ▼ **0.0** (0.0 / 0.0) | 9:15 / 8:42 | yes / yes | no / no |
+| 07-high-water | ▼ **0.4** (0.7 / 0.0) | 13:30 / 13:50 | yes / yes | no / 1 | ▼ **0.8** (1.3 / 0.0) | 14:57 / 9:38 | yes / yes | no / no |
+| 08-command-performance | ▼ **0.96** (0.0 / 2.1) | 11:25 / 9:25 | yes / yes | 2 / no | ▼ **1.9** (2.5 / 1.1) | 11:03 / 8:45 | yes / yes | 1 / no |
+| 09-top-down | ▼ **0.8** (0.0 / 1.6) | 11:25 / 12:20 | yes / yes | no / no | ▼ **0.7** (1.3 / 0.3) | 7:51 / 9:39 | yes / yes | 1 / no |
+| 10-epiphany | ▼ **0.8** (0.0 / 1.7) | 13:42 / 11:30 | yes / yes | 1 / no | ▼ **1.7** (3.4 / 0.5) | 10:17 / 15:03 | yes / yes | no / 4 |
+| 11-last-mile | ▲ **3.8** (3.7 / 3.9) | 13:21 / 12:48 | yes / yes | 2 / no | ▼ **1.4** (1.1 / 1.7) | 13:29 / 14:51 | yes / yes | no / no |
+| 12-quiet-floor | ▼ **0.0** (0.0 / 0.0) | 5:46 / 6:52 | yes / yes | no / no | ▼ **0.6** (1.1 / 0.0) | 7:08 / 5:08 | yes / yes | no / no |
+| 13-bus-loop | ▼ **0.0** (0.0 / 0.0) | 9:06 / 9:50 | yes / yes | no / no | **2.6** (2.9 / 2.1) | 11:56 / 9:26 | yes / yes | 1 / no |
+| 14-office-hours | ▲ **2.6** (2.2 / 2.8) | 9:02 / 10:34 | yes / yes | no / 2 | **3.9** (4.7 / 2.7) | 17:11 / 10:20 | yes / yes | 1 / no |
+| 15-open-gym | ▼ **0.6** (0.0 / 1.0) | 7:20 / 9:47 | yes / yes | no / no | ▼ **0.2** (0.0 / 0.3) | 6:59 / 7:52 | yes / yes | no / no |
+| 16-first-day | ▼ **0.0** (0.0 / 0.0) | 9:26 / 10:57 | yes / yes | 1 / no | ▼ **0.6** (0.8 / 0.3) | 9:40 / 7:13 | yes / yes | 1 / no |
+| **all 16** | **1.1** | 11:19 on average | 32 of 32 | 11 of 32 games | **1.4** | 10:51 on average | 32 of 32 | 10 of 32 games |
 
 **Outside the bar on the new walk, and where they go down** (act and downs of both games together):
 
@@ -47,7 +59,7 @@ Inside it alone and with four: none so far.
 
 How: `play()` of `tools/lab/curve.ts`, unchanged, on ec0bb15b after a new `setup.sh`; the lab checked in every game that the new walk is on. Two things differ from `npm run lab -- curve all --crews 1,4 --seeds 2`: that plays four players only once whatever `--seeds` says, here it is both seeds; and its limit of 420 s of processor time for a game is higher here, so that no game is cut off (over 420 s: 05-still-water with 4, seed 1). With two games a cell, a single number can easily be off by one; the sum over all missions is firmer.
 
-The old walk is 5a86579a, played by me with the same script, the same `curve.ts` and the same seeds, because director-learns had pushed no such games by 20:00 UTC (last commit 1709e598, about speed). If theirs come, they are a second opinion on the same build.
+The old walk (5a86579a, same script and seeds) was begun beside it and stopped for 28841ca6 after its first mission. 01-quiet-hours on the old walk, alone: **1.3** (2.7 / 0.0); 11:17 / 11:02; to the end yes / yes; helped 1 / 2. With four: **2.1** (2.2 / 2.0); 6:49 / 8:34; to the end yes / yes; helped 2 / no.
 
 ## The baked light of the northern houses
 **`north-probes.tar`**, 696,320 bytes, 38 files with their path `assets/built/probes/north-<house>-<room>-on.bin` and `-off.bin`: unpack it in the root of the project. In git there is none of it.
