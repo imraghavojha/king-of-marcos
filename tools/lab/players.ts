@@ -471,7 +471,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     const q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])), speed = Math.hypot(car.velocity[0], car.velocity[2]);
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
-    if (!target || flat(car.position, target) < 5 || stuck > 700) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 700) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 760) drive.since = s.tick; return f; }
+    if (!target || flat(car.position, target) < 5 || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
     const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;
